@@ -43,6 +43,7 @@ const guestIdOf = (token) => `g_${createHash('sha256').update(token).digest('hex
  * @property {object|null} user          perfil público al conectar (services.users.toPublic); pide datos frescos con users.getById(conn.userId)
  * @property {{ id: string, token: string }|null} guest  identidad de invitado (modo clase) o null
  * @property {boolean} isGuest
+ * @property {string|null} sessionHash   hash de la sesión con la que se abrió (null en invitados); si esa sesión se cierra, se corta con 4002 'session_closed'
  * @property {string} key                identidad estable para salas y reconexión: 'u<id>' o 'g_<hash>'
  * @property {string} ip
  * @property {Record<string, any>} data  espacio libre para los módulos (sala actual, etc.)
@@ -193,6 +194,7 @@ export function createGateway(ctx) {
       user: identity.user ?? null,
       guest: identity.guest ?? null,
       isGuest: !identity.user,
+      sessionHash: identity.sessionHash ?? null, // sesión con la que se abrió (null en invitados)
       key: identity.user ? `u${identity.user.id}` : identity.guest.id,
       ip,
       data: {},
@@ -239,8 +241,18 @@ export function createGateway(ctx) {
       const guestToken = GUEST_TOKEN_REGEX.test(guestParam) ? guestParam : randomBytes(16).toString('hex');
       return { guest: { id: guestIdOf(guestToken), token: guestToken } };
     }
-    return user ? { user: ctx.services.users.toPublic(user) } : null;
+    return user ? { user: ctx.services.users.toPublic(user), sessionHash: session.tokenHash } : null;
   }
+
+  // Salir, cambiar la contraseña o recuperar la cuenta también corta los WebSockets abiertos con
+  // esas sesiones: sin esto, una pestaña olvidada seguiría jugando online con la sesión ya cerrada.
+  ctx.auth.sessions.onRevoke(({ tokenHash, userId, exceptTokenHash }) => {
+    for (const conn of connections.values()) {
+      if (conn.sessionHash === null) continue;
+      const revoked = tokenHash ? conn.sessionHash === tokenHash : conn.userId === userId && conn.sessionHash !== exceptTokenHash;
+      if (revoked) conn.close(CLOSE_CODES.KICKED, 'session_closed');
+    }
+  });
 
   function clientIp(req) {
     const forwarded = config.TRUST_PROXY ? String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim() : '';

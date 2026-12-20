@@ -1,0 +1,113 @@
+/* TriviGalaxia — #/reto-diario (js/views/reto-diario.js). Solo coloca piezas del sistema. Prefijo: .rd */
+
+.rd { gap: var(--sp-4); }
+.rd__layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); align-items: start; }
+.rd__main, .rd__side { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+.rd__full { grid-column: 1 / -1; display: grid; place-items: center; min-height: 55vh; }
+
+/* --- cuenta atrás --- */
+.rd-clock { display: flex; align-items: center; gap: .5rem; padding: .3rem .9rem .3rem .45rem; border-radius: var(--r-pill); background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); }
+.rd-clock[hidden] { display: none; }
+.rd-clock__icon { flex: none; width: 2rem; height: 2rem; }
+.rd-clock__icon > svg { width: 100%; height: 100%; }
+.rd-clock__text { display: flex; flex-direction: column; }
+.rd-clock__label { font: 800 var(--fs-2xs)/1.15 var(--font-body); color: var(--text-dim); white-space: nowrap; }
+.rd-clock__num { font: 700 var(--fs-lg)/1.05 var(--font-display); font-variant-numeric: tabular-nums; color: var(--accent); letter-spacing: .02em; }
+
+/* --- héroe --- */
+.rd-hero { --rd-pad: clamp(1rem, .6rem + 1.6vw, 1.75rem); --rd-art: clamp(7.5rem, 17vw, 14rem); }
+.rd-hero .stage__body { display: flex; flex-direction: column; align-items: flex-start; gap: .65rem; min-height: 17rem; padding-right: calc(var(--rd-art) + var(--rd-pad)); }
+.rd-hero__art { position: absolute; right: var(--rd-pad); top: 50%; width: var(--rd-art); transform: translateY(-62%) rotate(6deg); filter: drop-shadow(0 1rem 1.6rem rgba(3, 5, 25, .5)); }
+.rd-hero__art > svg { width: 100%; height: auto; }
+.rd-hero__kicker { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.rd-hero__title { font: 700 var(--fs-2xl)/1.08 var(--font-display); text-shadow: var(--text-shadow); text-wrap: balance; }
+.rd-hero__text { max-width: 30rem; font: 700 var(--fs-md)/1.4 var(--font-body); color: var(--text-dim); text-wrap: pretty; }
+.rd-hero__go { align-self: stretch; margin-top: auto; padding-top: .35rem; margin-right: calc(-1 * var(--rd-art)); min-width: 0; }
+.rd-hero__go .btn--play { --btn-h: 4.6rem; --btn-fs: var(--fs-2xl); }
+.rd-hero__go--row { display: flex; flex-wrap: wrap; gap: .6rem; }
+
+.rd-prize { display: flex; align-items: center; gap: .6rem; padding: .35rem 1rem .35rem .45rem; border-radius: var(--r-lg); background: rgba(255, 209, 102, .14); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.rd-prize__coin { flex: none; width: 2.7rem; height: 2.7rem; }
+.rd-prize__coin > svg { width: 100%; height: 100%; }
+.rd-prize__text { display: flex; flex-direction: column; }
+.rd-prize__label { font: 800 var(--fs-xs)/1.2 var(--font-body); color: var(--text-dim); }
+.rd-prize__amount { font: 700 var(--fs-xl)/1.1 var(--font-display); color: var(--accent); text-shadow: var(--text-shadow); font-variant-numeric: tabular-nums; }
+
+.rd-hero__stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; align-self: stretch; }
+.rd-hero__stats .stat { min-width: 0; padding: .45rem .7rem .45rem .5rem; }
+.rd-hero__stats .stat__icon { width: 2rem; height: 2rem; }
+.rd-hero__stats .stat__value { font-size: var(--fs-lg); white-space: nowrap; }
+.rd-hero__stats .stat__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rd-hero__note { display: flex; align-items: center; gap: .5rem; font: 700 var(--fs-sm)/1.35 var(--font-body); color: var(--text-dim); }
+.rd-hero__note > svg { flex: none; width: 1.6rem; height: 1.6rem; }
+.rd-hero--done .rd-hero__go { align-self: flex-start; margin-right: 0; }
+
+.rd-hero--missed, .rd-hero--unavailable { --rd-art: 0rem; }
+.rd-hero--missed .stage__body, .rd-hero--unavailable .stage__body { min-height: 0; }
+.rd-hero__row { display: flex; align-items: center; gap: 1.2rem; min-width: 0; }
+.rd-hero__lumi { flex: none; width: clamp(6.5rem, 18vw, 9.4rem); }
+.rd-hero__lumi .tg-lumi-wrap { width: 100% !important; }
+.rd-hero__col { min-width: 0; display: flex; flex-direction: column; gap: .5rem; align-items: flex-start; }
+
+/* --- reglas --- */
+.rd-rules { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
+.rd-rule { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .15rem .55rem; padding: .6rem .8rem .65rem .65rem; border-radius: var(--r-lg); background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line), 0 .25rem 0 rgba(3, 5, 25, .3); min-width: 0; }
+.rd-rule__icon { width: 2rem; height: 2rem; }
+.rd-rule__icon > svg { width: 100%; height: 100%; }
+.rd-rule__title { font: 600 var(--fs-md)/1.15 var(--font-display); color: var(--text); text-wrap: balance; }
+.rd-rule__text { grid-column: 1 / -1; font: 700 var(--fs-xs)/1.35 var(--font-body); color: var(--text-dim); text-wrap: pretty; }
+
+/* --- clasificación --- */
+.rd-board > .panel__head { margin-bottom: .6rem; flex-wrap: wrap; gap: .4rem .6rem; }
+.rd-board__body { display: flex; flex-direction: column; gap: .7rem; min-width: 0; }
+.rd-board__body > .col { gap: var(--sp-3) !important; }
+.rd-board .lboard__row { min-height: 3.1rem; }
+.rd-board .empty { padding-block: .6rem; }
+.rd-board__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem .8rem; font: 700 var(--fs-xs)/1.3 var(--font-body); color: var(--text-dim); }
+.rd-board__foot .btn { margin-left: auto; }
+
+@media (min-width: 68.75rem) {
+  .rd__layout { grid-template-columns: minmax(0, 1.15fr) minmax(22rem, 1fr); gap: var(--sp-4) var(--sp-5); }
+}
+@media (min-width: 68.75rem) and (max-height: 50rem) {
+  .rd-hero { --rd-art: 10.5rem; }
+  .rd-hero .stage__body { min-height: 15rem; gap: .5rem; padding-block: 1.1rem; }
+  .rd-hero__text { max-width: none; }
+  .rd-hero__go .btn--play { --btn-h: 4.2rem; }
+  .rd-board .lboard__row { min-height: 2.75rem; padding-block: .2rem; }
+  .rd-board .lboard__avatar { width: 2.3rem; height: 2.3rem; }
+}
+@media (max-width: 36rem) {
+  .rd-rules { grid-template-columns: minmax(0, 1fr); }
+  .rd-rule { grid-template-columns: auto minmax(0, 1fr); gap: 0 .7rem; padding: .5rem .8rem; }
+  .rd-rule__icon { grid-row: 1 / 3; width: 2.2rem; height: 2.2rem; }
+  .rd-rule__text { grid-column: 2; }
+  .rd-hero { --rd-art: 0rem; }
+  .rd-hero .stage__body { min-height: 0; }
+  .rd-hero__art { top: .6rem; right: .4rem; width: 5.6rem; transform: rotate(8deg); }
+  .rd-hero__kicker { padding-right: 5.6rem; }
+  .rd-hero__title { padding-right: 5rem; }
+  .rd-hero__row { flex-direction: column; align-items: flex-start; gap: .6rem; }
+  .rd-hero__row .rd-hero__title, .rd-hero__row .rd-hero__kicker { padding-right: 0; }
+  .rd-hero__go--row .btn { flex: 1 1 100%; }
+  .rd-clock__label { display: none; }
+  .rd-clock { padding: .25rem .7rem .25rem .35rem; }
+  .rd-clock__icon { width: 1.6rem; height: 1.6rem; }
+}
+@media (min-width: 100rem) and (min-height: 56rem) {
+  .rd-hero { --rd-art: 15rem; --rd-pad: 2.2rem; }
+  .rd-hero .stage__body { min-height: 24rem; gap: 1rem; padding: var(--rd-pad); padding-right: calc(var(--rd-art) + var(--rd-pad)); }
+  .rd-hero__title { font-size: var(--fs-3xl); }
+  .rd-hero__go .btn--play { --btn-h: 5.6rem; --btn-fs: var(--fs-3xl); }
+  .rd-rule { padding: 1rem 1.1rem; gap: .3rem .7rem; }
+  .rd-rule__icon { width: 2.6rem; height: 2.6rem; }
+  .rd-rule__text { font-size: var(--fs-sm); }
+}
+
+/* texto grande / dislexia y objetivos táctiles */
+.rd-board__foot .link-btn { min-height: 44px; display: inline-flex; align-items: center; margin-left: auto; }
+:is(.large-text, .dyslexia) .rd-hero__go .btn--play, :is(.large-text, .dyslexia) .rp-hero__go .btn--play { --btn-fs: var(--fs-xl); }
+@media (max-width: 36rem) {
+  :is(.large-text, .dyslexia) .rd-hero__art { opacity: .35; }
+}
+.high-contrast .rd-hero__stats .stat--ok .stat__value { color: var(--ok-hi); }

@@ -1,0 +1,138 @@
+/* TriviGalaxia — PORTADA (#/). Solo coloca piezas del sistema; clases con prefijo .portada */
+
+.portada {
+  text-align: center; position: relative; min-height: 100vh; min-height: 100dvh; padding: var(--gutter);
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center; gap: var(--sp-4);
+}
+
+/* ---------- decorado: planetas, cohete y platillo flotando (detrás de todo, sin clics) ---------- */
+.portada__sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.portada__float { position: absolute; display: block; }
+.portada__float svg { display: block; width: 100%; height: auto; }
+.portada__bob { display: block; animation: tg-float 6s var(--e-in-out) infinite; }
+.portada__tilt { display: block; transform: rotate(38deg); }
+.portada__float--a { width: 6.6rem; left: -2.3rem; top: 5%; }
+.portada__float--a .portada__bob { animation-duration: 7s; }
+.portada__float--b { width: 5.2rem; left: -1.4rem; bottom: 3%; opacity: .92; }
+.portada__float--b .portada__bob { animation-duration: 8s; animation-delay: -2s; }
+.portada__float--c { width: 6.4rem; right: 4%; bottom: -1.4rem; }
+.portada__float--c .portada__bob { animation-duration: 6.5s; animation-delay: -3s; }
+.portada__float--d { display: none; width: 9rem; left: 39%; top: -2.6rem; opacity: .9; }
+.portada__float--d .portada__bob { animation-duration: 9s; animation-delay: -1s; }
+.portada__float--e { display: none; width: 4.2rem; left: 43%; bottom: 7%; opacity: .75; }
+.portada__float--e .portada__bob { animation-duration: 7.5s; animation-delay: -4s; }
+.portada__float--ufo { display: none; width: 6.5rem; right: 30%; top: 5%; }
+.portada__float--ufo .portada__bob { animation-duration: 5s; animation-delay: -1.5s; }
+.portada__float--rocket { width: 3.6rem; right: 7%; top: 3.2rem; }
+.portada__float--rocket .portada__bob { animation-duration: 4.5s; }
+
+.portada__settings { position: absolute; right: var(--gutter); top: var(--gutter); z-index: 2; }
+
+/* ---------- escena: Lumi sobre su planeta ---------- */
+.portada__scene {
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--sp-3);
+  width: 100%; max-width: 30rem; min-width: 0;
+}
+.portada__lumi { grid-column: 1; grid-row: 1; width: 6.6rem; }
+.portada__lumi .tg-lumi-wrap { width: 100% !important; }
+.portada__bubble { grid-column: 2; grid-row: 1; max-width: none; font-size: var(--fs-md); transform-origin: 0 50%; }
+.portada__bubble.bubble--bottom::after { left: -.45rem; top: 1.2rem; bottom: auto; box-shadow: none; }
+.portada__home { display: none; }
+
+/* ---------- logotipo, lema y acciones ---------- */
+.portada__main { flex-direction: column; align-items: center; gap: var(--sp-4); width: 100%; max-width: 34rem; min-width: 0; text-align: center; }
+.portada__logo { width: min(19rem, 72vw); margin: 0; line-height: 0; filter: drop-shadow(0 .5rem 1.2rem rgba(3, 5, 25, .5)); }
+.portada__logo svg { width: 100%; height: auto; }
+.portada__tagline { font: 600 var(--fs-lg)/1.25 var(--font-display); color: var(--text); text-shadow: var(--text-shadow); text-wrap: balance; }
+.portada__chips { display: none; flex-wrap: wrap; justify-content: center; gap: var(--sp-2); list-style: none; padding: 0; margin: 0; }
+.portada__actions { display: flex; flex-direction: column; gap: 1.15rem; width: 100%; padding-top: .3rem; }
+.portada__play { width: 100%; --btn-px: 1.2rem; --btn-fs: var(--fs-2xl); --btn-h: 5rem; }
+.portada__play .btn__icon > svg { width: 1.5em; height: auto; }
+.portada__play .btn__sub { font-size: .43em; white-space: nowrap; }
+.portada__row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.05rem; }
+.portada__row .btn { --btn-px: 1rem; --btn-fs: var(--fs-lg); }
+.portada__links { display: flex; flex-wrap: wrap; justify-content: center; gap: .2rem 1.1rem; }
+.portada__links .link-btn { min-height: var(--tap); display: inline-flex; align-items: center; color: var(--text-dim); font-size: var(--fs-sm); }
+
+/* en móvil la escena (Lumi + bocadillo) va entre el logo y los botones */
+.portada__main { display: contents; }
+.portada__logo { order: 1; }
+.portada__tagline { order: 2; max-width: 22rem; }
+.portada__scene { order: 3; }
+.portada__chips { order: 4; }
+.portada__actions { order: 5; max-width: 30rem; }
+.portada__links { order: 6; }
+
+/* ---------- tablet vertical ---------- */
+@media (min-width: 40rem) {
+  .portada { gap: var(--sp-5); }
+  .portada__logo { width: 25rem; }
+  .portada__tagline { font-size: var(--fs-xl); max-width: 30rem; }
+  .portada__chips { display: flex; }
+  .portada__scene { max-width: 34rem; }
+  .portada__lumi { width: 9.5rem; }
+  .portada__bubble { font-size: var(--fs-lg); }
+  .portada__row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .portada__actions { max-width: 38rem; gap: 1.4rem; }
+  .portada__row .btn { --btn-fs: var(--fs-md); --btn-px: .8rem; }
+  .portada__float--a { width: 11rem; left: -2.4rem; top: 6%; }
+  .portada__float--b { width: 7.5rem; left: auto; right: -1.4rem; bottom: auto; top: 40%; }
+  .portada__float--c { width: 9.5rem; }
+  .portada__float--ufo { display: block; right: auto; left: 6%; top: auto; bottom: 9%; }
+  .portada__float--rocket { width: 5rem; right: 12%; top: 5rem; }
+}
+
+/* ---------- escritorio: escena a la izquierda, acciones a la derecha ---------- */
+@media (min-width: 64rem) {
+  .portada {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'scene main'; align-items: center; justify-items: center;
+    gap: clamp(1rem, 3vw, 4rem); padding-inline: clamp(1.5rem, 5vw, 6rem); max-width: 96rem; margin-inline: auto;
+  }
+  .portada__main { grid-area: main; display: flex; align-items: center; max-width: 33rem; gap: var(--sp-4); }
+  .portada__logo, .portada__tagline, .portada__chips, .portada__actions, .portada__links { order: 0; }
+  .portada__logo { width: clamp(19rem, 27vw, 26rem); }
+  .portada__tagline { max-width: none; font-size: var(--fs-xl); }
+  .portada__actions { max-width: none; }
+  .portada__row .btn { --btn-fs: var(--fs-md); --btn-px: .7rem; --btn-h: 3.6rem; }
+
+  .portada__scene { grid-area: scene; order: 0; display: block; max-width: none; width: min(100%, 36rem); aspect-ratio: 1 / 1.02; }
+  .portada__home { display: block; position: absolute; left: 3%; right: 3%; bottom: -9%; }
+  .portada__home svg { display: block; width: 100%; height: auto; }
+  .portada__lumi { position: absolute; left: 50%; bottom: 53%; width: 40%; margin-left: -20%; }
+  .portada__bubble { position: absolute; left: 56%; right: -4%; top: 2%; width: auto; max-width: 19rem; font-size: var(--fs-md); transform-origin: 20% 100%; }
+  .portada__bubble.bubble--bottom::after { left: 1.6rem; top: auto; bottom: -.45rem; box-shadow: .3rem .3rem 0 var(--paper-3); }
+
+  .portada__float--a { width: 9rem; left: 1.5%; top: 5%; }
+  .portada__float--b { width: 6rem; left: 1%; right: auto; top: auto; bottom: 5%; }
+  .portada__float--c { width: 8.5rem; right: -2.6rem; bottom: -2.8rem; }
+  .portada__float--d { display: block; }
+  .portada__float--e { display: block; }
+  .portada__float--ufo { display: block; left: auto; right: 4%; top: 4.6rem; bottom: auto; width: 6rem; }
+  .portada__float--rocket { right: auto; left: 44%; top: 34%; width: 3.8rem; }
+}
+
+/* portátil escolar (1366×768): todo cabe sin desplazarse */
+@media (min-width: 64rem) and (max-height: 50rem) {
+  .portada { padding-block: var(--sp-3); }
+  .portada__main { gap: var(--sp-3); }
+  .portada__logo { width: clamp(17rem, 24vw, 21rem); }
+  .portada__scene { width: min(100%, 31rem); }
+  .portada__actions { gap: 1.1rem; }
+}
+/* pantallas grandes: crece un punto */
+@media (min-width: 100rem) and (min-height: 56rem) {
+  .portada__main { max-width: 40rem; gap: var(--sp-5); }
+  .portada__logo { width: 29rem; }
+  .portada__scene { width: min(100%, 43rem); }
+  .portada__bubble { font-size: var(--fs-lg); max-width: 22rem; }
+  .portada__row .btn { --btn-fs: 1.2rem; --btn-h: 4rem; }
+  .portada__play { --btn-h: 5.8rem; --btn-fs: var(--fs-3xl); }
+}
+
+.high-contrast .portada__sky { opacity: .35; }
+/* texto grande / letra para dislexia: el decorado se aparta del texto */
+.large-text .portada__float--c, .dyslexia .portada__float--c { right: -4.2rem; bottom: -4.4rem; }
+.portada__links .link-btn { text-shadow: 0 1px .4rem rgba(3, 5, 25, .9); }
+@media (min-width: 64rem) {
+  .large-text .portada__bubble, .dyslexia .portada__bubble { top: -7%; left: 62%; right: -10%; }
+}

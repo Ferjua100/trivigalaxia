@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createTestContext, correctAnswerFor, wrongAnswerFor } from '../helpers.js';
+import { createTestContext, createCoreTestContext, correctAnswerFor, wrongAnswerFor } from '../helpers.js';
 import { createRng } from '../../server/lib/rng.js';
 
 const ids = (questions) => questions.map((q) => q.id);
@@ -175,7 +175,8 @@ test('fiftyFifty elimina dos opciones incorrectas; no existe en verdadero/falso'
 });
 
 test('getQuestion y proveedores de paquetes propios', async (t) => {
-  const tc = await createTestContext();
+  // Solo la base: el prefijo 'custom' ya lo registra services/customPacks.js cuando están todas las áreas.
+  const tc = await createCoreTestContext();
   t.after(() => tc.close());
   const { questions } = tc.services;
   assert.equal(questions.getQuestion('alfa-1-001').packId, 'alfa');

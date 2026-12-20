@@ -81,6 +81,9 @@ function assertUsablePack(ctx, hostUserId, packId) {
   return undefined;
 }
 
+// `packs` viaja en las instantáneas (config.packs): se admite y se ignora para que el cliente pueda devolver la configuración tal cual.
+const CONFIG_KEYS = Object.freeze(['packIds', 'difficulty', 'questionCount', 'seconds', 'powerups', 'teams', 'teamCount', 'pace', 'emotes', 'title', 'packs']);
+
 /**
  * Aplica sobre `current` los cambios que pide el anfitrión y devuelve la configuración nueva ya
  * validada. Solo se tocan las claves presentes en `patch`.
@@ -89,6 +92,8 @@ function assertUsablePack(ctx, hostUserId, packId) {
  */
 export function applyConfigPatch(ctx, { mode, hostUserId, current, patch }) {
   const body = v.object(patch, 'configuración', { field: 'config' });
+  const unknown = Object.keys(body).find((key) => !CONFIG_KEYS.includes(key));
+  if (unknown !== undefined) throw errors.validation('Esa opción de la sala no existe.', { field: `config.${unknown.slice(0, 30)}` });
   const next = { ...current };
   if (body.packIds !== undefined) {
     next.packIds = v.array(body.packIds, 'planetas', { field: 'packIds', min: 1, max: ONLINE_RULES.maxPacksPerRoom, unique: true, of: (id, name) => v.string(id, name, { field: 'packIds', min: 1, max: 60 }) });

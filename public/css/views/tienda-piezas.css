@@ -1,0 +1,65 @@
+/* TriviGalaxia — piezas compartidas del coleccionismo (js/views/tienda/piezas.js): vista previa de tema, placa de
+   título y tarjeta de jugador. Las usan #/tienda y #/coleccion. */
+
+/* ---------- mini pantalla con los colores de un tema ---------- */
+.tienda-theme {
+  position: relative; display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: var(--r-md); overflow: hidden; isolation: isolate;
+  background: linear-gradient(180deg, var(--t1), var(--t0));
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .28), 0 .25rem 0 rgba(3, 5, 25, .4);
+}
+.tienda-theme__neb {
+  position: absolute; inset: 0; opacity: .85;
+  background: radial-gradient(70% 80% at 92% 100%, var(--t2), transparent 62%), radial-gradient(60% 70% at 0% 0%, var(--t3), transparent 60%);
+}
+.tienda-theme__stars {
+  position: absolute; inset: 0;
+  background-image:
+    radial-gradient(1.5px 1.5px at 18% 30%, #fff 50%, transparent 52%), radial-gradient(1px 1px at 42% 16%, #fff 50%, transparent 52%),
+    radial-gradient(1.5px 1.5px at 66% 28%, #fff 50%, transparent 52%), radial-gradient(1px 1px at 84% 14%, #fff 50%, transparent 52%),
+    radial-gradient(1px 1px at 30% 58%, #fff 50%, transparent 52%), radial-gradient(1.5px 1.5px at 58% 52%, #fff 50%, transparent 52%);
+}
+.tienda-theme__planet {
+  position: absolute; right: 9%; top: 12%; width: 26%; aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle at 32% 30%, #fff 0 8%, var(--t3) 30%, var(--t2) 78%);
+  box-shadow: inset -.2em -.25em 0 rgba(3, 5, 25, .25);
+}
+.tienda-theme__panel {
+  position: absolute; left: 9%; top: 20%; width: 46%; height: 34%; border-radius: 16% / 22%; display: flex; flex-direction: column; justify-content: center; gap: 16%; padding: 0 7%;
+  background: rgba(255, 255, 255, .16); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .3);
+}
+.tienda-theme__panel > i { display: block; height: 13%; border-radius: 99px; background: rgba(255, 255, 255, .85); }
+.tienda-theme__panel > i + i { width: 62%; background: rgba(255, 255, 255, .5); }
+.tienda-theme__btn {
+  position: absolute; left: 9%; right: 9%; bottom: 12%; height: 21%; border-radius: 99px;
+  background: var(--t4); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .5), 0 .22em 0 rgba(3, 5, 25, .42);
+}
+
+/* ---------- placa de título ---------- */
+.tienda-title {
+  --rar: var(--rar-comun);
+  display: inline-flex; align-items: center; gap: .4em; max-width: 100%; padding: .5em .85em .5em .6em; border-radius: var(--r-md);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .04)), var(--surface-solid);
+  box-shadow: inset 0 0 0 2px var(--rar), inset 0 2px 0 2px rgba(255, 255, 255, .18), 0 .22em 0 rgba(3, 5, 25, .45);
+  font: 600 var(--fs-sm)/1.15 var(--font-display); color: var(--text); text-align: left;
+}
+.tienda-title--raro { --rar: var(--rar-raro); } .tienda-title--epico { --rar: var(--rar-epico); } .tienda-title--legendario { --rar: var(--rar-legendario); }
+.tienda-title__icon { flex: none; width: 1.5em; height: 1.5em; display: grid; place-items: center; }
+.tienda-title__icon > svg { width: 100%; height: 100%; }
+.tienda-title__text { min-width: 0; overflow-wrap: anywhere; text-wrap: balance; }
+
+/* ---------- tarjeta de jugador ---------- */
+.tienda-player { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; text-align: left; }
+.tienda-player__avatar { flex: none; width: var(--player-avatar, 6.5rem); aspect-ratio: 1; display: grid; place-items: center; filter: drop-shadow(0 .35rem .3rem rgba(3, 5, 25, .45)); }
+.tienda-player__avatar > svg { width: 100%; height: 100%; }
+.tienda-player__text { display: flex; flex-direction: column; align-items: flex-start; gap: .2rem; min-width: 0; }
+.tienda-player__name { max-width: 100%; font: 700 var(--fs-xl)/1.1 var(--font-display); text-shadow: var(--text-shadow); overflow-wrap: anywhere; }
+.tienda-player__title { font: 800 var(--fs-sm)/1.2 var(--font-body); color: var(--accent); }
+.tienda-player__level {
+  margin-top: .15rem; padding: .12rem .6rem; border-radius: var(--r-pill); background: rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 1.5px var(--line);
+  font: 800 var(--fs-xs)/1.3 var(--font-body); color: var(--text);
+}
+
+/* ---------- objetivos táctiles de las tres pantallas (≥ 44 px aunque el rem encoja en pantallas pequeñas) ---------- */
+.tienda-tabs .tabs__tab, .coleccion-tabs .tabs__tab, .logros-tabs .tabs__tab { min-height: 44px; }
+.tienda__coll.btn, .coleccion__shop.btn { min-height: 44px; min-width: 44px; }
+.coleccion-filter .segmented__opt { min-height: 44px; }

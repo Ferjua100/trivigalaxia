@@ -87,8 +87,11 @@ test('sesión de adulto: ligada al usuario y a su sesión de navegador, y caduca
   const other = createUser();
   const challenge = adults.createChallenge(user.id);
   const { gateToken } = adults.answerChallenge(user, challenge.challengeId, challenge.a * challenge.b);
+  const before = ctx.now();
   const session = await adults.createPin(user, 'sesion-1', { gateToken, pin: '1357' });
-  assert.equal(Date.parse(session.expiresAt), ctx.now() + ADULT_RULES.sessionMs);
+  // El reloj real sigue corriendo mientras se calcula el hash del PIN: se comprueba el intervalo.
+  const lifetime = Date.parse(session.expiresAt) - ADULT_RULES.sessionMs;
+  assert.ok(lifetime >= before && lifetime <= ctx.now(), `caducidad fuera de rango: ${session.expiresAt}`);
 
   assert.deepEqual(adults.requireSession(user.id, 'sesion-1', session.adultToken), { expiresAt: Date.parse(session.expiresAt) });
   const denied = (userId, sessionHash, token, reason) => assert.throws(() => adults.requireSession(userId, sessionHash, token), { code: 'adult_required', status: 403, details: { reason } });

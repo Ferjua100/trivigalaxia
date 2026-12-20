@@ -323,6 +323,15 @@ button.currency:active, a.currency:active { transform: scale(.95); }
 .lboard__row.is-me .chip { background: rgba(29, 23, 71, .85); color: #fff; box-shadow: none; }
 .lboard__gap { text-align: center; color: var(--text-mute); letter-spacing: .4em; font-weight: 900; line-height: .6; padding-bottom: .4rem; }
 .lboard__row.is-moved { animation: tg-row-flash 1s var(--e-out); }
+/* entradas con `href`: el nombre es un enlace que ocupa toda la fila (o la parte alta de la columna del podio) */
+.lboard__link { color: inherit; text-decoration: none; overflow: hidden; text-overflow: ellipsis; outline: none; }
+.lboard__link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.lboard__row.has-link { position: relative; transition: transform var(--t-fast) var(--e-out), background-color var(--t-fast); }
+.lboard__row.has-link:not(.is-me):hover { background: var(--surface-2); transform: translateY(-1px); }
+.lboard__row.has-link:active { transform: scale(.99); }
+.lboard__link:focus-visible::after { box-shadow: var(--focus-ring); }
+.podium__col.has-link .podium__who { border-radius: var(--r-lg); transition: transform var(--t-med) var(--e-spring); }
+.podium__col.has-link .podium__who:hover { transform: translateY(-3px); }
 
 .podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: clamp(.4rem, 2vw, 1rem); width: min(100%, 34rem); margin-inline: auto; padding-top: 3.2rem; }
 .podium__col { display: flex; flex-direction: column; align-items: center; min-width: 0; }

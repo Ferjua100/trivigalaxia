@@ -1,0 +1,50 @@
+/* TriviGalaxia — piezas comunes de las pantallas de «Jugar» (js/views/modos/comun.js). Prefijo: .jgc- */
+
+/* --- selector de dificultad con explicación --- */
+.jgc-diff { display: flex; flex-direction: column; gap: .6rem; min-width: 0; }
+.jgc-diff__seg .segmented__opt { padding-inline: .35rem; min-width: 0; }
+.jgc-diff__seg .segmented__opt > span:not(.segmented__icon):not(.segmented__sub) { font-size: var(--fs-sm); }
+.jgc-diff__info { display: flex; flex-direction: column; gap: .45rem; min-height: 5.6rem; padding: .6rem .75rem; border-radius: var(--r-lg); background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); }
+.jgc-diff__text { font: 700 var(--fs-sm)/1.35 var(--font-body); color: var(--text-dim); text-wrap: pretty; }
+.jgc-diff__text b { color: var(--text); font-weight: 800; }
+.jgc-diff__chips { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: auto; }
+.jgc-diff__chips .chip { white-space: normal; }
+.jgc-diff--compact .jgc-diff__info { min-height: 0; }
+
+/* --- comodines (solo informativo) --- */
+.jgc-pus { display: flex; flex-direction: column; gap: .4rem; min-width: 0; }
+.jgc-pus__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .4rem; }
+.jgc-pu { display: flex; flex-direction: column; align-items: center; gap: .1rem; padding: .4rem .2rem .35rem; border-radius: var(--r-md); background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); }
+.jgc-pu__icon { width: 2rem; height: 2rem; display: grid; place-items: center; }
+.jgc-pu__icon > svg { width: 100%; height: 100%; }
+.jgc-pu__n { font: 600 var(--fs-sm)/1 var(--font-display); }
+.jgc-pu.is-empty { opacity: .55; }
+.jgc-pu.is-empty .jgc-pu__icon { color: var(--text-dim); }
+.jgc-pus__note { font: 700 var(--fs-xs)/1.3 var(--font-body); color: var(--text-dim); text-align: center; }
+
+/* --- frase con icono --- */
+.jgc-iconline { display: inline-flex; align-items: center; gap: .4rem; min-width: 0; }
+.jgc-iconline > svg { flex: none; }
+
+/* --- error --- */
+.jgc-error { padding-block: var(--sp-5); }
+
+/* --- cómo conseguir un planeta --- */
+.jgc-unlock { display: flex; flex-direction: column; gap: .6rem; min-width: 0; padding: .75rem .85rem; border-radius: var(--r-lg); background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); text-align: left; }
+.jgc-unlock__head { display: flex; align-items: center; gap: .65rem; min-width: 0; }
+.jgc-unlock__icon { flex: none; width: 2.4rem; height: 2.4rem; display: grid; place-items: center; }
+.jgc-unlock__icon > svg { width: 100%; height: 100%; }
+.jgc-unlock__long { flex: 1 1 auto; min-width: 0; font: 600 var(--fs-md)/1.25 var(--font-display); text-wrap: balance; }
+.jgc-unlock__price { flex: none; }
+.jgc-unlock__hint { font: 700 var(--fs-sm)/1.35 var(--font-body); color: var(--text-dim); text-wrap: pretty; }
+.on-paper .jgc-unlock { background: rgba(29, 23, 71, .07); box-shadow: inset 0 0 0 1.5px rgba(29, 23, 71, .12); }
+
+/* --- texto grande y fuente para dislexia: que nada se corte ni se salga (pantallas de «Jugar») --- */
+:is(.large-text, .dyslexia) :is(.modos, .prep, .av, .pl, .rp, .rd) .chip { white-space: normal; text-align: left; min-width: 0; }
+:is(.large-text, .dyslexia) :is(.modos, .prep, .av, .pl, .rp, .rd) .screen-head__title > span { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+:is(.large-text, .dyslexia) .jgc-diff__seg .segmented__opt > span:not(.segmented__icon) { font-size: var(--fs-2xs); letter-spacing: 0; word-spacing: 0; overflow-wrap: anywhere; }
+@media (max-width: 36rem) {
+  :is(.large-text, .dyslexia) :is(.prep, .rp, .rd) .screen-head { grid-template-columns: auto minmax(0, 1fr); }
+  :is(.large-text, .dyslexia) :is(.prep, .rp, .rd) .screen-head__actions { grid-column: 1 / -1; justify-content: flex-start; }
+  :is(.large-text, .dyslexia) :is(.prep, .rp, .rd) .screen-head__actions:empty { display: none; }
+}

@@ -1,0 +1,131 @@
+// TriviGalaxia — LANZAR UNA PARTIDA INDIVIDUAL desde cualquier pantalla.
+//
+// Contrato entre pantallas (no lo cambies sin avisar):
+//   · Solo hay UNA partida individual por jugador en el servidor (docs/API.md §10).
+//   · Quien quiera empezar una llama a `startGame(ctx, cuerpo)`; el cuerpo es el de `POST /api/games`.
+//   · La pantalla `#/partida` NO recibe parámetros: carga la partida con `takeLaunch()` (lo recién creado)
+//     o, si no hay, con `GET /api/games/current` (reanudar tras recargar). Sin partida → vuelve a `#/jugar`.
+//   · Al terminar, `#/partida` guarda el final con `setLastResult()` y navega a `#/resultados`, que lo lee
+//     con `takeLastResult()` o, si no hay (recarga), con `recallLastResult()` / `GET /api/games/last`.
+//
+//   import { startGame, resumeGame } from '/js/core/launch.js';
+//   await startGame(ctx, { mode: 'classic', packIds: ['mates'], difficulty: 'auto' });
+//   await startGame(ctx, { mode: 'adventure', packId: 'mates', level: 3 }, { from: '/planeta/mates' });
+//   await startGame(ctx, { mode: 'daily' });
+//
+// `startGame` devuelve `true` si se ha navegado a la partida. Gestiona sola los errores (aviso apto para un
+// niño) y el caso «ya tienes una partida en marcha» (pregunta si continuarla o dejarla).
+//
+// Todas las partidas se crean «en espera» (`hold: true`, salvo que el cuerpo diga otra cosa): así la pantalla
+// de partida hace la cuenta atrás 3-2-1 (y la entrada del jefe) sin que corra ningún reloj del servidor.
+
+import { api } from '/js/core/api.js';
+import { confirmDialog } from '/js/ui/modal.js';
+import { toast } from '/js/ui/toast.js';
+
+let pendingLaunch = null;   // { game, question, finished, serverTime, receivedAt, from, body }
+let lastResult = null;      // { game, summary, rewards, wallet, from, body }
+
+const RESULT_KEY = 'tg:partida:resultado:v1';   // copia del final en sessionStorage (sobrevive a una recarga)
+
+/**
+ * Crea la partida y navega a `#/partida`.
+ * @param {object} ctx   contexto de la vista
+ * @param {object} body  cuerpo de `POST /api/games` (mode, packIds, difficulty, packId, level, trial...)
+ * @param {{ from?: string, replace?: boolean }} [opts]  `from`: ruta a la que volver al salir de la partida
+ * @returns {Promise<boolean>}
+ */
+export async function startGame(ctx, body, opts = {}) {
+  const payload = { ...body };
+  if (payload.hold === undefined) payload.hold = true;
+  let res;
+  try {
+    res = await api.post('/games', payload);
+  } catch (e) {
+    if (e.name === 'AbortError') return false;
+    if (api.is(e, 'game_in_progress')) return handleInProgress(ctx, payload, opts);
+    toast.error(api.messageOf(e));
+    return false;
+  }
+  pendingLaunch = { ...res, receivedAt: performance.now(), from: opts.from ?? ctx.path ?? '/jugar', body: payload };
+  return ctx.navigate('/partida', { replace: !!opts.replace });
+}
+
+async function handleInProgress(ctx, payload, opts) {
+  const seguir = await confirmDialog({
+    title: 'Tienes una partida a medias',
+    message: '¿Quieres continuarla? Si empiezas otra, la partida a medias se pierde.',
+    confirmLabel: 'Continuarla',
+    cancelLabel: 'Empezar otra',
+    icon: 'jugar',
+  });
+  if (seguir) return resumeGame(ctx, opts);
+  try { await api.post('/games/current/abandon'); } catch (e) { if (!api.is(e, 'not_found')) { toast.error(api.messageOf(e)); return false; } }
+  return startGame(ctx, payload, opts);
+}
+
+/** Va a la partida en curso (la pantalla la carga con `GET /api/games/current`). */
+export function resumeGame(ctx, opts = {}) {
+  pendingLaunch = null;
+  return ctx.navigate('/partida', { replace: !!opts.replace, query: opts.from ? { desde: opts.from } : undefined });
+}
+
+/** Para `#/partida`: lo recién creado por `startGame` (una sola vez) o `null`. */
+export function takeLaunch() {
+  const l = pendingLaunch;
+  pendingLaunch = null;
+  return l;
+}
+
+/**
+ * Para `#/partida`: guarda el final de la partida antes de navegar a `#/resultados`.
+ * `result` = { game, summary, rewards, wallet, from, body }. Se guarda también en sessionStorage para que
+ * una recarga de `#/resultados` siga enseñando ESTA partida (también si fue abandonada).
+ */
+export function setLastResult(result) {
+  lastResult = result;
+  try {
+    if (result) sessionStorage.setItem(RESULT_KEY, JSON.stringify({ ...result, game: undefined, seen: false }));
+    else sessionStorage.removeItem(RESULT_KEY);
+  } catch { /* almacenamiento lleno o desactivado: da igual */ }
+}
+
+/** Para `#/resultados`: el final de la última partida (una sola vez) o `null` → usa `recallLastResult()` / `GET /api/games/last`. */
+export function takeLastResult() {
+  const r = lastResult;
+  lastResult = null;
+  return r;
+}
+
+/** Copia guardada del último final (tras recargar). Lleva `seen: true` si los premios ya se enseñaron. */
+export function recallLastResult() {
+  try { const r = JSON.parse(sessionStorage.getItem(RESULT_KEY) ?? 'null'); return r && r.summary ? r : null; } catch { return null; }
+}
+
+/** Marca que la secuencia de premios de ese final ya se ha enseñado (no se repite al recargar). */
+export function markResultSeen(gameId) {
+  try {
+    const r = JSON.parse(sessionStorage.getItem(RESULT_KEY) ?? 'null');
+    if (r && (!gameId || r.summary?.gameId === gameId)) sessionStorage.setItem(RESULT_KEY, JSON.stringify({ ...r, seen: true }));
+    else if (gameId) sessionStorage.setItem(RESULT_KEY, JSON.stringify({ seenOnly: gameId }));
+  } catch { /* */ }
+}
+
+/** ¿Ya se enseñaron los premios de esa partida en esta sesión del navegador? */
+export function wasResultSeen(gameId) {
+  try { const r = JSON.parse(sessionStorage.getItem(RESULT_KEY) ?? 'null'); return !!r && ((r.seen && r.summary?.gameId === gameId) || r.seenOnly === gameId); } catch { return false; }
+}
+
+/**
+ * Cuerpo de `POST /api/games` para repetir una partida a partir de su `summary` (o `null` si no se puede repetir:
+ * reto diario y prueba del día solo se juegan una vez).
+ */
+export function replayBody(summary) {
+  if (!summary || summary.trial || summary.mode === 'daily') return null;
+  if (summary.mode === 'adventure') {
+    const a = summary.adventure;
+    return a ? { mode: 'adventure', packId: a.packId, level: a.level, difficulty: summary.difficulty } : null;
+  }
+  if (summary.mode === 'review') return { mode: 'review' };
+  return { mode: summary.mode, packIds: summary.packIds, difficulty: summary.difficulty };
+}

@@ -1,0 +1,35 @@
+/* TriviGalaxia — privacidad (#/privacidad). Clases con prefijo .privacidad */
+
+.privacidad { gap: var(--sp-4); }
+.privacidad-summary { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+.privacidad-summary__item { display: flex; flex-direction: column; align-items: center; gap: .3rem; padding: 1rem .8rem; border-radius: var(--r-xl); text-align: center; background: rgba(255, 255, 255, .09); box-shadow: inset 0 0 0 2px var(--line), 0 .28rem 0 rgba(3, 5, 25, .35); min-width: 0; }
+.privacidad-summary__icon { width: 3rem; height: 3rem; line-height: 0; }
+.privacidad-summary__icon svg { display: block; width: 100%; height: 100%; }
+.privacidad-summary__item b { font: 600 var(--fs-md)/1.2 var(--font-display); text-wrap: balance; }
+.privacidad-summary__item > span:last-child { color: var(--text-dim); font-weight: 700; font-size: var(--fs-sm); line-height: 1.4; text-wrap: pretty; }
+@media (min-width: 48rem) { .privacidad-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+.privacidad-host { display: flex; align-items: flex-start; gap: var(--sp-3); padding: 1rem 1.1rem; border-radius: var(--r-xl); background: rgba(255, 176, 32, .14); box-shadow: inset 0 0 0 2px rgba(255, 208, 113, .6); color: #FFEFD0; line-height: 1.5; }
+.privacidad-host > svg { flex: none; }
+.privacidad-host b { font-weight: 800; color: #fff; }
+.privacidad-host > div > b { display: block; font: 600 var(--fs-lg)/1.2 var(--font-display); margin-bottom: .25rem; }
+.privacidad-host p { margin: 0 0 .4rem; font-weight: 700; font-size: var(--fs-sm); }
+.privacidad-host__contact { margin: .5rem 0 0 !important; padding: .5rem .8rem; border-radius: var(--r-md); background: rgba(3, 5, 25, .35); box-shadow: inset 0 0 0 1.5px rgba(255, 208, 113, .5); }
+.privacidad-host__contact span { font-style: italic; }
+.high-contrast .privacidad-host { background: #000; color: #fff; box-shadow: inset 0 0 0 3px #FFD23F; }
+
+.privacidad-block { min-width: 0; }
+.privacidad-p { margin: 0 0 .7rem; font-weight: 700; line-height: 1.6; max-width: 72ch; color: var(--text); }
+.privacidad-p:last-child { margin-bottom: 0; }
+.privacidad-list { margin: 0 0 .7rem; padding: 0 0 0 1.3rem; display: flex; flex-direction: column; gap: .5rem; font-weight: 700; line-height: 1.55; color: var(--text-dim); max-width: 74ch; }
+.privacidad-list:last-child { margin-bottom: 0; }
+.privacidad-list li::marker { color: var(--accent); }
+.privacidad-p b, .privacidad-list b { font-weight: 800; color: #fff; }
+.privacidad-list code { padding: .05em .4em; border-radius: .4em; background: var(--surface-sunk); font: 700 .92em/1 ui-monospace, 'Courier New', monospace; color: var(--accent); }
+.privacidad-actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-top: var(--sp-3); }
+.high-contrast .privacidad-list { color: #fff; }
+
+@media print {
+  .privacidad .screen-head .btn, .privacidad-actions { display: none !important; }
+  .privacidad, .privacidad * { color: #000 !important; background: none !important; box-shadow: none !important; text-shadow: none !important; }
+}

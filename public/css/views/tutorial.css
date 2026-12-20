@@ -1,0 +1,145 @@
+/* TriviGalaxia — tutorial de primera vez (#/tutorial). Usa la escena de acceso (registro.css) y añade sus demos.
+   Todas las clases llevan el prefijo .tutorial */
+
+.tutorial.registro-scene { max-width: 74rem; }
+.tutorial .registro-head { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: 3.7rem; }
+.tutorial .registro-title { flex: 1 1 auto; }
+.tutorial .registro-sub { display: none; }
+.tutorial-slot { flex: none; line-height: 0; }
+.tutorial-slot:empty { display: none; }
+.tutorial-skip { flex: none; min-height: var(--tap); --btn-px: .9rem; }
+.tutorial .registro-footer > .btn--lg:not(.btn--ghost) { flex: 1 1 12rem; }
+@media (min-width: 56rem) {
+  .tutorial .registro-body { grid-template-columns: minmax(13rem, 16.5rem) minmax(0, 1fr); gap: clamp(1.2rem, 2.4vw, 2.4rem); }
+}
+
+/* ---------- 1 · ¡Hola! ---------- */
+.tutorial-tiles { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
+.tutorial-tile {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'icon title' 'icon text'; column-gap: var(--sp-3); row-gap: .15rem; align-items: center;
+  padding: .9rem 1rem; border-radius: var(--r-xl); background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 2px var(--line), 0 .3rem 0 rgba(3, 5, 25, .35);
+}
+.tutorial-tile__icon { grid-area: icon; width: 4rem; line-height: 0; }
+.tutorial-tile__icon svg { display: block; width: 100%; height: auto; }
+.tutorial-tile b { grid-area: title; align-self: end; font: 600 var(--fs-lg)/1.15 var(--font-display); }
+.tutorial-tile > span:last-child { grid-area: text; align-self: start; color: var(--text-dim); font-weight: 700; font-size: var(--fs-md); line-height: 1.35; }
+@media (min-width: 44rem) {
+  .tutorial-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tutorial-tile { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'icon' 'title' 'text'; justify-items: center; text-align: center; padding: 1.4rem 1rem 1.3rem; row-gap: .4rem; }
+  .tutorial-tile__icon { width: clamp(4.5rem, 9vw, 6.2rem); margin-bottom: .3rem; }
+  .tutorial-tile:nth-child(2) .tutorial-tile__icon { animation: tg-float 5s var(--e-in-out) infinite; }
+}
+
+/* ---------- 2 y 4 · pregunta de ejemplo ---------- */
+.tutorial-play { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+.tutorial .registro-footer > .tutorial-retry { flex: 0 1 auto; white-space: nowrap; }
+@media (max-width: 30rem) { .tutorial .registro-footer > .btn.tutorial-retry { flex: 0 0 auto; --btn-px: .8rem; --btn-fs: var(--fs-md); } .tutorial .registro-footer > .tutorial-retry .btn__icon { display: none; } }
+.tutorial-play .powerup-bar { align-self: center; max-width: 100%; }
+.tutorial-note {
+  display: flex; align-items: center; gap: .7rem; padding: .6rem .9rem; border-radius: var(--r-lg);
+  background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); color: var(--text-dim); font-weight: 700; font-size: var(--fs-sm); line-height: 1.4;
+}
+.tutorial-note > svg { flex: none; width: 1.9rem; height: 1.9rem; }
+.tutorial-note b { color: var(--text); font-weight: 800; }
+
+/* ---------- 3 · rachas ---------- */
+.tutorial-streak { display: flex; flex-direction: column; align-items: center; gap: var(--sp-4); min-width: 0; }
+.tutorial-streak__board {
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: var(--sp-4) var(--sp-6); width: 100%; padding: 1.1rem 1rem; border-radius: var(--r-xl);
+  background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line), inset 0 .4rem 1.4rem rgba(3, 5, 25, .35); min-height: 6.2rem;
+}
+.tutorial-streak__btns { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-3); width: 100%; }
+.tutorial-streak__btns .btn--success { flex: 1 1 12rem; max-width: 22rem; }
+.tutorial-streak__worth { color: var(--text-dim); font-weight: 700; font-size: var(--fs-md); text-align: center; }
+.tutorial-streak__worth b { color: var(--accent); font: 600 var(--fs-lg)/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.tutorial-facts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .55rem; width: 100%; }
+.tutorial-facts li { display: flex; align-items: center; gap: .7rem; color: var(--text-dim); font-weight: 700; font-size: var(--fs-md); line-height: 1.35; }
+.tutorial-facts li > svg { flex: none; width: 1.9rem; height: 1.9rem; }
+.tutorial-facts b { color: var(--text); font-weight: 800; }
+
+/* ---------- 5 · premios ---------- */
+.tutorial-prizes { display: flex; flex-direction: column; gap: var(--sp-3); }
+.tutorial-prize {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'art text' 'extra extra'; gap: .6rem var(--sp-3); align-items: center;
+  padding: .8rem 1rem; border-radius: var(--r-xl); background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 2px var(--line), 0 .3rem 0 rgba(3, 5, 25, .35);
+}
+.tutorial-prize__art { grid-area: art; width: 3.6rem; line-height: 0; }
+.tutorial-prize__art svg { display: block; width: 100%; height: auto; }
+.tutorial-prize__text { grid-area: text; display: flex; flex-direction: column; gap: .15rem; min-width: 0; }
+.tutorial-prize__text b { font: 600 var(--fs-lg)/1.15 var(--font-display); }
+.tutorial-prize__text span { color: var(--text-dim); font-weight: 700; font-size: var(--fs-sm); line-height: 1.4; }
+.tutorial-prize__extra { grid-area: extra; display: flex; align-items: center; gap: .6rem; min-width: 0; }
+.tutorial-prize__extra small { color: var(--text-dim); font: 800 var(--fs-xs)/1.1 var(--font-body); letter-spacing: .05em; text-transform: uppercase; }
+.tutorial-prize__extra > .xpbar, .tutorial-prize__extra > :only-child { flex: 1 1 auto; min-width: 0; }
+@media (min-width: 44rem) {
+  .tutorial-prize { grid-template-columns: auto minmax(0, 1fr) minmax(9.5rem, auto); grid-template-areas: 'art text extra'; padding: .9rem 1.1rem; }
+  .tutorial-prize__art { width: 4.4rem; }
+  .tutorial-prize__extra { flex-direction: column; align-items: flex-end; gap: .3rem; }
+  .tutorial-prize--xp .tutorial-prize__extra { align-items: stretch; width: 13rem; }
+}
+
+/* ---------- 6 · planetas ---------- */
+.tutorial-planets { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+.tutorial-planets__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.2rem, 1fr)); gap: .5rem; justify-items: center; }
+.tutorial-planets__list:empty { display: none; }
+.tutorial-planet {
+  width: 3.2rem; height: 3.2rem; padding: .2rem; border-radius: 50%; line-height: 0; background: none;
+  transition: transform var(--t-med) var(--e-spring), box-shadow var(--t-fast), background var(--t-fast);
+}
+.tutorial-planet svg { display: block; width: 100%; height: 100%; }
+.tutorial-planet:hover { transform: translateY(-3px) scale(1.08); }
+.tutorial-planet:active { transform: scale(.94); transition-duration: var(--t-instant); }
+.tutorial-planet[aria-pressed='true'] { background: rgba(255, 255, 255, .16); box-shadow: 0 0 0 3px var(--accent), 0 0 1.2rem var(--accent-glow); transform: scale(1.1); }
+.tutorial-planets__info {
+  display: flex; align-items: center; gap: var(--sp-4); padding: .8rem 1rem; border-radius: var(--r-xl); min-height: 7rem;
+  background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.tutorial-planets__info > .skeleton { flex: 1 1 auto; }
+.tutorial-planets__info > svg { flex: none; }
+.tutorial-planets__big { flex: none; width: clamp(4.6rem, 12vw, 6.4rem); line-height: 0; }
+.tutorial-planets__big svg { display: block; width: 100%; height: auto; }
+.tutorial-planets__text { flex: 1 1 auto; display: flex; flex-direction: column; align-items: flex-start; gap: .2rem; min-width: 0; color: var(--text-dim); font-weight: 700; font-size: var(--fs-sm); line-height: 1.4; }
+.tutorial-planets__text b { color: var(--text); font: 600 var(--fs-xl)/1.1 var(--font-display); }
+.tutorial-planets__subject { color: var(--accent); font: 800 var(--fs-xs)/1.2 var(--font-body); letter-spacing: .06em; text-transform: uppercase; }
+.tutorial-planets__text .chip { margin-top: .25rem; }
+@media (max-width: 30rem) { .tutorial-planets__info { flex-wrap: wrap; } }
+
+/* portátil escolar: todo el paso sin desplazarse */
+@media (min-width: 56rem) and (max-height: 50rem) {
+  .tutorial .registro-head { min-height: 3.2rem; }
+  .tutorial-tile { padding-block: 1rem; }
+  .tutorial-streak { gap: var(--sp-3); }
+  .tutorial-streak__board { padding-block: .7rem; min-height: 5.2rem; }
+  .tutorial-prize { padding-block: .65rem; }
+  .tutorial-planets__info { min-height: 6.2rem; padding-block: .6rem; }
+}
+
+/* la tarjeta de pregunta y las respuestas, a escala de demostración (caben junto a la explicación en 768 px de alto) */
+.tutorial .registro-deco__p--c { display: none; }
+.tutorial-play .qcard { padding: .9rem 1.1rem 1rem; gap: .5rem; }
+.tutorial-play .qcard__text { font-size: clamp(1.25rem, 1rem + 1vw, 1.7rem); min-height: 1.6em; }
+.tutorial-play .qcard__explain { margin-top: .1rem; padding: .5rem .8rem; font-size: var(--fs-sm); }
+.tutorial-play .qcard__explain b { font-size: var(--fs-md); }
+.tutorial-play .qcard__explain-icon > svg { width: 2.4rem; }
+.tutorial-play .answers { gap: .7rem; }
+@media (min-width: 56rem) and (max-height: 50rem) {
+  .tutorial-play { gap: .6rem; }
+  .tutorial-play .qcard { padding: .6rem 1.1rem .75rem; gap: .4rem; }
+  .tutorial-play .answer__face { min-height: 3.5rem; }
+  .tutorial-play .answer__text { font-size: var(--fs-lg); }
+  .tutorial-play .answers { gap: .55rem .7rem; }
+  .tutorial-play--powerups .tutorial-note, .tutorial-play--powerups .qcard__top { display: none; }
+}
+@media (max-width: 40rem) {
+  .tutorial-play .answer__face { min-height: 3.5rem; }
+  .tutorial-play .answer__text { font-size: var(--fs-lg); }
+  .tutorial-play .answers { gap: .55rem; }
+}
+@media (min-width: 56rem) and (max-height: 60rem) { .tutorial-play--powerups .qcard__top { display: none; } .tutorial-play--powerups { gap: .6rem; } }
+/* móvil: los botones de avanzar siempre a la vista, aunque el paso sea más alto que la pantalla */
+@media (max-width: 40rem) {
+  .tutorial .registro-footer {
+    position: sticky; bottom: 0; z-index: 3; margin: 0 calc(-1 * var(--panel-pad)) calc(-1 * var(--panel-pad)); padding: .7rem var(--panel-pad) max(.8rem, env(safe-area-inset-bottom));
+    background: var(--surface-solid); border-radius: 0 0 var(--r-xl) var(--r-xl); box-shadow: 0 -.6rem 1rem -.4rem rgba(3, 5, 25, .55), inset 0 1.5px 0 var(--line);
+  }
+}

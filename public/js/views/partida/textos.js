@@ -1,0 +1,70 @@
+// TriviGalaxia — textos de la pantalla de partida (frases cortas, cálidas, en español de España).
+
+import { DIFFICULTIES, SOLO_MODES, ADVENTURE } from '/shared/constants.js';
+import { pick } from '/js/core/dom.js';
+
+/** Nombre del modo de cara al jugador («Campaña», nunca «Aventura»). */
+export const modeName = (mode) => SOLO_MODES[mode]?.name ?? 'Partida';
+
+/** Icono del arte para cada modo. */
+export const MODE_ICONS = { classic: 'rayo', timeattack: 'cronometro', survival: 'corazon', adventure: 'aventura', daily: 'calendario', review: 'cerebro' };
+
+/** «Planeta Númerix» → «Númerix». */
+export const shortPlanet = (pack) => String(pack?.name ?? '').replace(/^Planeta\s+/i, '') || 'la galaxia';
+
+/** Nombre del jefe de un planeta. */
+export const bossName = (pack) => `Guardián de ${shortPlanet(pack)}`;
+
+/** Título y regla de la partida para la tarjeta de «prepárate». */
+export function introFor(game, pack) {
+  const a = game.adventure;
+  switch (game.mode) {
+    case 'timeattack': return { title: '¡Contrarreloj!', text: `Tienes ${Math.round((game.clock?.totalMs ?? 60000) / 1000)} segundos. Cada acierto suma 2 segundos; cada fallo resta 3.` };
+    case 'survival': return { title: '¡Supervivencia!', text: `Tienes ${game.maxLives ?? 3} vidas. Cada 5 aciertos sube la dificultad. ¿Hasta dónde llegas?` };
+    case 'adventure':
+      if (a?.boss) return { title: `¡${bossName(pack)}!`, text: `${game.total ?? ADVENTURE.bossQuestions} preguntas y ${game.maxLives ?? 3} vidas. ¡Tú puedes!` };
+      return { title: `Nivel ${a?.level ?? ''} · ${pack?.name ?? 'Campaña'}`, text: `${game.total ?? ADVENTURE.questionsPerLevel} preguntas. Con 5 aciertos superas el nivel; con 8, ¡tres estrellas!` };
+    case 'daily': return { title: 'Reto diario', text: `Las mismas ${game.total ?? 10} preguntas para todos. Hoy se juega sin comodines.` };
+    case 'review': return { title: 'Repaso', text: 'Vuelven las preguntas que se te resistieron. ¡Esta vez salen!' };
+    default: return { title: game.trial ? 'Prueba del día' : 'Partida rápida', text: `${game.total ?? 10} preguntas. ¡Cuanto más rápido aciertes, más puntos!` };
+  }
+}
+
+/** Frases de ánimo de Lumi. */
+export const CHEERS = {
+  start: ['¡Vamos allá!', '¡A por todas!', '¡Tú puedes!'],
+  correct: ['¡Así se hace!', '¡Qué bien!', '¡Lo sabías!', '¡Toma ya!'],
+  streak: ['¡Estás en racha!', '¡Imparable!', '¡Qué máquina!'],
+  wrong: ['¡Casi! La próxima sale.', 'No pasa nada, ¡seguimos!', '¡Ánimo! Así se aprende.', 'Uy, por poco.'],
+  timeout: ['¡Se nos fue el tiempo!', 'El reloj corre mucho, ¡ánimo!'],
+  shield: ['¡El escudo te ha salvado!', '¡Otra oportunidad!'],
+  lastLife: ['¡Última vida! Con calma.', 'Respira hondo. ¡Tú puedes!'],
+};
+export const cheer = (kind) => pick(CHEERS[kind] ?? CHEERS.start);
+
+/** Título de la explicación tras responder (nunca humilla). */
+export function explainTitle(result) {
+  if (result.correct) return result.secondChance ? '¡A la segunda va la vencida!' : pick(['¡Correcto!', '¡Muy bien!', '¡Eso es!']);
+  if (result.timedOut) return 'Se acabó el tiempo. Mira:';
+  return pick(['¡Casi! Mira:', '¡Por poco! Fíjate:', 'No pasa nada. Mira:']);
+}
+
+/** Aviso con gracia cuando la dificultad cambia. */
+export function difficultyNotice(change, level, mode) {
+  const name = DIFFICULTIES[level]?.name ?? '';
+  if (change > 0) return mode === 'survival' ? `¡Sube la dificultad! Ahora: ${name}.` : `¡Vas genial! Subimos a nivel ${name}.`;
+  return `Cogemos carrerilla: ahora, nivel ${name}.`;
+}
+
+/** Motivo por el que un comodín no se puede usar ahora (o null si se puede). */
+export function powerupBlock(id, { game, question, busy }) {
+  const p = game.powerups;
+  if (!p.allowed) return 'En el reto diario no hay comodines.';
+  if ((p.inventory?.[id] ?? 0) <= 0) return 'No te queda ninguno. Puedes conseguir más en la tienda.';
+  if (!question || busy) return 'Espera a la siguiente pregunta.';
+  if (p.usedOnQuestion || question.powerup) return 'Solo un comodín por pregunta.';
+  if (p.remainingInGame <= 0) return 'Ya has usado los 3 comodines de esta partida.';
+  if (id === 'fifty' && question.t !== 'multiple') return 'El 50/50 no vale en verdadero o falso.';
+  if (id === 'fifty' && (question.eliminated?.length ?? 0) > 0) return 'Aquí ya hay opciones tachadas.';
+  return null;
+}

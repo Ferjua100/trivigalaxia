@@ -50,8 +50,8 @@ export function planBotAnswer(bot, { question, key, durationMs, minMs, botCount,
     answer = key.t === 'truefalse' ? !key.correct : rng.pick(key.order.map((_, i) => i).filter((i) => i !== key.correct));
   }
   const [fastest, slowest] = bot.profile.speed;
-  // Las preguntas difíciles (y las que falla) se las piensa un poco más.
-  const thinking = fastest + (slowest - fastest) * rng() + (question.d - 1) * 0.04 + (correct ? 0 : 0.06);
+  // Las que falla se las piensa un poco más.
+  const thinking = fastest + (slowest - fastest) * rng() + (correct ? 0 : 0.06);
   const latest = Math.max(minMs, durationMs * 0.95);
   return { answer, correct, delayMs: Math.round(clamp(durationMs * thinking, minMs, latest)) };
 }

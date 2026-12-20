@@ -1,0 +1,896 @@
+// TriviGalaxia — PARTIDA INDIVIDUAL · #/partida
+//
+// La pantalla más importante del juego. Sirve para los seis modos (classic, timeattack, survival, adventure —con
+// jefe en el nivel 10—, daily y review). No recibe parámetros: toma la partida recién creada con takeLaunch()
+// (core/launch.js) o, si no hay, la que esté en curso con GET /api/games/current (reanudar tras recargar).
+//
+// El servidor manda (docs/API.md §10): él lleva el tiempo, corrige y reparte los premios. Aquí solo se pinta.
+//
+//   fases del cliente:  loading → intro (cuenta atrás; el reloj del servidor aún no corre) → question ⇄ feedback → ended
+//
+//   · question  reloj en marcha (TimerRing sincronizado con remainingMs); al llegar a 0 se envía answer:null.
+//   · feedback  corrección con veredicto, puntos volando, racha, explicación con Lumi y botón «Siguiente».
+//   · contrarreloj: no hay «feedback» (el reloj global no para): corrección breve y siguiente pregunta sola;
+//     al llegar a 0 se llama a /finish.
+//
+// Piezas propias en views/partida/: textos.js (frases), jefe.js (panel y escenas del jefe), pausa.js (menú de
+// pausa), memoria.js (lo que hace falta recordar para repintar tras una recarga).
+
+import { h, useCss, wait, fx, animate, reducedMotion, fmtNumber } from '/js/core/dom.js';
+import { POWERUPS, POWERUP_LIMITS, SCORING, DIFFICULTIES } from '/shared/constants.js';
+import {
+  GameLayout, GameHud, QuestionProgress, ScoreCounter, PowerupBar, showVerdict, QuestionCard, AnswerGrid, TrueFalse, TimerRing,
+  ComboMeter, Hearts, PowerupButton, IconButton, Button, Chip, confirmDialog, alertDialog, toast, LoadingScreen, EmptyState, countdown321,
+} from '/js/ui/index.js';
+import { artIcon } from '/js/ui/glyphs.js';
+import { createMascot, planetEl, lumiEl } from '/js/art/index.js';
+import { takeLaunch, setLastResult } from '/js/core/launch.js';
+import { introFor, cheer, explainTitle, difficultyNotice, powerupBlock, modeName, MODE_ICONS, bossName } from './partida/textos.js';
+import { BossPanel, bossIntro, bossOutro } from './partida/jefe.js';
+import { openPause } from './partida/pausa.js';
+import { loadMemo, saveMemo, clearMemo } from './partida/memoria.js';
+
+const PW_ICON = { fifty: '50-50', freeze: 'copo', double: 'x2', shield: 'escudo', skip: 'saltar' };
+const WINDOW = 10;                 // pastillas de la tira de progreso en los modos sin fin
+const FALLBACK_PACK = { id: 'galaxia', name: 'TriviGalaxia', colors: ['#8B5CF6', '#4361EE', '#FFD166'], style: 'spots' };
+const LOADING_TIPS = ['Responde rápido para ganar más puntos.', 'Con 3 aciertos seguidos empieza la racha.', 'Las teclas 1, 2, 3 y 4 también responden.', 'Si fallas, Lumi te explica la respuesta.'];
+
+export default async function partida(ctx) {
+  await useCss('/css/views/partida.css');
+  ctx.setTitle('Partida');
+
+  const root = h('section.view--full.partida', { aria: { label: 'Partida' } });
+  const { api, sfx, signal } = ctx;
+
+  /* ------------------------------------------------------------------ */
+  /* Estado                                                              */
+  /* ------------------------------------------------------------------ */
+  let G = null;                 // estado público de la partida (game)
+  let Q = null;                 // pregunta en juego
+  let packs = {};               // id → datos del planeta
+  let phase = 'loading';        // loading | intro | question | sending | feedback | ended
+  let busy = false;             // hay una petición de respuesta / siguiente en vuelo
+  let pwBusy = false;           // hay una petición de comodín en vuelo
+  let timeoutDeferred = false;  // el reloj llegó a 0 con un comodín en vuelo
+  let clockOver = false;        // contrarreloj: el reloj global llegó a 0
+  let ringEnded = false;        // el anillo ya ha sonado «tiempo»
+  let finalData = null;         // { game, summary, rewards, wallet } al terminar
+  let leaving = false;          // ya se puede salir sin preguntar
+  let guardOpen = false;
+  let pause = null;             // menú de pausa abierto
+  let memo = null;              // recuerdo local (resultados por pregunta, última pregunta)
+  let from = '/jugar', body = null;
+  let tfBlocked = null;         // verdadero/falso: opción ya fallada con el escudo
+  let ui = null;                // piezas de la pantalla (se crean cuando llega la partida)
+  let shown = false, resolveShown;
+  const whenShown = new Promise((r) => { resolveShown = r; });
+
+  const isTA = () => G?.mode === 'timeattack';
+  const isBoss = () => !!G?.adventure?.boss;
+  const endless = () => G?.total == null;
+  const pack = (id) => packs[id] ?? { ...FALLBACK_PACK, id: id ?? FALLBACK_PACK.id };
+  const mainPack = () => pack(G?.adventure?.packId ?? (G?.packIds?.length === 1 ? G.packIds[0] : null));
+  const aborted = (e) => e?.name === 'AbortError' || signal.aborted;
+
+  /* ------------------------------------------------------------------ */
+  /* Red: llamadas con marca de tiempo y reintentos sin perder la partida */
+  /* ------------------------------------------------------------------ */
+  /** Llama a la API y anota en `_at` el instante local al que corresponde la respuesta (para los relojes). */
+  async function call(method, path, payload) {
+    const sentAt = Date.now();
+    const res = method === 'get'
+      ? await api.get(path, { signal, retries: 0, timeout: 9000 })
+      : await api.post(path, payload, { signal, timeout: 9000 });
+    const recvAt = Date.now();
+    res._at = recvAt - Math.min(400, Math.max(0, (recvAt - sentAt) / 2));
+    return res;
+  }
+
+  let netRetry = null;   // resolve del «Reintentar» manual
+  function showNet(mode) {
+    if (!ui) return;
+    ui.netText.textContent = mode === 'manual' ? 'Seguimos sin conexión. Tu partida está a salvo.' : 'Sin conexión. Reintentando…';
+    ui.netBtn.hidden = mode !== 'manual';
+    ui.net.hidden = false; ui.pwZone.hidden = true; ui.nextBtn.hidden = true;
+    if (mode === 'manual') ui.netBtn.focus({ preventScroll: true });
+  }
+  function hideNet() {
+    if (!ui || ui.net.hidden) return;
+    ui.net.hidden = true;
+    ui.pwZone.hidden = phase === 'feedback' || phase === 'ended';
+    ui.nextBtn.hidden = !(phase === 'feedback' || (phase === 'ended' && finalData));
+  }
+  /** Ejecuta `fn` reintentando ante fallos de red o del servidor (3 veces sola; después, con el botón «Reintentar»). */
+  async function send(fn) {
+    let attempt = 0;
+    for (;;) {
+      try { const r = await fn(); hideNet(); return r; }
+      catch (e) {
+        if (aborted(e)) throw e;
+        const transient = e.isNetwork || e.status >= 500 || e.status === 429;
+        if (!transient) { hideNet(); throw e; }
+        attempt++;
+        if (attempt <= 3) { showNet('auto'); await wait(attempt * 1100, signal); }
+        else { showNet('manual'); await new Promise((r) => { netRetry = r; }); netRetry = null; showNet('auto'); }
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Carga                                                               */
+  /* ------------------------------------------------------------------ */
+  root.append(LoadingScreen({ inline: true, title: 'Preparando la partida…', tips: LOADING_TIPS }));
+
+  async function load() {
+    phase = 'loading';
+    const launch = takeLaunch();
+    let state;
+    try {
+      const packsReq = api.get('/packs', { signal }).then((r) => r.packs ?? [], () => []);
+      if (launch) {
+        // lo creó startGame hace un instante: el tiempo transcurrido desde entonces ya está descontado
+        state = { ...launch, _at: Date.now() - Math.max(0, performance.now() - launch.receivedAt) };
+        from = launch.from ?? from; body = launch.body ?? null;
+      } else {
+        state = await call('get', '/games/current');
+      }
+      for (const p of await packsReq) packs[p.id] = p;
+    } catch (e) {
+      if (aborted(e)) return;
+      return showLoadError();
+    }
+    if (signal.aborted) return;
+    if (!state?.game) {
+      leaving = true;
+      toast('No tienes ninguna partida en marcha. ¡Elige una!', { type: 'info', id: 'partida' });
+      ctx.navigate(ctx.query.desde || '/jugar', { replace: true });
+      return;
+    }
+    if (state.finished && state.summary) { adopt(state.game); endGame(state); return goResults(); }
+    setup(state);
+  }
+
+  function showLoadError() {
+    root.replaceChildren(h('div.partida-fallo',
+      EmptyState({
+        kind: 'conexion', title: 'No hemos podido cargar la partida',
+        text: 'Parece que falla la conexión. Tu partida sigue guardada: inténtalo otra vez.',
+        action: h('div.partida-fallo__actions',
+          Button({ label: 'Reintentar', icon: 'recargar', attrs: { 'data-autofocus': '' }, onClick: () => { root.replaceChildren(LoadingScreen({ inline: true, title: 'Preparando la partida…', tips: LOADING_TIPS })); return load(); } }),
+          Button({ label: 'Volver', variant: 'ghost', sound: 'back', onClick: () => { leaving = true; ctx.navigate('/jugar', { replace: true }); } })),
+      })));
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Montaje de la pantalla                                              */
+  /* ------------------------------------------------------------------ */
+  function adopt(game) { if (game) G = game; }
+
+  function setup(state) {
+    adopt(state.game);
+    memo = loadMemo(G.id) ?? { gameId: G.id, results: [], question: null, from, body };
+    if (ctx.query.desde) from = ctx.query.desde;
+    else if (!body && memo.from) { from = memo.from; body = memo.body ?? null; }
+    memo.from = from; memo.body = body;
+    // sin recuerdo local (otro dispositivo): se reparte lo que dice el marcador para que la tira no quede vacía
+    if (memo.results.length !== G.answered) {
+      const known = memo.results.filter((x) => x === true || x === false).slice(0, G.answered);
+      memo.results = known.length === G.answered ? known : [...Array(G.correct).fill(true), ...Array(Math.max(0, G.answered - G.correct)).fill(false)];
+    }
+    saveMemo(memo);
+
+    const p = mainPack();
+    ctx.setTitle(isBoss() ? bossName(p) : modeName(G.mode));
+
+    /* ---------- cabecera ---------- */
+    const pauseBtn = IconButton({ icon: 'pausa', label: 'Pausa (Esc)', size: 'sm', round: true, onClick: () => openPauseMenu() });
+    const tallyNum = h('b', String(G.answered + 1));
+    const tally = endless() ? h('span.qprog__count.partida-tally', { aria: { label: `Pregunta ${G.answered + 1}` } }, tallyNum) : null;
+    const progress = endless()
+      ? QuestionProgress({ total: WINDOW, label: false, class: 'partida-window' })
+      : QuestionProgress({ total: G.total, index: Math.min(G.total - 1, G.answered), results: memo.results });
+    const ring = TimerRing({
+      size: '5.6rem', warnAt: isTA() ? 10 : 5, label: isTA() ? 'Tiempo de la partida' : 'Tiempo para responder',
+      onEnd: () => { ringEnded = true; root.classList.remove('is-urgent'); if (isTA()) onClockOver(); else onTimeout(); },
+      onSecond: (s) => { root.classList.toggle('is-urgent', s <= (isTA() ? 10 : 5)); },
+    });
+    const combo = ComboMeter({ value: G.streak });
+    const hearts = G.maxLives ? Hearts({ max: G.maxLives, value: G.lives ?? G.maxLives }) : null;
+    const score = ScoreCounter({ value: G.score });
+    const hud = GameHud({ left: [pauseBtn, tally, progress], center: ring, right: [combo, hearts, score], class: hearts ? 'partida-hud--lives' : null });
+    hud.center.append(h('span.partida-ice', { aria: { hidden: 'true' } }, artIcon('copo')));
+
+    /* ---------- pregunta y respuestas ---------- */
+    const intro = introFor(G, p);
+    const card = QuestionCard({ text: intro.title, chips: modeChips(), onSpeak: () => speak(true) });
+    const grid = AnswerGrid({ options: ['', '', '', ''], animateIn: false, onSelect: (i) => submit(i) });
+    grid.lock();
+    const tf = TrueFalse({ onSelect: (v) => submit(v) });
+    tf.hidden = true;
+    const answers = h('div.partida-answers', grid, tf);
+
+    /* ---------- comodines, «Siguiente» y avisos de red ---------- */
+    const pw = {}, pwWhy = {};
+    const slots = Object.keys(POWERUPS).map((id) => {
+      pw[id] = PowerupButton({ id, count: G.powerups.inventory?.[id] ?? 0, onUse: usePowerup });
+      pwWhy[id] = h('button.partida-pw__why', { type: 'button', tabindex: '-1', aria: { hidden: 'true' }, 'on:click': () => explainBlocked(id) });
+      return h('span.partida-pw__slot', pw[id], pwWhy[id]);
+    });
+    const bar = PowerupBar({ items: slots });
+    const pips = h('span.partida-pw__pips', { aria: { hidden: 'true' } }, Array.from({ length: POWERUP_LIMITS.perGame }, () => h('i')));
+    bar.querySelector('.pwbar__label')?.append(pips);
+    const noPw = h('p.partida-nopw', artIcon(MODE_ICONS.daily), 'Reto diario: hoy se juega sin comodines.');
+    const pwZone = h('div.partida-pw', G.powerups.allowed ? bar : noPw);
+    const nextBtn = Button({ label: 'Siguiente', iconRight: 'next', size: 'lg', shine: true, onClick: () => advance() });
+    nextBtn.hidden = true;
+    const netText = h('span');
+    const netBtn = Button({ label: 'Reintentar', icon: 'recargar', size: 'sm', onClick: () => netRetry?.() });
+    const net = h('div.partida-net', { role: 'status', aria: { live: 'polite' } }, artIcon('sin-conexion'), netText, netBtn);
+    net.hidden = true;
+
+    /* ---------- Lumi y jefe ---------- */
+    const lumi = createMascot({ size: 170, mood: 'idle', bubble: 'top' });
+    ctx.onCleanup(() => lumi.destroy());
+    const boss = isBoss() ? BossPanel(p, { energy: bossEnergy() }) : null;
+
+    const layout = GameLayout({ hud, main: [boss, card, answers], bottom: [pwZone, nextBtn, net], side: lumi.el, class: ['partida-play', isBoss() ? 'partida-play--boss' : null, `partida-play--${G.mode}`] });
+    layout.classList.remove('view--full');
+    root.replaceChildren(layout);
+
+    ui = { layout, hud, pauseBtn, tally, tallyNum, progress, ring, combo, hearts, score, card, grid, tf, answers, pw, pwWhy, bar, pips, pwZone, nextBtn, net, netText, netBtn, lumi, boss };
+    paintWindow();
+    card.showExplanation(intro.text, { correct: null, title: 'Así se juega' });
+    paintClockIdle(state);
+    refreshPowerups();
+
+    /* ---------- ambiente ---------- */
+    ctx.music.play(isBoss() ? 'jefe' : 'juego', { fade: 1.2 });
+    ctx.fx.starfield.setIntensity(.55);
+    ctx.onCleanup(() => { ui?.ring.stop(); ctx.fx.starfield.setIntensity(1); ctx.tts.cancel(); });
+
+    startFrom(state);
+  }
+
+  /** Chips fijos del modo (en la tarjeta de la pregunta). */
+  function modeChips(q) {
+    const out = [];
+    const a = G.adventure;
+    if (a) out.push(Chip({ icon: a.boss ? 'corona' : 'aventura', label: a.boss ? 'Jefe' : `Nivel ${a.level}` }));
+    else if (G.mode === 'daily') out.push(Chip({ icon: 'calendario', label: 'Reto diario' }));
+    else if (G.mode === 'review') out.push(Chip({ icon: 'cerebro', label: 'Repaso' }));
+    else if (G.trial) out.push(Chip({ icon: 'regalo', label: 'Prueba del día' }));
+    if (q?.double) out.push(Chip({ icon: 'x2', label: 'Vale el doble', variant: 'accent', class: 'partida-chip-fx' }));
+    if (q?.shield) out.push(Chip({ icon: 'escudo', label: 'Escudo puesto', variant: 'info', class: 'partida-chip-fx' }));
+    if (q?.secondChance) out.push(Chip({ icon: 'escudo', label: 'Segunda oportunidad', variant: 'info', class: 'partida-chip-fx' }));
+    return out;
+  }
+  const cardData = (q) => {
+    const p = pack(q.packId);
+    return { text: q.q, category: p.name, categoryIcon: planetEl(p, { size: 30, animated: false }), difficulty: q.d, chips: modeChips(q) };
+  };
+
+  /** Energía del jefe: baja con cada acierto (y cae a cero con el golpe final de la victoria). */
+  const bossEnergy = () => Math.max(0, 1 - (G.correct / Math.max(1, G.total ?? 12)));
+
+  /* ---------- tira de progreso ---------- */
+  function paintWindow() {
+    if (!ui) return;
+    if (!endless()) { ui.progress.setCurrent(Math.min(G.total - 1, G.answered)); return; }
+    const last = memo.results.slice(-(WINDOW - 1));
+    ui.progress.reset({ total: WINDOW, index: last.length, results: last });
+    ui.tallyNum.textContent = String(G.answered + 1);
+    ui.tally.setAttribute('aria-label', `Pregunta ${G.answered + 1}`);
+  }
+  function markProgress(number, ok) {
+    memo.results[number - 1] = ok; saveMemo(memo);
+    if (endless()) ui.progress.mark(Math.min(WINDOW - 1, ui.progress.index), ok);
+    else ui.progress.mark(number - 1, ok);
+  }
+
+  /* ---------- relojes ---------- */
+  function paintClockIdle(state) {
+    if (isTA()) { const c = state.game.clock; ui.ring.set(c?.remainingMs ?? 60000, Math.max(c?.totalMs ?? 60000, c?.remainingMs ?? 0)); }
+    else ui.ring.set(DIFFICULTIES[G.currentDifficulty]?.seconds * 1000 || 20000, DIFFICULTIES[G.currentDifficulty]?.seconds * 1000 || 20000);
+  }
+  /** Pone en marcha el reloj con lo que dice el servidor (`frozenMs`: tramo que el anillo pasa congelado). */
+  function startClock(res, frozenMs = 0) {
+    const at = res._at ?? Date.now();
+    ringEnded = false;
+    if (isTA()) {
+      const c = res.game?.clock;
+      if (!c) return;
+      if (!c.running) { ui.ring.set(c.remainingMs, Math.max(c.totalMs, c.remainingMs)); return; }
+      ui.ring.start(Math.max(c.totalMs, c.remainingMs - frozenMs), { endsAt: at + c.remainingMs - frozenMs });
+    } else if (res.question) {
+      const q = res.question;
+      ui.ring.start(Math.max(q.timeLimitMs ?? 0, q.remainingMs - frozenMs), { endsAt: at + q.remainingMs - frozenMs });
+    }
+    if (frozenMs > 0) ui.ring.freeze(frozenMs);
+  }
+  const clockRunning = () => phase !== 'ended' && phase !== 'loading' && (isTA() ? !!G?.clock?.running && !clockOver : (phase === 'question' || phase === 'sending'));
+
+  /* ------------------------------------------------------------------ */
+  /* Arranque según la fase del servidor                                 */
+  /* ------------------------------------------------------------------ */
+  async function startFrom(state) {
+    try {
+      const gphase = state.game.phase;
+      if (gphase === 'ready') {
+        phase = 'intro';
+        if (!shown) await whenShown;
+        if (signal.aborted) return;
+        if (isBoss()) await bossIntro(ctx, { host: root, pack: mainPack(), game: G });
+        if (signal.aborted) return;
+        ui.lumi.setMood('cheer', 2400);
+        await countdown321({ signal });
+        if (phase !== 'intro') return;          // se abandonó durante la cuenta atrás
+        busy = true;
+        const res = await send(() => call('post', '/games/current/next'));
+        busy = false;
+        if (res.finished) { adopt(res.game); endGame(res); return goResults(); }
+        ui.lumi.say(cheer('start'), 1800);
+        showQuestion(res);
+      } else if (gphase === 'question') {
+        if (state.game.answered > 0 || state.question?.number > 1 || !takeFresh(state)) toast('¡Seguimos donde lo dejaste!', { type: 'info', id: 'partida', icon: 'jugar' });
+        showQuestion(state, { first: true });
+      } else if (gphase === 'feedback') {
+        showFeedbackStatic(state);
+      } else {
+        await resync();
+      }
+    } catch (e) {
+      if (aborted(e)) return;
+      await recover(e);
+    }
+  }
+  const takeFresh = (state) => state.receivedAt != null;
+
+  /* ------------------------------------------------------------------ */
+  /* Pregunta                                                            */
+  /* ------------------------------------------------------------------ */
+  function showQuestion(res, { first = false, same = false } = {}) {
+    adopt(res.game);
+    Q = res.question;
+    if (!Q) return resync();
+    memo.question = Q; saveMemo(memo);
+    phase = 'question'; busy = false; timeoutDeferred = false; tfBlocked = same ? tfBlocked : null;
+    ui.nextBtn.hidden = true; ui.pwZone.hidden = false; ui.net.hidden = true;
+    root.classList.remove('is-urgent', 'is-frozen', 'is-next');
+    if (window.scrollY > 4 && !same) window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+    root.classList.toggle('is-double', !!Q.double);
+    root.classList.toggle('is-shield', !!Q.shield);
+    paintWindow();
+    ui.card.setQuestion(cardData(Q), { animate: !first && !same });
+    if (Q.t === 'truefalse') {
+      ui.grid.hidden = true; ui.tf.hidden = false;
+      ui.tf.reset(); applyTfBlock();
+      if (!same && !reducedMotion()) [...ui.tf.children].forEach((b, i) => animate(b, [{ opacity: 0, transform: 'translateY(26px) scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 60 + i * 80, easing: 'spring', fill: 'backwards' }));
+    } else {
+      ui.tf.hidden = true; ui.grid.hidden = false;
+      ui.grid.setOptions(Q.options ?? [], { animate: !same });
+      for (const i of Q.eliminated ?? []) ui.grid.buttons[i]?.setState('eliminated');
+    }
+    for (const b of Object.values(ui.pw)) b.setActive(false);
+    if (Q.double) ui.pw.double.setActive(true);
+    if (Q.shield) ui.pw.shield.setActive(true);
+    startClock(res);
+    refreshPowerups();
+    if (!same) speak(false);
+  }
+  function applyTfBlock() {
+    if (tfBlocked === null || !ui) return;
+    const b = ui.tf.querySelector(tfBlocked ? '.answer--true' : '.answer--false');
+    if (b) { b.disabled = true; b.classList.add('is-dim'); }
+  }
+  function lockAnswers() { ui.grid.lock(); ui.tf.lock(); }
+  function unlockAnswers() { ui.grid.unlock(); ui.tf.unlock(); applyTfBlock(); }
+
+  function speak(force) {
+    if (!Q || phase === 'loading') return;
+    if (force) return ctx.tts.speakQuestion(Q.q, Q.options ?? ['¿Verdadero o falso?'], { force: true });
+    if (!ctx.tts.enabled) return;
+    if (Q.t === 'truefalse') ctx.tts.speak(`${Q.q} ... ¿Verdadero o falso?`);
+    else ctx.tts.speakQuestion(Q.q, Q.options ?? []);
+  }
+
+  /** El tiempo de la pregunta ha llegado a cero. */
+  function onTimeout() {
+    if (phase !== 'question') return;
+    if (pwBusy) { timeoutDeferred = true; return; }
+    pause?.close('timeout');
+    submit(null);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Responder                                                           */
+  /* ------------------------------------------------------------------ */
+  async function submit(answer) {
+    if (phase !== 'question' || busy || pwBusy || !Q) return;
+    busy = true; phase = 'sending';
+    const q = Q;
+    if (!isTA()) ui.ring.stop();
+    ctx.tts.cancel();
+    root.classList.remove('is-urgent', 'is-frozen');
+    lockAnswers();
+    refreshPowerups();
+    try {
+      const [res] = await Promise.all([
+        send(() => call('post', '/games/current/answer', { seq: q.seq, answer })),
+        answer === null ? null : wait(450, signal),                       // pausa dramática: la elegida late
+      ]);
+      busy = false;
+      await applyAnswer(res, q, answer);
+    } catch (e) {
+      if (aborted(e)) return;
+      await recover(e, { q, chosen: answer });
+    }
+  }
+
+  /** Algo no ha ido como se esperaba (doble envío, pregunta que ya no es la actual, partida caducada...): se mira qué dice el servidor. */
+  async function recover(e, pending) {
+    busy = false;
+    const reason = e?.details?.reason;
+    if (e?.status === 400 && e?.details?.field === 'answer') toast(api.messageOf(e), { type: 'warn', id: 'partida' });
+    else if (e && !['already_answered', 'not_current', 'no_question', 'no_game'].includes(reason) && e.status !== 404) console.warn('[partida]', e);
+    return resync(pending);
+  }
+
+  /** Vuelve a pedir el estado al servidor y se pone en el punto exacto (también tras una respuesta que no llegó de vuelta). */
+  async function resync(pending) {
+    let res;
+    try { res = await send(() => call('get', '/games/current')); }
+    catch (e) { if (aborted(e)) return; return; }
+    busy = false;
+    if (!res.game) return gameGone();
+    if (res.game.id !== G.id) { leaving = true; return ctx.navigate('/partida', { replace: true, force: true }); }
+    adopt(res.game);
+    syncHud();
+    if (res.game.phase === 'question') {
+      const same = Q && res.question && Q.id === res.question.id;
+      showQuestion(res, { same, first: !same });
+    } else if (res.game.phase === 'feedback') {
+      if (res.result && pending && res.result.seq === pending.q.seq) {
+        ui.score.set(Math.max(0, G.score - (res.result.points ?? 0)), { animate: false });   // los puntos de esta respuesta los suma applyAnswer
+        await applyAnswer(res, pending.q, pending.chosen);
+      }
+      else showFeedbackStatic(res);
+    } else if (res.game.phase === 'ready') {
+      startFrom(res);
+    }
+  }
+
+  /** La partida ya no existe en el servidor: o terminó (y la respuesta se perdió) o caducó por inactividad. */
+  async function gameGone() {
+    phase = 'ended'; leaving = true; ui?.ring.stop(); clearMemo();
+    try {
+      const last = await api.get('/games/last', { signal });
+      if (last?.result?.summary?.gameId === G.id) { endGame({ game: G, ...last.result, wallet: null }); return goResults(); }
+    } catch (e) { if (aborted(e)) return; }
+    await alertDialog({
+      title: 'La partida se ha cerrado',
+      message: 'Llevaba mucho rato parada y se ha guardado sola. No pasa nada: ¡empieza otra cuando quieras!',
+      hero: lumiEl({ size: 110, mood: 'sleep', animated: true }), okLabel: 'Vale',
+    });
+    ctx.session.refresh();
+    ctx.navigate(from || '/jugar', { replace: true });
+  }
+
+  function syncHud() {
+    if (!ui) return;
+    ui.score.set(G.score, { animate: false });
+    ui.combo.set(G.streak, { sound: false });
+    ui.hearts?.set(G.lives ?? 0, { sound: false });
+    ui.boss?.setEnergy(bossEnergy());
+    paintWindow();
+    refreshPowerups();
+  }
+
+  /** Pinta la corrección que devuelve el servidor. */
+  async function applyAnswer(res, q, chosen) {
+    adopt(res.game);
+    const r = res.result;
+    if (!r) {                                    // contrarreloj: la respuesta llegó con el reloj agotado y no cuenta
+      if (res.finished) { showVerdict(null, { text: '¡Tiempo!', at: ui.card }); endGame(res); await wait(900, signal); return goResults(); }
+      return resync();
+    }
+    if (r.retry) return shieldRetry(res, q, chosen);
+
+    const given = r.timedOut ? null : (r.answer ?? chosen);
+    const widget = q.t === 'truefalse' ? ui.tf : ui.grid;
+    const fromEl = q.t === 'truefalse' ? ui.tf.querySelector(given ? '.answer--true' : '.answer--false') : ui.grid.buttons[given];
+    widget.reveal({ correct: r.correctAnswer, chosen: given });
+    root.classList.remove('is-double', 'is-shield');
+    for (const b of Object.values(ui.pw)) b.setActive(false);
+    markProgress(q.number, r.correct);
+
+    if (r.correct) {
+      sfx.play('correct', { combo: r.streak });
+      ui.combo.set(r.streak);
+      const bonus = q.double ? '¡Doble!' : r.secondChance ? '¡A la segunda!' : r.streak >= SCORING.comboStart ? `Racha ×${r.streak}` : null;
+      showVerdict(true, { points: r.points, bonus, at: ui.card, duration: isTA() ? 600 : 1150 });
+      ui.lumi.setMood(r.streak >= 5 ? 'celebrate' : 'cheer', 2200);
+      if (r.streak === 5 || (r.streak > 5 && r.streak % 5 === 0)) ui.lumi.say(cheer('streak'), 1800);
+      ui.score.add(r.points, { from: fromEl ?? ui.card }).then(() => ui?.score.set(G.score));
+      if (ui.boss) { ui.boss.hit(bossEnergy()); ctx.particles.sparks(ui.boss.artEl, { count: 14, color: '#FFD23F' }); }
+    } else {
+      if (r.timedOut) { if (!ringEnded) sfx.play('timeUp'); showVerdict(null, { at: ui.card, duration: isTA() ? 600 : 1150 }); }
+      else { sfx.play('wrong'); ctx.fx.shake(ui.card, { intensity: 5 }); showVerdict(false, { at: ui.card, duration: isTA() ? 600 : 1150 }); }
+      ui.combo.set(0, { sound: false });
+      ui.lumi.setMood('sad-soft', 2400);
+      if (r.lifeLost && ui.hearts) {
+        ui.hearts.set(G.lives ?? 0);
+        if (G.lives === 1) ui.lumi.say(cheer('lastLife'), 2200); else ui.lumi.say(cheer(r.timedOut ? 'timeout' : 'wrong'), 2000);
+      } else ui.lumi.say(cheer(r.timedOut ? 'timeout' : 'wrong'), 2000);
+      ui.boss?.taunt();
+      ui.score.set(G.score, { animate: false });
+    }
+    ringEnded = false;
+
+    if (isTA()) return afterAnswerTimeattack(res, r);
+
+    if (res.finished) endGame(res);                                        // el final ya está a salvo antes de enseñar nada más
+    await wait(r.correct ? 650 : 500, signal);
+    phase = res.finished ? 'ended' : 'feedback';
+    ui.card.showExplanation(r.explanation, { correct: r.correct, title: explainTitle(r) });
+    if (ctx.tts.enabled && r.explanation) ctx.tts.speak(r.explanation);
+    notices(r);
+    showNext(res.finished);
+  }
+
+  function notices(r) {
+    if (r.difficultyChange) {
+      const up = r.difficultyChange > 0;
+      toast(difficultyNotice(r.difficultyChange, G.currentDifficulty, G.mode), { type: up ? 'success' : 'info', icon: up ? 'flecha-arriba' : 'cerebro', id: 'dificultad', duration: 3200, sound: up ? 'pop' : false });
+    }
+    if (r.clearedFromReview) toast('¡Dominada! Esta pregunta sale de tu Repaso.', { type: 'success', icon: 'cerebro', id: 'repaso', duration: 3000, sound: 'pop' });
+  }
+
+  function showNext(finished) {
+    ui.pwZone.hidden = true; ui.net.hidden = true;
+    ui.nextBtn.setLabel(finished ? (isBoss() ? 'Continuar' : 'Ver resultados') : 'Siguiente');
+    ui.nextBtn.hidden = false;
+    root.classList.add('is-next');
+    fx.popIn(ui.nextBtn, { duration: 380 });
+    ui.nextBtn.focus({ preventScroll: true });
+    // Si la explicación empuja el botón fuera de la pantalla (portátil con texto grande), se acerca solo lo justo.
+    requestAnimationFrame(() => {
+      const bottom = ui?.nextBtn.parentElement;
+      if (!bottom || ui.nextBtn.hidden || getComputedStyle(bottom).position === 'sticky') return;
+      const over = ui.nextBtn.getBoundingClientRect().bottom + 12 - window.innerHeight;
+      if (over > 0) window.scrollBy({ top: over, behavior: reducedMotion() ? 'auto' : 'smooth' });
+    });
+  }
+
+  /** Contrarreloj: el reloj global no para, así que la corrección es breve y la siguiente pregunta llega sola. */
+  async function afterAnswerTimeattack(res, r) {
+    if (r.clockDeltaMs) {
+      const up = r.clockDeltaMs > 0;
+      const rr = ui.ring.getBoundingClientRect();
+      ctx.fx.floatText(`${up ? '+' : '−'}${Math.abs(r.clockDeltaMs) / 1000} s`, { x: rr.left + rr.width / 2, y: rr.bottom + 46 }, { color: up ? '#6FE9A6' : '#FF9BB0', size: 'lg', rise: 34 });
+      ui.ring.classList.remove('partida-ring--up', 'partida-ring--down'); void ui.ring.offsetWidth; ui.ring.classList.add(up ? 'partida-ring--up' : 'partida-ring--down');
+    }
+    notices(r);
+    if (res.finished) { ui.ring.stop(); endGame(res); await wait(800, signal); return goResults(); }
+    startClock(res);
+    phase = 'feedback';
+    await wait(r.correct ? 620 : 1250, signal);
+    if (phase !== 'feedback') return;            // se abandonó o terminó mientras tanto
+    if (clockOver) return finishByClock();
+    showQuestion(res);
+  }
+
+  /** Fallo perdonado por el escudo: la misma pregunta sigue en juego con el tiempo completo. */
+  function shieldRetry(res, q, chosen) {
+    sfx.play('shield');
+    showVerdict(null, { text: '¡Escudo!', bonus: 'Otra oportunidad', at: ui.card, duration: 1000 });
+    ctx.particles.ring(ui.card, { color: '#5CE1FF', radius: 220, width: 10 });
+    ui.lumi.setMood('surprised', 1600); ui.lumi.say(cheer('shield'), 2000);
+    if (q.t === 'truefalse' && typeof chosen === 'boolean') tfBlocked = chosen;
+    ringEnded = false;
+    showQuestion(res, { same: true });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Siguiente pregunta                                                  */
+  /* ------------------------------------------------------------------ */
+  async function advance() {
+    if (busy) return;
+    if (phase === 'ended' && finalData) return goResults();
+    if (phase !== 'feedback') return;
+    busy = true;
+    ctx.tts.cancel();
+    try {
+      const res = await send(() => call('post', '/games/current/next'));
+      busy = false;
+      if (res.finished) { adopt(res.game); endGame(res); return goResults(); }
+      ui.lumi.hush();
+      showQuestion(res);
+    } catch (e) {
+      if (aborted(e)) return;
+      await recover(e);
+    }
+  }
+
+  /** Reanudación en la fase «feedback»: se repinta la última corrección (con la pregunta recordada, si la hay). */
+  function showFeedbackStatic(res) {
+    adopt(res.game);
+    phase = 'feedback'; busy = false; Q = null;
+    const r = res.result;
+    const q = memo.question && r && memo.question.id === r.questionId ? memo.question : null;
+    syncHud();
+    if (!endless()) ui.progress.setCurrent(Math.min(G.total - 1, Math.max(0, G.answered - 1)));
+    ui.ring.set(0, 1);
+    if (q && r) {
+      ui.card.setQuestion(cardData({ ...q, double: false, shield: false, secondChance: false }), { animate: false });
+      if (q.t === 'truefalse') { ui.grid.hidden = true; ui.tf.hidden = false; ui.tf.reset(); ui.tf.reveal({ correct: r.correctAnswer, chosen: r.answer }); }
+      else { ui.tf.hidden = true; ui.grid.hidden = false; ui.grid.setOptions(q.options ?? [], { animate: false }); ui.grid.reveal({ correct: r.correctAnswer, chosen: r.answer }); }
+      ui.card.showExplanation(r.explanation, { correct: r.correct, title: explainTitle(r) });
+    } else {
+      ui.card.setQuestion({ text: '¡Seguimos donde lo dejaste!', chips: modeChips() }, { animate: false });
+      ui.grid.hidden = false; ui.tf.hidden = true; ui.grid.setOptions(['', '', '', ''], { animate: false }); ui.grid.lock();
+      if (r?.explanation) ui.card.showExplanation(r.explanation, { correct: r.correct, title: r.correct ? 'La última la acertaste' : 'Sobre la última pregunta' });
+    }
+    refreshPowerups();
+    showNext(false);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Comodines                                                           */
+  /* ------------------------------------------------------------------ */
+  function refreshPowerups() {
+    if (!ui || !G.powerups.allowed) return;
+    const p = G.powerups;
+    for (const [id, b] of Object.entries(ui.pw)) {
+      const n = p.inventory?.[id] ?? 0;
+      const why = powerupBlock(id, { game: G, question: phase === 'question' ? Q : null, busy: busy || pwBusy });
+      b.setCount(n);
+      b.setDisabled(!!why);
+      b.title = why ?? POWERUPS[id].desc;
+      b.setAttribute('aria-label', `${POWERUPS[id].name}: ${POWERUPS[id].desc} Tienes ${n}.${why ? ` Ahora no se puede usar: ${why}` : ''}`);
+      ui.pwWhy[id].hidden = !why;
+      ui.pwWhy[id].dataset.why = why ?? '';
+    }
+    [...ui.pips.children].forEach((dot, i) => dot.classList.toggle('is-on', i < p.remainingInGame));
+    ui.bar.title = p.remainingInGame > 0 ? `Puedes usar ${p.remainingInGame} ${p.remainingInGame === 1 ? 'comodín más' : 'comodines más'} en esta partida (uno por pregunta).` : 'Ya has usado los 3 comodines de esta partida.';
+  }
+  function explainBlocked(id) {
+    const why = ui.pwWhy[id].dataset.why;
+    if (!why) return;
+    sfx.play('error');
+    fx.wiggle(ui.pw[id].parentNode);
+    toast(why, { type: 'info', id: 'comodin', icon: PW_ICON[id], sound: false, duration: 2600 });
+  }
+
+  async function usePowerup(id) {
+    if (phase !== 'question' || busy || pwBusy || !Q) return;
+    const blocked = powerupBlock(id, { game: G, question: Q, busy: false });
+    if (blocked) { toast(blocked, { type: 'info', id: 'comodin', icon: PW_ICON[id] }); return; }
+    pwBusy = true;
+    const q = Q;
+    lockAnswers(); refreshPowerups();
+    let res;
+    try {
+      res = await call('post', '/games/current/powerup', { powerup: id, seq: q.seq });
+    } catch (e) {
+      pwBusy = false;
+      if (aborted(e)) return;
+      const reason = e.details?.reason;
+      if (e.isNetwork) toast.error('No hemos podido usar el comodín. ¡Prueba otra vez!', { id: 'comodin' });
+      else if (reason !== 'time_over') toast(api.messageOf(e), { type: 'warn', id: 'comodin', icon: PW_ICON[id] });
+      if (['not_current', 'no_question', 'no_game'].includes(reason) || e.status === 404) return resync();
+      if (phase === 'question' && Q === q) unlockAnswers();
+      refreshPowerups();
+      if (timeoutDeferred) { timeoutDeferred = false; if (ui.ring.remaining <= 0) submit(null); }
+      return;
+    }
+    pwBusy = false;
+    if (phase !== 'question' || signal.aborted) return;
+    adopt(res.game);
+    ui.pw[id].use();                                        // sonido y chispas propios del comodín
+    const effect = res.effect ?? {};
+    ui.lumi.setMood('surprised', 1200);
+    if (id === 'skip') {
+      sfx.play('whoosh');
+      ctx.fx.floatText('¡Pregunta nueva!', ui.card, { size: 'lg', color: '#BFEFFF' });
+      showQuestion(res);
+      return;
+    }
+    Q = res.question ?? Q; memo.question = Q; saveMemo(memo);
+    unlockAnswers();
+    if (id === 'fifty') {
+      ui.grid.eliminate(effect.eliminated ?? Q.eliminated ?? []);
+      ctx.fx.floatText('50/50', ui.grid, { size: 'xl', color: '#FFD23F' });
+    } else if (id === 'freeze') {
+      const added = effect.addedMs ?? 10000;
+      startClock(res, added);
+      root.classList.add('is-frozen');
+      ctx.timeout(() => root.classList.remove('is-frozen'), added);
+      ctx.fx.flash({ color: '#9BE8FF', opacity: .3, duration: 520 });
+      const rr = ui.ring.getBoundingClientRect();
+      ctx.fx.floatText(`+${Math.round(added / 1000)} s`, { x: rr.left + rr.width / 2, y: rr.bottom + 46 }, { size: 'lg', color: '#9BE8FF', rise: 34 });
+      ui.lumi.say('¡Reloj congelado!', 1800);
+    } else if (id === 'double') {
+      ui.pw.double.setActive(true);
+      root.classList.add('is-double');
+      ui.card.setQuestion(cardData(Q), { animate: false });
+      ctx.fx.floatText('×2', ui.score, { size: 'xl', color: '#FFD23F' });
+      ctx.particles.sparks(ui.score.target, { color: '#FFD23F', count: 18 });
+    } else if (id === 'shield') {
+      ui.pw.shield.setActive(true);
+      root.classList.add('is-shield');
+      ui.card.setQuestion(cardData(Q), { animate: false });
+      ctx.particles.ring(ui.card, { color: '#5CE1FF', radius: 240, width: 10 });
+      ui.lumi.say('Si fallas, tienes otra oportunidad.', 2200);
+    }
+    for (const i of Q.eliminated ?? []) if (id !== 'fifty') ui.grid.buttons[i]?.setState('eliminated');
+    refreshPowerups();
+    if (timeoutDeferred) { timeoutDeferred = false; if (ui.ring.remaining <= 0 && !ui.ring.classList.contains('is-frozen')) submit(null); }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Contrarreloj: el reloj global llega a cero                          */
+  /* ------------------------------------------------------------------ */
+  function onClockOver() {
+    if (phase === 'ended' || phase === 'loading') return;
+    clockOver = true;
+    pause?.close('timeout');
+    if (busy || pwBusy) return;                  // la petición en vuelo decidirá (el servidor ya sabe que no hay tiempo)
+    if (phase === 'question' || phase === 'feedback') finishByClock();
+  }
+  async function finishByClock() {
+    if (phase === 'ended') return;
+    phase = 'ended'; busy = true;
+    lockAnswers(); refreshPowerups();
+    ctx.tts.cancel();
+    showVerdict(null, { text: '¡Tiempo!', at: ui.card, duration: 1100 });
+    ui.lumi.setMood('cheer', 2000);
+    try {
+      const [res] = await Promise.all([send(() => call('post', '/games/current/finish')), wait(900, signal)]);
+      busy = false;
+      endGame(res);
+      goResults();
+    } catch (e) {
+      if (aborted(e)) return;
+      busy = false;
+      gameGone();
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Pausa, abandono y salida                                            */
+  /* ------------------------------------------------------------------ */
+  const abandonText = () => {
+    if (G.mode === 'daily') return 'Si la dejas ahora, el reto de hoy cuenta como jugado y te quedas sin su premio.';
+    if (G.trial) return 'Si la dejas ahora, la prueba de hoy se da por usada.';
+    if (G.mode === 'adventure') return 'Si la dejas ahora, este nivel no cuenta y no ganas monedas ni estrellas.';
+    return 'Si la dejas ahora, te quedas sin las monedas y los puntos de esta partida.';
+  };
+
+  async function openPauseMenu() {
+    if (!ui || pause || guardOpen || phase === 'loading' || phase === 'intro') return;
+    if (phase === 'ended') { if (finalData) goResults(); return; }
+    pause = openPause(ctx, {
+      running: clockRunning, remaining: () => ui.ring.remaining, timeattack: isTA(),
+      canFinish: !!G.canFinish && G.answered > 0,
+    });
+    const choice = await pause.closed;
+    pause = null;
+    if (signal.aborted) return;
+    if (choice === 'abandon') askAbandon();
+    else if (choice === 'finish') cashOut();
+    else if (phase === 'feedback' && !ui.nextBtn.hidden) ui.nextBtn.focus({ preventScroll: true });
+  }
+
+  async function askAbandon() {
+    if (phase === 'ended') return;
+    const ok = await confirmDialog({
+      title: '¿Abandonar la partida?', message: abandonText() + (clockRunning() ? ' (El reloj sigue corriendo mientras lo piensas.)' : ''),
+      confirmLabel: 'Abandonar', cancelLabel: 'Seguir jugando', danger: true, hero: lumiEl({ size: 100, mood: 'sad-soft', animated: true }),
+    });
+    if (!ok || signal.aborted || phase === 'ended') return;
+    await closeGame('/games/current/abandon');
+  }
+
+  /** Contrarreloj y supervivencia: terminar ya, cobrando lo ganado. */
+  async function cashOut() {
+    if (phase === 'ended' || !G.canFinish) return;
+    await closeGame('/games/current/finish');
+  }
+
+  async function closeGame(path) {
+    const prevPhase = phase;
+    phase = 'ended'; ui.ring.stop(); ctx.tts.cancel(); lockAnswers();
+    root.classList.remove('is-urgent', 'is-frozen');
+    try {
+      const res = await send(() => call('post', path));
+      endGame(res);
+      goResults({ skipScene: true });
+    } catch (e) {
+      if (aborted(e)) return;
+      if (e.status === 404) return gameGone();
+      phase = prevPhase;
+      toast.error(api.messageOf(e), { id: 'partida' });
+      resync();
+    }
+  }
+
+  ctx.setLeaveGuard(async () => {
+    if (leaving || phase === 'loading' || !G || !ctx.session.authed) return true;
+    if (guardOpen) return false;
+    guardOpen = true;
+    pause?.close('resume');
+    const ok = await confirmDialog({
+      title: '¿Salir de la partida?', message: abandonText() + (clockRunning() ? ' (El reloj sigue corriendo mientras lo piensas.)' : ''),
+      confirmLabel: 'Salir', cancelLabel: 'Seguir jugando', danger: true, hero: lumiEl({ size: 100, mood: 'sad-soft', animated: true }),
+    });
+    guardOpen = false;
+    if (!ok) return false;
+    if (phase !== 'ended') {
+      phase = 'ended'; ui?.ring.stop();
+      try { await api.post('/games/current/abandon', {}, { timeout: 6000 }); }
+      catch (e) { if (e?.isNetwork) toast('Sin conexión: la partida se cerrará sola dentro de un rato.', { type: 'warn', id: 'partida' }); }
+    }
+    leaving = true; clearMemo();
+    ctx.session.refresh();
+    return true;
+  });
+
+  /* ------------------------------------------------------------------ */
+  /* Final                                                               */
+  /* ------------------------------------------------------------------ */
+  /** Guarda el final en cuanto llega (así no se pierde aunque se cierre la pestaña) y deja salir sin preguntar. */
+  function endGame(res) {
+    if (finalData) return;
+    finalData = { game: res.game ?? G, summary: res.summary, rewards: res.rewards, wallet: res.wallet ?? null };
+    phase = 'ended'; leaving = true;
+    ui?.ring.stop();
+    clearMemo();
+    setLastResult({ ...finalData, from, body, uid: ctx.store.me?.id ?? null });
+  }
+
+  let going = false;
+  async function goResults({ skipScene = false } = {}) {
+    if (going || !finalData) return;
+    going = true;
+    pause?.close('resume');
+    const s = finalData.summary;
+    if (ui && isBoss() && !skipScene && s && !s.abandoned && s.counted) {
+      const won = !!s.adventure?.passed;
+      if (won) ui.boss?.defeat();
+      await bossOutro(ctx, { host: root, pack: mainPack(), won, summary: s });
+      if (signal.aborted) return;
+      setLastResult({ ...finalData, from, body, uid: ctx.store.me?.id ?? null, celebrated: won });
+    }
+    ctx.navigate('/resultados', { replace: true });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Teclado                                                             */
+  /* ------------------------------------------------------------------ */
+  const nextKey = () => {
+    if (!ui || ui.nextBtn.hidden) return false;
+    const a = document.activeElement;
+    if (a && a !== ui.nextBtn && a.closest?.('button, a, input, [role="button"]') && root.contains(a) && !a.disabled) return false;   // esa tecla es para lo que tiene el foco
+    if (a === ui.nextBtn) return false;                                    // el propio botón ya responde a Intro / Espacio
+    ui.nextBtn.press();
+    return true;
+  };
+  // Los atajos se registran en onShow (ya con la pantalla puesta): ctx.keys los cuelga de la capa de teclado activa y, si
+  // se llega aquí con un modal de la pantalla anterior aún abierto, se irían con él al cerrarse.
+  const bindKeys = () => ctx.keys({ Enter: nextKey, ' ': nextKey, Escape: () => { openPauseMenu(); }, p: () => { openPauseMenu(); } });
+
+  // al volver a la pestaña, el reloj se vuelve a poner en hora con el servidor (los temporizadores del navegador se duermen)
+  ctx.on(document, 'visibilitychange', () => {
+    if (document.hidden || !ui || busy || pwBusy) return;
+    if (phase === 'question' && !ui.ring.classList.contains('is-frozen')) resync();
+  });
+
+  load();
+  return {
+    el: root,
+    onShow() { bindKeys(); shown = true; resolveShown(); },
+    destroy() { ui?.ring.destroy?.(); },
+  };
+}
+
+void fmtNumber;

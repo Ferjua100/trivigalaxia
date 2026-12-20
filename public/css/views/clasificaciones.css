@@ -1,0 +1,104 @@
+/* TriviGalaxia — CLASIFICACIONES (#/clasificaciones). Solo coloca piezas del sistema; prefijo .clasif */
+
+.clasif { padding-top: var(--sp-4); }
+.clasif__tabs { min-width: 0; }
+.clasif__tabs > .tabs__panels { margin-top: var(--sp-4); }
+.clasif__scope { flex: none; }
+.clasif-tabrank {
+  display: inline-grid; place-items: center; min-width: 1.7rem; height: 1.35rem; padding: 0 .4rem; border-radius: var(--r-pill);
+  background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); color: var(--accent);
+  font: 700 var(--fs-2xs)/1 var(--font-display); font-variant-numeric: tabular-nums;
+}
+@media (max-width: 43.99rem) {
+  .clasif .screen-head { grid-template-columns: auto minmax(0, 1fr); row-gap: .6rem; }
+  .clasif .screen-head__actions { grid-column: 1 / -1; }
+  .clasif .screen-head__actions > .clasif__scope { flex: 1 1 auto; }
+  .clasif .screen-head__sub { display: none; }
+}
+
+/* ---------- tablero ---------- */
+.clasif-board { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+.clasif-board__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); align-items: start; min-width: 0; }
+.clasif-board__full { display: grid; place-items: center; min-height: 20rem; }
+@media (min-width: 68.75rem) {
+  .clasif-board__grid { grid-template-columns: minmax(22rem, 27rem) minmax(0, 1fr); gap: var(--sp-5); }
+}
+@media (min-width: 68.75rem) and (min-height: 50.01rem) { .clasif-top { position: sticky; top: calc(var(--safe-t) + var(--topbar-h) + .75rem); } }
+@media (min-width: 100rem) { .clasif-board__grid { grid-template-columns: minmax(26rem, 33rem) minmax(0, 1fr); } }
+
+/* ---------- columna del podio ---------- */
+.clasif-top .stage__body { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); text-align: center; }
+.clasif-top__head { display: flex; flex-direction: column; gap: .2rem; }
+.clasif-top__title { font: 700 var(--fs-2xl)/1.05 var(--font-display); text-shadow: var(--text-shadow); }
+.clasif-top__what { color: var(--text-dim); font: 700 var(--fs-sm)/1.3 var(--font-body); max-width: 24rem; }
+.clasif-top__chips { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; }
+.clasif-podium { padding-top: 2.6rem; width: min(100%, 26rem); }
+.clasif-podium .podium__col.is-me .podium__name { color: var(--accent); }
+.clasif-podium .podium__col.is-me .podium__avatar { filter: drop-shadow(0 0 .7rem var(--accent-glow)); }
+.clasif-podium .podium__who { padding: .2rem .3rem; }
+
+.clasif-status {
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .5rem .7rem; width: 100%;
+  padding: .6rem .9rem; border-radius: var(--r-lg); background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); text-align: left;
+}
+.clasif-status__icon { flex: none; width: 2rem; height: 2rem; display: grid; }
+.clasif-status__icon > svg { width: 100%; height: 100%; }
+.clasif-status__text { flex: 1 1 12rem; min-width: 0; font: 800 var(--fs-sm)/1.3 var(--font-body); }
+.clasif-status.is-top { box-shadow: inset 0 0 0 2px var(--accent); }
+.clasif-status.is-top .clasif-status__text { color: var(--accent); }
+
+/* selector de día del reto */
+.clasif-days { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .3rem .6rem; }
+.clasif-days__label { display: flex; flex-direction: column; align-items: center; min-width: 10.5rem; line-height: 1.15; }
+.clasif-days__label > strong { font: 700 var(--fs-lg)/1.1 var(--font-display); text-transform: capitalize; }
+.clasif-days__label > span { color: var(--text-dim); font: 800 var(--fs-xs)/1.2 var(--font-body); }
+.clasif-days__today { flex-basis: 100%; }
+
+/* ---------- lista ---------- */
+.clasif-list { min-width: 0; }
+.clasif-list__title { margin: .1rem .3rem .6rem; color: var(--text-dim); font: 800 var(--fs-xs)/1.2 var(--font-body); text-transform: uppercase; letter-spacing: .08em; }
+.clasif-list__note { color: var(--text-dim); font: 700 var(--fs-sm)/1.35 var(--font-body); text-align: center; padding: .7rem .5rem .2rem; }
+.clasif-list__more { display: flex; flex-direction: column; align-items: center; gap: .5rem; padding-bottom: .5rem; }
+.clasif-list--short .panel__body, .clasif-list--short { align-items: center; text-align: center; }
+.clasif-list--short .clasif-list__note { padding-bottom: .8rem; }
+.clasif-unit { order: 2; font: 700 var(--fs-2xs)/1 var(--font-display); opacity: .75; letter-spacing: .04em; }
+.clasif-list .lboard__sub, .clasif-pin .lboard__sub { font-weight: 700; }
+
+/* ---------- mi fila, fijada abajo cuando mi puesto no se ve ---------- */
+.clasif-pin {
+  position: sticky; z-index: 5; bottom: calc(var(--safe-b) + var(--nav-h) + .6rem);
+  display: flex; align-items: center; gap: .5rem; width: min(100%, 44rem); margin-inline: auto;
+  padding: .35rem; border-radius: calc(var(--r-lg) + .35rem); background: rgba(8, 10, 40, .82); backdrop-filter: blur(8px);
+  box-shadow: 0 .6rem 1.6rem rgba(3, 5, 25, .55), inset 0 0 0 1.5px var(--line);
+}
+.clasif-pin > .col { flex: 1 1 auto; min-width: 0; }
+.clasif-pin__go { flex: none; }
+
+/* portátil bajito: todo el podio a la vista sin desplazar */
+@media (min-width: 68.75rem) and (max-height: 50rem) {
+  .clasif { padding-top: var(--sp-2); }
+  .clasif .screen-head__sub { display: none; }
+  .clasif__tabs > .tabs__panels { margin-top: var(--sp-3); }
+  .clasif-top .stage__body { gap: var(--sp-2); }
+  .clasif-top__title { font-size: var(--fs-xl); }
+  .clasif-top--daily .clasif-top__what { display: none; }
+  .clasif-top--daily .clasif-podium { padding-top: 1.9rem; }
+  .clasif-podium { padding-top: 2.2rem; }
+  .clasif-podium .podium__avatar { width: 3.9rem; }
+  .clasif-podium .podium__col[data-rank='1'] .podium__avatar { width: 5rem; }
+  .clasif-podium .podium__crown { top: -2rem; width: 2.6rem; margin-left: -1.3rem; }
+  .clasif-status { padding: .45rem .8rem; }
+  .clasif-podium .podium__col[data-rank='1'] .podium__block { height: 5.2rem; }
+  .clasif-podium .podium__col[data-rank='2'] .podium__block { height: 3.9rem; }
+  .clasif-podium .podium__col[data-rank='3'] .podium__block { height: 2.9rem; }
+}
+
+/* objetivos táctiles de 44 px como mínimo */
+.clasif__tabs .tabs__tab { min-height: var(--tap); }
+.clasif .btn--sm { min-height: var(--tap); }
+.clasif .btn--sm.btn--icon { min-width: var(--tap); }
+.clasif .link-btn { min-height: var(--tap); }
+
+/* al enfocar el panel con el teclado la página no salta bajo la barra superior */
+.clasif__tabs .tabs__panel { scroll-margin-top: 17rem; }
+.clasif-list .lboard__row, .clasif-podium .podium__col { scroll-margin-top: calc(var(--topbar-h) + 1rem); scroll-margin-bottom: calc(var(--nav-h) + 5rem); }

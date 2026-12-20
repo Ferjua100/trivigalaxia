@@ -1,0 +1,304 @@
+/* TriviGalaxia — pantallas de acceso: registro (asistente), entrar, recuperar y código secreto.
+   Composición común (js/views/registro/escena.js) + pasos del asistente + tarjeta del código de recuperación.
+   Todas las clases llevan el prefijo .registro- */
+
+/* ================================================================== */
+/* ESCENA: barra superior + Lumi que guía + panel                      */
+/* ================================================================== */
+.registro-scene { position: relative; max-width: 66rem; gap: var(--sp-3); padding-top: var(--sp-3); }
+.registro-top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: 3.4rem; }
+.registro-top__gap { width: 3.1rem; flex: none; }
+.registro-top__logo { display: block; width: clamp(8.5rem, 34vw, 13rem); line-height: 0; border-radius: var(--r-md); transition: transform var(--t-med) var(--e-spring); }
+.registro-top__logo:hover { transform: scale(1.04); }
+.registro-top__logo svg { display: block; width: 100%; height: auto; }
+
+.registro-body { flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); align-content: start; min-width: 0; }
+.registro-guide { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
+.registro-guide__lumi { flex: none; width: 5.4rem; }
+.registro-guide__lumi .tg-lumi-wrap { width: 100% !important; }
+.registro-guide__bubble { flex: 0 1 auto; max-width: 26rem; font-size: var(--fs-md); transform-origin: 0 50%; }
+
+.registro-panel { gap: var(--sp-4); min-width: 0; }
+.registro-head { display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
+.registro-title { font: 600 var(--fs-2xl)/var(--lh-tight) var(--font-display); text-shadow: var(--text-shadow); text-wrap: balance; overflow-wrap: anywhere; outline: none; }
+.registro-sub { color: var(--text-dim); font-weight: 700; font-size: var(--fs-md); line-height: 1.4; text-wrap: pretty; }
+.registro-content { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
+.registro-footer { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; padding-top: .35rem; }
+.registro-footer:empty { display: none; }
+.registro-footer > .btn--lg, .registro-footer > .btn--xl { flex: 1 1 12rem; }
+.registro-footer > .btn--lg { --btn-px: 1.2rem; }
+.registro-footer > .btn--ghost { flex: 0 0 auto; }
+.registro-footer--end { justify-content: flex-end; }
+.registro-code__go.is-waiting { filter: saturate(.55) brightness(.92); }
+@media (max-width: 30rem) {
+  /* móvil: «Atrás» se queda en la flecha (la de arriba hace lo mismo) para que el botón principal quepa al lado */
+  .registro-footer { flex-wrap: nowrap; }
+  .registro-footer > .btn--ghost { --btn-px: .9rem; }
+  .registro-footer > .btn--ghost .btn__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .registro-footer > .btn--lg:not(.btn--ghost) { flex: 1 1 0; min-width: 0; --btn-px: .8rem; }
+  .registro-footer > .link-btn { flex: 0 1 auto; }
+}
+.registro-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .1rem 1rem; }
+.registro-links .link-btn { min-height: var(--tap); display: inline-flex; align-items: center; }
+
+/* decorado: tres planetas asomando por los bordes (solo pantallas anchas) */
+.registro-deco { display: none; position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.registro-deco__p { position: absolute; display: block; animation: tg-float 7s var(--e-in-out) infinite; }
+.registro-deco__p svg { display: block; width: 100%; height: auto; }
+.registro-deco__p--a { width: 13rem; left: -4.5rem; top: 12%; }
+.registro-deco__p--b { width: 11rem; right: -3.6rem; bottom: 6%; animation-duration: 8.5s; animation-delay: -3s; }
+.registro-deco__p--c { width: 7rem; right: 5%; top: -1.8rem; opacity: .85; animation-duration: 9s; animation-delay: -5s; }
+.high-contrast .registro-deco { opacity: .3; }
+
+@media (min-width: 56rem) {
+  .registro-deco { display: block; }
+  .registro-scene { gap: var(--sp-4); }
+  .registro-body { grid-template-columns: minmax(14rem, 18.5rem) minmax(0, 1fr); gap: clamp(1.5rem, 3vw, 3rem); align-items: center; align-content: center; padding-bottom: 3vh; }
+  .registro-guide { flex-direction: column-reverse; align-items: center; gap: var(--sp-4); }
+  .registro-guide__lumi { width: 11.5rem; }
+  .registro-guide__bubble { max-width: 100%; font-size: var(--fs-lg); transform-origin: 50% 100%; }
+  .registro-guide__bubble.bubble--left::after { left: 50%; top: auto; bottom: -.45rem; margin-left: -.55rem; box-shadow: .3rem .3rem 0 var(--paper-3); }
+}
+/* tableta en vertical: el conjunto se centra y Lumi crece para no dejar media pantalla vacía */
+@media (min-width: 40rem) and (max-width: 55.99rem) and (min-height: 56rem) {
+  .registro-deco { display: block; }
+  .registro-deco__p--a { width: 9rem; left: -3.4rem; top: auto; bottom: 16%; }
+  .registro-deco__p--b { width: 8.5rem; right: -2.6rem; bottom: 4%; }
+  .registro-deco__p--c { display: none; }
+  .registro-body { align-content: center; padding-bottom: 9vh; gap: var(--sp-5); }
+  .registro-guide { justify-content: center; }
+  .registro-guide__lumi { width: 8.5rem; }
+  .registro-guide__bubble { font-size: var(--fs-lg); }
+}
+/* portátil escolar: menos aire para que el panel quepa sin desplazarse */
+@media (min-width: 56rem) and (max-height: 50rem) {
+  .registro-scene { padding-top: var(--sp-2); gap: var(--sp-2); }
+  .registro-body { padding-bottom: 0; }
+  .registro-panel { --panel-pad: 1.25rem; gap: var(--sp-3); }
+  .registro-content { gap: var(--sp-3); }
+  .registro-guide__lumi { width: 10rem; }
+  .registro-code__ticket { padding: .7rem 1rem .8rem; }
+  .registro-code__why { font-size: var(--fs-sm); }
+  .registro-scene--code .registro-title { font-size: var(--fs-xl); }
+}
+
+/* ================================================================== */
+/* BARRA DE PASOS                                                      */
+/* ================================================================== */
+.registro-steps-wrap { position: relative; min-width: 0; }
+.registro-steps { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; list-style: none; margin: 0; padding: 0; }
+.registro-steps-wrap::before, .registro-steps-wrap::after {
+  content: ''; position: absolute; top: 1.05rem; left: 10%; right: 10%; height: .38rem; margin-top: -.19rem; border-radius: 99px;
+}
+.registro-steps-wrap::before { background: var(--surface-sunk); box-shadow: inset 0 1px 3px rgba(3, 5, 25, .6); }
+.registro-steps-wrap::after {
+  background: linear-gradient(90deg, var(--ok), var(--ok-hi)); transform-origin: 0 50%; transform: scaleX(var(--registro-progress, 0));
+  transition: transform var(--t-slow) var(--e-out);
+}
+.registro-steps__item { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: .3rem; min-width: 0; color: var(--text-dim); }
+.registro-steps__dot {
+  position: relative; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%;
+  background: var(--surface-solid); box-shadow: inset 0 0 0 2px var(--line-strong), 0 2px 0 rgba(3, 5, 25, .35);
+  font: 700 var(--fs-sm)/1 var(--font-display); font-variant-numeric: tabular-nums; color: var(--text-dim);
+  transition: background var(--t-med), color var(--t-med), transform var(--t-med) var(--e-spring);
+}
+.registro-steps__check { display: none; }
+.registro-steps__check svg { width: 1rem; height: 1rem; display: block; }
+.registro-steps__name { font: 800 var(--fs-2xs)/1.15 var(--font-body); letter-spacing: .03em; text-transform: uppercase; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.registro-steps__item.is-done .registro-steps__dot { background: linear-gradient(180deg, var(--ok-hi), var(--ok)); color: var(--ok-ink); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45), 0 2px 0 var(--ok-lo); }
+.registro-steps__item.is-done .registro-steps__num { display: none; }
+.registro-steps__item.is-done .registro-steps__check { display: block; }
+.registro-steps__item.is-current { color: var(--text); }
+.registro-steps__item.is-current .registro-steps__dot {
+  background: linear-gradient(180deg, var(--accent-hi), var(--accent)); color: var(--accent-ink); transform: scale(1.14);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .5), 0 3px 0 var(--accent-lo), 0 0 1rem var(--accent-glow);
+}
+@media (max-width: 30rem) {
+  .registro-steps__name { display: none; }
+  .registro-steps__item.is-current .registro-steps__name { display: block; position: absolute; top: 2.5rem; overflow: visible; }
+  .registro-steps-wrap { padding-bottom: 1.15rem; }
+}
+
+/* ================================================================== */
+/* PASOS DEL ASISTENTE                                                 */
+/* ================================================================== */
+.registro-step { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
+.registro-tip {
+  display: flex; align-items: flex-start; gap: .7rem; padding: .7rem .9rem; border-radius: var(--r-lg);
+  background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); color: var(--text-dim); font-weight: 700; font-size: var(--fs-sm); line-height: 1.4;
+}
+.registro-tip > svg { flex: none; width: 1.9rem; height: 1.9rem; margin-top: .05rem; }
+.registro-tip b { color: var(--text); font-weight: 800; }
+
+/* apodo: ideas */
+.registro-ideas { display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
+.registro-ideas__head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.registro-ideas__title { font: 600 var(--fs-md)/1.2 var(--font-display); }
+.registro-ideas__list { display: flex; flex-wrap: wrap; gap: .5rem; }
+.registro-idea {
+  display: inline-flex; align-items: center; min-height: 2.75rem; padding: .3rem 1rem; border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 2px var(--line-strong), 0 .2rem 0 rgba(3, 5, 25, .35);
+  font: 600 var(--fs-md)/1.1 var(--font-display); color: var(--text);
+  transition: transform var(--t-med) var(--e-spring), background var(--t-fast);
+}
+.registro-idea:hover { transform: translateY(-2px); background: rgba(255, 255, 255, .2); }
+.registro-idea:active { transform: translateY(2px) scale(.97); transition-duration: var(--t-instant); }
+
+/* contraseña: lista de pistas */
+.registro-checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .45rem; }
+.registro-checks li { display: flex; align-items: center; gap: .6rem; color: var(--text-dim); font-weight: 700; font-size: var(--fs-md); line-height: 1.3; }
+.registro-checks__mark {
+  flex: none; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%;
+  background: var(--surface-sunk); box-shadow: inset 0 0 0 2px var(--line-strong); color: transparent;
+  transition: background var(--t-med), transform var(--t-med) var(--e-spring);
+}
+.registro-checks__mark svg { width: .95rem; height: .95rem; }
+.registro-checks li.is-ok { color: var(--text); }
+.registro-checks li.is-ok .registro-checks__mark { background: var(--ok); color: #fff; box-shadow: none; transform: scale(1.08); }
+.registro-checks li.is-tip .registro-checks__mark { background: none; box-shadow: none; color: inherit; width: 1.6rem; }
+.registro-checks li.is-tip .registro-checks__mark svg { width: 1.5rem; height: 1.5rem; }
+
+/* curso */
+.registro-grade { gap: var(--sp-3); }
+.registro-grades { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3); }
+.registro-gradebtn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; min-height: 4.6rem; padding: .5rem .2rem; border-radius: var(--r-lg);
+  background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 2px var(--line), 0 .3rem 0 rgba(3, 5, 25, .35); color: var(--text-dim);
+  transition: transform var(--t-med) var(--e-spring), background var(--t-fast), box-shadow var(--t-fast), color var(--t-fast);
+}
+.registro-gradebtn__num { font: 700 var(--fs-2xl)/1 var(--font-display); color: var(--text); }
+.registro-gradebtn__age { font: 800 var(--fs-xs)/1.1 var(--font-body); white-space: nowrap; }
+.registro-gradebtn:hover { transform: translateY(-3px); background: rgba(255, 255, 255, .14); }
+.registro-gradebtn:active { transform: translateY(2px) scale(.97); transition-duration: var(--t-instant); }
+.registro-gradebtn[aria-checked='true'] {
+  background: linear-gradient(180deg, var(--accent-hi), var(--accent)); color: var(--accent-ink);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .5), 0 .3rem 0 var(--accent-lo), 0 0 1.4rem var(--accent-glow);
+}
+.registro-gradebtn[aria-checked='true'] .registro-gradebtn__num { color: var(--accent-ink); }
+@media (min-width: 40rem) { .registro-grades { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--sp-2); } }
+@media (min-width: 56rem) and (max-width: 70rem) { .registro-grades { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.registro-grade__info {
+  display: flex; align-items: center; gap: var(--sp-3); padding: .8rem 1rem; border-radius: var(--r-lg);
+  background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); min-height: 4.8rem;
+}
+.registro-grade__info > svg { flex: none; width: 2.6rem; height: 2.6rem; }
+.registro-grade__text { display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
+.registro-grade__name { font: 600 var(--fs-lg)/1.2 var(--font-display); display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; }
+.registro-grade__desc { color: var(--text-dim); font-weight: 700; font-size: var(--fs-sm); line-height: 1.35; }
+
+/* avatar */
+.registro-avatars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3); }
+.registro-avatar {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: .3rem; padding: .7rem .4rem .6rem; border-radius: var(--r-xl);
+  background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 2px var(--line), 0 .3rem 0 rgba(3, 5, 25, .35);
+  font: 600 var(--fs-md)/1.1 var(--font-display); color: var(--text-dim);
+  transition: transform var(--t-med) var(--e-spring), background var(--t-fast), box-shadow var(--t-fast), color var(--t-fast);
+}
+.registro-avatar svg { width: clamp(3.4rem, 9vw, 4.6rem); height: auto; transition: transform var(--t-med) var(--e-spring); }
+.registro-avatar:hover { transform: translateY(-3px); background: rgba(255, 255, 255, .14); }
+.registro-avatar:active { transform: translateY(2px) scale(.97); transition-duration: var(--t-instant); }
+.registro-avatar[aria-checked='true'] {
+  background: rgba(255, 255, 255, .18); color: var(--text);
+  box-shadow: inset 0 0 0 3px var(--accent), 0 .3rem 0 var(--accent-lo), 0 0 1.4rem var(--accent-glow);
+}
+.registro-avatar[aria-checked='true'] svg { transform: scale(1.1); }
+.registro-avatar__tick {
+  position: absolute; right: -.35rem; top: -.35rem; display: none; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%;
+  background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 0 2px var(--bg-deep);
+}
+.registro-avatar__tick svg { width: 1rem; height: 1rem; transform: none !important; }
+.registro-avatar[aria-checked='true'] .registro-avatar__tick { display: grid; animation: tg-pop-in var(--t-med) var(--e-spring); }
+@media (min-width: 40rem) { .registro-avatars { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--sp-2); } .registro-avatar { padding-inline: .2rem; } }
+@media (min-width: 56rem) and (max-width: 70rem) { .registro-avatars { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* ficha de jugador (vista previa) */
+.registro-card {
+  display: flex; align-items: center; gap: var(--sp-3); padding: .7rem 1rem; border-radius: var(--r-lg);
+  background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); min-width: 0;
+}
+.registro-card__avatar { flex: none; width: 4.2rem; line-height: 0; }
+.registro-card__avatar svg { width: 100%; height: auto; }
+.registro-card__text { display: flex; flex-direction: column; gap: .15rem; min-width: 0; }
+.registro-card__name { font: 600 var(--fs-xl)/1.1 var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.registro-card__meta { display: flex; flex-wrap: wrap; gap: .35rem; }
+
+/* aviso de formulario (errores generales, bloqueo con cuenta atrás) */
+.registro-alert {
+  display: flex; align-items: center; gap: .7rem; padding: .7rem .95rem; border-radius: var(--r-lg);
+  background: rgba(255, 91, 119, .16); box-shadow: inset 0 0 0 2px rgba(255, 143, 162, .55); color: #FFE1E6; font-weight: 800; line-height: 1.35;
+}
+.registro-alert[hidden] { display: none; }
+.registro-alert > svg { flex: none; width: 1.8rem; height: 1.8rem; }
+.registro-alert--wait { background: rgba(255, 176, 32, .15); box-shadow: inset 0 0 0 2px rgba(255, 208, 113, .55); color: #FFEFD0; font-variant-numeric: tabular-nums; }
+.high-contrast .registro-alert { background: #000; color: #fff; }
+
+/* ================================================================== */
+/* CÓDIGO DE RECUPERACIÓN                                              */
+/* ================================================================== */
+.registro-code { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+.registro-code__ticket {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: .35rem; padding: 1rem 1rem 1.1rem; border-radius: var(--r-xl);
+  background: linear-gradient(180deg, #FFFFFF, var(--paper-2)); color: var(--ink); text-align: center;
+  box-shadow: 0 .35rem 0 var(--paper-3), var(--sh-2), inset 0 0 0 3px #fff, inset 0 0 0 5px var(--accent);
+}
+.registro-code__label { font: 800 var(--fs-xs)/1.2 var(--font-body); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-dim); }
+.registro-code__value {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .1em .28em;
+  font: 700 clamp(1.45rem, 1rem + 2.3vw, 2.3rem)/1.1 var(--font-display); letter-spacing: .03em; color: var(--ink); user-select: all;
+}
+.registro-code__part { display: inline-block; padding: .08em .3em; border-radius: .35em; background: var(--paper-3); box-shadow: inset 0 -3px 0 rgba(29, 23, 71, .12); }
+.registro-code__part--num { background: var(--accent); color: var(--accent-ink); }
+.registro-code__sep { color: var(--ink-dim); opacity: .6; }
+.registro-code__who { font: 700 var(--fs-sm)/1.2 var(--font-body); color: var(--ink-dim); }
+.registro-code__who b { color: var(--ink); }
+.registro-code__actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
+.registro-code__actions .btn { --btn-px: .4rem; width: 100%; }
+@media (max-width: 26rem) { .registro-code__actions .btn { --btn-fs: var(--fs-sm); } .registro-code__actions .btn__icon { display: none; } }
+.registro-code__why { display: flex; align-items: flex-start; gap: .7rem; color: var(--text-dim); font-weight: 700; line-height: 1.4; font-size: var(--fs-md); }
+.registro-code__why > svg { flex: none; width: 2rem; height: 2rem; }
+.registro-code__why b { color: var(--text); }
+
+/* casilla «Lo he guardado» */
+.registro-check {
+  display: flex; align-items: center; gap: .8rem; min-height: 3.4rem; padding: .5rem .9rem; border-radius: var(--r-lg); cursor: pointer;
+  background: var(--surface-sunk); box-shadow: inset 0 0 0 2px var(--line-strong); font: 600 var(--fs-lg)/1.2 var(--font-display);
+  transition: box-shadow var(--t-fast), background var(--t-fast);
+}
+.registro-check input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.registro-check__box {
+  flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: .6rem; background: var(--paper); color: transparent;
+  box-shadow: inset 0 3px 0 rgba(29, 23, 71, .16), 0 0 0 2px rgba(255, 255, 255, .3);
+  transition: background var(--t-fast), transform var(--t-med) var(--e-spring);
+}
+.registro-check__box svg { width: 1.25rem; height: 1.25rem; }
+.registro-check:hover { background: rgba(255, 255, 255, .08); }
+.registro-check input:checked + .registro-check__box { background: var(--ok); color: #fff; transform: scale(1.08); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .4), 0 2px 0 var(--ok-lo); }
+.registro-check:has(input:checked) { box-shadow: inset 0 0 0 2px var(--ok); }
+.registro-check:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
+.registro-check.is-missing { box-shadow: inset 0 0 0 3px var(--warn); }
+.registro-check__hint { color: var(--warn-hi); font-weight: 800; font-size: var(--fs-sm); }
+.registro-check__hint:empty { display: none; }
+
+/* hoja para imprimir el código: codigo.js la cuelga de <body> y pone .registro-printing en <html> mientras se imprime */
+.registro-print { display: none; }
+@media print {
+  html.registro-printing, html.registro-printing body { background: #fff !important; }
+  html.registro-printing body > :not(.registro-print) { display: none !important; }
+  html.registro-printing .registro-print { display: block; color: #000; font: 16pt/1.5 Arial, Helvetica, sans-serif; padding: 12mm; }
+  .registro-print h1 { font: 700 22pt/1.2 Arial, Helvetica, sans-serif; margin: 0 0 6mm; }
+  .registro-print__code { font: 700 34pt/1.2 'Courier New', Courier, monospace; letter-spacing: .06em; border: 2pt dashed #000; padding: 6mm 8mm; margin: 6mm 0; text-align: center; }
+  .registro-print p { margin: 0 0 4mm; }
+}
+
+/* ================================================================== */
+/* ENTRAR / RECUPERAR                                                  */
+/* ================================================================== */
+.registro-footer--stack { flex-direction: column; align-items: stretch; gap: var(--sp-2); }
+.registro-footer--stack > .btn--lg { flex: 0 0 auto; }
+/* el ojo de «ver contraseña» con zona de toque cómoda */
+.registro-scene .field__affix .link-btn { min-width: var(--tap) !important; min-height: var(--tap) !important; display: grid; place-items: center; }
+.registro-codefield .field__input { text-transform: uppercase; letter-spacing: .06em; font-family: var(--font-display); }
+.registro-codefield .field__input::placeholder { letter-spacing: .04em; }
+.registro-help { margin: 0; padding: 0 0 0 1.2rem; display: flex; flex-direction: column; gap: .6rem; text-align: left; line-height: 1.45; }
+.registro-help b { font-weight: 800; }
+@media (max-width: 30rem) { .registro-code__sep { display: none; } .registro-code__value { gap: .25em .35em; } }

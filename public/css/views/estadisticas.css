@@ -1,0 +1,138 @@
+/* TriviGalaxia — ESTADÍSTICAS (#/estadisticas). Gráficos con SVG/CSS del sistema; prefijo .estad */
+
+.estad__body { display: flex; flex-direction: column; min-width: 0; }
+.estad__stack { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
+.estad-note { margin-top: .55rem; color: var(--text-dim); font: 700 var(--fs-xs)/1.35 var(--font-body); text-align: center; }
+.estad-panel { min-width: 0; }
+
+/* ---------- resumen ---------- */
+.estad-hero .stage__body {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'lumi bubble' 'insights insights' 'tiles tiles';
+  gap: var(--sp-3) var(--sp-3); align-items: center;
+}
+.estad-hero__lumi { grid-area: lumi; width: 5.6rem; align-self: start; }
+.estad-hero__lumi .tg-lumi-wrap { margin: -.3rem 0 -.4rem -.5rem; }
+.estad-hero__lumi svg { width: 6.4rem; height: auto; }
+.estad-hero__bubble { grid-area: bubble; min-width: 0; }
+.estad-hero__bubble .bubble { max-width: 24rem; font-size: var(--fs-md); }
+.estad-hero__insights { grid-area: insights; display: flex; flex-direction: column; gap: .45rem; min-width: 0; }
+.estad-hero__insights:empty { display: none; }
+.estad-insight {
+  display: flex; align-items: center; gap: .6rem; min-width: 0; padding: .35rem .9rem .35rem .5rem; border-radius: var(--r-lg);
+  background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.estad-insight--best { box-shadow: inset 0 0 0 2px var(--accent); }
+.estad-insight__art { flex: none; width: 2.6rem; height: 2.6rem; display: grid; }
+.estad-insight__art > svg { width: 100%; height: 100%; }
+.estad-insight__text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.estad-insight__label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: .25rem; font: 800 var(--fs-2xs)/1.2 var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--text-dim); }
+.estad-insight--best .estad-insight__label { color: var(--accent); }
+.estad-insight__name { font: 600 var(--fs-md)/1.15 var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.estad-insight__sub { flex: none; font: 700 var(--fs-lg)/1 var(--font-display); color: var(--accent); text-shadow: var(--text-shadow); }
+.estad-insight__sub:empty { display: none; }
+.estad-insight .link-btn { flex: none; }
+.estad-hero__tiles { grid-area: tiles; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.estad-hero__tiles .stat { background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); padding: .55rem .7rem; gap: .5rem; }
+.estad-hero__tiles .stat__icon { width: 2.1rem; height: 2.1rem; }
+.estad-hero__tiles .stat__label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 44rem) {
+  .estad-hero .stage__body { grid-template-areas: 'lumi bubble' 'lumi insights' 'tiles tiles'; }
+  .estad-hero__bubble { align-self: end; }
+  .estad-hero__insights { align-self: start; max-width: 30rem; }
+  .estad-hero__lumi { width: 8.2rem; align-self: center; }
+  .estad-hero__lumi svg { width: 9rem; }
+  .estad-hero__tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 80rem) {
+  .estad-hero .stage__body { grid-template-columns: auto minmax(0, 1fr) minmax(32rem, 1fr); grid-template-areas: 'lumi bubble tiles' 'lumi insights tiles'; gap: var(--sp-3) var(--sp-4); }
+  .estad-hero__tiles { align-self: center; }
+}
+
+/* ---------- rejilla de gráficos ---------- */
+.estad-charts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); align-items: stretch; }
+@media (min-width: 44rem) { .estad-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .estad-days { grid-column: 1 / -1; } }
+@media (min-width: 68.75rem) { .estad-charts { grid-template-columns: minmax(0, 1.25fr) minmax(0, .9fr) minmax(0, 1.25fr); } .estad-days { grid-column: auto; } }
+
+/* --- barras por planeta --- */
+.estad-bars { list-style: none; padding: 0; margin: .6rem 0 0; display: flex; flex-direction: column; gap: .45rem; }
+.estad-bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .6rem; }
+.estad-bar__art { width: 2.5rem; height: 2.5rem; display: grid; }
+.estad-bar__art > svg { width: 100%; height: 100%; }
+.estad-bar__main { min-width: 0; display: flex; flex-direction: column; gap: .2rem; }
+.estad-bar__head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-width: 0; }
+.estad-bar__name { font: 600 var(--fs-sm)/1.15 var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.estad-bar__head .chip { min-height: 1.3rem; padding: 0 .5rem; font-size: var(--fs-2xs); flex: none; }
+.estad-bar__sub { font: 700 var(--fs-2xs)/1.2 var(--font-body); color: var(--text-dim); }
+.estad-bar__value { min-width: 3.2rem; text-align: right; font: 700 var(--fs-lg)/1 var(--font-display); text-shadow: var(--text-shadow); }
+.estad-panel > .btn { margin-top: .6rem; }
+
+/* --- anillos por dificultad --- */
+.estad-diffs { list-style: none; padding: 0; margin: .6rem 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; align-items: start; }
+.estad-diff { display: flex; flex-direction: column; align-items: center; gap: .35rem; min-width: 0; text-align: center; }
+.estad-diff__sub { font: 700 var(--fs-xs)/1.2 var(--font-body); color: var(--text-dim); }
+.estad-ring { position: relative; width: min(100%, 6rem); aspect-ratio: 1; display: grid; place-items: center; }
+.estad-ring > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.estad-ring__track { stroke: var(--surface-sunk); }
+.estad-ring__arc { stroke: var(--ok); }
+.estad-diff--2 .estad-ring__arc { stroke: var(--warn); }
+.estad-diff--3 .estad-ring__arc { stroke: var(--ans-a, var(--bad)); }
+.estad-ring__num { position: relative; font: 700 var(--fs-lg)/1 var(--font-display); text-shadow: var(--text-shadow); }
+.estad-diff.is-empty .estad-ring__num { color: var(--text-dim); }
+@media (min-width: 68.75rem) {
+  .estad-diffs { grid-template-columns: minmax(0, 1fr); gap: .55rem; }
+  .estad-diff { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr); grid-template-areas: 'ring chip' 'ring sub'; justify-items: start; text-align: left; gap: .15rem .8rem; align-items: center; }
+  .estad-diff .estad-ring { grid-area: ring; width: 4.6rem; }
+  .estad-diff .chip { grid-area: chip; align-self: end; }
+  .estad-diff__sub { grid-area: sub; align-self: start; }
+  .estad-ring__num { font-size: var(--fs-md); }
+}
+
+/* --- columnas por día --- */
+.estad-cols { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: clamp(.12rem, .6vw, .35rem); align-items: end; height: 10.5rem; margin-top: .6rem; }
+.estad-col { display: grid; grid-template-rows: 1.1rem minmax(0, 1fr) auto; height: 100%; min-width: 0; gap: .2rem; border-radius: var(--r-xs); justify-items: stretch; }
+.estad-col:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.estad-col__value { align-self: end; text-align: center; font: 700 var(--fs-2xs)/1 var(--font-display); color: var(--text); }
+.estad-col__track { position: relative; display: flex; align-items: flex-end; border-radius: .45rem; background: var(--surface-sunk); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+.estad-col__fill { position: relative; display: block; width: 100%; height: calc(var(--h) * 100%); min-height: 0; border-radius: .45rem .45rem 0 0; background: var(--info); transform-origin: 50% 100%; overflow: hidden; }
+.estad-col:not(.is-empty) .estad-col__fill { min-height: .5rem; }
+.estad-col__ok { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--part) * 100%); background: var(--ok); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .35); }
+.estad-col__day { display: flex; flex-direction: column; align-items: center; line-height: 1.05; color: var(--text-dim); font: 800 var(--fs-2xs)/1.05 var(--font-body); }
+.estad-col__day b { font-weight: 900; color: var(--text); }
+.estad-col.is-today .estad-col__day { color: var(--accent); }
+.estad-col.is-today .estad-col__day b { color: var(--accent); }
+.estad-col.is-today .estad-col__track { box-shadow: inset 0 0 0 2px var(--accent); }
+.estad-legend { display: flex; justify-content: center; flex-wrap: wrap; gap: .2rem 1rem; margin-top: .5rem; font: 800 var(--fs-2xs)/1.3 var(--font-body); color: var(--text-dim); }
+.estad-legend > span { display: inline-flex; align-items: center; gap: .35rem; }
+.estad-legend i { width: .8rem; height: .8rem; border-radius: .2rem; }
+.estad-legend__ok { background: var(--ok); }
+.estad-legend__rest { background: var(--info); }
+
+/* ---------- récords por modo ---------- */
+.estad-modes { list-style: none; padding: 0; margin: .6rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: .5rem; }
+.estad-mode { display: flex; align-items: center; gap: .7rem; min-width: 0; padding: .55rem .8rem .55rem .6rem; border-radius: var(--r-lg); background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); }
+.estad-mode__icon { flex: none; width: 2.6rem; height: 2.6rem; display: grid; filter: drop-shadow(0 3px 0 rgba(3, 5, 25, .3)); }
+.estad-mode__icon > svg { width: 100%; height: 100%; }
+.estad-mode__text { min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.estad-mode__name { font: 600 var(--fs-md)/1.15 var(--font-display); }
+.estad-mode__best { font: 700 var(--fs-xl)/1.05 var(--font-display); color: var(--accent); text-shadow: var(--text-shadow); }
+.estad-mode__best small { font: 800 var(--fs-xs)/1 var(--font-body); color: var(--text-dim); text-shadow: none; }
+.estad-mode__sub { font: 700 var(--fs-xs)/1.3 var(--font-body); color: var(--text-dim); }
+.estad-rest { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .7rem; margin-top: .7rem; }
+.estad-rest__label { font: 800 var(--fs-xs)/1.3 var(--font-body); color: var(--text-dim); }
+.estad-rest__list { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+
+/* portátil escolar: compactar */
+@media (min-width: 68.75rem) and (max-height: 50rem) {
+  .estad { gap: var(--sp-3); padding-top: var(--sp-3); }
+  .estad__stack { gap: var(--sp-3); }
+  .estad-hero .stage__body { padding-block: .9rem; }
+  .estad-cols { height: 9rem; }
+}
+@media (min-width: 100rem) and (min-height: 56rem) {
+  .estad-cols { height: 11.5rem; }
+  .estad-bars { gap: .6rem; }
+  .estad-diffs { gap: .7rem; }
+}
+
+/* objetivos táctiles de 44 px como mínimo */
+.estad .btn--sm, .estad .link-btn { min-height: var(--tap); }

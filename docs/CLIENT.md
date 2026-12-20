@@ -429,6 +429,7 @@ Transiciones incluidas: `'pop'` (por defecto), `'fade'`, `'slide'` (respeta la d
 | `/sala/:code` | `sala.js` | cualquiera, `music: false` |
 | `/clase`, `/clase/:code` | `clase.js` | `/clase/:code` cualquiera |
 | `/tutorial`, `/adultos` | `tutorial.js`, `adultos.js` | |
+| `/codigo-secreto` | `registro-codigo.js` | con sesión; enseña el código de recuperación recién creado (tras `/registro` o `/recuperar`; sin código pendiente va a `/inicio`) |
 | `/ajustes`, `/ayuda`, `/privacidad` | `ajustes.js`, `ayuda.js`, `privacidad.js` | cualquiera |
 | `/dev/kit` | `dev-kit.js` | cualquiera |
 | `/dev/maqueta-inicio`, `/dev/maqueta-partida` | `dev-maqueta-inicio.js`, `dev-maqueta-partida.js` | cualquiera; maquetas de referencia (§10) |
@@ -700,6 +701,7 @@ Podium({ entries: top3, animate: true, scoreIcon: 'star' })
 `Leaderboard` → `<div>` con podio + `<ol>`; `setEntries(entries, me)` repinta y destaca las filas que cambian de puesto.
 `me` se añade al final tras «···» si no está entre las mostradas. `scoreIcon`: `'trophy'|'star'|'coin'|nodo`. Sin entradas muestra
 `EmptyState({ kind: 'ranking' })` (o tu `empty`). Los bots llevan el icono `robot` junto al nombre.
+Entrada con `href` (p. ej. `'#/perfil/Luna'`): el nombre pasa a ser un enlace que ocupa toda la fila (y la columna del podio); el podio marca `is-me`.
 
 ### 6.12 Controles — `inputs.js`
 

@@ -1,15 +1,215 @@
 # TriviGalaxia — API del servidor
 
 Referencia exacta de lo que el servidor ofrece al cliente: REST bajo `/api` y WebSocket en `/ws`.
-Los ejemplos JSON están copiados de respuestas reales.
+Los ejemplos JSON están copiados de respuestas reales de un servidor arrancado con el contenido
+real (22 planetas) y se han vuelto a contrastar con un recorrido completo de principio a fin
+(`tests/journey-kit.js`, el mismo que ejecutan los tests `tests/integration/journey-*.test.js`).
 
-> **Para quien edite este documento**: cada área tiene su sección (marcada con
-> `<!-- área: ... -->`). Edita **solo la tuya**; sustituye el texto «Pendiente» por tus rutas con
-> método, cuerpo, respuesta de ejemplo real y errores. Las secciones 0–4 y 20.1 son de la base.
+**Empieza por la [Guía rápida para el cliente](#guía-rápida-para-el-cliente)**: dice qué llamar y
+en qué orden en cada pantalla. El resto del documento es la referencia de cada ruta y mensaje.
 
-Índice: [0 Convenciones](#0-convenciones) · [1 Salud](#1-salud) · [2 Cuentas `auth`](#2-cuentas-apiauth) ·
-[3 Jugador `me`](#3-jugador-apime) · [4 Planetas `packs`](#4-planetas-apipacks) · 5–19 resto de áreas ·
-[20 WebSocket](#20-websocket-ws)
+## Índice
+
+| § | Sección | Rutas / mensajes |
+|---|---|---|
+| — | [Guía rápida para el cliente](#guía-rápida-para-el-cliente) | flujo de cada pantalla |
+| 0 | [Convenciones](#0-convenciones) | formato, errores, objetos `rewards` y `wallet` |
+| 1 | [Salud](#1-salud) | `GET /healthz` |
+| 2 | [Cuentas](#2-cuentas-apiauth) | `/api/auth`: `available`, `register`, `login`, `logout`, `recover` |
+| 3 | [Jugador](#3-jugador-apime) | `/api/me` (+ avisos `notices`), `settings`, `grade`, `flags`, `password` |
+| 4 | [Planetas](#4-planetas-apipacks) | `GET /api/packs`, `GET /api/packs/:id` |
+| 5 | [Tienda](#5-tienda-apishop) | `GET /api/shop`, `POST /api/shop/buy` |
+| 6 | [Inventario y cofres](#6-inventario-y-cofres-apiinventory) | `GET /api/inventory`, `equip`, `chests/:id/open` |
+| 7 | [Recompensa diaria y ruleta](#7-recompensa-diaria-y-ruleta-apidaily) | `GET /api/daily`, `claim`, `wheel/spin` |
+| 8 | [Misiones](#8-misiones-apimissions) | `GET /api/missions`, `:id/claim`, `claim-all` |
+| 9 | [Logros](#9-logros-apiachievements) | `GET /api/achievements`, `seen` |
+| 10 | [Partidas individuales](#10-partidas-individuales-apigames) | `/api/games`: crear, `current`, `next`, `answer`, `powerup`, `finish`, `abandon`, `last`, `records`, `overview` |
+| 11 | [Campaña (modo `adventure`)](#11-campaña-apiadventure) | `GET /api/adventure`, `GET /api/adventure/:packId` |
+| 12 | [Repaso, reto diario y estadísticas](#12-repaso-reto-diario-y-estadísticas-apireview-apidaily-challenge-apistats) | `GET /api/review`, `GET /api/daily-challenge`, `GET /api/stats` |
+| 13 | [Clasificaciones](#13-clasificaciones-apileaderboards) | `GET /api/leaderboards`, `GET /api/leaderboards/:type` |
+| 14 | [Amigos](#14-amigos-apifriends) | `/api/friends`: lista, `search`, `requests` (enviar, aceptar, rechazar, cancelar), eliminar; aviso WS `friends_update` |
+| 15 | [Perfil público](#15-perfil-público-apiprofileusername) | `GET /api/profile/:username` |
+| 16 | [Paquetes propios](#16-paquetes-propios-apicustom-packs) | `/api/custom-packs`: CRUD, preguntas, importar, exportar, duplicar |
+| 17 | [Zona de adultos](#17-zona-de-adultos-apiadults) | `/api/adults`: `status`, `gate`, `pin`, `unlock`, `lock`, `overview`, `settings`, `learning`, `export`, `recovery-code`, `password`, `delete-account` |
+| 18 | [Administración](#18-administración-apiadmin) | `GET /api/admin/stats` |
+| 19 | [Juego online por REST](#19-juego-online-por-rest-apionline-apiclass-reports) | `GET /api/online`, `rooms/:code`, `history`, `presence`; `/api/class-reports` |
+| 20 | [WebSocket](#20-websocket-ws) | `/ws` |
+| 20.1 | [Protocolo base](#201-protocolo-base) | conexión, `hello`, `ping`/`pong`, `error`, cierres |
+| 20.2 | [Juego online](#202-presencia-salas-emparejamiento-y-partida-online) | 20.2.1 ideas clave · 20.2.2 `session` · 20.2.3 instantánea `room` · 20.2.4 estados · 20.2.5 final de partida · 20.2.6 Batalla rápida · 20.2.7 sala privada · 20.2.8 modo clase · 20.2.9 contestar y emotes · 20.2.10 presencia · 20.2.11 salir y reconectar · 20.2.12 **referencia de todos los mensajes** · 20.2.13 errores · 20.2.14 REST `/api/online` · 20.2.15 REST `/api/class-reports` · 20.2.16 tiempos · 20.2.17 guía del cliente online |
+
+Nombres que cambian entre la interfaz y la API: el modo de mapa se llama **«Campaña»** de cara al
+jugador y `adventure` en la API; la **«Partida rápida»** es el modo `classic`; la **«Batalla
+rápida»** es el modo online `quick`.
+
+---
+
+## Guía rápida para el cliente
+
+Lo mínimo para montar cada pantalla. Todas las llamadas son `fetch` al mismo origen con
+`credentials: 'same-origin'` y cuerpo JSON; los detalles de cada ruta están en su sección.
+
+### Reglas generales
+
+- **El servidor manda.** El cliente nunca calcula premios, puntos ni si una respuesta es correcta:
+  pinta lo que llega. La respuesta correcta solo viaja **después** de contestar.
+- **Errores**: siempre `{ "error": { "code", "message", "details"? } }` (§0). `message` se puede
+  enseñar tal cual. Reacciones globales: `401 unauthorized` → pantalla de entrada;
+  `429 rate_limited` → esperar `details.retryAfterSeconds`; `403 adult_required` → pedir el PIN.
+- **Premios**: toda acción que da algo devuelve `rewards` (§0.2) y `wallet` (§0.3). Con `wallet` se
+  refresca el marcador de monedas/gemas/nivel **sin otra petición**. Orden recomendado para animar
+  `rewards`: monedas/XP → `levelUps` (cada uno con **su propio** premio dentro: monedas, gemas,
+  cofres, objetos y planetas que **no** están sumados en los totales de arriba) → `achievements` →
+  `missions` → `packs` / `items` / `chests` / `powerups`.
+- **Identificadores**: en REST un jugador es `{ id, username, level, equipped, trophies, league }`
+  (forma pública, la misma en amigos, clasificaciones y perfil). En las salas online cada asiento
+  es un «jugador de sala» con `id` de asiento (`"p1"`), `name` y `userId` (`null` en bots, invitados
+  y cuentas borradas): no mezcles `id` de asiento con `id` de usuario.
+- **Día de juego**: lo calcula el servidor (horario de Madrid). Usa `day`, `nextDayInMs` y
+  `serverTime` de `GET /api/me` para cuentas atrás; no uses el reloj del dispositivo.
+
+### A. Arranque
+
+1. `GET /api/me`. Si responde `401` → pantalla de entrada. Si responde `200` → pantalla principal.
+2. Si `newDay` no es `null` (solo la primera petición de cada día), anima la racha
+   (`newDay.streak`, `shieldUsed`, `streakLost`) y lo que traiga `newDay.rewards`.
+3. Con sesión, abre **un** WebSocket a `/ws` y déjalo abierto toda la visita: por él llegan las
+   solicitudes de amistad (`friends_update`), las invitaciones a salas (`invite`) y la presencia.
+   Tras `hello`, envía `session_get` por si hay una partida online a medias (§20.2.2).
+4. Si `notices.soloGame` no es `null`, ofrece «Continuar partida» (`GET /api/games/current`).
+
+### B. Entrar, registrarse, recuperar la cuenta (§2)
+
+- Registro: `GET /api/auth/available?username=` mientras escribe (con retardo) →
+  `POST /api/auth/register` `{ username, password, grade, avatar }`. La respuesta trae `user`,
+  `newDay` y **`recoveryCode`**: enséñalo una sola vez y pide que lo apunten (no se puede volver a ver).
+- Entrar: `POST /api/auth/login` `{ username, password }` → `user`, `newDay`.
+- Recuperar: `POST /api/auth/recover` `{ username, recoveryCode, newPassword }` → sesión iniciada
+  y un `recoveryCode` **nuevo** (el anterior deja de valer).
+- Salir: `POST /api/auth/logout`. El servidor cierra también el WebSocket de esa sesión
+  (cierre `4002 session_closed`).
+
+### C. Pantalla principal
+
+`GET /api/me` da todo: `user` (saldos, nivel, racha, lo equipado, planetas, comodines, ajustes) y
+`notices`, los globos de aviso (§3):
+
+| `notices.` | Globo en… | Pantalla |
+|---|---|---|
+| `dailyReward`, `wheel` | Recompensa diaria / ruleta | §7 |
+| `chests` | Colección → cofres | §6 |
+| `missions` | Misiones | §8 |
+| `achievements` | Logros | §9 |
+| `friendRequests` | Amigos | §14 |
+| `dailyChallenge` | Reto diario | §12.2 |
+| `review` | Repaso | §12.1 |
+| `soloGame` | «Continuar partida» | §10 |
+
+Vuelve a pedir `GET /api/me` al regresar a la pantalla principal (es barata). `user.permissions`
+dice si puede jugar online (`online`: `all` / `private-only` / `off`) y cada cuántos minutos avisar
+del descanso (`breakMinutes`; 0 = nunca; el aviso lo pinta el cliente).
+
+### D. Jugar en solitario (§10)
+
+1. Pantalla «Jugar»: `GET /api/games/overview` (partida a medias, reto diario, repaso pendiente,
+   prueba del día, récords, comodines, últimas preferencias) y `GET /api/packs` (planetas, cuáles
+   son suyos y cómo se consiguen los demás).
+2. Crear: `POST /api/games` `{ mode, packIds, difficulty }` con `mode` = `classic` | `timeattack`
+   | `survival` (y `adventure`, `daily`, `review`, abajo). Devuelve `game` y la primera `question`.
+   Si ya hay una partida: `409 game_in_progress` → ofrecer continuarla o `POST /current/abandon`.
+3. Bucle: pinta `question` (cuenta atrás desde `question.remainingMs`) → el niño contesta →
+   `POST /api/games/current/answer` `{ seq: question.seq, answer, advance: true }` (`answer` =
+   índice 0–3, `true`/`false`, o `null` si se acabó el tiempo). La respuesta trae `result`
+   (`correct`, `correctAnswer`, `explanation`, `points`) y, con `advance: true`, ya la siguiente
+   `question`. Sin `advance`, pide la siguiente con `POST /current/next` cuando acabe la animación.
+4. Comodines: `POST /api/games/current/powerup` `{ seq, powerup }` (§10.6).
+5. Fin: cuando la respuesta trae `finished: true` llegan `summary`, `rewards` y `wallet`.
+   Contrarreloj y Supervivencia se pueden cerrar antes con `POST /current/finish` (cobrando).
+6. Al recargar la página: `GET /api/games/current`; si `game` no es `null`, reanuda según `game.phase`.
+
+### E. Campaña (§11)
+
+`GET /api/adventure` (mapa: planetas, estrellas, `nextLevel`) → `GET /api/adventure/:packId`
+(los 10 niveles) → `POST /api/games` `{ mode: "adventure", packId, level }` y el mismo bucle del
+apartado D. El resumen trae `summary.stars` y `summary.adventure` (`passed`, `newStars`,
+`nextLevelUnlocked`…). El nivel 10 es el jefe (12 preguntas, 3 vidas).
+
+### F. Reto diario y repaso (§12)
+
+- Reto diario: `GET /api/daily-challenge` (`canPlay`, mi puntuación, cuándo cambia) →
+  `POST /api/games` `{ mode: "daily" }` (una vez al día; sin comodines) → clasificación en
+  `GET /api/leaderboards/daily`.
+- Repaso: `GET /api/review` (`pending`, `canPlay`) → `POST /api/games` `{ mode: "review" }`. Una
+  pregunta sale de la lista al acertarla **dos veces seguidas** en repaso.
+
+### G. Tienda, colección y cofres (§5, §6)
+
+- Tienda: `GET /api/shop` (todo el catálogo con `state`, `price`, `canAfford`, `howTo`, y la
+  oferta del día) → `POST /api/shop/buy` `{ kind: "pack"|"avatar"|"frame"|"theme"|"title"|"powerup"|"chest", id, qty? }`
+  → `purchase`, `rewards`, `wallet`.
+- Colección: `GET /api/inventory` → `POST /api/inventory/equip` `{ kind, id }`.
+- Cofres: `inventory.chests[]` → `POST /api/inventory/chests/:id/open` → `contents` (para la
+  animación, en orden), `rewards` y `wallet`.
+
+### H. Recompensa diaria, ruleta, misiones y logros (§7–§9)
+
+- `GET /api/daily` (calendario de 7 días y los 8 sectores de la ruleta) → `POST /api/daily/claim`
+  → `POST /api/daily/wheel/spin` (devuelve `index` del sector donde debe pararse la animación).
+- `GET /api/missions` (3 diarias + 3 semanales con `progress`/`target`/`claimable`) →
+  `POST /api/missions/:id/claim` o `POST /api/missions/claim-all`. Al reclamar las 3 diarias llega
+  un cofre de madera (`bonus: true`). Las misiones que se completan jugando llegan además en
+  `rewards.missions` de la partida, para avisar en el momento.
+- `GET /api/achievements` (50 logros con niveles y progreso; `isNew` en los recién conseguidos)
+  → `POST /api/achievements/seen` al cerrar la pantalla. Los logros se **pagan solos** al
+  conseguirlos: llegan en `rewards.achievements` de la acción que los provoca.
+
+### I. Amigos, perfil y clasificaciones (§13–§15)
+
+- `GET /api/friends` (amigos con `online`, solicitudes recibidas y enviadas) ·
+  `GET /api/friends/search?q=` · `POST /api/friends/requests` `{ username }` ·
+  `POST /api/friends/requests/:userId/accept` | `/reject` · `DELETE /api/friends/requests/:userId`
+  (cancelar la mía) · `DELETE /api/friends/:userId`.
+- Por el WebSocket llega `friends_update` cuando alguien me envía o me acepta una solicitud:
+  vuelve a pedir `GET /api/friends` y `GET /api/me`.
+- `GET /api/profile/:username` (perfil público, con `relation` para pintar el botón adecuado).
+- `GET /api/leaderboards` (resumen de las cuatro) · `GET /api/leaderboards/:type?scope=global|friends`
+  con `type` = `xp` | `weekly` | `trophies` | `daily`: top 50 en `entries` y siempre `me`.
+
+### J. Online (§19, §20)
+
+1. `GET /api/online`: permisos (`canQuick`, `canRooms`), trofeos y liga, opciones para configurar
+   una sala y los planetas y paquetes propios que puede usar.
+2. **Batalla rápida**: WS `queue_join` → `queue` (`waiting`) → `queue` (`matched`) → instantáneas `room`.
+3. **Sala privada**: WS `room_create` `{ mode: "private", config }` → compartir `room.code` o
+   `invite_send` a un amigo conectado → los demás `room_join` + `room_ready` → `room_start`.
+4. **Modo clase** (profesor): WS `room_create` `{ mode: "class", config }`; los alumnos entran con
+   el código, con cuenta o como **invitados** (`GET /api/online/rooms/:code` para validar el código
+   sin sesión, WebSocket a `/ws?guest=1`, `room_join` con `code` y `name`). Al terminar,
+   `you.reportId` → `GET /api/class-reports/:id` (y `/csv`).
+5. Durante la partida solo hay que pintar la última instantánea `room` y enviar `answer`
+   (§20.2.17 lo explica paso a paso, con relojes y reconexión).
+
+### K. Paquetes propios (§16)
+
+`GET /api/custom-packs` → `POST /api/custom-packs` `{ name, description?, emoji? }` →
+`POST /api/custom-packs/:id/questions` (o importar un JSON/CSV) hasta tener 5 o más (`playable`).
+Se juegan **solo en salas privadas o de clase creadas por su autor**: aparecen en
+`GET /api/online` → `customPacks` y se eligen con su `packId` (`"custom:<n>"`) en `config.packIds`.
+No sirven para los modos individuales.
+
+### L. Zona de adultos (§17)
+
+`GET /api/adults/status` → sin PIN: `POST /api/adults/gate` → `POST /api/adults/gate/answer` →
+`POST /api/adults/pin`; con PIN: `POST /api/adults/unlock`. Ambos caminos devuelven `adultToken`
+(10 minutos; guárdalo **solo en memoria**) que se envía en la cabecera `X-Adult-Token` a
+`overview`, `settings`, `learning`, `export`, `recovery-code`, `password` y `delete-account`.
+Cambiar `onlinePermission` se aplica al instante también a lo que el jugador tenga abierto (sale de
+la cola o de la sala y recibe un `session` nuevo por el WebSocket).
+
+### M. Ajustes (§3)
+
+`PATCH /api/me/settings` (sonido, accesibilidad, preferencias), `PATCH /api/me/grade`,
+`POST /api/me/flags` (tutoriales vistos), `POST /api/me/password` (cierra las demás sesiones y
+sus WebSockets).
 
 ---
 
@@ -201,6 +401,8 @@ Errores:
 ### `POST /api/auth/logout`
 
 Sin cuerpo. Cierra la sesión de este dispositivo y borra la cookie. Funciona aunque no haya sesión.
+Los WebSockets abiertos con esa sesión se cierran con el código `4002` y motivo `session_closed`
+(§20.1); los de otros dispositivos del mismo jugador siguen abiertos.
 
 ```json
 {"ok":true}
@@ -210,7 +412,7 @@ Sin cuerpo. Cierra la sesión de este dispositivo y borra la cookie. Funciona au
 
 Pone una contraseña nueva usando el código de recuperación. El código usado deja de valer: la
 respuesta trae uno **nuevo** que hay que volver a apuntar. Se cierran todas las sesiones
-anteriores y se inicia una nueva.
+anteriores (y sus WebSockets, con `4002 session_closed`) y se inicia una nueva.
 
 Cuerpo:
 
@@ -244,10 +446,10 @@ Todas requieren sesión (`401 unauthorized` si no).
 Todo lo que necesita la pantalla principal, en una llamada.
 
 ```json
-{"user":{"id":1,"username":"Luna_7","grade":3,"coins":150,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0,"bestTrophies":0,"league":"bronce","equipped":{"avatar":"michi","frame":"basico","theme":"galaxia","title":"novato"},"streak":{"current":1,"best":1,"lastDay":"2026-12-20","shieldAvailable":true},"stars":0,"ownedPacks":["mates","lengua","naturaleza","cultura"],"powerups":{"fifty":2,"freeze":2,"double":0,"shield":1,"skip":0},"settings":{"sound":true,"music":true,"sfxVolume":80,"musicVolume":50,"voice":false,"reduceMotion":false,"dyslexiaFont":false,"highContrast":false,"largeText":false,"difficulty":"auto","lastMode":null,"lastPacks":[]},"flags":{},"permissions":{"online":"all","hasAdultPin":false,"breakMinutes":45},"isAdmin":false,"createdAt":"2026-12-20T15:30:12.362Z"},
- "notices":{"chests":0},
+{"user":{"id":1,"username":"Luna_7","grade":3,"coins":150,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0,"bestTrophies":0,"league":"bronce","equipped":{"avatar":"michi","frame":"basico","theme":"galaxia","title":"novato"},"streak":{"current":1,"best":1,"lastDay":"2026-12-20","shieldAvailable":true},"stars":0,"ownedPacks":["mates","lengua","naturaleza","cultura"],"powerups":{"fifty":2,"freeze":2,"double":0,"shield":1,"skip":0},"settings":{"sound":true,"music":true,"sfxVolume":80,"musicVolume":50,"voice":false,"reduceMotion":false,"dyslexiaFont":false,"highContrast":false,"largeText":false,"difficulty":"auto","lastMode":null,"lastPacks":[]},"flags":{},"permissions":{"online":"all","hasAdultPin":false,"breakMinutes":45},"isAdmin":false,"createdAt":"2026-12-20T17:27:34.245Z"},
+ "notices":{"achievements":0,"dailyReward":true,"wheel":true,"friendRequests":0,"missions":0,"soloGame":null,"dailyChallenge":true,"review":0,"chests":0},
  "newDay":null,
- "day":"2026-12-20","week":"2026-W51","nextDayInMs":26987550,"serverTime":"2026-12-20T15:30:12.450Z"}
+ "day":"2026-12-20","week":"2026-W51","nextDayInMs":19945722,"serverTime":"2026-12-20T17:27:34.278Z"}
 ```
 
 `user`:
@@ -260,7 +462,7 @@ Todo lo que necesita la pantalla principal, en una llamada.
 | `trophies`, `bestTrophies`, `league` | trofeos online, máximo histórico e id de liga (`LEAGUES` en `shared/constants.js`) |
 | `equipped` | `{ avatar, frame, theme, title }` (ids de `shared/catalog.js`) |
 | `streak` | racha de días: `current`, `best`, `lastDay`, `shieldAvailable` (queda el protector de este mes) |
-| `stars` | estrellas de Aventura totales |
+| `stars` | estrellas de Campaña totales |
 | `ownedPacks` | ids de los planetas que tiene (incluye los gratuitos) |
 | `powerups` | comodines en inventario, siempre con todas las claves |
 | `settings` | ajustes (ver `PATCH /api/me/settings`) |
@@ -269,9 +471,22 @@ Todo lo que necesita la pantalla principal, en una llamada.
 | `isAdmin` | puede ver la zona de administración |
 | `createdAt` | fecha de alta |
 
-`notices`: avisos/contadores para los globos de la pantalla principal. Cada área añade sus claves
-y las documenta en su sección; la base aporta `chests` (cofres sin abrir). Un aviso que falle en el
-servidor vale `null`.
+`notices`: avisos/contadores para los globos de la pantalla principal. Vienen **siempre las nueve
+claves**:
+
+| Clave | Tipo | Significado | Se apaga con |
+|---|---|---|---|
+| `dailyReward` | booleano | la recompensa diaria de hoy está sin reclamar | `POST /api/daily/claim` (§7) |
+| `wheel` | booleano | queda tirada de ruleta hoy | `POST /api/daily/wheel/spin` (§7) |
+| `chests` | número | cofres sin abrir | `POST /api/inventory/chests/:id/open` (§6) |
+| `missions` | número | misiones completadas sin reclamar | `POST /api/missions/:id/claim` o `claim-all` (§8) |
+| `achievements` | número | logros conseguidos que aún no ha visto | `POST /api/achievements/seen` (§9) |
+| `friendRequests` | número | solicitudes de amistad recibidas pendientes | aceptar o rechazar (§14) |
+| `soloGame` | `null` u objeto | `{ "id": "g_…", "mode": "classic" }` si hay una partida individual a medias | terminarla o abandonarla (§10) |
+| `dailyChallenge` | booleano | el reto diario de hoy está por jugar | jugarlo (§12.2) |
+| `review` | número | preguntas falladas pendientes de repaso | acertarlas dos veces seguidas en Repaso (§12.1) |
+
+Si el cálculo de un aviso fallara en el servidor, esa clave valdría `null` (trátalo como «sin aviso»).
 
 `newDay`: no es `null` **solo en la primera petición autenticada de cada día de juego** (puede
 llegar aquí o en la respuesta de login/registro/recuperación). Sirve para animar la racha:
@@ -340,7 +555,8 @@ Error: `400 validation` (`field: "key"` si la clave no está en la lista; `field
 
 ### `POST /api/me/password`
 
-Cambia la contraseña. Cierra las sesiones de los demás dispositivos; esta sigue abierta.
+Cambia la contraseña. Cierra las sesiones de los demás dispositivos (y sus WebSockets, con
+`4002 session_closed`); esta sigue abierta.
 Límite: 10/h por usuario.
 
 Cuerpo: `{"currentPassword":"secreto123","newPassword":"nueva12345"}` → `{"ok":true}`
@@ -414,18 +630,6 @@ respuesta correcta.
 ## 5. Tienda (`/api/shop`)
 
 <!-- área: economía/meta -->
-
-**Avisos de `GET /api/me` → `notices` que aporta el área de economía y metajuego** (ejemplo real:
-`{"achievements":1,"dailyReward":true,"wheel":true,"friendRequests":0,"missions":3,"soloGame":null,"dailyChallenge":true,"review":0,"chests":0}`):
-
-| Clave | Tipo | Significado | Se apaga con |
-|---|---|---|---|
-| `dailyReward` | booleano | la recompensa diaria de hoy está sin reclamar | `POST /api/daily/claim` (§7) |
-| `wheel` | booleano | queda tirada de ruleta hoy | `POST /api/daily/wheel/spin` (§7) |
-| `chests` | número | cofres sin abrir (lo aporta la base) | `POST /api/inventory/chests/:id/open` (§6) |
-| `missions` | número | misiones completadas sin reclamar | `POST /api/missions/:id/claim` o `claim-all` (§8) |
-| `achievements` | número | logros conseguidos que aún no ha visto | `POST /api/achievements/seen` (§9) |
-| `friendRequests` | número | solicitudes de amistad recibidas pendientes | aceptar o rechazar (§14) |
 
 Todas requieren sesión (`401 unauthorized` si no). La tienda nunca regala nada: el servidor
 comprueba el precio, el saldo y que el artículo se venda; el cliente solo dice **qué** quiere.
@@ -872,7 +1076,7 @@ Código: `server/services/games.js` (+ `soloEngine.js`, `powerups.js`, `adaptive
 | `GET /api/games/records` | récords personales por modo |
 | `GET /api/games/overview` | todo lo necesario para la pantalla «Jugar» en una sola petición |
 
-Relacionadas: mapa de aventura (§11), repaso y reto diario (§12).
+Relacionadas: mapa de la Campaña (§11), repaso y reto diario (§12).
 
 ### 10.1 Cómo funciona una partida
 
@@ -937,7 +1141,7 @@ cada una (`result`, `summary`, `rewards`, `wallet`, `powerup`, `effect`, `abando
 | `powerups.remainingInGame` | cuántos más se pueden usar (máx. `POWERUP_LIMITS.perGame` = 3) |
 | `powerups.usedOnQuestion` | ya se ha usado uno en la pregunta en juego (máx. 1 por pregunta) |
 | `powerups.inventory` | comodines que le quedan al jugador `{ id: cantidad }` |
-| `adventure` | `{ packId, level, boss }` en aventura; `null` en el resto |
+| `adventure` | `{ packId, level, boss }` en la Campaña (modo `adventure`); `null` en el resto |
 | `trial` | `true` si es la «prueba del día» de un planeta bloqueado |
 | `dailyDay` | día de juego del reto diario; `null` en el resto |
 | `canFinish` | se puede llamar a `finish` (contrarreloj y supervivencia) |
@@ -1047,7 +1251,7 @@ Errores (reales):
 | 409 | `game_in_progress` | `gameId`, `mode` | ya hay una partida en marcha |
 | 400 | `validation` | `field`: `mode`, `packIds`, `difficulty`, `trial`, `packId`, `level`, `hold` | dato que falta o no vale («Elige al menos un planeta.», «Elige un planeta.», «La prueba del día es con un solo planeta.»...) |
 | 404 | `not_found` | — | el planeta no existe |
-| 403 | `locked` | `packId` (y `level`) | el planeta no es del jugador, o el nivel de aventura está cerrado |
+| 403 | `locked` | `packId` (y `level`) | el planeta no es del jugador, o el nivel de la Campaña está cerrado |
 | 409 | `already_owned` | `packId` | prueba del día con un planeta que ya es suyo |
 | 409 | `conflict` | `reason: "trial_used"` | ya gastó la prueba de hoy |
 | 409 | `conflict` | `reason: "daily_played"` | ya jugó (o empezó) el reto de hoy |
@@ -1168,7 +1372,7 @@ Un error **no** cuenta como respuesta: la pregunta sigue en juego y su reloj sig
 | `daily` | 10 | por pregunta | se contestan las 10 | iguales para todos, sin comodines, una vez al día (§12) |
 | `review` | hasta 10 | por pregunta | se contestan todas | preguntas que el jugador falló (§12) |
 
-- **Dificultad `auto`** (clásica, contrarreloj y niveles normales de aventura): empieza en la del
+- **Dificultad `auto`** (clásica, contrarreloj y niveles normales de la Campaña): empieza en la del
   curso del jugador (`gradeToDifficulty`) y se adapta con `ADAPTIVE`: sube tras 3 aciertos seguidos
   y baja tras 2 fallos seguidos. `result.difficultyChange` avisa del cambio y
   `game.currentDifficulty` dice la actual. Con `1`/`2`/`3` la dificultad es fija.
@@ -1180,7 +1384,7 @@ Un error **no** cuenta como respuesta: la pregunta sigue en juego y su reloj sig
   Cuando el reloj del cliente llega a 0 hay que llamar a `finish`. Si una respuesta llega con el
   reloj agotado (más 1,5 s de tolerancia) **no cuenta**: la partida termina y esa respuesta trae
   `result: null` junto con el fin de partida.
-- **Jefe** (nivel 10 de aventura): 12 preguntas en tres tramos de dificultad creciente alrededor
+- **Jefe** (nivel 10 de la Campaña): 12 preguntas en tres tramos de dificultad creciente alrededor
   de la elegida (con dificultad 2: cuatro de 1, cuatro de 2 y cuatro de 3) y 3 vidas.
 
 Ejemplo real de contrarreloj (respuesta a un acierto; trae ya la siguiente pregunta):
@@ -1201,7 +1405,7 @@ Lo que da la propia partida va desglosado en `summary.earnings`:
 |---|---|
 | `answerCoins` | por acierto: `ECONOMY.coinsPerCorrect` × multiplicador de la dificultad de la pregunta, redondeado (3 / 5 / 6). En `review`: 1 por acierto. En `daily`: 0 |
 | `perfectCoins` | `ECONOMY.coinsPerfectGame` (25) si no hubo ningún fallo y se contestaron al menos 8 preguntas (no en `review`) |
-| `starCoins` | aventura: `ECONOMY.coinsPerStar` (10) por cada estrella **nueva** del nivel |
+| `starCoins` | Campaña: `ECONOMY.coinsPerStar` (10) por cada estrella **nueva** del nivel |
 | `bossCoins`, `bossGems` | 100 monedas y 3 gemas la **primera** vez que se vence al jefe de un planeta |
 | `dailyCoins` | 60 al completar el reto diario |
 | `answerXp` | por acierto: `ECONOMY.xpPerCorrect` × multiplicador (10 / 15 / 20) |
@@ -1252,8 +1456,8 @@ recortado a 2 de 10 para que quepa):
 | `perfect` | sin fallos y con al menos 8 respuestas |
 | `lives`, `maxLives` | vidas al acabar (supervivencia y jefe) |
 | `powerupsUsed` | comodines usados |
-| `stars` | estrellas del nivel (solo aventura; `null` en el resto) |
-| `adventure` | solo aventura, ver §11 |
+| `stars` | estrellas del nivel (solo en la Campaña; `null` en el resto) |
+| `adventure` | solo en la Campaña, ver §11 |
 | `daily` | solo reto diario: `{ day, rank, players }` (puesto en la clasificación del día) |
 | `review` | solo repaso: `{ cleared, remaining }` (preguntas que han salido de la lista y cuántas quedan) |
 | `records` | `{ bestScore, bestCorrect, newBestScore, newBestCorrect }`: mejores marcas del jugador **en ese modo** tras la partida y si se acaban de batir; `null` si la partida no cuenta |
@@ -1437,15 +1641,9 @@ Todo lo que necesita la pantalla «Jugar», en una petición:
 
 ### 10.7 Avisos en `GET /api/me`
 
-Esta área añade tres claves a `notices` (§3):
-
-```json
-{"soloGame":null,"dailyChallenge":false,"review":12}
-```
-
-- `soloGame`: `null`, o `{ "id": "g_…", "mode": "classic" }` si hay una partida individual a medias.
-- `dailyChallenge`: `true` si el reto de hoy está por jugar.
-- `review`: número de preguntas pendientes de repaso.
+Esta área aporta tres claves a `notices` (tabla completa en §3): `soloGame` (`null`, o
+`{ "id": "g_…", "mode": "classic" }` si hay una partida individual a medias), `dailyChallenge`
+(`true` si el reto de hoy está por jugar) y `review` (preguntas pendientes de repaso).
 
 ### 10.8 Guía rápida para el cliente
 
@@ -1457,11 +1655,12 @@ Esta área añade tres claves a `notices` (§3):
    `POST /current/next` y vuelta al paso 2.
 5. Al cargar la página: `GET /current`; si `game` no es `null`, reanuda según `game.phase`.
 
-## 11. Aventura (`/api/adventure`)
+## 11. Campaña (`/api/adventure`)
 
 <!-- área: partidas individuales -->
 
-Modo aventura (campaña): cada planeta tiene 10 niveles; el 10 es el **jefe**. Las partidas se
+De cara al jugador este modo se llama **«Campaña»** (nunca «Aventura»); en la API es `adventure`.
+Cada planeta tiene 10 niveles; el 10 es el **jefe**. Las partidas se
 juegan con `POST /api/games` (`mode: "adventure"`, §10); aquí está el mapa. Todas las rutas
 necesitan sesión. Código: `server/services/adventure.js`.
 
@@ -1504,7 +1703,7 @@ y todos los niveles cerrados) y los totales del jugador.
 | Clave | Significado |
 |---|---|
 | `packId`, `name`, `subject`, `emoji`, `colors`, `style` | datos del planeta (los mismos de §4) |
-| `owned` | el planeta es del jugador (si no, no se puede jugar su aventura) |
+| `owned` | el planeta es del jugador (si no, no se puede jugar su Campaña) |
 | `stars`, `maxStars` | estrellas conseguidas y máximo (30) |
 | `levelsCleared`, `levelCount` | niveles superados y total (10) |
 | `bossBeaten` | jefe vencido |
@@ -2349,11 +2548,12 @@ cifra. Sin cuerpo. Solo hay una operación viva por jugador (pedir otra anula la
 {"challengeId":"b8a06d89-2321-455e-9e25-7da64d0e2fa8","a":53,"b":8,"question":"53 × 8","attempts":3,"expiresInSeconds":120}
 ```
 
-El cliente puede pintar `question` tal cual («¿Cuánto es 99 × 8?»). La respuesta no viaja nunca.
+El cliente puede pintar `question` tal cual («¿Cuánto es 53 × 8?»). El resultado no viaja nunca al
+cliente. Si la puerta está bloqueada por fallos responde `429 rate_limited` (`gate_blocked`, ver abajo).
 
 #### `POST /api/adults/gate/answer`
 
-Cuerpo: `{ "challengeId": "<id>", "answer": <número entero 0–9999> }` (`answer` también vale como texto `"792"`).
+Cuerpo: `{ "challengeId": "<id>", "answer": <número entero 0–9999> }` (`answer` también vale como texto `"424"`).
 
 ```json
 {"ok":true,"gateToken":"hefZH1kuXPjq6NZfJSPOkuzNvfWoFIMQ7q7EXrKqdzM","expiresInSeconds":300,"hasPin":false}
@@ -2374,7 +2574,7 @@ Errores (reales):
 |---|---|---|
 | 400 | `validation` | `details.reason: "wrong_answer"` con `attemptsLeft`; al llegar a 0 la operación se anula y hay que pedir otra |
 | 409 | `conflict` | `details.reason: "gate_expired"`: operación caducada, ya usada, agotada o inexistente → pedir otra |
-| 429 | `rate_limited` | `details.reason: "gate_blocked"`: 6 fallos en 10 minutos bloquean la puerta 5 minutos (`retryAfterSeconds`) |
+| 429 | `rate_limited` | `details.reason: "gate_blocked"`: 6 fallos en 10 minutos bloquean la puerta 5 minutos (`retryAfterSeconds` y cabecera `Retry-After`); también lo devuelve `POST /gate` mientras dura |
 
 #### `POST /api/adults/pin`
 
@@ -2453,6 +2653,22 @@ Cuerpo con uno o los dos campos:
 {"settings":{"onlinePermission":"private-only","breakMinutes":30}}
 ```
 
+El permiso nuevo vale **desde ese momento**, también para lo que el jugador tenga abierto:
+
+- con `private-only` u `off`, si estaba en la cola de Batalla rápida sale de ella;
+- con `off`, si estaba en una sala sale de ella (`room_left` con `reason: "not_allowed"`; en plena
+  partida cuenta como abandono);
+- todas sus conexiones WebSocket reciben un mensaje `session` nuevo (§20.2.2) con
+  `onlinePermission`, `canQuick` y `canRooms` actualizados, para que el cliente cambie los botones.
+
+Lo que recibe por el WebSocket un jugador que esperaba en la cola cuando se pone `private-only`
+(mensajes reales):
+
+```json
+{"t":"queue","now":1797788753290,"status":"left","reason":"not_allowed"}
+{"t":"session","now":1797788753291,"onlinePermission":"private-only","canQuick":false,"canRooms":true,"room":null,"queue":null,"invites":[]}
+```
+
 Errores (reales):
 
 ```json
@@ -2460,7 +2676,8 @@ Errores (reales):
 {"error":{"code":"validation","message":"«permiso de juego online» no es una opción válida.","details":{"field":"onlinePermission"}}}
 ```
 
-El cambio de permiso se aplica a las acciones online siguientes; no expulsa de una partida ya empezada.
+Esta ruta solo guarda el ajuste (no se avisa por WebSocket): vale para lo que el jugador haga a partir
+de entonces y el cliente lo ve en `user.permissions` al volver a pedir `GET /api/me`.
 
 #### `POST /api/adults/pin/change`
 
@@ -2477,7 +2694,8 @@ Genera un código de recuperación nuevo. **El anterior deja de valer y este sol
 #### `POST /api/adults/password`
 
 Cambia la contraseña sin pedir la actual (para eso está el PIN). Cuerpo: `{ "newPassword": "planeta-rojo-31" }`
-(6–64 caracteres). Cierra la sesión en los demás dispositivos; este sigue dentro. Respuesta `{"ok":true}`.
+(6–64 caracteres). Cierra la sesión en los demás dispositivos (y sus WebSockets, con `4002 session_closed`);
+este sigue dentro. Respuesta `{"ok":true}`.
 
 ```json
 {"error":{"code":"validation","message":"La contraseña nueva debe tener al menos 6 caracteres.","details":{"field":"newPassword"}}}
@@ -2524,7 +2742,9 @@ propios, estadísticas, sesiones... Cuerpo: `{ "password": "<contraseña de la c
 
 Tras responder, la cookie de sesión queda borrada, las conexiones WebSocket del jugador se cierran
 (código `4002`, motivo `account_deleted`) y el apodo queda libre. En los resúmenes de partidas online
-y los informes de clase de **otros** jugadores aparece como «Jugador eliminado». El cliente debe volver
+y los informes de clase de **otros** jugadores aparece como «Jugador eliminado». Si estaba en la
+cola, en una sala online o con una partida individual a medias, sale de todo en ese momento (en la
+sala cuenta como abandono; la partida sigue para los demás, §20.2.11). El cliente debe volver
 a la pantalla de entrada:
 
 ```json
@@ -2572,11 +2792,23 @@ Estadísticas básicas del servidor. Solo lectura.
 La misma información básica, sin tener cuenta de administrador, se obtiene en el servidor con
 `node tools/stats.mjs`.
 
-## 19. Otros
+## 19. Juego online por REST (`/api/online`, `/api/class-reports`)
 
-<!-- área: quien lo necesite -->
+<!-- área: tiempo real -->
 
-Pendiente.
+El juego online va por WebSocket (§20.2). Estas rutas REST lo acompañan; su referencia completa,
+con ejemplos, está junto al protocolo:
+
+| Ruta | Sesión | Para qué | Detalle |
+|---|---|---|---|
+| `GET /api/online` | sí | pantalla Online: permisos (`canQuick`, `canRooms`), trofeos y liga, sala a medias, opciones de configuración, planetas y paquetes propios que se pueden usar | §20.2.14 |
+| `GET /api/online/rooms/:code` | **no** (limitado por IP) | comprobar un código de sala antes de entrar (lo usan los invitados del modo clase) | §20.2.14 |
+| `GET /api/online/history` | sí | últimas partidas online del jugador | §20.2.14 |
+| `GET /api/online/presence` | sí | estado (`offline` / `online` / `playing`) de los amigos, sin WebSocket | §20.2.14 |
+| `GET /api/class-reports` | sí | informes de las clases que ha dirigido este jugador | §20.2.15 |
+| `GET /api/class-reports/:id` | sí (solo su autor) | un informe completo, por alumno y por pregunta | §20.2.15 |
+| `GET /api/class-reports/:id/csv` | sí (solo su autor) | el mismo informe como archivo CSV | §20.2.15 |
+| `DELETE /api/class-reports/:id` | sí (solo su autor) | borrar un informe | §20.2.15 |
 
 ---
 
@@ -2650,7 +2882,7 @@ códigos que REST (§0.1) más los propios del tiempo real; además:
 | 1008 | demasiados mensajes (abuso del límite) | no reconectar en bucle |
 | 1009 | mensaje demasiado grande | error de programación |
 | 4001 | sustituida: el mismo jugador abrió demasiadas conexiones (máx. 6) y se cierra la más antigua | no reconectar automáticamente |
-| 4002 | expulsado por el servidor (lo usa el módulo de tiempo real) | según el caso |
+| 4002 | la sesión con la que se abrió ya no vale. Motivo (`reason` del cierre): `session_closed` (se ha salido, se ha cambiado la contraseña o se ha recuperado la cuenta) o `account_deleted` (cuenta borrada, §17) | no reconectar: comprobar `GET /api/me` y, si da `401`, ir a la pantalla de entrada |
 
 El servidor comprueba cada 30 s que la conexión sigue viva (ping/pong del protocolo WebSocket, lo
 contesta el navegador solo) y cierra las muertas.
@@ -2659,4 +2891,892 @@ contesta el navegador solo) y cierra las muertas.
 
 <!-- área: tiempo real -->
 
-Pendiente.
+Todo el juego online (SPEC §5 «Online» y §8) va por el WebSocket de §20.1. Este apartado describe
+**todos** los mensajes, la instantánea de sala, las reglas de cada modo, la reconexión y el REST
+auxiliar (`/api/online`, `/api/class-reports`). Todos los ejemplos están copiados de un servidor
+real (puerto de pruebas, contenido real, tiempos por defecto).
+
+Código: `server/realtime/online.js` (mensajes) y `server/realtime/lib/` (reglas). El servicio queda
+en `ctx.services.online`.
+
+#### 20.2.1 Ideas clave (léelas antes de programar la pantalla)
+
+1. **El servidor manda y el cliente pinta.** Cada cambio relevante llega como un mensaje
+   `room` con la **instantánea completa** de la sala (`room`, igual para todos) más tu parte
+   privada (`you`). El cliente no tiene que reconstruir nada: pinta la última instantánea y listo.
+   Entre instantáneas solo hay mensajes ligeros (`answered`, `emote`, `answer_ack`…).
+2. **Un asiento por identidad.** Un jugador (o invitado) está como mucho en **una** sala o en la
+   cola. El asiento es de la identidad (cuenta o token de invitado), no de la conexión: si abre otra
+   pestaña y entra, la nueva pestaña se queda el asiento y la vieja recibe
+   `room_left` con `reason: "replaced"`.
+3. **La instantánea nunca filtra la solución.** Mientras `room.phase` es `question`, no viaja la
+   respuesta correcta, ni la explicación, ni lo que ha contestado cada rival: solo **quién** ha
+   contestado ya (`players[].answered`, `round.answeredCount`). Todo eso aparece en
+   `room.round.reveal` cuando la fase pasa a `reveal`.
+4. **Las horas límite son marcas de tiempo del servidor** (ms epoch) + duración. El cliente calcula
+   su desfase con `ping`/`pong` (§20.1) o con el campo `now` que llevan `room`, `session`, `queue`,
+   `invite` y `presence_list`, y pinta `restante = endsAt - (Date.now() + desfase)`.
+5. **Los bots van siempre marcados**: `isBot: true` y su `name` ya termina en ` 🤖`
+   (p. ej. `"Píxel 🤖"`). No añadas otra marca al nombre; puedes usar `isBot` para el estilo.
+6. **Tres modos** (`room.mode`):
+
+| Modo | Cómo se entra | Jugadores | Anfitrión | Comodines | Trofeos |
+|---|---|---|---|---|---|
+| `quick` Batalla rápida | `queue_join` (cola) | 2-4 (se rellena con bots) | nadie (`hostId: null`) | no | sí |
+| `private` Sala privada | `room_create` / `room_join` con código / invitación | 2-8 con cuenta | un jugador (`hostId: "p1"`) | si el anfitrión quiere | no |
+| `class` Modo clase | `room_create` (profesor) / `room_join` con código | 1-40 con cuenta o **invitados** | el profesor, que **no juega** (`hostId: "host"`) | no | no |
+
+#### 20.2.2 Sesión: qué tengo a medias
+
+Nada más abrir la conexión (tras `hello`) pide tu estado:
+
+```json
+{"t":"session_get"}
+{"t":"session","now":1797786315145,"onlinePermission":"all","canQuick":true,"canRooms":true,"room":null,"queue":null,"invites":[]}
+```
+
+| Campo | Significado |
+|---|---|
+| `now` | hora del servidor (ms) |
+| `onlinePermission` | `"all"`, `"private-only"`, `"off"` (control parental) o `null` si eres invitado |
+| `canQuick` | puede entrar en la cola de Batalla rápida (solo con permiso `all`) |
+| `canRooms` | puede crear salas o unirse con código (todo menos `off`; los invitados, solo al modo clase) |
+| `room` | `null` o `{ code, mode, phase, role, here }`: la sala donde tienes asiento. `role` = `"player"` o `"host"` (profesor). `here: true` si **esta** conexión es la que juega; `false` si el asiento lo lleva otra pestaña (envía `room_resume` para traértelo) |
+| `queue` | `null` o el estado de la cola (`{ status: "waiting", since, fillAt, waiting }`) |
+| `invites` | invitaciones pendientes (mismo objeto que en el mensaje `invite`) |
+
+El servidor envía `session` **por su cuenta** al conectar solo si hay algo que contar (asiento en
+una sala, cola o invitaciones). Si tenías un asiento sin conexión (se cayó la red, recargaste), lo
+**recupera él solo** y recibes `session` (con `here: true`) y a continuación la instantánea `room`:
+
+```json
+{"t":"session","now":1797786328193,"onlinePermission":"all","canQuick":true,"canRooms":true,"room":{"code":"P8EKK","mode":"private","phase":"question","role":"player","here":true},"queue":null,"invites":[]}
+```
+
+Una conexión sin nada pendiente solo recibe `hello`.
+
+#### 20.2.3 La instantánea `room`
+
+Ejemplo completo: sala privada recién creada (lo que recibe quien la crea).
+
+```json
+{
+  "t": "room",
+  "now": 1797786315161,
+  "room": {
+    "code": "P8EKK",
+    "mode": "private",
+    "phase": "lobby",
+    "paused": false,
+    "pausedReason": null,
+    "pausedAt": null,
+    "pauseRemainingMs": null,
+    "hostId": "p1",
+    "host": null,
+    "config": {
+      "packIds": ["mates","lengua","naturaleza","cultura"],
+      "difficulty": "auto",
+      "questionCount": 5,
+      "seconds": 10,
+      "powerups": true,
+      "teams": false,
+      "teamCount": 2,
+      "pace": "auto",
+      "emotes": true,
+      "title": "",
+      "packs": [{"id":"mates","name":"Planeta Númerix","subject":"Matemáticas","emoji":"🔢","colors":["#4CC9F0","#4361EE","#B5E48C"],"style":"rings","custom":false},{"id":"lengua","name":"Planeta Letralia","subject":"Lengua castellana","emoji":"📚","colors":["#FF9ECD","#F0569A","#FFE66D"],"style":"stripes","custom":false},{"id":"naturaleza","name":"Planeta Vivaria","subject":"Ciencias de la naturaleza","emoji":"🌿","colors":["#80ED99","#38A169","#56CFE1"],"style":"continents","custom":false},{"id":"cultura","name":"Planeta Curiosix","subject":"Cultura general","emoji":"💡","colors":["#FFD166","#FF9F1C","#EF476F"],"style":"spots","custom":false}]
+    },
+    "difficulty": null,
+    "minPlayers": 2,
+    "maxPlayers": 8,
+    "players": [
+      {"id":"p1","userId":1,"name":"AnaCometa","equipped":{"avatar":"lumi","frame":"basico","title":"novato"},"level":1,"league":"bronce","isBot":false,"isGuest":false,"isHost":true,"connected":true,"ready":false,"team":null,"score":0,"correctCount":0,"streak":0,"lastPoints":0,"answered":false,"place":1,"left":false}
+    ],
+    "teams": null,
+    "phaseStartedAt": 1797786315160,
+    "phaseEndsAt": null,
+    "phaseDurationMs": null,
+    "round": null,
+    "results": null
+  },
+  "you": {
+    "role": "player",
+    "id": "p1",
+    "isHost": true,
+    "team": null,
+    "answered": false,
+    "answer": null,
+    "deadline": null,
+    "powerups": {
+      "allowed": ["fifty","double","freeze"],
+      "inventory": {"fifty":2,"double":0,"freeze":2},
+      "usedInGame": 0,
+      "leftInGame": 3,
+      "usedThisQuestion": null,
+      "removed": null,
+      "double": false,
+      "frozenUntil": null
+    },
+    "outcome": null
+  }
+}
+```
+
+**`room`** (igual para todos los de la sala):
+
+| Campo | Tipo | Significado |
+|---|---|---|
+| `code` | texto | código de la sala (5 caracteres de `ROOM.codeAlphabet`); también las batallas rápidas tienen uno, pero no sirve para unirse |
+| `mode` | `quick` \| `private` \| `class` | |
+| `phase` | texto | `lobby` → `countdown` → `question` → `reveal` → `scoreboard` → … → `finished` (§20.2.4) |
+| `paused`, `pausedReason`, `pausedAt`, `pauseRemainingMs` | | pausa del modo clase: `pausedReason` = `"host"` (el profesor pulsó pausa) o `"host_disconnected"` (se le cayó la conexión); `pausedAt` = cuándo empezó; `pauseRemainingMs` = lo que le quedaba a la fase (incluye el margen de red). En pausa, congela el reloj en `round.endsAt - pausedAt` |
+| `hostId` | texto \| null | id del jugador anfitrión (`"p1"`…) en privada; `"host"` en clase (el profesor no está en `players`); `null` en batalla rápida o si el profesor ya no está |
+| `host` | objeto \| null | solo en clase: `{ name, connected }` del profesor |
+| `config` | objeto | configuración (§20.2.7). `config.packs` describe cada planeta de `config.packIds` (`id, name, subject, emoji, colors, style, custom`) |
+| `difficulty` | 1 \| 2 \| 3 \| null | dificultad real de la partida en curso (`null` en espera); si `config.difficulty` es `"auto"`, es la media de los cursos de los jugadores |
+| `minPlayers`, `maxPlayers` | número | límites del modo |
+| `players` | array | fichas de los jugadores, en orden de llegada (ver abajo) |
+| `teams` | array \| null | si hay equipos y la partida ha empezado: `{ id, name, color, members, score, correctCount, place }`. `score` es la **media** de los puntos de sus miembros |
+| `phaseStartedAt`, `phaseEndsAt`, `phaseDurationMs` | ms | cuándo empezó la fase y cuándo acaba. `phaseEndsAt`/`phaseDurationMs` son `null` si la fase no acaba sola (`lobby`, `finished`, y `reveal`/`scoreboard` con ritmo manual) |
+| `round` | objeto \| null | pregunta en curso (fases `question`, `reveal`, `scoreboard`) |
+| `results` | objeto \| null | resultados finales (fase `finished`) |
+
+**`room.players[]`**:
+
+| Campo | Significado |
+|---|---|
+| `id` | id en la sala (`"p1"`, `"p2"`…); estable durante toda la sala, también tras reconectar |
+| `userId` | id de cuenta; `null` para invitados y bots |
+| `name` | apodo, nombre de invitado o nombre del bot (con ` 🤖`) |
+| `equipped` | `{ avatar, frame, title }` (los invitados llevan un avatar gratuito fijo según su nombre) |
+| `level`, `league` | nivel y liga (id); `null` para invitados y bots |
+| `isBot`, `isGuest`, `isHost` | marcas |
+| `connected` | `false` si se le ha caído la conexión y aún puede volver |
+| `ready` | «listo» en la sala de espera (privada) |
+| `team` | número de equipo (1-4) o `null` |
+| `score`, `correctCount`, `streak`, `lastPoints` | marcador: puntos, aciertos, racha actual y puntos de la última pregunta |
+| `answered` | ya ha contestado la pregunta en curso (fases `question` y `reveal`). **No** dice qué |
+| `place` | puesto provisional (1 = primero) |
+| `left` | abandonó la partida (sigue en la lista para la clasificación; en batalla rápida queda último) |
+
+**`room.round`** (pregunta abierta; aquí la de Ana, jugadora `p1`) y **`you`**:
+
+```json
+"round": {"index":0,"total":5,"question":{"id":"naturaleza-2-008","packId":"naturaleza","d":2,"t":"multiple","q":"¿Qué instrumento indica la dirección del viento?","options":["El termómetro","El pluviómetro","El barómetro","La veleta"]},"startedAt":1797786318171,"endsAt":1797786333171,"durationMs":15000,"answeredCount":0,"playerCount":3,"isLast":false}
+"you": {"role":"player","id":"p1","isHost":true,"team":null,"answered":false,"answer":null,"deadline":1797786333171,"powerups":{"allowed":["fifty","double","freeze"],"inventory":{"fifty":2,"double":0,"freeze":2},"usedInGame":0,"leftInGame":3,"usedThisQuestion":null,"removed":null,"double":false,"frozenUntil":null},"outcome":null}
+```
+
+| Campo de `round` | Significado |
+|---|---|
+| `index`, `total`, `isLast` | número de pregunta (desde 0), total y si es la última |
+| `question` | pregunta pública: `{ id, packId, d, t, q, options }`. `t` = `"multiple"` (4 `options`, ya barajadas para esta partida) o `"truefalse"` (`options: null`) |
+| `startedAt`, `endsAt`, `durationMs` | reloj común de la pregunta (marcas del servidor) |
+| `answeredCount`, `playerCount` | cuántos han contestado / cuántos juegan |
+| `reveal` | **solo desde la fase `reveal`** (ver abajo) |
+
+| Campo de `you` | Significado |
+|---|---|
+| `role` | `"player"` o `"host"` (profesor del modo clase) |
+| `id` | tu id de jugador (`"p1"`…) o `"host"` |
+| `isHost` | mandas en la sala |
+| `team` | tu equipo |
+| `answered`, `answer` | si ya has contestado esta pregunta y **tu** respuesta (para repintarla al reconectar) |
+| `deadline` | **tu** hora límite para contestar (normalmente `round.endsAt`; más tarde si usas «Congelar»). Usa este campo para tu reloj |
+| `powerups` | `null` si no hay comodines en la sala (o eres invitado); si los hay: `{ allowed, inventory, usedInGame, leftInGame, usedThisQuestion, removed, double, frozenUntil }` (§20.2.7) |
+| `outcome` | en `finished`: tu resultado y tus recompensas (§20.2.5); `null` para invitados |
+
+La vista del profesor es más corta: `{ "role":"host", "id":"host", "isHost":true, "reportId":null }`
+(`reportId` = id del informe cuando la partida termina).
+
+**Revelación** (`room.phase: "reveal"`): `round.reveal` de la misma pregunta.
+
+```json
+"reveal": {"correctAnswer":3,"explanation":"La veleta gira hasta apuntar hacia el lugar de donde sopla el viento. Muchas tienen forma de gallo.","distribution":{"counts":[2,0,1,0],"none":0},"results":[{"playerId":"p1","answer":0,"correct":false,"points":0,"ms":3,"streak":0,"double":false},{"playerId":"p2","answer":2,"correct":false,"points":0,"ms":2,"streak":0,"double":false},{"playerId":"p3","answer":0,"correct":false,"points":0,"ms":4,"streak":0,"double":false}]}
+```
+
+Y de una pregunta de verdadero/falso (modo clase):
+
+```json
+"reveal": {"correctAnswer":true,"explanation":"En español la h es muda: no tiene sonido. Junto a la c forma un sonido nuevo: «ch», como en «coche».","distribution":{"counts":{"true":1,"false":0},"none":2},"results":[{"playerId":"p1","answer":true,"correct":true,"points":225,"ms":1,"streak":1,"double":false},{"playerId":"p2","answer":null,"correct":false,"points":0,"ms":null,"streak":0,"double":false},{"playerId":"p3","answer":null,"correct":false,"points":0,"ms":null,"streak":0,"double":false}]}
+```
+
+| Campo de `reveal` | Significado |
+|---|---|
+| `correctAnswer` | índice de la opción correcta en `question.options` (0-3) o `true`/`false` |
+| `explanation` | explicación de la pregunta (texto) |
+| `distribution` | cuántos marcaron cada cosa: `counts` es un array por opción (`multiple`) o `{ "true": n, "false": n }`; `none` = cuántos no contestaron |
+| `results[]` | por jugador: `playerId`, `answer` (o `null` si no contestó), `correct`, `points` ganados, `ms` que tardó (medido en el servidor; `null` sin respuesta), `streak` tras esta pregunta y `double` (usó «Doble») |
+
+En `reveal` los marcadores de `players[]` ya incluyen la pregunta (`score`, `lastPoints`, `place`).
+La fase `scoreboard` es la misma instantánea con otra `phase` (clasificación parcial: pinta
+`players` ordenados por `place`, o `teams`).
+
+#### 20.2.4 Estados de una sala
+
+```
+                 room_create / cola emparejada
+                            │
+                            ▼
+   ┌──────────────────── lobby ◄─────────────────────────────┐
+   │ (privada y clase: configurar, entrar, listo…)            │ room_again
+   │        room_start (anfitrión)                            │ (anfitrión; no en quick)
+   │                        ▼                                 │
+   │                   countdown   3 s (5 s en batalla rápida, que empieza aquí)
+   │                        ▼                                 │
+   │   ┌──────────────► question  config.seconds (cada uno, hasta you.deadline)
+   │   │                    │  todos han contestado · se acaba el tiempo · host_next
+   │   │                    ▼                                 │
+   │   │                 reveal    6 s  (ritmo manual: hasta host_next)
+   │   │                    │                                 │
+   │   │   ¿era la última? ─┴─ sí ───────────────────────► finished
+   │   │                    │ no                              ▲   │
+   │   │                    ▼                                 │   │ todos se van · 10 min sin
+   │   └─────────────── scoreboard 4 s (manual: host_next)    │   │ actividad (90 s en quick)
+   │                                                          │   ▼
+   │   En partida:  quedan < 2 jugadores (quick/privada) ─────┤  (sala cerrada: room_closed)
+   │                host_end · el profesor no vuelve ─────────┘
+   │   host_skip: question → siguiente question (o finished si era la última)
+   │   host_pause / se cae el profesor: paused = true (misma fase, reloj parado)
+   ▼
+ sala vacía, el profesor se va antes de empezar, 30 min de espera sin actividad → cerrada
+```
+
+Duraciones por defecto (`server/realtime/lib/timings.js`): cuenta atrás 3 s (5 s en batalla
+rápida), revelación 6 s, clasificación 4 s, margen de red al final de la pregunta 0,5 s (una
+respuesta que llega hasta 0,5 s tarde aún vale; el reloj que ve el jugador no lo incluye).
+
+La pregunta se cierra **antes de tiempo** cuando han contestado todos los jugadores conectados y
+los bots. A quien se le acaba de caer la conexión se le espera 6 s; pasado ese rato deja de contar
+(si vuelve antes de que se cierre la pregunta, aún puede contestar).
+
+#### 20.2.5 Final de partida: `room.results` y `you.outcome`
+
+```json
+"results": {"ended":"completed","questionsPlayed":5,"questionsTotal":5,"durationMs":64567,"ranking":[{"playerId":"p1","place":1,"name":"AnaCometa","userId":1,"isBot":false,"isGuest":false,"team":null,"score":225,"correctCount":1,"answeredCount":5,"correctPct":20,"avgMs":3,"maxStreak":1,"left":false,"trophiesDelta":null},{"playerId":"p2","place":2,"name":"BetoRayo","userId":2,"isBot":false,"isGuest":false,"team":null,"score":225,"correctCount":1,"answeredCount":5,"correctPct":20,"avgMs":4,"maxStreak":1,"left":false,"trophiesDelta":null},{"playerId":"p3","place":3,"name":"CaroLuna","userId":3,"isBot":false,"isGuest":false,"team":null,"score":225,"correctCount":1,"answeredCount":4,"correctPct":20,"avgMs":5,"maxStreak":1,"left":false,"trophiesDelta":null}],"teams":null,"podium":["p1","p2","p3"],"winnerTeam":null}
+"outcome": {"place":1,"won":true,"rewards":{"coins":185,"gems":0,"xp":35,"levelUps":[],"powerups":{},"chests":[],"items":[],"packs":[],"achievements":[{"id":"primer-acierto","name":"Primer acierto","icon":"🌱","tier":1,"tierName":"unico","description":"Acierta tu primera pregunta.","reward":{"coins":20,"gems":0}},{"id":"primera-batalla","name":"Primera batalla","icon":"⚔️","tier":1,"tierName":"unico","description":"Juega tu primera batalla online.","reward":{"coins":50,"gems":0}},{"id":"victorias-online-1","name":"Campeón online","icon":"🏅","tier":1,"tierName":"bronce","description":"Gana 1 batalla online.","reward":{"coins":60,"gems":0}}],"missions":[]},"wallet":{"coins":385,"gems":5,"xp":35,"level":1,"xpInLevel":35,"xpToNext":100,"trophies":0},"trophies":null}
+```
+
+| Campo de `results` | Significado |
+|---|---|
+| `ended` | `completed` · `opponents_left` (los rivales se fueron) · `ended_by_host` (clase: `host_end`) · `host_left` (clase: el profesor se fue o no volvió) |
+| `questionsPlayed`, `questionsTotal` | preguntas puntuadas (las saltadas no cuentan) y previstas |
+| `durationMs` | duración de la partida |
+| `ranking[]` | clasificación final: `playerId, place, name, userId, isBot, isGuest, team, score, correctCount, answeredCount, correctPct, avgMs, maxStreak, left, trophiesDelta` (`trophiesDelta` solo en batalla rápida y solo para personas). Orden: puntos, aciertos, menos tiempo total; quien abandonó va al final |
+| `teams`, `winnerTeam` | clasificación por equipos (o `null`) y el id del equipo ganador |
+| `podium` | ids de los tres primeros que no abandonaron |
+
+| Campo de `you.outcome` | Significado |
+|---|---|
+| `place`, `won` | tu puesto y si has ganado (con equipos gana todo el equipo primero; en clase siempre `false`) |
+| `rewards` | objeto `rewards` estándar (§0.2): monedas y XP de la partida **más** logros, misiones y subidas de nivel que haya provocado |
+| `wallet` | tu monedero después (§0.3) |
+| `trophies` | solo en batalla rápida: `{ delta, total, league, previousLeague, leagueChanged, nextLeague, progress }`; `null` en los demás modos |
+
+**Monedas y XP** (`ECONOMY`, con el tope diario de monedas de partida): por cada acierto
+`coinsPerCorrect × mult` y `xpPerCorrect × mult` (mult de la dificultad de la pregunta); por jugar
+(haber contestado al menos la mitad de las preguntas) `coinsOnlinePlay` y `xpGameCompleted`; por
+ganar `coinsOnlineWin`; partida perfecta (≥ 8 preguntas, todas bien) `coinsPerfectGame`. En **modo
+clase** la recompensa es pequeña: `coinsOnlinePlay` + 1 moneda y 5 XP por acierto (+ `xpGameCompleted`),
+solo para alumnos con cuenta; los invitados no reciben nada. Cada respuesta y la partida quedan
+registradas en las estadísticas generales (`mode` = `quick`/`private`/`class`, `online: true`) y
+disparan los eventos `answer` y `game_end` (logros, misiones).
+
+**Puntos**: `pointsForAnswer` de `shared/constants.js` (base × dificultad × rapidez × combo), con
+el tiempo medido en el servidor desde que se envió la pregunta.
+
+#### 20.2.6 Batalla rápida
+
+```json
+{"t":"queue_join"}
+{"t":"queue","now":1797786384228,"status":"waiting","since":1797786384228,"fillAt":1797786392228,"waiting":1}
+```
+
+`fillAt` = cuándo se rellenará con bots si no llega nadie (`ROOM.matchmakingWaitMs` = 8 s después
+de `since`); `waiting` = jugadores en la cola. Llega un `queue` nuevo cada vez que cambia la cola.
+Para salir: `queue_leave` → `{"t":"queue",…,"status":"left","reason":"left"}`. Si la misma cuenta
+entra en la cola desde otra pestaña, la vieja recibe `status: "left"` con `reason: "replaced"`.
+Si el control parental deja de permitir la Batalla rápida mientras espera, sale con
+`reason: "not_allowed"`. Cerrar la conexión saca de la cola.
+
+```json
+{"t":"queue","now":1797786384229,"status":"left","reason":"left"}
+{"t":"queue","now":1797786392230,"status":"matched","code":"U8XAY"}
+```
+
+Tras `matched` llega la instantánea de la sala ya en `countdown` (5 s). Los jugadores de una
+batalla (aquí un humano y los bots que le han tocado):
+
+```json
+"players": [
+  {"id":"p1","userId":6,"name":"DaniQuasar","equipped":{"avatar":"lumi","frame":"basico","title":"novato"},"level":1,"league":"bronce","isBot":false,"isGuest":false,"isHost":false,"connected":true,"ready":false,"team":null,"score":0,"correctCount":0,"streak":0,"lastPoints":0,"answered":false,"place":1,"left":false},
+  {"id":"p2","userId":null,"name":"Latita 🤖","equipped":{"avatar":"bolt","frame":"basico","title":null},"level":null,"league":null,"isBot":true,"isGuest":false,"isHost":false,"connected":true,"ready":true,"team":null,"score":0,"correctCount":0,"streak":0,"lastPoints":0,"answered":false,"place":2,"left":false},
+  {"id":"p3","userId":null,"name":"Neutrón 🤖","equipped":{"avatar":"cristal","frame":"basico","title":null},"level":null,"league":null,"isBot":true,"isGuest":false,"isHost":false,"connected":true,"ready":true,"team":null,"score":0,"correctCount":0,"streak":0,"lastPoints":0,"answered":false,"place":3,"left":false},
+  {"id":"p4","userId":null,"name":"Dínamo 🤖","equipped":{"avatar":"cristal","frame":"basico","title":null},"level":null,"league":null,"isBot":true,"isGuest":false,"isHost":false,"connected":true,"ready":true,"team":null,"score":0,"correctCount":0,"streak":0,"lastPoints":0,"answered":false,"place":4,"left":false}
+]
+```
+
+Reglas:
+
+- Solo con permiso `all` (`online_private_only` u `online_off` si no). Los invitados no pueden.
+- Se juntan hasta 4 jugadores; con 4 en cola empieza al momento; si no, a los 8 s del primero se
+  forma la sala con los que haya y se rellena con bots (un jugador solo recibe 1-3 bots).
+- 7 preguntas (`ONLINE_MODES.quick.questions`), sin comodines ni equipos, emotes sí.
+- Planetas: los gratuitos + los que tengan **todos** los humanos de la sala. Dificultad: la del
+  curso medio (`gradeToDifficulty`), y los segundos por pregunta, los de esa dificultad.
+- Trofeos al terminar según `TROPHY_DELTAS[nº de jugadores][puesto - 1]` (los bots cuentan como
+  jugadores); nunca se baja de 0. El resultado llega en `you.outcome.trophies`:
+
+```json
+"trophies": {"delta":0,"total":0,"league":{"id":"bronce","name":"Bronce","icon":"🥉","color":"#cd7f32","min":0},"previousLeague":{"id":"bronce","name":"Bronce","icon":"🥉","color":"#cd7f32","min":0},"leagueChanged":false,"nextLeague":{"id":"plata","name":"Plata","icon":"🥈","color":"#c0c7d1","min":200,"missing":200},"progress":0}
+```
+
+- **Abandonar** (`room_leave`, o no volver en `ROOM.reconnectGraceMs` = 45 s) cuenta como **último
+  puesto**: los trofeos se descuentan en ese momento y no hay recompensa. Si solo queda un jugador
+  (humano o bot) la partida termina con `ended: "opponents_left"`; si solo quedan bots, la sala se cierra.
+- No hay revancha (`room_again` no vale): al terminar, `room_leave` y `queue_join` otra vez. La
+  sala terminada se cierra sola a los 90 s.
+
+#### 20.2.7 Sala privada
+
+Crear (cualquier jugador con permiso distinto de `off`):
+
+```json
+{"t":"room_create","mode":"private","config":{"questionCount":5,"seconds":10}}
+```
+
+`config` es opcional y parcial; lo que no se envía toma el valor por defecto. Se cambia en la sala
+de espera con `room_config` (solo el anfitrión; mismas claves, también parcial):
+
+```json
+{"t":"room_config","config":{"seconds":15,"teams":false,"difficulty":2}}
+```
+
+| Clave de `config` | Valores | Por defecto | Notas |
+|---|---|---|---|
+| `packIds` | 1-30 ids, sin repetir | los planetas gratuitos | planetas que **tiene el anfitrión** (`locked` si no) y sus paquetes propios jugables (`"custom:<id>"`, §16); `GET /api/online` da la lista |
+| `difficulty` | `1`, `2`, `3`, `"auto"` | `"auto"` (clase: `2`) | `auto` = según el curso medio de los jugadores |
+| `questionCount` | `ROOM.questionCounts` (5, 7, 10, 15, 20) | 10 | |
+| `seconds` | `ROOM.secondsOptions` (10, 15, 20, 25, 30) | 20 | segundos por pregunta |
+| `powerups` | booleano | `true` (clase: siempre `false`) | comodines personales |
+| `teams`, `teamCount` | booleano; 2, 3 o 4 | `false`, 2 | reparto automático equilibrado al empezar |
+| `emotes` | booleano | `true` (clase: `false`) | emotes y frases rápidas |
+| `pace` | `"auto"`, `"manual"` | `"auto"` | solo modo clase |
+| `title` | texto ≤ 40 | `""` | solo modo clase (pasa el filtro de palabras) |
+
+Una clave desconocida o un valor fuera de lista es `validation` (con `details.field`). `config.packs`
+(lo que el servidor añade en la instantánea) se admite y se ignora, así que puedes devolver el
+objeto `config` tal cual lo recibiste.
+
+Entrar con código (vale en minúsculas), marcarse listo y empezar:
+
+```json
+{"t":"room_join","code":"p8ekk"}
+{"t":"room_ready","ready":true}
+{"t":"room_start"}
+```
+
+- `room_start` necesita ≥ 2 jugadores y que todos los conectados (menos el anfitrión) estén
+  listos; si no: `not_ready` con `details.players` = ids que faltan. El anfitrión puede forzarlo
+  con `{"t":"room_start","force":true}`.
+- Con la partida empezada no se puede entrar (`game_in_progress`), salvo quien ya estaba dentro
+  (reconexión).
+- `room_kick` expulsa (`{"t":"room_kick","playerId":"p3"}`): el expulsado recibe `kicked` y
+  `room_left` con `reason: "kicked"` y no puede volver a esa sala (`banned`).
+- `room_host` pasa el mando a otro jugador conectado (`{"t":"room_host","playerId":"p2"}`). Si el
+  anfitrión se va o se le cae la conexión, el mando pasa **solo** al siguiente jugador conectado.
+- La sala se cierra cuando no queda ninguna persona. Si en plena partida queda un solo jugador,
+  termina con `ended: "opponents_left"`.
+- Al terminar, `room_again` (anfitrión) devuelve a todos a la sala de espera con el mismo código y
+  los marcadores a cero (se evita repetir preguntas).
+
+**Comodines** (si `config.powerups`): solo `fifty`, `double` y `freeze`, **personales** (no
+afectan a los rivales), del inventario del jugador (§6), máximo 1 por pregunta y 3 por partida
+(`POWERUP_LIMITS`). Se usan con la pregunta abierta y antes de contestar:
+
+```json
+{"t":"powerup","index":0,"id":"fifty"}
+{"t":"powerup_result","index":0,"id":"fifty","left":1,"leftInGame":2,"removed":[0,2]}
+{"t":"powerup","index":0,"id":"freeze"}
+{"t":"powerup_result","index":0,"id":"freeze","left":1,"leftInGame":2,"deadline":1797786343171,"freezeMs":10000}
+```
+
+| Comodín | Efecto | Campos extra de `powerup_result` |
+|---|---|---|
+| `fifty` | quita dos opciones falsas (solo en preguntas `multiple`) | `removed`: índices de `question.options` que debes tachar |
+| `double` | tu pregunta vale el doble | — |
+| `freeze` | tu reloj se para 10 s: tu hora límite se alarga y esos segundos no restan puntos | `deadline` (nueva `you.deadline`) y `freezeMs` |
+
+`left` = unidades que te quedan en el inventario; `leftInGame` = comodines que aún puedes usar en
+esta partida. Tras usar uno, `you.powerups` lo refleja en la siguiente instantánea (pídela con
+`room_resume` si la necesitas ya):
+
+```json
+"powerups": {"allowed":["fifty","double","freeze"],"inventory":{"fifty":1,"double":0,"freeze":2},"usedInGame":1,"leftInGame":2,"usedThisQuestion":"fifty","removed":[0,2],"double":false,"frozenUntil":null}
+```
+
+**Invitaciones** (a amigos conectados, desde la sala de espera de una sala privada; cualquier
+jugador de la sala puede invitar a sus amigos):
+
+```json
+{"t":"invite_send","userId":2}
+{"t":"invite_sent","inviteId":"754b5b352adbf614","userId":2,"expiresAt":1797786375165}
+```
+
+El amigo recibe en todas sus conexiones (caduca a los 60 s; también aparece en `session.invites`):
+
+```json
+{"t":"invite","now":1797786315165,"invite":{"id":"754b5b352adbf614","code":"P8EKK","mode":"private","from":{"id":1,"username":"AnaCometa","level":1,"equipped":{"avatar":"lumi","frame":"basico","theme":"galaxia","title":"novato"},"trophies":0,"league":"bronce"},"expiresAt":1797786375165}}
+```
+
+Y contesta; si acepta, entra en la sala (recibe su instantánea `room`) sin escribir el código:
+
+```json
+{"t":"invite_reply","inviteId":"754b5b352adbf614","accept":true}
+{"t":"invite_result","inviteId":"754b5b352adbf614","userId":2,"username":"BetoRayo","accepted":true}
+```
+
+`invite_result` lo recibe quien invitó (`accepted: false` si la rechaza). Errores de `invite_send`:
+`not_in_room`, `wrong_phase` (no es una sala privada en espera), `not_friends`, `friend_offline`,
+`friend_unavailable` (sus padres han desactivado el online), `already_in_room`, `room_full`.
+De `invite_reply`: `invite_expired` (410) y los mismos de `room_join`.
+
+#### 20.2.8 Modo clase
+
+El profesor (una cuenta con permiso distinto de `off`) crea la sala y **no juega**: no aparece en
+`players` y recibe la misma instantánea `room` con `you.role: "host"`.
+
+```json
+{"t":"room_create","mode":"class","config":{"questionCount":5,"seconds":10,"pace":"manual","teams":true,"teamCount":2,"title":"Repaso del martes","difficulty":2}}
+"hostId": "host", "host": {"name":"ProfeMarta","connected":true}, "players": [], … "you": {"role":"host","id":"host","isHost":true,"reportId":null}
+```
+
+Los alumnos entran con el código. Con cuenta: `{"t":"room_join","code":"…"}`. **Invitados**
+(conexión `/ws?guest=1`): además `name`:
+
+```json
+{"t":"room_join","code":"344GX","name":"Lucía"}
+```
+
+- `name`: 2-16 caracteres, solo letras, números y espacios, sin palabras malsonantes (`bad_name`)
+  y único en la sala sin distinguir mayúsculas ni tildes (`name_taken`).
+- Hasta 40 alumnos (`room_full`). Se puede entrar **con la partida empezada**: se juega desde la
+  pregunta en curso.
+- No hay «listo»: `room_start` empieza en cuanto hay al menos un alumno. Sin comodines.
+- Equipos opcionales (`teams`, `teamCount` 2-4): reparto al azar y equilibrado al empezar (quien
+  llega tarde va al equipo con menos gente). `room.teams`:
+
+```json
+"teams": [{"id":1,"name":"Equipo Cometa","color":"#4CC9F0","members":2,"score":113,"correctCount":1,"place":2},{"id":2,"name":"Equipo Nebulosa","color":"#F72585","members":1,"score":225,"correctCount":1,"place":1}]
+```
+
+**Vista del profesor en vivo**: `round.answeredCount`/`playerCount` y `players[].answered`
+(quién falta), el mensaje `answered` con cada respuesta, y tras la revelación `round.reveal`
+(distribución y resultado de cada alumno) y la clasificación (`players[].place`, `teams`).
+
+```json
+{"t":"answered","index":0,"playerId":"p1","answeredCount":1,"playerCount":3}
+```
+
+**Controles del profesor** (mensajes sin más campos; solo el anfitrión, si no `not_host`):
+
+| Mensaje | Efecto |
+|---|---|
+| `host_next` | cierra la pregunta abierta y la corrige; en `reveal`/`scoreboard` pasa a la fase siguiente. Con `pace: "manual"` es la única forma de avanzar tras la revelación (la pregunta sí se cierra sola por tiempo o cuando contestan todos) |
+| `host_pause` / `host_resume` | pausa / reanuda. En pausa nadie puede contestar (`paused`); al reanudar, todas las horas límite se desplazan lo que duró la pausa |
+| `host_skip` | descarta la pregunta abierta sin puntuarla y pasa a la siguiente |
+| `host_end` | termina ya: cuentan las preguntas jugadas; `results.ended: "ended_by_host"` |
+| `room_kick` | expulsa a un alumno (no puede volver con esa identidad) |
+| `room_again` | tras terminar, otra partida con la misma sala y alumnos |
+| `room_leave` | cierra la clase |
+
+Instantánea en pausa (fragmento):
+
+```json
+"phase": "question", "paused": true, "pausedReason": "host", "pausedAt": 1797786383360, "pauseRemainingMs": 10499, … "round": {"index": 1, … "startedAt": 1797786383359, "endsAt": 1797786393359, "durationMs": 10000, …}
+```
+
+**Si el profesor se desconecta**, la sala se pausa sola (`pausedReason: "host_disconnected"`,
+`host.connected: false`). Si vuelve antes de 3 minutos (basta con reconectar el WebSocket con su
+sesión) recupera el mando y la partida sigue sola. Si no vuelve —o si sale con `room_leave`—:
+con alguna pregunta ya jugada la partida termina (`ended: "host_left"`), se guarda el informe y los
+alumnos ven el final; si aún no se había jugado nada, la sala se cierra (`room_closed` con
+`reason: "host_left"`).
+
+Al terminar, el profesor recibe `you.reportId` y puede consultar el informe por REST (§20.2.13).
+Resultados con equipos:
+
+```json
+"results": {"ended":"ended_by_host","questionsPlayed":3,"questionsTotal":5,"durationMs":4316,"ranking":[{"playerId":"p2","place":1,"name":"Marcos","userId":null,"isBot":false,"isGuest":true,"team":2,"score":225,"correctCount":1,"answeredCount":1,"correctPct":33.3,"avgMs":1,"maxStreak":1,"left":false,"trophiesDelta":null},{"playerId":"p1","place":2,"name":"Lucía","userId":null,"isBot":false,"isGuest":true,"team":1,"score":225,"correctCount":1,"answeredCount":3,"correctPct":33.3,"avgMs":1,"maxStreak":1,"left":false,"trophiesDelta":null},{"playerId":"p3","place":3,"name":"NoaEstrella","userId":5,"isBot":false,"isGuest":false,"team":1,"score":0,"correctCount":0,"answeredCount":2,"correctPct":0,"avgMs":1,"maxStreak":0,"left":false,"trophiesDelta":null}],"teams":[{"id":1,"name":"Equipo Cometa","color":"#4CC9F0","members":2,"score":113,"correctCount":1,"place":2},{"id":2,"name":"Equipo Nebulosa","color":"#F72585","members":1,"score":225,"correctCount":1,"place":1}],"podium":["p2","p1","p3"],"winnerTeam":2}
+"you": {"role":"host","id":"host","isHost":true,"reportId":1}
+```
+
+#### 20.2.9 Durante la partida: contestar, emotes
+
+```json
+{"t":"answer","index":0,"answer":0}
+{"t":"answer_ack","index":0,"ms":3,"answer":0}
+```
+
+- `index` = `round.index` de la pregunta que contestas; `answer` = índice de `question.options`
+  (0-3) o `true`/`false`.
+- **Una respuesta por pregunta**, no se puede cambiar. `answer_ack` confirma que cuenta y el
+  tiempo `ms` medido por el servidor; **no** dice si es correcta (eso llega en la revelación).
+- Errores: `wrong_phase` (no hay pregunta abierta, o entraste tarde y juegas desde la siguiente),
+  `stale_question` (`index` de otra pregunta), `already_answered`, `too_late`, `paused`,
+  `validation` (respuesta que no casa con el tipo de pregunta), `not_player` (el profesor).
+- Todos reciben `answered` cuando alguien contesta (quién, no qué).
+
+**Emotes y frases** (si `config.emotes`): solo índices de `EMOTES` y `QUICK_PHRASES` de
+`shared/constants.js`, nunca texto libre. Máximo 5 cada 10 s por jugador (`rate_limited`).
+
+```json
+{"t":"emote","i":1}
+{"t":"emote","playerId":"p1","kind":"emote","i":1}
+{"t":"emote","kind":"phrase","i":1}
+{"t":"emote","playerId":"p1","kind":"phrase","i":1}
+```
+
+Lo reciben todos los de la sala, incluido quien lo envía. Los bots también envían alguno.
+
+#### 20.2.10 Presencia
+
+Estados: `offline`, `online` (conectado), `playing` (en una partida online en marcha).
+
+```json
+{"t":"presence_get"}
+{"t":"presence_list","now":1797786315156,"friends":[{"id":2,"status":"online"}]}
+```
+
+Cada cambio de estado de un amigo llega solo: `{"t":"presence","userId":1,"status":"playing"}`.
+También por REST: `GET /api/online/presence` → `{"friends":[{"id":2,"status":"online"}]}`. La lista de amigos
+(§14, `GET /api/friends`) usa esta misma presencia para su campo `online`.
+
+#### 20.2.11 Salir, cierres y reconexión
+
+**Salir**: `{"t":"room_leave"}` → `{"t":"room_left","code":"P8EKK","reason":"left"}`. `reason`: `left`, `kicked`, `replaced`
+(otra pestaña se ha quedado tu asiento) o `not_allowed` (el control parental acaba de apagar el
+juego online, §17). En plena partida, salir es abandonar: tu ficha queda con
+`left: true` (en privada y clase puedes volver a entrar con el código y sigues con tus puntos; en
+batalla rápida no). En espera o al terminar, simplemente desapareces de la lista.
+
+**Sala cerrada**: `{"t":"room_closed","code":"344GX","reason":"host_left"}`. `reason`: `host_left` (clase), `idle` (sin actividad:
+30 min en espera, 10 min terminada, 90 s en batalla rápida), `server_closing`, `error`.
+
+**Expulsado**: `{"t":"kicked","code":"P8EKK"}` (y después `room_left` con `reason: "kicked"`).
+Salir de una sala, que se cierre o ser expulsado **no cierra la conexión**: todo llega como
+mensajes y el WebSocket sigue sirviendo para lo demás. La conexión solo se corta desde el servidor
+con los cierres de §20.1 (reinicio, sesión cerrada, cuenta borrada).
+
+**Cuenta borrada en plena partida**: el jugador sale de la sala como un abandono y su ficha queda
+con `name: "Jugador eliminado"` y `userId: null`; la partida sigue y termina con normalidad para
+los demás.
+
+**Reconectar** (se cae la red, se recarga la página, se cierra la pestaña):
+
+1. Tu asiento se guarda `ROOM.reconnectGraceMs` = 45 s. Mientras, los demás te ven con
+   `connected: false`; la partida sigue.
+2. Vuelve a abrir el WebSocket **con la misma identidad**: la cookie de sesión, o
+   `/ws?guest=<token>` con el `token` del `hello` de invitado (guárdalo en `sessionStorage`).
+3. El servidor te sienta solo: recibes `hello`, `session` (con `room.here: true`) y la instantánea
+   `room` actual: tu puntuación, la pregunta en curso con su `endsAt` original y, si ya habías
+   contestado, `you.answered: true` con `you.answer`. Si no habías contestado y queda tiempo,
+   puedes contestar.
+4. Si pasan los 45 s, abandonas (como `room_leave`). En sala privada o clase aún puedes volver con
+   `room_join` y el código; en batalla rápida ya has perdido.
+5. Invitado que ha perdido su token: `room_join` con **el mismo nombre** recupera su asiento si
+   está desconectado.
+6. `{"t":"room_resume"}` vuelve a enviarte la instantánea (y te trae el asiento si lo llevaba otra
+   pestaña). Sin asiento: `not_in_room`.
+
+#### 20.2.12 Referencia de mensajes
+
+**Cliente → servidor** (🧑‍🎓 = también invitados). Todos admiten `rid` (§20.1).
+
+| `t` | Campos | Quién / cuándo | Respuesta |
+|---|---|---|---|
+| `session_get` 🧑‍🎓 | — | siempre | `session` |
+| `presence_get` | — | con cuenta | `presence_list` |
+| `queue_join` | — | permiso `all` | `queue` (`waiting`) y luego `queue` (`matched`) + `room` |
+| `queue_leave` | — | | `queue` (`left`) |
+| `room_create` | `mode` (`private`\|`class`), `config?` | permiso ≠ `off` | `room` |
+| `room_join` 🧑‍🎓 | `code`, `name?` (invitados) | | `room` (a toda la sala) |
+| `room_resume` 🧑‍🎓 | — | con asiento | `room` |
+| `room_leave` 🧑‍🎓 | — | con asiento | `room_left` |
+| `room_config` | `config` | anfitrión, en `lobby` | `room` |
+| `room_ready` 🧑‍🎓 | `ready?` (booleano; por defecto `true`) | jugador, en `lobby` | `room` |
+| `room_start` | `force?` | anfitrión, en `lobby` | `room` (`countdown`) |
+| `room_again` | — | anfitrión, en `finished` (no `quick`) | `room` (`lobby`) |
+| `room_kick` | `playerId` | anfitrión | `kicked` al expulsado, `room` al resto |
+| `room_host` | `playerId` | anfitrión de sala privada | `room` |
+| `answer` 🧑‍🎓 | `index`, `answer` | jugador, en `question` | `answer_ack` + `answered` a todos |
+| `powerup` | `index`, `id` (`fifty`\|`double`\|`freeze`) | jugador con cuenta, sala con comodines | `powerup_result` |
+| `emote` 🧑‍🎓 | `i`, `kind?` (`emote`\|`phrase`; por defecto `emote`) | jugador, sala con emotes | `emote` a todos |
+| `host_next`, `host_pause`, `host_resume`, `host_skip`, `host_end` | — | profesor, partida en marcha | `room` |
+| `invite_send` | `userId` | jugador de una sala privada en espera | `invite_sent` (+ `invite` al amigo) |
+| `invite_reply` | `inviteId`, `accept` | el invitado | `room` si acepta (+ `invite_result` a quien invitó) |
+
+**Servidor → cliente**:
+
+| `t` | Campos | Cuándo |
+|---|---|---|
+| `session` | `now, onlinePermission, canQuick, canRooms, room, queue, invites` | al pedirla; sola al conectar si hay algo pendiente y cuando cambia el control parental |
+| `room` | `now, room, you` | cada cambio relevante de la sala |
+| `room_left` | `code, reason` (`left` \| `kicked` \| `replaced` \| `not_allowed`) | has salido (o te han sustituido / expulsado) |
+| `room_closed` | `code, reason` | la sala ya no existe |
+| `kicked` | `code` | el anfitrión te ha expulsado |
+| `queue` | `now, status` + (`since, fillAt, waiting` \| `reason` \| `code`) | cambios en la cola |
+| `answered` | `index, playerId, answeredCount, playerCount` | alguien ha contestado |
+| `answer_ack` | `index, ms, answer` | tu respuesta cuenta |
+| `powerup_result` | `index, id, left, leftInGame` + (`removed` \| `deadline, freezeMs`) | tu comodín se ha aplicado |
+| `emote` | `playerId, kind, i` | emote o frase de un jugador |
+| `presence_list` | `now, friends: [{ id, status }]` | respuesta a `presence_get` |
+| `presence` | `userId, status` | un amigo cambia de estado |
+| `invite` | `now, invite: { id, code, mode, from, expiresAt }` | un amigo te invita |
+| `invite_sent` | `inviteId, userId, expiresAt` | tu invitación ha salido |
+| `invite_result` | `inviteId, userId, username, accepted` | han contestado a tu invitación |
+| `error` | `code, message, re, rid?, details?` | algo que pediste no se puede (§20.1) |
+
+#### 20.2.13 Errores propios del tiempo real
+
+Formato de §20.1. `message` está en español para niños: se puede mostrar tal cual. Ejemplos reales:
+
+```json
+{"t":"error","code":"not_ready","message":"Todavía hay jugadores que no están listos.","re":"room_start","details":{"players":["p2","p3"]}}
+{"t":"error","code":"already_answered","message":"Ya has contestado esta pregunta.","re":"answer"}
+{"t":"error","code":"powerup_limit","message":"Solo puedes usar un comodín por pregunta.","re":"powerup"}
+{"t":"error","code":"paused","message":"La partida está en pausa.","re":"answer"}
+{"t":"error","code":"bad_name","message":"Ese nombre no vale. ¡Elige otro más simpático!","re":"room_join","details":{"field":"name"}}
+{"t":"error","code":"name_taken","message":"Ya hay alguien con ese nombre en la sala. Añade tu apellido o un número.","re":"room_join","details":{"field":"name"}}
+{"t":"error","code":"banned","message":"El anfitrión te ha sacado de esta sala.","re":"room_join"}
+{"t":"error","code":"room_not_found","message":"No hay ninguna sala con ese código. Revisa que esté bien escrito.","re":"room_join"}
+{"t":"error","code":"not_host","message":"Solo el anfitrión puede hacer eso.","re":"host_next"}
+{"t":"error","code":"not_player","message":"El profesor no juega: solo dirige la partida.","re":"room_ready"}
+```
+
+| `code` | Cuándo |
+|---|---|
+| `not_in_room` | el mensaje necesita un asiento y esta conexión no lo tiene (o lo lleva otra pestaña) |
+| `room_not_found` | no hay sala con ese código (o es una batalla rápida) |
+| `room_full` | sala llena (8 en privada, 40 en clase, 4 en batalla) |
+| `game_in_progress` | la sala privada ya ha empezado; o intentas volver a una batalla que abandonaste |
+| `already_in_room` | ya estás en una partida en marcha (`details.code`); o el amigo invitado ya está en tu sala |
+| `banned` | el anfitrión te expulsó de esa sala |
+| `guests_not_allowed` | un invitado intenta entrar en una sala que no es de clase |
+| `bad_name`, `name_taken` | nombre de invitado no válido / repetido (`details.field: "name"`) |
+| `not_host` | solo el anfitrión (o el profesor) puede hacerlo |
+| `not_player` | el profesor no juega (`answer`, `room_ready`, `emote`, `powerup`) |
+| `not_enough_players` | faltan jugadores para empezar |
+| `not_ready` | hay jugadores sin marcar «listo» (`details.players`) |
+| `wrong_phase` | el mensaje no vale en la fase actual |
+| `stale_question` | `index` no es la pregunta abierta |
+| `already_answered` | ya contestaste esta pregunta |
+| `too_late` | se acabó tu tiempo |
+| `paused` | la partida está en pausa (o ya lo estaba al pedir pausa) |
+| `powerups_off` | la sala no tiene comodines (o eres invitado) |
+| `powerup_limit` | ya usaste uno en esta pregunta, o los 3 de la partida |
+| `conflict` | no te quedan unidades de ese comodín |
+| `emotes_off` | la sala no admite emotes |
+| `online_off` | control parental: juego online desactivado |
+| `online_private_only` | control parental: solo salas con código, no la cola |
+| `not_friends`, `friend_offline`, `friend_unavailable` | invitaciones |
+| `invite_expired` | la invitación caducó, no existe o no es tuya |
+| `locked` | `packIds` incluye un planeta que el anfitrión no tiene |
+| `not_found` | `room_kick`/`room_host`/`invite_send` a alguien que no está |
+| `validation` | campo que falta o no válido (`details.field`) |
+| `rate_limited` | demasiadas salas (10/min), códigos (20/min), colas (20/min), invitaciones (12/min) o emotes (5/10 s) |
+| `unauthorized` | un invitado envía un mensaje reservado a cuentas |
+
+#### 20.2.14 REST auxiliar: `/api/online`
+
+**`GET /api/online`** (con sesión). Todo lo que necesita la pantalla «Online»:
+
+```json
+{
+  "available": true,
+  "onlinePermission": "all",
+  "canQuick": true,
+  "canRooms": true,
+  "trophies": {
+    "trophies": 0,
+    "bestTrophies": 0,
+    "league": {"id":"bronce","name":"Bronce","icon":"🥉","color":"#cd7f32","min":0},
+    "nextLeague": {"id":"plata","name":"Plata","icon":"🥈","color":"#c0c7d1","min":200,"missing":200},
+    "progress": 0
+  },
+  "room": {
+    "code": "U8XAY",
+    "mode": "quick",
+    "phase": "finished",
+    "role": "player"
+  },
+  "inQueue": false,
+  "options": {
+    "modes": {"quick":{"id":"quick","name":"Batalla rápida","icon":"⚔️","minPlayers":2,"maxPlayers":4,"questions":7,"ranked":true},"private":{"id":"private","name":"Sala privada","icon":"🔑","minPlayers":2,"maxPlayers":8},"class":{"id":"class","name":"Modo clase","icon":"🏫","minPlayers":1,"maxPlayers":40}},
+    "questionCounts": [5,7,10,15,20],
+    "secondsOptions": [10,15,20,25,30],
+    "teamCounts": [2,3,4],
+    "paces": ["auto","manual"],
+    "powerups": ["fifty","double","freeze"],
+    "codeLength": 5,
+    "guestName": {"min":2,"max":16}
+  },
+  "packs": [
+    {"id":"mates","name":"Planeta Númerix","subject":"Matemáticas","emoji":"🔢","colors":["#4CC9F0","#4361EE","#B5E48C"],"style":"rings","custom":false},
+    {"id":"lengua","name":"Planeta Letralia","subject":"Lengua castellana","emoji":"📚","colors":["#FF9ECD","#F0569A","#FFE66D"],"style":"stripes","custom":false},
+    {"id":"naturaleza","name":"Planeta Vivaria","subject":"Ciencias de la naturaleza","emoji":"🌿","colors":["#80ED99","#38A169","#56CFE1"],"style":"continents","custom":false},
+    {"id":"cultura","name":"Planeta Curiosix","subject":"Cultura general","emoji":"💡","colors":["#FFD166","#FF9F1C","#EF476F"],"style":"spots","custom":false}
+  ],
+  "customPacks": []
+}
+```
+
+`available` es `false` si el módulo de tiempo real no está cargado. `room` e `inQueue` reflejan el
+estado actual (igual que `session`). `packs` y `customPacks` son lo que este jugador puede elegir
+como anfitrión. `trophies.progress` va de 0 a 1 hacia la siguiente liga (`nextLeague.missing` =
+trofeos que faltan; `nextLeague: null` en la liga más alta).
+
+**`GET /api/online/rooms/:code`** (sin sesión; para la pantalla «unirse» antes de conectar).
+Límite: 60 por minuto e IP.
+
+```json
+{"room":{"code":"344GX","mode":"class","phase":"lobby","title":"Repaso del martes","hostName":"ProfeMarta","players":0,"maxPlayers":40,"guestsAllowed":true,"joinable":true,"reason":null}}
+{"error":{"code":"not_found","message":"No hay ninguna sala con ese código. Revisa que esté bien escrito."}}
+```
+
+`joinable: false` lleva `reason`: `full`, `in_progress` (sala privada ya empezada) o `finished`.
+`guestsAllowed` solo es `true` en el modo clase. Las batallas rápidas no se pueden consultar (404).
+Errores: `validation` (400) si el código no tiene el formato, `not_found` (404), `rate_limited` (429).
+
+**`GET /api/online/history?limit=20&before=<id>`** (con sesión). Partidas online del jugador, de
+la más reciente a la más antigua (`limit` 1-50; `nextBefore` para la página siguiente o `null`):
+
+```json
+{"matches":[{"id":3,"mode":"quick","roomCode":"U8XAY","packIds":["mates","lengua","naturaleza","cultura"],"difficulty":2,"questionCount":7,"playerCount":4,"startedAt":"2026-12-20T17:06:32.231Z","finishedAt":"2026-12-20T17:08:46.977Z","ended":"completed","place":4,"score":218,"correct":1,"team":null,"trophiesDelta":0,"won":false,"ranking":[{"place":1,"name":"Latita 🤖","userId":null,"isBot":true,"isGuest":false,"team":null,"score":1067,"correctCount":5,"left":false},{"place":2,"name":"Dínamo 🤖","userId":null,"isBot":true,"isGuest":false,"team":null,"score":1038,"correctCount":5,"left":false},{"place":3,"name":"Neutrón 🤖","userId":null,"isBot":true,"isGuest":false,"team":null,"score":601,"correctCount":3,"left":false},{"place":4,"name":"DaniQuasar","userId":6,"isBot":false,"isGuest":false,"team":null,"score":218,"correctCount":1,"left":false}]}],"nextBefore":null}
+```
+
+`ended` puede ser además `abandoned` (batalla rápida de la que se fueron todos). `trophiesDelta`
+es 0 fuera de la batalla rápida.
+
+**`GET /api/online/presence`** (con sesión): `{ "friends": [{ "id", "status" }] }` (§20.2.10).
+
+#### 20.2.15 REST: informes del modo clase (`/api/class-reports`)
+
+Solo para su autor (el profesor que creó la sala); cualquier otro recibe 404. Sin sesión, 401.
+Se guardan los 200 últimos de cada profesor.
+
+**`GET /api/class-reports?limit=20&before=<id>`**:
+
+```json
+{"reports":[{"id":1,"title":"Repaso del martes","roomCode":"344GX","packIds":["mates","lengua","naturaleza","cultura"],"playerCount":3,"questionCount":3,"avgCorrectPct":22.2,"createdAt":"2026-12-20T17:06:24.171Z"}],"total":1,"nextBefore":null}
+```
+
+**`GET /api/class-reports/:id`**:
+
+```json
+{
+  "report": {
+    "id": 1,
+    "title": "Repaso del martes",
+    "roomCode": "344GX",
+    "createdAt": "2026-12-20T17:06:24.171Z",
+    "startedAt": "2026-12-20T17:06:19.853Z",
+    "finishedAt": "2026-12-20T17:06:24.171Z",
+    "durationMs": 4318,
+    "ended": "ended_by_host",
+    "difficulty": 2,
+    "seconds": 10,
+    "pace": "manual",
+    "packs": [
+      {"id":"mates","name":"Planeta Númerix"},
+      {"id":"lengua","name":"Planeta Letralia"},
+      {"id":"naturaleza","name":"Planeta Vivaria"},
+      {"id":"cultura","name":"Planeta Curiosix"}
+    ],
+    "summary": {
+      "players": 3,
+      "questions": 3,
+      "avgCorrectPct": 22.2,
+      "avgScore": 150
+    },
+    "players": [
+      {"place":1,"name":"Marcos","isGuest":true,"userId":null,"team":2,"score":225,"correct":1,"answered":1,"total":3,"correctPct":33.3,"avgMs":1,"left":false},
+      {"place":2,"name":"Lucía","isGuest":true,"userId":null,"team":1,"score":225,"correct":1,"answered":3,"total":3,"correctPct":33.3,"avgMs":1,"left":false},
+      {"place":3,"name":"NoaEstrella","isGuest":false,"userId":5,"team":1,"score":0,"correct":0,"answered":2,"total":3,"correctPct":0,"avgMs":1,"left":false}
+    ],
+    "questions": [
+      {"index":0,"id":"mates-2-019","packId":"mates","d":2,"t":"multiple","q":"¿Cuánto es 9 × 9?","options":["89","72","81","99"],"correctAnswer":2,"answers":3,"correct":1,"noAnswer":0,"correctPct":33.3,"distribution":[2,0,1,0],"avgMs":1,"skipped":false},
+      {"index":1,"id":"lengua-2-019","packId":"lengua","d":2,"t":"truefalse","q":"La «h» de «hola» se escribe, pero no se pronuncia.","options":null,"correctAnswer":true,"answers":1,"correct":1,"noAnswer":2,"correctPct":33.3,"distribution":{"true":1,"false":0},"avgMs":1,"skipped":false},
+      {"index":2,"id":"mates-2-005","packId":"mates","d":2,"t":"truefalse","q":"3 × 7 da el mismo resultado que 7 × 3.","options":null,"correctAnswer":true,"answers":0,"correct":0,"noAnswer":3,"correctPct":0,"distribution":{"true":0,"false":0},"avgMs":null,"skipped":true},
+      {"index":3,"id":"cultura-2-016","packId":"cultura","d":2,"t":"multiple","q":"¿De qué país fue reina Cleopatra?","options":["India","México","Egipto","China"],"correctAnswer":2,"answers":2,"correct":0,"noAnswer":1,"correctPct":0,"distribution":[2,0,0,0],"avgMs":0,"skipped":false}
+    ],
+    "teams": [
+      {"id":1,"name":"Equipo Cometa","score":113,"place":2,"members":2},
+      {"id":2,"name":"Equipo Nebulosa","score":225,"place":1,"members":1}
+    ]
+  }
+}
+```
+
+- `players[]` (por alumno): `place, name, isGuest, userId, team, score, correct` (aciertos),
+  `answered` (respondidas), `total` (preguntas jugadas), `correctPct`, `avgMs` (tiempo medio de
+  respuesta), `left`.
+- `questions[]` (por pregunta): texto y `options` tal como se mostraron, `correctAnswer` (índice o
+  booleano), `answers`, `correct`, `noAnswer`, `correctPct`, `distribution` (array por opción, o
+  `{ "true", "false" }`), `avgMs`, `skipped` (saltada con `host_skip` o cortada por `host_end`; no puntúa).
+- `summary`: `players`, `questions` (jugadas), `avgCorrectPct`, `avgScore`. `teams`: `null` o la
+  clasificación por equipos.
+
+**`GET /api/class-reports/:id/csv?section=all|students|questions`**: descarga
+(`Content-Type: text/csv; charset=utf-8`, `Content-Disposition: attachment; filename="informe-clase-<código>-<id>.csv"`).
+UTF-8 con BOM, separador `;` y decimales con coma (se abre bien en Excel/LibreOffice en español).
+Contenido real (`section=all`: alumnos, línea en blanco, preguntas):
+
+```
+Puesto;Alumno;Tipo;Equipo;Aciertos;Respondidas;Preguntas;% de acierto;Puntos;Tiempo medio (s)
+1;Marcos;Invitado;Equipo Nebulosa;1;1;3;33;225;0,0
+2;Lucía;Invitado;Equipo Cometa;1;3;3;33;225;0,0
+3;NoaEstrella;Cuenta;Equipo Cometa;0;2;3;0;0;0,0
+
+N.º;Pregunta;Respuesta correcta;% de acierto;Aciertos;Respuestas;Sin responder;Tiempo medio (s);Opción A;Votos A;Opción B;Votos B;Opción C;Votos C;Opción D;Votos D
+1;¿Cuánto es 9 × 9?;81;33;1;3;0;0,0;89;2;72;0;81;1;99;0
+2;La «h» de «hola» se escribe, pero no se pronuncia.;Verdadero;33;1;1;2;0,0;Verdadero;1;Falso;0
+3;3 × 7 da el mismo resultado que 7 × 3.;Verdadero;Saltada;0;0;3;;Verdadero;0;Falso;0
+4;¿De qué país fue reina Cleopatra?;Egipto;0;0;2;1;0,0;India;2;México;0;Egipto;0;China;0
+```
+
+**`DELETE /api/class-reports/:id`** → `{"ok":true}`.
+
+Errores: `unauthorized` (401), `not_found` (404: no existe o no es tuyo), `validation` (400: `id`
+o `section` no válidos).
+
+#### 20.2.16 Tiempos y pruebas
+
+Tiempos por defecto (`DEFAULT_TIMINGS` en `server/realtime/lib/timings.js`): `countdownMs` 3000,
+`quickCountdownMs` 5000, `revealMs` 6000, `scoreboardMs` 4000, `answerGraceMs` 500, `freezeMs` 10000,
+`matchmakingWaitMs` 8000, `reconnectGraceMs` 45000, `disconnectHoldMs` 6000, `classHostGraceMs`
+180000, `inviteTtlMs` 60000, `lobbyIdleMs` 30 min, `finishedLingerMs` 10 min, `quickLingerMs` 90 s.
+
+Para probar más deprisa:
+
+- Variable de entorno `ONLINE_TIME_SCALE` (p. ej. `0.2` = cinco veces más rápido) al arrancar.
+- En tests: `srv.services.online.setTimings({ secondMs: 40, revealMs: 60 })` o `{ scale: 0.01 }`
+  (ver `tests/rt-kit.js`: `startOnlineServer`, `waitRoom`, `waitPhase`, `playMatch`, `assertNoLeaks`).
+- `srv.services.online.stats()` → `{ rooms, byMode, players, seats, queue, invites, timers }`.
+
+#### 20.2.17 Guía rápida para el cliente
+
+1. Pantalla Online: `GET /api/online` (permisos, trofeos, sala a medias) y abre el WebSocket.
+   Tras `hello`: `session_get`. Si `session.room` no es `null`, hay partida a medias: si
+   `here` es `false` envía `room_resume`; pinta la instantánea que llegue.
+2. Guarda la última instantánea `room` y repinta la pantalla según `room.phase`. No lleves la
+   cuenta de puntos ni de turnos en el cliente.
+3. Relojes: `desfase = now - Date.now()` de cada mensaje (o `ping`/`pong`); cuenta atrás hasta
+   `room.phaseEndsAt`, y en `question` hasta `you.deadline`. Si `phaseEndsAt` es `null`, no hay reloj.
+   En pausa (`room.paused`) para los relojes.
+4. Al contestar, bloquea las opciones y espera `answer_ack`; el acierto se sabe en `reveal`
+   (`round.reveal.correctAnswer` y tu línea en `round.reveal.results`).
+5. Al llegar `room_left`, `room_closed` o `kicked`, vuelve al menú de Online.
+6. Si el WebSocket se cierra en plena partida, reconecta (con espera creciente) y espera
+   `session` + `room`: el servidor te devuelve tu sitio durante 45 s.
+7. Invitados del modo clase: `GET /api/online/rooms/:code` para validar el código, conecta con
+   `/ws?guest=1` (o `?guest=<token>` si ya tenías uno), y `room_join` con `code` y `name`.

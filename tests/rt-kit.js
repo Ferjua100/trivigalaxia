@@ -30,11 +30,12 @@ export async function startOnlineServer({ timings = {}, ...opts } = {}) {
   const online = srv.services.online;
   online.setTimings({ ...FAST_TIMINGS, ...timings });
 
-  /** Registra un jugador y le abre el WebSocket (ya ha recibido hello y session). */
+  /** Registra un jugador y le abre el WebSocket (ya ha recibido hello y ha pedido su sesión). */
   async function player(overrides = {}) {
     const account = await srv.registerUser(overrides);
     const ws = await srv.connectWs({ client: account.client });
     await ws.waitFor('hello');
+    ws.send({ t: 'session_get' });
     const session = await ws.waitFor('session');
     return { ...account, ws, session };
   }
@@ -43,6 +44,8 @@ export async function startOnlineServer({ timings = {}, ...opts } = {}) {
   async function guest(token = true) {
     const ws = await srv.connectWs({ guest: token });
     const hello = await ws.waitFor('hello');
+    // Con un asiento que recuperar, el servidor manda la sesión sin pedirla; si no, hay que pedirla.
+    if (token === true) ws.send({ t: 'session_get' });
     const session = await ws.waitFor('session');
     return { ws, hello, session, token: hello.guest.token };
   }

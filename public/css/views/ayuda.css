@@ -1,0 +1,96 @@
+/* TriviGalaxia — ayuda (#/ayuda). Clases con prefijo .ayuda */
+
+.ayuda { gap: var(--sp-4); }
+.ayuda-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); align-items: start; min-width: 0; }
+.ayuda-side { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
+.ayuda-lumi { display: none; }
+
+/* navegación: tira deslizable en móvil, columna en escritorio */
+.ayuda-nav { display: flex; gap: .5rem; overflow-x: auto; padding: .3rem .2rem .6rem; margin: -.3rem calc(var(--gutter) * -1) 0; padding-inline: var(--gutter); scroll-snap-type: x proximity; scrollbar-width: none; }
+.ayuda-nav::-webkit-scrollbar { display: none; }
+.ayuda-tab {
+  flex: none; display: inline-flex; align-items: center; gap: .55rem; min-height: var(--tap); padding: .45rem 1rem .45rem .7rem; border-radius: var(--r-pill); scroll-snap-align: center;
+  background: rgba(255, 255, 255, .09); box-shadow: inset 0 0 0 2px var(--line), 0 .22rem 0 rgba(3, 5, 25, .35); color: var(--text-dim);
+  font: 600 var(--fs-md)/1.1 var(--font-display); white-space: nowrap;
+  transition: transform var(--t-med) var(--e-spring), background var(--t-fast), color var(--t-fast), box-shadow var(--t-fast);
+}
+.ayuda-tab__icon { flex: none; width: 1.7rem; height: 1.7rem; line-height: 0; }
+.ayuda-tab__icon svg { display: block; width: 100%; height: 100%; }
+.ayuda-tab:hover { background: rgba(255, 255, 255, .16); color: var(--text); transform: translateY(-2px); }
+.ayuda-tab:active { transform: translateY(1px) scale(.98); transition-duration: var(--t-instant); }
+.ayuda-tab[aria-selected='true'] { background: linear-gradient(180deg, var(--accent-hi), var(--accent)); color: var(--accent-ink); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .5), 0 .22rem 0 var(--accent-lo), 0 0 1.2rem var(--accent-glow); }
+
+/* panel de contenido */
+.ayuda-panel { min-width: 0; gap: var(--sp-4); }
+.ayuda-head { display: flex; align-items: center; gap: var(--sp-3); }
+.ayuda-head__icon { flex: none; width: 2.8rem; height: 2.8rem; line-height: 0; }
+.ayuda-head__icon svg { display: block; width: 100%; height: 100%; }
+.ayuda-title { font: 600 var(--fs-2xl)/var(--lh-tight) var(--font-display); text-shadow: var(--text-shadow); text-wrap: balance; outline: none; }
+.ayuda-body { min-width: 0; }
+.ayuda-section { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
+.ayuda-p { margin: 0; max-width: 68ch; color: var(--text); font-weight: 700; font-size: var(--fs-md); line-height: 1.55; }
+.ayuda-p b, .ayuda-list b, .ayuda-steps b, .ayuda-note b { font-weight: 800; color: #fff; }
+.ayuda-h3 { margin: .3rem 0 -.3rem; font: 600 var(--fs-lg)/1.2 var(--font-display); color: var(--accent); }
+
+.ayuda-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .6rem; }
+.ayuda-steps li { display: flex; align-items: center; gap: .8rem; padding: .6rem .9rem; border-radius: var(--r-lg); background: rgba(255, 255, 255, .07); box-shadow: inset 0 0 0 1.5px var(--line); font-weight: 700; line-height: 1.45; }
+.ayuda-steps__n { flex: none; display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: linear-gradient(180deg, var(--accent-hi), var(--accent)); color: var(--accent-ink); font: 700 var(--fs-lg)/1 var(--font-display); box-shadow: 0 .18rem 0 var(--accent-lo); }
+
+.ayuda-list { margin: 0; padding: 0 0 0 1.3rem; display: flex; flex-direction: column; gap: .45rem; font-weight: 700; line-height: 1.5; max-width: 70ch; }
+.ayuda-list li::marker { color: var(--accent); }
+
+.ayuda-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: var(--sp-3); }
+.ayuda-card { display: flex; align-items: flex-start; gap: var(--sp-3); padding: .85rem 1rem; border-radius: var(--r-xl); background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 2px var(--line), 0 .25rem 0 rgba(3, 5, 25, .3); min-width: 0; }
+.ayuda-card__icon { flex: none; width: 3rem; line-height: 0; }
+.ayuda-card__icon svg { display: block; width: 100%; height: auto; }
+.ayuda-card__text { display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
+.ayuda-card__text b { font: 600 var(--fs-lg)/1.15 var(--font-display); }
+.ayuda-card__text span { color: var(--text-dim); font-weight: 700; font-size: var(--fs-sm); line-height: 1.45; }
+
+.ayuda-chips { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .5rem; color: var(--text-dim); font-weight: 800; font-size: var(--fs-sm); }
+.ayuda-chips > span:not(.chip) { margin-right: .7rem; }
+.ayuda-note { display: flex; align-items: center; gap: .8rem; margin: 0; padding: .75rem 1rem; border-radius: var(--r-lg); background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); color: var(--text-dim); font-weight: 700; line-height: 1.45; }
+.ayuda-note > svg { flex: none; }
+.ayuda-actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); }
+.ayuda-actions:empty { display: none; }
+
+/* preguntas frecuentes */
+.ayuda-faq { border-radius: var(--r-lg); background: rgba(255, 255, 255, .07); box-shadow: inset 0 0 0 1.5px var(--line); transition: background var(--t-fast); }
+.ayuda-section > .ayuda-faq + .ayuda-faq { margin-top: calc(var(--sp-4) * -1 + .55rem); }
+.ayuda-faq[open] { background: rgba(255, 255, 255, .11); box-shadow: inset 0 0 0 2px var(--line-strong); }
+.ayuda-faq summary { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: 3.2rem; padding: .5rem 1rem; cursor: pointer; list-style: none; font: 600 var(--fs-lg)/1.25 var(--font-display); border-radius: var(--r-lg); }
+.ayuda-faq summary::-webkit-details-marker { display: none; }
+.ayuda-faq summary::after { content: ''; flex: none; width: .65rem; height: .65rem; margin-right: .3rem; border-right: 3px solid var(--accent); border-bottom: 3px solid var(--accent); transform: translateY(-20%) rotate(45deg); transition: transform var(--t-med) var(--e-spring); }
+.ayuda-faq[open] summary::after { transform: translateY(15%) rotate(-135deg); }
+.ayuda-faq summary:hover { background: rgba(255, 255, 255, .06); }
+.ayuda-faq__a { display: flex; flex-direction: column; gap: var(--sp-3); padding: .1rem 1rem 1rem; }
+.ayuda-faq__a .ayuda-p { color: var(--text-dim); }
+
+/* familias y profes */
+.ayuda-adult { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: var(--sp-4); }
+.ayuda-adult__card { display: flex; flex-direction: column; gap: var(--sp-3); padding: 1rem 1.1rem 1.1rem; border-radius: var(--r-xl); background: rgba(255, 255, 255, .07); box-shadow: inset 0 0 0 2px var(--line); min-width: 0; }
+.ayuda-adult__card h3 { display: flex; align-items: center; gap: .6rem; margin: 0; font: 600 var(--fs-xl)/1.15 var(--font-display); }
+.ayuda-adult__card h3 svg { flex: none; }
+.ayuda-adult__card .ayuda-p, .ayuda-adult__card .ayuda-list { font-size: var(--fs-sm); color: var(--text-dim); }
+.ayuda-adult__card .ayuda-actions { margin-top: auto; padding-top: .2rem; }
+
+@media (min-width: 64rem) {
+  .ayuda-layout { grid-template-columns: 16.5rem minmax(0, 1fr); gap: var(--sp-5); }
+  .ayuda-side { position: sticky; top: var(--sp-4); }
+  .ayuda-nav { flex-direction: column; overflow: visible; margin: 0; padding: 0; gap: .55rem; }
+  .ayuda-tab { justify-content: flex-start; border-radius: var(--r-lg); padding: .55rem 1rem .55rem .8rem; white-space: normal; text-align: left; }
+  .ayuda-tab:hover { transform: translateX(4px); }
+  .ayuda-lumi { display: block; width: 8.5rem; margin: 0 auto; line-height: 0; }
+  .ayuda-lumi svg { display: block; width: 100%; height: auto; }
+}
+@media (min-width: 64rem) and (max-height: 50rem) {
+  .ayuda { gap: var(--sp-3); }
+  .ayuda-tab { min-height: 2.9rem; padding-block: .4rem; }
+  .ayuda-nav { gap: .45rem; }
+  .ayuda-lumi { width: 6.5rem; }
+  .ayuda-section { gap: var(--sp-3); }
+  .ayuda-section > .ayuda-faq + .ayuda-faq { margin-top: calc(var(--sp-3) * -1 + .5rem); }
+}
+.high-contrast .ayuda-card, .high-contrast .ayuda-steps li, .high-contrast .ayuda-faq, .high-contrast .ayuda-adult__card { background: #000; box-shadow: inset 0 0 0 2px #fff; }
+.high-contrast .ayuda-card__text span, .high-contrast .ayuda-p, .high-contrast .ayuda-faq__a .ayuda-p, .high-contrast .ayuda-adult__card .ayuda-p, .high-contrast .ayuda-adult__card .ayuda-list { color: #fff; }
+.ayuda-adult > :last-child:nth-child(odd) { grid-column: 1 / -1; }

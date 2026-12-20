@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 # TriviGalaxia — imagen de producción.
 #   docker build -t trivigalaxia .
 #   docker run -d --name trivigalaxia -p 3000:3000 -v trivigalaxia-data:/data trivigalaxia
@@ -16,8 +15,7 @@ RUN npm ci --omit=dev --no-audit --no-fund \
  && keep="linux-$(node -p process.arch).node" \
  && find node_modules/better-sqlite3/prebuilds -type f ! -name "$keep" -delete \
  && rm -rf node_modules/better-sqlite3/deps node_modules/better-sqlite3/src \
- && node -e "const D = require('better-sqlite3'); const db = new D(':memory:'); console.log('SQLite', db.prepare('select sqlite_version() AS v').get().v); db.close()" \
- && npm cache clean --force
+ && node -e "const D = require('better-sqlite3'); const db = new D(':memory:'); console.log('SQLite', db.prepare('select sqlite_version() AS v').get().v); db.close()"
 
 # ---------- Etapa 2: imagen final ----------
 FROM node:22-bookworm-slim AS runtime
@@ -37,8 +35,11 @@ COPY public ./public
 # utilidades de copia de seguridad, estadísticas y restablecer contraseñas.
 COPY tools ./tools
 
+# El sed quita los finales de línea de Windows por si el proyecto se copió desde uno: con ellos el
+# script de entrada no arrancaría.
 RUN mkdir -p /data \
  && chown node:node /data \
+ && sed -i 's/\r$//' tools/docker-entrypoint.sh \
  && chmod 0755 tools/docker-entrypoint.sh
 
 VOLUME ["/data"]

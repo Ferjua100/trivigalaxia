@@ -1,0 +1,198 @@
+// TriviGalaxia — #/jugar · ESCAPARATE DE MODOS
+//
+// Tarjetas grandes de cada modo individual con tu récord y el estado de hoy (reto diario, repaso) y,
+// si hay una partida a medias, una banda para continuarla. Todo sale de `GET /api/games/overview`
+// (docs/API.md §10); las tarjetas se pintan al instante y los datos las completan al llegar.
+//
+//   .modos
+//     ScreenHeader
+//     .modos__resume          banda «partida a medias» (solo si la hay)
+//     .modos__grid            7 ModeCard + casilla de Lumi con un consejo
+
+import { h, useCss, fx, fmtNumber, fmtOrdinal } from '/js/core/dom.js';
+import { ScreenHeader, ModeCard, Panel, Button, LinkButton, SpeechBubble, confirmDialog, toast, artIcon } from '/js/ui/index.js';
+import { createMascot, icon } from '/js/art/index.js';
+import { resumeGame } from '/js/core/launch.js';
+import { SOLO_MODES } from '/shared/constants.js';
+import { MODES, modeArt, recordLine, planetArt, softGet, pl } from '/js/views/modos/comun.js';
+
+export default async function view(ctx) {
+  await Promise.all([useCss('/css/views/modos-comun.css'), useCss('/css/views/modos.css')]);
+  const me = ctx.session.me ?? {};
+
+  /* ---------- piezas de tarjeta ---------- */
+  const pill = (iconName, text) => h('span.modos-pill', iconName ? artIcon(iconName) : null, h('span', text));
+  const loadingPill = () => h('span.modos-pill.modos-pill--loading', { aria: { hidden: 'true' } }, h('span.skeleton.skeleton--text'));
+  const subOf = (desc, extra) => [h('span.modos-card__desc', desc), extra ?? null];
+
+  function card(id, o) {
+    const c = ModeCard({ size: o.size ?? 'md', class: ['modos-card', `modos-card--${id}`], ...o, sub: subOf(o.desc, loadingPill()), ariaLabel: `${o.title}. ${o.desc}` });
+    c.dataset.focusKey = `modo-${id}`;
+    c.fill = (desc, extraNode, label) => {
+      c.setSub(''); const sub = c.querySelector('.modecard__sub');
+      sub.replaceChildren(...subOf(desc, extraNode).filter(Boolean)); sub.hidden = false;
+      c.setAttribute('aria-label', label ?? `${o.title}. ${desc}`);
+      return c;
+    };
+    c.desc = o.desc;
+    return c;
+  }
+
+  const cards = {
+    classic: card('classic', { title: MODES.classic.name, desc: MODES.classic.desc, tone: MODES.classic.tone, art: modeArt('classic', { animated: true }), size: 'lg', href: '#/jugar/classic', attrs: {} }),
+    timeattack: card('timeattack', { title: MODES.timeattack.name, desc: MODES.timeattack.desc, tone: MODES.timeattack.tone, art: modeArt('timeattack'), size: 'lg', href: '#/jugar/timeattack' }),
+    survival: card('survival', { title: MODES.survival.name, desc: MODES.survival.desc, tone: MODES.survival.tone, art: modeArt('survival'), size: 'lg', href: '#/jugar/survival' }),
+    adventure: card('adventure', { title: 'Campaña', desc: 'Conquista los planetas del mapa', tone: 'violet', art: icon('planeta', { size: null }), size: 'lg', href: '#/aventura', progress: 0 }),
+    daily: card('daily', { title: 'Reto diario', desc: 'Las mismas 10 preguntas para todos', tone: 'orange', art: icon('calendario', { size: null }), href: '#/reto-diario' }),
+    review: card('review', { title: 'Repaso', desc: 'Vuelve a intentar las que fallaste', tone: 'teal', art: icon('cerebro', { size: null }), href: '#/repaso' }),
+    packs: card('packs', { title: 'Mis paquetes', desc: 'Crea tus propias preguntas', tone: 'cyan', art: icon('editar', { size: null }), href: '#/paquetes' }),
+  };
+  cards.classic.setAttribute('data-autofocus', '');
+  cards.packs.fill(cards.packs.desc, pill('clase', 'Para salas y clases'));
+
+  /* ---------- Lumi con un consejo ---------- */
+  const lumi = createMascot({ size: 118, mood: 'wave' });
+  ctx.onCleanup(() => lumi.destroy());
+  const bubble = SpeechBubble({ text: `¡Hola, ${me.username ?? 'astronauta'}! ¿A qué jugamos hoy?`, tail: 'left' });
+  const lumiTile = h('div.modos-lumi', h('div.modos-lumi__art', lumi.el), h('div.modos-lumi__bubble', bubble));
+  let tips = [];
+  let tipI = -1;
+  function nextTip() {
+    if (!tips.length) return;
+    tipI = (tipI + 1) % tips.length;
+    const t = tips[tipI];
+    bubble.setText(t.text);
+    lumi.setMood(t.mood ?? 'happy', 2400);
+  }
+  ctx.interval(nextTip, 8000);
+
+  /* ---------- banda «partida a medias» ---------- */
+  const resume = h('div.modos__resume'); resume.hidden = true;
+  function paintResume(current) {
+    if (!current) { resume.hidden = true; resume.replaceChildren(); return; }
+    const nombre = SOLO_MODES[current.mode]?.name ?? 'Partida';
+    const seguir = Button({ label: 'Continuar', icon: 'jugar', variant: 'success', shine: true, sound: 'clickBig', onClick: () => resumeGame(ctx, { from: '/jugar' }) });
+    const dejar = LinkButton({
+      label: 'Dejarla',
+      onClick: async () => {
+        const si = await confirmDialog({ title: '¿Dejar la partida a medias?', message: current.mode === 'daily' ? 'Es tu reto de hoy: si lo dejas, hoy ya no podrás repetirlo. Mañana habrá uno nuevo.' : 'Se pierde lo que llevabas en esa partida. Lo demás sigue igual.', confirmLabel: 'Sí, dejarla', cancelLabel: 'No, la sigo', icon: 'jugar', danger: true });
+        if (!si) return;
+        try { await ctx.api.post('/games/current/abandon'); } catch (e) { if (e.name === 'AbortError') return; if (!ctx.api.is(e, 'not_found')) { toast.error(ctx.api.messageOf(e)); return; } }
+        toast('Partida cerrada. ¡A por otra!', { type: 'info', icon: 'jugar', id: 'modos-resume' });
+        ctx.session.refresh();
+        load();
+      },
+    });
+    resume.replaceChildren(Panel({ pad: 'sm', glow: true, class: 'modos-resume', aria: { label: 'Partida a medias' } },
+      h('span.modos-resume__icon', { aria: { hidden: 'true' } }, icon('pausa', { size: null })),
+      h('div.modos-resume__text', h('b', 'Tienes una partida a medias'), h('span', `${nombre} · te está esperando`)),
+      h('div.modos-resume__actions', dejar, seguir)));
+    resume.hidden = false;
+    fx.slideUp(resume, { duration: 320 });
+  }
+
+  /* ---------- aviso de carga fallida (no bloquea: las tarjetas siguen funcionando) ---------- */
+  const warn = h('div.modos__warn', { role: 'status' }); warn.hidden = true;
+  function paintWarn(e) {
+    if (!e) { warn.hidden = true; warn.replaceChildren(); return; }
+    warn.replaceChildren(
+      h('span.modos__warn-icon', { aria: { hidden: 'true' } }, icon(e.isNetwork ? 'sin-conexion' : 'info', { size: 26 })),
+      h('span.modos__warn-text', e.isNetwork ? 'No hay conexión: no hemos podido traer tus récords.' : 'No hemos podido traer tus récords.'),
+      Button({ label: 'Reintentar', icon: 'recargar', size: 'sm', variant: 'ghost', onClick: () => load() }));
+    warn.hidden = false;
+  }
+
+  /* ---------- datos ---------- */
+  function paint(ov, packs) {
+    const rec = ov.records?.modes ?? {};
+    for (const id of ['classic', 'timeattack', 'survival']) {
+      const line = recordLine(id, rec[id]);
+      cards[id].fill(MODES[id].desc, pill(line ? 'trofeo' : 'estrella', line ?? '¡Estrena tu récord!'), `${MODES[id].name}. ${MODES[id].desc}. ${line ?? 'Aún sin récord'}.`);
+    }
+
+    // Campaña: estrellas totales y planeta de portada
+    const tot = packs?.totals;
+    const stars = tot?.stars ?? ctx.session.me?.stars ?? 0;
+    const owned = (packs?.packs ?? []).filter((p) => p.owned);
+    const portada = owned.find((p) => p.adventure && p.adventure.levelsCleared < p.adventure.levels) ?? owned[0];
+    if (portada) cards.adventure.querySelector('.modecard__art')?.replaceChildren(planetArt(portada));
+    const maxStars = tot?.maxStars ?? 0;
+    cards.adventure.fill('Conquista los planetas del mapa', pill('estrella', maxStars ? `${fmtNumber(stars)} / ${fmtNumber(maxStars)} estrellas` : `${fmtNumber(stars)} estrellas`), `Campaña. Conquista los planetas del mapa. ${stars} estrellas.`);
+    cards.adventure.setProgress(maxStars ? stars / maxStars : 0);
+
+    // Reto diario
+    const d = ov.daily ?? {};
+    const premio = d.reward?.coins ?? 0;
+    const st = d.status;
+    if (st === 'done' && d.myScore) {
+      const s = d.myScore;
+      cards.daily.setBadge('¡Hecho!');
+      cards.daily.fill(`Hecho hoy: ${fmtNumber(s.score)} puntos`, pill('ranking', `${fmtOrdinal(s.rank)} de ${fmtNumber(s.players)}`), `Reto diario. Hecho hoy con ${s.score} puntos. Puesto ${s.rank} de ${s.players}.`);
+    } else if (st === 'playing') {
+      cards.daily.setBadge('A medias');
+      cards.daily.fill('Lo tienes a medias. ¡Termínalo!', pill('jugar', 'Continuar'));
+    } else if (st === 'missed') {
+      cards.daily.setBadge(null);
+      cards.daily.fill('Hoy ya no se puede repetir', pill('calendario', 'Mañana hay otro'));
+    } else if (st === 'unavailable') {
+      cards.daily.setBadge(null);
+      cards.daily.fill('Hoy no hay reto', pill('calendario', 'Vuelve mañana'));
+    } else {
+      cards.daily.setBadge('Disponible');
+      cards.daily.fill('Las mismas 10 preguntas para todos', pill('moneda', `Premio: ${fmtNumber(premio)} monedas`), `Reto diario. Disponible. Premio: ${premio} monedas.`);
+    }
+
+    // Repaso
+    const pend = ov.review?.pending ?? 0;
+    cards.review.setBadge(pend > 0 ? (pend > 99 ? '99+' : String(pend)) : null);
+    cards.review.fill(pend > 0 ? 'Vuelve a intentar las que fallaste' : '¡Lo llevas todo al día!',
+      pill(pend > 0 ? 'cerebro' : 'check', pend > 0 ? `${fmtNumber(pend)} por repasar` : 'Nada que repasar'),
+      `Repaso. ${pend > 0 ? `${pend} preguntas pendientes` : 'Nada que repasar'}.`);
+
+    // consejos de Lumi a partir de los datos
+    tips = [];
+    if (ov.current) tips.push({ text: '¡Tienes una partida a medias! ¿La terminamos?', mood: 'point' });
+    if (st === 'available') tips.push({ text: `El reto de hoy da ${fmtNumber(premio)} monedas. ¡Solo hay un intento!`, mood: 'cheer' });
+    if (pend > 0) tips.push({ text: `Tienes ${fmtNumber(pend)} ${pl(pend, 'pregunta', 'preguntas')} para repasar. ¡Repasar te hace más fuerte!`, mood: 'think' });
+    const sv = rec.survival;
+    if (sv?.games) tips.push({ text: `Tu récord en Supervivencia es ${fmtNumber(sv.bestCorrect)}. ¿Lo superas?`, mood: 'happy' });
+    if (ov.trial?.available) tips.push({ text: 'Hoy puedes probar gratis un planeta que no tienes, en Partida rápida.', mood: 'point' });
+    if ((ov.coinsLeftToday ?? 1) <= 0) tips.push({ text: 'Hoy ya has ganado todas las monedas de las partidas. ¡Mañana más!', mood: 'happy' });
+    tips.push({ text: `¿A qué jugamos hoy, ${ctx.session.me?.username ?? 'astronauta'}?`, mood: 'wave' });
+    tipI = -1; nextTip();
+
+    paintResume(ov.current);
+  }
+
+  let loadN = 0;
+  async function load() {
+    const n = ++loadN;
+    paintWarn(null);
+    let ov;
+    const packsP = softGet(ctx, '/packs');   // en paralelo: no retrasa los récords
+    try { ov = await ctx.api.get('/games/overview', { signal: ctx.signal }); } catch (e) {
+      if (e.name === 'AbortError' || ctx.signal.aborted || n !== loadN) return;
+      for (const c of Object.values(cards)) c.querySelector('.modos-pill--loading')?.remove();
+      paintWarn(e);
+      return;
+    }
+    const packs = await packsP;
+    if (ctx.signal.aborted || n !== loadN) return;
+    paint(ov, packs);
+  }
+  load();
+
+  const grid = h('div.modos__grid', { role: 'group', aria: { label: 'Modos de juego' } },
+    lumiTile, cards.classic, cards.timeattack, cards.survival, cards.adventure, cards.daily, cards.review, cards.packs);
+
+  const el = h('section.view--wide.modos',
+    ScreenHeader({ title: 'Jugar', icon: 'jugar', subtitle: 'Elige cómo quieres jugar', back: false }),
+    resume, warn, grid);
+
+  ctx.keys({ Escape: () => ctx.back('/inicio') });
+
+  return {
+    el,
+    onShow() { fx.stagger([...grid.children], { step: 55 }); },
+  };
+}

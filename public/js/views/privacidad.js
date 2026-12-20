@@ -1,0 +1,95 @@
+// TriviGalaxia — PRIVACIDAD · #/privacidad (con o sin sesión)
+//
+// Política de privacidad en lenguaje claro para familias, fiel a lo que el juego hace de verdad (docs/SPEC.md §4 y §10):
+// sin correo ni datos personales, solo apodo y progreso, una cookie de sesión, sin publicidad ni rastreadores, sin chat
+// libre, y cómo descargar o borrar la cuenta desde la Zona de adultos.
+// Lleva una nota visible para quien aloje el juego: debe revisarla y añadir sus datos de contacto.
+
+import { h, useCss, fx } from '../core/dom.js';
+import { ScreenHeader, Panel, Button } from '../ui/index.js';
+import { icon } from '../art/index.js';
+
+const b = (t) => h('b', t);
+const p = (...c) => h('p.privacidad-p', ...c);
+const lista = (...items) => h('ul.privacidad-list', items.map((it) => h('li', ...[].concat(it))));
+const bloque = (ico, titulo, ...contenido) => Panel({ variant: 'glass', title: titulo, icon: ico, class: 'privacidad-block' }, ...contenido);
+
+export default async function privacidad(ctx) {
+  await useCss('/css/views/privacidad.css');
+  const conSesion = ctx.session.authed;
+  const volver = () => ctx.back(conSesion ? '/inicio' : '/');
+
+  const resumen = h('ul.privacidad-summary', { aria: { label: 'Resumen' } },
+    [['perfil', 'Sin datos personales', 'Ni correo, ni nombre real, ni teléfono. Solo un apodo inventado.'],
+      ['escudo', 'Sin anuncios ni rastreadores', 'No hay publicidad, ni analítica de terceros, ni compras con dinero real.'],
+      ['online', 'Sin chat libre', 'Entre jugadores solo hay emojis y frases ya preparadas.'],
+      ['adultos', 'La familia decide', 'Desde la Zona de adultos se pueden descargar o borrar todos los datos.']]
+      .map(([ico, t, d]) => h('li.privacidad-summary__item', h('span.privacidad-summary__icon', icon(ico, { size: null })), h('b', t), h('span', d))));
+
+  const notaHost = h('aside.privacidad-host', { role: 'note', aria: { label: 'Nota para quien aloja este juego' } },
+    icon('info', { size: 34 }),
+    h('div',
+      h('b', 'Nota para quien aloja este juego'),
+      h('p', 'Esta página describe lo que hace el programa TriviGalaxia tal como se entrega. Antes de abrir el juego a tu alumnado o al público, ',
+        b('revísala, adáptala a tu caso y añade aquí tus datos de contacto'), ' (quién es el responsable y cómo escribirle), además de lo que exija la normativa que te corresponda (por ejemplo, RGPD y LOPDGDD).'),
+      h('p.privacidad-host__contact', b('Responsable y contacto: '), h('span', 'pendiente de rellenar por quien aloja esta instalación.'))));
+
+  const secciones = [
+    bloque('mochila', 'Qué se guarda',
+      p('Para que el juego recuerde a cada jugador, el servidor guarda ', b('solo lo necesario para jugar'), ':'),
+      lista(
+        [b('El apodo'), ' que se inventa al crear el jugador y el ', b('curso'), ' (1.º a 6.º), para ajustar la dificultad.'],
+        [b('La contraseña y el código de recuperación, cifrados'), ' de forma que nadie puede leerlos (ni quien aloja el juego).'],
+        [b('El progreso'), ': monedas, gemas, experiencia, nivel, trofeos, estrellas, planetas, avatares y demás colección, comodines y cofres.'],
+        [b('Lo que pasa en las partidas'), ': puntuaciones, aciertos y fallos por planeta y dificultad, las preguntas falladas (para el Repaso), misiones, logros y racha de días.'],
+        [b('La lista de amigos'), ' (sus apodos) y los ', b('paquetes de preguntas propios'), ' que se hayan creado.'],
+        [b('Los ajustes'), ' de sonido y accesibilidad, y los de la Zona de adultos (permiso de juego online, aviso de descanso y el PIN, también cifrado).'],
+        [b('Las sesiones abiertas'), ': cuándo se entró y cuándo se usó por última vez, para poder cerrarlas.'])),
+
+    bloque('escudo', 'Qué no se guarda ni se pide',
+      lista(
+        ['Nombre y apellidos, correo electrónico, teléfono, dirección, fecha de nacimiento, fotos o ubicación. ', b('El juego nunca los pide.')],
+        [b('Publicidad: ninguna.'), ' Tampoco hay herramientas de analítica ni rastreadores de terceros, ni se carga nada desde otras webs.'],
+        [b('Pagos: ninguno.'), ' Las monedas y las gemas son del juego y solo se consiguen jugando.'],
+        ['La dirección IP no se guarda en la base de datos: solo se usa un momento, en la memoria del servidor, para frenar intentos abusivos (por ejemplo, probar muchas contraseñas).']),
+      p('Recomendamos que el apodo ', b('no sea el nombre real'), ' del niño o la niña. El juego rechaza apodos con palabras malsonantes.')),
+
+    bloque('candado', 'Cookies y datos en el dispositivo',
+      lista(
+        [b('Una sola cookie'), ', llamada ', h('code', 'tg_session'), ': mantiene la sesión abierta hasta 30 días. Es técnica, no se puede leer desde otras webs y no sirve para rastrear.'],
+        [b('Ajustes guardados en el navegador'), ' (volumen, accesibilidad, último modo elegido) para que el juego se vea igual la próxima vez.'],
+        [b('Datos temporales de la pestaña'), ', como un código de recuperación recién creado que aún no se ha confirmado como guardado. Se borran al cerrar la pestaña o al confirmarlo.'],
+        [b('Copia de los archivos del juego'), ' (imágenes, letras, programa) para que cargue rápido y pueda instalarse como aplicación.']),
+      p('No hay cookies de publicidad ni de terceros, así que no hace falta ningún aviso de cookies para aceptarlas.')),
+
+    bloque('online', 'Al jugar con otras personas',
+      lista(
+        ['Los demás jugadores solo ven el ', b('apodo, el avatar, el nivel, la liga y las puntuaciones'), '.'],
+        [b('No hay chat libre'), ': solo emojis y frases ya preparadas, con límite de frecuencia.'],
+        ['Los amigos se añaden por apodo y ', b('hace falta aceptar la solicitud'), '. No pueden enviarse mensajes.'],
+        ['En el ', b('Modo clase'), ', los alumnos pueden entrar como invitados con un nombre, sin crear cuenta. El informe final (el nombre con el que jugó cada alumno y sus aciertos) se guarda en la cuenta del profesor que creó la clase.'],
+        ['Desde la Zona de adultos se puede limitar el juego online a ', b('solo salas con código'), ' o desactivarlo.'])),
+
+    bloque('compartir', 'Con quién se comparten los datos',
+      p(b('Con nadie.'), ' Los datos se quedan en el servidor de quien aloja esta instalación del juego. No se venden, no se ceden y no se envían a otras empresas.')),
+
+    bloque('adultos', 'Ver, descargar o borrar los datos',
+      p('Todo se hace desde ', b('Ajustes › Zona de adultos'), ' (protegida con una pregunta para adultos y un PIN):'),
+      lista(
+        [b('Descargar todos los datos'), ' de la cuenta en un archivo. Nunca incluye contraseñas, PIN ni códigos.'],
+        [b('Borrar la cuenta para siempre'), ': se pide la contraseña y se elimina el perfil, el progreso, los amigos, los paquetes propios y las estadísticas. El apodo queda libre, y en las partidas antiguas de otros jugadores aparece como «Jugador eliminado».'],
+        ['Cambiar la contraseña, crear un código de recuperación nuevo y ver las estadísticas de aprendizaje.']),
+      p('Los datos se conservan mientras exista la cuenta. Si se ha perdido el acceso (sin contraseña y sin código de recuperación), hay que escribir a la persona responsable de esta instalación.'),
+      h('div.privacidad-actions',
+        conSesion ? Button({ label: 'Ir a la Zona de adultos', icon: 'adultos', variant: 'secondary', onClick: () => ctx.navigate('/adultos') }) : null,
+        Button({ label: 'Ayuda para familias', icon: 'ayuda', variant: 'secondary', onClick: () => ctx.navigate('/ayuda', { query: { seccion: 'familias' } }) }))),
+
+    bloque('corazon', 'Niños y niñas',
+      p('TriviGalaxia está pensado para primaria (6 a 12 años). Por eso no pide datos personales y no deja escribir mensajes libres. Aun así, recomendamos que ', b('una persona adulta acompañe la creación del jugador'), ', guarde el código de recuperación y revise la Zona de adultos.')),
+  ];
+
+  const cabecera = ScreenHeader({ title: 'Privacidad', icon: 'escudo', subtitle: 'Explicada en claro, para familias y profesorado.', back: volver });
+  const el = h('section.privacidad.view--medium', cabecera, resumen, notaHost, ...secciones);
+  ctx.keys({ Escape: volver });
+  return { el, onShow: () => fx.stagger([...resumen.children], { step: 60 }) };
+}

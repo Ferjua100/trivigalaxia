@@ -347,11 +347,14 @@ export default function createAdultsService(ctx) {
    * @param {number} userId @param {{ onlinePermission?: string, breakMinutes?: number }} patch ya validado por la ruta
    */
   function updateSettings(userId, patch) {
-    return ctx.tx(() => {
+    const settings = ctx.tx(() => {
       if (patch.onlinePermission !== undefined) users().setOnlinePermission(userId, patch.onlinePermission);
       if (patch.breakMinutes !== undefined) users().setBreakMinutes(userId, patch.breakMinutes);
       return settingsOf(users().requireById(userId));
     });
+    // El permiso nuevo se aplica también a lo que el jugador tenga abierto ahora mismo (cola, sala).
+    if (patch.onlinePermission !== undefined) ctx.services.online?.permissionChanged?.(userId);
+    return settings;
   }
 
   /**

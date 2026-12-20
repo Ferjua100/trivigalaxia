@@ -140,6 +140,16 @@ export default function createAccountDataService(ctx) {
     }
   }
 
+  /** Saca al jugador de la cola, de su sala online y de su partida individual en curso. */
+  function releaseLiveState(userId) {
+    try {
+      ctx.services.online?.forgetUser?.(userId);
+      if (ctx.services.games?.peek?.(userId)) ctx.services.games.abandon(userId);
+    } catch (err) {
+      ctx.log.error(`no se ha podido soltar lo que el jugador ${userId} tenía en marcha antes de borrarlo:`, err);
+    }
+  }
+
   /**
    * Borra la cuenta y TODO lo suyo: la fila de users arrastra en cascada el resto de tablas; además
    * se eliminan las partidas online que quedan sin jugadores, se anonimiza su apodo en documentos
@@ -148,6 +158,9 @@ export default function createAccountDataService(ctx) {
    * @returns {{ deleted: boolean }}
    */
   function deleteUser(userId) {
+    // Lo que el jugador tenga en marcha se suelta mientras la cuenta aún existe: si no, la sala
+    // online en la que estaba se quedaba sin poder terminar y la partida individual daba error al caducar.
+    if (ctx.services.users.getById(userId)) releaseLiveState(userId);
     const deleted = ctx.tx(() => {
       const matchIds = orphanMatchIds(userId);
       if (!ctx.services.users.remove(userId)) return false;

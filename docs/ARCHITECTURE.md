@@ -478,7 +478,9 @@ repaso, clasificación semanal, misiones y logros.
   `ctx.auth.sessions`: `create(userId)` → token en claro, `setCookie(res, token)`,
   `clearCookie(res)`, `resolve(token)` → `{ userId, tokenHash, expiresAt, refreshed }` o `null`,
   `destroy(token)`, `destroyAllForUser(userId)`,
-  `destroyOthers(userId, keepTokenHash)`, `tokenFromCookieHeader(header)`.
+  `destroyOthers(userId, keepTokenHash)`, `tokenFromCookieHeader(header)`,
+  `onRevoke(fn({ tokenHash?, userId?, exceptTokenHash? }))` (avisa cuando se cierran sesiones a
+  propósito; la pasarela lo usa para cortar sus WebSockets).
 - Secretos (scrypt con sal, comparación en tiempo constante; todas `async`):
   `verifyPassword(userId, password)`, `setPassword(userId, password)`, `parsePassword(value, nombre, field)`
   (valida longitud), `newRecoveryCode(userId)` → código nuevo en claro (el anterior deja de valer),
@@ -523,7 +525,7 @@ de `server/realtime/*.js`. Protocolo base documentado en `docs/API.md §WebSocke
 - Conexión en `/ws`. Identidad: usuario por la cookie de sesión, o **invitado** con `?guest=1`
   (identidad nueva) / `?guest=<token de 32 hex>` (recupera la misma identidad para reconectar).
   `?guest` fuerza invitado aunque haya sesión. Sin sesión ni `guest` → 401. Origin distinto → 403.
-- `Connection`: `{ id, userId, user, guest, isGuest, key, ip, data, send(msg), close(code, reason), open }`.
+- `Connection`: `{ id, userId, user, guest, isGuest, sessionHash, key, ip, data, send(msg), close(code, reason), open }`.
   `key` (`'u<id>'` o `'g_<hash>'`) es la identidad estable para salas y reconexión. `user` es el
   perfil público **al conectar** (pide datos frescos con `users.getById(conn.userId)`). `data` es
   un objeto libre para los módulos.
@@ -542,8 +544,10 @@ de `server/realtime/*.js`. Protocolo base documentado en `docs/API.md §WebSocke
   conexiones por identidad (se cierra la más antigua con 4001) y 400 por IP.
 - Códigos de cierre (`gateway.CLOSE_CODES`): `GOING_AWAY` 1001, `POLICY` 1008, `REPLACED` 4001,
   `KICKED` 4002 (libre para los módulos).
-- La pasarela **no** cierra las conexiones de un usuario cuando cierra sesión por HTTP ni cuenta el
-  día de entrada; si el módulo de tiempo real lo necesita, tiene `connectionsOfUser` y `KICKED`.
+- Cuando una sesión se cierra por HTTP (salir, cambiar la contraseña, recuperar la cuenta), la
+  pasarela corta los WebSockets abiertos con esa sesión (`KICKED`, motivo `session_closed`); los de
+  invitados no dependen de ninguna sesión. Al borrar una cuenta los corta `services/accountData`
+  (motivo `account_deleted`). La pasarela no cuenta el día de entrada.
 
 ## 11. Base de datos
 
@@ -739,3 +743,36 @@ Cómo interpretan los eventos las misiones y los logros (por si emites alguno):
 - `adventure_level`: las misiones cuentan niveles con `passed` y suman las `stars` de cada nivel superado (repetir un nivel también cuenta); los logros de Campaña no usan los datos del evento: leen `adventure_progress`, que debe estar escrita **antes** de emitir.
 - `review_done`: `cleared` es un **número** (preguntas que han salido de la lista de repaso).
 - `survival_end` / `timeattack_end`: `correct` de esa partida (se guarda el máximo).
+
+---
+
+## 14. Costuras entre áreas (integración)
+
+Puntos en los que un área avisa a otra. Todos son opcionales (`ctx.services.x?.…`) para que cada
+área siga funcionando sola en sus tests.
+
+| Quién avisa | A quién | Para qué |
+|---|---|---|
+| `auth/sessions` → `onRevoke` | `realtime/gateway` | cerrar los WebSockets de una sesión que deja de valer (`4002 session_closed`) |
+| `services/adults.updateSettings` | `services.online.permissionChanged(userId)` | aplicar al instante el control parental: fuera de la cola si ya no hay Batalla rápida, fuera de la sala si el online queda apagado, y `session` nuevo a sus conexiones |
+| `services/accountData.deleteUser` | `services.online.forgetUser(userId)` y `services.games.abandon(userId)` | soltar la cola, la sala y la partida individual **antes** de borrar la fila del usuario; su ficha en la sala queda como «Jugador eliminado» (`userId: null`) |
+| `services/presence.init` | `services.friends.setPresenceProvider` | la lista de amigos enseña quién está conectado |
+| `services/customPacks` | `services.questions` (proveedor `custom`) y `realtime/lib/config` | los paquetes propios solo se sirven a su autor y solo en salas privadas o de clase |
+| `services/adults.learning` | `services.stats.forUser` | el resumen para las familias usa las mismas estadísticas que `/api/stats` (`source: "stats"`) |
+| `realtime/lib/results` | `rewards.grant`, `trophies.applyBattleResult`, `activity.recordGame` | el final de una partida online mete en `you.outcome.rewards` los premios, los logros, las misiones y lo que desbloquee la liga |
+
+El recorrido completo que ejercita todas estas costuras está en `tests/journey-kit.js` y lo ejecutan
+`tests/integration/journey-*.test.js`:
+
+- `journey-full`: el viaje entero de un jugador y la comprobación del vocabulario de eventos (todo
+  evento se emite, toda misión y todo logro se mueven con eventos reales).
+- `journey-unlocks`: desbloqueos automáticos (nivel, estrellas, racha, liga, logro) y premios
+  cruzados dentro de `rewards`.
+- `journey-crossarea`: sesiones ↔ WebSocket, control parental en caliente, borrado de cuenta en
+  plena partida, paquetes propios frente a repaso y estadísticas.
+- `journey-restart`: arranque desde cero, cierre ordenado y reinicio conservando la cuenta.
+
+El mismo kit se lanza contra un servidor de verdad con el contenido real con
+`node tests/journey-real.mjs http://127.0.0.1:<puerto> [traza.json]` (crea cuentas de prueba: solo
+para bases de datos de pruebas; arranca el servidor con `ONLINE_TIME_SCALE=0.1` para que las
+partidas online no tarden minutos). Así se han contrastado los ejemplos de `docs/API.md`.

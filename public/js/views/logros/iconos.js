@@ -1,0 +1,53 @@
+// TriviGalaxia — iconos del arte para logros y categorías de logros.
+//
+// El servidor manda cada logro con un emoji de referencia (`icon`), pero en la interfaz no se pintan emojis
+// del sistema (docs/CLIENT.md §5.5): cada logro tiene aquí su icono de `icon()` (§9.6). Si llega un logro
+// que no está en la tabla se usa el icono de su categoría y, en último caso, `logros`.
+//
+//   import { iconoLogro, iconoCategoria, nivelLogro, insigniaLogro } from '/js/views/logros/iconos.js';
+//   badgeEl(iconoLogro(a.id, a.category), nivelLogro(a.tierName), { size: 84, locked: a.tier === 0 })
+//   showRewards(res.rewards, { render: { achievement: insigniaLogro } })      // logros con icono propio en la secuencia
+
+import { badgeEl } from '/js/art/index.js';
+
+const POR_LOGRO = {
+  // sabiduría
+  'primer-acierto': 'check', 'aciertos-100': 'estrella', 'aciertos-500': 'cerebro', 'respuestas-250': 'editar', 'dificiles-25': 'fuego',
+  // habilidad
+  'combo-5': 'rayo', 'combo-10': 'rayo', 'combo-15': 'aventura', 'rapido-10': 'cronometro', 'rapido-50': 'reloj',
+  'perfecta-1': 'estrella', 'perfectas-5': 'corona', 'partidas-10': 'jugar',
+  // campaña
+  'primer-nivel': 'bandera', 'niveles-20': 'planeta', 'estrellas-30': 'estrella', 'niveles-perfectos-5': 'estrella',
+  'primer-jefe': 'escudo', 'aventura-5-jefes': 'escudo', 'aventura-completa': 'corona',
+  // modos
+  'supervivencia-10': 'corazon', 'contrarreloj-10': 'cronometro', 'reto-diario-1': 'calendario', 'reto-perfecto': 'calendario',
+  'repaso-1': 'cerebro', 'repaso-limpio-10': 'recargar',
+  // online
+  'primera-batalla': 'online', 'batallas-10': 'escudo', 'victorias-online-1': 'trofeo',
+  'liga-plata': 'ranking', 'liga-oro': 'ranking', 'liga-platino': 'ranking', 'liga-diamante': 'gema', 'liga-leyenda': 'corona',
+  // colección
+  'primer-planeta': 'planeta', 'planetas-10': 'planeta', 'coleccion-15': 'mochila', 'cofres-1': 'cofre-madera',
+  'primera-compra': 'tienda', 'ruleta-1': 'ruleta',
+  // constancia
+  'racha-3-dias': 'fuego', 'racha-7-dias': 'calendario', 'racha-30-dias': 'fuego', 'nivel-5': 'flecha-arriba', 'nivel-50': 'estrella',
+  'misiones-5': 'misiones', 'dia-completo-1': 'misiones', 'recompensas-7': 'regalo',
+  // amigos
+  'primer-amigo': 'amigos', 'amigos-5': 'amigos',
+};
+
+const POR_CATEGORIA = {
+  aciertos: 'cerebro', habilidad: 'rayo', campana: 'aventura', modos: 'jugar', online: 'online',
+  coleccion: 'mochila', constancia: 'fuego', social: 'amigos',
+};
+
+/** Nombre del icono del arte para un logro. */
+export const iconoLogro = (id, categoria) => POR_LOGRO[id] ?? POR_CATEGORIA[categoria] ?? 'logros';
+
+/** Nombre del icono del arte para una categoría de logros. */
+export const iconoCategoria = (id) => POR_CATEGORIA[id] ?? 'logros';
+
+/** Nivel de `badgeEl` a partir del `tierName` del servidor: bronce | plata | oro | null (logro de un solo nivel). */
+export const nivelLogro = (tierName) => (tierName === 'bronce' || tierName === 'plata' || tierName === 'oro' ? tierName : null);
+
+/** `render.achievement` para `showRewards`: la insignia con el icono propio del logro. */
+export const insigniaLogro = (a) => badgeEl(iconoLogro(a.id, a.category), nivelLogro(a.tierName), { size: 132, animated: true });

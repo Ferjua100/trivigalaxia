@@ -64,7 +64,8 @@ export async function backupDatabase({ dataDir, outDir = join(dataDir, 'backups'
   if (!existsSync(source)) throw new Error(`no existe la base de datos ${source} (¿DATA_DIR correcto?)`);
   mkdirSync(outDir, { recursive: true });
   const file = join(outDir, `trivigalaxia-${timestamp()}.db`);
-  const db = new Database(source, { fileMustExist: true });
+  // Solo lectura: la copia nunca puede estropear ni bloquear la base de datos que está en uso.
+  const db = new Database(source, { readonly: true, fileMustExist: true });
   try {
     db.pragma('busy_timeout = 5000');
     await db.backup(file);

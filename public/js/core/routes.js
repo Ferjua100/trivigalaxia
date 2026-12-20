@@ -53,6 +53,7 @@ export const ROUTES = [
   ['/clase',            'clase',            { title: 'Modo clase' }],
   ['/clase/:code',      'clase',            { auth: 'any', title: 'Modo clase', music: false }],
   ['/tutorial',         'tutorial',         { title: 'Tutorial' }],
+  ['/codigo-secreto',   'registro-codigo',  { title: 'Tu código secreto' }],   // código de recuperación recién creado (tras registro / recuperar)
   ['/adultos',          'adultos',          { title: 'Zona de adultos' }],
   // --- para cualquiera ---
   ['/ajustes',          'ajustes',          { auth: 'any', title: 'Ajustes' }],

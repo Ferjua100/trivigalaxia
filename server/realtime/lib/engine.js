@@ -12,7 +12,7 @@ import { errors } from '../../lib/errors.js';
 import { emptyRewards, mergeRewards } from '../../services/rewards.js';
 import { BOT_TUNING } from '../../data/bots.js';
 import { planBotAnswer } from './bots.js';
-import { ONLINE_RULES, applyConfigPatch, rtError } from './config.js';
+import { applyConfigPatch, rtError } from './config.js';
 import { activePlayers, isPlaying } from './views.js';
 
 const DEFAULT_DIFFICULTY = 2;

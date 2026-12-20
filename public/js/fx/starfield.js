@@ -149,7 +149,8 @@ function draw(dt) {
         const dx = s.x - cx, dy = s.y - cy;
         s.x += dx * wv * dt * 2.6 * (s.l + 1); s.y += dy * wv * dt * 2.6 * (s.l + 1);
       }
-      if (s.x < -4) { s.x = W + 4; s.y = Math.random() * H; }
+      if (wv > 0.01 && (s.x < -4 || s.x > W + 4 || s.y < -4 || s.y > H + 4)) { s.x = Math.random() * W; s.y = Math.random() * H; }   // en el salto reaparecen repartidas (si no, quedan en fila en el borde)
+      else if (s.x < -4) { s.x = W + 4; s.y = Math.random() * H; }
       else if (s.x > W + 4) { s.x = -4; s.y = Math.random() * H; }
       if (s.y > H + 4) { s.y = -4; s.x = Math.random() * W; }
       else if (s.y < -4) { s.y = H + 4; s.x = Math.random() * W; }

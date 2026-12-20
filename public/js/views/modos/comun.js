@@ -1,0 +1,291 @@
+// TriviGalaxia — piezas comunes de las pantallas donde se ELIGE Y PREPARA una partida
+// (modos.js, preparar.js, aventura.js, planeta.js, repaso.js, reto-diario.js).
+//
+//   import { MODES, modeArt, recordLine, unlockInfo, DifficultyPicker, errorState, loadPacks } from '/js/views/modos/comun.js';
+//
+// Aquí no se calcula ningún premio: solo textos, arte y pequeñas ayudas de composición. Los datos mandan desde el servidor.
+
+import { h, mount, fmtNumber, animate } from '/js/core/dom.js';
+import { Button, Segmented, EmptyState, DifficultyIcon, Chip, artIcon, ProgressBar, Price } from '/js/ui/index.js';
+import { icon, rocketEl, planetEl } from '/js/art/index.js';
+import { DIFFICULTIES, SOLO_MODES, ADAPTIVE, gradeToDifficulty, POWERUPS, POWERUP_LIMITS } from '/shared/constants.js';
+
+/** Palabra en singular o plural SIN el número delante (el `plural` de dom.js lo incluye). */
+export const pl = (n, one, many) => (Math.abs(n) === 1 ? one : many);
+
+/* ------------------------------------------------------------------ */
+/* Modos individuales                                                   */
+/* ------------------------------------------------------------------ */
+
+/** Datos de presentación de cada modo (los números salen de shared/constants.js). */
+export const MODES = {
+  classic: {
+    id: 'classic', name: SOLO_MODES.classic.name, tone: 'gold', icon: 'rayo',
+    desc: `${SOLO_MODES.classic.questions} preguntas de tus planetas`,
+    rules: [`${SOLO_MODES.classic.questions} preguntas de los planetas que elijas.`, 'Cuanto antes aciertes, más puntos. ¡Y las rachas dan extra!'],
+  },
+  timeattack: {
+    id: 'timeattack', name: SOLO_MODES.timeattack.name, tone: 'blue', icon: 'cronometro',
+    desc: `${SOLO_MODES.timeattack.seconds} segundos a toda velocidad`,
+    rules: [`Tienes ${SOLO_MODES.timeattack.seconds} segundos. ¡Acierta todas las que puedas!`, 'Cada acierto te regala 2 segundos; cada fallo te quita 3.'],
+  },
+  survival: {
+    id: 'survival', name: SOLO_MODES.survival.name, tone: 'pink', icon: 'corazon',
+    desc: `${SOLO_MODES.survival.lives} vidas. ¿Hasta dónde llegas?`,
+    rules: [`Tienes ${SOLO_MODES.survival.lives} vidas y las preguntas no se acaban.`, 'Cada 5 aciertos se pone un poco más difícil. ¿Hasta dónde llegas?'],
+  },
+};
+export const PREPARABLE_MODES = Object.keys(MODES);
+
+/** Arte de un modo para ModeCard / cabeceras (nodo SVG sin tamaño: lo dimensiona el CSS). */
+export function modeArt(mode, { animated = false } = {}) {
+  if (mode === 'classic') return rocketEl({ size: null, animated });
+  return icon(MODES[mode]?.icon ?? 'jugar', { size: null });
+}
+
+/** Línea de récord de un modo a partir de `records.modes[modo]` (docs/API.md §10). `null` si aún no ha jugado. */
+export function recordLine(mode, rec) {
+  if (!rec || !rec.games) return null;
+  if (mode === 'timeattack' || mode === 'survival') return `Récord: ${fmtNumber(rec.bestCorrect)} ${pl(rec.bestCorrect, 'acierto', 'aciertos')}`;
+  return `Récord: ${fmtNumber(rec.bestScore)} puntos`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Planetas                                                             */
+/* ------------------------------------------------------------------ */
+
+/** «Planeta Númerix» → «Númerix» (para etiquetas pequeñas del mapa). */
+export const shortName = (name = '') => name.replace(/^Planeta\s+|^Planet\s+/i, '') || name;
+
+/** Planeta de una lista de `GET /api/packs` por id. */
+export const packById = (packs, id) => (packs ?? []).find((p) => p.id === id) ?? null;
+
+/** Arte de un planeta aunque falten sus datos (respaldo: icono «planeta»). */
+export function planetArt(pack, opts = {}) {
+  if (pack?.colors) return planetEl(pack, { size: null, animated: false, ...opts });
+  return icon('planeta', { size: opts.size ?? null });
+}
+
+/**
+ * Cómo se consigue un planeta que aún no es tuyo, listo para pintar.
+ * @param pack  planeta de `GET /api/packs` (con `unlock` y `unlockProgress`)
+ * @param achievements  (opcional) lista de `GET /api/achievements` para nombrar el logro
+ * @returns {{ type, icon, short, long, hint, progress: {current,target,label}|null, action: {label, href, icon}|null, price: {kind, amount, short}|null }}
+ */
+export function unlockInfo(pack, achievements = null) {
+  const u = pack?.unlock ?? { type: 'free' };
+  const p = pack?.unlockProgress ?? {};
+  const cur = p.current ?? 0;
+  const tgt = p.target ?? u.value ?? u.price ?? 1;
+  const tienda = { label: 'Ir a la tienda', href: '#/tienda', icon: 'tienda' };
+  switch (u.type) {
+    case 'coins': {
+      const falta = Math.max(0, u.price - cur);
+      return {
+        type: u.type, icon: 'moneda', short: `${fmtNumber(u.price)} monedas`,
+        long: `Se compra en la tienda por ${fmtNumber(u.price)} monedas.`,
+        hint: falta ? `Te faltan ${fmtNumber(falta)} ${pl(falta, 'moneda', 'monedas')}. ¡Cada partida te da más!` : '¡Ya tienes monedas de sobra para comprarlo!',
+        progress: { current: Math.min(cur, u.price), target: u.price, label: `${fmtNumber(Math.min(cur, u.price))} / ${fmtNumber(u.price)}` },
+        price: { kind: 'coin', amount: u.price, short: falta > 0 }, action: tienda, color: 'coin',
+      };
+    }
+    case 'gems': {
+      const falta = Math.max(0, u.price - cur);
+      return {
+        type: u.type, icon: 'gema', short: `${fmtNumber(u.price)} gemas`,
+        long: `Se compra en la tienda por ${fmtNumber(u.price)} gemas.`,
+        hint: falta ? `Te faltan ${fmtNumber(falta)} ${pl(falta, 'gema', 'gemas')}. Las gemas salen al subir de nivel, en cofres y venciendo jefes.` : '¡Ya tienes gemas de sobra para comprarlo!',
+        progress: { current: Math.min(cur, u.price), target: u.price, label: `${fmtNumber(Math.min(cur, u.price))} / ${fmtNumber(u.price)}` },
+        price: { kind: 'gem', amount: u.price, short: falta > 0 }, action: tienda, color: 'info',
+      };
+    }
+    case 'level':
+      return {
+        type: u.type, icon: 'rayo', short: `Nivel ${u.value}`,
+        long: `Se abre solo cuando llegues al nivel ${u.value}.`,
+        hint: `Vas por el nivel ${cur}. ¡Cada acierto te da experiencia!`,
+        progress: { current: cur, target: tgt, label: `Nivel ${cur} / ${tgt}` }, price: null,
+        action: { label: 'Jugar para subir de nivel', href: '#/jugar', icon: 'jugar' }, color: 'xp',
+      };
+    case 'stars':
+      return {
+        type: u.type, icon: 'estrella', short: `${fmtNumber(u.value)} estrellas`,
+        long: `Se abre solo al reunir ${fmtNumber(u.value)} estrellas en la Campaña.`,
+        hint: `Llevas ${fmtNumber(cur)}. ¡Consigue más estrellas en tus planetas!`,
+        progress: { current: cur, target: tgt, label: `${fmtNumber(cur)} / ${fmtNumber(tgt)}` }, price: null,
+        action: { label: 'Ir a la Campaña', href: '#/aventura', icon: 'aventura' }, color: 'accent',
+      };
+    case 'streak':
+      return {
+        type: u.type, icon: 'fuego', short: `${u.value} días seguidos`,
+        long: `Se abre solo al entrar ${u.value} días seguidos.`,
+        hint: `Tu mejor racha es de ${cur} ${pl(cur, 'día', 'días')}. ¡Vuelve mañana para seguir sumando!`,
+        progress: { current: cur, target: tgt, label: `${cur} / ${tgt} días` }, price: null, action: null, color: 'warn',
+      };
+    case 'achievement': {
+      const a = (achievements ?? []).find((x) => x.id === u.value);
+      const meta = a ? (a.tiers?.[0]?.target ?? a.target) : null;
+      const prog = a && !a.tier ? { current: Math.min(a.progress ?? 0, meta), target: meta, label: `${fmtNumber(Math.min(a.progress ?? 0, meta))} / ${fmtNumber(meta)}` } : null;
+      return {
+        type: u.type, icon: 'logros', short: a ? `Logro «${a.name}»` : 'Un logro especial',
+        long: a ? `Se abre solo al conseguir el logro «${a.name}».` : 'Se abre solo al conseguir un logro especial.',
+        hint: a?.description ? `${a.description} ¡Tú puedes!` : 'Mira tus logros para saber cuál es.',
+        progress: prog, price: null, action: { label: 'Ver mis logros', href: '#/logros', icon: 'logros' }, color: 'accent',
+      };
+    }
+    default:
+      return { type: 'free', icon: 'check', short: 'Gratis', long: 'Este planeta es tuyo desde el principio.', hint: '', progress: null, price: null, action: null, color: 'ok' };
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Dificultad                                                           */
+/* ------------------------------------------------------------------ */
+
+const DIFF_PHRASE = {
+  1: '¡Para empezar con buen pie! Preguntas sencillas y tiempo de sobra.',
+  2: 'Un poco más de reto. ¡Hay que pensar un pelín más!',
+  3: '¡Para expertos! Preguntas con miga y menos tiempo.',
+};
+
+/** Normaliza un valor de dificultad venido del servidor o de un control. */
+export const normDifficulty = (v) => (v === 1 || v === 2 || v === 3 ? v : (v === '1' || v === '2' || v === '3' ? Number(v) : 'auto'));
+
+/**
+ * Explicación de una dificultad: { title, grades, text, time, mult }.
+ * `mode` cambia la línea del tiempo (contrarreloj no tiene tiempo por pregunta).
+ */
+export function difficultyInfo(value, { grade = 3, mode = 'classic' } = {}) {
+  const v = normDifficulty(value);
+  const d = DIFFICULTIES[v === 'auto' ? gradeToDifficulty(grade) : v];
+  const perQuestion = mode !== 'timeattack';
+  if (v === 'auto') {
+    return {
+      title: 'Automática', grades: 'Se adapta a ti',
+      text: mode === 'survival'
+        ? `Empieza en tu nivel (${d.name.toLowerCase()}) y va subiendo cada 5 aciertos.`
+        : `Empieza en tu nivel (${d.name.toLowerCase()}) y se adapta: sube tras ${ADAPTIVE.upAfterCorrect} aciertos seguidos y baja tras ${ADAPTIVE.downAfterWrong} fallos.`,
+      time: perQuestion ? `De ${DIFFICULTIES[3].seconds} a ${DIFFICULTIES[1].seconds} segundos por pregunta` : `${SOLO_MODES.timeattack.seconds} segundos en total`,
+      mult: null,
+    };
+  }
+  return {
+    title: d.name, grades: `${d.grades} de primaria`,
+    text: DIFF_PHRASE[v],
+    time: perQuestion ? `${d.seconds} segundos por pregunta` : `${SOLO_MODES.timeattack.seconds} segundos en total`,
+    mult: d.mult,
+  };
+}
+
+/** Opciones para un `Segmented` de dificultad. `compact` quita la línea de cursos. */
+export function difficultyOptions({ compact = false } = {}) {
+  return [
+    { value: 1, label: 'Fácil', icon: DifficultyIcon(1), sub: compact ? undefined : '1.º-2.º' },
+    { value: 2, label: 'Media', icon: DifficultyIcon(2), sub: compact ? undefined : '3.º-4.º' },
+    { value: 3, label: 'Difícil', icon: DifficultyIcon(3), sub: compact ? undefined : '5.º-6.º' },
+    { value: 'auto', label: compact ? 'Auto' : 'Automática', icon: DifficultyIcon('auto'), sub: compact ? undefined : 'Se adapta' },
+  ];
+}
+
+/**
+ * Selector de dificultad con su explicación debajo (frase + segundos por pregunta + premios).
+ * o: { value, grade, mode, onChange(v), compact, label }
+ * Propiedad `value`; método `setValue(v)`.
+ */
+export function DifficultyPicker(o = {}) {
+  let value = normDifficulty(o.value);
+  const seg = Segmented({
+    label: o.label ?? 'Dificultad', value, fill: true, size: o.compact ? 'md' : 'lg', class: 'jgc-diff__seg',
+    options: difficultyOptions({ compact: o.compact }),
+    onChange: (v) => { value = v; paint(true); o.onChange?.(v); },
+  });
+  const text = h('p.jgc-diff__text');
+  const chips = h('div.jgc-diff__chips');
+  const info = h('div.jgc-diff__info', { role: 'status' }, text, chips);
+  function paint(pop) {
+    const d = difficultyInfo(value, { grade: o.grade, mode: o.mode });
+    text.replaceChildren(h('b', `${d.title} · ${d.grades}. `), d.text);
+    mount(chips,
+      Chip({ icon: 'cronometro', label: d.time }),
+      d.mult && d.mult > 1 ? Chip({ icon: 'estrella', label: `Puntos y premios ×${String(d.mult).replace('.', ',')}`, variant: 'accent' }) : null);
+    if (pop) animate(info, [{ opacity: .4, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'out', fill: 'none' });
+  }
+  paint(false);
+  const el = h('div', { class: ['jgc-diff', { 'jgc-diff--compact': o.compact }, o.class] }, seg, info);
+  el.setValue = (v) => { value = normDifficulty(v); seg.setValue(value); paint(false); return el; };
+  Object.defineProperty(el, 'value', { get: () => value });
+  return el;
+}
+
+/* ------------------------------------------------------------------ */
+/* Comodines                                                            */
+/* ------------------------------------------------------------------ */
+
+/** Tira compacta con los comodines del jugador (solo informativa). inventory = { id: cantidad }. */
+export function PowerupStrip(inventory = {}, { allowed = true } = {}) {
+  const items = Object.values(POWERUPS).map((p) => {
+    const n = inventory?.[p.id] ?? 0;
+    return h('li', { class: ['jgc-pu', { 'is-empty': !n }], title: `${p.name}: ${p.desc}` },
+      h('span.jgc-pu__icon', { aria: { hidden: 'true' } }, icon(p.id, { size: null, mono: !n })),
+      h('span.jgc-pu__n.t-num', { aria: { hidden: 'true' } }, `×${n}`),
+      h('span.sr-only', `${p.name}: tienes ${n}. ${p.desc}`));
+  });
+  return h('div.jgc-pus',
+    h('ul.jgc-pus__list', { aria: { label: 'Tus comodines' } }, items),
+    h('p.jgc-pus__note', allowed ? `Puedes usar hasta ${POWERUP_LIMITS.perGame} por partida.` : 'En este modo no se usan comodines.'));
+}
+
+/* ------------------------------------------------------------------ */
+/* Estados de carga y error                                             */
+/* ------------------------------------------------------------------ */
+
+/** Estado de error amable con «Reintentar». */
+export function errorState(ctx, error, onRetry, o = {}) {
+  const sinRed = error?.isNetwork;
+  return EmptyState({
+    kind: sinRed ? 'conexion' : 'error', size: o.size ?? 180, class: 'jgc-error',
+    title: o.title ?? (sinRed ? 'No hay conexión con la galaxia' : 'Algo no ha salido bien'),
+    text: o.text ?? (sinRed ? 'Comprueba tu conexión y vuelve a intentarlo.' : (error?.status >= 500 || error?.status == null ? 'No es culpa tuya. Vuelve a intentarlo en un momento.' : (ctx.api.messageOf?.(error) ?? 'Vuelve a intentarlo en un momento.'))),
+    action: Button({ label: 'Reintentar', icon: 'recargar', onClick: onRetry, attrs: { 'data-autofocus': '' } }),
+  });
+}
+
+/** Carga con cancelación: devuelve `null` si la vista se cerró (AbortError); relanza el resto. */
+export async function safeGet(ctx, path, opts = {}) {
+  try { return await ctx.api.get(path, { signal: ctx.signal, ...opts }); } catch (e) { if (e?.name === 'AbortError' || ctx.signal.aborted) return null; throw e; }
+}
+
+/** Igual que safeGet pero sin fallar nunca (dato opcional): `fallback` si no se pudo. */
+export async function softGet(ctx, path, fallback = null, opts = {}) {
+  try { return await ctx.api.get(path, { signal: ctx.signal, retries: 0, ...opts }); } catch { return fallback; }
+}
+
+/** `artIcon` + texto en una línea (para frases con icono). */
+export const iconLine = (name, ...text) => h('span.jgc-iconline', artIcon(name), h('span', text));
+
+/** 3723000 → «1 h 2 min» · 59000 → «59 s» · para cuentas atrás largas «06:02:11» usa fmtClock. */
+export function fmtClock(ms) {
+  const t = Math.max(0, Math.floor(ms / 1000));
+  const hh = Math.floor(t / 3600), mm = Math.floor((t % 3600) / 60), ss = t % 60;
+  const p = (n) => String(n).padStart(2, '0');
+  return `${p(hh)}:${p(mm)}:${p(ss)}`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Cómo conseguir un planeta (bloque reutilizable)                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Bloque «cómo se consigue» de un planeta que no es tuyo: frase, precio o barra de progreso y un ánimo.
+ * info = unlockInfo(pack, achievements).
+ */
+export function UnlockBlock(info, o = {}) {
+  const prog = info.progress;
+  return h('div', { class: ['jgc-unlock', o.class] },
+    h('div.jgc-unlock__head',
+      h('span.jgc-unlock__icon', { aria: { hidden: 'true' } }, icon(info.icon, { size: null })),
+      h('p.jgc-unlock__long', info.long),
+      info.price ? h('span.jgc-unlock__price', Price(info.price)) : null),
+    prog ? h('div.jgc-unlock__bar', ProgressBar({ value: prog.target ? prog.current / prog.target : 0, color: info.color ?? 'accent', size: 'md', label: prog.label, shine: false, ariaLabel: `Progreso: ${prog.label}` })) : null,
+    info.hint ? h('p.jgc-unlock__hint', info.hint) : null);
+}

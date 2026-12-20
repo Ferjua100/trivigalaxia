@@ -1,0 +1,143 @@
+/* TriviGalaxia — #/aventura · mapa galáctico de la Campaña (js/views/aventura.js). Prefijo: .av */
+
+.av { gap: 0; min-height: calc(100dvh - var(--topbar-h) - var(--nav-h) - var(--safe-t) - var(--safe-b)); }
+.av__head { padding: var(--gutter) var(--gutter) .4rem; width: 100%; max-width: 92rem; margin-inline: auto; }
+.av__head .screen-head { grid-template-columns: minmax(0, 1fr) auto; }
+.av__head .screen-head > span:first-child { display: none; }
+
+/* --- totales --- */
+.av__totals { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; justify-content: flex-end; }
+.av-total { display: inline-flex; align-items: baseline; gap: .3rem; padding: .3rem .8rem .3rem .45rem; border-radius: var(--r-pill); background: var(--surface); box-shadow: inset 0 0 0 2px var(--line), var(--sh-1); }
+.av-total__icon { align-self: center; width: 1.7rem; height: 1.7rem; display: grid; place-items: center; }
+.av-total__icon > svg { width: 100%; height: 100%; }
+.av-total__num { font: 600 var(--fs-lg)/1 var(--font-display); }
+.av-total__of { font: 800 var(--fs-xs)/1 var(--font-body); color: var(--text-dim); }
+
+/* --- mapa --- */
+.av__mapwrap { position: relative; flex: 1 1 auto; min-height: 23rem; max-height: 50rem; display: flex; }
+.av__mapwrap > .loading-screen, .av__mapwrap > .jgc-error { position: absolute; inset: 0; margin: auto; align-content: center; justify-content: center; }
+.av-map { position: absolute; inset: 0; overflow-x: auto; overflow-y: hidden; outline: none; cursor: grab; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; overscroll-behavior-x: contain; }
+.av-map[hidden] { display: none; }
+.av-map.is-dragging { cursor: grabbing; user-select: none; }
+.av-map.is-dragging .av-node { pointer-events: none; }
+.av-space { position: relative; height: 100%; min-width: 100%; --node: 150px; --par: 0px; }
+.av:not(.av--vertical) .av-map { -webkit-mask-image: linear-gradient(90deg, transparent, #000 3.5rem, #000 calc(100% - 3.5rem), transparent); mask-image: linear-gradient(90deg, transparent, #000 3.5rem, #000 calc(100% - 3.5rem), transparent); }
+
+/* fondo lejano con parallax: nebulosas y polvo de estrellas */
+.av-far {
+  position: absolute; inset: 0; width: 100%; pointer-events: none; transform: translate3d(var(--par), 0, 0); will-change: transform;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 22%, #000 80%, transparent); mask-image: linear-gradient(180deg, transparent, #000 22%, #000 80%, transparent);
+  background:
+    radial-gradient(22rem 14rem at 8% 30%, color-mix(in srgb, var(--neb-1) 38%, transparent), transparent 70%),
+    radial-gradient(26rem 16rem at 34% 78%, color-mix(in srgb, var(--neb-2) 30%, transparent), transparent 70%),
+    radial-gradient(24rem 15rem at 62% 22%, color-mix(in srgb, var(--neb-1) 30%, transparent), transparent 70%),
+    radial-gradient(26rem 16rem at 88% 70%, color-mix(in srgb, var(--neb-2) 34%, transparent), transparent 70%);
+}
+.av-far::after {
+  content: ''; position: absolute; inset: 0; opacity: .8;
+  background-image:
+    radial-gradient(1.5px 1.5px at 20px 30px, #fff 50%, transparent 52%), radial-gradient(1px 1px at 90px 120px, #fff 50%, transparent 52%),
+    radial-gradient(2px 2px at 160px 60px, #FFE9A8 50%, transparent 52%), radial-gradient(1px 1px at 230px 170px, #fff 50%, transparent 52%),
+    radial-gradient(1.5px 1.5px at 280px 20px, #BFEFFF 50%, transparent 52%), radial-gradient(1px 1px at 60px 200px, #fff 50%, transparent 52%);
+  background-size: 320px 240px;
+}
+
+/* ruta */
+.av-route { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.av-route__seg { fill: none; stroke: rgba(255, 255, 255, .3); stroke-width: 6; stroke-linecap: round; stroke-dasharray: .1 17; }
+.av-route__seg.is-lit { stroke: var(--accent); stroke-width: 7; stroke-dasharray: .1 15; filter: drop-shadow(0 0 5px var(--accent-glow)); }
+
+/* adornos */
+.av-deco { position: absolute; pointer-events: none; opacity: .9; }
+.av-deco > svg { display: block; width: 100%; height: auto; }
+.av-deco--float { animation: tg-float 5s var(--e-in-out) infinite; }
+.av-deco--tilt > svg { transform: rotate(52deg); }
+.av-deco--twinkle { animation: tg-breathe 2.6s var(--e-in-out) infinite; opacity: .8; }
+
+/* --- planeta del mapa --- */
+.av-node {
+  position: absolute; z-index: 1; width: var(--node); margin: calc(var(--node) / -2) 0 0 calc(var(--node) / -2); display: block;
+  color: var(--text); text-decoration: none; text-align: center; border-radius: 50%; -webkit-tap-highlight-color: transparent; outline: none; user-select: none;
+}
+.av-node__art { display: block; width: 100%; aspect-ratio: 1; filter: drop-shadow(0 .5rem .5rem rgba(3, 5, 25, .45)); transition: transform var(--t-med) var(--e-spring), filter var(--t-fast); }
+.av-node__art > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.av-node:hover .av-node__art { transform: translateY(-5px) scale(1.09); }
+.av-node:active .av-node__art { transform: scale(.95); transition-duration: var(--t-instant); }
+.av-node:focus-visible .av-node__art { transform: scale(1.09); }
+.av-node:focus-visible::before { content: ''; position: absolute; inset: 9%; border-radius: 50%; box-shadow: var(--focus-ring); }
+.av-node.is-locked .av-node__art { opacity: .82; }
+.av-node.is-locked:hover .av-node__art { opacity: 1; }
+.av-node__label { position: absolute; left: 50%; top: 84%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: .2rem; width: max-content; max-width: calc(var(--node) * 1.22); }
+.av-node__name { max-width: 100%; padding: .1rem .55rem; border-radius: var(--r-pill); background: rgba(3, 5, 25, .62); font: 600 var(--fs-md)/1.25 var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 0 rgba(3, 5, 25, .5); }
+.av-node.is-locked .av-node__name { color: var(--text-dim); }
+.av-node__meta { display: inline-flex; align-items: center; gap: .22rem; padding: .12rem .6rem .12rem .4rem; border-radius: var(--r-pill); background: var(--surface-solid); box-shadow: inset 0 0 0 1.5px var(--line-strong), 0 2px 0 rgba(3, 5, 25, .4); font: 800 var(--fs-xs)/1.3 var(--font-body); }
+.av-node__meta > svg { width: 1.25em; height: 1.25em; }
+.av-node__meta.is-full { background: linear-gradient(180deg, var(--accent-hi), var(--accent)); color: var(--accent-ink); box-shadow: 0 2px 0 var(--accent-lo); }
+.av-node__meta--lock { background: rgba(3, 5, 25, .7); color: var(--text-dim); box-shadow: inset 0 0 0 1.5px var(--line); }
+
+/* jefe */
+.av-node__boss { position: absolute; right: 6%; top: 8%; width: 23%; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; background: rgba(3, 5, 25, .7); box-shadow: inset 0 0 0 1.5px var(--line-strong); color: var(--text-mute); pointer-events: none; }
+.av-node__boss > svg { width: 68%; height: 68%; }
+.av-node__boss.is-beaten { width: 32%; right: 0; top: 2%; background: linear-gradient(180deg, var(--accent-hi), var(--accent)); box-shadow: 0 2px 0 var(--accent-lo), 0 0 .8rem var(--accent-glow); }
+.av-node__boss.is-beaten > svg { width: 96%; height: 96%; }
+
+/* siguiente destino */
+.av-node.is-next { z-index: 2; }
+.av-node__halo { position: absolute; inset: 4%; border-radius: 50%; box-shadow: 0 0 0 4px var(--accent), 0 0 2.2rem .4rem var(--accent-glow); animation: av-halo 1.9s var(--e-in-out) infinite; pointer-events: none; }
+@keyframes av-halo { 0%, 100% { transform: scale(.92); opacity: .95; } 50% { transform: scale(1.08); opacity: .45; } }
+.av-node__flag {
+  position: absolute; left: 50%; bottom: 96%; transform: translateX(-50%); padding: .28rem .8rem; border-radius: var(--r-pill); white-space: nowrap;
+  background: linear-gradient(180deg, var(--accent-hi), var(--accent)); color: var(--accent-ink); font: 700 var(--fs-xs)/1.2 var(--font-display); letter-spacing: .06em; text-transform: uppercase;
+  box-shadow: 0 3px 0 var(--accent-lo), 0 6px 14px rgba(3, 5, 25, .4); animation: av-flag 1.5s var(--e-in-out) infinite;
+}
+.av-node__flag::after { content: ''; position: absolute; left: 50%; top: 100%; margin: -1px 0 0 -6px; border: 6px solid transparent; border-top-color: var(--accent); border-bottom: 0; }
+@keyframes av-flag { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -6px); } }
+.av-node__rocket { position: absolute; left: -6%; top: 48%; width: 30%; pointer-events: none; }
+.av-node__rocket > svg { display: block; width: 100%; height: auto; transform: rotate(24deg); }
+
+/* --- flechas y pista de teclado --- */
+.av__arrow { position: absolute; bottom: 1.2rem; z-index: 3; --btn-h: 3.2rem; }   /* abajo a la derecha: nunca tapan un planeta */
+.av__arrow[hidden], .av-dest[hidden] { display: none; }
+.av-map[hidden] ~ .av__hint, .av--vertical .av__hint { display: none; }
+.av__arrow--prev { right: calc(var(--gutter) + 3.9rem); }
+.av__arrow--next { right: var(--gutter); }
+.av__arrow:disabled { opacity: .4; }
+.av__arrow .btn__face { background: var(--surface-solid); }
+.av__hint { position: absolute; right: calc(var(--gutter) + 8.2rem); bottom: 1.55rem; z-index: 3; display: none; align-items: center; gap: .3rem; padding: .3rem .7rem; border-radius: var(--r-pill); background: rgba(3, 5, 25, .55); color: var(--text-dim); font: 700 var(--fs-xs)/1.2 var(--font-body); pointer-events: none; }
+@media (hover: hover) and (pointer: fine) and (min-width: 64rem) { .av__hint { display: inline-flex; } }
+
+/* --- tarjeta «siguiente destino» --- */
+.av-dest {
+  position: absolute; left: var(--gutter); bottom: .9rem; z-index: 3; display: flex; align-items: center; gap: .75rem; max-width: min(40rem, calc(100% - 2 * var(--gutter)));
+  padding: .55rem .7rem .7rem .55rem; border-radius: var(--r-xl); background: var(--surface-solid);
+  box-shadow: inset 0 0 0 2px var(--accent), 0 .4rem 0 rgba(3, 5, 25, .4), 0 1rem 2rem rgba(3, 5, 25, .5), 0 0 1.8rem -.4rem var(--accent-glow);
+}
+.av-dest__planet { flex: none; width: 4.6rem; height: 4.6rem; padding: 0; border-radius: 50%; display: grid; place-items: center; transition: transform var(--t-med) var(--e-spring); }
+button.av-dest__planet:hover { transform: scale(1.1) rotate(-6deg); }
+button.av-dest__planet:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.av-dest__planet > svg { width: 118%; height: 118%; flex: none; }
+.av-dest__text { min-width: 0; display: flex; flex-direction: column; gap: .05rem; margin-right: .4rem; }
+.av-dest__label { font: 800 var(--fs-2xs)/1.2 var(--font-body); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+.av-dest__name { font: 600 var(--fs-xl)/1.1 var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.av-dest__sub { font: 700 var(--fs-sm)/1.25 var(--font-body); color: var(--text-dim); }
+.av-dest__go { flex: none; }
+
+/* --- móvil: mapa vertical; se desplaza la página --- */
+.av--vertical .av__mapwrap { max-height: none; display: block; }
+.av--vertical .av-map { position: relative; inset: auto; overflow: visible; cursor: default; }
+.av--vertical .av-far { inset: 0; transform: none; -webkit-mask-image: none; mask-image: none; }
+.av--vertical .av-dest { position: sticky; left: auto; bottom: calc(var(--nav-h) + var(--safe-b) + .6rem); margin: -6.4rem .7rem .7rem; max-width: none; }
+.av--vertical .av-dest__planet { width: 3.6rem; height: 3.6rem; }
+.av--vertical .av-dest__text { flex: 1 1 auto; }
+.av--vertical .av-dest__name { font-size: var(--fs-lg); }
+.av--vertical .av-dest__go { --btn-h: 3.2rem; --btn-px: 1.1rem; --btn-fs: var(--fs-lg); }
+@media (max-width: 40rem) {
+  .av__head .screen-head { grid-template-columns: minmax(0, 1fr); }
+  .av__head .screen-head__sub { display: none; }
+  .av__totals { justify-content: flex-start; }
+  .av-total { padding: .2rem .65rem .2rem .35rem; }
+  .av-total__icon { width: 1.4rem; height: 1.4rem; }
+  .av-total__num { font-size: var(--fs-md); }
+}
+.high-contrast .av-far { display: none; }
+.reduce-motion .av-far { transform: none; }

@@ -20,6 +20,7 @@ import { createInvites } from './invites.js';
 
 const FREE_AVATARS = AVATARS.filter((avatar) => avatar.obtain.type === 'free').map((avatar) => avatar.id);
 const CODE_ATTEMPTS = 50;
+const DELETED_PLAYER_NAME = 'Jugador eliminado'; // el mismo texto que usa services/accountData en el historial
 
 const MESSAGES = Object.freeze({
   onlineOff: 'El juego online está desactivado en tu cuenta. Si quieres jugar, pídeselo a un adulto.',
@@ -52,10 +53,11 @@ export function createHub(ctx) {
    * y no tumba el servidor. Si se pasa `room`, el temporizador se cancela solo al cerrar la sala.
    */
   hub.later = (ms, fn, room = null) => {
+    let timer = null;
     const handle = { dueAt: ctx.now() + ms, cancel() { clearTimeout(timer); hub.timers.delete(handle); room?.timers.delete(handle); } };
     // Con el servidor cerrándose (o la sala ya cerrada) no se programa nada nuevo.
     if (hub.closed || room?.closed) return handle;
-    const timer = setTimeout(() => {
+    timer = setTimeout(() => {
       hub.timers.delete(handle);
       room?.timers.delete(handle);
       if (hub.closed || room?.closed) return;
@@ -309,6 +311,11 @@ export function createHub(ctx) {
   hub.resume = (conn) => {
     const seat = hub.seats.get(conn.key);
     if (!seat) throw rtError('not_in_room', MESSAGES.notInRoom, 409);
+    // Ya era su conexión: solo quiere la instantánea otra vez; a los demás no les cambia nada.
+    if (seat.member.conn === conn) {
+      hub.sendSnapshot(seat.room, seat.member);
+      return seat.room;
+    }
     hub.bind(seat.room, seat.member, conn);
     if (seat.member.role === 'host') hub.engine.hostReturned(seat.room);
     hub.broadcastRoom(seat.room);
@@ -351,7 +358,7 @@ export function createHub(ctx) {
   /**
    * Un miembro deja la sala. En plena partida su ficha se conserva marcada como `left` (cuenta para
    * la clasificación; en Batalla rápida pierde como último). En espera o al terminar, se borra.
-   * @param {'left'|'timeout'|'kicked'} reason
+   * @param {'left'|'timeout'|'kicked'|'not_allowed'} reason
    */
   hub.leave = (room, member, reason = 'left') => {
     if (room.closed) return;
@@ -395,6 +402,42 @@ export function createHub(ctx) {
     // La pregunta abierta le espera un momento; si no vuelve, deja de contar para «han contestado todos».
     hub.later(hub.timings.disconnectHoldMs, () => hub.engine.afterRosterChange(room), room);
     return hub.broadcastRoom(room);
+  };
+
+  /**
+   * El control parental ha cambiado (services/adults): el permiso nuevo vale desde ya, no desde la
+   * próxima vez. Sin permiso para Batalla rápida sale de la cola; con el online apagado sale también
+   * de su sala. Sus conexiones reciben un `session` nuevo para que el cliente actualice los botones.
+   */
+  hub.permissionChanged = (userId) => {
+    const user = ctx.services.users.getById(userId);
+    if (!user) return;
+    const key = `u${userId}`;
+    if (user.onlinePermission !== 'all') hub.matchmaking.leave(key, 'not_allowed');
+    const seat = hub.seats.get(key);
+    if (seat && user.onlinePermission === 'off') hub.leave(seat.room, seat.member, 'not_allowed');
+    for (const conn of ctx.gateway.connectionsOfUser(userId)) conn.send(hub.sessionFor(conn));
+  };
+
+  /**
+   * La cuenta de un jugador va a borrarse (services/accountData): sale de la cola y de su sala como
+   * si se hubiera ido, y su ficha en la partida en curso queda anónima para que el final de la
+   * partida no intente premiar ni apuntar en el historial a alguien que ya no existe.
+   * Hay que llamarlo ANTES de borrar al usuario de la base de datos.
+   */
+  hub.forgetUser = (userId) => {
+    const key = `u${userId}`;
+    hub.matchmaking.leave(key);
+    const seat = hub.seats.get(key);
+    if (seat) hub.leave(seat.room, seat.member, 'left');
+    for (const room of [...hub.rooms.values()]) {
+      const gone = [...room.players.values()].filter((player) => player.userId === userId);
+      for (const player of gone) {
+        player.userId = null;
+        player.name = DELETED_PLAYER_NAME;
+      }
+      if (gone.length && !room.closed) hub.broadcastRoom(room);
+    }
   };
 
   /** Cierra una sala: avisa a todos, suelta sus asientos y cancela sus temporizadores. */
@@ -446,7 +489,8 @@ export function createHub(ctx) {
 
   /**
    * Conexión nueva: si esta identidad tenía un asiento sin conexión (se cayó la red, recargó la
-   * página), lo recupera sola. Después se envía `session` y, si hay sala, su instantánea.
+   * página), lo recupera sola y recibe `session` y la instantánea de la sala. Si no, solo recibe
+   * `session` cuando hay algo que contar (sala en otra pestaña, cola o invitaciones pendientes).
    */
   hub.connected = (conn) => {
     const seat = hub.seats.get(conn.key);
@@ -457,7 +501,10 @@ export function createHub(ctx) {
       hub.broadcastRoom(seat.room);
       return;
     }
-    conn.send(hub.sessionFor(conn));
+    // Sin nada pendiente no se envía nada por iniciativa propia (el WebSocket también lo usan otras
+    // pantallas del juego); el cliente pide su sesión con `session_get` cuando la necesita.
+    const session = hub.sessionFor(conn);
+    if (session.room || session.queue || session.invites.length) conn.send(session);
   };
 
   // ───────── consultas ─────────

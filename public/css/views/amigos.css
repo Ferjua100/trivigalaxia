@@ -1,0 +1,96 @@
+/* TriviGalaxia — AMIGOS (#/amigos). Solo coloca piezas del sistema; prefijo .amigos */
+
+.amigos { padding-top: var(--sp-4); }
+.amigos__body { display: flex; flex-direction: column; min-width: 0; margin-top: var(--sp-3); }
+.amigos__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); align-items: start; min-width: 0; }
+.amigos__main, .amigos__side { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
+.amigos__slot:empty { display: none; }
+@media (min-width: 68.75rem) {
+  .amigos__grid { grid-template-columns: minmax(0, 1fr) minmax(21rem, 26rem); gap: var(--sp-5); }
+  .amigos__add { display: none; }            /* el buscador ya está a la vista */
+}
+@media (max-width: 43.99rem) { .amigos .screen-head__sub { display: none; } }
+.amigos-panel .panel__head { flex-wrap: wrap; row-gap: .3rem; }
+.amigos-panel .panel__title { white-space: nowrap; }
+
+.amigos-note { color: var(--text-dim); font: 700 var(--fs-xs)/1.35 var(--font-body); margin-top: .6rem; }
+.amigos-note:empty { display: none; }
+.amigos-note.is-warn { color: var(--warn); }
+
+/* ---------- presencia ---------- */
+.amigos-presence { display: inline-flex; align-items: center; gap: .35rem; font: 800 var(--fs-2xs)/1.2 var(--font-body); color: var(--text-dim); white-space: nowrap; }
+.amigos-presence > i { width: .6rem; height: .6rem; border-radius: 50%; background: var(--text-mute); box-shadow: 0 0 0 2px rgba(255, 255, 255, .16); }
+.amigos-presence.is-on { color: var(--ok-hi); }
+.amigos-presence.is-on > i { background: var(--ok); box-shadow: 0 0 0 2px rgba(255, 255, 255, .25), 0 0 .55rem var(--ok); animation: tg-heartbeat 2.4s var(--e-in-out) infinite; }
+
+/* ---------- tarjetas de amigo ---------- */
+.amigos-cards { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); gap: .6rem; }
+.amigos-card {
+  display: flex; flex-direction: column; gap: .55rem; min-width: 0; padding: .65rem .7rem .7rem; border-radius: var(--r-lg);
+  background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line);
+  transition: transform var(--t-fast) var(--e-out), box-shadow var(--t-fast);
+}
+.amigos-card.is-on { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ok) 55%, var(--line)); }
+.amigos-card__who { position: relative; display: flex; align-items: center; gap: .7rem; min-width: 0; border-radius: var(--r-md); }
+.amigos-card__who:hover { transform: translateY(-1px); }
+.amigos-card__avatar { flex: none; width: 3.5rem; height: 3.5rem; display: grid; filter: drop-shadow(0 3px 0 rgba(3, 5, 25, .3)); }
+.amigos-card:not(.is-on) .amigos-card__avatar { opacity: .82; }
+.amigos-card__avatar > svg { width: 100%; height: 100%; }
+.amigos-card__text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: .12rem; line-height: 1.15; }
+.amigos-card__name { color: inherit; text-decoration: none; font: 600 var(--fs-lg)/1.15 var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; outline: none; }
+.amigos-card__name::after { content: ''; position: absolute; inset: -.25rem; border-radius: inherit; }
+.amigos-card__name:focus-visible::after { box-shadow: var(--focus-ring); }
+.amigos-card__sub { color: var(--text-dim); font: 700 var(--fs-xs)/1.2 var(--font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.amigos-card__go { flex: none; width: 1.1rem; height: 1.1rem; display: grid; opacity: .55; }
+.amigos-card__go > svg { width: 100%; height: 100%; }
+.amigos-card__actions { display: flex; align-items: center; gap: .4rem; }
+.amigos-card__actions > .btn:not(.btn--icon) { flex: 1 1 0; min-width: 0; }
+
+/* ---------- filas (solicitudes y resultados) ---------- */
+.amigos-rows { list-style: none; padding: 0; display: flex; flex-direction: column; gap: .45rem; }
+.amigos-row {
+  position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: .45rem .7rem; min-width: 0; padding: .5rem .6rem; border-radius: var(--r-lg);
+  background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.amigos-row__avatar { flex: none; width: 2.9rem; height: 2.9rem; display: grid; }
+.amigos-row__avatar > svg { width: 100%; height: 100%; }
+.amigos-row__who { flex: 1 1 7rem; min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
+.amigos-row__name { align-self: flex-start; max-width: 100%; color: inherit; text-decoration: none; font: 600 var(--fs-md)/1.2 var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: .3rem; min-height: 1.5rem; }
+.amigos-row__name:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.amigos-row__sub { color: var(--text-dim); font: 700 var(--fs-xs)/1.2 var(--font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.amigos-row__actions { flex: none; display: flex; align-items: center; gap: .35rem; margin-left: auto; }
+
+/* ---------- buscador ---------- */
+.amigos-search .field { margin-bottom: .2rem; }
+.amigos-search__results { min-height: 5.6rem; }
+.amigos-search__idle { display: flex; align-items: center; gap: .7rem; color: var(--text-dim); font: 700 var(--fs-sm)/1.35 var(--font-body); }
+.amigos-search__idle strong { color: var(--text); }
+.amigos-search__lumi { flex: none; width: 5.25rem; height: 5.25rem; display: grid; place-items: center; }
+.amigos-search__msg { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; padding: .7rem .8rem; border-radius: var(--r-lg); background: var(--surface-sunk); color: var(--text-dim); font: 700 var(--fs-sm)/1.35 var(--font-body); }
+.amigos-search__msg strong { color: var(--text); }
+
+/* ---------- aviso de seguridad ---------- */
+.amigos-safe { display: flex; align-items: center; gap: .7rem; padding: .7rem .9rem; border-radius: var(--r-lg); background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); color: var(--text-dim); font: 700 var(--fs-sm)/1.35 var(--font-body); }
+.amigos-safe strong { color: var(--text); }
+.amigos-safe__icon { flex: none; width: 2.2rem; height: 2.2rem; display: grid; }
+.amigos-safe__icon > svg { width: 100%; height: 100%; }
+
+@media (min-width: 68.75rem) and (max-height: 50rem) {
+  .amigos { padding-top: var(--sp-2); }
+  .amigos__body { margin-top: var(--sp-2); }
+  .amigos__main, .amigos__side { gap: var(--sp-3); }
+}
+
+/* objetivos táctiles: los botones pequeños del sistema miden menos de 44 px; aquí se agrandan */
+.amigos .btn--sm { min-height: var(--tap); }
+.amigos .btn--sm.btn--icon { min-width: var(--tap); }
+.amigos-row__name::after { content: ''; position: absolute; inset: 0; border-radius: var(--r-lg); }
+.amigos-row__name:focus-visible { outline: none; }
+.amigos-row__name:focus-visible::after { box-shadow: var(--focus-ring); }
+.amigos-row__actions { position: relative; z-index: 1; }
+
+/* letra grande o de dislexia en pantallas estrechas: el botón de la cabecera baja a su propia fila */
+@media (max-width: 43.99rem) {
+  html.large-text .amigos .screen-head, html.dyslexia .amigos .screen-head { grid-template-columns: auto minmax(0, 1fr); row-gap: .5rem; }
+  html.large-text .amigos .screen-head__actions, html.dyslexia .amigos .screen-head__actions { grid-column: 1 / -1; }
+}

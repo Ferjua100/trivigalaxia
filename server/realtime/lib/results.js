@@ -87,6 +87,8 @@ export function createResults(hub) {
       return settlePlayer(room, player, place, info);
     } catch (err) {
       ctx.log.error(`online: no se han podido dar las recompensas al jugador ${player.userId}:`, err);
+      // Si la cuenta ya no existe no hay monedero que enseñar: sin esto, el fallo dejaba la sala sin terminar.
+      if (!ctx.services.users.getById(player.userId)) return null;
       return { place, won: false, rewards: emptyRewards(), wallet: ctx.services.users.getWallet(player.userId), trophies: null };
     }
   }

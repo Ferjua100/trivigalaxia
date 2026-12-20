@@ -73,6 +73,30 @@ export function createSessions({ db, config, now }) {
     res.append('Set-Cookie', stringifySetCookie({ name: SESSION_COOKIE, value: '', ...cookieOptions(), maxAge: 0, expires: new Date(0) }));
   }
 
+  // Quien mantiene algo vivo ligado a una sesión (los WebSockets) se entera aquí de que ya no vale.
+  const revokeListeners = [];
+  const notifyRevoked = (info) => { for (const listener of revokeListeners) listener(info); };
+
+  function destroy(token) {
+    if (typeof token !== 'string' || !TOKEN_REGEX.test(token)) return false;
+    const tokenHash = hashToken(token);
+    const removed = remove.run(tokenHash).changes > 0;
+    if (removed) notifyRevoked({ tokenHash });
+    return removed;
+  }
+
+  function destroyAllForUser(userId) {
+    const removed = removeForUser.run(userId).changes;
+    notifyRevoked({ userId });
+    return removed;
+  }
+
+  function destroyOthers(userId, keepTokenHash) {
+    const removed = removeOthers.run(userId, keepTokenHash).changes;
+    notifyRevoked({ userId, exceptTokenHash: keepTokenHash });
+    return removed;
+  }
+
   return {
     create,
     resolve,
@@ -80,11 +104,16 @@ export function createSessions({ db, config, now }) {
     setCookie,
     clearCookie,
     /** Cierra una sesión concreta a partir de su token en claro. */
-    destroy: (token) => (typeof token === 'string' && TOKEN_REGEX.test(token) ? remove.run(hashToken(token)).changes > 0 : false),
+    destroy,
     /** Cierra todas las sesiones de un usuario (recuperación de cuenta, borrado). */
-    destroyAllForUser: (userId) => removeForUser.run(userId).changes,
+    destroyAllForUser,
     /** Cierra las demás sesiones del usuario (cambio de contraseña). */
-    destroyOthers: (userId, keepTokenHash) => removeOthers.run(userId, keepTokenHash).changes,
+    destroyOthers,
+    /**
+     * Avisa cuando se cierran sesiones a propósito (no al caducar).
+     * @param {(info: { tokenHash?: string, userId?: number, exceptTokenHash?: string }) => void} listener
+     */
+    onRevoke: (listener) => { revokeListeners.push(listener); },
     /** Borra las sesiones caducadas. Devuelve cuántas. */
     purgeExpired: () => removeExpired.run(now()).changes,
   };

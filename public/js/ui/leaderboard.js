@@ -8,10 +8,15 @@
 //     scoreIcon: 'trophy' | 'star' | 'coin' | nodo,  scoreLabel: 'puntos',  empty: nodo (si no hay entradas)
 //   })
 //   Podium({ entries: top3, animate: true })   // también suelto, p. ej. en el final de una sala
+//   Opcional por entrada: `href` ('#/perfil/Luna') → el nombre es un enlace que ocupa toda la fila / columna del podio.
 
 import { h, fmtNumber } from '../core/dom.js';
 import { glyph, iconNode } from './glyphs.js';
 import { EmptyState } from './progress.js';
+import { sfx } from '../audio/sfx.js';
+
+// nombre del jugador: texto o, si la entrada trae `href`, enlace «estirado» a toda la fila (clase .lboard__link)
+const nameNode = (e) => (e.href ? h('a.lboard__link', { href: e.href, 'on:click': () => sfx.play('click') }, e.name ?? '') : h('span', e.name ?? ''));
 
 function avatarOrPh(e) {
   if (e.avatar instanceof Node) return e.avatar;
@@ -20,11 +25,11 @@ function avatarOrPh(e) {
 
 function row(e, o) {
   const medal = e.rank >= 1 && e.rank <= 3;
-  return h('li', { class: ['lboard__row', { 'is-me': e.isMe }], dataset: { rank: String(e.rank ?? '') }, aria: { current: e.isMe ? 'true' : undefined } },
+  return h('li', { class: ['lboard__row', { 'is-me': e.isMe, 'has-link': !!e.href }], dataset: { rank: String(e.rank ?? '') }, aria: { current: e.isMe ? 'true' : undefined } },
     h('span', { class: ['lboard__rank', { 'lboard__rank--medal': medal }], aria: { label: `Puesto ${e.rank}` } }, e.rank != null ? String(e.rank) : '–'),
     h('span.lboard__avatar', avatarOrPh(e)),
     h('span.lboard__who',
-      h('span.lboard__name', h('span', e.name ?? ''), e.bot ? h('span.lboard__bot', { title: 'Bot', role: 'img', aria: { label: 'bot' } }, iconNode('bot')) : null, e.isMe && o.meTag !== false ? h('span.chip', 'Tú') : null),
+      h('span.lboard__name', nameNode(e), e.bot ? h('span.lboard__bot', { title: 'Bot', role: 'img', aria: { label: 'bot' } }, iconNode('bot')) : null, e.isMe && o.meTag !== false ? h('span.chip', 'Tú') : null),
       e.sub ? h('span.lboard__sub', e.sub) : null),
     h('span.lboard__score', o.scoreIcon ? iconNode(o.scoreIcon) : null, h('span', fmtNumber(e.score ?? 0)),
       e.delta ? h('span', { class: ['lboard__delta', e.delta > 0 ? 'is-up' : 'is-down'], aria: { label: e.delta > 0 ? `sube ${e.delta}` : `baja ${-e.delta}` } }, e.delta > 0 ? `▲${e.delta}` : `▼${-e.delta}`) : null));
@@ -36,10 +41,10 @@ function row(e, o) {
 export function Podium(o = {}) {
   const top = [...(o.entries ?? [])].sort((a, b) => a.rank - b.rank).slice(0, 3);
   return h('div', { class: ['podium', { 'is-animated': o.animate !== false }, o.class], role: 'list', aria: { label: 'Podio' } },
-    top.map((e) => h('div.podium__col', { role: 'listitem', dataset: { rank: String(e.rank) }, aria: { label: `Puesto ${e.rank}: ${e.name}, ${fmtNumber(e.score ?? 0)}` } },
+    top.map((e) => h('div', { class: ['podium__col', { 'is-me': e.isMe, 'has-link': !!e.href }], role: 'listitem', dataset: { rank: String(e.rank) }, aria: { label: `Puesto ${e.rank}: ${e.name}, ${fmtNumber(e.score ?? 0)}` } },
       h('div.podium__who',
         h('div.podium__avatar', e.rank === 1 ? glyph('crown', { class: 'podium__crown' }) : null, avatarOrPh(e)),
-        h('div.podium__name', e.name ?? ''),
+        h('div.podium__name', e.href ? nameNode(e) : (e.name ?? '')),
         h('div.podium__score', fmtNumber(e.score ?? 0))),
       h('div.podium__block', { aria: { hidden: 'true' } }, String(e.rank)))));
 }

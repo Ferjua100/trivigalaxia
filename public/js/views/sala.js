@@ -295,6 +295,7 @@ export default async function sala(ctx) {
   ctx.setLeaveGuard(async () => {
     const snap = rc.snapshot;
     if (leaving || kind === 'notice' || kind === 'loading' || !snap || snap.room.code !== code) return true;
+    if (rc.status === 'closed' && rc.closeInfo?.code === 4002) return true;      // sesión cerrada: la app lleva a la portada sin preguntar
     const { room, you } = snap;
     if (room.phase === 'finished') {
       leaving = true;

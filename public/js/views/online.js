@@ -84,9 +84,12 @@ export default async function online(ctx) {
   async function createRoom(inviteFriend = null) {
     if (busy) return null;
     busy = true;
+    let closeSlow = null;
+    const slow = setTimeout(() => { closeSlow = toast.info('Conectando con el juego…', { id: 'online-sala', duration: 9000, sound: false }); }, 1200);   // sin red: que no parezca que el botón no hace nada
     try {
-      await rc.connect();
+      await rc.connect({ timeout: 8000 });
       const snap = await rc.createRoom('private');
+      clearTimeout(slow); closeSlow?.();
       if (inviteFriend) {
         try { await rc.invite(inviteFriend.id); toast.success(`¡Invitación enviada a ${inviteFriend.username}!`, { id: 'online-invite', icon: 'amigos' }); }
         catch (e) { toast.info(e.code === 'friend_offline' ? `${inviteFriend.username} ya no está conectado. Pásale el código de la sala.` : (e.message ?? 'No se ha podido enviar la invitación.'), { id: 'online-invite' }); }
@@ -96,9 +99,9 @@ export default async function online(ctx) {
     } catch (e) {
       if (e.code === 'already_in_room' && e.details?.code) { toast.info('Ya tienes una partida en marcha. ¡Te llevo a ella!', { id: 'online-sala' }); await ctx.navigate('/sala/:code', { params: { code: e.details.code } }); }
       else if (e.code === 'online_off') { toast.info(ADULT_HINT, { id: 'online-bloqueo', icon: 'adultos' }); load(); }
-      else toast.error(e.message ?? 'No se ha podido crear la sala. Prueba otra vez.', { id: 'online-sala' });
+      else toast.error(e.isNetwork ? 'No hay conexión con el juego. Comprueba el wifi y prueba otra vez.' : (e.message ?? 'No se ha podido crear la sala. Prueba otra vez.'), { id: 'online-sala' });
       return null;
-    } finally { busy = false; }
+    } finally { clearTimeout(slow); busy = false; }
   }
 
   /* ---------- héroe: tu liga ---------- */
@@ -187,10 +190,14 @@ export default async function online(ctx) {
   }
 
   /* ---------- últimas partidas ---------- */
-  async function loadHistory() {
+  let historyKey = null;
+  async function loadHistory(quiet = false) {
     try {
       const res = await ctx.api.get('/online/history?limit=5', { signal: ctx.signal });
       const list = res.matches ?? [];
+      const key = list.map((m) => `${m.id}:${m.finishedAt ?? ''}`).join('|');
+      if (quiet && key === historyKey) return;      // repaso silencioso: solo repinta si hay novedades
+      historyKey = key;
       if (!list.length) {
         mount(historyBody, h('div.online-empty', lumiEl({ size: 64, mood: 'point' }), h('p', 'Aquí verás tus partidas online. ¡Estrena tu liga con una Batalla rápida!')));
         return;
@@ -204,7 +211,7 @@ export default async function online(ctx) {
           h('span.online-row__end', h('span.online-row__score.t-num', icon('estrella', { size: 18 }), fmtNumber(m.score ?? 0)), delta));
       })));
     } catch (e) {
-      if (e?.name === 'AbortError') return;
+      if (e?.name === 'AbortError' || quiet) return;
       mount(historyBody, h('div.online-empty', h('p', 'No se han podido cargar tus partidas.'), Button({ label: 'Reintentar', icon: 'recargar', size: 'sm', variant: 'secondary', onClick: () => { mount(historyBody, SkeletonRows({ rows: 3 })); loadHistory(); } })));
     }
   }
@@ -233,6 +240,9 @@ export default async function online(ctx) {
   ctx.onCleanup(rc.on('session', (s) => { if (data) paintBand(s.room && s.room.role ? s.room : null, !!s.queue); }));
   ctx.onCleanup(rc.on('permission', () => load()));
   ctx.onCleanup(rc.on('friends_update', () => loadFriends()));
+  // una batalla que dejaste a medias entra en el historial cuando termina: repaso tranquilo cada 20 s y al volver a la pestaña
+  ctx.interval(() => { if (data && !document.hidden) loadHistory(true); }, 20000);
+  ctx.on(document, 'visibilitychange', () => { if (data && !document.hidden) loadHistory(true); });
 
   return { el: root, onShow() { fx.stagger([hero, quick, priv, klass, join, friendsPanel, historyPanel], { step: 60 }); } };
 }

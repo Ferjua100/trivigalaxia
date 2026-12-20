@@ -163,6 +163,12 @@ function PrivateLobby(env) {
       const state = (f) => (inRoom.has(f.id) ? 'here' : rc.presence.get(f.id) ?? (f.online ? 'online' : 'offline'));
       const order = { online: 0, here: 1, playing: 2, offline: 3 };
       const rows = [...friends].sort((a, b) => order[state(a)] - order[state(b)] || a.username.localeCompare(b.username, 'es'));
+      const focused = body.contains(document.activeElement) ? document.activeElement.dataset?.user : null;   // repintar no debe soltar el foco (Escape dejaría de cerrar)
+      queueMicrotask(() => {
+        if (focused == null || !m.isOpen) return;
+        const again = [...body.querySelectorAll('[data-act="invitar-amigo"]')].find((x) => x.dataset.user === focused && !x.disabled);
+        (again ?? body.closest('.modal'))?.focus?.();
+      });
       mount(body,
         h('p.sala-invite__hint', 'Solo puedes invitar a quien tenga el juego abierto ahora.'),
         h('ul.sala-invite__list', rows.map((f) => {
@@ -231,10 +237,10 @@ function PrivateLobby(env) {
       count: Segmented({ options: counts.map((n) => ({ value: n, label: String(n) })), value: cfg.questionCount, label: 'Número de preguntas', size: 'sm', fill: true, onChange: (v) => send({ questionCount: v }) }),
       seconds: Segmented({ options: secs.map((n) => ({ value: n, label: `${n} s` })), value: cfg.seconds, label: 'Segundos por pregunta', size: 'sm', fill: true, onChange: (v) => send({ seconds: v }) }),
       difficulty: Segmented({ options: ['auto', 1, 2, 3].map((d) => ({ value: d, label: d === 'auto' ? 'Auto' : DIFF_NAME[d], icon: DifficultyIcon(d) })), value: cfg.difficulty, label: 'Dificultad', size: 'sm', fill: true, onChange: (v) => send({ difficulty: v }) }),
-      powerups: Switch({ checked: cfg.powerups, label: 'Comodines', sub: 'Cada uno usa los suyos', onChange: (v) => send({ powerups: v }) }),
-      teams: Switch({ checked: cfg.teams, label: 'Por equipos', sub: 'Se reparten al empezar', onChange: (v) => send({ teams: v }) }),
+      powerups: Switch({ checked: cfg.powerups, label: 'Comodines', ariaLabel: 'Comodines: cada uno usa los suyos', onChange: (v) => send({ powerups: v }) }),
+      teams: Switch({ checked: cfg.teams, label: 'Por equipos', ariaLabel: 'Por equipos: se reparten al empezar', onChange: (v) => send({ teams: v }) }),
       teamCount: Segmented({ options: teamCounts.map((n) => ({ value: n, label: `${n} equipos` })), value: cfg.teamCount, label: 'Número de equipos', size: 'sm', fill: true, onChange: (v) => send({ teamCount: v }) }),
-      emotes: Switch({ checked: cfg.emotes, label: 'Emoticonos y frases', onChange: (v) => send({ emotes: v }) }),
+      emotes: Switch({ checked: cfg.emotes, label: 'Emotes y frases', ariaLabel: 'Emoticonos y frases rápidas', onChange: (v) => send({ emotes: v }) }),
     };
     e.teamRow = h('div.sala-field.sala-field--sub', e.teamCount);
     e.el = h('div.sala-config__form',

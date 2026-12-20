@@ -8,7 +8,7 @@
 
 /* ---------- aviso de reconexión ---------- */
 .sala-banner {
-  position: fixed; z-index: var(--z-toast); top: calc(.6rem + var(--safe-t, 0px)); left: 50%; transform: translateX(-50%);
+  position: fixed; z-index: var(--z-toast); top: calc(6.9rem + var(--safe-t, 0px));   /* bajo el marcador: no tapa el reloj */ left: 50%; transform: translateX(-50%);
   display: flex; align-items: center; gap: .6rem; max-width: calc(100vw - 1.5rem); padding: .55rem 1.1rem .55rem .8rem; border-radius: var(--r-pill);
   background: var(--surface-solid); box-shadow: inset 0 0 0 2px var(--warn), var(--sh-2); color: var(--text); font: 700 var(--fs-sm)/1.25 var(--font-body);
 }
@@ -99,13 +99,16 @@
 .sala-pack:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .sala-pack__art { flex: none; width: 2.3rem; height: 2.3rem; filter: saturate(.25) brightness(.8); transition: filter var(--t-med); }
 .sala-pack__art > svg { width: 100%; height: 100%; }
-.sala-pack__name { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; min-width: 0; overflow-wrap: anywhere; }
+.sala-pack__name { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; min-width: 0; overflow-wrap: break-word; }
 .sala-pack__own { position: absolute; top: -.3rem; left: .3rem; padding: 0 .4rem; border-radius: var(--r-pill); background: var(--info); color: #06283A; font: 800 .62rem/1.5 var(--font-body); text-transform: uppercase; letter-spacing: .05em; }
 .sala-pack__check { position: absolute; right: .4rem; top: 50%; display: grid; place-items: center; width: 1.2rem; height: 1.2rem; margin-top: -.6rem; border-radius: 50%; background: var(--surface-solid); box-shadow: inset 0 0 0 1.5px var(--line-strong); color: transparent; font-size: .8rem; }
 .sala-pack[aria-pressed='true'] { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 2px var(--ok); }
 .sala-pack[aria-pressed='true'] .sala-pack__art { filter: none; }
 .sala-pack[aria-pressed='true'] .sala-pack__check { background: var(--ok); color: var(--ok-ink); box-shadow: none; }
-.sala-switches { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .5rem var(--sp-3); }
+.sala-switches { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.6rem, 1fr)); gap: .5rem var(--sp-3); }
+.sala-switches .switch { min-width: 0; }
+.sala-switches .switch__label { font-size: var(--fs-sm); line-height: 1.15; }
+.sala-packs { grid-template-columns: repeat(auto-fit, minmax(8.4rem, 1fr)); }
 .sala-field--sub { margin-top: -.3rem; }
 .sala-summary { display: flex; flex-direction: column; gap: .55rem; list-style: none; margin: 0; padding: 0; font: 700 var(--fs-md)/1.3 var(--font-body); }
 .sala-summary > li { display: flex; align-items: center; gap: .6rem; min-width: 0; }
@@ -123,16 +126,21 @@
   position: sticky; bottom: 0; z-index: var(--z-sticky); display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3) var(--sp-4); flex-wrap: wrap;
   margin: auto calc(var(--gutter) * -1) 0; padding: .7rem var(--gutter) calc(.7rem + var(--safe-b, 0px));
 }
-.sala-foot::before { content: ''; position: absolute; inset: 0 -100vw; z-index: -1; background: var(--bg-deep); opacity: .94; mask-image: linear-gradient(180deg, transparent, #000 30%); -webkit-mask-image: linear-gradient(180deg, transparent, #000 30%); }
+.sala-foot::before { content: ''; position: absolute; inset: 0 -100vw; z-index: -1; background: var(--bg-deep); opacity: .94; mask-image: linear-gradient(180deg, transparent, #000 1.1rem); -webkit-mask-image: linear-gradient(180deg, transparent, #000 1.1rem); }
 .sala-foot__go { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-3); margin-left: auto; min-width: 0; flex: 1 1 18rem; }
 .sala-foot__status { min-width: 0; color: var(--text-dim); font: 700 var(--fs-sm)/1.3 var(--font-body); text-align: right; }
 .sala-foot__main { flex: none; min-width: min(100%, 14.5rem); }
 .sala-foot__main.is-on { filter: saturate(.75); }
-@media (max-width: 39.99rem) {
-  .sala-foot { justify-content: center; }
-  .sala-foot__go { flex-direction: column; align-items: stretch; flex-basis: 100%; gap: .4rem; }
-  .sala-foot__status { text-align: center; order: -1; }
-  .sala-foot__main { width: 100%; }
+@media (max-width: 39.99rem) {   /* estrecho: estado arriba; debajo, emotes (un botón) + acción principal en una fila */
+  .sala-foot { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .35rem .5rem; padding-top: 1rem; }
+  .sala-foot__go { display: contents; }
+  .sala-foot__status { grid-column: 1 / -1; grid-row: 1; text-align: center; }
+  .sala-foot__status:empty { display: none; }
+  .sala-foot > .sala-tray { grid-column: 1; grid-row: 2; }
+  .sala-foot__main, .sala-final__actions { grid-column: 2; grid-row: 2; width: 100%; min-width: 0; }
+  .sala-foot > .sala-tray[hidden] ~ .sala-foot__go > .sala-foot__main { grid-column: 1 / -1; }
+  .sala-foot .sala-tray__toggle .btn__label, .sala-foot .sala-tray__toggle .btn__label + .btn__icon { display: none; }
+  .sala-foot .sala-tray__toggle { min-width: 3.1rem; min-height: 3.1rem; padding-inline: .6rem; }
 }
 
 /* --- invitar amigos (modal) --- */
@@ -175,6 +183,11 @@
 }
 .sala-tray__body[hidden] { display: none; }
 .sala-tray--compact .sala-tray__body { left: auto; right: 0; transform-origin: 90% 100%; }
+/* en partida: el desplegable no debe tapar las respuestas → se abre hacia la izquierda y hacia abajo, ancho y bajito */
+@media (min-width: 48rem) {
+  .sala-tray--compact .sala-tray__body { top: -.2rem; bottom: auto; right: calc(100% + .7rem); width: min(35rem, 62vw); transform-origin: 100% 20%; }
+  .sala-tray--compact .sala-tray__emotes { flex-wrap: nowrap; justify-content: space-between; }
+}
 .sala-tray--bar .sala-tray__body .sala-tray__emotes { display: none; }
 .sala-tray--bar .sala-tray__toggle .btn__face > .btn__icon:first-child { display: none; }   /* el emoji del botón solo en estrecho (allí abre también los emoticonos) */
 @media (max-width: 47.99rem) { .sala-tray--bar .sala-tray__toggle .btn__face > .btn__icon:first-child { display: inline-grid; font-size: 1.25em; } }
@@ -237,8 +250,7 @@
 .sala-game.is-waiting .gplay__col > *, .sala-game.is-waiting .gplay__side { visibility: hidden; }
 .sala-play { display: flex; flex-direction: column; gap: clamp(1.15rem, .5rem + 1.9vh, 2rem); min-width: 0; }
 .sala-play[hidden], .sala-board[hidden] { display: none; }
-.sala-game.is-board .sala-rankbox { visibility: hidden; }
-@media (max-width: 77.99rem) { .sala-game.is-board .sala-rankbox { display: none; } }
+.sala-game.is-board .sala-rankbox { display: none !important; }
 .sala-answers > [hidden] { display: none; }
 .sala-game .gplay__bottom { gap: var(--sp-3) var(--sp-4); }
 .sala-statusbox { flex: 1 1 14rem; display: flex; flex-direction: column; align-items: center; gap: .35rem; min-width: 0; text-align: center; }
@@ -255,7 +267,8 @@
 
 /* --- clasificación en vivo: tira horizontal (pantallas estrechas) / columna a la derecha (≥ 78rem) --- */
 .sala-rankbox { min-width: 0; }
-.sala-rankbox__title, .sala-rankbox__team { display: none; }
+.sala-rankbox__title, .sala-rankbox__team[hidden] { display: none; }
+.sala-rankbox__team { width: max-content; max-width: 100%; margin: 0 auto .35rem; padding: .05rem .65rem; border-radius: var(--r-pill); background: var(--c, var(--accent)); color: #06122E; font: 800 var(--fs-2xs)/1.6 var(--font-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sala-rankbox__count { margin-top: .3rem; text-align: center; color: var(--text-dim); font: 700 var(--fs-xs)/1.3 var(--font-body); }
 .sala-rank { list-style: none; margin: 0; padding: 0; }
 .sala-rank--side { display: flex; gap: .45rem; justify-content: center; overflow-x: auto; padding: .15rem .1rem .3rem; scrollbar-width: none; }
@@ -294,32 +307,30 @@
 .sala-rank--side .sala-rank__mark .sala-rank__ok { display: none; }
 .sala-rank--side .sala-rank__score { font-size: var(--fs-sm); }
 
-/* 78–100rem: columna mínima (avatar + puntos) a la derecha de la pregunta, que sigue centrada */
-@media (min-width: 78rem) {
-  .sala-game .gplay__col { position: relative; }
-  .sala-rankbox { position: absolute; z-index: 1; top: .2rem; left: calc(100% + .9rem); display: flex; flex-direction: column; gap: .5rem; }
-  .sala-rank--side { flex-direction: column; align-items: flex-start; justify-content: flex-start; overflow: visible; padding: 0; gap: .6rem; }
-  .sala-rankbox__count { max-width: 7rem; text-align: left; }
-}
-/* ≥ 100rem: panel completo con nombres */
-@media (min-width: 100rem) {
-  .sala-rankbox { width: 14rem; padding: .7rem .6rem; border-radius: var(--r-xl); background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line), var(--sh-2); }
-  .sala-rankbox__title { display: flex; align-items: center; gap: .4rem; padding-inline: .3rem; font: 600 var(--fs-md)/1.2 var(--font-display); }
-  .sala-rankbox__team:not([hidden]) { display: block; align-self: flex-start; margin-left: .3rem; padding: .05rem .6rem; border-radius: var(--r-pill); background: var(--c, var(--accent)); color: #06122E; font: 800 var(--fs-2xs)/1.6 var(--font-body); }
-  .sala-rankbox__count { max-width: none; text-align: center; }
-  .sala-rank--side { align-items: stretch; gap: .4rem; }
-  .sala-rank--side .sala-rank__row { flex: 0 0 auto; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: 'place avatar who score' 'place avatar mark score'; column-gap: .4rem; row-gap: 0; padding: .3rem .6rem .3rem .35rem; border-radius: var(--r-lg); min-height: 3.1rem; background: var(--surface-sunk); }
-  .sala-rank--side .sala-rank__row.is-me { background: var(--surface-2); }
-  .sala-rank--side .sala-rank__place { position: static; grid-area: place; box-shadow: none; width: 1.35rem; height: 1.35rem; }
-  .sala-rank--side .sala-rank__avatar { grid-area: avatar; }
-  .sala-rank--side .sala-rank__who { display: flex; grid-area: who; align-self: end; }
-  .sala-rank--side .sala-rank__mark { position: static; grid-area: mark; align-self: start; justify-self: start; }
-  .sala-rank--side .sala-rank__mark .sala-rank__ok { display: grid; }
-  .sala-rank--side .sala-rank__gain { display: block; grid-area: mark; justify-self: end; align-self: center; }
-  .sala-rank--side .sala-rank__gain:empty { display: none; }
-  .sala-rank--side .sala-rank__score { grid-area: score; font-size: var(--fs-md); }
-  .sala-rank--side .sala-rank__row:not(:has(.sala-rank__mark > *)) .sala-rank__who { grid-row: 1 / 3; align-self: center; }
-}
+/* data-rank lo pone juego.js midiendo el hueco REAL a la derecha de la columna (vale con texto grande y cualquier zoom):
+   'mini' = columna mínima (avatar + puntos) a la derecha de la pregunta, que sigue centrada */
+.sala-game[data-rank='mini'] .gplay__col, .sala-game[data-rank='panel'] .gplay__col { position: relative; }
+.sala-game[data-rank='mini'] .sala-rankbox, .sala-game[data-rank='panel'] .sala-rankbox { position: absolute; z-index: 1; top: .2rem; left: calc(100% + .9rem); display: flex; flex-direction: column; gap: .5rem; }
+.sala-game[data-rank='mini'] .sala-rank--side, .sala-game[data-rank='panel'] .sala-rank--side { flex-direction: column; align-items: flex-start; justify-content: flex-start; overflow: visible; padding: 0; gap: .6rem; }
+.sala-game[data-rank='mini'] .sala-rankbox__count, .sala-game[data-rank='panel'] .sala-rankbox__count { max-width: 7rem; text-align: left; }
+.sala-game[data-rank='mini'] .sala-rankbox__team, .sala-game[data-rank='panel'] .sala-rankbox__team { margin: 0; max-width: 9rem; }
+/* 'panel' = panel completo con nombres */
+.sala-game[data-rank='panel'] .sala-rankbox { width: 14rem; padding: .7rem .6rem; border-radius: var(--r-xl); background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line), var(--sh-2); }
+.sala-game[data-rank='panel'] .sala-rankbox__title { display: flex; align-items: center; gap: .4rem; padding-inline: .3rem; font: 600 var(--fs-md)/1.2 var(--font-display); }
+.sala-game[data-rank='panel'] .sala-rankbox__team { align-self: flex-start; margin-left: .3rem; max-width: 100%; }
+.sala-game[data-rank='panel'] .sala-rankbox__count { max-width: none; text-align: center; }
+.sala-game[data-rank='panel'] .sala-rank--side { align-items: stretch; gap: .4rem; }
+.sala-game[data-rank='panel'] .sala-rank--side .sala-rank__row { flex: 0 0 auto; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: 'place avatar who score' 'place avatar mark score'; column-gap: .4rem; row-gap: 0; padding: .3rem .6rem .3rem .35rem; border-radius: var(--r-lg); min-height: 3.1rem; background: var(--surface-sunk); }
+.sala-game[data-rank='panel'] .sala-rank--side .sala-rank__row.is-me { background: var(--surface-2); }
+.sala-game[data-rank='panel'] .sala-rank--side .sala-rank__place { position: static; grid-area: place; box-shadow: none; width: 1.35rem; height: 1.35rem; }
+.sala-game[data-rank='panel'] .sala-rank--side .sala-rank__avatar { grid-area: avatar; }
+.sala-game[data-rank='panel'] .sala-rank--side .sala-rank__who { display: flex; grid-area: who; align-self: end; }
+.sala-game[data-rank='panel'] .sala-rank--side .sala-rank__mark { position: static; grid-area: mark; align-self: start; justify-self: start; }
+.sala-game[data-rank='panel'] .sala-rank--side .sala-rank__mark .sala-rank__ok { display: grid; }
+.sala-game[data-rank='panel'] .sala-rank--side .sala-rank__gain { display: block; grid-area: mark; justify-self: end; align-self: center; }
+.sala-game[data-rank='panel'] .sala-rank--side .sala-rank__gain:empty { display: none; }
+.sala-game[data-rank='panel'] .sala-rank--side .sala-rank__score { grid-area: score; font-size: var(--fs-md); }
+.sala-game[data-rank='panel'] .sala-rank--side .sala-rank__row:not(:has(.sala-rank__mark > *)) .sala-rank__who { grid-row: 1 / 3; align-self: center; }
 
 /* --- clasificación entre preguntas --- */
 .sala-board { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); width: 100%; max-width: 36rem; margin-inline: auto; padding: var(--sp-4) var(--sp-4) var(--sp-5); border-radius: var(--r-2xl); background: var(--surface); box-shadow: inset 0 0 0 2px var(--line), var(--sh-3); }
@@ -400,39 +411,19 @@
   .sala-final__actions { justify-content: stretch; }
   .sala-final__actions .btn { flex: 1 1 9rem; }
 }
-@media (max-width: 33.99rem) {   /* móvil: todo el pie en una fila (emotes · salir · acción) */
-  .sala-foot--final { flex-wrap: nowrap; gap: .5rem; }
-  .sala-foot--final .sala-foot__go { flex: 1 1 auto; flex-basis: auto; gap: .3rem; }
-  .sala-foot--final .sala-foot__status:empty { display: none; }
-  .sala-foot--final .sala-tray__toggle .btn__label, .sala-foot--final .sala-tray__toggle .btn__label + .btn__icon { display: none; }
-  .sala-foot--final .sala-tray__toggle { min-width: 3rem; min-height: 3rem; padding-inline: .6rem; }
+@media (max-width: 39.99rem) {
   .sala-final__actions { flex-wrap: nowrap; gap: .5rem; }
   .sala-final__actions .btn { flex: 1 1 auto; min-width: 0; padding-inline: .7rem; font-size: var(--fs-md); white-space: nowrap; }
-  .sala-final__actions .btn[data-act='salir'] { flex: 0 1 auto; }
+  .sala-final__actions .btn[data-act='salir']:not(:only-child) { flex: 0 1 auto; }
 }
-
-/* --- repaso --- */
-.sala-review__list { display: flex; flex-direction: column; gap: .5rem; list-style: none; margin: 0; padding: 0; }
-.sala-review__item { border-radius: var(--r-lg); background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); }
-.sala-review__item > summary { display: flex; align-items: center; gap: .6rem; min-height: 3.2rem; padding: .4rem .8rem .4rem .55rem; cursor: pointer; list-style: none; border-radius: inherit; }
-.sala-review__item > summary::-webkit-details-marker { display: none; }
-.sala-review__item > summary:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.sala-review__n { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--surface-solid); box-shadow: inset 0 0 0 1.5px var(--line-strong); font: 700 var(--fs-sm)/1 var(--font-display); }
-.sala-review__item.is-ok .sala-review__n { background: var(--ok); color: var(--ok-ink); box-shadow: none; }
-.sala-review__item.is-bad .sala-review__n { background: var(--ans-a); color: #fff; box-shadow: none; }
-.sala-review__planet { flex: none; width: 1.9rem; height: 1.9rem; }
-.sala-review__planet > svg { width: 100%; height: 100%; }
-.sala-review__q { flex: 1 1 auto; min-width: 0; font: 700 var(--fs-md)/1.3 var(--font-body); }
-.sala-review__more { flex: none; color: var(--text-dim); transition: transform var(--t-med) var(--e-out); }
-.sala-review__item[open] .sala-review__more { transform: rotate(180deg); }
-.sala-review__body { display: flex; flex-direction: column; gap: .35rem; padding: 0 .9rem .8rem 3.15rem; font: 700 var(--fs-sm)/1.45 var(--font-body); }
-.sala-review__right { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; color: var(--ok-hi); }
-.sala-review__right b, .sala-review__yours b { font-weight: 800; color: var(--text-dim); }
-.sala-review__yours, .sala-review__why { color: var(--text-dim); }
-.sala-review__why { color: var(--text); }
 @media (max-width: 39.99rem) { .sala-review__body { padding-left: .9rem; } }
 
 /* ---------- accesibilidad ---------- */
 .high-contrast .sala-foot::before { opacity: 1; }
 .high-contrast .sala-seat, .high-contrast .sala-rank__row, .high-contrast .sala-pack { box-shadow: inset 0 0 0 2px var(--line-strong); }
 .reduce-motion .sala-banner__spin { animation: none; }
+
+/* --- texto grande / dislexia: todo ocupa más → la bandeja de emotes se recoge en su botón para que el pie no crezca a dos filas --- */
+.large-text .sala-tray--bar > .sala-tray__emotes, .dyslexia .sala-tray--bar > .sala-tray__emotes { display: none; }
+.large-text .sala-tray--bar .sala-tray__body .sala-tray__emotes, .dyslexia .sala-tray--bar .sala-tray__body .sala-tray__emotes { display: flex; }
+.large-text .sala-tray--bar .sala-tray__toggle .btn__face > .btn__icon:first-child, .dyslexia .sala-tray--bar .sala-tray__toggle .btn__face > .btn__icon:first-child { display: inline-grid; font-size: 1.25em; }

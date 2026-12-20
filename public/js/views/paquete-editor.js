@@ -150,9 +150,9 @@ export default async function paqueteEditor(ctx) {
       toast('Hemos recuperado lo que estabas escribiendo.', { type: 'info', id: 'pqe-recuperado' });
     } else {
       clearStored();
-      selected = pack.questions.length && !ctx.query.nuevo ? pack.questions[0].id : 'new';
+      selected = pack.questions.length ? pack.questions[0].id : 'new';      // (?nuevo=1 llega con el paquete recién creado, que está vacío)
       loadSelected();
-      if (!pack.questions.length || ctx.query.nuevo) showPane('form', { focus: false });
+      if (!pack.questions.length) showPane('form', { focus: false });
     }
     refresh();
 

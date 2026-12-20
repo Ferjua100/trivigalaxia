@@ -38,6 +38,8 @@ export function createTrial(ctx, { pack, questions, count = 5, onExit }) {
   const tag = Chip({ icon: 'info', label: 'Prueba · sin premios', variant: 'info' });
   tag.classList.add('pq-trial__tag');
   const hud = GameHud({ left: [exitBtn, progress], center: ring, right: [combo, score] });
+  const doneMark = h('div.pq-trial__done', { 'aria-hidden': 'true' }, glyph('check')); doneMark.hidden = true;
+  ring.parentNode?.append(doneMark);                                   // al terminar ocupa el hueco del temporizador
 
   const cardData = (q) => ({ text: q.text, category: pack.name, categoryIcon: packArt(pack, { size: 30 }), difficulty: q.d });
   const card = QuestionCard({ text: '', onSpeak: () => { const q = cur(); if (q) ctx.tts.speakQuestion(q.text, q.options ?? ['Verdadero', 'Falso'], { force: true }); } });
@@ -96,6 +98,7 @@ export function createTrial(ctx, { pack, questions, count = 5, onExit }) {
       next.hidden = false;
       fx.popIn(next, { duration: 380 });
       next.focus({ preventScroll: true });
+      requestAnimationFrame(() => next.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }));   // en móvil la explicación puede empujarlo fuera
     } catch { /* la vista se cerró */ }
   }
 
@@ -118,13 +121,13 @@ export function createTrial(ctx, { pack, questions, count = 5, onExit }) {
     ctx.sfx.play(perfect ? 'win' : 'achievement');
     if (perfect) ctx.particles.confetti({ count: 80 });
     lumi.setMood(perfect ? 'celebrate' : 'happy');
-    card.hidden = true; answersHost.hidden = true; tag.parentNode.hidden = true; ring.style.visibility = 'hidden';
+    card.hidden = true; answersHost.hidden = true; tag.parentNode.hidden = true; ring.hidden = true; doneMark.hidden = false;
     const again = Button({ label: questions.length > count ? 'Probar con otras' : 'Repetir la prueba', icon: 'recargar', variant: 'secondary', onClick: () => begin(true) });
     const back = Button({ label: 'Volver al editor', icon: 'editar', variant: 'primary', attrs: { 'data-pq': 'trial-volver' }, onClick: () => exit() });
     summary.replaceChildren(
       h('div.pq-trial__end-head',
         h('h2.pq-trial__end-title', perfect ? '¡Prueba perfecta!' : '¡Prueba terminada!'),
-        h('p.pq-trial__end-sub', `${hits === 1 ? 'Se ha acertado 1' : `Se han acertado ${hits}`} de ${all}. Así verán tus preguntas los jugadores.`),
+        h('p.pq-trial__end-sub', `Has acertado ${hits} de ${all}. Así verán tus preguntas los jugadores.`),
         h('p.pq-trial__end-note', 'Era solo una prueba: no cuenta para premios ni clasificaciones.')),
       h('div.pq-trial__end-actions', again, back),
       h('ol.pq-trial__list', { aria: { label: 'Preguntas de la prueba' } }, results.map(({ q, ok }, i) => h('li', { class: ['pq-trial__item', ok ? 'is-ok' : 'is-bad'] },
@@ -132,6 +135,7 @@ export function createTrial(ctx, { pack, questions, count = 5, onExit }) {
         h('span.pq-trial__q', h('span.sr-only', ok ? 'Acertada: ' : 'Fallada: '), q.text),
         IconButton({ icon: 'editar', label: `Editar la pregunta ${i + 1}`, size: 'sm', onClick: () => exit({ editId: q.id }) })))));
     summary.hidden = false;
+    summary.closest('.pq-trial')?.classList.add('is-over');
     fx.stagger([...summary.children], { step: 70 });
     back.focus({ preventScroll: true });
   }
@@ -141,7 +145,8 @@ export function createTrial(ctx, { pack, questions, count = 5, onExit }) {
     n = 0; streak = 0; hits = 0; over = false; results.length = 0;
     progress.reset({ total: set.length, index: 0 });
     score.set(0, { animate: false }); combo.set(0, { sound: false });
-    ring.style.visibility = ''; summary.hidden = true; card.hidden = false; answersHost.hidden = false; tag.parentNode.hidden = false; next.hidden = true;
+    summary.closest('.pq-trial')?.classList.remove('is-over');
+    ring.hidden = false; doneMark.hidden = true; summary.hidden = true; card.hidden = false; answersHost.hidden = false; tag.parentNode.hidden = false; next.hidden = true;
     paintQuestion(animate);
     ring.start(DIFFICULTIES[cur().d].seconds * 1000);
     open = true;

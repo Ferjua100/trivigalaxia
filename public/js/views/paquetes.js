@@ -48,7 +48,8 @@ export default async function paquetes(ctx) {
   const head = ScreenHeader({ title: 'Mis paquetes', icon: 'editar', back: '/jugar', subtitle: 'Tus propias preguntas, para jugar con quien tú quieras', actions: [importBtn, createBtn], class: 'pq-head' });
   const main = h('div.pq__main', skeleton());
   const side = h('aside.pq__side', { aria: { label: 'Cómo funcionan los paquetes' } }, Skeleton({ variant: 'block', height: '8rem' }), Skeleton({ variant: 'block', height: '14rem' }));
-  const el = h('section.view--wide.pq', head, h('div.pq__grid', main, side), fileInput);
+  const grid = h('div.pq__grid', main, side);
+  const el = h('section.view--wide.pq', head, grid, fileInput);
 
   function skeleton() {
     return h('div.pq-cards', { aria: { busy: 'true', label: 'Cargando tus paquetes' } }, Array.from({ length: 3 }, () => Skeleton({ variant: 'block', height: '13.5rem' })));
@@ -64,12 +65,13 @@ export default async function paquetes(ctx) {
     if (!quiet && !D) main.replaceChildren(skeleton());
     try {
       D = await api.get('/custom-packs', { signal: ctx.signal });
+      grid.classList.remove('is-solo');
       paint();
     } catch (e) {
       if (isAbort(e)) return;
       if (D) { toast.error(errorText(ctx, e)); return; }
       importBtn.hidden = true; createBtn.hidden = true;
-      side.replaceChildren();
+      side.replaceChildren(); grid.classList.add('is-solo');
       main.replaceChildren(EmptyState({
         kind: e.isNetwork ? 'conexion' : 'error', title: 'No hemos podido cargar tus paquetes', text: errorText(ctx, e),
         action: Button({ label: 'Reintentar', icon: 'recargar', onClick: () => load() }),

@@ -89,6 +89,18 @@ export function GameScreen(env) {
     side: lumi.el, class: 'sala sala-game is-waiting',
   });
 
+  // La clasificación en vivo se coloca según el hueco REAL a la derecha de la columna de juego (en rem, así vale con
+  // «texto grande» y con cualquier zoom): panel con nombres · columna mínima · tira encima de la pregunta.
+  function fitRank() {
+    if (!layout.isConnected) return;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const free = (layout.getBoundingClientRect().right - layout.col.getBoundingClientRect().right) / rem;
+    const tier = free >= 15.6 ? 'panel' : free >= 6.8 ? 'mini' : 'strip';
+    if (layout.dataset.rank !== tier) layout.dataset.rank = tier;
+  }
+  const rankObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(fitRank) : null;
+  rankObserver?.observe(layout);
+
   /* ================================================================ */
   /* cuenta atrás                                                      */
   /* ================================================================ */
@@ -241,6 +253,7 @@ export function GameScreen(env) {
     else if (you.answered) { text = `¡Respuesta enviada!${count}`; cls = 'is-sent'; }
     else if (sending) text = 'Enviando tu respuesta…';
     else if (timeUpLocal) text = '¡Tiempo! Vamos a ver la respuesta…';
+    else if (you.powerups?.double) { text = '¡Esta pregunta te vale el doble!'; cls = 'is-sent'; }
     else text = r.answeredCount > 0 && r.playerCount > 1 ? count.trim() : 'Elige una respuesta';
     status.textContent = text;
     status.className = `sala-status ${cls}`;
@@ -464,7 +477,7 @@ export function GameScreen(env) {
 
   return {
     el: layout, update,
-    onShow() { /* la cuenta atrás y la pregunta ya traen su propia entrada */ },
+    onShow() { fitRank(); /* la cuenta atrás y la pregunta ya traen su propia entrada */ },
     onEmote(msg) {
       const p = rc.room?.players.find((x) => x.id === msg.playerId);
       if (msg.playerId !== meId) sfx.play('emote');
@@ -483,6 +496,7 @@ export function GameScreen(env) {
       for (const t of timers) clearTimeout(t);
       if (cd) { clearInterval(cd.timer); cd.el.remove(); cd = null; }
       ring.stop(); ring.destroy?.();
+      rankObserver?.disconnect();
       lumi.destroy(); tray?.close?.();
       ctx.tts.cancel?.();
     },

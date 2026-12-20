@@ -28,7 +28,7 @@ export function QuestionList(ctx, { limits, onSelect, onNew, onReorder, onDuplic
 
   /* ---------- buscador y filtro ---------- */
   const search = h('input.pqe-search__input', { type: 'search', placeholder: 'Buscar en las preguntas', autocomplete: 'off', enterkeyhint: 'search', aria: { label: 'Buscar en las preguntas' } });
-  const clearBtn = h('button.pqe-search__clear', { type: 'button', aria: { label: 'Borrar la búsqueda' }, 'on:click': () => { search.value = ''; term = ''; paint(); search.focus(); } }, glyph('close'));
+  const clearBtn = h('button.pqe-search__clear', { type: 'button', aria: { label: 'Borrar la búsqueda' }, 'on:click': () => { search.value = ''; term = ''; clearBtn.hidden = true; paint(); search.focus(); } }, glyph('close'));
   clearBtn.hidden = true;
   search.addEventListener('input', () => { term = fold(search.value.trim()); clearBtn.hidden = !search.value; paint(); });
   search.addEventListener('keydown', (e) => { if (e.key === 'Escape' && search.value) { e.stopPropagation(); clearBtn.click(); } });

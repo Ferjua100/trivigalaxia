@@ -15,6 +15,16 @@
 .partida-window { max-width: 17rem; }
 .partida .ghud .hearts { flex: none; }
 
+/* tableta con vidas (jefe, supervivencia): racha, corazones y puntos más recogidos para no pisar el reloj */
+@media (min-width: 40.01rem) and (max-width: 64rem) {
+  .partida-hud--lives .ghud__right { gap: .55rem; }
+  .partida-hud--lives .hearts { gap: .1rem; --size: 1.75rem; }
+  .partida-hud--lives .combo { height: 2.6rem; padding-right: 0; }
+  .partida-hud--lives .combo__flame { width: 1.9rem; height: 2.4rem; }
+  .partida-hud--lives .combo__label { display: none; }
+  .partida-hud--lives .combo__bonus { margin-left: .15rem; padding-inline: .32rem; }
+  .partida-hud--lives .score { padding-inline: .4rem .7rem; }
+}
 @media (max-width: 40rem) {
   /* con vidas hay una pieza más a la derecha: todo un punto más pequeño para que quepa en 390 px */
   .partida-hud--lives .ghud__right { gap: .3rem; }
@@ -239,3 +249,6 @@
 @media (max-width: 40rem) { .dyslexia .partida .powerup__name, .large-text .partida .powerup__name { font-size: .56rem; } }
 /* texto grande: la zona de juego se ensancha y Lumi ya no cabe al lado sin pisar las respuestas */
 @media (max-width: 110rem) { .large-text .partida .gplay__side { display: none; } }
+
+/* verdadero/falso corregido: la tecla de atajo no asoma por detrás de la marca */
+.partida .answer--tf.is-correct .answer__key, .partida .answer--tf.is-wrong .answer__key { visibility: hidden; }

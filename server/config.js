@@ -1,0 +1,96 @@
+// Configuración del servidor. Cada valor sale, por este orden, de: options de createServer() →
+// variables de entorno → valor por defecto. Las claves son las mismas en los tres sitios.
+import { fileURLToPath } from 'node:url';
+import { dirname, join, resolve } from 'node:path';
+
+export const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+const toInt = (value, fallback) => {
+  const n = Number.parseInt(value, 10);
+  return Number.isFinite(n) ? n : fallback;
+};
+const toList = (value) => (Array.isArray(value) ? value : String(value ?? '').split(',')).map((s) => String(s).trim()).filter(Boolean);
+
+/** 'trust proxy' de Express: false, true, nº de saltos o lista de subredes ('loopback, 10.0.0.0/8'). */
+function parseTrustProxy(value) {
+  if (value === undefined || value === null || value === '' || value === 'false' || value === false) return false;
+  if (value === 'true' || value === true) return true;
+  if (typeof value === 'number') return value;
+  return /^\d+$/.test(value) ? Number(value) : value;
+}
+
+/** Límites de frecuencia (ventana en ms, máximo de intentos). Se pueden ajustar con options.RATE_LIMIT_RULES. */
+export const DEFAULT_RATE_LIMIT_RULES = {
+  apiIp: { windowMs: 60_000, max: 3000 },       // global por IP (un colegio entero puede compartir IP)
+  apiUser: { windowMs: 60_000, max: 300 },      // global por usuario
+  registerIp: { windowMs: 3_600_000, max: 60 }, // registros por IP (una clase registrándose a la vez)
+  loginIp: { windowMs: 300_000, max: 100 },     // intentos de login por IP
+  loginUser: { windowMs: 600_000, max: 8 },     // fallos de login por apodo
+  recoverIp: { windowMs: 3_600_000, max: 30 },  // intentos de recuperación por IP
+  recoverUser: { windowMs: 3_600_000, max: 5 }, // fallos de recuperación por apodo
+  availableIp: { windowMs: 60_000, max: 60 },   // comprobaciones de apodo por IP
+  passwordUser: { windowMs: 3_600_000, max: 10 }, // cambios de contraseña por usuario
+};
+
+/**
+ * @typedef {object} Config
+ * @property {number} PORT             puerto HTTP (0 = aleatorio)
+ * @property {string} HOST             interfaz de escucha
+ * @property {string} DATA_DIR         carpeta del archivo SQLite (':memory:' para BD en memoria)
+ * @property {string} CONTENT_DIR      carpeta con packs.manifest.json y packs/
+ * @property {string} PUBLIC_DIR       carpeta de estáticos del cliente
+ * @property {string} SHARED_DIR       carpeta servida en /shared
+ * @property {'development'|'production'|'test'} NODE_ENV
+ * @property {boolean} isProduction
+ * @property {number} SESSION_DAYS     duración (deslizante) de la sesión
+ * @property {boolean|number|string} TRUST_PROXY
+ * @property {string[]} ADMIN_USERS    apodos normalizados con acceso a /api/admin
+ * @property {string[]} ALLOWED_ORIGINS orígenes extra admitidos (además del propio)
+ * @property {boolean} RATE_LIMITS     false desactiva todos los límites (tests)
+ * @property {typeof DEFAULT_RATE_LIMIT_RULES} RATE_LIMIT_RULES
+ * @property {number} SCRYPT_COST      parámetro N de scrypt (potencia de 2)
+ * @property {string} LOG_LEVEL        'debug' | 'info' | 'warn' | 'error' | 'silent'
+ * @property {boolean} COOKIE_SECURE   atributo Secure de la cookie de sesión
+ * @property {boolean} STRICT_LOAD     true = un módulo de servicios/rutas/tiempo real que falle al cargar tumba el arranque (por defecto solo en producción)
+ * @property {number} WS_HEARTBEAT_MS  intervalo del ping del WebSocket
+ * @property {{ services?: string, routes?: string, realtime?: string }} EXTRA_DIRS  carpetas adicionales de módulos (solo por options; para tests)
+ * @property {number} WS_MAX_PAYLOAD   tamaño máximo (bytes) de un mensaje WebSocket
+ */
+
+/**
+ * @param {Partial<Config>} [options]
+ * @param {NodeJS.ProcessEnv} [env]
+ * @returns {Config}
+ */
+export function loadConfig(options = {}, env = process.env) {
+  const pick = (key, fallback) => (options[key] !== undefined ? options[key] : env[key] !== undefined && env[key] !== '' ? env[key] : fallback);
+  const NODE_ENV = pick('NODE_ENV', 'development');
+  const isProduction = NODE_ENV === 'production';
+  const dataDir = pick('DATA_DIR', join(ROOT_DIR, 'data'));
+  const rateLimits = pick('RATE_LIMITS', true);
+  const cookieSecure = pick('COOKIE_SECURE', isProduction);
+  const toBool = (value) => !(value === false || value === 'false' || value === '0');
+  return {
+    PORT: toInt(pick('PORT', 3000), 3000),
+    HOST: pick('HOST', '0.0.0.0'),
+    DATA_DIR: dataDir === ':memory:' ? dataDir : resolve(dataDir),
+    CONTENT_DIR: resolve(pick('CONTENT_DIR', join(ROOT_DIR, 'content'))),
+    PUBLIC_DIR: resolve(pick('PUBLIC_DIR', join(ROOT_DIR, 'public'))),
+    SHARED_DIR: resolve(pick('SHARED_DIR', join(ROOT_DIR, 'shared'))),
+    NODE_ENV,
+    isProduction,
+    SESSION_DAYS: Math.max(1, toInt(pick('SESSION_DAYS', 30), 30)),
+    TRUST_PROXY: parseTrustProxy(pick('TRUST_PROXY', false)),
+    ADMIN_USERS: toList(pick('ADMIN_USERS', '')),
+    ALLOWED_ORIGINS: toList(pick('ALLOWED_ORIGINS', '')).map((o) => o.replace(/\/+$/, '').toLowerCase()),
+    RATE_LIMITS: toBool(rateLimits),
+    RATE_LIMIT_RULES: { ...DEFAULT_RATE_LIMIT_RULES, ...(options.RATE_LIMIT_RULES ?? {}) },
+    SCRYPT_COST: toInt(pick('SCRYPT_COST', 16384), 16384),
+    LOG_LEVEL: pick('LOG_LEVEL', NODE_ENV === 'test' ? 'silent' : 'info'),
+    COOKIE_SECURE: toBool(cookieSecure),
+    STRICT_LOAD: toBool(pick('STRICT_LOAD', isProduction)),
+    EXTRA_DIRS: { ...(options.EXTRA_DIRS ?? {}) },
+    WS_HEARTBEAT_MS: Math.max(50, toInt(pick('WS_HEARTBEAT_MS', 30_000), 30_000)),
+    WS_MAX_PAYLOAD: Math.max(256, toInt(pick('WS_MAX_PAYLOAD', 16 * 1024), 16 * 1024)),
+  };
+}

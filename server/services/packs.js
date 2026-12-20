@@ -1,0 +1,297 @@
+// Planetas (paquetes de preguntas oficiales): carga desde CONTENT_DIR, propiedad por usuario y
+// desbloqueos. Los paquetes se cargan UNA vez al arrancar y quedan en memoria, congelados.
+import { readFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { ADVENTURE, levelFromXp } from '../../shared/constants.js';
+import { validatePack } from '../../tools/validate-packs.mjs';
+import { errors } from '../lib/errors.js';
+import { gameDay } from '../lib/dates.js';
+import { emptyRewards, mergeRewards } from './rewards.js';
+
+export const UNLOCK_TYPES = Object.freeze(['free', 'coins', 'gems', 'level', 'stars', 'streak', 'achievement']);
+export const AUTO_UNLOCK_TYPES = Object.freeze(['level', 'stars', 'streak', 'achievement']);
+const PACK_ID_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const DIFFICULTY_IDS = [1, 2, 3];
+
+/**
+ * @typedef {object} Question  pregunta interna (¡contiene la respuesta! nunca se envía tal cual)
+ * @property {string} id
+ * @property {string} packId
+ * @property {1|2|3} d
+ * @property {'multiple'|'truefalse'} t
+ * @property {string} q
+ * @property {string[]} [o]        4 opciones (solo 'multiple')
+ * @property {number|boolean} a    índice correcto en `o`, o booleano
+ * @property {string} x            explicación
+ */
+
+/**
+ * @typedef {object} Pack
+ * @property {string} id
+ * @property {number} order
+ * @property {string} name
+ * @property {string} subject
+ * @property {string} description
+ * @property {string} emoji
+ * @property {string[]} colors
+ * @property {string} style
+ * @property {{ type: string, price?: number, value?: number|string }} unlock
+ * @property {Question[]} questions
+ * @property {Record<1|2|3, Question[]>} byDifficulty
+ * @property {Record<1|2|3, number>} questionCounts
+ */
+
+function validManifestEntry(entry) {
+  if (!entry || typeof entry !== 'object') return 'no es un objeto';
+  if (typeof entry.id !== 'string' || !PACK_ID_REGEX.test(entry.id) || entry.id.length > 40) return 'id no válido';
+  if (typeof entry.name !== 'string' || !entry.name.trim()) return 'falta "name"';
+  const unlock = entry.unlock;
+  if (!unlock || !UNLOCK_TYPES.includes(unlock.type)) return 'unlock.type no válido';
+  if (['coins', 'gems'].includes(unlock.type) && !(Number.isInteger(unlock.price) && unlock.price > 0)) return 'unlock.price no válido';
+  if (['level', 'stars', 'streak'].includes(unlock.type) && !(Number.isInteger(unlock.value) && unlock.value > 0)) return 'unlock.value no válido';
+  if (unlock.type === 'achievement' && (typeof unlock.value !== 'string' || !unlock.value)) return 'unlock.value no válido';
+  return null;
+}
+
+function deepFreeze(value) {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    Object.values(value).forEach(deepFreeze);
+  }
+  return value;
+}
+
+/**
+ * Lee manifiesto + paquetes de `contentDir`. Los que falten o no pasen validatePack se omiten con aviso.
+ * @returns {{ packs: Pack[], skipped: Array<{ id: string, reason: string }> }}
+ */
+export function loadPacks(contentDir, log = console) {
+  const skipped = [];
+  const skip = (id, reason) => { skipped.push({ id, reason }); log.warn(`planeta «${id}» omitido: ${reason}`); };
+  let manifest;
+  try {
+    manifest = JSON.parse(readFileSync(join(contentDir, 'packs.manifest.json'), 'utf8'));
+  } catch (err) {
+    log.warn(`no se ha podido leer el manifiesto de planetas en ${contentDir}: ${err.message}`);
+    return { packs: [], skipped };
+  }
+  const packs = [];
+  const seen = new Set();
+  for (const [index, entry] of (Array.isArray(manifest?.packs) ? manifest.packs : []).entries()) {
+    const id = typeof entry?.id === 'string' ? entry.id : `#${index}`;
+    const problem = validManifestEntry(entry);
+    if (problem) { skip(id, `manifiesto: ${problem}`); continue; }
+    if (seen.has(id)) { skip(id, 'id repetido en el manifiesto'); continue; }
+    seen.add(id);
+    const file = join(contentDir, 'packs', `${id}.json`);
+    if (!existsSync(file)) { skip(id, 'no existe su archivo de preguntas'); continue; }
+    let data;
+    try {
+      data = JSON.parse(readFileSync(file, 'utf8'));
+    } catch (err) {
+      skip(id, `JSON inválido (${err.message})`);
+      continue;
+    }
+    const { errors: problems } = validatePack(data, id);
+    if (problems.length) { skip(id, `${problems.length} errores de validación (p. ej. ${problems[0]})`); continue; }
+    const questions = data.questions.map((q) => ({ ...q, packId: id }));
+    const byDifficulty = Object.fromEntries(DIFFICULTY_IDS.map((d) => [d, questions.filter((q) => q.d === d)]));
+    packs.push(deepFreeze({
+      id,
+      order: Number.isFinite(entry.order) ? entry.order : index + 1,
+      name: entry.name,
+      subject: String(entry.subject ?? ''),
+      description: String(entry.description ?? ''),
+      emoji: String(entry.emoji ?? '🪐'),
+      colors: Array.isArray(entry.colors) ? entry.colors.map(String) : [],
+      style: String(entry.style ?? 'rings'),
+      unlock: { ...entry.unlock },
+      questions,
+      byDifficulty,
+      questionCounts: Object.fromEntries(DIFFICULTY_IDS.map((d) => [d, byDifficulty[d].length])),
+    }));
+  }
+  packs.sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
+  return { packs, skipped };
+}
+
+/**
+ * @param {{ db: import('better-sqlite3').Database, tx: Function, now: () => number, config: object, log: any, services: any }} ctx
+ */
+export default function createPacksService(ctx) {
+  const { db } = ctx;
+  const loaded = loadPacks(ctx.config.CONTENT_DIR, ctx.log);
+  /** @type {Map<string, Pack>} */
+  const byId = new Map(loaded.packs.map((p) => [p.id, p]));
+  const freeIds = loaded.packs.filter((p) => p.unlock.type === 'free').map((p) => p.id);
+  ctx.log.info(`planetas cargados: ${loaded.packs.length} (${loaded.packs.map((p) => p.id).join(', ') || 'ninguno'})`);
+
+  const sql = {
+    owned: db.prepare('SELECT pack_id AS id FROM owned_packs WHERE user_id = ?'),
+    owns: db.prepare('SELECT 1 FROM owned_packs WHERE user_id = ? AND pack_id = ?'),
+    add: db.prepare('INSERT INTO owned_packs (user_id, pack_id, source, acquired_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING'),
+    adventure: db.prepare(`SELECT pack_id AS packId, COALESCE(SUM(stars), 0) AS stars, COALESCE(SUM(stars >= 1), 0) AS levelsCleared,
+      COALESCE(MAX(CASE WHEN stars >= 1 THEN level END), 0) AS maxLevel FROM adventure_progress WHERE user_id = ? GROUP BY pack_id`),
+    trial: db.prepare('SELECT trial_pack_id AS packId FROM daily_state WHERE user_id = ? AND day = ?'),
+  };
+
+  /** Todos los planetas disponibles (cargados y válidos), en el orden del manifiesto. @returns {Pack[]} */
+  const list = () => loaded.packs;
+
+  /** Un planeta por id, o null si no existe o no se pudo cargar. @returns {Pack|null} */
+  const get = (packId) => byId.get(packId) ?? null;
+
+  /** Como get() pero lanza 'not_found'. @returns {Pack} */
+  function getOrThrow(packId) {
+    const pack = byId.get(packId);
+    if (!pack) throw errors.notFound('Ese planeta no existe.');
+    return pack;
+  }
+
+  /** Metadatos públicos de un planeta (sin preguntas). */
+  function toPublic(pack) {
+    const { id, order, name, subject, description, emoji, colors, style, unlock, questionCounts } = pack;
+    return { id, order, name, subject, description, emoji, colors, style, unlock, questionCounts };
+  }
+
+  /**
+   * ids de los planetas del usuario (solo planetas cargados). Los 'free' son siempre suyos.
+   * @returns {string[]} en el orden del manifiesto
+   */
+  function ownedIds(userId) {
+    const owned = new Set(freeIds);
+    for (const row of sql.owned.all(userId)) if (byId.has(row.id)) owned.add(row.id);
+    return loaded.packs.filter((p) => owned.has(p.id)).map((p) => p.id);
+  }
+
+  /** ¿El planeta es del usuario? (los gratuitos siempre). */
+  function owns(userId, packId) {
+    const pack = byId.get(packId);
+    if (!pack) return false;
+    return pack.unlock.type === 'free' || Boolean(sql.owns.get(userId, packId));
+  }
+
+  /**
+   * Marca un planeta como propio SIN emitir eventos (operación de bajo nivel).
+   * Para dárselo a un jugador usa rewards.grant(userId, { packs: [id] }), que emite 'pack_owned'.
+   * @returns {boolean} true si es nuevo; false si ya lo tenía. Lanza 'not_found' si el planeta no existe.
+   */
+  function addOwned(userId, packId, source = 'grant') {
+    const pack = getOrThrow(packId);
+    const inserted = sql.add.run(userId, packId, String(source), ctx.now()).changes > 0;
+    // Un planeta gratuito ya contaba como propio: no es «nuevo» aunque se cree la fila.
+    return inserted && pack.unlock.type !== 'free';
+  }
+
+  /**
+   * Datos del usuario necesarios para calcular desbloqueos; calcúlalo una vez si vas a recorrer muchos planetas.
+   * @returns {{ user: object, level: number, stars: number, streak: number, achievements: Set<string>, owned: Set<string> }}
+   */
+  function unlockContext(user) {
+    const { progression } = ctx.services;
+    return {
+      user,
+      level: levelFromXp(user.xp).level,
+      stars: progression.totalStars(user.id),
+      streak: Math.max(user.loginStreak, user.bestLoginStreak),
+      achievements: progression.achievementIds(user.id),
+      owned: new Set(ownedIds(user.id)),
+    };
+  }
+
+  /**
+   * Progreso hacia el desbloqueo de un planeta, con forma uniforme para cualquier tipo:
+   *   { type, owned, current, target, done, price?, value? }
+   * - free:        current = target = 1, done = true
+   * - coins/gems:  current = saldo del jugador, target = price, done = le llega para comprarlo
+   * - level:       current = nivel, target = value
+   * - stars:       current = estrellas de Aventura, target = value
+   * - streak:      current = mejor racha de días, target = value
+   * - achievement: current = 0|1, target = 1, value = id del logro
+   * `done` significa «cumple el requisito» (en coins/gems todavía hay que comprarlo).
+   * @param {object} user  User interno
+   * @param {Pack} pack
+   * @param {ReturnType<typeof unlockContext>} [context] opcional, para no recalcular
+   */
+  function unlockProgress(user, pack, context = unlockContext(user)) {
+    const { unlock } = pack;
+    const base = { type: unlock.type, owned: context.owned.has(pack.id) };
+    const progress = (current, target, extra = {}) => ({ ...base, current: Math.min(current, target), target, done: current >= target, ...extra });
+    switch (unlock.type) {
+      case 'free': return progress(1, 1);
+      case 'coins': return { ...base, current: user.coins, target: unlock.price, done: user.coins >= unlock.price, price: unlock.price };
+      case 'gems': return { ...base, current: user.gems, target: unlock.price, done: user.gems >= unlock.price, price: unlock.price };
+      case 'level': return progress(context.level, unlock.value, { value: unlock.value });
+      case 'stars': return progress(context.stars, unlock.value, { value: unlock.value });
+      case 'streak': return progress(context.streak, unlock.value, { value: unlock.value });
+      case 'achievement': return progress(context.achievements.has(unlock.value) ? 1 : 0, 1, { value: unlock.value });
+      default: return { ...base, current: 0, target: 1, done: false };
+    }
+  }
+
+  /**
+   * Concede los planetas de desbloqueo automático (level/stars/streak/achievement) cuyo requisito
+   * ya se cumple. Idempotente. Emite 'pack_owned' por cada uno (vía rewards.grant).
+   * @returns {import('./rewards.js').Rewards} rewards con `packs` = ids recién concedidos (+ lo de los oyentes)
+   */
+  function checkAutoUnlocks(userId) {
+    const { users, rewards } = ctx.services;
+    return ctx.tx(() => {
+      const user = users.getById(userId);
+      if (!user) return emptyRewards();
+      const context = unlockContext(user);
+      let out = emptyRewards();
+      for (const pack of loaded.packs) {
+        if (!AUTO_UNLOCK_TYPES.includes(pack.unlock.type) || context.owned.has(pack.id)) continue;
+        if (!unlockProgress(user, pack, context).done) continue;
+        out = mergeRewards(out, rewards.grant(userId, { packs: [pack.id] }, { reason: pack.unlock.type }));
+      }
+      return out;
+    });
+  }
+
+  /**
+   * Progreso de Aventura por planeta: Map packId → { stars, levelsCleared, maxLevel }.
+   * maxLevel = nivel más alto superado (≥ 1★); el jefe es el nivel ADVENTURE.levelsPerPlanet.
+   */
+  function adventureSummary(userId) {
+    return new Map(sql.adventure.all(userId).map((row) => [row.packId, { stars: row.stars, levelsCleared: row.levelsCleared, maxLevel: row.maxLevel }]));
+  }
+
+  /**
+   * Lista de planetas con el estado del usuario (lo que devuelve GET /api/packs).
+   * @param {object} user User interno
+   */
+  function listForUser(user) {
+    const context = unlockContext(user);
+    const adventure = adventureSummary(user.id);
+    const maxStars = ADVENTURE.levelsPerPlanet * 3;
+    return loaded.packs.map((pack) => {
+      const progress = adventure.get(pack.id) ?? { stars: 0, levelsCleared: 0, maxLevel: 0 };
+      return {
+        ...toPublic(pack),
+        owned: context.owned.has(pack.id),
+        unlockProgress: unlockProgress(user, pack, context),
+        adventure: {
+          stars: progress.stars,
+          maxStars,
+          levelsCleared: progress.levelsCleared,
+          levels: ADVENTURE.levelsPerPlanet,
+          bossBeaten: progress.maxLevel >= ADVENTURE.levelsPerPlanet,
+        },
+      };
+    });
+  }
+
+  /** Planeta usado hoy en la «prueba del día» (null si aún no se ha usado). */
+  const trialPackToday = (userId) => sql.trial.get(userId, gameDay(ctx.now()))?.packId ?? null;
+
+  return {
+    list, get, getOrThrow, toPublic, ownedIds, owns, addOwned, unlockContext, unlockProgress, checkAutoUnlocks,
+    adventureSummary, listForUser, trialPackToday,
+    /** ids de los planetas gratuitos cargados. */
+    freeIds: () => [...freeIds],
+    /** Planetas del manifiesto que no se pudieron cargar: [{ id, reason }]. */
+    skipped: () => loaded.skipped,
+  };
+}

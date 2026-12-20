@@ -1,0 +1,208 @@
+// Arranque de TriviGalaxia: HTTP (estáticos + /shared + /api) y WebSocket (/ws) en un solo proceso.
+//   import { createServer } from './server/index.js';
+//   const srv = await createServer({ PORT: 0, DATA_DIR: '/tmp/x' });   // options pisa a las variables de entorno
+//   const { port, url } = await srv.listen();
+//   ... await srv.close();
+// Ejecutado directamente (`node server/index.js`) arranca con la configuración del entorno.
+import http from 'node:http';
+import { existsSync, realpathSync } from 'node:fs';
+import { join, extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import express from 'express';
+import compression from 'compression';
+import { createContext, closeContext } from './lib/context.js';
+import { errors, isAppError, toErrorResponse } from './lib/errors.js';
+import { toIso } from './lib/dates.js';
+import { requestHost } from './auth/middleware.js';
+import { createApiRouter } from './routes/index.js';
+import { WS_PATH } from './realtime/gateway.js';
+
+const JSON_LIMIT = '100kb';
+const REVALIDATE = 'no-cache'; // se puede guardar, pero SIEMPRE se revalida (ETag): nunca una versión vieja
+const REVALIDATED_EXTENSIONS = new Set(['.html', '.js', '.mjs', '.css', '.json', '.webmanifest', '.map']);
+const FONT_EXTENSIONS = new Set(['.woff2', '.woff', '.ttf', '.otf']);
+const SAFE_HOST = /^[a-z0-9.\-:[\]]{1,255}$/i;
+
+/** Política de caché de los estáticos según su extensión. */
+export function cacheControlFor(filePath, isProduction) {
+  const ext = extname(filePath).toLowerCase();
+  // El código del cliente no lleva hash en el nombre: revalidar siempre evita versiones viejas rotas.
+  if (!isProduction || REVALIDATED_EXTENSIONS.has(ext)) return REVALIDATE;
+  if (FONT_EXTENSIONS.has(ext)) return 'public, max-age=2592000';
+  return 'public, max-age=86400';
+}
+
+/**
+ * Cabeceras de seguridad + CSP estricta: sin scripts inline ni de terceros; permite módulos ES propios,
+ * WebAudio y canvas (no necesitan permisos), SVG inline, imágenes y fuentes propias o data:, y
+ * WebSocket solo contra el mismo host.
+ */
+function securityHeaders(config) {
+  const base = [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'", // estilos en línea de los SVG y de las plantillas del cliente
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    "media-src 'self' data: blob:",
+    "worker-src 'self'",
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ];
+  return (req, res, next) => {
+    const host = requestHost(req, config);
+    // 'self' no cubre ws:/wss: en todos los navegadores: se añade el propio host de forma explícita.
+    const sockets = SAFE_HOST.test(host) ? ` ws://${host} wss://${host}` : '';
+    res.set({
+      'Content-Security-Policy': [...base, `connect-src 'self'${sockets}`].join('; '),
+      'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'DENY',
+      'Referrer-Policy': 'no-referrer',
+      'Cross-Origin-Opener-Policy': 'same-origin',
+      'Cross-Origin-Resource-Policy': 'same-origin',
+      'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()',
+    });
+    if (config.isProduction && req.secure) res.set('Strict-Transport-Security', 'max-age=15552000');
+    next();
+  };
+}
+
+function healthHandler(ctx, startedAt) {
+  return (req, res) => {
+    ctx.db.prepare('SELECT 1').get();
+    res.set('Cache-Control', 'no-store').json({
+      ok: true,
+      name: 'trivigalaxia',
+      uptimeSeconds: Math.round((Date.now() - startedAt) / 1000),
+      packs: ctx.services.packs.list().length,
+      time: toIso(Date.now()),
+    });
+  };
+}
+
+/** Sirve public/ y, para las rutas de la SPA (sin extensión), index.html. */
+function mountStatic(app, config) {
+  const setHeaders = (res, filePath) => res.set('Cache-Control', cacheControlFor(filePath, config.isProduction));
+  app.use('/shared', express.static(config.SHARED_DIR, { index: false, fallthrough: false, setHeaders }));
+  app.use(express.static(config.PUBLIC_DIR, { index: 'index.html', setHeaders }));
+  const indexFile = join(config.PUBLIC_DIR, 'index.html');
+  app.get('*', (req, res, next) => {
+    // Un archivo que no existe (con extensión) es un 404 de verdad, no la SPA.
+    if (extname(req.path) || req.path.startsWith(WS_PATH) || !existsSync(indexFile)) return next(errors.notFound());
+    res.set('Cache-Control', REVALIDATE);
+    return res.sendFile(indexFile);
+  });
+}
+
+/** Manejador central de errores: formato de la SPEC §7, sin trazas ni detalles internos. */
+function errorHandler(ctx) {
+  // eslint-disable-next-line no-unused-vars -- Express reconoce el manejador de errores por sus 4 argumentos
+  return (err, req, res, next) => {
+    // express.static (fallthrough: false) y sendFile señalan los 404 con err.status.
+    const known = isAppError(err) || err?.type ? err : err?.status === 404 || err?.statusCode === 404 ? errors.notFound() : err;
+    const { status, body } = toErrorResponse(known);
+    if (status >= 500) ctx.log.error(`${req.method} ${req.originalUrl} →`, err);
+    if (res.headersSent) return res.destroy();
+    const retryAfter = body.error.details?.retryAfterSeconds;
+    if (Number.isInteger(retryAfter)) res.set('Retry-After', String(retryAfter));
+    return res.status(status).set('Cache-Control', 'no-store').json(body);
+  };
+}
+
+async function createApp(ctx) {
+  const { config } = ctx;
+  const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', config.TRUST_PROXY);
+  app.use(securityHeaders(config));
+  app.get('/healthz', healthHandler(ctx, Date.now()));
+  app.use(compression());
+  app.use('/api', express.json({ limit: JSON_LIMIT }), await createApiRouter(ctx));
+  mountStatic(app, config);
+  app.use((req, res, next) => next(errors.notFound()));
+  app.use(errorHandler(ctx));
+  return app;
+}
+
+/**
+ * Crea el servidor completo SIN ponerlo a escuchar.
+ * @param {Partial<import('./config.js').Config> & { now?: () => number, log?: object }} [options]
+ *        cualquier clave de config.js (PORT, DATA_DIR, CONTENT_DIR, ...) además de `now` (reloj) y `log`
+ * @returns {Promise<{ app: import('express').Express, server: http.Server, wss: import('ws').WebSocketServer,
+ *   db: import('better-sqlite3').Database, ctx: object, config: object, services: object,
+ *   listen: (port?: number, host?: string) => Promise<{ port: number, url: string }>, close: () => Promise<void> }>}
+ */
+export async function createServer(options = {}) {
+  const ctx = await createContext(options);
+  const app = await createApp(ctx);
+  const server = http.createServer(app);
+  const wss = ctx.gateway.attach(server);
+  let closed = false;
+
+  function listen(port = ctx.config.PORT, host = ctx.config.HOST) {
+    return new Promise((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(port, host, () => {
+        server.off('error', reject);
+        const actualPort = server.address().port;
+        resolve({ port: actualPort, url: `http://${host === '0.0.0.0' || host === '::' ? '127.0.0.1' : host}:${actualPort}` });
+      });
+    });
+  }
+
+  /** Cierre ordenado: WebSockets, tareas de las áreas, HTTP y base de datos. Se puede llamar varias veces. */
+  async function close() {
+    if (closed) return;
+    closed = true;
+    await ctx.gateway.close();
+    await new Promise((resolve) => {
+      if (!server.listening) return resolve();
+      server.close(() => resolve());
+      return server.closeAllConnections();
+    });
+    await closeContext(ctx);
+  }
+
+  return { app, server, wss, db: ctx.db, ctx, config: ctx.config, services: ctx.services, listen, close };
+}
+
+async function main() {
+  const srv = await createServer();
+  const { port } = await srv.listen();
+  srv.ctx.log.info(`TriviGalaxia escuchando en http://${srv.config.HOST}:${port} (${srv.config.NODE_ENV})`);
+  let stopping = false;
+  const shutdown = (signal) => {
+    if (stopping) return;
+    stopping = true;
+    srv.ctx.log.info(`${signal} recibido: cerrando...`);
+    // Si algo se queda colgado, se sale igualmente.
+    setTimeout(() => process.exit(1), 10_000).unref();
+    srv.close().then(() => process.exit(0), (err) => { console.error(err); process.exit(1); });
+  };
+  // Una promesa sin capturar no debe tirar las partidas en curso: se registra y se sigue.
+  process.on('unhandledRejection', (reason) => srv.ctx.log.error('promesa rechazada sin capturar:', reason));
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+}
+
+/** ¿Se ha lanzado este archivo directamente (`node server/index.js`, `node server` o `npm start`)? */
+function isMainModule() {
+  if (!process.argv[1]) return false;
+  try {
+    const entry = realpathSync(process.argv[1]);
+    const self = fileURLToPath(import.meta.url);
+    return entry === self || join(entry, 'index.js') === self;
+  } catch {
+    return false;
+  }
+}
+
+if (isMainModule()) {
+  main().catch((err) => {
+    console.error('No se ha podido arrancar TriviGalaxia:', err);
+    process.exit(1);
+  });
+}

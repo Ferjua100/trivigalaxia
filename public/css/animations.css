@@ -1,0 +1,66 @@
+/* TriviGalaxia — fotogramas clave, clases de animación reutilizables y capas de efectos. */
+
+@keyframes tg-spin { to { transform: rotate(360deg); } }
+@keyframes tg-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.045); } }
+@keyframes tg-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-.55rem); } }
+@keyframes tg-wobble { 0%, 86%, 100% { transform: rotate(0); } 89% { transform: rotate(-9deg) scale(1.08); } 92% { transform: rotate(8deg) scale(1.08); } 95% { transform: rotate(-5deg); } 98% { transform: rotate(3deg); } }
+@keyframes tg-pop-in { 0% { opacity: 0; transform: scale(.3); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes tg-drop-in { 0% { opacity: 0; transform: translateY(-3.5rem) scale(.8); } 100% { opacity: 1; transform: none; } }
+@keyframes tg-slide-up { 0% { opacity: 0; transform: translateY(1.5rem); } 100% { opacity: 1; transform: none; } }
+@keyframes tg-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tg-bump { 0% { transform: scale(1); } 25% { transform: scale(1.32, .8); } 55% { transform: scale(.9, 1.14); } 100% { transform: scale(1); } }
+@keyframes tg-heartbeat { 0% { transform: scale(1); } 18% { transform: scale(1.16); } 36% { transform: scale(.97); } 54% { transform: scale(1.08); } 100% { transform: scale(1); } }
+@keyframes tg-sheen { 0%, 55% { transform: translateX(-160%) skewX(-18deg); } 100% { transform: translateX(420%) skewX(-18deg); } }
+@keyframes tg-bar-shine { 0%, 40% { transform: translateX(-28rem) skewX(-20deg); } 100% { transform: translateX(6rem) skewX(-20deg); } }
+@keyframes tg-shimmer { from { background-position: 100% 0; } to { background-position: -120% 0; } }
+@keyframes tg-skeleton { to { transform: translateX(100%); } }
+@keyframes tg-load-slide { from { background-position: -50% 0; } to { background-position: 150% 0; } }
+@keyframes tg-dot { 0%, 60%, 100% { transform: translateY(0) scale(1); opacity: .7; } 30% { transform: translateY(-.45em) scale(1.15); opacity: 1; } }
+@keyframes tg-glow-pulse { 0%, 100% { box-shadow: inset 0 2px 5px rgba(3, 5, 25, .6), 0 0 0 2px var(--line); } 50% { box-shadow: inset 0 2px 5px rgba(3, 5, 25, .6), 0 0 0 2px #fff, 0 0 1.2rem var(--pbar-c); } }
+@keyframes tg-count-flash { 0% { transform: scale(1); } 30% { transform: scale(1.3); color: #fff; } 100% { transform: scale(1); } }
+@keyframes tg-selected-pulse { 0%, 100% { box-shadow: 0 0 0 4px #fff, 0 0 1rem rgba(255, 255, 255, .35); } 50% { box-shadow: 0 0 0 4px #fff, 0 0 2rem rgba(255, 255, 255, .75); } }
+@keyframes tg-answer-correct { 0% { transform: scale(1); } 22% { transform: scale(1.07, .93); } 48% { transform: scale(.97, 1.05) translateY(-6px); } 72% { transform: scale(1.02, .99); } 100% { transform: scale(1); } }
+@keyframes tg-answer-wrong { 0% { transform: translateX(0); } 18% { transform: translateX(-9px) rotate(-1deg); } 38% { transform: translateX(8px) rotate(1deg); } 58% { transform: translateX(-5px); } 78% { transform: translateX(3px); } 100% { transform: translateX(0); } }
+@keyframes tg-flame { 0% { transform: scale(1, 1) rotate(-2deg); } 100% { transform: scale(1.06, 1.1) rotate(2.5deg); } }
+@keyframes tg-heart-break { 0% { transform: scale(1); opacity: 1; } 25% { transform: scale(1.35) rotate(-8deg); opacity: 1; } 100% { transform: scale(.2) translateY(1.6rem) rotate(25deg); opacity: 0; } }
+@keyframes tg-star-pop { 0% { opacity: 0; transform: scale(0) rotate(-140deg); } 55% { opacity: 1; transform: scale(1.45) rotate(12deg); } 78% { transform: scale(.9) rotate(-4deg); } 100% { opacity: 1; transform: scale(1) rotate(0); } }
+@keyframes tg-levelup-badge { 0% { transform: scale(1); } 30% { transform: scale(1.5) rotate(-10deg); } 60% { transform: scale(.9) rotate(6deg); } 100% { transform: scale(1); } }
+@keyframes tg-row-flash { 0% { background-color: rgba(255, 255, 255, .5); transform: scale(1.03); } 100% { transform: scale(1); } }
+@keyframes tg-podium-rise { 0% { transform: scaleY(0); } 100% { transform: scaleY(1); } }
+@keyframes tg-powerup-use { 0% { transform: scale(1); } 30% { transform: scale(1.25) rotate(-8deg); filter: brightness(1.6); } 100% { transform: scale(1); } }
+@keyframes tg-chest-shake { 0%, 100% { transform: rotate(0) translateY(0); } 20% { transform: rotate(-5deg) translateY(-3px); } 40% { transform: rotate(5deg); } 60% { transform: rotate(-4deg) translateY(-2px); } 80% { transform: rotate(4deg); } }
+@keyframes tg-ping { 0% { transform: scale(.6); opacity: .9; } 100% { transform: scale(2.2); opacity: 0; } }
+@keyframes tg-rays { to { transform: rotate(360deg); } }
+
+/* ---------- clases de utilidad ---------- */
+.anim-pop-in { animation: tg-pop-in var(--t-slow) var(--e-spring) both; }
+.anim-drop-in { animation: tg-drop-in .6s var(--e-bounce) both; }
+.anim-slide-up { animation: tg-slide-up var(--t-slow) var(--e-spring) both; }
+.anim-fade-in { animation: tg-fade-in var(--t-med) var(--e-out) both; }
+.anim-float { animation: tg-float 4s var(--e-in-out) infinite; }
+.anim-breathe { animation: tg-breathe 2.4s var(--e-in-out) infinite; }
+.anim-wobble { animation: tg-wobble 2.6s var(--e-in-out) infinite; }
+.anim-spin { animation: tg-spin 1s linear infinite; }
+.anim-heartbeat { animation: tg-heartbeat 1s var(--e-out) infinite; }
+/* entrada escalonada de los hijos: <div class="stagger"> … (hasta 12) */
+.stagger > * { animation: tg-slide-up var(--t-slow) var(--e-spring) both; }
+.stagger > :nth-child(1) { animation-delay: 0ms; } .stagger > :nth-child(2) { animation-delay: 50ms; }
+.stagger > :nth-child(3) { animation-delay: 100ms; } .stagger > :nth-child(4) { animation-delay: 150ms; }
+.stagger > :nth-child(5) { animation-delay: 200ms; } .stagger > :nth-child(6) { animation-delay: 250ms; }
+.stagger > :nth-child(7) { animation-delay: 300ms; } .stagger > :nth-child(8) { animation-delay: 350ms; }
+.stagger > :nth-child(9) { animation-delay: 400ms; } .stagger > :nth-child(10) { animation-delay: 450ms; }
+.stagger > :nth-child(11) { animation-delay: 500ms; } .stagger > :nth-child(n+12) { animation-delay: 550ms; }
+
+/* ---------- capas de efectos (fx/screen.js) ---------- */
+.fx-flash { position: fixed; inset: 0; opacity: 0; pointer-events: none; z-index: var(--z-fx); }
+.fx-float {
+  position: fixed; z-index: var(--z-fx); pointer-events: none; white-space: nowrap; display: flex; align-items: center; gap: .25em;
+  font: 700 var(--fs-xl)/1 var(--font-display); color: #fff;
+  text-shadow: 0 .08em 0 rgba(3, 5, 25, .55), 0 0 .5em rgba(3, 5, 25, .5);
+  transform: translate(-50%, -50%);
+}
+.fx-float > svg { width: 1.1em; height: 1.1em; }
+.fx-float--sm { font-size: var(--fs-md); } .fx-float--lg { font-size: var(--fs-2xl); } .fx-float--xl { font-size: var(--fs-3xl); }
+.fx-hyper { position: fixed; inset: 0; z-index: var(--z-transition); pointer-events: none; display: grid; place-items: center; overflow: hidden; opacity: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, .0) 0%, rgba(255, 255, 255, 0) 30%, var(--bg-deep) 100%); }
+.fx-hyper__core { width: 60vmax; height: 60vmax; border-radius: 50%; background: radial-gradient(circle, #fff 0%, var(--neb-2-hi) 28%, var(--neb-1) 52%, transparent 70%); }

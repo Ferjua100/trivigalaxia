@@ -1,0 +1,405 @@
+// TriviGalaxia — router por hash con parámetros, guardas, carga perezosa, transiciones,
+// limpieza de la vista anterior y restauración de foco y scroll.
+//
+// CONTRATO DE UNA VISTA (public/js/views/<nombre>.js):
+//
+//   export default async function view(ctx) {
+//     const el = h('section.screen', ...);
+//     const off = ctx.store.subscribe('me', pintar);
+//     ctx.onCleanup(off);                       // todo lo registrado se limpia solo al salir
+//     ctx.keys({ Escape: () => ctx.back() });   // atajos que mueren con la vista
+//     return { el, destroy() { ... }, onShow() { ... } };   // o simplemente `return el`
+//   }
+//
+// ctx = {
+//   params   { id: 'mates' }            parámetros de la ruta (#/planeta/:id), ya decodificados
+//   query    { volver: '/tienda' }      parámetros tras «?» en el hash
+//   path     '/planeta/mates'           ruta actual
+//   route    { name, pattern, auth, title, chrome, music, ...lo que se registró }
+//   direction 'forward' | 'back' | 'replace'
+//   navigate(to, opts)   ir a otra ruta: navigate('/tienda'), navigate('/planeta/:id', { params: { id } }),
+//                        opts: { replace, transition: 'pop'|'fade'|'slide'|'hyperspace'|'none', query, params }
+//   back(fallback='/')   volver (o ir a `fallback` si no hay historial dentro de la app)
+//   store, api, ws       los singletons del núcleo
+//   signal               AbortSignal que se aborta al salir (pásalo a api.get/animate/wait)
+//   onCleanup(fn)        registra limpieza
+//   on(target, tipo, fn, opts)   addEventListener que se quita solo
+//   keys(mapa, opts)     atajos de teclado que se quitan solos (ver keys.js)
+//   setTitle(texto)      cambia el título del documento («texto · TriviGalaxia»)
+//   setLeaveGuard(fn)    fn({ to }) → true/false (o promesa). false = no salir (p. ej. partida en curso)
+//   timeout(fn, ms) / interval(fn, ms)   temporizadores que se cancelan solos
+// }
+// Lo que devuelve la vista: un Node, o { el: Node, destroy?(), onShow?() }.
+//   destroy() se llama al salir (después de abortar signal y ejecutar los onCleanup).
+//   onShow()  se llama cuando termina la transición de entrada (buen momento para animar/hablar).
+
+import { store } from './store.js';
+import { api } from './api.js';
+import { ws } from './ws.js';
+import { keys } from './keys.js';
+import { tts } from './tts.js';
+import { animate, reducedMotion } from './dom.js';
+
+const APP_NAME = 'TriviGalaxia';
+const MISSING_RE = /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|MIME type/i;
+
+function compile(pattern) {
+  const names = [];
+  const src = pattern.replace(/\/+$/, '').split('/').map((seg) => {
+    if (seg.startsWith(':')) { names.push(seg.slice(1).replace(/\?$/, '')); return seg.endsWith('?') ? '(?:/([^/]+))?' : '/([^/]+)'; }
+    if (seg === '*') { names.push('rest'); return '(?:/(.*))?'; }
+    return seg === '' ? '' : '/' + seg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }).join('');
+  return { re: new RegExp('^' + (src || '') + '/?$'), names };
+}
+
+function parseHash(hash = location.hash) {
+  let raw = hash.replace(/^#/, '');
+  if (!raw.startsWith('/')) raw = '/' + raw.replace(/^!/, '');
+  const qi = raw.indexOf('?');
+  const pathPart = qi === -1 ? raw : raw.slice(0, qi);
+  const query = {};
+  if (qi !== -1) for (const [k, v] of new URLSearchParams(raw.slice(qi + 1))) query[k] = v;
+  let path = pathPart.replace(/\/{2,}/g, '/');
+  if (path.length > 1) path = path.replace(/\/$/, '');
+  return { path, query };
+}
+
+function buildPath(to, { params, query } = {}) {
+  let path = String(to).replace(/^#/, '');
+  if (params) path = path.replace(/:([\w]+)\??/g, (_, k) => encodeURIComponent(params[k] ?? ''));
+  if (query) {
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(query)) if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
+    const str = qs.toString();
+    if (str) path += (path.includes('?') ? '&' : '?') + str;
+  }
+  return path.startsWith('/') ? path : '/' + path;
+}
+
+export function createRouter() {
+  const routes = [];
+  const transitions = new Map();
+  const listeners = new Set();
+  let outlet = null;
+  let current = null;      // { el, destroy, onShow, ctx, ctrl, cleanups, guard, info }
+  let navToken = 0;
+  let seq = 0;             // índice de la entrada de historial actual
+  let curKey = 0;
+  let firstKey = 0;
+  let suppressPop = false;
+  let pendingTransition = null;
+  let started = false;
+  const scrollMem = new Map();   // key → { y, focus }
+  const cfg = {
+    isAuthed: () => !!store.get('me'),
+    guestHome: '/',          // adónde va quien no tiene sesión y pide una ruta protegida
+    userHome: '/inicio',     // adónde va quien ya tiene sesión y pide una ruta «solo invitados»
+    notFound: null,          // loader de la vista 404
+    placeholder: null,       // loader de la vista «en construcción» (módulo sin export default)
+    errorView: null,         // (error, ctx) => vista
+    extendCtx: null,         // (ctx) => void  para añadir sfx, music, etc.
+    defaultTransition: 'pop',
+  };
+
+  /* ---------- transiciones ---------- */
+  // Una transición recibe { outEl, inEl, swap, direction } y debe llamar a swap() (quita la vista
+  // vieja y monta la nueva) exactamente una vez. swap() devuelve el nodo nuevo ya en el DOM.
+  transitions.set('none', async ({ swap }) => { swap(); });
+  transitions.set('fade', async ({ outEl, swap }) => {
+    if (outEl) await animate(outEl, [{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: 'in' }).finished;
+    const inEl = swap();
+    await animate(inEl, [{ opacity: 0 }, { opacity: 1 }], { duration: 240 }).finished;
+  });
+  transitions.set('pop', async ({ outEl, swap, direction }) => {
+    const back = direction === 'back';
+    if (outEl) {
+      await animate(outEl, [
+        { opacity: 1, transform: 'none' },
+        { opacity: 0, transform: back ? 'translateY(14px) scale(.985)' : 'translateY(-10px) scale(.985)' },
+      ], { duration: 130, easing: 'in' }).finished;
+    }
+    const inEl = swap();
+    await animate(inEl, [
+      { opacity: 0, transform: back ? 'translateY(-16px) scale(.985)' : 'translateY(22px) scale(.975)' },
+      { opacity: 1, transform: 'none' },
+    ], { duration: 380, easing: 'spring', fill: 'backwards' }).finished;
+  });
+  transitions.set('slide', async ({ outEl, swap, direction }) => {
+    const sign = direction === 'back' ? -1 : 1;
+    if (outEl) {
+      await animate(outEl, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-48 * sign}px)` }],
+        { duration: 150, easing: 'in' }).finished;
+    }
+    const inEl = swap();
+    await animate(inEl, [{ opacity: 0, transform: `translateX(${64 * sign}px)` }, { opacity: 1, transform: 'none' }],
+      { duration: 360, easing: 'spring', fill: 'backwards' }).finished;
+  });
+
+  /* ---------- utilidades ---------- */
+  function match(path) {
+    for (const r of routes) {
+      const m = r.re.exec(path);
+      if (!m) continue;
+      const params = {};
+      r.names.forEach((n, i) => { if (m[i + 1] !== undefined) { try { params[n] = decodeURIComponent(m[i + 1]); } catch { params[n] = m[i + 1]; } } });
+      return { route: r, params };
+    }
+    return null;
+  }
+
+  function teardown(view) {
+    if (!view) return;
+    try { view.ctrl.abort(); } catch { /* */ }
+    for (const fn of view.cleanups.splice(0).reverse()) { try { fn(); } catch (e) { console.error('[router] limpieza', e); } }
+    try { view.destroy?.(); } catch (e) { console.error('[router] destroy', e); }
+  }
+
+  function saveScroll() {
+    const a = document.activeElement;
+    const focus = a && a !== document.body && outlet?.contains(a) ? (a.id ? `#${CSS.escape(a.id)}` : a.dataset.focusKey ? `[data-focus-key="${CSS.escape(a.dataset.focusKey)}"]` : null) : null;
+    scrollMem.set(curKey, { y: window.scrollY, focus });
+    if (scrollMem.size > 60) scrollMem.delete(scrollMem.keys().next().value);
+  }
+
+  function restoreFocusAndScroll(el, direction, key) {
+    const mem = direction === 'back' ? scrollMem.get(key) : null;
+    window.scrollTo(0, mem ? mem.y : 0);
+    let target = null;
+    if (mem?.focus) target = outlet.querySelector(mem.focus);
+    if (!target) target = el.querySelector?.('[data-autofocus]');
+    if (!target) target = outlet;
+    try { target.focus({ preventScroll: true }); } catch { /* */ }
+    if (mem) requestAnimationFrame(() => window.scrollTo(0, mem.y));
+  }
+
+  function emit(info) {
+    store.set('route', info);
+    for (const fn of [...listeners]) { try { fn(info); } catch (e) { console.error('[router]', e); } }
+    window.dispatchEvent(new CustomEvent('tg:route', { detail: info }));
+  }
+
+  function makeCtx(info, ctrl, cleanups, viewRef) {
+    const ctx = {
+      params: info.params,
+      query: info.query,
+      path: info.path,
+      route: info.route,
+      direction: info.direction,
+      navigate: (to, opts) => router.navigate(to, opts),
+      back: (fallback) => router.back(fallback),
+      store, api, ws,
+      signal: ctrl.signal,
+      onCleanup(fn) { if (typeof fn === 'function') cleanups.push(fn); return fn; },
+      on(target, type, fn, opts) { target.addEventListener(type, fn, opts); cleanups.push(() => target.removeEventListener(type, fn, opts)); },
+      keys(map, opts) { const off = keys.bind(map, opts); cleanups.push(off); return off; },
+      setTitle(t) { document.title = t ? `${t} · ${APP_NAME}` : APP_NAME; },
+      setLeaveGuard(fn) { viewRef.guard = typeof fn === 'function' ? fn : null; },
+      timeout(fn, ms) { const t = setTimeout(fn, ms); cleanups.push(() => clearTimeout(t)); return t; },
+      interval(fn, ms) { const t = setInterval(fn, ms); cleanups.push(() => clearInterval(t)); return t; },
+    };
+    cfg.extendCtx?.(ctx);
+    return ctx;
+  }
+
+  // loader() devuelve un módulo ({ default: vista }) o directamente la función de vista
+  async function loadView(route) {
+    const mod = typeof route.loader === 'function' ? await route.loader() : route.loader;
+    const fn = typeof mod === 'function' ? mod : (mod?.default ?? mod?.view);
+    return typeof fn === 'function' ? fn : null;
+  }
+
+  async function allowLeave(to) {
+    if (!current?.guard) return true;
+    try { return (await current.guard({ to })) !== false; }
+    catch { return true; }
+  }
+
+  async function render(direction, transitionName) {
+    const token = ++navToken;
+    const { path, query } = parseHash();
+    let found = match(path);
+    let notFound = false;
+    if (!found) { notFound = true; found = { route: { name: '404', pattern: '*', loader: cfg.notFound, opts: { auth: 'any', title: '¡Ups!' } }, params: {} }; }
+    const { route, params } = found;
+    const opts = route.opts ?? {};
+
+    // guardas de sesión
+    const authed = !!cfg.isAuthed();
+    if (opts.auth === 'user' && !authed) {
+      return router.navigate(cfg.guestHome, { replace: true, query: path !== '/' ? { volver: path } : undefined });
+    }
+    if (opts.auth === 'guest' && authed) {
+      return router.navigate(cfg.userHome, { replace: true });
+    }
+
+    const info = {
+      path, query, params,
+      name: route.name, pattern: route.pattern,
+      route: { name: route.name, pattern: route.pattern, ...opts },
+      direction, notFound,
+    };
+    const key = curKey;
+    outlet.setAttribute('aria-busy', 'true');
+    const slow = setTimeout(() => outlet.classList.add('is-loading'), 220);
+
+    const ctrl = new AbortController();
+    const cleanups = [];
+    const viewRef = { guard: null };
+    const ctx = makeCtx(info, ctrl, cleanups, viewRef);
+    let result, error = null;
+    try {
+      const fn = await loadView(route);
+      if (token !== navToken) return;
+      if (fn) result = await fn(ctx);
+      else if (cfg.placeholder) result = await (await loadView({ loader: cfg.placeholder }))(ctx);
+    } catch (err) {
+      if (err?.name !== 'AbortError') {
+        error = err;
+        if (MISSING_RE.test(String(err?.message))) console.info(`[router] la vista de ${path} aún no existe`);
+        else console.error(`[router] no se pudo abrir ${path}`, err);
+      }
+    }
+    clearTimeout(slow);
+    if (token !== navToken) { teardown({ ctrl, cleanups, destroy: result?.destroy }); return; }
+    if (error || result == null) {
+      try {
+        // ¿falta el archivo de la vista? → «en construcción»; cualquier otro fallo → pantalla de error
+        const missing = error && MISSING_RE.test(String(error?.message));
+        if (missing && cfg.placeholder) result = await (await loadView({ loader: cfg.placeholder }))(ctx);
+        else if (cfg.errorView) result = await cfg.errorView(error ?? new Error('La vista no devolvió nada'), ctx);
+      } catch (e2) { console.error('[router]', e2); }
+      if (result == null) { const d = document.createElement('p'); d.textContent = 'No se ha podido abrir esta pantalla.'; result = d; }
+    }
+    const el = result instanceof Node ? result : result.el;
+    const next = {
+      el, destroy: result instanceof Node ? null : result.destroy?.bind(result), onShow: result instanceof Node ? null : result.onShow?.bind(result),
+      ctx, ctrl, cleanups, info, get guard() { return viewRef.guard; },
+    };
+    if (el.nodeType === 1) { el.classList.add('view'); el.dataset.route = route.name ?? ''; }
+
+    // salida de la vista anterior + entrada de la nueva
+    const prev = current;
+    tts.cancel();
+    const name = reducedMotion() ? (transitionName === 'none' ? 'none' : 'fade')
+      : (transitionName ?? opts.transition ?? cfg.defaultTransition);
+    const run = transitions.get(prev ? name : (name === 'none' ? 'none' : 'pop')) ?? transitions.get('pop');
+    let swapped = false;
+    const swap = () => {
+      if (swapped) return el;
+      swapped = true;
+      teardown(prev);
+      current = next;
+      outlet.replaceChildren(el);
+      outlet.classList.remove('is-loading');
+      outlet.removeAttribute('aria-busy');
+      document.title = opts.title ? `${opts.title} · ${APP_NAME}` : APP_NAME;
+      emit(info);
+      restoreFocusAndScroll(el, direction, key);
+      return el;
+    };
+    try { await run({ outEl: prev?.el?.isConnected ? prev.el : null, inEl: el, swap, direction, from: prev?.info ?? null, to: info }); }
+    catch (e) { console.error('[router] transición', e); }
+    if (!swapped) swap();
+    if (token === navToken && current === next) { try { next.onShow?.(); } catch (e) { console.error('[router] onShow', e); } }
+  }
+
+  async function onPop(ev) {
+    if (suppressPop) { suppressPop = false; return; }
+    const st = ev.state;
+    let key = st && typeof st.k === 'number' ? st.k : null;
+    const prevKey = curKey;
+    // enlace <a href="#/..."> o hash escrito a mano: entrada nueva sin estado
+    const isNew = key === null;
+    const target = parseHash();
+    if (current && target.path === current.info.path && JSON.stringify(target.query) === JSON.stringify(current.info.query) && isNew) {
+      history.replaceState({ k: curKey }, '');
+      return;
+    }
+    if (!(await allowLeave(target.path))) {
+      // deshacer el cambio de URL sin volver a renderizar
+      if (!isNew) { suppressPop = true; history.go(prevKey - key); }
+      else { suppressPop = false; history.replaceState({ k: prevKey }, '', '#' + buildPath(current.info.path, { query: current.info.query })); }
+      return;
+    }
+    saveScroll();
+    if (isNew) { key = ++seq; history.replaceState({ k: key }, ''); }
+    const direction = key < prevKey ? 'back' : 'forward';
+    curKey = key;
+    const t = pendingTransition; pendingTransition = null;
+    render(direction, t);
+  }
+
+  const router = {
+    /**
+     * Registra una ruta.
+     *   router.register('/planeta/:id', () => import('../views/planeta.js'), { name: 'planeta', auth: 'user', title: 'Planeta' })
+     * loader: función SIN argumentos que devuelve (o promete) un módulo cuyo export default es la vista:
+     *         () => import('../views/x.js')   ·   vista en línea: () => ({ default: (ctx) => h('div', 'hola') })
+     * opts:   { name, auth: 'any'|'user'|'guest', title, transition, ...datos libres (chrome, music, nav) }
+     *         Todo opts llega a la vista en ctx.route y a los oyentes de router.onChange().
+     * Patrones: '/a/:id', '/a/:id?' (opcional), '/a/*' (resto en params.rest). Gana la primera que encaje.
+     */
+    register(pattern, loader, opts = {}) {
+      const { re, names } = compile(pattern);
+      const i = routes.findIndex((r) => r.pattern === pattern);
+      const entry = { pattern, re, names, loader, opts: { auth: 'any', ...opts }, name: opts.name ?? pattern };
+      if (i >= 0) routes[i] = entry; else routes.push(entry);
+      return router;
+    },
+    /** Ajusta la configuración: { isAuthed, guestHome, userHome, notFound, placeholder, errorView, extendCtx, defaultTransition } */
+    configure(partial) { Object.assign(cfg, partial); return router; },
+    /** Añade una transición con nombre (ver comentario de «transiciones»). */
+    setTransition(name, fn) { transitions.set(name, fn); return router; },
+    /** Arranca: escucha el historial y pinta la ruta actual dentro de `outletEl`. */
+    start(outletEl) {
+      if (started) return router;
+      started = true;
+      outlet = outletEl;
+      if (!outlet.hasAttribute('tabindex')) outlet.setAttribute('tabindex', '-1');
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+      seq = curKey = firstKey = (history.state && typeof history.state.k === 'number') ? history.state.k : 0;
+      history.replaceState({ k: curKey }, '');
+      window.addEventListener('popstate', onPop);
+      render('forward', null);
+      return router;
+    },
+    /**
+     * Navega. `to` = '/ruta' (con o sin '#'). opts: { replace, transition, params, query, force }.
+     * Devuelve una promesa<boolean>: false si una guarda de salida lo impidió.
+     */
+    async navigate(to, opts = {}) {
+      const path = buildPath(to, opts);
+      const here = parseHash();
+      const same = current && buildPath(here.path, { query: here.query }) === path;
+      if (same && !opts.force) return true;
+      if (started && !(await allowLeave(path))) return false;
+      if (!started) { location.hash = path; return true; }
+      saveScroll();
+      if (opts.replace || same) history.replaceState({ k: curKey }, '', '#' + path);
+      else { curKey = ++seq; history.pushState({ k: curKey }, '', '#' + path); }
+      await render(opts.replace ? 'replace' : 'forward', opts.transition ?? null);
+      return true;
+    },
+    /** Vuelve atrás; si la app se abrió directamente en esta pantalla, va a `fallback`. */
+    back(fallback = '/', opts = {}) {
+      if (curKey > firstKey) { pendingTransition = opts.transition ?? null; history.back(); }
+      else router.navigate(fallback, { replace: true, ...opts });
+    },
+    /** Vuelve a montar la vista actual (p. ej. tras iniciar sesión o cambiar de idioma). */
+    reload(opts = {}) { return render('replace', opts.transition ?? 'fade'); },
+    /** '#/ruta' lista para un href: router.href('/planeta/:id', { params: { id: 'mates' } }) */
+    href(to, opts) { return '#' + buildPath(to, opts); },
+    /** Ruta actual: { path, params, query, name, route } o null. */
+    get current() { return current?.info ?? null; },
+    /** Lista de rutas registradas (para depurar / el kit). */
+    get routes() { return routes.map((r) => ({ pattern: r.pattern, name: r.name, ...r.opts })); },
+    /** fn(info) tras cada cambio de pantalla. Devuelve cancelación. */
+    onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    parse: parseHash,
+  };
+  return router;
+}
+
+/** Router de la app. Las rutas se registran en core/routes.js. */
+export const router = createRouter();

@@ -1,0 +1,93 @@
+// TriviGalaxia — «cromo» del centro del juego: barra superior (avatar, nivel, monedas, gemas) y
+// navegación principal, montados FUERA de la vista y atados a store.me. app.js lo enciende en las
+// rutas con `chrome: 'hub'` (ver core/routes.js); las vistas no tienen que hacer nada.
+//
+//   import { chrome } from '/js/ui/chrome.js';
+//   chrome.topbar.coins            // contador de monedas (Currency): destino de las «monedas voladoras»
+//   await chrome.topbar.coins.collect(botonEl, 120);     // vuelan desde el botón y el número sube
+//   chrome.topbar.gems.setValue(12);
+//   chrome.nav.setBadge('tienda', 2);                     // globo de avisos en la navegación
+//   chrome.setExtra([nodo, ...]);                         // hueco de la barra superior (racha, avisos, misiones...)
+//   chrome.visible                                        // ¿está el cromo en pantalla?
+// En las vistas también llega como ctx.chrome.
+
+import { h } from '../core/dom.js';
+import { store } from '../core/store.js';
+import { art, loadArt, safeArt } from '../core/art.js';
+import { NAV_ITEMS } from '../core/routes.js';
+import { TopBar, MainNav } from './layout.js';
+import { IconButton } from './button.js';
+import { tooltip } from './tabs.js';
+
+let built = false;
+let topbar = null, nav = null, extraSlot = null;
+let lastAvatarKey = '';
+let navigateFn = (to) => { location.hash = to; };
+
+function navIcon(it) {
+  return safeArt('icon', it.icon, { size: null }) ?? it.fallback;
+}
+
+function paint(me) {
+  if (!topbar || !me) return;
+  const key = `${me.equipped?.avatar}|${me.equipped?.frame}`;
+  const ratio = me.xpToNext ? Math.min(1, (me.xpInLevel ?? 0) / me.xpToNext) : 1;
+  const p = { name: me.username, level: me.level ?? 1, xpRatio: ratio };
+  if (key !== lastAvatarKey) {
+    lastAvatarKey = key;
+    p.avatar = safeArt('avatarEl', me.equipped?.avatar ?? 'lumi', { size: null, frame: me.equipped?.frame }) ?? null;
+    if (p.avatar) { p.avatar.style.width = '100%'; p.avatar.style.height = '100%'; }
+  }
+  topbar.setPlayer(p);
+  topbar.coins.setValue(me.coins ?? 0);
+  topbar.gems.setValue(me.gems ?? 0);
+}
+
+function build() {
+  if (built) return;
+  built = true;
+  const top = document.getElementById('chrome-top');
+  const side = document.getElementById('chrome-nav');
+  extraSlot = h('span.row', { style: { gap: 'var(--sp-2)' } });
+  topbar = TopBar({
+    name: '', level: 1, xpRatio: 0, coins: 0, gems: 0,
+    onProfile: () => navigateFn('/perfil'),
+    onCoins: () => navigateFn('/tienda'),
+    onGems: () => navigateFn('/tienda'),
+    extra: [extraSlot],
+  });
+  const settingsBtn = IconButton({ icon: safeArt('icon', 'ajustes', { size: null }) ?? 'gear', label: 'Ajustes', size: 'sm', round: true, onClick: () => navigateFn('/ajustes') });
+  tooltip(settingsBtn, 'Ajustes');
+  const logo = safeArt('logoEl', { size: null, variant: 'stacked' });
+  if (logo) { logo.style.width = '100%'; logo.style.height = 'auto'; }
+  nav = MainNav({
+    items: NAV_ITEMS.map((it) => ({ id: it.id, label: it.label, href: it.href, icon: navIcon(it) })),
+    brand: logo ? h('a', { href: '#/inicio', aria: { label: 'TriviGalaxia: inicio' } }, logo) : null,
+    foot: [settingsBtn],
+  });
+  top?.replaceChildren(topbar);
+  side?.replaceChildren(nav);
+  store.subscribe('me', paint, { immediate: true });
+}
+
+export const chrome = {
+  /** Prepara el cromo (carga el arte si está). app.js lo llama una vez. */
+  async init({ navigate } = {}) {
+    if (navigate) navigateFn = navigate;
+    await loadArt();
+    void art;
+    return this;
+  },
+  /** Muestra u oculta el cromo y marca la sección activa. Lo llama app.js en cada cambio de ruta. */
+  apply(route = {}) {
+    const hub = route.chrome === 'hub' && !!store.get('me');
+    if (hub) build();
+    document.documentElement.dataset.chrome = hub ? 'hub' : 'none';
+    if (hub) nav.setActive(route.nav ?? null);
+  },
+  get visible() { return document.documentElement.dataset.chrome === 'hub'; },
+  get topbar() { build(); return topbar; },
+  get nav() { build(); return nav; },
+  /** Sustituye el contenido del hueco de la barra superior (a la izquierda de los contadores). */
+  setExtra(nodes) { build(); extraSlot.replaceChildren(...[].concat(nodes ?? []).filter(Boolean)); },
+};

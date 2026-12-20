@@ -1,0 +1,123 @@
+// TriviGalaxia — sesión del jugador: carga «me» desde el servidor, lo deja en el almacén y
+// aplica lo que cuelga de él (tema equipado y ajustes de la cuenta).
+//
+//   import { session } from '/js/core/session.js';
+//   await session.load();                  // GET /api/me → store.me (o null si es invitado)
+//   session.setMe(res.user);               // tras registrarse / entrar (la respuesta trae `user`)
+//   await session.refresh();               // tras cualquier acción que cambie monedas, XP, equipados...
+//   session.patch({ coins: 320 });         // retoque local inmediato (optimista)
+//   await session.saveSettings();          // sube los ajustes locales a la cuenta (PATCH /api/me/settings)
+//   await session.logout();                // POST /api/auth/logout y vuelta a la portada
+//
+// store.me    → el jugador ({ username, grade, coins, gems, xp, trophies, equipped: { avatar, frame, theme, title },
+//               settings, flags, ... }) o null. Añadimos `level`, `xpInLevel`, `xpToNext` calculados.
+// store.meta  → lo demás que devuelve GET /api/me: { notices, newDay, day, week, nextDayInMs, serverTime }
+//
+// SIN SERVIDOR (desarrollo con tools/dev-static.mjs): session.devMock(true) guarda un jugador de mentira
+// en localStorage que se usa SOLO si no hay servidor de verdad (/api/me falla por red, `no_server` o lo sirve dev-static). session.devMock(false) lo quita.
+
+import { store } from './store.js';
+import { api } from './api.js';
+import { ws } from './ws.js';
+import { settings } from './settings.js';
+import { applyTheme } from './theme.js';
+import { levelFromXp } from '/shared/constants.js';
+import { DEFAULT_EQUIPPED } from '/shared/catalog.js';
+
+const MOCK_KEY = 'tg:dev:mock-me';
+
+const MOCK_ME = {
+  id: 0, username: 'Astro_Dev', grade: 4, coins: 1250, gems: 18, xp: 2360, trophies: 420, bestTrophies: 480,
+  equipped: { ...DEFAULT_EQUIPPED }, settings: {}, flags: { tutorialDone: true }, onlinePermission: 'all',
+  hasAdultPin: false, breakMinutes: 0, loginStreak: 3, bestLoginStreak: 9, mock: true,
+};
+
+function decorate(user) {
+  if (!user) return null;
+  const lv = levelFromXp(user.xp ?? 0);
+  return { ...user, equipped: { ...DEFAULT_EQUIPPED, ...(user.equipped ?? {}) }, level: lv.level, xpInLevel: lv.xpInLevel ?? lv.into ?? 0, xpToNext: lv.xpToNext ?? lv.needed ?? 0 };
+}
+
+let lastTheme = null;
+let lastSettingsJson = null;
+function applyMe(me) {
+  const theme = me?.equipped?.theme ?? 'galaxia';
+  if (theme !== lastTheme) { lastTheme = theme; applyTheme(theme); }
+  if (me?.settings && Object.keys(me.settings).length) {
+    const json = JSON.stringify(me.settings);
+    if (json !== lastSettingsJson) { lastSettingsJson = json; settings.fromServer(me.settings); }
+  }
+}
+
+function readMock() {
+  try { const raw = localStorage.getItem(MOCK_KEY); return raw ? { ...MOCK_ME, ...JSON.parse(raw) } : null; } catch { return null; }
+}
+
+export const session = {
+  /** ¿Hay jugador con sesión? */
+  get authed() { return !!store.get('me'); },
+  get me() { return store.get('me') ?? null; },
+
+  /** Deja al jugador en el almacén (null = invitado) y aplica su tema y ajustes. */
+  setMe(user) {
+    const me = decorate(user);
+    store.set('me', me);
+    applyMe(me);
+    return me;
+  },
+
+  /** Retoque local (p. ej. restar monedas antes de que conteste el servidor). */
+  patch(partial) {
+    const cur = store.get('me');
+    if (!cur) return null;
+    return this.setMe({ ...cur, ...partial });
+  },
+
+  /** Carga la sesión. Nunca lanza: sin sesión o sin servidor deja `me = null`. */
+  async load() {
+    try {
+      const res = await api.get('/me', { silent401: true, retries: 1 });
+      const { user, ...meta } = res ?? {};
+      store.set('meta', meta);
+      if (typeof meta.serverTime === 'number') ws.setClockOffset?.(meta.serverTime - Date.now());
+      if (!user && meta.devStatic) { const mock = readMock(); if (mock) { store.set('meta', { ...meta, mock: true }); return this.setMe(mock); } }
+      return this.setMe(user ?? null);
+    } catch (err) {
+      const noServer = err?.isNetwork || err?.code === 'no_server' || err?.status === 503 || err?.status === 404;
+      const mock = noServer ? readMock() : null;
+      store.set('meta', { notices: [], newDay: false, mock: !!mock });
+      return this.setMe(mock);
+    }
+  },
+  refresh() { return this.load(); },
+
+  /** Sube los ajustes locales a la cuenta. No lanza (si falla, se quedan en local). */
+  async saveSettings(extra = {}) {
+    if (!this.authed || this.me.mock) return false;
+    try {
+      const res = await api.patch('/me/settings', { ...settings.toServer(), ...extra });
+      if (res?.user) { lastSettingsJson = JSON.stringify(res.user.settings ?? {}); store.set('me', decorate(res.user)); }
+      return true;
+    } catch { return false; }
+  },
+
+  /** Cierra la sesión y limpia el estado. No navega: quien llama decide (normalmente router.navigate('/')). */
+  async logout() {
+    try { if (!this.me?.mock) await api.post('/auth/logout'); } catch { /* sin conexión: salimos igualmente */ }
+    this.devMock(false);
+    ws.close();
+    store.set('meta', null);
+    this.setMe(null);
+  },
+
+  /** Desarrollo: activa/desactiva un jugador de mentira para ver pantallas con sesión sin servidor. */
+  devMock(on, overrides = {}) {
+    try {
+      if (on) localStorage.setItem(MOCK_KEY, JSON.stringify(overrides));
+      else localStorage.removeItem(MOCK_KEY);
+    } catch { /* */ }
+    if (on) this.setMe({ ...MOCK_ME, ...overrides });
+    else if (this.me?.mock) this.setMe(null);
+  },
+  get mocked() { return !!this.me?.mock; },
+};

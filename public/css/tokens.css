@@ -1,0 +1,206 @@
+/* TriviGalaxia — tokens de diseño. Todo el color, tipografía, espaciado, radios,
+   sombras, capas y movimiento del juego salen de aquí. Las 5 variables de tema
+   (--bg-deep, --bg-mid, --neb-1, --neb-2, --accent) y sus derivadas las cambia
+   applyTheme() (js/core/theme.js) en :root; el resto son fijas. */
+
+@font-face {
+  font-family: 'Fredoka';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url('../fonts/fredoka-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Fredoka';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url('../fonts/fredoka-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 1000;
+  src: url('../fonts/nunito-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 1000;
+  src: url('../fonts/nunito-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* ---------- Tema (los cambia applyTheme) ---------- */
+  --bg-deep: #0B1030;
+  --bg-mid: #1B1F5E;
+  --neb-1: #6C4DF6;
+  --neb-2: #22D3EE;
+  --accent: #FFD166;
+  /* derivadas del tema (también las recalcula applyTheme) */
+  --accent-hi: #FFE39C;
+  --accent-lo: #C98A12;
+  --accent-ink: #3B2500;
+  --accent-glow: rgba(255, 209, 102, .45);
+  --neb-1-hi: #9B86FF;
+  --neb-1-lo: #4326C4;
+  --neb-2-hi: #7BE7F7;
+  --neb-2-lo: #0E8FA6;
+  --surface: rgba(34, 40, 110, .78);          /* panel «cristal» */
+  --surface-2: rgba(49, 56, 138, .86);        /* panel elevado / hover */
+  --surface-solid: #1E2466;                   /* opaco: modales, menús */
+  --surface-sunk: rgba(6, 9, 34, .55);        /* huecos: pistas de barras, campos */
+  --line: rgba(255, 255, 255, .16);
+  --line-strong: rgba(255, 255, 255, .32);
+
+  /* ---------- Texto ---------- */
+  --text: #F6F7FF;
+  --text-dim: #C3C9F5;     /* AA sobre --bg-deep y sobre --surface */
+  --text-mute: #9AA2DB;    /* solo texto grande / decorativo */
+  --ink: #1D1747;          /* texto sobre superficies claras (papel) */
+  --ink-dim: #4F4A7D;
+  --paper: #FFFFFF;
+  --paper-2: #EEF0FF;
+  --paper-3: #DDE1FF;
+
+  /* ---------- Semánticos (fijos) ---------- */
+  --brand: #6C4DF6;   --brand-hi: #8F78FF;  --brand-lo: #4326C4;
+  --ok: #2FCB7A;      --ok-hi: #6FE9A6;     --ok-lo: #128A4B;   --ok-ink: #05361B;
+  --bad: #FF5B77;     --bad-hi: #FF8FA2;    --bad-lo: #C22745;  --bad-ink: #4A0514;
+  --warn: #FFB020;    --warn-hi: #FFD071;   --warn-lo: #C77700;
+  --info: #35C8F5;    --info-hi: #86E3FF;   --info-lo: #0B86B5;
+  --coin: #FFC93C;    --coin-hi: #FFE89A;   --coin-lo: #E08A00;
+  --gem: #5CE1FF;     --gem-hi: #C5F6FF;    --gem-lo: #1C8FE0;
+  --xp: #B58CFF;      --xp-hi: #DCC8FF;     --xp-lo: #6F3FE0;
+  --heart: #FF5B77;
+  --fire: #FF8A1F;
+  --star: #FFD23F;    --star-lo: #E39A00;
+
+  /* Respuestas: color + forma. ▲ A  ◆ B  ● C  ■ D */
+  --ans-a: #EE3F7F;  --ans-a-hi: #FF78A8;  --ans-a-lo: #A81650;
+  --ans-b: #3F6DFF;  --ans-b-hi: #7C9DFF;  --ans-b-lo: #1B3DBE;
+  --ans-c: #EE7A0E;  --ans-c-hi: #FFAE4D;  --ans-c-lo: #A84E00;
+  --ans-d: #0FA391;  --ans-d-hi: #4FD6C2;  --ans-d-lo: #046C60;
+
+  /* Rarezas (shared/catalog.js RARITIES) */
+  --rar-comun: #9FB3C8;  --rar-raro: #4CC9F0;  --rar-epico: #B388FF;  --rar-legendario: #FFD166;
+
+  /* ---------- Tipografía ---------- */
+  --font-display: 'Fredoka', 'Nunito', ui-rounded, 'Arial Rounded MT Bold', system-ui, sans-serif;
+  --font-body: 'Nunito', ui-rounded, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --lh-tight: 1.1;
+  --lh-snug: 1.3;
+  --lh-body: 1.5;
+  --tracking: 0;
+  --word-spacing: 0;
+  /* escala fluida: crece suavemente con el ancho de la ventana */
+  --fs-2xs: clamp(.68rem, .64rem + .1vw, .76rem);
+  --fs-xs: clamp(.78rem, .74rem + .12vw, .86rem);
+  --fs-sm: clamp(.88rem, .84rem + .14vw, .96rem);
+  --fs-md: clamp(1rem, .96rem + .16vw, 1.1rem);
+  --fs-lg: clamp(1.15rem, 1.06rem + .34vw, 1.35rem);
+  --fs-xl: clamp(1.35rem, 1.18rem + .7vw, 1.75rem);
+  --fs-2xl: clamp(1.65rem, 1.35rem + 1.3vw, 2.4rem);
+  --fs-3xl: clamp(2.1rem, 1.55rem + 2.4vw, 3.4rem);
+  --fs-hero: clamp(2.8rem, 1.7rem + 5vw, 5.6rem);
+
+  /* ---------- Espaciado ---------- */
+  --sp-1: .25rem;  --sp-2: .5rem;  --sp-3: .75rem;  --sp-4: 1rem;
+  --sp-5: 1.5rem;  --sp-6: 2rem;   --sp-7: 3rem;    --sp-8: 4rem;
+  --gutter: clamp(.9rem, .4rem + 2.2vw, 2rem);
+  --content-max: 72rem;
+  --tap: 3rem;                /* tamaño mínimo de toque (48px a 16px) */
+
+  /* ---------- Radios ---------- */
+  --r-xs: .375rem;  --r-sm: .625rem;  --r-md: .9rem;  --r-lg: 1.25rem;
+  --r-xl: 1.75rem;  --r-2xl: 2.25rem; --r-pill: 999px;
+
+  /* ---------- Sombras y brillos ---------- */
+  --sh-1: 0 2px 6px rgba(3, 5, 25, .35);
+  --sh-2: 0 8px 20px rgba(3, 5, 25, .42);
+  --sh-3: 0 18px 44px rgba(3, 5, 25, .55);
+  --sh-inset-hi: inset 0 2px 0 rgba(255, 255, 255, .18);
+  --sh-inset-lo: inset 0 -3px 0 rgba(3, 5, 25, .22);
+  --text-shadow: 0 2px 0 rgba(3, 5, 25, .28);
+  --lip: .4rem;               /* grosor del relieve 3D de botones */
+  --focus: #FFFFFF;
+  --focus-ring: 0 0 0 3px var(--bg-deep), 0 0 0 6px var(--focus);
+
+  /* ---------- Capas ---------- */
+  --z-bg: 0;  --z-app: 1;  --z-sticky: 10;  --z-nav: 20;  --z-topbar: 30;
+  --z-overlay: 100;  --z-modal: 110;  --z-rewards: 150;  --z-toast: 200;
+  --z-tooltip: 250;  --z-fx: 300;  --z-transition: 400;  --z-boot: 500;
+
+  /* ---------- Movimiento ---------- */
+  --t-instant: 80ms;  --t-fast: 140ms;  --t-med: 260ms;  --t-slow: 440ms;  --t-xslow: 800ms;
+  --e-out: cubic-bezier(.22, 1, .36, 1);
+  --e-in: cubic-bezier(.55, 0, .9, .3);
+  --e-in-out: cubic-bezier(.65, 0, .35, 1);
+  --e-back: cubic-bezier(.34, 1.56, .64, 1);          /* se pasa un poco y vuelve */
+  --e-back-in: cubic-bezier(.36, 0, .66, -.56);       /* anticipación */
+  --e-spring: cubic-bezier(.34, 1.56, .64, 1);        /* se mejora abajo con linear() */
+  --e-bounce: cubic-bezier(.34, 1.56, .64, 1);
+  --e-elastic: cubic-bezier(.34, 1.8, .5, 1);
+
+  /* geometría del armazón (las ajusta layout.css según el tamaño) */
+  --topbar-h: 4rem;
+  --nav-h: 4.6rem;
+  --nav-w: 0rem;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+}
+
+/* Curvas elásticas de verdad donde el navegador admite linear() */
+@supports (animation-timing-function: linear(0, 1)) {
+  :root {
+    --e-spring: linear(0, .009, .035 2.1%, .141 4.4%, .723 12.9%, .938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, .991, .977 51%, .974 53.8%, .975 57.1%, .997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
+    --e-bounce: linear(0, .004, .016, .035, .063, .098, .141 13.6%, .25, .391, .563, .765, 1, .891 40.9%, .848, .813, .785, .766, .754, .75, .754, .766, .785, .813, .848, .891 68.2%, 1 72.7%, .973, .953, .941, .938, .941, .953, .973, 1, .988, .984, .988, 1);
+    --e-elastic: linear(0, .218 2.1%, .862 6.5%, 1.114, 1.296 10.7%, 1.346, 1.37 12.9%, 1.373, 1.364 14.5%, 1.315 16.2%, 1.032 21.8%, .941 24%, .891 25.9%, .877, .869 27.8%, .87, .882 30.7%, .907 32.4%, .981 36.4%, 1.012 38.3%, 1.036, 1.046 42.7%, 1.042 44.7%, .998 53.3%, .988, .984 57.5%, .985 60.7%, 1.001 68.1%, 1.006 72.2%, .998 86.7%, 1);
+  }
+}
+
+/* ---------- Modo «fuente para dislexia» ---------- */
+.dyslexia {
+  --font-display: Verdana, 'Trebuchet MS', Tahoma, 'DejaVu Sans', Arial, sans-serif;
+  --font-body: Verdana, 'Trebuchet MS', Tahoma, 'DejaVu Sans', Arial, sans-serif;
+  --lh-tight: 1.35;
+  --lh-snug: 1.55;
+  --lh-body: 1.85;
+  --tracking: .06em;
+  --word-spacing: .2em;
+}
+
+/* ---------- Modo «texto grande» ---------- */
+html.large-text { font-size: clamp(1.0625rem, .9rem + .44vw, 1.375rem); }
+
+/* ---------- Modo «alto contraste» ---------- */
+.high-contrast {
+  --text: #FFFFFF;
+  --text-dim: #FFFFFF !important;
+  --text-mute: #E6E9FF !important;
+  --ink: #000000;
+  --ink-dim: #1C1C1C;
+  --surface: rgba(2, 3, 16, .96) !important;
+  --surface-2: #0B0E33 !important;
+  --surface-solid: #03041A !important;
+  --surface-sunk: #000000 !important;
+  --line: rgba(255, 255, 255, .8) !important;
+  --line-strong: #FFFFFF !important;
+  --focus: #FFEA00;
+  --ans-a: #B80F4F;  --ans-a-hi: #D42566;  --ans-a-lo: #6E0030;
+  --ans-b: #1A3FCC;  --ans-b-hi: #3157E6;  --ans-b-lo: #0A1F78;
+  --ans-c: #9A4A00;  --ans-c-hi: #B85E0A;  --ans-c-lo: #5C2A00;
+  --ans-d: #056B5F;  --ans-d-hi: #0A8576;  --ans-d-lo: #023F38;
+  --ok: #0E8A4A;  --ok-hi: #17A85C;  --ok-lo: #06552C;
+  --bad: #C4183C; --bad-hi: #DB3355; --bad-lo: #7A0A22;
+}

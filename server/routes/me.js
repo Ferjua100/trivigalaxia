@@ -1,0 +1,61 @@
+// El propio jugador: estado completo para la pantalla principal, ajustes, curso, marcas y contraseña.
+import { Router } from 'express';
+import { errors } from '../lib/errors.js';
+import { asyncHandler } from '../lib/http.js';
+import { v } from '../lib/validate.js';
+import { gameDay, gameWeek, msUntilNextGameDay, toIso } from '../lib/dates.js';
+import { CLIENT_FLAGS } from '../services/users.js';
+
+export default function register(ctx) {
+  const router = Router();
+  const { users } = ctx.services;
+  const { requireAuth } = ctx.auth;
+  router.use(requireAuth);
+
+  // Todo lo que necesita la pantalla principal en una sola llamada. `notices` lo rellenan las áreas
+  // con ctx.registry.addMeNotice(); `newDay` solo viene en la primera petición autenticada de cada día.
+  router.get('/', (req, res) => {
+    const now = ctx.now();
+    res.json({
+      user: users.toMe(req.user),
+      notices: ctx.registry.collectMeNotices(req.user),
+      newDay: users.toNewDay(req.loginDay),
+      day: gameDay(now),
+      week: gameWeek(now),
+      nextDayInMs: msUntilNextGameDay(now),
+      serverTime: toIso(now),
+    });
+  });
+
+  router.patch('/settings', (req, res) => {
+    res.json({ settings: users.updateSettings(req.user.id, req.body) });
+  });
+
+  router.patch('/grade', (req, res) => {
+    const grade = v.int(v.object(req.body).grade, 'curso', { min: 1, max: 6, field: 'grade' });
+    res.json({ grade: users.setGrade(req.user.id, grade) });
+  });
+
+  router.post('/flags', (req, res) => {
+    const body = v.object(req.body);
+    const key = v.oneOf(body.key, 'marca', CLIENT_FLAGS, { field: 'key' });
+    const value = v.boolean(body.value, 'valor', { field: 'value' });
+    res.json({ flags: users.setFlag(req.user.id, key, value) });
+  });
+
+  router.post('/password', asyncHandler(async (req, res) => {
+    ctx.limiter.consume('password-user', req.user.id, ctx.config.RATE_LIMIT_RULES.passwordUser);
+    const body = v.object(req.body);
+    const currentPassword = v.string(body.currentPassword, 'contraseña actual', { trim: false, max: 200, field: 'currentPassword' });
+    const newPassword = ctx.auth.parsePassword(body.newPassword, 'contraseña nueva', 'newPassword');
+    if (!(await ctx.auth.verifyPassword(req.user.id, currentPassword))) {
+      throw errors.validation('La contraseña actual no es correcta.', { field: 'currentPassword' });
+    }
+    await ctx.auth.setPassword(req.user.id, newPassword);
+    // Las demás sesiones (otros dispositivos) se cierran; esta sigue abierta.
+    ctx.auth.sessions.destroyOthers(req.user.id, req.session.tokenHash);
+    res.json({ ok: true });
+  }));
+
+  return { path: '/me', router };
+}

@@ -8,6 +8,9 @@ Este documento es la **fuente de verdad**. Si algo aquí contradice a tu intuici
 Los números del juego viven en `shared/constants.js` y el catálogo cosmético en `shared/catalog.js`
 (NO los dupliques: impórtalos). Los planetas están en `content/packs.manifest.json`.
 
+> **Nombre del modo:** de cara al jugador el modo de mapa galáctico se llama **«Campaña»** (nunca «Aventura»).
+> El identificador interno sigue siendo `adventure` y los ids de logros `aventura-*` no cambian (no se muestran).
+
 ## 1. Principios
 
 1. **Calidad de juego comercial**: cada pantalla animada, con sonido, respuesta inmediata a cada clic,
@@ -62,7 +65,7 @@ colores, estilo visual, `unlock`). Tipos de desbloqueo:
 | `coins`       | Se compra en la tienda con monedas (`price`)                  |
 | `gems`        | Se compra con gemas (`price`)                                 |
 | `level`       | Se desbloquea solo al llegar al nivel `value`                 |
-| `stars`       | Al reunir `value` estrellas de Aventura                       |
+| `stars`       | Al reunir `value` estrellas de Campaña                       |
 | `streak`      | Al alcanzar una racha de `value` días seguidos entrando       |
 | `achievement` | Al conseguir el logro `value`                                 |
 
@@ -118,7 +121,7 @@ preguntas, al tiempo por pregunta y al multiplicador de recompensas.
 | **Partida rápida** `classic` | 10 preguntas de los planetas elegidos (propios). |
 | **Contrarreloj** `timeattack` | 60 s en total; cada acierto +2 s, cada fallo −3 s. Sin tiempo por pregunta. |
 | **Supervivencia** `survival` | 3 vidas, sin fin; la dificultad sube cada 5 aciertos. Récord personal. |
-| **Aventura** `adventure` | Mapa galáctico. Cada planeta propio tiene 10 niveles (8 preguntas; el 10 es un **jefe** con 12 preguntas y 3 vidas). 0-3 estrellas por nivel. Nivel N+1 se abre al superar N con ≥ 1★. Se guarda la mejor marca de cada nivel. |
+| **Campaña** `adventure` | Mapa galáctico. Cada planeta propio tiene 10 niveles (8 preguntas; el 10 es un **jefe** con 12 preguntas y 3 vidas). 0-3 estrellas por nivel. Nivel N+1 se abre al superar N con ≥ 1★. Se guarda la mejor marca de cada nivel. |
 | **Reto diario** `daily` | 10 preguntas iguales para todos (semilla = fecha UTC), mezcla de planetas gratuitos, una vez al día, clasificación diaria. Sin comodines. |
 | **Repaso** `review` | 10 preguntas que el jugador falló anteriormente (se guardan los fallos; al acertarlas 2 veces salen de la lista). Da XP pero pocas monedas. |
 
@@ -155,10 +158,10 @@ Control parental `onlinePermission`: `all` (todo), `private-only` (solo salas co
 - **Ruleta diaria**: 1 tirada gratis al día (monedas, comodines, gemas, cofre).
 - **Misiones**: 3 diarias (rotan cada día por semilla usuario+fecha) y 3 semanales. Ejemplos: «Acierta 20
   preguntas», «Gana 1 batalla online», «Juega en 3 planetas distintos», «Consigue un combo de 5»,
-  «Completa el reto diario», «Supera 2 niveles de aventura». Premio: monedas/XP/gemas. Completar las 3
+  «Completa el reto diario», «Supera 2 niveles de campaña». Premio: monedas/XP/gemas. Completar las 3
   diarias da un cofre de madera.
 - **Logros** (≥ 40, con icono y niveles bronce/plata/oro donde tenga sentido): aciertos totales, combos,
-  respuestas rápidas, partidas perfectas, estrellas de aventura, jefes vencidos, planetas conseguidos,
+  respuestas rápidas, partidas perfectas, estrellas de campaña, jefes vencidos, planetas conseguidos,
   rachas de días, victorias online, ligas, supervivencia, contrarreloj, repaso, coleccionismo... Deben
   existir, como mínimo, los ids referenciados en `shared/catalog.js` y en el manifiesto:
   `aciertos-500`, `rapido-50`, `combo-15`, `aventura-5-jefes`, `aventura-completa`, `planetas-10`, `racha-30-dias`.
@@ -188,7 +191,7 @@ Códigos habituales: `unauthorized`, `forbidden`, `not_found`, `validation`, `ra
 - `auth`: registro, login, logout, recuperar con código, comprobar disponibilidad de apodo.
 - `me`: estado completo del jugador para la pantalla principal (perfil, monedas, gemas, nivel, equipado,
   racha, trofeos/liga, ajustes, avisos pendientes como recompensas sin reclamar). Cambiar ajustes, curso, contraseña.
-- `packs`: planetas con estado para el usuario (owned/locked/progreso de desbloqueo/progreso de aventura).
+- `packs`: planetas con estado para el usuario (owned/locked/progreso de desbloqueo/progreso de campaña).
 - `shop`: catálogo con precios y oferta del día; comprar planeta/cosmético/comodín/cofre.
 - `inventory`: cosméticos, comodines, cofres; equipar; abrir cofre.
 - `daily`: estado y reclamación de la recompensa diaria; ruleta.
@@ -249,7 +252,7 @@ clara: qué se guarda (apodo, progreso) y qué no (ningún dato personal).
 - PWA instalable (manifest + service worker con estrategia *network-first*; nunca debe servir una versión vieja rota).
 
 Pantallas: portada, registro (con elección de avatar y curso + código de recuperación), entrar, recuperar,
-inicio (hub), elegir modo, preparar partida (planetas + dificultad), partida, resultados, mapa de aventura,
+inicio (hub), elegir modo, preparar partida (planetas + dificultad), partida, resultados, mapa de campaña,
 planeta (camino de niveles), reto diario, repaso, online (hub), cola de emparejamiento, sala (espera +
 partida + resultados), clase-profesor, unirse con código (también invitados), tienda, colección, cofres,
 ruleta, recompensa diaria, misiones, logros, clasificaciones, amigos, perfil, estadísticas, ajustes,

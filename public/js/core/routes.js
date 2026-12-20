@@ -1,0 +1,80 @@
+// TriviGalaxia — TABLA DE RUTAS de toda la aplicación.
+//
+// Cada ruta apunta a un módulo de vista en /js/views/<archivo>.js (carga perezosa). Mientras el módulo no
+// exista (o no exporte una función por defecto) el router muestra una pantalla «en construcción», así la
+// app arranca siempre. Para construir una pantalla basta con crear su archivo: NO hace falta tocar esto.
+//
+//   [patrón, archivo, opciones]
+//   opciones: auth   'user' (requiere sesión; def.) | 'guest' (solo sin sesión) | 'any'
+//             title  título del documento
+//             chrome 'hub' (barra superior + navegación principal) | 'none' (pantalla completa; def.)
+//             nav    id del elemento de navegación que se marca como activo
+//             music  'menu' (def.) | 'juego' | 'jefe' | false (no tocar la música: la vista decide)
+//             transition  'pop' (def.) | 'fade' | 'slide' | 'hyperspace' | 'none'
+//
+// Para añadir una ruta nueva desde otro módulo:  router.register('/mi-ruta/:id', () => import('/js/views/mi.js'), { ... })
+
+export const ROUTES = [
+  // --- sin sesión ---
+  ['/',                 'portada',          { auth: 'guest', title: 'Bienvenida', music: 'menu' }],
+  ['/registro',         'registro',         { auth: 'guest', title: 'Crear jugador' }],
+  ['/entrar',           'entrar',           { auth: 'guest', title: 'Entrar' }],
+  ['/recuperar',        'recuperar',        { auth: 'guest', title: 'Recuperar contraseña' }],
+  ['/unirse',           'unirse',           { auth: 'any',   title: 'Unirse a una sala' }],
+  ['/unirse/:code',     'unirse',           { auth: 'any',   title: 'Unirse a una sala' }],
+  // --- centro del juego (con barra superior y navegación) ---
+  ['/inicio',           'inicio',           { title: 'Inicio', chrome: 'hub', nav: 'inicio' }],
+  ['/jugar',            'modos',            { title: 'Jugar', chrome: 'hub', nav: 'jugar' }],
+  ['/jugar/:mode',      'preparar',         { title: 'Preparar partida', chrome: 'hub', nav: 'jugar' }],
+  ['/aventura',         'aventura',         { title: 'Aventura', chrome: 'hub', nav: 'aventura' }],
+  ['/planeta/:id',      'planeta',          { title: 'Planeta', chrome: 'hub', nav: 'aventura', transition: 'hyperspace' }],
+  ['/online',           'online',           { title: 'Online', chrome: 'hub', nav: 'online' }],
+  ['/tienda',           'tienda',           { title: 'Tienda', chrome: 'hub', nav: 'tienda' }],
+  ['/coleccion',        'coleccion',        { title: 'Colección', chrome: 'hub', nav: 'perfil' }],
+  ['/cofres',           'cofres',           { title: 'Cofres', chrome: 'hub', nav: 'tienda' }],
+  ['/ruleta',           'ruleta',           { title: 'Ruleta', chrome: 'hub', nav: 'inicio' }],
+  ['/recompensa-diaria','recompensa-diaria',{ title: 'Recompensa diaria', chrome: 'hub', nav: 'inicio' }],
+  ['/misiones',         'misiones',         { title: 'Misiones', chrome: 'hub', nav: 'inicio' }],
+  ['/logros',           'logros',           { title: 'Logros', chrome: 'hub', nav: 'perfil' }],
+  ['/clasificaciones',  'clasificaciones',  { title: 'Clasificaciones', chrome: 'hub', nav: 'online' }],
+  ['/amigos',           'amigos',           { title: 'Amigos', chrome: 'hub', nav: 'online' }],
+  ['/perfil',           'perfil',           { title: 'Perfil', chrome: 'hub', nav: 'perfil' }],
+  ['/perfil/:username', 'perfil',           { title: 'Perfil', chrome: 'hub', nav: 'perfil' }],
+  ['/estadisticas',     'estadisticas',     { title: 'Estadísticas', chrome: 'hub', nav: 'perfil' }],
+  ['/paquetes',         'paquetes',         { title: 'Mis paquetes', chrome: 'hub', nav: 'jugar' }],
+  ['/paquetes/:id',     'paquete-editor',   { title: 'Editar paquete' }],
+  ['/repaso',           'repaso',           { title: 'Repaso', chrome: 'hub', nav: 'jugar' }],
+  ['/reto-diario',      'reto-diario',      { title: 'Reto diario', chrome: 'hub', nav: 'jugar' }],
+  // --- pantalla completa (partidas y asistentes) ---
+  ['/partida',          'partida',          { title: 'Partida', music: false, transition: 'hyperspace' }],
+  ['/resultados',       'resultados',       { title: 'Resultados', music: false }],
+  ['/online/cola',      'cola',             { title: 'Buscando rival', music: 'juego' }],
+  ['/sala/:code',       'sala',             { auth: 'any', title: 'Sala', music: false }],
+  ['/clase',            'clase',            { title: 'Modo clase' }],
+  ['/clase/:code',      'clase',            { auth: 'any', title: 'Modo clase', music: false }],
+  ['/tutorial',         'tutorial',         { title: 'Tutorial' }],
+  ['/adultos',          'adultos',          { title: 'Zona de adultos' }],
+  // --- para cualquiera ---
+  ['/ajustes',          'ajustes',          { auth: 'any', title: 'Ajustes' }],
+  ['/ayuda',            'ayuda',            { auth: 'any', title: 'Ayuda' }],
+  ['/privacidad',       'privacidad',       { auth: 'any', title: 'Privacidad' }],
+  ['/dev/kit',          'dev-kit',          { auth: 'any', title: 'Kit de componentes', transition: 'fade' }],
+];
+
+/** Elementos de la navegación principal (el icono es el nombre en /js/art/icons.js; `fallback`, el emoji de respaldo). */
+export const NAV_ITEMS = [
+  { id: 'inicio',   label: 'Inicio',   href: '#/inicio',   icon: 'casa',     fallback: '🏠' },
+  { id: 'aventura', label: 'Aventura', href: '#/aventura', icon: 'aventura', fallback: '🚀' },
+  { id: 'jugar',    label: 'Jugar',    href: '#/jugar',    icon: 'jugar',    fallback: '🎮' },
+  { id: 'online',   label: 'Online',   href: '#/online',   icon: 'online',   fallback: '🌍' },
+  { id: 'tienda',   label: 'Tienda',   href: '#/tienda',   icon: 'tienda',   fallback: '🛍️' },
+  { id: 'perfil',   label: 'Perfil',   href: '#/perfil',   icon: 'perfil',   fallback: '🧑‍🚀' },
+];
+
+/** Registra todas las rutas en el router. */
+export function registerRoutes(router) {
+  for (const [pattern, file, opts] of ROUTES) {
+    router.register(pattern, () => import(`/js/views/${file}.js`), { name: file, auth: 'user', chrome: 'none', music: 'menu', ...opts });
+  }
+  return router;
+}

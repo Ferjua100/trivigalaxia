@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TriviGalaxia · Galería de arte</title>
+  <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/js/art/art.css">
+  <link rel="stylesheet" href="/dev/art.css">
+</head>
+<body>
+  <header class="gal-top">
+    <h1>TriviGalaxia · Galería de arte</h1>
+    <nav id="gal-nav" aria-label="Secciones"></nav>
+    <div class="gal-tools">
+      <button type="button" id="gal-anim" aria-pressed="true">Animación: sí</button>
+      <button type="button" id="gal-rm" aria-pressed="false">Reducir movimiento: no</button>
+      <span id="gal-stats" role="status"></span>
+    </div>
+  </header>
+  <main id="gal"></main>
+  <script type="module" src="/dev/art.js"></script>
+</body>
+</html>

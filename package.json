@@ -10,8 +10,10 @@
   "scripts": {
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
-    "test": "node --test --test-concurrency=1 tests/unit tests/integration",
-    "validate:packs": "node tools/validate-packs.mjs"
+    "test": "node --test --test-concurrency=1 \"tests/unit/*.test.js\" \"tests/integration/*.test.js\"",
+    "validate:packs": "node tools/validate-packs.mjs",
+    "test:unit": "node --test --test-concurrency=1 \"tests/unit/*.test.js\"",
+    "test:integration": "node --test --test-concurrency=1 \"tests/integration/*.test.js\""
   },
   "dependencies": {
     "@fontsource-variable/fredoka": "^5.3.1",

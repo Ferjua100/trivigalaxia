@@ -1,0 +1,161 @@
+// TriviGalaxia — cliente de la API REST (/api). JSON, cookies same-origin, timeout,
+// errores uniformes (SPEC §7) y avisos globales.
+//
+//   import { api, ApiError } from '/js/core/api.js';
+//   const me = await api.get('/me');
+//   const r = await api.post('/shop/buy', { kind: 'pack', id: 'animales' });
+//   try { ... } catch (e) { if (e instanceof ApiError && e.code === 'not_enough_coins') ... ; toast(e.message) }
+//
+// Eventos en window:
+//   'tg:unauthorized'  → una petición devolvió 401 (la app vuelve a la portada)
+//   'tg:offline' / 'tg:online' → se perdió / recuperó la conexión (store.online también cambia)
+//   'tg:rate-limited'  → 429 (detail: { retryAfter })
+
+import { store } from './store.js';
+
+const BASE = '/api';
+const DEFAULT_TIMEOUT = 12000;
+const RETRIES_GET = 2;
+
+const MESSAGES = {
+  network: 'No hay conexión. Comprueba el wifi y vuelve a intentarlo.',
+  timeout: 'El servidor tarda mucho en contestar. Inténtalo otra vez.',
+  unauthorized: 'Tu sesión ha terminado. Vuelve a entrar.',
+  forbidden: 'No tienes permiso para hacer eso.',
+  not_found: 'No hemos encontrado lo que buscabas.',
+  validation: 'Hay algo que no está bien escrito. Revísalo.',
+  rate_limited: '¡Vas muy rápido! Espera un momentito.',
+  server: 'Algo ha fallado en la nave nodriza. Inténtalo de nuevo.',
+  bad_response: 'El servidor ha contestado algo raro. Inténtalo de nuevo.',
+};
+
+/** Error de API. `code` en snake_case (SPEC §7), `message` apto para enseñar a un niño. */
+export class ApiError extends Error {
+  constructor({ status = 0, code = 'server', message, details = null, path = '' } = {}) {
+    super(message || MESSAGES[code] || MESSAGES.server);
+    this.name = 'ApiError';
+    this.status = status;       // código HTTP (0 = sin respuesta)
+    this.code = code;           // 'unauthorized', 'validation', 'not_enough_coins', 'network', 'timeout'...
+    this.details = details;     // resto del objeto error del servidor (p. ej. campos inválidos)
+    this.path = path;
+  }
+  /** Fallo de red o de tiempo: tiene sentido ofrecer «Reintentar». */
+  get isNetwork() { return this.code === 'network' || this.code === 'timeout'; }
+}
+
+function setOnline(v) {
+  if (store.get('online') === v) return;
+  store.set('online', v);
+  window.dispatchEvent(new CustomEvent(v ? 'tg:online' : 'tg:offline'));
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', () => setOnline(true));
+  window.addEventListener('offline', () => setOnline(false));
+}
+
+function buildUrl(path, query) {
+  let url = /^https?:|^\//.test(path) && path.startsWith(BASE) ? path : BASE + (path.startsWith('/') ? path : '/' + path);
+  if (query) {
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(query)) {
+      if (v === undefined || v === null || v === '') continue;
+      qs.set(k, Array.isArray(v) ? v.join(',') : String(v));
+    }
+    const str = qs.toString();
+    if (str) url += (url.includes('?') ? '&' : '?') + str;
+  }
+  return url;
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function once(method, url, { body, signal, timeout, headers }) {
+  const ctrl = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; ctrl.abort(); }, timeout);
+  const onAbort = () => ctrl.abort();
+  if (signal) { if (signal.aborted) ctrl.abort(); else signal.addEventListener('abort', onAbort, { once: true }); }
+  try {
+    const init = {
+      method,
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json', ...headers },
+      signal: ctrl.signal,
+      cache: 'no-store',
+    };
+    if (body !== undefined) {
+      if (body instanceof FormData || body instanceof Blob || typeof body === 'string') init.body = body;
+      else { init.body = JSON.stringify(body); init.headers['Content-Type'] = 'application/json'; }
+    }
+    let res;
+    try { res = await fetch(url, init); }
+    catch (err) {
+      if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+      if (timedOut) throw new ApiError({ code: 'timeout', path: url });
+      throw new ApiError({ code: 'network', path: url, details: { cause: String(err?.message ?? err) } });
+    }
+    setOnline(true);
+    let data = null;
+    const type = res.headers.get('content-type') || '';
+    if (res.status !== 204) {
+      if (type.includes('json')) { try { data = await res.json(); } catch { data = null; } }
+      else if (res.ok) data = await res.text();
+    }
+    if (res.ok) return data ?? {};
+    const errObj = data && typeof data === 'object' ? (data.error ?? data) : null;
+    const code = (errObj && typeof errObj.code === 'string' && errObj.code)
+      || ({ 400: 'validation', 401: 'unauthorized', 403: 'forbidden', 404: 'not_found', 409: 'conflict', 413: 'validation', 429: 'rate_limited' }[res.status])
+      || 'server';
+    const message = (errObj && typeof errObj.message === 'string' && errObj.message) || MESSAGES[code] || MESSAGES.server;
+    const error = new ApiError({ status: res.status, code, message, details: errObj, path: url });
+    if (res.status === 429) error.retryAfter = Number(res.headers.get('retry-after')) || null;
+    throw error;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', onAbort);
+  }
+}
+
+/**
+ * Petición genérica.
+ * opts: { query, body, signal, timeout=12000, retries (solo GET; 2 por defecto), headers, silent401=false }
+ */
+export async function request(method, path, opts = {}) {
+  method = method.toUpperCase();
+  const url = buildUrl(path, opts.query);
+  const idempotent = method === 'GET' || method === 'HEAD';
+  const retries = idempotent ? (opts.retries ?? RETRIES_GET) : 0;
+  const timeout = opts.timeout ?? DEFAULT_TIMEOUT;
+  let attempt = 0;
+  for (;;) {
+    try {
+      return await once(method, url, { body: opts.body, signal: opts.signal, timeout, headers: opts.headers });
+    } catch (err) {
+      if (!(err instanceof ApiError)) throw err; // AbortError
+      if (err.isNetwork && attempt < retries) {      // solo GET idempotentes y solo ante fallo de red
+        attempt++;
+        await sleep(350 * attempt * attempt);
+        if (opts.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+        continue;
+      }
+      if (err.code === 'network' && (typeof navigator === 'undefined' || navigator.onLine === false || idempotent)) setOnline(false);
+      if (err.status === 401 && !opts.silent401) window.dispatchEvent(new CustomEvent('tg:unauthorized', { detail: { path: url } }));
+      if (err.status === 429) window.dispatchEvent(new CustomEvent('tg:rate-limited', { detail: { retryAfter: err.retryAfter } }));
+      throw err;
+    }
+  }
+}
+
+export const api = {
+  request,
+  get: (path, opts) => request('GET', path, opts),
+  post: (path, body, opts) => request('POST', path, { ...opts, body: body ?? {} }),
+  put: (path, body, opts) => request('PUT', path, { ...opts, body: body ?? {} }),
+  patch: (path, body, opts) => request('PATCH', path, { ...opts, body: body ?? {} }),
+  del: (path, opts) => request('DELETE', path, opts),
+  /** ¿Es un ApiError con ese código? api.is(e, 'not_enough_coins') */
+  is: (err, code) => err instanceof ApiError && (code === undefined || err.code === code),
+  /** Mensaje apto para enseñar, venga el error de donde venga. */
+  messageOf: (err) => (err instanceof ApiError ? err.message : MESSAGES.server),
+  ApiError,
+};

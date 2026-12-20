@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es" data-theme="galaxia" data-chrome="none">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>TriviGalaxia</title>
+  <meta name="description" content="TriviGalaxia: el trivial espacial para aprender jugando. Responde, explora planetas y reta a tus amigos.">
+  <meta name="theme-color" content="#0B1030">
+  <meta name="color-scheme" content="dark">
+  <meta name="application-name" content="TriviGalaxia">
+  <meta name="apple-mobile-web-app-title" content="TriviGalaxia">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="referrer" content="same-origin">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="preload" href="/fonts/fredoka-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/game.css">
+  <link rel="stylesheet" href="/css/animations.css">
+  <link rel="stylesheet" href="/js/art/art.css">
+  <link rel="modulepreload" href="/js/app.js">
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body>
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+  <a class="skip-link" href="#view">Saltar al contenido</a>
+
+  <div id="app" class="app">
+    <header id="chrome-top"></header>
+    <main id="view" tabindex="-1"></main>
+    <div id="chrome-nav"></div>
+  </div>
+
+  <div id="overlay-root"></div>
+  <div id="toast-root" role="region" aria-label="Avisos" aria-live="polite"></div>
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+  <div id="fx-layer" aria-hidden="true"></div>
+
+  <div id="boot" role="status" aria-live="polite">
+    <div class="boot__logo" aria-label="TriviGalaxia">Trivi<b>Galaxia</b></div>
+    <div class="boot__orbit" aria-hidden="true"></div>
+    <div class="boot__text">Encendiendo motores…</div>
+  </div>
+
+  <noscript>
+    <div class="noscript-cover" role="alert">
+      <div class="boot__logo">Trivi<b>Galaxia</b></div>
+      <span class="boot__text">Para jugar a TriviGalaxia hace falta activar JavaScript en el navegador. Pide ayuda a una persona adulta.</span>
+    </div>
+  </noscript>
+</body>
+</html>

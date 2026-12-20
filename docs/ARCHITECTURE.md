@@ -1,0 +1,711 @@
+# TriviGalaxia — Arquitectura del servidor
+
+Guía para quien construya encima de la base del servidor (economía/meta, partidas individuales,
+tiempo real, extras). La fuente de verdad del producto es `docs/SPEC.md`; aquí se explica **cómo
+está montado el servidor y qué interfaces son estables**. La API que ve el cliente está en
+`docs/API.md`.
+
+Índice: [1 Mapa](#1-mapa-de-carpetas) · [2 Arranque y configuración](#2-arranque-y-configuración) ·
+[3 El contexto `ctx`](#3-el-contexto-ctx) · [4 Cómo añadir tu área](#4-cómo-añadir-tu-área-sin-tocar-archivos-ajenos) ·
+[5 Convenciones](#5-convenciones-obligatorias) · [6 Recompensas y eventos](#6-recompensas-y-eventos) ·
+[7 Servicios centrales](#7-servicios-centrales) · [8 Autenticación](#8-autenticación-ctxauth) ·
+[9 Utilidades `lib/`](#9-utilidades-serverlib) · [10 WebSocket](#10-pasarela-websocket-ctxgateway) ·
+[11 Base de datos](#11-base-de-datos) · [12 Tests](#12-tests)
+
+---
+
+## 1. Mapa de carpetas
+
+```
+server/
+  index.js            createServer(options) + arranque directo (node server/index.js)
+  config.js           loadConfig(options, env)
+  db/
+    index.js          openDatabase, createTx, parseJson
+    migrate.js        sistema de migraciones
+    migrations/       001_initial.js (esquema completo) + las que añadan las áreas
+  lib/                errors, validate, rateLimit, rng, dates, profanity, recoveryCode, logger,
+                      http (asyncHandler), registry, loader, context
+  auth/               passwords (scrypt), sessions (cookie), middleware, account (contraseña/código/PIN)
+  services/           *.js → se cargan solos; cada uno exporta por defecto una fábrica create(ctx)
+  routes/             *.js → se cargan solos; cada uno exporta por defecto register(ctx)
+  realtime/           gateway.js (infraestructura) + *.js que se cargan solos: register(ctx)
+shared/               constantes y catálogo (los importan servidor y cliente; NO duplicar valores)
+content/              packs.manifest.json + packs/<id>.json
+tests/                helpers.js, fixtures/, unit/, integration/
+```
+
+Servicios centrales (base): `events`, `users`, `wallet`, `inventory`, `packs`, `questions`,
+`progression`, `rewards`, `activity`. Rutas de la base: `auth`, `me`, `packs`.
+
+## 2. Arranque y configuración
+
+```js
+import { createServer } from './server/index.js';
+const srv = await createServer({ PORT: 0, DATA_DIR: '/tmp/x' });   // no escucha todavía
+const { port, url } = await srv.listen();                          // listen(port?, host?)
+// srv = { app, server, wss, db, ctx, config, services, listen, close }
+await srv.close();                                                 // idempotente
+```
+
+`node server/index.js` (o `npm start`) llama a `createServer()` y escucha; con `SIGTERM`/`SIGINT`
+cierra ordenadamente (WebSockets con código 1001 → tareas de cierre de las áreas → HTTP → BD) y
+sale con código 0.
+
+Orden de middlewares: cabeceras de seguridad + CSP → `GET /healthz` → compression → `/api`
+(JSON máx. 100 kB, límite por IP, comprobación de Origin, `Cache-Control: no-store`, routers) →
+`/shared` → `public/` → *fallback* de la SPA (`index.html` para rutas sin extensión) → 404 →
+manejador central de errores (formato `{ error: { code, message, details? } }`, nunca trazas).
+
+### Configuración (`server/config.js`)
+
+Cada clave se toma de `options` de `createServer` → variable de entorno → valor por defecto.
+
+| Clave | Por defecto | Notas |
+|---|---|---|
+| `PORT` | `3000` | `0` = puerto libre |
+| `HOST` | `0.0.0.0` | |
+| `DATA_DIR` | `<raíz>/data` | carpeta del SQLite (`trivigalaxia.db`); `':memory:'` para BD en memoria |
+| `CONTENT_DIR` | `<raíz>/content` | manifiesto + `packs/` |
+| `PUBLIC_DIR`, `SHARED_DIR` | `public/`, `shared/` | |
+| `NODE_ENV` | `development` | `production` activa cookie `Secure`, caché larga de fuentes/imágenes y carga estricta |
+| `SESSION_DAYS` | `30` | caducidad deslizante |
+| `TRUST_PROXY` | `false` | `true`, nº de saltos o lista de subredes (valor de `trust proxy` de Express) |
+| `ADMIN_USERS` | vacío | apodos separados por comas |
+| `ALLOWED_ORIGINS` | vacío | orígenes extra admitidos (`https://otro.ejemplo`), además del propio host |
+| `RATE_LIMITS` | `true` | `false` desactiva todos los límites (los tests lo hacen por defecto) |
+| `RATE_LIMIT_RULES` | ver `DEFAULT_RATE_LIMIT_RULES` | solo por `options`; se mezcla con los valores por defecto |
+| `SCRYPT_COST` | `16384` | parámetro N |
+| `LOG_LEVEL` | `info` (`silent` en test) | `debug`/`info`/`warn`/`error`/`silent` |
+| `COOKIE_SECURE` | `true` en producción | |
+| `STRICT_LOAD` | `true` en producción | ver §4.5 |
+| `WS_HEARTBEAT_MS` | `30000` | |
+| `WS_MAX_PAYLOAD` | `16384` | bytes por mensaje WebSocket |
+| `EXTRA_DIRS` | `{}` | solo `options`: `{ services, routes, realtime }` carpetas adicionales de módulos (tests) |
+
+`options.now` (función que devuelve ms) y `options.log` también se admiten en `createServer`.
+
+## 3. El contexto `ctx`
+
+Un único objeto que reciben **todas** las fábricas de servicios, `register(ctx)` de rutas y
+módulos de tiempo real. No hay estado global de módulo: todo cuelga de `ctx` (así cada test tiene
+su servidor aislado).
+
+| Propiedad | Qué es |
+|---|---|
+| `ctx.config` | configuración ya resuelta (tabla anterior) |
+| `ctx.log` | `{ debug, info, warn, error }` |
+| `ctx.db` | instancia de better-sqlite3 (WAL, `foreign_keys = ON`) |
+| `ctx.tx(fn)` | ejecuta `fn` (SÍNCRONA) en una transacción y devuelve su resultado; anidable (savepoints) |
+| `ctx.now()` | hora del servidor en ms. **Úsala siempre en vez de `Date.now()`** (los tests mueven el reloj) |
+| `ctx.setClock(fn)` | cambia el reloj (solo tests) |
+| `ctx.limiter` | limitador de frecuencia (§9) |
+| `ctx.registry` | `addMeNotice(key, fn)`, `onClose(fn)` (§4.3, §4.4) |
+| `ctx.loader` | `errors`: módulos que fallaron al cargar (§4.5) |
+| `ctx.services` | todos los servicios, por nombre (`ctx.services.wallet`...) |
+| `ctx.auth` | `requireAuth`, `optionalAuth`, `requireAdmin`, `checkOrigin`, `sessions`, `passwords`, contraseña/código/PIN (§8) |
+| `ctx.gateway` | pasarela WebSocket (§10) |
+
+Orden de construcción: config → BD + migraciones → limiter/registry → auth → gateway → servicios
+centrales (en el orden de §1) → resto de `services/*.js` por orden alfabético → `init()` de los
+servicios que lo tengan → módulos de `realtime/*.js` → (en `createServer`) rutas.
+
+## 4. Cómo añadir tu área sin tocar archivos ajenos
+
+### 4.1 Un servicio — `server/services/<nombre>.js`
+
+```js
+// server/services/missions.js → queda en ctx.services.missions (clave = nombre en camelCase:
+// 'daily-rewards.js' → dailyRewards, 'custom_packs.js' → customPacks)
+export default function create(ctx) {
+  const { db } = ctx;
+  const sql = { get: db.prepare('SELECT ... WHERE user_id = ?') };   // prepara las sentencias una vez
+
+  // Apúntate a lo que necesites AL CARGARTE:
+  ctx.services.events.on('game_end', (userId, data) => { /* ...; return { missions: [...] } */ }, { name: 'missions:game_end' });
+  ctx.registry.addMeNotice('missions', (user) => countClaimable(user.id));
+
+  return {
+    list(userId) { /* ... */ },
+    init() { /* opcional: se llama cuando TODOS los servicios existen */ },
+  };
+}
+```
+
+- Los servicios centrales ya existen cuando se crea el tuyo. Para usar un servicio de **otra área**
+  (que quizá se cargue después), accede a `ctx.services.x` dentro de las funciones (acceso perezoso)
+  o en `init()`, no en el cuerpo de la fábrica.
+- Un archivo sin `export default` función se ignora (puede ser un módulo auxiliar). Los archivos que
+  empiezan por `_` o `.` y las subcarpetas no se cargan.
+- Dos servicios con la misma clave → error de carga.
+
+### 4.2 Rutas — `server/routes/<nombre>.js`
+
+```js
+import { Router } from 'express';
+import { asyncHandler } from '../lib/http.js';
+import { v } from '../lib/validate.js';
+
+export default function register(ctx) {
+  const router = Router();
+  router.post('/buy', ctx.auth.requireAuth, asyncHandler(async (req, res) => {
+    const body = v.object(req.body);
+    const kind = v.oneOf(body.kind, 'tipo', ['pack', 'avatar'], { field: 'kind' });
+    // ... ctx.tx(() => { ... })
+    res.json({ rewards, wallet: ctx.services.users.getWallet(req.user.id) });
+  }));
+  return { path: '/shop', router };      // → /api/shop/buy
+}
+```
+
+`register(ctx)` puede devolver un `Router` (se monta en `/api`), `{ path, router }` (en
+`/api<path>`), un array de ambos, o nada. Ya están aplicados para todo `/api`: JSON (100 kB),
+límite global por IP, comprobación de Origin en métodos que modifican y `Cache-Control: no-store`.
+Los errores se **lanzan** (`throw errors.notFound('...')`); el manejador central los convierte al
+formato de la SPEC. En manejadores `async` usa `asyncHandler` (Express 4 no captura promesas).
+
+### 4.3 Avisos de `GET /api/me` — `ctx.registry.addMeNotice(key, fn)`
+
+`fn(user)` recibe el `User` interno y devuelve un JSON pequeño (número, booleano u objeto breve)
+que aparece en `notices[key]`. Debe ser barata. Si lanza, el aviso vale `null` y `/api/me` no se
+rompe. La base registra `chests` (nº de cofres sin abrir). Claves duplicadas → error de carga.
+
+### 4.4 Tareas de cierre — `ctx.registry.onClose(fn)`
+
+Si creas temporizadores, salas, etc., registra su limpieza (puede ser `async`). Se ejecutan en
+orden inverso al cerrar el servidor; sin esto los tests no terminan. Los `setInterval` de larga
+duración llevan además `.unref()`.
+
+### 4.5 Qué pasa si un módulo falla al cargar
+
+Fuera de producción (`STRICT_LOAD=false`), un módulo **no central** que falle al importarse o al
+registrarse se **omite**: el fallo se escribe siempre en `console.error` (`[carga] archivo (fase)
+ha fallado y se omite: ...`) y queda en `ctx.loader.errors` (`[{ file, phase, error }]`). Así un
+archivo a medio escribir de un área no impide trabajar a las demás. En producción (o con
+`STRICT_LOAD=true`) cualquier fallo tumba el arranque. Los módulos de la base siempre son
+obligatorios. **En tus tests comprueba `assert.deepEqual(srv.ctx.loader.errors, [])`** si quieres
+asegurarte de que tu módulo se cargó.
+
+### 4.6 Módulos de tiempo real — `server/realtime/<nombre>.js`
+
+`export default function register(ctx) { ctx.gateway.on('tipo', handler, { guests }) ... }` (§10).
+
+### 4.7 Migraciones — `server/db/migrations/NNN_nombre.js`
+
+El esquema inicial ya incluye las tablas de todas las áreas (§11): lo normal es **no necesitar
+migraciones**. Para datos pequeños por usuario hay `user_kv` (`users.getData/setData`), para
+contadores `user_counters` (`activity.incrCounter`), y varias tablas tienen una columna JSON libre
+(`data`/`meta`). Si de verdad necesitas una tabla o columna nueva, añade un archivo **nuevo** (nunca
+edites `001_initial.js`) que exporte `sql` (cadena) y/o `up(db)`; se aplica una sola vez, por orden
+de nombre, dentro de una transacción. Rangos de numeración para no chocar:
+
+| Área | Rango |
+|---|---|
+| base | 001–099 |
+| economía/meta | 100–199 |
+| partidas individuales | 200–299 |
+| tiempo real | 300–399 |
+| extras | 400–499 |
+
+## 5. Convenciones obligatorias
+
+- **Tiempo**: las columnas `*_at` son `INTEGER` en ms (`ctx.now()`). `day` = `'YYYY-MM-DD'` del día de
+  juego en Europe/Madrid (`gameDay(ctx.now())` de `lib/dates.js`), `week` = `'YYYY-Www'`
+  (`isoWeek(day)`). En la API las fechas salen en ISO 8601 (`toIso(ms)`).
+- **Transacciones**: todo lo que toque monedas, gemas, inventario o progreso va dentro de
+  `ctx.tx(() => { ... })`. La función es síncrona (nada de `await` dentro). Las llamadas a los
+  servicios centrales se pueden anidar libremente: si la exterior lanza, se deshace todo.
+- **`req.user` es una foto** tomada al empezar la petición. Después de modificar algo, vuelve a
+  leer (`users.getById(id)`, `users.getWallet(id)`) antes de responder.
+- **Respuestas con premio**: devuelve `{ ..., rewards, wallet }` donde `rewards` es el objeto
+  uniforme (§6) y `wallet = ctx.services.users.getWallet(userId)` (saldos y nivel ya actualizados),
+  para que el cliente pueda animar y dejar el marcador correcto sin otra petición.
+- **Errores**: `throw errors.<tipo>('Mensaje en español para un niño', { field })`. Los `TypeError`
+  que lanzan los servicios centrales ante argumentos mal formados son errores de programación
+  (el cliente vería un 500): valida la entrada del usuario **antes** con `lib/validate.js`.
+- **La respuesta correcta nunca viaja antes de contestar**: al cliente solo se le envía
+  `questions.toPublicQuestion(q).question`; la `key` se queda en el servidor.
+- **Invitados** (modo clase): `userId` es `null`. `events.emit`, `activity.recordAnswer` y
+  `activity.recordGame` aceptan `null` y no hacen nada.
+- SQL siempre parametrizado; sentencias preparadas una vez en la fábrica del servicio.
+- Sin estado en variables de módulo (rompería el aislamiento entre tests): guárdalo en el cierre
+  de la fábrica.
+
+## 6. Recompensas y eventos
+
+### 6.1 El objeto `rewards`
+
+Siempre con **todas** las claves (`emptyRewards()`):
+
+```js
+{ coins: 0, gems: 0, xp: 0,
+  levelUps: [ { level: 2, rewards: { coins: 50, gems: 1, chests: [], items: [], packs: [] } } ],
+  powerups: { fifty: 1 },          // id → cantidad
+  chests: ['wood'],                // TIPOS de cofre, uno por cofre ganado
+  items: [ { kind: 'avatar', id: 'robo' } ],
+  packs: ['oceanos'],
+  achievements: [ { id, name, icon, tier } ],   // los rellena el área de logros
+  missions: [ { id, ... } ],                    // los rellena el área de misiones
+  coinsCapped: true }              // SOLO aparece si el tope diario recortó las monedas
+```
+
+- Los totales de primer nivel (`coins`, `gems`, `chests`, `items`, `packs`) **no incluyen** lo que
+  va dentro de `levelUps[].rewards`: el cliente lo anima aparte. Para los saldos finales, `wallet`.
+- `rewards.grant(userId, bundle, { reason, gameCoins })` es **la** forma de dar cosas: aplica el
+  lote `{ coins, gems, xp, powerups, chests, items, packs }` en una transacción y devuelve el
+  `rewards` resultante (con subidas de nivel y lo que devuelvan los oyentes de eventos). Omite
+  cosméticos y planetas que ya tenía. Con `gameCoins: true` aplica el tope diario de monedas por
+  partidas (`ECONOMY.dailyGameCoinCap`).
+- `mergeRewards(a, b, ...)` une varios (completos o parciales) sin modificar los originales.
+
+Ejemplo típico de fin de partida:
+
+```js
+const result = ctx.tx(() => {
+  let rewards = ctx.services.rewards.grant(userId, { coins: 30, xp: 80 }, { reason: 'game', gameCoins: true });
+  const game = ctx.services.activity.recordGame({ userId, mode: 'classic', packIds, difficulty: 2, correct: 8, total: 10, score: 950, maxStreak: 5, coins: rewards.coins, xp: rewards.xp });
+  rewards = ctx.services.rewards.mergeRewards(rewards, game.rewards);   // logros/misiones de los oyentes
+  return { rewards, wallet: ctx.services.users.getWallet(userId) };
+});
+```
+
+### 6.2 Bus de eventos (`ctx.services.events`)
+
+- `events.on(type, handler, { name })` → devuelve función para darse de baja.
+  `handler(userId, data, type)` es **síncrono**, se ejecuta dentro de la transacción de quien
+  emite (en su propio savepoint) y puede devolver un `rewards` parcial con lo que **ya ha
+  otorgado** (p. ej. `{ achievements: [...], coins: 20 }` tras llamar a `rewards.grant`). Si lanza,
+  se deshacen solo sus escrituras, se registra el error y el juego sigue.
+- `events.emit(type, userId, data)` → `Rewards` con la suma de lo devuelto por los oyentes. Quien
+  emite debe **incluirlo en su respuesta** (`mergeRewards`). Con `userId` nulo no hace nada.
+  Profundidad máxima de eventos encadenados: 8.
+
+| Evento | `data` | Quién lo emite |
+|---|---|---|
+| `answer` | `{ packId, difficulty, correct, ms, streak, mode, online }` | **base**: `activity.recordAnswer` |
+| `game_end` | `{ mode, online, packIds, difficulty, correct, total, perfect, score, maxStreak, place, players, won }` | **base**: `activity.recordGame` |
+| `login_day` | `{ streak }` | **base**: `users.registerLoginDay` (primera petición autenticada de cada día) |
+| `pack_owned` | `{ packId, totalOwned }` | **base**: `rewards.grant` al conceder un planeta nuevo |
+| `level_up` | `{ level }` | **base**: `progression.addXp`, una vez por nivel |
+| `trophies` | `{ trophies, leagueId }` | **base**: `progression.addTrophies` |
+| `adventure_level` | `{ packId, level, stars, newStars, boss, passed, firstClear }` | partidas individuales |
+| `daily_done` | `{ correct, total, score }` | partidas individuales |
+| `survival_end` | `{ correct }` | partidas individuales |
+| `timeattack_end` | `{ correct }` | partidas individuales |
+| `review_done` | `{ correct, cleared }` | partidas individuales |
+| `purchase` | `{ kind, id, currency, price }` | tienda |
+| `chest_opened` | `{ chestId }` | inventario/cofres |
+| `friend_added` | `{ totalFriends }` | amigos (emítelo para cada uno de los dos) |
+
+`newStars` en `adventure_level` = estrellas **ganadas de más** respecto a la mejor marca anterior.
+
+Oyentes que ya registra la base (`progression`): en `adventure_level` (si `newStars > 0` o
+`firstClear`), `login_day` y `trophies` llama a `progression.checkUnlocks(userId)`, que concede
+planetas y cosméticos de desbloqueo automático y devuelve sus recompensas. **Importante**: el
+progreso de aventura debe estar ya escrito en `adventure_progress` cuando se emite
+`adventure_level` (el oyente cuenta las estrellas en la tabla).
+
+### 6.3 Contrato con el área de logros
+
+Un logro cuenta como conseguido cuando su fila de `achievements_state` tiene `unlocked_at` no nulo.
+Los planetas con `unlock.type = 'achievement'` y los cosméticos con `obtain.type = 'achievement'`
+se conceden en `progression.checkUnlocks(userId)`: **llámala justo después de marcar un logro como
+conseguido** y mezcla su resultado en las recompensas que devuelvas.
+
+## 7. Servicios centrales
+
+Todos documentados con JSDoc en su archivo. Resumen de la API estable:
+
+### `users` — `server/services/users.js`
+
+`User` interno (lo que hay en `req.user`; nunca lleva hashes): `{ id, username, usernameNorm, grade,
+coins, gems, xp, trophies, bestTrophies, equipped: { avatar, frame, theme, title }, settings, flags,
+onlinePermission, hasAdultPin, breakMinutes, loginStreak, bestLoginStreak, lastLoginDay,
+streakShieldMonth, createdAt, lastSeenAt }`.
+
+| Función | Devuelve / hace |
+|---|---|
+| `getById(id)`, `getByUsername(apodo)` | `User` o `null` (el apodo se busca sin mayúsculas ni tildes) |
+| `requireById(id)` | `User` o lanza `not_found` |
+| `usernameAvailability(apodo)` | `{ available, reason?: 'invalid'\|'bad_word'\|'taken', message? }` |
+| `create({ username, passwordHash, recoveryHash, grade, avatar })` | crea la cuenta con todo lo inicial (monedas/gemas de `ECONOMY`, comodines de `POWERUP_LIMITS.startInventory`, cosméticos `free`, equipado por defecto con el avatar elegido) |
+| `updateSettings(id, patch)` | mezcla parcial validada con `SETTINGS_SCHEMA`; devuelve los ajustes completos |
+| `setGrade(id, 1..6)`, `setFlag(id, key, value)` | `value` nulo borra la marca |
+| `setOnlinePermission(id, 'all'\|'private-only'\|'off')`, `setBreakMinutes(id, 0..240)` | para la zona de adultos |
+| `registerLoginDay(id)` | cuenta el día (racha + protector mensual), emite `login_day`. Lo llama el middleware; no hace falta llamarla |
+| `getWallet(id)` | `{ coins, gems, xp, level, xpInLevel, xpToNext, trophies }` |
+| `toPublic(user)` | perfil visible por otros: `{ id, username, level, equipped, trophies, league }` |
+| `toMe(user)` | vista completa de `GET /api/me → user` |
+| `isAdmin(user)` | apodo en `ADMIN_USERS` |
+| `getData(id, key, fallback)`, `setData(id, key, value)`, `deleteData(id, key)` | almacén JSON por usuario (`user_kv`); usa un prefijo de tu área en la clave |
+| `getAuthByUsername`, `getAuthById`, `setPasswordHash`, `setRecoveryHash`, `setAdultPinHash` | bajo nivel (hashes); usa mejor `ctx.auth.*` (§8) |
+| `remove(id)` | borra la cuenta y todo lo suyo (cascada) |
+| `count()` | nº de cuentas |
+
+También exporta `SETTINGS_SCHEMA`, `CLIENT_FLAGS`, `defaultSettings()` y `checkUsername(apodo)`.
+
+### `wallet` — monedas y gemas
+
+`addCoins(id, n, reason)`, `spendCoins(id, n, reason)`, `addGems`, `spendGems`,
+`spend(id, 'coins'|'gems', n, reason)` → saldo nuevo. Atómicas; gastar sin saldo lanza
+`not_enough_coins` / `not_enough_gems` y no cambia nada. `n` debe ser un entero ≥ 0 (si no,
+`TypeError`). Cada movimiento queda en `wallet_log` con `reason`.
+`addGameCoins(id, n, reason)` → `{ granted, capped, balance }` respeta el tope diario;
+`gameCoinsRemaining(id)`; `balance(id)` → `{ coins, gems }`.
+
+### `inventory` — cosméticos, comodines y cofres
+
+- Cosméticos: `ownsItem(id, kind, itemId)`, `grantItem(id, kind, itemId, source)` → `true` si es
+  nuevo, `listItems(id)` → `[{ kind, id, source, acquiredAt }]`, `itemsByKind(id)` →
+  `{ avatar: [...], frame: [...], theme: [...], title: [...] }`, `equip(id, kind, itemId)` → lo
+  equipado (lanza `not_found` si no existe en el catálogo, `locked` si no es suyo).
+- Comodines: `getPowerups(id)` → `{ fifty, freeze, double, shield, skip }` (siempre todas las
+  claves), `addPowerup(id, powerupId, qty)` → cantidad nueva, `consumePowerup(id, powerupId, qty)`
+  → cantidad restante (lanza `conflict` si no quedan). El límite por partida
+  (`POWERUP_LIMITS`) lo aplica el motor de partida, no este servicio.
+- Cofres pendientes: `addChest(id, 'wood'|'silver'|'gold', source)` → id numérico,
+  `listChests(id)` → `[{ id, type, source, createdAt }]`, `getChest(id, chestId)`,
+  `removeChest(id, chestId)` → el cofre borrado (lanza `not_found`), `countChests(id)`.
+  Abrir un cofre (tirar el botín, `removeChest`, `rewards.grant`, emitir `chest_opened`) es del
+  área de economía.
+
+### `rewards`
+
+`grant(userId, bundle, { reason, gameCoins })`, `mergeRewards(...)`, `emptyRewards()`,
+`isEmptyRewards(r)` (§6.1). Las tres últimas también se exportan como funciones del módulo
+(`import { mergeRewards } from './rewards.js'`).
+
+### `progression` — XP, niveles, trofeos y desbloqueos
+
+- `addXp(id, n)` → `Rewards` (normalmente se usa a través de `rewards.grant({ xp })`). Por cada
+  nivel: `ECONOMY.levelUpCoins`, `ECONOMY.levelUpGems`, cofre de madera cada
+  `ECONOMY.chestEveryLevels`, cosméticos del catálogo con `obtain: level` y planetas con
+  `unlock: level` de ese nivel. Emite `level_up`.
+- `addTrophies(id, delta)` → `{ trophies, delta, league, leagueChanged, rewards }` (no baja de 0;
+  `delta` devuelto = cambio real; `rewards` incluye lo desbloqueado por liga).
+- `checkUnlocks(id)` → `Rewards` con lo recién concedido (idempotente).
+- `totalStars(id)`, `achievementIds(id)` → `Set`, `hasAchievement(id, achievementId)`,
+  `levelInfo(xp)` → `{ level, xpInLevel, xpToNext }`, `levelBundle(level)`.
+
+### `packs` — planetas
+
+Se cargan al arrancar desde `CONTENT_DIR` (manifiesto + `packs/<id>.json`), validando cada uno con
+`validatePack` de `tools/validate-packs.mjs`. Los que falten o no sean válidos se **omiten con un
+aviso** (`packs.skipped()` → `[{ id, reason }]`) y para el resto del servidor no existen.
+
+`Pack` = `{ id, order, name, subject, description, emoji, colors, style, unlock, questions,
+byDifficulty: { 1: [...], 2: [...], 3: [...] }, questionCounts: { 1: n, 2: n, 3: n } }`.
+`Question` interna = `{ id, packId, d, t, q, o?, a, x }` (¡contiene la respuesta!).
+
+| Función | Devuelve / hace |
+|---|---|
+| `list()`, `get(id)`, `getOrThrow(id)` | planetas cargados (orden del manifiesto) |
+| `toPublic(pack)` | metadatos sin preguntas |
+| `ownedIds(userId)`, `owns(userId, packId)` | los `free` son siempre del usuario (no hay fila en `owned_packs`) |
+| `addOwned(userId, packId, source)` | bajo nivel, sin eventos. **Para dar un planeta usa `rewards.grant(id, { packs: [packId] })`** |
+| `unlockProgress(user, pack, context?)` | `{ type, owned, current, target, done, price?, value? }` para cualquier tipo de desbloqueo |
+| `unlockContext(user)` | datos precalculados para llamar a `unlockProgress` en bucle |
+| `checkAutoUnlocks(userId)` | concede los de tipo level/stars/streak/achievement que ya toquen → `Rewards` |
+| `adventureSummary(userId)` | `Map packId → { stars, levelsCleared, maxLevel }` |
+| `listForUser(user)` | lo que devuelve `GET /api/packs` |
+| `trialPackToday(userId)` | planeta usado hoy en la «prueba del día» (`daily_state.trial_pack_id`) o `null` |
+| `freeIds()`, `skipped()` | |
+
+Comprar un planeta (tienda): comprobar `!packs.owns`, `wallet.spend(...)`,
+`rewards.grant(id, { packs: [packId] }, { reason: 'purchase' })`, fila en `purchases`, emitir
+`purchase`. La «prueba del día» la gestiona el motor de partidas escribiendo
+`daily_state.trial_pack_id`.
+
+### `questions` — selección y corrección
+
+```js
+const picked = questions.pickQuestions({ userId, packIds: ['mates'], difficulty: 2, count: 10 });
+const { question, key } = questions.toPublicQuestion(picked[0]);     // question → cliente, key → servidor
+const result = questions.checkAnswer(picked[0], key, answer);         // { correct, correctAnswer, explanation, answered }
+```
+
+- `pickQuestions({ userId, packIds, difficulty, count, seed, excludeIds, avoidSeen, fill, type })`:
+  `difficulty` = `1|2|3`, un array o `'any'`. Prefiere preguntas no vistas recientemente; con
+  `seed` (y sin `userId`) el resultado es determinista (reto diario igual para todos). Puede
+  devolver **menos** de `count` si no hay suficientes; `fill: true` completa con otras dificultades.
+  No marca nada como visto.
+- `toPublicQuestion(q, rng?)` → `{ question: { id, packId, d, t, q, options }, key: { id, t, order, correct } }`.
+  `options` = 4 textos ya barajados, o `null` en verdadero/falso. `key` es JSON serializable (se
+  puede guardar en `solo_games.state`) y **nunca** se envía al cliente.
+- `checkAnswer(q, key, answer)`: `answer` = posición 0-3 en las opciones **servidas**, booleano en
+  verdadero/falso, o `null`/`undefined` si se acabó el tiempo (fallo). Lanza `validation` si el
+  tipo no cuadra. `correctAnswer` también está en términos de las opciones servidas.
+- `reveal(q, key)` → `{ correctAnswer, explanation }`; `isValidAnswer(key, answer)`.
+- `fiftyFifty(q, key, rng?)` → dos posiciones **incorrectas** a eliminar (lanza `validation` en
+  verdadero/falso).
+- `getQuestion(id)`, `markSeen(userId, ids)` (historial de las últimas 600).
+- `registerProvider('custom', { getQuestions(packId, { userId }), getQuestion?(questionId) })`:
+  para paquetes propios. Todo `packId` con forma `custom:<algo>` se le pide al proveedor, que
+  devuelve preguntas internas con ids del mismo prefijo (p. ej. `custom:12:345`) o `null` si no
+  existe o ese usuario no puede usarlo. `isProviderPack(packId)`.
+
+### `activity` — registro de respuestas y partidas
+
+- `recordAnswer({ userId, questionId, packId, difficulty, correct, ms, streak, mode, online })` →
+  `{ cleared, rewards }`. Actualiza `answer_stats`, `seen_questions`, `wrong_answers` (una fallada
+  sale del repaso tras 2 aciertos seguidos: `cleared`), contadores, y emite `answer`. Con paquetes
+  de proveedor (`custom:…`) solo cuenta contadores y emite el evento.
+- `recordGame({ userId, mode, online, packIds, difficulty, correct, total, score, maxStreak, perfect,
+  place, players, won, coins, xp, durationMs, meta, weeklyPoints })` → `{ gameId, weeklyPoints, rewards }`.
+  Inserta en `game_history`, suma a `leaderboard_weekly` (`weeklyPoints`, por defecto `score`),
+  contadores, y emite `game_end`. **No da monedas ni XP** (hazlo antes con `rewards.grant` y pasa
+  las cantidades para el historial).
+- Contadores (`user_counters`): `incrCounter(id, key, by)`, `maxCounter(id, key, value)`,
+  `getCounter(id, key)`, `getCounters(id)`. La base mantiene `answers`, `correct`, `best_streak`,
+  `games`, `perfect_games`, `online_games`, `online_wins`, `games:<mode>`, `best_score:<mode>` y
+  `best_correct:<mode>` (constante `COUNTERS`). Usa un prefijo propio para los tuyos.
+- `addWeeklyPoints(id, points)`, `wrongCount(id)`, `listWrong(id, limit)` →
+  `[{ questionId, packId, difficulty, wrongCount, correctStreak }]`.
+
+**Todos** los motores de partida (individual y online) deben pasar cada respuesta y cada partida
+terminada de un jugador con cuenta por `recordAnswer` / `recordGame`: de ahí salen estadísticas,
+repaso, clasificación semanal, misiones y logros.
+
+## 8. Autenticación (`ctx.auth`)
+
+- Middlewares: `requireAuth` (401 si no hay sesión; deja `req.user`, `req.session`, `req.loginDay`
+  y aplica el límite global por usuario), `optionalAuth` (`req.user` puede ser `null`),
+  `requireAdmin`, `checkOrigin` (ya aplicado a todo `/api`).
+- Sesión: cookie `tg_session` (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` en producción) con un
+  token aleatorio de 32 bytes; en la BD solo se guarda su SHA-256. Caducidad deslizante de
+  `SESSION_DAYS` (se renueva como mucho una vez por hora).
+  `ctx.auth.sessions`: `create(userId)` → token en claro, `setCookie(res, token)`,
+  `clearCookie(res)`, `resolve(token)` → `{ userId, tokenHash, expiresAt, refreshed }` o `null`,
+  `destroy(token)`, `destroyAllForUser(userId)`,
+  `destroyOthers(userId, keepTokenHash)`, `tokenFromCookieHeader(header)`.
+- Secretos (scrypt con sal, comparación en tiempo constante; todas `async`):
+  `verifyPassword(userId, password)`, `setPassword(userId, password)`, `parsePassword(value, nombre, field)`
+  (valida longitud), `newRecoveryCode(userId)` → código nuevo en claro (el anterior deja de valer),
+  `verifyRecoveryCode(userId, code)`, `setAdultPin(userId, '1234'|null)`, `verifyAdultPin(userId, pin)`.
+  `ctx.auth.passwords`: `hash(secret)`, `verify(secret, stored)`, `fakeVerify(secret)`.
+- Ninguna contraseña, código o PIN se guarda ni se registra en claro.
+
+## 9. Utilidades (`server/lib/`)
+
+- `errors.js`: `AppError(code, message, status, details)` y fábricas `errors.validation` (400),
+  `unauthorized` (401), `forbidden` (403), `notFound` (404), `conflict` (409), `rateLimited` (429),
+  `notEnoughCoins` (400), `notEnoughGems` (400), `alreadyOwned` (409), `locked` (403),
+  `payloadTooLarge` (413), `internal` (500). Todas `(mensaje?, details?)`. Para un código propio:
+  `new AppError('room_full', 'La sala está llena.', 409)`.
+- `validate.js`: `v.object(x)`, `v.string(x, nombre, { min, max, trim, pattern })`,
+  `v.int(x, nombre, { min, max })`, `v.number`, `v.boolean`, `v.oneOf(x, nombre, lista)`,
+  `v.array(x, nombre, { min, max, unique, of })`, `v.id(x)` (entero ≥ 1; acepta cadenas numéricas
+  de `req.params`), `v.check(condición, mensaje, field)`. Opciones comunes: `{ optional: true }`,
+  `{ default: valor }`, `{ coerce: true }` (cadenas de query → número/booleano) y
+  `{ field: 'clave' }` (lo que viaja en `error.details.field`; por defecto el nombre). El `nombre`
+  se muestra al niño en el mensaje: ponlo en español.
+- `rateLimit.js` (`ctx.limiter`): `consume(bucket, key, { windowMs, max }, mensaje?)` lanza
+  `rate_limited` (con `details.retryAfterSeconds` y cabecera `Retry-After`), `hit(...)` devuelve
+  `{ allowed, remaining, retryAfterMs }`, `reset(bucket, key)`,
+  `middleware({ name, windowMs, max, by: 'ip'|'user'|fn, message })`. Ventana fija, en memoria.
+  Con `RATE_LIMITS=false` todo se permite.
+- `rng.js`: `createRng(seed?)` → función `rng()` ∈ [0, 1) con `rng.int(min, max)`, `rng.chance(p)`,
+  `rng.pick(arr)`, `rng.shuffle(arr)` (copia), `rng.sample(arr, n)`, `rng.weighted(items, weightOf)`.
+  Misma semilla (cadena o número) → misma secuencia. Sin semilla, aleatorio.
+- `dates.js`: `gameDay(ms)`, `addDays(day, n)`, `dayDiff(a, b)`, `isoWeek(day)`, `gameWeek(ms)`,
+  `weekStart(day)`, `weekdayOf(day)` (1 = lunes … 7 = domingo), `monthOf(day)`,
+  `msUntilNextGameDay(ms)`, `toIso(ms)`, `isDay(x)`, `computeStreak(...)`, `shieldAvailable(...)`.
+- `profanity.js`: `containsProfanity(texto)`, `findProfanity(texto)`, `normalizeUsername(apodo)`.
+  Úsalo en cualquier texto libre que vean otros niños (nombres de sala, paquetes propios...).
+- `recoveryCode.js`, `logger.js`, `http.js` (`asyncHandler`).
+
+## 10. Pasarela WebSocket (`ctx.gateway`)
+
+`server/realtime/gateway.js` es solo infraestructura; el protocolo de juego lo definen los módulos
+de `server/realtime/*.js`. Protocolo base documentado en `docs/API.md §WebSocket`.
+
+- Conexión en `/ws`. Identidad: usuario por la cookie de sesión, o **invitado** con `?guest=1`
+  (identidad nueva) / `?guest=<token de 32 hex>` (recupera la misma identidad para reconectar).
+  `?guest` fuerza invitado aunque haya sesión. Sin sesión ni `guest` → 401. Origin distinto → 403.
+- `Connection`: `{ id, userId, user, guest, isGuest, key, ip, data, send(msg), close(code, reason), open }`.
+  `key` (`'u<id>'` o `'g_<hash>'`) es la identidad estable para salas y reconexión. `user` es el
+  perfil público **al conectar** (pide datos frescos con `users.getById(conn.userId)`). `data` es
+  un objeto libre para los módulos.
+- `gateway.on(type, handler, { guests })`: un manejador por tipo (duplicado → error de carga).
+  `handler(conn, msg)` puede ser `async`; si lanza un `AppError` el cliente recibe
+  `{ t: 'error', code, message, re: msg.t, rid? }`. Por defecto los invitados reciben
+  `unauthorized`; pasa `{ guests: true }` para admitirlos.
+- `gateway.onConnect(fn(conn))`, `gateway.onDisconnect(fn(conn, { code, reason }))`.
+- Envío: `conn.send(msg)`, `gateway.send(conn, msg)`, `gateway.broadcast(conns, msg)`,
+  `gateway.sendToUser(userId, msg)` (todas sus conexiones; devuelve cuántas).
+- Consulta: `connectionsOfUser(userId)`, `connectionsOfKey(key)`, `isUserOnline(userId)`,
+  `onlineUserIds()`, `getConnection(id)`, `connections()`, `hasHandler(type)`, `stats()`.
+- Ya incluido: `ping` → `pong` (sincronización de reloj), latido con cierre de conexiones muertas
+  (`WS_HEARTBEAT_MS`), tamaño máximo de mensaje (`WS_MAX_PAYLOAD`; excederlo cierra con 1009),
+  60 mensajes / 5 s por conexión (error `rate_limited`; si insiste, cierre 1008), máximo 6
+  conexiones por identidad (se cierra la más antigua con 4001) y 400 por IP.
+- Códigos de cierre (`gateway.CLOSE_CODES`): `GOING_AWAY` 1001, `POLICY` 1008, `REPLACED` 4001,
+  `KICKED` 4002 (libre para los módulos).
+- La pasarela **no** cierra las conexiones de un usuario cuando cierra sesión por HTTP ni cuenta el
+  día de entrada; si el módulo de tiempo real lo necesita, tiene `connectionsOfUser` y `KICKED`.
+
+## 11. Base de datos
+
+SQLite (better-sqlite3), `journal_mode = WAL`, `foreign_keys = ON`, `synchronous = NORMAL`. Archivo
+`DATA_DIR/trivigalaxia.db`. Migraciones aplicadas en `schema_migrations(name, applied_at)`.
+Todo cuelga de `users(id)` con `ON DELETE CASCADE`: borrar la cuenta lo borra todo.
+
+**Leyenda**: «base» = la escribe un servicio central (úsalo, no escribas directamente); el resto
+están creadas para el área indicada, que es quien define cómo se usan.
+
+### Cuentas
+
+| Tabla | Clave | Contenido | Quién la gestiona |
+|---|---|---|---|
+| `users` | `id` | apodo (`username`) y apodo normalizado único (`username_norm`), `password_hash`, `recovery_hash`, `grade`, `coins`, `gems`, `xp`, `trophies`, `best_trophies`, `equipped_avatar/frame/theme/title`, `settings` (JSON), `flags` (JSON), `online_permission`, `adult_pin_hash`, `break_minutes`, `login_streak`, `best_login_streak`, `last_login_day`, `streak_shield_month` (`'YYYY-MM'` en que gastó el protector), `created_at`, `updated_at`, `last_seen_at` | base (`users`, `wallet`, `progression`, `inventory.equip`) |
+| `sessions` | `token_hash` | `user_id`, `created_at`, `last_used_at`, `expires_at` | base (`auth/sessions`) |
+| `user_kv` | `(user_id, key)` | `value` JSON, `updated_at`. Datos pequeños de cualquier área | base (`users.getData/setData`) |
+| `user_counters` | `(user_id, key)` | `value` entero. Contadores acumulados | base (`activity.incrCounter/maxCounter`) |
+
+### Inventario y economía
+
+| Tabla | Clave | Contenido | Quién |
+|---|---|---|---|
+| `owned_packs` | `(user_id, pack_id)` | `source`, `acquired_at`. Los planetas `free` no tienen fila | base (`packs`, vía `rewards.grant`) |
+| `owned_items` | `(user_id, kind, item_id)` | cosméticos; `source`, `acquired_at` | base (`inventory`) |
+| `powerups` | `(user_id, powerup_id)` | `qty` ≥ 0 | base (`inventory`) |
+| `chests` | `id` | cofres **sin abrir**: `user_id`, `chest_type`, `source`, `created_at` (al abrirlo se borra) | base (`inventory`) |
+| `wallet_log` | `id` | cada movimiento: `currency`, `delta`, `balance_after`, `reason`, `created_at` | base (`wallet`) |
+| `purchases` | `id` | auditoría de compras: `kind` (pack/avatar/frame/theme/title/powerup/chest), `item_id`, `qty`, `currency`, `price` (total), `meta` JSON, `created_at` | tienda |
+
+### Progreso de juego
+
+| Tabla | Clave | Contenido | Quién |
+|---|---|---|---|
+| `adventure_progress` | `(user_id, pack_id, level)` | `stars` 0-3 (mejor marca), `best_score`, `best_correct`, `attempts`, `first_cleared_at`, `updated_at` | partidas individuales (la base la **lee** para estrellas totales y `GET /api/packs`) |
+| `game_history` | `id` | una fila por jugador y partida terminada: `mode`, `online`, `pack_ids` JSON, `difficulty`, `correct`, `total`, `score`, `max_streak`, `perfect`, `place`, `players`, `won`, `coins`, `xp`, `duration_ms`, `meta` JSON, `day`, `finished_at` | base (`activity.recordGame`) |
+| `solo_games` | `user_id` | partida individual en curso (una por usuario): `game_id`, `mode`, `state` JSON (incluye las claves de corrección: nunca al cliente), `created_at`, `updated_at`, `expires_at` | partidas individuales |
+| `answer_stats` | `(user_id, pack_id, difficulty, day)` | `answers`, `correct`, `total_ms` | base (`activity.recordAnswer`); las estadísticas la leen |
+| `seen_questions` | `(user_id, question_id)` | `seen_at`; recortada a las 600 más recientes | base (`questions.markSeen`) |
+| `wrong_answers` | `(user_id, question_id)` | repaso: `pack_id`, `difficulty`, `wrong_count`, `correct_streak`, `last_wrong_at`, `updated_at` | base (`activity.recordAnswer`) |
+
+### Meta: misiones, logros y día a día
+
+| Tabla | Clave | Contenido | Quién |
+|---|---|---|---|
+| `missions_state` | `(user_id, period, period_key, mission_id)` | `period` daily/weekly, `period_key` día o semana, `slot`, `progress`, `target`, `completed_at`, `claimed_at`, `data` JSON | misiones |
+| `achievements_state` | `(user_id, achievement_id)` | `progress`, `tier` (0 = aún no; 1-3), `claimed_tier`, `unlocked_at` (**no nulo = conseguido**; lo lee `progression`), `updated_at`, `data` JSON | logros |
+| `daily_state` | `(user_id, day)` | `login_reward_day` (día 1-7 del ciclo reclamado hoy; 0 = sin reclamar), `wheel_spins`, `wheel_result` JSON, `daily_challenge_done`, `trial_pack_id` («prueba del día»), `game_coins` (tope diario; lo escribe `wallet.addGameCoins`), `play_ms`, `data` JSON | economía y partidas (crear la fila con `INSERT ... ON CONFLICT DO NOTHING`) |
+
+### Clasificaciones
+
+| Tabla | Clave | Contenido | Quién |
+|---|---|---|---|
+| `leaderboard_weekly` | `(week, user_id)` | `points`, `updated_at`; índice por `(week, points DESC)` | base (`activity.recordGame/addWeeklyPoints`); las clasificaciones la leen |
+| `daily_challenge_scores` | `(day, user_id)` | `score`, `correct`, `total`, `duration_ms`, `finished_at` | partidas individuales (reto diario) |
+
+Las clasificaciones de nivel y trofeos salen de `users` (índices `idx_users_xp`, `idx_users_trophies`).
+
+### Social
+
+| Tabla | Clave | Contenido | Quién |
+|---|---|---|---|
+| `friends` | `(user_a, user_b)` con `user_a < user_b` | una fila por pareja: `requested_by`, `status` (`pending`/`accepted`), `created_at`, `accepted_at` | amigos |
+
+### Paquetes propios
+
+| Tabla | Clave | Contenido | Quién |
+|---|---|---|---|
+| `custom_packs` | `id` | `user_id`, `name`, `description`, `emoji`, `color`, `created_at`, `updated_at` | extras |
+| `custom_questions` | `id` | `pack_id` → `custom_packs`, `position`, `d`, `t`, `q`, `o` JSON, `a` JSON, `x` | extras |
+
+### Online
+
+| Tabla | Clave | Contenido | Quién |
+|---|---|---|---|
+| `online_matches` | `id` | `mode` quick/private/class, `room_code`, `host_user_id`, `pack_ids` JSON, `difficulty`, `question_count`, `player_count`, `config` JSON, `summary` JSON, `started_at`, `finished_at` | tiempo real |
+| `online_match_players` | `(match_id, user_id)` | `place`, `score`, `correct`, `team`, `trophies_delta` | tiempo real |
+| `class_reports` | `id` | informes del modo clase: `host_user_id`, `room_code`, `title`, `pack_ids` JSON, `player_count`, `question_count`, `report` JSON, `created_at` | tiempo real |
+
+### Varios
+
+| Tabla | Clave | Contenido |
+|---|---|---|
+| `app_kv` | `key` | clave/valor global del servidor (`value` JSON, `updated_at`) |
+| `schema_migrations` | `name` | migraciones aplicadas |
+
+## 12. Tests
+
+`node:test`, un archivo por área con tu prefijo en `tests/unit/` y `tests/integration/`.
+
+```
+npm test                                   # todo (unit + integración), en serie
+npm run test:unit    npm run test:integration
+node --test --test-concurrency=1 tests/unit tests/integration   # equivalente
+node --test tests/integration/mi-area.test.js                  # un archivo
+```
+
+> Node 22 ya no recorre carpetas con `node --test <carpeta>`: por eso existen `tests/unit/index.js`
+> y `tests/integration/index.js`, que importan todos los `*.test.js` de su carpeta (en ese caso
+> todos se ejecutan en un mismo proceso). No hay que tocarlos al añadir archivos.
+
+### `tests/helpers.js`
+
+```js
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { startTestServer, correctAnswerFor, wrongAnswerFor } from '../helpers.js';
+
+test('compra un planeta', async (t) => {
+  const srv = await startTestServer();
+  t.after(() => srv.close());                        // borra la carpeta temporal y cierra todo
+  const { client, user } = await srv.registerUser(); // client ya lleva la cookie de sesión
+  const res = await client.post('/api/shop/buy', { kind: 'pack', id: 'gamma' });
+  assert.equal(res.status, 200);                     // res = { status, ok, body, text, headers }
+});
+```
+
+- `startTestServer({ packs?, config?, rateLimits? })` → servidor completo en un puerto libre con
+  `DATA_DIR` y `CONTENT_DIR` temporales. Devuelve `{ url, wsUrl, port, root, app, server, ctx,
+  services, db, config, client(), registerUser(overrides?), login(username, password?),
+  connectWs(opts?), close(), setNow(fecha), advanceTime(ms), advanceDays(n), resetClock() }`.
+  Los límites de frecuencia están **desactivados** salvo `rateLimits: true`. `config` admite
+  cualquier clave de `server/config.js` (p. ej. `{ ADMIN_USERS: 'Profe' }`).
+- `registerUser({ username?, password?, grade?, avatar? })` →
+  `{ client, user, id, username, password, recoveryCode }` (contraseña por defecto
+  `TEST_PASSWORD`). Sin `username` genera un apodo único hecho solo de letras. Si generas apodos
+  por tu cuenta, **no les pongas números al azar**: el filtro de palabras malsonantes lee los
+  dígitos como letras (5→s, 3→e, 0→o...) y de vez en cuando rechazaría alguno (test intermitente).
+- Cliente: `client.get(path)`, `post(path, body)`, `put`, `patch`, `delete`; guarda cookies.
+  `srv.client()` = cliente nuevo sin sesión.
+- Reloj: `srv.advanceDays(1)` adelanta el reloj **del servidor** (todo lo que use `ctx.now()`),
+  `srv.setNow('2031-03-10T10:00:00Z')` lo fija.
+- WebSocket: `const ws = await srv.connectWs({ client })` (usuario), `{ guest: true }` o
+  `{ guest: '<token>' }` (invitado). `await ws.waitFor('hello')` espera el siguiente mensaje de ese
+  tipo (mira primero los ya recibidos; opciones `{ timeout, where }`), `ws.send({ t: 'ping', c: 1 })`,
+  `ws.next()`, `ws.drain()`, `ws.messages`, `await ws.close()`, `ws.closed` (promesa con
+  `{ code, reason }`). Si el servidor rechaza la conexión, `connectWs` lanza un error con `statusCode`.
+- `createTestContext({ packs?, config? })` → contexto **sin HTTP** (BD en memoria) para tests
+  unitarios de servicios: `{ ctx, services, db, createUser(overrides?), close(), setNow... }`.
+  `createUser()` devuelve el `User` interno recién creado (sin pasar por scrypt).
+- Para darle recursos a un usuario en un test: `srv.services.rewards.grant(id, { coins: 1000, xp: 500 })`.
+
+### Contenido de prueba (`tests/fixtures/packs.js`)
+
+Los tests **no** usan `content/`: `startTestServer` genera un `CONTENT_DIR` con estos planetas
+(`DEFAULT_TEST_PACKS`), cada uno con 90 preguntas válidas (30 por dificultad; las 6 primeras de
+cada dificultad son de verdadero/falso):
+
+| id | desbloqueo |
+|---|---|
+| `alfa`, `beta` | `free` |
+| `gamma` | `coins`, 100 |
+| `delta` | `gems`, 5 |
+| `nivel` | `level`, 2 |
+| `estrellas` | `stars`, 3 |
+| `racha` | `streak`, 2 |
+| `logro` | `achievement`, `aciertos-500` |
+
+Ids de pregunta: `<pack>-<d>-<nnn>` (p. ej. `alfa-2-007`). Respuestas predecibles: en opción
+múltiple la correcta es la única opción que empieza por «Correcta»; en verdadero/falso el
+enunciado termina en «es verdadera.» o «es falsa.». Con una pregunta **pública** en la mano:
+`correctAnswerFor(question)` / `wrongAnswerFor(question)` devuelven la respuesta a enviar.
+
+Para otro contenido: `startTestServer({ packs: [{ id: 'uno', unlock: { type: 'free' } }, ...] })`.
+Cada definición admite además `questions` (array propio), `missing: true` (en el manifiesto pero
+sin archivo), `raw: '...'` (contenido literal, para JSON roto) y `manifest: {...}`.

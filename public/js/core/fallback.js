@@ -1,0 +1,81 @@
+// TriviGalaxia — vistas de respaldo del router: «en construcción», 404 simpática y error.
+// Usan a Lumi (la mascota) si el arte está disponible; si no, un planeta de marcador.
+
+import { h } from './dom.js';
+import { loadArt, safeArt } from './art.js';
+import { session } from './session.js';
+import { Button } from '../ui/button.js';
+import { Panel } from '../ui/panel.js';
+import { Placeholder } from '../ui/layout.js';
+
+async function mascot(mood, size = 190) {
+  await loadArt();
+  const m = safeArt('createMascot', { size, mood });
+  if (m?.el) return { el: m.el, destroy: () => m.destroy?.() };
+  return { el: Placeholder({ shape: 'planet', size: '9rem', label: 'Lumi' }), destroy() {} };
+}
+
+function scene({ art, kicker, title, text, actions, extra }) {
+  return h('section.view--center.fallback',
+    h('div.fallback__art', art),
+    h('div.fallback__body',
+      kicker ? h('p.fallback__kicker', kicker) : null,
+      h('h1.fallback__title', { tabindex: '-1' }, title),
+      h('p.fallback__text', text),
+      extra ?? null,
+      h('div.fallback__actions', actions)));
+}
+
+const home = () => (session.authed ? '/inicio' : '/');
+
+/** Ruta registrada cuya vista aún no existe. */
+export async function placeholderView(ctx) {
+  const m = await mascot('think');
+  ctx.setTitle(ctx.route.title ?? 'En construcción');
+  const el = scene({
+    art: m.el,
+    kicker: 'Pantalla en construcción',
+    title: ctx.route.title ?? 'Próximamente',
+    text: 'Lumi todavía está montando esta parte de la galaxia. ¡Vuelve muy pronto!',
+    extra: h('p.fallback__path', h('code', `#${ctx.path}`), ' → ', h('code', `/js/views/${ctx.route.name}.js`)),
+    actions: [
+      Button({ label: 'Volver', icon: 'back', variant: 'secondary', sound: 'back', onClick: () => ctx.back(home()) }),
+      Button({ label: 'Kit de componentes', variant: 'ghost', onClick: () => ctx.navigate('/dev/kit') }),
+    ],
+  });
+  return { el, destroy: m.destroy };
+}
+
+/** 404: ruta desconocida. */
+export async function notFoundView(ctx) {
+  const m = await mascot('surprised');
+  const el = scene({
+    art: m.el,
+    kicker: 'Error 404 · Planeta no encontrado',
+    title: '¡Ups! Aquí solo hay polvo de estrellas',
+    text: 'Esta ruta se ha perdido por el espacio. Vamos a llevarte de vuelta a un lugar conocido.',
+    actions: [
+      Button({ label: 'Ir al inicio', icon: '🚀', size: 'lg', attrs: { 'data-autofocus': '' }, onClick: () => ctx.navigate(home(), { replace: true, transition: 'hyperspace' }) }),
+      Button({ label: 'Volver atrás', variant: 'ghost', sound: 'back', onClick: () => ctx.back(home()) }),
+    ],
+  });
+  return { el, destroy: m.destroy };
+}
+
+/** La vista falló al cargarse o al pintarse. */
+export async function errorView(error, ctx) {
+  const m = await mascot('sad-soft', 170);
+  const offline = !navigator.onLine || error?.isNetwork;
+  const el = scene({
+    art: m.el,
+    kicker: offline ? 'Sin conexión' : 'Algo ha fallado',
+    title: offline ? 'No llegamos a la nave nodriza' : 'Esta pantalla se ha mareado',
+    text: offline ? 'Comprueba la conexión a Internet y vuelve a intentarlo.' : 'No es culpa tuya. Prueba otra vez y, si sigue igual, avisa a una persona adulta.',
+    extra: error?.message ? Panel({ variant: 'sunk', pad: 'sm', class: 'fallback__detail' }, h('code', String(error.code ? `${error.code}: ` : '') + String(error.message).slice(0, 240))) : null,
+    actions: [
+      Button({ label: 'Reintentar', icon: '🔄', onClick: () => ctx.navigate(ctx.path, { force: true, replace: true, query: ctx.query }) }),
+      Button({ label: 'Ir al inicio', variant: 'ghost', onClick: () => ctx.navigate(home(), { replace: true }) }),
+    ],
+  });
+  return { el, destroy: m.destroy };
+}

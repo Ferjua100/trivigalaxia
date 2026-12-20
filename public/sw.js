@@ -1,0 +1,77 @@
+// TriviGalaxia — service worker.
+// Estrategia: SIEMPRE red primero (revalidando con el servidor: `cache: 'no-cache'`), y la caché solo como
+// respaldo cuando no hay conexión. Así la app nunca se queda atascada en una versión vieja:
+//   · cada respuesta buena de la red sustituye a la copia guardada;
+//   · al publicar un SW nuevo (cambia VERSION o cualquier byte de este archivo) se activa al momento
+//     (skipWaiting + clients.claim) y se borran las cachés de versiones anteriores;
+//   · /api y /ws jamás pasan por la caché.
+// Si algo fuera mal, visitar /?sw=off desregistra el SW y vacía las cachés (lo hace app.js).
+
+const VERSION = 'v1';
+const CACHE = `trivigalaxia-${VERSION}`;
+const SHELL = ['/', '/index.html'];
+const NET_TIMEOUT_MS = 6000;
+
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    try {
+      const cache = await caches.open(CACHE);
+      await cache.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })));
+    } catch { /* sin red al instalar: se llenará con el uso */ }
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    const names = await caches.keys();
+    await Promise.all(names.filter((n) => n.startsWith('trivigalaxia-') && n !== CACHE).map((n) => caches.delete(n)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data === 'skipWaiting') self.skipWaiting();
+  if (event.data === 'clearCaches') event.waitUntil(caches.keys().then((ns) => Promise.all(ns.map((n) => caches.delete(n)))));
+});
+
+function withTimeout(promise, ms) {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('timeout')), ms);
+    promise.then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
+  });
+}
+
+async function networkFirst(request, { navigation = false } = {}) {
+  const cache = await caches.open(CACHE);
+  const key = navigation ? '/index.html' : request;
+  const cached = await cache.match(key, { ignoreSearch: navigation });
+  const net = fetch(navigation ? new Request('/index.html', { cache: 'no-cache', credentials: 'same-origin' }) : new Request(request, { cache: 'no-cache' }))
+    .then((res) => {
+      // solo se guardan respuestas completas y correctas del propio origen
+      if (res && res.ok && res.status === 200 && res.type === 'basic') cache.put(key, res.clone()).catch(() => {});
+      return res;
+    });
+  try {
+    // con copia de respaldo no esperamos eternamente a una red moribunda; sin copia, lo que tarde
+    return await (cached ? withTimeout(net, NET_TIMEOUT_MS) : net);
+  } catch (err) {
+    if (cached) { net.catch(() => {}); return cached; }
+    if (navigation) {
+      return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TriviGalaxia</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0B1030;color:#fff;font:700 1.2rem system-ui;text-align:center;padding:1rem"><p>Sin conexión.<br>Comprueba Internet y recarga la página.</p>',
+        { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+    }
+    throw err;
+  }
+}
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/') || url.pathname === '/api' || url.pathname.startsWith('/ws') || url.pathname === '/sw.js') return;
+  if (req.headers.has('range')) return;
+  if (req.mode === 'navigate') { event.respondWith(networkFirst(req, { navigation: true })); return; }
+  event.respondWith(networkFirst(req));
+});

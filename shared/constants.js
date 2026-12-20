@@ -44,7 +44,7 @@ export const SOLO_MODES = {
   classic:  { id: 'classic',  name: 'Partida rápida', icon: '⚡', questions: 10, desc: '10 preguntas de los planetas que elijas.' },
   timeattack: { id: 'timeattack', name: 'Contrarreloj', icon: '⏱️', seconds: 60, desc: '60 segundos. ¡Acierta todas las que puedas!' },
   survival: { id: 'survival', name: 'Supervivencia', icon: '❤️', lives: 3, desc: '3 vidas. Cada vez más difícil. ¿Hasta dónde llegas?' },
-  adventure: { id: 'adventure', name: 'Aventura', icon: '🪐', desc: 'Conquista los 10 niveles de cada planeta y vence al jefe.' },
+  adventure: { id: 'adventure', name: 'Campaña', icon: '🪐', desc: 'Conquista los 10 niveles de cada planeta y vence al jefe.' },
   daily:    { id: 'daily',    name: 'Reto diario', icon: '📅', questions: 10, desc: 'Las mismas 10 preguntas para todos. Una vez al día.' },
   review:   { id: 'review',   name: 'Repaso', icon: '🧠', questions: 10, desc: 'Vuelve a intentar las preguntas que fallaste.' },
 };
@@ -54,7 +54,7 @@ export const ONLINE_MODES = {
   class:   { id: 'class',   name: 'Modo clase', icon: '🏫', minPlayers: 1, maxPlayers: 40 },
 };
 
-// ---------- Aventura ----------
+// ---------- Campaña (id interno: adventure) ----------
 export const ADVENTURE = {
   levelsPerPlanet: 10,      // el nivel 10 es el jefe
   questionsPerLevel: 8,
@@ -82,7 +82,7 @@ export const ECONOMY = {
   coinsPerfectGame: 25,     // bonus por partida sin fallos (≥ 8 preguntas)
   coinsOnlineWin: 40,
   coinsOnlinePlay: 10,
-  coinsPerStar: 10,         // primera vez que se consigue cada estrella de aventura
+  coinsPerStar: 10,         // primera vez que se consigue cada estrella de campaña
   coinsBossFirstWin: 100,
   gemsBossFirstWin: 3,
   dailyChallengeCoins: 60,

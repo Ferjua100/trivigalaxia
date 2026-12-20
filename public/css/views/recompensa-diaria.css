@@ -173,3 +173,9 @@
 .rd-info__state { display: inline-flex; align-items: center; gap: .25rem; }
 .rd-info__state.is-ok { color: var(--ok-hi, var(--ok)) !important; font-weight: 800 !important; }
 .rd-info__state > svg { width: 1em; height: 1em; flex: none; }
+
+/* Accesibilidad: en alto contraste el día de hoy conserva su fondo dorado (su texto es oscuro); con letra grande o de dislexia los rótulos pueden partir renglón */
+.high-contrast .rd-day--today:not(.rd-day--done) { background: var(--accent); }
+.high-contrast .rd-day--today.rd-day--done { background: var(--surface-solid); }
+:is(.large-text, .dyslexia) .rd-day__amount { overflow-wrap: anywhere; }
+:is(.large-text, .dyslexia) .rd-day--big .rd-day__amount { font-size: var(--fs-lg); white-space: normal; }

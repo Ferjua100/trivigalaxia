@@ -1,0 +1,349 @@
+// TriviGalaxia — importación masiva de preguntas a un paquete propio (POST /api/custom-packs/:id/import).
+//
+//   openImportDialog(ctx, { pack, limits, csvColumns, initial: { text, fileName }, onImported(report) })
+//
+// Tres pasos en un mismo diálogo:
+//   1. ORIGEN     pegar texto o elegir un archivo CSV/JSON · formato explicado con ejemplo y plantilla descargable ·
+//                 añadir o sustituir
+//   2. COMPROBAR  el servidor revisa el archivo SIN guardar nada (dryRun) → previsualización fila a fila con su
+//                 informe de errores (los mensajes son los del servidor)
+//   3. RESULTADO  cuántas se han importado y qué filas se han quedado fuera (descargables para corregirlas)
+//
+// El servidor es quien valida: aquí solo se parte el archivo para poder enseñar cada fila junto a su veredicto.
+
+import { h, fmtNumber, fx } from '/js/core/dom.js';
+import { Button, LinkButton, Segmented, Switch, openModal, StatTile, toast } from '/js/ui/index.js';
+import { glyph } from '/js/ui/glyphs.js';
+import { createMascot, icon } from '/js/art/index.js';
+import { DIFFICULTIES } from '/shared/constants.js';
+import { downloadFile, readTextFile, fileSlug, fieldLabel, byteLength, MAX_FILE_BYTES, isAbort, errorText } from './comun.js';
+
+/* ------------------------------------------------------------------ */
+/* Lectura local (solo para enseñar las filas)                          */
+/* ------------------------------------------------------------------ */
+
+const keyOf = (text) => String(text).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+
+/** Mismo criterio que el servidor: separador más frecuente en la cabecera, comillas dobles, filas vacías fuera. */
+export function parseCsv(input) {
+  const text = String(input).replace(/^\uFEFF/, '');
+  const counts = { ';': 0, ',': 0, '\t': 0 };
+  let q = false;
+  for (const ch of text) { if (ch === '"') q = !q; else if (!q && (ch === '\n' || ch === '\r')) break; else if (!q && ch in counts) counts[ch]++; }
+  const separator = [';', ',', '\t'].reduce((best, s) => (counts[s] > counts[best] ? s : best), ';');
+  const rows = [];
+  let cells = [], cell = '', quoted = false, wasQuoted = false, rowNumber = 1;
+  const endCell = () => { cells.push(wasQuoted ? cell : cell.trim()); cell = ''; wasQuoted = false; };
+  const endRow = () => { endCell(); if (cells.some((v) => v !== '')) rows.push({ row: rowNumber, cells }); cells = []; rowNumber++; };
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) { if (ch !== '"') cell += ch; else if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false; }
+    else if (ch === '"' && !wasQuoted && cell.trim() === '') { quoted = true; wasQuoted = true; cell = ''; }
+    else if (ch === separator) endCell();
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; endRow(); }
+    else if (!(wasQuoted && (ch === ' ' || ch === '\t'))) cell += ch;
+  }
+  if (cell !== '' || cells.length) endRow();
+  return { separator, rows };
+}
+
+const csvCell = (value) => { const t = String(value ?? ''); return /[";,\t\r\n]/.test(t) || t !== t.trim() ? `"${t.replaceAll('"', '""')}"` : t; };
+
+export const detectFormat = (text, fileName = '') => (/\.json$/i.test(fileName) || /^\s*[[{]/.test(text) ? 'json' : 'csv');
+
+const TRUE_WORDS = new Set(['verdadero', 'verdadera', 'v', 'true', 'si', 'cierto']);
+const DIFF_WORDS = { 1: 1, 2: 2, 3: 3, facil: 1, media: 2, medio: 2, dificil: 3 };
+
+/** Filas para la previsualización: [{ row, q, d, kind, answer, cells }]. Nunca lanza: lo ilegible lo dirá el servidor. */
+export function previewRows(text, format) {
+  try {
+    if (format === 'json') {
+      const file = JSON.parse(text);
+      const list = Array.isArray(file) ? file : file?.questions;
+      if (!Array.isArray(list)) return { rows: [], header: null };
+      return {
+        header: null,
+        rows: list.map((it, i) => {
+          const tf = it?.t === 'truefalse';
+          return { row: i + 1, q: String(it?.q ?? ''), d: it?.d, kind: tf ? 'vf' : 'multiple', answer: tf ? (it?.a === true ? 'Verdadero' : it?.a === false ? 'Falso' : '') : String(it?.o?.[it?.a] ?? '') };
+        }),
+      };
+    }
+    const { rows, separator } = parseCsv(text);
+    if (!rows.length) return { rows: [], header: null };
+    const [header, ...data] = rows;
+    const pos = {};
+    header.cells.forEach((c, i) => { const k = keyOf(c); if (!(k in pos)) pos[k] = i; });
+    const read = (cells, col) => (pos[col] == null ? '' : (cells[pos[col]] ?? '')).replace(/^'(?=[=+\-@])/, '');
+    return {
+      header: header.cells, separator,
+      rows: data.map(({ row, cells }) => {
+        const opts = ['opcion1', 'opcion2', 'opcion3', 'opcion4'].map((c) => read(cells, c));
+        const typeKey = keyOf(read(cells, 'tipo'));
+        const tf = typeKey ? ['truefalse', 'vf', 'vof', 'verdaderofalso', 'verdaderoofalso'].includes(typeKey) : opts.every((x) => x === '');
+        const corr = read(cells, 'correcta'), ck = keyOf(corr);
+        let answer = corr;
+        if (tf) answer = TRUE_WORDS.has(ck) ? 'Verdadero' : ck ? 'Falso' : '';
+        else if (/^[1-4]$/.test(ck)) answer = opts[Number(ck) - 1];
+        else if (/^[a-d]$/.test(ck)) answer = opts[ck.charCodeAt(0) - 97];
+        return { row, q: read(cells, 'pregunta'), d: DIFF_WORDS[keyOf(read(cells, 'dificultad'))], kind: tf ? 'vf' : 'multiple', answer, cells };
+      }),
+    };
+  } catch { return { rows: [], header: null }; }
+}
+
+/** Plantilla CSV lista para rellenar en Excel / LibreOffice (BOM + «;», como exporta el servidor). */
+export function csvTemplate(columns) {
+  const cols = columns?.length ? columns : ['dificultad', 'tipo', 'pregunta', 'opcion1', 'opcion2', 'opcion3', 'opcion4', 'correcta', 'explicacion'];
+  const sample = [
+    { dificultad: 1, tipo: 'multiple', pregunta: '¿Cuántas patas tiene una araña?', opcion1: 'Seis', opcion2: 'Ocho', opcion3: 'Diez', opcion4: 'Cuatro', correcta: 2, explicacion: 'Las arañas tienen ocho patas.' },
+    { dificultad: 2, tipo: 'multiple', pregunta: '¿Cuál es la capital de Francia?', opcion1: 'París', opcion2: 'Roma', opcion3: 'Lisboa', opcion4: 'Berlín', correcta: 'A', explicacion: 'París está a orillas del río Sena.' },
+    { dificultad: 1, tipo: 'vf', pregunta: 'El Sol es una estrella.', correcta: 'verdadero', explicacion: 'Es la estrella más cercana a la Tierra.' },
+  ];
+  const lines = [cols.join(';'), ...sample.map((r) => cols.map((c) => csvCell(r[c] ?? '')).join(';'))];
+  return `\uFEFF${lines.join('\r\n')}\r\n`;
+}
+
+const JSON_EXAMPLE = {
+  questions: [
+    { d: 1, t: 'multiple', q: '¿Cuántas patas tiene una araña?', o: ['Seis', 'Ocho', 'Diez', 'Cuatro'], a: 1, x: 'Las arañas tienen ocho patas.' },
+    { d: 1, t: 'truefalse', q: 'El Sol es una estrella.', a: true, x: 'Es la estrella más cercana a la Tierra.' },
+  ],
+};
+
+/* ------------------------------------------------------------------ */
+/* Piezas del informe                                                   */
+/* ------------------------------------------------------------------ */
+
+/** Agrupa los errores del servidor por fila: Map(row → [{ field, message }]). */
+export function errorsByRow(errors = []) {
+  const map = new Map();
+  for (const e of errors) { if (!map.has(e.row)) map.set(e.row, []); map.get(e.row).push(e); }
+  return map;
+}
+
+export function ReportList({ rows, errs, format, onlyErrors }) {
+  const known = new Set(rows.map((r) => r.row));
+  const extra = [...errs.keys()].filter((r) => !known.has(r)).map((row) => ({ row, q: '', kind: null }));   // por si el servidor numera algo que aquí no se ve
+  const all = [...rows, ...extra].sort((a, b) => a.row - b.row).filter((r) => !onlyErrors || errs.has(r.row));
+  const rowName = format === 'csv' ? 'Fila' : 'N.º';
+  if (!all.length) return h('p.pq-imp__none', 'No hay filas que enseñar.');
+  return h('ol.pq-imp__rows', { aria: { label: 'Filas del archivo' } }, all.map((r) => {
+    const bad = errs.get(r.row);
+    return h('li', { class: ['pq-imp__row', bad ? 'is-bad' : 'is-ok'] },
+      h('span.pq-imp__num', { title: `${rowName} ${r.row}` }, h('small', rowName), h('b', String(r.row))),
+      h('span.pq-imp__mark', { aria: { hidden: 'true' } }, glyph(bad ? 'cross' : 'check')),
+      h('div.pq-imp__body',
+        h('p.pq-imp__q', r.q || h('em', 'Sin enunciado')),
+        bad
+          ? h('ul.pq-imp__errs', bad.map((e) => h('li', e.field ? h('b', `${fieldLabel(e.field)}: `) : null, e.message)))
+          : h('p.pq-imp__meta', r.d && DIFFICULTIES[r.d] ? `${DIFFICULTIES[r.d].name} · ` : '', r.kind === 'vf' ? 'Verdadero o falso' : '4 opciones', r.answer ? h('span', ' · Correcta: ', h('b', r.answer)) : null)),
+      h('span.sr-only', bad ? 'Con errores' : 'Correcta'));
+  }));
+}
+
+/* ------------------------------------------------------------------ */
+/* Diálogo                                                              */
+/* ------------------------------------------------------------------ */
+
+export function openImportDialog(ctx, { pack, limits, csvColumns, initial = null, onImported }) {
+  const state = { text: initial?.text ?? '', fileName: initial?.fileName ?? '', mode: 'append', format: 'csv', report: null, rows: [], header: null, onlyErrors: false };
+  const hasQuestions = (pack.questionCount ?? 0) > 0;
+  const body = h('div.pq-imp');
+  const lumi = createMascot({ size: 96, mood: 'point' });
+  let busy = false;
+
+  const modal = openModal({ title: 'Importar preguntas', size: 'xl', align: 'left', class: 'pq-imp-modal', content: body, onClose: () => lumi.destroy() });
+  const cancel = () => Button({ label: 'Cancelar', variant: 'ghost', onClick: () => modal.close() });
+
+  /* ---------- paso 1: origen ---------- */
+  function stepSource(problem = null) {
+    modal.setTitle('Importar preguntas');
+    const area = h('textarea.pq-imp__area', {
+      rows: 7, spellcheck: 'false', attrs: { 'data-autofocus': '' }, aria: { label: 'Texto con las preguntas, en CSV o JSON' },
+      placeholder: `${(csvColumns ?? []).join(';')}\n1;multiple;¿Cuántas patas tiene una araña?;Seis;Ocho;Diez;Cuatro;2;Tienen ocho patas.`,
+    });
+    area.value = state.text;
+    const fileInfo = h('span.pq-imp__file', { role: 'status' }, state.fileName ? `Archivo: ${state.fileName}` : '');
+    const msg = h('p.pq-imp__problem', { role: 'alert' }); msg.hidden = true;
+    const showProblem = (t) => { msg.replaceChildren(icon('info', { size: 20 }), h('span', t)); msg.hidden = false; fx.wiggle(msg); ctx.sfx.play('error'); };
+    area.addEventListener('input', () => { state.text = area.value; state.fileName = ''; fileInfo.textContent = ''; msg.hidden = true; });
+
+    const fileInput = h('input.sr-only', { type: 'file', accept: '.csv,.json,.txt,text/csv,application/json,text/plain', tabindex: '-1', aria: { hidden: 'true' } });
+    async function loadFile(file) {
+      if (!file) return;
+      if (file.size > MAX_FILE_BYTES) { showProblem('Ese archivo pesa demasiado (máximo 512 kB). Pártelo en dos y prueba otra vez.'); return; }
+      try {
+        state.text = await readTextFile(file); state.fileName = file.name;
+        area.value = state.text; fileInfo.textContent = `Archivo: ${file.name}`; msg.hidden = true;
+        ctx.sfx.play('pop'); fx.bump(drop);
+      } catch { showProblem('No hemos podido leer ese archivo. Prueba con otro.'); }
+      fileInput.value = '';
+    }
+    fileInput.addEventListener('change', () => loadFile(fileInput.files?.[0]));
+    const pick = Button({ label: 'Elegir archivo', icon: 'subir', variant: 'secondary', onClick: () => fileInput.click() });
+    const drop = h('div.pq-imp__drop', pick, fileInput, h('span.pq-imp__drop-text', 'CSV o JSON. También puedes arrastrarlo aquí o pegar el texto abajo.'), fileInfo);
+    for (const ev of ['dragenter', 'dragover']) drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('is-over'); });
+    for (const ev of ['dragleave', 'drop']) drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('is-over'); });
+    drop.addEventListener('drop', (e) => loadFile(e.dataTransfer?.files?.[0]));
+
+    const modeSel = hasQuestions ? Segmented({
+      label: 'Qué hacer con las preguntas que ya hay', value: state.mode, fill: true, size: 'sm',
+      options: [{ value: 'append', label: 'Añadir a las que hay' }, { value: 'replace', label: 'Sustituir todas' }],
+      onChange: (v) => { state.mode = v; warn.hidden = v !== 'replace'; },
+    }) : null;
+    const warn = h('p.pq-imp__warn', icon('info', { size: 18 }), h('span', `Al importar se borrarán las ${fmtNumber(pack.questionCount)} preguntas que tiene ahora el paquete.`));
+    warn.hidden = state.mode !== 'replace';
+
+    const cols = csvColumns ?? [];
+    const help = h('details.pq-imp__help', { open: !state.text },
+      h('summary', icon('ayuda', { size: 20 }), h('span', '¿Cómo tiene que ser el archivo?')),
+      h('div.pq-imp__help-body',
+        h('p', 'Una hoja de cálculo guardada como ', h('b', 'CSV'), ': la primera fila son los títulos de las columnas y cada fila siguiente es una pregunta.'),
+        h('pre.pq-imp__code', { tabindex: '0', aria: { label: 'Ejemplo de archivo CSV' } },
+          `${cols.join(';')}\n1;multiple;¿Cuántas patas tiene una araña?;Seis;Ocho;Diez;Cuatro;2;Las arañas tienen ocho patas.\n2;vf;El Sol es una estrella.;;;;;verdadero;Es la más cercana a la Tierra.`),
+        h('ul.pq-imp__tips',
+          h('li', h('b', 'dificultad'), ': 1, 2 o 3 (o fácil, media, difícil).'),
+          h('li', h('b', 'tipo'), ': «multiple» (4 opciones) o «vf» (verdadero o falso; deja las opciones vacías).'),
+          h('li', h('b', 'correcta'), ': el número de la opción (1-4), su letra (A-D) o su texto. En «vf»: verdadero o falso.'),
+          h('li', h('b', 'explicacion'), ': opcional. Se enseña después de responder.'),
+          h('li', `Máximos: ${limits.questionMax} letras la pregunta, ${limits.optionMax} cada respuesta y ${limits.explanationMax} la explicación.`)),
+        h('div.pq-imp__downloads',
+          Button({ label: 'Descargar plantilla', sub: 'CSV para Excel o Calc', icon: 'descargar', variant: 'info', size: 'sm', onClick: () => { downloadFile('plantilla-trivigalaxia.csv', csvTemplate(cols), 'text/csv'); toast.success('Plantilla descargada. Rellénala y súbela aquí.', { id: 'pq-plantilla' }); } }),
+          LinkButton({ label: 'Ejemplo en JSON', onClick: () => downloadFile('ejemplo-trivigalaxia.json', JSON.stringify(JSON_EXAMPLE, null, 2), 'application/json') }))));
+
+    body.replaceChildren(
+      h('div.pq-imp__intro', h('div.pq-imp__lumi', lumi.el), h('p', '¿Tienes las preguntas en una hoja de cálculo? Tráelas todas de golpe. Antes de guardar nada te enseño qué filas están bien y cuáles hay que corregir.')),
+      drop,
+      h('label.pq-imp__label', { for: (area.id = 'pq-imp-area') }, 'Texto del archivo'),
+      area, msg,
+      modeSel ? h('div.pq-imp__mode', modeSel, warn) : null,
+      help);
+    if (problem) showProblem(problem);
+    lumi.setMood('point');
+
+    modal.setActions([cancel(), Button({
+      label: 'Comprobar', icon: 'buscar', sound: 'clickBig',
+      onClick: async () => {
+        state.text = area.value;
+        if (!state.text.trim()) { showProblem('Pega aquí las preguntas o elige un archivo.'); area.focus(); return; }
+        if (byteLength(state.text) > MAX_FILE_BYTES) { showProblem('Ese texto pesa demasiado (máximo 512 kB). Pártelo en dos y prueba otra vez.'); return; }
+        await check(showProblem);
+      },
+    })]);
+  }
+
+  const send = (opts) => ctx.api.post(`/custom-packs/${pack.id}/import`, state.text, {
+    query: { format: state.format, mode: state.mode, onlyValid: opts.onlyValid ? 1 : 0, dryRun: opts.dryRun ? 1 : 0 },
+    headers: { 'Content-Type': state.format === 'csv' ? 'text/csv' : 'text/plain' }, timeout: 30000,
+  });
+
+  async function check(showProblem) {
+    if (busy) return; busy = true;
+    state.format = detectFormat(state.text, state.fileName);
+    try {
+      const report = await send({ dryRun: true });
+      const pv = previewRows(state.text, state.format);
+      state.report = report; state.rows = pv.rows; state.header = pv.header; state.separator = pv.separator;
+      state.onlyErrors = report.invalid > 0 && report.total > 8;
+      stepReport();
+    } catch (e) {
+      if (isAbort(e)) return;
+      showProblem(errorText(ctx, e));
+    } finally { busy = false; }
+  }
+
+  /* ---------- paso 2: informe previo ---------- */
+  function stepReport() {
+    const r = state.report;
+    const errs = errorsByRow(r.errors);
+    modal.setTitle('Antes de importar');
+    lumi.setMood(r.invalid === 0 ? 'cheer' : r.valid === 0 ? 'sad-soft' : 'think');
+    const listHost = h('div.pq-imp__list');
+    const paintList = () => listHost.replaceChildren(ReportList({ rows: state.rows, errs, format: state.format, onlyErrors: state.onlyErrors }));
+    paintList();
+    const summary = r.invalid === 0
+      ? `¡Todo en orden! ${r.total === 1 ? 'La pregunta está' : `Las ${fmtNumber(r.total)} preguntas están`} lista${r.total === 1 ? '' : 's'} para importar.`
+      : r.valid === 0
+        ? 'Ninguna fila se puede importar todavía. Mira qué le pasa a cada una, corrígelas y vuelve a comprobar.'
+        : `${r.invalid === 1 ? 'Hay 1 fila' : `Hay ${fmtNumber(r.invalid)} filas`} con errores. Puedes volver y corregirlas, o importar solo las que están bien.`;
+    body.replaceChildren(
+      h('div.pq-imp__intro', h('div.pq-imp__lumi', lumi.el), h('p', { role: 'status' }, summary)),
+      h('div.pq-imp__tiles',
+        StatTile({ icon: 'misiones', value: fmtNumber(r.total), label: r.total === 1 ? 'fila leída' : 'filas leídas', tone: 'info' }),
+        StatTile({ icon: 'check', value: fmtNumber(r.valid), label: r.valid === 1 ? 'válida' : 'válidas', tone: 'ok' }),
+        StatTile({ icon: 'cruz', value: fmtNumber(r.invalid), label: 'con errores', tone: r.invalid ? 'bad' : 'accent' })),
+      state.mode === 'replace' && r.valid > 0 ? h('p.pq-imp__warn', icon('info', { size: 18 }), h('span', `Has elegido «Sustituir todas»: se borrarán las ${fmtNumber(pack.questionCount)} preguntas actuales.`)) : null,
+      r.invalid > 0 && r.valid > 0 ? h('div.pq-imp__filter', Switch({ checked: state.onlyErrors, label: 'Ver solo las filas con errores', onChange: (on) => { state.onlyErrors = on; paintList(); } })) : null,
+      listHost);
+
+    const back = Button({ label: r.invalid ? 'Volver y corregir' : 'Volver', icon: 'back', variant: 'ghost', onClick: () => stepSource() });
+    const actions = [back];
+    if (r.valid > 0) {
+      actions.push(Button({
+        label: r.invalid ? `Importar solo las ${fmtNumber(r.valid)} válidas` : `Importar ${r.valid === 1 ? 'la pregunta' : `las ${fmtNumber(r.valid)} preguntas`}`,
+        icon: 'subir', variant: 'primary', sound: 'clickBig', attrs: { 'data-pq': 'importar-ya' },
+        onClick: async () => {
+          if (busy) return; busy = true;
+          try {
+            const done = await send({ dryRun: false, onlyValid: r.invalid > 0 });
+            state.done = done;
+            stepDone(errorsByRow(done.errors));
+            onImported?.(done);
+          } catch (e) {
+            if (isAbort(e)) return;
+            if (e.details?.reason === 'import_errors') { state.report = { ...e.details, pack: r.pack }; stepReport(); toast.error(e.message); }   // el archivo ha cambiado de estado entre medias
+            else toast.error(errorText(ctx, e));
+          } finally { busy = false; }
+        },
+      }));
+    }
+    modal.setActions(actions);
+    modal.el.querySelector('.modal__body')?.scrollTo?.(0, 0);
+  }
+
+  /* ---------- paso 3: resultado ---------- */
+  function stepDone(errs) {
+    const d = state.done;
+    modal.setTitle(d.imported === 1 ? '¡1 pregunta importada!' : `¡${fmtNumber(d.imported)} preguntas importadas!`);
+    lumi.setMood('celebrate');
+    ctx.sfx.play('achievement');
+    ctx.particles.confetti({ count: 60 });
+    const failed = state.rows.filter((row) => errs.has(row.row));
+    const kids = [
+      h('div.pq-imp__intro', h('div.pq-imp__lumi', lumi.el),
+        h('p', { role: 'status' }, `Tu paquete tiene ahora ${fmtNumber(d.pack.questionCount)} ${d.pack.questionCount === 1 ? 'pregunta' : 'preguntas'}. `,
+          d.pack.playable ? '¡Ya se puede jugar!' : `Le faltan ${limits.minQuestionsToPlay - d.pack.questionCount} para poder jugarlo.`)),
+      h('div.pq-imp__tiles',
+        StatTile({ icon: 'check', value: fmtNumber(d.imported), label: d.imported === 1 ? 'importada' : 'importadas', tone: 'ok' }),
+        StatTile({ icon: 'cruz', value: fmtNumber(d.invalid), label: 'sin importar', tone: d.invalid ? 'bad' : 'accent' }),
+        StatTile({ icon: 'planeta', value: fmtNumber(d.pack.questionCount), label: 'en el paquete', tone: 'info' })),
+    ];
+    if (d.invalid > 0) {
+      kids.push(h('h3.pq-imp__subtitle', d.invalid === 1 ? 'Esta fila se ha quedado fuera' : `Estas ${fmtNumber(d.invalid)} filas se han quedado fuera`),
+        h('div.pq-imp__list', ReportList({ rows: state.rows, errs, format: state.format, onlyErrors: true })));
+    }
+    body.replaceChildren(...kids);
+    const actions = [];
+    if (d.invalid > 0 && state.format === 'csv' && state.header && failed.length) {
+      actions.push(Button({
+        label: 'Descargar las filas con errores', icon: 'descargar', variant: 'ghost',
+        onClick: () => {
+          const lines = [state.header, ...failed.map((f) => f.cells)].map((cells) => cells.map(csvCell).join(';'));
+          downloadFile(`${fileSlug(pack.name)}-por-corregir.csv`, `\uFEFF${lines.join('\r\n')}\r\n`, 'text/csv');
+          toast.success('Descargadas. Corrígelas y vuelve a importarlas.', { id: 'pq-corregir' });
+        },
+      }));
+    }
+    actions.push(Button({ label: '¡Hecho!', variant: 'primary', attrs: { 'data-autofocus': '' }, onClick: () => modal.close('done') }));
+    modal.setActions(actions);
+    modal.el.querySelector('.modal__body')?.scrollTo?.(0, 0);
+  }
+
+  stepSource();
+  if (initial?.text && initial.autoCheck) {
+    const showProblem = (t) => stepSource(t);
+    check(showProblem);
+  }
+  return modal;
+}

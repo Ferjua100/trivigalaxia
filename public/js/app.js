@@ -155,3 +155,4 @@ async function boot() {
 window.TG = { router, store, prefs, api, ws, keys, tts, settings, session, audio, sfx, music, starfield, particles, chrome, toast, fx: { shake, flash, floatText, hyperspace } };
 
 boot();
+import('./online/global.js').then((m) => m.initOnlineGlobal()).catch((e) => console.info('[online] avisos globales no cargados:', e?.message ?? e));   // invitaciones y control parental en cualquier pantalla

@@ -355,7 +355,7 @@ export default async function partida(ctx) {
     memo.question = Q; saveMemo(memo);
     phase = 'question'; busy = false; timeoutDeferred = false; tfBlocked = same ? tfBlocked : null;
     ui.nextBtn.hidden = true; ui.pwZone.hidden = false; ui.net.hidden = true;
-    root.classList.remove('is-urgent', 'is-frozen', 'is-next');
+    root.classList.remove('is-urgent', 'is-frozen', 'is-next', 'is-long');
     if (window.scrollY > 4 && !same) window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
     root.classList.toggle('is-double', !!Q.double);
     root.classList.toggle('is-shield', !!Q.shield);
@@ -555,7 +555,9 @@ export default async function partida(ctx) {
     // Si la explicación empuja el botón fuera de la pantalla (portátil con texto grande), se acerca solo lo justo.
     requestAnimationFrame(() => {
       const bottom = ui?.nextBtn.parentElement;
-      if (!bottom || ui.nextBtn.hidden || getComputedStyle(bottom).position === 'sticky') return;
+      if (!bottom || ui.nextBtn.hidden) return;
+      root.classList.toggle('is-long', document.documentElement.scrollHeight > window.innerHeight + 8);   // el velo tras el botón solo hace falta si hay que desplazarse
+      if (getComputedStyle(bottom).position === 'sticky') return;
       const over = ui.nextBtn.getBoundingClientRect().bottom + 12 - window.innerHeight;
       if (over > 0) window.scrollBy({ top: over, behavior: reducedMotion() ? 'auto' : 'smooth' });
     });

@@ -1,0 +1,143 @@
+// TriviGalaxia — avisos GLOBALES del juego online (se engancha una vez desde app.js).
+//
+//   import('./online/global.js').then((m) => m.initOnlineGlobal());
+//
+// 1. Mantiene abierto el WebSocket mientras haya sesión (API «Guía rápida» A.3): por él llegan invitaciones,
+//    presencia y avisos de amistad en cualquier pantalla.
+// 2. INVITACIONES de amigos: tarjeta flotante con «Unirme» / «Ahora no» y la cuenta atrás de los 60 s que dura.
+//    Nunca en mitad de una partida (individual, online en marcha o dirigiendo una clase): se guarda y, si al
+//    terminar sigue viva, aparece entonces.
+// 3. CONTROL PARENTAL EN CALIENTE: si un adulto cambia el permiso online mientras el niño juega, el servidor envía
+//    un `session` no pedido (y `room_left` / `queue` con reason `not_allowed`): aviso amable, se refresca la sesión
+//    y, si estaba en la cola o en una sala, las propias pantallas vuelven al centro online.
+
+import { h, useCss, animate, wait } from '/js/core/dom.js';
+import { store } from '/js/core/store.js';
+import { router } from '/js/core/router.js';
+import { session } from '/js/core/session.js';
+import { sfx } from '/js/audio/sfx.js';
+import { toast } from '/js/ui/toast.js';
+import { Button } from '/js/ui/button.js';
+import { avatarEl } from '/js/art/index.js';
+import { roomClient as rc } from './room-client.js';
+
+const PLAYING = ['countdown', 'question', 'reveal', 'scoreboard'];
+const MODE_TEXT = { private: 'Sala privada', class: 'Modo clase', quick: 'Batalla rápida' };
+
+let started = false;
+const seen = new Set();          // invitaciones ya mostradas o descartadas
+const waiting = new Map();       // id → invitación pendiente de enseñar
+let card = null;                 // { id, el, timer }
+let pollTimer = 0;
+
+/** ¿El jugador está en mitad de una partida? (ahí no se interrumpe) */
+export function busyPlaying() {
+  const name = router.current?.name;
+  if (name === 'partida' || name === 'tutorial') return true;
+  const phase = rc.room?.phase;
+  return (name === 'sala' || name === 'clase') && PLAYING.includes(phase);
+}
+
+function closeCard(result) {
+  if (!card) return;
+  const c = card; card = null;
+  clearInterval(c.timer);
+  animate(c.el, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-14px) scale(.96)' }], { duration: 180, easing: 'in' }).finished.then(() => c.el.remove());
+  if (result === 'no') { try { rc.replyInvite(c.id, false); } catch { /* sin conexión: caduca sola */ } }
+  setTimeout(pump, 250);
+}
+
+async function accept(inv) {
+  try {
+    if (rc.queue) await rc.queueLeave().catch(() => {});
+    const snap = await rc.replyInvite(inv.id, true);
+    closeCard('yes');
+    sfx.play('join');
+    await router.navigate('/sala/:code', { params: { code: snap?.room?.code ?? inv.code } });
+  } catch (e) {
+    closeCard('error');
+    toast.error(e?.code === 'invite_expired' ? 'Esa invitación ya ha caducado. ¡Pídele otra a tu amigo!' : (e?.message ?? 'No se ha podido entrar en la sala.'), { id: 'invitacion' });
+  }
+}
+
+async function show(inv) {
+  await useCss('/css/views/online-global.css');
+  if (card || !waiting.has(inv.id)) return;
+  waiting.delete(inv.id);
+  const total = Math.max(1000, rc.remaining(inv.expiresAt));
+  const left = h('b.onglobal-invite__left', String(Math.ceil(total / 1000)));
+  const bar = h('i');
+  const el = h('aside.onglobal-invite', { role: 'alertdialog', aria: { label: `Invitación de ${inv.from?.username ?? 'un amigo'}` } },
+    h('span.onglobal-invite__avatar', avatarEl(inv.from?.equipped?.avatar ?? 'lumi', { size: 56, frame: inv.from?.equipped?.frame ?? null })),
+    h('div.onglobal-invite__text',
+      h('strong', `¡${inv.from?.username ?? 'Un amigo'} te invita a jugar!`),
+      h('span', `${MODE_TEXT[inv.mode] ?? 'Sala'} · caduca en `, left, ' s')),
+    h('div.onglobal-invite__actions',
+      Button({ label: 'Unirme', icon: 'jugar', size: 'sm', sound: 'clickBig', dataset: { act: 'unirme' }, onClick: () => accept(inv) }),
+      Button({ label: 'Ahora no', size: 'sm', variant: 'ghost', dataset: { act: 'ahora-no' }, onClick: () => closeCard('no') })),
+    h('span.onglobal-invite__bar', { aria: { hidden: 'true' } }, bar));
+  document.body.appendChild(el);
+  sfx.play('notify');
+  animate(el, [{ opacity: 0, transform: 'translateY(-26px) scale(.92)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'spring' });
+  const tick = () => {
+    const ms = rc.remaining(inv.expiresAt);
+    left.textContent = String(Math.ceil(ms / 1000));
+    bar.style.transform = `scaleX(${Math.max(0, Math.min(1, ms / total)).toFixed(3)})`;
+    if (ms <= 0 && card?.id === inv.id) closeCard('expired');
+  };
+  card = { id: inv.id, el, timer: setInterval(tick, 250) };
+  tick();
+}
+
+/** Enseña la siguiente invitación viva si ahora no se molesta a nadie. */
+function pump() {
+  const now = rc.serverNow();
+  for (const [id, inv] of waiting) if (inv.expiresAt <= now + 1500) waiting.delete(id);     // caducadas (o a punto)
+  if (!waiting.size) { clearInterval(pollTimer); pollTimer = 0; return; }
+  if (!pollTimer) pollTimer = setInterval(pump, 1500);
+  if (card || busyPlaying() || !session.authed) return;
+  show(waiting.values().next().value);
+}
+
+function onInvite(inv) {
+  if (!inv?.id || seen.has(inv.id)) return;
+  seen.add(inv.id);
+  if (seen.size > 200) seen.delete(seen.values().next().value);
+  // ya estoy en esa sala (acepté desde otra pestaña): nada que enseñar
+  if (rc.room?.code === inv.code) return;
+  waiting.set(inv.id, inv);
+  pump();
+}
+
+const PERMISSION_TEXT = {
+  off: 'Un adulto ha apagado el juego online. ¡Puedes seguir jugando a todo lo demás!',
+  'private-only': 'Un adulto ha cambiado el juego online: ahora solo puedes jugar en salas con código.',
+  all: '¡Un adulto ha activado el juego online completo!',
+};
+
+function onPermission({ to }) {
+  if (!session.authed) return;
+  toast(PERMISSION_TEXT[to] ?? 'Un adulto ha cambiado los permisos del juego online.', { type: to === 'all' ? 'success' : 'info', icon: 'adultos', id: 'online-permiso', duration: 7000 });
+  session.refresh();
+  if (to === 'off') { waiting.clear(); closeCard('off'); }
+}
+
+function onNotAllowed() {
+  toast(PERMISSION_TEXT[rc.session?.onlinePermission] ?? PERMISSION_TEXT.off, { type: 'info', icon: 'adultos', id: 'online-permiso', duration: 7000 });
+}
+
+export function initOnlineGlobal() {
+  if (started) return;
+  started = true;
+  // socket abierto toda la visita mientras haya sesión real
+  store.subscribe('me', (me, prev) => {
+    if (me && !me.mock && (!prev || prev.id !== me.id || rc.status === 'idle' || rc.status === 'closed')) rc.connect().catch(() => {});
+    if (!me) { waiting.clear(); closeCard('logout'); }
+  }, { immediate: true });
+  rc.on('invite', onInvite);
+  rc.on('permission', onPermission);
+  rc.on('room_left', (m) => { if (m.reason === 'not_allowed') onNotAllowed(); });
+  rc.on('queue', (m) => { if (m.status === 'left' && m.reason === 'not_allowed') onNotAllowed(); });
+  rc.on('room', (snap) => { if (card && snap?.room && PLAYING.includes(snap.room.phase) && busyPlaying()) { const c = card; waiting.set(c.id, rc.invites.find((i) => i.id === c.id) ?? { id: c.id, expiresAt: 0 }); closeCard('busy'); } });
+  router.onChange(() => { wait(600).then(pump); });
+}

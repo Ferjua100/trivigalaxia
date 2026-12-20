@@ -115,9 +115,16 @@
 @media (max-width: 40rem), (max-height: 44rem) {
   .partida.is-next .gplay__bottom {
     position: sticky; bottom: 0; z-index: 5; min-height: 0; margin-inline: calc(-1 * var(--sp-3)); padding: .9rem var(--sp-3) calc(.7rem + env(safe-area-inset-bottom, 0px));
-    background: linear-gradient(180deg, rgba(11, 16, 48, 0), rgba(11, 16, 48, .94) 38%);
   }
+  .partida.is-next.is-long .gplay__bottom { background: linear-gradient(180deg, rgba(11, 16, 48, 0), rgba(11, 16, 48, .94) 38%); }
   .partida.is-next .gplay__bottom > .btn { width: 100%; max-width: 22rem; }
+}
+/* móvil, tras responder: las opciones que ya no cuentan se encogen para que la correcta y «Siguiente» se vean a la vez */
+@media (max-width: 40rem) {
+  .partida.is-next .answers .answer.is-dim .answer__face, .partida.is-next .answers .answer.is-eliminated .answer__face { min-height: 2.5rem; padding-block: .2rem; }
+  .partida.is-next .answers .answer.is-dim .answer__shape, .partida.is-next .answers .answer.is-eliminated .answer__shape { width: 1.9rem; height: 1.9rem; }
+  .partida.is-next .answers .answer.is-dim .answer__text, .partida.is-next .answers .answer.is-eliminated .answer__text { font-size: var(--fs-sm); }
+  .partida.is-next .answers { gap: .45rem; }
 }
 @media (max-width: 23rem) { .partida .powerup { width: 3.4rem; } .partida .powerup__name { font-size: .6rem; } }
 

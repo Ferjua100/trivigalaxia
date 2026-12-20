@@ -75,3 +75,7 @@
 
 @media (prefers-reduced-motion: reduce) { .rul--spinning .rul-glow, .rul-wheel.is-tick > svg { animation: none; } }
 .reduce-motion .rul--spinning .rul-glow, .reduce-motion .rul-wheel.is-tick > svg { animation: none; }
+
+/* Con letra grande o de dislexia los premios parten renglón en vez de cortarse */
+:is(.large-text, .dyslexia) .rul-prize__text { white-space: normal; overflow: visible; }
+@media (max-width: 30rem) { :is(.large-text, .dyslexia) .rul-prizes__list { grid-template-columns: minmax(0, 1fr); } }

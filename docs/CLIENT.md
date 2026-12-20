@@ -353,7 +353,8 @@ try { ... } catch (e) {
 ```
 
 - Rutas relativas a `/api`. JSON, `credentials: 'same-origin'`, `cache: 'no-store'`.
-- `opts: { query, signal, timeout = 12000, retries (solo GET; 2 por defecto), headers, silent401 = false }`.
+- `opts: { query, signal, timeout = 12000, retries (solo GET; 2 por defecto), headers, silent401 = false, silent429 = false }`
+  (`silent429: true` no lanza el aviso global «vas muy deprisa» cuando la vista ya explica la espera, p. ej. el PIN bloqueado).
 - `ApiError { status, code, message, details, path, isNetwork, retryAfter }`. `code` es el del servidor
   (`docs/API.md §0.1`) o, sin respuesta, `'network'` / `'timeout'` (`isNetwork === true` → ofrece «Reintentar»).
   `details` es el `details` del servidor (`{ field }`, `{ retryAfterSeconds }`) o `null`.

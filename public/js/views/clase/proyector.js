@@ -1,0 +1,345 @@
+// TriviGalaxia — MODO CLASE · PANTALLA DEL PROFESOR para proyectar · #/clase/:code   (pantalla completa)
+//
+// El profesor NO juega: recibe la instantánea `room` con you.role 'host' (API §20.2.8) y dirige la partida con
+// host_next / host_pause / host_resume / host_skip / host_end, room_kick, room_again y room_leave.
+//
+//   fase lobby                                     → proy-lobby.js   (dirección, código gigante, QR, alumnos entrando)
+//   fases countdown, question, reveal, scoreboard  → proy-juego.js   (pregunta a lo grande, respuestas en vivo, reparto)
+//   fase finished                                  → proy-final.js   (podio, resumen, informe, CSV, otra ronda)
+//
+// Aquí: conseguir el asiento de profesor (recarga, otra pestaña), barra superior (código para los que llegan tarde,
+// opciones de proyección, atajos, pantalla completa), aviso de reconexión, avisos finales y guarda de salida.
+
+import { h, mount, fx } from '/js/core/dom.js';
+import { ROOM } from '/shared/constants.js';
+import { Button, IconButton, LoadingScreen, Segmented, Switch, openModal, confirmDialog, toast } from '/js/ui/index.js';
+import { createMascot, icon } from '/js/art/index.js';
+import { roomClient as rc } from '/js/online/room-client.js';
+import { loadViewPrefs, saveViewPrefs, joinAddress } from './comun.js';
+import { LobbyScreen } from './proy-lobby.js';
+import { GameScreen } from './proy-juego.js';
+import { FinalScreen } from './proy-final.js';
+
+const PLAYING = ['countdown', 'question', 'reveal', 'scoreboard'];
+const HOST_GRACE_MIN = 3;           // classHostGraceMs (API §20.2.16): minutos que espera la clase al profesor
+const cleanCode = (s) => [...String(s ?? '').toUpperCase()].filter((c) => ROOM.codeAlphabet.includes(c)).join('').slice(0, ROOM.codeLength);
+
+export function ProjectorView(ctx) {
+  const code = cleanCode(ctx.params.code);
+  const prefs = loadViewPrefs();
+  let screen = null;
+  let kind = null;             // 'loading' | 'notice' | 'lobby' | 'game' | 'final'
+  let leaving = false;
+  let shown = false;
+  let lostReason = null;
+  let acquiring = false;
+  let noticeLumi = null;
+  ctx.setTitle(`Clase ${code}`);
+
+  if (!ctx.session.authed || ctx.session.mocked) {
+    // un alumno que ha abierto el enlace del profe: a su pantalla
+    queueMicrotask(() => ctx.navigate('/unirse/:code', { params: { code }, replace: true }));
+    return h('section.view--full');
+  }
+  if (code.length !== ROOM.codeLength) { queueMicrotask(() => ctx.navigate('/clase', { replace: true })); return h('section.view--full'); }
+
+  /* ================================================================ */
+  /* barra superior                                                    */
+  /* ================================================================ */
+  const titleEl = h('span.clase-bar__name', 'Modo clase');
+  const kidsPill = h('span.clase-bar__kids', { role: 'status', aria: { live: 'polite' } }); kidsPill.hidden = true;
+  const joinPill = h('span.clase-bar__join', { aria: { label: `Para entrar: ${joinAddress()} con el código ${[...code].join(' ')}` } },
+    h('span.clase-bar__url', joinAddress()), h('b.clase-bar__code', code));
+  const fsBtn = IconButton({ icon: 'pantalla-completa', label: 'Pantalla completa (F)', size: 'sm', round: true, variant: 'secondary', dataset: { act: 'pantalla-completa' }, onClick: toggleFullscreen });
+  const bar = h('header.clase-bar',
+    IconButton({ icon: 'salir', label: 'Salir de la clase', size: 'sm', round: true, variant: 'secondary', dataset: { act: 'salir' }, onClick: () => ctx.navigate('/clase') }),
+    h('h1.clase-bar__title', icon('clase', { size: 30 }), titleEl),
+    joinPill, h('span.clase-bar__spacer'), kidsPill,
+    IconButton({ icon: 'ojo', label: 'Qué se proyecta', size: 'sm', round: true, variant: 'secondary', dataset: { act: 'vista' }, onClick: openViewOptions }),
+    IconButton({ icon: 'ayuda', label: 'Atajos de teclado (?)', size: 'sm', round: true, variant: 'secondary', dataset: { act: 'atajos' }, onClick: openShortcuts }),
+    fsBtn);
+
+  const host = h('div.clase-proj__host');
+  const banner = h('div.clase-banner', { role: 'status', aria: { live: 'polite' } }); banner.hidden = true;
+  const root = h('section.view--full.clase-proj', { tabindex: '-1' }, bar, host, banner);
+
+  function paintBar(snap) {
+    const { room } = snap;
+    titleEl.textContent = room.config.title?.trim() || 'Modo clase';
+    const n = room.players.filter((p) => !p.left).length;
+    kidsPill.hidden = false;
+    mount(kidsPill, icon('amigos', { size: 22 }), h('b.t-num', String(n)), h('span', n === 1 ? ' alumno' : ' alumnos'));
+    joinPill.hidden = room.phase === 'lobby';        // en el vestíbulo el código ya está en gigante
+    root.dataset.phase = room.phase;
+  }
+
+  /* ================================================================ */
+  /* pantallas                                                         */
+  /* ================================================================ */
+  function dropScreen() {
+    try { screen?.destroy?.(); } catch (e) { console.error('[clase]', e); }
+    screen = null;
+    noticeLumi?.destroy(); noticeLumi = null;
+  }
+  const env = {
+    ctx, rc, code, prefs,
+    exit: () => ctx.navigate('/clase'),
+    finishAndLeave: async () => { leaving = true; await rc.leaveRoom().catch(() => {}); ctx.navigate('/clase', { query: { tab: 'informes' } }); },
+  };
+  function show(k) {
+    dropScreen();
+    kind = k;
+    screen = k === 'lobby' ? LobbyScreen(env) : k === 'game' ? GameScreen(env) : FinalScreen(env);
+    mount(host, screen.el);
+    window.scrollTo(0, 0);
+    ctx.fx.starfield?.setIntensity?.(k === 'game' ? .6 : 1);
+    if (k === 'lobby') ctx.music.play('menu');
+    if (k === 'game') ctx.music.play('juego');
+    if (shown) screen.onShow?.();
+  }
+  function loading(title = 'Abriendo la clase…') {
+    dropScreen(); kind = 'loading';
+    mount(host, h('div.clase-proj__loading', LoadingScreen({ title, inline: true })));
+  }
+  function notice({ mood = 'think', title, text, actions = [], iconName = null }) {
+    dropScreen(); kind = 'notice';
+    ctx.fx.starfield?.setIntensity?.(1);
+    kidsPill.hidden = true; joinPill.hidden = true;
+    noticeLumi = createMascot({ size: 170, mood });
+    const el = h('div.clase-notice', { role: 'alert' },
+      h('div.clase-notice__lumi', noticeLumi.el),
+      h('h2.clase-notice__title', { tabindex: '-1' }, iconName ? icon(iconName, { size: 38 }) : null, title),
+      text ? h('p.clase-notice__text', text) : null,
+      h('div.clase-notice__actions', actions));
+    mount(host, el);
+    fx.popIn(el);
+    el.querySelector('.btn')?.focus?.();
+    ctx.setTitle(title.replace(/[¡!¿?]/g, ''));
+  }
+  const toPanel = (label = 'Ir al panel de clase', query) => Button({ label, icon: 'clase', variant: 'secondary', size: 'lg', dataset: { act: 'panel' }, onClick: () => { leaving = true; return ctx.navigate('/clase', { query, replace: true }); } });
+  const toReports = () => Button({ label: 'Ver mis informes', icon: 'ranking', size: 'lg', dataset: { act: 'informes' }, onClick: () => { leaving = true; return ctx.navigate('/clase', { query: { tab: 'informes' }, replace: true }); } });
+
+  /* ================================================================ */
+  /* instantáneas                                                      */
+  /* ================================================================ */
+  const pick = (snap) => (snap.room.phase === 'lobby' ? 'lobby' : snap.room.phase === 'finished' ? 'final' : 'game');
+  function onRoom(snap, prev) {
+    if (leaving) return;
+    if (!snap) { onSeatLost(prev); return; }
+    if (snap.room.code !== code) return;                                // otra sala: no es esta pantalla
+    if (snap.you.role !== 'host') { leaving = true; ctx.navigate('/sala/:code', { params: { code }, replace: true }); return; }
+    lostReason = null;
+    paintBar(snap);
+    const k = pick(snap);
+    if (k !== kind) show(k); else screen.update(snap, prev);
+    if (k !== 'final') ctx.setTitle(`${snap.room.config.title?.trim() || 'Clase'} · ${code}`);
+  }
+
+  function onSeatLost(prev) {
+    const reason = lostReason; lostReason = null;
+    if (kind === 'final' && (!reason || reason.type === 'closed')) { screen.update(null); return; }
+    if (reason?.type === 'replaced') {
+      notice({ mood: 'surprised', title: 'La clase está abierta en otra ventana', text: 'Estás dirigiendo esta clase desde otra pestaña o desde otro ordenador.',
+        actions: [toPanel('Salir'), Button({ label: 'Proyectar aquí', icon: 'pantalla-completa', size: 'lg', dataset: { act: 'aqui' }, onClick: async () => { try { await rc.resumeRoom(); } catch { acquire(); } } })] });
+      return;
+    }
+    if (reason?.type === 'not_allowed') {
+      notice({ iconName: 'adultos', title: 'El juego online se ha desactivado', text: 'Se ha cambiado en la Zona de adultos de esta cuenta. La clase se ha cerrado.', actions: [toPanel()] });
+      return;
+    }
+    if (reason?.type === 'left') { leaving = true; ctx.navigate('/clase', { replace: true }); return; }
+    if (reason?.type === 'closed') {
+      const why = {
+        idle: ['La clase se ha cerrado', 'Llevaba mucho rato sin actividad. Puedes crear otra cuando quieras.'],
+        host_left: ['La clase se ha cerrado', `Estuviste fuera más de ${HOST_GRACE_MIN} minutos. Si se llegó a jugar alguna pregunta, el informe está guardado.`],
+        server_closing: ['Volvemos enseguida', 'El juego se está actualizando. Prueba a crear la clase de nuevo en un momento.'],
+      }[reason.reason] ?? ['La clase se ha cerrado', 'Ha pasado algo raro con esta sala. Crea otra cuando quieras.'];
+      notice({ title: why[0], text: why[1], actions: [toPanel('Nueva clase'), toReports()] });
+      return;
+    }
+    acquire();
+  }
+
+  /* ================================================================ */
+  /* conseguir el asiento de profesor                                  */
+  /* ================================================================ */
+  async function acquire() {
+    if (acquiring || leaving) return;
+    acquiring = true;
+    loading();
+    try {
+      const s = await rc.connect();
+      if (leaving) return;
+      if (rc.snapshot?.room.code === code && s.room?.here !== false) { onRoom(rc.snapshot, null); return; }
+      if (s.room?.code === code) {
+        if (s.room.role !== 'host') { leaving = true; ctx.navigate('/sala/:code', { params: { code }, replace: true }); return; }
+        await rc.resumeRoom();
+        return;
+      }
+      if (s.room && s.room.mode === 'class' && s.room.role === 'host') {
+        const other = s.room.code;
+        notice({ mood: 'think', title: 'Tienes abierta otra clase', text: `Ahora mismo diriges la clase con código ${other}.`,
+          actions: [toPanel('Ir al panel'), Button({ label: `Ir a la clase ${other}`, icon: 'clase', size: 'lg', onClick: () => { leaving = true; return ctx.navigate('/clase/:code', { params: { code: other }, replace: true }); } })] });
+        return;
+      }
+      // ¿existe esa sala? (si es de otro profesor, a la pantalla del alumno)
+      let info = null;
+      try { info = (await ctx.api.get(`/online/rooms/${code}`, { signal: ctx.signal, retries: 1 })).room; } catch (e) { if (e.name === 'AbortError') return; if (e.status !== 404) throw e; }
+      if (info && info.mode === 'class' && info.joinable) { leaving = true; ctx.navigate('/unirse/:code', { params: { code }, replace: true }); return; }
+      notice({ mood: 'sad-soft', title: 'Esta clase ya no está abierta', text: 'Puede que se cerrara o que el código no sea correcto. Si se jugó, el informe está en «Mis informes».', actions: [toPanel('Crear una clase'), toReports()] });
+    } catch (e) {
+      if (leaving || e.name === 'AbortError') return;
+      notice({ mood: 'think', iconName: e.isNetwork ? 'sin-conexion' : null, title: e.isNetwork ? 'No hay conexión con el juego' : 'No se ha podido abrir la clase',
+        text: e.isNetwork ? `Comprueba la conexión a internet. La clase te espera ${HOST_GRACE_MIN} minutos en pausa.` : (e.message ?? 'Prueba otra vez en un momento.'),
+        actions: [toPanel('Salir'), Button({ label: 'Reintentar', icon: 'recargar', size: 'lg', dataset: { act: 'reintentar' }, onClick: async () => { try { await rc.reconnect(); } catch { /* acquire lo cuenta */ } acquiring = false; acquire(); } })] });
+    } finally { acquiring = false; }
+  }
+
+  /* ================================================================ */
+  /* reconexión                                                        */
+  /* ================================================================ */
+  let dropAt = 0, bannerTimer = 0, bannerHide = 0;
+  function paintBanner() {
+    const left = Math.max(0, Math.ceil((dropAt + HOST_GRACE_MIN * 60000 - Date.now()) / 1000));
+    const mm = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    const playing = kind === 'game' || kind === 'lobby';
+    mount(banner, h('span.clase-banner__spin', { aria: { hidden: 'true' } }),
+      h('span', h('b', 'Reconectando…'), playing ? ` La clase está en pausa y te espera ${mm}.` : ' Un momento.'));
+  }
+  function onStatus(status, prev, info) {
+    clearTimeout(bannerHide);
+    if (status === 'reconnecting' || (status === 'connecting' && prev === 'reconnecting')) {
+      if (!dropAt) dropAt = Date.now();
+      banner.hidden = false; banner.className = 'clase-banner is-warn';
+      paintBanner();
+      clearInterval(bannerTimer); bannerTimer = setInterval(paintBanner, 1000);
+    } else if (status === 'open') {
+      clearInterval(bannerTimer);
+      if (dropAt) {
+        dropAt = 0;
+        banner.className = 'clase-banner is-ok';
+        mount(banner, icon('check', { size: 24 }), h('span', h('b', '¡Conectado otra vez!'), ' La clase sigue.'));
+        bannerHide = setTimeout(() => { banner.hidden = true; }, 2200);
+      } else banner.hidden = true;
+    } else if (status === 'closed') {
+      clearInterval(bannerTimer); dropAt = 0; banner.hidden = true;
+      if (leaving || info?.code === 4002 || info?.code === 1000) return;
+      if (kind === 'final') return;
+      notice({ iconName: 'sin-conexion', title: 'Se ha cortado la conexión', text: `Vuelve a conectar: la clase te espera ${HOST_GRACE_MIN} minutos en pausa.`,
+        actions: [toPanel('Salir'), Button({ label: 'Reconectar', icon: 'recargar', size: 'lg', dataset: { act: 'reintentar' }, onClick: async () => { try { await rc.reconnect(); } catch { /* */ } acquire(); } })] });
+    }
+  }
+
+  /* ================================================================ */
+  /* pantalla completa, opciones y atajos                              */
+  /* ================================================================ */
+  const fsOn = () => !!document.fullscreenElement;
+  async function toggleFullscreen() {
+    try {
+      if (fsOn()) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    } catch { toast.info('Este navegador no deja poner la pantalla completa. Prueba con la tecla F11.', { id: 'clase-fs' }); }
+  }
+  const paintFs = () => {
+    fsBtn.setAttribute('aria-label', fsOn() ? 'Salir de pantalla completa (F)' : 'Pantalla completa (F)');
+    fsBtn.title = fsOn() ? 'Salir de pantalla completa (F)' : 'Pantalla completa (F)';
+    fsBtn.classList.toggle('is-on', fsOn());
+    root.classList.toggle('is-fullscreen', fsOn());
+  };
+  ctx.on(document, 'fullscreenchange', paintFs);
+  ctx.onCleanup(() => { if (fsOn()) document.exitFullscreen().catch(() => {}); });
+
+  // al cerrar estas ventanas el foco vuelve a la pantalla (no al botón): así Espacio sigue siendo «siguiente»
+  function refocus() { setTimeout(() => { if (!root.isConnected) return; if (!document.activeElement || document.activeElement === document.body || bar.contains(document.activeElement)) root.focus({ preventScroll: true }); }, 60); }
+  function openViewOptions() {
+    const rank = Segmented({ label: 'Clasificación entre preguntas', value: prefs.rank, fill: true,
+      options: [{ value: 'top5', label: 'Los 5 primeros' }, { value: 'all', label: 'Hasta 10' }, { value: 'hidden', label: 'Ocultar' }],
+      onChange: (v) => { prefs.rank = v; saveViewPrefs(prefs); screen?.prefsChanged?.(); } });
+    const who = Switch({ checked: prefs.who !== false, label: 'Mostrar quién falta por responder', sub: 'Nombres en gris hasta que contestan (no se ve qué eligen)',
+      onChange: (v) => { prefs.who = v; saveViewPrefs(prefs); screen?.prefsChanged?.(); } });
+    const m = openModal({
+      onClose: refocus,
+      title: 'Qué se proyecta', size: 'md', align: 'left',
+      content: h('div.clase-opts',
+        h('div.clase-field', h('span.clase-field__label', icon('ranking', { size: 20 }), 'Clasificación entre preguntas'), rank,
+          h('span.clase-field__hint', 'Para no señalar a nadie, por defecto solo se ven los cinco primeros. El informe completo es solo para ti.')),
+        h('div.clase-field', who)),
+      actions: [Button({ label: 'Hecho', onClick: () => m.close() })],
+    });
+  }
+  function openShortcuts() {
+    const row = (keys, text) => h('li.clase-keys__row', h('span.clase-keys__k', keys.map((k) => h('kbd.kbd', k))), h('span', text));
+    openModal({
+      onClose: refocus,
+      title: 'Atajos de teclado', size: 'md', align: 'left',
+      content: h('div',
+        h('p.clase-keys__intro', 'Para dirigir la clase sin ratón (también con un mando de presentaciones).'),
+        h('ul.clase-keys',
+          row(['Espacio', 'Intro', '→'], 'Acción principal: empezar · cerrar la pregunta · siguiente'),
+          row(['P'], 'Pausar o seguir'),
+          row(['S'], 'Saltar la pregunta (no puntúa)'),
+          row(['E'], 'Terminar la partida (se guarda el informe)'),
+          row(['L'], 'Leer la pregunta en voz alta'),
+          row(['F'], 'Pantalla completa'),
+          row(['?'], 'Esta ayuda'))),
+    });
+  }
+
+  // atajos: si el foco está en un control, Intro/Espacio lo pulsan a él (no se roba la tecla)
+  const onControl = () => { const a = document.activeElement; return !!a && a !== document.body && root.contains(a) && a.matches('button, a, input, [role="tab"], [role="radio"], [role="switch"]'); };
+  const primary = () => { if (onControl()) return false; screen?.primary?.(); return undefined; };
+  ctx.keys({
+    Space: primary, Enter: primary, ArrowRight: () => screen?.primary?.(), PageDown: () => screen?.primary?.(),
+    p: () => screen?.pauseToggle?.(), s: () => screen?.skip?.(), e: () => screen?.end?.(), l: () => screen?.speak?.(),
+    f: toggleFullscreen, '?': openShortcuts,
+  });
+
+  /* ================================================================ */
+  /* suscripciones                                                     */
+  /* ================================================================ */
+  const offs = [
+    rc.on('room', onRoom),
+    rc.on('status', onStatus),
+    rc.on('room_left', (m) => { if (m.code === code || m.code == null) lostReason = { type: m.reason === 'replaced' ? 'replaced' : m.reason === 'not_allowed' ? 'not_allowed' : 'left' }; }),
+    rc.on('room_closed', (m) => { if (m.code === code) lostReason = { type: 'closed', reason: m.reason }; }),
+    rc.on('answered', (m) => screen?.onAnswered?.(m)),
+  ];
+  ctx.onCleanup(() => {
+    offs.forEach((off) => off());
+    clearInterval(bannerTimer); clearTimeout(bannerHide);
+    ctx.fx.starfield?.setIntensity?.(1);
+  });
+
+  /* ================================================================ */
+  /* salir                                                             */
+  /* ================================================================ */
+  ctx.setLeaveGuard(async () => {
+    const snap = rc.snapshot;
+    if (leaving || kind === 'notice' || kind === 'loading' || !snap || snap.room.code !== code) return true;
+    if (rc.status === 'closed' && rc.closeInfo?.code === 4002) return true;
+    const { room } = snap;
+    if (room.phase === 'finished') { leaving = true; await rc.leaveRoom().catch(() => {}); return true; }
+    const playing = PLAYING.includes(room.phase);
+    const n = room.players.filter((p) => !p.left).length;
+    const ok = await confirmDialog(playing
+      ? { title: '¿Terminar la clase?', message: 'La partida acabará ahora con las preguntas ya jugadas y se guardará el informe.', confirmLabel: 'Terminar y salir', cancelLabel: 'Seguir con la clase', danger: true }
+      : { title: '¿Cerrar la clase?', message: n ? `${n === 1 ? 'El alumno que ha entrado saldrá' : `Los ${n} alumnos que han entrado saldrán`} de la sala.` : 'El código dejará de funcionar.', confirmLabel: 'Cerrar la clase', cancelLabel: 'Quedarme', danger: true });
+    if (!ok) return false;
+    leaving = true;
+    await rc.leaveRoom().catch(() => {});
+    return true;
+  });
+
+  /* ================================================================ */
+  /* arranque                                                          */
+  /* ================================================================ */
+  paintFs();
+  if (rc.snapshot?.room.code === code && rc.connected) onRoom(rc.snapshot, null);
+  else acquire();
+
+  return {
+    el: root,
+    onShow() { shown = true; screen?.onShow?.(); },
+    destroy() { dropScreen(); },
+  };
+}

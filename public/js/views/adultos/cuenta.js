@@ -1,0 +1,228 @@
+// TriviGalaxia — zona de adultos · CUENTA (docs/API.md §17.2).
+//
+//   const cuenta = Cuenta(ctx, zona, { onDeleted });   (.load() al mostrarla)
+//
+//   PIN de adultos        POST /adults/pin/change                (PinPad dos veces, en un diálogo)
+//   Código de recuperación POST /adults/recovery-code            (confirmación + tarjeta RecoveryCode de registro/codigo.js)
+//   Contraseña del jugador POST /adults/password                 (nueva + repetir; cierra los demás dispositivos)
+//   Descargar los datos    GET  /adults/export                    (JSON con un Blob: lleva la cabecera X-Adult-Token)
+//   Borrar la cuenta       POST /adults/delete-account            (doble confirmación: apodo + contraseña; luego portada)
+
+import { h, fx, useCss, fmtNumber, plural } from '/js/core/dom.js';
+import { Panel, Button, PinPad, TextField, openModal, confirmDialog, toast } from '/js/ui/index.js';
+import { avatarEl, icon } from '/js/art/index.js';
+import { ACCOUNT } from '/shared/constants.js';
+import { SecHead, SaveNote, failBox, loadingBox, downloadJson, fmtDate, gradeName } from './comun.js';
+
+const TABLE_NAMES = {
+  owned_items: 'objetos de la colección', owned_packs: 'planetas', powerups: 'comodines', sessions: 'sesiones abiertas', wallet_log: 'movimientos de monedas',
+  custom_packs: 'paquetes propios', custom_questions: 'preguntas propias', friends: 'amistades', friend_requests: 'solicitudes de amistad',
+  answer_stats: 'estadísticas de respuestas', game_results: 'partidas', achievements: 'logros', missions: 'misiones', adventure_progress: 'niveles de Campaña',
+};
+
+export function Cuenta(ctx, z, o = {}) {
+  const body = h('div.adultos-sec__body');
+  const el = h('section.adultos-sec', SecHead({ icon: 'perfil', title: 'Cuenta', text: 'PIN, código de recuperación, contraseña, descarga de datos y borrado de la cuenta.' }), body);
+
+  el.load = async () => {
+    body.replaceChildren(loadingBox(4, { label: 'Cargando la cuenta' }));
+    try { paint(await z.overview()); }
+    catch (e) {
+      if (e?.name === 'AbortError' || ctx.api.is(e, 'unauthorized')) return;
+      body.replaceChildren(failBox(ctx, e, el.load));
+    }
+  };
+
+  function paint(ov) {
+    const me = ctx.session.me ?? {};
+    const acc = ov.account ?? { username: me.username, grade: me.grade, createdAt: me.createdAt };
+
+    /* --- ficha --- */
+    const ficha = Panel({ pad: 'md', class: 'adultos-ficha' },
+      avatarEl(me.equipped?.avatar, { size: 72, frame: me.equipped?.frame }),
+      h('dl.adultos-ficha__dl',
+        h('div', h('dt', 'Apodo'), h('dd', acc.username)),
+        h('div', h('dt', 'Curso'), h('dd', gradeName(acc.grade))),
+        acc.createdAt ? h('div', h('dt', 'Alta'), h('dd', fmtDate(acc.createdAt))) : null,
+        h('div', h('dt', 'PIN de adultos'), h('dd', icon('check', { size: 18 }), ' Activo'))));
+
+    /* --- PIN --- */
+    const pinNote = SaveNote();
+    const pinPanel = Panel({ pad: 'md', title: 'PIN de adultos', icon: 'candado', class: 'adultos-acc' },
+      h('p.adultos-muted', 'Cámbialo si crees que los peques lo conocen. La sesión actual sigue abierta.'),
+      Button({ label: 'Cambiar el PIN', icon: 'editar', variant: 'secondary', onClick: () => changePin(pinNote) }), pinNote);
+
+    /* --- código de recuperación --- */
+    const codeNote = SaveNote();
+    const codePanel = Panel({ pad: 'md', title: 'Código de recuperación', icon: 'sala', class: 'adultos-acc' },
+      h('p.adultos-muted', 'Sirve para poner una contraseña nueva o un PIN nuevo si se olvidan. Si se ha perdido, crea uno nuevo: el anterior dejará de valer.'),
+      Button({ label: 'Crear un código nuevo', icon: 'recargar', variant: 'secondary', onClick: () => newCode(acc.username, codeNote) }), codeNote);
+
+    /* --- contraseña --- */
+    const passNote = SaveNote();
+    const p1 = TextField({ label: 'Contraseña nueva', type: 'password', name: 'nueva', autocomplete: 'new-password', maxLength: ACCOUNT.passwordMax, hint: `Al menos ${ACCOUNT.passwordMin} caracteres.`, onEnter: () => p2.focus() });
+    const p2 = TextField({ label: 'Repítela', type: 'password', name: 'repetir', autocomplete: 'new-password', maxLength: ACCOUNT.passwordMax, onEnter: () => passBtn.press() });
+    const passBtn = Button({
+      label: 'Cambiar contraseña', icon: 'check',
+      onClick: async () => {
+        const a = p1.value, b = p2.value;
+        if (a.length < ACCOUNT.passwordMin) { p1.setError(`Tiene que tener al menos ${ACCOUNT.passwordMin} caracteres.`); p1.focus(); return; }
+        if (a !== b) { p2.setError('Las dos contraseñas no coinciden.'); p2.focus(); return; }
+        passNote.saving();
+        try {
+          await z.adult.post('/adults/password', { newPassword: a });
+          p1.value = ''; p2.value = ''; p1.clearState(); p2.clearState();
+          passNote.ok('Contraseña cambiada. En los demás dispositivos tendrá que volver a entrar con la nueva.');
+          ctx.sfx.play('unlock');
+          toast.success('Contraseña cambiada.', { id: 'adultos-guardado' });
+        } catch (e) {
+          if (e?.name === 'AbortError') return;
+          if (e.details?.field === 'newPassword') { p1.setError(e.message); passNote.clear(); }
+          else passNote.error(ctx.api.messageOf(e));
+        }
+      },
+    });
+    const passPanel = Panel({ pad: 'md', title: 'Contraseña del jugador', icon: 'perfil', class: 'adultos-acc adultos-pass' },
+      h('p.adultos-muted', 'Para cuando se olvida: no hace falta saber la anterior.'),
+      h('div.adultos-pass__fields', p1, p2), passBtn, passNote);
+
+    /* --- exportar --- */
+    const expNote = SaveNote();
+    const expPanel = Panel({ pad: 'md', title: 'Descargar todos los datos', icon: 'descargar', class: 'adultos-acc' },
+      h('p.adultos-muted', 'Un archivo JSON con todo lo que el juego guarda de esta cuenta (sin contraseñas, PIN ni códigos).'),
+      Button({ label: 'Descargar datos', icon: 'descargar', onClick: async () => {
+        expNote.saving('Preparando el archivo…');
+        try {
+          const data = await z.exportData({ fresh: true });
+          const day = (data.exportedAt ?? new Date().toISOString()).slice(0, 10);
+          const bytes = downloadJson(`trivigalaxia-datos-${day}.json`, data);
+          const tables = Object.entries(data.tables ?? {});
+          const rows = tables.reduce((a, [, r]) => a + (Array.isArray(r) ? r.length : 0), 0);
+          expNote.ok(`Descargado: ${plural(tables.length + 1, 'apartado', 'apartados')}, ${fmtNumber(rows + 1)} registros (${fmtNumber(Math.max(1, Math.round(bytes / 1024)))} kB).`);
+          el.querySelector('.adultos-export-sum')?.remove();
+          expPanel.body.append(h('ul.adultos-export-sum', h('li', 'Datos de la cuenta'),
+            tables.map(([k, r]) => { const n = TABLE_NAMES[k] ?? k.replace(/_/g, ' '); return h('li', `${n[0].toUpperCase()}${n.slice(1)}: ${fmtNumber(r.length)}`); })));
+          ctx.sfx.play('pop');
+        } catch (e) {
+          if (e?.name === 'AbortError') return;
+          expNote.error(ctx.api.messageOf(e));
+        }
+      } }), expNote);
+
+    /* --- borrar --- */
+    const delPanel = Panel({ pad: 'md', title: 'Borrar la cuenta', icon: 'borrar', class: 'adultos-acc adultos-danger' },
+      h('p', 'Borra ', h('b', 'para siempre'), ' el jugador y todo su progreso: nivel, monedas, planetas, amigos, paquetes propios y estadísticas. ',
+        h('b', 'No se puede deshacer'), '. Si queréis conservar algo, descargad antes los datos.'),
+      Button({ label: 'Borrar la cuenta…', icon: 'borrar', variant: 'danger', onClick: () => deleteFlow(acc.username) }));
+
+    const grid = h('div.adultos-acc-grid', pinPanel, codePanel, passPanel, expPanel);
+    body.replaceChildren(h('div.adultos-stack', ficha, grid, delPanel));
+    fx.stagger([ficha, ...grid.children, delPanel], { step: 55 });
+  }
+
+  /* ------------------------------------------------------------------ */
+  async function changePin(note) {
+    let first = null, busy = false;
+    const pad = PinPad({
+      label: 'PIN nuevo', hint: 'Elige 4 cifras.',
+      onComplete: async (pin) => {
+        if (busy) return;
+        if (first === null) { first = pin; pad.clear(); pad.querySelector('.pinpad__label').textContent = 'Repite el PIN nuevo'; pad.setHint('Escribe el mismo PIN otra vez.'); return; }
+        if (pin !== first) { first = null; pad.querySelector('.pinpad__label').textContent = 'PIN nuevo'; pad.setError('Los dos PIN no coinciden. Vuelve a elegirlo.'); return; }
+        busy = true;
+        try {
+          await z.adult.post('/adults/pin/change', { pin });
+          ctx.sfx.play('unlock');
+          m.close(true);
+        } catch (e) {
+          if (e?.name === 'AbortError') return;
+          first = null; pad.querySelector('.pinpad__label').textContent = 'PIN nuevo'; pad.setError(ctx.api.messageOf(e));
+        } finally { busy = false; }
+      },
+    });
+    const m = openModal({ title: 'Cambiar el PIN', size: 'sm', class: 'adultos-pin-modal', content: [h('p.adultos-muted', 'El PIN se pedirá la próxima vez que alguien entre en esta zona.'), pad],
+      actions: [Button({ label: 'Cancelar', variant: 'ghost', onClick: () => m.close(false) })] });
+    queueMicrotask(() => pad.focus());
+    if (await m.closed) { note.ok('PIN cambiado. Recuérdalo para la próxima vez.'); toast.success('PIN cambiado.', { id: 'adultos-guardado' }); }
+  }
+
+  async function newCode(username, note) {
+    if (!await confirmDialog({
+      title: '¿Crear un código nuevo?', message: 'El código de recuperación anterior dejará de valer y el nuevo solo se enseñará esta vez.',
+      confirmLabel: 'Crear código', cancelLabel: 'Cancelar',
+    })) return;
+    note.saving('Creando…');
+    try {
+      const [res, mod] = await Promise.all([z.adult.post('/adults/recovery-code', {}), import('/js/views/registro/codigo.js'), useCss('/css/views/registro.css')]);
+      note.ok('Código nuevo creado. El anterior ya no vale.');
+      ctx.sfx.play('unlock');
+      const card = mod.RecoveryCode({ code: res.recoveryCode, username, checkLabel: 'Lo he guardado en un lugar seguro' });
+      const done = Button({ label: 'Hecho', icon: 'check', onClick: () => (card.confirmed ? m.close() : card.nudge()) });
+      const m = openModal({ title: 'Código de recuperación nuevo', size: 'lg', class: 'adultos-code-modal', dismissible: false, content: card, actions: [done] });
+      await m.closed;
+    } catch (e) {
+      if (e?.name === 'AbortError') return;
+      note.error(ctx.api.messageOf(e));
+    }
+  }
+
+  async function deleteFlow(username) {
+    let step = 1;
+    const nick = TextField({ label: `Escribe el apodo: ${username}`, name: 'apodo', autocomplete: 'off', maxLength: 32, onEnter: () => next.press() });
+    const pass = TextField({ label: 'Contraseña de la cuenta', type: 'password', name: 'contrasena', autocomplete: 'current-password', maxLength: 200, onEnter: () => next.press() });
+    const stepHost = h('div.adultos-del__step');
+    const paintStep = () => {
+      if (step === 1) {
+        stepHost.replaceChildren(
+          h('p', 'Se borrará ', h('b', 'todo'), ' lo de ', h('b', username), ':'),
+          h('ul.adultos-checklist.is-no',
+            h('li', 'Nivel, experiencia, monedas, gemas y comodines.'),
+            h('li', 'Planetas, colección, logros, misiones y Campaña.'),
+            h('li', 'Amigos, paquetes propios y estadísticas.')),
+          h('p.adultos-muted', 'En las partidas online de otros jugadores aparecerá como «Jugador eliminado». El apodo quedará libre.'),
+          nick);
+        nick.focus();
+      } else {
+        stepHost.replaceChildren(
+          h('p', h('b', 'Último paso.'), ' Escribe la contraseña de la cuenta para confirmar. Después no habrá vuelta atrás.'),
+          pass);
+        pass.focus();
+      }
+      fx.slideUp(stepHost, { duration: 260 });
+    };
+    const next = Button({
+      label: 'Continuar', variant: 'danger', icon: 'flecha-derecha',
+      onClick: async () => {
+        if (step === 1) {
+          if (nick.value.trim().toLowerCase() !== username.toLowerCase()) { nick.setError('El apodo no coincide. Escríbelo tal cual.'); nick.focus(); return; }
+          step = 2; next.setLabel('Borrar para siempre'); next.setIcon('borrar'); paintStep(); return;
+        }
+        if (!pass.value) { pass.setError('Escribe la contraseña.'); pass.focus(); return; }
+        // El servidor cierra los WebSockets de la cuenta al borrarla (4002) y eso haría que la app diera la sesión por
+        // caducada antes de despedirnos: cerramos antes el socket con un cierre limpio y lo reabrimos si algo falla.
+        z.deleting = true;
+        ctx.ws.close();
+        try {
+          await z.adult.post('/adults/delete-account', { password: pass.value }, { silent429: true });
+          m.close(true);
+        } catch (e) {
+          z.deleting = false;
+          ctx.ws.connect();
+          if (e?.name === 'AbortError') return;
+          if (e.details?.field === 'password') { pass.setError(e.message); pass.value = ''; pass.focus(); }
+          else toast.error(ctx.api.messageOf(e), { id: 'adultos-borrar' });
+        }
+      },
+    });
+    const m = openModal({
+      title: 'Borrar la cuenta para siempre', size: 'md', align: 'left', class: 'adultos-del',
+      hero: h('span.adultos-del__hero', icon('borrar', { size: 60 })),
+      content: stepHost,
+      actions: [Button({ label: 'Cancelar', variant: 'ghost', onClick: () => m.close(false) }), next],
+    });
+    paintStep();
+    if (await m.closed === true) o.onDeleted?.(username);
+  }
+
+  return el;
+}

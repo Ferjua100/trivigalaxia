@@ -52,22 +52,26 @@ export function LookPicker(o = {}) {
   /* --- paletas --- */
   const swatch = (cols) => h('span.pq-look__swatch', { style: { '--c1': cols[0], '--c2': cols[1], '--c3': cols[2] } }, h('i'), h('span.pq-look__tick', glyph('check')));
   const palettes = radioGroup('Colores del planeta', 'pq-look__palettes', PALETTES.map((p) => ({ label: p.name, class: 'pq-look__pal', content: swatch(p.colors) })), {
-    onPick: (i) => { colors = [...PALETTES[i].colors]; syncInputs(); draw(true); changed(); },
+    onPick: (i) => { colors = [...PALETTES[i].colors]; syncInputs(); draw(true); drawMinis(); changed(); },
   });
 
   /* --- mis colores --- */
   const inputs = COLOR_NAMES.map((name, i) => {
     const input = h('input.pq-look__color', { type: 'color', value: colors[i], aria: { label: name }, title: name });
     input.addEventListener('input', () => { colors[i] = input.value.toUpperCase(); palettes.set(PALETTES.findIndex((p) => sameColors(p.colors, colors))); draw(false); changed(); });
+    input.addEventListener('change', () => drawMinis());                // las miniaturas, al soltar el selector (no en cada paso)
     return input;
   });
   const syncInputs = () => inputs.forEach((inp, i) => { inp.value = colors[i].toLowerCase(); });
   const custom = h('div.pq-look__custom', h('span.pq-look__custom-label', 'O elige tus colores:'), inputs);
 
-  /* --- texturas --- */
-  const textures = radioGroup('Textura del planeta', 'pq-look__styles', styles.map((s) => ({
+  /* --- texturas (las miniaturas llevan los colores elegidos) --- */
+  const minis = styles.map(() => h('span.pq-look__mini'));
+  function drawMinis() { styles.forEach((s, i) => minis[i].replaceChildren(planetEl({ id: seed, colors, style: s }, { size: null, animated: false }))); }
+  drawMinis();
+  const textures = radioGroup('Textura del planeta', 'pq-look__styles', styles.map((s, i) => ({
     label: STYLE_NAMES[s], class: 'pq-look__style',
-    content: [h('span.pq-look__mini', planetEl({ id: seed, colors: PALETTES[1].colors, style: s }, { size: null, animated: false })), h('span.pq-look__style-name', STYLE_NAMES[s])],
+    content: [minis[i], h('span.pq-look__style-name', STYLE_NAMES[s])],
   })), { onPick: (i) => { style = styles[i]; draw(true); changed(); } });
 
   function changed() { o.onChange?.({ colors: [...colors], style }); }

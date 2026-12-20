@@ -118,7 +118,8 @@ export function EmoteTray(o = {}) {
 /** Forma + color de la respuesta que dio un jugador (para la corrección). `answer`: 0-3 | true | false | null. */
 export function answerBadge(answer) {
   if (answer === null || answer === undefined) return h('span.sala-ans.sala-ans--none', { title: 'Sin respuesta', aria: { label: 'sin respuesta' } }, '–');
-  if (typeof answer === 'boolean') return h('span', { class: ['sala-ans', answer ? 'sala-ans--true' : 'sala-ans--false'], aria: { label: answer ? 'contestó verdadero' : 'contestó falso' } }, glyph(answer ? 'check' : 'cross'));
+  // V / F con letra y color neutro: un ✓ o un ✗ de colores se leería como «acierto» o «fallo»
+  if (typeof answer === 'boolean') return h('span', { class: ['sala-ans', answer ? 'sala-ans--true' : 'sala-ans--false'], title: answer ? 'Verdadero' : 'Falso', aria: { label: answer ? 'contestó verdadero' : 'contestó falso' } }, answer ? 'V' : 'F');
   return h('span', { class: ['sala-ans', `sala-ans--${'abcd'[answer] ?? 'a'}`], aria: { label: `contestó la ${'ABCD'[answer] ?? ''}` } }, glyph(ANSWER_SHAPES[answer] ?? 'circle'));
 }
 

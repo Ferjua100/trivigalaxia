@@ -137,7 +137,9 @@ export default async function sala(ctx) {
     if (reason?.type === 'closed' && wasFinal) { screen.update(null); return; }   // se ven los resultados guardados
     if (reason?.type === 'kicked') {
       clearMemo(code);
-      notice({ title: 'Has salido de la sala', text: 'El anfitrión te ha sacado de esta sala. ¡No pasa nada! Hay muchas más partidas esperándote.', actions: [btnHome()] });
+      notice(mode === 'class'   // [equipo clase] en el modo clase quien saca es el profe
+        ? { title: 'Has salido de la clase', text: 'Tu profe te ha sacado de la clase. Si crees que ha sido un error, díselo.', actions: [btnHome()] }
+        : { title: 'Has salido de la sala', text: 'El anfitrión te ha sacado de esta sala. ¡No pasa nada! Hay muchas más partidas esperándote.', actions: [btnHome()] });
       return;
     }
     if (reason?.type === 'replaced') {

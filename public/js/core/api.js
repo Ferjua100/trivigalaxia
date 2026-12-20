@@ -120,7 +120,7 @@ async function once(method, url, { body, signal, timeout, headers }) {
 
 /**
  * Petición genérica.
- * opts: { query, body, signal, timeout=12000, retries (solo GET; 2 por defecto), headers, silent401=false }
+ * opts: { query, body, signal, timeout=12000, retries (solo GET; 2 por defecto), headers, silent401=false, silent429=false (la vista explica ella misma la espera) }
  */
 export async function request(method, path, opts = {}) {
   method = method.toUpperCase();
@@ -143,7 +143,7 @@ export async function request(method, path, opts = {}) {
       if (err.code === 'network' && (typeof navigator === 'undefined' || navigator.onLine === false || idempotent)) setOnline(false);
       // solo «hace falta sesión»: un 401 de contraseña incorrecta (invalid_credentials) NO es sesión caducada
       if (err.status === 401 && err.code === 'unauthorized' && !opts.silent401) window.dispatchEvent(new CustomEvent('tg:unauthorized', { detail: { path: url } }));
-      if (err.status === 429) window.dispatchEvent(new CustomEvent('tg:rate-limited', { detail: { retryAfter: err.retryAfter } }));
+      if (err.status === 429 && !opts.silent429) window.dispatchEvent(new CustomEvent('tg:rate-limited', { detail: { retryAfter: err.retryAfter } }));
       throw err;
     }
   }

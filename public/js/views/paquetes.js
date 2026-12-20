@@ -183,7 +183,9 @@ export default async function paquetes(ctx) {
         h('li', icon('editar', { size: 22 }), h('span', `Preguntas de hasta ${L.questionMax} letras y respuestas de hasta ${L.optionMax}.`)),
         h('li', icon('escudo', { size: 22 }), h('span', 'Las palabras malsonantes no se pueden guardar.'))));
 
-    side.replaceChildren(Stage({ class: 'pq-lumi', aria: { label: 'Lumi' } }, h('div.pq-lumi__art', lumi.el), bubble), where, lim);
+    // Sin paquetes, Lumi ya protagoniza el estado vacío: no la repetimos en el lateral.
+    const sideLumi = packs.length ? [Stage({ class: 'pq-lumi', aria: { label: 'Lumi' } }, h('div.pq-lumi__art', lumi.el), bubble)] : [];
+    side.replaceChildren(...sideLumi, where, lim);
   }
 
   /* ================================================================ */

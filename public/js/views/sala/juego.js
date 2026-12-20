@@ -41,6 +41,8 @@ export function GameScreen(env) {
   const total0 = room0?.round?.total ?? room0?.config.questionCount ?? 10;
   const memoResults = (total) => Array.from({ length: total }, (_, i) => memo.items[i]?.correct ?? undefined);
   const mePlayer = (room) => room.players.find((p) => p.id === meId);
+  // modo clase: en la clasificación de cada alumno solo se ve si acertó él (no se señala a los compañeros) [equipo clase]
+  const shownReveal = (rev) => (rev && rc.room?.mode === 'class' ? { ...rev, results: rev.results.filter((x) => x.playerId === meId) } : rev);
 
   /* ---------- cabecera ---------- */
   const exitBtn = IconButton({ icon: 'salir', label: 'Salir de la partida', size: 'sm', round: true, variant: 'secondary', dataset: { act: 'salir' }, onClick: () => env.exit() });
@@ -97,6 +99,7 @@ export function GameScreen(env) {
     const free = (layout.getBoundingClientRect().right - layout.col.getBoundingClientRect().right) / rem;
     const tier = free >= 15.6 ? 'panel' : free >= 6.8 ? 'mini' : 'strip';
     if (layout.dataset.rank !== tier) layout.dataset.rank = tier;
+    layout.style.setProperty('--rank-w', `${Math.min(19, Math.max(14, free - 2.6)).toFixed(1)}rem`);   // con hueco de sobra (pizarra, 1080p) caben los nombres enteros
   }
   const rankObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(fitRank) : null;
   rankObserver?.observe(layout);
@@ -424,8 +427,8 @@ export function GameScreen(env) {
       boardRank.set(limit(before), { animate: false });
       fx.popIn(boardEl);
       sfx.play('whoosh');
-      later(() => { if (rc.room && boardIndex === rc.room.round?.index) boardRank.set(limit(rc.room.players), { phase: 'scoreboard', reveal: rc.room.round?.reveal }); }, 480);
-    } else boardRank.set(limit(room.players), { animate: false, reveal: r.reveal });
+      later(() => { if (rc.room && boardIndex === rc.room.round?.index) boardRank.set(limit(rc.room.players), { phase: 'scoreboard', reveal: shownReveal(rc.room.round?.reveal) }); }, 480);
+    } else boardRank.set(limit(room.players), { animate: false, reveal: shownReveal(r.reveal) });
     const meP = mePlayer(room);
     status.className = 'sala-status';
     status.textContent = meP ? (meP.place === 1 ? '¡Vas en cabeza!' : `Vas en el puesto ${meP.place}.`) : '';
@@ -444,7 +447,7 @@ export function GameScreen(env) {
     const { room } = s;
     const phase = room.phase;
     const list = phase === 'reveal' ? room.players.map((p) => ({ ...p, place: oldPlaces.get(p.id) ?? p.place })) : room.players;
-    rank.set(limit(list), { phase, reveal: phase === 'reveal' ? room.round?.reveal : null, animate: !first });
+    rank.set(limit(list), { phase, reveal: phase === 'reveal' ? shownReveal(room.round?.reveal) : null, animate: !first });
     rankBox.classList.toggle('is-many', room.players.length > MANY);
     const team = room.teams?.find((t) => t.id === rc.you?.team);
     teamChip.hidden = !team;

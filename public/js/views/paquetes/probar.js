@@ -47,6 +47,7 @@ export function createTrial(ctx, { pack, questions, count = 5, onExit }) {
   const next = Button({ label: 'Siguiente', iconRight: 'next', size: 'lg', shine: true, onClick: () => advance() });
   next.hidden = true;
   const lumi = createMascot({ size: 170, mood: 'idle', bubble: 'top' });
+  const endLumi = createMascot({ size: 92, mood: 'happy' });              // en el resumen, cuando el hueco lateral no se ve
 
   const layout = GameLayout({ hud, main: [h('div.pq-trial__tagrow', tag), card, answersHost], bottom: [next], side: lumi.el, class: 'pq-trial' });
   const summary = h('div.pq-trial__end'); summary.hidden = true;
@@ -121,11 +122,13 @@ export function createTrial(ctx, { pack, questions, count = 5, onExit }) {
     ctx.sfx.play(perfect ? 'win' : 'achievement');
     if (perfect) ctx.particles.confetti({ count: 80 });
     lumi.setMood(perfect ? 'celebrate' : 'happy');
+    endLumi.setMood(perfect ? 'celebrate' : 'happy');
     card.hidden = true; answersHost.hidden = true; tag.parentNode.hidden = true; ring.hidden = true; doneMark.hidden = false;
     const again = Button({ label: questions.length > count ? 'Probar con otras' : 'Repetir la prueba', icon: 'recargar', variant: 'secondary', onClick: () => begin(true) });
     const back = Button({ label: 'Volver al editor', icon: 'editar', variant: 'primary', attrs: { 'data-pq': 'trial-volver' }, onClick: () => exit() });
     summary.replaceChildren(
       h('div.pq-trial__end-head',
+        h('div.pq-trial__end-lumi', { aria: { hidden: 'true' } }, endLumi.el),
         h('h2.pq-trial__end-title', perfect ? '¡Prueba perfecta!' : '¡Prueba terminada!'),
         h('p.pq-trial__end-sub', `Has acertado ${hits} de ${all}. Así verán tus preguntas los jugadores.`),
         h('p.pq-trial__end-note', 'Era solo una prueba: no cuenta para premios ni clasificaciones.')),
@@ -138,6 +141,8 @@ export function createTrial(ctx, { pack, questions, count = 5, onExit }) {
     summary.closest('.pq-trial')?.classList.add('is-over');
     fx.stagger([...summary.children], { step: 70 });
     back.focus({ preventScroll: true });
+    // En móvil la última explicación pudo desplazar la vista: el resumen empieza arriba, con el marcador entero.
+    for (const s of [document.scrollingElement, layout, layout.col]) if (s) s.scrollTop = 0;
   }
 
   function begin(animate = false) {
@@ -171,7 +176,7 @@ export function createTrial(ctx, { pack, questions, count = 5, onExit }) {
     destroy() {
       if (!alive) return;
       alive = false; open = false;
-      ring.stop(); offKeys(); lumi.destroy(); ctx.tts.cancel();
+      ring.stop(); offKeys(); lumi.destroy(); endLumi.destroy(); ctx.tts.cancel();
       ctx.fx.starfield.setIntensity(1);
       ctx.music.play('menu');
       layout.remove();

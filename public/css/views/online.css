@@ -93,3 +93,6 @@
 .online-panel .panel__actions .btn { font-size: var(--fs-sm); }
 .online-panel .panel__actions { flex: none; white-space: nowrap; }
 .online-panel .panel__title { font-size: 1.14rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* objetivos táctiles: los botones pequeños (Invitar, Reintentar, Volver a tu sala) nunca bajan de 44 px */
+.online .btn--sm { --btn-h: max(2.3rem, 44px); }

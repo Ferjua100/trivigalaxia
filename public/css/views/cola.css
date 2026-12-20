@@ -55,3 +55,6 @@
   .cola-radar { width: min(24rem, 30vw, 58vh); }
 }
 .reduce-motion .cola-radar__sweep { animation: none; opacity: .25; }
+
+/* objetivo táctil del botón de volver: nunca menos de 44 px */
+.cola .btn--icon.btn--sm { --btn-h: max(2.3rem, 44px); }

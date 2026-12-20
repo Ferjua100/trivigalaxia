@@ -22,6 +22,7 @@ services:
       # Render pone un proxy HTTPS delante: así el servidor ve la IP real de cada jugador.
       - key: TRUST_PROXY
         value: "1"
-      # Apodos de administrador separados por comas; se rellena en el panel de Render.
+      # Apodos de administrador separados por comas; se rellena en el panel de Render DESPUÉS de crear
+      # esas cuentas en el juego (los que aún no existen quedan reservados; ver docs/DEPLOY.md §9.4).
       - key: ADMIN_USERS
         sync: false

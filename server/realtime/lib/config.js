@@ -13,8 +13,10 @@ export const ONLINE_RULES = Object.freeze({
   titleMax: 40,
   guestNameMin: 2,
   guestNameMax: 16,
-  // Letras (con tildes y ñ), números y espacios sueltos: «Lucía G», «Equipo 3».
-  guestNameRegex: /^[\p{L}\p{N}]+(?: [\p{L}\p{N}]+)*$/u,
+  // Letras latinas (con tildes, ñ, ç, ü...), números y espacios sueltos: «Lucía G», «Equipo 3», «Àlex».
+  // Nada de cirílico, griego, ancho completo ni letras «matemáticas»: se verían iguales que las
+  // latinas y el filtro de palabras malsonantes no las leería («рuta» con р cirílica).
+  guestNameRegex: /^[A-Za-z0-9\u00C0-\u024F]+(?: [A-Za-z0-9\u00C0-\u024F]+)*$/,
   classParticipationCoinsPerCorrect: 1, // modo clase: recompensa pequeña
   classXpPerCorrect: 5,
   minAnsweredShare: 0.5,                // hay que contestar al menos la mitad para cobrar la participación
@@ -118,10 +120,16 @@ export function applyConfigPatch(ctx, { mode, hostUserId, current, patch }) {
   return next;
 }
 
+/**
+ * ¿Solo letras que, sin tildes, son a-z o ñ? (cifras ASCII y espacios aparte). Deja fuera ø, ß, ł, æ...
+ * del bloque latino extendido, que el filtro de palabras malsonantes tampoco sabría leer.
+ */
+const plainLatin = (name) => /^[a-z0-9ñ ]+$/.test(name.toLowerCase().replace(/ñ/g, '\u0001').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('\u0001', 'ñ'));
+
 /** Valida el nombre de un invitado del modo clase. Devuelve el nombre limpio. */
 export function parseGuestName(value) {
-  const name = v.string(value, 'nombre', { field: 'name', min: ONLINE_RULES.guestNameMin, max: ONLINE_RULES.guestNameMax }).replace(/\s+/g, ' ');
-  if (!ONLINE_RULES.guestNameRegex.test(name)) throw rtError('bad_name', 'El nombre solo puede tener letras, números y espacios.', 400, { field: 'name' });
+  const name = v.string(value, 'nombre', { field: 'name', min: ONLINE_RULES.guestNameMin, max: ONLINE_RULES.guestNameMax }).replace(/\s+/g, ' ').normalize('NFC');
+  if (!ONLINE_RULES.guestNameRegex.test(name) || !plainLatin(name)) throw rtError('bad_name', 'El nombre solo puede tener letras, números y espacios.', 400, { field: 'name' });
   if (containsProfanity(name)) throw rtError('bad_name', 'Ese nombre no vale. ¡Elige otro más simpático!', 400, { field: 'name' });
   return name;
 }

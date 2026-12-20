@@ -10,6 +10,11 @@ import { SOLO_MODE_IDS, SOLO_RULES } from '../services/solo/rules.js';
 
 const DIFFICULTY_CHOICES = [...Object.values(DIFFICULTIES).map((d) => d.id), DIFFICULTY_AUTO];
 const packId = (value, name, opts = {}) => v.string(value, name, { min: 1, max: 40, ...opts });
+// Opcional en todas las jugadas: si viene y no es la partida en curso → 409 not_current (petición rezagada).
+const gameId = (body) => v.string(body.gameId, 'partida', { optional: true, min: 1, max: 40, field: 'gameId' });
+
+/** Cuerpo opcional de next, finish y abandon: solo se mira `gameId` (cualquier otro cuerpo se ignora, como antes). */
+const parseGameRef = (raw) => ({ gameId: raw && typeof raw === 'object' && !Array.isArray(raw) ? gameId(raw) : undefined });
 
 function parseCreate(raw) {
   const body = v.object(raw);
@@ -35,6 +40,7 @@ function parseAnswer(raw) {
     seq: v.int(body.seq, 'número de pregunta', { min: 1, field: 'seq' }),
     answer,
     advance: v.boolean(body.advance, 'advance', { default: false, field: 'advance' }),
+    gameId: gameId(body),
   };
 }
 
@@ -43,6 +49,7 @@ function parsePowerup(raw) {
   return {
     powerup: v.oneOf(body.powerup, 'comodín', POWERUP_IDS, { field: 'powerup' }),
     seq: v.int(body.seq, 'número de pregunta', { optional: true, min: 1, field: 'seq' }),
+    gameId: gameId(body),
   };
 }
 
@@ -72,7 +79,7 @@ export default function register(ctx) {
   });
 
   router.post('/current/next', (req, res) => {
-    res.json(games().next(req.user.id));
+    res.json(games().next(req.user.id, parseGameRef(req.body)));
   });
 
   router.post('/current/answer', (req, res) => {
@@ -84,11 +91,11 @@ export default function register(ctx) {
   });
 
   router.post('/current/finish', (req, res) => {
-    res.json(games().finish(req.user.id));
+    res.json(games().finish(req.user.id, parseGameRef(req.body)));
   });
 
   router.post('/current/abandon', (req, res) => {
-    res.json(games().abandon(req.user.id));
+    res.json(games().abandon(req.user.id, parseGameRef(req.body)));
   });
 
   return { path: '/games', router };

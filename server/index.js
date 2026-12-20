@@ -97,14 +97,31 @@ function mountStatic(app, config) {
   });
 }
 
+const BODY_PARSER_TYPES = new Set(['entity.too.large', 'entity.parse.failed', 'encoding.unsupported', 'charset.unsupported', 'request.aborted']);
+
+/**
+ * Errores de Express/send/zlib que en realidad son culpa de la petición (URL mal codificada, «..» o un
+ * byte nulo en /shared, cuerpo gzip roto...): un 4xx con el formato de la SPEC §7, nunca un 500.
+ * 403 se contesta como 404 para no dar pistas de qué rutas existen. Devuelve null si no es uno de ellos.
+ */
+function requestError(err) {
+  const status = err?.status ?? err?.statusCode;
+  if (status === 403 || status === 404) return errors.notFound();
+  if ((Number.isInteger(status) && status >= 400 && status < 500) || err instanceof URIError || String(err?.code ?? '').startsWith('Z_')) {
+    return errors.validation('No hemos entendido la petición.');
+  }
+  return null;
+}
+
 /** Manejador central de errores: formato de la SPEC §7, sin trazas ni detalles internos. */
 function errorHandler(ctx) {
   // eslint-disable-next-line no-unused-vars -- Express reconoce el manejador de errores por sus 4 argumentos
   return (err, req, res, next) => {
     // express.static (fallthrough: false) y sendFile señalan los 404 con err.status.
-    const known = isAppError(err) || err?.type ? err : err?.status === 404 || err?.statusCode === 404 ? errors.notFound() : err;
-    const { status, body } = toErrorResponse(known);
+    const fromRequest = isAppError(err) || BODY_PARSER_TYPES.has(err?.type) ? null : requestError(err);
+    const { status, body } = toErrorResponse(fromRequest ?? err);
     if (status >= 500) ctx.log.error(`${req.method} ${req.originalUrl} →`, err);
+    else if (fromRequest) ctx.log.debug(`${req.method} ${req.originalUrl} → ${status} (${err?.name ?? 'Error'}: ${err?.message ?? ''})`);
     if (res.headersSent) return res.destroy();
     const retryAfter = body.error.details?.retryAfterSeconds;
     if (Number.isInteger(retryAfter)) res.set('Retry-After', String(retryAfter));

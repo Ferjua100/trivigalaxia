@@ -38,6 +38,8 @@ export default function createGamesService(ctx) {
       ON CONFLICT (user_id, day) DO UPDATE SET trial_pack_id = excluded.trial_pack_id WHERE daily_state.trial_pack_id IS NULL`),
     addPlayMs: ctx.db.prepare(`INSERT INTO daily_state (user_id, day, play_ms) VALUES (?, ?, ?)
       ON CONFLICT (user_id, day) DO UPDATE SET play_ms = play_ms + excluded.play_ms`),
+    // Partidas individuales que ya contaron hoy (tope de completionXp; recordGame las apunta todas).
+    soloGamesToday: ctx.db.prepare('SELECT COUNT(*) AS n FROM game_history WHERE user_id = ? AND day = ? AND online = 0'),
   };
   let sweepTimer = null;
 
@@ -52,9 +54,17 @@ export default function createGamesService(ctx) {
     return null;
   }
 
-  function requireActive(userId) {
+  /**
+   * Partida en curso, o 404 no_game. Si la petición dice de qué partida es (`gameId`) y no es la
+   * actual (una petición rezagada de una partida ya abandonada, otra pestaña...), 409 not_current:
+   * el `seq` vuelve a empezar en cada partida y, sin esto, se aplicaría a la nueva.
+   */
+  function requireActive(userId, gameId) {
     const state = active(userId);
     if (!state) throw errors.notFound('No tienes ninguna partida en marcha.', { reason: 'no_game' });
+    if (gameId !== undefined && gameId !== state.id) {
+      throw errors.conflict('Esa partida ya no es la actual.', { reason: 'not_current', gameId: state.id, seq: state.current?.seq ?? null });
+    }
     return state;
   }
 
@@ -290,8 +300,8 @@ export default function createGamesService(ctx) {
    * Sirve la siguiente pregunta (fases 'ready' y 'feedback') y pone en marcha su tiempo. Si ya hay
    * una pregunta en juego la devuelve tal cual (sin reiniciar el reloj): repetir la llamada no hace daño.
    */
-  function next(userId) {
-    const state = requireActive(userId);
+  function next(userId, { gameId } = {}) {
+    const state = requireActive(userId, gameId);
     if (state.phase === PHASES.question) return payload(state);
     const { draft, result } = play(state, (draft) => (engine.serve(draft) ? null : finalize(draft)));
     return payload(draft, result ?? {});
@@ -300,12 +310,12 @@ export default function createGamesService(ctx) {
   /**
    * Corrige la respuesta a la pregunta en curso.
    * @param {number} userId
-   * @param {{ seq: number, answer: number|boolean|null, advance?: boolean }} input
+   * @param {{ seq: number, answer: number|boolean|null, advance?: boolean, gameId?: string }} input
    *        seq = el de la pregunta servida; answer null = se acabó el tiempo;
-   *        advance = servir ya la siguiente pregunta en la misma respuesta
+   *        advance = servir ya la siguiente pregunta en la misma respuesta; gameId = id de la partida (opcional)
    */
-  function answer(userId, { seq, answer: given, advance = false }) {
-    const state = requireActive(userId);
+  function answer(userId, { seq, answer: given, advance = false, gameId }) {
+    const state = requireActive(userId, gameId);
     if (state.phase !== PHASES.question) {
       const answered = state.phase === PHASES.feedback;
       throw errors.conflict(answered ? 'Ya has respondido a esa pregunta.' : 'Todavía no hay ninguna pregunta en juego.', { reason: answered ? 'already_answered' : 'no_question' });
@@ -337,10 +347,10 @@ export default function createGamesService(ctx) {
   /**
    * Usa un comodín en la pregunta en curso (se descuenta del inventario en la misma transacción).
    * @param {number} userId
-   * @param {{ powerup: string, seq?: number }} input
+   * @param {{ powerup: string, seq?: number, gameId?: string }} input
    */
-  function usePowerup(userId, { powerup, seq }) {
-    const state = requireActive(userId);
+  function usePowerup(userId, { powerup, seq, gameId }) {
+    const state = requireActive(userId, gameId);
     assertPowerupUsable(state, powerup, engine);
     if (seq !== undefined && seq !== state.current.seq) throw errors.conflict('Esa pregunta ya no es la actual.', { reason: 'not_current', seq: state.current.seq });
     const { draft, result: effect } = play(state, (draft) => {
@@ -354,8 +364,8 @@ export default function createGamesService(ctx) {
   }
 
   /** Termina antes de tiempo cobrando lo ganado (solo modos sin fin: contrarreloj y supervivencia). */
-  function finish(userId) {
-    const state = requireActive(userId);
+  function finish(userId, { gameId } = {}) {
+    const state = requireActive(userId, gameId);
     if (!MODE_RULES[state.mode].earlyFinish) {
       throw errors.conflict('Esta partida hay que jugarla hasta el final. Si quieres dejarla, tendrás que abandonarla.', { reason: 'cannot_finish' });
     }
@@ -367,8 +377,8 @@ export default function createGamesService(ctx) {
   }
 
   /** Abandona la partida: sin premios (los fallos ya quedaron guardados al contestar). */
-  function abandon(userId) {
-    const state = requireActive(userId);
+  function abandon(userId, { gameId } = {}) {
+    const state = requireActive(userId, gameId);
     const { draft, result } = play(state, (draft) => {
       engine.end(draft);
       return finalize(draft, { abandoned: true });
@@ -378,7 +388,7 @@ export default function createGamesService(ctx) {
 
   // ───────────────────────── fin de partida ─────────────────────────
 
-  /** Monedas y XP por lo contestado (sin los extras de cada modo). */
+  /** Monedas y XP por lo contestado (sin los extras de cada modo). Llamar ANTES de recordGame. */
   function baseEarnings(state, stats) {
     let coins = 0;
     let xp = 0;
@@ -394,9 +404,13 @@ export default function createGamesService(ctx) {
       answerCoins: coins,
       perfectCoins: stats.perfect && MODE_RULES[state.mode].perfectBonus ? ECONOMY.coinsPerfectGame : 0,
       answerXp: xp,
-      completionXp: stats.answered >= SOLO_RULES.minAnswersForCompletionXp ? ECONOMY.xpGameCompleted : 0,
+      completionXp: stats.answered >= SOLO_RULES.minAnswersForCompletionXp && soloGamesToday(state.userId) < SOLO_RULES.completionXpGamesPerDay
+        ? ECONOMY.xpGameCompleted
+        : 0,
     };
   }
+
+  const soloGamesToday = (userId) => sql.soloGamesToday.get(userId, gameDay(ctx.now())).n;
 
   // Cierre propio de cada modo: guarda lo suyo, da sus premios y emite su evento.
   // Devuelve { rewards, summary } (summary = trozo que se mezcla en el resumen).
@@ -464,6 +478,7 @@ export default function createGamesService(ctx) {
       const game = activity.recordGame({
         userId, mode, online: false, packIds: state.packIds, difficulty: state.difficulty,
         correct: stats.correct, total: stats.answered, score: stats.score, maxStreak: stats.maxStreak, perfect: stats.perfect,
+        weeklyPoints: Math.min(stats.score, SOLO_RULES.maxWeeklyPointsPerGame),
         coins: total.coins, xp: total.xp, durationMs: stats.durationMs,
         meta: { gameId: state.id, trial: state.trial, adventure: state.adventure, stars: parts.stars, dailyDay: state.dailyDay, lives: state.lives },
       });

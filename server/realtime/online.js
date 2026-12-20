@@ -20,6 +20,12 @@ const RATES = Object.freeze({
   emote: { windowMs: 10_000, max: 5 },
 });
 
+// Códigos que no existen, por IP: un invitado estrena identidad en cada conexión (?guest=1), así que
+// el límite por identidad no frena a quien prueba códigos a ciegas. Solo cuentan los fallos
+// (room_not_found), para no frenar a 40 alumnos que entran a la vez desde la IP del colegio.
+const JOIN_MISSES_PER_IP = Object.freeze({ windowMs: 60_000, max: 60 });
+const JOIN_MISS_MESSAGE = 'Has probado muchos códigos seguidos. Espera un poquito.';
+
 const EMOTE_KINDS = Object.freeze({ emote: EMOTES, phrase: QUICK_PHRASES });
 
 export default function register(ctx) {
@@ -68,8 +74,16 @@ export default function register(ctx) {
   });
 
   gateway.on('room_join', (conn, msg) => {
-    limit(conn, 'join', 'Has probado muchos códigos seguidos. Espera un poquito.');
-    hub.joinRoom(conn, parseRoomCode(msg.code), { name: msg.name });
+    limit(conn, 'join', JOIN_MISS_MESSAGE);
+    const code = parseRoomCode(msg.code);
+    const misses = ctx.limiter.peek('rt-join-miss', conn.ip, JOIN_MISSES_PER_IP);
+    if (!misses.allowed) throw errors.rateLimited(JOIN_MISS_MESSAGE, { retryAfterSeconds: Math.ceil(misses.retryAfterMs / 1000) });
+    try {
+      hub.joinRoom(conn, code, { name: msg.name });
+    } catch (err) {
+      if (err?.code === 'room_not_found') ctx.limiter.hit('rt-join-miss', conn.ip, JOIN_MISSES_PER_IP);
+      throw err;
+    }
   }, { guests: true });
 
   gateway.on('room_resume', (conn) => { hub.resume(conn); }, { guests: true });
@@ -105,6 +119,12 @@ export default function register(ctx) {
   gateway.on('room_kick', (conn, msg) => {
     const { room } = hostSeat(conn);
     hub.kick(room, v.string(msg.playerId, 'jugador', { field: 'playerId', min: 2, max: 8 }));
+  });
+
+  // Cerrar (o abrir) la sala a gente nueva: el profesor ya tiene a toda la clase dentro.
+  gateway.on('host_lock', (conn, msg) => {
+    const { room } = hostSeat(conn);
+    hub.setLocked(room, v.boolean(msg.locked, 'cerrar', { field: 'locked', default: true }));
   });
 
   gateway.on('room_host', (conn, msg) => {

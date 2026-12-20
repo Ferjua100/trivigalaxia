@@ -160,14 +160,26 @@ export default function createUsersService(ctx) {
     return user;
   }
 
+  // Los apodos de ADMIN_USERS que aún no existen quedan RESERVADOS: nadie puede registrarlos desde la web.
+  // Ser administrador se decide por el apodo, así que si no, el primero que lo registrase (al desplegar,
+  // o si la cuenta se borra) lo sería. La cuenta de administración se crea ANTES de añadirla a ADMIN_USERS.
+  for (const norm of adminNames) {
+    if (!sql.exists.get(norm)) ctx.log?.warn?.(`ADMIN_USERS: el apodo «${norm}» no existe y queda reservado (nadie puede registrarlo). Quítalo de ADMIN_USERS, regístralo en el juego y vuelve a ponerlo.`);
+  }
+
   /**
-   * Comprueba formato, palabras malsonantes y si el apodo está libre.
+   * Comprueba formato, palabras malsonantes y si el apodo está libre. Los apodos de ADMIN_USERS que aún
+   * no existen salen como 'taken' (reservados), salvo con `allowReserved` (altas desde el propio servidor).
+   * @param {unknown} input
+   * @param {{ allowReserved?: boolean }} [opts]
    * @returns {{ available: boolean, reason?: 'invalid'|'bad_word'|'taken', message?: string, username?: string, norm?: string }}
    */
-  function usernameAvailability(input) {
+  function usernameAvailability(input, { allowReserved = false } = {}) {
     const check = checkUsername(input);
     if (!check.ok) return { available: false, reason: check.reason, message: check.message };
-    if (sql.exists.get(check.norm)) return { available: false, reason: 'taken', message: 'Ese apodo ya lo tiene otro jugador. ¡Prueba con otro!' };
+    if (sql.exists.get(check.norm) || (!allowReserved && adminNames.has(check.norm))) {
+      return { available: false, reason: 'taken', message: 'Ese apodo ya lo tiene otro jugador. ¡Prueba con otro!' };
+    }
     return { available: true, username: check.username, norm: check.norm };
   }
 
@@ -175,11 +187,13 @@ export default function createUsersService(ctx) {
    * Crea la cuenta con todo lo inicial (SPEC §4): monedas y gemas de ECONOMY, comodines de
    * POWERUP_LIMITS.startInventory, planetas y cosméticos 'free' y el avatar elegido equipado.
    * Los hashes llegan ya calculados (auth/passwords.js). Lanza 'validation' o 'conflict'.
+   * No mira la reserva de ADMIN_USERS: eso lo hace quien da de alta desde la web (POST /api/auth/register
+   * comprueba antes usernameAvailability); aquí solo llegan esas altas y las del propio servidor.
    * @param {{ username: string, passwordHash: string, recoveryHash: string, grade: number, avatar: string }} input
    * @returns {User}
    */
   function create({ username, passwordHash, recoveryHash, grade, avatar }) {
-    const availability = usernameAvailability(username);
+    const availability = usernameAvailability(username, { allowReserved: true });
     if (!availability.available) {
       throw availability.reason === 'taken' ? errors.conflict(availability.message, { field: 'username' }) : errors.validation(availability.message, { field: 'username' });
     }

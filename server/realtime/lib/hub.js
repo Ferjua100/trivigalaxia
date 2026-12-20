@@ -124,7 +124,7 @@ export function createHub(ctx) {
     const now = ctx.now();
     const room = {
       code: newCode(), mode, phase: 'lobby', config, packsInfo: [], hostKey, host: null,
-      players: new Map(), nextNumber: 1, banned: new Set(), timers: new Set(),
+      players: new Map(), nextNumber: 1, banned: new Set(), bannedNames: new Set(), locked: false, timers: new Set(),
       createdAt: now, activityAt: now, phaseStartedAt: now, phaseEndsAt: null, phaseDurationMs: null,
       paused: null, timer: null, onPhaseEnd: null, botTimers: new Set(), lingerTimer: null,
       match: null, results: null, reportId: null, teamCount: 0, departures: 0, usedQuestionIds: new Set(), closed: false,
@@ -157,12 +157,21 @@ export function createHub(ctx) {
     const profile = bot
       ? { userId: null, name: bot.name, grade: null, equipped: { avatar: bot.avatar, frame: DEFAULT_EQUIPPED.frame, title: null }, level: null, league: null }
       : user ? profileOf(user) : guestProfile(guestName);
-    // Un jugador con cuenta cuyo apodo coincide con el nombre de un invitado: se distingue con un número.
+    // Un invitado que se puso el apodo de una cuenta no se lo queda: cuando llega la cuenta de verdad,
+    // el que cambia es el invitado («Lucía (2)»), y la cuenta conserva su apodo en el proyector y el informe.
+    if (user) {
+      for (const guest of [...room.players.values()].filter((player) => player.isGuest && nameKey(player.name) === nameKey(profile.name))) {
+        let renamed = `${guest.name} (2)`;
+        for (let n = 3; nameTaken(room, renamed, guest); n++) renamed = `${guest.name} (${n})`;
+        guest.name = renamed;
+      }
+    }
+    // Si aun así el nombre está cogido (no debería con apodos únicos), se distingue con un número.
     let { name } = profile;
     for (let n = 2; nameTaken(room, name); n++) name = `${profile.name} (${n})`;
     const number = room.nextNumber++;
     const player = {
-      role: 'player', id: `p${number}`, number, key, ...profile, name,
+      role: 'player', id: `p${number}`, number, key, ...profile, name, guestName: bot || user ? null : guestName,
       isBot: Boolean(bot), isGuest: !bot && !user, bot,
       conn: null, connected: false, disconnectedAt: null, graceTimer: null,
       ready: Boolean(bot), team: null, joinedAt: ctx.now(), left: false, leftAt: null, leftOrder: 0,
@@ -287,10 +296,14 @@ export function createHub(ctx) {
     if (!member) {
       assertJoinable(room, conn);
       const guestName = conn.isGuest ? parseGuestName(name) : null;
+      // Al invitado expulsado le basta una pestaña nueva (?guest=1) para tener otra identidad: por eso
+      // también se veta su nombre en esta sala.
+      if (guestName && room.bannedNames.has(nameKey(guestName))) throw rtError('banned', 'El anfitrión te ha sacado de esta sala.', 403);
       member = guestName ? reclaimGuestSeat(room, conn, guestName) : null;
       if (!member) {
+        if (room.locked) throw rtError('room_locked', 'El anfitrión ha cerrado la sala: ya no puede entrar nadie más.', 403);
         if (activePlayers(room).length >= ONLINE_MODES[room.mode].maxPlayers) throw rtError('room_full', 'La sala está llena.', 409);
-        if (guestName && nameTaken(room, guestName)) throw rtError('name_taken', 'Ya hay alguien con ese nombre en la sala. Añade tu apellido o un número.', 409, { field: 'name' });
+        if (guestName && nameTaken(room, guestName)) throw rtError('name_taken', 'Ya hay alguien con ese nombre en la sala. Añade una inicial o un número.', 409, { field: 'name' });
         member = hub.addPlayer(room, { key: conn.key, user, guestName });
       }
     }
@@ -376,14 +389,30 @@ export function createHub(ctx) {
     return afterDeparture(room);
   };
 
-  /** El anfitrión expulsa a un jugador: no puede volver a entrar en esa sala. */
+  /**
+   * El anfitrión expulsa a un jugador: no puede volver a entrar en esa sala, ni con su identidad ni
+   * (como invitado) con su nombre. No se veta la IP: en un colegio toda la clase comparte la misma.
+   */
   hub.kick = (room, playerId) => {
     const target = room.players.get(playerId);
     if (!target || target.left) throw errors.notFound('Ese jugador ya no está en la sala.');
     if (target.key === room.hostKey) throw errors.validation('No puedes expulsarte a ti mismo.');
-    if (!target.isBot) room.banned.add(target.key);
+    if (!target.isBot) {
+      room.banned.add(target.key);
+      for (const name of [target.name, target.guestName]) if (name) room.bannedNames.add(nameKey(name));
+    }
     target.conn?.send({ t: 'kicked', code: room.code });
     hub.leave(room, target, 'kicked');
+  };
+
+  /**
+   * El anfitrión cierra (o abre) la sala a gente nueva. Quien ya tiene sitio (también quien se cayó
+   * o salió y vuelve con su identidad o, si es invitado, con su nombre) puede seguir entrando.
+   */
+  hub.setLocked = (room, locked) => {
+    room.locked = locked;
+    room.activityAt = ctx.now();
+    hub.broadcastRoom(room);
   };
 
   /** Una conexión enlazada a una sala se ha cerrado: empieza el tiempo de gracia para volver. */
@@ -443,6 +472,10 @@ export function createHub(ctx) {
   /** Cierra una sala: avisa a todos, suelta sus asientos y cancela sus temporizadores. */
   hub.closeRoom = (room, reason) => {
     if (room.closed) return;
+    // Una clase que se cierra a medias (pausa larguísima, reinicio del servidor) con algo ya jugado
+    // termina antes como si el profesor la hubiera acabado: así no se pierden el informe ni el
+    // historial y las recompensas de los alumnos.
+    if (room.mode === 'class' && room.host && isPlaying(room) && room.match?.history.some((entry) => !entry.skipped)) hub.engine.end(room, 'ended_by_host');
     hub.results.persistAbandoned(room);
     room.closed = true;
     for (const handle of [...room.timers]) handle.cancel();
@@ -459,13 +492,22 @@ export function createHub(ctx) {
     room.phase = 'closed';
   };
 
-  /** Barrido periódico: salas olvidadas en espera, terminadas hace mucho o pausadas sin fin. */
+  /**
+   * Barrido periódico: salas olvidadas en espera, terminadas hace mucho o pausadas sin fin. Una pausa
+   * se mide desde que empezó (no desde el último cambio de fase) y aguanta `pausedIdleMs` (3 h): una
+   * clase en pausa durante el recreo sigue ahí al volver.
+   */
   hub.sweep = () => {
     const now = ctx.now();
     for (const room of [...hub.rooms.values()]) {
-      const idle = now - room.activityAt;
-      const limit = room.phase === 'finished' ? (room.mode === 'quick' ? hub.timings.quickLingerMs : hub.timings.finishedLingerMs) : hub.timings.lobbyIdleMs;
-      if ((room.phase === 'lobby' || room.phase === 'finished' || room.paused) && idle > limit) hub.closeRoom(room, 'idle');
+      let since = room.activityAt;
+      let limit = hub.timings.lobbyIdleMs;
+      if (room.phase === 'finished') limit = room.mode === 'quick' ? hub.timings.quickLingerMs : hub.timings.finishedLingerMs;
+      else if (room.paused) {
+        since = Math.max(room.activityAt, room.paused.at);
+        limit = hub.timings.pausedIdleMs;
+      }
+      if ((room.phase === 'lobby' || room.phase === 'finished' || room.paused) && now - since > limit) hub.closeRoom(room, 'idle');
     }
   };
 

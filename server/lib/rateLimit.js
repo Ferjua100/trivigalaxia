@@ -43,6 +43,12 @@ export function createRateLimiter({ now = Date.now, enabled = true } = {}) {
     return { allowed: entry.count < max, remaining: Math.max(0, max - entry.count), retryAfterMs: entry.count < max ? 0 : entry.resetAt - now() };
   }
 
+  /** Descuenta un intento ya contado con hit() (p. ej. un login que ha acertado y no debe gastar cupo). */
+  function refund(bucket, key) {
+    const entry = windows.get(id(bucket, key));
+    if (entry && entry.count > 0) entry.count--;
+  }
+
   /** Olvida una clave (p. ej. los fallos de login tras entrar bien). */
   function reset(bucket, key) {
     windows.delete(id(bucket, key));
@@ -70,5 +76,5 @@ export function createRateLimiter({ now = Date.now, enabled = true } = {}) {
   const timer = setInterval(sweep, 60_000);
   timer.unref();
 
-  return { hit, consume, peek, reset, sweep, middleware, size: () => windows.size, stop: () => clearInterval(timer), enabled };
+  return { hit, consume, peek, refund, reset, sweep, middleware, size: () => windows.size, stop: () => clearInterval(timer), enabled };
 }

@@ -78,9 +78,28 @@ export function createAuthMiddleware(ctx) {
     }
   }
 
+  /** Límite global por usuario; cada petición cuenta UNA vez aunque pase por varios middlewares. */
   function limitUser(req) {
-    const rule = config.RATE_LIMIT_RULES.apiUser;
-    ctx.limiter.consume('api-user', req.user.id, rule);
+    if (req.apiUserCounted) return;
+    req.apiUserCounted = true;
+    ctx.limiter.consume('api-user', req.user.id, config.RATE_LIMIT_RULES.apiUser);
+  }
+
+  /**
+   * Límite global de /api (va antes que todo lo demás). Con sesión válida cuenta solo el límite por
+   * USUARIO; sin sesión, el límite por IP. Así un colegio entero detrás de una sola IP (NAT) no se
+   * queda sin juego a mitad de partida, y un alumno con un bucle de peticiones solo se frena a sí
+   * mismo, no a todo su colegio.
+   */
+  function limitApi(req, res, next) {
+    try {
+      loadUser(req, res);
+      if (req.user) limitUser(req);
+      else ctx.limiter.consume('api-ip', req.ip, config.RATE_LIMIT_RULES.apiIp);
+      return next();
+    } catch (err) {
+      return next(err);
+    }
   }
 
   /** Exige sesión: deja req.user (User interno, ver services/users.js) y req.session. */
@@ -114,5 +133,5 @@ export function createAuthMiddleware(ctx) {
     });
   }
 
-  return { checkOrigin, requireAuth, optionalAuth, requireAdmin };
+  return { checkOrigin, limitApi, requireAuth, optionalAuth, requireAdmin };
 }

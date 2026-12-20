@@ -134,7 +134,8 @@ test('amigos: rechazar, cancelar y eliminar', async (t) => {
   assert.deepEqual(errorOf(await luis.client.post(`/api/friends/requests/${ana.id}/accept`)), [404, 'not_found']);
   assert.deepEqual((await ana.client.get('/api/friends')).body.counts, { friends: 0, incoming: 0, outgoing: 0 });
 
-  // Tras un rechazo se puede volver a pedir; y quien la envió puede cancelarla (el otro no).
+  // Tras un rechazo se puede volver a pedir (la respuesta es la normal, aunque a Luis no le llegue durante
+  // 30 días: ver audit-economia-amigos); y quien la envió puede cancelarla (el otro no).
   assert.equal((await ana.client.post('/api/friends/requests', { username: luis.username })).status, 200);
   assert.deepEqual(errorOf(await luis.client.delete(`/api/friends/requests/${ana.id}`)), [404, 'not_found']);
   assert.deepEqual(errorOf(await ana.client.post(`/api/friends/requests/${luis.id}/reject`)), [404, 'not_found']);
@@ -144,9 +145,10 @@ test('amigos: rechazar, cancelar y eliminar', async (t) => {
   assert.deepEqual(errorOf(await luis.client.post(`/api/friends/requests/${ana.id}/accept`)), [404, 'not_found']);
 
   // Eliminar un amigo: cualquiera de los dos, una sola vez; una solicitud pendiente no se «elimina».
-  await ana.client.post('/api/friends/requests', { username: luis.username });
+  // (La pide Luis: él fue quien rechazó, así que una nueva de Ana le llegaría silenciada.)
+  await luis.client.post('/api/friends/requests', { username: ana.username });
   assert.deepEqual(errorOf(await ana.client.delete(`/api/friends/${luis.id}`)), [404, 'not_found']);
-  await luis.client.post(`/api/friends/requests/${ana.id}/accept`);
+  assert.equal((await ana.client.post(`/api/friends/requests/${luis.id}/accept`)).status, 200);
   const removed = await luis.client.delete(`/api/friends/${ana.id}`);
   assert.deepEqual([removed.status, removed.body], [200, { status: 'removed' }]);
   assert.deepEqual(errorOf(await ana.client.delete(`/api/friends/${luis.id}`)), [404, 'not_found']);

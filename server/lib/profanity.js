@@ -1,21 +1,27 @@
 // Filtro de palabras malsonantes en español (apodos, nombres de invitados, paquetes propios).
 // Normaliza mayúsculas, tildes, separadores, letras repetidas y «leet» básico (4→a, 3→e, 1→i, 0→o, 5→s, 7→t).
-// Dos tipos de palabra:
+// También lee como latinas las letras que se disfrazan de ellas: ancho completo y negritas matemáticas
+// (NFKC) y las gemelas cirílicas y griegas más habituales («рuta» con р cirílica = «puta»), y las
+// letras tapadas con «*» («p*ta»). Para frases, findSplitProfanity() junta palabras partidas («mi erda»).
+// Tres tipos de palabra:
 //   - ANYWHERE: se detecta en cualquier parte del texto (salvo dentro de palabras inocentes de ALLOWED).
 //   - WHOLE: solo si aparece como palabra completa («Calculo», «Penelope» o «Torpedo» NO deben saltar).
+//   - PREFIX: palabras de WHOLE que además saltan al EMPEZAR una palabra («pollagorda», «tetasgrandes»),
+//     salvo las inocentes de PREFIX_ALLOWED («Penelope», «penetrar», «culombio»).
 // La ñ se conserva al normalizar para no confundir «cono» con su versión malsonante.
 
 const ANYWHERE = [
   'puta', 'puto', 'putit', 'putill', 'puton', 'putero', 'joputa', 'hijueputa',
-  'mierd', 'gilipoll', 'jilipoll', 'cabron', 'kabron', 'joder', 'jodid', 'jodete', 'coño', 'conio',
+  'mierd', 'gilipol', 'jilipol', 'gilipoy', 'jilipoy', 'cabron', 'kabron', 'joder', 'jodid', 'jodete', 'coño', 'conio',
   'maricon', 'marikon', 'bollera', 'zorra', 'guarra', 'guarro', 'furcia', 'ramera',
   'idiota', 'imbecil', 'estupid', 'subnormal', 'retrasad', 'mongolo', 'anormal', 'tontolaba',
   'capullo', 'pendej', 'cojon', 'carajo', 'hostia', 'ostias', 'cagon', 'cagad', 'cagar', 'mecago',
-  'follar', 'follad', 'follame', 'chupame', 'chupala', 'pajero', 'pajillero',
-  'sexo', 'porno', 'violador', 'pederast', 'pedofil',
+  'follar', 'follad', 'follame', 'follando', 'tefollo', 'chupame', 'chupala', 'pajero', 'pajillero', 'hacerpajas',
+  'chupapolla', 'comepolla', 'soplapolla', 'mamapolla', 'lameculo', 'caraculo',
+  'sexo', 'porno', 'pornhub', 'violador', 'violacion', 'pederast', 'pedofil', 'tevoyamatar', 'cagoendios',
   'nazi', 'hitler', 'negrata', 'sudaca',
   'cocaina', 'droga', 'suicid', 'muerete', 'matate',
-  'fuck', 'shit', 'bitch', 'nigger', 'nigga', 'asshole', 'bastard', 'whore', 'slut', 'pussy', 'dildo',
+  'fuck', 'fvck', 'pvta', 'pvto', 'bigdick', 'shit', 'bitch', 'nigger', 'nigga', 'asshole', 'bastard', 'whore', 'slut', 'pussy', 'dildo',
   'malparid', 'gonorrea', 'culero', 'culiao', 'weon', 'huevon', 'boludo', 'pelotudo',
 ];
 
@@ -25,17 +31,37 @@ const WHOLE = [
   'chocho', 'chochito', 'coñazo', 'ojete', 'mamon', 'mamona', 'mamones', 'marica', 'maricas',
   'tonto', 'tonta', 'tontos', 'tontas', 'lerdo', 'lerda', 'puerco', 'puerca', 'vagina', 'semen',
   'ostia', 'hdp', 'ptm', 'mrd', 'wtf', 'stfu', 'xxx', 'sex', 'ass', 'dick', 'cock', 'cum',
+  'mamada', 'mamadas', 'comemela', 'violar', 'violada', 'violado', 'teviolo', 'porn', 'penis', 'fuk', 'fck', 'kys',
 ];
+
+// Palabras de WHOLE que también saltan al principio de otra («pollagorda», «culogordo», «tontodelculo»).
+const PREFIX = ['polla', 'tetas', 'pene', 'culo', 'tonto', 'porn'];
+// Palabras inocentes que EMPIEZAN por una de PREFIX.
+const PREFIX_ALLOWED = ['pollada', 'pollastr', 'pollanc', 'penel', 'penetr', 'culomb', 'culot'];
 
 // Palabras inocentes que CONTIENEN una malsonante de la lista ANYWHERE.
 const ALLOWED = [
   'computa', 'computo', 'disputa', 'disputo', 'reputa', 'reputo', 'diputa', 'diputo', 'imputa', 'imputo',
-  'amputa', 'amputo', 'drogueria', 'ignazi', 'nazir', 'shiitake', 'shitake',
+  'amputa', 'amputo', 'drogueria', 'ignazi', 'nazir', 'shiitake', 'shitake', 'follon',
 ];
 
 const LEET = { 4: 'a', 3: 'e', 1: 'i', 0: 'o', 5: 's', 7: 't', '@': 'a', $: 's', '!': 'i', '€': 'e' };
 const ENYE = '\u0001';
 const MIN_SQUEEZED = 4; // «xxx»→«x» o «ass»→«as» comprimidas darían falsos positivos absurdos
+
+// Gemelas cirílicas y griegas de letras latinas (mayúsculas y minúsculas, para no romper el camelCase).
+const LOOKALIKES = {
+  а: 'a', в: 'b', е: 'e', ё: 'e', к: 'k', м: 'm', н: 'h', о: 'o', р: 'p', с: 'c', т: 't', у: 'y', х: 'x',
+  і: 'i', ї: 'i', ј: 'j', ѕ: 's', ԁ: 'd', һ: 'h', ӏ: 'l', ԛ: 'q', ԝ: 'w', ү: 'y',
+  А: 'A', В: 'B', Е: 'E', Ё: 'E', К: 'K', М: 'M', Н: 'H', О: 'O', Р: 'P', С: 'C', Т: 'T', У: 'Y', Х: 'X',
+  І: 'I', Ї: 'I', Ј: 'J', Ѕ: 'S', Ԁ: 'D', Һ: 'H', Ӏ: 'I', Ү: 'Y',
+  α: 'a', β: 'b', γ: 'y', ε: 'e', η: 'n', ι: 'i', κ: 'k', ν: 'v', ο: 'o', ρ: 'p', τ: 't', υ: 'u', χ: 'x', ω: 'w',
+  Α: 'A', Β: 'B', Ε: 'E', Ζ: 'Z', Η: 'H', Ι: 'I', Κ: 'K', Μ: 'M', Ν: 'N', Ο: 'O', Ρ: 'P', Τ: 'T', Υ: 'Y', Χ: 'X',
+};
+const LOOKALIKE_RE = new RegExp(`[${Object.keys(LOOKALIKES).join('')}]`, 'g');
+
+/** Letras disfrazadas → latinas: NFKC («ｐｕｔａ», «𝐩𝐮𝐭𝐚» → «puta») y gemelas cirílicas/griegas. */
+const latinize = (text) => String(text ?? '').normalize('NFKC').replace(LOOKALIKE_RE, (c) => LOOKALIKES[c]);
 
 /** minúsculas + sin tildes (conservando la ñ). */
 function fold(text) {
@@ -55,6 +81,7 @@ const ALLOWED_COMPACT = [...new Set(ALLOWED.flatMap((w) => [w, squeeze(w)]))];
 const ANYWHERE_SQUEEZED = squeezedList(ANYWHERE);
 const WHOLE_SET = new Set(WHOLE);
 const WHOLE_SQUEEZED = new Set(squeezedList(WHOLE));
+const badPrefix = (token) => PREFIX.find((word) => token.length > word.length && token.startsWith(word) && !PREFIX_ALLOWED.some((ok) => token.startsWith(ok)));
 
 function stripAllowed(text) {
   let out = text;
@@ -89,8 +116,45 @@ function findWhole(original) {
     for (const token of fold(text).split(/[^a-zñ]+/)) {
       if (!token) continue;
       if (WHOLE_SET.has(token)) return token;
+      const prefix = badPrefix(token);
+      if (prefix) return prefix;
       const squeezed = squeeze(token);
       if (squeezed !== token && WHOLE_SQUEEZED.has(squeezed)) return squeezed;
+    }
+  }
+  return null;
+}
+
+// Letras tapadas con «*» («p*ta», «m*erda», «c*lo»): el asterisco vale por una letra cualquiera.
+// Solo en palabras de 4 letras o más y con pocos asteriscos (1, o 2 en las largas), para no leer
+// palabrotas en cuentas como «3*4» o en un «*» suelto de una nota.
+const MASK = '*';
+const maxMasked = (word) => Math.max(1, Math.floor((word.length - 1) / 3));
+const MASKABLE_ANYWHERE = ANYWHERE.filter((word) => word.length >= 4);
+const MASKABLE_WHOLE = WHOLE.filter((word) => word.length >= 4);
+
+function maskedMatch(text, word) {
+  let masked = 0;
+  for (let i = 0; i < word.length; i++) {
+    if (text[i] === MASK) masked++;
+    else if (text[i] !== word[i]) return false;
+  }
+  return masked > 0 && masked <= maxMasked(word);
+}
+
+/** Busca palabras malsonantes con alguna letra tapada por «*». */
+function findMasked(original) {
+  if (!String(original ?? '').includes(MASK)) return null;
+  const folded = fold(original);
+  for (const reading of [leet(folded), folded]) {
+    const compact = reading.replace(/[^a-zñ*]/g, '');
+    for (const word of MASKABLE_ANYWHERE) {
+      for (let i = 0; i + word.length <= compact.length; i++) if (maskedMatch(compact.slice(i, i + word.length), word)) return word;
+    }
+    for (const token of reading.split(/[^a-zñ*]+/)) {
+      if (!token.includes(MASK)) continue;
+      const hit = MASKABLE_WHOLE.find((word) => word.length === token.length && maskedMatch(token, word));
+      if (hit) return hit;
     }
   }
   return null;
@@ -102,7 +166,44 @@ function findWhole(original) {
  * @returns {string|null}
  */
 export function findProfanity(text) {
-  return findAnywhere(text) ?? findWhole(text);
+  const latin = latinize(text);
+  return findAnywhere(latin) ?? findWhole(latin) ?? findMasked(latin);
+}
+
+// Palabras malsonantes partidas en dos palabras seguidas («mi erda», «su bnormal», «pu.ta»). Para no
+// inventarlas entre palabras normales solo cuenta si la palabrota EMPIEZA justo al principio de la
+// primera palabra (así «vaca garrapata» o «es exótico» no saltan) y la primera tiene 2 letras o más.
+// Cortes en los que las dos mitades son palabras normales («por no», «cara joven», «put on»): no cuentan.
+const SPLIT_IGNORED = new Set([
+  'por|porno', 'cara|carajo', 'cojo|cojon', 'huevo|huevon', 'viola|violador', 'negra|negrata', 'mata|matate',
+  'muere|muerete', 'suda|sudaca', 'retrasa|retrasad', 'pen|pendej', 'bit|bitch', 'who|whore', 'we|weon',
+  'put|puta', 'put|puto', 'put|putit', 'put|putill', 'put|puton', 'put|putero',
+]);
+const SPLIT_ROOTS = ANYWHERE.filter((word) => word.length >= 4);
+
+/**
+ * Palabra malsonante repartida entre dos palabras seguidas de una frase, o null. Pensado para textos
+ * que se revisan palabra a palabra (paquetes propios): `words` son las palabras en orden; una cadena
+ * vacía corta la secuencia (p. ej. una cuenta como «53x0» entre medias).
+ * @param {string[]} words
+ * @returns {string|null}
+ */
+export function findSplitProfanity(words) {
+  const readings = words.map((word) => {
+    const folded = fold(latinize(word));
+    return [lettersOnly(leet(folded)), lettersOnly(folded)];
+  });
+  for (let i = 0; i + 1 < readings.length; i++) {
+    for (let r = 0; r < 2; r++) {
+      const first = readings[i][r];
+      const second = readings[i + 1][r];
+      if (first.length < 2 || !second) continue;
+      const joined = first + second;
+      const hit = SPLIT_ROOTS.find((root) => root.length > first.length && joined.startsWith(root) && !SPLIT_IGNORED.has(`${first}|${root}`));
+      if (hit) return hit;
+    }
+  }
+  return null;
 }
 
 /** ¿El texto contiene alguna palabra malsonante? */

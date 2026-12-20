@@ -27,12 +27,23 @@ export default function register(ctx) {
     return { user: users.toMe(users.getById(userId)), newDay };
   }
 
-  // Los fallos se cuentan por apodo: frena los ataques a UNA cuenta sin bloquear a toda una clase que comparte IP.
-  function assertNotLocked(bucket, rule, usernameNorm) {
-    const state = ctx.limiter.peek(bucket, usernameNorm, rule);
-    if (!state.allowed) {
-      throw errors.rateLimited('Demasiados intentos. Espera unos minutos y vuelve a probar.', { retryAfterSeconds: Math.ceil(state.retryAfterMs / 1000) });
+  /**
+   * Cuenta un intento de entrar (o de recuperar) con un apodo ANTES de comprobar la contraseña: así una
+   * ráfaga de peticiones a la vez no se salta el límite (todas cuentan aunque scrypt tarde). Dos cubos:
+   *   - apodo + IP (`perIp`): el bloqueo normal. Quien prueba contraseñas desde OTRA red no deja sin
+   *     entrar al dueño (los apodos son públicos: un compañero podría bloquear a otro a propósito).
+   *   - solo apodo (`perName`): tope mucho más alto contra ataques repartidos entre muchas IP.
+   * Lanza 'rate_limited' si alguno se pasa. Al acertar, el que llama borra el cubo apodo + IP.
+   */
+  function countAttempt(bucket, perIp, perName, usernameNorm, ip) {
+    const key = `${usernameNorm}|${ip}`;
+    for (const [name, k, rule] of [[bucket, key, perIp], [`${bucket}-all`, usernameNorm, perName]]) {
+      const state = ctx.limiter.hit(name, k, rule);
+      if (!state.allowed) {
+        throw errors.rateLimited('Demasiados intentos. Espera unos minutos y vuelve a probar.', { retryAfterSeconds: Math.ceil(state.retryAfterMs / 1000) });
+      }
     }
+    return key;
   }
 
   router.get('/available', limit('available-ip', rules.availableIp), (req, res) => {
@@ -63,16 +74,15 @@ export default function register(ctx) {
     const body = v.object(req.body);
     const username = v.string(body.username, 'apodo', { max: 40, field: 'username' });
     const password = v.string(body.password, 'contraseña', { trim: false, max: 200, field: 'password' });
-    const norm = normalizeUsername(username);
-    assertNotLocked('login-user', rules.loginUser, norm);
+    const lockKey = countAttempt('login-user', rules.loginUser, rules.loginUserAll, normalizeUsername(username), req.ip);
 
     const account = users.getAuthByUsername(username);
     const ok = account ? await passwords.verify(password, account.passwordHash) : await passwords.fakeVerify(password);
-    if (!ok) {
-      ctx.limiter.hit('login-user', norm, rules.loginUser);
-      throw badCredentials();
-    }
-    ctx.limiter.reset('login-user', norm);
+    if (!ok) throw badCredentials();
+    ctx.limiter.reset('login-user', lockKey);
+    // El límite por IP frena a quien prueba contraseñas: entrar bien no gasta cupo (si no, en un aula
+    // de ordenadores detrás de una sola IP, el alumno 101 se quedaba fuera 5 minutos).
+    ctx.limiter.refund('login-ip', req.ip);
     res.json(startSession(res, account.id));
   }));
 
@@ -90,18 +100,14 @@ export default function register(ctx) {
     const username = v.string(body.username, 'apodo', { max: 40, field: 'username' });
     const code = v.string(body.recoveryCode, 'código de recuperación', { max: 60, field: 'recoveryCode' });
     const newPassword = parsePassword(body.newPassword, 'contraseña nueva', 'newPassword');
-    const norm = normalizeUsername(username);
-    assertNotLocked('recover-user', rules.recoverUser, norm);
+    const lockKey = countAttempt('recover-user', rules.recoverUser, rules.recoverUserAll, normalizeUsername(username), req.ip);
 
     const account = users.getAuthByUsername(username);
     const canonical = normalizeRecoveryCode(code);
     const ok = account ? await passwords.verify(canonical, account.recoveryHash) : await passwords.fakeVerify(canonical);
-    if (!ok) {
-      ctx.limiter.hit('recover-user', norm, rules.recoverUser);
-      throw badRecovery();
-    }
-    ctx.limiter.reset('recover-user', norm);
-    ctx.limiter.reset('login-user', norm);
+    if (!ok) throw badRecovery();
+    ctx.limiter.reset('recover-user', lockKey);
+    ctx.limiter.reset('login-user', lockKey);
     await ctx.auth.setPassword(account.id, newPassword);
     const recoveryCode = await ctx.auth.newRecoveryCode(account.id);
     sessions.destroyAllForUser(account.id);

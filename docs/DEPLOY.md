@@ -151,8 +151,8 @@ No te preocupes por los datos: las carpetas `data` y `node_modules` no se suben 
 2. Arriba a la derecha: **New → Blueprint**.
 3. Conecta tu cuenta de GitHub cuando lo pida y elige el repositorio `trivigalaxia`.
 4. Render mostrará lo que va a crear: un servicio web `trivigalaxia` con un disco
-   `trivigalaxia-data`. En **ADMIN_USERS** escribe el apodo que usarás tú en el juego (o déjalo
-   vacío). Pulsa **Apply**.
+   `trivigalaxia-data`. Deja **ADMIN_USERS** vacío de momento (cuando hayas creado tu cuenta en el
+   juego podrás ponerlo: ver [9.4](#94-ver-cómo-va-el-servidor)). Pulsa **Apply**.
 5. Espera unos minutos a que termine (el estado pasa a **Live**).
 6. Arriba verás la dirección del juego, algo como `https://trivigalaxia-xxxx.onrender.com`. Esa es
    la que hay que dar a los jugadores.
@@ -183,7 +183,8 @@ en <https://railway.com/pricing>.
    **New → Volume**) y, como ruta de montaje («Mount path»), escribe exactamente `/data`.
 4. En la pestaña **Variables** del servicio añade:
    - `TRUST_PROXY` = `1`
-   - `ADMIN_USERS` = tu apodo (opcional)
+   - `ADMIN_USERS` = tu apodo (opcional, y solo **después** de haber creado esa cuenta en el juego:
+     ver [9.4](#94-ver-cómo-va-el-servidor))
 5. En **Settings → Networking** pulsa **Generate Domain**. Si pregunta por el puerto, elige el que
    propone (el juego usa el puerto que Railway le indica). Esa es la dirección `https://` del juego.
 6. En **Settings**, comprueba que el número de réplicas es **1**.
@@ -222,7 +223,8 @@ mes). Comprueba los precios en <https://fly.io/pricing>.
    fly volumes create trivigalaxia_data --size 1 --region mad
    ```
 
-4. (Opcional) Indica tu apodo de administrador:
+4. (Opcional, y mejor después de publicar el juego y crear tu cuenta en él: ver
+   [9.4](#94-ver-cómo-va-el-servidor)) Indica tu apodo de administrador:
 
    ```
    fly secrets set ADMIN_USERS=TuApodo
@@ -264,7 +266,8 @@ Docker instalado (<https://docs.docker.com/engine/install/>).
 3. **Con dominio y HTTPS automático** (recomendado si es para internet). Haz que tu dominio apunte
    a la IP del servidor (ver [apartado 8](#8-dominio-propio-y-https)), abre los puertos 80 y 443, y
    crea junto a `docker-compose.yml` un archivo llamado `.env` con este contenido (cambia el dominio
-   y el apodo):
+   y el apodo; la línea `ADMIN_USERS` añádela cuando ya hayas creado esa cuenta en el juego, ver
+   [9.4](#94-ver-cómo-va-el-servidor)):
 
    ```
    DOMAIN=juego.micolegio.es
@@ -289,8 +292,30 @@ poner `healthy`), `docker compose down` (apagar; los datos no se borran).
 > ponlo en `true`.
 
 Sin Docker también se puede: instala Node.js 22, ejecuta `npm ci --omit=dev` y arranca con
-`NODE_ENV=production DATA_DIR=/var/lib/trivigalaxia node server/index.js` detrás de un proxy con
-HTTPS (Caddy o nginx; el WebSocket va por la misma dirección y puerto, en la ruta `/ws`).
+`NODE_ENV=production TRUST_PROXY=1 DATA_DIR=/var/lib/trivigalaxia node server/index.js` detrás de un
+proxy con HTTPS (el WebSocket va por la misma dirección y puerto, en la ruta `/ws`). La carpeta de
+datos debe ser del usuario que ejecuta el juego.
+
+- **Caddy**: `caddy reverse-proxy --from juego.micolegio.es --to 127.0.0.1:3000` ya hace todo lo necesario.
+- **nginx**: su configuración por defecto **no sirve tal cual**: cambia la cabecera `Host` y no deja
+  pasar el WebSocket, así que el juego rechazaría todos los inicios de sesión («Esta petición viene
+  de otro sitio») y el modo online no conectaría. Usa este bloque dentro de tu `server { ... }` con HTTPS:
+
+  ```
+  location / {
+      proxy_pass http://127.0.0.1:3000;
+      proxy_http_version 1.1;
+      proxy_set_header Host $host;
+      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+      proxy_set_header X-Forwarded-Proto $scheme;
+      proxy_set_header Upgrade $http_upgrade;
+      proxy_set_header Connection "upgrade";
+      proxy_read_timeout 120s;
+  }
+  ```
+
+  Si por lo que sea el proxy no puede conservar `Host`, pon en el juego
+  `ALLOWED_ORIGINS=https://juego.micolegio.es` (tu dirección exacta).
 
 ---
 
@@ -336,9 +361,12 @@ En los ejemplos de abajo se muestra el comando «pelado»; adáptalo según esta
 node tools/backup-db.mjs
 ```
 
-- Se puede hacer **con el juego encendido y gente jugando**: la copia siempre queda bien.
+- Se puede hacer **con el juego encendido y gente jugando**: copia la base entera de una vez (con
+  una base muy grande, el juego puede ir un poco más lento esos segundos).
 - Crea un archivo `trivigalaxia-AAAAMMDD-HHMMSS.db` en la carpeta `backups` (dentro de la carpeta
-  de datos), comprueba que está sano y conserva las **14 copias más recientes**.
+  de datos), comprueba que está sano y conserva las **14 copias más recientes**. Mientras se hace, el
+  archivo se llama `...db.partial`: si la copia se corta o sale mal, nunca queda con el nombre de una
+  copia buena (si ves un `.partial` viejo, puedes borrarlo).
 - Opciones: `--keep 30` (guardar 30 copias; `0` = no borrar ninguna) y `--out /otra/carpeta`
   (guardarlas en otro sitio, por ejemplo un disco USB o una carpeta sincronizada con la nube).
 
@@ -360,13 +388,29 @@ Linux se puede automatizar cada noche con `cron`:
 0 3 * * * cd /ruta/a/trivigalaxia && docker compose exec -T -u node app node tools/backup-db.mjs
 ```
 
-**Restaurar una copia**:
+**Restaurar una copia** (igual en todas las opciones, sin apagar nada a mano):
 
-1. Apaga el juego.
-2. En la carpeta de datos, borra (o aparta) `trivigalaxia.db` y, si existen, `trivigalaxia.db-wal`
-   y `trivigalaxia.db-shm`.
-3. Copia ahí el archivo de la copia y cámbiale el nombre a `trivigalaxia.db`.
-4. Enciende el juego.
+1. Pon el archivo de la copia en la carpeta de datos con el nombre **`restaurar.db`**.
+2. **Reinicia** el juego.
+
+Al arrancar, el juego comprueba que `restaurar.db` está sano y lo convierte en la base de datos. La que
+había no se borra: queda apartada como `trivigalaxia-antes-de-restaurar-AAAAMMDD-HHMMSS.db` (bórrala
+cuando veas que todo va bien). Si `restaurar.db` no es una copia válida, el juego arranca con los datos
+de siempre, lo renombra a `restaurar.db.no-valida` y lo explica en el registro. Las partidas online en
+curso se pierden al reiniciar: hazlo cuando no haya nadie jugando.
+
+| Opción | Paso 1 (copia de la carpeta `backups`) | Paso 2 (reiniciar) |
+|---|---|---|
+| A. Red local | copia `data/backups/<archivo>.db` como `data/restaurar.db` | `Ctrl + C` y `npm start` |
+| B. Render | en **Shell**: `cp /data/backups/<archivo>.db /data/restaurar.db` | **Restart service** (menú **Manual Deploy** del servicio) |
+| C. Railway | en `railway ssh`: `cp /data/backups/<archivo>.db /data/restaurar.db` | pestaña **Deployments**: menú «⋮» del despliegue activo → **Restart** |
+| D. Fly.io | `fly ssh console -C "cp /data/backups/<archivo>.db /data/restaurar.db"` | `fly apps restart` |
+| E. Docker | `docker compose exec -u node app cp /data/backups/<archivo>.db /data/restaurar.db` | `docker compose restart app` |
+
+Si la copia está en **tu ordenador** y no en el servidor: con Docker,
+`docker compose cp ./<archivo>.db app:/data/restaurar.db`; en Fly.io, `fly ssh sftp shell` y
+`put <archivo>.db /data/restaurar.db`. Da igual que el archivo quede como propiedad de root: la imagen
+Docker devuelve al usuario del juego todo lo que hay en `/data` al arrancar.
 
 ### 9.2 Actualizar el juego
 
@@ -402,8 +446,8 @@ Variantes:
 | `node tools/reset-password.mjs Apodo --new-code` | además crea un código de recuperación nuevo y lo muestra |
 | `node tools/reset-password.mjs Apodo --clear-pin` | además quita el PIN de la zona de adultos (si la familia lo ha olvidado) |
 
-No hace falta apagar el juego. Las sesiones abiertas de esa cuenta se cierran: tendrá que entrar con
-la contraseña nueva.
+No hace falta apagar el juego. Las sesiones abiertas de esa cuenta se cierran (si tenía el juego
+online abierto, se le corta en menos de un minuto): tendrá que entrar con la contraseña nueva.
 
 ### 9.4 Ver cómo va el servidor
 
@@ -417,6 +461,13 @@ el tamaño de la base de datos (`--json` para verlo en formato JSON).
 Los apodos escritos en la variable `ADMIN_USERS` (separados por comas) pueden consultar además las
 estadísticas en vivo del servidor (jugadores conectados, salas activas...): entra en el juego con
 esa cuenta y abre en el mismo navegador `https://tu-direccion/api/admin/stats`.
+
+**Orden para activarlo**: primero crea la cuenta en el juego (regístrate con tu apodo) y **después**
+añade ese apodo a `ADMIN_USERS` y reinicia. Ser administrador va por apodo, así que un apodo de la
+lista que todavía no tiene cuenta queda **reservado**: nadie puede registrarlo desde la web (si no,
+cualquiera que se adelantase sería administrador), y el registro dice que ya está cogido. Si ya lo
+pusiste antes de crear la cuenta, el registro de arranque lo avisa («ADMIN_USERS: el apodo … queda
+reservado»): quítalo de `ADMIN_USERS`, reinicia, regístrate y vuelve a ponerlo.
 
 Para saber si el servidor está vivo desde fuera, abre `https://tu-direccion/healthz`: debe responder
 `{"ok":true,...}`.
@@ -432,7 +483,10 @@ Para saber si el servidor está vivo desde fuera, abre `https://tu-direccion/hea
 | `npm install` da errores | Comprueba que Node.js es la versión 22 o superior: `node --version`. |
 | «`EADDRINUSE`» o «el puerto 3000 está en uso» | Ya hay otro programa (o el propio juego) usando ese puerto. Cierra el otro o usa otro puerto (apartado 3.4). |
 | Tras actualizar o reiniciar en la nube **han desaparecido todas las cuentas** | El servicio no tiene disco permanente o no está montado en `/data`. Revisa el disco (Render), el volumen con «Mount path» `/data` (Railway) o `fly volumes list` (Fly.io). |
-| El servicio no arranca y el registro dice que no puede escribir en `/data` | El disco no admite escritura para el usuario del juego. Con la imagen Docker del proyecto se corrige solo al arrancar; si has cambiado el usuario del contenedor, deja el de por defecto. |
+| El servicio no arranca y el registro dice que no puede escribir en `/data` o en `trivigalaxia.db` | La carpeta o algún archivo de dentro (por ejemplo una copia restaurada desde una consola de root) no es del usuario del juego. Con la imagen Docker del proyecto se corrige solo al arrancar, carpeta y archivos; si has cambiado el usuario del contenedor, deja el de por defecto. Sin Docker: `chown -R <usuario> <carpeta de datos>`. |
+| Tras restaurar, el registro dice «restaurar.db no es una copia válida» | El archivo estaba incompleto o no era una copia del juego. El juego sigue con los datos de antes; vuelve a copiar la copia (apartado [9.1](#91-copias-de-seguridad)). |
+| Al jugar muchos a la vez desde el mismo colegio sale «Demasiados intentos» | Todo el colegio sale a internet por la misma IP. Los jugadores con sesión ya no comparten límite, pero si pasa al entrar o registrarse, sube los límites con las variables `RATE_LIMIT_...` (apartado [11](#11-referencia-variables-de-entorno)). |
+| Detrás de nginx nadie puede entrar («Esta petición viene de otro sitio») o el online no conecta | Falta conservar la cabecera `Host` o las cabeceras del WebSocket: usa el bloque de nginx del [apartado 7](#7-opción-e-servidor-propio-vps-con-docker). |
 | Las partidas online se cortan cada poco | La plataforma está apagando la máquina cuando no hay visitas, o hay más de una máquina. Deja **una** máquina siempre encendida (en Fly.io: `fly scale count 1`; el `fly.toml` ya trae `auto_stop_machines = "off"`). |
 | El servidor no arranca en producción por «un módulo no se pudo cargar» | Falta algún archivo del juego o está dañado: vuelve a copiar el proyecto completo. |
 
@@ -451,9 +505,11 @@ Las que más se usan:
 | `PORT` | puerto del servidor | `3000` (en la nube lo pone la plataforma) |
 | `DATA_DIR` | carpeta de la base de datos | `./data` en local, `/data` en Docker y en la nube |
 | `NODE_ENV` | `production` en un servidor con HTTPS | `production` en Docker y en la nube |
-| `ADMIN_USERS` | apodos con acceso a las estadísticas del servidor | tu apodo |
+| `ADMIN_USERS` | apodos con acceso a las estadísticas del servidor (créalos en el juego antes de ponerlos: los que no existen quedan reservados) | tu apodo |
 | `COOKIE_SECURE` | `false` para poder iniciar sesión sin HTTPS | sin definir (se decide solo) |
-| `TRUST_PROXY` | `1` cuando hay un proxy delante (Render, Railway, Fly.io, Caddy) | `1` en la nube |
+| `TRUST_PROXY` | `1` cuando hay un proxy delante (Render, Railway, Fly.io, Caddy, nginx) | `1` en la nube |
+| `ALLOWED_ORIGINS` | otras direcciones desde las que se admite el juego, si el proxy no conserva el `Host` | vacío |
+| `RATE_LIMIT_LOGIN_IP`, `RATE_LIMIT_REGISTER_IP`, `RATE_LIMIT_API_IP`... | máximo de cada límite de frecuencia (ver `.env.example`); súbelos si un colegio grande sale por una sola IP | sin definir |
 
 En local, para usar un archivo `.env`: copia `.env.example` como `.env`, cámbialo a tu gusto y
 arranca con `node --env-file=.env server/index.js`.
@@ -465,8 +521,9 @@ arranca con `node --env-file=.env server/index.js`.
   carga y, si no, la construcción falla.
 - Datos en el volumen `/data`. Comprobación de salud contra `/healthz`. Puerto 3000 (o `PORT`).
 - El servidor se ejecuta como el usuario sin privilegios `node`. El contenedor arranca como root
-  únicamente para que `tools/docker-entrypoint.sh` pueda dar la carpeta `/data` a ese usuario (muchas
-  plataformas montan los discos como propiedad de root) y enseguida suelta los privilegios. También
+  únicamente para que `tools/docker-entrypoint.sh` pueda dar la carpeta `/data` y todo lo que hay
+  dentro a ese usuario (muchas plataformas montan los discos como propiedad de root, y lo que se copia
+  desde sus consolas también es de root) y enseguida suelta los privilegios. También
   funciona arrancándolo directamente sin root (`--user node`) si `/data` es escribible.
 - La imagen incluye `server/`, `shared/`, `content/`, `public/` y `tools/` (el servidor usa el
   validador de planetas de `tools/` al arrancar).

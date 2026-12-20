@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gameDay } from '../../server/lib/dates.js';
-import { startTestServer } from '../helpers.js';
+import { TEST_PASSWORD, startTestServer } from '../helpers.js';
 
 async function start(t, opts) {
   const srv = await startTestServer(opts);
@@ -14,10 +14,19 @@ async function start(t, opts) {
 
 const errorOf = (res) => [res.status, res.body?.error?.code];
 
+/**
+ * Los apodos de ADMIN_USERS que aún no existen están reservados: nadie puede registrarlos desde la web
+ * (auditoría CTA-6). La cuenta de administración se crea desde el servidor y después se entra con ella.
+ */
+async function createAdmin(srv, username) {
+  const user = srv.services.users.create({ username, passwordHash: await srv.ctx.auth.passwords.hash(TEST_PASSWORD), recoveryHash: 'x', grade: 3, avatar: 'lumi' });
+  return { client: await srv.login(username), id: user.id, username };
+}
+
 test('solo los apodos de ADMIN_USERS pueden ver las estadísticas', async (t) => {
   const srv = await start(t, { config: { ADMIN_USERS: 'ProfeMarta, otroAdmin' } });
   const player = await srv.registerUser();
-  const admin = await srv.registerUser({ username: 'profemarta' }); // sin distinguir mayúsculas
+  const admin = await createAdmin(srv, 'profemarta'); // sin distinguir mayúsculas
   assert.deepEqual(errorOf(await srv.client().get('/api/admin/stats')), [401, 'unauthorized']);
   assert.deepEqual(errorOf(await player.client.get('/api/admin/stats')), [403, 'forbidden']);
   assert.equal((await admin.client.get('/api/admin/stats')).status, 200);
@@ -33,7 +42,7 @@ test('sin ADMIN_USERS nadie es administrador', async (t) => {
 
 test('estadísticas básicas: usuarios, actividad, partidas, conexiones, planetas y base de datos', async (t) => {
   const srv = await start(t, { config: { ADMIN_USERS: 'Jefa' }, packs: [{ id: 'alfa', unlock: { type: 'free' } }, { id: 'beta', unlock: { type: 'free' } }, { id: 'rota', unlock: { type: 'free' }, raw: '{no es json' }] });
-  const admin = await srv.registerUser({ username: 'Jefa' });
+  const admin = await createAdmin(srv, 'Jefa');
   const veteran = await srv.registerUser();
   const sleepy = await srv.registerUser();
   const { activity, customPacks } = srv.services;

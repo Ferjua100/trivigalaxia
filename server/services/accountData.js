@@ -8,8 +8,13 @@ const DELETED_PLAYER = 'Jugador eliminado';
 // Columnas que nunca salen en la exportación: secretos y el estado de la partida en curso (lleva las soluciones).
 const SECRET_COLUMN = /_hash$/;
 const HIDDEN_COLUMNS = { solo_games: ['state'] };
+// Tablas en las que solo se exportan las filas de las que el jugador es dueño (no las que otros tienen
+// sobre él): en friend_blocks, a quién ha rechazado o bloqueado él, no quién le ha bloqueado a él.
+const OWNER_COLUMN = { friend_blocks: 'user_id' };
 // Tablas con documentos JSON de varios jugadores donde puede quedar el apodo de la cuenta borrada.
-const SHARED_DOCUMENTS = [{ table: 'online_matches', columns: ['summary', 'config'] }, { table: 'class_reports', columns: ['report'] }];
+// `byMatch`: solo puede aparecer en las partidas que jugó o dirigió (las de orphanMatchIds), así que no
+// hace falta recorrer la tabla entera (crece sin límite y el borrado bloquea el servidor mientras dura).
+const SHARED_DOCUMENTS = [{ table: 'online_matches', columns: ['summary', 'config'], byMatch: true }, { table: 'class_reports', columns: ['report'] }];
 
 const quote = (name) => `"${String(name).replaceAll('"', '""')}"`;
 
@@ -94,7 +99,8 @@ export default function createAccountDataService(ctx) {
     const tables = {};
     for (const rule of userTables(db)) {
       if (rule.table === 'users') continue;
-      const rows = rowsOf(rule, userId).map((row) => readable(rule.table, row));
+      const owner = OWNER_COLUMN[rule.table];
+      const rows = rowsOf(rule, userId).filter((row) => !owner || row[owner] === userId).map((row) => readable(rule.table, row));
       if (rows.length) tables[rule.table] = rows;
     }
     return {
@@ -116,9 +122,22 @@ export default function createAccountDataService(ctx) {
     return left;
   }
 
-  /** Partidas online donde jugó: tras el borrado, las que se queden sin ningún jugador con cuenta se eliminan. */
+  /**
+   * Partidas online donde jugó o que dirigió (el profesor del modo clase no juega): tras el borrado,
+   * las que se queden sin ningún jugador con cuenta se eliminan.
+   */
   function orphanMatchIds(userId) {
-    return db.prepare('SELECT match_id AS id FROM online_match_players WHERE user_id = ?').all(userId).map((row) => row.id);
+    return db.prepare(`SELECT match_id AS id FROM online_match_players WHERE user_id = ?
+      UNION SELECT id FROM online_matches WHERE host_user_id = ?`).all(userId, userId).map((row) => row.id);
+  }
+
+  /**
+   * El título que puso el profesor a sus clases se va con su cuenta. Se hace ANTES de borrar la fila de
+   * users: después host_user_id pasa a NULL (ON DELETE SET NULL) y ya no se sabría de quién eran.
+   */
+  function scrubHostedClassTitles(userId) {
+    db.prepare(`UPDATE online_matches SET config = json_set(config, '$.title', '')
+      WHERE host_user_id = ? AND mode = 'class' AND json_valid(config) AND json_extract(config, '$.title') <> ''`).run(userId);
   }
 
   function removeEmptyMatches(matchIds) {
@@ -126,11 +145,16 @@ export default function createAccountDataService(ctx) {
     for (const id of matchIds) remove.run(id, id);
   }
 
-  /** En los resúmenes de partidas e informes de clase de OTRAS personas, el apodo pasa a «Jugador eliminado». */
-  function scrubSharedDocuments(userId) {
-    for (const { table, columns } of SHARED_DOCUMENTS) {
+  /**
+   * En los resúmenes de partidas e informes de clase de OTRAS personas, el apodo pasa a «Jugador eliminado».
+   * @param {number} userId @param {number[]} matchIds partidas online que jugó o dirigió (orphanMatchIds)
+   */
+  function scrubSharedDocuments(userId, matchIds) {
+    const pattern = `%"userId":${userId}%`;
+    for (const { table, columns, byMatch } of SHARED_DOCUMENTS) {
       for (const column of columns) {
-        const rows = db.prepare(`SELECT id, ${quote(column)} AS doc FROM ${quote(table)} WHERE ${quote(column)} LIKE ?`).all(`%"userId":${userId}%`);
+        const select = db.prepare(`SELECT id, ${quote(column)} AS doc FROM ${quote(table)} WHERE ${quote(column)} LIKE ?${byMatch ? ' AND id = ?' : ''}`);
+        const rows = byMatch ? matchIds.flatMap((id) => select.all(pattern, id)) : select.all(pattern);
         const update = db.prepare(`UPDATE ${quote(table)} SET ${quote(column)} = ? WHERE id = ?`);
         for (const row of rows) {
           const doc = parseOrKeep(row.doc);
@@ -152,7 +176,8 @@ export default function createAccountDataService(ctx) {
 
   /**
    * Borra la cuenta y TODO lo suyo: la fila de users arrastra en cascada el resto de tablas; además
-   * se eliminan las partidas online que quedan sin jugadores, se anonimiza su apodo en documentos
+   * se eliminan las partidas online (jugadas o dirigidas, como las de clase) que quedan sin jugadores
+   * con cuenta, se borra el título de sus clases, se anonimiza su apodo en documentos
    * de otras personas, se olvidan sus sesiones de adulto y se cierran sus WebSockets.
    * @param {number} userId
    * @returns {{ deleted: boolean }}
@@ -163,9 +188,10 @@ export default function createAccountDataService(ctx) {
     if (ctx.services.users.getById(userId)) releaseLiveState(userId);
     const deleted = ctx.tx(() => {
       const matchIds = orphanMatchIds(userId);
+      scrubHostedClassTitles(userId);
       if (!ctx.services.users.remove(userId)) return false;
       removeEmptyMatches(matchIds);
-      scrubSharedDocuments(userId);
+      scrubSharedDocuments(userId, matchIds);
       return true;
     });
     if (deleted) {

@@ -27,7 +27,7 @@ en qué orden en cada pantalla. El resto del documento es la referencia de cada 
 | 11 | [Campaña (modo `adventure`)](#11-campaña-apiadventure) | `GET /api/adventure`, `GET /api/adventure/:packId` |
 | 12 | [Repaso, reto diario y estadísticas](#12-repaso-reto-diario-y-estadísticas-apireview-apidaily-challenge-apistats) | `GET /api/review`, `GET /api/daily-challenge`, `GET /api/stats` |
 | 13 | [Clasificaciones](#13-clasificaciones-apileaderboards) | `GET /api/leaderboards`, `GET /api/leaderboards/:type` |
-| 14 | [Amigos](#14-amigos-apifriends) | `/api/friends`: lista, `search`, `requests` (enviar, aceptar, rechazar, cancelar), eliminar; aviso WS `friends_update` |
+| 14 | [Amigos](#14-amigos-apifriends) | `/api/friends`: lista, `search`, `requests` (enviar, aceptar, rechazar, cancelar), eliminar, bloquear (`/:userId/block`, `blocked`); aviso WS `friends_update` |
 | 15 | [Perfil público](#15-perfil-público-apiprofileusername) | `GET /api/profile/:username` |
 | 16 | [Paquetes propios](#16-paquetes-propios-apicustom-packs) | `/api/custom-packs`: CRUD, preguntas, importar, exportar, duplicar |
 | 17 | [Zona de adultos](#17-zona-de-adultos-apiadults) | `/api/adults`: `status`, `gate`, `pin`, `unlock`, `lock`, `overview`, `settings`, `learning`, `export`, `recovery-code`, `password`, `delete-account` |
@@ -117,8 +117,9 @@ del descanso (`breakMinutes`; 0 = nunca; el aviso lo pinta el cliente).
    | `survival` (y `adventure`, `daily`, `review`, abajo). Devuelve `game` y la primera `question`.
    Si ya hay una partida: `409 game_in_progress` → ofrecer continuarla o `POST /current/abandon`.
 3. Bucle: pinta `question` (cuenta atrás desde `question.remainingMs`) → el niño contesta →
-   `POST /api/games/current/answer` `{ seq: question.seq, answer, advance: true }` (`answer` =
-   índice 0–3, `true`/`false`, o `null` si se acabó el tiempo). La respuesta trae `result`
+   `POST /api/games/current/answer` `{ seq: question.seq, answer, advance: true, gameId: game.id }`
+   (`answer` = índice 0–3, `true`/`false`, o `null` si se acabó el tiempo; `gameId` es opcional
+   pero recomendado: protege de que una petición rezagada de otra partida se aplique a esta). La respuesta trae `result`
    (`correct`, `correctAnswer`, `explanation`, `points`) y, con `advance: true`, ya la siguiente
    `question`. Sin `advance`, pide la siguiente con `POST /current/next` cuando acabe la animación.
 4. Comodines: `POST /api/games/current/powerup` `{ seq, powerup }` (§10.6).
@@ -167,9 +168,10 @@ apartado D. El resumen trae `summary.stars` y `summary.adventure` (`passed`, `ne
 - `GET /api/friends` (amigos con `online`, solicitudes recibidas y enviadas) ·
   `GET /api/friends/search?q=` · `POST /api/friends/requests` `{ username }` ·
   `POST /api/friends/requests/:userId/accept` | `/reject` · `DELETE /api/friends/requests/:userId`
-  (cancelar la mía) · `DELETE /api/friends/:userId`.
+  (cancelar la mía) · `DELETE /api/friends/:userId` · bloquear: `POST`/`DELETE /api/friends/:userId/block`,
+  `GET /api/friends/blocked`.
 - Por el WebSocket llega `friends_update` cuando alguien me envía o me acepta una solicitud:
-  vuelve a pedir `GET /api/friends` y `GET /api/me`.
+  vuelve a pedir `GET /api/friends` y `GET /api/me` (el de `"request"`, como mucho uno al día por jugador).
 - `GET /api/profile/:username` (perfil público, con `relation` para pintar el botón adecuado).
 - `GET /api/leaderboards` (resumen de las cuatro) · `GET /api/leaderboards/:type?scope=global|friends`
   con `type` = `xp` | `weekly` | `trophies` | `daily`: top 50 en `entries` y siempre `me`.
@@ -239,13 +241,13 @@ sus WebSockets).
 
 | HTTP | `code` | Cuándo |
 |---|---|---|
-| 400 | `validation` | dato que falta o no es válido (`details.field`), JSON mal formado |
+| 400 | `validation` | dato que falta o no es válido (`details.field`), JSON mal formado, URL mal codificada o cuerpo comprimido roto |
 | 400 | `not_enough_coins` / `not_enough_gems` | saldo insuficiente |
 | 401 | `unauthorized` | hace falta sesión (o ha caducado) → ir a la pantalla de entrada |
 | 401 | `invalid_credentials` / `invalid_recovery` | apodo/contraseña o apodo/código incorrectos |
 | 403 | `forbidden` | no permitido (otro origen, zona de administradores...) |
 | 403 | `locked` | todavía no desbloqueado |
-| 404 | `not_found` | no existe (también rutas de `/api` desconocidas) |
+| 404 | `not_found` | no existe (también rutas de `/api` desconocidas y rutas de archivos no permitidas, como `..` en `/shared`) |
 | 409 | `conflict` | choca con el estado actual (apodo ocupado, ya no se puede...) |
 | 409 | `already_owned` | ya lo tienes |
 | 413 | `payload_too_large` | cuerpo mayor de 100 kB |
@@ -262,8 +264,9 @@ Ejemplos reales:
 {"error":{"code":"rate_limited","message":"Demasiados intentos. Espera unos minutos y vuelve a probar.","details":{"retryAfterSeconds":600}}}
 ```
 
-Límites de frecuencia generales: 3000 peticiones/min por IP y 300/min por usuario (los
-específicos se indican en cada ruta).
+Límites de frecuencia generales: 300 peticiones/min por usuario para las peticiones con sesión, y
+3000/min por IP para las que llegan sin sesión (las de un jugador con sesión no gastan el cupo de su
+IP: un colegio entero puede jugar detrás de una sola IP). Los específicos se indican en cada ruta.
 
 ### 0.2 El objeto `rewards`
 
@@ -325,7 +328,8 @@ Sin autenticación. Para el balanceador o el contenedor.
 <!-- área: base -->
 
 Apodo: 3–16 caracteres, letras (con tildes y ñ), números y `_`; sin palabras malsonantes; único sin
-distinguir mayúsculas ni tildes. Contraseña: 6–64 caracteres. Sin correo electrónico.
+distinguir mayúsculas ni tildes. Contraseña: 6–64 caracteres. Sin correo electrónico. Los apodos de
+`ADMIN_USERS` (§18) que todavía no tienen cuenta están reservados: salen como `taken` y el registro da `409`.
 
 ### `GET /api/auth/available?username=<apodo>`
 
@@ -396,7 +400,11 @@ Errores:
 ```
 
 `401 invalid_credentials` (no se distingue si falla el apodo o la contraseña), `400 validation`,
-`429 rate_limited` (8 fallos seguidos con el mismo apodo lo bloquean 10 minutos; 100 intentos / 5 min por IP).
+`429 rate_limited`: 8 intentos con el mismo apodo **desde la misma IP** la bloquean 10 minutos para
+ese apodo (entrar bien pone la cuenta a cero; mientras dura, ni la contraseña buena entra desde esa IP);
+50 intentos con el mismo apodo desde todas las IP juntas lo bloquean 10 minutos; 100 intentos fallidos
+/ 5 min por IP (entrar bien no gasta cupo: un aula entera puede entrar desde la misma IP). Los intentos
+cuentan al llegar, así que mandarlos a la vez no sirve para probar más.
 
 ### `POST /api/auth/logout`
 
@@ -431,7 +439,8 @@ Errores:
 ```
 
 `401 invalid_recovery`, `400 validation` (`details.field`: `username`, `recoveryCode` o
-`newPassword`), `429 rate_limited` (5 fallos por apodo y hora; 30 intentos/h por IP).
+`newPassword`), `429 rate_limited` (5 intentos por apodo y hora desde la misma IP; 25 por apodo y hora
+desde todas las IP juntas; 30 intentos/h por IP; acertar pone a cero los de esa IP y desbloquea el login).
 
 ---
 
@@ -1072,7 +1081,7 @@ Código: `server/services/games.js` (+ `soloEngine.js`, `powerups.js`, `adaptive
 | `POST /api/games/current/powerup` | usar un comodín |
 | `POST /api/games/current/finish` | terminar cobrando (solo contrarreloj y supervivencia) |
 | `POST /api/games/current/abandon` | abandonar (sin premios) |
-| `GET /api/games/last` | resumen de la última partida terminada |
+| `GET /api/games/last` | resumen de la última partida que **contó** (no las abandonadas) |
 | `GET /api/games/records` | récords personales por modo |
 | `GET /api/games/overview` | todo lo necesario para la pantalla «Jugar» en una sola petición |
 
@@ -1101,7 +1110,13 @@ Relacionadas: mapa de la Campaña (§11), repaso y reto diario (§12).
   reloj empieza ya (sin fase `feedback`). En **contrarreloj** siempre es así, se pida o no.
 - **`seq`**: cada pregunta servida lleva un número de serie `question.seq` que hay que devolver al
   responder. Sube con cada pregunta nueva y también al usar «Saltar» o gastar el «Escudo»
-  (`question.number` es la posición 1..N en la partida y no cambia en esos casos).
+  (`question.number` es la posición 1..N en la partida y no cambia en esos casos). **`seq` vuelve a
+  empezar en 1 en cada partida**: para que una petición rezagada de una partida anterior (otra
+  pestaña, un reintento tardío, un temporizador de la pantalla vieja) no se aplique a la nueva,
+  envía también **`gameId`** (= `game.id`) en `answer`, `powerup`, `next`, `finish` y `abandon`.
+  Es opcional; si viene y no es la partida en curso, la respuesta es
+  `409 conflict` con `details.reason = "not_current"` (y `details.gameId` = la partida en curso):
+  no se aplica nada, vuelve a pedir `GET /current`.
 - **Tiempo**: lo lleva el servidor. `question.timeLimitMs` es el total y `question.remainingMs` lo
   que queda **en el momento de la respuesta**: el cliente cuenta hacia atrás desde ahí con su propio
   reloj (no compares con `serverTime`). Límite por dificultad de la pregunta (`DIFFICULTIES[d].seconds`):
@@ -1285,7 +1300,8 @@ Si al reanudar `question.remainingMs` es `0`, el tiempo ya se agotó: envía `an
 
 ### `POST /api/games/current/next`
 
-Sin cuerpo. Sirve la siguiente pregunta (desde `ready` o `feedback`) y arranca su reloj. Si ya hay
+Sin cuerpo (o `{"gameId":"g_…"}`, opcional, §10.1). Sirve la siguiente pregunta (desde `ready` o
+`feedback`) y arranca su reloj. Si ya hay
 una pregunta en juego la devuelve tal cual, sin reiniciar el tiempo (repetir la llamada no hace daño).
 
 ```json
@@ -1297,7 +1313,8 @@ una pregunta en juego la devuelve tal cual, sin reiniciar el tiempo (repetir la 
 Si ya no quedan preguntas que servir (caso raro: se agotó el banco en una partida sin fin), la
 respuesta es la de fin de partida (`finished: true` con `summary`, `rewards`, `wallet`).
 
-Errores: `404 not_found` con `details.reason = "no_game"` («No tienes ninguna partida en marcha.»).
+Errores: `404 not_found` con `details.reason = "no_game"` («No tienes ninguna partida en marcha.»)
+y `409 conflict` `not_current` si el `gameId` enviado no es el de la partida en curso.
 
 ### `POST /api/games/current/answer`
 
@@ -1310,6 +1327,7 @@ Errores: `404 not_found` con `details.reason = "no_game"` («No tienes ninguna p
 | `seq` | entero ≥ 1 | el `question.seq` de la pregunta que se contesta |
 | `answer` | `0`–`3`, `true`/`false` o `null` | **obligatorio** (aunque sea `null` = tiempo agotado) |
 | `advance` | booleano, opcional | `true` = servir ya la siguiente pregunta en esta misma respuesta |
+| `gameId` | texto, opcional | `game.id` de la partida a la que va la respuesta; si no es la actual → `409 not_current` (§10.1) |
 
 Respuesta `200` normal (fase `feedback`; en `game` ya está el marcador actualizado):
 
@@ -1357,7 +1375,8 @@ Errores (reales):
 | 409 | `conflict` | `reason: "already_answered"` | la partida está en `feedback`: esa pregunta ya se corrigió (doble envío) |
 | 409 | `conflict` | `reason: "no_question"` | la partida está en `ready`: falta llamar a `next` |
 | 409 | `conflict` | `reason: "not_current"`, `seq` (el actual) | el `seq` enviado no es el de la pregunta en juego |
-| 400 | `validation` | `field: "answer"` o `"seq"` | falta `answer`, no es del tipo de la pregunta (p. ej. un número en `truefalse`), o es una opción eliminada |
+| 409 | `conflict` | `reason: "not_current"`, `gameId` (la actual), `seq` | el `gameId` enviado no es el de la partida en curso («Esa partida ya no es la actual.») |
+| 400 | `validation` | `field: "answer"`, `"seq"` o `"gameId"` | falta `answer`, no es del tipo de la pregunta (p. ej. un número en `truefalse`), o es una opción eliminada |
 
 Un error **no** cuenta como respuesta: la pregunta sigue en juego y su reloj sigue corriendo.
 
@@ -1366,8 +1385,8 @@ Un error **no** cuenta como respuesta: la pregunta sigue en juego y su reloj sig
 | Modo | Preguntas | Tiempo | Termina cuando | Particularidades |
 |---|---|---|---|---|
 | `classic` | 10 | por pregunta | se contestan las 10 | dificultad `auto` adaptativa |
-| `timeattack` | sin fin | **60 s globales** (`game.clock`), sin límite por pregunta | el reloj llega a 0 o `finish` | +2 s por acierto, −3 s por fallo |
-| `survival` | sin fin | por pregunta | se pierden las 3 vidas o `finish` | la dificultad sube un escalón cada 5 aciertos |
+| `timeattack` | sin fin (máx. 200) | **60 s globales** (`game.clock`), sin límite por pregunta | el reloj llega a 0, `finish` o la respuesta 200 | +2 s por acierto, −3 s por fallo |
+| `survival` | sin fin (máx. 200) | por pregunta | se pierden las 3 vidas, `finish` o la respuesta 200 | la dificultad sube un escalón cada 5 aciertos |
 | `adventure` | 8 (jefe: 12) | por pregunta | se contestan todas (jefe: o se pierden las 3 vidas) | estrellas, ver §11 |
 | `daily` | 10 | por pregunta | se contestan las 10 | iguales para todos, sin comodines, una vez al día (§12) |
 | `review` | hasta 10 | por pregunta | se contestan todas | preguntas que el jugador falló (§12) |
@@ -1384,6 +1403,11 @@ Un error **no** cuenta como respuesta: la pregunta sigue en juego y su reloj sig
   Cuando el reloj del cliente llega a 0 hay que llamar a `finish`. Si una respuesta llega con el
   reloj agotado (más 1,5 s de tolerancia) **no cuenta**: la partida termina y esa respuesta trae
   `result: null` junto con el fin de partida.
+- **Tope de los modos sin fin**: contrarreloj y supervivencia terminan solas al contestar la
+  pregunta **200** (`SOLO_RULES.maxEndlessAnswers`, en el servidor). Esa respuesta llega como
+  cualquier otra última respuesta (`finished: true` con `result`, `summary`, `rewards` y `wallet`)
+  y la partida cuenta como **terminada**, cobrando, no como abandonada. `game.total` sigue siendo
+  `null`.
 - **Jefe** (nivel 10 de la Campaña): 12 preguntas en tres tramos de dificultad creciente alrededor
   de la elegida (con dificultad 2: cuatro de 1, cuatro de 2 y cuatro de 3) y 3 vidas.
 
@@ -1409,7 +1433,7 @@ Lo que da la propia partida va desglosado en `summary.earnings`:
 | `bossCoins`, `bossGems` | 100 monedas y 3 gemas la **primera** vez que se vence al jefe de un planeta |
 | `dailyCoins` | 60 al completar el reto diario |
 | `answerXp` | por acierto: `ECONOMY.xpPerCorrect` × multiplicador (10 / 15 / 20) |
-| `completionXp` | `ECONOMY.xpGameCompleted` (20) si se contestaron al menos 5 preguntas |
+| `completionXp` | `ECONOMY.xpGameCompleted` (20) si se contestaron al menos 5 preguntas, **solo en las 20 primeras partidas individuales que cuentan cada día** (de la 21.ª en adelante, `0`; vuelve al día siguiente). La XP por acierto no tiene tope |
 
 `answerCoins` + `perfectCoins` están sujetas al tope diario de monedas por partidas
 (`ECONOMY.dailyGameCoinCap`; si recorta, `rewards.coinsCapped = true`). Las de estrellas, jefe y
@@ -1472,7 +1496,7 @@ orden en que se le enseñaron), `answer` (lo que respondió; `null` = tiempo ago
 
 ### `POST /api/games/current/finish`
 
-Sin cuerpo. Termina **cobrando lo ganado**. Solo en `timeattack` y `survival`
+Sin cuerpo (o `{"gameId":"g_…"}`, opcional, §10.1). Termina **cobrando lo ganado**. Solo en `timeattack` y `survival`
 (`game.canFinish`). Devuelve el fin de partida (sin `result`):
 
 ```json
@@ -1492,7 +1516,7 @@ Errores: `404 not_found` (`reason: "no_game"`) y, en los demás modos,
 
 ### `POST /api/games/current/abandon`
 
-Sin cuerpo. Deja la partida **sin premios** (`earnings` a cero, `summary.abandoned: true`,
+Sin cuerpo (o `{"gameId":"g_…"}`, opcional, §10.1). Deja la partida **sin premios** (`earnings` a cero, `summary.abandoned: true`,
 `counted: false`, `records: null`): no cuenta como partida jugada ni para récords. Los fallos ya
 quedaron guardados para el repaso al contestar, y `summary.answers` sirve para repasarlos. Si un
 logro o una misión se consiguió *durante* la partida, sigue apareciendo en `rewards`.
@@ -1522,6 +1546,7 @@ Errores: `404 not_found` (`reason: "no_game"`).
 |---|---|---|
 | `powerup` | texto | `fifty`, `freeze`, `double`, `shield` o `skip` (ids de `POWERUPS`) |
 | `seq` | entero, opcional | si se envía, debe ser el de la pregunta en juego (protege de un clic tardío) |
+| `gameId` | texto, opcional | si se envía, debe ser el `game.id` de la partida en curso (§10.1) |
 
 Se usa con una pregunta en juego (fase `question`). Límites (`POWERUP_LIMITS`): 3 por partida y
 1 por pregunta. Se descuenta del inventario en el momento; no se devuelve si luego se falla o se
@@ -1587,12 +1612,17 @@ Errores (reales):
 | 409 | `conflict` | `reason: "question_limit"` | ya usó uno en esta pregunta |
 | 409 | `conflict` | `reason: "time_over"` | el tiempo de la pregunta (o el reloj global) ya se agotó |
 | 409 | `conflict` | `reason: "not_current"`, `seq` | el `seq` enviado no es el actual |
+| 409 | `conflict` | `reason: "not_current"`, `gameId`, `seq` | el `gameId` enviado no es el de la partida en curso |
 | 409 | `conflict` | `reason: "no_replacement"` | `skip` sin más preguntas disponibles (el comodín no se gasta) |
 
 ### `GET /api/games/last`
 
-Resumen y premios de la última partida terminada (también si fue abandonada), por si la página se
-recargó justo al acabar. `{"result": null}` si aún no ha terminado ninguna.
+Resumen y premios de la última partida que **contó** (`summary.counted: true`), por si la página se
+recargó justo al acabar. **No se guardan las abandonadas** (ni las caducadas) ni las terminadas sin
+ninguna respuesta: tras abandonar, `/last` sigue devolviendo la partida anterior que contó (o
+`{"result": null}` si no hay ninguna). Compara siempre `summary.gameId` con el `game.id` de tu
+partida antes de enseñar sus resultados como los de ahora; el resumen de un abandono solo llega en
+la respuesta de `abandon`.
 
 ```json
 {"result":{"summary":{"gameId":"g_ef94e7b0943c2b0170","mode":"classic","…":"igual que en §10.5"},"rewards":{"coins":95,"gems":0,"xp":130,"…":"igual que en §0.2"}}}
@@ -1649,7 +1679,8 @@ Esta área aporta tres claves a `notices` (tabla completa en §3): `soloGame` (`
 
 1. `POST /api/games` → pinta `question`, arranca la cuenta atrás desde `question.remainingMs`.
 2. El niño toca una opción (o el contador llega a 0 → `answer: null`): `POST /current/answer` con
-   `seq`. Desactiva los botones hasta recibir la respuesta (un doble envío da `409 already_answered`).
+   `seq` (y `gameId: game.id`, recomendado). Desactiva los botones hasta recibir la respuesta (un
+   doble envío da `409 already_answered`).
 3. Pinta `result` (acierto, `correctAnswer`, `explanation`, `points`) y el marcador de `game`.
 4. Si `finished` → pantalla de resultados con `summary`, `rewards`, `wallet`. Si no → cuando toque,
    `POST /current/next` y vuelta al paso 2.
@@ -1962,7 +1993,7 @@ Todas requieren sesión. Cuatro clasificaciones (`type`):
 | `type` | Qué ordena | Periodo |
 |---|---|---|
 | `xp` | experiencia total | siempre |
-| `weekly` | puntos sumados en las partidas de esta semana | semana de juego (lunes a domingo); empieza de cero cada lunes |
+| `weekly` | puntos sumados en las partidas de esta semana (una partida individual suma su puntuación, como mucho 10 000) | semana de juego (lunes a domingo); empieza de cero cada lunes |
 | `trophies` | trofeos de las batallas online | siempre |
 | `daily` | puntuación en el reto diario | un día (hoy, o el que se pida con `day`) |
 
@@ -2092,7 +2123,7 @@ Errores (reales):
 |---|---|---|
 | 400 | `validation` | falta `username`, no es texto, es demasiado largo o es el propio apodo |
 | 404 | `not_found` | no hay nadie con ese apodo |
-| 409 | `conflict` | ya sois amigos · ya se la habías enviado · tienes 100 amigos · tienes 30 solicitudes sin contestar |
+| 409 | `conflict` | ya sois amigos · ya se la habías enviado · tienes 100 amigos · tienes 30 solicitudes sin contestar · lo tienes bloqueado (desbloquéalo antes) · sus padres han desactivado el online (`onlinePermission: "off"`, §17): «Ese jugador no puede recibir solicitudes de amistad.» |
 | 429 | `rate_limited` | más de 40 solicitudes en una hora |
 
 ### `POST /api/friends/requests/:userId/accept`
@@ -2114,15 +2145,40 @@ se contestó) y `409 conflict` si alguna de las dos listas está llena.
 {"error":{"code":"not_found","message":"No tienes ninguna solicitud de ese jugador."}}
 ```
 
+**Solicitudes silenciadas.** Si el destinatario **rechazó una solicitud mía hace menos de 30 días**
+o **me tiene bloqueado**, la respuesta es exactamente la misma (`200`, `"status":"pending"`) y la
+solicitud me sale en `outgoing` (puedo cancelarla), pero a él no le llega ningún aviso ni le aparece
+en `incoming` ni en `friendRequests`. Si él me envía después una solicitud a mí, nos hacemos amigos
+como siempre (y se olvida el rechazo).
+
 ### `POST /api/friends/requests/:userId/reject`
 
-Rechaza la solicitud que me envió `:userId` (se borra sin avisarle; podrá volver a pedirlo).
-Responde `{"status":"rejected"}`. `404 not_found` si no existe.
+Rechaza la solicitud que me envió `:userId` (se borra sin avisarle). Puede volver a pedirlo, pero
+durante **30 días** sus nuevas solicitudes no me llegan (ver «solicitudes silenciadas»), salvo que
+yo se la envíe antes. Responde `{"status":"rejected"}`. `404 not_found` si no existe.
 
 ### `DELETE /api/friends/requests/:userId`
 
 Cancela la solicitud que **yo** envié a `:userId`. Responde `{"status":"cancelled"}`.
 `404 not_found` si no existe.
+
+### Bloquear: `POST /api/friends/:userId/block` · `DELETE /api/friends/:userId/block` · `GET /api/friends/blocked`
+
+Para cortar a alguien que molesta (desde su perfil, una solicitud recibida o la lista de amigos).
+
+- `POST /api/friends/:userId/block` (sin cuerpo) → `{"status":"blocked"}`. Si era mi amigo, deja de
+  serlo (para los dos); se borra cualquier solicitud entre los dos; sus solicitudes nuevas quedan
+  silenciadas para siempre y **ya no me encuentra en la búsqueda**. A él no se le avisa de nada.
+  Repetirlo no cambia nada. Errores: `400 validation` (`:userId` no válido o soy yo), `404 not_found`
+  (no existe ese jugador).
+- `DELETE /api/friends/:userId/block` → `{"status":"unblocked"}`; `404 not_found` si no lo tenía
+  bloqueado. Las solicitudes suyas que llegaron silenciadas siguen sin aparecer: tendrá que enviar otra.
+- `GET /api/friends/blocked` →
+  `{"blocked":[{"id":7,"username":"…","level":1,"equipped":{…},"trophies":0,"league":"bronce","blockedAt":"2026-12-20T16:20:00.000Z"}]}`
+  (los más recientes primero).
+- Mientras lo tenga bloqueado, si yo le envío una solicitud: `409 conflict` («Has bloqueado a ese
+  jugador. Si quieres ser su amigo, antes desbloquéalo.»). En `relation` (búsqueda y perfil) un
+  bloqueado sale como `"none"`.
 
 ### `DELETE /api/friends/:userId`
 
@@ -2142,7 +2198,13 @@ su lista de amigos y el globo de solicitudes:
 
 `reason`: `"request"` (te han enviado una solicitud), `"accepted"` (han aceptado la tuya),
 `"cancelled"` (han retirado la que te enviaron) o `"removed"` (te han quitado de amigos). `user` es
-el perfil público de quien lo ha hecho. Rechazar no avisa.
+el perfil público de quien lo ha hecho. Rechazar y bloquear no avisan.
+
+Para que nadie pueda usar su apodo como mensaje repetido: el aviso `"request"` de un mismo jugador
+llega **como mucho una vez al día**; si vuelve a enviar otra dentro de ese día, la solicitud aparece
+igualmente en `GET /api/friends` y en `friendRequests`, pero sin aviso. `"cancelled"` solo llega si
+llegó el `"request"` de esa misma solicitud. Las solicitudes silenciadas no avisan nunca. (Si el
+cliente quiere el globo siempre al día, que refresque `GET /api/me` al volver a la pantalla.)
 
 ## 15. Perfil público (`/api/profile/:username`)
 
@@ -2199,7 +2261,9 @@ paquete de otra persona responde siempre `404 not_found`, igual que si no existi
 - Se juegan en salas privadas y en modo clase creadas por **su autor**, con el id público
   `"custom:<id>"` (campo `packId`). No valen para los modos individuales ni para la batalla rápida,
   y no dan progreso de planetas.
-- Todos los textos pasan el filtro de palabras malsonantes y se guardan sin espacios sobrantes.
+- Todos los textos pasan el filtro de palabras malsonantes y se guardan sin espacios sobrantes. El
+  filtro lee también letras disfrazadas (ancho completo «ｐｕｔａ», cirílicas «Рutа»), letras tapadas
+  con `*` («p*ta») y palabrotas partidas entre dos palabras («mi erda», «pu.ta»): todas dan `400 validation`.
   **El cliente debe pintarlos con `textContent`**, nunca como HTML.
 - Límites de frecuencia: 120 altas/cambios por minuto y 40 importaciones cada 10 minutos por jugador.
 
@@ -2530,12 +2594,18 @@ El permiso online, los minutos de descanso y si hay PIN llegan también en `GET 
 Admite la cabecera `X-Adult-Token` (opcional) para saber si el token sigue vivo.
 
 ```json
-{"hasPin":false,"pinLockedUntil":null,"unlocked":false,"expiresAt":null,"expiresInSeconds":0}
-{"hasPin":true,"pinLockedUntil":null,"unlocked":true,"expiresAt":"2026-12-20T17:01:30.015Z","expiresInSeconds":600}
-{"hasPin":true,"pinLockedUntil":"2026-12-20T17:06:30.483Z","unlocked":false,"expiresAt":null,"expiresInSeconds":0}
+{"hasPin":false,"pinLockedUntil":null,"pinResetAt":null,"unlocked":false,"expiresAt":null,"expiresInSeconds":0}
+{"hasPin":true,"pinLockedUntil":null,"pinResetAt":null,"unlocked":true,"expiresAt":"2026-12-20T17:01:30.015Z","expiresInSeconds":600}
+{"hasPin":true,"pinLockedUntil":"2026-12-20T17:06:30.483Z","pinResetAt":"2026-12-19T18:02:11.120Z","unlocked":false,"expiresAt":null,"expiresInSeconds":0}
 ```
 
 `pinLockedUntil`: fecha hasta la que el PIN está bloqueado por fallos (`null` si no lo está).
+`pinResetAt` (campo nuevo, opcional para el cliente): fecha del **último** PIN restablecido con el
+código de recuperación (`POST /pin/reset`), o `null` si nunca. No se borra al cambiar el PIN desde
+dentro. Como el niño ve el código de recuperación al registrarse, la entrada de la zona debería
+avisar: «El PIN se cambió con el código de recuperación el …. Si no fuiste tú, crea un código de
+recuperación nuevo» (`POST /recovery-code`, que invalida el anterior). También llega en
+`GET /overview` → `session.pinResetAt`.
 `expiresInSeconds`: segundos que le quedan a la sesión de adulto (0 si no hay).
 
 #### `POST /api/adults/gate`
@@ -2618,11 +2688,17 @@ Un acierto pone el contador de fallos a cero.
 
 PIN olvidado. Cuerpo: `{ "gateToken": "<token de la puerta>", "recoveryCode": "LUNA-METEORO-5402", "pin": "5555" }`.
 Pone el PIN nuevo, cierra las sesiones de adulto anteriores y abre una nueva (misma respuesta que
-`/unlock`). El código de recuperación **no** se gasta. Los fallos cuentan para el mismo bloqueo que el PIN:
+`/unlock`). El código de recuperación **no** se gasta. Funciona **aunque el PIN esté bloqueado** por
+fallos (y al acertar borra ese bloqueo). Los códigos equivocados tienen su propio límite: 5 por hora.
+Queda apuntada la fecha en `GET /status` → `pinResetAt`, para que el adulto sepa que el PIN se cambió así.
 
 ```json
 {"error":{"code":"validation","message":"Ese código de recuperación no es correcto.","details":{"field":"recoveryCode","reason":"wrong_code","attemptsLeft":4}}}
+{"error":{"code":"rate_limited","message":"Demasiados códigos de recuperación equivocados. Inténtalo más tarde.","details":{"field":"recoveryCode","reason":"reset_locked","lockedUntil":"2026-12-20T18:06:30.483Z","retryAfterSeconds":3600}}}
 ```
+
+`429 rate_limited` con `details.reason: "reset_locked"`: al 5.º código equivocado en una hora; dura hasta
+`lockedUntil` (cabecera `Retry-After`). Mientras dura, ni el código bueno vale. El PIN sigue funcionando.
 
 #### `POST /api/adults/lock`
 
@@ -2635,7 +2711,7 @@ Cierra la sesión de adulto (botón «Salir»). Cabecera `X-Adult-Token`. Siempr
 Todo lo necesario para pintar la pantalla principal de la zona.
 
 ```json
-{"account":{"username":"ProfeLuna","grade":4,"createdAt":"2026-12-20T16:51:29.793Z"},"settings":{"onlinePermission":"all","breakMinutes":45},"options":{"onlinePermissions":[{"id":"all","name":"Todo permitido","description":"Puede jugar batallas rápidas contra otros jugadores y entrar en salas con código."},{"id":"private-only","name":"Solo salas con código","description":"Solo puede jugar con quien le dé un código de sala (familia, amigos, clase)."},{"id":"off","name":"Sin juego online","description":"Solo puede jugar a los modos individuales."}],"breakMinutes":{"off":0,"min":15,"max":120}},"session":{"hasPin":true,"pinLockedUntil":null,"unlocked":true,"expiresAt":"2026-12-20T17:01:30.015Z","expiresInSeconds":600}}
+{"account":{"username":"ProfeLuna","grade":4,"createdAt":"2026-12-20T16:51:29.793Z"},"settings":{"onlinePermission":"all","breakMinutes":45},"options":{"onlinePermissions":[{"id":"all","name":"Todo permitido","description":"Puede jugar batallas rápidas contra otros jugadores y entrar en salas con código."},{"id":"private-only","name":"Solo salas con código","description":"Solo puede jugar con quien le dé un código de sala (familia, amigos, clase)."},{"id":"off","name":"Sin juego online","description":"Solo puede jugar a los modos individuales y no recibe solicitudes de amistad nuevas."}],"breakMinutes":{"off":0,"min":15,"max":120}},"session":{"hasPin":true,"pinLockedUntil":null,"unlocked":true,"expiresAt":"2026-12-20T17:01:30.015Z","expiresInSeconds":600}}
 ```
 
 #### `PATCH /api/adults/settings`
@@ -2658,6 +2734,8 @@ El permiso nuevo vale **desde ese momento**, también para lo que el jugador ten
 - con `private-only` u `off`, si estaba en la cola de Batalla rápida sale de ella;
 - con `off`, si estaba en una sala sale de ella (`room_left` con `reason: "not_allowed"`; en plena
   partida cuenta como abandono);
+- con `off`, nadie puede enviarle solicitudes de amistad nuevas (`409 conflict`, §14); las que ya
+  tenía pendientes siguen ahí para aceptarlas o rechazarlas, y él sí puede enviarlas;
 - todas sus conexiones WebSocket reciben un mensaje `session` nuevo (§20.2.2) con
   `onlinePermission`, `canQuick` y `canRooms` actualizados, para que el cliente cambie los botones.
 
@@ -2686,6 +2764,8 @@ Cuerpo: `{ "pin": "9034" }`. Respuesta `{"ok":true}`. La sesión de adulto actua
 #### `POST /api/adults/recovery-code`
 
 Genera un código de recuperación nuevo. **El anterior deja de valer y este solo se enseña esta vez.** Sin cuerpo.
+Recomendable justo después de crear el PIN: el código que se enseñó al registrarse lo conoce el niño,
+y con él (más la puerta parental) se puede restablecer el PIN.
 
 ```json
 {"recoveryCode":"MAR-HADA-7677"}
@@ -2730,6 +2810,7 @@ Ejemplo real recortado a una fila por tabla:
 - `user`: la fila de la cuenta. `tables`: una clave por cada tabla con datos del jugador (las vacías no salen).
 - Los nombres de campo son los de la base de datos (`snake_case`), las fechas van en ISO y los campos JSON ya vienen como objetos.
 - **Nunca** incluye contraseñas, PIN, códigos ni identificadores de sesión (ni siquiera cifrados).
+- `friend_blocks` trae solo a quién ha rechazado o bloqueado el jugador, nunca quién le ha rechazado o bloqueado a él.
 
 #### `POST /api/adults/delete-account`
 
@@ -2763,7 +2844,8 @@ Error (real):
 <!-- área: extras -->
 
 Solo para los apodos de la variable de entorno `ADMIN_USERS` (separados por comas, sin distinguir
-mayúsculas ni tildes). `GET /api/me` → `user.isAdmin` dice si el jugador lo es. Para cualquier otro:
+mayúsculas ni tildes). Un apodo de la lista que aún no tiene cuenta queda reservado: nadie puede
+registrarlo desde la web (la cuenta se crea antes de ponerla en `ADMIN_USERS`; ver docs/DEPLOY.md). `GET /api/me` → `user.isAdmin` dice si el jugador lo es. Para cualquier otro:
 
 ```json
 {"error":{"code":"forbidden","message":"Esta zona es solo para administradores."}}
@@ -2882,7 +2964,7 @@ códigos que REST (§0.1) más los propios del tiempo real; además:
 | 1008 | demasiados mensajes (abuso del límite) | no reconectar en bucle |
 | 1009 | mensaje demasiado grande | error de programación |
 | 4001 | sustituida: el mismo jugador abrió demasiadas conexiones (máx. 6) y se cierra la más antigua | no reconectar automáticamente |
-| 4002 | la sesión con la que se abrió ya no vale. Motivo (`reason` del cierre): `session_closed` (se ha salido, se ha cambiado la contraseña o se ha recuperado la cuenta) o `account_deleted` (cuenta borrada, §17) | no reconectar: comprobar `GET /api/me` y, si da `401`, ir a la pantalla de entrada |
+| 4002 | la sesión con la que se abrió ya no vale. Motivo (`reason` del cierre): `session_closed` (se ha salido, se ha cambiado la contraseña, se ha recuperado la cuenta, la sesión ha caducado o quien administra el servidor ha restablecido la contraseña; estos dos últimos casos se notan en el siguiente latido, como mucho unos 30 s después) o `account_deleted` (cuenta borrada, §17) | no reconectar: comprobar `GET /api/me` y, si da `401`, ir a la pantalla de entrada |
 
 El servidor comprueba cada 30 s que la conexión sigue viva (ping/pong del protocolo WebSocket, lo
 contesta el navegador solo) y cierra las muertas.
@@ -2971,6 +3053,7 @@ Ejemplo completo: sala privada recién creada (lo que recibe quien la crea).
     "pausedReason": null,
     "pausedAt": null,
     "pauseRemainingMs": null,
+    "locked": false,
     "hostId": "p1",
     "host": null,
     "config": {
@@ -3030,6 +3113,7 @@ Ejemplo completo: sala privada recién creada (lo que recibe quien la crea).
 | `mode` | `quick` \| `private` \| `class` | |
 | `phase` | texto | `lobby` → `countdown` → `question` → `reveal` → `scoreboard` → … → `finished` (§20.2.4) |
 | `paused`, `pausedReason`, `pausedAt`, `pauseRemainingMs` | | pausa del modo clase: `pausedReason` = `"host"` (el profesor pulsó pausa) o `"host_disconnected"` (se le cayó la conexión); `pausedAt` = cuándo empezó; `pauseRemainingMs` = lo que le quedaba a la fase (incluye el margen de red). En pausa, congela el reloj en `round.endsAt - pausedAt` |
+| `locked` | booleano | el anfitrión ha cerrado la sala a gente nueva (`host_lock`, §20.2.8); quien ya tenía sitio puede volver |
 | `hostId` | texto \| null | id del jugador anfitrión (`"p1"`…) en privada; `"host"` en clase (el profesor no está en `players`); `null` en batalla rápida o si el profesor ya no está |
 | `host` | objeto \| null | solo en clase: `{ name, connected }` del profesor |
 | `config` | objeto | configuración (§20.2.7). `config.packs` describe cada planeta de `config.packIds` (`id, name, subject, emoji, colors, style, custom`) |
@@ -3137,6 +3221,8 @@ La fase `scoreboard` es la misma instantánea con otra `phase` (clasificación p
    │                host_end · el profesor no vuelve ─────────┘
    │   host_skip: question → siguiente question (o finished si era la última)
    │   host_pause / se cae el profesor: paused = true (misma fase, reloj parado)
+   │   pausa de más de 3 h (contadas desde que empezó): la partida termina (ended_by_host,
+   │   con informe) y la sala se cierra (room_closed, reason "idle")
    ▼
  sala vacía, el profesor se va antes de empezar, 30 min de espera sin actividad → cerrada
 ```
@@ -3224,14 +3310,17 @@ Reglas:
 - Planetas: los gratuitos + los que tengan **todos** los humanos de la sala. Dificultad: la del
   curso medio (`gradeToDifficulty`), y los segundos por pregunta, los de esa dificultad.
 - Trofeos al terminar según `TROPHY_DELTAS[nº de jugadores][puesto - 1]` (los bots cuentan como
-  jugadores); nunca se baja de 0. El resultado llega en `you.outcome.trophies`:
+  jugadores); nunca se baja de 0. Si la batalla termina **sin ninguna pregunta jugada** (los rivales
+  se fueron en la cuenta atrás) no hay trofeos para nadie que se quede: `delta: 0` (mismo objeto). El
+  resultado llega en `you.outcome.trophies`:
 
 ```json
 "trophies": {"delta":0,"total":0,"league":{"id":"bronce","name":"Bronce","icon":"🥉","color":"#cd7f32","min":0},"previousLeague":{"id":"bronce","name":"Bronce","icon":"🥉","color":"#cd7f32","min":0},"leagueChanged":false,"nextLeague":{"id":"plata","name":"Plata","icon":"🥈","color":"#c0c7d1","min":200,"missing":200},"progress":0}
 ```
 
 - **Abandonar** (`room_leave`, o no volver en `ROOM.reconnectGraceMs` = 45 s) cuenta como **último
-  puesto**: los trofeos se descuentan en ese momento y no hay recompensa. Si solo queda un jugador
+  puesto**: los trofeos se descuentan en ese momento y no hay recompensa. Si se van varios, el
+  segundo en irse queda penúltimo, etc., pero **abandonar nunca suma** trofeos (como mucho `0`). Si solo queda un jugador
   (humano o bot) la partida termina con `ended: "opponents_left"`; si solo quedan bots, la sala se cierra.
 - No hay revancha (`room_again` no vale): al terminar, `room_leave` y `queue_join` otra vez. La
   sala terminada se cierra sola a los 90 s.
@@ -3281,7 +3370,10 @@ Entrar con código (vale en minúsculas), marcarse listo y empezar:
 - Con la partida empezada no se puede entrar (`game_in_progress`), salvo quien ya estaba dentro
   (reconexión).
 - `room_kick` expulsa (`{"t":"room_kick","playerId":"p3"}`): el expulsado recibe `kicked` y
-  `room_left` con `reason: "kicked"` y no puede volver a esa sala (`banned`).
+  `room_left` con `reason: "kicked"` y no puede volver a esa sala (`banned`). En el modo clase
+  tampoco puede volver un invitado con ese nombre aunque abra otra pestaña (identidad nueva).
+- `host_lock` cierra la sala a gente nueva (`{"t":"host_lock","locked":true}`; `false` la vuelve a
+  abrir): ver §20.2.8.
 - `room_host` pasa el mando a otro jugador conectado (`{"t":"room_host","playerId":"p2"}`). Si el
   anfitrión se va o se le cae la conexión, el mando pasa **solo** al siguiente jugador conectado.
 - La sala se cierra cuando no queda ninguna persona. Si en plena partida queda un solo jugador,
@@ -3357,8 +3449,11 @@ Los alumnos entran con el código. Con cuenta: `{"t":"room_join","code":"…"}`.
 {"t":"room_join","code":"344GX","name":"Lucía"}
 ```
 
-- `name`: 2-16 caracteres, solo letras, números y espacios, sin palabras malsonantes (`bad_name`)
-  y único en la sala sin distinguir mayúsculas ni tildes (`name_taken`).
+- `name`: 2-16 caracteres, solo letras del alfabeto latino (con tildes, `ñ`, `ç`, `ü`...), números y
+  espacios, sin palabras malsonantes (`bad_name`; también con letras cirílicas, griegas o de otros alfabetos)
+  y único en la sala sin distinguir mayúsculas ni tildes (`name_taken`). Si un invitado lleva el
+  apodo de una cuenta y esa cuenta entra después, se renombra **al invitado** (`"Lucía (2)"`) y la
+  cuenta conserva su apodo.
 - Hasta 40 alumnos (`room_full`). Se puede entrar **con la partida empezada**: se juega desde la
   pregunta en curso.
 - No hay «listo»: `room_start` empieza en cuanto hay al menos un alumno. Sin comodines.
@@ -3385,7 +3480,8 @@ Los alumnos entran con el código. Con cuenta: `{"t":"room_join","code":"…"}`.
 | `host_pause` / `host_resume` | pausa / reanuda. En pausa nadie puede contestar (`paused`); al reanudar, todas las horas límite se desplazan lo que duró la pausa |
 | `host_skip` | descarta la pregunta abierta sin puntuarla y pasa a la siguiente |
 | `host_end` | termina ya: cuentan las preguntas jugadas; `results.ended: "ended_by_host"` |
-| `room_kick` | expulsa a un alumno (no puede volver con esa identidad) |
+| `room_kick` | expulsa a un alumno: no puede volver con esa identidad ni, como invitado, con ese nombre (`banned`). No se veta la IP (en un colegio todos comparten la misma) |
+| `host_lock` | `{"t":"host_lock","locked":true}` cierra la sala a gente nueva (`locked: false` la abre; por defecto `true`). Vale en cualquier fase. Con la sala cerrada, quien no tenía sitio recibe `room_locked`; quien ya estaba (se cayó, salió en plena partida o es un invitado que vuelve con su nombre) sí entra. `room.locked` lo refleja. También en sala privada |
 | `room_again` | tras terminar, otra partida con la misma sala y alumnos |
 | `room_leave` | cierra la clase |
 
@@ -3401,6 +3497,11 @@ sesión) recupera el mando y la partida sigue sola. Si no vuelve —o si sale co
 con alguna pregunta ya jugada la partida termina (`ended: "host_left"`), se guarda el informe y los
 alumnos ven el final; si aún no se había jugado nada, la sala se cierra (`room_closed` con
 `reason: "host_left"`).
+
+**Pausa larga**: una clase en pausa por el profesor (p. ej. durante el recreo) aguanta **3 horas**
+desde que se pausó. Si se pasa, o si el servidor se reinicia con la clase a medias, la partida
+termina como con `host_end` (`ended: "ended_by_host"`, se guardan el informe y las recompensas de
+lo jugado) y después llega `room_closed` (`reason: "idle"` o `"server_closing"`).
 
 Al terminar, el profesor recibe `you.reportId` y puede consultar el informe por REST (§20.2.13).
 Resultados con equipos:
@@ -3460,7 +3561,7 @@ juego online, §17). En plena partida, salir es abandonar: tu ficha queda con
 batalla rápida no). En espera o al terminar, simplemente desapareces de la lista.
 
 **Sala cerrada**: `{"t":"room_closed","code":"344GX","reason":"host_left"}`. `reason`: `host_left` (clase), `idle` (sin actividad:
-30 min en espera, 10 min terminada, 90 s en batalla rápida), `server_closing`, `error`.
+30 min en espera, 10 min terminada, 90 s en batalla rápida, 3 h en pausa en modo clase), `server_closing`, `error`.
 
 **Expulsado**: `{"t":"kicked","code":"P8EKK"}` (y después `room_left` con `reason: "kicked"`).
 Salir de una sala, que se cierre o ser expulsado **no cierra la conexión**: todo llega como
@@ -3512,6 +3613,7 @@ los demás.
 | `powerup` | `index`, `id` (`fifty`\|`double`\|`freeze`) | jugador con cuenta, sala con comodines | `powerup_result` |
 | `emote` 🧑‍🎓 | `i`, `kind?` (`emote`\|`phrase`; por defecto `emote`) | jugador, sala con emotes | `emote` a todos |
 | `host_next`, `host_pause`, `host_resume`, `host_skip`, `host_end` | — | profesor, partida en marcha | `room` |
+| `host_lock` | `locked?` (booleano; por defecto `true`) | anfitrión (clase o privada), cualquier fase | `room` (con `room.locked`) |
 | `invite_send` | `userId` | jugador de una sala privada en espera | `invite_sent` (+ `invite` al amigo) |
 | `invite_reply` | `inviteId`, `accept` | el invitado | `room` si acepta (+ `invite_result` a quien invitó) |
 
@@ -3546,7 +3648,7 @@ Formato de §20.1. `message` está en español para niños: se puede mostrar tal
 {"t":"error","code":"powerup_limit","message":"Solo puedes usar un comodín por pregunta.","re":"powerup"}
 {"t":"error","code":"paused","message":"La partida está en pausa.","re":"answer"}
 {"t":"error","code":"bad_name","message":"Ese nombre no vale. ¡Elige otro más simpático!","re":"room_join","details":{"field":"name"}}
-{"t":"error","code":"name_taken","message":"Ya hay alguien con ese nombre en la sala. Añade tu apellido o un número.","re":"room_join","details":{"field":"name"}}
+{"t":"error","code":"name_taken","message":"Ya hay alguien con ese nombre en la sala. Añade una inicial o un número.","re":"room_join","details":{"field":"name"}}
 {"t":"error","code":"banned","message":"El anfitrión te ha sacado de esta sala.","re":"room_join"}
 {"t":"error","code":"room_not_found","message":"No hay ninguna sala con ese código. Revisa que esté bien escrito.","re":"room_join"}
 {"t":"error","code":"not_host","message":"Solo el anfitrión puede hacer eso.","re":"host_next"}
@@ -3560,7 +3662,8 @@ Formato de §20.1. `message` está en español para niños: se puede mostrar tal
 | `room_full` | sala llena (8 en privada, 40 en clase, 4 en batalla) |
 | `game_in_progress` | la sala privada ya ha empezado; o intentas volver a una batalla que abandonaste |
 | `already_in_room` | ya estás en una partida en marcha (`details.code`); o el amigo invitado ya está en tu sala |
-| `banned` | el anfitrión te expulsó de esa sala |
+| `banned` | el anfitrión te expulsó de esa sala (en clase, también un invitado con el nombre del expulsado) |
+| `room_locked` | el anfitrión ha cerrado la sala a gente nueva (`host_lock`) y no tenías sitio en ella |
 | `guests_not_allowed` | un invitado intenta entrar en una sala que no es de clase |
 | `bad_name`, `name_taken` | nombre de invitado no válido / repetido (`details.field: "name"`) |
 | `not_host` | solo el anfitrión (o el profesor) puede hacerlo |
@@ -3583,7 +3686,7 @@ Formato de §20.1. `message` está en español para niños: se puede mostrar tal
 | `locked` | `packIds` incluye un planeta que el anfitrión no tiene |
 | `not_found` | `room_kick`/`room_host`/`invite_send` a alguien que no está |
 | `validation` | campo que falta o no válido (`details.field`) |
-| `rate_limited` | demasiadas salas (10/min), códigos (20/min), colas (20/min), invitaciones (12/min) o emotes (5/10 s) |
+| `rate_limited` | demasiadas salas (10/min), códigos (20/min por jugador o invitado, y 60 códigos **inexistentes** por minuto e IP; pasado ese cupo, ningún `room_join` desde esa IP vale durante el minuto), colas (20/min), invitaciones (12/min) o emotes (5/10 s). `details.retryAfterSeconds` |
 | `unauthorized` | un invitado envía un mensaje reservado a cuentas |
 
 #### 20.2.14 REST auxiliar: `/api/online`
@@ -3655,14 +3758,19 @@ la más reciente a la más antigua (`limit` 1-50; `nextBefore` para la página s
 ```
 
 `ended` puede ser además `abandoned` (batalla rápida de la que se fueron todos). `trophiesDelta`
-es 0 fuera de la batalla rápida.
+es 0 fuera de la batalla rápida. En las partidas del **modo clase**, los invitados (alumnos sin
+cuenta) aparecen en `ranking[]` con `name: "Invitado"` (`isGuest: true`): su nombre solo se guarda en
+el informe del profesor (§20.2.15), que se borra con él.
 
 **`GET /api/online/presence`** (con sesión): `{ "friends": [{ "id", "status" }] }` (§20.2.10).
 
 #### 20.2.15 REST: informes del modo clase (`/api/class-reports`)
 
 Solo para su autor (el profesor que creó la sala); cualquier otro recibe 404. Sin sesión, 401.
-Se guardan los 200 últimos de cada profesor.
+Se guardan los 200 últimos de cada profesor. Es el **único** sitio donde se guardan los nombres de
+los invitados: el historial de partidas (`online_matches`) los guarda como «Invitado». Borrar un
+informe (o la cuenta del profesor) borra esos nombres; al borrar la cuenta también desaparece el
+título de sus clases y las partidas de clase en las que no jugó nadie con cuenta.
 
 **`GET /api/class-reports?limit=20&before=<id>`**:
 
@@ -3754,7 +3862,8 @@ o `section` no válidos).
 Tiempos por defecto (`DEFAULT_TIMINGS` en `server/realtime/lib/timings.js`): `countdownMs` 3000,
 `quickCountdownMs` 5000, `revealMs` 6000, `scoreboardMs` 4000, `answerGraceMs` 500, `freezeMs` 10000,
 `matchmakingWaitMs` 8000, `reconnectGraceMs` 45000, `disconnectHoldMs` 6000, `classHostGraceMs`
-180000, `inviteTtlMs` 60000, `lobbyIdleMs` 30 min, `finishedLingerMs` 10 min, `quickLingerMs` 90 s.
+180000, `inviteTtlMs` 60000, `lobbyIdleMs` 30 min, `pausedIdleMs` 3 h (clase en pausa, desde que se
+pausó), `finishedLingerMs` 10 min, `quickLingerMs` 90 s.
 
 Para probar más deprisa:
 

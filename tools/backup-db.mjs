@@ -8,10 +8,14 @@
 //
 // Usa la API de copia en caliente de SQLite, así que se puede lanzar con el servidor ENCENDIDO y con
 // gente jugando: la copia es siempre coherente. (Copiar el archivo .db «a mano» con el servidor
-// encendido NO es seguro.) Al terminar comprueba la copia con PRAGMA integrity_check.
+// encendido NO es seguro.) Copia la base entera de una vez, dentro de una sola lectura: si la copiara
+// a trozos, cada escritura del servidor entre trozo y trozo la haría empezar de nuevo y, con una base
+// grande y gente jugando, no terminaría nunca. Se escribe primero en «<nombre>.db.partial» y solo
+// recibe su nombre definitivo después de pasar PRAGMA integrity_check, así que una copia cortada a
+// medias nunca se confunde con una buena (ni cuenta entre las que se conservan).
 // Sale con código 0 si todo ha ido bien y 1 si no.
 import Database from 'better-sqlite3';
-import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -20,6 +24,11 @@ import { DB_FILENAME } from '../server/db/index.js';
 
 const BACKUP_NAME = /^trivigalaxia-\d{8}-\d{6}\.db$/;
 const DEFAULT_KEEP = 14;
+const PARTIAL_SUFFIX = '.partial';
+// Archivos que SQLite puede dejar junto a una base de datos.
+const COMPANIONS = ['', '-journal', '-wal', '-shm'];
+// Páginas por paso de la copia: todas de una vez (better-sqlite3 lo limita a este máximo).
+const ALL_PAGES = 0x7fffffff;
 
 const pad = (n) => String(n).padStart(2, '0');
 /** 20261220-173005 (hora local del servidor). */
@@ -49,7 +58,7 @@ export function pruneBackups(dir, keep) {
   if (keep <= 0) return [];
   const old = readdirSync(dir).filter((name) => BACKUP_NAME.test(name)).sort().reverse().slice(keep);
   for (const name of old) {
-    for (const suffix of ['', '-wal', '-shm']) rmSync(join(dir, name + suffix), { force: true });
+    for (const suffix of COMPANIONS) rmSync(join(dir, name + suffix), { force: true });
   }
   return old;
 }
@@ -64,15 +73,23 @@ export async function backupDatabase({ dataDir, outDir = join(dataDir, 'backups'
   if (!existsSync(source)) throw new Error(`no existe la base de datos ${source} (¿DATA_DIR correcto?)`);
   mkdirSync(outDir, { recursive: true });
   const file = join(outDir, `trivigalaxia-${timestamp()}.db`);
-  // Solo lectura: la copia nunca puede estropear ni bloquear la base de datos que está en uso.
-  const db = new Database(source, { readonly: true, fileMustExist: true });
+  const partial = file + PARTIAL_SUFFIX;
+  let users;
   try {
-    db.pragma('busy_timeout = 5000');
-    await db.backup(file);
-  } finally {
-    db.close();
+    // Solo lectura: la copia nunca puede estropear ni bloquear la base de datos que está en uso.
+    const db = new Database(source, { readonly: true, fileMustExist: true });
+    try {
+      db.pragma('busy_timeout = 5000');
+      await db.backup(partial, { progress: () => ALL_PAGES });
+    } finally {
+      db.close();
+    }
+    users = verify(partial);
+    renameSync(partial, file);
+  } catch (err) {
+    for (const suffix of COMPANIONS) rmSync(partial + suffix, { force: true });
+    throw err;
   }
-  const users = verify(file);
   return { file, bytes: statSync(file).size, users, removed: pruneBackups(outDir, keep) };
 }
 

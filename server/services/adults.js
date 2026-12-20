@@ -27,18 +27,24 @@ export const ADULT_RULES = Object.freeze({
   pinMaxFails: 5,
   pinLockMs: 900_000,          // primer bloqueo; cada bloqueo seguido dura el doble
   pinLockMaxMs: 86_400_000,
+  resetMaxFails: 5,            // códigos de recuperación equivocados en /pin/reset por ventana (contador propio)
+  resetWindowMs: 3_600_000,
   breakMin: 15,                // aviso de descanso: 0 = desactivado, o entre 15 y 120 minutos
   breakMax: 120,
 });
 
 const PIN_KEY = 'adults:pin';
+const RESET_KEY = 'adults:reset';
+// Fecha (ms) del último PIN restablecido con el código de recuperación. El niño ve ese código al
+// registrarse: si lo usa para cambiar el PIN, el adulto lo ve en la entrada de la zona (status.pinResetAt).
+const PIN_RESET_AT_KEY = 'adults:pin-reset-at';
 const PIN_REGEX = /^\d{4}$/;
 const TOKEN_REGEX = /^[A-Za-z0-9_-]{43}$/;
 const HISTORY_DAYS = 14;
 const PERMISSION_TEXTS = {
   all: { name: 'Todo permitido', description: 'Puede jugar batallas rápidas contra otros jugadores y entrar en salas con código.' },
   'private-only': { name: 'Solo salas con código', description: 'Solo puede jugar con quien le dé un código de sala (familia, amigos, clase).' },
-  off: { name: 'Sin juego online', description: 'Solo puede jugar a los modos individuales.' },
+  off: { name: 'Sin juego online', description: 'Solo puede jugar a los modos individuales y no recibe solicitudes de amistad nuevas.' },
 };
 
 const hashToken = (token) => createHash('sha256').update(token).digest('hex');
@@ -203,6 +209,29 @@ export default function createAdultsService(ctx) {
 
   const clearPinAttempts = (userId) => users().deleteData(userId, PIN_KEY);
 
+  /**
+   * Como countPinAttempt, pero para el código de recuperación de /pin/reset y con su PROPIO contador:
+   * si compartiera el del PIN, bastaría con fallar el PIN a propósito para que el adulto que SÍ tiene
+   * el código tampoco pudiera ponerlo nuevo. Cuenta ANTES de comprobar. 5 fallos por hora.
+   * @returns {{ attemptsLeft: number, lockedUntil: number }} estado si este intento resulta ser un fallo
+   */
+  function countResetAttempt(userId) {
+    return ctx.tx(() => {
+      const now = ctx.now();
+      let state = users().getData(userId, RESET_KEY, null);
+      if (!state || !(state.windowEnd > now)) state = { fails: 0, windowEnd: now + ADULT_RULES.resetWindowMs };
+      if (state.fails >= ADULT_RULES.resetMaxFails) throw resetLocked(state.windowEnd);
+      state.fails++;
+      users().setData(userId, RESET_KEY, state);
+      const attemptsLeft = ADULT_RULES.resetMaxFails - state.fails;
+      return { attemptsLeft, lockedUntil: attemptsLeft > 0 ? 0 : state.windowEnd };
+    });
+  }
+
+  const resetLocked = (lockedUntil) => errors.rateLimited('Demasiados códigos de recuperación equivocados. Inténtalo más tarde.', {
+    field: 'recoveryCode', reason: 'reset_locked', lockedUntil: toIso(lockedUntil), retryAfterSeconds: seconds(lockedUntil - ctx.now()),
+  });
+
   /** Lanza el error que toca tras un intento fallido (bloqueado, o «te quedan N intentos»). */
   function pinFailure(attempt, message, field, reason) {
     if (attempt.attemptsLeft <= 0) return pinLocked(attempt.lockedUntil);
@@ -281,17 +310,21 @@ export default function createAdultsService(ctx) {
 
   /**
    * PIN olvidado: puerta parental + código de recuperación de la cuenta → PIN nuevo y sesión de adulto.
-   * Los fallos cuentan igual que los del PIN (mismo bloqueo).
+   * Funciona aunque el PIN esté bloqueado por fallos: los códigos equivocados tienen su propio límite
+   * (countResetAttempt), y acertar borra ese contador y el del PIN.
    */
   async function resetPin(user, sessionHash, { gateToken, recoveryCode, pin }) {
     parsePin(pin);
     const gateHash = requireGateToken(user.id, gateToken);
-    const attempt = countPinAttempt(user.id);
+    const attempt = countResetAttempt(user.id);
     if (!(await ctx.auth.verifyRecoveryCode(user.id, recoveryCode))) {
-      throw pinFailure(attempt, 'Ese código de recuperación no es correcto.', 'recoveryCode', 'wrong_code');
+      if (attempt.attemptsLeft <= 0) throw resetLocked(attempt.lockedUntil);
+      throw errors.validation('Ese código de recuperación no es correcto.', { field: 'recoveryCode', reason: 'wrong_code', attemptsLeft: attempt.attemptsLeft });
     }
     await ctx.auth.setAdultPin(user.id, pin);
     gateTokens.delete(gateHash);
+    users().deleteData(user.id, RESET_KEY);
+    users().setData(user.id, PIN_RESET_AT_KEY, ctx.now());
     clearPinAttempts(user.id);
     forgetSessions(user.id);
     return openSession(user.id, sessionHash);
@@ -308,7 +341,11 @@ export default function createAdultsService(ctx) {
     return { ok: true };
   }
 
-  /** Estado para pintar la entrada: ¿hay PIN?, ¿está bloqueado?, ¿sigue abierta la sesión de adulto? */
+  /**
+   * Estado para pintar la entrada: ¿hay PIN?, ¿está bloqueado?, ¿sigue abierta la sesión de adulto?,
+   * ¿cuándo se cambió el PIN por última vez con el código de recuperación? (no se borra al cambiar el
+   * PIN desde dentro: si fue el niño quien lo restableció, también podría cambiarlo después).
+   */
   function status(user, sessionHash, token) {
     const lockedUntil = pinState(user.id).lockedUntil;
     let session = null;
@@ -320,6 +357,7 @@ export default function createAdultsService(ctx) {
     return {
       hasPin: user.hasAdultPin,
       pinLockedUntil: lockedUntil > ctx.now() ? toIso(lockedUntil) : null,
+      pinResetAt: toIso(users().getData(user.id, PIN_RESET_AT_KEY, null)),
       unlocked: session !== null,
       expiresAt: session ? toIso(session.expiresAt) : null,
       expiresInSeconds: session ? seconds(session.expiresAt - ctx.now()) : 0,

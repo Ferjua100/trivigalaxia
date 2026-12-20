@@ -12,7 +12,17 @@ export const SOLO_RULES = Object.freeze({
   survivalStepEvery: 5,          // supervivencia: la dificultad sube cada 5 aciertos
   reviewCoinsPerCorrect: 1,      // repaso: «da XP pero pocas monedas»
   minAnswersForCompletionXp: 5,  // sin esto, crear y terminar partidas vacías regalaría XP
-  perfectMinAnswers: 8,          // partida perfecta = sin fallos con al menos 8 preguntas (ECONOMY.coinsPerfectGame)
+  // Solo las N primeras partidas individuales que cuentan cada día dan la XP de «partida terminada»:
+  // 5 respuestas falladas a propósito + «Terminar» no pueden convertirse en XP (y niveles, monedas,
+  // gemas, cofres) sin límite. La XP por acierto no tiene este tope.
+  completionXpGamesPerDay: 20,
+  // Contrarreloj y supervivencia no tienen nº de preguntas: tras estas respuestas la partida se da
+  // por TERMINADA (no abandonada). Acota el estado que se copia y guarda en cada jugada, y el resumen.
+  maxEndlessAnswers: 200,
+  // Lo que una sola partida individual puede sumar a la clasificación semanal (la puntuación que se
+  // enseña no cambia). Una partida de 10-12 preguntas perfecta y rapidísima ronda los 5000 puntos.
+  maxWeeklyPointsPerGame: 10_000,
+  perfectMinAnswers: 8,         // partida perfecta = sin fallos con al menos 8 preguntas (ECONOMY.coinsPerfectGame)
   dailyDifficulties: Object.freeze([1, 1, 1, 1, 2, 2, 2, 3, 3, 3]), // reto diario: de fácil a difícil
   maxPacksPerGame: 60,
 });

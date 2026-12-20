@@ -53,7 +53,7 @@ cierra ordenadamente (WebSockets con código 1001 → tareas de cierre de las á
 sale con código 0.
 
 Orden de middlewares: cabeceras de seguridad + CSP → `GET /healthz` → compression → `/api`
-(JSON máx. 100 kB, límite por IP, comprobación de Origin, `Cache-Control: no-store`, routers) →
+(JSON máx. 100 kB, límite global —por usuario con sesión, por IP sin ella—, comprobación de Origin, `Cache-Control: no-store`, routers) →
 `/shared` → `public/` → *fallback* de la SPA (`index.html` para rutas sin extensión) → 404 →
 manejador central de errores (formato `{ error: { code, message, details? } }`, nunca trazas).
 
@@ -65,7 +65,7 @@ Cada clave se toma de `options` de `createServer` → variable de entorno → va
 |---|---|---|
 | `PORT` | `3000` | `0` = puerto libre |
 | `HOST` | `0.0.0.0` | |
-| `DATA_DIR` | `<raíz>/data` | carpeta del SQLite (`trivigalaxia.db`); `':memory:'` para BD en memoria |
+| `DATA_DIR` | `<raíz>/data` | carpeta del SQLite (`trivigalaxia.db`); `':memory:'` para BD en memoria. Si al arrancar hay un `restaurar.db` sano, pasa a ser la base (la anterior se aparta como `trivigalaxia-antes-de-restaurar-<fecha>.db`; uno roto se renombra a `restaurar.db.no-valida`). Ver docs/DEPLOY.md §9.1 |
 | `CONTENT_DIR` | `<raíz>/content` | manifiesto + `packs/` |
 | `PUBLIC_DIR`, `SHARED_DIR` | `public/`, `shared/` | |
 | `NODE_ENV` | `development` | `production` activa cookie `Secure`, caché larga de fuentes/imágenes y carga estricta |
@@ -74,7 +74,7 @@ Cada clave se toma de `options` de `createServer` → variable de entorno → va
 | `ADMIN_USERS` | vacío | apodos separados por comas |
 | `ALLOWED_ORIGINS` | vacío | orígenes extra admitidos (`https://otro.ejemplo`), además del propio host |
 | `RATE_LIMITS` | `true` | `false` desactiva todos los límites (los tests lo hacen por defecto) |
-| `RATE_LIMIT_RULES` | ver `DEFAULT_RATE_LIMIT_RULES` | solo por `options`; se mezcla con los valores por defecto |
+| `RATE_LIMIT_RULES` | ver `DEFAULT_RATE_LIMIT_RULES` | por `options` (regla entera) o, solo el máximo, por entorno: `RATE_LIMIT_<NOMBRE>` (`apiIp` → `RATE_LIMIT_API_IP`); se mezcla con los valores por defecto |
 | `SCRYPT_COST` | `16384` | parámetro N |
 | `LOG_LEVEL` | `info` (`silent` en test) | `debug`/`info`/`warn`/`error`/`silent` |
 | `COOKIE_SECURE` | `true` en producción | |
@@ -164,6 +164,11 @@ export default function register(ctx) {
 límite global por IP, comprobación de Origin en métodos que modifican y `Cache-Control: no-store`.
 Los errores se **lanzan** (`throw errors.notFound('...')`); el manejador central los convierte al
 formato de la SPEC. En manejadores `async` usa `asyncHandler` (Express 4 no captura promesas).
+Los errores de Express, `send` o zlib que son culpa de la petición (`status` 4xx, `URIError`, `Z_*`:
+URL mal codificada, `..` o byte nulo en `/shared`, gzip roto) salen como `404 not_found` (403 y 404)
+o `400 validation` (el resto) y solo se registran con nivel `debug`; un 500 es siempre un fallo nuestro.
+En los límites por apodo cuenta el intento ANTES del `await` que lo comprueba (`ctx.limiter.hit`, no
+`peek` + `hit` después): si no, una ráfaga de peticiones a la vez se salta el límite.
 
 ### 4.3 Avisos de `GET /api/me` — `ctx.registry.addMeNotice(key, fn)`
 
@@ -337,7 +342,7 @@ streakShieldMonth, createdAt, lastSeenAt }`.
 | `getWallet(id)` | `{ coins, gems, xp, level, xpInLevel, xpToNext, trophies }` |
 | `toPublic(user)` | perfil visible por otros: `{ id, username, level, equipped, trophies, league }` |
 | `toMe(user)` | vista completa de `GET /api/me → user` |
-| `isAdmin(user)` | apodo en `ADMIN_USERS` |
+| `isAdmin(user)` | apodo en `ADMIN_USERS` (los que aún no tienen cuenta están reservados: `usernameAvailability` los da como `taken`; `create` no lo mira, para las altas desde el servidor) |
 | `getData(id, key, fallback)`, `setData(id, key, value)`, `deleteData(id, key)` | almacén JSON por usuario (`user_kv`); usa un prefijo de tu área en la clave |
 | `getAuthByUsername`, `getAuthById`, `setPasswordHash`, `setRecoveryHash`, `setAdultPinHash` | bajo nivel (hashes); usa mejor `ctx.auth.*` (§8) |
 | `remove(id)` | borra la cuenta y todo lo suyo (cascada) |
@@ -453,7 +458,8 @@ const result = questions.checkAnswer(picked[0], key, answer);         // { corre
   de proveedor (`custom:…`) solo cuenta contadores y emite el evento.
 - `recordGame({ userId, mode, online, packIds, difficulty, correct, total, score, maxStreak, perfect,
   place, players, won, coins, xp, durationMs, meta, weeklyPoints })` → `{ gameId, weeklyPoints, rewards }`.
-  Inserta en `game_history`, suma a `leaderboard_weekly` (`weeklyPoints`, por defecto `score`),
+  Inserta en `game_history`, suma a `leaderboard_weekly` (`weeklyPoints`, por defecto `score`; las
+  partidas individuales pasan `min(score, SOLO_RULES.maxWeeklyPointsPerGame)`),
   contadores, y emite `game_end`. **No da monedas ni XP** (hazlo antes con `rewards.grant` y pasa
   las cantidades para el historial).
 - Contadores (`user_counters`): `incrCounter(id, key, by)`, `maxCounter(id, key, value)`,
@@ -471,7 +477,9 @@ repaso, clasificación semanal, misiones y logros.
 
 - Middlewares: `requireAuth` (401 si no hay sesión; deja `req.user`, `req.session`, `req.loginDay`
   y aplica el límite global por usuario), `optionalAuth` (`req.user` puede ser `null`),
-  `requireAdmin`, `checkOrigin` (ya aplicado a todo `/api`).
+  `requireAdmin`, `checkOrigin` y `limitApi` (los dos ya aplicados a todo `/api`). `limitApi` carga
+  la sesión y cuenta cada petición UNA vez: con sesión, en el límite por usuario (`apiUser`); sin
+  ella, en el de la IP (`apiIp`). Así un colegio detrás de una sola IP no se bloquea entre sí.
 - Sesión: cookie `tg_session` (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` en producción) con un
   token aleatorio de 32 bytes; en la BD solo se guarda su SHA-256. Caducidad deslizante de
   `SESSION_DAYS` (se renueva como mucho una vez por hora).
@@ -480,7 +488,8 @@ repaso, clasificación semanal, misiones y logros.
   `destroy(token)`, `destroyAllForUser(userId)`,
   `destroyOthers(userId, keepTokenHash)`, `tokenFromCookieHeader(header)`,
   `onRevoke(fn({ tokenHash?, userId?, exceptTokenHash? }))` (avisa cuando se cierran sesiones a
-  propósito; la pasarela lo usa para cortar sus WebSockets).
+  propósito; la pasarela lo usa para cortar sus WebSockets), `exists(tokenHash)` (¿sigue la fila en
+  la BD? la pasarela lo mira en cada latido).
 - Secretos (scrypt con sal, comparación en tiempo constante; todas `async`):
   `verifyPassword(userId, password)`, `setPassword(userId, password)`, `parsePassword(value, nombre, field)`
   (valida longitud), `newRecoveryCode(userId)` → código nuevo en claro (el anterior deja de valer),
@@ -504,7 +513,8 @@ repaso, clasificación semanal, misiones y logros.
   se muestra al niño en el mensaje: ponlo en español.
 - `rateLimit.js` (`ctx.limiter`): `consume(bucket, key, { windowMs, max }, mensaje?)` lanza
   `rate_limited` (con `details.retryAfterSeconds` y cabecera `Retry-After`), `hit(...)` devuelve
-  `{ allowed, remaining, retryAfterMs }`, `reset(bucket, key)`,
+  `{ allowed, remaining, retryAfterMs }`, `refund(bucket, key)` (descuenta un intento ya contado; el
+  login lo usa para que entrar bien no gaste el cupo de la IP), `reset(bucket, key)`,
   `middleware({ name, windowMs, max, by: 'ip'|'user'|fn, message })`. Ventana fija, en memoria.
   Con `RATE_LIMITS=false` todo se permite.
 - `rng.js`: `createRng(seed?)` → función `rng()` ∈ [0, 1) con `rng.int(min, max)`, `rng.chance(p)`,
@@ -513,8 +523,14 @@ repaso, clasificación semanal, misiones y logros.
 - `dates.js`: `gameDay(ms)`, `addDays(day, n)`, `dayDiff(a, b)`, `isoWeek(day)`, `gameWeek(ms)`,
   `weekStart(day)`, `weekdayOf(day)` (1 = lunes … 7 = domingo), `monthOf(day)`,
   `msUntilNextGameDay(ms)`, `toIso(ms)`, `isDay(x)`, `computeStreak(...)`, `shieldAvailable(...)`.
-- `profanity.js`: `containsProfanity(texto)`, `findProfanity(texto)`, `normalizeUsername(apodo)`.
-  Úsalo en cualquier texto libre que vean otros niños (nombres de sala, paquetes propios...).
+- `profanity.js`: `containsProfanity(texto)`, `findProfanity(texto)`, `findSplitProfanity(palabras)`,
+  `normalizeUsername(apodo)`. `findProfanity` también lee letras tapadas con `*` («p*ta»);
+  `findSplitProfanity` busca palabrotas partidas entre dos palabras seguidas («mi erda») y es la
+  que usan los paquetes propios, que miran las frases palabra a palabra (`findBadWord`).
+  Úsalo en cualquier texto libre que vean otros niños (nombres de sala, paquetes propios...). Lee como
+  latinas las letras disfrazadas (ancho completo, negritas matemáticas, gemelas cirílicas y griegas),
+  pero en los NOMBRES limita además el alfabeto al latino (como `ACCOUNT.usernameRegex` o
+  `parseGuestName`): ninguna lista de gemelas es completa.
 - `recoveryCode.js`, `logger.js`, `http.js` (`asyncHandler`).
 
 ## 10. Pasarela WebSocket (`ctx.gateway`)
@@ -526,6 +542,8 @@ de `server/realtime/*.js`. Protocolo base documentado en `docs/API.md §WebSocke
   (identidad nueva) / `?guest=<token de 32 hex>` (recupera la misma identidad para reconectar).
   `?guest` fuerza invitado aunque haya sesión. Sin sesión ni `guest` → 401. Origin distinto → 403.
 - `Connection`: `{ id, userId, user, guest, isGuest, sessionHash, key, ip, data, send(msg), close(code, reason), open }`.
+  `ip` sale con el mismo criterio que `req.ip` de Express según `TRUST_PROXY` (con `1`, el último
+  salto de `X-Forwarded-For`, el que añade el proxy; nunca el primero, que lo escribe el cliente).
   `key` (`'u<id>'` o `'g_<hash>'`) es la identidad estable para salas y reconexión. `user` es el
   perfil público **al conectar** (pide datos frescos con `users.getById(conn.userId)`). `data` es
   un objeto libre para los módulos.
@@ -546,7 +564,9 @@ de `server/realtime/*.js`. Protocolo base documentado en `docs/API.md §WebSocke
   `KICKED` 4002 (libre para los módulos).
 - Cuando una sesión se cierra por HTTP (salir, cambiar la contraseña, recuperar la cuenta), la
   pasarela corta los WebSockets abiertos con esa sesión (`KICKED`, motivo `session_closed`); los de
-  invitados no dependen de ninguna sesión. Al borrar una cuenta los corta `services/accountData`
+  invitados no dependen de ninguna sesión. Además, en cada latido comprueba que la sesión de cada
+  conexión sigue en la BD: así también se cortan las borradas desde fuera del servidor
+  (`tools/reset-password.mjs`) o al caducar. Al borrar una cuenta los corta `services/accountData`
   (motivo `account_deleted`). La pasarela no cuenta el día de entrada.
 
 ## 11. Base de datos
@@ -584,7 +604,7 @@ están creadas para el área indicada, que es quien define cómo se usan.
 |---|---|---|---|
 | `adventure_progress` | `(user_id, pack_id, level)` | `stars` 0-3 (mejor marca), `best_score`, `best_correct`, `attempts`, `first_cleared_at`, `updated_at` | partidas individuales (la base la **lee** para estrellas totales y `GET /api/packs`) |
 | `game_history` | `id` | una fila por jugador y partida terminada: `mode`, `online`, `pack_ids` JSON, `difficulty`, `correct`, `total`, `score`, `max_streak`, `perfect`, `place`, `players`, `won`, `coins`, `xp`, `duration_ms`, `meta` JSON, `day`, `finished_at` | base (`activity.recordGame`) |
-| `solo_games` | `user_id` | partida individual en curso (una por usuario): `game_id`, `mode`, `state` JSON (incluye las claves de corrección: nunca al cliente), `created_at`, `updated_at`, `expires_at` | partidas individuales |
+| `solo_games` | `user_id` | partida individual en curso (una por usuario): `game_id`, `mode`, `state` JSON (incluye las claves de corrección: nunca al cliente; se reescribe entero en cada jugada, por eso contrarreloj y supervivencia terminan solas a las `SOLO_RULES.maxEndlessAnswers` = 200 respuestas), `created_at`, `updated_at`, `expires_at` | partidas individuales |
 | `answer_stats` | `(user_id, pack_id, difficulty, day)` | `answers`, `correct`, `total_ms` | base (`activity.recordAnswer`); las estadísticas la leen |
 | `seen_questions` | `(user_id, question_id)` | `seen_at`; recortada a las 600 más recientes | base (`questions.markSeen`) |
 | `wrong_answers` | `(user_id, question_id)` | repaso: `pack_id`, `difficulty`, `wrong_count`, `correct_streak`, `last_wrong_at`, `updated_at` | base (`activity.recordAnswer`) |
@@ -610,7 +630,8 @@ Las clasificaciones de nivel y trofeos salen de `users` (índices `idx_users_xp`
 
 | Tabla | Clave | Contenido | Quién |
 |---|---|---|---|
-| `friends` | `(user_a, user_b)` con `user_a < user_b` | una fila por pareja: `requested_by`, `status` (`pending`/`accepted`), `created_at`, `accepted_at` | amigos |
+| `friends` | `(user_a, user_b)` con `user_a < user_b` | una fila por pareja: `requested_by`, `status` (`pending`/`accepted`/`hidden`: solicitud silenciada, solo la ve quien la envió), `created_at`, `accepted_at`. Para saber si son amigos filtra siempre por `status = 'accepted'` | amigos |
+| `friend_blocks` | `(user_id, other_id)` | migración `100_friend_blocks`: `user_id` silencia las solicitudes de `other_id`; `kind` `rejected` (30 días desde `created_at`) o `blocked` (para siempre; además no le sale en la búsqueda). La exportación de datos solo incluye las filas propias (`user_id`) | amigos |
 
 ### Paquetes propios
 
@@ -623,7 +644,7 @@ Las clasificaciones de nivel y trofeos salen de `users` (índices `idx_users_xp`
 
 | Tabla | Clave | Contenido | Quién |
 |---|---|---|---|
-| `online_matches` | `id` | `mode` quick/private/class, `room_code`, `host_user_id`, `pack_ids` JSON, `difficulty`, `question_count`, `player_count`, `config` JSON, `summary` JSON, `started_at`, `finished_at` | tiempo real |
+| `online_matches` | `id` | `mode` quick/private/class, `room_code`, `host_user_id`, `pack_ids` JSON, `difficulty`, `question_count`, `player_count`, `config` JSON, `summary` JSON (en clase, los invitados van como «Invitado»: su nombre solo se guarda en `class_reports`; migración `300_class_guest_names`), `started_at`, `finished_at` | tiempo real |
 | `online_match_players` | `(match_id, user_id)` | `place`, `score`, `correct`, `team`, `trophies_delta` | tiempo real |
 | `class_reports` | `id` | informes del modo clase: `host_user_id`, `room_code`, `title`, `pack_ids` JSON, `player_count`, `question_count`, `report` JSON, `created_at` | tiempo real |
 
@@ -759,7 +780,7 @@ Puntos en los que un área avisa a otra. Todos son opcionales (`ctx.services.x?.
 | `services/presence.init` | `services.friends.setPresenceProvider` | la lista de amigos enseña quién está conectado |
 | `services/customPacks` | `services.questions` (proveedor `custom`) y `realtime/lib/config` | los paquetes propios solo se sirven a su autor y solo en salas privadas o de clase |
 | `services/adults.learning` | `services.stats.forUser` | el resumen para las familias usa las mismas estadísticas que `/api/stats` (`source: "stats"`) |
-| `realtime/lib/results` | `rewards.grant`, `trophies.applyBattleResult`, `activity.recordGame` | el final de una partida online mete en `you.outcome.rewards` los premios, los logros, las misiones y lo que desbloquee la liga |
+| `realtime/lib/results` | `rewards.grant`, `trophies.applyBattleResult`, `activity.recordGame` | el final de una partida online mete en `you.outcome.rewards` los premios, los logros, las misiones y lo que desbloquee la liga. Sin ninguna pregunta jugada no se llama a `applyBattleResult` (trofeos sin cambios); los abandonos usan `applyBattleResult(id, { players, place, gain: false })`, que nunca suma |
 
 El recorrido completo que ejercita todas estas costuras está en `tests/journey-kit.js` y lo ejecutan
 `tests/integration/journey-*.test.js`:

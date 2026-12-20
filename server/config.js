@@ -19,18 +19,37 @@ function parseTrustProxy(value) {
   return /^\d+$/.test(value) ? Number(value) : value;
 }
 
-/** Límites de frecuencia (ventana en ms, máximo de intentos). Se pueden ajustar con options.RATE_LIMIT_RULES. */
+/**
+ * Límites de frecuencia (ventana en ms, máximo de intentos). Se pueden ajustar con options.RATE_LIMIT_RULES
+ * o, solo el máximo, con variables de entorno RATE_LIMIT_<NOMBRE> (apiIp → RATE_LIMIT_API_IP).
+ */
 export const DEFAULT_RATE_LIMIT_RULES = {
-  apiIp: { windowMs: 60_000, max: 3000 },       // global por IP (un colegio entero puede compartir IP)
+  apiIp: { windowMs: 60_000, max: 3000 },       // global por IP, solo peticiones SIN sesión (con sesión cuenta apiUser)
   apiUser: { windowMs: 60_000, max: 300 },      // global por usuario
   registerIp: { windowMs: 3_600_000, max: 60 }, // registros por IP (una clase registrándose a la vez)
-  loginIp: { windowMs: 300_000, max: 100 },     // intentos de login por IP
-  loginUser: { windowMs: 600_000, max: 8 },     // fallos de login por apodo
+  loginIp: { windowMs: 300_000, max: 100 },     // intentos de login FALLIDOS por IP (acertar no cuenta)
+  loginUser: { windowMs: 600_000, max: 8 },     // intentos de login por apodo desde una misma IP (acertar los borra)
+  loginUserAll: { windowMs: 600_000, max: 50 }, // intentos de login por apodo desde todas las IP juntas
   recoverIp: { windowMs: 3_600_000, max: 30 },  // intentos de recuperación por IP
-  recoverUser: { windowMs: 3_600_000, max: 5 }, // fallos de recuperación por apodo
+  recoverUser: { windowMs: 3_600_000, max: 5 }, // intentos de recuperación por apodo desde una misma IP (acertar los borra)
+  recoverUserAll: { windowMs: 3_600_000, max: 25 }, // intentos de recuperación por apodo desde todas las IP juntas
   availableIp: { windowMs: 60_000, max: 60 },   // comprobaciones de apodo por IP
   passwordUser: { windowMs: 3_600_000, max: 10 }, // cambios de contraseña por usuario
 };
+
+/** Variable de entorno que ajusta el máximo de una regla: apiIp → RATE_LIMIT_API_IP. */
+export const rateLimitEnvName = (rule) => `RATE_LIMIT_${rule.replace(/[A-Z]/g, (c) => `_${c}`).toUpperCase()}`;
+
+/** Máximos de los límites de frecuencia que vienen del entorno (enteros > 0; lo demás se ignora). */
+function rateLimitRulesFromEnv(env) {
+  const out = {};
+  for (const [rule, value] of Object.entries(DEFAULT_RATE_LIMIT_RULES)) {
+    const raw = env[rateLimitEnvName(rule)];
+    const max = /^\s*\d+\s*$/.test(raw ?? '') ? Number.parseInt(raw, 10) : 0;
+    if (max > 0) out[rule] = { ...value, max };
+  }
+  return out;
+}
 
 /**
  * @typedef {object} Config
@@ -85,7 +104,7 @@ export function loadConfig(options = {}, env = process.env) {
     ADMIN_USERS: toList(pick('ADMIN_USERS', '')),
     ALLOWED_ORIGINS: toList(pick('ALLOWED_ORIGINS', '')).map((o) => o.replace(/\/+$/, '').toLowerCase()),
     RATE_LIMITS: toBool(rateLimits),
-    RATE_LIMIT_RULES: { ...DEFAULT_RATE_LIMIT_RULES, ...(options.RATE_LIMIT_RULES ?? {}) },
+    RATE_LIMIT_RULES: { ...DEFAULT_RATE_LIMIT_RULES, ...rateLimitRulesFromEnv(env), ...(options.RATE_LIMIT_RULES ?? {}) },
     SCRYPT_COST: toInt(pick('SCRYPT_COST', 16384), 16384),
     LOG_LEVEL: pick('LOG_LEVEL', NODE_ENV === 'test' ? 'silent' : 'info'),
     COOKIE_SECURE: toBool(cookieSecure),

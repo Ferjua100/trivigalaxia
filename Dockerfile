@@ -46,8 +46,9 @@ VOLUME ["/data"]
 EXPOSE 3000
 
 # El servidor NUNCA se ejecuta como root. El contenedor arranca como root solo para que el script de
-# entrada pueda dar la carpeta /data al usuario «node» (Fly.io, Railway y otros montan los discos
-# como propiedad de root) y, acto seguido, suelta los privilegios con setpriv. Si prefieres que el
+# entrada pueda dar la carpeta /data y lo que hay dentro al usuario «node» (Fly.io, Railway y otros
+# montan los discos como propiedad de root, y lo que se copia desde sus consolas también es de root)
+# y, acto seguido, suelta los privilegios con setpriv. Si prefieres que el
 # contenedor arranque ya sin root (`docker run --user node`, `runAsNonRoot` en Kubernetes), también
 # funciona: en ese caso el script no toca nada y /data debe poder escribirlo ese usuario.
 ENTRYPOINT ["/app/tools/docker-entrypoint.sh"]

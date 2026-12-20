@@ -184,6 +184,7 @@ export function createSoloEngine(ctx) {
 
   function isOver(state) {
     if (state.total !== null && state.index >= state.total) return true;
+    if (state.total === null && state.index >= SOLO_RULES.maxEndlessAnswers) return true; // modos sin fin: tope
     if (state.lives !== null && state.lives <= 0) return true;
     return clockExpired(state);
   }

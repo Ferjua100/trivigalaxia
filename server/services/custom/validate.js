@@ -3,7 +3,7 @@
 // Funciones puras: no tocan la base de datos. Devuelven { ok, value } o { ok: false, errors } para
 // que la importación pueda informar fila a fila sin lanzar.
 import { LIMITS as OFFICIAL_LIMITS } from '../../../tools/validate-packs.mjs';
-import { findProfanity } from '../../lib/profanity.js';
+import { findProfanity, findSplitProfanity } from '../../lib/profanity.js';
 
 export const CUSTOM_LIMITS = Object.freeze({
   maxPacks: 20,
@@ -53,7 +53,8 @@ export function cleanText(value) {
 /**
  * Palabra malsonante dentro de una FRASE, o null. lib/profanity.js está pensado para apodos (junta
  * todo el texto), y en una frase eso inventa palabrotas entre palabras («es exótico», «vaca
- * garrapata»): aquí se mira palabra a palabra. Las letras sueltas seguidas («p u t a») se juntan.
+ * garrapata»): aquí se mira palabra a palabra. Las letras sueltas seguidas («p u t a») se juntan, y
+ * las palabrotas partidas entre dos palabras («mi erda», «pu.ta») se buscan con findSplitProfanity.
  * @param {string} text
  * @returns {string|null}
  */
@@ -72,7 +73,8 @@ export function findBadWord(text) {
     const hit = findProfanity(word);
     if (hit) return hit;
   }
-  return null;
+  // Palabrotas partidas por un espacio o un signo («mi erda», «pu.ta»). Las cuentas cortan la secuencia.
+  return findSplitProfanity(words.map((word) => (ARITHMETIC.test(word) ? '' : word)));
 }
 
 /** Valida un texto libre. Devuelve { value } o { error }. */

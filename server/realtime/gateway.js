@@ -16,6 +16,7 @@
 //   - Errores: { t: 'error', code, message, re: '<tipo del mensaje que falló>', rid? }.
 import { createHash, randomBytes } from 'node:crypto';
 import { WebSocketServer } from 'ws';
+import proxyaddr from 'proxy-addr'; // viene con express 4 (es lo que usa req.ip)
 import { AppError, errors, toErrorResponse } from '../lib/errors.js';
 import { isOriginAllowed, requestHost } from '../auth/middleware.js';
 
@@ -33,6 +34,18 @@ const MAX_CONNECTIONS_PER_IP = 400;       // un colegio entero puede salir por l
 const MESSAGE_RATE = { windowMs: 5_000, max: 60 };
 const MAX_BUFFERED_BYTES = 1_000_000;     // cliente que no lee: se corta
 const GUEST_TOKEN_REGEX = /^[a-f0-9]{32}$/;
+
+/**
+ * Igual que el ajuste 'trust proxy' de Express (express/lib/utils.js, compileTrust): la IP del cliente
+ * se saca con el MISMO criterio en HTTP y en el WebSocket. Con TRUST_PROXY=1 cuenta el último salto de
+ * X-Forwarded-For (el que añade el proxy), no el primero, que lo escribe el propio cliente.
+ */
+export function compileTrust(value) {
+  if (typeof value === 'function') return value;
+  if (value === true) return () => true;
+  if (typeof value === 'number') return (addr, i) => i < value;
+  return proxyaddr.compile(typeof value === 'string' ? value.split(',').map((part) => part.trim()) : value || []);
+}
 
 const guestIdOf = (token) => `g_${createHash('sha256').update(token).digest('hex').slice(0, 16)}`;
 
@@ -57,6 +70,7 @@ const guestIdOf = (token) => `g_${createHash('sha256').update(token).digest('hex
  */
 export function createGateway(ctx) {
   const { config, log } = ctx;
+  const trustProxy = compileTrust(config.TRUST_PROXY);
   /** @type {Map<string, (conn: Connection, msg: object) => any>} */
   const handlers = new Map();
   /** @type {Map<string, Connection>} */
@@ -255,8 +269,11 @@ export function createGateway(ctx) {
   });
 
   function clientIp(req) {
-    const forwarded = config.TRUST_PROXY ? String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim() : '';
-    return forwarded || req.socket.remoteAddress || 'unknown';
+    try {
+      return proxyaddr(req, trustProxy) || 'unknown';
+    } catch {
+      return req.socket.remoteAddress || 'unknown';
+    }
   }
 
   function reject(socket, status, text) {
@@ -286,10 +303,34 @@ export function createGateway(ctx) {
     return wss.handleUpgrade(req, socket, head, (ws) => register(ws, identity, ip));
   }
 
+  /**
+   * ¿Se ha cerrado la sesión con la que se abrió la conexión? onRevoke solo avisa de lo que se cierra
+   * DENTRO del servidor; tools/reset-password.mjs borra las sesiones desde otro proceso.
+   * `checked` evita mirar la misma sesión varias veces en un latido.
+   */
+  function sessionGone(conn, checked) {
+    if (conn.sessionHash === null) return false;
+    if (!checked.has(conn.sessionHash)) {
+      let alive = true;
+      try {
+        alive = ctx.auth.sessions.exists(conn.sessionHash);
+      } catch (err) {
+        log.error('ws: no se ha podido comprobar una sesión:', err);
+      }
+      checked.set(conn.sessionHash, alive);
+    }
+    return !checked.get(conn.sessionHash);
+  }
+
   function heartbeat() {
+    const checked = new Map();
     for (const conn of connections.values()) {
       if (!conn.alive) {
         conn.ws.terminate();
+        continue;
+      }
+      if (sessionGone(conn, checked)) {
+        conn.close(CLOSE_CODES.KICKED, 'session_closed');
         continue;
       }
       conn.alive = false;

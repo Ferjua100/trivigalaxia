@@ -17,6 +17,7 @@ export const DEFAULT_TIMINGS = Object.freeze({
   disconnectHoldMs: 6000,                     // la pregunta espera este rato a quien se acaba de caer sin contestar
   classHostGraceMs: 180_000,                  // modo clase: si el profesor no vuelve, la sala se cierra
   lobbyIdleMs: 30 * 60_000,                   // sala de espera sin actividad
+  pausedIdleMs: 3 * 60 * 60_000,              // modo clase en pausa (contado desde que se pausó): el recreo cabe de sobra
   finishedLingerMs: 10 * 60_000,              // sala terminada (privada/clase) a la espera de «otra partida»
   quickLingerMs: 90_000,                      // sala de batalla rápida ya terminada
   inviteTtlMs: 60_000,                        // validez de una invitación

@@ -18,6 +18,7 @@ export function createSessions({ db, config, now }) {
   const insert = db.prepare('INSERT INTO sessions (token_hash, user_id, created_at, last_used_at, expires_at) VALUES (?, ?, ?, ?, ?)');
   const find = db.prepare('SELECT token_hash AS tokenHash, user_id AS userId, created_at AS createdAt, last_used_at AS lastUsedAt, expires_at AS expiresAt FROM sessions WHERE token_hash = ?');
   const touch = db.prepare('UPDATE sessions SET last_used_at = ?, expires_at = ? WHERE token_hash = ?');
+  const exists = db.prepare('SELECT 1 FROM sessions WHERE token_hash = ?');
   const remove = db.prepare('DELETE FROM sessions WHERE token_hash = ?');
   const removeForUser = db.prepare('DELETE FROM sessions WHERE user_id = ?');
   const removeOthers = db.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?');
@@ -114,6 +115,11 @@ export function createSessions({ db, config, now }) {
      * @param {(info: { tokenHash?: string, userId?: number, exceptTokenHash?: string }) => void} listener
      */
     onRevoke: (listener) => { revokeListeners.push(listener); },
+    /**
+     * ¿Sigue existiendo la sesión con este hash? La pasarela lo mira en cada latido: así también se
+     * enteran los WebSockets de las sesiones borradas desde fuera del servidor (tools/reset-password.mjs).
+     */
+    exists: (tokenHash) => exists.get(tokenHash) !== undefined,
     /** Borra las sesiones caducadas. Devuelve cuántas. */
     purgeExpired: () => removeExpired.run(now()).changes,
   };

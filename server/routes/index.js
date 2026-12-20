@@ -41,7 +41,7 @@ function mount(api, result, file) {
  */
 export async function createApiRouter(ctx) {
   const api = Router();
-  api.use(ctx.limiter.middleware({ name: 'api-ip', by: 'ip', ...ctx.config.RATE_LIMIT_RULES.apiIp }));
+  api.use(ctx.auth.limitApi); // con sesión, límite por usuario; sin ella, por IP
   api.use(ctx.auth.checkOrigin);
   // Las respuestas de la API dependen de la sesión: nunca se guardan en caché.
   api.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });

@@ -263,7 +263,10 @@ test('requireAdmin solo deja pasar a los apodos de ADMIN_USERS', async (t) => {
     const req = { headers: { cookie: client.cookieHeader() }, method: 'GET' };
     requireAdmin(req, { append() {} }, (err) => resolve(err?.code ?? 'ok'));
   });
-  const admin = await srv.registerUser({ username: 'JEFA' });
+  // El apodo de ADMIN_USERS está reservado para la web (auditoría CTA-6): la cuenta se crea desde el servidor.
+  assert.equal((await srv.client().post('/api/auth/register', { username: 'JEFA', password: TEST_PASSWORD, grade: 3 })).status, 409);
+  srv.services.users.create({ username: 'JEFA', passwordHash: await srv.ctx.auth.passwords.hash(TEST_PASSWORD), recoveryHash: 'x', grade: 3, avatar: 'lumi' });
+  const admin = { client: await srv.login('jefa') };
   const normal = await srv.registerUser();
   assert.equal(await run(admin.client), 'ok');
   assert.equal(await run(normal.client), 'forbidden');

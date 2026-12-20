@@ -31,13 +31,15 @@ export default function createTrophiesService(ctx) {
   /**
    * Aplica a un jugador el resultado de una Batalla rápida.
    * @param {number} userId
-   * @param {{ players: number, place: number }} result  nº de jugadores (bots incluidos) y puesto final
+   * @param {{ players: number, place: number, gain?: boolean }} result  nº de jugadores (bots incluidos) y
+   *   puesto final. `gain: false` = el cambio nunca es positivo (quien abandona no puede sumar trofeos
+   *   aunque su puesto de abandono, p. ej. el 2.º de 3, los diera).
    * @returns {{ delta: number, expected: number, trophies: number, league: object, previousLeague: object,
    *             leagueChanged: boolean, nextLeague: object|null, progress: number, rewards: object }}
    *   delta = cambio real (puede ser menor que `expected` si ya estaba en 0); rewards = lo desbloqueado por liga.
    */
-  function applyBattleResult(userId, { players, place }) {
-    const expected = trophyDelta(players, place);
+  function applyBattleResult(userId, { players, place, gain = true }) {
+    const expected = gain ? trophyDelta(players, place) : Math.min(0, trophyDelta(players, place));
     return ctx.tx(() => {
       const before = ctx.services.users.getById(userId);
       if (!before) throw errors.notFound('No encontramos a ese jugador.');

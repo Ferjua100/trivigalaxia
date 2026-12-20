@@ -94,6 +94,7 @@ export function roomView(room) {
     pausedReason: room.paused?.reason ?? null,
     pausedAt: room.paused?.at ?? null,
     pauseRemainingMs: room.paused?.remainingMs ?? null,
+    locked: Boolean(room.locked),
     hostId: room.mode === 'class' ? (room.host ? 'host' : null) : room.mode === 'private' ? [...room.players.values()].find((p) => p.key === room.hostKey)?.id ?? null : null,
     host: room.host ? { name: room.host.name, connected: room.host.connected } : null,
     config: { ...room.config, packs: room.packsInfo },

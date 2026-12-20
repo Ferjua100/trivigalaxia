@@ -39,6 +39,19 @@ export default function register(ctx) {
     res.json(ctx.services.friends.cancel(req.user.id, otherId(req)));
   });
 
+  // Bloqueos (para cortar a quien molesta): lista, bloquear y desbloquear.
+  router.get('/blocked', (req, res) => {
+    res.json({ blocked: ctx.services.friends.blockedList(req.user.id) });
+  });
+
+  router.post('/:userId/block', (req, res) => {
+    res.json(ctx.services.friends.block(req.user.id, otherId(req)));
+  });
+
+  router.delete('/:userId/block', (req, res) => {
+    res.json(ctx.services.friends.unblock(req.user.id, otherId(req)));
+  });
+
   router.delete('/:userId', (req, res) => {
     res.json(ctx.services.friends.remove(req.user.id, otherId(req)));
   });

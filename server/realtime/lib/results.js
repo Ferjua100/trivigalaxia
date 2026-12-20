@@ -7,6 +7,8 @@ import { ONLINE_RULES } from './config.js';
 import { rankPlayers, teamStandings } from './views.js';
 
 const PERFECT_MIN_QUESTIONS = 8; // igual que en las partidas individuales (ECONOMY.coinsPerfectGame)
+/** Nombre con el que quedan los invitados del modo clase en el historial (online_matches.summary). */
+export const CLASS_GUEST_PLACEHOLDER = 'Invitado';
 const percent = (part, whole) => (whole > 0 ? Math.round((part / whole) * 1000) / 10 : 0);
 const average = (total, count) => (count > 0 ? Math.round(total / count) : null);
 
@@ -55,17 +57,27 @@ export function createResults(hub) {
     leagueChanged: result.leagueChanged, nextLeague: result.nextLeague, progress: result.progress,
   });
 
+  /** Trofeos sin cambios (misma forma que trophiesView) para una batalla que no llegó a jugarse. */
+  function unchangedTrophies(userId) {
+    const now = ctx.services.trophies.summary(userId);
+    return { delta: 0, total: now.trophies, league: now.league, previousLeague: now.league, leagueChanged: false, nextLeague: now.nextLeague, progress: now.progress };
+  }
+
   /** Recompensas, trofeos e historial de UN jugador con cuenta, en una sola transacción. */
   function settlePlayer(room, player, place, { played, teams, playerCount, durationMs }) {
     const { rewards: rewardsService, activity, users, trophies: trophiesService } = ctx.services;
     const won = isWinner(room, player, place, teams, played);
     return ctx.tx(() => {
-      // Sin ninguna pregunta jugada (el rival se fue en la cuenta atrás) no hay premio ni partida que apuntar.
+      // Sin ninguna pregunta jugada (el rival se fue en la cuenta atrás) no hay premio, ni trofeos, ni
+      // partida que apuntar: si no, dos cuentas compinchadas subían trofeos sin jugar (una entra y se va).
       let rewards = played > 0
         ? rewardsService.grant(player.userId, rewardBundle(room, player, { played, won }), { reason: `online_${room.mode}`, gameCoins: true })
         : emptyRewards();
       let trophies = null;
-      if (room.mode === 'quick') {
+      if (room.mode === 'quick' && played === 0) {
+        trophies = unchangedTrophies(player.userId);
+        player.trophiesDelta = 0;
+      } else if (room.mode === 'quick') {
         const result = trophiesService.applyBattleResult(player.userId, { players: room.match.rosterSize, place });
         rewards = mergeRewards(rewards, result.rewards);
         trophies = trophiesView(result);
@@ -100,6 +112,14 @@ export function createResults(hub) {
     left: player.left, trophiesDelta: player.trophiesDelta ?? null,
   });
 
+  /**
+   * Línea de la clasificación tal como se guarda en el historial. En el modo clase el nombre de los
+   * invitados (alumnos sin cuenta, a menudo su nombre real) NO se guarda aquí: solo vive en el informe
+   * del profesor (class_reports), que él puede borrar y que se borra con su cuenta. Aquí quedaría sin
+   * dueño y sin plazo (nadie puede borrarlo).
+   */
+  const historyLine = (room, line) => (room.mode === 'class' && line.isGuest ? { ...line, name: CLASS_GUEST_PLACEHOLDER } : line);
+
   /** Guarda la partida en online_matches / online_match_players (historial). */
   function persistMatch(room, ended, lines) {
     const { match } = room;
@@ -107,10 +127,11 @@ export function createResults(hub) {
     match.persisted = true;
     try {
       ctx.tx(() => {
+        const ranking = lines.map((line) => historyLine(room, line));
         const matchId = Number(sql.insertMatch.run({
           mode: room.mode, roomCode: room.code, hostUserId: hostUserIdOf(room), packIds: JSON.stringify(room.config.packIds),
           difficulty: String(match.difficulty), questionCount: playedQuestions(room), playerCount: lines.length,
-          config: JSON.stringify(room.config), summary: JSON.stringify({ ended, ranking: lines, teams: teamStandings(room) }),
+          config: JSON.stringify(room.config), summary: JSON.stringify({ ended, ranking, teams: teamStandings(room) }),
           startedAt: match.startedAt, finishedAt: ctx.now(),
         }).lastInsertRowid);
         for (const line of lines) {
@@ -205,14 +226,18 @@ export function createResults(hub) {
     hub.broadcastRoom(room);
   }
 
-  /** Batalla rápida: abandonar cuenta como último puesto (se aplica en el momento de irse). */
+  /**
+   * Batalla rápida: abandonar cuenta como último puesto (se aplica en el momento de irse). El 2.º en
+   * irse queda penúltimo, etc., pero abandonar nunca SUMA trofeos (en una sala de 3, el penúltimo
+   * puesto daría +5).
+   */
   function penalizeLeaver(room, player) {
     const { match } = room;
     if (!match || player.userId === null) return;
     const place = match.rosterSize - match.leavers.length;
     match.leavers.push(player.id);
     try {
-      player.trophiesDelta = ctx.services.trophies.applyBattleResult(player.userId, { players: match.rosterSize, place }).delta;
+      player.trophiesDelta = ctx.services.trophies.applyBattleResult(player.userId, { players: match.rosterSize, place, gain: false }).delta;
     } catch (err) {
       ctx.log.error(`online: no se han podido quitar los trofeos por abandono al jugador ${player.userId}:`, err);
     }

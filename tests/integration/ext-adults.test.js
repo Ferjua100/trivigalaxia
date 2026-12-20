@@ -123,7 +123,7 @@ test('puerta parental: demasiados fallos seguidos la bloquean 5 minutos', async 
 test('PIN: se crea tras la puerta, abre la sesión de adulto y después se entra con él', async (t) => {
   const srv = await start(t);
   const { client, id } = await srv.registerUser();
-  assert.deepEqual((await client.get('/api/adults/status')).body, { hasPin: false, pinLockedUntil: null, unlocked: false, expiresAt: null, expiresInSeconds: 0 });
+  assert.deepEqual((await client.get('/api/adults/status')).body, { hasPin: false, pinLockedUntil: null, pinResetAt: null, unlocked: false, expiresAt: null, expiresInSeconds: 0 });
   assert.deepEqual(errorOf(await client.post('/api/adults/unlock', { pin: PIN })), [409, 'conflict', 'no_pin']);
 
   // Sin pasar la puerta (o con un token inventado) no se puede crear.
@@ -228,10 +228,12 @@ test('PIN olvidado: se restablece con la puerta y el código de recuperación', 
   assert.deepEqual(errorOf(await client.post('/api/adults/unlock', { pin: PIN })).slice(0, 2), [400, 'validation'], 'el PIN antiguo ya no vale');
   assert.equal((await client.post('/api/adults/unlock', { pin: '7777' })).status, 200);
 
-  // Los fallos con el código cuentan para el mismo bloqueo que el PIN.
+  // Los fallos con el código tienen su propio bloqueo (5 por hora), distinto del del PIN
+  // (auditoría CTA-8: si fuera el mismo, fallar el PIN a propósito dejaría fuera al adulto que tiene el código).
   for (let i = 0; i < 4; i++) await reset({ recoveryCode: 'LUNA-LUNA-0000', pin: '7777' });
-  assert.deepEqual(errorOf(await reset({ recoveryCode: 'LUNA-LUNA-0000', pin: '7777' })), [429, 'rate_limited', 'pin_locked']);
-  assert.deepEqual(errorOf(await reset({ recoveryCode, pin: '7777' })), [429, 'rate_limited', 'pin_locked']);
+  assert.deepEqual(errorOf(await reset({ recoveryCode: 'LUNA-LUNA-0000', pin: '7777' })), [429, 'rate_limited', 'reset_locked']);
+  assert.deepEqual(errorOf(await reset({ recoveryCode, pin: '7777' })), [429, 'rate_limited', 'reset_locked']);
+  assert.equal((await client.post('/api/adults/unlock', { pin: '7777' })).status, 200, 'el PIN sigue funcionando');
 });
 
 // ───────────────────────── sesión de adulto ─────────────────────────
@@ -390,6 +392,9 @@ function fillEveryTable(srv, user, friend) {
   run('INSERT OR IGNORE INTO leaderboard_weekly (week, user_id, points, updated_at) VALUES (?, ?, 5, ?)', gameWeek(now), user.id, now);
   run('INSERT INTO daily_challenge_scores (day, user_id, score, correct, total, finished_at) VALUES (?, ?, 900, 9, 10, ?)', day, user.id, now);
   run('INSERT INTO friends (user_a, user_b, requested_by, status, created_at) VALUES (?, ?, ?, ?, ?)', Math.min(user.id, friend.id), Math.max(user.id, friend.id), friend.id, 'accepted', now);
+  // Alguien a quien ha bloqueado (friend_blocks, migración 100); un tercero para no tocar las filas del amigo.
+  const blocked = services.users.create({ username: `Silenciado${user.id}x`, passwordHash: 'x', recoveryHash: 'x', grade: 3, avatar: 'lumi' });
+  run('INSERT INTO friend_blocks (user_id, other_id, kind, created_at) VALUES (?, ?, ?, ?)', user.id, blocked.id, 'blocked', now);
   const pack = services.customPacks.create(user.id, { name: 'Paquete que se borrará' });
   services.customPacks.addQuestion(user.id, pack.id, { d: 1, t: 'truefalse', q: 'Esta pregunta desaparecerá.', a: true });
 

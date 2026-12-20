@@ -9,10 +9,12 @@ APP_USER="${APP_USER:-node}"
 
 if [ "$(id -u)" = "0" ]; then
   mkdir -p "$DATA_DIR"
-  # Los discos persistentes de muchas plataformas llegan como propiedad de root.
-  if [ "$(stat -c %U "$DATA_DIR")" != "$APP_USER" ]; then
-    chown -R "$APP_USER" "$DATA_DIR" || echo "Aviso: no se ha podido cambiar el propietario de $DATA_DIR" >&2
-  fi
+  # Los discos persistentes de muchas plataformas llegan como propiedad de root, y lo que se copia
+  # desde una consola de root (restaurar una copia de seguridad con `docker compose cp`, la Shell de
+  # Render, `fly ssh console`, `railway ssh`...) también. Se mira la carpeta Y todo lo de dentro: si
+  # trivigalaxia.db fuera de root, el servidor no podría escribirla y no arrancaría.
+  find "$DATA_DIR" ! -user "$APP_USER" -exec chown "$APP_USER" {} + \
+    || echo "Aviso: no se ha podido cambiar el propietario de todo lo que hay en $DATA_DIR" >&2
   exec setpriv --reuid="$APP_USER" --regid="$(id -g "$APP_USER")" --init-groups "$@"
 fi
 

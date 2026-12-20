@@ -1,0 +1,65 @@
+// TriviGalaxia — vista previa en vivo de una pregunta con las piezas REALES de la partida (QuestionCard + AnswerGrid / TrueFalse).
+//
+//   const prev = Preview(ctx, { pack });     prev.update(draft)   prev.setPack(pack)   prev.destroy()
+//
+// Dos caras: «Pregunta» (lo que ve el jugador al llegar) y «Corrección» (respuesta correcta marcada + explicación).
+// Es una miniatura fiel (ScaledGame): mismas piezas y mismos estilos, reducidas para caber. No es interactiva.
+
+import { h } from '/js/core/dom.js';
+import { QuestionCard, AnswerGrid, TrueFalse, Segmented } from '/js/ui/index.js';
+import { icon } from '/js/art/index.js';
+import { DIFFICULTIES } from '/shared/constants.js';
+import { packArt, ScaledGame, cleanText } from './comun.js';
+
+export function Preview(ctx, { pack }) {
+  let face = 'pregunta', draft = null, raf = 0, current = pack;
+  const card = QuestionCard({ text: '' });
+  const answersHost = h('div.pqe-prev__answers');
+  const mini = ScaledGame({ label: 'Vista previa de la pregunta, tal como la verá el jugador', class: 'pqe-prev__mini', width: '44rem' }, card, answersHost);
+  const faces = Segmented({
+    label: 'Qué enseñar en la vista previa', value: face, size: 'sm', fill: true,
+    options: [{ value: 'pregunta', label: 'Pregunta' }, { value: 'correccion', label: 'Corrección' }],
+    onChange: (v) => { face = v; paint(); },
+  });
+  const time = h('span');
+  const note = h('ul.pqe-prev__notes',
+    h('li', icon('cronometro', { size: 20 }), time),
+    h('li', icon('ruleta', { size: 20 }), h('span', 'En la partida, las respuestas salen cada vez en un orden distinto.')));
+  const warn = h('p.pqe-prev__warn', { role: 'status' }); warn.hidden = true;
+  const el = h('section.pqe-prev', { aria: { label: 'Vista previa' } },
+    h('header.pqe-prev__head', h('h2.pqe-prev__title', icon('ojo', { size: 24 }), h('span', 'Así se verá')), faces),
+    h('div.pqe-prev__frame', mini), warn, note);
+
+  function paint() {
+    if (!draft) return;
+    const tf = draft.t === 'truefalse';
+    const q = cleanText(draft.q);
+    card.setQuestion({ text: q || (tf ? 'Escribe aquí tu afirmación…' : 'Escribe aquí tu pregunta…'), category: current.name, categoryIcon: packArt(current, { size: 30 }), difficulty: draft.d }, { animate: false });
+    card.classList.toggle('is-placeholder', !q);
+    let answers;
+    if (tf) {
+      answers = TrueFalse({ keys: false, sound: false, keyHint: false });
+      if (face === 'correccion' && typeof draft.tf === 'boolean') answers.reveal({ correct: draft.tf, chosen: null });
+    } else {
+      answers = AnswerGrid({ options: draft.o.map((t, i) => cleanText(t) || `Respuesta ${i + 1}`), keys: false, sound: false, animateIn: false, keyHint: false });
+      if (face === 'correccion' && Number.isInteger(draft.a)) answers.reveal({ correct: draft.a, chosen: null, sound: false });
+    }
+    answers.lock?.();
+    answersHost.replaceChildren(answers);
+    const x = cleanText(draft.x);
+    if (face === 'correccion' && x) card.showExplanation(x, { correct: null }); else card.hideExplanation();
+    // la animación de entrada de la explicación no pinta en una miniatura inerte: se termina al momento
+    for (const a of mini.screen.getAnimations({ subtree: true })) { try { a.finish(); } catch { /* infinita */ } }
+    time.textContent = `Tiempo para responder: ${DIFFICULTIES[draft.d]?.seconds ?? 20} segundos (${(DIFFICULTIES[draft.d]?.name ?? '').toLowerCase()}).`;
+    const missing = face === 'correccion' && (tf ? typeof draft.tf !== 'boolean' : !Number.isInteger(draft.a));
+    warn.hidden = !missing;
+    if (missing) warn.textContent = tf ? 'Aún no has dicho si es verdadera o falsa.' : 'Aún no has marcado la respuesta correcta.';
+    mini.refresh();
+  }
+
+  el.update = (d) => { draft = d; cancelAnimationFrame(raf); raf = requestAnimationFrame(paint); return el; };
+  el.setPack = (p) => { current = p; if (draft) paint(); return el; };
+  el.setFace = (f) => { face = f; faces.setValue(f); paint(); return el; };
+  el.destroy = () => { cancelAnimationFrame(raf); mini.destroy(); };
+  return el;
+}

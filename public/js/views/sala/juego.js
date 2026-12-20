@@ -1,0 +1,490 @@
+// TriviGalaxia — SALA online · la PARTIDA desde el lado del jugador (fases countdown, question, reveal, scoreboard).
+//
+//   GameScreen(env) → { el, update(snap, prev), onEmote(msg), onAnswered(msg), onShow(), destroy() }
+//   env: { ctx, rc, code, guest, memo (memoria de la partida, mutable), saveMemo(), exit() }
+//
+// El servidor manda: cada instantánea se pinta entera (se puede recargar la página en cualquier fase). Lo único que
+// decide el cliente es la animación: «en vivo» (venimos de la fase anterior) o «restaurado» (recarga / reconexión).
+
+import { h, mount, animate, fx, reducedMotion, fmtNumber } from '/js/core/dom.js';
+import {
+  GameLayout, GameHud, QuestionProgress, ScoreCounter, PowerupBar, PowerupButton, showVerdict, QuestionCard, AnswerGrid, TrueFalse,
+  TimerRing, ComboMeter, IconButton, toast,
+} from '/js/ui/index.js';
+import { createMascot, planetEl, lumiEl, icon } from '/js/art/index.js';
+import { RankList, PhaseBar, EmoteTray, floatEmote, seatAvatar } from './comun.js';
+
+const MANY = 8;          // con más jugadores (modo clase) la lista enseña los 5 primeros y a ti
+
+export function GameScreen(env) {
+  const { ctx, rc, memo } = env;
+  const sfx = ctx.sfx;
+  const meId = rc.you?.id;
+  let destroyed = false;
+  let shownIndex = -1;        // pregunta pintada
+  let revealedIndex = -1;     // corrección pintada
+  let boardIndex = -1;        // clasificación pintada
+  let lastPhase = null;
+  let kind = null;            // 'multiple' | 'truefalse'
+  let timeUpLocal = false;
+  let restoring = false;
+  let sending = false;
+  let lateIndex = -1;         // pregunta en la que entré tarde (modo clase): se mira, no se contesta
+  let eliminatedFor = -1;
+  let clockKey = '';
+  let pwBusy = false;
+  let oldPlaces = new Map();
+  const timers = new Set();
+  const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); if (!destroyed) fn(); }, ms); timers.add(t); return t; };
+
+  const room0 = rc.room;
+  const total0 = room0?.round?.total ?? room0?.config.questionCount ?? 10;
+  const memoResults = (total) => Array.from({ length: total }, (_, i) => memo.items[i]?.correct ?? undefined);
+  const mePlayer = (room) => room.players.find((p) => p.id === meId);
+
+  /* ---------- cabecera ---------- */
+  const exitBtn = IconButton({ icon: 'salir', label: 'Salir de la partida', size: 'sm', round: true, variant: 'secondary', dataset: { act: 'salir' }, onClick: () => env.exit() });
+  const progress = QuestionProgress({ total: total0, index: Math.max(0, room0?.round?.index ?? 0), results: memoResults(total0) });
+  const ring = TimerRing({ size: '5.6rem', warnAt: 5, sound: true, onEnd: onTimeEnd });
+  const combo = ComboMeter({ value: 0 });
+  const score = ScoreCounter({ value: mePlayer(room0)?.score ?? 0 });
+  combo.set(mePlayer(room0)?.streak ?? 0, { sound: false });
+  const hud = GameHud({ left: [exitBtn, progress], center: ring, right: [combo, score] });
+
+  /* ---------- pregunta y respuestas ---------- */
+  const packOf = (id) => (rc.room?.config.packs ?? []).find((p) => p.id === id);
+  const qData = (q) => { const p = packOf(q.packId); return { text: q.q, category: p?.name ?? null, categoryIcon: p ? planetEl(p, { size: 30, animated: false }) : null, difficulty: q.d }; };
+  const card = QuestionCard({ text: '', onSpeak: () => { const q = rc.room?.round?.question; if (q) ctx.tts.speakQuestion(q.q, q.options ?? ['Verdadero', 'Falso'], { force: true }); } });
+  const grid = AnswerGrid({ options: [], onSelect: (i) => submit(i) });
+  const tf = TrueFalse({ onSelect: (v) => { if (!restoring) submit(v); } });
+  tf.hidden = true;
+  const play = h('div.sala-play', card, h('div.sala-answers', grid, tf));
+
+  /* ---------- clasificación ---------- */
+  const rank = RankList({ meId, variant: 'side', label: 'Clasificación en vivo' });
+  const teamChip = h('p.sala-rankbox__team'); teamChip.hidden = true;
+  const answeredInfo = h('p.sala-rankbox__count', { aria: { hidden: 'true' } }); answeredInfo.hidden = true;
+  const rankBox = h('aside.sala-rankbox', { aria: { label: 'Clasificación' } }, h('h2.sala-rankbox__title', icon('ranking', { size: 22 }), 'Clasificación'), teamChip, rank, answeredInfo);
+  const boardRank = RankList({ meId, variant: 'board', label: 'Clasificación' });
+  const boardSub = h('p.sala-board__sub');
+  const teamsEl = h('ul.sala-teams'); teamsEl.hidden = true;
+  const boardEl = h('div.sala-board', { role: 'region', aria: { label: 'Clasificación' } }, h('h2.sala-board__title', icon('ranking', { size: 34 }), 'Clasificación'), boardSub, teamsEl, boardRank);
+  boardEl.hidden = true;
+
+  /* ---------- pie ---------- */
+  const status = h('p.sala-status', { role: 'status', aria: { live: 'polite' } });
+  const phaseBar = PhaseBar({}); phaseBar.hidden = true;
+  const pwButtons = new Map();
+  let pwBar = null;
+  if (rc.you?.powerups) {
+    for (const id of rc.you.powerups.allowed ?? []) pwButtons.set(id, PowerupButton({ id, count: rc.you.powerups.inventory?.[id] ?? 0, onUse: usePower }));
+    pwBar = PowerupBar({ items: [...pwButtons.values()], class: 'sala-pw' });
+  }
+  const tray = rc.room?.config.emotes ? EmoteTray({ variant: 'compact', onEmote: (i) => rc.emote(i), onPhrase: (i) => rc.phrase(i) }) : null;
+  const lumi = createMascot({ size: 150, mood: 'idle', bubble: 'right' });
+
+  const layout = GameLayout({
+    hud, main: [rankBox, play, boardEl],
+    bottom: [pwBar, h('div.sala-statusbox', status, phaseBar), tray].filter(Boolean),
+    side: lumi.el, class: 'sala sala-game is-waiting',
+  });
+
+  /* ================================================================ */
+  /* cuenta atrás                                                      */
+  /* ================================================================ */
+  let cd = null;
+  function paintCountdown(room) {
+    if (!cd) {
+      const many = room.players.length > MANY;
+      const title = room.mode === 'quick' ? '¡Rivales encontrados!' : room.mode === 'class' ? '¡Atentos, que empieza!' : '¡Empieza la partida!';
+      const num = h('div.sala-cd__num', { aria: { live: 'assertive' } });
+      const el = h('div.sala-cd', { role: 'status' },
+        h('h2.sala-cd__title', title),
+        many
+          ? h('p.sala-cd__many', `${room.players.length} jugadores`)
+          : h('ul.sala-cd__players', room.players.map((p, i) => h('li.sala-cd__player', { class: { 'is-me': p.id === meId }, style: { '--i': i } },
+            h('span.sala-cd__avatar', seatAvatar(p, null, { animated: p.id === meId })), h('span.sala-cd__name', p.name), p.id === meId ? h('span.chip', 'Tú') : null))),
+        num,
+        h('p.sala-cd__hint', `${room.round?.total ?? room.config.questionCount} preguntas · ${room.config.seconds} s para cada una`));
+      layout.append(el);
+      cd = { el, num, last: null, timer: 0 };
+      if (!reducedMotion()) fx.stagger([...el.querySelectorAll('.sala-cd__player')], { step: 90 });
+      const tick = () => {
+        const r = rc.room;
+        if (!cd || !r || r.phase !== 'countdown' || r.paused) return;
+        const steps = r.mode === 'quick' ? 5 : 3;
+        const unit = Math.max(1, (r.phaseDurationMs ?? 3000) / steps);
+        const n = Math.ceil(rc.remaining(r.phaseEndsAt) / unit);
+        if (n === cd.last) return;
+        cd.last = n;
+        if (n >= 1 && n <= 3) {
+          cd.num.textContent = String(n);
+          sfx.play('countdown', { n });
+          animate(cd.num, [{ opacity: 0, transform: 'scale(2) rotate(-8deg)' }, { opacity: 1, transform: 'scale(.92) rotate(2deg)', offset: .4 }, { opacity: 1, transform: 'scale(1)' }], { duration: 320, easing: 'out', fill: 'none' });
+        } else if (n > 3) cd.num.textContent = '';
+      };
+      cd.timer = setInterval(tick, 60);
+      tick();
+    }
+  }
+  function hideCountdown(go) {
+    if (!cd) return;
+    const c = cd; cd = null;
+    clearInterval(c.timer);
+    if (!go) { c.el.remove(); return; }
+    c.num.textContent = '¡YA!'; c.num.classList.add('is-go');
+    sfx.play('countdown', { n: 0 });
+    animate(c.el, [{ opacity: 1 }, { opacity: 1, offset: .55 }, { opacity: 0 }], { duration: 520, easing: 'linear' }).finished.then(() => c.el.remove());
+  }
+
+  /* ================================================================ */
+  /* pausa (modo clase)                                                */
+  /* ================================================================ */
+  let pauseEl = null;
+  function paintPause(room) {
+    if (room.paused && !pauseEl) {
+      pauseEl = h('div.sala-pause', { role: 'status' },
+        lumiEl({ size: 150, mood: 'sleep', animated: true }),
+        h('h2.sala-pause__title', 'Pausa'),
+        h('p.sala-pause__text', room.pausedReason === 'host_disconnected' ? 'Tu profe vuelve enseguida. ¡No te vayas!' : 'Tu profe ha parado un momento. Mira la pizarra.'));
+      layout.append(pauseEl);
+      fx.fadeIn(pauseEl);
+      grid.lock(); tf.lock();
+    } else if (!room.paused && pauseEl) {
+      const p = pauseEl; pauseEl = null;
+      animate(p, [{ opacity: 1 }, { opacity: 0 }], { duration: 200 }).finished.then(() => p.remove());
+      if (room.phase === 'question' && !rc.you?.answered && !timeUpLocal) { grid.unlock(); tf.unlock(); }
+    }
+  }
+
+  /* ================================================================ */
+  /* pregunta                                                          */
+  /* ================================================================ */
+  function setAnswers(q, anim) {
+    kind = q.t === 'truefalse' ? 'truefalse' : 'multiple';
+    grid.hidden = kind !== 'multiple'; tf.hidden = kind !== 'truefalse';
+    if (kind === 'multiple') grid.setOptions(q.options ?? [], { animate: anim });
+    else { tf.reset(); if (anim) fx.popIn(tf); }
+  }
+  const chosenNow = () => (kind === 'truefalse' ? tf.chosen : grid.chosen);
+  function restoreChoice(answer) {
+    if (answer == null) return;
+    if (kind === 'multiple') grid.select(answer);
+    else if (typeof answer === 'boolean' && tf.chosen === null) { restoring = true; try { tf.press(answer); } finally { restoring = false; } }
+  }
+  function lockAnswers() { grid.lock(); tf.lock(); }
+
+  function paintQuestion(s, { silent = false } = {}) {
+    const { room, you } = s;
+    const r = room.round; if (!r) return;
+    const q = r.question;
+    const fresh = r.index !== shownIndex;
+    if (fresh) {
+      const anim = !silent && (shownIndex !== -1 || lastPhase === 'countdown');
+      shownIndex = r.index; timeUpLocal = false; sending = false; clockKey = ''; eliminatedFor = -1;
+      layout.classList.remove('is-waiting');
+      boardEl.hidden = true; play.hidden = false; layout.classList.remove('is-board');
+      if (progress.total !== r.total) progress.reset({ total: r.total, index: r.index, results: memoResults(r.total) }); else progress.setCurrent(r.index);
+      card.hideExplanation?.();
+      card.setQuestion(qData(q), { animate: anim });
+      setAnswers(q, anim);
+      phaseBar.hidden = true; phaseBar.stop();
+      if (!silent) { lumi.setMood('idle'); ctx.tts.speakQuestion(q.q, q.options ?? ['Verdadero', 'Falso']); }
+      // entré con la pregunta ya empezada y sin hora límite propia: la veo, contesto desde la siguiente
+      if (you.deadline == null && room.phase === 'question') lateIndex = r.index;
+    }
+    if (room.phase !== 'question') return;
+    oldPlaces = new Map(room.players.map((p) => [p.id, p.place]));
+    if (kind === 'multiple' && you.powerups?.removed?.length && eliminatedFor !== r.index) { eliminatedFor = r.index; grid.eliminate(you.powerups.removed); }
+    if (you.answered && chosenNow() == null) restoreChoice(you.answer);
+    if (lateIndex === r.index || room.paused) lockAnswers();
+    syncClock(s);
+    paintStatus(s);
+  }
+
+  function syncClock(s) {
+    const { room, you } = s;
+    const r = room.round;
+    const frozenUntil = you.powerups?.frozenUntil ?? 0;
+    const key = [r.index, you.deadline, room.paused, you.answered, frozenUntil].join('|');
+    if (key === clockKey) return;
+    clockKey = key;
+    const total = r.durationMs;
+    if (room.paused) { ring.set(Math.min(total, Math.max(0, (room.pauseRemainingMs ?? 0) - 500)), total); return; }
+    if (you.answered) { if (ring.running) ring.stop(); else ring.set(Math.min(total, rc.remaining(you.deadline ?? r.endsAt)), total); return; }
+    const deadline = you.deadline ?? r.endsAt;
+    const frozenLeft = frozenUntil ? frozenUntil - rc.serverNow() : 0;
+    if (frozenLeft > 80) { ring.start(total, { endsAt: rc.toLocal(deadline) - frozenLeft }); ring.freeze(frozenLeft); }
+    else if (rc.remaining(deadline) <= 0) { ring.set(0, total); if (!timeUpLocal) onTimeEnd(true); }
+    else ring.start(total, { endsAt: rc.toLocal(deadline) });
+  }
+
+  function onTimeEnd(quiet) {
+    const s = rc.snapshot;
+    if (destroyed || !s || s.room.phase !== 'question' || s.room.paused) return;
+    timeUpLocal = true;
+    if (chosenNow() == null) lockAnswers();
+    paintStatus(s);
+    paintPowerups(s);
+    if (!quiet && chosenNow() == null) lumi.setMood('surprised', 1500);
+  }
+
+  function paintStatus(s) {
+    const { room, you } = s;
+    const r = room.round;
+    if (room.phase !== 'question' || !r) return;
+    const count = r.playerCount > 1 ? ` Han contestado ${r.answeredCount} de ${r.playerCount}.` : '';
+    let text = '';
+    let cls = '';
+    if (room.paused) text = '';
+    else if (lateIndex === r.index) text = 'Has llegado con la pregunta empezada. ¡Juegas desde la siguiente!';
+    else if (you.answered) { text = `¡Respuesta enviada!${count}`; cls = 'is-sent'; }
+    else if (sending) text = 'Enviando tu respuesta…';
+    else if (timeUpLocal) text = '¡Tiempo! Vamos a ver la respuesta…';
+    else text = r.answeredCount > 0 && r.playerCount > 1 ? count.trim() : 'Elige una respuesta';
+    status.textContent = text;
+    status.className = `sala-status ${cls}`;
+  }
+
+  async function submit(value) {
+    const s = rc.snapshot;
+    const r = s?.room.round;
+    if (!r || s.room.phase !== 'question') return;
+    const index = r.index;
+    ring.stop();
+    sending = true;
+    paintStatus(s); paintPowerups(s);
+    lumi.setMood('think');
+    const still = () => !destroyed && shownIndex === index && revealedIndex !== index;
+    try {
+      await rc.answer(index, value);
+      sending = false;
+      if (still()) { clockKey = ''; paintStatus(rc.snapshot); paintPowerups(rc.snapshot); }
+    } catch (e) {
+      sending = false;
+      if (!still()) return;
+      if (e.code === 'already_answered') { paintStatus(rc.snapshot); return; }
+      if (e.code === 'paused') {
+        const q = rc.room?.round?.question;
+        if (q) { setAnswers(q, false); lockAnswers(); eliminatedFor = -1; }
+        toast.info('La partida está en pausa. Contesta cuando siga.', { id: 'sala-pausa' });
+        return;
+      }
+      if (e.code === 'too_late' || e.code === 'stale_question') { timeUpLocal = true; status.textContent = '¡Uy! El tiempo se acabó justo antes.'; return; }
+      if (e.code === 'wrong_phase' || e.code === 'not_player') { lateIndex = index; paintStatus(rc.snapshot); return; }
+      status.textContent = e.isNetwork ? 'Se ha ido la conexión. Tu respuesta saldrá en cuanto vuelva.' : e.message;
+    }
+  }
+
+  /* ================================================================ */
+  /* comodines                                                         */
+  /* ================================================================ */
+  function paintPowerups(s) {
+    if (!pwBar) return;
+    const pw = s.you.powerups;
+    const inQuestion = s.room.phase === 'question';
+    pwBar.hidden = !pw || !(inQuestion || s.room.phase === 'countdown');
+    if (!pw) return;
+    const q = s.room.round?.question;
+    const open = inQuestion && !s.room.paused && !s.you.answered && !sending && chosenNow() == null && !timeUpLocal && lateIndex !== s.room.round?.index && !pwBusy;
+    for (const [id, btn] of pwButtons) {
+      btn.setCount(pw.inventory?.[id] ?? 0);
+      btn.setDisabled(!open || pw.leftInGame <= 0 || !!pw.usedThisQuestion || (id === 'fifty' && q?.t !== 'multiple'));
+      btn.setActive(inQuestion && (pw.usedThisQuestion === id || (id === 'double' && pw.double)));
+    }
+    pwBar.title = pw.leftInGame > 0 ? `Puedes usar ${pw.leftInGame} más en esta partida (uno por pregunta)` : 'Ya has usado todos los de esta partida';
+  }
+  async function usePower(id) {
+    const r = rc.room?.round;
+    if (!r || pwBusy) return;
+    const btn = pwButtons.get(id);
+    pwBusy = true; paintPowerups(rc.snapshot);
+    try {
+      const res = await rc.usePowerup(r.index, id);
+      pwBusy = false;
+      if (destroyed) return;
+      btn.use();
+      if (shownIndex === r.index && revealedIndex !== r.index) {
+        if (id === 'fifty' && res.removed) { eliminatedFor = r.index; grid.eliminate(res.removed); }
+        if (id === 'freeze') {
+          const s = rc.snapshot;
+          clockKey = [r.index, s.you.deadline, s.room.paused, s.you.answered, s.you.powerups?.frozenUntil ?? 0].join('|');
+          ring.freeze(res.freezeMs ?? 10000);
+          lumi.say('¡Reloj congelado!', 1800);
+        }
+        if (id === 'double') { ctx.fx.floatText('¡Vale el doble!', card, { size: 'lg' }); lumi.setMood('cheer', 1400); }
+      }
+    } catch (e) {
+      pwBusy = false;
+      if (!destroyed) toast.error(e.message, { id: 'sala-pw' });
+    }
+    if (!destroyed && rc.snapshot) paintPowerups(rc.snapshot);
+  }
+
+  /* ================================================================ */
+  /* corrección                                                        */
+  /* ================================================================ */
+  function paintReveal(s, { silent = false } = {}) {
+    const { room, you } = s;
+    const r = room.round; const rev = r?.reveal;
+    if (!rev || revealedIndex === r.index) return;
+    const live = !silent && shownIndex === r.index && lastPhase === 'question';
+    if (shownIndex !== r.index) paintQuestion(s, { silent: true });
+    revealedIndex = r.index;
+    ring.stop();
+    sending = false;
+    const mine = rev.results.find((x) => x.playerId === you.id) ?? null;
+    const chosen = mine ? mine.answer : null;
+    if (kind === 'multiple') { if (chosen != null && grid.chosen == null) grid.select(chosen); grid.reveal({ correct: rev.correctAnswer, chosen }); }
+    else tf.reveal({ correct: rev.correctAnswer, chosen });
+    const verdict = !mine ? null : mine.correct ? true : mine.answer == null ? null : false;
+    if (mine) {
+      if (live) progress.mark(r.index, mine.correct); else { progress.reset({ total: r.total, index: r.index, results: Object.assign(memoResults(r.total), { [r.index]: mine.correct }) }); }
+    }
+    memo.items[r.index] = {
+      q: r.question.q, t: r.question.t, options: r.question.options, packId: r.question.packId, d: r.question.d,
+      correctAnswer: rev.correctAnswer, explanation: rev.explanation, answer: chosen, correct: mine ? !!mine.correct : null, points: mine?.points ?? 0,
+    };
+    env.saveMemo();
+
+    const meP = mePlayer(room);
+    if (live && mine) {
+      const from = kind === 'multiple' ? grid.buttons[chosen] : tf;
+      if (mine.correct) {
+        sfx.play('correct', { combo: mine.streak });
+        showVerdict(true, { points: mine.points, bonus: mine.double ? '¡Doble!' : mine.streak >= 3 ? `Racha ×${mine.streak}` : null, at: card });
+        combo.set(mine.streak);
+        score.add(mine.points, { from }).then(() => { if (!destroyed && rc.room) score.set(mePlayer(rc.room)?.score ?? score.value); });
+        lumi.setMood(mine.streak >= 5 ? 'celebrate' : 'cheer', 2200);
+      } else if (mine.answer == null) {
+        if (!timeUpLocal) sfx.play('timeUp');
+        showVerdict(null, { at: card });
+        combo.set(0, { sound: false });
+        lumi.setMood('sad-soft', 2200);
+      } else {
+        sfx.play('wrong');
+        ctx.fx.shake(card, { intensity: 5 });
+        showVerdict(false, { at: card });
+        combo.set(0, { sound: false });
+        lumi.setMood('sad-soft', 2200);
+      }
+      later(() => { if (revealedIndex === r.index && boardIndex !== r.index) card.showExplanation(rev.explanation, { correct: verdict }); }, 700);
+    } else {
+      score.set(meP?.score ?? 0, { animate: false });
+      combo.set(meP?.streak ?? 0, { sound: false });
+      card.showExplanation(rev.explanation, { correct: verdict });
+    }
+    status.className = 'sala-status';
+    status.textContent = !mine ? '' : mine.correct ? `¡Has ganado ${fmtNumber(mine.points)} puntos!` : r.isLast ? '¡Buen trabajo!' : '¡A por la siguiente!';
+    runPhaseBar(room, r.isLast ? '¡Vamos a ver cómo ha quedado!' : 'Ahora, la clasificación…');
+  }
+  function runPhaseBar(room, label) {
+    phaseBar.hidden = false;
+    if (room.phaseEndsAt && !room.paused) { phaseBar.classList.remove('is-manual'); phaseBar.setLabel(label); phaseBar.run(rc.toLocal(room.phaseEndsAt), room.phaseDurationMs ?? 1); }
+    else { phaseBar.classList.add('is-manual'); phaseBar.setLabel(room.paused ? '' : 'Tu profe pasará a la siguiente.'); phaseBar.stop(); }
+  }
+
+  /* ================================================================ */
+  /* clasificación parcial                                             */
+  /* ================================================================ */
+  function limit(players) {
+    if (players.length <= MANY) return players;
+    const sorted = [...players].sort((a, b) => (a.place ?? 99) - (b.place ?? 99));
+    const top = sorted.slice(0, 5);
+    const me = sorted.find((p) => p.id === meId);
+    return me && !top.includes(me) ? [...top, me] : top;
+  }
+  function paintBoard(s) {
+    const { room } = s;
+    const r = room.round; if (!r) return;
+    if (boardIndex === r.index) { boardRank.set(limit(room.players), { phase: 'scoreboard' }); return; }
+    if (revealedIndex !== r.index) paintReveal(s, { silent: true });
+    boardIndex = r.index;
+    const live = lastPhase === 'reveal';
+    play.hidden = true; boardEl.hidden = false;
+    layout.classList.remove('is-waiting'); layout.classList.add('is-board');
+    boardSub.textContent = `Pregunta ${r.index + 1} de ${r.total}`;
+    paintTeams(room);
+    if (live) {
+      // primero el orden de antes de esta pregunta; después cada fila se desliza a su nuevo puesto
+      const before = room.players.map((p) => ({ ...p, place: oldPlaces.get(p.id) ?? p.place, score: (p.score ?? 0) - (p.lastPoints ?? 0) }));
+      boardRank.set(limit(before), { animate: false });
+      fx.popIn(boardEl);
+      sfx.play('whoosh');
+      later(() => { if (rc.room && boardIndex === rc.room.round?.index) boardRank.set(limit(rc.room.players), { phase: 'scoreboard', reveal: rc.room.round?.reveal }); }, 480);
+    } else boardRank.set(limit(room.players), { animate: false, reveal: r.reveal });
+    const meP = mePlayer(room);
+    status.className = 'sala-status';
+    status.textContent = meP ? (meP.place === 1 ? '¡Vas en cabeza!' : `Vas en el puesto ${meP.place}.`) : '';
+    runPhaseBar(room, 'Siguiente pregunta…');
+    lumi.setMood(meP?.place === 1 ? 'cheer' : 'idle');
+  }
+  function paintTeams(room) {
+    const teams = room.teams;
+    teamsEl.hidden = !teams?.length;
+    if (!teams?.length) return;
+    mount(teamsEl, [...teams].sort((a, b) => a.place - b.place).map((t) => h('li.sala-team', { class: { 'is-mine': t.id === rc.you?.team }, style: { '--c': t.color } },
+      h('span.sala-team__place', String(t.place)), h('span.sala-team__name', t.name), h('span.sala-team__score.t-num', fmtNumber(t.score)))));
+  }
+
+  function paintRank(s, first) {
+    const { room } = s;
+    const phase = room.phase;
+    const list = phase === 'reveal' ? room.players.map((p) => ({ ...p, place: oldPlaces.get(p.id) ?? p.place })) : room.players;
+    rank.set(limit(list), { phase, reveal: phase === 'reveal' ? room.round?.reveal : null, animate: !first });
+    rankBox.classList.toggle('is-many', room.players.length > MANY);
+    const team = room.teams?.find((t) => t.id === rc.you?.team);
+    teamChip.hidden = !team;
+    if (team) { teamChip.style.setProperty('--c', team.color); teamChip.textContent = team.name; }
+    const r = room.round;
+    answeredInfo.hidden = !(room.players.length > MANY && phase === 'question' && r);
+    if (!answeredInfo.hidden) answeredInfo.textContent = `Han contestado ${r.answeredCount} de ${r.playerCount}`;
+  }
+
+  /* ================================================================ */
+  /* ciclo                                                             */
+  /* ================================================================ */
+  let firstUpdate = true;
+  function update(s) {
+    if (destroyed) return;
+    const { room } = s;
+    const phase = room.phase;
+    paintPause(room);
+    if (phase === 'countdown') paintCountdown(room);
+    else hideCountdown(lastPhase === 'countdown' && phase === 'question');
+    if (phase === 'question') paintQuestion(s);
+    else if (phase === 'reveal') paintReveal(s);
+    else if (phase === 'scoreboard') paintBoard(s);
+    paintRank(s, firstUpdate);
+    paintPowerups(s);
+    lastPhase = phase;
+    firstUpdate = false;
+  }
+  if (rc.snapshot) update(rc.snapshot);
+
+  return {
+    el: layout, update,
+    onShow() { /* la cuenta atrás y la pregunta ya traen su propia entrada */ },
+    onEmote(msg) {
+      const p = rc.room?.players.find((x) => x.id === msg.playerId);
+      if (msg.playerId !== meId) sfx.play('emote');
+      const anchor = boardEl.hidden ? rank.anchorOf(msg.playerId) : boardRank.anchorOf(msg.playerId) ?? rank.anchorOf(msg.playerId);
+      floatEmote(anchor, msg, p?.name);
+    },
+    onAnswered(msg) {
+      const s = rc.snapshot;
+      if (!s || s.room.phase !== 'question' || s.room.round?.index !== msg.index) return;
+      if (msg.playerId !== meId) sfx.play('rival');
+      paintRank(s, false);
+      paintStatus(s);
+    },
+    destroy() {
+      destroyed = true;
+      for (const t of timers) clearTimeout(t);
+      if (cd) { clearInterval(cd.timer); cd.el.remove(); cd = null; }
+      ring.stop(); ring.destroy?.();
+      lumi.destroy(); tray?.close?.();
+      ctx.tts.cancel?.();
+    },
+  };
+}

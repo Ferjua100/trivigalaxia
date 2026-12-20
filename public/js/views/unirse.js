@@ -36,6 +36,7 @@ export default async function unirse(ctx) {
   let room = null;              // respuesta de GET /online/rooms/:code
   let checking = 0;             // ficha de la comprobación en vuelo
   let entering = false;
+  let retryEnter = false;       // «Reintentar» tras un fallo de red entrando con cuenta
 
   /* ---------- piezas ---------- */
   const code = CodeInput({
@@ -119,7 +120,7 @@ export default async function unirse(ctx) {
       h('span.unirse-room__icon', { aria: { hidden: 'true' } }, icon(m.icon, { size: null })),
       h('span.unirse-room__text',
         h('strong', title),
-        h('span', `${m.name} · ${r.players} ${plural(r.players, 'jugador', 'jugadores')} dentro`)),
+        h('span', `${m.name} · ${r.players ? `${plural(r.players, 'jugador', 'jugadores')} dentro` : 'todavía no ha entrado nadie'}`)),
       h('span.unirse-room__code', { aria: { label: `Código ${r.code}` } }, r.code));
     info.hidden = false;
     fx.popIn(info, { duration: 320 });
@@ -229,7 +230,6 @@ export default async function unirse(ctx) {
       if (step === 'blocked') retryEnter = true;
     }
   }
-  let retryEnter = false;       // «Reintentar» tras un fallo de red entrando con cuenta
 
   function primary() {
     if (step === 'code') return check(code.value);

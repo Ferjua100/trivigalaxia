@@ -11,7 +11,7 @@ import { h, mount, animate, fx, plural, reducedMotion } from '/js/core/dom.js';
 import { ROOM } from '/shared/constants.js';
 import {
   Button, IconButton, Panel, Stage, Segmented, Switch, DifficultyIcon, openModal, confirmDialog, toast,
-  SkeletonRows, EmptyState, glyph,
+  SkeletonRows, EmptyState, SpeechBubble, glyph,
 } from '/js/ui/index.js';
 import { planetEl, createMascot, icon } from '/js/art/index.js';
 import { EmoteTray, CopyButton, seatAvatar, seatSub, floatEmote } from './comun.js';
@@ -44,7 +44,8 @@ function PrivateLobby(env) {
 
   /* ---------- código ---------- */
   const link = `${location.origin}/#/unirse/${code}`;
-  const lumi = createMascot({ size: 118, mood: 'wave', bubble: 'left' });
+  const lumi = createMascot({ size: 104, mood: 'wave' });
+  const tipBubble = SpeechBubble({ text: '', tail: 'bottom' });
   const hero = Stage({ tone: 'aurora', pad: 'md', class: 'sala-hero', aria: { label: 'Código de la sala' } },
     h('div.sala-hero__main',
       h('p.sala-hero__label', 'Código de la sala'),
@@ -53,7 +54,7 @@ function PrivateLobby(env) {
         CopyButton({ label: 'Copiar código', text: code, dataset: { act: 'copiar-codigo' }, onCopy: (ok) => copied(ok, '¡Código copiado! Pásaselo a tus amigos.') }),
         CopyButton({ label: 'Copiar enlace', icon: 'compartir', text: link, dataset: { act: 'copiar-enlace' }, onCopy: (ok) => copied(ok, '¡Enlace copiado! Quien lo abra entrará en tu sala.') })),
       h('p.sala-hero__hint', 'Tus amigos entran en «Online» → «Tengo un código».')),
-    h('div.sala-hero__lumi', lumi.el));
+    h('div.sala-hero__lumi', tipBubble, lumi.el));
   function copied(ok, text) {
     if (ok) { toast.success(text, { id: 'sala-copia', icon: 'copiar' }); lumi.setMood('cheer', 1400); } else toast.info(`No se ha podido copiar. El código es ${code}.`, { id: 'sala-copia' });
   }
@@ -95,7 +96,7 @@ function PrivateLobby(env) {
       mine ? h('span.chip.sala-seat__you', 'Tú') : null,
       p.isHost ? h('span.chip.chip--accent.sala-seat__host', icon('corona', { size: 18 }), 'Anfitrión') : null,
       !p.isHost && p.ready ? h('span.chip.chip--ok.sala-seat__ready', glyph('check'), '¡Listo!') : null,
-      !p.isHost && !p.ready && p.connected !== false ? h('span.sala-seat__wait', 'Preparándose…') : null);
+      !p.isHost && !p.ready && !mine && p.connected !== false ? h('span.sala-seat__wait', 'Preparándose…') : null);
     if (!firstPaint && p.ready && !wasReady && !p.isHost) { sfx.play('pop'); fx.bump(s.el); }
     mount(s.menu, you.isHost && !mine
       ? IconButton({ icon: glyph('dots'), label: `Opciones de ${p.name}`, size: 'sm', round: true, variant: 'ghost', dataset: { act: 'opciones' }, onClick: () => seatMenu(p.id) })
@@ -351,7 +352,7 @@ function PrivateLobby(env) {
       status.textContent = ready ? `Esperando a que ${hostName} empiece…` : 'Pulsa cuando estés preparado';
       tip = ready ? `¡Genial! ${hostName} empezará enseguida.` : '¿Preparado? ¡Dale a «Estoy listo»!';
     }
-    if (tip !== lastTip) { lastTip = tip; lumi.say(tip, 0); }
+    if (tip !== lastTip) { lastTip = tip; tipBubble.setText(tip); }
   }
 
   /* ---------- composición ---------- */
@@ -388,7 +389,7 @@ function PrivateLobby(env) {
 /* ================================================================== */
 function ClassLobby(env) {
   const { ctx, rc } = env;
-  const lumi = createMascot({ size: 170, mood: 'wave', bubble: 'right' });
+  const lumi = createMascot({ size: 170, mood: 'wave' });
   const title = h('h1.sala-class__title');
   const sub = h('p.sala-class__sub');
   const meBox = h('div.sala-class__me');
@@ -402,7 +403,8 @@ function ClassLobby(env) {
     h('span.sala-top__end'));
   const stage = Stage({ tone: 'night', pad: 'lg', class: 'sala-class__stage' },
     h('div.sala-class__lumi', lumi.el),
-    h('div.sala-class__text', meBox, title, sub, teacher));
+    h('div.sala-class__text', h('div.sala-class__hello', meBox, title), sub,
+      h('div.sala-class__wait', teacher, h('span.sala-class__dots', { aria: { hidden: 'true' } }, h('i'), h('i'), h('i')))));
   const el = h('section.view--full.sala.sala-class', top, h('div.sala-class__body', stage, Panel({ pad: 'sm', class: 'sala-class__panel' }, matesCount, mates), tray));
   const shown = new Map();
   let said = false;
@@ -410,7 +412,7 @@ function ClassLobby(env) {
   function update(s) {
     const { room, you } = s;
     const me = room.players.find((p) => p.id === you.id);
-    mount(meBox, me ? seatAvatar(me, 84, { animated: true }) : null);
+    if (me && meBox.dataset.key !== `${me.equipped?.avatar}|${me.equipped?.frame}`) { meBox.dataset.key = `${me.equipped?.avatar}|${me.equipped?.frame}`; mount(meBox, seatAvatar(me, 84, { animated: true })); }
     title.textContent = me ? `¡Ya estás dentro, ${me.name}!` : '¡Ya estás dentro!';
     sub.textContent = room.host?.connected === false ? 'Tu profe vuelve enseguida. ¡No te vayas!' : 'Mira la pizarra: tu profe empezará enseguida.';
     mount(teacher, icon('clase', { size: 22 }), h('span', room.config.title ? `«${room.config.title}»` : 'Clase', room.host?.name ? ` · ${room.host.name}` : ''));
@@ -431,7 +433,7 @@ function ClassLobby(env) {
     mates.querySelector('.sala-class__more')?.remove();
     if (others.length > MAX) mates.append(h('li.sala-class__more.chip', `+${others.length - MAX}`));
     tray.hidden = !room.config.emotes;
-    if (!said) { said = true; lumi.say('¡Qué bien que has venido!', 4000); }
+    said = true;
   }
   if (rc.snapshot) update(rc.snapshot);
 

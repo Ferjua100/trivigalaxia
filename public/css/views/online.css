@@ -1,0 +1,95 @@
+/* TriviGalaxia — composición del CENTRO ONLINE (#/online). Solo coloca piezas del sistema.
+   .online (rejilla) > [.online-band] · .online__main (liga, modos, código) · .online__side (amigos, partidas). */
+
+.online { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); align-content: start; padding-top: var(--sp-4); }
+.online__main { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
+.online__side { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); align-content: start; min-width: 0; }
+@media (min-width: 44rem) and (max-width: 68.74rem) { .online__side { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 68.75rem) { .online { grid-template-columns: minmax(0, 1fr) minmax(19.5rem, 23rem); } }
+
+/* --- banda «Volver a tu sala» --- */
+.online-band {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: var(--sp-3); min-width: 0; padding: .5rem .6rem .55rem .7rem; border-radius: var(--r-lg);
+  background: linear-gradient(90deg, rgba(47, 203, 122, .3), rgba(47, 203, 122, .12)); box-shadow: inset 0 0 0 2px var(--ok), 0 0 1.2rem rgba(47, 203, 122, .25), var(--sh-1);
+}
+.online-band[hidden] { display: none; }
+.online-band__icon { flex: none; width: 2.6rem; height: 2.6rem; }
+.online-band__icon > svg { width: 100%; height: 100%; }
+.online-band__text { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.online-band__text strong { font: 600 var(--fs-lg)/1.15 var(--font-display); }
+.online-band__text span { color: var(--text-dim); font: 700 var(--fs-sm)/1.25 var(--font-body); }
+@media (max-width: 30rem) { .online-band { flex-wrap: wrap; } .online-band .btn { flex: 1 1 100%; } }
+
+/* --- héroe: tu liga --- */
+.online-hero__rocket { position: absolute; right: 1.2rem; top: .4rem; width: 6.5rem; opacity: .9; transform: rotate(18deg); }
+.online-hero__rocket > svg { display: block; width: 100%; height: auto; }
+.online-hero__body { display: flex; align-items: center; gap: clamp(1rem, 3vw, 2rem); min-height: 10.5rem; }
+.online-hero__cup { flex: none; width: clamp(6.4rem, 15vw, 10rem); filter: drop-shadow(0 .5rem 1.2rem rgba(3, 5, 25, .5)); }
+.online-hero__cup > svg { display: block; width: 100%; height: auto; }
+.online-hero__text { flex: 1 1 auto; display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
+.online-hero__label { font: 800 var(--fs-xs)/1.2 var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.online-hero__title { font: 700 var(--fs-3xl)/1.02 var(--font-display); text-shadow: 0 .06em 0 rgba(3, 5, 25, .4); }
+.online-hero__trophies { display: flex; align-items: center; flex-wrap: wrap; gap: .2rem .45rem; font: 700 var(--fs-md)/1.2 var(--font-body); color: var(--text-dim); }
+.online-hero__num { font: 700 var(--fs-2xl)/1 var(--font-display); color: var(--text); }
+.online-hero__best { margin-left: .5rem; padding: .1rem .6rem; border-radius: var(--r-pill); background: rgba(3, 5, 25, .45); font-size: var(--fs-xs); }
+.online-hero__next { display: flex; flex-direction: column; gap: .3rem; max-width: 26rem; margin-top: .2rem; color: var(--text-dim); font: 700 var(--fs-sm)/1.3 var(--font-body); }
+.online-hero__next b { color: var(--text); font-weight: 800; }
+.online-hero__links { margin-top: .1rem; }
+.online-hero .empty { padding-block: 0; }
+@media (max-width: 39.99rem) {
+  .online-hero__rocket { display: none; }
+  .online-hero__body { flex-direction: column; text-align: center; gap: .6rem; }
+  .online-hero__text { align-items: center; }
+  .online-hero__trophies { justify-content: center; }
+  .online-hero__next { width: 100%; }
+}
+
+/* --- modos --- */
+.online-modes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem var(--sp-4); margin-top: 1.5rem; }
+.online-mode { display: grid; min-width: 0; }
+.online-mode > .modecard { width: 100%; }
+.online-mode > .modecard--lg .modecard__art { width: 7rem; height: 7rem; top: -2rem; right: .5rem; }   /* la copa es alta: que no pise el título */
+@media (min-width: 44rem) { .online-modes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 43.99rem) {
+  .online-modes { gap: 1.7rem; }
+  .online-mode > .modecard--lg { min-height: 7.2rem; }
+}
+.online-note { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .6rem; padding: .55rem .9rem; border-radius: var(--r-lg); background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line-strong); font: 700 var(--fs-sm)/1.35 var(--font-body); }
+.online-note[hidden] { display: none; }
+.online-note > svg { flex: none; }
+.online-note > span { flex: 1 1 14rem; min-width: 0; }
+
+/* --- «Tengo un código» --- */
+.online-join { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; padding: .6rem .7rem .65rem .8rem; border-radius: var(--r-xl); background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line); }
+.online-join.is-off { opacity: .6; }
+.online-join__icon { flex: none; width: 2.6rem; height: 2.6rem; }
+.online-join__icon > svg { width: 100%; height: 100%; }
+.online-join__text { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.online-join__text strong { font: 600 var(--fs-lg)/1.15 var(--font-display); }
+.online-join__text span { color: var(--text-dim); font: 700 var(--fs-sm)/1.3 var(--font-body); }
+@media (max-width: 34rem) { .online-join { flex-wrap: wrap; } .online-join .btn { flex: 1 1 100%; } }
+
+/* --- paneles laterales --- */
+.online-rows { display: flex; flex-direction: column; gap: .45rem; list-style: none; margin: 0; padding: 0; }
+.online-row { display: flex; align-items: center; gap: .6rem; min-height: 3.4rem; min-width: 0; padding: .3rem .5rem .3rem .4rem; border-radius: var(--r-lg); background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); }
+.online-row__avatar { flex: none; display: grid; width: 2.7rem; height: 2.7rem; }
+.online-row__avatar > svg { width: 100%; height: 100%; }
+.online-row__avatar > svg[viewBox^='-15'] { width: 130%; height: 130%; margin: -15%; }
+.online-row__mode { flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; padding: .35rem; border-radius: 50%; background: var(--surface); }
+.online-row__mode > svg { width: 100%; height: 100%; }
+.online-row__who { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.online-row__who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 var(--fs-md)/1.2 var(--font-display); }
+.online-row__state { display: inline-flex; align-items: center; gap: .35rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-dim); font: 700 var(--fs-xs)/1.3 var(--font-body); }
+.online-row__state i { flex: none; width: .6rem; height: .6rem; border-radius: 50%; background: var(--ok); }
+.online-row__state.is-playing i { background: var(--warn); }
+.online-row__end { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: .1rem; }
+.online-row__score { display: inline-flex; align-items: center; gap: .25rem; font: 700 var(--fs-md)/1 var(--font-display); }
+.online-row__delta { display: inline-flex; align-items: center; gap: .15rem; font: 700 var(--fs-xs)/1 var(--font-display); }
+.online-row__delta.is-up { color: var(--ok-hi); }
+.online-row__delta.is-down { color: var(--text-dim); }
+.online-row--match.is-won { box-shadow: inset 0 0 0 1.5px var(--coin); }
+.online-empty { display: flex; flex-direction: column; align-items: center; gap: .5rem; padding: .4rem .5rem .5rem; text-align: center; color: var(--text-dim); font: 700 var(--fs-sm)/1.4 var(--font-body); }
+.online-more { margin-top: .4rem; text-align: center; color: var(--text-dim); font: 700 var(--fs-xs)/1.3 var(--font-body); }
+.online-panel .panel__actions .btn { font-size: var(--fs-sm); }
+.online-panel .panel__actions { flex: none; white-space: nowrap; }
+.online-panel .panel__title { font-size: 1.14rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

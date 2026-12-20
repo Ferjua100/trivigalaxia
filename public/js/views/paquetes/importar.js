@@ -154,7 +154,10 @@ export function openImportDialog(ctx, { pack, limits, csvColumns, initial = null
   let busy = false;
 
   const modal = openModal({ title: 'Importar preguntas', size: 'xl', align: 'left', class: 'pq-imp-modal', content: body, onClose: () => lumi.destroy() });
+  const setBody = (...kids) => body.replaceChildren(...kids.filter(Boolean));
   const cancel = () => Button({ label: 'Cancelar', variant: 'ghost', onClick: () => modal.close() });
+  /** Al cambiar de paso el foco se queda dentro del diálogo (si no, Escape y Tab dejarían de funcionar). */
+  const focusIn = (node) => requestAnimationFrame(() => { try { (node?.isConnected ? node : modal.el).focus({ preventScroll: true }); } catch { /* */ } });
 
   /* ---------- paso 1: origen ---------- */
   function stepSource(problem = null) {
@@ -196,7 +199,8 @@ export function openImportDialog(ctx, { pack, limits, csvColumns, initial = null
     warn.hidden = state.mode !== 'replace';
 
     const cols = csvColumns ?? [];
-    const help = h('details.pq-imp__help', { open: !state.text },
+    const wide = window.matchMedia('(min-width: 62rem)').matches;       // en ancho, la explicación va al lado y siempre a la vista
+    const help = h('details.pq-imp__help', { open: wide },
       h('summary', icon('ayuda', { size: 20 }), h('span', '¿Cómo tiene que ser el archivo?')),
       h('div.pq-imp__help-body',
         h('p', 'Una hoja de cálculo guardada como ', h('b', 'CSV'), ': la primera fila son los títulos de las columnas y cada fila siguiente es una pregunta.'),
@@ -212,15 +216,15 @@ export function openImportDialog(ctx, { pack, limits, csvColumns, initial = null
           Button({ label: 'Descargar plantilla', sub: 'CSV para Excel o Calc', icon: 'descargar', variant: 'info', size: 'sm', onClick: () => { downloadFile('plantilla-trivigalaxia.csv', csvTemplate(cols), 'text/csv'); toast.success('Plantilla descargada. Rellénala y súbela aquí.', { id: 'pq-plantilla' }); } }),
           LinkButton({ label: 'Ejemplo en JSON', onClick: () => downloadFile('ejemplo-trivigalaxia.json', JSON.stringify(JSON_EXAMPLE, null, 2), 'application/json') }))));
 
-    body.replaceChildren(
+    area.id = 'pq-imp-area';
+    setBody(
       h('div.pq-imp__intro', h('div.pq-imp__lumi', lumi.el), h('p', '¿Tienes las preguntas en una hoja de cálculo? Tráelas todas de golpe. Antes de guardar nada te enseño qué filas están bien y cuáles hay que corregir.')),
-      drop,
-      h('label.pq-imp__label', { for: (area.id = 'pq-imp-area') }, 'Texto del archivo'),
-      area, msg,
-      modeSel ? h('div.pq-imp__mode', modeSel, warn) : null,
-      help);
+      h('div.pq-imp__source',
+        h('div.pq-imp__col', drop, h('label.pq-imp__label', { for: area.id }, 'O pega aquí el texto'), area, msg, modeSel ? h('div.pq-imp__mode', modeSel, warn) : null),
+        help));
     if (problem) showProblem(problem);
     lumi.setMood('point');
+    focusIn(window.matchMedia('(hover: hover)').matches ? area : pick);     // en táctil no se abre el teclado sin pedirlo
 
     modal.setActions([cancel(), Button({
       label: 'Comprobar', icon: 'buscar', sound: 'clickBig',
@@ -267,7 +271,7 @@ export function openImportDialog(ctx, { pack, limits, csvColumns, initial = null
       : r.valid === 0
         ? 'Ninguna fila se puede importar todavía. Mira qué le pasa a cada una, corrígelas y vuelve a comprobar.'
         : `${r.invalid === 1 ? 'Hay 1 fila' : `Hay ${fmtNumber(r.invalid)} filas`} con errores. Puedes volver y corregirlas, o importar solo las que están bien.`;
-    body.replaceChildren(
+    setBody(
       h('div.pq-imp__intro', h('div.pq-imp__lumi', lumi.el), h('p', { role: 'status' }, summary)),
       h('div.pq-imp__tiles',
         StatTile({ icon: 'misiones', value: fmtNumber(r.total), label: r.total === 1 ? 'fila leída' : 'filas leídas', tone: 'info' }),
@@ -300,6 +304,7 @@ export function openImportDialog(ctx, { pack, limits, csvColumns, initial = null
     }
     modal.setActions(actions);
     modal.el.querySelector('.modal__body')?.scrollTo?.(0, 0);
+    focusIn(actions[actions.length - 1]);
   }
 
   /* ---------- paso 3: resultado ---------- */
@@ -323,7 +328,7 @@ export function openImportDialog(ctx, { pack, limits, csvColumns, initial = null
       kids.push(h('h3.pq-imp__subtitle', d.invalid === 1 ? 'Esta fila se ha quedado fuera' : `Estas ${fmtNumber(d.invalid)} filas se han quedado fuera`),
         h('div.pq-imp__list', ReportList({ rows: state.rows, errs, format: state.format, onlyErrors: true })));
     }
-    body.replaceChildren(...kids);
+    setBody(...kids);
     const actions = [];
     if (d.invalid > 0 && state.format === 'csv' && state.header && failed.length) {
       actions.push(Button({
@@ -338,6 +343,7 @@ export function openImportDialog(ctx, { pack, limits, csvColumns, initial = null
     actions.push(Button({ label: '¡Hecho!', variant: 'primary', attrs: { 'data-autofocus': '' }, onClick: () => modal.close('done') }));
     modal.setActions(actions);
     modal.el.querySelector('.modal__body')?.scrollTo?.(0, 0);
+    focusIn(actions[actions.length - 1]);
   }
 
   stepSource();

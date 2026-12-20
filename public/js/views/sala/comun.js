@@ -91,7 +91,7 @@ export function EmoteTray(o = {}) {
 
   const expand = { 'aria-expanded': 'false', 'aria-haspopup': 'true' };
   const toggle = variant === 'bar'
-    ? Button({ label: 'Frases', iconRight: 'up', size: 'sm', variant: 'secondary', class: 'sala-tray__toggle', attrs: expand, onClick: () => (body.hidden ? open() : close()) })
+    ? Button({ label: 'Frases', icon: h('span.emoji.sala-tray__toggle-emoji', { aria: { hidden: 'true' } }, EMOTES[1]), iconRight: 'up', size: 'sm', variant: 'secondary', class: 'sala-tray__toggle', attrs: { ...expand, 'aria-label': 'Emoticonos y frases' }, onClick: () => (body.hidden ? open() : close()) })
     : IconButton({ icon: h('span.emoji', EMOTES[1]), label: 'Emoticonos y frases', round: true, variant: 'secondary', class: 'sala-tray__toggle', attrs: expand, onClick: () => (body.hidden ? open() : close()) });
   body.hidden = true;
   const el = h('div', { class: ['sala-tray', `sala-tray--${variant}`, o.class] }, variant === 'bar' ? emoteRow() : null, toggle, body);

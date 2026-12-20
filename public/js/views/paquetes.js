@@ -24,6 +24,7 @@ import {
 import { createMascot, icon, ufoEl } from '/js/art/index.js';
 import { packArt, StatusChip, DiffCounts, packStatus, CountedField, CountedArea, exportPack, readTextFile, ScaledGame, PALETTES, MAX_FILE_BYTES, isAbort, errorText } from './paquetes/comun.js';
 import { LookPicker } from './paquetes/aspecto.js';
+import { openExportDialog } from './paquetes/exportar.js';
 import { ReportList, errorsByRow, previewRows, detectFormat } from './paquetes/importar.js';
 
 const IDEAS = ['Las tablas de multiplicar', 'Capitales de Europa', 'Animales de mi pueblo', 'El sistema solar', 'Verbos en inglés'];
@@ -98,7 +99,7 @@ export default async function paquetes(ctx) {
     const href = `#/paquetes/${pack.id}`;
     const name = h('h3.pq-card__name', pack.name);
     const dup = IconButton({ icon: 'copiar', label: `Duplicar «${pack.name}»`, onClick: () => duplicate(pack) });
-    const exp = IconButton({ icon: 'descargar', label: `Exportar «${pack.name}»`, onClick: () => exportDialog(pack) });
+    const exp = IconButton({ icon: 'descargar', label: `Exportar «${pack.name}»`, onClick: () => openExportDialog(ctx, pack) });
     const del = IconButton({ icon: 'borrar', label: `Borrar «${pack.name}»`, onClick: () => remove(pack) });
     return h('article.pq-card.panel.panel--glass', { role: 'listitem', dataset: { id: String(pack.id) } },
       h('a.pq-card__main', { href, 'on:click': () => sfx.play('click'), aria: { label: `Editar «${pack.name}»` }, dataset: { focusKey: `pq-abrir-${pack.id}` } },
@@ -238,6 +239,7 @@ export default async function paquetes(ctx) {
           const errs = e.details?.errors ?? (e.details?.field ? [{ field: e.details.field, message: e.message }] : []);
           const mine = errs.filter((x) => x.field === 'name' || x.field === 'description');
           if (mine.length) { go(0); for (const x of mine) (x.field === 'name' ? name : desc).setError(x.message); (mine[0].field === 'name' ? name : desc).focus(); }
+          else if (e.details?.reason === 'max_packs') { modal.close(); await load({ quiet: true }); roomLeft(); }
           else toast.error(errorText(ctx, e));
         } finally { busy = false; }
       }
@@ -267,30 +269,6 @@ export default async function paquetes(ctx) {
       if (isAbort(e)) return;
       if (e.details?.reason === 'max_packs') { await load({ quiet: true }); roomLeft(); } else toast.error(errorText(ctx, e));
     }
-  }
-
-  /** Elegir formato y descargar. */
-  function exportDialog(pack) {
-    let m;
-    const go = (format) => async () => {
-      try {
-        await exportPack(ctx, pack, format);
-        sfx.play('pop');
-        toast.success(format === 'json' ? 'Copia completa descargada.' : 'Preguntas descargadas en CSV.', { id: 'pq-export' });
-        m.close();
-      } catch (e) { if (!isAbort(e)) toast.error(errorText(ctx, e)); }
-    };
-    const option = (format, title, text, art) => h('div.pq-exp__opt',
-      h('span.pq-exp__art', { aria: { hidden: 'true' } }, icon(art, { size: 40 })),
-      h('div.pq-exp__text', h('strong', title), h('span', text)),
-      Button({ label: 'Descargar', icon: 'descargar', variant: format === 'json' ? 'primary' : 'secondary', size: 'sm', ariaLabel: `Descargar ${title}`, attrs: { 'data-pq': `exportar-${format}` }, onClick: go(format) }));
-    m = openModal({
-      title: `Exportar «${pack.name}»`, size: 'md', align: 'left', class: 'pq-exp-modal',
-      content: h('div.pq-exp',
-        pack.questionCount === 0 ? h('p.pq-exp__note', icon('info', { size: 18 }), h('span', 'Este paquete aún no tiene preguntas: el archivo saldrá vacío.')) : null,
-        option('json', 'Copia completa (JSON)', 'Nombre, planeta y todas las preguntas. Sirve para volver a importarlo aquí o pasárselo a otra persona.', 'mochila'),
-        option('csv', 'Solo preguntas (CSV)', 'Para abrirlo en Excel o LibreOffice Calc, corregirlo y volver a importarlo.', 'misiones')),
-    });
   }
 
   /** Borrado con confirmación seria: si tiene preguntas hay que escribir BORRAR. */

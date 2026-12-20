@@ -44,14 +44,14 @@ export default async function resultados(ctx) {
   async function load() {
     skeleton();
     const fresh = takeLastResult();
-    const meId = ctx.store.me?.id ?? null;
+    const meId = ctx.session.me?.id ?? null;
     let R = fresh ? { ...fresh, isFresh: true } : null;
     const refreshing = ctx.session.refresh().catch(() => null);          // saldos y avisos al día
     const packsReq = api.get('/packs', { signal }).then((r) => r.packs ?? [], () => []);
     try {
       if (!R) {
         const mem = recallLastResult();
-        const mine = mem && (mem.uid == null || mem.uid === meId) ? mem : null;
+        const mine = mem && mem.uid != null && mem.uid === meId ? mem : null;   // nunca el resultado de otra cuenta en este mismo navegador
         let server = null, failed = null;
         try { server = (await api.get('/games/last', { signal })).result ?? null; } catch (e) { if (aborted(e)) return; failed = e; }
         if (mine && (!server || server.summary.gameId === mine.summary.gameId || String(mine.summary.finishedAt ?? '') >= String(server.summary.finishedAt ?? ''))) R = mine;
@@ -100,7 +100,7 @@ export default async function resultados(ctx) {
     root.dataset.kind = D.kind;
 
     /* ---------- cartera: saldos de antes y de después (los dice el servidor) ---------- */
-    const me = ctx.store.me ?? {};
+    const me = ctx.session.me ?? {};
     const after = { coins: R.wallet?.coins ?? me.coins ?? 0, gems: R.wallet?.gems ?? me.gems ?? 0, xp: R.wallet?.xp ?? me.xp ?? 0 };
     const lu = (rw.levelUps ?? []).reduce((acc, x) => ({ coins: acc.coins + (x.rewards?.coins ?? 0), gems: acc.gems + (x.rewards?.gems ?? 0) }), { coins: 0, gems: 0 });
     const before = { coins: Math.max(0, after.coins - (rw.coins ?? 0) - lu.coins), gems: Math.max(0, after.gems - (rw.gems ?? 0) - lu.gems), xp: Math.max(0, after.xp - (rw.xp ?? 0)) };
@@ -246,7 +246,7 @@ export default async function resultados(ctx) {
 
     /* ---------- recoger una misión ---------- */
     async function claim(m, row) {
-      const meNow = ctx.store.me ?? {};
+      const meNow = ctx.session.me ?? {};
       try {
         const res = await api.post(`/missions/${encodeURIComponent(m.id)}/claim`);
         if (res.wallet) { coinsC.setValue(res.wallet.coins); gemsC.setValue(res.wallet.gems); }
@@ -348,7 +348,9 @@ export default async function resultados(ctx) {
 
   load();
   // los atajos, en onShow: ctx.keys los cuelga de la capa de teclado activa (ver nota en partida.js)
-  return { el: root, onShow() { ctx.keys({ Escape: () => { ctx.navigate('/inicio'); } }); } };
+  const bindKeys = () => ctx.keys({ Escape: () => { ctx.navigate('/inicio'); } });
+  let offKeys = bindKeys();
+  return { el: root, onShow() { offKeys?.(); offKeys = bindKeys(); } };
 }
 
 void bossName;

@@ -847,7 +847,7 @@ export default async function partida(ctx) {
     phase = 'ended'; leaving = true;
     ui?.ring.stop();
     clearMemo();
-    setLastResult({ ...finalData, from, body, uid: ctx.store.me?.id ?? null });
+    setLastResult({ ...finalData, from, body, uid: ctx.session.me?.id ?? null });
   }
 
   let going = false;
@@ -861,7 +861,7 @@ export default async function partida(ctx) {
       if (won) ui.boss?.defeat();
       await bossOutro(ctx, { host: root, pack: mainPack(), won, summary: s });
       if (signal.aborted) return;
-      setLastResult({ ...finalData, from, body, uid: ctx.store.me?.id ?? null, celebrated: won });
+      setLastResult({ ...finalData, from, body, uid: ctx.session.me?.id ?? null, celebrated: won });
     }
     ctx.navigate('/resultados', { replace: true });
   }
@@ -880,6 +880,7 @@ export default async function partida(ctx) {
   // Los atajos se registran en onShow (ya con la pantalla puesta): ctx.keys los cuelga de la capa de teclado activa y, si
   // se llega aquí con un modal de la pantalla anterior aún abierto, se irían con él al cerrarse.
   const bindKeys = () => ctx.keys({ Enter: nextKey, ' ': nextKey, Escape: () => { openPauseMenu(); }, p: () => { openPauseMenu(); } });
+  let offKeys = bindKeys();        // ya durante la transición de entrada; en onShow se vuelven a colgar de la capa buena
 
   // al volver a la pestaña, el reloj se vuelve a poner en hora con el servidor (los temporizadores del navegador se duermen)
   ctx.on(document, 'visibilitychange', () => {
@@ -890,7 +891,7 @@ export default async function partida(ctx) {
   load();
   return {
     el: root,
-    onShow() { bindKeys(); shown = true; resolveShown(); },
+    onShow() { offKeys?.(); offKeys = bindKeys(); shown = true; resolveShown(); },
     destroy() { ui?.ring.destroy?.(); },
   };
 }

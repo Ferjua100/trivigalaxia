@@ -1,0 +1,25 @@
+{
+  "name": "trivigalaxia",
+  "version": "1.0.0",
+  "description": "TriviGalaxia: trivial educativo online para primaria",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node --test --test-concurrency=1 tests/unit tests/integration",
+    "validate:packs": "node tools/validate-packs.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/fredoka": "^5.3.1",
+    "@fontsource-variable/nunito": "^5.3.1",
+    "better-sqlite3": "^13.2.0",
+    "compression": "^1.8.2",
+    "cookie": "^2.0.2",
+    "express": "^4.22.3",
+    "ws": "^8.23.4"
+  }
+}

@@ -1,0 +1,262 @@
+# TriviGalaxia — Documento de diseño y arquitectura
+
+> Trivial educativo online para niños de primaria (6-12 años). Cada paquete de preguntas es un
+> **planeta** que se compra con monedas del juego, se consigue o se desbloquea. Cuentas con
+> apodo + contraseña, progreso guardado en el servidor, partidas online en tiempo real y modo clase.
+
+Este documento es la **fuente de verdad**. Si algo aquí contradice a tu intuición, gana este documento.
+Los números del juego viven en `shared/constants.js` y el catálogo cosmético en `shared/catalog.js`
+(NO los dupliques: impórtalos). Los planetas están en `content/packs.manifest.json`.
+
+## 1. Principios
+
+1. **Calidad de juego comercial**: cada pantalla animada, con sonido, respuesta inmediata a cada clic,
+   transiciones, partículas, mascota expresiva. Nada debe parecer un formulario web.
+2. **Para niños**: textos cortos, botones grandes, mucho refuerzo positivo, nunca humillar por fallar
+   (un fallo enseña: siempre se muestra la explicación). Español de España. Tuteo.
+3. **Seguro para menores**: sin email, sin datos personales, sin chat libre (solo emojis y frases
+   predefinidas), sin dinero real, sin publicidad, sin enlaces externos. Filtro de nombres malsonantes.
+4. **El servidor manda**: el cliente nunca recibe la respuesta correcta antes de contestar; puntos,
+   monedas y tiempo se calculan en el servidor.
+5. **Accesible**: lectura en voz alta (SpeechSynthesis), teclado (1-4, Enter), colores + formas en las
+   respuestas, opción de reducir movimiento, fuente para dislexia opcional, contraste alto.
+6. **Funciona en cualquier ordenador**: navegador moderno, sin instalar nada; también tablet y móvil.
+
+## 2. Stack y estructura
+
+- Node.js ≥ 22, ESM. Dependencias de producción: `express@4`, `ws`, `better-sqlite3`, `compression`, `cookie`.
+  **No añadas dependencias nuevas** sin una razón de peso (nada de frameworks de frontend ni bundlers).
+- Frontend sin paso de compilación: HTML + CSS + módulos ES nativos servidos desde `public/`.
+- Base de datos SQLite (archivo en `DATA_DIR`, por defecto `./data/trivigalaxia.db`), modo WAL.
+- Tiempo real con WebSocket nativo (`ws`) en la ruta `/ws`.
+- Tests: `node:test` (unitarios e integración). E2E con Playwright (preinstalado globalmente en este
+  entorno: `import { chromium } from 'playwright'` funciona; no lo instales ni lo añadas a package.json).
+
+```
+server/
+  index.js            arranque (http + ws), exporta createApp()/startServer() para tests
+  config.js           PORT, DATA_DIR, NODE_ENV, SESSION_DAYS, ADMIN_USERS...
+  db/                 conexión, migraciones (schema), helpers de transacción
+  lib/                errores, validación, rate limit, rng con semilla, filtro de palabras, fechas
+  auth/               hash de contraseñas (scrypt), sesiones, middleware requireAuth
+  services/           lógica de negocio (una responsabilidad por archivo)
+  routes/             routers Express, uno por área; se montan en /api
+  realtime/           gateway WebSocket, salas, emparejamiento, bots, modo clase
+  data/               definiciones de misiones, logros, botín de cofres, nombres de bots
+shared/               constants.js, catalog.js  (servidos en /shared/*)
+content/              packs.manifest.json + packs/<id>.json
+public/               index.html, css/, js/, fonts/, icons/, manifest.webmanifest, sw.js
+tools/                validate-packs.mjs y utilidades
+tests/                unit/, integration/, e2e/
+docs/                 SPEC.md (este), API.md (lo escribe el servidor), DEPLOY.md
+```
+
+## 3. Contenido: planetas (paquetes de preguntas)
+
+`content/packs.manifest.json` lista los 22 planetas (id, nombre, asignatura, descripción, emoji,
+colores, estilo visual, `unlock`). Tipos de desbloqueo:
+
+| unlock.type   | Cómo se consigue                                              |
+|---------------|---------------------------------------------------------------|
+| `free`        | Disponible desde el principio                                 |
+| `coins`       | Se compra en la tienda con monedas (`price`)                  |
+| `gems`        | Se compra con gemas (`price`)                                 |
+| `level`       | Se desbloquea solo al llegar al nivel `value`                 |
+| `stars`       | Al reunir `value` estrellas de Aventura                       |
+| `streak`      | Al alcanzar una racha de `value` días seguidos entrando       |
+| `achievement` | Al conseguir el logro `value`                                 |
+
+Además, un planeta puede salir como premio en cofres de oro (raro) y se puede **probar gratis** una
+vez al día (una partida rápida con un planeta bloqueado: "prueba del día").
+
+`content/packs/<id>.json`:
+```json
+{ "id": "animales", "questions": [
+  { "id": "animales-1-001", "d": 1, "t": "multiple", "q": "¿Qué animal dice «miau»?", "o": ["El gato", "El perro", "La vaca", "El pato"], "a": 0, "x": "Los gatos maúllan para comunicarse con las personas." },
+  { "id": "animales-1-002", "d": 1, "t": "truefalse", "q": "Los peces respiran por branquias.", "a": true, "x": "Las branquias les permiten tomar el oxígeno del agua." }
+] }
+```
+- `d`: dificultad 1/2/3. 30 preguntas por dificultad = 90 por planeta. De cada 30, entre 4 y 8 son `truefalse`.
+- `a`: índice (0-3) de la opción correcta en `o`, o booleano en `truefalse`. El servidor **baraja** las opciones al servirlas.
+- `x`: explicación breve y curiosa que se muestra tras responder (acierte o falle).
+- Límites: `q` ≤ 150 caracteres, cada opción ≤ 42, `x` ≤ 180. Validador: `node tools/validate-packs.mjs [id]`.
+
+El servidor carga manifiesto + paquetes al arrancar (en memoria). Un paquete que falta o es inválido se
+omite con un aviso en el log (el juego debe funcionar con los que haya). Los usuarios pueden crear
+**paquetes propios** (ver §9), guardados en BD, utilizables en salas privadas y modo clase.
+
+## 4. Cuentas y seguridad
+
+- Registro: apodo (3-16, `ACCOUNT.usernameRegex`, único sin distinguir mayúsculas/tildes, filtro de
+  palabras malsonantes), contraseña (≥ 6), curso (1-6), avatar inicial (uno de los `free`).
+  Al registrarse se muestra **una sola vez** un **código de recuperación** (p. ej. `LUNA-COMETA-4821`)
+  para apuntar; sirve para poner una contraseña nueva si se olvida. Sin email.
+- Contraseñas y códigos de recuperación con `crypto.scrypt` + sal. Nunca en claro ni en logs.
+- Sesión: token aleatorio (32 bytes) en cookie `tg_session` HttpOnly, SameSite=Lax, Secure en producción,
+  30 días; en BD se guarda el hash SHA-256 del token. El WebSocket se autentica con la misma cookie.
+- Protecciones: rate limit por IP en login/registro/recuperación y global por usuario; comprobación de
+  `Origin` en peticiones que modifican y en el WS; cabeceras de seguridad + CSP estricta (sin inline
+  script); tamaño máximo de JSON 100 kB; validación de TODOS los parámetros; SQL siempre parametrizado.
+- Invitados: solo existen para unirse a una sala de **modo clase** con un nombre (filtrado); no guardan
+  progreso ni ganan recompensas.
+- Zona de adultos (§10): puerta parental + PIN.
+- `ADMIN_USERS` (env, apodos separados por comas): pueden ver estadísticas del servidor.
+
+## 5. Bucle de juego y modos
+
+Pregunta → 4 respuestas (o Verdadero/Falso) → temporizador → corrección inmediata con explicación →
+puntos con bonus de velocidad y combo (`pointsForAnswer`). Al terminar: resumen, estrellas, monedas, XP,
+progreso de misiones/logros, subida de nivel, cofres.
+
+**Dificultad**: Fácil (1.º-2.º), Media (3.º-4.º), Difícil (5.º-6.º) o **Automática** (adaptativa, empieza
+en la del curso del jugador; ver `ADAPTIVE`). Se elige antes de cada partida y se recuerda. Afecta a las
+preguntas, al tiempo por pregunta y al multiplicador de recompensas.
+
+### Individuales (REST, sesión de partida en el servidor)
+| Modo | Reglas |
+|---|---|
+| **Partida rápida** `classic` | 10 preguntas de los planetas elegidos (propios). |
+| **Contrarreloj** `timeattack` | 60 s en total; cada acierto +2 s, cada fallo −3 s. Sin tiempo por pregunta. |
+| **Supervivencia** `survival` | 3 vidas, sin fin; la dificultad sube cada 5 aciertos. Récord personal. |
+| **Aventura** `adventure` | Mapa galáctico. Cada planeta propio tiene 10 niveles (8 preguntas; el 10 es un **jefe** con 12 preguntas y 3 vidas). 0-3 estrellas por nivel. Nivel N+1 se abre al superar N con ≥ 1★. Se guarda la mejor marca de cada nivel. |
+| **Reto diario** `daily` | 10 preguntas iguales para todos (semilla = fecha UTC), mezcla de planetas gratuitos, una vez al día, clasificación diaria. Sin comodines. |
+| **Repaso** `review` | 10 preguntas que el jugador falló anteriormente (se guardan los fallos; al acertarlas 2 veces salen de la lista). Da XP pero pocas monedas. |
+
+Selección de preguntas: aleatoria, evitando las vistas recientemente por ese usuario (historial corto).
+Una sola partida individual activa por usuario; expira por inactividad. Abandonar = se pierden las recompensas pendientes de esa partida (pero se guardan los fallos para el repaso).
+
+### Comodines (`POWERUPS`)
+50/50, Congelar, Doble, Escudo, Saltar. Se compran con monedas o salen en cofres/recompensas. Máximo 3
+por partida y 1 por pregunta. No disponibles en reto diario ni en modo clase; en salas privadas los decide el anfitrión.
+
+### Online (WebSocket)
+| Modo | Reglas |
+|---|---|
+| **Batalla rápida** `quick` | Emparejamiento automático de 2-4 jugadores; si en `ROOM.matchmakingWaitMs` no hay suficientes, se rellena con **bots marcados con 🤖**. 7 preguntas de planetas gratuitos + los que tengan todos. Da/quita **trofeos** (`TROPHY_DELTAS`) → ligas (`LEAGUES`). |
+| **Sala privada** `private` | El anfitrión crea sala con **código de 5 caracteres** y configura: planetas (los suyos + sus paquetes propios), dificultad, n.º de preguntas, segundos, comodines sí/no, equipos sí/no. 2-8 jugadores. Se puede invitar a amigos. |
+| **Modo clase** `class` | El profesor (cualquier cuenta) crea la sala y **no juega**: su pantalla se proyecta (pregunta grande, cuenta de respuestas, gráfico de barras tras cada pregunta, clasificación, podio final). Hasta 40 alumnos se unen con el código desde `/#/unirse` con su cuenta **o como invitados** con un nombre. Ritmo automático o manual (botón «Siguiente»). Opción de equipos (2-4). Informe final por alumno y por pregunta, descargable en CSV. |
+
+Flujo de una ronda: cuenta atrás 3-2-1 → pregunta (sin la respuesta) con hora límite del servidor →
+cada jugador responde una vez → al responder todos o acabar el tiempo: **revelación** (respuesta correcta,
+quién acertó, puntos, explicación) → clasificación parcial → siguiente → resultados finales y recompensas.
+Reconexión: si un jugador se cae tiene `ROOM.reconnectGraceMs` para volver a su sitio (misma sesión).
+Si el anfitrión se va de una sala privada, el mando pasa a otro jugador; en modo clase la sala se pausa
+y se cierra si el profesor no vuelve. Emotes y frases predefinidas (`EMOTES`, `QUICK_PHRASES`) con límite
+de frecuencia. El anfitrión puede expulsar. Nada de texto libre entre jugadores.
+
+Control parental `onlinePermission`: `all` (todo), `private-only` (solo salas con código), `off`.
+
+## 6. Progresión y economía (lo que engancha)
+
+- **Monedas** 🪙 (abundantes) y **gemas** 💎 (escasas). Sin dinero real. Constantes en `ECONOMY`.
+- **XP y niveles** (`levelFromXp`): cada nivel da monedas y 1 gema; cofre cada 5 niveles; títulos y avatares por nivel.
+- **Recompensa diaria** (`DAILY_LOGIN_REWARDS`): ciclo de 7 días con racha. Racha de días visible (🔥).
+  Hay 1 «protector de racha» gratis al mes (si faltas un solo día, no se pierde).
+- **Ruleta diaria**: 1 tirada gratis al día (monedas, comodines, gemas, cofre).
+- **Misiones**: 3 diarias (rotan cada día por semilla usuario+fecha) y 3 semanales. Ejemplos: «Acierta 20
+  preguntas», «Gana 1 batalla online», «Juega en 3 planetas distintos», «Consigue un combo de 5»,
+  «Completa el reto diario», «Supera 2 niveles de aventura». Premio: monedas/XP/gemas. Completar las 3
+  diarias da un cofre de madera.
+- **Logros** (≥ 40, con icono y niveles bronce/plata/oro donde tenga sentido): aciertos totales, combos,
+  respuestas rápidas, partidas perfectas, estrellas de aventura, jefes vencidos, planetas conseguidos,
+  rachas de días, victorias online, ligas, supervivencia, contrarreloj, repaso, coleccionismo... Deben
+  existir, como mínimo, los ids referenciados en `shared/catalog.js` y en el manifiesto:
+  `aciertos-500`, `rapido-50`, `combo-15`, `aventura-5-jefes`, `aventura-completa`, `planetas-10`, `racha-30-dias`.
+- **Cofres** (`CHESTS`): madera (misiones, niveles), plata (300 monedas o recompensas), oro (15 gemas o
+  día 7). Botín orientativo — madera: 40-120 monedas + 30 % un comodín; plata: 120-300 monedas + 1-2
+  comodines + 15 % cosmético común/raro + 20 % 1-3 gemas; oro: 300-600 monedas + 2-3 comodines + 3-8
+  gemas + 40 % cosmético raro/épico + 8 % legendario + 4 % un planeta de pago que no tengas.
+  Los cosméticos repetidos se convierten en monedas. Los cofres ganados se guardan y se abren con animación.
+- **Tienda**: planetas, avatares, marcos, temas, comodines, cofres. Oferta del día (un artículo al −30 %,
+  por semilla de fecha). Todo comprable solo con moneda del juego.
+- **Colección / personalización**: equipar avatar, marco, tema y título.
+- **Clasificaciones**: global por XP, semanal por puntos (se reinicia el lunes), trofeos (liga), reto diario,
+  y «solo mis amigos». Siempre se muestra tu posición.
+- **Amigos**: se añaden por apodo (solicitud → aceptar). Ver su perfil, nivel, liga; invitarlos a tu sala
+  (les llega aviso en tiempo real si están conectados). Sin mensajes.
+- **Estadísticas** personales: % de acierto por planeta y por dificultad, tiempo medio, mejores rachas,
+  evolución de los últimos 14 días.
+- Tope diario de monedas por partidas (`dailyGameCoinCap`) y aviso amable de descanso cada X minutos (configurable por los adultos).
+
+## 7. API REST (resumen; el detalle exacto lo documenta el servidor en `docs/API.md`)
+
+Convenciones: prefijo `/api`, JSON. Éxito: `200 { ...datos }`. Error: `4xx/5xx { "error": { "code": "snake_case", "message": "Texto en español apto para mostrar a un niño" } }`.
+Códigos habituales: `unauthorized`, `forbidden`, `not_found`, `validation`, `rate_limited`, `not_enough_coins`,
+`not_enough_gems`, `already_owned`, `locked`, `conflict`. Fechas en ISO 8601 UTC. «Día» = día UTC+1 (Europe/Madrid) calculado en servidor.
+
+Áreas (cada una en su router):
+- `auth`: registro, login, logout, recuperar con código, comprobar disponibilidad de apodo.
+- `me`: estado completo del jugador para la pantalla principal (perfil, monedas, gemas, nivel, equipado,
+  racha, trofeos/liga, ajustes, avisos pendientes como recompensas sin reclamar). Cambiar ajustes, curso, contraseña.
+- `packs`: planetas con estado para el usuario (owned/locked/progreso de desbloqueo/progreso de aventura).
+- `shop`: catálogo con precios y oferta del día; comprar planeta/cosmético/comodín/cofre.
+- `inventory`: cosméticos, comodines, cofres; equipar; abrir cofre.
+- `daily`: estado y reclamación de la recompensa diaria; ruleta.
+- `missions`, `achievements`: listar, reclamar.
+- `games` (individual): crear partida, pedir/enviar respuesta, usar comodín, terminar/abandonar, resultado.
+- `adventure`: mapa y progreso por planeta. `review`: nº de fallos pendientes. `stats`.
+- `leaderboards`: por tipo y ámbito (global/amigos).
+- `friends`: buscar, solicitar, aceptar/rechazar, eliminar, listar (con estado conectado).
+- `profile/:username`: perfil público (nada sensible).
+- `custom-packs`: CRUD de paquetes propios, importar/exportar JSON y CSV.
+- `adults`: puerta parental, PIN, permisos online, tiempo de aviso, nuevo código de recuperación, borrar cuenta, exportar datos.
+- `admin` (solo `ADMIN_USERS`): estadísticas básicas. `GET /healthz` sin autenticación.
+
+Toda acción que otorgue recompensas devuelve un objeto **`rewards`** uniforme para que el cliente lo anime:
+`{ coins, gems, xp, levelUps: [{level, rewards}], powerups: {id: n}, chests: [id], items: [{kind,id}], packs: [id], achievements: [{id,name,icon,tier}], missions: [{id,...}] }` (claves ausentes = 0/vacío).
+
+## 8. WebSocket (`/ws`)
+
+Mensajes JSON `{ "t": "<tipo>", ...}`. El servidor es la autoridad y envía instantáneas de estado de sala
+completas cuando cambia algo relevante (más simple y robusto que parches). Límites: tamaño de mensaje,
+frecuencia por conexión, ping/pong con cierre de conexiones muertas. El protocolo exacto (tipos y campos
+de cliente→servidor y servidor→cliente) lo define y documenta el servidor en `docs/API.md §WebSocket`.
+Debe cubrir: hola/estado de sesión, presencia de amigos e invitaciones, emparejamiento (entrar/salir de
+cola), crear/unirse/salir de sala, configurar, listo, empezar, responder, usar comodín, emote/frase,
+expulsar, siguiente (clase), reconexión con reanudación de estado, errores con código.
+La hora límite de cada pregunta se envía como duración + marca de tiempo del servidor, y el cliente
+corrige el desfase de reloj (mensaje de sincronización).
+
+## 9. Paquetes propios (para familias y profes)
+
+Cualquier cuenta puede crear hasta 20 paquetes propios con hasta 200 preguntas cada uno (mismas
+limitaciones de formato que los oficiales, filtro de palabras). Editor en el cliente, importar/exportar
+JSON y CSV. Solo se usan en salas privadas y modo clase creadas por su autor (no son públicos, no hay tienda de usuarios).
+
+## 10. Zona de adultos
+
+Acceso con puerta parental (una multiplicación de dos cifras) y, tras la primera vez, PIN de 4 dígitos.
+Permite: permisos de juego online, aviso de descanso (minutos), ver estadísticas de aprendizaje, generar un
+nuevo código de recuperación, cambiar contraseña, exportar los datos, borrar la cuenta. Página de privacidad
+clara: qué se guarda (apodo, progreso) y qué no (ningún dato personal).
+
+## 11. Cliente
+
+- SPA con rutas por hash (`#/...`), vistas como módulos ES que exportan una función de montaje y devuelven limpieza.
+- Dirección de arte: **aventura espacial luminosa y simpática**. Fondo de espacio profundo animado
+  (estrellas con parallax, nebulosas según el tema equipado), planetas dibujados en SVG a partir de
+  `colors` + `style` del manifiesto, mascota **Lumi** (alienígena luminoso, SVG animado: reposo, alegría,
+  ánimo, pensar, celebrar). Botones grandes con relieve y pulsación, tipografías redondeadas
+  (Fredoka para títulos, Nunito para texto; autoalojadas en `public/fonts`, sin CDNs), iconografía
+  propia en SVG + emoji. Respuestas con color **y** forma (▲ ◆ ● ■).
+- Sonido 100 % sintetizado con WebAudio (sin archivos): efectos (clic, acierto, fallo, tic-tac, combo,
+  moneda, subida de nivel, cofre, victoria) y música generativa en bucle (menú, partida, jefe). Volúmenes
+  separados y silencio; el audio arranca tras la primera interacción.
+- Efectos: confeti y partículas en canvas, números que suben, monedas que vuelan al contador, sacudida suave al fallar,
+  transiciones entre pantallas. Respeta `prefers-reduced-motion` y el ajuste «Reducir movimiento».
+- Rendimiento: 60 fps en un portátil escolar modesto; sin librerías pesadas.
+- Diseño adaptable: escritorio (principal), tablet y móvil. Pantalla del modo clase pensada para proyector.
+- PWA instalable (manifest + service worker con estrategia *network-first*; nunca debe servir una versión vieja rota).
+
+Pantallas: portada, registro (con elección de avatar y curso + código de recuperación), entrar, recuperar,
+inicio (hub), elegir modo, preparar partida (planetas + dificultad), partida, resultados, mapa de aventura,
+planeta (camino de niveles), reto diario, repaso, online (hub), cola de emparejamiento, sala (espera +
+partida + resultados), clase-profesor, unirse con código (también invitados), tienda, colección, cofres,
+ruleta, recompensa diaria, misiones, logros, clasificaciones, amigos, perfil, estadísticas, ajustes,
+mis paquetes (editor), zona de adultos, ayuda/cómo se juega, tutorial de primera vez.
+
+## 12. Despliegue
+
+Un solo proceso Node + un archivo SQLite en un volumen persistente. `PORT` y `DATA_DIR` por entorno.
+Se entrega Dockerfile, docker-compose, y guías para Render/Railway/Fly.io/VPS en `docs/DEPLOY.md`.
+Detrás de proxy: `trust proxy` configurable; WebSocket en la misma URL/puerto.

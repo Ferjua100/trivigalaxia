@@ -1,0 +1,169 @@
+// TriviGalaxia — reglas compartidas entre servidor y cliente.
+// Este archivo es el CONTRATO del juego: el servidor es la autoridad, el cliente
+// lo usa solo para mostrar (previsualizar puntos, barras de nivel, textos...).
+// Se sirve estáticamente en /shared/constants.js. Sin dependencias, ESM puro.
+
+export const GAME_NAME = 'TriviGalaxia';
+export const MASCOT_NAME = 'Lumi';
+
+// ---------- Dificultad ----------
+// d = 1 (1.º-2.º), 2 (3.º-4.º), 3 (5.º-6.º). 'auto' = adaptativa.
+export const DIFFICULTIES = {
+  1: { id: 1, key: 'facil', name: 'Fácil', grades: '1.º y 2.º', ages: '6-8 años', seconds: 25, mult: 1, icon: '🌱' },
+  2: { id: 2, key: 'media', name: 'Media', grades: '3.º y 4.º', ages: '8-10 años', seconds: 20, mult: 1.5, icon: '🚀' },
+  3: { id: 3, key: 'dificil', name: 'Difícil', grades: '5.º y 6.º', ages: '10-12 años', seconds: 15, mult: 2, icon: '🔥' },
+};
+export const DIFFICULTY_AUTO = 'auto'; // empieza en la del curso del jugador y se adapta
+export const GRADES = [1, 2, 3, 4, 5, 6]; // curso de primaria
+export const gradeToDifficulty = (grade) => (grade <= 2 ? 1 : grade <= 4 ? 2 : 3);
+
+// Adaptativa: sube tras 3 aciertos seguidos, baja tras 2 fallos seguidos.
+export const ADAPTIVE = { upAfterCorrect: 3, downAfterWrong: 2 };
+
+// ---------- Puntuación ----------
+export const SCORING = {
+  base: 100,           // puntos base por acierto (× mult de dificultad)
+  speedBonusMax: 0.5,  // hasta +50 % si respondes al instante (lineal con el tiempo restante)
+  comboStart: 3,       // a partir de 3 aciertos seguidos hay combo
+  comboStep: 0.1,      // +10 % por cada acierto de combo
+  comboMax: 0.5,       // tope +50 %
+};
+
+/** Puntos de UNA respuesta correcta. remainingRatio ∈ [0,1], streak = aciertos seguidos INCLUYENDO este. */
+export function pointsForAnswer({ difficulty, remainingRatio, streak, doublePoints = false }) {
+  const mult = DIFFICULTIES[difficulty]?.mult ?? 1;
+  const speed = 1 + SCORING.speedBonusMax * Math.max(0, Math.min(1, remainingRatio));
+  const comboSteps = Math.max(0, streak - SCORING.comboStart + 1);
+  const combo = 1 + Math.min(SCORING.comboMax, comboSteps * SCORING.comboStep);
+  const pts = Math.round(SCORING.base * mult * speed * combo);
+  return doublePoints ? pts * 2 : pts;
+}
+
+// ---------- Modos ----------
+export const SOLO_MODES = {
+  classic:  { id: 'classic',  name: 'Partida rápida', icon: '⚡', questions: 10, desc: '10 preguntas de los planetas que elijas.' },
+  timeattack: { id: 'timeattack', name: 'Contrarreloj', icon: '⏱️', seconds: 60, desc: '60 segundos. ¡Acierta todas las que puedas!' },
+  survival: { id: 'survival', name: 'Supervivencia', icon: '❤️', lives: 3, desc: '3 vidas. Cada vez más difícil. ¿Hasta dónde llegas?' },
+  adventure: { id: 'adventure', name: 'Aventura', icon: '🪐', desc: 'Conquista los 10 niveles de cada planeta y vence al jefe.' },
+  daily:    { id: 'daily',    name: 'Reto diario', icon: '📅', questions: 10, desc: 'Las mismas 10 preguntas para todos. Una vez al día.' },
+  review:   { id: 'review',   name: 'Repaso', icon: '🧠', questions: 10, desc: 'Vuelve a intentar las preguntas que fallaste.' },
+};
+export const ONLINE_MODES = {
+  quick:   { id: 'quick',   name: 'Batalla rápida', icon: '⚔️', minPlayers: 2, maxPlayers: 4, questions: 7, ranked: true },
+  private: { id: 'private', name: 'Sala privada', icon: '🔑', minPlayers: 2, maxPlayers: 8 },
+  class:   { id: 'class',   name: 'Modo clase', icon: '🏫', minPlayers: 1, maxPlayers: 40 },
+};
+
+// ---------- Aventura ----------
+export const ADVENTURE = {
+  levelsPerPlanet: 10,      // el nivel 10 es el jefe
+  questionsPerLevel: 8,
+  bossQuestions: 12,
+  bossLives: 3,
+  // estrellas por aciertos en un nivel normal (de 8): 5→1★, 7→2★, 8→3★. Menos de 5 = no superado.
+  starThresholds: [5, 7, 8],
+  // jefe (de 12, con 3 vidas): sobrevivir = 1★, ≤1 fallo = 2★, 0 fallos = 3★
+};
+export function starsForLevel(correct, total = ADVENTURE.questionsPerLevel) {
+  const r = correct / total;
+  if (r >= 1) return 3;
+  if (r >= 7 / 8) return 2;
+  if (r >= 5 / 8) return 1;
+  return 0;
+}
+
+// ---------- Economía ----------
+export const ECONOMY = {
+  startCoins: 150,
+  startGems: 5,
+  coinsPerCorrect: 3,       // × mult de dificultad (redondeado)
+  xpPerCorrect: 10,         // × mult de dificultad
+  xpGameCompleted: 20,
+  coinsPerfectGame: 25,     // bonus por partida sin fallos (≥ 8 preguntas)
+  coinsOnlineWin: 40,
+  coinsOnlinePlay: 10,
+  coinsPerStar: 10,         // primera vez que se consigue cada estrella de aventura
+  coinsBossFirstWin: 100,
+  gemsBossFirstWin: 3,
+  dailyChallengeCoins: 60,
+  levelUpCoins: 50,
+  levelUpGems: 1,
+  chestEveryLevels: 5,      // cofre extra cada 5 niveles
+  dailyGameCoinCap: 1500,   // tope diario de monedas por partidas (anti-farmeo)
+};
+export const MAX_LEVEL = 100;
+/** XP necesaria para pasar DEL nivel `level` al siguiente. */
+export const xpToNext = (level) => 100 + 50 * (level - 1);
+/** Devuelve { level, xpInLevel, xpToNext } a partir de la XP total. */
+export function levelFromXp(totalXp) {
+  let level = 1, rest = totalXp;
+  while (level < MAX_LEVEL && rest >= xpToNext(level)) { rest -= xpToNext(level); level++; }
+  return { level, xpInLevel: rest, xpToNext: level >= MAX_LEVEL ? 0 : xpToNext(level) };
+}
+
+// Recompensa por entrar cada día (ciclo de 7 días; si fallas un día vuelve al día 1).
+export const DAILY_LOGIN_REWARDS = [
+  { day: 1, coins: 50 },
+  { day: 2, coins: 75 },
+  { day: 3, coins: 100, powerup: 'fifty' },
+  { day: 4, coins: 125 },
+  { day: 5, coins: 150, gems: 2 },
+  { day: 6, coins: 200, powerup: 'shield' },
+  { day: 7, coins: 300, gems: 5, chest: 'gold' },
+];
+
+// ---------- Comodines ----------
+export const POWERUPS = {
+  fifty:  { id: 'fifty',  name: '50/50', icon: '✂️', price: 60, desc: 'Elimina dos respuestas incorrectas.' },
+  freeze: { id: 'freeze', name: 'Congelar', icon: '❄️', price: 50, desc: 'Para el reloj 10 segundos.' },
+  double: { id: 'double', name: 'Doble', icon: '✖️2', price: 80, desc: 'Esta pregunta vale el doble.' },
+  shield: { id: 'shield', name: 'Escudo', icon: '🛡️', price: 90, desc: 'Si fallas, tienes otra oportunidad.' },
+  skip:   { id: 'skip',   name: 'Saltar', icon: '⏭️', price: 40, desc: 'Cambia la pregunta por otra.' },
+};
+export const POWERUP_LIMITS = { perGame: 3, perQuestion: 1, startInventory: { fifty: 2, freeze: 2, shield: 1 } };
+// En verdadero/falso el 50/50 no está disponible. En modo clase y reto diario no hay comodines.
+
+// ---------- Cofres ----------
+export const CHESTS = {
+  wood:   { id: 'wood',   name: 'Cofre de madera', icon: '📦', price: null },
+  silver: { id: 'silver', name: 'Cofre de plata',  icon: '🎁', price: { coins: 300 } },
+  gold:   { id: 'gold',   name: 'Cofre de oro',    icon: '👑', price: { gems: 15 } },
+};
+// Tabla de botín orientativa (el servidor la aplica): ver docs/SPEC.md §Economía.
+
+// ---------- Ligas (trofeos de Batalla rápida) ----------
+export const LEAGUES = [
+  { id: 'bronce',   name: 'Bronce',   min: 0,    icon: '🥉', color: '#cd7f32' },
+  { id: 'plata',    name: 'Plata',    min: 200,  icon: '🥈', color: '#c0c7d1' },
+  { id: 'oro',      name: 'Oro',      min: 500,  icon: '🥇', color: '#ffd166' },
+  { id: 'platino',  name: 'Platino',  min: 900,  icon: '💠', color: '#7bdff2' },
+  { id: 'diamante', name: 'Diamante', min: 1400, icon: '💎', color: '#a29bfe' },
+  { id: 'leyenda',  name: 'Leyenda',  min: 2000, icon: '🌟', color: '#ff7eb6' },
+];
+export const leagueFor = (trophies) => [...LEAGUES].reverse().find((l) => trophies >= l.min) ?? LEAGUES[0];
+// Cambio de trofeos según el puesto final en Batalla rápida (2, 3 o 4 jugadores).
+export const TROPHY_DELTAS = { 2: [25, -12], 3: [25, 5, -12], 4: [28, 12, -5, -15] };
+
+// ---------- Comunicación segura (sin chat libre) ----------
+export const EMOTES = ['👍', '😄', '😮', '😅', '🤔', '🎉', '💪', '❤️'];
+export const QUICK_PHRASES = ['¡Hola!', '¡Suerte!', '¡Bien jugado!', '¡Qué difícil!', '¡Otra más!', '¡Gracias!', '¡Uy, casi!', '¡Eres un crack!'];
+
+// ---------- Cuentas ----------
+export const ACCOUNT = {
+  usernameMin: 3,
+  usernameMax: 16,
+  usernameRegex: /^[A-Za-z0-9_ñÑáéíóúÁÉÍÓÚüÜ]{3,16}$/,
+  passwordMin: 6,
+  passwordMax: 64,
+};
+export const ONLINE_PERMISSIONS = ['all', 'private-only', 'off']; // control parental del juego online
+
+// ---------- Salas ----------
+export const ROOM = {
+  codeLength: 5,
+  codeAlphabet: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', // sin 0/O/1/I
+  questionCounts: [5, 7, 10, 15, 20],
+  secondsOptions: [10, 15, 20, 25, 30],
+  reconnectGraceMs: 45000,
+  matchmakingWaitMs: 8000, // tras esto se rellena con bots (marcados con 🤖)
+};

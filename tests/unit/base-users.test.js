@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createTestContext } from '../helpers.js';
+import { createCoreTestContext as createTestContext } from '../helpers.js';
 import { ECONOMY, POWERUP_LIMITS } from '../../shared/constants.js';
 import { AVATARS, CATALOG } from '../../shared/catalog.js';
 import { checkUsername, defaultSettings } from '../../server/services/users.js';

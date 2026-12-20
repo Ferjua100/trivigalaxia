@@ -1,0 +1,510 @@
+// Centro del juego online: guarda las salas, quién está sentado en cuál y los temporizadores, y
+// ofrece las operaciones de sala (crear, unirse, salir, expulsar, reconectar...). El desarrollo de
+// la partida está en engine.js, el final en results.js, la cola en matchmaking.js y las
+// invitaciones en invites.js; todos comparten este objeto `hub`.
+//
+// Todo el estado vive en memoria dentro del hub (uno por servidor): nada en variables de módulo.
+import { randomInt } from 'node:crypto';
+import { ONLINE_MODES, ROOM, leagueFor, levelFromXp } from '../../../shared/constants.js';
+import { AVATARS, DEFAULT_EQUIPPED } from '../../../shared/catalog.js';
+import { errors } from '../../lib/errors.js';
+import { containsProfanity, normalizeUsername } from '../../lib/profanity.js';
+import { createRng, hashSeed } from '../../lib/rng.js';
+import { DEFAULT_TIMINGS, mergeTimings, scaledTimings } from './timings.js';
+import { applyConfigPatch, defaultRoomConfig, describePacks, parseGuestName, rtError } from './config.js';
+import { activePlayers, isPlaying, roomSummary, roomView, snapshotFor } from './views.js';
+import { createEngine } from './engine.js';
+import { createResults } from './results.js';
+import { createMatchmaking } from './matchmaking.js';
+import { createInvites } from './invites.js';
+
+const FREE_AVATARS = AVATARS.filter((avatar) => avatar.obtain.type === 'free').map((avatar) => avatar.id);
+const CODE_ATTEMPTS = 50;
+
+const MESSAGES = Object.freeze({
+  onlineOff: 'El juego online está desactivado en tu cuenta. Si quieres jugar, pídeselo a un adulto.',
+  privateOnly: 'En tu cuenta solo se puede jugar en salas con código.',
+  notInRoom: 'No estás en ninguna sala.',
+  notHost: 'Solo el anfitrión puede hacer eso.',
+});
+
+/**
+ * @param {object} ctx contexto del servidor
+ */
+export function createHub(ctx) {
+  const envScale = Number(process.env.ONLINE_TIME_SCALE);
+  const hub = {
+    ctx,
+    timings: Number.isFinite(envScale) && envScale > 0 ? scaledTimings(envScale) : { ...DEFAULT_TIMINGS },
+    /** @type {Map<string, object>} código → sala */
+    rooms: new Map(),
+    /** @type {Map<string, { room: object, member: object }>} identidad ('u7', 'g_ab…') → asiento */
+    seats: new Map(),
+    timers: new Set(),
+    rng: createRng(),
+    closed: false,
+  };
+
+  // ───────── temporizadores ─────────
+
+  /**
+   * Programa `fn` dentro de `ms`. Devuelve { cancel(), dueAt }. Un fallo dentro de `fn` se registra
+   * y no tumba el servidor. Si se pasa `room`, el temporizador se cancela solo al cerrar la sala.
+   */
+  hub.later = (ms, fn, room = null) => {
+    const handle = { dueAt: ctx.now() + ms, cancel() { clearTimeout(timer); hub.timers.delete(handle); room?.timers.delete(handle); } };
+    // Con el servidor cerrándose (o la sala ya cerrada) no se programa nada nuevo.
+    if (hub.closed || room?.closed) return handle;
+    const timer = setTimeout(() => {
+      hub.timers.delete(handle);
+      room?.timers.delete(handle);
+      if (hub.closed || room?.closed) return;
+      try {
+        fn();
+      } catch (err) {
+        ctx.log.error('online: fallo en un temporizador:', err);
+      }
+    }, Math.max(0, ms));
+    timer.unref(); // el servidor HTTP mantiene vivo el proceso; un temporizador de sala no debe impedir que se apague
+    hub.timers.add(handle);
+    room?.timers.add(handle);
+    return handle;
+  };
+
+  hub.setTimings = (patch) => { hub.timings = mergeTimings(hub.timings, patch); return hub.timings; };
+
+  // ───────── permisos ─────────
+
+  /** Usuario fresco de una conexión con cuenta (los permisos pueden cambiar en cualquier momento). */
+  hub.freshUser = (conn) => {
+    const user = conn.userId === null ? null : ctx.services.users.getById(conn.userId);
+    if (conn.userId !== null && !user) throw errors.unauthorized();
+    return user;
+  };
+
+  /** Lanza si el control parental no deja jugar en salas con código (kind 'room') o en Batalla rápida ('quick'). */
+  hub.assertAllowed = (user, kind) => {
+    if (!user) return;
+    if (user.onlinePermission === 'off') throw rtError('online_off', MESSAGES.onlineOff, 403);
+    if (kind === 'quick' && user.onlinePermission !== 'all') throw rtError('online_private_only', MESSAGES.privateOnly, 403);
+  };
+
+  // ───────── envío ─────────
+
+  /** Miembros de una sala con conexión abierta (jugadores y, en clase, el profesor). */
+  hub.connectedMembers = (room) => [...room.players.values(), ...(room.host ? [room.host] : [])].filter((member) => member.conn?.open);
+
+  /** Envía la instantánea completa a todos los de la sala (cada uno con su `you`). */
+  hub.broadcastRoom = (room) => {
+    if (room.closed) return;
+    const shared = roomView(room);
+    for (const member of hub.connectedMembers(room)) member.conn.send(snapshotFor(ctx, room, member, shared));
+  };
+
+  /** Envía un mensaje corto a todos los de la sala. */
+  hub.broadcast = (room, msg) => ctx.gateway.broadcast(hub.connectedMembers(room).map((member) => member.conn), msg);
+
+  hub.sendSnapshot = (room, member) => member.conn?.send(snapshotFor(ctx, room, member));
+
+  // ───────── salas ─────────
+
+  function newCode() {
+    for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt++) {
+      let code = '';
+      for (let i = 0; i < ROOM.codeLength; i++) code += ROOM.codeAlphabet[randomInt(ROOM.codeAlphabet.length)];
+      if (!hub.rooms.has(code) && !containsProfanity(code)) return code;
+    }
+    throw errors.internal('Ahora mismo no se pueden crear más salas. Inténtalo dentro de un momento.');
+  }
+
+  /** Crea una sala vacía en fase de espera ('lobby'). */
+  hub.createRoom = ({ mode, config, hostKey = null }) => {
+    const now = ctx.now();
+    const room = {
+      code: newCode(), mode, phase: 'lobby', config, packsInfo: [], hostKey, host: null,
+      players: new Map(), nextNumber: 1, banned: new Set(), timers: new Set(),
+      createdAt: now, activityAt: now, phaseStartedAt: now, phaseEndsAt: null, phaseDurationMs: null,
+      paused: null, timer: null, onPhaseEnd: null, botTimers: new Set(), lingerTimer: null,
+      match: null, results: null, reportId: null, teamCount: 0, departures: 0, usedQuestionIds: new Set(), closed: false,
+    };
+    hub.rooms.set(room.code, room);
+    return room;
+  };
+
+  hub.refreshPacksInfo = (room, hostUserId) => { room.packsInfo = describePacks(ctx, room.config.packIds, hostUserId); };
+
+  const nameKey = (name) => normalizeUsername(name);
+  const nameTaken = (room, name, except = null) => [...room.players.values()].some((player) => player !== except && nameKey(player.name) === nameKey(name));
+
+  function profileOf(user) {
+    return {
+      userId: user.id, name: user.username, grade: user.grade,
+      equipped: { avatar: user.equipped.avatar, frame: user.equipped.frame, title: user.equipped.title },
+      level: levelFromXp(user.xp).level, league: leagueFor(user.trophies).id,
+    };
+  }
+
+  function guestProfile(name) {
+    // Avatar gratuito elegido por el nombre: el mismo invitado se ve siempre igual.
+    const avatar = FREE_AVATARS[hashSeed(nameKey(name)) % FREE_AVATARS.length];
+    return { userId: null, name, grade: null, equipped: { avatar, frame: DEFAULT_EQUIPPED.frame, title: null }, level: null, league: null };
+  }
+
+  /** Añade un jugador (persona con cuenta, invitado o bot) a la sala y devuelve su ficha. */
+  hub.addPlayer = (room, { key, user = null, guestName = null, bot = null }) => {
+    const profile = bot
+      ? { userId: null, name: bot.name, grade: null, equipped: { avatar: bot.avatar, frame: DEFAULT_EQUIPPED.frame, title: null }, level: null, league: null }
+      : user ? profileOf(user) : guestProfile(guestName);
+    // Un jugador con cuenta cuyo apodo coincide con el nombre de un invitado: se distingue con un número.
+    let { name } = profile;
+    for (let n = 2; nameTaken(room, name); n++) name = `${profile.name} (${n})`;
+    const number = room.nextNumber++;
+    const player = {
+      role: 'player', id: `p${number}`, number, key, ...profile, name,
+      isBot: Boolean(bot), isGuest: !bot && !user, bot,
+      conn: null, connected: false, disconnectedAt: null, graceTimer: null,
+      ready: Boolean(bot), team: null, joinedAt: ctx.now(), left: false, leftAt: null, leftOrder: 0,
+      ...hub.engine.freshStats(),
+    };
+    room.players.set(player.id, player);
+    if (!bot) hub.seats.set(key, { room, member: player });
+    room.activityAt = ctx.now();
+    return player;
+  };
+
+  /** Asiento de una identidad, o null. */
+  hub.seatOfKey = (key) => hub.seats.get(key) ?? null;
+
+  /** Asiento que controla ESTA conexión (la que está enlazada a la sala). Lanza si no tiene. */
+  hub.seatOf = (conn) => {
+    const seat = hub.seats.get(conn.key);
+    if (!seat || seat.member.conn !== conn) throw rtError('not_in_room', MESSAGES.notInRoom, 409);
+    return seat;
+  };
+
+  /** Igual que seatOf pero exigiendo ser el anfitrión (jugador anfitrión en privada, profesor en clase). */
+  hub.hostSeatOf = (conn) => {
+    const seat = hub.seatOf(conn);
+    if (seat.room.hostKey !== conn.key) throw rtError('not_host', MESSAGES.notHost, 403);
+    return seat;
+  };
+
+  /**
+   * Enlaza una conexión a un asiento. Si el asiento tenía otra conexión abierta (otra pestaña), la
+   * nueva la sustituye: la vieja recibe room_left con reason 'replaced' y deja de jugar.
+   */
+  hub.bind = (room, member, conn) => {
+    const previous = member.conn;
+    if (previous && previous !== conn) {
+      previous.data.room = null;
+      previous.send({ t: 'room_left', code: room.code, reason: 'replaced' });
+    }
+    member.graceTimer?.cancel();
+    member.graceTimer = null;
+    member.conn = conn;
+    member.connected = true;
+    member.disconnectedAt = null;
+    conn.data.room = room.code;
+    room.activityAt = ctx.now();
+    // Una sala privada cuyo anfitrión se cayó sin nadie a quien pasar el mando: lo coge quien llegue.
+    if (room.mode === 'private' && member.role === 'player' && !hostPlayer(room)?.connected) room.hostKey = member.key;
+  };
+
+  const hostPlayer = (room) => [...room.players.values()].find((player) => player.key === room.hostKey) ?? null;
+
+  /** Pasa el mando de una sala privada a `target` o, sin él, al primer jugador conectado. */
+  hub.transferHost = (room, target = null) => {
+    if (room.mode !== 'private') return;
+    const next = target ?? activePlayers(room).find((player) => !player.isBot && player.connected && player.key !== room.hostKey);
+    if (next) room.hostKey = next.key;
+  };
+
+  /** Si el asiento es de otra sala que ya no está en juego, se abandona sola; si está jugando, error. */
+  hub.releaseSeat = (key, exceptRoom = null) => {
+    const seat = hub.seats.get(key);
+    if (!seat || seat.room === exceptRoom) return;
+    if (isPlaying(seat.room)) {
+      throw rtError('already_in_room', 'Ya estás en una partida. Termínala o sal de ella antes de entrar en otra.', 409, { code: seat.room.code });
+    }
+    hub.leave(seat.room, seat.member, 'left');
+  };
+
+  /** Crea una sala privada o de clase y sienta (o pone al mando) a quien la crea. */
+  hub.createHostedRoom = (conn, mode, patch) => {
+    const user = hub.freshUser(conn);
+    hub.assertAllowed(user, 'room');
+    hub.matchmaking.leave(conn.key, 'left');
+    hub.releaseSeat(conn.key);
+    const config = applyConfigPatch(ctx, { mode, hostUserId: user.id, current: defaultRoomConfig(ctx, mode), patch: patch ?? {} });
+    const room = hub.createRoom({ mode, config, hostKey: conn.key });
+    hub.refreshPacksInfo(room, user.id);
+    if (mode === 'class') {
+      room.host = { role: 'host', id: 'host', key: conn.key, userId: user.id, name: user.username, conn: null, connected: false, disconnectedAt: null, graceTimer: null };
+      hub.seats.set(conn.key, { room, member: room.host });
+      hub.bind(room, room.host, conn);
+    } else {
+      hub.bind(room, hub.addPlayer(room, { key: conn.key, user }), conn);
+    }
+    hub.broadcastRoom(room);
+    return room;
+  };
+
+  function assertJoinable(room, conn) {
+    if (room.banned.has(conn.key)) throw rtError('banned', 'El anfitrión te ha sacado de esta sala.', 403);
+    if (room.mode === 'quick') throw rtError('room_not_found', 'No hay ninguna sala con ese código.', 404);
+    if (conn.isGuest && room.mode !== 'class') throw rtError('guests_not_allowed', 'Para entrar en esta sala necesitas tu cuenta.', 403);
+    if (room.mode === 'private' && room.phase !== 'lobby') throw rtError('game_in_progress', 'Esa partida ya ha empezado.', 409);
+    if (room.mode === 'class' && room.phase === 'finished') throw rtError('game_in_progress', 'Esa partida ya ha terminado.', 409);
+  }
+
+  /** Invitado que vuelve sin su identidad (otra pestaña, datos borrados): recupera su sitio por el nombre si nadie lo ocupa. */
+  function reclaimGuestSeat(room, conn, name) {
+    const ghost = [...room.players.values()].find((player) => player.isGuest && nameKey(player.name) === nameKey(name) && !player.conn?.open);
+    if (!ghost) return null;
+    hub.seats.delete(ghost.key);
+    ghost.key = conn.key;
+    hub.seats.set(conn.key, { room, member: ghost });
+    return ghost;
+  }
+
+  /**
+   * Entra en una sala por su código. Si la identidad ya tenía sitio en ella (reconexión, otra
+   * pestaña o vuelta tras abandonar), lo recupera con su puntuación.
+   * @returns {object} la sala
+   */
+  hub.joinRoom = (conn, code, { name } = {}) => {
+    const room = hub.rooms.get(code);
+    if (!room) throw rtError('room_not_found', 'No hay ninguna sala con ese código. Revisa que esté bien escrito.', 404);
+    const user = hub.freshUser(conn);
+    hub.assertAllowed(user, 'room');
+    hub.matchmaking.leave(conn.key, 'left');
+    hub.releaseSeat(conn.key, room);
+
+    let member = hub.seats.get(conn.key)?.member ?? [...room.players.values()].find((player) => player.key === conn.key) ?? null;
+    if (member?.left && room.mode === 'quick') throw rtError('game_in_progress', 'Ya saliste de esa batalla.', 409);
+    if (!member) {
+      assertJoinable(room, conn);
+      const guestName = conn.isGuest ? parseGuestName(name) : null;
+      member = guestName ? reclaimGuestSeat(room, conn, guestName) : null;
+      if (!member) {
+        if (activePlayers(room).length >= ONLINE_MODES[room.mode].maxPlayers) throw rtError('room_full', 'La sala está llena.', 409);
+        if (guestName && nameTaken(room, guestName)) throw rtError('name_taken', 'Ya hay alguien con ese nombre en la sala. Añade tu apellido o un número.', 409, { field: 'name' });
+        member = hub.addPlayer(room, { key: conn.key, user, guestName });
+      }
+    }
+    if (member.left) {
+      member.left = false;
+      member.leftAt = null;
+      hub.seats.set(conn.key, { room, member });
+    }
+    hub.bind(room, member, conn);
+    if (member.role === 'host') hub.engine.hostReturned(room);
+    else if (isPlaying(room)) hub.engine.enrollLatePlayer(room, member);
+    if (isPlaying(room)) ctx.services.presence?.setPlaying(member.userId, { mode: room.mode, code: room.code });
+    hub.broadcastRoom(room);
+    return room;
+  };
+
+  /** Vuelve a enlazar la conexión con el asiento que ya tenía esta identidad (reconexión). */
+  hub.resume = (conn) => {
+    const seat = hub.seats.get(conn.key);
+    if (!seat) throw rtError('not_in_room', MESSAGES.notInRoom, 409);
+    hub.bind(seat.room, seat.member, conn);
+    if (seat.member.role === 'host') hub.engine.hostReturned(seat.room);
+    hub.broadcastRoom(seat.room);
+    return seat.room;
+  };
+
+  /** Quita del todo a un jugador de la sala (sin dejar rastro en la clasificación). */
+  function dropPlayer(room, player) {
+    player.graceTimer?.cancel();
+    room.players.delete(player.id);
+    if (hub.seats.get(player.key)?.room === room) hub.seats.delete(player.key);
+  }
+
+  function detach(room, member, reason) {
+    member.graceTimer?.cancel();
+    member.graceTimer = null;
+    const { conn } = member;
+    member.conn = null;
+    member.connected = false;
+    if (conn) {
+      conn.data.room = null;
+      conn.send({ t: 'room_left', code: room.code, reason });
+    }
+    ctx.services.presence?.setPlaying(member.userId, null);
+  }
+
+  /** ¿Queda alguna persona (conectada o con tiempo para volver) en la sala? */
+  const humansLeft = (room) => activePlayers(room).some((player) => !player.isBot) || Boolean(room.host);
+
+  /** Tras irse alguien: cerrar la sala vacía, terminar si no quedan rivales o seguir jugando. */
+  function afterDeparture(room) {
+    if (room.closed) return;
+    if (!humansLeft(room)) return hub.closeRoom(room, 'empty');
+    if (room.mode === 'private' && !hostPlayer(room)?.connected) hub.transferHost(room);
+    if (isPlaying(room) && room.mode !== 'class' && activePlayers(room).length < 2) return hub.results.finish(room, 'opponents_left');
+    hub.engine.afterRosterChange(room);
+    return hub.broadcastRoom(room);
+  }
+
+  /**
+   * Un miembro deja la sala. En plena partida su ficha se conserva marcada como `left` (cuenta para
+   * la clasificación; en Batalla rápida pierde como último). En espera o al terminar, se borra.
+   * @param {'left'|'timeout'|'kicked'} reason
+   */
+  hub.leave = (room, member, reason = 'left') => {
+    if (room.closed) return;
+    if (member.role === 'host') return hub.engine.hostLeft(room, reason);
+    detach(room, member, reason);
+    if (isPlaying(room) && reason !== 'kicked') {
+      member.left = true;
+      member.leftAt = ctx.now();
+      member.leftOrder = ++room.departures;
+      hub.seats.delete(member.key);
+      if (room.mode === 'quick') hub.results.penalizeLeaver(room, member);
+    } else {
+      dropPlayer(room, member);
+    }
+    return afterDeparture(room);
+  };
+
+  /** El anfitrión expulsa a un jugador: no puede volver a entrar en esa sala. */
+  hub.kick = (room, playerId) => {
+    const target = room.players.get(playerId);
+    if (!target || target.left) throw errors.notFound('Ese jugador ya no está en la sala.');
+    if (target.key === room.hostKey) throw errors.validation('No puedes expulsarte a ti mismo.');
+    if (!target.isBot) room.banned.add(target.key);
+    target.conn?.send({ t: 'kicked', code: room.code });
+    hub.leave(room, target, 'kicked');
+  };
+
+  /** Una conexión enlazada a una sala se ha cerrado: empieza el tiempo de gracia para volver. */
+  hub.disconnected = (conn) => {
+    if (hub.closed) return undefined;
+    hub.matchmaking.dropConnection(conn);
+    const seat = hub.seats.get(conn.key);
+    if (!seat || seat.member.conn !== conn) return undefined;
+    const { room, member } = seat;
+    member.conn = null;
+    member.connected = false;
+    member.disconnectedAt = ctx.now();
+    if (member.role === 'host') return hub.engine.hostDisconnected(room);
+    member.graceTimer = hub.later(hub.timings.reconnectGraceMs, () => hub.leave(room, member, 'timeout'), room);
+    if (room.mode === 'private' && room.hostKey === member.key) hub.transferHost(room);
+    // La pregunta abierta le espera un momento; si no vuelve, deja de contar para «han contestado todos».
+    hub.later(hub.timings.disconnectHoldMs, () => hub.engine.afterRosterChange(room), room);
+    return hub.broadcastRoom(room);
+  };
+
+  /** Cierra una sala: avisa a todos, suelta sus asientos y cancela sus temporizadores. */
+  hub.closeRoom = (room, reason) => {
+    if (room.closed) return;
+    hub.results.persistAbandoned(room);
+    room.closed = true;
+    for (const handle of [...room.timers]) handle.cancel();
+    for (const member of [...room.players.values(), ...(room.host ? [room.host] : [])]) {
+      if (member.conn) {
+        member.conn.data.room = null;
+        member.conn.send({ t: 'room_closed', code: room.code, reason });
+      }
+      member.conn = null;
+      if (hub.seats.get(member.key)?.room === room) hub.seats.delete(member.key);
+      ctx.services.presence?.setPlaying(member.userId, null);
+    }
+    hub.rooms.delete(room.code);
+    room.phase = 'closed';
+  };
+
+  /** Barrido periódico: salas olvidadas en espera, terminadas hace mucho o pausadas sin fin. */
+  hub.sweep = () => {
+    const now = ctx.now();
+    for (const room of [...hub.rooms.values()]) {
+      const idle = now - room.activityAt;
+      const limit = room.phase === 'finished' ? (room.mode === 'quick' ? hub.timings.quickLingerMs : hub.timings.finishedLingerMs) : hub.timings.lobbyIdleMs;
+      if ((room.phase === 'lobby' || room.phase === 'finished' || room.paused) && idle > limit) hub.closeRoom(room, 'idle');
+    }
+  };
+
+  // ───────── estado de sesión ─────────
+
+  /** Mensaje `session`: lo que el cliente necesita saber nada más conectar. */
+  hub.sessionFor = (conn) => {
+    const seat = hub.seats.get(conn.key);
+    const user = conn.userId === null ? null : ctx.services.users.getById(conn.userId);
+    return {
+      t: 'session',
+      now: ctx.now(),
+      onlinePermission: user?.onlinePermission ?? null,
+      canQuick: user?.onlinePermission === 'all',
+      canRooms: user ? user.onlinePermission !== 'off' : true,
+      room: seat ? { ...roomSummary(seat.room), role: seat.member.role, here: seat.member.conn === conn } : null,
+      queue: hub.matchmaking.statusOf(conn.key),
+      invites: conn.userId === null ? [] : hub.invites.pendingFor(conn.userId),
+    };
+  };
+
+  /**
+   * Conexión nueva: si esta identidad tenía un asiento sin conexión (se cayó la red, recargó la
+   * página), lo recupera sola. Después se envía `session` y, si hay sala, su instantánea.
+   */
+  hub.connected = (conn) => {
+    const seat = hub.seats.get(conn.key);
+    if (seat && !seat.member.conn?.open) {
+      hub.bind(seat.room, seat.member, conn);
+      if (seat.member.role === 'host') hub.engine.hostReturned(seat.room);
+      conn.send(hub.sessionFor(conn));
+      hub.broadcastRoom(seat.room);
+      return;
+    }
+    conn.send(hub.sessionFor(conn));
+  };
+
+  // ───────── consultas ─────────
+
+  /** Datos públicos de una sala para la pantalla «unirse» (REST), o null si no existe. */
+  hub.roomInfo = (code) => {
+    const room = hub.rooms.get(code);
+    if (!room || room.mode === 'quick') return null;
+    const max = ONLINE_MODES[room.mode].maxPlayers;
+    const count = activePlayers(room).length;
+    const reason = room.phase === 'finished' ? 'finished' : room.mode === 'private' && room.phase !== 'lobby' ? 'in_progress' : count >= max ? 'full' : null;
+    return {
+      code: room.code, mode: room.mode, phase: room.phase, title: room.config.title,
+      hostName: room.host?.name ?? hostPlayer(room)?.name ?? null,
+      players: count, maxPlayers: max, guestsAllowed: room.mode === 'class', joinable: reason === null, reason,
+    };
+  };
+
+  hub.stats = () => {
+    const byMode = { quick: 0, private: 0, class: 0 };
+    let players = 0;
+    for (const room of hub.rooms.values()) {
+      byMode[room.mode]++;
+      players += activePlayers(room).filter((player) => !player.isBot).length;
+    }
+    return { rooms: hub.rooms.size, byMode, players, seats: hub.seats.size, queue: hub.matchmaking.size(), invites: hub.invites.size(), timers: hub.timers.size };
+  };
+
+  /** Cierra todas las salas y cancela todos los temporizadores (cierre del servidor). */
+  hub.close = () => {
+    for (const room of [...hub.rooms.values()]) hub.closeRoom(room, 'server_closing');
+    hub.matchmaking.clear();
+    hub.invites.clear();
+    hub.closed = true;
+    clearInterval(sweepTimer);
+    for (const handle of [...hub.timers]) handle.cancel();
+  };
+
+  hub.engine = createEngine(hub);
+  hub.results = createResults(hub);
+  hub.matchmaking = createMatchmaking(hub);
+  hub.invites = createInvites(hub);
+
+  const sweepTimer = setInterval(() => {
+    try { hub.sweep(); } catch (err) { ctx.log.error('online: fallo en el barrido de salas:', err); }
+  }, DEFAULT_TIMINGS.sweepMs);
+  sweepTimer.unref();
+
+  return hub;
+}

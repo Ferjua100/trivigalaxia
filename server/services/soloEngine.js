@@ -1,0 +1,334 @@
+// Motor de partidas individuales: una máquina de estados sobre un objeto JSON plano (`state`).
+// Aquí viven las REGLAS (tiempo, puntos, racha, vidas, reloj, dificultad, fin de partida); no se
+// escribe nada en la base de datos: de registrar respuestas, cobrar comodines y repartir premios se
+// encarga services/games.js, que llama a estas funciones sobre una copia del estado dentro de una
+// transacción. No es un servicio (no exporta fábrica por defecto).
+//
+// Fases: 'ready' (creada con hold) → 'question' → 'feedback' → 'question' → … → 'finished'.
+// El tiempo lo marca SIEMPRE ctx.now(): el cliente no puede decir cuánto ha tardado.
+import { randomBytes } from 'node:crypto';
+import { DIFFICULTIES, DIFFICULTY_AUTO, pointsForAnswer } from '../../shared/constants.js';
+import { errors } from '../lib/errors.js';
+import { createRng } from '../lib/rng.js';
+import { adaptiveStep, createAdaptive, startingDifficulty, survivalDifficulty } from './adaptive.js';
+import { MODE_RULES, PHASES, SOLO_RULES } from './solo/rules.js';
+
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
+
+/**
+ * @typedef {object} SoloState  estado completo de una partida (JSON serializable; contiene las claves
+ *                              de corrección, así que NUNCA se envía tal cual al cliente: ver solo/views.js)
+ * @property {string} id
+ * @property {number} userId
+ * @property {string} mode
+ * @property {string[]} packIds
+ * @property {1|2|3|'auto'} difficulty       la pedida
+ * @property {number} baseDifficulty         la numérica de partida
+ * @property {number} level                  dificultad de la próxima pregunta
+ * @property {{ correctRun: number, wrongRun: number }|null} adaptive
+ * @property {number[]|null} difficultyPlan  dificultad fijada por pregunta (jefe)
+ * @property {string[]|null} plan            preguntas fijadas de antemano (reto diario, repaso)
+ * @property {number|null} total             nº de preguntas (null = sin fin)
+ * @property {number|null} lives
+ * @property {{ totalMs: number, endsAt: number|null }|null} clock  reloj global (contrarreloj)
+ * @property {'ready'|'question'|'feedback'|'finished'} phase
+ * @property {number} index                  preguntas ya contestadas = posición de la actual
+ * @property {number} seq                    contador de «servidas»; el cliente lo devuelve al contestar
+ * @property {object|null} current           pregunta en curso (con su clave)
+ * @property {object[]} answers              registro de respuestas para el resumen
+ */
+
+/** @param {{ now: () => number, services: any }} ctx */
+export function createSoloEngine(ctx) {
+  const { questions } = ctx.services;
+
+  /**
+   * Estado inicial de una partida. No sirve ninguna pregunta: llama después a serve().
+   * @param {object} setup
+   * @param {number} setup.userId
+   * @param {number} setup.grade
+   * @param {string} setup.mode
+   * @param {string[]} setup.packIds
+   * @param {1|2|3|'auto'} setup.difficulty
+   * @param {number|null} [setup.total]            por defecto, el del modo
+   * @param {number|null} [setup.lives]            por defecto, las del modo
+   * @param {string[]|null} [setup.plan]           ids de preguntas fijadas (reto diario, repaso)
+   * @param {number[]|null} [setup.difficultyPlan] dificultad por pregunta (jefe)
+   * @param {object|null} [setup.adventure]        { packId, level, boss }
+   * @param {boolean} [setup.trial]                «prueba del día»
+   * @param {string|null} [setup.dailyDay]         día del reto diario
+   * @returns {SoloState}
+   */
+  function newState(setup) {
+    const rules = MODE_RULES[setup.mode];
+    const now = ctx.now();
+    const base = startingDifficulty(setup.difficulty, setup.grade);
+    const plan = setup.plan ?? null;
+    const lives = setup.lives === undefined ? rules.lives : setup.lives;
+    const adaptive = rules.adaptive && setup.difficulty === DIFFICULTY_AUTO && !setup.difficultyPlan && !plan;
+    return {
+      id: `g_${randomBytes(9).toString('hex')}`,
+      userId: setup.userId,
+      mode: setup.mode,
+      packIds: [...setup.packIds],
+      difficulty: setup.difficulty,
+      baseDifficulty: base,
+      level: base,
+      adaptive: adaptive ? createAdaptive() : null,
+      difficultyPlan: setup.difficultyPlan ?? null,
+      plan: plan ? [...plan] : null,
+      total: plan ? plan.length : setup.total === undefined ? rules.total : setup.total,
+      lives,
+      maxLives: lives,
+      clock: rules.clockMs ? { totalMs: rules.clockMs, endsAt: null } : null,
+      adventure: setup.adventure ?? null,
+      trial: Boolean(setup.trial),
+      dailyDay: setup.dailyDay ?? null,
+      phase: PHASES.ready,
+      index: 0,
+      seq: 0,
+      current: null,
+      usedIds: [],
+      answers: [],
+      score: 0,
+      correct: 0,
+      wrong: 0,
+      streak: 0,
+      maxStreak: 0,
+      answerMs: 0,
+      powerupsUsed: [],
+      cleared: 0,        // preguntas que han salido de la lista de repaso durante la partida
+      earned: null,      // premios YA otorgados por los oyentes de eventos mientras se jugaba
+      lastResult: null,  // resultado de la última respuesta (para reanudar en la fase 'feedback')
+      createdAt: now,
+      updatedAt: now,
+      expiresAt: now + SOLO_RULES.inactivityMs,
+    };
+  }
+
+  const pickOne = (state, difficulty) => questions.pickQuestions({
+    userId: state.userId, packIds: state.packIds, difficulty, count: 1, excludeIds: state.usedIds, fill: true,
+  })[0] ?? null;
+
+  /** Siguiente pregunta interna según el plan o al azar (evitando las ya usadas), o null si no hay. */
+  function nextQuestion(state) {
+    if (state.plan) {
+      // Una pregunta del plan puede haber desaparecido si el contenido cambió tras un reinicio.
+      while (state.index < state.plan.length) {
+        const planned = questions.getQuestion(state.plan[state.index]);
+        if (planned) return planned;
+        state.plan.splice(state.index, 1);
+        state.total = state.plan.length;
+      }
+      return null;
+    }
+    const difficulty = state.difficultyPlan?.[state.index] ?? state.level;
+    const fresh = pickOne(state, difficulty);
+    if (fresh || !state.usedIds.length) return fresh;
+    // Se han agotado todas las preguntas de los planetas elegidos (partidas sin fin): vuelta a empezar.
+    state.usedIds = [];
+    return pickOne(state, difficulty);
+  }
+
+  /** Coloca `q` como pregunta en curso y pone en marcha su tiempo. */
+  function startQuestion(state, q, inherited = {}) {
+    const now = ctx.now();
+    // En el reto diario las opciones salen en el mismo orden para todos.
+    const rng = state.dailyDay ? createRng(`daily:${state.dailyDay}:${q.id}`) : undefined;
+    const { key } = questions.toPublicQuestion(q, rng);
+    const limitMs = MODE_RULES[state.mode].timer ? DIFFICULTIES[q.d].seconds * 1000 : null;
+    state.seq += 1;
+    state.current = {
+      seq: state.seq,
+      id: q.id,
+      key,
+      servedAt: now,
+      limitMs,
+      deadlineAt: limitMs === null ? null : now + limitMs,
+      eliminated: [],
+      powerup: inherited.powerup ?? null,
+      double: false,
+      shield: null,   // null | 'armed' | 'used'
+    };
+    state.usedIds.push(q.id);
+    state.phase = PHASES.question;
+    state.lastResult = null;
+    if (state.clock && state.clock.endsAt === null) state.clock.endsAt = now + state.clock.totalMs;
+  }
+
+  /**
+   * Sirve la siguiente pregunta (fases 'ready' y 'feedback'). Si ya no quedan, la partida pasa a
+   * 'finished' y devuelve false.
+   */
+  function serve(state) {
+    const q = isOver(state) ? null : nextQuestion(state);
+    if (!q) {
+      state.phase = PHASES.finished;
+      state.current = null;
+      return false;
+    }
+    startQuestion(state, q);
+    return true;
+  }
+
+  /** ¿Se ha acabado el reloj global (contrarreloj)? Con `grace` se añade la tolerancia de red. */
+  function clockExpired(state, grace = 0) {
+    return Boolean(state.clock) && state.clock.endsAt !== null && ctx.now() >= state.clock.endsAt + grace;
+  }
+
+  /** ¿Se ha pasado el tiempo de la pregunta en curso? */
+  function questionExpired(state, grace = 0) {
+    const deadline = state.current?.deadlineAt ?? null;
+    return deadline !== null && ctx.now() > deadline + grace;
+  }
+
+  function isOver(state) {
+    if (state.total !== null && state.index >= state.total) return true;
+    if (state.lives !== null && state.lives <= 0) return true;
+    return clockExpired(state);
+  }
+
+  /** Segunda oportunidad del escudo: la pregunta sigue en curso con el tiempo a cero otra vez. */
+  function retryWithShield(state, given, timedOut) {
+    const cur = state.current;
+    const now = ctx.now();
+    cur.shield = 'used';
+    if (cur.key.t === 'multiple' && Number.isInteger(given)) cur.eliminated.push(given);
+    // Nuevo `seq`: una respuesta duplicada (doble clic) no puede gastar la segunda oportunidad.
+    state.seq += 1;
+    cur.seq = state.seq;
+    if (cur.limitMs !== null) cur.deadlineAt = now + cur.limitMs;
+    return { type: 'retry', answer: given, timedOut, eliminated: [...cur.eliminated] };
+  }
+
+  function advanceDifficulty(state, correct) {
+    if (state.adaptive) {
+      const step = adaptiveStep(state.level, state.adaptive, correct);
+      state.level = step.level;
+      state.adaptive = step.adaptive;
+      return step.change;
+    }
+    if (state.mode === 'survival') {
+      const next = survivalDifficulty(state.baseDifficulty, state.correct);
+      const change = Math.sign(next - state.level);
+      state.level = next;
+      return change;
+    }
+    return 0;
+  }
+
+  /**
+   * Aplica la respuesta a la pregunta en curso. `answer`: posición 0-3, booleano o null (tiempo agotado).
+   * Devuelve uno de:
+   *   { type: 'clock_over' }                         contrarreloj: el reloj global ya había terminado; no cuenta
+   *   { type: 'retry', answer, timedOut, eliminated } falló con el escudo puesto: segunda oportunidad
+   *   { type: 'answered', question, entry, explanation, lifeLost, clockDeltaMs, difficultyChange }
+   * Lanza 'validation' si la respuesta no tiene el tipo correcto o es una opción eliminada.
+   */
+  function answer(state, answer) {
+    const cur = state.current;
+    const q = questions.getQuestion(cur.id);
+    if (!q) throw errors.conflict('Esa pregunta ya no está disponible.');
+    const hasAnswer = answer !== null && answer !== undefined;
+    if (hasAnswer && !questions.isValidAnswer(cur.key, answer)) throw errors.validation('Esa respuesta no es válida.', { field: 'answer' });
+    if (hasAnswer && cur.eliminated.includes(answer)) throw errors.validation('Esa opción está eliminada. ¡Elige otra!', { field: 'answer' });
+
+    if (clockExpired(state, SOLO_RULES.answerGraceMs)) {
+      state.phase = PHASES.finished;
+      state.current = null;
+      return { type: 'clock_over' };
+    }
+
+    const now = ctx.now();
+    // Fuera de tiempo (con la tolerancia de red) = como no haber contestado.
+    const given = hasAnswer && !questionExpired(state, SOLO_RULES.answerGraceMs) ? answer : null;
+    const check = questions.checkAnswer(q, cur.key, given);
+    const timedOut = !check.answered;
+    if (!check.correct && cur.shield === 'armed') return retryWithShield(state, given, timedOut);
+
+    const ms = Math.max(0, now - cur.servedAt);
+    let points = 0;
+    if (check.correct) {
+      const limit = cur.limitMs ?? DIFFICULTIES[q.d].seconds * 1000;
+      const remaining = cur.deadlineAt === null ? limit - ms : cur.deadlineAt - now;
+      state.streak += 1;
+      state.correct += 1;
+      points = pointsForAnswer({ difficulty: q.d, remainingRatio: clamp01(remaining / limit), streak: state.streak, doublePoints: cur.double });
+      state.score += points;
+    } else {
+      state.streak = 0;
+      state.wrong += 1;
+      if (state.lives !== null) state.lives -= 1;
+    }
+    state.maxStreak = Math.max(state.maxStreak, state.streak);
+    state.answerMs += ms;
+    let clockDeltaMs = null;
+    if (state.clock) {
+      clockDeltaMs = check.correct ? SOLO_RULES.timeattackBonusMs : -SOLO_RULES.timeattackPenaltyMs;
+      state.clock.endsAt += clockDeltaMs;
+    }
+    const difficultyChange = advanceDifficulty(state, check.correct);
+
+    const entry = {
+      index: state.index, id: q.id, packId: q.packId, d: q.d, order: cur.key.order,
+      answer: given, correct: check.correct, timedOut, correctAnswer: check.correctAnswer,
+      ms, points, powerup: cur.powerup, secondChance: cur.shield === 'used',
+    };
+    state.answers.push(entry);
+    state.index += 1;
+    state.current = null;
+    state.phase = isOver(state) ? PHASES.finished : PHASES.feedback;
+    return { type: 'answered', question: q, entry, explanation: check.explanation, lifeLost: !check.correct && state.lives !== null, clockDeltaMs, difficultyChange };
+  }
+
+  /**
+   * Comodín «Saltar»: cambia la pregunta en curso por otra (la saltada no cuenta ni se registra).
+   * @param {SoloState} state
+   * @param {object|null} [replacement] pregunta interna elegida por quien llama (modos con plan);
+   *                                    sin ella se elige otra de la misma dificultad
+   * @returns {boolean} false si no hay ninguna pregunta por la que cambiarla
+   */
+  function replaceCurrent(state, replacement = null) {
+    const cur = state.current;
+    const old = questions.getQuestion(cur.id);
+    const q = replacement ?? (state.plan ? null : pickOne(state, old?.d ?? state.level));
+    if (!q || q.id === cur.id) return false;
+    if (state.plan) state.plan[state.index] = q.id;
+    startQuestion(state, q, { powerup: cur.powerup });
+    return true;
+  }
+
+  /** Termina la partida ahora mismo (terminar antes de tiempo, abandono, reloj agotado). */
+  function end(state) {
+    state.phase = PHASES.finished;
+    state.current = null;
+  }
+
+  /** Renueva la caducidad por inactividad. */
+  function touch(state) {
+    state.updatedAt = ctx.now();
+    state.expiresAt = state.updatedAt + SOLO_RULES.inactivityMs;
+  }
+
+  /** Números finales de la partida. */
+  function stats(state) {
+    const answered = state.answers.length;
+    // Si la partida se cierra por caducidad, el rato de inactividad no cuenta como tiempo jugado.
+    const endedAt = ctx.now() >= state.expiresAt ? state.updatedAt : ctx.now();
+    return {
+      answered,
+      correct: state.correct,
+      wrong: state.wrong,
+      score: state.score,
+      maxStreak: state.maxStreak,
+      accuracy: answered ? Math.round((state.correct / answered) * 100) : 0,
+      avgMs: answered ? Math.round(state.answerMs / answered) : 0,
+      answerMs: state.answerMs,
+      durationMs: Math.max(0, endedAt - state.createdAt),
+      perfect: state.wrong === 0 && answered >= SOLO_RULES.perfectMinAnswers,
+      completed: state.total !== null && state.index >= state.total,
+    };
+  }
+
+  return { newState, serve, answer, replaceCurrent, end, touch, stats, isOver, clockExpired, questionExpired };
+}

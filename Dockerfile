@@ -1,0 +1,56 @@
+# syntax=docker/dockerfile:1
+# TriviGalaxia — imagen de producción.
+#   docker build -t trivigalaxia .
+#   docker run -d --name trivigalaxia -p 3000:3000 -v trivigalaxia-data:/data trivigalaxia
+# La base de datos (SQLite) vive en /data: monta SIEMPRE un volumen ahí o se perderá al actualizar.
+
+# ---------- Etapa 1: dependencias ----------
+FROM node:22-bookworm-slim AS deps
+WORKDIR /app
+COPY package.json package-lock.json ./
+# better-sqlite3 trae sus binarios ya compilados (prebuilds para linux x64 y arm64), así que no hace
+# falta python ni compilador. Dejamos solo el binario de esta plataforma, quitamos el código fuente
+# de SQLite que no se usa al ejecutar y comprobamos que el módulo carga: si no cargase, la
+# construcción falla AQUÍ y no al arrancar el servidor.
+RUN npm ci --omit=dev --no-audit --no-fund \
+ && keep="linux-$(node -p process.arch).node" \
+ && find node_modules/better-sqlite3/prebuilds -type f ! -name "$keep" -delete \
+ && rm -rf node_modules/better-sqlite3/deps node_modules/better-sqlite3/src \
+ && node -e "const D = require('better-sqlite3'); const db = new D(':memory:'); console.log('SQLite', db.prepare('select sqlite_version() AS v').get().v); db.close()" \
+ && npm cache clean --force
+
+# ---------- Etapa 2: imagen final ----------
+FROM node:22-bookworm-slim AS runtime
+ENV NODE_ENV=production \
+    PORT=3000 \
+    HOST=0.0.0.0 \
+    DATA_DIR=/data
+WORKDIR /app
+
+COPY --from=deps /app/node_modules ./node_modules
+COPY package.json ./
+COPY server ./server
+COPY shared ./shared
+COPY content ./content
+COPY public ./public
+# tools/ hace falta al ejecutar: el servidor reutiliza el validador de planetas, y ahí están las
+# utilidades de copia de seguridad, estadísticas y restablecer contraseñas.
+COPY tools ./tools
+
+RUN mkdir -p /data \
+ && chown node:node /data \
+ && chmod 0755 tools/docker-entrypoint.sh
+
+VOLUME ["/data"]
+EXPOSE 3000
+
+# El servidor NUNCA se ejecuta como root. El contenedor arranca como root solo para que el script de
+# entrada pueda dar la carpeta /data al usuario «node» (Fly.io, Railway y otros montan los discos
+# como propiedad de root) y, acto seguido, suelta los privilegios con setpriv. Si prefieres que el
+# contenedor arranque ya sin root (`docker run --user node`, `runAsNonRoot` en Kubernetes), también
+# funciona: en ese caso el script no toca nada y /data debe poder escribirlo ese usuario.
+ENTRYPOINT ["/app/tools/docker-entrypoint.sh"]
+CMD ["node", "server/index.js"]
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/healthz').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]

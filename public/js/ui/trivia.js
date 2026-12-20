@@ -8,7 +8,7 @@
 //   grid.eliminate([0, 3]);                     // comodín 50/50
 //   grid.setOptions([...]);                     // siguiente pregunta (reinicia estados)
 //   grid.lock() / grid.unlock()                 // p. ej. mientras se muestra la explicación
-//   grid.press(i)                               // desde atajos de teclado: ctx.keys({ '1': () => grid.press(0), ... })
+//   grid.press(i)                               // pulsación programática (las teclas 1-4 ya funcionan solas; { keys: false } lo desactiva)
 //
 //   const tf = TrueFalse({ onSelect: (valor) => enviar(valor) });  tf.reveal({ correct: true, chosen: false });
 //
@@ -20,6 +20,25 @@ import { sfx } from '../audio/sfx.js';
 import { particles } from '../fx/particles.js';
 import { DIFFICULTIES } from '/shared/constants.js';
 import { glyph, iconNode, ANSWER_SHAPES, ANSWER_SHAPE_NAMES } from './glyphs.js';
+import { safeArt } from '../core/art.js';
+
+/**
+ * Icono de dificultad sin emojis: tres barras crecientes («cobertura») con 1, 2 o 3 encendidas (verde / ámbar / rojo).
+ * DifficultyIcon(1|2|3) · DifficultyIcon('auto') → icono «cerebro» (se adapta a ti). Sirve como `icon` de Segmented, Chip...
+ */
+export function DifficultyIcon(d) {
+  if (d === 'auto' || d == null) return iconNode('cerebro');
+  const n = Math.max(1, Math.min(3, Number(d) || 1));
+  return h('span', { class: ['diff-icon', `diff-icon--${n}`], aria: { hidden: 'true' } }, [1, 2, 3].map((k) => h('i', { class: k <= n ? 'is-on' : null })));
+}
+
+/** Etiqueta de dificultad sin emojis: nombre + 1-3 puntos de color. DifficultyChip(1|2|3) */
+export function DifficultyChip(d) {
+  const D = DIFFICULTIES[d];
+  if (!D) return null;
+  return h('span', { class: ['chip', 'chip--diff', `chip--diff-${D.id}`], aria: { label: `Dificultad: ${D.name}` } },
+    h('span.chip__pips', { aria: { hidden: 'true' } }, [1, 2, 3].map((n) => h('i', { class: n <= D.id ? 'is-on' : null }))), D.name);
+}
 
 export const ANSWER_STATES = ['idle', 'selected', 'correct', 'wrong', 'dim', 'eliminated', 'disabled'];
 const LETTERS = ['A', 'B', 'C', 'D'];
@@ -70,10 +89,37 @@ function celebrate(btn) {
 
 /**
  * Rejilla de 2-4 respuestas.
- * o: { options: [texto...], onSelect(index), layout: 'grid'|'stack'|'compact'|'shapes', keyHint, sound=true, animateIn=true }
+ * o: { options: [texto...], onSelect(index), layout: 'grid'|'stack'|'compact'|'shapes', keyHint, sound=true, animateIn=true, keys=true (teclas 1-4 integradas) }
  * Métodos: setOptions(arr, { animate }), select(i) (marca sin avisar), press(i) (como un clic), reveal({ correct, chosen, sound }),
  *          eliminate([i...]), lock(), unlock(), buttons (array), chosen
  */
+// ---------- atajos de teclado integrados ----------
+// Las rejillas de respuesta responden solas a 1-4 y Verdadero/Falso a V / F mientras están en pantalla
+// (opción { keys: false } para desactivarlo). Actúa la pieza más reciente que esté montada, visible y no inerte
+// (un modal abierto deja el fondo inerte, así que no se cuelan pulsaciones). Sin fugas: WeakRef.
+const keyTargets = new Set();
+let keysInstalled = false;
+function typingIn(t) {
+  if (!t || !t.tagName) return false;
+  if (t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable) return true;
+  return t.tagName === 'INPUT' && !['checkbox', 'radio', 'range', 'button', 'submit'].includes(t.type);
+}
+function onAnswerKey(e) {
+  if (e.defaultPrevented || e.isComposing || e.repeat || e.ctrlKey || e.metaKey || e.altKey || typingIn(e.target)) return;
+  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  const entries = [...keyTargets].reverse();
+  for (const entry of entries) {
+    const el = entry.ref.deref();
+    if (!el) { keyTargets.delete(entry); continue; }
+    if (!el.isConnected || el.closest('[inert], [hidden]') || el.getClientRects().length === 0) continue;
+    if (entry.handle(key)) { e.preventDefault(); return; } // gana la pieza activa más reciente que acepte la tecla
+  }
+}
+function listenKeys(el, handle) {
+  keyTargets.add({ ref: new WeakRef(el), handle });
+  if (!keysInstalled) { keysInstalled = true; window.addEventListener('keydown', onAnswerKey); }
+}
+
 export function AnswerGrid(o = {}) {
   const el = h('div', { class: ['answers', o.layout && o.layout !== 'grid' ? `answers--${o.layout}` : null, o.class], role: 'group', aria: { label: 'Respuestas' } });
   let buttons = [], chosen = null, locked = false, revealed = false;
@@ -96,8 +142,9 @@ export function AnswerGrid(o = {}) {
   };
   el.select = (i) => { chosen = i; buttons.forEach((b, k) => { if (b.state !== 'eliminated') b.setState(k === i ? 'selected' : 'disabled'); }); return el; };
   el.press = (i) => { const b = buttons[i]; if (b && b.state === 'idle' && !locked) { b.classList.add('is-pressed'); setTimeout(() => b.classList.remove('is-pressed'), 140); onPick(i); } return el; };
-  /** Muestra la corrección. correct: índice correcto; chosen: lo que eligió el jugador (o null si no contestó). */
-  el.reveal = ({ correct, chosen: ch = chosen, sound = o.sound !== false } = {}) => {
+  /** Muestra la corrección. correct: índice correcto; chosen: lo que eligió el jugador (o null si no contestó).
+   *  No suena salvo `sound: true`: lo normal es que la vista elija sfx.play('correct', { combo }) / 'wrong' / 'timeUp'. */
+  el.reveal = ({ correct, chosen: ch = chosen, sound = false } = {}) => {
     revealed = true;
     buttons.forEach((b, k) => {
       if (k === correct) b.setState('correct');
@@ -116,13 +163,18 @@ export function AnswerGrid(o = {}) {
   el.unlock = () => { locked = false; if (chosen === null && !revealed) buttons.forEach((b) => { if (b.state === 'disabled') b.setState('idle'); }); return el; };
   Object.defineProperty(el, 'buttons', { get: () => buttons });
   Object.defineProperty(el, 'chosen', { get: () => chosen });
+  if (o.keys !== false) listenKeys(el, (key) => {
+    const i = '1234'.indexOf(key);
+    if (key.length !== 1 || i < 0 || i >= buttons.length || buttons[i].state !== 'idle' || locked || chosen !== null || revealed) return false;
+    el.press(i); return true;
+  });
   if (o.options) el.setOptions(o.options);
   return el;
 }
 
 /**
  * Botones Verdadero / Falso.
- * o: { onSelect(boolean), labels: ['Verdadero', 'Falso'], keyHint=true (V / F), sound }
+ * o: { onSelect(boolean), labels: ['Verdadero', 'Falso'], keyHint=true (V / F), sound, keys=true (teclas V / F integradas) }
  * Métodos: reveal({ correct: boolean, chosen: boolean|null }), reset(), lock(), unlock(), press(boolean), chosen
  */
 export function TrueFalse(o = {}) {
@@ -152,7 +204,7 @@ export function TrueFalse(o = {}) {
     o.onSelect?.(val);
   }
   el.press = (val) => { const b = val ? bt : bf; if (!b.disabled) { b.classList.add('is-pressed'); setTimeout(() => b.classList.remove('is-pressed'), 140); pick(val); } return el; };
-  el.reveal = ({ correct, chosen: ch = chosen, sound = o.sound !== false } = {}) => {
+  el.reveal = ({ correct, chosen: ch = chosen, sound = false } = {}) => {
     revealed = true;
     const good = correct ? bt : bf, other = correct ? bf : bt;
     setCls(good, 'correct'); setCls(other, ch === !correct ? 'wrong' : 'dim');
@@ -164,6 +216,10 @@ export function TrueFalse(o = {}) {
   el.lock = () => { locked = true; if (chosen === null) { bt.disabled = bf.disabled = true; bt.classList.add('is-disabled'); bf.classList.add('is-disabled'); } return el; };
   el.unlock = () => { locked = false; if (chosen === null && !revealed) el.reset(); return el; };
   Object.defineProperty(el, 'chosen', { get: () => chosen });
+  if (o.keys !== false) listenKeys(el, (key) => {
+    if ((key !== 'v' && key !== 'f') || locked || chosen !== null || revealed) return false;
+    el.press(key === 'v'); return true;
+  });
   return el;
 }
 
@@ -189,8 +245,8 @@ export function QuestionCard(o = {}) {
   function paint(q) {
     const d = DIFFICULTIES[q.difficulty];
     top.replaceChildren(
-      ...(q.category ? [h('span.chip', q.categoryIcon ? iconNode(q.categoryIcon) : null, q.category)] : []),
-      ...(d ? [h('span.chip', iconNode(d.icon), d.name)] : []),
+      ...(q.category ? [h('span.chip.chip--cat', q.categoryIcon ? iconNode(q.categoryIcon) : null, q.category)] : []),
+      ...(d ? [DifficultyChip(d.id)] : []),
       ...(q.chips ?? []),
       ...(q.number != null ? [h('span.qcard__count', { aria: { label: `Pregunta ${q.number}${q.total ? ` de ${q.total}` : ''}` } }, h('b', String(q.number)), q.total ? ` / ${q.total}` : '')] : []),
     );
@@ -209,7 +265,8 @@ export function QuestionCard(o = {}) {
   el.showExplanation = (msg, { correct = null, title } = {}) => {
     const t = title ?? (correct === true ? '¡Correcto!' : correct === false ? '¡Casi! Mira:' : '¿Sabías que...?');
     explain.className = `qcard__explain${correct === true ? ' is-ok' : correct === false ? ' is-bad' : ''}`;
-    explain.replaceChildren(h('span.qcard__explain-icon.emoji', { aria: { hidden: 'true' } }, correct === true ? '🎉' : '💡'), h('div', h('b', t), msg ?? ''));
+    const mood = correct === true ? 'cheer' : correct === false ? 'sad-soft' : 'point';
+    explain.replaceChildren(h('span.qcard__explain-icon', { aria: { hidden: 'true' } }, safeArt('lumiEl', { size: 54, mood, animated: true }) ?? iconNode(correct === true ? 'check' : 'info')), h('div', h('b', t), msg ?? ''));
     explain.hidden = false;
     animate(explain, [{ opacity: 0, transform: 'translateY(12px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'spring' });
     return el;

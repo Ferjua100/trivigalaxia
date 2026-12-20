@@ -1,0 +1,26 @@
+# Todo lo que NO debe entrar en la imagen.
+node_modules
+data
+*.db
+*.db-wal
+*.db-shm
+backups
+tests
+docs
+.git
+.gitignore
+.github
+.env
+.env.*
+!.env.example
+*.log
+npm-debug.log*
+.DS_Store
+.vscode
+.idea
+docker-compose.yml
+render.yaml
+fly.toml
+railway.json
+Procfile
+README.md

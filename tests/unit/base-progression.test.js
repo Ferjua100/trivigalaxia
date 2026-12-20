@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createTestContext } from '../helpers.js';
+import { createCoreTestContext as createTestContext } from '../helpers.js';
 import { ECONOMY, LEAGUES, levelFromXp, xpToNext } from '../../shared/constants.js';
 import { itemsForLevel } from '../../server/services/progression.js';
 

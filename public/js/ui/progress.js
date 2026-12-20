@@ -11,6 +11,7 @@ import { h, s, animate, countUp, fmtNumber, reducedMotion, wait, toNode } from '
 import { levelFromXp, xpToNext, MAX_LEVEL } from '/shared/constants.js';
 import { sfx } from '../audio/sfx.js';
 import { iconNode } from './glyphs.js';
+import { safeArt } from '../core/art.js';
 
 const COLORS = ['accent', 'ok', 'xp', 'info', 'bad', 'warn', 'coin'];
 
@@ -158,7 +159,7 @@ export function LoadingScreen(o = {}) {
   const title = h('div.loading-screen__title', o.title ?? 'Cargando...');
   const tip = h('p.loading-screen__tip', { aria: { live: 'polite' } }, o.tips?.[0] ?? '');
   const el = h('div', { class: ['loading-screen', { 'loading-screen--inline': o.inline }], role: 'status' },
-    h('div.loading-screen__art', o.art ? iconNode(o.art) : Spinner({ size: 'lg' })), title, h('div.loading-screen__bar', bar), tip);
+    h('div.loading-screen__art', o.art ? iconNode(o.art) : (safeArt('lumiEl', { size: 150, mood: 'think', animated: true }) ?? Spinner({ size: 'lg' }))), title, h('div.loading-screen__bar', bar), tip);
   let i = 0, timer = 0, indet = 0, removed = false;
   if (o.tips?.length > 1) timer = setInterval(() => {
     i = (i + 1) % o.tips.length;
@@ -183,10 +184,13 @@ export function LoadingScreen(o = {}) {
   return el;
 }
 
-/** Estado vacío con hueco para ilustración. o: { art: nodo|emoji, title, text, action: nodo } */
+/**
+ * Estado vacío. o: { kind: 'amigos'|'misiones'|'conexion'|'resultados'|'coleccion'|'ranking'|'error'|'generico' (escena de Lumi del arte),
+ *                   art: nodo|icono (sustituye a la escena), title, text, action: nodo, size (px de la escena, 200) }
+ */
 export function EmptyState(o = {}) {
   return h('div', { class: ['empty', o.class] },
-    h('div.empty__art', iconNode(o.art ?? '🛸')),
+    h('div.empty__art', o.art ? iconNode(o.art) : (safeArt('emptyStateEl', o.kind ?? 'generico', { size: o.size ?? 200, animated: true }) ?? iconNode('planeta'))),
     o.title ? h('h3.empty__title', o.title) : null,
     o.text ? h('p.empty__text', o.text) : null,
     o.action ? h('div.empty__action', toNode(o.action)) : null);

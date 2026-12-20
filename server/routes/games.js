@@ -1,0 +1,95 @@
+// Partidas individuales: crear, reanudar, pedir pregunta, responder, comodines, terminar y abandonar.
+// Aquí solo se validan los TIPOS de lo que llega; las reglas están en services/games.js.
+// Los manejadores son síncronos a propósito: una jugada se aplica entera antes de atender la siguiente.
+import { Router } from 'express';
+import { ADVENTURE, DIFFICULTIES, DIFFICULTY_AUTO } from '../../shared/constants.js';
+import { errors } from '../lib/errors.js';
+import { v } from '../lib/validate.js';
+import { POWERUP_IDS } from '../services/powerups.js';
+import { SOLO_MODE_IDS, SOLO_RULES } from '../services/solo/rules.js';
+
+const DIFFICULTY_CHOICES = [...Object.values(DIFFICULTIES).map((d) => d.id), DIFFICULTY_AUTO];
+const packId = (value, name, opts = {}) => v.string(value, name, { min: 1, max: 40, ...opts });
+
+function parseCreate(raw) {
+  const body = v.object(raw);
+  return {
+    mode: v.oneOf(body.mode, 'modo', SOLO_MODE_IDS, { field: 'mode' }),
+    packIds: v.array(body.packIds, 'planetas', { optional: true, max: SOLO_RULES.maxPacksPerGame, unique: true, field: 'packIds', of: (id, name) => packId(id, name, { field: 'packIds' }) }),
+    difficulty: v.oneOf(body.difficulty, 'dificultad', DIFFICULTY_CHOICES, { optional: true, field: 'difficulty' }),
+    trial: v.boolean(body.trial, 'prueba del día', { default: false, field: 'trial' }),
+    packId: packId(body.packId, 'planeta', { optional: true, field: 'packId' }),
+    level: v.int(body.level, 'nivel', { optional: true, min: 1, max: ADVENTURE.levelsPerPlanet, field: 'level' }),
+    hold: v.boolean(body.hold, 'hold', { default: false, field: 'hold' }),
+  };
+}
+
+function parseAnswer(raw) {
+  const body = v.object(raw);
+  // La respuesta debe venir siempre, aunque sea null (tiempo agotado): un cuerpo roto no es un fallo del niño.
+  if (!Object.hasOwn(body, 'answer')) throw errors.validation('Falta el dato «respuesta».', { field: 'answer' });
+  const { answer } = body;
+  const valid = answer === null || typeof answer === 'boolean' || (Number.isInteger(answer) && answer >= 0 && answer <= 3);
+  if (!valid) throw errors.validation('Esa respuesta no es válida.', { field: 'answer' });
+  return {
+    seq: v.int(body.seq, 'número de pregunta', { min: 1, field: 'seq' }),
+    answer,
+    advance: v.boolean(body.advance, 'advance', { default: false, field: 'advance' }),
+  };
+}
+
+function parsePowerup(raw) {
+  const body = v.object(raw);
+  return {
+    powerup: v.oneOf(body.powerup, 'comodín', POWERUP_IDS, { field: 'powerup' }),
+    seq: v.int(body.seq, 'número de pregunta', { optional: true, min: 1, field: 'seq' }),
+  };
+}
+
+export default function register(ctx) {
+  const router = Router();
+  const games = () => ctx.services.games;
+  router.use(ctx.auth.requireAuth);
+
+  router.post('/', (req, res) => {
+    res.json(games().create(req.user, parseCreate(req.body)));
+  });
+
+  router.get('/overview', (req, res) => {
+    res.json(games().overview(req.user));
+  });
+
+  router.get('/records', (req, res) => {
+    res.json({ records: games().records(req.user.id) });
+  });
+
+  router.get('/last', (req, res) => {
+    res.json({ result: games().lastResult(req.user.id) });
+  });
+
+  router.get('/current', (req, res) => {
+    res.json(games().getCurrent(req.user.id) ?? { game: null, question: null, finished: false, result: null, serverTime: new Date(ctx.now()).toISOString() });
+  });
+
+  router.post('/current/next', (req, res) => {
+    res.json(games().next(req.user.id));
+  });
+
+  router.post('/current/answer', (req, res) => {
+    res.json(games().answer(req.user.id, parseAnswer(req.body)));
+  });
+
+  router.post('/current/powerup', (req, res) => {
+    res.json(games().usePowerup(req.user.id, parsePowerup(req.body)));
+  });
+
+  router.post('/current/finish', (req, res) => {
+    res.json(games().finish(req.user.id));
+  });
+
+  router.post('/current/abandon', (req, res) => {
+    res.json(games().abandon(req.user.id));
+  });
+
+  return { path: '/games', router };
+}

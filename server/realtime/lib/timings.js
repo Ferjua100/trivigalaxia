@@ -1,0 +1,45 @@
+// Duraciones del juego online. Viven en un objeto por servidor (hub.timings) para que los tests
+// puedan acelerarlas: `srv.services.online.setTimings({ revealMs: 30 })` o `{ scale: 0.01 }`.
+// En un servidor real se puede acelerar todo con la variable de entorno ONLINE_TIME_SCALE (p. ej.
+// 0.2 para pruebas E2E).
+import { ROOM } from '../../../shared/constants.js';
+
+export const DEFAULT_TIMINGS = Object.freeze({
+  secondMs: 1000,                             // duración real de cada «segundo» del tiempo por pregunta
+  countdownMs: 3000,                          // cuenta atrás 3-2-1 antes de la primera pregunta
+  quickCountdownMs: 5000,                     // en Batalla rápida incluye la presentación de rivales
+  revealMs: 6000,                             // revelación (respuesta, puntos y explicación)
+  scoreboardMs: 4000,                         // clasificación parcial
+  answerGraceMs: 500,                         // tolerancia de red: una respuesta que llega justo al acabar el tiempo aún vale
+  freezeMs: 10_000,                           // comodín «Congelar»
+  matchmakingWaitMs: ROOM.matchmakingWaitMs,  // espera en la cola antes de rellenar con bots
+  reconnectGraceMs: ROOM.reconnectGraceMs,    // tiempo para volver a tu sitio tras una desconexión
+  disconnectHoldMs: 6000,                     // la pregunta espera este rato a quien se acaba de caer sin contestar
+  classHostGraceMs: 180_000,                  // modo clase: si el profesor no vuelve, la sala se cierra
+  lobbyIdleMs: 30 * 60_000,                   // sala de espera sin actividad
+  finishedLingerMs: 10 * 60_000,              // sala terminada (privada/clase) a la espera de «otra partida»
+  quickLingerMs: 90_000,                      // sala de batalla rápida ya terminada
+  inviteTtlMs: 60_000,                        // validez de una invitación
+  botMinAnswerMs: 1500,                       // un bot nunca contesta antes
+  sweepMs: 30_000,                            // cada cuánto se barren las salas abandonadas
+});
+
+/** Devuelve DEFAULT_TIMINGS multiplicado por `scale` (mínimo 1 ms por duración). */
+export function scaledTimings(scale) {
+  const factor = Number.isFinite(scale) && scale > 0 ? scale : 1;
+  return Object.fromEntries(Object.entries(DEFAULT_TIMINGS).map(([key, ms]) => [key, Math.max(1, Math.round(ms * factor))]));
+}
+
+/**
+ * Mezcla un parche en unas duraciones. `{ scale }` parte de los valores por defecto escalados;
+ * el resto de claves deben existir en DEFAULT_TIMINGS y ser números ≥ 0.
+ */
+export function mergeTimings(current, patch = {}) {
+  const { scale, ...rest } = patch;
+  const next = scale === undefined ? { ...current } : scaledTimings(scale);
+  for (const [key, value] of Object.entries(rest)) {
+    if (!(key in DEFAULT_TIMINGS) || !Number.isFinite(value) || value < 0) throw new TypeError(`timings: «${key}» = ${value} no es válido`);
+    next[key] = value;
+  }
+  return next;
+}

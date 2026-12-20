@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { startTestServer } from '../helpers.js';
+import { startCoreTestServer as startTestServer } from '../helpers.js';
 
 // Dentro del proyecto para que los módulos puedan importar 'express' y se traten como ESM.
 function makeExtensionDirs() {

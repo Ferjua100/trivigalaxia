@@ -1,0 +1,1331 @@
+# TriviGalaxia — Guía del cliente
+
+Referencia **única y definitiva** para construir todas las pantallas del juego con las piezas de `public/`:
+núcleo, sistema de diseño, componentes, arte, sonido y efectos.
+Sin compilación: HTML + CSS + módulos ES nativos. Sin frameworks, sin CDNs, CSP estricta
+(nada de `<script>` en línea, ni `on*=""`, ni `eval`; `element.style` sí).
+
+- **Míralo antes de escribir nada**: `#/dev/kit` (galería viva de componentes), `#/dev/maqueta-inicio` y
+  `#/dev/maqueta-partida` (dos pantallas completas de referencia, hechas solo con piezas del sistema) y
+  `/dev/art.html` (todo el arte). Sus fuentes (`public/js/views/dev-*.js`) son ejemplos reales de vista.
+- Cada módulo lleva en su cabecera un resumen de uso con ejemplos: si dudas, abre el archivo.
+- La API del servidor está en `docs/API.md`; las reglas del juego, en `docs/SPEC.md`.
+
+Índice: [1 Arrancar, probar y capturar](#1-arrancar-probar-y-capturar) · [2 Mapa de archivos](#2-mapa-de-archivos) ·
+[3 Cómo hacer una pantalla](#3-cómo-hacer-una-pantalla) · [4 Núcleo](#4-núcleo-publicjscore) ·
+[5 Sistema de diseño (CSS)](#5-sistema-de-diseño-css) · [6 Componentes](#6-componentes-publicjsui) ·
+[7 Sonido](#7-sonido-publicjsaudio) · [8 Efectos](#8-efectos-publicjsfx) · [9 Arte](#9-arte-publicjsart) ·
+[10 Composición de pantallas](#10-composición-de-pantallas) · [11 Recetas](#11-recetas) · [12 Haz / no hagas](#12-haz--no-hagas) ·
+[13 Accesibilidad y rendimiento](#13-accesibilidad-y-rendimiento-obligatorio) ·
+[14 PWA y service worker](#14-pwa-y-service-worker) · [15 Pendientes](#15-pendientes-y-límites-conocidos)
+
+---
+
+## 1. Arrancar, probar y capturar
+
+```bash
+node tools/dev-static.mjs 4201          # ÚNICO servidor de desarrollo: public/ en /, shared/ en /shared, content/ en /content
+# http://localhost:4201/#/dev/kit              galería de componentes
+# http://localhost:4201/#/dev/maqueta-inicio   maqueta del inicio (hub)
+# http://localhost:4201/#/dev/maqueta-partida  maqueta de la partida  (?demo=acierto|fallo|tiempo responde sola)
+# http://localhost:4201/dev/art.html           galería de arte (?only=avatars,planets,lumi,logo,icons,scenes&bg=dark|light&anim=0)
+```
+
+`tools/dev-static.mjs [puerto] [--no-stubs] [--strict-csp]` es solo para desarrollar sin el servidor del juego:
+
+- Fallback a `index.html` para rutas sin extensión; `Cache-Control: no-store` en todo (siempre ves lo último).
+- Misma CSP que el servidor real (`style-src 'self' 'unsafe-inline'`); con `--strict-csp` quita también `'unsafe-inline'`
+  de los estilos (todo el cliente funciona igual: es la prueba de que nadie escribe `style=""` ni `<style>`).
+- `GET /api/me` → `200 { user: null, notices: {}, newDay: null, devStatic: true, serverTime }`; cualquier otra
+  `/api/*` → `503 { error: { code: 'no_server' } }`.
+- Si se pide una vista que aún no existe (`/js/views/<x>.js`) devuelve un módulo vacío, y el router enseña la
+  pantalla «en construcción» (con `--no-stubs` devuelve 404; el router la enseña igualmente).
+
+**Sesión simulada** (para ver pantallas con sesión sin servidor): botón «Simular sesión» del kit, o en consola
+`TG.session.devMock(true, { coins: 5000 })` / `TG.session.devMock(false)`. El jugador de mentira (`Astro_Dev`)
+tiene la misma forma que `user` de `GET /api/me`. `devMock(true, {}, { persist: false })` lo deja solo en memoria
+(así lo hacen las maquetas, que no ensucian `localStorage`).
+
+**Consola**: `window.TG = { router, store, prefs, api, ws, keys, tts, settings, session, audio, sfx, music,
+starfield, particles, chrome, toast, fx }` (solo para depurar; en el código, importa los módulos).
+
+**Service worker**: en desarrollo no molesta (siempre red primero, §14); `/?sw=off` lo desregistra y vacía cachés.
+
+Lo que el servidor real debe servir para que el cliente funcione: `public/` en `/`, `shared/` en `/shared`
+(el cliente importa `/shared/constants.js` y `/shared/catalog.js`), fallback a `index.html`, y `/sw.js` sin
+caché larga.
+
+### 1.1 Capturar y revisar tu pantalla (obligatorio antes de darla por buena)
+
+Playwright está preinstalado (no lo instales). Guion mínimo, que además falla si hay errores de consola o desborde horizontal:
+
+```js
+// node captura.mjs '#/tienda'
+import { chromium } from 'playwright';            // si no resuelve: '/opt/node22/lib/node_modules/playwright/index.mjs'
+const ruta = process.argv[2] ?? '#/dev/kit';
+const browser = await chromium.launch();
+for (const [w, h] of [[1366, 768], [1920, 1080], [820, 1180], [390, 844]]) {
+  const page = await (await browser.newContext({ viewport: { width: w, height: h } })).newPage();
+  const errores = [];
+  page.on('console', (m) => m.type() === 'error' && errores.push(m.text()));
+  page.on('pageerror', (e) => errores.push(e.message));
+  await page.addInitScript(() => localStorage.setItem('tg:dev:mock-me', '{}'));     // con sesión simulada (quítalo para ver la portada)
+  await page.goto(`http://localhost:4201/?sw=off${ruta}`);
+  await page.waitForTimeout(1500);
+  const desborde = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+  await page.screenshot({ path: `captura-${w}.png` });
+  console.log(w, desborde ? 'DESBORDE HORIZONTAL' : 'ok', errores.length ? errores : '(consola limpia)');
+}
+await browser.close();
+```
+
+Abre las capturas y míralas con ojo crítico en los 4 tamaños: 1366×768 (portátil escolar: **lo importante cabe sin
+desplazarse**), 1920×1080, 820×1180 (tablet) y 390×844 (móvil). Compáralas con las dos maquetas: si tu pantalla parece
+«una web» al lado de ellas, aún no está.
+
+## 2. Mapa de archivos
+
+```
+public/
+  index.html               armazón: #bg-canvas, #app (#chrome-top, main#view, #chrome-nav), #overlay-root,
+                           #toast-root, #fx-canvas, #fx-layer, #boot (telón de arranque), <noscript>
+  manifest.webmanifest · sw.js · icons/ (icon.svg, logo.svg, PNG 192/512, maskable, apple-touch-icon)
+  fonts/                   Fredoka y Nunito variables (latin + latin-ext)
+  css/  tokens.css         variables, @font-face, modos dislexia / alto contraste / texto grande
+        base.css           reset, tipografía, utilidades (.row, .col, .grid, .t-*, .sr-only...)
+        layout.css         armazón, .view, barra superior, navegación, cabecera de pantalla, pantallas de respaldo
+        components.css     botones, paneles, modales, avisos, pestañas, campos, carga, vacío...
+        game.css           progreso, monedas, temporizadores, respuestas, racha, vidas, estrellas, podio, recompensas
+        hub.css            escenario, tarjetas de modo, misiones, recompensa diaria, HUD de partida, veredicto
+        animations.css     @keyframes tg-*, clases .anim-*, capas de efectos, reglas de «reducir movimiento»
+        kit.css            SOLO para #/dev/kit (lo carga y lo quita esa vista)
+        views/             CSS PROPIO DE CADA PANTALLA: views/<vista>.css, cargado con useCss() (§3.5)
+  js/   app.js             arranque
+        core/              dom, store, theme, settings, keys, tts, api, ws, router, routes, session, art, fallback
+        ui/                componentes (index.js los reexporta todos) + chrome.js
+        audio/             engine, sfx, music
+        fx/                starfield, particles, screen (index.js los reexporta)
+        views/             UNA PANTALLA POR ARCHIVO · dev-kit.js, dev-maqueta-inicio.js, dev-maqueta-partida.js (referencias)
+        art/               arte SVG por código (§9) + art.css
+  dev/                     galería de arte (art.html, art.js, art.css)
+tools/dev-static.mjs       servidor estático de desarrollo (el único)
+tools/gen-art-icons.mjs    regenera public/icons/* desde el arte (con dev-static en marcha)
+```
+
+Imports: usa rutas absolutas (`/js/ui/index.js`, `/shared/constants.js`) o relativas; ambas valen.
+
+## 3. Cómo hacer una pantalla
+
+### 3.1 Crea `public/js/views/<archivo>.js`
+
+La tabla de rutas ya existe (`core/routes.js`, §4.9) y apunta a un archivo por pantalla. **Basta con crear el
+archivo**; mientras no exista, la app muestra «en construcción» y sigue funcionando.
+
+```js
+// public/js/views/tienda.js   →  #/tienda
+import { h } from '/js/core/dom.js';
+import { ScreenHeader, Panel, Button, Price, toast, confirmDialog, showRewards, SkeletonRows } from '/js/ui/index.js';
+import { avatarEl } from '/js/art/index.js';
+
+export default async function view(ctx) {
+  const lista = h('div.grid.grid--auto', SkeletonRows({ rows: 4 }));
+  const el = h('section',                       // el router le añade la clase .view
+    ScreenHeader({ title: 'Tienda', icon: 'tienda', back: '/inicio' }),
+    lista);
+
+  ctx.api.get('/shop', { signal: ctx.signal })   // signal: se cancela sola al salir de la pantalla
+    .then((shop) => pintar(shop))
+    .catch((e) => { if (e.name !== 'AbortError') toast.error(ctx.api.messageOf(e)); });
+
+  async function comprar(item, boton) {
+    if (!await confirmDialog({ title: `¿Comprar ${item.name}?`, confirmLabel: 'Comprar' })) return;
+    const antes = { xp: ctx.session.me.xp, coins: ctx.session.me.coins, gems: ctx.session.me.gems };
+    const res = await ctx.api.post('/shop/buy', { kind: item.kind, id: item.id });
+    ctx.sfx.play('buy');
+    await showRewards(res.rewards, { before: antes, render: { item: ({ id }) => avatarEl(id, { size: 140 }) } });
+    await ctx.session.refresh();                 // store.me al día → la barra superior se actualiza sola
+  }
+  function pintar(shop) { /* ... lista.replaceChildren(...) ... */ }
+
+  ctx.keys({ Escape: () => ctx.back('/inicio') });
+  return { el, onShow() { /* animaciones de entrada, tts... */ }, destroy() { /* limpieza extra */ } };
+}
+```
+
+### 3.2 Contrato exacto de una vista
+
+- El módulo exporta **por defecto** una función `view(ctx)` (puede ser `async`). También se acepta `export function view`.
+- Devuelve **un `Node`** o **`{ el: Node, destroy?(), onShow?() }`**.
+  - `onShow()` se llama cuando termina la transición de entrada.
+  - Al salir, en este orden: se aborta `ctx.signal` → se ejecutan los `ctx.onCleanup` (y se quitan los
+    `ctx.on`, `ctx.keys`, `ctx.timeout`, `ctx.interval`) → `destroy()` → el nodo sale del DOM.
+- El router añade al nodo raíz la clase `.view` (columna centrada con márgenes) y `data-route="<nombre>"`.
+  Modificadores que puedes poner tú: `.view--narrow` (34rem, formularios), `.view--medium` (52rem),
+  `.view--wide` (92rem), `.view--full` (sin márgenes ni ancho máximo: partida, modo clase),
+  `.view--center` (centrado vertical).
+- Si la vista lanza un error se muestra una pantalla de error amable (con «Reintentar»), nunca una pantalla en blanco.
+- Mientras carga un módulo lento aparece una barra fina arriba (`#view.is-loading`). Para cargas de datos usa
+  `Skeleton`/`SkeletonRows`/`LoadingScreen({ inline: true })` dentro de la vista y **devuelve el nodo enseguida**
+  (no esperes a la red antes de devolverlo).
+
+### 3.3 El objeto `ctx`
+
+| Campo | Qué es |
+|---|---|
+| `params` | parámetros de ruta ya decodificados: `#/planeta/:id` → `{ id: 'mates' }` |
+| `query` | lo que va tras `?` en el hash: `#/entrar?volver=/tienda` → `{ volver: '/tienda' }` |
+| `path` | ruta actual (`'/planeta/mates'`) |
+| `route` | `{ name, pattern, auth, title, chrome, nav, music, transition, ... }` (lo registrado) |
+| `direction` | `'forward'` \| `'back'` \| `'replace'` |
+| `navigate(to, opts)` | `navigate('/tienda')`, `navigate('/planeta/:id', { params: { id } })`. `opts: { replace, transition: 'pop'\|'fade'\|'slide'\|'hyperspace'\|'none', params, query, force }`. Devuelve `Promise<boolean>` (false si una guarda de salida lo impidió) |
+| `back(fallback = '/')` | vuelve atrás; si la app se abrió directamente aquí, va a `fallback` |
+| `signal` | `AbortSignal` que se aborta al salir. Pásalo a `api.get(..., { signal })`, `wait(ms, signal)`, `animate(el, kf, { signal })` |
+| `onCleanup(fn)` | registra limpieza |
+| `on(target, tipo, fn, opts)` | `addEventListener` que se quita solo |
+| `keys(mapa, opts)` | atajos de teclado que mueren con la vista (§4.5) |
+| `timeout(fn, ms)` / `interval(fn, ms)` | temporizadores que se cancelan solos |
+| `setTitle(texto)` | título del documento («texto · TriviGalaxia») |
+| `setLeaveGuard(fn)` | `fn({ to })` → `true`/`false` (o promesa). `false` = no salir (p. ej. partida en curso: pregunta con `confirmDialog`) |
+| `store`, `api`, `ws` | singletons del núcleo (§4) |
+| `session`, `settings`, `prefs` | sesión, ajustes y preferencias locales |
+| `sfx`, `music`, `tts` | sonido y voz |
+| `particles`, `fx` | `fx = { shake, flash, floatText, hyperspace, particles, starfield }` |
+| `chrome` | barra superior y navegación del centro del juego (§6.14) |
+
+### 3.4 Qué hace la app sola (no lo repitas en tu vista)
+
+- **Guardas**: ruta `auth: 'user'` sin sesión → redirige a `/` con `?volver=<ruta>`; `auth: 'guest'` con sesión → `/inicio`.
+  Tras entrar/registrarse llama a `ctx.session.setMe(res.user)` y navega a `ctx.query.volver ?? '/inicio'`.
+- **Cromo**: en rutas `chrome: 'hub'` aparecen la barra superior (avatar, nivel, monedas, gemas) y la navegación
+  (inferior en móvil/tablet, raíl lateral en escritorio ≥ 1024 px), atadas a `store.me`.
+- **Música**: según `route.music` (`'menu'` por defecto, `'juego'`, `'jefe'`; `false` = la vista decide con `ctx.music.play`).
+- **Al cambiar de pantalla**: se cierran los modales, se calla la voz (`tts.cancel()`), el título se anuncia a lectores de
+  pantalla y el scroll va arriba. El foco pasa al elemento de tu vista marcado con `data-autofocus` (o, si no hay, a `<main>`).
+  Al **volver atrás** se restauran el scroll y el foco en el elemento que lo tenía (si tiene `id` o `data-focus-key="..."`).
+- **401 `unauthorized`** en cualquier petición → se cierra la sesión local, aviso y vuelta a la portada.
+- **Sin conexión** → banda «Sin conexión. Reintentando…» y aviso al recuperarla. **429** → aviso «vas muy deprisa».
+- **Tema**: se aplica el de `me.equipped.theme`. **Ajustes** de la cuenta (`me.settings`) se mezclan con los locales.
+
+### 3.5 Registrar una ruta nueva y CSS propio de la pantalla
+
+- **Ruta**: casi todas están ya en `ROUTES` (`public/js/core/routes.js`, tabla en §4.9). Para añadir una, una línea:
+  `['/mi-ruta/:id', 'mi-vista', { title: 'Mi pantalla', chrome: 'hub', nav: 'inicio' }]` → carga `js/views/mi-vista.js`.
+  Opciones: `auth: 'user'` (por defecto) | `'guest'` | `'any'`; `chrome: 'hub'` (barra superior + navegación) | `'none'`;
+  `nav` (id de `NAV_ITEMS` que se marca activo); `music: 'menu'|'juego'|'jefe'|false`; `transition`; `title`.
+- **CSS de la pantalla**: el aspecto de las piezas ya está en `css/*.css`; tu pantalla solo necesita **colocarlas**
+  (rejillas, tamaños, posiciones). Ponlo en `public/css/views/<vista>.css`, con todas las clases prefijadas por la vista
+  (`.tienda-grid`, `.tienda-item`...), y cárgalo al principio:
+
+  ```js
+  import { h, useCss } from '/js/core/dom.js';
+  export default async function view(ctx) {
+    await useCss('/css/views/tienda.css');        // una sola vez; las siguientes llamadas no hacen nada
+    ...
+  }
+  ```
+  Ejemplo completo: `css/views/dev-maquetas.css`. Nunca toques `tokens.css`/`components.css` para un caso de tu pantalla;
+  si falta una variante de un componente, añádela al componente (y a esta guía).
+
+---
+
+## 4. Núcleo (`public/js/core/`)
+
+### 4.1 `dom.js`
+
+```js
+import { h, s, frag, mount, clear, append, on, uid, cx, toNode, focusables, centerOf, useCss,
+         animate, fx, EASE, reducedMotion, nextFrame, wait, countUp,
+         fmtNumber, fmtSigned, fmtCompact, fmtTime, fmtDuration, fmtOrdinal, fmtPercent, plural,
+         clamp, lerp, rand, pick } from '/js/core/dom.js';
+```
+
+| Función | Uso |
+|---|---|
+| `h(tag, props?, ...children)` | Crea HTML. `tag` admite clases e id: `h('div.panel.panel--glass#caja')`. `props`: `class` (cadena, array u objeto `{ activo: bool }`), `dataset: {}`, `style: { '--x': 1, color: 'red' }`, `aria: { label, hidden, live... }`, `'on:click': fn` (cualquier evento), `ref: (el) => ...`, `attrs: {}`, y cualquier atributo/propiedad (`type`, `href`, `hidden`, `disabled`, `tabindex`...). Los hijos pueden ser nodos, cadenas, números o arrays; `null`/`false` se ignoran. **Las cadenas son siempre texto** (nunca HTML). `h('p', 'hola')` vale sin props |
+| `s(tag, props?, ...children)` | Igual, en el espacio de nombres SVG |
+| `frag(...children)` | `DocumentFragment` |
+| `mount(parent, ...nodes)` | sustituye el contenido de `parent`; devuelve `parent` |
+| `clear(el)` · `append(parent, ...nodes)` | vaciar · añadir |
+| `on(target, type, fn, opts)` | `addEventListener`; devuelve la función que lo quita |
+| `uid(prefix = 'tg')` | id único para `aria-labelledby`, `for`... |
+| `cx(...partes)` | une clases: `cx('a', cond && 'b', { c: true })` |
+| `animate(el, keyframes, opts)` | WAAPI que **respeta «reducir movimiento»** (salta al estado final). `opts: { duration, delay, easing, fill = 'both', iterations, signal }`; `easing` = nombre de `EASE` (`'out'`, `'in'`, `'inOut'`, `'back'`, `'spring'`, `'bounce'`, `'elastic'`) o CSS. Devuelve `Animation` con `.finished` que nunca rechaza |
+| `fx.popIn(el, o)`, `fx.popOut`, `fx.fadeIn`, `fx.fadeOut`, `fx.slideUp`, `fx.bump` («boing»), `fx.wiggle` («no»), `fx.stagger(els, { step = 55, delay })` | atajos; devuelven promesa |
+| `reducedMotion()` | `true` si `<html>` tiene `.reduce-motion` |
+| `nextFrame()` · `wait(ms, signal?)` | promesas; `wait` rechaza con `AbortError` si se aborta |
+| `countUp(el, from, to, ms = 800, { format = fmtNumber, onTick(v) })` | anima un número dentro de `el`; promesa |
+| `fmtNumber(1234)` → `'1.234'` · `fmtSigned(150)` → `'+150'` · `fmtCompact(12500)` → `'12,5 k'` | números |
+| `fmtTime(75)` → `'1:15'` · `fmtDuration(65000)` → `'1 min 5 s'` · `fmtOrdinal(2)` → `'2.º'` · `fmtPercent(.756)` → `'76 %'` · `plural(1, 'moneda', 'monedas')` | tiempo y texto |
+| `centerOf(elOPunto)` → `{ x, y }` · `focusables(contenedor)` · `toNode(x)` | utilidades |
+| `useCss(href)` → promesa | carga una hoja de estilos una sola vez (CSS propio de una pantalla, §3.5) |
+
+### 4.2 `store.js` — estado reactivo y preferencias
+
+```js
+import { store, prefs, createStore, PREF_DEFAULTS } from '/js/core/store.js';
+store.get('me');  store.set('me', jugador);  store.patch('me', { coins: 320 });
+store.update('me', (me) => ({ ...me, coins: me.coins + 5 }));
+const off = store.subscribe('me', (valor, anterior, clave) => pintar(valor), { immediate: true });  // '*' = todas
+```
+
+Claves del núcleo: `me` (jugador o `null`), `meta` (resto de `GET /api/me`: `{ notices, newDay, day, week,
+nextDayInMs, serverTime }`), `online` (boolean), `ws` (`'idle'|'connecting'|'open'|'reconnecting'|'closed'`),
+`route` (`{ path, params, query, name }`). Puedes usar claves propias (p. ej. `store.set('partida', {...})` para
+pasar datos de `/partida` a `/resultados`).
+
+`prefs` (localStorage `tg:prefs:v1`, sincronizado entre pestañas): `prefs.get(clave?)`, `prefs.set(clave, valor)` o
+`prefs.set({ ... })`, `prefs.subscribe((actual, anterior) => ...)`, `prefs.reset()`. Claves: `sfxVolume` (0..1),
+`musicVolume` (0..1), `sfxOn`, `musicOn`, `voice`, `reduceMotion` (`'auto'|true|false`), `dyslexia`, `highContrast`,
+`largeText`, `lastMode`, `lastDifficulty`, `lastPacks`.
+
+### 4.3 `theme.js`
+
+```js
+import { applyTheme, currentTheme, mix, lighten, darken, rgba, inkOn, contrast, luminance, hexToRgb, rgbToHex } from '/js/core/theme.js';
+applyTheme('aurora');                  // id de THEMES (shared/catalog.js)
+applyTheme(findItem('theme', id));     // definición { id, name, colors: [fondo, medio, neb1, neb2, acento] }
+applyTheme(['#0B1030', '#1B1F5E', '#6C4DF6', '#22D3EE', '#FFD166']);   // 5 colores sueltos
+```
+
+Cambia variables en `:root` (`--bg-deep`, `--bg-mid`, `--neb-1`, `--neb-2`, `--accent` y derivadas: `--accent-hi/lo/ink/glow`,
+`--neb-*-hi/lo`, `--surface*`), actualiza `<meta name="theme-color">` y `data-theme`, y lanza `window` → `'tg:theme'`
+(el fondo estelar se repinta). Para una **vista previa** en la tienda: `applyTheme(id)` y al salir
+`applyTheme(ctx.session.me.equipped.theme)`.
+
+### 4.4 `settings.js` — ajustes del jugador
+
+```js
+import { settings } from '/js/core/settings.js';
+settings.get('musicVolume');  settings.all();
+settings.set('dyslexia', true);  settings.set({ sfxVolume: .6, musicOn: false });  settings.toggle('highContrast');
+const off = settings.subscribe((todos, cambiados) => ...);
+settings.reducedMotion          // efectivo (ajuste o sistema)
+settings.fromServer(me.settings);          // formato del servidor → local (lo hace session)
+await ctx.session.saveSettings();          // local → PATCH /api/me/settings (usa settings.toServer())
+```
+
+Claves: `sfxVolume`, `musicVolume` (0..1), `sfxOn`, `musicOn`, `voice`, `reduceMotion` (`'auto'|true|false`), `dyslexia`,
+`highContrast`, `largeText`. Se guardan en `prefs` y se aplican al instante como **clases en `<html>`**
+(`.reduce-motion`, `.allow-motion`, `.dyslexia`, `.high-contrast`, `.large-text`) y como volúmenes del motor de audio.
+Evento `window` → `'tg:settings'`. La pantalla de ajustes solo tiene que llamar a `settings.set(...)` y, con sesión,
+a `session.saveSettings()` (acepta extras: `saveSettings({ difficulty: 2, lastMode: 'classic' })`).
+
+### 4.5 `keys.js` — atajos de teclado
+
+```js
+ctx.keys({ '1': () => grid.press(0), Enter: siguiente, Escape: () => ctx.back(), 'mod+k': buscar });   // en una vista
+import { keys } from '/js/core/keys.js';
+const off = keys.bind({ ArrowLeft: anterior }, { allowInInputs: false, repeat: false });  off();
+keys.label('mod+k');   // 'Ctrl K' / '⌘ K' para enseñarlo en pantalla
+```
+
+Nombres de `KeyboardEvent.key` sin distinguir mayúsculas (`'Enter'`, `'Escape'`, `'ArrowLeft'`, `' '` o `'Space'`, `'a'`, `'1'`);
+modificadores `shift+`, `alt+`, `mod+` (Ctrl o ⌘). No saltan al escribir en un campo (salvo `Escape`) ni bajo un modal
+abierto (los modales abren su propia capa con `keys.pushLayer()`). Si el manejador devuelve `false` no se hace `preventDefault`.
+`AnswerGrid` (1-4) y `TrueFalse` (V/F) ya traen sus teclas: no las registres otra vez.
+
+### 4.6 `tts.js` — lectura en voz alta
+
+```js
+ctx.tts.speak('¿Cuántas patas tiene una araña?');        // solo si el ajuste «voz» está activo
+ctx.tts.speak(texto, { force: true });                    // botón 🔊: habla aunque el ajuste esté apagado
+ctx.tts.speakQuestion(pregunta, ['Seis', 'Ocho', 'Diez', 'Cuatro']);   // enunciado + «A: ..., B: ...»
+ctx.tts.cancel();   tts.supported;  tts.enabled;  tts.speaking;  tts.hasSpanishVoice;
+const off = tts.onChange((hablando) => ...);
+```
+
+Voz es-ES si existe (si no, la predeterminada con `lang = 'es-ES'`), velocidad 0,92. `speak(text, { force, interrupt = true,
+rate, pitch, onEnd })` devuelve `true` si empezó. El router llama a `cancel()` al cambiar de pantalla.
+
+### 4.7 `api.js` — cliente REST
+
+```js
+import { api, ApiError } from '/js/core/api.js';
+const packs = await api.get('/packs', { query: { owned: 1 }, signal: ctx.signal });
+const res = await api.post('/shop/buy', { kind: 'avatar', id: 'robo' });
+await api.patch('/me/grade', { grade: 4 });   await api.put(ruta, cuerpo);   await api.del(ruta);
+try { ... } catch (e) {
+  if (e.name === 'AbortError') return;                       // la vista se cerró
+  if (api.is(e, 'not_enough_coins')) ...;                    // por código
+  if (e.details?.field === 'username') campo.setError(e.message);
+  else toast.error(api.messageOf(e));                        // mensaje siempre apto para un niño
+}
+```
+
+- Rutas relativas a `/api`. JSON, `credentials: 'same-origin'`, `cache: 'no-store'`.
+- `opts: { query, signal, timeout = 12000, retries (solo GET; 2 por defecto), headers, silent401 = false }`.
+- `ApiError { status, code, message, details, path, isNetwork, retryAfter }`. `code` es el del servidor
+  (`docs/API.md §0.1`) o, sin respuesta, `'network'` / `'timeout'` (`isNetwork === true` → ofrece «Reintentar»).
+  `details` es el `details` del servidor (`{ field }`, `{ retryAfterSeconds }`) o `null`.
+- **Reintentos**: solo `GET` y solo ante fallo de red/tiempo (espera creciente). `POST/PUT/PATCH/DELETE` jamás se repiten.
+- Eventos `window`: `'tg:unauthorized'` (401 con `code: 'unauthorized'`; un 401 de `invalid_credentials` no lo dispara),
+  `'tg:offline'` / `'tg:online'` (también `store.online`), `'tg:rate-limited'` (`detail.retryAfter`).
+
+### 4.8 `ws.js` — WebSocket
+
+```js
+import { ws, createSocket } from '/js/core/ws.js';     // `ws` = socket compartido contra /ws (también ctx.ws)
+ws.connect();                         // jugador con sesión (cookie). Idempotente
+ws.connectAsGuest();                  // invitado del modo clase: /ws?guest=1; recuerda el token y reconecta como el mismo
+ws.connectAsUser();                   // vuelve a la identidad de la cuenta si antes fue invitado
+const off = ws.on('room', (msg) => pintar(msg));       // msg = objeto completo { t: 'room', ... }; '*' = todos
+ctx.onCleanup(off);
+ws.send('answer', { i: 2 });          // envía { t: 'answer', i: 2 }; si no hay conexión se encola y sale al reconectar
+ws.send('emote', { e: 'gg' }, { queue: false });        // sin cola (se pierde si no hay conexión)
+const msg = await ws.once('joined', 5000);              // promesa con tiempo límite
+ws.onStatus((estado, anterior, info) => ..., { immediate: true });   // 'idle'|'connecting'|'open'|'reconnecting'|'closed'
+ws.hello                              // último saludo: { user, guest: { id, token } | null, connId, serverTime }
+ws.serverNow();  ws.toLocal(serverMs);  ws.msUntil(deadlineDelServidor);  ws.clockOffset;  ws.rtt;
+ws.reconnect();                       // p. ej. tras iniciar sesión
+ws.close();                           // cierre limpio (no reconecta)
+```
+
+- Agnóstico del protocolo: mensajes JSON `{ t: tipo, ...datos }`. Los errores del servidor llegan como
+  `ws.on('error', ({ code, message, re, rid }) => ...)`.
+- Reconexión con espera creciente (0,5 → 15 s, con azar), al volver a la pestaña y al recuperar la red. Cola de salida
+  de hasta 50 mensajes / 15 s. Cierres 1008, 4001, 4002, 4003, 4401, 4403 se consideran definitivos (`'closed'`, no insiste).
+- **Reloj**: `ping`/`pong` cada 20 s (`{t:'ping',c}` → `{t:'pong',c,now}`) corrige el desfase con la mitad del viaje;
+  además cualquier mensaje con `now`/`serverTime`/`ts` numérico da una primera estimación. Para temporizadores:
+  `ring.start(ms, { endsAt: ws.toLocal(deadline) })`.
+- `store.ws` refleja el estado (para un indicador de conexión).
+- `createSocket({ url, path, query, typeKey, timeKeys, pingType, pongType, pingIntervalMs, queueMax, queueMaxAgeMs, storeKey, onRetry })`
+  crea otro socket independiente con la misma API.
+
+### 4.9 `router.js` y `routes.js`
+
+```js
+import { router } from '/js/core/router.js';
+router.navigate('/planeta/:id', { params: { id: 'mates' }, transition: 'hyperspace' });
+router.back('/inicio');   router.reload();   router.href('/sala/:code', { params: { code } });   // '#/sala/AB2CD'
+router.current            // { path, params, query, name, pattern, route, direction, notFound }
+const off = router.onChange((info) => ...);
+router.register('/mi-ruta/:id', () => import('/js/views/mi.js'), { name: 'mi', auth: 'user', title: 'Mi pantalla', chrome: 'hub', nav: 'inicio' });
+router.setTransition('mia', async ({ outEl, inEl, swap, direction }) => { /* ... */ swap(); /* exactamente una vez */ });
+```
+
+Patrones: `/a/:id`, `/a/:id?` (opcional), `/a/*` (resto en `params.rest`). Enlaces normales `<a href="#/tienda">` funcionan.
+Transiciones incluidas: `'pop'` (por defecto), `'fade'`, `'slide'` (respeta la dirección), `'hyperspace'`, `'none'`.
+
+**Tabla de rutas** (`core/routes.js`; `[patrón, archivo de vista, opciones]`). Por defecto `auth: 'user'`, `chrome: 'none'`,
+`music: 'menu'`.
+
+| Ruta | Vista (`js/views/…`) | Notas |
+|---|---|---|
+| `/` | `portada.js` | solo invitados |
+| `/registro`, `/entrar`, `/recuperar` | `registro.js`, `entrar.js`, `recuperar.js` | solo invitados |
+| `/unirse`, `/unirse/:code` | `unirse.js` | cualquiera |
+| `/inicio` | `inicio.js` | hub |
+| `/jugar`, `/jugar/:mode` | `modos.js`, `preparar.js` | hub |
+| `/aventura`, `/planeta/:id` | `aventura.js`, `planeta.js` | hub; planeta entra con hiperespacio |
+| `/online`, `/clasificaciones`, `/amigos` | `online.js`, `clasificaciones.js`, `amigos.js` | hub |
+| `/tienda`, `/cofres` | `tienda.js`, `cofres.js` | hub |
+| `/coleccion`, `/logros`, `/perfil`, `/perfil/:username`, `/estadisticas` | `coleccion.js`, `logros.js`, `perfil.js`, `estadisticas.js` | hub |
+| `/ruleta`, `/recompensa-diaria`, `/misiones` | `ruleta.js`, `recompensa-diaria.js`, `misiones.js` | hub |
+| `/paquetes`, `/paquetes/:id` | `paquetes.js`, `paquete-editor.js` | hub / pantalla completa |
+| `/repaso`, `/reto-diario` | `repaso.js`, `reto-diario.js` | hub |
+| `/partida` | `partida.js` | pantalla completa, `music: false`, hiperespacio |
+| `/resultados` | `resultados.js` | `music: false` |
+| `/online/cola` | `cola.js` | música `'juego'` |
+| `/sala/:code` | `sala.js` | cualquiera, `music: false` |
+| `/clase`, `/clase/:code` | `clase.js` | `/clase/:code` cualquiera |
+| `/tutorial`, `/adultos` | `tutorial.js`, `adultos.js` | |
+| `/ajustes`, `/ayuda`, `/privacidad` | `ajustes.js`, `ayuda.js`, `privacidad.js` | cualquiera |
+| `/dev/kit` | `dev-kit.js` | cualquiera |
+| `/dev/maqueta-inicio`, `/dev/maqueta-partida` | `dev-maqueta-inicio.js`, `dev-maqueta-partida.js` | cualquiera; maquetas de referencia (§10) |
+
+Si necesitas otra ruta o cambiar opciones, edita `ROUTES` en `core/routes.js` (una línea) o llama a `router.register` desde tu módulo.
+`NAV_ITEMS` (mismo archivo) define la navegación principal: inicio, aventura (se muestra como **«Campaña»**; `aventura`/`adventure`
+son solo ids internos), jugar, online, tienda, perfil. Cada elemento es `{ id, label, href, icon }` con `icon` = nombre de `icon()`.
+
+### 4.10 `session.js`
+
+```js
+ctx.session.me            // = store.me (o null)        ctx.session.authed
+await ctx.session.load();                // GET /api/me → store.me + store.meta. Nunca lanza
+ctx.session.setMe(res.user);             // tras registro / login / recuperación
+await ctx.session.refresh();             // tras cualquier acción que cambie monedas, XP, equipados...
+ctx.session.patch({ coins: 320 });       // retoque local inmediato (optimista)
+await ctx.session.saveSettings(extra);   // PATCH /api/me/settings
+await ctx.session.logout();              // POST /api/auth/logout + limpia. No navega: luego ctx.navigate('/')
+ctx.session.devMock(true, overrides, { persist: true });   // jugador simulado (solo sin servidor)   ctx.session.mocked
+```
+
+`store.me` es el `user` del servidor (`docs/API.md`, `GET /api/me`): `{ id, username, grade, coins, gems, xp, level, xpInLevel,
+xpToNext, trophies, bestTrophies, league, equipped: { avatar, frame, theme, title }, streak, stars, ownedPacks, powerups, settings,
+flags, permissions, isAdmin }`. Para reaccionar a cambios: `ctx.onCleanup(ctx.store.subscribe('me', pintar, { immediate: true }))`.
+
+### 4.11 `art.js` y `fallback.js`
+
+- `core/art.js` es el puente del núcleo con el arte: `art` (todo `/js/art/index.js`), `safeArt('avatarEl', 'lumi', { size: 64 })`
+  → nodo o `null` sin lanzar nunca (para componentes que deben sobrevivir a un dato raro), `isArtIcon(nombre)` y `loadArt()`
+  (se resuelve al instante; queda por compatibilidad). **En las vistas importa el arte directamente**:
+  `import { avatarEl, planetEl, icon } from '/js/art/index.js'`.
+- `fallback.js`: `placeholderView` («en construcción»), `notFoundView` (404 con Lumi), `errorView(error, ctx)`. No hace falta usarlas a mano.
+
+### 4.12 Eventos globales y atributos de `<html>`
+
+| Evento `window` | Cuándo / `detail` |
+|---|---|
+| `tg:theme` | tras `applyTheme` — `{ id, name, colors }` |
+| `tg:settings` | tras cambiar ajustes — todos + `reduceMotionEffective` |
+| `tg:unauthorized` | 401 `unauthorized` — `{ path }` |
+| `tg:offline` / `tg:online` | conexión perdida / recuperada |
+| `tg:rate-limited` | 429 — `{ retryAfter }` |
+
+`<html>`: clases `.reduce-motion`, `.allow-motion`, `.dyslexia`, `.high-contrast`, `.large-text`; `data-theme="<id>"`,
+`data-chrome="hub|none"`, `data-route="<nombre de la ruta>"` (útil para CSS por pantalla).
+
+---
+
+## 5. Sistema de diseño (CSS)
+
+Dirección de arte: aventura espacial luminosa. Superficies translúcidas sobre el fondo de estrellas, botones con
+relieve 3D «de juguete», tipografía redonda (Fredoka para títulos y números, Nunito para texto), acento dorado.
+
+### 5.1 Variables (`css/tokens.css`) — úsalas siempre, nunca colores sueltos
+
+| Grupo | Variables |
+|---|---|
+| Tema (cambian con `applyTheme`) | `--bg-deep`, `--bg-mid`, `--neb-1`, `--neb-2`, `--accent` + `--accent-hi`, `--accent-lo`, `--accent-ink` (texto sobre acento), `--accent-glow`, `--neb-1-hi/lo`, `--neb-2-hi/lo` |
+| Superficies | `--surface` (panel cristal), `--surface-2` (elevado/hover), `--surface-solid` (opaco), `--surface-sunk` (huecos), `--line`, `--line-strong` |
+| Texto | `--text`, `--text-dim` (AA), `--text-mute` (solo texto grande) · sobre papel: `--ink`, `--ink-dim`, `--paper`, `--paper-2`, `--paper-3` |
+| Semánticos (cada uno con `-hi` y `-lo`) | `--brand`, `--ok`, `--bad`, `--warn`, `--info`, `--coin`, `--gem`, `--xp`, `--star` · `--heart`, `--fire` |
+| Respuestas | `--ans-a` ▲ rosa, `--ans-b` ◆ azul, `--ans-c` ● naranja, `--ans-d` ■ verde azulado (con `-hi`/`-lo`) |
+| Rarezas | `--rar-comun`, `--rar-raro`, `--rar-epico`, `--rar-legendario` |
+| Tipografía | `--font-display`, `--font-body`, escala fluida `--fs-2xs` … `--fs-3xl`, `--fs-hero`; `--lh-tight/snug/body` |
+| Espaciado | `--sp-1` (.25rem) `--sp-2` (.5) `--sp-3` (.75) `--sp-4` (1) `--sp-5` (1.5) `--sp-6` (2) `--sp-7` (3) `--sp-8` (4) · `--gutter` · `--content-max` · `--tap` (3rem, toque mínimo) |
+| Radios | `--r-xs`, `--r-sm`, `--r-md`, `--r-lg`, `--r-xl`, `--r-2xl`, `--r-pill` |
+| Sombras | `--sh-1`, `--sh-2`, `--sh-3`, `--sh-inset-hi`, `--sh-inset-lo`, `--text-shadow`, `--lip` (grosor del relieve), `--focus-ring` |
+| Capas | `--z-bg` 0, `--z-app` 1, `--z-sticky` 10, `--z-nav` 20, `--z-topbar` 30, `--z-overlay` 100, `--z-modal` 110, `--z-rewards` 150, `--z-toast` 200, `--z-tooltip` 250, `--z-fx` 300, `--z-transition` 400, `--z-boot` 500 |
+| Movimiento | `--t-instant` 80ms, `--t-fast` 140, `--t-med` 260, `--t-slow` 440, `--t-xslow` 800 · curvas `--e-out`, `--e-in`, `--e-in-out`, `--e-back` (se pasa y vuelve), `--e-back-in` (anticipación), `--e-spring`, `--e-bounce`, `--e-elastic` (con `linear()` donde se admite) |
+| Armazón | `--topbar-h`, `--nav-h`, `--nav-w`, `--safe-t/b/l/r` |
+
+### 5.2 Utilidades (`css/base.css`)
+
+- Composición: `.row` (fila con hueco; `.row--wrap`, `.row--center`, `.row--between`), `.col` (`.col--center`), `.stack`
+  (hijos separados en vertical), `.grid` + `.grid--2/3/4` o `.grid--auto` (columnas automáticas; ancho mínimo con
+  `style: { '--col': '12rem' }`), `.grow`, `.gap-1`.
+- Texto: `.t-hero`, `.t-title`, `.t-heading`, `.t-subtitle`, `.t-body`, `.t-small`, `.t-tiny`, `.t-label` (versalitas),
+  `.t-num` (cifras tabulares), `.t-dim`, `.t-accent`, `.t-center`, `.t-gradient` (degradado del tema).
+- `.sr-only` (solo lectores de pantalla), `.emoji` (emoji bien alineado), `.hide-mobile` / `.only-mobile` (corte en 40rem),
+  `.no-scroll`, `.on-paper` (contenido sobre fondo claro: invierte colores de texto y chips).
+- `.section`, `.section__head`, `.section__title` (bloque con título dentro de una vista; mejor el componente `Section`, §6.17).
+- `svg.icon-art` (lo ponen `iconNode`/`artIcon`): icono del arte dimensionado a `1.3em` del texto que lo rodea.
+- `.kbd` (tecla de atajo; `.kbd--auto` se oculta en pantallas táctiles).
+
+### 5.3 Animaciones (`css/animations.css`)
+
+Clases: `.anim-pop-in`, `.anim-slide-up`, `.anim-fade-in`, `.anim-drop-in`, `.anim-float` (flotar), `.anim-breathe`,
+`.anim-heartbeat`, `.anim-wobble`, `.anim-spin`; `.stagger` en un contenedor escalona la entrada de sus hijos
+(hasta 12; para listas largas usa `fx.stagger(nodos)` de `dom.js`). Keyframes reutilizables `tg-*` (`tg-pop-in`, `tg-bump`, `tg-float`, `tg-glow-pulse`,
+`tg-sheen`, `tg-shimmer`…). Regla de oro: **solo `transform` y `opacity`**. Con `.reduce-motion` todas las animaciones y
+transiciones CSS quedan anuladas automáticamente (no tienes que hacer nada), y `animate()` de `dom.js` también.
+
+### 5.4 Modos de accesibilidad
+
+`.dyslexia` cambia fuentes a Verdana/sistema y aumenta interlineado, espaciado entre letras y palabras; `.high-contrast`
+vuelve opacas las superficies, sube bordes y texto y atenúa el fondo; `.large-text` aumenta el tamaño base. Todo cuelga de
+variables: si usas los tokens, tu pantalla los respeta sin más.
+
+### 5.5 Coherencia visual (lo que hace que todo parezca del mismo juego)
+
+| Aspecto | Regla |
+|---|---|
+| Radios | chips y píldoras `--r-pill` · casillas pequeñas `--r-md` · filas y botones `--r-lg` · tarjetas y paneles `--r-xl` · escenario y tarjeta de pregunta `--r-2xl` |
+| Relieve | todo lo pulsable tiene «labio» inferior (`--lip`, sombra dura del tono `-lo`) y brillo superior (`inset 0 2px 0 rgba(255,255,255,.4)`); al pulsar se hunde. Lo no pulsable (paneles, filas) no lleva labio |
+| Sombras | suaves y azuladas (`--sh-1/2/3`, base `rgba(3,5,25,…)`); nunca negras puras ni difusas enormes |
+| Bordes | líneas translúcidas de 1,5–2 px (`--line`, `--line-strong`); el arte usa contorno del propio tono oscurecido, nunca negro |
+| Color | superficies frías y profundas (azules/violetas del tema) + UN acento cálido (`--accent`) para la acción principal de cada pantalla. Los colores vivos (rosa, azul, naranja, verde azulado) se reservan para respuestas y tarjetas de modo |
+| Tipografía | Fredoka (`--font-display`) para títulos, botones y cifras; Nunito (`--font-body`, peso 700–800) para leer. Cifras siempre con `font-variant-numeric: tabular-nums` (`.t-num`) |
+| Iconos | nombres de `icon()` (§9.6) en navegación, botones, cabeceras, filas; glifos internos solo dentro de los componentes; **ningún emoji del sistema en la interfaz** |
+
+### 5.6 Responsive
+
+Móvil primero. Cortes usados: 40rem (640 px), 64rem (1024 px: aparece el raíl lateral). Tamaños probados: 390×844,
+820×1180, 1366×768, 1920×1080. Usa `clamp()` y las variables fluidas; evita anchos fijos. Zona táctil mínima `--tap`.
+
+---
+
+## 6. Componentes (`public/js/ui/`)
+
+```js
+import { Button, Panel, toast, showRewards /* ... */ } from '/js/ui/index.js';
+```
+
+Cada componente es una **función que devuelve un nodo**; los métodos cuelgan del propio nodo (`bar.setValue(.5)`).
+**Iconos**: donde un parámetro se llama `icon`, `art`, `hero`… acepta, por este orden: **un nodo** (arte SVG), el nombre de un
+glifo interno (`'back'`, `'check'`…, §6.16), **el nombre de un icono del arte** (`'tienda'`, `'ajustes'`, `'fifty'`…, lista en §9.6) o,
+como último recurso, un texto/emoji. Usa siempre nombres de icono: `Button({ label: 'Tienda', icon: 'tienda' })`.
+Todos los componentes aceptan `class` para añadir clases.
+
+### 6.1 Botones — `button.js`
+
+| Firma | Notas |
+|---|---|
+| `Button({ label, sub, variant = 'primary', size = 'md', icon, iconRight, onClick, href, block, shine, round, disabled, loading, type = 'button', ariaLabel, title, class, dataset, attrs, sound, badge })` | `variant`: `'primary'` (acento del tema) `'secondary'` `'info'` `'success'` `'danger'` `'paper'` `'ghost'`. `size`: `'sm'|'md'|'lg'|'xl'`. Si `onClick` devuelve una promesa, queda «cargando» hasta que termine (evita dobles clics). `sound`: nombre de `sfx` o `false` (por defecto `'click'`) |
+| `IconButton({ icon, label, ...lo de Button })` | solo icono; `label` = texto accesible (obligatorio); `round: true` circular |
+| `PlayButton({ label = '¡JUGAR!', sub, icon, onClick, ... })` | el gigante del inicio: late y le cruza un destello. Uno por pantalla como mucho. Queda de cine con `icon: rocketEl({ size: null, animated: true })` |
+| `LinkButton({ label, onClick, href, sound })` | acción terciaria con pinta de enlace |
+| `BackButton({ onClick, href, label = 'Volver' })` | flecha «atrás» |
+
+Métodos del nodo: `setLoading(bool)`, `setDisabled(bool)`, `setLabel(texto)`, `setIcon(icono)`, `press()` (animación + `onClick`, para atajos).
+Constantes: `BUTTON_VARIANTS`, `BUTTON_SIZES`.
+
+### 6.2 Paneles y tarjetas — `panel.js`
+
+- `Panel({ variant = 'glass', pad = 'md', title, icon, actions, glow, tag = 'section', class, style, aria }, ...hijos)`.
+  `variant`: `'glass'` (cristal) `'solid'` `'sunk'` (hundido) `'paper'` (blanca, texto oscuro) `'accent'` `'wood'` (madera espacial)
+  `'metal'` (casco de nave) `'neon'`. `pad`: `'none'|'sm'|'md'|'lg'`. Propiedad `.body` (contenedor de los hijos).
+- `Card({ ...Panel, onClick, href, selected, locked, disabled, ribbon, sound = 'click', ariaLabel }, ...hijos)`: tarjeta entera
+  clicable (botón o enlace) con elevación al pasar el ratón. Método `setSelected(bool)`.
+
+### 6.3 Modales y diálogos — `modal.js`
+
+```js
+const m = openModal({ title: 'Ajustes', content: nodo, actions: [Button({ label: 'Vale', onClick: () => m.close('ok') })], hero: lumi });
+const resultado = await m.closed;          // lo pasado a close(); undefined si se descartó (Escape, clic fuera, ✕)
+if (await confirmDialog({ title: '¿Salir de la partida?', message: 'Perderás lo ganado.', confirmLabel: 'Salir', cancelLabel: 'Seguir', danger: true })) ...
+await alertDialog({ title: '¡Planeta desbloqueado!', message: '...', hero: planetEl(pack, { size: 120 }), okLabel: '¡Vamos!' });
+```
+
+- `Modal(o)` (sin abrir) / `openModal(o)`: `o = { title, content, actions, hero, size: 'sm'|'md'|'lg'|'xl', align: 'center'|'left',
+  dismissible = true, closeButton, onClose(resultado), sound, class, role }` → `{ el, open(), close(resultado), closed, isOpen, body,
+  setTitle(t), setActions(nodos) }`.
+- `confirmDialog({ title, message, confirmLabel = 'Sí', cancelLabel = 'No', danger, hero, icon, size = 'sm' })` → `Promise<boolean>`.
+- `alertDialog({ title, message, okLabel = '¡Vale!', hero, icon, size = 'sm', variant })` → promesa.
+- `closeAllModals()`, `anyModalOpen()`.
+- Incluye trampa de foco, `Escape`, fondo `inert`, devolución del foco, `role="dialog"`/`aria-modal`, sonido y apilado.
+
+### 6.4 Avisos — `toast.js`
+
+`toast(mensaje, { type: 'info'|'success'|'error'|'warn'|'coin'|'plain', icon, duration = 3600 (0 = fijo), action: { label, onClick },
+sound, id })` → función para cerrarlo. Atajos `toast.success/error/warn/info(msg, o)`, `toast.clear()`. Con `id`, un aviso nuevo
+sustituye al anterior del mismo id (no se apilan repetidos).
+
+### 6.5 Pestañas y tooltip — `tabs.js`
+
+- `Tabs({ tabs: [{ id, label, icon, badge, content: nodo | () => nodo (perezoso) }], value, onChange(id), fill, label, class })`.
+  Métodos `select(id)`, `setBadge(id, nodo|null)`; propiedad `value`. Roles `tablist/tab/tabpanel`, flechas, Inicio/Fin.
+- `tooltip(target, texto | () => texto, { delay = 350 })` → función que lo quita. Aparece con ratón o foco.
+
+### 6.6 Progreso, carga y vacío — `progress.js`
+
+| Firma | Métodos |
+|---|---|
+| `ProgressBar({ value: 0..1, color: 'accent'\|'ok'\|'xp'\|'info'\|'bad'\|'warn'\|'coin'\|<CSS>, size: 'sm'\|'md'\|'lg', label, striped, shine = true, ariaLabel, animateIn })` | `setValue(v, { animate = true })`, `setLabel(t)`, `value` |
+| `XpBar({ totalXp (o bien level + xpInLevel + xpToNext), size: 'compact'\|'md'\|'lg', showNumbers = true })` | `set(datos, { animate })`, `animateTo(totalXp, { onLevelUp(level), sound = true, msPerLevel = 900 })` → promesa (llena, sube de nivel y sigue), `level`, `totalXp` |
+| `Skeleton({ variant: 'text'\|'circle'\|'card'\|'block', width, height, lines })` · `SkeletonRows({ rows = 4 })` | marcadores de carga |
+| `Spinner({ size: 'sm'\|'md'\|'lg' })` | planeta con órbita |
+| `LoadingScreen({ title = 'Cargando...', art, tips: [], progress: 0..1\|null, inline })` | Lumi pensando por defecto (`art` la sustituye). `setProgress(v)`, `setTitle(t)`, `remove()` (con fundido), `el.done` |
+| `EmptyState({ kind, size = 200, art, title, text, action })` | estado vacío. `kind` = escena de Lumi de `emptyStateEl` (`'amigos'`, `'misiones'`, `'conexion'`, `'resultados'`, `'coleccion'`, `'ranking'`, `'error'`, `'generico'`); `art` (nodo) la sustituye |
+
+### 6.7 Monedas, gemas y contadores — `currency.js`
+
+- `Currency({ kind: 'coin'|'gem'|'trophy'|'star'|'streak'|'xp', value = 0, size: 'sm'|'md'|'lg', plain, onClick, href, plus, compact, icon, label })`;
+  `CoinCounter(o)`, `GemCounter(o)`. Con `onClick` se convierte en botón con «+».
+  Monedas y gemas usan el arte ilustrado (`coinEl`/`gemEl`) en todos los tamaños.
+  Métodos: `setValue(n, { animate = true, sound = false })`, `add(n, opts)`, `bump()`, `collect(desde, cantidad, { count })` → promesa
+  (vuelan monedas desde `desde` hasta el contador y el número va subiendo), `value`, `target` (nodo destino para `particles.flyCoins`).
+- `Price({ kind: 'coin'|'gem', amount, old (tachado), short (no te llega: en rojo) })` para botones y tarjetas de tienda.
+- Los contadores de la barra superior: `ctx.chrome.topbar.coins` y `.gems`.
+
+### 6.8 Tiempo — `timers.js`
+
+```js
+const ring = TimerRing({ size: '6rem', warnAt: 5, onEnd: () => seAcabo(), onSecond: (s) => {}, sound: true });
+ring.start(20000);                                         // 20 s desde ya
+ring.start(20000, { endsAt: ws.toLocal(deadline) });       // sincronizado con el servidor
+ring.pause(); ring.resume(); ring.stop(); ring.freeze(10000); ring.addTime(+2000); ring.remaining;
+```
+
+- `TimerRing({ size, seconds, warnAt = 5, onEnd, onSecond, sound: true | 'all' | false, label })`: anillo SVG que pasa de verde a
+  ámbar y rojo y late al final. `sound: true` solo suena en la urgencia y al acabar; `'all'` hace tic cada segundo.
+- `TimeBar({ icon = 'cronometro', showNumber, warnAt, onEnd, onSecond, sound, format })`: barra horizontal con **la misma API**.
+- `await countdown321({ from = 3, goText = '¡YA!', stepMs = 800, signal })`: 3-2-1-¡YA! a pantalla completa con sonido.
+- Para al salir de la vista: `ctx.onCleanup(() => ring.stop())`.
+
+### 6.9 Pregunta y respuestas — `trivia.js`
+
+```js
+const card = QuestionCard({ text, number: 3, total: 10, category: 'Planeta Númerix', categoryIcon: planetEl(pack, { size: 30, animated: false }), difficulty: 2, onSpeak: () => tts.speakQuestion(text, opciones, { force: true }) });
+const grid = AnswerGrid({ options: ['Seis', 'Ocho', 'Diez', 'Cuatro'], onSelect: (i) => enviar(i) });
+// ... llega la corrección del servidor:
+grid.reveal({ correct: 1, chosen: grid.chosen });          // anima acierto/fallo (+ confeti de chispas si acierta)
+card.showExplanation('Las arañas tienen 8 patas.', { correct: true });
+// siguiente pregunta:
+await card.setQuestion({ text, number: 4, total: 10, ... });   grid.setOptions([...]);
+```
+
+- `AnswerGrid({ options, onSelect(i), layout: 'grid'|'stack'|'compact'|'shapes', keyHint = true, sound = true, animateIn = true, keys = true })`.
+  `onSelect` se llama **una vez**; la elegida queda «seleccionada» y el resto bloqueadas hasta `reveal`.
+  Métodos: `setOptions(opts, { animate })`, `select(i)`, `press(i)`, `reveal({ correct, chosen, sound })` (`sound: true` hace sonar
+  acierto/fallo/tiempo; por defecto **no** suena para que la vista elija `sfx.play('correct', { combo })`), `eliminate([i, j])` (50/50),
+  `lock()`, `unlock()`; propiedades `buttons`, `chosen`.
+  Las teclas **1-4** funcionan solas mientras la rejilla está en pantalla (`keys: false` las desactiva).
+  `layout: 'shapes'` = solo color + forma (mando del modo clase).
+- `AnswerButton({ index: 0..3, text, onSelect, keyHint, state, shape })` suelto; `setState(estado)`, `state`.
+  Estados (`ANSWER_STATES`): `'idle'`, `'selected'`, `'correct'`, `'wrong'`, `'dim'`, `'eliminated'`, `'disabled'`.
+  Cada respuesta lleva **color + forma** (▲ ◆ ● ■: `ANSWER_SHAPES`, `ANSWER_SHAPE_NAMES`) para no depender del color.
+- `TrueFalse({ onSelect(boolean), labels = ['Verdadero', 'Falso'], keyHint = true, sound, keys = true })`:
+  `reveal({ correct, chosen })`, `reset()`, `lock()`, `unlock()`, `press(boolean)`, `chosen`. Teclas **V / F**.
+- `QuestionCard({ text, number, total, category, categoryIcon, difficulty: 1|2|3, align, onSpeak, slot, projector, chips })`:
+  `setQuestion(q, { animate = true })` → promesa, `showExplanation(texto, { correct: true|false|null, title })`, `hideExplanation()`, `textEl`.
+  `projector: true` = texto enorme para el modo clase. La categoría sale como chip con su planeta; la dificultad, como chip con
+  tres puntos (verde/ámbar/rojo); la explicación la «dice» Lumi (contenta si acertaste, de ánimo si no). Si la pantalla ya enseña
+  el progreso con `QuestionProgress`, no pases `number`/`total`.
+- `DifficultyChip(1|2|3)` (chip «Fácil/Media/Difícil» con puntos) y `DifficultyIcon(1|2|3|'auto')` (barras tipo cobertura; `'auto'` =
+  cerebro) para selectores: `Segmented({ options: [{ value: 1, label: 'Fácil', icon: DifficultyIcon(1) }, ...] })`.
+
+### 6.10 Estado de partida y perfil — `status.js`
+
+| Firma | Métodos |
+|---|---|
+| `ComboMeter({ value = 0, label = 'Racha', showBonus = true })` | `set(n, { sound = true })`, `value`. La llama se enciende en `SCORING.comboStart` y crece |
+| `Hearts({ max = 3, value = max, size })` | `set(n, { sound = true })` (anima el corazón que se rompe o vuelve), `value` |
+| `Stars({ value = 0, max = 3, size, arc })` | `set(n)`, `reveal(n, { sound = true, interval = 420, burst = true })` → promesa (una a una), `value` |
+| `LeagueBadge({ league: id \| objeto, trophies, size, showName, animated, shield })` | copa ilustrada de la liga (`trophyEl`) con nombre y trofeos; `shield: true` = escudo plano |
+| `RarityTag('comun'\|'raro'\|'epico'\|'legendario')` | etiqueta de rareza |
+| `Badge({ count, text, dot, variant: 'alert'\|'new'\|'accent' })` | contador de avisos (0 lo oculta, >99 → 99+), «NUEVO» o punto; `set(count)` |
+| `Chip({ icon, label, variant: 'accent'\|'ok'\|'bad'\|'info' })` | etiqueta pequeña (`icon`: nombre de icono o nodo, p. ej. un planeta de 30 px) |
+| `PowerupButton({ id \| { name, icon, desc }, count, onUse(id), disabled, icon })` | comodín del HUD (datos de `POWERUPS`; usa el icono del arte si está). `setCount(n)`, `setDisabled(b)`, `setActive(b)`, `use()` |
+
+### 6.11 Clasificación — `leaderboard.js`
+
+```js
+Leaderboard({ entries: [{ rank: 1, name: 'Luna', score: 1840, avatar: avatarEl('lumi'), sub: 'Capitana', isMe: false, bot: false, delta: +2 }],
+              podium: true, me: { rank: 57, name: 'Tú', score: 320, avatar }, scoreIcon: 'trophy', scoreLabel: 'trofeos', empty: nodo })
+Podium({ entries: top3, animate: true, scoreIcon: 'star' })
+```
+
+`Leaderboard` → `<div>` con podio + `<ol>`; `setEntries(entries, me)` repinta y destaca las filas que cambian de puesto.
+`me` se añade al final tras «···» si no está entre las mostradas. `scoreIcon`: `'trophy'|'star'|'coin'|nodo`. Sin entradas muestra
+`EmptyState({ kind: 'ranking' })` (o tu `empty`). Los bots llevan el icono `robot` junto al nombre.
+
+### 6.12 Controles — `inputs.js`
+
+| Firma | Métodos |
+|---|---|
+| `Segmented({ options: [{ value, label, icon, sub, disabled }], value, onChange(v), label, size: 'sm'\|'md'\|'lg', fill })` | `setValue(v)`, `value`. Grupo de radio con flechas (dificultad, curso...) |
+| `Switch({ checked, onChange(bool), label, sub, disabled, ariaLabel, sound = true })` | `setChecked(b)`, `checked` |
+| `Slider({ value, min = 0, max = 1, step = .05, label, icon, onInput(v), onChange(v), format(v), showValue = true, ariaLabel, disabled })` | `setValue(v)`, `value`, `input` |
+| `TextField({ label, value, placeholder, type, name, maxLength, minLength, autocomplete, inputmode, icon, hint, onInput, onChange, onEnter, affix, autofocus, transform, reveal, spellcheck, disabled })` | `value` (get/set), `setError(msg)`, `setOk(msg)`, `setHint(msg)`, `clearState()`, `focus()`, `input` |
+| `CodeInput({ length = ROOM.codeLength, alphabet = ROOM.codeAlphabet, value, onComplete(codigo), onChange(parcial), label, hint, autofocus })` | código de sala en casillas (pegar lo reparte). `value`, `clear()`, `focus()`, `setError/setOk/setHint` |
+| `PinPad({ length = 4, label, hint, masked = true, onComplete(pin), onChange })` | teclado numérico (zona de adultos); también teclado físico. `value`, `clear()`, `setError`, `setHint`, `focus()` |
+| `Stepper({ value, min = 0, max = 99, step = 1, values: [lista cerrada], onChange(v), label, format })` | − valor +; mantener pulsado repite. `setValue`, `value` |
+| `SettingRow({ icon, label, sub, control, stack })` | fila de ajuste (icono + textos + control) |
+
+### 6.13 Composición de pantalla — `layout.js`
+
+- `ScreenHeader({ title, subtitle, icon, back: true | '/ruta' | fn | false, backLabel, actions: [nodos], center, level = 1 })`:
+  cabecera con «atrás» (`back: '/inicio'` = volver, con esa ruta de respaldo). `setTitle(t)`, `setSubtitle(t)`.
+- `TopBar({ name, level, xpRatio, avatar, coins, gems, onProfile, onCoins, onGems, extra })`: propiedades `coins`, `gems` (contadores);
+  `setPlayer({ name, level, xpRatio, avatar })`. (La del centro del juego ya la pone `chrome`; úsala suelta en pantallas completas.)
+- `MainNav({ items: [{ id, label, icon, href, badge }], active, brand, foot, onSelect, label })`: `setActive(id)`, `setBadge(id, n)`.
+- `Placeholder({ shape: 'box'|'circle'|'avatar'|'planet', size, label, colors })`: hueco para arte que falte.
+- `SpeechBubble({ text, tail: 'left'|'right'|'bottom'|'top' })`: bocadillo para la mascota; `setText(t)`.
+
+### 6.14 Cromo del centro del juego — `chrome.js`
+
+```js
+ctx.chrome.topbar.coins                      // contador de monedas (destino de las monedas voladoras)
+await ctx.chrome.topbar.coins.collect(botonEl, 120);
+ctx.chrome.nav.setBadge('tienda', 2);        // globo de avisos en la navegación (ids de NAV_ITEMS)
+ctx.chrome.setExtra([nodo, ...]);            // hueco de la barra superior (racha, misiones, avisos...)
+ctx.chrome.visible
+```
+
+Se muestra solo en rutas `chrome: 'hub'` con sesión y se pinta desde `store.me` (basta `session.refresh()` o `session.patch()`).
+
+### 6.15 Recompensas — `rewards.js`
+
+```js
+const antes = { xp: me.xp, coins: me.coins, gems: me.gems };     // totales ANTES de la acción
+const res = await ctx.api.post('/chests/open', { id });
+await showRewards(res.rewards, {
+  before: antes,
+  render: { pack: (id) => planetEl(packs[id], { size: 150, animated: true }) },   // el planeta necesita sus datos: pásalo tú
+  packName: (id) => packs[id]?.name,
+});
+await ctx.session.refresh();
+```
+
+- `showRewards(rewards, { before, render, packName, title = '¡Recompensas!', finalLabel = '¡Genial!', skippable = true, onStep(step, i, total) })`
+  → `Promise<boolean>` (false si no había nada que enseñar). Presenta el objeto `rewards` uniforme (SPEC §7 / `docs/API.md §0.2`) por pasos
+  a pantalla completa: monedas → gemas → XP con barra → **subidas de nivel a pantalla completa** (con lo que da cada nivel) → logros →
+  misiones → comodines → cofres → objetos → planetas. Se avanza con clic, Intro o Espacio; «Saltar» la cierra.
+  **No modifica `store.me`**: después, `session.refresh()`.
+- Arte: **por defecto ya usa el de `/js/art`** (avatares, marcos, cofres, iconos de comodín, Lumi en la subida de nivel; temas con una
+  bola de sus colores). `render: { item({ kind, id, def }), pack(id), chest(id), achievement(a), powerup(id), mascot() }` sustituye
+  cualquier pieza (si tu función devuelve `null` se usa la de por defecto). Lo único que conviene pasar siempre es `render.pack`
+  y `packName`, porque el planeta se dibuja a partir de sus datos (`GET /api/packs`).
+- `rewardsEmpty(rewards)` → boolean.
+- `RewardChips(rewards, { size: 'sm'|'md', class })`: resumen estático en fila (monedas, gemas, XP, comodines, cofres) para resultados,
+  misiones, tienda.
+- `RewardCard({ art, amount, title, sub, rarity, isNew, size: 'md'|'sm' })`: tarjeta suelta (`art`: nodo o nombre de icono).
+  Los logros se pintan con `badgeEl(icono, nivel)`; los cofres, con `chestEl`. `ChestPlaceholder` solo es el respaldo interno.
+
+### 6.16 Iconos en componentes — `glyphs.js`
+
+- `iconNode(x)`: el resolvedor que usan todos los componentes (nodo → glifo interno → **icono del arte** → texto). No sueles llamarlo.
+- `artIcon(nombre, { title, mono, color, class })` → icono del arte a `1.3em` del texto (clase `icon-art`), para ponerlo dentro de
+  un párrafo, un aviso o un título tuyo: `h('p', artIcon('reloj', { mono: true }), ' Nuevas misiones en 6 h')`.
+- `glyph(nombre, { size, title, class })` → `<svg>` plano de 1em para el HUD. Nombres (`GLYPHS`): `coin gem star starEmpty heart heartEmpty
+  flame bolt trophy crown tri diamond circle square check cross back next up down close plus minus backspace lock sound mute music speak
+  clock info warn gear dots robot`. `coin` y `gem` devuelven ya la moneda y la gema ilustradas. Los glifos se quedan para lo que va muy
+  pequeño dentro de un componente (estrellas, corazones, llama, flechas); **para tu interfaz usa nombres de `icon()`**.
+
+### 6.17 Piezas del centro del juego — `hub.js` (maqueta: `#/dev/maqueta-inicio`)
+
+| Firma | Qué es / métodos |
+|---|---|
+| `Stage({ backdrop: [nodos], tone: 'night'\|'dawn'\|'aurora', pad: 'md'\|'lg'\|'none', class, tag, aria }, ...contenido)` | **Escenario**: «ventana al espacio» con profundidad para la zona protagonista de una pantalla (héroe del inicio, cabecera de un planeta, sala de espera). `backdrop` son nodos decorativos (un `planetEl` enorme, un cohete) que tú posicionas en absoluto y que el marco recorta; el contenido va delante. Propiedades `.back`, `.body` |
+| `Section({ title, icon, action, level = 2, class }, ...contenido)` | bloque con título e icono; `action` = nodo a la derecha («Ver todas») |
+| `ModeCard({ title, sub, art, tone, size: 'md'\|'lg'\|'row', progress: 0..1, progressLabel, badge, locked, lockText, onLocked, href, onClick, sound, ariaLabel })` | **Tarjeta de modo**: grande, de color, con relieve y arte que sobresale por arriba (deja ~1,4rem libres encima). `tone` (`MODE_TONES`): `violet pink blue teal` (texto blanco) · `cyan green gold orange` (texto oscuro); el contraste AA ya está resuelto. `art`: nodo SVG con `size: null` o nombre de icono. `locked` la apaga y muestra el candado con `lockText`. Métodos `setSub(t)`, `setBadge(t)`, `setProgress(v)` |
+| `MissionRow({ icon, title, value, goal, reward \| rewardNode, claimed, onClaim(row, boton), claimLabel = 'Recoger' })` | **Misión**: icono, título, barra y premio (`reward` = objeto rewards → `RewardChips`). Al completarse cambia el premio por el botón «Recoger»; tras `onClaim` (puede ser `async`) queda marcada. `setProgress(v)`, `setClaimed(b)`, `state` (`'progress'\|'ready'\|'claimed'`), `button` |
+| `DailyStrip({ days: [{ coins \| gems \| chest, art, label }], today, claimed, onClaim(i, casilla) })` | **Recompensa diaria**: tira de casillas; pasadas con ✓, la de hoy dorada y latiendo (es un botón), la última destacada. `setClaimed()`, `todayEl`, `claimed`. Con `DAILY_LOGIN_REWARDS` de `shared/constants.js`: `days: DAILY_LOGIN_REWARDS` |
+| `StatTile({ icon, value, label, tone: 'accent'\|'ok'\|'info'\|'xp'\|'bad' })` | casilla de dato (perfil, resultados, estadísticas). `setValue(v)` |
+
+```js
+ModeCard({ title: 'Campaña', sub: 'Planeta 3 de 22', tone: 'violet', art: planetEl(pack, { size: null, animated: false }), progress: 3 / 22, href: '#/aventura' })
+MissionRow({ icon: 'fuego', title: 'Acierta 5 seguidas', value: 3, goal: 5, reward: { coins: 80 },
+  onClaim: async (row, btn) => { const r = await ctx.api.post(`/missions/${id}/claim`); await ctx.chrome.topbar.coins.collect(btn, r.rewards.coins); await ctx.session.refresh(); } })
+```
+
+### 6.18 Piezas de la partida — `hud.js` (maqueta: `#/dev/maqueta-partida`)
+
+| Firma | Qué es / métodos |
+|---|---|
+| `GameLayout({ hud, main: [nodos], bottom: [nodos], side: nodo, foot: nodo, class })` | **Composición completa de una pantalla de partida**: devuélvela tal cual desde la vista (es un `section.view--full`). Columna central (58–70rem) con tarjeta y respuestas, pie (comodines / «Siguiente») y hueco lateral para la mascota que solo aparece en pantallas ≥ 78rem. En portátiles de 768 px de alto se compacta sola para que **también quepa la explicación sin desplazarse**. Propiedades `.col`, `.bottom`, `.side` |
+| `GameHud({ left: [nodos], center: nodo, right: [nodos] })` | **Cabecera de partida**: izquierda (pausa + `QuestionProgress`), centro (`TimerRing({ size: '5.6rem' })`, encajado en un zócalo que sobresale por abajo), derecha (`ComboMeter`, `Hearts`, `ScoreCounter`). En móvil se compacta sola (la tira de progreso pasa arriba). `.left`, `.center`, `.right` |
+| `QuestionProgress({ total = 10, index = 0, results: [true\|false...], label = true })` | una pastilla por pregunta: verde = acertada, rosa y más baja = fallada (no depende solo del color), dorada latiendo = actual. `mark(i, ok)`, `setCurrent(i)`, `reset({ total, index, results })`, `index`, `total`, `results` |
+| `ScoreCounter({ value = 0, label = 'Puntos', icon = 'star' })` | marcador que cuenta hacia arriba. `set(n, { animate })`, `add(n, { from: elemento })` → promesa (salen estrellas volando desde `from` hasta el marcador), `value`, `target` |
+| `PowerupBar({ items: [PowerupButton...], label = 'Comodines', showLabel = true })` | bandeja de comodines (`role="toolbar"`) |
+| `showVerdict(ok, { text, points, bonus, at, duration = 1150, burst = true })` → promesa | **Veredicto a lo grande**: palabra con rebote («¡Brillante!», «¡Eso es!»…; al fallar, «¡Casi!» suave y breve; `ok = null` → «¡Tiempo!»), con `+puntos` y el extra (`'Racha ×4'`, `'¡Doble!'`) debajo. `at`: elemento sobre cuya parte alta aparece (la tarjeta de pregunta). No suena: la vista elige el `sfx` |
+
+---
+
+## 7. Sonido (`public/js/audio/`)
+
+100 % sintetizado con WebAudio (sin archivos). El audio arranca con el **primer gesto** del usuario; antes, todo es silencio
+(sin avisos del navegador). Con la pestaña oculta se suspende. Volúmenes independientes de efectos y música (ajustes).
+Mezcla: buses → compresor → limitador (medido sin saturación ni clics).
+
+### 7.1 `sfx.js`
+
+```js
+ctx.sfx.play('click');
+ctx.sfx.play('correct', { combo: 4 });      // 0..10: sube de tono con la racha
+ctx.sfx.play('star', { index: 2 });         // 0, 1, 2 → notas ascendentes
+ctx.sfx.play('countdown', { n: 3 });        // 3, 2, 1; n: 0 = «¡ya!»
+ctx.sfx.play('coin', { pitch: 2, delay: .1, volume: .7 });
+const stop = sfx.wheel(4200, { ticks: 38, onTick: (i) => {}, final: true });   // ruleta que se frena
+sfx.names                                    // todos los nombres
+```
+
+| Grupo | Efectos |
+|---|---|
+| Interfaz | `click`, `clickBig`, `hover`, `nav`, `back`, `modalOpen`, `modalClose`, `toggleOn`, `toggleOff`, `select`, `key`, `pop`, `toast`, `notify`, `error`, `whoosh`, `hyperspace` |
+| Partida | `correct` (`{ combo }`), `wrong` (suave, nunca humillante), `reveal`, `tick`, `tickUrgent`, `timeUp`, `countdown` (`{ n }`), `combo` (`{ level }`), `heartLose`, `rival` (el rival responde), `emote`, `join`, `leave` |
+| Comodines | `powerup`, `freeze`, `shield` |
+| Premios | `coin` (`{ pitch }`), `coinRain`, `gem`, `xp`, `xpFill` (`{ ratio }`), `levelUp`, `star` (`{ index }`), `chestDrum` (redoble), `chestOpen` (destello), `wheelTick`, `wheelStop`, `achievement`, `buy`, `unlock` |
+| Final | `win`, `lose` (amable), `draw` |
+
+Opciones comunes: `{ delay: segundos, volume: 0..1 }`. El mismo efecto no se repite más rápido que su intervalo mínimo (anti-metralleta).
+
+**Cuándo usar cada uno** (✔ = ya lo hace solo el componente indicado: **no lo dupliques**)
+
+| Momento | Efecto | Quién lo dispara |
+|---|---|---|
+| Pulsar cualquier botón / tarjeta | `click` | ✔ `Button`, `Card`, `ModeCard`, `Currency` con `onClick` (cámbialo con `sound: 'nombre'` o `sound: false`) |
+| Pulsar el botón principal de la pantalla (¡JUGAR!, «Empezar») | `clickBig` | ✔ `PlayButton` y botones `xl`; en otro botón: `Button({ sound: 'clickBig' })` |
+| Cambiar de sección en la navegación · volver atrás | `nav` · `back` | ✔ `MainNav` · ✔ `BackButton` |
+| Abrir / cerrar un modal | `modalOpen` · `modalClose` | ✔ `Modal` |
+| Interruptor · opción de un grupo · tecla de PIN/código | `toggleOn`/`toggleOff` · `select` · `key` | ✔ `Switch` · ✔ `Segmented`, `Tabs`, `Stepper` · ✔ `PinPad`, `CodeInput`, `Slider` |
+| Aviso · aviso importante (te retan, misión lista) · error de formulario o acción bloqueada | `toast` · `notify` · `error` | ✔ `toast()` según `type` · tú: `sfx.play('notify')` · ✔ `toast.error`, `ModeCard` bloqueada, `setError` |
+| Aparece algo con «pop» (insignia, burbuja) · barrido de pantalla · salto entre planetas | `pop` · `whoosh` · `hyperspace` | tú · tú · ✔ transición `'hyperspace'` |
+| El jugador elige respuesta | `click` | ✔ `AnswerGrid`, `TrueFalse` |
+| Se descubre la respuesta (pausa dramática) | `reveal` | tú (opcional, justo antes de `grid.reveal`) |
+| **Acierto** | `correct` con `{ combo: racha }` (sube de tono con la racha) | **tú**, al corregir (`grid.reveal` no suena salvo `sound: true`) |
+| **Fallo** | `wrong` (suave, nunca humillante) | **tú**, al corregir |
+| La racha entra o sube de nivel | `combo` | ✔ `ComboMeter.set` |
+| Segundos normales · últimos 5 s · tiempo agotado | `tick` · `tickUrgent` · `timeUp` | ✔ `TimerRing`/`TimeBar` (`sound: true` = solo urgencia y fin) |
+| 3, 2, 1, ¡YA! | `countdown` `{ n }` | ✔ `countdown321()` |
+| Pierde una vida | `heartLose` | ✔ `Hearts.set` |
+| Usar comodín · congelar · escudo | `powerup` · `freeze` · `shield` | ✔ `PowerupButton.use()` |
+| Un rival responde · emoticono · alguien entra / sale de la sala | `rival` · `emote` · `join` / `leave` | tú, al llegar el mensaje del WebSocket |
+| Monedas que llegan al contador · lluvia de monedas · gema | `coin` · `coinRain` · `gem` | ✔ `Currency.collect` · tú con `particles.coinRain()` · ✔ `showRewards` |
+| XP · barra de XP llenándose · subida de nivel | `xp` · `xpFill` · `levelUp` | ✔ `XpBar.animateTo` y `showRewards` (`xp`, `levelUp`); `xpFill` es para una barra tuya que se llena despacio |
+| Estrellas de fin de nivel (1.ª, 2.ª, 3.ª) | `star` `{ index }` | ✔ `Stars.reveal` |
+| Cofre: redoble · apertura | `chestDrum` · `chestOpen` | ✔ `showRewards`; en `/cofres`, tú |
+| Ruleta girando · se para | `wheelTick` · `wheelStop` | tú: `sfx.wheel(ms, { ticks })` lo hace todo |
+| Logro o misión conseguidos · compra · desbloqueo (planeta, objeto) | `achievement` · `buy` · `unlock` | ✔ `showRewards` (logros y objetos nuevos); tú al recoger una misión, comprar o desbloquear fuera de esa secuencia |
+| Fin de partida: victoria · derrota · empate | `win` · `lose` (amable) · `draw` | tú, junto con `music.play('victoria', { then: 'menu' })` si ganó |
+| Pasar el ratón por algo importante | `hover` | tú (con moderación; muy bajito) |
+
+### 7.2 `music.js`
+
+```js
+ctx.music.play('juego');                         // 'menu' | 'juego' | 'jefe' | 'victoria'
+ctx.music.play('jefe', { fade: 1.5 });           // funde con la anterior
+ctx.music.play('victoria', { then: 'menu' });    // 'victoria' es corta y sin bucle; luego pasa a `then`
+ctx.music.stop({ fade: 0.8 });   music.current;  music.tracks;
+```
+
+Secuenciador propio: acordes + bajo + arpegio + melodía pentatónica (forma A A' B A'', distinta en cada vuelta) + percusión suave,
+con reverberación y eco. `menu` tranquila y espacial; `juego` animada; `jefe` tensa pero divertida; `victoria` fanfarria corta.
+La app pone la música según la ruta (§3.4); en pantallas con `music: false` (partida, resultados, sala) decide la vista.
+
+### 7.3 `engine.js`
+
+`audio.unlocked`, `audio.onUnlock(fn)`, `audio.setVolume('sfx'|'music', 0..1)` (lo llaman los ajustes), `audio.supported`, `audio.ready`,
+`audio.ctx`, `audio.graph`, `audio.renderOffline(segundos, (t0) => ...)` → `{ buffer, peak, rms }` (pruebas de mezcla).
+
+---
+
+## 8. Efectos (`public/js/fx/`)
+
+```js
+import { starfield, particles, shake, flash, floatText, hyperspace } from '/js/fx/index.js';   // o ctx.particles / ctx.fx
+```
+
+### 8.1 `particles` (canvas a pantalla completa por encima de todo; no intercepta clics)
+
+Los puntos aceptan un `Element` (su centro) o `{ x, y }` en coordenadas de ventana.
+
+| Función | Opciones |
+|---|---|
+| `particles.confetti(opts)` | sin punto: lluvia desde arriba; con `{ x, y }` o `{ at: el }`: cañón. `{ count = 90, spread = 75, angle = -90, power = 1, colors }` |
+| `particles.starBurst(at, opts)` | explosión de estrellas + onda. `{ count = 14, power = 1, color }` |
+| `particles.sparks(at, opts)` | chispas pequeñas. `{ count = 12, color, power = 1 }` |
+| `particles.ring(at, opts)` | onda expansiva. `{ color, radius = 120, width = 8, duration = .55 }` |
+| `particles.coinRain(opts)` | lluvia de monedas. `{ count = 36, kind = 'coin', duration = 1.6 }` |
+| `particles.flyCoins(from, to, opts)` → promesa | **monedas voladoras** hasta un contador. `{ count = 10, kind: 'coin'\|'gem'\|'xp'\|'star'\|'heart', size = 30, duration = .75, stagger = .045, onArrive(i, total), scatter = 70 }` |
+| `particles.fireworks(opts)` | fuegos artificiales. `{ bursts = 4, interval = .32, onBurst(i, x, y) }` |
+| `particles.clear()` · `particles.count` · `particles.kinds` | |
+
+Con «reducir movimiento» los efectos decorativos no hacen nada y `flyCoins` resuelve al instante llamando a `onArrive`.
+Máximo 700 partículas vivas; el bucle solo corre mientras hay alguna.
+
+### 8.2 Pantalla — `screen.js`
+
+- `shake(target = vista actual, { intensity = 7, duration = 380 })`: sacudida suave (al fallar; nunca agresiva).
+- `flash({ color = '#fff', opacity = .6, duration = 420 })`: destello a pantalla completa.
+- `floatText(texto, at, { color, size: 'sm'|'md'|'lg'|'xl', rise = 70, duration = 1100, icon })`: «+150» que sube y se desvanece.
+- `hyperspace({ duration = 900 })` → `{ peak, done }`: salto al hiperespacio. Cambia el contenido en `await hs.peak`.
+  Como transición de ruta: `navigate(ruta, { transition: 'hyperspace' })`.
+
+### 8.3 `starfield` (fondo)
+
+Lo arranca `app.js` sobre `#bg-canvas`: 3 capas de estrellas con parallax y centelleo, nebulosas con los colores del tema,
+estrellas fugaces y ligero parallax con el ratón. Se pausa con la pestaña oculta y queda estático con «reducir movimiento».
+`starfield.setIntensity(0..1)` (atenúalo durante una pregunta si distrae), `starfield.warp(0..1, ms)`, `starfield.setColors([5 colores])`,
+`starfield.running`. No pintes fondos opacos en tus vistas: deja ver el espacio.
+
+---
+
+## 9. Arte (`public/js/art/`)
+
+Todo el arte del juego es **SVG generado por código** (sin imágenes, sin librerías): funciones puras que devuelven un
+`SVGSVGElement` listo para insertar. Un solo punto de entrada:
+
+```js
+import { avatarEl, frameEl, planetEl, bossEl, createMascot, lumiEl, logoEl, appIconEl, icon, listIcons, hasIcon, coinEl, gemEl,
+         rocketEl, ufoEl, podiumEl, emptyStateEl, trophyEl, chestEl, wheelEl, medalEl, badgeEl,
+         LUMI_MOODS, EMPTY_KINDS, BOSS_MOODS, PLANET_STYLES } from '/js/art/index.js';
+
+card.append(avatarEl(user.equipped.avatar, { size: 72, frame: user.equipped.frame, title: user.username }));
+```
+
+`/js/art/art.css` (animaciones, poses de Lumi, bocadillo) ya está enlazado en `index.html`. Galería: `/dev/art.html` y la
+sección «Arte» de `#/dev/kit`.
+
+**Dónde usa ya el sistema cada pieza** (no lo repitas): avatar con marco en la barra superior (`chrome`), moneda y gema en
+contadores y precios, iconos en la navegación y en cualquier `icon:`, cofres / insignias / Lumi en `showRewards`, Lumi en
+`LoadingScreen`, `EmptyState({ kind })`, la explicación de `QuestionCard`, el 404 y la pantalla de error, copa de liga en
+`LeagueBadge`, logotipo en el raíl lateral y en el arranque.
+
+### 9.1 Convenciones comunes
+
+| Tema | Regla |
+|---|---|
+| Dependencias | Los módulos solo dependen de `./core.js` entre sí y de `/shared/catalog.js` (avatares, marcos) y `/shared/constants.js` (ligas). El servidor debe servir `shared/` en `/shared`. No dependen de `public/css` ni de `public/js/core|ui`. |
+| CSP | Nunca se escribe `style=""` ni `<style>`: solo atributos SVG y clases de `art.css` (Lumi usa `element.style.setProperty` para sus variables, permitido). |
+| `size` | Ancho en px (número), cadena CSS (`'4rem'`) o `null` = sin `width/height` (lo dimensiona tu CSS; el `viewBox` mantiene la proporción). El alto se calcula con la proporción del `viewBox`. |
+| `title` | Con `title` el SVG lleva `role="img"`, `aria-label` y `<title>`. Sin él es decorativo (`aria-hidden="true"`). Pon `title` cuando la pieza sea la única que transmite la información (p. ej. avatar sin nombre al lado). |
+| `animated` | Activa las animaciones propias (solo `transform`/`opacity`). Por defecto `false`, salvo `planetEl` (`true`) y `createMascot` (siempre vivo). |
+| Reducir movimiento | `art.css` anula TODAS las animaciones del arte con `@media (prefers-reduced-motion: reduce)` y con la clase global `.reduce-motion` en `<html>`. Las piezas quedan en su pose de reposo (nada desaparece). |
+| Pausar | Clase `.tga-paused` en el `<svg>` o en un antepasado → `animation-play-state: paused` (útil en listas fuera de pantalla). |
+| Ids | Cada instancia genera sus `<defs>` con ids únicos (`tga…`): puedes pintar cientos de piezas en la misma página sin colisiones. No clones con `cloneNode` y luego modifiques ids. |
+| Clases | Todos los SVG llevan `.tg-art` (`display:inline-block; vertical-align:middle; flex:none; max-width:100%`) más una propia: `.tga-avatar`, `.tga-frame`, `.tga-planet`, `.tga-boss`, `.tg-lumi`, `.tga-logo`, `.tga-appicon`, `.tga-icon`, `.tga-coin`, `.tga-gem`, `.tga-chest`, `.tga-rocket`, `.tga-ufo`, `.tga-podium`, `.tga-empty`, `.tga-trophy`, `.tga-wheel`, `.tga-medal`, `.tga-badge`. |
+| Anidar | Un SVG de arte puede ir dentro de otro SVG (así funcionan `podiumEl` y `emptyStateEl`): créalo con `size: null` y ponle `x`, `y`, `width`, `height`. |
+| Luz y estilo | Luz arriba‑izquierda, contorno del mismo tono oscurecido (nunca negro), brillo especular blanco, destello de 4 puntas como «firma». Si dibujas algo nuevo, usa los ayudantes de `core.js` (`ink`, `tint`, `shade`, `spark`, `eye`). |
+| Fondo | Todo se lee sobre fondo espacial oscuro y sobre fondo claro. Las 4 formas de respuesta (`triangulo`, `rombo`, `circulo`, `cuadrado`) son blancas: van SIEMPRE sobre el color del botón de respuesta. |
+| Rendimiento | Avatar ≈ 3–6 kB de DOM (medio 4,3 · máx 5,8), icono ≈ 1 kB, planeta ≈ 9 kB, Lumi ≈ 14 kB, estado vacío ≈ 19 kB. En rejillas grandes usa `animated: false` (o `.tga-paused` fuera de pantalla): un planeta animado mueve 3–5 capas. |
+
+### 9.2 Avatares y marcos — `avatars.js`
+
+```js
+avatarEl(idOrDef, { size = 96, frame = null, animated = false, title }) → SVGSVGElement
+frameEl(idOrDef, { size = 96, animated = false, title })                 → SVGSVGElement
+avatarWithFrame(avatar, frame, opts)                                     → avatarEl(avatar, { ...opts, frame })
+AVATAR_SPECIES, AVATAR_EXTRAS, FRAME_STYLES                              // listas soportadas
+```
+
+- `idOrDef`: id de `AVATARS` / `FRAMES` (`shared/catalog.js`) o la definición `{ species, colors:[cuerpo, detalle, acento], extra, rarity }` / `{ style, colors, rarity }`. Un id desconocido cae en el primero del catálogo; especie o accesorio desconocidos → `alien` / `ninguno`.
+- 19 especies: alien, robot, gato, pulpo, oso, zorro, conejo, pinguino, dragon, buho, panda, dinosaurio, astronauta, leon, unicornio, ninja, mago, pirata, fenix. 17 accesorios: antena, tres-ojos, casco, bufanda, helice, alas, gafas, corona, antifaz, estrellas, cinta, llamas, cristales, sombrero, parche, capa, ninguno.
+- El busto va dentro de un medallón circular cuyo fondo se elige solo para contrastar con el cuerpo. `rarity: 'epico'` añade aura y destellos; `'legendario'` añade rayos, aura dorada, destellos y aro de oro.
+- **Sin marco** el `viewBox` es `0 0 100 100` y el medallón ocupa todo el lado. **Con marco** (o `frameEl`) es `-15 -15 130 130`: el medallón ocupa el 73 % central y los adornos del marco (llamas, cristales, laurel, órbita…) usan el resto. Para alinear avatares con y sin marco en una lista, dales a los enmarcados `size × 1.3`.
+- `frameEl` es transparente por dentro (hueco ≈ 74 % del lado): sirve para enmarcar otra cosa circular.
+- `animated`: parpadeo y balanceo suave del personaje, llamas/hélice/destellos del accesorio y animación del marco (neón, órbita, arcoíris…).
+
+```js
+avatarEl('michi', { size: 64 });
+avatarEl(player.avatarId, { size: 120, frame: player.frameId, animated: true, title: player.name });
+frameEl('oro', { size: 96 });
+```
+
+### 9.3 Planetas y jefes — `planets.js`
+
+```js
+planetEl(packMeta, { size = 160, locked = false, animated = true, face = false, title }) → SVGSVGElement
+bossEl(packMeta, { size = 200, mood = 'desafiante', animated = false, title })           → SVGSVGElement
+PLANET_STYLES   // ['rings','stripes','continents','spots','gas','craters','crystals','lava','ice']
+BOSS_MOODS      // ['desafiante','danado','vencido']
+```
+
+- `packMeta`: una entrada de `content/packs.manifest.json` (`{ id, colors:[c1,c2,c3], style, … }`). La textura es determinista por `id` (mismo planeta siempre igual). Estilo desconocido → `spots`.
+- `viewBox 0 0 200 200`. La esfera está centrada y mide ≈ 2/3 del lado (radio 66; 54 si lleva anillos) para dejar sitio a anillos, lunas y adornos: si quieres que la esfera mida N px, pide `size ≈ N × 1.5`. **El emoji del planeta no se dibuja**: superponlo tú si lo necesitas.
+- `animated` (por defecto `true`): la superficie rota en bucle, las lunas orbitan por delante y por detrás. En mapas con muchos planetas usa `animated: false` en los que no estén en foco.
+- `locked`: versión apagada y desaturada con candado dorado (sin animación de superficie).
+- `face`: añade una carita simpática al planeta (para selección de mundo o tutorial).
+- `bossEl`: guardián del planeta (criatura redondeada con corona, generada con los colores y el estilo del pack). `mood`: `'desafiante'` (ceño travieso), `'danado'` (tirita, gota de sudor, ojo guiñado), `'vencido'` (ojos en X, lengua fuera, bandera blanca, corona caída). Alias: `defiant`, `hurt`/`dañado`, `defeated`. Nunca asusta.
+
+```js
+planetEl(pack, { size: 180, title: pack.name });
+planetEl(pack, { size: 120, locked: true, animated: false });
+bossEl(pack, { size: 220, mood: hp > 0.5 ? 'desafiante' : hp > 0 ? 'danado' : 'vencido', animated: true });
+```
+
+### 9.4 Lumi, la mascota — `mascot.js`
+
+```js
+createMascot({ size = 200, mood = 'idle', title = 'Lumi', bubble = 'right', flip = false })
+  → { el, svg, mood, setMood(mood, revertMs = 0), say(text, ms?), hush(), setFlip(on), destroy() }
+lumiEl({ size = 120, mood = 'idle', animated = false, title }) → SVGSVGElement   // suelto, sin bocadillo
+LUMI_MOODS  // ['idle','happy','cheer','think','sad-soft','surprised','wave','sleep','celebrate','point']
+```
+
+- `el` es un `<div class="tg-lumi-wrap">` (ancho = `size`, proporción 12:13) que contiene el SVG y el bocadillo; insértalo donde quieras. `svg` es el SVG interno.
+- `setMood(mood)` cambia de estado con transición elástica. `setMood('happy', 1500)` vuelve solo al estado anterior a los 1,5 s (ideal para reaccionar a un acierto). Alias: `sad`, `animo`, `alegre`, `pensar`, `celebrar`, `saludo`, `dormir`, `sorpresa`, `senalar`, `reposo`. Desconocido → `idle`.
+- Estados: `idle` flota y parpadea · `happy` salta con ojos en arco · `cheer` brazos arriba y estrellitas · `think` mano en la barbilla, mira arriba, puntos suspensivos · `sad-soft` ánimo («casi»), nunca llanto · `surprised` · `wave` saluda · `sleep` zetas · `celebrate` gira y lanza confeti · `point` señala a su izquierda (derecha de la pantalla; usa `flip`/`setFlip(true)` para que señale al otro lado).
+- `say(text, ms)` muestra un bocadillo de cómic (`role="status"`, `aria-live="polite"`); devuelve una `Promise` que se resuelve al ocultarse. Sin `ms` dura según la longitud del texto; `ms = 0` lo deja fijo hasta `hush()`. `bubble`: `'right'` (por defecto, a la derecha de la cabeza), `'left'` o `'top'`. El bocadillo sobresale del `el`: deja sitio (≈ 220 px) en ese lado.
+- `destroy()` limpia temporizadores y quita el nodo.
+- `lumiEl` es la versión estática (pose del estado sin moverse) para sitios pequeños; con `animated: true` se anima igual que la mascota.
+- `viewBox 0 0 240 260`. Legible desde 40 px.
+
+```js
+const lumi = createMascot({ size: 180, mood: 'wave' });
+home.append(lumi.el);
+await lumi.say('¡Hola! ¿Jugamos?');
+lumi.setMood('idle');
+onCorrect = () => lumi.setMood('cheer', 1600);
+onWrong = () => { lumi.setMood('sad-soft', 1800); lumi.say('¡Casi! La próxima seguro.'); };
+```
+
+### 9.5 Logotipo e icono de la app — `logo.js`
+
+```js
+logoEl({ size = 480, variant = 'horizontal', animated = false, title = 'TriviGalaxia' }) → SVGSVGElement
+appIconEl({ size = 128, maskable = false, title })                                       → SVGSVGElement
+```
+
+- `logoEl`: lettering propio dibujado con trazos (no depende de ninguna fuente). `variant: 'horizontal'` (≈ 4,4:1) o `'stacked'` (dos líneas, ≈ 1,7:1). `size` es el ANCHO. `animated`: las letras entran rebotando una a una y luego se mecen; la estrella destella y el planeta se balancea.
+- `appIconEl`: icono cuadrado (`viewBox 0 0 512 512`), Lumi como planeta con anillo. `maskable: true` → fondo a sangre y motivo dentro de la zona segura.
+- Archivos generados (definitivos) en `public/icons/`: `icon.svg` (favicon), `logo.svg` (logotipo horizontal estático: lo usa el telón de arranque de `index.html` como `<img>`), `icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png` y `apple-touch-icon.png` (180, sin transparencia). Se regeneran con `node tools/gen-art-icons.mjs [puerto]` (con `tools/dev-static.mjs` en marcha en ese puerto).
+
+### 9.6 Iconos, moneda y gema — `icons.js`
+
+```js
+icon(name, { size = 24, mono = false, color, title, open = false }) → SVGSVGElement
+listIcons() → string[]      hasIcon(name) → boolean
+coinEl({ size = 64, animated = false, title }) → SVGSVGElement     // moneda grande ilustrada
+gemEl({ size = 64, animated = false, title })  → SVGSVGElement     // gema grande ilustrada
+```
+
+- Trazo grueso redondeado y relleno a dos tonos, `viewBox 0 0 24 24`. Cada icono tiene su color propio; `color` lo sustituye. `mono: true` lo pinta con `currentColor` (para botones de un solo color o estados deshabilitados). Nombre desconocido → icono `ayuda`.
+- `open` solo afecta a los cofres (`cofre-*`): versión abierta.
+- **En los componentes no hace falta llamar a `icon()`**: pasa el nombre (`Button({ icon: 'tienda' })`, `Panel({ icon: 'misiones' })`, `toast(msg, { icon: 'candado' })`).
+- Nombres canónicos (78; todos a la vista en la sección «Arte» de `#/dev/kit`):
+  `moneda, gema, estrella, estrella-vacia, trofeo, corazon, corazon-vacio, rayo, reloj, cronometro, candado, candado-abierto, check, cruz, flecha-derecha, flecha-atras, flecha-arriba, flecha-abajo, ajustes, sonido-on, sonido-off, musica-on, musica-off, altavoz-voz, casa, jugar, tienda, mochila, misiones, logros, ranking, amigos, perfil, online, sala, clase, aventura, calendario, cerebro, ruleta, regalo, fuego, escudo, 50-50, copo, x2, saltar, siguiente, pausa, editar, borrar, anadir, compartir, copiar, info, ayuda, salir, adultos, robot, corona, bandera, descargar, subir, buscar, recargar, menu, ojo, ojo-off, sin-conexion, pantalla-completa, planeta, triangulo, rombo, circulo, cuadrado, cofre-madera, cofre-plata, cofre-oro`
+- Alias: `xp→estrella`, `coleccion→mochila`, `medalla→logros`, `podio→ranking`, `globo→online`, `llave→sala`, `pizarra→clase`, `cohete→aventura`, `repaso→cerebro`, `racha→fuego`, `tijeras|cincuenta→50-50`, `congelar→copo`, `doble→x2`, `añadir|mas→anadir`, `cerrar→cruz`, `escudo-familia→adultos`, `bot→robot`, `bandera-equipo|equipo→bandera`, `vida→corazon`, `flecha-izquierda|atras|volver→flecha-atras`, `coin→moneda`, `gem→gema`, `star→estrella`, `lupa→buscar`, `papelera→borrar`, `lapiz→editar`, `engranaje→ajustes`, `reintentar→recargar`, `voz→altavoz-voz`, `play→jugar`, `home|inicio→casa`, `cofre→cofre-madera`.
+- Comodines por id de `POWERUPS`: `fifty→50-50`, `freeze→copo`, `double→x2`, `shield→escudo`, `skip→saltar`. Es decir: `icon(powerup.id)` funciona.
+- Formas de respuesta: `triangulo`, `rombo`, `circulo`, `cuadrado` (blancas, sin contorno; sobre el color del botón).
+- `coinEl` / `gemEl`: para contadores grandes, recompensas y tienda (`animated`: la moneda gira de canto de vez en cuando, la gema late y destella). Los contadores (`Currency`, `Price`, `RewardChips`) ya las usan; no hace falta ponerlas a mano.
+
+```js
+btn.append(icon('ajustes', { size: 28, title: 'Ajustes' }));
+chip.append(icon('moneda', { size: 22 }), String(coins));
+disabledBtn.append(icon('jugar', { mono: true }));
+reward.append(coinEl({ size: 96, animated: true }));
+```
+
+### 9.7 Escenas — `scenes.js`
+
+```js
+rocketEl({ size = 200, animated = false, title, colors = ['#FFFFFF','#FF5D73','#4CC9F0'], flame = true })
+ufoEl({ size = 200, animated = false, title, color = '#8B5CF6', beam = true })
+podiumEl({ first, second, third, size = 360, animated = false, title })
+emptyStateEl(kind, { size = 220, animated = false, title })        EMPTY_KINDS
+trophyEl(leagueId, { size = 160, animated = false, title })
+chestEl(chestId, { open = false, size = 160, animated = false, title })
+wheelEl(sectors, { size = 320, animated = false, title })  → svg con .rotor, .angleFor(i), .sectorCount
+medalEl(tier, { size = 96, animated = false, title })
+badgeEl(emoji, tier, { size = 96, locked = false, animated = false, title })
+```
+
+| Pieza | viewBox (proporción) | Notas |
+|---|---|---|
+| `rocketEl` | `0 0 200 240` | Apunta hacia arriba; gíralo con CSS en un contenedor para ponerlo en diagonal. `colors`: [cuerpo, morro/aletas, cristal]. `animated`: llama viva y flotación. `flame: false` lo deja aparcado. |
+| `ufoEl` | `0 0 220 200` | Platillo con pasajero menta. `beam: false` quita el rayo. `animated`: luces alternas, flotación y rayo pulsante. |
+| `podiumEl` | `0 0 360 296` | `first/second/third`: nodos (lo normal: `avatarEl(id, { size: null, frame })`). Sin nodo dibuja un hueco punteado con «?». Con `first` aparece una corona flotante. |
+| `emptyStateEl` | `0 0 260 200` | Lumi en una «ventana al espacio» con un objeto alusivo. `kind`: `amigos` (saluda, siluetas con +), `misiones` (contento, lista completa), `conexion` (ánimo, wifi tachado), `resultados` (pensando, lupa y ?), `coleccion` (señala la mochila), `ranking` (anima, podio), `error` (sorpresa, platillo averiado), `generico`. Alias: `sin-amigos`, `sin-misiones`, `sin-conexion`/`offline`, `sin-resultados`/`buscar`, `inventario`, `clasificacion`, `fallo`, `vacio`. Pon tú el texto debajo. |
+| `trophyEl` | `0 0 200 220` | `leagueId`: id de `LEAGUES` o la definición. La copa toma el color de la liga y gana adornos con el rango: bronce (lisa) → plata (destellos) → oro (laurel) → platino (alas, halo, gemas) → diamante (diamante flotante) → leyenda (corona, rayos, degradado). Legible a 32 px. |
+| `chestEl` | `0 0 200 180` | `chestId`: `'wood' | 'silver' | 'gold'` (ids de `CHESTS`; alias `madera`, `plata`, `oro`). `open: true` muestra el tesoro con resplandor. `animated`: cerrado se sacude de vez en cuando y late el cierre; abierto pulsa el resplandor. Para la apertura: sustituye el nodo cerrado por el abierto (con un `scale` de rebote en tu contenedor). |
+| `wheelEl` | `0 0 400 430` | Ver abajo. |
+| `medalEl` | `0 0 120 150` | `tier`: `'bronce' | 'plata' | 'oro'` (alias `bronze/silver/gold`, `3/2/1`). Muestra el puesto (3, 2, 1). `animated`: se balancea colgada de la cinta. |
+| `badgeEl` | `0 0 120 130` | `emoji`: nombre de `icon()` (preferido: `'fuego'`, `'cerebro'`, `'estrella'`…) o emoji del logro. `tier`: `'bronce' | 'plata' | 'oro'` (borde metálico + cinta con 1/2/3 estrellas) o `null` (insignia violeta sin nivel). `locked: true`: gris, símbolo apagado y candado. |
+
+#### Ruleta
+
+```js
+const sectors = [
+  { label: '50', icon: 'moneda' }, { label: '1', icon: 'gema' }, { label: '100', icon: 'moneda' }, { label: '50/50', icon: 'fifty' },
+  { label: '200', icon: 'moneda' }, { label: '3', icon: 'gema' }, { label: 'x2', icon: 'double' }, { label: 'Cofre', icon: 'cofre-oro' },
+];
+const wheel = wheelEl(sectors, { size: 360, animated: true, title: 'Ruleta diaria' });
+host.append(wheel);
+// girar hasta el sector ganador `i` (lo decide el servidor): 5 vueltas + ángulo del sector
+let turns = 0;
+function spinTo(i) {
+  turns += 5;
+  wheel.rotor.style.transition = 'transform 4s cubic-bezier(.12,.72,.1,1)';
+  wheel.rotor.style.transform = `rotate(${turns * 360 + wheel.angleFor(i)}deg)`;
+}
+```
+
+- `sectors`: array (normalmente 8; admite otros tamaños) de `{ label?, icon?, color? }`. `icon` puede ser un nombre de `icon()` o un emoji. Colores alternos por defecto; `color` los fuerza. Etiquetas cortas (≤ 5 caracteres) se leen mejor.
+- En reposo el sector 0 queda centrado bajo el puntero (arriba) y siguen en sentido horario. `wheel.angleFor(i)` = grados (0–359) que dejan el sector `i` bajo el puntero. El puntero, el aro y el buje no giran.
+- La ruleta **no gira sola**: rota `wheel.rotor` (un `<g>` cuyo origen de transformación es su centro). Con «reducir movimiento», aplica la rotación final sin transición.
+- `animated`: solo parpadean las bombillas del aro.
+
+#### Ejemplos
+
+```js
+podiumEl({ first: avatarEl(a.avatar, { size: null, frame: a.frame }), second: avatarEl(b.avatar, { size: null }), third: avatarEl(c.avatar, { size: null }), size: 420, animated: true });
+empty.append(emptyStateEl('amigos', { size: 240, animated: true }));
+leagueChip.append(trophyEl(leagueFor(trophies).id, { size: 40 }));
+modal.append(chestEl('gold', { size: 220, open: true, animated: true }));
+list.append(badgeEl(ach.emoji, ach.tier, { size: 72, locked: !ach.done, title: ach.name }));
+```
+
+### 9.8 `core.js` (por si necesitas dibujar algo nuevo con el mismo estilo)
+
+`el, g, P, C, E, R` (constructores SVG; relleno `null` = sin relleno, `undefined` = hereda del `<g>`), `stroke(color, ancho, más)`, `root(viewBox, { size, title, cls })`, `defs()` → `{ el, lin(stops, x1, y1, x2, y2, user), rad(stops, cx, cy, r, user), clip(forma), sym(nodo) }` (devuelven `url(#id)` con id único), `use(id)`, color: `tint, shade, ink, mix, lum, withL, hsl, fromHsl, rgb, hex`, azar determinista: `hash, rng(semilla)`, formas: `starD, sparkD, spark, polar, eye, cheeks`, `resolve(lista, idODef)`, `uid()`.
+
+Regla de animación: una clase de animación nunca va en un nodo que tenga atributo `transform`; envuélvelo (`<g transform="…"><g class="tga-…">…`).
+
+Utilidades de `art.css` reutilizables dentro de tus propios SVG: `tga-twinkle` (destello), `tga-float`, `tga-bob`, `tga-beat`, `tga-pulse`, `tga-pulse-soft`, `tga-wob`, `tga-pop`, `tga-spin-slow|mid|self`, retardos `tga-d1…tga-d5`, `tga-paused`.
+
+### 9.9 Tamaños recomendados
+
+| Pieza | Dónde | Tamaño |
+|---|---|---|
+| Avatar | fila de lista / clasificación · tarjeta de jugador · perfil y resultados | 40–48 · 64–84 · 120–160 px (con marco: × 1,3) |
+| Planeta | chip de categoría · tarjeta · mapa de campaña · decorado de un `Stage` | 30 · 96–140 · 140–200 · 300–420 px (recortado por el marco) |
+| Lumi | explicación / avisos · junto a un texto · protagonista | 54 · 110–140 · 170–220 px |
+| Icono | texto y chips · botones · navegación · casillas de misión | 1.3em (`artIcon`) · lo pone el botón · 32–37 px · 32 px |
+| Cofre / copa / insignia | fila · tarjeta · momento de premio | 40–64 · 84–120 · 160–240 px |
+
+---
+
+## 10. Composición de pantallas
+
+Dos maquetas completas marcan el nivel y la estructura. **Ábrelas y léelas** (`public/js/views/dev-maqueta-*.js`,
+`public/css/views/dev-maquetas.css`): tu pantalla debe poder ponerse al lado sin desentonar.
+
+### 10.1 Pantallas del centro del juego (con cromo) — modelo `#/dev/maqueta-inicio`
+
+```
+[raíl]  [ barra superior: jugador · racha · avisos · monedas · gemas ]        ← lo pone la app (chrome: 'hub')
+        ┌────────────── Stage (héroe) ─────────────┐  ┌─ Panel ─────────┐
+        │ Lumi | título + bocadillo                 │  │ Recompensa diaria│
+        │ [ ¡JUGAR! ]            [próximo destino]  │  │ DailyStrip       │
+        └───────────────────────────────────────────┘  ├─ Panel ─────────┤
+        [ModeCard] [ModeCard] [ModeCard] [ModeCard]     │ Misiones de hoy  │
+                                                        │ MissionRow × 3   │
+```
+
+- Raíz `section.view--wide` con una rejilla: `minmax(0, 1fr) minmax(19.5rem, 23rem)` desde 68,75rem (1100 px); por debajo, una
+  columna (entre 44 y 68,75rem los paneles laterales van de dos en dos). Separación entre bloques `--sp-5`.
+- **Una zona protagonista por pantalla** (un `Stage` o una cabecera `ScreenHeader` + contenido), **una acción principal**
+  (el único botón `primary` grande) y lo demás en paneles `glass` y tarjetas.
+- A 1366×768 quedan ~1264×704 px útiles: lo importante (acción principal, 4 modos, premio del día) **cabe sin desplazarse**.
+- Tarjetas de modo: 4 por fila desde 44rem, 2 por fila en móvil. Deja 1,4–1,9rem de separación vertical por el arte que sobresale.
+- Paneles laterales con `pad: 'sm'`, título con icono y, como mucho, una acción terciaria (`LinkButton`).
+- El hueco de la barra superior (`ctx.chrome.setExtra([...])`) es para 1–2 píldoras de la pantalla (racha, avisos); límpialo al salir.
+- Las pantallas interiores (tienda, colección, misiones…) empiezan con `ScreenHeader({ title, icon, back })` y siguen con
+  `Tabs` / rejilla `.grid.grid--auto` de `Card` / lista de filas. Ancho: `.view` (72rem) o `.view--wide` (92rem) para rejillas.
+
+### 10.2 Pantallas de partida (pantalla completa) — modelo `#/dev/maqueta-partida`
+
+```
+[⏸ 4/10 ▬▬▬▬▭▭▭▭▭▭]            ( 20 )            [🔥 3 racha] [★ 345 puntos]      ← GameHud
+              ┌──────────────── QuestionCard ────────────────┐
+              │ [planeta · categoría] [dificultad]           │
+              │        ¿Enunciado de la pregunta?        (🔊) │
+              └───────────────────────────────────────────────┘
+              [▲ respuesta A        ] [◆ respuesta B        ]                      ← AnswerGrid
+ (Lumi)       [● respuesta C        ] [■ respuesta D        ]
+                    [ comodines ]   →  tras corregir:  [ Siguiente ]
+```
+
+- Usa `GameLayout({ hud, main: [card, grid], bottom: [PowerupBar, botonSiguiente], side: lumi.el })`: ya resuelve anchos,
+  centrado vertical en pantallas altas, compactación a 768 px de alto y móvil (respuestas en una columna, HUD compacto).
+- **Secuencia al responder** (la misma en todos los modos; ver el archivo de la maqueta):
+  1. `onSelect` → parar el reloj; pausa dramática de ~450 ms (la elegida late).
+  2. `grid.reveal({ correct, chosen })`.
+  3. Acierto: `sfx.play('correct', { combo })` · `showVerdict(true, { points, bonus, at: card })` · `combo.set(n)` ·
+     `progress.mark(i, true)` · `score.add(points, { from: grid.buttons[i] })` · Lumi `'cheer'` (o `'celebrate'` con racha ≥ 5).
+     Fallo: `sfx.play('wrong')` · `fx.shake(card, { intensity: 5 })` · `showVerdict(false, { at: card })` · `combo.set(0)` ·
+     `progress.mark(i, false)` · Lumi `'sad-soft'`. Tiempo agotado: `sfx.play('timeUp')` · `showVerdict(null, { at: card })`.
+  4. ~600 ms después: `card.showExplanation(texto, { correct })`, se cambia la bandeja de comodines por «Siguiente»
+     (con el foco puesto; `Enter` avanza).
+- Atenúa el fondo durante la partida: `ctx.fx.starfield.setIntensity(.55)` (y vuelve a `1` en `onCleanup`).
+- Pausa / salida siempre con `confirmDialog` (y `ctx.setLeaveGuard` en partidas reales). `Escape` = pausa.
+
+### 10.3 Medidas y mínimos
+
+| Cosa | Valor |
+|---|---|
+| Márgenes laterales de pantalla | `--gutter` (14–32 px, fluido). No pegues nada al borde |
+| Separación entre bloques · dentro de un panel · entre filas de una lista | `--sp-5` · `--sp-3`/`--sp-4` · `.5rem` |
+| Zona táctil mínima | `--tap` = 48 px (los botones `sm`, de 37 px, solo para acciones secundarias dentro de filas; lo importante, `md` o más) |
+| Botones (alto) | `sm` 2,3rem · `md` 3,1rem · `lg` 3,8rem · `xl` 5rem · `PlayButton` 5,4rem. Acción principal ≥ `lg` |
+| Respuestas | alto ≥ 4,1rem (66 px); texto 1,2–1,65rem; siempre color + forma |
+| Texto | cuerpo ≥ `--fs-md` (16 px); secundario ≥ `--fs-sm`; `--fs-xs`/`--fs-2xs` solo etiquetas y contadores. Líneas de lectura ≤ 60 caracteres |
+| Anchos de vista | `.view--narrow` 34rem (formularios) · `.view--medium` 52rem · `.view` 72rem · `.view--wide` 92rem · `.view--full` |
+| Rejillas | `.grid.grid--auto` con `--col` 11–14rem para tarjetas; `.grid--2/3/4` fijas; listas en una columna hasta 52rem |
+| Cortes | 40rem (móvil) · 44rem (tablet) · 64rem (aparece el raíl lateral) · 68,75rem (dos columnas en el hub) · 78rem (hueco lateral de partida) |
+| Alturas a vigilar | 768 px (portátil escolar): cabecera + contenido clave sin desplazarse |
+
+### 10.4 Movimiento con intención
+
+- Entrada de pantalla: `fx.stagger([...bloques], { step: 60 })` en `onShow` (o clase `.stagger` en el contenedor).
+- Todo lo pulsable responde **al instante** (hundirse en ≤ 80 ms) y vuelve con rebote (`--e-spring`); los componentes ya lo hacen.
+- Premios: anticipación → explosión → asentamiento (`showVerdict`, `showRewards`, `Stars.reveal`, `Currency.collect`).
+  Nunca cambies un número «en seco»: `countUp`, `Currency.setValue`, `ScoreCounter.add`.
+- Vida en reposo: una o dos cosas que respiran por pantalla (Lumi, el botón principal, el planeta del decorado). Más es ruido.
+- Lumi reacciona a lo que pasa (`setMood(m, ms)` vuelve solo): acierto `'cheer'`, fallo `'sad-soft'`, espera `'think'`, premio `'celebrate'`.
+
+---
+
+## 11. Recetas
+
+**Pantalla de pregunta (esqueleto; versión completa y jugable en `js/views/dev-maqueta-partida.js`)**
+
+```js
+const progress = QuestionProgress({ total: 10, index: 0 }), score = ScoreCounter(), combo = ComboMeter();
+const ring = TimerRing({ size: '5.6rem', seconds: 20, onEnd: () => corregir(null) });
+const card = QuestionCard({ text, category: pack.name, categoryIcon: planetEl(pack, { size: 30, animated: false }), difficulty, onSpeak });
+const grid = AnswerGrid({ options, onSelect: (i) => corregir(i) });
+const next = Button({ label: 'Siguiente', iconRight: 'next', size: 'lg', onClick: siguiente }); next.hidden = true;
+const el = GameLayout({ hud: GameHud({ left: [pausa, progress], center: ring, right: [combo, score] }), main: [card, grid], bottom: [PowerupBar({ items }), next] });
+
+async function corregir(i) {
+  ring.stop();
+  const r = await ctx.api.post(`/games/${id}/answer`, { index: i });
+  grid.reveal({ correct: r.correctIndex, chosen: i });
+  if (r.correct) { ctx.sfx.play('correct', { combo: r.streak }); combo.set(r.streak); progress.mark(n, true); showVerdict(true, { points: r.points, at: card }); score.add(r.points, { from: grid.buttons[i] }); }
+  else { ctx.sfx.play(i == null ? 'timeUp' : 'wrong'); combo.set(0); progress.mark(n, false); showVerdict(i == null ? null : false, { at: card }); if (i != null) ctx.fx.shake(card, { intensity: 5 }); }
+  card.showExplanation(r.explanation, { correct: r.correct }); next.hidden = false; next.focus();
+}
+ctx.setLeaveGuard(() => confirmDialog({ title: '¿Salir de la partida?', message: 'Perderás lo que llevas.', confirmLabel: 'Salir', cancelLabel: 'Seguir jugando', danger: true }));
+ctx.onCleanup(() => ring.stop());
+return { el, onShow: () => ring.start(20000) };
+```
+
+**Monedas que vuelan a la barra superior**: `await ctx.chrome.topbar.coins.collect(botonEl, 120); await ctx.session.refresh();`
+(en pantallas sin cromo, crea tu `CoinCounter` y usa `contador.collect(...)`).
+
+**Fin de partida**: `music.play('victoria', { then: 'menu' })`, `Stars({ arc: true }).reveal(n)`, `particles.confetti()`,
+`await showRewards(res.rewards, { before })`, `session.refresh()`.
+
+**Mascota con bocadillo**: `const lumi = createMascot({ size: 140, mood: 'wave' }); h('div.row', lumi.el, SpeechBubble({ text: '¡Hola!', tail: 'left' }))`
+(el bocadillo maqueta contigo y se adapta al ancho); para una frase suelta sobre la marcha, `lumi.say('¡Así se hace!', 1800)`. Acuérdate de `ctx.onCleanup(() => lumi.destroy())`.
+
+**Carga de datos**: devuelve el nodo con `SkeletonRows()` y sustitúyelo al llegar la respuesta; en error, `EmptyState({ kind: 'conexion', title:
+'No hemos podido cargar', action: Button({ label: 'Reintentar', icon: 'recargar', onClick: cargar }) })`; sin datos, `EmptyState({ kind: 'amigos' | 'misiones' | 'coleccion' | 'ranking' | 'resultados', ... })`.
+
+**Formulario**: `TextField` con `onEnter`, valida al enviar, `campo.setError(e.message)` si `e.details?.field` coincide; botón con
+`onClick` asíncrono (se pone «cargando» solo).
+
+## 12. Haz / no hagas
+
+| Haz | No hagas |
+|---|---|
+| Compón con piezas del kit y mira las maquetas antes de empezar | Maquetar con `div`s sueltos, tablas o listas con viñetas: parecerá una web o un panel de administración |
+| Una zona protagonista y **una** acción principal por pantalla | Tres botones dorados compitiendo, o todo del mismo tamaño |
+| Iconos por nombre (`icon: 'tienda'`) y arte real (avatares, planetas, Lumi, cofres) | Emojis del sistema en la interfaz (cambian en cada dispositivo) o `Placeholder` en una pantalla terminada |
+| «Campaña» de cara al jugador | Escribir «Aventura» en ningún texto visible (es solo el id interno) |
+| Colores y medidas con variables (`var(--accent)`, `var(--sp-4)`, `var(--r-xl)`) | Colores `#hex` sueltos, `px` fijos para tamaños de texto, anchos fijos que rompen en móvil |
+| Dejar ver el fondo estelar; superficies `glass`/`sunk` translúcidas | Fondos opacos a pantalla completa, `backdrop-filter`, sombras negras |
+| Animar con `animate()`/`fx.*`/clases `.anim-*` (solo `transform` y `opacity`) | Animar `width/height/top/left/box-shadow` en bucle, o `setInterval` para animar |
+| Responder al instante a cada toque (sonido + movimiento) y celebrar los aciertos | Cambiar números en seco, o dejar un botón sin respuesta mientras llega la red (usa `onClick` asíncrono: se pone «cargando» solo) |
+| Mensajes amables y cortos; al fallar, ánimo («¡Casi!», «La próxima sale») | Rojo agresivo, «Incorrecto», «Error 500», sacudidas fuertes, sonidos de bocina |
+| Devolver el nodo de la vista enseguida y cargar datos con `Skeleton`/`LoadingScreen({ inline: true })` | `await` de la red antes de devolver la vista (pantalla en blanco) |
+| `ctx.api`, `ctx.on`, `ctx.keys`, `ctx.timeout`, `ctx.onCleanup` (se limpian solos) | `fetch` a mano, `addEventListener` en `window` sin quitar, temporizadores vivos al salir |
+| `Button`/`Card`/`ModeCard` para todo lo pulsable; `IconButton({ label })` con nombre accesible | `div` con `click`, iconos sin texto alternativo, quitar el anillo de foco |
+| CSS de la pantalla en `css/views/<vista>.css` con prefijo propio | Tocar `tokens.css`/`components.css` para un caso particular, `<style>` generados o `style=""` en cadenas HTML |
+| Probar a 1366×768, 1920×1080, 820×1180 y 390×844, con teclado, con «reducir movimiento» y con consola limpia | Darla por buena habiéndola visto solo en tu tamaño de ventana |
+| `textContent`/hijos de `h()` para cualquier texto de jugadores (nombres, paquetes) | `innerHTML` con datos del servidor |
+
+## 13. Accesibilidad y rendimiento (obligatorio)
+
+- Todo se puede usar con teclado: usa `Button`/`Card`/controles del kit (nunca `div` con clic). Foco visible ya incluido
+  (`--focus-ring`); no lo quites.
+- Nombres accesibles: `IconButton({ label })`, `aria: { label }` en lo que solo tenga icono; los SVG decorativos llevan `aria-hidden`.
+- Nunca dependas solo del color (las respuestas llevan forma; errores con icono y texto).
+- Contraste AA: texto normal con `--text` o `--text-dim` sobre superficies del tema; sobre papel, `--ink`/`--ink-dim`.
+  `--text-mute` solo para texto grande o decorativo.
+- Movimiento: usa `animate()`/`fx.*` de `dom.js` o clases `.anim-*` (ya respetan `.reduce-motion`). Si animas a mano con
+  `requestAnimationFrame`, comprueba `reducedMotion()`.
+- Anuncios para lector de pantalla: `role="status"`/`aria-live="polite"` en textos que cambian (la tarjeta de pregunta ya lo hace con la explicación).
+- Rendimiento: anima solo `transform`/`opacity`; nada de `backdrop-filter` ni sombras enormes animadas; limpia temporizadores y
+  suscripciones con `ctx.onCleanup`; no dejes bucles `requestAnimationFrame` vivos al salir.
+- Textos: español de España, tuteo, frases cortas, tono amable; los fallos nunca humillan («¡Casi!», «La próxima sale»).
+
+## 14. PWA y service worker
+
+- `manifest.webmanifest` (standalone, cualquier orientación, iconos 192/512 + maskable). Los iconos de `public/icons/` son los
+  **definitivos**, generados desde el arte (`appIconEl`, `logoEl`) con `tools/gen-art-icons.mjs` (§9.5).
+- `sw.js`: **siempre red primero** (`cache: 'no-cache'`, revalida con el servidor) y la caché solo como respaldo sin conexión
+  (o si la red tarda más de 6 s habiendo copia). Cada respuesta buena sustituye la copia; `skipWaiting` + `clients.claim`; al cambiar
+  `VERSION` se borran las cachés antiguas. `/api`, `/ws` y `/sw.js` nunca pasan por la caché. Resultado: jamás se queda en una versión
+  vieja, y sin red la app abre con lo último que vio. Escape de emergencia: `/?sw=off`.
+- `app.js` lo registra tras `load` y comprueba actualizaciones al volver a la pestaña (cada 10 min como mucho).
+
+## 15. Pendientes y límites conocidos
+
+- Las pantallas reales (`js/views/*.js`) no existen todavía: todas las rutas muestran «en construcción» hasta que se cree su archivo.
+  Solo existen el kit y las dos maquetas (que usan datos de ejemplo y no llaman al servidor).
+- `PinPad`, `CodeInput`, `MissionRow`, `DailyStrip` y la secuencia de recompensas se han probado con datos de ejemplo, no contra el servidor real.
+- Los emojis de los datos compartidos (`POWERUPS[id].icon`, `SOLO_MODES[id].icon`, `pack.emoji`, `EMOTES`) **no se pintan** en la interfaz:
+  usa `icon(powerup.id)`, el arte del modo y `planetEl(pack)`. Los `EMOTES` del chat rápido sí son emojis (dependen del sistema).
+- `badgeEl` y `wheelEl` aceptan emojis, pero para un acabado idéntico en todos los dispositivos pásales nombres de `icon()`.
+- La música es generativa: suena distinta en cada vuelta; no hay pista específica para «online» o «clase» (usa `'juego'`).
+- TTS depende de las voces instaladas en el dispositivo (`tts.hasSpanishVoice`); en algunos Chromebook no hay voz es-ES sin conexión.
+- El tema `hielo` tiene acento casi blanco: el botón principal pierde algo de fuerza (sigue cumpliendo contraste).
+- En 1920×1080 las maquetas crecen un punto pero no llenan toda la altura: en pantallas muy grandes sobra aire por abajo.
+- Los PNG de 512 px pesan ≈ 300 kB (degradados); se pueden optimizar si hiciera falta.
+- Rendimiento medido en Chromium sin cabeza a 1366×768: 60 fps en las dos maquetas (también durante la secuencia de acierto) y
+  56–60 fps en el kit entero (12.000 nodos). Conviene probar en un portátil escolar real.

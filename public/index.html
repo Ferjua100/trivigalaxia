@@ -18,6 +18,7 @@
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="preload" href="/icons/logo.svg" as="image" type="image/svg+xml">
   <link rel="preload" href="/fonts/fredoka-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/tokens.css">
@@ -25,6 +26,7 @@
   <link rel="stylesheet" href="/css/layout.css">
   <link rel="stylesheet" href="/css/components.css">
   <link rel="stylesheet" href="/css/game.css">
+  <link rel="stylesheet" href="/css/hub.css">
   <link rel="stylesheet" href="/css/animations.css">
   <link rel="stylesheet" href="/js/art/art.css">
   <link rel="modulepreload" href="/js/app.js">
@@ -46,14 +48,14 @@
   <div id="fx-layer" aria-hidden="true"></div>
 
   <div id="boot" role="status" aria-live="polite">
-    <div class="boot__logo" aria-label="TriviGalaxia">Trivi<b>Galaxia</b></div>
+    <img class="boot__logo-img" src="/icons/logo.svg" alt="TriviGalaxia" width="706" height="150" decoding="sync">
     <div class="boot__orbit" aria-hidden="true"></div>
     <div class="boot__text">Encendiendo motores…</div>
   </div>
 
   <noscript>
     <div class="noscript-cover" role="alert">
-      <div class="boot__logo">Trivi<b>Galaxia</b></div>
+      <img class="boot__logo-img" src="/icons/logo.svg" alt="TriviGalaxia" width="706" height="150">
       <span class="boot__text">Para jugar a TriviGalaxia hace falta activar JavaScript en el navegador. Pide ayuda a una persona adulta.</span>
     </div>
   </noscript>

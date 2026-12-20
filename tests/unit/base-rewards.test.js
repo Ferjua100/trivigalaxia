@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createTestContext } from '../helpers.js';
+import { createCoreTestContext as createTestContext } from '../helpers.js';
 import { ECONOMY } from '../../shared/constants.js';
 import { emptyRewards, isEmptyRewards, mergeRewards } from '../../server/services/rewards.js';
 import { GAME_EVENTS } from '../../server/services/events.js';

@@ -25,7 +25,7 @@ let lastAvatarKey = '';
 let navigateFn = (to) => { location.hash = to; };
 
 function navIcon(it) {
-  return safeArt('icon', it.icon, { size: null }) ?? it.fallback;
+  return safeArt('icon', it.icon, { size: null }) ?? it.icon;
 }
 
 function paint(me) {

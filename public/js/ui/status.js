@@ -123,7 +123,8 @@ export function Stars(o = {}) {
 
 /**
  * Insignia de liga (escudo con el color de la liga).
- * o: { league: id | objeto de LEAGUES (o se deduce de trophies), trophies, size ('3.4rem'), showName=false }
+ * o: { league: id | objeto de LEAGUES (o se deduce de trophies), trophies, size ('3.4rem'), showName=false,
+ *      animated=false (la copa brilla), shield=false (true = escudo plano en vez de la copa ilustrada) }
  */
 export function LeagueBadge(o = {}) {
   const L = typeof o.league === 'object' && o.league ? o.league : (LEAGUES.find((l) => l.id === o.league) ?? leagueFor(o.trophies ?? 0));
@@ -132,8 +133,9 @@ export function LeagueBadge(o = {}) {
     s('path', { d: 'M30 3l24 7v24c0 15-10 25-24 31C16 59 6 49 6 34V10z', fill: L.color, stroke: '#fff', 'stroke-width': 3, 'stroke-linejoin': 'round' }),
     s('path', { d: 'M30 3l24 7v20H6V10z', fill: 'rgba(255,255,255,.28)' }),
     s('path', { d: 'M30 9.5l18 5.2v19.800c0 11.500-7.300 19.500-18 24.500-10.700-5-18-13-18-24.500V14.700z'.replace(/(\.\d)00/g, '$1'), fill: 'none', stroke: 'rgba(3,5,25,.25)', 'stroke-width': 2 }));
+  const trophy = o.shield ? null : safeArt('trophyEl', L.id, { size: null, animated: !!o.animated });
   return h('div.league', { class: o.class, style: { '--lc': L.color, ...(o.size ? { '--size': o.size } : {}) }, role: 'img', aria: { label: `Liga ${L.name}${o.trophies != null ? `, ${fmtNumber(o.trophies)} trofeos` : ''}` } },
-    h('span.league__shield', shield, h('span.league__icon.emoji', L.icon)),
+    trophy ? h('span.league__trophy', trophy) : h('span.league__shield', shield, h('span.league__icon.emoji', L.icon)),
     o.showName ? h('span.league__text', h('span.league__name', `Liga ${L.name}`), o.trophies != null ? h('span.league__trophies', `${fmtNumber(o.trophies)} trofeos`) : null) : null);
 }
 
@@ -178,7 +180,7 @@ export function Chip(o = {}) {
 const POWERUP_ART = { fifty: '50-50', freeze: 'copo', double: 'x2', shield: 'escudo', skip: 'saltar' };
 
 export function PowerupButton(o = {}) {
-  const P = (typeof o.id === 'string' ? POWERUPS[o.id] : null) ?? { id: o.id, name: o.name ?? '', icon: o.icon ?? '✨', desc: o.desc ?? '' };
+  const P = (typeof o.id === 'string' ? POWERUPS[o.id] : null) ?? { id: o.id, name: o.name ?? '', icon: o.icon ?? 'regalo', desc: o.desc ?? '' };
   let count = o.count ?? 0;
   const badge = Badge({ count, variant: 'accent' });
   const el = h('button.powerup', { type: 'button', class: o.class, title: P.desc, aria: { label: `${P.name}: ${P.desc} Tienes ${count}.` } },

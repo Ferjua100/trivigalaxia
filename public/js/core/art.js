@@ -1,27 +1,29 @@
-// TriviGalaxia — puente OPCIONAL al arte SVG (/js/art/*, lo mantiene otro equipo).
-// El núcleo y los componentes nunca dependen del arte: lo cargan por aquí y, si un módulo falta o falla,
-// siguen con marcadores de posición. Las VISTAS pueden importar el arte directamente:
-//   import { avatarEl } from '/js/art/avatars.js';
+// TriviGalaxia — puente del sistema de diseño al arte SVG (/js/art/*).
+// El arte se importa de forma estática: está disponible desde el primer instante, sin esperas.
+// Los componentes lo usan a través de `safeArt` para que un fallo al dibujar una pieza nunca rompa una pantalla
+// (devuelve null y el componente cae en su glifo o marcador de respaldo).
 //
-//   import { loadArt, art } from '/js/core/art.js';
-//   const A = await loadArt();              // { avatarEl, frameEl, planetEl, bossEl, createMascot, lumiEl, logoEl, appIconEl,
-//                                           //   icon, hasIcon, listIcons, coinEl, gemEl, chestEl }  (lo que exista)
-//   const nodo = A.avatarEl?.('lumi', { size: 64 }) ?? Placeholder({ shape: 'avatar' });
-//   art.icon?.('tienda')                    // acceso síncrono tras el primer loadArt() (vacío hasta entonces)
+//   import { art, safeArt } from '/js/core/art.js';
+//   safeArt('avatarEl', 'lumi', { size: 64 })      → nodo SVG, o null si algo falla
+//   safeArt('icon', 'tienda', { size: null })      → icono sin tamaño fijo (lo dimensiona el CSS)
+//   art.hasIcon('tienda')                          → true
+//
+// En las VISTAS importa el arte directamente:  import { avatarEl, planetEl, createMascot } from '/js/art/index.js';
 
-const MODULES = ['avatars', 'planets', 'mascot', 'logo', 'icons', 'chest'];
+import * as A from '../art/index.js';
 
-/** Lo cargado hasta ahora (se rellena con loadArt). */
-export const art = {};
-let pending = null;
+/** Todo lo que exporta /js/art/index.js (avatarEl, planetEl, createMascot, icon, coinEl, trophyEl, chestEl...). */
+export const art = A;
 
-/** Carga todos los módulos de arte disponibles (una sola vez). Nunca lanza. */
-export function loadArt() {
-  pending ??= Promise.all(MODULES.map((m) => import(`/js/art/${m}.js`).then((mod) => Object.assign(art, mod)).catch(() => null))).then(() => art);
-  return pending;
-}
+/** Compatibilidad: antes el arte se cargaba de forma perezosa. Ahora resuelve al instante. */
+export function loadArt() { return Promise.resolve(art); }
 
 /** Llama a una función del arte sin riesgo: safeArt('avatarEl', 'lumi', { size: 64 }) → nodo o null. */
 export function safeArt(name, ...args) {
   try { const fn = art[name]; return typeof fn === 'function' ? fn(...args) ?? null : null; } catch (e) { console.warn('[arte]', name, e); return null; }
+}
+
+/** ¿`name` es un icono del arte (nombre canónico, alias o id de comodín)? */
+export function isArtIcon(name) {
+  try { return typeof name === 'string' && name.length > 1 && /^[a-z0-9ñ-]+$/i.test(name) && art.hasIcon(name); } catch { return false; }
 }

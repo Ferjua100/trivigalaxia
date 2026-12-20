@@ -114,7 +114,7 @@ section('logo', 'Logotipo e icono', 'logoEl horizontal y apilado, appIconEl (fav
   panel.append(item(logoEl({ size: 720, animated: anim, title: 'TriviGalaxia' }), 'logoEl({ size: 720 })'), brk());
   panel.append(item(logoEl({ size: 520, variant: 'stacked', animated: anim }), "logoEl({ variant: 'stacked', size: 520 })"), item(logoEl({ size: 360 }), '360'), item(logoEl({ size: 200 }), '200'), item(logoEl({ size: 200, variant: 'stacked' }), 'stacked 200'), brk());
   panel.append(item([256, 128, 64, 48, 32, 16].map((s) => appIconEl({ size: s })), 'appIconEl'), item([128, 64].map((s) => appIconEl({ size: s, maskable: true })), 'appIconEl({ maskable: true })'));
-  for (const f of ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'favicon.svg']) panel.append(item(h('img', { src: `/icons/${f}`, width: 96, height: 96, alt: f }), f));
+  for (const f of ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'icon.svg']) panel.append(item(h('img', { src: `/icons/${f}`, width: 96, height: 96, alt: f }), f));
 });
 
 // ───────── Iconos ─────────

@@ -339,3 +339,22 @@ export function toNode(x) {
   if (x instanceof Node) return x;
   return document.createTextNode(String(x));
 }
+
+/**
+ * Carga una hoja de estilos una sola vez (para el CSS propio de una pantalla) y espera a que esté lista.
+ *   await useCss('/css/views/tienda.css');      // al principio de la vista; llamadas repetidas no hacen nada
+ */
+const cssLoads = new Map();
+export function useCss(href) {
+  if (cssLoads.has(href)) return cssLoads.get(href);
+  const existing = [...document.querySelectorAll('link[rel="stylesheet"]')].find((l) => l.getAttribute('href') === href);
+  const p = existing ? Promise.resolve(existing) : new Promise((res) => {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet'; link.href = href;
+    link.addEventListener('load', () => res(link), { once: true });
+    link.addEventListener('error', () => res(link), { once: true });
+    document.head.appendChild(link);
+  });
+  cssLoads.set(href, p);
+  return p;
+}

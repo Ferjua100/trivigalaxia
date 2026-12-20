@@ -9,9 +9,10 @@
 //   await session.saveSettings();          // sube los ajustes locales a la cuenta (PATCH /api/me/settings)
 //   await session.logout();                // POST /api/auth/logout y vuelta a la portada
 //
-// store.me    → el jugador ({ username, grade, coins, gems, xp, trophies, equipped: { avatar, frame, theme, title },
-//               settings, flags, ... }) o null. Añadimos `level`, `xpInLevel`, `xpToNext` calculados.
-// store.meta  → lo demás que devuelve GET /api/me: { notices, newDay, day, week, nextDayInMs, serverTime }
+// store.me    → el jugador tal cual lo da el servidor (docs/API.md, GET /api/me → user): { id, username, grade, coins, gems, xp,
+//               level, xpInLevel, xpToNext, trophies, bestTrophies, league, equipped: { avatar, frame, theme, title }, streak, stars,
+//               ownedPacks, powerups, settings, flags, permissions, isAdmin } o null (invitado).
+// store.meta  → lo demás que devuelve GET /api/me: { notices: { chests, ... }, newDay, day, week, nextDayInMs, serverTime }
 //
 // SIN SERVIDOR (desarrollo con tools/dev-static.mjs): session.devMock(true) guarda un jugador de mentira
 // en localStorage que se usa SOLO si no hay servidor de verdad (/api/me falla por red, `no_server` o lo sirve dev-static). session.devMock(false) lo quita.
@@ -26,10 +27,16 @@ import { DEFAULT_EQUIPPED } from '/shared/catalog.js';
 
 const MOCK_KEY = 'tg:dev:mock-me';
 
+// Misma forma que `user` en GET /api/me (docs/API.md), para que las vistas hechas contra el simulacro valgan con el servidor.
 const MOCK_ME = {
-  id: 0, username: 'Astro_Dev', grade: 4, coins: 1250, gems: 18, xp: 2360, trophies: 420, bestTrophies: 480,
-  equipped: { ...DEFAULT_EQUIPPED }, settings: {}, flags: { tutorialDone: true }, onlinePermission: 'all',
-  hasAdultPin: false, breakMinutes: 0, loginStreak: 3, bestLoginStreak: 9, mock: true,
+  id: 0, username: 'Astro_Dev', grade: 4, coins: 1250, gems: 18, xp: 2360, trophies: 420, bestTrophies: 480, league: 'plata',
+  equipped: { ...DEFAULT_EQUIPPED },
+  streak: { current: 3, best: 9, lastDay: null, shieldAvailable: true }, stars: 14,
+  ownedPacks: ['mates', 'lengua', 'naturaleza', 'cultura'],
+  powerups: { fifty: 2, freeze: 2, double: 0, shield: 1, skip: 0 },
+  settings: {}, flags: { tutorialDone: true },
+  permissions: { online: 'all', hasAdultPin: false, breakMinutes: 0 },
+  isAdmin: false, createdAt: '2026-01-01T00:00:00.000Z', mock: true,
 };
 
 function decorate(user) {
@@ -79,13 +86,15 @@ export const session = {
       const res = await api.get('/me', { silent401: true, retries: 1 });
       const { user, ...meta } = res ?? {};
       store.set('meta', meta);
-      if (typeof meta.serverTime === 'number') ws.setClockOffset?.(meta.serverTime - Date.now());
+      // serverTime llega como fecha ISO: primera estimación del reloj del servidor (el WS la afina con ping/pong)
+      const srv = typeof meta.serverTime === 'number' ? meta.serverTime : Date.parse(meta.serverTime);
+      if (Number.isFinite(srv) && ws.rtt === null) ws.setClockOffset(srv - Date.now());
       if (!user && meta.devStatic) { const mock = readMock(); if (mock) { store.set('meta', { ...meta, mock: true }); return this.setMe(mock); } }
       return this.setMe(user ?? null);
     } catch (err) {
       const noServer = err?.isNetwork || err?.code === 'no_server' || err?.status === 503 || err?.status === 404;
       const mock = noServer ? readMock() : null;
-      store.set('meta', { notices: [], newDay: false, mock: !!mock });
+      store.set('meta', { notices: {}, newDay: null, mock: !!mock });
       return this.setMe(mock);
     }
   },
@@ -96,7 +105,8 @@ export const session = {
     if (!this.authed || this.me.mock) return false;
     try {
       const res = await api.patch('/me/settings', { ...settings.toServer(), ...extra });
-      if (res?.user) { lastSettingsJson = JSON.stringify(res.user.settings ?? {}); store.set('me', decorate(res.user)); }
+      // el servidor devuelve { settings } completos: se guardan en me sin volver a aplicarlos (ya son los locales)
+      if (res?.settings && this.me) { lastSettingsJson = JSON.stringify(res.settings); store.set('me', { ...this.me, settings: res.settings }); }
       return true;
     } catch { return false; }
   },
@@ -110,11 +120,12 @@ export const session = {
     this.setMe(null);
   },
 
-  /** Desarrollo: activa/desactiva un jugador de mentira para ver pantallas con sesión sin servidor. */
-  devMock(on, overrides = {}) {
+  /** Desarrollo: activa/desactiva un jugador de mentira para ver pantallas con sesión sin servidor.
+   *  `{ persist: false }` lo deja solo en memoria (no sobrevive a una recarga): lo usan las maquetas. */
+  devMock(on, overrides = {}, { persist = true } = {}) {
     try {
-      if (on) localStorage.setItem(MOCK_KEY, JSON.stringify(overrides));
-      else localStorage.removeItem(MOCK_KEY);
+      if (on && persist) localStorage.setItem(MOCK_KEY, JSON.stringify(overrides));
+      else if (!on) localStorage.removeItem(MOCK_KEY);
     } catch { /* */ }
     if (on) this.setMe({ ...MOCK_ME, ...overrides });
     else if (this.me?.mock) this.setMe(null);

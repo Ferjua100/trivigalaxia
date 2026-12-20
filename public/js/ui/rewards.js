@@ -7,12 +7,10 @@
 //   import { showRewards, rewardsEmpty, RewardCard, RewardChips } from '/js/ui/index.js';
 //   await showRewards(res.rewards, {
 //     before: { xp: me.xp, coins: me.coins, gems: me.gems },     // totales ANTES de la recompensa (para barras y contadores)
-//     render: {                                                  // huecos para el arte (todos opcionales)
-//       item: ({ kind, id, def }) => avatarEl(id),               // def = entrada del catálogo (findItem)
-//       pack: (id) => planetEl(packs[id], { size: 140 }),
-//       chest: (id) => chestEl(id),
-//       achievement: (a) => icon(a.icon),
-//       mascot: () => createMascot({ mood: 'celebrar' }).el,
+//     render: {                                                  // arte a medida (todo opcional: por defecto se usa /js/art)
+//       pack: (id) => planetEl(packs[id], { size: 150 }),        // el planeta necesita sus datos: conviene pasarlo siempre
+//       item: ({ kind, id, def }) => avatarEl(id),               // def = entrada del catálogo (findItem); null → arte por defecto
+//       chest: (id) => chestEl(id), achievement: (a) => ..., powerup: (id) => ..., mascot: () => ...,
 //     },
 //     packName: (id) => packs[id].name,
 //   });
@@ -32,7 +30,33 @@ import { Button } from './button.js';
 import { Currency } from './currency.js';
 import { XpBar, levelBadgeSvg } from './progress.js';
 import { RarityTag, Badge } from './status.js';
+import { safeArt } from '../core/art.js';
 
+// Arte por defecto: si /js/art está cargado (la app lo carga al arrancar) se usa solo; `opts.render` lo sustituye
+// pieza a pieza, y si una función devuelve null/undefined se cae aquí y, en último caso, al emoji o marcador.
+const POWERUP_ICONS = { fifty: '50-50', freeze: 'copo', double: 'x2', shield: 'escudo', skip: 'saltar' };
+const CHEST_ICONS = { wood: 'cofre-madera', silver: 'cofre-plata', gold: 'cofre-oro' };
+const DEFAULT_RENDER = {
+  item: ({ kind, id, def }) => (kind === 'avatar' ? safeArt('avatarEl', id, { size: 150, animated: true })
+    : kind === 'frame' ? safeArt('frameEl', id, { size: 150, animated: true })
+    : kind === 'theme' && def?.colors ? h('span.reward-theme', { style: { '--c1': def.colors[1], '--c2': def.colors[2], '--c3': def.colors[3], '--c4': def.colors[4] } })
+    : null),
+  chest: (id) => safeArt('chestEl', id, { size: 160, animated: true }),
+  powerup: (id) => safeArt('icon', POWERUP_ICONS[id], { size: 72 }),
+  mascot: () => safeArt('lumiEl', { size: 120, mood: 'celebrate', animated: true }),
+  // logro: insignia metálica con su emoji/icono y nivel (bronce/plata/oro)
+  achievement: (a) => safeArt('badgeEl', a.icon ?? 'logros', TIER_KEYS[a.tier] ?? null, { size: 132, animated: true }),
+};
+/** Mezcla render del llamante con los de por defecto (cada función: la del llamante y, si no da nada, la de por defecto). */
+function withDefaults(render = {}) {
+  const out = {};
+  for (const k of new Set([...Object.keys(DEFAULT_RENDER), ...Object.keys(render ?? {})])) {
+    out[k] = (...a) => { let v = null; try { v = render?.[k]?.(...a) ?? null; } catch (e) { console.warn('[recompensas] render.' + k, e); } return v ?? DEFAULT_RENDER[k]?.(...a) ?? null; };
+  }
+  return out;
+}
+
+const TIER_KEYS = { bronce: 'bronce', plata: 'plata', oro: 'oro', bronze: 'bronce', silver: 'plata', gold: 'oro', 1: 'bronce', 2: 'plata', 3: 'oro' };
 const KIND_NAMES = { avatar: 'Avatar', frame: 'Marco', theme: 'Tema', title: 'Título' };
 const TIER_NAMES = { bronce: 'Bronce', plata: 'Plata', oro: 'Oro', bronze: 'Bronce', silver: 'Plata', gold: 'Oro', 1: 'Bronce', 2: 'Plata', 3: 'Oro' };
 
@@ -50,7 +74,7 @@ export function rewardsEmpty(r) {
 export function RewardCard(o = {}) {
   return h('div', { class: ['reward-card', o.rarity ? `reward-card--${o.rarity}` : null, o.size === 'sm' ? 'reward-card--sm' : null, o.class] },
     o.isNew ? h('span.reward-card__new', Badge({ text: 'Nuevo', variant: 'new' })) : null,
-    h('div.reward-card__art', iconNode(o.art ?? '🎁')),
+    h('div.reward-card__art', iconNode(o.art ?? 'regalo')),
     o.amount != null ? h('div.reward-card__amount', typeof o.amount === 'number' ? fmtSigned(o.amount) : o.amount) : null,
     o.title ? h('div.reward-card__title', o.title) : null,
     o.rarity && o.showRarity !== false ? RarityTag(o.rarity) : null,
@@ -64,7 +88,7 @@ export function ChestPlaceholder(id = 'wood') {
 
 /**
  * Resumen estático en fila (para pantallas de resultados, misiones, tienda...): «🪙 +120  💎 +2  ⚡ +80 XP ...».
- * o: { size: 'sm'|'md', render } → <div class="row row--wrap row--center">
+ * o: { size: 'sm'|'md', class } → <div class="rchips">
  */
 export function RewardChips(rewards = {}, o = {}) {
   const out = [];
@@ -72,9 +96,9 @@ export function RewardChips(rewards = {}, o = {}) {
   if (rewards.coins > 0) out.push(Currency({ kind: 'coin', value: rewards.coins, size, plain: false }));
   if (rewards.gems > 0) out.push(Currency({ kind: 'gem', value: rewards.gems, size }));
   if (rewards.xp > 0) out.push(Currency({ kind: 'xp', value: rewards.xp, size, label: 'Experiencia' }));
-  for (const [id, n] of Object.entries(rewards.powerups ?? {})) if (n > 0) out.push(h('span.chip', iconNode(POWERUPS[id]?.icon ?? '✨'), `${POWERUPS[id]?.name ?? id} ×${n}`));
-  for (const id of rewards.chests ?? []) out.push(h('span.chip', iconNode(CHESTS[id]?.icon ?? '📦'), CHESTS[id]?.name ?? 'Cofre'));
-  return h('div.row.row--wrap.row--center', { class: o.class, style: { gap: '.9rem 1.1rem' } }, out);
+  for (const [id, n] of Object.entries(rewards.powerups ?? {})) if (n > 0) out.push(h('span.chip', iconNode(POWERUPS[id] ? id : 'regalo'), `${POWERUPS[id]?.name ?? id} ×${n}`));
+  for (const id of rewards.chests ?? []) out.push(h('span.chip', iconNode(CHEST_ICONS[id] ?? 'cofre'), CHESTS[id]?.name ?? 'Cofre'));
+  return h('div.rchips', { class: [size === 'sm' ? 'rchips--sm' : null, o.class] }, out);
 }
 
 /* ------------------------------------------------------------------ */
@@ -83,7 +107,7 @@ export function RewardChips(rewards = {}, o = {}) {
 
 function buildSteps(r, o) {
   const steps = [];
-  const R = o.render ?? {};
+  const R = withDefaults(o.render);
   const cardsStep = (kicker, title, cards, extra = {}) => ({ kind: 'cards', kicker, title, cards, ...extra });
 
   if (r.coins > 0) steps.push({ kind: 'currency', currency: 'coin', amount: r.coins, kicker: 'Has ganado', unit: r.coins === 1 ? 'moneda' : 'monedas' });
@@ -94,23 +118,23 @@ function buildSteps(r, o) {
   for (let i = 0; i < ach.length; i += 3) {
     const group = ach.slice(i, i + 3);
     steps.push(cardsStep(group.length > 1 ? '¡Logros conseguidos!' : '¡Logro conseguido!', group.length === 1 ? group[0].name : `${group.length} logros nuevos`,
-      group.map((a) => RewardCard({ art: R.achievement?.(a) ?? a.icon ?? '🏅', title: a.name, sub: a.tier ? (TIER_NAMES[a.tier] ?? String(a.tier)) : null, rarity: { oro: 'legendario', gold: 'legendario', 3: 'legendario', plata: 'raro', silver: 'raro', 2: 'raro' }[a.tier] ?? 'comun', showRarity: false })),
+      group.map((a) => RewardCard({ art: R.achievement?.(a) ?? a.icon ?? 'logros', ...(group.length === 1 ? { title: a.tier ? `Medalla de ${String(TIER_NAMES[a.tier] ?? a.tier).toLowerCase()}` : 'Logro', sub: a.desc ?? a.description ?? null } : { title: a.name, sub: a.tier ? (TIER_NAMES[a.tier] ?? String(a.tier)) : null }), rarity: { oro: 'legendario', gold: 'legendario', 3: 'legendario', plata: 'raro', silver: 'raro', 2: 'raro' }[a.tier] ?? 'comun', showRarity: false })),
       { sound: 'achievement', burst: true }));
   }
   const mis = r.missions ?? [];
   if (mis.length) {
     steps.push(cardsStep(mis.length > 1 ? '¡Misiones completadas!' : '¡Misión completada!', mis.length === 1 ? (mis[0].name ?? mis[0].title ?? mis[0].text ?? 'Misión') : `${mis.length} misiones`,
-      mis.slice(0, 4).map((m) => RewardCard({ art: m.icon ?? '🎯', title: m.name ?? m.title ?? m.text ?? 'Misión', size: mis.length > 2 ? 'sm' : 'md' })), { sound: 'achievement' }));
+      mis.slice(0, 4).map((m) => RewardCard({ art: m.icon ?? 'misiones', title: mis.length === 1 ? '¡Bien hecho!' : (m.name ?? m.title ?? m.text ?? 'Misión'), size: mis.length > 2 ? 'sm' : 'md' })), { sound: 'achievement' }));
   }
   const pw = Object.entries(r.powerups ?? {}).filter(([, n]) => n > 0);
   if (pw.length) {
     steps.push(cardsStep('Para tus partidas', pw.length === 1 ? 'Comodín nuevo' : 'Comodines nuevos',
-      pw.map(([id, n]) => RewardCard({ art: R.powerup?.(id) ?? POWERUPS[id]?.icon ?? '✨', amount: `×${n}`, title: POWERUPS[id]?.name ?? id, sub: POWERUPS[id]?.desc, size: pw.length > 2 ? 'sm' : 'md' })), { sound: 'powerup' }));
+      pw.map(([id, n]) => RewardCard({ art: R.powerup?.(id) ?? POWERUPS[id]?.icon ?? 'regalo', amount: `×${n}`, title: POWERUPS[id]?.name ?? id, sub: POWERUPS[id]?.desc, size: pw.length > 2 ? 'sm' : 'md' })), { sound: 'powerup' }));
   }
   const chests = r.chests ?? [];
   if (chests.length) {
     steps.push(cardsStep('¡A tu colección!', chests.length === 1 ? (CHESTS[chests[0]]?.name ?? 'Cofre') : `${chests.length} cofres`,
-      chests.map((id) => RewardCard({ art: R.chest?.(id) ?? ChestPlaceholder(id), title: CHESTS[id]?.name ?? 'Cofre', sub: 'Ábrelo en «Cofres»', rarity: { wood: 'comun', silver: 'raro', gold: 'legendario' }[id], showRarity: false })),
+      chests.map((id) => RewardCard({ art: R.chest?.(id) ?? ChestPlaceholder(id), title: chests.length === 1 ? '¡Cofre nuevo!' : (CHESTS[id]?.name ?? 'Cofre'), sub: 'Ábrelo en «Cofres»', rarity: { wood: 'comun', silver: 'raro', gold: 'legendario' }[id], showRarity: false })),
       { sound: 'unlock', burst: true }));
   }
   for (const it of r.items ?? []) {
@@ -118,12 +142,12 @@ function buildSteps(r, o) {
     const rarity = def?.rarity ?? 'comun';
     steps.push({
       kind: 'item', kicker: `¡${KIND_NAMES[it.kind] ?? 'Objeto'} nuevo!`, title: def?.name ?? it.id, rarity,
-      art: R.item?.({ ...it, def }) ?? (it.kind === 'title' ? '🏷️' : it.kind === 'theme' ? '🎨' : it.kind === 'frame' ? '🖼️' : '🧑‍🚀'),
+      art: R.item?.({ ...it, def }) ?? (it.kind === 'title' ? 'corona' : it.kind === 'avatar' ? 'perfil' : 'mochila'),
       text: it.duplicate ? 'Ya lo tenías: se convierte en monedas.' : `Equípalo en tu colección.`,
     });
   }
   for (const id of r.packs ?? []) {
-    steps.push({ kind: 'item', kicker: '¡Planeta desbloqueado!', title: o.packName?.(id) ?? 'Planeta nuevo', rarity: 'legendario', art: R.pack?.(id) ?? '🪐', text: 'Ya puedes jugar con sus preguntas.', big: true, sound: 'unlock' });
+    steps.push({ kind: 'item', kicker: '¡Planeta desbloqueado!', title: o.packName?.(id) ?? 'Planeta nuevo', rarity: 'legendario', art: R.pack?.(id) ?? 'planeta', text: 'Ya puedes jugar con sus preguntas.', big: true, sound: 'unlock' });
   }
   return steps;
 }
@@ -213,7 +237,7 @@ export function showRewards(rewards, opts = {}) {
       async currency(st) {
         const counter = st.currency === 'coin' ? coinsC : gemsC;
         const num = h('span', '0');
-        const big = h('div', { class: ['rewards__big', `rewards__big--${st.currency}`] }, glyph(st.currency), h('span', '+'), num);
+        const big = h('div', { class: ['rewards__big', `rewards__big--${st.currency}`] }, glyph(st.currency), h('span.rewards__amount', h('span', '+'), num));
         const kicker = h('div.rewards__kicker', st.kicker);
         const unit = h('div.rewards__text', st.unit);
         stage.append(kicker, big, unit);
@@ -227,7 +251,7 @@ export function showRewards(rewards, opts = {}) {
       },
       async xp(st) {
         const num = h('span', '0');
-        const big = h('div.rewards__big.rewards__big--xp', glyph('bolt'), h('span', '+'), num, h('span', { style: { fontSize: '.5em', marginLeft: '.2em' } }, 'XP'));
+        const big = h('div.rewards__big.rewards__big--xp', glyph('bolt'), h('span.rewards__amount', h('span', '+'), num, h('span', { style: { fontSize: '.5em', marginLeft: '.25em' } }, 'XP')));
         const bar = XpBar({ totalXp: before.xp, size: 'lg', class: 'rewards__xp' });
         stage.append(h('div.rewards__kicker', 'Experiencia'), big, bar);
         pop(big); pop(bar, 140);
@@ -245,15 +269,16 @@ export function showRewards(rewards, opts = {}) {
       async level(st) {
         const lr = st.rewards ?? {};
         const badge = h('div.levelup', h('div.levelup__burst'), (() => { const s = levelBadgeSvg(); s.setAttribute('class', 'levelup__badge'); return s; })(), h('span.levelup__num', String(st.level)), h('span.levelup__ribbon', '¡Nivel nuevo!'));
-        const mascot = opts.render?.mascot?.();
+        const mascot = withDefaults(opts.render).mascot();
         const chips = [];
         if (lr.coins > 0) chips.push(Currency({ kind: 'coin', value: lr.coins, size: 'md' }));
         if (lr.gems > 0) chips.push(Currency({ kind: 'gem', value: lr.gems, size: 'md' }));
-        for (const id of lr.chests ?? (lr.chest ? [lr.chest] : [])) chips.push(h('span.chip', iconNode(CHESTS[id]?.icon ?? '📦'), CHESTS[id]?.name ?? 'Cofre'));
+        for (const [id, n] of Object.entries(lr.powerups ?? (lr.powerup ? { [lr.powerup]: 1 } : {}))) if (n > 0) chips.push(h('span.chip', iconNode(POWERUPS[id] ? id : 'regalo'), `${POWERUPS[id]?.name ?? id} ×${n}`));
+        for (const id of lr.chests ?? (lr.chest ? [lr.chest] : [])) chips.push(h('span.chip', iconNode(CHEST_ICONS[id] ?? 'cofre'), CHESTS[id]?.name ?? 'Cofre'));
         for (const it of lr.items ?? []) { const def = findItem(it.kind, it.id); chips.push(h('span.chip.chip--accent', `${KIND_NAMES[it.kind] ?? 'Objeto'}: ${def?.name ?? it.id}`)); }
         const row = chips.length ? h('div.row.row--wrap.row--center', { style: { gap: '1rem 1.2rem', marginTop: '.6rem' } }, chips) : null;
         const title = h('div.rewards__title', `¡Has subido al nivel ${st.level}!`);
-        stage.append(mascot ? h('div', { style: { position: 'absolute', left: '0', bottom: '0', pointerEvents: 'none' } }, toNode(mascot)) : null, badge, title, row ?? '');
+        stage.append(mascot ? h('div.rewards__mascot', { aria: { hidden: 'true' } }, toNode(mascot)) : null, badge, title, row ?? '');
         sfx.play('levelUp');
         flash({ color: '#fff', opacity: 0.55, duration: 500 });
         animate(badge, [{ opacity: 0, transform: 'scale(.1) rotate(-200deg)' }, { opacity: 1, transform: 'scale(1.18) rotate(8deg)', offset: 0.6 }, { opacity: 1, transform: 'none' }], { duration: 820, easing: 'out' });

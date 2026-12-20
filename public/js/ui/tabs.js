@@ -70,11 +70,18 @@ export function Tabs(o = {}) {
     for (const [pid, p] of panels) p.hidden = pid !== id;
     if (!first && user) { panel.classList.remove('anim-slide-up'); void panel.offsetWidth; panel.classList.add('anim-slide-up'); }
     moveThumb(thumb, list, btns.get(id), first);
-    btns.get(id).scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    if (!first) { const tb = btns.get(id); const dx = tb.offsetLeft - 12 < list.scrollLeft ? tb.offsetLeft - 12 - list.scrollLeft : Math.max(0, tb.offsetLeft + tb.offsetWidth + 12 - list.clientWidth - list.scrollLeft); if (dx) list.scrollBy({ left: dx, behavior: reducedMotion() ? 'auto' : 'smooth' }); }
     if (user) o.onChange?.(id);
   }
-  const ro = new ResizeObserver(() => moveThumb(thumb, list, btns.get(value), true));
+  // si no caben todas, la lista se desplaza: un degradado en el borde avisa de que hay más
+  const syncOverflow = () => {
+    const max = list.scrollWidth - list.clientWidth;
+    const l = list.scrollLeft > 4, r = list.scrollLeft < max - 4;
+    list.dataset.more = max > 4 ? (l && r ? 'both' : l ? 'left' : r ? 'right' : '') : '';
+  };
+  const ro = new ResizeObserver(() => { moveThumb(thumb, list, btns.get(value), true); syncOverflow(); });
   ro.observe(list);
+  list.addEventListener('scroll', syncOverflow, { passive: true });
 
   el.select = (id) => select(id, false);
   Object.defineProperty(el, 'value', { get: () => value });

@@ -1,0 +1,86 @@
+// REST auxiliar del juego online (el juego en sí va por WebSocket, docs/API.md §20.2):
+//   GET /api/online                  resumen para la pantalla «Online» (permisos, trofeos, sala en curso)
+//   GET /api/online/rooms/:code      ¿existe esa sala? (pantalla «unirse»; también para invitados)
+//   GET /api/online/history          historial de partidas online del jugador
+//   GET /api/online/presence         estado de mis amigos (offline / online / playing)
+import { Router } from 'express';
+import { ONLINE_MODES, ROOM } from '../../shared/constants.js';
+import { parseJson } from '../db/index.js';
+import { toIso } from '../lib/dates.js';
+import { errors } from '../lib/errors.js';
+import { v } from '../lib/validate.js';
+import { ONLINE_RULES, parseRoomCode } from '../realtime/lib/config.js';
+
+const HISTORY_MAX = 50;
+
+export default function register(ctx) {
+  const router = Router();
+  const { db } = ctx;
+  const sql = {
+    history: db.prepare(`SELECT m.id, m.mode, m.room_code AS roomCode, m.pack_ids AS packIds, m.difficulty, m.question_count AS questionCount,
+        m.player_count AS playerCount, m.summary, m.started_at AS startedAt, m.finished_at AS finishedAt,
+        p.place, p.score, p.correct, p.team, p.trophies_delta AS trophiesDelta
+      FROM online_match_players p JOIN online_matches m ON m.id = p.match_id
+      WHERE p.user_id = @userId AND m.id < @before ORDER BY m.id DESC LIMIT @limit`),
+  };
+  /** El hub de tiempo real (server/realtime/online.js); null si ese módulo no se ha cargado. */
+  const hub = () => ctx.services.online ?? null;
+
+  function historyEntry(row) {
+    const summary = parseJson(row.summary, {});
+    return {
+      id: row.id, mode: row.mode, roomCode: row.roomCode, packIds: parseJson(row.packIds, []),
+      difficulty: Number(row.difficulty) || row.difficulty, questionCount: row.questionCount, playerCount: row.playerCount,
+      startedAt: toIso(row.startedAt), finishedAt: toIso(row.finishedAt), ended: summary.ended ?? null,
+      place: row.place, score: row.score, correct: row.correct, team: row.team, trophiesDelta: row.trophiesDelta,
+      won: row.mode !== 'class' && row.place === 1 && summary.ended !== 'abandoned',
+      ranking: (summary.ranking ?? []).map((line) => ({ place: line.place, name: line.name, userId: line.userId, isBot: line.isBot, isGuest: line.isGuest, team: line.team, score: line.score, correctCount: line.correctCount, left: line.left })),
+    };
+  }
+
+  router.get('/', ctx.auth.requireAuth, (req, res) => {
+    const user = ctx.services.users.getById(req.user.id);
+    const seat = hub()?.seatOfKey(`u${user.id}`) ?? null;
+    res.json({
+      available: Boolean(hub()),
+      onlinePermission: user.onlinePermission,
+      canQuick: user.onlinePermission === 'all',
+      canRooms: user.onlinePermission !== 'off',
+      trophies: ctx.services.trophies.summary(user.id),
+      room: seat ? { code: seat.room.code, mode: seat.room.mode, phase: seat.room.phase, role: seat.member.role } : null,
+      inQueue: Boolean(hub()?.matchmaking.statusOf(`u${user.id}`)),
+      options: {
+        modes: ONLINE_MODES,
+        questionCounts: ROOM.questionCounts,
+        secondsOptions: ROOM.secondsOptions,
+        teamCounts: ONLINE_RULES.teamCounts,
+        paces: ONLINE_RULES.paces,
+        powerups: ONLINE_RULES.powerups,
+        codeLength: ROOM.codeLength,
+        guestName: { min: ONLINE_RULES.guestNameMin, max: ONLINE_RULES.guestNameMax },
+      },
+      // Lo que puede elegir como anfitrión: sus planetas y, si existe esa área, sus paquetes propios jugables.
+      packs: ctx.services.packs.list().filter((pack) => ctx.services.packs.owns(user.id, pack.id)).map((pack) => ({ id: pack.id, name: pack.name, subject: pack.subject, emoji: pack.emoji, colors: pack.colors, style: pack.style, custom: false })),
+      customPacks: ctx.services.customPacks?.listPlayable?.(user.id) ?? [],
+    });
+  });
+
+  router.get('/rooms/:code', ctx.limiter.middleware({ name: 'online-room-check', windowMs: 60_000, max: 60, by: 'ip', message: 'Has probado muchos códigos seguidos. Espera un poquito.' }), (req, res) => {
+    const info = hub()?.roomInfo(parseRoomCode(req.params.code)) ?? null;
+    if (!info) throw errors.notFound('No hay ninguna sala con ese código. Revisa que esté bien escrito.');
+    res.json({ room: info });
+  });
+
+  router.get('/history', ctx.auth.requireAuth, (req, res) => {
+    const limit = v.int(req.query.limit, 'límite', { field: 'limit', coerce: true, min: 1, max: HISTORY_MAX, default: 20 });
+    const before = v.int(req.query.before, 'antes de', { field: 'before', coerce: true, min: 1, default: Number.MAX_SAFE_INTEGER });
+    const matches = sql.history.all({ userId: req.user.id, before, limit }).map(historyEntry);
+    res.json({ matches, nextBefore: matches.length === limit ? matches.at(-1).id : null });
+  });
+
+  router.get('/presence', ctx.auth.requireAuth, (req, res) => {
+    res.json({ friends: ctx.services.presence.friendsOf(req.user.id) });
+  });
+
+  return { path: '/online', router };
+}

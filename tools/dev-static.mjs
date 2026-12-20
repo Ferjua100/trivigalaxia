@@ -3,8 +3,15 @@
 // Sirve public/ en /, shared/ en /shared y content/ en /content (solo lectura),
 // con los content-type correctos y fallback a index.html para rutas sin extensión.
 //
-//   node tools/dev-static.mjs [puerto] [--no-stubs]
+//   node tools/dev-static.mjs [puerto] [--no-stubs] [--strict-csp]
 //   PORT=4201 node tools/dev-static.mjs
+//
+//   http://localhost:4201/#/dev/kit              galería de componentes
+//   http://localhost:4201/#/dev/maqueta-inicio   maqueta del centro del juego
+//   http://localhost:4201/#/dev/maqueta-partida  maqueta de la pantalla de pregunta
+//   http://localhost:4201/dev/art.html           galería de arte
+//
+// --strict-csp quita 'unsafe-inline' de style-src (comprueba que nada depende de style="" ni de <style> generados).
 //
 // Extra de desarrollo: si se pide un módulo de vista que todavía no existe
 // (/js/views/<algo>.js) responde 200 con un módulo vacío marcado como «pendiente»,
@@ -20,6 +27,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const PORT = Number(args.find((a) => /^\d+$/.test(a)) ?? process.env.PORT ?? 4201);
 const STUBS = !args.includes('--no-stubs');
+const STRICT = args.includes('--strict-csp');
 
 const MOUNTS = [
   ['/shared/', path.join(ROOT, 'shared')],
@@ -48,7 +56,7 @@ const TYPES = {
 const CSP = [
   "default-src 'self'",
   "script-src 'self'",
-  "style-src 'self' 'unsafe-inline'",
+  STRICT ? "style-src 'self'" : "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
   "connect-src 'self' ws: wss:",
@@ -106,7 +114,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === '/api/me') {
       // «sin sesión» en modo maqueta (200 para no ensuciar la consola); el cliente puede simular un jugador (session.devMock)
-      return send(res, 200, { 'Content-Type': TYPES['.json'] }, JSON.stringify({ user: null, notices: [], devStatic: true, serverTime: Date.now() }));
+      return send(res, 200, { 'Content-Type': TYPES['.json'] }, JSON.stringify({ user: null, notices: {}, newDay: null, devStatic: true, serverTime: new Date().toISOString() }));
     }
     if (p.startsWith('/api/')) {
       return send(res, 503, { 'Content-Type': TYPES['.json'] }, JSON.stringify({ error: { code: 'no_server', message: 'El servidor del juego no está en marcha (modo maqueta).' } }));
@@ -131,6 +139,6 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`[dev-static] http://localhost:${PORT}  (public/ en /, shared/ en /shared)  kit: http://localhost:${PORT}/#/dev/kit`);
+  console.log(`[dev-static] http://localhost:${PORT}  (public/ en /, shared/ en /shared, content/ en /content)${STRICT ? '  [CSP estricta]' : ''}\n  kit:      http://localhost:${PORT}/#/dev/kit\n  maquetas: http://localhost:${PORT}/#/dev/maqueta-inicio · http://localhost:${PORT}/#/dev/maqueta-partida\n  arte:     http://localhost:${PORT}/dev/art.html`);
 });
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => server.close(() => process.exit(0)));

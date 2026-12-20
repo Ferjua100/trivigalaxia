@@ -5,7 +5,7 @@
 //   ScreenHeader({ title: 'Tienda', icon: '🛒', subtitle: 'Oferta del día', back: '/inicio', actions: [CoinCounter(...)] })
 //   const bar = TopBar({ name: 'AstroLuna', level: 7, xpRatio: .4, avatar: avatarEl('lumi'), coins: 320, gems: 12,
 //                        onProfile, onCoins, onGems });      bar.coins.setValue(400);  bar.setPlayer({ level: 8 });
-//   const nav = MainNav({ items: [{ id: 'inicio', label: 'Inicio', icon: icon('home'), href: '#/inicio' }, ...], active: 'inicio' });
+//   const nav = MainNav({ items: [{ id: 'inicio', label: 'Inicio', icon: icon('casa'), href: '#/inicio' }, ...], active: 'inicio' });
 //   nav.setActive('tienda');  nav.setBadge('misiones', 2);
 
 import { h, toNode } from '../core/dom.js';

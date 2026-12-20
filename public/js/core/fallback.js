@@ -55,7 +55,7 @@ export async function notFoundView(ctx) {
     title: '¡Ups! Aquí solo hay polvo de estrellas',
     text: 'Esta ruta se ha perdido por el espacio. Vamos a llevarte de vuelta a un lugar conocido.',
     actions: [
-      Button({ label: 'Ir al inicio', icon: '🚀', size: 'lg', attrs: { 'data-autofocus': '' }, onClick: () => ctx.navigate(home(), { replace: true, transition: 'hyperspace' }) }),
+      Button({ label: 'Ir al inicio', icon: 'aventura', size: 'lg', attrs: { 'data-autofocus': '' }, onClick: () => ctx.navigate(home(), { replace: true, transition: 'hyperspace' }) }),
       Button({ label: 'Volver atrás', variant: 'ghost', sound: 'back', onClick: () => ctx.back(home()) }),
     ],
   });
@@ -73,7 +73,7 @@ export async function errorView(error, ctx) {
     text: offline ? 'Comprueba la conexión a Internet y vuelve a intentarlo.' : 'No es culpa tuya. Prueba otra vez y, si sigue igual, avisa a una persona adulta.',
     extra: error?.message ? Panel({ variant: 'sunk', pad: 'sm', class: 'fallback__detail' }, h('code', String(error.code ? `${error.code}: ` : '') + String(error.message).slice(0, 240))) : null,
     actions: [
-      Button({ label: 'Reintentar', icon: '🔄', onClick: () => ctx.navigate(ctx.path, { force: true, replace: true, query: ctx.query }) }),
+      Button({ label: 'Reintentar', icon: 'recargar', onClick: () => ctx.navigate(ctx.path, { force: true, replace: true, query: ctx.query }) }),
       Button({ label: 'Ir al inicio', variant: 'ghost', onClick: () => ctx.navigate(home(), { replace: true }) }),
     ],
   });

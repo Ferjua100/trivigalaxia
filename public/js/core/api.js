@@ -7,7 +7,7 @@
 //   try { ... } catch (e) { if (e instanceof ApiError && e.code === 'not_enough_coins') ... ; toast(e.message) }
 //
 // Eventos en window:
-//   'tg:unauthorized'  → una petición devolvió 401 (la app vuelve a la portada)
+//   'tg:unauthorized'  → una petición devolvió 401 con code 'unauthorized' (la app vuelve a la portada)
 //   'tg:offline' / 'tg:online' → se perdió / recuperó la conexión (store.online también cambia)
 //   'tg:rate-limited'  → 429 (detail: { retryAfter })
 
@@ -25,6 +25,8 @@ const MESSAGES = {
   not_found: 'No hemos encontrado lo que buscabas.',
   validation: 'Hay algo que no está bien escrito. Revísalo.',
   rate_limited: '¡Vas muy rápido! Espera un momentito.',
+  payload_too_large: 'Eso es demasiado grande para enviarlo.',
+  conflict: 'Eso ya no se puede hacer. Actualiza y prueba otra vez.',
   server: 'Algo ha fallado en la nave nodriza. Inténtalo de nuevo.',
   bad_response: 'El servidor ha contestado algo raro. Inténtalo de nuevo.',
 };
@@ -36,7 +38,7 @@ export class ApiError extends Error {
     this.name = 'ApiError';
     this.status = status;       // código HTTP (0 = sin respuesta)
     this.code = code;           // 'unauthorized', 'validation', 'not_enough_coins', 'network', 'timeout'...
-    this.details = details;     // resto del objeto error del servidor (p. ej. campos inválidos)
+    this.details = details;     // `details` del servidor o null: { field } en validation, { retryAfterSeconds } en rate_limited
     this.path = path;
   }
   /** Fallo de red o de tiempo: tiene sentido ofrecer «Reintentar». */
@@ -104,11 +106,11 @@ async function once(method, url, { body, signal, timeout, headers }) {
     if (res.ok) return data ?? {};
     const errObj = data && typeof data === 'object' ? (data.error ?? data) : null;
     const code = (errObj && typeof errObj.code === 'string' && errObj.code)
-      || ({ 400: 'validation', 401: 'unauthorized', 403: 'forbidden', 404: 'not_found', 409: 'conflict', 413: 'validation', 429: 'rate_limited' }[res.status])
+      || ({ 400: 'validation', 401: 'unauthorized', 403: 'forbidden', 404: 'not_found', 409: 'conflict', 413: 'payload_too_large', 429: 'rate_limited' }[res.status])
       || 'server';
     const message = (errObj && typeof errObj.message === 'string' && errObj.message) || MESSAGES[code] || MESSAGES.server;
-    const error = new ApiError({ status: res.status, code, message, details: errObj, path: url });
-    if (res.status === 429) error.retryAfter = Number(res.headers.get('retry-after')) || null;
+    const error = new ApiError({ status: res.status, code, message, details: (errObj && typeof errObj.details === 'object' && errObj.details) || null, path: url });
+    if (res.status === 429) error.retryAfter = Number(res.headers.get('retry-after')) || Number(error.details?.retryAfterSeconds) || null;
     throw error;
   } finally {
     clearTimeout(timer);
@@ -139,7 +141,8 @@ export async function request(method, path, opts = {}) {
         continue;
       }
       if (err.code === 'network' && (typeof navigator === 'undefined' || navigator.onLine === false || idempotent)) setOnline(false);
-      if (err.status === 401 && !opts.silent401) window.dispatchEvent(new CustomEvent('tg:unauthorized', { detail: { path: url } }));
+      // solo «hace falta sesión»: un 401 de contraseña incorrecta (invalid_credentials) NO es sesión caducada
+      if (err.status === 401 && err.code === 'unauthorized' && !opts.silent401) window.dispatchEvent(new CustomEvent('tg:unauthorized', { detail: { path: url } }));
       if (err.status === 429) window.dispatchEvent(new CustomEvent('tg:rate-limited', { detail: { retryAfter: err.retryAfter } }));
       throw err;
     }

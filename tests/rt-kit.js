@@ -1,0 +1,146 @@
+// Utilidades de los tests del juego online (tests/**/rt-*.test.js): servidor con temporizadores
+// acelerados, jugadores con su WebSocket ya abierto y esperas por fase de sala.
+import assert from 'node:assert/strict';
+import { startTestServer, correctAnswerFor, wrongAnswerFor } from './helpers.js';
+
+/** Duraciones cómodas para tests: fases cortas, pero con margen para que varios clientes contesten. */
+export const FAST_TIMINGS = Object.freeze({
+  secondMs: 40,            // una pregunta de 10 «segundos» dura 400 ms
+  countdownMs: 30,
+  quickCountdownMs: 30,
+  revealMs: 60,
+  scoreboardMs: 30,
+  answerGraceMs: 20,
+  freezeMs: 300,
+  matchmakingWaitMs: 80,
+  reconnectGraceMs: 400,
+  disconnectHoldMs: 30,
+  classHostGraceMs: 400,
+  botMinAnswerMs: 10,
+  inviteTtlMs: 500,
+});
+
+/**
+ * Servidor de pruebas con el módulo de tiempo real cargado y los tiempos acelerados.
+ * @param {{ timings?: object } & Parameters<typeof startTestServer>[0]} [opts]
+ */
+export async function startOnlineServer({ timings = {}, ...opts } = {}) {
+  const srv = await startTestServer(opts);
+  assert.deepEqual(srv.ctx.loader.errors, [], 'todos los módulos deben cargar');
+  const online = srv.services.online;
+  online.setTimings({ ...FAST_TIMINGS, ...timings });
+
+  /** Registra un jugador y le abre el WebSocket (ya ha recibido hello y session). */
+  async function player(overrides = {}) {
+    const account = await srv.registerUser(overrides);
+    const ws = await srv.connectWs({ client: account.client });
+    await ws.waitFor('hello');
+    const session = await ws.waitFor('session');
+    return { ...account, ws, session };
+  }
+
+  /** Invitado del modo clase con el WebSocket abierto. */
+  async function guest(token = true) {
+    const ws = await srv.connectWs({ guest: token });
+    const hello = await ws.waitFor('hello');
+    const session = await ws.waitFor('session');
+    return { ws, hello, session, token: hello.guest.token };
+  }
+
+  /** Hace amigos a dos jugadores escribiendo directamente en la tabla de la base. */
+  function befriend(a, b) {
+    const [low, high] = a.id < b.id ? [a.id, b.id] : [b.id, a.id];
+    srv.db.prepare("INSERT INTO friends (user_a, user_b, requested_by, status, created_at, accepted_at) VALUES (?, ?, ?, 'accepted', ?, ?)")
+      .run(low, high, a.id, Date.now(), Date.now());
+  }
+
+  return { ...srv, online, player, guest, befriend };
+}
+
+/** Espera la siguiente instantánea de sala que cumpla `where(room, you, msg)`. */
+export function waitRoom(ws, where = () => true, timeout = 4000) {
+  return ws.waitFor('room', { timeout, where: (msg) => where(msg.room, msg.you, msg) });
+}
+
+/** Espera la instantánea de una fase (y, opcionalmente, de una pregunta concreta). */
+export function waitPhase(ws, phase, index = null, timeout = 4000) {
+  return waitRoom(ws, (room) => room.phase === phase && (index === null || room.round?.index === index), timeout);
+}
+
+/** Espera un error del servidor con ese código. */
+export function waitError(ws, code, timeout = 3000) {
+  return ws.waitFor('error', { timeout, where: (msg) => msg.code === code });
+}
+
+/** Envía la respuesta correcta (o una incorrecta) a la pregunta de una instantánea. */
+export function answer(ws, snapshot, correct = true) {
+  const { question, index } = snapshot.room.round;
+  ws.send({ t: 'answer', index, answer: correct ? correctAnswerFor(question) : wrongAnswerFor(question) });
+}
+
+/** Crea una sala privada con `host` y mete a `others`. Devuelve el código. */
+export async function privateRoom(host, others = [], config = {}) {
+  host.ws.send({ t: 'room_create', mode: 'private', config });
+  const { room } = await waitRoom(host.ws, (r) => r.phase === 'lobby');
+  for (const other of others) {
+    other.ws.send({ t: 'room_join', code: room.code });
+    await waitRoom(other.ws, (r) => r.code === room.code);
+  }
+  return room.code;
+}
+
+/** Todos los jugadores (menos el anfitrión) se marcan listos y el anfitrión empieza. */
+export async function readyAndStart(host, others = []) {
+  for (const other of others) other.ws.send({ t: 'room_ready', ready: true });
+  if (others.length) await waitRoom(host.ws, (room) => room.players.filter((p) => p.ready).length === others.length);
+  host.ws.send({ t: 'room_start' });
+}
+
+/**
+ * Juega una partida entera: en cada pregunta cada jugador contesta según `plan(index, playerIndex)`
+ * (true = acierta, false = falla, null = no contesta). Devuelve la instantánea final de cada uno.
+ */
+export async function playMatch(players, plan = () => true, from = 0) {
+  const nextStep = (index) => (room) => room.phase === 'finished' || (room.phase === 'question' && room.round.index === index);
+  for (let index = from; ; index++) {
+    const snapshots = await Promise.all(players.map((p) => waitRoom(p.ws, nextStep(index))));
+    if (snapshots[0].room.phase === 'finished') return snapshots;
+    snapshots.forEach((snapshot, i) => {
+      const choice = plan(index, i);
+      if (choice !== null) answer(players[i].ws, snapshot, choice);
+    });
+  }
+}
+
+/**
+ * Comprueba que, hasta la revelación de cada pregunta, ningún mensaje recibido contiene la solución,
+ * la explicación ni lo que contestaron los demás.
+ * @param {object[]} messages todo lo recibido por un cliente
+ * @param {string|null} myId   id de jugador del cliente (para permitirle ver SU propia respuesta)
+ */
+export function assertNoLeaks(messages, myId = null) {
+  for (const msg of messages) {
+    if (msg.t !== 'room') continue;
+    const { room, you } = msg;
+    const text = JSON.stringify(msg);
+    if (room.phase === 'lobby' || room.phase === 'countdown') {
+      assert.equal(room.round, null, 'antes de la primera pregunta no hay ronda');
+    }
+    if (room.phase === 'question') {
+      assert.equal(room.round.reveal, undefined, 'la revelación no viaja con la pregunta abierta');
+      assert.ok(!text.includes('Explicación'), 'la explicación no viaja antes de la revelación');
+      assert.ok(!/"(correctAnswer|correct|key|a|x|order)":/.test(text), `la instantánea de pregunta no lleva claves de corrección: ${text.slice(0, 300)}`);
+      for (const p of room.players) {
+        assert.deepEqual(Object.keys(p).filter((k) => /answer$|points|ms$/i.test(k) && k !== 'lastPoints'), [], 'los jugadores no llevan su respuesta');
+      }
+      assert.deepEqual(Object.keys(room.round).sort(), ['answeredCount', 'durationMs', 'endsAt', 'index', 'isLast', 'playerCount', 'question', 'startedAt', 'total']);
+      assert.deepEqual(Object.keys(room.round.question).sort(), ['d', 'id', 'options', 'packId', 'q', 't']);
+      if (you.role === 'player' && !you.answered) assert.equal(you.answer, null);
+    }
+    if (myId && you.role === 'player') assert.equal(you.id, myId);
+  }
+  // Los avisos de «ha contestado» solo dicen QUIÉN, nunca QUÉ.
+  for (const msg of messages.filter((m) => m.t === 'answered')) {
+    assert.deepEqual(Object.keys(msg).sort(), ['answeredCount', 'index', 'playerCount', 'playerId', 't']);
+  }
+}

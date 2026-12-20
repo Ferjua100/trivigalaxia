@@ -1,0 +1,98 @@
+// Paquetes propios: CRUD, preguntas, importar/exportar JSON y CSV, duplicar. Lógica en services/customPacks.js.
+// La validación fina de textos y preguntas la hace el servicio (services/custom/validate.js).
+import express, { Router } from 'express';
+import { v } from '../lib/validate.js';
+
+const WRITE_LIMIT = { windowMs: 60_000, max: 120 };       // altas/cambios de preguntas por usuario y minuto
+const IMPORT_LIMIT = { windowMs: 600_000, max: 40 };      // importaciones por usuario cada 10 minutos
+// Un paquete de 200 preguntas largas no cabe en los 100 kB del JSON normal: el archivo se puede enviar
+// tal cual como texto (text/plain o text/csv) y las opciones en la query.
+const RAW_FILE_LIMIT = '512kb';
+const FORMATS = ['json', 'csv'];
+
+export default function register(ctx) {
+  const router = Router();
+  const service = () => ctx.services.customPacks;
+  router.use(ctx.auth.requireAuth);
+
+  const packId = (req) => v.id(req.params.id, 'paquete', { field: 'id' });
+  const questionId = (req) => v.id(req.params.questionId, 'pregunta', { field: 'questionId' });
+  const limitWrites = (req, res, next) => { ctx.limiter.consume('custom-write', req.user.id, WRITE_LIMIT); next(); };
+  const limitImports = (req, res, next) => { ctx.limiter.consume('custom-import', req.user.id, IMPORT_LIMIT); next(); };
+  const rawFile = express.text({ type: ['text/plain', 'text/csv'], limit: RAW_FILE_LIMIT });
+
+  /** Opciones de importación: del cuerpo JSON { format, data, ... } o, si el archivo viene como texto, de la query. */
+  function importOptions(req) {
+    const raw = typeof req.body === 'string';
+    const source = raw ? req.query : v.object(req.body);
+    const flag = (value, name) => v.boolean(value, name, { default: false, coerce: raw, field: name });
+    return {
+      format: v.oneOf(source.format, 'formato', FORMATS, { field: 'format' }),
+      mode: v.oneOf(source.mode, 'modo', ['append', 'replace'], { default: 'append', field: 'mode' }),
+      onlyValid: flag(source.onlyValid, 'onlyValid'),
+      dryRun: flag(source.dryRun, 'dryRun'),
+      data: raw ? req.body : source.data,
+    };
+  }
+
+  router.get('/', (req, res) => {
+    res.json({ packs: service().list(req.user.id), ...service().options() });
+  });
+
+  router.post('/', limitWrites, (req, res) => {
+    res.json({ pack: service().create(req.user.id, v.object(req.body)) });
+  });
+
+  // Crea un paquete nuevo a partir de un JSON exportado (va antes de '/:id' para que no se confunda).
+  router.post('/import', limitImports, rawFile, (req, res) => {
+    const raw = typeof req.body === 'string';
+    const body = raw ? {} : v.object(req.body);
+    const onlyValid = v.boolean(raw ? req.query.onlyValid : body.onlyValid, 'onlyValid', { default: false, coerce: raw });
+    res.json(service().createFromExport(req.user.id, raw ? req.body : body.data, { onlyValid }));
+  });
+
+  router.get('/:id', (req, res) => {
+    res.json({ pack: service().get(req.user.id, packId(req)) });
+  });
+
+  router.patch('/:id', limitWrites, (req, res) => {
+    res.json({ pack: service().update(req.user.id, packId(req), v.object(req.body)) });
+  });
+
+  router.delete('/:id', (req, res) => {
+    res.json(service().remove(req.user.id, packId(req)));
+  });
+
+  router.post('/:id/duplicate', limitWrites, (req, res) => {
+    res.json({ pack: service().duplicate(req.user.id, packId(req)) });
+  });
+
+  router.post('/:id/questions', limitWrites, (req, res) => {
+    res.json(service().addQuestion(req.user.id, packId(req), v.object(req.body)));
+  });
+
+  router.post('/:id/questions/reorder', limitWrites, (req, res) => {
+    const order = v.array(v.object(req.body).order, 'orden', { max: service().LIMITS.maxQuestions, field: 'order', of: (id, name) => v.int(id, name, { min: 1, field: 'order' }) });
+    res.json({ pack: service().reorder(req.user.id, packId(req), order) });
+  });
+
+  router.put('/:id/questions/:questionId', limitWrites, (req, res) => {
+    res.json(service().updateQuestion(req.user.id, packId(req), questionId(req), v.object(req.body)));
+  });
+
+  router.delete('/:id/questions/:questionId', (req, res) => {
+    res.json(service().removeQuestion(req.user.id, packId(req), questionId(req)));
+  });
+
+  router.post('/:id/import', limitImports, rawFile, (req, res) => {
+    res.json(service().importQuestions(req.user.id, packId(req), importOptions(req)));
+  });
+
+  router.get('/:id/export', (req, res) => {
+    const format = v.oneOf(req.query.format, 'formato', FORMATS, { default: 'json', field: 'format' });
+    const file = service().exportPack(req.user.id, packId(req), format);
+    res.set({ 'Content-Type': file.contentType, 'Content-Disposition': `attachment; filename="${file.filename}"` }).send(file.body);
+  });
+
+  return { path: '/custom-packs', router };
+}

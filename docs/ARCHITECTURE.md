@@ -82,6 +82,7 @@ Cada clave se toma de `options` de `createServer` → variable de entorno → va
 | `WS_HEARTBEAT_MS` | `30000` | |
 | `WS_MAX_PAYLOAD` | `16384` | bytes por mensaje WebSocket |
 | `EXTRA_DIRS` | `{}` | solo `options`: `{ services, routes, realtime }` carpetas adicionales de módulos (tests) |
+| `CORE_ONLY` | `false` | solo `options`: `true` carga únicamente los servicios centrales y las rutas de la base (más `EXTRA_DIRS`). Lo usan los tests de la base con `startCoreTestServer` / `createCoreTestContext` de `tests/helpers.js`, porque comprueban recompensas y avisos exactos y los oyentes de las demás áreas (logros, misiones...) los alterarían |
 
 `options.now` (función que devuelve ms) y `options.log` también se admiten en `createServer`.
 
@@ -709,3 +710,32 @@ enunciado termina en «es verdadera.» o «es falsa.». Con una pregunta **públ
 Para otro contenido: `startTestServer({ packs: [{ id: 'uno', unlock: { type: 'free' } }, ...] })`.
 Cada definición admite además `questions` (array propio), `missing: true` (en el manifiesto pero
 sin archivo), `raw: '...'` (contenido literal, para JSON roto) y `manifest: {...}`.
+
+---
+
+## 13. Servicios de economía y metajuego (para otros módulos del servidor)
+
+<!-- área: economía/meta -->
+
+No son servicios centrales: se cargan después de ellos, así que **comprueba que existen**
+(`ctx.services.friends?.…`) y úsalos dentro de los manejadores, no al cargar tu módulo. Todos
+tienen JSDoc en su archivo. La API HTTP está en `docs/API.md` §5–9 y §12.3–15.
+
+| Servicio | Lo que otros módulos pueden necesitar |
+|---|---|
+| `friends` | `areFriends(a, b)`, `friendIds(userId)`, `relation(a, b)`, `countFriends(userId)`, `isOnline(userId)`. **Presencia**: `setPresenceProvider(fn(userId) → boolean)` (si nadie lo registra se usa `ctx.gateway.isUserOnline`). **Cambios**: `onChange(fn({ type: 'request'\|'accepted'\|'cancelled'\|'removed', fromUserId, toUserId }))`, llamado tras confirmar la transacción. Además envía por WebSocket `{ t: 'friends_update', reason, user }` al otro jugador |
+| `achievements` | Escucha el bus y concede **solo** los logros (paga la recompensa y llama a `progression.checkUnlocks`); lo conseguido vuelve en el `rewards` de quien emitió el evento. `track(userId, trigger, by = 1)` para contadores propios de los logros (`'wheel'`, `'daily_rewards'`, `'missions'`, `'mission_sets'`). `summary(userId)`, `featured(userId, limit)`, `countNew(userId)` |
+| `missions` | Avanzan solas con los eventos del bus; `list(userId)`, `claim(userId, missionId)`, `claimAll(userId)`, `countClaimable(userId)`. Una misión recién completada vuelve en `rewards.missions[]` del evento |
+| `chests` | `open(userId, chestId)` (emite `chest_opened { chestId: <tipo>, type: <tipo> }`), `listPending(userId)` |
+| `shop` | `catalog(user)`, `buy(userId, { kind, id, qty })` (emite `purchase { kind, id, currency, price, qty }`; `price` es el total cobrado), `dailyOffer(day?)` |
+| `daily` | `state(user)`, `claim(userId)`, `spin(userId)` |
+| `leaderboards` | `get(user, type, { scope, day })`, `overview(user, { scope })`. Lee `users`, `leaderboard_weekly` (la escribe `activity.recordGame`) y `daily_challenge_scores` |
+| `stats`, `profile` | `stats.forUser(user)`, `stats.summary(userId)`, `profile.get(viewer, username)` |
+
+Cómo interpretan los eventos las misiones y los logros (por si emites alguno):
+
+- `answer`: «rápida» = `correct` y `ms` ≤ 5000; «difícil» = `difficulty` 3; el combo sale de `streak`.
+- `game_end`: `perfect`, `won`, `online`, `mode`, `packIds`, `score`, `correct` y `maxStreak` se usan tal cual.
+- `adventure_level`: las misiones cuentan niveles con `passed` y suman las `stars` de cada nivel superado (repetir un nivel también cuenta); los logros de Campaña no usan los datos del evento: leen `adventure_progress`, que debe estar escrita **antes** de emitir.
+- `review_done`: `cleared` es un **número** (preguntas que han salido de la lista de repaso).
+- `survival_end` / `timeattack_end`: `correct` de esa partida (se guarda el máximo).

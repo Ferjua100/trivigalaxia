@@ -24,7 +24,7 @@ function row(e, o) {
     h('span', { class: ['lboard__rank', { 'lboard__rank--medal': medal }], aria: { label: `Puesto ${e.rank}` } }, e.rank != null ? String(e.rank) : '–'),
     h('span.lboard__avatar', avatarOrPh(e)),
     h('span.lboard__who',
-      h('span.lboard__name', h('span', e.name ?? ''), e.bot ? h('span.emoji', { title: 'Bot', aria: { label: 'bot' } }, '🤖') : null, e.isMe && o.meTag !== false ? h('span.chip', 'Tú') : null),
+      h('span.lboard__name', h('span', e.name ?? ''), e.bot ? h('span.lboard__bot', { title: 'Bot', role: 'img', aria: { label: 'bot' } }, iconNode('bot')) : null, e.isMe && o.meTag !== false ? h('span.chip', 'Tú') : null),
       e.sub ? h('span.lboard__sub', e.sub) : null),
     h('span.lboard__score', o.scoreIcon ? iconNode(o.scoreIcon) : null, h('span', fmtNumber(e.score ?? 0)),
       e.delta ? h('span', { class: ['lboard__delta', e.delta > 0 ? 'is-up' : 'is-down'], aria: { label: e.delta > 0 ? `sube ${e.delta}` : `baja ${-e.delta}` } }, e.delta > 0 ? `▲${e.delta}` : `▼${-e.delta}`) : null));
@@ -53,7 +53,7 @@ export function Leaderboard(o = {}) {
   let prevRanks = new Map();
   el.setEntries = (entries = [], me = o.me) => {
     const sorted = [...entries].sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9));
-    if (!sorted.length) { el.replaceChildren(o.empty ?? EmptyState({ art: '🏆', title: 'Aún no hay nadie aquí', text: '¡Juega una partida y sé el primero!' })); return el; }
+    if (!sorted.length) { el.replaceChildren(o.empty ?? EmptyState({ kind: 'ranking', title: 'Aún no hay nadie aquí', text: '¡Juega una partida y sé el primero!' })); return el; }
     const usePodium = o.podium && sorted.length >= 3;
     const rest = usePodium ? sorted.slice(3) : sorted;
     const list = h('ol.lboard', { aria: { label: o.label ?? 'Clasificación' } }, rest.map((e) => {

@@ -346,3 +346,18 @@ export async function createTestContext({ packs = DEFAULT_TEST_PACKS, config = {
 
   return { ...clock, ctx, services: ctx.services, db: ctx.db, config: ctx.config, root, createUser, close };
 }
+
+// ───────────────────────── solo la base ─────────────────────────
+// Los tests de la base comprueban recompensas y avisos exactos, así que no pueden tener cargados los
+// oyentes de las demás áreas (logros, misiones...). Estas variantes arrancan con CORE_ONLY: solo
+// los servicios centrales y las rutas de la base (más EXTRA_DIRS).
+
+/** Como startTestServer, pero sin los módulos de las demás áreas. */
+export function startCoreTestServer(opts = {}) {
+  return startTestServer({ ...opts, config: { CORE_ONLY: true, ...opts.config } });
+}
+
+/** Como createTestContext, pero sin los servicios de las demás áreas. */
+export function createCoreTestContext(opts = {}) {
+  return createTestContext({ ...opts, config: { CORE_ONLY: true, ...opts.config } });
+}

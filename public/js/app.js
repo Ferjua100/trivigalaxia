@@ -2,6 +2,7 @@
 // Orden: ajustes → tema → fondo estelar → rutas → sesión → router → cromo/música por ruta → service worker.
 
 import { h } from './core/dom.js';
+import { artIcon } from './ui/glyphs.js';
 import { store, prefs } from './core/store.js';
 import { api } from './core/api.js';
 import { ws } from './core/ws.js';
@@ -67,11 +68,17 @@ function applyMusic(name) {
 }
 audio.onUnlock(() => { if (wantedMusic && music.current !== wantedMusic) music.play(wantedMusic, { fade: 1.6 }); });
 
+// anuncio discreto para lectores de pantalla en cada cambio de pantalla
+const announcer = h('div.sr-only', { id: 'route-announcer', role: 'status', aria: { live: 'polite', atomic: 'true' } });
+document.body.appendChild(announcer);
+
 router.onChange((info) => {
   closeAllModals();
   chrome.apply(info.route);
   document.documentElement.dataset.route = info.name ?? '';
   applyMusic(info.route.music);
+  announcer.textContent = '';
+  setTimeout(() => { announcer.textContent = document.title.replace(/ · TriviGalaxia$/, ''); }, 120);
 });
 
 // la sesión caducó (cualquier 401 de la API): a la portada, sin dramas
@@ -95,7 +102,7 @@ store.subscribe('me', (me, prev) => {
 let netBanner = null;
 function showOffline(off) {
   if (off && !netBanner) {
-    netBanner = h('div.net-banner', { role: 'status' }, h('span.emoji', { aria: { hidden: 'true' } }, '📡'), 'Sin conexión. Reintentando…');
+    netBanner = h('div.net-banner', { role: 'status' }, artIcon('sin-conexion'), 'Sin conexión. Reintentando…');
     document.body.appendChild(netBanner);
   } else if (!off && netBanner) {
     netBanner.remove(); netBanner = null;
@@ -116,6 +123,8 @@ async function setupServiceWorker() {
     const regs = await navigator.serviceWorker.getRegistrations();
     await Promise.all(regs.map((r) => r.unregister()));
     if (window.caches) for (const n of await caches.keys()) await caches.delete(n);
+    // la página actual seguía controlada por el SW viejo: una recarga y queda limpia de verdad
+    if (navigator.serviceWorker.controller) location.reload();
     return;
   }
   try {

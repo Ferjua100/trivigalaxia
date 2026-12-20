@@ -87,7 +87,13 @@
   background: linear-gradient(180deg, var(--surface-2), var(--surface)); border: 2px solid var(--line-strong); box-shadow: var(--sh-3);
 }
 .kit-game__hud { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
-@media (max-width: 40rem) { .kit-game { padding: var(--sp-3); } }
+@media (max-width: 40rem) {
+  .kit-game { padding: var(--sp-3); }
+  /* móvil: vidas + racha + reloj arriba; comodines en su propia fila */
+  .kit-game__hud > .timer-ring { order: 1; }
+  .kit-game__hud::after { content: ''; flex-basis: 100%; order: 2; }
+  .kit-game__hud > .powerup { order: 3; }
+}
 
 .kit-device { border-radius: var(--r-lg); overflow: hidden; border: 2px solid var(--line-strong); background: linear-gradient(180deg, var(--bg-mid), var(--bg-deep)); box-shadow: var(--sh-2); }
 .kit-device__body { min-height: 7rem; display: grid; place-items: center; }
@@ -102,3 +108,21 @@
 .kit-fx > .btn { width: 100%; }
 .kit-foot { text-align: center; color: var(--text-mute); font-size: var(--fs-sm); padding: var(--sp-5) 0; }
 .kit-foot a { color: var(--accent); }
+
+/* sección de arte */
+.kit-lumi { display: grid; grid-template-columns: minmax(0, 22rem) 1fr; gap: var(--sp-5); align-items: center; width: 100%; }
+.kit-lumi__stage { display: flex; justify-content: flex-start; padding-left: var(--sp-4); min-height: 12rem; align-items: center; }
+@media (max-width: 52rem) { .kit-lumi { grid-template-columns: 1fr; } .kit-lumi__stage { justify-content: center; padding-left: 0; padding-right: 9rem; } }
+.kit-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr)); gap: .5rem; width: 100%; }
+.kit-icon { display: flex; flex-direction: column; align-items: center; gap: .25rem; padding: .55rem .2rem .4rem; border-radius: var(--r-sm); background: var(--surface-sunk); font-size: 1.5rem; min-width: 0; }
+.kit-icon small { font: 700 .62rem/1.1 var(--font-body); color: var(--text-dim); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* piezas de pantalla */
+.kit-modes { display: grid; grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr)); gap: 2rem 1rem; width: 100%; padding-top: 1.2rem; }
+.kit-stage { width: 100%; }
+.kit-stage .stage__body { display: flex; flex-direction: column; gap: .6rem; align-items: flex-start; padding-right: min(40%, 16rem); min-height: 13rem; justify-content: center; }
+.kit-stage__planet { position: absolute; right: -3rem; top: -2.5rem; width: 19rem; }
+.kit-stage__planet > svg { display: block; width: 100%; height: auto; }
+.kit-hud { width: 100%; border-radius: var(--r-lg); overflow: visible; padding-bottom: 2.4rem; }
+.kit-hud .ghud { border-radius: var(--r-lg); border: 2px solid var(--line); }
+@media (max-width: 40rem) { .kit-stage .stage__body { padding-right: 0; padding-top: 6.5rem; } .kit-stage__planet { width: 12rem; right: -2.5rem; top: -3rem; } }

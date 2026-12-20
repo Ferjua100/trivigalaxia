@@ -1,0 +1,165 @@
+// Juego online en tiempo real: registra en la pasarela todos los mensajes del protocolo
+// (docs/API.md §20.2) y los traduce a operaciones del hub (server/realtime/lib/). Aquí solo hay
+// validación de la entrada y respuesta al cliente; las reglas están en lib/.
+//
+// El hub queda en ctx.services.online para las rutas REST (/api/online) y para los tests:
+//   srv.services.online.setTimings({ scale: 0.01 })   // acelerar los temporizadores
+//   srv.services.online.stats()                       // { rooms, players, queue, timers... }
+import { EMOTES, QUICK_PHRASES } from '../../shared/constants.js';
+import { errors } from '../lib/errors.js';
+import { v } from '../lib/validate.js';
+import { createHub } from './lib/hub.js';
+import { ONLINE_RULES, parseRoomCode, rtError } from './lib/config.js';
+
+// Límites de frecuencia por identidad (además del límite general de mensajes de la pasarela).
+const RATES = Object.freeze({
+  create: { windowMs: 60_000, max: 10 },
+  join: { windowMs: 60_000, max: 20 },
+  queue: { windowMs: 60_000, max: 20 },
+  invite: { windowMs: 60_000, max: 12 },
+  emote: { windowMs: 10_000, max: 5 },
+});
+
+const EMOTE_KINDS = Object.freeze({ emote: EMOTES, phrase: QUICK_PHRASES });
+
+export default function register(ctx) {
+  const { gateway } = ctx;
+  if (ctx.services.online) throw new Error('El servicio «online» ya existe');
+  const hub = createHub(ctx);
+  ctx.services.online = hub;
+  ctx.registry.onClose(() => hub.close());
+
+  const limit = (conn, name, message) => ctx.limiter.consume(`rt-${name}`, conn.key, RATES[name], message);
+  const playerSeat = (conn) => {
+    const seat = hub.seatOf(conn);
+    if (seat.member.role !== 'player') throw rtError('not_player', 'El profesor no juega: solo dirige la partida.', 403);
+    return seat;
+  };
+  /** Asiento del anfitrión, o error: en Batalla rápida no manda nadie. */
+  const hostSeat = (conn) => hub.hostSeatOf(conn);
+  const questionIndex = (msg) => v.int(msg.index, 'pregunta', { field: 'index', min: 0, max: 1000 });
+
+  gateway.onConnect((conn) => hub.connected(conn));
+  gateway.onDisconnect((conn) => hub.disconnected(conn));
+
+  // ───────── sesión y presencia ─────────
+
+  gateway.on('session_get', (conn) => conn.send(hub.sessionFor(conn)), { guests: true });
+
+  gateway.on('presence_get', (conn) => conn.send({ t: 'presence_list', now: ctx.now(), friends: ctx.services.presence.friendsOf(conn.userId) }));
+
+  // ───────── batalla rápida ─────────
+
+  gateway.on('queue_join', (conn) => {
+    limit(conn, 'queue');
+    hub.matchmaking.join(conn);
+  });
+
+  gateway.on('queue_leave', (conn) => {
+    if (!hub.matchmaking.leave(conn.key)) conn.send({ t: 'queue', now: ctx.now(), status: 'left', reason: 'left' });
+  });
+
+  // ───────── salas ─────────
+
+  gateway.on('room_create', (conn, msg) => {
+    limit(conn, 'create', 'Has creado muchas salas seguidas. Espera un poquito.');
+    const mode = v.oneOf(msg.mode, 'modo', ['private', 'class'], { field: 'mode' });
+    hub.createHostedRoom(conn, mode, msg.config);
+  });
+
+  gateway.on('room_join', (conn, msg) => {
+    limit(conn, 'join', 'Has probado muchos códigos seguidos. Espera un poquito.');
+    hub.joinRoom(conn, parseRoomCode(msg.code), { name: msg.name });
+  }, { guests: true });
+
+  gateway.on('room_resume', (conn) => { hub.resume(conn); }, { guests: true });
+
+  gateway.on('room_leave', (conn) => {
+    const seat = hub.seatOfKey(conn.key);
+    if (!seat) throw rtError('not_in_room', 'No estás en ninguna sala.', 409);
+    // Salir desde otra pestaña también vale: el asiento es de la identidad, no de la conexión.
+    if (seat.member.conn !== conn) conn.send({ t: 'room_left', code: seat.room.code, reason: 'left' });
+    hub.leave(seat.room, seat.member, 'left');
+  }, { guests: true });
+
+  gateway.on('room_config', (conn, msg) => {
+    const { room, member } = hostSeat(conn);
+    hub.engine.configure(room, member.userId, msg.config);
+  });
+
+  gateway.on('room_ready', (conn, msg) => {
+    const { room, member } = playerSeat(conn);
+    hub.engine.setReady(room, member, v.boolean(msg.ready, 'listo', { field: 'ready', default: true }));
+  }, { guests: true });
+
+  gateway.on('room_start', (conn, msg) => {
+    const { room } = hostSeat(conn);
+    hub.engine.start(room, { force: v.boolean(msg.force, 'forzar', { field: 'force', default: false }) });
+  });
+
+  gateway.on('room_again', (conn) => {
+    const { room } = hostSeat(conn);
+    hub.engine.again(room);
+  });
+
+  gateway.on('room_kick', (conn, msg) => {
+    const { room } = hostSeat(conn);
+    hub.kick(room, v.string(msg.playerId, 'jugador', { field: 'playerId', min: 2, max: 8 }));
+  });
+
+  gateway.on('room_host', (conn, msg) => {
+    const { room } = hostSeat(conn);
+    if (room.mode !== 'private') throw rtError('wrong_phase', 'El mando solo se puede pasar en una sala privada.');
+    const target = room.players.get(v.string(msg.playerId, 'jugador', { field: 'playerId', min: 2, max: 8 }));
+    if (!target || target.left || target.isBot || !target.connected) throw errors.notFound('Ese jugador no está conectado en la sala.');
+    hub.transferHost(room, target);
+    hub.broadcastRoom(room);
+  });
+
+  // ───────── partida ─────────
+
+  gateway.on('answer', (conn, msg) => {
+    const { room, member } = playerSeat(conn);
+    const answer = typeof msg.answer === 'boolean' ? msg.answer : v.int(msg.answer, 'respuesta', { field: 'answer', min: 0, max: 3 });
+    const ack = hub.engine.submitAnswer(room, member, questionIndex(msg), answer);
+    conn.send({ t: 'answer_ack', ...ack, answer });
+    hub.engine.afterRosterChange(room);
+  }, { guests: true });
+
+  gateway.on('powerup', (conn, msg) => {
+    const { room, member } = playerSeat(conn);
+    const id = v.oneOf(msg.id, 'comodín', ONLINE_RULES.powerups, { field: 'id' });
+    conn.send(hub.engine.usePowerup(room, member, questionIndex(msg), id));
+  });
+
+  gateway.on('emote', (conn, msg) => {
+    const { room, member } = playerSeat(conn);
+    const kind = v.oneOf(msg.kind ?? 'emote', 'tipo', Object.keys(EMOTE_KINDS), { field: 'kind' });
+    const i = v.int(msg.i, 'emote', { field: 'i', min: 0, max: EMOTE_KINDS[kind].length - 1 });
+    if (!room.config.emotes) throw rtError('emotes_off', 'En esta sala no se pueden enviar emotes.', 403);
+    limit(conn, 'emote', '¡Cuántos emotes! Espera un momento.');
+    hub.broadcast(room, { t: 'emote', playerId: member.id, kind, i });
+  }, { guests: true });
+
+  // ───────── controles del profesor (modo clase) ─────────
+
+  gateway.on('host_next', (conn) => hub.engine.next(hostSeat(conn).room));
+  gateway.on('host_pause', (conn) => hub.engine.hostPause(hostSeat(conn).room));
+  gateway.on('host_resume', (conn) => hub.engine.hostResume(hostSeat(conn).room));
+  gateway.on('host_skip', (conn) => hub.engine.skip(hostSeat(conn).room));
+  gateway.on('host_end', (conn) => hub.engine.end(hostSeat(conn).room));
+
+  // ───────── invitaciones ─────────
+
+  gateway.on('invite_send', (conn, msg) => {
+    const toUserId = v.id(msg.userId, 'jugador', { field: 'userId' });
+    limit(conn, 'invite', 'Has enviado muchas invitaciones. Espera un poquito.');
+    const invite = hub.invites.send(conn, toUserId);
+    conn.send({ t: 'invite_sent', inviteId: invite.id, userId: invite.userId, expiresAt: invite.expiresAt });
+  });
+
+  gateway.on('invite_reply', (conn, msg) => {
+    const inviteId = v.string(msg.inviteId, 'invitación', { field: 'inviteId', min: 1, max: 40 });
+    hub.invites.reply(conn, inviteId, v.boolean(msg.accept, 'aceptar', { field: 'accept' }));
+  });
+}

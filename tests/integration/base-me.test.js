@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { startTestServer } from '../helpers.js';
+import { startCoreTestServer as startTestServer } from '../helpers.js';
 import { ECONOMY } from '../../shared/constants.js';
 import { gameDay } from '../../server/lib/dates.js';
 

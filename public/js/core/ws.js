@@ -11,6 +11,8 @@
 //   ws.serverNow();                           // hora del servidor estimada (ms)
 //   ws.toLocal(serverMs);                     // convierte una marca de tiempo del servidor a reloj local
 //   ws.close();                               // cierre limpio (no reconecta)
+//   ws.connectAsGuest();                      // invitado (modo clase sin cuenta): /ws?guest=1 y recuerda el token para reconectar
+//   ws.hello                                  // último saludo del servidor: { user, guest, connId, serverTime } o null
 //
 // Reloj: cualquier mensaje con un campo numérico de hora del servidor (por defecto `now`, `serverTime`
 // o `ts`) actualiza el desfase. Si además el servidor responde a pings ({t:'ping', c} → {t:'pong', c, now})
@@ -32,6 +34,8 @@ export function createSocket(options = {}) {
     queueMax: 50,
     queueMaxAgeMs: 15000,         // lo que lleve más en la cola se descarta al reconectar
     storeKey: null,               // clave del store donde reflejar el estado
+    query: null,                  // parámetros de la URL: objeto o función que lo devuelve (se evalúa en cada intento)
+    onRetry: null,                // (intentosSeguidos, info) cada vez que se programa un reintento
     ...options,
   };
   let sock = null;
@@ -47,7 +51,17 @@ export function createSocket(options = {}) {
   const statusSubs = new Set();
   let queue = [];
 
-  const urlNow = () => opt.url ?? `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${opt.path}`;
+  const urlNow = () => {
+    let url = opt.url ?? `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${opt.path}`;
+    const q = typeof opt.query === 'function' ? opt.query() : opt.query;
+    if (q && typeof q === 'object') {
+      const qs = new URLSearchParams();
+      for (const [k, v] of Object.entries(q)) if (v !== undefined && v !== null && v !== false) qs.set(k, v === true ? '1' : String(v));
+      const str = qs.toString();
+      if (str) url += (url.includes('?') ? '&' : '?') + str;
+    }
+    return url;
+  };
 
   function setStatus(s, info) {
     if (status === s) return;
@@ -136,6 +150,7 @@ export function createSocket(options = {}) {
     const base = BACKOFF[Math.min(attempt, BACKOFF.length - 1)];
     const delay = base * (0.75 + Math.random() * 0.5); // con algo de azar para no reconectar todos a la vez
     attempt++;
+    try { opt.onRetry?.(attempt, info); } catch (e) { console.error('[ws]', e); }
     retryTimer = setTimeout(open, delay);
   }
 
@@ -152,8 +167,15 @@ export function createSocket(options = {}) {
     /** Latencia de ida y vuelta medida (ms) o null. */
     get rtt() { return bestRtt === Infinity ? null : bestRtt; },
 
-    /** Abre (o reabre) la conexión. Idempotente. */
-    connect() {
+    /**
+     * Abre (o reabre) la conexión. Idempotente. Con `{ query }` (objeto o función) cambia los parámetros
+     * de la URL (p. ej. { guest: 1 }); si ya había conexión con otros parámetros, reconecta con los nuevos.
+     */
+    connect(o = {}) {
+      if (o.query !== undefined && o.query !== opt.query) {
+        opt.query = o.query;
+        if (wantOpen && (sock || retryTimer)) { api.reconnect(); return api; }
+      }
       if (wantOpen && (sock || retryTimer)) return api;
       wantOpen = true; attempt = 0;
       document.addEventListener('visibilitychange', onVisible);
@@ -177,7 +199,11 @@ export function createSocket(options = {}) {
     reconnect() {
       const s = sock; sock = null;
       if (s) { s.onclose = s.onmessage = s.onopen = s.onerror = null; try { s.close(1000, 'reconnect'); } catch { /* */ } }
-      stopPing(); wantOpen = true; attempt = 0; open();
+      clearTimeout(retryTimer); retryTimer = 0;
+      stopPing(); wantOpen = true; attempt = 0;
+      document.addEventListener('visibilitychange', onVisible);
+      window.addEventListener('online', onOnline);
+      open();
     },
     /**
      * Envía { t: type, ...data }. Si no hay conexión se encola (salvo { queue: false })
@@ -227,5 +253,22 @@ export function createSocket(options = {}) {
   return api;
 }
 
+const GUEST_KEY = 'tg:ws:guest';
+const guestToken = () => { try { return sessionStorage.getItem(GUEST_KEY); } catch { return null; } };
+
 /** Socket compartido de la app contra /ws. Refleja su estado en store.ws. No conecta solo. */
 export const ws = createSocket({ storeKey: 'ws' });
+
+// Identidad: el servidor saluda con { t: 'hello', user, guest: { id, token } | null, connId, serverTime }.
+// Guardamos el último saludo en ws.hello y el token de invitado en sessionStorage para reconectar como el mismo
+// (el servidor deriva la identidad del propio token, así que nunca caduca).
+ws.hello = null;
+ws.on('hello', (msg) => {
+  ws.hello = msg;
+  if (msg.guest?.token) { try { sessionStorage.setItem(GUEST_KEY, msg.guest.token); } catch { /* modo privado */ } }
+});
+/** Conecta como INVITADO (modo clase sin cuenta): /ws?guest=1, o /ws?guest=<token> para recuperar la misma identidad. */
+ws.connectAsGuest = () => ws.connect({ query: guestQuery });
+/** Conecta como JUGADOR con sesión (cookie). Úsalo en lugar de connect() si antes pudo haberse conectado como invitado. */
+ws.connectAsUser = () => ws.connect({ query: null });
+function guestQuery() { return { guest: guestToken() || '1' }; }

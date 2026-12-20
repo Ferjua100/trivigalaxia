@@ -8,6 +8,7 @@
 //   glyph('check', { title: 'Correcto' })   // accesible; sin title lleva aria-hidden
 
 import { s } from '../core/dom.js';
+import { safeArt, isArtIcon } from '../core/art.js';
 
 const P = (d, attrs = {}) => s('path', { d, ...attrs });
 const C = (cx, cy, r, attrs = {}) => s('circle', { cx, cy, r, ...attrs });
@@ -112,15 +113,24 @@ const DRAW = {
 /** Nombres disponibles. */
 export const GLYPHS = Object.keys(DRAW);
 
+// La moneda y la gema son las ILUSTRADAS del arte (coinEl / gemEl): una sola moneda en todo el juego.
+// Si el arte fallara, se dibuja el glifo interno de respaldo.
+const ART_GLYPH = { coin: 'coinEl', gem: 'gemEl' };
+
 /**
- * Devuelve un <svg viewBox="0 0 32 32">. opts: { size (px o cadena CSS), title, class }.
+ * Devuelve un <svg>. opts: { size (px o cadena CSS), title, class }.
  * Sin `size` mide 1em × 1em (o lo que diga el CSS del componente que lo aloja).
  */
 export function glyph(name, opts = {}) {
-  const draw = DRAW[name] ?? DRAW.dots;
   const size = opts.size;
+  const cls = ['glyph', `glyph--${name}`, ...String(opts.class ?? '').split(/\s+/).filter(Boolean)];
+  if (ART_GLYPH[name]) {
+    const a = safeArt(ART_GLYPH[name], { size: null, title: opts.title });
+    if (a) { a.classList.add(...cls); a.setAttribute('width', size ?? '1em'); a.setAttribute('height', size ?? '1em'); return a; }
+  }
+  const draw = DRAW[name] ?? DRAW.dots;
   const el = s('svg', {
-    viewBox: '0 0 32 32', class: ['glyph', `glyph--${name}`, opts.class],
+    viewBox: '0 0 32 32', class: cls,
     width: size ?? '1em', height: size ?? '1em',
     ...(opts.title ? { role: 'img', 'aria-label': opts.title } : { 'aria-hidden': 'true' }),
     focusable: 'false',
@@ -132,13 +142,27 @@ export function glyph(name, opts = {}) {
 export const ANSWER_SHAPES = ['tri', 'diamond', 'circle', 'square'];
 export const ANSWER_SHAPE_NAMES = ['triángulo', 'rombo', 'círculo', 'cuadrado'];
 
-/** Convierte un «icono» flexible en nodo: nodo → tal cual; nombre de glifo → svg; otra cadena (emoji) → <span class="emoji">. */
+/**
+ * Convierte un «icono» flexible en nodo. Acepta, por este orden:
+ *   nodo → tal cual · función → su resultado · nombre de glifo interno ('check', 'back', 'coin'...) → glifo ·
+ *   nombre de icono del arte ('tienda', 'misiones', 'cofre-oro', 'fifty'...; ver icon() en /js/art/icons.js) → icono ilustrado ·
+ *   cualquier otra cadena (emoji) → <span class="emoji">.
+ * Así, en TODOS los componentes, `icon: 'tienda'` pinta el icono propio del juego.
+ */
 export function iconNode(icon) {
   if (icon == null || icon === false) return null;
   if (icon instanceof Node) return icon;
   if (typeof icon === 'function') return iconNode(icon());
   if (typeof icon === 'string' && DRAW[icon]) return glyph(icon);
+  if (isArtIcon(icon)) { const a = safeArt('icon', icon, { size: null }); if (a) { a.classList.add('icon-art'); return a; } }
   const span = document.createElement('span');
   span.className = 'emoji'; span.setAttribute('aria-hidden', 'true'); span.textContent = String(icon);
   return span;
+}
+
+/** Icono del arte por nombre, dimensionado por CSS (1.3em por defecto). artIcon('tienda') · artIcon('fuego', { size: 28, mono: true }) */
+export function artIcon(name, opts = {}) {
+  const a = safeArt('icon', name, { size: null, ...opts });
+  if (a) { a.classList.add('icon-art'); return a; }
+  return iconNode('dots');
 }

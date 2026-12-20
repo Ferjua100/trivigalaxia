@@ -1,0 +1,57 @@
+# TriviGalaxia con Docker Compose.
+#
+#   docker compose up -d --build      arranca (o actualiza) el juego en http://localhost:3000
+#   docker compose logs -f app        ver qué está pasando
+#   docker compose down               parar (los datos NO se borran: están en el volumen)
+#
+# Con dominio propio y HTTPS automático (necesita los puertos 80 y 443 abiertos y el dominio
+# apuntando a este servidor):
+#   1. crea un archivo .env junto a este con estas cuatro líneas:
+#        DOMAIN=juego.micolegio.es
+#        COOKIE_SECURE=true
+#        TRUST_PROXY=1
+#        APP_BIND=127.0.0.1
+#   2. docker compose --profile https up -d --build
+#
+# Más detalles en docs/DEPLOY.md.
+services:
+  app:
+    build: .
+    image: trivigalaxia:latest
+    restart: unless-stopped
+    init: true
+    ports:
+      - "${APP_BIND:-0.0.0.0}:${APP_PORT:-3000}:3000"
+    environment:
+      NODE_ENV: production
+      DATA_DIR: /data
+      # Apodos (separados por comas) que pueden ver las estadísticas del servidor.
+      ADMIN_USERS: "${ADMIN_USERS:-}"
+      # La cookie de sesión «segura» solo viaja por HTTPS. Sin HTTPS (red local del colegio,
+      # http://192.168.x.x:3000) debe ser false o nadie podrá iniciar sesión.
+      COOKIE_SECURE: "${COOKIE_SECURE:-false}"
+      # Pon TRUST_PROXY=1 en .env SOLO si usas el perfil https (Caddy hace de proxy delante).
+      TRUST_PROXY: "${TRUST_PROXY:-}"
+    volumes:
+      - trivigalaxia-data:/data
+
+  # Opcional: HTTPS automático con Let's Encrypt. Solo arranca con `--profile https`.
+  caddy:
+    image: caddy:2
+    profiles: ["https"]
+    restart: unless-stopped
+    depends_on:
+      - app
+    command: caddy reverse-proxy --from "${DOMAIN:-localhost}" --to app:3000
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  trivigalaxia-data:
+  caddy-data:
+  caddy-config:

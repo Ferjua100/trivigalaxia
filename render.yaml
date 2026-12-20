@@ -1,0 +1,27 @@
+# Render (https://render.com) — «Blueprint». En el panel: New → Blueprint → elige este repositorio.
+# Crea un servicio web con Docker, HTTPS automático y un disco persistente para la base de datos.
+# Los discos persistentes NO están en el plan gratuito: hace falta el plan «starter» o superior.
+services:
+  - type: web
+    name: trivigalaxia
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    region: frankfurt
+    healthCheckPath: /healthz
+    autoDeploy: true
+    disk:
+      name: trivigalaxia-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: /data
+      # Render pone un proxy HTTPS delante: así el servidor ve la IP real de cada jugador.
+      - key: TRUST_PROXY
+        value: "1"
+      # Apodos de administrador separados por comas; se rellena en el panel de Render.
+      - key: ADMIN_USERS
+        sync: false

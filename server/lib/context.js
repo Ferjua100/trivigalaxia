@@ -7,7 +7,7 @@ import { openDatabase, createTx } from '../db/index.js';
 import { createLogger } from './logger.js';
 import { createRateLimiter } from './rateLimit.js';
 import { createRegistry } from './registry.js';
-import { createLoader } from './loader.js';
+import { createLoader, listModuleFiles } from './loader.js';
 import { createPasswords } from '../auth/passwords.js';
 import { createSessions } from '../auth/sessions.js';
 import { createAuthMiddleware } from '../auth/middleware.js';
@@ -30,7 +30,9 @@ async function loadServices(ctx) {
     const service = await factory(ctx);
     if (service && typeof service === 'object') ctx.services[key] = service;
   };
-  await ctx.loader.each(SERVICES_DIR, { order: CORE_FILES, required: CORE_FILES }, use);
+  // CORE_ONLY (tests de la base): los servicios de las demás áreas no se cargan.
+  const exclude = ctx.config.CORE_ONLY ? listModuleFiles(SERVICES_DIR).filter((file) => !CORE_FILES.includes(file)) : [];
+  await ctx.loader.each(SERVICES_DIR, { order: CORE_FILES, required: CORE_FILES, exclude }, use);
   if (ctx.config.EXTRA_DIRS.services) await ctx.loader.each(ctx.config.EXTRA_DIRS.services, {}, use);
   // Segunda fase: cuando TODOS los servicios existen, se llama a init() de los que lo tengan.
   for (const [key, service] of Object.entries(ctx.services)) {
@@ -49,7 +51,7 @@ async function loadRealtimeModules(ctx) {
     await module.default(ctx);
     ctx.log.debug(`módulo de tiempo real cargado: ${file}`);
   };
-  await ctx.loader.each(REALTIME_DIR, { exclude: ['gateway.js'] }, use);
+  if (!ctx.config.CORE_ONLY) await ctx.loader.each(REALTIME_DIR, { exclude: ['gateway.js'] }, use);
   if (ctx.config.EXTRA_DIRS.realtime) await ctx.loader.each(ctx.config.EXTRA_DIRS.realtime, {}, use);
 }
 

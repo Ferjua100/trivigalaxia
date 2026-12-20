@@ -73,6 +73,8 @@ html[data-chrome='hub'] .app {
   padding: var(--gutter); padding-bottom: calc(var(--gutter) + var(--sp-5));
   display: flex; flex-direction: column; gap: var(--sp-5);
 }
+/* portátil escolar (1366×768): menos aire abajo para que lo importante quepa sin desplazarse */
+@media (min-width: 64rem) and (max-height: 50rem) { .view { padding-bottom: var(--sp-4); } }
 .view--narrow { max-width: 34rem; }
 .view--medium { max-width: 52rem; }
 .view--wide { max-width: 92rem; }
@@ -201,6 +203,7 @@ button.topbar__player:active { transform: translateY(1px) scale(.98); }
   transition: opacity .4s ease, visibility .4s;
 }
 #boot.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
+.boot__logo-img { width: min(34rem, 84vw); height: auto; filter: drop-shadow(0 .6rem 1.4rem rgba(3, 5, 25, .5)); animation: tg-float 4s ease-in-out infinite; }
 .boot__logo { font: 700 clamp(2.4rem, 9vw, 4.6rem)/1 var(--font-display); letter-spacing: -.01em; color: #fff; text-shadow: 0 .07em 0 rgba(3, 5, 25, .4); }
 .boot__logo b { color: var(--accent); font-weight: 700; }
 .boot__orbit { position: relative; width: 4.6rem; height: 4.6rem; }

@@ -13,6 +13,7 @@
 
 import { h, s, animate, reducedMotion, wait } from '../core/dom.js';
 import { sfx } from '../audio/sfx.js';
+import { iconNode } from './glyphs.js';
 
 /** Lógica común de cuenta atrás (rAF). paint(ratio, msLeft) se llama cada fotograma. */
 function createCountdown({ paint, onEnd, onSecond, warnAt = 5, sound = true, el }) {
@@ -118,13 +119,13 @@ export function TimerRing(o = {}) {
 
 /**
  * Barra de tiempo horizontal (misma API que TimerRing).
- * o: { icon='⏱️'|nodo|false, showNumber=true, warnAt=5, onEnd, onSecond, sound, format(sec) }
+ * o: { icon='cronometro' (nombre de icono | nodo | false), showNumber=true, warnAt=5, onEnd, onSecond, sound, format(sec) }
  */
 export function TimeBar(o = {}) {
   const fill = h('div.timebar__fill');
   const num = h('span.timebar__num', o.seconds != null ? String(o.seconds) : '');
   const el = h('div.timebar', { class: o.class, role: 'timer', aria: { label: o.label ?? 'Tiempo', live: 'off' } },
-    o.icon === false ? null : h('span.timebar__icon.emoji', { aria: { hidden: 'true' } }, o.icon ?? '⏱️'),
+    o.icon === false ? null : h('span.timebar__icon', { aria: { hidden: 'true' } }, iconNode(o.icon ?? 'cronometro')),
     h('div.timebar__track', fill), o.showNumber === false ? null : num);
   const cd = createCountdown({
     el, onEnd: o.onEnd, onSecond: o.onSecond, warnAt: o.warnAt ?? 5, sound: o.sound ?? true,

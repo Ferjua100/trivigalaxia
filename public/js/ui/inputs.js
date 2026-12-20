@@ -129,8 +129,8 @@ export function TextField(o = {}) {
   let affix = o.affix ?? null;
   if (o.type === 'password' && o.reveal !== false) {
     let shown = false;
-    const b = h('button.link-btn', { type: 'button', style: { textDecoration: 'none', color: 'var(--ink-dim)', padding: '.4rem', minHeight: '0', fontSize: '1.3rem' }, aria: { label: 'Mostrar contraseña', pressed: 'false' } }, h('span.emoji', '👁️'));
-    b.addEventListener('click', () => { shown = !shown; input.type = shown ? 'text' : 'password'; b.setAttribute('aria-pressed', String(shown)); b.setAttribute('aria-label', shown ? 'Ocultar contraseña' : 'Mostrar contraseña'); b.firstChild.textContent = shown ? '🙈' : '👁️'; sfx.play('key'); });
+    const b = h('button.link-btn', { type: 'button', style: { textDecoration: 'none', color: 'var(--ink-dim)', padding: '.4rem', minHeight: '0', fontSize: '1.3rem' }, aria: { label: 'Mostrar contraseña', pressed: 'false' } }, iconNode('ojo'));
+    b.addEventListener('click', () => { shown = !shown; input.type = shown ? 'text' : 'password'; b.setAttribute('aria-pressed', String(shown)); b.setAttribute('aria-label', shown ? 'Ocultar contraseña' : 'Mostrar contraseña'); b.replaceChildren(iconNode(shown ? 'ojo-off' : 'ojo')); sfx.play('key'); });
     affix = b;
   }
   const el = h('div.field', { class: o.class },

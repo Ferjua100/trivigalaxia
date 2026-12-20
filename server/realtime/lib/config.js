@@ -1,0 +1,151 @@
+// Reglas del juego online que no están en shared/constants.js y configuración de las salas
+// (valores por defecto y validación de lo que envía el anfitrión).
+import { DIFFICULTIES, DIFFICULTY_AUTO, ONLINE_MODES, ROOM } from '../../../shared/constants.js';
+import { AppError, errors } from '../../lib/errors.js';
+import { v } from '../../lib/validate.js';
+import { containsProfanity } from '../../lib/profanity.js';
+
+export const ONLINE_RULES = Object.freeze({
+  powerups: Object.freeze(['fifty', 'double', 'freeze']), // los únicos comodines del juego online (efecto personal)
+  teamCounts: Object.freeze([2, 3, 4]),
+  paces: Object.freeze(['auto', 'manual']),
+  maxPacksPerRoom: 30,
+  titleMax: 40,
+  guestNameMin: 2,
+  guestNameMax: 16,
+  // Letras (con tildes y ñ), números y espacios sueltos: «Lucía G», «Equipo 3».
+  guestNameRegex: /^[\p{L}\p{N}]+(?: [\p{L}\p{N}]+)*$/u,
+  classParticipationCoinsPerCorrect: 1, // modo clase: recompensa pequeña
+  classXpPerCorrect: 5,
+  minAnsweredShare: 0.5,                // hay que contestar al menos la mitad para cobrar la participación
+  teamNames: Object.freeze(['Equipo Cometa', 'Equipo Nebulosa', 'Equipo Meteoro', 'Equipo Aurora']),
+  teamColors: Object.freeze(['#4CC9F0', '#F72585', '#FFD166', '#80ED99']),
+});
+
+const DIFFICULTY_IDS = Object.keys(DIFFICULTIES).map(Number);
+
+/** Error propio del tiempo real: `new RtError('room_full', 'La sala está llena.')`. */
+export const rtError = (code, message, status = 409, details = undefined) => new AppError(code, message, status, details);
+
+/** Configuración inicial de una sala privada o de clase. */
+export function defaultRoomConfig(ctx, mode) {
+  const isClass = mode === 'class';
+  return {
+    packIds: ctx.services.packs.freeIds(),
+    difficulty: isClass ? 2 : DIFFICULTY_AUTO,
+    questionCount: 10,
+    seconds: 20,
+    powerups: !isClass,
+    teams: false,
+    teamCount: 2,
+    pace: 'auto',
+    emotes: !isClass,
+    title: '',
+  };
+}
+
+/** Configuración fija de una Batalla rápida. */
+export function quickRoomConfig({ packIds, difficulty }) {
+  return {
+    packIds, difficulty, questionCount: ONLINE_MODES.quick.questions, seconds: DIFFICULTIES[difficulty].seconds,
+    powerups: false, teams: false, teamCount: 2, pace: 'auto', emotes: true, title: '',
+  };
+}
+
+/**
+ * Paquete que no es un planeta oficial (paquetes propios, 'custom:<id>'). Los sirve un proveedor
+ * de preguntas de otra área: él decide si existe y si es de este jugador. Si el servicio de
+ * paquetes propios está cargado se le pregunta a él, que da mensajes más claros.
+ */
+function assertUsableProviderPack(ctx, hostUserId, packId) {
+  const { questions, customPacks } = ctx.services;
+  try {
+    if (packId.startsWith('custom:') && typeof customPacks?.requirePlayable === 'function') {
+      customPacks.requirePlayable(hostUserId, packId);
+      return;
+    }
+    const sample = questions.pickQuestions({ userId: hostUserId, packIds: [packId], difficulty: 'any', count: 1, avoidSeen: false });
+    if (!sample.length) throw errors.validation('Ese paquete todavía no tiene preguntas.');
+  } catch (err) {
+    const message = err instanceof AppError && err.code === 'validation' ? err.message : 'Ese paquete propio no existe o no es tuyo.';
+    throw errors.validation(message, { field: 'packIds' });
+  }
+}
+
+/** ¿Puede el anfitrión usar ese paquete? Planetas suyos o paquetes propios accesibles para él. */
+function assertUsablePack(ctx, hostUserId, packId) {
+  const { packs, questions } = ctx.services;
+  if (questions.isProviderPack(packId)) return assertUsableProviderPack(ctx, hostUserId, packId);
+  if (!packs.get(packId)) throw errors.validation('Uno de los planetas elegidos no existe.', { field: 'packIds' });
+  if (!packs.owns(hostUserId, packId)) throw errors.locked('Solo puedes elegir planetas que ya sean tuyos.', { field: 'packIds' });
+  return undefined;
+}
+
+/**
+ * Aplica sobre `current` los cambios que pide el anfitrión y devuelve la configuración nueva ya
+ * validada. Solo se tocan las claves presentes en `patch`.
+ * @param {object} ctx
+ * @param {{ mode: 'private'|'class', hostUserId: number, current: object, patch: object }} input
+ */
+export function applyConfigPatch(ctx, { mode, hostUserId, current, patch }) {
+  const body = v.object(patch, 'configuración', { field: 'config' });
+  const next = { ...current };
+  if (body.packIds !== undefined) {
+    next.packIds = v.array(body.packIds, 'planetas', { field: 'packIds', min: 1, max: ONLINE_RULES.maxPacksPerRoom, unique: true, of: (id, name) => v.string(id, name, { field: 'packIds', min: 1, max: 60 }) });
+    for (const packId of next.packIds) assertUsablePack(ctx, hostUserId, packId);
+  }
+  if (body.difficulty !== undefined) next.difficulty = v.oneOf(body.difficulty, 'dificultad', [...DIFFICULTY_IDS, DIFFICULTY_AUTO], { field: 'difficulty' });
+  if (body.questionCount !== undefined) next.questionCount = v.oneOf(body.questionCount, 'número de preguntas', ROOM.questionCounts, { field: 'questionCount' });
+  if (body.seconds !== undefined) next.seconds = v.oneOf(body.seconds, 'segundos', ROOM.secondsOptions, { field: 'seconds' });
+  if (body.teams !== undefined) next.teams = v.boolean(body.teams, 'equipos', { field: 'teams' });
+  if (body.teamCount !== undefined) next.teamCount = v.oneOf(body.teamCount, 'número de equipos', ONLINE_RULES.teamCounts, { field: 'teamCount' });
+  if (body.emotes !== undefined) next.emotes = v.boolean(body.emotes, 'emotes', { field: 'emotes' });
+  if (mode === 'class') {
+    if (body.pace !== undefined) next.pace = v.oneOf(body.pace, 'ritmo', ONLINE_RULES.paces, { field: 'pace' });
+    if (body.title !== undefined) {
+      next.title = v.string(body.title, 'título', { field: 'title', max: ONLINE_RULES.titleMax });
+      if (containsProfanity(next.title)) throw errors.validation('Ese título no vale. Prueba con otro.', { field: 'title' });
+    }
+    if (body.powerups === true) throw errors.validation('En el modo clase no hay comodines.', { field: 'powerups' });
+  } else if (body.powerups !== undefined) {
+    next.powerups = v.boolean(body.powerups, 'comodines', { field: 'powerups' });
+  }
+  return next;
+}
+
+/** Valida el nombre de un invitado del modo clase. Devuelve el nombre limpio. */
+export function parseGuestName(value) {
+  const name = v.string(value, 'nombre', { field: 'name', min: ONLINE_RULES.guestNameMin, max: ONLINE_RULES.guestNameMax }).replace(/\s+/g, ' ');
+  if (!ONLINE_RULES.guestNameRegex.test(name)) throw rtError('bad_name', 'El nombre solo puede tener letras, números y espacios.', 400, { field: 'name' });
+  if (containsProfanity(name)) throw rtError('bad_name', 'Ese nombre no vale. ¡Elige otro más simpático!', 400, { field: 'name' });
+  return name;
+}
+
+/** Código de sala con el formato correcto (en mayúsculas) o error de validación. */
+export function parseRoomCode(value) {
+  const code = v.string(value, 'código', { field: 'code', min: 1, max: 12 }).toUpperCase();
+  const valid = code.length === ROOM.codeLength && [...code].every((char) => ROOM.codeAlphabet.includes(char));
+  if (!valid) throw errors.validation(`El código tiene ${ROOM.codeLength} letras o números.`, { field: 'code' });
+  return code;
+}
+
+/** Datos visibles de los paquetes de una sala (planetas oficiales y paquetes propios). */
+export function describePacks(ctx, packIds, hostUserId) {
+  const { packs, questions } = ctx.services;
+  return packIds.map((id) => {
+    const pack = packs.get(id);
+    if (pack) return { id, name: pack.name, subject: pack.subject, emoji: pack.emoji, colors: pack.colors, style: pack.style, custom: false };
+    const meta = questions.isProviderPack(id) ? customPackMeta(ctx, id, hostUserId) : null;
+    return { id, name: meta?.name ?? 'Paquete propio', subject: 'Paquete propio', emoji: meta?.emoji ?? '✏️', colors: meta?.colors ?? null, style: meta?.style ?? null, custom: true };
+  });
+}
+
+/** Nombre y aspecto de un paquete propio, si el servicio de paquetes propios (otra área) está cargado. */
+function customPackMeta(ctx, packId, userId) {
+  try {
+    const meta = ctx.services.customPacks?.describe?.(packId, userId);
+    return meta && typeof meta.name === 'string' ? meta : null;
+  } catch {
+    return null;
+  }
+}

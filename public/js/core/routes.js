@@ -26,7 +26,7 @@ export const ROUTES = [
   ['/inicio',           'inicio',           { title: 'Inicio', chrome: 'hub', nav: 'inicio' }],
   ['/jugar',            'modos',            { title: 'Jugar', chrome: 'hub', nav: 'jugar' }],
   ['/jugar/:mode',      'preparar',         { title: 'Preparar partida', chrome: 'hub', nav: 'jugar' }],
-  ['/aventura',         'aventura',         { title: 'Aventura', chrome: 'hub', nav: 'aventura' }],
+  ['/aventura',         'aventura',         { title: 'Campaña', chrome: 'hub', nav: 'aventura' }],
   ['/planeta/:id',      'planeta',          { title: 'Planeta', chrome: 'hub', nav: 'aventura', transition: 'hyperspace' }],
   ['/online',           'online',           { title: 'Online', chrome: 'hub', nav: 'online' }],
   ['/tienda',           'tienda',           { title: 'Tienda', chrome: 'hub', nav: 'tienda' }],
@@ -59,16 +59,18 @@ export const ROUTES = [
   ['/ayuda',            'ayuda',            { auth: 'any', title: 'Ayuda' }],
   ['/privacidad',       'privacidad',       { auth: 'any', title: 'Privacidad' }],
   ['/dev/kit',          'dev-kit',          { auth: 'any', title: 'Kit de componentes', transition: 'fade' }],
+  ['/dev/maqueta-inicio',  'dev-maqueta-inicio',  { auth: 'any', title: 'Maqueta: inicio', chrome: 'hub', transition: 'fade' }],
+  ['/dev/maqueta-partida', 'dev-maqueta-partida', { auth: 'any', title: 'Maqueta: partida', music: 'juego', transition: 'fade' }],
 ];
 
-/** Elementos de la navegación principal (el icono es el nombre en /js/art/icons.js; `fallback`, el emoji de respaldo). */
+/** Elementos de la navegación principal (`icon` es el nombre del icono en /js/art/icons.js). */
 export const NAV_ITEMS = [
-  { id: 'inicio',   label: 'Inicio',   href: '#/inicio',   icon: 'casa',     fallback: '🏠' },
-  { id: 'aventura', label: 'Aventura', href: '#/aventura', icon: 'aventura', fallback: '🚀' },
-  { id: 'jugar',    label: 'Jugar',    href: '#/jugar',    icon: 'jugar',    fallback: '🎮' },
-  { id: 'online',   label: 'Online',   href: '#/online',   icon: 'online',   fallback: '🌍' },
-  { id: 'tienda',   label: 'Tienda',   href: '#/tienda',   icon: 'tienda',   fallback: '🛍️' },
-  { id: 'perfil',   label: 'Perfil',   href: '#/perfil',   icon: 'perfil',   fallback: '🧑‍🚀' },
+  { id: 'inicio',   label: 'Inicio',   href: '#/inicio',   icon: 'casa' },
+  { id: 'aventura', label: 'Campaña',  href: '#/aventura', icon: 'aventura' },
+  { id: 'jugar',    label: 'Jugar',    href: '#/jugar',    icon: 'jugar' },
+  { id: 'online',   label: 'Online',   href: '#/online',   icon: 'online' },
+  { id: 'tienda',   label: 'Tienda',   href: '#/tienda',   icon: 'tienda' },
+  { id: 'perfil',   label: 'Perfil',   href: '#/perfil',   icon: 'perfil' },
 ];
 
 /** Registra todas las rutas en el router. */

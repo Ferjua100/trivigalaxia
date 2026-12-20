@@ -14,6 +14,7 @@ import { Router } from 'express';
 import { fileURLToPath } from 'node:url';
 import { dirname } from 'node:path';
 import { errors } from '../lib/errors.js';
+import { listModuleFiles } from '../lib/loader.js';
 
 export const ROUTES_DIR = dirname(fileURLToPath(import.meta.url));
 
@@ -49,7 +50,10 @@ export async function createApiRouter(ctx) {
     if (typeof module.default !== 'function') return;
     mount(api, await module.default(ctx), file);
   };
-  await ctx.loader.each(ROUTES_DIR, { exclude: ['index.js'], required: ['auth.js', 'me.js', 'packs.js'] }, use);
+  const required = ['auth.js', 'me.js', 'packs.js'];
+  // CORE_ONLY (tests de la base): solo las rutas de la base.
+  const exclude = ctx.config.CORE_ONLY ? listModuleFiles(ROUTES_DIR).filter((file) => !required.includes(file)) : ['index.js'];
+  await ctx.loader.each(ROUTES_DIR, { exclude, required }, use);
   if (ctx.config.EXTRA_DIRS.routes) await ctx.loader.each(ctx.config.EXTRA_DIRS.routes, {}, use);
 
   api.use((req, res, next) => next(errors.notFound('Esa dirección de la API no existe.')));

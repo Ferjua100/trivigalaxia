@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createTestContext, makeQuestions, writeContentDir, DEFAULT_TEST_PACKS } from '../helpers.js';
+import { createCoreTestContext as createTestContext, makeQuestions, writeContentDir, DEFAULT_TEST_PACKS } from '../helpers.js';
 import { loadPacks } from '../../server/services/packs.js';
 import { validatePack } from '../../tools/validate-packs.mjs';
 

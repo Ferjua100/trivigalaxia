@@ -55,6 +55,7 @@ export const DEFAULT_RATE_LIMIT_RULES = {
  * @property {number} WS_HEARTBEAT_MS  intervalo del ping del WebSocket
  * @property {{ services?: string, routes?: string, realtime?: string }} EXTRA_DIRS  carpetas adicionales de módulos (solo por options; para tests)
  * @property {number} WS_MAX_PAYLOAD   tamaño máximo (bytes) de un mensaje WebSocket
+ * @property {boolean} CORE_ONLY       true = carga solo los servicios centrales y las rutas de la base, más EXTRA_DIRS (solo por options; para los tests de la base)
  */
 
 /**
@@ -90,6 +91,7 @@ export function loadConfig(options = {}, env = process.env) {
     COOKIE_SECURE: toBool(cookieSecure),
     STRICT_LOAD: toBool(pick('STRICT_LOAD', isProduction)),
     EXTRA_DIRS: { ...(options.EXTRA_DIRS ?? {}) },
+    CORE_ONLY: options.CORE_ONLY === true,
     WS_HEARTBEAT_MS: Math.max(50, toInt(pick('WS_HEARTBEAT_MS', 30_000), 30_000)),
     WS_MAX_PAYLOAD: Math.max(256, toInt(pick('WS_MAX_PAYLOAD', 16 * 1024), 16 * 1024)),
   };

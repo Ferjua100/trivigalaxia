@@ -5,12 +5,13 @@
 
 import { h, fmtNumber, wait, pick } from '../core/dom.js';
 import { THEMES, AVATARS, FRAMES } from '/shared/catalog.js';
-import { POWERUPS, LEAGUES, ROOM } from '/shared/constants.js';
+import { POWERUPS, LEAGUES, ROOM, levelFromXp } from '/shared/constants.js';
 import { applyTheme, currentTheme } from '../core/theme.js';
 import { settings } from '../core/settings.js';
 import { session } from '../core/session.js';
 import { tts } from '../core/tts.js';
-import { loadArt, safeArt } from '../core/art.js';
+import { safeArt } from '../core/art.js';
+import { listIcons, LUMI_MOODS, EMPTY_KINDS, createMascot } from '../art/index.js';
 import { audio } from '../audio/engine.js';
 import { sfx } from '../audio/sfx.js';
 import { music } from '../audio/music.js';
@@ -24,13 +25,14 @@ import {
   ProgressBar, XpBar, Skeleton, SkeletonRows, Spinner, LoadingScreen, EmptyState,
   Currency, CoinCounter, GemCounter, Price,
   TimerRing, TimeBar, countdown321,
-  AnswerButton, AnswerGrid, TrueFalse, QuestionCard, ANSWER_STATES,
+  AnswerButton, AnswerGrid, TrueFalse, QuestionCard, ANSWER_STATES, DifficultyIcon, DifficultyChip,
+  Stage, Section, ModeCard, MissionRow, DailyStrip, StatTile, MODE_TONES, GameHud, QuestionProgress, ScoreCounter, PowerupBar, showVerdict,
   ComboMeter, Hearts, Stars, LeagueBadge, RarityTag, Badge, Chip, PowerupButton,
   Podium, Leaderboard,
   Segmented, Switch, Slider, TextField, CodeInput, PinPad, Stepper, SettingRow,
   ScreenHeader, TopBar, MainNav, Placeholder, SpeechBubble,
   RewardCard, RewardChips, ChestPlaceholder, showRewards,
-  glyph, GLYPHS,
+  glyph, GLYPHS, artIcon as uiArtIcon,
 } from '../ui/index.js';
 
 const KIT_CSS = '/css/kit.css';
@@ -41,25 +43,26 @@ const PACKS = [
   { id: 'lengua', name: 'Planeta Letralia', subject: 'Lengua castellana', emoji: '📚', colors: ['#FF9ECD', '#F0569A', '#FFE66D'], style: 'stripes' },
   { id: 'naturaleza', name: 'Planeta Vivaria', subject: 'Ciencias de la naturaleza', emoji: '🌿', colors: ['#80ED99', '#38A169', '#56CFE1'], style: 'continents' },
   { id: 'cultura', name: 'Planeta Curiosix', subject: 'Cultura general', emoji: '💡', colors: ['#FFD166', '#FF9F1C', '#EF476F'], style: 'spots' },
+  { id: 'espacio', name: 'Planeta Cosmos', subject: 'Espacio y universo', emoji: '🚀', colors: ['#B79CFF', '#5E60CE', '#FFD166'], style: 'rings' },
 ];
 
 const QUESTIONS = [
-  { text: '¿Cuál es el planeta más grande del sistema solar?', options: ['Marte', 'Júpiter', 'Saturno', 'La Tierra'], correct: 1, category: 'Ciencias', icon: '🪐', difficulty: 1,
+  { text: '¿Cuál es el planeta más grande del sistema solar?', options: ['Marte', 'Júpiter', 'Saturno', 'La Tierra'], correct: 1, category: 'Planeta Cosmos', pack: 4, difficulty: 1,
     explanation: 'Júpiter es tan grande que dentro cabrían más de 1.300 Tierras.' },
-  { text: '¿Cuánto es 7 × 8?', options: ['54', '48', '56', '64'], correct: 2, category: 'Matemáticas', icon: '🔢', difficulty: 2,
+  { text: '¿Cuánto es 7 × 8?', options: ['54', '48', '56', '64'], correct: 2, category: 'Planeta Númerix', pack: 0, difficulty: 2,
     explanation: '7 × 8 = 56. Truco: «cinco, seis, siete, ocho» → 56 = 7 × 8.' },
-  { text: '¿Qué palabra es un sinónimo de «veloz»?', options: ['Rápido', 'Lento', 'Pesado', 'Alto'], correct: 0, category: 'Lengua', icon: '📚', difficulty: 1,
+  { text: '¿Qué palabra es un sinónimo de «veloz»?', options: ['Rápido', 'Lento', 'Pesado', 'Alto'], correct: 0, category: 'Planeta Letralia', pack: 1, difficulty: 1,
     explanation: 'Veloz y rápido significan lo mismo: son sinónimos.' },
 ];
 
 const SAMPLE_REWARDS = {
   coins: 240, gems: 3, xp: 380,
-  levelUps: [{ level: 8, rewards: { coins: 100, powerups: { fifty: 1 } } }],
+  levelUps: [{ level: levelFromXp(2360 + 380).level, rewards: { coins: 100, powerups: { fifty: 1 } } }],
   powerups: { fifty: 1, freeze: 2 },
   chests: ['silver'],
   items: [{ kind: 'avatar', id: 'michi' }, { kind: 'theme', id: 'aurora' }],
   packs: ['naturaleza'],
-  achievements: [{ id: 'racha10', name: 'Racha de 10 aciertos', icon: '🔥', tier: 'plata' }],
+  achievements: [{ id: 'racha10', name: 'Racha de 10 aciertos', icon: 'fuego', tier: 'plata' }],
   missions: [{ id: 'd1', name: 'Acierta 20 preguntas', title: 'Misión diaria completada' }],
 };
 
@@ -84,7 +87,6 @@ const code = (text) => h('code.kit-code', text);
 
 export default async function devKit(ctx) {
   ctx.setTitle('Kit de componentes');
-  await loadArt();
 
   // hoja de estilos propia de la galería (solo mientras está abierta)
   let link = document.querySelector(`link[href="${KIT_CSS}"]`);
@@ -96,11 +98,10 @@ export default async function devKit(ctx) {
   const cleanups = [];
   const later = (fn) => cleanups.push(fn);
 
-  // arte (si está) o marcador de posición
+  // arte (con marcador de posición de respaldo por si una pieza fallara)
   const avatar = (id, size = 64, frame) => safeArt('avatarEl', id, { size, frame }) ?? Placeholder({ shape: 'avatar', size: `${size}px`, label: id.slice(0, 1).toUpperCase() });
-  const planet = (pack, size = 120, opts = {}) => safeArt('planetEl', pack, { size, animated: false, ...opts }) ?? Placeholder({ shape: 'planet', size: `${size}px`, colors: pack.colors });
+  const planet = (pack, size = 120, opts = {}) => safeArt('planetEl', pack, { size, animated: false, ...opts }) ?? Placeholder({ shape: 'planet', size: `${size ?? 96}px`, colors: pack.colors });
   const lumi = (mood = 'happy', size = 120) => safeArt('lumiEl', { size, mood, animated: true }) ?? Placeholder({ shape: 'planet', size: `${size}px`, label: 'Lumi' });
-  const artIcon = (name, fallback, size = null) => safeArt('icon', name, { size }) ?? fallback;
   const chest = (id, size = 120) => safeArt('chestEl', id, { size }) ?? ChestPlaceholder(id);
 
   const sections = [];
@@ -131,7 +132,7 @@ export default async function devKit(ctx) {
 
   const sw = (key, label) => Switch({ label, checked: key === 'reduceMotion' ? settings.reducedMotion : !!settings.get(key), onChange: (v) => settings.set(key, v) });
   const mockBtn = Button({
-    label: session.authed ? 'Quitar sesión simulada' : 'Simular sesión', variant: 'secondary', size: 'sm', icon: '🧑‍🚀',
+    label: session.authed ? 'Quitar sesión simulada' : 'Simular sesión', variant: 'secondary', size: 'sm', icon: 'perfil',
     onClick: () => {
       if (session.authed) { session.devMock(false); toast('Sesión simulada desactivada', { type: 'info' }); }
       else { session.devMock(true); toast.success('Sesión simulada: ya puedes abrir las rutas con sesión'); }
@@ -145,11 +146,13 @@ export default async function devKit(ctx) {
     h('div.kit-hero__brand',
       logo ?? h('div.t-hero.t-gradient', 'TriviGalaxia'),
       h('h1.kit-hero__title', 'Kit de componentes'),
-      h('p.kit-hero__sub', 'Sistema de diseño, sonido y efectos. Todo lo que ves aquí se importa de ', code('/js/ui/index.js'), ', ', code('/js/audio/*'), ' y ', code('/js/fx/*'), '. Guía: ', code('docs/CLIENT.md'), '.')),
+      h('p.kit-hero__sub', 'Sistema de diseño, arte, sonido y efectos. Todo lo que ves aquí se importa de ', code('/js/ui/index.js'), ', ', code('/js/art/index.js'), ', ', code('/js/audio/*'), ' y ', code('/js/fx/*'), '. Guía: ', code('docs/CLIENT.md'), '.')),
     Panel({ variant: 'glass', pad: 'md', class: 'kit-hero__panel' },
       h('div.t-label', 'Tema (applyTheme)'), themeSeg,
       h('div.kit-hero__switches', sw('reduceMotion', 'Reducir movimiento'), sw('dyslexia', 'Fuente dislexia'), sw('highContrast', 'Alto contraste'), sw('largeText', 'Texto grande')),
-      row(mockBtn, Button({ label: 'Ir a la portada', variant: 'ghost', size: 'sm', onClick: () => ctx.navigate('/') }), Button({ label: 'Probar 404', variant: 'ghost', size: 'sm', onClick: () => ctx.navigate('/no-existe') }))));
+      row(mockBtn, Button({ label: 'Ir a la portada', variant: 'ghost', size: 'sm', onClick: () => ctx.navigate('/') }), Button({ label: 'Probar 404', variant: 'ghost', size: 'sm', onClick: () => ctx.navigate('/no-existe') })),
+      h('div.t-label', 'Maquetas de referencia'),
+      row(Button({ label: 'Inicio (hub)', icon: 'casa', size: 'sm', href: '#/dev/maqueta-inicio' }), Button({ label: 'Partida', icon: 'jugar', size: 'sm', variant: 'info', href: '#/dev/maqueta-partida' }), Button({ label: 'Galería de arte', icon: 'planeta', size: 'sm', variant: 'ghost', href: '/dev/art.html', attrs: { target: '_blank', rel: 'noopener' } }))));
 
   /* ================================================================== */
   /* 1. FUNDAMENTOS                                                      */
@@ -172,11 +175,33 @@ export default async function devKit(ctx) {
           h('p.t-small.t-dim', 'Texto secundario (--text-dim): pistas y descripciones.'),
           h('div.t-label', 'Etiqueta en versalitas'),
           h('div.t-num', { style: { fontSize: 'var(--fs-2xl)' } }, fmtNumber(1234567)))),
-      demo('Glifos propios (glyph(nombre))', h('div.kit-glyphs', GLYPHS.map((g) => { const s = h('span.kit-glyph', { title: g }, glyph(g, { size: 28 })); return s; }))),
-      demo('Arte (otro equipo): avatarEl · planetEl · lumiEl · chestEl',
-        center(avatar('lumi', 72, 'fuego'), avatar('bolt', 72), planet(PACKS[0], 96), lumi('wave', 110), chest('gold', 96))),
+      demo('Glifos internos de los componentes (glyph(nombre))', h('div.kit-glyphs', GLYPHS.map((g) => { const s = h('span.kit-glyph', { title: g }, glyph(g, { size: 28 })); return s; }))),
       demo('Marcadores de posición (Placeholder) para arte que falte',
         center(Placeholder({ shape: 'avatar', size: '4rem', label: 'A' }), Placeholder({ shape: 'planet', size: '5rem', colors: ['#FF9ECD', '#F0569A'] }), Placeholder({ shape: 'circle', size: '3.5rem' }), Placeholder({ shape: 'box', size: '5rem', label: 'arte' })))));
+
+  /* ================================================================== */
+  /* 1b. ARTE                                                            */
+  /* ================================================================== */
+  const mascot = createMascot({ size: 170, mood: 'wave', bubble: 'right' });
+  later(() => mascot.destroy());
+  const moodBtns = LUMI_MOODS.map((m) => Button({ label: m, size: 'sm', variant: 'ghost', onClick: () => mascot.setMood(m) }));
+  const sArt = sec('arte', 'Arte', "SVG generado por código: import { avatarEl, planetEl, createMascot, icon, chestEl… } from '/js/art/index.js'. En cualquier componente, icon: 'tienda' pinta el icono propio del juego. Galería completa: /dev/art.html",
+    grid(
+      wide('Lumi — createMascot({ size, mood }) → { el, setMood(mood, ms), say(texto, ms), hush() }',
+        h('div.kit-lumi', h('div.kit-lumi__stage', mascot.el),
+          h('div.col', h('div.row.row--wrap', moodBtns),
+            row(Button({ label: 'say("¡Hola!")', size: 'sm', icon: 'altavoz-voz', onClick: () => mascot.say('¡Hola! Soy Lumi. ¿Jugamos una partida?', 3200) }),
+              Button({ label: 'Acierto: setMood("cheer", 1600)', size: 'sm', variant: 'success', onClick: () => mascot.setMood('cheer', 1600) }),
+              Button({ label: 'Fallo: setMood("sad-soft", 1800)', size: 'sm', variant: 'secondary', onClick: () => { mascot.setMood('sad-soft', 1800); mascot.say('¡Casi! La próxima sale.', 1800); } }))))),
+      demo('avatarEl(id, { size, frame, animated })', center(avatar('lumi', 84, 'fuego'), avatar('bolt', 64), avatar('michi', 64, 'cielo'), avatar('unicornio', 84, 'arcoiris'), avatar('fenix', 84, 'cosmico'), avatar('pingu', 48), avatar('dino', 48), avatar('astro', 48))),
+      demo('planetEl(pack, { size, locked, face }) · bossEl(pack, { mood })', center(planet(PACKS[0], 110, { animated: true }), planet(PACKS[1], 96, { face: true }), planet(PACKS[2], 96), planet(PACKS[3], 96, { locked: true }),
+        safeArt('bossEl', PACKS[0], { size: 120, mood: 'desafiante', animated: true }))),
+      demo('coinEl · gemEl · chestEl(id, { open }) · trophyEl(liga) · medalEl · badgeEl', center(
+        safeArt('coinEl', { size: 64, animated: true }), safeArt('gemEl', { size: 64, animated: true }), chest('wood', 84), chest('silver', 84), safeArt('chestEl', 'gold', { size: 96, open: true, animated: true }),
+        safeArt('trophyEl', 'oro', { size: 84 }), safeArt('trophyEl', 'leyenda', { size: 84, animated: true }), safeArt('medalEl', 'oro', { size: 60 }), safeArt('badgeEl', 'cerebro', 'plata', { size: 64 }), safeArt('badgeEl', 'fuego', 'oro', { size: 64, locked: true }))),
+      demo('rocketEl · ufoEl · emptyStateEl(kind)', center(safeArt('rocketEl', { size: 96, animated: true }), safeArt('ufoEl', { size: 110, animated: true }), ...EMPTY_KINDS.slice(0, 3).map((k) => safeArt('emptyStateEl', k, { size: 130 })))),
+      wide(`icon(nombre) — ${listIcons().length} iconos (pasa el ratón para ver el nombre). También: icon(n, { mono: true }) hereda el color del texto`,
+        h('div.kit-icons', listIcons().map((n) => h('span.kit-icon', { title: n }, uiArtIcon(n), h('small', n)))))));
 
   /* ================================================================== */
   /* 2. BOTONES                                                          */
@@ -184,18 +209,18 @@ export default async function devKit(ctx) {
   const loadingBtn = Button({ label: 'Guardar', icon: 'check', variant: 'success', onClick: () => wait(1600) });
   const sBtn = sec('botones', 'Botones', 'Relieve 3D, brillo, pulsación con rebote y sonido integrado. Si onClick devuelve una promesa, el botón se pone en «cargando» solo.',
     grid(
-      wide('PlayButton — el botón gigante', h('div.row.row--wrap.row--center', { style: { gap: 'var(--sp-6)' } }, PlayButton({ onClick: () => { particles.starBurst(null); } }), PlayButton({ label: '¡Otra vez!', sub: 'Modo clásico · 10 preguntas', icon: '🚀' }))),
+      wide('PlayButton — el botón gigante', h('div.row.row--wrap.row--center', { style: { gap: 'var(--sp-6)' } }, PlayButton({ onClick: () => { particles.starBurst(null); } }), PlayButton({ label: '¡Otra vez!', sub: 'Partida rápida · 10 preguntas', icon: safeArt('rocketEl', { size: null, animated: true }) }))),
       demo('Variantes', center(BUTTON_VARIANTS.map((v) => Button({ label: v[0].toUpperCase() + v.slice(1), variant: v })))),
       demo('Tamaños sm · md · lg · xl', center(BUTTON_SIZES.map((s) => Button({ label: s.toUpperCase(), size: s, variant: 'secondary' })))),
       demo('Con icono, segunda línea y precio',
-        center(Button({ label: 'Tienda', icon: artIcon('tienda', '🛍️'), variant: 'info' }),
+        center(Button({ label: 'Tienda', icon: 'tienda', variant: 'info' }),
           Button({ label: 'Comprar', variant: 'success', iconRight: Price({ kind: 'coin', amount: 300 }) }),
-          Button({ label: 'Aventura', sub: 'Planeta 3 de 22', icon: '🚀', size: 'lg' }))),
+          Button({ label: 'Campaña', sub: 'Planeta 3 de 22', icon: 'aventura', size: 'lg' }))),
       demo('Estados: cargando (pulsa), deshabilitado, destello, insignia',
         center(loadingBtn, Button({ label: 'Cargando', loading: true, variant: 'secondary' }), Button({ label: 'Bloqueado', disabled: true }),
           Button({ label: 'Reclamar', shine: true, variant: 'primary', badge: Badge({ count: 3 }) }))),
       demo('Solo icono (IconButton) y atrás',
-        center(BackButton({ onClick: () => {} }), IconButton({ icon: 'gear', label: 'Ajustes' }), IconButton({ icon: 'sound', label: 'Sonido', variant: 'secondary', round: true }),
+        center(BackButton({ onClick: () => {} }), IconButton({ icon: 'ajustes', label: 'Ajustes' }), IconButton({ icon: 'sound', label: 'Sonido', variant: 'secondary', round: true }),
           IconButton({ icon: 'close', label: 'Cerrar', variant: 'danger', round: true, size: 'sm' }), IconButton({ icon: 'plus', label: 'Añadir', variant: 'success', size: 'lg' }),
           LinkButton({ label: '¿Has olvidado tu contraseña?' }))),
       demo('Ancho completo (block)', col(Button({ label: 'Crear jugador', block: true, size: 'lg' }), Button({ label: 'Ya tengo cuenta', block: true, variant: 'ghost' })))));
@@ -209,15 +234,15 @@ export default async function devKit(ctx) {
     return c;
   });
   const sPanel = sec('paneles', 'Paneles y tarjetas', 'Panel(o, ...hijos) agrupa contenido; Card es un panel que se pulsa. Variantes para dar ambiente a cada zona del juego.',
-    h('div.kit-grid.kit-grid--panels', PANEL_VARIANTS.map((v) => Panel({ variant: v, title: v[0].toUpperCase() + v.slice(1), icon: { glass: '🔮', solid: '🧱', sunk: '🕳️', paper: '📄', accent: '⭐', wood: '🪵', metal: '🛰️', neon: '💡' }[v] },
+    h('div.kit-grid.kit-grid--panels', PANEL_VARIANTS.map((v) => Panel({ variant: v, title: v[0].toUpperCase() + v.slice(1), icon: { glass: 'planeta', solid: 'mochila', sunk: 'buscar', paper: 'editar', accent: 'estrella', wood: 'cofre-madera', metal: 'ajustes', neon: 'rayo' }[v] },
       h('p', { glass: 'Cristal translúcido: el panel por defecto.', solid: 'Sólido: para listas largas y formularios.', sunk: 'Hundido: huecos, ranuras y fondos de lista.', paper: 'Papel: lectura cómoda (preguntas, cartas).',
         accent: 'Acento: destacados y ofertas.', wood: 'Madera espacial: cofres, tienda y tesoros.', metal: 'Metal de nave: paneles de control.', neon: 'Neón: retos, jefes y eventos.' }[v]),
       row(Chip({ label: `variant: '${v}'` }))))),
     grid(
       wide('Card interactiva: seleccionable, con cinta y bloqueada', h('div.kit-cards', selCards,
-        Card({ variant: 'glass', pad: 'md', locked: true, ariaLabel: 'Planeta bloqueado', onClick: () => toast('Consigue 3 estrellas en Curiosix para desbloquearlo', { type: 'info', icon: '🔒' }) },
+        Card({ variant: 'glass', pad: 'md', locked: true, ariaLabel: 'Planeta bloqueado', onClick: () => toast('Consigue 3 estrellas en Curiosix para desbloquearlo', { type: 'info', icon: 'candado' }) },
           h('div.col.col--center', planet(PACKS[3], 96, { locked: true }), h('div.t-heading', 'Planeta Curiosix'), h('div.t-small.t-dim', 'Bloqueado'))))),
-      demo('Panel con brillo (glow) y acciones', Panel({ variant: 'accent', glow: true, title: 'Oferta del día', icon: '🎁', actions: Chip({ label: '−30 %', variant: 'ok' }) },
+      demo('Panel con brillo (glow) y acciones', Panel({ variant: 'accent', glow: true, title: 'Oferta del día', icon: 'regalo', actions: Chip({ label: '−30 %', variant: 'ok' }) },
         h('p', 'Los paneles aceptan cualquier nodo como hijo.'), Button({ label: 'Ver', size: 'sm', variant: 'paper' }))),
       demo('Bocadillo (SpeechBubble) para la mascota', row(lumi('happy', 96), SpeechBubble({ text: '¡Hola! Soy Lumi. ¿Jugamos una partida?', tail: 'left' })))));
 
@@ -244,8 +269,8 @@ export default async function devKit(ctx) {
           }) }))),
       demo('Diálogos',
         center(
-          Button({ label: 'Confirmar', variant: 'info', onClick: async () => { const ok = await confirmDialog({ title: '¿Comprar el avatar Michi?', message: 'Cuesta 300 monedas.', confirmLabel: 'Comprar', cancelLabel: 'Ahora no', icon: '🐱' }); toast(ok ? '¡Comprado!' : 'Otra vez será', { type: ok ? 'success' : 'info' }); } }),
-          Button({ label: 'Confirmar (peligro)', variant: 'danger', onClick: async () => { const ok = await confirmDialog({ title: '¿Salir de la partida?', message: 'Perderás el progreso de esta partida.', confirmLabel: 'Salir', cancelLabel: 'Seguir jugando', danger: true, icon: '🚪' }); if (ok) toast('Has salido', { type: 'warn' }); } }),
+          Button({ label: 'Confirmar', variant: 'info', onClick: async () => { const ok = await confirmDialog({ title: '¿Comprar el avatar Michi?', message: 'Cuesta 300 monedas.', confirmLabel: 'Comprar', cancelLabel: 'Ahora no', hero: avatar('michi', 110) }); toast(ok ? '¡Comprado!' : 'Otra vez será', { type: ok ? 'success' : 'info' }); } }),
+          Button({ label: 'Confirmar (peligro)', variant: 'danger', onClick: async () => { const ok = await confirmDialog({ title: '¿Salir de la partida?', message: 'Perderás el progreso de esta partida.', confirmLabel: 'Salir', cancelLabel: 'Seguir jugando', danger: true, hero: lumi('sad-soft', 110) }); if (ok) toast('Has salido', { type: 'warn' }); } }),
           Button({ label: 'Aviso', variant: 'secondary', onClick: () => alertDialog({ title: '¡Descanso!', message: 'Llevas 40 minutos jugando. Estira las piernas y bebe agua.', hero: lumi('sleep', 130) }) }))),
       demo('Toasts',
         center(
@@ -254,38 +279,38 @@ export default async function devKit(ctx) {
           Button({ label: 'Error', size: 'sm', variant: 'danger', onClick: () => toast.error('No se ha podido guardar. Inténtalo otra vez.') }),
           Button({ label: 'Aviso', size: 'sm', variant: 'secondary', onClick: () => toast.warn('Quedan 5 minutos de juego') }),
           Button({ label: 'Monedas', size: 'sm', onClick: () => toast('+50 monedas por entrar hoy', { type: 'coin' }) }),
-          Button({ label: 'Con acción', size: 'sm', variant: 'ghost', onClick: () => toast('Luna te reta a un duelo', { duration: 6000, icon: '⚔️', action: { label: 'Aceptar', onClick: () => toast.success('¡Reto aceptado!') } }) }))),
+          Button({ label: 'Con acción', size: 'sm', variant: 'ghost', onClick: () => toast('Luna te reta a un duelo', { duration: 6000, icon: 'online', action: { label: 'Aceptar', onClick: () => toast.success('¡Reto aceptado!') } }) }))),
       demo('Tooltip', center(tipBtn))));
 
   /* ================================================================== */
   /* 5. FORMULARIOS Y CONTROLES                                          */
   /* ================================================================== */
-  const user = TextField({ label: 'Nombre de jugador', placeholder: 'Por ejemplo: Luna_Estelar', icon: '🧑‍🚀', maxLength: 16, hint: 'De 3 a 16 letras o números. No uses tu nombre real.',
+  const user = TextField({ label: 'Nombre de jugador', placeholder: 'Por ejemplo: Luna_Estelar', icon: 'perfil', maxLength: 16, hint: 'De 3 a 16 letras o números. No uses tu nombre real.',
     onInput: (v) => { if (!v) user.clearState(); else if (v.length < 3) user.setError('Demasiado corto: mínimo 3 letras'); else user.setOk('¡Ese nombre está libre!'); } });
   const codeIn = CodeInput({ hint: 'Pídele el código a quien ha creado la sala', onComplete: (c) => { codeIn.setOk(`Buscando la sala ${c}…`); sfx.play('join'); } });
   const pin = PinPad({ label: 'PIN de adultos', hint: 'Prueba 1234', onComplete: (v) => { if (v === '1234') { pin.setHint('¡Correcto!'); sfx.play('unlock'); } else { pin.setError('PIN incorrecto'); pin.clear(); } } });
   const tabs = Tabs({
     label: 'Tipo de misión', value: 'diarias',
     tabs: [
-      { id: 'diarias', label: 'Diarias', icon: '☀️', content: () => col(h('p', 'Contenido perezoso: se crea la primera vez que se abre la pestaña.'), ProgressBar({ value: 0.6, label: '12 / 20', color: 'ok' })) },
-      { id: 'semanales', label: 'Semanales', icon: '📅', badge: Badge({ count: 2 }), content: () => h('p', 'Flechas ← → para moverte entre pestañas, Inicio y Fin para ir a los extremos.') },
-      { id: 'logros', label: 'Logros', icon: '🏆', content: () => EmptyState({ art: '🏆', title: 'Aún no hay logros', text: 'Juega tu primera partida para conseguir uno.' }) },
+      { id: 'diarias', label: 'Diarias', icon: 'calendario', content: () => col(h('p', 'Contenido perezoso: se crea la primera vez que se abre la pestaña.'), ProgressBar({ value: 0.6, label: '12 / 20', color: 'ok' })) },
+      { id: 'semanales', label: 'Semanales', badge: Badge({ count: 2 }), content: () => h('p', 'Flechas ← → para moverte entre pestañas, Inicio y Fin para ir a los extremos.') },
+      { id: 'logros', label: 'Logros', content: () => EmptyState({ kind: 'coleccion', size: 150, title: 'Aún no hay logros', text: 'Juega tu primera partida para conseguir uno.' }) },
     ],
   });
   const sForm = sec('controles', 'Formularios y controles', 'Grandes, claros y utilizables con teclado. Roles ARIA correctos (radiogroup, switch, slider, tablist).',
     grid(
       demo('Tabs', tabs),
       demo('Segmented (dificultad)', col(
-        Segmented({ label: 'Dificultad', value: 2, fill: true, options: [{ value: 'auto', label: 'Auto', icon: '✨' }, { value: 1, label: 'Fácil', icon: '🌱' }, { value: 2, label: 'Media', icon: '🔥' }, { value: 3, label: 'Difícil', icon: '🌋' }] }),
+        Segmented({ label: 'Dificultad', value: 2, fill: true, options: [{ value: 'auto', label: 'Auto', icon: DifficultyIcon('auto') }, { value: 1, label: 'Fácil', icon: DifficultyIcon(1) }, { value: 2, label: 'Media', icon: DifficultyIcon(2) }, { value: 3, label: 'Difícil', icon: DifficultyIcon(3) }] }),
         Segmented({ label: 'Preguntas', size: 'sm', value: 10, options: ROOM.questionCounts.map((n) => ({ value: n, label: String(n) })) }))),
-      demo('TextField (con validación en vivo y contraseña)', col(user, TextField({ label: 'Contraseña', type: 'password', placeholder: 'Mínimo 6 caracteres', icon: 'lock' }))),
+      demo('TextField (con validación en vivo y contraseña)', col(user, TextField({ label: 'Contraseña', type: 'password', placeholder: 'Mínimo 6 caracteres', icon: 'candado' }))),
       demo('CodeInput — código de sala', codeIn),
       demo('PinPad', pin),
       demo('Switch · Slider · Stepper en filas de ajuste (SettingRow)', col(
-        SettingRow({ icon: '🔊', label: 'Efectos de sonido', sub: 'Clics, aciertos y fanfarrias', control: Switch({ ariaLabel: 'Efectos de sonido', checked: settings.get('sfxOn'), onChange: (v) => settings.set('sfxOn', v) }) }),
-        SettingRow({ icon: '🎵', label: 'Volumen de la música', stack: true, control: Slider({ ariaLabel: 'Volumen de la música', value: settings.get('musicVolume'), icon: 'music', onInput: (v) => settings.set('musicVolume', v) }) }),
-        SettingRow({ icon: '❓', label: 'Preguntas por partida', control: Stepper({ label: 'Preguntas por partida', value: 10, values: ROOM.questionCounts }) }),
-        SettingRow({ icon: '⏱️', label: 'Segundos por pregunta', control: Stepper({ label: 'Segundos por pregunta', value: 20, min: 5, max: 60, step: 5, format: (v) => `${v} s` }) })))));
+        SettingRow({ icon: 'sonido-on', label: 'Efectos de sonido', sub: 'Clics, aciertos y fanfarrias', control: Switch({ ariaLabel: 'Efectos de sonido', checked: settings.get('sfxOn'), onChange: (v) => settings.set('sfxOn', v) }) }),
+        SettingRow({ icon: 'musica-on', label: 'Volumen de la música', stack: true, control: Slider({ ariaLabel: 'Volumen de la música', value: settings.get('musicVolume'), icon: 'music', onInput: (v) => settings.set('musicVolume', v) }) }),
+        SettingRow({ icon: 'ayuda', label: 'Preguntas por partida', control: Stepper({ label: 'Preguntas por partida', value: 10, values: ROOM.questionCounts }) }),
+        SettingRow({ icon: 'cronometro', label: 'Segundos por pregunta', control: Stepper({ label: 'Segundos por pregunta', value: 20, min: 5, max: 60, step: 5, format: (v) => `${v} s` }) })))));
 
   /* ================================================================== */
   /* 6. PROGRESO, MONEDAS Y CARGA                                        */
@@ -296,7 +321,7 @@ export default async function devKit(ctx) {
   const gems = GemCounter({ value: 18, size: 'lg' });
   const giftBtn = Button({ label: 'Recoger 120', icon: 'coin', variant: 'success', onClick: () => coins.collect(giftBtn, 120) });
   const gemBtn = Button({ label: 'Recoger 5', icon: 'gem', variant: 'info', onClick: () => gems.collect(gemBtn, 5) });
-  const inlineLoad = LoadingScreen({ inline: true, title: 'Preparando la partida…', art: lumi('think', 110), tips: ['Consejo: cuanto antes respondas, más puntos.', 'Consejo: tres aciertos seguidos encienden la racha.', 'Consejo: el comodín 50/50 quita dos respuestas falsas.'], progress: 0.3 });
+  const inlineLoad = LoadingScreen({ inline: true, title: 'Preparando la partida…', tips: ['Consejo: cuanto antes respondas, más puntos.', 'Consejo: tres aciertos seguidos encienden la racha.', 'Consejo: el comodín 50/50 quita dos respuestas falsas.'], progress: 0.3 });
   let lp = 0.3; const lpT = setInterval(() => { lp = lp >= 1 ? 0 : Math.min(1, lp + 0.07); inlineLoad.setProgress(lp); }, 700); later(() => clearInterval(lpT));
   const sProg = sec('progreso', 'Progreso, monedas y carga', 'Barras con brillo y llenado suave, nivel/XP con subida de nivel encadenada, y contadores que reciben «monedas voladoras».',
     grid(
@@ -312,7 +337,7 @@ export default async function devKit(ctx) {
         row(giftBtn, gemBtn, Button({ label: 'Gastar 300', size: 'sm', variant: 'ghost', onClick: () => coins.add(-300, { sound: true }) })),
         row(h('span.t-small.t-dim', 'Price:'), Price({ kind: 'coin', amount: 300 }), Price({ kind: 'gem', amount: 15, old: 20 }), Price({ kind: 'coin', amount: 9999, short: true })))),
       demo('Skeleton y Spinner', col(SkeletonRows({ rows: 2 }), Skeleton({ variant: 'text', lines: 2 }), row(Skeleton({ variant: 'card', width: '8rem', height: '5rem' }), Spinner({ size: 'sm' }), Spinner({ size: 'md' }), Spinner({ size: 'lg' })))),
-      demo('EmptyState', EmptyState({ art: lumi('sad-soft', 110), title: 'Todavía no tienes amigos aquí', text: 'Comparte tu código de amistad para empezar.', action: Button({ label: 'Añadir amigo', icon: 'plus', size: 'sm' }) })),
+      demo('EmptyState', EmptyState({ kind: 'amigos', title: 'Todavía no tienes amigos aquí', text: 'Comparte tu código de amistad para empezar.', action: Button({ label: 'Añadir amigo', icon: 'plus', size: 'sm' }) })),
       demo('LoadingScreen (inline: true)', inlineLoad,
         center(Button({ label: 'Ver a pantalla completa (2 s)', size: 'sm', variant: 'ghost', onClick: async () => { const l = LoadingScreen({ title: 'Viajando a Númerix…', art: planet(PACKS[0], 150, { animated: true }), tips: ['Abróchate el cinturón.'], progress: 0 }); document.body.appendChild(l); for (let i = 1; i <= 10; i++) { await wait(200); l.setProgress(i / 10); } l.remove(); } })))));
 
@@ -328,7 +353,7 @@ export default async function devKit(ctx) {
       demo('TimerRing', center(ring, col(
         row(Button({ label: '15 s', size: 'sm', onClick: () => ring.start(15000) }), Button({ label: '7 s (urgente)', size: 'sm', variant: 'danger', onClick: () => ring.start(7000) })),
         row(Button({ label: 'Pausa', size: 'sm', variant: 'ghost', onClick: () => ring.pause() }), Button({ label: 'Seguir', size: 'sm', variant: 'ghost', onClick: () => ring.resume() }),
-          Button({ label: '❄️ Congelar 3 s', size: 'sm', variant: 'info', onClick: () => { ring.freeze(3000); sfx.play('freeze'); } }))))),
+          Button({ label: 'Congelar 3 s', icon: 'copo', size: 'sm', variant: 'info', onClick: () => { ring.freeze(3000); sfx.play('freeze'); } }))))),
       demo('TimeBar', col(tbar, row(Button({ label: 'Empezar 20 s', size: 'sm', onClick: () => tbar.start(20000) }), Button({ label: '+5 s', size: 'sm', variant: 'success', onClick: () => tbar.addTime(5000) }), Button({ label: 'Parar', size: 'sm', variant: 'ghost', onClick: () => tbar.stop() })))),
       demo('countdown321()', center(Button({ label: '3 · 2 · 1 · ¡YA!', size: 'lg', variant: 'secondary', onClick: () => countdown321({ signal: ctx.signal }) })))));
 
@@ -349,7 +374,7 @@ export default async function devKit(ctx) {
       answers.lock(); qTimer.pause();
       await wait(550, ctx.signal).catch(() => {});
       const ok = i === q.correct;
-      answers.reveal({ correct: q.correct, chosen: i });
+      answers.reveal({ correct: q.correct, chosen: i, sound: true });
       if (ok) { streak++; combo.set(streak); particles.starBurst(answers.buttons[i], { count: 14 }); floatText(`+${100 + streak * 10}`, answers.buttons[i], { color: 'var(--ok-hi, #7CF5C4)' }); }
       else { streak = 0; combo.set(0); hearts.set(Math.max(0, hearts.value - 1)); shake(); if (hearts.value === 0) setTimeout(() => hearts.set(3, { sound: false }), 1400); }
       qcard.showExplanation(q.explanation, { correct: ok });
@@ -359,7 +384,7 @@ export default async function devKit(ctx) {
   function loadQ(i) {
     qi = i; const q = QUESTIONS[i];
     nextBtn.hidden = true;
-    qcard.setQuestion({ text: q.text, number: i + 1, total: QUESTIONS.length, category: q.category, categoryIcon: q.icon, difficulty: q.difficulty });
+    qcard.setQuestion({ text: q.text, number: i + 1, total: QUESTIONS.length, category: q.category, categoryIcon: planet(PACKS[q.pack], 30), difficulty: q.difficulty });
     answers.setOptions(q.options); answers.unlock();
     qTimer.start(20000);
   }
@@ -367,7 +392,7 @@ export default async function devKit(ctx) {
   const fifty = PowerupButton({ id: 'fifty', count: 2, onUse: () => { const q = QUESTIONS[qi]; const wrong = [0, 1, 2, 3].filter((x) => x !== q.correct).sort(() => Math.random() - 0.5).slice(0, 2); answers.eliminate(wrong); fifty.use(); fifty.setCount(--fiftyLeft); } });
   const freeze = PowerupButton({ id: 'freeze', count: 1, onUse: () => { qTimer.freeze(5000); freeze.use(); sfx.play('freeze'); } });
   const stateBtns = ANSWER_STATES.map((st, i) => { const b = AnswerButton({ index: i % 4, text: st, state: st, keyHint: false }); return b; });
-  const tf = TrueFalse({ onSelect: async (v) => { tf.lock(); await wait(500); tf.reveal({ correct: true, chosen: v }); setTimeout(() => { tf.reset(); }, 2200); } });
+  const tf = TrueFalse({ onSelect: async (v) => { tf.lock(); await wait(500); tf.reveal({ correct: true, chosen: v, sound: true }); setTimeout(() => { tf.reset(); }, 2200); } });
   const stars = Stars({ value: 0, size: '3.6rem', arc: true });
   const starsSm = Stars({ value: 2, size: '1.6rem' });
   const sTrivia = sec('trivial', 'Trivial', 'Las piezas de la partida. Cada respuesta tiene color Y forma (▲ ◆ ● ■) para no depender solo del color. Teclas 1-4 (o V / F).',
@@ -377,17 +402,17 @@ export default async function devKit(ctx) {
     note('↑ Demostración jugable: elegir → pausa dramática → corrección con explicación. Así se encadenan AnswerGrid.lock() / reveal() / QuestionCard.showExplanation().'),
     grid(
       wide('Estados de AnswerButton: ' + ANSWER_STATES.join(' · '), h('div.kit-states', stateBtns)),
-      demo("layout: 'compact' (móvil apaisado, salas)", AnswerGrid({ options: ['Madrid', 'Lisboa', 'París', 'Roma'], layout: 'compact', keyHint: false, animateIn: false })),
-      demo("layout: 'shapes' (modo clase: la pregunta está en el proyector)", AnswerGrid({ options: ['', '', '', ''], layout: 'shapes', animateIn: false })),
+      demo("layout: 'compact' (móvil apaisado, salas)", AnswerGrid({ options: ['Madrid', 'Lisboa', 'París', 'Roma'], layout: 'compact', keyHint: false, animateIn: false, keys: false })),
+      demo("layout: 'shapes' (modo clase: la pregunta está en el proyector)", AnswerGrid({ options: ['', '', '', ''], layout: 'shapes', animateIn: false, keys: false })),
       demo('TrueFalse', col(h('p.t-heading.t-center', 'El Sol es una estrella.'), tf)),
-      demo('QuestionCard en modo proyector', QuestionCard({ text: '¿Qué animal es un mamífero?', number: 4, total: 10, category: 'Naturaleza', categoryIcon: '🌿', difficulty: 3, projector: true })),
+      demo('QuestionCard en modo proyector', QuestionCard({ text: '¿Qué animal es un mamífero?', number: 4, total: 10, category: 'Planeta Vivaria', categoryIcon: planet(PACKS[2], 30), difficulty: 3, projector: true })),
       demo('ComboMeter · Hearts', col(
         h('div.row.row--wrap', { style: { gap: 'var(--sp-6)' } }, ComboMeter({ value: 3 }), ComboMeter({ value: 6 }), ComboMeter({ value: 12 })),
         row(Hearts({ max: 3, value: 2 }), Hearts({ max: 5, value: 5, size: '1.5rem' })),
         row(Button({ label: 'Racha +1', size: 'sm', onClick: () => combo.set(combo.value + 1) }), Button({ label: 'Romper racha', size: 'sm', variant: 'ghost', onClick: () => combo.set(0) }), Button({ label: 'Perder vida', size: 'sm', variant: 'danger', onClick: () => hearts.set(hearts.value > 0 ? hearts.value - 1 : 3) })))),
       demo('Stars — aparecen una a una', col(center(stars), center(starsSm, Stars({ value: 3, size: '1.6rem' }), Stars({ value: 0, size: '1.6rem' })),
         center([1, 2, 3].map((n) => Button({ label: `${n} ★`, size: 'sm', variant: 'secondary', onClick: () => { stars.set(0); stars.reveal(n); } }))))),
-      demo('PowerupButton (comodines)', center(Object.keys(POWERUPS).map((id, i) => PowerupButton({ id, count: [2, 1, 0, 3, 1][i], disabled: i === 2, onUse: () => toast(`Comodín: ${POWERUPS[id].name}`, { icon: POWERUPS[id].icon }) }))))));
+      demo('PowerupButton (comodines)', center(Object.keys(POWERUPS).map((id, i) => PowerupButton({ id, count: [2, 1, 0, 3, 1][i], disabled: i === 2, onUse: () => toast(`Comodín: ${POWERUPS[id].name}`, { icon: id }) }))))));
   loadQ(0); qTimer.pause();
 
   /* ================================================================== */
@@ -398,11 +423,11 @@ export default async function devKit(ctx) {
       wide('LeagueBadge (LEAGUES de shared/constants.js)', center(LEAGUES.map((l) => LeagueBadge({ league: l.id, size: '4.2rem', showName: true })))),
       demo('RarityTag', center(['comun', 'raro', 'epico', 'legendario'].map((r) => RarityTag(r)))),
       demo('Badge', center(
-        h('span.kit-badged', IconButton({ icon: artIcon('misiones', '📜'), label: 'Misiones', variant: 'secondary' }), Badge({ count: 3 })),
-        h('span.kit-badged', IconButton({ icon: artIcon('amigos', '👥'), label: 'Amigos', variant: 'secondary' }), Badge({ count: 128 })),
-        h('span.kit-badged', IconButton({ icon: artIcon('tienda', '🛍️'), label: 'Tienda', variant: 'secondary' }), Badge({ dot: true })),
+        h('span.kit-badged', IconButton({ icon: 'misiones', label: 'Misiones', variant: 'secondary' }), Badge({ count: 3 })),
+        h('span.kit-badged', IconButton({ icon: 'amigos', label: 'Amigos', variant: 'secondary' }), Badge({ count: 128 })),
+        h('span.kit-badged', IconButton({ icon: 'tienda', label: 'Tienda', variant: 'secondary' }), Badge({ dot: true })),
         Badge({ text: 'NUEVO', variant: 'new' }), Badge({ text: 'x2', variant: 'accent' }))),
-      demo('Chip', center(Chip({ icon: '🔢', label: 'Matemáticas' }), Chip({ label: 'Fácil', variant: 'ok' }), Chip({ label: 'Difícil', variant: 'bad' }), Chip({ icon: '👥', label: '4 jugadores', variant: 'info' }), Chip({ label: 'Destacado', variant: 'accent' })))));
+      demo('Chip', center(Chip({ icon: planet(PACKS[0], 30), label: 'Matemáticas' }), Chip({ label: 'Fácil', variant: 'ok' }), Chip({ label: 'Difícil', variant: 'bad' }), Chip({ icon: 'amigos', label: '4 jugadores', variant: 'info' }), Chip({ label: 'Destacado', variant: 'accent' }), DifficultyChip(1), DifficultyChip(2), DifficultyChip(3)))));
 
   /* ================================================================== */
   /* 10. CLASIFICACIÓN                                                   */
@@ -421,18 +446,59 @@ export default async function devKit(ctx) {
       demo('Podium suelto', Podium({ entries: entries().slice(0, 3) }))));
 
   /* ================================================================== */
+  /* 10b. PIEZAS DE PANTALLA: INICIO Y PARTIDA                           */
+  /* ================================================================== */
+  const kProg = QuestionProgress({ total: 10, index: 4, results: [true, true, false, true] });
+  const kScore = ScoreCounter({ value: 1240 });
+  const kRing = TimerRing({ size: '5.6rem', seconds: 20 });
+  later(() => kRing.stop());
+  const kCombo = ComboMeter({ value: 4 });
+  const kHud = GameHud({ left: [IconButton({ icon: 'pausa', label: 'Pausa', size: 'sm', round: true }), kProg], center: kRing, right: [kCombo, kScore] });
+  const kDaily = DailyStrip({ days: [{ coins: 20 }, { coins: 30 }, { coins: 50 }, { gems: 1 }, { coins: 80 }, { gems: 2 }, { chest: 'silver' }], today: 2, onClaim: async (i, cell) => { particles.starBurst(cell, { count: 10 }); sfx.play('coin'); } });
+  const sScreen = sec('pantalla', 'Piezas de pantalla', 'Lo que compone el inicio y la partida. Maquetas completas: #/dev/maqueta-inicio y #/dev/maqueta-partida.',
+    grid(
+      wide('ModeCard({ title, sub, art, tone, progress, badge, locked }) — tonos: ' + MODE_TONES.join(' · '),
+        h('div.kit-modes',
+          ModeCard({ title: 'Campaña', sub: 'Planeta 3 de 22', tone: 'violet', art: planet(PACKS[0], null), progress: .14 }),
+          ModeCard({ title: 'Reto diario', sub: 'Una partida, un cofre', tone: 'gold', art: 'calendario', badge: 'Nuevo' }),
+          ModeCard({ title: 'Online', sub: 'Liga Plata · 420', tone: 'blue', art: safeArt('trophyEl', 'plata', { size: null }) }),
+          ModeCard({ title: 'Con amigos', sub: 'Crea una sala', tone: 'pink', art: safeArt('ufoEl', { size: null, beam: false }) }),
+          ModeCard({ title: 'Repaso', sub: '8 por repasar', tone: 'teal', art: 'cerebro' }),
+          ModeCard({ title: 'Ruleta', sub: '1 tirada gratis', tone: 'orange', art: 'ruleta', badge: 'Gratis' }),
+          ModeCard({ title: 'Contrarreloj', sub: '60 segundos', tone: 'cyan', art: 'cronometro' }),
+          ModeCard({ title: 'Modo clase', sub: 'Juega con tu profe', tone: 'green', art: 'clase', locked: true, lockText: 'Nivel 5', onLocked: () => toast('Se desbloquea en el nivel 5.', { type: 'info', icon: 'candado' }) }))),
+      demo('MissionRow({ icon, title, value, goal, reward, onClaim })', h('div.col', { style: { width: '100%', gap: '.5rem' } },
+        MissionRow({ icon: 'jugar', title: 'Juega 3 partidas', value: 3, goal: 3, reward: { coins: 60 }, onClaim: () => sfx.play('achievement') }),
+        MissionRow({ icon: 'fuego', title: 'Acierta 5 seguidas', value: 3, goal: 5, reward: { coins: 80 } }),
+        MissionRow({ icon: 'planeta', title: 'Gana 2 estrellas', value: 2, goal: 2, reward: { gems: 1 }, claimed: true }))),
+      demo('DailyStrip({ days, today, onClaim })', h('div', { style: { width: '100%' } }, kDaily)),
+      demo('StatTile({ icon, value, label, tone })', h('div.col', { style: { width: '100%', gap: '.5rem' } },
+        StatTile({ icon: 'check', value: '87 %', label: 'Aciertos', tone: 'ok' }), StatTile({ icon: 'fuego', value: 12, label: 'Mejor racha' }), StatTile({ icon: 'reloj', value: '4,2 s', label: 'Tiempo medio', tone: 'info' }))),
+      wide('Stage({ backdrop: [nodos] }, ...contenido) — escenario con profundidad para la zona principal de una pantalla',
+        Stage({ class: 'kit-stage', backdrop: [h('span.kit-stage__planet', planet(PACKS[1], null, { animated: true, face: true }))] },
+          h('div.t-label', 'Próximo destino'), h('div.t-title', 'Planeta Letralia'), h('p.t-dim', 'El decorado va detrás, recortado por el marco; el contenido, delante.'),
+          row(Button({ label: 'Viajar', icon: 'aventura' }), Button({ label: 'Ver niveles', variant: 'secondary' })))),
+      wide('GameHud({ left, center, right }) con QuestionProgress, TimerRing, ComboMeter y ScoreCounter',
+        h('div.kit-hud', kHud),
+        row(Button({ label: 'Acierto: mark + add(150)', size: 'sm', variant: 'success', onClick: (ev) => { const i = kProg.index; kProg.mark(i, true); kProg.setCurrent(Math.min(9, i + 1)); kCombo.set(kCombo.value + 1); kScore.add(150, { from: ev.currentTarget }); showVerdict(true, { points: 150, bonus: `Racha ×${kCombo.value}`, at: kHud }); sfx.play('correct', { combo: kCombo.value }); } }),
+          Button({ label: 'Fallo', size: 'sm', variant: 'secondary', onClick: () => { const i = kProg.index; kProg.mark(i, false); kProg.setCurrent(Math.min(9, i + 1)); kCombo.set(0); showVerdict(false, { at: kHud }); sfx.play('wrong'); } }),
+          Button({ label: 'Tiempo', size: 'sm', variant: 'ghost', onClick: () => showVerdict(null, { at: kHud }) }),
+          Button({ label: 'Reiniciar', size: 'sm', variant: 'ghost', onClick: () => { kProg.reset({ index: 0 }); kScore.set(0); kCombo.set(0); } })),
+        PowerupBar({ items: ['fifty', 'freeze', 'double', 'shield', 'skip'].map((id, i) => PowerupButton({ id, count: [2, 1, 1, 0, 3][i] })) }))));
+
+  /* ================================================================== */
   /* 11. NAVEGACIÓN Y ESTRUCTURA                                         */
   /* ================================================================== */
   const demoTop = TopBar({ name: 'Astro_Dev', level: 7, xpRatio: 0.62, avatar: avatar('lumi', 48, 'cielo'), coins: 1250, gems: 18, onProfile: () => toast('Abriría el perfil'), onCoins: () => toast('Abriría la tienda'), onGems: () => toast('Abriría la tienda'),
     extra: [Currency({ kind: 'streak', value: 3, size: 'sm' })] });
-  const navItems = [['inicio', 'Inicio', 'casa', '🏠'], ['aventura', 'Aventura', 'aventura', '🚀'], ['jugar', 'Jugar', 'jugar', '🎮'], ['online', 'Online', 'online', '🌍'], ['tienda', 'Tienda', 'tienda', '🛍️'], ['perfil', 'Perfil', 'perfil', '🧑‍🚀']];
-  const demoNav = MainNav({ items: navItems.map(([id, label, ic, fb], i) => ({ id, label, icon: artIcon(ic, fb), href: `#/dev/kit`, badge: i === 4 ? 2 : 0 })), active: 'inicio', onSelect: (id) => demoNav.setActive(id) });
+  const navItems = [['inicio', 'Inicio', 'casa'], ['aventura', 'Campaña', 'aventura'], ['jugar', 'Jugar', 'jugar'], ['online', 'Online', 'online'], ['tienda', 'Tienda', 'tienda'], ['perfil', 'Perfil', 'perfil']];
+  const demoNav = MainNav({ items: navItems.map(([id, label, ic], i) => ({ id, label, icon: ic, href: `#/dev/kit`, badge: i === 4 ? 2 : 0 })), active: 'inicio', onSelect: (id) => demoNav.setActive(id) });
   const sNav = sec('navegacion', 'Navegación y estructura', "Las rutas con chrome: 'hub' muestran solas la barra superior y la navegación (ui/chrome.js). Aquí van sueltas, dentro de un marco.",
     grid(
       wide('TopBar + MainNav (en la app van fijas: arriba, y abajo en móvil / raíl lateral en escritorio)', h('div.kit-device', h('div.kit-device__top', demoTop), h('div.kit-device__body', h('p.t-dim', 'Contenido de la pantalla')), h('div.kit-device__nav', demoNav))),
       wide('ScreenHeader', col(
-        ScreenHeader({ title: 'Tienda', subtitle: 'Avatares, marcos y temas', icon: '🛍️', back: () => toast('Atrás'), actions: [CoinCounter({ value: 1250, size: 'sm' })] }),
-        ScreenHeader({ title: 'Sala ABCDE', subtitle: 'Esperando jugadores…', back: () => toast('Atrás'), center: true, level: 2, actions: [IconButton({ icon: 'gear', label: 'Opciones', size: 'sm' })] })))));
+        ScreenHeader({ title: 'Tienda', subtitle: 'Avatares, marcos y temas', icon: 'tienda', back: () => toast('Atrás'), actions: [CoinCounter({ value: 1250, size: 'sm' })] }),
+        ScreenHeader({ title: 'Sala ABCDE', subtitle: 'Esperando jugadores…', back: () => toast('Atrás'), center: true, level: 2, actions: [IconButton({ icon: 'ajustes', label: 'Opciones', size: 'sm' })] })))));
 
   /* ================================================================== */
   /* 12. RECOMPENSAS                                                     */
@@ -447,16 +513,16 @@ export default async function devKit(ctx) {
   const sRew = sec('recompensas', 'Recompensas', 'showRewards(rewards, opts) recibe el objeto uniforme de la SPEC §7 y lo presenta por pasos: monedas → gemas → XP con barra → subida de nivel → logros → misiones → comodines → cofres → objetos → planetas.',
     grid(
       wide('Secuencia de recompensas (clic, Intro o Espacio para avanzar; «Saltar» la cierra)', center(
-        Button({ label: 'Secuencia completa', size: 'lg', shine: true, icon: '🎁', onClick: () => run(SAMPLE_REWARDS) }),
+        Button({ label: 'Secuencia completa', size: 'lg', shine: true, icon: 'regalo', onClick: () => run(SAMPLE_REWARDS) }),
         Button({ label: 'Fin de partida (monedas + XP)', variant: 'secondary', onClick: () => run({ coins: 85, xp: 120 }) }),
-        Button({ label: 'Subida de nivel', variant: 'secondary', onClick: () => run({ xp: 700, levelUps: [{ level: 8, rewards: { coins: 100 } }, { level: 9, rewards: { gems: 2 } }] }) }),
+        Button({ label: 'Subida de nivel', variant: 'secondary', onClick: () => { const lv = levelFromXp(2360).level; run({ xp: 1100, levelUps: [{ level: lv + 1, rewards: { coins: 100 } }, { level: lv + 2, rewards: { gems: 2 } }] }); } }),
         Button({ label: 'Cofre de oro', variant: 'secondary', onClick: () => run({ chests: ['gold'], items: [{ kind: 'frame', id: 'fuego' }] }) }),
-        Button({ label: 'Logro', variant: 'secondary', onClick: () => run({ gems: 5, achievements: [{ id: 'sabio', name: 'Sabelotodo', icon: '🧠', tier: 'oro' }] }) }))),
+        Button({ label: 'Logro', variant: 'secondary', onClick: () => run({ gems: 5, achievements: [{ id: 'sabio', name: 'Sabelotodo', icon: 'cerebro', tier: 'oro' }] }) }))),
       wide('RewardCard', h('div.kit-rewards',
         RewardCard({ art: 'coin', amount: '+240', title: 'Monedas' }), RewardCard({ art: 'gem', amount: '+3', title: 'Gemas' }),
         RewardCard({ art: avatar('michi', 96), title: 'Michi', sub: 'Avatar', rarity: 'raro', isNew: true }),
         RewardCard({ art: chest('silver', 96), title: 'Cofre de plata', sub: 'Tócalo para abrirlo', rarity: 'epico' }),
-        RewardCard({ art: POWERUPS.fifty.icon, amount: '×2', title: '50/50', sub: 'Comodín', size: 'sm' }), RewardCard({ art: '🔥', title: 'Racha de 10', sub: 'Logro de plata', rarity: 'legendario', size: 'sm' }))),
+        RewardCard({ art: 'fifty', amount: '×2', title: '50/50', sub: 'Comodín', size: 'sm' }), RewardCard({ art: safeArt('badgeEl', 'fuego', 'plata', { size: 84 }), title: 'Racha de 10', sub: 'Logro de plata', rarity: 'legendario', size: 'sm' }))),
       demo('RewardChips(rewards) — resumen en línea', RewardChips(SAMPLE_REWARDS), RewardChips({ coins: 50, xp: 20 }, { size: 'sm' })),
       demo('ChestPlaceholder (respaldo sin arte)', center(ChestPlaceholder('wood'), ChestPlaceholder('silver'), ChestPlaceholder('gold')))));
 
@@ -474,13 +540,13 @@ export default async function devKit(ctx) {
   const sfxBtn = (name) => Button({ label: name, size: 'sm', variant: 'ghost', sound: false, class: 'kit-sfx', onClick: () => sfx.play(name) });
   const trackBtns = new Map();
   const paintTracks = () => { for (const [n, b] of trackBtns) b.classList.toggle('is-pressed', music.current === n); };
-  const TRACK_INFO = { menu: ['Menú', 'Tranquila y espacial', '🌌'], juego: ['Juego', 'Animada', '🎮'], jefe: ['Jefe', 'Tensa pero divertida', '👾'], victoria: ['Victoria', 'Corta, no se repite', '🏆'] };
+  const TRACK_INFO = { menu: ['Menú', 'Tranquila y espacial', 'planeta'], juego: ['Juego', 'Animada', 'jugar'], jefe: ['Jefe', 'Tensa pero divertida', 'fuego'], victoria: ['Victoria', 'Corta, no se repite', 'trofeo'] };
   for (const n of music.tracks) trackBtns.set(n, Button({ label: TRACK_INFO[n]?.[0] ?? n, sub: TRACK_INFO[n]?.[1], icon: TRACK_INFO[n]?.[2], variant: 'secondary', sound: false, onClick: () => { music.play(n, { restart: n === 'victoria' }); setTimeout(paintTracks, 50); } }));
   const tracksT = setInterval(paintTracks, 800); later(() => clearInterval(tracksT));
   const meterOut = h('output.kit-meter', 'Sin medir');
   const sSound = sec('sonido', 'Sonido', '100 % sintetizado con WebAudio (sin archivos), afinado en Do pentatónica para que todo combine. El audio arranca con el primer gesto.',
     grid(
-      wide('Música generativa — music.play(pista): fundido cruzado entre pistas', center([...trackBtns.values()], Button({ label: 'Parar', icon: '⏹️', variant: 'ghost', sound: false, onClick: () => { music.stop(); setTimeout(paintTracks, 50); } }))),
+      wide('Música generativa — music.play(pista): fundido cruzado entre pistas', center([...trackBtns.values()], Button({ label: 'Parar', icon: 'pausa', variant: 'ghost', sound: false, onClick: () => { music.stop(); setTimeout(paintTracks, 50); } }))),
       demo('Volúmenes independientes (settings)', col(
         Slider({ label: 'Efectos', icon: 'sound', value: settings.get('sfxVolume'), onInput: (v) => settings.set('sfxVolume', v), onChange: () => sfx.play('coin') }),
         Slider({ label: 'Música', icon: 'music', value: settings.get('musicVolume'), onInput: (v) => settings.set('musicVolume', v) }),
@@ -510,18 +576,18 @@ export default async function devKit(ctx) {
   const sFx = sec('efectos', 'Efectos', 'Partículas en un único canvas por encima de todo (no intercepta clics). Con «reducir movimiento» se apagan los decorativos y los informativos terminan al instante.',
     grid(
       wide('particles.* y efectos de pantalla', h('div.kit-fx',
-        fxBtn('Confeti', '🎉', () => { particles.confetti(); sfx.play('win'); }, 'primary'),
-        fxBtn('Cañón de confeti', '🎊', (b) => particles.confetti({ ...centerXY(b), count: 70, spread: 75 })),
-        fxBtn('Explosión de estrellas', '⭐', (b) => { particles.starBurst(b); sfx.play('star', { index: 2 }); }),
-        fxBtn('Chispas', '✨', (b) => particles.sparks(b, { color: '#7CF5C4' })),
-        fxBtn('Onda', '⭕', (b) => particles.ring(b)),
-        fxBtn('Lluvia de monedas', '🪙', () => { particles.coinRain({ count: 46 }); sfx.play('coinRain'); }),
-        fxBtn('Fuegos artificiales', '🎆', () => { particles.fireworks({ bursts: 6 }); }),
-        fxBtn('Texto flotante', '➕', (b) => floatText('+150', b, { color: 'var(--coin)', icon: glyph('coin') })),
-        fxBtn('Sacudida suave', '🫨', () => { shake(); sfx.play('wrong'); }, 'ghost'),
-        fxBtn('Destello', '💥', () => flash({ color: '#fff', opacity: 0.7 }), 'ghost'),
-        fxBtn('Salto al hiperespacio', '🚀', async () => { sfx.play('hyperspace'); const hs = hyperspace(); await hs.done; }, 'info'),
-        fxBtn('Motores: starfield.warp', '🌠', () => { starfield.warp(1, 500); setTimeout(() => starfield.warp(0, 900), 900); }, 'ghost'))),
+        fxBtn('Confeti', 'regalo', () => { particles.confetti(); sfx.play('win'); }, 'primary'),
+        fxBtn('Cañón de confeti', 'bandera', (b) => particles.confetti({ ...centerXY(b), count: 70, spread: 75 })),
+        fxBtn('Explosión de estrellas', 'estrella', (b) => { particles.starBurst(b); sfx.play('star', { index: 2 }); }),
+        fxBtn('Chispas', 'rayo', (b) => particles.sparks(b, { color: '#7CF5C4' })),
+        fxBtn('Onda', 'circulo', (b) => particles.ring(b)),
+        fxBtn('Lluvia de monedas', 'coin', () => { particles.coinRain({ count: 46 }); sfx.play('coinRain'); }),
+        fxBtn('Fuegos artificiales', 'corona', () => { particles.fireworks({ bursts: 6 }); }),
+        fxBtn('Texto flotante', 'anadir', (b) => floatText('+150', b, { color: 'var(--coin)', icon: glyph('coin') })),
+        fxBtn('Sacudida suave', 'recargar', () => { shake(); sfx.play('wrong'); }, 'ghost'),
+        fxBtn('Destello', 'ojo', () => flash({ color: '#fff', opacity: 0.7 }), 'ghost'),
+        fxBtn('Salto al hiperespacio', 'aventura', async () => { sfx.play('hyperspace'); const hs = hyperspace(); await hs.done; }, 'info'),
+        fxBtn('Motores: starfield.warp', 'planeta', () => { starfield.warp(1, 500); setTimeout(() => starfield.warp(0, 900), 900); }, 'ghost'))),
       demo('Monedas voladoras: particles.flyCoins(desde, hasta) / contador.collect(desde, n)', col(center(fxTarget),
         center(fxBtn('12 monedas', 'coin', (b) => fxTarget.collect(b, 120), 'success'), fxBtn('40 monedas', 'coin', (b) => fxTarget.collect(b, 1000, { count: 40 }), 'success'),
           fxBtn('Gemas sueltas', 'gem', (b) => particles.flyCoins(b, fxTarget, { kind: 'gem', count: 6, onArrive: () => sfx.play('gem') }), 'info')))),
@@ -535,7 +601,7 @@ export default async function devKit(ctx) {
     sections.map((s) => h('a.kit-index__link', { href: `#/dev/kit?s=${s.id}`, 'on:click': (ev) => { ev.preventDefault(); sfx.play('nav'); s.el.scrollIntoView({ behavior: settings.reducedMotion ? 'auto' : 'smooth', block: 'start' }); s.el.querySelector('h2')?.focus?.({ preventScroll: true }); } }, s.title)));
   for (const s of sections) s.el.querySelector('h2').tabIndex = -1;
 
-  const el = h('div.kit', hero, index, sFund, sBtn, sPanel, sModal, sForm, sProg, sTime, sTrivia, sBadges, sBoard, sNav, sRew, sSound, sFx,
+  const el = h('div.kit', hero, index, sFund, sArt, sBtn, sPanel, sModal, sForm, sProg, sTime, sTrivia, sScreen, sBadges, sBoard, sNav, sRew, sSound, sFx,
     h('footer.kit-foot', 'TriviGalaxia · kit de componentes · ', h('a', { href: '#/' }, 'portada')));
 
   // ?s=<sección> abre directamente en esa sección (útil para capturas)

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createTestContext } from '../helpers.js';
+import { createCoreTestContext as createTestContext } from '../helpers.js';
 import { gameDay, isoWeek } from '../../server/lib/dates.js';
 import { emptyRewards } from '../../server/services/rewards.js';
 

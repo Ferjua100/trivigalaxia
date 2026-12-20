@@ -1,0 +1,584 @@
+// Partidas individuales (SPEC §5): crear, servir preguntas, corregir, comodines, terminar/abandonar
+// y repartir los premios. Una sola partida activa por usuario, en memoria (con copia en solo_games),
+// que caduca por inactividad.
+//
+// Reparto de responsabilidades:
+//   soloEngine.js   reglas puras sobre el estado (tiempo, puntos, vidas, reloj, dificultad)
+//   powerups.js     reglas de los comodines
+//   solo/views.js   lo que puede ver el cliente (nunca la respuesta antes de contestar)
+//   este archivo    validación de lo que pide el jugador, base de datos, eventos y premios
+//
+// Cada jugada se aplica sobre una COPIA del estado dentro de una transacción; solo si todo va bien
+// la copia sustituye a la partida en memoria. Así un fallo a medias no deja la partida y la base de
+// datos contando cosas distintas.
+import { DIFFICULTIES, DIFFICULTY_AUTO, ECONOMY } from '../../shared/constants.js';
+import { AppError, errors } from '../lib/errors.js';
+import { gameDay, toIso } from '../lib/dates.js';
+import { bossDifficulties, startingDifficulty } from './adaptive.js';
+import { applyPowerup, assertPowerupUsable } from './powerups.js';
+import { isEmptyRewards, mergeRewards } from './rewards.js';
+import { MODE_RULES, PHASES, SOLO_MODE_IDS, SOLO_RULES } from './solo/rules.js';
+import { createGameStore } from './solo/store.js';
+import { answersView, gameView, questionView } from './solo/views.js';
+import { createSoloEngine } from './soloEngine.js';
+
+const LAST_RESULT_KEY = 'solo:last'; // user_kv: resultado de la última partida terminada
+const MAX_REMEMBERED_PACKS = 30;     // tope del ajuste lastPacks (services/users.js)
+
+/**
+ * @param {{ db: import('better-sqlite3').Database, tx: Function, now: () => number, log: any, registry: any, services: any }} ctx
+ */
+export default function createGamesService(ctx) {
+  const { users, packs, questions, inventory, rewards, activity, events } = ctx.services;
+  const engine = createSoloEngine(ctx);
+  const store = createGameStore(ctx);
+  const sql = {
+    // Solo se marca si hoy aún no había prueba: `changes` dice si hemos llegado a tiempo.
+    markTrial: ctx.db.prepare(`INSERT INTO daily_state (user_id, day, trial_pack_id) VALUES (?, ?, ?)
+      ON CONFLICT (user_id, day) DO UPDATE SET trial_pack_id = excluded.trial_pack_id WHERE daily_state.trial_pack_id IS NULL`),
+    addPlayMs: ctx.db.prepare(`INSERT INTO daily_state (user_id, day, play_ms) VALUES (?, ?, ?)
+      ON CONFLICT (user_id, day) DO UPDATE SET play_ms = play_ms + excluded.play_ms`),
+  };
+  let sweepTimer = null;
+
+  // ───────────────────────── partida activa ─────────────────────────
+
+  /** Partida en curso del usuario o null. Una partida caducada por inactividad se cierra aquí. */
+  function active(userId) {
+    const state = store.get(userId);
+    if (!state) return null;
+    if (state.expiresAt > ctx.now()) return state;
+    expire(state);
+    return null;
+  }
+
+  function requireActive(userId) {
+    const state = active(userId);
+    if (!state) throw errors.notFound('No tienes ninguna partida en marcha.', { reason: 'no_game' });
+    return state;
+  }
+
+  /**
+   * Aplica una jugada: ejecuta `work(draft)` sobre una copia del estado dentro de una transacción,
+   * guarda la copia (o borra la partida si ha terminado) y la confirma en memoria.
+   * @returns {{ draft: object, result: any }}
+   */
+  function play(state, work) {
+    const draft = structuredClone(state);
+    const result = ctx.tx(() => {
+      const out = work(draft);
+      if (draft.phase === PHASES.finished) {
+        store.erase(draft.userId);
+      } else {
+        engine.touch(draft);
+        store.persist(draft);
+      }
+      return out;
+    });
+    if (draft.phase === PHASES.finished) store.forget(draft.userId);
+    else store.remember(draft);
+    return { draft, result };
+  }
+
+  /** Cierra una partida caducada. Una contrarreloj jugada hasta agotar el reloj se cobra igualmente. */
+  function expire(state) {
+    const playedToTheEnd = Boolean(state.clock) && state.answers.length > 0 && engine.clockExpired(state);
+    try {
+      play(state, (draft) => {
+        engine.end(draft);
+        return finalize(draft, { abandoned: !playedToTheEnd });
+      });
+    } catch (err) {
+      ctx.log.error(`no se ha podido cerrar la partida caducada ${state.id}:`, err);
+      store.forget(state.userId);
+      try { store.erase(state.userId); } catch { /* se volverá a intentar al arrancar */ }
+    }
+  }
+
+  /** Barre las partidas caducadas (lo llama un temporizador; también se puede llamar a mano). */
+  function sweep() {
+    const now = ctx.now();
+    let closed = 0;
+    for (const state of store.values()) {
+      if (state.expiresAt > now) continue;
+      expire(state);
+      closed += 1;
+    }
+    return closed;
+  }
+
+  // ───────────────────────── respuestas al cliente ─────────────────────────
+
+  /** Estado público + pregunta en curso (sin la respuesta) + lo que se quiera añadir. */
+  function payload(state, extra = {}) {
+    const now = ctx.now();
+    const q = state.current ? questions.getQuestion(state.current.id) : null;
+    return {
+      game: gameView(state, now, inventory.getPowerups(state.userId)),
+      question: q ? questionView(state, q, now) : null,
+      finished: state.phase === PHASES.finished,
+      ...extra,
+      serverTime: toIso(now),
+    };
+  }
+
+  function answerResult(outcome, state, seq) {
+    const { entry } = outcome;
+    return {
+      seq,
+      number: entry.index + 1,
+      questionId: entry.id,
+      answer: entry.answer,
+      correct: entry.correct,
+      timedOut: entry.timedOut,
+      retry: false,
+      correctAnswer: entry.correctAnswer,
+      explanation: outcome.explanation,
+      points: entry.points,
+      ms: entry.ms,
+      streak: state.streak,
+      lifeLost: outcome.lifeLost,
+      clockDeltaMs: outcome.clockDeltaMs,
+      difficultyChange: outcome.difficultyChange,
+      secondChance: entry.secondChance,
+    };
+  }
+
+  /** Fallo perdonado por el escudo: NO se revela la respuesta correcta, la pregunta sigue en juego. */
+  const retryResult = (outcome, state, seq) => ({
+    seq,
+    number: state.index + 1,
+    questionId: state.current.id,
+    answer: outcome.answer,
+    correct: false,
+    timedOut: outcome.timedOut,
+    retry: true,
+    correctAnswer: null,
+    explanation: null,
+    points: 0,
+    ms: null,
+    streak: state.streak,
+    lifeLost: false,
+    clockDeltaMs: null,
+    difficultyChange: 0,
+    secondChance: true,
+  });
+
+  // ───────────────────────── preparación por modo ─────────────────────────
+
+  const chosenDifficulty = (user, input) => input.difficulty ?? user.settings?.difficulty ?? DIFFICULTY_AUTO;
+
+  function trialSetup(user, input) {
+    if (input.mode !== 'classic') throw errors.validation('La prueba del día solo vale para una partida rápida.', { field: 'trial' });
+    if (input.packIds.length !== 1) throw errors.validation('La prueba del día es con un solo planeta.', { field: 'packIds' });
+    const pack = packs.getOrThrow(input.packIds[0]);
+    if (packs.owns(user.id, pack.id)) throw errors.alreadyOwned('¡Ese planeta ya es tuyo! No necesitas la prueba.', { packId: pack.id });
+    const usedMessage = 'Ya has usado la prueba de hoy. ¡Mañana podrás probar otro planeta!';
+    if (packs.trialPackToday(user.id) !== null) throw errors.conflict(usedMessage, { reason: 'trial_used' });
+    return {
+      state: { packIds: [pack.id], difficulty: chosenDifficulty(user, input), trial: true },
+      // La prueba se gasta al EMPEZAR: si no, abandonar y volver a crear daría el planeta gratis.
+      onCreate: () => {
+        if (sql.markTrial.run(user.id, gameDay(ctx.now()), pack.id).changes === 0) throw errors.conflict(usedMessage, { reason: 'trial_used' });
+      },
+    };
+  }
+
+  /** Modos en los que el jugador elige planetas: tienen que existir y ser suyos. */
+  function ownPacksSetup(user, input) {
+    if (!input.packIds?.length) throw errors.validation('Elige al menos un planeta.', { field: 'packIds' });
+    if (input.trial) return trialSetup(user, input);
+    for (const packId of input.packIds) {
+      packs.getOrThrow(packId);
+      if (!packs.owns(user.id, packId)) throw errors.locked('Ese planeta todavía no es tuyo.', { packId });
+    }
+    return { state: { packIds: input.packIds, difficulty: chosenDifficulty(user, input) } };
+  }
+
+  function adventureSetup(user, input) {
+    const { adventure } = ctx.services;
+    const packId = input.packId ?? input.packIds?.[0];
+    if (!packId) throw errors.validation('Elige un planeta.', { field: 'packId' });
+    packs.getOrThrow(packId);
+    if (!packs.owns(user.id, packId)) throw errors.locked('Ese planeta todavía no es tuyo.', { packId });
+    if (!adventure.isValidLevel(input.level)) throw errors.validation('Elige un nivel del planeta.', { field: 'level' });
+    if (!adventure.isUnlocked(user.id, packId, input.level)) {
+      throw errors.locked('Ese nivel todavía está cerrado. ¡Supera antes el anterior!', { packId, level: input.level });
+    }
+    const config = adventure.levelConfig(input.level);
+    const difficulty = chosenDifficulty(user, input);
+    return {
+      state: {
+        packIds: [packId],
+        difficulty,
+        total: config.questions,
+        lives: config.lives,
+        adventure: { packId, level: config.level, boss: config.boss },
+        difficultyPlan: config.boss ? bossDifficulties(startingDifficulty(difficulty, user.grade), config.questions) : null,
+      },
+    };
+  }
+
+  function dailySetup(user) {
+    const { dailyChallenge } = ctx.services;
+    const day = dailyChallenge.assertCanPlay(user.id);
+    const picked = dailyChallenge.questionsFor(day);
+    return {
+      state: { packIds: [...new Set(picked.map((q) => q.packId))], difficulty: DIFFICULTY_AUTO, plan: picked.map((q) => q.id), dailyDay: day },
+      // El reto cuenta como jugado desde que se empieza: nadie puede ver las preguntas y repetir.
+      onCreate: (state) => dailyChallenge.markStarted(user.id, day, state.id),
+    };
+  }
+
+  function reviewSetup(user, input) {
+    const picked = ctx.services.review.pick(user.id, { packIds: input.packIds ?? null });
+    if (!picked.length) throw errors.conflict('No tienes preguntas para repasar. ¡Muy bien!', { reason: 'nothing_to_review' });
+    return { state: { packIds: [...new Set(picked.map((q) => q.packId))], difficulty: DIFFICULTY_AUTO, plan: picked.map((q) => q.id) } };
+  }
+
+  const SETUPS = { classic: ownPacksSetup, timeattack: ownPacksSetup, survival: ownPacksSetup, adventure: adventureSetup, daily: dailySetup, review: reviewSetup };
+
+  /** «Se elige antes de cada partida y se recuerda»: guarda el modo, la dificultad y los planetas. */
+  function rememberChoices(user, input, state) {
+    const patch = { lastMode: input.mode };
+    if (input.difficulty !== undefined && !state.plan) patch.difficulty = input.difficulty;
+    if (MODE_RULES[input.mode].choosePacks && !state.trial) patch.lastPacks = state.packIds.slice(0, MAX_REMEMBERED_PACKS);
+    users.updateSettings(user.id, patch);
+  }
+
+  // ───────────────────────── operaciones ─────────────────────────
+
+  /**
+   * Crea una partida. `input` llega ya validado en tipos por la ruta:
+   *   { mode, packIds?, difficulty?, trial?, packId?, level?, hold? }
+   * Lanza 'game_in_progress' (409) si ya hay una, y los errores de cada modo (not_found, locked,
+   * conflict, validation). Devuelve el estado y la primera pregunta (o ninguna con `hold`).
+   * @param {object} user  User interno (req.user)
+   */
+  function create(user, input) {
+    const existing = active(user.id);
+    if (existing) {
+      throw new AppError('game_in_progress', 'Ya tienes una partida en marcha. ¡Termínala o abandónala antes de empezar otra!', 409, { gameId: existing.id, mode: existing.mode });
+    }
+    if (!Object.hasOwn(SETUPS, input.mode)) throw errors.validation('Ese modo de juego no existe.', { field: 'mode' });
+    const setup = SETUPS[input.mode](user, input);
+    const state = engine.newState({ userId: user.id, grade: user.grade, mode: input.mode, ...setup.state });
+    ctx.tx(() => {
+      setup.onCreate?.(state);
+      if (!input.hold && !engine.serve(state)) throw errors.conflict('Ahora mismo no hay preguntas para esa partida.', { reason: 'no_questions' });
+      rememberChoices(user, input, state);
+      store.persist(state);
+    });
+    store.remember(state);
+    return payload(state);
+  }
+
+  /** Partida en curso para reanudar tras recargar: mismo formato que al crear, o null si no hay. */
+  function getCurrent(userId) {
+    const state = active(userId);
+    if (!state) return null;
+    return payload(state, { result: state.phase === PHASES.feedback ? state.lastResult : null });
+  }
+
+  /** Datos mínimos de la partida en curso para otros servicios (sin vistas ni inventario). */
+  function peek(userId) {
+    const state = active(userId);
+    return state && { id: state.id, mode: state.mode, phase: state.phase, dailyDay: state.dailyDay, adventure: state.adventure };
+  }
+
+  /**
+   * Sirve la siguiente pregunta (fases 'ready' y 'feedback') y pone en marcha su tiempo. Si ya hay
+   * una pregunta en juego la devuelve tal cual (sin reiniciar el reloj): repetir la llamada no hace daño.
+   */
+  function next(userId) {
+    const state = requireActive(userId);
+    if (state.phase === PHASES.question) return payload(state);
+    const { draft, result } = play(state, (draft) => (engine.serve(draft) ? null : finalize(draft)));
+    return payload(draft, result ?? {});
+  }
+
+  /**
+   * Corrige la respuesta a la pregunta en curso.
+   * @param {number} userId
+   * @param {{ seq: number, answer: number|boolean|null, advance?: boolean }} input
+   *        seq = el de la pregunta servida; answer null = se acabó el tiempo;
+   *        advance = servir ya la siguiente pregunta en la misma respuesta
+   */
+  function answer(userId, { seq, answer: given, advance = false }) {
+    const state = requireActive(userId);
+    if (state.phase !== PHASES.question) {
+      const answered = state.phase === PHASES.feedback;
+      throw errors.conflict(answered ? 'Ya has respondido a esa pregunta.' : 'Todavía no hay ninguna pregunta en juego.', { reason: answered ? 'already_answered' : 'no_question' });
+    }
+    if (seq !== state.current.seq) throw errors.conflict('Esa pregunta ya no es la actual.', { reason: 'not_current', seq: state.current.seq });
+
+    const { draft, result } = play(state, (draft) => {
+      const outcome = engine.answer(draft, given);
+      if (outcome.type === 'clock_over') return { result: null, ...finalize(draft) };
+      if (outcome.type === 'retry') return { result: retryResult(outcome, draft, seq) };
+
+      const { question: q, entry } = outcome;
+      const recorded = activity.recordAnswer({
+        userId, questionId: q.id, packId: q.packId, difficulty: q.d, correct: entry.correct, ms: entry.ms,
+        streak: entry.correct ? draft.streak : 0, mode: draft.mode, online: false,
+      });
+      if (recorded.cleared) draft.cleared += 1;
+      if (!isEmptyRewards(recorded.rewards)) draft.earned = mergeRewards(draft.earned, recorded.rewards);
+      const answered = { ...answerResult(outcome, draft, seq), clearedFromReview: recorded.cleared };
+      draft.lastResult = answered;
+      if (draft.phase === PHASES.finished) return { result: answered, ...finalize(draft) };
+      // En contrarreloj el reloj no para: la siguiente pregunta sale siempre en la misma respuesta.
+      if ((advance || draft.clock) && !engine.serve(draft)) return { result: answered, ...finalize(draft) };
+      return { result: answered };
+    });
+    return payload(draft, result);
+  }
+
+  /**
+   * Usa un comodín en la pregunta en curso (se descuenta del inventario en la misma transacción).
+   * @param {number} userId
+   * @param {{ powerup: string, seq?: number }} input
+   */
+  function usePowerup(userId, { powerup, seq }) {
+    const state = requireActive(userId);
+    assertPowerupUsable(state, powerup, engine);
+    if (seq !== undefined && seq !== state.current.seq) throw errors.conflict('Esa pregunta ya no es la actual.', { reason: 'not_current', seq: state.current.seq });
+    const { draft, result: effect } = play(state, (draft) => {
+      inventory.consumePowerup(userId, powerup, 1);
+      const replacement = powerup === 'skip' && draft.plan
+        ? ctx.services.review.pick(userId, { count: 1, excludeIds: [...draft.plan, ...draft.usedIds] })[0] ?? null
+        : null;
+      return applyPowerup(draft, powerup, { questions, engine, replacement });
+    });
+    return payload(draft, { powerup, effect });
+  }
+
+  /** Termina antes de tiempo cobrando lo ganado (solo modos sin fin: contrarreloj y supervivencia). */
+  function finish(userId) {
+    const state = requireActive(userId);
+    if (!MODE_RULES[state.mode].earlyFinish) {
+      throw errors.conflict('Esta partida hay que jugarla hasta el final. Si quieres dejarla, tendrás que abandonarla.', { reason: 'cannot_finish' });
+    }
+    const { draft, result } = play(state, (draft) => {
+      engine.end(draft);
+      return finalize(draft);
+    });
+    return payload(draft, result);
+  }
+
+  /** Abandona la partida: sin premios (los fallos ya quedaron guardados al contestar). */
+  function abandon(userId) {
+    const state = requireActive(userId);
+    const { draft, result } = play(state, (draft) => {
+      engine.end(draft);
+      return finalize(draft, { abandoned: true });
+    });
+    return payload(draft, { abandoned: true, ...result });
+  }
+
+  // ───────────────────────── fin de partida ─────────────────────────
+
+  /** Monedas y XP por lo contestado (sin los extras de cada modo). */
+  function baseEarnings(state, stats) {
+    let coins = 0;
+    let xp = 0;
+    for (const entry of state.answers) {
+      if (!entry.correct) continue;
+      const { mult } = DIFFICULTIES[entry.d];
+      coins += Math.round(ECONOMY.coinsPerCorrect * mult);
+      xp += Math.round(ECONOMY.xpPerCorrect * mult);
+    }
+    if (state.mode === 'review') coins = stats.correct * SOLO_RULES.reviewCoinsPerCorrect;
+    if (state.mode === 'daily') coins = 0; // el reto paga una cantidad fija al completarlo
+    return {
+      answerCoins: coins,
+      perfectCoins: stats.perfect && MODE_RULES[state.mode].perfectBonus ? ECONOMY.coinsPerfectGame : 0,
+      answerXp: xp,
+      completionXp: stats.answered >= SOLO_RULES.minAnswersForCompletionXp ? ECONOMY.xpGameCompleted : 0,
+    };
+  }
+
+  // Cierre propio de cada modo: guarda lo suyo, da sus premios y emite su evento.
+  // Devuelve { rewards, summary } (summary = trozo que se mezcla en el resumen).
+  const ENDINGS = {
+    adventure(state, stats, earnings) {
+      const { adventure } = ctx.services;
+      const { packId, level, boss } = state.adventure;
+      const stars = adventure.starsFor({ boss, correct: stats.correct, wrong: stats.wrong, total: state.total, lives: state.lives, completed: stats.completed });
+      const saved = adventure.saveResult({ userId: state.userId, packId, level, stars, score: stats.score, correct: stats.correct });
+      const bossFirstWin = boss && saved.firstClear;
+      earnings.starCoins = saved.newStars * ECONOMY.coinsPerStar;
+      earnings.bossCoins = bossFirstWin ? ECONOMY.coinsBossFirstWin : 0;
+      earnings.bossGems = bossFirstWin ? ECONOMY.gemsBossFirstWin : 0;
+      // Estrellas y jefe se pagan una sola vez en la vida: no entran en el tope diario de partidas.
+      const granted = rewards.grant(state.userId, { coins: earnings.starCoins + earnings.bossCoins, gems: earnings.bossGems }, { reason: 'adventure' });
+      const fromEvent = events.emit('adventure_level', state.userId, { packId, level, stars, newStars: saved.newStars, boss, passed: saved.passed, firstClear: saved.firstClear });
+      const nextLevel = saved.passed && !boss ? level + 1 : null;
+      return {
+        rewards: mergeRewards(granted, fromEvent),
+        summary: { stars, adventure: { packId, level, boss, ...saved, nextLevel, nextLevelUnlocked: nextLevel !== null && saved.firstClear } },
+      };
+    },
+    daily(state, stats, earnings) {
+      if (!stats.completed) return null;
+      earnings.dailyCoins = ECONOMY.dailyChallengeCoins;
+      const granted = rewards.grant(state.userId, { coins: earnings.dailyCoins }, { reason: 'daily_challenge' });
+      const place = ctx.services.dailyChallenge.recordScore({
+        userId: state.userId, day: state.dailyDay, score: stats.score, correct: stats.correct, total: stats.answered, durationMs: stats.answerMs,
+      });
+      const fromEvent = events.emit('daily_done', state.userId, { correct: stats.correct, total: stats.answered, score: stats.score });
+      return { rewards: mergeRewards(granted, fromEvent), summary: { daily: { day: state.dailyDay, ...place } } };
+    },
+    survival: (state, stats) => ({ rewards: events.emit('survival_end', state.userId, { correct: stats.correct }), summary: {} }),
+    timeattack: (state, stats) => ({ rewards: events.emit('timeattack_end', state.userId, { correct: stats.correct }), summary: {} }),
+    review(state, stats) {
+      const fromEvent = events.emit('review_done', state.userId, { correct: stats.correct, cleared: state.cleared });
+      return { rewards: fromEvent, summary: { review: { cleared: state.cleared, remaining: activity.wrongCount(state.userId) } } };
+    },
+  };
+
+  /**
+   * Cierra la partida (DENTRO de la transacción de la jugada): premios, progreso, eventos, historial
+   * y resumen. Una partida abandonada o sin ninguna respuesta no da premios ni cuenta como jugada.
+   * @returns {{ summary: object, rewards: object, wallet: object }}
+   */
+  function finalize(state, { abandoned = false } = {}) {
+    const { userId, mode } = state;
+    const now = ctx.now();
+    const stats = engine.stats(state);
+    const counted = !abandoned && stats.answered > 0;
+    // Lo que los oyentes ya dieron durante la partida (logros, misiones) existe aunque se abandone.
+    let total = mergeRewards(state.earned);
+    const earnings = { answerCoins: 0, perfectCoins: 0, starCoins: 0, bossCoins: 0, bossGems: 0, dailyCoins: 0, answerXp: 0, completionXp: 0 };
+    const parts = { stars: null, adventure: null, daily: null, review: null, records: null };
+
+    if (counted) {
+      Object.assign(earnings, baseEarnings(state, stats));
+      total = mergeRewards(total, rewards.grant(userId, { coins: earnings.answerCoins + earnings.perfectCoins, xp: earnings.answerXp + earnings.completionXp }, { reason: `game:${mode}`, gameCoins: true }));
+      const ending = ENDINGS[mode]?.(state, stats, earnings);
+      if (ending) {
+        total = mergeRewards(total, ending.rewards);
+        Object.assign(parts, ending.summary);
+      }
+      const previous = { bestScore: activity.getCounter(userId, `best_score:${mode}`), bestCorrect: activity.getCounter(userId, `best_correct:${mode}`) };
+      const game = activity.recordGame({
+        userId, mode, online: false, packIds: state.packIds, difficulty: state.difficulty,
+        correct: stats.correct, total: stats.answered, score: stats.score, maxStreak: stats.maxStreak, perfect: stats.perfect,
+        coins: total.coins, xp: total.xp, durationMs: stats.durationMs,
+        meta: { gameId: state.id, trial: state.trial, adventure: state.adventure, stars: parts.stars, dailyDay: state.dailyDay, lives: state.lives },
+      });
+      total = mergeRewards(total, game.rewards);
+      parts.records = {
+        bestScore: Math.max(previous.bestScore, stats.score),
+        bestCorrect: Math.max(previous.bestCorrect, stats.correct),
+        newBestScore: stats.score > previous.bestScore,
+        newBestCorrect: stats.correct > previous.bestCorrect,
+      };
+    }
+    if (stats.durationMs > 0) sql.addPlayMs.run(userId, gameDay(now), stats.durationMs);
+
+    const summary = {
+      gameId: state.id,
+      mode,
+      packIds: state.packIds,
+      difficulty: state.difficulty,
+      finalDifficulty: state.level,
+      trial: state.trial,
+      abandoned,
+      counted,
+      answered: stats.answered,
+      total: state.total,
+      correct: stats.correct,
+      wrong: stats.wrong,
+      accuracy: stats.accuracy,
+      score: stats.score,
+      maxStreak: stats.maxStreak,
+      avgMs: stats.avgMs,
+      durationMs: stats.durationMs,
+      perfect: counted && stats.perfect,
+      lives: state.lives,
+      maxLives: state.maxLives,
+      powerupsUsed: [...state.powerupsUsed],
+      ...parts,
+      earnings,
+      answers: answersView(state, questions.getQuestion),
+      finishedAt: toIso(now),
+    };
+    if (counted) users.setData(userId, LAST_RESULT_KEY, { summary, rewards: total });
+    return { summary, rewards: total, wallet: users.getWallet(userId) };
+  }
+
+  // ───────────────────────── consultas ─────────────────────────
+
+  /** Resultado de la última partida terminada ({ summary, rewards }) o null. */
+  const lastResult = (userId) => users.getData(userId, LAST_RESULT_KEY, null);
+
+  /** Récords personales por modo (salen de los contadores que mantiene activity.recordGame). */
+  function records(userId) {
+    const counters = activity.getCounters(userId);
+    const modes = Object.fromEntries(SOLO_MODE_IDS.map((mode) => [mode, {
+      games: counters[`games:${mode}`] ?? 0,
+      bestScore: counters[`best_score:${mode}`] ?? 0,
+      bestCorrect: counters[`best_correct:${mode}`] ?? 0,
+    }]));
+    return {
+      modes,
+      games: Object.values(modes).reduce((sum, m) => sum + m.games, 0),
+      perfectGames: counters[activity.COUNTERS.perfectGames] ?? 0,
+      bestStreak: counters[activity.COUNTERS.bestStreak] ?? 0,
+      answers: counters[activity.COUNTERS.answers] ?? 0,
+      correct: counters[activity.COUNTERS.correct] ?? 0,
+    };
+  }
+
+  /** Todo lo que necesita la pantalla «elegir modo» en una llamada. */
+  function overview(user) {
+    const current = peek(user.id);
+    const usedPackId = packs.trialPackToday(user.id);
+    return {
+      current: current && { id: current.id, mode: current.mode, phase: current.phase },
+      daily: ctx.services.dailyChallenge.status(user.id),
+      review: { pending: ctx.services.review.pending(user.id).length },
+      trial: { available: usedPackId === null, usedPackId },
+      records: records(user.id),
+      powerups: inventory.getPowerups(user.id),
+      preferences: { difficulty: user.settings.difficulty, lastMode: user.settings.lastMode, lastPacks: user.settings.lastPacks },
+      coinsLeftToday: ctx.services.wallet.gameCoinsRemaining(user.id),
+    };
+  }
+
+  // ───────────────────────── ciclo de vida ─────────────────────────
+
+  function init() {
+    const restored = store.load();
+    if (restored) ctx.log.info(`partidas individuales recuperadas: ${restored}`);
+    sweepTimer = setInterval(() => {
+      try { sweep(); } catch (err) { ctx.log.error('fallo barriendo partidas caducadas:', err); }
+    }, SOLO_RULES.cleanupEveryMs);
+    sweepTimer.unref();
+    ctx.registry.onClose(() => clearInterval(sweepTimer));
+    // Avisos para la pantalla principal: partida a medias, reto diario disponible y fallos por repasar.
+    addNotice('soloGame', (user) => {
+      const current = peek(user.id);
+      return current && { id: current.id, mode: current.mode };
+    });
+    addNotice('dailyChallenge', (user) => ctx.services.dailyChallenge.status(user.id).canPlay);
+    addNotice('review', (user) => ctx.services.review.pending(user.id).length);
+  }
+
+  /** Un aviso de /api/me es un extra: si otra área ya usa esa clave, el juego no debe dejar de arrancar. */
+  function addNotice(key, fn) {
+    try {
+      ctx.registry.addMeNotice(key, fn);
+    } catch (err) {
+      ctx.log.warn(`aviso de /api/me «${key}» no registrado: ${err.message}`);
+    }
+  }
+
+  return {
+    create, getCurrent, peek, next, answer, usePowerup, finish, abandon, lastResult, records, overview, sweep, init,
+    /** Nº de partidas individuales en curso (para estadísticas del servidor). */
+    activeCount: () => store.size(),
+    MODES: SOLO_MODE_IDS,
+  };
+}

@@ -11,7 +11,9 @@ COPY package.json package-lock.json ./
 # falta python ni compilador. Dejamos solo el binario de esta plataforma, quitamos el código fuente
 # de SQLite que no se usa al ejecutar y comprobamos que el módulo carga: si no cargase, la
 # construcción falla AQUÍ y no al arrancar el servidor.
-RUN npm ci --omit=dev --no-audit --no-fund \
+# --ignore-scripts: ninguna dependencia necesita scripts de instalación, y algunas versiones de npm
+# intentaban compilar better-sqlite3 con node-gyp (sin Python en la imagen) en lugar de usar su binario.
+RUN npm ci --omit=dev --no-audit --no-fund --ignore-scripts \
  && keep="linux-$(node -p process.arch).node" \
  && find node_modules/better-sqlite3/prebuilds -type f ! -name "$keep" -delete \
  && rm -rf node_modules/better-sqlite3/deps node_modules/better-sqlite3/src \

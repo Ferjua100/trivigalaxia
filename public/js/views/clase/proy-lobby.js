@@ -9,7 +9,7 @@ import { Button, IconButton, Panel, Stage, Segmented, Switch, TextField, SpeechB
 import { createMascot, planetEl, icon } from '/js/art/index.js';
 import { seatAvatar } from '/js/views/sala/comun.js';
 import { qrSvg } from './qr.js';
-import { joinAddress, joinLink, DIFF_NAME, PACE_NAME, shortPack } from './comun.js';
+import { joinAddress, joinLink, DIFF_NAME, PACE_NAME, diffChoices, shortPack } from './comun.js';
 
 const TIPS = [
   'Abrid el navegador y entrad en la dirección de la pizarra.',
@@ -131,7 +131,7 @@ export function LobbyScreen(env) {
       field('Contenido', 'planeta', packsBox),
       field('Preguntas', 'misiones', Segmented({ size: 'sm', fill: true, label: 'Número de preguntas', value: cfg.questionCount, options: ROOM.questionCounts.map((n) => ({ value: n, label: String(n) })), onChange: (v) => { patch.questionCount = v; } })),
       field('Tiempo para contestar', 'cronometro', Segmented({ size: 'sm', fill: true, label: 'Segundos por pregunta', value: cfg.seconds, options: ROOM.secondsOptions.map((n) => ({ value: n, label: `${n} s` })), onChange: (v) => { patch.seconds = v; } })),
-      field('Dificultad', 'cerebro', Segmented({ size: 'sm', fill: true, label: 'Dificultad', value: cfg.difficulty, options: [1, 2, 3, 'auto'].map((d) => ({ value: d, label: d === 'auto' ? 'Auto' : DIFF_NAME[d], icon: DifficultyIcon(d) })), onChange: (v) => { patch.difficulty = v; } })),
+      field('Dificultad', 'cerebro', Segmented({ size: 'sm', fill: true, label: 'Dificultad', value: cfg.difficulty, options: diffChoices(DifficultyIcon), onChange: (v) => { patch.difficulty = v; } })),
       field('Ritmo', 'reloj', Segmented({ size: 'sm', fill: true, label: 'Ritmo', value: cfg.pace, options: [{ value: 'auto', label: PACE_NAME.auto }, { value: 'manual', label: PACE_NAME.manual }], onChange: (v) => { patch.pace = v; } })),
       h('div.clase-field', Switch({ checked: cfg.teams, label: 'Jugar por equipos', onChange: (v) => { patch.teams = v; teamRow.hidden = !v; } })), teamRow);
     const save = Button({ label: 'Guardar', icon: 'check', dataset: { act: 'guardar' },

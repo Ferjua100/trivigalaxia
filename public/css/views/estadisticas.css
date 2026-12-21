@@ -67,7 +67,7 @@
 .estad-panel > .btn { margin-top: .6rem; }
 
 /* --- anillos por dificultad --- */
-.estad-diffs { list-style: none; padding: 0; margin: .6rem 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; align-items: start; }
+.estad-diffs { list-style: none; padding: 0; margin: .6rem 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; align-items: start; }
 .estad-diff { display: flex; flex-direction: column; align-items: center; gap: .35rem; min-width: 0; text-align: center; }
 .estad-diff__sub { font: 700 var(--fs-xs)/1.2 var(--font-body); color: var(--text-dim); }
 .estad-ring { position: relative; width: min(100%, 6rem); aspect-ratio: 1; display: grid; place-items: center; }
@@ -76,6 +76,8 @@
 .estad-ring__arc { stroke: var(--ok); }
 .estad-diff--2 .estad-ring__arc { stroke: var(--warn); }
 .estad-diff--3 .estad-ring__arc { stroke: var(--ans-a, var(--bad)); }
+.estad-diff--4 .estad-ring__arc { stroke: var(--expert); }
+@media (max-width: 30rem) { .estad-diffs { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: .8rem; } }
 .estad-ring__num { position: relative; font: 700 var(--fs-lg)/1 var(--font-display); text-shadow: var(--text-shadow); }
 .estad-diff.is-empty .estad-ring__num { color: var(--text-dim); }
 @media (min-width: 68.75rem) {

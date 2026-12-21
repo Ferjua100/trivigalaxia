@@ -134,7 +134,8 @@ export function Actividad(ctx, z) {
 
   function diffPanel(learn) {
     const rows = (learn.byDifficulty ?? []).map((d) => ({
-      art: h('span.adultos-diff', { class: `is-d${d.difficulty}` }, h('span'), h('span'), h('span')),
+      // Barras como el icono de dificultad del juego: 3 (Fácil, Media, Difícil) y 4 en Experto.
+      art: h('span.adultos-diff', { class: `is-d${d.difficulty}` }, Array.from({ length: Math.max(3, d.difficulty) }, () => h('span'))),
       name: d.name, value: d.accuracy, tone: d.answers ? toneFor(d.accuracy) : null,
       text: d.answers ? `${d.accuracy}\u00a0%` : '—', sub: d.answers ? plural(d.answers, 'respuesta', 'respuestas') : 'Sin jugar',
     }));

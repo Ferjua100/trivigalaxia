@@ -7,17 +7,27 @@ export const GAME_NAME = 'TriviGalaxia';
 export const MASCOT_NAME = 'Lumi';
 
 // ---------- Dificultad ----------
-// d = 1 (1.º-2.º), 2 (3.º-4.º), 3 (5.º-6.º). 'auto' = adaptativa.
+// d = 1 (1.º-2.º), 2 (3.º-4.º), 3 (5.º-6.º), 4 (Experto: para retarse, más allá de 6.º). 'auto' = adaptativa.
+// Experto (decisión del dueño): nadie empieza en él por su curso (gradeToDifficulty no llega a 4); se elige
+// o se alcanza acertando con la Automática. Tiene 20 s (no 15) porque sus preguntas son de pensar
+// (cálculos de varios pasos, razonamiento) y algo más largas: la dificultad está en la pregunta, no en leer
+// deprisa. El bonus de velocidad (fracción del tiempo que queda) sigue topado en +50 %.
 export const DIFFICULTIES = {
   1: { id: 1, key: 'facil', name: 'Fácil', grades: '1.º y 2.º', ages: '6-8 años', seconds: 25, mult: 1, icon: '🌱' },
   2: { id: 2, key: 'media', name: 'Media', grades: '3.º y 4.º', ages: '8-10 años', seconds: 20, mult: 1.5, icon: '🚀' },
   3: { id: 3, key: 'dificil', name: 'Difícil', grades: '5.º y 6.º', ages: '10-12 años', seconds: 15, mult: 2, icon: '🔥' },
+  4: { id: 4, key: 'experto', name: 'Experto', grades: 'Para retarse (más allá de 6.º)', ages: '11+ y adultos', seconds: 20, mult: 2.5, icon: '🎓' },
 };
-export const DIFFICULTY_AUTO = 'auto'; // empieza en la del curso del jugador y se adapta
+/** Ids de dificultad numéricos en orden: [1, 2, 3, 4]. Úsalo en vez de escribir la lista a mano. */
+export const DIFFICULTY_IDS = Object.freeze(Object.values(DIFFICULTIES).map((d) => d.id));
+export const MAX_DIFFICULTY = DIFFICULTY_IDS[DIFFICULTY_IDS.length - 1];
+/** La dificultad más alta a la que se llega por el curso (Experto nunca se asigna por curso). */
+export const MAX_GRADE_DIFFICULTY = 3;
+export const DIFFICULTY_AUTO = 'auto'; // empieza en la del curso del jugador y se adapta (de 1 a MAX_DIFFICULTY)
 export const GRADES = [1, 2, 3, 4, 5, 6]; // curso de primaria
 export const gradeToDifficulty = (grade) => (grade <= 2 ? 1 : grade <= 4 ? 2 : 3);
 
-// Adaptativa: sube tras 3 aciertos seguidos, baja tras 2 fallos seguidos.
+// Adaptativa: sube tras 3 aciertos seguidos (hasta Experto), baja tras 2 fallos seguidos.
 export const ADAPTIVE = { upAfterCorrect: 3, downAfterWrong: 2 };
 
 // ---------- Puntuación ----------

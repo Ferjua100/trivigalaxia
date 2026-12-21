@@ -329,8 +329,9 @@
 .chip__pips { display: inline-flex; gap: .16rem; }
 .chip__pips i { width: .5em; height: .5em; border-radius: 50%; background: currentColor; opacity: .25; }
 .chip__pips i.is-on { opacity: 1; background: var(--pip, currentColor); }
-.chip--diff-1 { --pip: var(--ok); } .chip--diff-2 { --pip: var(--warn); } .chip--diff-3 { --pip: var(--bad); }
+.chip--diff-1 { --pip: var(--ok); } .chip--diff-2 { --pip: var(--warn); } .chip--diff-3 { --pip: var(--bad); } .chip--diff-4 { --pip: var(--expert); }
 .on-paper .chip--diff-1, .qcard .chip--diff-1 { --pip: #12A150; } .on-paper .chip--diff-2, .qcard .chip--diff-2 { --pip: #E08A00; } .on-paper .chip--diff-3, .qcard .chip--diff-3 { --pip: #E0314F; }
+.on-paper .chip--diff-4, .qcard .chip--diff-4 { --pip: var(--expert-paper); }
 .chip > svg { width: 1.05em; height: 1.05em; }
 .chip > svg.icon-art, .chip > svg.tg-art { width: 1.35em; height: 1.35em; margin-left: -.15em; }
 /* icono de dificultad: tres barras crecientes */
@@ -339,6 +340,10 @@
 .diff-icon i:nth-child(1) { height: 42%; } .diff-icon i:nth-child(2) { height: 70%; } .diff-icon i:nth-child(3) { height: 100%; }
 .diff-icon i.is-on { opacity: 1; background: var(--pip); box-shadow: 0 1px 0 rgba(3, 5, 25, .3); }
 .diff-icon--2 { --pip: var(--warn); } .diff-icon--3 { --pip: var(--bad); }
+/* Experto: una barra más (cuatro, todas encendidas) en violeta */
+.diff-icon--4 { --pip: var(--expert); gap: .1em; }
+.diff-icon--4 i { width: .26em; }
+.diff-icon--4 i:nth-child(1) { height: 34%; } .diff-icon--4 i:nth-child(2) { height: 56%; } .diff-icon--4 i:nth-child(3) { height: 78%; } .diff-icon--4 i:nth-child(4) { height: 100%; }
 [aria-checked='true'] > .segmented__icon .diff-icon i.is-on, .is-active .diff-icon i.is-on { background: currentColor; }
 .panel--accent .chip:not([class*='chip--']) { background: rgba(29, 23, 71, .12); color: var(--accent-ink); box-shadow: inset 0 0 0 1.5px rgba(29, 23, 71, .2); }
 .panel--paper .chip:not([class*='chip--']), .on-paper .chip:not([class*='chip--']),

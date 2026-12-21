@@ -52,6 +52,7 @@ export function explainTitle(result) {
 /** Aviso con gracia cuando la dificultad cambia. */
 export function difficultyNotice(change, level, mode) {
   const name = DIFFICULTIES[level]?.name ?? '';
+  if (change > 0 && level === 4) return mode === 'survival' ? '¡Nivel Experto! Preguntas para retarse. ¡A por ellas!' : '¡Increíble! Subimos a nivel Experto: preguntas para retarse.';
   if (change > 0) return mode === 'survival' ? `¡Sube la dificultad! Ahora: ${name}.` : `¡Vas genial! Subimos a nivel ${name}.`;
   return `Cogemos carrerilla: ahora, nivel ${name}.`;
 }

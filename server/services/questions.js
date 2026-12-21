@@ -5,16 +5,16 @@
 //   const result = questions.checkAnswer(picked[0], key, respuestaDelCliente); // { correct, correctAnswer, explanation }
 import { errors } from '../lib/errors.js';
 import { createRng } from '../lib/rng.js';
+import { DIFFICULTY_IDS } from '../../shared/constants.js';
 
 const SEEN_LIMIT = 600; // preguntas recordadas por usuario
-const DIFFICULTY_IDS = [1, 2, 3];
 const PROVIDER_SEPARATOR = ':';
 
 /**
  * @typedef {object} PublicQuestion  lo ÚNICO de una pregunta que puede ver el cliente antes de contestar
  * @property {string} id
  * @property {string} packId
- * @property {1|2|3} d
+ * @property {1|2|3|4} d
  * @property {'multiple'|'truefalse'} t
  * @property {string} q
  * @property {string[]|null} options  4 opciones ya barajadas, o null en verdadero/falso
@@ -105,7 +105,7 @@ export default function createQuestionsService(ctx) {
    * @param {object} opts
    * @param {number|null} [opts.userId]     jugador (para evitar las vistas); null/omitido = sin historial
    * @param {string[]} opts.packIds         planetas oficiales y/o paquetes de proveedor ('custom:12')
-   * @param {1|2|3|Array<1|2|3>|'any'} [opts.difficulty]  una dificultad, varias o cualquiera
+   * @param {1|2|3|4|Array<1|2|3|4>|'any'} [opts.difficulty]  una dificultad, varias o cualquiera
    * @param {number} opts.count
    * @param {string|number} [opts.seed]     con semilla el resultado es determinista para los mismos datos
    *                                        (para el reto diario: semilla + sin userId = iguales para todos)

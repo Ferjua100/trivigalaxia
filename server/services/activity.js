@@ -4,6 +4,7 @@
 import { errors } from '../lib/errors.js';
 import { gameDay, isoWeek } from '../lib/dates.js';
 import { emptyRewards } from './rewards.js';
+import { DIFFICULTY_IDS } from '../../shared/constants.js';
 
 const REVIEW_CLEAR_STREAK = 2; // aciertos seguidos para que una pregunta salga del repaso (SPEC §5)
 
@@ -88,7 +89,7 @@ export default function createActivityService(ctx) {
    * @param {number|null} a.userId
    * @param {string} a.questionId
    * @param {string} a.packId
-   * @param {1|2|3} a.difficulty      dificultad de la pregunta (q.d)
+   * @param {1|2|3|4} a.difficulty    dificultad de la pregunta (q.d)
    * @param {boolean} a.correct
    * @param {number} a.ms             tiempo que tardó en responder
    * @param {number} [a.streak=0]     aciertos seguidos INCLUYENDO esta respuesta (0 si falló)
@@ -99,7 +100,7 @@ export default function createActivityService(ctx) {
    */
   function recordAnswer({ userId, questionId, packId, difficulty, correct, ms, streak = 0, mode, online = false }) {
     if (userId === null || userId === undefined) return { cleared: false, rewards: emptyRewards() };
-    if (typeof questionId !== 'string' || typeof packId !== 'string' || ![1, 2, 3].includes(difficulty)) throw new TypeError('recordAnswer: pregunta no válida');
+    if (typeof questionId !== 'string' || typeof packId !== 'string' || !DIFFICULTY_IDS.includes(difficulty)) throw new TypeError('recordAnswer: pregunta no válida');
     const isCorrect = Boolean(correct);
     const elapsed = Math.max(0, Math.min(Math.round(Number(ms) || 0), 600_000));
     return ctx.tx(() => {
@@ -127,7 +128,7 @@ export default function createActivityService(ctx) {
    * @param {string} g.mode
    * @param {boolean} [g.online=false]
    * @param {string[]} g.packIds
-   * @param {1|2|3|'auto'} g.difficulty
+   * @param {1|2|3|4|'auto'} g.difficulty
    * @param {number} g.correct
    * @param {number} g.total            preguntas respondidas
    * @param {number} [g.score=0]

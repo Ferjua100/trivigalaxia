@@ -36,7 +36,7 @@ test('learningFromAnswerStats (plan B sin servicio de estadísticas) da lo mismo
   assert.deepEqual(fallback.totals, { answers: 26, correct: 15, accuracy: 58, avgMs: Math.round((30_000 + 60_000 + 4000) / 26), daysPlayed: 2 });
   assert.deepEqual(fallback.byPack.map((p) => [p.packId, p.answers, p.accuracy]), [['alfa', 10, 80], ['beta', 12, 25], ['gamma', 4, 100]]);
   assert.deepEqual([fallback.bestPack, fallback.weakestPack], ['alfa', 'beta'], 'gamma no cuenta: menos de 10 respuestas');
-  assert.deepEqual(fallback.byDifficulty.map((d) => [d.difficulty, d.answers, d.correct]), [[1, 10, 8], [2, 4, 4], [3, 12, 3]]);
+  assert.deepEqual(fallback.byDifficulty.map((d) => [d.difficulty, d.answers, d.correct]), [[1, 10, 8], [2, 4, 4], [3, 12, 3], [4, 0, 0]]);
   assert.equal(fallback.days.length, 14);
   assert.deepEqual(fallback.days.slice(-3).map((d) => [d.day, d.answers]), [[addDays(today, -2), 10], [addDays(today, -1), 0], [today, 16]]);
 

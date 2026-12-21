@@ -301,7 +301,7 @@ export default async function devKit(ctx) {
     grid(
       demo('Tabs', tabs),
       demo('Segmented (dificultad)', col(
-        Segmented({ label: 'Dificultad', value: 2, fill: true, options: [{ value: 'auto', label: 'Auto', icon: DifficultyIcon('auto') }, { value: 1, label: 'Fácil', icon: DifficultyIcon(1) }, { value: 2, label: 'Media', icon: DifficultyIcon(2) }, { value: 3, label: 'Difícil', icon: DifficultyIcon(3) }] }),
+        Segmented({ label: 'Dificultad', value: 2, fill: true, options: [{ value: 'auto', label: 'Auto', icon: DifficultyIcon('auto') }, { value: 1, label: 'Fácil', icon: DifficultyIcon(1) }, { value: 2, label: 'Media', icon: DifficultyIcon(2) }, { value: 3, label: 'Difícil', icon: DifficultyIcon(3) }, { value: 4, label: 'Experto', icon: DifficultyIcon(4) }] }),
         Segmented({ label: 'Preguntas', size: 'sm', value: 10, options: ROOM.questionCounts.map((n) => ({ value: n, label: String(n) })) }))),
       demo('TextField (con validación en vivo y contraseña)', col(user, TextField({ label: 'Contraseña', type: 'password', placeholder: 'Mínimo 6 caracteres', icon: 'candado' }))),
       demo('CodeInput — código de sala', codeIn),
@@ -427,7 +427,7 @@ export default async function devKit(ctx) {
         h('span.kit-badged', IconButton({ icon: 'amigos', label: 'Amigos', variant: 'secondary' }), Badge({ count: 128 })),
         h('span.kit-badged', IconButton({ icon: 'tienda', label: 'Tienda', variant: 'secondary' }), Badge({ dot: true })),
         Badge({ text: 'NUEVO', variant: 'new' }), Badge({ text: 'x2', variant: 'accent' }))),
-      demo('Chip', center(Chip({ icon: planet(PACKS[0], 30), label: 'Matemáticas' }), Chip({ label: 'Fácil', variant: 'ok' }), Chip({ label: 'Difícil', variant: 'bad' }), Chip({ icon: 'amigos', label: '4 jugadores', variant: 'info' }), Chip({ label: 'Destacado', variant: 'accent' }), DifficultyChip(1), DifficultyChip(2), DifficultyChip(3)))));
+      demo('Chip', center(Chip({ icon: planet(PACKS[0], 30), label: 'Matemáticas' }), Chip({ label: 'Fácil', variant: 'ok' }), Chip({ label: 'Difícil', variant: 'bad' }), Chip({ icon: 'amigos', label: '4 jugadores', variant: 'info' }), Chip({ label: 'Destacado', variant: 'accent' }), DifficultyChip(1), DifficultyChip(2), DifficultyChip(3), DifficultyChip(4)))));
 
   /* ================================================================== */
   /* 10. CLASIFICACIÓN                                                   */

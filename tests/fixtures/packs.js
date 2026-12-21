@@ -5,6 +5,7 @@
 // Usa correctAnswerFor()/wrongAnswerFor() de tests/helpers.js para acertar o fallar a voluntad.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { DIFFICULTY_IDS } from '../../shared/constants.js';
 
 /** Planetas de prueba por defecto: dos gratuitos y uno de cada tipo de desbloqueo. */
 export const DEFAULT_TEST_PACKS = Object.freeze([
@@ -18,8 +19,8 @@ export const DEFAULT_TEST_PACKS = Object.freeze([
   { id: 'logro', unlock: { type: 'achievement', value: 'aciertos-500' } },
 ]);
 
-const PER_DIFFICULTY = 30;
-const TRUE_FALSE_PER_DIFFICULTY = 6;
+const PER_DIFFICULTY = 100;
+const TRUE_FALSE_PER_DIFFICULTY = 20; // 20 %: dentro del 12-28 % que pide el validador
 const pad = (n) => String(n).padStart(3, '0');
 
 function makeQuestion(packId, d, n) {
@@ -35,10 +36,10 @@ function makeQuestion(packId, d, n) {
   return { id, d, t: 'multiple', q: `[${packId}] Pregunta ${d}-${n}: ¿cuál es la opción correcta?`, o, a, x };
 }
 
-/** 90 preguntas válidas (30 por dificultad, 6 de verdadero/falso en cada una). */
+/** 400 preguntas válidas (100 por dificultad 1-4, 20 de verdadero/falso en cada una). */
 export function makeQuestions(packId) {
   const questions = [];
-  for (const d of [1, 2, 3]) for (let n = 1; n <= PER_DIFFICULTY; n++) questions.push(makeQuestion(packId, d, n));
+  for (const d of DIFFICULTY_IDS) for (let n = 1; n <= PER_DIFFICULTY; n++) questions.push(makeQuestion(packId, d, n));
   return questions;
 }
 
@@ -59,7 +60,7 @@ export function makeManifestEntry(def, index) {
 
 /**
  * Escribe un CONTENT_DIR de prueba. Cada definición admite, además de los campos del manifiesto:
- *   - questions: array de preguntas propio (por defecto, 90 generadas)
+ *   - questions: array de preguntas propio (por defecto, 400 generadas)
  *   - missing: true  → aparece en el manifiesto pero no se escribe su archivo
  *   - raw: 'texto'   → contenido literal del archivo (para probar JSON roto)
  *   - manifest: {...} → sustituye la entrada del manifiesto tal cual (para probar entradas inválidas)

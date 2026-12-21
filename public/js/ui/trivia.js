@@ -22,22 +22,27 @@ import { DIFFICULTIES } from '/shared/constants.js';
 import { glyph, iconNode, ANSWER_SHAPES, ANSWER_SHAPE_NAMES } from './glyphs.js';
 import { safeArt } from '../core/art.js';
 
+const MAX_D = Math.max(...Object.keys(DIFFICULTIES).map(Number));
+/** Barras (o puntos) que se dibujan: 3 para Fácil, Media y Difícil; Experto lleva una más, la más alta, y las 4 encendidas. */
+const marksFor = (n) => Math.max(3, n);
+
 /**
- * Icono de dificultad sin emojis: tres barras crecientes («cobertura») con 1, 2 o 3 encendidas (verde / ámbar / rojo).
- * DifficultyIcon(1|2|3) · DifficultyIcon('auto') → icono «cerebro» (se adapta a ti). Sirve como `icon` de Segmented, Chip...
+ * Icono de dificultad sin emojis: barras crecientes («cobertura») con 1, 2 o 3 de 3 encendidas (verde / ámbar / rojo);
+ * Experto (4) son 4 barras violetas encendidas, una más alta que Difícil.
+ * DifficultyIcon(1|2|3|4) · DifficultyIcon('auto') → icono «cerebro» (se adapta a ti). Sirve como `icon` de Segmented, Chip...
  */
 export function DifficultyIcon(d) {
   if (d === 'auto' || d == null) return iconNode('cerebro');
-  const n = Math.max(1, Math.min(3, Number(d) || 1));
-  return h('span', { class: ['diff-icon', `diff-icon--${n}`], aria: { hidden: 'true' } }, [1, 2, 3].map((k) => h('i', { class: k <= n ? 'is-on' : null })));
+  const n = Math.max(1, Math.min(MAX_D, Number(d) || 1));
+  return h('span', { class: ['diff-icon', `diff-icon--${n}`], aria: { hidden: 'true' } }, Array.from({ length: marksFor(n) }, (_, i) => h('i', { class: i < n ? 'is-on' : null })));
 }
 
-/** Etiqueta de dificultad sin emojis: nombre + 1-3 puntos de color. DifficultyChip(1|2|3) */
+/** Etiqueta de dificultad sin emojis: nombre + 1-3 puntos de color (Experto: 4 violetas). DifficultyChip(1|2|3|4) */
 export function DifficultyChip(d) {
   const D = DIFFICULTIES[d];
   if (!D) return null;
   return h('span', { class: ['chip', 'chip--diff', `chip--diff-${D.id}`], aria: { label: `Dificultad: ${D.name}` } },
-    h('span.chip__pips', { aria: { hidden: 'true' } }, [1, 2, 3].map((n) => h('i', { class: n <= D.id ? 'is-on' : null }))), D.name);
+    h('span.chip__pips', { aria: { hidden: 'true' } }, Array.from({ length: marksFor(D.id) }, (_, i) => h('i', { class: i < D.id ? 'is-on' : null }))), D.name);
 }
 
 export const ANSWER_STATES = ['idle', 'selected', 'correct', 'wrong', 'dim', 'eliminated', 'disabled'];
@@ -226,7 +231,7 @@ export function TrueFalse(o = {}) {
 
 /**
  * Tarjeta de pregunta (papel blanco, texto grande).
- * o: { text, number, total, category, categoryIcon (emoji|nodo), difficulty (1|2|3), align: 'center'|'left',
+ * o: { text, number, total, category, categoryIcon (emoji|nodo), difficulty (1|2|3|4), align: 'center'|'left',
  *      onSpeak (muestra botón 🔊), slot (nodo decorativo arriba-izquierda: mascota), projector (texto enorme, modo clase), chips: [nodos] }
  * Métodos: setQuestion({ ...lo mismo }, { animate=true }), showExplanation(texto, { correct: true|false|null, title }), hideExplanation(), textEl
  */

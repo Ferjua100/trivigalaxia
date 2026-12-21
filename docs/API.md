@@ -118,6 +118,9 @@ del descanso (`breakMinutes`; 0 = nunca; el aviso lo pinta el cliente).
 2. Crear: `POST /api/games` `{ mode, packIds, difficulty }` con `mode` = `classic` | `timeattack`
    | `survival` (y `adventure`, `daily`, `review`, abajo). Devuelve `game` y la primera `question`.
    Si ya hay una partida: `409 game_in_progress` → ofrecer continuarla o `POST /current/abandon`.
+   `difficulty`: `1` Fácil, `2` Media, `3` Difícil, `4` **Experto** (decisión del dueño: preguntas para
+   retarse más allá de 6.º, 20 s y ×2,5) o `"auto"`. Los valores salen de `DIFFICULTIES` / `DIFFICULTY_IDS`
+   de `shared/constants.js`: no escribas la lista a mano.
 3. Bucle: pinta `question` (cuenta atrás desde `question.remainingMs`) → el niño contesta →
    `POST /api/games/current/answer` `{ seq: question.seq, answer, advance: true, gameId: game.id }`
    (`answer` = índice 0–3, `true`/`false`, o `null` si se acabó el tiempo; `gameId` es opcional
@@ -591,7 +594,7 @@ Cuerpo (todas las claves opcionales):
 | `dyslexiaFont` | booleano | `false` |
 | `highContrast` | booleano | `false` |
 | `largeText` | booleano | `false` |
-| `difficulty` | `1`, `2`, `3` o `"auto"` | `"auto"` (dificultad preferida) |
+| `difficulty` | `1`, `2`, `3`, `4` (Experto) o `"auto"` | `"auto"` (dificultad preferida) |
 | `lastMode` | id de modo individual (`classic`, `timeattack`, `survival`, `adventure`, `daily`, `review`) o `null` | `null` |
 | `lastPacks` | array de ids de planeta (máx. 30, sin repetir) | `[]` |
 
@@ -675,7 +678,7 @@ Cada planeta (ejemplos reales de varios tipos de desbloqueo):
 |---|---|
 | `id`, `order`, `name`, `subject`, `description`, `emoji`, `colors` (3), `style` | metadatos del manifiesto |
 | `unlock` | cómo se consigue: `{type:"free"}`, `{type:"coins",price}`, `{type:"gems",price}`, `{type:"level",value}`, `{type:"stars",value}`, `{type:"streak",value}`, `{type:"achievement",value:"<id de logro>"}` |
-| `questionCounts` | nº de preguntas por dificultad `{"1":n,"2":n,"3":n}` |
+| `questionCounts` | nº de preguntas por dificultad `{"1":n,"2":n,"3":n,"4":n}` (planetas oficiales: 100 de cada una, 4 = Experto) |
 | `owned` | el jugador lo tiene (los gratuitos, siempre) |
 | `unlockProgress` | progreso hacia el desbloqueo, con la misma forma para todos los tipos: `current` / `target` (en level/stars/streak `current` nunca pasa de `target`), `done` (cumple el requisito), y `price` o `value` copiados de `unlock`. En `coins`/`gems`, `current` es el saldo del jugador y `done` significa «le llega para comprarlo» (la compra es en la tienda, §5). En `streak`, `current` es la **mejor** racha. Los de tipo level/stars/streak/achievement se conceden solos al cumplirse |
 | `adventure` | campaña en ese planeta: `stars` (0–30), `maxStars`, `levelsCleared`, `levels` (10) y `bossBeaten` |
@@ -1181,7 +1184,7 @@ Relacionadas: mapa de la Campaña (§11), repaso y reto diario (§12).
 - **Tiempo**: lo lleva el servidor. `question.timeLimitMs` es el total y `question.remainingMs` lo
   que queda **en el momento de la respuesta**: el cliente cuenta hacia atrás desde ahí con su propio
   reloj (no compares con `serverTime`). Límite por dificultad de la pregunta (`DIFFICULTIES[d].seconds`):
-  25 s / 20 s / 15 s. Cuando el contador del cliente llega a cero debe enviar `answer: null`. Una
+  25 s / 20 s / 15 s / 20 s (Experto: preguntas de pensar, ver `shared/constants.js`). Cuando el contador del cliente llega a cero debe enviar `answer: null`. Una
   respuesta que llega hasta **1,5 s** después del límite todavía vale; más tarde cuenta como tiempo
   agotado (fallo) aunque fuese la correcta.
 - **Puntos**: `pointsForAnswer` de `shared/constants.js` (dificultad, rapidez y combo desde la 3.ª
@@ -1206,8 +1209,8 @@ cada una (`result`, `summary`, `rewards`, `wallet`, `powerup`, `effect`, `abando
 | `mode` | `classic` · `timeattack` · `survival` · `adventure` · `daily` · `review` |
 | `phase` | `ready` · `question` · `feedback` · `finished` |
 | `packIds` | planetas de los que salen las preguntas |
-| `difficulty` | la elegida: `1`, `2`, `3` o `"auto"` |
-| `currentDifficulty` | dificultad (1–3) de la próxima pregunta; cambia con `auto`, en supervivencia y con el jefe |
+| `difficulty` | la elegida: `1`, `2`, `3`, `4` (Experto) o `"auto"` |
+| `currentDifficulty` | dificultad (1–4) de la próxima pregunta; cambia con `auto`, en supervivencia y con el jefe |
 | `answered`, `correct`, `wrong`, `score`, `streak`, `maxStreak` | marcador |
 | `total` | nº de preguntas de la partida; `null` en contrarreloj y supervivencia (sin fin) |
 | `lives`, `maxLives` | vidas (supervivencia y jefe); `null` en el resto |
@@ -1233,7 +1236,7 @@ cada una (`result`, `summary`, `rewards`, `wallet`, `powerup`, `effect`, `abando
 |---|---|
 | `seq` | número de serie; hay que devolverlo en `answer` |
 | `number` | posición en la partida (1..N) |
-| `id`, `packId`, `d` | pregunta, planeta y dificultad (1–3) |
+| `id`, `packId`, `d` | pregunta, planeta y dificultad (1–4; 4 = Experto) |
 | `t` | `multiple` (4 opciones) o `truefalse` |
 | `q` | enunciado |
 | `options` | 4 textos ya barajados; `null` en `truefalse` |
@@ -1282,7 +1285,7 @@ Crea la partida y sirve la primera pregunta.
 |---|---|---|
 | `mode` | texto | `classic`, `timeattack`, `survival`, `adventure`, `daily` o `review` |
 | `packIds` | lista de ids, sin repetir | **obligatorio** en `classic`, `timeattack` y `survival` (uno o varios planetas del jugador). Opcional en `review` (para repasar solo esos planetas). Se ignora en `daily` |
-| `difficulty` | `1`, `2`, `3` o `"auto"` | opcional; si falta se usa `settings.difficulty` (la última elegida). Se ignora en `daily` y `review` |
+| `difficulty` | `1`, `2`, `3`, `4` (Experto) o `"auto"` | opcional; si falta se usa `settings.difficulty` (la última elegida). Se ignora en `daily` y `review` |
 | `trial` | booleano | `true` = «prueba del día»: una partida `classic` con **un** planeta que aún no es del jugador; una al día |
 | `packId`, `level` | texto, entero 1–10 | solo `adventure`: planeta y nivel (el 10 es el jefe) |
 | `hold` | booleano | `true` = crear sin servir la primera pregunta (fase `ready`); el reloj arranca con `next` |
@@ -1457,11 +1460,11 @@ Un error **no** cuenta como respuesta: la pregunta sigue en juego y su reloj sig
 | `review` | hasta 10 | por pregunta | se contestan todas | preguntas que el jugador falló (§12) |
 
 - **Dificultad `auto`** (clásica, contrarreloj y niveles normales de la Campaña): empieza en la del
-  curso del jugador (`gradeToDifficulty`) y se adapta con `ADAPTIVE`: sube tras 3 aciertos seguidos
-  y baja tras 2 fallos seguidos. `result.difficultyChange` avisa del cambio y
-  `game.currentDifficulty` dice la actual. Con `1`/`2`/`3` la dificultad es fija.
+  curso del jugador (`gradeToDifficulty`: 1-3, nunca Experto) y se adapta con `ADAPTIVE`: sube tras
+  3 aciertos seguidos **hasta la 4 (Experto)** y baja tras 2 fallos seguidos. `result.difficultyChange`
+  avisa del cambio y `game.currentDifficulty` dice la actual. Con `1`/`2`/`3`/`4` la dificultad es fija.
 - **Supervivencia**: empieza en la dificultad elegida (`auto` = la del curso) y sube cada 5 aciertos
-  hasta la 3. Cada fallo o tiempo agotado quita una vida (`result.lifeLost`).
+  hasta la 4 (Experto). Cada fallo o tiempo agotado quita una vida (`result.lifeLost`).
 - **Contrarreloj**: el reloj global empieza con la primera pregunta (por eso conviene crear con
   `hold: true` y llamar a `next` tras la cuenta atrás). Cada respuesta devuelve ya la siguiente
   pregunta y `game.clock.remainingMs` actualizado (`result.clockDeltaMs` = lo sumado o restado).
@@ -1474,7 +1477,8 @@ Un error **no** cuenta como respuesta: la pregunta sigue en juego y su reloj sig
   y la partida cuenta como **terminada**, cobrando, no como abandonada. `game.total` sigue siendo
   `null`.
 - **Jefe** (nivel 10 de la Campaña): 12 preguntas en tres tramos de dificultad creciente alrededor
-  de la elegida (con dificultad 2: cuatro de 1, cuatro de 2 y cuatro de 3) y 3 vidas.
+  de la elegida (con dificultad 2: cuatro de 1, cuatro de 2 y cuatro de 3) y 3 vidas. El último tramo
+  solo entra en Experto si se eligió Experto: con 3 es 2 → 3 → 3 (como antes) y con 4, 3 → 4 → 4.
 
 Ejemplo real de contrarreloj (respuesta a un acierto; trae ya la siguiente pregunta):
 
@@ -1492,7 +1496,7 @@ Lo que da la propia partida va desglosado en `summary.earnings`:
 
 | Clave | Cuánto |
 |---|---|
-| `answerCoins` | por acierto: `ECONOMY.coinsPerCorrect` × multiplicador de la dificultad de la pregunta, redondeado (3 / 5 / 6). En `review`: 1 por acierto. En `daily`: 0 |
+| `answerCoins` | por acierto: `ECONOMY.coinsPerCorrect` × multiplicador de la dificultad de la pregunta, redondeado (3 / 5 / 6 / 8; la XP, 10 / 15 / 20 / 25). En `review`: 1 por acierto. En `daily`: 0 |
 | `perfectCoins` | `ECONOMY.coinsPerfectGame` (25) si no hubo ningún fallo y se contestaron al menos 8 preguntas (no en `review`) |
 | `starCoins` | Campaña: `ECONOMY.coinsPerStar` (10) por cada estrella **nueva** del nivel |
 | `bossCoins`, `bossGems` | 100 monedas y 3 gemas la **primera** vez que se vence al jefe de un planeta |
@@ -1959,7 +1963,8 @@ en §13.)
 
 Un reto al día: **10 preguntas iguales para todos** (mismas preguntas, mismo orden y mismas
 opciones en el mismo orden), elegidas con la fecha como semilla entre los planetas gratuitos, de
-fácil a difícil (4 de dificultad 1, 3 de dificultad 2 y 3 de dificultad 3). Sin comodines. Se
+fácil a difícil (4 de dificultad 1, 3 de dificultad 2 y 3 de dificultad 3; nunca Experto, que es para
+quien lo elige). Sin comodines. Se
 juega **una vez al día**: el intento se gasta al crear la partida. Al completarlo da 60 monedas
 (más la XP de los aciertos) y la puntuación entra en la clasificación del día. El «día» es el día
 de juego (horario de Madrid, §0).
@@ -2026,7 +2031,8 @@ Requiere sesión. Estadísticas **personales** del jugador con sesión (no hay f
  "bestPack":"mates","weakestPack":null,
  "byDifficulty":[{"difficulty":1,"name":"Fácil","icon":"🌱","answers":30,"correct":29,"accuracy":97,"avgMs":3},
                  {"difficulty":2,"name":"Media","icon":"🚀","answers":0,"correct":0,"accuracy":0,"avgMs":0},
-                 {"difficulty":3,"name":"Difícil","icon":"🔥","answers":0,"correct":0,"accuracy":0,"avgMs":0}],
+                 {"difficulty":3,"name":"Difícil","icon":"🔥","answers":0,"correct":0,"accuracy":0,"avgMs":0},
+                 {"difficulty":4,"name":"Experto","icon":"🎓","answers":0,"correct":0,"accuracy":0,"avgMs":0}],
  "byMode":[{"mode":"classic","name":"Partida rápida","icon":"⚡","games":3,"bestScore":1950,"bestCorrect":10,"wins":0},
            {"mode":"timeattack","name":"Contrarreloj","icon":"⏱️","games":0,"bestScore":0,"bestCorrect":0,"wins":0}],
  "days":[{"day":"2026-12-19","answers":0,"correct":0,"accuracy":0,"avgMs":0,"games":0,"score":0},
@@ -2043,7 +2049,7 @@ de una prueba automática.)
 | `records` | mejor combo, racha de días actual y mejor, máximo de trofeos, estrellas de Campaña |
 | `byPack[]` | por planeta jugado (orden del catálogo): respuestas, aciertos, `accuracy`, `avgMs` |
 | `bestPack` / `weakestPack` | id del planeta que mejor / peor se le da, contando solo los que tienen 10 respuestas o más (`weakestPack` necesita al menos dos planetas así); `null` si no hay datos |
-| `byDifficulty[]` | siempre las tres dificultades |
+| `byDifficulty[]` | siempre las cuatro dificultades (1-4, con Experto), aunque no se hayan jugado |
 | `byMode[]` | siempre todos los modos: partidas, mejor puntuación, más aciertos en una partida y victorias (online) |
 | `days[]` | últimos 14 días de juego, del más antiguo a hoy, con ceros en los días sin jugar: respuestas, aciertos, `accuracy`, `avgMs`, partidas y puntos |
 
@@ -2365,7 +2371,7 @@ paquete de otra persona responde siempre `404 not_found`, igual que si no existi
 
 | Campo | Significado |
 |---|---|
-| `d` | dificultad: `1` fácil, `2` media, `3` difícil |
+| `d` | dificultad: `1` fácil, `2` media, `3` difícil (los paquetes propios no tienen Experto: la tabla `custom_questions` solo admite 1-3; en una sala en Experto sus preguntas salen igual, empezando por las de 3) |
 | `t` | `"multiple"` (4 opciones) o `"truefalse"` |
 | `q` | enunciado, 3–150 caracteres |
 | `o` | en `multiple`: exactamente 4 opciones distintas de 1–42 caracteres; en `truefalse`: `null` (no se envía) |
@@ -2971,7 +2977,7 @@ Resumen de aprendizaje para la familia: los mismos campos que `GET /api/stats` (
 Ejemplo real de una cuenta recién creada, recortado (`byMode` trae los 9 modos y `days` 14 días):
 
 ```json
-{"source":"stats","username":"ProfeLuna","grade":4,"reviewPending":0,"generatedAt":"2026-12-20T16:51:30.025Z","totals":{"games":0,"answers":0,"correct":0,"accuracy":0,"bestStreak":0,"perfectGames":0,"onlineGames":0,"onlineWins":0,"avgMs":0,"daysPlayed":0},"records":{"bestStreak":0,"loginStreak":1,"bestLoginStreak":1,"bestTrophies":0,"stars":0},"byPack":[],"bestPack":null,"weakestPack":null,"byDifficulty":[{"difficulty":1,"name":"Fácil","icon":"🌱","answers":0,"correct":0,"accuracy":0,"avgMs":0},{"difficulty":2,"name":"Media","icon":"🚀","answers":0,"correct":0,"accuracy":0,"avgMs":0},{"difficulty":3,"name":"Difícil","icon":"🔥","answers":0,"correct":0,"accuracy":0,"avgMs":0}],"byMode":[{"mode":"classic","name":"Partida rápida","icon":"⚡","games":0,"bestScore":0,"bestCorrect":0,"wins":0},{"mode":"timeattack","name":"Contrarreloj","icon":"⏱️","games":0,"bestScore":0,"bestCorrect":0,"wins":0}],"days":[{"day":"2026-12-19","answers":0,"correct":0,"accuracy":0,"avgMs":0,"games":0,"score":0},{"day":"2026-12-20","answers":0,"correct":0,"accuracy":0,"avgMs":0,"games":0,"score":0}]}
+{"source":"stats","username":"ProfeLuna","grade":4,"reviewPending":0,"generatedAt":"2026-12-20T16:51:30.025Z","totals":{"games":0,"answers":0,"correct":0,"accuracy":0,"bestStreak":0,"perfectGames":0,"onlineGames":0,"onlineWins":0,"avgMs":0,"daysPlayed":0},"records":{"bestStreak":0,"loginStreak":1,"bestLoginStreak":1,"bestTrophies":0,"stars":0},"byPack":[],"bestPack":null,"weakestPack":null,"byDifficulty":[{"difficulty":1,"name":"Fácil","icon":"🌱","answers":0,"correct":0,"accuracy":0,"avgMs":0},{"difficulty":2,"name":"Media","icon":"🚀","answers":0,"correct":0,"accuracy":0,"avgMs":0},{"difficulty":3,"name":"Difícil","icon":"🔥","answers":0,"correct":0,"accuracy":0,"avgMs":0},{"difficulty":4,"name":"Experto","icon":"🎓","answers":0,"correct":0,"accuracy":0,"avgMs":0}],"byMode":[{"mode":"classic","name":"Partida rápida","icon":"⚡","games":0,"bestScore":0,"bestCorrect":0,"wins":0},{"mode":"timeattack","name":"Contrarreloj","icon":"⏱️","games":0,"bestScore":0,"bestCorrect":0,"wins":0}],"days":[{"day":"2026-12-19","answers":0,"correct":0,"accuracy":0,"avgMs":0,"games":0,"score":0},{"day":"2026-12-20","answers":0,"correct":0,"accuracy":0,"avgMs":0,"games":0,"score":0}]}
 ```
 
 `source` es `"stats"` normalmente. Si el servidor no tuviera el servicio de estadísticas sería
@@ -3040,7 +3046,7 @@ registrarlo desde la web (la cuenta se crea antes de ponerla en `ADMIN_USERS`; v
 Estadísticas básicas del servidor. Solo lectura.
 
 ```json
-{"generatedAt":"2026-12-20T16:51:30.314Z","day":"2026-12-20","server":{"uptimeSeconds":2,"environment":"development","node":"v22.23.5","memoryMb":162,"moduleErrors":[]},"users":{"total":2,"newToday":2,"newLast7Days":2,"activeToday":2,"activeLast7Days":2,"teachers":1,"sessions":2},"games":{"total":0,"today":0,"last7Days":0,"online":0,"byModeLast7Days":{},"onlineMatches":{"total":0,"last7Days":0}},"answers":{"total":0,"today":0},"live":{"connections":0,"identities":0,"users":0,"online":{"rooms":0,"byMode":{"quick":0,"private":0,"class":0},"players":0,"seats":0,"queue":0,"invites":0,"timers":0}},"packs":{"loaded":22,"questions":1980,"skipped":[]},"customPacks":{"packs":22,"questions":14},"database":{"sizeBytes":258048,"fileBytes":4096,"walBytes":898192,"inMemory":false}}
+{"generatedAt":"2026-12-20T16:51:30.314Z","day":"2026-12-20","server":{"uptimeSeconds":2,"environment":"development","node":"v22.23.5","memoryMb":162,"moduleErrors":[]},"users":{"total":2,"newToday":2,"newLast7Days":2,"activeToday":2,"activeLast7Days":2,"teachers":1,"sessions":2},"games":{"total":0,"today":0,"last7Days":0,"online":0,"byModeLast7Days":{},"onlineMatches":{"total":0,"last7Days":0}},"answers":{"total":0,"today":0},"live":{"connections":0,"identities":0,"users":0,"online":{"rooms":0,"byMode":{"quick":0,"private":0,"class":0},"players":0,"seats":0,"queue":0,"invites":0,"timers":0}},"packs":{"loaded":22,"questions":8800,"skipped":[]},"customPacks":{"packs":22,"questions":14},"database":{"sizeBytes":258048,"fileBytes":4096,"walBytes":898192,"inMemory":false}}
 ```
 
 | Campo | Significado |
@@ -3302,7 +3308,7 @@ Ejemplo completo: sala privada recién creada (lo que recibe quien la crea).
 | `hostId` | texto \| null | id del jugador anfitrión (`"p1"`…) en privada; `"host"` en clase (el profesor no está en `players`); `null` en batalla rápida o si el profesor ya no está |
 | `host` | objeto \| null | solo en clase: `{ name, connected }` del profesor |
 | `config` | objeto | configuración (§20.2.7). `config.packs` describe cada planeta de `config.packIds` (`id, name, subject, emoji, colors, style, custom`) |
-| `difficulty` | 1 \| 2 \| 3 \| null | dificultad real de la partida en curso (`null` en espera); si `config.difficulty` es `"auto"`, es la media de los cursos de los jugadores |
+| `difficulty` | 1 \| 2 \| 3 \| 4 \| null | dificultad real de la partida en curso (`null` en espera); si `config.difficulty` es `"auto"`, es la media de los cursos de los jugadores |
 | `minPlayers`, `maxPlayers` | número | límites del modo |
 | `players` | array | fichas de los jugadores, en orden de llegada (ver abajo) |
 | `teams` | array \| null | si hay equipos y la partida ha empezado: `{ id, name, color, members, score, correctCount, place }`. `score` es la **media** de los puntos de sus miembros |
@@ -3543,7 +3549,7 @@ de espera con `room_config` (solo el anfitrión; mismas claves, también parcial
 | Clave de `config` | Valores | Por defecto | Notas |
 |---|---|---|---|
 | `packIds` | 1-60 ids, sin repetir | los planetas gratuitos | sala privada: planetas que **tiene el anfitrión** (`locked` si no; también si es cuenta de profe) y sus paquetes propios jugables (`"custom:<id>"`, §16); `GET /api/online` → `packs` da la lista. **Modo clase** (cuenta de profe): **cualquier planeta del juego** aunque no lo tenga, más sus paquetes propios; la lista es `classPacks` |
-| `difficulty` | `1`, `2`, `3`, `"auto"` | `"auto"` (clase: `2`) | `auto` = según el curso medio de los jugadores |
+| `difficulty` | `1`, `2`, `3`, `4` (Experto), `"auto"` | `"auto"` (clase: `2`) | `auto` = según el curso medio de los jugadores (1-3: nunca Experto, que se elige a propósito) |
 | `questionCount` | `ROOM.questionCounts` (5, 7, 10, 15, 20) | 10 | |
 | `seconds` | `ROOM.secondsOptions` (10, 15, 20, 25, 30) | 20 | segundos por pregunta |
 | `powerups` | booleano | `true` (clase: siempre `false`) | comodines personales |

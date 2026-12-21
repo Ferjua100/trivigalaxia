@@ -37,27 +37,34 @@ test('un fallo corta la racha de aciertos y un acierto la de fallos', () => {
   assert.equal(run(1, [true, true, false, true, true, true]).level, 2);
 });
 
-test('al cambiar de dificultad las rachas empiezan de cero y no se sale de 1-3', () => {
+test('al cambiar de dificultad las rachas empiezan de cero y no se sale de 1-4 (Experto)', () => {
   assert.equal(run(1, [true, true, true, true, true]).level, 2);
   assert.equal(run(1, Array(6).fill(true)).level, 3);
-  const top = run(3, [true, true, true]);
-  assert.equal(top.level, 3);
+  assert.equal(run(1, Array(9).fill(true)).level, 4, 'la Automática sube hasta Experto');
+  const toExpert = run(3, [true, true, true]);
+  assert.equal(toExpert.level, 4);
+  assert.deepEqual(toExpert.changes, [0, 0, 1]);
+  const top = run(4, [true, true, true]);
+  assert.equal(top.level, 4);
   assert.deepEqual(top.changes, [0, 0, 0]);
+  assert.deepEqual(run(4, [false, false]).changes, [0, -1], 'y baja de Experto a Difícil');
   const bottom = run(1, [false, false]);
   assert.equal(bottom.level, 1);
   assert.deepEqual(bottom.changes, [0, 0]);
 });
 
-test('supervivencia: un escalón más cada 5 aciertos, con tope en 3', () => {
-  assert.deepEqual([0, 4, 5, 9, 10, 50].map((correct) => survivalDifficulty(1, correct)), [1, 1, 2, 2, 3, 3]);
-  assert.deepEqual([0, 5, 10].map((correct) => survivalDifficulty(2, correct)), [2, 3, 3]);
+test('supervivencia: un escalón más cada 5 aciertos, con tope en 4 (Experto)', () => {
+  assert.deepEqual([0, 4, 5, 9, 10, 14, 15, 50].map((correct) => survivalDifficulty(1, correct)), [1, 1, 2, 2, 3, 3, 4, 4]);
+  assert.deepEqual([0, 5, 10, 15].map((correct) => survivalDifficulty(2, correct)), [2, 3, 4, 4]);
   assert.equal(survivalDifficulty(3, 0), 3);
+  assert.equal(survivalDifficulty(4, 0), 4);
 });
 
 test('jefe: dificultad creciente en tres tramos alrededor de la base', () => {
   assert.deepEqual(bossDifficulties(2, 12), [1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3]);
   assert.deepEqual(bossDifficulties(1, 12), [1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2]);
-  assert.deepEqual(bossDifficulties(3, 12), [2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3]);
+  assert.deepEqual(bossDifficulties(3, 12), [2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3], 'con Difícil el jefe no entra en Experto');
+  assert.deepEqual(bossDifficulties(4, 12), [3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4], 'con Experto elegido, sí');
   const ramp = bossDifficulties(2, 12);
   assert.deepEqual([...ramp].sort((a, b) => a - b), ramp, 'nunca baja');
 });

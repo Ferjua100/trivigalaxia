@@ -79,10 +79,15 @@ vez al día (una partida rápida con un planeta bloqueado: "prueba del día").
   { "id": "animales-1-002", "d": 1, "t": "truefalse", "q": "Los peces respiran por branquias.", "a": true, "x": "Las branquias les permiten tomar el oxígeno del agua." }
 ] }
 ```
-- `d`: dificultad 1/2/3. 30 preguntas por dificultad = 90 por planeta. De cada 30, entre 4 y 8 son `truefalse`.
+- `d`: dificultad 1/2/3/4 (4 = **Experto**, decisión del dueño, ver §5). **100 preguntas por dificultad = 400 por planeta**
+  (8.800 en los 22 planetas). En cada dificultad, entre el 12 y el 28 % son `truefalse`, mezclando verdaderas y falsas.
+- `id`: `<planeta>-<d>-<NNN>`. **Un id publicado no cambia nunca ni se reutiliza** (las partidas guardadas, el repaso y
+  las estadísticas apuntan a él). Para añadir preguntas sin id: `node tools/merge-new-questions.mjs <carpeta>` (con
+  `<carpeta>/<planeta>/d1.json … d4.json`), que continúa la numeración de cada dificultad, deja intactas las líneas que ya
+  existían y valida antes de escribir.
 - `a`: índice (0-3) de la opción correcta en `o`, o booleano en `truefalse`. El servidor **baraja** las opciones al servirlas.
 - `x`: explicación breve y curiosa que se muestra tras responder (acierte o falle).
-- Límites: `q` ≤ 150 caracteres, cada opción ≤ 42, `x` ≤ 180. Validador: `node tools/validate-packs.mjs [id]`.
+- Límites: `q` ≤ 150 caracteres, cada opción ≤ 42, `x` ≤ 180. Validador: `node tools/validate-packs.mjs [id] [--strict]`.
 
 El servidor carga manifiesto + paquetes al arrancar (en memoria). Un paquete que falta o es inválido se
 omite con un aviso en el log (el juego debe funcionar con los que haya). Los usuarios pueden crear
@@ -118,9 +123,23 @@ Pregunta → 4 respuestas (o Verdadero/Falso) → temporizador → corrección i
 puntos con bonus de velocidad y combo (`pointsForAnswer`). Al terminar: resumen, estrellas, monedas, XP,
 progreso de misiones/logros, subida de nivel, cofres.
 
-**Dificultad**: Fácil (1.º-2.º), Media (3.º-4.º), Difícil (5.º-6.º) o **Automática** (adaptativa, empieza
+**Dificultad**: Fácil (1.º-2.º), Media (3.º-4.º), Difícil (5.º-6.º), **Experto** o **Automática** (adaptativa, empieza
 en la del curso del jugador; ver `ADAPTIVE`). Se elige antes de cada partida y se recuerda. Afecta a las
-preguntas, al tiempo por pregunta y al multiplicador de recompensas.
+preguntas, al tiempo por pregunta y al multiplicador de recompensas (`DIFFICULTIES`: 25/20/15/20 s y ×1/×1,5/×2/×2,5).
+
+**Experto** (`d = 4`, decisión del dueño): preguntas «para retarse», más allá de 6.º (11+ y adultos), de pensar y nunca de
+trampa. Icono y color propios (cuatro barras violetas). Reglas:
+- Nadie empieza en Experto por su curso (`gradeToDifficulty` sigue dando 1-3); se elige a propósito en cualquier selector
+  de dificultad (partidas individuales de todos los modos que la eligen, Campaña, salas privadas, modo clase y Ajustes).
+- La **Automática** puede subir hasta Experto (3 aciertos seguidos estando en Difícil) y bajar de él (2 fallos seguidos).
+- 20 s por pregunta (más que Difícil: son preguntas de pensar, de varios pasos y algo más largas; el reto está en la
+  pregunta, no en leer deprisa; el bonus de velocidad sigue topado en +50 %) y multiplicador ×2,5 en puntos, monedas y XP.
+- **Supervivencia** sube cada 5 aciertos hasta Experto. El **jefe** de la Campaña solo tiene preguntas de Experto si se
+  eligió Experto (con Difícil sigue siendo 2 → 3 → 3).
+- **No cambian**: el reto diario (4 fáciles, 3 medias y 3 difíciles, igual para todos), la Batalla rápida (dificultad por
+  el curso medio, 1-3), la Automática de las salas (curso medio, 1-3) y los paquetes propios (1-3: su tabla no admite el 4).
+- Estadísticas, zona de adultos y exportación de datos muestran siempre las cuatro dificultades. El logro «Sin miedo a lo
+  difícil» cuenta los aciertos de Difícil y de Experto.
 
 ### Individuales (REST, sesión de partida en el servidor)
 | Modo | Reglas |

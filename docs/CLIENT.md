@@ -528,7 +528,7 @@ relieve 3D «de juguete», tipografía redonda (Fredoka para títulos y números
 | Tema (cambian con `applyTheme`) | `--bg-deep`, `--bg-mid`, `--neb-1`, `--neb-2`, `--accent` + `--accent-hi`, `--accent-lo`, `--accent-ink` (texto sobre acento), `--accent-glow`, `--neb-1-hi/lo`, `--neb-2-hi/lo` |
 | Superficies | `--surface` (panel cristal), `--surface-2` (elevado/hover), `--surface-solid` (opaco), `--surface-sunk` (huecos), `--line`, `--line-strong` |
 | Texto | `--text`, `--text-dim` (AA), `--text-mute` (solo texto grande) · sobre papel: `--ink`, `--ink-dim`, `--paper`, `--paper-2`, `--paper-3` |
-| Semánticos (cada uno con `-hi` y `-lo`) | `--brand`, `--ok`, `--bad`, `--warn`, `--info`, `--coin`, `--gem`, `--xp`, `--star` · `--heart`, `--fire` |
+| Semánticos (cada uno con `-hi` y `-lo`) | `--brand`, `--ok`, `--bad`, `--warn`, `--info`, `--coin`, `--gem`, `--xp`, `--star`, `--expert` (dificultad Experto; sobre papel `--expert-paper`) · `--heart`, `--fire` |
 | Respuestas | `--ans-a` ▲ rosa, `--ans-b` ◆ azul, `--ans-c` ● naranja, `--ans-d` ■ verde azulado (con `-hi`/`-lo`) |
 | Rarezas | `--rar-comun`, `--rar-raro`, `--rar-epico`, `--rar-legendario` |
 | Tipografía | `--font-display`, `--font-body`, escala fluida `--fs-2xs` … `--fs-3xl`, `--fs-hero`; `--lh-tight/snug/body` |
@@ -714,13 +714,19 @@ await card.setQuestion({ text, number: 4, total: 10, ... });   grid.setOptions([
   Cada respuesta lleva **color + forma** (▲ ◆ ● ■: `ANSWER_SHAPES`, `ANSWER_SHAPE_NAMES`) para no depender del color.
 - `TrueFalse({ onSelect(boolean), labels = ['Verdadero', 'Falso'], keyHint = true, sound, keys = true })`:
   `reveal({ correct, chosen })`, `reset()`, `lock()`, `unlock()`, `press(boolean)`, `chosen`. Teclas **V / F**.
-- `QuestionCard({ text, number, total, category, categoryIcon, difficulty: 1|2|3, align, onSpeak, slot, projector, chips })`:
+- `QuestionCard({ text, number, total, category, categoryIcon, difficulty: 1|2|3|4, align, onSpeak, slot, projector, chips })`:
   `setQuestion(q, { animate = true })` → promesa, `showExplanation(texto, { correct: true|false|null, title })`, `hideExplanation()`, `textEl`.
   `projector: true` = texto enorme para el modo clase. La categoría sale como chip con su planeta; la dificultad, como chip con
-  tres puntos (verde/ámbar/rojo); la explicación la «dice» Lumi (contenta si acertaste, de ánimo si no). Si la pantalla ya enseña
+  tres puntos (verde/ámbar/rojo; Experto, cuatro violetas); la explicación la «dice» Lumi (contenta si acertaste, de ánimo si no). Si la pantalla ya enseña
   el progreso con `QuestionProgress`, no pases `number`/`total`.
-- `DifficultyChip(1|2|3)` (chip «Fácil/Media/Difícil» con puntos) y `DifficultyIcon(1|2|3|'auto')` (barras tipo cobertura; `'auto'` =
-  cerebro) para selectores: `Segmented({ options: [{ value: 1, label: 'Fácil', icon: DifficultyIcon(1) }, ...] })`.
+- `DifficultyChip(1|2|3|4)` (chip «Fácil/Media/Difícil/Experto» con puntos) y `DifficultyIcon(1|2|3|4|'auto')` (barras tipo
+  cobertura; `'auto'` = cerebro) para selectores: `Segmented({ options: [{ value: 1, label: 'Fácil', icon: DifficultyIcon(1) }, ...] })`.
+  **Experto (4, decisión del dueño)**: color propio violeta (`--expert`, sobre papel `--expert-paper`) y una barra (o punto) más:
+  cuatro, todas encendidas, la última más alta que Difícil. Nunca escribas la lista de dificultades a mano: usa `DIFFICULTY_IDS`
+  (y `DIFFICULTIES[d]`) de `/shared/constants.js`. Selectores con las cinco opciones (Fácil, Media, Difícil, Experto y Automática):
+  `DifficultyPicker`/`difficultyOptions` de `views/modos/comun.js` (preparar, planeta), `diffChoices()` de `views/clase/comun.js`
+  (panel del profe y proyector), la sala privada (`sala/lobby.js`) y Ajustes. Las cinco caben en una fila también a 390 px y en
+  el panel lateral de «preparar» porque la Automática se rotula siempre «Auto» (la explicación de debajo dice «Automática»).
 
 ### 6.10 Estado de partida y perfil — `status.js`
 

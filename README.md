@@ -12,8 +12,10 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
   para profes: se activa en la cuenta del profe desde **Zona de adultos › Juego online › Cuenta de
   profe**, y entonces puede usar en clase los 22 planetas aunque no los tenga (los alumnos entran con
   el código, no necesitan nada y no ganan esos planetas por jugar).
-- **22 planetas** con 90 preguntas cada uno (30 por dificultad), todas con una explicación que se
-  enseña al contestar: fallar también enseña.
+- **22 planetas** con 400 preguntas cada uno (8.800 en total): 100 de cada dificultad, Fácil (1.º-2.º),
+  Media (3.º-4.º), Difícil (5.º-6.º) y **Experto** (para retarse, más allá de 6.º), además de la
+  dificultad Automática, que se adapta al jugador y puede llegar hasta Experto. Todas con una
+  explicación que se enseña al contestar: fallar también enseña.
 - **Paquetes propios**: familias y profes pueden escribir sus preguntas (o importarlas de una hoja
   de cálculo) y jugarlas en salas privadas y en clase.
 - **Seguro para menores**: sin correo electrónico ni datos personales, sin chat libre, sin
@@ -298,7 +300,7 @@ El `id` va en minúsculas, sin espacios ni tildes (por ejemplo `volcanes`).
 | Campo | Qué es |
 |---|---|
 | `id` | `<id del planeta>-<dificultad>-<número de 3 cifras>`, sin repetir |
-| `d` | dificultad: `1` fácil, `2` media, `3` difícil |
+| `d` | dificultad: `1` fácil, `2` media, `3` difícil, `4` experto |
 | `t` | `"multiple"` (cuatro opciones) o `"truefalse"` (verdadero o falso) |
 | `q` | la pregunta, como mucho 150 caracteres |
 | `o` | solo en `multiple`: exactamente 4 opciones distintas, de 42 caracteres como mucho |
@@ -307,11 +309,18 @@ El `id` va en minúsculas, sin espacios ni tildes (por ejemplo `volcanes`).
 
 Reglas que comprueba el validador:
 
-- **90 preguntas**: exactamente 30 de cada dificultad.
-- De cada 30, **entre 4 y 8** son de verdadero o falso, mezclando verdaderas y falsas.
+- **400 preguntas**: exactamente 100 de cada dificultad (1 a 4).
+- En cada dificultad, **entre el 12 y el 28 %** son de verdadero o falso (de 100: entre 12 y 28),
+  mezclando verdaderas y falsas.
 - Sin preguntas repetidas, sin opciones repetidas y sin «todas las anteriores» o «ninguna de las
   anteriores» (el juego baraja las opciones cada vez).
 - Todas llevan explicación.
+
+Para añadir preguntas a un planeta que ya existe no escribas los ids a mano: deja las nuevas (sin
+`id`) en `<carpeta>/<planeta>/d1.json` … `d4.json` y ejecuta
+`node tools/merge-new-questions.mjs <carpeta>`. Continúa la numeración de cada dificultad, no toca
+las preguntas que ya estaban (sus ids no cambian nunca: las partidas guardadas y el repaso los usan)
+y valida antes de escribir.
 
 Y, aunque el validador no pueda comprobarlo: datos correctos y contrastados, lenguaje claro para la
 edad, una sola respuesta indiscutible y nada que pueda asustar u ofender a un niño.

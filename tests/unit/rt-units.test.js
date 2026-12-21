@@ -166,7 +166,9 @@ test('sala: la configuración solo admite valores del contrato y planetas del an
 
   assert.equal(thrownCode(() => patch('private', { questionCount: 8 })), 'validation');
   assert.equal(thrownCode(() => patch('private', { seconds: 12 })), 'validation');
-  assert.equal(thrownCode(() => patch('private', { difficulty: 4 })), 'validation');
+  assert.equal(thrownCode(() => patch('private', { difficulty: 5 })), 'validation');
+  assert.equal(patch('private', { difficulty: 4 }).difficulty, 4, 'Experto vale en sala privada');
+  assert.equal(thrownCode(() => patch('private', { difficulty: '4' })), 'validation');
   assert.equal(thrownCode(() => patch('private', { teamCount: 5 })), 'validation');
   assert.equal(thrownCode(() => patch('private', { packIds: [] })), 'validation');
   assert.equal(thrownCode(() => patch('private', { packIds: ['alfa', 'alfa'] })), 'validation');

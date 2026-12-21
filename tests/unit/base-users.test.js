@@ -66,10 +66,11 @@ test('ajustes: lista blanca validada y mezcla parcial', async (t) => {
   assert.deepEqual(settings, { ...defaultSettings(), music: false, sfxVolume: 30, difficulty: 2, lastPacks: ['alfa', 'beta'], lastMode: 'survival' });
   assert.equal(users.updateSettings(user.id, { voice: true }).music, false, 'lo anterior se conserva');
   assert.deepEqual(users.getById(user.id).settings, { ...settings, voice: true });
-  for (const bad of [{ hack: true }, { sfxVolume: 101 }, { sfxVolume: '50' }, { music: 'sí' }, { difficulty: 4 }, { difficulty: '2' }, { lastMode: 'quick' }, { lastPacks: 'alfa' }, { lastPacks: ['a', 'a'] }, {}, null, [], 'x']) {
+  for (const bad of [{ hack: true }, { sfxVolume: 101 }, { sfxVolume: '50' }, { music: 'sí' }, { difficulty: 5 }, { difficulty: 0 }, { difficulty: '4' }, { difficulty: '2' }, { lastMode: 'quick' }, { lastPacks: 'alfa' }, { lastPacks: ['a', 'a'] }, {}, null, [], 'x']) {
     assert.throws(() => users.updateSettings(user.id, bad), hasCode('validation'), JSON.stringify(bad));
   }
   assert.equal(users.updateSettings(user.id, { lastMode: null }).lastMode, null);
+  assert.equal(users.updateSettings(user.id, { difficulty: 4 }).difficulty, 4, 'Experto se puede guardar como preferida');
   // Un valor guardado que ya no es válido se sustituye por el de por defecto al leer.
   tc.db.prepare('UPDATE users SET settings = ? WHERE id = ?').run(JSON.stringify({ sfxVolume: 900, music: false, viejo: 1 }), user.id);
   assert.deepEqual(users.getById(user.id).settings, { ...defaultSettings(), music: false });

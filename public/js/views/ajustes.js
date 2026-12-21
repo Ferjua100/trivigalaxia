@@ -7,7 +7,7 @@
 // Sin sesión los ajustes se quedan en este dispositivo y la tarjeta de cuenta invita a entrar.
 
 import { h, useCss, fx, fmtOrdinal } from '../core/dom.js';
-import { ACCOUNT, GRADES, DIFFICULTIES, gradeToDifficulty, GAME_NAME } from '/shared/constants.js';
+import { ACCOUNT, GRADES, DIFFICULTIES, DIFFICULTY_IDS, gradeToDifficulty, GAME_NAME } from '/shared/constants.js';
 import {
   ScreenHeader, Panel, Button, IconButton, LinkButton, tooltip, Slider, Switch, Segmented, SettingRow, TextField, DifficultyIcon, DifficultyChip,
   openModal, confirmDialog, toast,
@@ -128,13 +128,13 @@ export default async function ajustes(ctx) {
       const d = DIFFICULTIES[auto ? gradeToDifficulty(session.me?.grade ?? 3) : v];
       difInfo.replaceChildren(auto
         ? h('span', 'El juego empieza con el nivel de tu curso (', h('b', d?.name.toLowerCase() ?? 'media'), ') y se adapta según vas acertando.')
-        : h('span', 'Las preguntas serán siempre de nivel ', h('b', d?.name.toLowerCase() ?? ''), '.'));
+        : h('span', 'Las preguntas serán siempre de nivel ', h('b', d?.name.toLowerCase() ?? ''), v === 4 ? ': preguntas para retarse, más allá de primaria.' : '.'));
     };
     const dif = Segmented({
       label: 'Dificultad preferida', fill: true, value: me.settings?.difficulty ?? 'auto',
       options: [
         { value: 'auto', label: 'Auto', icon: DifficultyIcon('auto') },
-        ...[1, 2, 3].map((n) => ({ value: n, label: DIFFICULTIES[n].name, icon: DifficultyIcon(n) })),
+        ...DIFFICULTY_IDS.map((n) => ({ value: n, label: DIFFICULTIES[n].name, icon: DifficultyIcon(n) })),
       ],
       onChange: (v) => { pintaDif(v); guardar({ difficulty: v }); },
     });

@@ -14,7 +14,7 @@ import { GAME_EVENTS } from './events.js';
 import { emptyRewards, mergeRewards } from './rewards.js';
 
 const PLANET_STARS = ADVENTURE.levelsPerPlanet * 3;
-const HARD_DIFFICULTY = 3;
+const HARD_DIFFICULTY = 3; // «difícil» o más (Experto también cuenta)
 
 /** Entrada de `rewards.achievements` al conseguir el nivel `tier` de un logro. */
 function unlockedView(def, tier) {
@@ -130,7 +130,7 @@ export default function createAchievementsService(ctx) {
     answer(userId, data) {
       if (!data.correct) return;
       if (data.ms <= FAST_ANSWER_MS) activity.incrCounter(userId, 'ach:fast');
-      if (data.difficulty === HARD_DIFFICULTY) activity.incrCounter(userId, 'ach:hard');
+      if (data.difficulty >= HARD_DIFFICULTY) activity.incrCounter(userId, 'ach:hard');
     },
     survival_end: (userId, data) => activity.maxCounter(userId, 'ach:survival_best', Math.max(0, Math.floor(Number(data.correct) || 0))),
     timeattack_end: (userId, data) => activity.maxCounter(userId, 'ach:timeattack_best', Math.max(0, Math.floor(Number(data.correct) || 0))),

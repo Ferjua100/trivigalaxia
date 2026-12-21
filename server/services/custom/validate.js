@@ -5,6 +5,9 @@
 import { LIMITS as OFFICIAL_LIMITS } from '../../../tools/validate-packs.mjs';
 import { findProfanity, findSplitProfanity } from '../../lib/profanity.js';
 
+/** Dificultades de las preguntas de los paquetes propios (sin Experto, ver validateQuestion). */
+export const CUSTOM_DIFFICULTY_IDS = Object.freeze([1, 2, 3]);
+
 export const CUSTOM_LIMITS = Object.freeze({
   maxPacks: 20,
   maxQuestions: 200,
@@ -116,7 +119,10 @@ function checkOptions(options, errors) {
 export function validateQuestion(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, errors: [fail('question', 'La pregunta no tiene el formato correcto.')] };
   const errors = [];
-  if (![1, 2, 3].includes(raw.d)) errors.push(fail('d', 'La dificultad debe ser 1 (fácil), 2 (media) o 3 (difícil).'));
+  // Los paquetes propios se quedan con Fácil, Media y Difícil (sin Experto): la tabla custom_questions tiene
+  // CHECK (d IN (1, 2, 3)) y rehacerla con datos reales no compensa. En una sala en Experto sus preguntas salen
+  // igualmente: la selección completa con la dificultad más cercana (la 3).
+  if (!CUSTOM_DIFFICULTY_IDS.includes(raw.d)) errors.push(fail('d', 'La dificultad debe ser 1 (fácil), 2 (media) o 3 (difícil).'));
   const question = checkText(raw.q, 'q', 'pregunta', { min: CUSTOM_LIMITS.questionMin, max: CUSTOM_LIMITS.questionMax });
   if (question.error) errors.push(question.error);
   const explanation = checkText(raw.x, 'x', 'explicación', { max: CUSTOM_LIMITS.explanationMax });

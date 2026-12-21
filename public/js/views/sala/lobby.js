@@ -8,7 +8,7 @@
 // Modo CLASE (alumno): sala de espera tranquila («Mira la pizarra: tu profe empezará enseguida»).
 
 import { h, mount, animate, fx, plural, reducedMotion } from '/js/core/dom.js';
-import { ROOM } from '/shared/constants.js';
+import { ROOM, DIFFICULTIES, DIFFICULTY_IDS } from '/shared/constants.js';
 import {
   Button, IconButton, Panel, Stage, Segmented, Switch, DifficultyIcon, openModal, confirmDialog, toast,
   SkeletonRows, EmptyState, SpeechBubble, glyph,
@@ -16,7 +16,7 @@ import {
 import { planetEl, createMascot, icon } from '/js/art/index.js';
 import { EmoteTray, CopyButton, seatAvatar, seatSub, floatEmote } from './comun.js';
 
-const DIFF_NAME = { auto: 'Automática', 1: 'Fácil', 2: 'Media', 3: 'Difícil' };
+const DIFF_NAME = { auto: 'Automática', ...Object.fromEntries(DIFFICULTY_IDS.map((d) => [d, DIFFICULTIES[d].name])) };
 const shortPack = (name) => String(name ?? '').replace(/^Planeta\s+/i, '');
 
 export function LobbyScreen(env) {
@@ -236,7 +236,7 @@ function PrivateLobby(env) {
       packs, packBtns, packHint, packKey: '',
       count: Segmented({ options: counts.map((n) => ({ value: n, label: String(n) })), value: cfg.questionCount, label: 'Número de preguntas', size: 'sm', fill: true, onChange: (v) => send({ questionCount: v }) }),
       seconds: Segmented({ options: secs.map((n) => ({ value: n, label: `${n} s` })), value: cfg.seconds, label: 'Segundos por pregunta', size: 'sm', fill: true, onChange: (v) => send({ seconds: v }) }),
-      difficulty: Segmented({ options: ['auto', 1, 2, 3].map((d) => ({ value: d, label: d === 'auto' ? 'Auto' : DIFF_NAME[d], icon: DifficultyIcon(d) })), value: cfg.difficulty, label: 'Dificultad', size: 'sm', fill: true, onChange: (v) => send({ difficulty: v }) }),
+      difficulty: Segmented({ options: ['auto', ...DIFFICULTY_IDS].map((d) => ({ value: d, label: d === 'auto' ? 'Auto' : DIFF_NAME[d], icon: DifficultyIcon(d) })), value: cfg.difficulty, label: 'Dificultad', size: 'sm', fill: true, onChange: (v) => send({ difficulty: v }) }),
       powerups: Switch({ checked: cfg.powerups, label: 'Comodines', ariaLabel: 'Comodines: cada uno usa los suyos', onChange: (v) => send({ powerups: v }) }),
       teams: Switch({ checked: cfg.teams, label: 'Por equipos', ariaLabel: 'Por equipos: se reparten al empezar', onChange: (v) => send({ teams: v }) }),
       teamCount: Segmented({ options: teamCounts.map((n) => ({ value: n, label: `${n} equipos` })), value: cfg.teamCount, label: 'Número de equipos', size: 'sm', fill: true, onChange: (v) => send({ teamCount: v }) }),
@@ -317,7 +317,7 @@ function PrivateLobby(env) {
               (cfg.packs ?? []).length > 8 ? h('span.chip', `+${cfg.packs.length - 8}`) : null)),
           h('li', icon('misiones', { size: 22 }), h('span', plural(cfg.questionCount, 'pregunta', 'preguntas'))),
           h('li', icon('cronometro', { size: 22 }), h('span', `${cfg.seconds} segundos para contestar`)),
-          h('li', icon('cerebro', { size: 22 }), h('span', `Dificultad: ${DIFF_NAME[cfg.difficulty] ?? 'Automática'}`)),
+          h('li', cfg.difficulty === 'auto' ? icon('cerebro', { size: 22 }) : h('span.sala-summary__diff', DifficultyIcon(cfg.difficulty)), h('span', `Dificultad: ${DIFF_NAME[cfg.difficulty] ?? 'Automática'}`)),
           h('li', icon('rayo', { size: 22 }), h('span', cfg.powerups ? 'Con comodines' : 'Sin comodines')),
           cfg.teams ? h('li', icon('bandera', { size: 22 }), h('span', `Por equipos (${cfg.teamCount})`)) : null),
         h('p.sala-config__note', icon('corona', { size: 18 }), `${hostName} elige cómo será la partida.`));

@@ -80,6 +80,8 @@
   --coin: #FFC93C;    --coin-hi: #FFE89A;   --coin-lo: #E08A00;
   --gem: #5CE1FF;     --gem-hi: #C5F6FF;    --gem-lo: #1C8FE0;
   --xp: #B58CFF;      --xp-hi: #DCC8FF;     --xp-lo: #6F3FE0;
+  --expert: #D17BFF;  --expert-hi: #EBC2FF; --expert-lo: #8A2FD0;   /* dificultad Experto (violeta) */
+  --expert-paper: #9B3FE0;                                          /* Experto sobre papel blanco */
   --heart: #FF5B77;
   --fire: #FF8A1F;
   --star: #FFD23F;    --star-lo: #E39A00;
@@ -203,4 +205,5 @@ html.large-text { font-size: clamp(1.0625rem, .9rem + .44vw, 1.375rem); }
   --ans-d: #056B5F;  --ans-d-hi: #0A8576;  --ans-d-lo: #023F38;
   --ok: #0E8A4A;  --ok-hi: #17A85C;  --ok-lo: #06552C;
   --bad: #C4183C; --bad-hi: #DB3355; --bad-lo: #7A0A22;
+  --expert: #8A2FD0; --expert-hi: #A24BE6; --expert-lo: #4F0F86;
 }

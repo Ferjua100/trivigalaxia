@@ -52,8 +52,9 @@ export default async function ayuda(ctx) {
         [b('Suma puntos.'), ` Si respondes rápido ganas más, y con ${SCORING.comboStart} aciertos seguidos se enciende la racha.`],
         [b('Recoge tus premios'), ' al terminar: estrellas, monedas y experiencia.']),
       titulo('La dificultad'),
-      h('div.ayuda-chips', DifficultyChip(1), h('span', '1.º y 2.º'), DifficultyChip(2), h('span', '3.º y 4.º'), DifficultyChip(3), h('span', '5.º y 6.º')),
-      p('También hay dificultad ', b('automática'), ': empieza con el nivel de tu curso y se adapta según vas acertando. Puedes cambiarla en Ajustes.'),
+      h('div.ayuda-chips', DifficultyChip(1), h('span', '1.º y 2.º'), DifficultyChip(2), h('span', '3.º y 4.º'), DifficultyChip(3), h('span', '5.º y 6.º'), DifficultyChip(4), h('span', 'para retarse')),
+      p('¿Te sabes todo lo de primaria? Prueba ', b('Experto'), ': preguntas de pensar que van más allá de 6.º, con más tiempo para darle vueltas y más puntos por acierto.'),
+      p('También hay dificultad ', b('automática'), ': empieza con el nivel de tu curso y se adapta según vas acertando (si aciertas mucho, ¡llega hasta Experto!). Puedes cambiarla en Ajustes.'),
       aviso('corazon', b('Fallar no pasa nada.'), ' Las preguntas que fallas se guardan en ', b('Repaso'), ' para que las vuelvas a intentar.'),
       h('div.ayuda-actions', conSesion
         ? enlace('Ver el tutorial', '/tutorial', 'jugar', 'primary', { volver: 'ayuda' })
@@ -130,7 +131,7 @@ export default async function ayuda(ctx) {
     ],
 
     familias: () => [
-      p(b('TriviGalaxia es un trivial educativo para primaria'), ' (6-12 años): preguntas por planetas temáticos (matemáticas, lengua, ciencias, inglés, geografía…) con tres niveles de dificultad ligados al curso. Sin correo electrónico, sin datos personales, sin publicidad y sin compras con dinero real.'),
+      p(b('TriviGalaxia es un trivial educativo para primaria'), ' (6-12 años): preguntas por planetas temáticos (matemáticas, lengua, ciencias, inglés, geografía…) con tres niveles de dificultad ligados al curso y un cuarto, «Experto», para quien quiera retarse más allá de primaria. Sin correo electrónico, sin datos personales, sin publicidad y sin compras con dinero real.'),
       h('div.ayuda-adult',
         h('article.ayuda-adult__card', h('h3', icon('adultos', { size: 30 }), 'Control parental'),
           p('Está en ', b('Ajustes › Zona de adultos'), ' y se entra con la ', b('contraseña de adultos'), ' del juego. Es ', b('la misma para todas las cuentas'), ' de esta instalación: la pone quien gestiona el servidor y se cambia desde la propia zona (', b('Cuenta › Cambiar la contraseña de adultos'), '). Desde la zona se puede:'),

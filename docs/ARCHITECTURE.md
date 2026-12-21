@@ -729,8 +729,8 @@ test('compra un planeta', async (t) => {
 ### Contenido de prueba (`tests/fixtures/packs.js`)
 
 Los tests **no** usan `content/`: `startTestServer` genera un `CONTENT_DIR` con estos planetas
-(`DEFAULT_TEST_PACKS`), cada uno con 90 preguntas válidas (30 por dificultad; las 6 primeras de
-cada dificultad son de verdadero/falso):
+(`DEFAULT_TEST_PACKS`), cada uno con 400 preguntas válidas (100 por dificultad 1-4, con Experto; las
+20 primeras de cada dificultad son de verdadero/falso):
 
 | id | desbloqueo |
 |---|---|

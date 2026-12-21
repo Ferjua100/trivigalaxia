@@ -66,7 +66,7 @@ export const ACHIEVEMENTS = Object.freeze([
     events: ANSWER, metric: counter('correct'), tiers: [tier(500, 200, 2), tier(1500, 400, 4), tier(4000, 800, 8)] },
   { id: 'respuestas-250', icon: '📝', category: 'aciertos', name: 'Incansable', desc: (n) => `Responde ${n} preguntas. ¡De los fallos también se aprende!`,
     events: ANSWER, metric: counter('answers'), tiers: [tier(250, 80), tier(1000, 200, 2), tier(3000, 500, 5)] },
-  { id: 'dificiles-25', icon: '🔥', category: 'aciertos', name: 'Sin miedo a lo difícil', desc: (n) => `Acierta ${n} preguntas de dificultad difícil.`,
+  { id: 'dificiles-25', icon: '🔥', category: 'aciertos', name: 'Sin miedo a lo difícil', desc: (n) => `Acierta ${n} preguntas de dificultad difícil o experto.`,
     events: ANSWER, metric: counter('ach:hard'), tiers: [tier(25, 80), tier(100, 200, 2), tier(300, 500, 5)] },
 
   // ── Habilidad ──

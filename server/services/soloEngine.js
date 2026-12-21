@@ -22,7 +22,7 @@ const clamp01 = (x) => Math.max(0, Math.min(1, x));
  * @property {number} userId
  * @property {string} mode
  * @property {string[]} packIds
- * @property {1|2|3|'auto'} difficulty       la pedida
+ * @property {1|2|3|4|'auto'} difficulty     la pedida
  * @property {number} baseDifficulty         la numérica de partida
  * @property {number} level                  dificultad de la próxima pregunta
  * @property {{ correctRun: number, wrongRun: number }|null} adaptive
@@ -49,7 +49,7 @@ export function createSoloEngine(ctx) {
    * @param {number} setup.grade
    * @param {string} setup.mode
    * @param {string[]} setup.packIds
-   * @param {1|2|3|'auto'} setup.difficulty
+   * @param {1|2|3|4|'auto'} setup.difficulty
    * @param {number|null} [setup.total]            por defecto, el del modo
    * @param {number|null} [setup.lives]            por defecto, las del modo
    * @param {string[]|null} [setup.plan]           ids de preguntas fijadas (reto diario, repaso)

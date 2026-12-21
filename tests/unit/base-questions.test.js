@@ -15,8 +15,10 @@ test('pickQuestions: cantidad, dificultad, planetas y sin repetidas', async (t) 
   assert.ok(picked.every((q) => q.d === 2 && ['alfa', 'beta'].includes(q.packId)));
   assert.equal(questions.pickQuestions({ packIds: ['alfa'], difficulty: [1, 3], count: 60 }).length, 60);
   assert.ok(questions.pickQuestions({ packIds: ['alfa'], difficulty: [1, 3], count: 60 }).every((q) => q.d !== 2));
-  assert.equal(questions.pickQuestions({ packIds: ['alfa'], difficulty: 'any', count: 200 }).length, 90);
-  assert.equal(questions.pickQuestions({ packIds: ['alfa', 'alfa'], count: 200 }).length, 90, 'planetas repetidos no duplican preguntas');
+  assert.equal(questions.pickQuestions({ packIds: ['alfa'], difficulty: 'any', count: 1000 }).length, 400);
+  assert.equal(questions.pickQuestions({ packIds: ['alfa', 'alfa'], count: 1000 }).length, 400, 'planetas repetidos no duplican preguntas');
+  const expert = questions.pickQuestions({ packIds: ['alfa', 'beta'], difficulty: 4, count: 10 });
+  assert.ok(expert.length === 10 && expert.every((q) => q.d === 4), 'la dificultad 4 (Experto) también se elige');
   assert.ok(questions.pickQuestions({ packIds: ['alfa'], difficulty: 1, count: 30, type: 'truefalse' }).every((q) => q.t === 'truefalse'));
   assert.deepEqual(questions.pickQuestions({ packIds: ['alfa'], difficulty: 1, count: 0 }), []);
 });
@@ -25,11 +27,13 @@ test('pickQuestions: si no hay suficientes devuelve menos, o completa con otras 
   const tc = await createTestContext();
   t.after(() => tc.close());
   const { questions } = tc.services;
-  assert.equal(questions.pickQuestions({ packIds: ['alfa'], difficulty: 1, count: 40 }).length, 30);
-  const filled = questions.pickQuestions({ packIds: ['alfa'], difficulty: 1, count: 40, fill: true });
-  assert.equal(filled.length, 40);
-  assert.ok(filled.slice(0, 30).every((q) => q.d === 1));
-  assert.ok(filled.slice(30).every((q) => q.d === 2), 'primero la dificultad más cercana');
+  assert.equal(questions.pickQuestions({ packIds: ['alfa'], difficulty: 1, count: 110 }).length, 100);
+  const filled = questions.pickQuestions({ packIds: ['alfa'], difficulty: 1, count: 110, fill: true });
+  assert.equal(filled.length, 110);
+  assert.ok(filled.slice(0, 100).every((q) => q.d === 1));
+  assert.ok(filled.slice(100).every((q) => q.d === 2), 'primero la dificultad más cercana');
+  const fromExpert = questions.pickQuestions({ packIds: ['alfa'], difficulty: 4, count: 110, fill: true });
+  assert.ok(fromExpert.slice(0, 100).every((q) => q.d === 4) && fromExpert.slice(100).every((q) => q.d === 3), 'desde Experto, primero Difícil');
 });
 
 test('pickQuestions: errores de uso', async (t) => {
@@ -37,7 +41,8 @@ test('pickQuestions: errores de uso', async (t) => {
   t.after(() => tc.close());
   const { questions } = tc.services;
   assert.throws(() => questions.pickQuestions({ packIds: [], difficulty: 1, count: 5 }), TypeError);
-  assert.throws(() => questions.pickQuestions({ packIds: ['alfa'], difficulty: 4, count: 5 }), TypeError);
+  assert.throws(() => questions.pickQuestions({ packIds: ['alfa'], difficulty: 5, count: 5 }), TypeError);
+  assert.throws(() => questions.pickQuestions({ packIds: ['alfa'], difficulty: 0, count: 5 }), TypeError);
   assert.throws(() => questions.pickQuestions({ packIds: ['alfa'], difficulty: 1, count: -1 }), TypeError);
   assert.throws(() => questions.pickQuestions({ packIds: ['no-existe'], difficulty: 1, count: 5 }), (err) => err.code === 'not_found');
 });
@@ -60,9 +65,10 @@ test('pickQuestions: evita las vistas recientemente y excludeIds', async (t) => 
   const { questions } = tc.services;
   const user = tc.createUser();
   const args = { userId: user.id, packIds: ['alfa'], difficulty: 1 };
-  const first = questions.pickQuestions({ ...args, count: 10 });
+  // 100 preguntas de dificultad 1: se ven 45 + 45 y quedan 10 sin ver.
+  const first = questions.pickQuestions({ ...args, count: 45 });
   questions.markSeen(user.id, ids(first));
-  const second = questions.pickQuestions({ ...args, count: 10 });
+  const second = questions.pickQuestions({ ...args, count: 45 });
   assert.equal(second.filter((q) => ids(first).includes(q.id)).length, 0, 'ninguna repetida mientras queden sin ver');
   tc.advanceTime(1000);
   questions.markSeen(user.id, ids(second));
@@ -74,8 +80,8 @@ test('pickQuestions: evita las vistas recientemente y excludeIds', async (t) => 
   const other = tc.createUser();
   assert.equal(questions.pickQuestions({ ...args, userId: other.id, count: 30 }).length, 30);
   assert.equal(questions.pickQuestions({ ...args, avoidSeen: false, count: 30 }).length, 30);
-  const excluded = questions.pickQuestions({ ...args, count: 30, excludeIds: ids(first) });
-  assert.equal(excluded.length, 20);
+  const excluded = questions.pickQuestions({ ...args, count: 100, excludeIds: ids(first) });
+  assert.equal(excluded.length, 55);
   assert.ok(excluded.every((q) => !ids(first).includes(q.id)));
 });
 
@@ -194,8 +200,8 @@ test('getQuestion y proveedores de paquetes propios', async (t) => {
   assert.throws(() => questions.registerProvider('Mal Prefijo', { getQuestions() {} }), TypeError);
   assert.equal(questions.isProviderPack('custom:7'), true);
   assert.equal(questions.isProviderPack('alfa'), false);
-  const picked = questions.pickQuestions({ userId: 5, packIds: ['custom:7', 'alfa'], difficulty: 'any', count: 200 });
-  assert.equal(picked.length, 92);
+  const picked = questions.pickQuestions({ userId: 5, packIds: ['custom:7', 'alfa'], difficulty: 'any', count: 1000 });
+  assert.equal(picked.length, 402);
   assert.deepEqual(asked, [['custom:7', 5]]);
   assert.deepEqual(ids(questions.pickQuestions({ packIds: ['custom:7'], difficulty: 3, count: 5, fill: true })).sort(), ['custom:7:1', 'custom:7:2']);
   assert.throws(() => questions.pickQuestions({ packIds: ['custom:8'], count: 5 }), (err) => err.code === 'not_found');

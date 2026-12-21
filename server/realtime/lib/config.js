@@ -1,6 +1,6 @@
 // Reglas del juego online que no están en shared/constants.js y configuración de las salas
 // (valores por defecto y validación de lo que envía el anfitrión).
-import { DIFFICULTIES, DIFFICULTY_AUTO, ONLINE_MODES, ROOM } from '../../../shared/constants.js';
+import { DIFFICULTIES, DIFFICULTY_AUTO, DIFFICULTY_IDS, ONLINE_MODES, ROOM } from '../../../shared/constants.js';
 import { AppError, errors } from '../../lib/errors.js';
 import { v } from '../../lib/validate.js';
 import { containsProfanity, nameHasProfanity } from '../../lib/profanity.js';
@@ -23,8 +23,6 @@ export const ONLINE_RULES = Object.freeze({
   teamNames: Object.freeze(['Equipo Cometa', 'Equipo Nebulosa', 'Equipo Meteoro', 'Equipo Aurora']),
   teamColors: Object.freeze(['#4CC9F0', '#F72585', '#FFD166', '#80ED99']),
 });
-
-const DIFFICULTY_IDS = Object.keys(DIFFICULTIES).map(Number);
 
 /** Error propio del tiempo real: `new RtError('room_full', 'La sala está llena.')`. */
 export const rtError = (code, message, status = 409, details = undefined) => new AppError(code, message, status, details);

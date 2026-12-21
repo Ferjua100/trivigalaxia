@@ -8,7 +8,7 @@
 import { h, mount, fmtNumber, animate } from '/js/core/dom.js';
 import { Button, Segmented, EmptyState, DifficultyIcon, Chip, artIcon, ProgressBar, Price } from '/js/ui/index.js';
 import { icon, rocketEl, planetEl } from '/js/art/index.js';
-import { DIFFICULTIES, SOLO_MODES, ADAPTIVE, gradeToDifficulty, POWERUPS, POWERUP_LIMITS } from '/shared/constants.js';
+import { DIFFICULTIES, DIFFICULTY_IDS, SOLO_MODES, ADAPTIVE, gradeToDifficulty, POWERUPS, POWERUP_LIMITS } from '/shared/constants.js';
 
 /** Palabra en singular o plural SIN el número delante (el `plural` de dom.js lo incluye). */
 export const pl = (n, one, many) => (Math.abs(n) === 1 ? one : many);
@@ -145,11 +145,18 @@ export function unlockInfo(pack, achievements = null) {
 const DIFF_PHRASE = {
   1: '¡Para empezar con buen pie! Preguntas sencillas y tiempo de sobra.',
   2: 'Un poco más de reto. ¡Hay que pensar un pelín más!',
-  3: '¡Para expertos! Preguntas con miga y menos tiempo.',
+  3: '¡Para valientes! Preguntas con miga y menos tiempo.',
+  4: '¡Para retarse! Preguntas de pensar, con miga de verdad. ¿Te atreves?',
 };
 
-/** Normaliza un valor de dificultad venido del servidor o de un control. */
-export const normDifficulty = (v) => (v === 1 || v === 2 || v === 3 ? v : (v === '1' || v === '2' || v === '3' ? Number(v) : 'auto'));
+/** Normaliza un valor de dificultad venido del servidor o de un control (1-4 o 'auto'). */
+export const normDifficulty = (v) => {
+  const n = typeof v === 'string' && /^\d$/.test(v) ? Number(v) : v;
+  return DIFFICULTY_IDS.includes(n) ? n : 'auto';
+};
+
+// Segundos por pregunta: el menor y el mayor de todas las dificultades (la Automática puede pasar por todas).
+const SECONDS = DIFFICULTY_IDS.map((id) => DIFFICULTIES[id].seconds);
 
 /**
  * Explicación de una dificultad: { title, grades, text, time, mult }.
@@ -164,13 +171,13 @@ export function difficultyInfo(value, { grade = 3, mode = 'classic' } = {}) {
       title: 'Automática', grades: 'Se adapta a ti',
       text: mode === 'survival'
         ? `Empieza en tu nivel (${d.name.toLowerCase()}) y va subiendo cada 5 aciertos.`
-        : `Empieza en tu nivel (${d.name.toLowerCase()}) y se adapta: sube tras ${ADAPTIVE.upAfterCorrect} aciertos seguidos y baja tras ${ADAPTIVE.downAfterWrong} fallos.`,
-      time: perQuestion ? `De ${DIFFICULTIES[3].seconds} a ${DIFFICULTIES[1].seconds} segundos por pregunta` : `${SOLO_MODES.timeattack.seconds} segundos en total`,
+        : `Empieza en tu nivel (${d.name.toLowerCase()}) y se adapta: sube tras ${ADAPTIVE.upAfterCorrect} aciertos seguidos (¡hasta Experto!) y baja tras ${ADAPTIVE.downAfterWrong} fallos.`,
+      time: perQuestion ? `De ${Math.min(...SECONDS)} a ${Math.max(...SECONDS)} segundos por pregunta` : `${SOLO_MODES.timeattack.seconds} segundos en total`,
       mult: null,
     };
   }
   return {
-    title: d.name, grades: `${d.grades} de primaria`,
+    title: d.name, grades: v === 4 ? 'Más allá de 6.º' : `${d.grades} de primaria`,
     text: DIFF_PHRASE[v],
     time: perQuestion ? `${d.seconds} segundos por pregunta` : `${SOLO_MODES.timeattack.seconds} segundos en total`,
     mult: d.mult,
@@ -183,7 +190,9 @@ export function difficultyOptions({ compact = false } = {}) {
     { value: 1, label: 'Fácil', icon: DifficultyIcon(1), sub: compact ? undefined : '1.º-2.º' },
     { value: 2, label: 'Media', icon: DifficultyIcon(2), sub: compact ? undefined : '3.º-4.º' },
     { value: 3, label: 'Difícil', icon: DifficultyIcon(3), sub: compact ? undefined : '5.º-6.º' },
-    { value: 'auto', label: compact ? 'Auto' : 'Automática', icon: DifficultyIcon('auto'), sub: compact ? undefined : 'Se adapta' },
+    { value: 4, label: 'Experto', icon: DifficultyIcon(4), sub: compact ? undefined : 'Reto' },
+    // «Auto» (no «Automática»): con Experto son cinco opciones y en el panel lateral de «preparar» no cabe la palabra larga.
+    { value: 'auto', label: 'Auto', icon: DifficultyIcon('auto'), sub: compact ? undefined : 'Se adapta' },
   ];
 }
 

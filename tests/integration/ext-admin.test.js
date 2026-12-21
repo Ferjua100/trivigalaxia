@@ -72,7 +72,7 @@ test('estadísticas básicas: usuarios, actividad, partidas, conexiones, planeta
   assert.deepEqual(stats.games, { total: 3, today: 2, last7Days: 2, online: 1, byModeLast7Days: { classic: 1, quick: 1 }, onlineMatches: { total: 0, last7Days: 0 } });
   assert.deepEqual(stats.answers, { total: 1, today: 1 });
   assert.deepEqual([stats.live.connections, stats.live.users], [1, 1]);
-  assert.deepEqual([stats.packs.loaded, stats.packs.questions, stats.packs.skipped.map((p) => p.id)], [2, 180, ['rota']]);
+  assert.deepEqual([stats.packs.loaded, stats.packs.questions, stats.packs.skipped.map((p) => p.id)], [2, 800, ['rota']]);
   assert.deepEqual(stats.customPacks, { packs: 1, questions: 1 });
   assert.ok(stats.database.sizeBytes > 50_000, `tamaño de la BD: ${stats.database.sizeBytes}`);
   assert.equal(stats.database.inMemory, false);

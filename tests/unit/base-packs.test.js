@@ -30,9 +30,10 @@ test('loadPacks carga los válidos en el orden del manifiesto y congela los dato
     assert.deepEqual(packs.map((p) => p.id), DEFAULT_TEST_PACKS.map((p) => p.id));
     assert.deepEqual(skipped, []);
     const alfa = packs[0];
-    assert.equal(alfa.questions.length, 90);
-    assert.deepEqual(alfa.questionCounts, { 1: 30, 2: 30, 3: 30 });
-    assert.equal(alfa.byDifficulty[2].length, 30);
+    assert.equal(alfa.questions.length, 400);
+    assert.deepEqual(alfa.questionCounts, { 1: 100, 2: 100, 3: 100, 4: 100 });
+    assert.equal(alfa.byDifficulty[2].length, 100);
+    assert.ok(alfa.byDifficulty[4].every((q) => q.d === 4));
     assert.ok(alfa.questions.every((q) => q.packId === 'alfa'));
     assert.ok(Object.isFrozen(alfa) && Object.isFrozen(alfa.questions) && Object.isFrozen(alfa.questions[0]) && Object.isFrozen(alfa.unlock));
   });
@@ -41,7 +42,7 @@ test('loadPacks carga los válidos en el orden del manifiesto y congela los dato
 test('loadPacks omite con aviso los que faltan o son inválidos', () => {
   const broken = makeQuestions('rota');
   broken[10] = { ...broken[10], o: ['Solo', 'tres', 'opciones'] };
-  const short = makeQuestions('corta').slice(0, 50);
+  const short = makeQuestions('corta').slice(0, 350); // le faltan 50 de Experto
   const warnings = [];
   withContent([
     { id: 'buena', unlock: { type: 'free' } },

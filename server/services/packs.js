@@ -2,7 +2,7 @@
 // desbloqueos. Los paquetes se cargan UNA vez al arrancar y quedan en memoria, congelados.
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { ADVENTURE, levelFromXp } from '../../shared/constants.js';
+import { ADVENTURE, DIFFICULTY_IDS, levelFromXp } from '../../shared/constants.js';
 import { validatePack } from '../../tools/validate-packs.mjs';
 import { errors } from '../lib/errors.js';
 import { gameDay } from '../lib/dates.js';
@@ -11,13 +11,12 @@ import { emptyRewards, mergeRewards } from './rewards.js';
 export const UNLOCK_TYPES = Object.freeze(['free', 'coins', 'gems', 'level', 'stars', 'streak', 'achievement']);
 export const AUTO_UNLOCK_TYPES = Object.freeze(['level', 'stars', 'streak', 'achievement']);
 const PACK_ID_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const DIFFICULTY_IDS = [1, 2, 3];
 
 /**
  * @typedef {object} Question  pregunta interna (¡contiene la respuesta! nunca se envía tal cual)
  * @property {string} id
  * @property {string} packId
- * @property {1|2|3} d
+ * @property {1|2|3|4} d
  * @property {'multiple'|'truefalse'} t
  * @property {string} q
  * @property {string[]} [o]        4 opciones (solo 'multiple')
@@ -37,8 +36,8 @@ const DIFFICULTY_IDS = [1, 2, 3];
  * @property {string} style
  * @property {{ type: string, price?: number, value?: number|string }} unlock
  * @property {Question[]} questions
- * @property {Record<1|2|3, Question[]>} byDifficulty
- * @property {Record<1|2|3, number>} questionCounts
+ * @property {Record<1|2|3|4, Question[]>} byDifficulty
+ * @property {Record<1|2|3|4, number>} questionCounts
  */
 
 function validManifestEntry(entry) {

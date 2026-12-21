@@ -12,7 +12,7 @@
 //   «Cómo funciona»: explicación breve para quien lo ve por primera vez.
 
 import { h, mount, fx, fmtNumber, plural } from '/js/core/dom.js';
-import { ROOM } from '/shared/constants.js';
+import { ROOM, DIFFICULTY_IDS } from '/shared/constants.js';
 import {
   ScreenHeader, Panel, Tabs, Segmented, Switch, TextField, Button, IconButton, LinkButton, Chip, EmptyState, SkeletonRows, Skeleton,
   ProgressBar, DifficultyIcon, confirmDialog, toast, glyph,
@@ -20,7 +20,7 @@ import {
 import { planetEl, lumiEl, icon } from '/js/art/index.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 import { csvHref } from './informe.js';
-import { DIFF_NAME, DIFF_GRADES, shortPack, fmtDateTime, pct, reportTitle, joinAddress, loadLastConfig, saveLastConfig } from './comun.js';
+import { DIFF_NAME, DIFF_GRADES, diffChoices, shortPack, fmtDateTime, pct, reportTitle, joinAddress, loadLastConfig, saveLastConfig } from './comun.js';
 
 const PLAYING = ['countdown', 'question', 'reveal', 'scoreboard'];
 const norm = (s) => String(s ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -122,7 +122,7 @@ export function PanelView(ctx) {
   const opt = {
     questionCount: ROOM.questionCounts.includes(last.questionCount) ? last.questionCount : 10,
     seconds: ROOM.secondsOptions.includes(last.seconds) ? last.seconds : 20,
-    difficulty: [1, 2, 3, 'auto'].includes(last.difficulty) ? last.difficulty : 2,
+    difficulty: [...DIFFICULTY_IDS, 'auto'].includes(last.difficulty) ? last.difficulty : 2,
     pace: last.pace === 'manual' ? 'manual' : 'auto',
     teams: !!last.teams,
     teamCount: [2, 3, 4].includes(last.teamCount) ? last.teamCount : 2,
@@ -133,7 +133,7 @@ export function PanelView(ctx) {
   const segSecs = Segmented({ size: 'sm', fill: true, label: 'Segundos por pregunta', value: opt.seconds, options: ROOM.secondsOptions.map((n) => ({ value: n, label: `${n} s` })), onChange: (v) => { opt.seconds = v; paintGo(); } });
   const diffHint = h('span.clase-field__hint', `Preguntas pensadas para ${DIFF_GRADES[opt.difficulty]}.`);
   const segDiff = Segmented({ size: 'sm', fill: true, label: 'Dificultad', value: opt.difficulty,
-    options: [1, 2, 3, 'auto'].map((d) => ({ value: d, label: d === 'auto' ? 'Auto' : DIFF_NAME[d], icon: DifficultyIcon(d) })),
+    options: diffChoices(DifficultyIcon),
     onChange: (v) => { opt.difficulty = v; diffHint.textContent = v === 'auto' ? 'Se ajusta a la media de los cursos de los alumnos con cuenta.' : `Preguntas pensadas para ${DIFF_GRADES[v]}.`; } });
   const paceHint = h('span.clase-field__hint');
   const paintPaceHint = () => { paceHint.textContent = opt.pace === 'manual' ? 'Tras cada corrección esperas tú: pulsa «Siguiente» (o Espacio) cuando hayáis comentado la respuesta.' : 'Corrección y clasificación pasan solas. Puedes pausar cuando quieras.'; };

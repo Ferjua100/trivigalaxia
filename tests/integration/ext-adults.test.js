@@ -200,7 +200,7 @@ test('resumen de aprendizaje con lo que ha jugado', async (t) => {
   assert.deepEqual([body.totals.answers, body.totals.correct, body.totals.accuracy, body.totals.daysPlayed], [22, 12, 55, 1]);
   assert.deepEqual(body.byPack.map((p) => [p.packId, p.answers, p.correct, p.accuracy, p.avgMs]), [['alfa', 12, 9, 75, 2000], ['beta', 10, 3, 30, 4000]]);
   assert.deepEqual([body.bestPack, body.weakestPack], ['alfa', 'beta']);
-  assert.deepEqual(body.byDifficulty.map((d) => [d.difficulty, d.answers]), [[1, 12], [2, 10], [3, 0]]);
+  assert.deepEqual(body.byDifficulty.map((d) => [d.difficulty, d.answers]), [[1, 12], [2, 10], [3, 0], [4, 0]]);
   assert.equal(body.days.length, 14);
   assert.deepEqual([body.days.at(-1).day, body.days.at(-1).answers], [gameDay(srv.ctx.now()), 22]);
 });

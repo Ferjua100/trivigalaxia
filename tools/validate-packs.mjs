@@ -4,6 +4,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { DIFFICULTY_IDS } from '../shared/constants.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const manifest = JSON.parse(readFileSync(join(root, 'content/packs.manifest.json'), 'utf8'));
@@ -12,7 +13,11 @@ const strict = args.includes('--strict');
 const ids = args.filter((a) => !a.startsWith('--'));
 const targets = ids.length ? ids : manifest.packs.map((p) => p.id);
 
-export const LIMITS = { q: 150, o: 42, x: 180, perDifficulty: 30, minTrueFalse: 4, maxTrueFalse: 8 };
+// 100 preguntas por dificultad (1-4: Fácil, Media, Difícil y Experto) = 400 por planeta. Entre el 12 y el 28 %
+// de cada dificultad son de verdadero/falso (de 100: entre 12 y 28), mezclando verdaderas y falsas.
+export const LIMITS = { q: 150, o: 42, x: 180, perDifficulty: 100, minTrueFalseShare: 0.12, maxTrueFalseShare: 0.28 };
+const DIFFICULTY_LIST = DIFFICULTY_IDS.join(', ').replace(/, (\d+)$/, ' o $1'); // «1, 2, 3 o 4»
+const ID_DIGITS = `[${DIFFICULTY_IDS.join('')}]`;
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
 export function validatePack(pack, id) {
@@ -22,16 +27,17 @@ export function validatePack(pack, id) {
   if (pack.id !== id) E(`"id" debe ser "${id}" (es "${pack.id}")`);
   if (!Array.isArray(pack.questions)) return { errors: [...errors, 'falta el array "questions"'], warnings };
   const seenIds = new Set(), seenQ = new Map();
-  const count = { 1: 0, 2: 0, 3: 0 }, tf = { 1: 0, 2: 0, 3: 0 }, tfTrue = { 1: 0, 2: 0, 3: 0 };
+  const zeros = () => Object.fromEntries(DIFFICULTY_IDS.map((d) => [d, 0]));
+  const count = zeros(), tf = zeros(), tfTrue = zeros();
   pack.questions.forEach((qu, i) => {
     const at = `[${i}] ${qu?.id ?? '(sin id)'}`;
     if (!qu || typeof qu !== 'object') return E(`${at}: no es un objeto`);
     const extra = Object.keys(qu).filter((k) => !['id', 'd', 't', 'q', 'o', 'a', 'x'].includes(k));
     if (extra.length) E(`${at}: claves desconocidas ${extra.join(',')}`);
-    if (typeof qu.id !== 'string' || !new RegExp(`^${id}-[123]-\\d{3}$`).test(qu.id)) E(`${at}: id debe ser "${id}-<d>-<NNN>"`);
+    if (typeof qu.id !== 'string' || !new RegExp(`^${id}-${ID_DIGITS}-\\d{3}$`).test(qu.id)) E(`${at}: id debe ser "${id}-<d>-<NNN>"`);
     if (seenIds.has(qu.id)) E(`${at}: id repetido`);
     seenIds.add(qu.id);
-    if (![1, 2, 3].includes(qu.d)) return E(`${at}: "d" debe ser 1, 2 o 3`);
+    if (!DIFFICULTY_IDS.includes(qu.d)) return E(`${at}: "d" debe ser ${DIFFICULTY_LIST}`);
     if (typeof qu.id === 'string' && qu.id.split('-').at(-2) !== String(qu.d)) E(`${at}: el id no coincide con la dificultad d=${qu.d}`);
     count[qu.d]++;
     if (typeof qu.q !== 'string' || qu.q.trim().length < 8) E(`${at}: pregunta "q" vacía o muy corta`);
@@ -61,9 +67,12 @@ export function validatePack(pack, id) {
       if ('o' in qu) E(`${at}: truefalse no lleva "o"`);
     } else E(`${at}: "t" debe ser "multiple" o "truefalse"`);
   });
-  for (const d of [1, 2, 3]) {
+  for (const d of DIFFICULTY_IDS) {
     if (count[d] !== LIMITS.perDifficulty) E(`dificultad ${d}: hay ${count[d]} preguntas, deben ser ${LIMITS.perDifficulty}`);
-    if (tf[d] < LIMITS.minTrueFalse || tf[d] > LIMITS.maxTrueFalse) E(`dificultad ${d}: ${tf[d]} de verdadero/falso (deben ser entre ${LIMITS.minTrueFalse} y ${LIMITS.maxTrueFalse})`);
+    const share = count[d] ? tf[d] / count[d] : 0;
+    if (share < LIMITS.minTrueFalseShare || share > LIMITS.maxTrueFalseShare) {
+      E(`dificultad ${d}: ${tf[d]} de verdadero/falso de ${count[d]} (${Math.round(share * 100)} %; deben ser entre el ${LIMITS.minTrueFalseShare * 100} y el ${LIMITS.maxTrueFalseShare * 100} %)`);
+    }
     else if (tfTrue[d] === 0 || tfTrue[d] === tf[d]) E(`dificultad ${d}: los verdadero/falso deben mezclar verdaderas y falsas`);
   }
   const multi = pack.questions.filter((q) => q?.t === 'multiple' && Number.isInteger(q.a));

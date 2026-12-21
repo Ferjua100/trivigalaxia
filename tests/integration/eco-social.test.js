@@ -480,7 +480,7 @@ test('estadísticas: totales, por planeta, por dificultad, por modo y por día; 
   assert.deepEqual(stats.byPack.map((p) => [p.packId, p.answers, p.correct, p.accuracy]), [['alfa', 15, 14, 93], ['beta', 10, 4, 40]]);
   assert.ok(stats.byPack.every((p) => p.name && p.emoji));
   assert.deepEqual([stats.bestPack, stats.weakestPack], ['alfa', 'beta']);
-  assert.deepEqual(stats.byDifficulty.map((d) => [d.difficulty, d.answers, d.correct, d.accuracy, d.avgMs]), [[1, 10, 9, 90, 2200], [2, 10, 4, 40, 6000], [3, 5, 5, 100, 3000]]);
+  assert.deepEqual(stats.byDifficulty.map((d) => [d.difficulty, d.answers, d.correct, d.accuracy, d.avgMs]), [[1, 10, 9, 90, 2200], [2, 10, 4, 40, 6000], [3, 5, 5, 100, 3000], [4, 0, 0, 0, 0]]);
   const mode = (name) => stats.byMode.find((m) => m.mode === name);
   assert.deepEqual([mode('classic').games, mode('classic').bestScore, mode('classic').bestCorrect], [1, 1500, 9]);
   assert.deepEqual([mode('survival').games, mode('survival').bestCorrect], [1, 4]);

@@ -159,7 +159,7 @@ test('crear partida: valida modo, planetas, dificultad y propiedad', async (t) =
   assert.equal((await fails(create({ mode: 'classic', packIds: 'alfa' }), 400, 'validation')).details.field, 'packIds');
   assert.equal((await fails(create({ mode: 'classic', packIds: ['alfa', 'alfa'] }), 400, 'validation')).details.field, 'packIds');
   assert.equal((await fails(create({ mode: 'classic', packIds: [7] }), 400, 'validation')).details.field, 'packIds');
-  assert.equal((await fails(create({ mode: 'classic', packIds: ['alfa'], difficulty: 4 }), 400, 'validation')).details.field, 'difficulty');
+  assert.equal((await fails(create({ mode: 'classic', packIds: ['alfa'], difficulty: 5 }), 400, 'validation')).details.field, 'difficulty');
   assert.equal((await fails(create({ mode: 'classic', packIds: ['alfa'], difficulty: '2' }), 400, 'validation')).details.field, 'difficulty');
   assert.equal((await fails(create({ mode: 'classic', packIds: ['alfa'], hold: 'si' }), 400, 'validation')).details.field, 'hold');
   await fails(create({ mode: 'timeattack', packIds: ['no-existe'] }), 404, 'not_found');

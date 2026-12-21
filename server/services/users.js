@@ -1,5 +1,5 @@
 // Usuarios: lectura del perfil, alta, ajustes, curso, marcas, racha de días y vistas para la API.
-import { ACCOUNT, DIFFICULTY_AUTO, ECONOMY, GRADES, ONLINE_PERMISSIONS, POWERUP_LIMITS, SOLO_MODES, leagueFor, levelFromXp } from '../../shared/constants.js';
+import { ACCOUNT, DIFFICULTY_AUTO, DIFFICULTY_IDS, ECONOMY, GRADES, ONLINE_PERMISSIONS, POWERUP_LIMITS, SOLO_MODES, leagueFor, levelFromXp } from '../../shared/constants.js';
 import { CATALOG, DEFAULT_EQUIPPED, findItem } from '../../shared/catalog.js';
 import { parseJson } from '../db/index.js';
 import { errors } from '../lib/errors.js';
@@ -21,7 +21,7 @@ export const SETTINGS_SCHEMA = Object.freeze({
   dyslexiaFont: { default: false, parse: (x, n) => v.boolean(x, n) },
   highContrast: { default: false, parse: (x, n) => v.boolean(x, n) },
   largeText: { default: false, parse: (x, n) => v.boolean(x, n) },
-  difficulty: { default: DIFFICULTY_AUTO, parse: (x, n) => v.oneOf(x, n, [1, 2, 3, DIFFICULTY_AUTO]) }, // dificultad preferida
+  difficulty: { default: DIFFICULTY_AUTO, parse: (x, n) => v.oneOf(x, n, [...DIFFICULTY_IDS, DIFFICULTY_AUTO]) }, // dificultad preferida
   lastMode: { default: null, parse: (x, n) => (x === null ? null : v.oneOf(x, n, Object.keys(SOLO_MODES))) },
   lastPacks: { default: [], parse: (x, n) => v.array(x, n, { max: 30, unique: true, of: (id, name) => v.string(id, name, { min: 1, max: 40 }) }) },
 });

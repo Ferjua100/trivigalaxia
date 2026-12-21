@@ -305,7 +305,8 @@ export function createJourney(env) {
     const frame = inventory.items.frame.find((item) => item.owned);
     const equipped = keep('inventory:equip', expectOk(await player.client.post('/api/inventory/equip', { kind: 'frame', id: frame.id })));
     assert.equal(equipped.equipped.frame, frame.id);
-    const notMine = inventory.items.avatar.find((item) => !item.owned);
+    // Se mira el inventario DESPUÉS de abrir el cofre: puede haber dado justo ese avatar.
+    const notMine = expectOk(await player.client.get('/api/inventory')).items.avatar.find((item) => !item.owned);
     expectError(await player.client.post('/api/inventory/equip', { kind: 'avatar', id: notMine.id }), 403, 'locked');
     return opened;
   }

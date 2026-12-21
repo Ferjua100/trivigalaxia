@@ -13,7 +13,7 @@ test('GET /api/packs: lista con estado, desbloqueo, aventura y nº de preguntas'
   const byId = Object.fromEntries(res.body.packs.map((p) => [p.id, p]));
   assert.deepEqual(byId.alfa, {
     id: 'alfa', order: 1, name: 'Planeta alfa', subject: 'Asignatura alfa', description: 'Planeta de prueba alfa.', emoji: '🪐',
-    colors: ['#4CC9F0', '#4361EE', '#B5E48C'], style: 'rings', unlock: { type: 'free' }, questionCounts: { 1: 30, 2: 30, 3: 30 },
+    colors: ['#4CC9F0', '#4361EE', '#B5E48C'], style: 'rings', unlock: { type: 'free' }, questionCounts: { 1: 100, 2: 100, 3: 100, 4: 100 },
     owned: true, unlockProgress: { type: 'free', owned: true, current: 1, target: 1, done: true },
     adventure: { stars: 0, maxStars: 30, levelsCleared: 0, levels: 10, bossBeaten: false },
   });
@@ -50,7 +50,7 @@ test('GET /api/packs sin sesión: solo metadatos públicos', async (t) => {
   assert.equal(res.body.packs.length, 8);
   assert.deepEqual(res.body.packs[2], {
     id: 'gamma', order: 3, name: 'Planeta gamma', subject: 'Asignatura gamma', description: 'Planeta de prueba gamma.', emoji: '🪐',
-    colors: ['#4CC9F0', '#4361EE', '#B5E48C'], style: 'rings', unlock: { type: 'coins', price: 100 }, questionCounts: { 1: 30, 2: 30, 3: 30 },
+    colors: ['#4CC9F0', '#4361EE', '#B5E48C'], style: 'rings', unlock: { type: 'coins', price: 100 }, questionCounts: { 1: 100, 2: 100, 3: 100, 4: 100 },
     owned: false, unlockProgress: null, adventure: null,
   });
   assert.equal(res.body.totals, null);

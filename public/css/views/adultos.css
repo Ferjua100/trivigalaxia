@@ -292,6 +292,9 @@
 .adultos-diff.is-d1 span:nth-child(1) { background: var(--ok); }
 .adultos-diff.is-d2 span:nth-child(-n+2) { background: var(--warn); }
 .adultos-diff.is-d3 span { background: var(--bad); }
+.adultos-diff.is-d4 { gap: 1.5px; }
+.adultos-diff.is-d4 span { width: .36rem; background: var(--expert); }
+.adultos-diff.is-d4 span:nth-child(1) { height: 34%; } .adultos-diff.is-d4 span:nth-child(2) { height: 56%; } .adultos-diff.is-d4 span:nth-child(3) { height: 78%; } .adultos-diff.is-d4 span:nth-child(4) { height: 100%; }
 .adultos-modes { display: flex; flex-direction: column; gap: .45rem; padding-top: var(--sp-2); border-top: 2px solid rgba(255, 255, 255, .08); }
 .adultos-modes__list { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
 .adultos-modes__list li { display: flex; gap: .5rem; align-items: baseline; font-weight: 700; color: var(--text-dim); }

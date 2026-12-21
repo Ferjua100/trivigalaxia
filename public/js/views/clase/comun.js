@@ -2,9 +2,12 @@
 
 import { h } from '/js/core/dom.js';
 import { glyph, ANSWER_SHAPES } from '/js/ui/index.js';
+import { DIFFICULTIES, DIFFICULTY_IDS } from '/shared/constants.js';
 
-export const DIFF_NAME = { auto: 'Automática', 1: 'Fácil', 2: 'Media', 3: 'Difícil' };
-export const DIFF_GRADES = { auto: 'según el curso de cada alumno', 1: '1.º y 2.º', 2: '3.º y 4.º', 3: '5.º y 6.º' };
+export const DIFF_NAME = { auto: 'Automática', ...Object.fromEntries(DIFFICULTY_IDS.map((d) => [d, DIFFICULTIES[d].name])) };
+export const DIFF_GRADES = { auto: 'según el curso de cada alumno', 1: '1.º y 2.º', 2: '3.º y 4.º', 3: '5.º y 6.º', 4: 'retarse: más allá de 6.º, para los que van sobrados' };
+/** Opciones de dificultad para un Segmented: Fácil, Media, Difícil, Experto y Auto (al final). */
+export const diffChoices = (DifficultyIcon) => [...DIFFICULTY_IDS, 'auto'].map((d) => ({ value: d, label: d === 'auto' ? 'Auto' : DIFF_NAME[d], icon: DifficultyIcon(d) }));
 export const PACE_NAME = { auto: 'Automático', manual: 'Lo paso yo' };
 export const LETTERS = ['A', 'B', 'C', 'D'];
 export const shortPack = (name) => String(name ?? '').replace(/^Planeta\s+/i, '');

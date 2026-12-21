@@ -23,6 +23,7 @@ function setBackgroundInert(on) {
     else { el.removeAttribute('inert'); el.removeAttribute('aria-hidden'); }
   }
   document.documentElement.classList.toggle('no-scroll', on);
+  document.documentElement.classList.toggle('has-modal', on);   // los avisos (toast) se apartan de la cabecera del diálogo
 }
 
 /**

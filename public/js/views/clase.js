@@ -4,7 +4,7 @@
 //   #/clase?informe=<id>     informe completo de una clase (por alumno y por pregunta)  (clase/informe.js)
 //   #/clase/:code            pantalla para PROYECTAR en la pizarra (el profesor no juega) (clase/proyector.js)
 //
-// Los alumnos entran por #/unirse y juegan en #/sala/:code (pantallas del equipo online).
+// Los alumnos entran por /unirse (o #/unirse) y juegan en #/sala/:code (pantallas del equipo online).
 
 import { useCss } from '/js/core/dom.js';
 

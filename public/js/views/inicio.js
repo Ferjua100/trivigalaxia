@@ -19,7 +19,7 @@
 import { h, useCss, fx, wait, fmtNumber, plural, animate } from '/js/core/dom.js';
 import {
   Stage, ModeCard, MissionRow, DailyStrip, Panel, Card, PlayButton, Button, LinkButton, SpeechBubble, Currency, Chip, IconButton, Badge,
-  StatTile, Skeleton, SkeletonRows, toast, tooltip, showRewards, anyModalOpen,
+  StatTile, Skeleton, SkeletonRows, toast, tooltip, showRewards, anyModalOpen, rewardsEmpty,
 } from '/js/ui/index.js';
 import { glyph } from '/js/ui/glyphs.js';
 import { createMascot, planetEl, rocketEl, trophyEl, ufoEl, icon } from '/js/art/index.js';
@@ -32,30 +32,50 @@ import { trackPlay, breakDue, showBreak } from './inicio/descanso.js';
 import { showNewDay } from './inicio/nuevo-dia.js';
 
 const DAY_KEY = 'tg:inicio:dia';          // último día de juego celebrado en este dispositivo, por jugador
+const PENDING_KEY = 'tg:inicio:dia-pendiente';   // aviso de día nuevo que llegó del servidor pero aún no se ha enseñado
 const withArticle = (name) => (/^planeta\b/i.test(name ?? '') ? `el ${name}` : (name ?? 'ese planeta'));
+/** «Tienes ___ a medias»: con su artículo, para que concuerde con cada modo. */
+const HALF_DONE = { classic: 'una partida rápida', timeattack: 'un contrarreloj', survival: 'una partida de supervivencia', adventure: 'un nivel de la Campaña', daily: 'el reto diario', review: 'un repaso' };
+const QUICK_SUB = 'Partida rápida\u00a0· 10\u00a0preguntas';
 
-/** Lee (una sola vez) el aviso de día nuevo: el de GET /api/me o, si se perdió en el login, uno mínimo reconstruido. */
-function takeNewDay(ctx, me) {
+const readJson = (key) => { try { return JSON.parse(localStorage.getItem(key) ?? 'null'); } catch { return null; } };
+const writeJson = (key, v) => { try { if (v == null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(v)); } catch { /* modo privado */ } };
+
+/**
+ * Aviso de día nuevo que toca enseñar: el de GET /api/me (o el que dejó el login) o, si se perdió, uno mínimo
+ * reconstruido una vez al día. NO lo da por visto: el aviso del servidor se guarda como pendiente (localStorage) hasta
+ * que la celebración se enseña de verdad (markNewDay), así no se pierde si el niño sale de inicio antes de verla.
+ * @returns {{ nd: object, day: string, celebrated?: boolean } | null}
+ */
+function peekNewDay(ctx, me) {
   const meta = ctx.store.get('meta') ?? {};
-  let nd = meta.newDay ?? ctx.store.get('newDay') ?? null;
+  const day = meta.day ?? me.streak?.lastDay ?? null;
+  const fresh = meta.newDay ?? ctx.store.get('newDay') ?? null;
   if (meta.newDay) ctx.store.set('meta', { ...meta, newDay: null });
   if (ctx.store.get('newDay')) ctx.store.set('newDay', null);
-  const day = meta.day ?? me.streak?.lastDay ?? null;
-  let seen = {};
-  try { seen = JSON.parse(localStorage.getItem(DAY_KEY) ?? '{}') ?? {}; } catch { /* */ }
-  const first = day && seen[me.id] !== day;
-  if (day) { try { localStorage.setItem(DAY_KEY, JSON.stringify({ ...seen, [me.id]: day })); } catch { /* */ } }
-  if (nd) return nd;
+  if (fresh && day) writeJson(PENDING_KEY, { uid: me.id, day, nd: fresh });
+  const pending = readJson(PENDING_KEY);
+  if (pending && pending.uid === me.id && pending.day === day && pending.nd) return pending;
+  if (pending && (pending.uid !== me.id || pending.day !== day)) { if (pending.uid === me.id) writeJson(PENDING_KEY, null); }
+  const seen = readJson(DAY_KEY) ?? {};
   // el aviso se consumió en otra petición (p. ej. al entrar): se celebra la racha igualmente, una vez al día
-  if (first && me.streak?.lastDay === day) return { streak: me.streak.current ?? 1, previousStreak: undefined, shieldUsed: false, streakLost: false, rewards: null, rebuilt: true };
+  if (day && seen[me.id] !== day && me.streak?.lastDay === day) {
+    return { day, nd: { streak: me.streak.current ?? 1, previousStreak: undefined, shieldUsed: false, streakLost: false, rewards: null, rebuilt: true } };
+  }
   return null;
+}
+/** La celebración ya se ha visto: `rewardsLeft` = premios de la racha que aún faltan por enseñar (o null). */
+function markNewDay(me, entry, rewardsLeft = null) {
+  const seen = readJson(DAY_KEY) ?? {};
+  writeJson(DAY_KEY, { ...seen, [me.id]: entry.day });
+  writeJson(PENDING_KEY, rewardsLeft ? { uid: me.id, day: entry.day, nd: { ...entry.nd, rewards: rewardsLeft }, celebrated: true } : null);
 }
 
 export default async function inicio(ctx) {
   await useCss('/css/views/inicio.css');
   const { api, session, sfx } = ctx;
   const me0 = session.me;
-  const newDay = takeNewDay(ctx, me0);
+  const newDay = peekNewDay(ctx, me0);
   installNavBadges();
   trackPlay(me0.id);
 
@@ -111,7 +131,9 @@ export default async function inicio(ctx) {
   function buildMessages() {
     const n = notices(), u = me(), out = [];
     const push = (text, mood, to, extra) => out.push({ text, mood, to, ...extra });
-    if (n.soloGame) push(`Tienes una ${SOLO_MODES[n.soloGame.mode]?.name?.toLowerCase() ?? 'partida'} a medias. ¿La terminamos?`, 'point', null, { act: continuar, go: 'Continuar' });
+    if (n.soloGame) push(`Tienes ${HALF_DONE[n.soloGame.mode] ?? 'una partida'} a medias. ¿Seguimos?`, 'point', null, { act: continuar, go: 'Continuar' });
+    // quien cerró el juego a mitad del tutorial (o se lo saltó sin querer) puede verlo cuando quiera
+    if (!u.flags?.tutorialDone) push('¿Te enseño cómo se juega? Son solo unos pasos.', 'wave', '/tutorial', { go: 'Ver tutorial' });
     if (n.dailyReward) push('¡Tu premio de hoy te espera! Toca el día dorado del calendario.', 'point', null, { act: () => focusToday(), go: 'Recoger' });
     if (n.missions > 0) push(n.missions === 1 ? '¡Has completado una misión! Recoge tu premio.' : `¡Tienes ${n.missions} misiones completadas! Recoge tus premios.`, 'cheer', '/misiones', { go: 'Ver misiones' });
     if (n.chests > 0) push(n.chests === 1 ? 'Tienes un cofre sin abrir. ¿Qué habrá dentro?' : `Tienes ${n.chests} cofres sin abrir. ¿Qué habrá dentro?`, 'surprised', '/cofres', { go: 'Abrir' });
@@ -180,7 +202,7 @@ export default async function inicio(ctx) {
     try { await resumeGame(ctx, { from: '/inicio' }); } finally { launching = false; }
   }
   const jugar = PlayButton({
-    label: '¡JUGAR!', sub: quickConfig() ? 'Partida rápida · 10 preguntas' : 'Elige modo y planetas', icon: rocketEl({ size: null, animated: true }),
+    label: '¡JUGAR!', sub: quickConfig() ? QUICK_SUB : 'Elige modo y planetas', icon: rocketEl({ size: null, animated: true }),
     attrs: { 'data-autofocus': '', 'data-focus-key': 'inicio-jugar' }, onClick: jugarYa,
   });
   ctx.on(jugar, 'pointerenter', () => lumi.setMood('cheer', 1400));
@@ -484,7 +506,7 @@ export default async function inicio(ctx) {
   buildModes(); buildStats(); paintNotices(); refreshMessages();
   // todo lo que cuelga de `me` y de los avisos se repinta solo cuando cambian (tras reclamar, al refrescar...)
   ctx.onCleanup(ctx.store.subscribe('meta', () => { paintNotices(); refreshMessages(); buildModes(); }));
-  ctx.onCleanup(ctx.store.subscribe('me', (u) => { if (!u) return; buildStats(); jugar.setLabel('¡JUGAR!', quickConfig() ? 'Partida rápida · 10 preguntas' : 'Elige modo y planetas'); }));
+  ctx.onCleanup(ctx.store.subscribe('me', (u) => { if (!u) return; buildStats(); jugar.setLabel('¡JUGAR!', quickConfig() ? QUICK_SUB : 'Elige modo y planetas'); }));
 
   const loaded = loadAll();
   ctx.keys({ j: () => jugar.press() });
@@ -492,14 +514,24 @@ export default async function inicio(ctx) {
   /** Tras la entrada: celebración del día nuevo, sus premios y la invitación a recoger la recompensa diaria. */
   async function greet() {
     if (!newDay) return;
+    const nd = newDay.nd;
+    const prizes = nd.rewards && !rewardsEmpty(nd.rewards) ? nd.rewards : null;
     await Promise.race([dailyReady, wait(2500)]).catch(() => {});
-    if (ctx.signal.aborted) return;
-    racha.bump?.();
-    const choice = await showNewDay(ctx, newDay, { reward: S.daily?.loginReward ?? null, best: me().streak?.best });
-    if (ctx.signal.aborted) return;
-    if (newDay.rewards) {
+    // si el niño ya se ha ido (o hay otra ventana encima), la celebración queda pendiente para la próxima visita
+    if (ctx.signal.aborted || anyModalOpen()) return;
+    let choice;
+    if (!newDay.celebrated) {
+      racha.bump?.();
+      const shownModal = showNewDay(ctx, nd, { reward: S.daily?.loginReward ?? null, best: me().streak?.best });
+      markNewDay(me0, newDay, prizes);          // ya se está viendo: no se repite (los premios, hasta enseñarlos)
+      choice = await shownModal;
+      if (ctx.signal.aborted) return;
+    }
+    if (prizes) {
+      if (anyModalOpen()) return;
       const packs = new Map((S.packs?.packs ?? S.adventure?.planets ?? []).map((p) => [p.id ?? p.packId, p]));
-      await showRewards(newDay.rewards, {
+      markNewDay(me0, newDay);
+      await showRewards(prizes, {
         before: snapshot(me()), title: 'Premios de tu racha',
         render: { pack: (id) => (packs.get(id) ? planetEl(packs.get(id), { size: 150, animated: true }) : null) },
         packName: (id) => packs.get(id)?.name,

@@ -41,7 +41,8 @@ export function DifficultyChip(d) {
 }
 
 export const ANSWER_STATES = ['idle', 'selected', 'correct', 'wrong', 'dim', 'eliminated', 'disabled'];
-const LETTERS = ['A', 'B', 'C', 'D'];
+// el lector de pantalla nombra cada respuesta como se ve y se pulsa: número (tecla 1-4) y forma
+const answerLabel = (i, t) => `${i + 1}, ${ANSWER_SHAPE_NAMES[i] ?? ''}: ${t ?? ''}`;
 
 /**
  * Un botón de respuesta. Normalmente se usa a través de AnswerGrid.
@@ -54,7 +55,7 @@ export function AnswerButton(o = {}) {
   const mark = h('span.answer__mark', { aria: { hidden: 'true' } });
   const el = h('button.answer', {
     type: 'button', dataset: { i: String(i) }, class: o.class,
-    aria: { label: `${LETTERS[i] ?? i + 1}, ${ANSWER_SHAPE_NAMES[i] ?? ''}: ${o.text ?? ''}` },
+    aria: { label: answerLabel(i, o.text) },
   },
   h('span.answer__face',
     h('span.answer__shape', { aria: { hidden: 'true' } }, o.shape ?? glyph(ANSWER_SHAPES[i] ?? 'circle')),
@@ -73,7 +74,7 @@ export function AnswerButton(o = {}) {
     else mark.replaceChildren();
     return el;
   };
-  el.setText = (t) => { text.textContent = t ?? ''; el.setAttribute('aria-label', `${LETTERS[i] ?? i + 1}, ${ANSWER_SHAPE_NAMES[i] ?? ''}: ${t ?? ''}`); return el; };
+  el.setText = (t) => { text.textContent = t ?? ''; el.setAttribute('aria-label', answerLabel(i, t)); return el; };
   Object.defineProperty(el, 'state', { get: () => state });
   el.addEventListener('click', () => { if (state === 'idle') o.onSelect?.(i); });
   el.addEventListener('pointerenter', (ev) => { if (ev.pointerType === 'mouse' && state === 'idle') sfx.play('hover'); });

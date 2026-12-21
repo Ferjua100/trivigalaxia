@@ -158,13 +158,22 @@ export function showVerdict(ok, o = {}) {
   const kind = ok === true ? 'ok' : ok === false ? 'bad' : 'neutral';
   const text = o.text ?? (ok === true ? pickWord(OK_WORDS) : ok === false ? pickWord(BAD_WORDS) : '¡Tiempo!');
   let at = { x: innerWidth / 2, y: innerHeight * .36 };
-  if (o.at instanceof Element) { const r = o.at.getBoundingClientRect(); at = { x: r.left + r.width / 2, y: r.top + Math.min(r.height * .42, 130) }; } else if (o.at) at = centerOf(o.at);
   const word = h('span.verdict__word', { dataset: { text } }, text);
   const extra = (o.points != null || o.bonus)
     ? h('span.verdict__extra', o.points != null ? h('b.verdict__points', glyph('star'), typeof o.points === 'number' ? fmtSigned(o.points) : String(o.points)) : null, o.bonus ? h('span.verdict__bonus', o.bonus) : null)
     : null;
-  const el = h('div', { class: ['verdict', `verdict--${kind}`], aria: { hidden: 'true' }, style: { left: `${Math.round(at.x)}px`, top: `${Math.round(at.y)}px` } }, word, extra);
+  const el = h('div', { class: ['verdict', `verdict--${kind}`], aria: { hidden: 'true' } }, word, extra);
   layer.appendChild(el);
+  if (o.at instanceof Element) {
+    // Sobre una tarjeta de pregunta: el rótulo se apoya en su borde de arriba (encima de la fila de etiquetas y del
+    // reloj, que ya está parado) para NO tapar el enunciado que el niño está leyendo.
+    const r = o.at.getBoundingClientRect();
+    const tags = o.at.querySelector?.('.qcard__top:not([hidden])')?.getBoundingClientRect();
+    const edge = tags && tags.height ? tags.bottom : r.top + 14;
+    const half = el.offsetHeight / 2;
+    at = { x: r.left + r.width / 2, y: Math.max(half + 6, edge - half) };
+  } else if (o.at) at = centerOf(o.at);
+  el.style.left = `${Math.round(at.x)}px`; el.style.top = `${Math.round(at.y)}px`;
   const hold = o.duration ?? 1150;
   if (ok === true && o.burst !== false) particles.starBurst(at, { count: 16, power: 1.15 });
   const tilt = ok === true ? -4 : ok === false ? 2 : 0;

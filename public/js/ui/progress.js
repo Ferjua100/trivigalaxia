@@ -106,11 +106,12 @@ export function XpBar(o = {}) {
       bar.setValue(1);
       if (sound) sfx.play('xp');
       const top = cur.xpToNext;
-      countUp(h('span'), cur.xpInLevel, top, msPerLevel * 0.8, { onTick: (v) => { nums.textContent = `${fmtNumber(v)} / ${fmtNumber(top)} XP`; } });
+      countUp(nums, cur.xpInLevel, top, msPerLevel * 0.8, { format: (v) => `${fmtNumber(Math.max(0, Math.min(top, v)))} / ${fmtNumber(top)} XP` });
       await wait(msPerLevel);
       // nuevo nivel: reinicia la barra y anima la insignia
       const lvl = cur.level + 1;
       cur = { level: lvl, xpInLevel: 0, xpToNext: lvl >= MAX_LEVEL ? 0 : xpToNext(lvl) };
+      if (nums._countRaf) { cancelAnimationFrame(nums._countRaf); nums._countRaf = 0; }   // el contador del nivel anterior no sigue escribiendo
       bar.setValue(0, { animate: false });
       paintText(cur, 0);
       el.classList.remove('is-levelup'); void el.offsetWidth; el.classList.add('is-levelup');
@@ -118,8 +119,8 @@ export function XpBar(o = {}) {
     }
     bar.setValue(ratio(target));
     if (sound && target.xpInLevel > cur.xpInLevel) sfx.play('xp');
-    const tmp = h('span');
-    await Promise.all([wait(msPerLevel * 0.9), countUp(tmp, cur.xpInLevel, target.xpInLevel, msPerLevel * 0.8, { onTick: (v) => { nums.textContent = `${fmtNumber(v)} / ${fmtNumber(target.xpToNext)} XP`; } })]);
+    const top = target.xpToNext;
+    await Promise.all([wait(msPerLevel * 0.9), top > 0 ? countUp(nums, cur.xpInLevel, target.xpInLevel, msPerLevel * 0.8, { format: (v) => `${fmtNumber(Math.max(0, Math.min(top, v)))} / ${fmtNumber(top)} XP` }) : null]);
     st = target; paintText(st);
   };
   Object.defineProperty(el, 'level', { get: () => st.level });
@@ -160,16 +161,26 @@ export function LoadingScreen(o = {}) {
   const tip = h('p.loading-screen__tip', { aria: { live: 'polite' } }, o.tips?.[0] ?? '');
   const el = h('div', { class: ['loading-screen', { 'loading-screen--inline': o.inline }], role: 'status' },
     h('div.loading-screen__art', o.art ? iconNode(o.art) : (safeArt('lumiEl', { size: 150, mood: 'think', animated: true }) ?? Spinner({ size: 'lg' }))), title, h('div.loading-screen__bar', bar), tip);
-  let i = 0, timer = 0, indet = 0, removed = false;
+  let i = 0, timer = 0, indet = 0, removed = false, seen = false, born = Date.now();
+  // autolimpieza: si la pantalla sale del DOM sin pasar por remove() (p. ej. la vista hace replaceChildren),
+  // los temporizadores se paran solos en lugar de animar nodos sueltos para siempre
+  const gone = () => {
+    if (el.isConnected) { seen = true; return false; }
+    if (seen || Date.now() - born > 15000) { clearInterval(timer); clearInterval(indet); return true; }
+    return false;
+  };
   if (o.tips?.length > 1) timer = setInterval(() => {
+    if (gone()) return;
     i = (i + 1) % o.tips.length;
     animate(tip, [{ opacity: 1 }, { opacity: 0 }], { duration: 180 }).finished.then(() => { tip.textContent = o.tips[i]; animate(tip, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260 }); });
   }, 3500);
   if (o.progress == null) { // sin progreso real: avanza sola hasta el 90 % frenando
     let p = 0.06; bar.setValue(p);
-    indet = setInterval(() => { p += (0.92 - p) * 0.12; bar.setValue(p); }, 400);
+    indet = setInterval(() => { if (gone()) return; p += (0.92 - p) * 0.12; bar.setValue(p); }, 400);
   }
   el.setProgress = (v) => { clearInterval(indet); bar.setValue(v); return el; };
+  /** Para los temporizadores sin animación de salida (para quien sustituye la pantalla él mismo). */
+  el.destroy = () => { removed = true; clearInterval(timer); clearInterval(indet); resolveDone?.(); };
   el.setTitle = (t) => { title.textContent = t; return el; };
   let resolveDone; el.done = new Promise((r) => { resolveDone = r; });
   const baseRemove = el.remove.bind(el);

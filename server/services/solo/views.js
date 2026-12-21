@@ -7,6 +7,18 @@ import { MODE_RULES, PHASES, SOLO_RULES } from './rules.js';
 const servedOptions = (q, order) => (order ? order.map((i) => q.o[i]) : null);
 
 /**
+ * Última pregunta ya corregida (fase 'feedback'), tal como se mostró: para repintar la corrección al
+ * reanudar desde otro dispositivo. Sin tiempos ni comodines; la solución va en `result`.
+ * @returns {object|null}
+ */
+export function lastQuestionView(state, getQuestion) {
+  const entry = state.answers.at(-1);
+  const q = entry ? getQuestion(entry.id) : null;
+  if (!q) return null;
+  return { number: entry.index + 1, id: q.id, packId: q.packId, d: q.d, t: q.t, q: q.q, options: servedOptions(q, entry.order) };
+}
+
+/**
  * Pregunta en curso SIN la respuesta: enunciado, opciones ya barajadas y tiempo que queda.
  * @param {import('../soloEngine.js').SoloState} state
  * @param {object} q    pregunta interna

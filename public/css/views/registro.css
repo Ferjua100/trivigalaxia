@@ -218,6 +218,11 @@
 }
 .registro-card__avatar { flex: none; width: 4.2rem; line-height: 0; }
 .registro-card__avatar svg { width: 100%; height: auto; }
+.registro-card__placeholder {
+  display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 50%;
+  background: var(--surface-sunk); box-shadow: inset 0 0 0 3px var(--line-strong); border: 2px dashed var(--line-strong);
+  color: var(--text-dim); font: 700 var(--fs-2xl)/1 var(--font-display);
+}
 .registro-card__text { display: flex; flex-direction: column; gap: .15rem; min-width: 0; }
 .registro-card__name { font: 600 var(--fs-xl)/1.1 var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .registro-card__meta { display: flex; flex-wrap: wrap; gap: .35rem; }

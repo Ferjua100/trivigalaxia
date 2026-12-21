@@ -162,6 +162,8 @@ export default async function view(ctx) {
   const puPanel = Panel({ title: 'Tus comodines', icon: 'rayo', pad: 'sm', class: 'prep-panel', actions: Button({ label: 'Más', icon: 'tienda', size: 'sm', variant: 'ghost', href: '#/tienda', ariaLabel: 'Conseguir más comodines en la tienda' }) }, puSlot);
   const errorLine = h('p.prep__error', { role: 'alert' }); errorLine.hidden = true;
   const launch = PlayButton({ label: '¡Despegar!', sub: '', icon: rocketEl({ size: null, animated: true }), block: true, attrs: { 'data-autofocus': '' }, onClick: despegar });
+  // hucha de monedas por partidas llena (GET /api/games/overview → coinsLeftToday): mejor saberlo antes de jugar
+  const capLine = h('p.prep__note', { role: 'status' }); capLine.hidden = true;
   const launchBox = h('div.prep__launch', errorLine, launch);
 
   function setError(msg) {
@@ -169,6 +171,9 @@ export default async function view(ctx) {
     if (msg) { ctx.sfx.play('error'); fx.wiggle(planetsPanel); }
   }
   function paintLaunch() {
+    const full = (ov?.coinsLeftToday ?? 1) <= 0;
+    capLine.hidden = !full;
+    capLine.replaceChildren(...(full ? [artIcon('moneda'), h('span', 'Hoy ya has llenado la hucha de monedas de las partidas. Puedes seguir jugando y ganando experiencia; ¡mañana, más monedas!')] : []));
     const n = selected.size;
     const d = difficultyInfo(difficulty, { grade: ctx.session.me?.grade, mode: modeId });
     launch.setLabel('¡Despegar!', n ? `${n} ${pl(n, 'planeta', 'planetas')} · ${d.title}` : 'Elige al menos un planeta');
@@ -193,7 +198,7 @@ export default async function view(ctx) {
 
   /* ---------- carga ---------- */
   const layout = h('div.prep__layout');
-  const main = h('div.prep__main', rules, planetsPanel);
+  const main = h('div.prep__main', rules, capLine, planetsPanel);
   const side = h('aside.prep__side', { aria: { label: 'Dificultad, comodines y despegue' } }, diffPanel, puPanel, launchBox);
 
   function skeleton() {

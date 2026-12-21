@@ -11,6 +11,7 @@
 //             nav    id del elemento de navegación que se marca como activo
 //             music  'menu' (def.) | 'juego' | 'jefe' | false (no tocar la música: la vista decide)
 //             transition  'pop' (def.) | 'fade' | 'slide' | 'hyperspace' | 'none'
+//             dev    true → solo existe en desarrollo (tools/dev-static.mjs o jugador simulado); en el servidor real es un 404
 //
 // Para añadir una ruta nueva desde otro módulo:  router.register('/mi-ruta/:id', () => import('/js/views/mi.js'), { ... })
 
@@ -59,9 +60,9 @@ export const ROUTES = [
   ['/ajustes',          'ajustes',          { auth: 'any', title: 'Ajustes' }],
   ['/ayuda',            'ayuda',            { auth: 'any', title: 'Ayuda' }],
   ['/privacidad',       'privacidad',       { auth: 'any', title: 'Privacidad' }],
-  ['/dev/kit',          'dev-kit',          { auth: 'any', title: 'Kit de componentes', transition: 'fade' }],
-  ['/dev/maqueta-inicio',  'dev-maqueta-inicio',  { auth: 'any', title: 'Maqueta: inicio', chrome: 'hub', transition: 'fade' }],
-  ['/dev/maqueta-partida', 'dev-maqueta-partida', { auth: 'any', title: 'Maqueta: partida', music: 'juego', transition: 'fade' }],
+  ['/dev/kit',          'dev-kit',          { auth: 'any', dev: true, title: 'Kit de componentes', transition: 'fade' }],
+  ['/dev/maqueta-inicio',  'dev-maqueta-inicio',  { auth: 'any', dev: true, title: 'Maqueta: inicio', chrome: 'hub', transition: 'fade' }],
+  ['/dev/maqueta-partida', 'dev-maqueta-partida', { auth: 'any', dev: true, title: 'Maqueta: partida', music: 'juego', transition: 'fade' }],
 ];
 
 /** Elementos de la navegación principal (`icon` es el nombre del icono en /js/art/icons.js). */
@@ -77,7 +78,8 @@ export const NAV_ITEMS = [
 /** Registra todas las rutas en el router. */
 export function registerRoutes(router) {
   for (const [pattern, file, opts] of ROUTES) {
-    router.register(pattern, () => import(`/js/views/${file}.js`), { name: file, auth: 'user', chrome: 'none', music: 'menu', ...opts });
+    // `module`: el router lo consulta si el import falla, para distinguir «la vista no existe» (404) de «sin conexión»
+    router.register(pattern, () => import(`/js/views/${file}.js`), { name: file, module: `/js/views/${file}.js`, auth: 'user', chrome: 'none', music: 'menu', ...opts });
   }
   return router;
 }

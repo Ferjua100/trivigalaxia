@@ -29,8 +29,9 @@
 .tienda-offer__art > .tienda-title { position: relative; font-size: var(--fs-xs); }
 .tienda-offer__burst {
   position: absolute; left: -.7rem; top: -.35rem; padding: .32rem .6rem .3rem; border-radius: var(--r-pill); transform: rotate(-12deg);
-  background: var(--bad); color: #fff; font: 700 var(--fs-md)/1 var(--font-display); white-space: nowrap;
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .35), 0 3px 0 var(--bad-lo), 0 6px 10px rgba(3, 5, 25, .35);
+  /* rosa oscuro con texto blanco: 6,1:1 (el --bad claro solo daba 3:1), también en alto contraste */
+  background: #C0124A; color: #fff; font: 700 var(--fs-md)/1 var(--font-display); white-space: nowrap;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .3), 0 3px 0 #7A0A22, 0 6px 10px rgba(3, 5, 25, .35);
   animation: tg-heartbeat 2.4s var(--e-in-out) infinite;
 }
 .tienda-offer__info { grid-area: info; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; }

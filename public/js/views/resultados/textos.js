@@ -1,6 +1,7 @@
 // TriviGalaxia — textos y pequeñas ayudas de la pantalla de resultados (nada de esto calcula premios).
 
 import { fmtNumber } from '/js/core/dom.js';
+import { ECONOMY } from '/shared/constants.js';
 import { bossName, shortPlanet } from '../partida/textos.js';
 
 /** «3,2 s» */
@@ -88,16 +89,50 @@ export function describe(s, pack) {
 
 function plural(n, one, many) { return `${fmtNumber(n)} ${n === 1 ? one : many}`; }
 
-/** Desglose de lo que ha dado la partida, tal cual lo manda el servidor en `summary.earnings` (solo las líneas con algo). */
-export function earningsLines(s) {
+const num = (n) => Math.max(0, Number(n) || 0);
+const coinsTxt = (n) => `+${fmtNumber(n)} ${n === 1 ? 'moneda' : 'monedas'}`;
+const gemsTxt = (n) => `+${fmtNumber(n)} ${n === 1 ? 'gema' : 'gemas'}`;
+const both = (c, g) => [c > 0 ? coinsTxt(c) : null, g > 0 ? gemsTxt(g) : null].filter(Boolean).join(' y ');
+
+/** Monedas y gemas de las subidas de nivel (no van sumadas en `rewards.coins`, docs/API.md §0.2). */
+export function levelUpTotals(rw = {}) {
+  return (rw.levelUps ?? []).reduce((acc, x) => ({ coins: acc.coins + num(x.rewards?.coins), gems: acc.gems + num(x.rewards?.gems) }), { coins: 0, gems: 0 });
+}
+
+/**
+ * Desglose de lo que ha dado la partida. Sale de `summary.earnings` (la partida) y de `rewards` (lo que se cobró de
+ * verdad, con logros y subidas de nivel), de modo que las líneas cuadran con el total de «Has ganado»:
+ *   · si el tope diario recortó las monedas (`rewards.coinsCapped`), las de aciertos y partida perfecta salen tachadas
+ *     (`struck`) y una línea dice cuántas han cabido de verdad en la hucha;
+ *   · logros nuevos y subidas de nivel tienen su propia línea.
+ * Devuelve [{ label, value, struck?, note? }].
+ */
+export function earningsLines(s, rw = {}) {
   const e = s.earnings ?? {};
-  const coins = (n) => `+${fmtNumber(n)} ${n === 1 ? 'moneda' : 'monedas'}`;
   const out = [];
-  if (e.answerCoins > 0) out.push({ label: 'Por tus aciertos', value: coins(e.answerCoins) });
-  if (e.perfectCoins > 0) out.push({ label: 'Partida perfecta', value: coins(e.perfectCoins) });
-  if (e.starCoins > 0) out.push({ label: 'Estrellas nuevas', value: coins(e.starCoins) });
-  if (e.bossCoins > 0 || e.bossGems > 0) out.push({ label: 'Jefe vencido', value: [e.bossCoins > 0 ? coins(e.bossCoins) : null, e.bossGems > 0 ? `+${e.bossGems} ${e.bossGems === 1 ? 'gema' : 'gemas'}` : null].filter(Boolean).join(' y ') });
-  if (e.dailyCoins > 0) out.push({ label: 'Reto diario', value: coins(e.dailyCoins) });
+  const gameCoins = num(e.answerCoins) + num(e.perfectCoins);
+  const fixed = num(e.starCoins) + num(e.bossCoins) + num(e.dailyCoins);
+  const ach = (rw.achievements ?? []).reduce((acc, a) => ({ coins: acc.coins + num(a.reward?.coins), gems: acc.gems + num(a.reward?.gems) }), { coins: 0, gems: 0 });
+  // Un logro que salta dentro de una subida de nivel (p. ej. «Nuevo mundo» al abrirse un planeta) llega sumado en
+  // `levelUps[].rewards` y no en `rewards.coins` (docs/API.md, logros): se separa para no contarlo dos veces.
+  const lu = levelUpTotals(rw);
+  const nLevels = rw.levelUps?.length ?? 0;
+  const luBase = { coins: Math.min(lu.coins, nLevels * ECONOMY.levelUpCoins), gems: Math.min(lu.gems, nLevels * ECONOMY.levelUpGems) };
+  const achInLevels = Math.min(ach.coins, lu.coins - luBase.coins);
+  // lo que queda de `rewards.coins` tras quitar lo que no tiene tope: lo que de verdad entró por jugar (y, si sobra, otros premios)
+  const rest = Number.isFinite(rw.coins) ? Math.max(0, rw.coins - fixed - (ach.coins - achInLevels)) : gameCoins;
+  const capped = !!rw.coinsCapped && gameCoins > 0;
+  const paid = capped ? Math.min(gameCoins, rest) : gameCoins;
+  if (e.answerCoins > 0) out.push({ label: 'Por tus aciertos', value: coinsTxt(e.answerCoins), struck: capped });
+  if (e.perfectCoins > 0) out.push({ label: 'Partida perfecta', value: coinsTxt(e.perfectCoins), struck: capped });
+  if (capped) out.push(paid > 0 ? { label: 'Han cabido en tu hucha de hoy', value: coinsTxt(paid), note: true } : { label: 'Tu hucha de hoy ya está llena', value: coinsTxt(0), note: true });
+  if (e.starCoins > 0) out.push({ label: 'Estrellas nuevas', value: coinsTxt(e.starCoins) });
+  if (e.bossCoins > 0 || e.bossGems > 0) out.push({ label: 'Jefe vencido', value: both(num(e.bossCoins), num(e.bossGems)) });
+  if (e.dailyCoins > 0) out.push({ label: 'Reto diario', value: coinsTxt(e.dailyCoins) });
+  if (ach.coins > 0 || ach.gems > 0) out.push({ label: (rw.achievements?.length ?? 0) === 1 ? 'Logro nuevo' : 'Logros nuevos', value: both(ach.coins, ach.gems) });
+  if (luBase.coins > 0 || luBase.gems > 0) out.push({ label: nLevels === 1 ? 'Subida de nivel' : 'Subidas de nivel', value: both(luBase.coins, luBase.gems) });
+  const other = rest - paid;
+  if (other > 0) out.push({ label: 'Otros premios', value: coinsTxt(other) });
   if (e.answerXp > 0) out.push({ label: 'Experiencia por aciertos', value: `+${fmtNumber(e.answerXp)} XP` });
   if (e.completionXp > 0) out.push({ label: 'Por terminar la partida', value: `+${fmtNumber(e.completionXp)} XP` });
   return out;

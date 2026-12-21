@@ -89,7 +89,13 @@
 .clase-new__summary span { color: var(--text-dim); font: 700 var(--fs-xs)/1.35 var(--font-body); }
 .clase-new__go .btn { flex: none; }
 .clase-new__go .clase-perm { flex: 1 1 100%; order: 3; }
-@media (max-width: 40rem) { .clase-new__go-icon, .clase-new__summary span { display: none; } .clase-new__go { padding: .5rem .6rem; } .clase-new__go .btn { flex: 1 1 100%; } }
+@media (max-width: 40rem) {
+  .clase-new__go-icon, .clase-new__summary span { display: none; }
+  /* el mismo aire que en escritorio: texto y botón separados del borde redondeado */
+  .clase-new__go { gap: .55rem; padding: .75rem 1rem .95rem; border-radius: var(--r-xl); }
+  .clase-new__summary { flex-basis: 100%; align-items: center; text-align: center; padding-inline: .3rem; }
+  .clase-new__go .btn { flex: 1 1 100%; }
+}
 .clase-new__quick { display: flex; flex-wrap: nowrap; gap: var(--sp-3); }
 .clase-new__quick .link-btn { font-size: var(--fs-sm); white-space: nowrap; }
 .clase-new__content .panel__title { white-space: nowrap; }
@@ -219,7 +225,7 @@
 
 /* barra superior */
 .clase-bar { display: flex; align-items: center; gap: .6rem; min-height: 3.6rem; padding: .45rem 0; }
-.clase-bar .btn--round { flex: none; min-width: 2.75rem; min-height: 2.75rem; }
+.clase-bar .btn--round { flex: none; min-width: max(2.75rem, var(--tap, 44px)); min-height: max(2.75rem, var(--tap, 44px)); }
 .clase-bar .btn--round.is-on { box-shadow: inset 0 0 0 2.5px var(--accent); }
 .clase-bar__title { display: inline-flex; align-items: center; gap: .5rem; min-width: 0; font: 700 var(--fs-xl)/1.1 var(--font-display); text-shadow: var(--text-shadow); }
 .clase-bar__title > svg { flex: none; }
@@ -232,6 +238,23 @@
 .clase-bar__kids { display: inline-flex; align-items: center; gap: .3rem; padding: .3rem .8rem .3rem .5rem; border-radius: var(--r-pill); background: var(--surface-sunk); font: 700 var(--fs-md)/1.2 var(--font-body); white-space: nowrap; }
 .clase-bar__kids[hidden] { display: none; }
 .clase-bar__kids b { font: 700 var(--fs-lg)/1 var(--font-display); }
+/* «N alumnos» es un botón: abre la gestión de alumnos (sacar, cerrar la entrada) */
+button.clase-bar__kids { min-height: max(2.75rem, var(--tap, 44px)); color: inherit; cursor: pointer; box-shadow: inset 0 0 0 1.5px var(--line); transition: background var(--t-fast), box-shadow var(--t-fast); }
+button.clase-bar__kids:hover { background: var(--surface); box-shadow: inset 0 0 0 2px var(--line-strong); }
+button.clase-bar__kids:focus-visible { outline: 3px solid var(--focus, var(--accent)); outline-offset: 2px; }
+.clase-bar__lock[hidden] { display: none; }
+.clase-bar__lock.is-on { color: var(--warn); }
+.clase-bar__join > svg { flex: none; }
+/* gestión de alumnos (modal) */
+.clase-roster { display: flex; flex-direction: column; gap: .4rem; list-style: none; margin: .3rem 0 0; padding: 0; max-height: min(52vh, 30rem); overflow-y: auto; scrollbar-width: thin; }
+.clase-roster[hidden] { display: none; }
+.clase-roster__kid { display: flex; align-items: center; gap: .55rem; min-width: 0; padding: .3rem .35rem .3rem .4rem; border-radius: var(--r-pill); background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); }
+.clase-roster__kid.is-off { opacity: .6; }
+.clase-roster__kick { flex: none; min-height: max(2.75rem, var(--tap, 44px)); }
+/* vestíbulo con la entrada cerrada */
+.clase-join__locked { display: inline-flex; align-items: center; gap: .5rem; padding: .35rem 1rem; border-radius: var(--r-pill); background: #3B2500; color: #FFE7B0; box-shadow: inset 0 0 0 2px var(--warn); font: 800 clamp(1rem, 2.2vmin, 1.6rem)/1.2 var(--font-body); }
+.clase-join__locked[hidden] { display: none; }
+.clase-join.is-locked .clase-code, .clase-join.is-locked .clase-qr, .clase-join.is-locked .clase-join__url { opacity: .35; }
 
 /* avisos */
 .clase-notice { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-3); padding: var(--sp-6) 0; text-align: center; }
@@ -280,6 +303,10 @@
 .clase-qr__svg { display: block; width: 100%; height: auto; }
 .clase-qr figcaption { display: inline-flex; align-items: center; gap: .4rem; color: var(--text-dim); font: 700 var(--fs-sm)/1.3 var(--font-body); }
 @container (max-width: 30rem) { .clase-qr__box { width: 8.5rem; } }
+/* (va después de la regla base, que pone flex-wrap: wrap): en pantalla ancha, código y QR siempre en fila salvo en la
+   pizarra alta, donde van en columna; así el vestíbulo cabe en 768 px de alto también con letra grande */
+@media (min-width: 64rem) { .clase-join .stage__body { flex-wrap: nowrap; } }
+@media (min-width: 64rem) and (min-height: 56rem) { .clase-join .stage__body { flex-wrap: wrap; } }
 
 .clase-room { display: flex; flex-direction: column; min-height: 0; }
 .clase-room__count { display: inline-flex; align-items: baseline; gap: .5rem; }

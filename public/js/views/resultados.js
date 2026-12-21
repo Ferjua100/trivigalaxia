@@ -15,10 +15,11 @@ import {
   Button, Chip, StatTile, Stars, Panel, Tabs, Currency, RewardChips, rewardsEmpty, showRewards, MissionRow, EmptyState, Skeleton, toast, DifficultyChip,
 } from '/js/ui/index.js';
 import { artIcon, glyph } from '/js/ui/glyphs.js';
-import { lumiEl, bossEl, planetEl } from '/js/art/index.js';
+import { lumiEl, bossEl, planetEl, rocketEl } from '/js/art/index.js';
 import { takeLastResult, recallLastResult, markResultSeen, replayBody, startGame } from '/js/core/launch.js';
 import { modeName, MODE_ICONS, bossName, shortPlanet } from './partida/textos.js';
-import { describe, missionIcon, fmtSeconds, earningsLines } from './resultados/textos.js';
+import { describe, missionIcon, fmtSeconds, earningsLines, levelUpTotals } from './resultados/textos.js';
+import { trackPlay, breakDue, showBreak } from './inicio/descanso.js';
 
 const FALLBACK_PACK = { id: 'galaxia', name: 'TriviGalaxia', colors: ['#8B5CF6', '#4361EE', '#FFD166'], style: 'spots' };
 
@@ -30,6 +31,15 @@ export default async function resultados(ctx) {
   let packs = {};
   const pack = (id) => packs[id] ?? { ...FALLBACK_PACK, id: id ?? FALLBACK_PACK.id };
   const aborted = (e) => e?.name === 'AbortError' || signal.aborted;
+  if (ctx.session.me?.id != null) trackPlay(ctx.session.me.id);
+
+  /* Aviso amable de descanso (SPEC §6 y §10): el final de una partida es la pausa natural, aunque el niño encadene
+     «Jugar otra vez» o «Siguiente nivel» sin volver a inicio. Nunca tapa la secuencia de premios (showBreak espera). */
+  let sequenceBusy = false;
+  async function checkBreak() {
+    if (signal.aborted || sequenceBusy || !breakDue(ctx.session.me)) return false;
+    return showBreak(ctx);
+  }
 
   /* ------------------------------------------------------------------ */
   /* Carga                                                               */
@@ -102,13 +112,16 @@ export default async function resultados(ctx) {
     /* ---------- cartera: saldos de antes y de después (los dice el servidor) ---------- */
     const me = ctx.session.me ?? {};
     const after = { coins: R.wallet?.coins ?? me.coins ?? 0, gems: R.wallet?.gems ?? me.gems ?? 0, xp: R.wallet?.xp ?? me.xp ?? 0 };
-    const lu = (rw.levelUps ?? []).reduce((acc, x) => ({ coins: acc.coins + (x.rewards?.coins ?? 0), gems: acc.gems + (x.rewards?.gems ?? 0) }), { coins: 0, gems: 0 });
+    const lu = levelUpTotals(rw);
     const before = { coins: Math.max(0, after.coins - (rw.coins ?? 0) - lu.coins), gems: Math.max(0, after.gems - (rw.gems ?? 0) - lu.gems), xp: Math.max(0, after.xp - (rw.xp ?? 0)) };
     const coinsC = Currency({ kind: 'coin', value: showSequence ? before.coins : after.coins, size: 'sm' });
     const gemsC = Currency({ kind: 'gem', value: showSequence ? before.gems : after.gems, size: 'sm' });
 
     /* ---------- cabecera ---------- */
-    const modeChip = Chip({ icon: MODE_ICONS[s.mode] ?? 'jugar', label: modeName(s.mode), class: 'resultados__mode' });
+    // el mismo dibujo que en «Jugar»: la partida rápida es el cohete
+    const modeIcon = s.mode === 'classic' ? rocketEl({ size: null, animated: false }) : (MODE_ICONS[s.mode] ?? 'jugar');
+    if (modeIcon instanceof Element) modeIcon.classList.add('icon-art');
+    const modeChip = Chip({ icon: modeIcon, label: modeName(s.mode), class: 'resultados__mode' });
     const where = a
       ? h('span.resultados__where', planetEl(mainPack, { size: 28, animated: false }), `${mainPack.name} · ${a.boss ? 'Jefe' : `Nivel ${a.level}`}`)
       : s.packIds?.length === 1 ? h('span.resultados__where', planetEl(mainPack, { size: 28, animated: false }), mainPack.name)
@@ -122,10 +135,16 @@ export default async function resultados(ctx) {
       : h('div.resultados__art', { aria: { hidden: 'true' } }, lumiEl({ size: null, mood: D.mood, animated: true }));
     const stars = s.mode === 'adventure' && !s.abandoned ? Stars({ max: 3, value: 0, size: 'clamp(2.6rem, 2rem + 2.4vw, 3.6rem)', arc: true, class: 'resultados__stars' }) : null;
     const scoreNum = h('span.resultados__score-num', '0');
-    const record = s.records?.newBestScore && s.score > 0
-      ? h('span.resultados__record', artIcon('trofeo'), '¡Nuevo récord!')
-      : (s.records?.bestScore > 0 && !s.abandoned ? h('span.resultados__best', `Tu récord: ${fmtNumber(s.records.bestScore)}`) : null);
-    const score = h('div.resultados__score', { role: 'status', aria: { label: `Puntuación: ${fmtNumber(s.score)} puntos${s.records?.newBestScore ? '. ¡Nuevo récord!' : ''}` } },
+    // En la Campaña el récord es el de ESE nivel (summary.adventure); en el resto, el del modo (summary.records).
+    // La primera vez que se juega un nivel no hay marca con la que comparar.
+    const firstTry = !!a && (a.attempts ?? 1) <= 1;
+    const rec = a
+      ? { newBest: !firstTry && !!a.newBestScore && s.score > 0, best: firstTry ? 0 : (a.bestScore ?? 0), newLabel: '¡Récord del nivel!', bestLabel: 'Tu mejor marca en este nivel' }
+      : { newBest: !!s.records?.newBestScore && s.score > 0, best: s.records?.bestScore ?? 0, newLabel: '¡Nuevo récord!', bestLabel: 'Tu récord' };
+    const record = rec.newBest
+      ? h('span.resultados__record', artIcon('trofeo'), rec.newLabel)
+      : (rec.best > 0 && !s.abandoned ? h('span.resultados__best', `${rec.bestLabel}: ${fmtNumber(rec.best)}`) : null);
+    const score = h('div.resultados__score', { role: 'status', aria: { label: `Puntuación: ${fmtNumber(s.score)} puntos${rec.newBest ? `. ${rec.newLabel}` : ''}` } },
       h('span.resultados__score-star', { aria: { hidden: 'true' } }, glyph('star')), scoreNum, h('span.resultados__score-label', { aria: { hidden: 'true' } }, 'puntos'));
     const stats = h('div.resultados__stats',
       StatTile({ icon: 'check', value: s.total ? `${s.correct} / ${s.total}` : String(s.correct), label: 'Aciertos', tone: 'ok' }),
@@ -142,20 +161,25 @@ export default async function resultados(ctx) {
       stats);
 
     /* ---------- premios ---------- */
-    const lines = earningsLines(s);
+    const lines = earningsLines(s, rw);
+    // planetas: los de la partida y los que se abren al subir de nivel (llegan dentro de levelUps[].rewards.packs)
+    const wonPacks = [...new Set([...(rw.packs ?? []), ...(rw.levelUps ?? []).flatMap((x) => x?.rewards?.packs ?? [])])];
+    const levelItems = (rw.levelUps ?? []).flatMap((x) => x?.rewards?.items ?? []);
     const extras = [
       ...(rw.levelUps ?? []).map((x) => Chip({ icon: 'estrella', label: `¡Nivel ${x.level}!`, variant: 'accent' })),
       (rw.achievements?.length ? Chip({ icon: 'logros', label: rw.achievements.length === 1 ? '1 logro nuevo' : `${rw.achievements.length} logros nuevos`, variant: 'ok' }) : null),
-      ...(rw.items ?? []).map(() => Chip({ icon: 'mochila', label: 'Objeto nuevo', variant: 'info' })),
-      ...(rw.packs ?? []).map((id) => Chip({ icon: 'planeta', label: pack(id).name, variant: 'info' })),
+      ...[...(rw.items ?? []), ...levelItems].map(() => Chip({ icon: 'mochila', label: 'Objeto nuevo', variant: 'info' })),
+      ...wonPacks.map((id) => Chip({ icon: 'planeta', label: pack(id).name, variant: 'info' })),
     ].filter(Boolean);
     const hasPrizes = !rewardsEmpty(rw) && !s.abandoned;
     const again = hasPrizes && Button({ label: 'Ver otra vez', variant: 'ghost', size: 'sm', icon: 'regalo', onClick: () => playRewards(false) });
     const prizes = Panel({ title: hasPrizes ? 'Has ganado' : 'Premios', icon: 'regalo', class: 'resultados__prizes', actions: again || null },
       hasPrizes
         ? [
-          h('div.resultados__chips', RewardChips(rw), extras),
-          lines.length ? h('ul.resultados__lines', lines.map((l) => h('li', h('span', l.label), h('b', l.value)))) : null,
+          // el total incluye lo de las subidas de nivel (que `rewards.coins` no suma): así cuadra con el desglose
+          h('div.resultados__chips', RewardChips({ ...rw, coins: (rw.coins ?? 0) + lu.coins, gems: (rw.gems ?? 0) + lu.gems }), extras),
+          lines.length ? h('ul.resultados__lines', lines.map((l) => h('li', { class: { 'is-struck': l.struck, 'is-note': l.note } }, h('span', l.label),
+            l.struck ? h('b', h('s', l.value), h('span.sr-only', ' (no caben en la hucha de hoy)')) : h('b', l.value)))) : null,
           rw.coinsCapped ? h('p.resultados__note', artIcon('info'), 'Hoy ya has llenado la hucha de monedas por partidas. ¡Mañana más!') : null,
         ]
         : h('p.resultados__noprize', lumiEl({ size: 56, mood: 'idle', animated: true }), h('span', D.noPrize)));
@@ -204,6 +228,7 @@ export default async function resultados(ctx) {
       const done = await showRewards({ ...rw, missions: (rw.missions ?? []).map((m) => ({ ...m, icon: missionIcon(m) })) }, {
         before, packName: (id) => pack(id).name,
         render: { pack: (id) => planetEl(pack(id), { size: 150, animated: true }) },
+        signal,   // si el niño sale de resultados (p. ej. «atrás» del navegador), la secuencia se cierra con la vista
       });
       if (signal.aborted) return;
       if (first) {
@@ -238,10 +263,12 @@ export default async function resultados(ctx) {
           if (D.party >= 3) ctx.particles.fireworks({ bursts: 4 });
           ctx.particles.confetti({ count: D.party >= 3 ? 150 : 90 });
         }
-        if (record && !R.seen && s.records?.newBestScore) { ctx.particles.starBurst(record, { count: 14 }); ctx.sfx.play('achievement'); }
+        if (record && !R.seen && rec.newBest) { ctx.particles.starBurst(record, { count: 14 }); ctx.sfx.play('achievement'); }
         if (s.abandoned || rewardsEmpty(rw)) markResultSeen(s.gameId);
-        if (showSequence) { await wait(calm ? 300 : 900, signal); await playRewards(true); }
-      } catch (e) { if (!aborted(e)) console.warn('[resultados]', e); }
+        if (showSequence) { sequenceBusy = true; await wait(calm ? 300 : 900, signal); await playRewards(true); }
+        sequenceBusy = false;
+        await checkBreak();
+      } catch (e) { sequenceBusy = false; if (!aborted(e)) console.warn('[resultados]', e); }
     })();
 
     /* ---------- recoger una misión ---------- */
@@ -250,7 +277,7 @@ export default async function resultados(ctx) {
       try {
         const res = await api.post(`/missions/${encodeURIComponent(m.id)}/claim`);
         if (res.wallet) { coinsC.setValue(res.wallet.coins); gemsC.setValue(res.wallet.gems); }
-        await showRewards(res.rewards, { before: { coins: meNow.coins ?? 0, gems: meNow.gems ?? 0, xp: meNow.xp ?? 0 }, packName: (id) => pack(id).name, render: { pack: (id) => planetEl(pack(id), { size: 150, animated: true }) } });
+        await showRewards(res.rewards, { before: { coins: meNow.coins ?? 0, gems: meNow.gems ?? 0, xp: meNow.xp ?? 0 }, packName: (id) => pack(id).name, render: { pack: (id) => planetEl(pack(id), { size: 150, animated: true }) }, signal });
         ctx.session.refresh().catch(() => null);
       } catch (e) {
         if (aborted(e)) throw e;
@@ -271,7 +298,8 @@ export default async function resultados(ctx) {
     const main = (o) => Button({ size: 'lg', shine: true, block: true, sound: 'clickBig', ...o });
     const second = (o) => Button({ variant: 'secondary', block: true, sound: 'nav', ...o });
     const replay = replayBody(s);
-    const go = (bodyOf, from) => () => startGame(ctx, bodyOf, { from, replace: true });
+    // antes de lanzar otra partida, si toca descansar, se avisa primero (luego puede seguir si quiere)
+    const go = (bodyOf, from) => async () => { await checkBreak(); if (!signal.aborted) return startGame(ctx, bodyOf, { from, replace: true }); };
     const fromDefault = R.from && !/^\/(partida|resultados)/.test(R.from) ? R.from : (s.mode === 'review' ? '/repaso' : '/jugar');
 
     if (s.mode === 'adventure' && a) {
@@ -350,6 +378,8 @@ export default async function resultados(ctx) {
   // los atajos, en onShow: ctx.keys los cuelga de la capa de teclado activa (ver nota en partida.js)
   const bindKeys = () => ctx.keys({ Escape: () => { ctx.navigate('/inicio'); } });
   let offKeys = bindKeys();
+  // si se queda un rato en esta pantalla, también se le avisa al llegar la hora
+  ctx.interval(() => { checkBreak().catch(() => {}); }, 30_000);
   return { el: root, onShow() { offKeys?.(); offKeys = bindKeys(); } };
 }
 

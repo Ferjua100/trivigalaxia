@@ -29,6 +29,7 @@ import { introFor, cheer, explainTitle, difficultyNotice, powerupBlock, modeName
 import { BossPanel, bossIntro, bossOutro } from './partida/jefe.js';
 import { openPause } from './partida/pausa.js';
 import { loadMemo, saveMemo, clearMemo } from './partida/memoria.js';
+import { trackPlay } from './inicio/descanso.js';
 
 const PW_ICON = { fifty: '50-50', freeze: 'copo', double: 'x2', shield: 'escudo', skip: 'saltar' };
 const WINDOW = 10;                 // pastillas de la tira de progreso en los modos sin fin
@@ -37,6 +38,7 @@ const LOADING_TIPS = ['Responde rápido para ganar más puntos.', 'Con 3 acierto
 
 export default async function partida(ctx) {
   await useCss('/css/views/partida.css');
+  if (ctx.session.me?.id != null) trackPlay(ctx.session.me.id);   // el rato de juego cuenta aunque se entre directo a jugar (aviso de descanso)
   ctx.setTitle('Partida');
 
   const root = h('section.view--full.partida', { aria: { label: 'Partida' } });
@@ -354,8 +356,8 @@ export default async function partida(ctx) {
     if (!Q) return resync();
     memo.question = Q; saveMemo(memo);
     phase = 'question'; busy = false; timeoutDeferred = false; tfBlocked = same ? tfBlocked : null;
-    ui.nextBtn.hidden = true; ui.pwZone.hidden = false; ui.net.hidden = true;
-    root.classList.remove('is-urgent', 'is-frozen', 'is-next', 'is-long');
+    ui.nextBtn.hidden = true; ui.pwZone.hidden = false; ui.net.hidden = true; ui.answers.hidden = false;
+    root.classList.remove('is-urgent', 'is-frozen', 'is-next', 'is-long', 'is-resumed');
     if (window.scrollY > 4 && !same) window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
     root.classList.toggle('is-double', !!Q.double);
     root.classList.toggle('is-shield', !!Q.shield);
@@ -387,9 +389,10 @@ export default async function partida(ctx) {
 
   function speak(force) {
     if (!Q || phase === 'loading') return;
-    if (force) return ctx.tts.speakQuestion(Q.q, Q.options ?? ['¿Verdadero o falso?'], { force: true });
+    // V/F: se lee igual con el botón que con la lectura automática (sin numerar «¿Verdadero o falso?» como opción A)
+    if (Q.t === 'truefalse') { if (force || ctx.tts.enabled) ctx.tts.speak(`${Q.q} ... ¿Verdadero o falso?`, force ? { force: true } : undefined); return; }
+    if (force) return ctx.tts.speakQuestion(Q.q, Q.options ?? [], { force: true });
     if (!ctx.tts.enabled) return;
-    if (Q.t === 'truefalse') ctx.tts.speak(`${Q.q} ... ¿Verdadero o falso?`);
     else ctx.tts.speakQuestion(Q.q, Q.options ?? []);
   }
 
@@ -618,18 +621,22 @@ export default async function partida(ctx) {
     adopt(res.game);
     phase = 'feedback'; busy = false; Q = null;
     const r = res.result;
-    const q = memo.question && r && memo.question.id === r.questionId ? memo.question : null;
+    // la pregunta recordada en este dispositivo o, si no está (otro dispositivo, memoria borrada), la que manda el servidor
+    const q = memo.question && r && memo.question.id === r.questionId ? memo.question
+      : res.lastQuestion && r && res.lastQuestion.id === r.questionId ? res.lastQuestion : null;
     syncHud();
     if (!endless()) ui.progress.setCurrent(Math.min(G.total - 1, Math.max(0, G.answered - 1)));
-    ui.ring.set(0, 1);
+    // el reloj de la pregunta no corre en la corrección: no se enseña un «0» engañoso (en contrarreloj, el reloj global)
+    if (isTA()) paintClockIdle(res); else { ui.ring.set(0, 1); root.classList.add('is-resumed'); }
     if (q && r) {
       ui.card.setQuestion(cardData({ ...q, double: false, shield: false, secondChance: false }), { animate: false });
       if (q.t === 'truefalse') { ui.grid.hidden = true; ui.tf.hidden = false; ui.tf.reset(); ui.tf.reveal({ correct: r.correctAnswer, chosen: r.answer }); }
       else { ui.tf.hidden = true; ui.grid.hidden = false; ui.grid.setOptions(q.options ?? [], { animate: false }); ui.grid.reveal({ correct: r.correctAnswer, chosen: r.answer }); }
       ui.card.showExplanation(r.explanation, { correct: r.correct, title: explainTitle(r) });
     } else {
+      // sin la pregunta (servidor antiguo o datos que no cuadran): solo el mensaje y «Siguiente», sin botones vacíos
       ui.card.setQuestion({ text: '¡Seguimos donde lo dejaste!', chips: modeChips() }, { animate: false });
-      ui.grid.hidden = false; ui.tf.hidden = true; ui.grid.setOptions(['', '', '', ''], { animate: false }); ui.grid.lock();
+      ui.answers.hidden = true; ui.grid.lock();
       if (r?.explanation) ui.card.showExplanation(r.explanation, { correct: r.correct, title: r.correct ? 'La última la acertaste' : 'Sobre la última pregunta' });
     }
     refreshPowerups();

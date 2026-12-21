@@ -60,10 +60,16 @@ function readMock() {
   try { const raw = localStorage.getItem(MOCK_KEY); return raw ? { ...MOCK_ME, ...JSON.parse(raw) } : null; } catch { return null; }
 }
 
+let unknown = false;     // true: el servidor no contestó y no sabemos si hay sesión (no es lo mismo que «invitado»)
+
 export const session = {
   /** ¿Hay jugador con sesión? */
   get authed() { return !!store.get('me'); },
   get me() { return store.get('me') ?? null; },
+  /** No se sabe si hay sesión: el servidor no ha contestado todavía (sin red, caído, 5xx o tiempo agotado). */
+  get unknown() { return unknown && !store.get('me'); },
+  /** Desarrollo (tools/dev-static.mjs o jugador simulado): habilita el kit, las maquetas y los detalles técnicos. */
+  get isDev() { return !!store.get('meta')?.devStatic || !!store.get('me')?.mock; },
 
   /** Deja al jugador en el almacén (null = invitado) y aplica su tema y ajustes. */
   setMe(user) {
@@ -80,10 +86,17 @@ export const session = {
     return this.setMe({ ...cur, ...partial });
   },
 
-  /** Carga la sesión. Nunca lanza: sin sesión o sin servidor deja `me = null`. */
-  async load() {
+  /**
+   * Carga la sesión. Nunca lanza. opts: los de api.get (p. ej. { timeout }).
+   * Solo un 401 de verdad deja al jugador sin sesión. Ante un fallo de red, tiempo agotado o 5xx se conserva el
+   * jugador que hubiera (un tropiezo de la red no «cierra la sesión»); si aún no había ninguno, `session.unknown`
+   * queda a true y el router enseña «Sin conexión» con reintento en lugar de mandar a la portada.
+   */
+  async load(opts = {}) {
     try {
-      const res = await api.get('/me', { silent401: true, retries: 1 });
+      // optional=1: sin sesión el servidor puede contestar 200 { user: null } en vez de 401 (sin error en la consola)
+      const res = await api.get('/me', { silent401: true, retries: 1, ...opts, query: { optional: 1 } });
+      unknown = false;
       const { user, ...meta } = res ?? {};
       store.set('meta', meta);
       // serverTime llega como fecha ISO: primera estimación del reloj del servidor (el WS la afina con ping/pong)
@@ -92,10 +105,20 @@ export const session = {
       if (!user && meta.devStatic) { const mock = readMock(); if (mock) { store.set('meta', { ...meta, mock: true }); return this.setMe(mock); } }
       return this.setMe(user ?? null);
     } catch (err) {
+      if (err?.name === 'AbortError') return this.me;
+      if (err?.status === 401) {               // sin sesión (o caducada): invitado
+        unknown = false;
+        store.set('meta', { notices: {}, newDay: null });
+        return this.setMe(null);
+      }
       const noServer = err?.isNetwork || err?.code === 'no_server' || err?.status === 503 || err?.status === 404;
-      const mock = noServer ? readMock() : null;
-      store.set('meta', { notices: {}, newDay: null, mock: !!mock });
-      return this.setMe(mock);
+      const mock = noServer && !this.me ? readMock() : null;
+      if (mock) { unknown = false; store.set('meta', { notices: {}, newDay: null, mock: true }); return this.setMe(mock); }
+      // red, tiempo agotado o fallo del servidor: el jugador sigue siendo el que era
+      if (this.me) return this.me;
+      unknown = true;
+      if (!store.get('meta')) store.set('meta', { notices: {}, newDay: null });
+      return null;
     }
   },
   refresh() { return this.load(); },
@@ -116,6 +139,7 @@ export const session = {
     try { if (!this.me?.mock) await api.post('/auth/logout'); } catch { /* sin conexión: salimos igualmente */ }
     this.devMock(false);
     ws.close();
+    unknown = false;
     store.set('meta', null);
     this.setMe(null);
   },

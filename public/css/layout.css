@@ -18,6 +18,22 @@
   display: flex; flex-direction: column; align-items: center; gap: var(--sp-2);
 }
 html[data-chrome='hub'] #toast-root { top: calc(var(--safe-t) + var(--topbar-h) + var(--sp-3)); }
+/* Con un diálogo abierto, los avisos van abajo: así no tapan su título ni su botón de cerrar. */
+html.has-modal #toast-root { top: auto; bottom: calc(var(--safe-b) + var(--sp-4)); flex-direction: column-reverse; }
+html.has-modal #toast-root .toast { pointer-events: none; }            /* si cae sobre los botones del diálogo, deja pulsarlos */
+html.has-modal #toast-root .toast__action { pointer-events: auto; }
+/* En plena partida (individual, sala, clase o tutorial) arriba está el reloj: los avisos van abajo (en pantallas
+   anchas, a la derecha para no pisar los comodines) y no capturan toques, salvo su botón de acción. */
+html:is([data-route='partida'], [data-route='sala'], [data-route='clase'], [data-route='tutorial']) #toast-root {
+  top: auto; bottom: calc(var(--safe-b) + var(--sp-3)); flex-direction: column-reverse;
+}
+html:is([data-route='partida'], [data-route='sala'], [data-route='clase'], [data-route='tutorial']) #toast-root .toast { pointer-events: none; }
+html:is([data-route='partida'], [data-route='sala'], [data-route='clase'], [data-route='tutorial']) #toast-root .toast__action { pointer-events: auto; }
+@media (min-width: 64rem) {
+  html:is([data-route='partida'], [data-route='sala'], [data-route='clase'], [data-route='tutorial']) #toast-root {
+    left: auto; right: var(--sp-4); transform: none; width: min(24rem, calc(100vw - 1.5rem)); align-items: flex-end;
+  }
+}
 
 .skip-link {
   position: fixed; left: var(--sp-3); top: var(--sp-3); z-index: var(--z-boot);
@@ -107,7 +123,10 @@ html[data-chrome='hub'] .app {
 .topbar {
   height: var(--topbar-h); display: flex; align-items: center; gap: var(--sp-3);
   padding: 0 var(--gutter);
-  background: linear-gradient(180deg, rgba(3, 5, 25, .72), rgba(3, 5, 25, .32) 70%, transparent);
+  /* opaca: al desplazar, el contenido no debe leerse por debajo de la barra (el último fondo es un color sólido) */
+  background: linear-gradient(180deg, rgba(3, 5, 25, .5), rgba(3, 5, 25, .18)), var(--bg-deep);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 6px 18px rgba(3, 5, 25, .45);
 }
 .topbar__player {
   display: flex; align-items: center; gap: var(--sp-2); min-width: 0;
@@ -149,7 +168,8 @@ button.topbar__player:active { transform: translateY(1px) scale(.98); }
 .mainnav {
   display: flex; align-items: stretch; justify-content: space-around; gap: .15rem;
   height: var(--nav-h); padding: .35rem .5rem;
-  background: linear-gradient(180deg, var(--surface-2), var(--surface-solid));
+  /* opaca: el texto de la pantalla no se mezcla con los iconos (el último fondo es un color sólido) */
+  background: linear-gradient(180deg, var(--surface-2), var(--surface-solid)), var(--surface-solid);
   border-top: 2px solid var(--line);
   box-shadow: 0 -8px 24px rgba(3, 5, 25, .45), var(--sh-inset-hi);
 }

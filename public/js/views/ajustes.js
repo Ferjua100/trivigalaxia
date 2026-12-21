@@ -41,14 +41,15 @@ export default async function ajustes(ctx) {
   const estado = h('span.ajustes-status', { role: 'status' });
   let saveTimer = 0, guardando = false, pendiente = false, extra = {};
   function pintaEstado(tipo) {
+    // [texto completo, texto corto para pantallas estrechas (en una sola línea), icono]
     const T = {
-      local: ['Se guardan en este dispositivo', null],
-      listo: ['Guardado en tu cuenta', 'check'],
-      guardando: ['Guardando…', null],
-      error: ['Sin conexión: guardado solo en este dispositivo', null],
+      local: ['Se guardan en este dispositivo', 'En este dispositivo', null],
+      listo: ['Guardado en tu cuenta', 'Guardado', 'check'],
+      guardando: ['Guardando…', 'Guardando…', null],
+      error: ['Sin conexión: guardado solo en este dispositivo', 'Solo en este dispositivo', null],
     }[tipo];
     estado.dataset.state = tipo;
-    estado.replaceChildren(T[1] ? glyph(T[1]) : '', T[0]);
+    estado.replaceChildren(T[2] ? glyph(T[2]) : '', h('span.ajustes-status__long', T[0]), h('span.ajustes-status__short', { aria: { hidden: 'true' } }, T[1]));
   }
   async function guardarYa() {
     clearTimeout(saveTimer); saveTimer = 0;

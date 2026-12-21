@@ -72,7 +72,7 @@ export default async function entrar(ctx) {
     if (!password) { fPass.setError('Escribe tu contraseña.'); fPass.focus(); return; }
     enviando = true;
     try {
-      const res = await ctx.api.post('/auth/login', { username, password });
+      const res = await ctx.api.post('/auth/login', { username, password }, { silent429: true });   // la tarjeta explica la espera con su cuenta atrás
       rememberNewDay(ctx, res);
       ctx.sfx.play('unlock');
       escena.say(`¡Hola, ${res.user.username}! ¡Despegamos!`, 'celebrate', 0);

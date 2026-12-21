@@ -328,10 +328,31 @@ export default async function paquetes(ctx) {
     await sendNewPack(text, false);
   }
 
+  /**
+   * Si ya tienes un paquete con el nombre del archivo (p. ej. al reimportar uno exportado), el nuevo se llama
+   * «Nombre (2)», «Nombre (3)»… para que en la sala privada y en el modo clase se distingan. null = el del archivo vale.
+   */
+  function freeName(text) {
+    let name;
+    try { name = JSON.parse(text)?.name; } catch { return null; }
+    if (typeof name !== 'string' || !name.trim()) return null;
+    const key = (s) => String(s).trim().toLocaleLowerCase('es');
+    const taken = new Set((D?.packs ?? []).map((p) => key(p.name)));
+    const base = name.trim();
+    if (!taken.has(key(base))) return null;
+    const max = limits().nameMax;
+    for (let n = 2; n < 1000; n++) {
+      const tail = ` (${n})`;
+      const candidate = base.slice(0, Math.max(1, max - tail.length)).trimEnd() + tail;
+      if (!taken.has(key(candidate))) return candidate;
+    }
+    return null;
+  }
+
   async function sendNewPack(text, onlyValid) {
     const closeBusy = toast('Importando el paquete…', { type: 'info', duration: 0, id: 'pq-importando', sound: false });
     try {
-      const res = await api.post('/custom-packs/import', text, { query: { onlyValid: onlyValid ? 1 : 0 }, headers: { 'Content-Type': 'text/plain' }, timeout: 30000 });
+      const res = await api.post('/custom-packs/import', text, { query: { onlyValid: onlyValid ? 1 : 0, name: freeName(text) }, headers: { 'Content-Type': 'text/plain' }, timeout: 30000 });
       closeBusy();
       await load({ quiet: true });
       const node = main.querySelector(`.pq-card[data-id="${res.pack.id}"]`);

@@ -353,7 +353,33 @@ export function createEngine(hub) {
       options: round.question.options, correctAnswer: round.key.correct,
       answers: answered.length, correct: answered.filter((player) => player.round.correct).length, noAnswer: none,
       distribution: counts, totalMs: answered.reduce((sum, player) => sum + player.round.ms, 0), skipped,
+      // Interno (no sale en el informe): qué contestó cada uno, para poder descontar a un expulsado (forgetPlayer).
+      votes: new Map(players.map((player) => [player.id, hasAnswered(player)
+        ? { answer: player.round.answer, correct: Boolean(player.round.correct), ms: player.round.ms }
+        : null])),
     };
+  }
+
+  /**
+   * Un jugador expulsado en plena partida desaparece de la clasificación y del informe: se descuentan
+   * también sus respuestas del reparto, los aciertos y los «sin responder» de las preguntas ya corregidas,
+   * para que el informe del profesor cuadre (respuestas = alumnos que aparecen en él).
+   */
+  function forgetPlayer(room, playerId) {
+    for (const entry of room.match?.history ?? []) {
+      if (!entry.votes?.has(playerId)) continue;
+      const vote = entry.votes.get(playerId);
+      entry.votes.delete(playerId);
+      if (vote === null) {
+        entry.noAnswer = Math.max(0, entry.noAnswer - 1);
+        continue;
+      }
+      entry.answers = Math.max(0, entry.answers - 1);
+      if (vote.correct) entry.correct = Math.max(0, entry.correct - 1);
+      entry.totalMs = Math.max(0, entry.totalMs - (vote.ms ?? 0));
+      const key = entry.t === 'truefalse' ? String(vote.answer) : vote.answer;
+      if (entry.distribution[key] > 0) entry.distribution[key] -= 1;
+    }
   }
 
   function botsReact(room) {
@@ -519,6 +545,6 @@ export function createEngine(hub) {
 
   return {
     freshStats, configure, setReady, start, again, enrollLatePlayer, submitAnswer, usePowerup, afterRosterChange,
-    next, hostPause, hostResume, skip, end, hostLeft, hostDisconnected, hostReturned, clearPhaseTimer, setPhase,
+    next, hostPause, hostResume, skip, end, hostLeft, hostDisconnected, hostReturned, clearPhaseTimer, setPhase, forgetPlayer,
   };
 }

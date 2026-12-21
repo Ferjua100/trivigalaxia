@@ -41,6 +41,9 @@
 .cof-type__loot li { display: flex; align-items: center; gap: .45rem; font: 700 var(--fs-sm)/1.25 var(--font-body); }
 .cof-type__loot li > svg { flex: none; }
 @media (min-width: 48rem) {
+  /* las tres tarjetas comparten filas (dibujo · acción · «Puede tocar»): los recuadros quedan alineados arriba */
+  .cof-type.panel { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-content: start; }
+  .cof-type__loot { margin-top: 0; align-self: start; }
   .cof-type__top { flex-direction: column; text-align: center; }
   .cof-type__head { align-items: center; }
   .cof-type__art { width: min(62%, 11rem); }

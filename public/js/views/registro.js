@@ -150,7 +150,7 @@ export default async function registro(ctx) {
     const ctrl = checkCtrl = new AbortController();
     ctx.signal.addEventListener('abort', () => ctrl.abort(), { once: true });
     try {
-      const res = await ctx.api.get('/auth/available', { query: { username: v }, signal: ctrl.signal, retries: 0, timeout: 8000 });
+      const res = await ctx.api.get('/auth/available', { query: { username: v }, signal: ctrl.signal, retries: 0, timeout: 8000, silent429: true });   // la pista explica que no se pudo comprobar
       if (ctrl.signal.aborted || state.username !== v) return;
       if (res.available) {
         disponibilidad = { value: v, state: 'ok' };
@@ -241,7 +241,11 @@ export default async function registro(ctx) {
   const fichaNombre = h('span.registro-card__name');
   const fichaMeta = h('span.registro-card__meta');
   function pintarFicha() {
-    fichaAvatar.replaceChildren(avatarEl(state.avatar ?? DEFAULT_EQUIPPED.avatar, { size: null, frame: DEFAULT_EQUIPPED.frame, animated: true }));
+    // hasta que elige, la ficha enseña un hueco con «?» (no un personaje que parezca ya elegido)
+    fichaAvatar.classList.toggle('is-empty', !state.avatar);
+    fichaAvatar.replaceChildren(state.avatar
+      ? avatarEl(state.avatar, { size: null, frame: DEFAULT_EQUIPPED.frame, animated: true })
+      : h('span.registro-card__placeholder', { role: 'img', aria: { label: 'Aún sin personaje: elige uno' } }, '?'));
     fichaNombre.textContent = state.username || 'Tu apodo';
     fichaMeta.replaceChildren(
       Chip({ icon: 'estrella', label: 'Nivel 1', variant: 'accent' }),
@@ -351,7 +355,7 @@ export default async function registro(ctx) {
     creando = true;
     escena.say('¡Preparando tu nave…!', 'think', 0);
     try {
-      const res = await ctx.api.post('/auth/register', { username: state.username, password: state.password, grade: state.grade, avatar: state.avatar });
+      const res = await ctx.api.post('/auth/register', { username: state.username, password: state.password, grade: state.grade, avatar: state.avatar }, { silent429: true });   // cuenta atrás propia
       try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* */ }
       pendingCode.set({ username: res.user.username, code: res.recoveryCode, origin: 'registro', volver });
       rememberNewDay(ctx, res);

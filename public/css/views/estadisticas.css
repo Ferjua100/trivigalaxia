@@ -136,3 +136,14 @@
 
 /* objetivos táctiles de 44 px como mínimo */
 .estad .btn--sm, .estad .link-btn { min-height: var(--tap); }
+
+/* letra grande o de dislexia: las cifras del resumen bajan debajo de Lumi para que el punto fuerte y el repaso se lean
+   enteros, y las etiquetas pueden ocupar dos líneas en vez de cortarse con «…» */
+@media (min-width: 80rem) {
+  html:is(.large-text, .dyslexia) .estad-hero .stage__body { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'lumi bubble' 'lumi insights' 'tiles tiles'; }
+  html:is(.large-text, .dyslexia) .estad-hero__tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+html:is(.large-text, .dyslexia) :is(.estad-insight__label, .estad-insight__name, .estad-hero__tiles .stat__label, .estad-bar__name) { white-space: normal; overflow: visible; overflow-wrap: break-word; }
+html:is(.large-text, .dyslexia) .estad-insight { flex-wrap: wrap; }
+html:is(.large-text, .dyslexia) .estad-insight__text { flex-basis: 8rem; }
+html:is(.large-text, .dyslexia) .estad-bar__head { flex-wrap: wrap; justify-content: flex-start; gap: .2rem .5rem; }

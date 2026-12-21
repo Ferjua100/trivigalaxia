@@ -370,7 +370,7 @@ export default async function coleccion(ctx) {
         h('p.tienda-prev__note', 'Así te quedaría.'));
     const texto = h('div.tienda-detail__lock-text', h('p.tienda-detail__how', it.howTo ?? 'Se consigue jugando.'));
     const barra = (p, etiqueta) => texto.append(ProgressBar({ value: p.target ? p.current / p.target : 0, color: 'accent', size: 'sm', label: etiqueta, animateIn: true, ariaLabel: `Tu progreso: ${etiqueta}` }));
-    const p = it.progress ?? (it.obtain?.type === 'league' ? progresoLiga(it.obtain.value, yo.trophies ?? 0) : null);
+    const p = it.progress ?? (it.obtain?.type === 'league' ? progresoLiga(it.obtain.value, yo.bestTrophies ?? yo.trophies ?? 0) : null);
     if (vende) {
       const m = MONEDA[it.price.currency] ?? MONEDA.coins;
       const tengo = yo[m.clave] ?? 0;

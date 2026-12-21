@@ -8,6 +8,7 @@
 //   gameDayOf(iso)                                  día de juego (Madrid) de una fecha ISO
 //   fmtDate(iso, { time })                          «20 de diciembre de 2026» / «20 dic, 17:30»
 //   downloadJson(nombre, datos)                     descarga un archivo .json generado aquí
+//   pinResetPending(user, at) · markPinResetSeen(user, at) · fmtWhen(iso)   aviso de «PIN cambiado con el código»
 
 import { h, fx } from '/js/core/dom.js';
 import { Button, EmptyState, Panel, Skeleton, SkeletonRows } from '/js/ui/index.js';
@@ -82,3 +83,24 @@ export function downloadJson(filename, data) {
 }
 
 export const gradeName = (g) => (Number(g) >= 1 && Number(g) <= 6 ? `${g}.º de primaria` : 'Curso sin indicar');
+
+/** «21 de diciembre de 2026, a las 10:32». */
+export function fmtWhen(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${fmtDate(iso)}, a las ${d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`;
+}
+
+// Aviso «el PIN se cambió con el código de recuperación» (GET /adults/status → pinResetAt, docs/API.md §17.1).
+// Como el niño vio ese código al registrarse, se avisa en la entrada hasta que, en este navegador, se crea un código
+// de recuperación nuevo después de ese cambio (entonces el anterior ya no vale y el aviso deja de tener sentido).
+const RESET_SEEN_KEY = 'tg.adultos.pinResetVisto';
+const resetKey = (user) => `${RESET_SEEN_KEY}:${String(user ?? '').toLocaleLowerCase('es')}`;
+export function pinResetPending(user, at) {
+  if (!at) return false;
+  try { return localStorage.getItem(resetKey(user)) !== at; } catch { return true; }
+}
+export function markPinResetSeen(user, at) {
+  if (!at) return;
+  try { localStorage.setItem(resetKey(user), at); } catch { /* almacenamiento no disponible */ }
+}

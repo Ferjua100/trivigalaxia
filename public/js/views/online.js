@@ -124,7 +124,9 @@ export default async function online(ctx) {
   }
 
   /* ---------- banda «Volver a tu sala» ---------- */
+  let bandKind = null;          // qué enseña la banda: 'room' | 'queue' | null
   function paintBand(room, inQueue) {
+    bandKind = room ? 'room' : inQueue ? 'queue' : null;
     if (!room && !inQueue) { band.hidden = true; return; }
     let text, sub, to, label = 'Volver';
     if (room) {
@@ -135,12 +137,18 @@ export default async function online(ctx) {
         sub = playing ? 'Vuelve antes de que se acabe.' : room.phase === 'finished' ? 'Mira cómo ha quedado.' : 'Te están esperando.';
         to = ['/sala/:code', { params: { code: room.code } }]; label = 'Volver a tu sala';
       }
-    } else { text = 'Estabas buscando rivales'; sub = 'La búsqueda sigue abierta en otra ventana.'; to = ['/online/cola', {}]; label = 'Volver a la cola'; }
+    } else { text = 'Estabas buscando rivales'; sub = 'La búsqueda sigue abierta en otra ventana o en otro dispositivo.'; to = ['/online/cola', {}]; label = 'Volver a la cola'; }
     mount(band, h('span.online-band__icon', icon(room ? MODE_ICON[room.mode] ?? 'sala' : 'online', { size: null })), h('div.online-band__text', h('strong', text), h('span', sub)),
       Button({ label, icon: 'jugar', size: 'sm', variant: 'success', dataset: { act: 'volver-sala' }, onClick: () => ctx.navigate(to[0], to[1]) }));
     const was = band.hidden;
     band.hidden = false;
     if (was) fx.slideUp?.(band);
+  }
+
+  // Al salir de la cola con «atrás» el `queue_leave` puede llegar al servidor después de este GET /api/online, que aún
+  // dice inQueue. Un session_get por el mismo WebSocket sale DESPUÉS del queue_leave, así que su respuesta ya es la buena.
+  function confirmQueue() {
+    rc.connect().then(() => rc.sessionGet()).then((s) => { if (data) paintBand(s.room && s.room.role ? s.room : null, !!s.queue); }).catch(() => {});
   }
 
   /* ---------- amigos conectados ---------- */
@@ -223,6 +231,7 @@ export default async function online(ctx) {
       paintHero();
       paintModes();
       paintBand(data.room, data.inQueue);
+      if (data.inQueue && !data.room) confirmQueue();
       paintFriends();
       retar();
     } catch (e) {
@@ -238,6 +247,7 @@ export default async function online(ctx) {
   rc.connect().then(() => rc.presenceGet()).catch(() => {});
   ctx.onCleanup(rc.on('presence', paintFriends));
   ctx.onCleanup(rc.on('session', (s) => { if (data) paintBand(s.room && s.room.role ? s.room : null, !!s.queue); }));
+  ctx.onCleanup(rc.on('queue', (m) => { if (data && m.status !== 'waiting' && bandKind === 'queue') paintBand(null, false); }));
   ctx.onCleanup(rc.on('permission', () => load()));
   ctx.onCleanup(rc.on('friends_update', () => loadFriends()));
   // una batalla que dejaste a medias entra en el historial cuando termina: repaso tranquilo cada 20 s y al volver a la pestaña

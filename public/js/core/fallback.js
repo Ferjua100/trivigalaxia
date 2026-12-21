@@ -2,6 +2,7 @@
 // Usan a Lumi (la mascota) si el arte está disponible; si no, un planeta de marcador.
 
 import { h } from './dom.js';
+import { ws } from './ws.js';
 import { loadArt, safeArt } from './art.js';
 import { session } from './session.js';
 import { Button } from '../ui/button.js';
@@ -37,11 +38,12 @@ export async function placeholderView(ctx) {
     kicker: 'Pantalla en construcción',
     title: ctx.route.title ?? 'Próximamente',
     text: 'Lumi todavía está montando esta parte de la galaxia. ¡Vuelve muy pronto!',
-    extra: h('p.fallback__path', h('code', `#${ctx.path}`), ' → ', h('code', `/js/views/${ctx.route.name}.js`)),
+    // la ruta del archivo y el enlace al kit solo tienen sentido para quien desarrolla, nunca para un niño
+    extra: session.isDev ? h('p.fallback__path', h('code', `#${ctx.path}`), ' → ', h('code', `/js/views/${ctx.route.name}.js`)) : null,
     actions: [
       Button({ label: 'Volver', icon: 'back', variant: 'secondary', sound: 'back', onClick: () => ctx.back(home()) }),
-      Button({ label: 'Kit de componentes', variant: 'ghost', onClick: () => ctx.navigate('/dev/kit') }),
-    ],
+      session.isDev ? Button({ label: 'Kit de componentes', variant: 'ghost', onClick: () => ctx.navigate('/dev/kit') }) : null,
+    ].filter(Boolean),
   });
   return { el, destroy: m.destroy };
 }
@@ -51,7 +53,7 @@ export async function notFoundView(ctx) {
   const m = await mascot('surprised');
   const el = scene({
     art: m.el,
-    kicker: 'Error 404 · Planeta no encontrado',
+    kicker: 'Planeta no encontrado',
     title: '¡Ups! Aquí solo hay polvo de estrellas',
     text: 'Esta ruta se ha perdido por el espacio. Vamos a llevarte de vuelta a un lugar conocido.',
     actions: [
@@ -65,17 +67,38 @@ export async function notFoundView(ctx) {
 /** La vista falló al cargarse o al pintarse. */
 export async function errorView(error, ctx) {
   const m = await mascot('sad-soft', 170);
-  const offline = !navigator.onLine || error?.isNetwork;
+  const offline = !navigator.onLine || !!error?.isNetwork;
+  const retry = () => ctx.navigate(ctx.path, { force: true, replace: true, query: ctx.query, transition: 'fade' });
   const el = scene({
     art: m.el,
     kicker: offline ? 'Sin conexión' : 'Algo ha fallado',
     title: offline ? 'No llegamos a la nave nodriza' : 'Esta pantalla se ha mareado',
-    text: offline ? 'Comprueba la conexión a Internet y vuelve a intentarlo.' : 'No es culpa tuya. Prueba otra vez y, si sigue igual, avisa a una persona adulta.',
-    extra: error?.message ? Panel({ variant: 'sunk', pad: 'sm', class: 'fallback__detail' }, h('code', String(error.code ? `${error.code}: ` : '') + String(error.message).slice(0, 240))) : null,
+    text: offline ? 'Comprueba la conexión a Internet. En cuanto vuelva, lo intentamos otra vez solos.' : 'No es culpa tuya. Prueba otra vez y, si sigue igual, avisa a una persona adulta.',
+    extra: !offline && error?.message ? Panel({ variant: 'sunk', pad: 'sm', class: 'fallback__detail' }, h('code', String(error.code ? `${error.code}: ` : '') + String(error.message).slice(0, 240))) : null,
     actions: [
-      Button({ label: 'Reintentar', icon: 'recargar', onClick: () => ctx.navigate(ctx.path, { force: true, replace: true, query: ctx.query }) }),
+      Button({ label: 'Reintentar', icon: 'recargar', attrs: { 'data-autofocus': '' }, onClick: retry }),
       Button({ label: 'Ir al inicio', variant: 'ghost', onClick: () => ctx.navigate(home(), { replace: true }) }),
     ],
   });
+  if (offline) {
+    // reintento automático: al volver la red (evento del navegador, del cliente de la API o del WebSocket), al
+    // volver a la pestaña y con un sondeo cada vez más espaciado (3 s → 15 s) al servidor
+    let busy = false, gap = 3000, timer = 0;
+    const probe = async () => {
+      if (busy || ctx.signal.aborted) return;
+      busy = true;
+      try {
+        const res = await fetch('/healthz', { cache: 'no-store', signal: ctx.signal });
+        if (res.ok) { retry(); return; }
+      } catch { /* sigue sin conexión */ } finally { busy = false; }
+      if (!ctx.signal.aborted) { gap = Math.min(15000, Math.round(gap * 1.6)); clearTimeout(timer); timer = setTimeout(probe, gap); }
+    };
+    timer = setTimeout(probe, gap);
+    ctx.onCleanup(() => clearTimeout(timer));
+    ctx.on(window, 'online', probe);
+    ctx.on(window, 'tg:online', probe);
+    ctx.on(document, 'visibilitychange', () => { if (!document.hidden) probe(); });
+    ctx.onCleanup(ws.onStatus((st) => { if (st === 'open') probe(); }));
+  }
   return { el, destroy: m.destroy };
 }

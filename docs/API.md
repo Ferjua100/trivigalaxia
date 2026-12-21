@@ -69,7 +69,8 @@ Lo mínimo para montar cada pantalla. Todas las llamadas son `fetch` al mismo or
 
 ### A. Arranque
 
-1. `GET /api/me`. Si responde `401` → pantalla de entrada. Si responde `200` → pantalla principal.
+1. `GET /api/me` (o `GET /api/me?optional=1`). Si responde `401` (o `200` con `user: null`) →
+   pantalla de entrada. Si responde `200` con `user` → pantalla principal.
 2. Si `newDay` no es `null` (solo la primera petición de cada día), anima la racha
    (`newDay.streak`, `shieldUsed`, `streakLost`) y lo que traiga `newDay.rewards`.
 3. Con sesión, abre **un** WebSocket a `/ws` y déjalo abierto toda la visita: por él llegan las
@@ -316,10 +317,16 @@ actualizados** (incluye lo de `levelUps`), para refrescar el marcador sin otra p
 Sin autenticación. Para el balanceador o el contenedor.
 
 ```json
-{"ok":true,"name":"trivigalaxia","uptimeSeconds":1,"packs":22,"time":"2026-12-20T15:30:12.286Z"}
+{"ok":true,"name":"trivigalaxia","uptimeSeconds":1,"packs":22,"time":"2026-12-20T15:30:12.286Z",
+ "privacy":{"controller":"CEIP Las Acacias","contact":"privacidad@acacias.example"}}
 ```
 
 `packs` = planetas cargados correctamente.
+
+`privacy`: responsable de los datos y contacto de privacidad, tal como los configura quien aloja el
+juego (variables `PRIVACY_CONTROLLER` y `PRIVACY_CONTACT`). Texto en una línea de hasta 200
+caracteres; cada uno vale `null` si no está configurado. La página de privacidad del cliente los
+enseña («Responsable de los datos: … Contacto: …»); si faltan, enseña una frase neutra.
 
 ---
 
@@ -327,7 +334,9 @@ Sin autenticación. Para el balanceador o el contenedor.
 
 <!-- área: base -->
 
-Apodo: 3–16 caracteres, letras (con tildes y ñ), números y `_`; sin palabras malsonantes; único sin
+Apodo: 3–16 caracteres, letras (con tildes y ñ), números y `_`; sin palabras malsonantes ni burlas
+(el filtro de nombres es más estricto que el de los textos: lee disfraces como «Kbron» o «Kulo» y veta
+insultos de patio como «gordo», «asqueroso» o «pringado», también pegados a un nombre); único sin
 distinguir mayúsculas ni tildes. Contraseña: 6–64 caracteres. Sin correo electrónico. Los apodos de
 `ADMIN_USERS` (§18) que todavía no tienen cuenta están reservados: salen como `taken` y el registro da `409`.
 
@@ -448,11 +457,18 @@ desde todas las IP juntas; 30 intentos/h por IP; acertar pone a cero los de esa 
 
 <!-- área: base -->
 
-Todas requieren sesión (`401 unauthorized` si no).
+Todas requieren sesión (`401 unauthorized` si no), salvo `GET /api/me?optional=1`.
 
 ### `GET /api/me`
 
 Todo lo que necesita la pantalla principal, en una llamada.
+
+**`?optional=1`** (o `?optional=true`): sesión opcional, para que un invitado no deje un 401 en la
+consola al arrancar. Con sesión válida la respuesta es exactamente la de abajo. Sin cookie de sesión
+(o con una caducada o no válida) responde `200` con
+`{"user":null,"notices":{},"newDay":null,"day":"…","week":"…","nextDayInMs":…,"serverTime":"…"}`.
+Sin el parámetro (o con otro valor) todo sigue igual: `401 unauthorized`. Solo afecta a este
+`GET`; el resto de `/api/me/*` exige sesión siempre.
 
 ```json
 {"user":{"id":1,"username":"Luna_7","grade":3,"coins":150,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0,"bestTrophies":0,"league":"bronce","equipped":{"avatar":"michi","frame":"basico","theme":"galaxia","title":"novato"},"streak":{"current":1,"best":1,"lastDay":"2026-12-20","shieldAvailable":true},"stars":0,"ownedPacks":["mates","lengua","naturaleza","cultura"],"powerups":{"fifty":2,"freeze":2,"double":0,"shield":1,"skip":0},"settings":{"sound":true,"music":true,"sfxVolume":80,"musicVolume":50,"voice":false,"reduceMotion":false,"dyslexiaFont":false,"highContrast":false,"largeText":false,"difficulty":"auto","lastMode":null,"lastPacks":[]},"flags":{},"permissions":{"online":"all","hasAdultPin":false,"breakMinutes":45},"isAdmin":false,"createdAt":"2026-12-20T17:27:34.245Z"},
@@ -1280,12 +1296,15 @@ abandona, no se puede repetir ese día.
 ### `GET /api/games/current`
 
 Partida en curso, con el mismo formato que al crear, para reanudar tras recargar la página. En
-fase `feedback` trae además el último `result` (en las demás, `result: null`). Consultarla no
-reinicia ningún reloj (`remainingMs` sigue bajando).
+fase `feedback` trae además el último `result` y `lastQuestion`, la pregunta ya corregida tal como
+se mostró (`number`, `id`, `packId`, `d`, `t`, `q` y `options` en el mismo orden), para repintar la
+corrección entera aunque se reanude desde otro dispositivo; en las demás fases los dos son `null`.
+Consultarla no reinicia ningún reloj (`remainingMs` sigue bajando).
 
 ```json
 {"game":{"id":"g_ef94e7b0943c2b0170","mode":"classic","phase":"feedback","packIds":["mates","lengua"],"difficulty":"auto","currentDifficulty":2,"answered":1,"total":10,"correct":1,"wrong":0,"score":225,"streak":1,"maxStreak":1,"lives":null,"maxLives":null,"clock":null,"powerups":{"allowed":true,"used":[],"remainingInGame":3,"usedOnQuestion":false,"inventory":{"fifty":2,"freeze":2,"double":0,"shield":1,"skip":0}},"adventure":null,"trial":false,"dailyDay":null,"canFinish":false,"startedAt":"2026-12-20T16:09:11.203Z","expiresInMs":899994},
  "question":null,"finished":false,
+ "lastQuestion":{"number":1,"id":"mates-2-017","packId":"mates","d":2,"t":"multiple","q":"Un libro tiene 120 páginas y ya has leído 45. ¿Cuántas páginas te faltan?","options":["85","75","65","165"]},
  "result":{"seq":1,"number":1,"questionId":"mates-2-017","answer":1,"correct":true,"timedOut":false,"retry":false,"correctAnswer":1,"explanation":"120 − 45 = 75. Truco: de 45 a 50 van 5, y de 50 a 120 van 70. En total, 75.","points":225,"ms":8,"streak":1,"lifeLost":false,"clockDeltaMs":null,"difficultyChange":0,"secondChance":false,"clearedFromReview":false},
  "serverTime":"2026-12-20T16:09:11.221Z"}
 ```
@@ -1293,7 +1312,7 @@ reinicia ningún reloj (`remainingMs` sigue bajando).
 Sin partida (no es un error):
 
 ```json
-{"game":null,"question":null,"finished":false,"result":null,"serverTime":"2026-12-20T16:09:11.175Z"}
+{"game":null,"question":null,"finished":false,"result":null,"lastQuestion":null,"serverTime":"2026-12-20T16:09:11.175Z"}
 ```
 
 Si al reanudar `question.remainingMs` es `0`, el tiempo ya se agotó: envía `answer: null`.
@@ -1334,6 +1353,7 @@ Respuesta `200` normal (fase `feedback`; en `game` ya está el marcador actualiz
 ```json
 {"game":{"id":"g_ef94e7b0943c2b0170","mode":"classic","phase":"feedback","packIds":["mates","lengua"],"difficulty":"auto","currentDifficulty":2,"answered":1,"total":10,"correct":1,"wrong":0,"score":225,"streak":1,"maxStreak":1,"lives":null,"maxLives":null,"clock":null,"powerups":{"allowed":true,"used":[],"remainingInGame":3,"usedOnQuestion":false,"inventory":{"fifty":2,"freeze":2,"double":0,"shield":1,"skip":0}},"adventure":null,"trial":false,"dailyDay":null,"canFinish":false,"startedAt":"2026-12-20T16:09:11.203Z","expiresInMs":899999},
  "question":null,"finished":false,
+ "lastQuestion":{"number":1,"id":"mates-2-017","packId":"mates","d":2,"t":"multiple","q":"Un libro tiene 120 páginas y ya has leído 45. ¿Cuántas páginas te faltan?","options":["85","75","65","165"]},
  "result":{"seq":1,"number":1,"questionId":"mates-2-017","answer":1,"correct":true,"timedOut":false,"retry":false,"correctAnswer":1,"explanation":"120 − 45 = 75. Truco: de 45 a 50 van 5, y de 50 a 120 van 70. En total, 75.","points":225,"ms":8,"streak":1,"lifeLost":false,"clockDeltaMs":null,"difficultyChange":0,"secondChance":false,"clearedFromReview":false},
  "serverTime":"2026-12-20T16:09:11.216Z"}
 ```
@@ -2084,6 +2104,8 @@ Perfil público (el que aparece en todas las listas): `{ id, username, level, eq
 
 Busca jugadores cuyo apodo **empieza** por `q` (mínimo 2 caracteres, sin distinguir mayúsculas).
 Hasta 10 resultados, primero la coincidencia exacta y los apodos más cortos; nunca sale uno mismo.
+Tampoco salen quienes me han bloqueado ni quienes tienen el juego online apagado por sus padres
+(`permissions.online: "off"`), salvo que ya tenga relación con ellos (amigos o solicitud).
 Límite: 40 búsquedas por minuto.
 
 ```json
@@ -2214,8 +2236,22 @@ Requiere sesión.
 
 ### `GET /api/profile/:username`
 
-Lo que cualquier jugador puede ver de otro (o de sí mismo). Nunca incluye monedas, gemas, curso,
+Lo que un jugador puede ver de otro (o de sí mismo). Nunca incluye monedas, gemas, curso,
 ajustes ni nada privado. El apodo no distingue mayúsculas.
+
+**Amigos y desconocidos.** Lo más personal solo lo ven **sus amigos y él mismo** (`relation`
+`"friend"` o `"self"`): `memberSince`, `streak`, `stats`, `friends` y `online`. Para cualquier otro
+(`"none"`, y también `"incoming"`/`"outgoing"` mientras la solicitud está pendiente) esos cinco
+campos llegan a `null`; el resto (apodo, avatar y lo equipado, nivel, liga y trofeos, estrellas,
+planetas y logros) lo ve cualquiera.
+
+```json
+{"profile":{"id":7,"username":"LuisCometa","level":3,"equipped":{…},"trophies":160,"league":"bronce","bestTrophies":260,"bestLeague":"plata",
+  "memberSince":null,"stars":0,"packsOwned":4,"packsTotal":22,"streak":null,"achievements":{…},"stats":null,
+  "relation":"none","friends":null,"online":null}}
+```
+
+Visto por un amigo:
 
 ```json
 {"profile":{"id":6,"username":"Orionmkgh","level":1,"equipped":{"avatar":"bolt","frame":"basico","theme":"galaxia","title":"novato"},"trophies":0,"league":"bronce",
@@ -2230,14 +2266,14 @@ ajustes ni nada privado. El apodo no distingue mayúsculas.
 |---|---|
 | `id`, `username`, `level`, `equipped`, `trophies`, `league` | perfil público |
 | `bestTrophies`, `bestLeague` | máximo histórico de trofeos y su liga |
-| `memberSince` | mes de alta (`"YYYY-MM"`) |
+| `memberSince` | mes de alta (`"YYYY-MM"`); `null` si no es amigo |
 | `stars` | estrellas de Campaña |
 | `packsOwned` / `packsTotal` | planetas que tiene / que existen |
-| `streak` | racha de días actual y la mejor |
+| `streak` | racha de días actual y la mejor; `null` si no es amigo |
 | `achievements` | `unlocked`/`total` y `featured`: hasta 6 logros destacados (los de mayor nivel y más recientes) con `id`, `name`, `icon`, `tier`, `tierName`, `maxTier` |
-| `stats` | resumen: partidas, respuestas, aciertos, `accuracy` (% entero), mejor combo, partidas perfectas, batallas online jugadas y ganadas |
+| `stats` | resumen: partidas, respuestas, aciertos, `accuracy` (% entero), mejor combo, partidas perfectas, batallas online jugadas y ganadas; `null` si no es amigo |
 | `relation` | `"self"`, `"friend"`, `"incoming"` (me ha enviado solicitud), `"outgoing"` (se la he enviado yo) o `"none"` |
-| `friends` | cuántos amigos tiene |
+| `friends` | cuántos amigos tiene; `null` si no es amigo |
 | `online` | `true`/`false` solo si es amigo mío o soy yo; `null` para los demás (no se enseña) |
 
 Errores: `404 not_found` si no existe ese apodo; `400 validation` si es más largo que un apodo.
@@ -2541,15 +2577,37 @@ El CSV no guarda nombre, descripción ni aspecto del paquete: solo las preguntas
 
 ### `POST /api/custom-packs/import`
 
-Crea un paquete **nuevo** a partir de un JSON exportado (para pasar un paquete de una cuenta a otra o
-compartirlo entre profes). Cuerpo: `{ "data": <objeto o texto del archivo exportado>, "onlyValid": false }`,
-o el archivo tal cual como `text/plain` (`?onlyValid=1`). Hace falta `name`; el resto del aspecto es opcional.
+Crea un paquete **nuevo** a partir de un archivo: un JSON exportado (para pasar un paquete de una cuenta
+a otra o compartirlo entre profes) o un CSV de preguntas. Dos formas de enviarlo, como en `/:id/import`:
+
+1. **JSON normal**: `{ "format": "json"|"csv", "data": <objeto o texto del archivo>, "onlyValid": false, "dryRun": false, "name": "...", "description": "...", "emoji": "...", "colors": [...], "style": "..." }`.
+2. **Archivo tal cual** (`text/plain` o `text/csv`) con las opciones en la URL:
+   `POST /api/custom-packs/import?format=csv&name=R%C3%ADos&onlyValid=1&dryRun=0` (`colors` separados por
+   comas). Sin `format`, un `text/csv` se lee como CSV y lo demás como JSON.
+
+| Campo | Valores | Qué hace |
+|---|---|---|
+| `format` | `json` (por defecto), `csv` | formato del archivo |
+| `onlyValid` | `false` (por defecto), `true` | importar las preguntas correctas aunque otras fallen |
+| `dryRun` | `false` (por defecto), `true` | solo comprobar: devuelve el informe **sin crear el paquete** (`pack: null`) |
+| `name`, `description`, `emoji`, `colors`, `style` | como en `POST /api/custom-packs` | datos del paquete |
+
+Hace falta `name`: en un JSON exportado viene dentro del archivo (si se envía aparte, el de fuera manda,
+p. ej. para importarlo con otro nombre); un CSV no lo guarda, así que va en el cuerpo o en la URL. El resto
+del aspecto es opcional. Un JSON exportado puede no tener preguntas (se crea el paquete vacío); un CSV no.
 
 ```json
 {"imported":7,"total":7,"valid":7,"invalid":0,"errors":[],"dryRun":false,"pack":{"id":2,"packId":"custom:2","name":"Los ríos de mi pueblo","description":"Repaso de los ríos de España.","emoji":"🌊","colors":["#2E86DE","#0B3D91","#F9CA24"],"style":"continents","questionCount":7,"questionCounts":{"1":3,"2":3,"3":1},"playable":true,"createdAt":"2026-12-20T16:51:29.868Z","updatedAt":"2026-12-20T16:51:29.869Z"}}
 ```
 
-Errores: los de crear un paquete y los de importar. Si algo falla no se crea nada.
+Con `"dryRun": true` (mismo informe, nada guardado):
+
+```json
+{"imported":0,"total":2,"valid":1,"invalid":1,"errors":[{"row":2,"field":"q","message":"«pregunta» tiene alguna palabra que no vale aquí. ¡Cámbiala por otra!"}],"dryRun":true,"pack":null}
+```
+
+Errores: los de crear un paquete (incluido `409 conflict` `max_packs`, también en el simulacro) y los de
+importar. Si algo falla no se crea nada.
 
 ## 17. Zona de adultos (`/api/adults`)
 
@@ -2610,15 +2668,19 @@ recuperación nuevo» (`POST /recovery-code`, que invalida el anterior). Tambié
 
 #### `POST /api/adults/gate`
 
-Pide la operación de la puerta parental: una multiplicación de un número de dos cifras por uno de una
-cifra. Sin cuerpo. Solo hay una operación viva por jugador (pedir otra anula la anterior), caduca a los
-**2 minutos** y admite **3 intentos**. Límite: 30 cada 10 minutos.
+Pide la operación de la puerta parental: una multiplicación de un número de **tres cifras por uno de
+dos**, sin ceros ni unos en las decenas y las unidades ni divisores como 33 o 77 (nada que un niño de
+primaria resuelva de cabeza). El resultado tiene como mucho 5 cifras. Sin cuerpo. Solo hay una operación
+viva por jugador (pedir otra anula la anterior), caduca a los **2 minutos** y admite **3 intentos**. Se
+pueden pedir **5 operaciones cada 10 minutos** (la sexta da `429 gate_blocked` hasta que pase la ventana;
+acertar reinicia la cuenta): así «Otra operación» no sirve para ir cambiando hasta dar con una fácil.
+Límite general de la ruta: 30 cada 10 minutos.
 
 ```json
-{"challengeId":"b8a06d89-2321-455e-9e25-7da64d0e2fa8","a":53,"b":8,"question":"53 × 8","attempts":3,"expiresInSeconds":120}
+{"challengeId":"b8a06d89-2321-455e-9e25-7da64d0e2fa8","a":347,"b":68,"question":"347 × 68","attempts":3,"expiresInSeconds":120}
 ```
 
-El cliente puede pintar `question` tal cual («¿Cuánto es 53 × 8?»). El resultado no viaja nunca al
+El cliente puede pintar `question` tal cual («¿Cuánto es 347 × 68?»). El resultado no viaja nunca al
 cliente. Si la puerta está bloqueada por fallos responde `429 rate_limited` (`gate_blocked`, ver abajo).
 
 #### `POST /api/adults/gate/answer`
@@ -2644,7 +2706,7 @@ Errores (reales):
 |---|---|---|
 | 400 | `validation` | `details.reason: "wrong_answer"` con `attemptsLeft`; al llegar a 0 la operación se anula y hay que pedir otra |
 | 409 | `conflict` | `details.reason: "gate_expired"`: operación caducada, ya usada, agotada o inexistente → pedir otra |
-| 429 | `rate_limited` | `details.reason: "gate_blocked"`: 6 fallos en 10 minutos bloquean la puerta 5 minutos (`retryAfterSeconds` y cabecera `Retry-After`); también lo devuelve `POST /gate` mientras dura |
+| 429 | `rate_limited` | `details.reason: "gate_blocked"`: 6 fallos en 10 minutos bloquean la puerta 5 minutos (`retryAfterSeconds` y cabecera `Retry-After`); también lo devuelve `POST /gate` mientras dura, y cuando ya se han pedido 5 operaciones en 10 minutos |
 
 #### `POST /api/adults/pin`
 
@@ -2754,8 +2816,8 @@ Errores (reales):
 {"error":{"code":"validation","message":"«permiso de juego online» no es una opción válida.","details":{"field":"onlinePermission"}}}
 ```
 
-Esta ruta solo guarda el ajuste (no se avisa por WebSocket): vale para lo que el jugador haga a partir
-de entonces y el cliente lo ve en `user.permissions` al volver a pedir `GET /api/me`.
+`breakMinutes`, en cambio, solo se guarda (no se avisa por WebSocket): vale a partir de entonces y el
+cliente lo ve en `user.permissions` al volver a pedir `GET /api/me`.
 
 #### `POST /api/adults/pin/change`
 
@@ -3450,7 +3512,8 @@ Los alumnos entran con el código. Con cuenta: `{"t":"room_join","code":"…"}`.
 ```
 
 - `name`: 2-16 caracteres, solo letras del alfabeto latino (con tildes, `ñ`, `ç`, `ü`...), números y
-  espacios, sin palabras malsonantes (`bad_name`; también con letras cirílicas, griegas o de otros alfabetos)
+  espacios, sin palabras malsonantes ni burlas (`bad_name`; el mismo filtro estricto de los apodos, §2, y
+  también con letras cirílicas, griegas o de otros alfabetos)
   y único en la sala sin distinguir mayúsculas ni tildes (`name_taken`). Si un invitado lleva el
   apodo de una cuenta y esa cuenta entra después, se renombra **al invitado** (`"Lucía (2)"`) y la
   cuenta conserva su apodo.
@@ -3651,6 +3714,7 @@ Formato de §20.1. `message` está en español para niños: se puede mostrar tal
 {"t":"error","code":"name_taken","message":"Ya hay alguien con ese nombre en la sala. Añade una inicial o un número.","re":"room_join","details":{"field":"name"}}
 {"t":"error","code":"banned","message":"El anfitrión te ha sacado de esta sala.","re":"room_join"}
 {"t":"error","code":"room_not_found","message":"No hay ninguna sala con ese código. Revisa que esté bien escrito.","re":"room_join"}
+{"t":"error","code":"game_in_progress","message":"Ya saliste de esa batalla.","re":"room_join","details":{"mode":"quick"}}
 {"t":"error","code":"not_host","message":"Solo el anfitrión puede hacer eso.","re":"host_next"}
 {"t":"error","code":"not_player","message":"El profesor no juega: solo dirige la partida.","re":"room_ready"}
 ```
@@ -3660,7 +3724,7 @@ Formato de §20.1. `message` está en español para niños: se puede mostrar tal
 | `not_in_room` | el mensaje necesita un asiento y esta conexión no lo tiene (o lo lleva otra pestaña) |
 | `room_not_found` | no hay sala con ese código (o es una batalla rápida) |
 | `room_full` | sala llena (8 en privada, 40 en clase, 4 en batalla) |
-| `game_in_progress` | la sala privada ya ha empezado; o intentas volver a una batalla que abandonaste |
+| `game_in_progress` | la sala privada ya ha empezado; o intentas volver a una batalla rápida que abandonaste (entonces con `details.mode: "quick"`) |
 | `already_in_room` | ya estás en una partida en marcha (`details.code`); o el amigo invitado ya está en tu sala |
 | `banned` | el anfitrión te expulsó de esa sala (en clase, también un invitado con el nombre del expulsado) |
 | `room_locked` | el anfitrión ha cerrado la sala a gente nueva (`host_lock`) y no tenías sitio en ella |
@@ -3746,7 +3810,10 @@ Límite: 60 por minuto e IP.
 {"error":{"code":"not_found","message":"No hay ninguna sala con ese código. Revisa que esté bien escrito."}}
 ```
 
-`joinable: false` lleva `reason`: `full`, `in_progress` (sala privada ya empezada) o `finished`.
+`joinable: false` lleva `reason`: `full`, `in_progress` (sala privada ya empezada), `finished` o
+`locked` (el anfitrión ha cerrado la entrada con `host_lock`). La respuesta es la misma para todos:
+quien ya tenía sitio en la sala puede volver igualmente (por WebSocket con su identidad, o el
+invitado que la perdió, escribiendo su mismo nombre), así que conviene comprobarlo antes de rendirse.
 `guestsAllowed` solo es `true` en el modo clase. Las batallas rápidas no se pueden consultar (404).
 Errores: `validation` (400) si el código no tiene el formato, `not_found` (404), `rate_limited` (429).
 
@@ -3833,6 +3900,11 @@ título de sus clases y las partidas de clase en las que no jugó nadie con cuen
   `{ "true", "false" }`), `avgMs`, `skipped` (saltada con `host_skip` o cortada por `host_end`; no puntúa).
 - `summary`: `players`, `questions` (jugadas), `avgCorrectPct`, `avgScore`. `teams`: `null` o la
   clasificación por equipos.
+- Alumnos que **se van** en plena partida siguen en el informe con `left: true` y sus respuestas.
+  Un alumno **sacado** por el profesor (`room_kick`) desaparece del todo: no sale en `players[]` y
+  sus respuestas se descuentan de `answers`, `correct`, `noAnswer`, `distribution` y `avgMs` de las
+  preguntas ya corregidas. Así, en cada pregunta, `answers + noAnswer` = alumnos del informe que la
+  jugaron.
 
 **`GET /api/class-reports/:id/csv?section=all|students|questions`**: descarga
 (`Content-Type: text/csv; charset=utf-8`, `Content-Disposition: attachment; filename="informe-clase-<código>-<id>.csv"`).

@@ -292,7 +292,7 @@ export function createHub(ctx) {
     hub.releaseSeat(conn.key, room);
 
     let member = hub.seats.get(conn.key)?.member ?? [...room.players.values()].find((player) => player.key === conn.key) ?? null;
-    if (member?.left && room.mode === 'quick') throw rtError('game_in_progress', 'Ya saliste de esa batalla.', 409);
+    if (member?.left && room.mode === 'quick') throw rtError('game_in_progress', 'Ya saliste de esa batalla.', 409, { mode: 'quick' });
     if (!member) {
       assertJoinable(room, conn);
       const guestName = conn.isGuest ? parseGuestName(name) : null;
@@ -384,6 +384,8 @@ export function createHub(ctx) {
       hub.seats.delete(member.key);
       if (room.mode === 'quick') hub.results.penalizeLeaver(room, member);
     } else {
+      // Expulsado en plena partida: fuera de la clasificación y, con él, sus respuestas del informe.
+      if (isPlaying(room) && reason === 'kicked') hub.engine.forgetPlayer(room, member.id);
       dropPlayer(room, member);
     }
     return afterDeparture(room);
@@ -557,7 +559,12 @@ export function createHub(ctx) {
     if (!room || room.mode === 'quick') return null;
     const max = ONLINE_MODES[room.mode].maxPlayers;
     const count = activePlayers(room).length;
-    const reason = room.phase === 'finished' ? 'finished' : room.mode === 'private' && room.phase !== 'lobby' ? 'in_progress' : count >= max ? 'full' : null;
+    // 'locked': el anfitrión ha cerrado la entrada. Quien ya tenía sitio puede volver igualmente (por WebSocket,
+    // con su identidad; o el invitado sin ella, con su mismo nombre): el cliente lo comprueba antes de rendirse.
+    const reason = room.phase === 'finished' ? 'finished'
+      : room.mode === 'private' && room.phase !== 'lobby' ? 'in_progress'
+        : room.locked ? 'locked'
+          : count >= max ? 'full' : null;
     return {
       code: room.code, mode: room.mode, phase: room.phase, title: room.config.title,
       hostName: room.host?.name ?? hostPlayer(room)?.name ?? null,

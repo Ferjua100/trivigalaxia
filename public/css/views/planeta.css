@@ -137,9 +137,16 @@
   .pl-hero .stage__body { min-height: 10rem; gap: .4rem; }
   .pl-hero__desc { font-size: var(--fs-sm); }
   .pl-level, .pl-level__cols, .pl-level__info, .pl-level__go { gap: .55rem; }
-  .pl__launch .btn--play { --btn-h: 4rem; }
-  .pl-req__row { min-height: 1.9rem; }
-  .pl-level .jgc-diff__info { padding-block: .4rem; }
+  .pl__launch .btn--play { --btn-h: 3.7rem; --btn-fs: var(--fs-xl); }
+  .pl-req__row { min-height: 1.75rem; }
+  .pl-level .jgc-diff__info { padding-block: .35rem; }
+  .pl-level .jgc-diff__text { font-size: var(--fs-xs); }
+  .pl__launch .btn--play .btn__icon { font-size: 1.05em; }
+  .pl__launch .btn--play .btn__sub { font-size: .52em; }
+  /* el lateral entero, con «¡Jugar!», su contorno y su sombra, cabe sin scroll y con margen abajo */
+  .pl__side { gap: .55rem; padding-bottom: .9rem; }
+  .pl-level, .pl-level__cols, .pl-level__info, .pl-level__go { gap: .45rem; }
+  .pl-level__boss { width: 4.2rem; height: 4.2rem; }
 }
 /* tableta: el panel del nivel en dos columnas y niveles más grandes */
 @media (min-width: 48rem) and (max-width: 68.74rem) {

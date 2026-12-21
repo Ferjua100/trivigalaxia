@@ -42,6 +42,7 @@ export default async function sala(ctx) {
   let leaving = false;         // la salida ya está decidida: la guarda no pregunta
   let shown = false;
   let lostReason = null;       // por qué nos hemos quedado sin asiento (lo dicen room_left / room_closed / kicked)
+  let serverDown = false;      // la sala se cerró porque el servidor se reinicia (room_closed server_closing): ya lo dice el aviso
   let noticeLumi = null;
   let acquiring = false;
 
@@ -123,7 +124,9 @@ export default async function sala(ctx) {
     if (!snap) { onSeatLost(prev); return; }
     if (snap.room.code !== code) { leaving = true; ctx.navigate('/sala/:code', { params: { code: snap.room.code }, replace: true }); return; }
     if (snap.you.role === 'host' && snap.room.mode === 'class') { leaving = true; ctx.navigate('/clase/:code', { params: { code }, replace: true }); return; }
-    lostReason = null;
+    lostReason = null; serverDown = false;
+    // el aviso de premios de la partida anterior no puede quedarse encima de las respuestas
+    if (snap.room.phase === 'question' && env.closePrizeToast) { env.closePrizeToast(); env.closePrizeToast = null; }
     fixMemo(snap);
     const k = pick(snap);
     if (k !== kind) show(k); else screen.update(snap, prev);
@@ -208,6 +211,31 @@ export default async function sala(ctx) {
     } finally { acquiring = false; }
   }
 
+  // game_in_progress: ¿batalla rápida que siguió sin mí, sala privada en juego o clase ya terminada? En batalla rápida
+  // el servidor dice «Ya saliste de esa batalla» (o details.mode 'quick'); si no, lo dice la ficha pública de la sala
+  // (las batallas rápidas no tienen ficha: 404).
+  async function gameInProgress(e) {
+    loading('Un momento…');
+    let info = null, quick = e.details?.mode === 'quick' || /batalla/i.test(e.message ?? '');
+    if (!quick) {
+      try { info = (await ctx.api.get(`/online/rooms/${code}`, { signal: ctx.signal, retries: 1 })).room; } catch (err) {
+        if (err.name === 'AbortError') return;
+        if (err.status === 404) quick = true;
+      }
+    }
+    if (leaving) return;
+    const otra = () => Button({ label: 'Otra batalla', icon: 'jugar', size: 'lg', dataset: { act: 'otra' }, onClick: () => { leaving = true; return ctx.navigate('/online/cola'); } });
+    if (quick) {
+      clearMemo(code);
+      notice({ title: 'Esta batalla siguió sin ti', text: `Saliste de la batalla o estuviste fuera más de ${Math.round(ROOM.reconnectGraceMs / 1000)} segundos, y siguió sin ti. ¡No pasa nada: juega otra!`, actions: [btnHome('Centro online'), otra()] });
+    } else if (info?.reason === 'finished') {
+      clearMemo(code);
+      notice({ mood: 'think', title: 'Esta partida ya ha terminado', text: 'Pide un código nuevo para la siguiente.', actions: [btnHome(), Button({ label: 'Probar otro código', icon: 'sala', size: 'lg', onClick: () => { leaving = true; return ctx.navigate('/unirse'); } })] });
+    } else {
+      notice({ mood: 'think', title: 'La partida ya ha empezado', text: 'En esta sala ya están jugando. Cuando terminen podrás entrar.', actions: [btnHome(), btnRetry('Probar otra vez')] });
+    }
+  }
+
   function joinFailed(e) {
     const toJoin = Button({ label: 'Probar otro código', icon: 'sala', size: 'lg', onClick: () => { leaving = true; return ctx.navigate('/unirse'); } });
     switch (e.code) {
@@ -216,8 +244,9 @@ export default async function sala(ctx) {
         notice({ mood: 'think', title: 'Esta sala ya no existe', text: 'Puede que la partida haya terminado o que el código no sea correcto.', actions: [btnHome(), toJoin] }); break;
       case 'room_full':
         notice({ title: 'La sala está llena', text: 'Ya no caben más jugadores. Pide que te avisen para la siguiente.', actions: [btnHome(), btnRetry()] }); break;
-      case 'game_in_progress':
-        notice({ mood: 'think', title: 'La partida ya ha empezado', text: 'En esta sala ya están jugando. Cuando terminen podrás entrar.', actions: [btnHome(), btnRetry('Probar otra vez')] }); break;
+      case 'game_in_progress': gameInProgress(e); break;
+      case 'room_locked':
+        notice({ mood: 'think', iconName: 'candado', title: 'La entrada está cerrada', text: e.message ?? 'Ya no puede entrar nadie más en esta sala.', actions: [btnHome(), toJoin] }); break;
       case 'banned':
         notice({ title: 'No puedes entrar en esta sala', text: 'El anfitrión te ha sacado de ella. ¡Hay muchas más partidas esperándote!', actions: [btnHome()] }); break;
       case 'already_in_room': {
@@ -247,6 +276,8 @@ export default async function sala(ctx) {
   }
   function onStatus(status, prev, info) {
     clearTimeout(bannerHide);
+    // tras «Volvemos enseguida» (reinicio del servidor) no se pinta encima la banda genérica de «Reconectando…»
+    if (serverDown && kind === 'notice' && status !== 'open') { clearInterval(bannerTimer); dropAt = 0; banner.hidden = true; return; }
     if (status === 'reconnecting' || (status === 'connecting' && prev === 'reconnecting')) {
       if (!dropAt) dropAt = Date.now();
       banner.hidden = false; banner.className = 'sala-banner is-warn';
@@ -277,7 +308,7 @@ export default async function sala(ctx) {
     rc.on('status', onStatus),
     rc.on('kicked', (m) => { if (m.code === code) lostReason = { type: 'kicked' }; }),
     rc.on('room_left', (m) => { if (m.code === code || m.code == null) lostReason = lostReason?.type === 'kicked' ? lostReason : { type: m.reason === 'kicked' ? 'kicked' : m.reason === 'replaced' ? 'replaced' : m.reason === 'not_allowed' ? 'not_allowed' : 'left' }; }),
-    rc.on('room_closed', (m) => { if (m.code === code) lostReason = { type: 'closed', reason: m.reason }; }),
+    rc.on('room_closed', (m) => { if (m.code === code) { lostReason = { type: 'closed', reason: m.reason }; serverDown = m.reason === 'server_closing'; } }),
     rc.on('emote', (m) => screen?.onEmote?.(m)),
     rc.on('answered', (m) => screen?.onAnswered?.(m)),
     rc.on('error', (m) => {

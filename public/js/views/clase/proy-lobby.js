@@ -5,7 +5,7 @@
 
 import { h, mount, fx, animate, plural, reducedMotion } from '/js/core/dom.js';
 import { ROOM } from '/shared/constants.js';
-import { Button, IconButton, Panel, Stage, Segmented, Switch, TextField, SpeechBubble, DifficultyIcon, openModal, confirmDialog, toast, glyph, Skeleton } from '/js/ui/index.js';
+import { Button, IconButton, Panel, Stage, Segmented, Switch, TextField, SpeechBubble, DifficultyIcon, openModal, toast, glyph, Skeleton } from '/js/ui/index.js';
 import { createMascot, planetEl, icon } from '/js/art/index.js';
 import { seatAvatar } from '/js/views/sala/comun.js';
 import { qrSvg } from './qr.js';
@@ -27,6 +27,8 @@ export function LobbyScreen(env) {
   let lastCount = -1;
 
   /* ---------- cómo entrar ---------- */
+  const lockNote = h('p.clase-join__locked', { role: 'status' }, icon('candado', { size: 26 }), 'Entrada cerrada: ya no puede entrar nadie nuevo');
+  lockNote.hidden = true;
   let qr = null;
   try { qr = qrSvg(joinLink(code), { title: `Código QR para entrar en la clase ${code}` }); } catch { qr = null; }
   const join = Stage({ tone: 'aurora', pad: 'lg', class: 'clase-join', aria: { label: 'Cómo entrar en la clase' } },
@@ -34,7 +36,8 @@ export function LobbyScreen(env) {
       h('p.clase-join__label', h('span.clase-join__n', '1'), 'Entrad en'),
       h('p.clase-join__url', joinAddress()),
       h('p.clase-join__label', h('span.clase-join__n', '2'), 'y escribid el código'),
-      h('div.clase-code', { role: 'img', aria: { label: `Código ${[...code].join(' ')}` } }, [...code].map((c, i) => h('span.clase-code__tile', { style: { '--i': i } }, c)))),
+      h('div.clase-code', { role: 'img', aria: { label: `Código ${[...code].join(' ')}` } }, [...code].map((c, i) => h('span.clase-code__tile', { style: { '--i': i } }, c))),
+      lockNote),
     qr ? h('figure.clase-qr', h('div.clase-qr__box', qr), h('figcaption', icon('pantalla-completa', { size: 18 }), 'o escanead con la tablet')) : null);
 
   /* ---------- alumnos ---------- */
@@ -54,13 +57,7 @@ export function LobbyScreen(env) {
     const el = h('li.clase-kid', { dataset: { id: p.id } }, h('span.clase-kid__avatar', seatAvatar(p, null)), h('span.clase-kid__who', name, h('span.clase-kid__sub', p.isGuest ? 'Invitado' : `Nivel ${p.level ?? 1}`)), kick);
     return { el };
   }
-  async function kickKid(id) {
-    const p = rc.room?.players.find((x) => x.id === id);
-    if (!p) return;
-    const ok = await confirmDialog({ title: `¿Sacar a «${p.name}»?`, message: p.isGuest ? 'Saldrá de la clase y no podrá volver a entrar desde ese dispositivo. Si el nombre no era adecuado, pídele que entre con otro.' : 'Saldrá de la clase y no podrá volver a entrar con su cuenta.', confirmLabel: 'Sacar', cancelLabel: 'Cancelar', danger: true, hero: seatAvatar(p, 88) });
-    if (!ok) return;
-    try { await rc.kick(id); toast.info(`${p.name} ha salido de la clase.`, { id: 'clase-sacar' }); } catch (e) { toast.error(e.message, { id: 'clase-sacar' }); }
-  }
+  const kickKid = (id) => env.kick(id);         // confirmación y aviso: proyector.js (también sirve en plena partida)
   function paintKids(players) {
     const ids = new Set(players.map((p) => p.id));
     for (const [id, k] of kids) {
@@ -170,6 +167,8 @@ export function LobbyScreen(env) {
     const { room: r } = s;
     paintKids(r.players);
     paintSummary(r.config);
+    lockNote.hidden = !r.locked;
+    join.classList.toggle('is-locked', !!r.locked);
     const n = r.players.length;
     startBtn.setDisabled(n === 0);
     startHint.replaceChildren(...(n === 0 ? ['Esperando al primer alumno…'] : [h('span', `${plural(n, 'alumno listo', 'alumnos listos')} para jugar.`), h('span.clase-lobby__key', 'Pulsa ', h('kbd.kbd.kbd--auto', 'Espacio'), ' o el botón')]));

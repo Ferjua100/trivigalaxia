@@ -19,7 +19,7 @@ import { applyPowerup, assertPowerupUsable } from './powerups.js';
 import { isEmptyRewards, mergeRewards } from './rewards.js';
 import { MODE_RULES, PHASES, SOLO_MODE_IDS, SOLO_RULES } from './solo/rules.js';
 import { createGameStore } from './solo/store.js';
-import { answersView, gameView, questionView } from './solo/views.js';
+import { answersView, gameView, lastQuestionView, questionView } from './solo/views.js';
 import { createSoloEngine } from './soloEngine.js';
 
 const LAST_RESULT_KEY = 'solo:last'; // user_kv: resultado de la última partida terminada
@@ -287,7 +287,12 @@ export default function createGamesService(ctx) {
   function getCurrent(userId) {
     const state = active(userId);
     if (!state) return null;
-    return payload(state, { result: state.phase === PHASES.feedback ? state.lastResult : null });
+    const feedback = state.phase === PHASES.feedback;
+    return payload(state, {
+      result: feedback ? state.lastResult : null,
+      // La pregunta ya corregida, para repintar la corrección entera al reanudar (null fuera de 'feedback').
+      lastQuestion: feedback ? lastQuestionView(state, (id) => questions.getQuestion(id)) : null,
+    });
   }
 
   /** Datos mínimos de la partida en curso para otros servicios (sin vistas ni inventario). */

@@ -208,6 +208,19 @@ test('una sola partida: crear otra da game_in_progress y GET current permite rea
   assert.deepEqual(overview.trial, { available: true, usedPackId: null });
   assert.deepEqual(overview.powerups, { fifty: 2, freeze: 2, double: 0, shield: 1, skip: 0 });
   assert.equal(overview.coinsLeftToday, ECONOMY.dailyGameCoinCap);
+  assert.equal(resumed.lastQuestion, null, 'fuera de la fase feedback no hay «última pregunta»');
+
+  // En la fase feedback (contestada, sin pedir la siguiente) se reanuda con la corrección completa:
+  // result + la pregunta tal como se mostró (mismas opciones y en el mismo orden), sin tiempos.
+  const answered = await ok(sendAnswer(client, created.question, false));
+  assert.equal(answered.game.phase, 'feedback');
+  const inFeedback = await ok(client.get('/api/games/current'));
+  assertNoLeak(inFeedback);
+  assert.equal(inFeedback.question, null);
+  assert.deepEqual(inFeedback.result, answered.result);
+  const { number, id, packId, d, t: type, q, options } = created.question;
+  assert.deepEqual(inFeedback.lastQuestion, { number, id, packId, d, t: type, q, options });
+  assert.equal(inFeedback.lastQuestion.id, inFeedback.result.questionId);
 
   await ok(client.post('/api/games/current/abandon'));
   assert.equal((await ok(client.get('/api/me'))).notices.soloGame, null);

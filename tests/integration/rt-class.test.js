@@ -418,3 +418,46 @@ test('modo clase: caben 40 alumnos y ni uno más; expulsar a un alumno', async (
   assert.equal(final.room.results.ranking.length, max);
   assertNoLeaks(playing[0].ws.messages, snapshots[0].you.id);
 });
+
+test('modo clase: al sacar a un alumno en plena partida, sus respuestas salen también del informe', async (t) => {
+  const srv = await startOnlineServer({ timings: { secondMs: 150 } });
+  t.after(() => srv.close());
+  const teacher = await srv.player({ username: 'ProfeLola' });
+  const { room } = await classRoom(teacher, { questionCount: 5, seconds: 10 });
+  const ana = await joinGuest(srv, room.code, 'Ana');
+  const bea = await joinGuest(srv, room.code, 'Bea');
+  const cata = await joinGuest(srv, room.code, 'Cata');
+  await waitRoom(teacher.ws, (r) => r.players.length === 3);
+  teacher.ws.send({ t: 'room_start' });
+
+  // Pregunta 0: Ana y Bea aciertan; Cata no contesta (se le acaba el tiempo).
+  const q0 = await Promise.all([ana, bea, cata].map((p) => waitPhase(p.ws, 'question', 0)));
+  answer(ana.ws, q0[0], true);
+  answer(bea.ws, q0[1], true);
+  const reveal0 = await waitPhase(teacher.ws, 'reveal', 0);
+  assert.deepEqual([sum(reveal0.room.round.reveal.distribution.counts), reveal0.room.round.reveal.distribution.none], [2, 1]);
+
+  // El profe saca a Bea (contestó) y a Cata (no contestó) durante la corrección.
+  teacher.ws.send({ t: 'room_kick', playerId: bea.joined.you.id });
+  await bea.ws.waitFor('kicked');
+  teacher.ws.send({ t: 'room_kick', playerId: cata.joined.you.id });
+  await cata.ws.waitFor('kicked');
+  await waitRoom(teacher.ws, (r) => r.players.length === 1);
+
+  // Pregunta 1: solo queda Ana, que falla; el profe termina.
+  const q1 = await waitPhase(ana.ws, 'question', 1);
+  answer(ana.ws, q1, false);
+  await waitPhase(teacher.ws, 'reveal', 1);
+  teacher.ws.send({ t: 'host_end' });
+  const final = await waitPhase(teacher.ws, 'finished');
+  const report = (await teacher.client.get(`/api/class-reports/${final.you.reportId}`)).body.report;
+
+  // El informe cuadra: en cada pregunta, respuestas + sin responder = alumnos del informe.
+  assert.deepEqual(report.players.map((p) => p.name), ['Ana']);
+  assert.equal(report.summary.players, 1);
+  const [first, second] = report.questions;
+  assert.deepEqual([first.answers, first.correct, first.noAnswer, sum(first.distribution), first.correctPct], [1, 1, 0, 1, 100]);
+  assert.deepEqual([second.answers, second.correct, second.noAnswer, sum(second.distribution)], [1, 0, 0, 1]);
+  for (const q of report.questions) assert.equal(q.answers + q.noAnswer, report.players.length);
+  assert.ok(!('votes' in first), 'el detalle interno por jugador no sale en el informe');
+});

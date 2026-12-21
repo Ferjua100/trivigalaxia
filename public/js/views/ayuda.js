@@ -71,7 +71,7 @@ export default async function ayuda(ctx) {
         tarjeta('cerebro', SOLO_MODES.review.name, 'Vuelve a intentar las preguntas que fallaste. Si las aciertas dos veces, ¡superadas!')),
       titulo('Para jugar con más gente'),
       tarjetas(
-        tarjeta('online', ONLINE_MODES.quick.name, `Juegas contra ${ONLINE_MODES.quick.minPlayers}-${ONLINE_MODES.quick.maxPlayers} jugadores a ${ONLINE_MODES.quick.questions} preguntas. Si ganas, consigues trofeos y subes de liga.`),
+        tarjeta('online', ONLINE_MODES.quick.name, `Jugáis de ${ONLINE_MODES.quick.minPlayers} a ${ONLINE_MODES.quick.maxPlayers} jugadores (tú incluido) a ${ONLINE_MODES.quick.questions} preguntas. Si ganas, consigues trofeos y subes de liga.`),
         tarjeta('sala', ONLINE_MODES.private.name, `Crea una sala y comparte su código de ${ROOM.codeLength} letras con tu familia o tus amigos (hasta ${ONLINE_MODES.private.maxPlayers} jugadores).`),
         tarjeta('clase', ONLINE_MODES.class.name, `Para jugar toda la clase a la vez (hasta ${ONLINE_MODES.class.maxPlayers}) con la pantalla del profe. Se entra con «Tengo un código de sala».`)),
     ],
@@ -100,7 +100,7 @@ export default async function ayuda(ctx) {
       p('En TriviGalaxia puedes jugar con otras personas ', b('sin riesgos'), '. Así lo cuidamos:'),
       tarjetas(
         tarjeta('escudo', 'Sin chat libre', `Nadie puede escribirte mensajes. Solo hay emojis y frases ya preparadas, como «${QUICK_PHRASES[1]}» o «${QUICK_PHRASES[2]}».`),
-        tarjeta('perfil', 'Apodos, no nombres', 'Nadie sabe quién eres de verdad: solo se ve tu apodo y tu avatar. Los apodos feos no se pueden usar.'),
+        tarjeta('perfil', 'Apodos, no nombres', 'Nadie sabe quién eres de verdad: los demás ven tu apodo, tu avatar y cómo vas en el juego (nivel, liga, logros…); tu racha y tus aciertos, solo tus amigos. Nunca tu nombre ni dónde vives. Los apodos feos no se pueden usar.'),
         tarjeta('sala', 'Salas con código', `A una sala privada solo entra quien tiene su código de ${ROOM.codeLength} letras. Quien crea la sala puede echar a quien se porte mal.`),
         tarjeta('robot', 'Robots con etiqueta', 'Si no hay bastantes jugadores, se apuntan robots para que no esperes. Siempre llevan su icono de robot.'),
         tarjeta('amigos', 'Amigos con permiso', 'Para ser amigos hay que pedirlo por apodo y que la otra persona acepte. Los amigos no se pueden mandar mensajes.'),
@@ -116,7 +116,7 @@ export default async function ayuda(ctx) {
       pregunta('¿Qué pasa si fallo una pregunta?', p('¡Nada malo! Ves la respuesta correcta con una explicación, y la pregunta se guarda en ', b('Repaso'), ' para que la intentes otro día.')),
       pregunta('He olvidado mi contraseña. ¿Qué hago?', p('En la portada pulsa ', b('«Ya tengo cuenta»'), ' y luego ', b('«He olvidado mi contraseña»'), '. Necesitas tu apodo y el código de recuperación que guardaste al crear tu jugador.'),
         h('div.ayuda-actions', conSesion ? null : enlace('Recuperar mi cuenta', '/recuperar', 'sala'))),
-      pregunta('¿Y si también he perdido el código?', p('Si tu jugador sigue abierto en algún ordenador o tableta, una persona adulta puede crear un código nuevo en ', b('Ajustes › Zona de adultos'), '. Si no, no se puede abrir esa cuenta (no guardamos correos ni teléfonos), pero puedes crear un jugador nuevo.')),
+      pregunta('¿Y si también he perdido el código?', p('Si tu jugador sigue abierto en algún ordenador o tableta, una persona adulta puede crear un código nuevo en ', b('Ajustes › Zona de adultos'), '. Si no, pide a una persona adulta que hable con quien se encarga de esta instalación del juego (en el cole, la persona responsable de informática): puede ayudaros a recuperarla. Mientras tanto, también puedes crear un jugador nuevo.')),
       pregunta('¿Cómo consigo más planetas?', p('Empiezas con 4 planetas gratis. Los demás se consiguen en la ', b('Tienda'), ' con monedas o gemas, o se abren solos al subir de nivel, ganar estrellas en la Campaña, mantener tu racha o conseguir logros.')),
       pregunta('¿Por qué hay un robot en mi batalla?', p('Cuando no hay bastantes jugadores conectados, se unen robots para que puedas jugar sin esperar. Siempre llevan su icono de robot.')),
       pregunta('¿Por qué hoy ya no gano más monedas?', p(`Hay un tope de monedas al día por jugar partidas (${ECONOMY.dailyGameCoinCap.toLocaleString('es-ES')}). Mañana vuelves a ganar. Las misiones y los regalos siguen dando premios.`)),

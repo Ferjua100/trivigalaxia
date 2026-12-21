@@ -3,7 +3,8 @@
 // Política de privacidad en lenguaje claro para familias, fiel a lo que el juego hace de verdad (docs/SPEC.md §4 y §10):
 // sin correo ni datos personales, solo apodo y progreso, una cookie de sesión, sin publicidad ni rastreadores, sin chat
 // libre, y cómo descargar o borrar la cuenta desde la Zona de adultos.
-// Lleva una nota visible para quien aloje el juego: debe revisarla y añadir sus datos de contacto.
+// Responsable y contacto salen de la configuración del servidor (GET /healthz → privacy); si faltan, solo la cuenta
+// administradora ve una nota que le pide revisarla y configurarlos.
 
 import { h, useCss, fx } from '../core/dom.js';
 import { ScreenHeader, Panel, Button } from '../ui/index.js';
@@ -26,15 +27,32 @@ export default async function privacidad(ctx) {
       ['adultos', 'La familia decide', 'Desde la Zona de adultos se pueden descargar o borrar todos los datos.']]
       .map(([ico, t, d]) => h('li.privacidad-summary__item', h('span.privacidad-summary__icon', icon(ico, { size: null })), h('b', t), h('span', d))));
 
-  const notaHost = h('aside.privacidad-host', { role: 'note', aria: { label: 'Nota para quien aloja este juego' } },
+  // Responsable y contacto: los pone quien aloja el juego en la configuración del servidor y llegan en GET /healthz
+  // (`privacy: { controller, contact }`). Mientras no estén, las familias ven una frase neutra (nunca un «pendiente
+  // de rellenar») y solo la cuenta administradora ve la nota con lo que tiene que hacer.
+  const esAdmin = conSesion && !!ctx.session.me?.isAdmin;
+  const responsable = h('span', 'quien aloja esta instalación del juego (normalmente, el centro educativo o la persona que lo ha instalado). Para cualquier duda sobre los datos, pregúntale directamente.');
+  const notaHost = h('aside.privacidad-host', { role: 'note', hidden: !esAdmin, aria: { label: 'Nota para quien administra este juego' } },
     icon('info', { size: 34 }),
     h('div',
-      h('b', 'Nota para quien aloja este juego'),
+      h('b', 'Nota para quien administra este juego (solo la ves tú)'),
       h('p', 'Esta página describe lo que hace el programa TriviGalaxia tal como se entrega. Antes de abrir el juego a tu alumnado o al público, ',
-        b('revísala, adáptala a tu caso y añade aquí tus datos de contacto'), ' (quién es el responsable y cómo escribirle), además de lo que exija la normativa que te corresponda (por ejemplo, RGPD y LOPDGDD).'),
-      h('p.privacidad-host__contact', b('Responsable y contacto: '), h('span', 'pendiente de rellenar por quien aloja esta instalación.'))));
+        b('revísala, adáptala a tu caso y configura tus datos de contacto'), ' en el servidor (variables PRIVACY_CONTROLLER y PRIVACY_CONTACT), además de lo que exija la normativa que te corresponda (por ejemplo, RGPD y LOPDGDD).')));
+  fetch('/healthz', { signal: ctx.signal, headers: { accept: 'application/json' }, credentials: 'same-origin' })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((info) => {
+      const controller = typeof info?.privacy?.controller === 'string' ? info.privacy.controller.trim() : '';
+      const contact = typeof info?.privacy?.contact === 'string' ? info.privacy.contact.trim() : '';
+      if (!controller && !contact) return;
+      responsable.replaceChildren(...[controller ? `${controller}.` : null, contact ? [' Contacto: ', b(contact), '.'] : null].flat().filter(Boolean));
+      notaHost.hidden = true;
+    })
+    .catch(() => {});   // sin conexión o fuera de servicio: se queda la frase neutra
 
   const secciones = [
+    bloque('info', 'Quién es responsable',
+      p(b('Responsable de los datos: '), responsable)),
+
     bloque('mochila', 'Qué se guarda',
       p('Para que el juego recuerde a cada jugador, el servidor guarda ', b('solo lo necesario para jugar'), ':'),
       lista(
@@ -64,7 +82,7 @@ export default async function privacidad(ctx) {
 
     bloque('online', 'Al jugar con otras personas',
       lista(
-        ['Los demás jugadores solo ven el ', b('apodo, el avatar, el nivel, la liga y las puntuaciones'), '.'],
+        ['Cualquier jugador puede ver el ', b('perfil de juego'), ': apodo, avatar, título, nivel, liga y trofeos, logros, estrellas y planetas. ', b('Solo sus amigos'), ' ven además la racha de días, el número de amigos, el mes en que empezó a jugar, las estadísticas de sus partidas (partidas jugadas, porcentaje de aciertos y récords) y si está conectado. Nunca hay datos personales: el juego no los pide.'],
         [b('No hay chat libre'), ': solo emojis y frases ya preparadas, con límite de frecuencia.'],
         ['Los amigos se añaden por apodo y ', b('hace falta aceptar la solicitud'), '. No pueden enviarse mensajes.'],
         ['En el ', b('Modo clase'), ', los alumnos pueden entrar como invitados con un nombre, sin crear cuenta. El informe final (el nombre con el que jugó cada alumno y sus aciertos) se guarda en la cuenta del profesor que creó la clase.'],

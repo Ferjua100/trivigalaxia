@@ -15,7 +15,12 @@
 .perfil-card__planet { position: absolute; right: -3.4rem; top: -3.6rem; width: 11rem; opacity: .9; }
 .perfil-card__planet > svg { display: block; width: 100%; height: auto; }
 @media (min-width: 44rem) { .perfil-card__planet { right: -4.4rem; top: -4.6rem; width: 19rem; } .perfil-card__who { padding-right: 12.5rem; } }
-@media (max-width: 43.99rem) { .perfil-card__name { padding-right: 3.6rem; } }
+/* móvil: un planeta más pequeño en la esquina y el apodo empieza debajo de él (nunca encima del arte) */
+@media (max-width: 43.99rem) {
+  .perfil-card__planet { right: -2.2rem; top: -3.2rem; width: 8rem; }
+  .perfil-card__id { align-items: flex-start; }
+  .perfil-card__who { padding-top: 3.9rem; }
+}
 .perfil-card__id { display: flex; align-items: center; gap: clamp(.8rem, 2.4vw, 1.6rem); min-width: 0; }
 .perfil-card__avatar { position: relative; flex: none; width: clamp(6.4rem, 26vw, 10.4rem); aspect-ratio: 1; margin: -.4rem 0 -.4rem -.4rem; filter: drop-shadow(0 .5rem .5rem rgba(3, 5, 25, .4)); }
 .perfil-card__avatar > svg { display: block; width: 100%; height: 100%; }
@@ -26,7 +31,11 @@
 .perfil-card__level > svg { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 3px 0 rgba(3, 5, 25, .35)); }
 .perfil-card__level > span { position: relative; margin-top: -.06em; }
 .perfil-card__who { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: .55rem; }
-.perfil-card__name { font: 700 var(--fs-3xl)/1 var(--font-display); text-shadow: 0 .06em 0 rgba(3, 5, 25, .4); overflow-wrap: anywhere; outline: none; }
+.perfil-card__name {
+  font: 700 var(--fs-3xl)/1.15 var(--font-display); text-shadow: 0 .06em 0 rgba(3, 5, 25, .4); outline: none;
+  /* una sola línea: perfil.js encoge la letra hasta que quepa; si aun así no cabe, puntos suspensivos */
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; margin-block: -.08em;
+}
 .perfil-card__chips { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
 .perfil-card__who .xpbar { max-width: 26rem; }
 .perfil-card__meta { display: flex; flex-wrap: wrap; gap: .2rem 1.1rem; color: var(--text-dim); font: 800 var(--fs-xs)/1.4 var(--font-body); }
@@ -59,6 +68,7 @@
 .perfil-card__stats > .perfil-big:last-child:nth-child(even) { grid-column: 1 / -1; }
 @media (min-width: 44rem) {
   .perfil-card__stats { grid-template-columns: minmax(0, 1.45fr) repeat(3, minmax(0, 1fr)); }
+  .perfil-card__stats--3 { grid-template-columns: minmax(0, 1.45fr) repeat(2, minmax(0, 1fr)); }
   .perfil-card__league { grid-column: auto; flex-direction: column; align-items: flex-start; justify-content: center; flex-wrap: nowrap; }
   .perfil-card__stats > .perfil-big:last-child:nth-child(even) { grid-column: auto; }
   .perfil-big { gap: .1rem .5rem; align-content: center; }
@@ -140,9 +150,21 @@
 /* letra grande o de dislexia en pantallas estrechas: el avatar pasa arriba para que el nombre y la barra respiren */
 @media (max-width: 43.99rem) {
   html.large-text .perfil-card__id, html.dyslexia .perfil-card__id { flex-direction: column; align-items: flex-start; }
-  html.large-text .perfil-card__who, html.dyslexia .perfil-card__who { width: 100%; }
+  html.large-text .perfil-card__who, html.dyslexia .perfil-card__who { width: 100%; padding-top: 0; }
   html.large-text .perfil-card .btn__sub, html.dyslexia .perfil-card .btn__sub { display: none; }
 }
+/* letra grande en pantallas anchas: también en columna, con el planeta algo menor para que todo quede debajo de él */
+@media (min-width: 44rem) {
+  html.large-text .perfil-card__id { flex-direction: column; align-items: flex-start; }
+  html.large-text .perfil-card__who { width: 100%; padding-right: 0; }
+  html.large-text .perfil-card__planet { right: -3.6rem; top: -4rem; width: 15rem; }
+}
+/* letra grande o de dislexia: la liga ocupa su propia fila para que «Liga Bronce» y los trofeos no se salgan */
+@media (min-width: 44rem) {
+  html.large-text .perfil-card__stats, html.dyslexia .perfil-card__stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html.large-text .perfil-card__league, html.dyslexia .perfil-card__league { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+}
+html.large-text .perfil-card__league .league, html.dyslexia .perfil-card__league .league { min-width: 0; }
 .perfil-card__name.is-long { font-size: var(--fs-2xl); }
 .perfil-link { position: relative; }
 .perfil-link__badge { position: absolute; top: .35rem; right: .35rem; z-index: 1; }

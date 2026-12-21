@@ -88,6 +88,9 @@ export function createRouter() {
   let curKey = 0;
   let firstKey = 0;
   let suppressPop = false;
+  let suppressTimer = 0;
+  let guardPending = false; // hay un diálogo de guarda abierto por un «atrás» (los siguientes «atrás» esperan a que se cierre)
+  let lastReq = null;       // { path, query } de la última navegación pedida (puede no estar pintada aún)
   let pendingTransition = null;
   let started = false;
   const scrollMem = new Map();   // key → { y, focus }
@@ -96,8 +99,11 @@ export function createRouter() {
     guestHome: '/',          // adónde va quien no tiene sesión y pide una ruta protegida
     userHome: '/inicio',     // adónde va quien ya tiene sesión y pide una ruta «solo invitados»
     notFound: null,          // loader de la vista 404
-    placeholder: null,       // loader de la vista «en construcción» (módulo sin export default)
-    errorView: null,         // (error, ctx) => vista
+    placeholder: null,       // loader de la vista «en construcción» (módulo sin export default; solo si el archivo de verdad no existe)
+    errorView: null,         // (error, ctx) => vista  (error.isNetwork → pantalla «Sin conexión» con reintento)
+    resolveAuth: null,       // () => promesa|null: antes de aplicar las guardas de sesión (p. ej. reintentar GET /api/me)
+    authUnknown: null,       // () => true si no se sabe si hay sesión (servidor inalcanzable): se pinta errorView de conexión
+    isDev: null,             // () => true en desarrollo (las rutas con opts.dev solo existen entonces)
     extendCtx: null,         // (ctx) => void  para añadir sfx, music, etc.
     defaultTransition: 'pop',
   };
@@ -149,7 +155,8 @@ export function createRouter() {
   }
 
   function teardown(view) {
-    if (!view) return;
+    if (!view || view.dead) return;
+    view.dead = true;
     try { view.ctrl.abort(); } catch { /* */ }
     for (const fn of view.cleanups.splice(0).reverse()) { try { fn(); } catch (e) { console.error('[router] limpieza', e); } }
     try { view.destroy?.(); } catch (e) { console.error('[router] destroy', e); }
@@ -209,24 +216,50 @@ export function createRouter() {
     return typeof fn === 'function' ? fn : null;
   }
 
+  // tras confirmar «¿salir?» en un «atrás», la navegación siguiente no vuelve a preguntar
+  let bypassGuard = false;
+  function takeBypass() { const b = bypassGuard; bypassGuard = false; return b; }
+
   async function allowLeave(to) {
+    if (takeBypass()) return true;
     if (!current?.guard) return true;
     try { return (await current.guard({ to })) !== false; }
     catch { return true; }
   }
 
+  // ¿Falló la carga del módulo de la vista porque el archivo NO existe (404 real) o por la red?
+  // «Failed to fetch dynamically imported module» sale en los dos casos: se pregunta al servidor por el archivo.
+  async function moduleMissing(route) {
+    const url = route.opts?.module;
+    if (!url || (typeof navigator !== 'undefined' && navigator.onLine === false)) return false;
+    try {
+      const res = await fetch(url, { method: 'HEAD', cache: 'no-store', credentials: 'same-origin' });
+      return res.status === 404;
+    } catch { return false; }
+  }
+
+  function networkError(message) {
+    const e = new Error(message ?? 'Sin conexión con el servidor');
+    e.code = 'network'; e.isNetwork = true;
+    return e;
+  }
+
   async function render(direction, transitionName) {
     const token = ++navToken;
     const { path, query } = parseHash();
+    lastReq = { path, query };
+    if (cfg.resolveAuth) { try { await cfg.resolveAuth(); } catch { /* */ } if (token !== navToken) return; }
     let found = match(path);
+    if (found?.route.opts?.dev && !cfg.isDev?.()) found = null;   // herramientas de desarrollo: solo en desarrollo
     let notFound = false;
     if (!found) { notFound = true; found = { route: { name: '404', pattern: '*', loader: cfg.notFound, opts: { auth: 'any', title: '¡Ups!' } }, params: {} }; }
     const { route, params } = found;
     const opts = route.opts ?? {};
 
-    // guardas de sesión
+    // guardas de sesión (si no se sabe si hay sesión porque el servidor no contesta, se pinta «Sin conexión»)
     const authed = !!cfg.isAuthed();
-    if (opts.auth === 'user' && !authed) {
+    const unknown = !authed && opts.auth !== 'any' && !!cfg.authUnknown?.();
+    if (opts.auth === 'user' && !authed && !unknown) {
       return router.navigate(cfg.guestHome, { replace: true, query: path !== '/' ? { volver: path } : undefined });
     }
     if (opts.auth === 'guest' && authed) {
@@ -247,30 +280,36 @@ export function createRouter() {
     const cleanups = [];
     const viewRef = { guard: null };
     const ctx = makeCtx(info, ctrl, cleanups, viewRef);
-    let result, error = null;
+    let result, error = null, missing = false;
     try {
+      if (unknown) throw networkError();
       const fn = await loadView(route);
-      if (token !== navToken) return;
+      if (token !== navToken) { clearTimeout(slow); return; }
       if (fn) result = await fn(ctx);
       else if (cfg.placeholder) result = await (await loadView({ loader: cfg.placeholder }))(ctx);
     } catch (err) {
       if (err?.name !== 'AbortError') {
         error = err;
-        if (MISSING_RE.test(String(err?.message))) console.info(`[router] la vista de ${path} aún no existe`);
-        else console.error(`[router] no se pudo abrir ${path}`, err);
+        if (MISSING_RE.test(String(err?.message))) {
+          // un import dinámico que falla puede ser un archivo que no existe... o la red: se distingue preguntando
+          missing = await moduleMissing(route);
+          if (missing) console.info(`[router] la vista de ${path} aún no existe`);
+          else { error = networkError(); console.info(`[router] sin conexión al abrir ${path}`); }
+        } else if (!err?.isNetwork) console.error(`[router] no se pudo abrir ${path}`, err);
       }
     }
     clearTimeout(slow);
-    if (token !== navToken) { teardown({ ctrl, cleanups, destroy: result?.destroy }); return; }
+    if (token !== navToken) { teardown({ ctrl, cleanups, destroy: result instanceof Node ? null : result?.destroy?.bind(result) }); return; }
     if (error || result == null) {
       try {
-        // ¿falta el archivo de la vista? → «en construcción»; cualquier otro fallo → pantalla de error
-        const missing = error && MISSING_RE.test(String(error?.message));
+        // ¿falta de verdad el archivo de la vista? → «en construcción»; cualquier otro fallo → pantalla de error
         if (missing && cfg.placeholder) result = await (await loadView({ loader: cfg.placeholder }))(ctx);
         else if (cfg.errorView) result = await cfg.errorView(error ?? new Error('La vista no devolvió nada'), ctx);
       } catch (e2) { console.error('[router]', e2); }
       if (result == null) { const d = document.createElement('p'); d.textContent = 'No se ha podido abrir esta pantalla.'; result = d; }
     }
+    // mientras se cargaba la vista pudo llegar otra navegación: gana siempre la última
+    if (token !== navToken) { teardown({ ctrl, cleanups, destroy: result instanceof Node ? null : result?.destroy?.bind(result) }); return; }
     const el = result instanceof Node ? result : result.el;
     const next = {
       el, destroy: result instanceof Node ? null : result.destroy?.bind(result), onShow: result instanceof Node ? null : result.onShow?.bind(result),
@@ -288,6 +327,8 @@ export function createRouter() {
     const swap = () => {
       if (swapped) return el;
       swapped = true;
+      // navegación superada durante la animación de salida: no se monta, y la vista nueva se destruye
+      if (token !== navToken) { teardown(next); return el; }
       teardown(prev);
       current = next;
       outlet.replaceChildren(el);
@@ -304,22 +345,55 @@ export function createRouter() {
     if (token === navToken && current === next) { try { next.onShow?.(); } catch (e) { console.error('[router] onShow', e); } }
   }
 
+  // history.go() para deshacer un cambio de URL produce un popstate que hay que tragarse... si llega:
+  // por seguridad, la marca caduca sola para no comerse el siguiente «atrás» del niño.
+  function suppressNextPop() {
+    suppressPop = true;
+    clearTimeout(suppressTimer);
+    suppressTimer = setTimeout(() => { suppressPop = false; }, 700);
+  }
+
   async function onPop(ev) {
-    if (suppressPop) { suppressPop = false; return; }
-    const st = ev.state;
-    let key = st && typeof st.k === 'number' ? st.k : null;
+    if (suppressPop) { suppressPop = false; clearTimeout(suppressTimer); return; }
+    const readState = () => { const s = history.state; return s && typeof s.k === 'number' ? s.k : null; };
+    // ya hay un diálogo de guarda abierto: este «atrás» no abre otro; la URL vuelve a la de la pantalla actual
+    if (guardPending) {
+      const k = readState();
+      if (k !== null && k !== curKey) { suppressNextPop(); history.go(curKey - k); }
+      else if (k === null && current) history.replaceState({ k: curKey }, '', '#' + buildPath(current.info.path, { query: current.info.query }));
+      return;
+    }
+    let key = ev.state && typeof ev.state.k === 'number' ? ev.state.k : readState();
     const prevKey = curKey;
     // enlace <a href="#/..."> o hash escrito a mano: entrada nueva sin estado
-    const isNew = key === null;
-    const target = parseHash();
-    if (current && target.path === current.info.path && JSON.stringify(target.query) === JSON.stringify(current.info.query) && isNew) {
+    let isNew = key === null;
+    let target = parseHash();
+    const sameAs = (a) => a && target.path === a.path && JSON.stringify(target.query) === JSON.stringify(a.query);
+    // mismo destino que la última navegación pedida (pintada o aún cargando): no hay nada que hacer
+    if (isNew && sameAs(lastReq ?? current?.info)) {
       history.replaceState({ k: curKey }, '');
       return;
     }
-    if (!(await allowLeave(target.path))) {
-      // deshacer el cambio de URL sin volver a renderizar
-      if (!isNew) { suppressPop = true; history.go(prevKey - key); }
-      else { suppressPop = false; history.replaceState({ k: prevKey }, '', '#' + buildPath(current.info.path, { query: current.info.query })); }
+    // la URL ya es la de la entrada actual (p. ej. el regreso de un history.go que llegó tarde): nada que hacer
+    if (!isNew && key === curKey && sameAs(lastReq ?? current?.info)) return;
+    if (current?.guard && !takeBypass()) {
+      // Mientras se pregunta «¿salir?», la URL vuelve enseguida a la pantalla actual (así nunca dicen cosas distintas).
+      const wantKey = key, wantNew = isNew, want = target;
+      const here = '#' + buildPath(current.info.path, { query: current.info.query });
+      if (!isNew) { suppressNextPop(); history.go(curKey - key); }
+      else history.replaceState({ k: curKey }, '', here);
+      guardPending = true;
+      let ok;
+      try { ok = await allowLeave(want.path); } finally { guardPending = false; }
+      // mientras el diálogo estaba abierto pudo haber más «atrás»: se recoloca la URL en la entrada actual
+      const now = readState();
+      if (now === null) history.replaceState({ k: curKey }, '', here);
+      else if (now !== curKey) { suppressNextPop(); history.go(curKey - now); }
+      if (!ok) return;
+      // confirmado: se hace la navegación que se pidió, ya sin volver a preguntar
+      bypassGuard = true;
+      if (!wantNew && wantKey !== curKey) { setTimeout(() => { pendingTransition = null; history.go(wantKey - curKey); }, 0); return; }
+      router.navigate(want.path, { query: want.query });
       return;
     }
     saveScroll();

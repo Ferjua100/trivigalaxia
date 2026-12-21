@@ -315,6 +315,13 @@
 .verdict--bad .verdict__word { font-size: clamp(2.1rem, 1.3rem + 3.6vw, 3.8rem); }
 .verdict--neutral { --v1: #FFFFFF; --v2: #BFEFFF; --v3: #5CE1FF; }
 .verdict__extra { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .5rem; }
+/* en pantallas estrechas, palabra y puntos en una sola fila: el rótulo ocupa la mitad de alto y no llega al enunciado */
+@media (max-width: 40rem) {
+  .verdict { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: .3rem .6rem; }
+  .verdict__word { font-size: clamp(2.1rem, 1.2rem + 4.4vw, 2.9rem); }
+  .verdict--bad .verdict__word { font-size: clamp(1.8rem, 1.1rem + 3.4vw, 2.4rem); }
+  .verdict__points { font-size: var(--fs-xl); }
+}
 .verdict__points {
   display: inline-flex; align-items: center; gap: .3rem; padding: .18rem .95rem .18rem .55rem; border-radius: var(--r-pill);
   background: linear-gradient(180deg, #FFF3B0, #FFD23F); color: #3B2500; font: 700 var(--fs-2xl)/1.2 var(--font-display); font-variant-numeric: tabular-nums;

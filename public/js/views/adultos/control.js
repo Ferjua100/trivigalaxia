@@ -119,7 +119,7 @@ export function JuegoOnline(ctx, z) {
             QUICK_PHRASES.map((p) => h('span.adultos-phrase', p))) },
         { icon: 'perfil', title: 'Apodos filtrados, sin datos personales', text: 'Los apodos pasan un filtro de palabras malsonantes. El juego no pide nombre real, correo, teléfono ni fotos.' },
         { icon: 'robot', title: 'Los bots siempre se ven', text: 'Cuando la Batalla rápida se completa con bots, llevan el icono de robot y la marca 🤖 junto al nombre.' },
-        { icon: 'amigos', title: 'Amigos con permiso', text: 'Se añaden por apodo y la otra persona tiene que aceptar. Los amigos solo ven apodo, avatar, nivel y liga. No hay mensajes.' },
+        { icon: 'amigos', title: 'Amigos con permiso', text: 'Se añaden por apodo y la otra persona tiene que aceptar. No hay mensajes. El perfil de juego (apodo, avatar, nivel, liga y logros) lo puede ver cualquier jugador; la racha, las estadísticas de partidas, el número de amigos y si está conectado, solo sus amigos. Quien tiene el online desactivado no aparece en las búsquedas.' },
         { icon: 'sala', title: 'Invitaciones solo de amigos', text: 'Un amigo conectado puede invitarle a su sala: le llega un aviso que puede aceptar o ignorar.' },
         { icon: 'clase', title: 'Modo clase', text: 'El profe proyecta las preguntas y el alumnado solo responde. Se puede entrar como invitado con un nombre (también filtrado).' },
       ]));

@@ -460,7 +460,8 @@ el tamaño de la base de datos (`--json` para verlo en formato JSON).
 
 Los apodos escritos en la variable `ADMIN_USERS` (separados por comas) pueden consultar además las
 estadísticas en vivo del servidor (jugadores conectados, salas activas...): entra en el juego con
-esa cuenta y abre en el mismo navegador `https://tu-direccion/api/admin/stats`.
+esa cuenta y abre la **Zona de adultos → Servidor** (o, en el mismo navegador,
+`https://tu-direccion/api/admin/stats` para verlas en JSON).
 
 **Orden para activarlo**: primero crea la cuenta en el juego (regístrate con tu apodo) y **después**
 añade ese apodo a `ADMIN_USERS` y reinicia. Ser administrador va por apodo, así que un apodo de la
@@ -508,6 +509,8 @@ Las que más se usan:
 | `ADMIN_USERS` | apodos con acceso a las estadísticas del servidor (créalos en el juego antes de ponerlos: los que no existen quedan reservados) | tu apodo |
 | `COOKIE_SECURE` | `false` para poder iniciar sesión sin HTTPS | sin definir (se decide solo) |
 | `TRUST_PROXY` | `1` cuando hay un proxy delante (Render, Railway, Fly.io, Caddy, nginx) | `1` en la nube |
+| `PRIVACY_CONTROLLER` | quién es el responsable de los datos (el colegio, la asociación o la persona que aloja el juego); sale en la página de **Privacidad** | p. ej. `CEIP Las Acacias` |
+| `PRIVACY_CONTACT` | cómo contactar para temas de privacidad (correo o dirección); sale en la página de **Privacidad** | p. ej. `privacidad@micolegio.es` |
 | `ALLOWED_ORIGINS` | otras direcciones desde las que se admite el juego, si el proxy no conserva el `Host` | vacío |
 | `RATE_LIMIT_LOGIN_IP`, `RATE_LIMIT_REGISTER_IP`, `RATE_LIMIT_API_IP`... | máximo de cada límite de frecuencia (ver `.env.example`); súbelos si un colegio grande sale por una sola IP | sin definir |
 
@@ -527,3 +530,12 @@ arranca con `node --env-file=.env server/index.js`.
   funciona arrancándolo directamente sin root (`--user node`) si `/data` es escribible.
 - La imagen incluye `server/`, `shared/`, `content/`, `public/` y `tools/` (el servidor usa el
   validador de planetas de `tools/` al arrancar).
+- `Procfile` (`web: node server/index.js`) es para plataformas tipo Heroku o Dokku que arrancan Node
+  sin Docker. Ahí hay que definir `NODE_ENV=production`, `TRUST_PROXY=1` y un `DATA_DIR` en un disco
+  **permanente**: sin él, la base de datos se pierde en cada despliegue (Heroku, por ejemplo, no tiene
+  disco permanente y no sirve). El puerto lo pone la plataforma con `PORT`.
+- Coherencia entre ficheros: puerto `3000` por defecto (o el `PORT` que ponga la plataforma: Render y
+  Railway lo inyectan y el servidor lo usa), carpeta de datos `/data` (`DATA_DIR` en el `Dockerfile`,
+  `render.yaml`, `fly.toml` y `docker-compose.yml`; en Railway, el volumen se monta a mano en `/data`)
+  y comprobación de salud en `GET /healthz` (`HEALTHCHECK` del `Dockerfile`, `healthCheckPath` de
+  Render, `healthcheckPath` de Railway y `[[http_service.checks]]` de Fly.io).

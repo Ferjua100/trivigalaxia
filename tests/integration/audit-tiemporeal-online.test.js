@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 import { ROOM, TROPHY_DELTAS } from '../../shared/constants.js';
 import { startOnlineServer, waitRoom, waitPhase, waitError, answer } from '../rt-kit.js';
 
+const pick = (obj, keys) => Object.fromEntries(keys.map((k) => [k, obj?.[k]]));
+
 const matched = (ws) => ws.waitFor('queue', { where: (m) => m.status === 'matched' });
 const HOUR = 60 * 60_000;
 
@@ -89,6 +91,10 @@ test('RT-1: abandonar nunca suma trofeos aunque el puesto de abandono fuera posi
   beto.ws.send({ t: 'room_leave' });
   await beto.ws.waitFor('room_left');
   assert.equal(srv.services.users.getById(beto.id).trophies, 100 + TROPHY_DELTAS[3][2], 'el primero en irse queda último');
+  // Volver a una batalla rápida de la que ya se ha salido: game_in_progress con details.mode = 'quick'.
+  beto.ws.send({ t: 'room_join', code: q0.room.code });
+  const back = await waitError(beto.ws, 'game_in_progress');
+  assert.deepEqual(back.details, { mode: 'quick' });
   ana.ws.send({ t: 'room_leave' });
   await ana.ws.waitFor('room_left');
   assert.equal(srv.services.users.getById(ana.id).trophies, 100, 'el segundo en irse no gana los +5 del 2.º puesto');
@@ -117,6 +123,8 @@ test('RT-3: el invitado expulsado no vuelve con otra pestaña y su mismo nombre;
   teacher.ws.send({ t: 'host_lock', locked: true });
   const locked = await waitRoom(teacher.ws, (room) => room.locked === true);
   assert.equal(locked.room.players.length, 1);
+  // La comprobación del código (REST, sin cuenta) ya lo dice antes de pedir el nombre.
+  assert.deepEqual(pick((await srv.client().get(`/api/online/rooms/${code}`)).body.room, ['joinable', 'reason']), { joinable: false, reason: 'locked' });
   assert.equal(await tryGuest(srv, code, 'Lucia'), 'room_locked');
   const nora = await srv.player();
   nora.ws.send({ t: 'room_join', code });
@@ -131,6 +139,7 @@ test('RT-3: el invitado expulsado no vuelve con otra pestaña y su mismo nombre;
 
   teacher.ws.send({ t: 'host_lock', locked: false });
   await waitRoom(teacher.ws, (room) => room.locked === false);
+  assert.deepEqual(pick((await srv.client().get(`/api/online/rooms/${code}`)).body.room, ['joinable', 'reason']), { joinable: true, reason: null });
   assert.equal(await tryGuest(srv, code, 'Lucia'), 'joined');
 });
 

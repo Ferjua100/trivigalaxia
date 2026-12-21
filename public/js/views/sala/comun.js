@@ -4,7 +4,7 @@
 import { h, animate, reducedMotion, fmtNumber, fmtSigned, countUp } from '/js/core/dom.js';
 import { EMOTES, QUICK_PHRASES, LEAGUES, ROOM } from '/shared/constants.js';
 import { findItem } from '/shared/catalog.js';
-import { Button, IconButton, glyph, ANSWER_SHAPES } from '/js/ui/index.js';
+import { Button, IconButton, glyph, ANSWER_SHAPES, showRewards } from '/js/ui/index.js';
 import { avatarEl, icon } from '/js/art/index.js';
 import { sfx } from '/js/audio/sfx.js';
 
@@ -19,6 +19,19 @@ export const titleName = (id) => findItem('title', id)?.name ?? '';
 export function seatAvatar(p, size = 48, opts = {}) {
   return avatarEl(p?.equipped?.avatar ?? 'lumi', { size, frame: p?.equipped?.frame && p.equipped.frame !== 'basico' ? p.equipped.frame : null, ...opts });
 }
+
+/* Los bots llegan del servidor con la marca 🤖 en el nombre (un bot nunca se hace pasar por una persona). Los emojis
+   de datos no se pintan (cada sistema los dibuja distinto): se quita la marca y se pone el icono de robot del kit. */
+const BOT_MARK = /\s*\u{1F916}\s*/gu;
+/** Nombre sin la marca 🤖 (para textos y avisos; donde se vea, acompáñalo de NameText o de «robot»). */
+export const plainName = (p) => String(p?.name ?? '').replace(BOT_MARK, ' ').trim();
+/** Nombre para pintar: el de una persona tal cual; el de un bot, con el icono de robot y «(robot)» para lectores. */
+export function NameText(p) {
+  if (!p?.isBot) return p?.name ?? '';
+  return h('span.sala-botname', plainName(p), botIcon(), h('span.sr-only', ' (robot)'));
+}
+/** Icono de robot (decorativo: el texto «(robot)» lo pone quien lo usa). */
+export const botIcon = () => h('span.sala-botname__icon', { aria: { hidden: 'true' } }, icon('robot', { size: null }));
 
 /** Línea secundaria de un jugador: «Nivel 4 · Liga Plata», «Invitado» o «Robot». */
 export function seatSub(p) {
@@ -142,7 +155,7 @@ export function RankList(o = {}) {
     const el = h('li.sala-rank__row', { dataset: { id: p.id } },
       placeEl,
       h('span.sala-rank__avatar', seatAvatar(p, p.equipped?.frame && p.equipped.frame !== 'basico' ? Math.round(size * 1.3) : size)),
-      h('span.sala-rank__who', h('span.sala-rank__name', p.name), p.id === o.meId ? h('span.chip.sala-rank__me', 'Tú') : null),
+      h('span.sala-rank__who', h('span.sala-rank__name', NameText(p)), p.id === o.meId ? h('span.chip.sala-rank__me', 'Tú') : null),
       markEl, gainEl, scoreEl);
     return { el, scoreEl, placeEl, markEl, gainEl, value: p.score ?? 0 };
   }
@@ -162,7 +175,7 @@ export function RankList(o = {}) {
       r.el.classList.toggle('is-off', p.connected === false && !p.left);
       r.el.classList.toggle('is-left', !!p.left);
       r.el.classList.toggle('is-answered', phase === 'question' && !!p.answered);
-      r.el.title = p.left ? `${p.name} ha salido` : p.connected === false ? `${p.name} se ha desconectado` : '';
+      r.el.title = p.left ? `${plainName(p)} ha salido` : p.connected === false ? `${plainName(p)} se ha desconectado` : '';
       r.placeEl.textContent = String(p.place ?? i + 1);
       r.placeEl.setAttribute('aria-label', `Puesto ${p.place ?? i + 1}`);
       // marca: ✓ «ya ha contestado» durante la pregunta; en la corrección, qué contestó y si acertó
@@ -234,6 +247,21 @@ export function loadMemo(code) {
 }
 export function saveMemo(code, memo) { try { sessionStorage.setItem(MEMO(code), JSON.stringify(memo)); } catch { /* modo privado */ } }
 export function clearMemo(code) { try { sessionStorage.removeItem(MEMO(code)); } catch { /* */ } }
+
+/* ------------------------------------------------------------------ */
+/* Premios que se pueden cerrar                                        */
+/* ------------------------------------------------------------------ */
+/**
+ * showRewards con mando para cerrarla: en una sala la partida siguiente puede empezar (revancha, «Otra ronda» del
+ * profe) mientras el jugador aún mira sus premios, y la secuencia no puede tapar la pregunta nueva.
+ * → { done: Promise<boolean>, close() }. close() aborta el `signal` que recibe showRewards (ui/rewards), que la cierra al momento.
+ */
+export function openRewards(rewards, opts = {}) {
+  const ac = new AbortController();
+  // showRewards admite opts.signal: al abortar, la secuencia se cierra al momento y sin sonidos de clic
+  const done = showRewards(rewards, { ...opts, signal: ac.signal });
+  return { done, close: () => ac.abort() };
+}
 
 /** Botón de copiar con respuesta visual. o: { label, text | () => text, done, icon, variant, size } */
 export function CopyButton(o = {}) {

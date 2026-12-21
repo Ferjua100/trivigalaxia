@@ -22,6 +22,7 @@
 import { api } from '/js/core/api.js';
 import { confirmDialog } from '/js/ui/modal.js';
 import { toast } from '/js/ui/toast.js';
+import { ECONOMY } from '/shared/constants.js';
 
 let pendingLaunch = null;   // { game, question, finished, serverTime, receivedAt, from, body }
 let lastResult = null;      // { game, summary, rewards, wallet, from, body }
@@ -43,7 +44,7 @@ export async function startGame(ctx, body, opts = {}) {
     res = await api.post('/games', payload);
   } catch (e) {
     if (e.name === 'AbortError') return false;
-    if (api.is(e, 'game_in_progress')) return handleInProgress(ctx, payload, opts);
+    if (api.is(e, 'game_in_progress')) return handleInProgress(ctx, payload, opts, e.details);
     toast.error(api.messageOf(e));
     return false;
   }
@@ -51,14 +52,31 @@ export async function startGame(ctx, body, opts = {}) {
   return ctx.navigate('/partida', { replace: !!opts.replace });
 }
 
-async function handleInProgress(ctx, payload, opts) {
-  const seguir = await confirmDialog({
-    title: 'Tienes una partida a medias',
-    message: '¿Quieres continuarla? Si empiezas otra, la partida a medias se pierde.',
-    confirmLabel: 'Continuarla',
-    cancelLabel: 'Empezar otra',
-    icon: 'jugar',
-  });
+/** Texto del aviso «partida a medias» según lo que se perdería (el reto diario y la prueba del día son de una vez al día). */
+function inProgressText(pending) {
+  if (pending?.mode === 'daily') {
+    return {
+      title: 'Tu reto de hoy está a medias',
+      message: `Es tu reto diario. Si empiezas otra partida, hoy ya no podrás terminarlo ni ganar sus ${ECONOMY.dailyChallengeCoins ?? 60} monedas.`,
+      confirmLabel: 'Continuar el reto', icon: 'calendario',
+    };
+  }
+  if (pending?.trial) {
+    return {
+      title: 'Tu prueba del día está a medias',
+      message: 'Estás probando un planeta nuevo. Si empiezas otra partida, la prueba de hoy se pierde y no podrás probar otro planeta hasta mañana.',
+      confirmLabel: 'Continuar la prueba', icon: 'planeta',
+    };
+  }
+  return { title: 'Tienes una partida a medias', message: '¿Quieres continuarla? Si empiezas otra, la partida a medias se pierde.', confirmLabel: 'Continuarla', icon: 'jugar' };
+}
+
+async function handleInProgress(ctx, payload, opts, details) {
+  // ¿qué partida es? El 409 trae { gameId, mode }; GET /api/games/current dice además si es la prueba del día
+  let pending = details && typeof details === 'object' ? { mode: details.mode } : null;
+  try { const cur = await api.get('/games/current', { timeout: 6000, retries: 0 }); if (cur?.game) pending = cur.game; } catch { /* nos vale lo del 409 */ }
+  const t = inProgressText(pending);
+  const seguir = await confirmDialog({ ...t, cancelLabel: 'Empezar otra' });
   if (seguir) return resumeGame(ctx, opts);
   try { await api.post('/games/current/abandon'); } catch (e) { if (!api.is(e, 'not_found')) { toast.error(api.messageOf(e)); return false; } }
   return startGame(ctx, payload, opts);

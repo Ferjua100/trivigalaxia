@@ -16,6 +16,7 @@ import { Button, IconButton, LoadingScreen, Segmented, Switch, openModal, confir
 import { createMascot, icon } from '/js/art/index.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 import { loadViewPrefs, saveViewPrefs, joinAddress } from './comun.js';
+import { seatAvatar } from '/js/views/sala/comun.js';
 import { LobbyScreen } from './proy-lobby.js';
 import { GameScreen } from './proy-juego.js';
 import { FinalScreen } from './proy-final.js';
@@ -47,14 +48,17 @@ export function ProjectorView(ctx) {
   /* barra superior                                                    */
   /* ================================================================ */
   const titleEl = h('span.clase-bar__name', 'Modo clase');
-  const kidsPill = h('span.clase-bar__kids', { role: 'status', aria: { live: 'polite' } }); kidsPill.hidden = true;
-  const joinPill = h('span.clase-bar__join', { aria: { label: `Para entrar: ${joinAddress()} con el código ${[...code].join(' ')}` } },
-    h('span.clase-bar__url', joinAddress()), h('b.clase-bar__code', code));
+  // «N alumnos» abre la gestión de alumnos (sacar a alguien, cerrar la entrada) en cualquier fase de la clase
+  const kidsPill = h('button.clase-bar__kids', { type: 'button', title: 'Alumnos: sacar a alguien o cerrar la entrada (A)', dataset: { act: 'alumnos' }, 'on:click': () => { ctx.sfx.play('click'); openStudents(); } }); kidsPill.hidden = true;
+  const joinOpen = [h('span.clase-bar__url', joinAddress()), h('b.clase-bar__code', code)];
+  const joinPill = h('span.clase-bar__join', { aria: { label: `Para entrar: ${joinAddress()} con el código ${[...code].join(' ')}` } }, joinOpen);
+  const lockBtn = IconButton({ icon: 'candado-abierto', label: 'Cerrar la entrada a gente nueva', size: 'sm', round: true, variant: 'secondary', class: 'clase-bar__lock', dataset: { act: 'cerrar-entrada' }, onClick: () => setLocked(!rc.room?.locked) });
+  lockBtn.hidden = true;
   const fsBtn = IconButton({ icon: 'pantalla-completa', label: 'Pantalla completa (F)', size: 'sm', round: true, variant: 'secondary', dataset: { act: 'pantalla-completa' }, onClick: toggleFullscreen });
   const bar = h('header.clase-bar',
     IconButton({ icon: 'salir', label: 'Salir de la clase', size: 'sm', round: true, variant: 'secondary', dataset: { act: 'salir' }, onClick: () => ctx.navigate('/clase') }),
     h('h1.clase-bar__title', icon('clase', { size: 30 }), titleEl),
-    joinPill, h('span.clase-bar__spacer'), kidsPill,
+    joinPill, h('span.clase-bar__spacer'), kidsPill, lockBtn,
     IconButton({ icon: 'ojo', label: 'Qué se proyecta', size: 'sm', round: true, variant: 'secondary', dataset: { act: 'vista' }, onClick: openViewOptions }),
     IconButton({ icon: 'ayuda', label: 'Atajos de teclado (?)', size: 'sm', round: true, variant: 'secondary', dataset: { act: 'atajos' }, onClick: openShortcuts }),
     fsBtn);
@@ -69,8 +73,20 @@ export function ProjectorView(ctx) {
     const n = room.players.filter((p) => !p.left).length;
     kidsPill.hidden = false;
     mount(kidsPill, icon('amigos', { size: 22 }), h('b.t-num', String(n)), h('span', n === 1 ? ' alumno' : ' alumnos'));
+    kidsPill.setAttribute('aria-label', `${n === 1 ? '1 alumno' : `${n} alumnos`}. Gestionar alumnos`);
+    const locked = !!room.locked;
+    lockBtn.hidden = false;
+    lockBtn.setIcon?.(locked ? 'candado' : 'candado-abierto');
+    lockBtn.setAttribute('aria-label', locked ? 'Abrir la entrada a gente nueva' : 'Cerrar la entrada a gente nueva');
+    lockBtn.title = locked ? 'La entrada está cerrada: pulsa para abrirla' : 'Cerrar la entrada: nadie nuevo podrá entrar';
+    lockBtn.setAttribute('aria-pressed', String(locked));
+    lockBtn.classList.toggle('is-on', locked);
+    if (locked) mount(joinPill, icon('candado', { size: 22 }), h('span.clase-bar__url', 'Entrada cerrada'));
+    else mount(joinPill, ...joinOpen);
+    joinPill.setAttribute('aria-label', locked ? 'La entrada está cerrada: no puede entrar nadie nuevo' : `Para entrar: ${joinAddress()} con el código ${[...code].join(' ')}`);
     joinPill.hidden = room.phase === 'lobby';        // en el vestíbulo el código ya está en gigante
     root.dataset.phase = room.phase;
+    paintStudents?.(room);
   }
 
   /* ================================================================ */
@@ -83,6 +99,7 @@ export function ProjectorView(ctx) {
   }
   const env = {
     ctx, rc, code, prefs,
+    kick: (id) => kickKid(id),
     exit: () => ctx.navigate('/clase'),
     finishAndLeave: async () => { leaving = true; await rc.leaveRoom().catch(() => {}); ctx.navigate('/clase', { query: { tab: 'informes' } }); },
   };
@@ -104,7 +121,8 @@ export function ProjectorView(ctx) {
   function notice({ mood = 'think', title, text, actions = [], iconName = null }) {
     dropScreen(); kind = 'notice';
     ctx.fx.starfield?.setIntensity?.(1);
-    kidsPill.hidden = true; joinPill.hidden = true;
+    kidsPill.hidden = true; joinPill.hidden = true; lockBtn.hidden = true;
+    studentsModal?.close();
     noticeLumi = createMascot({ size: 170, mood });
     const el = h('div.clase-notice', { role: 'alert' },
       h('div.clase-notice__lumi', noticeLumi.el),
@@ -280,9 +298,72 @@ export function ProjectorView(ctx) {
           row(['S'], 'Saltar la pregunta (no puntúa)'),
           row(['E'], 'Terminar la partida (se guarda el informe)'),
           row(['L'], 'Leer la pregunta en voz alta'),
+          row(['A'], 'Alumnos: sacar a alguien o cerrar la entrada'),
           row(['F'], 'Pantalla completa'),
           row(['?'], 'Esta ayuda'))),
     });
+  }
+
+  /* ================================================================ */
+  /* alumnos: sacar a alguien y cerrar la entrada (en cualquier fase)  */
+  /* ================================================================ */
+  async function kickKid(id) {
+    const p = rc.room?.players.find((x) => x.id === id);
+    if (!p) return false;
+    const ok = await confirmDialog({ title: `¿Sacar a «${p.name}»?`, message: p.isGuest ? 'Saldrá de la clase y no podrá volver a entrar con ese nombre. Si el nombre no era adecuado, pídele que entre con otro.' : 'Saldrá de la clase y no podrá volver a entrar con su cuenta.', confirmLabel: 'Sacar', cancelLabel: 'Cancelar', danger: true, hero: seatAvatar(p, 88) });
+    if (!ok) return false;
+    try { await rc.kick(id); toast.info(`${p.name} ha salido de la clase.`, { id: 'clase-sacar' }); return true; } catch (e) { toast.error(e.message, { id: 'clase-sacar' }); return false; }
+  }
+  let lockBusy = false;
+  async function setLocked(locked) {
+    if (lockBusy || !rc.room) return;
+    lockBusy = true;
+    try {
+      await rc.hostLock(locked);
+      toast.info(locked ? 'Entrada cerrada: nadie nuevo puede entrar.' : 'Entrada abierta otra vez.', { id: 'clase-entrada', icon: locked ? 'candado' : 'candado-abierto', duration: 2600 });
+    } catch (e) { toast.error(e.message, { id: 'clase-entrada' }); } finally { lockBusy = false; }
+  }
+  let studentsModal = null;
+  let paintStudents = null;
+  function openStudents() {
+    if (studentsModal?.isOpen || !rc.room) return;
+    const lockSwitch = Switch({ checked: !!rc.room.locked, label: 'Cerrar la entrada', sub: 'Nadie nuevo podrá entrar con el código. Quien ya estaba puede volver si se le corta la conexión.',
+      onChange: (v) => setLocked(v) });
+    const list = h('ul.clase-roster', { aria: { label: 'Alumnos en la clase' } });
+    const empty = h('p.clase-field__hint', 'Todavía no ha entrado nadie.');
+    const rows = new Map();
+    paintStudents = (room) => {
+      if (!studentsModal?.isOpen) return;
+      if (lockSwitch.checked !== !!room.locked) lockSwitch.setChecked?.(!!room.locked);
+      const players = room.players.filter((p) => !p.left);
+      const ids = new Set(players.map((p) => p.id));
+      for (const [id, r] of rows) if (!ids.has(id)) { r.remove(); rows.delete(id); }
+      for (const p of players) {
+        let r = rows.get(p.id);
+        if (!r) {
+          r = h('li.clase-roster__kid', { dataset: { id: p.id } },
+            h('span.clase-kid__avatar', seatAvatar(p, null)),
+            h('span.clase-kid__who', h('span.clase-kid__name', p.name), h('span.clase-kid__sub')),
+            Button({ label: 'Sacar', icon: 'cruz', size: 'sm', variant: 'secondary', class: 'clase-roster__kick', dataset: { act: 'sacar', name: p.name }, ariaLabel: `Sacar a ${p.name} de la clase`, onClick: () => kickKid(p.id) }));
+          rows.set(p.id, r); list.append(r);
+        }
+        r.classList.toggle('is-off', p.connected === false);
+        r.querySelector('.clase-kid__sub').textContent = [p.isGuest ? 'Invitado' : `Nivel ${p.level ?? 1}`, p.connected === false ? 'desconectado' : null].filter(Boolean).join(' · ');
+      }
+      empty.hidden = players.length > 0;
+      list.hidden = players.length === 0;
+    };
+    studentsModal = openModal({
+      onClose: () => { paintStudents = null; studentsModal = null; refocus(); },
+      title: 'Alumnos de la clase', size: 'md', align: 'left',
+      content: h('div.clase-opts',
+        h('div.clase-field', lockSwitch),
+        h('div.clase-field', h('span.clase-field__label', icon('amigos', { size: 20 }), 'Quién está dentro'),
+          h('span.clase-field__hint', 'Si un nombre no es adecuado, saca a ese alumno: desaparece de la pizarra y no puede volver con ese nombre.'),
+          empty, list)),
+      actions: [Button({ label: 'Hecho', onClick: () => studentsModal?.close() })],
+    });
+    paintStudents(rc.room);
   }
 
   // atajos: si el foco está en un control, Intro/Espacio lo pulsan a él (no se roba la tecla)
@@ -291,7 +372,7 @@ export function ProjectorView(ctx) {
   ctx.keys({
     Space: primary, Enter: primary, ArrowRight: () => screen?.primary?.(), PageDown: () => screen?.primary?.(),
     p: () => screen?.pauseToggle?.(), s: () => screen?.skip?.(), e: () => screen?.end?.(), l: () => screen?.speak?.(),
-    f: toggleFullscreen, '?': openShortcuts,
+    a: () => { if (rc.room) openStudents(); }, f: toggleFullscreen, '?': openShortcuts,
   });
 
   /* ================================================================ */

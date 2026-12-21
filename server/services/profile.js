@@ -1,5 +1,6 @@
 // Perfil público de un jugador: lo que otros niños pueden ver (nada sensible: ni ajustes, ni
-// monedas, ni curso, ni fechas exactas de actividad).
+// monedas, ni curso, ni fechas exactas de actividad). Racha, estadísticas, número de amigos, mes de
+// alta y conexión, solo entre amigos.
 import { leagueFor } from '../../shared/constants.js';
 import { errors } from '../lib/errors.js';
 import { monthOf, gameDay } from '../lib/dates.js';
@@ -21,25 +22,27 @@ export default function createProfileService(ctx) {
     const user = users.getByUsername(username);
     if (!user) throw errors.notFound('No encontramos a ningún jugador con ese apodo.');
     const relation = friends ? friends.relation(viewer.id, user.id) : viewer.id === user.id ? 'self' : 'none';
-    const canSeePresence = relation === 'self' || relation === 'friend';
+    // Lo más personal (racha de días, estadísticas, número de amigos, mes de alta y conexión) solo lo
+    // ven sus amigos y él mismo. Quien no es amigo (también con una solicitud pendiente) ve el perfil
+    // «de escaparate»: apodo, avatar, título, nivel, liga y trofeos, estrellas, planetas y logros.
+    const close = relation === 'self' || relation === 'friend';
     return {
       ...users.toPublic(user),
       bestTrophies: user.bestTrophies,
       bestLeague: leagueFor(user.bestTrophies).id,
-      memberSince: monthOf(gameDay(user.createdAt)),
+      memberSince: close ? monthOf(gameDay(user.createdAt)) : null,
       stars: progression.totalStars(user.id),
       packsOwned: packs.ownedIds(user.id).length,
       packsTotal: packs.list().length,
-      streak: { current: user.loginStreak, best: user.bestLoginStreak },
+      streak: close ? { current: user.loginStreak, best: user.bestLoginStreak } : null,
       achievements: {
         ...(achievements?.summary(user.id) ?? { unlocked: 0, total: 0 }),
         featured: achievements?.featured(user.id, FEATURED_ACHIEVEMENTS) ?? [],
       },
-      stats: stats?.summary(user.id) ?? null,
+      stats: close ? stats?.summary(user.id) ?? null : null,
       relation,
-      friends: friends?.countFriends(user.id) ?? 0,
-      // La conexión solo se enseña entre amigos.
-      online: canSeePresence && friends ? friends.isOnline(user.id) : null,
+      friends: close ? friends?.countFriends(user.id) ?? 0 : null,
+      online: close && friends ? friends.isOnline(user.id) : null,
     };
   }
 

@@ -143,3 +143,11 @@
     background: var(--surface-solid); border-radius: 0 0 var(--r-xl) var(--r-xl); box-shadow: 0 -.6rem 1rem -.4rem rgba(3, 5, 25, .55), inset 0 1.5px 0 var(--line);
   }
 }
+/* móvil, paso 4: la bandeja de comodines (lo que se enseña) va justo debajo de la pregunta y antes de las respuestas,
+   para que se vea sin desplazar y nunca quede tapada por el pie fijo con «Siguiente» */
+@media (max-width: 40rem) {
+  .tutorial-play--powerups .qcard__top { display: none; }
+  .tutorial-play--powerups > .powerup-bar { order: 1; }
+  .tutorial-play--powerups > .answers { order: 2; }
+  .tutorial-play--powerups > .tutorial-note { order: 3; }
+}

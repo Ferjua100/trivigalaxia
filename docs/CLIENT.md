@@ -329,13 +329,15 @@ abierto (los modales abren su propia capa con `keys.pushLayer()`). Si el manejad
 ```js
 ctx.tts.speak('¿Cuántas patas tiene una araña?');        // solo si el ajuste «voz» está activo
 ctx.tts.speak(texto, { force: true });                    // botón 🔊: habla aunque el ajuste esté apagado
-ctx.tts.speakQuestion(pregunta, ['Seis', 'Ocho', 'Diez', 'Cuatro']);   // enunciado + «A: ..., B: ...»
+ctx.tts.speakQuestion(pregunta, ['Seis', 'Ocho', 'Diez', 'Cuatro']);   // enunciado + «Uno: Seis. Dos: Ocho. ...»
 ctx.tts.cancel();   tts.supported;  tts.enabled;  tts.speaking;  tts.hasSpanishVoice;
 const off = tts.onChange((hablando) => ...);
 ```
 
 Voz es-ES si existe (si no, la predeterminada con `lang = 'es-ES'`), velocidad 0,92. `speak(text, { force, interrupt = true,
 rate, pitch, onEnd })` devuelve `true` si empezó. El router llama a `cancel()` al cambiar de pantalla.
+`speakQuestion` lee las opciones **con números** («Uno… Dos… Tres… Cuatro», no letras: las letras sueltas se leen mal y no
+coinciden con las teclas 1-4) y, si las opciones son «Verdadero» y «Falso», dice solo «¿Verdadero o falso?», sin enumerarlas.
 
 ### 4.7 `api.js` — cliente REST
 
@@ -361,6 +363,9 @@ try { ... } catch (e) {
 - **Reintentos**: solo `GET` y solo ante fallo de red/tiempo (espera creciente). `POST/PUT/PATCH/DELETE` jamás se repiten.
 - Eventos `window`: `'tg:unauthorized'` (401 con `code: 'unauthorized'`; un 401 de `invalid_credentials` no lo dispara),
   `'tg:offline'` / `'tg:online'` (también `store.online`), `'tg:rate-limited'` (`detail.retryAfter`).
+- **Sin conexión**: tras un fallo de red, `api` sondea el servidor con `GET /healthz` (que no pasa por la caché del service
+  worker) con espera creciente (2 s → 15 s) hasta que contesta, y entonces emite `'tg:online'`. `api.probe()` → `Promise<boolean>`
+  fuerza una comprobación ya (la app la lanza, por ejemplo, cuando el WebSocket vuelve a abrirse).
 
 ### 4.8 `ws.js` — WebSocket
 
@@ -407,6 +412,28 @@ router.setTransition('mia', async ({ outEl, inEl, swap, direction }) => { /* ...
 Patrones: `/a/:id`, `/a/:id?` (opcional), `/a/*` (resto en `params.rest`). Enlaces normales `<a href="#/tienda">` funcionan.
 Transiciones incluidas: `'pop'` (por defecto), `'fade'`, `'slide'` (respeta la dirección), `'hyperspace'`, `'none'`.
 
+`router.configure({ ... })` (lo llama `app.js`): además de `isAuthed`, `guestHome`, `userHome`, `notFound`, `placeholder`,
+`errorView` y `extendCtx`, admite:
+
+- `resolveAuth()` → promesa: se espera antes de aplicar las guardas de sesión (la app reintenta ahí `GET /api/me` si aún no sabe
+  si hay sesión).
+- `authUnknown()` → `true` si no se sabe si hay sesión porque el servidor no contesta (`session.unknown`). Una ruta que no es
+  `auth: 'any'` no manda entonces a la portada: pinta `errorView` de «Sin conexión», que reintenta solo al volver la red.
+- `isDev()` → `true` en desarrollo. Las rutas registradas con `dev: true` (`/dev/kit` y las maquetas) **solo existen en
+  desarrollo**; en producción dan 404.
+
+Otras reglas del router:
+
+- `registerRoutes` pone `opts.module` (la URL del archivo de la vista). Si el `import()` de una vista falla, el router pregunta
+  por ese archivo con `HEAD`: un 404 de verdad es «vista inexistente» (`placeholder`); cualquier otro fallo es «sin conexión»
+  (`errorView` con reintento automático), nunca una pantalla en blanco.
+- **Gana siempre la última navegación**: si se pide A → B → A deprisa, se pinta A aunque B tarde más en cargar.
+- Con una guarda de salida (`ctx.setLeaveGuard`), la dirección **no cambia** mientras se pregunta; si la guarda dice que no, se
+  queda la de la pantalla actual.
+- **Direcciones sin «#»**: el servidor sirve `index.html` en cualquier ruta sin extensión, y `app.js` convierte al arrancar
+  una dirección sin «#» en la misma con «#» (`/unirse/CÓDIGO` → `#/unirse/CÓDIGO`, `/unirse` → `#/unirse`). Así en el aula
+  la pizarra del modo clase proyecta `dominio/unirse` y el QR lleva a `dominio/unirse/CÓDIGO`.
+
 **Tabla de rutas** (`core/routes.js`; `[patrón, archivo de vista, opciones]`). Por defecto `auth: 'user'`, `chrome: 'none'`,
 `music: 'menu'`.
 
@@ -451,6 +478,15 @@ await ctx.session.saveSettings(extra);   // PATCH /api/me/settings
 await ctx.session.logout();              // POST /api/auth/logout + limpia. No navega: luego ctx.navigate('/')
 ctx.session.devMock(true, overrides, { persist: true });   // jugador simulado (solo sin servidor)   ctx.session.mocked
 ```
+
+- `session.load(opts)` pide `GET /api/me?optional=1` (sin sesión el servidor contesta `200` con `user: null`, sin errores en la
+  consola). **Solo un `401` real deja al jugador sin sesión**: ante un fallo de red, un tiempo agotado o un 5xx se conserva el
+  jugador que hubiera (un tropiezo de la red no cierra la sesión). Si aún no había ninguno, `session.unknown` queda a `true` y
+  el router pinta «Sin conexión» con reintento en vez de mandar a la portada.
+- `session.isDev`: `true` en desarrollo (servidor estático de desarrollo o jugador simulado); es lo que usa `router.configure({ isDev })`.
+- La app pone en marcha sola el contador del **aviso de descanso** (`views/inicio/descanso.js`, `trackPlay`) en cuanto hay
+  sesión, en cualquier pantalla. Para enseñarlo en una pausa natural: `if (breakDue(ctx.session.me)) await showBreak(ctx);`
+  (no se abre si hay otro modal o una secuencia de premios en pantalla, y entonces devuelve `false`).
 
 `store.me` es el `user` del servidor (`docs/API.md`, `GET /api/me`): `{ id, username, grade, coins, gems, xp, level, xpInLevel,
 xpToNext, trophies, bestTrophies, league, equipped: { avatar, frame, theme, title }, streak, stars, ownedPacks, powerups, settings,
@@ -573,6 +609,9 @@ Todos los componentes aceptan `class` para añadir clases.
 Métodos del nodo: `setLoading(bool)`, `setDisabled(bool)`, `setLabel(texto)`, `setIcon(icono)`, `press()` (animación + `onClick`, para atajos).
 Constantes: `BUTTON_VARIANTS`, `BUTTON_SIZES`.
 
+Zona táctil: **todo control mide como mínimo 44 px** de alto, también `size: 'sm'` (`.btn--sm`), las opciones de `Segmented`
+(`.segmented__opt`) y `LinkButton` (`.link-btn`). No los encojas con CSS propio por debajo de eso.
+
 ### 6.2 Paneles y tarjetas — `panel.js`
 
 - `Panel({ variant = 'glass', pad = 'md', title, icon, actions, glow, tag = 'section', class, style, aria }, ...hijos)`.
@@ -603,6 +642,10 @@ await alertDialog({ title: '¡Planeta desbloqueado!', message: '...', hero: plan
 `toast(mensaje, { type: 'info'|'success'|'error'|'warn'|'coin'|'plain', icon, duration = 3600 (0 = fijo), action: { label, onClick },
 sound, id })` → función para cerrarlo. Atajos `toast.success/error/warn/info(msg, o)`, `toast.clear()`. Con `id`, un aviso nuevo
 sustituye al anterior del mismo id (no se apilan repetidos).
+
+Posición: arriba (bajo la barra superior en las pantallas con cromo). **Con un modal abierto** y en las pantallas de **partida,
+sala, clase y tutorial**, los avisos van **abajo** y **no capturan toques** (`pointer-events: none`), para no tapar el
+temporizador ni los botones del diálogo; solo su botón de acción (`action`), si lo llevan, se puede pulsar.
 
 ### 6.5 Pestañas y tooltip — `tabs.js`
 
@@ -701,7 +744,8 @@ Podium({ entries: top3, animate: true, scoreIcon: 'star' })
 
 `Leaderboard` → `<div>` con podio + `<ol>`; `setEntries(entries, me)` repinta y destaca las filas que cambian de puesto.
 `me` se añade al final tras «···» si no está entre las mostradas. `scoreIcon`: `'trophy'|'star'|'coin'|nodo`. Sin entradas muestra
-`EmptyState({ kind: 'ranking' })` (o tu `empty`). Los bots llevan el icono `robot` junto al nombre.
+`EmptyState({ kind: 'ranking' })` (o tu `empty`). Los bots (`bot: true`) llevan el icono `robot` junto al nombre, también en
+`Podium`, cuya etiqueta accesible añade «(robot)».
 Entrada con `href` (p. ej. `'#/perfil/Luna'`): el nombre pasa a ser un enlace que ocupa toda la fila (y la columna del podio); el podio marca `is-me`.
 
 ### 6.12 Controles — `inputs.js`
@@ -752,8 +796,13 @@ await showRewards(res.rewards, {
 await ctx.session.refresh();
 ```
 
-- `showRewards(rewards, { before, render, packName, title = '¡Recompensas!', finalLabel = '¡Genial!', skippable = true, onStep(step, i, total) })`
-  → `Promise<boolean>` (false si no había nada que enseñar). Presenta el objeto `rewards` uniforme (SPEC §7 / `docs/API.md §0.2`) por pasos
+- `showRewards(rewards, { before, render, packName, title = '¡Recompensas!', finalLabel = '¡Genial!', skippable = true, onStep(step, i, total), gemsKicker, signal })`
+  → `Promise<boolean>` (false si no había nada que enseñar).
+  `gemsKicker`: rótulo del paso de las gemas (por defecto «¡Gemas para ti!»; la ruleta pasa «¡Qué suerte!», porque allí sí son de
+  azar). `signal`: un `AbortSignal`; al abortarlo la secuencia se cierra al momento, sin sonidos, y la promesa resuelve `true`
+  (la sala online lo usa para que los premios no tapen la partida siguiente).
+  Los **planetas que se abren al subir de nivel** (`levelUps[].rewards.packs`) se celebran solos, junto a los de `rewards.packs`
+  (sin repetir); quien pinte un resumen estático debe sumarlos también. Presenta el objeto `rewards` uniforme (SPEC §7 / `docs/API.md §0.2`) por pasos
   a pantalla completa: monedas → gemas → XP con barra → **subidas de nivel a pantalla completa** (con lo que da cada nivel) → logros →
   misiones → comodines → cofres → objetos → planetas. Se avanza con clic, Intro o Espacio; «Saltar» la cierra.
   **No modifica `store.me`**: después, `session.refresh()`.
@@ -1319,9 +1368,6 @@ return { el, onShow: () => ring.start(20000) };
 
 ## 15. Pendientes y límites conocidos
 
-- Las pantallas reales (`js/views/*.js`) no existen todavía: todas las rutas muestran «en construcción» hasta que se cree su archivo.
-  Solo existen el kit y las dos maquetas (que usan datos de ejemplo y no llaman al servidor).
-- `PinPad`, `CodeInput`, `MissionRow`, `DailyStrip` y la secuencia de recompensas se han probado con datos de ejemplo, no contra el servidor real.
 - Los emojis de los datos compartidos (`POWERUPS[id].icon`, `SOLO_MODES[id].icon`, `pack.emoji`, `EMOTES`) **no se pintan** en la interfaz:
   usa `icon(powerup.id)`, el arte del modo y `planetEl(pack)`. Los `EMOTES` del chat rápido sí son emojis (dependen del sistema).
 - `badgeEl` y `wheelEl` aceptan emojis, pero para un acabado idéntico en todos los dispositivos pásales nombres de `icon()`.

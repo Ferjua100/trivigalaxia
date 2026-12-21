@@ -8,10 +8,11 @@
 
 import { h, mount, fx, countUp, fmtNumber, fmtOrdinal, fmtSigned, reducedMotion } from '/js/core/dom.js';
 import {
-  Button, Panel, Leaderboard, StatTile, ProgressBar, LeagueBadge, RewardChips, rewardsEmpty, showRewards, alertDialog, toast, glyph,
+  Button, Panel, Leaderboard, Podium, StatTile, ProgressBar, LeagueBadge, RewardChips, rewardsEmpty, alertDialog, toast, glyph, closeAllModals,
 } from '/js/ui/index.js';
 import { createMascot, planetEl, trophyEl, icon } from '/js/art/index.js';
-import { EmoteTray, floatEmote, seatAvatar, answerBadge } from './comun.js';
+import { EmoteTray, floatEmote, seatAvatar, answerBadge, openRewards, plainName } from './comun.js';
+import { breakDue, showBreak } from '/js/views/inicio/descanso.js';
 
 const optionText = (item, a) => (a == null ? null : typeof a === 'boolean' ? (a ? 'Verdadero' : 'Falso') : item.options?.[a] ?? null);
 
@@ -29,7 +30,9 @@ export function FinalScreen(env) {
   const n = res.ranking.length;
   const mode = room.mode;
   const won = !!out?.won || (mode !== 'class' && place === 1 && !res.teams);
-  const podium = place != null && place <= 3 && n >= 3;
+  // el podio es el que dice el servidor (results.podium): quien abandonó no sube ni se celebra
+  const podiumIds = Array.isArray(res.podium) ? res.podium : res.ranking.filter((r) => !r.left).slice(0, 3).map((r) => r.playerId);
+  const podium = n >= 3 && podiumIds.includes(you.id);
   const packs = new Map((room.config.packs ?? []).map((p) => [p.id, p]));
 
   /* ---------- cabecera ---------- */
@@ -53,13 +56,27 @@ export function FinalScreen(env) {
   const entries = res.ranking.map((r) => {
     const p = byId.get(r.playerId);
     const bits = [`${r.correctCount} de ${res.questionsPlayed} aciertos`];
-    if (r.left) bits.push('se fue');
+    if (r.left) bits.unshift('Se fue antes de acabar');
     if (mode === 'quick' && r.trophiesDelta != null) bits.push(`${fmtSigned(r.trophiesDelta)} trofeos`);
-    return { id: r.playerId, rank: r.place, name: r.name, score: r.score, avatar: p ? seatAvatar(p, 44) : seatAvatar({ equipped: { avatar: 'lumi' } }, 44), sub: bits.join(' · '), isMe: r.playerId === you.id };
+    return { id: r.playerId, rank: r.place, name: plainName(r), bot: !!r.isBot, score: r.score, avatar: p ? seatAvatar(p, 44) : seatAvatar({ equipped: { avatar: 'lumi' } }, 44), sub: bits.join(' · '), isMe: r.playerId === you.id };
   });
   const many = entries.length > 12;
-  const shown = many ? entries.filter((e) => e.rank <= 10) : entries;
-  const board = Leaderboard({ entries: shown, podium: true, me: many ? entries.find((e) => e.isMe) : undefined, scoreIcon: 'star', label: 'Clasificación final' });
+  const podEntries = n >= 3 ? podiumIds.map((id) => entries.find((e) => e.id === id)).filter(Boolean) : [];
+  const usePodium = podEntries.length >= 2;
+  const listed = usePodium ? entries.filter((e) => !podEntries.includes(e)) : entries;
+  const shown = many ? listed.filter((e) => e.rank <= 10) : listed;
+  const board = h('div.sala-final__board',
+    usePodium ? Podium({ entries: podEntries, class: podEntries.length === 2 ? 'sala-podium--two' : null }) : null,
+    shown.length || !usePodium ? Leaderboard({ entries: shown, podium: false, me: many && !podEntries.some((e) => e.isMe) ? entries.find((e) => e.isMe) : undefined, scoreIcon: 'star', label: 'Clasificación final' }) : null);
+  // los bots del podio llevan el icono de robot: lo pinta el propio Podium con `bot: true`
+  // quien se fue no lleva medalla en la lista: su fila va atenuada y con «Se fue antes de acabar»
+  const leftIds = new Set(res.ranking.filter((r) => r.left).map((r) => r.playerId));
+  const sortedShown = [...shown].sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9));
+  board.querySelectorAll('.lboard > .lboard__row').forEach((row, i) => {
+    if (!leftIds.has(sortedShown[i]?.id)) return;
+    row.classList.add('is-left');
+    row.querySelector('.lboard__rank')?.classList.remove('lboard__rank--medal');
+  });
   const teamsEl = res.teams?.length
     ? h('ul.sala-teams.sala-teams--final', [...res.teams].sort((a, b) => a.place - b.place).map((t) => h('li.sala-team', { class: { 'is-mine': t.id === you.team }, style: { '--c': t.color } },
       h('span.sala-team__place', String(t.place)), h('span.sala-team__name', t.name, t.id === you.team ? h('span.chip', 'Tu equipo') : null), h('span.sala-team__score.t-num', fmtNumber(t.score)))))
@@ -134,18 +151,31 @@ export function FinalScreen(env) {
   const foot = h('footer.sala-foot.sala-foot--final', tray, h('div.sala-foot__go', status, actions));
   let again = null;
 
+  /* ---------- aviso de descanso (SPEC §6 y §10) ---------- */
+  // En la pausa natural (tras el podio y los premios) y antes de «Otra batalla» o «Revancha». Solo jugadores con cuenta
+  // (el contador lo pone en marcha app.js). Si la sala pasa a otra partida con el aviso abierto, destroy() lo cierra.
+  let breakOpen = false;
+  async function maybeBreak() {
+    const me = ctx.session.me;
+    if (env.guest || !me || destroyed || !breakDue(me)) return false;
+    breakOpen = true;
+    try { return await showBreak(ctx); } finally { breakOpen = false; }
+  }
+  /** Antes de seguir jugando: si toca descanso se enseña el aviso y no se sigue (el siguiente toque ya sí sigue). */
+  const unlessBreak = (fn) => async (...a) => { if (await maybeBreak()) return undefined; return fn(...a); };
+
   function paintActions(s) {
     const y = s?.you ?? you;
     const r = s?.room ?? room;
     const exit = (label = 'Salir') => Button({ label, icon: 'salir', variant: 'secondary', size: 'lg', dataset: { act: 'salir' }, onClick: () => env.go(env.guest ? '/unirse' : '/online') });
     status.textContent = '';
     if (mode === 'quick') {
-      mount(actions, exit(), Button({ label: 'Otra batalla', icon: 'jugar', size: 'lg', shine: true, sound: 'clickBig', dataset: { act: 'otra' }, onClick: () => env.go('/online/cola') }));
+      mount(actions, exit(), Button({ label: 'Otra batalla', icon: 'jugar', size: 'lg', shine: true, sound: 'clickBig', dataset: { act: 'otra' }, onClick: unlessBreak(() => env.go('/online/cola')) }));
     } else if (mode === 'private') {
       if (closed) { mount(actions, exit('Volver')); status.textContent = 'La sala se ha cerrado.'; return; }
       if (y.isHost) {
         again = Button({ label: 'Revancha', icon: 'recargar', size: 'lg', shine: true, sound: 'clickBig', dataset: { act: 'revancha' },
-          onClick: async () => { try { await rc.playAgain(); } catch (e) { toast.error(e.message, { id: 'sala-error' }); } } });
+          onClick: unlessBreak(async () => { try { await rc.playAgain(); } catch (e) { toast.error(e.message, { id: 'sala-error' }); } }) });
         mount(actions, exit(), again);
         status.textContent = 'Tú decides: ¿otra partida con los mismos?';
       } else {
@@ -165,6 +195,22 @@ export function FinalScreen(env) {
   const el = h('section.view--full.sala.sala-final', { dataset: { place: place ?? '' } }, head, grid, review, foot);
 
   /* ---------- celebración y premios (una vez) ---------- */
+  // La secuencia de premios no puede tapar la partida siguiente (revancha, «Otra ronda» del profe): si la pantalla
+  // final se va antes de terminarla (o de empezarla), se cierra y los premios se recuerdan con un aviso breve.
+  let rewardsUi = null;
+  let rewardsPending = false;
+  function rewardsLeftover() {
+    if (!rewardsPending || !out?.rewards) return;
+    rewardsPending = false;
+    rewardsUi?.close(); rewardsUi = null;
+    const rw = out.rewards;
+    const extra = [
+      rw.levelUps?.length ? `¡Has subido al nivel ${rw.levelUps[rw.levelUps.length - 1].level}!` : null,
+      rw.achievements?.length ? (rw.achievements.length === 1 ? `Logro: ${rw.achievements[0].name}.` : `${rw.achievements.length} logros nuevos.`) : null,
+    ].filter(Boolean).join(' ');
+    env.closePrizeToast = toast(h('span.sala-prize-toast', h('b', 'Premios de la partida anterior'), h('span', ' ya guardados en tu cuenta.'), RewardChips(rw, { size: 'sm' }), extra ? h('span', extra) : null),
+      { type: 'success', icon: 'regalo', id: 'sala-premios', duration: 7000, sound: false });
+  }
   async function celebrate() {
     const firstTime = memo.rewarded !== true;
     if (firstTime) {
@@ -183,14 +229,19 @@ export function FinalScreen(env) {
     }
     if (!out) return;
     if (firstTime && !rewardsEmpty(out.rewards)) {
+      rewardsPending = true;
+      // un respiro para ver el podio; si la sala pasa antes a otra partida, destroy() avisa de los premios en breve
       await new Promise((r) => setTimeout(r, 2600));
       if (destroyed) return;
       const w = out.wallet ?? {};
       const rw = out.rewards;
       const lu = (rw.levelUps ?? []).reduce((a, x) => ({ coins: a.coins + (x.rewards?.coins ?? 0), gems: a.gems + (x.rewards?.gems ?? 0) }), { coins: 0, gems: 0 });
       const before = { coins: Math.max(0, (w.coins ?? 0) - (rw.coins ?? 0) - lu.coins), gems: Math.max(0, (w.gems ?? 0) - (rw.gems ?? 0) - lu.gems), xp: Math.max(0, (w.xp ?? 0) - (rw.xp ?? 0)) };
-      await showRewards(rw, { before, packName: (id) => packs.get(id)?.name, render: { pack: (id) => (packs.get(id) ? planetEl(packs.get(id), { size: 150, animated: true }) : null) } });
+      rewardsUi = openRewards(rw, { before, packName: (id) => packs.get(id)?.name, render: { pack: (id) => (packs.get(id) ? planetEl(packs.get(id), { size: 150, animated: true }) : null) } });
+      await rewardsUi.done;
+      rewardsUi = null;
       if (destroyed) return;
+      rewardsPending = false;
     }
     if (firstTime && tr?.leagueChanged) {
       const up = (tr.league.min ?? 0) > (tr.previousLeague?.min ?? 0);
@@ -200,6 +251,7 @@ export function FinalScreen(env) {
       } else toast.info(`Ahora estás en la Liga ${tr.league.name}. ¡Con un par de victorias vuelves a subir!`, { id: 'sala-liga', icon: 'trofeo', duration: 6000 });
     }
     ctx.session.refresh?.();
+    if (!destroyed) await maybeBreak();
   }
 
   return {
@@ -218,8 +270,8 @@ export function FinalScreen(env) {
       const p = rc.room?.players.find((x) => x.id === msg.playerId);
       const row = msg.playerId === you.id ? el.querySelector('.lboard__row.is-me .lboard__avatar, .podium__col.is-me .podium__avatar') : null;
       if (msg.playerId !== you.id) sfx.play('emote');
-      floatEmote(row, msg, p?.name);
+      floatEmote(row, msg, p ? plainName(p) : undefined);
     },
-    destroy() { destroyed = true; lumi.destroy(); tray.close?.(); },
+    destroy() { destroyed = true; rewardsLeftover(); if (breakOpen) closeAllModals(); lumi.destroy(); tray.close?.(); },
   };
 }

@@ -25,6 +25,17 @@ import { toast } from './ui/toast.js';
 import { closeAllModals } from './ui/modal.js';
 
 const $ = (id) => document.getElementById(id);
+let lastSessionTry = 0;
+
+/* ---------- 0. direcciones sin «#» ---------- */
+// En el aula se dicta «dominio/unirse/CÓDIGO» sin almohadilla: el servidor sirve index.html en esas rutas y aquí se
+// pasan al router por hash (que es el que manda), conservando el código.
+{
+  const p = location.pathname.replace(/\/{2,}/g, '/').replace(/\/+$/, '');
+  if (p && p !== '/index.html' && (!location.hash || location.hash === '#' || location.hash === '#/')) {
+    history.replaceState(null, '', '/' + location.search + '#' + p);
+  }
+}
 
 /* ---------- 1. ajustes, tema y fondo ---------- */
 settings.init();
@@ -41,6 +52,14 @@ router.configure({
   placeholder: () => placeholderView,
   notFound: () => notFoundView,
   errorView,
+  isDev: () => session.isDev,
+  // el servidor no contestó al arrancar: no sabemos si hay sesión → «Sin conexión» con reintento (nunca la portada)
+  authUnknown: () => session.unknown,
+  resolveAuth: () => {
+    if (!session.unknown || Date.now() - lastSessionTry < 2000) return null;
+    lastSessionTry = Date.now();
+    return session.load({ timeout: 20000 });   // al reintentar, más paciencia: puede que el servidor solo vaya lento
+  },
   // todo lo que una vista necesita, en ctx (además de params, query, navigate, store, api, ws...)
   extendCtx(ctx) {
     Object.assign(ctx, { session, settings, prefs, sfx, music, tts, particles, chrome, fx: { shake, flash, floatText, hyperspace, particles, starfield } });
@@ -98,6 +117,15 @@ store.subscribe('me', (me, prev) => {
   else chrome.apply(router.current.route);
 });
 
+// rato de juego para el aviso de descanso (SPEC §6 y §10): empieza a contar en cuanto hay sesión (arranque, entrar o
+// registrarse) y en cualquier pantalla, también en el online. trackPlay es idempotente; el módulo se carga al hacer falta.
+let playUid = null;
+store.subscribe('me', (me) => {
+  if (!me?.id || me.id === playUid) return;
+  playUid = me.id;
+  import('./views/inicio/descanso.js').then((m) => m.trackPlay(me.id)).catch(() => { playUid = null; });
+}, { immediate: true });
+
 // aviso de «sin conexión»
 let netBanner = null;
 function showOffline(off) {
@@ -112,6 +140,8 @@ function showOffline(off) {
 window.addEventListener('tg:offline', () => showOffline(true));
 window.addEventListener('tg:online', () => showOffline(false));
 if (navigator.onLine === false) showOffline(true);
+// el WebSocket reconectado es la mejor prueba de que el servidor ha vuelto
+ws.onStatus((st) => { if (st === 'open' && store.get('online') === false) api.probe(); });
 
 window.addEventListener('tg:rate-limited', () => toast.warn('¡Vas muy deprisa! Espera un momentito.', { id: 'prisa' }));
 
@@ -141,6 +171,7 @@ async function setupServiceWorker() {
 async function boot() {
   const bootEl = $('boot');
   try {
+    lastSessionTry = Date.now();
     await Promise.all([session.load(), chrome.init({ navigate: (to) => router.navigate(to) })]);
   } catch (e) { console.error('[arranque]', e); }
   router.start($('view'));

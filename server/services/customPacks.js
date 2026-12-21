@@ -319,7 +319,9 @@ export default function createCustomPacksService(ctx) {
   }
 
   const importFailed = (report) => errors.validation(
-    `Hay ${report.errors.length === 1 ? 'un error' : `${report.errors.length} errores`} en el archivo y no se ha importado nada. Corrígelos o importa solo las preguntas válidas.`,
+    report.errors.length === 1
+      ? 'Hay un error en el archivo y no se ha importado nada. Corrígelo o importa solo las preguntas válidas.'
+      : `Hay ${report.errors.length} errores en el archivo y no se ha importado nada. Corrígelos o importa solo las preguntas válidas.`,
     { reason: 'import_errors', ...report },
   );
 
@@ -359,17 +361,37 @@ export default function createCustomPacksService(ctx) {
   }
 
   /**
-   * Crea un paquete NUEVO a partir de un JSON exportado (datos del paquete + preguntas).
-   * Mismas reglas que importQuestions (todo o nada salvo `onlyValid`).
+   * Crea un paquete NUEVO a partir de un archivo: un JSON exportado (datos del paquete + preguntas) o un
+   * CSV de preguntas (el CSV no lleva nombre ni aspecto: van en `meta`, con `name` obligatorio).
+   * En un JSON, lo que venga en `meta` pisa a lo del archivo (p. ej. para importarlo con otro nombre).
+   * Mismas reglas que importQuestions (todo o nada salvo `onlyValid`). Con `dryRun` solo comprueba: no
+   * crea nada y devuelve el informe con `pack: null`.
+   * @param {number} userId @param {string|object} data
+   * @param {{ format?: 'json'|'csv', onlyValid?: boolean, dryRun?: boolean, meta?: object }} [options]
    */
-  function createFromExport(userId, data, { onlyValid = false } = {}) {
-    const file = parseJsonFile(data);
-    if (!file || typeof file !== 'object' || Array.isArray(file)) throw errors.validation('El archivo no es un paquete de TriviGalaxia.', { field: 'data', reason: 'unreadable_file' });
-    const meta = validateMeta(file);
+  function createFromExport(userId, data, { format = 'json', onlyValid = false, dryRun = false, meta: extra = {} } = {}) {
+    if (!IMPORT_FORMATS.includes(format)) throw errors.validation('El formato debe ser «json» o «csv».', { field: 'format' });
+    const given = Object.fromEntries(Object.entries(extra ?? {}).filter(([, value]) => value !== undefined && value !== null && value !== ''));
+    let file = data;
+    let metaInput = given;
+    if (format === 'json') {
+      file = parseJsonFile(data);
+      if (!file || typeof file !== 'object' || Array.isArray(file)) throw errors.validation('El archivo no es un paquete de TriviGalaxia.', { field: 'data', reason: 'unreadable_file' });
+      metaInput = { ...file, ...given };
+    }
+    const meta = validateMeta(metaInput);
     if (!meta.ok) throw validationError(meta);
+    if (dryRun) {
+      assertRoomForPack(userId);
+      const entries = readEntries(format, file);
+      if (!entries.length && format === 'csv') throw errors.validation('El archivo no tiene ninguna pregunta.', { field: 'data', reason: 'unreadable_file' });
+      const { valid, rowErrors } = checkEntries(entries, new Set(), CUSTOM_LIMITS.maxQuestions);
+      const invalid = new Set(rowErrors.map((error) => error.row)).size;
+      return { imported: 0, total: entries.length, valid: valid.length, invalid, errors: rowErrors, dryRun: true, pack: null };
+    }
     return ctx.tx(() => {
       const packId = insertPack(userId, meta.value);
-      const report = importQuestions(userId, packId, { format: 'json', data: file, onlyValid, allowEmpty: true });
+      const report = importQuestions(userId, packId, { format, data: file, onlyValid, allowEmpty: format === 'json' });
       return { ...report, pack: toSummary(sql.getPack.get(packId)) };
     });
   }

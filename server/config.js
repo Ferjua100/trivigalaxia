@@ -9,6 +9,8 @@ const toInt = (value, fallback) => {
   const n = Number.parseInt(value, 10);
   return Number.isFinite(n) ? n : fallback;
 };
+/** Texto que se publica tal cual (GET /healthz): sin caracteres de control, espacios juntados y como mucho 200 caracteres. */
+const toPublicText = (value) => String(value ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200).trim();
 const toList = (value) => (Array.isArray(value) ? value : String(value ?? '').split(',')).map((s) => String(s).trim()).filter(Boolean);
 
 /** 'trust proxy' de Express: false, true, nº de saltos o lista de subredes ('loopback, 10.0.0.0/8'). */
@@ -74,6 +76,8 @@ function rateLimitRulesFromEnv(env) {
  * @property {number} WS_HEARTBEAT_MS  intervalo del ping del WebSocket
  * @property {{ services?: string, routes?: string, realtime?: string }} EXTRA_DIRS  carpetas adicionales de módulos (solo por options; para tests)
  * @property {number} WS_MAX_PAYLOAD   tamaño máximo (bytes) de un mensaje WebSocket
+ * @property {string} PRIVACY_CONTROLLER responsable de los datos (nombre del centro, asociación o persona) que se publica en GET /healthz; vacío = sin publicar
+ * @property {string} PRIVACY_CONTACT    contacto de privacidad (correo o dirección) que se publica en GET /healthz; vacío = sin publicar
  * @property {boolean} CORE_ONLY       true = carga solo los servicios centrales y las rutas de la base, más EXTRA_DIRS (solo por options; para los tests de la base)
  */
 
@@ -113,5 +117,7 @@ export function loadConfig(options = {}, env = process.env) {
     CORE_ONLY: options.CORE_ONLY === true,
     WS_HEARTBEAT_MS: Math.max(50, toInt(pick('WS_HEARTBEAT_MS', 30_000), 30_000)),
     WS_MAX_PAYLOAD: Math.max(256, toInt(pick('WS_MAX_PAYLOAD', 16 * 1024), 16 * 1024)),
+    PRIVACY_CONTROLLER: toPublicText(pick('PRIVACY_CONTROLLER', '')),
+    PRIVACY_CONTACT: toPublicText(pick('PRIVACY_CONTACT', '')),
   };
 }

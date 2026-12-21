@@ -75,7 +75,7 @@ export default function register(ctx) {
   });
 
   router.get('/current', (req, res) => {
-    res.json(games().getCurrent(req.user.id) ?? { game: null, question: null, finished: false, result: null, serverTime: new Date(ctx.now()).toISOString() });
+    res.json(games().getCurrent(req.user.id) ?? { game: null, question: null, finished: false, result: null, lastQuestion: null, serverTime: new Date(ctx.now()).toISOString() });
   });
 
   router.post('/current/next', (req, res) => {

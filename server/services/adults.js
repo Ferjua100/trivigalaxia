@@ -1,7 +1,9 @@
 // Zona de adultos (SPEC §10): puerta parental, PIN de 4 dígitos y «sesión de adulto» de 10 minutos.
 //
-//   1. Puerta parental: el servidor propone una multiplicación (dos cifras × una cifra). Caduca a los
-//      2 minutos y admite 3 intentos. Al acertar se entrega un `gateToken` (5 min, un solo uso).
+//   1. Puerta parental: el servidor propone una multiplicación de tres cifras por dos (p. ej. 347 × 68),
+//      fuera de lo que un niño de primaria resuelve de cabeza. Caduca a los 2 minutos y admite 3 intentos.
+//      Pedir «otra operación» tiene tope (5 cada 10 minutos): así no se puede ir cambiando hasta dar con
+//      una fácil. Al acertar se entrega un `gateToken` (5 min, un solo uso).
 //   2. PIN: la primera vez se crea con el gateToken; después se entra con el PIN. 5 fallos seguidos
 //      bloquean el PIN 15 minutos (el doble en cada bloqueo sucesivo, hasta 24 h).
 //   3. Sesión de adulto: token aleatorio que el cliente envía en la cabecera X-Adult-Token. Vale 10
@@ -21,6 +23,7 @@ export const ADULT_RULES = Object.freeze({
   gateMaxFails: 6,             // fallos en la ventana antes de bloquear la puerta
   gateFailWindowMs: 600_000,
   gateBlockMs: 300_000,
+  gateMaxChallenges: 5,        // operaciones nuevas que se pueden pedir en la ventana (gateFailWindowMs)
   gateTokenTtlMs: 300_000,     // tiempo para crear/restablecer el PIN tras pasar la puerta
   sessionMs: 600_000,          // duración de la sesión de adulto
   sessionsPerUser: 5,
@@ -93,18 +96,21 @@ export default function createAdultsService(ctx) {
   const challenges = new Map();
   /** @type {Map<number, { fails: number, windowEnd: number, blockedUntil: number }>} */
   const gateFails = new Map();
+  /** @type {Map<number, { count: number, windowEnd: number }>} operaciones pedidas por usuario en la ventana */
+  const gateRequests = new Map();
   /** @type {Map<string, { userId: number, expiresAt: number }>} hash del gateToken → dueño */
   const gateTokens = new Map();
   /** @type {Map<string, { userId: number, sessionHash: string, expiresAt: number }>} hash del token de adulto → sesión */
   const sessions = new Map();
 
-  ctx.registry.onClose(() => { challenges.clear(); gateFails.clear(); gateTokens.clear(); sessions.clear(); });
+  ctx.registry.onClose(() => { challenges.clear(); gateFails.clear(); gateRequests.clear(); gateTokens.clear(); sessions.clear(); });
 
   function prune() {
     const now = ctx.now();
     for (const map of [gateTokens, sessions]) for (const [key, entry] of map) if (entry.expiresAt <= now) map.delete(key);
     for (const [userId, challenge] of challenges) if (challenge.expiresAt <= now) challenges.delete(userId);
     for (const [userId, entry] of gateFails) if (entry.windowEnd <= now && entry.blockedUntil <= now) gateFails.delete(userId);
+    for (const [userId, entry] of gateRequests) if (entry.windowEnd <= now) gateRequests.delete(userId);
   }
 
   // ───────────────────────── puerta parental ─────────────────────────
@@ -124,16 +130,32 @@ export default function createAdultsService(ctx) {
     gateFails.set(userId, entry);
   }
 
+  /** Cuenta una operación pedida; pasado el tope de la ventana, la puerta se bloquea como con los fallos. */
+  function countGateRequest(userId) {
+    const now = ctx.now();
+    let entry = gateRequests.get(userId);
+    if (!entry || entry.windowEnd <= now) entry = { count: 0, windowEnd: now + ADULT_RULES.gateFailWindowMs };
+    if (entry.count >= ADULT_RULES.gateMaxChallenges) {
+      throw errors.rateLimited('Has pedido muchas operaciones seguidas. Espera unos minutos antes de volver a probar.', { reason: 'gate_blocked', retryAfterSeconds: seconds(entry.windowEnd - now) });
+    }
+    entry.count++;
+    gateRequests.set(userId, entry);
+  }
+
   /**
-   * Genera el reto de la puerta parental (sustituye al anterior de ese usuario).
+   * Genera el reto de la puerta parental (sustituye al anterior de ese usuario): un número de tres cifras
+   * por uno de dos, sin ceros ni unos en las decenas y las unidades, que harían la cuenta fácil (nada de
+   * 300 × 20, 211 × 11 o 125 × 41). El resultado cabe en 5 cifras (como mucho 999 × 98).
    * @returns {{ challengeId: string, a: number, b: number, question: string, attempts: number, expiresInSeconds: number }}
    */
   function createChallenge(userId) {
     prune();
     assertGateOpen(userId);
-    let a = randomInt(12, 100);
-    if (a % 10 === 0) a += 3; // 20 × 7 sería demasiado fácil
-    const b = randomInt(3, 10);
+    countGateRequest(userId);
+    const digit = () => randomInt(2, 10);
+    const a = randomInt(1, 10) * 100 + digit() * 10 + digit();
+    let b;
+    do b = digit() * 10 + digit(); while (b % 11 === 0); // 33, 77... son más fáciles
     const challenge = { id: randomUUID(), answer: a * b, expiresAt: ctx.now() + ADULT_RULES.gateTtlMs, attemptsLeft: ADULT_RULES.gateAttempts };
     challenges.set(userId, challenge);
     return { challengeId: challenge.id, a, b, question: `${a} × ${b}`, attempts: challenge.attemptsLeft, expiresInSeconds: seconds(ADULT_RULES.gateTtlMs) };
@@ -158,6 +180,7 @@ export default function createAdultsService(ctx) {
     }
     challenges.delete(user.id);
     gateFails.delete(user.id);
+    gateRequests.delete(user.id);
     const gateToken = newToken();
     gateTokens.set(hashToken(gateToken), { userId: user.id, expiresAt: ctx.now() + ADULT_RULES.gateTokenTtlMs });
     return { ok: true, gateToken, expiresInSeconds: seconds(ADULT_RULES.gateTokenTtlMs), hasPin: user.hasAdultPin };

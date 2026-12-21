@@ -9,14 +9,31 @@ import { CLIENT_FLAGS } from '../services/users.js';
 export default function register(ctx) {
   const router = Router();
   const { users } = ctx.services;
-  const { requireAuth } = ctx.auth;
-  router.use(requireAuth);
+  const { requireAuth, optionalAuth } = ctx.auth;
+  // GET /api/me?optional=1 admite no tener sesión (200 con user null, sin 401 en la consola del invitado).
+  // Todo lo demás, y GET /api/me sin el parámetro, exige sesión como siempre.
+  router.use((req, res, next) => {
+    const optional = req.method === 'GET' && req.path === '/' && (req.query.optional === '1' || req.query.optional === 'true');
+    return (optional ? optionalAuth : requireAuth)(req, res, next);
+  });
 
   // Todo lo que necesita la pantalla principal en una sola llamada. `notices` lo rellenan las áreas
   // con ctx.registry.addMeNotice(); `newDay` solo viene en la primera petición autenticada de cada día.
   router.get('/', (req, res) => {
     const now = ctx.now();
-    res.json({
+    if (!req.user) {
+      // Solo con ?optional=1 (el middleware de arriba deja pasar sin sesión únicamente en ese caso).
+      return res.json({
+        user: null,
+        notices: {},
+        newDay: null,
+        day: gameDay(now),
+        week: gameWeek(now),
+        nextDayInMs: msUntilNextGameDay(now),
+        serverTime: toIso(now),
+      });
+    }
+    return res.json({
       user: users.toMe(req.user),
       notices: ctx.registry.collectMeNotices(req.user),
       newDay: users.toNewDay(req.loginDay),

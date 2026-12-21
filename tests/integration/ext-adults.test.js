@@ -62,14 +62,15 @@ test('hace falta sesión de jugador para toda la zona', async (t) => {
   }
 });
 
-test('puerta parental: multiplicación de dos cifras por una, intentos limitados y caducidad', async (t) => {
+test('puerta parental: multiplicación de tres cifras por dos, intentos limitados y caducidad', async (t) => {
   const srv = await start(t);
   const { client } = await srv.registerUser();
 
   const challenge = (await client.post('/api/adults/gate')).body;
   assert.deepEqual(Object.keys(challenge).sort(), ['a', 'attempts', 'b', 'challengeId', 'expiresInSeconds', 'question']);
-  assert.ok(challenge.a >= 12 && challenge.a <= 99 && challenge.a % 10 !== 0, `dos cifras: ${challenge.a}`);
-  assert.ok(challenge.b >= 3 && challenge.b <= 9, `una cifra: ${challenge.b}`);
+  // Revisión final VIS-2: «53 × 3» lo resuelve un niño de 3.º; ahora tres cifras por dos (ver final-adultos).
+  assert.ok(challenge.a >= 122 && challenge.a <= 999, `tres cifras: ${challenge.a}`);
+  assert.ok(challenge.b >= 23 && challenge.b <= 98, `dos cifras: ${challenge.b}`);
   assert.deepEqual([challenge.question, challenge.attempts, challenge.expiresInSeconds], [`${challenge.a} × ${challenge.b}`, 3, 120]);
   assert.equal('answer' in challenge, false);
   const right = challenge.a * challenge.b;

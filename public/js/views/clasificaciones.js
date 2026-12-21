@@ -221,8 +221,12 @@ export default async function view(ctx) {
         entries: rest, podium: false, scoreIcon: board.scoreIcon, label: `${board.title}: lista`,
         me: !meIn && me && me.rank != null ? me : undefined,
       });
-      const hint = scope === 'friends' && (data.total ?? 0) <= 1
-        ? h('div.clasif-list__more', h('p.clasif-list__note', 'Aquí solo estás tú. ¡Añade amigos y compite con ellos!'), Button({ label: 'Buscar amigos', icon: 'amigos', variant: 'secondary', size: 'sm', onClick: () => ctx.navigate('/amigos') }))
+      // con un solo jugador en la lista, el mensaje depende de quién es: tú, o un amigo que ya ha sumado (y tú aún no)
+      const alone = scope === 'friends' && (data.total ?? 0) <= 1;
+      const hint = alone
+        ? h('div.clasif-list__more',
+          h('p.clasif-list__note', meIn ? 'Aquí solo estás tú. ¡Añade amigos y compite con ellos!' : 'De momento solo ha sumado puntos un amigo. ¡Juega y adelanta a tus amigos!'),
+          Button({ label: 'Buscar amigos', icon: 'amigos', variant: 'secondary', size: 'sm', onClick: () => ctx.navigate('/amigos') }))
         : (data.total > entries.length ? h('p.clasif-list__note', `Se ven los ${entries.length} primeros de ${fmtNumber(data.total)}.`) : null);
       list = Panel({ pad: 'sm', class: 'clasif-list' },
         usePodium ? h('h3.clasif-list__title', rest.length ? 'Y a continuación…' : 'Tu puesto') : h('h3.sr-only', 'Lista'),

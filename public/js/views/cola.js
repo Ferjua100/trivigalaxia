@@ -2,7 +2,7 @@
 //
 // Entra en la cola (`queue_join`) y enseña la búsqueda: radar con planetas, tu avatar en el centro, huecos de rival
 // que se encienden según cuántos esperan (`queue.waiting`), contador, y la cuenta hacia `fillAt` (si no llega nadie,
-// el servidor rellena con robots 🤖). Cuando el servidor empareja (`queue` matched) salta a #/sala/:code.
+// el servidor rellena con robots). Cuando el servidor empareja (`queue` matched) salta a #/sala/:code.
 // «Cancelar» (o salir de la pantalla) saca de la cola. Respeta el control parental y la reconexión.
 
 import { h, mount, useCss, animate, fx, fmtTime } from '/js/core/dom.js';
@@ -44,7 +44,7 @@ export default async function cola(ctx) {
   const sub = h('p.cola-sub', { role: 'status', aria: { live: 'polite' } }, 'Conectando con la galaxia…');
   const clock = h('span.cola-clock.t-num', '0:00');
   const bar = ProgressBar({ value: 0, color: 'accent', size: 'sm', ariaLabel: 'Tiempo de búsqueda', shine: false });
-  const robots = h('p.cola-robots', 'Si no llega nadie, jugarás contra robots ', h('span.emoji', '🤖'), '. ¡Son muy majos!');
+  const robots = h('p.cola-robots', h('span.cola-robots__icon', { aria: { hidden: 'true' } }, icon('robot', { size: null })), h('span', 'Si no llega nadie, jugarás contra robots. ¡Son muy majos!'));
   const meter = h('div.cola-meter', h('div.cola-meter__top', icon('cronometro', { size: 22 }), clock), bar, robots);
   const lumi = createMascot({ size: 132, mood: 'think', bubble: 'right' });
   const cancel = Button({ label: 'Cancelar', icon: 'cruz', variant: 'secondary', size: 'lg', dataset: { act: 'cancelar' }, onClick: () => quit() });

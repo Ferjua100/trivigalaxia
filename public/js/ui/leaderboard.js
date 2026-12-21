@@ -36,15 +36,16 @@ function row(e, o) {
 }
 
 /**
- * Podio de los 3 primeros. o: { entries: [{ rank, name, score, avatar, isMe }], animate=true, scoreIcon }
+ * Podio de los 3 primeros. o: { entries: [{ rank, name, score, avatar, isMe, bot }], animate=true, scoreIcon }
+ * Con `bot: true` el nombre lleva el icono de robot (como en la lista) y la etiqueta accesible, «(robot)».
  */
 export function Podium(o = {}) {
   const top = [...(o.entries ?? [])].sort((a, b) => a.rank - b.rank).slice(0, 3);
   return h('div', { class: ['podium', { 'is-animated': o.animate !== false }, o.class], role: 'list', aria: { label: 'Podio' } },
-    top.map((e) => h('div', { class: ['podium__col', { 'is-me': e.isMe, 'has-link': !!e.href }], role: 'listitem', dataset: { rank: String(e.rank) }, aria: { label: `Puesto ${e.rank}: ${e.name}, ${fmtNumber(e.score ?? 0)}` } },
+    top.map((e) => h('div', { class: ['podium__col', { 'is-me': e.isMe, 'has-link': !!e.href }], role: 'listitem', dataset: { rank: String(e.rank) }, aria: { label: `Puesto ${e.rank}: ${e.name}${e.bot ? ' (robot)' : ''}, ${fmtNumber(e.score ?? 0)}` } },
       h('div.podium__who',
         h('div.podium__avatar', e.rank === 1 ? glyph('crown', { class: 'podium__crown' }) : null, avatarOrPh(e)),
-        h('div.podium__name', e.href ? nameNode(e) : (e.name ?? '')),
+        h('div.podium__name', e.href ? nameNode(e) : (e.name ?? ''), e.bot ? h('span.lboard__bot', { title: 'Robot', aria: { hidden: 'true' } }, iconNode('bot')) : null),
         h('div.podium__score', fmtNumber(e.score ?? 0))),
       h('div.podium__block', { aria: { hidden: 'true' } }, String(e.rank)))));
 }

@@ -40,7 +40,7 @@ export default function register(ctx) {
   router.post('/gate/answer', (req, res) => {
     const body = v.object(req.body);
     const challengeId = v.string(body.challengeId, 'operación', { min: 1, max: 64, field: 'challengeId' });
-    const answer = v.int(body.answer, 'resultado', { min: 0, max: 9999, coerce: true, field: 'answer' });
+    const answer = v.int(body.answer, 'resultado', { min: 0, max: 99_999, coerce: true, field: 'answer' });
     res.json(adults().answerChallenge(req.user, challengeId, answer));
   });
 

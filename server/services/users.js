@@ -5,7 +5,7 @@ import { parseJson } from '../db/index.js';
 import { errors } from '../lib/errors.js';
 import { v } from '../lib/validate.js';
 import { computeStreak, gameDay, shieldAvailable, toIso } from '../lib/dates.js';
-import { containsProfanity, normalizeUsername } from '../lib/profanity.js';
+import { nameHasProfanity, normalizeUsername } from '../lib/profanity.js';
 
 /**
  * Ajustes del jugador: lista blanca con su valor por defecto y su validador.
@@ -40,7 +40,7 @@ export function checkUsername(input) {
   if (!ACCOUNT.usernameRegex.test(username)) {
     return { ok: false, reason: 'invalid', message: `El apodo debe tener entre ${ACCOUNT.usernameMin} y ${ACCOUNT.usernameMax} letras o números, sin espacios.` };
   }
-  if (containsProfanity(username)) return { ok: false, reason: 'bad_word', message: 'Ese apodo no vale. ¡Elige otro más simpático!' };
+  if (nameHasProfanity(username)) return { ok: false, reason: 'bad_word', message: 'Ese apodo no vale. ¡Elige otro más simpático!' };
   return { ok: true, username, norm: normalizeUsername(username) };
 }
 

@@ -128,3 +128,36 @@ test('PATCH /api/me/grade y POST /api/me/flags', async (t) => {
   assert.equal(user.grade, 6);
   assert.deepEqual(user.flags, { tutorialDone: true, shopIntroSeen: false });
 });
+
+test('GET /api/me?optional=1: con sesión, el jugador completo; sin sesión, 200 con user null', async (t) => {
+  const srv = await startTestServer();
+  t.after(() => srv.close());
+  srv.setNow('2026-12-20T10:00:00Z');
+  const { client, id } = await srv.registerUser();
+  // con sesión válida: lo mismo que sin el parámetro
+  const withSession = await client.get('/api/me?optional=1');
+  assert.equal(withSession.status, 200);
+  assert.equal(withSession.body.user.id, id);
+  assert.deepEqual(Object.keys(withSession.body), ['user', 'notices', 'newDay', 'day', 'week', 'nextDayInMs', 'serverTime']);
+  const plain = (await client.get('/api/me')).body;
+  assert.deepEqual(withSession.body.user, plain.user);
+  assert.deepEqual(withSession.body.notices, plain.notices);
+
+  // sin sesión (y con una cookie caducada o inventada): 200 { user: null }
+  for (const headers of [{}, { cookie: 'tg_session=inventada' }]) {
+    const guest = await srv.client().get('/api/me?optional=1', { headers });
+    assert.equal(guest.status, 200);
+    assert.deepEqual(Object.keys(guest.body), ['user', 'notices', 'newDay', 'day', 'week', 'nextDayInMs', 'serverTime']);
+    assert.equal(guest.body.user, null);
+    assert.deepEqual(guest.body.notices, {});
+    assert.equal(guest.body.newDay, null);
+    assert.equal(guest.body.day, '2026-12-20');
+    assert.match(guest.body.serverTime, /^2026-12-20T10:00:0\d\.\d{3}Z$/);
+    assert.equal(guest.headers.get('cache-control'), 'no-store');
+  }
+  // sin el parámetro (o con otro valor) sigue siendo 401, y el resto de /api/me no se abre
+  assert.equal((await srv.client().get('/api/me')).status, 401);
+  assert.equal((await srv.client().get('/api/me?optional=0')).status, 401);
+  assert.equal((await srv.client().patch('/api/me/settings?optional=1', { sound: false })).status, 401);
+  assert.equal((await srv.client().post('/api/me/flags?optional=1', { key: 'x', value: true })).status, 401);
+});

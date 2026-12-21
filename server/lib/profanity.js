@@ -209,6 +209,112 @@ export function findSplitProfanity(words) {
 /** ¿El texto contiene alguna palabra malsonante? */
 export const containsProfanity = (text) => findProfanity(text) !== null;
 
+// ── Apodos y nombres de invitado ────────────────────────────────────────────────────────────────
+// Un nombre se ve en las clasificaciones, en la pizarra de la clase y en el móvil de los compañeros.
+// Por eso, además de las palabrotas de arriba, findNameProfanity():
+//   1. Lee los disfraces de sonido: «k»/«q» por «c» («Kulo»), «v» por «b» («Kavron»), «y» por «ll»
+//      («Kapuyo»), «j» por «g» («Jili») y la «k» de los mensajes que vale por «ca» («Kbron» = cabrón).
+//   2. Veta, solo en nombres, las burlas típicas del patio (físico, origen, «pringado»...) y palabras
+//      que en un texto son inocentes pero en un nombre no («Cono», «Mariquita»). En los paquetes de
+//      preguntas siguen valiendo: «el cono tiene una base».
+//   3. Mira esas burlas también pegadas a un nombre («Lucía Gorda», «LuciaGorda», «luciagorda»).
+const NAME_WHOLE = [
+  'gili', 'gilis', 'cono', 'conos', 'mariquita', 'mariquitas', 'mariposon', 'nenaza', 'nenazas',
+  'gordo', 'gorda', 'gordos', 'gordas', 'gordito', 'gordita', 'gorditos', 'gorditas', 'gordi', 'fofo', 'fofa',
+  'feo', 'fea', 'feos', 'feas', 'feucho', 'feucha', 'asco', 'asqueroso', 'asquerosa', 'asquerosos', 'asquerosas',
+  'cerdo', 'cerda', 'cerdos', 'cerdas', 'marrano', 'marrana', 'marranos', 'marranas', 'cochino', 'cochina',
+  'meon', 'meona', 'meones', 'meonas', 'pedorro', 'pedorra', 'mocoso', 'mocosa', 'piojoso', 'piojosa',
+  'apestoso', 'apestosa', 'pestoso', 'pestosa', 'pringado', 'pringada', 'pringados', 'pringao', 'pringa',
+  'pardillo', 'pardilla', 'perdedor', 'perdedora', 'loser', 'paleto', 'paletos', 'cateto', 'cateta',
+  'bobo', 'boba', 'memo', 'mema', 'zoquete', 'zopenco', 'zopenca', 'torpe', 'inutil', 'tarado', 'tarada',
+  'lloron', 'llorona', 'llorica', 'chivato', 'chivata', 'moro', 'moros', 'moraco', 'moraca', 'panchito', 'panchita',
+  'enano', 'enana', 'cuatroojos', 'gafotas', 'orejon', 'orejona', 'orejotas', 'narizotas', 'narigon', 'narigona',
+  'bizco', 'bizca', 'dientudo', 'dientuda',
+];
+// Raíces que cuentan al principio o al final de una palabra, o del nombre escrito todo junto.
+const NAME_STEMS = ['gordo', 'gorda', 'gordinfl', 'asquero', 'apestos', 'marran', 'pringad', 'pringao', 'cerdo', 'cerda', 'mongolic'];
+// Nombres inocentes que empiezan o acaban por una de esas raíces.
+const NAME_STEM_ALLOWED = ['gordon', 'gordana', 'cerdanya', 'cerdaña', 'lacerda'];
+
+/** Lectura «por el sonido» de un texto ya plegado (solo a-z y ñ). */
+function phonetic(text) {
+  return text
+    .replaceAll('ch', '\u0002')
+    .replace(/qu(?=[ei])/g, 'k')
+    .replace(/c(?![ei])/g, 'k')
+    .replace(/q/g, 'k')
+    .replace(/g(?=[ei])/g, 'j')
+    .replace(/v/g, 'b')
+    .replace(/ll/g, 'y')
+    .replace(/k+/g, 'k')
+    .replaceAll('\u0002', 'ch');
+}
+/** La «k» o la «q» delante de consonante se leen «ka»/«ku», como en los mensajes («Kbron», «Qlo»). */
+const smsReading = (text) => text.replace(/k(?![aeiouy]|$)/g, 'ka').replace(/q(?![aeiouy]|$)/g, 'ku');
+const readingsOf = (word) => [...new Set([phonetic(word), phonetic(smsReading(word)), smsReading(phonetic(word))])];
+
+const phoneticList = (words) => [...new Set(words.map(phonetic))];
+const NAME_WHOLE_PHONETIC = new Set(phoneticList([...WHOLE, ...NAME_WHOLE]));
+const NAME_WHOLE_SQUEEZED = new Set(squeezedList([...NAME_WHOLE_PHONETIC]));
+const NAME_PREFIX_PHONETIC = phoneticList(PREFIX);
+const NAME_PREFIX_ALLOWED = phoneticList(PREFIX_ALLOWED);
+const NAME_ANYWHERE_PHONETIC = phoneticList(ANYWHERE).filter((word) => word.length >= 4);
+const NAME_ALLOWED_PHONETIC = phoneticList(ALLOWED_COMPACT);
+const NAME_STEMS_PHONETIC = phoneticList(NAME_STEMS);
+const NAME_STEM_ALLOWED_PHONETIC = phoneticList(NAME_STEM_ALLOWED);
+
+function stemOf(word) {
+  if (NAME_STEM_ALLOWED_PHONETIC.some((ok) => word.startsWith(ok) || word.endsWith(ok))) return null;
+  return NAME_STEMS_PHONETIC.find((stem) => word.startsWith(stem) || word.endsWith(stem)) ?? null;
+}
+
+function findNameWord(word) {
+  if (NAME_WHOLE_PHONETIC.has(word)) return word;
+  const squeezed = squeeze(word);
+  if (squeezed !== word && NAME_WHOLE_SQUEEZED.has(squeezed)) return squeezed;
+  const prefix = NAME_PREFIX_PHONETIC.find((p) => word.length > p.length && word.startsWith(p) && !NAME_PREFIX_ALLOWED.some((ok) => word.startsWith(ok)));
+  return prefix ?? stemOf(word) ?? (squeezed !== word ? stemOf(squeezed) : null);
+}
+
+/**
+ * Como findProfanity(), pero más estricto, para apodos y nombres de invitado (ver arriba).
+ * No usar en textos largos (preguntas, títulos): ahí «cono» o «moro» son palabras normales.
+ * @param {string} text
+ * @returns {string|null}
+ */
+export function findNameProfanity(text) {
+  const base = findProfanity(text);
+  if (base) return base;
+  const latin = latinize(text);
+  const spaced = latin.replace(/([a-zñáéíóúü])([A-ZÑÁÉÍÓÚÜ])/g, '$1 $2');
+  for (const reading of [spaced, leet(spaced)]) {
+    const folded = fold(reading);
+    // Palabra a palabra (y por separado las de un nombre en camelCase).
+    for (const token of folded.split(/[^a-zñ]+/)) {
+      if (!token) continue;
+      for (const word of readingsOf(token)) {
+        const hit = findNameWord(word);
+        if (hit) return hit;
+      }
+    }
+    // Y el nombre todo junto: «luciagorda», «kbr0n» o «Ka Bron».
+    const compact = lettersOnly(folded);
+    if (!compact) continue;
+    for (const word of readingsOf(compact)) {
+      const stem = stemOf(word);
+      if (stem) return stem;
+      let raw = word;
+      for (const ok of NAME_ALLOWED_PHONETIC) raw = raw.replaceAll(ok, '·');
+      const hit = NAME_ANYWHERE_PHONETIC.find((bad) => raw.includes(bad));
+      if (hit) return hit;
+    }
+  }
+  return null;
+}
+
+/** ¿El apodo o nombre de invitado lleva palabrotas o burlas? */
+export const nameHasProfanity = (text) => findNameProfanity(text) !== null;
+
 /**
  * Normalización de apodos para la unicidad: minúsculas y sin tildes («Lucía» = «lucia»).
  * La ñ se distingue de la n.

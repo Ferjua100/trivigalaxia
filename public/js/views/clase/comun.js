@@ -9,9 +9,12 @@ export const PACE_NAME = { auto: 'Automático', manual: 'Lo paso yo' };
 export const LETTERS = ['A', 'B', 'C', 'D'];
 export const shortPack = (name) => String(name ?? '').replace(/^Planeta\s+/i, '');
 
-/** Dirección de unión que se proyecta (sin protocolo, más fácil de copiar a mano) y enlace completo para el QR. */
-export const joinAddress = () => `${location.host}/#/unirse`;
-export const joinLink = (code) => `${location.origin}/#/unirse/${code}`;
+/**
+ * Dirección de unión que se proyecta (sin protocolo ni «#», más fácil de dictar y teclear en el aula) y enlace completo
+ * para el QR. El servidor sirve la aplicación en /unirse y /unirse/CÓDIGO, y app.js las pasa a #/unirse/CÓDIGO al arrancar.
+ */
+export const joinAddress = () => `${location.host}/unirse`;
+export const joinLink = (code) => `${location.origin}/unirse/${code}`;
 
 const DATE = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Madrid' });
 const TIME = new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' });

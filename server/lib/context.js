@@ -101,7 +101,8 @@ export async function createContext(options = {}) {
 
 /** Libera todo lo que creó createContext (WebSockets, temporizadores de las áreas y base de datos). */
 export async function closeContext(ctx) {
-  await ctx.gateway.close();
+  // Las áreas primero (las salas avisan con room_closed por los WebSockets aún abiertos) y luego el corte.
   await ctx.registry.runClosers();
+  await ctx.gateway.close();
   if (ctx.db.open) ctx.db.close();
 }

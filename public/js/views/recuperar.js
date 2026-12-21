@@ -90,7 +90,7 @@ export default async function recuperar(ctx) {
     if (newPassword.toLowerCase() === username.toLowerCase()) { fPass.setError('No uses tu apodo como contraseña: sería muy fácil de adivinar.'); fPass.focus(); return; }
     enviando = true;
     try {
-      const res = await ctx.api.post('/auth/recover', { username, recoveryCode, newPassword });
+      const res = await ctx.api.post('/auth/recover', { username, recoveryCode, newPassword }, { silent429: true });   // la tarjeta explica la espera
       if (res.recoveryCode) pendingCode.set({ username: res.user.username, code: res.recoveryCode, origin: 'recuperar', volver });
       rememberNewDay(ctx, res);
       ctx.sfx.play('unlock');

@@ -73,6 +73,10 @@
 .prep__launch .btn.is-waiting { filter: saturate(.55); animation: none; }
 .prep__error { display: flex; align-items: center; justify-content: center; gap: .4rem; padding: .4rem .7rem; border-radius: var(--r-lg); background: rgba(240, 68, 102, .18); box-shadow: inset 0 0 0 1.5px var(--bad); font: 800 var(--fs-sm)/1.3 var(--font-body); color: var(--text); }
 .prep__error[hidden] { display: none; }
+/* hucha de monedas por partidas llena (coinsLeftToday = 0): aviso tranquilo bajo las reglas, antes de elegir */
+.prep__note { display: flex; align-items: center; gap: .7rem; margin: 0; padding: .5rem .85rem; border-radius: var(--r-lg); background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--accent); font: 700 var(--fs-sm)/1.35 var(--font-body); color: var(--text); }
+.prep__note > svg { flex: none; width: 2rem; height: 2rem; }
+.prep__note[hidden] { display: none; }
 
 /* --- móvil: el botón de despegue se queda a la vista --- */
 @media (max-width: 68.74rem) {
@@ -113,7 +117,13 @@
   .prep .jgc-diff__text b { display: none; }
   .prep .jgc-pus__note { display: none; }
   .prep .jgc-pu { padding: .3rem .2rem .25rem; }
-  .prep__launch .btn--play { --btn-h: 4.2rem; }
+  .prep__launch .btn--play { --btn-h: 3.9rem; --btn-fs: var(--fs-xl); }
+  /* el lateral entero, con «¡Despegar!», su contorno y su sombra, cabe sin scroll y con margen abajo */
+  .prep__side { gap: .45rem; padding-bottom: .9rem; }
+  .prep .jgc-diff__text { font-size: var(--fs-xs); }
+  .prep__launch .btn--play .btn__icon { font-size: 1.05em; }
+  .prep__launch .btn--play .btn__sub { font-size: .52em; }
+  .prep .screen-head__sub { display: none; }   /* «Prepara tu partida»: el título ya lo dice; así el lateral cabe */
 }
 @media (min-width: 100rem) and (min-height: 56rem) {
   .prep { padding-top: var(--sp-6); gap: var(--sp-5); }

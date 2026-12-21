@@ -11,7 +11,7 @@
 // entonces se vuelve a pedir el PIN en un diálogo, sin perder lo que se estaba viendo, y se repite la petición pendiente.
 
 import { h, useCss, fx } from '/js/core/dom.js';
-import { ScreenHeader, Stage, Button, SpeechBubble, Panel, toast, alertDialog } from '/js/ui/index.js';
+import { ScreenHeader, Stage, Button, SpeechBubble, Panel, toast, alertDialog, confirmDialog } from '/js/ui/index.js';
 import { createMascot, lumiEl, icon } from '/js/art/index.js';
 import { createAdultSession, fmtClock } from './adultos/sesion.js';
 import { EntryCard, pinDialog } from './adultos/entrada.js';
@@ -19,7 +19,7 @@ import { failBox, gradeName } from './adultos/comun.js';
 import { Actividad } from './adultos/actividad.js';
 import { JuegoOnline, TiempoJuego } from './adultos/control.js';
 import { Economia, Privacidad } from './adultos/info.js';
-import { Cuenta } from './adultos/cuenta.js';
+import { Cuenta, createRecoveryCode } from './adultos/cuenta.js';
 import { Servidor } from './adultos/admin.js';
 
 let lastSection = 'actividad';          // solo en memoria: al volver a entrar en esta visita se abre la última sección
@@ -112,7 +112,7 @@ export default async function view(ctx) {
     adult.set(res);
     lumi?.destroy(); lumi = null;
     ctx.sfx.play('whoosh');
-    if (info.created) toast.success('PIN creado. Ya puedes ajustar el juego.', { id: 'adultos-entrada', icon: 'adultos' });
+    if (info.created) toast.success('PIN creado. Ya puedes ajustar el juego.', { id: 'adultos-entrada', icon: 'adultos' });   // + paso recomendado (abajo)
     zone = buildZone();
     main.replaceChildren(zone.el);
     clock.hidden = false;
@@ -120,6 +120,24 @@ export default async function view(ctx) {
     zone.select(SECTIONS.some((s) => s.id === lastSection && (!s.admin || me.isAdmin)) ? lastSection : 'actividad', { focus: false });
     fx.stagger([zone.nav, zone.content], { step: 80 });
     zone.nav.querySelector('[aria-selected="true"]')?.focus({ preventScroll: true });
+    if (info.created || info.reset) recommendNewCode(info);
+  }
+
+  // El código de recuperación se enseña al niño al registrarse y con él se puede cambiar el PIN (docs/API.md §17.1):
+  // nada más crear el PIN (o tras restablecerlo con ese código) se recomienda crear uno nuevo que guarde el adulto.
+  async function recommendNewCode(info) {
+    const ok = await confirmDialog({
+      title: 'Paso recomendado: un código de recuperación nuevo', icon: icon('candado', { size: 64 }), size: 'md',
+      message: h('div.adultos-reco',
+        h('p', info.created
+          ? 'El código de recuperación se enseñó al crear el jugador, así que puede que el niño o la niña lo conozca. Con ese código se puede poner un PIN nuevo y quitar estos ajustes.'
+          : 'Acabas de cambiar el PIN con el código de recuperación. Si el jugador también conoce ese código (lo vio al registrarse), podría volver a hacerlo.'),
+        h('p', h('b', 'Crea un código nuevo y guárdalo tú.'), ' El anterior dejará de valer. También puedes hacerlo más tarde en ', h('b', 'Cuenta'), '.')),
+      confirmLabel: 'Crear un código nuevo', cancelLabel: 'Ahora no',
+    });
+    if (!ok || leaving || !zone) return;
+    zone.select('cuenta', { focus: false });
+    if (await createRecoveryCode(ctx, zone.z, me.username, { confirm: false })) zone.reload('cuenta');
   }
 
   function buildZone() {
@@ -191,7 +209,8 @@ export default async function view(ctx) {
       t?.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
       if (focus && window.matchMedia('(max-width: 63.99rem)').matches) content.scrollIntoView({ block: 'start', behavior: 'smooth' });
     }
-    return { el: wrapEl, nav, content, select, z };
+    const reload = (id) => { const p = panes.get(id); if (p) { p.loadedAt = Date.now(); p.sec.load?.(); } };
+    return { el: wrapEl, nav, content, select, reload, z };
   }
 
   /* ---------------- reloj y caducidad ---------------- */

@@ -12,7 +12,7 @@ import { h, fx, useCss, fmtNumber, plural } from '/js/core/dom.js';
 import { Panel, Button, PinPad, TextField, openModal, confirmDialog, toast } from '/js/ui/index.js';
 import { avatarEl, icon } from '/js/art/index.js';
 import { ACCOUNT } from '/shared/constants.js';
-import { SecHead, SaveNote, failBox, loadingBox, downloadJson, fmtDate, gradeName } from './comun.js';
+import { SecHead, SaveNote, failBox, loadingBox, downloadJson, fmtDate, gradeName, fmtWhen, pinResetPending, markPinResetSeen } from './comun.js';
 
 const TABLE_NAMES = {
   owned_items: 'objetos de la colección', owned_packs: 'planetas', powerups: 'comodines', sessions: 'sesiones abiertas', wallet_log: 'movimientos de monedas',
@@ -54,9 +54,13 @@ export function Cuenta(ctx, z, o = {}) {
 
     /* --- código de recuperación --- */
     const codeNote = SaveNote();
-    const codePanel = Panel({ pad: 'md', title: 'Código de recuperación', icon: 'sala', class: 'adultos-acc' },
-      h('p.adultos-muted', 'Sirve para poner una contraseña nueva o un PIN nuevo si se olvidan. Si se ha perdido, crea uno nuevo: el anterior dejará de valer.'),
-      Button({ label: 'Crear un código nuevo', icon: 'recargar', variant: 'secondary', onClick: () => newCode(acc.username, codeNote) }), codeNote);
+    const resetAt = ov.session?.pinResetAt ?? null;
+    const resetPending = pinResetPending(acc.username, resetAt);
+    const codePanel = Panel({ pad: 'md', title: 'Código de recuperación', icon: 'sala', class: ['adultos-acc', { 'adultos-acc--warn': resetPending }] },
+      h('p.adultos-muted', 'Sirve para poner una contraseña nueva o un PIN nuevo si se olvidan. El que se enseñó al registrarse también lo vio el jugador: si aún no lo has hecho, crea uno nuevo y guárdalo tú. El anterior dejará de valer.'),
+      resetAt ? h('div', { class: ['adultos-callout', { 'adultos-callout--warn': resetPending }], role: 'note' }, icon(resetPending ? 'candado' : 'info', { size: 24 }),
+        h('p', h('b', `El PIN se cambió con este código el ${fmtWhen(resetAt)}.`), resetPending ? ' Si no fuiste tú, crea un código nuevo ahora.' : ' Después ya se creó un código nuevo.')) : null,
+      Button({ label: 'Crear un código nuevo', icon: 'recargar', variant: resetPending ? 'primary' : 'secondary', onClick: async () => { if (await newCode(acc.username, codeNote)) el.load(); } }), codeNote);
 
     /* --- contraseña --- */
     const passNote = SaveNote();
@@ -146,25 +150,7 @@ export function Cuenta(ctx, z, o = {}) {
     if (await m.closed) { note.ok('PIN cambiado. Recuérdalo para la próxima vez.'); toast.success('PIN cambiado.', { id: 'adultos-guardado' }); }
   }
 
-  async function newCode(username, note) {
-    if (!await confirmDialog({
-      title: '¿Crear un código nuevo?', message: 'El código de recuperación anterior dejará de valer y el nuevo solo se enseñará esta vez.',
-      confirmLabel: 'Crear código', cancelLabel: 'Cancelar',
-    })) return;
-    note.saving('Creando…');
-    try {
-      const [res, mod] = await Promise.all([z.adult.post('/adults/recovery-code', {}), import('/js/views/registro/codigo.js'), useCss('/css/views/registro.css')]);
-      note.ok('Código nuevo creado. El anterior ya no vale.');
-      ctx.sfx.play('unlock');
-      const card = mod.RecoveryCode({ code: res.recoveryCode, username, checkLabel: 'Lo he guardado en un lugar seguro' });
-      const done = Button({ label: 'Hecho', icon: 'check', onClick: () => (card.confirmed ? m.close() : card.nudge()) });
-      const m = openModal({ title: 'Código de recuperación nuevo', size: 'lg', class: 'adultos-code-modal', dismissible: false, content: card, actions: [done] });
-      await m.closed;
-    } catch (e) {
-      if (e?.name === 'AbortError') return;
-      note.error(ctx.api.messageOf(e));
-    }
-  }
+  const newCode = (username, note) => createRecoveryCode(ctx, z, username, { note });
 
   async function deleteFlow(username) {
     let step = 1;
@@ -225,4 +211,33 @@ export function Cuenta(ctx, z, o = {}) {
   }
 
   return el;
+}
+
+/**
+ * Crea un código de recuperación nuevo (POST /adults/recovery-code) y lo enseña una sola vez. El anterior deja de
+ * valer, así que el aviso de «PIN cambiado con el código» se da por resuelto en este navegador.
+ * o: { note (SaveNote opcional), confirm = true (pedir confirmación antes) }. Resuelve true si se ha creado.
+ */
+export async function createRecoveryCode(ctx, z, username, o = {}) {
+  const note = o.note ?? null;
+  if (o.confirm !== false && !await confirmDialog({
+    title: '¿Crear un código nuevo?', message: 'El código de recuperación anterior dejará de valer y el nuevo solo se enseñará esta vez.',
+    confirmLabel: 'Crear código', cancelLabel: 'Cancelar',
+  })) return false;
+  note?.saving('Creando…');
+  try {
+    const [res, mod] = await Promise.all([z.adult.post('/adults/recovery-code', {}), import('/js/views/registro/codigo.js'), useCss('/css/views/registro.css')]);
+    note?.ok('Código nuevo creado. El anterior ya no vale.');
+    ctx.sfx.play('unlock');
+    z.overview({ fresh: true }).then((ov) => markPinResetSeen(username, ov?.session?.pinResetAt)).catch(() => {});
+    const card = mod.RecoveryCode({ code: res.recoveryCode, username, checkLabel: 'Lo he guardado en un lugar seguro' });
+    const done = Button({ label: 'Hecho', icon: 'check', onClick: () => (card.confirmed ? m.close() : card.nudge()) });
+    const m = openModal({ title: 'Código de recuperación nuevo', size: 'lg', class: 'adultos-code-modal', dismissible: false, content: card, actions: [done] });
+    await m.closed;
+    return true;
+  } catch (e) {
+    if (e?.name === 'AbortError') return false;
+    if (note) note.error(ctx.api.messageOf(e)); else toast.error(ctx.api.messageOf(e), { id: 'adultos-codigo' });
+    return false;
+  }
 }

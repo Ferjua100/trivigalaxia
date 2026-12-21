@@ -49,10 +49,34 @@ function setOnline(v) {
   if (store.get('online') === v) return;
   store.set('online', v);
   window.dispatchEvent(new CustomEvent(v ? 'tg:online' : 'tg:offline'));
+  if (!v) scheduleProbe();
+}
+
+// Sin conexión: se sondea el servidor (GET /healthz, que no pasa por la caché del service worker) con espera
+// creciente de 2 a 15 s, así «Sin conexión. Reintentando…» reintenta de verdad y se quita solo al volver.
+let probeTimer = 0, probeGap = 2000, probing = false;
+function scheduleProbe(delay = probeGap) {
+  if (typeof window === 'undefined' || probeTimer || store.get('online') === true) return;
+  probeTimer = setTimeout(() => { probeTimer = 0; probe(); }, delay);
+}
+/** Comprueba ya si el servidor contesta (p. ej. al reconectar el WebSocket o volver a la pestaña). */
+export async function probe() {
+  if (probing || store.get('online') === true) return store.get('online') === true;
+  probing = true;
+  clearTimeout(probeTimer); probeTimer = 0;
+  try {
+    const res = await fetch('/healthz', { cache: 'no-store', credentials: 'same-origin' });
+    if (res.ok) { probeGap = 2000; setOnline(true); return true; }
+  } catch { /* sigue sin conexión */ } finally { probing = false; }
+  probeGap = Math.min(15000, Math.round(probeGap * 1.6));
+  scheduleProbe();
+  return false;
 }
 if (typeof window !== 'undefined') {
-  window.addEventListener('online', () => setOnline(true));
+  window.addEventListener('online', () => { if (store.get('online') !== true) probe(); });
   window.addEventListener('offline', () => setOnline(false));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && store.get('online') === false) probe(); });
+  if (store.get('online') === false) scheduleProbe();
 }
 
 function buildUrl(path, query) {
@@ -161,4 +185,6 @@ export const api = {
   /** Mensaje apto para enseñar, venga el error de donde venga. */
   messageOf: (err) => (err instanceof ApiError ? err.message : MESSAGES.server),
   ApiError,
+  /** Sondea el servidor si estamos «sin conexión» (no hace nada si no). */
+  probe,
 };

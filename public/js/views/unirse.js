@@ -5,7 +5,7 @@
 //   · sin sesión: solo el MODO CLASE admite invitados → pide un apodo (2-16 letras, números y espacios; el filtro
 //     de palabras y los repetidos los decide el servidor: bad_name / name_taken) y entra con /ws?guest=1.
 //     Si la sala no es de clase explica que hace falta cuenta (→ /entrar?volver=/unirse/CODIGO).
-// Mensajes claros para código inexistente, sala llena, ya empezada o terminada, y sin conexión.
+// Mensajes claros para código inexistente, sala llena, cerrada por el anfitrión, ya empezada o terminada, y sin conexión.
 //
 // Usa la escena de las pantallas de entrada (views/registro/escena.js) para que el alumno invitado vea lo mismo
 // que en la portada: Lumi guiando a la izquierda y un panel a la derecha.
@@ -141,6 +141,14 @@ export default async function unirse(ctx) {
       ctx.sfx.play('unlock');
       // ¿ya tengo asiento en esa sala? (invitado que recarga, o jugador que vuelve): directo
       if (await seatedAlready(room.code)) return go(room.code);
+      // Clase cerrada por el profe: el alumno invitado que se cayó y perdió su identidad recupera su sitio
+      // escribiendo su mismo nombre, así que se le deja intentarlo (si no estaba dentro, el servidor dirá room_locked).
+      if (room.reason === 'locked' && room.guestsAllowed && !authed()) {
+        setStep('name');
+        showAlert('Tu profe ha cerrado la entrada a la clase. Si ya estabas dentro, escribe el mismo nombre de antes para volver a tu sitio.');
+        scene.say('Si ya estabas en la clase, dime tu nombre de antes.', 'think', 0);
+        return undefined;
+      }
       if (!room.joinable) return blocked(room);
       if (authed()) return enter();
       setStep(room.guestsAllowed ? 'name' : 'account');
@@ -175,10 +183,12 @@ export default async function unirse(ctx) {
     setStep('blocked');
     const text = r.reason === 'full' ? 'La sala está llena. Pídele a quien la ha creado que haga otra.'
       : r.reason === 'in_progress' ? 'La partida ya ha empezado. Espera a la siguiente o pide otro código.'
-        : 'Esa partida ya ha terminado. Pide un código nuevo.';
-    code.setError(r.reason === 'full' ? 'Sala llena.' : r.reason === 'in_progress' ? 'Partida ya empezada.' : 'Partida terminada.');
+        : r.reason === 'locked' ? (r.mode === 'class' ? 'Tu profe ha cerrado la entrada a la clase. Si tenías que estar dentro, díselo.' : 'Quien ha creado la sala ha cerrado la entrada: ya no puede entrar nadie más.')
+          : 'Esa partida ya ha terminado. Pide un código nuevo.';
+    code.setError(r.reason === 'full' ? 'Sala llena.' : r.reason === 'in_progress' ? 'Partida ya empezada.' : r.reason === 'locked' ? 'Sala cerrada.' : 'Partida terminada.');
     showAlert(text);
-    scene.say(r.reason === 'full' ? '¡Uy, no cabe nadie más! Habrá que hacer otra sala.' : '¡Llegamos tarde a esa! Pide otro código.', 'sad-soft', 0);
+    scene.say(r.reason === 'full' ? '¡Uy, no cabe nadie más! Habrá que hacer otra sala.'
+      : r.reason === 'locked' ? '¡Vaya! La puerta de esta sala ya está cerrada.' : '¡Llegamos tarde a esa! Pide otro código.', 'sad-soft', 0);
   }
 
   /* ---------- entrar ---------- */
@@ -217,9 +227,11 @@ export default async function unirse(ctx) {
         return;
       }
       if (e.code === 'guests_not_allowed') { setStep('account'); return; }
-      if (['room_full', 'game_in_progress', 'room_not_found', 'banned', 'online_off'].includes(e.code)) {
+      if (['room_full', 'game_in_progress', 'room_not_found', 'banned', 'online_off', 'room_locked'].includes(e.code)) {
         setStep('blocked');
-        showAlert(e.code === 'online_off' ? 'El juego online está apagado. Pide a un adulto que lo active en la Zona de adultos.' : e.message);
+        showAlert(e.code === 'online_off' ? 'El juego online está apagado. Pide a un adulto que lo active en la Zona de adultos.'
+          : e.code === 'room_locked' ? (room.mode === 'class' ? 'Tu profe ha cerrado la entrada a la clase. Si tenías que estar dentro, díselo.' : 'Quien ha creado la sala ha cerrado la entrada: ya no puede entrar nadie más.')
+            : e.message);
         scene.say('¡Vaya! En esta sala no podemos entrar.', 'sad-soft', 0);
         return;
       }

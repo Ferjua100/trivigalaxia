@@ -216,6 +216,12 @@ test('amigos: buscar por apodo', async (t) => {
   await exact.client.post(`/api/friends/requests/${me.id}/accept`);
   assert.equal((await me.client.get('/api/friends/search?q=marta')).body.results[0].relation, 'friend');
 
+  // Con el online apagado por sus padres no sale en la búsqueda de desconocidos; sus amigos sí lo siguen viendo.
+  srv.services.users.setOnlinePermission(exact.id, 'off');
+  assert.equal((await me.client.get('/api/friends/search?q=marta')).body.results[0]?.username, 'Marta', 'su amiga la sigue encontrando');
+  const stranger = await srv.registerUser({ username: 'Curiosa' });
+  assert.deepEqual((await stranger.client.get('/api/friends/search?q=mart')).body.results.map((u) => u.username), ['Martina22']);
+
   // Entradas raras: demasiado corto, vacío, comodines de LIKE, repetido.
   assert.deepEqual(errorOf(await me.client.get('/api/friends/search?q=m')), [400, 'validation']);
   assert.deepEqual(errorOf(await me.client.get('/api/friends/search')), [400, 'validation']);
@@ -408,11 +414,11 @@ test('perfil público: datos visibles, relación conmigo y nada sensible', async
   const { profile } = res.body;
   assert.deepEqual(Object.keys(profile).sort(), ['achievements', 'bestLeague', 'bestTrophies', 'equipped', 'friends', 'id', 'league', 'level', 'memberSince', 'online',
     'packsOwned', 'packsTotal', 'relation', 'stars', 'stats', 'streak', 'trophies', 'username']);
-  assert.deepEqual([profile.id, profile.username, profile.relation, profile.online, profile.friends], [luis.id, 'LuisCometa', 'none', null, 0]);
+  assert.deepEqual([profile.id, profile.username, profile.relation, profile.online, profile.friends], [luis.id, 'LuisCometa', 'none', null, null]);
   assert.deepEqual([profile.trophies, profile.league, profile.bestTrophies, profile.bestLeague], [160, 'bronce', 260, 'plata']);
-  assert.deepEqual([profile.memberSince, profile.stars, profile.packsOwned, profile.packsTotal], ['2031-05', 0, 2, 8]);
-  assert.deepEqual(profile.streak, { current: 1, best: 1 });
-  assert.deepEqual(profile.stats, { games: 1, answers: 10, correct: 8, accuracy: 80, bestStreak: 8, perfectGames: 0, onlineGames: 0, onlineWins: 0 });
+  assert.deepEqual([profile.stars, profile.packsOwned, profile.packsTotal], [0, 2, 8]);
+  // Quien no es amigo no ve lo más personal: racha, estadísticas, número de amigos ni mes de alta.
+  assert.deepEqual([profile.memberSince, profile.streak, profile.stats], [null, null, null]);
   assert.ok(profile.achievements.unlocked >= 1 && profile.achievements.total >= 45);
   assert.ok(profile.achievements.featured.length >= 1 && profile.achievements.featured.length <= 6);
   assert.deepEqual(Object.keys(profile.achievements.featured[0]).sort(), ['icon', 'id', 'maxTier', 'name', 'tier', 'tierName']);
@@ -421,13 +427,17 @@ test('perfil público: datos visibles, relación conmigo y nada sensible', async
 
   // La relación cambia según el punto de vista.
   await ana.client.post('/api/friends/requests', { username: 'LuisCometa' });
-  assert.equal((await ana.client.get('/api/profile/LuisCometa')).body.profile.relation, 'outgoing');
+  const pending = (await ana.client.get('/api/profile/LuisCometa')).body.profile;
+  assert.deepEqual([pending.relation, pending.stats, pending.streak, pending.friends], ['outgoing', null, null, null], 'una solicitud pendiente todavía no es amistad');
   assert.equal((await luis.client.get('/api/profile/AnaGalaxia')).body.profile.relation, 'incoming');
   await luis.client.post(`/api/friends/requests/${ana.id}/accept`);
   const asFriend = (await ana.client.get('/api/profile/LuisCometa')).body.profile;
   assert.deepEqual([asFriend.relation, asFriend.online, asFriend.friends], ['friend', false, 1]);
+  assert.deepEqual([asFriend.memberSince, asFriend.streak], ['2031-05', { current: 1, best: 1 }]);
+  assert.deepEqual(asFriend.stats, { games: 1, answers: 10, correct: 8, accuracy: 80, bestStreak: 8, perfectGames: 0, onlineGames: 0, onlineWins: 0 });
   const mine = (await luis.client.get('/api/profile/LuisCometa')).body.profile;
-  assert.deepEqual([mine.relation, mine.online], ['self', false]);
+  assert.deepEqual([mine.relation, mine.online, mine.friends, mine.memberSince], ['self', false, 1, '2031-05']);
+  assert.equal(mine.stats.games, 1);
 
   assert.deepEqual(errorOf(await ana.client.get('/api/profile/NadieAsi')), [404, 'not_found']);
   assert.deepEqual(errorOf(await ana.client.get(`/api/profile/${'x'.repeat(60)}`)), [400, 'validation']);

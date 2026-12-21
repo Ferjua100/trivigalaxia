@@ -101,11 +101,13 @@
 .sala-pack__art > svg { width: 100%; height: 100%; }
 .sala-pack__name { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; min-width: 0; overflow-wrap: break-word; }
 .sala-pack__own { position: absolute; top: -.3rem; left: .3rem; padding: 0 .4rem; border-radius: var(--r-pill); background: var(--info); color: #06283A; font: 800 .62rem/1.5 var(--font-body); text-transform: uppercase; letter-spacing: .05em; }
+.sala-pack__own.is-borrowed { background: var(--warn); color: #3B2500; }
 .sala-pack__check { position: absolute; right: .4rem; top: 50%; display: grid; place-items: center; width: 1.2rem; height: 1.2rem; margin-top: -.6rem; border-radius: 50%; background: var(--surface-solid); box-shadow: inset 0 0 0 1.5px var(--line-strong); color: transparent; font-size: .8rem; }
 .sala-pack[aria-pressed='true'] { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 2px var(--ok); }
 .sala-pack[aria-pressed='true'] .sala-pack__art { filter: none; }
 .sala-pack[aria-pressed='true'] .sala-pack__check { background: var(--ok); color: var(--ok-ink); box-shadow: none; }
-.sala-switches { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.6rem, 1fr)); gap: .5rem var(--sp-3); }
+/* cada interruptor con su etiqueta entera: dos por fila como mucho, con aire entre ellos */
+.sala-switches { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr)); gap: .5rem var(--sp-5); }
 .sala-switches .switch { min-width: 0; }
 .sala-switches .switch__label { font-size: var(--fs-sm); line-height: 1.15; }
 .sala-packs { grid-template-columns: repeat(auto-fit, minmax(8.4rem, 1fr)); }
@@ -391,8 +393,19 @@
 .sala-final__side { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
 .sala-final__tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
 .sala-final__note, .sala-trophies__note { color: var(--text-dim); font: 700 var(--fs-xs)/1.35 var(--font-body); }
+/* nombre de un bot: el icono de robot del kit en lugar del emoji 🤖 que trae el nombre */
+.sala-botname { display: inline-flex; align-items: center; gap: .3em; max-width: 100%; min-width: 0; }
+.sala-botname__icon { flex: none; display: inline-grid; width: 1.15em; height: 1.15em; }
+.sala-botname__icon > svg { width: 100%; height: 100%; }
+.podium__name .sala-botname__icon { margin-left: .25em; vertical-align: -.18em; }
+/* aviso breve con los premios que no dio tiempo a celebrar (empezó la revancha u «Otra ronda») */
+.sala-prize-toast { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .5rem; }
+.sala-prize-toast .rchips { justify-content: flex-start; flex-basis: 100%; }
 .sala-final__guest p { color: var(--text-dim); font: 700 var(--fs-sm)/1.4 var(--font-body); }
 .sala-final__guest .btn { align-self: flex-start; }
+.sala-final__board { display: flex; flex-direction: column; gap: var(--sp-5); width: 100%; }
+.sala-final__board .podium.sala-podium--two { grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 23rem); }
+.sala-final__board .lboard__row.is-left { opacity: .72; }
 .sala-final__rank .podium { margin-top: 1.2rem; }
 .sala-teams--final { margin-bottom: .3rem; }
 .sala-trophies__row { display: flex; align-items: center; gap: var(--sp-3); }

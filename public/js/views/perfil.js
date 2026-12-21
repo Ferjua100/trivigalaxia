@@ -29,6 +29,36 @@ function homePlanet(p) {
   return { id: `jugador-${lower(p.username)}`, colors, style: PLANET_STYLES[n % PLANET_STYLES.length] };
 }
 
+/**
+ * El apodo va siempre en una sola línea: si no cabe, la letra se encoge hasta que quepa (con un mínimo; por debajo,
+ * puntos suspensivos). Se recalcula cuando cambia el ancho (giro, ventana, letra grande) y cuando llega la fuente.
+ */
+function fitToWidth(el, signal) {
+  let lastW = -1, raf = 0;
+  const fit = () => {
+    raf = 0;
+    if (!el.isConnected) return;
+    el.style.fontSize = '';
+    const avail = el.clientWidth;
+    lastW = avail;
+    if (!avail || el.scrollWidth <= avail) return;
+    const min = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    let fs = Math.max(min, Math.floor((parseFloat(getComputedStyle(el).fontSize) * avail) / el.scrollWidth));
+    el.style.fontSize = `${fs}px`;
+    // el ancho no es del todo proporcional (redondeos, interletra): se afina de píxel en píxel
+    for (let i = 0; i < 4 && fs > min && el.scrollWidth > avail; i++) el.style.fontSize = `${(fs = Math.max(min, fs - 1))}px`;
+  };
+  // se mide en el fotograma siguiente: cambiar la letra dentro del aviso del observador lo haría saltar en bucle
+  const ro = new ResizeObserver((entries) => {
+    if (raf || Math.round(entries[0].contentRect.width) === lastW) return;
+    raf = requestAnimationFrame(fit);
+  });
+  ro.observe(el);
+  document.fonts?.ready.then(() => { if (!signal?.aborted) fit(); });
+  signal?.addEventListener('abort', () => { ro.disconnect(); cancelAnimationFrame(raf); }, { once: true });
+  return el;
+}
+
 const ACCESOS = [
   { id: 'coleccion', label: 'Colección', sub: 'Avatares, marcos y temas', icon: 'mochila', to: '/coleccion' },
   { id: 'logros', label: 'Logros', sub: 'Tus insignias', icon: 'logros', to: '/logros' },
@@ -94,9 +124,10 @@ export default async function view(ctx) {
       Chip({ icon: 'corona', label: titleName(p.equipped?.title), variant: 'accent' }),
       own ? null : onlineChip(p.online, 'perfil-presence'));
     const since = monthLabel(p.memberSince);
+    // mes de alta, número de amigos, racha y marcas solo llegan entre amigos (el servidor manda null a los demás)
     const meta = h('p.perfil-card__meta',
       since ? h('span', icon('aventura', { size: 18 }), ` Explorando desde ${since}`) : null,
-      h('span', icon('amigos', { size: 18 }), ` ${plural(p.friends ?? 0, 'amigo', 'amigos')}`));
+      p.friends != null ? h('span', icon('amigos', { size: 18 }), ` ${plural(p.friends, 'amigo', 'amigos')}`) : null);
 
     const nivel = own
       ? XpBar({ level: me.level, xpInLevel: me.xpInLevel, xpToNext: me.xpToNext, size: 'md' })
@@ -106,7 +137,7 @@ export default async function view(ctx) {
       LeagueBadge({ league: p.league, trophies: p.trophies, size: '4.6rem', showName: true, animated: true }),
       (p.bestTrophies ?? 0) > (p.trophies ?? 0) ? h('span.perfil-card__best', `Récord: ${fmtNumber(p.bestTrophies)} · ${leagueName(p.bestLeague)}`) : null);
 
-    const racha = bigStat({ icon: 'fuego', value: p.streak?.current ?? 0, label: (p.streak?.current ?? 0) === 1 ? 'día seguido' : 'días seguidos', sub: `Mejor racha: ${fmtNumber(p.streak?.best ?? 0)}`, tone: 'fire' });
+    const racha = p.streak ? bigStat({ icon: 'fuego', value: p.streak.current ?? 0, label: (p.streak.current ?? 0) === 1 ? 'día seguido' : 'días seguidos', sub: `Mejor racha: ${fmtNumber(p.streak.best ?? 0)}`, tone: 'fire' }) : null;
     const estrellas = bigStat({ icon: 'estrella', value: p.stars ?? 0, label: (p.stars ?? 0) === 1 ? 'estrella' : 'estrellas', sub: 'de Campaña', tone: 'star' });
     const planetas = bigStat({ icon: 'planeta', value: p.packsOwned ?? 0, label: (p.packsOwned ?? 0) === 1 ? 'planeta' : 'planetas', sub: `de ${fmtNumber(p.packsTotal ?? 0)} que existen`, tone: 'info' });
 
@@ -120,11 +151,11 @@ export default async function view(ctx) {
       h('div.perfil-card__id',
         avatar,
         h('div.perfil-card__who',
-          h('h1.perfil-card__name', { class: { 'is-long': p.username.length > 11 }, attrs: own ? {} : { 'data-autofocus': '', tabindex: '-1' } }, p.username),
+          fitToWidth(h('h1.perfil-card__name', { class: { 'is-long': p.username.length > 11 }, attrs: own ? {} : { 'data-autofocus': '', tabindex: '-1' } }, p.username), ctx.signal),
           chips, nivel, meta)),
-      h('div.perfil-card__stats', league, racha, estrellas, planetas),
+      h('div.perfil-card__stats', { class: { 'perfil-card__stats--3': !racha } }, league, racha, estrellas, planetas),
       actions);
-    stage._counts = [racha, estrellas, planetas];
+    stage._counts = [racha, estrellas, planetas].filter(Boolean);
     return stage;
   }
 
@@ -154,7 +185,7 @@ export default async function view(ctx) {
           label: 'Eliminar', ariaLabel: `Eliminar a ${p.username} de tus amigos`, icon: 'borrar', variant: 'ghost', onClick: async () => {
             if (!await confirmDialog({ title: `¿Eliminar a ${p.username}?`, message: 'Dejará de estar en tu lista de amigos. Podrás volver a enviarle una solicitud cuando quieras.', confirmLabel: 'Sí, eliminar', cancelLabel: 'No, mejor no', danger: true, icon: 'amigos' })) return;
             const r = await amistad.remove(user);
-            if (r.ok || ctx.api.is(r.error, 'not_found')) again({ relation: 'none', online: null });
+            if (r.ok || ctx.api.is(r.error, 'not_found')) { again({ relation: 'none', online: null }); refreshQuietly(); }
           },
         }));
     } else if (p.relation === 'outgoing') {
@@ -164,14 +195,14 @@ export default async function view(ctx) {
     } else if (p.relation === 'incoming') {
       box.replaceChildren(
         h('span.perfil-rel', icon('amigos', { size: 22 }), ' ¡Quiere ser tu amigo!'),
-        Button({ label: 'Aceptar', icon: 'check', variant: 'success', size: 'lg', shine: true, onClick: async () => { const r = await amistad.accept(user); if (r.ok) again({ relation: 'friend', online: r.user?.online ?? null, friends: (p.friends ?? 0) + 1 }); else if (ctx.api.is(r.error, 'not_found')) load(); } }),
+        Button({ label: 'Aceptar', icon: 'check', variant: 'success', size: 'lg', shine: true, onClick: async () => { const r = await amistad.accept(user); if (r.ok) { again({ relation: 'friend', online: r.user?.online ?? null }); refreshQuietly(); } else if (ctx.api.is(r.error, 'not_found')) load(); } }),
         Button({ label: 'Rechazar', icon: 'cruz', variant: 'ghost', onClick: async () => { const r = await amistad.reject(user); if (r.ok || ctx.api.is(r.error, 'not_found')) again({ relation: 'none' }); } }));
     } else {
       box.replaceChildren(
         Button({
           label: 'Añadir amigo', icon: 'anadir', size: 'lg', shine: true, onClick: async () => {
             const r = await amistad.request(user);
-            if (r.ok) again(r.status === 'accepted' ? { relation: 'friend', online: r.user?.online ?? null } : { relation: 'outgoing' });
+            if (r.ok) { again(r.status === 'accepted' ? { relation: 'friend', online: r.user?.online ?? null } : { relation: 'outgoing' }); if (r.status === 'accepted') refreshQuietly(); }
             else if (ctx.api.is(r.error, 'conflict')) load();
           },
         }),
@@ -179,8 +210,24 @@ export default async function view(ctx) {
     }
   }
 
+  /** Tras hacerse (o dejar de ser) amigos cambia lo que se puede ver: se vuelve a pedir el perfil sin esqueleto. */
+  async function refreshQuietly() {
+    try {
+      const { profile } = await ctx.api.get(`/profile/${encodeURIComponent(username)}`, { signal: ctx.signal });
+      if (profile) paint(profile);
+    } catch { /* se queda lo que hay */ }
+  }
+
   /* ---------- mejores marcas ---------- */
   function marks(p) {
+    if (!own && !p.stats) {
+      // quien no es amigo no ve las marcas (el servidor no las manda): solo el récord de trofeos, que es público
+      const panel = Panel({ title: 'Mejores marcas', icon: 'ranking', pad: 'sm', class: 'perfil-marks' },
+        h('div.perfil-marks__grid', StatTile({ icon: 'trofeo', value: p.bestTrophies ?? 0, label: 'Récord de trofeos', tone: 'accent' })),
+        h('p.perfil-note', icon('escudo', { size: 18 }), ` Sus partidas, su racha y sus amigos solo los ven sus amigos.`));
+      panel._tiles = [];
+      return panel;
+    }
     const s = p.stats ?? {};
     const played = (s.games ?? 0) > 0;
     const tiles = [

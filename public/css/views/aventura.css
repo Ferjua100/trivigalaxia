@@ -105,10 +105,15 @@
 .av__arrow .btn__face { background: var(--surface-solid); }
 .av__hint { position: absolute; right: calc(var(--gutter) + 8.2rem); bottom: 1.55rem; z-index: 3; display: none; align-items: center; gap: .3rem; padding: .3rem .7rem; border-radius: var(--r-pill); background: rgba(3, 5, 25, .55); color: var(--text-dim); font: 700 var(--fs-xs)/1.2 var(--font-body); pointer-events: none; }
 @media (hover: hover) and (pointer: fine) and (min-width: 64rem) { .av__hint { display: inline-flex; } }
+/* La pista de teclado solo cabe si hay sitio entre la tarjeta de destino y las flechas: con letra para dislexia o
+   texto grande (más anchas) o en un mapa estrecho, se esconde en vez de montarse encima de «¡Vamos!». */
+.av__mapwrap { container: avmap / inline-size; }
+@container avmap (max-width: 68rem) { .av__hint { display: none !important; } }
+@container avmap (max-width: 76rem) { .dyslexia .av__hint, .large-text .av__hint { display: none !important; } }
 
 /* --- tarjeta «siguiente destino» --- */
 .av-dest {
-  position: absolute; left: var(--gutter); bottom: .9rem; z-index: 3; display: flex; align-items: center; gap: .75rem; max-width: min(40rem, calc(100% - 2 * var(--gutter)));
+  position: absolute; left: var(--gutter); bottom: .9rem; z-index: 3; display: flex; align-items: center; gap: .75rem; max-width: min(44rem, calc(100% - 2 * var(--gutter) - 8.6rem));   /* 8,6rem: las flechas */
   padding: .55rem .7rem .7rem .55rem; border-radius: var(--r-xl); background: var(--surface-solid);
   box-shadow: inset 0 0 0 2px var(--accent), 0 .4rem 0 rgba(3, 5, 25, .4), 0 1rem 2rem rgba(3, 5, 25, .5), 0 0 1.8rem -.4rem var(--accent-glow);
 }

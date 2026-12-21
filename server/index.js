@@ -79,6 +79,8 @@ function healthHandler(ctx, startedAt) {
       uptimeSeconds: Math.round((Date.now() - startedAt) / 1000),
       packs: ctx.services.packs.list().length,
       time: toIso(Date.now()),
+      // Responsable y contacto de privacidad (PRIVACY_CONTROLLER / PRIVACY_CONTACT); la página de privacidad los enseña.
+      privacy: { controller: ctx.config.PRIVACY_CONTROLLER || null, contact: ctx.config.PRIVACY_CONTACT || null },
     });
   };
 }
@@ -170,10 +172,15 @@ export async function createServer(options = {}) {
     });
   }
 
-  /** Cierre ordenado: WebSockets, tareas de las áreas, HTTP y base de datos. Se puede llamar varias veces. */
+  /**
+   * Cierre ordenado: tareas de las áreas, WebSockets, HTTP y base de datos. Se puede llamar varias veces.
+   * Las áreas cierran PRIMERO, con los WebSockets aún abiertos: así cada sala manda su `room_closed`
+   * 'server_closing' («Volvemos enseguida») antes del corte 1001; si no, el aviso no llegaba a nadie.
+   */
   async function close() {
     if (closed) return;
     closed = true;
+    await ctx.registry.runClosers();
     await ctx.gateway.close();
     await new Promise((resolve) => {
       if (!server.listening) return resolve();

@@ -41,8 +41,10 @@ export default function createFriendsService(ctx) {
     countFriends: db.prepare("SELECT COUNT(*) AS n FROM friends WHERE status = 'accepted' AND (user_a = @me OR user_b = @me)"),
     countOutgoing: db.prepare("SELECT COUNT(*) AS n FROM friends WHERE status IN ('pending', 'hidden') AND requested_by = ?"),
     countIncoming: db.prepare("SELECT COUNT(*) AS n FROM friends WHERE status = 'pending' AND requested_by <> @me AND (user_a = @me OR user_b = @me)"),
+    // Quien tiene el online apagado por sus padres no sale en la búsqueda (salvo para quien ya tiene relación con él).
     search: db.prepare(`SELECT id FROM users WHERE username_norm LIKE @prefix ESCAPE '\\' AND id <> @me
         AND id NOT IN (SELECT user_id FROM friend_blocks WHERE other_id = @me AND kind = 'blocked')
+        AND (online_permission <> 'off' OR EXISTS (SELECT 1 FROM friends f WHERE (f.user_a = @me AND f.user_b = users.id) OR (f.user_b = @me AND f.user_a = users.id)))
       ORDER BY (username_norm = @exact) DESC, LENGTH(username_norm), username_norm LIMIT @limit`),
     mute: db.prepare('SELECT kind, created_at AS createdAt FROM friend_blocks WHERE user_id = ? AND other_id = ?'),
     setMute: db.prepare(`INSERT INTO friend_blocks (user_id, other_id, kind, created_at) VALUES (@me, @other, @kind, @now)

@@ -24,7 +24,7 @@
 .amigos-presence.is-on > i { background: var(--ok); box-shadow: 0 0 0 2px rgba(255, 255, 255, .25), 0 0 .55rem var(--ok); animation: tg-heartbeat 2.4s var(--e-in-out) infinite; }
 
 /* ---------- tarjetas de amigo ---------- */
-.amigos-cards { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); gap: .6rem; }
+.amigos-cards { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: .6rem; }
 .amigos-card {
   display: flex; flex-direction: column; gap: .55rem; min-width: 0; padding: .65rem .7rem .7rem; border-radius: var(--r-lg);
   background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line);
@@ -45,6 +45,13 @@
 .amigos-card__go > svg { width: 100%; height: 100%; }
 .amigos-card__actions { display: flex; align-items: center; gap: .4rem; }
 .amigos-card__actions > .btn:not(.btn--icon) { flex: 1 1 0; min-width: 0; }
+/* tarjeta estrecha (letra grande, pantallas intermedias): «Perfil» se queda en su icono (ya tiene aria-label)
+   para que «Retar» se lea entero; nunca etiquetas cortadas */
+.amigos-card { container-type: inline-size; }
+@container (max-width: 17.5rem) {
+  .amigos-card__actions > .btn[data-act='perfil'] { flex: none; --btn-px: .7rem; min-width: var(--tap); }
+  .amigos-card__actions > .btn[data-act='perfil'] .btn__label { display: none; }
+}
 
 /* ---------- filas (solicitudes y resultados) ---------- */
 .amigos-rows { list-style: none; padding: 0; display: flex; flex-direction: column; gap: .45rem; }

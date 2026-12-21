@@ -40,6 +40,10 @@ function env(g, t, peak, a, d, shape = 'exp') {
 function tone(G, o) {
   if (G.voices > MAX_VOICES) return;
   const ctx = G.ctx;
+  // por encima de ~Nyquist no se oye nada y el navegador avisa en la consola: esos parciales no se crean
+  const top = ctx.sampleRate / 2 - 1000;
+  if (!(o.f > 0) || o.f > top) return;
+  if (o.f2 && o.f2 > top) o = { ...o, f2: top };
   const t = o.t; const a = o.a ?? 0.006; const d = o.d ?? 0.18;
   const osc = ctx.createOscillator();
   osc.type = o.type ?? 'sine';

@@ -294,13 +294,16 @@ export function countUp(el, from, to, ms = 800, opts = {}) {
   return new Promise((resolve) => {
     const t0 = performance.now();
     let last = null;
+    const lo = Math.min(from, to), hi = Math.max(from, to);
     const step = (now) => {
-      const p = Math.min(1, (now - t0) / ms);
+      // el sello de tiempo de requestAnimationFrame puede ser ANTERIOR a t0 (inicio del fotograma): sin el tope,
+      // p saldría negativo y el contador bajaría de `from` (p. ej. «−4 / 400 XP»)
+      const p = Math.max(0, Math.min(1, (now - t0) / ms));
       const e = 1 - Math.pow(1 - p, 3);
-      const v = Math.round(from + (to - from) * e);
+      const v = Math.max(lo, Math.min(hi, Math.round(from + (to - from) * e)));
       if (v !== last) { el.textContent = format(v); last = v; opts.onTick?.(v); }
       if (p < 1 && el.isConnected !== false) el._countRaf = requestAnimationFrame(step);
-      else { el.textContent = format(to); el._countRaf = 0; resolve(); }
+      else { el.textContent = format(to); el._countRaf = 0; if (last !== to) opts.onTick?.(to); resolve(); }
     };
     el._countRaf = requestAnimationFrame(step);
   });

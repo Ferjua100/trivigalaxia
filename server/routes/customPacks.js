@@ -43,12 +43,20 @@ export default function register(ctx) {
     res.json({ pack: service().create(req.user.id, v.object(req.body)) });
   });
 
-  // Crea un paquete nuevo a partir de un JSON exportado (va antes de '/:id' para que no se confunda).
+  // Crea un paquete nuevo a partir de un JSON exportado o de un CSV con nombre (va antes de '/:id' para que
+  // no se confunda). Mismas opciones que /:id/import (salvo `mode`) más los datos del paquete.
   router.post('/import', limitImports, rawFile, (req, res) => {
     const raw = typeof req.body === 'string';
-    const body = raw ? {} : v.object(req.body);
-    const onlyValid = v.boolean(raw ? req.query.onlyValid : body.onlyValid, 'onlyValid', { default: false, coerce: raw });
-    res.json(service().createFromExport(req.user.id, raw ? req.body : body.data, { onlyValid }));
+    const source = raw ? req.query : v.object(req.body);
+    const flag = (value, name) => v.boolean(value, name, { default: false, coerce: raw, field: name });
+    // En la URL los colores van separados por comas (?colors=%23112233,%23445566,%23778899).
+    const colors = raw && typeof source.colors === 'string' ? source.colors.split(',') : source.colors;
+    res.json(service().createFromExport(req.user.id, raw ? req.body : source.data, {
+      format: v.oneOf(source.format, 'formato', FORMATS, { default: raw && req.is('text/csv') ? 'csv' : 'json', field: 'format' }),
+      onlyValid: flag(source.onlyValid, 'onlyValid'),
+      dryRun: flag(source.dryRun, 'dryRun'),
+      meta: { name: source.name, description: source.description, emoji: source.emoji, colors, style: source.style },
+    }));
   });
 
   router.get('/:id', (req, res) => {

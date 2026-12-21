@@ -76,7 +76,7 @@
   background: linear-gradient(180deg, #57DB96, #21B36A); color: #fff; box-shadow: 0 2px 0 #0E7A43;
 }
 .currency__plus > svg { width: .8rem; height: .8rem; }
-button.currency, a.currency { cursor: pointer; transition: transform var(--t-fast) var(--e-back), filter var(--t-fast); }
+button.currency, a.currency { cursor: pointer; transition: transform var(--t-fast) var(--e-back), filter var(--t-fast); height: max(2.5rem, 44px); }   /* tocable: 44 px */
 button.currency:hover, a.currency:hover { transform: translateY(-2px); filter: brightness(1.12); }
 button.currency:active, a.currency:active { transform: scale(.95); }
 .currency--gem { color: var(--gem-hi); } .currency--coin { color: var(--coin-hi); }
@@ -165,6 +165,8 @@ button.currency:active, a.currency:active { transform: scale(.95); }
 .answer__shape > svg { width: 58%; height: 58%; filter: drop-shadow(0 2px 0 rgba(3, 5, 25, .25)); transition: transform var(--t-med) var(--e-spring); }
 .answer__text { position: relative; flex: 1 1 auto; min-width: 0; font: 600 clamp(1.2rem, 1rem + .8vw, 1.65rem)/1.18 var(--font-display); text-shadow: 0 2px 0 rgba(3, 5, 25, .28); overflow-wrap: break-word; hyphens: auto; }
 .answer__key { position: relative; flex: none; opacity: .92; }
+/* en la corrección la tecla ya no sirve y la marca ✓ / ✗ se pondría encima: se oculta */
+.answer.is-correct .answer__key, .answer.is-wrong .answer__key, .answer.is-dim .answer__key { visibility: hidden; }
 .answer__mark { position: absolute; right: -.5rem; top: calc(var(--a-lip) * -1 - .7rem); z-index: 2; width: 2.5rem; height: 2.5rem; border-radius: 50%; display: none; place-items: center; color: #fff; box-shadow: 0 0 0 3px #fff, 0 4px 10px rgba(3, 5, 25, .4); }
 .answer__mark > svg { width: 1.4rem; height: 1.4rem; }
 

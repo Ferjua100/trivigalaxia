@@ -13,7 +13,7 @@
 //        POST /api/inventory/chests/:id/open → { contents[], rewards, wallet }. Nada se sortea ni se calcula aquí.
 
 import { h, useCss, fx, wait, fmtNumber, plural, animate, reducedMotion } from '/js/core/dom.js';
-import { Panel, Button, LinkButton, ScreenHeader, SpeechBubble, Skeleton, RewardCard, openModal, showRewards } from '/js/ui/index.js';
+import { Panel, Button, LinkButton, ScreenHeader, SpeechBubble, Skeleton, RewardCard, openModal, showRewards, rewardsEmpty } from '/js/ui/index.js';
 import { createMascot, chestEl, icon, coinEl, gemEl, avatarEl, frameEl, planetEl, emptyStateEl } from '/js/art/index.js';
 import { POWERUPS } from '/shared/constants.js';
 import { findItem } from '/shared/catalog.js';
@@ -35,6 +35,30 @@ function mergeRewards(a, b) {
   for (const k of ['levelUps', 'chests', 'items', 'packs', 'achievements', 'missions']) out[k] = [...(a[k] ?? []), ...(b?.[k] ?? [])];
   out.powerups = { ...(a.powerups ?? {}) };
   for (const [id, n] of Object.entries(b?.powerups ?? {})) out.powerups[id] = (out.powerups[id] ?? 0) + n;
+  return out;
+}
+
+/** Suma al acumulado `seen` lo que ya se ha enseñado pieza a pieza en la ventana del cofre. */
+function addSeen(seen, contents) {
+  for (const c of contents ?? []) {
+    if (c.type === 'coins') seen.coins += c.amount ?? 0;
+    else if (c.type === 'gems') seen.gems += c.amount ?? 0;
+    else if (c.type === 'powerup') seen.powerups[c.id] = (seen.powerups[c.id] ?? 0) + (c.qty ?? 1);
+    else if (c.type === 'item') { if (c.duplicate) seen.coins += c.coins ?? 0; else seen.items.push(`${c.kind}:${c.id}`); }
+    else if (c.type === 'pack') seen.packs.push(c.id);
+  }
+  return seen;
+}
+/** Lo que queda de `total` quitando lo ya celebrado en el cofre: logros, subidas de nivel, misiones… y sus monedas. */
+function notSeenYet(total, seen) {
+  const out = { ...total };
+  out.coins = Math.max(0, (total.coins ?? 0) - seen.coins);
+  out.gems = Math.max(0, (total.gems ?? 0) - seen.gems);
+  out.powerups = {};
+  for (const [id, n] of Object.entries(total.powerups ?? {})) { const left = n - (seen.powerups[id] ?? 0); if (left > 0) out.powerups[id] = left; }
+  const items = [...seen.items];
+  out.items = (total.items ?? []).filter((it) => { const i = items.indexOf(`${it.kind}:${it.id}`); if (i < 0) return true; items.splice(i, 1); return false; });
+  out.packs = (total.packs ?? []).filter((id) => !seen.packs.includes(id));
   return out;
 }
 
@@ -78,7 +102,7 @@ export default async function cofres(ctx) {
     const count = h('span.cof-type__count');
     const action = h('div.cof-type__action');
     const loot = info?.loot?.length
-      ? h('div.cof-type__loot', h('h3', 'Puede tocar'), h('ul', info.loot.map((line) => h('li', icon(lootIcon(line), { size: 18 }), h('span', line)))))
+      ? h('div.cof-type__loot', h('h3', 'Puede tocar'), h('ul', info.loot.map((line) => h('li', icon(lootIcon(line), { size: 18 }), h('span', String(line).replace(/(\d) %/g, '$1\u00a0%'))))))
       : null;
     const card = Panel({ pad: 'sm', class: ['cof-type', `cof-type--${TONE[type]}`], aria: { label: chestName(type) } },
       h('div.cof-type__top', art, h('div.cof-type__head', h('h2.cof-type__name', chestName(type)), count)),
@@ -151,8 +175,8 @@ export default async function cofres(ctx) {
   /* Piezas del botín                                                   */
   /* ================================================================ */
   function lootCard(c) {
-    if (c.type === 'coins') return { node: RewardCard({ art: coinEl({ size: null, animated: true }), amount: `+${fmtNumber(c.amount)}`, title: pl(c.amount, 'Moneda', 'Monedas'), size: 'sm' }), sound: 'coin', power: 0.8 };
-    if (c.type === 'gems') return { node: RewardCard({ art: gemEl({ size: null, animated: true }), amount: `+${fmtNumber(c.amount)}`, title: pl(c.amount, 'Gema', 'Gemas'), size: 'sm', class: 'cof-card--gem' }), sound: 'gem', power: 1 };
+    if (c.type === 'coins') return { node: RewardCard({ art: coinEl({ size: null, animated: true }), amount: `+${fmtNumber(c.amount)}`, title: pl(c.amount, 'moneda', 'monedas'), size: 'sm' }), sound: 'coin', power: 0.8 };
+    if (c.type === 'gems') return { node: RewardCard({ art: gemEl({ size: null, animated: true }), amount: `+${fmtNumber(c.amount)}`, title: pl(c.amount, 'gema', 'gemas'), size: 'sm', class: 'cof-card--gem' }), sound: 'gem', power: 1 };
     if (c.type === 'powerup') return { node: RewardCard({ art: icon(c.id, { size: null }), amount: `×${c.qty ?? 1}`, title: POWERUPS[c.id]?.name ?? 'Comodín', sub: 'Comodín', size: 'sm' }), sound: 'pop', power: 0.8 };
     if (c.type === 'item') {
       const def = findItem(c.kind, c.id);
@@ -192,6 +216,7 @@ export default async function cofres(ctx) {
     opening = true;
     const before = snapshot(session.me);
     let total = null;            // suma de `rewards` de todos los cofres abiertos en esta sesión
+    const seen = { coins: 0, gems: 0, powerups: {}, items: [], packs: [] };   // lo ya enseñado pieza a pieza
     let lastWallet = null;
     let skip = null;             // función para acelerar la animación en curso
     let stageBusy = false;
@@ -255,6 +280,7 @@ export default async function cofres(ctx) {
       // ya es del jugador: fuera de la lista y saldos al día
       chests = chests.filter((c) => c.id !== chest.id);
       total = mergeRewards(total, res.rewards);
+      addSeen(seen, res.contents);
       lastWallet = res.wallet;
       // el redoble dura un pelín aunque el servidor conteste al momento
       await pause(Math.max(0, 1050 - (performance.now() - t0)));
@@ -325,14 +351,18 @@ export default async function cofres(ctx) {
     }
     if (ctx.signal.aborted) { if (lastWallet) applyWallet(ctx, lastWallet); return; }
     repaintCounts();
-    // resumen final de todo lo conseguido (subidas de nivel, logros, objetos nuevos…)
-    if (total) {
+    // Cada cofre ya se ha celebrado pieza a pieza: al cerrar solo se enseña lo que NO salió en la ventana
+    // (logros, subidas de nivel, misiones y lo que den). Si no hay nada más, no se repite la fiesta.
+    const extra = total ? notSeenYet(total, seen) : null;
+    if (extra && !rewardsEmpty(extra)) {
       const packs = new Map((shop?.packs ?? []).map((p) => [p.id, p]));
-      await showRewards(total, {
-        before, title: 'Tu botín',
+      await showRewards(extra, {
+        before: { ...before, coins: (before.coins ?? 0) + seen.coins, gems: (before.gems ?? 0) + seen.gems }, title: '¡Y además!',
         render: { pack: (id) => (packs.get(id) ? planetEl(packs.get(id), { size: 150, animated: true }) : null) },
         packName: (id) => packs.get(id)?.name,
       });
+    }
+    if (total) {
       if (lastWallet) applyWallet(ctx, lastWallet);
       await session.refresh().catch(() => {});
     }

@@ -27,6 +27,23 @@ test('healthz sin autenticación', async (t) => {
   assert.equal(res.body.ok, true);
   assert.equal(res.body.packs, 8);
   assert.match(res.body.time, /^\d{4}-\d{2}-\d{2}T.*Z$/);
+  assert.deepEqual(res.body.privacy, { controller: null, contact: null }, 'sin configurar: null, nunca un texto de relleno');
+});
+
+test('healthz publica el responsable y el contacto de privacidad configurados (PRIVACY_CONTROLLER / PRIVACY_CONTACT)', async (t) => {
+  const srv = await startTestServer({ config: {
+    PRIVACY_CONTROLLER: '  CEIP Las Acacias\n(AMPA)  ',
+    PRIVACY_CONTACT: `privacidad@acacias.example ${'x'.repeat(400)}`,
+  } });
+  t.after(() => srv.close());
+  const { privacy } = (await srv.client().get('/healthz')).body;
+  assert.equal(privacy.controller, 'CEIP Las Acacias (AMPA)', 'sin saltos de línea ni espacios sobrantes');
+  assert.ok(privacy.contact.startsWith('privacidad@acacias.example '));
+  assert.ok(privacy.contact.length <= 200, 'recortado a 200 caracteres');
+  // también desde las variables de entorno, como el resto de la configuración
+  const env = { PRIVACY_CONTROLLER: 'Asociación Galaxia', PRIVACY_CONTACT: '' };
+  assert.equal(loadConfig({}, env).PRIVACY_CONTROLLER, 'Asociación Galaxia');
+  assert.equal(loadConfig({}, env).PRIVACY_CONTACT, '');
 });
 
 test('estáticos, /shared y fallback de la SPA con caché sensata', async (t) => {

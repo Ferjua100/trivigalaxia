@@ -21,12 +21,23 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
 
 ## Capturas
 
-> _Pendiente: aquí irán las capturas de pantalla del juego (mapa de la galaxia, una pregunta, la
-> tienda y el modo clase)._
->
-> <!-- ![Mapa de la galaxia](docs/img/galaxia.png) -->
-> <!-- ![Una pregunta](docs/img/pregunta.png) -->
-> <!-- ![Modo clase](docs/img/clase.png) -->
+![Inicio de un jugador: botón ¡JUGAR!, recompensa diaria y misiones de hoy](docs/capturas/inicio.png)
+_Inicio: el botón ¡JUGAR!, la recompensa diaria, las misiones del día y los accesos a Campaña, reto diario y online._
+
+![Mapa de la Campaña con los planetas y sus estrellas](docs/capturas/campana.png)
+_Campaña: cada planeta es una asignatura con 10 niveles y un jefe final._
+
+![Corrección de una pregunta con la explicación de Lumi](docs/capturas/correccion.png)
+_Una pregunta corregida: siempre se explica la respuesta, también cuando se falla._
+
+![Resultados de un nivel con estrellas y desglose de premios](docs/capturas/resultados.png)
+_Resultados: estrellas, puntos, lo ganado línea a línea y el repaso de la partida._
+
+![Pizarra del profe en modo clase durante una pregunta](docs/capturas/modo-clase.png)
+_Modo clase: la pantalla que el profe proyecta; los alumnos contestan desde su tableta o móvil._
+
+![Editor de paquetes propios con vista previa](docs/capturas/editor-paquetes.png)
+_Editor de paquetes: preguntas propias para jugar en sala privada o en clase._
 
 ## Arrancar en local en 3 comandos
 
@@ -42,8 +53,141 @@ No hay que configurar nada: los datos se guardan en `./data/trivigalaxia.db`. Du
 `npm run dev` reinicia el servidor al guardar cambios. Las opciones (puerto, carpeta de datos,
 administradores...) están explicadas en [`.env.example`](.env.example).
 
-**Para ponerlo en internet o en la red de un colegio**, sigue la guía paso a paso (pensada para
-quien no es programador): **[docs/DEPLOY.md](docs/DEPLOY.md)**.
+**Para ponerlo en internet**, sigue el apartado siguiente. Para usarlo solo en la red de un colegio
+(sin internet y gratis) o para más detalles, está la guía completa: **[docs/DEPLOY.md](docs/DEPLOY.md)**.
+
+## Publicarlo en internet paso a paso
+
+Pensado para quien **no es programador**. Hay que hacerlo una sola vez y lleva una media hora.
+
+**Antes de empezar, ten en cuenta tres cosas:**
+
+- Todo lo que se guarda (cuentas, monedas, progreso, paquetes propios) está en **un solo archivo**,
+  `trivigalaxia.db`. En internet ese archivo tiene que vivir en un **disco permanente** de la
+  plataforma, montado en la carpeta `/data`. Sin ese disco, **las cuentas se borran en cada
+  actualización o reinicio**. Por eso no valen los planes gratuitos (no tienen disco).
+- **Una sola copia del servidor encendida**: no actives «réplicas», «instancias» ni «autoescalado».
+  Las partidas online viven en la memoria de ese único programa.
+- Los archivos de configuración ya están hechos (`render.yaml`, `railway.json`, `Dockerfile`,
+  `docker-compose.yml`, `fly.toml`): no hay que tocarlos.
+
+### Cuánto cuesta (aproximado)
+
+| Opción | Para quién | Coste al mes |
+|---|---|---|
+| **1. Render** (la más sencilla) | Todo con el ratón, sin comandos | unos 7 $ (plan Starter) + 0,25 $ del disco de 1 GB |
+| **2. Railway** | Igual de sencilla; cobra por lo que se usa | desde unos 5 $ (plan Hobby, que incluye 5 $ de consumo) |
+| **3. Servidor propio (VPS) con Docker** | Quien se maneja con una terminal | unos 4–6 € (Hetzner, OVH, DigitalOcean...) |
+| Dominio propio (opcional, p. ej. `juego.micolegio.es`) | Para cualquiera de las tres | unos 10–15 € **al año** |
+| Red local del colegio, sin internet | Ver [docs/DEPLOY.md §3](docs/DEPLOY.md#3-opción-a-en-un-ordenador-del-colegio-o-de-casa-red-local-gratis) | gratis |
+
+Los precios son orientativos y **las plataformas los cambian**: compruébalos en su web antes de
+contratar. Todas cobran con tarjeta y se pueden dar de baja cuando quieras. Para un colegio basta la
+máquina más pequeña (512 MB de memoria). El juego no tiene pagos ni anuncios: este es el único gasto.
+
+### Opción 1 (recomendada): Render
+
+1. **Sube el proyecto a GitHub** (una web gratuita para guardar el código; Render lo lee de ahí):
+   1. Crea una cuenta en <https://github.com> e instala **GitHub Desktop** (<https://desktop.github.com>).
+   2. En GitHub Desktop: **File → Add local repository** y elige la carpeta `trivigalaxia`. Si dice
+      que no es un repositorio, pulsa **create a repository** y después **Create repository**.
+   3. Pulsa **Publish repository** dejando marcada **Keep this code private**.
+2. **Crea el servicio**: entra en <https://render.com> con tu cuenta de GitHub, pulsa
+   **New → Blueprint** y elige el repositorio `trivigalaxia`. Render lee `render.yaml` y te enseña lo
+   que va a crear: el servicio web `trivigalaxia` (plan Starter) con el disco `trivigalaxia-data`
+   montado en `/data`. Deja **ADMIN_USERS** vacío de momento y pulsa **Apply**.
+3. **Espera** a que el estado pase a **Live** (unos minutos). Arriba aparece la dirección, algo como
+   `https://trivigalaxia-xxxx.onrender.com`: esa es la que se da a los jugadores. Ya tiene HTTPS.
+4. **Comprueba** que va bien abriendo `https://<tu-dirección>/healthz`: debe responder `{"ok":true,...}`.
+
+### Opción 2: Railway
+
+1. Sube el proyecto a GitHub como en el paso 1 de Render.
+2. En <https://railway.com>: **New Project → Deploy from GitHub repo** → `trivigalaxia`. Railway
+   lee `railway.json` y construye el juego con el `Dockerfile`.
+3. **Añade el disco (imprescindible)**: clic derecho sobre el servicio → **Attach Volume** y escribe
+   como ruta de montaje («Mount path») exactamente `/data`.
+4. En **Variables** añade `TRUST_PROXY` con el valor `1`.
+5. En **Settings → Networking** pulsa **Generate Domain** (si pregunta el puerto, acepta el que
+   propone). Esa es la dirección `https://` del juego. En **Settings** deja **1** réplica.
+
+### Opción 3: servidor propio (VPS) con Docker
+
+1. Contrata un VPS pequeño con Ubuntu (1 CPU y 1–2 GB de memoria sobran) e instala Docker siguiendo
+   <https://docs.docker.com/engine/install/ubuntu/>.
+2. Haz que tu dominio apunte a la IP del VPS (un registro DNS de tipo `A` en el panel de tu
+   registrador) y abre los puertos 80 y 443.
+3. Copia la carpeta del proyecto al VPS y, dentro de ella, crea un archivo `.env` con:
+
+   ```
+   DOMAIN=juego.micolegio.es
+   COOKIE_SECURE=true
+   TRUST_PROXY=1
+   APP_BIND=127.0.0.1
+   ```
+
+4. Enciéndelo con `docker compose --profile https up -d --build`. El certificado HTTPS se pide y se
+   renueva solo, el juego se reinicia solo si se cae y los datos quedan en el volumen de Docker
+   `trivigalaxia-data`. `docker compose ps` debe decir `healthy`.
+
+### Crear la cuenta de administrador
+
+El administrador puede ver el estado del servidor (jugadores conectados, salas activas, cuentas,
+partidas...) en la **Zona de adultos → Servidor**. Ser administrador va por **apodo**, y el orden importa:
+
+1. Abre el juego ya publicado y **regístrate** con el apodo que quieras usar (por ejemplo
+   `AdminColegio`). Guarda bien su código de recuperación.
+2. Añade ese apodo a la variable **`ADMIN_USERS`** (varios, separados por comas):
+   - Render: pestaña **Environment** del servicio → `ADMIN_USERS` → guarda eligiendo la opción que
+     vuelve a desplegar (**Save and deploy**); se reinicia solo en un par de minutos.
+   - Railway: pestaña **Variables** → **New Variable** `ADMIN_USERS` (se vuelve a desplegar solo).
+   - VPS: añade la línea `ADMIN_USERS=AdminColegio` al `.env` y repite `docker compose --profile https up -d`.
+3. Entra en el juego con esa cuenta y abre la **Zona de adultos**: aparece la sección **Servidor**.
+
+Si pones un apodo en `ADMIN_USERS` **antes** de crear la cuenta, queda reservado y nadie (tampoco tú)
+puede registrarlo: quítalo, reinicia, regístrate y vuelve a ponerlo. Así nadie puede adelantarse a
+registrar el apodo de administrador.
+
+### Datos de privacidad
+
+La página **Privacidad** del juego explica a las familias qué datos se guardan. Di en ella quién es
+el responsable y cómo contactar con dos variables de entorno (se ponen igual que `ADMIN_USERS`):
+
+| Variable | Qué poner | Ejemplo |
+|---|---|---|
+| `PRIVACY_CONTROLLER` | el responsable de los datos: el colegio, la asociación o la persona que aloja el juego | `CEIP Las Acacias` |
+| `PRIVACY_CONTACT` | un correo o una dirección para temas de privacidad | `privacidad@micolegio.es` |
+
+Mientras no estén puestas, la página enseña una frase neutra y solo la cuenta administradora ve el
+recordatorio de configurarlas. Revisa el texto de la página y adáptalo a lo que exija tu caso (RGPD y
+LOPDGDD).
+
+### Copias de seguridad
+
+La herramienta `node tools/backup-db.mjs` hace una copia completa y comprobada **con el juego
+encendido** y guarda las 14 más recientes en `/data/backups`. Dónde se escribe:
+
+| Opción | Cómo hacer una copia |
+|---|---|
+| Render | pestaña **Shell** del servicio → `node tools/backup-db.mjs`. Render hace además una copia diaria automática del disco (pestaña **Disks**), que se puede restaurar desde ahí |
+| Railway | con su programa de terminal: `railway ssh` y después `node tools/backup-db.mjs` |
+| VPS | `docker compose exec -u node app node tools/backup-db.mjs`; para llevártela a tu ordenador, `docker compose cp app:/data/backups ./copias`. Para hacerla cada noche, añade a `crontab -e`: `0 3 * * * cd /ruta/a/trivigalaxia && docker compose exec -T -u node app node tools/backup-db.mjs` |
+
+Hazlas **cada semana y siempre antes de actualizar**, y guarda alguna **fuera del servidor**. Para
+**restaurar** una copia: cópiala en la carpeta de datos con el nombre `restaurar.db` y reinicia el
+juego (al arrancar la comprueba y la pone en su sitio; la base anterior queda apartada, no se borra).
+Los pasos exactos de cada plataforma están en [docs/DEPLOY.md §9.1](docs/DEPLOY.md#91-copias-de-seguridad).
+
+### Actualizar y mantener
+
+- **Actualizar**: haz antes una copia. En Render y Railway, copia los archivos nuevos sobre tu
+  carpeta y en GitHub Desktop pulsa **Commit to main** y **Push origin**: se actualiza solo en unos
+  minutos. En el VPS: `docker compose --profile https up -d --build`. Hazlo cuando no haya nadie
+  jugando online (las salas en curso se cierran con un aviso de «Volvemos enseguida»).
+- **Un jugador ha perdido la contraseña y el código**: `node tools/reset-password.mjs <apodo>`
+  (en el mismo sitio que las copias).
+- **Si algo falla**: [docs/DEPLOY.md §10](docs/DEPLOY.md#10-si-algo-falla). Lo más habitual: si tras
+  actualizar han desaparecido las cuentas, el disco no está montado en `/data`.
 
 ## Cómo está hecho
 

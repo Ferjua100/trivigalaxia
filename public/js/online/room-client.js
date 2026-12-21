@@ -73,6 +73,7 @@
 //   rc.emote(i) / rc.phrase(i)             → boolean (salió)    sin promesa: los fallos llegan por 'error'
 //   rc.invite(userId)                      → invite_sent        rc.replyInvite(inviteId, accept) → snapshot | true
 //   rc.hostNext() · hostPause() · hostResume() · hostSkip() · hostEnd()   → snapshot (profesor del modo clase)
+//   rc.hostLock(cerrar = true)             → snapshot           cierra (o abre) la sala a gente nueva (room.locked)
 //
 // ── RECONEXIÓN (API §20.2.11) ────────────────────────────────────────────────────────────────────────────────
 //   · Caída de red o cierre 1001: core/ws.js reconecta con espera creciente (0,5 → 15 s). Al volver, el servidor
@@ -383,6 +384,7 @@ export const roomClient = {
   hostResume: () => request('host_resume', {}, isRoom).then(snap),
   hostSkip: () => request('host_skip', {}, isRoom).then(snap),
   hostEnd: () => request('host_end', {}, isRoom).then(snap),
+  hostLock: (locked = true) => request('host_lock', { locked: !!locked }, (m) => m.t === 'room' && m.room.locked === !!locked).then(snap),
 };
 
 export default roomClient;

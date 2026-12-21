@@ -5,7 +5,7 @@
 //   const ok = await pinDialog(ctx, { onUnlocked: (res) => adult.set(res) });     // volver a pedir el PIN sin cambiar de pantalla
 //
 // Pasos de la tarjeta (cada uno sustituye al anterior con una animación corta):
-//   gate     puerta parental: «¿Cuánto es 53 × 8?» (la operación la propone el servidor; 3 intentos, caduca a los 2 min)
+//   gate     puerta parental: «¿Cuánto es 347 × 68?» (la operación la propone el servidor; 3 intentos, caduca a los 2 min)
 //   create   primera vez: elegir PIN y repetirlo → POST /adults/pin
 //   unlock   ya hay PIN: PinPad → POST /adults/unlock (fallos con «te quedan N intentos»)
 //   locked   PIN bloqueado: cuenta atrás hasta `lockedUntil` (también bloquea el restablecimiento)
@@ -16,6 +16,7 @@ import { h, fx } from '/js/core/dom.js';
 import { Button, LinkButton, PinPad, TextField, openModal, toast } from '/js/ui/index.js';
 import { icon } from '/js/art/index.js';
 import { fmtClock, fmtWait } from './sesion.js';
+import { fmtWhen, pinResetPending } from './comun.js';
 
 const Q = { silent429: true };   // los bloqueos (429) los explica la propia pantalla con su cuenta atrás
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
@@ -70,6 +71,16 @@ export function EntryCard(ctx, o = {}) {
     h('h2.adultos-step__title', title),
     text ? h('p.adultos-step__text', text) : null);
 
+  // Si el PIN se cambió con el código de recuperación (y aún no se ha creado un código nuevo aquí), se avisa al adulto:
+  // puede haberlo hecho un niño que vio el código al registrarse (docs/API.md §17.1).
+  const resetAt = o.status?.pinResetAt ?? null;
+  const resetNotice = () => (pinResetPending(ctx.session.me?.username, resetAt)
+    ? h('div.adultos-callout.adultos-callout--warn', { role: 'note', dataset: { pinReset: '' } },
+      icon('candado', { size: 26 }),
+      h('p', h('b', `El PIN se cambió con el código de recuperación el ${fmtWhen(resetAt)}.`),
+        ' Si no fuiste tú (el jugador vio ese código al registrarse), entra con «¿Has olvidado el PIN?» y crea después un código nuevo en ', h('b', 'Cuenta'), '.'))
+    : null);
+
   const fail = (e) => {
     if (e?.name === 'AbortError') return;
     toast.error(ctx.api.messageOf(e), { id: 'adultos-entrada' });
@@ -84,7 +95,9 @@ export function EntryCard(ctx, o = {}) {
     try { ch = await ctx.api.post('/adults/gate', {}, Q); }
     catch (e) {
       if (e?.name === 'AbortError') return;
-      if (ctx.api.is(e, 'rate_limited') && e.details?.reason === 'gate_blocked') return blocked(purpose, e.details);
+      // pedir demasiadas operaciones seguidas también bloquea un rato (el servidor lo dice en el mensaje): se explica así,
+      // no con «demasiados intentos», que es para cuando se ha fallado la respuesta
+      if (ctx.api.is(e, 'rate_limited') && e.details?.reason === 'gate_blocked') return blocked(purpose, e.details, { asked: /operaciones/i.test(e.message ?? '') });
       return show(h('div.adultos-step', head(null, 'No hemos podido preparar la operación', ctx.api.messageOf(e)),
         h('div.adultos-step__actions', Button({ label: 'Reintentar', icon: 'recargar', size: 'lg', attrs: { 'data-first': '' }, onClick: () => gate(purpose) }),
           backLink(purpose))));
@@ -131,19 +144,21 @@ export function EntryCard(ctx, o = {}) {
     const otra = LinkButton({ label: 'Otra operación', onClick: () => gate(purpose) });
     show(h('div.adultos-step',
       head(purpose === 'reset' ? 'PIN olvidado · paso 1 de 2' : 'Primera vez · paso 1 de 2', 'Comprueba que eres una persona adulta',
-        'Resuelve esta multiplicación para continuar. Sin calculadora, ¡como en el cole!'),
+        'Resuelve esta multiplicación para continuar. Puedes usar papel y lápiz.'),
       q,
       h('div.adultos-gate__form', field, check),
       note ? h('p.adultos-step__note', note) : null,
       h('div.adultos-step__links', otra, backLink(purpose))));
   }
 
-  function blocked(purpose, details) {
+  function blocked(purpose, details, { asked = false } = {}) {
     const deadline = localDeadline(ctx, details);
     const cd = Countdown(deadline, () => gate(purpose), 'Tiempo hasta poder volver a probar');
     show(h('div.adultos-step.adultos-step--center',
       h('span.adultos-step__badge.is-warn', icon('candado', { size: 44 })),
-      head(null, 'Demasiados intentos', 'Por seguridad, la operación queda en pausa unos minutos. Podrás volver a probar en:'),
+      asked
+        ? head(null, 'Has pedido muchas operaciones seguidas', 'Por seguridad, hay que esperar unos minutos antes de pedir otra. Podrás volver a probar en:')
+        : head(null, 'Demasiados intentos', 'Por seguridad, la operación queda en pausa unos minutos. Podrás volver a probar en:'),
       cd.el,
       h('div.adultos-step__links', backLink(purpose))));
     cleanups.push(cd.stop);
@@ -216,6 +231,7 @@ export function EntryCard(ctx, o = {}) {
     });
     show(h('div.adultos-step.adultos-step--center',
       head(null, 'Escribe el PIN', 'El PIN de 4 cifras que se creó la primera vez que se entró aquí.'),
+      resetNotice(),
       pad,
       h('div.adultos-step__links', LinkButton({ label: '¿Has olvidado el PIN?', onClick: forgot }))));
     queueMicrotask(() => pad.focus());
@@ -228,6 +244,7 @@ export function EntryCard(ctx, o = {}) {
     show(h('div.adultos-step.adultos-step--center',
       h('span.adultos-step__badge.is-warn', icon('candado', { size: 44 })),
       head(null, 'PIN bloqueado por seguridad', 'Se ha escrito mal demasiadas veces seguidas. Mientras dura el bloqueo no se puede entrar ni poner un PIN nuevo. Podrás volver a probar en:'),
+      resetNotice(),
       cd.el,
       h('p.adultos-step__note', 'Cada bloqueo seguido dura el doble que el anterior (hasta 24 horas).'),
       h('div.adultos-step__links', LinkButton({ label: '¿Has olvidado el PIN?', onClick: forgot }))));

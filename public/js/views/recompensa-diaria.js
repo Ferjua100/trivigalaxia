@@ -18,6 +18,9 @@ import { glyph } from '/js/ui/glyphs.js';
 import { createMascot, icon, chestEl } from '/js/art/index.js';
 import { pl, fmtClock, Countdown, snapshot, applyWallet, dayRewardText, installNavBadges, loadError, actionError, powerupName, chestName } from './inicio/comun.js';
 
+/** «Día 3 · hoy» de la casilla de hoy ya recogida; en móvil solo se ve «hoy» (css: .rd-day__dayn) para que la ✓ no lo tape. */
+const todayDoneLabel = (n) => [h('span.rd-day__dayn', `Día ${n} ·`), ' hoy'];
+
 export default async function recompensaDiaria(ctx) {
   await useCss('/css/views/recompensa-diaria.css');
   const { api, session, sfx } = ctx;
@@ -56,7 +59,7 @@ export default async function recompensaDiaria(ctx) {
       dataset: { state: d.state, day: d.day },
       aria: { label: `Día ${d.day}: ${dayRewardText(d)}${done ? ' (recogido)' : today ? ' (hoy)' : ''}`, current: today ? 'date' : undefined },
     },
-    h('span.rd-day__label', today ? (done ? `Día ${d.day} · hoy` : '¡Hoy!') : `Día ${d.day}`),
+    h('span.rd-day__label', today ? (done ? todayDoneLabel(d.day) : '¡Hoy!') : `Día ${d.day}`),
     h('span.rd-day__art', { aria: { hidden: 'true' } }, art),
     h('span.rd-day__text',
       h('strong.rd-day__amount', d.chest ? chestName(d.chest) : `+${fmtNumber(d.coins)}`),
@@ -187,7 +190,7 @@ export default async function recompensaDiaria(ctx) {
       paintAction();
       const cal = r.calendar ?? [];
       bubble?.setText(sayFor(r, cal[r.cycleDay - 1], cal[r.cycleDay % cal.length]));
-      const lbl = todayCard?.querySelector('.rd-day__label'); if (lbl) lbl.textContent = `Día ${r.cycleDay} · hoy`;
+      const lbl = todayCard?.querySelector('.rd-day__label'); if (lbl) lbl.replaceChildren(...todayDoneLabel(r.cycleDay));
       fx.popIn(action.firstElementChild, { duration: 380 });
       await session.refresh().catch(() => {});
     } finally { busy = false; }

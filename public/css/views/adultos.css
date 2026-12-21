@@ -114,6 +114,16 @@
 .adultos-callout p { margin: 0; color: var(--text-dim); font-weight: 700; font-size: var(--fs-sm); line-height: 1.45; }
 .adultos-callout b { color: var(--text); }
 .adultos-callout svg { flex: none; margin-top: .1rem; }
+/* aviso: el PIN se cambió con el código de recuperación (y no se ha creado otro) */
+.adultos-callout--warn { background: rgba(255, 176, 32, .14); box-shadow: inset 0 0 0 2px rgba(255, 208, 113, .6); text-align: left; }
+.adultos-callout--warn p { color: #FFEFD0; }
+.adultos-callout--warn b { color: #fff; }
+.high-contrast .adultos-callout--warn { background: #000; box-shadow: inset 0 0 0 3px #FFD23F; }
+.adultos-step .adultos-callout--warn { align-self: stretch; }
+.adultos-acc--warn { box-shadow: inset 0 0 0 2px rgba(255, 208, 113, .7), var(--shadow-md, 0 .4rem 1rem rgba(3, 5, 25, .35)); }
+.adultos-acc .adultos-callout { margin: 0 0 .7rem; }
+.adultos-reco { display: flex; flex-direction: column; gap: .6rem; text-align: left; }
+.adultos-reco p { margin: 0; line-height: 1.5; }
 .adultos-reset { display: grid; gap: var(--sp-4); justify-items: center; }
 .adultos-reset .field { width: 100%; }
 
@@ -424,3 +434,5 @@
 .high-contrast .adultos-perm, .high-contrast .adultos-nav__item:not(.is-on), .high-contrast .adultos-clock { background: var(--surface-solid); }
 .high-contrast .adultos-perm.is-on { box-shadow: inset 0 0 0 4px var(--accent); }
 .high-contrast .adultos-cols__track, .high-contrast .adultos-hbars__track { background: rgba(255, 255, 255, .2); }
+.adultos-step .adultos-callout--warn { padding: .6rem .8rem; }
+.adultos-step .adultos-callout--warn p { font-size: var(--fs-xs); line-height: 1.4; }

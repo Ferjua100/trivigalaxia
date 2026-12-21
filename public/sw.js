@@ -4,7 +4,7 @@
 //   · cada respuesta buena de la red sustituye a la copia guardada;
 //   · al publicar un SW nuevo (cambia VERSION o cualquier byte de este archivo) se activa al momento
 //     (skipWaiting + clients.claim) y se borran las cachés de versiones anteriores;
-//   · /api y /ws jamás pasan por la caché.
+//   · /api, /ws y /healthz jamás pasan por la caché.
 // Si algo fuera mal, visitar /?sw=off desregistra el SW y vacía las cachés (lo hace app.js).
 
 const VERSION = 'v1';
@@ -70,7 +70,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/api/') || url.pathname === '/api' || url.pathname.startsWith('/ws') || url.pathname === '/sw.js') return;
+  // /healthz es la sonda de «¿ha vuelto la conexión?»: una copia guardada mentiría
+  if (url.pathname.startsWith('/api/') || url.pathname === '/api' || url.pathname.startsWith('/ws') || url.pathname === '/sw.js' || url.pathname === '/healthz') return;
   if (req.headers.has('range')) return;
   if (req.mode === 'navigate') { event.respondWith(networkFirst(req, { navigation: true })); return; }
   event.respondWith(networkFirst(req));

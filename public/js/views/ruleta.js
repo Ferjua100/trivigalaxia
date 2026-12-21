@@ -247,7 +247,7 @@ export default async function ruleta(ctx) {
       bubble.setText(`¡Toma ya! Te ha tocado: ${sectorText(res.sector).toLowerCase()}.`);
       await wait(reducedMotion() ? 500 : 1300, ctx.signal).catch(() => {});
       if (ctx.signal.aborted) return;
-      await showRewards(res.rewards, { before, title: 'Premio de la ruleta' });
+      await showRewards(res.rewards, { before, title: 'Premio de la ruleta', gemsKicker: '¡Qué suerte!' });   // aquí las gemas sí son de la suerte
       applyWallet(ctx, res.wallet); pending = null;
       if (ctx.signal.aborted) return;
       banner.hidden = true;

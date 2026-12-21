@@ -24,6 +24,8 @@
 .online-hero__rocket { position: absolute; right: 1.2rem; top: .4rem; width: 6.5rem; opacity: .9; transform: rotate(18deg); }
 .online-hero__rocket > svg { display: block; width: 100%; height: auto; }
 .online-hero__body { display: flex; align-items: center; gap: clamp(1rem, 3vw, 2rem); min-height: 10.5rem; }
+/* hueco para el cohete decorativo de la esquina: el texto (también con letra grande) no pasa por debajo */
+@media (min-width: 40rem) { .online-hero__body { padding-right: 6.2rem; } }
 .online-hero__cup { flex: none; width: clamp(6.4rem, 15vw, 10rem); filter: drop-shadow(0 .5rem 1.2rem rgba(3, 5, 25, .5)); }
 .online-hero__cup > svg { display: block; width: 100%; height: auto; }
 .online-hero__text { flex: 1 1 auto; display: flex; flex-direction: column; gap: .3rem; min-width: 0; }

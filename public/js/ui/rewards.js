@@ -111,7 +111,9 @@ function buildSteps(r, o) {
   const cardsStep = (kicker, title, cards, extra = {}) => ({ kind: 'cards', kicker, title, cards, ...extra });
 
   if (r.coins > 0) steps.push({ kind: 'currency', currency: 'coin', amount: r.coins, kicker: 'Has ganado', unit: r.coins === 1 ? 'moneda' : 'monedas' });
-  if (r.gems > 0) steps.push({ kind: 'currency', currency: 'gem', amount: r.gems, kicker: '¡Qué suerte!', unit: r.gems === 1 ? 'gema' : 'gemas' });
+  // las gemas suelen venir de logros, del jefe o de subir de nivel: nada de «¡Qué suerte!» (suena a azar); quien
+  // las da por azar (ruleta, cofres) puede pasar su propio texto en opts.gemsKicker
+  if (r.gems > 0) steps.push({ kind: 'currency', currency: 'gem', amount: r.gems, kicker: o.gemsKicker ?? '¡Gemas para ti!', unit: r.gems === 1 ? 'gema' : 'gemas' });
   if (r.xp > 0) steps.push({ kind: 'xp', amount: r.xp });
   for (const lu of r.levelUps ?? []) steps.push({ kind: 'level', level: lu.level, rewards: lu.rewards ?? {} });
   const ach = r.achievements ?? [];
@@ -146,7 +148,9 @@ function buildSteps(r, o) {
       text: it.duplicate ? 'Ya lo tenías: se convierte en monedas.' : `Equípalo en tu colección.`,
     });
   }
-  for (const id of r.packs ?? []) {
+  // planetas: los que trae r.packs y los que se abren al subir de nivel (vienen dentro de levelUps[].rewards.packs)
+  const packIds = [...new Set([...(r.packs ?? []), ...(r.levelUps ?? []).flatMap((lu) => lu?.rewards?.packs ?? [])])];
+  for (const id of packIds) {
     steps.push({ kind: 'item', kicker: '¡Planeta desbloqueado!', title: o.packName?.(id) ?? 'Planeta nuevo', rarity: 'legendario', art: R.pack?.(id) ?? 'planeta', text: 'Ya puedes jugar con sus preguntas.', big: true, sound: 'unlock' });
   }
   return steps;
@@ -155,7 +159,9 @@ function buildSteps(r, o) {
 /**
  * Presenta `rewards` por pasos animados a pantalla completa. Devuelve Promise<boolean> (false si no había nada).
  * opts: { before: { xp, coins, gems }, render: { item, pack, chest, achievement, powerup, mascot }, packName(id),
- *         title ('¡Recompensas!'), finalLabel ('¡Genial!'), skippable=true, onStep(step, i, total) }
+ *         title ('¡Recompensas!'), finalLabel ('¡Genial!'), skippable=true, onStep(step, i, total),
+ *         gemsKicker ('¡Gemas para ti!': rótulo del paso de gemas; p. ej. '¡Qué suerte!' en ruleta y cofres),
+ *         signal (AbortSignal: al abortarse la secuencia se cierra al momento, sin sonidos, y la promesa resuelve true) }
  */
 export function showRewards(rewards, opts = {}) {
   if (rewardsEmpty(rewards)) return Promise.resolve(false);
@@ -198,6 +204,11 @@ export function showRewards(rewards, opts = {}) {
         try { if (prevFocus?.isConnected) prevFocus.focus({ preventScroll: true }); } catch { /* */ }
         resolve(true);
       });
+    }
+    // cierre desde fuera (p. ej. la sala online pasa a otra fase): inmediato y sin el clic de «Continuar»
+    if (opts.signal) {
+      if (opts.signal.aborted) queueMicrotask(finish);
+      else opts.signal.addEventListener('abort', () => finish(), { once: true, signal: ctrl.signal });
     }
 
     function advance() {
@@ -276,9 +287,11 @@ export function showRewards(rewards, opts = {}) {
         for (const [id, n] of Object.entries(lr.powerups ?? (lr.powerup ? { [lr.powerup]: 1 } : {}))) if (n > 0) chips.push(h('span.chip', iconNode(POWERUPS[id] ? id : 'regalo'), `${POWERUPS[id]?.name ?? id} ×${n}`));
         for (const id of lr.chests ?? (lr.chest ? [lr.chest] : [])) chips.push(h('span.chip', iconNode(CHEST_ICONS[id] ?? 'cofre'), CHESTS[id]?.name ?? 'Cofre'));
         for (const it of lr.items ?? []) { const def = findItem(it.kind, it.id); chips.push(h('span.chip.chip--accent', `${KIND_NAMES[it.kind] ?? 'Objeto'}: ${def?.name ?? it.id}`)); }
+        for (const id of lr.packs ?? []) chips.push(h('span.chip.chip--accent', iconNode('planeta'), opts.packName?.(id) ?? 'Planeta nuevo'));
         const row = chips.length ? h('div.row.row--wrap.row--center', { style: { gap: '1rem 1.2rem', marginTop: '.6rem' } }, chips) : null;
         const title = h('div.rewards__title', `¡Has subido al nivel ${st.level}!`);
-        stage.append(mascot ? h('div.rewards__mascot', { aria: { hidden: 'true' } }, toNode(mascot)) : null, badge, title, row ?? '');
+        // ojo: Element.append convierte null en el texto «null»; solo se añaden los nodos que existen
+        stage.append(...[mascot ? h('div.rewards__mascot', { aria: { hidden: 'true' } }, toNode(mascot)) : null, badge, title, row].filter(Boolean));
         sfx.play('levelUp');
         flash({ color: '#fff', opacity: 0.55, duration: 500 });
         animate(badge, [{ opacity: 0, transform: 'scale(.1) rotate(-200deg)' }, { opacity: 1, transform: 'scale(1.18) rotate(8deg)', offset: 0.6 }, { opacity: 1, transform: 'none' }], { duration: 820, easing: 'out' });
@@ -305,7 +318,7 @@ export function showRewards(rewards, opts = {}) {
         const art = h('div.reward-card__art', { style: { width: st.big ? 'clamp(9rem, 34vw, 13rem)' : 'clamp(7.5rem, 28vw, 10.5rem)', height: st.big ? 'clamp(9rem, 34vw, 13rem)' : 'clamp(7.5rem, 28vw, 10.5rem)', fontSize: st.big ? '8rem' : '6rem', '--rar': color } }, iconNode(st.art));
         const tag = RarityTag(st.rarity);
         const title = h('div.rewards__title', st.title);
-        stage.append(h('div.rewards__kicker', st.kicker), art, title, st.big ? null : tag, st.text ? h('div.rewards__text', st.text) : null);
+        stage.append(...[h('div.rewards__kicker', st.kicker), art, title, st.big ? null : tag, st.text ? h('div.rewards__text', st.text) : null].filter(Boolean));
         // anticipación: aparece pequeño, tiembla... y ¡pum!
         if (!reducedMotion()) {
           sfx.play('chestDrum');

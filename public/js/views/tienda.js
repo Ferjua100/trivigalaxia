@@ -54,6 +54,7 @@ export default async function tienda(ctx) {
   let enfoque = ctx.query.articulo ?? null;
   let seccion = ALIAS_SECCION[ctx.query.seccion] ?? (SECCIONES.some((s) => s.id === ctx.query.seccion) ? ctx.query.seccion : 'planetas');
   let logrosP = null;              // logros (para enseñar el progreso de lo que se consigue con un logro)
+  let logrosLista = null;          // …ya cargados: así las tarjetas bloqueadas por logro también llevan su barrita
   let finOferta = 0, relojEl = null;
   let temaDePrueba = false;
   const tarjetas = new Map();      // 'kind:id' → nodo
@@ -94,7 +95,8 @@ export default async function tienda(ctx) {
   async function cargar({ silent = false } = {}) {
     if (!silent) pintarCarga();
     let res;
-    try { res = await ctx.api.get('/shop', { signal: ctx.signal }); }
+    const conLogros = logros();          // en paralelo con la tienda: si falla, las tarjetas van sin barrita y ya está
+    try { res = await ctx.api.get('/shop', { signal: ctx.signal }); logrosLista = (await conLogros) ?? logrosLista; }
     catch (e) {
       if (e.name === 'AbortError') return false;
       if (e.status === 401) return false;                 // sesión caducada: la app ya avisa y vuelve a la portada
@@ -269,11 +271,24 @@ export default async function tienda(ctx) {
   const mini = (p) => h('span.tienda-mini', { role: 'img', aria: { label: `${fmtNumber(p.current)} de ${fmtNumber(p.target)}` } },
     h('span.tienda-mini__fill', { style: { '--p': Math.max(0, Math.min(1, p.target ? p.current / p.target : 0)) } }));
 
-  /** Progreso hacia algo que no se vende (lo que el servidor ya da, o los trofeos para las ligas). */
+  /** Progreso hacia un logro (de la lista de GET /api/achievements, si ya ha llegado): primer nivel del logro. */
+  function progresoLogro(id) {
+    const l = logrosLista?.find((x) => x.id === id);
+    if (!l) return null;
+    const meta = l.tiers?.[0]?.target ?? l.target;
+    return meta > 0 ? { current: l.tier > 0 ? meta : Math.min(l.progress ?? 0, meta), target: meta } : null;
+  }
+  /** Progreso hacia algo que no se vende (lo que el servidor ya da, los trofeos para las ligas o el logro que lo regala). */
   function progresoDe(a) {
-    if (a.kind === 'pack') { const u = a.raw.unlockProgress; return u && ['level', 'stars', 'streak'].includes(u.type) ? { current: u.current, target: u.target } : null; }
+    if (a.kind === 'pack') {
+      const u = a.raw.unlockProgress;
+      if (u?.type === 'achievement') return progresoLogro(u.value ?? a.regla?.value);
+      return u && ['level', 'stars', 'streak'].includes(u.type) ? { current: u.current, target: u.target } : null;
+    }
     if (a.raw?.progress) return a.raw.progress;
-    if (a.regla?.type === 'league') return progresoLiga(a.regla.value, me().trophies ?? 0);
+    // la liga cuenta por tu MEJOR marca de trofeos (como el servidor al regalarlo)
+    if (a.regla?.type === 'league') return progresoLiga(a.regla.value, me().bestTrophies ?? me().trophies ?? 0);
+    if (a.regla?.type === 'achievement') return progresoLogro(a.regla.value);
     return null;
   }
   const unidad = (a) => ({ level: 'nivel', stars: 'estrellas', streak: 'días seguidos', league: 'trofeos' }[a.regla?.type] ?? '');
@@ -427,7 +442,7 @@ export default async function tienda(ctx) {
         h('div.tienda-detail__lock-text', h('p.tienda-detail__how', a.howTo ?? 'Se consigue jugando.')));
       const texto = caja.lastChild;
       const barra = (p, etiqueta) => texto.append(ProgressBar({ value: p.target ? p.current / p.target : 0, color: 'accent', size: 'sm', label: etiqueta, animateIn: true, ariaLabel: `Tu progreso: ${etiqueta}` }));
-      const p = progresoDe(a);
+      const p = a.regla?.type === 'achievement' ? null : progresoDe(a);
       if (p) {
         barra(p, a.regla?.type === 'level' ? `Nivel ${fmtNumber(Math.min(p.current, p.target))} de ${fmtNumber(p.target)}` : `${fmtNumber(p.current)} / ${fmtNumber(p.target)} ${unidad(a)}`.trim());
         if (p.current >= p.target) texto.append(h('p.tienda-detail__wait', '¡Ya lo tienes a punto! Juega una partida y será tuyo.'));

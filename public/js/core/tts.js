@@ -44,6 +44,8 @@ function setSpeaking(v) {
   for (const fn of [...listeners]) { try { fn(v); } catch { /* */ } }
 }
 
+const NUMBER_WORDS = ['Uno', 'Dos', 'Tres', 'Cuatro'];
+
 export const tts = {
   /** ¿El navegador puede hablar? */
   get supported() { return !!synth && typeof SpeechSynthesisUtterance !== 'undefined'; },
@@ -77,11 +79,17 @@ export const tts = {
     return true;
   },
 
-  /** Lee una pregunta y sus opciones con pausas naturales. */
+  /**
+   * Lee una pregunta y sus opciones con pausas naturales. Las opciones se nombran como las ve y las pulsa el niño:
+   * por su número (teclas 1-4 y forma ▲◆●■), nunca con letras que no están en pantalla. Verdadero/falso se lee tal cual.
+   */
   speakQuestion(question, options = [], opts = {}) {
-    const letters = ['A', 'B', 'C', 'D'];
     const parts = [question];
-    options.forEach((o, i) => parts.push(`${letters[i] ?? i + 1}: ${o}.`));
+    const list = (options ?? []).map((o) => String(o ?? '').trim()).filter(Boolean);
+    const tf = list.length === 2 && /^verdadero$/i.test(list[0]) && /^falso$/i.test(list[1]);
+    if (tf) parts.push('¿Verdadero o falso?');
+    else if (list.length === 1) parts.push(list[0]);
+    else list.forEach((o, i) => parts.push(`${NUMBER_WORDS[i] ?? i + 1}: ${o.replace(/[.!?…]+$/, '')}.`));
     return this.speak(parts.join(' ... '), opts);
   },
 

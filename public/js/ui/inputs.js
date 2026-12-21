@@ -112,7 +112,8 @@ export function Slider(o = {}) {
  * Campo de texto grande.
  * o: { label, value, placeholder, type='text'|'password', name, maxLength, minLength, autocomplete, inputmode, icon,
  *      hint, onInput(valor), onChange(valor), onEnter(valor), affix (nodo a la derecha), autofocus, transform: (texto) => texto,
- *      reveal (en password: botón de ver/ocultar, def. true), spellcheck=false, disabled }
+ *      reveal (en password: botón de ver/ocultar, def. true), revealLabel (qué se muestra: def. 'contraseña'; p. ej. 'PIN'),
+ *      spellcheck=false, disabled }
  * Métodos: value (get/set), setError(msg), setOk(msg), setHint(msg), clearState(), focus(), input
  */
 export function TextField(o = {}) {
@@ -129,8 +130,9 @@ export function TextField(o = {}) {
   let affix = o.affix ?? null;
   if (o.type === 'password' && o.reveal !== false) {
     let shown = false;
-    const b = h('button.link-btn', { type: 'button', style: { textDecoration: 'none', color: 'var(--ink-dim)', padding: '.4rem', minHeight: '0', fontSize: '1.3rem' }, aria: { label: 'Mostrar contraseña', pressed: 'false' } }, iconNode('ojo'));
-    b.addEventListener('click', () => { shown = !shown; input.type = shown ? 'text' : 'password'; b.setAttribute('aria-pressed', String(shown)); b.setAttribute('aria-label', shown ? 'Ocultar contraseña' : 'Mostrar contraseña'); b.replaceChildren(iconNode(shown ? 'ojo-off' : 'ojo')); sfx.play('key'); });
+    const what = o.revealLabel ?? 'contraseña';   // «Mostrar contraseña» / «Mostrar PIN»…
+    const b = h('button.link-btn', { type: 'button', style: { textDecoration: 'none', color: 'var(--ink-dim)', padding: '.4rem', minHeight: '0', fontSize: '1.3rem' }, aria: { label: `Mostrar ${what}`, pressed: 'false' } }, iconNode('ojo'));
+    b.addEventListener('click', () => { shown = !shown; input.type = shown ? 'text' : 'password'; b.setAttribute('aria-pressed', String(shown)); b.setAttribute('aria-label', `${shown ? 'Ocultar' : 'Mostrar'} ${what}`); b.replaceChildren(iconNode(shown ? 'ojo-off' : 'ojo')); sfx.play('key'); });
     affix = b;
   }
   const el = h('div.field', { class: o.class },

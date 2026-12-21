@@ -440,7 +440,7 @@ Otras reglas del router:
 | Ruta | Vista (`js/views/…`) | Notas |
 |---|---|---|
 | `/` | `portada.js` | solo invitados |
-| `/registro`, `/entrar`, `/recuperar` | `registro.js`, `entrar.js`, `recuperar.js` | solo invitados |
+| `/registro`, `/entrar`, `/recuperar` | `registro.js`, `entrar.js`, `recuperar.js` | solo invitados. El registro es un asistente de 6 pasos (`REGISTRO_PASOS` en `registro/escena.js`): apodo, contraseña, curso, avatar, **«Para la persona adulta»** (PIN de la zona de adultos, dos casillas, obligatorio: va en `adultPin`, docs/API.md §2) y el código de recuperación en `/codigo-secreto`. El PIN nunca se guarda en el borrador |
 | `/unirse`, `/unirse/:code` | `unirse.js` | cualquiera |
 | `/inicio` | `inicio.js` | hub |
 | `/jugar`, `/jugar/:mode` | `modos.js`, `preparar.js` | hub |
@@ -456,7 +456,7 @@ Otras reglas del router:
 | `/online/cola` | `cola.js` | música `'juego'` |
 | `/sala/:code` | `sala.js` | cualquiera, `music: false` |
 | `/clase`, `/clase/:code` | `clase.js` | `/clase/:code` cualquiera |
-| `/tutorial`, `/adultos` | `tutorial.js`, `adultos.js` | |
+| `/tutorial`, `/adultos` | `tutorial.js`, `adultos.js` | `/adultos`: con PIN (lo normal, se elige al registrarse) pide directamente el PIN; solo las cuentas antiguas sin PIN pasan por la puerta parental para crearlo |
 | `/codigo-secreto` | `registro-codigo.js` | con sesión; enseña el código de recuperación recién creado (tras `/registro` o `/recuperar`; sin código pendiente va a `/inicio`) |
 | `/ajustes`, `/ayuda`, `/privacidad` | `ajustes.js`, `ayuda.js`, `privacidad.js` | cualquiera |
 | `/dev/kit` | `dev-kit.js` | cualquiera |
@@ -755,7 +755,7 @@ Entrada con `href` (p. ej. `'#/perfil/Luna'`): el nombre pasa a ser un enlace qu
 | `Segmented({ options: [{ value, label, icon, sub, disabled }], value, onChange(v), label, size: 'sm'\|'md'\|'lg', fill })` | `setValue(v)`, `value`. Grupo de radio con flechas (dificultad, curso...) |
 | `Switch({ checked, onChange(bool), label, sub, disabled, ariaLabel, sound = true })` | `setChecked(b)`, `checked` |
 | `Slider({ value, min = 0, max = 1, step = .05, label, icon, onInput(v), onChange(v), format(v), showValue = true, ariaLabel, disabled })` | `setValue(v)`, `value`, `input` |
-| `TextField({ label, value, placeholder, type, name, maxLength, minLength, autocomplete, inputmode, icon, hint, onInput, onChange, onEnter, affix, autofocus, transform, reveal, spellcheck, disabled })` | `value` (get/set), `setError(msg)`, `setOk(msg)`, `setHint(msg)`, `clearState()`, `focus()`, `input` |
+| `TextField({ label, value, placeholder, type, name, maxLength, minLength, autocomplete, inputmode, icon, hint, onInput, onChange, onEnter, affix, autofocus, transform, reveal, revealLabel, spellcheck, disabled })` | `value` (get/set), `setError(msg)`, `setOk(msg)`, `setHint(msg)`, `clearState()`, `focus()`, `input` |
 | `CodeInput({ length = ROOM.codeLength, alphabet = ROOM.codeAlphabet, value, onComplete(codigo), onChange(parcial), label, hint, autofocus })` | código de sala en casillas (pegar lo reparte). `value`, `clear()`, `focus()`, `setError/setOk/setHint` |
 | `PinPad({ length = 4, label, hint, masked = true, onComplete(pin), onChange })` | teclado numérico (zona de adultos); también teclado físico. `value`, `clear()`, `setError`, `setHint`, `focus()` |
 | `Stepper({ value, min = 0, max = 99, step = 1, values: [lista cerrada], onChange(v), label, format })` | − valor +; mantener pulsado repite. `setValue`, `value` |

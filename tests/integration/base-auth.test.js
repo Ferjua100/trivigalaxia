@@ -9,7 +9,7 @@ test('registro: crea la cuenta, abre sesión y enseña el código de recuperaci�
   const srv = await startTestServer();
   t.after(() => srv.close());
   const c = srv.client();
-  const res = await c.post('/api/auth/register', { username: 'Lucía_9', password: 'secreto123', grade: 4, avatar: 'bolt' });
+  const res = await c.post('/api/auth/register', { username: 'Lucía_9', password: 'secreto123', grade: 4, avatar: 'bolt', adultPin: '0042' });
   assert.equal(res.status, 200);
   assert.deepEqual(Object.keys(res.body), ['user', 'newDay', 'recoveryCode']);
   assert.match(res.body.recoveryCode, /^[A-Z]+-[A-Z]+-\d{4}$/);
@@ -24,22 +24,25 @@ test('registro: crea la cuenta, abre sesión y enseña el código de recuperaci�
   assert.deepEqual(user.powerups, { fifty: 2, freeze: 2, double: 0, shield: 1, skip: 0 });
   assert.deepEqual(user.ownedPacks, ['alfa', 'beta']);
   assert.equal(user.streak.current, 1);
+  assert.equal(user.permissions.hasAdultPin, true, 'el PIN de adultos se elige al registrarse');
   const cookie = cookieLine(res);
   assert.match(cookie, /^tg_session=[\w-]{43}; Max-Age=2592000; Path=\/; HttpOnly; SameSite=Lax$/);
   assert.doesNotMatch(res.text, /password|hash|secreto123/i);
+  assert.equal(JSON.stringify({ ...res.body, recoveryCode: null }).includes('0042'), false, 'el PIN de adultos no vuelve en la respuesta');
   assert.equal((await c.get('/api/me')).body.user.id, user.id, 'la sesión queda abierta');
   // Nada sensible en claro en la BD.
   const row = srv.db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
   assert.match(row.password_hash, /^scrypt\$/);
   assert.match(row.recovery_hash, /^scrypt\$/);
-  assert.ok(!JSON.stringify(row).includes('secreto123') && !JSON.stringify(row).includes(res.body.recoveryCode));
+  assert.match(row.adult_pin_hash, /^scrypt\$/);
+  assert.ok(!JSON.stringify(row).includes('secreto123') && !JSON.stringify(row).includes(res.body.recoveryCode) && !JSON.stringify(row).includes('0042'));
 });
 
 test('registro: validaciones y apodo repetido', async (t) => {
   const srv = await startTestServer();
   t.after(() => srv.close());
   const c = srv.client();
-  const ok = { username: 'Pablo', password: 'secreto123', grade: 3, avatar: 'lumi' };
+  const ok = { username: 'Pablo', password: 'secreto123', grade: 3, avatar: 'lumi', adultPin: '1234' };
   assert.equal((await c.post('/api/auth/register', ok)).status, 200);
   const cases = [
     [{ ...ok, username: 'PABLO' }, 409, 'conflict'],
@@ -60,6 +63,12 @@ test('registro: validaciones y apodo repetido', async (t) => {
     [{ ...ok, username: 'Nuevo1', grade: undefined }, 400, 'validation'],
     [{ ...ok, username: 'Nuevo1', avatar: 'fenix' }, 400, 'validation'],
     [{ ...ok, username: 'Nuevo1', avatar: 'no-existe' }, 400, 'validation'],
+    [{ ...ok, username: 'Nuevo1', adultPin: undefined }, 400, 'validation'],
+    [{ ...ok, username: 'Nuevo1', adultPin: '' }, 400, 'validation'],
+    [{ ...ok, username: 'Nuevo1', adultPin: '123' }, 400, 'validation'],
+    [{ ...ok, username: 'Nuevo1', adultPin: '12345' }, 400, 'validation'],
+    [{ ...ok, username: 'Nuevo1', adultPin: 1234 }, 400, 'validation'],
+    [{ ...ok, username: 'Nuevo1', adultPin: '12a4' }, 400, 'validation'],
   ];
   for (const [body, status, code] of cases) {
     const res = await srv.client().post('/api/auth/register', body);
@@ -69,7 +78,7 @@ test('registro: validaciones y apodo repetido', async (t) => {
     assert.equal(cookieLine(res), null, 'sin sesión si falla');
   }
   assert.equal(srv.services.users.count(), 1);
-  const withDefaultAvatar = await srv.client().post('/api/auth/register', { username: 'SinAvatar', password: 'secreto123', grade: 1 });
+  const withDefaultAvatar = await srv.client().post('/api/auth/register', { username: 'SinAvatar', password: 'secreto123', grade: 1, adultPin: '1234' });
   assert.equal(withDefaultAvatar.body.user.equipped.avatar, 'lumi');
 });
 
@@ -236,7 +245,7 @@ test('rate limit: por IP en registro y recuperación, y global por usuario', asy
   t.after(() => srv.close());
   const first = await srv.registerUser();
   await srv.registerUser();
-  const third = await srv.client().post('/api/auth/register', { username: 'Tercero', password: 'secreto123', grade: 2 });
+  const third = await srv.client().post('/api/auth/register', { username: 'Tercero', password: 'secreto123', grade: 2, adultPin: '1234' });
   assert.equal(third.status, 429);
   assert.equal(third.body.error.code, 'rate_limited');
   assert.ok(Number(third.headers.get('retry-after')) > 0);
@@ -264,7 +273,7 @@ test('requireAdmin solo deja pasar a los apodos de ADMIN_USERS', async (t) => {
     requireAdmin(req, { append() {} }, (err) => resolve(err?.code ?? 'ok'));
   });
   // El apodo de ADMIN_USERS está reservado para la web (auditoría CTA-6): la cuenta se crea desde el servidor.
-  assert.equal((await srv.client().post('/api/auth/register', { username: 'JEFA', password: TEST_PASSWORD, grade: 3 })).status, 409);
+  assert.equal((await srv.client().post('/api/auth/register', { username: 'JEFA', password: TEST_PASSWORD, grade: 3, adultPin: '1234' })).status, 409);
   srv.services.users.create({ username: 'JEFA', passwordHash: await srv.ctx.auth.passwords.hash(TEST_PASSWORD), recoveryHash: 'x', grade: 3, avatar: 'lumi' });
   const admin = { client: await srv.login('jefa') };
   const normal = await srv.registerUser();
@@ -289,12 +298,14 @@ test('login en un día nuevo: newDay con la racha y lo desbloqueado', async (t) 
 test('los errores de validación indican el campo de la API en details.field', async (t) => {
   const srv = await startTestServer();
   t.after(() => srv.close());
-  const register = (body) => srv.client().post('/api/auth/register', { username: 'Campos', password: 'secreto123', grade: 3, ...body });
+  const register = (body) => srv.client().post('/api/auth/register', { username: 'Campos', password: 'secreto123', grade: 3, adultPin: '1234', ...body });
   const fieldOf = async (promise) => (await promise).body.error.details?.field;
   assert.equal(await fieldOf(register({ grade: 9 })), 'grade');
   assert.equal(await fieldOf(register({ password: 'abc' })), 'password');
   assert.equal(await fieldOf(register({ username: 'a' })), 'username');
   assert.equal(await fieldOf(register({ avatar: 'no-existe' })), 'avatar');
+  assert.equal(await fieldOf(register({ adultPin: undefined })), 'adultPin');
+  assert.equal(await fieldOf(register({ adultPin: '12' })), 'adultPin');
   const { client } = await srv.registerUser();
   assert.equal(await fieldOf(client.patch('/api/me/grade', { grade: 0 })), 'grade');
   assert.equal(await fieldOf(client.post('/api/me/flags', { key: 'otra', value: true })), 'key');

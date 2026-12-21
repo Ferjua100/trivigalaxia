@@ -13,9 +13,9 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
 - **Paquetes propios**: familias y profes pueden escribir sus preguntas (o importarlas de una hoja
   de cálculo) y jugarlas en salas privadas y en clase.
 - **Seguro para menores**: sin correo electrónico ni datos personales, sin chat libre, sin
-  publicidad, sin dinero real y sin enlaces externos. Con zona de adultos protegida por PIN para
-  decidir si se puede jugar online, poner avisos de descanso, ver el progreso, descargar los datos
-  o borrar la cuenta.
+  publicidad, sin dinero real y sin enlaces externos. Con zona de adultos protegida por un PIN que
+  elige una persona adulta al crear la cuenta, para decidir si se puede jugar online, poner avisos
+  de descanso, ver el progreso, descargar los datos o borrar la cuenta.
 - **Funciona en cualquier navegador moderno** (ordenador, tableta o móvil) sin instalar nada. Un
   solo programa y un solo archivo de datos: se puede usar en la red de un colegio sin internet.
 

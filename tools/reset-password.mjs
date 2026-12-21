@@ -86,7 +86,7 @@ async function main() {
   console.log(`✓ Contraseña cambiada para «${result.username}».`);
   console.log(`  Contraseña nueva: ${result.password}`);
   if (result.recoveryCode) console.log(`  Código de recuperación nuevo: ${result.recoveryCode}  (apúntalo: no se vuelve a enseñar)`);
-  if (result.pinCleared) console.log('  PIN de la zona de adultos eliminado: se creará uno nuevo al entrar.');
+  if (result.pinCleared) console.log('  PIN de la zona de adultos eliminado: la próxima vez que una persona adulta entre en la zona, resolverá la operación y elegirá uno nuevo.');
   console.log(`  Sesiones cerradas: ${result.sessionsClosed}. Ya puede entrar con la contraseña nueva.`);
 }
 

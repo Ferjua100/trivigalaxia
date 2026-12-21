@@ -59,7 +59,6 @@ test('estadísticas básicas: usuarios, actividad, partidas, conexiones, planeta
   activity.recordAnswer({ userId: veteran.id, questionId: 'alfa-1-001', packId: 'alfa', difficulty: 1, correct: true, ms: 1000, streak: 1, mode: 'classic', online: false });
   const pack = customPacks.create(veteran.id, { name: 'Mis preguntas' });
   customPacks.addQuestion(veteran.id, pack.id, { d: 1, t: 'truefalse', q: 'Una frase cualquiera.', a: true });
-  await srv.ctx.auth.setAdultPin(veteran.id, '1234');
   const ws = await srv.connectWs({ client: veteran.client });
   await ws.waitFor('hello');
 
@@ -68,7 +67,7 @@ test('estadísticas básicas: usuarios, actividad, partidas, conexiones, planeta
   const stats = res.body;
   assert.deepEqual(Object.keys(stats).sort(), ['answers', 'customPacks', 'database', 'day', 'games', 'generatedAt', 'live', 'packs', 'server', 'users']);
   assert.equal(stats.day, gameDay(srv.ctx.now()));
-  assert.deepEqual(stats.users, { total: 4, newToday: 1, newLast7Days: 1, activeToday: 3, activeLast7Days: 3, withAdultPin: 1, sessions: 5 });
+  assert.deepEqual(stats.users, { total: 4, newToday: 1, newLast7Days: 1, activeToday: 3, activeLast7Days: 3, withAdultPin: 3, sessions: 5 }, 'las cuentas de la web nacen con PIN de adultos; la de administración (creada en el servidor) no');
   assert.deepEqual(stats.games, { total: 3, today: 2, last7Days: 2, online: 1, byModeLast7Days: { classic: 1, quick: 1 }, onlineMatches: { total: 0, last7Days: 0 } });
   assert.deepEqual(stats.answers, { total: 1, today: 1 });
   assert.deepEqual([stats.live.connections, stats.live.users], [1, 1]);

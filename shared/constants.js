@@ -155,6 +155,7 @@ export const ACCOUNT = {
   usernameRegex: /^[A-Za-z0-9_ñÑáéíóúÁÉÍÓÚüÜ]{3,16}$/,
   passwordMin: 6,
   passwordMax: 64,
+  adultPinLength: 4,   // PIN de la zona de adultos: se elige al registrarse (docs/SPEC.md §10)
 };
 export const ONLINE_PERMISSIONS = ['all', 'private-only', 'off']; // control parental del juego online
 

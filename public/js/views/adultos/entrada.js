@@ -5,9 +5,9 @@
 //   const ok = await pinDialog(ctx, { onUnlocked: (res) => adult.set(res) });     // volver a pedir el PIN sin cambiar de pantalla
 //
 // Pasos de la tarjeta (cada uno sustituye al anterior con una animación corta):
+//   unlock   ya hay PIN (lo normal: se elige al registrar al jugador): PinPad → POST /adults/unlock («te quedan N intentos»)
 //   gate     puerta parental: «¿Cuánto es 347 × 68?» (la operación la propone el servidor; 3 intentos, caduca a los 2 min)
-//   create   primera vez: elegir PIN y repetirlo → POST /adults/pin
-//   unlock   ya hay PIN: PinPad → POST /adults/unlock (fallos con «te quedan N intentos»)
+//   create   SOLO cuentas antiguas sin PIN (creadas antes de pedirlo en el registro): puerta → elegir PIN y repetirlo → POST /adults/pin
 //   locked   PIN bloqueado: cuenta atrás hasta `lockedUntil` (también bloquea el restablecimiento)
 //   forgot   PIN olvidado: explica qué hace falta → puerta → código de recuperación + PIN nuevo → POST /adults/pin/reset
 //   blocked  puerta bloqueada por fallos (429 gate_blocked): cuenta atrás
@@ -17,9 +17,12 @@ import { Button, LinkButton, PinPad, TextField, openModal, toast } from '/js/ui/
 import { icon } from '/js/art/index.js';
 import { fmtClock, fmtWait } from './sesion.js';
 import { fmtWhen, pinResetPending } from './comun.js';
+import { ACCOUNT } from '/shared/constants.js';
 
 const Q = { silent429: true };   // los bloqueos (429) los explica la propia pantalla con su cuenta atrás
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+const CIFRAS = ACCOUNT.adultPinLength;
+const KICKER = { reset: 'PIN olvidado', create: 'Cuenta sin PIN' };   // «create»: solo cuentas antiguas (docs/API.md §17)
 
 /** Fecha local equivalente a una fecha del servidor (corrige el desfase de reloj si el WS lo conoce). */
 function localDeadline(ctx, { retryAfterSeconds, lockedUntil } = {}) {
@@ -88,7 +91,7 @@ export function EntryCard(ctx, o = {}) {
 
   /* ---------------- puerta parental ---------------- */
   async function gate(purpose = 'create') {
-    const loading = h('div.adultos-step', head(purpose === 'reset' ? 'PIN olvidado · paso 1 de 2' : 'Primera vez · paso 1 de 2', 'Comprueba que eres una persona adulta', 'Preparando la operación…'),
+    const loading = h('div.adultos-step', head(`${KICKER[purpose]} · paso 1 de 2`, 'Comprueba que eres una persona adulta', 'Preparando la operación…'),
       h('div.adultos-gate__q.is-loading', h('span.skeleton.skeleton--text')));
     show(loading);
     let ch;
@@ -143,8 +146,9 @@ export function EntryCard(ctx, o = {}) {
       h('span.t-num', String(a)), h('span.adultos-gate__op', '×'), h('span.t-num', String(b)), h('span.adultos-gate__op', '='), h('span.adultos-gate__blank', '?'));
     const otra = LinkButton({ label: 'Otra operación', onClick: () => gate(purpose) });
     show(h('div.adultos-step',
-      head(purpose === 'reset' ? 'PIN olvidado · paso 1 de 2' : 'Primera vez · paso 1 de 2', 'Comprueba que eres una persona adulta',
+      head(`${KICKER[purpose]} · paso 1 de 2`, 'Comprueba que eres una persona adulta',
         'Resuelve esta multiplicación para continuar. Puedes usar papel y lápiz.'),
+      purpose === 'create' ? legacyNote() : null,
       q,
       h('div.adultos-gate__form', field, check),
       note ? h('p.adultos-step__note', note) : null,
@@ -164,15 +168,21 @@ export function EntryCard(ctx, o = {}) {
     cleanups.push(cd.stop);
   }
 
+  // Las cuentas nuevas eligen el PIN al registrarse; solo las creadas antes de ese cambio llegan aquí sin PIN.
+  const legacyNote = () => h('div.adultos-callout', { role: 'note', dataset: { legacyPin: '' } },
+    icon('info', { size: 26 }),
+    h('p', h('b', 'Esta cuenta todavía no tiene PIN de adultos'),
+      ' (se creó antes de que el PIN se eligiera al registrar al jugador, o se quitó). Hay que crearlo ahora, una sola vez, sin que el niño o la niña lo vea.'));
+
   const backLink = (purpose) => (purpose === 'reset'
     ? LinkButton({ label: 'Volver a escribir el PIN', onClick: () => unlock() })
     : null);
 
   /* ---------------- crear PIN ---------------- */
-  function createPin(gateToken, kicker = 'Primera vez · paso 2 de 2') {
+  function createPin(gateToken, kicker = `${KICKER.create} · paso 2 de 2`) {
     let first = null;
     const pad = PinPad({
-      label: 'Elige un PIN de 4 cifras', hint: 'Evita fechas o números fáciles de adivinar.',
+      label: `Elige un PIN de ${CIFRAS} cifras`, hint: 'Evita fechas o números fáciles de adivinar.',
       onComplete: async (pin) => {
         if (busy) return;
         if (first === null) {
@@ -184,7 +194,7 @@ export function EntryCard(ctx, o = {}) {
         }
         if (pin !== first) {
           first = null;
-          pad.querySelector('.pinpad__label').textContent = 'Elige un PIN de 4 cifras';
+          pad.querySelector('.pinpad__label').textContent = `Elige un PIN de ${CIFRAS} cifras`;
           pad.setError('Los dos PIN no coinciden. Vuelve a elegirlo.');
           return;
         }
@@ -230,7 +240,7 @@ export function EntryCard(ctx, o = {}) {
       },
     });
     show(h('div.adultos-step.adultos-step--center',
-      head(null, 'Escribe el PIN', 'El PIN de 4 cifras que se creó la primera vez que se entró aquí.'),
+      head(null, 'Escribe el PIN', `El PIN de ${CIFRAS} cifras que eligió una persona adulta para este jugador.`),
       resetNotice(),
       pad,
       h('div.adultos-step__links', LinkButton({ label: '¿Has olvidado el PIN?', onClick: forgot }))));

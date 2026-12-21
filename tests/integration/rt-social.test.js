@@ -28,6 +28,10 @@ test('permisos parentales: «solo privadas» no entra en la cola y «desactivado
   assert.deepEqual([summary.onlinePermission, summary.canQuick, summary.canRooms, summary.room], ['private-only', false, true, { code, mode: 'private', phase: 'lobby', role: 'player' }]);
   lws.send({ t: 'room_leave' });
   await lws.waitFor('room_left');
+  // El modo clase pide además cuenta de profe; con ella, «solo privadas» también puede dirigir una clase.
+  lws.send({ t: 'room_create', mode: 'class' });
+  assert.equal((await waitError(lws, 'teacher_required')).message, 'El modo clase es para profes. Se activa en la Zona de adultos.');
+  srv.makeTeacher(limited);
   lws.send({ t: 'room_create', mode: 'class' });
   await waitRoom(lws, (room) => room.mode === 'class');
 
@@ -156,7 +160,7 @@ test('protocolo: validación estricta de los mensajes entrantes y sesión bajo d
   await quiet.waitFor('hello');
   await new Promise((resolve) => setTimeout(resolve, 60));
   assert.deepEqual(quiet.messages.map((m) => m.t), ['hello']);
-  assert.deepEqual(ana.session, { t: 'session', now: ana.session.now, onlinePermission: 'all', canQuick: true, canRooms: true, room: null, queue: null, invites: [] });
+  assert.deepEqual(ana.session, { t: 'session', now: ana.session.now, onlinePermission: 'all', canQuick: true, canRooms: true, canClass: false, room: null, queue: null, invites: [] });
 
   // Sincronización de reloj: ping → pong con la hora del servidor.
   const before = Date.now();

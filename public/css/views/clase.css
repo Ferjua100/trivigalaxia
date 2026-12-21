@@ -27,6 +27,21 @@
 .clase-panel__main { min-width: 0; }
 @media (min-width: 75rem) { .clase-panel__grid { grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem); } }
 .clase-tabs .tabs__list { max-width: min(100%, 30rem); }
+
+/* Cuenta que no es de profe: explicación amable (TeacherGate) */
+.clase-gate { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); align-items: center; padding: clamp(1rem, 3vw, 2rem); border-radius: var(--r-xl); }
+@media (min-width: 48rem) { .clase-gate { grid-template-columns: clamp(8rem, 18vw, 12rem) minmax(0, 1fr); } }
+.clase-gate__art { justify-self: center; width: clamp(7rem, 18vw, 12rem); }
+.clase-gate__art > svg { display: block; width: 100%; height: auto; }
+.clase-gate__body { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+.clase-gate__title { font: 700 var(--fs-2xl)/1.1 var(--font-display); text-shadow: var(--text-shadow); }
+.clase-gate__lead { color: var(--text-dim); font: 700 var(--fs-md)/1.45 var(--font-body); max-width: 46rem; }
+.clase-gate__list { display: flex; flex-direction: column; gap: .6rem; list-style: none; margin: 0; padding: 0; }
+.clase-gate__list li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: .6rem; padding: .6rem .75rem; border-radius: var(--r-lg); background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); font: 700 var(--fs-sm)/1.45 var(--font-body); color: var(--text-dim); }
+.clase-gate__list li b { color: var(--text); }
+.clase-gate__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); margin-top: .2rem; }
+@media (max-width: 34rem) { .clase-gate__actions .btn { flex: 1 1 100%; } }
+.clase-gate__reports:empty { display: none; }
 .clase-new__content .panel__head { flex-wrap: wrap; row-gap: .3rem; }
 .clase-new__content .panel__title { flex: 1 0 auto; }
 .clase-tabcount { margin-left: .35rem; padding: .02rem .5rem; font-size: var(--fs-2xs); }

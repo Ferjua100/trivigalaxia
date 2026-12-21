@@ -7,7 +7,10 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
 - **Para jugar solo**: partida rápida, contrarreloj, supervivencia, campaña por niveles con jefes,
   reto diario y repaso de las preguntas falladas.
 - **Para jugar con otros**: batallas rápidas online, salas privadas con código para la familia y los
-  amigos, y **modo clase** para que el profe lance una partida a toda el aula.
+  amigos, y **modo clase** para que el profe lance una partida a toda el aula. El modo clase es solo
+  para profes: se activa en la cuenta del profe desde **Zona de adultos › Juego online › Cuenta de
+  profe**, y entonces puede usar en clase los 22 planetas aunque no los tenga (los alumnos entran con
+  el código, no necesitan nada y no ganan esos planetas por jugar).
 - **22 planetas** con 90 preguntas cada uno (30 por dificultad), todas con una explicación que se
   enseña al contestar: fallar también enseña.
 - **Paquetes propios**: familias y profes pueden escribir sus preguntas (o importarlas de una hoja

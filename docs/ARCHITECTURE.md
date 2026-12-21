@@ -582,7 +582,7 @@ están creadas para el área indicada, que es quien define cómo se usan.
 
 | Tabla | Clave | Contenido | Quién la gestiona |
 |---|---|---|---|
-| `users` | `id` | apodo (`username`) y apodo normalizado único (`username_norm`), `password_hash`, `recovery_hash`, `grade`, `coins`, `gems`, `xp`, `trophies`, `best_trophies`, `equipped_avatar/frame/theme/title`, `settings` (JSON), `flags` (JSON), `online_permission`, `adult_pin_hash`, `break_minutes`, `login_streak`, `best_login_streak`, `last_login_day`, `streak_shield_month` (`'YYYY-MM'` en que gastó el protector), `created_at`, `updated_at`, `last_seen_at` | base (`users`, `wallet`, `progression`, `inventory.equip`) |
+| `users` | `id` | apodo (`username`) y apodo normalizado único (`username_norm`), `password_hash`, `recovery_hash`, `grade`, `coins`, `gems`, `xp`, `trophies`, `best_trophies`, `equipped_avatar/frame/theme/title`, `settings` (JSON), `flags` (JSON), `online_permission`, `adult_pin_hash`, `break_minutes`, `login_streak`, `best_login_streak`, `last_login_day`, `streak_shield_month` (`'YYYY-MM'` en que gastó el protector), `is_teacher` (0/1, cuenta de profe: solo ella crea clases; migración `410_teacher_accounts`, se cambia solo desde la zona de adultos), `created_at`, `updated_at`, `last_seen_at` | base (`users`, `wallet`, `progression`, `inventory.equip`) |
 | `sessions` | `token_hash` | `user_id`, `created_at`, `last_used_at`, `expires_at` | base (`auth/sessions`) |
 | `user_kv` | `(user_id, key)` | `value` JSON, `updated_at`. Datos pequeños de cualquier área | base (`users.getData/setData`) |
 | `user_counters` | `(user_id, key)` | `value` entero. Contadores acumulados | base (`activity.incrCounter/maxCounter`) |

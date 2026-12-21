@@ -9,7 +9,7 @@ export const ONLINE_RULES = Object.freeze({
   powerups: Object.freeze(['fifty', 'double', 'freeze']), // los únicos comodines del juego online (efecto personal)
   teamCounts: Object.freeze([2, 3, 4]),
   paces: Object.freeze(['auto', 'manual']),
-  maxPacksPerRoom: 30,
+  maxPacksPerRoom: 60,                  // 22 planetas del juego (clase con cuenta de profe) + paquetes propios
   titleMax: 40,
   guestNameMin: 2,
   guestNameMax: 16,
@@ -74,13 +74,27 @@ function assertUsableProviderPack(ctx, hostUserId, packId) {
   }
 }
 
-/** ¿Puede el anfitrión usar ese paquete? Planetas suyos o paquetes propios accesibles para él. */
-function assertUsablePack(ctx, hostUserId, packId) {
+/**
+ * ¿Puede el anfitrión usar ese paquete? Planetas suyos o paquetes propios accesibles para él. Con
+ * `anyPlanet` (profe en una sala de clase) vale cualquier planeta del juego, aunque no sea suyo.
+ */
+function assertUsablePack(ctx, hostUserId, packId, { anyPlanet = false } = {}) {
   const { packs, questions } = ctx.services;
   if (questions.isProviderPack(packId)) return assertUsableProviderPack(ctx, hostUserId, packId);
   if (!packs.get(packId)) throw errors.validation('Uno de los planetas elegidos no existe.', { field: 'packIds' });
-  if (!packs.owns(hostUserId, packId)) throw errors.locked('Solo puedes elegir planetas que ya sean tuyos.', { field: 'packIds' });
+  if (!anyPlanet && !packs.owns(hostUserId, packId)) throw errors.locked('Solo puedes elegir planetas que ya sean tuyos.', { field: 'packIds' });
   return undefined;
+}
+
+/** Texto del error `teacher_required` (403): crear o dirigir una clase sin cuenta de profe. */
+export const TEACHER_REQUIRED_MESSAGE = 'El modo clase es para profes. Se activa en la Zona de adultos.';
+
+/** ¿Es una cuenta de profe? (decisión del dueño, SPEC §10: solo los profes usan el modo clase). */
+export const isTeacher = (ctx, userId) => userId !== null && userId !== undefined && Boolean(ctx.services.users.getById(userId)?.isTeacher);
+
+/** Lanza 403 `teacher_required` si la cuenta no es de profe. */
+export function assertTeacher(ctx, userId) {
+  if (!isTeacher(ctx, userId)) throw rtError('teacher_required', TEACHER_REQUIRED_MESSAGE, 403);
 }
 
 // `packs` viaja en las instantáneas (config.packs): se admite y se ignora para que el cliente pueda devolver la configuración tal cual.
@@ -99,7 +113,10 @@ export function applyConfigPatch(ctx, { mode, hostUserId, current, patch }) {
   const next = { ...current };
   if (body.packIds !== undefined) {
     next.packIds = v.array(body.packIds, 'planetas', { field: 'packIds', min: 1, max: ONLINE_RULES.maxPacksPerRoom, unique: true, of: (id, name) => v.string(id, name, { field: 'packIds', min: 1, max: 60 }) });
-    for (const packId of next.packIds) assertUsablePack(ctx, hostUserId, packId);
+    // En el modo clase el profe puede elegir los planetas de todo el juego (no solo los suyos). En sala
+    // privada (y en Batalla rápida, que no se configura) solo valen los planetas propios.
+    const anyPlanet = mode === 'class' && isTeacher(ctx, hostUserId);
+    for (const packId of next.packIds) assertUsablePack(ctx, hostUserId, packId, { anyPlanet });
   }
   if (body.difficulty !== undefined) next.difficulty = v.oneOf(body.difficulty, 'dificultad', [...DIFFICULTY_IDS, DIFFICULTY_AUTO], { field: 'difficulty' });
   if (body.questionCount !== undefined) next.questionCount = v.oneOf(body.questionCount, 'número de preguntas', ROOM.questionCounts, { field: 'questionCount' });

@@ -11,7 +11,7 @@ import { errors } from '../../lib/errors.js';
 import { containsProfanity, normalizeUsername } from '../../lib/profanity.js';
 import { createRng, hashSeed } from '../../lib/rng.js';
 import { DEFAULT_TIMINGS, mergeTimings, scaledTimings } from './timings.js';
-import { applyConfigPatch, defaultRoomConfig, describePacks, parseGuestName, rtError } from './config.js';
+import { applyConfigPatch, assertTeacher, defaultRoomConfig, describePacks, parseGuestName, rtError } from './config.js';
 import { activePlayers, isPlaying, roomSummary, roomView, snapshotFor } from './views.js';
 import { createEngine } from './engine.js';
 import { createResults } from './results.js';
@@ -244,6 +244,8 @@ export function createHub(ctx) {
   hub.createHostedRoom = (conn, mode, patch) => {
     const user = hub.freshUser(conn);
     hub.assertAllowed(user, 'room');
+    // Solo una cuenta de profe crea clases (se activa en la zona de adultos). Los alumnos entran con el código sin ella.
+    if (mode === 'class') assertTeacher(ctx, user?.id);
     hub.matchmaking.leave(conn.key, 'left');
     hub.releaseSeat(conn.key);
     const config = applyConfigPatch(ctx, { mode, hostUserId: user.id, current: defaultRoomConfig(ctx, mode), patch: patch ?? {} });
@@ -436,8 +438,8 @@ export function createHub(ctx) {
   };
 
   /**
-   * El control parental ha cambiado (services/adults): el permiso nuevo vale desde ya, no desde la
-   * próxima vez. Sin permiso para Batalla rápida sale de la cola; con el online apagado sale también
+   * El control parental (o la cuenta de profe) ha cambiado (services/adults): el permiso nuevo vale desde
+   * ya, no desde la próxima vez. Sin permiso para Batalla rápida sale de la cola; con el online apagado sale también
    * de su sala. Sus conexiones reciben un `session` nuevo para que el cliente actualice los botones.
    */
   hub.permissionChanged = (userId) => {
@@ -525,6 +527,7 @@ export function createHub(ctx) {
       onlinePermission: user?.onlinePermission ?? null,
       canQuick: user?.onlinePermission === 'all',
       canRooms: user ? user.onlinePermission !== 'off' : true,
+      canClass: Boolean(user?.isTeacher) && user.onlinePermission !== 'off',
       room: seat ? { ...roomSummary(seat.room), role: seat.member.role, here: seat.member.conn === conn } : null,
       queue: hub.matchmaking.statusOf(conn.key),
       invites: conn.userId === null ? [] : hub.invites.pendingFor(conn.userId),

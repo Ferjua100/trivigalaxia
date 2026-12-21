@@ -43,6 +43,7 @@ async function unlock(client, pin = PIN) {
 const SENSITIVE = [
   ['get', '/api/adults/overview'],
   ['patch', '/api/adults/settings', { breakMinutes: 30 }],
+  ['patch', '/api/adults/teacher', { enabled: true }],
   ['post', '/api/adults/pin/change', { pin: '1111' }],
   ['post', '/api/adults/recovery-code', {}],
   ['post', '/api/adults/password', { newPassword: 'otraClave99' }],
@@ -259,6 +260,7 @@ test('los endpoints sensibles exigen el token de adulto: ausente, inventado, de 
   // Nada de lo anterior ha tenido efecto.
   assert.equal((await srv.login(ana.username)).cookies.size, 1, 'la contraseña sigue siendo la misma');
   assert.equal(srv.services.users.getById(ana.id).breakMinutes, 45);
+  assert.equal(srv.services.users.getById(ana.id).isTeacher, false, 'sin sesión de adulto no se hace cuenta de profe');
 
   // 10 minutos justos de vida.
   srv.advanceTime(10 * MINUTE - 5000);

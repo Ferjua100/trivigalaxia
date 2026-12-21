@@ -11,7 +11,7 @@
 //
 // store.me    → el jugador tal cual lo da el servidor (docs/API.md, GET /api/me → user): { id, username, grade, coins, gems, xp,
 //               level, xpInLevel, xpToNext, trophies, bestTrophies, league, equipped: { avatar, frame, theme, title }, streak, stars,
-//               ownedPacks, powerups, settings, flags, permissions, isAdmin } o null (invitado).
+//               ownedPacks, powerups, settings, flags, permissions, isAdmin, isTeacher } o null (invitado).
 // store.meta  → lo demás que devuelve GET /api/me: { notices: { chests, ... }, newDay, day, week, nextDayInMs, serverTime }
 //
 // SIN SERVIDOR (desarrollo con tools/dev-static.mjs): session.devMock(true) guarda un jugador de mentira
@@ -36,7 +36,7 @@ const MOCK_ME = {
   powerups: { fifty: 2, freeze: 2, double: 0, shield: 1, skip: 0 },
   settings: {}, flags: { tutorialDone: true },
   permissions: { online: 'all', hasAdultPin: false, breakMinutes: 0 },
-  isAdmin: false, createdAt: '2026-01-01T00:00:00.000Z', mock: true,
+  isAdmin: false, isTeacher: false, createdAt: '2026-01-01T00:00:00.000Z', mock: true,
 };
 
 function decorate(user) {

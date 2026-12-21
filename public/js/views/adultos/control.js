@@ -1,4 +1,5 @@
-// TriviGalaxia — zona de adultos · JUEGO ONLINE y TIEMPO DE JUEGO (PATCH /api/adults/settings).
+// TriviGalaxia — zona de adultos · JUEGO ONLINE (con «Cuenta de profe») y TIEMPO DE JUEGO
+// (PATCH /api/adults/settings y PATCH /api/adults/teacher).
 //
 //   const online = JuegoOnline(ctx, zona);  const tiempo = TiempoJuego(ctx, zona);   (.load() al mostrarlas)
 //
@@ -121,18 +122,63 @@ export function JuegoOnline(ctx, z) {
         { icon: 'robot', title: 'Los bots siempre se ven', text: 'Cuando la Batalla rápida se completa con bots, llevan el icono de robot y la marca 🤖 junto al nombre.' },
         { icon: 'amigos', title: 'Amigos con permiso', text: 'Se añaden por apodo y la otra persona tiene que aceptar. No hay mensajes. El perfil de juego (apodo, avatar, nivel, liga y logros) lo puede ver cualquier jugador; la racha, las estadísticas de partidas, el número de amigos y si está conectado, solo sus amigos. Quien tiene el online desactivado no aparece en las búsquedas.' },
         { icon: 'sala', title: 'Invitaciones solo de amigos', text: 'Un amigo conectado puede invitarle a su sala: le llega un aviso que puede aceptar o ignorar.' },
-        { icon: 'clase', title: 'Modo clase', text: 'El profe proyecta las preguntas y el alumnado solo responde. Se puede entrar como invitado con un nombre (también filtrado).' },
+        { icon: 'clase', title: 'Modo clase', text: 'El profe (con la «Cuenta de profe» activada) proyecta las preguntas y el alumnado solo responde. Se puede entrar como invitado con un nombre (también filtrado).' },
       ]));
 
     const friends = FriendsPanel(ctx);
     body.replaceChildren(h('div.adultos-stack',
       Panel({ pad: 'md', title: 'Permiso de juego online', icon: 'online', class: 'adultos-perm-panel' }, group, note),
+      TeacherPanel(ctx, z, ov),
       h('div.adultos-grid.adultos-grid--wide-first', safety, friends)));
     fx.stagger(cards, { step: 60 });
     friends.load();
   }
 
   return el;
+}
+
+/**
+ * Cuenta de profe (decisión del dueño): solo con ella se pueden crear clases del Modo clase, y en ellas se pueden usar
+ * todos los planetas del juego. Se guarda al momento con PATCH /api/adults/teacher { enabled } y se comprueba en
+ * GET /api/me (`me.isTeacher`). Los alumnos no necesitan esto: entran en la clase con el código.
+ */
+function TeacherPanel(ctx, z, ov) {
+  let saved = ov.teacher?.enabled ?? ctx.session.me?.isTeacher ?? false;
+  let saving = false;
+  const note = SaveNote();
+  const sw = Switch({
+    checked: saved, label: 'Cuenta de profe', sub: 'Puede crear clases para proyectar en la pizarra',
+    onChange: (on) => save(on),
+  });
+  async function save(on) {
+    if (saving) { sw.setChecked(saved); return; }
+    saving = true; note.saving(); sw.setAttribute('aria-busy', 'true');
+    try {
+      const res = await z.adult.patch('/adults/teacher', { enabled: on });
+      saved = res.teacher?.enabled ?? on;
+      z.patchOverview({ teacher: res.teacher });
+      await ctx.session.refresh();
+      const applied = ctx.session.me?.isTeacher;
+      if (applied !== undefined && applied !== saved) note.error('Guardado, pero el juego aún no lo refleja. Vuelve a cargar la página.');
+      else note.ok(saved ? 'Guardado: cuenta de profe activada. Ya puede crear clases en el Modo clase.' : 'Guardado: ya no es cuenta de profe. Sus informes de clase se conservan.');
+      toast.success(saved ? 'Cuenta de profe activada.' : 'Cuenta de profe desactivada.', { id: 'adultos-guardado', icon: 'clase' });
+    } catch (e) {
+      if (e?.name === 'AbortError') return;
+      note.error(ctx.api.messageOf(e));
+    } finally {
+      saving = false; sw.removeAttribute('aria-busy'); sw.setChecked(saved);
+    }
+  }
+  return Panel({ pad: 'md', title: 'Cuenta de profe', icon: 'clase', class: 'adultos-teacher' },
+    h('div.adultos-teacher__grid',
+      h('div.adultos-teacher__main',
+        h('div.adultos-break__controls', sw), note,
+        h('p.adultos-note', icon('info', { size: 18 }), h('span', 'Actívala solo en la cuenta del profe o la profe que dirige la clase. ', h('b', 'El alumnado no la necesita'), ': para jugar una clase basta con el código que da el profe (con su cuenta o como invitado).'))),
+      Facts([
+        { icon: 'clase', title: 'Clases para proyectar', text: 'Permite crear clases en el Modo clase: las preguntas se ven en la pizarra digital y cada alumno contesta desde su equipo. El profe no juega: dirige.' },
+        { icon: 'planeta', title: 'Todos los planetas en clase', text: 'En sus clases puede elegir los planetas de todo el juego, aunque esta cuenta no los tenga. Los alumnos los juegan, pero no los ganan para su cuenta.' },
+        { icon: 'ranking', title: 'Informes de cada clase', text: 'Al terminar se guarda un informe por alumno y por pregunta (también en CSV). Si se desactiva, los informes se conservan.' },
+      ], { class: 'adultos-facts--compact' })));
 }
 
 /** Amigos de la cuenta (GET /api/friends con la sesión del jugador) con opción de quitar uno. */

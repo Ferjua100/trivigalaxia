@@ -12,15 +12,16 @@ import { h, toNode } from '../core/dom.js';
 import { sfx } from '../audio/sfx.js';
 import { router } from '../core/router.js';
 import { iconNode } from './glyphs.js';
-import { BackButton } from './button.js';
+import { BackButton, Button } from './button.js';
 import { Currency } from './currency.js';
 import { ProgressBar } from './progress.js';
 import { Badge } from './status.js';
 
 /**
  * Cabecera de pantalla.
- * o: { title, subtitle, icon (emoji|nodo), back: true | '/ruta' | función | false, backLabel, actions: [nodos], center=false, level=1 (h1) }
+ * o: { title, subtitle, icon (emoji|nodo), back: true | '/ruta' | función | false, backLabel, backText, actions: [nodos], center=false, level=1 (h1) }
  *    back: true → router.back('/inicio'); cadena → router.back(esa ruta como respaldo); función → se llama.
+ *    backText: si se pasa (p. ej. 'Volver'), la flecha lleva ese texto visible al lado (pantallas sin menú lateral).
  * Métodos: setTitle(t), setSubtitle(t)
  */
 export function ScreenHeader(o = {}) {
@@ -30,7 +31,9 @@ export function ScreenHeader(o = {}) {
   let backBtn = null;
   if (o.back !== false && o.back != null) {
     const go = typeof o.back === 'function' ? o.back : () => router.back(typeof o.back === 'string' ? o.back : '/inicio');
-    backBtn = BackButton({ label: o.backLabel ?? 'Volver', onClick: go });
+    backBtn = o.backText
+      ? Button({ label: o.backText, icon: 'back', variant: 'secondary', size: 'sm', sound: 'back', class: 'screen-head__back', ariaLabel: o.backLabel ?? o.backText, onClick: go })
+      : BackButton({ label: o.backLabel ?? 'Volver', onClick: go });
   }
   const el = h('header', { class: ['screen-head', { 'screen-head--center': o.center }, o.class] },
     backBtn ?? h('span'), h('div.screen-head__titles', title, sub), h('div.screen-head__actions', o.actions ?? null));

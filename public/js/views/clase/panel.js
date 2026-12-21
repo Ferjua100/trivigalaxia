@@ -1,6 +1,11 @@
 // TriviGalaxia — MODO CLASE · PANEL DEL PROFESOR · #/clase  (con sesión; ?tab=informes abre «Mis informes»)
 //
-//   «Nueva clase»: contenido (planetas propios + paquetes propios jugables, con buscador), nombre, preguntas, segundos,
+// Solo para CUENTAS DE PROFE (me.isTeacher / GET /api/online → isTeacher; se activa en la Zona de adultos, decisión del
+// dueño). Si la cuenta no es de profe se enseña una pantalla amable que lo explica (TeacherGate): botón a la Zona de
+// adultos, «Tengo un código» (los alumnos no necesitan nada) y «Volver»; y, si ya tenía informes, siguen ahí.
+//
+//   «Nueva clase»: contenido (los 22 planetas del juego — GET /api/online → classPacks, tenga o no cada uno, sin
+//                  candados — + paquetes propios jugables, con buscador y «Elegir todos»), nombre, preguntas, segundos,
 //                  dificultad, ritmo y equipos (opciones de GET /api/online → options) → room_create { mode: 'class' }
 //                  y a #/clase/:code. Se recuerda la última configuración en este navegador.
 //   «Mis informes»: GET /api/class-reports (paginado con nextBefore) → ver (#/clase?informe=<id>), CSV y borrar.
@@ -21,6 +26,8 @@ const PLAYING = ['countdown', 'question', 'reveal', 'scoreboard'];
 const norm = (s) => String(s ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 export function PanelView(ctx) {
+  // Sin cuenta de profe no hay panel: se explica cómo activarla (el servidor también lo exige: 403 teacher_required).
+  if (ctx.session.me && ctx.session.me.isTeacher === false) return TeacherGate(ctx);
   const last = loadLastConfig();
   let online = null;                 // GET /api/online
   let destroyed = false;
@@ -31,7 +38,7 @@ export function PanelView(ctx) {
   /* cabecera y aviso de clase abierta                                 */
   /* ================================================================ */
   const header = ScreenHeader({
-    title: 'Modo clase', icon: 'clase', back: '/online',
+    title: 'Modo clase', icon: 'clase', back: '/online', backText: 'Volver', backLabel: 'Volver a Online',
     subtitle: 'Proyecta las preguntas en la pizarra y tus alumnos responden desde su equipo.',
     actions: [Button({ label: 'Mis paquetes', icon: 'editar', variant: 'secondary', size: 'sm', href: '#/paquetes', class: 'hide-mobile', dataset: { act: 'paquetes' } })],
   });
@@ -60,7 +67,9 @@ export function PanelView(ctx) {
   const contentPanel = Panel({ pad: 'sm', title: h('span', 'Contenido ', countChip), icon: 'planeta', class: 'clase-new__content', actions: h('div.clase-new__quick', allBtn, noneBtn) },
     search, packHost);
 
-  const allPacks = () => (online ? [...(online.packs ?? []), ...(online.customPacks ?? [])] : []);
+  // Planetas del juego: con cuenta de profe, TODOS (classPacks); los alumnos no los ganan por jugar la clase.
+  const officialPacks = () => (online ? (online.classPacks?.length ? online.classPacks : online.packs ?? []) : []);
+  const allPacks = () => (online ? [...officialPacks(), ...(online.customPacks ?? [])] : []);
   const packBtns = new Map();
   function packButton(p) {
     const btn = h('button.clase-pack', { type: 'button', aria: { pressed: String(selected.has(p.id)) }, dataset: { pack: p.id }, title: p.custom ? `${p.name} (paquete propio)` : `${p.name} · ${p.subject ?? ''}`,
@@ -88,7 +97,7 @@ export function PanelView(ctx) {
     if (!online) return;
     for (const id of [...selected]) if (!allPacks().some((p) => p.id === id)) selected.delete(id);    // ya no los tiene
     const match = (p) => !query || norm(`${p.name} ${p.subject ?? ''} ${p.description ?? ''}`).includes(query);
-    const official = (online.packs ?? []).filter(match);
+    const official = officialPacks().filter(match);
     const own = (online.customPacks ?? []).filter(match);
     packBtns.clear();
     const section = (title, list, extra, link) => h('section.clase-packs__section',
@@ -103,7 +112,9 @@ export function PanelView(ctx) {
       nothing ? EmptyState({ kind: 'resultados', size: 120, title: 'No hay nada con ese nombre', text: 'Prueba con otra palabra o borra la búsqueda.' }) : null,
       official.length ? section('Planetas del juego', official) : null,
       own.length || !query ? section('Tus paquetes', own, ownHint, own.length ? h('a.clase-packs__edit', { href: '#/paquetes' }, icon('editar', { size: 16 }), 'Editar mis paquetes') : null) : null,
-      !query ? h('p.clase-packs__note', icon('info', { size: 18 }), 'Solo aparecen los planetas de tu cuenta. Puedes conseguir más en la Tienda.') : null);
+      !query ? h('p.clase-packs__note', icon('info', { size: 18 }), online.classPacks?.length
+        ? 'Con tu cuenta de profe puedes usar en clase todos los planetas del juego. Tus alumnos los juegan, pero no los ganan para su cuenta.'
+        : 'Solo aparecen los planetas de tu cuenta.') : null);
     paintCount();
   }
 
@@ -156,7 +167,8 @@ export function PanelView(ctx) {
     try {
       online = await ctx.api.get('/online', { signal: ctx.signal });
       if (destroyed) return;
-      if (!selected.size) for (const p of online.packs ?? []) selected.add(p.id);
+      if (online.isTeacher === false) { showGate(); return; }      // se desactivó en otra pestaña
+      if (!selected.size) for (const p of officialPacks()) if (p.owned !== false) selected.add(p.id);
       paintPacks();
       paintOpen(online.room);
       const can = online.available !== false && online.canRooms !== false;
@@ -206,6 +218,7 @@ export function PanelView(ctx) {
       if (destroyed) return;
       const f = e.details?.field ?? '';
       if (f === 'title') { titleField.setError(e.message); titleField.focus(); return; }
+      if (e.code === 'teacher_required') { toast.info(e.message, { id: 'clase-crear', icon: 'adultos' }); ctx.session.refresh?.(); showGate(); return; }
       if (f.startsWith('packIds') || e.code === 'locked') { toast.error(e.message, { id: 'clase-crear' }); loadOnline(); return; }
       toast.error(e.code === 'online_off' ? 'El juego online está desactivado en la Zona de adultos de esta cuenta.' : e.message, { id: 'clase-crear' });
     }
@@ -214,12 +227,79 @@ export function PanelView(ctx) {
   /* ================================================================ */
   /* MIS INFORMES                                                      */
   /* ================================================================ */
+  const reps = ClassReports(ctx, {
+    onTotal: (n) => tabs.setBadge('informes', n ? h('span.chip.clase-tabcount', fmtNumber(n)) : null),
+    emptyAction: Button({ label: 'Crear una clase', icon: 'clase', onClick: () => tabs.select('nueva') }),
+  });
+
+  /* ================================================================ */
+  /* CÓMO FUNCIONA                                                     */
+  /* ================================================================ */
+  const step = (n, iconName, title, text) => h('li.clase-how__step', h('span.clase-how__n', String(n)), h('span.clase-how__icon', icon(iconName, { size: null })), h('span.clase-how__text', h('b', title), h('span', text)));
+  const how = Panel({ pad: 'sm', title: 'Cómo funciona', icon: 'info', class: 'clase-how', tag: 'aside' },
+    h('div.clase-how__lumi', lumiEl({ size: null, mood: 'point', animated: true })),
+    h('ol.clase-how__steps',
+      step(1, 'clase', 'Crea la clase', 'Elige el contenido y abre la pantalla de proyección en la pizarra digital.'),
+      step(2, 'sala', 'Tus alumnos entran', h('span', 'Desde su equipo, en ', h('b.clase-how__url', joinAddress()), ', con el código. Con su cuenta o solo con su nombre.')),
+      step(3, 'jugar', 'Tú das la salida', 'Ellos contestan en su pantalla; tú ves cuántos han respondido, pausas o pasas de pregunta.'),
+      step(4, 'ranking', 'Repasad juntos', 'Tras cada pregunta salen la respuesta, la explicación y cuántos eligieron cada opción.'),
+      step(5, 'descargar', 'Informe al final', 'Por alumno y por pregunta, y en CSV para tu hoja de notas.')),
+    h('p.clase-how__note', icon('escudo', { size: 18 }), 'Sin chat ni comodines. Los alumnos invitados no guardan datos.'));
+
+  /* ================================================================ */
+  /* composición                                                       */
+  /* ================================================================ */
+  const tabs = Tabs({
+    label: 'Modo clase', value: ctx.query.tab === 'informes' ? 'informes' : 'nueva', class: 'clase-tabs', fill: true,
+    tabs: [
+      { id: 'nueva', label: 'Nueva clase', icon: 'anadir', content: newTab },
+      { id: 'informes', label: 'Mis informes', icon: 'ranking', content: () => { if (!reps.loaded) reps.load(); return reps.el; } },
+    ],
+    onChange: (id) => { history.replaceState(history.state, '', `#/clase${id === 'informes' ? '?tab=informes' : ''}`); },
+  });
+  const el = h('section.view--wide.clase-panel', header, openBanner, h('div.clase-panel__grid', h('div.clase-panel__main', tabs), how));
+
+  // Si el servidor dice que la cuenta ya no es de profe, el panel se cambia por la explicación.
+  function showGate() {
+    if (destroyed) return;
+    const gate = TeacherGate(ctx);
+    el.className = gate.el.className;
+    el.replaceChildren(...gate.el.childNodes);
+  }
+
+  loadOnline();
+  if (ctx.query.tab === 'informes') reps.load();
+  else ctx.api.get('/class-reports', { query: { limit: 1 }, signal: ctx.signal }).then((res) => { if (!destroyed && res.total) tabs.setBadge('informes', h('span.chip.clase-tabcount', fmtNumber(res.total))); }).catch(() => {});
+  if (ctx.session.me && !ctx.session.me.flags?.classIntroSeen) {
+    how.classList.add('is-new');
+    ctx.api.post('/me/flags', { key: 'classIntroSeen', value: true }).catch(() => {});
+  }
+  // si la clase se abre o se cierra desde otra pestaña, el aviso se entera
+  ctx.onCleanup(rc.on('session', (s) => paintOpen(s.room)));
+
+  return {
+    el,
+    onShow() { fx.stagger([header, tabs, how], { step: 70 }); },
+  };
+}
+
+/* ==================================================================== */
+/* MIS INFORMES (también para una cuenta que ya no es de profe)          */
+/* ==================================================================== */
+/**
+ * Lista de informes de las clases que ha dirigido esta cuenta (GET /api/class-reports, paginada). Los informes son de
+ * quien los creó: aunque la cuenta deje de ser de profe, se conservan y se pueden ver, descargar y borrar.
+ * o: { onTotal(n), emptyAction (nodo o null) } → { el, load(more), loaded }
+ */
+function ClassReports(ctx, o = {}) {
+  let destroyed = false;
+  ctx.onCleanup(() => { destroyed = true; });
   const repList = h('ol.clase-reps', { aria: { label: 'Informes de tus clases' } });
   const repMore = h('div.clase-reps__more');
   const repHost = h('div.clase-reps-host', SkeletonRows({ rows: 4 }));
   let nextBefore = null;
   let total = null;
-  let repLoaded = false;
+  const api = { el: repHost, load: loadReports, loaded: false };
 
   function reportRow(r) {
     const d = new Date(r.createdAt);
@@ -245,16 +325,16 @@ export function PanelView(ctx) {
     try {
       const res = await ctx.api.get('/class-reports', { query: { limit: 20, before: more ? nextBefore : undefined }, signal: ctx.signal });
       if (destroyed) return;
-      repLoaded = true;
+      api.loaded = true;
       total = res.total ?? res.reports.length;
       nextBefore = res.nextBefore ?? null;
-      tabs.setBadge('informes', total ? h('span.chip.clase-tabcount', fmtNumber(total)) : null);
+      o.onTotal?.(total);
       if (!more) repList.replaceChildren();
       const rows = res.reports.map(reportRow);
       repList.append(...rows);
       if (!repList.children.length) {
         mount(repHost, EmptyState({ kind: 'resultados', title: 'Todavía no hay informes', text: 'Cuando termines tu primera clase, aquí tendrás los resultados de cada alumno y de cada pregunta.',
-          action: Button({ label: 'Crear una clase', icon: 'clase', onClick: () => tabs.select('nueva') }) }));
+          action: o.emptyAction ?? null }));
         return;
       }
       mount(repMore, nextBefore ? Button({ label: 'Ver más informes', icon: 'down', variant: 'secondary', size: 'sm', dataset: { act: 'mas' }, onClick: () => loadReports(true) }) : null);
@@ -274,7 +354,7 @@ export function PanelView(ctx) {
       await fx.popOut(li);
       li.remove();
       total = Math.max(0, (total ?? 1) - 1);
-      tabs.setBadge('informes', total ? h('span.chip.clase-tabcount', fmtNumber(total)) : null);
+      o.onTotal?.(total);
       toast.success('Informe borrado.', { icon: 'borrar', id: 'clase-borrar' });
       if (!repList.children.length) loadReports();
     } catch (e) {
@@ -282,46 +362,43 @@ export function PanelView(ctx) {
       toast.error(ctx.api.messageOf(e), { id: 'clase-borrar' });
     }
   }
+  return api;
+}
 
-  /* ================================================================ */
-  /* CÓMO FUNCIONA                                                     */
-  /* ================================================================ */
-  const step = (n, iconName, title, text) => h('li.clase-how__step', h('span.clase-how__n', String(n)), h('span.clase-how__icon', icon(iconName, { size: null })), h('span.clase-how__text', h('b', title), h('span', text)));
-  const how = Panel({ pad: 'sm', title: 'Cómo funciona', icon: 'info', class: 'clase-how', tag: 'aside' },
-    h('div.clase-how__lumi', lumiEl({ size: null, mood: 'point', animated: true })),
-    h('ol.clase-how__steps',
-      step(1, 'clase', 'Crea la clase', 'Elige el contenido y abre la pantalla de proyección en la pizarra digital.'),
-      step(2, 'sala', 'Tus alumnos entran', h('span', 'Desde su equipo, en ', h('b.clase-how__url', joinAddress()), ', con el código. Con su cuenta o solo con su nombre.')),
-      step(3, 'jugar', 'Tú das la salida', 'Ellos contestan en su pantalla; tú ves cuántos han respondido, pausas o pasas de pregunta.'),
-      step(4, 'ranking', 'Repasad juntos', 'Tras cada pregunta salen la respuesta, la explicación y cuántos eligieron cada opción.'),
-      step(5, 'descargar', 'Informe al final', 'Por alumno y por pregunta, y en CSV para tu hoja de notas.')),
-    h('p.clase-how__note', icon('escudo', { size: 18 }), 'Sin chat ni comodines. Los alumnos invitados no guardan datos.'));
-
-  /* ================================================================ */
-  /* composición                                                       */
-  /* ================================================================ */
-  const tabs = Tabs({
-    label: 'Modo clase', value: ctx.query.tab === 'informes' ? 'informes' : 'nueva', class: 'clase-tabs', fill: true,
-    tabs: [
-      { id: 'nueva', label: 'Nueva clase', icon: 'anadir', content: newTab },
-      { id: 'informes', label: 'Mis informes', icon: 'ranking', content: () => { if (!repLoaded) loadReports(); return repHost; } },
-    ],
-    onChange: (id) => { history.replaceState(history.state, '', `#/clase${id === 'informes' ? '?tab=informes' : ''}`); },
+/* ==================================================================== */
+/* SIN CUENTA DE PROFE                                                   */
+/* ==================================================================== */
+/**
+ * Pantalla amable para una cuenta que no es de profe: qué es el modo clase, que se activa en la Zona de adultos (con el
+ * PIN de adultos) y que los alumnos no necesitan nada para jugar una clase (entran con el código). Si la cuenta tuvo
+ * clases (dejó de ser de profe), sus informes siguen aquí.
+ */
+export function TeacherGate(ctx) {
+  ctx.setTitle('Modo clase');
+  const header = ScreenHeader({
+    title: 'Modo clase', icon: 'clase', back: '/online', backText: 'Volver', backLabel: 'Volver a Online',
+    subtitle: 'Para profes: proyecta las preguntas en la pizarra y toda la clase responde a la vez.',
   });
-  const el = h('section.view--wide.clase-panel', header, openBanner, h('div.clase-panel__grid', h('div.clase-panel__main', tabs), how));
-
-  loadOnline();
-  if (ctx.query.tab === 'informes') loadReports();
-  else ctx.api.get('/class-reports', { query: { limit: 1 }, signal: ctx.signal }).then((res) => { if (!destroyed && res.total) tabs.setBadge('informes', h('span.chip.clase-tabcount', fmtNumber(res.total))); }).catch(() => {});
-  if (ctx.session.me && !ctx.session.me.flags?.classIntroSeen) {
-    how.classList.add('is-new');
-    ctx.api.post('/me/flags', { key: 'classIntroSeen', value: true }).catch(() => {});
-  }
-  // si la clase se abre o se cierra desde otra pestaña, el aviso se entera
-  ctx.onCleanup(rc.on('session', (s) => paintOpen(s.room)));
-
-  return {
-    el,
-    onShow() { fx.stagger([header, tabs, how], { step: 70 }); },
-  };
+  const card = h('section.clase-gate.panel.panel--glass', { aria: { labelledby: 'clase-gate-title' } },
+    h('div.clase-gate__art', lumiEl({ size: null, mood: 'point', animated: true })),
+    h('div.clase-gate__body',
+      h('h2.clase-gate__title', { id: 'clase-gate-title' }, 'El modo clase es para profes'),
+      h('p.clase-gate__lead', 'Sirve para que un profe dirija una partida para toda la clase: las preguntas se ven en la pizarra y cada alumno contesta desde su equipo.'),
+      h('ul.clase-gate__list',
+        h('li', icon('adultos', { size: 30 }), h('span', h('b', '¿Eres profe? '), 'Actívalo en la ', h('b', 'Zona de adultos'), ' → «Juego online» → «Cuenta de profe». Hace falta el PIN de adultos.')),
+        h('li', icon('sala', { size: 30 }), h('span', h('b', '¿Eres alumno o alumna? '), 'No necesitas activar nada: entra en la clase con el código que te dé tu profe.'))),
+      h('div.clase-gate__actions',
+        Button({ label: 'Ir a la Zona de adultos', icon: 'adultos', size: 'lg', dataset: { act: 'zona-adultos' }, onClick: () => ctx.navigate('/adultos') }),
+        Button({ label: 'Tengo un código', icon: 'sala', variant: 'secondary', dataset: { act: 'codigo' }, onClick: () => ctx.navigate('/unirse') }),
+        Button({ label: 'Volver', icon: 'atras', variant: 'ghost', dataset: { act: 'volver' }, onClick: () => ctx.back('/online') }))));
+  const reportsHost = h('div.clase-gate__reports');
+  const el = h('section.view--wide.clase-panel.clase-panel--gate', header, card, reportsHost);
+  // Informes de cuando la cuenta era de profe: se conservan.
+  ctx.api.get('/class-reports', { query: { limit: 1 }, signal: ctx.signal }).then((res) => {
+    if (!res.total) return;
+    const reps = ClassReports(ctx, { emptyAction: null });
+    mount(reportsHost, Panel({ pad: 'sm', title: 'Tus informes de clases anteriores', icon: 'ranking', class: 'clase-gate__reps' }, reps.el));
+    reps.load();
+  }).catch(() => {});
+  return { el, onShow() { fx.stagger([header, card], { step: 70 }); } };
 }

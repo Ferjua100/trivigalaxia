@@ -15,7 +15,7 @@ test('GET /api/me devuelve todo lo que necesita la pantalla principal', async (t
   const { user } = res.body;
   assert.deepEqual(Object.keys(user), [
     'id', 'username', 'grade', 'coins', 'gems', 'xp', 'level', 'xpInLevel', 'xpToNext', 'trophies', 'bestTrophies', 'league', 'equipped',
-    'streak', 'stars', 'ownedPacks', 'powerups', 'settings', 'flags', 'permissions', 'isAdmin', 'createdAt',
+    'streak', 'stars', 'ownedPacks', 'powerups', 'settings', 'flags', 'permissions', 'isAdmin', 'isTeacher', 'createdAt',
   ]);
   assert.deepEqual(
     { id: user.id, username: user.username, grade: user.grade, coins: user.coins, gems: user.gems, xp: user.xp, level: user.level, xpInLevel: user.xpInLevel, xpToNext: user.xpToNext, trophies: user.trophies, league: user.league },
@@ -24,6 +24,7 @@ test('GET /api/me devuelve todo lo que necesita la pantalla principal', async (t
   assert.deepEqual(user.equipped, { avatar: 'zip', frame: 'basico', theme: 'galaxia', title: 'novato' });
   assert.deepEqual(user.streak, { current: 1, best: 1, lastDay: '2026-12-20', shieldAvailable: true });
   assert.deepEqual(user.permissions, { online: 'all', hasAdultPin: false, breakMinutes: 45 });
+  assert.equal(user.isTeacher, false, 'una cuenta nueva no es de profe');
   assert.equal(user.settings.difficulty, 'auto');
   assert.deepEqual(user.flags, {});
   assert.deepEqual(res.body.notices, { chests: 0 });

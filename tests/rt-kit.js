@@ -30,9 +30,13 @@ export async function startOnlineServer({ timings = {}, ...opts } = {}) {
   const online = srv.services.online;
   online.setTimings({ ...FAST_TIMINGS, ...timings });
 
-  /** Registra un jugador y le abre el WebSocket (ya ha recibido hello y ha pedido su sesión). */
-  async function player(overrides = {}) {
+  /**
+   * Registra un jugador y le abre el WebSocket (ya ha recibido hello y ha pedido su sesión).
+   * `teacher: true` lo hace cuenta de profe (como desde la zona de adultos): solo así puede crear clases.
+   */
+  async function player({ teacher = false, ...overrides } = {}) {
     const account = await srv.registerUser(overrides);
+    if (teacher) makeTeacher(account);
     const ws = await srv.connectWs({ client: account.client });
     await ws.waitFor('hello');
     ws.send({ t: 'session_get' });
@@ -50,6 +54,12 @@ export async function startOnlineServer({ timings = {}, ...opts } = {}) {
     return { ws, hello, session, token: hello.guest.token };
   }
 
+  /** Convierte una cuenta en cuenta de profe (lo mismo que PATCH /api/adults/teacher, sin pasar por el PIN). */
+  function makeTeacher(account, enabled = true) {
+    srv.services.users.setTeacher(account.id, enabled);
+    return account;
+  }
+
   /** Hace amigos a dos jugadores escribiendo directamente en la tabla de la base. */
   function befriend(a, b) {
     const [low, high] = a.id < b.id ? [a.id, b.id] : [b.id, a.id];
@@ -57,7 +67,7 @@ export async function startOnlineServer({ timings = {}, ...opts } = {}) {
       .run(low, high, a.id, Date.now(), Date.now());
   }
 
-  return { ...srv, online, player, guest, befriend };
+  return { ...srv, online, player, guest, befriend, makeTeacher };
 }
 
 /** Espera la siguiente instantánea de sala que cumpla `where(room, you, msg)`. */

@@ -106,7 +106,7 @@ test('RT-1: abandonar nunca suma trofeos aunque el puesto de abandono fuera posi
 test('RT-3: el invitado expulsado no vuelve con otra pestaña y su mismo nombre; el profesor puede cerrar la sala', async (t) => {
   const srv = await startOnlineServer({ timings: { reconnectGraceMs: 30_000 } });
   t.after(() => srv.close());
-  const teacher = await srv.player();
+  const teacher = await srv.player({ teacher: true });
   const code = await classRoom(teacher, { questionCount: 5, seconds: 10 });
   const pesado = await joinGuest(srv, code, 'Pesado');
   const marta = await joinGuest(srv, code, 'Marta');
@@ -148,7 +148,7 @@ test('RT-3: el invitado expulsado no vuelve con otra pestaña y su mismo nombre;
 test('RT-4: los códigos que no existen se cuentan por IP, no solo por identidad de invitado', async (t) => {
   const srv = await startOnlineServer({ rateLimits: true });
   t.after(() => srv.close());
-  const teacher = await srv.player();
+  const teacher = await srv.player({ teacher: true });
   const realCode = await classRoom(teacher);
   const alphabet = ROOM.codeAlphabet;
   const randomCode = () => {
@@ -185,7 +185,7 @@ test('RT-4: los códigos que no existen se cuentan por IP, no solo por identidad
 test('RT-5: una clase pausada por el profesor no se cierra a los 30 min; si se cierra por inactividad, guarda el informe', async (t) => {
   const srv = await startOnlineServer({ timings: { secondMs: 300 } });
   t.after(() => srv.close());
-  const teacher = await srv.player();
+  const teacher = await srv.player({ teacher: true });
   const code = await classRoom(teacher, { questionCount: 5, seconds: 10 });
   const ana = await srv.player();
   ana.ws.send({ t: 'room_join', code });
@@ -224,7 +224,7 @@ test('RT-5: una clase pausada por el profesor no se cierra a los 30 min; si se c
 test('RT-7: si un invitado se pone el apodo de una cuenta, al llegar la cuenta el renombrado es el invitado', async (t) => {
   const srv = await startOnlineServer();
   t.after(() => srv.close());
-  const teacher = await srv.player();
+  const teacher = await srv.player({ teacher: true });
   const code = await classRoom(teacher);
   const lucia = await srv.player({ username: 'LuciaGomez' });
 

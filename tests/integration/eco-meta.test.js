@@ -98,9 +98,13 @@ test('cofres: abrir entrega el botín detallado, lo suma al monedero y el cofre 
   for (const entry of contents) assert.ok(['coins', 'gems', 'powerup', 'item', 'pack'].includes(entry.type));
 
   // rewards = contenido + el logro «Abrecofres»; el monedero cuadra al céntimo.
-  assert.deepEqual(rewards.achievements.map((a) => a.id), ['cofres-1']);
+  // (Si el cofre trae un planeta, también llega «primer-planeta»: el botín es al azar.)
+  const achievementIds = rewards.achievements.map((a) => a.id);
+  assert.ok(achievementIds.includes('cofres-1'));
+  assert.ok(achievementIds.every((achievementId) => achievementId === 'cofres-1' || (achievementId === 'primer-planeta' && contents.some((c) => c.type === 'pack'))), achievementIds.join());
   const duplicateCoins = contents.filter((c) => c.type === 'item').reduce((sum, c) => sum + c.coins, 0);
-  assert.equal(rewards.coins, coins[0].amount + duplicateCoins + rewards.achievements[0].reward.coins);
+  const achievementCoins = rewards.achievements.reduce((sum, a) => sum + a.reward.coins, 0);
+  assert.equal(rewards.coins, coins[0].amount + duplicateCoins + achievementCoins);
   assert.equal(rewards.gems, gems.amount);
   assert.equal(wallet.coins, before.coins + rewards.coins);
   assert.equal(wallet.gems, before.gems + rewards.gems);

@@ -98,3 +98,8 @@
 
 /* objetivos táctiles: los botones pequeños (Invitar, Reintentar, Volver a tu sala) nunca bajan de 44 px */
 .online .btn--sm { --btn-h: max(2.3rem, 44px); }
+
+/* --- Modo clase en una cuenta que no es de profe: apagada pero sin candado (no es un premio que se consigue) --- */
+.modecard.online-mode--profe-off { --mc: #4B5584; --mc-hi: #6A73A4; --mc-lo: #333A66; --mc-ink: #fff; --mc-ts: rgba(3, 5, 25, .3); }
+.modecard.online-mode--profe-off .modecard__art { filter: grayscale(.85) brightness(.85) drop-shadow(0 .45rem .35rem rgba(3, 5, 25, .32)); opacity: .75; }
+.modecard.online-mode--profe-off .modecard__sub { opacity: 1; font-weight: 800; }

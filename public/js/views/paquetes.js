@@ -166,7 +166,9 @@ export default async function paquetes(ctx) {
       h('p.pq-where__text', 'En tus ', h('b', 'salas privadas'), ' y en el ', h('b', 'modo clase'), '. Al crear la sala, elige tu paquete entre los planetas. Solo tú puedes usarlos: no son públicos.'),
       h('div.pq-where__cards',
         ModeCard({ title: 'Sala privada', sub: 'Con familia y amigos', tone: 'pink', size: 'row', art: 'sala', href: '#/online', locked: !allowed, lockText: 'Desactivado', onLocked: locked }),
-        ModeCard({ title: 'Modo clase', sub: 'Para proyectar en el aula', tone: 'teal', size: 'row', art: 'clase', href: '#/clase', locked: !allowed, lockText: 'Desactivado', onLocked: locked })),
+        // Solo para cuentas de profe (Zona de adultos); sin ella, #/clase explica cómo activarla. Apagada, sin candado.
+        ModeCard({ title: 'Modo clase', sub: ctx.session.me?.isTeacher === false ? 'Para profes: se activa en la Zona de adultos' : 'Para proyectar en el aula', tone: 'teal', size: 'row', art: 'clase', href: '#/clase',
+          class: ctx.session.me?.isTeacher === false ? 'pq-where__profe-off' : null, locked: !allowed, lockText: 'Desactivado', onLocked: locked })),
       allowed ? null : h('div.pq-where__blocked', { role: 'note' },
         icon('adultos', { size: 28 }),
         h('p', 'El control parental tiene desactivado el juego online. Puedes crear y probar tus paquetes, pero no usarlos en salas hasta que un adulto lo active.'),

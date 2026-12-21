@@ -446,3 +446,8 @@
 .high-contrast .adultos-cols__track, .high-contrast .adultos-hbars__track { background: rgba(255, 255, 255, .2); }
 .adultos-step .adultos-callout--warn { padding: .6rem .8rem; }
 .adultos-step .adultos-callout--warn p { font-size: var(--fs-xs); line-height: 1.4; }
+
+/* Cuenta de profe (Juego online) */
+.adultos-teacher__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); align-items: start; }
+@media (min-width: 60rem) { .adultos-teacher__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); } }
+.adultos-teacher__main { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }

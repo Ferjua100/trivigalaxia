@@ -61,6 +61,7 @@ export function checkUsername(input) {
  * @property {'all'|'private-only'|'off'} onlinePermission
  * @property {boolean} hasAdultPin
  * @property {number} breakMinutes
+ * @property {boolean} isTeacher      cuenta de profe: puede crear clases (se cambia solo en la zona de adultos)
  * @property {number} loginStreak
  * @property {number} bestLoginStreak
  * @property {string|null} lastLoginDay
@@ -72,7 +73,7 @@ export function checkUsername(input) {
 const USER_COLUMNS = `id, username, username_norm, grade, coins, gems, xp, trophies, best_trophies,
   equipped_avatar, equipped_frame, equipped_theme, equipped_title, settings, flags, online_permission,
   adult_pin_hash IS NOT NULL AS has_adult_pin, break_minutes, login_streak, best_login_streak, last_login_day,
-  streak_shield_month, created_at, last_seen_at`;
+  streak_shield_month, is_teacher, created_at, last_seen_at`;
 
 function sanitizeSettings(stored) {
   const settings = defaultSettings();
@@ -106,6 +107,7 @@ function toUser(row) {
     onlinePermission: row.online_permission,
     hasAdultPin: Boolean(row.has_adult_pin),
     breakMinutes: row.break_minutes,
+    isTeacher: Boolean(row.is_teacher),
     loginStreak: row.login_streak,
     bestLoginStreak: row.best_login_streak,
     lastLoginDay: row.last_login_day,
@@ -138,6 +140,7 @@ export default function createUsersService(ctx) {
     setAdultPin: db.prepare('UPDATE users SET adult_pin_hash = ?, updated_at = ? WHERE id = ?'),
     setOnlinePermission: db.prepare('UPDATE users SET online_permission = ?, updated_at = ? WHERE id = ?'),
     setBreakMinutes: db.prepare('UPDATE users SET break_minutes = ?, updated_at = ? WHERE id = ?'),
+    setTeacher: db.prepare('UPDATE users SET is_teacher = ?, updated_at = ? WHERE id = ?'),
     setLoginDay: db.prepare(`UPDATE users SET login_streak = ?, best_login_streak = MAX(best_login_streak, ?), last_login_day = ?,
       streak_shield_month = ?, last_seen_at = ? WHERE id = ?`),
     remove: db.prepare('DELETE FROM users WHERE id = ?'),
@@ -280,6 +283,16 @@ export default function createUsersService(ctx) {
   }
 
   /**
+   * Cuenta de profe (SPEC §10, decisión del dueño): puede crear salas del modo clase. Solo la llama la zona
+   * de adultos (services/adults.js) con una sesión de adulto; nada accesible al niño la cambia.
+   */
+  function setTeacher(userId, enabled) {
+    if (typeof enabled !== 'boolean') throw errors.validation('«cuenta de profe» tiene que ser sí o no.', { field: 'enabled' });
+    if (!sql.setTeacher.run(enabled ? 1 : 0, ctx.now(), userId).changes) throw errors.notFound('No encontramos a ese jugador.');
+    return enabled;
+  }
+
+  /**
    * Registra que el usuario ha entrado hoy. La primera vez de cada día de juego recalcula la racha
    * (con el protector mensual), repone cosméticos gratuitos y emite 'login_day' { streak }.
    * Lo llama el middleware de autenticación en cada petición; es barata si el día no ha cambiado.
@@ -363,6 +376,7 @@ export default function createUsersService(ctx) {
       flags: user.flags,
       permissions: { online: user.onlinePermission, hasAdultPin: user.hasAdultPin, breakMinutes: user.breakMinutes },
       isAdmin: isAdmin(user),
+      isTeacher: user.isTeacher,
       createdAt: toIso(user.createdAt),
     };
   }
@@ -378,6 +392,7 @@ export default function createUsersService(ctx) {
     setFlag,
     setOnlinePermission,
     setBreakMinutes,
+    setTeacher,
     registerLoginDay,
     toNewDay,
     getWallet,

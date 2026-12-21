@@ -179,12 +179,13 @@ apartado D. El resumen trae `summary.stars` y `summary.adventure` (`passed`, `ne
 
 ### J. Online (§19, §20)
 
-1. `GET /api/online`: permisos (`canQuick`, `canRooms`), trofeos y liga, opciones para configurar
-   una sala y los planetas y paquetes propios que puede usar.
+1. `GET /api/online`: permisos (`canQuick`, `canRooms`, `canClass`), trofeos y liga, opciones para configurar
+   una sala y los planetas y paquetes propios que puede usar (`classPacks`: los del modo clase, solo cuenta de profe).
 2. **Batalla rápida**: WS `queue_join` → `queue` (`waiting`) → `queue` (`matched`) → instantáneas `room`.
 3. **Sala privada**: WS `room_create` `{ mode: "private", config }` → compartir `room.code` o
    `invite_send` a un amigo conectado → los demás `room_join` + `room_ready` → `room_start`.
-4. **Modo clase** (profesor): WS `room_create` `{ mode: "class", config }`; los alumnos entran con
+4. **Modo clase** (profesor, **solo con cuenta de profe**: `user.isTeacher`, se activa en la zona de adultos con
+   `PATCH /api/adults/teacher`; si no, `403 teacher_required`): WS `room_create` `{ mode: "class", config }`; los alumnos entran con
    el código, con cuenta o como **invitados** (`GET /api/online/rooms/:code` para validar el código
    sin sesión, WebSocket a `/ws?guest=1`, `room_join` con `code` y `name`). Al terminar,
    `you.reportId` → `GET /api/class-reports/:id` (y `/csv`).
@@ -205,7 +206,7 @@ No sirven para los modos individuales.
 `POST /api/adults/unlock`. Con `pinMode: "account"`: sin PIN, `POST /api/adults/gate` → `POST /api/adults/gate/answer` →
 `POST /api/adults/pin`; con PIN, `POST /api/adults/unlock`. Todos los caminos devuelven `adultToken`
 (10 minutos; guárdalo **solo en memoria**) que se envía en la cabecera `X-Adult-Token` a
-`overview`, `settings`, `learning`, `export`, `recovery-code`, `password` y `delete-account`.
+`overview`, `settings`, `teacher` (cuenta de profe), `learning`, `export`, `recovery-code`, `password` y `delete-account`.
 Cambiar `onlinePermission` se aplica al instante también a lo que el jugador tenga abierto (sale de
 la cola o de la sala y recibe un `session` nuevo por el WebSocket).
 
@@ -472,7 +473,7 @@ Sin el parámetro (o con otro valor) todo sigue igual: `401 unauthorized`. Solo 
 `GET`; el resto de `/api/me/*` exige sesión siempre.
 
 ```json
-{"user":{"id":1,"username":"Luna_7","grade":3,"coins":150,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0,"bestTrophies":0,"league":"bronce","equipped":{"avatar":"michi","frame":"basico","theme":"galaxia","title":"novato"},"streak":{"current":1,"best":1,"lastDay":"2026-12-20","shieldAvailable":true},"stars":0,"ownedPacks":["mates","lengua","naturaleza","cultura"],"powerups":{"fifty":2,"freeze":2,"double":0,"shield":1,"skip":0},"settings":{"sound":true,"music":true,"sfxVolume":80,"musicVolume":50,"voice":false,"reduceMotion":false,"dyslexiaFont":false,"highContrast":false,"largeText":false,"difficulty":"auto","lastMode":null,"lastPacks":[]},"flags":{},"permissions":{"online":"all","hasAdultPin":false,"breakMinutes":45},"isAdmin":false,"createdAt":"2026-12-20T17:27:34.245Z"},
+{"user":{"id":1,"username":"Luna_7","grade":3,"coins":150,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0,"bestTrophies":0,"league":"bronce","equipped":{"avatar":"michi","frame":"basico","theme":"galaxia","title":"novato"},"streak":{"current":1,"best":1,"lastDay":"2026-12-20","shieldAvailable":true},"stars":0,"ownedPacks":["mates","lengua","naturaleza","cultura"],"powerups":{"fifty":2,"freeze":2,"double":0,"shield":1,"skip":0},"settings":{"sound":true,"music":true,"sfxVolume":80,"musicVolume":50,"voice":false,"reduceMotion":false,"dyslexiaFont":false,"highContrast":false,"largeText":false,"difficulty":"auto","lastMode":null,"lastPacks":[]},"flags":{},"permissions":{"online":"all","hasAdultPin":false,"breakMinutes":45},"isAdmin":false,"isTeacher":false,"createdAt":"2026-12-20T17:27:34.245Z"},
  "notices":{"achievements":0,"dailyReward":true,"wheel":true,"friendRequests":0,"missions":0,"soloGame":null,"dailyChallenge":true,"review":0,"chests":0},
  "newDay":null,
  "day":"2026-12-20","week":"2026-W51","nextDayInMs":19945722,"serverTime":"2026-12-20T17:27:34.278Z"}
@@ -495,6 +496,7 @@ Sin el parámetro (o con otro valor) todo sigue igual: `401 unauthorized`. Solo 
 | `flags` | marcas de «ya visto» (ver `POST /api/me/flags`) |
 | `permissions` | control parental: `online` (`all` / `private-only` / `off`), `hasAdultPin`, `breakMinutes` (aviso de descanso; 0 = desactivado) |
 | `isAdmin` | puede ver la zona de administración |
+| `isTeacher` | **cuenta de profe** (decisión del dueño, SPEC §5 y §10): solo ella crea clases del modo clase y en ellas puede elegir cualquier planeta del juego. Se activa y desactiva **solo** en la zona de adultos (`PATCH /api/adults/teacher`, §17.2); `PATCH /api/me/settings` no la cambia (`{"isTeacher":true}` → `400 validation` «El ajuste «isTeacher» no existe.», como cualquier ajuste que no existe). Cuentas nuevas: `false` |
 | `createdAt` | fecha de alta |
 
 `notices`: avisos/contadores para los globos de la pantalla principal. Vienen **siempre las nueve
@@ -2668,7 +2670,8 @@ se reinicia hay que volver a escribir el PIN. **El cliente debe guardarlo solo e
 `"expired"` (pasaron los 10 minutos).
 
 El permiso online, los minutos de descanso y si hay PIN llegan también en `GET /api/me` →
-`user.permissions`: `{"online":"private-only","hasAdultPin":true,"breakMinutes":30}`. `hasAdultPin` dice
+`user.permissions`: `{"online":"private-only","hasAdultPin":true,"breakMinutes":30}`; la cuenta de profe, en
+`user.isTeacher`. `hasAdultPin` dice
 si **la cuenta** tiene PIN propio; en modo maestro ese PIN no se usa: para pintar la entrada, mira
 `GET /api/adults/status` (`pinMode`, `hasPin`).
 
@@ -2827,10 +2830,11 @@ Cierra la sesión de adulto (botón «Salir»). Cabecera `X-Adult-Token`. Siempr
 Todo lo necesario para pintar la pantalla principal de la zona.
 
 ```json
-{"account":{"username":"ProfeLuna","grade":3,"createdAt":"2026-12-21T14:07:08.249Z"},"settings":{"onlinePermission":"all","breakMinutes":45},"options":{"onlinePermissions":[{"id":"all","name":"Todo permitido","description":"Puede jugar batallas rápidas contra otros jugadores y entrar en salas con código."},{"id":"private-only","name":"Solo salas con código","description":"Solo puede jugar con quien le dé un código de sala (familia, amigos, clase)."},{"id":"off","name":"Sin juego online","description":"Solo puede jugar a los modos individuales y no recibe solicitudes de amistad nuevas."}],"breakMinutes":{"off":0,"min":15,"max":120}},"session":{"pinMode":"master","hasPin":true,"pinLockedUntil":null,"pinLockScope":null,"pinResetAt":null,"unlocked":true,"expiresAt":"2026-12-21T14:17:08.276Z","expiresInSeconds":600}}
+{"account":{"username":"ProfeLuna","grade":3,"createdAt":"2026-12-21T14:07:08.249Z"},"settings":{"onlinePermission":"all","breakMinutes":45},"teacher":{"enabled":false},"options":{"onlinePermissions":[{"id":"all","name":"Todo permitido","description":"Puede jugar batallas rápidas contra otros jugadores y entrar en salas con código."},{"id":"private-only","name":"Solo salas con código","description":"Solo puede jugar con quien le dé un código de sala (familia, amigos, clase)."},{"id":"off","name":"Sin juego online","description":"Solo puede jugar a los modos individuales y no recibe solicitudes de amistad nuevas."}],"breakMinutes":{"off":0,"min":15,"max":120}},"session":{"pinMode":"master","hasPin":true,"pinLockedUntil":null,"pinLockScope":null,"pinResetAt":null,"unlocked":true,"expiresAt":"2026-12-21T14:17:08.276Z","expiresInSeconds":600}}
 ```
 
-`session` es lo mismo que `GET /status` (incluido `pinMode`).
+`session` es lo mismo que `GET /status` (incluido `pinMode`). `teacher.enabled`: si es cuenta de profe
+(ver `PATCH /api/adults/teacher`).
 
 #### `PATCH /api/adults/settings`
 
@@ -2874,6 +2878,36 @@ Errores (reales):
 
 `breakMinutes`, en cambio, solo se guarda (no se avisa por WebSocket): vale a partir de entonces y el
 cliente lo ve en `user.permissions` al volver a pedir `GET /api/me`.
+
+#### `PATCH /api/adults/teacher`
+
+**Cuenta de profe** (decisión del dueño, SPEC §5 y §10). Solo una cuenta de profe puede crear clases del modo
+clase (§20.2.8), y en sus clases puede elegir **cualquier planeta del juego** (los 22, aunque esta cuenta no los
+tenga) además de sus paquetes propios. Los alumnos no la necesitan (entran con el código) y no ganan esos
+planetas por jugar. Es el **único** sitio donde se cambia: exige sesión de jugador y sesión de adulto
+(`X-Adult-Token`); `PATCH /api/me/settings` y `POST /api/me/flags` no la tocan.
+
+Cuerpo: `{ "enabled": true }` (booleano, obligatorio). Respuesta:
+
+```json
+{"teacher":{"enabled":true}}
+```
+
+Vale desde ese momento: `GET /api/me` → `user.isTeacher`, `GET /api/online` → `isTeacher`, `canClass` y
+`classPacks`, y todas las conexiones WebSocket del jugador reciben un `session` nuevo con `canClass` (§20.2.2).
+Al desactivarla no se puede crear, configurar, empezar ni repetir (`room_again`) una clase (`403 teacher_required`),
+pero **los informes de clase ya guardados se conservan** (`/api/class-reports`, §20.2.15). Una clase que ya estaba
+en marcha sigue hasta el final.
+
+Errores (reales):
+
+```json
+{"error":{"code":"validation","message":"Falta el dato «cuenta de profe».","details":{"field":"enabled"}}}
+{"error":{"code":"validation","message":"«cuenta de profe» debe ser verdadero o falso.","details":{"field":"enabled"}}}
+{"error":{"code":"adult_required","message":"Esta parte es solo para personas adultas. Hay que escribir el PIN.","details":{"reason":"missing"}}}
+```
+
+y `401 unauthorized` sin sesión de jugador.
 
 #### `POST /api/adults/pin/change`
 
@@ -2944,11 +2978,12 @@ guarda con un `Blob`.
 Ejemplo real recortado a una fila por tabla:
 
 ```json
-{"format":"trivigalaxia-export","version":1,"exportedAt":"2026-12-20T16:51:30.312Z","user":{"id":1,"username":"ProfeLuna","username_norm":"profeluna","grade":4,"coins":150,"gems":5,"xp":0,"trophies":0,"best_trophies":0,"equipped_avatar":"lumi","equipped_frame":"basico","equipped_theme":"galaxia","equipped_title":"novato","settings":{},"flags":{},"online_permission":"private-only","break_minutes":30,"login_streak":1,"best_login_streak":1,"last_login_day":"2026-12-20","streak_shield_month":null,"created_at":"2026-12-20T16:51:29.793Z","updated_at":"2026-12-20T16:51:30.307Z","last_seen_at":"2026-12-20T16:51:29.796Z"},"tables":{"custom_packs":[{"id":1,"user_id":1,"name":"Los ríos de mi pueblo","description":"Repaso de los ríos de España.","emoji":"🌊","color":"#2E86DE","created_at":"2026-12-20T16:51:29.816Z","updated_at":"2026-12-20T16:51:29.860Z","colors":["#2E86DE","#0B3D91","#F9CA24"],"style":"continents"}],"owned_items":[{"user_id":1,"kind":"avatar","item_id":"bolt","source":"free","acquired_at":"2026-12-20T16:51:29.794Z"}],"owned_packs":[{"user_id":1,"pack_id":"cultura","source":"free","acquired_at":"2026-12-20T16:51:29.794Z"}],"powerups":[{"user_id":1,"powerup_id":"fifty","qty":2}],"sessions":[{"user_id":1,"created_at":"2026-12-20T16:51:29.795Z","last_used_at":"2026-12-20T16:51:29.795Z","expires_at":"2027-01-19T16:51:29.795Z"}],"wallet_log":[{"id":1,"user_id":1,"currency":"coins","delta":150,"balance_after":150,"reason":"welcome","created_at":"2026-12-20T16:51:29.793Z"}],"custom_questions":[{"id":1,"pack_id":1,"position":1,"d":1,"t":"multiple","q":"¿Qué río pasa por la ciudad de Zaragoza?","o":["Ebro","Tajo","Duero","Miño"],"a":"0","x":"El Ebro cruza Zaragoza de camino al Mediterráneo.","created_at":"2026-12-20T16:51:29.828Z","updated_at":"2026-12-20T16:51:29.840Z"}]}}
+{"format":"trivigalaxia-export","version":1,"exportedAt":"2026-12-20T16:51:30.312Z","user":{"id":1,"username":"ProfeLuna","username_norm":"profeluna","grade":4,"coins":150,"gems":5,"xp":0,"trophies":0,"best_trophies":0,"equipped_avatar":"lumi","equipped_frame":"basico","equipped_theme":"galaxia","equipped_title":"novato","settings":{},"flags":{},"online_permission":"private-only","break_minutes":30,"login_streak":1,"best_login_streak":1,"last_login_day":"2026-12-20","streak_shield_month":null,"is_teacher":0,"created_at":"2026-12-20T16:51:29.793Z","updated_at":"2026-12-20T16:51:30.307Z","last_seen_at":"2026-12-20T16:51:29.796Z"},"tables":{"custom_packs":[{"id":1,"user_id":1,"name":"Los ríos de mi pueblo","description":"Repaso de los ríos de España.","emoji":"🌊","color":"#2E86DE","created_at":"2026-12-20T16:51:29.816Z","updated_at":"2026-12-20T16:51:29.860Z","colors":["#2E86DE","#0B3D91","#F9CA24"],"style":"continents"}],"owned_items":[{"user_id":1,"kind":"avatar","item_id":"bolt","source":"free","acquired_at":"2026-12-20T16:51:29.794Z"}],"owned_packs":[{"user_id":1,"pack_id":"cultura","source":"free","acquired_at":"2026-12-20T16:51:29.794Z"}],"powerups":[{"user_id":1,"powerup_id":"fifty","qty":2}],"sessions":[{"user_id":1,"created_at":"2026-12-20T16:51:29.795Z","last_used_at":"2026-12-20T16:51:29.795Z","expires_at":"2027-01-19T16:51:29.795Z"}],"wallet_log":[{"id":1,"user_id":1,"currency":"coins","delta":150,"balance_after":150,"reason":"welcome","created_at":"2026-12-20T16:51:29.793Z"}],"custom_questions":[{"id":1,"pack_id":1,"position":1,"d":1,"t":"multiple","q":"¿Qué río pasa por la ciudad de Zaragoza?","o":["Ebro","Tajo","Duero","Miño"],"a":"0","x":"El Ebro cruza Zaragoza de camino al Mediterráneo.","created_at":"2026-12-20T16:51:29.828Z","updated_at":"2026-12-20T16:51:29.840Z"}]}}
 ```
 
 - `user`: la fila de la cuenta. `tables`: una clave por cada tabla con datos del jugador (las vacías no salen).
 - Los nombres de campo son los de la base de datos (`snake_case`), las fechas van en ISO y los campos JSON ya vienen como objetos.
+- `user.is_teacher`: `1` si es cuenta de profe, `0` si no (`PATCH /api/adults/teacher`).
 - **Nunca** incluye contraseñas, PIN, códigos ni identificadores de sesión (ni siquiera cifrados).
 - `friend_blocks` trae solo a quién ha rechazado o bloqueado el jugador, nunca quién le ha rechazado o bloqueado a él.
 
@@ -3023,11 +3058,11 @@ con ejemplos, está junto al protocolo:
 
 | Ruta | Sesión | Para qué | Detalle |
 |---|---|---|---|
-| `GET /api/online` | sí | pantalla Online: permisos (`canQuick`, `canRooms`), trofeos y liga, sala a medias, opciones de configuración, planetas y paquetes propios que se pueden usar | §20.2.14 |
+| `GET /api/online` | sí | pantalla Online: permisos (`canQuick`, `canRooms`, `canClass`), si es cuenta de profe (`isTeacher`), trofeos y liga, sala a medias, opciones de configuración, planetas y paquetes propios que se pueden usar (`packs`; en clase, `classPacks`) | §20.2.14 |
 | `GET /api/online/rooms/:code` | **no** (limitado por IP) | comprobar un código de sala antes de entrar (lo usan los invitados del modo clase) | §20.2.14 |
 | `GET /api/online/history` | sí | últimas partidas online del jugador | §20.2.14 |
 | `GET /api/online/presence` | sí | estado (`offline` / `online` / `playing`) de los amigos, sin WebSocket | §20.2.14 |
-| `GET /api/class-reports` | sí | informes de las clases que ha dirigido este jugador | §20.2.15 |
+| `GET /api/class-reports` | sí | informes de las clases que ha dirigido este jugador (también si ya no es cuenta de profe) | §20.2.15 |
 | `GET /api/class-reports/:id` | sí (solo su autor) | un informe completo, por alumno y por pregunta | §20.2.15 |
 | `GET /api/class-reports/:id/csv` | sí (solo su autor) | el mismo informe como archivo CSV | §20.2.15 |
 | `DELETE /api/class-reports/:id` | sí (solo su autor) | borrar un informe | §20.2.15 |
@@ -3154,7 +3189,7 @@ Nada más abrir la conexión (tras `hello`) pide tu estado:
 
 ```json
 {"t":"session_get"}
-{"t":"session","now":1797786315145,"onlinePermission":"all","canQuick":true,"canRooms":true,"room":null,"queue":null,"invites":[]}
+{"t":"session","now":1797786315145,"onlinePermission":"all","canQuick":true,"canRooms":true,"canClass":false,"room":null,"queue":null,"invites":[]}
 ```
 
 | Campo | Significado |
@@ -3163,6 +3198,7 @@ Nada más abrir la conexión (tras `hello`) pide tu estado:
 | `onlinePermission` | `"all"`, `"private-only"`, `"off"` (control parental) o `null` si eres invitado |
 | `canQuick` | puede entrar en la cola de Batalla rápida (solo con permiso `all`) |
 | `canRooms` | puede crear salas o unirse con código (todo menos `off`; los invitados, solo al modo clase) |
+| `canClass` | puede **crear y dirigir clases** del modo clase: cuenta de profe (`user.isTeacher`) y permiso distinto de `off`. `false` para invitados. Cambia en caliente: al activar o desactivar la cuenta de profe en la zona de adultos llega un `session` nuevo. Para **entrar** en una clase como alumno no hace falta |
 | `room` | `null` o `{ code, mode, phase, role, here }`: la sala donde tienes asiento. `role` = `"player"` o `"host"` (profesor). `here: true` si **esta** conexión es la que juega; `false` si el asiento lo lleva otra pestaña (envía `room_resume` para traértelo) |
 | `queue` | `null` o el estado de la cola (`{ status: "waiting", since, fillAt, waiting }`) |
 | `invites` | invitaciones pendientes (mismo objeto que en el mensaje `invite`) |
@@ -3172,7 +3208,7 @@ una sala, cola o invitaciones). Si tenías un asiento sin conexión (se cayó la
 **recupera él solo** y recibes `session` (con `here: true`) y a continuación la instantánea `room`:
 
 ```json
-{"t":"session","now":1797786328193,"onlinePermission":"all","canQuick":true,"canRooms":true,"room":{"code":"P8EKK","mode":"private","phase":"question","role":"player","here":true},"queue":null,"invites":[]}
+{"t":"session","now":1797786328193,"onlinePermission":"all","canQuick":true,"canRooms":true,"canClass":false,"room":{"code":"P8EKK","mode":"private","phase":"question","role":"player","here":true},"queue":null,"invites":[]}
 ```
 
 Una conexión sin nada pendiente solo recibe `hello`.
@@ -3482,7 +3518,7 @@ de espera con `room_config` (solo el anfitrión; mismas claves, también parcial
 
 | Clave de `config` | Valores | Por defecto | Notas |
 |---|---|---|---|
-| `packIds` | 1-30 ids, sin repetir | los planetas gratuitos | planetas que **tiene el anfitrión** (`locked` si no) y sus paquetes propios jugables (`"custom:<id>"`, §16); `GET /api/online` da la lista |
+| `packIds` | 1-60 ids, sin repetir | los planetas gratuitos | sala privada: planetas que **tiene el anfitrión** (`locked` si no; también si es cuenta de profe) y sus paquetes propios jugables (`"custom:<id>"`, §16); `GET /api/online` → `packs` da la lista. **Modo clase** (cuenta de profe): **cualquier planeta del juego** aunque no lo tenga, más sus paquetes propios; la lista es `classPacks` |
 | `difficulty` | `1`, `2`, `3`, `"auto"` | `"auto"` (clase: `2`) | `auto` = según el curso medio de los jugadores |
 | `questionCount` | `ROOM.questionCounts` (5, 7, 10, 15, 20) | 10 | |
 | `seconds` | `ROOM.secondsOptions` (10, 15, 20, 25, 30) | 20 | segundos por pregunta |
@@ -3574,7 +3610,23 @@ De `invite_reply`: `invite_expired` (410) y los mismos de `room_join`.
 
 #### 20.2.8 Modo clase
 
-El profesor (una cuenta con permiso distinto de `off`) crea la sala y **no juega**: no aparece en
+**Solo para profes** (decisión del dueño, SPEC §5): el profesor necesita una **cuenta de profe**
+(`user.isTeacher`, se activa en la zona de adultos con `PATCH /api/adults/teacher`, §17.2) y permiso distinto de
+`off`. Cualquier otra cuenta recibe `teacher_required` (403) al crear una clase; y si la cuenta deja de ser de
+profe, también al configurarla (`room_config`), empezarla (`room_start`) o pedir otra ronda (`room_again`). Los
+informes ya guardados se conservan. Los **alumnos** no necesitan nada: entran con el código.
+
+```json
+{"t":"error","code":"teacher_required","message":"El modo clase es para profes. Se activa en la Zona de adultos.","re":"room_create"}
+```
+
+En `config.packIds` el profe puede poner **cualquier planeta del juego** (los 22, aunque su cuenta no los tenga;
+`GET /api/online` → `classPacks`, con `owned` para saber cuáles son suyos) y sus paquetes propios. Los alumnos
+los juegan en la clase pero **no los ganan**: jugar una clase no da planetas a nadie (ni al profe); los premios de
+clase (monedas y XP pequeños, §20.2.5) no cambian. En sala privada y en Batalla rápida todo sigue igual (planetas
+propios).
+
+El profesor crea la sala y **no juega**: no aparece en
 `players` y recibe la misma instantánea `room` con `you.role: "host"`.
 
 ```json
@@ -3823,9 +3875,10 @@ Formato de §20.1. `message` está en español para niños: se puede mostrar tal
 | `emotes_off` | la sala no admite emotes |
 | `online_off` | control parental: juego online desactivado |
 | `online_private_only` | control parental: solo salas con código, no la cola |
+| `teacher_required` | (403) crear una clase sin cuenta de profe; o configurar, empezar u otra ronda (`room_again`) de una clase cuando la cuenta ha dejado de ser de profe. Mensaje: «El modo clase es para profes. Se activa en la Zona de adultos.» |
 | `not_friends`, `friend_offline`, `friend_unavailable` | invitaciones |
 | `invite_expired` | la invitación caducó, no existe o no es tuya |
-| `locked` | `packIds` incluye un planeta que el anfitrión no tiene |
+| `locked` | `packIds` incluye un planeta que el anfitrión no tiene (salas privadas; en clase, la cuenta de profe puede usar todos) |
 | `not_found` | `room_kick`/`room_host`/`invite_send` a alguien que no está |
 | `validation` | campo que falta o no válido (`details.field`) |
 | `rate_limited` | demasiadas salas (10/min), códigos (20/min por jugador o invitado, y 60 códigos **inexistentes** por minuto e IP; pasado ese cupo, ningún `room_join` desde esa IP vale durante el minuto), colas (20/min), invitaciones (12/min) o emotes (5/10 s). `details.retryAfterSeconds` |
@@ -3841,6 +3894,8 @@ Formato de §20.1. `message` está en español para niños: se puede mostrar tal
   "onlinePermission": "all",
   "canQuick": true,
   "canRooms": true,
+  "isTeacher": false,
+  "canClass": false,
   "trophies": {
     "trophies": 0,
     "bestTrophies": 0,
@@ -3871,13 +3926,21 @@ Formato de §20.1. `message` está en español para niños: se puede mostrar tal
     {"id":"naturaleza","name":"Planeta Vivaria","subject":"Ciencias de la naturaleza","emoji":"🌿","colors":["#80ED99","#38A169","#56CFE1"],"style":"continents","custom":false},
     {"id":"cultura","name":"Planeta Curiosix","subject":"Cultura general","emoji":"💡","colors":["#FFD166","#FF9F1C","#EF476F"],"style":"spots","custom":false}
   ],
-  "customPacks": []
+  "customPacks": [],
+  "classPacks": []
 }
 ```
 
 `available` es `false` si el módulo de tiempo real no está cargado. `room` e `inQueue` reflejan el
 estado actual (igual que `session`). `packs` y `customPacks` son lo que este jugador puede elegir
-como anfitrión. `trophies.progress` va de 0 a 1 hacia la siguiente liga (`nextLeague.missing` =
+como anfitrión de una sala privada. `isTeacher`: cuenta de profe (§17.2). `canClass`: puede crear clases
+(`isTeacher` y permiso distinto de `off`). `classPacks`: con cuenta de profe, **todos** los planetas del juego
+para el modo clase, cada uno con `owned` (si esta cuenta lo tiene; da igual para la clase); sin ella, `[]`:
+
+```json
+"classPacks": [{"id":"mates","name":"Planeta Númerix","subject":"Matemáticas","emoji":"🔢","colors":["#4CC9F0","#4361EE","#B5E48C"],"style":"rings","custom":false,"owned":true},{"id":"animales","name":"Planeta Fauna","subject":"Mundo animal","emoji":"🦁","colors":["#FFB86B","#E07A1F","#7CF5C4"],"style":"spots","custom":false,"owned":false}]
+```
+ `trophies.progress` va de 0 a 1 hacia la siguiente liga (`nextLeague.missing` =
 trofeos que faltan; `nextLeague: null` en la liga más alta).
 
 **`GET /api/online/rooms/:code`** (sin sesión; para la pantalla «unirse» antes de conectar).
@@ -3911,7 +3974,8 @@ el informe del profesor (§20.2.15), que se borra con él.
 
 #### 20.2.15 REST: informes del modo clase (`/api/class-reports`)
 
-Solo para su autor (el profesor que creó la sala); cualquier otro recibe 404. Sin sesión, 401.
+Solo para su autor (el profesor que creó la sala); cualquier otro recibe 404. Sin sesión, 401. Si la
+cuenta deja de ser de profe (§17.2), sus informes se conservan y los sigue viendo.
 Se guardan los 200 últimos de cada profesor. Es el **único** sitio donde se guardan los nombres de
 los invitados: el historial de partidas (`online_matches`) los guarda como «Invitado». Borrar un
 informe (o la cuenta del profesor) borra esos nombres; al borrar la cuenta también desaparece el

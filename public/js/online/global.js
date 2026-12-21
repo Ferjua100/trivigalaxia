@@ -122,6 +122,12 @@ function onPermission({ to }) {
   if (to === 'off') { waiting.clear(); closeCard('off'); }
 }
 
+// Cuenta de profe activada o desactivada en la Zona de adultos (quizá en otra pestaña): /api/me al día, sin aviso
+// (la propia zona de adultos ya confirma el cambio).
+function onTeacher() {
+  if (session.authed) session.refresh();
+}
+
 function onNotAllowed() {
   toast(PERMISSION_TEXT[rc.session?.onlinePermission] ?? PERMISSION_TEXT.off, { type: 'info', icon: 'adultos', id: 'online-permiso', duration: 7000 });
 }
@@ -136,6 +142,7 @@ export function initOnlineGlobal() {
   }, { immediate: true });
   rc.on('invite', onInvite);
   rc.on('permission', onPermission);
+  rc.on('teacher', onTeacher);
   rc.on('room_left', (m) => { if (m.reason === 'not_allowed') onNotAllowed(); });
   rc.on('queue', (m) => { if (m.status === 'left' && m.reason === 'not_allowed') onNotAllowed(); });
   rc.on('room', (snap) => { if (card && snap?.room && PLAYING.includes(snap.room.phase) && busyPlaying()) { const c = card; waiting.set(c.id, rc.invites.find((i) => i.id === c.id) ?? { id: c.id, expiresAt: 0 }); closeCard('busy'); } });

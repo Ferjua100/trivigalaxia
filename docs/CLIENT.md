@@ -445,7 +445,7 @@ Otras reglas del router:
 | `/inicio` | `inicio.js` | hub |
 | `/jugar`, `/jugar/:mode` | `modos.js`, `preparar.js` | hub |
 | `/aventura`, `/planeta/:id` | `aventura.js`, `planeta.js` | hub; planeta entra con hiperespacio |
-| `/online`, `/clasificaciones`, `/amigos` | `online.js`, `clasificaciones.js`, `amigos.js` | hub |
+| `/online`, `/clasificaciones`, `/amigos` | `online.js`, `clasificaciones.js`, `amigos.js` | hub. En `/online` la tarjeta **Modo clase** depende de la cuenta de profe (`GET /api/online` → `isTeacher`): sin ella sale **apagada y sin candado** (clase `.online-mode--profe-off`, «Para profes: se activa en la Zona de adultos»; no debe parecer un premio) y lleva a `/clase`, que lo explica. «¿Te han dado un código?» es para todos |
 | `/tienda`, `/cofres` | `tienda.js`, `cofres.js` | hub |
 | `/coleccion`, `/logros`, `/perfil`, `/perfil/:username`, `/estadisticas` | `coleccion.js`, `logros.js`, `perfil.js`, `estadisticas.js` | hub |
 | `/ruleta`, `/recompensa-diaria`, `/misiones` | `ruleta.js`, `recompensa-diaria.js`, `misiones.js` | hub |
@@ -455,8 +455,8 @@ Otras reglas del router:
 | `/resultados` | `resultados.js` | `music: false` |
 | `/online/cola` | `cola.js` | música `'juego'` |
 | `/sala/:code` | `sala.js` | cualquiera, `music: false` |
-| `/clase`, `/clase/:code` | `clase.js` | `/clase/:code` cualquiera |
-| `/tutorial`, `/adultos` | `tutorial.js`, `adultos.js` | `/adultos`: la entrada (`adultos/entrada.js`) mira `GET /api/adults/status` → `pinMode`. Con `'master'` (PIN de adultos de la instalación, API §17) pide solo ese PIN con el `PinPad`, sin puerta, sin «crear PIN» y sin «olvidé el PIN» (en su lugar, «quien gestiona el servidor puede restablecerlo» con enlace a `/ayuda?seccion=familias`); en **Cuenta** (`adultos/cuenta.js`), «Cambiar el PIN de adultos» pide PIN actual + nuevo dos veces y avisa de que vale para todos. Si el PIN está bloqueado, la cuenta atrás explica el motivo según `pinLockScope` (o `details.scope` del 429): esta cuenta, esta conexión o pausa para todos. Con `'account'`, el flujo de siempre (puerta → crear PIN · PIN · olvidado) |
+| `/clase`, `/clase/:code` | `clase.js` | `/clase/:code` cualquiera. `/clase` (panel, `clase/panel.js`) es **solo para cuentas de profe** (`me.isTeacher`, decisión del dueño): sin ella pinta `TeacherGate` (explicación amable, «Ir a la Zona de adultos», «Tengo un código», «Volver» y, si la cuenta tuvo clases, sus informes). Con ella, «Planetas del juego» lista los 22 (`GET /api/online` → `classPacks`, sin candados, con buscador y «Elegir todos»). Si el servidor contesta `teacher_required`, el panel cambia a la explicación. La flecha de volver lleva texto («Volver», `ScreenHeader({ backText })`) porque esta pantalla no tiene menú lateral |
+| `/tutorial`, `/adultos` | `tutorial.js`, `adultos.js` | `/adultos` › **Juego online** tiene el ajuste **«Cuenta de profe»** (`adultos/control.js`, `TeacherPanel`: interruptor + explicación; `PATCH /api/adults/teacher { enabled }` y comprobación en `me.isTeacher`). Es el único sitio del cliente que la cambia. La entrada (`adultos/entrada.js`) mira `GET /api/adults/status` → `pinMode`. Con `'master'` (PIN de adultos de la instalación, API §17) pide solo ese PIN con el `PinPad`, sin puerta, sin «crear PIN» y sin «olvidé el PIN» (en su lugar, «quien gestiona el servidor puede restablecerlo» con enlace a `/ayuda?seccion=familias`); en **Cuenta** (`adultos/cuenta.js`), «Cambiar el PIN de adultos» pide PIN actual + nuevo dos veces y avisa de que vale para todos. Si el PIN está bloqueado, la cuenta atrás explica el motivo según `pinLockScope` (o `details.scope` del 429): esta cuenta, esta conexión o pausa para todos. Con `'account'`, el flujo de siempre (puerta → crear PIN · PIN · olvidado) |
 | `/codigo-secreto` | `registro-codigo.js` | con sesión; enseña el código de recuperación recién creado (tras `/registro` o `/recuperar`; sin código pendiente va a `/inicio`) |
 | `/ajustes`, `/ayuda`, `/privacidad` | `ajustes.js`, `ayuda.js`, `privacidad.js` | cualquiera |
 | `/dev/kit` | `dev-kit.js` | cualquiera |
@@ -490,7 +490,8 @@ ctx.session.devMock(true, overrides, { persist: true });   // jugador simulado (
 
 `store.me` es el `user` del servidor (`docs/API.md`, `GET /api/me`): `{ id, username, grade, coins, gems, xp, level, xpInLevel,
 xpToNext, trophies, bestTrophies, league, equipped: { avatar, frame, theme, title }, streak, stars, ownedPacks, powerups, settings,
-flags, permissions, isAdmin }`. Para reaccionar a cambios: `ctx.onCleanup(ctx.store.subscribe('me', pintar, { immediate: true }))`.
+flags, permissions, isAdmin, isTeacher }`. `isTeacher` (cuenta de profe, solo se cambia en la zona de adultos) decide si se ve el
+panel del modo clase. Para reaccionar a cambios: `ctx.onCleanup(ctx.store.subscribe('me', pintar, { immediate: true }))`.
 
 ### 4.11 `art.js` y `fallback.js`
 
@@ -763,8 +764,9 @@ Entrada con `href` (p. ej. `'#/perfil/Luna'`): el nombre pasa a ser un enlace qu
 
 ### 6.13 Composición de pantalla — `layout.js`
 
-- `ScreenHeader({ title, subtitle, icon, back: true | '/ruta' | fn | false, backLabel, actions: [nodos], center, level = 1 })`:
-  cabecera con «atrás» (`back: '/inicio'` = volver, con esa ruta de respaldo). `setTitle(t)`, `setSubtitle(t)`.
+- `ScreenHeader({ title, subtitle, icon, back: true | '/ruta' | fn | false, backLabel, backText, actions: [nodos], center, level = 1 })`:
+  cabecera con «atrás» (`back: '/inicio'` = volver, con esa ruta de respaldo). `backText: 'Volver'` pone ese texto visible junto a la
+  flecha (botón secundario pequeño; para pantallas sin menú lateral, p. ej. el panel del modo clase). `setTitle(t)`, `setSubtitle(t)`.
 - `TopBar({ name, level, xpRatio, avatar, coins, gems, onProfile, onCoins, onGems, extra })`: propiedades `coins`, `gems` (contadores);
   `setPlayer({ name, level, xpRatio, avatar })`. (La del centro del juego ya la pone `chrome`; úsala suelta en pantallas completas.)
 - `MainNav({ items: [{ id, label, icon, href, badge }], active, brand, foot, onSelect, label })`: `setActive(id)`, `setBadge(id, n)`.

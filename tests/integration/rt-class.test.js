@@ -27,7 +27,7 @@ const sum = (counts) => Object.values(counts).reduce((a, b) => a + b, 0);
 test('modo clase: invitados y alumnos con cuenta, controles del profesor e informe final', async (t) => {
   const srv = await startOnlineServer({ timings: { secondMs: 150 } });
   t.after(() => srv.close());
-  const teacher = await srv.player({ username: 'ProfeMarta' });
+  const teacher = await srv.player({ teacher: true, username: 'ProfeMarta' });
   const lobby = await classRoom(teacher, { questionCount: 5, seconds: 10, title: 'Repaso del martes' });
   const { code } = lobby.room;
   assert.deepEqual(lobby.you, { role: 'host', id: 'host', isHost: true, reportId: null });
@@ -233,7 +233,7 @@ test('modo clase: invitados y alumnos con cuenta, controles del profesor e infor
 test('modo clase: ritmo manual, equipos equilibrados, alumno que llega tarde e invitado que se reconecta', async (t) => {
   const srv = await startOnlineServer({ timings: { secondMs: 100 } });
   t.after(() => srv.close());
-  const teacher = await srv.player();
+  const teacher = await srv.player({ teacher: true });
   const lobby = await classRoom(teacher, { questionCount: 5, seconds: 10, pace: 'manual', teams: true, teamCount: 2 });
   const { code } = lobby.room;
   const guests = [];
@@ -313,7 +313,7 @@ test('modo clase: ritmo manual, equipos equilibrados, alumno que llega tarde e i
 test('modo clase: si el profesor se cae la sala se pausa; si vuelve, sigue; si no, se cierra y guarda el informe', async (t) => {
   const srv = await startOnlineServer({ timings: { secondMs: 100, classHostGraceMs: 300, reconnectGraceMs: 2000 } });
   t.after(() => srv.close());
-  const teacher = await srv.player();
+  const teacher = await srv.player({ teacher: true });
   const { room } = await classRoom(teacher, { questionCount: 5, seconds: 10 });
   const [ada, blas] = [await joinGuest(srv, room.code, 'Ada'), await joinGuest(srv, room.code, 'Blas')];
   teacher.ws.send({ t: 'room_start' });
@@ -363,7 +363,7 @@ test('modo clase: si el profesor se cae la sala se pausa; si vuelve, sigue; si n
 test('modo clase: si el profesor se va o no vuelve antes de empezar, la sala se cierra para todos', async (t) => {
   const srv = await startOnlineServer({ timings: { classHostGraceMs: 150 } });
   t.after(() => srv.close());
-  const teacher = await srv.player();
+  const teacher = await srv.player({ teacher: true });
   const first = await classRoom(teacher);
   const ada = await joinGuest(srv, first.room.code, 'Ada');
   teacher.ws.send({ t: 'room_leave' });
@@ -385,7 +385,7 @@ test('modo clase: si el profesor se va o no vuelve antes de empezar, la sala se 
 test('modo clase: caben 40 alumnos y ni uno más; expulsar a un alumno', async (t) => {
   const srv = await startOnlineServer();
   t.after(() => srv.close());
-  const teacher = await srv.player();
+  const teacher = await srv.player({ teacher: true });
   const { room } = await classRoom(teacher, { questionCount: 5, seconds: 10 });
   const max = ONLINE_MODES.class.maxPlayers;
   const guests = await Promise.all(Array.from({ length: max }, () => srv.guest()));
@@ -422,7 +422,7 @@ test('modo clase: caben 40 alumnos y ni uno más; expulsar a un alumno', async (
 test('modo clase: al sacar a un alumno en plena partida, sus respuestas salen también del informe', async (t) => {
   const srv = await startOnlineServer({ timings: { secondMs: 150 } });
   t.after(() => srv.close());
-  const teacher = await srv.player({ username: 'ProfeLola' });
+  const teacher = await srv.player({ teacher: true, username: 'ProfeLola' });
   const { room } = await classRoom(teacher, { questionCount: 5, seconds: 10 });
   const ana = await joinGuest(srv, room.code, 'Ana');
   const bea = await joinGuest(srv, room.code, 'Bea');

@@ -634,8 +634,14 @@ export function createJourney(env) {
     return final;
   }
 
-  /** Modo clase: el profesor no juega; entran dos invitados y un alumno con cuenta; informe y CSV. */
+  /**
+   * Modo clase: el profesor no juega; entran dos invitados y un alumno con cuenta; informe y CSV.
+   * `teacher` tiene que ser ya cuenta de profe (se activa en la zona de adultos: ver adults()).
+   */
   async function classRoom(teacher, student, { packIds } = {}) {
+    assert.equal(expectOk(await teacher.client.get('/api/online')).canClass, true, 'solo una cuenta de profe crea clases');
+    student.ws.send({ t: 'room_create', mode: 'class', config: {} });
+    await wsError(student.ws, 'teacher_required');
     const config = { questionCount: 5, seconds: 10, difficulty: 1, pace: 'auto', title: 'Repaso del viaje', ...(packIds ? { packIds } : {}) };
     teacher.ws.drain();
     teacher.ws.send({ t: 'room_create', mode: 'class', config });
@@ -751,6 +757,19 @@ export function createJourney(env) {
 
     const overview = keep('adults:overview', expectOk(await player.client.get('/api/adults/overview', { headers })));
     assert.equal(overview.settings.onlinePermission, 'all');
+    assert.deepEqual(overview.teacher, { enabled: false });
+
+    // cuenta de profe: solo desde la zona de adultos (el niño no puede activarla desde sus ajustes)
+    expectError(await player.client.patch('/api/me/settings', { isTeacher: true }), 400, 'validation');
+    expectError(await player.client.patch('/api/adults/teacher', { enabled: true }), 403, 'adult_required');
+    assert.equal((await me(player)).user.isTeacher, false);
+    const teacher = keep('adults:teacher', expectOk(await player.client.patch('/api/adults/teacher', { enabled: true }, { headers })));
+    assert.deepEqual(teacher, { teacher: { enabled: true } });
+    assert.equal((await me(player)).user.isTeacher, true);
+    if (player.ws) assert.equal((await player.ws.waitFor('session', { timeout: WS_TIMEOUT })).canClass, true, 'el WebSocket se entera al momento');
+    const asTeacher = expectOk(await player.client.get('/api/online'));
+    assert.deepEqual([asTeacher.isTeacher, asTeacher.canClass], [true, true]);
+    assert.equal(asTeacher.classPacks.length, expectOk(await player.client.get('/api/packs')).packs.length, 'en clase, todos los planetas del juego');
     const learning = keep('adults:learning', expectOk(await player.client.get('/api/adults/learning', { headers })));
     assert.deepEqual([learning.source, learning.username], ['stats', player.username], 'el resumen de aprendizaje usa el servicio de estadísticas');
     assert.ok(learning.totals.games > 0 && learning.byPack.length > 0);
@@ -862,10 +881,10 @@ export async function runFullJourney(env) {
   await step('clasificaciones', () => journey.leaderboards(ana, beto));
   await step('sala privada', () => journey.privateRoom(ana, beto, caro, { packIds: [...free.slice(0, 2), bought.packId] }));
   await step('batalla rápida', () => journey.quickBattle(ana));
-  await step('modo clase', () => journey.classRoom(ana, beto));
   const custom = await step('paquete propio', () => journey.customPack(ana));
   await step('paquete propio en sala privada', () => journey.privateRoom(ana, beto, null, { packIds: [custom.packId], name: 'custom' }));
   const adult = await step('zona de adultos', () => journey.adults(ana));
+  await step('modo clase', () => journey.classRoom(ana, beto));   // ana ya es cuenta de profe (zona de adultos)
   const adultCaro = await step('zona de adultos (tercera cuenta)', () => journey.adults(caro));
   await step('borrar cuenta', () => journey.deleteAccount(caro, adultCaro.adultToken));
   return { journey, trace: journey.trace, ana, beto, caro, bought, custom, adult };

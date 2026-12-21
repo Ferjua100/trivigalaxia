@@ -12,7 +12,7 @@ import { errors } from '../../lib/errors.js';
 import { emptyRewards, mergeRewards } from '../../services/rewards.js';
 import { BOT_TUNING } from '../../data/bots.js';
 import { planBotAnswer } from './bots.js';
-import { applyConfigPatch, rtError } from './config.js';
+import { applyConfigPatch, assertTeacher, rtError } from './config.js';
 import { activePlayers, isPlaying } from './views.js';
 
 const DEFAULT_DIFFICULTY = 2;
@@ -57,9 +57,18 @@ export function createEngine(hub) {
 
   // ───────── sala de espera ─────────
 
+  /**
+   * Una clase solo la dirige una cuenta de profe (SPEC §5): se comprueba al crearla (hub) y también al
+   * configurarla, al empezar y al pedir otra ronda, por si la cuenta ha dejado de ser de profe entretanto.
+   */
+  function assertClassTeacher(room) {
+    if (room.mode === 'class') assertTeacher(ctx, room.host?.userId ?? null);
+  }
+
   /** El anfitrión cambia la configuración (solo en espera). */
   function configure(room, hostUserId, patch) {
     if (room.phase !== 'lobby') throw rtError('wrong_phase', 'La configuración solo se puede cambiar antes de empezar.');
+    assertClassTeacher(room);
     room.config = applyConfigPatch(ctx, { mode: room.mode, hostUserId, current: room.config, patch });
     hub.refreshPacksInfo(room, hostUserId);
     room.activityAt = ctx.now();
@@ -112,6 +121,7 @@ export function createEngine(hub) {
    */
   function start(room, { force = false } = {}) {
     if (room.phase !== 'lobby') throw rtError('wrong_phase', 'La partida ya ha empezado.');
+    assertClassTeacher(room);
     const players = activePlayers(room);
     const { minPlayers } = ONLINE_MODES[room.mode];
     if (players.length < minPlayers) {
@@ -151,6 +161,7 @@ export function createEngine(hub) {
   function again(room) {
     if (room.phase !== 'finished') throw rtError('wrong_phase', 'La partida todavía no ha terminado.');
     if (room.mode === 'quick') throw rtError('wrong_phase', 'Para otra batalla rápida, vuelve a buscar rivales.');
+    assertClassTeacher(room);
     for (const player of [...room.players.values()]) {
       if (player.left) room.players.delete(player.id);
       else Object.assign(player, freshStats(), { ready: false, team: null });

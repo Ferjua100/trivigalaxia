@@ -313,3 +313,7 @@
 @media (prefers-reduced-motion: reduce) { .pq-card, .pq-card__art, .pq-idea, .pq-look__swatch, .pq-look__style { transition: none; } }
 .reduce-motion .pq-card, .reduce-motion .pq-card__art, .reduce-motion .pq-idea, .reduce-motion .pq-look__swatch, .reduce-motion .pq-look__style { transition: none; }
 .reduce-motion .pq-card:hover, .reduce-motion .pq-card:focus-within { transform: none; }
+
+/* Modo clase en una cuenta que no es de profe: apagado, sin candado */
+.modecard.pq-where__profe-off { --mc: #4B5584; --mc-hi: #6A73A4; --mc-lo: #333A66; --mc-ink: #fff; --mc-ts: rgba(3, 5, 25, .3); }
+.modecard.pq-where__profe-off .modecard__art { filter: grayscale(.85) brightness(.85); opacity: .75; }

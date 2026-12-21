@@ -40,6 +40,7 @@
 //   'room'           (snapshot | null, anterior | null)   instantánea nueva, o null al quedarte sin asiento
 //   'session'        (msg)                                 cada `session`
 //   'permission'     ({ from, to, session })               el control parental ha cambiado en caliente
+//   'teacher'        ({ canClass, session })               la cuenta de profe (modo clase) se ha activado o desactivado
 //   'status'         (estado, anterior, info)              estado del WebSocket; info = { code, reason } en cierres
 //   'queue'          (msg)       status: 'waiting' | 'matched' (code) | 'left' (reason: left|replaced|not_allowed)
 //   'answered'       (msg)       { index, playerId, answeredCount, playerCount }
@@ -119,6 +120,7 @@ let snapshot = null;
 let queue = null;
 let closeInfo = null;
 let knownPermission;                  // último onlinePermission visto (undefined = aún ninguno)
+let knownCanClass;                    // último canClass visto (cuenta de profe; se cambia en la Zona de adultos)
 let seq = 0;
 let last4002 = 0;
 
@@ -135,7 +137,7 @@ function setSnapshot(next) {
 }
 
 function resetState() {
-  lastSession = null; sessionFresh = false; queue = null; invites.clear(); presence = new Map(); knownPermission = undefined;
+  lastSession = null; sessionFresh = false; queue = null; invites.clear(); presence = new Map(); knownPermission = undefined; knownCanClass = undefined;
   if (snapshot) setSnapshot(null);
 }
 
@@ -179,9 +181,12 @@ const handlers = {
     for (const inv of m.invites ?? []) invites.set(inv.id, inv);
     if (!m.room && snapshot) setSnapshot(null);                         // el asiento se perdió (pasó el margen, sala cerrada…)
     const before = knownPermission;
+    const beforeClass = knownCanClass;
     knownPermission = m.onlinePermission;
+    knownCanClass = m.canClass;
     emit('session', m);
     if (before !== undefined && before !== m.onlinePermission) emit('permission', { from: before, to: m.onlinePermission, session: m });
+    if (beforeClass !== undefined && m.canClass !== undefined && beforeClass !== m.canClass) emit('teacher', { canClass: m.canClass, session: m });
     for (const inv of invites.values()) emit('invite', inv);
     const waiters = readyWaiters; readyWaiters = [];
     for (const w of waiters) { clearTimeout(w.timer); w.resolve(m); }

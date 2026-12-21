@@ -607,12 +607,14 @@ export default function createAdultsService(ctx) {
   // ───────────────────────── ajustes y aprendizaje ─────────────────────────
 
   const settingsOf = (user) => ({ onlinePermission: user.onlinePermission, breakMinutes: user.breakMinutes });
+  const teacherOf = (user) => ({ enabled: Boolean(user.isTeacher) });
 
   /** Lo que enseña la portada de la zona de adultos. */
   function overview(user) {
     return {
       account: { username: user.username, grade: user.grade, createdAt: toIso(user.createdAt) },
       settings: settingsOf(user),
+      teacher: teacherOf(user),
       options: {
         onlinePermissions: ONLINE_PERMISSIONS.map((id) => ({ id, ...PERMISSION_TEXTS[id] })),
         breakMinutes: { off: 0, min: ADULT_RULES.breakMin, max: ADULT_RULES.breakMax },
@@ -636,6 +638,21 @@ export default function createAdultsService(ctx) {
   }
 
   /**
+   * Activa o desactiva la «cuenta de profe» (decisión del dueño, SPEC §10): con ella se pueden crear clases
+   * (modo clase) y elegir en ellas cualquier planeta del juego. Los informes de clase ya guardados se
+   * conservan aunque se desactive. Las conexiones del jugador reciben un `session` nuevo (canClass).
+   * @returns {{ enabled: boolean }}
+   */
+  function setTeacher(userId, enabled) {
+    const teacher = ctx.tx(() => {
+      users().setTeacher(userId, enabled);
+      return teacherOf(users().requireById(userId));
+    });
+    ctx.services.online?.permissionChanged?.(userId);
+    return teacher;
+  }
+
+  /**
    * Resumen de aprendizaje para las familias. Usa el servicio de estadísticas si está cargado;
    * si no, lo calcula de answer_stats.
    */
@@ -656,7 +673,7 @@ export default function createAdultsService(ctx) {
     init, masterMode, assertAccountMode,
     createChallenge, answerChallenge, createPin, unlock, resetPin, changePin, status,
     requireSession, closeSession, forgetUser,
-    overview, updateSettings, learning,
+    overview, updateSettings, setTeacher, learning,
     RULES: ADULT_RULES,
   };
 }

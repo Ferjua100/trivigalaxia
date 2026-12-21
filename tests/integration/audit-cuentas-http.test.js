@@ -41,7 +41,7 @@ function captureLog() {
 test('CTA-1: un invitado no entra en una sala de clase con un nombre de letras cirílicas o de ancho completo', async (t) => {
   const srv = await startOnlineServer();
   t.after(() => srv.close());
-  const teacher = await srv.player({ username: 'ProfeAuditoria' });
+  const teacher = await srv.player({ teacher: true, username: 'ProfeAuditoria' });
   teacher.ws.send({ t: 'room_create', mode: 'class', config: {} });
   const { code } = (await waitRoom(teacher.ws, (room) => room.phase === 'lobby')).room;
   const intruder = await srv.guest();

@@ -73,7 +73,7 @@ export default async function ayuda(ctx) {
       tarjetas(
         tarjeta('online', ONLINE_MODES.quick.name, `Jugáis de ${ONLINE_MODES.quick.minPlayers} a ${ONLINE_MODES.quick.maxPlayers} jugadores (tú incluido) a ${ONLINE_MODES.quick.questions} preguntas. Si ganas, consigues trofeos y subes de liga.`),
         tarjeta('sala', ONLINE_MODES.private.name, `Crea una sala y comparte su código de ${ROOM.codeLength} letras con tu familia o tus amigos (hasta ${ONLINE_MODES.private.maxPlayers} jugadores).`),
-        tarjeta('clase', ONLINE_MODES.class.name, `Para jugar toda la clase a la vez (hasta ${ONLINE_MODES.class.maxPlayers}) con la pantalla del profe. Se entra con «Tengo un código de sala».`)),
+        tarjeta('clase', ONLINE_MODES.class.name, `Para jugar toda la clase a la vez (hasta ${ONLINE_MODES.class.maxPlayers}) con la pantalla del profe. Lo crea tu profe; tú entras con «Tengo un código de sala».`)),
     ],
 
     premios: () => [
@@ -136,6 +136,7 @@ export default async function ayuda(ctx) {
           p('Está en ', b('Ajustes › Zona de adultos'), ' y se entra con un ', b('PIN de adultos de 4 dígitos'), '. Normalmente es ', b('el mismo para todos los jugadores'), ' de esta instalación del juego: lo pone quien gestiona el servidor y se cambia desde la propia zona (', b('Cuenta › Cambiar el PIN de adultos'), '). En las instalaciones sin ese PIN común, la primera vez se resuelve una multiplicación y se crea un PIN para esa cuenta. Desde la zona se puede:'),
           puntos(
             ['Elegir el juego online: todo permitido, ', b('solo salas con código'), ' o desactivado.'],
+            ['Activar la ', b('cuenta de profe'), ' (Juego online › Cuenta de profe), que es la que puede crear clases del Modo clase.'],
             ['Poner un ', b('aviso de descanso'), ' (cada 15 a 120 minutos) o quitarlo.'],
             ['Ver las ', b('estadísticas de aprendizaje'), ': aciertos por planeta y dificultad, evolución de los últimos días.'],
             ['Crear un código de recuperación nuevo o cambiar la contraseña.'],
@@ -143,13 +144,15 @@ export default async function ayuda(ctx) {
           aviso('candado', b('¿Se ha olvidado el PIN de adultos? '), 'Quien gestiona el servidor puede volver a poner el PIN inicial de la configuración (la guía de instalación, docs/DEPLOY.md, explica cómo). Por seguridad, el código de recuperación del jugador no sirve para cambiarlo: el niño o la niña también lo vio al registrarse.'),
           h('div.ayuda-actions', conSesion ? enlace('Zona de adultos', '/adultos', 'adultos') : null, enlace('Privacidad', '/privacidad', 'escudo'))),
         h('article.ayuda-adult__card', h('h3', icon('clase', { size: 30 }), 'Modo clase'),
-          p('Pensado para el aula con pizarra digital o proyector:'),
+          p('Pensado para el aula con pizarra digital o proyector. ', b('Solo lo usan los profes'), ':'),
           puntos(
-            ['El profesor crea la sala desde su cuenta y ', b('no juega'), ': su pantalla muestra la pregunta en grande, cuántos han respondido, el gráfico de respuestas y la clasificación.'],
-            [`Hasta ${ONLINE_MODES.class.maxPlayers} alumnos se unen desde «Tengo un código de sala» con el código de ${ROOM.codeLength} letras, `, b('con su cuenta o como invitados'), ' con un nombre (sin registro).'],
+            [b('Primero, activa la cuenta de profe'), ': en la cuenta del profe, ', b('Zona de adultos › Juego online › Cuenta de profe'), ' (con el PIN de adultos). Sin ella, el Modo clase solo muestra cómo activarlo.'],
+            ['El profe crea la clase en ', b('Online › Modo clase'), ' y ', b('no juega'), ': su pantalla muestra la pregunta en grande, cuántos han respondido, el gráfico de respuestas y la clasificación.'],
+            ['Puede elegir ', b('todos los planetas del juego'), ' (aunque su cuenta no los tenga) y sus paquetes propios. Los alumnos los juegan en la clase, pero ', b('no los ganan'), ' para su cuenta.'],
+            [`Hasta ${ONLINE_MODES.class.maxPlayers} alumnos se unen desde «Tengo un código de sala» con el código de ${ROOM.codeLength} letras, `, b('con su cuenta o como invitados'), ' con un nombre (sin registro). Los alumnos no necesitan cuenta de profe.'],
             ['Ritmo automático o manual, con opción de jugar por equipos.'],
             ['Al terminar hay un ', b('informe por alumno y por pregunta'), ', descargable en CSV.']),
-          h('div.ayuda-actions', conSesion ? enlace('Crear una clase', '/clase', 'clase') : null)),
+          h('div.ayuda-actions', conSesion ? enlace('Crear una clase', '/clase', 'clase') : null, conSesion ? enlace('Zona de adultos', '/adultos', 'adultos') : null)),
         h('article.ayuda-adult__card', h('h3', icon('editar', { size: 30 }), 'Paquetes de preguntas propios'),
           p('Cualquier cuenta puede crear sus propios paquetes para repasar justo lo que toca:'),
           puntos(

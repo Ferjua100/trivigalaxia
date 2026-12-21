@@ -2,6 +2,8 @@
 //
 // GET /api/online → tu liga (copa, trofeos y progreso a la siguiente), tres entradas grandes (Batalla rápida →
 // /online/cola · Sala privada → crea la sala y va a /sala/:code · Modo clase → /clase) y «Tengo un código» → /unirse.
+// El Modo clase es solo para cuentas de profe (data.isTeacher, se activa en la Zona de adultos): para las demás la tarjeta
+// sale apagada, sin candado, con «Para profes: se activa en la Zona de adultos» (y #/clase lo explica).
 // A un lado: amigos conectados con «Invitar» (crea una sala privada y le manda la invitación) y las últimas partidas
 // (GET /api/online/history). Si hay una sala o una cola a medias aparece la banda «Volver a tu sala».
 // Control parental (canQuick / canRooms): lo que no está permitido se ve apagado, con una explicación amable.
@@ -66,8 +68,12 @@ export default async function online(ctx) {
       title: 'Sala privada', sub: 'Crea una sala y juega con amigos', tone: 'blue', size: 'lg', art: ufoEl({ size: null, animated: true, beam: false }),
       locked: !canRooms, lockText: 'Pide permiso', onLocked: why, sound: 'clickBig', onClick: () => createRoom(),
     }));
+    // Modo clase: solo para cuentas de profe (se activan en la Zona de adultos). Para las demás la tarjeta se ve
+    // apagada y SIN candado (no es un premio que se consiga jugando): lleva a #/clase, que lo explica con calma.
+    const teacher = data ? !!data.isTeacher : ctx.session.me?.isTeacher !== false;
     mount(klass, ModeCard({
-      title: 'Modo clase', sub: 'Para profes: toda la clase a la vez', tone: 'teal', size: 'lg', art: icon('clase', { size: null }),
+      title: 'Modo clase', sub: teacher ? 'Para profes: toda la clase a la vez' : 'Para profes: se activa en la Zona de adultos', tone: 'teal', size: 'lg', art: icon('clase', { size: null }),
+      class: teacher ? null : 'online-mode--profe-off', ariaLabel: teacher ? undefined : 'Modo clase. Para profes: se activa en la Zona de adultos.',
       locked: !canRooms, lockText: 'Pide permiso', onLocked: why, onClick: () => ctx.navigate('/clase'),
     }));
     joinBtn.setDisabled(!canRooms);
@@ -249,6 +255,7 @@ export default async function online(ctx) {
   ctx.onCleanup(rc.on('session', (s) => { if (data) paintBand(s.room && s.room.role ? s.room : null, !!s.queue); }));
   ctx.onCleanup(rc.on('queue', (m) => { if (data && m.status !== 'waiting' && bandKind === 'queue') paintBand(null, false); }));
   ctx.onCleanup(rc.on('permission', () => load()));
+  ctx.onCleanup(rc.on('teacher', () => load()));
   ctx.onCleanup(rc.on('friends_update', () => loadFriends()));
   // una batalla que dejaste a medias entra en el historial cuando termina: repaso tranquilo cada 20 s y al volver a la pestaña
   ctx.interval(() => { if (data && !document.hidden) loadHistory(true); }, 20000);

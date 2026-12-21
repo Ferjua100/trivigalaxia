@@ -54,7 +54,7 @@ const dumpDatabase = (db) => JSON.stringify(db.prepare("SELECT name FROM sqlite_
 test('PRIV-1: el nombre de los invitados del modo clase solo vive en el informe y se va con él y con la cuenta del profesor', async (t) => {
   const srv = await startOnlineServer({ timings: { secondMs: 150 } });
   t.after(() => srv.close());
-  const teacher = await srv.player({ username: 'ProfeDatos' });
+  const teacher = await srv.player({ teacher: true, username: 'ProfeDatos' });
   const adult = await createPin(teacher.client, '4321');
 
   // Clase 1: dos invitados con nombre y apellido y una alumna con cuenta.
@@ -103,7 +103,7 @@ test('PRIV-1: el nombre de los invitados del modo clase solo vive en el informe 
 test('PRIV-1: el aviso de nombre repetido no pide el apellido', async (t) => {
   const srv = await startOnlineServer();
   t.after(() => srv.close());
-  const teacher = await srv.player();
+  const teacher = await srv.player({ teacher: true });
   const code = await classRoom(teacher);
   await joinGuest(srv, code, 'Lucía');
   const other = await srv.guest();
@@ -138,7 +138,7 @@ test('PRIV-2: restablecer el PIN con el código de recuperación queda a la vist
 test('CONT-1: paquetes propios y título de clase rechazan letras disfrazadas, «*» y palabras partidas', async (t) => {
   const srv = await startOnlineServer();
   t.after(() => srv.close());
-  const teacher = await srv.player();
+  const teacher = await srv.player({ teacher: true });
   const { client } = teacher;
 
   for (const name of ['ｐｕｔａ', 'Рutа planeta', 'pu.ta', 'p*ta guay', 'mi erda']) {

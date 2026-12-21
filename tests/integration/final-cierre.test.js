@@ -21,6 +21,7 @@ test('MUL-4: cierre ordenado con sala privada en juego y clase con invitado: roo
   const ana = await srv.registerUser();
   const beto = await srv.registerUser();
   const profe = await srv.registerUser();
+  srv.services.users.setTeacher(profe.id, true); // solo una cuenta de profe crea clases (zona de adultos)
   const [wsAna, wsBeto, wsProfe] = [await open({ client: ana.client }), await open({ client: beto.client }), await open({ client: profe.client })];
   const wsGuest = await open({ guest: true });
 

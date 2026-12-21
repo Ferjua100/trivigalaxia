@@ -136,8 +136,8 @@ por partida y 1 por pregunta. No disponibles en reto diario ni en modo clase; en
 | Modo | Reglas |
 |---|---|
 | **Batalla rápida** `quick` | Emparejamiento automático de 2-4 jugadores; si en `ROOM.matchmakingWaitMs` no hay suficientes, se rellena con **bots marcados con 🤖**. 7 preguntas de planetas gratuitos + los que tengan todos. Da/quita **trofeos** (`TROPHY_DELTAS`) → ligas (`LEAGUES`). |
-| **Sala privada** `private` | El anfitrión crea sala con **código de 5 caracteres** y configura: planetas (los suyos + sus paquetes propios), dificultad, n.º de preguntas, segundos, comodines sí/no, equipos sí/no. 2-8 jugadores. Se puede invitar a amigos. |
-| **Modo clase** `class` | El profesor (cualquier cuenta) crea la sala y **no juega**: su pantalla se proyecta (pregunta grande, cuenta de respuestas, gráfico de barras tras cada pregunta, clasificación, podio final). Hasta 40 alumnos se unen con el código desde `/unirse` (también `/#/unirse`) con su cuenta **o como invitados** con un nombre. Ritmo automático o manual (botón «Siguiente»). Opción de equipos (2-4). Informe final por alumno y por pregunta, descargable en CSV. |
+| **Sala privada** `private` | El anfitrión crea sala con **código de 5 caracteres** y configura: planetas (los suyos + sus paquetes propios, también con cuenta de profe: elegir todos los planetas solo vale en el modo clase), dificultad, n.º de preguntas, segundos, comodines sí/no, equipos sí/no. 2-8 jugadores. Se puede invitar a amigos. |
+| **Modo clase** `class` | **Solo para profes** (decisión del dueño): solo una **cuenta de profe** (se activa y desactiva únicamente en la Zona de adultos, §10) crea y dirige clases; las demás cuentas ven el modo explicado y no pueden crearlo (`403 teacher_required`). En sus clases el profe puede elegir **cualquiera de los planetas del juego** (los 22, aunque su cuenta no los tenga) además de sus paquetes propios; los alumnos los juegan en la clase pero **no los ganan** para su cuenta (ni el profe), y los premios de clase (pocas monedas y XP) no cambian. Los alumnos no necesitan cuenta de profe: entran con el código. El profesor crea la sala y **no juega**: su pantalla se proyecta (pregunta grande, cuenta de respuestas, gráfico de barras tras cada pregunta, clasificación, podio final). Hasta 40 alumnos se unen con el código desde `/unirse` (también `/#/unirse`) con su cuenta **o como invitados** con un nombre. Ritmo automático o manual (botón «Siguiente»). Opción de equipos (2-4). Informe final por alumno y por pregunta, descargable en CSV. |
 
 Flujo de una ronda: cuenta atrás 3-2-1 → pregunta (sin la respuesta) con hora límite del servidor →
 cada jugador responde una vez → al responder todos o acabar el tiempo: **revelación** (respuesta correcta,
@@ -234,8 +234,11 @@ del servidor (`ADULT_MASTER_PIN`, un secreto que nunca va en el código) y se ca
 PIN al registrarse. Sin PIN maestro configurado (otras instalaciones), cada cuenta entra con puerta parental (una
 multiplicación de tres cifras por dos, fuera de lo que un niño de primaria resuelve de cabeza) y, tras la primera
 vez, su propio PIN de 4 dígitos.
-Permite: permisos de juego online, aviso de descanso (minutos), ver estadísticas de aprendizaje, generar un
-nuevo código de recuperación, cambiar contraseña, exportar los datos, borrar la cuenta. Página de privacidad
+Permite: permisos de juego online, **cuenta de profe** (decisión del dueño: activarla o desactivarla; solo con ella
+se crean clases del modo clase, §5, y en ellas se pueden usar todos los planetas del juego; nunca se cambia desde los
+ajustes del jugador ni desde nada accesible al niño; al desactivarla se conservan los informes de clase), aviso de
+descanso (minutos), ver estadísticas de aprendizaje, generar un nuevo código de recuperación, cambiar contraseña,
+exportar los datos (incluye si es cuenta de profe), borrar la cuenta. Página de privacidad
 clara: qué se guarda (apodo, progreso) y qué no (ningún dato personal).
 
 ## 11. Cliente

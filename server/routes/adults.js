@@ -86,6 +86,12 @@ export default function register(ctx) {
     res.json({ settings: adults().updateSettings(req.user.id, patch) });
   });
 
+  // Cuenta de profe (SPEC §10): solo desde aquí, con sesión de adulto. Nunca desde /api/me/settings.
+  router.patch('/teacher', requireAdult, (req, res) => {
+    const enabled = v.boolean(v.object(req.body).enabled, 'cuenta de profe', { field: 'enabled' });
+    res.json({ teacher: adults().setTeacher(req.user.id, enabled) });
+  });
+
   router.post('/pin/change', requireAdult, asyncHandler(async (req, res) => {
     const body = v.object(req.body);
     res.json(await adults().changePin(req.user, tokenOf(req), { pin: body.pin, currentPin: body.currentPin }, { ip: req.ip }));

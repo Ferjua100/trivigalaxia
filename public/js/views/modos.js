@@ -70,22 +70,22 @@ export default async function view(ctx) {
   const resume = h('div.modos__resume'); resume.hidden = true;
   function paintResume(current) {
     if (!current) { resume.hidden = true; resume.replaceChildren(); return; }
-    const nombre = SOLO_MODES[current.mode]?.name ?? 'Partida';
+    const nombre = SOLO_MODES[current.mode]?.name ?? 'Partida', deberes = current.mode === 'homework';
     const seguir = Button({ label: 'Continuar', icon: 'jugar', variant: 'success', shine: true, sound: 'clickBig', onClick: () => resumeGame(ctx, { from: '/jugar' }) });
     const dejar = LinkButton({
-      label: 'Dejarla',
+      label: deberes ? 'Dejarlos para luego' : 'Dejarla',
       onClick: async () => {
-        const si = await confirmDialog({ title: '¿Dejar la partida a medias?', message: current.mode === 'daily' ? 'Es tu reto de hoy: si lo dejas, hoy ya no podrás repetirlo. Mañana habrá uno nuevo.' : 'Se pierde lo que llevabas en esa partida. Lo demás sigue igual.', confirmLabel: 'Sí, dejarla', cancelLabel: 'No, la sigo', icon: 'jugar', danger: true });
+        const si = deberes || await confirmDialog({ title: '¿Dejar la partida a medias?', message: current.mode === 'daily' ? 'Es tu reto de hoy: si lo dejas, hoy ya no podrás repetirlo. Mañana habrá uno nuevo.' : 'Se pierde lo que llevabas en esa partida. Lo demás sigue igual.', confirmLabel: 'Sí, dejarla', cancelLabel: 'No, la sigo', icon: 'jugar', danger: true });
         if (!si) return;
         try { await ctx.api.post('/games/current/abandon'); } catch (e) { if (e.name === 'AbortError') return; if (!ctx.api.is(e, 'not_found')) { toast.error(ctx.api.messageOf(e)); return; } }
-        toast('Partida cerrada. ¡A por otra!', { type: 'info', icon: 'jugar', id: 'modos-resume' });
+        toast(deberes ? 'Deberes guardados. Sigue cuando quieras en «Mis clases».' : 'Partida cerrada. ¡A por otra!', { type: 'info', icon: 'jugar', id: 'modos-resume' });
         ctx.session.refresh();
         load();
       },
     });
     resume.replaceChildren(Panel({ pad: 'sm', glow: true, class: 'modos-resume', aria: { label: 'Partida a medias' } },
       h('span.modos-resume__icon', { aria: { hidden: 'true' } }, icon('pausa', { size: null })),
-      h('div.modos-resume__text', h('b', 'Tienes una partida a medias'), h('span', `${nombre} · te está esperando`)),
+      h('div.modos-resume__text', h('b', deberes ? 'Tienes unos deberes a medias' : 'Tienes una partida a medias'), h('span', deberes ? 'Tus respuestas están guardadas' : `${nombre} · te está esperando`)),
       h('div.modos-resume__actions', dejar, seguir)));
     resume.hidden = false;
     fx.slideUp(resume, { duration: 320 });

@@ -61,6 +61,7 @@ export const SOLO_MODES = {
   adventure: { id: 'adventure', name: 'Campaña', icon: '🪐', desc: 'Conquista los 10 niveles de cada planeta y vence al jefe.' },
   daily:    { id: 'daily',    name: 'Reto diario', icon: '📅', questions: 10, desc: 'Las mismas 10 preguntas para todos. Una vez al día.' },
   review:   { id: 'review',   name: 'Repaso', icon: '🧠', questions: 10, desc: 'Vuelve a intentar las preguntas que fallaste.' },
+  homework: { id: 'homework', name: 'Deberes', icon: '📚', desc: 'Los deberes que manda tu profe, sin prisas.' },
 };
 export const ONLINE_MODES = {
   quick:   { id: 'quick',   name: 'Batalla rápida', icon: '⚔️', minPlayers: 2, maxPlayers: 4, questions: 7, ranked: true },
@@ -180,4 +181,23 @@ export const ROOM = {
   secondsOptions: [10, 15, 20, 25, 30],
   reconnectGraceMs: 45000,
   matchmakingWaitMs: 6000, // Batalla rápida: con 2-3 personas en la cola, espera por si llegan más (hasta 4). Nunca hay bots.
+};
+
+// ---------- Mis clases: grupos del profe, deberes y seguimiento (docs/CLASES.md) ----------
+export const GROUPS = {
+  maxPerTeacher: 12,
+  maxMembers: 60,
+  maxPerStudent: 6,
+  nameMin: 2,
+  nameMax: 30,
+  aliasMax: 24,
+  codeLength: 6,            // los códigos de sala en directo tienen 5: así no se confunden
+  colors: ['#4F8CFF', '#22B573', '#FF9F1C', '#E84A8A', '#8B5CF6', '#14B8C4', '#F2555A', '#7A8BA8'],
+  homeworkCounts: [5, 10, 15, 20],
+  maxHomeworkPerGroup: 200,
+  homeworkTitleMax: 50,
+  homeworkMaxDays: 120,     // fecha de entrega, como mucho a estos días
+  homeworkCoins: 30,        // al terminar unos deberes por primera vez
+  homeworkBonusPerDay: 3,   // deberes al día que pagan esa bonificación
+  minAnswersForTopic: 5,    // con menos respuestas, un tema no se valora
 };

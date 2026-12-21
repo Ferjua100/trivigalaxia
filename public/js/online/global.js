@@ -10,6 +10,8 @@
 // 3. CONTROL PARENTAL EN CALIENTE: si un adulto cambia el permiso online mientras el niño juega, el servidor envía
 //    un `session` no pedido (y `room_left` / `queue` con reason `not_allowed`): aviso amable, se refresca la sesión
 //    y, si estaba en la cola o en una sala, las propias pantallas vuelven al centro online.
+// 4. DEBERES NUEVOS (`homework_new`): aviso con botón a «Mis clases» y el globo del menú al día. En mitad de una partida
+//    se guarda y sale al terminar. De paso se instalan aquí los globos del menú, para que estén en cualquier pantalla.
 
 import { h, useCss, animate, wait } from '/js/core/dom.js';
 import { store } from '/js/core/store.js';
@@ -19,6 +21,7 @@ import { sfx } from '/js/audio/sfx.js';
 import { toast } from '/js/ui/toast.js';
 import { Button } from '/js/ui/button.js';
 import { avatarEl } from '/js/art/index.js';
+import { installNavBadges } from '/js/views/inicio/comun.js';
 import { roomClient as rc } from './room-client.js';
 
 const PLAYING = ['countdown', 'question', 'reveal', 'scoreboard'];
@@ -132,19 +135,39 @@ function onNotAllowed() {
   toast(PERMISSION_TEXT[rc.session?.onlinePermission] ?? PERMISSION_TEXT.off, { type: 'info', icon: 'adultos', id: 'online-permiso', duration: 7000 });
 }
 
+/* ---------- deberes nuevos ---------- */
+let newHomework = [];            // avisos por enseñar
+let closeHomework = null;        // el aviso que está en pantalla: sobra en «Mis clases» y en mitad de una partida
+function onHomework(m) {
+  if (!session.authed || session.me?.isTeacher) return;
+  newHomework.push(m);
+  session.refresh();             // notices.homeworkPending → globo del menú y tarjeta del inicio
+  tellHomework();
+}
+function tellHomework() {
+  if (!newHomework.length || busyPlaying() || !session.authed) return;
+  const list = newHomework, last = list.at(-1); newHomework = [];
+  closeHomework = toast(list.length === 1 ? `Tienes deberes nuevos de ${last.groupName}: «${last.title}».` : `Tienes ${list.length} deberes nuevos.`, {
+    type: 'info', icon: 'mochila', id: 'deberes', sound: 'notify', duration: 9000,
+    action: router.current?.path === '/mis-clases' ? undefined : { label: 'Verlos', onClick: () => router.navigate('/mis-clases') },
+  });
+}
+
 export function initOnlineGlobal() {
   if (started) return;
   started = true;
+  installNavBadges();
   // socket abierto toda la visita mientras haya sesión real
   store.subscribe('me', (me, prev) => {
     if (me && !me.mock && (!prev || prev.id !== me.id || rc.status === 'idle' || rc.status === 'closed')) rc.connect().catch(() => {});
-    if (!me) { waiting.clear(); closeCard('logout'); }
+    if (!me) { waiting.clear(); newHomework = []; closeCard('logout'); }
   }, { immediate: true });
   rc.on('invite', onInvite);
+  rc.on('homework_new', onHomework);
   rc.on('permission', onPermission);
   rc.on('teacher', onTeacher);
   rc.on('room_left', (m) => { if (m.reason === 'not_allowed') onNotAllowed(); });
   rc.on('queue', (m) => { if (m.status === 'left' && m.reason === 'not_allowed') onNotAllowed(); });
   rc.on('room', (snap) => { if (card && snap?.room && PLAYING.includes(snap.room.phase) && busyPlaying()) { const c = card; waiting.set(c.id, rc.invites.find((i) => i.id === c.id) ?? { id: c.id, expiresAt: 0 }); closeCard('busy'); } });
-  router.onChange(() => { wait(600).then(pump); });
+  router.onChange(() => { if (router.current?.path === '/mis-clases' || busyPlaying()) closeHomework?.(); wait(600).then(() => { pump(); tellHomework(); }); });
 }

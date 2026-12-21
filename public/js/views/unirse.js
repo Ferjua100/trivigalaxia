@@ -7,11 +7,14 @@
 //     Si la sala no es de clase explica que hace falta cuenta (→ /entrar?volver=/unirse/CODIGO).
 // Mensajes claros para código inexistente, sala llena, cerrada por el anfitrión, ya empezada o terminada, y sin conexión.
 //
+// Los códigos de clase (docs/CLASES.md) tienen 6: quien llega con uno —pegado, en el enlace o tecleado— encuentra el
+// camino a #/mis-clases/unirse.
+//
 // Usa la escena de las pantallas de entrada (views/registro/escena.js) para que el alumno invitado vea lo mismo
 // que en la portada: Lumi guiando a la izquierda y un panel a la derecha.
 
 import { h, useCss, animate, fx, plural } from '/js/core/dom.js';
-import { ROOM } from '/shared/constants.js';
+import { GROUPS, ROOM } from '/shared/constants.js';
 import { Button, LinkButton, TextField, CodeInput } from '/js/ui/index.js';
 import { artIcon } from '/js/ui/glyphs.js';
 import { icon } from '/js/art/index.js';
@@ -24,13 +27,16 @@ const MODE = {
   private: { name: 'Sala privada', icon: 'sala' },
   quick: { name: 'Batalla rápida', icon: 'online' },
 };
-const cleanCode = (s) => [...String(s ?? '').toUpperCase()].filter((c) => ROOM.codeAlphabet.includes(c)).join('').slice(0, ROOM.codeLength);
+const letters = (s) => [...String(s ?? '').toUpperCase()].filter((c) => ROOM.codeAlphabet.includes(c)).join('');
+const cleanCode = (s) => letters(s).slice(0, ROOM.codeLength);
+const isClassCode = (s) => letters(s).length === GROUPS.codeLength;
 const cleanName = (s) => String(s ?? '').replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s{2,}/g, ' ').slice(0, 16);
 const remembered = () => { try { return sessionStorage.getItem(NAME_KEY) ?? ''; } catch { return ''; } };
 const remember = (n) => { try { sessionStorage.setItem(NAME_KEY, n); } catch { /* modo privado */ } };
 
 export default async function unirse(ctx) {
   await Promise.all([useCss('/css/views/registro.css'), useCss('/css/views/unirse.css')]);
+  if (isClassCode(ctx.params.code)) { ctx.navigate('/mis-clases/unirse/:code', { params: { code: letters(ctx.params.code) }, replace: true }); return h('div'); }
   const authed = () => ctx.session.authed;
   const home = () => (authed() ? '/online' : '/');
   let room = null;              // respuesta de GET /online/rooms/:code
@@ -45,6 +51,22 @@ export default async function unirse(ctx) {
     onChange: (v) => { if (v.length < ROOM.codeLength) reset(); },
     onComplete: (v) => check(v),
   });
+  /* ¿código de clase? Al pegarlo se va directo; al teclearlo, la 6.ª letra seguida se recuerda para el enlace de abajo */
+  let sixth = '', lastKeyAt = 0;
+  const toClass = (c = '') => ctx.navigate(c ? '/mis-clases/unirse/:code' : '/mis-clases/unirse', c ? { params: { code: c } } : undefined);
+  code.addEventListener('paste', (e) => {
+    const text = e.clipboardData?.getData('text') ?? '';
+    if (isClassCode(text)) { e.preventDefault(); e.stopPropagation(); toClass(letters(text)); }
+  }, true);
+  code.addEventListener('beforeinput', (e) => {
+    const ch = letters(e.data), now = Date.now();
+    sixth = ch.length === 1 && code.value.length === ROOM.codeLength && e.target === code.querySelector('input:last-of-type') && now - lastKeyAt < 1500 ? code.value + ch : '';
+    lastKeyAt = now;
+    if (sixth) paintClassLink();
+  }, true);
+  const classLink = LinkButton({ label: '', onClick: () => toClass(sixth) });
+  const paintClassLink = () => { classLink.textContent = sixth ? `Mi código es ${sixth}: es de mi clase` : `Mi código tiene ${GROUPS.codeLength}: es de mi clase`; };
+  paintClassLink();
   const info = h('div.unirse-room', { hidden: true, aria: { live: 'polite' } });
   const stepBox = h('div.unirse-step');
   const alertBox = h('div.registro-alert', { role: 'alert', hidden: true });
@@ -79,6 +101,7 @@ export default async function unirse(ctx) {
       info.hidden = true; main.setLabel('Comprobar código');
       scene.setTitle('Unirse a una sala', 'Escribe el código que te han dado.');
       if (!authed()) links.append(LinkButton({ label: 'Ya tengo cuenta', onClick: () => ctx.navigate('/entrar', { query: { volver: backPath() } }) }));
+      paintClassLink(); links.append(classLink);
     } else if (next === 'checking') {
       main.setLabel('Comprobando…'); main.setLoading(true);
     } else if (next === 'name') {
@@ -156,7 +179,7 @@ export default async function unirse(ctx) {
       if (e.name === 'AbortError' || mine !== checking) return;
       setStep('code');
       if (e.status === 404 || e.code === 'not_found') {
-        code.setError('No hay ninguna sala con ese código. Revisa que esté bien escrito.');
+        code.setError(sixth ? '¿Tiene 6 letras? Entonces es de tu clase: pulsa abajo.' : 'No hay ninguna sala con ese código. Revisa que esté bien escrito.');
         scene.say('Mmm… ese código no me suena. Míralo otra vez, letra a letra.', 'think', 2600);
         code.focus();
       } else if (e.code === 'validation') {

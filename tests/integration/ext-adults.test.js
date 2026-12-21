@@ -248,6 +248,14 @@ function fillEveryTable(srv, user, friend) {
   const report = (hostId, players) => Number(run('INSERT INTO class_reports (host_user_id, room_code, report, created_at) VALUES (?, ?, ?, ?)', hostId, 'ABCDE', JSON.stringify({ players, questions: [] }), now).lastInsertRowid);
   const ownReport = report(user.id, [{ userId: null, name: 'Invitado' }]);
   const friendReport = report(friend.id, [{ userId: user.id, name: user.username, correct: 5 }, { userId: null, name: 'Invitada' }]);
+  // «Mis clases»: una clase suya con deberes y otra del amigo en la que está como alumno, con unos deberes hechos.
+  const group = (teacherId) => Number(run('INSERT INTO class_groups (teacher_id, name, color, code, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)', teacherId, 'Clase', '#4F8CFF', `T${teacherId}x${user.id}`, now, now).lastInsertRowid);
+  const homework = (groupId) => Number(run(`INSERT INTO homework (group_id, title, difficulty, question_count, due_day, created_at, pack_ids, packs, question_ids, questions)
+    VALUES (?, 'Deberes', 1, 5, ?, ?, '["alfa"]', '[]', '["alfa-1-001"]', '[]')`, groupId, day, now).lastInsertRowid);
+  homework(group(user.id));
+  const friendGroup = group(friend.id);
+  run('INSERT INTO class_group_members (group_id, user_id, joined_at, joined_day) VALUES (?, ?, ?, ?)', friendGroup, user.id, now, day);
+  run("INSERT INTO homework_attempts (homework_id, user_id, number, total, started_at, updated_at, question_order) VALUES (?, ?, 1, 5, ?, ?, '[]')", homework(friendGroup), user.id, now, now);
   return { pack, shared, alone, ownReport, friendReport };
 }
 
@@ -281,7 +289,7 @@ test('exportar: todos los datos del usuario en JSON, sin secretos', async (t) =>
 
   // Todas las tablas con datos suyos están en el archivo...
   const expected = Object.entries(rowsPerTable(srv.db, user.id)).filter(([table, n]) => n > 0 && table !== 'users').map(([table]) => table);
-  assert.deepEqual(Object.keys(body.tables).sort(), [...expected, 'custom_questions'].sort());
+  assert.deepEqual(Object.keys(body.tables).sort(), [...expected, 'custom_questions', 'homework'].sort());
   assert.ok(expected.length >= 22, `tablas con datos: ${expected.length}`);
   assert.deepEqual(body.tables.custom_packs.map((p) => p.id), [pack.id]);
   assert.equal(body.tables.custom_questions[0].q, 'Esta pregunta desaparecerá.');

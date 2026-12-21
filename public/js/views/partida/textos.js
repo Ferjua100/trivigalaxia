@@ -7,7 +7,7 @@ import { pick } from '/js/core/dom.js';
 export const modeName = (mode) => SOLO_MODES[mode]?.name ?? 'Partida';
 
 /** Icono del arte para cada modo. */
-export const MODE_ICONS = { classic: 'rayo', timeattack: 'cronometro', survival: 'corazon', adventure: 'aventura', daily: 'calendario', review: 'cerebro' };
+export const MODE_ICONS = { classic: 'rayo', timeattack: 'cronometro', survival: 'corazon', adventure: 'aventura', daily: 'calendario', review: 'cerebro', homework: 'mochila' };
 
 /** «Planeta Númerix» → «Númerix». */
 export const shortPlanet = (pack) => String(pack?.name ?? '').replace(/^Planeta\s+/i, '') || 'la galaxia';
@@ -26,6 +26,12 @@ export function introFor(game, pack) {
       return { title: `Nivel ${a?.level ?? ''} · ${pack?.name ?? 'Campaña'}`, text: `${game.total ?? ADVENTURE.questionsPerLevel} preguntas. Con 5 aciertos superas el nivel; con 8, ¡tres estrellas!` };
     case 'daily': return { title: 'Reto diario', text: `Las mismas ${game.total ?? 10} preguntas para todos. Hoy se juega sin comodines.` };
     case 'review': return { title: 'Repaso', text: 'Vuelven las preguntas que se te resistieron. ¡Esta vez salen!' };
+    case 'homework': {
+      const hw = game.homework, left = hw.totalQuestions - hw.answeredBefore;
+      const text = hw.answeredBefore > 0 ? `¡Seguimos donde lo dejaste! Te ${left === 1 ? 'falta 1 pregunta' : `faltan ${left} preguntas`}. Sin reloj: piensa con calma.`
+        : `${left} preguntas sin reloj: piensa con calma. Si paras, tus respuestas se guardan.`;
+      return { title: hw.title, text };
+    }
     default: return { title: game.trial ? 'Prueba del día' : 'Partida rápida', text: `${game.total ?? 10} preguntas. ¡Cuanto más rápido aciertes, más puntos!` };
   }
 }

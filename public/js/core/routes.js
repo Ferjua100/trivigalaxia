@@ -44,6 +44,13 @@ export const ROUTES = [
   ['/estadisticas',     'estadisticas',     { title: 'Estadísticas', chrome: 'hub', nav: 'perfil' }],
   ['/paquetes',         'paquetes',         { title: 'Mis paquetes', chrome: 'hub', nav: 'jugar' }],
   ['/paquetes/:id',     'paquete-editor',   { title: 'Editar paquete' }],
+  // Mis clases (docs/CLASES.md): grupos del profe, deberes y seguimiento; «unirse» va antes que «:id»
+  ['/mis-clases',              'mis-clases', { title: 'Mis clases', chrome: 'hub', nav: 'inicio' }],
+  ['/mis-clases/unirse',       'mis-clases', { title: 'Unirme a una clase' }],
+  ['/mis-clases/unirse/:code', 'mis-clases', { title: 'Unirme a una clase' }],
+  ['/mis-clases/:id',          'mis-clases', { title: 'Clase', chrome: 'hub', nav: 'inicio' }],
+  ['/mis-clases/:id/deberes/nuevo', 'mis-clases', { title: 'Nuevos deberes', chrome: 'hub', nav: 'inicio' }],
+  ['/mis-clases/:id/deberes/:hid',  'mis-clases', { title: 'Deberes', chrome: 'hub', nav: 'inicio' }],
   ['/repaso',           'repaso',           { title: 'Repaso', chrome: 'hub', nav: 'jugar' }],
   ['/reto-diario',      'reto-diario',      { title: 'Reto diario', chrome: 'hub', nav: 'jugar' }],
   // --- pantalla completa (partidas y asistentes) ---

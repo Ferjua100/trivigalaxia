@@ -15,7 +15,6 @@ test('migración 420: quita el PIN maestro, los PIN por cuenta y sus contadores 
   db.pragma('foreign_keys = ON');
   const all = await loadMigrations();
   assert.ok(all.some((m) => m.name === MIGRATION));
-  assert.equal(all.at(-1).name, MIGRATION, 'es la última');
   await runMigrations(db, { migrations: all.filter((m) => m.name !== MIGRATION), log: silent });
 
   // Una base «de producción»: cuentas con y sin PIN, una profe, PIN maestro guardado, contadores y otros datos.

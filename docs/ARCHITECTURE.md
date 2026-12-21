@@ -455,10 +455,11 @@ const result = questions.checkAnswer(picked[0], key, answer);         // { corre
 
 ### `activity` — registro de respuestas y partidas
 
-- `recordAnswer({ userId, questionId, packId, difficulty, correct, ms, streak, mode, online })` →
+- `recordAnswer({ userId, questionId, packId, difficulty, correct, ms, streak, mode, online, practice })` →
   `{ cleared, rewards }`. Actualiza `answer_stats`, `seen_questions`, `wrong_answers` (una fallada
   sale del repaso tras 2 aciertos seguidos: `cleared`), contadores, y emite `answer`. Con paquetes
-  de proveedor (`custom:…`) solo cuenta contadores y emite el evento.
+  de proveedor (`custom:…`) solo cuenta contadores y emite el evento. Con `practice: true` (repetir unos
+  deberes) entra en estadísticas y repaso, pero no toca contadores ni emite `answer`.
 - `recordGame({ userId, mode, online, packIds, difficulty, correct, total, score, maxStreak, perfect,
   place, players, won, coins, xp, durationMs, meta, weeklyPoints })` → `{ gameId, weeklyPoints, rewards }`.
   Inserta en `game_history`, suma a `leaderboard_weekly` (`weeklyPoints`, por defecto `score`; las
@@ -649,6 +650,15 @@ Las clasificaciones de nivel y trofeos salen de `users` (índices `idx_users_xp`
 |---|---|---|---|
 | `custom_packs` | `id` | `user_id`, `name`, `description`, `emoji`, `color`, `created_at`, `updated_at` | extras |
 | `custom_questions` | `id` | `pack_id` → `custom_packs`, `position`, `d`, `t`, `q`, `o` JSON, `a` JSON, `x` | extras |
+
+### Mis clases (migración `430_groups`, `docs/CLASES.md`)
+
+| Tabla | Clave | Contenido | Quién |
+|---|---|---|---|
+| `class_groups` | `id` | `teacher_id`, `name`, `grade`, `color`, `code` único, `join_open`, `created_at`, `updated_at` | extras (`groups`) |
+| `class_group_members` | `(group_id, user_id)` | `alias` («nombre en clase», solo para el profe), `joined_at`, `joined_day` (el seguimiento cuenta desde ahí) | extras (`groups`) |
+| `homework` | `id` | `group_id`, `title`, `difficulty`, `due_day`, `repeatable`, `closed_at`, `pack_ids`/`packs`/`question_ids`/`questions` JSON (copia, con la solución), `question_count` | extras (`homework`) |
+| `homework_attempts` | `id` | `(homework_id, user_id, number)` único y como mucho uno abierto; `correct`, `total`, `score`, `late`, `question_order` y `answers` JSON (índice original), `started_at`, `finished_at` | extras (`homework`, `groups/attempts.js`) |
 
 ### Online
 

@@ -16,6 +16,8 @@ function csvCell(value) {
   return /[";\n\r]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 const csvRow = (cells) => cells.map(csvCell).join(CSV_SEPARATOR);
+/** Varias tablas (listas de filas) en un solo CSV, separadas por una línea en blanco. También lo usa «Mis clases». */
+export const tablesToCsv = (tables) => CSV_BOM + tables.map((table) => table.map(csvRow).join('\r\n')).join('\r\n\r\n') + '\r\n';
 const pct = (value) => (Number.isFinite(value) ? String(Math.round(value)) : '');
 const seconds = (ms) => (Number.isFinite(ms) ? (ms / 1000).toFixed(1).replace('.', ',') : '');
 
@@ -57,7 +59,7 @@ export function reportToCsv(report, section = 'all') {
   const blocks = [];
   if (section !== 'questions') blocks.push(studentsTable(report));
   if (section !== 'students') blocks.push(questionsTable(report));
-  return CSV_BOM + blocks.map((table) => table.map(csvRow).join('\r\n')).join('\r\n\r\n') + '\r\n';
+  return tablesToCsv(blocks);
 }
 
 /**

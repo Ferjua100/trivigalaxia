@@ -19,7 +19,7 @@ import { glyph, iconNode } from './glyphs.js';
 
 /**
  * Tira de progreso de la partida: una pastilla por pregunta (verde = acertada, rosa = fallada, dorada y latiendo = actual).
- * o: { total = 10, index = 0 (pregunta actual, base 0), results: [true|false|null...], label = true (muestra «4 / 10»), class }
+ * o: { total = 10, index = 0 (pregunta actual, base 0), results: [true|false|null|'done'...] ('done' = contestada en otro rato, en gris), label = true (muestra «4 / 10»), class }
  * Métodos: mark(i, ok), setCurrent(i), reset({ total, index, results }), index, total
  */
 export function QuestionProgress(o = {}) {
@@ -35,7 +35,7 @@ export function QuestionProgress(o = {}) {
   }
   function sync() {
     [...track.children].forEach((seg, i) => {
-      seg.className = `qprog__seg${results[i] === true ? ' is-ok' : results[i] === false ? ' is-bad' : i === index ? ' is-current' : ''}`;
+      seg.className = `qprog__seg${results[i] === true ? ' is-ok' : results[i] === false ? ' is-bad' : results[i] === 'done' ? ' is-done' : i === index ? ' is-current' : ''}`;
     });
     num.textContent = String(Math.min(total, index + 1));
     count.lastChild.textContent = ` / ${total}`;

@@ -12,6 +12,7 @@
 //   await startGame(ctx, { mode: 'classic', packIds: ['mates'], difficulty: 'auto' });
 //   await startGame(ctx, { mode: 'adventure', packId: 'mates', level: 3 }, { from: '/planeta/mates' });
 //   await startGame(ctx, { mode: 'daily' });
+//   await startGame(ctx, { mode: 'homework', homeworkId: 12 });     // empezar, seguir o repetir unos deberes
 //
 // `startGame` devuelve `true` si se ha navegado a la partida. Gestiona sola los errores (aviso apto para un
 // niño) y el caso «ya tienes una partida en marcha» (pregunta si continuarla o dejarla).
@@ -54,6 +55,13 @@ export async function startGame(ctx, body, opts = {}) {
 
 /** Texto del aviso «partida a medias» según lo que se perdería (el reto diario y la prueba del día son de una vez al día). */
 function inProgressText(pending) {
+  if (pending?.mode === 'homework') {
+    return {
+      title: 'Estabas con unos deberes',
+      message: `${pending.homework?.title ? `«${pending.homework.title}» está a medias. ` : ''}Tus respuestas están guardadas: puedes seguir ahora o jugar a otra cosa y terminarlos luego.`,
+      confirmLabel: 'Seguir con los deberes', icon: 'mochila',
+    };
+  }
   if (pending?.mode === 'daily') {
     return {
       title: 'Tu reto de hoy está a medias',
@@ -74,6 +82,7 @@ function inProgressText(pending) {
 async function handleInProgress(ctx, payload, opts, details) {
   // ¿qué partida es? El 409 trae { gameId, mode }; GET /api/games/current dice además si es la prueba del día
   let pending = details && typeof details === 'object' ? { mode: details.mode } : null;
+  if (payload.homeworkId && details?.homeworkId === payload.homeworkId) return resumeGame(ctx, opts);   // esos mismos deberes: a seguir, sin preguntar
   try { const cur = await api.get('/games/current', { timeout: 6000, retries: 0 }); if (cur?.game) pending = cur.game; } catch { /* nos vale lo del 409 */ }
   const t = inProgressText(pending);
   const seguir = await confirmDialog({ ...t, cancelLabel: 'Empezar otra' });
@@ -143,6 +152,10 @@ export function replayBody(summary) {
   if (summary.mode === 'adventure') {
     const a = summary.adventure;
     return a ? { mode: 'adventure', packId: a.packId, level: a.level, difficulty: summary.difficulty } : null;
+  }
+  if (summary.mode === 'homework') {
+    const hw = summary.homework;     // terminar los que quedan a medias o repetirlos, si el profe lo permite
+    return hw && (!hw.finished || hw.repeatable) ? { mode: 'homework', homeworkId: hw.id } : null;
   }
   if (summary.mode === 'review') return { mode: 'review' };
   return { mode: summary.mode, packIds: summary.packIds, difficulty: summary.difficulty };

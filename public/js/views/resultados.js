@@ -8,6 +8,7 @@
 //   1. takeLastResult()      lo que acaba de dejar #/partida (trae también `wallet`)
 //   2. recallLastResult()    copia en sessionStorage (recarga de la página; recuerda si los premios ya se enseñaron)
 //   3. GET /api/games/last   última partida que contó, según el servidor
+// En los deberes (`summary.homework`) la nota es la del intento entero, y dejarlos a medias también cobra lo acertado.
 // Aquí no se calcula ningún premio: `summary`, `rewards` y `wallet` vienen del servidor.
 
 import { h, useCss, wait, animate, reducedMotion, fmtNumber, countUp } from '/js/core/dom.js';
@@ -19,6 +20,7 @@ import { lumiEl, bossEl, planetEl, rocketEl } from '/js/art/index.js';
 import { takeLastResult, recallLastResult, markResultSeen, replayBody, startGame } from '/js/core/launch.js';
 import { modeName, MODE_ICONS, bossName, shortPlanet } from './partida/textos.js';
 import { describe, missionIcon, fmtSeconds, earningsLines, levelUpTotals } from './resultados/textos.js';
+import { loadMine } from './mis-clases/alumno-comun.js';
 import { trackPlay, breakDue, showBreak } from './inicio/descanso.js';
 
 const FALLBACK_PACK = { id: 'galaxia', name: 'TriviGalaxia', colors: ['#8B5CF6', '#4361EE', '#FFD166'], style: 'spots' };
@@ -69,6 +71,7 @@ export default async function resultados(ctx) {
         else if (failed) throw failed;
       }
       for (const p of await packsReq) packs[p.id] = p;
+      if (R?.summary?.homework) await loadHomeworkPacks(R.summary);
       await refreshing;
     } catch (e) {
       if (aborted(e)) return;
@@ -77,6 +80,12 @@ export default async function resultados(ctx) {
     if (signal.aborted) return;
     if (!R?.summary) return showEmpty();
     render(R);
+  }
+
+  /** Planetas propios del profe: no vienen en /packs; están en los deberes del alumno. Sin ellos se ve el planeta de reserva. */
+  async function loadHomeworkPacks(s) {
+    if (!(s.packIds ?? []).some((id) => !packs[id])) return;
+    try { for (const p of (await loadMine(ctx)).homework.find((hw) => hw.id === s.homework.id)?.packs ?? []) packs[p.id] ??= p; } catch { /* */ }
   }
 
   function showError() {
@@ -102,12 +111,13 @@ export default async function resultados(ctx) {
   /* Pantalla                                                            */
   /* ------------------------------------------------------------------ */
   function render(R) {
-    const s = R.summary, rw = R.rewards ?? {}, a = s.adventure;
+    const s = R.summary, rw = R.rewards ?? {}, a = s.adventure, hw = s.homework ?? null;
+    const dropped = s.abandoned && !hw;          // unos deberes a medias no se pierden: lo acertado se cobra
     const mainPack = pack(a?.packId ?? (s.packIds?.length === 1 ? s.packIds[0] : null));
     const D = describe(s, mainPack);
-    const showSequence = !R.seen && !s.abandoned && !rewardsEmpty(rw);
+    const showSequence = !R.seen && !dropped && !rewardsEmpty(rw);
     ctx.setTitle(D.title.replace(/[¡!]/g, ''));
-    root.dataset.kind = D.kind;
+    root.dataset.kind = D.kind; root.dataset.mode = s.mode;
 
     /* ---------- cartera: saldos de antes y de después (los dice el servidor) ---------- */
     const me = ctx.session.me ?? {};
@@ -126,7 +136,7 @@ export default async function resultados(ctx) {
       ? h('span.resultados__where', planetEl(mainPack, { size: 28, animated: false }), `${mainPack.name} · ${a.boss ? 'Jefe' : `Nivel ${a.level}`}`)
       : s.packIds?.length === 1 ? h('span.resultados__where', planetEl(mainPack, { size: 28, animated: false }), mainPack.name)
       : s.packIds?.length > 1 && s.mode !== 'daily' && s.mode !== 'review' ? h('span.resultados__where', artIcon('planeta'), `${s.packIds.length} planetas`) : null;
-    const top = h('header.resultados__top', h('div.resultados__crumbs', modeChip, where, s.trial ? Chip({ icon: 'regalo', label: 'Prueba del día' }) : null),
+    const top = h('header.resultados__top', h('div.resultados__crumbs', modeChip, hw && s.packIds?.length > 1 ? null : where, s.trial ? Chip({ icon: 'regalo', label: 'Prueba del día' }) : null),
       h('div.resultados__wallet', { aria: { label: 'Tus monedas y gemas' } }, coinsC, gemsC));
 
     /* ---------- héroe ---------- */
@@ -144,13 +154,17 @@ export default async function resultados(ctx) {
     const record = rec.newBest
       ? h('span.resultados__record', artIcon('trofeo'), rec.newLabel)
       : (rec.best > 0 && !s.abandoned ? h('span.resultados__best', `${rec.bestLabel}: ${fmtNumber(rec.best)}`) : null);
-    const score = h('div.resultados__score', { role: 'status', aria: { label: `Puntuación: ${fmtNumber(s.score)} puntos${rec.newBest ? `. ${rec.newLabel}` : ''}` } },
-      h('span.resultados__score-star', { aria: { hidden: 'true' } }, glyph('star')), scoreNum, h('span.resultados__score-label', { aria: { hidden: 'true' } }, 'puntos'));
-    const stats = h('div.resultados__stats',
+    // deberes: en grande, los aciertos (o, a medias, las contestadas) del intento entero; en el resto, los puntos
+    const big = !hw ? { value: s.score, label: 'puntos', aria: `Puntuación: ${fmtNumber(s.score)} puntos` }
+      : hw.finished ? { value: hw.correct, label: `de ${hw.total} aciertos`, aria: `${hw.correct} aciertos de ${hw.total}` }
+        : { value: hw.answered, label: `de ${hw.total} contestadas`, aria: `${hw.answered} preguntas contestadas de ${hw.total}` };
+    const score = h('div.resultados__score', { role: 'status', aria: { label: `${big.aria}${rec.newBest ? `. ${rec.newLabel}` : ''}` } },
+      h('span.resultados__score-star', { aria: { hidden: 'true' } }, glyph('star')), scoreNum, h('span.resultados__score-label', { aria: { hidden: 'true' } }, big.label));
+    const stats = h('div.resultados__stats', hw ? homeworkTiles(s, hw) : [
       StatTile({ icon: 'check', value: s.total ? `${s.correct} / ${s.total}` : String(s.correct), label: 'Aciertos', tone: 'ok' }),
       StatTile({ icon: 'rayo', value: `${s.accuracy ?? 0} %`, label: 'Precisión', tone: 'info' }),
       StatTile({ icon: 'fuego', value: s.maxStreak ?? 0, label: 'Mejor racha', tone: 'accent' }),
-      StatTile({ icon: 'cronometro', value: s.answered ? fmtSeconds(s.avgMs) : '—', label: 'Tiempo medio', tone: 'xp' }));
+      StatTile({ icon: 'cronometro', value: s.answered ? fmtSeconds(s.avgMs) : '—', label: 'Tiempo medio', tone: 'xp' })]);
     const hero = h('div.resultados__hero',
       art,
       h('p.resultados__kicker', D.kicker),
@@ -171,7 +185,7 @@ export default async function resultados(ctx) {
       ...[...(rw.items ?? []), ...levelItems].map(() => Chip({ icon: 'mochila', label: 'Objeto nuevo', variant: 'info' })),
       ...wonPacks.map((id) => Chip({ icon: 'planeta', label: pack(id).name, variant: 'info' })),
     ].filter(Boolean);
-    const hasPrizes = !rewardsEmpty(rw) && !s.abandoned;
+    const hasPrizes = !rewardsEmpty(rw) && !dropped;
     const again = hasPrizes && Button({ label: 'Ver otra vez', variant: 'ghost', size: 'sm', icon: 'regalo', onClick: () => playRewards(false) });
     const prizes = Panel({ title: hasPrizes ? 'Has ganado' : 'Premios', icon: 'regalo', class: 'resultados__prizes', actions: again || null },
       hasPrizes
@@ -186,7 +200,7 @@ export default async function resultados(ctx) {
 
     /* ---------- misiones completadas (hay que recogerlas) ---------- */
     const missions = (rw.missions ?? []).filter((m) => m && m.id);
-    const missionRows = missions.length && !s.abandoned
+    const missionRows = missions.length && !dropped
       ? missions.map((m) => MissionRow({
         icon: missionIcon(m), title: m.name ?? m.title ?? 'Misión', value: m.target ?? 1, goal: m.target ?? 1, reward: m.reward,
         onClaim: (row) => claim(m, row),
@@ -256,15 +270,15 @@ export default async function resultados(ctx) {
       try {
         await wait(calm ? 0 : 520, signal);
         if (stars) await stars.reveal(s.stars ?? 0, { sound: !R.seen });
-        if (R.seen || calm) scoreNum.textContent = fmtNumber(s.score);
-        else if (s.score > 0) { ctx.sfx.play('xp'); await countUp(scoreNum, 0, s.score, Math.min(1500, 500 + s.score / 3)); }
+        if (R.seen || calm) scoreNum.textContent = fmtNumber(big.value);
+        else if (big.value > 0) { ctx.sfx.play('xp'); await countUp(scoreNum, 0, big.value, Math.min(1500, 500 + s.score / 3)); }
         if (signal.aborted) return;
         if (!R.seen && D.party >= 2) {
           if (D.party >= 3) ctx.particles.fireworks({ bursts: 4 });
           ctx.particles.confetti({ count: D.party >= 3 ? 150 : 90 });
         }
         if (record && !R.seen && rec.newBest) { ctx.particles.starBurst(record, { count: 14 }); ctx.sfx.play('achievement'); }
-        if (s.abandoned || rewardsEmpty(rw)) markResultSeen(s.gameId);
+        if (dropped || rewardsEmpty(rw)) markResultSeen(s.gameId);
         if (showSequence) { sequenceBusy = true; await wait(calm ? 300 : 900, signal); await playRewards(true); }
         sequenceBusy = false;
         await checkBreak();
@@ -289,6 +303,14 @@ export default async function resultados(ctx) {
     }
   }
 
+  /** Datos de unos deberes. La racha es solo de este rato: el resto del intento pudo ser otro día. */
+  function homeworkTiles(s, hw) {
+    const streak = StatTile({ icon: 'fuego', value: s.maxStreak ?? 0, label: s.answered < hw.answered ? 'Racha ahora' : 'Mejor racha', tone: 'accent' });
+    const attempt = StatTile({ icon: 'recargar', value: `${hw.attempt}.º`, label: 'Intento', tone: 'xp' });
+    if (!hw.finished) return [StatTile({ icon: 'check', value: hw.correct, label: 'Aciertos', tone: 'ok' }), StatTile({ icon: 'misiones', value: hw.total - hw.answered, label: 'Te faltan', tone: 'info' }), streak, attempt];
+    return [StatTile({ icon: 'check', value: `${hw.pct} %`, label: 'Tu nota', tone: 'ok' }), StatTile({ icon: 'trofeo', value: `${hw.bestPct} %`, label: 'Mejor nota', tone: 'info' }), streak, attempt];
+  }
+
   /* ------------------------------------------------------------------ */
   /* Botones según el modo                                               */
   /* ------------------------------------------------------------------ */
@@ -302,7 +324,11 @@ export default async function resultados(ctx) {
     const go = (bodyOf, from) => async () => { await checkBreak(); if (!signal.aborted) return startGame(ctx, bodyOf, { from, replace: true }); };
     const fromDefault = R.from && !/^\/(partida|resultados)/.test(R.from) ? R.from : (s.mode === 'review' ? '/repaso' : '/jugar');
 
-    if (s.mode === 'adventure' && a) {
+    if (s.homework) {
+      const toClass = { label: 'Mis clases', icon: 'clase', sound: 'nav', onClick: () => ctx.navigate('/mis-clases') };
+      if (!s.homework.finished) out.push(main({ label: 'Seguir con los deberes', icon: 'jugar', onClick: go(replay, '/mis-clases') }), second(toClass));
+      else out.push(main(toClass), replay ? second({ label: 'Repetir', icon: 'recargar', sound: 'click', onClick: go(replay, '/mis-clases') }) : null);
+    } else if (s.mode === 'adventure' && a) {
       const planet = `/planeta/${a.packId}`;
       const canNext = a.passed && a.nextLevelUnlocked && a.nextLevel;
       if (canNext) out.push(main({ label: a.nextLevel >= 10 ? '¡A por el jefe!' : 'Siguiente nivel', iconRight: 'next', onClick: go({ mode: 'adventure', packId: a.packId, level: a.nextLevel }, planet) }));
@@ -324,7 +350,7 @@ export default async function resultados(ctx) {
       out.push(main({ label: 'Elegir otra partida', icon: 'jugar', sound: 'nav', onClick: () => ctx.navigate('/jugar') }));
     }
     out.push(second({ label: 'Inicio', icon: 'casa', variant: 'ghost', onClick: () => ctx.navigate('/inicio') }));
-    return out;
+    return out.filter(Boolean);
   }
 
   /* ------------------------------------------------------------------ */
@@ -334,6 +360,7 @@ export default async function resultados(ctx) {
     const answers = s.answers ?? [];
     if (!answers.length) return null;
     const wrong = answers.filter((x) => !x.correct);
+    const earlier = s.homework ? s.homework.answered - answers.length : 0;      // deberes: contestadas en otros ratos
     const said = (x, v) => (x.t === 'truefalse' ? (v === true ? 'Verdadero' : v === false ? 'Falso' : null) : (x.options?.[v] ?? null));
     const item = (x) => {
       const p = pack(x.packId);
@@ -343,7 +370,7 @@ export default async function resultados(ctx) {
       return h('li.resultados__q.on-paper', { dataset: { state } },
         h('span.resultados__q-mark', { aria: { hidden: 'true' } }, x.correct ? glyph('check') : x.timedOut ? glyph('clock') : glyph('cross')),
         h('div.resultados__q-body',
-          h('div.resultados__q-meta', h('span.resultados__q-num', `Pregunta ${x.number}`), h('span.chip.chip--cat', planetEl(p, { size: 22, animated: false }), shortPlanet(p)), DifficultyChip(x.d),
+          h('div.resultados__q-meta', h('span.resultados__q-num', `Pregunta ${earlier + x.number}`), h('span.chip.chip--cat', planetEl(p, { size: 22, animated: false }), shortPlanet(p)), DifficultyChip(x.d),
             x.points > 0 ? h('span.resultados__q-points', `+${fmtNumber(x.points)}`) : null),
           h('p.resultados__q-text', x.q),
           h('div.resultados__q-answers',
@@ -364,19 +391,19 @@ export default async function resultados(ctx) {
         { id: 'todas', label: `Todas (${answers.length})`, icon: 'ayuda', content: () => list(answers) },
       ],
     });
-    const toReview = wrong.length && s.mode !== 'review' && !s.trial
+    const toReview = wrong.some((x) => !pack(x.packId).custom) && s.mode !== 'review' && !s.trial
       ? Button({ label: 'Ir al Repaso', icon: 'cerebro', variant: 'ghost', size: 'sm', sound: 'nav', onClick: () => ctx.navigate('/repaso') }) : null;
-    return h('section.resultados__review', { aria: { label: 'Repaso de la partida' } },
+    return h('section.resultados__review', { aria: { label: s.homework ? 'Repaso de los deberes' : 'Repaso de la partida' } },
       h('header.resultados__review-head',
-        h('h2', artIcon('cerebro'), 'Repaso de la partida'),
-        h('p', wrong.length ? 'Mira las que se te han resistido: la próxima vez, ¡te las sabes!' : 'Todas tus respuestas, con su explicación.'),
+        h('h2', artIcon('cerebro'), s.homework ? 'Repaso de los deberes' : 'Repaso de la partida'),
+        h('p', earlier ? 'Las preguntas que has contestado en este rato.' : wrong.length ? 'Mira las que se te han resistido: la próxima vez, ¡te las sabes!' : 'Todas tus respuestas, con su explicación.'),
         toReview),
       tabs);
   }
 
   load();
   // los atajos, en onShow: ctx.keys los cuelga de la capa de teclado activa (ver nota en partida.js)
-  const bindKeys = () => ctx.keys({ Escape: () => { ctx.navigate('/inicio'); } });
+  const bindKeys = () => ctx.keys({ Escape: () => { ctx.navigate(root.dataset.mode === 'homework' ? '/mis-clases' : '/inicio'); } });
   let offKeys = bindKeys();
   // si se queda un rato en esta pantalla, también se le avisa al llegar la hora
   ctx.interval(() => { checkBreak().catch(() => {}); }, 30_000);

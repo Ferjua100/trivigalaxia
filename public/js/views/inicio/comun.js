@@ -112,7 +112,7 @@ export function installNavBadges() {
     try {
       chrome.nav.setBadge('perfil', Number(n.achievements) || 0);
       chrome.nav.setBadge('online', Number(n.friendRequests) || 0);
-      chrome.nav.setBadge('inicio', (Number(n.missions) || 0) + (Number(n.chests) || 0) + (n.dailyReward ? 1 : 0) + (n.wheel ? 1 : 0));
+      chrome.nav.setBadge('inicio', (Number(n.missions) || 0) + (Number(n.chests) || 0) + (n.dailyReward ? 1 : 0) + (n.wheel ? 1 : 0) + (store.get('me').isTeacher ? 0 : Number(n.homeworkPending) || 0));
     } catch { /* el cromo aún no está */ }
   };
   store.subscribe('meta', paint, { immediate: true });

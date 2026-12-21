@@ -25,6 +25,7 @@ function parseCreate(raw) {
     trial: v.boolean(body.trial, 'prueba del día', { default: false, field: 'trial' }),
     packId: packId(body.packId, 'planeta', { optional: true, field: 'packId' }),
     level: v.int(body.level, 'nivel', { optional: true, min: 1, max: ADVENTURE.levelsPerPlanet, field: 'level' }),
+    homeworkId: v.id(body.homeworkId, 'deberes', { optional: true, field: 'homeworkId' }),
     hold: v.boolean(body.hold, 'hold', { default: false, field: 'hold' }),
   };
 }

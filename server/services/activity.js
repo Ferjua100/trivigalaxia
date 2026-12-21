@@ -93,12 +93,14 @@ export default function createActivityService(ctx) {
    * @param {boolean} a.correct
    * @param {number} a.ms             tiempo que tardó en responder
    * @param {number} [a.streak=0]     aciertos seguidos INCLUYENDO esta respuesta (0 si falló)
-   * @param {string} a.mode           classic|timeattack|survival|adventure|daily|review|quick|private|class
+   * @param {string} a.mode           classic|timeattack|survival|adventure|daily|review|homework|quick|private|class
    * @param {boolean} [a.online=false]
+   * @param {boolean} [a.practice=false] práctica sin premio (repetir unos deberes): entra en las estadísticas y en el
+   *                                  repaso, pero no en los contadores ni en 'answer' (ni misiones ni logros)
    * @returns {{ cleared: boolean, rewards: import('./rewards.js').Rewards }}
    *          cleared = la pregunta ha salido de la lista de repaso con este acierto
    */
-  function recordAnswer({ userId, questionId, packId, difficulty, correct, ms, streak = 0, mode, online = false }) {
+  function recordAnswer({ userId, questionId, packId, difficulty, correct, ms, streak = 0, mode, online = false, practice = false }) {
     if (userId === null || userId === undefined) return { cleared: false, rewards: emptyRewards() };
     if (typeof questionId !== 'string' || typeof packId !== 'string' || !DIFFICULTY_IDS.includes(difficulty)) throw new TypeError('recordAnswer: pregunta no válida');
     const isCorrect = Boolean(correct);
@@ -110,6 +112,7 @@ export default function createActivityService(ctx) {
         ctx.services.questions.markSeen(userId, [questionId]);
         cleared = trackWrongAnswer({ userId, questionId, packId, difficulty, correct: isCorrect });
       }
+      if (practice) return { cleared, rewards: emptyRewards() };
       incrCounter(userId, COUNTERS.answers);
       if (isCorrect) incrCounter(userId, COUNTERS.correct);
       if (streak > 0) maxCounter(userId, COUNTERS.bestStreak, streak);

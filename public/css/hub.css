@@ -267,6 +267,7 @@
   transition: background var(--t-med), transform var(--t-med) var(--e-spring);
 }
 .qprog__seg.is-ok { background: linear-gradient(180deg, var(--ok-hi), var(--ok)); box-shadow: 0 0 .5rem rgba(47, 203, 122, .45); }
+.qprog__seg.is-done { background: var(--text-mute); box-shadow: none; }   /* contestada en otro rato (deberes a medias) */
 .qprog__seg.is-bad { background: linear-gradient(180deg, var(--bad-hi), var(--bad)); box-shadow: none; transform: scaleY(.5); }
 .qprog__seg.is-current { background: linear-gradient(180deg, var(--accent-hi), var(--accent)); box-shadow: 0 0 .7rem var(--accent-glow); animation: tg-qprog-now 1.1s var(--e-in-out) infinite; }
 @keyframes tg-qprog-now { 0%, 100% { transform: scaleY(1); opacity: 1; } 50% { transform: scaleY(1.35); opacity: .8; } }

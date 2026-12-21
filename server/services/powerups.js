@@ -15,7 +15,9 @@ export const POWERUP_IDS = Object.freeze(Object.keys(POWERUPS));
  * @param {{ clockExpired: Function, questionExpired: Function }} engine
  */
 export function assertPowerupUsable(state, powerupId, engine) {
-  if (!MODE_RULES[state.mode].powerups) throw errors.conflict('En el reto diario no se pueden usar comodines.', { reason: 'not_allowed' });
+  if (!MODE_RULES[state.mode].powerups) {
+    throw errors.conflict(`En ${state.mode === 'homework' ? 'los deberes' : 'el reto diario'} no se pueden usar comodines.`, { reason: 'not_allowed' });
+  }
   if (state.phase !== PHASES.question) throw errors.conflict('Ahora no hay ninguna pregunta en la que usar el comodín.', { reason: 'no_question' });
   if (state.powerupsUsed.length >= POWERUP_LIMITS.perGame) {
     throw errors.conflict(`Ya has usado ${POWERUP_LIMITS.perGame} comodines en esta partida.`, { reason: 'game_limit' });

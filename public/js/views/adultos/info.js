@@ -94,7 +94,7 @@ export function Economia(ctx, z) {
         custom.length
           ? h('ul.adultos-list', custom.slice(0, 6).map((c) => h('li', h('b', c.name), ` · ${plural(c.questionCount ?? 0, 'pregunta', 'preguntas')}${c.playable ? '' : ' (aún no se puede jugar)'}`)))
           : h('p.adultos-muted', 'Esta cuenta no ha creado paquetes de preguntas propios.'),
-        h('p.adultos-note', icon('info', { size: 18 }), h('span', 'Los paquetes propios no son públicos: solo se juegan en salas privadas o de clase creadas por esta cuenta.')),
+        h('p.adultos-note', icon('info', { size: 18 }), h('span', 'Los paquetes propios no son públicos: solo se juegan en las salas privadas, las clases y los deberes de esta cuenta.')),
         LinkButton({ label: 'Ver «Mis paquetes»', onClick: () => ctx.navigate('/paquetes') })));
 
     body.replaceChildren(h('div.adultos-stack', h('div.adultos-grid', money, how), h('div.adultos-grid', moves, content)));
@@ -153,10 +153,11 @@ export function Privacidad(ctx) {
         h('li', h('b', 'Contraseñas y código de recuperación'), ' cifrados: nadie puede leerlos.'),
         h('li', h('b', 'Progreso'), ': nivel, monedas, planetas, Campaña, logros y estadísticas de aciertos.'),
         h('li', h('b', 'Ajustes'), ' de sonido, accesibilidad y de esta zona.'),
-        h('li', h('b', 'Amigos y paquetes propios'), ' que haya creado.')));
-    const never = Panel({ pad: 'md', title: 'Lo que nunca se pide', icon: 'cruz', class: 'adultos-priv' },
+        h('li', h('b', 'Amigos y paquetes propios'), ' que haya creado.'),
+        h('li', h('b', 'Clases y deberes'), ', si entra en la clase de su profe: lo que contesta y el «nombre en clase» que el profe le ponga. Su profe ve sus aciertos desde ese día.')));
+    const never = Panel({ pad: 'md', title: 'Lo que nunca se le pide', icon: 'cruz', class: 'adultos-priv' },
       h('ul.adultos-checklist.is-no',
-        h('li', 'Correo electrónico, teléfono, dirección o fecha de nacimiento.'),
+        h('li', 'Nombre y apellidos, correo electrónico, teléfono, dirección o fecha de nacimiento.'),
         h('li', 'Fotos, voz, cámara o ubicación.'),
         h('li', 'Datos de pago: no hay dinero real.'),
         h('li', 'Publicidad, enlaces externos o mensajes libres entre jugadores.')),

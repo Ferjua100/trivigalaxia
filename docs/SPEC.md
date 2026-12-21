@@ -152,9 +152,10 @@ trampa. Icono y color propios (cuatro barras violetas). Reglas:
 | **Campaña** `adventure` | Mapa galáctico. Cada planeta propio tiene 10 niveles (8 preguntas; el 10 es un **jefe** con 12 preguntas y 3 vidas). 0-3 estrellas por nivel. Nivel N+1 se abre al superar N con ≥ 1★. Se guarda la mejor marca de cada nivel. |
 | **Reto diario** `daily` | 10 preguntas iguales para todos (semilla = fecha UTC), mezcla de planetas gratuitos, una vez al día, clasificación diaria. Sin comodines. |
 | **Repaso** `review` | 10 preguntas que el jugador falló anteriormente (se guardan los fallos; al acertarlas 2 veces salen de la lista). Da XP pero pocas monedas. |
+| **Deberes** `homework` | Los manda un profe a su clase (§9 bis). Sin tiempo ni comodines; se pueden dejar a medias. No se eligen en «Jugar» ni tienen récord. |
 
 Selección de preguntas: aleatoria, evitando las vistas recientemente por ese usuario (historial corto).
-Una sola partida individual activa por usuario; expira por inactividad. Abandonar = se pierden las recompensas pendientes de esa partida (pero se guardan los fallos para el repaso).
+Una sola partida individual activa por usuario; expira por inactividad. Abandonar = se pierden las recompensas pendientes de esa partida (pero se guardan los fallos para el repaso). Los deberes son la excepción: se quedan a medias, con lo acertado ya cobrado.
 
 ### Comodines (`POWERUPS`)
 50/50, Congelar, Doble, Escudo, Saltar. Se compran con monedas o salen en cofres/recompensas. Máximo 3
@@ -230,6 +231,7 @@ Códigos habituales: `unauthorized`, `forbidden`, `not_found`, `validation`, `ra
 - `friends`: buscar, solicitar, aceptar/rechazar, eliminar, listar (con estado conectado).
 - `profile/:username`: perfil público (nada sensible).
 - `custom-packs`: CRUD de paquetes propios, importar/exportar JSON y CSV.
+- `groups`: «Mis clases» (§9 bis): clases del profe, entrar con código, deberes, informes y seguimiento.
 - `adults`: contraseña de adultos de la instalación (entrar y cambiarla), permisos online, cuenta de profe, tiempo de aviso, nuevo código de recuperación, borrar cuenta, exportar datos, pestaña «Cuentas» (listar y borrar cuentas de alumno).
 - `admin` (solo `ADMIN_USERS`): estadísticas básicas. `GET /healthz` sin autenticación.
 
@@ -252,7 +254,19 @@ corrige el desfase de reloj (mensaje de sincronización).
 
 Cualquier cuenta puede crear hasta 20 paquetes propios con hasta 200 preguntas cada uno (mismas
 limitaciones de formato que los oficiales, filtro de palabras). Editor en el cliente, importar/exportar
-JSON y CSV. Solo se usan en salas privadas y modo clase creadas por su autor (no son públicos, no hay tienda de usuarios).
+JSON y CSV. Solo se usan en salas privadas, modo clase y deberes creados por su autor (no son públicos, no hay tienda de usuarios).
+
+## 9 bis. Mis clases (grupos, deberes y seguimiento)
+
+Contrato completo en `docs/CLASES.md`; API en `docs/API.md` §21. Es distinto del «modo clase» (la partida en directo de §5).
+- Una **cuenta de profe** crea clases permanentes (hasta 12, de 60 alumnos) con un **código de 6 caracteres**. El alumno entra con el
+  código, viendo antes qué clase es y qué verá el profe, y se puede salir cuando quiera. No ve a sus compañeros ni sus resultados.
+- **Deberes**: preguntas fijadas al mandarlos (las mismas para todos, en distinto orden), de cualquiera de los planetas o de los
+  paquetes propios del profe, con fecha de entrega. Se hacen sin tiempo, se pueden dejar a medias sin perder nada y, si el profe lo permite,
+  repetir: cuenta la mejor nota. Premio normal por acierto y un extra al terminar, solo en el primer intento y dentro del tope diario.
+- **Seguimiento**: qué temas lleva mejor y peor la clase y cada alumno, solo desde el día en que entró. CSV para la hoja de cálculo.
+- **Datos**: el profe ve el apodo, lo que juega y los deberes de sus alumnos, mientras estén en la clase. El «nombre en clase» (opcional,
+  sin apellidos) lo escribe el profe y solo lo ve él. Borrar cualquiera de las dos cuentas borra lo suyo.
 
 ## 10. Zona de adultos
 

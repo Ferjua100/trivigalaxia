@@ -38,6 +38,20 @@
   .partida-tally::before { display: none; }
 }
 
+/* DEBERES: sin reloj. En el centro va el título (en pantallas estrechas, dentro de la tarjeta) y la cabecera no guarda sitio para el anillo */
+.partida-hud--calm .ghud__center { width: auto; height: auto; align-self: center; max-width: 21rem; }
+.partida-hud--calm .ghud__center::before { content: none; }
+.partida-hud--calm .ghud__center > .partida-hwtitle { position: static; margin: 0; display: flex; flex-direction: column; align-items: center; gap: .1rem; text-align: center; }
+.partida-hwtitle span { font: 800 var(--fs-xs)/1.2 var(--font-body); color: var(--accent); letter-spacing: .04em; text-transform: uppercase; }
+.partida-hwtitle strong { font: 600 var(--fs-lg)/1.15 var(--font-display); text-wrap: balance; overflow-wrap: anywhere; }
+.partida-play--homework .gplay__stage { padding-top: clamp(1.2rem, .8rem + 1.6vh, 2rem); }
+.partida .partida-chip-hw { display: none; }
+@media (max-width: 64rem) {
+  .partida-hud--calm .ghud__center { display: none; }
+  .partida-hud--calm { grid-template-columns: minmax(0, 1fr) auto; }
+  .partida .partida-chip-hw { display: inline-flex; }
+}
+
 /* reloj congelado: copo del arte (en vez del emoji del componente) */
 .partida .timer-ring.is-frozen::after { content: none; }
 /* partida reanudada en plena corrección: el reloj no corre, así que no se enseña (ni un «0» engañoso) */

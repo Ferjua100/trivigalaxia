@@ -40,7 +40,8 @@ export function PanelView(ctx) {
   const header = ScreenHeader({
     title: 'Modo clase', icon: 'clase', back: '/online', backText: 'Volver', backLabel: 'Volver a Online',
     subtitle: 'Proyecta las preguntas en la pizarra y tus alumnos responden desde su equipo.',
-    actions: [Button({ label: 'Mis paquetes', icon: 'editar', variant: 'secondary', size: 'sm', href: '#/paquetes', class: 'hide-mobile', dataset: { act: 'paquetes' } })],
+    actions: [Button({ label: 'Mis clases', icon: 'amigos', variant: 'secondary', size: 'sm', href: '#/mis-clases', class: 'hide-mobile', dataset: { act: 'mis-clases' } }),
+      Button({ label: 'Mis paquetes', icon: 'editar', variant: 'secondary', size: 'sm', href: '#/paquetes', class: 'hide-mobile', dataset: { act: 'paquetes' } })],
   });
   const openBanner = h('div.clase-open', { role: 'status' }); openBanner.hidden = true;
   function paintOpen(room) {
@@ -127,7 +128,9 @@ export function PanelView(ctx) {
     teams: !!last.teams,
     teamCount: [2, 3, 4].includes(last.teamCount) ? last.teamCount : 2,
   };
-  const titleField = TextField({ label: 'Nombre de la clase (opcional)', placeholder: 'Por ejemplo: 4.º B · Repaso de Ciencias', maxLength: 40, value: typeof last.title === 'string' ? last.title : '', icon: 'clase', hint: 'Lo verán tus alumnos al entrar.', onEnter: () => createBtn.press() });
+  // desde «Mis clases» («Empezar partida en directo») se llega con el nombre puesto: #/clase?nombre=4.º B
+  const presetTitle = ctx.query.nombre ?? last.title;
+  const titleField = TextField({ label: 'Nombre de la clase (opcional)', placeholder: 'Por ejemplo: 4.º B · Repaso de Ciencias', maxLength: 40, value: typeof presetTitle === 'string' ? presetTitle.slice(0, 40) : '', icon: 'clase', hint: 'Lo verán tus alumnos al entrar.', onEnter: () => createBtn.press() });
   const field = (label, iconName, control, hint) => h('div.clase-field', h('span.clase-field__label', icon(iconName, { size: 20 }), label), control, hint ?? null);
   const segCount = Segmented({ size: 'sm', fill: true, label: 'Número de preguntas', value: opt.questionCount, options: ROOM.questionCounts.map((n) => ({ value: n, label: String(n) })), onChange: (v) => { opt.questionCount = v; paintGo(); } });
   const segSecs = Segmented({ size: 'sm', fill: true, label: 'Segundos por pregunta', value: opt.seconds, options: ROOM.secondsOptions.map((n) => ({ value: n, label: `${n} s` })), onChange: (v) => { opt.seconds = v; paintGo(); } });

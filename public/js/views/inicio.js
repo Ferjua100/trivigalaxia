@@ -5,6 +5,8 @@
 //   .inicio                         rejilla de 2 columnas (≥ 1100 px) → 1 columna
 //     [banda «Continuar partida»]   solo si hay partida individual a medias (notices.soloGame)
 //     .inicio__main
+//       .inicio-hw                  deberes de clase, si está en alguna (inicio/deberes.js)
+//       .inicio-hw                  «Mis clases», si es una cuenta de profe (inicio/clases-profe.js)
 //       Stage (héroe)               Lumi + frase útil | ¡JUGAR! | próximo destino de la Campaña (planeta de fondo)
 //       .inicio-modes               Campaña · Reto diario · Online · Con amigos
 //       .inicio-stats               «Tu progreso» (solo en pantallas altas y en móvil)
@@ -30,12 +32,14 @@ import {
 } from './inicio/comun.js';
 import { trackPlay, breakDue, showBreak } from './inicio/descanso.js';
 import { showNewDay } from './inicio/nuevo-dia.js';
+import { HomeworkStrip } from './inicio/deberes.js';
+import { TeacherClassesStrip } from './inicio/clases-profe.js';
 
 const DAY_KEY = 'tg:inicio:dia';          // último día de juego celebrado en este dispositivo, por jugador
 const PENDING_KEY = 'tg:inicio:dia-pendiente';   // aviso de día nuevo que llegó del servidor pero aún no se ha enseñado
 const withArticle = (name) => (/^planeta\b/i.test(name ?? '') ? `el ${name}` : (name ?? 'ese planeta'));
 /** «Tienes ___ a medias»: con su artículo, para que concuerde con cada modo. */
-const HALF_DONE = { classic: 'una partida rápida', timeattack: 'un contrarreloj', survival: 'una partida de supervivencia', adventure: 'un nivel de la Campaña', daily: 'el reto diario', review: 'un repaso' };
+const HALF_DONE = { classic: 'una partida rápida', timeattack: 'un contrarreloj', survival: 'una partida de supervivencia', adventure: 'un nivel de la Campaña', daily: 'el reto diario', review: 'un repaso', homework: 'unos deberes' };
 const QUICK_SUB = 'Partida rápida\u00a0· 10\u00a0preguntas';
 
 const readJson = (key) => { try { return JSON.parse(localStorage.getItem(key) ?? 'null'); } catch { return null; } };
@@ -260,9 +264,14 @@ export default async function inicio(ctx) {
     band.hidden = !g;
     el?.classList.toggle('inicio--band', !!g);
     if (!g) return;
-    bandText.replaceChildren(h('strong', 'Tienes una partida a medias'), h('span', `${SOLO_MODES[g.mode]?.name ?? 'Partida'} · continúa donde lo dejaste`));
+    bandText.replaceChildren(h('strong', g.mode === 'homework' ? 'Tienes unos deberes a medias' : 'Tienes una partida a medias'), h('span', g.mode === 'homework' ? 'Tus respuestas están guardadas' : `${SOLO_MODES[g.mode]?.name ?? 'Partida'} · continúa donde lo dejaste`));
     if (was && shown) fx.slideUp(band);
   }
+
+  /* ---------- deberes de clase (solo alumnos que están en alguna) ---------- */
+  const deberes = HomeworkStrip(ctx, { onChange: (on) => el?.classList.toggle('inicio--hw', on) });
+  /* ---------- «Mis clases» (solo cuentas de profe) ---------- */
+  const clases = TeacherClassesStrip(ctx);
 
   /* ================================================================ */
   /* Modos                                                              */
@@ -417,6 +426,7 @@ export default async function inicio(ctx) {
     avisoMisiones.setAttribute('aria-label', mis ? `Misiones: ${plural(mis, 'lista', 'listas')} para recoger` : 'Misiones');
     racha.setValue(me().streak?.current ?? 1, { animate: shown });
     paintBand();
+    deberes.paint();
   }
 
   /* ================================================================ */
@@ -489,6 +499,8 @@ export default async function inicio(ctx) {
       session.refresh(),
       dailyReady,
       loadMissions(),
+      quiet(deberes.load(), () => {}),
+      quiet(clases.load(), () => {}),
       quiet(api.get('/adventure', opt), (a) => { S.adventure = a; paintDestino(); buildModes(); }),
       quiet(api.get('/packs', opt), (p) => { S.packs = p; refreshMessages(); }),
       quiet(api.get('/games/overview', opt), (o) => { S.overview = o; buildModes(); }),
@@ -500,15 +512,15 @@ export default async function inicio(ctx) {
   /* ================================================================ */
   let shown = false;
   const side = h('aside.inicio__side', { aria: { label: 'Premios y misiones' } }, panelDaily, dock, panelMissions);
-  const main = h('div.inicio__main', hero, modes, stats);
-  const el = h('section.view--wide.inicio', band, main, side);
+  const main = h('div.inicio__main', deberes.el, clases.el, hero, modes, stats);
+  const el = h('section.view--wide.inicio', { class: { 'inicio--hw': clases.visible } }, band, main, side);
 
   buildModes(); buildStats(); paintNotices(); refreshMessages();
   // todo lo que cuelga de `me` y de los avisos se repinta solo cuando cambian (tras reclamar, al refrescar...)
   ctx.onCleanup(ctx.store.subscribe('meta', () => { paintNotices(); refreshMessages(); buildModes(); }));
   ctx.onCleanup(ctx.store.subscribe('me', (u) => { if (!u) return; buildStats(); jugar.setLabel('¡JUGAR!', quickConfig() ? QUICK_SUB : 'Elige modo y planetas'); }));
 
-  fx.stagger([hero, ...modes.children, panelDaily, dock, panelMissions].filter((n) => n && !n.hidden), { step: 55 });
+  fx.stagger([deberes.el, clases.el, hero, ...modes.children, panelDaily, dock, panelMissions].filter((n) => n && !n.hidden), { step: 55 });
   fx.enter(bubble, 'popIn', { duration: 420, delay: 420 });
   const loaded = loadAll();
   ctx.keys({ j: () => jugar.press() });

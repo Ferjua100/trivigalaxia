@@ -1,12 +1,14 @@
 // TriviGalaxia — PRIVACIDAD · #/privacidad (con o sin sesión)
 //
 // Política de privacidad en lenguaje claro para familias, fiel a lo que el juego hace de verdad (docs/SPEC.md §4 y §10):
-// sin correo ni datos personales, solo apodo y progreso, una cookie de sesión, sin publicidad ni rastreadores, sin chat
-// libre, y cómo descargar o borrar la cuenta desde la Zona de adultos.
+// sin correo ni nombre real al registrarse, solo apodo y progreso, una cookie de sesión, sin publicidad ni rastreadores, sin
+// chat libre, y cómo descargar o borrar la cuenta desde la Zona de adultos. «Clases y deberes» sigue docs/CLASES.md §1 y §3: si
+// cambia lo que se guarda o lo que ve el profe, hay que cambiarlo también aquí.
 // Responsable y contacto salen de la configuración del servidor (GET /healthz → privacy); si faltan, solo la cuenta
 // administradora ve una nota que le pide revisarla y configurarlos.
 
 import { h, useCss, fx } from '../core/dom.js';
+import { GROUPS } from '/shared/constants.js';
 import { ScreenHeader, Panel, Button } from '../ui/index.js';
 import { icon } from '../art/index.js';
 
@@ -21,7 +23,7 @@ export default async function privacidad(ctx) {
   const volver = () => ctx.back(conSesion ? '/inicio' : '/');
 
   const resumen = h('ul.privacidad-summary', { aria: { label: 'Resumen' } },
-    [['perfil', 'Sin datos personales', 'Ni correo, ni nombre real, ni teléfono. Solo un apodo inventado.'],
+    [['perfil', 'Solo un apodo', 'Para jugar no se pide correo, nombre real ni teléfono. Basta un apodo inventado.'],
       ['escudo', 'Sin anuncios ni rastreadores', 'No hay publicidad, ni analítica de terceros, ni compras con dinero real.'],
       ['online', 'Sin chat libre', 'Entre jugadores solo hay emojis y frases ya preparadas.'],
       ['adultos', 'La familia decide', 'Desde la Zona de adultos se pueden descargar o borrar todos los datos.']]
@@ -61,12 +63,30 @@ export default async function privacidad(ctx) {
         [b('El progreso'), ': monedas, gemas, experiencia, nivel, trofeos, estrellas, planetas, avatares y demás colección, comodines y cofres.'],
         [b('Lo que pasa en las partidas'), ': puntuaciones, aciertos y fallos por planeta y dificultad, las preguntas falladas (para el Repaso), misiones, logros y racha de días.'],
         [b('La lista de amigos'), ' (sus apodos) y los ', b('paquetes de preguntas propios'), ' que se hayan creado.'],
+        [b('Las clases y los deberes'), ', solo si entra en la clase de un profe: en qué clases está, desde cuándo y lo que contesta en los deberes. Se explica en el apartado «Clases y deberes».'],
         [b('Los ajustes'), ' de sonido y accesibilidad, y los de la Zona de adultos (permiso de juego online, aviso de descanso y si es una cuenta de profe).'],
         [b('Las sesiones abiertas'), ': cuándo se entró y cuándo se usó por última vez, para poder cerrarlas.'])),
 
+    bloque('clase', 'Clases y deberes',
+      p('Un profe puede crear una clase y repartir un código. ', b('Nadie entra sin quererlo'), ': el alumno escribe el código, ve qué verá su profe y confirma.'),
+      p(b('Qué ve el profe'), ' de cada alumno de su clase:'),
+      lista(
+        ['Su apodo, avatar, curso y nivel, el día que entró en la clase y el ', b('último día que ha jugado'), ' desde entonces.'],
+        [b('Cómo le va'), ': cuántas preguntas contesta y acierta por tema, dificultad y semana, y las preguntas que más falla. Sale de todo lo que juega en TriviGalaxia, no solo de los deberes, y cuenta ', b('desde el día en que entra en la clase'), ' (ese día entero incluido). Lo de antes no se le enseña, con una excepción: si vuelve a fallar una pregunta que ya había fallado, el número de fallos de esa pregunta es el total.'],
+        [b('Sus deberes'), ': si los ha hecho, está a medias o no ha empezado, sus notas, cuántas veces los ha intentado, cuándo los terminó y si fue fuera de plazo.']),
+      p(b('Qué no ve'), ': la contraseña, el código de recuperación, los amigos ni los ajustes. Los compañeros de clase no ven quién más está en ella ni los resultados de nadie.'),
+      p(b('Qué se guarda'), ' por estar en una clase:'),
+      lista(
+        ['La clase y la fecha de entrada.'],
+        ['De cada intento de los deberes: el orden de las preguntas, la respuesta a cada una, si acertó y cuánto tardó, la nota, y cuándo empezó y terminó.'],
+        [b('El «nombre en clase»'), `, si el profe lo escribe: un texto de hasta ${GROUPS.aliasMax} letras para reconocer a su alumno. `, b('Puede ser un dato personal'), ', por ejemplo el nombre de pila. No se le pide al niño o la niña, dentro del juego solo lo ve ese profe, y al escribirlo se le recomienda no poner apellidos.'],
+        ['De los profes: sus clases (nombre, curso, color y código) y los deberes que mandan, con sus preguntas.']),
+      p(b('Al salir de la clase'), ', o si el profe quita al alumno, el profe deja de ver sus datos en el juego en ese momento, y se borran la fecha de entrada y el «nombre en clase». Las respuestas de los deberes se conservan, sin que el profe las vea, por si el alumno vuelve a entrar. Se borran cuando el profe borra esos deberes o la clase, o cuando se borra la cuenta del alumno o la del profe.'),
+      p('El profe puede ', b('descargar los resultados'), ' en un archivo (CSV). Esa copia queda en su ordenador, fuera del juego, y es responsabilidad suya cuidarla y borrarla.')),
+
     bloque('escudo', 'Qué no se guarda ni se pide',
       lista(
-        ['Nombre y apellidos, correo electrónico, teléfono, dirección, fecha de nacimiento, fotos o ubicación. ', b('El juego nunca los pide.')],
+        ['Nombre y apellidos, correo electrónico, teléfono, dirección, fecha de nacimiento, fotos o ubicación. ', b('El juego nunca se los pide a quien juega.'), ' Hay dos sitios pensados para escribir un nombre: el «nombre en clase» que pone el profe y el nombre con el que se entra como invitado al Modo clase.'],
         [b('Publicidad: ninguna.'), ' Tampoco hay herramientas de analítica ni rastreadores de terceros, ni se carga nada desde otras webs.'],
         [b('Pagos: ninguno.'), ' Las monedas y las gemas son del juego y solo se consiguen jugando.'],
         ['La dirección IP no se guarda en la base de datos: solo se usa un momento, en la memoria del servidor, para frenar intentos abusivos (por ejemplo, probar muchas contraseñas).']),
@@ -82,20 +102,20 @@ export default async function privacidad(ctx) {
 
     bloque('online', 'Al jugar con otras personas',
       lista(
-        ['Cualquier jugador puede ver el ', b('perfil de juego'), ': apodo, avatar, título, nivel, liga y trofeos, logros, estrellas y planetas. ', b('Solo sus amigos'), ' ven además la racha de días, el número de amigos, el mes en que empezó a jugar, las estadísticas de sus partidas (partidas jugadas, porcentaje de aciertos y récords) y si está conectado. Nunca hay datos personales: el juego no los pide.'],
+        ['Cualquier jugador puede ver el ', b('perfil de juego'), ': apodo, avatar, título, nivel, liga y trofeos, logros, estrellas y planetas. ', b('Solo sus amigos'), ' ven además la racha de días, el número de amigos, el mes en que empezó a jugar, las estadísticas de sus partidas (partidas jugadas, porcentaje de aciertos y récords) y si está conectado. Nadie ve ahí un nombre real, salvo que se haya usado como apodo.'],
         [b('No hay chat libre'), ': solo emojis y frases ya preparadas, con límite de frecuencia.'],
         ['Los amigos se añaden por apodo y ', b('hace falta aceptar la solicitud'), '. No pueden enviarse mensajes.'],
         ['En el ', b('Modo clase'), ', los alumnos pueden entrar como invitados con un nombre, sin crear cuenta. El informe final (el nombre con el que jugó cada alumno y sus aciertos) se guarda en la cuenta del profesor que creó la clase.'],
         ['Desde la Zona de adultos se puede limitar el juego online a ', b('solo salas con código'), ' o desactivarlo.'])),
 
     bloque('compartir', 'Con quién se comparten los datos',
-      p(b('Con nadie.'), ' Los datos se quedan en el servidor de quien aloja esta instalación del juego. No se venden, no se ceden y no se envían a otras empresas.')),
+      p(b('Con nadie de fuera.'), ' Dentro del juego, un profe ve de sus alumnos lo que se cuenta en «Clases y deberes». Los datos se quedan en el servidor de quien aloja esta instalación del juego. No se venden, no se ceden y no se envían a otras empresas.')),
 
     bloque('adultos', 'Ver, descargar o borrar los datos',
       p('Todo se hace desde ', b('Ajustes › Zona de adultos'), ', protegida con la ', b('contraseña de adultos'), ' del juego (una sola para toda esta instalación, que pone y cambia la persona adulta que la gestiona; se guarda cifrada):'),
       lista(
-        [b('Descargar todos los datos'), ' de la cuenta en un archivo. Nunca incluye contraseñas ni códigos.'],
-        [b('Borrar la cuenta para siempre'), ': se pide la contraseña y se elimina el perfil, el progreso, los amigos, los paquetes propios y las estadísticas. El apodo queda libre, y en las partidas antiguas de otros jugadores aparece como «Jugador eliminado».'],
+        [b('Descargar todos los datos'), ' de la cuenta en un archivo, también las clases, las respuestas de los deberes y el «nombre en clase» que le haya puesto su profe. Nunca incluye contraseñas ni códigos de recuperación.'],
+        [b('Borrar la cuenta para siempre'), ': se pide la contraseña y se elimina el perfil, el progreso, los amigos, los paquetes propios, las estadísticas y sus respuestas de los deberes. Si es una cuenta de profe, también sus clases, con los deberes y los resultados de sus alumnos. El apodo queda libre, y en las partidas antiguas de otros jugadores aparece como «Jugador eliminado».'],
         ['Cambiar la contraseña, crear un código de recuperación nuevo y ver las estadísticas de aprendizaje.'],
         ['En ', b('Cuentas'), ', la persona adulta que gestiona el juego puede ver todas las cuentas de alumno (apodo, curso, nivel, fecha de alta y última partida) y ', b('borrar las que ya no se usan'), ', con el mismo borrado completo.']),
       p('Los datos se conservan mientras exista la cuenta. Si se ha perdido el acceso (sin contraseña y sin código de recuperación), hay que escribir a la persona responsable de esta instalación.'),
@@ -104,7 +124,7 @@ export default async function privacidad(ctx) {
         Button({ label: 'Ayuda para familias', icon: 'ayuda', variant: 'secondary', onClick: () => ctx.navigate('/ayuda', { query: { seccion: 'familias' } }) }))),
 
     bloque('corazon', 'Niños y niñas',
-      p('TriviGalaxia está pensado para primaria (6 a 12 años). Por eso no pide datos personales y no deja escribir mensajes libres. Aun así, recomendamos que ', b('una persona adulta acompañe la creación del jugador'), ', guarde el código de recuperación y revise la Zona de adultos.')),
+      p('TriviGalaxia está pensado para primaria (6 a 12 años). Por eso al niño o la niña solo se le pide un apodo y el curso, y no hay mensajes libres. Aun así, recomendamos que ', b('una persona adulta acompañe la creación del jugador'), ', guarde el código de recuperación y revise la Zona de adultos.')),
   ];
 
   const cabecera = ScreenHeader({ title: 'Privacidad', icon: 'escudo', subtitle: 'Explicada en claro, para familias y profesorado.', back: volver });

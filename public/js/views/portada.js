@@ -52,7 +52,9 @@ export default async function portada(ctx) {
   ctx.onCleanup(() => lumi.destroy());
   const bocadillo = SpeechBubble({ text: FRASES[0][0], tail: 'bottom', class: 'portada__bubble' });
   let frase = 0;
+  const aClase = volver?.startsWith('/mis-clases/unirse');      // viene del enlace que ha compartido su profe
   ctx.interval(() => {
+    if (aClase) return;
     frase = (frase + 1) % FRASES.length;
     bocadillo.setText(FRASES[frase][0]);
     lumi.setMood(FRASES[frase][1], 2600);
@@ -92,7 +94,8 @@ export default async function portada(ctx) {
   const el = h('section.view--full.portada', cielo, ajustes, escena, principal);
 
   // la sesión caducó y veníamos de otra pantalla: una pista amable
-  if (volver) bocadillo.setText('¡Hola otra vez! Entra con tu cuenta y seguimos donde lo dejaste.');
+  if (aClase) bocadillo.setText('¡Tu clase te espera! Crea tu jugador o entra con el tuyo.');
+  else if (volver) bocadillo.setText('¡Hola otra vez! Entra con tu cuenta y seguimos donde lo dejaste.');
 
   fx.enter(cielo, 'fadeIn', { duration: 700 });
   fx.stagger([lema, chips, crear, entrar, sala, pie], { step: 70 });

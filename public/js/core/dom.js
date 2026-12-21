@@ -316,6 +316,10 @@ export const fmtPercent = (ratio) => `${Math.round((Number(ratio) || 0) * 100)} 
 /** Plural sencillo: plural(1, 'moneda', 'monedas') → '1 moneda' */
 export const plural = (n, one, many) => `${fmtNumber(n)} ${Math.abs(n) === 1 ? one : many}`;
 
+const LIST = new Intl.ListFormat('es');
+/** «Lengua, Historia y Arte», «Matemáticas e Inglés» (la «y» cambia sola delante de «i»). */
+export const listText = (names) => LIST.format(names);
+
 /**
  * Anima un número dentro de `el` de `from` a `to` en `ms` (frenando al final).
  *   await countUp(el, 0, 1500, 900, { format: fmtNumber, onTick: (v) => ... })

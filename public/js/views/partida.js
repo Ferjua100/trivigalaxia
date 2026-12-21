@@ -1,7 +1,7 @@
 // TriviGalaxia — PARTIDA INDIVIDUAL · #/partida
 //
-// La pantalla más importante del juego. Sirve para los seis modos (classic, timeattack, survival, adventure —con
-// jefe en el nivel 10—, daily y review). No recibe parámetros: toma la partida recién creada con takeLaunch()
+// La pantalla más importante del juego. Sirve para los siete modos (classic, timeattack, survival, adventure —con
+// jefe en el nivel 10—, daily, review y homework). No recibe parámetros: toma la partida recién creada con takeLaunch()
 // (core/launch.js) o, si no hay, la que esté en curso con GET /api/games/current (reanudar tras recargar).
 //
 // El servidor manda (docs/API.md §10): él lleva el tiempo, corrige y reparte los premios. Aquí solo se pinta.
@@ -12,6 +12,8 @@
 //   · feedback  corrección con veredicto, puntos volando, racha, explicación con Lumi y botón «Siguiente».
 //   · contrarreloj: no hay «feedback» (el reloj global no para): corrección breve y siguiente pregunta sola;
 //     al llegar a 0 se llama a /finish.
+//   · deberes: sin reloj ni comodines; el título va donde iría el anillo y la cuenta es la del intento entero (lo
+//     contestado otro día sale en gris). Salir a medias los guarda: nunca se avisa de perder nada.
 //
 // Piezas propias en views/partida/: textos.js (frases), jefe.js (panel y escenas del jefe), pausa.js (menú de
 // pausa), memoria.js (lo que hace falta recordar para repintar tras una recarga).
@@ -68,6 +70,9 @@ export default async function partida(ctx) {
   const whenShown = new Promise((r) => { resolveShown = r; });
 
   const isTA = () => G?.mode === 'timeattack';
+  const isHw = () => G?.mode === 'homework';
+  const before = () => G?.homework?.answeredBefore ?? 0;                 // deberes: contestadas en otros ratos
+  const fullTotal = () => G.homework?.totalQuestions ?? G.total;         // preguntas del intento entero
   const isBoss = () => !!G?.adventure?.boss;
   const endless = () => G?.total == null;
   const pack = (id) => packs[id] ?? { ...FALLBACK_PACK, id: id ?? FALLBACK_PACK.id };
@@ -170,6 +175,7 @@ export default async function partida(ctx) {
 
   function setup(state) {
     adopt(state.game);
+    for (const p of G.homework?.packs ?? []) packs[p.id] ??= p;          // los paquetes propios del profe no están en /packs
     memo = loadMemo(G.id) ?? { gameId: G.id, results: [], question: null, from, body };
     if (ctx.query.desde) from = ctx.query.desde;
     else if (!body && memo.from) { from = memo.from; body = memo.body ?? null; }
@@ -190,7 +196,7 @@ export default async function partida(ctx) {
     const tally = endless() ? h('span.qprog__count.partida-tally', { aria: { label: `Pregunta ${G.answered + 1}` } }, tallyNum) : null;
     const progress = endless()
       ? QuestionProgress({ total: WINDOW, label: false, class: 'partida-window' })
-      : QuestionProgress({ total: G.total, index: Math.min(G.total - 1, G.answered), results: memo.results });
+      : QuestionProgress({ total: fullTotal(), index: Math.min(fullTotal() - 1, before() + G.answered), results: [...Array(before()).fill('done'), ...memo.results] });
     const ring = TimerRing({
       size: '5.6rem', warnAt: isTA() ? 10 : 5, label: isTA() ? 'Tiempo de la partida' : 'Tiempo para responder',
       onEnd: () => { ringEnded = true; root.classList.remove('is-urgent'); if (isTA()) onClockOver(); else onTimeout(); },
@@ -199,12 +205,12 @@ export default async function partida(ctx) {
     const combo = ComboMeter({ value: G.streak });
     const hearts = G.maxLives ? Hearts({ max: G.maxLives, value: G.lives ?? G.maxLives }) : null;
     const score = ScoreCounter({ value: G.score });
-    const hud = GameHud({ left: [pauseBtn, tally, progress], center: ring, right: [combo, hearts, score], class: hearts ? 'partida-hud--lives' : null });
-    hud.center.append(h('span.partida-ice', { aria: { hidden: 'true' } }, artIcon('copo')));
+    const hud = GameHud({ left: [pauseBtn, tally, progress], center: isHw() ? h('p.partida-hwtitle', h('span', 'Deberes'), h('strong', G.homework.title)) : ring, right: [combo, hearts, score], class: isHw() ? 'partida-hud--calm' : hearts ? 'partida-hud--lives' : null });
+    if (!isHw()) hud.center.append(h('span.partida-ice', { aria: { hidden: 'true' } }, artIcon('copo')));
 
     /* ---------- pregunta y respuestas ---------- */
     const intro = introFor(G, p);
-    const card = QuestionCard({ text: intro.title, chips: modeChips(), onSpeak: () => speak(true) });
+    const card = QuestionCard({ text: intro.title, chips: isHw() ? [] : modeChips(), onSpeak: () => speak(true) });
     const grid = AnswerGrid({ options: ['', '', '', ''], animateIn: false, onSelect: (i) => submit(i) });
     grid.lock();
     const tf = TrueFalse({ onSelect: (v) => submit(v) });
@@ -221,7 +227,9 @@ export default async function partida(ctx) {
     const bar = PowerupBar({ items: slots });
     const pips = h('span.partida-pw__pips', { aria: { hidden: 'true' } }, Array.from({ length: POWERUP_LIMITS.perGame }, () => h('i')));
     bar.querySelector('.pwbar__label')?.append(pips);
-    const noPw = h('p.partida-nopw', artIcon(MODE_ICONS.daily), 'Reto diario: hoy se juega sin comodines.');
+    const noPw = isHw()
+      ? h('p.partida-nopw', artIcon(MODE_ICONS.homework), 'Sin reloj y sin comodines: piensa con calma.')
+      : h('p.partida-nopw', artIcon(MODE_ICONS.daily), 'Reto diario: hoy se juega sin comodines.');
     const pwZone = h('div.partida-pw', G.powerups.allowed ? bar : noPw);
     const nextBtn = Button({ label: 'Siguiente', iconRight: 'next', size: 'lg', shine: true, onClick: () => advance() });
     nextBtn.hidden = true;
@@ -259,6 +267,7 @@ export default async function partida(ctx) {
     const a = G.adventure;
     if (a) out.push(Chip({ icon: a.boss ? 'corona' : 'aventura', label: a.boss ? 'Jefe' : `Nivel ${a.level}` }));
     else if (G.mode === 'daily') out.push(Chip({ icon: 'calendario', label: 'Reto diario' }));
+    else if (isHw()) out.push(Chip({ icon: MODE_ICONS.homework, label: G.homework.title, class: 'partida-chip-hw' }));
     else if (G.mode === 'review') out.push(Chip({ icon: 'cerebro', label: 'Repaso' }));
     else if (G.trial) out.push(Chip({ icon: 'regalo', label: 'Prueba del día' }));
     if (q?.double) out.push(Chip({ icon: 'x2', label: 'Vale el doble', variant: 'accent', class: 'partida-chip-fx' }));
@@ -277,7 +286,7 @@ export default async function partida(ctx) {
   /* ---------- tira de progreso ---------- */
   function paintWindow() {
     if (!ui) return;
-    if (!endless()) { ui.progress.setCurrent(Math.min(G.total - 1, G.answered)); return; }
+    if (!endless()) { ui.progress.setCurrent(Math.min(fullTotal() - 1, before() + G.answered)); return; }
     const last = memo.results.slice(-(WINDOW - 1));
     ui.progress.reset({ total: WINDOW, index: last.length, results: last });
     ui.tallyNum.textContent = String(G.answered + 1);
@@ -286,7 +295,7 @@ export default async function partida(ctx) {
   function markProgress(number, ok) {
     memo.results[number - 1] = ok; saveMemo(memo);
     if (endless()) ui.progress.mark(Math.min(WINDOW - 1, ui.progress.index), ok);
-    else ui.progress.mark(number - 1, ok);
+    else ui.progress.mark(before() + number - 1, ok);
   }
 
   /* ---------- relojes ---------- */
@@ -296,6 +305,7 @@ export default async function partida(ctx) {
   }
   /** Pone en marcha el reloj con lo que dice el servidor (`frozenMs`: tramo que el anillo pasa congelado). */
   function startClock(res, frozenMs = 0) {
+    if (isHw()) return;                          // los deberes no llevan reloj
     const at = res._at ?? Date.now();
     ringEnded = false;
     if (isTA()) {
@@ -309,7 +319,7 @@ export default async function partida(ctx) {
     }
     if (frozenMs > 0) ui.ring.freeze(frozenMs);
   }
-  const clockRunning = () => phase !== 'ended' && phase !== 'loading' && (isTA() ? !!G?.clock?.running && !clockOver : (phase === 'question' || phase === 'sending'));
+  const clockRunning = () => !isHw() && phase !== 'ended' && phase !== 'loading' && (isTA() ? !!G?.clock?.running && !clockOver : (phase === 'question' || phase === 'sending'));
 
   /* ------------------------------------------------------------------ */
   /* Arranque según la fase del servidor                                 */
@@ -470,8 +480,8 @@ export default async function partida(ctx) {
       if (last?.result?.summary?.gameId === G.id) { endGame({ game: G, ...last.result, wallet: null }); return goResults(); }
     } catch (e) { if (aborted(e)) return; }
     await alertDialog({
-      title: 'La partida se ha cerrado',
-      message: 'Llevaba mucho rato parada y se ha guardado sola. No pasa nada: ¡empieza otra cuando quieras!',
+      ...(isHw() ? { title: 'Tus deberes están guardados', message: 'Llevabas un buen rato sin contestar y los hemos guardado. Sigue por donde ibas cuando quieras.' }
+        : { title: 'La partida se ha cerrado', message: 'Llevaba mucho rato parada y se ha guardado sola. No pasa nada: ¡empieza otra cuando quieras!' }),
       hero: lumiEl({ size: 110, mood: 'sleep', animated: true }), okLabel: 'Vale',
     });
     ctx.session.refresh();
@@ -625,7 +635,7 @@ export default async function partida(ctx) {
     const q = memo.question && r && memo.question.id === r.questionId ? memo.question
       : res.lastQuestion && r && res.lastQuestion.id === r.questionId ? res.lastQuestion : null;
     syncHud();
-    if (!endless()) ui.progress.setCurrent(Math.min(G.total - 1, Math.max(0, G.answered - 1)));
+    if (!endless()) ui.progress.setCurrent(Math.min(fullTotal() - 1, Math.max(0, before() + G.answered - 1)));
     // el reloj de la pregunta no corre en la corrección: no se enseña un «0» engañoso (en contrarreloj, el reloj global)
     if (isTA()) paintClockIdle(res); else { ui.ring.set(0, 1); root.classList.add('is-resumed'); }
     if (q && r) {
@@ -775,11 +785,23 @@ export default async function partida(ctx) {
     return 'Si la dejas ahora, te quedas sin las monedas y los puntos de esta partida.';
   };
 
+  /** Aviso al salir. Los deberes no se pierden: se dejan para luego. */
+  const leaveDialog = (o) => confirmDialog(isHw()
+    ? {
+      title: '¿Lo dejamos para luego?', message: `Tus respuestas ya están guardadas. Cuando vuelvas, seguirás por la pregunta ${Math.min(fullTotal(), before() + G.answered + 1)} de ${fullTotal()}.`,
+      confirmLabel: 'Dejarlo para luego', cancelLabel: 'Seguir ahora', hero: lumiEl({ size: 100, mood: 'happy', animated: true }),
+    }
+    : {
+      title: o.title, message: abandonText() + (clockRunning() ? ' (El reloj sigue corriendo mientras lo piensas.)' : ''),
+      confirmLabel: o.confirmLabel, cancelLabel: 'Seguir jugando', danger: true, hero: lumiEl({ size: 100, mood: 'sad-soft', animated: true }),
+    });
+  const savedToast = () => toast('Deberes guardados. Sigue cuando quieras en «Mis clases».', { type: 'success', icon: MODE_ICONS.homework, id: 'partida' });
+
   async function openPauseMenu() {
     if (!ui || pause || guardOpen || phase === 'loading' || phase === 'intro') return;
     if (phase === 'ended') { if (finalData) goResults(); return; }
     pause = openPause(ctx, {
-      running: clockRunning, remaining: () => ui.ring.remaining, timeattack: isTA(),
+      running: clockRunning, remaining: () => ui.ring.remaining, timeattack: isTA(), homework: isHw(),
       canFinish: !!G.canFinish && G.answered > 0,
     });
     const choice = await pause.closed;
@@ -792,10 +814,8 @@ export default async function partida(ctx) {
 
   async function askAbandon() {
     if (phase === 'ended') return;
-    const ok = await confirmDialog({
-      title: '¿Abandonar la partida?', message: abandonText() + (clockRunning() ? ' (El reloj sigue corriendo mientras lo piensas.)' : ''),
-      confirmLabel: 'Abandonar', cancelLabel: 'Seguir jugando', danger: true, hero: lumiEl({ size: 100, mood: 'sad-soft', animated: true }),
-    });
+    // en los deberes el propio menú ya ha dicho que se guardan: no se pregunta dos veces
+    const ok = isHw() || await leaveDialog({ title: '¿Abandonar la partida?', confirmLabel: 'Abandonar' });
     if (!ok || signal.aborted || phase === 'ended') return;
     await closeGame('/games/current/abandon');
   }
@@ -828,15 +848,12 @@ export default async function partida(ctx) {
     if (guardOpen) return false;
     guardOpen = true;
     pause?.close('resume');
-    const ok = await confirmDialog({
-      title: '¿Salir de la partida?', message: abandonText() + (clockRunning() ? ' (El reloj sigue corriendo mientras lo piensas.)' : ''),
-      confirmLabel: 'Salir', cancelLabel: 'Seguir jugando', danger: true, hero: lumiEl({ size: 100, mood: 'sad-soft', animated: true }),
-    });
+    const ok = await leaveDialog({ title: '¿Salir de la partida?', confirmLabel: 'Salir' });
     guardOpen = false;
     if (!ok) return false;
     if (phase !== 'ended') {
       phase = 'ended'; ui?.ring.stop();
-      try { await api.post('/games/current/abandon', {}, { timeout: 6000 }); }
+      try { await api.post('/games/current/abandon', {}, { timeout: 6000 }); if (isHw()) savedToast(); }
       catch (e) { if (e?.isNetwork) toast('Sin conexión: la partida se cerrará sola dentro de un rato.', { type: 'warn', id: 'partida' }); }
     }
     leaving = true; clearMemo();
@@ -863,6 +880,10 @@ export default async function partida(ctx) {
     going = true;
     pause?.close('resume');
     const s = finalData.summary;
+    if (s?.homework && !s.homework.finished && !s.answers?.length) {        // salió sin contestar nada: no hay resultados que enseñar
+      setLastResult(null); savedToast(); ctx.session.refresh();
+      return ctx.navigate('/mis-clases', { replace: true });
+    }
     if (ui && isBoss() && !skipScene && s && !s.abandoned && s.counted) {
       const won = !!s.adventure?.passed;
       if (won) ui.boss?.defeat();
@@ -891,7 +912,7 @@ export default async function partida(ctx) {
 
   // al volver a la pestaña, el reloj se vuelve a poner en hora con el servidor (los temporizadores del navegador se duermen)
   ctx.on(document, 'visibilitychange', () => {
-    if (document.hidden || !ui || busy || pwBusy) return;
+    if (document.hidden || !ui || busy || pwBusy || isHw()) return;
     if (phase === 'question' && !ui.ring.classList.contains('is-frozen')) resync();
   });
 

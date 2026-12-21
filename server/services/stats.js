@@ -2,9 +2,10 @@
 // mejores rachas y evolución de los últimos 14 días. Solo lee lo que registra services/activity.js.
 import { DIFFICULTIES, ONLINE_MODES, SOLO_MODES } from '../../shared/constants.js';
 import { addDays, gameDay } from '../lib/dates.js';
+import { CHOSEN_MODE_IDS } from './solo/rules.js';
 
 export const HISTORY_DAYS = 14;
-const MODES = { ...SOLO_MODES, ...ONLINE_MODES };
+const MODES = [...CHOSEN_MODE_IDS.map((id) => SOLO_MODES[id]), ...Object.values(ONLINE_MODES)];
 
 const percent = (correct, answers) => (answers > 0 ? Math.round((correct / answers) * 100) : 0);
 const average = (totalMs, answers) => (answers > 0 ? Math.round(totalMs / answers) : 0);
@@ -70,7 +71,7 @@ export default function createStatsService(ctx) {
 
   function modeStats(userId) {
     const rows = new Map(sql.gamesByMode.all(userId).map((row) => [row.mode, row]));
-    return Object.values(MODES).map((mode) => {
+    return MODES.map((mode) => {
       const row = rows.get(mode.id);
       return { mode: mode.id, name: mode.name, icon: mode.icon, games: row?.games ?? 0, bestScore: row?.bestScore ?? 0, bestCorrect: row?.bestCorrect ?? 0, wins: row?.wins ?? 0 };
     });

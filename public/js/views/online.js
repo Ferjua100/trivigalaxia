@@ -46,7 +46,9 @@ export default async function online(ctx) {
   const modes = h('div.online-modes', { role: 'group', aria: { label: 'Modos de juego online' } }, quick, priv, klass);
   const note = h('p.online-note'); note.hidden = true;
   const joinBtn = Button({ label: 'Tengo un código', icon: 'sala', variant: 'secondary', dataset: { act: 'codigo' }, onClick: () => ctx.navigate('/unirse') });
-  const join = h('div.online-join', h('span.online-join__icon', icon('sala', { size: null })), h('div.online-join__text', h('strong', '¿Te han dado un código?'), h('span', 'Entra en la sala de un amigo o en la clase de tu profe.')), joinBtn);
+  // los códigos de clase (6) no dependen del permiso online: el enlace sigue vivo aunque las salas estén apagadas
+  const joinHint = h('span', ctx.session.me?.isTeacher ? 'Entra en la sala de otra persona.' : ['Con 5 letras, entras en una sala. Con 6, es de tu clase: ', LinkButton({ label: 'unirme a mi clase', href: '#/mis-clases/unirse', class: 'online-join__class' })]);
+  const join = h('div.online-join', h('span.online-join__icon', icon('sala', { size: null })), h('div.online-join__text', h('strong', '¿Te han dado un código?'), joinHint), joinBtn);
   const friendsBody = h('div.online-friends', SkeletonRows({ rows: 2 }));
   const friendsPanel = Panel({ pad: 'sm', title: 'Amigos conectados', icon: 'amigos', class: 'online-panel', actions: LinkButton({ label: 'Ver todos', onClick: () => ctx.navigate('/amigos') }) }, friendsBody);
   const historyBody = h('div.online-history', SkeletonRows({ rows: 3 }));

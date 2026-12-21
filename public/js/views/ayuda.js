@@ -2,11 +2,12 @@
 //
 // Navegable por secciones (`?seccion=como|modos|premios|comodines|online|faq|familias`):
 // cómo se juega, los modos (con «Campaña»), monedas y gemas, comodines, juego online seguro, preguntas frecuentes
-// y un apartado para familias y profesorado (control parental, modo clase, paquetes propios, instalar como aplicación).
+// y un apartado para familias y profesorado (control parental, «Mis clases» y deberes, modo clase, paquetes propios, instalar como
+// aplicación).
 // Los números salen de shared/constants.js para que la ayuda no se quede vieja si cambian las reglas.
 
 import { h, useCss, fx } from '../core/dom.js';
-import { SOLO_MODES, ONLINE_MODES, ADVENTURE, POWERUPS, POWERUP_LIMITS, ECONOMY, SCORING, ROOM, QUICK_PHRASES, DAILY_LOGIN_REWARDS } from '/shared/constants.js';
+import { SOLO_MODES, ONLINE_MODES, ADVENTURE, POWERUPS, POWERUP_LIMITS, ECONOMY, SCORING, ROOM, GROUPS, QUICK_PHRASES, DAILY_LOGIN_REWARDS } from '/shared/constants.js';
 import { ScreenHeader, Panel, Button, Chip, DifficultyChip } from '../ui/index.js';
 import { icon, coinEl, gemEl, chestEl, lumiEl } from '../art/index.js';
 
@@ -70,6 +71,9 @@ export default async function ayuda(ctx) {
         tarjeta('corazon', SOLO_MODES.survival.name, `Tienes ${SOLO_MODES.survival.lives} vidas y las preguntas son cada vez más difíciles. ¿Hasta dónde llegas?`),
         tarjeta('calendario', SOLO_MODES.daily.name, `Las mismas ${SOLO_MODES.daily.questions} preguntas para todo el mundo, una vez al día. Sin comodines.`),
         tarjeta('cerebro', SOLO_MODES.review.name, 'Vuelve a intentar las preguntas que fallaste. Si las aciertas dos veces, ¡superadas!')),
+      titulo('Con tu profe'),
+      tarjetas(
+        tarjeta('mochila', SOLO_MODES.homework.name, 'Preguntas que manda tu profe a la clase. Van sin reloj, así que piensa con calma. Si paras, se guardan y otro día sigues donde lo dejaste. Están en «Mis clases».')),
       titulo('Para jugar con más gente'),
       tarjetas(
         tarjeta('online', ONLINE_MODES.quick.name, `Jugáis de ${ONLINE_MODES.quick.minPlayers} a ${ONLINE_MODES.quick.maxPlayers} jugadores (tú incluido) a ${ONLINE_MODES.quick.questions} preguntas. Si ganas, consigues trofeos y subes de liga.`),
@@ -94,7 +98,7 @@ export default async function ayuda(ctx) {
       puntos(
         [`Puedes usar como máximo `, b(`${POWERUP_LIMITS.perGame} por partida`), ` y ${POWERUP_LIMITS.perQuestion} por pregunta.`],
         ['Empiezas con algunos de regalo. Consigue más en la ', b('Tienda'), ', en los ', b('cofres'), ' y en la ', b('ruleta diaria'), '.'],
-        ['En el Reto diario y en el Modo clase no hay comodines: ¡ahí todos juegan igual!']),
+        ['En el Reto diario, en los deberes y en el Modo clase no hay comodines: ¡ahí todos juegan igual!']),
     ],
 
     online: () => [
@@ -125,19 +129,28 @@ export default async function ayuda(ctx) {
       pregunta('¿Puedo jugar con el teclado?', p('Sí. Las respuestas se eligen con ', b('1, 2, 3 y 4'), ' (o ', b('V'), ' y ', b('F'), ' en verdadero o falso), ', b('Enter'), ' sirve para continuar y ', b('Escape'), ' para pausar o volver.')),
       pregunta('No se oye nada', p('Mira en ', b('Ajustes › Sonido'), ' que los efectos y la música no estén en silencio, y sube el volumen de tu ordenador o tableta. El sonido empieza cuando tocas la pantalla por primera vez.'),
         h('div.ayuda-actions', enlace('Abrir Ajustes', '/ajustes', 'ajustes'))),
-      pregunta('¿Cómo juego con mi clase?', p('Tu profe te dará un código. En la portada pulsa ', b('«Tengo un código de sala»'), ', escríbelo ¡y a jugar! No hace falta tener cuenta.'),
+      pregunta('¿Cómo juego una partida con toda la clase?', p(`Tu profe te dará un código de sala de ${ROOM.codeLength} letras. En la portada pulsa `, b('«Tengo un código de sala»'), ', escríbelo ¡y a jugar! No hace falta tener cuenta.'),
         h('div.ayuda-actions', enlace('Tengo un código de sala', '/unirse', 'sala'))),
+      pregunta('¿Cómo entro en la clase de mi profe?', p('Tu profe te dará un enlace o un ', b(`código de ${GROUPS.codeLength} letras y números`), '. Entra con tu jugador, abre ', b('«Mis clases»'), ' y escribe el código. Solo hace falta una vez.'),
+        p(`¿Tu código tiene ${ROOM.codeLength}? Entonces es de una `, b('sala'), ' para jugar ahora mismo.'),
+        h('div.ayuda-actions', conSesion ? enlace('Mis clases', '/mis-clases', 'clase') : null)),
+      pregunta('¿Dónde están mis deberes?', p('En ', b('«Mis clases»'), ' y también en la pantalla de Inicio, si te queda alguno por hacer. No hace falta que tengas esos planetas.'),
+        p(`La primera vez que los terminas ganas ${GROUPS.homeworkCoins} monedas de regalo (hasta en ${GROUPS.homeworkBonusPerDay} deberes al día), además de las de tus aciertos.`)),
+      pregunta('¿Y si no termino los deberes?', p('No pasa nada: cada respuesta se guarda. Cuando vuelvas, solo te saldrán las preguntas que faltan. Si se ha pasado la fecha, casi siempre puedes hacerlos igual: tu profe verá que llegaron más tarde.'),
+        p('Si tu profe deja repetirlos, puedes intentarlo otra vez para mejorar: ', b('cuenta tu mejor nota'), '. Al repetir ya no se ganan monedas.')),
+      pregunta('¿Qué ve mi profe de mí?', p('Desde el día que entras en su clase, tu profe ve qué temas se te dan mejor o peor, las preguntas que más te cuestan, tus deberes y el último día que jugaste. Así sabe en qué ayudarte.'),
+        p(b('No ve'), ' tu contraseña ni tus amigos, y tus compañeros no ven tus notas. Puedes salir de la clase cuando quieras y entonces tu profe ', b('deja de verlo'), '.')),
       pregunta('¿Cuesta dinero?', p('No. En TriviGalaxia no se puede pagar con dinero real y no hay anuncios. Todo se consigue jugando.')),
     ],
 
     familias: () => [
-      p(b('TriviGalaxia es un trivial educativo para primaria'), ' (6-12 años): preguntas por planetas temáticos (matemáticas, lengua, ciencias, inglés, geografía…) con tres niveles de dificultad ligados al curso y un cuarto, «Experto», para quien quiera retarse más allá de primaria. Sin correo electrónico, sin datos personales, sin publicidad y sin compras con dinero real.'),
+      p(b('TriviGalaxia es un trivial educativo para primaria'), ' (6-12 años): preguntas por planetas temáticos (matemáticas, lengua, ciencias, inglés, geografía…) con tres niveles de dificultad ligados al curso y un cuarto, «Experto», para quien quiera retarse más allá de primaria. Sin correo electrónico, sin pedir el nombre real, sin publicidad y sin compras con dinero real.'),
       h('div.ayuda-adult',
         h('article.ayuda-adult__card', h('h3', icon('adultos', { size: 30 }), 'Control parental'),
           p('Está en ', b('Ajustes › Zona de adultos'), ' y se entra con la ', b('contraseña de adultos'), ' del juego. Es ', b('la misma para todas las cuentas'), ' de esta instalación: la pone quien gestiona el servidor y se cambia desde la propia zona (', b('Cuenta › Cambiar la contraseña de adultos'), '). Desde la zona se puede:'),
           puntos(
             ['Elegir el juego online: todo permitido, ', b('solo salas con código'), ' o desactivado.'],
-            ['Activar la ', b('cuenta de profe'), ' (Juego online › Cuenta de profe), que es la que puede crear clases del Modo clase.'],
+            ['Activar la ', b('cuenta de profe'), ' (Juego online › Cuenta de profe), que es la que puede crear clases, mandar deberes y usar el Modo clase.'],
             ['Poner un ', b('aviso de descanso'), ' (cada 15 a 120 minutos) o quitarlo.'],
             ['Ver las ', b('estadísticas de aprendizaje'), ': aciertos por planeta y dificultad, evolución de los últimos días.'],
             ['Crear un código de recuperación nuevo o cambiar la contraseña del jugador.'],
@@ -146,6 +159,16 @@ export default async function ayuda(ctx) {
           aviso('candado', b('¿Se ha olvidado la contraseña de adultos? '), 'Quien gestiona el servidor puede volver a poner la inicial de la configuración (ADULT_PASSWORD) con una herramienta de rescate; la guía de instalación (docs/DEPLOY.md) explica cómo. El código de recuperación del jugador no sirve para esto: el niño o la niña también lo vio al registrarse.'),
           aviso('ajustes', b('¿La zona dice «Falta configurar la contraseña de adultos»? '), 'Quien gestiona el servidor tiene que añadir la variable ADULT_PASSWORD (de 8 a 64 caracteres) en su configuración; en Render, en Environment › Add Environment Variable.'),
           h('div.ayuda-actions', conSesion ? enlace('Zona de adultos', '/adultos', 'adultos') : null, enlace('Privacidad', '/privacidad', 'escudo'))),
+        h('article.ayuda-adult__card', h('h3', icon('mochila', { size: 30 }), 'Mis clases y deberes'),
+          p('Para seguir a un grupo durante todo el curso. Hace falta una ', b('cuenta de profe'), ' (en «Modo clase» se explica cómo activarla):'),
+          puntos(
+            [`El profe crea la clase en `, b('Mis clases'), ` y reparte su código de ${GROUPS.codeLength} letras y números, un enlace o un QR. Caben hasta ${GROUPS.maxMembers} alumnos, `, b('cada uno con su cuenta'), '. Puede cambiar el código o cerrar la entrada.'],
+            [b('Deberes'), ': elige planetas (los del juego o sus paquetes propios), dificultad, número de preguntas y fecha. Ve las preguntas antes de mandarlas. Los alumnos los hacen sin reloj ni comodines, y pueden dejarlos a medias.'],
+            [b('Resultados'), ': quién los ha hecho, su primera nota y la mejor, y qué ha contestado la clase en cada pregunta. Se descargan en CSV.'],
+            [b('Seguimiento'), ': aciertos por tema, dificultad y semana, y las preguntas que más falla cada alumno. Cuenta todo lo que juega en TriviGalaxia ', b('desde el día en que entra en la clase'), ', nunca lo de antes.'],
+            [b('«Nombre en clase»'), ': el profe puede apuntar uno para reconocer a cada alumno. Solo lo ve él. Mejor el nombre de pila o el número de lista, ', b('sin apellidos'), '.']),
+          aviso('ojo', b('Para las familias: '), 'antes de entrar en una clase, el juego explica qué verá el profe. El profe no ve la contraseña ni los amigos, y ningún alumno ve los resultados de otro. Se puede salir cuando se quiera desde ', b('Mis clases'), ', y el profe deja de ver sus datos.'),
+          h('div.ayuda-actions', conSesion ? enlace('Mis clases', '/mis-clases', 'clase') : null, enlace('Privacidad', '/privacidad', 'escudo'))),
         h('article.ayuda-adult__card', h('h3', icon('clase', { size: 30 }), 'Modo clase'),
           p('Pensado para el aula con pizarra digital o proyector. ', b('Solo lo usan los profes'), ':'),
           puntos(
@@ -161,7 +184,7 @@ export default async function ayuda(ctx) {
           puntos(
             ['Hasta ', b('20 paquetes'), ' con hasta ', b('200 preguntas'), ' cada uno, de cuatro respuestas o de verdadero/falso.'],
             ['Editor dentro del juego, con importación y exportación en ', b('JSON y CSV'), '.'],
-            ['Solo se usan en las ', b('salas privadas y clases que crea su autor'), ': no son públicos.']),
+            ['Solo se usan en las ', b('salas privadas, clases y deberes de su autor'), ': no son públicos.']),
           h('div.ayuda-actions', conSesion ? enlace('Mis paquetes', '/paquetes', 'editar') : null)),
         h('article.ayuda-adult__card', h('h3', icon('descargar', { size: 30 }), 'Instalar como aplicación'),
           p('TriviGalaxia funciona en el navegador sin instalar nada, pero también se puede añadir como aplicación (a pantalla completa y con su icono):'),

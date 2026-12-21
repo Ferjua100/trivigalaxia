@@ -27,6 +27,7 @@ export function describe(s, pack) {
   const a = s.adventure;
   const noPrize = 'Esta vez no hay premios, pero lo que has aprendido se queda contigo.';
   const base = { bossMood: 'desafiante', noPrize };
+  if (s.homework) return { ...base, ...describeHomework(s.homework) };
   if (s.abandoned) {
     return { ...base, kind: 'abandoned', kicker: 'Partida sin terminar', title: '¡Otra vez será!', mood: 'sad-soft', party: 0,
       text: s.answered ? `Contestaste ${plural(s.answered, 'pregunta', 'preguntas')} y acertaste ${s.correct}. Las partidas sin terminar no dan premios.` : 'Saliste antes de empezar. ¡Cuando quieras, aquí estamos!',
@@ -87,6 +88,23 @@ export function describe(s, pack) {
     text: s.correct > 0 ? `Has acertado ${s.correct}. Cada partida te hace un poco más sabio: echa un ojo al repaso de abajo.` : 'Estas preguntas eran difíciles. Echa un ojo al repaso de abajo: ¡la próxima te las sabes!' };
 }
 
+/** Deberes: se cuenta el intento entero. Dejarlos a medias es guardarlos, no perderlos. */
+function describeHomework(hw) {
+  const again = 'Repetir es para practicar: no da premios, pero cada vez te lo sabes mejor.';
+  if (!hw.finished) {
+    const left = hw.total - hw.answered;
+    return { kind: 'paused', kicker: hw.title, title: '¡Guardado!', mood: 'happy', party: 0,
+      text: `Te ${left === 1 ? 'falta 1 pregunta' : `faltan ${left} preguntas`}. Sigue cuando quieras, hoy u otro día.`,
+      noPrize: hw.rewarded ? 'Con cada acierto ganas monedas, y al terminar te espera un premio.' : again };
+  }
+  const best = hw.attempt > 1 && hw.pct >= hw.bestPct ? ' ¡Es tu mejor nota!' : '';
+  const out = { kicker: hw.title, noPrize: hw.rewarded ? 'Has terminado los deberes: ¡eso es lo que cuenta!' : again };
+  if (hw.correct === hw.total) return { ...out, kind: 'perfect', title: '¡Deberes perfectos!', mood: 'celebrate', party: 3, text: '¡Todas bien! Da gusto trabajar así.' };
+  if (hw.pct >= 70) return { ...out, kind: 'good', title: '¡Deberes terminados!', mood: 'celebrate', party: 2, text: `¡Muy buen trabajo!${best}` };
+  if (hw.pct >= 40) return { ...out, kind: 'ok', title: '¡Deberes terminados!', mood: 'cheer', party: 1, text: `¡Bien hecho! Abajo tienes explicadas las que se te han resistido.${best}` };
+  return { ...out, kind: 'ok', title: '¡Deberes terminados!', mood: 'cheer', party: 1, text: `Eran difíciles y has llegado hasta el final. Abajo tienes cada una explicada.${best}` };
+}
+
 function plural(n, one, many) { return `${fmtNumber(n)} ${n === 1 ? one : many}`; }
 
 const num = (n) => Math.max(0, Number(n) || 0);
@@ -110,7 +128,7 @@ export function levelUpTotals(rw = {}) {
 export function earningsLines(s, rw = {}) {
   const e = s.earnings ?? {};
   const out = [];
-  const gameCoins = num(e.answerCoins) + num(e.perfectCoins);
+  const gameCoins = num(e.answerCoins) + num(e.perfectCoins) + num(e.homeworkCoins);
   const fixed = num(e.starCoins) + num(e.bossCoins) + num(e.dailyCoins);
   const ach = (rw.achievements ?? []).reduce((acc, a) => ({ coins: acc.coins + num(a.reward?.coins), gems: acc.gems + num(a.reward?.gems) }), { coins: 0, gems: 0 });
   // Un logro que salta dentro de una subida de nivel (p. ej. «Nuevo mundo» al abrirse un planeta) llega sumado en
@@ -125,6 +143,7 @@ export function earningsLines(s, rw = {}) {
   const paid = capped ? Math.min(gameCoins, rest) : gameCoins;
   if (e.answerCoins > 0) out.push({ label: 'Por tus aciertos', value: coinsTxt(e.answerCoins), struck: capped });
   if (e.perfectCoins > 0) out.push({ label: 'Partida perfecta', value: coinsTxt(e.perfectCoins), struck: capped });
+  if (e.homeworkCoins > 0) out.push({ label: 'Deberes terminados', value: coinsTxt(e.homeworkCoins), struck: capped });
   if (capped) out.push(paid > 0 ? { label: 'Han cabido en tu hucha de hoy', value: coinsTxt(paid), note: true } : { label: 'Tu hucha de hoy ya está llena', value: coinsTxt(0), note: true });
   if (e.starCoins > 0) out.push({ label: 'Estrellas nuevas', value: coinsTxt(e.starCoins) });
   if (e.bossCoins > 0 || e.bossGems > 0) out.push({ label: 'Jefe vencido', value: both(num(e.bossCoins), num(e.bossGems)) });

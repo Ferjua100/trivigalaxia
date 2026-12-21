@@ -36,6 +36,7 @@ en qué orden en cada pantalla. El resto del documento es la referencia de cada 
 | 20 | [WebSocket](#20-websocket-ws) | `/ws` |
 | 20.1 | [Protocolo base](#201-protocolo-base) | conexión, `hello`, `ping`/`pong`, `error`, cierres |
 | 20.2 | [Juego online](#202-presencia-salas-emparejamiento-y-partida-online) | 20.2.1 ideas clave · 20.2.2 `session` · 20.2.3 instantánea `room` · 20.2.4 estados · 20.2.5 final de partida · 20.2.6 Batalla rápida · 20.2.7 sala privada · 20.2.8 modo clase · 20.2.9 contestar y emotes · 20.2.10 presencia · 20.2.11 salir y reconectar · 20.2.12 **referencia de todos los mensajes** · 20.2.13 errores · 20.2.14 REST `/api/online` · 20.2.15 REST `/api/class-reports` · 20.2.16 tiempos · 20.2.17 guía del cliente online |
+| 21 | [Mis clases](#21-mis-clases-apigroups) | `/api/groups`: clases del profe, código y alumnos, deberes (`homework`), seguimiento (`progress`), y `mine` / `join` del alumno; aviso WS `homework_new` |
 
 Nombres que cambian entre la interfaz y la API: el modo de mapa se llama **«Campaña»** de cara al
 jugador y `adventure` en la API; la **«Partida rápida»** es el modo `classic`; la **«Batalla
@@ -105,6 +106,7 @@ Lo mínimo para montar cada pantalla. Todas las llamadas son `fetch` al mismo or
 | `dailyChallenge` | Reto diario | §12.2 |
 | `review` | Repaso | §12.1 |
 | `soloGame` | «Continuar partida» | §10 |
+| `homeworkPending` | Deberes sin hacer | §21 |
 
 Vuelve a pedir `GET /api/me` al regresar a la pantalla principal (es barata). `user.permissions`
 dice si puede jugar online (`online`: `all` / `private-only` / `off`) y cada cuántos minutos avisar
@@ -519,7 +521,7 @@ Sin el parámetro (o con otro valor) todo sigue igual: `401 unauthorized`. Solo 
 
 ```json
 {"user":{"id":1,"username":"Luna_7","grade":3,"coins":150,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0,"bestTrophies":0,"league":"bronce","equipped":{"avatar":"michi","frame":"basico","theme":"galaxia","title":"novato"},"streak":{"current":1,"best":1,"lastDay":"2026-12-20","shieldAvailable":true},"stars":0,"ownedPacks":["mates","lengua","naturaleza","cultura"],"powerups":{"fifty":2,"freeze":2,"double":0,"shield":1,"skip":0},"settings":{"sound":true,"music":true,"sfxVolume":80,"musicVolume":50,"voice":false,"reduceMotion":false,"dyslexiaFont":false,"highContrast":false,"largeText":false,"difficulty":"auto","lastMode":null,"lastPacks":[]},"flags":{},"permissions":{"online":"all","breakMinutes":45},"isAdmin":false,"isTeacher":false,"createdAt":"2026-12-20T17:27:34.245Z"},
- "notices":{"achievements":0,"dailyReward":true,"wheel":true,"friendRequests":0,"missions":0,"soloGame":null,"dailyChallenge":true,"review":0,"chests":0},
+ "notices":{"achievements":0,"dailyReward":true,"wheel":true,"friendRequests":0,"missions":0,"soloGame":null,"dailyChallenge":true,"review":0,"chests":0,"homeworkPending":0},
  "newDay":null,
  "day":"2026-12-20","week":"2026-W51","nextDayInMs":19945722,"serverTime":"2026-12-20T17:27:34.278Z"}
 ```
@@ -544,7 +546,7 @@ Sin el parámetro (o con otro valor) todo sigue igual: `401 unauthorized`. Solo 
 | `isTeacher` | **cuenta de profe** (decisión del dueño, SPEC §5 y §10): solo ella crea clases del modo clase y en ellas puede elegir cualquier planeta del juego. Se activa y desactiva **solo** en la zona de adultos (`PATCH /api/adults/teacher`, §17.2); `PATCH /api/me/settings` no la cambia (`{"isTeacher":true}` → `400 validation` «El ajuste «isTeacher» no existe.», como cualquier ajuste que no existe). Cuentas nuevas: `false` |
 | `createdAt` | fecha de alta |
 
-`notices`: avisos/contadores para los globos de la pantalla principal. Vienen **siempre las nueve
+`notices`: avisos/contadores para los globos de la pantalla principal. Vienen **siempre las diez
 claves**:
 
 | Clave | Tipo | Significado | Se apaga con |
@@ -555,9 +557,10 @@ claves**:
 | `missions` | número | misiones completadas sin reclamar | `POST /api/missions/:id/claim` o `claim-all` (§8) |
 | `achievements` | número | logros conseguidos que aún no ha visto | `POST /api/achievements/seen` (§9) |
 | `friendRequests` | número | solicitudes de amistad recibidas pendientes | aceptar o rechazar (§14) |
-| `soloGame` | `null` u objeto | `{ "id": "g_…", "mode": "classic" }` si hay una partida individual a medias | terminarla o abandonarla (§10) |
+| `soloGame` | `null` u objeto | `{ "id": "g_…", "mode": "classic" }` si hay una partida individual a medias (con `homeworkId` si es de deberes) | terminarla o abandonarla (§10) |
 | `dailyChallenge` | booleano | el reto diario de hoy está por jugar | jugarlo (§12.2) |
 | `review` | número | preguntas falladas pendientes de repaso | acertarlas dos veces seguidas en Repaso (§12.1) |
+| `homeworkPending` | número | deberes de sus clases que aún no ha terminado (sin contar los cerrados ni los que vencieron antes de entrar) | terminarlos (§21.3) |
 
 Si el cálculo de un aviso fallara en el servidor, esa clave valdría `null` (trátalo como «sin aviso»).
 
@@ -1144,7 +1147,7 @@ Código: `server/services/games.js` (+ `soloEngine.js`, `powerups.js`, `adaptive
 | `POST /api/games/current/answer` | responder a la pregunta en curso |
 | `POST /api/games/current/powerup` | usar un comodín |
 | `POST /api/games/current/finish` | terminar cobrando (solo contrarreloj y supervivencia) |
-| `POST /api/games/current/abandon` | abandonar (sin premios) |
+| `POST /api/games/current/abandon` | abandonar (sin premios; los deberes, §21.3, se quedan a medias) |
 | `GET /api/games/last` | resumen de la última partida que **contó** (no las abandonadas) |
 | `GET /api/games/records` | récords personales por modo |
 | `GET /api/games/overview` | todo lo necesario para la pantalla «Jugar» en una sola petición |
@@ -1206,7 +1209,7 @@ cada una (`result`, `summary`, `rewards`, `wallet`, `powerup`, `effect`, `abando
 | Clave | Significado |
 |---|---|
 | `id` | identificador de la partida |
-| `mode` | `classic` · `timeattack` · `survival` · `adventure` · `daily` · `review` |
+| `mode` | `classic` · `timeattack` · `survival` · `adventure` · `daily` · `review` · `homework` |
 | `phase` | `ready` · `question` · `feedback` · `finished` |
 | `packIds` | planetas de los que salen las preguntas |
 | `difficulty` | la elegida: `1`, `2`, `3`, `4` (Experto) o `"auto"` |
@@ -1215,7 +1218,7 @@ cada una (`result`, `summary`, `rewards`, `wallet`, `powerup`, `effect`, `abando
 | `total` | nº de preguntas de la partida; `null` en contrarreloj y supervivencia (sin fin) |
 | `lives`, `maxLives` | vidas (supervivencia y jefe); `null` en el resto |
 | `clock` | solo contrarreloj: `{ totalMs, remainingMs, running, bonusMs, penaltyMs }`; `null` en el resto |
-| `powerups.allowed` | `false` en el reto diario |
+| `powerups.allowed` | `false` en el reto diario y en los deberes |
 | `powerups.used` | comodines usados en la partida, en orden |
 | `powerups.remainingInGame` | cuántos más se pueden usar (máx. `POWERUP_LIMITS.perGame` = 3) |
 | `powerups.usedOnQuestion` | ya se ha usado uno en la pregunta en juego (máx. 1 por pregunta) |
@@ -1223,6 +1226,7 @@ cada una (`result`, `summary`, `rewards`, `wallet`, `powerup`, `effect`, `abando
 | `adventure` | `{ packId, level, boss }` en la Campaña (modo `adventure`); `null` en el resto |
 | `trial` | `true` si es la «prueba del día» de un planeta bloqueado |
 | `dailyDay` | día de juego del reto diario; `null` en el resto |
+| `homework` | datos de los deberes (§21.3); `null` en el resto |
 | `canFinish` | se puede llamar a `finish` (contrarreloj y supervivencia) |
 | `startedAt`, `expiresInMs` | cuándo se creó y cuánto falta para que caduque por inactividad |
 
@@ -1240,7 +1244,7 @@ cada una (`result`, `summary`, `rewards`, `wallet`, `powerup`, `effect`, `abando
 | `t` | `multiple` (4 opciones) o `truefalse` |
 | `q` | enunciado |
 | `options` | 4 textos ya barajados; `null` en `truefalse` |
-| `timeLimitMs`, `remainingMs` | tiempo total y restante; ambos `null` en contrarreloj (solo cuenta `game.clock`) |
+| `timeLimitMs`, `remainingMs` | tiempo total y restante; ambos `null` en contrarreloj (solo cuenta `game.clock`) y en los deberes (sin prisas) |
 | `eliminated` | índices de `options` quitados por el 50/50 o por un fallo con escudo |
 | `powerup` | comodín usado en esta pregunta, o `null` |
 | `double` | esta pregunta vale el doble |
@@ -1283,15 +1287,16 @@ Crea la partida y sirve la primera pregunta.
 
 | Campo | Tipo | Notas |
 |---|---|---|
-| `mode` | texto | `classic`, `timeattack`, `survival`, `adventure`, `daily` o `review` |
+| `mode` | texto | `classic`, `timeattack`, `survival`, `adventure`, `daily`, `review` o `homework` |
 | `packIds` | lista de ids, sin repetir | **obligatorio** en `classic`, `timeattack` y `survival` (uno o varios planetas del jugador). Opcional en `review` (para repasar solo esos planetas). Se ignora en `daily` |
 | `difficulty` | `1`, `2`, `3`, `4` (Experto) o `"auto"` | opcional; si falta se usa `settings.difficulty` (la última elegida). Se ignora en `daily` y `review` |
 | `trial` | booleano | `true` = «prueba del día»: una partida `classic` con **un** planeta que aún no es del jugador; una al día |
 | `packId`, `level` | texto, entero 1–10 | solo `adventure`: planeta y nivel (el 10 es el jefe) |
+| `homeworkId` | entero | solo `homework` (obligatorio): qué deberes (§21.3). `packIds` y `difficulty` se ignoran |
 | `hold` | booleano | `true` = crear sin servir la primera pregunta (fase `ready`); el reloj arranca con `next` |
 
 Al crear se guardan en `settings` el modo (`lastMode`), la dificultad (si se envió) y los planetas
-(`lastPacks`, salvo en la prueba del día).
+(`lastPacks`, salvo en la prueba del día). Los deberes no cambian ninguno.
 
 Respuesta `200` (partida clásica):
 
@@ -1328,7 +1333,7 @@ Errores (reales):
 | HTTP | `code` | `details` | Cuándo |
 |---|---|---|---|
 | 409 | `game_in_progress` | `gameId`, `mode` | ya hay una partida en marcha |
-| 400 | `validation` | `field`: `mode`, `packIds`, `difficulty`, `trial`, `packId`, `level`, `hold` | dato que falta o no vale («Elige al menos un planeta.», «Elige un planeta.», «La prueba del día es con un solo planeta.»...) |
+| 400 | `validation` | `field`: `mode`, `packIds`, `difficulty`, `trial`, `packId`, `level`, `homeworkId`, `hold` | dato que falta o no vale («Elige al menos un planeta.», «Elige un planeta.», «La prueba del día es con un solo planeta.»...) |
 | 404 | `not_found` | — | el planeta no existe |
 | 403 | `locked` | `packId` (y `level`) | el planeta no es del jugador, o el nivel de la Campaña está cerrado |
 | 409 | `already_owned` | `packId` | prueba del día con un planeta que ya es suyo |
@@ -1337,6 +1342,7 @@ Errores (reales):
 | 409 | `conflict` | `reason: "daily_unavailable"` | hoy no hay reto (no hay preguntas suficientes) |
 | 409 | `conflict` | `reason: "nothing_to_review"` | no tiene fallos pendientes |
 | 409 | `conflict` | `reason: "no_questions"` | no hay preguntas para esa partida |
+| 409 | `homework_closed` · `homework_done` | `reason` (igual) | deberes cerrados, o hechos y sin permiso para repetir (§21.3) |
 
 La **prueba del día** y el **reto diario** se gastan al crear la partida, no al terminarla: si se
 abandona, no se puede repetir ese día.
@@ -1458,6 +1464,7 @@ Un error **no** cuenta como respuesta: la pregunta sigue en juego y su reloj sig
 | `adventure` | 8 (jefe: 12) | por pregunta | se contestan todas (jefe: o se pierden las 3 vidas) | estrellas, ver §11 |
 | `daily` | 10 | por pregunta | se contestan las 10 | iguales para todos, sin comodines, una vez al día (§12) |
 | `review` | hasta 10 | por pregunta | se contestan todas | preguntas que el jugador falló (§12) |
+| `homework` | las que falten (5-20) | sin tiempo | se contestan todas | las manda el profe; sin comodines; se puede dejar a medias (§21.3) |
 
 - **Dificultad `auto`** (clásica, contrarreloj y niveles normales de la Campaña): empieza en la del
   curso del jugador (`gradeToDifficulty`: 1-3, nunca Experto) y se adapta con `ADAPTIVE`: sube tras
@@ -1501,6 +1508,7 @@ Lo que da la propia partida va desglosado en `summary.earnings`:
 | `starCoins` | Campaña: `ECONOMY.coinsPerStar` (10) por cada estrella **nueva** del nivel |
 | `bossCoins`, `bossGems` | 100 monedas y 3 gemas la **primera** vez que se vence al jefe de un planeta |
 | `dailyCoins` | 60 al completar el reto diario |
+| `homeworkCoins` | **solo viene en `homework`**: `GROUPS.homeworkCoins` (30) al terminar unos deberes por primera vez (§21.3) |
 | `answerXp` | por acierto: `ECONOMY.xpPerCorrect` × multiplicador (10 / 15 / 20) |
 | `completionXp` | `ECONOMY.xpGameCompleted` (20) si se contestaron al menos 5 preguntas, **solo en las 20 primeras partidas individuales que cuentan cada día** (de la 21.ª en adelante, `0`; vuelve al día siguiente). La XP por acierto no tiene tope |
 
@@ -1553,7 +1561,8 @@ recortado a 2 de 10 para que quepa):
 | `adventure` | solo en la Campaña, ver §11 |
 | `daily` | solo reto diario: `{ day, rank, players }` (puesto en la clasificación del día) |
 | `review` | solo repaso: `{ cleared, remaining }` (preguntas que han salido de la lista y cuántas quedan) |
-| `records` | `{ bestScore, bestCorrect, newBestScore, newBestCorrect }`: mejores marcas del jugador **en ese modo** tras la partida y si se acaban de batir; `null` si la partida no cuenta |
+| `homework` | solo deberes: el intento entero (§21.3); `null` en el resto. `counted` es `true` también al repetirlos, aunque no den premio |
+| `records` | `{ bestScore, bestCorrect, newBestScore, newBestCorrect }`: mejores marcas del jugador **en ese modo** tras la partida y si se acaban de batir; `null` si la partida no cuenta y en los deberes |
 | `earnings` | desglose de §10.4 |
 | `answers` | una entrada por pregunta contestada, para la pantalla de repaso de la partida |
 | `finishedAt` | fecha de fin |
@@ -1619,7 +1628,7 @@ Errores: `404 not_found` (`reason: "no_game"`).
 
 Se usa con una pregunta en juego (fase `question`). Límites (`POWERUP_LIMITS`): 3 por partida y
 1 por pregunta. Se descuenta del inventario en el momento; no se devuelve si luego se falla o se
-abandona. En el reto diario no hay comodines.
+abandona. En el reto diario y en los deberes no hay comodines.
 
 | Comodín | `effect` | Qué pasa |
 |---|---|---|
@@ -1701,7 +1710,7 @@ la respuesta de `abandon`.
 
 ### `GET /api/games/records`
 
-Récords personales por modo (solo cuentan las partidas terminadas, no las abandonadas).
+Récords personales por modo (solo cuentan las partidas terminadas, no las abandonadas; los deberes no tienen récord).
 
 ```json
 {"records":{"modes":{"classic":{"games":2,"bestScore":2017,"bestCorrect":10},"timeattack":{"games":1,"bestScore":1200,"bestCorrect":7},"survival":{"games":1,"bestScore":1492,"bestCorrect":7},"adventure":{"games":0,"bestScore":0,"bestCorrect":0},"daily":{"games":0,"bestScore":0,"bestCorrect":0},"review":{"games":0,"bestScore":0,"bestCorrect":0}},"games":4,"perfectGames":1,"bestStreak":10,"answers":38,"correct":32}}
@@ -3000,6 +3009,8 @@ Ejemplo real recortado a una fila por tabla:
 - Los nombres de campo son los de la base de datos (`snake_case`), las fechas van en ISO y los campos JSON ya vienen como objetos.
 - `user.is_teacher`: `1` si es cuenta de profe, `0` si no (`PATCH /api/adults/teacher`).
 - **Nunca** incluye contraseñas, códigos ni identificadores de sesión (ni siquiera cifrados).
+- «Mis clases» (§21): el alumno recibe sus clases (`class_group_members`, con el «nombre en clase» que le puso el profe) y sus intentos
+  (`homework_attempts`); el profe, sus clases (`class_groups`) y deberes (`homework`). Ni uno ni otro reciben datos de otros alumnos.
 - `friend_blocks` trae solo a quién ha rechazado o bloqueado el jugador, nunca quién le ha rechazado o bloqueado a él.
 
 #### `POST /api/adults/delete-account`
@@ -3859,6 +3870,7 @@ los demás.
 | `invite` | `now, invite: { id, code, mode, from, expiresAt }` | un amigo te invita |
 | `invite_sent` | `inviteId, userId, expiresAt` | tu invitación ha salido |
 | `invite_result` | `inviteId, userId, username, accepted` | han contestado a tu invitación |
+| `homework_new` | `homeworkId, title, groupName` | tu profe acaba de mandar deberes a una clase tuya (§21.2) |
 | `error` | `code, message, re, rid?, details?` | algo que pediste no se puede (§20.1) |
 
 #### 20.2.13 Errores propios del tiempo real
@@ -4135,3 +4147,122 @@ Para probar más deprisa:
    `session` + `room`: el servidor te devuelve tu sitio durante 45 s.
 7. Invitados del modo clase: `GET /api/online/rooms/:code` para validar el código, conecta con
    `/ws?guest=1` (o `?guest=<token>` si ya tenías uno), y `room_join` con `code` y `name`.
+
+---
+
+## 21. Mis clases (`/api/groups`)
+
+<!-- área: extras -->
+
+Grupos permanentes del profe, con **deberes** y **seguimiento** (no confundir con el «modo clase», la partida en directo de
+§20.2.8). Las reglas completas y la forma de cada objeto están en [`docs/CLASES.md`](CLASES.md) (§1 y §4); aquí, las rutas con
+ejemplos reales. Código: `server/services/groups.js`, `homework.js`, `groupProgress.js`, `groups/` y la migración `430_groups`.
+
+Todas necesitan sesión. Las del profe exigen **cuenta de profe en cada petición** (`403 teacher_required`), y una clase o unos
+deberes de otro profe «no existen» (`404 not_found`). Hacer cambios tiene un límite de 120 peticiones por minuto y cuenta.
+
+| Método y ruta | Quién | Para qué |
+|---|---|---|
+| `GET /api/groups` | profe | sus clases y los límites (`GROUPS` de `shared/constants.js`) |
+| `POST /api/groups` | profe | crear `{ name, grade?, color? }` |
+| `GET /api/groups/:id` | profe | la clase, sus alumnos y sus deberes |
+| `PATCH /api/groups/:id` | profe | `{ name?, grade?, color?, joinOpen? }` |
+| `POST /api/groups/:id/code` | profe | código nuevo (el anterior deja de valer) |
+| `DELETE /api/groups/:id` | profe | borrar la clase con sus deberes e intentos |
+| `PATCH` · `DELETE /api/groups/:id/members/:userId` | profe | `{ alias }` («nombre en clase») · quitar de la clase |
+| `GET /api/groups/:id/members/:userId?days=` | profe | ficha de un alumno |
+| `GET /api/groups/:id/progress?days=7\|30\|all` (y `/progress/csv`) | profe | seguimiento (por defecto, 30 días) |
+| `POST /api/groups/homework/preview` | profe | proponer preguntas (no guarda nada) |
+| `POST /api/groups/homework` | profe | mandar deberes a una o varias clases |
+| `GET` · `PATCH` · `DELETE /api/groups/homework/:id` (y `/csv`) | profe | informe · `{ title?, dueDay?, repeatable?, closed? }` · borrar |
+| `GET /api/groups/mine` | alumno | sus clases y sus deberes |
+| `GET /api/groups/join/:code` | alumno | qué clase es, antes de entrar |
+| `POST /api/groups/join` | alumno | entrar `{ code }` |
+| `DELETE /api/groups/mine/:id` | alumno | salirse |
+
+Hacer los deberes es una partida individual del modo `homework` (§21.3).
+
+### 21.1 Clases y alumnos
+
+```json
+// POST /api/groups  {"name":"3.º B","grade":3}
+{"group":{"id":1,"name":"3.º B","grade":3,"color":"#4F8CFF","code":"LDPAPG","joinOpen":true,"createdAt":"2026-12-21T21:29:03.218Z","memberCount":0,"homeworkOpen":0}}
+// GET /api/groups/join/LDPAPG   (alumno; vale en minúsculas y con espacios o guiones)
+{"group":{"name":"3.º B","color":"#4F8CFF","teacher":"ProfeLuna","grade":3},"alreadyMember":false}
+// POST /api/groups/join  {"code":"LDPAPG"}
+{"group":{"id":1,"name":"3.º B","color":"#4F8CFF","teacher":"ProfeLuna","grade":3,"joinedAt":"2026-12-21T21:29:03.227Z"}}
+// GET /api/groups/1 → { group, members, homework }; uno de `members`:
+{"userId":2,"username":"Cometa7","alias":"Ana 4","avatar":"lumi","frame":"basico","grade":3,"level":1,"joinedAt":"2026-12-21T21:29:03.227Z","lastPlayedDay":"2026-12-21","week":{"answers":5,"correct":5,"accuracy":100},"homework":{"done":1,"total":1}}
+```
+
+Al alumno nunca le llegan el código, su «nombre en clase» ni nada de sus compañeros.
+
+| HTTP | `code` | `details.reason` | Cuándo |
+|---|---|---|---|
+| 400 | `validation` | — (`field`) | dato que falta o no vale; código sin 6 caracteres (`field: "code"`) |
+| 403 | `teacher_required` | — | ruta de profe con una cuenta que no lo es |
+| 403 | `locked` | `join_closed` | el profe ha cerrado la entrada |
+| 404 | `not_found` | — | código, clase o alumno que no existen, o clase de otro profe |
+| 409 | `conflict` | `already_member`, `group_full`, `too_many_groups`, `teacher_account` | al unirse |
+| 409 | `conflict` | `max_groups`, `max_homework` | topes del profe (12 clases, 200 deberes por clase) |
+| 429 | `rate_limited` | — | 10 códigos **inexistentes** en 10 minutos por cuenta (300 por IP); los que existen no gastan |
+
+### 21.2 Deberes del profe
+
+```json
+// POST /api/groups/homework/preview  {"packIds":["mates"],"difficulty":2,"count":5}        (questions recortado a 1 de 5)
+{"questions":[{"id":"mates-2-072","packId":"mates","packName":"Planeta Númerix","d":2,"t":"multiple","q":"Laura lee 15 páginas cada día. ¿Cuántas páginas lee en 6 días?","o":["21","80","75","90"],"a":3,"x":"15 × 6 = 90. Por partes: 10 × 6 = 60 y 5 × 6 = 30. Juntas, 90."}],"available":100}
+// POST /api/groups/homework  {"groupIds":[1],"title":"Repaso de tablas","packIds":["mates"],"difficulty":2,"questionIds":["mates-2-072", …],"dueDay":"2026-12-24"}
+{"homework":[{"id":1,"groupId":1,"title":"Repaso de tablas","packIds":["mates"],"packs":[{"id":"mates","name":"Planeta Númerix","emoji":"🔢","colors":["#4CC9F0","#4361EE","#B5E48C"],"style":"rings","custom":false}],"difficulty":2,"questionCount":5,"dueDay":"2026-12-24","repeatable":true,"closed":false,"overdue":false,"createdAt":"2026-12-21T21:29:03.242Z","memberCount":1,"doneCount":0,"openCount":0,"avgBestPct":null}]}
+// GET /api/groups/homework/1 → { homework, group, results, questions }; uno de cada:
+{"userId":2,"username":"Cometa7","alias":"Ana 4","avatar":"lumi","status":"done","attempts":1,"firstPct":100,"bestPct":100,"correct":5,"total":5,"answered":5,"late":false,"finishedAt":"2026-12-21T21:29:03.276Z"}
+{"id":"mates-2-072","packId":"mates","packName":"Planeta Númerix","d":2,"t":"multiple","q":"Laura lee 15 páginas cada día. ¿Cuántas páginas lee en 6 días?","o":["21","80","75","90"],"a":3,"x":"15 × 6 = 90. Por partes: 10 × 6 = 60 y 5 × 6 = 30. Juntas, 90.","answers":1,"correct":1,"correctPct":100,"distribution":[0,0,0,1]}
+```
+
+- Para **cambiar una pregunta** en la vista previa: manda la lista entera en `keepIds` con `null` en su hueco, y las que ya no
+  quieras ver en `excludeIds`. Las demás no se mueven.
+- `409 not_enough_questions` (`details.available`) si no hay bastantes. Al mandar, si una pregunta ha dejado de valer (un paquete
+  propio que se ha editado), `400 validation` con `field: "questionIds"`, `reason: "stale_questions"` e `ids`.
+- `distribution` cuenta los votos por opción **original** (o `{ "true": n, "false": n }`), del primer intento de cada alumno.
+- Al mandarlos llega por WebSocket a los alumnos de la clase que estén conectados:
+  `{"t":"homework_new","homeworkId":1,"title":"Repaso de tablas","groupName":"3.º B"}`.
+
+### 21.3 Hacer los deberes (alumno)
+
+`GET /api/groups/mine` → `{ groups, homework, pending }`; `pending` es también `notices.homeworkPending` en `GET /api/me` (§3).
+
+```json
+// POST /api/games  {"mode":"homework","homeworkId":1} → partida normal (§10) con:
+"homework":{"id":1,"title":"Repaso de tablas","groupName":"3.º B","attempt":1,"answeredBefore":0,"totalQuestions":5,"rewarded":true,"packs":[…]}
+// …y al terminar (o al dejarlos a medias) en `summary`:
+"homework":{"id":1,"title":"Repaso de tablas","attempt":1,"finished":true,"rewarded":true,"answered":5,"correct":5,"total":5,"pct":100,"bestPct":100,"late":false,"bonusCoins":30,"repeatable":true}
+```
+
+- Cada respuesta se guarda en el **intento** en la misma transacción que la jugada. Para dejarlos a medias:
+  `POST /api/games/current/abandon`. La siguiente partida trae solo las preguntas que faltan (`game.total`).
+- **Premios** (primer intento): monedas y XP por acierto al cerrar **cada tramo**, también si se deja a medias o caduca
+  (`rewards` los trae aunque `summary.abandoned` sea `true`). Al terminar, `earnings.homeworkCoins` (30, como mucho en 3
+  deberes al día), los puntos semanales y una sola entrada en el historial con los datos del intento entero. Todo, dentro del tope diario
+  de monedas. Repetir (`rewarded: false`) no da nada ni mueve misiones, logros o contadores; sí cuenta en
+  `GET /api/stats` y en el repaso.
+- Si el profe los cierra o los borra, o el alumno sale de la clase, la partida **en marcha** se termina con normalidad.
+
+| HTTP | `code` | Cuándo |
+|---|---|---|
+| 400 | `validation` (`field: "homeworkId"`) | falta `homeworkId` |
+| 404 | `not_found` | no son de una clase suya (o ya no existen) |
+| 409 | `homework_closed` | el profe los ha cerrado |
+| 409 | `homework_done` | ya hechos, y no se pueden repetir |
+| 409 | `game_in_progress` | hay otra partida en marcha (`details.homeworkId` si es de deberes) |
+
+### 21.4 Seguimiento
+
+```json
+// GET /api/groups/1/progress?days=7
+{"days":7,"from":"2026-12-15","totals":{"answers":5,"correct":5,"accuracy":100,"activeStudents":1,"memberCount":1},
+ "topics":[{"packId":"mates","name":"Planeta Númerix","subject":"Matemáticas","answers":5,"correct":5,"accuracy":100,"students":1,"enough":true}],
+ "students":[{"userId":2,"username":"Cometa7","alias":"Ana 4","avatar":"lumi","answers":5,"correct":5,"accuracy":100,"homeworkDone":1,"homeworkTotal":1,"topics":{"mates":{"answers":5,"correct":5,"accuracy":100}}}]}
+```
+
+Cuenta todo lo que juega el alumno en cualquier modo, **desde el día en que entró en la clase** (ese día incluido). Los paquetes propios
+no entran: se ven en el informe de cada deber. Los CSV llevan «;», BOM y las mismas defensas que los informes del modo clase (§20.2.15).

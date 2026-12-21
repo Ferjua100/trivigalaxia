@@ -40,9 +40,13 @@ export const MODE_RULES = Object.freeze({
   adventure: { total: ADVENTURE.questionsPerLevel, timer: true, clockMs: null, lives: null, choosePacks: false, adaptive: true, powerups: true, earlyFinish: false, perfectBonus: true },
   daily: { total: SOLO_MODES.daily.questions, timer: true, clockMs: null, lives: null, choosePacks: false, adaptive: false, powerups: false, earlyFinish: false, perfectBonus: true },
   review: { total: SOLO_MODES.review.questions, timer: true, clockMs: null, lives: null, choosePacks: false, adaptive: false, powerups: true, earlyFinish: false, perfectBonus: false },
+  // Deberes (docs/CLASES.md): sin prisas ni comodines. El número de preguntas es el de las que faltan en el intento.
+  homework: { total: null, timer: false, clockMs: null, lives: null, choosePacks: false, adaptive: false, powerups: false, earlyFinish: false, perfectBonus: false },
 });
 
 export const SOLO_MODE_IDS = Object.freeze(Object.keys(MODE_RULES));
+/** Los modos que elige el jugador: los deberes los manda el profe y no salen en récords ni en estadísticas por modo. */
+export const CHOSEN_MODE_IDS = Object.freeze(SOLO_MODE_IDS.filter((mode) => mode !== 'homework'));
 
 /** Fases de una partida: 'ready' (creada en espera) → 'question' ⇄ 'feedback' → 'finished'. */
 export const PHASES = Object.freeze({ ready: 'ready', question: 'question', feedback: 'feedback', finished: 'finished' });

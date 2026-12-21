@@ -1,0 +1,246 @@
+// «Mis clases» (docs/CLASES.md): grupos permanentes del profe, su código para unirse y sus alumnos.
+// Los deberes están en services/homework.js y el seguimiento en services/groupProgress.js.
+//
+// Permisos: las funciones que reciben `teacherId` solo ven grupos de ese profe (un grupo ajeno «no existe»: 404).
+// Que la cuenta sea de profe lo comprueba la ruta en cada petición (assertTeacher). Para el alumno, los grupos de
+// una cuenta que ha dejado de ser de profe tampoco existen (vuelven si se le devuelve).
+import { randomInt } from 'node:crypto';
+import { GROUPS, ROOM, levelFromXp } from '../../shared/constants.js';
+import { errors } from '../lib/errors.js';
+import { addDays, gameDay, toIso } from '../lib/dates.js';
+import { containsProfanity, nameHasProfanity } from '../lib/profanity.js';
+import { v } from '../lib/validate.js';
+import { cleanText } from './custom/validate.js';
+import { ASSIGNED_SQL, byName, parseText, percent } from './groups/common.js';
+
+const CODE_ATTEMPTS = 50;
+// Solo cuentan los códigos que NO existen. El de la IP lleva margen: un colegio entero sale por la misma.
+export const JOIN_LIMITS = Object.freeze({ user: { windowMs: 600_000, max: 10 }, ip: { windowMs: 600_000, max: 300 } });
+const TOO_MANY_CODES = 'Has probado muchos códigos. Espera unos minutos y pídeselo otra vez a tu profe.';
+
+const conflict = (reason, message, details = {}) => errors.conflict(message, { reason, ...details });
+
+/**
+ * @param {{ db: import('better-sqlite3').Database, tx: Function, now: () => number, limiter: any, services: any }} ctx
+ */
+export default function createGroupsService(ctx) {
+  const { db } = ctx;
+  const GROUP_VIEW = `SELECT g.id, g.name, g.grade, g.color, g.code, g.join_open AS joinOpen, g.created_at AS createdAt,
+    (SELECT COUNT(*) FROM class_group_members m WHERE m.group_id = g.id) AS memberCount,
+    (SELECT COUNT(*) FROM homework h WHERE h.group_id = g.id AND h.closed_at IS NULL AND h.due_day >= @today) AS homeworkOpen
+    FROM class_groups g`;
+  const sql = {
+    list: db.prepare(`${GROUP_VIEW} WHERE g.teacher_id = @teacherId ORDER BY g.id`),
+    get: db.prepare(`${GROUP_VIEW} WHERE g.id = @id AND g.teacher_id = @teacherId`),
+    count: db.prepare('SELECT COUNT(*) AS n FROM class_groups WHERE teacher_id = ?'),
+    insert: db.prepare(`INSERT INTO class_groups (teacher_id, name, grade, color, code, created_at, updated_at)
+      VALUES (@teacherId, @name, @grade, @color, @code, @now, @now)`),
+    update: db.prepare('UPDATE class_groups SET name = @name, grade = @grade, color = @color, join_open = @joinOpen, updated_at = @now WHERE id = @id'),
+    setCode: db.prepare('UPDATE class_groups SET code = ?, updated_at = ? WHERE id = ?'),
+    codeTaken: db.prepare('SELECT 1 FROM class_groups WHERE code = ?'),
+    remove: db.prepare('DELETE FROM class_groups WHERE id = ? AND teacher_id = ?'),
+
+    // La semana sale del índice (user_id, day): barata aunque haya años de respuestas guardadas.
+    members: db.prepare(`SELECT m.user_id AS userId, m.alias, m.joined_at AS joinedAt, m.joined_day AS joinedDay,
+        u.username, u.equipped_avatar AS avatar, u.equipped_frame AS frame, u.grade, u.xp,
+        (SELECT MAX(s.day) FROM answer_stats s WHERE s.user_id = m.user_id AND s.day >= m.joined_day) AS lastAnswerDay,
+        (SELECT MAX(gh.day) FROM game_history gh WHERE gh.user_id = m.user_id AND gh.day >= m.joined_day) AS lastGameDay,
+        COALESCE(w.answers, 0) AS answers, COALESCE(w.correct, 0) AS correct
+      FROM class_group_members m JOIN users u ON u.id = m.user_id
+      LEFT JOIN (SELECT s.user_id, SUM(s.answers) AS answers, SUM(s.correct) AS correct
+        FROM class_group_members mm JOIN answer_stats s ON s.user_id = mm.user_id AND s.day >= MAX(mm.joined_day, @weekFrom)
+        WHERE mm.group_id = @groupId GROUP BY s.user_id) w ON w.user_id = m.user_id
+      WHERE m.group_id = @groupId`),
+    homeworkByMember: db.prepare(`SELECT userId, COUNT(*) AS total, SUM(done) AS done FROM (${ASSIGNED_SQL}) GROUP BY userId`),
+    memberIds: db.prepare('SELECT user_id AS id FROM class_group_members WHERE group_id = ?'),
+    setAlias: db.prepare('UPDATE class_group_members SET alias = ? WHERE group_id = ? AND user_id = ?'),
+    removeMember: db.prepare('DELETE FROM class_group_members WHERE group_id = ? AND user_id = ?'),
+    addMember: db.prepare('INSERT INTO class_group_members (group_id, user_id, joined_at, joined_day) VALUES (?, ?, ?, ?)'),
+
+    byCode: db.prepare(`SELECT g.id, g.name, g.color, g.grade, g.join_open AS joinOpen, t.username AS teacher,
+        (SELECT COUNT(*) FROM class_group_members m WHERE m.group_id = g.id) AS memberCount,
+        EXISTS (SELECT 1 FROM class_group_members m WHERE m.group_id = g.id AND m.user_id = @userId) AS isMember
+      FROM class_groups g JOIN users t ON t.id = g.teacher_id AND t.is_teacher = 1 WHERE g.code = @code`),
+    ofStudent: db.prepare(`SELECT g.id, g.name, g.color, t.username AS teacher, m.joined_at AS joinedAt
+      FROM class_group_members m JOIN class_groups g ON g.id = m.group_id JOIN users t ON t.id = g.teacher_id AND t.is_teacher = 1
+      WHERE m.user_id = ? ORDER BY m.joined_at, g.id`),
+  };
+
+  const today = () => gameDay(ctx.now());
+
+  // ───────────────────────── grupos (profe) ─────────────────────────
+
+  const toGroup = (row) => ({ ...row, joinOpen: Boolean(row.joinOpen), createdAt: toIso(row.createdAt) });
+
+  /** Grupo del profe, o 404 (también si es de otro). */
+  function requireOwned(teacherId, groupId) {
+    const row = sql.get.get({ id: groupId, teacherId, today: today() });
+    if (!row) throw errors.notFound('No encontramos esa clase.');
+    return toGroup(row);
+  }
+
+  const list = (teacherId) => sql.list.all({ teacherId, today: today() }).map(toGroup);
+
+  function newCode() {
+    for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt++) {
+      let code = '';
+      for (let i = 0; i < GROUPS.codeLength; i++) code += ROOM.codeAlphabet[randomInt(ROOM.codeAlphabet.length)];
+      if (!sql.codeTaken.get(code) && !containsProfanity(code)) return code;
+    }
+    throw errors.internal('Ahora mismo no podemos crear un código. Inténtalo dentro de un momento.');
+  }
+
+  /** Valida los datos de un grupo; solo devuelve las claves enviadas. */
+  function parseGroup(input) {
+    const out = {};
+    if (input.name !== undefined) out.name = parseText(input.name, 'nombre', { field: 'name', min: GROUPS.nameMin, max: GROUPS.nameMax });
+    if (input.grade !== undefined) out.grade = v.int(input.grade, 'curso', { field: 'grade', min: 1, max: 6, default: null });
+    if (input.color !== undefined) out.color = v.oneOf(input.color, 'color', GROUPS.colors, { field: 'color' });
+    if (input.joinOpen !== undefined) out.joinOpen = v.boolean(input.joinOpen, 'entrada abierta', { field: 'joinOpen' });
+    return out;
+  }
+
+  /** @param {number} teacherId @param {{ name: string, grade?: number|null, color?: string }} input */
+  function create(teacherId, input) {
+    const data = parseGroup({ ...input, name: input.name ?? '', joinOpen: undefined });
+    return ctx.tx(() => {
+      const { n } = sql.count.get(teacherId);
+      if (n >= GROUPS.maxPerTeacher) throw conflict('max_groups', `Ya tienes ${GROUPS.maxPerTeacher} clases, que es el máximo. Borra alguna para crear otra.`, { max: GROUPS.maxPerTeacher });
+      const color = data.color ?? GROUPS.colors[n % GROUPS.colors.length];
+      const id = Number(sql.insert.run({ teacherId, name: data.name, grade: data.grade ?? null, color, code: newCode(), now: ctx.now() }).lastInsertRowid);
+      return requireOwned(teacherId, id);
+    });
+  }
+
+  function update(teacherId, groupId, input) {
+    const patch = parseGroup(input);
+    if (!Object.keys(patch).length) throw errors.validation('No has cambiado nada.');
+    return ctx.tx(() => {
+      const next = { ...requireOwned(teacherId, groupId), ...patch };
+      sql.update.run({ id: groupId, name: next.name, grade: next.grade, color: next.color, joinOpen: next.joinOpen ? 1 : 0, now: ctx.now() });
+      return requireOwned(teacherId, groupId);
+    });
+  }
+
+  /** Cambia el código: el anterior deja de valer al momento. */
+  function renewCode(teacherId, groupId) {
+    return ctx.tx(() => {
+      requireOwned(teacherId, groupId);
+      sql.setCode.run(newCode(), ctx.now(), groupId);
+      return requireOwned(teacherId, groupId);
+    });
+  }
+
+  /** Borra el grupo con sus deberes e intentos (en cascada). Lo ganado por los alumnos se conserva. */
+  function remove(teacherId, groupId) {
+    if (!sql.remove.run(groupId, teacherId).changes) throw errors.notFound('No encontramos esa clase.');
+  }
+
+  // ───────────────────────── alumnos (profe) ─────────────────────────
+
+  /** Alumnos del grupo en orden de lista. Dos consultas, sea cual sea el número de alumnos y de deberes. */
+  function members(groupId) {
+    const homework = new Map(sql.homeworkByMember.all({ groupId }).map((row) => [row.userId, row]));
+    return sql.members.all({ groupId, weekFrom: addDays(today(), -6) }).map((row) => ({
+      userId: row.userId,
+      username: row.username,
+      alias: row.alias,
+      avatar: row.avatar,
+      frame: row.frame,
+      grade: row.grade,
+      level: levelFromXp(row.xp).level,
+      joinedAt: toIso(row.joinedAt),
+      lastPlayedDay: [row.lastAnswerDay, row.lastGameDay].filter(Boolean).sort().at(-1) ?? null,
+      week: { answers: row.answers, correct: row.correct, accuracy: percent(row.correct, row.answers) },
+      homework: { done: homework.get(row.userId)?.done ?? 0, total: homework.get(row.userId)?.total ?? 0 },
+    })).sort(byName);
+  }
+
+  /** Un alumno del grupo, o 404 (del profe se ha comprobado ya que el grupo es suyo). */
+  function requireMember(groupId, userId) {
+    const member = members(groupId).find((m) => m.userId === userId);
+    if (!member) throw errors.notFound('Ese alumno no está en esta clase.');
+    return member;
+  }
+
+  function parseAlias(value) {
+    if (value === null || value === undefined) return null;
+    const alias = v.string(cleanText(v.string(value, 'nombre en clase', { field: 'alias' })), 'nombre en clase', { field: 'alias', max: GROUPS.aliasMax });
+    if (nameHasProfanity(alias)) throw errors.validation('Ese nombre no vale. Prueba con otro.', { field: 'alias' });
+    return alias || null;
+  }
+
+  /** «Nombre en clase» (null o vacío lo quita). Solo lo ve el profe. */
+  function setAlias(teacherId, groupId, userId, value) {
+    const alias = parseAlias(value);
+    requireOwned(teacherId, groupId);
+    if (!sql.setAlias.run(alias, groupId, userId).changes) throw errors.notFound('Ese alumno no está en esta clase.');
+    return requireMember(groupId, userId);
+  }
+
+  function removeMember(teacherId, groupId, userId) {
+    requireOwned(teacherId, groupId);
+    if (!sql.removeMember.run(groupId, userId).changes) throw errors.notFound('Ese alumno no está en esta clase.');
+  }
+
+  // ───────────────────────── entrar y salir (alumno) ─────────────────────────
+
+  const visibleOf = (row) => ({ name: row.name, color: row.color, teacher: row.teacher, grade: row.grade });
+
+  /**
+   * Busca una clase por su código y comprueba que este jugador puede entrar (todo menos si ya está dentro).
+   * Los códigos que no existen gastan el cupo de fallos de la cuenta y de la IP.
+   */
+  function findByCode(user, rawCode, ip) {
+    const code = v.string(rawCode, 'código', { field: 'code', max: 40 }).toUpperCase().replace(/[\s-]+/g, '');
+    if (code.length !== GROUPS.codeLength) throw errors.validation(`El código de clase tiene ${GROUPS.codeLength} letras o números.`, { field: 'code' });
+    const keys = [['group-code-user', user.id, JOIN_LIMITS.user], ['group-code-ip', ip, JOIN_LIMITS.ip]];
+    for (const [bucket, key, rule] of keys) {
+      const { allowed, retryAfterMs } = ctx.limiter.peek(bucket, key, rule);
+      if (!allowed) throw errors.rateLimited(TOO_MANY_CODES, { retryAfterSeconds: Math.ceil(retryAfterMs / 1000) });
+    }
+    const row = sql.byCode.get({ code, userId: user.id });
+    if (!row) {
+      for (const [bucket, key, rule] of keys) ctx.limiter.hit(bucket, key, rule);
+      throw errors.notFound('Ese código no es de ninguna clase. Míralo bien y prueba otra vez.');
+    }
+    if (row.isMember) return row;
+    if (user.isTeacher) throw conflict('teacher_account', 'Las cuentas de profe no se unen a clases.');
+    if (!row.joinOpen) throw errors.locked('Tu profe ha cerrado la entrada a esta clase. Pídele que la abra.', { reason: 'join_closed' });
+    if (row.memberCount >= GROUPS.maxMembers) throw conflict('group_full', 'Esta clase está completa. Díselo a tu profe.', { max: GROUPS.maxMembers });
+    if (sql.ofStudent.all(user.id).length >= GROUPS.maxPerStudent) {
+      throw conflict('too_many_groups', `Ya estás en ${GROUPS.maxPerStudent} clases, que es el máximo. Sal de alguna para entrar en esta.`, { max: GROUPS.maxPerStudent });
+    }
+    return row;
+  }
+
+  /** Lo que ve el alumno ANTES de confirmar. */
+  function previewJoin(user, code, ip) {
+    const row = findByCode(user, code, ip);
+    return { group: visibleOf(row), alreadyMember: Boolean(row.isMember) };
+  }
+
+  function join(user, code, ip) {
+    return ctx.tx(() => {
+      const row = findByCode(user, code, ip);
+      if (row.isMember) throw conflict('already_member', '¡Ya estás en esta clase!');
+      const now = ctx.now();
+      sql.addMember.run(row.id, user.id, now, gameDay(now));
+      return { id: row.id, ...visibleOf(row), joinedAt: toIso(now) };
+    });
+  }
+
+  /** Salirse. Sus intentos de deberes se conservan por si vuelve, pero el profe deja de verlos. */
+  function leave(userId, groupId) {
+    if (!sql.removeMember.run(groupId, userId).changes) throw errors.notFound('No estás en esa clase.');
+  }
+
+  const ofStudent = (userId) => sql.ofStudent.all(userId).map((row) => ({ ...row, joinedAt: toIso(row.joinedAt) }));
+
+  return {
+    list, create, update, renewCode, remove, requireOwned,
+    members, requireMember, setAlias, removeMember,
+    memberIds: (groupId) => sql.memberIds.all(groupId).map((row) => row.id),
+    previewJoin, join, leave, ofStudent,
+  };
+}

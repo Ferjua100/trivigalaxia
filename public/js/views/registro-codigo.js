@@ -3,7 +3,7 @@
 // Enseña el código de recuperación recién creado (tras #/registro o #/recuperar): grande, con «Copiar», «Descargar»
 // e «Imprimir», y la casilla «Lo he guardado» obligatoria para continuar.
 // El código llega por `pendingCode` (sessionStorage de esta pestaña): así una recarga accidental no lo pierde.
-// Al continuar se borra y se va a /tutorial (primera vez) o a `volver` / /inicio.
+// Al continuar se borra y se va a /tutorial (primera vez) o a `volver` / /inicio. Si `volver` es «unirse», manda él.
 
 import { h, useCss, fx } from '../core/dom.js';
 import { Button, confirmDialog } from '../ui/index.js';
@@ -16,7 +16,9 @@ export default async function registroCodigo(ctx) {
   await useCss('/css/views/registro.css');
   const me = ctx.session.me;
   const pendiente = pendingCode.for(me?.username);
-  const destino = () => (pendiente?.origin === 'registro' && !ctx.session.me?.flags?.tutorialDone ? '/tutorial' : (pendiente?.volver ?? '/inicio'));
+  // quien se registra para entrar en su clase o en una sala va directo allí: el tutorial puede esperar
+  const aUnirse = /^\/(mis-clases\/)?unirse(\/|$)/.test(pendiente?.volver ?? '');
+  const destino = () => (!aUnirse && pendiente?.origin === 'registro' && !ctx.session.me?.flags?.tutorialDone ? '/tutorial' : (pendiente?.volver ?? '/inicio'));
 
   // sin código que enseñar (ya guardado, otra pestaña…): no hay nada que hacer aquí
   if (!pendiente) { ctx.navigate('/inicio', { replace: true }); return h('div'); }

@@ -1,0 +1,382 @@
+// Deberes de «Mis clases» (docs/CLASES.md): el profe los prepara con preguntas FIJADAS (se guarda copia), los
+// manda a uno o varios grupos y ve los resultados; el alumno los hace como partida individual (modo 'homework').
+// Los intentos (empezar, guardar cada respuesta, terminar) están en groups/attempts.js.
+import { DIFFICULTIES, DIFFICULTY_IDS, GROUPS } from '../../shared/constants.js';
+import { parseJson } from '../db/index.js';
+import { errors } from '../lib/errors.js';
+import { addDays, gameDay, isDay, toIso } from '../lib/dates.js';
+import { v } from '../lib/validate.js';
+import { tablesToCsv } from './classReports.js';
+import { createAttempts } from './groups/attempts.js';
+import { ASSIGNED_SQL, byName, parseText, percent, reasonError, summarizeAttempts } from './groups/common.js';
+
+const MAX_PACKS = 60;
+const DONE_SHOWN = 20;            // deberes ya hechos que ve el alumno
+const ANY_COUNT = 1_000_000;      // pickQuestions: «todas las que haya»
+const SUMMARY_COLUMNS = `h.id, h.group_id AS groupId, h.title, h.packs, h.pack_ids AS packIds, h.difficulty, h.question_count AS questionCount,
+  h.due_day AS dueDay, h.repeatable, h.closed_at AS closedAt, h.created_at AS createdAt`;
+
+const packIdsOf = (value) => v.array(value, 'planetas', { field: 'packIds', min: 1, max: MAX_PACKS, unique: true, of: (id, name) => v.string(id, name, { field: 'packIds', min: 1, max: 40 }) });
+const questionId = (field) => (id, name) => v.string(id, name, { field, min: 1, max: 80 });
+
+/** «Verdadero»/«Falso» o el texto de la opción (índice original). */
+export const answerText = (q, answer) => (q.t === 'truefalse' ? (answer ? 'Verdadero' : 'Falso') : q.o?.[answer] ?? '');
+
+/**
+ * @param {{ db: import('better-sqlite3').Database, tx: Function, now: () => number, gateway: any, services: any, registry: any }} ctx
+ */
+export default function createHomeworkService(ctx) {
+  const { db } = ctx;
+  const attempts = createAttempts(ctx);
+  // Lo que un alumno tiene mandado: grupos cuyo profe sigue siendo de profe.
+  const OF_STUDENT = `FROM class_group_members m JOIN class_groups g ON g.id = m.group_id JOIN users t ON t.id = g.teacher_id AND t.is_teacher = 1
+    JOIN homework h ON h.group_id = g.id`;
+  const sql = {
+    insert: db.prepare(`INSERT INTO homework (group_id, title, pack_ids, packs, difficulty, question_ids, questions, question_count, due_day, repeatable, created_at)
+      VALUES (@groupId, @title, @packIds, @packs, @difficulty, @questionIds, @questions, @questionCount, @dueDay, @repeatable, @now)`),
+    count: db.prepare('SELECT COUNT(*) AS n FROM homework WHERE group_id = ?'),
+    owned: db.prepare(`SELECT ${SUMMARY_COLUMNS} FROM homework h JOIN class_groups g ON g.id = h.group_id WHERE h.id = ? AND g.teacher_id = ?`),
+    questions: db.prepare('SELECT questions FROM homework WHERE id = ?'),
+    listOfGroup: db.prepare(`SELECT ${SUMMARY_COLUMNS}, COALESCE(s.members, 0) AS memberCount, COALESCE(s.done, 0) AS doneCount, COALESCE(s.open, 0) AS openCount, s.avgBest
+      FROM homework h LEFT JOIN (SELECT homeworkId, COUNT(*) AS members, SUM(done) AS done, SUM(attempts > 0 AND NOT done) AS open, AVG(bestPct) AS avgBest
+        FROM (${ASSIGNED_SQL}) GROUP BY homeworkId) s ON s.homeworkId = h.id
+      WHERE h.group_id = @groupId AND (@id IS NULL OR h.id = @id) ORDER BY h.id DESC`),
+    update: db.prepare('UPDATE homework SET title = @title, due_day = @dueDay, repeatable = @repeatable, closed_at = @closedAt WHERE id = @id'),
+    remove: db.prepare('DELETE FROM homework WHERE id = ?'),
+    finishedAttempts: db.prepare('SELECT id, finished_at AS finishedAt FROM homework_attempts WHERE homework_id = ? AND finished_at IS NOT NULL'),
+    setLate: db.prepare('UPDATE homework_attempts SET late = ? WHERE id = ?'),
+    // Una fila por alumno e intento. Las respuestas solo hacen falta del primer intento y del abierto.
+    results: db.prepare(`SELECT m.user_id AS userId, m.alias, u.username, u.equipped_avatar AS avatar, a.number, a.correct, a.total, a.late,
+        a.finished_at AS finishedAt, CASE WHEN a.number = 1 OR a.finished_at IS NULL THEN a.answers END AS answers
+      FROM class_group_members m JOIN users u ON u.id = m.user_id LEFT JOIN homework_attempts a ON a.homework_id = @id AND a.user_id = m.user_id
+      WHERE m.group_id = @groupId AND (a.id IS NOT NULL OR m.joined_day <= @dueDay) ORDER BY m.user_id, a.number`),
+
+    ofStudent: db.prepare(`SELECT ${SUMMARY_COLUMNS}, g.name AS groupName, COUNT(a.id) AS attempts, MAX(a.finished_at IS NOT NULL) AS done,
+        MAX(CASE WHEN a.finished_at IS NOT NULL THEN a.correct END) AS bestCorrect, MAX(a.finished_at) AS finishedAt,
+        (SELECT json_array_length(o.answers) FROM homework_attempts o WHERE o.homework_id = h.id AND o.user_id = m.user_id AND o.finished_at IS NULL) AS openAnswered
+      ${OF_STUDENT} LEFT JOIN homework_attempts a ON a.homework_id = h.id AND a.user_id = m.user_id
+      WHERE m.user_id = ? GROUP BY h.id
+      HAVING MAX(a.finished_at IS NOT NULL) = 1 OR (h.closed_at IS NULL AND (COUNT(a.id) > 0 OR m.joined_day <= h.due_day))`),
+    pending: db.prepare(`SELECT COUNT(*) AS n ${OF_STUDENT}
+      WHERE m.user_id = @userId AND h.closed_at IS NULL
+        AND NOT EXISTS (SELECT 1 FROM homework_attempts a WHERE a.homework_id = h.id AND a.user_id = @userId AND a.finished_at IS NOT NULL)
+        AND (m.joined_day <= h.due_day OR EXISTS (SELECT 1 FROM homework_attempts a WHERE a.homework_id = h.id AND a.user_id = @userId))`),
+    ofMember: db.prepare(`SELECT h.id, h.title, h.due_day AS dueDay, a.number, a.correct, a.total, a.late, a.finished_at AS finishedAt
+      FROM class_group_members m JOIN homework h ON h.group_id = m.group_id LEFT JOIN homework_attempts a ON a.homework_id = h.id AND a.user_id = m.user_id
+      WHERE m.group_id = ? AND m.user_id = ? AND (a.id IS NOT NULL OR m.joined_day <= h.due_day) ORDER BY h.id DESC, a.number`),
+  };
+
+  const today = () => gameDay(ctx.now());
+
+  // ───────────────────────── preparar (profe) ─────────────────────────
+
+  /** Nombre y aspecto de un planeta (cualquiera del juego) o de un paquete propio del profe. Lanza si no vale. */
+  function describePack(teacherId, packId) {
+    const { packs, customPacks } = ctx.services;
+    const pack = packs.get(packId);
+    if (pack) return { id: pack.id, name: pack.name, emoji: pack.emoji, colors: pack.colors, style: pack.style, custom: false };
+    if (!packId.startsWith('custom:')) throw errors.validation('Uno de los planetas elegidos no existe.', { field: 'packIds' });
+    const own = customPacks.requirePlayable(teacherId, packId);
+    return { id: own.id, name: own.name, emoji: own.emoji, colors: own.colors, style: own.style, custom: true };
+  }
+
+  const describePacks = (teacherId, packIds) => packIds.map((id) => describePack(teacherId, id));
+
+  /** Todas las preguntas de esos paquetes con esa dificultad, barajadas. */
+  const poolOf = (teacherId, packIds, difficulty) => ctx.services.questions.pickQuestions({ userId: teacherId, packIds, difficulty, count: ANY_COUNT, avoidSeen: false });
+
+  const parseDifficulty = (value) => v.oneOf(value, 'dificultad', DIFFICULTY_IDS, { field: 'difficulty' });
+
+  /** Pregunta con su solución y el nombre del paquete (solo para el profe). */
+  const teacherQuestion = (q, packNames) => ({ id: q.id, packId: q.packId, packName: packNames.get(q.packId) ?? '', d: q.d, t: q.t, q: q.q, o: q.o ?? null, a: q.a, x: q.x ?? '' });
+
+  /**
+   * Propone preguntas. `keepIds` conserva las que ya gustan EN SU POSICIÓN (null = hueco por rellenar); las que ya
+   * no valgan (otro planeta, otra dificultad, borradas) también se cambian.
+   * @returns {{ questions: object[], available: number }}
+   */
+  function preview(teacherId, input) {
+    const packIds = packIdsOf(input.packIds);
+    const difficulty = parseDifficulty(input.difficulty);
+    const count = v.oneOf(input.count, 'número de preguntas', GROUPS.homeworkCounts, { field: 'count' });
+    const keep = v.array(input.keepIds, 'preguntas elegidas', { field: 'keepIds', default: [], max: 100, of: (id, name) => (id === null ? null : questionId('keepIds')(id, name)) });
+    const excluded = new Set(v.array(input.excludeIds, 'preguntas descartadas', { field: 'excludeIds', default: [], max: 2000, of: questionId('excludeIds') }));
+    const packNames = new Map(describePacks(teacherId, packIds).map((pack) => [pack.id, pack.name]));
+    const pool = poolOf(teacherId, packIds, difficulty);
+    const byId = new Map(pool.map((q) => [q.id, q]));
+    const kept = new Set();
+    const slots = Array.from({ length: count }, (_, i) => {
+      const q = keep[i] ? byId.get(keep[i]) : null;
+      if (!q || kept.has(q.id)) return null;
+      kept.add(q.id);
+      return q;
+    });
+    const fresh = pool.filter((q) => !kept.has(q.id) && !excluded.has(q.id));
+    const available = kept.size + fresh.length;
+    if (available < count) {
+      throw reasonError('not_enough_questions', available
+        ? `Solo quedan ${available} preguntas con esos planetas y esa dificultad. Elige más planetas, otra dificultad o menos preguntas.`
+        : 'No hay preguntas con esos planetas y esa dificultad. Prueba con otros.', { available });
+    }
+    return { questions: slots.map((q) => teacherQuestion(q ?? fresh.pop(), packNames)), available };
+  }
+
+  function parseDueDay(value) {
+    const from = today();
+    const until = addDays(from, GROUPS.homeworkMaxDays);
+    // addDays normaliza: un «31 de febrero» no se queda igual.
+    if (!isDay(value) || addDays(value, 0) !== value) throw errors.validation('Elige la fecha de entrega.', { field: 'dueDay' });
+    if (value < from || value > until) throw errors.validation(`La fecha de entrega tiene que estar entre hoy y dentro de ${GROUPS.homeworkMaxDays} días.`, { field: 'dueDay', from, until });
+    return value;
+  }
+
+  const parseTitle = (value) => parseText(value, 'título', { field: 'title', max: GROUPS.homeworkTitleMax });
+
+  /** Las preguntas elegidas, en su orden y tal como están ahora. Todas tienen que ser de esos paquetes y dificultad. */
+  function chosenQuestions(teacherId, { packIds, difficulty, questionIds }) {
+    if (!GROUPS.homeworkCounts.includes(questionIds.length)) {
+      throw errors.validation(`Unos deberes tienen ${GROUPS.homeworkCounts.join(', ').replace(/, (\d+)$/, ' o $1')} preguntas.`, { field: 'questionIds' });
+    }
+    const byId = new Map(poolOf(teacherId, packIds, difficulty).map((q) => [q.id, q]));
+    const stale = questionIds.filter((id) => !byId.has(id));
+    if (stale.length) throw errors.validation('Alguna de las preguntas ya no vale. Cámbiala y vuelve a intentarlo.', { field: 'questionIds', reason: 'stale_questions', ids: stale });
+    return questionIds.map((id) => {
+      const { packId, d, t, q, o, a, x } = byId.get(id);
+      return { id, packId, d, t, q, ...(t === 'multiple' ? { o } : {}), a, x: x ?? '' };
+    });
+  }
+
+  /** Manda los deberes a uno o varios grupos (cada uno con su copia) y avisa a los alumnos conectados. */
+  function create(teacherId, input) {
+    const { groups } = ctx.services;
+    const groupIds = v.array(input.groupIds, 'clases', { field: 'groupIds', min: 1, max: GROUPS.maxPerTeacher, unique: true, of: (id, name) => v.id(id, name, { field: 'groupIds' }) });
+    const title = parseTitle(input.title);
+    const packIds = packIdsOf(input.packIds);
+    const difficulty = parseDifficulty(input.difficulty);
+    const questionIds = v.array(input.questionIds, 'preguntas', { field: 'questionIds', min: 1, max: 100, unique: true, of: questionId('questionIds') });
+    const dueDay = parseDueDay(input.dueDay);
+    const repeatable = v.boolean(input.repeatable, 'se pueden repetir', { field: 'repeatable', default: true });
+    const created = ctx.tx(() => {
+      const targets = groupIds.map((id) => groups.requireOwned(teacherId, id));
+      const packs = describePacks(teacherId, packIds);
+      const questions = chosenQuestions(teacherId, { packIds, difficulty, questionIds });
+      return targets.map((group) => {
+        if (sql.count.get(group.id).n >= GROUPS.maxHomeworkPerGroup) {
+          throw errors.conflict(`«${group.name}» ya tiene ${GROUPS.maxHomeworkPerGroup} deberes, que es el máximo. Borra alguno antiguo.`, { reason: 'max_homework', max: GROUPS.maxHomeworkPerGroup, groupId: group.id });
+        }
+        const id = Number(sql.insert.run({
+          groupId: group.id, title, packIds: JSON.stringify(packIds), packs: JSON.stringify(packs), difficulty,
+          questionIds: JSON.stringify(questionIds), questions: JSON.stringify(questions), questionCount: questions.length,
+          dueDay, repeatable: repeatable ? 1 : 0, now: ctx.now(),
+        }).lastInsertRowid);
+        return { group, row: rowsOfGroup(group.id, id)[0] };
+      });
+    });
+    for (const { group, row } of created) announce(group, row);
+    return created.map(({ row }) => row);
+  }
+
+  /** Aviso en tiempo real a los alumnos del grupo que estén conectados (a nadie más). */
+  function announce(group, homework) {
+    const msg = { t: 'homework_new', homeworkId: homework.id, title: homework.title, groupName: group.name };
+    for (const userId of ctx.services.groups.memberIds(group.id)) ctx.gateway.sendToUser(userId, msg);
+  }
+
+  // ───────────────────────── consultar y cambiar (profe) ─────────────────────────
+
+  function toRow(row) {
+    return {
+      id: row.id,
+      groupId: row.groupId,
+      title: row.title,
+      packIds: parseJson(row.packIds, []),
+      packs: parseJson(row.packs, []),
+      difficulty: row.difficulty,
+      questionCount: row.questionCount,
+      dueDay: row.dueDay,
+      repeatable: Boolean(row.repeatable),
+      closed: row.closedAt !== null,
+      overdue: today() > row.dueDay,
+      createdAt: toIso(row.createdAt),
+      memberCount: row.memberCount,
+      doneCount: row.doneCount,
+      openCount: row.openCount,
+      avgBestPct: row.avgBest === null ? null : Math.round(row.avgBest),
+    };
+  }
+
+  /** Deberes de un grupo, los más nuevos primero (o solo el `id` indicado). Una consulta para toda la lista. */
+  const rowsOfGroup = (groupId, id = null) => sql.listOfGroup.all({ groupId, id }).map(toRow);
+
+  function requireOwned(teacherId, id) {
+    const row = sql.owned.get(id, teacherId);
+    if (!row) throw errors.notFound('No encontramos esos deberes.');
+    return row;
+  }
+
+  function update(teacherId, id, input) {
+    return ctx.tx(() => {
+      const row = requireOwned(teacherId, id);
+      const next = { id, title: row.title, dueDay: row.dueDay, repeatable: row.repeatable, closedAt: row.closedAt };
+      const given = ['title', 'dueDay', 'repeatable', 'closed'].filter((key) => input[key] !== undefined);
+      if (!given.length) throw errors.validation('No has cambiado nada.');
+      if (given.includes('title')) next.title = parseTitle(input.title);
+      if (given.includes('dueDay') && input.dueDay !== row.dueDay) next.dueDay = parseDueDay(input.dueDay);
+      if (given.includes('repeatable')) next.repeatable = v.boolean(input.repeatable, 'se pueden repetir', { field: 'repeatable' }) ? 1 : 0;
+      if (given.includes('closed')) next.closedAt = v.boolean(input.closed, 'cerrados', { field: 'closed' }) ? row.closedAt ?? ctx.now() : null;
+      sql.update.run(next);
+      // Con otra fecha, quién llegó «fuera de plazo» también cambia.
+      if (next.dueDay !== row.dueDay) for (const a of sql.finishedAttempts.all(id)) sql.setLate.run(gameDay(a.finishedAt) > next.dueDay ? 1 : 0, a.id);
+      return rowsOfGroup(row.groupId, id)[0];
+    });
+  }
+
+  /** Borra los deberes y sus intentos. Lo que ya ganaron los alumnos se conserva. */
+  function remove(teacherId, id) {
+    requireOwned(teacherId, id);
+    sql.remove.run(id);
+  }
+
+  /** Filas (alumno × intento) → un alumno por entrada, con sus intentos ya resumidos. */
+  function groupBy(rows, keyOf) {
+    const map = new Map();
+    for (const row of rows) {
+      const key = keyOf(row);
+      if (!map.has(key)) map.set(key, { ...row, list: [] });
+      if (row.number !== null) map.get(key).list.push(row);
+    }
+    return [...map.values()];
+  }
+
+  function toResult(entry, homework) {
+    const s = summarizeAttempts(entry.list);
+    const shown = s.best ?? s.open;
+    return {
+      userId: entry.userId,
+      username: entry.username,
+      alias: entry.alias,
+      avatar: entry.avatar,
+      status: s.status,
+      attempts: s.attempts,
+      firstPct: s.firstPct,
+      bestPct: s.bestPct,
+      correct: shown?.correct ?? 0,
+      total: homework.questionCount,
+      answered: s.best ? s.best.total : s.open ? parseJson(s.open.answers, []).length : 0,
+      late: s.delivered ? Boolean(s.delivered.late) : Boolean(s.open) && today() > homework.dueDay,
+      finishedAt: toIso(s.delivered?.finishedAt ?? null),
+    };
+  }
+
+  /** Cuenta las respuestas del PRIMER intento de cada alumno, terminado o no. */
+  function questionStats(questions, students) {
+    const stats = new Map(questions.map((q) => [q.id, { answers: 0, correct: 0, distribution: q.t === 'truefalse' ? { true: 0, false: 0 } : q.o.map(() => 0) }]));
+    for (const { list } of students) {
+      const first = list.find((a) => a.number === 1);
+      for (const given of parseJson(first?.answers, [])) {
+        const line = stats.get(given.id);
+        if (!line) continue;
+        line.answers += 1;
+        if (given.correct) line.correct += 1;
+        if (given.answer !== null) line.distribution[given.answer] += 1;
+      }
+    }
+    return stats;
+  }
+
+  /** Informe completo: resultados por alumno y por pregunta. */
+  function detail(teacherId, id) {
+    const homework = requireOwned(teacherId, id);
+    const { groups } = ctx.services;
+    const group = groups.requireOwned(teacherId, homework.groupId);
+    const row = rowsOfGroup(homework.groupId, id)[0];
+    const students = groupBy(sql.results.all({ id, groupId: homework.groupId, dueDay: homework.dueDay }), (r) => r.userId);
+    const questions = parseJson(sql.questions.get(id).questions, []);
+    const stats = questionStats(questions, students);
+    const packNames = new Map(row.packs.map((pack) => [pack.id, pack.name]));
+    return {
+      homework: row,
+      group: { id: group.id, name: group.name, color: group.color },
+      results: students.map((entry) => toResult(entry, homework)).sort(byName),
+      questions: questions.map((q) => {
+        const line = stats.get(q.id);
+        return { ...teacherQuestion(q, packNames), answers: line.answers, correct: line.correct, correctPct: percent(line.correct, line.answers), distribution: line.distribution };
+      }),
+    };
+  }
+
+  const STATUS_TEXT = { pending: 'Sin empezar', started: 'A medias', done: 'Hecho' };
+
+  function csv(teacherId, id) {
+    const { homework, results, questions } = detail(teacherId, id);
+    const students = [
+      ['Alumno', 'Nombre en clase', 'Estado', 'Fuera de plazo', 'Intentos', 'Primer intento (%)', 'Mejor intento (%)', 'Aciertos', 'Contestadas', 'Preguntas', 'Terminado'],
+      ...results.map((r) => [r.username, r.alias, STATUS_TEXT[r.status], r.late ? 'Sí' : 'No', r.attempts, r.firstPct, r.bestPct, r.correct, r.answered, r.total, r.finishedAt ? gameDay(Date.parse(r.finishedAt)) : '']),
+    ];
+    const byQuestion = [
+      ['N.º', 'Pregunta', 'Planeta', 'Dificultad', 'Respuesta correcta', '% de acierto (primer intento)', 'Aciertos', 'Respuestas',
+        'Opción A', 'Votos A', 'Opción B', 'Votos B', 'Opción C', 'Votos C', 'Opción D', 'Votos D'],
+      ...questions.map((q, i) => {
+        const options = q.t === 'truefalse' ? [['Verdadero', q.distribution.true], ['Falso', q.distribution.false]] : q.o.map((text, n) => [text, q.distribution[n]]);
+        return [i + 1, q.q, q.packName, DIFFICULTIES[q.d].name, answerText(q, q.a), q.correctPct, q.correct, q.answers, ...options.flat()];
+      }),
+    ];
+    return { filename: `deberes-${homework.id}.csv`, body: tablesToCsv([students, byQuestion]) };
+  }
+
+  /** Deberes de UN alumno del grupo para su ficha (los más nuevos primero). */
+  function ofMember(groupId, userId) {
+    return groupBy(sql.ofMember.all(groupId, userId), (r) => r.id).map((entry) => {
+      const s = summarizeAttempts(entry.list);
+      const late = s.delivered ? Boolean(s.delivered.late) : Boolean(s.open) && today() > entry.dueDay;
+      return { id: entry.id, title: entry.title, dueDay: entry.dueDay, status: s.status, bestPct: s.bestPct, firstPct: s.firstPct, attempts: s.attempts, late };
+    });
+  }
+
+  // ───────────────────────── alumno ─────────────────────────
+
+  function toStudent(row) {
+    const done = Boolean(row.done);
+    const open = row.openAnswered !== null;
+    const closed = row.closedAt !== null;
+    return {
+      id: row.id,
+      groupId: row.groupId,
+      groupName: row.groupName,
+      title: row.title,
+      packs: parseJson(row.packs, []),
+      difficulty: row.difficulty,
+      questionCount: row.questionCount,
+      dueDay: row.dueDay,
+      overdue: today() > row.dueDay,
+      closed,
+      repeatable: Boolean(row.repeatable),
+      status: done ? 'done' : open ? 'started' : 'pending',
+      answered: open ? row.openAnswered : done ? row.questionCount : 0,
+      attempts: row.attempts,
+      bestCorrect: row.bestCorrect,
+      bestPct: done ? percent(row.bestCorrect, row.questionCount) : null,
+      total: row.questionCount,
+      canPlay: !closed && (!done || open || Boolean(row.repeatable)),
+      firstRewardPending: !done,
+    };
+  }
+
+  /** Lo que ve el alumno: primero lo que falta (por fecha) y después los últimos hechos. */
+  function forStudent(userId) {
+    const rows = sql.ofStudent.all(userId);
+    const todo = rows.filter((row) => !row.done).sort((a, b) => a.dueDay.localeCompare(b.dueDay) || a.id - b.id);
+    const done = rows.filter((row) => row.done).sort((a, b) => b.finishedAt - a.finishedAt || b.id - a.id).slice(0, DONE_SHOWN);
+    return { homework: [...todo, ...done].map(toStudent), pending: todo.length };
+  }
+
+  const pendingCount = (userId) => sql.pending.get({ userId }).n;
+  ctx.registry.addMeNotice('homeworkPending', (user) => pendingCount(user.id));
+
+  return {
+    preview, create, update, remove, detail, csv, rowsOfGroup, ofMember,
+    forStudent, pendingCount,
+    // Para services/games.js (modo 'homework')
+    gameSetup: attempts.gameSetup, saveAnswer: attempts.saveAnswer, closeSegment: attempts.closeSegment, takeBonus: attempts.takeBonus,
+  };
+}

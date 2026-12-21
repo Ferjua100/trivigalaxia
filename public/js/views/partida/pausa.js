@@ -4,7 +4,7 @@
 // solo descansa entre preguntas (fase «feedback») y antes de empezar (fase «ready»). El menú lo dice con claridad
 // y enseña el tiempo que queda en vivo, así nadie puede «parar el reloj» para pensar con trampa.
 //
-//   const pausa = openPause(ctx, { running: () => bool, remaining: () => ms, canFinish, timeattack });
+//   const pausa = openPause(ctx, { running: () => bool, remaining: () => ms, canFinish, timeattack, homework });
 //   const eleccion = await pausa.closed;      // 'resume' | 'finish' | 'abandon' | undefined (cerrado = seguir)
 //   pausa.close()                             // p. ej. si se agota el tiempo con el menú abierto
 
@@ -13,7 +13,7 @@ import { Button, Switch, SettingRow, openModal } from '/js/ui/index.js';
 import { lumiEl } from '/js/art/index.js';
 import { artIcon } from '/js/ui/glyphs.js';
 
-export function openPause(ctx, { running, remaining, canFinish = false, timeattack = false }) {
+export function openPause(ctx, { running, remaining, canFinish = false, timeattack = false, homework = false }) {
   const s = ctx.settings;
   let changed = false;
   const save = () => { changed = true; };
@@ -29,10 +29,10 @@ export function openPause(ctx, { running, remaining, canFinish = false, timeatta
     if (on !== lastState) {
       lastState = on;
       clock.classList.toggle('is-running', on);
-      clockIcon.replaceChildren(artIcon(on ? 'cronometro' : 'pausa'));
-      clockTitle.textContent = on ? '¡Ojo! El reloj sigue corriendo' : 'El reloj está parado';
+      clockIcon.replaceChildren(artIcon(on ? 'cronometro' : homework ? 'mochila' : 'pausa'));
+      clockTitle.textContent = homework ? 'Tus respuestas están guardadas' : on ? '¡Ojo! El reloj sigue corriendo' : 'El reloj está parado';
     }
-    clockText.textContent = on
+    clockText.textContent = homework ? 'Aquí no hay reloj. Descansa y sigue cuando quieras, hoy u otro día.' : on
       ? (timeattack ? `En Contrarreloj el tiempo no se detiene. Te quedan ${secs} s.` : `El tiempo de una pregunta no se puede parar. Te quedan ${secs} s para responder.`)
       : 'Entre pregunta y pregunta no corre el tiempo. Descansa lo que necesites.';
   }
@@ -48,11 +48,11 @@ export function openPause(ctx, { running, remaining, canFinish = false, timeatta
   const actions = [
     Button({ label: 'Seguir jugando', icon: 'jugar', size: 'lg', block: true, attrs: { 'data-autofocus': '' }, onClick: () => m.close('resume') }),
     canFinish ? Button({ label: 'Terminar aquí', icon: 'bandera', variant: 'secondary', size: 'sm', title: 'Termina la partida y te llevas los premios de lo que has acertado', onClick: () => m.close('finish') }) : null,
-    Button({ label: canFinish ? 'Abandonar' : 'Abandonar partida', icon: 'salir', variant: 'ghost', size: canFinish ? 'sm' : 'md', title: 'Sales de la partida sin premios', onClick: () => m.close('abandon') }),
+    homework ? Button({ label: 'Dejarlo para luego', icon: 'salir', variant: 'secondary', size: 'md', title: 'Sales y tus respuestas se quedan guardadas', onClick: () => m.close('abandon') }) : Button({ label: canFinish ? 'Abandonar' : 'Abandonar partida', icon: 'salir', variant: 'ghost', size: canFinish ? 'sm' : 'md', title: 'Sales de la partida sin premios', onClick: () => m.close('abandon') }),
   ].filter(Boolean);
 
   m = openModal({
-    title: 'Partida en pausa',
+    title: homework ? 'Deberes en pausa' : 'Partida en pausa',
     hero: lumiEl({ size: 110, mood: 'think', animated: true }),
     size: 'sm',
     class: 'partida-pause',

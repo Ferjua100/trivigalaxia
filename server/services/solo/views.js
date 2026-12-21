@@ -45,6 +45,13 @@ export function questionView(state, q, now) {
   };
 }
 
+/** Datos públicos del intento de deberes (lista blanca), o null en los demás modos. */
+function homeworkView({ homework }) {
+  if (!homework) return null;
+  const { id, title, groupName, attempt, answeredBefore, totalQuestions, rewarded, packs } = homework;
+  return { id, title, groupName, attempt, answeredBefore, totalQuestions, rewarded, packs };
+}
+
 /**
  * Estado de la partida para el marcador.
  * @param {import('../soloEngine.js').SoloState} state
@@ -87,6 +94,7 @@ export function gameView(state, now, inventory) {
     adventure: state.adventure,
     trial: state.trial,
     dailyDay: state.dailyDay,
+    homework: homeworkView(state),
     canFinish: rules.earlyFinish,
     startedAt: toIso(state.createdAt),
     expiresInMs: Math.max(0, state.expiresAt - now),

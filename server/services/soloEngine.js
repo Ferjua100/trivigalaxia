@@ -28,7 +28,9 @@ const clamp01 = (x) => Math.max(0, Math.min(1, x));
  * @property {number} level                  dificultad de la próxima pregunta
  * @property {{ correctRun: number, wrongRun: number }|null} adaptive
  * @property {number[]|null} difficultyPlan  dificultad fijada por pregunta (jefe)
- * @property {string[]|null} plan            preguntas fijadas de antemano (reto diario, repaso)
+ * @property {string[]|null} plan            preguntas fijadas de antemano (reto diario, repaso, deberes)
+ * @property {Record<string, object>|null} [frozen]  copia de las preguntas (deberes): vale aunque el original se edite o se borre
+ * @property {object|null} [homework]        datos del intento de deberes (ver services/groups/attempts.js)
  * @property {number|null} total             nº de preguntas (null = sin fin)
  * @property {number|null} lives
  * @property {{ totalMs: number, endsAt: number|null }|null} clock  reloj global (contrarreloj)
@@ -58,6 +60,8 @@ export function createSoloEngine(ctx) {
    * @param {object|null} [setup.adventure]        { packId, level, boss }
    * @param {boolean} [setup.trial]                «prueba del día»
    * @param {string|null} [setup.dailyDay]         día del reto diario
+   * @param {object|null} [setup.homework]         intento de deberes en curso
+   * @param {Record<string, object>|null} [setup.frozen] copia de las preguntas del plan
    * @returns {SoloState}
    */
   function newState(setup) {
@@ -86,6 +90,8 @@ export function createSoloEngine(ctx) {
       adventure: setup.adventure ?? null,
       trial: Boolean(setup.trial),
       dailyDay: setup.dailyDay ?? null,
+      homework: setup.homework ?? null,
+      frozen: setup.frozen ?? null,
       phase: PHASES.ready,
       index: 0,
       seq: 0,
@@ -108,6 +114,9 @@ export function createSoloEngine(ctx) {
     };
   }
 
+  /** Pregunta interna de esta partida: la copia de los deberes, si la lleva, o la del catálogo. */
+  const questionOf = (state, id) => state.frozen?.[id] ?? questions.getQuestion(id);
+
   const pickOne = (state, difficulty) => questions.pickQuestions({
     userId: state.userId, packIds: state.packIds, difficulty, count: 1, excludeIds: state.usedIds, fill: true, fillMax: state.maxLevel,
   })[0] ?? null;
@@ -117,7 +126,7 @@ export function createSoloEngine(ctx) {
     if (state.plan) {
       // Una pregunta del plan puede haber desaparecido si el contenido cambió tras un reinicio.
       while (state.index < state.plan.length) {
-        const planned = questions.getQuestion(state.plan[state.index]);
+        const planned = questionOf(state, state.plan[state.index]);
         if (planned) return planned;
         state.plan.splice(state.index, 1);
         state.total = state.plan.length;
@@ -230,7 +239,7 @@ export function createSoloEngine(ctx) {
    */
   function answer(state, answer) {
     const cur = state.current;
-    const q = questions.getQuestion(cur.id);
+    const q = questionOf(state, cur.id);
     if (!q) throw errors.conflict('Esa pregunta ya no está disponible.');
     const hasAnswer = answer !== null && answer !== undefined;
     if (hasAnswer && !questions.isValidAnswer(cur.key, answer)) throw errors.validation('Esa respuesta no es válida.', { field: 'answer' });
@@ -293,7 +302,7 @@ export function createSoloEngine(ctx) {
    */
   function replaceCurrent(state, replacement = null) {
     const cur = state.current;
-    const old = questions.getQuestion(cur.id);
+    const old = questionOf(state, cur.id);
     const q = replacement ?? (state.plan ? null : pickOne(state, old?.d ?? state.level));
     if (!q || q.id === cur.id) return false;
     if (state.plan) state.plan[state.index] = q.id;
@@ -333,5 +342,5 @@ export function createSoloEngine(ctx) {
     };
   }
 
-  return { newState, serve, answer, replaceCurrent, end, touch, stats, isOver, clockExpired, questionExpired };
+  return { newState, questionOf, serve, answer, replaceCurrent, end, touch, stats, isOver, clockExpired, questionExpired };
 }

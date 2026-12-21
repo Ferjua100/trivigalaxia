@@ -4,6 +4,7 @@
 //     ScreenHeader            «Zona de adultos» · reloj de la sesión de adulto · «Salir de la zona de adultos»
 //     ENTRADA (.adultos-entry)  Stage con Lumi (mensaje para los peques) | tarjeta de entrada (adultos/entrada.js):
 //                               puerta parental → crear PIN · o PIN → (bloqueo con cuenta atrás) · PIN olvidado
+//                               (modo maestro, status.pinMode === 'master': solo el PIN de adultos de la instalación)
 //     DENTRO  (.adultos-in)     navegación de secciones (vertical en escritorio, tira en móvil) | sección:
 //                               Resumen · Juego online · Tiempo de juego · Monedas y contenido · Cuenta · Privacidad · Servidor (admin)
 //

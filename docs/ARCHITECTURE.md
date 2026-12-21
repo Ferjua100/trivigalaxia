@@ -652,7 +652,7 @@ Las clasificaciones de nivel y trofeos salen de `users` (índices `idx_users_xp`
 
 | Tabla | Clave | Contenido |
 |---|---|---|
-| `app_kv` | `key` | clave/valor global del servidor (`value` JSON, `updated_at`) |
+| `app_kv` | `key` | clave/valor global del servidor (`value` JSON, `updated_at`). `adults:master-pin` = PIN de adultos de la instalación (`{ hash, source, updatedAt }`, hash scrypt; ver API §17) |
 | `schema_migrations` | `name` | migraciones aplicadas |
 
 ## 12. Tests

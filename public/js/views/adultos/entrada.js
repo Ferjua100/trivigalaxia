@@ -4,6 +4,11 @@
 //   host.append(card);  card.focusFirst();
 //   const ok = await pinDialog(ctx, { onUnlocked: (res) => adult.set(res) });     // volver a pedir el PIN sin cambiar de pantalla
 //
+// Dos modos (GET /adults/status → pinMode):
+//   'master'   PIN de adultos de la instalación (decisión del dueño): solo «unlock» y «locked». No hay puerta, ni crear
+//              PIN, ni «olvidé el PIN» con el código de recuperación; si se olvida, lo restablece quien gestiona el servidor.
+//   'account'  cada cuenta tiene su PIN (pasos de abajo).
+//
 // Pasos de la tarjeta (cada uno sustituye al anterior con una animación corta):
 //   gate     puerta parental: «¿Cuánto es 347 × 68?» (la operación la propone el servidor; 3 intentos, caduca a los 2 min)
 //   create   primera vez: elegir PIN y repetirlo → POST /adults/pin
@@ -49,6 +54,7 @@ function Countdown(deadline, onEnd, label) {
  */
 export function EntryCard(ctx, o = {}) {
   const body = h('div.adultos-entry__body', { aria: { live: 'polite' } });
+  let master = o.status?.pinMode === 'master';
   const el = h('div.adultos-entry__card.panel.panel--glass', body);
   let cleanups = [];
   let busy = false;
@@ -81,6 +87,15 @@ export function EntryCard(ctx, o = {}) {
         ' Si no fuiste tú (el jugador vio ese código al registrarse), entra con «¿Has olvidado el PIN?» y crea después un código nuevo en ', h('b', 'Cuenta'), '.'))
     : null);
 
+  // Modo maestro: en lugar de «¿Has olvidado el PIN?» (que usaría el código de recuperación que ve el niño).
+  const masterHelp = () => h('div.adultos-callout.adultos-master-help', { role: 'note' },
+    icon('info', { size: 26 }),
+    h('div', h('p', h('b', '¿Lo has olvidado? '), 'Quien gestiona el servidor del juego puede restablecerlo.'),
+      LinkButton({ label: 'Cómo se restablece', onClick: () => ctx.navigate('/ayuda', { query: { seccion: 'familias' } }) })));
+
+  // El servidor dice que se entra con el PIN de la instalación (p. ej. lo acaban de activar): se pasa a pedirlo.
+  const toMaster = () => { master = true; unlock(null, 'En este servidor se entra con el PIN de adultos de la instalación.'); };
+
   const fail = (e) => {
     if (e?.name === 'AbortError') return;
     toast.error(ctx.api.messageOf(e), { id: 'adultos-entrada' });
@@ -98,6 +113,7 @@ export function EntryCard(ctx, o = {}) {
       // pedir demasiadas operaciones seguidas también bloquea un rato (el servidor lo dice en el mensaje): se explica así,
       // no con «demasiados intentos», que es para cuando se ha fallado la respuesta
       if (ctx.api.is(e, 'rate_limited') && e.details?.reason === 'gate_blocked') return blocked(purpose, e.details, { asked: /operaciones/i.test(e.message ?? '') });
+      if (e.details?.reason === 'master_pin_mode') return toMaster();
       return show(h('div.adultos-step', head(null, 'No hemos podido preparar la operación', ctx.api.messageOf(e)),
         h('div.adultos-step__actions', Button({ label: 'Reintentar', icon: 'recargar', size: 'lg', attrs: { 'data-first': '' }, onClick: () => gate(purpose) }),
           backLink(purpose))));
@@ -134,6 +150,7 @@ export function EntryCard(ctx, o = {}) {
             else { await gate(purpose); toast.info('Se acabaron los intentos de esa operación. Prueba con esta.', { id: 'adultos-gate' }); }
           } else if (reason === 'gate_expired') { await gate(purpose); toast.info('Esa operación había caducado. Aquí tienes otra.', { id: 'adultos-gate' }); }
           else if (reason === 'gate_blocked') blocked(purpose, e.details);
+          else if (reason === 'master_pin_mode') toMaster();
           else fail(e);
         }
       },
@@ -198,6 +215,7 @@ export function EntryCard(ctx, o = {}) {
           const reason = e.details?.reason;
           if (reason === 'gate_required') { toast.info('Ha pasado demasiado tiempo. Resuelve otra operación, por favor.', { id: 'adultos-gate' }); gate('create'); }
           else if (reason === 'pin_exists') unlock(null, 'Esta cuenta ya tiene PIN: escríbelo para entrar.');
+          else if (reason === 'master_pin_mode') toMaster();
           else { first = null; pad.setError(ctx.api.messageOf(e)); }
         } finally { busy = false; el.classList.remove('is-busy'); }
       },
@@ -224,16 +242,21 @@ export function EntryCard(ctx, o = {}) {
           const d = e.details ?? {};
           if (d.reason === 'wrong_pin') pad.setError(`PIN incorrecto. ${d.attemptsLeft === 1 ? 'Te queda 1 intento' : `Te quedan ${d.attemptsLeft} intentos`} antes de un bloqueo temporal.`);
           else if (d.reason === 'pin_locked') locked(d);
-          else if (d.reason === 'no_pin') gate('create');
+          else if (d.reason === 'no_pin' && !master) gate('create');
           else { pad.setError(ctx.api.messageOf(e)); }
         } finally { busy = false; el.classList.remove('is-busy'); }
       },
     });
-    show(h('div.adultos-step.adultos-step--center',
-      head(null, 'Escribe el PIN', 'El PIN de 4 cifras que se creó la primera vez que se entró aquí.'),
-      resetNotice(),
-      pad,
-      h('div.adultos-step__links', LinkButton({ label: '¿Has olvidado el PIN?', onClick: forgot }))));
+    show(master
+      ? h('div.adultos-step.adultos-step--center',
+        head(null, 'Escribe el PIN de adultos', 'El PIN de 4 cifras de esta instalación del juego.'),
+        pad,
+        masterHelp())
+      : h('div.adultos-step.adultos-step--center',
+        head(null, 'Escribe el PIN', 'El PIN de 4 cifras que se creó la primera vez que se entró aquí.'),
+        resetNotice(),
+        pad,
+        h('div.adultos-step__links', LinkButton({ label: '¿Has olvidado el PIN?', onClick: forgot }))));
     queueMicrotask(() => pad.focus());
   }
 
@@ -241,6 +264,18 @@ export function EntryCard(ctx, o = {}) {
   function locked(details) {
     const deadline = localDeadline(ctx, details);
     const cd = Countdown(deadline, () => { ctx.sfx.play('unlock'); unlock(null, 'Ya puedes volver a probar.'); }, 'Tiempo hasta poder volver a escribir el PIN');
+    if (master) {
+      // details.scope: 'global' (pausa para todos), 'ip' (esta conexión) o sin scope (esta cuenta)
+      const why = { global: 'Se han escrito demasiados PIN equivocados en este servidor y la entrada está en pausa para todos.',
+        ip: 'Se han escrito demasiados PIN equivocados desde esta conexión.' }[details?.scope] ?? 'Se ha escrito mal el PIN demasiadas veces seguidas.';
+      show(h('div.adultos-step.adultos-step--center',
+        h('span.adultos-step__badge.is-warn', icon('candado', { size: 44 })),
+        head(null, 'PIN bloqueado por seguridad', `${why} Podrás volver a probar en:`),
+        cd.el,
+        masterHelp()));
+      cleanups.push(cd.stop);
+      return;
+    }
     show(h('div.adultos-step.adultos-step--center',
       h('span.adultos-step__badge.is-warn', icon('candado', { size: 44 })),
       head(null, 'PIN bloqueado por seguridad', 'Se ha escrito mal demasiadas veces seguidas. Mientras dura el bloqueo no se puede entrar ni poner un PIN nuevo. Podrás volver a probar en:'),
@@ -295,6 +330,7 @@ export function EntryCard(ctx, o = {}) {
           if (d.reason === 'wrong_code') { code.setError(`Ese código no es correcto. ${d.attemptsLeft === 1 ? 'Queda 1 intento' : `Quedan ${d.attemptsLeft} intentos`} antes de un bloqueo temporal.`); code.focus(); }
           else if (d.reason === 'pin_locked') locked(d);
           else if (d.reason === 'gate_required') { toast.info('Ha pasado demasiado tiempo. Resuelve otra operación, por favor.', { id: 'adultos-gate' }); gate('reset'); }
+          else if (d.reason === 'master_pin_mode') toMaster();
           else if (d.field === 'recoveryCode') { code.setError(e.message); code.focus(); }
           else pad.setError(ctx.api.messageOf(e));
         } finally { busy = false; el.classList.remove('is-busy'); }
@@ -308,8 +344,9 @@ export function EntryCard(ctx, o = {}) {
 
   /* ---------------- arranque ---------------- */
   el.start = (status) => {
-    if (status?.pinLockedUntil) return locked({ lockedUntil: status.pinLockedUntil });
-    if (status?.hasPin) return unlock();
+    master = status?.pinMode === 'master';
+    if (status?.pinLockedUntil) return locked({ lockedUntil: status.pinLockedUntil, scope: status.pinLockScope ?? undefined });
+    if (status?.hasPin || master) return unlock();
     return gate('create');
   };
   el.start(o.status);

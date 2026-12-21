@@ -1,16 +1,31 @@
 // Zona de adultos (SPEC §10): puerta parental, PIN de 4 dígitos y «sesión de adulto» de 10 minutos.
 //
+// Hay dos formas de abrirla:
+//
+// A. MODO MAESTRO (decisión del dueño: él es el único adulto de la instalación, familia o clase). Activo
+//    cuando la configuración trae ADULT_MASTER_PIN o ya hay un PIN maestro guardado en la base (app_kv,
+//    clave MASTER_PIN_KEY). Un único PIN abre la zona de CUALQUIER cuenta; los PIN por cuenta se ignoran
+//    y la puerta aritmética, la creación de PIN y el restablecimiento con el código de recuperación del
+//    niño quedan desactivados (403 master_pin_mode). El PIN maestro se cambia desde dentro de la zona
+//    (POST /pin/change con el PIN actual) y ese cambio persiste: ADULT_MASTER_PIN solo siembra el valor
+//    inicial cuando no hay nada guardado (o al usar tools/reset-adult-pin.mjs). Como el PIN abre todas
+//    las cuentas, además del bloqueo por cuenta hay límites de fallos por IP y globales.
+//
+// B. MODO POR CUENTA (sin ADULT_MASTER_PIN ni PIN maestro guardado, para otras instalaciones):
 //   1. Puerta parental: el servidor propone una multiplicación de tres cifras por dos (p. ej. 347 × 68),
 //      fuera de lo que un niño de primaria resuelve de cabeza. Caduca a los 2 minutos y admite 3 intentos.
 //      Pedir «otra operación» tiene tope (5 cada 10 minutos): así no se puede ir cambiando hasta dar con
 //      una fácil. Al acertar se entrega un `gateToken` (5 min, un solo uso).
 //   2. PIN: la primera vez se crea con el gateToken; después se entra con el PIN. 5 fallos seguidos
 //      bloquean el PIN 15 minutos (el doble en cada bloqueo sucesivo, hasta 24 h).
-//   3. Sesión de adulto: token aleatorio que el cliente envía en la cabecera X-Adult-Token. Vale 10
-//      minutos, solo para ese usuario y esa sesión de navegador. En el servidor se guarda su SHA-256.
+//
+// En los dos modos, la sesión de adulto es un token aleatorio que el cliente envía en la cabecera
+// X-Adult-Token. Vale 10 minutos, solo para ese usuario y esa sesión de navegador. En el servidor se
+// guarda su SHA-256.
 //
 // Retos y tokens viven en memoria (son de vida corta: reiniciar el servidor solo obliga a volver a
-// pasar la puerta). Los fallos del PIN sí se guardan en la BD (user_kv) para que un reinicio no los borre.
+// escribir el PIN). Los fallos del PIN por cuenta sí se guardan en la BD (user_kv) para que un reinicio
+// no los borre; los límites por IP y globales del modo maestro viven en memoria.
 import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { DIFFICULTIES, ONLINE_PERMISSIONS } from '../../shared/constants.js';
 import { AppError, errors } from '../lib/errors.js';
@@ -18,6 +33,7 @@ import { addDays, gameDay, toIso } from '../lib/dates.js';
 
 export const ADULT_TOKEN_HEADER = 'x-adult-token';
 export const ADULT_RULES = Object.freeze({
+  pinLength: 4,                // cifras del PIN (también el de ADULT_MASTER_PIN)
   gateTtlMs: 120_000,          // lo que dura un reto de la puerta
   gateAttempts: 3,             // intentos por reto
   gateMaxFails: 6,             // fallos en la ventana antes de bloquear la puerta
@@ -34,14 +50,25 @@ export const ADULT_RULES = Object.freeze({
   resetWindowMs: 3_600_000,
   breakMin: 15,                // aviso de descanso: 0 = desactivado, o entre 15 y 120 minutos
   breakMax: 120,
+  // Modo maestro: el mismo PIN abre todas las cuentas, así que los fallos también se cuentan por IP y en total.
+  masterIpMaxFails: 10,        // PIN maestros equivocados por IP en la ventana; después, esa IP espera al final de la ventana
+  masterIpWindowMs: 3_600_000,
+  masterGlobalMaxFails: 30,    // PIN maestros equivocados en total en la ventana; después, nadie puede entrar durante masterGlobalBlockMs
+  masterGlobalWindowMs: 3_600_000,
+  masterGlobalBlockMs: 900_000,
 });
+
+/** Clave de app_kv con el PIN maestro: JSON { hash (scrypt), source: 'env'|'zone'|'tool', updatedAt (ms) }. */
+export const MASTER_PIN_KEY = 'adults:master-pin';
+/** Texto que se guarda en app_kv para el PIN maestro (lo usa también tools/reset-adult-pin.mjs). */
+export const masterPinRecord = (hash, source, updatedAt) => JSON.stringify({ hash, source, updatedAt });
 
 const PIN_KEY = 'adults:pin';
 const RESET_KEY = 'adults:reset';
 // Fecha (ms) del último PIN restablecido con el código de recuperación. El niño ve ese código al
 // registrarse: si lo usa para cambiar el PIN, el adulto lo ve en la entrada de la zona (status.pinResetAt).
 const PIN_RESET_AT_KEY = 'adults:pin-reset-at';
-const PIN_REGEX = /^\d{4}$/;
+const PIN_REGEX = new RegExp(`^\\d{${ADULT_RULES.pinLength}}$`);
 const TOKEN_REGEX = /^[A-Za-z0-9_-]{43}$/;
 const HISTORY_DAYS = 14;
 const PERMISSION_TEXTS = {
@@ -103,7 +130,12 @@ export default function createAdultsService(ctx) {
   /** @type {Map<string, { userId: number, sessionHash: string, expiresAt: number }>} hash del token de adulto → sesión */
   const sessions = new Map();
 
-  ctx.registry.onClose(() => { challenges.clear(); gateFails.clear(); gateRequests.clear(); gateTokens.clear(); sessions.clear(); });
+  /** Modo maestro: fallos de PIN por IP y en total (en memoria). @type {Map<string, { fails: number, windowEnd: number, warned?: boolean }>} */
+  const masterIpFails = new Map();
+  /** @type {{ fails: number, windowEnd: number, blockedUntil: number }} */
+  let masterGlobal = { fails: 0, windowEnd: 0, blockedUntil: 0 };
+
+  ctx.registry.onClose(() => { challenges.clear(); gateFails.clear(); gateRequests.clear(); gateTokens.clear(); sessions.clear(); masterIpFails.clear(); });
 
   function prune() {
     const now = ctx.now();
@@ -111,6 +143,133 @@ export default function createAdultsService(ctx) {
     for (const [userId, challenge] of challenges) if (challenge.expiresAt <= now) challenges.delete(userId);
     for (const [userId, entry] of gateFails) if (entry.windowEnd <= now && entry.blockedUntil <= now) gateFails.delete(userId);
     for (const [userId, entry] of gateRequests) if (entry.windowEnd <= now) gateRequests.delete(userId);
+    for (const [ip, entry] of masterIpFails) if (entry.windowEnd <= now) masterIpFails.delete(ip);
+  }
+
+  // ───────────────────────── PIN maestro (modo maestro) ─────────────────────────
+
+  const readKv = ctx.db.prepare('SELECT value FROM app_kv WHERE key = ?');
+  const insertKv = ctx.db.prepare('INSERT INTO app_kv (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO NOTHING');
+  const upsertKv = ctx.db.prepare('INSERT INTO app_kv (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at');
+
+  /** PIN maestro guardado en la base, o null. Se lee en cada uso: así vale lo que escriba tools/reset-adult-pin.mjs sin reiniciar. */
+  function storedMaster() {
+    const row = readKv.get(MASTER_PIN_KEY);
+    if (!row) return null;
+    try {
+      const value = JSON.parse(row.value);
+      return typeof value?.hash === 'string' && value.hash ? value : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** ¿Se entra con el PIN maestro? Sí si la configuración trae ADULT_MASTER_PIN o ya hay uno guardado. */
+  const masterMode = () => Boolean(ctx.config.ADULT_MASTER_PIN) || storedMaster() !== null;
+
+  /** Si no hay PIN maestro guardado y ADULT_MASTER_PIN está definida, la guarda (cifrada). Nunca pisa uno guardado. */
+  async function seedMaster() {
+    if (storedMaster() || !ctx.config.ADULT_MASTER_PIN) return false;
+    const hash = await ctx.auth.passwords.hash(ctx.config.ADULT_MASTER_PIN);
+    return insertKv.run(MASTER_PIN_KEY, masterPinRecord(hash, 'env', ctx.now()), ctx.now()).changes > 0;
+  }
+
+  async function masterHash() {
+    if (!storedMaster()) await seedMaster();
+    return storedMaster()?.hash ?? null;
+  }
+
+  async function verifyMaster(pin) {
+    const hash = await masterHash();
+    return hash !== null && typeof pin === 'string' && PIN_REGEX.test(pin) && ctx.auth.passwords.verify(pin, hash);
+  }
+
+  const masterModeError = () => errors.forbidden('En este servidor la zona de adultos se abre con el PIN de adultos de la instalación. Escríbelo para entrar.', { reason: 'master_pin_mode' });
+  function assertAccountMode() {
+    if (masterMode()) throw masterModeError();
+  }
+
+  const MASTER_LOCK_TEXT = {
+    ip: 'Se han escrito demasiados PIN equivocados desde esta conexión. Inténtalo más tarde.',
+    global: 'La entrada a la zona de adultos está en pausa por demasiados PIN equivocados. Inténtalo más tarde.',
+  };
+  const masterLocked = (scope, lockedUntil, field) => errors.rateLimited(MASTER_LOCK_TEXT[scope], {
+    ...(field ? { field } : {}), reason: 'pin_locked', scope, lockedUntil: toIso(lockedUntil), retryAfterSeconds: seconds(lockedUntil - ctx.now()),
+  });
+
+  /** Estado vigente de la ventana global y de la de una IP (empiezan de cero cuando caducan). */
+  function masterWindows(ip) {
+    const now = ctx.now();
+    if (masterGlobal.windowEnd <= now && masterGlobal.blockedUntil <= now) masterGlobal = { fails: 0, windowEnd: now + ADULT_RULES.masterGlobalWindowMs, blockedUntil: 0 };
+    let byIp = masterIpFails.get(ip);
+    if (!byIp || byIp.windowEnd <= now) masterIpFails.set(ip, byIp = { fails: 0, windowEnd: now + ADULT_RULES.masterIpWindowMs });
+    return { now, global: masterGlobal, byIp };
+  }
+
+  /** Bloqueo vigente de la entrada con el PIN maestro para esa IP: { until (0 si no lo hay), scope: 'global' | 'ip' | null }. */
+  function masterLock(ip) {
+    const { now, global, byIp } = masterWindows(ip);
+    if (global.blockedUntil > now) return { until: global.blockedUntil, scope: 'global' };
+    if (global.fails >= ADULT_RULES.masterGlobalMaxFails) return { until: global.windowEnd, scope: 'global' };
+    return byIp.fails >= ADULT_RULES.masterIpMaxFails ? { until: byIp.windowEnd, scope: 'ip' } : { until: 0, scope: null };
+  }
+
+  /**
+   * Cuenta un intento con el PIN maestro ANTES de comprobarlo, en la cuenta, en la IP y en el total, sin
+   * ningún await por medio: así una ráfaga de peticiones en paralelo no se salta los límites. Lanza
+   * 429 pin_locked (details.scope 'global' | 'ip' | 'account') si alguno está agotado.
+   * @returns {{ attemptsLeft: number, failed: () => Error, succeeded: () => void }}
+   */
+  function countMasterAttempt(userId, ip, field) {
+    const { now, global, byIp } = masterWindows(ip);
+    if (global.blockedUntil > now) throw masterLocked('global', global.blockedUntil, field);
+    if (global.fails >= ADULT_RULES.masterGlobalMaxFails) throw masterLocked('global', global.windowEnd, field);
+    if (byIp.fails >= ADULT_RULES.masterIpMaxFails) throw masterLocked('ip', byIp.windowEnd, field);
+    const account = countPinAttempt(userId);   // lanza pin_locked (cuenta) si esa cuenta está bloqueada
+    global.fails++;
+    byIp.fails++;
+    return {
+      /** Error que toca tras confirmar que el PIN era incorrecto (y, si se llega al tope global, bloquea y avisa en el log). */
+      failed() {
+        const at = ctx.now();
+        if (global.fails >= ADULT_RULES.masterGlobalMaxFails && !(global.blockedUntil > at)) {
+          global.blockedUntil = at + ADULT_RULES.masterGlobalBlockMs;
+          global.windowEnd = global.blockedUntil;
+          ctx.log.warn(`Zona de adultos: ${ADULT_RULES.masterGlobalMaxFails} PIN de adultos equivocados en menos de ${Math.round(ADULT_RULES.masterGlobalWindowMs / 60_000)} minutos. La entrada queda en pausa para todos durante ${Math.round(ADULT_RULES.masterGlobalBlockMs / 60_000)} minutos. Si no has sido tú, puede que alguien esté intentando adivinar el PIN: cámbialo desde la zona de adultos.`);
+        }
+        // También para los intentos que ya estaban en marcha cuando empezó la pausa.
+        if (global.blockedUntil > at) return masterLocked('global', global.blockedUntil, field);
+        if (byIp.fails >= ADULT_RULES.masterIpMaxFails) {
+          if (!byIp.warned) ctx.log.warn(`Zona de adultos: ${ADULT_RULES.masterIpMaxFails} PIN de adultos equivocados desde una misma conexión; queda en pausa hasta ${toIso(byIp.windowEnd)}.`);
+          byIp.warned = true;
+          return masterLocked('ip', byIp.windowEnd, field);
+        }
+        if (account.attemptsLeft <= 0) return pinLocked(account.lockedUntil);
+        const attemptsLeft = Math.min(account.attemptsLeft, ADULT_RULES.masterIpMaxFails - byIp.fails, ADULT_RULES.masterGlobalMaxFails - global.fails);
+        return errors.validation(field === 'currentPin' ? 'Ese no es el PIN de adultos actual.' : 'Ese PIN no es correcto.', { field: field ?? 'pin', reason: 'wrong_pin', attemptsLeft });
+      },
+      /** El PIN era el bueno: este intento no cuenta como fallo en ningún sitio. */
+      succeeded() {
+        global.fails = Math.max(0, global.fails - 1);
+        byIp.fails = Math.max(0, byIp.fails - 1);
+        clearPinAttempts(userId);
+      },
+    };
+  }
+
+  /** Al arrancar: siembra el PIN maestro desde ADULT_MASTER_PIN si hace falta y cuenta en el log en qué modo está la zona. */
+  async function init() {
+    if (await seedMaster()) {
+      ctx.log.info('Zona de adultos: PIN de adultos de la instalación guardado a partir de ADULT_MASTER_PIN.');
+      return;
+    }
+    const stored = storedMaster();
+    if (!stored) return;
+    if (ctx.config.ADULT_MASTER_PIN && !(await ctx.auth.passwords.verify(ctx.config.ADULT_MASTER_PIN, stored.hash))) {
+      ctx.log.info('Zona de adultos: el PIN de adultos se cambió desde la propia zona y se mantiene ese (ADULT_MASTER_PIN solo pone el inicial). Para volver al de ADULT_MASTER_PIN: node tools/reset-adult-pin.mjs');
+    } else if (!ctx.config.ADULT_MASTER_PIN) {
+      ctx.log.info('Zona de adultos: se entra con el PIN de adultos de la instalación guardado en la base de datos.');
+    }
   }
 
   // ───────────────────────── puerta parental ─────────────────────────
@@ -149,6 +308,7 @@ export default function createAdultsService(ctx) {
    * @returns {{ challengeId: string, a: number, b: number, question: string, attempts: number, expiresInSeconds: number }}
    */
   function createChallenge(userId) {
+    assertAccountMode();
     prune();
     assertGateOpen(userId);
     countGateRequest(userId);
@@ -166,6 +326,7 @@ export default function createAdultsService(ctx) {
    * @returns {{ ok: true, gateToken: string, expiresInSeconds: number, hasPin: boolean }}
    */
   function answerChallenge(user, challengeId, answer) {
+    assertAccountMode();
     prune();
     assertGateOpen(user.id);
     const challenge = challenges.get(user.id);
@@ -198,8 +359,8 @@ export default function createAdultsService(ctx) {
 
   // ───────────────────────── PIN ─────────────────────────
 
-  function parsePin(pin) {
-    if (typeof pin !== 'string' || !PIN_REGEX.test(pin)) throw errors.validation('El PIN debe tener 4 números.', { field: 'pin' });
+  function parsePin(pin, field = 'pin') {
+    if (typeof pin !== 'string' || !PIN_REGEX.test(pin)) throw errors.validation(`El PIN debe tener ${ADULT_RULES.pinLength} números.`, { field });
     return pin;
   }
 
@@ -310,6 +471,7 @@ export default function createAdultsService(ctx) {
 
   /** Primera vez: crea el PIN (hace falta el gateToken) y abre la sesión de adulto. */
   async function createPin(user, sessionHash, { gateToken, pin }) {
+    assertAccountMode();
     parsePin(pin);
     const gateHash = requireGateToken(user.id, gateToken);
     if (users().requireById(user.id).hasAdultPin) {
@@ -321,8 +483,18 @@ export default function createAdultsService(ctx) {
     return openSession(user.id, sessionHash);
   }
 
-  /** Entra con el PIN. */
-  async function unlock(user, sessionHash, pin) {
+  /**
+   * Entra con el PIN. En modo maestro vale el PIN maestro para cualquier cuenta (el PIN propio de la
+   * cuenta, si lo tuviera, no cuenta) y los fallos se limitan también por IP (`ip`) y en total.
+   */
+  async function unlock(user, sessionHash, pin, { ip = '' } = {}) {
+    if (masterMode()) {
+      parsePin(pin);
+      const attempt = countMasterAttempt(user.id, String(ip));
+      if (!(await verifyMaster(pin))) throw attempt.failed();
+      attempt.succeeded();
+      return openSession(user.id, sessionHash);
+    }
     if (!user.hasAdultPin) throw errors.conflict('Todavía no hay PIN de adultos. Hay que crearlo primero.', { reason: 'no_pin' });
     parsePin(pin);
     const attempt = countPinAttempt(user.id);
@@ -337,6 +509,8 @@ export default function createAdultsService(ctx) {
    * (countResetAttempt), y acertar borra ese contador y el del PIN.
    */
   async function resetPin(user, sessionHash, { gateToken, recoveryCode, pin }) {
+    // En modo maestro, no: el niño ve el código de recuperación al registrarse y con él se colaría.
+    assertAccountMode();
     parsePin(pin);
     const gateHash = requireGateToken(user.id, gateToken);
     const attempt = countResetAttempt(user.id);
@@ -357,11 +531,40 @@ export default function createAdultsService(ctx) {
     for (const [hash, entry] of sessions) if (entry.userId === userId) sessions.delete(hash);
   }
 
-  /** Cambia el PIN desde dentro de la zona (ya con sesión de adulto). */
-  async function changePin(userId, pin) {
-    await ctx.auth.setAdultPin(userId, parsePin(pin));
-    clearPinAttempts(userId);
-    return { ok: true };
+  /**
+   * Cambia el PIN desde dentro de la zona (ya con sesión de adulto).
+   * - Modo por cuenta: el PIN de esa cuenta (`currentPin` no hace falta). → { ok: true }
+   * - Modo maestro: el PIN de TODA la instalación. Exige además el PIN maestro actual (`currentPin`, con los
+   *   mismos límites de fallos que /unlock) y cierra todas las demás sesiones de adulto abiertas, de esta y de
+   *   las demás cuentas. → { ok: true, pinMode: 'master', sessionsClosed }
+   * @param {{ id: number }} user @param {unknown} token X-Adult-Token de esta petición (su sesión sigue abierta)
+   * @param {{ pin: unknown, currentPin?: unknown }} body @param {{ ip?: string }} [opts]
+   */
+  async function changePin(user, token, { pin, currentPin }, { ip = '' } = {}) {
+    if (!masterMode()) {
+      await ctx.auth.setAdultPin(user.id, parsePin(pin));
+      clearPinAttempts(user.id);
+      return { ok: true };
+    }
+    if (currentPin === undefined || currentPin === null || currentPin === '') {
+      throw errors.validation('Escribe el PIN de adultos actual.', { field: 'currentPin' });
+    }
+    parsePin(currentPin, 'currentPin');
+    parsePin(pin);
+    const attempt = countMasterAttempt(user.id, String(ip), 'currentPin');
+    if (!(await verifyMaster(currentPin))) throw attempt.failed();
+    attempt.succeeded();
+    const hash = await ctx.auth.passwords.hash(pin);
+    upsertKv.run(MASTER_PIN_KEY, masterPinRecord(hash, 'zone', ctx.now()), ctx.now());
+    const keep = typeof token === 'string' && TOKEN_REGEX.test(token) ? hashToken(token) : null;
+    let sessionsClosed = 0;
+    for (const hashKey of [...sessions.keys()]) {
+      if (hashKey === keep) continue;
+      sessions.delete(hashKey);
+      sessionsClosed++;
+    }
+    ctx.log.info(`Zona de adultos: PIN de adultos de la instalación cambiado desde la zona (${sessionsClosed} ${sessionsClosed === 1 ? 'sesión de adulto cerrada' : 'sesiones de adulto cerradas'}).`);
+    return { ok: true, pinMode: 'master', sessionsClosed };
   }
 
   /**
@@ -369,8 +572,18 @@ export default function createAdultsService(ctx) {
    * ¿cuándo se cambió el PIN por última vez con el código de recuperación? (no se borra al cambiar el
    * PIN desde dentro: si fue el niño quien lo restableció, también podría cambiarlo después).
    */
-  function status(user, sessionHash, token) {
-    const lockedUntil = pinState(user.id).lockedUntil;
+  function status(user, sessionHash, token, { ip = '' } = {}) {
+    const master = masterMode();
+    const now = ctx.now();
+    // El bloqueo que más dura, y de qué tipo es (para que la entrada lo explique bien: una cuenta nueva detrás
+    // de una conexión bloqueada no ha fallado nada).
+    const accountUntil = pinState(user.id).lockedUntil;
+    let lockedUntil = accountUntil > now ? accountUntil : 0;
+    let lockScope = lockedUntil ? 'account' : null;
+    if (master) {
+      const lock = masterLock(String(ip));
+      if (lock.until > lockedUntil) ({ until: lockedUntil, scope: lockScope } = lock);
+    }
     let session = null;
     try {
       session = requireSession(user.id, sessionHash, token);
@@ -378,9 +591,13 @@ export default function createAdultsService(ctx) {
       // sin sesión de adulto válida
     }
     return {
-      hasPin: user.hasAdultPin,
-      pinLockedUntil: lockedUntil > ctx.now() ? toIso(lockedUntil) : null,
-      pinResetAt: toIso(users().getData(user.id, PIN_RESET_AT_KEY, null)),
+      pinMode: master ? 'master' : 'account',
+      hasPin: master || user.hasAdultPin,
+      pinLockedUntil: lockedUntil > now ? toIso(lockedUntil) : null,
+      // 'account' (esta cuenta), 'ip' (esta conexión, modo maestro) o 'global' (todos, modo maestro); null sin bloqueo
+      pinLockScope: lockedUntil > now ? lockScope : null,
+      // En modo maestro no se puede restablecer con el código: un aviso antiguo de otro modo no aplica.
+      pinResetAt: master ? null : toIso(users().getData(user.id, PIN_RESET_AT_KEY, null)),
       unlocked: session !== null,
       expiresAt: session ? toIso(session.expiresAt) : null,
       expiresInSeconds: session ? seconds(session.expiresAt - ctx.now()) : 0,
@@ -436,6 +653,7 @@ export default function createAdultsService(ctx) {
   }
 
   return {
+    init, masterMode, assertAccountMode,
     createChallenge, answerChallenge, createPin, unlock, resetPin, changePin, status,
     requireSession, closeSession, forgetUser,
     overview, updateSettings, learning,

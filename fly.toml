@@ -16,6 +16,8 @@ primary_region = "mad"
   PORT = "3000"
   DATA_DIR = "/data"
   TRUST_PROXY = "1"
+  # ADULT_MASTER_PIN (PIN de adultos de la instalación, 4 cifras) es un SECRETO: no va en este archivo.
+  # Se pone con  fly secrets set ADULT_MASTER_PIN=<tus 4 cifras>  (docs/DEPLOY.md §6).
 
 [mounts]
   source = "trivigalaxia_data"

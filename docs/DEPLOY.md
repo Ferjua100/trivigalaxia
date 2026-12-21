@@ -13,7 +13,7 @@ comandos tal cual. Si algo no sale como dice la guía, mira el apartado [Si algo
 6. [Opción D: Fly.io](#6-opción-d-flyio)
 7. [Opción E: servidor propio (VPS) con Docker](#7-opción-e-servidor-propio-vps-con-docker)
 8. [Dominio propio y HTTPS](#8-dominio-propio-y-https)
-9. [Mantenimiento: copias de seguridad, actualizar, contraseñas, estadísticas](#9-mantenimiento)
+9. [Mantenimiento: copias de seguridad, actualizar, contraseñas y PIN de adultos, estadísticas](#9-mantenimiento)
 10. [Si algo falla](#10-si-algo-falla)
 11. [Referencia: variables de entorno](#11-referencia-variables-de-entorno)
 
@@ -30,6 +30,15 @@ comandos tal cual. Si algo no sale como dice la guía, mira el apartado [Si algo
   instancias» ni «autoescalado» en ninguna plataforma: las salas online viven en la memoria de ese
   único programa.
 - El juego no usa correo electrónico ni datos personales, no tiene anuncios ni pagos.
+- **El PIN de la Zona de adultos.** Lo normal es que una sola persona adulta (la familia o el profe)
+  gestione todos los jugadores de su instalación. Para eso se pone un **PIN de adultos de 4 cifras** en
+  la variable `ADULT_MASTER_PIN`: abre la Zona de adultos de **cualquier** jugador y, una vez dentro, se
+  puede cambiar (**Cuenta › Cambiar el PIN de adultos**). La variable solo pone el PIN **inicial**: el que
+  cambies desde la zona se queda aunque reinicies. Es un **secreto**: se escribe en el panel de la
+  plataforma o en tu archivo `.env`, **nunca** en el código ni en ningún archivo que subas a GitHub (el
+  repositorio puede ser público). Cada opción de abajo dice dónde ponerlo; si lo olvidas, mira
+  [9.3](#93-restablecer-una-contraseña-o-el-pin-de-adultos). Si no pones ninguno, cada cuenta crea su
+  propio PIN tras resolver una multiplicación.
 
 ## 2. ¿Qué opción elijo?
 
@@ -120,6 +129,11 @@ En ese mismo ordenador ya puedes jugar en <http://localhost:3000>.
   cuando** (mejor con el método del apartado [9.1](#91-copias-de-seguridad)).
 - Para usar otro puerto (por ejemplo el 8080): en Windows, `set PORT=8080` y después `npm start`;
   en Mac y Linux, `PORT=8080 npm start`.
+- **PIN de la Zona de adultos** (apartado 1): lo más cómodo es copiar `.env.example` como `.env`, escribir
+  tus 4 cifras en la línea `ADULT_MASTER_PIN=` y arrancar con `node --env-file=.env server/index.js` en vez
+  de `npm start`. También vale escribirlo antes de arrancar: en Windows, `set ADULT_MASTER_PIN=NNNN` y
+  después `npm start`; en Mac y Linux, `ADULT_MASTER_PIN=NNNN npm start` (cambia `NNNN` por tus cifras).
+  Solo hace falta la primera vez: queda guardado (cifrado) en la base de datos.
 
 ---
 
@@ -151,8 +165,12 @@ No te preocupes por los datos: las carpetas `data` y `node_modules` no se suben 
 2. Arriba a la derecha: **New → Blueprint**.
 3. Conecta tu cuenta de GitHub cuando lo pida y elige el repositorio `trivigalaxia`.
 4. Render mostrará lo que va a crear: un servicio web `trivigalaxia` con un disco
-   `trivigalaxia-data`. Deja **ADMIN_USERS** vacío de momento (cuando hayas creado tu cuenta en el
-   juego podrás ponerlo: ver [9.4](#94-ver-cómo-va-el-servidor)). Pulsa **Apply**.
+   `trivigalaxia-data`, y te pedirá dos valores. En **ADULT_MASTER_PIN** escribe el PIN de la Zona de
+   adultos (4 cifras que solo sepas tú; ver el apartado 1). Render lo guarda como secreto: no aparece en
+   GitHub. Deja **ADMIN_USERS** vacío de momento (cuando hayas creado tu cuenta en el juego podrás
+   ponerlo: ver [9.4](#94-ver-cómo-va-el-servidor)). Pulsa **Apply**.
+   (Si ya tenías el servicio creado: pestaña **Environment** del servicio → **Add Environment Variable**
+   → `ADULT_MASTER_PIN` y tus 4 cifras → **Save Changes**; Render reinicia el juego solo.)
 5. Espera unos minutos a que termine (el estado pasa a **Live**).
 6. Arriba verás la dirección del juego, algo como `https://trivigalaxia-xxxx.onrender.com`. Esa es
    la que hay que dar a los jugadores.
@@ -183,6 +201,8 @@ en <https://railway.com/pricing>.
    **New → Volume**) y, como ruta de montaje («Mount path»), escribe exactamente `/data`.
 4. En la pestaña **Variables** del servicio añade:
    - `TRUST_PROXY` = `1`
+   - `ADULT_MASTER_PIN` = el PIN de la Zona de adultos (4 cifras que solo sepas tú; ver el apartado 1).
+     Se escribe solo aquí, en el panel: `railway.json` está en GitHub y no admite variables.
    - `ADMIN_USERS` = tu apodo (opcional, y solo **después** de haber creado esa cuenta en el juego:
      ver [9.4](#94-ver-cómo-va-el-servidor))
 5. En **Settings → Networking** pulsa **Generate Domain**. Si pregunta por el puerto, elige el que
@@ -223,7 +243,14 @@ mes). Comprueba los precios en <https://fly.io/pricing>.
    fly volumes create trivigalaxia_data --size 1 --region mad
    ```
 
-4. (Opcional, y mejor después de publicar el juego y crear tu cuenta en él: ver
+4. Pon el PIN de la Zona de adultos (apartado 1) como secreto de Fly, cambiando `NNNN` por tus 4 cifras
+   (no lo escribas en `fly.toml`, que está en GitHub):
+
+   ```
+   fly secrets set ADULT_MASTER_PIN=NNNN
+   ```
+
+   (Opcional, y mejor después de publicar el juego y crear tu cuenta en él: ver
    [9.4](#94-ver-cómo-va-el-servidor)) Indica tu apodo de administrador:
 
    ```
@@ -263,6 +290,10 @@ Docker instalado (<https://docs.docker.com/engine/install/>).
    Queda en `http://<IP-del-servidor>:3000`, se reinicia solo si se cae o si se reinicia el servidor,
    y guarda los datos en un volumen de Docker llamado `trivigalaxia-data`.
 
+   Para el PIN de la Zona de adultos (apartado 1), crea junto a `docker-compose.yml` un archivo `.env`
+   con la línea `ADULT_MASTER_PIN=NNNN` (tus 4 cifras) antes de encenderlo, o añádela al `.env` del paso
+   siguiente. `docker-compose.yml` ya la lee de ahí; el `.env` no se sube a ningún sitio.
+
 3. **Con dominio y HTTPS automático** (recomendado si es para internet). Haz que tu dominio apunte
    a la IP del servidor (ver [apartado 8](#8-dominio-propio-y-https)), abre los puertos 80 y 443, y
    crea junto a `docker-compose.yml` un archivo llamado `.env` con este contenido (cambia el dominio
@@ -275,6 +306,7 @@ Docker instalado (<https://docs.docker.com/engine/install/>).
    TRUST_PROXY=1
    APP_BIND=127.0.0.1
    ADMIN_USERS=TuApodo
+   ADULT_MASTER_PIN=NNNN
    ```
 
    y enciéndelo con:
@@ -292,7 +324,9 @@ poner `healthy`), `docker compose down` (apagar; los datos no se borran).
 > ponlo en `true`.
 
 Sin Docker también se puede: instala Node.js 22, ejecuta `npm ci --omit=dev` y arranca con
-`NODE_ENV=production TRUST_PROXY=1 DATA_DIR=/var/lib/trivigalaxia node server/index.js` detrás de un
+`NODE_ENV=production TRUST_PROXY=1 DATA_DIR=/var/lib/trivigalaxia node server/index.js` (con
+`ADULT_MASTER_PIN` en el entorno del servicio, por ejemplo en un `EnvironmentFile=` de systemd que solo
+pueda leer root) detrás de un
 proxy con HTTPS (el WebSocket va por la misma dirección y puerto, en la ruta `/ws`). La carpeta de
 datos debe ser del usuario que ejecuta el juego.
 
@@ -428,7 +462,7 @@ datos (o en el disco/volumen), aparte del programa.
 Durante la actualización el juego se corta alrededor de un minuto y las partidas online en curso se
 pierden: hazlo cuando no haya nadie jugando.
 
-### 9.3 Restablecer una contraseña
+### 9.3 Restablecer una contraseña o el PIN de adultos
 
 Lo normal es que cada jugador recupere su cuenta él mismo con su **código de recuperación** (el que
 se le enseñó al registrarse) desde la pantalla de entrada. Si ha perdido también el código:
@@ -444,10 +478,35 @@ Variantes:
 |---|---|
 | `node tools/reset-password.mjs Apodo "mi clave nueva"` | pone esa contraseña (entre 6 y 64 caracteres) |
 | `node tools/reset-password.mjs Apodo --new-code` | además crea un código de recuperación nuevo y lo muestra |
-| `node tools/reset-password.mjs Apodo --clear-pin` | además quita el PIN de la zona de adultos (si la familia lo ha olvidado) |
+| `node tools/reset-password.mjs Apodo --clear-pin` | además quita el PIN propio de esa cuenta (solo sirve si **no** usas `ADULT_MASTER_PIN`) |
 
 No hace falta apagar el juego. Las sesiones abiertas de esa cuenta se cierran (si tenía el juego
 online abierto, se le corta en menos de un minuto): tendrá que entrar con la contraseña nueva.
+
+**Si has olvidado el PIN de adultos de la instalación** (el de `ADULT_MASTER_PIN`, que quizá cambiaste
+después desde la zona):
+
+```
+node tools/reset-adult-pin.mjs
+```
+
+Vuelve a poner como PIN de adultos el valor de la variable `ADULT_MASTER_PIN` (el PIN **no** se
+escribe en el comando, que quedaría en el historial: se toma de la variable). En Render, Railway y
+Fly.io la consola del servicio ya tiene la variable que pusiste en el panel; en local, arranca la
+herramienta igual que el juego (`node --env-file=.env tools/reset-adult-pin.mjs`, o
+`ADULT_MASTER_PIN=NNNN node tools/reset-adult-pin.mjs`); con Docker,
+`docker compose exec -u node app node tools/reset-adult-pin.mjs`. Si ya no recuerdas ni el valor de la
+variable, cámbialo primero en el panel de la plataforma (o en `.env`) y después ejecuta la herramienta.
+
+No hace falta apagar el juego: el servidor lee el PIN guardado cada vez que alguien lo escribe, así que
+vale al momento. También quita los bloqueos por fallos de cada cuenta. Después, entra en la Zona de
+adultos y cámbialo por uno que solo sepas tú. Las sesiones de adulto que hubiera abiertas se cierran
+solas en 10 minutos como mucho.
+
+Si alguien intenta adivinar el PIN, el juego lo frena solo: 10 fallos por hora desde una misma conexión
+y 30 en total (entonces la entrada se pone en pausa 15 minutos para todos y en los mensajes del
+servidor aparece «Zona de adultos: 30 PIN de adultos equivocados…»). Si ves ese aviso y no has sido tú,
+cambia el PIN desde la zona.
 
 ### 9.4 Ver cómo va el servidor
 
@@ -489,6 +548,9 @@ Para saber si el servidor está vivo desde fuera, abre `https://tu-direccion/hea
 | Al jugar muchos a la vez desde el mismo colegio sale «Demasiados intentos» | Todo el colegio sale a internet por la misma IP. Los jugadores con sesión ya no comparten límite, pero si pasa al entrar o registrarse, sube los límites con las variables `RATE_LIMIT_...` (apartado [11](#11-referencia-variables-de-entorno)). |
 | Detrás de nginx nadie puede entrar («Esta petición viene de otro sitio») o el online no conecta | Falta conservar la cabecera `Host` o las cabeceras del WebSocket: usa el bloque de nginx del [apartado 7](#7-opción-e-servidor-propio-vps-con-docker). |
 | Las partidas online se cortan cada poco | La plataforma está apagando la máquina cuando no hay visitas, o hay más de una máquina. Deja **una** máquina siempre encendida (en Fly.io: `fly scale count 1`; el `fly.toml` ya trae `auto_stop_machines = "off"`). |
+| El servidor no arranca y dice «ADULT_MASTER_PIN tiene que ser exactamente 4 cifras» | La variable tiene letras, espacios en medio o más o menos de 4 números. Corrígela en el panel de la plataforma (o en `.env`) o déjala vacía. |
+| Has cambiado `ADULT_MASTER_PIN` y el PIN de adultos sigue siendo el de antes | Es a propósito: la variable solo pone el PIN inicial, y el que se cambia desde la zona se mantiene. Para imponer el de la variable, usa `node tools/reset-adult-pin.mjs` ([9.3](#93-restablecer-una-contraseña-o-el-pin-de-adultos)). |
+| La Zona de adultos dice «demasiados PIN equivocados desde esta conexión» o que la entrada «está en pausa para todos» | Alguien ha probado muchos PIN equivocados (quizá un peque intentando adivinarlo). Toda la casa o el colegio comparte la misma conexión, así que el bloqueo es para todos los dispositivos de esa red: espera a que acabe la cuenta atrás (como mucho 1 hora) o reinicia el servicio, que lo borra. `tools/reset-adult-pin.mjs` no lo quita. Si crees que alguien conoce el PIN, cámbialo después desde la zona. |
 | El servidor no arranca en producción por «un módulo no se pudo cargar» | Falta algún archivo del juego o está dañado: vuelve a copiar el proyecto completo. |
 
 Para ver los mensajes del servidor: la ventana de la terminal (red local), la pestaña **Logs**
@@ -506,6 +568,7 @@ Las que más se usan:
 | `PORT` | puerto del servidor | `3000` (en la nube lo pone la plataforma) |
 | `DATA_DIR` | carpeta de la base de datos | `./data` en local, `/data` en Docker y en la nube |
 | `NODE_ENV` | `production` en un servidor con HTTPS | `production` en Docker y en la nube |
+| `ADULT_MASTER_PIN` | **secreto**: PIN inicial de 4 cifras de la Zona de adultos, el mismo para todos los jugadores (apartado 1). Se cambia después desde la zona; la variable no pisa ese cambio. Nunca en el código ni en GitHub | tus 4 cifras, en el panel o en `.env` |
 | `ADMIN_USERS` | apodos con acceso a las estadísticas del servidor (créalos en el juego antes de ponerlos: los que no existen quedan reservados) | tu apodo |
 | `COOKIE_SECURE` | `false` para poder iniciar sesión sin HTTPS | sin definir (se decide solo) |
 | `TRUST_PROXY` | `1` cuando hay un proxy delante (Render, Railway, Fly.io, Caddy, nginx) | `1` en la nube |

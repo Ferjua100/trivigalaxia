@@ -102,7 +102,7 @@ omite con un aviso en el log (el juego debe funcionar con los que haya). Los usu
   script); tamaño máximo de JSON 100 kB; validación de TODOS los parámetros; SQL siempre parametrizado.
 - Invitados: solo existen para unirse a una sala de **modo clase** con un nombre (filtrado); no guardan
   progreso ni ganan recompensas.
-- Zona de adultos (§10): puerta parental + PIN.
+- Zona de adultos (§10): PIN de adultos maestro de la instalación (`ADULT_MASTER_PIN`, secreto); sin él, puerta parental + PIN por cuenta.
 - `ADMIN_USERS` (env, apodos separados por comas): pueden ver estadísticas del servidor.
 
 ## 5. Bucle de juego y modos
@@ -228,8 +228,12 @@ JSON y CSV. Solo se usan en salas privadas y modo clase creadas por su autor (no
 
 ## 10. Zona de adultos
 
-Acceso con puerta parental (una multiplicación de tres cifras por dos, fuera de lo que un niño de primaria
-resuelve de cabeza) y, tras la primera vez, PIN de 4 dígitos.
+Acceso con un **PIN de adultos maestro**, único para toda la instalación (decisión del dueño: él es el único
+adulto, familia o clase): abre la zona de cualquier cuenta, su valor inicial lo pone el dueño en la configuración
+del servidor (`ADULT_MASTER_PIN`, un secreto que nunca va en el código) y se cambia desde la propia zona; no se pide
+PIN al registrarse. Sin PIN maestro configurado (otras instalaciones), cada cuenta entra con puerta parental (una
+multiplicación de tres cifras por dos, fuera de lo que un niño de primaria resuelve de cabeza) y, tras la primera
+vez, su propio PIN de 4 dígitos.
 Permite: permisos de juego online, aviso de descanso (minutos), ver estadísticas de aprendizaje, generar un
 nuevo código de recuperación, cambiar contraseña, exportar los datos, borrar la cuenta. Página de privacidad
 clara: qué se guarda (apodo, progreso) y qué no (ningún dato personal).

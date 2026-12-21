@@ -124,7 +124,7 @@ test('puerta parental: demasiados fallos seguidos la bloquean 5 minutos', async 
 test('PIN: se crea tras la puerta, abre la sesión de adulto y después se entra con él', async (t) => {
   const srv = await start(t);
   const { client, id } = await srv.registerUser();
-  assert.deepEqual((await client.get('/api/adults/status')).body, { hasPin: false, pinLockedUntil: null, pinResetAt: null, unlocked: false, expiresAt: null, expiresInSeconds: 0 });
+  assert.deepEqual((await client.get('/api/adults/status')).body, { pinMode: 'account', hasPin: false, pinLockedUntil: null, pinLockScope: null, pinResetAt: null, unlocked: false, expiresAt: null, expiresInSeconds: 0 });
   assert.deepEqual(errorOf(await client.post('/api/adults/unlock', { pin: PIN })), [409, 'conflict', 'no_pin']);
 
   // Sin pasar la puerta (o con un token inventado) no se puede crear.

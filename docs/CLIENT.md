@@ -456,7 +456,7 @@ Otras reglas del router:
 | `/online/cola` | `cola.js` | música `'juego'` |
 | `/sala/:code` | `sala.js` | cualquiera, `music: false` |
 | `/clase`, `/clase/:code` | `clase.js` | `/clase/:code` cualquiera |
-| `/tutorial`, `/adultos` | `tutorial.js`, `adultos.js` | |
+| `/tutorial`, `/adultos` | `tutorial.js`, `adultos.js` | `/adultos`: la entrada (`adultos/entrada.js`) mira `GET /api/adults/status` → `pinMode`. Con `'master'` (PIN de adultos de la instalación, API §17) pide solo ese PIN con el `PinPad`, sin puerta, sin «crear PIN» y sin «olvidé el PIN» (en su lugar, «quien gestiona el servidor puede restablecerlo» con enlace a `/ayuda?seccion=familias`); en **Cuenta** (`adultos/cuenta.js`), «Cambiar el PIN de adultos» pide PIN actual + nuevo dos veces y avisa de que vale para todos. Si el PIN está bloqueado, la cuenta atrás explica el motivo según `pinLockScope` (o `details.scope` del 429): esta cuenta, esta conexión o pausa para todos. Con `'account'`, el flujo de siempre (puerta → crear PIN · PIN · olvidado) |
 | `/codigo-secreto` | `registro-codigo.js` | con sesión; enseña el código de recuperación recién creado (tras `/registro` o `/recuperar`; sin código pendiente va a `/inicio`) |
 | `/ajustes`, `/ayuda`, `/privacidad` | `ajustes.js`, `ayuda.js`, `privacidad.js` | cualquiera |
 | `/dev/kit` | `dev-kit.js` | cualquiera |

@@ -2,7 +2,8 @@
 //
 //   const cuenta = Cuenta(ctx, zona, { onDeleted });   (.load() al mostrarla)
 //
-//   PIN de adultos        POST /adults/pin/change                (PinPad dos veces, en un diálogo)
+//   PIN de adultos        POST /adults/pin/change                (PinPad dos veces, en un diálogo; en modo maestro, PIN actual + nuevo dos
+//                                                                 veces, con aviso de que es el de toda la instalación)
 //   Código de recuperación POST /adults/recovery-code            (confirmación + tarjeta RecoveryCode de registro/codigo.js)
 //   Contraseña del jugador POST /adults/password                 (nueva + repetir; cierra los demás dispositivos)
 //   Descargar los datos    GET  /adults/export                    (JSON con un Blob: lleva la cabecera X-Adult-Token)
@@ -36,6 +37,7 @@ export function Cuenta(ctx, z, o = {}) {
   function paint(ov) {
     const me = ctx.session.me ?? {};
     const acc = ov.account ?? { username: me.username, grade: me.grade, createdAt: me.createdAt };
+    const master = ov.session?.pinMode === 'master';
 
     /* --- ficha --- */
     const ficha = Panel({ pad: 'md', class: 'adultos-ficha' },
@@ -44,20 +46,28 @@ export function Cuenta(ctx, z, o = {}) {
         h('div', h('dt', 'Apodo'), h('dd', acc.username)),
         h('div', h('dt', 'Curso'), h('dd', gradeName(acc.grade))),
         acc.createdAt ? h('div', h('dt', 'Alta'), h('dd', fmtDate(acc.createdAt))) : null,
-        h('div', h('dt', 'PIN de adultos'), h('dd', icon('check', { size: 18 }), ' Activo'))));
+        h('div', h('dt', 'PIN de adultos'), h('dd', icon('check', { size: 18 }), master ? ' El de la instalación' : ' Activo'))));
 
     /* --- PIN --- */
     const pinNote = SaveNote();
-    const pinPanel = Panel({ pad: 'md', title: 'PIN de adultos', icon: 'candado', class: 'adultos-acc' },
-      h('p.adultos-muted', 'Cámbialo si crees que los peques lo conocen. La sesión actual sigue abierta.'),
-      Button({ label: 'Cambiar el PIN', icon: 'editar', variant: 'secondary', onClick: () => changePin(pinNote) }), pinNote);
+    const pinPanel = master
+      ? Panel({ pad: 'md', title: 'PIN de adultos', icon: 'candado', class: 'adultos-acc adultos-acc--master' },
+        h('div.adultos-callout', { role: 'note' }, icon('adultos', { size: 24 }),
+          h('p', h('b', 'Es el mismo para todos los jugadores de esta instalación.'), ' Con él se entra en la zona de adultos de cualquier cuenta. Si lo cambias, cambia para todos.')),
+        h('p.adultos-muted', 'Cámbialo si crees que los peques lo conocen. Hace falta el PIN actual. Esta sesión sigue abierta y las demás sesiones de adulto se cierran.'),
+        Button({ label: 'Cambiar el PIN de adultos', icon: 'editar', variant: 'secondary', onClick: () => changeMasterPin(pinNote) }), pinNote)
+      : Panel({ pad: 'md', title: 'PIN de adultos', icon: 'candado', class: 'adultos-acc' },
+        h('p.adultos-muted', 'Cámbialo si crees que los peques lo conocen. La sesión actual sigue abierta.'),
+        Button({ label: 'Cambiar el PIN', icon: 'editar', variant: 'secondary', onClick: () => changePin(pinNote) }), pinNote);
 
     /* --- código de recuperación --- */
     const codeNote = SaveNote();
     const resetAt = ov.session?.pinResetAt ?? null;
     const resetPending = pinResetPending(acc.username, resetAt);
     const codePanel = Panel({ pad: 'md', title: 'Código de recuperación', icon: 'sala', class: ['adultos-acc', { 'adultos-acc--warn': resetPending }] },
-      h('p.adultos-muted', 'Sirve para poner una contraseña nueva o un PIN nuevo si se olvidan. El que se enseñó al registrarse también lo vio el jugador: si aún no lo has hecho, crea uno nuevo y guárdalo tú. El anterior dejará de valer.'),
+      h('p.adultos-muted', master
+        ? 'Sirve para poner una contraseña nueva si se olvida (el PIN de adultos no se puede cambiar con él). El que se enseñó al registrarse también lo vio el jugador: si quieres, crea uno nuevo y guárdalo tú. El anterior dejará de valer.'
+        : 'Sirve para poner una contraseña nueva o un PIN nuevo si se olvidan. El que se enseñó al registrarse también lo vio el jugador: si aún no lo has hecho, crea uno nuevo y guárdalo tú. El anterior dejará de valer.'),
       resetAt ? h('div', { class: ['adultos-callout', { 'adultos-callout--warn': resetPending }], role: 'note' }, icon(resetPending ? 'candado' : 'info', { size: 24 }),
         h('p', h('b', `El PIN se cambió con este código el ${fmtWhen(resetAt)}.`), resetPending ? ' Si no fuiste tú, crea un código nuevo ahora.' : ' Después ya se creó un código nuevo.')) : null,
       Button({ label: 'Crear un código nuevo', icon: 'recargar', variant: resetPending ? 'primary' : 'secondary', onClick: async () => { if (await newCode(acc.username, codeNote)) el.load(); } }), codeNote);
@@ -148,6 +158,63 @@ export function Cuenta(ctx, z, o = {}) {
       actions: [Button({ label: 'Cancelar', variant: 'ghost', onClick: () => m.close(false) })] });
     queueMicrotask(() => pad.focus());
     if (await m.closed) { note.ok('PIN cambiado. Recuérdalo para la próxima vez.'); toast.success('PIN cambiado.', { id: 'adultos-guardado' }); }
+  }
+
+  /**
+   * Modo maestro: cambia el PIN de adultos de TODA la instalación (POST /adults/pin/change con currentPin).
+   * Tres pasos con el mismo teclado: PIN actual → PIN nuevo → repetirlo.
+   */
+  async function changeMasterPin(note) {
+    let current = null, first = null, busy = false, result = null;
+    const steps = h('p.adultos-pin-steps', { aria: { live: 'polite' } });
+    const pad = PinPad({ label: 'PIN actual', onComplete: (pin) => step(pin) });
+    const label = (t) => { pad.querySelector('.pinpad__label').textContent = t; pad.setAttribute('aria-label', t); };
+    function goTo(n, error) {
+      if (n === 1) { current = null; first = null; label('PIN actual'); }
+      if (n === 2) { first = null; label('PIN nuevo'); }
+      if (n === 3) label('Repite el PIN nuevo');
+      steps.textContent = `Paso ${n} de 3`;
+      pad.clear();
+      if (error) { pad.setError(error); pad.querySelector('.pinpad__hint')?.scrollIntoView({ block: 'nearest' }); }
+      else pad.setHint(['', 'Escribe el PIN de adultos que usas ahora.', 'Elige 4 cifras nuevas. Evita fechas o números fáciles de adivinar.', 'Escribe el mismo PIN otra vez.'][n]);
+      pad.focus();
+    }
+    async function step(pin) {
+      if (busy) return;
+      if (current === null) { current = pin; goTo(2); return; }
+      if (first === null) {
+        if (pin === current) { goTo(2, 'El PIN nuevo es igual que el actual. Elige otro.'); return; }
+        first = pin; goTo(3); fx.bump(pad.querySelector('.pinpad__dots')); return;
+      }
+      if (pin !== first) { goTo(2, 'Los dos PIN nuevos no coinciden. Vuelve a elegirlo.'); return; }
+      busy = true;
+      try {
+        result = await z.adult.post('/adults/pin/change', { currentPin: current, pin }, { silent429: true });
+        ctx.sfx.play('unlock');
+        m.close(true);
+      } catch (e) {
+        if (e?.name === 'AbortError') return;
+        const d = e.details ?? {};
+        if (d.field === 'currentPin' && d.reason === 'wrong_pin') goTo(1, `Ese no es el PIN actual. ${d.attemptsLeft === 1 ? 'Te queda 1 intento' : `Te quedan ${d.attemptsLeft} intentos`} antes de un bloqueo temporal.`);
+        else if (d.reason === 'pin_locked') goTo(1, ctx.api.messageOf(e));
+        else goTo(d.field === 'pin' ? 2 : 1, ctx.api.messageOf(e));
+      } finally { busy = false; }
+    }
+    const m = openModal({
+      title: 'Cambiar el PIN de adultos', size: 'sm', class: 'adultos-pin-modal',
+      content: [
+        h('div.adultos-callout.adultos-callout--warn', { role: 'note' }, icon('adultos', { size: 24 }),
+          h('p', h('b', 'Cambia para todos los jugadores de esta instalación.'), ' Las demás sesiones de adulto abiertas se cerrarán.')),
+        steps, pad],
+      actions: [Button({ label: 'Cancelar', variant: 'ghost', onClick: () => m.close(false) })],
+    });
+    goTo(1);
+    queueMicrotask(() => pad.focus());
+    if (await m.closed && result) {
+      const closed = result.sessionsClosed ?? 0;
+      note.ok(`PIN de adultos cambiado para toda la instalación.${closed ? ` Se ${closed === 1 ? 'ha cerrado 1 sesión de adulto' : `han cerrado ${closed} sesiones de adulto`} abierta${closed === 1 ? '' : 's'}.` : ''} Recuérdalo para la próxima vez.`);
+      toast.success('PIN de adultos cambiado para todos.', { id: 'adultos-guardado' });
+    }
   }
 
   const newCode = (username, note) => createRecoveryCode(ctx, z, username, { note });

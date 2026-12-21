@@ -1,5 +1,6 @@
-// Zona de adultos: puerta parental, PIN y, ya con sesión de adulto (cabecera X-Adult-Token), los
-// ajustes sensibles de la cuenta. Lógica en services/adults.js y services/accountData.js.
+// Zona de adultos: puerta parental, PIN (por cuenta o, en modo maestro, el de la instalación) y, ya con
+// sesión de adulto (cabecera X-Adult-Token), los ajustes sensibles de la cuenta. Lógica en
+// services/adults.js y services/accountData.js.
 import { Router } from 'express';
 import { ONLINE_PERMISSIONS } from '../../shared/constants.js';
 import { errors } from '../lib/errors.js';
@@ -29,15 +30,17 @@ export default function register(ctx) {
   // ───────────── entrada (sin sesión de adulto) ─────────────
 
   router.get('/status', (req, res) => {
-    res.json(adults().status(req.user, sessionHash(req), tokenOf(req)));
+    res.json(adults().status(req.user, sessionHash(req), tokenOf(req), { ip: req.ip }));
   });
 
   router.post('/gate', (req, res) => {
+    adults().assertAccountMode(); // modo maestro: 403 master_pin_mode (sin gastar el cupo)
     ctx.limiter.consume('adults-gate', req.user.id, GATE_LIMIT);
     res.json(adults().createChallenge(req.user.id));
   });
 
   router.post('/gate/answer', (req, res) => {
+    adults().assertAccountMode();
     const body = v.object(req.body);
     const challengeId = v.string(body.challengeId, 'operación', { min: 1, max: 64, field: 'challengeId' });
     const answer = v.int(body.answer, 'resultado', { min: 0, max: 99_999, coerce: true, field: 'answer' });
@@ -45,16 +48,18 @@ export default function register(ctx) {
   });
 
   router.post('/pin', asyncHandler(async (req, res) => {
+    adults().assertAccountMode();
     const body = v.object(req.body);
     res.json(await adults().createPin(req.user, sessionHash(req), { gateToken: body.gateToken, pin: body.pin }));
   }));
 
   router.post('/unlock', asyncHandler(async (req, res) => {
-    res.json(await adults().unlock(req.user, sessionHash(req), v.object(req.body).pin));
+    res.json(await adults().unlock(req.user, sessionHash(req), v.object(req.body).pin, { ip: req.ip }));
   }));
 
   router.post('/pin/reset', asyncHandler(async (req, res) => {
     const body = v.object(req.body);
+    adults().assertAccountMode(); // modo maestro: 403 master_pin_mode
     const recoveryCode = v.string(body.recoveryCode, 'código de recuperación', { min: 1, max: 60, field: 'recoveryCode' });
     res.json(await adults().resetPin(req.user, sessionHash(req), { gateToken: body.gateToken, recoveryCode, pin: body.pin }));
   }));
@@ -66,7 +71,7 @@ export default function register(ctx) {
   // ───────────── dentro de la zona (con sesión de adulto) ─────────────
 
   router.get('/overview', requireAdult, (req, res) => {
-    res.json({ ...adults().overview(req.user), session: adults().status(req.user, sessionHash(req), tokenOf(req)) });
+    res.json({ ...adults().overview(req.user), session: adults().status(req.user, sessionHash(req), tokenOf(req), { ip: req.ip }) });
   });
 
   router.patch('/settings', requireAdult, (req, res) => {
@@ -82,7 +87,8 @@ export default function register(ctx) {
   });
 
   router.post('/pin/change', requireAdult, asyncHandler(async (req, res) => {
-    res.json(await adults().changePin(req.user.id, v.object(req.body).pin));
+    const body = v.object(req.body);
+    res.json(await adults().changePin(req.user, tokenOf(req), { pin: body.pin, currentPin: body.currentPin }, { ip: req.ip }));
   }));
 
   router.post('/recovery-code', requireAdult, asyncHandler(async (req, res) => {

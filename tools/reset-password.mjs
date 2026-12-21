@@ -6,6 +6,8 @@
 //   node tools/reset-password.mjs <apodo> <contraseña>       pone esa contraseña (mínimo 6 caracteres)
 //   node tools/reset-password.mjs <apodo> --new-code         además genera un código de recuperación nuevo
 //   node tools/reset-password.mjs <apodo> --clear-pin        además quita el PIN de la zona de adultos
+//                                                            (el propio de la cuenta; el PIN de adultos de la instalación,
+//                                                            ADULT_MASTER_PIN, se restablece con tools/reset-adult-pin.mjs)
 //   DATA_DIR=/data node tools/reset-password.mjs <apodo>     indica dónde está la base de datos
 //
 // Cierra todas las sesiones abiertas de esa cuenta: tendrá que entrar con la contraseña nueva.

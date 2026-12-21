@@ -48,6 +48,7 @@ function testConfig(root, { packs, config, rateLimits }) {
     RATE_LIMITS: rateLimits,
     SCRYPT_COST: 1024, // hashes rápidos; el formato guarda el coste, así que todo funciona igual
     LOG_LEVEL: 'silent',
+    ADULT_MASTER_PIN: '', // sin modo maestro salvo que el test lo pida (y sin heredar el del entorno)
     ...config,
   };
 }

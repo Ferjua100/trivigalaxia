@@ -201,8 +201,9 @@ No sirven para los modos individuales.
 
 ### L. Zona de adultos (§17)
 
-`GET /api/adults/status` → sin PIN: `POST /api/adults/gate` → `POST /api/adults/gate/answer` →
-`POST /api/adults/pin`; con PIN: `POST /api/adults/unlock`. Ambos caminos devuelven `adultToken`
+`GET /api/adults/status` → con `pinMode: "master"` (PIN de adultos de la instalación): directamente
+`POST /api/adults/unlock`. Con `pinMode: "account"`: sin PIN, `POST /api/adults/gate` → `POST /api/adults/gate/answer` →
+`POST /api/adults/pin`; con PIN, `POST /api/adults/unlock`. Todos los caminos devuelven `adultToken`
 (10 minutos; guárdalo **solo en memoria**) que se envía en la cabecera `X-Adult-Token` a
 `overview`, `settings`, `learning`, `export`, `recovery-code`, `password` y `delete-account`.
 Cambiar `onlinePermission` se aplica al instante también a lo que el jugador tenga abierto (sale de
@@ -246,7 +247,7 @@ sus WebSockets).
 | 400 | `not_enough_coins` / `not_enough_gems` | saldo insuficiente |
 | 401 | `unauthorized` | hace falta sesión (o ha caducado) → ir a la pantalla de entrada |
 | 401 | `invalid_credentials` / `invalid_recovery` | apodo/contraseña o apodo/código incorrectos |
-| 403 | `forbidden` | no permitido (otro origen, zona de administradores...) |
+| 403 | `forbidden` | no permitido (otro origen, zona de administradores, puerta o PIN por cuenta en una zona de adultos en modo maestro con `details.reason: "master_pin_mode"`...) |
 | 403 | `locked` | todavía no desbloqueado |
 | 404 | `not_found` | no existe (también rutas de `/api` desconocidas y rutas de archivos no permitidas, como `..` en `/shared`) |
 | 409 | `conflict` | choca con el estado actual (apodo ocupado, ya no se puede...) |
@@ -2619,13 +2620,37 @@ envía en la cabecera `X-Adult-Token`.
 
 **Cómo se entra**
 
-1. `GET /api/adults/status` → `hasPin`.
-2. **Si no hay PIN** (primera vez): puerta parental `POST /gate` → `POST /gate/answer` (devuelve
-   `gateToken`) → `POST /pin` con el `gateToken` y el PIN elegido → `adultToken`.
-3. **Si ya hay PIN**: `POST /unlock` con el PIN → `adultToken`. (No hace falta la puerta.)
-4. **PIN olvidado**: puerta parental + `POST /pin/reset` con el código de recuperación de la cuenta.
-   Sin PIN ni código, quien administre el servidor puede quitar el PIN con
-   `node tools/reset-password.mjs <apodo> --clear-pin`.
+`GET /api/adults/status` → `pinMode` dice cuál de los dos modos tiene esta instalación:
+
+- **`"master"` — PIN de adultos de la instalación** (decisión del dueño, SPEC §10: él es el único adulto,
+  familia o clase). Un solo PIN abre la zona de **cualquier** cuenta: `POST /unlock` con ese PIN →
+  `adultToken`. Está activo si el servidor arranca con la variable de entorno `ADULT_MASTER_PIN` o si ya
+  hay un PIN maestro guardado en la base de datos (`app_kv`, clave `adults:master-pin`, hash scrypt).
+  - **Valor inicial**: `ADULT_MASTER_PIN` (exactamente 4 cifras; con otro formato el servidor no arranca).
+    Es un **secreto** de la configuración del servidor: nunca va en el código ni en el repositorio. Al
+    arrancar, si no hay PIN maestro guardado, se guarda cifrado a partir de la variable. Si ya hay uno
+    guardado, la variable **no** lo pisa: así el cambio hecho desde la zona sobrevive a los reinicios.
+  - **Se cambia desde dentro de la zona**: `POST /pin/change` con el PIN actual (§17.2).
+  - **Olvidado**: quien gestiona el servidor ejecuta `node tools/reset-adult-pin.mjs`, que vuelve a poner
+    el valor de `ADULT_MASTER_PIN` (sin apagar el juego; docs/DEPLOY.md §9.3).
+  - Los PIN propios de cada cuenta (si los había) se **ignoran**. No hay puerta parental, ni creación de
+    PIN, ni restablecimiento con el código de recuperación (el niño ve ese código al registrarse): esas
+    rutas responden `403 forbidden` con `details.reason: "master_pin_mode"`:
+
+    ```json
+    {"error":{"code":"forbidden","message":"En este servidor la zona de adultos se abre con el PIN de adultos de la instalación. Escríbelo para entrar.","details":{"reason":"master_pin_mode"}}}
+    ```
+
+  - Fallos: además del bloqueo por cuenta de siempre, como el PIN abre todas las cuentas hay un límite
+    **por IP** (10 PIN equivocados por hora) y otro **global** (30 por hora; al llegar, la entrada queda
+    en pausa **15 minutos para todos** y el servidor escribe un aviso en el log). Ver `POST /unlock`.
+- **`"account"` — PIN por cuenta** (sin `ADULT_MASTER_PIN` y sin PIN maestro guardado; otras instalaciones):
+  1. **Si no hay PIN** (`hasPin: false`, primera vez): puerta parental `POST /gate` → `POST /gate/answer`
+     (devuelve `gateToken`) → `POST /pin` con el `gateToken` y el PIN elegido → `adultToken`.
+  2. **Si ya hay PIN**: `POST /unlock` con el PIN → `adultToken`. (No hace falta la puerta.)
+  3. **PIN olvidado**: puerta parental + `POST /pin/reset` con el código de recuperación de la cuenta.
+     Sin PIN ni código, quien administre el servidor puede quitar el PIN con
+     `node tools/reset-password.mjs <apodo> --clear-pin`.
 
 **La sesión de adulto** dura **10 minutos** fijos (no se alarga al usarla) y vale solo para ese
 jugador y esa sesión de navegador. El token solo se guarda en la memoria del servidor: si el servidor
@@ -2643,7 +2668,9 @@ se reinicia hay que volver a escribir el PIN. **El cliente debe guardarlo solo e
 `"expired"` (pasaron los 10 minutos).
 
 El permiso online, los minutos de descanso y si hay PIN llegan también en `GET /api/me` →
-`user.permissions`: `{"online":"private-only","hasAdultPin":true,"breakMinutes":30}`.
+`user.permissions`: `{"online":"private-only","hasAdultPin":true,"breakMinutes":30}`. `hasAdultPin` dice
+si **la cuenta** tiene PIN propio; en modo maestro ese PIN no se usa: para pintar la entrada, mira
+`GET /api/adults/status` (`pinMode`, `hasPin`).
 
 ### 17.1 Entrada (sin sesión de adulto)
 
@@ -2652,12 +2679,20 @@ El permiso online, los minutos de descanso y si hay PIN llegan también en `GET 
 Admite la cabecera `X-Adult-Token` (opcional) para saber si el token sigue vivo.
 
 ```json
-{"hasPin":false,"pinLockedUntil":null,"pinResetAt":null,"unlocked":false,"expiresAt":null,"expiresInSeconds":0}
-{"hasPin":true,"pinLockedUntil":null,"pinResetAt":null,"unlocked":true,"expiresAt":"2026-12-20T17:01:30.015Z","expiresInSeconds":600}
-{"hasPin":true,"pinLockedUntil":"2026-12-20T17:06:30.483Z","pinResetAt":"2026-12-19T18:02:11.120Z","unlocked":false,"expiresAt":null,"expiresInSeconds":0}
+{"pinMode":"master","hasPin":true,"pinLockedUntil":null,"pinLockScope":null,"pinResetAt":null,"unlocked":false,"expiresAt":null,"expiresInSeconds":0}
+{"pinMode":"account","hasPin":false,"pinLockedUntil":null,"pinLockScope":null,"pinResetAt":null,"unlocked":false,"expiresAt":null,"expiresInSeconds":0}
+{"pinMode":"account","hasPin":true,"pinLockedUntil":null,"pinLockScope":null,"pinResetAt":null,"unlocked":true,"expiresAt":"2026-12-20T17:01:30.015Z","expiresInSeconds":600}
+{"pinMode":"account","hasPin":true,"pinLockedUntil":"2026-12-20T17:06:30.483Z","pinLockScope":"account","pinResetAt":"2026-12-19T18:02:11.120Z","unlocked":false,"expiresAt":null,"expiresInSeconds":0}
 ```
 
-`pinLockedUntil`: fecha hasta la que el PIN está bloqueado por fallos (`null` si no lo está).
+`pinMode`: `"master"` (PIN de adultos de la instalación) o `"account"` (PIN por cuenta); ver arriba.
+En modo maestro `hasPin` es siempre `true` y `pinResetAt` siempre `null`.
+`pinLockedUntil`: fecha hasta la que el PIN está bloqueado por fallos (`null` si no lo está). En modo
+maestro incluye también la pausa por IP (la de quien pregunta) y la global.
+`pinLockScope`: de qué es ese bloqueo, para explicarlo bien en la entrada: `"account"` (fallos en esta
+cuenta), `"ip"` (fallos desde esta conexión, solo modo maestro), `"global"` (pausa para todos, solo modo
+maestro) o `null` si no hay bloqueo. Son los mismos valores que `details.scope` del `429 pin_locked`
+(allí, sin `scope` = cuenta).
 `pinResetAt` (campo nuevo, opcional para el cliente): fecha del **último** PIN restablecido con el
 código de recuperación (`POST /pin/reset`), o `null` si nunca. No se borra al cambiar el PIN desde
 dentro. Como el niño ve el código de recuperación al registrarse, la entrada de la zona debería
@@ -2668,7 +2703,7 @@ recuperación nuevo» (`POST /recovery-code`, que invalida el anterior). Tambié
 
 #### `POST /api/adults/gate`
 
-Pide la operación de la puerta parental: una multiplicación de un número de **tres cifras por uno de
+Solo en modo `"account"` (en modo maestro, `403 forbidden` `master_pin_mode`, sin gastar el límite). Pide la operación de la puerta parental: una multiplicación de un número de **tres cifras por uno de
 dos**, sin ceros ni unos en las decenas y las unidades ni divisores como 33 o 77 (nada que un niño de
 primaria resuelva de cabeza). El resultado tiene como mucho 5 cifras. Sin cuerpo. Solo hay una operación
 viva por jugador (pedir otra anula la anterior), caduca a los **2 minutos** y admite **3 intentos**. Se
@@ -2685,7 +2720,7 @@ cliente. Si la puerta está bloqueada por fallos responde `429 rate_limited` (`g
 
 #### `POST /api/adults/gate/answer`
 
-Cuerpo: `{ "challengeId": "<id>", "answer": <número entero 0–9999> }` (`answer` también vale como texto `"424"`).
+Solo en modo `"account"` (en modo maestro, `403 forbidden` `master_pin_mode`). Cuerpo: `{ "challengeId": "<id>", "answer": <número entero 0–9999> }` (`answer` también vale como texto `"424"`).
 
 ```json
 {"ok":true,"gateToken":"hefZH1kuXPjq6NZfJSPOkuzNvfWoFIMQ7q7EXrKqdzM","expiresInSeconds":300,"hasPin":false}
@@ -2710,7 +2745,8 @@ Errores (reales):
 
 #### `POST /api/adults/pin`
 
-Crea el PIN (solo si la cuenta no tiene) y abre la sesión de adulto.
+Crea el PIN (solo si la cuenta no tiene) y abre la sesión de adulto. Solo en modo `"account"` (en modo
+maestro, `403 forbidden` `master_pin_mode`).
 Cuerpo: `{ "gateToken": "<token>", "pin": "4821" }`. **`pin` es un texto de exactamente 4 dígitos**
 (como texto para no perder los ceros de delante: `"0042"`).
 
@@ -2731,6 +2767,11 @@ Errores (reales):
 Entra con el PIN. Cuerpo: `{ "pin": "4821" }`. Respuesta: la misma que al crear el PIN
 (`{ adultToken, expiresAt, expiresInSeconds }`). Puede haber hasta 5 sesiones de adulto vivas por jugador.
 
+En modo maestro vale el **PIN de adultos de la instalación** para cualquier cuenta (el token sigue siendo
+solo de esa cuenta y esa sesión de navegador) y el PIN propio de la cuenta no sirve. Cada intento se
+cuenta **antes** de comprobarlo, en la cuenta, en la IP y en el total (así una ráfaga de peticiones en
+paralelo no se salta los límites); acertar no gasta intentos.
+
 Errores (reales):
 
 ```json
@@ -2741,14 +2782,27 @@ Errores (reales):
 | HTTP | `code` | Cuándo |
 |---|---|---|
 | 400 | `validation` | PIN con formato incorrecto (`details.field: "pin"`) o PIN equivocado (`details.reason: "wrong_pin"`, `attemptsLeft`) |
-| 409 | `conflict` | `details.reason: "no_pin"`: la cuenta aún no tiene PIN |
-| 429 | `rate_limited` | `details.reason: "pin_locked"`: al **5.º fallo seguido** el PIN se bloquea **15 minutos** (el doble cada vez que se repite, hasta 24 h). Cabecera `Retry-After`, `details.lockedUntil` y `details.retryAfterSeconds`. Mientras dura, ni el PIN correcto entra |
+| 409 | `conflict` | `details.reason: "no_pin"`: la cuenta aún no tiene PIN (solo en modo `"account"`) |
+| 429 | `rate_limited` | `details.reason: "pin_locked"`: al **5.º fallo seguido** en la cuenta el PIN se bloquea **15 minutos** (el doble cada vez que se repite, hasta 24 h). Cabecera `Retry-After`, `details.lockedUntil` y `details.retryAfterSeconds`. Mientras dura, ni el PIN correcto entra |
+| 429 | `rate_limited` | solo en modo maestro, `details.reason: "pin_locked"` con `details.scope`: `"ip"` = 10 PIN equivocados en una hora desde esa IP (dura hasta que acaba la hora, `lockedUntil`); `"global"` = 30 equivocados en una hora entre todos (pausa de 15 minutos para todos; aviso en el log del servidor). Sin `scope`, es el bloqueo de la cuenta |
 
-Un acierto pone el contador de fallos a cero.
+Un acierto pone el contador de fallos de la cuenta a cero.
+
+Errores del modo maestro (reales):
+
+```json
+{"error":{"code":"validation","message":"Ese PIN no es correcto.","details":{"field":"pin","reason":"wrong_pin","attemptsLeft":4}}}
+{"error":{"code":"rate_limited","message":"Se han escrito demasiados PIN equivocados desde esta conexión. Inténtalo más tarde.","details":{"reason":"pin_locked","scope":"ip","lockedUntil":"2026-12-21T15:07:08.297Z","retryAfterSeconds":3600}}}
+{"error":{"code":"rate_limited","message":"La entrada a la zona de adultos está en pausa por demasiados PIN equivocados. Inténtalo más tarde.","details":{"reason":"pin_locked","scope":"global","lockedUntil":"2026-12-21T14:22:08.301Z","retryAfterSeconds":900}}}
+```
+
+`attemptsLeft` es lo que queda del límite más cercano (cuenta, IP o total). La IP es la que ve el
+servidor: detrás de un proxy hace falta `TRUST_PROXY` (docs/DEPLOY.md), o todos compartirían la del proxy.
 
 #### `POST /api/adults/pin/reset`
 
-PIN olvidado. Cuerpo: `{ "gateToken": "<token de la puerta>", "recoveryCode": "LUNA-METEORO-5402", "pin": "5555" }`.
+PIN olvidado. Solo en modo `"account"`: en modo maestro responde `403 forbidden` `master_pin_mode` (el
+código de recuperación lo ve el niño al registrarse; con él se colaría). Cuerpo: `{ "gateToken": "<token de la puerta>", "recoveryCode": "LUNA-METEORO-5402", "pin": "5555" }`.
 Pone el PIN nuevo, cierra las sesiones de adulto anteriores y abre una nueva (misma respuesta que
 `/unlock`). El código de recuperación **no** se gasta. Funciona **aunque el PIN esté bloqueado** por
 fallos (y al acertar borra ese bloqueo). Los códigos equivocados tienen su propio límite: 5 por hora.
@@ -2773,8 +2827,10 @@ Cierra la sesión de adulto (botón «Salir»). Cabecera `X-Adult-Token`. Siempr
 Todo lo necesario para pintar la pantalla principal de la zona.
 
 ```json
-{"account":{"username":"ProfeLuna","grade":4,"createdAt":"2026-12-20T16:51:29.793Z"},"settings":{"onlinePermission":"all","breakMinutes":45},"options":{"onlinePermissions":[{"id":"all","name":"Todo permitido","description":"Puede jugar batallas rápidas contra otros jugadores y entrar en salas con código."},{"id":"private-only","name":"Solo salas con código","description":"Solo puede jugar con quien le dé un código de sala (familia, amigos, clase)."},{"id":"off","name":"Sin juego online","description":"Solo puede jugar a los modos individuales y no recibe solicitudes de amistad nuevas."}],"breakMinutes":{"off":0,"min":15,"max":120}},"session":{"hasPin":true,"pinLockedUntil":null,"unlocked":true,"expiresAt":"2026-12-20T17:01:30.015Z","expiresInSeconds":600}}
+{"account":{"username":"ProfeLuna","grade":3,"createdAt":"2026-12-21T14:07:08.249Z"},"settings":{"onlinePermission":"all","breakMinutes":45},"options":{"onlinePermissions":[{"id":"all","name":"Todo permitido","description":"Puede jugar batallas rápidas contra otros jugadores y entrar en salas con código."},{"id":"private-only","name":"Solo salas con código","description":"Solo puede jugar con quien le dé un código de sala (familia, amigos, clase)."},{"id":"off","name":"Sin juego online","description":"Solo puede jugar a los modos individuales y no recibe solicitudes de amistad nuevas."}],"breakMinutes":{"off":0,"min":15,"max":120}},"session":{"pinMode":"master","hasPin":true,"pinLockedUntil":null,"pinLockScope":null,"pinResetAt":null,"unlocked":true,"expiresAt":"2026-12-21T14:17:08.276Z","expiresInSeconds":600}}
 ```
+
+`session` es lo mismo que `GET /status` (incluido `pinMode`).
 
 #### `PATCH /api/adults/settings`
 
@@ -2821,7 +2877,29 @@ cliente lo ve en `user.permissions` al volver a pedir `GET /api/me`.
 
 #### `POST /api/adults/pin/change`
 
-Cuerpo: `{ "pin": "9034" }`. Respuesta `{"ok":true}`. La sesión de adulto actual sigue valiendo.
+**Modo `"account"`**: cambia el PIN de esta cuenta. Cuerpo: `{ "pin": "9034" }`. Respuesta `{"ok":true}`.
+La sesión de adulto actual sigue valiendo.
+
+**Modo maestro**: cambia el **PIN de adultos de toda la instalación** (vale ya para todas las cuentas y
+sobrevive a los reinicios: `ADULT_MASTER_PIN` no lo pisa). Además de la sesión de adulto, exige el PIN
+maestro **actual**. Cuerpo: `{ "currentPin": "<PIN actual>", "pin": "<PIN nuevo>" }` (textos de 4 cifras;
+el cliente pide el nuevo dos veces). Los fallos de `currentPin` cuentan igual que en `/unlock` (cuenta, IP y
+total). Cierra **todas las demás** sesiones de adulto abiertas, de esta y de las demás cuentas (esta sigue):
+
+```json
+{"ok":true,"pinMode":"master","sessionsClosed":2}
+```
+
+Errores (reales):
+
+```json
+{"error":{"code":"validation","message":"Escribe el PIN de adultos actual.","details":{"field":"currentPin"}}}
+{"error":{"code":"validation","message":"El PIN debe tener 4 números.","details":{"field":"currentPin"}}}
+{"error":{"code":"validation","message":"Ese no es el PIN de adultos actual.","details":{"field":"currentPin","reason":"wrong_pin","attemptsLeft":3}}}
+{"error":{"code":"validation","message":"El PIN debe tener 4 números.","details":{"field":"pin"}}}
+```
+
+y `429 rate_limited` `pin_locked` (con o sin `scope`) como en `/unlock`.
 
 #### `POST /api/adults/recovery-code`
 

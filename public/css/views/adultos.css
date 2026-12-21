@@ -122,6 +122,16 @@
 .adultos-step .adultos-callout--warn { align-self: stretch; }
 .adultos-acc--warn { box-shadow: inset 0 0 0 2px rgba(255, 208, 113, .7), var(--shadow-md, 0 .4rem 1rem rgba(3, 5, 25, .35)); }
 .adultos-acc .adultos-callout { margin: 0 0 .7rem; }
+/* modo maestro: «¿Lo has olvidado?» en la entrada, y el aviso de que el PIN es el de toda la instalación */
+.adultos-master-help { align-self: stretch; text-align: left; }
+.adultos-master-help > div { display: flex; flex-direction: column; align-items: flex-start; gap: .15rem; min-width: 0; }
+.adultos-master-help .link-btn { min-height: var(--tap); padding-inline: 0; }
+.adultos-pin-steps { margin: 0; font-weight: 800; font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; color: var(--text-dim); text-align: center; }
+.adultos-pin-modal .adultos-callout { margin-bottom: .4rem; text-align: left; padding: .6rem .8rem; }
+/* cambiar el PIN de adultos (modo maestro): teclado compacto como el de volver a entrar, para que quepa con 768 px de alto */
+.adultos-pin-modal .adultos-pin-steps + .pinpad { margin-top: var(--sp-2); gap: var(--sp-2); }
+.adultos-pin-modal .adultos-pin-steps + .pinpad .pinpad__keys { gap: .5rem; }
+.adultos-pin-modal .adultos-pin-steps + .pinpad .pinpad__keys .btn { --btn-h: 3rem; width: 4rem; }
 .adultos-reco { display: flex; flex-direction: column; gap: .6rem; text-align: left; }
 .adultos-reco p { margin: 0; line-height: 1.5; }
 .adultos-reset { display: grid; gap: var(--sp-4); justify-items: center; }

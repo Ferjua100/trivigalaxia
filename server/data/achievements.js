@@ -1,0 +1,174 @@
+// Definiciones de los logros (SPEC §6). El progreso y la entrega de premios están en
+// services/achievements.js; aquí solo se declara QUÉ se mide y cuánto vale.
+//
+// Cada logro:
+//   id, icon (emoji), name, category, desc(n) → texto con el objetivo n,
+//   tiers: [{ target, reward: { coins, gems } }]  1 nivel (logro único) o 3 (bronce, plata, oro)
+//   events: eventos que pueden hacerlo avanzar (del bus de juego o avisos internos de la economía:
+//           'wheel', 'daily_rewards', 'missions', 'mission_sets')
+//   metric(m): valor ACTUAL del jugador, calculado desde el estado guardado (contadores, tablas).
+//           Medir el estado, en vez de sumar a mano, hace que los logros sean idempotentes y que
+//           un logro añadido más tarde reconozca lo que el jugador ya había hecho.
+//
+// `m` (services/achievements.js → metricsFor): counter(clave), user, level, adventure
+// { stars, levelsCleared, perfectLevels, bosses }, perfectPlanets, ownedPacks, extraPacks, items, friends.
+//
+// Un logro cuenta como CONSEGUIDO al alcanzar su primer nivel; de eso dependen los planetas y
+// cosméticos con desbloqueo 'achievement' (shared/catalog.js y el manifiesto), cuyos ids obligatorios
+// son: aciertos-500, rapido-50, combo-15, aventura-5-jefes, aventura-completa, planetas-10, racha-30-dias.
+import { ADVENTURE, LEAGUES } from '../../shared/constants.js';
+
+export { FAST_ANSWER_MS } from './missions.js';
+
+export const ACHIEVEMENT_CATEGORIES = Object.freeze([
+  { id: 'aciertos', name: 'Sabiduría', icon: '🧠' },
+  { id: 'habilidad', name: 'Habilidad', icon: '⚡' },
+  { id: 'campana', name: 'Campaña', icon: '🪐' },
+  { id: 'modos', name: 'Modos de juego', icon: '🎲' },
+  { id: 'online', name: 'Batallas online', icon: '⚔️' },
+  { id: 'coleccion', name: 'Colección', icon: '🎒' },
+  { id: 'constancia', name: 'Constancia', icon: '🔥' },
+  { id: 'social', name: 'Amigos', icon: '🤝' },
+]);
+
+export const TIER_NAMES = Object.freeze(['bronce', 'plata', 'oro']);
+/** Nombre del nivel `tier` (1-3) de un logro: 'unico' si solo tiene uno. */
+export const tierName = (achievement, tier) => (achievement.tiers.length === 1 ? 'unico' : TIER_NAMES[tier - 1] ?? null);
+
+const tier = (target, coins, gems = 0) => ({ target, reward: { coins, gems } });
+const veces = (n) => (n === 1 ? '1 vez' : `${n} veces`);
+const dias = (n) => (n === 1 ? '1 día' : `${n} días`);
+const counter = (key) => (m) => m.counter(key);
+const PLANET_STARS = ADVENTURE.levelsPerPlanet * 3;
+
+const ANSWER = ['answer'];
+const GAME = ['game_end'];
+const ADVENTURE_EVENTS = ['adventure_level'];
+
+const leagueAchievements = LEAGUES.filter((league) => league.min > 0).map((league, i) => ({
+  id: `liga-${league.id}`,
+  icon: league.icon,
+  category: 'online',
+  name: `Liga ${league.name}`,
+  desc: () => `Llega a la liga ${league.name} (${league.min} trofeos).`,
+  events: ['trophies'],
+  metric: (m) => m.user.bestTrophies,
+  tiers: [tier(league.min, [100, 200, 300, 500, 1000][i] ?? 500, [1, 2, 4, 6, 12][i] ?? 5)],
+}));
+
+export const ACHIEVEMENTS = Object.freeze([
+  // ── Sabiduría ──
+  { id: 'primer-acierto', icon: '🌱', category: 'aciertos', name: 'Primer acierto', desc: () => 'Acierta tu primera pregunta.',
+    events: ANSWER, metric: counter('correct'), tiers: [tier(1, 20)] },
+  { id: 'aciertos-100', icon: '🎯', category: 'aciertos', name: 'Buena puntería', desc: (n) => `Acierta ${n} preguntas.`,
+    events: ANSWER, metric: counter('correct'), tiers: [tier(100, 100)] },
+  { id: 'aciertos-500', icon: '🧠', category: 'aciertos', name: 'Cerebrito', desc: (n) => `Acierta ${n} preguntas.`,
+    events: ANSWER, metric: counter('correct'), tiers: [tier(500, 200, 2), tier(1500, 400, 4), tier(4000, 800, 8)] },
+  { id: 'respuestas-250', icon: '📝', category: 'aciertos', name: 'Incansable', desc: (n) => `Responde ${n} preguntas. ¡De los fallos también se aprende!`,
+    events: ANSWER, metric: counter('answers'), tiers: [tier(250, 80), tier(1000, 200, 2), tier(3000, 500, 5)] },
+  { id: 'dificiles-25', icon: '🔥', category: 'aciertos', name: 'Sin miedo a lo difícil', desc: (n) => `Acierta ${n} preguntas de dificultad difícil.`,
+    events: ANSWER, metric: counter('ach:hard'), tiers: [tier(25, 80), tier(100, 200, 2), tier(300, 500, 5)] },
+
+  // ── Habilidad ──
+  { id: 'combo-5', icon: '⚡', category: 'habilidad', name: 'En racha', desc: (n) => `Acierta ${n} preguntas seguidas.`,
+    events: ANSWER, metric: counter('best_streak'), tiers: [tier(5, 40)] },
+  { id: 'combo-10', icon: '🌩️', category: 'habilidad', name: 'Tormenta de aciertos', desc: (n) => `Acierta ${n} preguntas seguidas.`,
+    events: ANSWER, metric: counter('best_streak'), tiers: [tier(10, 100, 1)] },
+  { id: 'combo-15', icon: '🚀', category: 'habilidad', name: 'Imparable', desc: (n) => `Acierta ${n} preguntas seguidas.`,
+    events: ANSWER, metric: counter('best_streak'), tiers: [tier(15, 200, 2), tier(20, 350, 4), tier(30, 600, 8)] },
+  { id: 'rapido-10', icon: '💨', category: 'habilidad', name: 'Rápido como el viento', desc: (n) => `Acierta ${n} preguntas en menos de 5 segundos.`,
+    events: ANSWER, metric: counter('ach:fast'), tiers: [tier(10, 50)] },
+  { id: 'rapido-50', icon: '☄️', category: 'habilidad', name: 'Más rápido que la luz', desc: (n) => `Acierta ${n} preguntas en menos de 5 segundos.`,
+    events: ANSWER, metric: counter('ach:fast'), tiers: [tier(50, 150, 2), tier(200, 300, 4), tier(600, 600, 8)] },
+  { id: 'perfecta-1', icon: '💯', category: 'habilidad', name: 'Partida perfecta', desc: () => 'Termina una partida sin ningún fallo.',
+    events: GAME, metric: counter('perfect_games'), tiers: [tier(1, 60)] },
+  { id: 'perfectas-5', icon: '✨', category: 'habilidad', name: 'Perfeccionista', desc: (n) => `Termina ${n} partidas sin ningún fallo.`,
+    events: GAME, metric: counter('perfect_games'), tiers: [tier(5, 150, 1), tier(20, 300, 3), tier(50, 600, 6)] },
+  { id: 'partidas-10', icon: '🎮', category: 'habilidad', name: 'Jugón', desc: (n) => `Juega ${n} partidas.`,
+    events: GAME, metric: counter('games'), tiers: [tier(10, 60), tier(50, 200, 2), tier(200, 500, 5)] },
+
+  // ── Campaña ──
+  { id: 'primer-nivel', icon: '🚩', category: 'campana', name: '¡Despegamos!', desc: () => 'Supera tu primer nivel de la Campaña.',
+    events: ADVENTURE_EVENTS, metric: (m) => m.adventure.levelsCleared, tiers: [tier(1, 40)] },
+  { id: 'niveles-20', icon: '🗺️', category: 'campana', name: 'Explorador de la galaxia', desc: (n) => `Supera ${n} niveles de la Campaña.`,
+    events: ADVENTURE_EVENTS, metric: (m) => m.adventure.levelsCleared, tiers: [tier(20, 150, 1), tier(60, 300, 3), tier(150, 600, 6)] },
+  { id: 'estrellas-30', icon: '⭐', category: 'campana', name: 'Cazaestrellas', desc: (n) => `Reúne ${n} estrellas en la Campaña.`,
+    events: ADVENTURE_EVENTS, metric: (m) => m.adventure.stars, tiers: [tier(30, 150, 1), tier(100, 300, 3), tier(300, 700, 8)] },
+  { id: 'niveles-perfectos-5', icon: '🌟', category: 'campana', name: 'Tres estrellas', desc: (n) => `Consigue 3 estrellas en ${n} niveles de la Campaña.`,
+    events: ADVENTURE_EVENTS, metric: (m) => m.adventure.perfectLevels, tiers: [tier(5, 100, 1), tier(25, 250, 3), tier(80, 600, 6)] },
+  { id: 'primer-jefe', icon: '👾', category: 'campana', name: 'Vencejefes', desc: () => 'Vence a tu primer jefe de planeta.',
+    events: ADVENTURE_EVENTS, metric: (m) => m.adventure.bosses, tiers: [tier(1, 150, 2)] },
+  { id: 'aventura-5-jefes', icon: '🐲', category: 'campana', name: 'Cazajefes', desc: (n) => `Vence a los jefes de ${n} planetas.`,
+    events: ADVENTURE_EVENTS, metric: (m) => m.adventure.bosses, tiers: [tier(5, 300, 3), tier(10, 500, 6), tier(20, 1000, 12)] },
+  { id: 'aventura-completa', icon: '👑', category: 'campana', name: 'Planeta perfecto',
+    desc: (n) => (n === 1 ? `Consigue las ${PLANET_STARS} estrellas de un planeta.` : `Consigue las ${PLANET_STARS} estrellas de ${n} planetas.`),
+    events: ADVENTURE_EVENTS, metric: (m) => m.perfectPlanets, tiers: [tier(1, 500, 5), tier(3, 800, 10), tier(8, 1500, 20)] },
+
+  // ── Modos de juego ──
+  { id: 'supervivencia-10', icon: '❤️', category: 'modos', name: 'Superviviente', desc: (n) => `Acierta ${n} preguntas en una sola partida de Supervivencia.`,
+    events: ['survival_end', 'game_end'], metric: (m) => Math.max(m.counter('best_correct:survival'), m.counter('ach:survival_best')),
+    tiers: [tier(10, 80), tier(25, 200, 2), tier(50, 500, 5)] },
+  { id: 'contrarreloj-10', icon: '⏱️', category: 'modos', name: 'Contra el reloj', desc: (n) => `Acierta ${n} preguntas en un solo Contrarreloj.`,
+    events: ['timeattack_end', 'game_end'], metric: (m) => Math.max(m.counter('best_correct:timeattack'), m.counter('ach:timeattack_best')),
+    tiers: [tier(10, 80), tier(18, 200, 2), tier(25, 500, 5)] },
+  { id: 'reto-diario-1', icon: '📅', category: 'modos', name: 'Reto del día', desc: (n) => `Completa el reto diario ${veces(n)}.`,
+    events: ['daily_done'], metric: counter('ach:daily_done'), tiers: [tier(1, 50), tier(7, 200, 2), tier(30, 600, 6)] },
+  { id: 'reto-perfecto', icon: '🌞', category: 'modos', name: 'Día redondo', desc: () => 'Acierta todas las preguntas de un reto diario.',
+    events: ['daily_done'], metric: counter('ach:daily_perfect'), tiers: [tier(1, 200, 2)] },
+  { id: 'repaso-1', icon: '🔁', category: 'modos', name: 'Aprendo de mis fallos', desc: (n) => `Completa ${n === 1 ? '1 partida' : `${n} partidas`} de Repaso.`,
+    events: ['review_done'], metric: counter('ach:reviews'), tiers: [tier(1, 40), tier(10, 150, 1), tier(30, 400, 4)] },
+  { id: 'repaso-limpio-10', icon: '🧹', category: 'modos', name: 'Fallos superados', desc: (n) => `Supera en el Repaso ${n} preguntas que habías fallado.`,
+    events: ['review_done'], metric: counter('ach:review_cleared'), tiers: [tier(10, 80), tier(50, 200, 2), tier(150, 500, 5)] },
+
+  // ── Batallas online ──
+  { id: 'primera-batalla', icon: '⚔️', category: 'online', name: 'Primera batalla', desc: () => 'Juega tu primera batalla online.',
+    events: GAME, metric: counter('online_games'), tiers: [tier(1, 50)] },
+  { id: 'batallas-10', icon: '🛡️', category: 'online', name: 'Gladiador espacial', desc: (n) => `Juega ${n} batallas online.`,
+    events: GAME, metric: counter('online_games'), tiers: [tier(10, 100, 1), tier(40, 250, 3), tier(120, 600, 6)] },
+  { id: 'victorias-online-1', icon: '🏅', category: 'online', name: 'Campeón online', desc: (n) => `Gana ${n === 1 ? '1 batalla' : `${n} batallas`} online.`,
+    events: GAME, metric: counter('online_wins'), tiers: [tier(1, 60), tier(10, 250, 3), tier(50, 700, 8)] },
+  ...leagueAchievements,
+
+  // ── Colección ──
+  { id: 'primer-planeta', icon: '🪐', category: 'coleccion', name: 'Nuevo mundo', desc: () => 'Consigue un planeta nuevo.',
+    events: ['pack_owned'], metric: (m) => m.extraPacks, tiers: [tier(1, 60)] },
+  { id: 'planetas-10', icon: '🌌', category: 'coleccion', name: 'Coleccionista', desc: (n) => `Reúne ${n} planetas.`,
+    events: ['pack_owned'], metric: (m) => m.ownedPacks, tiers: [tier(10, 300, 3), tier(15, 500, 6), tier(20, 1000, 12)] },
+  { id: 'coleccion-15', icon: '🎨', category: 'coleccion', name: 'Con mucho estilo', desc: (n) => `Reúne ${n} objetos entre avatares, marcos, temas y títulos.`,
+    events: ['purchase', 'chest_opened', 'level_up'], metric: (m) => m.items, tiers: [tier(15, 100, 1), tier(30, 300, 3), tier(50, 700, 8)] },
+  { id: 'cofres-1', icon: '📦', category: 'coleccion', name: 'Abrecofres', desc: (n) => `Abre ${n === 1 ? '1 cofre' : `${n} cofres`}.`,
+    events: ['chest_opened'], metric: counter('ach:chests'), tiers: [tier(1, 30), tier(10, 150, 1), tier(40, 400, 4)] },
+  { id: 'primera-compra', icon: '🛒', category: 'coleccion', name: 'De compras', desc: () => 'Compra algo en la tienda.',
+    events: ['purchase'], metric: counter('ach:purchases'), tiers: [tier(1, 30)] },
+  { id: 'ruleta-1', icon: '🎡', category: 'coleccion', name: 'Girando, girando', desc: (n) => `Gira la ruleta diaria ${veces(n)}.`,
+    events: ['wheel'], metric: counter('ach:wheel'), tiers: [tier(1, 20), tier(7, 100, 1), tier(30, 300, 3)] },
+
+  // ── Constancia ──
+  { id: 'racha-3-dias', icon: '🔥', category: 'constancia', name: 'Tres de tres', desc: (n) => `Entra ${dias(n)} seguidos.`,
+    events: ['login_day'], metric: (m) => m.user.bestLoginStreak, tiers: [tier(3, 60)] },
+  { id: 'racha-7-dias', icon: '📆', category: 'constancia', name: 'Semana completa', desc: (n) => `Entra ${dias(n)} seguidos.`,
+    events: ['login_day'], metric: (m) => m.user.bestLoginStreak, tiers: [tier(7, 150, 2)] },
+  { id: 'racha-30-dias', icon: '☀️', category: 'constancia', name: 'Constante como el Sol', desc: (n) => `Entra ${dias(n)} seguidos.`,
+    events: ['login_day'], metric: (m) => m.user.bestLoginStreak, tiers: [tier(30, 500, 5), tier(60, 800, 10), tier(100, 1500, 20)] },
+  { id: 'nivel-5', icon: '🆙', category: 'constancia', name: 'Subiendo como un cohete', desc: (n) => `Llega al nivel ${n}.`,
+    events: ['level_up'], metric: (m) => m.level, tiers: [tier(5, 100, 1), tier(15, 250, 3), tier(30, 600, 6)] },
+  { id: 'nivel-50', icon: '🌠', category: 'constancia', name: 'Leyenda del universo', desc: (n) => `Llega al nivel ${n}.`,
+    events: ['level_up'], metric: (m) => m.level, tiers: [tier(50, 1500, 15)] },
+  { id: 'misiones-5', icon: '✅', category: 'constancia', name: 'Misión cumplida', desc: (n) => `Completa y recoge ${n} misiones.`,
+    events: ['missions'], metric: counter('ach:missions'), tiers: [tier(5, 60), tier(30, 200, 2), tier(100, 500, 5)] },
+  { id: 'dia-completo-1', icon: '🗓️', category: 'constancia', name: 'Día completo', desc: (n) => `Completa las 3 misiones diarias ${n === 1 ? 'en un día' : `en ${n} días`}.`,
+    events: ['mission_sets'], metric: counter('ach:mission_sets'), tiers: [tier(1, 50), tier(7, 200, 2), tier(30, 600, 6)] },
+  { id: 'recompensas-7', icon: '🎁', category: 'constancia', name: 'Siempre puntual', desc: (n) => `Recoge ${n} recompensas diarias.`,
+    events: ['daily_rewards'], metric: counter('ach:daily_rewards'), tiers: [tier(7, 80), tier(30, 250, 3), tier(100, 700, 8)] },
+
+  // ── Amigos ──
+  { id: 'primer-amigo', icon: '🤝', category: 'social', name: 'Primer amigo', desc: () => 'Añade a tu primer amigo.',
+    events: ['friend_added'], metric: (m) => m.friends, tiers: [tier(1, 50)] },
+  { id: 'amigos-5', icon: '👥', category: 'social', name: 'Pandilla espacial', desc: (n) => `Ten ${n} amigos.`,
+    events: ['friend_added'], metric: (m) => m.friends, tiers: [tier(5, 100, 1), tier(15, 250, 3), tier(30, 500, 5)] },
+].map((achievement) => Object.freeze(achievement)));
+
+export const ACHIEVEMENTS_BY_ID = new Map(ACHIEVEMENTS.map((achievement) => [achievement.id, achievement]));
+
+/** Ids que el catálogo y el manifiesto dan por existentes (SPEC §6). */
+export const REQUIRED_ACHIEVEMENT_IDS = Object.freeze(['aciertos-500', 'rapido-50', 'combo-15', 'aventura-5-jefes', 'aventura-completa', 'planetas-10', 'racha-30-dias']);

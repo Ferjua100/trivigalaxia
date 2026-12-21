@@ -1,0 +1,144 @@
+// Definiciones de las misiones diarias y semanales (SPEC §6) y su reparto determinista.
+// El progreso lo mueve services/missions.js escuchando el bus de eventos de juego.
+//
+// Cada misión:
+//   id, period ('daily' | 'weekly'), group (para no repetir tema en el mismo reparto), icon, name,
+//   target, reward (lote para rewards.grant: { coins, xp, gems }),
+//   kind:   'count'    suma lo que devuelve el manejador
+//           'max'      se queda con el valor más alto visto (récord en una partida, combo...)
+//           'distinct' cuenta claves distintas (planetas, días); el manejador devuelve una clave o varias
+//   events: { <evento del bus>: (data, info) => valor }   info = { day } (día de juego actual)
+//           Un valor falsy (0, false, null, []) significa «este evento no cuenta».
+//   requires (opcional): { online: true }  solo si el control parental permite Batalla rápida
+//                        { packs: n }      solo si el jugador tiene al menos n planetas
+//                        { wrong: n }      solo si tiene al menos n preguntas pendientes de repaso
+import { createRng } from '../lib/rng.js';
+
+export const MISSIONS_PER_PERIOD = 3;
+export const DAILY_BONUS_CHEST = 'wood'; // premio por reclamar las 3 diarias
+export const FAST_ANSWER_MS = 5000;      // «respuesta rápida» en misiones y logros
+
+const official = (packId) => (typeof packId === 'string' && !packId.includes(':') ? packId : null); // los paquetes propios no cuentan
+
+const correctAnswers = (target, extra) => ({ kind: 'count', target, events: { answer: (d) => d.correct }, ...extra });
+const gamesPlayed = (target, extra) => ({ kind: 'count', target, events: { game_end: (d) => d.total > 0 }, ...extra });
+const combo = (target, extra) => ({ kind: 'max', target, events: { answer: (d) => (d.correct ? d.streak : 0) }, ...extra });
+const fastAnswers = (target, extra) => ({ kind: 'count', target, events: { answer: (d) => d.correct && d.ms <= FAST_ANSWER_MS }, ...extra });
+const perfectGames = (target, extra) => ({ kind: 'count', target, events: { game_end: (d) => d.perfect && d.total >= 5 }, ...extra });
+const distinctPacks = (target, extra) => ({ kind: 'distinct', target, requires: { packs: target }, events: { answer: (d) => official(d.packId) }, ...extra });
+const points = (target, extra) => ({ kind: 'count', target, events: { game_end: (d) => d.score }, ...extra });
+const adventureLevels = (target, extra) => ({ kind: 'count', target, events: { adventure_level: (d) => d.passed }, ...extra });
+const adventureStars = (target, extra) => ({ kind: 'count', target, events: { adventure_level: (d) => (d.passed ? d.stars : 0) }, ...extra });
+
+const daily = (id, group, icon, name, reward, spec) => ({ id, period: 'daily', group, icon, name, reward, ...spec });
+const weekly = (id, group, icon, name, reward, spec) => ({ id, period: 'weekly', group, icon, name, reward, ...spec });
+
+/** Misiones diarias: pensadas para completarse en 15-30 minutos de juego. */
+const DAILY = [
+  daily('d-aciertos-20', 'aciertos', '🎯', 'Acierta 20 preguntas', { coins: 40, xp: 30 }, correctAnswers(20)),
+  daily('d-aciertos-35', 'aciertos', '🧠', 'Acierta 35 preguntas', { coins: 60, xp: 40 }, correctAnswers(35)),
+  daily('d-partidas-3', 'partidas', '🎮', 'Juega 3 partidas', { coins: 40, xp: 30 }, gamesPlayed(3)),
+  daily('d-partidas-5', 'partidas', '🕹️', 'Juega 5 partidas', { coins: 60, xp: 40 }, gamesPlayed(5)),
+  daily('d-puntos-3000', 'partidas', '💥', 'Consigue 3000 puntos entre todas tus partidas', { coins: 50, xp: 30 }, points(3000)),
+  daily('d-combo-5', 'combo', '⚡', 'Consigue un combo de 5 aciertos seguidos', { coins: 40, xp: 30 }, combo(5)),
+  daily('d-combo-8', 'combo', '🌩️', 'Consigue un combo de 8 aciertos seguidos', { coins: 60, xp: 40 }, combo(8)),
+  daily('d-rapidas-10', 'velocidad', '💨', 'Acierta 10 preguntas en menos de 5 segundos', { coins: 50, xp: 30 }, fastAnswers(10)),
+  daily('d-perfecta-1', 'perfecta', '💯', 'Termina 1 partida sin ningún fallo', { coins: 60, xp: 40 }, perfectGames(1)),
+  daily('d-planetas-3', 'explorar', '🪐', 'Juega en 3 planetas distintos', { coins: 50, xp: 30 }, distinctPacks(3)),
+  daily('d-reto-diario', 'reto', '📅', 'Completa el reto diario', { coins: 50, xp: 30 },
+    { kind: 'count', target: 1, events: { daily_done: () => 1 } }),
+  daily('d-campana-2', 'campana', '🚩', 'Supera 2 niveles de la Campaña', { coins: 50, xp: 40 }, adventureLevels(2)),
+  daily('d-estrellas-5', 'campana', '⭐', 'Gana 5 estrellas en la Campaña', { coins: 60, xp: 40 }, adventureStars(5)),
+  daily('d-supervivencia-10', 'modos', '❤️', 'Acierta 10 preguntas en una partida de Supervivencia', { coins: 50, xp: 40 },
+    { kind: 'max', target: 10, events: { survival_end: (d) => d.correct } }),
+  daily('d-contrarreloj-8', 'modos', '⏱️', 'Acierta 8 preguntas en un Contrarreloj', { coins: 50, xp: 40 },
+    { kind: 'max', target: 8, events: { timeattack_end: (d) => d.correct } }),
+  daily('d-repaso-1', 'repaso', '🔁', 'Completa 1 partida de Repaso', { coins: 40, xp: 40 },
+    { kind: 'count', target: 1, requires: { wrong: 10 }, events: { review_done: () => 1 } }),
+  daily('d-online-1', 'online', '⚔️', 'Juega 1 batalla online', { coins: 50, xp: 40 },
+    { kind: 'count', target: 1, requires: { online: true }, events: { game_end: (d) => d.online && d.mode === 'quick' } }),
+];
+
+/** Misiones semanales: un objetivo para toda la semana (de lunes a domingo). */
+const WEEKLY = [
+  weekly('w-aciertos-150', 'aciertos', '🎯', 'Acierta 150 preguntas', { coins: 200, xp: 100, gems: 2 }, correctAnswers(150)),
+  weekly('w-partidas-20', 'partidas', '🎮', 'Juega 20 partidas', { coins: 200, xp: 100, gems: 2 }, gamesPlayed(20)),
+  weekly('w-puntos-20000', 'partidas', '💥', 'Suma 20 000 puntos entre todas tus partidas', { coins: 200, xp: 100, gems: 2 }, points(20000)),
+  weekly('w-combo-10', 'combo', '🌩️', 'Consigue un combo de 10 aciertos seguidos', { coins: 200, xp: 100, gems: 2 }, combo(10)),
+  weekly('w-rapidas-50', 'velocidad', '💨', 'Acierta 50 preguntas en menos de 5 segundos', { coins: 200, xp: 100, gems: 2 }, fastAnswers(50)),
+  weekly('w-perfectas-3', 'perfecta', '💯', 'Termina 3 partidas sin ningún fallo', { coins: 250, xp: 120, gems: 3 }, perfectGames(3)),
+  weekly('w-planetas-4', 'explorar', '🪐', 'Juega en 4 planetas distintos', { coins: 200, xp: 100, gems: 2 }, distinctPacks(4)),
+  weekly('w-dias-4', 'constancia', '🗓️', 'Juega al menos una partida 4 días distintos', { coins: 250, xp: 120, gems: 3 },
+    { kind: 'distinct', target: 4, events: { game_end: (d, info) => info.day } }),
+  weekly('w-reto-3', 'reto', '📅', 'Completa el reto diario 3 días', { coins: 200, xp: 100, gems: 2 },
+    { kind: 'count', target: 3, events: { daily_done: () => 1 } }),
+  weekly('w-campana-8', 'campana', '🚩', 'Supera 8 niveles de la Campaña', { coins: 250, xp: 120, gems: 3 }, adventureLevels(8)),
+  weekly('w-estrellas-15', 'campana', '⭐', 'Gana 15 estrellas en la Campaña', { coins: 250, xp: 120, gems: 3 }, adventureStars(15)),
+  weekly('w-supervivencia-15', 'modos', '❤️', 'Acierta 15 preguntas en una partida de Supervivencia', { coins: 200, xp: 100, gems: 2 },
+    { kind: 'max', target: 15, events: { survival_end: (d) => d.correct } }),
+  weekly('w-online-3', 'online', '🏅', 'Gana 3 batallas online', { coins: 250, xp: 120, gems: 3 },
+    { kind: 'count', target: 3, requires: { online: true }, events: { game_end: (d) => d.online && d.won } }),
+];
+
+export const MISSIONS = Object.freeze([...DAILY, ...WEEKLY].map((mission) => Object.freeze(mission)));
+export const MISSIONS_BY_ID = new Map(MISSIONS.map((mission) => [mission.id, mission]));
+export const missionsOf = (period) => MISSIONS.filter((mission) => mission.period === period);
+/** Eventos del bus que mueven alguna misión. */
+export const MISSION_EVENTS = Object.freeze([...new Set(MISSIONS.flatMap((mission) => Object.keys(mission.events)))]);
+
+/** ¿Puede tocarle esta misión a un jugador con ese perfil { online, packs, wrong }? */
+export function isEligible(mission, profile) {
+  const req = mission.requires;
+  if (!req) return true;
+  if (req.online && !profile.online) return false;
+  if (req.packs && profile.packs < req.packs) return false;
+  if (req.wrong && profile.wrong < req.wrong) return false;
+  return true;
+}
+
+/**
+ * Reparto determinista: misma semilla (usuario + día o semana) → mismas misiones.
+ * Se procura que las elegidas sean de grupos distintos para que el día sea variado.
+ * @param {'daily'|'weekly'} period
+ * @param {string} seed
+ * @param {{ online: boolean, packs: number, wrong: number }} profile
+ * @param {number} [count]
+ * @returns {object[]} definiciones elegidas, en orden de hueco (slot)
+ */
+export function pickMissions(period, seed, profile, count = MISSIONS_PER_PERIOD) {
+  const shuffled = createRng(seed).shuffle(missionsOf(period).filter((mission) => isEligible(mission, profile)));
+  const picked = [];
+  const groups = new Set();
+  for (const mission of shuffled) {
+    if (picked.length >= count) break;
+    if (groups.has(mission.group)) continue;
+    picked.push(mission);
+    groups.add(mission.group);
+  }
+  for (const mission of shuffled) {
+    if (picked.length >= count) break;
+    if (!picked.includes(mission)) picked.push(mission);
+  }
+  return picked;
+}
+
+/**
+ * Aplica el valor devuelto por un manejador al progreso de una misión.
+ * @param {object} mission definición
+ * @param {{ progress: number, seen: string[] }} state
+ * @param {any} value
+ * @returns {{ progress: number, seen: string[] }|null} estado nuevo, o null si no cambia
+ */
+export function applyProgress(mission, state, value) {
+  if (!value) return null;
+  if (mission.kind === 'distinct') {
+    const keys = (Array.isArray(value) ? value : [value]).filter((key) => typeof key === 'string' && key && !state.seen.includes(key));
+    if (!keys.length) return null;
+    const seen = [...state.seen, ...new Set(keys)];
+    return { progress: seen.length, seen };
+  }
+  const amount = value === true ? 1 : Math.floor(Number(value));
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  if (mission.kind === 'max') return amount > state.progress ? { progress: amount, seen: state.seen } : null;
+  return { progress: state.progress + amount, seen: state.seen };
+}

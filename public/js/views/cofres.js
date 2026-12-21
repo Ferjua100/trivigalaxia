@@ -167,7 +167,7 @@ export default async function cofres(ctx) {
     const grid = h('div.cof-grid', CHEST_ORDER.map((t) => typeCard(t)));
     paintTop();
     body.replaceChildren(topHost, grid);
-    if (shown) fx.stagger([topHost, ...grid.children], { step: 70 });
+    fx.stagger([topHost, ...grid.children], { step: 70 });
   }
   function repaintCounts() { for (const t of CHEST_ORDER) paintCard(t); paintTop(); }
 
@@ -399,8 +399,6 @@ export default async function cofres(ctx) {
       shown = true;
       await loaded;
       if (ctx.signal.aborted) return;
-      const grid = body.querySelector('.cof-grid');
-      if (grid) fx.stagger([topHost, ...grid.children], { step: 70 });
       (body.querySelector('.cof-type__open') ?? body.querySelector('[data-autofocus]'))?.focus({ preventScroll: true });
       session.refresh().catch(() => {});
     },

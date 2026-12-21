@@ -31,14 +31,16 @@
 // }
 // Lo que devuelve la vista: un Node, o { el: Node, destroy?(), onShow?() }.
 //   destroy() se llama al salir (después de abortar signal y ejecutar los onCleanup).
-//   onShow()  se llama cuando termina la transición de entrada (buen momento para animar/hablar).
+//   onShow()  se llama cuando termina la transición de entrada (buen momento para el foco, hablar o abrir un diálogo).
+//             Las animaciones de ENTRADA no van aquí: la pantalla ya se ve y se vería dos veces. Llama a fx.stagger()/fx.enter()
+//             al construir la vista; el router las lanza en el mismo fotograma en que la monta.
 
 import { store } from './store.js';
 import { api } from './api.js';
 import { ws } from './ws.js';
 import { keys } from './keys.js';
 import { tts } from './tts.js';
-import { animate, reducedMotion } from './dom.js';
+import { animate, flushEntrances, reducedMotion } from './dom.js';
 
 const APP_NAME = 'TriviGalaxia';
 const MISSING_RE = /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|MIME type/i;
@@ -110,10 +112,14 @@ export function createRouter() {
 
   /* ---------- transiciones ---------- */
   // Una transición recibe { outEl, inEl, swap, direction } y debe llamar a swap() (quita la vista
-  // vieja y monta la nueva) exactamente una vez. swap() devuelve el nodo nuevo ya en el DOM.
+  // vieja y monta la nueva) exactamente una vez. swap() devuelve el nodo nuevo ya en el DOM. Si la vista trae sus propias
+  // entradas (swap.staged), aquí basta un fundido corto: moverla entera a la vez sería animarla dos veces.
+  const quickFade = (el) => animate(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 160, fill: 'backwards' }).finished;
+  // Las salidas NO fijan el fotograma inicial: si se pulsan varias pestañas seguidas, la vista que se iba ya está a medio
+  // apagar (o apagada) y volver a ponerla a opacidad 1 la haría reaparecer de golpe.
   transitions.set('none', async ({ swap }) => { swap(); });
   transitions.set('fade', async ({ outEl, swap }) => {
-    if (outEl) await animate(outEl, [{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: 'in' }).finished;
+    if (outEl) await animate(outEl, [{ opacity: 0 }], { duration: 140, easing: 'in' }).finished;
     const inEl = swap();
     await animate(inEl, [{ opacity: 0 }, { opacity: 1 }], { duration: 240 }).finished;
   });
@@ -121,11 +127,11 @@ export function createRouter() {
     const back = direction === 'back';
     if (outEl) {
       await animate(outEl, [
-        { opacity: 1, transform: 'none' },
         { opacity: 0, transform: back ? 'translateY(14px) scale(.985)' : 'translateY(-10px) scale(.985)' },
       ], { duration: 130, easing: 'in' }).finished;
     }
     const inEl = swap();
+    if (swap.staged) { await quickFade(inEl); return; }
     await animate(inEl, [
       { opacity: 0, transform: back ? 'translateY(-16px) scale(.985)' : 'translateY(22px) scale(.975)' },
       { opacity: 1, transform: 'none' },
@@ -134,10 +140,11 @@ export function createRouter() {
   transitions.set('slide', async ({ outEl, swap, direction }) => {
     const sign = direction === 'back' ? -1 : 1;
     if (outEl) {
-      await animate(outEl, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-48 * sign}px)` }],
+      await animate(outEl, [{ opacity: 0, transform: `translateX(${-48 * sign}px)` }],
         { duration: 150, easing: 'in' }).finished;
     }
     const inEl = swap();
+    if (swap.staged) { await quickFade(inEl); return; }
     await animate(inEl, [{ opacity: 0, transform: `translateX(${64 * sign}px)` }, { opacity: 1, transform: 'none' }],
       { duration: 360, easing: 'spring', fill: 'backwards' }).finished;
   });
@@ -332,6 +339,7 @@ export function createRouter() {
       teardown(prev);
       current = next;
       outlet.replaceChildren(el);
+      swap.staged = el.nodeType === 1 && flushEntrances(el);
       outlet.classList.remove('is-loading');
       outlet.removeAttribute('aria-busy');
       document.title = opts.title ? `${opts.title} · ${APP_NAME}` : APP_NAME;

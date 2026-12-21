@@ -125,6 +125,8 @@ export function AuthScene(ctx, o = {}) {
     h('span.registro-deco__p.registro-deco__p--c', planetEl(DECO[2], { size: null, animated: false })));
 
   const el = h('section', { class: ['registro-scene', o.class] }, deco, top, h('div.registro-body', guide, panel));
+  fx.enter(deco, 'fadeIn', { duration: 600 });
+  fx.enter(bubble, 'popIn', { duration: 420, delay: 120 });
 
   return {
     el, panel, lumi, bubble, titleEl, body, footer, top,
@@ -134,10 +136,7 @@ export function AuthScene(ctx, o = {}) {
       if (mood) lumi.setMood(mood, ms);
     },
     setTitle(t, sub) { titleEl.textContent = t ?? ''; subEl.textContent = sub ?? ''; subEl.hidden = !sub; },
-    onShow() {
-      fx.fadeIn(deco, { duration: 600 });
-      fx.popIn(bubble, { duration: 420, delay: 120 });
-    },
+    onShow() { /* la entrada se lanza al montar la vista (arriba); se conserva para quien lo llama */ },
   };
 }
 

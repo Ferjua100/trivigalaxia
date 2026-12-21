@@ -184,6 +184,37 @@ export function animate(el, keyframes, opts = {}) {
   return anim;
 }
 
+/* ---------- entradas de pantalla ----------
+ * Regla: lo que el niño YA está viendo no se vuelve a ocultar para animarlo (se vería dos veces: aparece, parpadea y
+ * aparece). Por eso las entradas (`fx.stagger`, `fx.enter`) se comportan así:
+ *   · nodos que aún no están en la página: esperan a que el router monte la vista y entran desde invisible, en el mismo
+ *     fotograma (flushEntrances);
+ *   · nodos dentro de una vista que ya se ve (p. ej. los datos sustituyen al esqueleto): se quedan visibles y solo se
+ *     asientan con un pequeño desplazamiento;
+ *   · nodos fuera de una vista (diálogos): entran desde invisible.
+ */
+let entrances = [];
+function entrance(els, hidden, settle) {
+  const list = [...els].filter(Boolean);
+  if (!list.length) return Promise.resolve();
+  const isIn = () => list.some((el) => el.isConnected);
+  const run = () => (list.some((el) => el.closest?.('.view')) ? settle(list) : hidden(list));
+  if (isIn()) return run();
+  const job = { list, hidden };
+  entrances.push(job);
+  // si quien llama lo monta él mismo a continuación (una pantalla dentro de otra, un diálogo), no hay que esperar al router
+  queueMicrotask(() => { if (isIn() && entrances.includes(job)) { entrances = entrances.filter((j) => j !== job); run(); } });
+  return Promise.resolve();
+}
+/** Lo llama el router justo al montar una vista: lanza sus entradas pendientes. Devuelve true si había alguna. */
+export function flushEntrances(root) {
+  const jobs = entrances.filter((j) => j.list.some((el) => root.contains(el)));
+  entrances = [];
+  for (const j of jobs) j.hidden(j.list);
+  return jobs.length > 0;
+}
+const hiddenStagger = (o) => (list) => Promise.all(list.map((el, i) => fx.slideUp(el, { delay: (o.delay ?? 0) + i * (o.step ?? 55), ...o, step: undefined })));
+
 /** Atajos habituales. Todos devuelven una promesa que se cumple al terminar. */
 export const fx = {
   popIn: (el, o = {}) => animate(el, [
@@ -207,8 +238,14 @@ export const fx = {
     { transform: 'translateX(6px) rotate(2deg)' }, { transform: 'translateX(-4px)' },
     { transform: 'translateX(2px)' }, { transform: 'translateX(0)' },
   ], { duration: 380, easing: 'out', fill: 'none', ...o }).finished,
-  /** Entrada escalonada de una lista de nodos. */
-  stagger: (els, o = {}) => Promise.all([...els].map((el, i) => fx.slideUp(el, { delay: (o.delay ?? 0) + i * (o.step ?? 55), ...o, step: undefined }))),
+  /** Asienta algo que ya se ve: un pequeño desplazamiento, sin ocultarlo nunca. */
+  settle: (els, o = {}) => Promise.all([...(els?.nodeType ? [els] : els)].filter(Boolean).map((el) => animate(el, [
+    { transform: 'translateY(10px)' }, { transform: 'none' },
+  ], { duration: 260, easing: 'out', fill: 'none', ...o }).finished)),
+  /** Entrada escalonada de una lista de nodos. Llámala al construir la vista (no en onShow): ver «entradas de pantalla». */
+  stagger: (els, o = {}) => entrance(els, hiddenStagger(o), (list) => fx.settle(list)),
+  /** Entrada de UN nodo con otro efecto ('popIn' | 'fadeIn' | 'slideUp'). Si la vista ya se ve, no hace nada. */
+  enter: (el, kind = 'popIn', o = {}) => entrance([el], () => fx[kind](el, o), () => Promise.resolve()),
 };
 
 /** Promesa que se cumple en el siguiente fotograma. */

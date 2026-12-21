@@ -48,7 +48,6 @@ export default async function ruleta(ctx) {
   let spinning = false;
   let raf = 0;
   let pending = null;        // respuesta del giro aún sin aplicar (por si se sale a mitad)
-  let shown = false;
   let spinBtn = null;
 
   const lumi = createMascot({ size: '100%', mood: 'idle' });
@@ -172,7 +171,7 @@ export default async function ruleta(ctx) {
     const talk = h('div.rul-talk', h('div.rul-talk__lumi', lumi.el), bubble);
     paintAction();
     body.replaceChildren(h('div.rul__grid', stage, talk, action, prizes));
-    if (shown) fx.stagger([stage, talk, action, prizes], { step: 70 });
+    fx.stagger([stage, talk, action, prizes], { step: 70 });
   }
 
   function markPrize(index, on = true) {
@@ -279,11 +278,8 @@ export default async function ruleta(ctx) {
   return {
     el,
     async onShow() {
-      shown = true;
       await loaded;
       if (ctx.signal.aborted || !D) return;
-      fx.stagger([...body.querySelectorAll('.rul-stage, .rul-talk, .rul-action, .rul-prizes')], { step: 70 });
-      if (wheel && D.wheel.available && !reducedMotion()) animate(wheelBox, [{ transform: 'rotate(-14deg) scale(.86)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 700, easing: 'spring' });
       spinBtn?.focus({ preventScroll: true });
       session.refresh().catch(() => {});
     },

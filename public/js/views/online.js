@@ -261,5 +261,6 @@ export default async function online(ctx) {
   ctx.interval(() => { if (data && !document.hidden) loadHistory(true); }, 20000);
   ctx.on(document, 'visibilitychange', () => { if (data && !document.hidden) loadHistory(true); });
 
-  return { el: root, onShow() { fx.stagger([hero, quick, priv, klass, join, friendsPanel, historyPanel], { step: 60 }); } };
+  fx.stagger([hero, quick, priv, klass, join, friendsPanel, historyPanel], { step: 60 });
+  return { el: root };
 }

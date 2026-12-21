@@ -11,7 +11,7 @@
 //
 //   const quitar = tooltip(botonEl, 'Elimina dos respuestas');     // al pasar el ratón o enfocar
 
-import { h, uid, toNode, reducedMotion } from '../core/dom.js';
+import { h, uid, toNode, reducedMotion, fx } from '../core/dom.js';
 import { sfx } from '../audio/sfx.js';
 import { iconNode } from './glyphs.js';
 
@@ -68,7 +68,7 @@ export function Tabs(o = {}) {
     for (const [tid, b] of btns) { const on = tid === id; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; }
     const panel = ensurePanel(t);
     for (const [pid, p] of panels) p.hidden = pid !== id;
-    if (!first && user) { panel.classList.remove('anim-slide-up'); void panel.offsetWidth; panel.classList.add('anim-slide-up'); }
+    if (!first && user) { fx.settle(panel); }
     moveThumb(thumb, list, btns.get(id), first);
     if (!first) { const tb = btns.get(id); const dx = tb.offsetLeft - 12 < list.scrollLeft ? tb.offsetLeft - 12 - list.scrollLeft : Math.max(0, tb.offsetLeft + tb.offsetWidth + 12 - list.clientWidth - list.scrollLeft); if (dx) list.scrollBy({ left: dx, behavior: reducedMotion() ? 'auto' : 'smooth' }); }
     if (user) o.onChange?.(id);

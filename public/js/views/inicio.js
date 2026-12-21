@@ -508,6 +508,8 @@ export default async function inicio(ctx) {
   ctx.onCleanup(ctx.store.subscribe('meta', () => { paintNotices(); refreshMessages(); buildModes(); }));
   ctx.onCleanup(ctx.store.subscribe('me', (u) => { if (!u) return; buildStats(); jugar.setLabel('¡JUGAR!', quickConfig() ? QUICK_SUB : 'Elige modo y planetas'); }));
 
+  fx.stagger([hero, ...modes.children, panelDaily, dock, panelMissions].filter((n) => n && !n.hidden), { step: 55 });
+  fx.enter(bubble, 'popIn', { duration: 420, delay: 420 });
   const loaded = loadAll();
   ctx.keys({ j: () => jugar.press() });
 
@@ -546,10 +548,8 @@ export default async function inicio(ctx) {
     el,
     async onShow() {
       shown = true;
-      fx.stagger([hero, ...modes.children, panelDaily, dock, panelMissions].filter((n) => n && !n.hidden), { step: 55 });
       await wait(420, ctx.signal).catch(() => {});
       if (ctx.signal.aborted) return;
-      fx.popIn(bubble, { duration: 420 });
       await loaded.catch(() => {});
       await greet().catch((e) => { if (e?.name !== 'AbortError') console.error('[inicio] día nuevo', e); });
       // aviso de descanso: al llegar y, mientras se está aquí, cada medio minuto

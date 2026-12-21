@@ -69,13 +69,13 @@ export default async function registroCodigo(ctx) {
   ctx.onCleanup(() => window.removeEventListener('beforeunload', antesDeCerrar));
   ctx.keys({ Enter: () => continuar.press() });
 
+  fx.enter(tarjeta.ticket, 'popIn', { duration: 520, delay: 80 });
   return {
     el: escena.el,
     onShow() {
       escena.onShow();
       ctx.sfx.play('achievement');
       ctx.particles.confetti({ count: 70 });
-      fx.popIn(tarjeta.ticket, { duration: 520 });
       ctx.timeout(() => escena.lumi.setMood('happy'), 2600);
     },
   };

@@ -28,7 +28,6 @@ export default async function recompensaDiaria(ctx) {
   ctx.setTitle?.('Recompensa diaria');
 
   let D = null;            // respuesta de GET /api/daily
-  let shown = false;
   let busy = false;        // hay una recogida en marcha
   const lumi = createMascot({ size: '100%', mood: 'wave' });
   ctx.onCleanup(() => lumi.destroy());
@@ -113,11 +112,9 @@ export default async function recompensaDiaria(ctx) {
 
     const grid = h('div.rd__grid', hero, week, info);
     body.replaceChildren(grid);
-    if (shown) {
-      fx.stagger([hero, week, info], { step: 70 });
-      fx.stagger(cards, { step: 45, delay: 120 });
-      if (!reducedMotion()) countUp(num, Math.max(0, r.streak - 5), r.streak, 700);
-    }
+    fx.stagger([hero, week, info], { step: 70 });
+    fx.stagger(cards, { step: 45, delay: 120 });
+    if (!reducedMotion() && r.streak > 1) countUp(num, Math.max(0, r.streak - 5), r.streak, 700);
     lumi.setMood(r.available ? 'point' : 'happy', 2600);
     if (r.available) claimBtn?.focus({ preventScroll: true });
   }
@@ -214,14 +211,8 @@ export default async function recompensaDiaria(ctx) {
   return {
     el,
     async onShow() {
-      shown = true;
       await loaded;
       if (ctx.signal.aborted || !D) return;
-      const hero = body.querySelector('.rd-hero'), week = body.querySelector('.rd-week'), info = body.querySelector('.rd-info');
-      fx.stagger([hero, week, info].filter(Boolean), { step: 70 });
-      fx.stagger([...body.querySelectorAll('.rd-day')], { step: 45, delay: 120 });
-      const num = body.querySelector('.rd-streak__num');
-      if (num && !reducedMotion() && D.loginReward.streak > 1) countUp(num, Math.max(0, D.loginReward.streak - 5), D.loginReward.streak, 700);
       session.refresh().catch(() => {});
     },
   };

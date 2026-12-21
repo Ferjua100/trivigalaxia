@@ -164,11 +164,11 @@ export default async function paqueteEditor(ctx) {
     ctx.setLeaveGuard(() => (!ctx.session.authed || trial ? true : resolveDirty({ leaving: true })));
     ctx.on(window, 'beforeunload', (e) => { if (form?.dirty && ctx.session.authed) { persistNow(); e.preventDefault(); e.returnValue = ''; } });
 
+    fx.stagger([bar.el, ...editor.children], { step: 60 });
     if (shown) enter();
   }
 
   function enter() {
-    fx.stagger([bar.el, ...editor.children], { step: 60 });
     // Archivo CSV elegido en #/paquetes: se abre aquí, ya comprobado (después de mostrarse la vista: al navegar se cierran los diálogos).
     const pending = ctx.store.get('paquetes:importar');
     if (pending?.text) { ctx.store.set('paquetes:importar', null); openImportDialog(ctx, importOptions({ text: pending.text, fileName: pending.fileName, autoCheck: true })); }
@@ -572,7 +572,7 @@ export default async function paqueteEditor(ctx) {
     bar.el.hidden = false; editor.hidden = false;
     if (editId && byId(editId)) { selected = editId; loadSelected(); refresh(); showPane('form'); list.flash(editId); }
     else bar.trialBtn.focus({ preventScroll: true });
-    fx.fadeIn(editor, { duration: 220 });
+    fx.settle(editor);
   }
 
   load().then(() => { if (pack) wasPlayable = !!pack.playable; });

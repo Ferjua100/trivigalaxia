@@ -110,5 +110,6 @@ export default async function privacidad(ctx) {
   const cabecera = ScreenHeader({ title: 'Privacidad', icon: 'escudo', subtitle: 'Explicada en claro, para familias y profesorado.', back: volver });
   const el = h('section.privacidad.view--medium', cabecera, resumen, notaHost, ...secciones);
   ctx.keys({ Escape: volver });
-  return { el, onShow: () => fx.stagger([...resumen.children], { step: 60 }) };
+  fx.stagger([...resumen.children], { step: 60 });
+  return { el };
 }

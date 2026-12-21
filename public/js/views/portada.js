@@ -9,7 +9,7 @@
 //     .portada__scene             Lumi sobre su planeta + bocadillo
 //     .portada__main              logotipo · lema · chips · botones · enlaces
 
-import { h, useCss, fx, wait } from '../core/dom.js';
+import { h, useCss, fx } from '../core/dom.js';
 import { Button, PlayButton, IconButton, LinkButton, SpeechBubble, Chip, tooltip } from '../ui/index.js';
 import { createMascot, planetEl, rocketEl, ufoEl, logoEl } from '../art/index.js';
 import { safeReturnPath } from './registro/escena.js';
@@ -94,13 +94,8 @@ export default async function portada(ctx) {
   // la sesión caducó y veníamos de otra pantalla: una pista amable
   if (volver) bocadillo.setText('¡Hola otra vez! Entra con tu cuenta y seguimos donde lo dejaste.');
 
-  return {
-    el,
-    async onShow() {
-      fx.fadeIn(cielo, { duration: 700 });
-      fx.stagger([lema, chips, crear, entrar, sala, pie], { step: 70 });
-      await wait(350, ctx.signal).catch(() => {});
-      fx.popIn(bocadillo, { duration: 420 });
-    },
-  };
+  fx.enter(cielo, 'fadeIn', { duration: 700 });
+  fx.stagger([lema, chips, crear, entrar, sala, pie], { step: 70 });
+  fx.enter(bocadillo, 'popIn', { duration: 420, delay: 350 });
+  return { el };
 }

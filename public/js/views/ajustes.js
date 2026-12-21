@@ -272,5 +272,6 @@ export default async function ajustes(ctx) {
   ctx.onCleanup(off);
   ctx.keys({ Escape: () => ctx.back(session.authed ? '/inicio' : '/') });
 
-  return { el, onShow: () => fx.stagger([pSonido, pAcces, pCuenta, pJuego].filter(Boolean), { step: 70 }) };
+  fx.stagger([pSonido, pAcces, pCuenta, pJuego], { step: 70 });
+  return { el };
 }

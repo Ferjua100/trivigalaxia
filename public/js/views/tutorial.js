@@ -397,8 +397,8 @@ export default async function tutorial(ctx) {
     Escape: () => salir(),
   });
 
+  vista(0).enter?.();
   return {
     el: escena.el,
-    onShow() { escena.onShow(); vista(0).enter?.(); },
   };
 }

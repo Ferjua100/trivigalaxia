@@ -7,7 +7,7 @@
 // cuenta atrás en la barra). Cuando el servidor empareja (`queue` matched) salta a #/sala/:code.
 // «Cancelar» (o salir de la pantalla) saca de la cola. Respeta el control parental y la reconexión.
 
-import { h, mount, useCss, animate, fx, fmtTime } from '/js/core/dom.js';
+import { h, mount, useCss, fx, fmtTime } from '/js/core/dom.js';
 import { Button, IconButton, ProgressBar, toast } from '/js/ui/index.js';
 import { createMascot, planetEl, icon } from '/js/art/index.js';
 import { roomClient as rc } from '/js/online/room-client.js';
@@ -210,5 +210,6 @@ export default async function cola(ctx) {
   });
 
   join();
-  return { el: root, onShow() { animate(radar, [{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 500, easing: 'spring', fill: 'none' }); } };
+  fx.enter(radar, 'popIn', { duration: 500, fill: 'backwards' });
+  return { el: root };
 }

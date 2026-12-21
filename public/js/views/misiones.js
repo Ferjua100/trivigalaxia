@@ -129,7 +129,7 @@ export default async function misiones(ctx) {
           { id: 'daily', label: 'Diarias', icon: 'calendario', badge: badges.daily, content: hosts.daily },
           { id: 'weekly', label: 'Semanales', icon: 'trofeo', badge: badges.weekly, content: hosts.weekly },
         ],
-        onChange: (id) => { try { sessionStorage.setItem(TAB_KEY, id); } catch { /* */ } if (shown) fx.stagger([...hosts[id].querySelectorAll('.mission, .mis-bonus')], { step: 50 }); },
+        onChange: (id) => { try { sessionStorage.setItem(TAB_KEY, id); } catch { /* */ } },
       });
       const how = h('aside.mis-how', { aria: { label: 'Cómo funcionan las misiones' } },
         h('h2.mis-how__title', '¿Cómo funcionan?'),
@@ -212,7 +212,12 @@ export default async function misiones(ctx) {
   async function load() {
     try {
       M = await api.get('/missions', { signal: ctx.signal });
+      const first = !tabs;
       paint();
+      if (first) {
+        fx.stagger([body.querySelector('.mis-tabs .tabs__list'), ...hosts[tabs.value].children, ...body.querySelectorAll('.mis-lumi, .mis-how')], { step: 55 });
+        fx.enter(bubble, 'popIn', { duration: 420, delay: 380 });
+      }
     } catch (e) {
       if (e?.name === 'AbortError') return;
       tabs = null;
@@ -229,8 +234,6 @@ export default async function misiones(ctx) {
       shown = true;
       await loaded;
       if (ctx.signal.aborted || !M || !tabs) return;
-      fx.stagger([body.querySelector('.mis-tabs .tabs__list'), ...hosts[tabs.value].children, ...body.querySelectorAll('.mis-lumi, .mis-how')].filter(Boolean), { step: 55 });
-      fx.popIn(bubble, { duration: 420 });
       session.refresh().catch(() => {});
     },
   };

@@ -405,10 +405,11 @@ export function GameScreen(env) {
     lastPhase = phase;
   }
   if (rc.snapshot) update(rc.snapshot);
+  fx.stagger([head, card, side, controls], { step: 60 });
 
   return {
     el, update,
-    onShow() { if (!reducedMotion()) fx.stagger([head, card, side, controls], { step: 60 }); },
+    onShow() {},
     onAnswered(msg) {
       const room = rc.room;
       if (!room || room.phase !== 'question' || room.round?.index !== msg.index) return;

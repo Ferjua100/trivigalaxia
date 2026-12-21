@@ -112,6 +112,6 @@ export function Placeholder(o = {}) {
 export function SpeechBubble(o = {}) {
   if (typeof o === 'string') o = { text: o };
   const el = h('div', { class: ['bubble', `bubble--${o.tail ?? 'left'}`, o.class], role: 'status' }, toNode(o.text ?? ''));
-  el.setText = (t) => { el.replaceChildren(toNode(t)); el.classList.remove('anim-pop-in'); void el.offsetWidth; el.classList.add('anim-pop-in'); return el; };
+  el.setText = (t) => { if (typeof t === 'string' && t === el.textContent) return el; /* misma frase: no la repite */ el.replaceChildren(toNode(t)); el.classList.remove('anim-pop-in'); void el.offsetWidth; el.classList.add('anim-pop-in'); return el; };
   return el;
 }

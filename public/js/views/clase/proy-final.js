@@ -119,6 +119,7 @@ export function FinalScreen(env) {
     }
   }
 
+  fx.stagger([head, podiumPanel, sumPanel, foot], { step: 90 });
   return {
     el,
     update(s) {
@@ -126,7 +127,6 @@ export function FinalScreen(env) {
       if (!s) { closed = true; againBtn.hidden = true; endBtn.hidden = true; status.textContent = 'La clase se ha cerrado. El informe queda guardado.'; return; }
     },
     onShow() {
-      fx.stagger([head, podiumPanel, sumPanel, foot], { step: 90 });
       celebrate();
       loadReport();
       if (closed) againBtn.hidden = true;

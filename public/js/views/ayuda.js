@@ -5,7 +5,7 @@
 // y un apartado para familias y profesorado (control parental, modo clase, paquetes propios, instalar como aplicación).
 // Los números salen de shared/constants.js para que la ayuda no se quede vieja si cambian las reglas.
 
-import { h, useCss, fx, animate } from '../core/dom.js';
+import { h, useCss, fx } from '../core/dom.js';
 import { SOLO_MODES, ONLINE_MODES, ADVENTURE, POWERUPS, POWERUP_LIMITS, ECONOMY, SCORING, ROOM, QUICK_PHRASES, DAILY_LOGIN_REWARDS } from '/shared/constants.js';
 import { ScreenHeader, Panel, Button, Chip, DifficultyChip } from '../ui/index.js';
 import { icon, coinEl, gemEl, chestEl, lumiEl } from '../art/index.js';
@@ -207,7 +207,7 @@ export default async function ayuda(ctx) {
     cuerpo.replaceChildren(cache.get(s.id));
     if (sonido) {
       ctx.sfx.play('select');
-      animate(cuerpo, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'out', fill: 'none' });
+      fx.settle(cuerpo);
       tabs[SECCIONES.indexOf(s)].scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
       if (window.matchMedia('(max-width: 63.99rem)').matches) window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -228,10 +228,10 @@ export default async function ayuda(ctx) {
   elegir(inicial);
   ctx.keys({ Escape: () => ctx.back(conSesion ? '/inicio' : '/') });
 
+  fx.stagger(tabs, { step: 35 });
   return {
     el,
     onShow() {
-      fx.stagger(tabs, { step: 35 });
       tabs.find((t) => t.tabIndex === 0)?.scrollIntoView({ block: 'nearest', inline: 'center' });
     },
   };

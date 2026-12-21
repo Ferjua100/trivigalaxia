@@ -277,10 +277,8 @@ export function PanelView(ctx) {
   // si la clase se abre o se cierra desde otra pestaña, el aviso se entera
   ctx.onCleanup(rc.on('session', (s) => paintOpen(s.room)));
 
-  return {
-    el,
-    onShow() { fx.stagger([header, tabs, how], { step: 70 }); },
-  };
+  fx.stagger([header, tabs, how], { step: 70 });
+  return { el };
 }
 
 /* ==================================================================== */
@@ -400,5 +398,6 @@ export function TeacherGate(ctx) {
     mount(reportsHost, Panel({ pad: 'sm', title: 'Tus informes de clases anteriores', icon: 'ranking', class: 'clase-gate__reps' }, reps.el));
     reps.load();
   }).catch(() => {});
-  return { el, onShow() { fx.stagger([header, card], { step: 70 }); } };
+  fx.stagger([header, card], { step: 70 });
+  return { el };
 }

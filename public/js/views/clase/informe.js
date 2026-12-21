@@ -215,5 +215,6 @@ export function ReportView(ctx) {
 
   load();
   ctx.keys({ Escape: () => ctx.back('/clase?tab=informes') });
-  return { el, onShow() { fx.stagger([header], { step: 60 }); } };
+  fx.stagger([header], { step: 60 });
+  return { el };
 }

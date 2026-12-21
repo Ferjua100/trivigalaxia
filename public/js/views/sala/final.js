@@ -253,6 +253,7 @@ export function FinalScreen(env) {
     if (!destroyed) await maybeBreak();
   }
 
+  fx.stagger([head, rankPanel, ...side.children, review, foot], { step: 70 });
   return {
     el,
     update(s) {
@@ -262,7 +263,6 @@ export function FinalScreen(env) {
       paintActions(s);
     },
     onShow() {
-      fx.stagger([head, rankPanel, ...side.children, review, foot].filter(Boolean), { step: 70 });
       celebrate();
     },
     onEmote(msg) {

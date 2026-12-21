@@ -189,7 +189,7 @@ export default async function view(ctx) {
       // se recargan al volver: lo que cambia sin tocar nada (actividad, servidor) si pasó un rato; los ajustes, siempre (vienen de caché)
       const stale = Date.now() - (pane.loadedAt ?? 0) > 60_000;
       if (isNew || stale || s.id === 'online' || s.id === 'tiempo') { pane.loadedAt = Date.now(); pane.sec.load?.(); }
-      fx.fadeIn(pane, { duration: 220 });
+      fx.settle(pane);
       const t = tabs.find((x) => x.dataset.id === s.id);
       t?.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
       if (focus && window.matchMedia('(max-width: 63.99rem)').matches) content.scrollIntoView({ block: 'start', behavior: 'smooth' });

@@ -89,7 +89,7 @@ export default async function paquetes(ctx) {
     if (!packs.length) main.replaceChildren(emptyStage());
     else main.replaceChildren(h('div.pq-cards', { role: 'list', aria: { label: 'Tus paquetes' } }, packs.map(card)));
     paintSide();
-    if (shown) animateIn();
+    animateIn();
   }
 
   function animateIn() {
@@ -395,6 +395,6 @@ export default async function paquetes(ctx) {
 
   return {
     el,
-    onShow() { shown = true; if (D) animateIn(); },
+    onShow() { shown = true; },
   };
 }

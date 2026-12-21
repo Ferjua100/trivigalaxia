@@ -195,8 +195,6 @@ export default async function view(ctx) {
 
   ctx.keys({ Escape: () => ctx.back('/inicio') });
 
-  return {
-    el,
-    onShow() { fx.stagger([...grid.children], { step: 55 }); },
-  };
+  fx.stagger([...grid.children], { step: 55 });
+  return { el };
 }

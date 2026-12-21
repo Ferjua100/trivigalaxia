@@ -87,7 +87,7 @@ export function EntryCard(ctx, o = {}) {
   function show(...nodes) {
     cleanup();
     body.replaceChildren(...nodes);
-    fx.slideUp(body, { duration: 300 });
+    fx.stagger([body], { duration: 300 });
     queueMicrotask(() => el.focusFirst());
   }
   el.focusFirst = () => {
@@ -108,7 +108,7 @@ export function EntryCard(ctx, o = {}) {
   /* ---------------- entrar con la contraseña ---------------- */
   function unlock(note) {
     const field = AdultPasswordField({ hint: note ?? 'La misma para todas las cuentas de este juego.', onEnter: () => enterBtn.press() });
-    field.input.setAttribute('data-first', '');
+    field.input.setAttribute('data-first', ''); field.input.setAttribute('data-autofocus', '');
     const enterBtn = Button({
       label: 'Entrar', icon: 'check', size: 'lg', block: true,
       onClick: async () => {

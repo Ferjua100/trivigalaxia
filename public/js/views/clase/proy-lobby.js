@@ -175,10 +175,12 @@ export function LobbyScreen(env) {
     first = false;
   }
   if (rc.snapshot) update(rc.snapshot);
+  fx.stagger([join, room, foot], { step: 80 });
+  fx.enter(bubble, 'popIn', { duration: 380, delay: 500 });
 
   return {
     el, update,
-    onShow() { fx.stagger([join, room, foot], { step: 80 }); setTimeout(() => !destroyed && fx.popIn(bubble, { duration: 380 }), 500); },
+    onShow() {},
     primary() { startBtn.press(); },
     destroy() { destroyed = true; clearInterval(tipTimer); lumi.destroy(); },
   };

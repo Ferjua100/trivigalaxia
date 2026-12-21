@@ -70,7 +70,7 @@ router.configure({
 router.setTransition('hyperspace', async ({ outEl, swap }) => {
   sfx.play('hyperspace');
   const hs = hyperspace({ duration: 900 });
-  outEl?.animate?.([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.12)' }], { duration: 380, easing: 'cubic-bezier(.5,0,.9,.4)', fill: 'forwards' });
+  outEl?.animate?.([{ opacity: 0, transform: 'scale(1.12)' }], { duration: 380, easing: 'cubic-bezier(.5,0,.9,.4)', fill: 'forwards' });
   await hs.peak;
   const inEl = swap();
   inEl.animate?.([{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.2,.9,.3,1.15)', fill: 'backwards' });

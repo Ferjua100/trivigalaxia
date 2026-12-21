@@ -148,7 +148,7 @@ export default async function view(ctx) {
   function pintar(shop) { /* ... lista.replaceChildren(...) ... */ }
 
   ctx.keys({ Escape: () => ctx.back('/inicio') });
-  return { el, onShow() { /* animaciones de entrada, tts... */ }, destroy() { /* limpieza extra */ } };
+  return { el, onShow() { /* foco, tts... (las animaciones de entrada, NO: ver §10.4) */ }, destroy() { /* limpieza extra */ } };
 }
 ```
 
@@ -156,7 +156,8 @@ export default async function view(ctx) {
 
 - El módulo exporta **por defecto** una función `view(ctx)` (puede ser `async`). También se acepta `export function view`.
 - Devuelve **un `Node`** o **`{ el: Node, destroy?(), onShow?() }`**.
-  - `onShow()` se llama cuando termina la transición de entrada.
+  - `onShow()` se llama cuando termina la transición de entrada: foco, voz, abrir un diálogo. **Nunca** animaciones de entrada
+    (la pantalla ya se ve y se vería dos veces); esas se lanzan al construir la vista, ver §10.4.
   - Al salir, en este orden: se aborta `ctx.signal` → se ejecutan los `ctx.onCleanup` (y se quitan los
     `ctx.on`, `ctx.keys`, `ctx.timeout`, `ctx.interval`) → `destroy()` → el nodo sale del DOM.
 - El router añade al nodo raíz la clase `.view` (columna centrada con márgenes) y `data-route="<nombre>"`.
@@ -1279,7 +1280,11 @@ Dos maquetas completas marcan el nivel y la estructura. **Ábrelas y léelas** (
 
 ### 10.4 Movimiento con intención
 
-- Entrada de pantalla: `fx.stagger([...bloques], { step: 60 })` en `onShow` (o clase `.stagger` en el contenedor).
+- **Lo que el niño ya está viendo no se vuelve a ocultar para animarlo** (se ve como un parpadeo: aparece, desaparece, aparece).
+- Entrada de pantalla: `fx.stagger([...bloques], { step: 60 })` **al construir la vista** (o al pintar los datos), nunca en `onShow`.
+  Si la vista aún no está montada, el router la lanza en el mismo fotograma en que la monta (`flushEntrances`); si ya se ve (los
+  datos sustituyen al esqueleto), los bloques se quedan visibles y solo se asientan (`fx.settle`). Para un nodo suelto con otro
+  efecto: `fx.enter(nodo, 'popIn' | 'fadeIn' | 'slideUp', opts)`. Al cambiar de pestaña dentro de una vista: `fx.settle(panel)`.
 - Todo lo pulsable responde **al instante** (hundirse en ≤ 80 ms) y vuelve con rebote (`--e-spring`); los componentes ya lo hacen.
 - Premios: anticipación → explosión → asentamiento (`showVerdict`, `showRewards`, `Stars.reveal`, `Currency.collect`).
   Nunca cambies un número «en seco»: `countUp`, `Currency.setValue`, `ScoreCounter.add`.

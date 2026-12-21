@@ -383,10 +383,11 @@ function PrivateLobby(env) {
     first = false;
   }
   if (snap) update(snap);
+  fx.stagger([top, hero, playersPanel, configPanel, foot], { step: 60 });
 
   return {
     el, update,
-    onShow() { fx.stagger([top, hero, playersPanel, configPanel, foot], { step: 60 }); },
+    onShow() {},
     onEmote(msg) {
       const s = seats.get(msg.playerId);
       const p = rc.room?.players.find((x) => x.id === msg.playerId);
@@ -450,10 +451,11 @@ function ClassLobby(env) {
     said = true;
   }
   if (rc.snapshot) update(rc.snapshot);
+  fx.stagger([top, stage, el.querySelector('.sala-class__panel')], { step: 70 });
 
   return {
     el, update,
-    onShow() { fx.stagger([top, stage, el.querySelector('.sala-class__panel')], { step: 70 }); },
+    onShow() {},
     onEmote(msg) {
       const node = msg.playerId === rc.you?.id ? meBox : shown.get(msg.playerId)?.firstChild;
       floatEmote(node, msg, rc.room?.players.find((x) => x.id === msg.playerId)?.name);

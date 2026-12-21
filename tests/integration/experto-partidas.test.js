@@ -102,6 +102,30 @@ test('Contrarreloj y Supervivencia en Experto; la Supervivencia sube hasta Exper
   assert.deepEqual(levels, [3, 3, 3, 3, 3, 4, 4]);
 });
 
+test('De 1.º a 4.º ni la Automática ni la Supervivencia suben a Experto, pero sí se puede elegir', async (t) => {
+  const { client } = await setup(t, { grade: 4 });
+  const play = async (mode, difficulty, n) => {
+    const { question } = await startGame(client, { mode, packIds: ['alfa', 'beta'], difficulty });
+    const ds = [question.d];
+    const changes = [];
+    let q = question;
+    for (let i = 0; i < n; i++) {
+      const body = await ok(sendAnswer(client, q, true, { advance: true }));
+      changes.push(body.result.difficultyChange);
+      q = body.question;
+      ds.push(q.d);
+    }
+    await ok(client.post('/api/games/current/finish'));
+    return { ds, changes };
+  };
+  const auto = await play('timeattack', 'auto', 12);
+  assert.deepEqual(auto.ds, [2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]);
+  assert.equal(auto.changes.filter((c) => c === 1).length, 1, 'solo se anuncia la subida a Difícil');
+  assert.equal(Math.max(...(await play('survival', 'auto', 16)).ds), 3);
+  assert.equal(Math.max(...(await play('survival', 1, 16)).ds), 3);
+  assert.deepEqual([...new Set((await play('survival', 4, 6)).ds)], [4], 'elegido a mano, sí');
+});
+
 test('Campaña en Experto: niveles normales de d = 4; el jefe solo entra en Experto si se eligió Experto', async (t) => {
   const { srv, client, id } = await setup(t, { grade: 6 });
   const level = await startGame(client, { mode: 'adventure', packId: 'alfa', level: 1, difficulty: 4 });

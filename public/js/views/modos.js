@@ -13,7 +13,7 @@ import { h, useCss, fx, fmtNumber, fmtOrdinal } from '/js/core/dom.js';
 import { ScreenHeader, ModeCard, Panel, Button, LinkButton, SpeechBubble, confirmDialog, toast, artIcon } from '/js/ui/index.js';
 import { createMascot, icon } from '/js/art/index.js';
 import { resumeGame } from '/js/core/launch.js';
-import { SOLO_MODES } from '/shared/constants.js';
+import { MAX_DIFFICULTY, SOLO_MODES, autoMaxDifficulty } from '/shared/constants.js';
 import { MODES, modeArt, recordLine, planetArt, softGet, pl } from '/js/views/modos/comun.js';
 
 export default async function view(ctx) {
@@ -160,7 +160,7 @@ export default async function view(ctx) {
     // Experto (dificultad 4): se lo sugiere a quien ya juega en Difícil o, con la Automática, ya está en 5.º-6.º
     const prefDiff = ctx.session.me?.settings?.difficulty;
     if (prefDiff === 3) tips.push({ text: '¿Difícil se te queda corto? Prueba el nivel Experto: preguntas para retarse, ¡más allá de 6.º!', mood: 'think' });
-    else if (prefDiff === 'auto' && (ctx.session.me?.grade ?? 0) >= 5) tips.push({ text: 'Con la dificultad Automática, si aciertas muchas seguidas llegarás al nivel Experto. ¿Lo consigues?', mood: 'think' });
+    else if (prefDiff === 'auto' && autoMaxDifficulty(ctx.session.me?.grade ?? 0) === MAX_DIFFICULTY) tips.push({ text: 'Con la dificultad Automática, si aciertas muchas seguidas llegarás al nivel Experto. ¿Lo consigues?', mood: 'think' });
     if ((ov.coinsLeftToday ?? 1) <= 0) tips.push({ text: 'Hoy ya has ganado todas las monedas de las partidas. ¡Mañana más!', mood: 'happy' });
     tips.push({ text: `¿A qué jugamos hoy, ${ctx.session.me?.username ?? 'astronauta'}?`, mood: 'wave' });
     tipI = -1; nextTip();

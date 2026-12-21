@@ -54,7 +54,7 @@ export default async function ayuda(ctx) {
       titulo('La dificultad'),
       h('div.ayuda-chips', DifficultyChip(1), h('span', '1.º y 2.º'), DifficultyChip(2), h('span', '3.º y 4.º'), DifficultyChip(3), h('span', '5.º y 6.º'), DifficultyChip(4), h('span', 'para retarse')),
       p('¿Te sabes todo lo de primaria? Prueba ', b('Experto'), ': preguntas de pensar que van más allá de 6.º, con más tiempo para darle vueltas y más puntos por acierto.'),
-      p('También hay dificultad ', b('automática'), ': empieza con el nivel de tu curso y se adapta según vas acertando (si aciertas mucho, ¡llega hasta Experto!). Puedes cambiarla en Ajustes.'),
+      p('También hay dificultad ', b('automática'), ': empieza con el nivel de tu curso y se adapta según vas acertando (en 5.º y 6.º, si aciertas mucho, ¡llega hasta Experto!). Puedes cambiarla en Ajustes.'),
       aviso('corazon', b('Fallar no pasa nada.'), ' Las preguntas que fallas se guardan en ', b('Repaso'), ' para que las vuelvas a intentar.'),
       h('div.ayuda-actions', conSesion
         ? enlace('Ver el tutorial', '/tutorial', 'jugar', 'primary', { volver: 'ayuda' })

@@ -23,11 +23,15 @@ export const DIFFICULTY_IDS = Object.freeze(Object.values(DIFFICULTIES).map((d) 
 export const MAX_DIFFICULTY = DIFFICULTY_IDS[DIFFICULTY_IDS.length - 1];
 /** La dificultad más alta a la que se llega por el curso (Experto nunca se asigna por curso). */
 export const MAX_GRADE_DIFFICULTY = 3;
-export const DIFFICULTY_AUTO = 'auto'; // empieza en la del curso del jugador y se adapta (de 1 a MAX_DIFFICULTY)
+export const DIFFICULTY_AUTO = 'auto'; // empieza en la del curso del jugador y se adapta (de 1 a autoMaxDifficulty(curso))
 export const GRADES = [1, 2, 3, 4, 5, 6]; // curso de primaria
 export const gradeToDifficulty = (grade) => (grade <= 2 ? 1 : grade <= 4 ? 2 : 3);
+/** Primer curso en el que el juego puede subir solo hasta Experto (decisión del dueño: 5.º y 6.º). */
+export const EXPERT_AUTO_MIN_GRADE = 5;
+/** Tope al que la dificultad sube sola (Automática y Supervivencia) según el curso. Elegir Experto a mano no tiene tope. */
+export const autoMaxDifficulty = (grade) => (grade >= EXPERT_AUTO_MIN_GRADE ? MAX_DIFFICULTY : MAX_GRADE_DIFFICULTY);
 
-// Adaptativa: sube tras 3 aciertos seguidos (hasta Experto), baja tras 2 fallos seguidos.
+// Adaptativa: sube tras 3 aciertos seguidos (hasta autoMaxDifficulty: Experto solo en 5.º-6.º), baja tras 2 fallos seguidos.
 export const ADAPTIVE = { upAfterCorrect: 3, downAfterWrong: 2 };
 
 // ---------- Puntuación ----------

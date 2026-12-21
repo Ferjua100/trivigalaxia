@@ -10,7 +10,7 @@ import { randomBytes } from 'node:crypto';
 import { DIFFICULTIES, DIFFICULTY_AUTO, pointsForAnswer } from '../../shared/constants.js';
 import { errors } from '../lib/errors.js';
 import { createRng } from '../lib/rng.js';
-import { adaptiveStep, createAdaptive, startingDifficulty, survivalDifficulty } from './adaptive.js';
+import { adaptiveStep, createAdaptive, maxDifficulty, startingDifficulty, survivalDifficulty } from './adaptive.js';
 import { MODE_RULES, PHASES, SOLO_RULES } from './solo/rules.js';
 
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
@@ -24,6 +24,7 @@ const clamp01 = (x) => Math.max(0, Math.min(1, x));
  * @property {string[]} packIds
  * @property {1|2|3|4|'auto'} difficulty     la pedida
  * @property {number} baseDifficulty         la numérica de partida
+ * @property {number} [maxLevel]             tope al subir sola la dificultad (falta en partidas guardadas antiguas: sin tope)
  * @property {number} level                  dificultad de la próxima pregunta
  * @property {{ correctRun: number, wrongRun: number }|null} adaptive
  * @property {number[]|null} difficultyPlan  dificultad fijada por pregunta (jefe)
@@ -74,6 +75,7 @@ export function createSoloEngine(ctx) {
       difficulty: setup.difficulty,
       baseDifficulty: base,
       level: base,
+      maxLevel: maxDifficulty(setup.difficulty, setup.grade), // tope al subir sola: Experto solo en 5.º-6.º
       adaptive: adaptive ? createAdaptive() : null,
       difficultyPlan: setup.difficultyPlan ?? null,
       plan: plan ? [...plan] : null,
@@ -107,7 +109,7 @@ export function createSoloEngine(ctx) {
   }
 
   const pickOne = (state, difficulty) => questions.pickQuestions({
-    userId: state.userId, packIds: state.packIds, difficulty, count: 1, excludeIds: state.usedIds, fill: true,
+    userId: state.userId, packIds: state.packIds, difficulty, count: 1, excludeIds: state.usedIds, fill: true, fillMax: state.maxLevel,
   })[0] ?? null;
 
   /** Siguiente pregunta interna según el plan o al azar (evitando las ya usadas), o null si no hay. */
@@ -204,13 +206,13 @@ export function createSoloEngine(ctx) {
 
   function advanceDifficulty(state, correct) {
     if (state.adaptive) {
-      const step = adaptiveStep(state.level, state.adaptive, correct);
+      const step = adaptiveStep(state.level, state.adaptive, correct, state.maxLevel);
       state.level = step.level;
       state.adaptive = step.adaptive;
       return step.change;
     }
     if (state.mode === 'survival') {
-      const next = survivalDifficulty(state.baseDifficulty, state.correct);
+      const next = survivalDifficulty(state.baseDifficulty, state.correct, state.maxLevel);
       const change = Math.sign(next - state.level);
       state.level = next;
       return change;

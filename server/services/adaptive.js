@@ -1,16 +1,24 @@
 // Dificultad de las partidas individuales: adaptativa ('auto'), curva de supervivencia y rampa del
 // jefe. Funciones puras (sin estado ni base de datos); las usa el motor (soloEngine.js).
 // No es un servicio: no exporta fábrica por defecto.
-import { ADAPTIVE, DIFFICULTY_AUTO, MAX_DIFFICULTY, MAX_GRADE_DIFFICULTY, gradeToDifficulty } from '../../shared/constants.js';
+import { ADAPTIVE, DIFFICULTY_AUTO, MAX_DIFFICULTY, MAX_GRADE_DIFFICULTY, autoMaxDifficulty, gradeToDifficulty } from '../../shared/constants.js';
 import { SOLO_RULES } from './solo/rules.js';
 
 const MIN = 1;
-const MAX = MAX_DIFFICULTY; // 4 = Experto: la Automática y la Supervivencia pueden llegar hasta él
-const clamp = (d) => Math.max(MIN, Math.min(MAX, d));
+const MAX = MAX_DIFFICULTY; // 4 = Experto
+const clamp = (d, max = MAX) => Math.max(MIN, Math.min(max, d));
 
 /** Dificultad numérica con la que empieza una partida: la elegida, o la del curso si es 'auto' (nunca Experto). */
 export function startingDifficulty(difficulty, grade) {
   return difficulty === DIFFICULTY_AUTO ? gradeToDifficulty(grade) : difficulty;
+}
+
+/**
+ * Tope al que puede subir sola la dificultad de una partida (Automática y Supervivencia): Experto solo en
+ * 5.º-6.º; en cursos menores, Difícil. Quien elige Experto a mano se queda en Experto, sea cual sea su curso.
+ */
+export function maxDifficulty(difficulty, grade) {
+  return Math.max(startingDifficulty(difficulty, grade), autoMaxDifficulty(grade));
 }
 
 /** Estado inicial de la adaptativa: aciertos y fallos seguidos desde el último cambio. */
@@ -22,13 +30,14 @@ export const createAdaptive = () => ({ correctRun: 0, wrongRun: 0 });
  * @param {number} level  dificultad actual (1-4)
  * @param {{ correctRun: number, wrongRun: number }} adaptive
  * @param {boolean} correct
+ * @param {number} [max]  tope de la partida (maxDifficulty)
  * @returns {{ level: number, adaptive: { correctRun: number, wrongRun: number }, change: -1|0|1 }}
  */
-export function adaptiveStep(level, adaptive, correct) {
+export function adaptiveStep(level, adaptive, correct, max = MAX) {
   const correctRun = correct ? adaptive.correctRun + 1 : 0;
   const wrongRun = correct ? 0 : adaptive.wrongRun + 1;
   if (correctRun >= ADAPTIVE.upAfterCorrect) {
-    const next = clamp(level + 1);
+    const next = clamp(level + 1, max);
     return { level: next, adaptive: createAdaptive(), change: next > level ? 1 : 0 };
   }
   if (wrongRun >= ADAPTIVE.downAfterWrong) {
@@ -38,9 +47,9 @@ export function adaptiveStep(level, adaptive, correct) {
   return { level, adaptive: { correctRun, wrongRun }, change: 0 };
 }
 
-/** Supervivencia: la dificultad sube un escalón cada `survivalStepEvery` aciertos (hasta Experto). */
-export function survivalDifficulty(base, correct) {
-  return clamp(base + Math.floor(correct / SOLO_RULES.survivalStepEvery));
+/** Supervivencia: la dificultad sube un escalón cada `survivalStepEvery` aciertos, hasta el tope de la partida (maxDifficulty). */
+export function survivalDifficulty(base, correct, max = MAX) {
+  return clamp(base + Math.floor(correct / SOLO_RULES.survivalStepEvery), max);
 }
 
 /**

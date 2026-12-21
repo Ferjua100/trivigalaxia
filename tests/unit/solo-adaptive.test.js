@@ -2,14 +2,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ADAPTIVE } from '../../shared/constants.js';
-import { adaptiveStep, bossDifficulties, createAdaptive, startingDifficulty, survivalDifficulty } from '../../server/services/adaptive.js';
+import { adaptiveStep, bossDifficulties, createAdaptive, maxDifficulty, startingDifficulty, survivalDifficulty } from '../../server/services/adaptive.js';
 
 /** Aplica una serie de respuestas (true = acierto) y devuelve el nivel final y los cambios. */
-function run(level, answers) {
+function run(level, answers, max) {
   let adaptive = createAdaptive();
   const changes = [];
   for (const correct of answers) {
-    const step = adaptiveStep(level, adaptive, correct);
+    const step = adaptiveStep(level, adaptive, correct, max);
     ({ level, adaptive } = step);
     changes.push(step.change);
   }
@@ -58,6 +58,17 @@ test('supervivencia: un escalón más cada 5 aciertos, con tope en 4 (Experto)',
   assert.deepEqual([0, 5, 10, 15].map((correct) => survivalDifficulty(2, correct)), [2, 3, 4, 4]);
   assert.equal(survivalDifficulty(3, 0), 3);
   assert.equal(survivalDifficulty(4, 0), 4);
+});
+
+test('tope por curso: solo 5.º y 6.º suben solos a Experto; elegirlo a mano vale para todos', () => {
+  const grades = [1, 2, 3, 4, 5, 6];
+  assert.deepEqual(grades.map((g) => maxDifficulty('auto', g)), [3, 3, 3, 3, 4, 4]);
+  assert.deepEqual(grades.map((g) => maxDifficulty(1, g)), [3, 3, 3, 3, 4, 4]);
+  assert.deepEqual(grades.map((g) => maxDifficulty(4, g)), [4, 4, 4, 4, 4, 4]);
+  const capped = run(3, Array(6).fill(true), 3);
+  assert.equal(capped.level, 3);
+  assert.deepEqual(capped.changes, [0, 0, 0, 0, 0, 0], 'en el tope no se anuncia ninguna subida');
+  assert.deepEqual([0, 5, 10, 15, 50].map((c) => survivalDifficulty(1, c, 3)), [1, 2, 3, 3, 3]);
 });
 
 test('jefe: dificultad creciente en tres tramos alrededor de la base', () => {

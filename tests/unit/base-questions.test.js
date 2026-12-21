@@ -34,6 +34,8 @@ test('pickQuestions: si no hay suficientes devuelve menos, o completa con otras 
   assert.ok(filled.slice(100).every((q) => q.d === 2), 'primero la dificultad más cercana');
   const fromExpert = questions.pickQuestions({ packIds: ['alfa'], difficulty: 4, count: 110, fill: true });
   assert.ok(fromExpert.slice(0, 100).every((q) => q.d === 4) && fromExpert.slice(100).every((q) => q.d === 3), 'desde Experto, primero Difícil');
+  const capped = questions.pickQuestions({ packIds: ['alfa'], difficulty: 3, count: 400, fill: true, fillMax: 3 });
+  assert.ok(capped.length === 300 && capped.every((q) => q.d <= 3), 'con tope, al completar no se cuela Experto');
 });
 
 test('pickQuestions: errores de uso', async (t) => {

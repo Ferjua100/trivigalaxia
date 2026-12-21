@@ -112,10 +112,11 @@ export default function createQuestionsService(ctx) {
    * @param {string[]} [opts.excludeIds]    ids que no deben salir (las ya usadas en esta partida)
    * @param {boolean} [opts.avoidSeen=true] false para ignorar el historial de vistas
    * @param {boolean} [opts.fill=false]     completar con otras dificultades si faltan
+   * @param {number} [opts.fillMax]         tope de dificultad al completar (p. ej. 3 para no colar Experto)
    * @param {'multiple'|'truefalse'} [opts.type] solo preguntas de ese tipo
    * @returns {import('./packs.js').Question[]} preguntas internas (¡con respuesta!)
    */
-  function pickQuestions({ userId = null, packIds, difficulty, count, seed, excludeIds = [], avoidSeen = true, fill = false, type }) {
+  function pickQuestions({ userId = null, packIds, difficulty, count, seed, excludeIds = [], avoidSeen = true, fill = false, fillMax = Infinity, type }) {
     if (!Array.isArray(packIds) || !packIds.length) throw new TypeError('pickQuestions: packIds vacío');
     if (!Number.isInteger(count) || count < 0) throw new TypeError(`pickQuestions: count no válido (${count})`);
     const wanted = normalizeDifficulties(difficulty);
@@ -130,7 +131,7 @@ export default function createQuestionsService(ctx) {
     const picked = ranked(all.filter((q) => wanted.includes(q.d))).slice(0, count);
     if (fill && picked.length < count) {
       const distance = (q) => Math.min(...wanted.map((d) => Math.abs(d - q.d)));
-      const others = ranked(all.filter((q) => !wanted.includes(q.d))).sort((a, b) => distance(a) - distance(b));
+      const others = ranked(all.filter((q) => !wanted.includes(q.d) && q.d <= fillMax)).sort((a, b) => distance(a) - distance(b));
       picked.push(...others.slice(0, count - picked.length));
     }
     return picked;

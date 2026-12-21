@@ -14,7 +14,7 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
   el código, no necesitan nada y no ganan esos planetas por jugar).
 - **22 planetas** con 400 preguntas cada uno (8.800 en total): 100 de cada dificultad, Fácil (1.º-2.º),
   Media (3.º-4.º), Difícil (5.º-6.º) y **Experto** (para retarse, más allá de 6.º), además de la
-  dificultad Automática, que se adapta al jugador y puede llegar hasta Experto. Todas con una
+  dificultad Automática, que se adapta al jugador (y en 5.º y 6.º puede llegar hasta Experto). Todas con una
   explicación que se enseña al contestar: fallar también enseña.
 - **Paquetes propios**: familias y profes pueden escribir sus preguntas (o importarlas de una hoja
   de cálculo) y jugarlas en salas privadas y en clase.

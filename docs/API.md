@@ -1461,10 +1461,10 @@ Un error **no** cuenta como respuesta: la pregunta sigue en juego y su reloj sig
 
 - **Dificultad `auto`** (clásica, contrarreloj y niveles normales de la Campaña): empieza en la del
   curso del jugador (`gradeToDifficulty`: 1-3, nunca Experto) y se adapta con `ADAPTIVE`: sube tras
-  3 aciertos seguidos **hasta la 4 (Experto)** y baja tras 2 fallos seguidos. `result.difficultyChange`
+  3 aciertos seguidos (**hasta la 4, Experto, en 5.º-6.º; hasta la 3 de 1.º a 4.º**) y baja tras 2 fallos seguidos. `result.difficultyChange`
   avisa del cambio y `game.currentDifficulty` dice la actual. Con `1`/`2`/`3`/`4` la dificultad es fija.
 - **Supervivencia**: empieza en la dificultad elegida (`auto` = la del curso) y sube cada 5 aciertos
-  hasta la 4 (Experto). Cada fallo o tiempo agotado quita una vida (`result.lifeLost`).
+  con el mismo tope por curso (con `4` elegida a mano se queda en la 4). Cada fallo o tiempo agotado quita una vida (`result.lifeLost`).
 - **Contrarreloj**: el reloj global empieza con la primera pregunta (por eso conviene crear con
   `hold: true` y llamar a `next` tras la cuenta atrás). Cada respuesta devuelve ya la siguiente
   pregunta y `game.clock.remainingMs` actualizado (`result.clockDeltaMs` = lo sumado o restado).

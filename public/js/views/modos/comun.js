@@ -8,7 +8,7 @@
 import { h, mount, fmtNumber, animate } from '/js/core/dom.js';
 import { Button, Segmented, EmptyState, DifficultyIcon, Chip, artIcon, ProgressBar, Price } from '/js/ui/index.js';
 import { icon, rocketEl, planetEl } from '/js/art/index.js';
-import { DIFFICULTIES, DIFFICULTY_IDS, SOLO_MODES, ADAPTIVE, gradeToDifficulty, POWERUPS, POWERUP_LIMITS } from '/shared/constants.js';
+import { DIFFICULTIES, DIFFICULTY_IDS, MAX_DIFFICULTY, SOLO_MODES, ADAPTIVE, autoMaxDifficulty, gradeToDifficulty, POWERUPS, POWERUP_LIMITS } from '/shared/constants.js';
 
 /** Palabra en singular o plural SIN el número delante (el `plural` de dom.js lo incluye). */
 export const pl = (n, one, many) => (Math.abs(n) === 1 ? one : many);
@@ -171,7 +171,7 @@ export function difficultyInfo(value, { grade = 3, mode = 'classic' } = {}) {
       title: 'Automática', grades: 'Se adapta a ti',
       text: mode === 'survival'
         ? `Empieza en tu nivel (${d.name.toLowerCase()}) y va subiendo cada 5 aciertos.`
-        : `Empieza en tu nivel (${d.name.toLowerCase()}) y se adapta: sube tras ${ADAPTIVE.upAfterCorrect} aciertos seguidos (¡hasta Experto!) y baja tras ${ADAPTIVE.downAfterWrong} fallos.`,
+        : `Empieza en tu nivel (${d.name.toLowerCase()}) y se adapta: sube tras ${ADAPTIVE.upAfterCorrect} aciertos seguidos${autoMaxDifficulty(grade) === MAX_DIFFICULTY ? ' (¡hasta Experto!)' : ''} y baja tras ${ADAPTIVE.downAfterWrong} fallos.`,
       time: perQuestion ? `De ${Math.min(...SECONDS)} a ${Math.max(...SECONDS)} segundos por pregunta` : `${SOLO_MODES.timeattack.seconds} segundos en total`,
       mult: null,
     };

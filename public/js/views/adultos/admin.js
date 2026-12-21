@@ -65,7 +65,7 @@ export function Servidor(ctx) {
         h('div', h('dt', 'Nuevos en 7 días'), h('dd.t-num', fmtNumber(u.newLast7Days ?? 0))),
         h('div', h('dt', 'Activos hoy'), h('dd.t-num', fmtNumber(u.activeToday ?? 0))),
         h('div', h('dt', 'Activos en 7 días'), h('dd.t-num', fmtNumber(u.activeLast7Days ?? 0))),
-        h('div', h('dt', 'Con PIN de adultos'), h('dd.t-num', fmtNumber(u.withAdultPin ?? 0))),
+        h('div', h('dt', 'Cuentas de profe'), h('dd.t-num', fmtNumber(u.teachers ?? 0))),
         h('div', h('dt', 'Sesiones abiertas'), h('dd.t-num', fmtNumber(u.sessions ?? 0)))));
     const byMode = Object.entries(g.byModeLast7Days ?? {}).sort((x, y) => y[1] - x[1]);
     const games = Panel({ pad: 'md', title: 'Partidas', icon: 'jugar' },

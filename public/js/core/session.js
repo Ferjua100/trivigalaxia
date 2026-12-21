@@ -35,7 +35,7 @@ const MOCK_ME = {
   ownedPacks: ['mates', 'lengua', 'naturaleza', 'cultura'],
   powerups: { fifty: 2, freeze: 2, double: 0, shield: 1, skip: 0 },
   settings: {}, flags: { tutorialDone: true },
-  permissions: { online: 'all', hasAdultPin: false, breakMinutes: 0 },
+  permissions: { online: 'all', breakMinutes: 0 },
   isAdmin: false, isTeacher: false, createdAt: '2026-01-01T00:00:00.000Z', mock: true,
 };
 

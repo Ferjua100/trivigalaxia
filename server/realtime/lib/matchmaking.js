@@ -1,35 +1,54 @@
-// Cola de la Batalla rápida: junta de 2 a 4 jugadores y, si pasado ROOM.matchmakingWaitMs no hay
-// suficientes, rellena con bots (siempre marcados con 🤖). Las preguntas salen de los planetas
-// gratuitos más los que tengan TODOS los jugadores, y la dificultad es la media de sus cursos.
+// Cola de la Batalla rápida: SOLO personas, nunca bots (decisión del dueño, SPEC §5).
+//   · Quien busca solo espera todo lo que haga falta (puede cancelar) hasta que llegue otra persona.
+//   · En cuanto hay 2 o 3 en la cola se espera ROOM.matchmakingWaitMs más por si llegan más, y entonces
+//     empieza la batalla con los que haya. Con 4 empieza al momento.
+// Las preguntas salen de los planetas gratuitos más los que tengan TODOS los jugadores, y la dificultad
+// es la media de sus cursos.
 import { ONLINE_MODES, gradeToDifficulty } from '../../../shared/constants.js';
 import { quickRoomConfig } from './config.js';
-import { createBots, pickBotCount } from './bots.js';
 
-const MAX_PLAYERS = ONLINE_MODES.quick.maxPlayers;
+const { minPlayers: MIN_PLAYERS, maxPlayers: MAX_PLAYERS } = ONLINE_MODES.quick;
 
 export function createMatchmaking(hub) {
   const { ctx } = hub;
-  /** @type {Map<string, { key: string, userId: number, conn: object, joinedAt: number, fillAt: number, timer: object }>} */
+  /** @type {Map<string, { key: string, userId: number, conn: object, joinedAt: number }>} */
   const queue = new Map();
+  /** Espera corta para juntar a más gente; solo existe mientras hay al menos 2 en la cola. */
+  let gather = null;
 
-  /** Estado de una identidad en la cola (para los mensajes `queue` y `session`), o null si no está. */
+  /**
+   * Estado de una identidad en la cola (para los mensajes `queue` y `session`), o null si no está.
+   * `startsAt`: cuándo empieza la batalla con los que haya (null mientras espera solo).
+   * `fillAt` es el nombre antiguo del mismo dato; se mantiene para los clientes que ya lo leen.
+   */
   function statusOf(key) {
     const entry = queue.get(key);
-    return entry ? { status: 'waiting', since: entry.joinedAt, fillAt: entry.fillAt, waiting: queue.size } : null;
+    if (!entry) return null;
+    const startsAt = gather?.dueAt ?? null;
+    return { status: 'waiting', since: entry.joinedAt, startsAt, fillAt: startsAt, waiting: queue.size };
   }
 
   const notify = (entry) => entry.conn.send({ t: 'queue', now: ctx.now(), ...statusOf(entry.key) });
   const notifyAll = () => { for (const entry of queue.values()) notify(entry); };
 
+  /** Arranca la espera corta al llegar a 2 en la cola y la anula si se vuelve a quedar uno solo. */
+  function schedule() {
+    if (queue.size >= MIN_PLAYERS) {
+      gather ??= hub.later(hub.timings.matchmakingWaitMs, () => { gather = null; flush(); });
+    } else if (gather) {
+      gather.cancel();
+      gather = null;
+    }
+  }
+
   function remove(key) {
     const entry = queue.get(key);
     if (!entry) return null;
-    entry.timer.cancel();
     queue.delete(key);
     return entry;
   }
 
-  /** Planetas con los que se juega: los gratuitos y los que poseen todos los humanos. */
+  /** Planetas con los que se juega: los gratuitos y los que poseen todos los jugadores. */
   function sharedPackIds(users) {
     const { packs } = ctx.services;
     const owned = users.map((user) => new Set(packs.ownedIds(user.id)));
@@ -41,9 +60,8 @@ export function createMatchmaking(hub) {
     return gradeToDifficulty(Math.round(mean));
   }
 
-  function formRoom(entries) {
-    const seated = entries.map((entry) => ({ entry, user: ctx.services.users.getById(entry.userId) })).filter(({ user }) => user);
-    if (!seated.length) return;
+  /** Monta la sala con estos jugadores (ya comprobados: al menos 2, con conexión y cuenta). */
+  function formRoom(seated) {
     const users = seated.map(({ user }) => user);
     const room = hub.createRoom({ mode: 'quick', config: quickRoomConfig({ packIds: sharedPackIds(users), difficulty: averageDifficulty(users) }) });
     hub.refreshPacksInfo(room, null);
@@ -51,8 +69,6 @@ export function createMatchmaking(hub) {
       hub.bind(room, hub.addPlayer(room, { key: entry.key, user }), entry.conn);
       entry.conn.send({ t: 'queue', now: ctx.now(), status: 'matched', code: room.code });
     }
-    const bots = createBots(Math.min(pickBotCount(users.length, hub.rng), MAX_PLAYERS - users.length), hub.rng);
-    bots.forEach((bot, i) => hub.addPlayer(room, { key: `bot:${room.code}:${i}`, bot }));
     try {
       hub.engine.start(room);
     } catch (err) {
@@ -61,11 +77,21 @@ export function createMatchmaking(hub) {
     }
   }
 
-  /** Saca de la cola a los más antiguos (hasta 4) y les monta la batalla. */
+  /**
+   * Saca de la cola a los más antiguos (hasta 4) y les monta la batalla. Antes se quita a quien ya no
+   * puede jugar (conexión cerrada o cuenta borrada); si así queda menos de 2, siguen esperando.
+   */
   function flush() {
-    const ready = [...queue.values()].sort((a, b) => a.joinedAt - b.joinedAt).slice(0, MAX_PLAYERS);
-    for (const entry of ready) remove(entry.key);
-    formRoom(ready.filter((entry) => entry.conn.open));
+    const candidates = [...queue.values()]
+      .sort((a, b) => a.joinedAt - b.joinedAt)
+      .map((entry) => ({ entry, user: entry.conn.open ? ctx.services.users.getById(entry.userId) : null }));
+    for (const { entry, user } of candidates) if (!user) remove(entry.key);
+    const ready = candidates.filter(({ user }) => user).slice(0, MAX_PLAYERS);
+    if (ready.length >= MIN_PLAYERS) {
+      for (const { entry } of ready) remove(entry.key);
+      formRoom(ready);
+    }
+    schedule();
     notifyAll();
   }
 
@@ -80,10 +106,9 @@ export function createMatchmaking(hub) {
       existing.conn = conn;
       return notify(existing);
     }
-    const now = ctx.now();
-    const entry = { key: conn.key, userId: user.id, conn, joinedAt: now, fillAt: now + hub.timings.matchmakingWaitMs, timer: hub.later(hub.timings.matchmakingWaitMs, flush) };
-    queue.set(conn.key, entry);
+    queue.set(conn.key, { key: conn.key, userId: user.id, conn, joinedAt: ctx.now() });
     if (queue.size >= MAX_PLAYERS) return flush();
+    schedule();
     return notifyAll();
   }
 
@@ -92,6 +117,7 @@ export function createMatchmaking(hub) {
     const entry = remove(key);
     if (!entry) return false;
     entry.conn.send({ t: 'queue', now: ctx.now(), status: 'left', reason });
+    schedule();
     notifyAll();
     return true;
   }
@@ -100,11 +126,14 @@ export function createMatchmaking(hub) {
   function dropConnection(conn) {
     if (queue.get(conn.key)?.conn !== conn) return;
     remove(conn.key);
+    schedule();
     notifyAll();
   }
 
   function clear() {
-    for (const key of [...queue.keys()]) remove(key);
+    queue.clear();
+    gather?.cancel();
+    gather = null;
   }
 
   return { join, leave, dropConnection, statusOf, clear, size: () => queue.size };

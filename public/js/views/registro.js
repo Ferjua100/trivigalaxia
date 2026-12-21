@@ -1,12 +1,16 @@
 // TriviGalaxia — CREAR JUGADOR (asistente por pasos) · #/registro
 //
-//   1 Apodo       comprobación en vivo (GET /api/auth/available, con espera), consejo de seguridad e ideas de apodos
-//   2 Contraseña  ver/ocultar y pistas que se van marcando
-//   3 Curso       1.º a 6.º (ajusta la dificultad de las preguntas)
-//   4 Avatar      los que el catálogo da de inicio (obtain: free) + ficha de jugador de muestra
-//   → POST /api/auth/register → el código de recuperación se enseña en #/codigo-secreto (paso 5, registro-codigo.js)
+//   1 ¿Quién?     «Alumno o alumna» / «Profe» (es una cuenta de profe: decisión del dueño). Con «Profe» aparece el campo
+//                 «Contraseña de adultos del juego» (la de la instalación) y el servidor la comprueba al crear la cuenta.
+//                 Si el servidor no la tiene configurada (GET /api/auth/register-options), se explica y solo se puede ser alumno.
+//   2 Apodo       comprobación en vivo (GET /api/auth/available, con espera), consejo de seguridad e ideas de apodos
+//   3 Contraseña  ver/ocultar y pistas que se van marcando
+//   4 Curso       1.º a 6.º (ajusta la dificultad de las preguntas)
+//   5 Avatar      los que el catálogo da de inicio (obtain: free) + ficha de jugador de muestra
+//   → POST /api/auth/register (teacher + adultPassword si es profe) → el código de recuperación se enseña en
+//     #/codigo-secreto (paso 6, registro-codigo.js)
 //
-// El borrador (apodo, curso, avatar y paso; NUNCA la contraseña) vive en sessionStorage para sobrevivir a una recarga.
+// El borrador (tipo de cuenta, apodo, curso, avatar y paso; NUNCA las contraseñas) vive en sessionStorage para sobrevivir a una recarga.
 // Respeta `?volver=` y todos los errores del servidor campo a campo (vuelve al paso del dato que falla).
 
 import { h, useCss, fx, animate, pick, fmtOrdinal } from '../core/dom.js';
@@ -18,15 +22,24 @@ import { avatarEl, icon } from '../art/index.js';
 import { AuthScene, StepBar, cooldown, retrySeconds, safeReturnPath, pendingCode, rememberNewDay } from './registro/escena.js';
 
 const DRAFT_KEY = 'tg:registro:borrador';
-const PASOS = ['Apodo', 'Contraseña', 'Curso', 'Avatar', 'Código'];
+const PASOS = ['¿Quién?', 'Apodo', 'Contraseña', 'Curso', 'Avatar', 'Código'];
+const ADULT_MIN = 8;
+const ADULT_MAX = 64;
 const EDADES = { 1: '6-7 años', 2: '7-8 años', 3: '8-9 años', 4: '9-10 años', 5: '10-11 años', 6: '11-12 años' };
 const FRASES = [
-  ['¡Vamos a crear tu jugador! Lo primero: un apodo de explorador.', 'wave'],
+  ['¡Hola! ¿Vas a jugar tú o eres profe? Toca lo que te toque.', 'wave'],
+  ['¡Vamos a crear tu jugador! Lo primero: un apodo de explorador.', 'happy'],
   ['Ahora, una contraseña secreta. ¡Que no la adivine nadie!', 'think'],
   ['¿En qué curso estás? Así te pongo preguntas a tu medida.', 'happy'],
   ['¡Elige tu personaje! Más adelante podrás conseguir muchos más.', 'cheer'],
 ];
+const FRASES_PROFE = {
+  0: ['¡Hola, profe! Para una cuenta de profe hace falta la contraseña de adultos del juego.', 'think'],
+  1: ['¡Bienvenida o bienvenido, profe! Elige el apodo con el que te verán tus alumnos.', 'happy'],
+  3: ['¿Con qué curso trabajas? Así te pongo preguntas de ese nivel cuando juegues.', 'happy'],
+};
 const TITULOS = [
+  ['¿Quién eres?', 'Así preparo tu cuenta.'],
   ['Elige tu apodo', 'Así te verán los demás jugadores.'],
   ['Crea tu contraseña', 'La necesitarás cada vez que entres.'],
   ['¿En qué curso estás?', 'Sirve para ajustar la dificultad de las preguntas. Podrás cambiarlo en Ajustes.'],
@@ -92,13 +105,63 @@ export default async function registro(ctx) {
   const draft = readDraft();
   const state = {
     step: 0,
+    teacher: draft.teacher === true,
+    adultPassword: '',                 // nunca se guarda en el borrador
     username: typeof draft.username === 'string' ? draft.username.slice(0, ACCOUNT.usernameMax) : '',
     password: '',
     grade: GRADES.includes(draft.grade) ? draft.grade : null,
     avatar: gratis.some((a) => a.id === draft.avatar) ? draft.avatar : null,
   };
-  const saveDraft = () => { try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ username: state.username, grade: state.grade, avatar: state.avatar, step: Math.min(state.step, 1) })); } catch { /* */ } };
+  const saveDraft = () => { try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ teacher: state.teacher, username: state.username, grade: state.grade, avatar: state.avatar, step: Math.min(state.step, 2) })); } catch { /* */ } };
   const punteroFino = window.matchMedia?.('(pointer: fine)').matches;
+
+  /* ================================================================ */
+  /* Paso 0 · ¿quién eres? (alumno o profe)                            */
+  /* ================================================================ */
+  // null = aún no se sabe (se pregunta al servidor); si falla la consulta, se deja intentar y decide el servidor.
+  let profeDisponible = null;
+  const roles = radioGrid({
+    options: [
+      { value: false, label: 'Alumno o alumna: voy a jugar y aprender', title: 'Alumno o alumna', sub: 'Voy a jugar, aprender y subir de nivel', art: 'jugar' },
+      { value: true, label: 'Profe: es una cuenta de profe', title: 'Profe', sub: 'Es una cuenta de profe: puedo crear clases', art: 'clase' },
+    ],
+    value: state.teacher, label: '¿Quién eres?', className: 'registro-role',
+    render: (op) => [h('span.registro-role__art', icon(op.art, { size: 46 })), h('span.registro-role__text', h('span.registro-role__title', op.title), h('span.registro-role__sub', op.sub)), h('span.registro-role__tick', glyph('check'))],
+    onChange: (v, btn, changed) => {
+      state.teacher = v; saveDraft(); ctx.sfx.play('select'); aviso.hidden = true;
+      if (changed) fx.bump(btn, { duration: 320 });
+      pintarProfe(true);
+      escena.say(...(v ? FRASES_PROFE[0] : ['¡Genial! Vamos a crear tu jugador.', 'cheer']), v ? 0 : 1400);
+    },
+  });
+  roles.el.classList.add('registro-roles');
+  const fAdult = TextField({
+    label: 'Contraseña de adultos del juego', name: 'adult-password', type: 'password', icon: 'candado', maxLength: 200,
+    autocomplete: 'off', placeholder: 'La contraseña de adultos',
+    hint: 'La misma que abre la Zona de adultos. Te la da quien gestiona este juego. No es la contraseña de tu cuenta.',
+    onInput: (v) => { state.adultPassword = v; },
+    onEnter: () => siguiente.press(),
+  });
+  const profeSinConfig = h('div.registro-tip.registro-tip--warn', { role: 'note', hidden: true }, icon('candado', { size: 30 }),
+    h('span', h('b', 'En este juego todavía no se pueden crear cuentas de profe.'), ' Falta configurar la contraseña de adultos en el servidor: pide a quien lo gestiona que la ponga (variable ADULT_PASSWORD). Mientras, puedes crear una cuenta de alumno.'));
+  const profeBox = h('div.registro-profe', { hidden: true },
+    h('p.registro-tip', icon('clase', { size: 30 }), h('span', h('b', 'Una cuenta de profe puede crear clases'), ' para jugar con toda la clase a la vez desde la pizarra digital. Para que ningún alumno se haga profe, hace falta la contraseña de adultos del juego.')),
+    fAdult, profeSinConfig);
+  function pintarProfe(animar = false) {
+    const sinConfig = state.teacher && profeDisponible === false;
+    const wasHidden = profeBox.hidden;
+    profeBox.hidden = !state.teacher;
+    fAdult.hidden = sinConfig;
+    profeSinConfig.hidden = !sinConfig;
+    roles.buttons[1].classList.toggle('is-off', profeDisponible === false);
+    if (animar && wasHidden && !profeBox.hidden) fx.slideUp(profeBox, { duration: 260 });
+    if (animar && state.teacher && !sinConfig && punteroFino) queueMicrotask(() => fAdult.focus());
+  }
+  ctx.api.get('/auth/register-options', { signal: ctx.signal, timeout: 8000, silent429: true })
+    .then((res) => { profeDisponible = res?.teacher?.available !== false; pintarProfe(); })
+    .catch(() => { /* sin respuesta: lo decide el servidor al crear la cuenta */ });
+  const pasoQuien = h('div.registro-step.registro-who', roles.el, profeBox);
+  pintarProfe();
 
   /* ================================================================ */
   /* Paso 1 · apodo                                                    */
@@ -155,7 +218,7 @@ export default async function registro(ctx) {
       if (res.available) {
         disponibilidad = { value: v, state: 'ok' };
         fUser.setOk('¡Está libre! Te queda genial.');
-        if (state.step === 0) escena.lumi.setMood('happy', 1200);
+        if (state.step === 1) escena.lumi.setMood('happy', 1200);
       } else {
         disponibilidad = { value: v, state: 'bad', message: res.message ?? 'Ese apodo no se puede usar. Prueba con otro.', reason: res.reason };
         softError(disponibilidad.message);
@@ -267,7 +330,7 @@ export default async function registro(ctx) {
   /* ================================================================ */
   /* Navegación entre pasos                                            */
   /* ================================================================ */
-  const pasos = [pasoApodo, pasoPass, pasoCurso, pasoAvatar];
+  const pasos = [pasoQuien, pasoApodo, pasoPass, pasoCurso, pasoAvatar];
   const barra = StepBar({ steps: PASOS, current: 0, label: 'Pasos para crear tu jugador' });
   const aviso = h('div.registro-alert', { role: 'alert', hidden: true });
   const espera = h('div.registro-alert.registro-alert--wait', { role: 'status', hidden: true });
@@ -293,8 +356,11 @@ export default async function registro(ctx) {
   }
 
   function enfocar(step) {
-    if (step === 0) { if (punteroFino) fUser.focus(); } else if (step === 1) { if (punteroFino) fPass.focus(); } else if (step === 2) cursos.focus(); else avatares.focus();
+    if (step === 0) { if (state.teacher && !fAdult.hidden && punteroFino) fAdult.focus(); else roles.focus(); }
+    else if (step === 1) { if (punteroFino) fUser.focus(); } else if (step === 2) { if (punteroFino) fPass.focus(); } else if (step === 3) cursos.focus(); else avatares.focus();
   }
+  const titulo = (step) => (state.teacher && step === 3 ? ['¿Con qué curso trabajas?', 'Sirve para ajustar la dificultad de las preguntas cuando juegues tú. Podrás cambiarlo en Ajustes.'] : TITULOS[step]);
+  const frase = (step) => (state.teacher && FRASES_PROFE[step] ? FRASES_PROFE[step] : FRASES[step]);
 
   async function ir(step, { animar = true, error } = {}) {
     step = Math.max(0, Math.min(pasos.length - 1, step));
@@ -302,12 +368,12 @@ export default async function registro(ctx) {
     state.step = step; saveDraft();
     aviso.hidden = true;
     barra.setCurrent(step);
-    escena.setTitle(...TITULOS[step]);
-    escena.say(FRASES[step][0], FRASES[step][1], 0);
+    escena.setTitle(...titulo(step));
+    escena.say(frase(step)[0], frase(step)[1], 0);
     atras.hidden = step === 0; yaTengo.hidden = step !== 0;
-    siguiente.setLabel(step === pasos.length - 1 ? '¡Crear mi jugador!' : 'Siguiente');
-    if (step === 1) pintarChecks();
-    if (step === 3) pintarFicha();
+    siguiente.setLabel(step === pasos.length - 1 ? (state.teacher ? '¡Crear mi cuenta de profe!' : '¡Crear mi jugador!') : 'Siguiente');
+    if (step === 2) pintarChecks();
+    if (step === 4) pintarFicha();
     const viejo = pasos[prev], nuevo = pasos[step];
     if (viejo !== nuevo || !nuevo.isConnected) {
       const dir = step >= prev ? 1 : -1;
@@ -324,25 +390,33 @@ export default async function registro(ctx) {
     if (bloqueo.active) return;
     const step = state.step;
     if (step === 0) {
-      if (disponibilidad.value !== fUser.value.trim()) revisarApodo(fUser.value, { inmediato: true });
-      else if (disponibilidad.state === 'checking') { clearTimeout(checkTimer); if (!checkCtrl) consultar(disponibilidad.value); }
-      await esperaComprobacion();
-      if (state.step !== 0) return;
-      const d = disponibilidad;
-      if (d.state === 'idle') { fUser.setError('Escribe un apodo para seguir.'); fUser.focus(); return; }
-      if (d.state === 'short' || d.state === 'invalid' || d.state === 'bad') { fUser.setError(d.message); fUser.focus(); escena.say('¡Ese no vale! Prueba con otro o toca una de mis ideas.', 'think', 2200); return; }
+      if (!state.teacher) return ir(1);
+      if (profeDisponible === false) { ctx.sfx.play('error'); fx.wiggle(profeSinConfig); escena.say('Ahora mismo solo puedo crear cuentas de alumno. ¡Pide ayuda a un adulto!', 'think', 2400); return; }
+      const adulto = (state.adultPassword = fAdult.value).trim();
+      if (!adulto) { fAdult.setError('Escribe la contraseña de adultos del juego (o elige «Alumno o alumna»).'); fAdult.focus(); return; }
+      if (adulto.length < ADULT_MIN || adulto.length > ADULT_MAX) { fAdult.setError(`La contraseña de adultos tiene entre ${ADULT_MIN} y ${ADULT_MAX} caracteres. Revisa que esté bien escrita.`); fAdult.focus(); return; }
       return ir(1);
     }
     if (step === 1) {
+      if (disponibilidad.value !== fUser.value.trim()) revisarApodo(fUser.value, { inmediato: true });
+      else if (disponibilidad.state === 'checking') { clearTimeout(checkTimer); if (!checkCtrl) consultar(disponibilidad.value); }
+      await esperaComprobacion();
+      if (state.step !== 1) return;
+      const d = disponibilidad;
+      if (d.state === 'idle') { fUser.setError('Escribe un apodo para seguir.'); fUser.focus(); return; }
+      if (d.state === 'short' || d.state === 'invalid' || d.state === 'bad') { fUser.setError(d.message); fUser.focus(); escena.say('¡Ese no vale! Prueba con otro o toca una de mis ideas.', 'think', 2200); return; }
+      return ir(2);
+    }
+    if (step === 2) {
       const v = state.password = fPass.value;
       if (v.length < ACCOUNT.passwordMin) { fPass.setError(`La contraseña necesita al menos ${ACCOUNT.passwordMin} letras o números.`); fPass.focus(); return; }
       if (v.length > ACCOUNT.passwordMax) { fPass.setError(`La contraseña no puede pasar de ${ACCOUNT.passwordMax} letras.`); fPass.focus(); return; }
       if (v.toLowerCase() === state.username.toLowerCase()) { fPass.setError('No uses tu apodo como contraseña: sería muy fácil de adivinar.'); fPass.focus(); return; }
-      return ir(2);
-    }
-    if (step === 2) {
-      if (!state.grade) { ctx.sfx.play('error'); fx.wiggle(cursos.el); mostrarAviso('Toca tu curso para seguir.'); cursos.focus(); return; }
       return ir(3);
+    }
+    if (step === 3) {
+      if (!state.grade) { ctx.sfx.play('error'); fx.wiggle(cursos.el); mostrarAviso('Toca tu curso para seguir.'); cursos.focus(); return; }
+      return ir(4);
     }
     if (!state.avatar) { ctx.sfx.play('error'); fx.wiggle(avatares.el); mostrarAviso('Elige un personaje para seguir.'); avatares.focus(); return; }
     return crear();
@@ -351,11 +425,14 @@ export default async function registro(ctx) {
   let creando = false;
   async function crear() {
     if (creando) return;
-    if (!state.password) return ir(1, { error: () => fPass.setError('Escribe otra vez tu contraseña (no se guarda al recargar la página).') });
+    if (state.teacher && !state.adultPassword.trim()) return ir(0, { error: () => fAdult.setError('Escribe otra vez la contraseña de adultos del juego (no se guarda al recargar la página).') });
+    if (!state.password) return ir(2, { error: () => fPass.setError('Escribe otra vez tu contraseña (no se guarda al recargar la página).') });
     creando = true;
     escena.say('¡Preparando tu nave…!', 'think', 0);
     try {
-      const res = await ctx.api.post('/auth/register', { username: state.username, password: state.password, grade: state.grade, avatar: state.avatar }, { silent429: true });   // cuenta atrás propia
+      const body = { username: state.username, password: state.password, grade: state.grade, avatar: state.avatar };
+      if (state.teacher) Object.assign(body, { teacher: true, adultPassword: state.adultPassword });
+      const res = await ctx.api.post('/auth/register', body, { silent429: true });   // cuenta atrás propia
       try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* */ }
       pendingCode.set({ username: res.user.username, code: res.recoveryCode, origin: 'registro', volver });
       rememberNewDay(ctx, res);
@@ -365,12 +442,21 @@ export default async function registro(ctx) {
     } catch (e) {
       creando = false;
       if (e.name === 'AbortError') return;
-      escena.say(FRASES[3][0], 'sad-soft', 1800);
+      escena.say(frase(4)[0], 'sad-soft', 1800);
       const campo = e.details?.field;
+      const reason = e.details?.reason;
+      if (campo === 'adultPassword' || campo === 'teacher' || reason === 'adult_password_locked' || reason === 'adult_password_missing') {
+        if (reason === 'adult_password_missing') { profeDisponible = false; pintarProfe(); }
+        const left = Number(e.details?.attemptsLeft);
+        const msg = reason === 'wrong_adult_password'
+          ? `Esa no es la contraseña de adultos del juego.${left > 0 ? ` ${left === 1 ? 'Queda 1 intento' : `Quedan ${left} intentos`} antes de una pausa.` : ''}`
+          : e.message;
+        return ir(0, { error: () => { if (!fAdult.hidden) { fAdult.value = ''; state.adultPassword = ''; fAdult.setError(msg); } else mostrarAviso(msg); escena.say('¡Uy! Revisa la contraseña de adultos.', 'think', 2400); } });
+      }
       if (ctx.api.is(e, 'rate_limited')) { bloqueo.start(retrySeconds(e)); escena.say('¡Uf, cuánta gente! Espera un poquito y lo intentamos otra vez.', 'think', 0); return; }
-      if (campo === 'username') return ir(0, { error: () => { fUser.setError(e.message); disponibilidad = { value: state.username, state: 'bad', message: e.message }; if (ctx.api.is(e, 'conflict')) pintarIdeas(state.username); } });
-      if (campo === 'password') return ir(1, { error: () => fPass.setError(e.message) });
-      if (campo === 'grade') return ir(2, { error: () => mostrarAviso(e.message) });
+      if (campo === 'username') return ir(1, { error: () => { fUser.setError(e.message); disponibilidad = { value: state.username, state: 'bad', message: e.message }; if (ctx.api.is(e, 'conflict')) pintarIdeas(state.username); } });
+      if (campo === 'password') return ir(2, { error: () => fPass.setError(e.message) });
+      if (campo === 'grade') return ir(3, { error: () => mostrarAviso(e.message) });
       if (campo === 'avatar') { mostrarAviso(e.message); ctx.sfx.play('error'); return; }
       mostrarAviso(e.isNetwork ? 'No hay conexión con el juego. Comprueba el wifi y pulsa otra vez «¡Crear mi jugador!».' : ctx.api.messageOf(e));
       if (!e.isNetwork && !ctx.api.is(e, 'validation')) toast.error(ctx.api.messageOf(e), { id: 'registro' });
@@ -381,15 +467,16 @@ export default async function registro(ctx) {
   ctx.keys({ Escape: () => (state.step > 0 ? ir(state.step - 1) : ctx.back('/')) });
   ctx.onCleanup(() => { clearTimeout(checkTimer); checkCtrl?.abort(); });
 
-  // estado inicial (borrador restaurado: como mucho hasta la contraseña, que nunca se guarda)
+  // estado inicial (borrador restaurado: como mucho hasta la contraseña, que nunca se guarda; un profe vuelve al
+  // primer paso, porque la contraseña de adultos tampoco se guarda)
   pintarIdeas();
   atras.hidden = true;
   if (state.username) revisarApodo(state.username, { inmediato: true });
-  const inicial = state.username && draft.step >= 1 ? 1 : 0;
+  const inicial = state.teacher ? 0 : state.username && draft.step >= 2 ? 2 : draft.step >= 1 ? 1 : 0;
   if (inicial) ir(inicial, { animar: false });
 
   return {
     el: escena.el,
-    onShow() { escena.onShow(); if (state.step === 1 && punteroFino) fPass.focus(); },
+    onShow() { escena.onShow(); if (state.step === 2 && punteroFino) fPass.focus(); },
   };
 }

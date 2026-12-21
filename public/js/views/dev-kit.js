@@ -71,7 +71,7 @@ const PLAYERS = [
   { name: 'Bolt99', score: 1710, sub: 'Sabio de Númerix' },
   { name: 'Astro_Dev', score: 1655, sub: 'Explorador novato', isMe: true },
   { name: 'Michi_7', score: 1320 },
-  { name: 'Robotina', score: 1190, bot: true },
+  { name: 'Robotina', score: 1190 },
   { name: 'Cometa_Azul', score: 980 },
   { name: 'Pompa', score: 760 },
 ];
@@ -288,7 +288,7 @@ export default async function devKit(ctx) {
   const user = TextField({ label: 'Nombre de jugador', placeholder: 'Por ejemplo: Luna_Estelar', icon: 'perfil', maxLength: 16, hint: 'De 3 a 16 letras o números. No uses tu nombre real.',
     onInput: (v) => { if (!v) user.clearState(); else if (v.length < 3) user.setError('Demasiado corto: mínimo 3 letras'); else user.setOk('¡Ese nombre está libre!'); } });
   const codeIn = CodeInput({ hint: 'Pídele el código a quien ha creado la sala', onComplete: (c) => { codeIn.setOk(`Buscando la sala ${c}…`); sfx.play('join'); } });
-  const pin = PinPad({ label: 'PIN de adultos', hint: 'Prueba 1234', onComplete: (v) => { if (v === '1234') { pin.setHint('¡Correcto!'); sfx.play('unlock'); } else { pin.setError('PIN incorrecto'); pin.clear(); } } });
+  const pin = PinPad({ label: 'Código secreto', hint: 'Prueba 1234', onComplete: (v) => { if (v === '1234') { pin.setHint('¡Correcto!'); sfx.play('unlock'); } else { pin.setError('PIN incorrecto'); pin.clear(); } } });
   const tabs = Tabs({
     label: 'Tipo de misión', value: 'diarias',
     tabs: [

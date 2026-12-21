@@ -106,7 +106,7 @@ export function createResults(hub) {
   }
 
   const resultLine = (player, place, played) => ({
-    playerId: player.id, place, name: player.name, userId: player.userId, isBot: player.isBot, isGuest: player.isGuest,
+    playerId: player.id, place, name: player.name, userId: player.userId, isGuest: player.isGuest,
     team: player.team, score: player.score, correctCount: player.correctCount, answeredCount: player.answeredCount,
     correctPct: percent(player.correctCount, played), avgMs: average(player.totalMs, player.answeredCount), maxStreak: player.maxStreak,
     left: player.left, trophiesDelta: player.trophiesDelta ?? null,
@@ -208,7 +208,7 @@ export function createResults(hub) {
     const teams = teamStandings(room);
     const durationMs = ctx.now() - match.startedAt;
     ranking.forEach((player, i) => {
-      if (player.left || player.isBot || player.userId === null) return;
+      if (player.left || player.userId === null) return;
       player.outcome = safeSettle(room, player, i + 1, { played, teams, playerCount: ranking.length, durationMs });
     });
     const lines = ranking.map((player, i) => resultLine(player, i + 1, played));

@@ -165,5 +165,5 @@ export const ROOM = {
   questionCounts: [5, 7, 10, 15, 20],
   secondsOptions: [10, 15, 20, 25, 30],
   reconnectGraceMs: 45000,
-  matchmakingWaitMs: 8000, // tras esto se rellena con bots (marcados con 🤖)
+  matchmakingWaitMs: 6000, // Batalla rápida: con 2-3 personas en la cola, espera por si llegan más (hasta 4). Nunca hay bots.
 };

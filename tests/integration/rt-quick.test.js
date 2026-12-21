@@ -1,31 +1,69 @@
-// Batalla rápida: cola de emparejamiento, relleno con bots, trofeos, ligas, abandono e historial.
+// Batalla rápida: cola de emparejamiento SOLO entre personas (sin bots, decisión del dueño), trofeos, ligas,
+// abandono e historial.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TROPHY_DELTAS, ECONOMY, ONLINE_MODES, DIFFICULTIES, gradeToDifficulty, leagueFor } from '../../shared/constants.js';
 import { startOnlineServer, waitRoom, waitPhase, waitError, answer, playMatch, assertNoLeaks } from '../rt-kit.js';
 
-const BOT_BADGE = '🤖';
 const expectedDelta = (players, place) => TROPHY_DELTAS[players][place - 1];
 const matched = (ws) => ws.waitFor('queue', { where: (m) => m.status === 'matched' });
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+/** En la Batalla rápida solo hay personas: cada jugador es una cuenta (decisión del dueño, sin bots). */
+const assertOnlyPeople = (players, accounts) => {
+  assert.deepEqual(players.map((p) => p.userId).sort((a, b) => a - b), accounts.map((a) => a.id).sort((a, b) => a - b));
+  for (const p of players) assert.equal('isBot' in p, false, 'las instantáneas ya no llevan marca de bot');
+};
 
-test('batalla rápida: un jugador solo espera, se le rellena con bots y juega hasta el final', async (t) => {
-  const srv = await startOnlineServer({ timings: { secondMs: 12 } });
+test('batalla rápida: quien busca solo espera sin límite y nunca recibe bots, aunque pase el tiempo', async (t) => {
+  const srv = await startOnlineServer({ timings: { secondMs: 12, matchmakingWaitMs: 60 } });
   t.after(() => srv.close());
   const ana = await srv.player({ grade: 3 });
   assert.deepEqual([ana.session.canQuick, ana.session.queue, ana.session.room], [true, null, null]);
 
   ana.ws.send({ t: 'queue_join' });
   const waiting = await ana.ws.waitFor('queue');
-  assert.deepEqual([waiting.status, waiting.waiting, waiting.fillAt - waiting.since], ['waiting', 1, 80]);
+  assert.deepEqual([waiting.status, waiting.waiting, waiting.startsAt, waiting.fillAt], ['waiting', 1, null, null], 'sola: sin hora de inicio');
   assert.ok(Math.abs(waiting.now - Date.now()) < 5000, 'lleva la hora del servidor');
-  assert.equal((await srv.online.stats()).queue, 1);
 
-  const match = await matched(ana.ws);
+  // Pasa muchas veces la espera de la cola: no se forma ninguna sala ni llega ningún rival inventado.
+  await sleep(600);
+  assert.equal(ana.ws.messages.some((m) => m.t === 'room' || (m.t === 'queue' && m.status === 'matched')), false, 'sigue esperando');
+  const stats = srv.online.stats();
+  assert.deepEqual([stats.queue, stats.rooms, stats.seats, stats.timers], [1, 0, 0, 0], 'en cola, sin sala y sin temporizador de relleno');
+  ana.ws.send({ t: 'session_get' });
+  const session = await ana.ws.waitFor('session');
+  assert.deepEqual([session.queue.status, session.queue.waiting, session.queue.startsAt, session.room], ['waiting', 1, null, null]);
+  assert.deepEqual((await ana.client.get('/api/online')).body.inQueue, true);
+
+  // Cancelar: sale de la cola y no queda nada colgando.
+  ana.ws.send({ t: 'queue_leave' });
+  assert.equal((await ana.ws.waitFor('queue', { where: (m) => m.status === 'left' })).reason, 'left');
+  assert.deepEqual([srv.online.stats().queue, srv.online.stats().timers], [0, 0]);
+});
+
+test('batalla rápida: al llegar otra persona se emparejan (sin bots) y juegan hasta el final', async (t) => {
+  const srv = await startOnlineServer({ timings: { secondMs: 12, matchmakingWaitMs: 80 } });
+  t.after(() => srv.close());
+  const [ana, beto] = [await srv.player({ grade: 3 }), await srv.player({ grade: 3 })];
+
+  ana.ws.send({ t: 'queue_join' });
+  await ana.ws.waitFor('queue', { where: (m) => m.status === 'waiting' && m.waiting === 1 });
+  await sleep(250); // más que la espera de la cola: sola no pasa nada
+  beto.ws.send({ t: 'queue_join' });
+  const both = await ana.ws.waitFor('queue', { where: (m) => m.waiting === 2 });
+  assert.equal(both.status, 'waiting');
+  assert.ok(Number.isInteger(both.startsAt), 'con dos ya hay hora de inicio');
+  assert.equal(both.fillAt, both.startsAt, 'fillAt se mantiene como nombre antiguo del mismo dato');
+  assert.ok(both.startsAt - both.now <= 80 && both.startsAt >= both.now - 5, 'empieza a los ROOM.matchmakingWaitMs de juntarse dos');
+  assert.equal((await srv.online.stats()).queue, 2);
+
+  const [match, other] = await Promise.all([matched(ana.ws), matched(beto.ws)]);
+  assert.equal(match.code, other.code);
   const start = await waitPhase(ana.ws, 'countdown');
   assert.equal(start.room.code, match.code);
   assert.equal(start.room.mode, 'quick');
   assert.equal(start.room.hostId, null, 'en la batalla rápida no manda nadie');
-  assert.deepEqual(start.room.config.packIds, srv.services.packs.freeIds(), 'solo planetas gratuitos (no tiene más)');
+  assert.deepEqual(start.room.config.packIds, srv.services.packs.freeIds(), 'solo planetas gratuitos (no tienen más)');
   assert.equal(start.room.difficulty, gradeToDifficulty(3));
   assert.equal(start.room.config.seconds, DIFFICULTIES[gradeToDifficulty(3)].seconds);
   assert.equal(start.room.config.powerups, false);
@@ -33,43 +71,34 @@ test('batalla rápida: un jugador solo espera, se le rellena con bots y juega ha
   assert.equal(start.room.phaseEndsAt, start.room.phaseStartedAt + 30, 'hora límite = marca del servidor + duración');
 
   const { players } = start.room;
-  const bots = players.filter((p) => p.isBot);
-  assert.ok(players.length >= 2 && players.length <= ONLINE_MODES.quick.maxPlayers);
-  assert.equal(bots.length, players.length - 1, 'todos los rivales son bots');
-  for (const bot of bots) {
-    assert.ok(bot.name.endsWith(BOT_BADGE), `el bot «${bot.name}» va marcado`);
-    assert.equal(bot.userId, null);
-    assert.equal(bot.connected, true);
-  }
-  assert.deepEqual([start.you.id, players[0].isBot, players[0].name], ['p1', false, ana.username]);
-  assert.equal(new Set(players.map((p) => p.name)).size, players.length, 'nombres distintos');
+  assert.equal(players.length, 2, 'los dos, y nadie más');
+  assertOnlyPeople(players, [ana, beto]);
+  assert.deepEqual([start.you.id, players[0].name], ['p1', ana.username]);
+  assert.ok(players.every((p) => p.connected && !p.isGuest));
 
   // En batalla rápida no hay comodines ni controles de anfitrión.
   ana.ws.send({ t: 'room_start' });
   await waitError(ana.ws, 'not_host');
 
-  const [final] = await playMatch([ana], () => true);
+  // Ana acierta todo y Beto falla todo.
+  const [final] = await playMatch([ana, beto], (index, i) => i === 0);
   const { results } = final.room;
   assert.equal(results.ended, 'completed');
   assert.equal(results.questionsPlayed, ONLINE_MODES.quick.questions);
-  assert.equal(results.ranking.length, players.length);
+  assert.equal(results.ranking.length, 2);
+  assert.ok(results.ranking.every((line) => !('isBot' in line) && Number.isInteger(line.userId) && line.answeredCount === 7));
   const mine = results.ranking.find((line) => line.playerId === 'p1');
-  assert.equal(mine.correctCount, 7);
-  for (const line of results.ranking.filter((l) => l.isBot)) {
-    assert.ok(line.name.endsWith(BOT_BADGE));
-    assert.equal(line.answeredCount, 7, 'los bots contestan todas');
-    assert.equal(line.trophiesDelta, null, 'los bots no tienen trofeos');
-  }
+  assert.deepEqual([mine.correctCount, mine.place], [7, 1]);
 
   // Trofeos según el puesto y el número de jugadores; nunca por debajo de 0.
-  const delta = expectedDelta(players.length, mine.place);
   const { outcome } = final.you;
-  assert.equal(outcome.place, mine.place);
-  assert.equal(outcome.trophies.delta, Math.max(delta, 0), 'con 0 trofeos no se puede bajar');
-  assert.equal(outcome.trophies.total, Math.max(delta, 0));
+  assert.equal(outcome.place, 1);
+  assert.equal(outcome.trophies.delta, expectedDelta(2, 1));
+  assert.equal(outcome.trophies.total, expectedDelta(2, 1));
   assert.equal(outcome.trophies.league.id, leagueFor(outcome.trophies.total).id);
   assert.equal(srv.services.users.getById(ana.id).trophies, outcome.trophies.total);
-  assert.equal(outcome.won, mine.place === 1);
+  assert.equal(srv.services.users.getById(beto.id).trophies, 0, 'con 0 trofeos no se puede bajar');
+  assert.equal(outcome.won, true);
   assert.ok(outcome.rewards.coins >= 7 * 3 + 10, 'monedas por aciertos + participación');
   assert.equal(outcome.wallet.coins, srv.services.users.getWallet(ana.id).coins);
   assertNoLeaks(ana.ws.messages, 'p1');
@@ -80,18 +109,20 @@ test('batalla rápida: un jugador solo espera, se le rellena con bots y juega ha
   assert.equal(history.body.matches.length, 1);
   const [entry] = history.body.matches;
   assert.deepEqual([entry.mode, entry.roomCode, entry.place, entry.correct, entry.questionCount, entry.playerCount, entry.ended],
-    ['quick', match.code, mine.place, 7, 7, players.length, 'completed']);
+    ['quick', match.code, 1, 7, 7, 2, 'completed']);
   assert.equal(entry.trophiesDelta, outcome.trophies.delta);
-  assert.equal(entry.ranking.filter((line) => line.isBot).length, bots.length);
+  assert.deepEqual(entry.ranking.map((line) => line.userId), [ana.id, beto.id]);
 
   // Las partidas quedan en las estadísticas generales como online.
   assert.equal(srv.db.prepare("SELECT COUNT(*) AS n FROM game_history WHERE user_id = ? AND mode = 'quick' AND online = 1").get(ana.id).n, 1);
 
-  // No hay revancha en batalla rápida; al irse el único humano la sala desaparece.
+  // No hay revancha en batalla rápida; al irse los dos la sala desaparece.
   ana.ws.send({ t: 'room_again' });
   await waitError(ana.ws, 'not_host');
-  ana.ws.send({ t: 'room_leave' });
-  assert.deepEqual(await ana.ws.waitFor('room_left'), { t: 'room_left', code: match.code, reason: 'left' });
+  for (const p of [ana, beto]) {
+    p.ws.send({ t: 'room_leave' });
+    assert.deepEqual(await p.ws.waitFor('room_left'), { t: 'room_left', code: match.code, reason: 'left' });
+  }
   const stats = srv.online.stats();
   assert.deepEqual([stats.rooms, stats.seats, stats.queue, stats.timers], [0, 0, 0, 0], 'sin salas ni temporizadores colgando');
 });
@@ -117,8 +148,8 @@ test('batalla rápida: dos jugadores en cola acaban en la misma sala (planetas c
   assert.deepEqual(room.config.packIds, [...srv.services.packs.freeIds(), 'gamma']);
   assert.ok(room.config.packs.every((pack) => pack.name), 'con el nombre de cada planeta');
   assert.equal(room.difficulty, gradeToDifficulty(4), 'media de 2.º y 6.º');
-  assert.equal(room.players.filter((p) => !p.isBot).length, 2);
-  assert.ok(room.players.length <= 4);
+  assert.equal(room.players.length, 2);
+  assertOnlyPeople(room.players, [ana, beto]);
 
   // La sala de batalla rápida no se puede consultar ni pisar por código.
   assert.equal((await ana.client.get(`/api/online/rooms/${room.code}`)).status, 404);
@@ -148,8 +179,6 @@ test('batalla rápida: abandonar cuenta como último puesto y el rival gana si s
   const [ana, beto] = [await srv.player(), await srv.player()];
   srv.services.progression.addTrophies(ana.id, 100);
   srv.services.progression.addTrophies(beto.id, 100);
-  // Sin bots: así, al irse Ana, Beto se queda sin rivales.
-  srv.online.rng.weighted = (items) => items[0];
 
   ana.ws.send({ t: 'queue_join' });
   beto.ws.send({ t: 'queue_join' });
@@ -180,20 +209,23 @@ test('batalla rápida: abandonar cuenta como último puesto y el rival gana si s
   assert.deepEqual([summary.room, summary.inQueue, summary.trophies.trophies], [null, false, 100 + expectedDelta(2, 2)]);
 });
 
-test('batalla rápida: quien se desconecta y no vuelve pierde como último; la sala de solo bots se cierra', async (t) => {
+test('batalla rápida: quien se desconecta y no vuelve pierde como último; el que se queda gana y la sala vacía se cierra', async (t) => {
   const srv = await startOnlineServer({ timings: { secondMs: 12, reconnectGraceMs: 100 } });
   t.after(() => srv.close());
-  const ana = await srv.player();
+  const [ana, beto] = [await srv.player(), await srv.player()];
   srv.services.progression.addTrophies(ana.id, 50);
   ana.ws.send({ t: 'queue_join' });
-  await matched(ana.ws);
-  const q0 = await waitPhase(ana.ws, 'question', 0);
-  const players = q0.room.players.length;
+  beto.ws.send({ t: 'queue_join' });
+  await Promise.all([matched(ana.ws), matched(beto.ws)]);
+  await Promise.all([waitPhase(ana.ws, 'question', 0), waitPhase(beto.ws, 'question', 0)]);
   await ana.ws.close();
+  const final = await waitPhase(beto.ws, 'finished');
+  assert.equal(final.room.results.ended, 'opponents_left');
+  assert.deepEqual(final.room.results.ranking.map((line) => [line.userId, line.place, line.left]), [[beto.id, 1, false], [ana.id, 2, true]]);
+  assert.equal(srv.services.users.getById(ana.id).trophies, 50 + expectedDelta(2, 2));
+  beto.ws.send({ t: 'room_leave' });
+  await beto.ws.waitFor('room_left');
   await assert.doesNotReject(waitUntil(() => srv.online.stats().rooms === 0));
-  assert.equal(srv.services.users.getById(ana.id).trophies, 50 + expectedDelta(players, players));
-  const row = srv.db.prepare('SELECT summary FROM online_matches').get();
-  assert.equal(JSON.parse(row.summary).ended, 'abandoned');
   assert.equal(srv.online.stats().timers, 0);
 });
 
@@ -231,6 +263,53 @@ test('batalla rápida: salir de la cola, cola sustituida por otra pestaña y col
   assert.equal(srv.online.stats().rooms, 0);
 });
 
+test('batalla rápida: si uno de los dos cancela, el otro vuelve a esperar sin cuenta atrás y no se forma sala', async (t) => {
+  const srv = await startOnlineServer({ timings: { matchmakingWaitMs: 300 } });
+  t.after(() => srv.close());
+  const [ana, beto] = [await srv.player(), await srv.player()];
+  ana.ws.send({ t: 'queue_join' });
+  await ana.ws.waitFor('queue', { where: (m) => m.waiting === 1 });
+  beto.ws.send({ t: 'queue_join' });
+  assert.ok(Number.isInteger((await ana.ws.waitFor('queue', { where: (m) => m.waiting === 2 })).startsAt));
+  assert.equal(srv.online.stats().timers, 1, 'la espera corta para juntar a más gente');
+  beto.ws.send({ t: 'queue_leave' });
+  await beto.ws.waitFor('queue', { where: (m) => m.status === 'left' });
+  const alone = await ana.ws.waitFor('queue', { where: (m) => m.waiting === 1 });
+  assert.deepEqual([alone.status, alone.startsAt], ['waiting', null]);
+  assert.equal(srv.online.stats().timers, 0, 'sin temporizador: espera sin límite');
+  await sleep(500);
+  assert.equal(ana.ws.messages.some((m) => m.t === 'room'), false, 'sola no empieza nada');
+  assert.equal(srv.online.stats().rooms, 0);
+
+  // Si el otro cierra la pestaña en la cola pasa lo mismo.
+  beto.ws.send({ t: 'queue_join' });
+  await ana.ws.waitFor('queue', { where: (m) => m.waiting === 2 });
+  await beto.ws.close();
+  assert.equal((await ana.ws.waitFor('queue', { where: (m) => m.waiting === 1 })).startsAt, null);
+  await sleep(450);
+  assert.deepEqual([srv.online.stats().rooms, srv.online.stats().queue, srv.online.stats().timers], [0, 1, 0]);
+});
+
+test('batalla rápida: con dos en cola se esperan unos segundos y el tercero que llega entra en la misma batalla', async (t) => {
+  const srv = await startOnlineServer({ timings: { matchmakingWaitMs: 400, secondMs: 12 } });
+  t.after(() => srv.close());
+  const three = [await srv.player(), await srv.player(), await srv.player()];
+  three[0].ws.send({ t: 'queue_join' });
+  await three[0].ws.waitFor('queue', { where: (m) => m.waiting === 1 });
+  three[1].ws.send({ t: 'queue_join' });
+  const two = await three[0].ws.waitFor('queue', { where: (m) => m.waiting === 2 });
+  three[2].ws.send({ t: 'queue_join' });
+  const late = await three[2].ws.waitFor('queue', { where: (m) => m.status === 'waiting' });
+  assert.deepEqual([late.waiting, late.startsAt], [3, two.startsAt], 'quien llega no reinicia la espera');
+  const codes = await Promise.all(three.map((p) => matched(p.ws)));
+  assert.equal(new Set(codes.map((m) => m.code)).size, 1, 'los tres en la misma sala');
+  const start = await waitPhase(three[0].ws, 'countdown');
+  assert.equal(start.room.players.length, 3);
+  assertOnlyPeople(start.room.players, three);
+  const finals = await playMatch(three, (index, i) => i === 0);
+  assert.equal(finals[0].you.outcome.trophies.delta, expectedDelta(3, 1));
+});
+
 test('batalla rápida: cuatro jugadores llenan la sala sin esperar', async (t) => {
   const srv = await startOnlineServer({ timings: { matchmakingWaitMs: 60_000, secondMs: 12 } });
   t.after(() => srv.close());
@@ -240,12 +319,32 @@ test('batalla rápida: cuatro jugadores llenan la sala sin esperar', async (t) =
   assert.equal(new Set(codes.map((m) => m.code)).size, 1);
   const start = await waitPhase(four[3].ws, 'countdown');
   assert.equal(start.room.players.length, 4);
-  assert.equal(start.room.players.some((p) => p.isBot), false);
+  assertOnlyPeople(start.room.players, four);
   const finals = await playMatch(four, (index, i) => i <= 1 || index % (i + 1) === 0);
   const deltas = finals.map((final) => final.you.outcome.trophies.delta);
   const places = finals.map((final) => final.you.outcome.place);
   places.forEach((place, i) => assert.equal(deltas[i], Math.max(0, expectedDelta(4, place))));
   assert.deepEqual([...places].sort(), [1, 2, 3, 4]);
+});
+
+test('batalla rápida: con cinco buscando, los cuatro primeros juegan juntos y el quinto sigue esperando', async (t) => {
+  const srv = await startOnlineServer({ timings: { matchmakingWaitMs: 60_000, secondMs: 12 } });
+  t.after(() => srv.close());
+  const five = [];
+  for (let i = 0; i < 5; i++) five.push(await srv.player());
+  for (const p of five.slice(0, 3)) {
+    p.ws.send({ t: 'queue_join' });
+    await p.ws.waitFor('queue', { where: (m) => m.status === 'waiting' });
+  }
+  five[3].ws.send({ t: 'queue_join' }); // el cuarto completa la sala: empieza al momento
+  const codes = await Promise.all(five.slice(0, 4).map((p) => matched(p.ws)));
+  assert.equal(new Set(codes.map((m) => m.code)).size, 1);
+  five[4].ws.send({ t: 'queue_join' });
+  const waiting = await five[4].ws.waitFor('queue', { where: (m) => m.status === 'waiting' });
+  assert.deepEqual([waiting.waiting, waiting.startsAt], [1, null]);
+  const start = await waitPhase(five[0].ws, 'countdown');
+  assertOnlyPeople(start.room.players, five.slice(0, 4));
+  assert.deepEqual([srv.online.stats().queue, srv.online.stats().rooms], [1, 1]);
 });
 
 /** Espera activa corta a que se cumpla una condición del servidor. */

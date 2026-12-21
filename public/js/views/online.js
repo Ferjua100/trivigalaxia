@@ -61,7 +61,7 @@ export default async function online(ctx) {
     const canRooms = data ? data.canRooms && data.available : true;
     const why = () => { toast.info(data?.available === false ? 'El juego online no está disponible ahora mismo.' : ADULT_HINT, { id: 'online-bloqueo', icon: 'adultos' }); };
     mount(quick, ModeCard({
-      title: 'Batalla rápida', sub: '2-4 jugadores · ¡ganas trofeos!', tone: 'pink', size: 'lg', art: trophyEl(data?.trophies.league.id ?? 'bronce', { size: null }),
+      title: 'Batalla rápida', sub: 'Contra otros jugadores (2-4) · ¡ganas trofeos!', tone: 'pink', size: 'lg', art: trophyEl(data?.trophies.league.id ?? 'bronce', { size: null }),
       locked: !canQuick, lockText: 'Pide permiso', onLocked: why, sound: 'clickBig', onClick: () => ctx.navigate('/online/cola'),
     }));
     mount(priv, ModeCard({

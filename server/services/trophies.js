@@ -31,7 +31,7 @@ export default function createTrophiesService(ctx) {
   /**
    * Aplica a un jugador el resultado de una Batalla rápida.
    * @param {number} userId
-   * @param {{ players: number, place: number, gain?: boolean }} result  nº de jugadores (bots incluidos) y
+   * @param {{ players: number, place: number, gain?: boolean }} result  nº de jugadores de la sala y
    *   puesto final. `gain: false` = el cambio nunca es positivo (quien abandona no puede sumar trofeos
    *   aunque su puesto de abandono, p. ej. el 2.º de 3, los diera).
    * @returns {{ delta: number, expected: number, trophies: number, league: object, previousLeague: object,

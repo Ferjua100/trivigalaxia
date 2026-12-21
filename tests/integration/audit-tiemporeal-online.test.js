@@ -49,7 +49,6 @@ async function tryGuest(srv, code, name) {
 test('RT-1: si el rival se va en la cuenta atrás (0 preguntas jugadas) el que se queda NO suma trofeos', async (t) => {
   const srv = await startOnlineServer({ timings: { quickCountdownMs: 3000, matchmakingWaitMs: 200 } });
   t.after(() => srv.close());
-  srv.online.rng.weighted = (items) => items[0]; // sin bots: los dos «compinches» solos
   const [ana, mula] = [await srv.player(), await srv.player()];
   srv.services.progression.addTrophies(ana.id, 40);
 
@@ -75,16 +74,14 @@ test('RT-1: si el rival se va en la cuenta atrás (0 preguntas jugadas) el que s
 test('RT-1: abandonar nunca suma trofeos aunque el puesto de abandono fuera positivo (2.º de 3)', async (t) => {
   const srv = await startOnlineServer({ timings: { secondMs: 200, matchmakingWaitMs: 200 } });
   t.after(() => srv.close());
-  // Dos personas + un bot: sala de 3, donde el 2.º puesto vale TROPHY_DELTAS[3][1] = +5.
-  srv.online.rng.weighted = (items) => items.find((item) => item.count === 1) ?? items[0];
+  // Tres personas: sala de 3, donde el 2.º puesto vale TROPHY_DELTAS[3][1] = +5.
   assert.ok(TROPHY_DELTAS[3][1] > 0);
-  const [ana, beto] = [await srv.player(), await srv.player()];
+  const [ana, beto, caro] = [await srv.player(), await srv.player(), await srv.player()];
   srv.services.progression.addTrophies(ana.id, 100);
   srv.services.progression.addTrophies(beto.id, 100);
 
-  ana.ws.send({ t: 'queue_join' });
-  beto.ws.send({ t: 'queue_join' });
-  await Promise.all([matched(ana.ws), matched(beto.ws)]);
+  for (const p of [ana, beto, caro]) p.ws.send({ t: 'queue_join' });
+  await Promise.all([matched(ana.ws), matched(beto.ws), matched(caro.ws)]);
   const q0 = await waitPhase(ana.ws, 'question', 0);
   assert.equal(q0.room.players.length, 3);
 
@@ -98,6 +95,11 @@ test('RT-1: abandonar nunca suma trofeos aunque el puesto de abandono fuera posi
   ana.ws.send({ t: 'room_leave' });
   await ana.ws.waitFor('room_left');
   assert.equal(srv.services.users.getById(ana.id).trophies, 100, 'el segundo en irse no gana los +5 del 2.º puesto');
+  // Caro se queda sola: gana por abandono de los rivales y, al salir, la sala desaparece.
+  const final = await waitPhase(caro.ws, 'finished');
+  assert.equal(final.room.results.ended, 'opponents_left');
+  caro.ws.send({ t: 'room_leave' });
+  await caro.ws.waitFor('room_left');
   await waitUntil(() => srv.online.stats().rooms === 0);
 });
 

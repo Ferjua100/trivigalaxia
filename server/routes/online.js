@@ -35,7 +35,7 @@ export default function register(ctx) {
       startedAt: toIso(row.startedAt), finishedAt: toIso(row.finishedAt), ended: summary.ended ?? null,
       place: row.place, score: row.score, correct: row.correct, team: row.team, trophiesDelta: row.trophiesDelta,
       won: row.mode !== 'class' && row.place === 1 && summary.ended !== 'abandoned',
-      ranking: (summary.ranking ?? []).map((line) => ({ place: line.place, name: line.name, userId: line.userId, isBot: line.isBot, isGuest: line.isGuest, team: line.team, score: line.score, correctCount: line.correctCount, left: line.left })),
+      ranking: (summary.ranking ?? []).map((line) => ({ place: line.place, name: line.name, userId: line.userId, isGuest: line.isGuest, team: line.team, score: line.score, correctCount: line.correctCount, left: line.left })),
     };
   }
 

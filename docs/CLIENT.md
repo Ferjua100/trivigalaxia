@@ -356,7 +356,7 @@ try { ... } catch (e) {
 
 - Rutas relativas a `/api`. JSON, `credentials: 'same-origin'`, `cache: 'no-store'`.
 - `opts: { query, signal, timeout = 12000, retries (solo GET; 2 por defecto), headers, silent401 = false, silent429 = false }`
-  (`silent429: true` no lanza el aviso global «vas muy deprisa» cuando la vista ya explica la espera, p. ej. el PIN bloqueado).
+  (`silent429: true` no lanza el aviso global «vas muy deprisa» cuando la vista ya explica la espera, p. ej. la contraseña de adultos bloqueada).
 - `ApiError { status, code, message, details, path, isNetwork, retryAfter }`. `code` es el del servidor
   (`docs/API.md §0.1`) o, sin respuesta, `'network'` / `'timeout'` (`isNetwork === true` → ofrece «Reintentar»).
   `details` es el `details` del servidor (`{ field }`, `{ retryAfterSeconds }`) o `null`.
@@ -440,7 +440,7 @@ Otras reglas del router:
 | Ruta | Vista (`js/views/…`) | Notas |
 |---|---|---|
 | `/` | `portada.js` | solo invitados |
-| `/registro`, `/entrar`, `/recuperar` | `registro.js`, `entrar.js`, `recuperar.js` | solo invitados |
+| `/registro`, `/entrar`, `/recuperar` | `registro.js`, `entrar.js`, `recuperar.js` | solo invitados. El asistente de `/registro` tiene 6 pasos: **¿Quién?** («Alumno o alumna» / «Profe: es una cuenta de profe»; con «Profe» aparece el campo «Contraseña de adultos del juego» y se envía `teacher: true` + `adultPassword` en `POST /api/auth/register`; si `GET /api/auth/register-options` dice `teacher.available: false`, se explica que falta configurarla y solo se puede seguir como alumno), Apodo, Contraseña, Curso (para profes, «¿Con qué curso trabajas?»), Avatar y Código. Los errores con `details.field` `adultPassword`/`teacher` (o `adult_password_locked`) vuelven al primer paso. La contraseña de adultos nunca se guarda en el borrador (sessionStorage) |
 | `/unirse`, `/unirse/:code` | `unirse.js` | cualquiera |
 | `/inicio` | `inicio.js` | hub |
 | `/jugar`, `/jugar/:mode` | `modos.js`, `preparar.js` | hub |
@@ -453,10 +453,10 @@ Otras reglas del router:
 | `/repaso`, `/reto-diario` | `repaso.js`, `reto-diario.js` | hub |
 | `/partida` | `partida.js` | pantalla completa, `music: false`, hiperespacio |
 | `/resultados` | `resultados.js` | `music: false` |
-| `/online/cola` | `cola.js` | música `'juego'` |
+| `/online/cola` | `cola.js` | música `'juego'`. Batalla rápida **solo entre personas, sin bots** (decisión del dueño): radar con huecos que se encienden según `queue.waiting`, cronómetro de espera (`queue.since`) y «Cancelar». Buscando solo (`startsAt: null`) dice que solo estás tú y ofrece «Mientras tanto puedes invitar a un amigo a una sala privada» con el botón **Crear sala privada** (`rc.createRoom('private')` → `/sala/:code`; el servidor la saca de la cola). Con 2 o más: «¡Sois N buscando batalla!» y barra con cuenta atrás hasta `queue.startsAt`. No hay aviso de robots ni marcas de bot en la sala |
 | `/sala/:code` | `sala.js` | cualquiera, `music: false` |
 | `/clase`, `/clase/:code` | `clase.js` | `/clase/:code` cualquiera. `/clase` (panel, `clase/panel.js`) es **solo para cuentas de profe** (`me.isTeacher`, decisión del dueño): sin ella pinta `TeacherGate` (explicación amable, «Ir a la Zona de adultos», «Tengo un código», «Volver» y, si la cuenta tuvo clases, sus informes). Con ella, «Planetas del juego» lista los 22 (`GET /api/online` → `classPacks`, sin candados, con buscador y «Elegir todos»). Si el servidor contesta `teacher_required`, el panel cambia a la explicación. La flecha de volver lleva texto («Volver», `ScreenHeader({ backText })`) porque esta pantalla no tiene menú lateral |
-| `/tutorial`, `/adultos` | `tutorial.js`, `adultos.js` | `/adultos` › **Juego online** tiene el ajuste **«Cuenta de profe»** (`adultos/control.js`, `TeacherPanel`: interruptor + explicación; `PATCH /api/adults/teacher { enabled }` y comprobación en `me.isTeacher`). Es el único sitio del cliente que la cambia. La entrada (`adultos/entrada.js`) mira `GET /api/adults/status` → `pinMode`. Con `'master'` (PIN de adultos de la instalación, API §17) pide solo ese PIN con el `PinPad`, sin puerta, sin «crear PIN» y sin «olvidé el PIN» (en su lugar, «quien gestiona el servidor puede restablecerlo» con enlace a `/ayuda?seccion=familias`); en **Cuenta** (`adultos/cuenta.js`), «Cambiar el PIN de adultos» pide PIN actual + nuevo dos veces y avisa de que vale para todos. Si el PIN está bloqueado, la cuenta atrás explica el motivo según `pinLockScope` (o `details.scope` del 429): esta cuenta, esta conexión o pausa para todos. Con `'account'`, el flujo de siempre (puerta → crear PIN · PIN · olvidado) |
+| `/tutorial`, `/adultos` | `tutorial.js`, `adultos.js` | `/adultos` › **Juego online** tiene el ajuste **«Cuenta de profe»** (`adultos/control.js`, `TeacherPanel`: interruptor + explicación; `PATCH /api/adults/teacher { enabled }` y comprobación en `me.isTeacher`) para convertir cuentas que ya existen. La entrada (`adultos/entrada.js`) mira `GET /api/adults/status`: con `configured: false` enseña «Falta configurar la contraseña de adultos en el servidor» con los pasos para quien lo gestiona (`ADULT_PASSWORD`; en Render, Environment → Add Environment Variable) y «Comprobar de nuevo»; si hay `lockedUntil`, una cuenta atrás que explica el motivo según `lockScope` (o `details.scope` del 429): esta cuenta, esta conexión o pausa para todos; si no, un campo de contraseña (`AdultPasswordField`, con el ojo) y «Entrar» → `POST /api/adults/unlock { password }`, con «te quedan N intentos» y «¿La has olvidado?» (enlace a `/ayuda?seccion=familias`). Al caducar la sesión, `passwordDialog` la vuelve a pedir sin cambiar de pantalla. **Cuenta** (`adultos/cuenta.js`): «Cambiar la contraseña de adultos» (actual + nueva dos veces, `POST /api/adults/adult-password`, avisa de que vale para todos y cierra las demás sesiones de adulto). **Cuentas** (`adultos/cuentas.js`, decisión del dueño): lista de todas las cuentas de alumno (`GET /api/adults/accounts`) con buscador (con espera), filtro por curso (`Segmented`), orden (`Segmented` + botón de sentido) y páginas de 25; casillas por fila y «todas las de esta página» (la selección se mantiene entre páginas; la propia cuenta sale con candado y sin casilla); «Borrar seleccionadas…» abre un diálogo con cuántas y cuáles y pide escribir BORRAR → `POST /api/adults/accounts/delete { userIds, confirm: 'BORRAR' }`. Ya no hay puerta, PIN ni `PinPad` en la zona |
 | `/codigo-secreto` | `registro-codigo.js` | con sesión; enseña el código de recuperación recién creado (tras `/registro` o `/recuperar`; sin código pendiente va a `/inicio`) |
 | `/ajustes`, `/ayuda`, `/privacidad` | `ajustes.js`, `ayuda.js`, `privacidad.js` | cualquiera |
 | `/dev/kit` | `dev-kit.js` | cualquiera |
@@ -490,7 +490,7 @@ ctx.session.devMock(true, overrides, { persist: true });   // jugador simulado (
 
 `store.me` es el `user` del servidor (`docs/API.md`, `GET /api/me`): `{ id, username, grade, coins, gems, xp, level, xpInLevel,
 xpToNext, trophies, bestTrophies, league, equipped: { avatar, frame, theme, title }, streak, stars, ownedPacks, powerups, settings,
-flags, permissions, isAdmin, isTeacher }`. `isTeacher` (cuenta de profe, solo se cambia en la zona de adultos) decide si se ve el
+flags, permissions, isAdmin, isTeacher }`. `isTeacher` (cuenta de profe: se crea al registrarse con la contraseña de adultos o se activa en la zona de adultos) decide si se ve el
 panel del modo clase. Para reaccionar a cambios: `ctx.onCleanup(ctx.store.subscribe('me', pintar, { immediate: true }))`.
 
 ### 4.11 `art.js` y `fallback.js`
@@ -738,15 +738,14 @@ await card.setQuestion({ text, number: 4, total: 10, ... });   grid.setOptions([
 ### 6.11 Clasificación — `leaderboard.js`
 
 ```js
-Leaderboard({ entries: [{ rank: 1, name: 'Luna', score: 1840, avatar: avatarEl('lumi'), sub: 'Capitana', isMe: false, bot: false, delta: +2 }],
+Leaderboard({ entries: [{ rank: 1, name: 'Luna', score: 1840, avatar: avatarEl('lumi'), sub: 'Capitana', isMe: false, delta: +2 }],
               podium: true, me: { rank: 57, name: 'Tú', score: 320, avatar }, scoreIcon: 'trophy', scoreLabel: 'trofeos', empty: nodo })
 Podium({ entries: top3, animate: true, scoreIcon: 'star' })
 ```
 
 `Leaderboard` → `<div>` con podio + `<ol>`; `setEntries(entries, me)` repinta y destaca las filas que cambian de puesto.
 `me` se añade al final tras «···» si no está entre las mostradas. `scoreIcon`: `'trophy'|'star'|'coin'|nodo`. Sin entradas muestra
-`EmptyState({ kind: 'ranking' })` (o tu `empty`). Los bots (`bot: true`) llevan el icono `robot` junto al nombre, también en
-`Podium`, cuya etiqueta accesible añade «(robot)».
+`EmptyState({ kind: 'ranking' })` (o tu `empty`).
 Entrada con `href` (p. ej. `'#/perfil/Luna'`): el nombre pasa a ser un enlace que ocupa toda la fila (y la columna del podio); el podio marca `is-me`.
 
 ### 6.12 Controles — `inputs.js`
@@ -758,7 +757,7 @@ Entrada con `href` (p. ej. `'#/perfil/Luna'`): el nombre pasa a ser un enlace qu
 | `Slider({ value, min = 0, max = 1, step = .05, label, icon, onInput(v), onChange(v), format(v), showValue = true, ariaLabel, disabled })` | `setValue(v)`, `value`, `input` |
 | `TextField({ label, value, placeholder, type, name, maxLength, minLength, autocomplete, inputmode, icon, hint, onInput, onChange, onEnter, affix, autofocus, transform, reveal, spellcheck, disabled })` | `value` (get/set), `setError(msg)`, `setOk(msg)`, `setHint(msg)`, `clearState()`, `focus()`, `input` |
 | `CodeInput({ length = ROOM.codeLength, alphabet = ROOM.codeAlphabet, value, onComplete(codigo), onChange(parcial), label, hint, autofocus })` | código de sala en casillas (pegar lo reparte). `value`, `clear()`, `focus()`, `setError/setOk/setHint` |
-| `PinPad({ length = 4, label, hint, masked = true, onComplete(pin), onChange })` | teclado numérico (zona de adultos); también teclado físico. `value`, `clear()`, `setError`, `setHint`, `focus()` |
+| `PinPad({ length = 4, label, hint, masked = true, onComplete(pin), onChange })` | teclado numérico (ya no lo usa la zona de adultos; queda en el kit); también teclado físico. `value`, `clear()`, `setError`, `setHint`, `focus()` |
 | `Stepper({ value, min = 0, max = 99, step = 1, values: [lista cerrada], onChange(v), label, format })` | − valor +; mantener pulsado repite. `setValue`, `value` |
 | `SettingRow({ icon, label, sub, control, stack })` | fila de ajuste (icono + textos + control) |
 

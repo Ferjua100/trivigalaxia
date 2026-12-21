@@ -6,7 +6,8 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
 
 - **Para jugar solo**: partida rápida, contrarreloj, supervivencia, campaña por niveles con jefes,
   reto diario y repaso de las preguntas falladas.
-- **Para jugar con otros**: batallas rápidas online, salas privadas con código para la familia y los
+- **Para jugar con otros**: batallas rápidas online de 2 a 4 jugadores, siempre contra personas (no hay
+  bots: si no hay nadie buscando, se espera o se crea una sala para invitar a un amigo), salas privadas con código para la familia y los
   amigos, y **modo clase** para que el profe lance una partida a toda el aula. El modo clase es solo
   para profes: se activa en la cuenta del profe desde **Zona de adultos › Juego online › Cuenta de
   profe**, y entonces puede usar en clase los 22 planetas aunque no los tenga (los alumnos entran con
@@ -16,10 +17,11 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
 - **Paquetes propios**: familias y profes pueden escribir sus preguntas (o importarlas de una hoja
   de cálculo) y jugarlas en salas privadas y en clase.
 - **Seguro para menores**: sin correo electrónico ni datos personales, sin chat libre, sin
-  publicidad, sin dinero real y sin enlaces externos. Con zona de adultos protegida por un PIN de
-  adultos (uno para toda la instalación, que pone y cambia quien la gestiona) para
-  decidir si se puede jugar online, poner avisos de descanso, ver el progreso, descargar los datos
-  o borrar la cuenta.
+  publicidad, sin dinero real y sin enlaces externos. Con zona de adultos protegida por una
+  contraseña de adultos (una para toda la instalación, que pone y cambia quien la gestiona) para
+  decidir si se puede jugar online, poner avisos de descanso, ver el progreso, descargar los datos,
+  borrar la cuenta o borrar varias cuentas de alumno a la vez. Las cuentas de profe se crean al
+  registrarse con esa misma contraseña.
 - **Funciona en cualquier navegador moderno** (ordenador, tableta o móvil) sin instalar nada. Un
   solo programa y un solo archivo de datos: se puede usar en la red de un colegio sin internet.
 
@@ -74,11 +76,15 @@ Pensado para quien **no es programador**. Hay que hacerlo una sola vez y lleva u
   Las partidas online viven en la memoria de ese único programa.
 - Los archivos de configuración ya están hechos (`render.yaml`, `railway.json`, `Dockerfile`,
   `docker-compose.yml`, `fly.toml`): no hay que tocarlos.
-- **El PIN de la Zona de adultos** se pone en la variable **`ADULT_MASTER_PIN`** (4 cifras): abre la
-  zona de **todos** los jugadores de tu instalación y luego se puede cambiar desde dentro (**Cuenta ›
-  Cambiar el PIN de adultos**; el cambio se mantiene aunque reinicies). Es un **secreto**: escríbelo
-  solo en el panel de la plataforma o en tu `.env`, **nunca** en el código ni en GitHub. Si lo olvidas,
-  `node tools/reset-adult-pin.mjs` vuelve a poner el de la variable ([docs/DEPLOY.md §9.3](docs/DEPLOY.md#93-restablecer-una-contraseña-o-el-pin-de-adultos)).
+- **La contraseña de adultos** se pone en la variable **`ADULT_PASSWORD`** (de 8 a 64 caracteres; mejor
+  una frase): abre la Zona de adultos desde **cualquier** cuenta de tu instalación, es la que se pide
+  para **crear una cuenta de profe** al registrarse y luego se puede cambiar desde dentro (**Cuenta ›
+  Cambiar la contraseña de adultos**; el cambio se mantiene aunque reinicies). Es un **secreto**:
+  escríbela solo en el panel de la plataforma (en Render: **Environment → Add Environment Variable**) o
+  en tu `.env`, **nunca** en el código ni en GitHub. Sin ella, la Zona de adultos avisa de que falta. Si
+  la olvidas, `node tools/reset-adult-password.mjs` vuelve a poner la de la variable
+  ([docs/DEPLOY.md §9.3](docs/DEPLOY.md#93-restablecer-una-contraseña-o-la-contraseña-de-adultos)). La antigua
+  `ADULT_MASTER_PIN` (PIN de 4 cifras) **ya no se usa**: se puede borrar.
 
 ### Cuánto cuesta (aproximado)
 
@@ -104,8 +110,10 @@ máquina más pequeña (512 MB de memoria). El juego no tiene pagos ni anuncios:
 2. **Crea el servicio**: entra en <https://render.com> con tu cuenta de GitHub, pulsa
    **New → Blueprint** y elige el repositorio `trivigalaxia`. Render lee `render.yaml` y te enseña lo
    que va a crear: el servicio web `trivigalaxia` (plan Starter) con el disco `trivigalaxia-data`
-   montado en `/data`. En **ADULT_MASTER_PIN** escribe el PIN de adultos (4 cifras que solo sepas tú;
-   Render lo guarda como secreto). Deja **ADMIN_USERS** vacío de momento y pulsa **Apply**.
+   montado en `/data`. En **ADULT_PASSWORD** escribe la contraseña de adultos (de 8 a 64 caracteres que
+   solo sepas tú; Render la guarda como secreto). Deja **ADMIN_USERS** vacío de momento y pulsa **Apply**.
+   Si el servicio ya existía: pestaña **Environment → Add Environment Variable** → `ADULT_PASSWORD` →
+   **Save Changes** (y, si estaba, borra `ADULT_MASTER_PIN`).
 3. **Espera** a que el estado pase a **Live** (unos minutos). Arriba aparece la dirección, algo como
    `https://trivigalaxia-xxxx.onrender.com`: esa es la que se da a los jugadores. Ya tiene HTTPS.
 4. **Comprueba** que va bien abriendo `https://<tu-dirección>/healthz`: debe responder `{"ok":true,...}`.
@@ -117,8 +125,8 @@ máquina más pequeña (512 MB de memoria). El juego no tiene pagos ni anuncios:
    lee `railway.json` y construye el juego con el `Dockerfile`.
 3. **Añade el disco (imprescindible)**: clic derecho sobre el servicio → **Attach Volume** y escribe
    como ruta de montaje («Mount path») exactamente `/data`.
-4. En **Variables** añade `TRUST_PROXY` con el valor `1` y `ADULT_MASTER_PIN` con tus 4 cifras del
-   PIN de adultos (solo ahí: `railway.json` está en GitHub).
+4. En **Variables** añade `TRUST_PROXY` con el valor `1` y `ADULT_PASSWORD` con la contraseña de
+   adultos (solo ahí: `railway.json` está en GitHub).
 5. En **Settings → Networking** pulsa **Generate Domain** (si pregunta el puerto, acepta el que
    propone). Esa es la dirección `https://` del juego. En **Settings** deja **1** réplica.
 
@@ -135,10 +143,11 @@ máquina más pequeña (512 MB de memoria). El juego no tiene pagos ni anuncios:
    COOKIE_SECURE=true
    TRUST_PROXY=1
    APP_BIND=127.0.0.1
-   ADULT_MASTER_PIN=NNNN
+   ADULT_PASSWORD=tu-frase-de-adultos
    ```
 
-   (cambia `NNNN` por las 4 cifras del PIN de adultos; el `.env` no se sube a ningún sitio).
+   (cambia `tu-frase-de-adultos` por la contraseña de adultos, de 8 a 64 caracteres; el `.env` no se
+   sube a ningún sitio).
 
 4. Enciéndelo con `docker compose --profile https up -d --build`. El certificado HTTPS se pide y se
    renueva solo, el juego se reinicia solo si se cae y los datos quedan en el volumen de Docker
@@ -200,8 +209,8 @@ Los pasos exactos de cada plataforma están en [docs/DEPLOY.md §9.1](docs/DEPLO
   jugando online (las salas en curso se cierran con un aviso de «Volvemos enseguida»).
 - **Un jugador ha perdido la contraseña y el código**: `node tools/reset-password.mjs <apodo>`
   (en el mismo sitio que las copias).
-- **Has olvidado el PIN de adultos**: `node tools/reset-adult-pin.mjs` (en el mismo sitio) vuelve a
-  poner el de `ADULT_MASTER_PIN`, sin apagar el juego.
+- **Has olvidado la contraseña de adultos**: `node tools/reset-adult-password.mjs` (en el mismo sitio)
+  vuelve a poner la de `ADULT_PASSWORD`, sin apagar el juego.
 - **Si algo falla**: [docs/DEPLOY.md §10](docs/DEPLOY.md#10-si-algo-falla). Lo más habitual: si tras
   actualizar han desaparecido las cuentas, el disco no está montado en `/data`.
 
@@ -221,8 +230,8 @@ server/
   lib/              errores, validación, límites de frecuencia, fechas, filtro de palabras...
   services/         lógica del juego, una responsabilidad por archivo
   routes/           rutas de la API REST (se montan en /api)
-  realtime/         WebSocket: salas, emparejamiento, bots, modo clase
-  data/             misiones, logros, botín de los cofres, nombres de bots
+  realtime/         WebSocket: salas, emparejamiento (solo personas), modo clase
+  data/             misiones, logros, botín de los cofres
 shared/             constantes y catálogo que comparten servidor y cliente (servidos en /shared)
 content/            packs.manifest.json + packs/<id>.json: los planetas de preguntas
 public/             el cliente: index.html, css/, js/, fuentes, iconos, service worker
@@ -262,7 +271,7 @@ arranca su propio servidor en un puerto libre con una base de datos temporal y p
 | `npm run validate:packs` | comprobar los planetas de preguntas (`node tools/validate-packs.mjs [id ...]`) |
 | `node tools/backup-db.mjs` | copia de seguridad de la base de datos, también con el juego encendido |
 | `node tools/reset-password.mjs <apodo>` | poner una contraseña nueva a una cuenta |
-| `node tools/reset-adult-pin.mjs` | volver a poner como PIN de adultos de la instalación el de `ADULT_MASTER_PIN` |
+| `node tools/reset-adult-password.mjs` | volver a poner como contraseña de adultos de la instalación la de `ADULT_PASSWORD` (la toma de la variable, nunca del comando) |
 | `node tools/stats.mjs` | resumen de uso del servidor |
 
 Los detalles están en [docs/DEPLOY.md](docs/DEPLOY.md#9-mantenimiento).

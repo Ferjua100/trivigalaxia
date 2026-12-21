@@ -131,7 +131,7 @@ export default function register(ctx) {
     const { room } = hostSeat(conn);
     if (room.mode !== 'private') throw rtError('wrong_phase', 'El mando solo se puede pasar en una sala privada.');
     const target = room.players.get(v.string(msg.playerId, 'jugador', { field: 'playerId', min: 2, max: 8 }));
-    if (!target || target.left || target.isBot || !target.connected) throw errors.notFound('Ese jugador no está conectado en la sala.');
+    if (!target || target.left || !target.connected) throw errors.notFound('Ese jugador no está conectado en la sala.');
     hub.transferHost(room, target);
     hub.broadcastRoom(room);
   });

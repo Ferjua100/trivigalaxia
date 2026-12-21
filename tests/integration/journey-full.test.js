@@ -8,7 +8,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { correctAnswerFor } from '../helpers.js';
 import { startOnlineServer } from '../rt-kit.js';
-import { runFullJourney, expectOk, JOURNEY_TIMINGS, QUICK_BATTLE_TIMINGS } from '../journey-kit.js';
+import { runFullJourney, expectOk, JOURNEY_TIMINGS } from '../journey-kit.js';
 import { GAME_EVENTS } from '../../server/services/events.js';
 import { MISSIONS, MISSION_EVENTS } from '../../server/data/missions.js';
 import { ACHIEVEMENTS } from '../../server/data/achievements.js';
@@ -29,7 +29,6 @@ before(async () => {
     newClient: () => srv.client(),
     openWs: (opts) => srv.connectWs(opts),
     oracle: correctAnswerFor,
-    onStep: (name) => { srv.online.setTimings(name === 'batalla rápida' ? QUICK_BATTLE_TIMINGS : JOURNEY_TIMINGS); },
   });
 });
 

@@ -30,7 +30,7 @@ export default function createAdminService(ctx) {
       COALESCE(SUM(created_at >= @weekStart), 0) AS newLast7Days,
       COALESCE(SUM(last_login_day = @today), 0) AS activeToday,
       COALESCE(SUM(last_login_day >= @weekDay), 0) AS activeLast7Days,
-      COALESCE(SUM(adult_pin_hash IS NOT NULL), 0) AS withAdultPin
+      COALESCE(SUM(is_teacher), 0) AS teachers
       FROM users`),
     games: db.prepare(`SELECT COUNT(*) AS total,
       COALESCE(SUM(day = @today), 0) AS today,

@@ -47,10 +47,9 @@ function playerView(room, player, place) {
     equipped: player.equipped,
     level: player.level,
     league: player.league,
-    isBot: player.isBot,
     isGuest: player.isGuest,
     isHost: room.mode === 'private' && room.hostKey === player.key,
-    connected: player.isBot || player.connected,
+    connected: player.connected,
     ready: player.ready,
     team: player.team,
     score: player.score,
@@ -112,7 +111,7 @@ export function roomView(room) {
 }
 
 function powerupsView(ctx, room, player) {
-  if (!room.config.powerups || player.userId === null || player.isBot) return null;
+  if (!room.config.powerups || player.userId === null) return null;
   const stock = ctx.services.inventory.getPowerups(player.userId);
   const mine = room.phase === 'question' ? player.round : null;
   return {

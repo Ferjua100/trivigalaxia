@@ -2,12 +2,12 @@
 //   CTA-1 invitados del modo clase con letras disfrazadas · CTA-2 ráfagas de logins/recuperaciones en paralelo
 //   CTA-3 bloquear a otro con 8 contraseñas malas · CTA-4 IP del WebSocket detrás de un proxy
 //   CTA-6 apodos de ADMIN_USERS que aún no existen · CTA-7 errores 4xx que salían como 500
-//   CTA-8 PIN de adultos bloqueado y código de recuperación
+//   CTA-8 contraseña de adultos bloqueada en una cuenta y código de recuperación
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { gzipSync } from 'node:zlib';
-import { TEST_PASSWORD, startTestServer } from '../helpers.js';
+import { TEST_ADULT_PASSWORD, TEST_PASSWORD, startTestServer } from '../helpers.js';
 import { startOnlineServer, waitError, waitRoom } from '../rt-kit.js';
 
 const errorOf = (res) => [res.status, res.body?.error?.code, res.body?.error?.details?.reason];
@@ -167,23 +167,15 @@ test('CTA-7: rutas mal codificadas, recorridos de carpetas y cuerpos gzip rotos 
   assert.deepEqual(errors, [], 'nada de esto se registra como error');
 });
 
-test('CTA-8: con el PIN bloqueado, el código de recuperación correcto sí pone un PIN nuevo', async (t) => {
+test('CTA-8 (con la contraseña de adultos): bloquear una cuenta a propósito no deja fuera al adulto, y el código de recuperación no abre nada', async (t) => {
   const srv = await startTestServer();
   t.after(() => srv.close());
   const { client, recoveryCode } = await srv.registerUser();
-  const passGate = async () => {
-    const challenge = (await client.post('/api/adults/gate')).body;
-    return (await client.post('/api/adults/gate/answer', { challengeId: challenge.challengeId, answer: challenge.a * challenge.b })).body.gateToken;
-  };
-  assert.equal((await client.post('/api/adults/pin', { gateToken: await passGate(), pin: '4821' })).status, 200);
-  for (let i = 0; i < 4; i++) assert.equal((await client.post('/api/adults/unlock', { pin: '0000' })).status, 400);
-  assert.deepEqual(errorOf(await client.post('/api/adults/unlock', { pin: '0000' })), [429, 'rate_limited', 'pin_locked']);
-
-  const wrong = await client.post('/api/adults/pin/reset', { gateToken: await passGate(), recoveryCode: 'LUNA-LUNA-0000', pin: '7777' });
-  assert.deepEqual([...errorOf(wrong), wrong.body.error.details.attemptsLeft], [400, 'validation', 'wrong_code', 4]);
-  const reset = await client.post('/api/adults/pin/reset', { gateToken: await passGate(), recoveryCode, pin: '7777' });
-  assert.equal(reset.status, 200, reset.text);
-  assert.ok(reset.body.adultToken);
-  assert.equal((await client.get('/api/adults/status')).body.pinLockedUntil ?? null, null, 'el bloqueo del PIN se borra');
-  assert.equal((await client.post('/api/adults/unlock', { pin: '7777' })).status, 200);
+  for (let i = 0; i < 4; i++) assert.equal((await client.post('/api/adults/unlock', { password: 'adivinando-0' })).status, 400);
+  assert.deepEqual(errorOf(await client.post('/api/adults/unlock', { password: 'adivinando-0' })), [429, 'rate_limited', 'adult_password_locked']);
+  // Ni el código de recuperación (lo vio el niño al registrarse) ni las rutas del antiguo restablecimiento sirven.
+  assert.deepEqual(errorOf(await client.post('/api/adults/pin/reset', { recoveryCode, pin: '7777' })), [410, 'gone', 'adult_pin_removed']);
+  // El adulto entra desde cualquier otra cuenta (o espera al final del bloqueo, o usa tools/reset-adult-password.mjs).
+  const parent = await srv.registerUser();
+  assert.equal((await parent.client.post('/api/adults/unlock', { password: TEST_ADULT_PASSWORD })).status, 200);
 });

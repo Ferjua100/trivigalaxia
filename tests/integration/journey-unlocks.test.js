@@ -7,7 +7,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { correctAnswerFor } from '../helpers.js';
 import { startOnlineServer } from '../rt-kit.js';
-import { createJourney, expectOk, expectRewards, QUICK_BATTLE_TIMINGS } from '../journey-kit.js';
+import { createJourney, expectOk, expectRewards, JOURNEY_TIMINGS } from '../journey-kit.js';
 
 let srv;
 let journey;
@@ -17,7 +17,7 @@ const ids = (list) => list.map((entry) => entry.id);
 const achievementsOf = async (player) => new Map(expectOk(await player.client.get('/api/achievements')).achievements.map((a) => [a.id, a]));
 
 before(async () => {
-  srv = await startOnlineServer({ timings: QUICK_BATTLE_TIMINGS }) // aquí solo se juega online contra bots;
+  srv = await startOnlineServer({ timings: JOURNEY_TIMINGS }); // en la Batalla rápida juegan dos personas (sin bots)
   journey = createJourney({ newClient: () => srv.client(), openWs: (opts) => srv.connectWs(opts), oracle: correctAnswerFor });
   dani = await journey.register('Dani');
 });
@@ -82,10 +82,13 @@ test('desbloqueos: reto diario perfecto, supervivencia y contrarreloj largos', a
 test('desbloqueos: subir de liga en Batalla rápida da el logro y el marco de esa liga', async () => {
   // Único atajo del archivo: dejar al jugador a un trofeo de la liga Oro para no jugar 20 batallas.
   srv.db.prepare('UPDATE users SET trophies = 499, best_trophies = 499 WHERE id = ?').run(dani.id);
+  // Solo hay batallas entre personas: un rival de verdad que lo falla todo.
+  const rival = await journey.register('Rival');
   await journey.connect(dani);
+  await journey.connect(rival);
   let promoted = null;
   for (let i = 0; i < 8 && !promoted; i++) {
-    const final = await journey.quickBattle(dani);
+    const final = await journey.quickBattle(dani, rival);
     if (final.you.outcome.trophies.total >= 500) promoted = final.you.outcome;
   }
   assert.ok(promoted, 'acertándolo todo, en pocas batallas se suman trofeos');

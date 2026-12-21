@@ -1,4 +1,5 @@
-// Cuentas (SPEC §4): registro, login, logout, recuperación con código y disponibilidad de apodo.
+// Cuentas (SPEC §4): registro (de alumno o, con la contraseña de adultos, de profe), login, logout, recuperación
+// con código y disponibilidad de apodo.
 import { Router } from 'express';
 import { DEFAULT_EQUIPPED } from '../../shared/catalog.js';
 import { AppError, errors } from '../lib/errors.js';
@@ -52,21 +53,31 @@ export default function register(ctx) {
     res.json(available ? { available } : { available, reason, message });
   });
 
+  // Opciones del registro: ¿se pueden crear cuentas de profe? Solo si el servidor tiene contraseña de adultos.
+  router.get('/register-options', (req, res) => {
+    res.json({ teacher: { available: ctx.auth.adultPassword.configured() } });
+  });
+
   router.post('/register', limit('register-ip', rules.registerIp), asyncHandler(async (req, res) => {
     const body = v.object(req.body);
     const username = v.string(body.username, 'apodo', { max: 40, field: 'username' });
     const password = parsePassword(body.password);
     const grade = v.int(body.grade, 'curso', { min: 1, max: 6, field: 'grade' });
     const avatar = v.string(body.avatar, 'avatar', { max: 40, default: DEFAULT_EQUIPPED.avatar, field: 'avatar' });
+    // Cuenta de profe (decisión del dueño, SPEC §4): solo con la contraseña de adultos de la instalación.
+    const teacher = v.boolean(body.teacher, 'cuenta de profe', { default: false, field: 'teacher' });
+    if (teacher) ctx.auth.adultPassword.assertConfigured('teacher');
 
     // Comprobación barata antes de gastar CPU en los hashes (users.create vuelve a validar dentro de la transacción).
     const availability = users.usernameAvailability(username);
     if (!availability.available) {
       throw new AppError(availability.reason === 'taken' ? 'conflict' : 'validation', availability.message, availability.reason === 'taken' ? 409 : 400, { field: 'username' });
     }
+    // Cuenta en los mismos límites que la entrada a la zona de adultos (por IP y en total), antes de comprobarla.
+    if (teacher) await ctx.auth.adultPassword.check(body.adultPassword, { ip: req.ip, field: 'adultPassword' });
     const recoveryCode = generateRecoveryCode();
     const [passwordHash, recoveryHash] = await Promise.all([passwords.hash(password), passwords.hash(normalizeRecoveryCode(recoveryCode))]);
-    const user = users.create({ username, passwordHash, recoveryHash, grade, avatar });
+    const user = users.create({ username, passwordHash, recoveryHash, grade, avatar, teacher });
     res.json({ ...startSession(res, user.id), recoveryCode });
   }));
 

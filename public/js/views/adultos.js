@@ -3,24 +3,26 @@
 //   .adultos
 //     ScreenHeader            «Zona de adultos» · reloj de la sesión de adulto · «Salir de la zona de adultos»
 //     ENTRADA (.adultos-entry)  Stage con Lumi (mensaje para los peques) | tarjeta de entrada (adultos/entrada.js):
-//                               puerta parental → crear PIN · o PIN → (bloqueo con cuenta atrás) · PIN olvidado
-//                               (modo maestro, status.pinMode === 'master': solo el PIN de adultos de la instalación)
+//                               contraseña de adultos de la instalación → (bloqueo con cuenta atrás) · o, si el servidor no
+//                               la tiene (status.configured === false), «Falta configurar la contraseña de adultos»
 //     DENTRO  (.adultos-in)     navegación de secciones (vertical en escritorio, tira en móvil) | sección:
-//                               Resumen · Juego online · Tiempo de juego · Monedas y contenido · Cuenta · Privacidad · Servidor (admin)
+//                               Resumen · Juego online · Tiempo de juego · Monedas y contenido · Cuenta · Cuentas (todas las de
+//                               alumno de la instalación) · Privacidad · Servidor (admin)
 //
 // El token de adulto vive solo en memoria (adultos/sesion.js) y se cierra al salir de la pantalla. Caduca a los 10 min:
-// entonces se vuelve a pedir el PIN en un diálogo, sin perder lo que se estaba viendo, y se repite la petición pendiente.
+// entonces se vuelve a pedir la contraseña en un diálogo, sin perder lo que se estaba viendo, y se repite la petición pendiente.
 
 import { h, useCss, fx } from '/js/core/dom.js';
-import { ScreenHeader, Stage, Button, SpeechBubble, Panel, toast, alertDialog, confirmDialog } from '/js/ui/index.js';
+import { ScreenHeader, Stage, Button, SpeechBubble, Panel, toast, alertDialog } from '/js/ui/index.js';
 import { createMascot, lumiEl, icon } from '/js/art/index.js';
 import { createAdultSession, fmtClock } from './adultos/sesion.js';
-import { EntryCard, pinDialog } from './adultos/entrada.js';
+import { EntryCard, passwordDialog } from './adultos/entrada.js';
 import { failBox, gradeName } from './adultos/comun.js';
 import { Actividad } from './adultos/actividad.js';
 import { JuegoOnline, TiempoJuego } from './adultos/control.js';
 import { Economia, Privacidad } from './adultos/info.js';
-import { Cuenta, createRecoveryCode } from './adultos/cuenta.js';
+import { Cuenta } from './adultos/cuenta.js';
+import { Cuentas } from './adultos/cuentas.js';
 import { Servidor } from './adultos/admin.js';
 
 let lastSection = 'actividad';          // solo en memoria: al volver a entrar en esta visita se abre la última sección
@@ -30,7 +32,8 @@ const SECTIONS = [
   { id: 'online', label: 'Juego online', sub: 'Con quién puede jugar', icon: 'online', make: (ctx, z) => JuegoOnline(ctx, z) },
   { id: 'tiempo', label: 'Tiempo de juego', sub: 'Aviso de descanso', icon: 'reloj', make: (ctx, z) => TiempoJuego(ctx, z) },
   { id: 'economia', label: 'Monedas y contenido', sub: 'Sin dinero real', icon: 'moneda', make: (ctx, z) => Economia(ctx, z) },
-  { id: 'cuenta', label: 'Cuenta', sub: 'PIN, contraseña y datos', icon: 'perfil', make: (ctx, z) => Cuenta(ctx, z, { onDeleted: z.onDeleted }) },
+  { id: 'cuenta', label: 'Cuenta', sub: 'Contraseñas y datos', icon: 'perfil', make: (ctx, z) => Cuenta(ctx, z, { onDeleted: z.onDeleted }) },
+  { id: 'cuentas', label: 'Cuentas', sub: 'Alumnos de este juego', icon: 'clase', make: (ctx, z) => Cuentas(ctx, z) },
   { id: 'privacidad', label: 'Privacidad', sub: 'Qué se guarda', icon: 'escudo', make: (ctx) => Privacidad(ctx) },
   { id: 'servidor', label: 'Servidor', sub: 'Administración', icon: 'ranking', admin: true, make: (ctx) => Servidor(ctx) },
 ];
@@ -42,7 +45,7 @@ export default async function view(ctx) {
 
   /* ---------------- sesión de adulto ---------------- */
   let leaving = false;
-  const adult = createAdultSession(ctx, { reauth: (reason) => askPinAgain(reason) });
+  const adult = createAdultSession(ctx, { reauth: (reason) => askPasswordAgain(reason) });
   ctx.onCleanup(() => { if (!zone?.z?.deleting) adult.lock(); });
 
   /* ---------------- cabecera ---------------- */
@@ -101,7 +104,7 @@ export default async function view(ctx) {
 
   function showEntry(status) {
     const hero = entryHero();
-    const card = EntryCard(ctx, { status, onEnter: (res, info) => enter(res, info), onMood: (m, ms) => lumi?.setMood(m, ms) });
+    const card = EntryCard(ctx, { status, onEnter: (res) => enter(res), onMood: (m, ms) => lumi?.setMood(m, ms) });
     const wrap = h('div.adultos-entry', hero, card);
     main.replaceChildren(wrap);
     fx.stagger([hero, card], { step: 90 });
@@ -109,11 +112,10 @@ export default async function view(ctx) {
 
   /* ---------------- dentro ---------------- */
   let zone = null;
-  async function enter(res, info = {}) {
+  async function enter(res) {
     adult.set(res);
     lumi?.destroy(); lumi = null;
     ctx.sfx.play('whoosh');
-    if (info.created) toast.success('PIN creado. Ya puedes ajustar el juego.', { id: 'adultos-entrada', icon: 'adultos' });   // + paso recomendado (abajo)
     zone = buildZone();
     main.replaceChildren(zone.el);
     clock.hidden = false;
@@ -121,24 +123,6 @@ export default async function view(ctx) {
     zone.select(SECTIONS.some((s) => s.id === lastSection && (!s.admin || me.isAdmin)) ? lastSection : 'actividad', { focus: false });
     fx.stagger([zone.nav, zone.content], { step: 80 });
     zone.nav.querySelector('[aria-selected="true"]')?.focus({ preventScroll: true });
-    if (info.created || info.reset) recommendNewCode(info);
-  }
-
-  // El código de recuperación se enseña al niño al registrarse y con él se puede cambiar el PIN (docs/API.md §17.1):
-  // nada más crear el PIN (o tras restablecerlo con ese código) se recomienda crear uno nuevo que guarde el adulto.
-  async function recommendNewCode(info) {
-    const ok = await confirmDialog({
-      title: 'Paso recomendado: un código de recuperación nuevo', icon: icon('candado', { size: 64 }), size: 'md',
-      message: h('div.adultos-reco',
-        h('p', info.created
-          ? 'El código de recuperación se enseñó al crear el jugador, así que puede que el niño o la niña lo conozca. Con ese código se puede poner un PIN nuevo y quitar estos ajustes.'
-          : 'Acabas de cambiar el PIN con el código de recuperación. Si el jugador también conoce ese código (lo vio al registrarse), podría volver a hacerlo.'),
-        h('p', h('b', 'Crea un código nuevo y guárdalo tú.'), ' El anterior dejará de valer. También puedes hacerlo más tarde en ', h('b', 'Cuenta'), '.')),
-      confirmLabel: 'Crear un código nuevo', cancelLabel: 'Ahora no',
-    });
-    if (!ok || leaving || !zone) return;
-    zone.select('cuenta', { focus: false });
-    if (await createRecoveryCode(ctx, zone.z, me.username, { confirm: false })) zone.reload('cuenta');
   }
 
   function buildZone() {
@@ -224,16 +208,16 @@ export default async function view(ctx) {
     clock.classList.toggle('is-over', left <= 0);
     if (left <= 60_000 && left > 0 && !warned) {
       warned = true;
-      toast.warn('La sesión de adulto se cierra en 1 minuto. Después habrá que volver a escribir el PIN.', { id: 'adultos-sesion', duration: 6000 });
+      toast.warn('La sesión de adulto se cierra en 1 minuto. Después habrá que volver a escribir la contraseña de adultos.', { id: 'adultos-sesion', duration: 6000 });
     }
-    if (left <= 0 && !asking) askPinAgain('expired');
+    if (left <= 0 && !asking) askPasswordAgain('expired');
   }, 1000);
 
-  async function askPinAgain(reason = 'expired') {
+  async function askPasswordAgain(reason = 'expired') {
     if (leaving) return false;
     if (asking) return asking;
     adult.expire();
-    asking = pinDialog(ctx, {
+    asking = passwordDialog(ctx, {
       reason,
       onUnlocked: (res) => { adult.set(res); warned = false; toast.success('Sesión renovada. Sigue donde lo dejaste.', { id: 'adultos-sesion' }); },
       onExit: () => { exit(); },

@@ -1,45 +1,44 @@
-// Revisión final, VIS-2: la puerta de adultos proponía «53 × 3» o «13 × 7», que resuelve cualquier niño
-// de 3.º, y con «Otra operación» se podía ir cambiando hasta dar con una fácil.
+// Revisión final, VIS-2: la puerta de adultos proponía multiplicaciones que resolvía un niño. Decisión posterior
+// del dueño (SPEC §10): la puerta aritmética, el PIN de 4 cifras (por cuenta o maestro) y su restablecimiento con
+// el código de recuperación desaparecen; la zona se abre SOLO con la contraseña de adultos de la instalación.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ADULT_RULES } from '../../server/services/adults.js';
-import { createTestContext } from '../helpers.js';
+import { ADULT_PASSWORD_RULES } from '../../server/auth/adultPassword.js';
+import { createTestContext, TEST_ADULT_PASSWORD } from '../helpers.js';
 
-async function context(t) {
-  const tc = await createTestContext();
+async function context(t, config) {
+  const tc = await createTestContext({ config });
   t.after(() => tc.close());
   return tc;
 }
 
-const digitsOf = (n) => String(n).split('').map(Number);
-
-test('VIS-2: la operación es de tres cifras por dos, sin ceros ni unos que la hagan fácil, y cabe en 5 cifras', async (t) => {
-  const { services, createUser } = await context(t);
-  const users = Array.from({ length: 120 }, () => createUser());
-  for (const user of users) {
-    const { a, b, question } = services.adults.createChallenge(user.id);
-    assert.ok(a >= 122 && a <= 999, `tres cifras: ${a}`);
-    assert.ok(b >= 23 && b <= 98, `dos cifras: ${b}`);
-    const [, tens, units] = digitsOf(a);
-    for (const digit of [tens, units, ...digitsOf(b)]) assert.ok(digit >= 2, `sin ceros ni unos: ${question}`);
-    assert.notEqual(b % 11, 0, `nada de 33 o 77: ${question}`);
-    assert.ok(a * b <= 99_999, 'el resultado cabe en el campo de 5 cifras del cliente');
-    assert.equal(question, `${a} × ${b}`);
+test('VIS-2 (superado): ya no hay puerta aritmética ni PIN; solo la contraseña de adultos', async (t) => {
+  const { services, ctx } = await context(t);
+  for (const name of ['createChallenge', 'answerChallenge', 'createPin', 'resetPin', 'changePin', 'masterMode', 'assertAccountMode']) {
+    assert.equal(name in services.adults, false, name);
   }
+  for (const name of ['setAdultPin', 'verifyAdultPin']) assert.equal(name in ctx.auth, false, name);
+  assert.equal(ctx.auth.adultPassword.configured(), true);
+  assert.equal(JSON.parse(ctx.db.prepare("SELECT value FROM app_kv WHERE key = 'adults:password'").get().value).source, 'env');
 });
 
-test('VIS-2: «Otra operación» tiene tope: la sexta en 10 minutos bloquea la puerta; acertar lo reinicia', async (t) => {
-  const { services, createUser, advanceTime } = await context(t);
-  const { adults } = services;
+test('la contraseña de adultos: el código de recuperación o la contraseña del niño no la sustituyen', async (t) => {
+  const { services, createUser, ctx } = await context(t);
   const user = createUser();
-  for (let i = 0; i < ADULT_RULES.gateMaxChallenges; i++) adults.createChallenge(user.id);
-  assert.throws(() => adults.createChallenge(user.id), (err) => err.code === 'rate_limited' && err.details.reason === 'gate_blocked' && err.details.retryAfterSeconds > 0);
-  assert.doesNotThrow(() => adults.createChallenge(createUser().id), 'el tope es por usuario');
-  advanceTime(ADULT_RULES.gateFailWindowMs + 1000);
+  const session = await services.adults.unlock(user, 's1', TEST_ADULT_PASSWORD);
+  assert.match(session.adultToken, /^[A-Za-z0-9_-]{43}$/);
+  for (const guess of ['LUNA-COMETA-4821', '0000', 'secreto123']) {
+    await assert.rejects(services.adults.unlock(user, 's1', guess), (err) => err.code === 'validation' && err.details.reason === 'wrong_adult_password');
+  }
+  // El cuarto fallo seguido deja 1 intento y el quinto bloquea la cuenta.
+  await assert.rejects(services.adults.unlock(user, 's1', 'otra-mala-1'), (err) => err.details.attemptsLeft === 1);
+  await assert.rejects(services.adults.unlock(user, 's1', 'otra-mala-2'), (err) => err.code === 'rate_limited' && err.details.scope === 'account');
+  await assert.rejects(services.adults.unlock(user, 's1', TEST_ADULT_PASSWORD), (err) => err.code === 'rate_limited');
+  assert.ok(ADULT_PASSWORD_RULES.accountLockMs >= 15 * 60_000);
+});
 
-  // Pasada la ventana se puede volver a pedir; y quien acierta empieza de cero.
-  for (let i = 0; i < ADULT_RULES.gateMaxChallenges - 1; i++) adults.createChallenge(user.id);
-  const last = adults.createChallenge(user.id);
-  adults.answerChallenge(services.users.getById(user.id), last.challengeId, last.a * last.b);
-  assert.doesNotThrow(() => adults.createChallenge(user.id));
+test('sin contraseña de adultos configurada no se puede entrar', async (t) => {
+  const { services, createUser, ctx } = await context(t, { ADULT_PASSWORD: '' });
+  assert.equal(ctx.auth.adultPassword.configured(), false);
+  await assert.rejects(services.adults.unlock(createUser(), 's1', 'cualquier-cosa'), (err) => err.code === 'conflict' && err.details.reason === 'adult_password_missing');
 });

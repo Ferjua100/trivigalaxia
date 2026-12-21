@@ -1,10 +1,12 @@
-// Zona de adultos sin HTTP: resumen de aprendizaje de reserva, tablas con datos de usuario y sesión de adulto.
+// Zona de adultos sin HTTP: resumen de aprendizaje de reserva, tablas con datos de usuario y sesión de adulto
+// (abierta con la contraseña de adultos de la instalación).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ADULT_RULES, learningFromAnswerStats } from '../../server/services/adults.js';
 import { userTables } from '../../server/services/accountData.js';
 import { addDays, gameDay } from '../../server/lib/dates.js';
-import { createTestContext } from '../helpers.js';
+import { ADULT_PASSWORD_RULES } from '../../server/auth/adultPassword.js';
+import { createTestContext, TEST_ADULT_PASSWORD } from '../helpers.js';
 
 async function context(t) {
   const tc = await createTestContext();
@@ -15,7 +17,9 @@ async function context(t) {
 test('las reglas de la zona de adultos son las de la SPEC', () => {
   assert.equal(ADULT_RULES.sessionMs, 10 * 60_000);
   assert.deepEqual([ADULT_RULES.breakMin, ADULT_RULES.breakMax], [15, 120]);
-  assert.ok(ADULT_RULES.gateAttempts >= 1 && ADULT_RULES.pinMaxFails >= 3);
+  assert.ok(ADULT_PASSWORD_RULES.accountMaxFails >= 3 && ADULT_PASSWORD_RULES.ipMaxFails >= ADULT_PASSWORD_RULES.accountMaxFails);
+  assert.ok(ADULT_PASSWORD_RULES.globalMaxFails > ADULT_PASSWORD_RULES.ipMaxFails);
+  assert.equal('gateAttempts' in ADULT_RULES || 'pinLength' in ADULT_RULES, false, 'sin puerta ni PIN');
 });
 
 test('learningFromAnswerStats (plan B sin servicio de estadísticas) da lo mismo que stats.forUser', async (t) => {
@@ -85,11 +89,9 @@ test('sesión de adulto: ligada al usuario y a su sesión de navegador, y caduca
   const { adults } = services;
   const user = createUser();
   const other = createUser();
-  const challenge = adults.createChallenge(user.id);
-  const { gateToken } = adults.answerChallenge(user, challenge.challengeId, challenge.a * challenge.b);
   const before = ctx.now();
-  const session = await adults.createPin(user, 'sesion-1', { gateToken, pin: '1357' });
-  // El reloj real sigue corriendo mientras se calcula el hash del PIN: se comprueba el intervalo.
+  const session = await adults.unlock(user, 'sesion-1', TEST_ADULT_PASSWORD);
+  // El reloj real sigue corriendo mientras se comprueba la contraseña: se comprueba el intervalo.
   const lifetime = Date.parse(session.expiresAt) - ADULT_RULES.sessionMs;
   assert.ok(lifetime >= before && lifetime <= ctx.now(), `caducidad fuera de rango: ${session.expiresAt}`);
 
@@ -103,10 +105,10 @@ test('sesión de adulto: ligada al usuario y a su sesión de navegador, y caduca
 
   // Como mucho 5 sesiones de adulto vivas por usuario: la más antigua se descarta.
   const fresh = services.users.getById(user.id);
-  for (let i = 0; i < 5; i++) await adults.unlock(fresh, 'sesion-1', '1357');
+  for (let i = 0; i < 5; i++) await adults.unlock(fresh, 'sesion-1', TEST_ADULT_PASSWORD);
   denied(user.id, 'sesion-1', session.adultToken, 'invalid');
 
-  const last = await adults.unlock(fresh, 'sesion-1', '1357');
+  const last = await adults.unlock(fresh, 'sesion-1', TEST_ADULT_PASSWORD);
   advanceTime(ADULT_RULES.sessionMs - 1000);
   assert.ok(adults.requireSession(user.id, 'sesion-1', last.adultToken));
   advanceTime(1000);

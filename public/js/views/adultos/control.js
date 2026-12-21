@@ -10,13 +10,13 @@
 import { h, fx, fmtNumber, plural } from '/js/core/dom.js';
 import { Panel, Button, Switch, Slider, EmptyState, confirmDialog, toast } from '/js/ui/index.js';
 import { avatarEl, icon } from '/js/art/index.js';
-import { EMOTES, QUICK_PHRASES, ROOM } from '/shared/constants.js';
+import { EMOTES, QUICK_PHRASES } from '/shared/constants.js';
 import { SecHead, SaveNote, failBox, loadingBox, Facts } from './comun.js';
 
 const PERMISSION_UI = {
   all: {
     icon: 'online',
-    points: ['Batalla rápida contra jugadores de cualquier sitio (de 2 a 4).', `Si no hay rivales en ${ROOM.matchmakingWaitMs / 1000} segundos, se completa con bots marcados con el icono de robot.`, 'También salas privadas y modo clase con código.'],
+    points: ['Batalla rápida contra otros jugadores de cualquier sitio (de 2 a 4).', 'Siempre son personas: no hay bots. Si no hay nadie buscando, espera hasta que llegue alguien o cancela.', 'También salas privadas y modo clase con código.'],
   },
   'private-only': {
     icon: 'sala',
@@ -119,7 +119,7 @@ export function JuegoOnline(ctx, z) {
             h('span.adultos-emotes', { aria: { label: 'Emoticonos permitidos' } }, EMOTES.map((e) => h('span.adultos-emote', e))),
             QUICK_PHRASES.map((p) => h('span.adultos-phrase', p))) },
         { icon: 'perfil', title: 'Apodos filtrados, sin datos personales', text: 'Los apodos pasan un filtro de palabras malsonantes. El juego no pide nombre real, correo, teléfono ni fotos.' },
-        { icon: 'robot', title: 'Los bots siempre se ven', text: 'Cuando la Batalla rápida se completa con bots, llevan el icono de robot y la marca 🤖 junto al nombre.' },
+        { icon: 'online', title: 'Solo personas, sin bots', text: 'En la Batalla rápida todos los rivales son otros jugadores (de 2 a 4). Si no hay nadie buscando, espera o puede crear una sala privada con código.' },
         { icon: 'amigos', title: 'Amigos con permiso', text: 'Se añaden por apodo y la otra persona tiene que aceptar. No hay mensajes. El perfil de juego (apodo, avatar, nivel, liga y logros) lo puede ver cualquier jugador; la racha, las estadísticas de partidas, el número de amigos y si está conectado, solo sus amigos. Quien tiene el online desactivado no aparece en las búsquedas.' },
         { icon: 'sala', title: 'Invitaciones solo de amigos', text: 'Un amigo conectado puede invitarle a su sala: le llega un aviso que puede aceptar o ignorar.' },
         { icon: 'clase', title: 'Modo clase', text: 'El profe (con la «Cuenta de profe» activada) proyecta las preguntas y el alumnado solo responde. Se puede entrar como invitado con un nombre (también filtrado).' },

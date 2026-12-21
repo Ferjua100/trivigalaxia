@@ -6,7 +6,7 @@
 //   - los paquetes propios no ensucian el repaso ni las estadísticas de quien los juega
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { correctAnswerFor } from '../helpers.js';
+import { correctAnswerFor, TEST_ADULT_PASSWORD } from '../helpers.js';
 import { startOnlineServer, waitRoom } from '../rt-kit.js';
 import { createJourney, expectError, expectOk, JOURNEY_TIMINGS } from '../journey-kit.js';
 
@@ -21,12 +21,10 @@ async function setup(t) {
   return { srv, journey };
 }
 
-/** Abre la zona de adultos de un jugador (puerta + PIN nuevo) y devuelve las cabeceras con su token. */
+/** Abre la zona de adultos de un jugador (con la contraseña de adultos) y devuelve las cabeceras con su token. */
 async function adultHeaders(player) {
-  const gate = expectOk(await player.client.post('/api/adults/gate'));
-  const passed = expectOk(await player.client.post('/api/adults/gate/answer', { challengeId: gate.challengeId, answer: gate.a * gate.b }));
-  const pin = expectOk(await player.client.post('/api/adults/pin', { gateToken: passed.gateToken, pin: '0042' }));
-  return { 'x-adult-token': pin.adultToken };
+  const opened = expectOk(await player.client.post('/api/adults/unlock', { password: TEST_ADULT_PASSWORD }));
+  return { 'x-adult-token': opened.adultToken };
 }
 
 /** Sala privada en espera con el anfitrión y los invitados dentro y listos. */
@@ -79,7 +77,7 @@ test('costuras: salir o cambiar la contraseña corta los WebSockets de las sesio
 
 test('costuras: el control parental saca al jugador de la cola y de la sala en el momento', async (t) => {
   const { srv, journey } = await setup(t);
-  srv.online.setTimings({ matchmakingWaitMs: 60_000 }); // que la cola no se llene de bots mientras tanto
+  srv.online.setTimings({ matchmakingWaitMs: 60_000 }); // la cola no empareja a nadie mientras tanto
   const ana = await journey.register('Ana');
   const beto = await journey.register('Beto');
   await journey.connect(ana);

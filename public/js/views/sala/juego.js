@@ -12,7 +12,7 @@ import {
   TimerRing, ComboMeter, IconButton, toast,
 } from '/js/ui/index.js';
 import { createMascot, planetEl, lumiEl, icon } from '/js/art/index.js';
-import { RankList, PhaseBar, EmoteTray, floatEmote, seatAvatar, NameText, plainName } from './comun.js';
+import { RankList, PhaseBar, EmoteTray, floatEmote, seatAvatar } from './comun.js';
 
 const MANY = 8;          // con más jugadores (modo clase) la lista enseña los 5 primeros y a ti
 
@@ -118,7 +118,7 @@ export function GameScreen(env) {
         many
           ? h('p.sala-cd__many', `${room.players.length} jugadores`)
           : h('ul.sala-cd__players', room.players.map((p, i) => h('li.sala-cd__player', { class: { 'is-me': p.id === meId }, style: { '--i': i } },
-            h('span.sala-cd__avatar', seatAvatar(p, null, { animated: p.id === meId })), h('span.sala-cd__name', NameText(p)), p.id === meId ? h('span.chip', 'Tú') : null))),
+            h('span.sala-cd__avatar', seatAvatar(p, null, { animated: p.id === meId })), h('span.sala-cd__name', p.name ?? ''), p.id === meId ? h('span.chip', 'Tú') : null))),
         num,
         h('p.sala-cd__hint', `${room.round?.total ?? room.config.questionCount} preguntas · ${room.config.seconds} s para cada una`));
       layout.append(el);
@@ -485,7 +485,7 @@ export function GameScreen(env) {
       const p = rc.room?.players.find((x) => x.id === msg.playerId);
       if (msg.playerId !== meId) sfx.play('emote');
       const anchor = boardEl.hidden ? rank.anchorOf(msg.playerId) : boardRank.anchorOf(msg.playerId) ?? rank.anchorOf(msg.playerId);
-      floatEmote(anchor, msg, p ? plainName(p) : undefined);
+      floatEmote(anchor, msg, p ? p.name : undefined);
     },
     onAnswered(msg) {
       const s = rc.snapshot;

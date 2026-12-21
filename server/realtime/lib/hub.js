@@ -126,7 +126,7 @@ export function createHub(ctx) {
       code: newCode(), mode, phase: 'lobby', config, packsInfo: [], hostKey, host: null,
       players: new Map(), nextNumber: 1, banned: new Set(), bannedNames: new Set(), locked: false, timers: new Set(),
       createdAt: now, activityAt: now, phaseStartedAt: now, phaseEndsAt: null, phaseDurationMs: null,
-      paused: null, timer: null, onPhaseEnd: null, botTimers: new Set(), lingerTimer: null,
+      paused: null, timer: null, onPhaseEnd: null, lingerTimer: null,
       match: null, results: null, reportId: null, teamCount: 0, departures: 0, usedQuestionIds: new Set(), closed: false,
     };
     hub.rooms.set(room.code, room);
@@ -152,11 +152,9 @@ export function createHub(ctx) {
     return { userId: null, name, grade: null, equipped: { avatar, frame: DEFAULT_EQUIPPED.frame, title: null }, level: null, league: null };
   }
 
-  /** Añade un jugador (persona con cuenta, invitado o bot) a la sala y devuelve su ficha. */
-  hub.addPlayer = (room, { key, user = null, guestName = null, bot = null }) => {
-    const profile = bot
-      ? { userId: null, name: bot.name, grade: null, equipped: { avatar: bot.avatar, frame: DEFAULT_EQUIPPED.frame, title: null }, level: null, league: null }
-      : user ? profileOf(user) : guestProfile(guestName);
+  /** Añade un jugador (persona con cuenta o invitado) a la sala y devuelve su ficha. */
+  hub.addPlayer = (room, { key, user = null, guestName = null }) => {
+    const profile = user ? profileOf(user) : guestProfile(guestName);
     // Un invitado que se puso el apodo de una cuenta no se lo queda: cuando llega la cuenta de verdad,
     // el que cambia es el invitado («Lucía (2)»), y la cuenta conserva su apodo en el proyector y el informe.
     if (user) {
@@ -171,14 +169,14 @@ export function createHub(ctx) {
     for (let n = 2; nameTaken(room, name); n++) name = `${profile.name} (${n})`;
     const number = room.nextNumber++;
     const player = {
-      role: 'player', id: `p${number}`, number, key, ...profile, name, guestName: bot || user ? null : guestName,
-      isBot: Boolean(bot), isGuest: !bot && !user, bot,
+      role: 'player', id: `p${number}`, number, key, ...profile, name, guestName: user ? null : guestName,
+      isGuest: !user,
       conn: null, connected: false, disconnectedAt: null, graceTimer: null,
-      ready: Boolean(bot), team: null, joinedAt: ctx.now(), left: false, leftAt: null, leftOrder: 0,
+      ready: false, team: null, joinedAt: ctx.now(), left: false, leftAt: null, leftOrder: 0,
       ...hub.engine.freshStats(),
     };
     room.players.set(player.id, player);
-    if (!bot) hub.seats.set(key, { room, member: player });
+    hub.seats.set(key, { room, member: player });
     room.activityAt = ctx.now();
     return player;
   };
@@ -226,7 +224,7 @@ export function createHub(ctx) {
   /** Pasa el mando de una sala privada a `target` o, sin él, al primer jugador conectado. */
   hub.transferHost = (room, target = null) => {
     if (room.mode !== 'private') return;
-    const next = target ?? activePlayers(room).find((player) => !player.isBot && player.connected && player.key !== room.hostKey);
+    const next = target ?? activePlayers(room).find((player) => player.connected && player.key !== room.hostKey);
     if (next) room.hostKey = next.key;
   };
 
@@ -357,13 +355,13 @@ export function createHub(ctx) {
     ctx.services.presence?.setPlaying(member.userId, null);
   }
 
-  /** ¿Queda alguna persona (conectada o con tiempo para volver) en la sala? */
-  const humansLeft = (room) => activePlayers(room).some((player) => !player.isBot) || Boolean(room.host);
+  /** ¿Queda alguien (conectado o con tiempo para volver) en la sala? */
+  const anyoneLeft = (room) => activePlayers(room).length > 0 || Boolean(room.host);
 
   /** Tras irse alguien: cerrar la sala vacía, terminar si no quedan rivales o seguir jugando. */
   function afterDeparture(room) {
     if (room.closed) return;
-    if (!humansLeft(room)) return hub.closeRoom(room, 'empty');
+    if (!anyoneLeft(room)) return hub.closeRoom(room, 'empty');
     if (room.mode === 'private' && !hostPlayer(room)?.connected) hub.transferHost(room);
     if (isPlaying(room) && room.mode !== 'class' && activePlayers(room).length < 2) return hub.results.finish(room, 'opponents_left');
     hub.engine.afterRosterChange(room);
@@ -401,10 +399,8 @@ export function createHub(ctx) {
     const target = room.players.get(playerId);
     if (!target || target.left) throw errors.notFound('Ese jugador ya no está en la sala.');
     if (target.key === room.hostKey) throw errors.validation('No puedes expulsarte a ti mismo.');
-    if (!target.isBot) {
-      room.banned.add(target.key);
-      for (const name of [target.name, target.guestName]) if (name) room.bannedNames.add(nameKey(name));
-    }
+    room.banned.add(target.key);
+    for (const name of [target.name, target.guestName]) if (name) room.bannedNames.add(nameKey(name));
     target.conn?.send({ t: 'kicked', code: room.code });
     hub.leave(room, target, 'kicked');
   };
@@ -580,7 +576,7 @@ export function createHub(ctx) {
     let players = 0;
     for (const room of hub.rooms.values()) {
       byMode[room.mode]++;
-      players += activePlayers(room).filter((player) => !player.isBot).length;
+      players += activePlayers(room).length;
     }
     return { rooms: hub.rooms.size, byMode, players, seats: hub.seats.size, queue: hub.matchmaking.size(), invites: hub.invites.size(), timers: hub.timers.size };
   };

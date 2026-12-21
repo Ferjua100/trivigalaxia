@@ -22,7 +22,8 @@ test('el alta entrega todo lo inicial de la SPEC §4', async (t) => {
   assert.deepEqual(user.equipped, { avatar: 'michi', frame: 'basico', theme: 'galaxia', title: 'novato' });
   assert.deepEqual(user.settings, defaultSettings());
   assert.equal(user.onlinePermission, 'all');
-  assert.equal(user.hasAdultPin, false);
+  assert.equal(user.isTeacher, false);
+  assert.equal('hasAdultPin' in user, false, 'ya no hay PIN de adultos por cuenta');
   assert.deepEqual(inventory.getPowerups(user.id), { fifty: 0, freeze: 0, double: 0, shield: 0, skip: 0, ...POWERUP_LIMITS.startInventory });
   assert.deepEqual(packs.ownedIds(user.id), ['alfa', 'beta']);
   const free = Object.entries(CATALOG).flatMap(([kind, list]) => list.filter((i) => i.obtain.type === 'free').map((i) => `${kind}/${i.id}`)).sort();
@@ -151,7 +152,7 @@ test('vistas: toMe, toPublic, getWallet e isAdmin', async (t) => {
   assert.deepEqual([me.level, me.xpInLevel, me.xpToNext, me.xp], [2, 20, 150, 120]);
   assert.equal(me.league, 'bronce');
   assert.deepEqual(me.ownedPacks, ['alfa', 'beta', 'nivel']);
-  assert.deepEqual(me.permissions, { online: 'all', hasAdultPin: false, breakMinutes: 45 });
+  assert.deepEqual(me.permissions, { online: 'all', breakMinutes: 45 });
   assert.equal(me.isAdmin, false);
   assert.match(me.createdAt, /^\d{4}-\d{2}-\d{2}T/);
   assert.ok(!('usernameNorm' in me));
@@ -163,7 +164,7 @@ test('vistas: toMe, toPublic, getWallet e isAdmin', async (t) => {
   assert.ok(AVATARS.some((a) => a.id === me.equipped.avatar));
 });
 
-test('credenciales auxiliares: contraseña, código de recuperación y PIN de adultos', async (t) => {
+test('credenciales auxiliares: contraseña y código de recuperación (sin PIN de adultos por cuenta)', async (t) => {
   const tc = await createTestContext();
   t.after(() => tc.close());
   const { auth } = tc.ctx;
@@ -178,14 +179,7 @@ test('credenciales auxiliares: contraseña, código de recuperación y PIN de ad
   assert.equal(await auth.verifyRecoveryCode(user.id, 'LUNA-LUNA-0000'), false);
   const second = await auth.newRecoveryCode(user.id);
   assert.equal(await auth.verifyRecoveryCode(user.id, code), second === code, 'el código anterior deja de valer');
-  assert.equal(await auth.verifyAdultPin(user.id, '1234'), false, 'sin PIN configurado');
-  await auth.setAdultPin(user.id, '1234');
-  assert.equal(tc.services.users.getById(user.id).hasAdultPin, true);
-  assert.equal(await auth.verifyAdultPin(user.id, '1234'), true);
-  assert.equal(await auth.verifyAdultPin(user.id, '4321'), false);
-  await assert.rejects(auth.setAdultPin(user.id, '12a4'), hasCode('validation'));
-  await auth.setAdultPin(user.id, null);
-  assert.equal(tc.services.users.getById(user.id).hasAdultPin, false);
+  assert.equal('setAdultPin' in auth || 'verifyAdultPin' in auth, false, 'el PIN de adultos por cuenta ya no existe (contraseña de adultos: auth/adultPassword.js)');
   assert.throws(() => auth.parsePassword('corta'), hasCode('validation'));
   assert.throws(() => auth.parsePassword('x'.repeat(65)), hasCode('validation'));
   assert.equal(auth.parsePassword('  con espacios  '), '  con espacios  ');

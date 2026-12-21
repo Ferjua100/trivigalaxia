@@ -5,10 +5,10 @@
 //   node tools/reset-password.mjs <apodo>                    pone una contraseña nueva al azar y la enseña
 //   node tools/reset-password.mjs <apodo> <contraseña>       pone esa contraseña (mínimo 6 caracteres)
 //   node tools/reset-password.mjs <apodo> --new-code         además genera un código de recuperación nuevo
-//   node tools/reset-password.mjs <apodo> --clear-pin        además quita el PIN de la zona de adultos
-//                                                            (el propio de la cuenta; el PIN de adultos de la instalación,
-//                                                            ADULT_MASTER_PIN, se restablece con tools/reset-adult-pin.mjs)
 //   DATA_DIR=/data node tools/reset-password.mjs <apodo>     indica dónde está la base de datos
+//
+// La contraseña de adultos de la instalación (la de la zona de adultos) es otra cosa: se restablece con
+// tools/reset-adult-password.mjs.
 //
 // Cierra todas las sesiones abiertas de esa cuenta: tendrá que entrar con la contraseña nueva.
 import Database from 'better-sqlite3';
@@ -24,7 +24,7 @@ import { hashSecret } from '../server/auth/passwords.js';
 import { normalizeUsername } from '../server/lib/profanity.js';
 import { RECOVERY_WORDS, generateRecoveryCode, normalizeRecoveryCode } from '../server/lib/recoveryCode.js';
 
-const USAGE = 'Uso: node tools/reset-password.mjs <apodo> [contraseña-nueva] [--new-code] [--clear-pin] [--data-dir <carpeta>]';
+const USAGE = 'Uso: node tools/reset-password.mjs <apodo> [contraseña-nueva] [--new-code] [--data-dir <carpeta>]';
 
 /** Contraseña fácil de dictar y de teclear: «cometa-panda-47». */
 function friendlyPassword() {
@@ -33,10 +33,10 @@ function friendlyPassword() {
 }
 
 /**
- * @param {{ dataDir: string, username: string, password?: string, newCode?: boolean, clearPin?: boolean, scryptCost?: number }} options
- * @returns {Promise<{ username: string, password: string, recoveryCode: string|null, pinCleared: boolean, sessionsClosed: number }>}
+ * @param {{ dataDir: string, username: string, password?: string, newCode?: boolean, scryptCost?: number }} options
+ * @returns {Promise<{ username: string, password: string, recoveryCode: string|null, sessionsClosed: number }>}
  */
-export async function resetPassword({ dataDir, username, password = friendlyPassword(), newCode = false, clearPin = false, scryptCost = 16384 }) {
+export async function resetPassword({ dataDir, username, password = friendlyPassword(), newCode = false, scryptCost = 16384 }) {
   if (password.length < ACCOUNT.passwordMin || password.length > ACCOUNT.passwordMax) {
     throw new Error(`la contraseña debe tener entre ${ACCOUNT.passwordMin} y ${ACCOUNT.passwordMax} caracteres`);
   }
@@ -55,13 +55,9 @@ export async function resetPassword({ dataDir, username, password = friendlyPass
       const now = Date.now();
       db.prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?').run(passwordHash, now, user.id);
       if (recoveryHash) db.prepare('UPDATE users SET recovery_hash = ? WHERE id = ?').run(recoveryHash, user.id);
-      if (clearPin) {
-        db.prepare('UPDATE users SET adult_pin_hash = NULL WHERE id = ?').run(user.id);
-        db.prepare("DELETE FROM user_kv WHERE user_id = ? AND key = 'adults:pin'").run(user.id);
-      }
       return db.prepare('DELETE FROM sessions WHERE user_id = ?').run(user.id).changes;
     })();
-    return { username: user.username, password, recoveryCode, pinCleared: clearPin, sessionsClosed };
+    return { username: user.username, password, recoveryCode, sessionsClosed };
   } finally {
     db.close();
   }
@@ -70,7 +66,7 @@ export async function resetPassword({ dataDir, username, password = friendlyPass
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { 'new-code': { type: 'boolean' }, 'clear-pin': { type: 'boolean' }, 'data-dir': { type: 'string' }, help: { type: 'boolean', short: 'h' } },
+    options: { 'new-code': { type: 'boolean' }, 'data-dir': { type: 'string' }, help: { type: 'boolean', short: 'h' } },
   });
   if (values.help || positionals.length < 1 || positionals.length > 2) {
     console.log(USAGE);
@@ -82,13 +78,11 @@ async function main() {
     username: positionals[0],
     password: positionals[1],
     newCode: values['new-code'],
-    clearPin: values['clear-pin'],
     scryptCost: config.SCRYPT_COST,
   });
   console.log(`✓ Contraseña cambiada para «${result.username}».`);
   console.log(`  Contraseña nueva: ${result.password}`);
   if (result.recoveryCode) console.log(`  Código de recuperación nuevo: ${result.recoveryCode}  (apúntalo: no se vuelve a enseñar)`);
-  if (result.pinCleared) console.log('  PIN de la zona de adultos eliminado: se creará uno nuevo al entrar.');
   console.log(`  Sesiones cerradas: ${result.sessionsClosed}. Ya puede entrar con la contraseña nueva.`);
 }
 

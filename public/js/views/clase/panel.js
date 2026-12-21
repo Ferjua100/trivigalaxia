@@ -369,8 +369,8 @@ function ClassReports(ctx, o = {}) {
 /* SIN CUENTA DE PROFE                                                   */
 /* ==================================================================== */
 /**
- * Pantalla amable para una cuenta que no es de profe: qué es el modo clase, que se activa en la Zona de adultos (con el
- * PIN de adultos) y que los alumnos no necesitan nada para jugar una clase (entran con el código). Si la cuenta tuvo
+ * Pantalla amable para una cuenta que no es de profe: qué es el modo clase, que se activa en la Zona de adultos (con la
+ * contraseña de adultos) y que los alumnos no necesitan nada para jugar una clase (entran con el código). Si la cuenta tuvo
  * clases (dejó de ser de profe), sus informes siguen aquí.
  */
 export function TeacherGate(ctx) {
@@ -385,7 +385,7 @@ export function TeacherGate(ctx) {
       h('h2.clase-gate__title', { id: 'clase-gate-title' }, 'El modo clase es para profes'),
       h('p.clase-gate__lead', 'Sirve para que un profe dirija una partida para toda la clase: las preguntas se ven en la pizarra y cada alumno contesta desde su equipo.'),
       h('ul.clase-gate__list',
-        h('li', icon('adultos', { size: 30 }), h('span', h('b', '¿Eres profe? '), 'Actívalo en la ', h('b', 'Zona de adultos'), ' → «Juego online» → «Cuenta de profe». Hace falta el PIN de adultos.')),
+        h('li', icon('adultos', { size: 30 }), h('span', h('b', '¿Eres profe? '), 'Actívalo en la ', h('b', 'Zona de adultos'), ' → «Juego online» → «Cuenta de profe». Hace falta la contraseña de adultos del juego.')),
         h('li', icon('sala', { size: 30 }), h('span', h('b', '¿Eres alumno o alumna? '), 'No necesitas activar nada: entra en la clase con el código que te dé tu profe.'))),
       h('div.clase-gate__actions',
         Button({ label: 'Ir a la Zona de adultos', icon: 'adultos', size: 'lg', dataset: { act: 'zona-adultos' }, onClick: () => ctx.navigate('/adultos') }),

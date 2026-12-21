@@ -26,7 +26,8 @@ server/
     migrations/       001_initial.js (esquema completo) + las que añadan las áreas
   lib/                errors, validate, rateLimit, rng, dates, profanity, recoveryCode, logger,
                       http (asyncHandler), registry, loader, context
-  auth/               passwords (scrypt), sessions (cookie), middleware, account (contraseña/código/PIN)
+  auth/               passwords (scrypt), sessions (cookie), middleware, account (contraseña/código),
+                      adultPassword (contraseña de adultos de la instalación: siembra, límites, cambio)
   services/           *.js → se cargan solos; cada uno exporta por defecto una fábrica create(ctx)
   routes/             *.js → se cargan solos; cada uno exporta por defecto register(ctx)
   realtime/           gateway.js (infraestructura) + *.js que se cargan solos: register(ctx)
@@ -72,6 +73,8 @@ Cada clave se toma de `options` de `createServer` → variable de entorno → va
 | `SESSION_DAYS` | `30` | caducidad deslizante |
 | `TRUST_PROXY` | `false` | `true`, nº de saltos o lista de subredes (valor de `trust proxy` de Express) |
 | `ADMIN_USERS` | vacío | apodos separados por comas |
+| `ADULT_PASSWORD` | vacío | **secreto**: contraseña de adultos inicial de la instalación (8-64 caracteres; con otro largo el servidor no arranca y lo explica sin el valor). Se siembra cifrada en `app_kv` si no hay una guardada; nunca pisa una cambiada desde la zona (`source: zone`), pero sí sustituye a una que vino de la variable o de la herramienta si ahora es otra. Vacía y sin guardada = zona de adultos cerrada y sin cuentas de profe |
+| `LEGACY_ADULT_MASTER_PIN` | `false` | `true` si sigue definida la antigua `ADULT_MASTER_PIN` (ya no se usa; su valor no se guarda): solo provoca un aviso en el log |
 | `ALLOWED_ORIGINS` | vacío | orígenes extra admitidos (`https://otro.ejemplo`), además del propio host |
 | `RATE_LIMITS` | `true` | `false` desactiva todos los límites (los tests lo hacen por defecto) |
 | `RATE_LIMIT_RULES` | ver `DEFAULT_RATE_LIMIT_RULES` | por `options` (regla entera) o, solo el máximo, por entorno: `RATE_LIMIT_<NOMBRE>` (`apiIp` → `RATE_LIMIT_API_IP`); se mezcla con los valores por defecto |
@@ -104,7 +107,7 @@ su servidor aislado).
 | `ctx.registry` | `addMeNotice(key, fn)`, `onClose(fn)` (§4.3, §4.4) |
 | `ctx.loader` | `errors`: módulos que fallaron al cargar (§4.5) |
 | `ctx.services` | todos los servicios, por nombre (`ctx.services.wallet`...) |
-| `ctx.auth` | `requireAuth`, `optionalAuth`, `requireAdmin`, `checkOrigin`, `sessions`, `passwords`, contraseña/código/PIN (§8) |
+| `ctx.auth` | `requireAuth`, `optionalAuth`, `requireAdmin`, `checkOrigin`, `sessions`, `passwords`, contraseña/código, `adultPassword` (§8) |
 | `ctx.gateway` | pasarela WebSocket (§10) |
 
 Orden de construcción: config → BD + migraciones → limiter/registry → auth → gateway → servicios
@@ -326,7 +329,7 @@ Todos documentados con JSDoc en su archivo. Resumen de la API estable:
 
 `User` interno (lo que hay en `req.user`; nunca lleva hashes): `{ id, username, usernameNorm, grade,
 coins, gems, xp, trophies, bestTrophies, equipped: { avatar, frame, theme, title }, settings, flags,
-onlinePermission, hasAdultPin, breakMinutes, loginStreak, bestLoginStreak, lastLoginDay,
+onlinePermission, isTeacher, breakMinutes, loginStreak, bestLoginStreak, lastLoginDay,
 streakShieldMonth, createdAt, lastSeenAt }`.
 
 | Función | Devuelve / hace |
@@ -334,17 +337,17 @@ streakShieldMonth, createdAt, lastSeenAt }`.
 | `getById(id)`, `getByUsername(apodo)` | `User` o `null` (el apodo se busca sin mayúsculas ni tildes) |
 | `requireById(id)` | `User` o lanza `not_found` |
 | `usernameAvailability(apodo)` | `{ available, reason?: 'invalid'\|'bad_word'\|'taken', message? }` |
-| `create({ username, passwordHash, recoveryHash, grade, avatar })` | crea la cuenta con todo lo inicial (monedas/gemas de `ECONOMY`, comodines de `POWERUP_LIMITS.startInventory`, cosméticos `free`, equipado por defecto con el avatar elegido) |
+| `create({ username, passwordHash, recoveryHash, grade, avatar, teacher? })` | crea la cuenta (`teacher: true` solo desde `POST /api/auth/register` tras comprobar la contraseña de adultos) con todo lo inicial (monedas/gemas de `ECONOMY`, comodines de `POWERUP_LIMITS.startInventory`, cosméticos `free`, equipado por defecto con el avatar elegido) |
 | `updateSettings(id, patch)` | mezcla parcial validada con `SETTINGS_SCHEMA`; devuelve los ajustes completos |
 | `setGrade(id, 1..6)`, `setFlag(id, key, value)` | `value` nulo borra la marca |
-| `setOnlinePermission(id, 'all'\|'private-only'\|'off')`, `setBreakMinutes(id, 0..240)` | para la zona de adultos |
+| `setOnlinePermission(id, 'all'\|'private-only'\|'off')`, `setBreakMinutes(id, 0..240)`, `setTeacher(id, bool)` | para la zona de adultos |
 | `registerLoginDay(id)` | cuenta el día (racha + protector mensual), emite `login_day`. Lo llama el middleware; no hace falta llamarla |
 | `getWallet(id)` | `{ coins, gems, xp, level, xpInLevel, xpToNext, trophies }` |
 | `toPublic(user)` | perfil visible por otros: `{ id, username, level, equipped, trophies, league }` |
 | `toMe(user)` | vista completa de `GET /api/me → user` |
 | `isAdmin(user)` | apodo en `ADMIN_USERS` (los que aún no tienen cuenta están reservados: `usernameAvailability` los da como `taken`; `create` no lo mira, para las altas desde el servidor) |
 | `getData(id, key, fallback)`, `setData(id, key, value)`, `deleteData(id, key)` | almacén JSON por usuario (`user_kv`); usa un prefijo de tu área en la clave |
-| `getAuthByUsername`, `getAuthById`, `setPasswordHash`, `setRecoveryHash`, `setAdultPinHash` | bajo nivel (hashes); usa mejor `ctx.auth.*` (§8) |
+| `getAuthByUsername`, `getAuthById`, `setPasswordHash`, `setRecoveryHash` | bajo nivel (hashes); usa mejor `ctx.auth.*` (§8) |
 | `remove(id)` | borra la cuenta y todo lo suyo (cascada) |
 | `count()` | nº de cuentas |
 
@@ -493,9 +496,16 @@ repaso, clasificación semanal, misiones y logros.
 - Secretos (scrypt con sal, comparación en tiempo constante; todas `async`):
   `verifyPassword(userId, password)`, `setPassword(userId, password)`, `parsePassword(value, nombre, field)`
   (valida longitud), `newRecoveryCode(userId)` → código nuevo en claro (el anterior deja de valer),
-  `verifyRecoveryCode(userId, code)`, `setAdultPin(userId, '1234'|null)`, `verifyAdultPin(userId, pin)`.
+  `verifyRecoveryCode(userId, code)`.
   `ctx.auth.passwords`: `hash(secret)`, `verify(secret, stored)`, `fakeVerify(secret)`.
-- Ninguna contraseña, código o PIN se guarda ni se registra en claro.
+- **Contraseña de adultos de la instalación** (`ctx.auth.adultPassword`, `server/auth/adultPassword.js`; decisión del
+  dueño, SPEC §10): `configured()`, `assertConfigured(field)`, `check(input, { userId?, ip, field })` (cuenta el intento
+  ANTES de comprobarlo en la cuenta —`user_kv` `adults:password-fails`—, la IP y el total; lanza 400
+  `wrong_adult_password`, 409 `adult_password_missing` o 429 `adult_password_locked`), `change({ userId, ip,
+  currentPassword, newPassword })`, `lockState({ userId, ip })` e `init()` (siembra desde `ADULT_PASSWORD` si no hay
+  nada guardado; nunca pisa una cambiada desde la zona, pero sí una que vino de la variable si esta cambia; avisa en el log si falta o si sigue `ADULT_MASTER_PIN`). La usan
+  `routes/auth.js` (registro de profe) y `services/adults.js` (entrar y cambiarla).
+- Ninguna contraseña ni código se guarda ni se registra en claro.
 
 ## 9. Utilidades (`server/lib/`)
 
@@ -582,7 +592,7 @@ están creadas para el área indicada, que es quien define cómo se usan.
 
 | Tabla | Clave | Contenido | Quién la gestiona |
 |---|---|---|---|
-| `users` | `id` | apodo (`username`) y apodo normalizado único (`username_norm`), `password_hash`, `recovery_hash`, `grade`, `coins`, `gems`, `xp`, `trophies`, `best_trophies`, `equipped_avatar/frame/theme/title`, `settings` (JSON), `flags` (JSON), `online_permission`, `adult_pin_hash`, `break_minutes`, `login_streak`, `best_login_streak`, `last_login_day`, `streak_shield_month` (`'YYYY-MM'` en que gastó el protector), `is_teacher` (0/1, cuenta de profe: solo ella crea clases; migración `410_teacher_accounts`, se cambia solo desde la zona de adultos), `created_at`, `updated_at`, `last_seen_at` | base (`users`, `wallet`, `progression`, `inventory.equip`) |
+| `users` | `id` | apodo (`username`) y apodo normalizado único (`username_norm`), `password_hash`, `recovery_hash`, `grade`, `coins`, `gems`, `xp`, `trophies`, `best_trophies`, `equipped_avatar/frame/theme/title`, `settings` (JSON), `flags` (JSON), `online_permission`, `adult_pin_hash` (sin uso desde la migración `420_adult_password`, que la dejó a `NULL`), `break_minutes`, `login_streak`, `best_login_streak`, `last_login_day`, `streak_shield_month` (`'YYYY-MM'` en que gastó el protector), `is_teacher` (0/1, cuenta de profe: solo ella crea clases; migración `410_teacher_accounts`; nace a 1 al registrarse con la contraseña de adultos, o se cambia desde la zona de adultos), `created_at`, `updated_at`, `last_seen_at` | base (`users`, `wallet`, `progression`, `inventory.equip`) |
 | `sessions` | `token_hash` | `user_id`, `created_at`, `last_used_at`, `expires_at` | base (`auth/sessions`) |
 | `user_kv` | `(user_id, key)` | `value` JSON, `updated_at`. Datos pequeños de cualquier área | base (`users.getData/setData`) |
 | `user_counters` | `(user_id, key)` | `value` entero. Contadores acumulados | base (`activity.incrCounter/maxCounter`) |
@@ -652,7 +662,7 @@ Las clasificaciones de nivel y trofeos salen de `users` (índices `idx_users_xp`
 
 | Tabla | Clave | Contenido |
 |---|---|---|
-| `app_kv` | `key` | clave/valor global del servidor (`value` JSON, `updated_at`). `adults:master-pin` = PIN de adultos de la instalación (`{ hash, source, updatedAt }`, hash scrypt; ver API §17) |
+| `app_kv` | `key` | clave/valor global del servidor (`value` JSON, `updated_at`). `adults:password` = contraseña de adultos de la instalación (`{ hash, source: env|zone|tool, updatedAt }`, hash scrypt; ver API §17). La antigua `adults:master-pin` la borra la migración `420_adult_password` |
 | `schema_migrations` | `name` | migraciones aplicadas |
 
 ## 12. Tests
@@ -689,7 +699,7 @@ test('compra un planeta', async (t) => {
 - `startTestServer({ packs?, config?, rateLimits? })` → servidor completo en un puerto libre con
   `DATA_DIR` y `CONTENT_DIR` temporales. Devuelve `{ url, wsUrl, port, root, app, server, ctx,
   services, db, config, client(), registerUser(overrides?), login(username, password?),
-  connectWs(opts?), close(), setNow(fecha), advanceTime(ms), advanceDays(n), resetClock() }`.
+  adultToken(client), adultHeaders(client), connectWs(opts?), close(), setNow(fecha), advanceTime(ms), advanceDays(n), resetClock() }`.
   Los límites de frecuencia están **desactivados** salvo `rateLimits: true`. `config` admite
   cualquier clave de `server/config.js` (p. ej. `{ ADMIN_USERS: 'Profe' }`).
 - `registerUser({ username?, password?, grade?, avatar? })` →
@@ -699,6 +709,11 @@ test('compra un planeta', async (t) => {
   dígitos como letras (5→s, 3→e, 0→o...) y de vez en cuando rechazaría alguno (test intermitente).
 - Cliente: `client.get(path)`, `post(path, body)`, `put`, `patch`, `delete`; guarda cookies.
   `srv.client()` = cliente nuevo sin sesión.
+- Zona de adultos: los servidores de prueba arrancan con la contraseña de adultos `TEST_ADULT_PASSWORD`
+  (inventada; nunca heredan `ADULT_PASSWORD` ni `ADULT_MASTER_PIN` del entorno). `await srv.adultToken(client)`
+  la abre y devuelve el token; `await srv.adultHeaders(client)` devuelve `{ headers: { 'x-adult-token': … } }`
+  para pasarlo a `client.get(ruta, opciones)`. Otra contraseña: `config: { ADULT_PASSWORD: '…' }`; un servidor
+  sin ella: `config: { ADULT_PASSWORD: '' }`.
 - Reloj: `srv.advanceDays(1)` adelanta el reloj **del servidor** (todo lo que use `ctx.now()`),
   `srv.setNow('2031-03-10T10:00:00Z')` lo fija.
 - WebSocket: `const ws = await srv.connectWs({ client })` (usuario), `{ guest: true }` o

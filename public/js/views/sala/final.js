@@ -11,7 +11,7 @@ import {
   Button, Panel, Leaderboard, Podium, StatTile, ProgressBar, LeagueBadge, RewardChips, rewardsEmpty, alertDialog, toast, glyph, closeAllModals,
 } from '/js/ui/index.js';
 import { createMascot, planetEl, trophyEl, icon } from '/js/art/index.js';
-import { EmoteTray, floatEmote, seatAvatar, answerBadge, openRewards, plainName } from './comun.js';
+import { EmoteTray, floatEmote, seatAvatar, answerBadge, openRewards } from './comun.js';
 import { breakDue, showBreak } from '/js/views/inicio/descanso.js';
 
 const optionText = (item, a) => (a == null ? null : typeof a === 'boolean' ? (a ? 'Verdadero' : 'Falso') : item.options?.[a] ?? null);
@@ -58,7 +58,7 @@ export function FinalScreen(env) {
     const bits = [`${r.correctCount} de ${res.questionsPlayed} aciertos`];
     if (r.left) bits.unshift('Se fue antes de acabar');
     if (mode === 'quick' && r.trophiesDelta != null) bits.push(`${fmtSigned(r.trophiesDelta)} trofeos`);
-    return { id: r.playerId, rank: r.place, name: plainName(r), bot: !!r.isBot, score: r.score, avatar: p ? seatAvatar(p, 44) : seatAvatar({ equipped: { avatar: 'lumi' } }, 44), sub: bits.join(' · '), isMe: r.playerId === you.id };
+    return { id: r.playerId, rank: r.place, name: r.name, score: r.score, avatar: p ? seatAvatar(p, 44) : seatAvatar({ equipped: { avatar: 'lumi' } }, 44), sub: bits.join(' · '), isMe: r.playerId === you.id };
   });
   const many = entries.length > 12;
   const podEntries = n >= 3 ? podiumIds.map((id) => entries.find((e) => e.id === id)).filter(Boolean) : [];
@@ -68,7 +68,6 @@ export function FinalScreen(env) {
   const board = h('div.sala-final__board',
     usePodium ? Podium({ entries: podEntries, class: podEntries.length === 2 ? 'sala-podium--two' : null }) : null,
     shown.length || !usePodium ? Leaderboard({ entries: shown, podium: false, me: many && !podEntries.some((e) => e.isMe) ? entries.find((e) => e.isMe) : undefined, scoreIcon: 'star', label: 'Clasificación final' }) : null);
-  // los bots del podio llevan el icono de robot: lo pinta el propio Podium con `bot: true`
   // quien se fue no lleva medalla en la lista: su fila va atenuada y con «Se fue antes de acabar»
   const leftIds = new Set(res.ranking.filter((r) => r.left).map((r) => r.playerId));
   const sortedShown = [...shown].sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9));
@@ -270,7 +269,7 @@ export function FinalScreen(env) {
       const p = rc.room?.players.find((x) => x.id === msg.playerId);
       const row = msg.playerId === you.id ? el.querySelector('.lboard__row.is-me .lboard__avatar, .podium__col.is-me .podium__avatar') : null;
       if (msg.playerId !== you.id) sfx.play('emote');
-      floatEmote(row, msg, p ? plainName(p) : undefined);
+      floatEmote(row, msg, p ? p.name : undefined);
     },
     destroy() { destroyed = true; rewardsLeftover(); if (breakOpen) closeAllModals(); lumi.destroy(); tray.close?.(); },
   };

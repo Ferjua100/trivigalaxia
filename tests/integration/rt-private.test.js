@@ -21,7 +21,7 @@ test('sala privada: partida completa de 3 jugadores', async (t) => {
   assert.equal(lobby.room.phase, 'lobby');
   assert.equal(lobby.room.mode, 'private');
   assert.equal(lobby.room.hostId, 'p1');
-  assert.deepEqual(lobby.room.players.map((p) => [p.id, p.name, p.isHost, p.isBot, p.connected]), [
+  assert.deepEqual(lobby.room.players.map((p) => [p.id, p.name, p.isHost, p.isGuest, p.connected]), [
     ['p1', ana.username, true, false, true], ['p2', beto.username, false, false, true], ['p3', caro.username, false, false, true],
   ]);
   assert.deepEqual(lobby.room.config.packs.map((p) => p.id), ['alfa', 'beta']);

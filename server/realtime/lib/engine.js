@@ -7,11 +7,9 @@
 //
 // En el modo clase el profesor puede pausar, saltar una pregunta, terminar y (con ritmo manual)
 // decidir cuándo se pasa de la revelación a la clasificación y de ahí a la siguiente pregunta.
-import { DIFFICULTIES, DIFFICULTY_AUTO, ECONOMY, EMOTES, ONLINE_MODES, POWERUP_LIMITS, gradeToDifficulty, pointsForAnswer } from '../../../shared/constants.js';
+import { DIFFICULTIES, DIFFICULTY_AUTO, ECONOMY, ONLINE_MODES, POWERUP_LIMITS, gradeToDifficulty, pointsForAnswer } from '../../../shared/constants.js';
 import { errors } from '../../lib/errors.js';
 import { emptyRewards, mergeRewards } from '../../services/rewards.js';
-import { BOT_TUNING } from '../../data/bots.js';
-import { planBotAnswer } from './bots.js';
 import { applyConfigPatch, assertTeacher, rtError } from './config.js';
 import { activePlayers, isPlaying } from './views.js';
 
@@ -27,7 +25,6 @@ export function createEngine(hub) {
     powerupsUsed: 0, coins: 0, xp: 0, eventRewards: emptyRewards(), round: null, outcome: null,
   });
 
-  const humans = (room) => activePlayers(room).filter((player) => !player.isBot);
   const hasAnswered = (player) => player.round?.answer !== undefined;
 
   // ───────── fases y temporizadores ─────────
@@ -35,8 +32,6 @@ export function createEngine(hub) {
   function clearPhaseTimer(room) {
     room.timer?.cancel();
     room.timer = null;
-    for (const handle of room.botTimers) handle.cancel();
-    room.botTimers.clear();
   }
 
   /**
@@ -83,7 +78,7 @@ export function createEngine(hub) {
 
   function resolveDifficulty(room) {
     if (room.config.difficulty !== DIFFICULTY_AUTO) return room.config.difficulty;
-    const grades = humans(room).map((player) => player.grade).filter(Number.isInteger);
+    const grades = activePlayers(room).map((player) => player.grade).filter(Number.isInteger);
     if (!grades.length) return DEFAULT_DIFFICULTY;
     return gradeToDifficulty(Math.round(grades.reduce((sum, grade) => sum + grade, 0) / grades.length));
   }
@@ -132,7 +127,7 @@ export function createEngine(hub) {
       throw rtError('not_ready', 'Todavía hay jugadores que no están listos.', 409, { players: waiting.map((player) => player.id) });
     }
     const difficulty = resolveDifficulty(room);
-    const seedUserId = room.host?.userId ?? players.find((player) => player.key === room.hostKey)?.userId ?? humans(room)[0]?.userId ?? null;
+    const seedUserId = room.host?.userId ?? players.find((player) => player.key === room.hostKey)?.userId ?? activePlayers(room)[0]?.userId ?? null;
     const picked = pickMatchQuestions(room, difficulty, seedUserId);
     for (const q of picked) room.usedQuestionIds.add(q.id);
     for (const player of players) Object.assign(player, freshStats());
@@ -177,20 +172,6 @@ export function createEngine(hub) {
 
   // ───────── pregunta ─────────
 
-  function scheduleBots(room, round) {
-    const bots = activePlayers(room).filter((player) => player.isBot);
-    for (const bot of bots) {
-      const plan = planBotAnswer(bot.bot, { question: round.question, key: round.key, durationMs: round.durationMs, minMs: Math.min(hub.timings.botMinAnswerMs, round.durationMs / 2), botCount: bots.length, rng: hub.rng });
-      const handle = hub.later(plan.delayMs, () => {
-        room.botTimers.delete(handle);
-        if (room.phase !== 'question' || room.match.round !== round || hasAnswered(bot)) return;
-        acceptAnswer(room, bot, plan.answer);
-        afterRosterChange(room);
-      }, room);
-      room.botTimers.add(handle);
-    }
-  }
-
   function beginQuestion(room) {
     const { match } = room;
     match.index += 1;
@@ -202,16 +183,15 @@ export function createEngine(hub) {
     match.round = round;
     for (const player of activePlayers(room)) player.round = { index: round.index, deadline: round.endsAt };
     setPhase(room, 'question', durationMs, () => endQuestion(room), hub.timings.answerGraceMs);
-    scheduleBots(room, round);
     hub.broadcastRoom(room);
   }
 
   /** A quien se acaba de caer (un parpadeo de la red, recargar la página) se le espera un momento. */
   const justDropped = (player) => !player.connected && player.disconnectedAt !== null && ctx.now() - player.disconnectedAt < hub.timings.disconnectHoldMs;
 
-  /** ¿Han contestado ya todos los que pueden hacerlo (bots, personas conectadas y recién caídas)? */
+  /** ¿Han contestado ya todos los que pueden hacerlo (los conectados y los recién caídos)? */
   function everyoneAnswered(room) {
-    const expected = activePlayers(room).filter((player) => player.isBot || player.connected || justDropped(player));
+    const expected = activePlayers(room).filter((player) => player.connected || justDropped(player));
     return expected.length > 0 && expected.every(hasAnswered);
   }
 
@@ -341,7 +321,7 @@ export function createEngine(hub) {
     try {
       ctx.tx(() => {
         for (const player of players) {
-          if (player.userId === null || player.isBot) continue;
+          if (player.userId === null) continue;
           // Quien está desconectado y no contestó no ha «fallado»: simplemente no estaba.
           if (!hasAnswered(player) && !player.connected) continue;
           const result = ctx.services.activity.recordAnswer({
@@ -393,13 +373,6 @@ export function createEngine(hub) {
     }
   }
 
-  function botsReact(room) {
-    if (!room.config.emotes) return;
-    for (const bot of activePlayers(room).filter((player) => player.isBot)) {
-      if (hub.rng.chance(BOT_TUNING.emoteChance)) hub.broadcast(room, { t: 'emote', playerId: bot.id, kind: 'emote', i: hub.rng.int(0, EMOTES.length - 1) });
-    }
-  }
-
   const manualPace = (room) => room.mode === 'class' && room.config.pace === 'manual';
 
   /** Cierra la pregunta: corrige, puntúa, registra y publica la revelación. */
@@ -415,7 +388,6 @@ export function createEngine(hub) {
     round.reveal = { correctAnswer, explanation, distribution: distributionOf(round, players), results };
     setPhase(room, 'reveal', manualPace(room) ? null : hub.timings.revealMs, () => afterReveal(room));
     hub.broadcastRoom(room);
-    botsReact(room);
   }
 
   function afterReveal(room) {

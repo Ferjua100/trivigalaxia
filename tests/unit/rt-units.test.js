@@ -1,112 +1,26 @@
-// Piezas sueltas del juego online: bots, trofeos, informes de clase, configuración de sala y tiempos.
+// Piezas sueltas del juego online: trofeos, informes de clase, configuración de sala y tiempos.
 import test from 'node:test';
+import { existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { createCoreTestContext, createTestContext } from '../helpers.js';
-import { DIFFICULTIES, LEAGUES, ROOM, TROPHY_DELTAS, pointsForAnswer } from '../../shared/constants.js';
-import { AVATARS } from '../../shared/catalog.js';
-import { createRng } from '../../server/lib/rng.js';
-import { BOT_AVATARS, BOT_BADGE, BOT_NAMES, BOT_PROFILES } from '../../server/data/bots.js';
-import { botAccuracy, createBots, pickBotCount, planBotAnswer } from '../../server/realtime/lib/bots.js';
+import { LEAGUES, ROOM, TROPHY_DELTAS } from '../../shared/constants.js';
 import { DEFAULT_TIMINGS, mergeTimings, scaledTimings } from '../../server/realtime/lib/timings.js';
 import { applyConfigPatch, defaultRoomConfig, parseGuestName, parseRoomCode } from '../../server/realtime/lib/config.js';
 import { reportToCsv } from '../../server/services/classReports.js';
 import { leagueProgress, trophyDelta } from '../../server/services/trophies.js';
-import { containsProfanity } from '../../server/lib/profanity.js';
 
 const thrownCode = (fn) => {
   try { fn(); } catch (err) { return err.code ?? err.constructor.name; }
   return null;
 };
 
-// ───────── bots ─────────
+// ───────── sin bots (decisión del dueño) ─────────
 
-test('bots: los datos son válidos y aptos para niños', () => {
-  assert.ok(BOT_NAMES.length >= 20);
-  assert.equal(new Set(BOT_NAMES).size, BOT_NAMES.length, 'sin nombres repetidos');
-  for (const name of BOT_NAMES) assert.ok(!containsProfanity(name), name);
-  for (const avatar of BOT_AVATARS) assert.equal(AVATARS.find((a) => a.id === avatar)?.species, 'robot', `${avatar} debe ser un robot`);
-  for (const profile of BOT_PROFILES) {
-    for (const d of [1, 2, 3]) assert.ok(profile.accuracy[d] > 0.3 && profile.accuracy[d] < 0.9);
-    assert.ok(profile.accuracy[1] >= profile.accuracy[2] && profile.accuracy[2] >= profile.accuracy[3], 'acierta menos cuanto más difícil');
-    assert.ok(profile.speed[0] < profile.speed[1]);
-  }
-});
-
-test('bots: siempre van marcados con 🤖 y no se repiten en una sala', () => {
-  const rng = createRng('bots');
-  for (let i = 0; i < 50; i++) {
-    const bots = createBots(3, rng);
-    assert.equal(new Set(bots.map((bot) => bot.name)).size, 3);
-    for (const bot of bots) {
-      assert.ok(bot.name.endsWith(BOT_BADGE), bot.name);
-      assert.ok(BOT_AVATARS.includes(bot.avatar));
-    }
-  }
-});
-
-test('bots: el número de bots completa la sala sin pasar de 4 jugadores', () => {
-  const rng = createRng('count');
-  for (let i = 0; i < 300; i++) {
-    const alone = pickBotCount(1, rng);
-    assert.ok(alone >= 1 && alone <= 3, 'un jugador solo siempre tiene rival');
-    assert.ok(pickBotCount(2, rng) <= 2);
-    assert.ok(pickBotCount(3, rng) <= 1);
-    assert.equal(pickBotCount(4, rng), 0);
-  }
-});
-
-test('bots: contestan algo válido, dentro del tiempo y nunca antes del mínimo', () => {
-  const rng = createRng('plan');
-  const [bot] = createBots(1, rng);
-  const multiple = { t: 'multiple', order: [2, 0, 3, 1], correct: 1 };
-  const truefalse = { t: 'truefalse', order: null, correct: false };
-  for (let i = 0; i < 500; i++) {
-    const d = (i % 3) + 1;
-    const key = i % 4 === 0 ? truefalse : multiple;
-    const plan = planBotAnswer(bot, { question: { d, t: key.t }, key, durationMs: 20_000, minMs: 1500, botCount: 2, rng });
-    assert.ok(plan.delayMs >= 1500 && plan.delayMs <= 20_000, `tarda ${plan.delayMs}`);
-    assert.equal(plan.correct, plan.answer === key.correct);
-    if (key.t === 'truefalse') assert.equal(typeof plan.answer, 'boolean');
-    else assert.ok(Number.isInteger(plan.answer) && plan.answer >= 0 && plan.answer <= 3);
-  }
-  assert.ok(botAccuracy(bot, { d: 1, t: 'multiple' }, 1) > botAccuracy(bot, { d: 3, t: 'multiple' }, 3), 'más difícil y más rivales = menos aciertos');
-});
-
-/** Simula batallas de 7 preguntas de un humano «medio» (70 % de aciertos) contra los bots. */
-function humanWinRate({ matches, accuracy, seed }) {
-  const rng = createRng(seed);
-  let wins = 0;
-  for (let m = 0; m < matches; m++) {
-    const d = rng.int(1, 3);
-    const durationMs = DIFFICULTIES[d].seconds * 1000;
-    const botCount = pickBotCount(1, rng);
-    const bots = createBots(botCount, rng).map((bot) => ({ bot, score: 0, streak: 0 }));
-    const human = { score: 0, streak: 0 };
-    for (let q = 0; q < 7; q++) {
-      const t = rng.chance(0.2) ? 'truefalse' : 'multiple';
-      const key = t === 'truefalse' ? { t, order: null, correct: true } : { t, order: [0, 1, 2, 3], correct: 1 };
-      const hit = rng.chance(accuracy);
-      const spent = 0.2 + 0.4 * rng();
-      human.streak = hit ? human.streak + 1 : 0;
-      if (hit) human.score += pointsForAnswer({ difficulty: d, remainingRatio: 1 - spent, streak: human.streak });
-      for (const rival of bots) {
-        const plan = planBotAnswer(rival.bot, { question: { d, t }, key, durationMs, minMs: 1500, botCount, rng });
-        rival.streak = plan.correct ? rival.streak + 1 : 0;
-        if (plan.correct) rival.score += pointsForAnswer({ difficulty: d, remainingRatio: 1 - plan.delayMs / durationMs, streak: rival.streak });
-      }
-    }
-    if (human.score > Math.max(...bots.map((rival) => rival.score))) wins++;
-  }
-  return wins / matches;
-}
-
-test('bots: un niño de nivel medio les gana a menudo (55-60 % aprox.)', () => {
-  const rate = humanWinRate({ matches: 6000, accuracy: 0.7, seed: 'equilibrio' });
-  assert.ok(rate > 0.5 && rate < 0.67, `el humano medio gana el ${(rate * 100).toFixed(1)} %`);
-  const beginner = humanWinRate({ matches: 3000, accuracy: 0.55, seed: 'novato' });
-  assert.ok(beginner > 0.25, `un principiante también gana a veces (${(beginner * 100).toFixed(1)} %)`);
-  const expert = humanWinRate({ matches: 3000, accuracy: 0.9, seed: 'experto' });
-  assert.ok(expert > rate, 'quien sabe más, gana más');
+test('sin bots: no quedan ni el código ni los datos de los bots, ni sus tiempos', () => {
+  const root = new URL('../../', import.meta.url);
+  for (const file of ['server/realtime/lib/bots.js', 'server/data/bots.js']) assert.equal(existsSync(new URL(file, root)), false, `${file} ya no existe`);
+  assert.equal('botMinAnswerMs' in DEFAULT_TIMINGS, false);
+  assert.ok(ROOM.matchmakingWaitMs > 0 && ROOM.matchmakingWaitMs <= 15_000, 'espera corta para juntar a más gente, no para rellenar');
 });
 
 // ───────── trofeos ─────────

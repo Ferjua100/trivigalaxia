@@ -5,11 +5,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startOnlineServer, waitRoom, waitPhase, waitError, answer } from '../rt-kit.js';
 
-const MASTER = '2468';
+const ADULT = 'clave-adultos-del-cole'; // contraseña de adultos de prueba (inventada)
 const errorOf = (res) => [res.status, res.body?.error?.code, res.body?.error?.details?.reason];
 
 test('profe (trucos): un niño no crea ni dirige clases por WebSocket y nadie gana planetas en una clase entera', async (t) => {
-  const srv = await startOnlineServer({ config: { ADULT_MASTER_PIN: MASTER }, timings: { secondMs: 60 } });
+  const srv = await startOnlineServer({ config: { ADULT_PASSWORD: ADULT }, timings: { secondMs: 60 } });
   t.after(() => srv.close());
   const kid = await srv.player({ username: 'NinoListo' });
   const kid2 = await srv.player({ username: 'NinaLista' });
@@ -81,10 +81,10 @@ test('profe (trucos): un niño no crea ni dirige clases por WebSocket y nadie ga
 });
 
 test('profe (trucos): la cuenta de profe no se activa con un token de adulto caducado, de otra sesión o tras cerrar sesión', async (t) => {
-  const srv = await startOnlineServer({ config: { ADULT_MASTER_PIN: MASTER } });
+  const srv = await startOnlineServer({ config: { ADULT_PASSWORD: ADULT } });
   t.after(() => srv.close());
   const kid = await srv.registerUser({ username: 'KidToken' });
-  const tok = (await kid.client.post('/api/adults/unlock', { pin: MASTER })).body.adultToken;
+  const tok = (await kid.client.post('/api/adults/unlock', { password: ADULT })).body.adultToken;
   assert.ok(tok);
   // otra sesión del mismo jugador (login en otro navegador)
   const other = srv.client();
@@ -97,7 +97,7 @@ test('profe (trucos): la cuenta de profe no se activa con un token de adulto cad
   assert.deepEqual(errorOf(late).slice(0, 2), [403, 'adult_required'], late.text);
   assert.equal(srv.services.users.getById(kid.id).isTeacher, false);
   // body raro
-  const tok2 = (await kid.client.post('/api/adults/unlock', { pin: MASTER })).body.adultToken;
+  const tok2 = (await kid.client.post('/api/adults/unlock', { password: ADULT })).body.adultToken;
   for (const body of [{ enabled: 1 }, { enabled: 'true' }, { enabled: null }, [true]]) {
     const res = await kid.client.patch('/api/adults/teacher', body, { headers: { 'x-adult-token': tok2 } });
     assert.equal(res.status, 400, JSON.stringify(body) + res.text);

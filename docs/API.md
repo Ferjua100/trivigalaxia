@@ -15,7 +15,7 @@ en qué orden en cada pantalla. El resto del documento es la referencia de cada 
 | — | [Guía rápida para el cliente](#guía-rápida-para-el-cliente) | flujo de cada pantalla |
 | 0 | [Convenciones](#0-convenciones) | formato, errores, objetos `rewards` y `wallet` |
 | 1 | [Salud](#1-salud) | `GET /healthz` |
-| 2 | [Cuentas](#2-cuentas-apiauth) | `/api/auth`: `available`, `register`, `login`, `logout`, `recover` |
+| 2 | [Cuentas](#2-cuentas-apiauth) | `/api/auth`: `available`, `register-options`, `register` (alumno o profe), `login`, `logout`, `recover` |
 | 3 | [Jugador](#3-jugador-apime) | `/api/me` (+ avisos `notices`), `settings`, `grade`, `flags`, `password` |
 | 4 | [Planetas](#4-planetas-apipacks) | `GET /api/packs`, `GET /api/packs/:id` |
 | 5 | [Tienda](#5-tienda-apishop) | `GET /api/shop`, `POST /api/shop/buy` |
@@ -30,7 +30,7 @@ en qué orden en cada pantalla. El resto del documento es la referencia de cada 
 | 14 | [Amigos](#14-amigos-apifriends) | `/api/friends`: lista, `search`, `requests` (enviar, aceptar, rechazar, cancelar), eliminar, bloquear (`/:userId/block`, `blocked`); aviso WS `friends_update` |
 | 15 | [Perfil público](#15-perfil-público-apiprofileusername) | `GET /api/profile/:username` |
 | 16 | [Paquetes propios](#16-paquetes-propios-apicustom-packs) | `/api/custom-packs`: CRUD, preguntas, importar, exportar, duplicar |
-| 17 | [Zona de adultos](#17-zona-de-adultos-apiadults) | `/api/adults`: `status`, `gate`, `pin`, `unlock`, `lock`, `overview`, `settings`, `learning`, `export`, `recovery-code`, `password`, `delete-account` |
+| 17 | [Zona de adultos](#17-zona-de-adultos-apiadults) | `/api/adults`: `status`, `unlock`, `lock`, `overview`, `settings`, `teacher`, `adult-password`, `accounts`, `accounts/delete`, `learning`, `export`, `recovery-code`, `password`, `delete-account` (retiradas: `gate`, `pin`…, 410) |
 | 18 | [Administración](#18-administración-apiadmin) | `GET /api/admin/stats` |
 | 19 | [Juego online por REST](#19-juego-online-por-rest-apionline-apiclass-reports) | `GET /api/online`, `rooms/:code`, `history`, `presence`; `/api/class-reports` |
 | 20 | [WebSocket](#20-websocket-ws) | `/ws` |
@@ -54,7 +54,7 @@ Lo mínimo para montar cada pantalla. Todas las llamadas son `fetch` al mismo or
   pinta lo que llega. La respuesta correcta solo viaja **después** de contestar.
 - **Errores**: siempre `{ "error": { "code", "message", "details"? } }` (§0). `message` se puede
   enseñar tal cual. Reacciones globales: `401 unauthorized` → pantalla de entrada;
-  `429 rate_limited` → esperar `details.retryAfterSeconds`; `403 adult_required` → pedir el PIN.
+  `429 rate_limited` → esperar `details.retryAfterSeconds`; `403 adult_required` → pedir la contraseña de adultos.
 - **Premios**: toda acción que da algo devuelve `rewards` (§0.2) y `wallet` (§0.3). Con `wallet` se
   refresca el marcador de monedas/gemas/nivel **sin otra petición**. Orden recomendado para animar
   `rewards`: monedas/XP → `levelUps` (cada uno con **su propio** premio dentro: monedas, gemas,
@@ -62,7 +62,7 @@ Lo mínimo para montar cada pantalla. Todas las llamadas son `fetch` al mismo or
   `missions` → `packs` / `items` / `chests` / `powerups`.
 - **Identificadores**: en REST un jugador es `{ id, username, level, equipped, trophies, league }`
   (forma pública, la misma en amigos, clasificaciones y perfil). En las salas online cada asiento
-  es un «jugador de sala» con `id` de asiento (`"p1"`), `name` y `userId` (`null` en bots, invitados
+  es un «jugador de sala» con `id` de asiento (`"p1"`), `name` y `userId` (`null` en invitados
   y cuentas borradas): no mezcles `id` de asiento con `id` de usuario.
 - **Día de juego**: lo calcula el servidor (horario de Madrid). Usa `day`, `nextDayInMs` y
   `serverTime` de `GET /api/me` para cuentas atrás; no uses el reloj del dispositivo.
@@ -80,8 +80,9 @@ Lo mínimo para montar cada pantalla. Todas las llamadas son `fetch` al mismo or
 
 ### B. Entrar, registrarse, recuperar la cuenta (§2)
 
-- Registro: `GET /api/auth/available?username=` mientras escribe (con retardo) →
-  `POST /api/auth/register` `{ username, password, grade, avatar }`. La respuesta trae `user`,
+- Registro: `GET /api/auth/register-options` (¿se pueden crear cuentas de profe?) → `GET /api/auth/available?username=`
+  mientras escribe (con retardo) → `POST /api/auth/register` `{ username, password, grade, avatar }` (cuenta de profe:
+  además `teacher: true` y `adultPassword`, la contraseña de adultos de la instalación). La respuesta trae `user`,
   `newDay` y **`recoveryCode`**: enséñalo una sola vez y pide que lo apunten (no se puede volver a ver).
 - Entrar: `POST /api/auth/login` `{ username, password }` → `user`, `newDay`.
 - Recuperar: `POST /api/auth/recover` `{ username, recoveryCode, newPassword }` → sesión iniciada
@@ -181,7 +182,8 @@ apartado D. El resumen trae `summary.stars` y `summary.adventure` (`passed`, `ne
 
 1. `GET /api/online`: permisos (`canQuick`, `canRooms`, `canClass`), trofeos y liga, opciones para configurar
    una sala y los planetas y paquetes propios que puede usar (`classPacks`: los del modo clase, solo cuenta de profe).
-2. **Batalla rápida**: WS `queue_join` → `queue` (`waiting`) → `queue` (`matched`) → instantáneas `room`.
+2. **Batalla rápida** (solo personas, sin bots): WS `queue_join` → `queue` (`waiting`; `startsAt: null` mientras
+   buscas solo, sin límite) → `queue` (`matched`) → instantáneas `room`.
 3. **Sala privada**: WS `room_create` `{ mode: "private", config }` → compartir `room.code` o
    `invite_send` a un amigo conectado → los demás `room_join` + `room_ready` → `room_start`.
 4. **Modo clase** (profesor, **solo con cuenta de profe**: `user.isTeacher`, se activa en la zona de adultos con
@@ -202,11 +204,12 @@ No sirven para los modos individuales.
 
 ### L. Zona de adultos (§17)
 
-`GET /api/adults/status` → con `pinMode: "master"` (PIN de adultos de la instalación): directamente
-`POST /api/adults/unlock`. Con `pinMode: "account"`: sin PIN, `POST /api/adults/gate` → `POST /api/adults/gate/answer` →
-`POST /api/adults/pin`; con PIN, `POST /api/adults/unlock`. Todos los caminos devuelven `adultToken`
-(10 minutos; guárdalo **solo en memoria**) que se envía en la cabecera `X-Adult-Token` a
-`overview`, `settings`, `teacher` (cuenta de profe), `learning`, `export`, `recovery-code`, `password` y `delete-account`.
+`GET /api/adults/status` → si `configured` es `false`, enseñar «Falta configurar la contraseña de adultos en el
+servidor» (la pone quien gestiona el servidor en `ADULT_PASSWORD`); si hay `lockedUntil`, la cuenta atrás; si no,
+pedir la **contraseña de adultos de la instalación** → `POST /api/adults/unlock` `{ password }` → `adultToken`
+(10 minutos; guárdalo **solo en memoria**) que se envía en la cabecera `X-Adult-Token` a `overview`, `settings`,
+`teacher` (cuenta de profe), `adult-password` (cambiarla para todos), `accounts` y `accounts/delete` (pestaña
+«Cuentas»), `learning`, `export`, `recovery-code`, `password` y `delete-account`.
 Cambiar `onlinePermission` se aplica al instante también a lo que el jugador tenga abierto (sale de
 la cola o de la sala y recibe un `session` nuevo por el WebSocket).
 
@@ -248,11 +251,12 @@ sus WebSockets).
 | 400 | `not_enough_coins` / `not_enough_gems` | saldo insuficiente |
 | 401 | `unauthorized` | hace falta sesión (o ha caducado) → ir a la pantalla de entrada |
 | 401 | `invalid_credentials` / `invalid_recovery` | apodo/contraseña o apodo/código incorrectos |
-| 403 | `forbidden` | no permitido (otro origen, zona de administradores, puerta o PIN por cuenta en una zona de adultos en modo maestro con `details.reason: "master_pin_mode"`...) |
+| 403 | `forbidden` | no permitido (otro origen, zona de administradores...) |
 | 403 | `locked` | todavía no desbloqueado |
 | 404 | `not_found` | no existe (también rutas de `/api` desconocidas y rutas de archivos no permitidas, como `..` en `/shared`) |
 | 409 | `conflict` | choca con el estado actual (apodo ocupado, ya no se puede...) |
 | 409 | `already_owned` | ya lo tienes |
+| 410 | `gone` | ruta retirada (las del antiguo PIN de la zona de adultos, §17: `details.reason: "adult_pin_removed"`) |
 | 413 | `payload_too_large` | cuerpo mayor de 100 kB |
 | 429 | `rate_limited` | demasiadas peticiones; cabecera `Retry-After` (segundos) y `details.retryAfterSeconds` |
 | 500 | `internal` | fallo inesperado (nunca incluye detalles técnicos) |
@@ -355,14 +359,33 @@ distinguir mayúsculas ni tildes. Contraseña: 6–64 caracteres. Sin correo ele
 
 Errores: `400 validation` si falta `username`.
 
+### `GET /api/auth/register-options`
+
+Lo que el asistente de registro necesita saber del servidor. Sin sesión. Siempre `200`.
+
+```json
+{"teacher":{"available":true}}
+{"teacher":{"available":false}}
+```
+
+`teacher.available`: si se pueden crear **cuentas de profe** al registrarse, es decir, si el servidor tiene
+contraseña de adultos (`ADULT_PASSWORD` o una ya guardada, §17). Con `false`, el cliente explica que falta
+configurarla y solo deja crear cuentas de alumno.
+
 ### `POST /api/auth/register`
 
 Crea la cuenta e inicia sesión (envía la cookie). Límite: 60/h por IP.
 
-Cuerpo:
+Cuerpo (alumno):
 
 ```json
 {"username":"Luna_7","password":"secreto123","grade":3,"avatar":"michi"}
+```
+
+Cuerpo (**cuenta de profe**, decisión del dueño):
+
+```json
+{"username":"ProfeLuna","password":"secreto123","grade":3,"avatar":"michi","teacher":true,"adultPassword":"<contraseña de adultos del juego>"}
 ```
 
 | Campo | Tipo | Notas |
@@ -371,11 +394,20 @@ Cuerpo:
 | `password` | texto | 6–64 caracteres |
 | `grade` | entero 1–6 | curso de primaria |
 | `avatar` | texto, opcional | uno de los avatares iniciales (los de `obtain: free` en `shared/catalog.js`: `lumi`, `bolt`, `michi`, `pompa`, `coco`, `zip`); por defecto `lumi` |
+| `teacher` | booleano, opcional | `true` = «Es una cuenta de profe». Tiene que ser el booleano `true` (`"true"` o `1` dan `400`, `details.field: "teacher"`). Sin él (o `false`), cuenta de alumno |
+| `adultPassword` | texto | **obligatorio con `teacher: true`** (y se ignora sin él): la contraseña de adultos de la instalación (§17). Los espacios de los extremos no cuentan |
+
+Con `teacher: true` el servidor comprueba, por este orden: que haya contraseña de adultos en el servidor
+(`409 conflict`, `adult_password_missing`, `details.field: "teacher"`), el resto de campos y que el apodo
+esté libre (sin gastar intentos) y, por último, la contraseña de adultos. Cada intento se cuenta **antes** de
+comprobarla en los **mismos límites** que la entrada a la zona de adultos (10 fallos por hora desde una IP,
+30 en total; §17), así que el registro no sirve para adivinarla. Si es correcta, la cuenta nace con
+`user.isTeacher: true` (`users.is_teacher = 1`); si no, **no se crea nada** (ni sesión).
 
 Respuesta `200`:
 
 ```json
-{"user":{"id":1,"username":"Luna_7","grade":3,"coins":150,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0,"bestTrophies":0,"league":"bronce","equipped":{"avatar":"michi","frame":"basico","theme":"galaxia","title":"novato"},"streak":{"current":1,"best":1,"lastDay":"2026-12-20","shieldAvailable":true},"stars":0,"ownedPacks":["mates","lengua","naturaleza","cultura"],"powerups":{"fifty":2,"freeze":2,"double":0,"shield":1,"skip":0},"settings":{"sound":true,"music":true,"sfxVolume":80,"musicVolume":50,"voice":false,"reduceMotion":false,"dyslexiaFont":false,"highContrast":false,"largeText":false,"difficulty":"auto","lastMode":null,"lastPacks":[]},"flags":{},"permissions":{"online":"all","hasAdultPin":false,"breakMinutes":45},"isAdmin":false,"createdAt":"2026-12-20T15:30:12.362Z"},
+{"user":{"id":1,"username":"Luna_7","grade":3,"coins":150,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0,"bestTrophies":0,"league":"bronce","equipped":{"avatar":"michi","frame":"basico","theme":"galaxia","title":"novato"},"streak":{"current":1,"best":1,"lastDay":"2026-12-20","shieldAvailable":true},"stars":0,"ownedPacks":["mates","lengua","naturaleza","cultura"],"powerups":{"fifty":2,"freeze":2,"double":0,"shield":1,"skip":0},"settings":{"sound":true,"music":true,"sfxVolume":80,"musicVolume":50,"voice":false,"reduceMotion":false,"dyslexiaFont":false,"highContrast":false,"largeText":false,"difficulty":"auto","lastMode":null,"lastPacks":[]},"flags":{},"permissions":{"online":"all","breakMinutes":45},"isAdmin":false,"createdAt":"2026-12-20T15:30:12.362Z"},
  "newDay":{"streak":1,"previousStreak":0,"shieldUsed":false,"streakLost":false,"rewards":{"coins":0,"gems":0,"xp":0,"levelUps":[],"powerups":{},"chests":[],"items":[],"packs":[],"achievements":[],"missions":[]}},
  "recoveryCode":"PERLA-MAR-4653"}
 ```
@@ -392,6 +424,16 @@ Errores:
 {"error":{"code":"validation","message":"La contraseña debe tener al menos 6 caracteres.","details":{"field":"password"}}}
 {"error":{"code":"validation","message":"«curso» debe ser entre 1 y 6.","details":{"field":"grade"}}}
 {"error":{"code":"validation","message":"Elige uno de los avatares iniciales.","details":{"field":"avatar"}}}
+```
+
+Errores de la cuenta de profe (reales):
+
+```json
+{"error":{"code":"validation","message":"Escribe la contraseña de adultos.","details":{"field":"adultPassword"}}}
+{"error":{"code":"validation","message":"Esa no es la contraseña de adultos.","details":{"field":"adultPassword","reason":"wrong_adult_password","attemptsLeft":9}}}
+{"error":{"code":"validation","message":"«cuenta de profe» debe ser verdadero o falso.","details":{"field":"teacher"}}}
+{"error":{"code":"conflict","message":"Falta configurar la contraseña de adultos en el servidor. Quien lo gestiona tiene que poner la variable ADULT_PASSWORD.","details":{"field":"teacher","reason":"adult_password_missing"}}}
+{"error":{"code":"rate_limited","message":"Se han escrito demasiadas contraseñas de adultos equivocadas desde esta conexión. Inténtalo más tarde.","details":{"field":"adultPassword","reason":"adult_password_locked","scope":"ip","lockedUntil":"2026-12-21T17:31:53.384Z","retryAfterSeconds":3600}}}
 ```
 
 `400 validation` (apodo con formato incorrecto o malsonante, `details.field = "username"`),
@@ -473,7 +515,7 @@ Sin el parámetro (o con otro valor) todo sigue igual: `401 unauthorized`. Solo 
 `GET`; el resto de `/api/me/*` exige sesión siempre.
 
 ```json
-{"user":{"id":1,"username":"Luna_7","grade":3,"coins":150,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0,"bestTrophies":0,"league":"bronce","equipped":{"avatar":"michi","frame":"basico","theme":"galaxia","title":"novato"},"streak":{"current":1,"best":1,"lastDay":"2026-12-20","shieldAvailable":true},"stars":0,"ownedPacks":["mates","lengua","naturaleza","cultura"],"powerups":{"fifty":2,"freeze":2,"double":0,"shield":1,"skip":0},"settings":{"sound":true,"music":true,"sfxVolume":80,"musicVolume":50,"voice":false,"reduceMotion":false,"dyslexiaFont":false,"highContrast":false,"largeText":false,"difficulty":"auto","lastMode":null,"lastPacks":[]},"flags":{},"permissions":{"online":"all","hasAdultPin":false,"breakMinutes":45},"isAdmin":false,"isTeacher":false,"createdAt":"2026-12-20T17:27:34.245Z"},
+{"user":{"id":1,"username":"Luna_7","grade":3,"coins":150,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0,"bestTrophies":0,"league":"bronce","equipped":{"avatar":"michi","frame":"basico","theme":"galaxia","title":"novato"},"streak":{"current":1,"best":1,"lastDay":"2026-12-20","shieldAvailable":true},"stars":0,"ownedPacks":["mates","lengua","naturaleza","cultura"],"powerups":{"fifty":2,"freeze":2,"double":0,"shield":1,"skip":0},"settings":{"sound":true,"music":true,"sfxVolume":80,"musicVolume":50,"voice":false,"reduceMotion":false,"dyslexiaFont":false,"highContrast":false,"largeText":false,"difficulty":"auto","lastMode":null,"lastPacks":[]},"flags":{},"permissions":{"online":"all","breakMinutes":45},"isAdmin":false,"isTeacher":false,"createdAt":"2026-12-20T17:27:34.245Z"},
  "notices":{"achievements":0,"dailyReward":true,"wheel":true,"friendRequests":0,"missions":0,"soloGame":null,"dailyChallenge":true,"review":0,"chests":0},
  "newDay":null,
  "day":"2026-12-20","week":"2026-W51","nextDayInMs":19945722,"serverTime":"2026-12-20T17:27:34.278Z"}
@@ -494,7 +536,7 @@ Sin el parámetro (o con otro valor) todo sigue igual: `401 unauthorized`. Solo 
 | `powerups` | comodines en inventario, siempre con todas las claves |
 | `settings` | ajustes (ver `PATCH /api/me/settings`) |
 | `flags` | marcas de «ya visto» (ver `POST /api/me/flags`) |
-| `permissions` | control parental: `online` (`all` / `private-only` / `off`), `hasAdultPin`, `breakMinutes` (aviso de descanso; 0 = desactivado) |
+| `permissions` | control parental: `online` (`all` / `private-only` / `off`) y `breakMinutes` (aviso de descanso; 0 = desactivado). (El antiguo `hasAdultPin` ya no viene: no hay PIN por cuenta, §17) |
 | `isAdmin` | puede ver la zona de administración |
 | `isTeacher` | **cuenta de profe** (decisión del dueño, SPEC §5 y §10): solo ella crea clases del modo clase y en ellas puede elegir cualquier planeta del juego. Se activa y desactiva **solo** en la zona de adultos (`PATCH /api/adults/teacher`, §17.2); `PATCH /api/me/settings` no la cambia (`{"isTeacher":true}` → `400 validation` «El ajuste «isTeacher» no existe.», como cualquier ajuste que no existe). Cuentas nuevas: `false` |
 | `createdAt` | fecha de alta |
@@ -2616,64 +2658,69 @@ importar. Si algo falla no se crea nada.
 
 <!-- área: extras -->
 
-Ajustes sensibles de la cuenta, protegidos para que no los cambie un niño. Todas las rutas requieren
-sesión (cookie). Las de «dentro de la zona» exigen además una **sesión de adulto**: un token que se
+Ajustes sensibles de la cuenta y de la instalación, protegidos para que no los cambie un niño. Todas las rutas
+requieren sesión (cookie). Las de «dentro de la zona» exigen además una **sesión de adulto**: un token que se
 envía en la cabecera `X-Adult-Token`.
 
-**Cómo se entra**
+**Cómo se entra: la contraseña de adultos de la instalación** (decisión del dueño, SPEC §4 y §10)
 
-`GET /api/adults/status` → `pinMode` dice cuál de los dos modos tiene esta instalación:
+- **Una sola contraseña para todo el servidor** (8 a 64 caracteres; los espacios de los extremos no cuentan).
+  Abre la zona **desde cualquier cuenta** (`POST /unlock`) y es la que se pide para crear una **cuenta de profe**
+  al registrarse (`POST /api/auth/register` con `teacher: true`, §2). El token de adulto sigue siendo solo de
+  esa cuenta y esa sesión de navegador.
+- **Valor inicial**: la variable de entorno `ADULT_PASSWORD`. Es un **secreto** de la configuración del servidor:
+  nunca va en el código ni en el repositorio. Con menos de 8 o más de 64 caracteres (o con un salto de línea) el
+  servidor no arranca y el mensaje lo explica sin repetir el valor. Al arrancar, si no hay contraseña guardada, se
+  guarda cifrada (scrypt) en `app_kv`, clave `adults:password` (`{ hash, source: "env"|"zone"|"tool", updatedAt }`).
+  Si la guardada se cambió desde la zona (`source: "zone"`), la variable **no** la pisa: así ese cambio sobrevive a
+  los reinicios. Si vino de la variable o de la herramienta (`env`/`tool`) y `ADULT_PASSWORD` es ahora otra, al
+  arrancar se guarda la nueva (cambiarla en el panel de la plataforma funciona).
+- **Se cambia desde dentro de la zona**: `POST /adult-password` con la actual (§17.2). Cierra las demás sesiones de
+  adulto.
+- **Olvidada**: quien gestiona el servidor ejecuta `node tools/reset-adult-password.mjs`, que vuelve a poner el
+  valor de `ADULT_PASSWORD` (lo toma de la variable, nunca del comando; sin apagar el juego; docs/DEPLOY.md §9.3).
+- **Sin `ADULT_PASSWORD` ni contraseña guardada**: `GET /status` → `configured: false`, `POST /unlock` responde
+  `409 conflict` (`adult_password_missing`) y no se pueden crear cuentas de profe (`GET /api/auth/register-options`
+  → `teacher.available: false`). El cliente enseña «Falta configurar la contraseña de adultos en el servidor».
+- **Fallos**: cada intento (de `/unlock`, de `/adult-password` y del registro de profe) se cuenta **antes** de
+  comprobarlo, sin esperas por medio, así que una ráfaga de peticiones en paralelo no se salta los límites:
+  - **por cuenta**: 5 fallos seguidos bloquean esa cuenta 15 minutos (el doble cada vez que se repite, hasta 24 h;
+    se guarda en la base, `user_kv` `adults:password-fails`). Acertar pone el contador a cero.
+  - **por IP**: 10 fallos en una hora; esa conexión espera al final de la hora (la IP es la que ve el servidor:
+    detrás de un proxy hace falta `TRUST_PROXY`, docs/DEPLOY.md, o todos compartirían la del proxy).
+  - **global**: 30 fallos en una hora entre todos; la entrada queda en **pausa 15 minutos para todos** y el
+    servidor escribe un aviso en el log (sin contraseñas).
+  Mientras dura un bloqueo, ni la contraseña buena entra. Acertar no gasta intentos.
 
-- **`"master"` — PIN de adultos de la instalación** (decisión del dueño, SPEC §10: él es el único adulto,
-  familia o clase). Un solo PIN abre la zona de **cualquier** cuenta: `POST /unlock` con ese PIN →
-  `adultToken`. Está activo si el servidor arranca con la variable de entorno `ADULT_MASTER_PIN` o si ya
-  hay un PIN maestro guardado en la base de datos (`app_kv`, clave `adults:master-pin`, hash scrypt).
-  - **Valor inicial**: `ADULT_MASTER_PIN` (exactamente 4 cifras; con otro formato el servidor no arranca).
-    Es un **secreto** de la configuración del servidor: nunca va en el código ni en el repositorio. Al
-    arrancar, si no hay PIN maestro guardado, se guarda cifrado a partir de la variable. Si ya hay uno
-    guardado, la variable **no** lo pisa: así el cambio hecho desde la zona sobrevive a los reinicios.
-  - **Se cambia desde dentro de la zona**: `POST /pin/change` con el PIN actual (§17.2).
-  - **Olvidado**: quien gestiona el servidor ejecuta `node tools/reset-adult-pin.mjs`, que vuelve a poner
-    el valor de `ADULT_MASTER_PIN` (sin apagar el juego; docs/DEPLOY.md §9.3).
-  - Los PIN propios de cada cuenta (si los había) se **ignoran**. No hay puerta parental, ni creación de
-    PIN, ni restablecimiento con el código de recuperación (el niño ve ese código al registrarse): esas
-    rutas responden `403 forbidden` con `details.reason: "master_pin_mode"`:
-
-    ```json
-    {"error":{"code":"forbidden","message":"En este servidor la zona de adultos se abre con el PIN de adultos de la instalación. Escríbelo para entrar.","details":{"reason":"master_pin_mode"}}}
-    ```
-
-  - Fallos: además del bloqueo por cuenta de siempre, como el PIN abre todas las cuentas hay un límite
-    **por IP** (10 PIN equivocados por hora) y otro **global** (30 por hora; al llegar, la entrada queda
-    en pausa **15 minutos para todos** y el servidor escribe un aviso en el log). Ver `POST /unlock`.
-- **`"account"` — PIN por cuenta** (sin `ADULT_MASTER_PIN` y sin PIN maestro guardado; otras instalaciones):
-  1. **Si no hay PIN** (`hasPin: false`, primera vez): puerta parental `POST /gate` → `POST /gate/answer`
-     (devuelve `gateToken`) → `POST /pin` con el `gateToken` y el PIN elegido → `adultToken`.
-  2. **Si ya hay PIN**: `POST /unlock` con el PIN → `adultToken`. (No hace falta la puerta.)
-  3. **PIN olvidado**: puerta parental + `POST /pin/reset` con el código de recuperación de la cuenta.
-     Sin PIN ni código, quien administre el servidor puede quitar el PIN con
-     `node tools/reset-password.mjs <apodo> --clear-pin`.
-
-**La sesión de adulto** dura **10 minutos** fijos (no se alarga al usarla) y vale solo para ese
-jugador y esa sesión de navegador. El token solo se guarda en la memoria del servidor: si el servidor
-se reinicia hay que volver a escribir el PIN. **El cliente debe guardarlo solo en memoria** (nunca en
-`localStorage`) y olvidarlo al salir de la zona. Cuando una ruta protegida responde
-`403 adult_required`, hay que volver a pedir el PIN:
+**Retirado** (decisión del dueño): el PIN de 4 cifras por cuenta, la puerta aritmética, el restablecimiento con el
+código de recuperación del niño y el PIN maestro (`ADULT_MASTER_PIN`, que ya no se usa: si sigue definida el
+servidor arranca igual y avisa en el log). Sus rutas responden **`410 gone`**, con o sin sesión:
+`/api/adults/gate`, `/gate/answer`, `/pin`, `/pin/reset` y `/pin/change`.
 
 ```json
-{"error":{"code":"adult_required","message":"Esta parte es solo para personas adultas. Hay que escribir el PIN.","details":{"reason":"missing"}}}
-{"error":{"code":"adult_required","message":"Esta parte es solo para personas adultas. Hay que escribir el PIN.","details":{"reason":"invalid"}}}
-{"error":{"code":"adult_required","message":"Esta parte es solo para personas adultas. Hay que escribir el PIN.","details":{"reason":"expired"}}}
+{"error":{"code":"gone","message":"Esto ya no existe: la zona de adultos se abre ahora con la contraseña de adultos del juego.","details":{"reason":"adult_pin_removed"}}}
+```
+
+La migración `420_adult_password` borró el PIN maestro guardado (`app_kv` `adults:master-pin`), puso a `NULL` los
+PIN por cuenta (`users.adult_pin_hash`, columna que queda sin uso) y sus contadores en `user_kv`.
+
+**La sesión de adulto** dura **10 minutos** fijos (no se alarga al usarla) y vale solo para ese
+jugador y esa sesión de navegador (hasta 5 vivas por jugador). El token solo se guarda en la memoria del servidor:
+si el servidor se reinicia hay que volver a escribir la contraseña. **El cliente debe guardarlo solo en memoria**
+(nunca en `localStorage`) y olvidarlo al salir de la zona. Cuando una ruta protegida responde
+`403 adult_required`, hay que volver a pedir la contraseña de adultos:
+
+```json
+{"error":{"code":"adult_required","message":"Esta parte es solo para personas adultas. Hay que escribir la contraseña de adultos.","details":{"reason":"missing"}}}
+{"error":{"code":"adult_required","message":"Esta parte es solo para personas adultas. Hay que escribir la contraseña de adultos.","details":{"reason":"invalid"}}}
+{"error":{"code":"adult_required","message":"Esta parte es solo para personas adultas. Hay que escribir la contraseña de adultos.","details":{"reason":"expired"}}}
 ```
 
 `details.reason`: `"missing"` (sin cabecera), `"invalid"` (token desconocido, cerrado o de otra sesión) o
 `"expired"` (pasaron los 10 minutos).
 
-El permiso online, los minutos de descanso y si hay PIN llegan también en `GET /api/me` →
-`user.permissions`: `{"online":"private-only","hasAdultPin":true,"breakMinutes":30}`; la cuenta de profe, en
-`user.isTeacher`. `hasAdultPin` dice
-si **la cuenta** tiene PIN propio; en modo maestro ese PIN no se usa: para pintar la entrada, mira
-`GET /api/adults/status` (`pinMode`, `hasPin`).
+El permiso online y los minutos de descanso llegan también en `GET /api/me` → `user.permissions`:
+`{"online":"private-only","breakMinutes":30}`; la cuenta de profe, en `user.isTeacher`.
 
 ### 17.1 Entrada (sin sesión de adulto)
 
@@ -2682,142 +2729,42 @@ si **la cuenta** tiene PIN propio; en modo maestro ese PIN no se usa: para pinta
 Admite la cabecera `X-Adult-Token` (opcional) para saber si el token sigue vivo.
 
 ```json
-{"pinMode":"master","hasPin":true,"pinLockedUntil":null,"pinLockScope":null,"pinResetAt":null,"unlocked":false,"expiresAt":null,"expiresInSeconds":0}
-{"pinMode":"account","hasPin":false,"pinLockedUntil":null,"pinLockScope":null,"pinResetAt":null,"unlocked":false,"expiresAt":null,"expiresInSeconds":0}
-{"pinMode":"account","hasPin":true,"pinLockedUntil":null,"pinLockScope":null,"pinResetAt":null,"unlocked":true,"expiresAt":"2026-12-20T17:01:30.015Z","expiresInSeconds":600}
-{"pinMode":"account","hasPin":true,"pinLockedUntil":"2026-12-20T17:06:30.483Z","pinLockScope":"account","pinResetAt":"2026-12-19T18:02:11.120Z","unlocked":false,"expiresAt":null,"expiresInSeconds":0}
+{"configured":true,"lockedUntil":null,"lockScope":null,"unlocked":false,"expiresAt":null,"expiresInSeconds":0}
+{"configured":true,"lockedUntil":null,"lockScope":null,"unlocked":true,"expiresAt":"2026-12-21T16:41:53.311Z","expiresInSeconds":600}
+{"configured":true,"lockedUntil":"2026-12-21T16:46:53.399Z","lockScope":"account","unlocked":false,"expiresAt":null,"expiresInSeconds":0}
+{"configured":false,"lockedUntil":null,"lockScope":null,"unlocked":false,"expiresAt":null,"expiresInSeconds":0}
 ```
 
-`pinMode`: `"master"` (PIN de adultos de la instalación) o `"account"` (PIN por cuenta); ver arriba.
-En modo maestro `hasPin` es siempre `true` y `pinResetAt` siempre `null`.
-`pinLockedUntil`: fecha hasta la que el PIN está bloqueado por fallos (`null` si no lo está). En modo
-maestro incluye también la pausa por IP (la de quien pregunta) y la global.
-`pinLockScope`: de qué es ese bloqueo, para explicarlo bien en la entrada: `"account"` (fallos en esta
-cuenta), `"ip"` (fallos desde esta conexión, solo modo maestro), `"global"` (pausa para todos, solo modo
-maestro) o `null` si no hay bloqueo. Son los mismos valores que `details.scope` del `429 pin_locked`
-(allí, sin `scope` = cuenta).
-`pinResetAt` (campo nuevo, opcional para el cliente): fecha del **último** PIN restablecido con el
-código de recuperación (`POST /pin/reset`), o `null` si nunca. No se borra al cambiar el PIN desde
-dentro. Como el niño ve el código de recuperación al registrarse, la entrada de la zona debería
-avisar: «El PIN se cambió con el código de recuperación el …. Si no fuiste tú, crea un código de
-recuperación nuevo» (`POST /recovery-code`, que invalida el anterior). También llega en
-`GET /overview` → `session.pinResetAt`.
+`configured`: si el servidor tiene contraseña de adultos (ver arriba). Con `false`, no se puede entrar.
+`lockedUntil`: hasta cuándo está bloqueada la entrada para quien pregunta (`null` si no lo está): el bloqueo de esta
+cuenta, el de esta conexión o la pausa global, el que más dure.
+`lockScope`: de qué es ese bloqueo, para explicarlo bien: `"account"` (fallos desde esta cuenta), `"ip"` (fallos
+desde esta conexión), `"global"` (pausa para todos) o `null`. Son los mismos valores que `details.scope` del `429`.
 `expiresInSeconds`: segundos que le quedan a la sesión de adulto (0 si no hay).
-
-#### `POST /api/adults/gate`
-
-Solo en modo `"account"` (en modo maestro, `403 forbidden` `master_pin_mode`, sin gastar el límite). Pide la operación de la puerta parental: una multiplicación de un número de **tres cifras por uno de
-dos**, sin ceros ni unos en las decenas y las unidades ni divisores como 33 o 77 (nada que un niño de
-primaria resuelva de cabeza). El resultado tiene como mucho 5 cifras. Sin cuerpo. Solo hay una operación
-viva por jugador (pedir otra anula la anterior), caduca a los **2 minutos** y admite **3 intentos**. Se
-pueden pedir **5 operaciones cada 10 minutos** (la sexta da `429 gate_blocked` hasta que pase la ventana;
-acertar reinicia la cuenta): así «Otra operación» no sirve para ir cambiando hasta dar con una fácil.
-Límite general de la ruta: 30 cada 10 minutos.
-
-```json
-{"challengeId":"b8a06d89-2321-455e-9e25-7da64d0e2fa8","a":347,"b":68,"question":"347 × 68","attempts":3,"expiresInSeconds":120}
-```
-
-El cliente puede pintar `question` tal cual («¿Cuánto es 347 × 68?»). El resultado no viaja nunca al
-cliente. Si la puerta está bloqueada por fallos responde `429 rate_limited` (`gate_blocked`, ver abajo).
-
-#### `POST /api/adults/gate/answer`
-
-Solo en modo `"account"` (en modo maestro, `403 forbidden` `master_pin_mode`). Cuerpo: `{ "challengeId": "<id>", "answer": <número entero 0–9999> }` (`answer` también vale como texto `"424"`).
-
-```json
-{"ok":true,"gateToken":"hefZH1kuXPjq6NZfJSPOkuzNvfWoFIMQ7q7EXrKqdzM","expiresInSeconds":300,"hasPin":false}
-```
-
-`gateToken` vale 5 minutos y un solo uso; se envía en `POST /pin` o `POST /pin/reset`. `hasPin` indica
-cuál de los dos toca.
-
-Errores (reales):
-
-```json
-{"error":{"code":"validation","message":"Ese resultado no es correcto.","details":{"field":"answer","reason":"wrong_answer","attemptsLeft":2}}}
-{"error":{"code":"conflict","message":"Esa operación ha caducado. Pide otra.","details":{"reason":"gate_expired"}}}
-{"error":{"code":"rate_limited","message":"Demasiados intentos. Espera unos minutos antes de volver a probar.","details":{"reason":"gate_blocked","retryAfterSeconds":300}}}
-```
-
-| HTTP | `code` | Cuándo |
-|---|---|---|
-| 400 | `validation` | `details.reason: "wrong_answer"` con `attemptsLeft`; al llegar a 0 la operación se anula y hay que pedir otra |
-| 409 | `conflict` | `details.reason: "gate_expired"`: operación caducada, ya usada, agotada o inexistente → pedir otra |
-| 429 | `rate_limited` | `details.reason: "gate_blocked"`: 6 fallos en 10 minutos bloquean la puerta 5 minutos (`retryAfterSeconds` y cabecera `Retry-After`); también lo devuelve `POST /gate` mientras dura, y cuando ya se han pedido 5 operaciones en 10 minutos |
-
-#### `POST /api/adults/pin`
-
-Crea el PIN (solo si la cuenta no tiene) y abre la sesión de adulto. Solo en modo `"account"` (en modo
-maestro, `403 forbidden` `master_pin_mode`).
-Cuerpo: `{ "gateToken": "<token>", "pin": "4821" }`. **`pin` es un texto de exactamente 4 dígitos**
-(como texto para no perder los ceros de delante: `"0042"`).
-
-```json
-{"adultToken":"XCJSAj2nuH-yLixPzV6nVu5MoTrQjDsdYBGEbuYti5I","expiresAt":"2026-12-20T17:01:30.015Z","expiresInSeconds":600}
-```
-
-Errores (reales):
-
-```json
-{"error":{"code":"validation","message":"El PIN debe tener 4 números.","details":{"field":"pin"}}}
-{"error":{"code":"forbidden","message":"Primero hay que resolver la operación de la puerta.","details":{"reason":"gate_required"}}}
-{"error":{"code":"conflict","message":"Esta cuenta ya tiene PIN de adultos. Escríbelo para entrar.","details":{"reason":"pin_exists"}}}
-```
 
 #### `POST /api/adults/unlock`
 
-Entra con el PIN. Cuerpo: `{ "pin": "4821" }`. Respuesta: la misma que al crear el PIN
-(`{ adultToken, expiresAt, expiresInSeconds }`). Puede haber hasta 5 sesiones de adulto vivas por jugador.
+Entra con la contraseña de adultos de la instalación. Cuerpo: `{ "password": "<contraseña de adultos>" }`.
 
-En modo maestro vale el **PIN de adultos de la instalación** para cualquier cuenta (el token sigue siendo
-solo de esa cuenta y esa sesión de navegador) y el PIN propio de la cuenta no sirve. Cada intento se
-cuenta **antes** de comprobarlo, en la cuenta, en la IP y en el total (así una ráfaga de peticiones en
-paralelo no se salta los límites); acertar no gasta intentos.
+```json
+{"adultToken":"TtyAhM8FpZPYeSZ_aEQtWpjiYOM6Kz8zcBDuBLysrB4","expiresAt":"2026-12-21T16:41:53.311Z","expiresInSeconds":600}
+```
 
 Errores (reales):
 
 ```json
-{"error":{"code":"validation","message":"Ese PIN no es correcto.","details":{"field":"pin","reason":"wrong_pin","attemptsLeft":4}}}
-{"error":{"code":"rate_limited","message":"El PIN está bloqueado por demasiados fallos. Inténtalo más tarde.","details":{"reason":"pin_locked","lockedUntil":"2026-12-20T17:06:30.483Z","retryAfterSeconds":900}}}
+{"error":{"code":"validation","message":"Escribe la contraseña de adultos.","details":{"field":"password"}}}
+{"error":{"code":"validation","message":"Esa no es la contraseña de adultos.","details":{"field":"password","reason":"wrong_adult_password","attemptsLeft":4}}}
+{"error":{"code":"rate_limited","message":"Se ha escrito mal la contraseña de adultos demasiadas veces seguidas. Inténtalo más tarde.","details":{"field":"password","reason":"adult_password_locked","scope":"account","lockedUntil":"2026-12-21T16:46:53.399Z","retryAfterSeconds":900}}}
+{"error":{"code":"rate_limited","message":"Se han escrito demasiadas contraseñas de adultos equivocadas desde esta conexión. Inténtalo más tarde.","details":{"field":"password","reason":"adult_password_locked","scope":"ip","lockedUntil":"2026-12-21T17:31:53.384Z","retryAfterSeconds":3600}}}
+{"error":{"code":"conflict","message":"Falta configurar la contraseña de adultos en el servidor. Quien lo gestiona tiene que poner la variable ADULT_PASSWORD.","details":{"field":"password","reason":"adult_password_missing"}}}
 ```
 
 | HTTP | `code` | Cuándo |
 |---|---|---|
-| 400 | `validation` | PIN con formato incorrecto (`details.field: "pin"`) o PIN equivocado (`details.reason: "wrong_pin"`, `attemptsLeft`) |
-| 409 | `conflict` | `details.reason: "no_pin"`: la cuenta aún no tiene PIN (solo en modo `"account"`) |
-| 429 | `rate_limited` | `details.reason: "pin_locked"`: al **5.º fallo seguido** en la cuenta el PIN se bloquea **15 minutos** (el doble cada vez que se repite, hasta 24 h). Cabecera `Retry-After`, `details.lockedUntil` y `details.retryAfterSeconds`. Mientras dura, ni el PIN correcto entra |
-| 429 | `rate_limited` | solo en modo maestro, `details.reason: "pin_locked"` con `details.scope`: `"ip"` = 10 PIN equivocados en una hora desde esa IP (dura hasta que acaba la hora, `lockedUntil`); `"global"` = 30 equivocados en una hora entre todos (pausa de 15 minutos para todos; aviso en el log del servidor). Sin `scope`, es el bloqueo de la cuenta |
-
-Un acierto pone el contador de fallos de la cuenta a cero.
-
-Errores del modo maestro (reales):
-
-```json
-{"error":{"code":"validation","message":"Ese PIN no es correcto.","details":{"field":"pin","reason":"wrong_pin","attemptsLeft":4}}}
-{"error":{"code":"rate_limited","message":"Se han escrito demasiados PIN equivocados desde esta conexión. Inténtalo más tarde.","details":{"reason":"pin_locked","scope":"ip","lockedUntil":"2026-12-21T15:07:08.297Z","retryAfterSeconds":3600}}}
-{"error":{"code":"rate_limited","message":"La entrada a la zona de adultos está en pausa por demasiados PIN equivocados. Inténtalo más tarde.","details":{"reason":"pin_locked","scope":"global","lockedUntil":"2026-12-21T14:22:08.301Z","retryAfterSeconds":900}}}
-```
-
-`attemptsLeft` es lo que queda del límite más cercano (cuenta, IP o total). La IP es la que ve el
-servidor: detrás de un proxy hace falta `TRUST_PROXY` (docs/DEPLOY.md), o todos compartirían la del proxy.
-
-#### `POST /api/adults/pin/reset`
-
-PIN olvidado. Solo en modo `"account"`: en modo maestro responde `403 forbidden` `master_pin_mode` (el
-código de recuperación lo ve el niño al registrarse; con él se colaría). Cuerpo: `{ "gateToken": "<token de la puerta>", "recoveryCode": "LUNA-METEORO-5402", "pin": "5555" }`.
-Pone el PIN nuevo, cierra las sesiones de adulto anteriores y abre una nueva (misma respuesta que
-`/unlock`). El código de recuperación **no** se gasta. Funciona **aunque el PIN esté bloqueado** por
-fallos (y al acertar borra ese bloqueo). Los códigos equivocados tienen su propio límite: 5 por hora.
-Queda apuntada la fecha en `GET /status` → `pinResetAt`, para que el adulto sepa que el PIN se cambió así.
-
-```json
-{"error":{"code":"validation","message":"Ese código de recuperación no es correcto.","details":{"field":"recoveryCode","reason":"wrong_code","attemptsLeft":4}}}
-{"error":{"code":"rate_limited","message":"Demasiados códigos de recuperación equivocados. Inténtalo más tarde.","details":{"field":"recoveryCode","reason":"reset_locked","lockedUntil":"2026-12-20T18:06:30.483Z","retryAfterSeconds":3600}}}
-```
-
-`429 rate_limited` con `details.reason: "reset_locked"`: al 5.º código equivocado en una hora; dura hasta
-`lockedUntil` (cabecera `Retry-After`). Mientras dura, ni el código bueno vale. El PIN sigue funcionando.
+| 400 | `validation` | falta la contraseña o no es un texto (`details.field: "password"`), o es incorrecta (`details.reason: "wrong_adult_password"` y `attemptsLeft`: lo que queda del límite más cercano, de la cuenta, la IP o el total) |
+| 409 | `conflict` | `details.reason: "adult_password_missing"`: el servidor no tiene contraseña de adultos |
+| 429 | `rate_limited` | `details.reason: "adult_password_locked"` con `details.scope` `"account"`, `"ip"` o `"global"` (la pausa global también tiene su texto: «La entrada a la zona de adultos está en pausa por demasiadas contraseñas equivocadas…»). Cabecera `Retry-After`, `details.lockedUntil` y `details.retryAfterSeconds` |
 
 #### `POST /api/adults/lock`
 
@@ -2830,10 +2777,10 @@ Cierra la sesión de adulto (botón «Salir»). Cabecera `X-Adult-Token`. Siempr
 Todo lo necesario para pintar la pantalla principal de la zona.
 
 ```json
-{"account":{"username":"ProfeLuna","grade":3,"createdAt":"2026-12-21T14:07:08.249Z"},"settings":{"onlinePermission":"all","breakMinutes":45},"teacher":{"enabled":false},"options":{"onlinePermissions":[{"id":"all","name":"Todo permitido","description":"Puede jugar batallas rápidas contra otros jugadores y entrar en salas con código."},{"id":"private-only","name":"Solo salas con código","description":"Solo puede jugar con quien le dé un código de sala (familia, amigos, clase)."},{"id":"off","name":"Sin juego online","description":"Solo puede jugar a los modos individuales y no recibe solicitudes de amistad nuevas."}],"breakMinutes":{"off":0,"min":15,"max":120}},"session":{"pinMode":"master","hasPin":true,"pinLockedUntil":null,"pinLockScope":null,"pinResetAt":null,"unlocked":true,"expiresAt":"2026-12-21T14:17:08.276Z","expiresInSeconds":600}}
+{"account":{"username":"ProfeLuna","grade":3,"createdAt":"2026-12-21T16:31:53.281Z"},"settings":{"onlinePermission":"all","breakMinutes":45},"teacher":{"enabled":true},"options":{"onlinePermissions":[{"id":"all","name":"Todo permitido","description":"Puede jugar batallas rápidas contra otros jugadores y entrar en salas con código."},{"id":"private-only","name":"Solo salas con código","description":"Solo puede jugar con quien le dé un código de sala (familia, amigos, clase)."},{"id":"off","name":"Sin juego online","description":"Solo puede jugar a los modos individuales y no recibe solicitudes de amistad nuevas."}],"breakMinutes":{"off":0,"min":15,"max":120}},"session":{"configured":true,"lockedUntil":null,"lockScope":null,"unlocked":true,"expiresAt":"2026-12-21T16:41:53.311Z","expiresInSeconds":600}}
 ```
 
-`session` es lo mismo que `GET /status` (incluido `pinMode`). `teacher.enabled`: si es cuenta de profe
+`session` es lo mismo que `GET /status`. `teacher.enabled`: si es cuenta de profe
 (ver `PATCH /api/adults/teacher`).
 
 #### `PATCH /api/adults/settings`
@@ -2884,8 +2831,9 @@ cliente lo ve en `user.permissions` al volver a pedir `GET /api/me`.
 **Cuenta de profe** (decisión del dueño, SPEC §5 y §10). Solo una cuenta de profe puede crear clases del modo
 clase (§20.2.8), y en sus clases puede elegir **cualquier planeta del juego** (los 22, aunque esta cuenta no los
 tenga) además de sus paquetes propios. Los alumnos no la necesitan (entran con el código) y no ganan esos
-planetas por jugar. Es el **único** sitio donde se cambia: exige sesión de jugador y sesión de adulto
-(`X-Adult-Token`); `PATCH /api/me/settings` y `POST /api/me/flags` no la tocan.
+planetas por jugar. Una cuenta nueva puede nacer como de profe al registrarse con la contraseña de adultos (§2);
+para **convertir una cuenta que ya existe**, este es el **único** sitio: exige sesión de jugador y sesión de adulto
+(`X-Adult-Token`); `PATCH /api/me/settings`, `POST /api/me/flags` y el WebSocket no la tocan.
 
 Cuerpo: `{ "enabled": true }` (booleano, obligatorio). Respuesta:
 
@@ -2904,42 +2852,103 @@ Errores (reales):
 ```json
 {"error":{"code":"validation","message":"Falta el dato «cuenta de profe».","details":{"field":"enabled"}}}
 {"error":{"code":"validation","message":"«cuenta de profe» debe ser verdadero o falso.","details":{"field":"enabled"}}}
-{"error":{"code":"adult_required","message":"Esta parte es solo para personas adultas. Hay que escribir el PIN.","details":{"reason":"missing"}}}
+{"error":{"code":"adult_required","message":"Esta parte es solo para personas adultas. Hay que escribir la contraseña de adultos.","details":{"reason":"missing"}}}
 ```
 
 y `401 unauthorized` sin sesión de jugador.
 
-#### `POST /api/adults/pin/change`
+#### `POST /api/adults/adult-password`
 
-**Modo `"account"`**: cambia el PIN de esta cuenta. Cuerpo: `{ "pin": "9034" }`. Respuesta `{"ok":true}`.
-La sesión de adulto actual sigue valiendo.
-
-**Modo maestro**: cambia el **PIN de adultos de toda la instalación** (vale ya para todas las cuentas y
-sobrevive a los reinicios: `ADULT_MASTER_PIN` no lo pisa). Además de la sesión de adulto, exige el PIN
-maestro **actual**. Cuerpo: `{ "currentPin": "<PIN actual>", "pin": "<PIN nuevo>" }` (textos de 4 cifras;
-el cliente pide el nuevo dos veces). Los fallos de `currentPin` cuentan igual que en `/unlock` (cuenta, IP y
-total). Cierra **todas las demás** sesiones de adulto abiertas, de esta y de las demás cuentas (esta sigue):
+Cambia la **contraseña de adultos de toda la instalación** (vale ya para todas las cuentas y para el registro de
+profes, y sobrevive a los reinicios: `ADULT_PASSWORD` no la pisa). No confundir con `POST /password`, que es la
+contraseña de la cuenta del jugador. Además de la sesión de adulto, exige la actual. Cuerpo:
+`{ "currentPassword": "<la actual>", "newPassword": "<la nueva>" }` (8 a 64 caracteres, distinta de la actual; el
+cliente pide la nueva dos veces). Los fallos de `currentPassword` cuentan igual que en `/unlock` (cuenta, IP y
+total). Cierra **todas las demás** sesiones de adulto abiertas, de esta y de las demás cuentas (esta sigue), y deja
+una línea en el log (sin la contraseña):
 
 ```json
-{"ok":true,"pinMode":"master","sessionsClosed":2}
+{"ok":true,"sessionsClosed":2}
 ```
 
 Errores (reales):
 
 ```json
-{"error":{"code":"validation","message":"Escribe el PIN de adultos actual.","details":{"field":"currentPin"}}}
-{"error":{"code":"validation","message":"El PIN debe tener 4 números.","details":{"field":"currentPin"}}}
-{"error":{"code":"validation","message":"Ese no es el PIN de adultos actual.","details":{"field":"currentPin","reason":"wrong_pin","attemptsLeft":3}}}
-{"error":{"code":"validation","message":"El PIN debe tener 4 números.","details":{"field":"pin"}}}
+{"error":{"code":"validation","message":"Esa no es la contraseña de adultos actual.","details":{"field":"currentPassword","reason":"wrong_adult_password","attemptsLeft":4}}}
+{"error":{"code":"validation","message":"La contraseña de adultos debe tener al menos 8 caracteres.","details":{"field":"newPassword"}}}
+{"error":{"code":"validation","message":"La contraseña nueva es igual que la actual. Elige otra.","details":{"field":"newPassword"}}}
 ```
 
-y `429 rate_limited` `pin_locked` (con o sin `scope`) como en `/unlock`.
+También `400` con `details.field: "currentPassword"` si falta la actual («Escribe la contraseña de adultos actual.»)
+o `"newPassword"` si falta la nueva o pasa de 64 caracteres, y `429 rate_limited` `adult_password_locked` como en
+`/unlock`. La nueva se valida antes de comprobar la actual (un error de formato no gasta intentos).
+
+#### `GET /api/adults/accounts`
+
+Pestaña **«Cuentas»** (decisión del dueño): todas las cuentas de **alumno** de la instalación (las de profe,
+`is_teacher = 1`, no salen nunca). La propia cuenta sale con `self: true` (no se puede borrar desde aquí).
+
+Parámetros (query, todos opcionales):
+
+| Parámetro | Valores | Por defecto |
+|---|---|---|
+| `q` | texto (hasta 40): parte del apodo, sin distinguir mayúsculas ni tildes (`%` y `_` se buscan tal cual) | — |
+| `grade` | 1–6 | todos |
+| `sort` | `name`, `createdAt`, `lastPlayedAt`, `level`, `grade` (los que no tienen fecha van al final) | `name` |
+| `dir` | `asc`, `desc` | `asc` |
+| `page` | 1, 2… (una página que no existe devuelve la última) | `1` |
+| `pageSize` | 1–100 | `25` |
+
+Ejemplo real (`?sort=level&dir=desc&pageSize=2`):
+
+```json
+{"accounts":[{"id":3,"username":"CometaVeloz","avatar":"lumi","frame":"basico","grade":5,"level":10,"createdAt":"2026-12-21T16:31:53.331Z","lastPlayedAt":"2026-12-21T16:31:53.342Z","lastSeenAt":"2026-12-21T16:31:53.332Z","self":false},{"id":2,"username":"Luna_7","avatar":"lumi","frame":"basico","grade":3,"level":5,"createdAt":"2026-12-21T16:31:53.323Z","lastPlayedAt":null,"lastSeenAt":"2026-12-21T16:31:53.324Z","self":false}],"total":3,"totalStudents":3,"page":1,"pages":2,"pageSize":2,"q":"","grade":null,"sort":"level","dir":"desc"}
+```
+
+- `avatar`/`frame`: lo que tiene equipado. `level`: nivel (de su experiencia). `createdAt`: alta.
+  `lastPlayedAt`: última partida terminada (`null` si nunca ha jugado). `lastSeenAt`: último día que entró.
+- `total`: las que cumplen la búsqueda; `totalStudents`: todas las de alumno.
+- Nunca incluye contraseñas, códigos ni otros datos de la cuenta.
+
+Errores: `400 validation` con `details.field` (`q`, `grade`, `sort`, `dir`, `page`, `pageSize`), por ejemplo
+`{"error":{"code":"validation","message":"«orden» no es una opción válida.","details":{"field":"sort"}}}`.
+
+#### `POST /api/adults/accounts/delete`
+
+Borra **varias cuentas de alumno a la vez** con el **mismo borrado completo** que `POST /delete-account` (todas las
+tablas, sesiones cerradas, WebSockets cerrados con `4002 account_deleted`, su apodo libre y «Jugador eliminado» en
+los documentos de otros). Cuerpo:
+
+```json
+{"userIds":[12,15],"confirm":"BORRAR"}
+```
+
+- `userIds`: de 1 a **50** ids (enteros, sin repetir).
+- `confirm`: exactamente `"BORRAR"` (el cliente lo pide escribir tras enseñar cuántas y cuáles).
+- **Todo o nada** en las comprobaciones: si alguna es **de profe** o es **la propia cuenta**, no se borra ninguna.
+- Las que ya no existen (doble clic, otra pestaña) no son un error: vuelven en `notFound`.
+- Límite: 20 peticiones cada 10 minutos por usuario. Al log del servidor solo va **cuántas** se borran (sin apodos).
+
+```json
+{"ok":true,"deleted":2,"deletedIds":[2,3],"notFound":[99]}
+```
+
+Errores (reales):
+
+```json
+{"error":{"code":"validation","message":"Para confirmar, escribe BORRAR.","details":{"field":"confirm"}}}
+{"error":{"code":"validation","message":"No puedes borrar desde aquí la cuenta con la que has entrado. Para eso está «Cuenta › Borrar la cuenta».","details":{"field":"userIds","reason":"self"}}}
+{"error":{"code":"validation","message":"Las cuentas de profe no se pueden borrar desde aquí.","details":{"field":"userIds","reason":"teacher","userIds":[4]}}}
+```
+
+y `400` con `details.field: "userIds"` si la lista está vacía, tiene más de 50, repetidos o algo que no es un id;
+`403 adult_required` sin sesión de adulto; `429 rate_limited`.
 
 #### `POST /api/adults/recovery-code`
 
 Genera un código de recuperación nuevo. **El anterior deja de valer y este solo se enseña esta vez.** Sin cuerpo.
-Recomendable justo después de crear el PIN: el código que se enseñó al registrarse lo conoce el niño,
-y con él (más la puerta parental) se puede restablecer el PIN.
+El código solo sirve para poner una contraseña nueva a la cuenta del jugador (`POST /api/auth/recover`); no abre
+la zona de adultos.
 
 ```json
 {"recoveryCode":"MAR-HADA-7677"}
@@ -2947,7 +2956,7 @@ y con él (más la puerta parental) se puede restablecer el PIN.
 
 #### `POST /api/adults/password`
 
-Cambia la contraseña sin pedir la actual (para eso está el PIN). Cuerpo: `{ "newPassword": "planeta-rojo-31" }`
+Cambia la contraseña **de la cuenta del jugador** sin pedir la actual (para eso está la contraseña de adultos). Cuerpo: `{ "newPassword": "planeta-rojo-31" }`
 (6–64 caracteres). Cierra la sesión en los demás dispositivos (y sus WebSockets, con `4002 session_closed`);
 este sigue dentro. Respuesta `{"ok":true}`.
 
@@ -2984,7 +2993,7 @@ Ejemplo real recortado a una fila por tabla:
 - `user`: la fila de la cuenta. `tables`: una clave por cada tabla con datos del jugador (las vacías no salen).
 - Los nombres de campo son los de la base de datos (`snake_case`), las fechas van en ISO y los campos JSON ya vienen como objetos.
 - `user.is_teacher`: `1` si es cuenta de profe, `0` si no (`PATCH /api/adults/teacher`).
-- **Nunca** incluye contraseñas, PIN, códigos ni identificadores de sesión (ni siquiera cifrados).
+- **Nunca** incluye contraseñas, códigos ni identificadores de sesión (ni siquiera cifrados).
 - `friend_blocks` trae solo a quién ha rechazado o bloqueado el jugador, nunca quién le ha rechazado o bloqueado a él.
 
 #### `POST /api/adults/delete-account`
@@ -3031,14 +3040,14 @@ registrarlo desde la web (la cuenta se crea antes de ponerla en `ADMIN_USERS`; v
 Estadísticas básicas del servidor. Solo lectura.
 
 ```json
-{"generatedAt":"2026-12-20T16:51:30.314Z","day":"2026-12-20","server":{"uptimeSeconds":2,"environment":"development","node":"v22.23.5","memoryMb":162,"moduleErrors":[]},"users":{"total":2,"newToday":2,"newLast7Days":2,"activeToday":2,"activeLast7Days":2,"withAdultPin":1,"sessions":2},"games":{"total":0,"today":0,"last7Days":0,"online":0,"byModeLast7Days":{},"onlineMatches":{"total":0,"last7Days":0}},"answers":{"total":0,"today":0},"live":{"connections":0,"identities":0,"users":0,"online":{"rooms":0,"byMode":{"quick":0,"private":0,"class":0},"players":0,"seats":0,"queue":0,"invites":0,"timers":0}},"packs":{"loaded":22,"questions":1980,"skipped":[]},"customPacks":{"packs":22,"questions":14},"database":{"sizeBytes":258048,"fileBytes":4096,"walBytes":898192,"inMemory":false}}
+{"generatedAt":"2026-12-20T16:51:30.314Z","day":"2026-12-20","server":{"uptimeSeconds":2,"environment":"development","node":"v22.23.5","memoryMb":162,"moduleErrors":[]},"users":{"total":2,"newToday":2,"newLast7Days":2,"activeToday":2,"activeLast7Days":2,"teachers":1,"sessions":2},"games":{"total":0,"today":0,"last7Days":0,"online":0,"byModeLast7Days":{},"onlineMatches":{"total":0,"last7Days":0}},"answers":{"total":0,"today":0},"live":{"connections":0,"identities":0,"users":0,"online":{"rooms":0,"byMode":{"quick":0,"private":0,"class":0},"players":0,"seats":0,"queue":0,"invites":0,"timers":0}},"packs":{"loaded":22,"questions":1980,"skipped":[]},"customPacks":{"packs":22,"questions":14},"database":{"sizeBytes":258048,"fileBytes":4096,"walBytes":898192,"inMemory":false}}
 ```
 
 | Campo | Significado |
 |---|---|
 | `day` | día de juego actual (horario de Madrid) |
 | `server` | segundos encendido, entorno (`development`/`production`), versión de Node, memoria en MB y `moduleErrors`: módulos del servidor que no pudieron cargarse (`[]` = todo bien) |
-| `users` | cuentas totales, nuevas hoy y en 7 días, **activas hoy y en los últimos 7 días** (han entrado), con PIN de adultos y sesiones abiertas |
+| `users` | cuentas totales, nuevas hoy y en 7 días, **activas hoy y en los últimos 7 días** (han entrado), cuentas de profe (`teachers`) y sesiones abiertas |
 | `games` | partidas terminadas (cada jugador de una partida online cuenta una): total, hoy, 7 días, online, por modo en 7 días; `onlineMatches` = partidas online distintas |
 | `answers` | respuestas contestadas: total y hoy |
 | `live` | ahora mismo: conexiones WebSocket, identidades y usuarios conectados. `live.online` (salas activas, jugadores, cola...) solo aparece si el módulo de tiempo real está cargado; su forma la define ese módulo (§20.2) |
@@ -3173,13 +3182,13 @@ en `ctx.services.online`.
 4. **Las horas límite son marcas de tiempo del servidor** (ms epoch) + duración. El cliente calcula
    su desfase con `ping`/`pong` (§20.1) o con el campo `now` que llevan `room`, `session`, `queue`,
    `invite` y `presence_list`, y pinta `restante = endsAt - (Date.now() + desfase)`.
-5. **Los bots van siempre marcados**: `isBot: true` y su `name` ya termina en ` 🤖`
-   (p. ej. `"Píxel 🤖"`). No añadas otra marca al nombre; puedes usar `isBot` para el estilo.
+5. **No hay bots** (decisión del dueño): en ninguna sala hay jugadores inventados; todos son
+   personas (cuentas o, en el modo clase, invitados). Por eso las instantáneas ya no llevan `isBot`.
 6. **Tres modos** (`room.mode`):
 
 | Modo | Cómo se entra | Jugadores | Anfitrión | Comodines | Trofeos |
 |---|---|---|---|---|---|
-| `quick` Batalla rápida | `queue_join` (cola) | 2-4 (se rellena con bots) | nadie (`hostId: null`) | no | sí |
+| `quick` Batalla rápida | `queue_join` (cola) | 2-4 personas (nunca bots) | nadie (`hostId: null`) | no | sí |
 | `private` Sala privada | `room_create` / `room_join` con código / invitación | 2-8 con cuenta | un jugador (`hostId: "p1"`) | si el anfitrión quiere | no |
 | `class` Modo clase | `room_create` (profesor) / `room_join` con código | 1-40 con cuenta o **invitados** | el profesor, que **no juega** (`hostId: "host"`) | no | no |
 
@@ -3200,7 +3209,7 @@ Nada más abrir la conexión (tras `hello`) pide tu estado:
 | `canRooms` | puede crear salas o unirse con código (todo menos `off`; los invitados, solo al modo clase) |
 | `canClass` | puede **crear y dirigir clases** del modo clase: cuenta de profe (`user.isTeacher`) y permiso distinto de `off`. `false` para invitados. Cambia en caliente: al activar o desactivar la cuenta de profe en la zona de adultos llega un `session` nuevo. Para **entrar** en una clase como alumno no hace falta |
 | `room` | `null` o `{ code, mode, phase, role, here }`: la sala donde tienes asiento. `role` = `"player"` o `"host"` (profesor). `here: true` si **esta** conexión es la que juega; `false` si el asiento lo lleva otra pestaña (envía `room_resume` para traértelo) |
-| `queue` | `null` o el estado de la cola (`{ status: "waiting", since, fillAt, waiting }`) |
+| `queue` | `null` o el estado de la cola (`{ status: "waiting", since, startsAt, fillAt, waiting }`, §20.2.6) |
 | `invites` | invitaciones pendientes (mismo objeto que en el mensaje `invite`) |
 
 El servidor envía `session` **por su cuenta** al conectar solo si hay algo que contar (asiento en
@@ -3249,7 +3258,7 @@ Ejemplo completo: sala privada recién creada (lo que recibe quien la crea).
     "minPlayers": 2,
     "maxPlayers": 8,
     "players": [
-      {"id":"p1","userId":1,"name":"AnaCometa","equipped":{"avatar":"lumi","frame":"basico","title":"novato"},"level":1,"league":"bronce","isBot":false,"isGuest":false,"isHost":true,"connected":true,"ready":false,"team":null,"score":0,"correctCount":0,"streak":0,"lastPoints":0,"answered":false,"place":1,"left":false}
+      {"id":"p1","userId":1,"name":"AnaCometa","equipped":{"avatar":"lumi","frame":"basico","title":"novato"},"level":1,"league":"bronce","isGuest":false,"isHost":true,"connected":true,"ready":false,"team":null,"score":0,"correctCount":0,"streak":0,"lastPoints":0,"answered":false,"place":1,"left":false}
     ],
     "teams": null,
     "phaseStartedAt": 1797786315160,
@@ -3306,11 +3315,11 @@ Ejemplo completo: sala privada recién creada (lo que recibe quien la crea).
 | Campo | Significado |
 |---|---|
 | `id` | id en la sala (`"p1"`, `"p2"`…); estable durante toda la sala, también tras reconectar |
-| `userId` | id de cuenta; `null` para invitados y bots |
-| `name` | apodo, nombre de invitado o nombre del bot (con ` 🤖`) |
+| `userId` | id de cuenta; `null` para invitados (y para la ficha de una cuenta borrada a media partida) |
+| `name` | apodo o nombre de invitado |
 | `equipped` | `{ avatar, frame, title }` (los invitados llevan un avatar gratuito fijo según su nombre) |
-| `level`, `league` | nivel y liga (id); `null` para invitados y bots |
-| `isBot`, `isGuest`, `isHost` | marcas |
+| `level`, `league` | nivel y liga (id); `null` para invitados |
+| `isGuest`, `isHost` | marcas |
 | `connected` | `false` si se le ha caído la conexión y aún puede volver |
 | `ready` | «listo» en la sala de espera (privada) |
 | `team` | número de equipo (1-4) o `null` |
@@ -3407,14 +3416,14 @@ Duraciones por defecto (`server/realtime/lib/timings.js`): cuenta atrás 3 s (5 
 rápida), revelación 6 s, clasificación 4 s, margen de red al final de la pregunta 0,5 s (una
 respuesta que llega hasta 0,5 s tarde aún vale; el reloj que ve el jugador no lo incluye).
 
-La pregunta se cierra **antes de tiempo** cuando han contestado todos los jugadores conectados y
-los bots. A quien se le acaba de caer la conexión se le espera 6 s; pasado ese rato deja de contar
+La pregunta se cierra **antes de tiempo** cuando han contestado todos los jugadores conectados.
+A quien se le acaba de caer la conexión se le espera 6 s; pasado ese rato deja de contar
 (si vuelve antes de que se cierre la pregunta, aún puede contestar).
 
 #### 20.2.5 Final de partida: `room.results` y `you.outcome`
 
 ```json
-"results": {"ended":"completed","questionsPlayed":5,"questionsTotal":5,"durationMs":64567,"ranking":[{"playerId":"p1","place":1,"name":"AnaCometa","userId":1,"isBot":false,"isGuest":false,"team":null,"score":225,"correctCount":1,"answeredCount":5,"correctPct":20,"avgMs":3,"maxStreak":1,"left":false,"trophiesDelta":null},{"playerId":"p2","place":2,"name":"BetoRayo","userId":2,"isBot":false,"isGuest":false,"team":null,"score":225,"correctCount":1,"answeredCount":5,"correctPct":20,"avgMs":4,"maxStreak":1,"left":false,"trophiesDelta":null},{"playerId":"p3","place":3,"name":"CaroLuna","userId":3,"isBot":false,"isGuest":false,"team":null,"score":225,"correctCount":1,"answeredCount":4,"correctPct":20,"avgMs":5,"maxStreak":1,"left":false,"trophiesDelta":null}],"teams":null,"podium":["p1","p2","p3"],"winnerTeam":null}
+"results": {"ended":"completed","questionsPlayed":5,"questionsTotal":5,"durationMs":64567,"ranking":[{"playerId":"p1","place":1,"name":"AnaCometa","userId":1,"isGuest":false,"team":null,"score":225,"correctCount":1,"answeredCount":5,"correctPct":20,"avgMs":3,"maxStreak":1,"left":false,"trophiesDelta":null},{"playerId":"p2","place":2,"name":"BetoRayo","userId":2,"isGuest":false,"team":null,"score":225,"correctCount":1,"answeredCount":5,"correctPct":20,"avgMs":4,"maxStreak":1,"left":false,"trophiesDelta":null},{"playerId":"p3","place":3,"name":"CaroLuna","userId":3,"isGuest":false,"team":null,"score":225,"correctCount":1,"answeredCount":4,"correctPct":20,"avgMs":5,"maxStreak":1,"left":false,"trophiesDelta":null}],"teams":null,"podium":["p1","p2","p3"],"winnerTeam":null}
 "outcome": {"place":1,"won":true,"rewards":{"coins":185,"gems":0,"xp":35,"levelUps":[],"powerups":{},"chests":[],"items":[],"packs":[],"achievements":[{"id":"primer-acierto","name":"Primer acierto","icon":"🌱","tier":1,"tierName":"unico","description":"Acierta tu primera pregunta.","reward":{"coins":20,"gems":0}},{"id":"primera-batalla","name":"Primera batalla","icon":"⚔️","tier":1,"tierName":"unico","description":"Juega tu primera batalla online.","reward":{"coins":50,"gems":0}},{"id":"victorias-online-1","name":"Campeón online","icon":"🏅","tier":1,"tierName":"bronce","description":"Gana 1 batalla online.","reward":{"coins":60,"gems":0}}],"missions":[]},"wallet":{"coins":385,"gems":5,"xp":35,"level":1,"xpInLevel":35,"xpToNext":100,"trophies":0},"trophies":null}
 ```
 
@@ -3423,7 +3432,7 @@ los bots. A quien se le acaba de caer la conexión se le espera 6 s; pasado ese 
 | `ended` | `completed` · `opponents_left` (los rivales se fueron) · `ended_by_host` (clase: `host_end`) · `host_left` (clase: el profesor se fue o no volvió) |
 | `questionsPlayed`, `questionsTotal` | preguntas puntuadas (las saltadas no cuentan) y previstas |
 | `durationMs` | duración de la partida |
-| `ranking[]` | clasificación final: `playerId, place, name, userId, isBot, isGuest, team, score, correctCount, answeredCount, correctPct, avgMs, maxStreak, left, trophiesDelta` (`trophiesDelta` solo en batalla rápida y solo para personas). Orden: puntos, aciertos, menos tiempo total; quien abandonó va al final |
+| `ranking[]` | clasificación final: `playerId, place, name, userId, isGuest, team, score, correctCount, answeredCount, correctPct, avgMs, maxStreak, left, trophiesDelta` (`trophiesDelta` solo en batalla rápida y solo para personas). Orden: puntos, aciertos, menos tiempo total; quien abandonó va al final |
 | `teams`, `winnerTeam` | clasificación por equipos (o `null`) y el id del equipo ganador |
 | `podium` | ids de los tres primeros que no abandonaron |
 
@@ -3448,45 +3457,60 @@ el tiempo medido en el servidor desde que se envió la pregunta.
 
 #### 20.2.6 Batalla rápida
 
+**Solo personas, nunca bots** (decisión del dueño). Quien busca solo espera **sin límite** (puede
+cancelar cuando quiera) hasta que llegue otra persona:
+
 ```json
 {"t":"queue_join"}
-{"t":"queue","now":1797786384228,"status":"waiting","since":1797786384228,"fillAt":1797786392228,"waiting":1}
+{"t":"queue","now":1797786384228,"status":"waiting","since":1797786384228,"startsAt":null,"fillAt":null,"waiting":1}
 ```
 
-`fillAt` = cuándo se rellenará con bots si no llega nadie (`ROOM.matchmakingWaitMs` = 8 s después
-de `since`); `waiting` = jugadores en la cola. Llega un `queue` nuevo cada vez que cambia la cola.
-Para salir: `queue_leave` → `{"t":"queue",…,"status":"left","reason":"left"}`. Si la misma cuenta
-entra en la cola desde otra pestaña, la vieja recibe `status: "left"` con `reason: "replaced"`.
-Si el control parental deja de permitir la Batalla rápida mientras espera, sale con
-`reason: "not_allowed"`. Cerrar la conexión saca de la cola.
+En cuanto hay **2 o 3** en la cola, el servidor espera `ROOM.matchmakingWaitMs` (6 s) más por si llega
+alguien más y entonces empieza con los que haya; con **4** empieza al momento. Mientras tanto, a todos
+les llega un `queue` con la hora de inicio:
+
+```json
+{"t":"queue","now":1797786391002,"status":"waiting","since":1797786384228,"startsAt":1797786397002,"fillAt":1797786397002,"waiting":2}
+```
+
+| Campo | Significado |
+|---|---|
+| `since` | cuándo entraste en la cola (para el cronómetro de espera) |
+| `startsAt` | cuándo empieza la batalla con los que haya; `null` mientras buscas solo. Quien llega durante la espera no la reinicia |
+| `fillAt` | nombre antiguo de `startsAt` (mismo valor); se mantiene solo por compatibilidad: usa `startsAt` |
+| `waiting` | cuántas personas buscan ahora mismo (tú incluido) |
+
+Llega un `queue` nuevo cada vez que cambia la cola. Si alguien sale y te vuelves a quedar solo,
+`startsAt` vuelve a `null` y sigues esperando. Para salir: `queue_leave` →
+`{"t":"queue",…,"status":"left","reason":"left"}`. Si la misma cuenta entra en la cola desde otra
+pestaña, la vieja recibe `status: "left"` con `reason: "replaced"`. Si el control parental deja de
+permitir la Batalla rápida mientras espera, sale con `reason: "not_allowed"`. Cerrar la conexión saca
+de la cola. Crear una sala privada (`room_create`) o entrar en otra con código también saca de la cola.
 
 ```json
 {"t":"queue","now":1797786384229,"status":"left","reason":"left"}
-{"t":"queue","now":1797786392230,"status":"matched","code":"U8XAY"}
+{"t":"queue","now":1797786397003,"status":"matched","code":"U8XAY"}
 ```
 
 Tras `matched` llega la instantánea de la sala ya en `countdown` (5 s). Los jugadores de una
-batalla (aquí un humano y los bots que le han tocado):
+batalla (aquí dos personas):
 
 ```json
 "players": [
-  {"id":"p1","userId":6,"name":"DaniQuasar","equipped":{"avatar":"lumi","frame":"basico","title":"novato"},"level":1,"league":"bronce","isBot":false,"isGuest":false,"isHost":false,"connected":true,"ready":false,"team":null,"score":0,"correctCount":0,"streak":0,"lastPoints":0,"answered":false,"place":1,"left":false},
-  {"id":"p2","userId":null,"name":"Latita 🤖","equipped":{"avatar":"bolt","frame":"basico","title":null},"level":null,"league":null,"isBot":true,"isGuest":false,"isHost":false,"connected":true,"ready":true,"team":null,"score":0,"correctCount":0,"streak":0,"lastPoints":0,"answered":false,"place":2,"left":false},
-  {"id":"p3","userId":null,"name":"Neutrón 🤖","equipped":{"avatar":"cristal","frame":"basico","title":null},"level":null,"league":null,"isBot":true,"isGuest":false,"isHost":false,"connected":true,"ready":true,"team":null,"score":0,"correctCount":0,"streak":0,"lastPoints":0,"answered":false,"place":3,"left":false},
-  {"id":"p4","userId":null,"name":"Dínamo 🤖","equipped":{"avatar":"cristal","frame":"basico","title":null},"level":null,"league":null,"isBot":true,"isGuest":false,"isHost":false,"connected":true,"ready":true,"team":null,"score":0,"correctCount":0,"streak":0,"lastPoints":0,"answered":false,"place":4,"left":false}
+  {"id":"p1","userId":6,"name":"DaniQuasar","equipped":{"avatar":"lumi","frame":"basico","title":"novato"},"level":1,"league":"bronce","isGuest":false,"isHost":false,"connected":true,"ready":false,"team":null,"score":0,"correctCount":0,"streak":0,"lastPoints":0,"answered":false,"place":1,"left":false},
+  {"id":"p2","userId":7,"name":"EvaNova","equipped":{"avatar":"bolt","frame":"basico","title":null},"level":2,"league":"bronce","isGuest":false,"isHost":false,"connected":true,"ready":false,"team":null,"score":0,"correctCount":0,"streak":0,"lastPoints":0,"answered":false,"place":2,"left":false}
 ]
 ```
 
 Reglas:
 
 - Solo con permiso `all` (`online_private_only` u `online_off` si no). Los invitados no pueden.
-- Se juntan hasta 4 jugadores; con 4 en cola empieza al momento; si no, a los 8 s del primero se
-  forma la sala con los que haya y se rellena con bots (un jugador solo recibe 1-3 bots).
+- De 2 a 4 personas, nunca bots. Solo: espera sin límite. Con 2-3: `ROOM.matchmakingWaitMs` más y
+  empieza. Con 4: al momento (si hay más, los 4 que llevan más tiempo; el resto sigue en la cola).
 - 7 preguntas (`ONLINE_MODES.quick.questions`), sin comodines ni equipos, emotes sí.
-- Planetas: los gratuitos + los que tengan **todos** los humanos de la sala. Dificultad: la del
+- Planetas: los gratuitos + los que tengan **todos** los jugadores de la sala. Dificultad: la del
   curso medio (`gradeToDifficulty`), y los segundos por pregunta, los de esa dificultad.
-- Trofeos al terminar según `TROPHY_DELTAS[nº de jugadores][puesto - 1]` (los bots cuentan como
-  jugadores); nunca se baja de 0. Si la batalla termina **sin ninguna pregunta jugada** (los rivales
+- Trofeos al terminar según `TROPHY_DELTAS[nº de jugadores][puesto - 1]`; nunca se baja de 0. Si la batalla termina **sin ninguna pregunta jugada** (los rivales
   se fueron en la cuenta atrás) no hay trofeos para nadie que se quede: `delta: 0` (mismo objeto). El
   resultado llega en `you.outcome.trophies`:
 
@@ -3497,7 +3521,7 @@ Reglas:
 - **Abandonar** (`room_leave`, o no volver en `ROOM.reconnectGraceMs` = 45 s) cuenta como **último
   puesto**: los trofeos se descuentan en ese momento y no hay recompensa. Si se van varios, el
   segundo en irse queda penúltimo, etc., pero **abandonar nunca suma** trofeos (como mucho `0`). Si solo queda un jugador
-  (humano o bot) la partida termina con `ended: "opponents_left"`; si solo quedan bots, la sala se cierra.
+  la partida termina para él con `ended: "opponents_left"` (gana y cobra); si se van todos, la sala se cierra.
 - No hay revancha (`room_again` no vale): al terminar, `room_leave` y `queue_join` otra vez. La
   sala terminada se cierra sola a los 90 s.
 
@@ -3700,7 +3724,7 @@ Al terminar, el profesor recibe `you.reportId` y puede consultar el informe por 
 Resultados con equipos:
 
 ```json
-"results": {"ended":"ended_by_host","questionsPlayed":3,"questionsTotal":5,"durationMs":4316,"ranking":[{"playerId":"p2","place":1,"name":"Marcos","userId":null,"isBot":false,"isGuest":true,"team":2,"score":225,"correctCount":1,"answeredCount":1,"correctPct":33.3,"avgMs":1,"maxStreak":1,"left":false,"trophiesDelta":null},{"playerId":"p1","place":2,"name":"Lucía","userId":null,"isBot":false,"isGuest":true,"team":1,"score":225,"correctCount":1,"answeredCount":3,"correctPct":33.3,"avgMs":1,"maxStreak":1,"left":false,"trophiesDelta":null},{"playerId":"p3","place":3,"name":"NoaEstrella","userId":5,"isBot":false,"isGuest":false,"team":1,"score":0,"correctCount":0,"answeredCount":2,"correctPct":0,"avgMs":1,"maxStreak":0,"left":false,"trophiesDelta":null}],"teams":[{"id":1,"name":"Equipo Cometa","color":"#4CC9F0","members":2,"score":113,"correctCount":1,"place":2},{"id":2,"name":"Equipo Nebulosa","color":"#F72585","members":1,"score":225,"correctCount":1,"place":1}],"podium":["p2","p1","p3"],"winnerTeam":2}
+"results": {"ended":"ended_by_host","questionsPlayed":3,"questionsTotal":5,"durationMs":4316,"ranking":[{"playerId":"p2","place":1,"name":"Marcos","userId":null,"isGuest":true,"team":2,"score":225,"correctCount":1,"answeredCount":1,"correctPct":33.3,"avgMs":1,"maxStreak":1,"left":false,"trophiesDelta":null},{"playerId":"p1","place":2,"name":"Lucía","userId":null,"isGuest":true,"team":1,"score":225,"correctCount":1,"answeredCount":3,"correctPct":33.3,"avgMs":1,"maxStreak":1,"left":false,"trophiesDelta":null},{"playerId":"p3","place":3,"name":"NoaEstrella","userId":5,"isGuest":false,"team":1,"score":0,"correctCount":0,"answeredCount":2,"correctPct":0,"avgMs":1,"maxStreak":0,"left":false,"trophiesDelta":null}],"teams":[{"id":1,"name":"Equipo Cometa","color":"#4CC9F0","members":2,"score":113,"correctCount":1,"place":2},{"id":2,"name":"Equipo Nebulosa","color":"#F72585","members":1,"score":225,"correctCount":1,"place":1}],"podium":["p2","p1","p3"],"winnerTeam":2}
 "you": {"role":"host","id":"host","isHost":true,"reportId":1}
 ```
 
@@ -3730,7 +3754,7 @@ Resultados con equipos:
 {"t":"emote","playerId":"p1","kind":"phrase","i":1}
 ```
 
-Lo reciben todos los de la sala, incluido quien lo envía. Los bots también envían alguno.
+Lo reciben todos los de la sala, incluido quien lo envía.
 
 #### 20.2.10 Presencia
 
@@ -3819,7 +3843,7 @@ los demás.
 | `room_left` | `code, reason` (`left` \| `kicked` \| `replaced` \| `not_allowed`) | has salido (o te han sustituido / expulsado) |
 | `room_closed` | `code, reason` | la sala ya no existe |
 | `kicked` | `code` | el anfitrión te ha expulsado |
-| `queue` | `now, status` + (`since, fillAt, waiting` \| `reason` \| `code`) | cambios en la cola |
+| `queue` | `now, status` + (`since, startsAt, fillAt, waiting` \| `reason` \| `code`) | cambios en la cola |
 | `answered` | `index, playerId, answeredCount, playerCount` | alguien ha contestado |
 | `answer_ack` | `index, ms, answer` | tu respuesta cuenta |
 | `powerup_result` | `index, id, left, leftInGame` + (`removed` \| `deadline, freezeMs`) | tu comodín se ha aplicado |
@@ -3962,13 +3986,15 @@ Errores: `validation` (400) si el código no tiene el formato, `not_found` (404)
 la más reciente a la más antigua (`limit` 1-50; `nextBefore` para la página siguiente o `null`):
 
 ```json
-{"matches":[{"id":3,"mode":"quick","roomCode":"U8XAY","packIds":["mates","lengua","naturaleza","cultura"],"difficulty":2,"questionCount":7,"playerCount":4,"startedAt":"2026-12-20T17:06:32.231Z","finishedAt":"2026-12-20T17:08:46.977Z","ended":"completed","place":4,"score":218,"correct":1,"team":null,"trophiesDelta":0,"won":false,"ranking":[{"place":1,"name":"Latita 🤖","userId":null,"isBot":true,"isGuest":false,"team":null,"score":1067,"correctCount":5,"left":false},{"place":2,"name":"Dínamo 🤖","userId":null,"isBot":true,"isGuest":false,"team":null,"score":1038,"correctCount":5,"left":false},{"place":3,"name":"Neutrón 🤖","userId":null,"isBot":true,"isGuest":false,"team":null,"score":601,"correctCount":3,"left":false},{"place":4,"name":"DaniQuasar","userId":6,"isBot":false,"isGuest":false,"team":null,"score":218,"correctCount":1,"left":false}]}],"nextBefore":null}
+{"matches":[{"id":3,"mode":"quick","roomCode":"U8XAY","packIds":["mates","lengua","naturaleza","cultura"],"difficulty":2,"questionCount":7,"playerCount":2,"startedAt":"2026-12-20T17:06:32.231Z","finishedAt":"2026-12-20T17:08:46.977Z","ended":"completed","place":1,"score":1067,"correct":7,"team":null,"trophiesDelta":25,"won":true,"ranking":[{"place":1,"name":"DaniQuasar","userId":6,"isGuest":false,"team":null,"score":1067,"correctCount":7,"left":false},{"place":2,"name":"EvaNova","userId":7,"isGuest":false,"team":null,"score":0,"correctCount":0,"left":false}]}],"nextBefore":null}
 ```
 
 `ended` puede ser además `abandoned` (batalla rápida de la que se fueron todos). `trophiesDelta`
 es 0 fuera de la batalla rápida. En las partidas del **modo clase**, los invitados (alumnos sin
 cuenta) aparecen en `ranking[]` con `name: "Invitado"` (`isGuest: true`): su nombre solo se guarda en
-el informe del profesor (§20.2.15), que se borra con él.
+el informe del profesor (§20.2.15), que se borra con él. Las partidas guardadas cuando aún había
+bots pueden traer líneas antiguas con `userId: null` y un nombre terminado en ` 🤖`: son datos viejos
+y se pintan como cualquier otra línea sin cuenta.
 
 **`GET /api/online/presence`** (con sesión): `{ "friends": [{ "id", "status" }] }` (§20.2.10).
 
@@ -4075,7 +4101,7 @@ o `section` no válidos).
 
 Tiempos por defecto (`DEFAULT_TIMINGS` en `server/realtime/lib/timings.js`): `countdownMs` 3000,
 `quickCountdownMs` 5000, `revealMs` 6000, `scoreboardMs` 4000, `answerGraceMs` 500, `freezeMs` 10000,
-`matchmakingWaitMs` 8000, `reconnectGraceMs` 45000, `disconnectHoldMs` 6000, `classHostGraceMs`
+`matchmakingWaitMs` 6000 (Batalla rápida: espera por si llegan más cuando ya hay 2-3 en la cola), `reconnectGraceMs` 45000, `disconnectHoldMs` 6000, `classHostGraceMs`
 180000, `inviteTtlMs` 60000, `lobbyIdleMs` 30 min, `pausedIdleMs` 3 h (clase en pausa, desde que se
 pausó), `finishedLingerMs` 10 min, `quickLingerMs` 90 s.
 

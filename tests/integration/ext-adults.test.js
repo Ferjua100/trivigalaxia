@@ -1,12 +1,13 @@
-// Zona de adultos por HTTP: puerta parental, PIN, bloqueo, sesión de adulto, ajustes sensibles,
-// exportación de datos y borrado de la cuenta comprobado tabla por tabla.
+// Zona de adultos por HTTP: entrada con la contraseña de adultos de la instalación, sesión de adulto, ajustes
+// sensibles, exportación de datos y borrado de la cuenta comprobado tabla por tabla. La contraseña de adultos en
+// detalle (siembra, límites, cambio, rescate) está en ext-adults-password.test.js; la pestaña Cuentas, en
+// ext-adults-accounts.test.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gameDay, gameWeek } from '../../server/lib/dates.js';
-import { startTestServer, TEST_PASSWORD } from '../helpers.js';
+import { startTestServer, TEST_ADULT_PASSWORD, TEST_PASSWORD } from '../helpers.js';
 
 const MINUTE = 60_000;
-const PIN = '4821';
 
 async function start(t, opts) {
   const srv = await startTestServer(opts);
@@ -19,23 +20,9 @@ async function start(t, opts) {
 const errorOf = (res) => [res.status, res.body?.error?.code, res.body?.error?.details?.reason];
 const adultHeaders = (adultToken) => ({ headers: { 'x-adult-token': adultToken } });
 
-/** Pide un reto y lo resuelve. Devuelve el gateToken. */
-async function passGate(client) {
-  const challenge = (await client.post('/api/adults/gate')).body;
-  const res = await client.post('/api/adults/gate/answer', { challengeId: challenge.challengeId, answer: challenge.a * challenge.b });
-  assert.equal(res.status, 200, res.text);
-  return res.body.gateToken;
-}
-
-/** Crea el PIN (primera vez) y devuelve las cabeceras con la sesión de adulto. */
-async function createPin(client, pin = PIN) {
-  const res = await client.post('/api/adults/pin', { gateToken: await passGate(client), pin });
-  assert.equal(res.status, 200, res.text);
-  return adultHeaders(res.body.adultToken);
-}
-
-async function unlock(client, pin = PIN) {
-  const res = await client.post('/api/adults/unlock', { pin });
+/** Entra en la zona de adultos con la contraseña de adultos y devuelve las cabeceras con la sesión de adulto. */
+async function enter(client, password = TEST_ADULT_PASSWORD) {
+  const res = await client.post('/api/adults/unlock', { password });
   assert.equal(res.status, 200, res.text);
   return adultHeaders(res.body.adultToken);
 }
@@ -44,7 +31,9 @@ const SENSITIVE = [
   ['get', '/api/adults/overview'],
   ['patch', '/api/adults/settings', { breakMinutes: 30 }],
   ['patch', '/api/adults/teacher', { enabled: true }],
-  ['post', '/api/adults/pin/change', { pin: '1111' }],
+  ['post', '/api/adults/adult-password', { currentPassword: TEST_ADULT_PASSWORD, newPassword: 'otra-clave-de-adultos' }],
+  ['get', '/api/adults/accounts'],
+  ['post', '/api/adults/accounts/delete', { userIds: [1], confirm: 'BORRAR' }],
   ['post', '/api/adults/recovery-code', {}],
   ['post', '/api/adults/password', { newPassword: 'otraClave99' }],
   ['get', '/api/adults/learning'],
@@ -53,189 +42,43 @@ const SENSITIVE = [
 ];
 const callSensitive = (client, [method, path, body], opts) => (method === 'get' ? client.get(path, opts) : client[method](path, body, opts));
 
-// ───────────────────────── puerta parental ─────────────────────────
+// ───────────────────────── entrada ─────────────────────────
 
 test('hace falta sesión de jugador para toda la zona', async (t) => {
   const srv = await start(t);
   const anon = srv.client();
-  for (const res of [await anon.get('/api/adults/status'), await anon.post('/api/adults/gate'), await anon.post('/api/adults/unlock', { pin: PIN }), await anon.get('/api/adults/export')]) {
+  for (const res of [await anon.get('/api/adults/status'), await anon.post('/api/adults/unlock', { password: TEST_ADULT_PASSWORD }), await anon.get('/api/adults/export'), await anon.get('/api/adults/accounts')]) {
     assert.deepEqual(errorOf(res), [401, 'unauthorized', undefined]);
   }
 });
 
-test('puerta parental: multiplicación de tres cifras por dos, intentos limitados y caducidad', async (t) => {
+test('se entra con la contraseña de adultos: abre la sesión de adulto de 10 minutos', async (t) => {
   const srv = await start(t);
   const { client } = await srv.registerUser();
+  assert.deepEqual((await client.get('/api/adults/status')).body, { configured: true, lockedUntil: null, lockScope: null, unlocked: false, expiresAt: null, expiresInSeconds: 0 });
+  assert.deepEqual(errorOf(await client.get('/api/adults/overview')), [403, 'adult_required', 'missing']);
 
-  const challenge = (await client.post('/api/adults/gate')).body;
-  assert.deepEqual(Object.keys(challenge).sort(), ['a', 'attempts', 'b', 'challengeId', 'expiresInSeconds', 'question']);
-  // Revisión final VIS-2: «53 × 3» lo resuelve un niño de 3.º; ahora tres cifras por dos (ver final-adultos).
-  assert.ok(challenge.a >= 122 && challenge.a <= 999, `tres cifras: ${challenge.a}`);
-  assert.ok(challenge.b >= 23 && challenge.b <= 98, `dos cifras: ${challenge.b}`);
-  assert.deepEqual([challenge.question, challenge.attempts, challenge.expiresInSeconds], [`${challenge.a} × ${challenge.b}`, 3, 120]);
-  assert.equal('answer' in challenge, false);
-  const right = challenge.a * challenge.b;
-  const answer = (value, id = challenge.challengeId) => client.post('/api/adults/gate/answer', { challengeId: id, answer: value });
-
-  // Datos mal formados.
-  assert.deepEqual(errorOf(await client.post('/api/adults/gate/answer', {})), [400, 'validation', undefined]);
-  assert.deepEqual(errorOf(await answer('muchos')), [400, 'validation', undefined]);
-  assert.deepEqual(errorOf(await answer(right, 'otro-reto')), [409, 'conflict', 'gate_expired']);
-
-  // Tres fallos queman el reto: ya no vale ni la respuesta buena.
-  for (const left of [2, 1, 0]) {
-    const wrong = await answer(right + 1);
-    assert.deepEqual([...errorOf(wrong), wrong.body.error.details.attemptsLeft], [400, 'validation', 'wrong_answer', left]);
+  for (const password of [undefined, null, '', '   ']) {
+    const res = await client.post('/api/adults/unlock', { password });
+    assert.deepEqual([...errorOf(res), res.body.error.details.field, res.body.error.message], [400, 'validation', undefined, 'password', 'Escribe la contraseña de adultos.'], String(password));
   }
-  assert.deepEqual(errorOf(await answer(right)), [409, 'conflict', 'gate_expired']);
+  for (const password of [12345678, ['x'], 'x'.repeat(201)]) assert.deepEqual(errorOf(await client.post('/api/adults/unlock', { password })), [400, 'validation', undefined]);
+  const wrong = await client.post('/api/adults/unlock', { password: 'no-es-esta-clave' });
+  assert.deepEqual([...errorOf(wrong), wrong.body.error.details.field, wrong.body.error.details.attemptsLeft], [400, 'validation', 'wrong_adult_password', 'password', 4]);
 
-  // Un reto nuevo sustituye al anterior y caduca a los 2 minutos.
-  const second = (await client.post('/api/adults/gate')).body;
-  assert.notEqual(second.challengeId, challenge.challengeId);
-  srv.advanceTime(2 * MINUTE + 1000);
-  assert.deepEqual(errorOf(await answer(second.a * second.b, second.challengeId)), [409, 'conflict', 'gate_expired']);
-
-  // Acertar (también como texto, tal como sale de un <input>) entrega el gateToken.
-  const third = (await client.post('/api/adults/gate')).body;
-  const ok = await answer(String(third.a * third.b), third.challengeId);
-  assert.deepEqual([ok.status, ok.body.ok, ok.body.hasPin, ok.body.expiresInSeconds], [200, true, false, 300]);
-  assert.match(ok.body.gateToken, /^[A-Za-z0-9_-]{43}$/);
-  assert.deepEqual(errorOf(await answer(third.a * third.b, third.challengeId)), [409, 'conflict', 'gate_expired'], 'un reto resuelto no se reutiliza');
-});
-
-test('puerta parental: demasiados fallos seguidos la bloquean 5 minutos', async (t) => {
-  const srv = await start(t);
-  const { client } = await srv.registerUser();
-  const other = await srv.registerUser();
-  for (let round = 0; round < 2; round++) {
-    const challenge = (await client.post('/api/adults/gate')).body;
-    for (let i = 0; i < 3; i++) await client.post('/api/adults/gate/answer', { challengeId: challenge.challengeId, answer: 1 });
-  }
-  const blocked = await client.post('/api/adults/gate');
-  assert.deepEqual(errorOf(blocked), [429, 'rate_limited', 'gate_blocked']);
-  assert.equal(blocked.body.error.details.retryAfterSeconds, 300);
-  assert.equal(blocked.headers.get('retry-after'), '300');
-  assert.equal((await other.client.post('/api/adults/gate')).status, 200, 'el bloqueo es por usuario');
-  srv.advanceTime(5 * MINUTE + 1000);
-  assert.equal(typeof (await passGate(client)), 'string');
-});
-
-// ───────────────────────── PIN ─────────────────────────
-
-test('PIN: se crea tras la puerta, abre la sesión de adulto y después se entra con él', async (t) => {
-  const srv = await start(t);
-  const { client, id } = await srv.registerUser();
-  assert.deepEqual((await client.get('/api/adults/status')).body, { pinMode: 'account', hasPin: false, pinLockedUntil: null, pinLockScope: null, pinResetAt: null, unlocked: false, expiresAt: null, expiresInSeconds: 0 });
-  assert.deepEqual(errorOf(await client.post('/api/adults/unlock', { pin: PIN })), [409, 'conflict', 'no_pin']);
-
-  // Sin pasar la puerta (o con un token inventado) no se puede crear.
-  for (const gateToken of [undefined, 'x', 'A'.repeat(43), 12345]) {
-    assert.deepEqual(errorOf(await client.post('/api/adults/pin', { gateToken, pin: PIN })), [403, 'forbidden', 'gate_required']);
-  }
-  const gateToken = await passGate(client);
-  for (const pin of ['123', '12345', 'abcd', 1234, null, '12 4']) {
-    const res = await client.post('/api/adults/pin', { gateToken, pin });
-    assert.deepEqual([res.status, res.body.error.code, res.body.error.details.field], [400, 'validation', 'pin']);
-  }
-  const other = await srv.registerUser();
-  assert.deepEqual(errorOf(await other.client.post('/api/adults/pin', { gateToken, pin: PIN })), [403, 'forbidden', 'gate_required'], 'el gateToken es de quien resolvió la puerta');
-
-  const created = await client.post('/api/adults/pin', { gateToken, pin: PIN });
-  assert.equal(created.status, 200);
-  assert.deepEqual(Object.keys(created.body).sort(), ['adultToken', 'expiresAt', 'expiresInSeconds']);
-  assert.equal(created.body.expiresInSeconds, 600);
-  assert.match(created.body.adultToken, /^[A-Za-z0-9_-]{43}$/);
-
-  // El PIN se guarda con hash, nunca en claro.
-  const stored = srv.db.prepare('SELECT adult_pin_hash AS hash FROM users WHERE id = ?').get(id).hash;
-  assert.match(stored, /^scrypt\$/);
-  assert.equal(stored.includes(PIN), false);
-  assert.equal((await client.get('/api/me')).body.user.permissions.hasAdultPin, true);
-
-  // El gateToken es de un solo uso y con PIN ya no se puede «crear» otro.
-  assert.deepEqual(errorOf(await client.post('/api/adults/pin', { gateToken, pin: '9999' })), [403, 'forbidden', 'gate_required']);
-  assert.deepEqual(errorOf(await client.post('/api/adults/pin', { gateToken: await passGate(client), pin: '9999' })), [409, 'conflict', 'pin_exists']);
-
-  const status = (await client.get('/api/adults/status', adultHeaders(created.body.adultToken))).body;
-  assert.deepEqual([status.hasPin, status.unlocked, status.expiresAt, status.expiresInSeconds], [true, true, created.body.expiresAt, 600]);
-
-  const again = await unlock(client);
+  // Los espacios de los extremos no cuentan (teclados del móvil que añaden uno al final).
+  const res = await client.post('/api/adults/unlock', { password: ` ${TEST_ADULT_PASSWORD} ` });
+  assert.equal(res.status, 200, res.text);
+  assert.deepEqual(Object.keys(res.body).sort(), ['adultToken', 'expiresAt', 'expiresInSeconds']);
+  assert.equal(res.body.expiresInSeconds, 600);
+  assert.match(res.body.adultToken, /^[A-Za-z0-9_-]{43}$/);
+  const status = (await client.get('/api/adults/status', adultHeaders(res.body.adultToken))).body;
+  assert.deepEqual([status.configured, status.unlocked, status.expiresAt, status.expiresInSeconds], [true, true, res.body.expiresAt, 600]);
+  assert.equal((await client.get('/api/adults/overview', adultHeaders(res.body.adultToken))).status, 200);
+  const again = await enter(client);
   assert.equal((await client.get('/api/adults/overview', again)).status, 200);
-  assert.equal((await client.get('/api/adults/overview', adultHeaders(created.body.adultToken))).status, 200, 'la primera sesión sigue viva');
-});
-
-test('PIN: 5 fallos lo bloquean 15 minutos; el bloqueo se alarga si se repite', async (t) => {
-  const srv = await start(t);
-  const { client } = await srv.registerUser();
-  await createPin(client);
-  const tryPin = (pin) => client.post('/api/adults/unlock', { pin });
-
-  for (const left of [4, 3]) {
-    const wrong = await tryPin('0000');
-    assert.deepEqual([...errorOf(wrong), wrong.body.error.details.attemptsLeft, wrong.body.error.details.field], [400, 'validation', 'wrong_pin', left, 'pin']);
-  }
-  assert.equal((await tryPin(PIN)).status, 200, 'acertar pone el contador a cero');
-  for (const left of [4, 3, 2, 1]) assert.equal((await tryPin('0000')).body.error.details.attemptsLeft, left);
-
-  const fifth = await tryPin('0000');
-  assert.deepEqual(errorOf(fifth), [429, 'rate_limited', 'pin_locked']);
-  assert.equal(fifth.body.error.details.retryAfterSeconds, 900);
-  assert.equal(fifth.headers.get('retry-after'), '900');
-  assert.equal(Date.parse(fifth.body.error.details.lockedUntil) - srv.ctx.now() > 14 * MINUTE, true);
-
-  // Bloqueado: ni el PIN correcto entra, y el estado lo cuenta.
-  assert.deepEqual(errorOf(await tryPin(PIN)), [429, 'rate_limited', 'pin_locked']);
-  assert.equal((await client.get('/api/adults/status')).body.pinLockedUntil, fifth.body.error.details.lockedUntil);
-  srv.advanceTime(14 * MINUTE);
-  assert.deepEqual(errorOf(await tryPin(PIN)), [429, 'rate_limited', 'pin_locked']);
-
-  // Pasados los 15 minutos vuelve a haber 5 intentos; otro bloqueo seguido dura el doble.
-  srv.advanceTime(MINUTE + 1000);
-  assert.equal((await client.get('/api/adults/status')).body.pinLockedUntil, null);
-  for (const left of [4, 3, 2, 1]) assert.equal((await tryPin('1111')).body.error.details.attemptsLeft, left);
-  const second = await tryPin('1111');
-  assert.deepEqual([...errorOf(second), second.body.error.details.retryAfterSeconds], [429, 'rate_limited', 'pin_locked', 1800]);
-  srv.advanceTime(30 * MINUTE + 1000);
-  assert.equal((await tryPin(PIN)).status, 200);
-  // Tras entrar bien, el siguiente bloqueo vuelve a ser de 15 minutos.
-  for (let i = 0; i < 4; i++) await tryPin('2222');
-  assert.equal((await tryPin('2222')).body.error.details.retryAfterSeconds, 900);
-});
-
-test('PIN: varios intentos a la vez no se saltan el límite', async (t) => {
-  const srv = await start(t);
-  const { client } = await srv.registerUser();
-  await createPin(client);
-  const guesses = Array.from({ length: 20 }, (_, i) => String(1000 + i));
-  const results = await Promise.all(guesses.map((pin) => client.post('/api/adults/unlock', { pin })));
-  assert.equal(results.filter((res) => res.body.error?.details?.reason === 'wrong_pin').length, 4);
-  assert.equal(results.filter((res) => res.status === 429).length, 16);
-});
-
-test('PIN olvidado: se restablece con la puerta y el código de recuperación', async (t) => {
-  const srv = await start(t);
-  const { client, recoveryCode } = await srv.registerUser();
-  const first = await createPin(client);
-  const reset = async (body) => client.post('/api/adults/pin/reset', { gateToken: await passGate(client), ...body });
-
-  assert.deepEqual(errorOf(await client.post('/api/adults/pin/reset', { gateToken: 'nada', recoveryCode, pin: '7777' })), [403, 'forbidden', 'gate_required']);
-  assert.deepEqual(errorOf(await reset({ recoveryCode, pin: '77' })), [400, 'validation', undefined]);
-  const wrong = await reset({ recoveryCode: 'LUNA-LUNA-0000', pin: '7777' });
-  assert.deepEqual([...errorOf(wrong), wrong.body.error.details.attemptsLeft], [400, 'validation', 'wrong_code', 4]);
-
-  const ok = await reset({ recoveryCode: recoveryCode.toLowerCase().replaceAll('-', ' '), pin: '7777' });
-  assert.equal(ok.status, 200);
-  assert.equal((await client.get('/api/adults/overview', adultHeaders(ok.body.adultToken))).status, 200);
-  assert.deepEqual(errorOf(await client.get('/api/adults/overview', first)), [403, 'adult_required', 'invalid'], 'las sesiones de adulto anteriores se cierran');
-  assert.deepEqual(errorOf(await client.post('/api/adults/unlock', { pin: PIN })).slice(0, 2), [400, 'validation'], 'el PIN antiguo ya no vale');
-  assert.equal((await client.post('/api/adults/unlock', { pin: '7777' })).status, 200);
-
-  // Los fallos con el código tienen su propio bloqueo (5 por hora), distinto del del PIN
-  // (auditoría CTA-8: si fuera el mismo, fallar el PIN a propósito dejaría fuera al adulto que tiene el código).
-  for (let i = 0; i < 4; i++) await reset({ recoveryCode: 'LUNA-LUNA-0000', pin: '7777' });
-  assert.deepEqual(errorOf(await reset({ recoveryCode: 'LUNA-LUNA-0000', pin: '7777' })), [429, 'rate_limited', 'reset_locked']);
-  assert.deepEqual(errorOf(await reset({ recoveryCode, pin: '7777' })), [429, 'rate_limited', 'reset_locked']);
-  assert.equal((await client.post('/api/adults/unlock', { pin: '7777' })).status, 200, 'el PIN sigue funcionando');
+  assert.equal((await client.get('/api/adults/overview', adultHeaders(res.body.adultToken))).status, 200, 'la primera sesión sigue viva');
+  assert.equal('hasAdultPin' in (await client.get('/api/me')).body.user.permissions, false, 'ya no hay PIN por cuenta');
 });
 
 // ───────────────────────── sesión de adulto ─────────────────────────
@@ -244,8 +87,8 @@ test('los endpoints sensibles exigen el token de adulto: ausente, inventado, de 
   const srv = await start(t);
   const ana = await srv.registerUser();
   const luis = await srv.registerUser();
-  const anaAdult = await createPin(ana.client);
-  const luisAdult = await createPin(luis.client, '5555');
+  const anaAdult = await enter(ana.client);
+  const luisAdult = await enter(luis.client);
   const anaOtherDevice = await srv.login(ana.username);
 
   for (const endpoint of SENSITIVE) {
@@ -275,7 +118,7 @@ test('los endpoints sensibles exigen el token de adulto: ausente, inventado, de 
   assert.ok(srv.services.users.getById(ana.id), 'la cuenta sigue existiendo');
 
   // «Salir» cierra la sesión de adulto al momento.
-  const fresh = await unlock(ana.client);
+  const fresh = await enter(ana.client);
   assert.deepEqual((await ana.client.post('/api/adults/lock', {}, fresh)).body, { ok: true });
   assert.deepEqual(errorOf(await ana.client.get('/api/adults/overview', fresh)), [403, 'adult_required', 'invalid']);
 });
@@ -285,7 +128,7 @@ test('los endpoints sensibles exigen el token de adulto: ausente, inventado, de 
 test('permiso de juego online y aviso de descanso', async (t) => {
   const srv = await start(t);
   const { client, id, username } = await srv.registerUser();
-  const adult = await createPin(client);
+  const adult = await enter(client);
 
   const overview = (await client.get('/api/adults/overview', adult)).body;
   assert.deepEqual(overview.account.username, username);
@@ -299,7 +142,7 @@ test('permiso de juego online y aviso de descanso', async (t) => {
   assert.deepEqual((await patch({ breakMinutes: 0 })).body, { settings: { onlinePermission: 'private-only', breakMinutes: 0 } });
   assert.deepEqual((await patch({ onlinePermission: 'off', breakMinutes: 120 })).body, { settings: { onlinePermission: 'off', breakMinutes: 120 } });
   assert.equal((await patch({ breakMinutes: 15 })).body.settings.breakMinutes, 15);
-  assert.deepEqual((await client.get('/api/me')).body.user.permissions, { online: 'off', hasAdultPin: true, breakMinutes: 15 });
+  assert.deepEqual((await client.get('/api/me')).body.user.permissions, { online: 'off', breakMinutes: 15 });
 
   for (const body of [{}, { onlinePermission: 'todo' }, { onlinePermission: 1 }, { breakMinutes: 14 }, { breakMinutes: 1 }, { breakMinutes: 121 }, { breakMinutes: -5 }, { breakMinutes: 30.5 }, { breakMinutes: '30' }, { onlinePermission: 'all', breakMinutes: 500 }]) {
     assert.deepEqual(errorOf(await patch(body)).slice(0, 2), [400, 'validation'], JSON.stringify(body));
@@ -308,20 +151,10 @@ test('permiso de juego online y aviso de descanso', async (t) => {
   assert.deepEqual([user.onlinePermission, user.breakMinutes], ['off', 15], 'un cambio a medias no deja nada escrito');
 });
 
-test('cambiar el PIN desde dentro', async (t) => {
-  const srv = await start(t);
-  const { client } = await srv.registerUser();
-  const adult = await createPin(client);
-  assert.deepEqual(errorOf(await client.post('/api/adults/pin/change', { pin: 'abcd' }, adult)).slice(0, 2), [400, 'validation']);
-  assert.deepEqual((await client.post('/api/adults/pin/change', { pin: '2468' }, adult)).body, { ok: true });
-  assert.equal((await client.post('/api/adults/unlock', { pin: PIN })).status, 400);
-  assert.equal((await client.post('/api/adults/unlock', { pin: '2468' })).status, 200);
-});
-
 test('nuevo código de recuperación: se enseña una vez y el anterior deja de valer', async (t) => {
   const srv = await start(t);
   const { client, username, recoveryCode } = await srv.registerUser();
-  const adult = await createPin(client);
+  const adult = await enter(client);
   const res = await client.post('/api/adults/recovery-code', {}, adult);
   assert.equal(res.status, 200);
   assert.match(res.body.recoveryCode, /^[A-Z]+-[A-Z]+-\d{4}$/);
@@ -337,7 +170,7 @@ test('cambiar la contraseña sin saber la anterior; las demás sesiones se cierr
   const srv = await start(t);
   const { client, username } = await srv.registerUser();
   const otherDevice = await srv.login(username);
-  const adult = await createPin(client);
+  const adult = await enter(client);
 
   for (const newPassword of ['corta', undefined, 12345678, 'x'.repeat(65)]) {
     const res = await client.post('/api/adults/password', { newPassword }, adult);
@@ -354,7 +187,7 @@ test('cambiar la contraseña sin saber la anterior; las demás sesiones se cierr
 test('resumen de aprendizaje con lo que ha jugado', async (t) => {
   const srv = await start(t);
   const { client, id, username } = await srv.registerUser({ grade: 5 });
-  const adult = await createPin(client);
+  const adult = await enter(client);
   const { activity } = srv.services;
   const answer = (questionId, packId, difficulty, correct, ms) => activity.recordAnswer({ userId: id, questionId, packId, difficulty, correct, ms, streak: 0, mode: 'classic', online: false });
   for (let n = 1; n <= 12; n++) answer(`alfa-1-0${String(n).padStart(2, '0')}`, 'alfa', 1, n <= 9, 2000);
@@ -436,7 +269,7 @@ test('exportar: todos los datos del usuario en JSON, sin secretos', async (t) =>
   const srv = await start(t);
   const user = await srv.registerUser();
   const friend = await srv.registerUser();
-  const adult = await createPin(user.client);
+  const adult = await enter(user.client);
   const { pack } = fillEveryTable(srv, user, friend);
 
   const res = await user.client.get('/api/adults/export', adult);
@@ -472,8 +305,8 @@ test('borrar la cuenta: pide la contraseña y lo borra todo, tabla por tabla', a
   const srv = await start(t);
   const user = await srv.registerUser();
   const friend = await srv.registerUser();
-  const adult = await createPin(user.client);
-  const friendAdult = await createPin(friend.client);
+  const adult = await enter(user.client);
+  const friendAdult = await enter(friend.client);
   const ids = fillEveryTable(srv, user, friend);
   const friendIds = fillEveryTable(srv, friend, await srv.registerUser());
   const ws = await srv.connectWs({ client: user.client });

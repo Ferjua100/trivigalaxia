@@ -24,6 +24,8 @@ export { DEFAULT_TEST_PACKS, writeContentDir, makeQuestions } from './fixtures/p
 
 const DAY_MS = 86_400_000;
 export const TEST_PASSWORD = 'secreto123';
+/** Contraseña de adultos de la instalación en los tests (inventada; la de verdad la pone el dueño en ADULT_PASSWORD). */
+export const TEST_ADULT_PASSWORD = 'clave-adultos-de-prueba';
 let userCounter = 0;
 
 // Sufijo único para apodos generados. Solo consonantes: con dígitos, el filtro de palabras malsonantes
@@ -48,7 +50,10 @@ function testConfig(root, { packs, config, rateLimits }) {
     RATE_LIMITS: rateLimits,
     SCRYPT_COST: 1024, // hashes rápidos; el formato guarda el coste, así que todo funciona igual
     LOG_LEVEL: 'silent',
-    ADULT_MASTER_PIN: '', // sin modo maestro salvo que el test lo pida (y sin heredar el del entorno)
+    // Contraseña de adultos de prueba (config: { ADULT_PASSWORD: '' } para probar un servidor sin ella). Nunca se
+    // heredan las del entorno (ni la antigua ADULT_MASTER_PIN).
+    ADULT_PASSWORD: TEST_ADULT_PASSWORD,
+    ADULT_MASTER_PIN: '',
     ...config,
   };
 }
@@ -273,6 +278,19 @@ export async function startTestServer({ packs = DEFAULT_TEST_PACKS, config = {},
     return c;
   }
 
+  /**
+   * Abre la zona de adultos con la contraseña de adultos (por defecto TEST_ADULT_PASSWORD) y devuelve el token.
+   * @param {ReturnType<typeof createClient>} c cliente con sesión @param {{ password?: string, headers?: object }} [o]
+   */
+  async function adultToken(c, { password = TEST_ADULT_PASSWORD, headers } = {}) {
+    const res = await c.post('/api/adults/unlock', { password }, headers ? { headers } : undefined);
+    if (res.status !== 200) throw new Error(`adultToken falló (${res.status}): ${res.text}`);
+    return res.body.adultToken;
+  }
+
+  /** Como adultToken, pero devuelve las opciones de petición con la cabecera: client.get(ruta, await srv.adultHeaders(client)). */
+  const adultHeaders = async (c, o) => ({ headers: { 'x-adult-token': await adultToken(c, o) } });
+
   /** Abre un WebSocket (ver openWs). Se cierra solo en srv.close(). */
   async function connectWs(opts = {}) {
     const socket = await openWs(wsUrl, opts);
@@ -305,6 +323,8 @@ export async function startTestServer({ packs = DEFAULT_TEST_PACKS, config = {},
     client,
     registerUser,
     login,
+    adultToken,
+    adultHeaders,
     connectWs,
     close,
   };

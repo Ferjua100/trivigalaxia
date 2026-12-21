@@ -2,7 +2,7 @@
 //
 //   import { Leaderboard, Podium } from '/js/ui/index.js';
 //   Leaderboard({
-//     entries: [{ rank: 1, name: 'Luna', score: 1840, avatar: avatarEl('lumi'), sub: 'Capitán galáctico', isMe: false, bot: false, delta: +2 }, ...],
+//     entries: [{ rank: 1, name: 'Luna', score: 1840, avatar: avatarEl('lumi'), sub: 'Capitán galáctico', isMe: false, delta: +2 }, ...],
 //     podium: true,                 // los 3 primeros en un podio animado; el resto en lista
 //     me: { rank: 57, name: 'Tú', score: 320, avatar },   // tu fila, si no estás entre las mostradas (se añade al final tras «···»)
 //     scoreIcon: 'trophy' | 'star' | 'coin' | nodo,  scoreLabel: 'puntos',  empty: nodo (si no hay entradas)
@@ -29,23 +29,22 @@ function row(e, o) {
     h('span', { class: ['lboard__rank', { 'lboard__rank--medal': medal }], aria: { label: `Puesto ${e.rank}` } }, e.rank != null ? String(e.rank) : '–'),
     h('span.lboard__avatar', avatarOrPh(e)),
     h('span.lboard__who',
-      h('span.lboard__name', nameNode(e), e.bot ? h('span.lboard__bot', { title: 'Bot', role: 'img', aria: { label: 'bot' } }, iconNode('bot')) : null, e.isMe && o.meTag !== false ? h('span.chip', 'Tú') : null),
+      h('span.lboard__name', nameNode(e), e.isMe && o.meTag !== false ? h('span.chip', 'Tú') : null),
       e.sub ? h('span.lboard__sub', e.sub) : null),
     h('span.lboard__score', o.scoreIcon ? iconNode(o.scoreIcon) : null, h('span', fmtNumber(e.score ?? 0)),
       e.delta ? h('span', { class: ['lboard__delta', e.delta > 0 ? 'is-up' : 'is-down'], aria: { label: e.delta > 0 ? `sube ${e.delta}` : `baja ${-e.delta}` } }, e.delta > 0 ? `▲${e.delta}` : `▼${-e.delta}`) : null));
 }
 
 /**
- * Podio de los 3 primeros. o: { entries: [{ rank, name, score, avatar, isMe, bot }], animate=true, scoreIcon }
- * Con `bot: true` el nombre lleva el icono de robot (como en la lista) y la etiqueta accesible, «(robot)».
+ * Podio de los 3 primeros. o: { entries: [{ rank, name, score, avatar, isMe }], animate=true, scoreIcon }
  */
 export function Podium(o = {}) {
   const top = [...(o.entries ?? [])].sort((a, b) => a.rank - b.rank).slice(0, 3);
   return h('div', { class: ['podium', { 'is-animated': o.animate !== false }, o.class], role: 'list', aria: { label: 'Podio' } },
-    top.map((e) => h('div', { class: ['podium__col', { 'is-me': e.isMe, 'has-link': !!e.href }], role: 'listitem', dataset: { rank: String(e.rank) }, aria: { label: `Puesto ${e.rank}: ${e.name}${e.bot ? ' (robot)' : ''}, ${fmtNumber(e.score ?? 0)}` } },
+    top.map((e) => h('div', { class: ['podium__col', { 'is-me': e.isMe, 'has-link': !!e.href }], role: 'listitem', dataset: { rank: String(e.rank) }, aria: { label: `Puesto ${e.rank}: ${e.name}, ${fmtNumber(e.score ?? 0)}` } },
       h('div.podium__who',
         h('div.podium__avatar', e.rank === 1 ? glyph('crown', { class: 'podium__crown' }) : null, avatarOrPh(e)),
-        h('div.podium__name', e.href ? nameNode(e) : (e.name ?? ''), e.bot ? h('span.lboard__bot', { title: 'Robot', aria: { hidden: 'true' } }, iconNode('bot')) : null),
+        h('div.podium__name', e.href ? nameNode(e) : (e.name ?? '')),
         h('div.podium__score', fmtNumber(e.score ?? 0))),
       h('div.podium__block', { aria: { hidden: 'true' } }, String(e.rank)))));
 }

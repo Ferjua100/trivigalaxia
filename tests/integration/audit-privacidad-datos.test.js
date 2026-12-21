@@ -1,23 +1,18 @@
 // Auditoría «paquetes propios, contenido y privacidad de menores»: regresiones de PRIV-1, PRIV-2 y CONT-1.
 //   PRIV-1 nombres de invitados del modo clase guardados para siempre en online_matches
-//   PRIV-2 el PIN de adultos se restablecía con el código de recuperación sin dejar rastro
+//   PRIV-2 el PIN de adultos se restablecía con el código de recuperación sin dejar rastro (hoy ya no existe:
+//          la zona se abre con la contraseña de adultos de la instalación)
 //   CONT-1 el filtro de palabras se saltaba con letras disfrazadas, «*» y palabras partidas
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TEST_PASSWORD } from '../helpers.js';
+import { TEST_ADULT_PASSWORD, TEST_PASSWORD } from '../helpers.js';
 import { startOnlineServer, waitRoom, waitPhase, waitError, answer } from '../rt-kit.js';
 
 const adultHeaders = (adultToken) => ({ headers: { 'x-adult-token': adultToken } });
 
-async function passGate(client) {
-  const challenge = (await client.post('/api/adults/gate')).body;
-  const res = await client.post('/api/adults/gate/answer', { challengeId: challenge.challengeId, answer: challenge.a * challenge.b });
-  assert.equal(res.status, 200, res.text);
-  return res.body.gateToken;
-}
-
-async function createPin(client, pin) {
-  const res = await client.post('/api/adults/pin', { gateToken: await passGate(client), pin });
+/** Entra en la zona de adultos con la contraseña de adultos de la instalación. */
+async function enterAdults(client, password = TEST_ADULT_PASSWORD) {
+  const res = await client.post('/api/adults/unlock', { password });
   assert.equal(res.status, 200, res.text);
   return adultHeaders(res.body.adultToken);
 }
@@ -55,7 +50,7 @@ test('PRIV-1: el nombre de los invitados del modo clase solo vive en el informe 
   const srv = await startOnlineServer({ timings: { secondMs: 150 } });
   t.after(() => srv.close());
   const teacher = await srv.player({ teacher: true, username: 'ProfeDatos' });
-  const adult = await createPin(teacher.client, '4321');
+  const adult = await enterAdults(teacher.client);
 
   // Clase 1: dos invitados con nombre y apellido y una alumna con cuenta.
   const code = await classRoom(teacher, { questionCount: 5, seconds: 10, title: 'Clase de 4B Colegio Sol' });
@@ -112,27 +107,22 @@ test('PRIV-1: el aviso de nombre repetido no pide el apellido', async (t) => {
   assert.doesNotMatch(error.message, /apellido/i);
 });
 
-test('PRIV-2: restablecer el PIN con el código de recuperación queda a la vista del adulto (status.pinResetAt)', async (t) => {
+test('PRIV-2 (con la contraseña de adultos): el código de recuperación que vio el niño ya no cambia nada de la zona', async (t) => {
   const srv = await startOnlineServer();
   t.after(() => srv.close());
   const kid = await srv.player();
-  const adult = await createPin(kid.client, '4321');
-  const before = (await kid.client.get('/api/adults/status')).body;
-  assert.equal(before.pinResetAt, null);
-  assert.equal((await kid.client.get('/api/adults/overview', adult)).body.session.pinResetAt, null);
-
-  // Sin el PIN: puerta + el código que vio al registrarse.
-  const reset = await kid.client.post('/api/adults/pin/reset', { gateToken: await passGate(kid.client), recoveryCode: kid.recoveryCode, pin: '0000' });
-  assert.equal(reset.status, 200, reset.text);
+  const adult = await enterAdults(kid.client);
+  // El restablecimiento con el código ya no existe: no hay nada que vigilar (status sin pinResetAt).
+  const reset = await kid.client.post('/api/adults/pin/reset', { recoveryCode: kid.recoveryCode, pin: '0000' });
+  assert.equal(reset.status, 410, reset.text);
   const status = (await kid.client.get('/api/adults/status')).body;
-  assert.match(status.pinResetAt, /^\d{4}-\d{2}-\d{2}T/);
-  assert.ok(Math.abs(Date.parse(status.pinResetAt) - Date.now()) < 60_000);
-
-  // Cambiar el PIN desde dentro no borra el rastro.
-  const inside = adultHeaders(reset.body.adultToken);
-  assert.equal((await kid.client.post('/api/adults/pin/change', { pin: '1234' }, inside)).status, 200);
-  assert.equal((await kid.client.get('/api/adults/status')).body.pinResetAt, status.pinResetAt);
-  assert.equal((await kid.client.get('/api/adults/overview', inside)).body.session.pinResetAt, status.pinResetAt);
+  assert.equal('pinResetAt' in status, false);
+  assert.equal('pinResetAt' in (await kid.client.get('/api/adults/overview', adult)).body.session, false);
+  // Con el código solo se recupera la contraseña del jugador; la de adultos sigue siendo la misma.
+  assert.equal((await srv.client().post('/api/auth/recover', { username: kid.username, recoveryCode: kid.recoveryCode, newPassword: 'nueva-clave-1' })).status, 200);
+  const again = await srv.login(kid.username, 'nueva-clave-1');
+  assert.equal((await again.post('/api/adults/unlock', { password: kid.recoveryCode })).status, 400);
+  await enterAdults((await srv.registerUser()).client);
 });
 
 test('CONT-1: paquetes propios y título de clase rechazan letras disfrazadas, «*» y palabras partidas', async (t) => {

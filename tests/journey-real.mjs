@@ -1,8 +1,8 @@
 // Viaje completo de un jugador contra un servidor YA ARRANCADO (otro proceso) con el contenido real.
 // No es un test de la batería: es la comprobación manual de humo de un despliegue de pruebas.
 //
-//   PORT=4110 DATA_DIR=/tmp/tg-prueba ONLINE_TIME_SCALE=0.1 node server/index.js &
-//   node tests/journey-real.mjs http://127.0.0.1:4110 [traza.json]
+//   ADULT_PASSWORD=<la de pruebas> PORT=4110 DATA_DIR=/tmp/tg-prueba ONLINE_TIME_SCALE=0.1 node server/index.js &
+//   ADULT_PASSWORD=<la misma> node tests/journey-real.mjs http://127.0.0.1:4110 [traza.json]
 //
 // Crea cuentas de prueba en ese servidor (y borra una): úsalo solo con una base de datos de
 // pruebas. Necesita leer content/packs para saber las respuestas (el servidor nunca las envía antes
@@ -43,6 +43,7 @@ try {
     newClient: () => createClient(base, { headers: { origin: base } }),
     openWs: (opts) => openWs(`${base.replace(/^http/, 'ws')}/ws`, { ...opts, headers: { origin: base } }),
     oracle,
+    adultPassword: process.env.ADULT_PASSWORD || undefined,
     log: (line) => console.log(line),
   });
   console.log(`VIAJE COMPLETO en ${Date.now() - started} ms`);

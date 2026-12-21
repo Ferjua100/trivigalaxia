@@ -26,8 +26,9 @@ services:
       # esas cuentas en el juego (los que aún no existen quedan reservados; ver docs/DEPLOY.md §9.4).
       - key: ADMIN_USERS
         sync: false
-      # PIN de adultos de la instalación (4 cifras; abre la Zona de adultos de todos los jugadores).
-      # Es un SECRETO: Render lo pide al crear el Blueprint y se escribe en el panel, NUNCA aquí
-      # (este archivo está en GitHub). Ver docs/DEPLOY.md §4.2.
-      - key: ADULT_MASTER_PIN
+      # Contraseña de adultos de la instalación (8 a 64 caracteres; abre la Zona de adultos desde
+      # cualquier cuenta y permite crear cuentas de profe). Es un SECRETO: Render la pide al crear el
+      # Blueprint y se escribe en el panel (Environment › Add Environment Variable), NUNCA aquí (este
+      # archivo está en GitHub). Ver docs/DEPLOY.md §4.2. La antigua ADULT_MASTER_PIN ya no se usa.
+      - key: ADULT_PASSWORD
         sync: false

@@ -12,7 +12,7 @@ export const DEFAULT_TIMINGS = Object.freeze({
   scoreboardMs: 4000,                         // clasificación parcial
   answerGraceMs: 500,                         // tolerancia de red: una respuesta que llega justo al acabar el tiempo aún vale
   freezeMs: 10_000,                           // comodín «Congelar»
-  matchmakingWaitMs: ROOM.matchmakingWaitMs,  // espera en la cola antes de rellenar con bots
+  matchmakingWaitMs: ROOM.matchmakingWaitMs,  // con 2-3 personas en la cola, espera por si llegan más antes de empezar
   reconnectGraceMs: ROOM.reconnectGraceMs,    // tiempo para volver a tu sitio tras una desconexión
   disconnectHoldMs: 6000,                     // la pregunta espera este rato a quien se acaba de caer sin contestar
   classHostGraceMs: 180_000,                  // modo clase: si el profesor no vuelve, la sala se cierra
@@ -21,7 +21,6 @@ export const DEFAULT_TIMINGS = Object.freeze({
   finishedLingerMs: 10 * 60_000,              // sala terminada (privada/clase) a la espera de «otra partida»
   quickLingerMs: 90_000,                      // sala de batalla rápida ya terminada
   inviteTtlMs: 60_000,                        // validez de una invitación
-  botMinAnswerMs: 1500,                       // un bot nunca contesta antes
   sweepMs: 30_000,                            // cada cuánto se barren las salas abandonadas
 });
 

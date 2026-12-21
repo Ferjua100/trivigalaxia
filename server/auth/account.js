@@ -1,10 +1,9 @@
-// Operaciones de credenciales reutilizables (rutas de auth, /api/me y zona de adultos).
+// Operaciones de credenciales reutilizables (rutas de auth, /api/me y zona de adultos). La contraseña de
+// adultos de la instalación está en auth/adultPassword.js (ctx.auth.adultPassword).
 import { ACCOUNT } from '../../shared/constants.js';
 import { errors } from '../lib/errors.js';
 import { v } from '../lib/validate.js';
 import { generateRecoveryCode, normalizeRecoveryCode } from '../lib/recoveryCode.js';
-
-const PIN_REGEX = /^\d{4}$/;
 
 /**
  * Valida una contraseña nueva (no se recorta: los espacios cuentan).
@@ -54,20 +53,6 @@ export function createAccountAuth(ctx) {
       const row = users().getAuthById(userId);
       if (!row || typeof code !== 'string') return false;
       return passwords().verify(normalizeRecoveryCode(code), row.recoveryHash);
-    },
-
-    /** Guarda el PIN de adultos (4 dígitos) o lo quita con null. Lanza 'validation' si no son 4 dígitos. */
-    async setAdultPin(userId, pin) {
-      if (pin === null) return users().setAdultPinHash(userId, null);
-      if (typeof pin !== 'string' || !PIN_REGEX.test(pin)) throw errors.validation('El PIN debe tener 4 números.', { field: 'pin' });
-      return users().setAdultPinHash(userId, await passwords().hash(pin));
-    },
-
-    /** ¿Es este el PIN de adultos? false si no hay PIN configurado. */
-    async verifyAdultPin(userId, pin) {
-      const row = users().getAuthById(userId);
-      if (!row?.adultPinHash || typeof pin !== 'string' || !PIN_REGEX.test(pin)) return false;
-      return passwords().verify(pin, row.adultPinHash);
     },
   };
 }

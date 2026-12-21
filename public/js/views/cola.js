@@ -1,12 +1,14 @@
 // TriviGalaxia — BATALLA RÁPIDA: buscando rivales · #/online/cola   (pantalla completa)
 //
 // Entra en la cola (`queue_join`) y enseña la búsqueda: radar con planetas, tu avatar en el centro, huecos de rival
-// que se encienden según cuántos esperan (`queue.waiting`), contador, y la cuenta hacia `fillAt` (si no llega nadie,
-// el servidor rellena con robots). Cuando el servidor empareja (`queue` matched) salta a #/sala/:code.
+// que se encienden según cuántos buscan (`queue.waiting`) y el tiempo que llevas esperando. Solo se juega contra
+// personas (decisión del dueño): quien está solo espera sin límite y, mientras, puede invitar a un amigo a una sala
+// privada. Con 2 o más buscando, el servidor espera unos segundos por si llegan más y empieza (`queue.startsAt`,
+// cuenta atrás en la barra). Cuando el servidor empareja (`queue` matched) salta a #/sala/:code.
 // «Cancelar» (o salir de la pantalla) saca de la cola. Respeta el control parental y la reconexión.
 
 import { h, mount, useCss, animate, fx, fmtTime } from '/js/core/dom.js';
-import { Button, IconButton, ProgressBar } from '/js/ui/index.js';
+import { Button, IconButton, ProgressBar, toast } from '/js/ui/index.js';
 import { createMascot, planetEl, icon } from '/js/art/index.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 import { PLAYING, seatAvatar } from './sala/comun.js';
@@ -43,9 +45,13 @@ export default async function cola(ctx) {
   const title = h('h1.cola-title', { tabindex: '-1', dataset: { autofocus: '' } }, 'Buscando rivales…');
   const sub = h('p.cola-sub', { role: 'status', aria: { live: 'polite' } }, 'Conectando con la galaxia…');
   const clock = h('span.cola-clock.t-num', '0:00');
-  const bar = ProgressBar({ value: 0, color: 'accent', size: 'sm', ariaLabel: 'Tiempo de búsqueda', shine: false });
-  const robots = h('p.cola-robots', h('span.cola-robots__icon', { aria: { hidden: 'true' } }, icon('robot', { size: null })), h('span', 'Si no llega nadie, jugarás contra robots. ¡Son muy majos!'));
-  const meter = h('div.cola-meter', h('div.cola-meter__top', icon('cronometro', { size: 22 }), clock), bar, robots);
+  const bar = ProgressBar({ value: 0, color: 'accent', size: 'sm', ariaLabel: 'La batalla está a punto de empezar', shine: false });
+  const startNote = h('p.cola-start', '');
+  const startBox = h('div.cola-startbox', bar, startNote);
+  const inviteBtn = Button({ label: 'Crear sala privada', icon: 'sala', variant: 'secondary', size: 'sm', dataset: { act: 'sala-privada' }, onClick: () => privateRoom() });
+  const invite = h('div.cola-invite', h('p.cola-invite__text', icon('amigos', { size: 26 }), h('span', 'Mientras tanto puedes invitar a un amigo a una sala privada.')), inviteBtn);
+  startBox.hidden = true; invite.hidden = true;
+  const meter = h('div.cola-meter', h('div.cola-meter__top', icon('cronometro', { size: 22 }), h('span.cola-meter__label', 'Esperando'), clock), startBox, invite);
   const lumi = createMascot({ size: 132, mood: 'think', bubble: 'right' });
   const cancel = Button({ label: 'Cancelar', icon: 'cruz', variant: 'secondary', size: 'lg', dataset: { act: 'cancelar' }, onClick: () => quit() });
   const actions = h('div.cola-actions', cancel);
@@ -57,6 +63,7 @@ export default async function cola(ctx) {
 
   /* ---------- pintar ---------- */
   let tipTimer = 0, tipIndex = Math.floor(Math.random() * TIPS.length);
+  let countFrom = null, countFor = null;     // desde cuándo se pinta la cuenta atrás de `startsAt`
   function startTips() {
     clearInterval(tipTimer);
     const say = () => { tipIndex = (tipIndex + 1) % TIPS.length; lumi.say(TIPS[tipIndex], 5200); };
@@ -68,21 +75,33 @@ export default async function cola(ctx) {
     if (state !== 'waiting' || !q) return;
     const now = rc.serverNow();
     clock.textContent = fmtTime(Math.max(0, Math.floor((now - q.since) / 1000)));
-    const total = Math.max(1, q.fillAt - q.since);
-    bar.setValue(Math.max(0, Math.min(1, (now - q.since) / total)), { animate: false });
+    const startsAt = q.startsAt ?? null;
+    if (startsAt === null) return;
+    // la cuenta atrás empieza cuando llegó el segundo jugador: se mide desde que la vimos por primera vez
+    if (countFrom === null || countFor !== startsAt) { countFor = startsAt; countFrom = Math.min(now, startsAt); }
+    const total = Math.max(1, startsAt - countFrom);
+    bar.setValue(Math.max(0, Math.min(1, (now - countFrom) / total)), { animate: false });
+    const left = Math.max(0, Math.ceil((startsAt - now) / 1000));
+    startNote.textContent = left > 0 ? `La batalla empieza en ${left} s, por si llega alguien más.` : '¡Empieza la batalla!';
   }
   function paintQueue(q) {
     state = 'waiting';
     root.dataset.state = 'waiting';
     meter.hidden = false; cancel.hidden = false;
-    const others = Math.max(0, (q.waiting ?? 1) - 1);
+    const searching = Math.max(1, q.waiting ?? 1);
+    const others = searching - 1;
     slots.forEach((s, i) => {
       const on = i < others;
       if (on && !s.classList.contains('is-on')) { ctx.sfx.play('join'); fx.bump(s); }
       s.classList.toggle('is-on', on);
     });
-    title.textContent = 'Buscando rivales…';
-    sub.textContent = others === 0 ? 'Eres el primero en la cola. ¡Enseguida llega alguien!' : others === 1 ? '¡Hay otro jugador esperando contigo!' : `¡Hay ${others} jugadores esperando contigo!`;
+    const alone = others === 0;
+    root.dataset.alone = alone ? 'yes' : 'no';
+    title.textContent = alone ? 'Buscando rivales…' : '¡Rivales a la vista!';
+    sub.textContent = alone ? 'Ahora mismo solo estás tú buscando. En cuanto llegue otro jugador, ¡a jugar!' : `¡Sois ${searching} buscando batalla!`;
+    startBox.hidden = alone || q.startsAt == null;
+    invite.hidden = !alone;
+    if (startBox.hidden) { countFrom = null; countFor = null; }
     tick();
   }
   function notice({ mood = 'sad-soft', head, text, buttons }) {
@@ -142,6 +161,21 @@ export default async function cola(ctx) {
       text: `Pide a un adulto que ${permission === 'off' ? 'lo' : 'la'} active en la Zona de adultos.${permission === 'off' ? '' : ' Mientras, puedes jugar en salas con código.'}`,
       buttons: [goOnline('Volver al centro online')],
     });
+  }
+  /** Sale de la cola y crea una sala privada para invitar a un amigo (con código o desde la lista de amigos). */
+  async function privateRoom() {
+    if (leaving) return;
+    leaving = true;
+    inviteBtn.setLoading(true);
+    try {
+      const snap = await rc.createRoom('private');      // el servidor saca de la cola al crear la sala
+      await ctx.navigate('/sala/:code', { params: { code: snap.room.code }, replace: true });
+    } catch (e) {
+      if (e.code === 'already_in_room' && e.details?.code) { await ctx.navigate('/sala/:code', { params: { code: e.details.code }, replace: true }); return; }
+      toast.error(e.isNetwork ? 'No hay conexión con el juego. Comprueba el wifi y prueba otra vez.' : (e.message ?? 'No se ha podido crear la sala. Prueba otra vez.'), { id: 'online-sala' });
+      rc.queueLeave().catch(() => {});
+      await ctx.navigate('/online');
+    }
   }
   async function quit() {
     if (leaving) return;

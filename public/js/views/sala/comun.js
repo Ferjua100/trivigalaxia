@@ -20,22 +20,8 @@ export function seatAvatar(p, size = 48, opts = {}) {
   return avatarEl(p?.equipped?.avatar ?? 'lumi', { size, frame: p?.equipped?.frame && p.equipped.frame !== 'basico' ? p.equipped.frame : null, ...opts });
 }
 
-/* Los bots llegan del servidor con la marca 🤖 en el nombre (un bot nunca se hace pasar por una persona). Los emojis
-   de datos no se pintan (cada sistema los dibuja distinto): se quita la marca y se pone el icono de robot del kit. */
-const BOT_MARK = /\s*\u{1F916}\s*/gu;
-/** Nombre sin la marca 🤖 (para textos y avisos; donde se vea, acompáñalo de NameText o de «robot»). */
-export const plainName = (p) => String(p?.name ?? '').replace(BOT_MARK, ' ').trim();
-/** Nombre para pintar: el de una persona tal cual; el de un bot, con el icono de robot y «(robot)» para lectores. */
-export function NameText(p) {
-  if (!p?.isBot) return p?.name ?? '';
-  return h('span.sala-botname', plainName(p), botIcon(), h('span.sr-only', ' (robot)'));
-}
-/** Icono de robot (decorativo: el texto «(robot)» lo pone quien lo usa). */
-export const botIcon = () => h('span.sala-botname__icon', { aria: { hidden: 'true' } }, icon('robot', { size: null }));
-
-/** Línea secundaria de un jugador: «Nivel 4 · Liga Plata», «Invitado» o «Robot». */
+/** Línea secundaria de un jugador: «Nivel 4 · Liga Plata» o «Invitado». */
 export function seatSub(p) {
-  if (p.isBot) return 'Robot';
   if (p.isGuest) return 'Invitado';
   return [p.level ? `Nivel ${p.level}` : null, p.league ? leagueName(p.league) : null].filter(Boolean).join(' · ');
 }
@@ -155,7 +141,7 @@ export function RankList(o = {}) {
     const el = h('li.sala-rank__row', { dataset: { id: p.id } },
       placeEl,
       h('span.sala-rank__avatar', seatAvatar(p, p.equipped?.frame && p.equipped.frame !== 'basico' ? Math.round(size * 1.3) : size)),
-      h('span.sala-rank__who', h('span.sala-rank__name', NameText(p)), p.id === o.meId ? h('span.chip.sala-rank__me', 'Tú') : null),
+      h('span.sala-rank__who', h('span.sala-rank__name', p.name ?? ''), p.id === o.meId ? h('span.chip.sala-rank__me', 'Tú') : null),
       markEl, gainEl, scoreEl);
     return { el, scoreEl, placeEl, markEl, gainEl, value: p.score ?? 0 };
   }
@@ -175,7 +161,7 @@ export function RankList(o = {}) {
       r.el.classList.toggle('is-off', p.connected === false && !p.left);
       r.el.classList.toggle('is-left', !!p.left);
       r.el.classList.toggle('is-answered', phase === 'question' && !!p.answered);
-      r.el.title = p.left ? `${plainName(p)} ha salido` : p.connected === false ? `${plainName(p)} se ha desconectado` : '';
+      r.el.title = p.left ? `${p.name} ha salido` : p.connected === false ? `${p.name} se ha desconectado` : '';
       r.placeEl.textContent = String(p.place ?? i + 1);
       r.placeEl.setAttribute('aria-label', `Puesto ${p.place ?? i + 1}`);
       // marca: ✓ «ya ha contestado» durante la pregunta; en la corrección, qué contestó y si acertó

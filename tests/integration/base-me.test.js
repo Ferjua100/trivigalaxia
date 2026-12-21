@@ -23,7 +23,7 @@ test('GET /api/me devuelve todo lo que necesita la pantalla principal', async (t
   );
   assert.deepEqual(user.equipped, { avatar: 'zip', frame: 'basico', theme: 'galaxia', title: 'novato' });
   assert.deepEqual(user.streak, { current: 1, best: 1, lastDay: '2026-12-20', shieldAvailable: true });
-  assert.deepEqual(user.permissions, { online: 'all', hasAdultPin: false, breakMinutes: 45 });
+  assert.deepEqual(user.permissions, { online: 'all', breakMinutes: 45 });
   assert.equal(user.isTeacher, false, 'una cuenta nueva no es de profe');
   assert.equal(user.settings.difficulty, 'auto');
   assert.deepEqual(user.flags, {});

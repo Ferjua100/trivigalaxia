@@ -12,6 +12,7 @@ import { createPasswords } from '../auth/passwords.js';
 import { createSessions } from '../auth/sessions.js';
 import { createAuthMiddleware } from '../auth/middleware.js';
 import { createAccountAuth } from '../auth/account.js';
+import { createAdultPassword } from '../auth/adultPassword.js';
 import { createGateway } from '../realtime/gateway.js';
 
 const SERVER_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -87,6 +88,7 @@ export async function createContext(options = {}) {
 
   const sessions = createSessions(ctx);
   ctx.auth = { passwords: createPasswords(config), sessions, ...createAuthMiddleware(ctx), ...createAccountAuth(ctx) };
+  ctx.auth.adultPassword = createAdultPassword(ctx);
   sessions.purgeExpired();
   const purgeTimer = setInterval(() => sessions.purgeExpired(), 3_600_000);
   purgeTimer.unref();
@@ -94,6 +96,7 @@ export async function createContext(options = {}) {
 
   ctx.gateway = createGateway(ctx);
   await loadServices(ctx);
+  await ctx.auth.adultPassword.init();   // contraseña de adultos (SPEC §10): se siembra desde ADULT_PASSWORD si hace falta
   registry.addMeNotice('chests', (user) => ctx.services.inventory.countChests(user.id));
   await loadRealtimeModules(ctx);
   return ctx;

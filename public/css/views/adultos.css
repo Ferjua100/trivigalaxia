@@ -68,12 +68,8 @@
 
 .adultos-entry__card { --panel-pad: clamp(1.1rem, .8rem + 1.4vw, 1.9rem); justify-content: center; min-height: 26rem; }
 .adultos-entry__card.is-busy { pointer-events: none; }
-.adultos-entry__card.is-busy .pinpad__dots { animation: tg-breathe 1s var(--e-in-out) infinite; }
 .adultos-entry__card.is-loading .adultos-step { gap: var(--sp-4); }
-.adultos-entry__card .pinpad { gap: var(--sp-3); }
-.adultos-entry__card .pinpad__keys .btn { --btn-h: 3.3rem; }
-@media (max-height: 50rem) and (min-width: 56rem) { .adultos-entry__card .adultos-step { gap: var(--sp-3); } .adultos-entry__card .pinpad__keys .btn { --btn-h: 2.9rem; } .adultos-entry__card .pinpad__keys { gap: .5rem; } }
-.adultos-reset .pinpad__label { font-size: var(--fs-md); }
+@media (max-height: 50rem) and (min-width: 56rem) { .adultos-entry__card .adultos-step { gap: var(--sp-3); } }
 .adultos-entry__body { min-width: 0; }
 .adultos-entry-fail { max-width: 40rem; margin-inline: auto; }
 
@@ -91,19 +87,6 @@
 .adultos-step__badge { display: grid; place-items: center; width: 5rem; height: 5rem; border-radius: 50%; background: var(--surface-2); box-shadow: inset 0 0 0 2px var(--line-strong), var(--sh-2); }
 .adultos-step__badge.is-warn { box-shadow: inset 0 0 0 3px var(--warn), 0 0 1.6rem color-mix(in srgb, var(--warn) 40%, transparent); }
 
-/* operación de la puerta parental */
-.adultos-gate__q {
-  display: flex; align-items: center; justify-content: center; gap: .55rem; flex-wrap: wrap; padding: .8rem 1rem; border-radius: var(--r-lg);
-  background: var(--paper); color: var(--ink); box-shadow: inset 0 -4px 0 rgba(29, 23, 71, .12), var(--sh-2);
-  font: 700 clamp(2.1rem, 1.6rem + 2vw, 3rem)/1 var(--font-display);
-}
-.adultos-gate__q.is-loading { min-height: 5rem; background: var(--surface-sunk); box-shadow: none; }
-.adultos-gate__op { color: var(--ink-dim); font-size: .8em; }
-.adultos-gate__blank { display: inline-grid; place-items: center; min-width: 1.6em; padding: 0 .2em; border-radius: var(--r-md); background: var(--accent); color: var(--accent-ink); }
-.adultos-gate__form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); align-items: start; }
-.adultos-gate__form .field__input { font: 700 var(--fs-xl)/1 var(--font-display); letter-spacing: .08em; text-align: center; }
-@media (min-width: 30rem) { .adultos-gate__form { grid-template-columns: minmax(0, 1fr) auto; } .adultos-gate__form .btn { margin-top: 1.75rem; } }
-
 .adultos-countdown { display: inline-flex; align-items: center; gap: .6rem; padding: .55rem 1.2rem; border-radius: var(--r-pill); background: var(--surface-sunk); box-shadow: inset 0 0 0 2px var(--line-strong); }
 .adultos-countdown__num { font: 700 var(--fs-2xl)/1 var(--font-display); }
 
@@ -114,7 +97,7 @@
 .adultos-callout p { margin: 0; color: var(--text-dim); font-weight: 700; font-size: var(--fs-sm); line-height: 1.45; }
 .adultos-callout b { color: var(--text); }
 .adultos-callout svg { flex: none; margin-top: .1rem; }
-/* aviso: el PIN se cambió con el código de recuperación (y no se ha creado otro) */
+/* aviso destacado (cambiar la contraseña de adultos: vale para todos) */
 .adultos-callout--warn { background: rgba(255, 176, 32, .14); box-shadow: inset 0 0 0 2px rgba(255, 208, 113, .6); text-align: left; }
 .adultos-callout--warn p { color: #FFEFD0; }
 .adultos-callout--warn b { color: #fff; }
@@ -122,29 +105,26 @@
 .adultos-step .adultos-callout--warn { align-self: stretch; }
 .adultos-acc--warn { box-shadow: inset 0 0 0 2px rgba(255, 208, 113, .7), var(--shadow-md, 0 .4rem 1rem rgba(3, 5, 25, .35)); }
 .adultos-acc .adultos-callout { margin: 0 0 .7rem; }
-/* modo maestro: «¿Lo has olvidado?» en la entrada, y el aviso de que el PIN es el de toda la instalación */
-.adultos-master-help { align-self: stretch; text-align: left; }
-.adultos-master-help > div { display: flex; flex-direction: column; align-items: flex-start; gap: .15rem; min-width: 0; }
-.adultos-master-help .link-btn { min-height: var(--tap); padding-inline: 0; }
-.adultos-pin-steps { margin: 0; font-weight: 800; font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; color: var(--text-dim); text-align: center; }
-.adultos-pin-modal .adultos-callout { margin-bottom: .4rem; text-align: left; padding: .6rem .8rem; }
-/* cambiar el PIN de adultos (modo maestro): teclado compacto como el de volver a entrar, para que quepa con 768 px de alto */
-.adultos-pin-modal .adultos-pin-steps + .pinpad { margin-top: var(--sp-2); gap: var(--sp-2); }
-.adultos-pin-modal .adultos-pin-steps + .pinpad .pinpad__keys { gap: .5rem; }
-.adultos-pin-modal .adultos-pin-steps + .pinpad .pinpad__keys .btn { --btn-h: 3rem; width: 4rem; }
-.adultos-reco { display: flex; flex-direction: column; gap: .6rem; text-align: left; }
-.adultos-reco p { margin: 0; line-height: 1.5; }
-.adultos-reset { display: grid; gap: var(--sp-4); justify-items: center; }
-.adultos-reset .field { width: 100%; }
+/* entrada con la contraseña de adultos */
+.adultos-forgot { align-self: stretch; text-align: left; }
+.adultos-forgot > div { display: flex; flex-direction: column; align-items: flex-start; gap: .15rem; min-width: 0; }
+.adultos-forgot .link-btn { min-height: var(--tap); padding-inline: 0; }
+.adultos-unlock__form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); align-items: start; }
+.adultos-unlock .field__input { font-size: var(--fs-lg); }
+.adultos-missing-step .adultos-step__badge { align-self: flex-start; }
+.adultos-missing { display: flex; flex-direction: column; gap: var(--sp-3); padding: .9rem 1rem; border-radius: var(--r-lg); background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); }
+.adultos-missing .adultos-steps-list { gap: .7rem; }
+.adultos-missing .adultos-mono { white-space: normal; padding: .05rem .4rem; border-radius: var(--r-sm, .4rem); background: rgba(255, 255, 255, .1); }
+.adultos-pass-modal__fields { display: grid; gap: var(--sp-3); margin-top: var(--sp-2); }
+@media (min-width: 40rem) { .adultos-pass-modal__fields { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } .adultos-pass-modal__fields > :first-child { grid-column: 1 / -1; } }
+.adultos-pass-modal .adultos-callout { text-align: left; padding: .6rem .8rem; }
 
-/* diálogo «vuelve a escribir el PIN»: compacto para que quepa en 768 px de alto */
-.adultos-reauth .pinpad { gap: var(--sp-2); }
-.adultos-reauth .pinpad__keys { gap: .5rem; }
-.adultos-reauth .pinpad__keys .btn { --btn-h: 3rem; width: 4rem; }
+/* diálogo «vuelve a escribir la contraseña de adultos» */
+.adultos-reauth__form { display: grid; gap: var(--sp-3); }
+.adultos-reauth__form[hidden] { display: none; }
 .adultos-reauth__hero svg { width: 48px; height: 48px; }
 .adultos-reauth__hero { display: grid; place-items: center; }
 .adultos-reauth__text { margin: 0 0 var(--sp-3); color: var(--text-dim); font-weight: 700; text-align: center; }
-.adultos-reauth .pinpad { margin-inline: auto; }
 .adultos-reauth__lock { display: flex; flex-direction: column; align-items: center; gap: .5rem; text-align: center; font-weight: 700; color: var(--text-dim); }
 .adultos-reauth__lock[hidden] { display: none; }
 .adultos-reauth__lock b { color: var(--text); }
@@ -418,7 +398,6 @@
 .adultos-del__hero { display: grid; place-items: center; }
 .adultos-del__step { display: flex; flex-direction: column; gap: var(--sp-3); }
 .adultos-del__step p { margin: 0; font-weight: 700; line-height: 1.45; }
-.adultos-pin-modal .pinpad { margin: var(--sp-3) auto 0; }
 .adultos-code-modal .registro-code { max-width: 30rem; margin-inline: auto; }
 
 /* ---------- PRIVACIDAD ---------- */
@@ -451,3 +430,74 @@
 .adultos-teacher__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); align-items: start; }
 @media (min-width: 60rem) { .adultos-teacher__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); } }
 .adultos-teacher__main { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+
+/* ---------- CUENTAS (todas las de alumno de la instalación) ---------- */
+.adultos-cuentas { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
+.adultos-cuentas__tools { display: grid; gap: var(--sp-3); }
+.adultos-cuentas__tools { --panel-pad: 1rem; }
+.adultos-cuentas__row { display: flex; flex-wrap: wrap; gap: var(--sp-3) var(--sp-4); align-items: flex-end; }
+.adultos-cuentas__search { flex: 1 1 15rem; min-width: 0; }
+.adultos-cuentas__search .field__hint:empty { display: none; }
+.adultos-cuentas__filter { display: flex; flex-direction: column; gap: .4rem; min-width: 0; max-width: 100%; }
+.adultos-cuentas__filter .segmented { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.adultos-cuentas__sort { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.adultos-cuentas__dir { min-width: 7.5rem; }
+.adultos-cuentas__results { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; transition: opacity var(--t-fast); }
+.adultos-cuentas__results.is-loading { opacity: .6; pointer-events: none; }
+.adultos-cuentas__summary { margin: 0; color: var(--text-dim); font-weight: 700; }
+.adultos-cuentas__summary b { color: var(--text); }
+.adultos-cuentas__bar {
+  position: sticky; top: .4rem; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem var(--sp-3);
+  padding: .55rem .8rem; border-radius: var(--r-lg); background: var(--surface-solid, #2A2F6E); box-shadow: inset 0 0 0 1.5px var(--line), var(--sh-2);
+}
+.adultos-cuentas__bar.has-selection { box-shadow: inset 0 0 0 2px #F04466, var(--sh-2); }
+.adultos-cuentas__barleft { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; min-width: 0; }
+.adultos-cuentas__selinfo { margin: 0; font-weight: 800; }
+.adultos-cuentas__barleft .link-btn[hidden] { display: none; }
+.adultos-cuentas__list { display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
+.adultos-cuentas__head { display: none; }
+.adultos-cuenta {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: .3rem .8rem;
+  padding: .6rem .8rem; border-radius: var(--r-lg); background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line); cursor: pointer;
+  transition: background var(--t-fast), box-shadow var(--t-fast);
+}
+.adultos-cuenta:hover { background: var(--surface-2); }
+.adultos-cuenta.is-selected { background: color-mix(in srgb, #F04466 16%, var(--surface)); box-shadow: inset 0 0 0 2px #F04466; }
+.adultos-cuenta.is-self { cursor: default; }
+.adultos-cuenta__check { grid-column: 1; grid-row: 1 / span 3; align-self: start; }
+.adultos-cuenta__who { grid-column: 2 / span 2; display: flex; align-items: center; gap: .6rem; min-width: 0; }
+.adultos-cuenta__avatar { flex: none; display: grid; }
+.adultos-cuenta__name { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .5rem; min-width: 0; font: 600 var(--fs-md)/1.2 var(--font-display); overflow-wrap: anywhere; }
+.adultos-cuenta__self { padding: .1rem .5rem; border-radius: var(--r-pill); background: var(--info); color: #06283A; font: 800 var(--fs-2xs)/1.3 var(--font-body); text-transform: uppercase; letter-spacing: .05em; }
+.adultos-cuenta__cell { display: flex; flex-direction: column; min-width: 0; color: var(--text-dim); font-weight: 700; font-size: var(--fs-sm); line-height: 1.3; }
+.adultos-cuenta__cell b { color: var(--text); }
+.adultos-cuenta__cell.is-never { font-style: italic; }
+.adultos-cuenta__lbl { font: 800 var(--fs-2xs)/1.3 var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--text-dim); font-style: normal; }
+@media (min-width: 48rem) {
+  .adultos-cuentas__head, .adultos-cuenta { display: grid; grid-template-columns: 2.6rem minmax(0, 2.2fr) minmax(3.5rem, .7fr) minmax(3.5rem, .6fr) minmax(0, 1.4fr) minmax(0, 1.3fr); gap: .8rem; align-items: center; }
+  .adultos-cuentas__head { padding: 0 .8rem; color: var(--text-dim); font: 800 var(--fs-2xs)/1.2 var(--font-body); letter-spacing: .08em; text-transform: uppercase; }
+  .adultos-cuenta__check, .adultos-cuenta__who { grid-column: auto; grid-row: auto; align-self: center; }
+  .adultos-cuenta__cell { display: block; font-size: var(--fs-sm); }
+  .adultos-cuenta__lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+.adultos-cuentas__pager { display: flex; align-items: center; justify-content: center; gap: var(--sp-3); flex-wrap: wrap; }
+.adultos-cuentas__pager:empty { display: none; }
+.adultos-cuentas__page { font-weight: 800; color: var(--text-dim); }
+.adultos-cuentas-del__list { list-style: none; margin: .6rem 0 .9rem; padding: .4rem .6rem; max-height: 13rem; overflow: auto; display: grid; gap: .3rem; border-radius: var(--r-md); background: var(--surface-sunk); }
+.adultos-cuentas-del__list li { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+.adultos-cuentas-del__list li span { color: var(--text-dim); font-weight: 700; font-size: var(--fs-sm); }
+
+/* casilla de selección (mismo aspecto que la del registro) */
+.adultos-check { position: relative; display: inline-grid; place-items: center; width: var(--tap); height: var(--tap); cursor: pointer; }
+.adultos-check input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.adultos-check__box {
+  display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: .55rem; background: var(--paper); color: transparent;
+  box-shadow: inset 0 3px 0 rgba(29, 23, 71, .16), 0 0 0 2px rgba(255, 255, 255, .3); transition: background var(--t-fast), transform var(--t-med) var(--e-spring);
+}
+.adultos-check__box svg { width: 1.1rem; height: 1.1rem; }
+.adultos-check input:checked + .adultos-check__box { background: #F04466; color: #fff; transform: scale(1.06); }
+.adultos-check input:indeterminate + .adultos-check__box { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 2px #F04466; }
+.adultos-check input:focus-visible + .adultos-check__box { outline: 3px solid var(--focus); outline-offset: 3px; }
+.adultos-check.is-disabled { cursor: default; }
+.adultos-check.is-disabled .adultos-check__box { background: var(--surface-sunk); color: var(--text-dim); box-shadow: inset 0 0 0 1.5px var(--line); }
+.high-contrast .adultos-cuenta.is-selected { background: #000; box-shadow: inset 0 0 0 3px #FFD23F; }

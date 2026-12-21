@@ -44,8 +44,8 @@ server/
   auth/               hash de contraseñas (scrypt), sesiones, middleware requireAuth
   services/           lógica de negocio (una responsabilidad por archivo)
   routes/             routers Express, uno por área; se montan en /api
-  realtime/           gateway WebSocket, salas, emparejamiento, bots, modo clase
-  data/               definiciones de misiones, logros, botín de cofres, nombres de bots
+  realtime/           gateway WebSocket, salas, emparejamiento, modo clase
+  data/               definiciones de misiones, logros, botín de cofres
 shared/               constants.js, catalog.js  (servidos en /shared/*)
 content/              packs.manifest.json + packs/<id>.json
 public/               index.html, css/, js/, fonts/, icons/, manifest.webmanifest, sw.js
@@ -92,6 +92,10 @@ omite con un aviso en el log (el juego debe funcionar con los que haya). Los usu
 
 - Registro: apodo (3-16, `ACCOUNT.usernameRegex`, único sin distinguir mayúsculas/tildes, filtro de
   palabras malsonantes), contraseña (≥ 6), curso (1-6), avatar inicial (uno de los `free`).
+  **Cuenta de profe al registrarse** (decisión del dueño): el asistente empieza con «¿Quién eres? Alumno o
+  alumna / Profe»; con «Profe» («Es una cuenta de profe») se pide la **contraseña de adultos del juego** (la
+  de la instalación, §10) y el servidor solo crea la cuenta con `is_teacher = 1` si es correcta (sus fallos
+  cuentan en los mismos límites anti fuerza bruta que la zona de adultos). Sin esa opción, alumno normal.
   Al registrarse se muestra **una sola vez** un **código de recuperación** (p. ej. `LUNA-COMETA-4821`)
   para apuntar; sirve para poner una contraseña nueva si se olvida. Sin email.
 - Contraseñas y códigos de recuperación con `crypto.scrypt` + sal. Nunca en claro ni en logs.
@@ -102,7 +106,10 @@ omite con un aviso en el log (el juego debe funcionar con los que haya). Los usu
   script); tamaño máximo de JSON 100 kB; validación de TODOS los parámetros; SQL siempre parametrizado.
 - Invitados: solo existen para unirse a una sala de **modo clase** con un nombre (filtrado); no guardan
   progreso ni ganan recompensas.
-- Zona de adultos (§10): PIN de adultos maestro de la instalación (`ADULT_MASTER_PIN`, secreto); sin él, puerta parental + PIN por cuenta.
+- Zona de adultos (§10): **contraseña de adultos de la instalación** (`ADULT_PASSWORD`, secreto, 8-64
+  caracteres; decisión del dueño). Sustituye por completo al antiguo PIN de 4 cifras (maestro o por cuenta),
+  a la puerta aritmética y al restablecimiento con el código de recuperación, que ya no existen
+  (`ADULT_MASTER_PIN` ya no se usa: si sigue definida, el servidor arranca y avisa en el log).
 - `ADMIN_USERS` (env, apodos separados por comas): pueden ver estadísticas del servidor.
 
 ## 5. Bucle de juego y modos
@@ -135,7 +142,7 @@ por partida y 1 por pregunta. No disponibles en reto diario ni en modo clase; en
 ### Online (WebSocket)
 | Modo | Reglas |
 |---|---|
-| **Batalla rápida** `quick` | Emparejamiento automático de 2-4 jugadores; si en `ROOM.matchmakingWaitMs` no hay suficientes, se rellena con **bots marcados con 🤖**. 7 preguntas de planetas gratuitos + los que tengan todos. Da/quita **trofeos** (`TROPHY_DELTAS`) → ligas (`LEAGUES`). |
+| **Batalla rápida** `quick` | Emparejamiento automático de 2-4 jugadores, **solo personas: nunca hay bots** (decisión del dueño). Quien busca solo espera sin límite (puede cancelar y, mientras, crear una sala privada para invitar a un amigo); con 2 o 3 en la cola se espera `ROOM.matchmakingWaitMs` (6 s) más por si llegan hasta 4 y empieza; con 4, al momento. Si durante la partida se van los rivales y queda uno, gana por abandono (`opponents_left`). 7 preguntas de planetas gratuitos + los que tengan todos. Da/quita **trofeos** (`TROPHY_DELTAS`) → ligas (`LEAGUES`). |
 | **Sala privada** `private` | El anfitrión crea sala con **código de 5 caracteres** y configura: planetas (los suyos + sus paquetes propios, también con cuenta de profe: elegir todos los planetas solo vale en el modo clase), dificultad, n.º de preguntas, segundos, comodines sí/no, equipos sí/no. 2-8 jugadores. Se puede invitar a amigos. |
 | **Modo clase** `class` | **Solo para profes** (decisión del dueño): solo una **cuenta de profe** (se activa y desactiva únicamente en la Zona de adultos, §10) crea y dirige clases; las demás cuentas ven el modo explicado y no pueden crearlo (`403 teacher_required`). En sus clases el profe puede elegir **cualquiera de los planetas del juego** (los 22, aunque su cuenta no los tenga) además de sus paquetes propios; los alumnos los juegan en la clase pero **no los ganan** para su cuenta (ni el profe), y los premios de clase (pocas monedas y XP) no cambian. Los alumnos no necesitan cuenta de profe: entran con el código. El profesor crea la sala y **no juega**: su pantalla se proyecta (pregunta grande, cuenta de respuestas, gráfico de barras tras cada pregunta, clasificación, podio final). Hasta 40 alumnos se unen con el código desde `/unirse` (también `/#/unirse`) con su cuenta **o como invitados** con un nombre. Ritmo automático o manual (botón «Siguiente»). Opción de equipos (2-4). Informe final por alumno y por pregunta, descargable en CSV. |
 
@@ -188,7 +195,7 @@ Códigos habituales: `unauthorized`, `forbidden`, `not_found`, `validation`, `ra
 `not_enough_gems`, `already_owned`, `locked`, `conflict`. Fechas en ISO 8601 UTC. «Día» = día UTC+1 (Europe/Madrid) calculado en servidor.
 
 Áreas (cada una en su router):
-- `auth`: registro, login, logout, recuperar con código, comprobar disponibilidad de apodo.
+- `auth`: registro (de alumno, o de profe con la contraseña de adultos), opciones del registro, login, logout, recuperar con código, comprobar disponibilidad de apodo.
 - `me`: estado completo del jugador para la pantalla principal (perfil, monedas, gemas, nivel, equipado,
   racha, trofeos/liga, ajustes, avisos pendientes como recompensas sin reclamar). Cambiar ajustes, curso, contraseña.
 - `packs`: planetas con estado para el usuario (owned/locked/progreso de desbloqueo/progreso de campaña).
@@ -202,7 +209,7 @@ Códigos habituales: `unauthorized`, `forbidden`, `not_found`, `validation`, `ra
 - `friends`: buscar, solicitar, aceptar/rechazar, eliminar, listar (con estado conectado).
 - `profile/:username`: perfil público (nada sensible).
 - `custom-packs`: CRUD de paquetes propios, importar/exportar JSON y CSV.
-- `adults`: puerta parental, PIN, permisos online, tiempo de aviso, nuevo código de recuperación, borrar cuenta, exportar datos.
+- `adults`: contraseña de adultos de la instalación (entrar y cambiarla), permisos online, cuenta de profe, tiempo de aviso, nuevo código de recuperación, borrar cuenta, exportar datos, pestaña «Cuentas» (listar y borrar cuentas de alumno).
 - `admin` (solo `ADMIN_USERS`): estadísticas básicas. `GET /healthz` sin autenticación.
 
 Toda acción que otorgue recompensas devuelve un objeto **`rewards`** uniforme para que el cliente lo anime:
@@ -215,7 +222,7 @@ completas cuando cambia algo relevante (más simple y robusto que parches). Lím
 frecuencia por conexión, ping/pong con cierre de conexiones muertas. El protocolo exacto (tipos y campos
 de cliente→servidor y servidor→cliente) lo define y documenta el servidor en `docs/API.md §WebSocket`.
 Debe cubrir: hola/estado de sesión, presencia de amigos e invitaciones, emparejamiento (entrar/salir de
-cola), crear/unirse/salir de sala, configurar, listo, empezar, responder, usar comodín, emote/frase,
+cola; solo entre personas, sin bots, con la hora de inicio cuando ya hay 2 o más: decisión del dueño), crear/unirse/salir de sala, configurar, listo, empezar, responder, usar comodín, emote/frase,
 expulsar, siguiente (clase), reconexión con reanudación de estado, errores con código.
 La hora límite de cada pregunta se envía como duración + marca de tiempo del servidor, y el cliente
 corrige el desfase de reloj (mensaje de sincronización).
@@ -228,18 +235,29 @@ JSON y CSV. Solo se usan en salas privadas y modo clase creadas por su autor (no
 
 ## 10. Zona de adultos
 
-Acceso con un **PIN de adultos maestro**, único para toda la instalación (decisión del dueño: él es el único
-adulto, familia o clase): abre la zona de cualquier cuenta, su valor inicial lo pone el dueño en la configuración
-del servidor (`ADULT_MASTER_PIN`, un secreto que nunca va en el código) y se cambia desde la propia zona; no se pide
-PIN al registrarse. Sin PIN maestro configurado (otras instalaciones), cada cuenta entra con puerta parental (una
-multiplicación de tres cifras por dos, fuera de lo que un niño de primaria resuelve de cabeza) y, tras la primera
-vez, su propio PIN de 4 dígitos.
-Permite: permisos de juego online, **cuenta de profe** (decisión del dueño: activarla o desactivarla; solo con ella
-se crean clases del modo clase, §5, y en ellas se pueden usar todos los planetas del juego; nunca se cambia desde los
-ajustes del jugador ni desde nada accesible al niño; al desactivarla se conservan los informes de clase), aviso de
-descanso (minutos), ver estadísticas de aprendizaje, generar un nuevo código de recuperación, cambiar contraseña,
-exportar los datos (incluye si es cuenta de profe), borrar la cuenta. Página de privacidad
-clara: qué se guarda (apodo, progreso) y qué no (ningún dato personal).
+Acceso con la **contraseña de adultos de la instalación** (decisión del dueño): una sola para todo el
+servidor, de 8 a 64 caracteres, que abre la zona **desde cualquier cuenta** (sesión de adulto de 10 minutos).
+Su valor inicial lo pone quien gestiona el servidor en `ADULT_PASSWORD` (un secreto que nunca va en el código;
+con otro largo el servidor no arranca y lo explica sin repetir el valor); se guarda cifrada (scrypt) en la base,
+la variable no pisa una cambiada desde la zona (si nadie la cambió allí, otra `ADULT_PASSWORD` la sustituye al
+reiniciar) y se cambia desde la propia zona («Cambiar la contraseña de adultos»: la
+actual y la nueva dos veces; cierra las demás sesiones de adulto). Si se olvida, `tools/reset-adult-password.mjs`
+vuelve a poner la de la variable. Límites de fallos por cuenta, por IP y globales, contados antes de comprobar.
+Sin `ADULT_PASSWORD` ni contraseña guardada, la zona enseña «Falta configurar la contraseña de adultos en el
+servidor» con la explicación para quien lo gestiona, y no se pueden crear cuentas de profe al registrarse.
+No hay puerta aritmética, ni PIN, ni restablecimiento con el código de recuperación del niño (decisión del dueño).
+Permite: permisos de juego online, **cuenta de profe** (decisión del dueño: activarla o desactivarla en cuentas
+que ya existen; también se crea al registrarse con la contraseña de adultos, §4; solo con ella se crean clases
+del modo clase, §5, y en ellas se pueden usar todos los planetas del juego; nunca se cambia desde los ajustes del
+jugador ni desde nada accesible al niño; al desactivarla se conservan los informes de clase), aviso de descanso
+(minutos), ver estadísticas de aprendizaje, generar un nuevo código de recuperación, cambiar contraseña,
+exportar los datos (incluye si es cuenta de profe), borrar la cuenta. Pestaña **«Cuentas»** (decisión del
+dueño): lista de todas las cuentas de alumno de la instalación (no las de profe) con avatar, apodo, curso,
+nivel, fecha de alta y última partida, con buscador, filtro por curso, orden y páginas; selección múltiple y
+«Borrar seleccionadas» con confirmación seria (cuántas y cuáles, y escribir BORRAR), con el mismo borrado
+completo de cuenta (todas las tablas, sesiones y WebSockets); nunca cuentas de profe ni la propia; al log solo
+va cuántas se borran. Página de privacidad clara: qué se guarda (apodo, progreso) y qué no (ningún dato
+personal).
 
 ## 11. Cliente
 

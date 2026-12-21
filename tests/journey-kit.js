@@ -7,6 +7,7 @@
 // donde `oracle` devuelve la respuesta correcta de una pregunta pública (en los tests,
 // correctAnswerFor; contra el contenido real, una búsqueda en content/packs).
 import assert from 'node:assert/strict';
+import { TEST_ADULT_PASSWORD } from './helpers.js';
 
 export const REWARD_KEYS = ['achievements', 'chests', 'coins', 'gems', 'items', 'levelUps', 'missions', 'packs', 'powerups', 'xp'];
 export const WALLET_KEYS = ['coins', 'gems', 'level', 'trophies', 'xp', 'xpInLevel', 'xpToNext'];
@@ -25,8 +26,6 @@ const WS_TIMEOUT = 20_000;
  * máquina cargada deje a alguien sin contestar a tiempo (y cambie los aciertos esperados).
  */
 export const JOURNEY_TIMINGS = Object.freeze({ secondMs: 400, answerGraceMs: 100, inviteTtlMs: 15_000, reconnectGraceMs: 5_000 });
-/** Contra bots la ventana amplia sí alarga la partida (contestan a su ritmo): ahí, segundos cortos. */
-export const QUICK_BATTLE_TIMINGS = Object.freeze({ secondMs: 40 });
 
 /** Comprueba el formato uniforme de error de la API y devuelve el objeto `error`. */
 export function expectError(res, status, code) {
@@ -74,11 +73,13 @@ export function wrongAnswer(question, oracle, eliminated = []) {
 }
 
 /**
- * @param {{ newClient: () => object, openWs: (opts?: object) => Promise<object>, oracle: (q: object) => number|boolean, log?: Function, onStep?: (name: string) => void }} env
+ * @param {{ newClient: () => object, openWs: (opts?: object) => Promise<object>, oracle: (q: object) => number|boolean, log?: Function, onStep?: (name: string) => void, adultPassword?: string }} env
  *        `onStep` solo lo usa runFullJourney: avisa antes de cada paso (los tests cambian ahí los tiempos del online)
+ *        `adultPassword`: la contraseña de adultos del servidor (por defecto, la de los tests)
  */
 export function createJourney(env) {
   const { oracle } = env;
+  const adultPassword = env.adultPassword ?? TEST_ADULT_PASSWORD;
   const log = env.log ?? (() => {});
   /** Respuestas reales guardadas por nombre (para contrastar la documentación). */
   const trace = {};
@@ -602,24 +603,32 @@ export function createJourney(env) {
     return { code, finals };
   }
 
-  async function quickBattle(player) {
+  /**
+   * Batalla rápida entre dos personas (decisión del dueño: nunca hay bots). `player` entra primero y espera
+   * solo, sin hora de inicio; al llegar `rival` hay cuenta atrás corta y empiezan. `player` lo acierta todo
+   * y `rival` lo falla todo.
+   */
+  async function quickBattle(player, rival) {
     const before = (await me(player)).user;
-    player.ws.drain();
+    for (const p of [player, rival]) p.ws.drain();
     player.ws.send({ t: 'queue_join' });
     const waiting = keep('ws:queue', await player.ws.waitFor('queue', { timeout: WS_TIMEOUT, where: (msg) => msg.status === 'waiting' }));
-    assert.ok(waiting.fillAt > waiting.since);
-    const matched = await player.ws.waitFor('queue', { timeout: WS_TIMEOUT, where: (msg) => msg.status === 'matched' });
+    assert.deepEqual([waiting.waiting, waiting.startsAt], [1, null], 'quien busca solo espera sin hora de inicio');
+    rival.ws.send({ t: 'queue_join' });
+    const together = keep('ws:queue:two', await player.ws.waitFor('queue', { timeout: WS_TIMEOUT, where: (msg) => msg.status === 'waiting' && msg.waiting === 2 }));
+    assert.ok(Number.isInteger(together.startsAt) && together.startsAt >= together.since, 'con dos, empieza enseguida');
+    const [matched, rivalMatched] = await Promise.all([player, rival].map((p) => p.ws.waitFor('queue', { timeout: WS_TIMEOUT, where: (msg) => msg.status === 'matched' })));
+    assert.equal(rivalMatched.code, matched.code);
     const start = await waitRoom(player.ws, (room) => room.code === matched.code);
     assert.equal(start.room.mode, 'quick');
-    const bots = start.room.players.filter((p) => p.isBot);
-    assert.ok(bots.length >= 1 && bots.length <= 3, 'un jugador solo recibe de 1 a 3 bots');
-    for (const bot of bots) assert.ok(bot.name.endsWith(' 🤖') && bot.userId === null, 'los bots van marcados');
+    assert.deepEqual(start.room.players.map((p) => p.userId), [player.id, rival.id], 'solo personas: sin bots');
     assert.equal(start.you.powerups, null, 'en batalla rápida no hay comodines');
-    const [final] = await playOnline(matched.code, [{ ws: player.ws, plan: () => true }]);
+    const [final] = await playOnline(matched.code, [{ ws: player.ws, plan: () => true }, { ws: rival.ws, plan: () => false }]);
     keep('ws:room:finished:quick', final);
     const { outcome } = final.you;
     assert.equal(final.room.results.questionsPlayed, 7);
-    assert.equal(final.room.results.ranking.length, bots.length + 1);
+    assert.equal(final.room.results.ranking.length, 2);
+    assert.equal(outcome.place, 1);
     assert.ok(Number.isInteger(outcome.trophies.delta));
     assert.equal(outcome.trophies.total, Math.max(0, before.trophies + outcome.trophies.delta));
     assert.equal(final.room.results.ranking.find((line) => line.userId === player.id).trophiesDelta, outcome.trophies.delta);
@@ -629,8 +638,10 @@ export function createJourney(env) {
     assert.deepEqual([after.trophies, after.league], [outcome.trophies.total, outcome.trophies.league.id]);
     const board = expectOk(await player.client.get('/api/leaderboards/trophies'));
     assert.equal(board.me.value, after.trophies);
-    player.ws.send({ t: 'room_leave' });
-    await player.ws.waitFor('room_left', { timeout: WS_TIMEOUT });
+    for (const p of [player, rival]) {
+      p.ws.send({ t: 'room_leave' });
+      await p.ws.waitFor('room_left', { timeout: WS_TIMEOUT });
+    }
     return final;
   }
 
@@ -744,16 +755,12 @@ export function createJourney(env) {
 
   async function adults(player) {
     const status = keep('adults:status', expectOk(await player.client.get('/api/adults/status')));
-    assert.deepEqual([status.hasPin, status.unlocked], [false, false]);
+    assert.deepEqual([status.configured, status.unlocked], [true, false]);
     expectError(await player.client.get('/api/adults/overview'), 403, 'adult_required');
-    const gate = keep('adults:gate', expectOk(await player.client.post('/api/adults/gate')));
-    assert.equal(gate.answer, undefined, 'el resultado de la puerta no viaja');
-    const wrong = expectError(await player.client.post('/api/adults/gate/answer', { challengeId: gate.challengeId, answer: gate.a * gate.b + 1 }), 400, 'validation');
-    assert.equal(wrong.details.reason, 'wrong_answer');
-    const passed = keep('adults:gate:answer', expectOk(await player.client.post('/api/adults/gate/answer', { challengeId: gate.challengeId, answer: gate.a * gate.b })));
-    const pin = keep('adults:pin', expectOk(await player.client.post('/api/adults/pin', { gateToken: passed.gateToken, pin: '0042' })));
-    const headers = { 'x-adult-token': pin.adultToken };
-    assert.equal((await me(player)).user.permissions.hasAdultPin, true);
+    const wrong = expectError(await player.client.post('/api/adults/unlock', { password: `${adultPassword}-no` }), 400, 'validation');
+    assert.equal(wrong.details.reason, 'wrong_adult_password');
+    const opened = keep('adults:unlock', expectOk(await player.client.post('/api/adults/unlock', { password: adultPassword })));
+    const headers = { 'x-adult-token': opened.adultToken };
 
     const overview = keep('adults:overview', expectOk(await player.client.get('/api/adults/overview', { headers })));
     assert.equal(overview.settings.onlinePermission, 'all');
@@ -779,7 +786,7 @@ export function createJourney(env) {
     // control parental del juego online: se nota en el WebSocket y en /api/me
     const changed = keep('adults:settings', expectOk(await player.client.patch('/api/adults/settings', { onlinePermission: 'private-only', breakMinutes: 30 }, { headers })));
     assert.deepEqual(changed.settings, { onlinePermission: 'private-only', breakMinutes: 30 });
-    assert.deepEqual((await me(player)).user.permissions, { online: 'private-only', hasAdultPin: true, breakMinutes: 30 });
+    assert.deepEqual((await me(player)).user.permissions, { online: 'private-only', breakMinutes: 30 });
     if (player.ws) {
       player.ws.send({ t: 'queue_join' });
       await wsError(player.ws, 'online_private_only');
@@ -809,7 +816,7 @@ export function createJourney(env) {
     expectOk(await player.client.post('/api/adults/lock', {}, { headers }));
     const locked = expectError(await player.client.get('/api/adults/overview', { headers }), 403, 'adult_required');
     assert.equal(locked.details.reason, 'invalid');
-    const unlocked = keep('adults:unlock', expectOk(await player.client.post('/api/adults/unlock', { pin: '0042' })));
+    const unlocked = expectOk(await player.client.post('/api/adults/unlock', { password: adultPassword }));
     assert.ok(unlocked.adultToken);
     return { adultToken: unlocked.adultToken };
   }
@@ -880,7 +887,7 @@ export async function runFullJourney(env) {
   await step('amigos', () => journey.friends(ana, beto));
   await step('clasificaciones', () => journey.leaderboards(ana, beto));
   await step('sala privada', () => journey.privateRoom(ana, beto, caro, { packIds: [...free.slice(0, 2), bought.packId] }));
-  await step('batalla rápida', () => journey.quickBattle(ana));
+  await step('batalla rápida', () => journey.quickBattle(ana, beto));
   const custom = await step('paquete propio', () => journey.customPack(ana));
   await step('paquete propio en sala privada', () => journey.privateRoom(ana, beto, null, { packIds: [custom.packId], name: 'custom' }));
   const adult = await step('zona de adultos', () => journey.adults(ana));

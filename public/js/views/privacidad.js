@@ -61,7 +61,7 @@ export default async function privacidad(ctx) {
         [b('El progreso'), ': monedas, gemas, experiencia, nivel, trofeos, estrellas, planetas, avatares y demás colección, comodines y cofres.'],
         [b('Lo que pasa en las partidas'), ': puntuaciones, aciertos y fallos por planeta y dificultad, las preguntas falladas (para el Repaso), misiones, logros y racha de días.'],
         [b('La lista de amigos'), ' (sus apodos) y los ', b('paquetes de preguntas propios'), ' que se hayan creado.'],
-        [b('Los ajustes'), ' de sonido y accesibilidad, y los de la Zona de adultos (permiso de juego online, aviso de descanso y el PIN de adultos, también cifrado).'],
+        [b('Los ajustes'), ' de sonido y accesibilidad, y los de la Zona de adultos (permiso de juego online, aviso de descanso y si es una cuenta de profe).'],
         [b('Las sesiones abiertas'), ': cuándo se entró y cuándo se usó por última vez, para poder cerrarlas.'])),
 
     bloque('escudo', 'Qué no se guarda ni se pide',
@@ -92,11 +92,12 @@ export default async function privacidad(ctx) {
       p(b('Con nadie.'), ' Los datos se quedan en el servidor de quien aloja esta instalación del juego. No se venden, no se ceden y no se envían a otras empresas.')),
 
     bloque('adultos', 'Ver, descargar o borrar los datos',
-      p('Todo se hace desde ', b('Ajustes › Zona de adultos'), ', protegida con un ', b('PIN de adultos'), ' (normalmente uno solo para toda esta instalación, que pone y cambia la persona adulta que la gestiona; si no lo hay, cada cuenta crea el suyo tras una pregunta para adultos):'),
+      p('Todo se hace desde ', b('Ajustes › Zona de adultos'), ', protegida con la ', b('contraseña de adultos'), ' del juego (una sola para toda esta instalación, que pone y cambia la persona adulta que la gestiona; se guarda cifrada):'),
       lista(
-        [b('Descargar todos los datos'), ' de la cuenta en un archivo. Nunca incluye contraseñas, PIN ni códigos.'],
+        [b('Descargar todos los datos'), ' de la cuenta en un archivo. Nunca incluye contraseñas ni códigos.'],
         [b('Borrar la cuenta para siempre'), ': se pide la contraseña y se elimina el perfil, el progreso, los amigos, los paquetes propios y las estadísticas. El apodo queda libre, y en las partidas antiguas de otros jugadores aparece como «Jugador eliminado».'],
-        ['Cambiar la contraseña, crear un código de recuperación nuevo y ver las estadísticas de aprendizaje.']),
+        ['Cambiar la contraseña, crear un código de recuperación nuevo y ver las estadísticas de aprendizaje.'],
+        ['En ', b('Cuentas'), ', la persona adulta que gestiona el juego puede ver todas las cuentas de alumno (apodo, curso, nivel, fecha de alta y última partida) y ', b('borrar las que ya no se usan'), ', con el mismo borrado completo.']),
       p('Los datos se conservan mientras exista la cuenta. Si se ha perdido el acceso (sin contraseña y sin código de recuperación), hay que escribir a la persona responsable de esta instalación.'),
       h('div.privacidad-actions',
         conSesion ? Button({ label: 'Ir a la Zona de adultos', icon: 'adultos', variant: 'secondary', onClick: () => ctx.navigate('/adultos') }) : null,

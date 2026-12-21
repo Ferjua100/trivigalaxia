@@ -22,7 +22,7 @@
 //                  Los mensajes ligeros la retocan en caliente: `answered` (players[].answered, round.answeredCount),
 //                  `answer_ack` (you.answered/answer) y `powerup_result` (you.powerups, you.deadline).
 //   rc.room / rc.you                    atajos de rc.snapshot?.room / ?.you
-//   rc.queue       último `queue` con status 'waiting' ({ since, fillAt, waiting }) o null
+//   rc.queue       último `queue` con status 'waiting' ({ since, startsAt, waiting }; startsAt null si buscas solo) o null
 //   rc.invites     invitaciones vivas [{ id, code, mode, from, expiresAt }]
 //   rc.presence    Map userId → 'offline' | 'online' | 'playing' (tras presenceGet y con cada `presence`)
 //   rc.closeInfo   { code, reason } del último cierre definitivo, o null
@@ -209,7 +209,7 @@ const handlers = {
   kicked(m) { emit('kicked', m); },
   queue(m) {
     queue = m.status === 'waiting' ? m : null;
-    if (lastSession) lastSession = { ...lastSession, queue: queue ? { status: 'waiting', since: m.since, fillAt: m.fillAt, waiting: m.waiting } : null };
+    if (lastSession) lastSession = { ...lastSession, queue: queue ? { status: 'waiting', since: m.since, startsAt: m.startsAt ?? null, waiting: m.waiting } : null };
     emit('queue', m);
   },
   answered(m) {

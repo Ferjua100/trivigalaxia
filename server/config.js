@@ -2,7 +2,7 @@
 // variables de entorno → valor por defecto. Las claves son las mismas en los tres sitios.
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
-import { ADULT_RULES } from './services/adults.js';
+import { parseAdultPasswordSetting } from './auth/adultPassword.js';
 
 export const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -20,21 +20,6 @@ function parseTrustProxy(value) {
   if (value === 'true' || value === true) return true;
   if (typeof value === 'number') return value;
   return /^\d+$/.test(value) ? Number(value) : value;
-}
-
-/**
- * PIN de adultos de la instalación (ADULT_MASTER_PIN). Es un SECRETO: se pone en la configuración del
- * servidor (panel de la plataforma o archivo .env que no se sube a ningún sitio), nunca en el código.
- * Vacío = sin PIN maestro. Con otro formato que no sean exactamente ADULT_RULES.pinLength cifras, el
- * servidor no arranca (el mensaje explica por qué, sin repetir el valor).
- */
-export function parseAdultMasterPin(value) {
-  const pin = String(value ?? '').trim();
-  if (!pin) return '';
-  if (!new RegExp(`^\\d{${ADULT_RULES.pinLength}}$`).test(pin)) {
-    throw new Error(`ADULT_MASTER_PIN tiene que ser exactamente ${ADULT_RULES.pinLength} cifras (solo números del 0 al 9, sin letras, espacios ni signos). Corrígela en la configuración del servidor (panel de la plataforma o archivo .env) o déjala vacía.`);
-  }
-  return pin;
 }
 
 /**
@@ -94,9 +79,11 @@ function rateLimitRulesFromEnv(env) {
  * @property {number} WS_MAX_PAYLOAD   tamaño máximo (bytes) de un mensaje WebSocket
  * @property {string} PRIVACY_CONTROLLER responsable de los datos (nombre del centro, asociación o persona) que se publica en GET /healthz; vacío = sin publicar
  * @property {string} PRIVACY_CONTACT    contacto de privacidad (correo o dirección) que se publica en GET /healthz; vacío = sin publicar
- * @property {string} ADULT_MASTER_PIN   SECRETO. PIN inicial de la zona de adultos para TODA la instalación (modo maestro: abre la zona de
- *                                       cualquier cuenta). Solo se usa para sembrarlo en la base la primera vez (o con tools/reset-adult-pin.mjs):
- *                                       el que se cambie desde la zona prevalece. Vacío = cada cuenta crea su PIN (puerta parental). Nunca se publica ni se escribe en el log.
+ * @property {string} ADULT_PASSWORD   SECRETO. Contraseña de adultos inicial de TODA la instalación (8 a 64 caracteres; abre la zona de
+ *                                       adultos desde cualquier cuenta y permite crear cuentas de profe). Solo se usa para sembrarla en la base
+ *                                       la primera vez (o con tools/reset-adult-password.mjs): la que se cambie desde la zona prevalece. Vacía =
+ *                                       sin contraseña (la zona no se puede abrir). Nunca se publica ni se escribe en el log.
+ * @property {boolean} LEGACY_ADULT_MASTER_PIN true si sigue definida la antigua ADULT_MASTER_PIN (ya no se usa: solo para avisar en el log; su valor no se guarda)
  * @property {boolean} CORE_ONLY       true = carga solo los servicios centrales y las rutas de la base, más EXTRA_DIRS (solo por options; para los tests de la base)
  */
 
@@ -138,6 +125,7 @@ export function loadConfig(options = {}, env = process.env) {
     WS_MAX_PAYLOAD: Math.max(256, toInt(pick('WS_MAX_PAYLOAD', 16 * 1024), 16 * 1024)),
     PRIVACY_CONTROLLER: toPublicText(pick('PRIVACY_CONTROLLER', '')),
     PRIVACY_CONTACT: toPublicText(pick('PRIVACY_CONTACT', '')),
-    ADULT_MASTER_PIN: parseAdultMasterPin(pick('ADULT_MASTER_PIN', '')),
+    ADULT_PASSWORD: parseAdultPasswordSetting(pick('ADULT_PASSWORD', '')),
+    LEGACY_ADULT_MASTER_PIN: String(pick('ADULT_MASTER_PIN', '') ?? '').trim() !== '',
   };
 }

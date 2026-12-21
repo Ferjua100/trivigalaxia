@@ -1,7 +1,7 @@
 // TriviGalaxia — SESIÓN DE ADULTO de la zona de adultos (docs/API.md §17).
 //
-//   const adult = createAdultSession(ctx, { reauth: () => pedirPinOtraVez() });
-//   adult.set(res);                                   // res = { adultToken, expiresAt, expiresInSeconds } de /pin, /unlock o /pin/reset
+//   const adult = createAdultSession(ctx, { reauth: () => pedirContrasenaOtraVez() });
+//   adult.set(res);                                   // res = { adultToken, expiresAt, expiresInSeconds } de POST /adults/unlock
 //   const ov = await adult.get('/adults/overview');   // añade la cabecera X-Adult-Token
 //   await adult.patch('/adults/settings', { breakMinutes: 30 });
 //   adult.remainingMs                                 // lo que le queda (reloj local, a partir de expiresInSeconds)
@@ -10,7 +10,7 @@
 //
 // El token vive SOLO en esta variable (nunca en localStorage ni en la URL) y se olvida al salir de la zona.
 // Si una petición protegida responde 403 `adult_required` (token caducado o inválido), se llama a `reauth()`
-// (la vista pide el PIN en un diálogo sin cambiar de pantalla) y, si el PIN es correcto, la petición se repite UNA vez.
+// (la vista pide la contraseña de adultos en un diálogo sin cambiar de pantalla) y, si es correcta, la petición se repite UNA vez.
 
 import { api } from '/js/core/api.js';
 

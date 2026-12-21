@@ -59,7 +59,6 @@ export function checkUsername(input) {
  * @property {object} settings         ajustes completos (con valores por defecto)
  * @property {Record<string, any>} flags
  * @property {'all'|'private-only'|'off'} onlinePermission
- * @property {boolean} hasAdultPin
  * @property {number} breakMinutes
  * @property {boolean} isTeacher      cuenta de profe: puede crear clases (se cambia solo en la zona de adultos)
  * @property {number} loginStreak
@@ -72,7 +71,7 @@ export function checkUsername(input) {
 
 const USER_COLUMNS = `id, username, username_norm, grade, coins, gems, xp, trophies, best_trophies,
   equipped_avatar, equipped_frame, equipped_theme, equipped_title, settings, flags, online_permission,
-  adult_pin_hash IS NOT NULL AS has_adult_pin, break_minutes, login_streak, best_login_streak, last_login_day,
+  break_minutes, login_streak, best_login_streak, last_login_day,
   streak_shield_month, is_teacher, created_at, last_seen_at`;
 
 function sanitizeSettings(stored) {
@@ -105,7 +104,6 @@ function toUser(row) {
     settings: sanitizeSettings(parseJson(row.settings, {})),
     flags: parseJson(row.flags, {}),
     onlinePermission: row.online_permission,
-    hasAdultPin: Boolean(row.has_adult_pin),
     breakMinutes: row.break_minutes,
     isTeacher: Boolean(row.is_teacher),
     loginStreak: row.login_streak,
@@ -127,17 +125,16 @@ export default function createUsersService(ctx) {
     byId: db.prepare(`SELECT ${USER_COLUMNS} FROM users WHERE id = ?`),
     byNorm: db.prepare(`SELECT ${USER_COLUMNS} FROM users WHERE username_norm = ?`),
     authByNorm: db.prepare('SELECT id, username, password_hash AS passwordHash, recovery_hash AS recoveryHash FROM users WHERE username_norm = ?'),
-    authById: db.prepare('SELECT id, username, password_hash AS passwordHash, recovery_hash AS recoveryHash, adult_pin_hash AS adultPinHash FROM users WHERE id = ?'),
+    authById: db.prepare('SELECT id, username, password_hash AS passwordHash, recovery_hash AS recoveryHash FROM users WHERE id = ?'),
     exists: db.prepare('SELECT 1 FROM users WHERE username_norm = ?'),
     insert: db.prepare(`INSERT INTO users (username, username_norm, password_hash, recovery_hash, grade,
-      equipped_avatar, equipped_frame, equipped_theme, equipped_title, settings, created_at, updated_at, last_seen_at)
-      VALUES (@username, @norm, @passwordHash, @recoveryHash, @grade, @avatar, @frame, @theme, @title, @settings, @now, @now, @now)`),
+      equipped_avatar, equipped_frame, equipped_theme, equipped_title, settings, is_teacher, created_at, updated_at, last_seen_at)
+      VALUES (@username, @norm, @passwordHash, @recoveryHash, @grade, @avatar, @frame, @theme, @title, @settings, @teacher, @now, @now, @now)`),
     setSettings: db.prepare('UPDATE users SET settings = ?, updated_at = ? WHERE id = ?'),
     setFlags: db.prepare('UPDATE users SET flags = ?, updated_at = ? WHERE id = ?'),
     setGrade: db.prepare('UPDATE users SET grade = ?, updated_at = ? WHERE id = ?'),
     setPassword: db.prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?'),
     setRecovery: db.prepare('UPDATE users SET recovery_hash = ?, updated_at = ? WHERE id = ?'),
-    setAdultPin: db.prepare('UPDATE users SET adult_pin_hash = ?, updated_at = ? WHERE id = ?'),
     setOnlinePermission: db.prepare('UPDATE users SET online_permission = ?, updated_at = ? WHERE id = ?'),
     setBreakMinutes: db.prepare('UPDATE users SET break_minutes = ?, updated_at = ? WHERE id = ?'),
     setTeacher: db.prepare('UPDATE users SET is_teacher = ?, updated_at = ? WHERE id = ?'),
@@ -192,10 +189,12 @@ export default function createUsersService(ctx) {
    * Los hashes llegan ya calculados (auth/passwords.js). Lanza 'validation' o 'conflict'.
    * No mira la reserva de ADMIN_USERS: eso lo hace quien da de alta desde la web (POST /api/auth/register
    * comprueba antes usernameAvailability); aquí solo llegan esas altas y las del propio servidor.
-   * @param {{ username: string, passwordHash: string, recoveryHash: string, grade: number, avatar: string }} input
+   * `teacher: true` la crea ya como cuenta de profe: SOLO lo usa POST /api/auth/register después de comprobar la
+   * contraseña de adultos de la instalación (decisión del dueño, SPEC §4).
+   * @param {{ username: string, passwordHash: string, recoveryHash: string, grade: number, avatar: string, teacher?: boolean }} input
    * @returns {User}
    */
-  function create({ username, passwordHash, recoveryHash, grade, avatar }) {
+  function create({ username, passwordHash, recoveryHash, grade, avatar, teacher = false }) {
     const availability = usernameAvailability(username, { allowReserved: true });
     if (!availability.available) {
       throw availability.reason === 'taken' ? errors.conflict(availability.message, { field: 'username' }) : errors.validation(availability.message, { field: 'username' });
@@ -208,7 +207,7 @@ export default function createUsersService(ctx) {
       try {
         userId = Number(sql.insert.run({
           username: availability.username, norm: availability.norm, passwordHash, recoveryHash, grade,
-          ...DEFAULT_EQUIPPED, avatar, settings: '{}', now: ctx.now(),
+          ...DEFAULT_EQUIPPED, avatar, settings: '{}', teacher: teacher === true ? 1 : 0, now: ctx.now(),
         }).lastInsertRowid);
       } catch (err) {
         if (err.code === 'SQLITE_CONSTRAINT_UNIQUE') throw errors.conflict('Ese apodo ya lo tiene otro jugador. ¡Prueba con otro!', { field: 'username' });
@@ -374,7 +373,7 @@ export default function createUsersService(ctx) {
       powerups: inventory.getPowerups(user.id),
       settings: user.settings,
       flags: user.flags,
-      permissions: { online: user.onlinePermission, hasAdultPin: user.hasAdultPin, breakMinutes: user.breakMinutes },
+      permissions: { online: user.onlinePermission, breakMinutes: user.breakMinutes },
       isAdmin: isAdmin(user),
       isTeacher: user.isTeacher,
       createdAt: toIso(user.createdAt),
@@ -403,12 +402,10 @@ export default function createUsersService(ctx) {
     // ── Credenciales (uso de auth y de la zona de adultos) ──
     /** Fila con hashes para comprobar credenciales por apodo: { id, username, passwordHash, recoveryHash } o null. */
     getAuthByUsername: (username) => (typeof username === 'string' ? sql.authByNorm.get(normalizeUsername(username)) ?? null : null),
-    /** Igual por id; incluye adultPinHash. */
+    /** Igual por id. */
     getAuthById: (userId) => sql.authById.get(userId) ?? null,
     setPasswordHash: (userId, hash) => sql.setPassword.run(hash, ctx.now(), userId).changes > 0,
     setRecoveryHash: (userId, hash) => sql.setRecovery.run(hash, ctx.now(), userId).changes > 0,
-    /** Guarda el hash del PIN de adultos (null lo quita). */
-    setAdultPinHash: (userId, hash) => sql.setAdultPin.run(hash, ctx.now(), userId).changes > 0,
 
     /** Borra la cuenta y todo lo que cuelga de ella (ON DELETE CASCADE). */
     remove: (userId) => sql.remove.run(userId).changes > 0,

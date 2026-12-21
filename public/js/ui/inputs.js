@@ -8,7 +8,7 @@
 //   const f = TextField({ label: 'Tu apodo', placeholder: 'AstroLuna', maxLength: 16, icon: '🧑‍🚀', onInput: (v) => ..., onEnter });
 //   f.value; f.setError('Ese apodo ya existe'); f.setOk('¡Libre!'); f.setHint('Entre 3 y 16 letras'); f.input (el <input>)
 //   const code = CodeInput({ length: 5, onComplete: (codigo) => unirse(codigo) });   code.setError('No existe esa sala'); code.clear();
-//   const pin = PinPad({ length: 4, label: 'PIN de adultos', onComplete: (pin) => ... });   pin.setError('PIN incorrecto');
+//   const pin = PinPad({ length: 4, label: 'Código', onComplete: (pin) => ... });   pin.setError('PIN incorrecto');
 //   Stepper({ value: 10, min: 5, max: 20, step: 5, onChange, label: 'Preguntas' })
 
 import { h, uid, animate, clamp } from '../core/dom.js';

@@ -27,9 +27,10 @@ services:
       DATA_DIR: /data
       # Apodos (separados por comas) que pueden ver las estadísticas del servidor.
       ADMIN_USERS: "${ADMIN_USERS:-}"
-      # PIN de adultos de la instalación (4 cifras). Es un SECRETO: se pone en el archivo .env (que no
-      # se sube a ningún sitio), nunca aquí. Vacío = cada cuenta crea su PIN. Ver docs/DEPLOY.md §7.
-      ADULT_MASTER_PIN: "${ADULT_MASTER_PIN:-}"
+      # Contraseña de adultos de la instalación (8 a 64 caracteres). Es un SECRETO: se pone en el
+      # archivo .env (que no se sube a ningún sitio), nunca aquí. Vacía = nadie puede entrar en la Zona
+      # de adultos ni crear cuentas de profe. Ver docs/DEPLOY.md §7.
+      ADULT_PASSWORD: "${ADULT_PASSWORD:-}"
       # La cookie de sesión «segura» solo viaja por HTTPS. Sin HTTPS (red local del colegio,
       # http://192.168.x.x:3000) debe ser false o nadie podrá iniciar sesión.
       COOKIE_SECURE: "${COOKIE_SECURE:-false}"

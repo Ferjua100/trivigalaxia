@@ -393,11 +393,6 @@
 .sala-final__side { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
 .sala-final__tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
 .sala-final__note, .sala-trophies__note { color: var(--text-dim); font: 700 var(--fs-xs)/1.35 var(--font-body); }
-/* nombre de un bot: el icono de robot del kit en lugar del emoji 🤖 que trae el nombre */
-.sala-botname { display: inline-flex; align-items: center; gap: .3em; max-width: 100%; min-width: 0; }
-.sala-botname__icon { flex: none; display: inline-grid; width: 1.15em; height: 1.15em; }
-.sala-botname__icon > svg { width: 100%; height: 100%; }
-.podium__name .sala-botname__icon { margin-left: .25em; vertical-align: -.18em; }
 /* aviso breve con los premios que no dio tiempo a celebrar (empezó la revancha u «Otra ronda») */
 .sala-prize-toast { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .5rem; }
 .sala-prize-toast .rchips { justify-content: flex-start; flex-basis: 100%; }

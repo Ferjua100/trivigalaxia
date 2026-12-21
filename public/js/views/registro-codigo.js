@@ -10,7 +10,7 @@ import { Button, confirmDialog } from '../ui/index.js';
 import { AuthScene, StepBar, pendingCode } from './registro/escena.js';
 import { RecoveryCode } from './registro/codigo.js';
 
-const PASOS = ['Apodo', 'Contraseña', 'Curso', 'Avatar', 'Código'];
+const PASOS = ['¿Quién?', 'Apodo', 'Contraseña', 'Curso', 'Avatar', 'Código'];
 
 export default async function registroCodigo(ctx) {
   await useCss('/css/views/registro.css');
@@ -46,7 +46,7 @@ export default async function registroCodigo(ctx) {
   const escena = AuthScene(ctx, {
     mood: 'celebrate', back: false, settings: false, class: 'registro-scene--code',
     say: esRegistro ? `¡Bienvenido a bordo, ${pendiente.username}! Antes de despegar, guarda tu código secreto.` : '¡Contraseña cambiada! Te doy un código nuevo: el anterior ya no vale.',
-    steps: esRegistro ? StepBar({ steps: PASOS, current: 4, label: 'Pasos para crear tu jugador' }) : null,
+    steps: esRegistro ? StepBar({ steps: PASOS, current: 5, label: 'Pasos para crear tu jugador' }) : null,
     title: esRegistro ? '¡Guarda tu código secreto!' : 'Guarda tu código nuevo',
     content: [tarjeta],
     footer: [continuar],

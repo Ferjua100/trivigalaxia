@@ -16,7 +16,6 @@ export const FAST_TIMINGS = Object.freeze({
   reconnectGraceMs: 400,
   disconnectHoldMs: 30,
   classHostGraceMs: 400,
-  botMinAnswerMs: 10,
   inviteTtlMs: 500,
 });
 
@@ -54,7 +53,7 @@ export async function startOnlineServer({ timings = {}, ...opts } = {}) {
     return { ws, hello, session, token: hello.guest.token };
   }
 
-  /** Convierte una cuenta en cuenta de profe (lo mismo que PATCH /api/adults/teacher, sin pasar por el PIN). */
+  /** Convierte una cuenta en cuenta de profe (lo mismo que PATCH /api/adults/teacher, sin pasar por la contraseña de adultos). */
   function makeTeacher(account, enabled = true) {
     srv.services.users.setTeacher(account.id, enabled);
     return account;

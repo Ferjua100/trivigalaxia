@@ -1,21 +1,28 @@
-// Zona de adultos: puerta parental, PIN (por cuenta o, en modo maestro, el de la instalación) y, ya con
-// sesión de adulto (cabecera X-Adult-Token), los ajustes sensibles de la cuenta. Lógica en
-// services/adults.js y services/accountData.js.
+// Zona de adultos: se entra con la contraseña de adultos de la instalación y, ya con sesión de adulto (cabecera
+// X-Adult-Token), los ajustes sensibles de la cuenta y la pestaña «Cuentas». Lógica en services/adults.js,
+// auth/adultPassword.js y services/accountData.js.
 import { Router } from 'express';
 import { ONLINE_PERMISSIONS } from '../../shared/constants.js';
-import { errors } from '../lib/errors.js';
+import { AppError, errors } from '../lib/errors.js';
 import { asyncHandler } from '../lib/http.js';
 import { gameDay } from '../lib/dates.js';
 import { v } from '../lib/validate.js';
-import { ADULT_RULES, ADULT_TOKEN_HEADER } from '../services/adults.js';
+import { ACCOUNT_SORTS, ADULT_RULES, ADULT_TOKEN_HEADER, DELETE_CONFIRM_WORD } from '../services/adults.js';
 
-const GATE_LIMIT = { windowMs: 600_000, max: 30 };     // retos de la puerta por usuario cada 10 minutos
-const SECRET_LIMIT = { windowMs: 900_000, max: 10 };   // comprobaciones de contraseña (borrar cuenta) por usuario
+const SECRET_LIMIT = { windowMs: 900_000, max: 10 };          // comprobaciones de contraseña (borrar cuenta) por usuario
+const BULK_DELETE_LIMIT = { windowMs: 600_000, max: 20 };     // borrados de la pestaña Cuentas por usuario cada 10 minutos
+
+// Rutas del sistema anterior (PIN de 4 cifras, puerta aritmética, restablecimiento con el código de recuperación y
+// PIN maestro), retiradas por decisión del dueño: responden 410 Gone con un mensaje claro, con o sin sesión.
+export const REMOVED_ROUTES = ['/gate', '/gate/answer', '/pin', '/pin/reset', '/pin/change'];
+const gone = () => new AppError('gone', 'Esto ya no existe: la zona de adultos se abre ahora con la contraseña de adultos del juego.', 410, { reason: 'adult_pin_removed' });
 
 export default function register(ctx) {
   const router = Router();
   const adults = () => ctx.services.adults;
   const accountData = () => ctx.services.accountData;
+
+  for (const path of REMOVED_ROUTES) router.all(path, () => { throw gone(); });
   router.use(ctx.auth.requireAuth);
 
   const tokenOf = (req) => req.get(ADULT_TOKEN_HEADER);
@@ -33,35 +40,8 @@ export default function register(ctx) {
     res.json(adults().status(req.user, sessionHash(req), tokenOf(req), { ip: req.ip }));
   });
 
-  router.post('/gate', (req, res) => {
-    adults().assertAccountMode(); // modo maestro: 403 master_pin_mode (sin gastar el cupo)
-    ctx.limiter.consume('adults-gate', req.user.id, GATE_LIMIT);
-    res.json(adults().createChallenge(req.user.id));
-  });
-
-  router.post('/gate/answer', (req, res) => {
-    adults().assertAccountMode();
-    const body = v.object(req.body);
-    const challengeId = v.string(body.challengeId, 'operación', { min: 1, max: 64, field: 'challengeId' });
-    const answer = v.int(body.answer, 'resultado', { min: 0, max: 99_999, coerce: true, field: 'answer' });
-    res.json(adults().answerChallenge(req.user, challengeId, answer));
-  });
-
-  router.post('/pin', asyncHandler(async (req, res) => {
-    adults().assertAccountMode();
-    const body = v.object(req.body);
-    res.json(await adults().createPin(req.user, sessionHash(req), { gateToken: body.gateToken, pin: body.pin }));
-  }));
-
   router.post('/unlock', asyncHandler(async (req, res) => {
-    res.json(await adults().unlock(req.user, sessionHash(req), v.object(req.body).pin, { ip: req.ip }));
-  }));
-
-  router.post('/pin/reset', asyncHandler(async (req, res) => {
-    const body = v.object(req.body);
-    adults().assertAccountMode(); // modo maestro: 403 master_pin_mode
-    const recoveryCode = v.string(body.recoveryCode, 'código de recuperación', { min: 1, max: 60, field: 'recoveryCode' });
-    res.json(await adults().resetPin(req.user, sessionHash(req), { gateToken: body.gateToken, recoveryCode, pin: body.pin }));
+    res.json(await adults().unlock(req.user, sessionHash(req), v.object(req.body).password, { ip: req.ip }));
   }));
 
   router.post('/lock', (req, res) => {
@@ -92,10 +72,33 @@ export default function register(ctx) {
     res.json({ teacher: adults().setTeacher(req.user.id, enabled) });
   });
 
-  router.post('/pin/change', requireAdult, asyncHandler(async (req, res) => {
+  // Contraseña de adultos de TODA la instalación (no la de la cuenta del jugador: esa es POST /password).
+  router.post('/adult-password', requireAdult, asyncHandler(async (req, res) => {
     const body = v.object(req.body);
-    res.json(await adults().changePin(req.user, tokenOf(req), { pin: body.pin, currentPin: body.currentPin }, { ip: req.ip }));
+    res.json(await adults().changePassword(req.user, tokenOf(req), { currentPassword: body.currentPassword, newPassword: body.newPassword }, { ip: req.ip }));
   }));
+
+  // ───────────── pestaña «Cuentas»: cuentas de alumno de la instalación ─────────────
+
+  router.get('/accounts', requireAdult, (req, res) => {
+    const query = req.query;
+    res.json(adults().listAccounts(req.user, {
+      q: v.string(query.q, 'búsqueda', { max: 40, default: '', field: 'q' }),
+      grade: v.int(query.grade, 'curso', { min: 1, max: 6, coerce: true, optional: true, field: 'grade' }),
+      sort: v.oneOf(query.sort, 'orden', Object.keys(ACCOUNT_SORTS), { default: 'name', field: 'sort' }),
+      dir: v.oneOf(query.dir, 'sentido del orden', ['asc', 'desc'], { default: 'asc', field: 'dir' }),
+      page: v.int(query.page, 'página', { min: 1, max: 100_000, coerce: true, default: 1, field: 'page' }),
+      pageSize: v.int(query.pageSize, 'cuentas por página', { min: 1, max: ADULT_RULES.accountsPageMax, coerce: true, default: ADULT_RULES.accountsPageDefault, field: 'pageSize' }),
+    }));
+  });
+
+  router.post('/accounts/delete', requireAdult, (req, res) => {
+    const body = v.object(req.body);
+    const userIds = v.array(body.userIds, 'cuentas', { min: 1, max: ADULT_RULES.accountsDeleteMax, unique: true, field: 'userIds', of: (x, n) => v.id(x, n, { coerce: false, field: 'userIds' }) });
+    v.check(body.confirm === DELETE_CONFIRM_WORD, `Para confirmar, escribe ${DELETE_CONFIRM_WORD}.`, 'confirm');
+    ctx.limiter.consume('adults-accounts-delete', req.user.id, BULK_DELETE_LIMIT);
+    res.json(adults().deleteAccounts(req.user, userIds));
+  });
 
   router.post('/recovery-code', requireAdult, asyncHandler(async (req, res) => {
     // El código anterior deja de valer; este se enseña una sola vez.

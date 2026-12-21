@@ -5,18 +5,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startOnlineServer, waitRoom, waitPhase, waitError, answer } from '../rt-kit.js';
 
-const MASTER = '2468';
+const ADULT = 'clave-adultos-del-cole'; // contraseña de adultos de prueba (inventada)
 const TEACHER_REQUIRED = 'El modo clase es para profes. Se activa en la Zona de adultos.';
 const errorOf = (res) => [res.status, res.body?.error?.code, res.body?.error?.details?.field ?? res.body?.error?.details?.reason];
 
 async function adultToken(client) {
-  const res = await client.post('/api/adults/unlock', { pin: MASTER });
+  const res = await client.post('/api/adults/unlock', { password: ADULT });
   assert.equal(res.status, 200, res.text);
   return { headers: { 'x-adult-token': res.body.adultToken } };
 }
 
 test('cuenta de profe: solo se activa y desactiva desde la zona de adultos; /api/me, /api/online, WebSocket y exportación', async (t) => {
-  const srv = await startOnlineServer({ config: { ADULT_MASTER_PIN: MASTER } });
+  const srv = await startOnlineServer({ config: { ADULT_PASSWORD: ADULT } });
   t.after(() => srv.close());
   const ana = await srv.player({ username: 'AnaProfe' });
 
@@ -187,8 +187,11 @@ test('Batalla rápida: el profe juega solo con planetas que tiene (la cuenta de 
   const srv = await startOnlineServer();
   t.after(() => srv.close());
   const teacher = await srv.player({ teacher: true });
+  const rival = await srv.player();
   teacher.ws.send({ t: 'queue_join' });
+  rival.ws.send({ t: 'queue_join' }); // solo personas: sin un rival no empieza ninguna batalla
   const battle = await waitRoom(teacher.ws, (room) => room.mode === 'quick');
+  assert.deepEqual(battle.room.players.map((p) => p.userId), [teacher.id, rival.id]);
   assert.ok(battle.room.config.packIds.length > 0);
   for (const id of battle.room.config.packIds) assert.ok(srv.services.packs.owns(teacher.id, id), `${id} es suyo`);
   assert.ok(!battle.room.config.packIds.includes('gamma'));

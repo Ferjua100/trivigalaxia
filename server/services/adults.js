@@ -4,17 +4,15 @@
 //      fuera de lo que un niño de primaria resuelve de cabeza. Caduca a los 2 minutos y admite 3 intentos.
 //      Pedir «otra operación» tiene tope (5 cada 10 minutos): así no se puede ir cambiando hasta dar con
 //      una fácil. Al acertar se entrega un `gateToken` (5 min, un solo uso).
-//   2. PIN: lo elige una persona adulta AL REGISTRAR la cuenta (POST /api/auth/register → adultPin).
-//      Las cuentas antiguas, creadas antes de ese cambio, pueden no tenerlo: solo ellas lo crean aquí
-//      con el gateToken (vía de migración). Después se entra con el PIN. 5 fallos seguidos bloquean el
-//      PIN 15 minutos (el doble en cada bloqueo sucesivo, hasta 24 h).
+//   2. PIN: la primera vez se crea con el gateToken; después se entra con el PIN. 5 fallos seguidos
+//      bloquean el PIN 15 minutos (el doble en cada bloqueo sucesivo, hasta 24 h).
 //   3. Sesión de adulto: token aleatorio que el cliente envía en la cabecera X-Adult-Token. Vale 10
 //      minutos, solo para ese usuario y esa sesión de navegador. En el servidor se guarda su SHA-256.
 //
 // Retos y tokens viven en memoria (son de vida corta: reiniciar el servidor solo obliga a volver a
 // pasar la puerta). Los fallos del PIN sí se guardan en la BD (user_kv) para que un reinicio no los borre.
 import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
-import { ACCOUNT, DIFFICULTIES, ONLINE_PERMISSIONS } from '../../shared/constants.js';
+import { DIFFICULTIES, ONLINE_PERMISSIONS } from '../../shared/constants.js';
 import { AppError, errors } from '../lib/errors.js';
 import { addDays, gameDay, toIso } from '../lib/dates.js';
 
@@ -27,7 +25,6 @@ export const ADULT_RULES = Object.freeze({
   gateBlockMs: 300_000,
   gateMaxChallenges: 5,        // operaciones nuevas que se pueden pedir en la ventana (gateFailWindowMs)
   gateTokenTtlMs: 300_000,     // tiempo para crear/restablecer el PIN tras pasar la puerta
-  pinLength: ACCOUNT.adultPinLength, // cifras del PIN (solo dígitos, como texto: '0042')
   sessionMs: 600_000,          // duración de la sesión de adulto
   sessionsPerUser: 5,
   pinMaxFails: 5,
@@ -44,7 +41,7 @@ const RESET_KEY = 'adults:reset';
 // Fecha (ms) del último PIN restablecido con el código de recuperación. El niño ve ese código al
 // registrarse: si lo usa para cambiar el PIN, el adulto lo ve en la entrada de la zona (status.pinResetAt).
 const PIN_RESET_AT_KEY = 'adults:pin-reset-at';
-const PIN_REGEX = new RegExp(`^\\d{${ADULT_RULES.pinLength}}$`);
+const PIN_REGEX = /^\d{4}$/;
 const TOKEN_REGEX = /^[A-Za-z0-9_-]{43}$/;
 const HISTORY_DAYS = 14;
 const PERMISSION_TEXTS = {
@@ -58,20 +55,6 @@ const newToken = () => randomBytes(32).toString('base64url');
 const seconds = (ms) => Math.max(1, Math.ceil(ms / 1000));
 const percent = (correct, answers) => (answers > 0 ? Math.round((correct / answers) * 100) : 0);
 const average = (totalMs, answers) => (answers > 0 ? Math.round(totalMs / answers) : 0);
-
-/** ¿Es un PIN de adultos con formato válido? (texto de ADULT_RULES.pinLength dígitos) */
-export const isAdultPin = (pin) => typeof pin === 'string' && PIN_REGEX.test(pin);
-
-/**
- * Valida un PIN de adultos. Lanza 'validation' con details.field = `field` (por defecto 'pin'; el
- * registro usa 'adultPin'). `missing`: mensaje propio si no llega nada (si no, el de formato).
- * @param {unknown} pin @param {{ field?: string, missing?: string }} [opts] @returns {string}
- */
-export function parseAdultPin(pin, { field = 'pin', missing } = {}) {
-  if (missing && (pin === undefined || pin === null || pin === '')) throw errors.validation(missing, { field });
-  if (!isAdultPin(pin)) throw errors.validation(`El PIN debe tener ${ADULT_RULES.pinLength} números.`, { field });
-  return pin;
-}
 
 const adultRequired = (reason) => new AppError('adult_required', 'Esta parte es solo para personas adultas. Hay que escribir el PIN.', 403, { reason });
 
@@ -215,7 +198,10 @@ export default function createAdultsService(ctx) {
 
   // ───────────────────────── PIN ─────────────────────────
 
-  const parsePin = (pin) => parseAdultPin(pin);
+  function parsePin(pin) {
+    if (typeof pin !== 'string' || !PIN_REGEX.test(pin)) throw errors.validation('El PIN debe tener 4 números.', { field: 'pin' });
+    return pin;
+  }
 
   const pinState = (userId) => ({ fails: 0, locks: 0, lockedUntil: 0, ...users().getData(userId, PIN_KEY, {}) });
 
@@ -322,10 +308,7 @@ export default function createAdultsService(ctx) {
 
   // ───────────────────────── entrar ─────────────────────────
 
-  /**
-   * Crea el PIN (hace falta el gateToken) y abre la sesión de adulto. Solo para cuentas ANTIGUAS sin PIN:
-   * las nuevas lo eligen al registrarse, y con PIN ya creado responde 409 pin_exists.
-   */
+  /** Primera vez: crea el PIN (hace falta el gateToken) y abre la sesión de adulto. */
   async function createPin(user, sessionHash, { gateToken, pin }) {
     parsePin(pin);
     const gateHash = requireGateToken(user.id, gateToken);

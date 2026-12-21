@@ -129,7 +129,7 @@ test('CTA-6: un apodo de ADMIN_USERS que aún no existe no se puede registrar de
   for (const username of ['Directora', 'dírectorá', 'JEFE']) {
     const available = await srv.client().get(`/api/auth/available?username=${encodeURIComponent(username)}`);
     assert.deepEqual([available.body.available, available.body.reason], [false, 'taken'], username);
-    const res = await srv.client().post('/api/auth/register', { username, password: TEST_PASSWORD, grade: 3, adultPin: '1234' });
+    const res = await srv.client().post('/api/auth/register', { username, password: TEST_PASSWORD, grade: 3 });
     assert.deepEqual(errorOf(res), [409, 'conflict', undefined], username);
   }
   const player = await srv.registerUser({ username: 'Directoras' });
@@ -170,12 +170,12 @@ test('CTA-7: rutas mal codificadas, recorridos de carpetas y cuerpos gzip rotos 
 test('CTA-8: con el PIN bloqueado, el código de recuperación correcto sí pone un PIN nuevo', async (t) => {
   const srv = await startTestServer();
   t.after(() => srv.close());
-  const { client, recoveryCode } = await srv.registerUser({ adultPin: '4821' });
+  const { client, recoveryCode } = await srv.registerUser();
   const passGate = async () => {
     const challenge = (await client.post('/api/adults/gate')).body;
     return (await client.post('/api/adults/gate/answer', { challengeId: challenge.challengeId, answer: challenge.a * challenge.b })).body.gateToken;
   };
-  assert.equal((await client.post('/api/adults/unlock', { pin: '4821' })).status, 200, 'el PIN se eligió al registrarse');
+  assert.equal((await client.post('/api/adults/pin', { gateToken: await passGate(), pin: '4821' })).status, 200);
   for (let i = 0; i < 4; i++) assert.equal((await client.post('/api/adults/unlock', { pin: '0000' })).status, 400);
   assert.deepEqual(errorOf(await client.post('/api/adults/unlock', { pin: '0000' })), [429, 'rate_limited', 'pin_locked']);
 

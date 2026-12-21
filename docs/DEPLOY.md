@@ -444,7 +444,7 @@ Variantes:
 |---|---|
 | `node tools/reset-password.mjs Apodo "mi clave nueva"` | pone esa contraseña (entre 6 y 64 caracteres) |
 | `node tools/reset-password.mjs Apodo --new-code` | además crea un código de recuperación nuevo y lo muestra |
-| `node tools/reset-password.mjs Apodo --clear-pin` | además quita el PIN de la zona de adultos (si la familia lo ha olvidado y tampoco tiene el código de recuperación). El PIN se elige al crear la cuenta; sin él, la próxima vez que una persona adulta entre en la zona resolverá la operación y elegirá uno nuevo |
+| `node tools/reset-password.mjs Apodo --clear-pin` | además quita el PIN de la zona de adultos (si la familia lo ha olvidado) |
 
 No hace falta apagar el juego. Las sesiones abiertas de esa cuenta se cierran (si tenía el juego
 online abierto, se le corta en menos de un minuto): tendrá que entrar con la contraseña nueva.

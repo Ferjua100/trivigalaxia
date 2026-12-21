@@ -3,8 +3,7 @@
 //   .adultos
 //     ScreenHeader            «Zona de adultos» · reloj de la sesión de adulto · «Salir de la zona de adultos»
 //     ENTRADA (.adultos-entry)  Stage con Lumi (mensaje para los peques) | tarjeta de entrada (adultos/entrada.js):
-//                               PIN (se elige al registrar al jugador) → (bloqueo con cuenta atrás) · PIN olvidado ·
-//                               solo cuentas antiguas sin PIN: puerta parental → crear PIN
+//                               puerta parental → crear PIN · o PIN → (bloqueo con cuenta atrás) · PIN olvidado
 //     DENTRO  (.adultos-in)     navegación de secciones (vertical en escritorio, tira en móvil) | sección:
 //                               Resumen · Juego online · Tiempo de juego · Monedas y contenido · Cuenta · Privacidad · Servidor (admin)
 //
@@ -113,7 +112,7 @@ export default async function view(ctx) {
     adult.set(res);
     lumi?.destroy(); lumi = null;
     ctx.sfx.play('whoosh');
-    if (info.created) toast.success('PIN creado. Ya puedes ajustar el juego.', { id: 'adultos-entrada', icon: 'adultos' });   // cuenta antigua sin PIN; + paso recomendado (abajo)
+    if (info.created) toast.success('PIN creado. Ya puedes ajustar el juego.', { id: 'adultos-entrada', icon: 'adultos' });   // + paso recomendado (abajo)
     zone = buildZone();
     main.replaceChildren(zone.el);
     clock.hidden = false;
@@ -125,8 +124,7 @@ export default async function view(ctx) {
   }
 
   // El código de recuperación se enseña al niño al registrarse y con él se puede cambiar el PIN (docs/API.md §17.1):
-  // nada más crear el PIN por la puerta (cuentas antiguas) o tras restablecerlo con ese código se recomienda crear uno nuevo
-  // que guarde el adulto. Las cuentas nuevas eligen el PIN al registrarse y entran directamente con él (sin este diálogo).
+  // nada más crear el PIN (o tras restablecerlo con ese código) se recomienda crear uno nuevo que guarde el adulto.
   async function recommendNewCode(info) {
     const ok = await confirmDialog({
       title: 'Paso recomendado: un código de recuperación nuevo', icon: icon('candado', { size: 64 }), size: 'md',

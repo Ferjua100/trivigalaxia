@@ -92,7 +92,7 @@ export default async function privacidad(ctx) {
       p(b('Con nadie.'), ' Los datos se quedan en el servidor de quien aloja esta instalación del juego. No se venden, no se ceden y no se envían a otras empresas.')),
 
     bloque('adultos', 'Ver, descargar o borrar los datos',
-      p('Todo se hace desde ', b('Ajustes › Zona de adultos'), ', protegida con un PIN que elige una persona adulta al crear el jugador:'),
+      p('Todo se hace desde ', b('Ajustes › Zona de adultos'), ' (protegida con una pregunta para adultos y un PIN):'),
       lista(
         [b('Descargar todos los datos'), ' de la cuenta en un archivo. Nunca incluye contraseñas, PIN ni códigos.'],
         [b('Borrar la cuenta para siempre'), ': se pide la contraseña y se elimina el perfil, el progreso, los amigos, los paquetes propios y las estadísticas. El apodo queda libre, y en las partidas antiguas de otros jugadores aparece como «Jugador eliminado».'],
@@ -103,7 +103,7 @@ export default async function privacidad(ctx) {
         Button({ label: 'Ayuda para familias', icon: 'ayuda', variant: 'secondary', onClick: () => ctx.navigate('/ayuda', { query: { seccion: 'familias' } }) }))),
 
     bloque('corazon', 'Niños y niñas',
-      p('TriviGalaxia está pensado para primaria (6 a 12 años). Por eso no pide datos personales y no deja escribir mensajes libres. Para crear un jugador hace falta ', b('una persona adulta'), ': elige el PIN de la Zona de adultos sin que el niño o la niña lo vea. Recomendamos también que guarde el código de recuperación y revise la Zona de adultos.')),
+      p('TriviGalaxia está pensado para primaria (6 a 12 años). Por eso no pide datos personales y no deja escribir mensajes libres. Aun así, recomendamos que ', b('una persona adulta acompañe la creación del jugador'), ', guarde el código de recuperación y revise la Zona de adultos.')),
   ];
 
   const cabecera = ScreenHeader({ title: 'Privacidad', icon: 'escudo', subtitle: 'Explicada en claro, para familias y profesorado.', back: volver });

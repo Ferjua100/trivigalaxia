@@ -6,7 +6,7 @@
 // Los números salen de shared/constants.js para que la ayuda no se quede vieja si cambian las reglas.
 
 import { h, useCss, fx, animate } from '../core/dom.js';
-import { SOLO_MODES, ONLINE_MODES, ADVENTURE, POWERUPS, POWERUP_LIMITS, ECONOMY, SCORING, ROOM, QUICK_PHRASES, DAILY_LOGIN_REWARDS, ACCOUNT } from '/shared/constants.js';
+import { SOLO_MODES, ONLINE_MODES, ADVENTURE, POWERUPS, POWERUP_LIMITS, ECONOMY, SCORING, ROOM, QUICK_PHRASES, DAILY_LOGIN_REWARDS } from '/shared/constants.js';
 import { ScreenHeader, Panel, Button, Chip, DifficultyChip } from '../ui/index.js';
 import { icon, coinEl, gemEl, chestEl, lumiEl } from '../art/index.js';
 
@@ -133,7 +133,7 @@ export default async function ayuda(ctx) {
       p(b('TriviGalaxia es un trivial educativo para primaria'), ' (6-12 años): preguntas por planetas temáticos (matemáticas, lengua, ciencias, inglés, geografía…) con tres niveles de dificultad ligados al curso. Sin correo electrónico, sin datos personales, sin publicidad y sin compras con dinero real.'),
       h('div.ayuda-adult',
         h('article.ayuda-adult__card', h('h3', icon('adultos', { size: 30 }), 'Control parental'),
-          p('Está en ', b('Ajustes › Zona de adultos'), ' y se entra con un ', b(`PIN de ${ACCOUNT.adultPinLength} dígitos`), ' que elige una persona adulta al crear el jugador, sin que el niño o la niña lo vea. Si se olvida, se puede poner otro con el código de recuperación. Desde allí se puede:'),
+          p('Está en ', b('Ajustes › Zona de adultos'), '. La primera vez se entra resolviendo una multiplicación y se crea un ', b('PIN de 4 dígitos'), '. Desde allí se puede:'),
           puntos(
             ['Elegir el juego online: todo permitido, ', b('solo salas con código'), ' o desactivado.'],
             ['Poner un ', b('aviso de descanso'), ' (cada 15 a 120 minutos) o quitarlo.'],

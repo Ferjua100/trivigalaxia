@@ -16,9 +16,8 @@ async function passGate(client) {
   return res.body.gateToken;
 }
 
-/** Entra en la zona de adultos con el PIN elegido al registrarse. */
-async function unlock(client, pin) {
-  const res = await client.post('/api/adults/unlock', { pin });
+async function createPin(client, pin) {
+  const res = await client.post('/api/adults/pin', { gateToken: await passGate(client), pin });
   assert.equal(res.status, 200, res.text);
   return adultHeaders(res.body.adultToken);
 }
@@ -55,8 +54,8 @@ const dumpDatabase = (db) => JSON.stringify(db.prepare("SELECT name FROM sqlite_
 test('PRIV-1: el nombre de los invitados del modo clase solo vive en el informe y se va con él y con la cuenta del profesor', async (t) => {
   const srv = await startOnlineServer({ timings: { secondMs: 150 } });
   t.after(() => srv.close());
-  const teacher = await srv.player({ username: 'ProfeDatos', adultPin: '4321' });
-  const adult = await unlock(teacher.client, '4321');
+  const teacher = await srv.player({ username: 'ProfeDatos' });
+  const adult = await createPin(teacher.client, '4321');
 
   // Clase 1: dos invitados con nombre y apellido y una alumna con cuenta.
   const code = await classRoom(teacher, { questionCount: 5, seconds: 10, title: 'Clase de 4B Colegio Sol' });
@@ -116,8 +115,8 @@ test('PRIV-1: el aviso de nombre repetido no pide el apellido', async (t) => {
 test('PRIV-2: restablecer el PIN con el código de recuperación queda a la vista del adulto (status.pinResetAt)', async (t) => {
   const srv = await startOnlineServer();
   t.after(() => srv.close());
-  const kid = await srv.player({ adultPin: '4321' });
-  const adult = await unlock(kid.client, '4321');
+  const kid = await srv.player();
+  const adult = await createPin(kid.client, '4321');
   const before = (await kid.client.get('/api/adults/status')).body;
   assert.equal(before.pinResetAt, null);
   assert.equal((await kid.client.get('/api/adults/overview', adult)).body.session.pinResetAt, null);

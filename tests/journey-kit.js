@@ -17,8 +17,6 @@ export const PUBLIC_PROFILE_KEYS = ['equipped', 'id', 'league', 'level', 'trophi
 
 const keysOf = (object) => Object.keys(object).sort();
 const WS_TIMEOUT = 20_000;
-/** PIN de la zona de adultos de las cuentas del viaje (se elige al registrarse). */
-export const JOURNEY_ADULT_PIN = '0042';
 
 /**
  * Tiempos del juego online para los tests del viaje (se suman a FAST_TIMINGS de tests/rt-kit.js).
@@ -104,10 +102,8 @@ export function createJourney(env) {
     const password = 'secreto-123';
     const availability = expectOk(await client.get(`/api/auth/available?username=${encodeURIComponent(username)}`));
     assert.equal(availability.available, true);
-    const adultPin = JOURNEY_ADULT_PIN;   // lo elige la persona adulta al registrar (SPEC §10)
-    const body = keep('register', expectOk(await client.post('/api/auth/register', { username, password, grade, avatar, adultPin }), 'el registro'));
+    const body = keep('register', expectOk(await client.post('/api/auth/register', { username, password, grade, avatar }), 'el registro'));
     assert.equal(body.user.username, username);
-    assert.equal(body.user.permissions.hasAdultPin, true);
     assert.equal(body.user.equipped.avatar, avatar);
     assert.match(body.recoveryCode, /^[A-ZÑ]+-[A-ZÑ]+-\d{4}$/);
     assert.equal(body.newDay.streak, 1);
@@ -115,7 +111,7 @@ export function createJourney(env) {
     const taken = expectOk(await client.get(`/api/auth/available?username=${encodeURIComponent(username.toUpperCase())}`));
     assert.deepEqual([taken.available, taken.reason], [false, 'taken']);
     log(`registrado ${username}`);
-    return { client, username, password, adultPin, id: body.user.id, recoveryCode: body.recoveryCode, grade, ws: null };
+    return { client, username, password, id: body.user.id, recoveryCode: body.recoveryCode, grade, ws: null };
   }
 
   async function me(player) {
@@ -742,17 +738,14 @@ export function createJourney(env) {
 
   async function adults(player) {
     const status = keep('adults:status', expectOk(await player.client.get('/api/adults/status')));
-    assert.deepEqual([status.hasPin, status.unlocked], [true, false], 'el PIN se eligió al registrarse');
+    assert.deepEqual([status.hasPin, status.unlocked], [false, false]);
     expectError(await player.client.get('/api/adults/overview'), 403, 'adult_required');
-    // La puerta parental sigue existiendo (PIN olvidado y cuentas antiguas sin PIN), pero con PIN no crea otro.
     const gate = keep('adults:gate', expectOk(await player.client.post('/api/adults/gate')));
     assert.equal(gate.answer, undefined, 'el resultado de la puerta no viaja');
     const wrong = expectError(await player.client.post('/api/adults/gate/answer', { challengeId: gate.challengeId, answer: gate.a * gate.b + 1 }), 400, 'validation');
     assert.equal(wrong.details.reason, 'wrong_answer');
     const passed = keep('adults:gate:answer', expectOk(await player.client.post('/api/adults/gate/answer', { challengeId: gate.challengeId, answer: gate.a * gate.b })));
-    assert.equal(passed.hasPin, true);
-    assert.equal(expectError(await player.client.post('/api/adults/pin', { gateToken: passed.gateToken, pin: '9999' }), 409, 'conflict').details.reason, 'pin_exists');
-    const pin = keep('adults:unlock', expectOk(await player.client.post('/api/adults/unlock', { pin: player.adultPin })));
+    const pin = keep('adults:pin', expectOk(await player.client.post('/api/adults/pin', { gateToken: passed.gateToken, pin: '0042' })));
     const headers = { 'x-adult-token': pin.adultToken };
     assert.equal((await me(player)).user.permissions.hasAdultPin, true);
 

@@ -3,10 +3,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gameDay, gameWeek } from '../../server/lib/dates.js';
-import { startTestServer, TEST_ADULT_PIN, TEST_PASSWORD } from '../helpers.js';
+import { startTestServer, TEST_PASSWORD } from '../helpers.js';
 
 const MINUTE = 60_000;
-const PIN = TEST_ADULT_PIN;   // registerUser() crea las cuentas con este PIN de adultos
+const PIN = '4821';
 
 async function start(t, opts) {
   const srv = await startTestServer(opts);
@@ -27,7 +27,13 @@ async function passGate(client) {
   return res.body.gateToken;
 }
 
-/** Entra con el PIN (el elegido al registrarse) y devuelve las cabeceras con la sesión de adulto. */
+/** Crea el PIN (primera vez) y devuelve las cabeceras con la sesión de adulto. */
+async function createPin(client, pin = PIN) {
+  const res = await client.post('/api/adults/pin', { gateToken: await passGate(client), pin });
+  assert.equal(res.status, 200, res.text);
+  return adultHeaders(res.body.adultToken);
+}
+
 async function unlock(client, pin = PIN) {
   const res = await client.post('/api/adults/unlock', { pin });
   assert.equal(res.status, 200, res.text);
@@ -88,11 +94,10 @@ test('puerta parental: multiplicación de tres cifras por dos, intentos limitado
   srv.advanceTime(2 * MINUTE + 1000);
   assert.deepEqual(errorOf(await answer(second.a * second.b, second.challengeId)), [409, 'conflict', 'gate_expired']);
 
-  // Acertar (también como texto, tal como sale de un <input>) entrega el gateToken. hasPin: la cuenta
-  // eligió su PIN al registrarse, así que aquí la puerta solo serviría para restablecerlo.
+  // Acertar (también como texto, tal como sale de un <input>) entrega el gateToken.
   const third = (await client.post('/api/adults/gate')).body;
   const ok = await answer(String(third.a * third.b), third.challengeId);
-  assert.deepEqual([ok.status, ok.body.ok, ok.body.hasPin, ok.body.expiresInSeconds], [200, true, true, 300]);
+  assert.deepEqual([ok.status, ok.body.ok, ok.body.hasPin, ok.body.expiresInSeconds], [200, true, false, 300]);
   assert.match(ok.body.gateToken, /^[A-Za-z0-9_-]{43}$/);
   assert.deepEqual(errorOf(await answer(third.a * third.b, third.challengeId)), [409, 'conflict', 'gate_expired'], 'un reto resuelto no se reutiliza');
 });
@@ -116,52 +121,9 @@ test('puerta parental: demasiados fallos seguidos la bloquean 5 minutos', async 
 
 // ───────────────────────── PIN ─────────────────────────
 
-test('PIN en el registro: la cuenta nace con el PIN que elige la persona adulta y con él se entra', async (t) => {
+test('PIN: se crea tras la puerta, abre la sesión de adulto y después se entra con él', async (t) => {
   const srv = await start(t);
-  const c = srv.client();
-  const res = await c.post('/api/auth/register', { username: 'ConPin', password: TEST_PASSWORD, grade: 2, avatar: 'lumi', adultPin: '0042' });
-  assert.equal(res.status, 200, res.text);
-  assert.equal(res.body.user.permissions.hasAdultPin, true);
-  assert.deepEqual((await c.get('/api/adults/status')).body, { hasPin: true, pinLockedUntil: null, pinResetAt: null, unlocked: false, expiresAt: null, expiresInSeconds: 0 });
-
-  // Mismo hash y columna que el PIN creado por la puerta: scrypt, nunca en claro.
-  const stored = srv.db.prepare('SELECT adult_pin_hash AS hash FROM users WHERE id = ?').get(res.body.user.id).hash;
-  assert.match(stored, /^scrypt\$/);
-  assert.equal(stored.includes('0042'), false);
-
-  const wrong = await c.post('/api/adults/unlock', { pin: '4200' });
-  assert.deepEqual([...errorOf(wrong), wrong.body.error.details.attemptsLeft], [400, 'validation', 'wrong_pin', 4]);
-  const adult = await unlock(c, '0042');
-  assert.equal((await c.get('/api/adults/overview', adult)).status, 200);
-
-  // Con PIN ya elegido, la puerta no deja crear otro (ni siquiera con un gateToken válido).
-  assert.deepEqual(errorOf(await c.post('/api/adults/pin', { gateToken: await passGate(c), pin: '9999' })), [409, 'conflict', 'pin_exists']);
-  assert.equal((await c.post('/api/adults/unlock', { pin: '9999' })).status, 400, 'el PIN sigue siendo el del registro');
-  assert.equal((await c.post('/api/adults/unlock', { pin: '0042' })).status, 200);
-});
-
-test('PIN en el registro: es obligatorio y con formato de PIN (details.field = adultPin)', async (t) => {
-  const srv = await start(t);
-  const body = { username: 'SinPin', password: TEST_PASSWORD, grade: 3, avatar: 'lumi' };
-  for (const adultPin of [undefined, null, '']) {
-    const res = await srv.client().post('/api/auth/register', { ...body, adultPin });
-    assert.deepEqual([res.status, res.body.error.code, res.body.error.details.field], [400, 'validation', 'adultPin'], `adultPin = ${JSON.stringify(adultPin)}`);
-    assert.match(res.body.error.message, /PIN/);
-  }
-  for (const adultPin of ['123', '12345', 'abcd', '12 4', ' 1234', 1234, ['1234'], '١٢٣٤']) {
-    const res = await srv.client().post('/api/auth/register', { ...body, adultPin });
-    assert.deepEqual([res.status, res.body.error.code, res.body.error.details.field], [400, 'validation', 'adultPin'], `adultPin = ${JSON.stringify(adultPin)}`);
-    assert.equal(res.body.error.message, 'El PIN debe tener 4 números.');
-    assert.equal(res.headers.getSetCookie().some((line) => line.startsWith('tg_session=')), false, 'sin sesión si falla');
-  }
-  assert.equal(srv.services.users.count(), 0, 'no se ha creado ninguna cuenta');
-  const ok = await srv.client().post('/api/auth/register', { ...body, adultPin: '0000' });
-  assert.equal(ok.status, 200, 'los ceros de delante cuentan');
-});
-
-test('PIN de cuentas antiguas (sin PIN): se crea tras la puerta, abre la sesión de adulto y después se entra con él', async (t) => {
-  const srv = await start(t);
-  const { client, id } = await srv.registerUser({ legacy: true });
+  const { client, id } = await srv.registerUser();
   assert.deepEqual((await client.get('/api/adults/status')).body, { hasPin: false, pinLockedUntil: null, pinResetAt: null, unlocked: false, expiresAt: null, expiresInSeconds: 0 });
   assert.deepEqual(errorOf(await client.post('/api/adults/unlock', { pin: PIN })), [409, 'conflict', 'no_pin']);
 
@@ -174,7 +136,7 @@ test('PIN de cuentas antiguas (sin PIN): se crea tras la puerta, abre la sesión
     const res = await client.post('/api/adults/pin', { gateToken, pin });
     assert.deepEqual([res.status, res.body.error.code, res.body.error.details.field], [400, 'validation', 'pin']);
   }
-  const other = await srv.registerUser({ legacy: true });
+  const other = await srv.registerUser();
   assert.deepEqual(errorOf(await other.client.post('/api/adults/pin', { gateToken, pin: PIN })), [403, 'forbidden', 'gate_required'], 'el gateToken es de quien resolvió la puerta');
 
   const created = await client.post('/api/adults/pin', { gateToken, pin: PIN });
@@ -204,7 +166,7 @@ test('PIN de cuentas antiguas (sin PIN): se crea tras la puerta, abre la sesión
 test('PIN: 5 fallos lo bloquean 15 minutos; el bloqueo se alarga si se repite', async (t) => {
   const srv = await start(t);
   const { client } = await srv.registerUser();
-  await unlock(client);
+  await createPin(client);
   const tryPin = (pin) => client.post('/api/adults/unlock', { pin });
 
   for (const left of [4, 3]) {
@@ -242,7 +204,7 @@ test('PIN: 5 fallos lo bloquean 15 minutos; el bloqueo se alarga si se repite', 
 test('PIN: varios intentos a la vez no se saltan el límite', async (t) => {
   const srv = await start(t);
   const { client } = await srv.registerUser();
-  await unlock(client);
+  await createPin(client);
   const guesses = Array.from({ length: 20 }, (_, i) => String(1000 + i));
   const results = await Promise.all(guesses.map((pin) => client.post('/api/adults/unlock', { pin })));
   assert.equal(results.filter((res) => res.body.error?.details?.reason === 'wrong_pin').length, 4);
@@ -252,7 +214,7 @@ test('PIN: varios intentos a la vez no se saltan el límite', async (t) => {
 test('PIN olvidado: se restablece con la puerta y el código de recuperación', async (t) => {
   const srv = await start(t);
   const { client, recoveryCode } = await srv.registerUser();
-  const first = await unlock(client);
+  const first = await createPin(client);
   const reset = async (body) => client.post('/api/adults/pin/reset', { gateToken: await passGate(client), ...body });
 
   assert.deepEqual(errorOf(await client.post('/api/adults/pin/reset', { gateToken: 'nada', recoveryCode, pin: '7777' })), [403, 'forbidden', 'gate_required']);
@@ -280,9 +242,9 @@ test('PIN olvidado: se restablece con la puerta y el código de recuperación', 
 test('los endpoints sensibles exigen el token de adulto: ausente, inventado, de otro, de otra sesión o caducado', async (t) => {
   const srv = await start(t);
   const ana = await srv.registerUser();
-  const luis = await srv.registerUser({ adultPin: '5555' });
-  const anaAdult = await unlock(ana.client);
-  const luisAdult = await unlock(luis.client, '5555');
+  const luis = await srv.registerUser();
+  const anaAdult = await createPin(ana.client);
+  const luisAdult = await createPin(luis.client, '5555');
   const anaOtherDevice = await srv.login(ana.username);
 
   for (const endpoint of SENSITIVE) {
@@ -321,7 +283,7 @@ test('los endpoints sensibles exigen el token de adulto: ausente, inventado, de 
 test('permiso de juego online y aviso de descanso', async (t) => {
   const srv = await start(t);
   const { client, id, username } = await srv.registerUser();
-  const adult = await unlock(client);
+  const adult = await createPin(client);
 
   const overview = (await client.get('/api/adults/overview', adult)).body;
   assert.deepEqual(overview.account.username, username);
@@ -347,7 +309,7 @@ test('permiso de juego online y aviso de descanso', async (t) => {
 test('cambiar el PIN desde dentro', async (t) => {
   const srv = await start(t);
   const { client } = await srv.registerUser();
-  const adult = await unlock(client);
+  const adult = await createPin(client);
   assert.deepEqual(errorOf(await client.post('/api/adults/pin/change', { pin: 'abcd' }, adult)).slice(0, 2), [400, 'validation']);
   assert.deepEqual((await client.post('/api/adults/pin/change', { pin: '2468' }, adult)).body, { ok: true });
   assert.equal((await client.post('/api/adults/unlock', { pin: PIN })).status, 400);
@@ -357,7 +319,7 @@ test('cambiar el PIN desde dentro', async (t) => {
 test('nuevo código de recuperación: se enseña una vez y el anterior deja de valer', async (t) => {
   const srv = await start(t);
   const { client, username, recoveryCode } = await srv.registerUser();
-  const adult = await unlock(client);
+  const adult = await createPin(client);
   const res = await client.post('/api/adults/recovery-code', {}, adult);
   assert.equal(res.status, 200);
   assert.match(res.body.recoveryCode, /^[A-Z]+-[A-Z]+-\d{4}$/);
@@ -373,7 +335,7 @@ test('cambiar la contraseña sin saber la anterior; las demás sesiones se cierr
   const srv = await start(t);
   const { client, username } = await srv.registerUser();
   const otherDevice = await srv.login(username);
-  const adult = await unlock(client);
+  const adult = await createPin(client);
 
   for (const newPassword of ['corta', undefined, 12345678, 'x'.repeat(65)]) {
     const res = await client.post('/api/adults/password', { newPassword }, adult);
@@ -390,7 +352,7 @@ test('cambiar la contraseña sin saber la anterior; las demás sesiones se cierr
 test('resumen de aprendizaje con lo que ha jugado', async (t) => {
   const srv = await start(t);
   const { client, id, username } = await srv.registerUser({ grade: 5 });
-  const adult = await unlock(client);
+  const adult = await createPin(client);
   const { activity } = srv.services;
   const answer = (questionId, packId, difficulty, correct, ms) => activity.recordAnswer({ userId: id, questionId, packId, difficulty, correct, ms, streak: 0, mode: 'classic', online: false });
   for (let n = 1; n <= 12; n++) answer(`alfa-1-0${String(n).padStart(2, '0')}`, 'alfa', 1, n <= 9, 2000);
@@ -472,7 +434,7 @@ test('exportar: todos los datos del usuario en JSON, sin secretos', async (t) =>
   const srv = await start(t);
   const user = await srv.registerUser();
   const friend = await srv.registerUser();
-  const adult = await unlock(user.client);
+  const adult = await createPin(user.client);
   const { pack } = fillEveryTable(srv, user, friend);
 
   const res = await user.client.get('/api/adults/export', adult);
@@ -508,8 +470,8 @@ test('borrar la cuenta: pide la contraseña y lo borra todo, tabla por tabla', a
   const srv = await start(t);
   const user = await srv.registerUser();
   const friend = await srv.registerUser();
-  const adult = await unlock(user.client);
-  const friendAdult = await unlock(friend.client);
+  const adult = await createPin(user.client);
+  const friendAdult = await createPin(friend.client);
   const ids = fillEveryTable(srv, user, friend);
   const friendIds = fillEveryTable(srv, friend, await srv.registerUser());
   const ws = await srv.connectWs({ client: user.client });

@@ -159,7 +159,7 @@ test('errores de la API: formato de la SPEC §7 y nunca trazas', async (t) => {
   srv.services.users.toMe = () => { throw new Error('detalle interno secreto en /home/user'); };
   const { client } = await srv.registerUser().catch(() => ({ client: null }));
   assert.equal(client, null, 'el registro falla porque toMe revienta');
-  const boom = await c.post('/api/auth/register', { username: 'Boom123', password: 'secreto123', grade: 3, adultPin: '1234' });
+  const boom = await c.post('/api/auth/register', { username: 'Boom123', password: 'secreto123', grade: 3 });
   assert.equal(boom.status, 500);
   assert.deepEqual(boom.body, { error: { code: 'internal', message: 'Algo ha fallado en la nave. Inténtalo de nuevo.' } });
   assert.doesNotMatch(boom.text, /secreto|home|stack|at /);

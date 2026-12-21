@@ -4,12 +4,9 @@
 //   2 Contraseña  ver/ocultar y pistas que se van marcando
 //   3 Curso       1.º a 6.º (ajusta la dificultad de las preguntas)
 //   4 Avatar      los que el catálogo da de inicio (obtain: free) + ficha de jugador de muestra
-//   5 Adulto      «Para la persona adulta»: elige el PIN de la zona de adultos (dos casillas, sin que el niño lo vea).
-//                 Obligatorio: las cuentas no tienen email y la puerta aritmética no distingue a un adulto de un niño
-//                 mayor, así que el PIN se crea aquí, con la persona adulta delante (docs/SPEC.md §10, decisión del dueño)
-//   → POST /api/auth/register (con adultPin) → el código de recuperación se enseña en #/codigo-secreto (paso 6, registro-codigo.js)
+//   → POST /api/auth/register → el código de recuperación se enseña en #/codigo-secreto (paso 5, registro-codigo.js)
 //
-// El borrador (apodo, curso, avatar y paso; NUNCA la contraseña ni el PIN) vive en sessionStorage para sobrevivir a una recarga.
+// El borrador (apodo, curso, avatar y paso; NUNCA la contraseña) vive en sessionStorage para sobrevivir a una recarga.
 // Respeta `?volver=` y todos los errores del servidor campo a campo (vuelve al paso del dato que falla).
 
 import { h, useCss, fx, animate, pick, fmtOrdinal } from '../core/dom.js';
@@ -18,25 +15,22 @@ import { AVATARS, findItem, DEFAULT_EQUIPPED } from '/shared/catalog.js';
 import { Button, LinkButton, TextField, Chip, DifficultyChip, toast } from '../ui/index.js';
 import { glyph, artIcon } from '../ui/glyphs.js';
 import { avatarEl, icon } from '../art/index.js';
-import { AuthScene, StepBar, REGISTRO_PASOS, cooldown, retrySeconds, safeReturnPath, pendingCode, rememberNewDay } from './registro/escena.js';
+import { AuthScene, StepBar, cooldown, retrySeconds, safeReturnPath, pendingCode, rememberNewDay } from './registro/escena.js';
 
 const DRAFT_KEY = 'tg:registro:borrador';
-const PASOS = REGISTRO_PASOS;
-const PIN_CIFRAS = ACCOUNT.adultPinLength;
+const PASOS = ['Apodo', 'Contraseña', 'Curso', 'Avatar', 'Código'];
 const EDADES = { 1: '6-7 años', 2: '7-8 años', 3: '8-9 años', 4: '9-10 años', 5: '10-11 años', 6: '11-12 años' };
 const FRASES = [
   ['¡Vamos a crear tu jugador! Lo primero: un apodo de explorador.', 'wave'],
   ['Ahora, una contraseña secreta. ¡Que no la adivine nadie!', 'think'],
   ['¿En qué curso estás? Así te pongo preguntas a tu medida.', 'happy'],
   ['¡Elige tu personaje! Más adelante podrás conseguir muchos más.', 'cheer'],
-  ['¡Ya casi está! Llama a una persona adulta y date la vuelta mientras escribe el PIN: ¡sin mirar!', 'wave'],
 ];
 const TITULOS = [
   ['Elige tu apodo', 'Así te verán los demás jugadores.'],
   ['Crea tu contraseña', 'La necesitarás cada vez que entres.'],
   ['¿En qué curso estás?', 'Sirve para ajustar la dificultad de las preguntas. Podrás cambiarlo en Ajustes.'],
   ['Elige tu avatar', 'Es tu personaje en el juego.'],
-  ['Para la persona adulta', `Elige un PIN de ${PIN_CIFRAS} cifras para la zona de adultos.`],
 ];
 
 /* ---------- ideas de apodos (se generan aquí, sin servidor) ---------- */
@@ -100,7 +94,6 @@ export default async function registro(ctx) {
     step: 0,
     username: typeof draft.username === 'string' ? draft.username.slice(0, ACCOUNT.usernameMax) : '',
     password: '',
-    adultPin: '',
     grade: GRADES.includes(draft.grade) ? draft.grade : null,
     avatar: gratis.some((a) => a.id === draft.avatar) ? draft.avatar : null,
   };
@@ -272,64 +265,9 @@ export default async function registro(ctx) {
   const pasoAvatar = h('div.registro-step', avatares.el, h('div.registro-card', { aria: { label: 'Así será tu ficha de jugador' } }, fichaAvatar, h('span.registro-card__text', fichaNombre, fichaMeta)));
 
   /* ================================================================ */
-  /* Paso 5 · para la persona adulta: PIN de la zona de adultos        */
-  /* ================================================================ */
-  // Dos casillas (PIN y repetir), teclado numérico, ver/ocultar y comprobación en vivo. El PIN nunca va al borrador.
-  const soloCifras = (t) => t.replace(/\D/g, '').slice(0, PIN_CIFRAS);
-  const campoPin = (o) => {
-    const f = TextField({
-      type: 'password', inputmode: 'numeric', autocomplete: 'one-time-code', icon: 'candado',   // sin maxlength: soloCifras recorta DESPUÉS de quitar lo que no es cifra (así pegar «07 39» da 0739)
-      revealLabel: 'PIN', transform: soloCifras, class: 'registro-pinfield', ...o,
-    });
-    f.input.setAttribute('pattern', '[0-9]*');                    // teclado de números también en iOS
-    // que los gestores de contraseñas no lo guarden como la contraseña del apodo (el niño podría verlo allí)
-    f.input.setAttribute('data-lpignore', 'true'); f.input.setAttribute('data-1p-ignore', ''); f.input.setAttribute('data-bwignore', '');
-    return f;
-  };
-  const fPin = campoPin({
-    label: `PIN de ${PIN_CIFRAS} cifras`, name: 'adult-pin', placeholder: '•'.repeat(PIN_CIFRAS),
-    hint: 'Solo números. Evita 1234 o fechas.',
-    onInput: (v) => { state.adultPin = v; pintarPin(); },
-    onEnter: () => (fPin2.value ? siguiente.press() : fPin2.focus()),
-  });
-  const fPin2 = campoPin({
-    label: 'Repite el PIN', name: 'adult-pin-repeat', placeholder: '•'.repeat(PIN_CIFRAS),
-    hint: 'Escríbelo otra vez, igual.',
-    onInput: () => pintarPin(),
-    onEnter: () => siguiente.press(),
-  });
-  const chkCifras = marca('', glyph('check'), `Tiene ${PIN_CIFRAS} cifras`);
-  const chkIguales = marca('', glyph('check'), 'Los dos PIN coinciden');
-  function pintarPin() {
-    const a = fPin.value, b = fPin2.value;
-    const completo = a.length === PIN_CIFRAS;
-    const iguales = completo && b === a;
-    if (completo && !chkCifras.classList.contains('is-ok')) ctx.sfx.play('pop');
-    if (iguales && !chkIguales.classList.contains('is-ok')) ctx.sfx.play('pop');
-    chkCifras.classList.toggle('is-ok', completo);
-    chkIguales.classList.toggle('is-ok', iguales);
-    // la segunda casilla avisa en cuanto tiene todas las cifras y no coincide (sin sonido: el error «fuerte» llega al pulsar)
-    if (b.length === PIN_CIFRAS && completo && !iguales) {
-      fPin2.classList.remove('is-ok'); fPin2.classList.add('is-error'); fPin2.input.setAttribute('aria-invalid', 'true');
-      fPin2.querySelector('.field__hint').textContent = 'No coincide con el primero. Revísalo.';
-    } else if (iguales) fPin2.setOk('¡Coinciden!');
-    else if (fPin2.classList.contains('is-ok') || fPin2.classList.contains('is-error')) fPin2.clearState();
-    if (completo && !fPin.classList.contains('is-error')) fPin.setOk('PIN listo.'); else if (!completo && fPin.classList.contains('is-ok')) fPin.clearState();
-  }
-  const pasoAdulto = h('div.registro-step.registro-adult',
-    h('div.registro-adult__intro',
-      icon('adultos', { size: 44 }),
-      h('div.registro-adult__text',
-        h('p', h('b', 'Este paso es para una persona adulta'), ' (familia o docente).'),
-        h('p', 'El PIN protege la ', h('b', 'zona de adultos'), ': permisos de juego online, avisos de descanso y datos de la cuenta. Elígelo ',
-          h('b', 'sin que el niño o la niña lo vea'), ' y guárdalo bien. Si se olvida, se cambia con el código de recuperación del paso siguiente.'))),
-    h('div.registro-adult__fields', fPin, fPin2),
-    h('ul.registro-checks.registro-checks--row', { aria: { label: 'Comprobaciones del PIN' } }, chkCifras, chkIguales));
-
-  /* ================================================================ */
   /* Navegación entre pasos                                            */
   /* ================================================================ */
-  const pasos = [pasoApodo, pasoPass, pasoCurso, pasoAvatar, pasoAdulto];
+  const pasos = [pasoApodo, pasoPass, pasoCurso, pasoAvatar];
   const barra = StepBar({ steps: PASOS, current: 0, label: 'Pasos para crear tu jugador' });
   const aviso = h('div.registro-alert', { role: 'alert', hidden: true });
   const espera = h('div.registro-alert.registro-alert--wait', { role: 'status', hidden: true });
@@ -355,8 +293,7 @@ export default async function registro(ctx) {
   }
 
   function enfocar(step) {
-    if (step === 0) { if (punteroFino) fUser.focus(); } else if (step === 1) { if (punteroFino) fPass.focus(); } else if (step === 2) cursos.focus(); else if (step === 3) avatares.focus();
-    else if (punteroFino) (fPin.value.length === PIN_CIFRAS ? fPin2 : fPin).focus();
+    if (step === 0) { if (punteroFino) fUser.focus(); } else if (step === 1) { if (punteroFino) fPass.focus(); } else if (step === 2) cursos.focus(); else avatares.focus();
   }
 
   async function ir(step, { animar = true, error } = {}) {
@@ -371,7 +308,6 @@ export default async function registro(ctx) {
     siguiente.setLabel(step === pasos.length - 1 ? '¡Crear mi jugador!' : 'Siguiente');
     if (step === 1) pintarChecks();
     if (step === 3) pintarFicha();
-    if (step === 4) pintarPin();
     const viejo = pasos[prev], nuevo = pasos[step];
     if (viejo !== nuevo || !nuevo.isConnected) {
       const dir = step >= prev ? 1 : -1;
@@ -408,38 +344,18 @@ export default async function registro(ctx) {
       if (!state.grade) { ctx.sfx.play('error'); fx.wiggle(cursos.el); mostrarAviso('Toca tu curso para seguir.'); cursos.focus(); return; }
       return ir(3);
     }
-    if (step === 3) {
-      if (!state.avatar) { ctx.sfx.play('error'); fx.wiggle(avatares.el); mostrarAviso('Elige un personaje para seguir.'); avatares.focus(); return; }
-      return ir(4);
-    }
-    if (!comprobarPin()) return;
+    if (!state.avatar) { ctx.sfx.play('error'); fx.wiggle(avatares.el); mostrarAviso('Elige un personaje para seguir.'); avatares.focus(); return; }
     return crear();
-  }
-
-  /** Paso 5: no se puede crear el jugador sin un PIN de N cifras escrito dos veces igual. */
-  function comprobarPin() {
-    const a = state.adultPin = fPin.value, b = fPin2.value;
-    if (a.length !== PIN_CIFRAS) {
-      fPin.setError(a ? `Falta${PIN_CIFRAS - a.length === 1 ? '' : 'n'} ${PIN_CIFRAS - a.length} ${PIN_CIFRAS - a.length === 1 ? 'cifra' : 'cifras'}: el PIN tiene ${PIN_CIFRAS}.` : `Escribe un PIN de ${PIN_CIFRAS} cifras.`);
-      fPin.focus(); escena.say('¡Hace falta el PIN de la persona adulta para terminar!', 'think', 2200); return false;
-    }
-    if (b !== a) {
-      fPin2.value = ''; pintarPin();
-      fPin2.setError(b ? 'Los dos PIN no coinciden. Escríbelo otra vez.' : 'Repite el PIN para comprobarlo.');
-      fPin2.focus(); return false;
-    }
-    return true;
   }
 
   let creando = false;
   async function crear() {
     if (creando) return;
     if (!state.password) return ir(1, { error: () => fPass.setError('Escribe otra vez tu contraseña (no se guarda al recargar la página).') });
-    if (!state.adultPin) return ir(4, { error: () => comprobarPin() });
     creando = true;
     escena.say('¡Preparando tu nave…!', 'think', 0);
     try {
-      const res = await ctx.api.post('/auth/register', { username: state.username, password: state.password, grade: state.grade, avatar: state.avatar, adultPin: state.adultPin }, { silent429: true });   // cuenta atrás propia
+      const res = await ctx.api.post('/auth/register', { username: state.username, password: state.password, grade: state.grade, avatar: state.avatar }, { silent429: true });   // cuenta atrás propia
       try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* */ }
       pendingCode.set({ username: res.user.username, code: res.recoveryCode, origin: 'registro', volver });
       rememberNewDay(ctx, res);
@@ -449,14 +365,13 @@ export default async function registro(ctx) {
     } catch (e) {
       creando = false;
       if (e.name === 'AbortError') return;
-      escena.say(FRASES[state.step]?.[0] ?? FRASES[4][0], 'sad-soft', 1800);
+      escena.say(FRASES[3][0], 'sad-soft', 1800);
       const campo = e.details?.field;
       if (ctx.api.is(e, 'rate_limited')) { bloqueo.start(retrySeconds(e)); escena.say('¡Uf, cuánta gente! Espera un poquito y lo intentamos otra vez.', 'think', 0); return; }
       if (campo === 'username') return ir(0, { error: () => { fUser.setError(e.message); disponibilidad = { value: state.username, state: 'bad', message: e.message }; if (ctx.api.is(e, 'conflict')) pintarIdeas(state.username); } });
       if (campo === 'password') return ir(1, { error: () => fPass.setError(e.message) });
       if (campo === 'grade') return ir(2, { error: () => mostrarAviso(e.message) });
-      if (campo === 'avatar') return ir(3, { error: () => { mostrarAviso(e.message); ctx.sfx.play('error'); } });
-      if (campo === 'adultPin') return ir(4, { error: () => { fPin2.value = ''; pintarPin(); fPin.setError(e.message); fPin.focus(); } });
+      if (campo === 'avatar') { mostrarAviso(e.message); ctx.sfx.play('error'); return; }
       mostrarAviso(e.isNetwork ? 'No hay conexión con el juego. Comprueba el wifi y pulsa otra vez «¡Crear mi jugador!».' : ctx.api.messageOf(e));
       if (!e.isNetwork && !ctx.api.is(e, 'validation')) toast.error(ctx.api.messageOf(e), { id: 'registro' });
       else ctx.sfx.play('error');

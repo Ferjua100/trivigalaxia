@@ -127,9 +127,9 @@ export default function createUsersService(ctx) {
     authByNorm: db.prepare('SELECT id, username, password_hash AS passwordHash, recovery_hash AS recoveryHash FROM users WHERE username_norm = ?'),
     authById: db.prepare('SELECT id, username, password_hash AS passwordHash, recovery_hash AS recoveryHash, adult_pin_hash AS adultPinHash FROM users WHERE id = ?'),
     exists: db.prepare('SELECT 1 FROM users WHERE username_norm = ?'),
-    insert: db.prepare(`INSERT INTO users (username, username_norm, password_hash, recovery_hash, adult_pin_hash, grade,
+    insert: db.prepare(`INSERT INTO users (username, username_norm, password_hash, recovery_hash, grade,
       equipped_avatar, equipped_frame, equipped_theme, equipped_title, settings, created_at, updated_at, last_seen_at)
-      VALUES (@username, @norm, @passwordHash, @recoveryHash, @adultPinHash, @grade, @avatar, @frame, @theme, @title, @settings, @now, @now, @now)`),
+      VALUES (@username, @norm, @passwordHash, @recoveryHash, @grade, @avatar, @frame, @theme, @title, @settings, @now, @now, @now)`),
     setSettings: db.prepare('UPDATE users SET settings = ?, updated_at = ? WHERE id = ?'),
     setFlags: db.prepare('UPDATE users SET flags = ?, updated_at = ? WHERE id = ?'),
     setGrade: db.prepare('UPDATE users SET grade = ?, updated_at = ? WHERE id = ?'),
@@ -189,12 +189,10 @@ export default function createUsersService(ctx) {
    * Los hashes llegan ya calculados (auth/passwords.js). Lanza 'validation' o 'conflict'.
    * No mira la reserva de ADMIN_USERS: eso lo hace quien da de alta desde la web (POST /api/auth/register
    * comprueba antes usernameAvailability); aquí solo llegan esas altas y las del propio servidor.
-   * `adultPinHash`: hash del PIN de la zona de adultos elegido al registrarse (SPEC §10). Se guarda en la
-   * misma inserción que la cuenta. Opcional aquí (altas internas y tests); la ruta de registro lo exige.
-   * @param {{ username: string, passwordHash: string, recoveryHash: string, adultPinHash?: string|null, grade: number, avatar: string }} input
+   * @param {{ username: string, passwordHash: string, recoveryHash: string, grade: number, avatar: string }} input
    * @returns {User}
    */
-  function create({ username, passwordHash, recoveryHash, adultPinHash = null, grade, avatar }) {
+  function create({ username, passwordHash, recoveryHash, grade, avatar }) {
     const availability = usernameAvailability(username, { allowReserved: true });
     if (!availability.available) {
       throw availability.reason === 'taken' ? errors.conflict(availability.message, { field: 'username' }) : errors.validation(availability.message, { field: 'username' });
@@ -206,7 +204,7 @@ export default function createUsersService(ctx) {
       let userId;
       try {
         userId = Number(sql.insert.run({
-          username: availability.username, norm: availability.norm, passwordHash, recoveryHash, adultPinHash, grade,
+          username: availability.username, norm: availability.norm, passwordHash, recoveryHash, grade,
           ...DEFAULT_EQUIPPED, avatar, settings: '{}', now: ctx.now(),
         }).lastInsertRowid);
       } catch (err) {

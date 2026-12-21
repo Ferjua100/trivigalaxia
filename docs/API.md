@@ -81,10 +81,8 @@ Lo mínimo para montar cada pantalla. Todas las llamadas son `fetch` al mismo or
 ### B. Entrar, registrarse, recuperar la cuenta (§2)
 
 - Registro: `GET /api/auth/available?username=` mientras escribe (con retardo) →
-  `POST /api/auth/register` `{ username, password, grade, avatar, adultPin }`. `adultPin` es el PIN
-  de la zona de adultos (4 dígitos, como texto): lo elige **una persona adulta** en un paso propio
-  del registro, sin que el niño lo vea (§17). La respuesta trae `user`, `newDay` y
-  **`recoveryCode`**: enséñalo una sola vez y pide que lo apunten (no se puede volver a ver).
+  `POST /api/auth/register` `{ username, password, grade, avatar }`. La respuesta trae `user`,
+  `newDay` y **`recoveryCode`**: enséñalo una sola vez y pide que lo apunten (no se puede volver a ver).
 - Entrar: `POST /api/auth/login` `{ username, password }` → `user`, `newDay`.
 - Recuperar: `POST /api/auth/recover` `{ username, recoveryCode, newPassword }` → sesión iniciada
   y un `recoveryCode` **nuevo** (el anterior deja de valer).
@@ -203,9 +201,8 @@ No sirven para los modos individuales.
 
 ### L. Zona de adultos (§17)
 
-`GET /api/adults/status` → con PIN (lo normal: se elige al registrarse): `POST /api/adults/unlock`;
-solo cuentas antiguas sin PIN: `POST /api/adults/gate` → `POST /api/adults/gate/answer` →
-`POST /api/adults/pin`. Ambos caminos devuelven `adultToken`
+`GET /api/adults/status` → sin PIN: `POST /api/adults/gate` → `POST /api/adults/gate/answer` →
+`POST /api/adults/pin`; con PIN: `POST /api/adults/unlock`. Ambos caminos devuelven `adultToken`
 (10 minutos; guárdalo **solo en memoria**) que se envía en la cabecera `X-Adult-Token` a
 `overview`, `settings`, `learning`, `export`, `recovery-code`, `password` y `delete-account`.
 Cambiar `onlinePermission` se aplica al instante también a lo que el jugador tenga abierto (sale de
@@ -358,15 +355,12 @@ Errores: `400 validation` si falta `username`.
 
 ### `POST /api/auth/register`
 
-Crea la cuenta e inicia sesión (envía la cookie). Límite: 60/h por IP. La cuenta nace con el
-**PIN de la zona de adultos** (`adultPin`), que elige una persona adulta durante el registro: las
-cuentas no tienen email, así que la puerta parental de §17 no distingue a un adulto de un niño
-mayor, y por eso el PIN no se deja para después (decisión del dueño, SPEC §10).
+Crea la cuenta e inicia sesión (envía la cookie). Límite: 60/h por IP.
 
 Cuerpo:
 
 ```json
-{"username":"Luna_7","password":"secreto123","grade":3,"avatar":"michi","adultPin":"0042"}
+{"username":"Luna_7","password":"secreto123","grade":3,"avatar":"michi"}
 ```
 
 | Campo | Tipo | Notas |
@@ -375,12 +369,11 @@ Cuerpo:
 | `password` | texto | 6–64 caracteres |
 | `grade` | entero 1–6 | curso de primaria |
 | `avatar` | texto, opcional | uno de los avatares iniciales (los de `obtain: free` en `shared/catalog.js`: `lumi`, `bolt`, `michi`, `pompa`, `coco`, `zip`); por defecto `lumi` |
-| `adultPin` | texto, **obligatorio** | PIN de la zona de adultos: exactamente 4 dígitos (`ACCOUNT.adultPinLength` en `shared/constants.js`), como texto para no perder los ceros de delante (`"0042"`). Mismas reglas que `POST /api/adults/pin`. Se guarda con hash (scrypt) en la misma transacción que crea la cuenta y nunca vuelve en ninguna respuesta |
 
 Respuesta `200`:
 
 ```json
-{"user":{"id":1,"username":"Luna_7","grade":3,"coins":150,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0,"bestTrophies":0,"league":"bronce","equipped":{"avatar":"michi","frame":"basico","theme":"galaxia","title":"novato"},"streak":{"current":1,"best":1,"lastDay":"2026-12-20","shieldAvailable":true},"stars":0,"ownedPacks":["mates","lengua","naturaleza","cultura"],"powerups":{"fifty":2,"freeze":2,"double":0,"shield":1,"skip":0},"settings":{"sound":true,"music":true,"sfxVolume":80,"musicVolume":50,"voice":false,"reduceMotion":false,"dyslexiaFont":false,"highContrast":false,"largeText":false,"difficulty":"auto","lastMode":null,"lastPacks":[]},"flags":{},"permissions":{"online":"all","hasAdultPin":true,"breakMinutes":45},"isAdmin":false,"createdAt":"2026-12-20T15:30:12.362Z"},
+{"user":{"id":1,"username":"Luna_7","grade":3,"coins":150,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0,"bestTrophies":0,"league":"bronce","equipped":{"avatar":"michi","frame":"basico","theme":"galaxia","title":"novato"},"streak":{"current":1,"best":1,"lastDay":"2026-12-20","shieldAvailable":true},"stars":0,"ownedPacks":["mates","lengua","naturaleza","cultura"],"powerups":{"fifty":2,"freeze":2,"double":0,"shield":1,"skip":0},"settings":{"sound":true,"music":true,"sfxVolume":80,"musicVolume":50,"voice":false,"reduceMotion":false,"dyslexiaFont":false,"highContrast":false,"largeText":false,"difficulty":"auto","lastMode":null,"lastPacks":[]},"flags":{},"permissions":{"online":"all","hasAdultPin":false,"breakMinutes":45},"isAdmin":false,"createdAt":"2026-12-20T15:30:12.362Z"},
  "newDay":{"streak":1,"previousStreak":0,"shieldUsed":false,"streakLost":false,"rewards":{"coins":0,"gems":0,"xp":0,"levelUps":[],"powerups":{},"chests":[],"items":[],"packs":[],"achievements":[],"missions":[]}},
  "recoveryCode":"PERLA-MAR-4653"}
 ```
@@ -397,13 +390,10 @@ Errores:
 {"error":{"code":"validation","message":"La contraseña debe tener al menos 6 caracteres.","details":{"field":"password"}}}
 {"error":{"code":"validation","message":"«curso» debe ser entre 1 y 6.","details":{"field":"grade"}}}
 {"error":{"code":"validation","message":"Elige uno de los avatares iniciales.","details":{"field":"avatar"}}}
-{"error":{"code":"validation","message":"Falta el PIN de la zona de adultos: lo elige una persona adulta.","details":{"field":"adultPin"}}}
-{"error":{"code":"validation","message":"El PIN debe tener 4 números.","details":{"field":"adultPin"}}}
 ```
 
-`400 validation` (apodo con formato incorrecto o malsonante, `details.field = "username"`; falta
-`adultPin` o no son 4 dígitos, `details.field = "adultPin"`), `409 conflict` (apodo ocupado),
-`429 rate_limited`. Si algo falla no se crea la cuenta ni se abre sesión.
+`400 validation` (apodo con formato incorrecto o malsonante, `details.field = "username"`),
+`409 conflict` (apodo ocupado), `429 rate_limited`.
 
 ### `POST /api/auth/login`
 
@@ -481,7 +471,7 @@ Sin el parámetro (o con otro valor) todo sigue igual: `401 unauthorized`. Solo 
 `GET`; el resto de `/api/me/*` exige sesión siempre.
 
 ```json
-{"user":{"id":1,"username":"Luna_7","grade":3,"coins":150,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0,"bestTrophies":0,"league":"bronce","equipped":{"avatar":"michi","frame":"basico","theme":"galaxia","title":"novato"},"streak":{"current":1,"best":1,"lastDay":"2026-12-20","shieldAvailable":true},"stars":0,"ownedPacks":["mates","lengua","naturaleza","cultura"],"powerups":{"fifty":2,"freeze":2,"double":0,"shield":1,"skip":0},"settings":{"sound":true,"music":true,"sfxVolume":80,"musicVolume":50,"voice":false,"reduceMotion":false,"dyslexiaFont":false,"highContrast":false,"largeText":false,"difficulty":"auto","lastMode":null,"lastPacks":[]},"flags":{},"permissions":{"online":"all","hasAdultPin":true,"breakMinutes":45},"isAdmin":false,"createdAt":"2026-12-20T17:27:34.245Z"},
+{"user":{"id":1,"username":"Luna_7","grade":3,"coins":150,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0,"bestTrophies":0,"league":"bronce","equipped":{"avatar":"michi","frame":"basico","theme":"galaxia","title":"novato"},"streak":{"current":1,"best":1,"lastDay":"2026-12-20","shieldAvailable":true},"stars":0,"ownedPacks":["mates","lengua","naturaleza","cultura"],"powerups":{"fifty":2,"freeze":2,"double":0,"shield":1,"skip":0},"settings":{"sound":true,"music":true,"sfxVolume":80,"musicVolume":50,"voice":false,"reduceMotion":false,"dyslexiaFont":false,"highContrast":false,"largeText":false,"difficulty":"auto","lastMode":null,"lastPacks":[]},"flags":{},"permissions":{"online":"all","hasAdultPin":false,"breakMinutes":45},"isAdmin":false,"createdAt":"2026-12-20T17:27:34.245Z"},
  "notices":{"achievements":0,"dailyReward":true,"wheel":true,"friendRequests":0,"missions":0,"soloGame":null,"dailyChallenge":true,"review":0,"chests":0},
  "newDay":null,
  "day":"2026-12-20","week":"2026-W51","nextDayInMs":19945722,"serverTime":"2026-12-20T17:27:34.278Z"}
@@ -2630,12 +2620,9 @@ envía en la cabecera `X-Adult-Token`.
 **Cómo se entra**
 
 1. `GET /api/adults/status` → `hasPin`.
-2. **Si ya hay PIN** (lo normal: toda cuenta nueva lo elige al registrarse, `POST /api/auth/register`
-   → `adultPin`, §2): `POST /unlock` con el PIN → `adultToken`. (No hace falta la puerta.)
-3. **Si no hay PIN** (solo **cuentas antiguas**, creadas antes de pedir el PIN en el registro, o
-   cuentas a las que el administrador quitó el PIN con `--clear-pin`): puerta parental `POST /gate`
-   → `POST /gate/answer` (devuelve `gateToken`) → `POST /pin` con el `gateToken` y el PIN elegido →
-   `adultToken`. Es una vía de migración: con PIN ya creado, `POST /pin` responde `409 pin_exists`.
+2. **Si no hay PIN** (primera vez): puerta parental `POST /gate` → `POST /gate/answer` (devuelve
+   `gateToken`) → `POST /pin` con el `gateToken` y el PIN elegido → `adultToken`.
+3. **Si ya hay PIN**: `POST /unlock` con el PIN → `adultToken`. (No hace falta la puerta.)
 4. **PIN olvidado**: puerta parental + `POST /pin/reset` con el código de recuperación de la cuenta.
    Sin PIN ni código, quien administre el servidor puede quitar el PIN con
    `node tools/reset-password.mjs <apodo> --clear-pin`.
@@ -2665,14 +2652,11 @@ El permiso online, los minutos de descanso y si hay PIN llegan también en `GET 
 Admite la cabecera `X-Adult-Token` (opcional) para saber si el token sigue vivo.
 
 ```json
-{"hasPin":true,"pinLockedUntil":null,"pinResetAt":null,"unlocked":false,"expiresAt":null,"expiresInSeconds":0}
 {"hasPin":false,"pinLockedUntil":null,"pinResetAt":null,"unlocked":false,"expiresAt":null,"expiresInSeconds":0}
 {"hasPin":true,"pinLockedUntil":null,"pinResetAt":null,"unlocked":true,"expiresAt":"2026-12-20T17:01:30.015Z","expiresInSeconds":600}
 {"hasPin":true,"pinLockedUntil":"2026-12-20T17:06:30.483Z","pinResetAt":"2026-12-19T18:02:11.120Z","unlocked":false,"expiresAt":null,"expiresInSeconds":0}
 ```
 
-`hasPin`: si la cuenta tiene PIN. Las cuentas nuevas siempre (se elige al registrarse); `false` solo en
-cuentas antiguas o con el PIN quitado por el administrador (segunda línea del ejemplo).
 `pinLockedUntil`: fecha hasta la que el PIN está bloqueado por fallos (`null` si no lo está).
 `pinResetAt` (campo nuevo, opcional para el cliente): fecha del **último** PIN restablecido con el
 código de recuperación (`POST /pin/reset`), o `null` si nunca. No se borra al cambiar el PIN desde
@@ -2704,11 +2688,11 @@ cliente. Si la puerta está bloqueada por fallos responde `429 rate_limited` (`g
 Cuerpo: `{ "challengeId": "<id>", "answer": <número entero 0–9999> }` (`answer` también vale como texto `"424"`).
 
 ```json
-{"ok":true,"gateToken":"hefZH1kuXPjq6NZfJSPOkuzNvfWoFIMQ7q7EXrKqdzM","expiresInSeconds":300,"hasPin":true}
+{"ok":true,"gateToken":"hefZH1kuXPjq6NZfJSPOkuzNvfWoFIMQ7q7EXrKqdzM","expiresInSeconds":300,"hasPin":false}
 ```
 
-`gateToken` vale 5 minutos y un solo uso; se envía en `POST /pin/reset` (PIN olvidado) o, solo en
-cuentas antiguas sin PIN, en `POST /pin`. `hasPin` indica cuál de los dos toca.
+`gateToken` vale 5 minutos y un solo uso; se envía en `POST /pin` o `POST /pin/reset`. `hasPin` indica
+cuál de los dos toca.
 
 Errores (reales):
 
@@ -2726,9 +2710,7 @@ Errores (reales):
 
 #### `POST /api/adults/pin`
 
-**Solo para cuentas antiguas sin PIN** (vía de migración): las cuentas nuevas eligen el PIN al
-registrarse (`adultPin`, §2) y aquí reciben `409 pin_exists`. Crea el PIN (solo si la cuenta no
-tiene) y abre la sesión de adulto.
+Crea el PIN (solo si la cuenta no tiene) y abre la sesión de adulto.
 Cuerpo: `{ "gateToken": "<token>", "pin": "4821" }`. **`pin` es un texto de exactamente 4 dígitos**
 (como texto para no perder los ceros de delante: `"0042"`).
 
@@ -2759,7 +2741,7 @@ Errores (reales):
 | HTTP | `code` | Cuándo |
 |---|---|---|
 | 400 | `validation` | PIN con formato incorrecto (`details.field: "pin"`) o PIN equivocado (`details.reason: "wrong_pin"`, `attemptsLeft`) |
-| 409 | `conflict` | `details.reason: "no_pin"`: la cuenta aún no tiene PIN (solo cuentas antiguas o con el PIN quitado por el administrador: crearlo con la puerta y `POST /pin`) |
+| 409 | `conflict` | `details.reason: "no_pin"`: la cuenta aún no tiene PIN |
 | 429 | `rate_limited` | `details.reason: "pin_locked"`: al **5.º fallo seguido** el PIN se bloquea **15 minutos** (el doble cada vez que se repite, hasta 24 h). Cabecera `Retry-After`, `details.lockedUntil` y `details.retryAfterSeconds`. Mientras dura, ni el PIN correcto entra |
 
 Un acierto pone el contador de fallos a cero.

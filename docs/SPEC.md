@@ -91,11 +91,10 @@ omite con un aviso en el log (el juego debe funcionar con los que haya). Los usu
 ## 4. Cuentas y seguridad
 
 - Registro: apodo (3-16, `ACCOUNT.usernameRegex`, único sin distinguir mayúsculas/tildes, filtro de
-  palabras malsonantes), contraseña (≥ 6), curso (1-6), avatar inicial (uno de los `free`) y PIN de
-  la zona de adultos (4 cifras, obligatorio, lo elige una persona adulta; §10).
+  palabras malsonantes), contraseña (≥ 6), curso (1-6), avatar inicial (uno de los `free`).
   Al registrarse se muestra **una sola vez** un **código de recuperación** (p. ej. `LUNA-COMETA-4821`)
   para apuntar; sirve para poner una contraseña nueva si se olvida. Sin email.
-- Contraseñas, códigos de recuperación y PIN de adultos con `crypto.scrypt` + sal. Nunca en claro ni en logs.
+- Contraseñas y códigos de recuperación con `crypto.scrypt` + sal. Nunca en claro ni en logs.
 - Sesión: token aleatorio (32 bytes) en cookie `tg_session` HttpOnly, SameSite=Lax, Secure en producción,
   30 días; en BD se guarda el hash SHA-256 del token. El WebSocket se autentica con la misma cookie.
 - Protecciones: rate limit por IP en login/registro/recuperación y global por usuario; comprobación de
@@ -229,9 +228,8 @@ JSON y CSV. Solo se usan en salas privadas y modo clase creadas por su autor (no
 
 ## 10. Zona de adultos
 
-Acceso con PIN de 4 dígitos, que elige una persona adulta al registrar la cuenta (decisión del dueño); la
-puerta parental (una multiplicación de tres cifras por dos, fuera de lo que un niño de primaria resuelve de
-cabeza) queda para restablecerlo con el código de recuperación y para que las cuentas antiguas sin PIN lo creen.
+Acceso con puerta parental (una multiplicación de tres cifras por dos, fuera de lo que un niño de primaria
+resuelve de cabeza) y, tras la primera vez, PIN de 4 dígitos.
 Permite: permisos de juego online, aviso de descanso (minutos), ver estadísticas de aprendizaje, generar un
 nuevo código de recuperación, cambiar contraseña, exportar los datos, borrar la cuenta. Página de privacidad
 clara: qué se guarda (apodo, progreso) y qué no (ningún dato personal).

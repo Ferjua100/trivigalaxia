@@ -692,11 +692,9 @@ test('compra un planeta', async (t) => {
   connectWs(opts?), close(), setNow(fecha), advanceTime(ms), advanceDays(n), resetClock() }`.
   Los límites de frecuencia están **desactivados** salvo `rateLimits: true`. `config` admite
   cualquier clave de `server/config.js` (p. ej. `{ ADMIN_USERS: 'Profe' }`).
-- `registerUser({ username?, password?, grade?, avatar?, adultPin?, legacy? })` →
-  `{ client, user, id, username, password, recoveryCode, adultPin }` (contraseña por defecto
-  `TEST_PASSWORD`; la cuenta nace con el PIN de adultos `adultPin`, por defecto `TEST_ADULT_PIN`,
-  porque el registro lo exige; `legacy: true` se lo quita después para simular una cuenta antigua
-  sin PIN, que lo crea por la puerta parental). Sin `username` genera un apodo único hecho solo de letras. Si generas apodos
+- `registerUser({ username?, password?, grade?, avatar? })` →
+  `{ client, user, id, username, password, recoveryCode }` (contraseña por defecto
+  `TEST_PASSWORD`). Sin `username` genera un apodo único hecho solo de letras. Si generas apodos
   por tu cuenta, **no les pongas números al azar**: el filtro de palabras malsonantes lee los
   dígitos como letras (5→s, 3→e, 0→o...) y de vez en cuando rechazaría alguno (test intermitente).
 - Cliente: `client.get(path)`, `post(path, body)`, `put`, `patch`, `delete`; guarda cookies.

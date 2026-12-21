@@ -21,10 +21,12 @@ async function setup(t) {
   return { srv, journey };
 }
 
-/** Abre la zona de adultos de un jugador con el PIN elegido al registrarse y devuelve las cabeceras con su token. */
+/** Abre la zona de adultos de un jugador (puerta + PIN nuevo) y devuelve las cabeceras con su token. */
 async function adultHeaders(player) {
-  const unlocked = expectOk(await player.client.post('/api/adults/unlock', { pin: player.adultPin }));
-  return { 'x-adult-token': unlocked.adultToken };
+  const gate = expectOk(await player.client.post('/api/adults/gate'));
+  const passed = expectOk(await player.client.post('/api/adults/gate/answer', { challengeId: gate.challengeId, answer: gate.a * gate.b }));
+  const pin = expectOk(await player.client.post('/api/adults/pin', { gateToken: passed.gateToken, pin: '0042' }));
+  return { 'x-adult-token': pin.adultToken };
 }
 
 /** Sala privada en espera con el anfitrión y los invitados dentro y listos. */
@@ -171,7 +173,7 @@ test('costuras: borrar una cuenta limpia amigos, clasificaciones, perfil, cola y
   assert.deepEqual((await ana.ws.waitFor('presence_list')).friends, []);
   // el apodo queda libre y la cuenta nueva empieza de cero
   const again = srv.client();
-  const fresh = expectOk(await again.post('/api/auth/register', { username: beto.username, password: 'secreto-123', grade: 3, avatar: 'michi', adultPin: '1234' }));
+  const fresh = expectOk(await again.post('/api/auth/register', { username: beto.username, password: 'secreto-123', grade: 3, avatar: 'michi' }));
   assert.notEqual(fresh.user.id, beto.id);
   assert.deepEqual([fresh.user.coins, fresh.user.xp], [150, 0]);
 });

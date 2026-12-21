@@ -1,4 +1,4 @@
-// Cuentas (SPEC §4): registro (con el PIN de la zona de adultos, §10), login, logout, recuperación con código y disponibilidad de apodo.
+// Cuentas (SPEC §4): registro, login, logout, recuperación con código y disponibilidad de apodo.
 import { Router } from 'express';
 import { DEFAULT_EQUIPPED } from '../../shared/catalog.js';
 import { AppError, errors } from '../lib/errors.js';
@@ -6,7 +6,6 @@ import { asyncHandler } from '../lib/http.js';
 import { v } from '../lib/validate.js';
 import { generateRecoveryCode, normalizeRecoveryCode } from '../lib/recoveryCode.js';
 import { normalizeUsername } from '../lib/profanity.js';
-import { parseAdultPin } from '../services/adults.js';
 
 const badCredentials = () => new AppError('invalid_credentials', 'El apodo o la contraseña no son correctos.', 401);
 const badRecovery = () => new AppError('invalid_recovery', 'El apodo o el código de recuperación no son correctos.', 401);
@@ -59,8 +58,6 @@ export default function register(ctx) {
     const password = parsePassword(body.password);
     const grade = v.int(body.grade, 'curso', { min: 1, max: 6, field: 'grade' });
     const avatar = v.string(body.avatar, 'avatar', { max: 40, default: DEFAULT_EQUIPPED.avatar, field: 'avatar' });
-    // PIN de la zona de adultos: lo elige la persona adulta al crear la cuenta (SPEC §10, decisión del dueño).
-    const adultPin = parseAdultPin(body.adultPin, { field: 'adultPin', missing: 'Falta el PIN de la zona de adultos: lo elige una persona adulta.' });
 
     // Comprobación barata antes de gastar CPU en los hashes (users.create vuelve a validar dentro de la transacción).
     const availability = users.usernameAvailability(username);
@@ -68,10 +65,8 @@ export default function register(ctx) {
       throw new AppError(availability.reason === 'taken' ? 'conflict' : 'validation', availability.message, availability.reason === 'taken' ? 409 : 400, { field: 'username' });
     }
     const recoveryCode = generateRecoveryCode();
-    const [passwordHash, recoveryHash, adultPinHash] = await Promise.all([
-      passwords.hash(password), passwords.hash(normalizeRecoveryCode(recoveryCode)), ctx.auth.hashAdultPin(adultPin, 'adultPin'),
-    ]);
-    const user = users.create({ username, passwordHash, recoveryHash, adultPinHash, grade, avatar });
+    const [passwordHash, recoveryHash] = await Promise.all([passwords.hash(password), passwords.hash(normalizeRecoveryCode(recoveryCode))]);
+    const user = users.create({ username, passwordHash, recoveryHash, grade, avatar });
     res.json({ ...startSession(res, user.id), recoveryCode });
   }));
 

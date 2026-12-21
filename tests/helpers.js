@@ -24,8 +24,6 @@ export { DEFAULT_TEST_PACKS, writeContentDir, makeQuestions } from './fixtures/p
 
 const DAY_MS = 86_400_000;
 export const TEST_PASSWORD = 'secreto123';
-/** PIN de la zona de adultos con el que registerUser() crea las cuentas (se elige al registrarse, SPEC §10). */
-export const TEST_ADULT_PIN = '4821';
 let userCounter = 0;
 
 // Sufijo único para apodos generados. Solo consonantes: con dígitos, el filtro de palabras malsonantes
@@ -252,26 +250,18 @@ export async function startTestServer({ packs = DEFAULT_TEST_PACKS, config = {},
   const client = (defaults) => createClient(url, defaults);
 
   /**
-   * Registra un usuario nuevo y devuelve su cliente ya con sesión. La cuenta nace con el PIN de adultos
-   * `adultPin` (por defecto TEST_ADULT_PIN). Con `legacy: true` se le quita después el PIN, como las
-   * cuentas antiguas creadas antes de pedirlo en el registro (crean el PIN por la puerta parental).
-   * @param {{ username?: string, password?: string, grade?: number, avatar?: string, adultPin?: string, legacy?: boolean }} [overrides]
-   * @returns {Promise<{ client: object, user: object, id: number, username: string, password: string, recoveryCode: string, adultPin: string|null }>}
+   * Registra un usuario nuevo y devuelve su cliente ya con sesión.
+   * @param {{ username?: string, password?: string, grade?: number, avatar?: string }} [overrides]
+   * @returns {Promise<{ client: object, user: object, id: number, username: string, password: string, recoveryCode: string }>}
    *          user = el objeto `user` de la respuesta (misma forma que GET /api/me → user)
    */
   async function registerUser(overrides = {}) {
     const username = overrides.username ?? `Tester${uniqueSuffix()}`;
     const password = overrides.password ?? TEST_PASSWORD;
-    const adultPin = overrides.adultPin ?? TEST_ADULT_PIN;
     const c = client();
-    const res = await c.post('/api/auth/register', { username, password, grade: overrides.grade ?? 3, avatar: overrides.avatar ?? 'lumi', adultPin });
+    const res = await c.post('/api/auth/register', { username, password, grade: overrides.grade ?? 3, avatar: overrides.avatar ?? 'lumi' });
     if (res.status !== 200) throw new Error(`registerUser falló (${res.status}): ${res.text}`);
-    const user = res.body.user;
-    if (overrides.legacy) {
-      srv.db.prepare('UPDATE users SET adult_pin_hash = NULL WHERE id = ?').run(user.id);
-      user.permissions = { ...user.permissions, hasAdultPin: false };
-    }
-    return { client: c, user, id: user.id, username, password, recoveryCode: res.body.recoveryCode, adultPin: overrides.legacy ? null : adultPin };
+    return { client: c, user: res.body.user, id: res.body.user.id, username, password, recoveryCode: res.body.recoveryCode };
   }
 
   /** Inicia sesión con una cuenta existente y devuelve un cliente nuevo. */

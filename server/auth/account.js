@@ -3,7 +3,8 @@ import { ACCOUNT } from '../../shared/constants.js';
 import { errors } from '../lib/errors.js';
 import { v } from '../lib/validate.js';
 import { generateRecoveryCode, normalizeRecoveryCode } from '../lib/recoveryCode.js';
-import { isAdultPin, parseAdultPin } from '../services/adults.js';
+
+const PIN_REGEX = /^\d{4}$/;
 
 /**
  * Valida una contraseña nueva (no se recorta: los espacios cuentan).
@@ -22,8 +23,6 @@ export function parsePassword(value, name = 'contraseña', field = 'password') {
 export function createAccountAuth(ctx) {
   const passwords = () => ctx.auth.passwords;
   const users = () => ctx.services.users;
-  /** Hash del PIN de adultos (el mismo que guarda setAdultPin). Lanza 'validation' si el formato no vale. */
-  const hashAdultPin = async (pin, field = 'pin') => passwords().hash(parseAdultPin(pin, { field }));
 
   return {
     parsePassword,
@@ -57,18 +56,17 @@ export function createAccountAuth(ctx) {
       return passwords().verify(normalizeRecoveryCode(code), row.recoveryHash);
     },
 
-    hashAdultPin,
-
-    /** Guarda el PIN de adultos (ADULT_RULES.pinLength dígitos) o lo quita con null. Lanza 'validation' si el formato no vale. */
+    /** Guarda el PIN de adultos (4 dígitos) o lo quita con null. Lanza 'validation' si no son 4 dígitos. */
     async setAdultPin(userId, pin) {
       if (pin === null) return users().setAdultPinHash(userId, null);
-      return users().setAdultPinHash(userId, await hashAdultPin(pin));
+      if (typeof pin !== 'string' || !PIN_REGEX.test(pin)) throw errors.validation('El PIN debe tener 4 números.', { field: 'pin' });
+      return users().setAdultPinHash(userId, await passwords().hash(pin));
     },
 
     /** ¿Es este el PIN de adultos? false si no hay PIN configurado. */
     async verifyAdultPin(userId, pin) {
       const row = users().getAuthById(userId);
-      if (!row?.adultPinHash || !isAdultPin(pin)) return false;
+      if (!row?.adultPinHash || typeof pin !== 'string' || !PIN_REGEX.test(pin)) return false;
       return passwords().verify(pin, row.adultPinHash);
     },
   };

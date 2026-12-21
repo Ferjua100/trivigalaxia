@@ -1,6 +1,6 @@
 // TriviGalaxia — piezas comunes de las pantallas de acceso (registro, entrar, recuperar, código secreto).
 //
-//   import { AuthScene, StepBar, REGISTRO_PASOS, cooldown, safeReturnPath, pendingCode, rememberNewDay } from './registro/escena.js';
+//   import { AuthScene, StepBar, cooldown, safeReturnPath, pendingCode, rememberNewDay } from './registro/escena.js';
 //
 //   const escena = AuthScene(ctx, { mood: 'wave', say: '¡Hola!', back: () => ctx.back('/'), title: 'Entrar', content: [...], footer: [...] });
 //   return { el: escena.el, onShow: escena.onShow };
@@ -18,9 +18,6 @@ const DECO = [
   { id: 'cultura', colors: ['#FFD166', '#FF9F1C', '#EF476F'], style: 'spots' },
   { id: 'espacio', colors: ['#B79CFF', '#5E60CE', '#FFD166'], style: 'rings' },
 ];
-
-/** Pasos del asistente de registro (#/registro + #/codigo-secreto). «Adulto»: PIN de la zona de adultos (SPEC §10). */
-export const REGISTRO_PASOS = ['Apodo', 'Contraseña', 'Curso', 'Avatar', 'Adulto', 'Código'];
 
 /** Solo rutas internas de la app («/tienda»); cualquier otra cosa se descarta. */
 export function safeReturnPath(volver) {

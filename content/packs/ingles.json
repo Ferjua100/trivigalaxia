@@ -17,7 +17,7 @@
   { "id": "ingles-1-016", "d": 1, "t": "multiple", "q": "¿Qué número va justo después de «nine»?", "o": ["Ten", "Eight", "Six", "Two"], "a": 0, "x": "«Eight, nine, ten» es ocho, nueve, diez. «Ten» es el 10." },
   { "id": "ingles-1-017", "d": 1, "t": "multiple", "q": "¿Cómo se dice «hermano» en inglés?", "o": ["Father", "Brother", "Baby", "Uncle"], "a": 1, "x": "«Brother» es hermano. El hermano pequeño es «little brother»." },
   { "id": "ingles-1-018", "d": 1, "t": "multiple", "q": "¿Qué es «milk»?", "o": ["Agua", "Zumo", "Leche", "Pan"], "a": 2, "x": "«Milk» es leche. La leche es blanca: «Milk is white»." },
-  { "id": "ingles-1-019", "d": 1, "t": "multiple", "q": "¿Con qué parte del cuerpo ves?", "o": ["Ears", "Nose", "Hands", "Eyes"], "a": 3, "x": "«Eyes» son los ojos. Un solo ojo es «an eye»." },
+  { "id": "ingles-1-019", "d": 1, "t": "multiple", "q": "¿Qué es «hair»?", "o": ["La boca", "La nariz", "La mano", "El pelo"], "a": 3, "x": "«Hair» es el pelo. «She has got long hair»: ella tiene el pelo largo." },
   { "id": "ingles-1-020", "d": 1, "t": "truefalse", "q": "«Fish» significa «rana».", "a": false, "x": "«Fish» es pez. La rana se dice «frog»." },
   { "id": "ingles-1-021", "d": 1, "t": "multiple", "q": "¿Cómo se dice «verde» en inglés?", "o": ["Green", "Grey", "Brown", "Orange"], "a": 0, "x": "«Green» es verde, como la hierba y las ranas." },
   { "id": "ingles-1-022", "d": 1, "t": "multiple", "q": "¿Qué número es «eleven»?", "o": ["El 7", "El 11", "El 12", "El 13"], "a": 1, "x": "«Eleven» es el 11. Después viene «twelve», que es el 12." },

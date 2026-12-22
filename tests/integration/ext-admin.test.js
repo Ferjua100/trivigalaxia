@@ -57,6 +57,7 @@ test('estadísticas básicas: usuarios, actividad, partidas, conexiones, planeta
   activity.recordGame({ userId: veteran.id, mode: 'classic', packIds: ['alfa'], difficulty: 1, correct: 8, total: 10, score: 900, maxStreak: 5 });
   activity.recordGame({ userId: veteran.id, mode: 'quick', online: true, packIds: ['alfa'], difficulty: 1, correct: 5, total: 7, score: 600, maxStreak: 3, place: 1, players: 2, won: true });
   activity.recordAnswer({ userId: veteran.id, questionId: 'alfa-1-001', packId: 'alfa', difficulty: 1, correct: true, ms: 1000, streak: 1, mode: 'classic', online: false });
+  srv.services.users.setTeacher(veteran.id, true);
   const pack = customPacks.create(veteran.id, { name: 'Mis preguntas' });
   customPacks.addQuestion(veteran.id, pack.id, { d: 1, t: 'truefalse', q: 'Una frase cualquiera.', a: true });
   srv.services.users.setTeacher(veteran.id, true);

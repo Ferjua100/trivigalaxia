@@ -88,7 +88,7 @@ export function Servidor(ctx) {
       h('dl.adultos-dl',
         h('div', h('dt', 'Planetas cargados'), h('dd.t-num', fmtNumber(st.packs?.loaded ?? 0))),
         h('div', h('dt', 'Preguntas oficiales'), h('dd.t-num', fmtNumber(st.packs?.questions ?? 0))),
-        h('div', h('dt', 'Paquetes propios'), h('dd.t-num', `${fmtNumber(st.customPacks?.packs ?? 0)} (${fmtNumber(st.customPacks?.questions ?? 0)} preguntas)`)),
+        h('div', h('dt', 'Paquetes creados'), h('dd.t-num', `${fmtNumber(st.customPacks?.packs ?? 0)} (${fmtNumber(st.customPacks?.questions ?? 0)} preguntas)`)),
         h('div', h('dt', 'Base de datos'), h('dd.t-num', db.inMemory ? 'en memoria' : fmtBytes(db.sizeBytes))),
         db.inMemory ? null : h('div', h('dt', 'Diario (WAL)'), h('dd.t-num', fmtBytes(db.walBytes)))));
     body.replaceChildren(h('div.adultos-stack', tiles, h('div.adultos-grid.adultos-grid--3', health, users, games, now, data)));

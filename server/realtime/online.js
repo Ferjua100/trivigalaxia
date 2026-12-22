@@ -34,6 +34,7 @@ export default function register(ctx) {
   const hub = createHub(ctx);
   ctx.services.online = hub;
   ctx.registry.onClose(() => hub.close());
+  ctx.services.control.onChange(() => hub.controlChanged());
 
   const limit = (conn, name, message) => ctx.limiter.consume(`rt-${name}`, conn.key, RATES[name], message);
   const playerSeat = (conn) => {

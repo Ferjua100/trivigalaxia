@@ -2,13 +2,15 @@
 //
 // Navegable por secciones (`?seccion=como|modos|premios|comodines|online|faq|familias`):
 // cómo se juega, los modos (con «Campaña»), monedas y gemas, comodines, juego online seguro, preguntas frecuentes
-// y un apartado para familias y profesorado (control parental, «Mis clases» y deberes, modo clase, paquetes propios, instalar como
+// y un apartado para familias y profesorado (control parental, «Mis clases» y deberes, modo clase, paquetes de los profes, instalar como
 // aplicación).
-// Los números salen de shared/constants.js para que la ayuda no se quede vieja si cambian las reglas.
+// Los números salen de shared/constants.js para que la ayuda no se quede vieja si cambian las reglas. Lo que el profe ha
+// apagado en su panel (docs/CONTROL.md) no se anuncia: sale una línea que cuenta qué está descansando.
 
 import { h, useCss, fx } from '../core/dom.js';
-import { SOLO_MODES, ONLINE_MODES, ADVENTURE, POWERUPS, POWERUP_LIMITS, ECONOMY, SCORING, ROOM, GROUPS, QUICK_PHRASES, DAILY_LOGIN_REWARDS } from '/shared/constants.js';
-import { ScreenHeader, Panel, Button, Chip, DifficultyChip } from '../ui/index.js';
+import { control, onControl } from '/js/core/control.js';
+import { CONTROL, SOLO_MODES, ONLINE_MODES, ADVENTURE, POWERUPS, POWERUP_LIMITS, ECONOMY, SCORING, ROOM, GROUPS, QUICK_PHRASES, DAILY_LOGIN_REWARDS } from '/shared/constants.js';
+import { ScreenHeader, Panel, Button, Chip, DifficultyChip, RestingLine } from '../ui/index.js';
 import { icon, coinEl, gemEl, chestEl, lumiEl } from '../art/index.js';
 
 const POWERUP_ART = { fifty: '50-50', freeze: 'copo', double: 'x2', shield: 'escudo', skip: 'saltar' };
@@ -40,6 +42,12 @@ export default async function ayuda(ctx) {
   const ir = (ruta, query) => () => ctx.navigate(ruta, query ? { query } : undefined);
   const enlace = (label, ruta, ico, variant = 'secondary', query) => Button({ label, icon: ico, variant, onClick: ir(ruta, query) });
 
+  const on = (modo) => control.modeOn(modo);
+  /** Tarjetas de modos: solo los encendidos. `items` = [id, icono, nombre, texto]. */
+  const modos = (...items) => { const list = items.filter(([id]) => on(id)); return list.length ? tarjetas(...list.map(([, ...t]) => tarjeta(...t))) : null; };
+  const apagados = () => ['adventure', 'timeattack', 'survival', 'daily', 'review'].filter((id) => !on(id)).map((id) => SOLO_MODES[id].name)
+    .concat(on('quick') ? [] : ONLINE_MODES.quick.name, on('private') ? [] : 'Salas privadas', on('wheel') ? [] : 'Ruleta diaria');
+
   /* ================================================================ */
   /* Contenido de cada sección (perezoso)                              */
   /* ================================================================ */
@@ -53,9 +61,9 @@ export default async function ayuda(ctx) {
         [b('Suma puntos.'), ` Si respondes rápido ganas más, y con ${SCORING.comboStart} aciertos seguidos se enciende la racha.`],
         [b('Recoge tus premios'), ' al terminar: estrellas, monedas y experiencia.']),
       titulo('La dificultad'),
-      h('div.ayuda-chips', DifficultyChip(1), h('span', '1.º y 2.º'), DifficultyChip(2), h('span', '3.º y 4.º'), DifficultyChip(3), h('span', '5.º y 6.º'), DifficultyChip(4), h('span', 'para retarse')),
-      p('¿Te sabes todo lo de primaria? Prueba ', b('Experto'), ': preguntas de pensar que van más allá de 6.º, con más tiempo para darle vueltas y más puntos por acierto.'),
-      p('También hay dificultad ', b('automática'), ': empieza con el nivel de tu curso y se adapta según vas acertando (en 5.º y 6.º, si aciertas mucho, ¡llega hasta Experto!). Puedes cambiarla en Ajustes.'),
+      h('div.ayuda-chips', control.difficulties().flatMap((d) => [DifficultyChip(d), h('span', { 1: '1.º y 2.º', 2: '3.º y 4.º', 3: '5.º y 6.º', 4: 'para retarse' }[d])])),
+      !control.difficultyOn(4) ? null : p('¿Te sabes todo lo de primaria? Prueba ', b('Experto'), ': preguntas de pensar que van más allá de 6.º, con más tiempo para darle vueltas y más puntos por acierto.'),
+      p('También hay dificultad ', b('automática'), ': empieza con el nivel de tu curso y se adapta según vas acertando', control.difficultyOn(4) ? ' (en 5.º y 6.º, si aciertas mucho, ¡llega hasta Experto!)' : '', '. Puedes cambiarla en Ajustes.'),
       aviso('corazon', b('Fallar no pasa nada.'), ' Las preguntas que fallas se guardan en ', b('Repaso'), ' para que las vuelvas a intentar.'),
       h('div.ayuda-actions', conSesion
         ? enlace('Ver el tutorial', '/tutorial', 'jugar', 'primary', { volver: 'ayuda' })
@@ -63,27 +71,28 @@ export default async function ayuda(ctx) {
     ],
 
     modos: () => [
+      RestingLine(ctx, apagados()),
       titulo('Para jugar a tu aire'),
-      tarjetas(
-        tarjeta('aventura', SOLO_MODES.adventure.name, `Viaja por el mapa de la galaxia. Cada planeta tiene ${ADVENTURE.levelsPerPlanet} niveles, con un jefe al final. ¡Consigue hasta 3 estrellas en cada nivel!`),
-        tarjeta('rayo', SOLO_MODES.classic.name, `${SOLO_MODES.classic.questions} preguntas de los planetas que tú elijas.`),
-        tarjeta('cronometro', SOLO_MODES.timeattack.name, `${SOLO_MODES.timeattack.seconds} segundos para acertar todas las que puedas. Cada acierto te da tiempo extra.`),
-        tarjeta('corazon', SOLO_MODES.survival.name, `Tienes ${SOLO_MODES.survival.lives} vidas y las preguntas son cada vez más difíciles. ¿Hasta dónde llegas?`),
-        tarjeta('calendario', SOLO_MODES.daily.name, `Las mismas ${SOLO_MODES.daily.questions} preguntas para todo el mundo, una vez al día. Sin comodines.`),
-        tarjeta('cerebro', SOLO_MODES.review.name, 'Vuelve a intentar las preguntas que fallaste. Si las aciertas dos veces, ¡superadas!')),
+      modos(
+        ['adventure', 'aventura', SOLO_MODES.adventure.name, `Viaja por el mapa de la galaxia. Cada planeta tiene ${ADVENTURE.levelsPerPlanet} niveles, con un jefe al final. ¡Consigue hasta 3 estrellas en cada nivel!`],
+        ['classic', 'rayo', SOLO_MODES.classic.name, `${SOLO_MODES.classic.questions} preguntas de los planetas que tú elijas.`],
+        ['timeattack', 'cronometro', SOLO_MODES.timeattack.name, `${SOLO_MODES.timeattack.seconds} segundos para acertar todas las que puedas. Cada acierto te da tiempo extra.`],
+        ['survival', 'corazon', SOLO_MODES.survival.name, `Tienes ${SOLO_MODES.survival.lives} vidas y las preguntas son cada vez más difíciles. ¿Hasta dónde llegas?`],
+        ['daily', 'calendario', SOLO_MODES.daily.name, `Las mismas ${SOLO_MODES.daily.questions} preguntas para todo el mundo, una vez al día. Sin comodines.`],
+        ['review', 'cerebro', SOLO_MODES.review.name, 'Vuelve a intentar las preguntas que fallaste. Si las aciertas dos veces, ¡superadas!']),
       titulo('Con tu profe'),
       tarjetas(
         tarjeta('mochila', SOLO_MODES.homework.name, 'Preguntas que manda tu profe a la clase. Van sin reloj, así que piensa con calma. Si paras, se guardan y otro día sigues donde lo dejaste. Están en «Mis clases».')),
       titulo('Para jugar con más gente'),
-      tarjetas(
-        tarjeta('online', ONLINE_MODES.quick.name, `Jugáis de ${ONLINE_MODES.quick.minPlayers} a ${ONLINE_MODES.quick.maxPlayers} jugadores (tú incluido) a ${ONLINE_MODES.quick.questions} preguntas. Si ganas, consigues trofeos y subes de liga.`),
-        tarjeta('sala', ONLINE_MODES.private.name, `Crea una sala y comparte su código de ${ROOM.codeLength} letras con tu familia o tus amigos (hasta ${ONLINE_MODES.private.maxPlayers} jugadores).`),
-        tarjeta('clase', ONLINE_MODES.class.name, `Para jugar toda la clase a la vez (hasta ${ONLINE_MODES.class.maxPlayers}) con la pantalla del profe. Lo crea tu profe; tú entras con «Tengo un código de sala».`)),
+      modos(
+        ['quick', 'online', ONLINE_MODES.quick.name, `Jugáis de ${ONLINE_MODES.quick.minPlayers} a ${ONLINE_MODES.quick.maxPlayers} jugadores (tú incluido) a ${ONLINE_MODES.quick.questions} preguntas. Si ganas, consigues trofeos y subes de liga.`],
+        ['private', 'sala', ONLINE_MODES.private.name, `Crea una sala y comparte su código de ${ROOM.codeLength} letras con tu familia o tus amigos (hasta ${ONLINE_MODES.private.maxPlayers} jugadores).`],
+        ['class', 'clase', ONLINE_MODES.class.name, `Para jugar toda la clase a la vez (hasta ${ONLINE_MODES.class.maxPlayers}) con la pantalla del profe. Lo crea tu profe; tú entras con «Tengo un código de sala».`]),
     ],
 
     premios: () => [
       tarjetas(
-        tarjeta(coinEl({ size: null }), 'Monedas', 'Las ganas en cada partida, con las misiones, con el regalo diario y en la ruleta. Con ellas compras en la Tienda: planetas, avatares, marcos, temas, comodines y cofres.'),
+        tarjeta(coinEl({ size: null }), 'Monedas', 'Las ganas en cada partida, con las misiones y con el regalo diario' + (on('wheel') ? ', y en la ruleta' : '') + '. Tu profe también puede darte de premio. Con ellas compras en la Tienda: planetas, paquetes de tu profe, avatares, marcos, temas, comodines y cofres.'),
         tarjeta(gemEl({ size: null }), 'Gemas', `Son más difíciles de conseguir: te dan ${ECONOMY.levelUpGems} cada vez que subes de nivel, y también salen en logros y cofres. Sirven para planetas especiales y para el cofre de oro.`),
         tarjeta('estrella', 'Experiencia y niveles', `Cada partida te da experiencia (XP). Al subir de nivel recibes monedas y una gema, ¡y cada ${ECONOMY.chestEveryLevels} niveles, un cofre!`),
         tarjeta(chestEl('gold', { size: null }), 'Cofres', 'Hay cofres de madera, de plata y de oro. Dentro puede haber monedas, comodines, gemas y cosas para tu colección.'),
@@ -97,7 +106,7 @@ export default async function ayuda(ctx) {
       tarjetas(...Object.values(POWERUPS).map((c) => tarjeta(POWERUP_ART[c.id] ?? 'regalo', c.name, c.desc))),
       puntos(
         [`Puedes usar como máximo `, b(`${POWERUP_LIMITS.perGame} por partida`), ` y ${POWERUP_LIMITS.perQuestion} por pregunta.`],
-        ['Empiezas con algunos de regalo. Consigue más en la ', b('Tienda'), ', en los ', b('cofres'), ' y en la ', b('ruleta diaria'), '.'],
+        ['Empiezas con algunos de regalo. Consigue más en la ', b('Tienda'), ', en los ', b('cofres'), ...(on('wheel') ? [' y en la ', b('ruleta diaria')] : []), '.'],
         ['En el Reto diario, en los deberes y en el Modo clase no hay comodines: ¡ahí todos juegan igual!']),
     ],
 
@@ -120,10 +129,14 @@ export default async function ayuda(ctx) {
     faq: () => [
       pregunta('¿Qué pasa si fallo una pregunta?', p('¡Nada malo! Ves la respuesta correcta con una explicación, y la pregunta se guarda en ', b('Repaso'), ' para que la intentes otro día.')),
       pregunta('He olvidado mi contraseña. ¿Qué hago?', p('En la portada pulsa ', b('«Ya tengo cuenta»'), ' y luego ', b('«He olvidado mi contraseña»'), '. Necesitas tu apodo y el código de recuperación que guardaste al crear tu jugador.'),
+        p('¿No encuentras el código? Díselo a tu ', b('profe'), ' o a tu familia: desde la Zona de adultos pueden ponerte una contraseña nueva.'),
         h('div.ayuda-actions', conSesion ? null : enlace('Recuperar mi cuenta', '/recuperar', 'sala'))),
       pregunta('¿Y si también he perdido el código?', p('Si tu jugador sigue abierto en algún ordenador o tableta, una persona adulta puede crear un código nuevo en ', b('Ajustes › Zona de adultos'), '. Si no, pide a una persona adulta que hable con quien se encarga de esta instalación del juego (en el cole, la persona responsable de informática): puede ayudaros a recuperarla. Mientras tanto, también puedes crear un jugador nuevo.')),
       pregunta('¿Cómo consigo más planetas?', p('Empiezas con 4 planetas gratis. Los demás se consiguen en la ', b('Tienda'), ' con monedas o gemas, o se abren solos al subir de nivel, ganar estrellas en la Campaña, mantener tu racha o conseguir logros.')),
-      pregunta('¿Por qué tarda en empezar la Batalla rápida?', p('Solo se juega contra personas, así que hay que esperar a que alguien más busque batalla. Cuando ya sois dos, se esperan unos segundos por si llega alguien más y ¡empieza! Mientras esperas, puedes crear una ', b('sala privada'), ' e invitar a un amigo.')),
+      pregunta('¿Qué son los paquetes «De tu profe»?', p('Son preguntas que ha escrito un profe del juego. Si hay alguno, sale en la ', b('Tienda'), ', en «De tu profe», y se compra con monedas (¡algunos son gratis!). Cuando es tuyo, lo eliges al jugar, junto a tus planetas.'),
+        p('Si pone ', b('«Descansando»'), ', tu profe lo ha apagado un tiempo. Sigue siendo tuyo.')),
+      pregunta('¿Por qué hay un planeta o un modo «descansando»?', p('Porque tu profe lo ha apagado por ahora para todo el juego, por ejemplo para trabajar otros temas. ', b('No has perdido nada'), ': tus planetas, tus estrellas y tus preguntas de Repaso están guardados y volverán igual cuando lo encienda.')),
+      !on('quick') ? null : pregunta('¿Por qué tarda en empezar la Batalla rápida?', p('Solo se juega contra personas, así que hay que esperar a que alguien más busque batalla. Cuando ya sois dos, se esperan unos segundos por si llega alguien más y ¡empieza! ', ...(on('private') ? ['Mientras esperas, puedes crear una ', b('sala privada'), ' e invitar a un amigo.'] : []))),
       pregunta('¿Por qué hoy ya no gano más monedas?', p(`Hay un tope de monedas al día por jugar partidas (${ECONOMY.dailyGameCoinCap.toLocaleString('es-ES')}). Mañana vuelves a ganar. Las misiones y los regalos siguen dando premios.`)),
       pregunta('¿Por qué me dice que descanse?', p('Después de un buen rato jugando, Lumi te recuerda que descanses: estirar las piernas y beber agua también es de exploradores. Las personas adultas pueden cambiar ese aviso en la Zona de adultos.')),
       pregunta('¿Puedo jugar con el teclado?', p('Sí. Las respuestas se eligen con ', b('1, 2, 3 y 4'), ' (o ', b('V'), ' y ', b('F'), ' en verdadero o falso), ', b('Enter'), ' sirve para continuar y ', b('Escape'), ' para pausar o volver.')),
@@ -155,7 +168,7 @@ export default async function ayuda(ctx) {
             ['Ver las ', b('estadísticas de aprendizaje'), ': aciertos por planeta y dificultad, evolución de los últimos días.'],
             ['Crear un código de recuperación nuevo o cambiar la contraseña del jugador.'],
             [b('Descargar todos los datos'), ' de la cuenta o ', b('borrarla'), ' para siempre.'],
-            ['En ', b('Cuentas'), ', ver todas las cuentas de alumno del juego y ', b('borrar varias a la vez'), ' (por ejemplo, al acabar el curso).']),
+            ['En ', b('Cuentas'), ', ver todas las cuentas de alumno del juego, poner una ', b('contraseña nueva'), ' a quien la haya olvidado y ', b('borrar varias a la vez'), ' (por ejemplo, al acabar el curso).']),
           aviso('candado', b('¿Se ha olvidado la contraseña de adultos? '), 'Quien gestiona el servidor puede volver a poner la inicial de la configuración (ADULT_PASSWORD) con una herramienta de rescate; la guía de instalación (docs/DEPLOY.md) explica cómo. El código de recuperación del jugador no sirve para esto: el niño o la niña también lo vio al registrarse.'),
           aviso('ajustes', b('¿La zona dice «Falta configurar la contraseña de adultos»? '), 'Quien gestiona el servidor tiene que añadir la variable ADULT_PASSWORD (de 8 a 64 caracteres) en su configuración; en Render, en Environment › Add Environment Variable.'),
           h('div.ayuda-actions', conSesion ? enlace('Zona de adultos', '/adultos', 'adultos') : null, enlace('Privacidad', '/privacidad', 'escudo'))),
@@ -163,29 +176,42 @@ export default async function ayuda(ctx) {
           p('Para seguir a un grupo durante todo el curso. Hace falta una ', b('cuenta de profe'), ' (en «Modo clase» se explica cómo activarla):'),
           puntos(
             [`El profe crea la clase en `, b('Mis clases'), ` y reparte su código de ${GROUPS.codeLength} letras y números, un enlace o un QR. Caben hasta ${GROUPS.maxMembers} alumnos, `, b('cada uno con su cuenta'), '. Puede cambiar el código o cerrar la entrada.'],
-            [b('Deberes'), ': elige planetas (los del juego o sus paquetes propios), dificultad, número de preguntas y fecha. Ve las preguntas antes de mandarlas. Los alumnos los hacen sin reloj ni comodines, y pueden dejarlos a medias.'],
+            [b('Deberes'), ': elige planetas del juego o paquetes de los profes, dificultad, número de preguntas y fecha. Ve las preguntas antes de mandarlas. Los alumnos los hacen sin reloj ni comodines, y pueden dejarlos a medias.'],
             [b('Resultados'), ': quién los ha hecho, su primera nota y la mejor, y qué ha contestado la clase en cada pregunta. Se descargan en CSV.'],
             [b('Seguimiento'), ': aciertos por tema, dificultad y semana, y las preguntas que más falla cada alumno. Cuenta todo lo que juega en TriviGalaxia ', b('desde el día en que entra en la clase'), ', nunca lo de antes.'],
-            [b('«Nombre en clase»'), ': el profe puede apuntar uno para reconocer a cada alumno. Solo lo ve él. Mejor el nombre de pila o el número de lista, ', b('sin apellidos'), '.']),
+            [b('«Nombre en clase»'), ': el profe puede apuntar uno para reconocer a cada alumno. Solo lo ve él. Mejor el nombre de pila o el número de lista, ', b('sin apellidos'), '.'],
+            [b('Monedas de premio'), `: el profe puede dar de ${CONTROL.giftMin} a ${CONTROL.giftMax} monedas a uno, a varios o a toda la clase, con su motivo. Cada alumno puede recibir hasta ${CONTROL.giftPerStudentPerDay.toLocaleString('es-ES', { useGrouping: 'always' })} al día.`]),
           aviso('ojo', b('Para las familias: '), 'antes de entrar en una clase, el juego explica qué verá el profe. El profe no ve la contraseña ni los amigos, y ningún alumno ve los resultados de otro. Se puede salir cuando se quiera desde ', b('Mis clases'), ', y el profe deja de ver sus datos.'),
           h('div.ayuda-actions', conSesion ? enlace('Mis clases', '/mis-clases', 'clase') : null, enlace('Privacidad', '/privacidad', 'escudo'))),
+        h('article.ayuda-adult__card', h('h3', icon('ajustes', { size: 30 }), 'Panel del profe'),
+          p('Para decidir qué se usa en el juego en cada momento. Se abre desde Inicio o desde Mis clases con una ', b('cuenta de profe'), ':'),
+          puntos(
+            [b('Planetas'), ': se apagan los que no interesen y se vuelven a encender cuando se quiera. Siempre queda encendido al menos uno de los gratuitos.'],
+            [b('Modos de juego'), ': Contrarreloj, Supervivencia, Campaña, Reto diario, Repaso, Batalla rápida, Salas privadas y la ruleta. La Partida rápida, los deberes y el Modo clase están siempre.'],
+            [b('Dificultades'), ': se pueden quitar Media, Difícil y Experto. Fácil está siempre.'],
+            [b('Paquetes en la tienda'), ': los que han puesto a la venta los profes, para apagarlos o encenderlos.']),
+          aviso('info', b('Vale para todo el juego: '), 'afecta a todos los alumnos y también a los profes, y lo comparten todas las cuentas de profe. ', b('Apagar no borra nada'), ': cada alumno conserva sus planetas, sus estrellas y su progreso. Las partidas y los deberes ya empezados se pueden terminar.'),
+          h('div.ayuda-actions', ctx.session.me?.isTeacher ? enlace('Panel del profe', '/panel', 'ajustes') : null)),
         h('article.ayuda-adult__card', h('h3', icon('clase', { size: 30 }), 'Modo clase'),
           p('Pensado para el aula con pizarra digital o proyector. ', b('Solo lo usan los profes'), ':'),
           puntos(
             [b('Primero, una cuenta de profe'), ': al crear la cuenta, elige ', b('«Profe»'), ' y escribe la contraseña de adultos del juego. Una cuenta que ya existe se convierte en ', b('Zona de adultos › Juego online › Cuenta de profe'), '. Sin ella, el Modo clase solo muestra cómo activarlo.'],
             ['El profe crea la clase en ', b('Online › Modo clase'), ' y ', b('no juega'), ': su pantalla muestra la pregunta en grande, cuántos han respondido, el gráfico de respuestas y la clasificación.'],
-            ['Puede elegir ', b('todos los planetas del juego'), ' (aunque su cuenta no los tenga) y sus paquetes propios. Los alumnos los juegan en la clase, pero ', b('no los ganan'), ' para su cuenta.'],
+            ['Puede elegir ', b('todos los planetas del juego'), ' (aunque su cuenta no los tenga) y los paquetes de los profes. Los alumnos los juegan en la clase, pero ', b('no los ganan'), ' para su cuenta.'],
             [`Hasta ${ONLINE_MODES.class.maxPlayers} alumnos se unen desde «Tengo un código de sala» con el código de ${ROOM.codeLength} letras, `, b('con su cuenta o como invitados'), ' con un nombre (sin registro). Los alumnos no necesitan cuenta de profe.'],
             ['Ritmo automático o manual, con opción de jugar por equipos.'],
             ['Al terminar hay un ', b('informe por alumno y por pregunta'), ', descargable en CSV.']),
           h('div.ayuda-actions', conSesion ? enlace('Crear una clase', '/clase', 'clase') : null, conSesion ? enlace('Zona de adultos', '/adultos', 'adultos') : null)),
-        h('article.ayuda-adult__card', h('h3', icon('editar', { size: 30 }), 'Paquetes de preguntas propios'),
-          p('Cualquier cuenta puede crear sus propios paquetes para repasar justo lo que toca:'),
+        h('article.ayuda-adult__card', h('h3', icon('editar', { size: 30 }), 'Paquetes de los profes'),
+          p(b('Solo los profes'), ' pueden crear paquetes con sus propias preguntas, para repasar justo lo que toca:'),
           puntos(
             ['Hasta ', b('20 paquetes'), ' con hasta ', b('200 preguntas'), ' cada uno, de cuatro respuestas o de verdadero/falso.'],
             ['Editor dentro del juego, con importación y exportación en ', b('JSON y CSV'), '.'],
-            ['Solo se usan en las ', b('salas privadas, clases y deberes de su autor'), ': no son públicos.']),
-          h('div.ayuda-actions', conSesion ? enlace('Mis paquetes', '/paquetes', 'editar') : null)),
+            [`Con ${CONTROL.storeMinQuestions} preguntas o más, el profe puede `, b('ponerlo en la tienda'), ' con un precio en monedas del juego, o gratis. Lo ven todos los alumnos y, si lo compran, lo juegan en Partida rápida, Contrarreloj, Supervivencia y salas.'],
+            ['Se puede quitar de la tienda cuando se quiera: quien lo tenga lo verá «Descansando». Si se borra, los alumnos recuperan las monedas que pagaron.'],
+            ['Los que no están en la tienda se usan igual en el Modo clase y en los deberes.'],
+            ['Quien creó paquetes con una cuenta de alumno antes de este cambio los conserva: puede verlos, descargarlos y borrarlos.']),
+          h('div.ayuda-actions', ctx.session.me?.isTeacher ? enlace('Mis paquetes', '/paquetes', 'editar') : null)),
         h('article.ayuda-adult__card', h('h3', icon('descargar', { size: 30 }), 'Instalar como aplicación'),
           p('TriviGalaxia funciona en el navegador sin instalar nada, pero también se puede añadir como aplicación (a pantalla completa y con su icono):'),
           puntos(
@@ -249,6 +275,7 @@ export default async function ayuda(ctx) {
   const cabecera = ScreenHeader({ title: 'Ayuda', icon: 'ayuda', subtitle: '¿Tienes dudas? Aquí está todo explicado.', back: () => ctx.back(conSesion ? '/inicio' : '/') });
   const el = h('section.ayuda.view--wide', cabecera, h('div.ayuda-layout', h('aside.ayuda-side', nav, lumi), panel));
   elegir(inicial);
+  onControl(ctx, () => { const id = actual; cache.clear(); actual = null; elegir(id); });
   ctx.keys({ Escape: () => ctx.back(conSesion ? '/inicio' : '/') });
 
   fx.stagger(tabs, { step: 35 });

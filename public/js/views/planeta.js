@@ -11,11 +11,12 @@
 //       .pl__side    Panel del nivel elegido (o «cómo conseguirlo»)
 
 import { h, mount, useCss, fx, animate, fmtNumber } from '/js/core/dom.js';
-import { Stage, Panel, Button, PlayButton, BackButton, Chip, Stars, StatTile, Skeleton, EmptyState, confirmDialog, glyph, artIcon } from '/js/ui/index.js';
+import { Stage, Panel, Button, PlayButton, BackButton, Chip, Stars, StatTile, Skeleton, EmptyState, RestingState, confirmDialog, glyph, artIcon } from '/js/ui/index.js';
 import { planetEl, bossEl, rocketEl, icon } from '/js/art/index.js';
 import { startGame } from '/js/core/launch.js';
+import { control, onControl } from '/js/core/control.js';
 import { ADVENTURE } from '/shared/constants.js';
-import { unlockInfo, UnlockBlock, DifficultyPicker, normDifficulty, difficultyInfo, errorState, softGet, pl } from '/js/views/modos/comun.js';
+import { unlockInfo, UnlockBlock, DifficultyPicker, normDifficulty, difficultyInfo, errorState, softGet, shortName, pl } from '/js/views/modos/comun.js';
 
 export default async function view(ctx) {
   await Promise.all([useCss('/css/views/modos-comun.css'), useCss('/css/views/planeta.css')]);
@@ -27,7 +28,7 @@ export default async function view(ctx) {
 
   let planet = null, pack = null, trial = null, achievements = null;
   let selected = 1;
-  let difficulty = normDifficulty(ctx.session.me?.settings?.difficulty);
+  let difficulty = control.effective(normDifficulty(ctx.session.me?.settings?.difficulty));
   let levelBtns = [];
   let sideSlot = null, panelSlot = null, launchSlot = null;
 
@@ -47,7 +48,7 @@ export default async function view(ctx) {
       : h('div.pl-hero__stats', Chip({ icon: 'candado', label: 'Aún no es tuyo' }), Chip({ icon: 'bandera', label: `${p.levelCount} niveles y un jefe` }));
     return Stage({
       class: 'pl-hero', tone: 'aurora', aria: { label: p.name },
-      backdrop: [h('span.pl-hero__planet', planetEl(meta(), { size: null, animated: p.owned, locked: !p.owned, face: p.owned }))],
+      backdrop: [h('span.pl-hero__planet', planetEl(meta(), { size: null, animated: p.owned && !p.off, locked: !p.owned && !p.off, face: p.owned && !p.off }))],
     },
     h('div.pl-hero__top', BackButton({ onClick: volver, label: 'Volver al mapa' }), Chip({ label: p.subject, variant: 'info' }), p.completed ? Chip({ icon: 'check', label: '¡Completado!', variant: 'ok' }) : null),
     h('h1.pl-hero__title', p.name),
@@ -92,7 +93,7 @@ export default async function view(ctx) {
       ev.preventDefault();
       levelBtns[k].focus(); if (k !== i) { ctx.sfx.play('select'); select(planet.levels[k].level, { user: true }); }
     });
-    const pista = planet.owned
+    const pista = planet.off ? null : planet.owned
       ? h('p.pl-path__hint', artIcon('info'), h('span', 'Supera un nivel con 1 estrella o más para abrir el siguiente. ¡Puedes repetirlos para mejorar!'))
       : h('p.pl-path__hint', artIcon('candado'), h('span', 'Este es el camino que te espera cuando el planeta sea tuyo.'));
     return Panel({ title: 'Camino de niveles', icon: 'bandera', pad: 'sm', class: 'pl-pathpanel' }, box, pista);
@@ -173,10 +174,18 @@ export default async function view(ctx) {
       Button({ label: 'Volver al mapa', icon: 'aventura', variant: 'ghost', block: true, href: '#/aventura' }));
   }
 
+  /** Es tuyo (o de un profe que lo mira), pero está apagado: se enseña lo conseguido y no se puede jugar. */
+  function restingPanel() {
+    return Panel({ title: 'Planeta descansando', icon: 'pausa', pad: 'sm', class: 'pl-level pl-level--off' },
+      RestingState(ctx, { size: 140, title: `${shortName(planet.name)} está descansando`,
+        text: 'Tu profe lo ha apagado por ahora. Cuando lo encienda, seguirás justo por donde ibas.',
+        actions: Button({ label: 'Volver al mapa', icon: 'aventura', href: '#/aventura', attrs: { 'data-autofocus': '' } }) }));
+  }
+
   function select(level, { user = false, focus = false } = {}) {
     selected = level;
     levelBtns.forEach((b, i) => { const on = planet.levels[i].level === level; b.classList.toggle('is-selected', on); b.setAttribute('aria-pressed', String(on)); });
-    if (!planet.owned) return;
+    if (!planet.owned || planet.off) return;
     const l = planet.levels.find((x) => x.level === level);
     const panel = levelPanel(l);
     mount(panelSlot, panel);
@@ -196,12 +205,14 @@ export default async function view(ctx) {
   function paint({ keep = false } = {}) {
     ctx.setTitle(planet.name);
     el.dataset.owned = String(!!planet.owned);
+    el.classList.toggle('pl--off', !!planet.off);
     panelSlot = h('div.pl__panel');
     launchSlot = h('div.pl__launch');
     sideSlot = h('aside.pl__side', { aria: { label: planet.owned ? 'Nivel elegido' : 'Cómo conseguir el planeta' } }, panelSlot, launchSlot);
     const heroEl = hero(), pathEl = path();
     mount(layout, h('div.pl__main', heroEl, pathEl), sideSlot);
-    if (planet.owned) {
+    if (planet.off) mount(panelSlot, restingPanel());
+    else if (planet.owned) {
       const def = planet.nextLevel ?? planet.levels.reduce((a, l) => (l.stars < a.stars ? l : a), planet.levels[0]).level;
       select(keep && planet.levels[selected - 1]?.unlocked ? selected : def);
     } else {
@@ -217,6 +228,11 @@ export default async function view(ctx) {
   let loadN = 0;
   async function load({ silent = false } = {}) {
     const n = ++loadN;
+    if (!control.modeOn('adventure')) {
+      mount(layout, h('div.pl__full', RestingState(ctx, { title: 'La Campaña está descansando', text: 'Tu profe la ha apagado por ahora. Tus estrellas y tus niveles están a salvo.' })));
+      return;
+    }
+    difficulty = control.effective(difficulty);
     if (!silent) skeleton();
     try {
       const [a, p] = await Promise.all([ctx.api.get(`/adventure/${encodeURIComponent(id)}`, { signal: ctx.signal }), softGet(ctx, '/packs')]);
@@ -229,6 +245,10 @@ export default async function view(ctx) {
       paint({ keep: silent });
     } catch (e) {
       if (e.name === 'AbortError' || ctx.signal.aborted || n !== loadN || silent) return;
+      if (ctx.api.is(e, 'not_found') && !control.packOn(id)) {        // apagado y aún no es suyo: no está en el mapa por ahora
+        mount(layout, h('div.pl__full', RestingState(ctx, { title: 'Este planeta está descansando', text: 'Tu profe lo ha apagado por ahora. ¡Hay más planetas por explorar!', actions: Button({ label: 'Ir al mapa', icon: 'aventura', href: '#/aventura', attrs: { 'data-autofocus': '' } }) })));
+        return;
+      }
       if (ctx.api.is(e, 'not_found')) {
         mount(layout, h('div.pl__full', EmptyState({ kind: 'resultados', title: 'Ese planeta no está en el mapa', text: 'Puede que el enlace esté mal escrito. Vuelve al mapa y elige otro.', action: Button({ label: 'Ir al mapa', icon: 'aventura', href: '#/aventura', attrs: { 'data-autofocus': '' } }) })));
         return;
@@ -237,8 +257,9 @@ export default async function view(ctx) {
     }
   }
   load();
+  onControl(ctx, () => load({ silent: !!planet && layout.contains(sideSlot) }));
 
-  const numKey = (n) => () => { if (planet?.owned && planet.levels[n - 1]) { ctx.sfx.play('select'); select(n, { user: true, focus: true }); } };
+  const numKey = (n) => () => { if (planet?.owned && !planet.off && planet.levels[n - 1]) { ctx.sfx.play('select'); select(n, { user: true, focus: true }); } };
   ctx.keys({ Escape: volver, 1: numKey(1), 2: numKey(2), 3: numKey(3), 4: numKey(4), 5: numKey(5), 6: numKey(6), 7: numKey(7), 8: numKey(8), 9: numKey(9), 0: numKey(10) });
 
   return { el };

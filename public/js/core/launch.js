@@ -23,6 +23,8 @@
 import { api } from '/js/core/api.js';
 import { confirmDialog } from '/js/ui/modal.js';
 import { toast } from '/js/ui/toast.js';
+import { control, offReason } from '/js/core/control.js';
+import { session } from '/js/core/session.js';
 import { ECONOMY } from '/shared/constants.js';
 
 let pendingLaunch = null;   // { game, question, finished, serverTime, receivedAt, from, body }
@@ -46,7 +48,10 @@ export async function startGame(ctx, body, opts = {}) {
   } catch (e) {
     if (e.name === 'AbortError') return false;
     if (api.is(e, 'game_in_progress')) return handleInProgress(ctx, payload, opts, e.details);
-    toast.error(api.messageOf(e));
+    if (offReason(e)) {       // el profe lo ha apagado y esta pantalla aún no lo sabía: aviso amable y a repintar
+      toast.info(api.messageOf(e), { id: 'apagado', icon: 'pausa' });
+      session.refresh();
+    } else toast.error(api.messageOf(e));
     return false;
   }
   pendingLaunch = { ...res, receivedAt: performance.now(), from: opts.from ?? ctx.path ?? '/jugar', body: payload };
@@ -145,18 +150,19 @@ export function wasResultSeen(gameId) {
 
 /**
  * Cuerpo de `POST /api/games` para repetir una partida a partir de su `summary` (o `null` si no se puede repetir:
- * reto diario y prueba del día solo se juegan una vez).
+ * reto diario y prueba del día solo se juegan una vez, y el profe puede haber apagado el modo o los planetas).
  */
 export function replayBody(summary) {
-  if (!summary || summary.trial || summary.mode === 'daily') return null;
+  if (!summary || summary.trial || summary.mode === 'daily' || !control.modeOn(summary.mode)) return null;
   if (summary.mode === 'adventure') {
     const a = summary.adventure;
-    return a ? { mode: 'adventure', packId: a.packId, level: a.level, difficulty: summary.difficulty } : null;
+    return a && control.packOn(a.packId) ? { mode: 'adventure', packId: a.packId, level: a.level, difficulty: control.effective(summary.difficulty) } : null;
   }
   if (summary.mode === 'homework') {
     const hw = summary.homework;     // terminar los que quedan a medias o repetirlos, si el profe lo permite
     return hw && (!hw.finished || hw.repeatable) ? { mode: 'homework', homeworkId: hw.id } : null;
   }
   if (summary.mode === 'review') return { mode: 'review' };
-  return { mode: summary.mode, packIds: summary.packIds, difficulty: summary.difficulty };
+  const packIds = (summary.packIds ?? []).filter(control.packOn);
+  return packIds.length ? { mode: summary.mode, packIds, difficulty: control.effective(summary.difficulty) } : null;
 }

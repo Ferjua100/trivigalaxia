@@ -1,9 +1,10 @@
 // Misiones diarias y semanales: reparto determinista (usuario + día/semana), progreso con los
 // eventos del bus de juego, y recogida del premio. Definiciones en data/missions.js.
+// Si el profe apaga algo (services/control.js), las que ya no se pueden terminar se cambian por otras.
 import { parseJson } from '../db/index.js';
 import { errors } from '../lib/errors.js';
 import { gameDay, isoWeek, msUntilNextGameDay, toIso, weekdayOf } from '../lib/dates.js';
-import { DAILY_BONUS_CHEST, MISSIONS_BY_ID, MISSION_EVENTS, applyProgress, pickMissions } from '../data/missions.js';
+import { DAILY_BONUS_CHEST, MISSIONS_BY_ID, MISSION_EVENTS, applyProgress, isPossible, pickMissions, pickReplacement } from '../data/missions.js';
 import { mergeRewards } from './rewards.js';
 
 const DAY_MS = 86_400_000;
@@ -20,6 +21,9 @@ export default function createMissionsService(ctx) {
     insert: db.prepare(`INSERT INTO missions_state (user_id, period, period_key, mission_id, slot, progress, target) VALUES (?, ?, ?, ?, ?, 0, ?)
       ON CONFLICT DO NOTHING`),
     progress: db.prepare('UPDATE missions_state SET progress = ?, completed_at = ?, data = ? WHERE user_id = ? AND period = ? AND period_key = ? AND mission_id = ?'),
+    replace: db.prepare(`UPDATE missions_state SET mission_id = ?, target = ?, progress = 0, data = NULL
+      WHERE user_id = ? AND period = ? AND period_key = ? AND mission_id = ? AND completed_at IS NULL`),
+    soloMode: db.prepare('SELECT mode FROM solo_games WHERE user_id = ?'),
     claim: db.prepare(`UPDATE missions_state SET claimed_at = ? WHERE user_id = ? AND period = ? AND period_key = ? AND mission_id = ?
       AND completed_at IS NOT NULL AND claimed_at IS NULL`),
     countClaimable: db.prepare(`SELECT COUNT(*) AS n FROM missions_state WHERE user_id = ? AND completed_at IS NOT NULL AND claimed_at IS NULL
@@ -34,13 +38,56 @@ export default function createMissionsService(ctx) {
 
   /** Datos del jugador que deciden qué misiones le pueden tocar. */
   function profileOf(user) {
-    const { packs, activity } = ctx.services;
-    return { online: user.onlinePermission === 'all', packs: packs.ownedIds(user.id).length, wrong: activity.wrongCount(user.id) };
+    const { packs, control, review } = ctx.services;
+    const packIds = packs.ownedIds(user.id).filter(control.isPackOn);
+    return { online: user.onlinePermission === 'all', packs: packIds.length, packIds, wrong: review.count(user.id), modesOff: control.view().modesOff };
+  }
+
+  // ───────── misiones que se vuelven imposibles ─────────
+
+  const seenOf = (row) => { const { seen } = parseJson(row.data, null) ?? {}; return Array.isArray(seen) ? seen : []; };
+
+  /** ¿Está jugando ahora mismo algo que cuenta para esa misión? Lo empezado se termina, y le tiene que valer. */
+  function isPlayingFor(userId, def) {
+    const modes = def.requires?.modes;
+    if (!modes) return false;
+    // Directo a la tabla: services/games podría dar por acabada una partida caducada y volver aquí con sus eventos.
+    return modes.includes(sql.soloMode.get(userId)?.mode) || modes.includes(ctx.services.online?.seatOfKey?.(`u${userId}`)?.room.mode);
+  }
+
+  /** Jugador → versión del panel con la que se repasaron sus misiones por última vez. */
+  const checked = new Map();
+
+  /**
+   * Cambia las misiones sin terminar que ya no se pueden hacer por algo que ha apagado el profe. Las completadas no se
+   * tocan (ni su premio), y una misión se queda como está si no hay otra que dar. Volver a encender no las devuelve.
+   */
+  function replaceImpossible(userId, rows, keys) {
+    const { control, dailyChallenge, users } = ctx.services;
+    const user = users.getById(userId);
+    if (!user) return rows;
+    const version = `${control.version()}:${keys.day}`;
+    const profile = profileOf(user);
+    const pendingRows = rows.filter((row) => row.completedAt === null && MISSIONS_BY_ID.has(row.id) && !isPossible(MISSIONS_BY_ID.get(row.id), seenOf(row), profile));
+    const impossible = pendingRows.filter((row) => !isPlayingFor(userId, MISSIONS_BY_ID.get(row.id)));
+    if (impossible.length === pendingRows.length) checked.set(userId, version); // si está jugando una, se vuelve a mirar luego
+    if (!impossible.length) return rows;
+    const daysLeft = 7 - weekdayOf(keys.day); // sin contar hoy: quizá hoy ya ha hecho el reto
+    const canUse = (mission) => (mission.days ?? 0) <= daysLeft && (mission.id !== 'd-reto-diario' || dailyChallenge.status(userId).canPlay);
+    ctx.tx(() => {
+      const taken = { daily: [], weekly: [] };
+      for (const row of rows) taken[row.period].push(row.id);
+      for (const row of impossible) {
+        const next = pickReplacement(row.period, `missions:swap:${userId}:${row.periodKey}:${row.id}`, profile, { takenIds: taken[row.period], canUse });
+        if (next && sql.replace.run(next.id, next.target, userId, row.period, row.periodKey, row.id).changes) taken[row.period].push(next.id);
+      }
+    });
+    return sql.rows.all(userId, keys.daily, keys.weekly);
   }
 
   /**
    * Misiones activas (día y semana actuales). La primera vez de cada periodo las reparte y las
-   * guarda: a partir de ahí no cambian aunque cambie el perfil del jugador.
+   * guarda: a partir de ahí no cambian aunque cambie el perfil del jugador (salvo replaceImpossible).
    */
   function activeRows(userId, keys = currentKeys()) {
     let rows = sql.rows.all(userId, keys.daily, keys.weekly);
@@ -84,7 +131,13 @@ export default function createMissionsService(ctx) {
     const keys = currentKeys();
     const now = ctx.now();
     const completed = [];
-    for (const row of activeRows(userId, keys)) {
+    let active = activeRows(userId, keys);
+    // Tras un cambio del panel se repasan una vez por jugador, con una respuesta: la partida sigue abierta y se sabe
+    // a qué juega. En los eventos de final ya no, y se le podría quitar la misión que acaba de cumplir.
+    if (type === 'answer' && ctx.services.control.anyOff() && checked.get(userId) !== `${ctx.services.control.version()}:${keys.day}`) {
+      active = replaceImpossible(userId, active, keys);
+    }
+    for (const row of active) {
       if (row.completedAt !== null) continue;
       const def = MISSIONS_BY_ID.get(row.id);
       const handler = def?.events[type];
@@ -121,7 +174,9 @@ export default function createMissionsService(ctx) {
    */
   function list(userId) {
     const keys = currentKeys();
-    const rows = activeRows(userId, keys).filter(known);
+    let active = activeRows(userId, keys);
+    if (ctx.services.control.anyOff()) active = replaceImpossible(userId, active, keys);
+    const rows = active.filter(known);
     const daily = rows.filter((row) => row.period === 'daily');
     const weekly = rows.filter((row) => row.period === 'weekly');
     return {

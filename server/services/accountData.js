@@ -10,7 +10,8 @@ const SECRET_COLUMN = /_hash$/;
 const HIDDEN_COLUMNS = { solo_games: ['state'] };
 // Tablas en las que solo se exportan las filas de las que el jugador es dueño (no las que otros tienen
 // sobre él): en friend_blocks, a quién ha rechazado o bloqueado él, no quién le ha bloqueado a él.
-const OWNER_COLUMN = { friend_blocks: 'user_id' };
+// En teacher_gifts, los premios que ha recibido, no los que ha dado a sus alumnos.
+const OWNER_COLUMN = { friend_blocks: 'user_id', teacher_gifts: 'user_id' };
 // Tablas con documentos JSON de varios jugadores donde puede quedar el apodo de la cuenta borrada.
 // `byMatch`: solo puede aparecer en las partidas que jugó o dirigió (las de orphanMatchIds), así que no
 // hace falta recorrer la tabla entera (crece sin límite y el borrado bloquea el servidor mientras dura).
@@ -175,7 +176,8 @@ export default function createAccountDataService(ctx) {
   }
 
   /**
-   * Borra la cuenta y TODO lo suyo: la fila de users arrastra en cascada el resto de tablas; además
+   * Borra la cuenta y TODO lo suyo: la fila de users arrastra en cascada el resto de tablas; antes se devuelven las
+   * monedas a los alumnos que compraron sus paquetes, y además
    * se eliminan las partidas online (jugadas o dirigidas, como las de clase) que quedan sin jugadores
    * con cuenta, se borra el título de sus clases, se anonimiza su apodo en documentos
    * de otras personas, se olvidan sus sesiones de adulto y se cierran sus WebSockets.
@@ -186,9 +188,11 @@ export default function createAccountDataService(ctx) {
     // Lo que el jugador tenga en marcha se suelta mientras la cuenta aún existe: si no, la sala
     // online en la que estaba se quedaba sin poder terminar y la partida individual daba error al caducar.
     if (ctx.services.users.getById(userId)) releaseLiveState(userId);
+    let soldPacks = false;
     const deleted = ctx.tx(() => {
       const matchIds = orphanMatchIds(userId);
       scrubHostedClassTitles(userId);
+      soldPacks = ctx.services.customPacks?.removeAllOf(userId) ?? false; // antes de la cascada: luego no se sabría quién pagó qué
       if (!ctx.services.users.remove(userId)) return false;
       removeEmptyMatches(matchIds);
       scrubSharedDocuments(userId, matchIds);
@@ -197,6 +201,7 @@ export default function createAccountDataService(ctx) {
     if (deleted) {
       ctx.services.adults?.forgetUser(userId);
       for (const conn of [...ctx.gateway.connectionsOfUser(userId)]) conn.close(ctx.gateway.CLOSE_CODES.KICKED, 'account_deleted');
+      if (soldPacks) ctx.services.control.announce();
     }
     return { deleted };
   }

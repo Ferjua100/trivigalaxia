@@ -13,21 +13,22 @@
 //       botones ◀ ▶ · tarjeta «Siguiente destino»
 
 import { h, s, useCss, fx, fmtNumber, clamp, reducedMotion, nextFrame } from '/js/core/dom.js';
-import { ScreenHeader, Button, IconButton, LoadingScreen, artIcon, tooltip } from '/js/ui/index.js';
+import { ScreenHeader, Button, IconButton, LoadingScreen, RestingState, RESTING_PACK, artIcon, tooltip } from '/js/ui/index.js';
 import { planetEl, bossEl, rocketEl, ufoEl, icon } from '/js/art/index.js';
+import { control, onControl } from '/js/core/control.js';
 import { unlockInfo, shortName, errorState, softGet, pl } from '/js/views/modos/comun.js';
 
-/** Elige el siguiente destino: el planeta donde jugó por última vez y le quedan niveles; si no, el primero con niveles. */
+/** Elige el siguiente destino (nunca uno apagado por el profe): el planeta donde jugó por última vez y le quedan niveles; si no, el primero con niveles. */
 export function recommend(planets) {
   const owned = planets.filter((p) => p.owned);
-  const pend = owned.filter((p) => p.nextLevel != null);
+  const pend = owned.filter((p) => !p.off && p.nextLevel != null);
   if (pend.length) {
     const last = (p) => Math.max(0, ...p.levels.map((l) => (l.firstClearedAt ? Date.parse(l.firstClearedAt) : 0)));
     const started = pend.filter((p) => p.levelsCleared > 0).sort((a, b) => last(b) - last(a));
     const p = started[0] ?? pend[0];
     return { planet: p, level: p.nextLevel, kind: 'next' };
   }
-  const mejorar = owned.filter((p) => p.stars < p.maxStars).sort((a, b) => a.stars - b.stars)[0];
+  const mejorar = owned.filter((p) => !p.off && p.stars < p.maxStars).sort((a, b) => a.stars - b.stars)[0];
   if (mejorar) return { planet: mejorar, level: null, kind: 'improve' };
   return owned.length ? { planet: null, level: null, kind: 'all-done' } : null;
 }
@@ -36,7 +37,8 @@ export default async function view(ctx) {
   await Promise.all([useCss('/css/views/modos-comun.css'), useCss('/css/views/aventura.css')]);
 
   const totals = h('div.av__totals', { role: 'group', aria: { label: 'Tu progreso en la Campaña' } });
-  const head = h('div.av__head', ScreenHeader({ title: 'Campaña', icon: 'aventura', subtitle: 'Elige un planeta y conquista sus 10 niveles', back: false, actions: [totals] }));
+  const header = ScreenHeader({ title: 'Campaña', icon: 'aventura', subtitle: 'Elige un planeta y conquista sus 10 niveles', back: false, actions: [totals] });
+  const head = h('div.av__head', header);
 
   const space = h('div.av-space');
   const map = h('div.av-map', { tabindex: '-1', aria: { label: 'Mapa de planetas' }, role: 'group' }, space);
@@ -107,10 +109,13 @@ export default async function view(ctx) {
   function nodeEl(p, i) {
     const isNext = rec?.planet?.packId === p.packId;
     const meta = { id: p.packId, colors: p.colors, style: p.style };
-    const art = planetEl(meta, { size: null, animated: p.owned, locked: !p.owned });
+    const art = planetEl(meta, { size: null, animated: p.owned && !p.off, locked: !p.owned && !p.off });
     if (p.owned && !isNext) art.classList.add('tga-paused');
     let metaEl, label;
-    if (p.owned) {
+    if (p.off) {
+      metaEl = h('span.av-node__meta.av-node__meta--off', artIcon('pausa'), h('span', 'Descansando'));
+      label = `${p.name}, ${p.subject}. ${RESTING_PACK}.${p.owned ? ` Guardas ${p.stars} de ${p.maxStars} estrellas.` : ''}`;
+    } else if (p.owned) {
       const full = p.stars >= p.maxStars;
       metaEl = h('span', { class: ['av-node__meta', { 'is-full': full }] }, artIcon('estrella'), h('span.t-num', `${p.stars}/${p.maxStars}`));
       label = `${p.name}, ${p.subject}. ${p.stars} de ${p.maxStars} estrellas. ${p.levelsCleared} de ${p.levelCount} niveles. ${p.bossBeaten ? 'Jefe vencido.' : 'Jefe por vencer.'}${isNext ? ' Es tu siguiente destino.' : ''}`;
@@ -119,13 +124,13 @@ export default async function view(ctx) {
       metaEl = h('span.av-node__meta.av-node__meta--lock', artIcon(info.icon), h('span.t-num', corto));
       label = `${p.name}, ${p.subject}. Aún no es tuyo: ${info.short}.`;
     }
-    const boss = p.owned
+    const boss = p.owned && !p.off
       ? h('span', { class: ['av-node__boss', { 'is-beaten': p.bossBeaten }], title: p.bossBeaten ? 'Jefe vencido' : 'Jefe por vencer' },
         p.bossBeaten ? bossEl(meta, { size: null, mood: 'vencido' }) : icon('corona', { size: null, mono: true }))
       : null;
     const a = h('a.av-node', {
       href: `#/planeta/${encodeURIComponent(p.packId)}`, tabindex: '-1', draggable: false,
-      class: { 'is-owned': p.owned, 'is-locked': !p.owned, 'is-next': isNext, 'is-done': p.completed },
+      class: { 'is-owned': p.owned, 'is-locked': !p.owned && !p.off, 'is-off': p.off, 'is-next': isNext, 'is-done': p.completed },
       aria: { label }, dataset: { id: p.packId, focusKey: `av-${p.packId}`, i: String(i) },
     },
     isNext ? h('span.av-node__halo', { aria: { hidden: 'true' } }) : null,
@@ -135,11 +140,11 @@ export default async function view(ctx) {
     isNext ? h('span.av-node__flag', { aria: { hidden: 'true' } }, rec.kind === 'improve' ? '¡A por más estrellas!' : 'Siguiente destino') : null,
     h('span.av-node__label', { aria: { hidden: 'true' } }, h('span.av-node__name', shortName(p.name)), metaEl));
     a.addEventListener('click', (ev) => { if (suppressClick) { ev.preventDefault(); return; } ctx.sfx.play('click'); });
-    a.addEventListener('focus', () => { focusIdx = i; setRoving(i); if (p.owned) art.classList.remove('tga-paused'); });
+    a.addEventListener('focus', () => { focusIdx = i; setRoving(i); if (p.owned && !p.off) art.classList.remove('tga-paused'); });
     a.addEventListener('blur', () => { if (p.owned && !isNext) art.classList.add('tga-paused'); });
-    a.addEventListener('pointerenter', (ev) => { if (ev.pointerType === 'mouse') { ctx.sfx.play('hover'); if (p.owned) art.classList.remove('tga-paused'); } });
+    a.addEventListener('pointerenter', (ev) => { if (ev.pointerType === 'mouse') { ctx.sfx.play('hover'); if (p.owned && !p.off) art.classList.remove('tga-paused'); } });
     a.addEventListener('pointerleave', () => { if (p.owned && !isNext && document.activeElement !== a) art.classList.add('tga-paused'); });
-    tooltip(a, () => (p.owned ? `${p.subject} · nivel ${Math.min(p.levelsCleared + 1, p.levelCount)} de ${p.levelCount}` : `${p.subject} · toca para ver cómo conseguirlo`));
+    tooltip(a, () => (p.off ? `${p.subject} · descansando por ahora` : p.owned ? `${p.subject} · nivel ${Math.min(p.levelsCleared + 1, p.levelCount)} de ${p.levelCount}` : `${p.subject} · toca para ver cómo conseguirlo`));
     return a;
   }
 
@@ -205,7 +210,9 @@ export default async function view(ctx) {
     } else {
       body = [
         h('span.av-dest__planet', icon('trofeo', { size: null })),
-        h('div.av-dest__text', h('span.av-dest__label', '¡Increíble!'), h('span.av-dest__name', 'Todo conquistado'), h('span.av-dest__sub', 'Consigue más planetas para seguir la ruta.')),
+        data.planets.some((x) => x.owned && x.off)
+          ? h('div.av-dest__text', h('span.av-dest__label', '¡Muy bien!'), h('span.av-dest__name', 'Ruta al día'), h('span.av-dest__sub', 'Tus otros planetas están descansando. ¡Volverán!'))
+          : h('div.av-dest__text', h('span.av-dest__label', '¡Increíble!'), h('span.av-dest__name', 'Todo conquistado'), h('span.av-dest__sub', 'Consigue más planetas para seguir la ruta.')),
         Button({ label: 'Tienda', icon: 'tienda', size: 'lg', class: 'av-dest__go', href: '#/tienda', attrs: { 'data-autofocus': '' } }),
       ];
     }
@@ -312,6 +319,16 @@ export default async function view(ctx) {
     const n = ++loadN;
     map.hidden = true; dest.hidden = true; prev.hidden = true; next.hidden = true;
     mapwrap.querySelector('.jgc-error')?.remove();
+    mapwrap.querySelector('.resting')?.remove();
+    loader?.remove(); loader = null;
+    const on = control.modeOn('adventure');
+    el.classList.toggle('av--off', !on);
+    totals.hidden = hint.hidden = !on;
+    header.setSubtitle(on ? 'Elige un planeta y conquista sus 10 niveles' : null);
+    if (!on) {            // apagada por el profe
+      mapwrap.append(RestingState(ctx, { title: 'La Campaña está descansando', text: 'Tu profe la ha apagado por ahora. Tus estrellas y tus niveles están a salvo.' }));
+      return;
+    }
     loader = LoadingScreen({ inline: true, title: 'Trazando la ruta...', tips: ['Cada planeta tiene 10 niveles y un jefe al final.', 'Con 5 aciertos ya ganas una estrella.'] });
     mapwrap.append(loader);
     try {
@@ -337,5 +354,6 @@ export default async function view(ctx) {
   ctx.keys({ Escape: () => ctx.back('/inicio') });
 
   load();
+  onControl(ctx, () => load());
   return { el };
 }

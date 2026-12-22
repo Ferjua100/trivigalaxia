@@ -16,8 +16,9 @@
 // que un sector pasa bajo el puntero. Con «reducir movimiento» la ruleta salta al resultado.
 
 import { h, useCss, fx, wait, animate, reducedMotion } from '/js/core/dom.js';
-import { Stage, Panel, Button, ScreenHeader, SpeechBubble, Chip, Skeleton, showRewards } from '/js/ui/index.js';
+import { Stage, Panel, Button, ScreenHeader, SpeechBubble, Chip, Skeleton, RestingState, showRewards } from '/js/ui/index.js';
 import { createMascot, wheelEl, icon } from '/js/art/index.js';
+import { onControl } from '/js/core/control.js';
 import { POWERUPS } from '/shared/constants.js';
 import { fmtClock, Countdown, snapshot, applyWallet, installNavBadges, loadError, actionError, CHEST_ICON } from './inicio/comun.js';
 
@@ -266,6 +267,12 @@ export default async function ruleta(ctx) {
   async function load() {
     try {
       D = await api.get('/daily', { signal: ctx.signal });
+      if (D.wheel.off) {       // apagada por el profe: la tirada de otro día no se pierde, simplemente hoy no hay
+        spinBtn = null;
+        body.replaceChildren(RestingState(ctx, { title: 'La ruleta está descansando', text: 'Tu profe la ha apagado por ahora. ¡Las misiones y la recompensa diaria siguen dando premios!',
+          actions: Button({ label: 'Ver misiones', icon: 'misiones', href: '#/misiones', attrs: { 'data-autofocus': '' } }) }));
+        return;
+      }
       paint();
     } catch (e) {
       if (e?.name === 'AbortError') return;
@@ -273,6 +280,7 @@ export default async function ruleta(ctx) {
     }
   }
   const loaded = load();
+  onControl(ctx, () => { if (!spinning) load(); });
   ctx.keys?.({ g: () => { if (!spinning) spinBtn?.press?.(); } });
 
   return {

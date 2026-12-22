@@ -1,6 +1,7 @@
 // Repaso: las preguntas que el jugador ha fallado (tabla wrong_answers, que mantiene
 // activity.recordAnswer: una pregunta sale de la lista al acertarla 2 veces seguidas). Aquí se
-// consulta cuántas hay pendientes y se eligen las de una partida de repaso.
+// consulta cuántas hay pendientes y se eligen las de una partida de repaso. Las de planetas o dificultades que el
+// profe ha apagado (services/control.js) siguen guardadas, pero no salen hasta que los vuelva a encender.
 import { SOLO_MODES } from '../../shared/constants.js';
 import { createRng } from '../lib/rng.js';
 
@@ -11,27 +12,52 @@ export default function createReviewService(ctx) {
   const pendingRows = ctx.db.prepare(`SELECT question_id AS questionId, pack_id AS packId, difficulty, wrong_count AS wrongCount,
     correct_streak AS correctStreak, last_wrong_at AS lastWrongAt FROM wrong_answers WHERE user_id = ? ORDER BY last_wrong_at DESC, question_id`);
 
-  /** Fallos pendientes cuya pregunta sigue existiendo (un planeta retirado no se puede repasar). */
+  const teacherRows = ctx.db.prepare("SELECT question_id AS questionId, pack_id AS packId FROM wrong_answers WHERE user_id = ? AND instr(pack_id, ':') > 0");
+
+  /** ¿Está encendido lo que hace falta para repasar esa pregunta? En los paquetes de profe no se mira la dificultad. */
+  function isOn({ packId, difficulty }) {
+    const { control, questions, customPacks } = ctx.services;
+    if (questions.isProviderPack(packId)) return Boolean(customPacks?.isReviewable(packId));
+    return control.isPackOn(packId) && control.isDifficultyOn(difficulty);
+  }
+
+  /** Fallos pendientes que se pueden repasar: la pregunta sigue existiendo (un planeta retirado, no) y está encendida. */
   function pending(userId) {
     const { questions } = ctx.services;
-    return pendingRows.all(userId).filter((row) => questions.getQuestion(row.questionId));
+    return pendingRows.all(userId).filter((row) => isOn(row) && questions.getQuestion(row.questionId));
+  }
+
+  /** Cuántas le quedan por repasar. Sin nada apagado es el recuento directo, leyendo solo las filas de paquetes de profe. */
+  function count(userId) {
+    const { control, activity, questions } = ctx.services;
+    if (control.anyOff()) return pending(userId).length;
+    const hidden = teacherRows.all(userId).filter((row) => !isOn(row) || !questions.getQuestion(row.questionId));
+    return activity.wrongCount(userId) - hidden.length;
   }
 
   /**
    * Resumen para la pantalla de repaso: total de fallos pendientes y reparto por planeta.
-   * @returns {{ pending: number, canPlay: boolean, questionsPerGame: number, clearStreak: number,
-   *             byPack: Array<{ packId: string, name: string, emoji: string, count: number }> }}
+   * `off`: el profe ha apagado el Repaso.
+   * @returns {{ pending: number, canPlay: boolean, off: boolean, questionsPerGame: number, clearStreak: number,
+   *             byPack: Array<{ packId: string, name: string, emoji: string, count: number, colors?: string[], style?: string, custom?: true }> }}
+   *             (los paquetes de profe van detrás de los planetas, con su aspecto y `custom: true`)
    */
   function summary(userId) {
-    const { packs, activity } = ctx.services;
+    const { packs, activity, control, customPacks } = ctx.services;
+    const off = !control.isModeOn('review');
     const rows = pending(userId);
     const counts = new Map();
     for (const row of rows) counts.set(row.packId, (counts.get(row.packId) ?? 0) + 1);
     const byPack = packs.list().filter((pack) => counts.has(pack.id))
       .map((pack) => ({ packId: pack.id, name: pack.name, emoji: pack.emoji, count: counts.get(pack.id) }));
+    for (const [packId, n] of counts) {
+      const look = packs.get(packId) ? null : customPacks?.lookOf(packId);
+      if (look) byPack.push({ packId, name: look.name, emoji: look.emoji, count: n, colors: look.colors, style: look.style, custom: true });
+    }
     return {
       pending: rows.length,
-      canPlay: rows.length > 0,
+      canPlay: !off && rows.length > 0,
+      off,
       questionsPerGame: Math.min(SOLO_MODES.review.questions, rows.length),
       clearStreak: activity.REVIEW_CLEAR_STREAK,
       byPack,
@@ -52,5 +78,5 @@ export default function createReviewService(ctx) {
     return createRng().sample(candidates, count).map((row) => questions.getQuestion(row.questionId));
   }
 
-  return { pending, summary, pick };
+  return { pending, count, summary, pick };
 }

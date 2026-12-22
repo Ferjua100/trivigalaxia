@@ -257,7 +257,7 @@ export async function startTestServer({ packs = DEFAULT_TEST_PACKS, config = {},
 
   /**
    * Registra un usuario nuevo y devuelve su cliente ya con sesión.
-   * @param {{ username?: string, password?: string, grade?: number, avatar?: string }} [overrides]
+   * @param {{ username?: string, password?: string, grade?: number, avatar?: string, teacher?: boolean }} [overrides]
    * @returns {Promise<{ client: object, user: object, id: number, username: string, password: string, recoveryCode: string }>}
    *          user = el objeto `user` de la respuesta (misma forma que GET /api/me → user)
    */
@@ -267,6 +267,7 @@ export async function startTestServer({ packs = DEFAULT_TEST_PACKS, config = {},
     const c = client();
     const res = await c.post('/api/auth/register', { username, password, grade: overrides.grade ?? 3, avatar: overrides.avatar ?? 'lumi' });
     if (res.status !== 200) throw new Error(`registerUser falló (${res.status}): ${res.text}`);
+    if (overrides.teacher) srv.ctx.services.users.setTeacher(res.body.user.id, true); // como si se activara en la zona de adultos
     return { client: c, user: res.body.user, id: res.body.user.id, username, password, recoveryCode: res.body.recoveryCode };
   }
 
@@ -348,13 +349,15 @@ export async function createTestContext({ packs = DEFAULT_TEST_PACKS, config = {
 
   /** Crea un usuario directamente en la BD (sin pasar por HTTP ni por scrypt). Devuelve el User interno. */
   function createUser(overrides = {}) {
-    return ctx.services.users.create({
+    const user = ctx.services.users.create({
       username: overrides.username ?? `Unit${uniqueSuffix()}`,
       passwordHash: 'x',
       recoveryHash: 'x',
       grade: overrides.grade ?? 3,
       avatar: overrides.avatar ?? 'lumi',
     });
+    if (overrides.teacher) ctx.services.users.setTeacher(user.id, true);
+    return overrides.teacher ? ctx.services.users.getById(user.id) : user;
   }
 
   let closed = false;

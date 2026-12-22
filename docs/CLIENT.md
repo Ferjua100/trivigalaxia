@@ -101,7 +101,7 @@ public/
         kit.css            SOLO para #/dev/kit (lo carga y lo quita esa vista)
         views/             CSS PROPIO DE CADA PANTALLA: views/<vista>.css, cargado con useCss() (§3.5)
   js/   app.js             arranque
-        core/              dom, store, theme, settings, keys, tts, api, ws, router, routes, session, art, fallback
+        core/              dom, store, theme, settings, keys, tts, api, ws, router, routes, session, control, art, fallback
         ui/                componentes (index.js los reexporta todos) + chrome.js
         audio/             engine, sfx, music
         fx/                starfield, particles, screen (index.js los reexporta)
@@ -444,21 +444,22 @@ Otras reglas del router:
 | `/registro`, `/entrar`, `/recuperar` | `registro.js`, `entrar.js`, `recuperar.js` | solo invitados. El asistente de `/registro` tiene 6 pasos: **¿Quién?** («Alumno o alumna» / «Profe: es una cuenta de profe»; con «Profe» aparece el campo «Contraseña de adultos del juego» y se envía `teacher: true` + `adultPassword` en `POST /api/auth/register`; si `GET /api/auth/register-options` dice `teacher.available: false`, se explica que falta configurarla y solo se puede seguir como alumno), Apodo, Contraseña, Curso (para profes, «¿Con qué curso trabajas?»), Avatar y Código. Los errores con `details.field` `adultPassword`/`teacher` (o `adult_password_locked`) vuelven al primer paso. La contraseña de adultos nunca se guarda en el borrador (sessionStorage) |
 | `/unirse`, `/unirse/:code` | `unirse.js` | cualquiera |
 | `/inicio` | `inicio.js` | hub |
-| `/jugar`, `/jugar/:mode` | `modos.js`, `preparar.js` | hub |
+| `/jugar`, `/jugar/:mode` | `modos.js`, `preparar.js` | hub. «Mis paquetes» solo sale a los profes; un alumno con paquetes de antes tiene un enlace al pie. En `preparar.js`, el apartado «De tu profe» (`teacherPacks` de `GET /api/packs`) va junto a los planetas y se elige igual; `?paquete=custom:<id>` lo trae ya elegido (desde la tienda) |
 | `/aventura`, `/planeta/:id` | `aventura.js`, `planeta.js` | hub; planeta entra con hiperespacio |
 | `/online`, `/clasificaciones`, `/amigos` | `online.js`, `clasificaciones.js`, `amigos.js` | hub. En `/online` la tarjeta **Modo clase** depende de la cuenta de profe (`GET /api/online` → `isTeacher`): sin ella sale **apagada y sin candado** (clase `.online-mode--profe-off`, «Para profes: se activa en la Zona de adultos»; no debe parecer un premio) y lleva a `/clase`, que lo explica. «¿Te han dado un código?» es para todos |
-| `/tienda`, `/cofres` | `tienda.js`, `cofres.js` | hub |
+| `/tienda`, `/cofres` | `tienda.js`, `cofres.js` | hub. `/tienda?seccion=profe` abre «De tu profe»: los paquetes de `teacherPacks` (`GET /api/shop`). Un alumno no ve la sección si no hay ninguno; un profe ve cómo la ven sus alumnos, sin comprar. Se compran con la misma ventana y celebración que lo demás, y los gratis, sin preguntar. Se pone al día sola (`onPacksChanged`): si el precio cambia con la ventana abierta, se avisa y no se cobra el nuevo sin verlo |
 | `/coleccion`, `/logros`, `/perfil`, `/perfil/:username`, `/estadisticas` | `coleccion.js`, `logros.js`, `perfil.js`, `estadisticas.js` | hub |
 | `/ruleta`, `/recompensa-diaria`, `/misiones` | `ruleta.js`, `recompensa-diaria.js`, `misiones.js` | hub |
-| `/paquetes`, `/paquetes/:id` | `paquetes.js`, `paquete-editor.js` | hub / pantalla completa |
+| `/paquetes`, `/paquetes/:id` | `paquetes.js`, `paquete-editor.js` | hub / pantalla completa. Solo los profes crean y editan (`canEdit` de `GET /api/custom-packs`). Cada tarjeta lleva «En la tienda» (`StoreStrip` de `paquetes/tienda.js`: interruptor, precio, cuántos lo tienen o qué falta) y `openStoreDialog` para el precio. Borrar uno vendido avisa de cuántos recuperan sus monedas. Un alumno ve los suyos de antes en solo lectura: preguntas, descargar y borrar |
 | `/repaso`, `/reto-diario` | `repaso.js`, `reto-diario.js` | hub |
 | `/partida` | `partida.js` | pantalla completa, `music: false`, hiperespacio |
 | `/resultados` | `resultados.js` | `music: false` |
 | `/online/cola` | `cola.js` | música `'juego'`. Batalla rápida **solo entre personas, sin bots** (decisión del dueño): radar con huecos que se encienden según `queue.waiting`, cronómetro de espera (`queue.since`) y «Cancelar». Buscando solo (`startsAt: null`) dice que solo estás tú y ofrece «Mientras tanto puedes invitar a un amigo a una sala privada» con el botón **Crear sala privada** (`rc.createRoom('private')` → `/sala/:code`; el servidor la saca de la cola). Con 2 o más: «¡Sois N buscando batalla!» y barra con cuenta atrás hasta `queue.startsAt`. No hay aviso de robots ni marcas de bot en la sala |
 | `/sala/:code` | `sala.js` | cualquiera, `music: false` |
 | `/clase`, `/clase/:code` | `clase.js` | `/clase/:code` cualquiera. `/clase` (panel, `clase/panel.js`) es **solo para cuentas de profe** (`me.isTeacher`, decisión del dueño): sin ella pinta `TeacherGate` (explicación amable, «Ir a la Zona de adultos», «Tengo un código», «Volver» y, si la cuenta tuvo clases, sus informes). Con ella, «Planetas del juego» lista los 22 (`GET /api/online` → `classPacks`, sin candados, con buscador y «Elegir todos»). Si el servidor contesta `teacher_required`, el panel cambia a la explicación. La flecha de volver lleva texto («Volver», `ScreenHeader({ backText })`) porque esta pantalla no tiene menú lateral |
-| `/mis-clases`, `/mis-clases/unirse/:code?`, `/mis-clases/:id`, `/mis-clases/:id/deberes/nuevo`, `/mis-clases/:id/deberes/:hid` | `mis-clases.js` | reparte según `me.isTeacher`: pantallas del profe en `mis-clases/profe-*.js` (css `mis-clases-profe.css`, prefijo `.mcp-`) y las del alumno en `mis-clases/alumno*.js` y `unirse.js` (css `mis-clases.css`). Parámetros y entradas: docs/CLASES.md §5 |
-| `/tutorial`, `/adultos` | `tutorial.js`, `adultos.js` | `/adultos` › **Juego online** tiene el ajuste **«Cuenta de profe»** (`adultos/control.js`, `TeacherPanel`: interruptor + explicación; `PATCH /api/adults/teacher { enabled }` y comprobación en `me.isTeacher`) para convertir cuentas que ya existen. La entrada (`adultos/entrada.js`) mira `GET /api/adults/status`: con `configured: false` enseña «Falta configurar la contraseña de adultos en el servidor» con los pasos para quien lo gestiona (`ADULT_PASSWORD`; en Render, Environment → Add Environment Variable) y «Comprobar de nuevo»; si hay `lockedUntil`, una cuenta atrás que explica el motivo según `lockScope` (o `details.scope` del 429): esta cuenta, esta conexión o pausa para todos; si no, un campo de contraseña (`AdultPasswordField`, con el ojo) y «Entrar» → `POST /api/adults/unlock { password }`, con «te quedan N intentos» y «¿La has olvidado?» (enlace a `/ayuda?seccion=familias`). Al caducar la sesión, `passwordDialog` la vuelve a pedir sin cambiar de pantalla. **Cuenta** (`adultos/cuenta.js`): «Cambiar la contraseña de adultos» (actual + nueva dos veces, `POST /api/adults/adult-password`, avisa de que vale para todos y cierra las demás sesiones de adulto). **Cuentas** (`adultos/cuentas.js`, decisión del dueño): lista de todas las cuentas de alumno (`GET /api/adults/accounts`) con buscador (con espera), filtro por curso (`Segmented`), orden (`Segmented` + botón de sentido) y páginas de 25; casillas por fila y «todas las de esta página» (la selección se mantiene entre páginas; la propia cuenta sale con candado y sin casilla); «Borrar seleccionadas…» abre un diálogo con cuántas y cuáles y pide escribir BORRAR → `POST /api/adults/accounts/delete { userIds, confirm: 'BORRAR' }`. Ya no hay puerta, PIN ni `PinPad` en la zona |
+| `/mis-clases`, `/mis-clases/unirse/:code?`, `/mis-clases/:id`, `/mis-clases/:id/deberes/nuevo`, `/mis-clases/:id/deberes/:hid` | `mis-clases.js` | reparte según `me.isTeacher`: pantallas del profe en `mis-clases/profe-*.js` (css `mis-clases-profe.css`, prefijo `.mcp-`) y las del alumno en `mis-clases/alumno*.js` y `unirse.js` (css `mis-clases.css`). Parámetros y entradas: docs/CLASES.md §5. Monedas de premio (`profe-premios.js`): `openGiftDialog` («Dar monedas», en la clase y en la ficha) y `GiftHistory` («Últimos premios», en la pestaña Alumnos). La ficha enlaza con la contraseña nueva: `/adultos?seccion=cuentas&alumno=<apodo>` |
+| `/panel` | `panel-profe.js` | **Panel del profe** (css `panel-profe.css`, prefijo `.pnl-`; contrato: docs/CONTROL.md): interruptores de planetas, modos y dificultades (`GET`/`PATCH /api/teacher/control`) y de los paquetes que están o han estado en la tienda (`PATCH /api/teacher/store-packs/:id`). Cada toque se ve al momento y se guarda solo; varios seguidos se agrupan y, si falla, vuelve atrás con un aviso. Si otro profe cambia algo se pone al día sin rehacer la pantalla ni perder el foco. Sin cuenta de profe pinta la explicación, con «Ir a Inicio». Se entra desde Inicio, Mis clases y Ayuda |
+| `/tutorial`, `/adultos` | `tutorial.js`, `adultos.js` | `/adultos` › **Juego online** tiene el ajuste **«Cuenta de profe»** (`adultos/control.js`, `TeacherPanel`: interruptor + explicación; `PATCH /api/adults/teacher { enabled }` y comprobación en `me.isTeacher`) para convertir cuentas que ya existen. La entrada (`adultos/entrada.js`) mira `GET /api/adults/status`: con `configured: false` enseña «Falta configurar la contraseña de adultos en el servidor» con los pasos para quien lo gestiona (`ADULT_PASSWORD`; en Render, Environment → Add Environment Variable) y «Comprobar de nuevo»; si hay `lockedUntil`, una cuenta atrás que explica el motivo según `lockScope` (o `details.scope` del 429): esta cuenta, esta conexión o pausa para todos; si no, un campo de contraseña (`AdultPasswordField`, con el ojo) y «Entrar» → `POST /api/adults/unlock { password }`, con «te quedan N intentos» y «¿La has olvidado?» (enlace a `/ayuda?seccion=familias`). Al caducar la sesión, `passwordDialog` la vuelve a pedir sin cambiar de pantalla. **Cuenta** (`adultos/cuenta.js`): «Cambiar la contraseña de adultos» (actual + nueva dos veces, `POST /api/adults/adult-password`, avisa de que vale para todos y cierra las demás sesiones de adulto). **Cuentas** (`adultos/cuentas.js`, decisión del dueño): lista de todas las cuentas de alumno (`GET /api/adults/accounts`) con buscador (con espera), filtro por curso (`Segmented`), orden (`Segmented` + botón de sentido) y páginas de 25; casillas por fila y «todas las de esta página» (la selección se mantiene entre páginas; la propia cuenta sale con candado y sin casilla); «Borrar seleccionadas…» abre un diálogo con cuántas y cuáles y pide escribir BORRAR → `POST /api/adults/accounts/delete { userIds, confirm: 'BORRAR' }`. «Contraseña» en cada fila (`adultos/clave.js`): escribirla o «Proponer una» (dos palabras y dos cifras) → `POST /api/adults/accounts/:id/password`; se enseña una sola vez, con «Copiar». `?seccion=<id>` abre esa sección tras poner la contraseña de adultos y `&alumno=<apodo>` abre además la contraseña nueva de ese alumno. Ya no hay puerta, PIN ni `PinPad` en la zona |
 | `/codigo-secreto` | `registro-codigo.js` | con sesión; enseña el código de recuperación recién creado (tras `/registro` o `/recuperar`; sin código pendiente va a `/inicio`) |
 | `/ajustes`, `/ayuda`, `/privacidad` | `ajustes.js`, `ayuda.js`, `privacidad.js` | cualquiera |
 | `/dev/kit` | `dev-kit.js` | cualquiera |
@@ -485,6 +486,7 @@ ctx.session.devMock(true, overrides, { persist: true });   // jugador simulado (
   consola). **Solo un `401` real deja al jugador sin sesión**: ante un fallo de red, un tiempo agotado o un 5xx se conserva el
   jugador que hubiera (un tropiezo de la red no cierra la sesión). Si aún no había ninguno, `session.unknown` queda a `true` y
   el router pinta «Sin conexión» con reintento en vez de mandar a la portada.
+- `store.meta.control`: lo que el profe ha apagado. No lo leas a mano: §4.10 bis.
 - `session.isDev`: `true` en desarrollo (servidor estático de desarrollo o jugador simulado); es lo que usa `router.configure({ isDev })`.
 - La app pone en marcha sola el contador del **aviso de descanso** (`views/inicio/descanso.js`, `trackPlay`) en cuanto hay
   sesión, en cualquier pantalla. Para enseñarlo en una pausa natural: `if (breakDue(ctx.session.me)) await showBreak(ctx);`
@@ -494,6 +496,33 @@ ctx.session.devMock(true, overrides, { persist: true });   // jugador simulado (
 xpToNext, trophies, bestTrophies, league, equipped: { avatar, frame, theme, title }, streak, stars, ownedPacks, powerups, settings,
 flags, permissions, isAdmin, isTeacher }`. `isTeacher` (cuenta de profe: se crea al registrarse con la contraseña de adultos o se activa en la zona de adultos) decide si se ve el
 panel del modo clase. Para reaccionar a cambios: `ctx.onCleanup(ctx.store.subscribe('me', pintar, { immediate: true }))`.
+
+### 4.10 bis `control.js` — lo que el profe ha apagado
+
+Reglas en docs/CONTROL.md §1. El servidor manda (403 `locked`); esto sirve para no enseñar lo que no se puede usar.
+
+```js
+import { control, onControl, onPacksChanged, offReason } from '/js/core/control.js';
+control.modeOn('survival')     control.packOn('mates')     control.difficultyOn(3)
+control.difficulties()         // las que se pueden elegir, p. ej. [1, 2]
+control.effective(4)           // la encendida más alta que no la supere ('auto' se queda igual)
+onControl(ctx, repintar);      // al cambiar DE VERDAD, una vez por tanda de clics; se quita sola con la vista
+onPacksChanged(ctx, recargar); // ha cambiado algo de los paquetes de la tienda (o se ha recuperado la conexión): volver a pedirlos
+offReason(error)               // 'mode_off' | 'pack_off' | 'difficulty_off' | null
+```
+
+- **Toda pantalla que ofrezca un modo, un planeta o una dificultad** pregunta a `control` al pintar y se apunta con `onControl`. Al
+  avisar, cambia solo lo necesario: sin perder lo que el jugador llevaba elegido, sin volver a animar la entrada y sin tocar una partida.
+- **Modos apagados en una lista** (Jugar, Online, Inicio, Ayuda): se ocultan, la rejilla se adapta y debajo va una `RestingLine` (§6.6).
+  **Si se entra por la dirección**: `RestingState`. En la navegación: `nav.setHidden('aventura', true)` (lo hace ya `chrome.js`).
+- **Planetas**: el que el jugador tiene va en gris con `RestingTag()` y no se puede elegir (la API lo manda con `off: true`); el que no tiene, no sale.
+- Llega con `GET /api/me` y al momento con `control_changed` (`online/global.js`, que además refresca la sesión). Tras un corte de red se pone al día solo.
+- **Paquetes de los profes**: su aspecto viaja con ellos (`teacherPacks` en `/packs`, `/shop`, la partida y su resumen). `asPacks(teacherPacks)`
+  (`views/modos/comun.js`) los convierte en algo que `planetEl` y los selectores tratan como un planeta más, con `id` `custom:<n>`. No están en
+  `control`: quien los enseña los recarga **sin esqueleto ni animación** en `onPacksChanged`, que espera un poco al azar para que una clase entera no pida a la vez.
+- **Monedas de premio** (`online/gifts.js`): lo que falta por celebrar está en `store.meta.notices.gifts`. Sale una vez, todo junto, y nunca encima de
+  una partida, una sala, los resultados, una ventana abierta, un texto a medio escribir ni la celebración del día nuevo (`store.greeting`).
+- Los `403` con motivo ya los explica `core/launch.js` al empezar partida (y refresca la sesión); en el resto, `offReason(e)` y el mensaje del servidor.
 
 ### 4.11 `art.js` y `fallback.js`
 
@@ -666,6 +695,7 @@ temporizador ni los botones del diálogo; solo su botón de acción (`action`), 
 | `Spinner({ size: 'sm'\|'md'\|'lg' })` | planeta con órbita |
 | `LoadingScreen({ title = 'Cargando...', art, tips: [], progress: 0..1\|null, inline })` | Lumi pensando por defecto (`art` la sustituye). `setProgress(v)`, `setTitle(t)`, `remove()` (con fundido), `el.done` |
 | `EmptyState({ kind, size = 200, art, title, text, action })` | estado vacío. `kind` = escena de Lumi de `emptyStateEl` (`'amigos'`, `'misiones'`, `'conexion'`, `'resultados'`, `'coleccion'`, `'ranking'`, `'error'`, `'generico'`); `art` (nodo) la sustituye |
+| `RestingState(ctx, { title, text, actions, size })` · `RestingLine(ctx, [nombres])` · `RestingTag()` (`resting.js`) | «Descansando»: lo que ha apagado el profe (§4.10 bis). Pantalla entera con Lumi dormida, línea al pie de una lista (o `null`) y etiqueta de un planeta en gris. A un profe le llevan al Panel |
 
 ### 6.7 Monedas, gemas y contadores — `currency.js`
 
@@ -776,7 +806,7 @@ Entrada con `href` (p. ej. `'#/perfil/Luna'`): el nombre pasa a ser un enlace qu
   flecha (botón secundario pequeño; para pantallas sin menú lateral, p. ej. el panel del modo clase). `setTitle(t)`, `setSubtitle(t)`.
 - `TopBar({ name, level, xpRatio, avatar, coins, gems, onProfile, onCoins, onGems, extra })`: propiedades `coins`, `gems` (contadores);
   `setPlayer({ name, level, xpRatio, avatar })`. (La del centro del juego ya la pone `chrome`; úsala suelta en pantallas completas.)
-- `MainNav({ items: [{ id, label, icon, href, badge }], active, brand, foot, onSelect, label })`: `setActive(id)`, `setBadge(id, n)`.
+- `MainNav({ items: [{ id, label, icon, href, badge }], active, brand, foot, onSelect, label })`: `setActive(id)`, `setBadge(id, n)`, `setHidden(id, sí/no)`.
 - `Placeholder({ shape: 'box'|'circle'|'avatar'|'planet', size, label, colors })`: hueco para arte que falte.
 - `SpeechBubble({ text, tail: 'left'|'right'|'bottom'|'top' })`: bocadillo para la mascota; `setText(t)`.
 

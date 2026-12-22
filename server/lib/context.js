@@ -20,7 +20,7 @@ export const SERVICES_DIR = join(SERVER_DIR, 'services');
 export const REALTIME_DIR = join(SERVER_DIR, 'realtime');
 
 // Servicios centrales, en orden de carga. El resto de server/services/*.js se carga después, por orden alfabético.
-const CORE_SERVICES = ['events', 'users', 'wallet', 'inventory', 'packs', 'questions', 'progression', 'rewards', 'activity'];
+const CORE_SERVICES = ['events', 'users', 'wallet', 'inventory', 'packs', 'control', 'questions', 'progression', 'rewards', 'activity'];
 const CORE_FILES = CORE_SERVICES.map((name) => `${name}.js`);
 
 async function loadServices(ctx) {

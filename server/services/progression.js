@@ -34,13 +34,13 @@ export default function createProgressionService(ctx) {
 
   /** Premio de un nivel concreto como lote (sin aplicar). */
   function levelBundle(level) {
-    const { packs } = ctx.services;
+    const { control } = ctx.services;
     return {
       coins: ECONOMY.levelUpCoins,
       gems: ECONOMY.levelUpGems,
       chests: level % ECONOMY.chestEveryLevels === 0 ? [LEVEL_CHEST] : [],
       items: itemsForLevel(level),
-      packs: packs.list().filter((p) => p.unlock.type === 'level' && p.unlock.value === level).map((p) => p.id),
+      packs: control.activePacks().filter((p) => p.unlock.type === 'level' && p.unlock.value === level).map((p) => p.id),
     };
   }
 
@@ -145,6 +145,8 @@ export default function createProgressionService(ctx) {
   events.on('adventure_level', (userId, data) => (data.newStars > 0 || data.firstClear ? checkUnlocks(userId) : undefined), { name: 'base:unlocks-stars' });
   events.on('login_day', (userId) => checkUnlocks(userId), { name: 'base:unlocks-streak' });
   events.on('trophies', (userId) => checkUnlocks(userId), { name: 'base:unlocks-league' });
+  // El profe ha vuelto a encender hoy un planeta que se consigue jugando: quien ya cumplía lo recibe al acabar una partida.
+  events.on('game_end', (userId) => (ctx.services.control.unlocksPending() ? checkUnlocks(userId) : undefined), { name: 'base:unlocks-control' });
 
   return {
     addXp,

@@ -200,8 +200,8 @@ test('questionsToCsv ↔ csvToQuestions: ida y vuelta sin perder nada (incluidos
 test('servicio: crear, listar, editar y borrar; cada paquete es solo de su autor', async (t) => {
   const { services, createUser } = await context(t);
   const { customPacks } = services;
-  const ana = createUser();
-  const luis = createUser();
+  const ana = createUser({ teacher: true });
+  const luis = createUser({ teacher: true });
 
   const pack = customPacks.create(ana.id, { name: 'Ríos de España', emoji: '🌊' });
   assert.deepEqual([pack.packId, pack.questionCount, pack.playable], [`custom:${pack.id}`, 0, false]);
@@ -230,7 +230,7 @@ test('servicio: crear, listar, editar y borrar; cada paquete es solo de su autor
   assert.throws(() => customPacks.removeQuestion(luis.id, pack.id, question.id), { code: 'not_found' });
   assert.throws(() => customPacks.addQuestion(ana.id, pack.id, multiple({ q: '¿CUÁL ES LA CAPITAL DE FRANCIA?' })), { code: 'conflict' }, 'pregunta repetida');
 
-  assert.deepEqual(customPacks.remove(ana.id, pack.id), { ok: true });
+  assert.deepEqual(customPacks.remove(ana.id, pack.id), { ok: true, refunded: 0 });
   assert.deepEqual(customPacks.list(ana.id), []);
   assert.equal(services.questions.getQuestion(`custom:${pack.id}:${question.id}`), null, 'las preguntas se borran con el paquete');
 });
@@ -238,8 +238,8 @@ test('servicio: crear, listar, editar y borrar; cada paquete es solo de su autor
 test('servicio: máximo de 20 paquetes por usuario (también al duplicar e importar)', async (t) => {
   const { services, createUser } = await context(t);
   const { customPacks } = services;
-  const user = createUser();
-  const other = createUser();
+  const user = createUser({ teacher: true });
+  const other = createUser({ teacher: true });
   for (let i = 0; i < CUSTOM_LIMITS.maxPacks; i++) customPacks.create(user.id, { name: `Paquete ${i + 1}` });
   const full = { code: 'conflict', details: { reason: 'max_packs', max: 20 } };
   assert.throws(() => customPacks.create(user.id, { name: 'Uno más' }), full);
@@ -252,7 +252,7 @@ test('servicio: máximo de 20 paquetes por usuario (también al duplicar e impor
 test('servicio: máximo de 200 preguntas por paquete', async (t) => {
   const { services, createUser } = await context(t);
   const { customPacks } = services;
-  const user = createUser();
+  const user = createUser({ teacher: true });
   const pack = customPacks.create(user.id, { name: 'Lleno' });
   const first = customPacks.importQuestions(user.id, pack.id, { format: 'json', data: manyQuestions(199) });
   assert.equal(first.imported, 199);
@@ -279,8 +279,8 @@ test('servicio: máximo de 200 preguntas por paquete', async (t) => {
 test('proveedor de preguntas: solo el autor puede jugar su paquete, y solo con 5 preguntas o más', async (t) => {
   const { services, createUser } = await context(t);
   const { customPacks, questions } = services;
-  const ana = createUser();
-  const luis = createUser();
+  const ana = createUser({ teacher: true });
+  const luis = createUser({ teacher: true });
   const pack = customPacks.create(ana.id, { name: 'Sistema solar', emoji: '🪐', style: 'rings' });
   const pick = (userId, packIds = [pack.packId]) => questions.pickQuestions({ userId, packIds, difficulty: 'any', count: 50 });
 
@@ -314,26 +314,31 @@ test('proveedor de preguntas: solo el autor puede jugar su paquete, y solo con 5
   assert.equal(questions.getQuestion(`custom:${pack.id + 1}:${question.id}`), null, 'la pregunta debe ser de ese paquete');
 
   const described = customPacks.requirePlayable(ana.id, pack.packId);
-  assert.deepEqual(described, { id: pack.packId, name: 'Sistema solar', description: '', emoji: '🪐', colors: ['#6C4DF6', '#3A1C71', '#FFD166'], style: 'rings', custom: true, questionCount: 5, questionCounts: { 1: 2, 2: 2, 3: 1 }, playable: true });
+  assert.deepEqual(described, { id: pack.packId, name: 'Sistema solar', description: '', emoji: '🪐', colors: ['#6C4DF6', '#3A1C71', '#FFD166'], style: 'rings', custom: true, mine: true, questionCount: 5, questionCounts: { 1: 2, 2: 2, 3: 1 }, playable: true });
   assert.deepEqual(customPacks.listPlayable(ana.id), [described]);
 });
 
-test('las respuestas de paquetes propios pasan por activity sin ensuciar estadísticas ni repaso', async (t) => {
+test('las respuestas de paquetes de profe cuentan en estadísticas, vistas y repaso, y se van al borrarlo', async (t) => {
   const { services, createUser, db } = await context(t);
-  const user = createUser();
+  const user = createUser({ teacher: true });
   const pack = services.customPacks.create(user.id, { name: 'Mis preguntas' });
   services.customPacks.importQuestions(user.id, pack.id, { format: 'json', data: manyQuestions(5) });
   const [question] = services.questions.pickQuestions({ userId: user.id, packIds: [pack.packId], count: 1 });
   services.activity.recordAnswer({ userId: user.id, questionId: question.id, packId: pack.packId, difficulty: question.d, correct: false, ms: 1500, streak: 0, mode: 'private', online: true });
   assert.equal(services.activity.getCounter(user.id, 'answers'), 1);
-  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM answer_stats WHERE user_id = ?').get(user.id).n, 0);
-  assert.equal(services.activity.wrongCount(user.id), 0);
+  const rows = () => ['answer_stats', 'wrong_answers', 'seen_questions'].map((table) => db.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE user_id = ?`).get(user.id).n);
+  assert.deepEqual([rows(), services.review.count(user.id)], [[1, 1, 1], 1]);
+  services.customPacks.remove(user.id, pack.id);
+  assert.deepEqual([rows(), services.review.count(user.id)], [[0, 0, 0], 0]);
+  // Una respuesta que llega tarde a un paquete ya borrado no deja restos.
+  services.activity.recordAnswer({ userId: user.id, questionId: question.id, packId: pack.packId, difficulty: question.d, correct: false, ms: 1500, streak: 0, mode: 'private', online: true });
+  assert.deepEqual(rows(), [0, 0, 0]);
 });
 
 test('duplicar copia datos y preguntas en un paquete nuevo e independiente', async (t) => {
   const { services, createUser } = await context(t);
   const { customPacks } = services;
-  const user = createUser();
+  const user = createUser({ teacher: true });
   const pack = customPacks.create(user.id, { name: 'Un nombre bastante largo para el paquete', description: 'Original', emoji: '🦖', colors: ['#111111', '#222222', '#333333'], style: 'lava' });
   customPacks.importQuestions(user.id, pack.id, { format: 'json', data: [multiple(), trueFalse()] });
   const copy = customPacks.duplicate(user.id, pack.id);
@@ -350,7 +355,7 @@ test('duplicar copia datos y preguntas en un paquete nuevo e independiente', asy
 test('reordenar exige todas las preguntas del paquete, una vez cada una', async (t) => {
   const { services, createUser } = await context(t);
   const { customPacks } = services;
-  const user = createUser();
+  const user = createUser({ teacher: true });
   const pack = customPacks.create(user.id, { name: 'Orden' });
   customPacks.importQuestions(user.id, pack.id, { format: 'json', data: manyQuestions(3) });
   const ids = customPacks.get(user.id, pack.id).questions.map((q) => q.id);

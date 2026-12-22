@@ -7,11 +7,14 @@
 //   Selección múltiple (también «todas las de esta página») y «Borrar seleccionadas…» con confirmación seria: el diálogo
 //   enseña cuántas y cuáles y pide escribir BORRAR → POST /adults/accounts/delete (el mismo borrado completo que
 //   «Borrar la cuenta»). La propia cuenta sale marcada y no se puede seleccionar.
+//   «Contraseña nueva» en cada alumno (adultos/clave.js). Si se llega con `zona.wantedAccount` (#/adultos?seccion=cuentas&alumno=…,
+//   desde la ficha de «Mis clases»), se busca esa cuenta y se abre su contraseña nueva.
 
 import { h, fx, fmtNumber, plural } from '/js/core/dom.js';
 import { Panel, Button, LinkButton, TextField, Segmented, EmptyState, openModal, toast } from '/js/ui/index.js';
 import { glyph } from '/js/ui/glyphs.js';
 import { avatarEl, icon } from '/js/art/index.js';
+import { openPasswordDialog } from './clave.js';
 import { SecHead, failBox, loadingBox, fmtDate, gradeName } from './comun.js';
 
 const PAGE_SIZE = 25;
@@ -32,8 +35,11 @@ function lastPlayed(iso) {
   if (days <= 0) return 'Hoy';
   if (days === 1) return 'Ayer';
   if (days < 30) return `Hace ${days} días`;
-  return fmtDate(iso);
+  return shortDate(iso);
 }
+/** «22 dic 2026»: cabe en la tabla. */
+const SHORT = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Madrid' });
+const shortDate = (iso) => SHORT.format(new Date(iso)).replace(/\./g, '');
 
 /** Casilla grande (mismo estilo que «Lo he guardado» del registro). */
 function CheckBox({ label, checked = false, disabled = false, onChange, className }) {
@@ -46,7 +52,8 @@ function CheckBox({ label, checked = false, disabled = false, onChange, classNam
 }
 
 export function Cuentas(ctx, z) {
-  const state = { q: '', grade: null, sort: 'name', dir: 'asc', page: 1 };
+  let wanted = z.wantedAccount ?? '';           // el alumno al que se venía
+  const state = { q: wanted, grade: null, sort: 'name', dir: 'asc', page: 1 };
   /** Seleccionadas (de cualquier página): id → { id, username, avatar, grade, level }. */
   const selected = new Map();
   let data = null, reqId = 0, searchTimer = 0;
@@ -54,12 +61,12 @@ export function Cuentas(ctx, z) {
   const body = h('div.adultos-sec__body.adultos-cuentas');
   const el = h('section.adultos-sec', SecHead({
     icon: 'clase', title: 'Cuentas de alumno',
-    text: 'Todas las cuentas de alumno de este juego (las de profe no salen aquí). Sirve, por ejemplo, para borrar las que ya no se usan al acabar el curso.',
+    text: 'Todas las cuentas de alumno de este juego (las de profe no salen aquí). Puedes ponerle una contraseña nueva a quien la haya olvidado y borrar las que ya no se usan al acabar el curso.',
   }), body);
 
   /* ---------------- herramientas: buscar, curso y orden ---------------- */
   const search = TextField({
-    ariaLabel: 'Buscar por apodo', name: 'buscar-cuenta', icon: 'buscar', placeholder: 'Buscar por apodo', maxLength: 40, class: 'adultos-cuentas__search',
+    ariaLabel: 'Buscar por apodo', name: 'buscar-cuenta', value: state.q, icon: 'buscar', placeholder: 'Buscar por apodo', maxLength: 40, class: 'adultos-cuentas__search',
     onInput: (v) => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { state.q = v.trim(); state.page = 1; fetchPage(); }, 320); },
     onEnter: (v) => { clearTimeout(searchTimer); state.q = v.trim(); state.page = 1; fetchPage(); },
   });
@@ -119,12 +126,24 @@ export function Cuentas(ctx, z) {
       data = res;
       state.page = res.page;
       paint();
+      openWanted();
     } catch (e) {
       if (id !== reqId || e?.name === 'AbortError' || ctx.api.is(e, 'unauthorized')) return;
       list.replaceChildren(failBox(ctx, e, () => fetchPage({ skeleton: true })));
       summary.textContent = ''; pager.replaceChildren();
     } finally { if (id === reqId) results.classList.remove('is-loading'); }
   }
+
+  /** Se venía a por un alumno concreto: su contraseña nueva se abre sola, una vez. */
+  function openWanted() {
+    const a = wanted ? data.accounts.find((x) => x.username.toLowerCase() === wanted.toLowerCase()) : null;
+    if (!wanted) return;
+    wanted = '';
+    if (a && canReset(a)) newPassword(a);
+    else if (a) toast.info('Esta cuenta cambia su contraseña ella misma, en Ajustes.', { id: 'adultos-cuentas' });
+  }
+  const canReset = (a) => !a.self && !a.protected;
+  const newPassword = (a) => openPasswordDialog(ctx, z, a);
 
   function paint() {
     const { total, totalStudents, page, pages } = data;
@@ -151,7 +170,7 @@ export function Cuentas(ctx, z) {
       }));
     } else {
       list.replaceChildren(h('div.adultos-cuentas__head', { aria: { hidden: 'true' } },
-        h('span'), h('span', 'Alumno'), h('span', 'Curso'), h('span', 'Nivel'), h('span', 'Alta'), h('span', 'Última partida')),
+        h('span'), h('span', 'Alumno'), h('span', 'Curso'), h('span', 'Nivel'), h('span', 'Alta'), h('span', 'Última partida'), h('span')),
       ...accounts.map(row));
     }
     paintSelection();
@@ -169,8 +188,9 @@ export function Cuentas(ctx, z) {
         h('span.adultos-cuenta__name', a.username, a.self ? h('span.adultos-cuenta__self', 'Esta cuenta') : null)),
       h('span.adultos-cuenta__cell', h('span.adultos-cuenta__lbl', 'Curso'), gradeName(a.grade).replace(' de primaria', '')),
       h('span.adultos-cuenta__cell', h('span.adultos-cuenta__lbl', 'Nivel'), h('b.t-num', fmtNumber(a.level))),
-      h('span.adultos-cuenta__cell', h('span.adultos-cuenta__lbl', 'Alta'), fmtDate(a.createdAt)),
-      h('span', { class: ['adultos-cuenta__cell', { 'is-never': !a.lastPlayedAt }] }, h('span.adultos-cuenta__lbl', 'Última partida'), lastPlayed(a.lastPlayedAt)));
+      h('span.adultos-cuenta__cell', h('span.adultos-cuenta__lbl', 'Alta'), h('span', { title: fmtDate(a.createdAt) }, shortDate(a.createdAt))),
+      h('span', { class: ['adultos-cuenta__cell', { 'is-never': !a.lastPlayedAt }] }, h('span.adultos-cuenta__lbl', 'Última partida'), lastPlayed(a.lastPlayedAt)),
+      h('span.adultos-cuenta__act', canReset(a) ? Button({ label: 'Contraseña', icon: 'candado', variant: 'secondary', size: 'sm', title: 'Poner una contraseña nueva', ariaLabel: `Contraseña nueva para ${a.username}`, dataset: { act: 'clave' }, onClick: () => newPassword(a) }) : null));
     if (!a.self) r.addEventListener('click', (e) => { if (!e.target.closest('label, button, a')) check.input.click(); });
     return r;
   }

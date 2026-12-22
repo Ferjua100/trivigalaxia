@@ -12,6 +12,8 @@
 //   requires (opcional): { online: true }  solo si el control parental permite Batalla rápida
 //                        { packs: n }      solo si el jugador tiene al menos n planetas
 //                        { wrong: n }      solo si tiene al menos n preguntas pendientes de repaso
+//                        { modes: [...] }  solo si el profe tiene encendido alguno de esos modos (services/control.js)
+//   days (opcional)      días distintos de juego que hacen falta: no sirve de recambio si ya no quedan bastantes
 import { createRng } from '../lib/rng.js';
 
 export const MISSIONS_PER_PERIOD = 3;
@@ -27,8 +29,8 @@ const fastAnswers = (target, extra) => ({ kind: 'count', target, events: { answe
 const perfectGames = (target, extra) => ({ kind: 'count', target, events: { game_end: (d) => d.perfect && d.total >= 5 }, ...extra });
 const distinctPacks = (target, extra) => ({ kind: 'distinct', target, requires: { packs: target }, events: { answer: (d) => official(d.packId) }, ...extra });
 const points = (target, extra) => ({ kind: 'count', target, events: { game_end: (d) => d.score }, ...extra });
-const adventureLevels = (target, extra) => ({ kind: 'count', target, events: { adventure_level: (d) => d.passed }, ...extra });
-const adventureStars = (target, extra) => ({ kind: 'count', target, events: { adventure_level: (d) => (d.passed ? d.stars : 0) }, ...extra });
+const adventureLevels = (target, extra) => ({ kind: 'count', target, requires: { modes: ['adventure'] }, events: { adventure_level: (d) => d.passed }, ...extra });
+const adventureStars = (target, extra) => ({ kind: 'count', target, requires: { modes: ['adventure'] }, events: { adventure_level: (d) => (d.passed ? d.stars : 0) }, ...extra });
 
 const daily = (id, group, icon, name, reward, spec) => ({ id, period: 'daily', group, icon, name, reward, ...spec });
 const weekly = (id, group, icon, name, reward, spec) => ({ id, period: 'weekly', group, icon, name, reward, ...spec });
@@ -46,17 +48,17 @@ const DAILY = [
   daily('d-perfecta-1', 'perfecta', '💯', 'Termina 1 partida sin ningún fallo', { coins: 60, xp: 40 }, perfectGames(1)),
   daily('d-planetas-3', 'explorar', '🪐', 'Juega en 3 planetas distintos', { coins: 50, xp: 30 }, distinctPacks(3)),
   daily('d-reto-diario', 'reto', '📅', 'Completa el reto diario', { coins: 50, xp: 30 },
-    { kind: 'count', target: 1, events: { daily_done: () => 1 } }),
+    { kind: 'count', target: 1, requires: { modes: ['daily'] }, events: { daily_done: () => 1 } }),
   daily('d-campana-2', 'campana', '🚩', 'Supera 2 niveles de la Campaña', { coins: 50, xp: 40 }, adventureLevels(2)),
   daily('d-estrellas-5', 'campana', '⭐', 'Gana 5 estrellas en la Campaña', { coins: 60, xp: 40 }, adventureStars(5)),
   daily('d-supervivencia-10', 'modos', '❤️', 'Acierta 10 preguntas en una partida de Supervivencia', { coins: 50, xp: 40 },
-    { kind: 'max', target: 10, events: { survival_end: (d) => d.correct } }),
+    { kind: 'max', target: 10, requires: { modes: ['survival'] }, events: { survival_end: (d) => d.correct } }),
   daily('d-contrarreloj-8', 'modos', '⏱️', 'Acierta 8 preguntas en un Contrarreloj', { coins: 50, xp: 40 },
-    { kind: 'max', target: 8, events: { timeattack_end: (d) => d.correct } }),
+    { kind: 'max', target: 8, requires: { modes: ['timeattack'] }, events: { timeattack_end: (d) => d.correct } }),
   daily('d-repaso-1', 'repaso', '🔁', 'Completa 1 partida de Repaso', { coins: 40, xp: 40 },
-    { kind: 'count', target: 1, requires: { wrong: 10 }, events: { review_done: () => 1 } }),
+    { kind: 'count', target: 1, requires: { wrong: 10, modes: ['review'] }, events: { review_done: () => 1 } }),
   daily('d-online-1', 'online', '⚔️', 'Juega 1 batalla online', { coins: 50, xp: 40 },
-    { kind: 'count', target: 1, requires: { online: true }, events: { game_end: (d) => d.online && d.mode === 'quick' } }),
+    { kind: 'count', target: 1, requires: { online: true, modes: ['quick'] }, events: { game_end: (d) => d.online && d.mode === 'quick' } }),
 ];
 
 /** Misiones semanales: un objetivo para toda la semana (de lunes a domingo). */
@@ -69,15 +71,15 @@ const WEEKLY = [
   weekly('w-perfectas-3', 'perfecta', '💯', 'Termina 3 partidas sin ningún fallo', { coins: 250, xp: 120, gems: 3 }, perfectGames(3)),
   weekly('w-planetas-4', 'explorar', '🪐', 'Juega en 4 planetas distintos', { coins: 200, xp: 100, gems: 2 }, distinctPacks(4)),
   weekly('w-dias-4', 'constancia', '🗓️', 'Juega al menos una partida 4 días distintos', { coins: 250, xp: 120, gems: 3 },
-    { kind: 'distinct', target: 4, events: { game_end: (d, info) => info.day } }),
+    { kind: 'distinct', target: 4, days: 4, events: { game_end: (d, info) => info.day } }),
   weekly('w-reto-3', 'reto', '📅', 'Completa el reto diario 3 días', { coins: 200, xp: 100, gems: 2 },
-    { kind: 'count', target: 3, events: { daily_done: () => 1 } }),
+    { kind: 'count', target: 3, days: 3, requires: { modes: ['daily'] }, events: { daily_done: () => 1 } }),
   weekly('w-campana-8', 'campana', '🚩', 'Supera 8 niveles de la Campaña', { coins: 250, xp: 120, gems: 3 }, adventureLevels(8)),
   weekly('w-estrellas-15', 'campana', '⭐', 'Gana 15 estrellas en la Campaña', { coins: 250, xp: 120, gems: 3 }, adventureStars(15)),
   weekly('w-supervivencia-15', 'modos', '❤️', 'Acierta 15 preguntas en una partida de Supervivencia', { coins: 200, xp: 100, gems: 2 },
-    { kind: 'max', target: 15, events: { survival_end: (d) => d.correct } }),
+    { kind: 'max', target: 15, requires: { modes: ['survival'] }, events: { survival_end: (d) => d.correct } }),
   weekly('w-online-3', 'online', '🏅', 'Gana 3 batallas online', { coins: 250, xp: 120, gems: 3 },
-    { kind: 'count', target: 3, requires: { online: true }, events: { game_end: (d) => d.online && d.won } }),
+    { kind: 'count', target: 3, requires: { online: true, modes: ['quick', 'private'] }, events: { game_end: (d) => d.online && d.won } }),
 ];
 
 export const MISSIONS = Object.freeze([...DAILY, ...WEEKLY].map((mission) => Object.freeze(mission)));
@@ -86,14 +88,43 @@ export const missionsOf = (period) => MISSIONS.filter((mission) => mission.perio
 /** Eventos del bus que mueven alguna misión. */
 export const MISSION_EVENTS = Object.freeze([...new Set(MISSIONS.flatMap((mission) => Object.keys(mission.events)))]);
 
-/** ¿Puede tocarle esta misión a un jugador con ese perfil { online, packs, wrong }? */
+/** ¿Puede tocarle esta misión a un jugador con ese perfil { online, packs, wrong, modesOff? }? */
 export function isEligible(mission, profile) {
   const req = mission.requires;
   if (!req) return true;
   if (req.online && !profile.online) return false;
   if (req.packs && profile.packs < req.packs) return false;
   if (req.wrong && profile.wrong < req.wrong) return false;
+  if (req.modes && profile.modesOff && req.modes.every((mode) => profile.modesOff.includes(mode))) return false;
   return true;
+}
+
+/**
+ * ¿Se puede terminar todavía una misión ya repartida? Solo mira lo que el profe haya apagado (modos y planetas) y si
+ * queda algo que repasar: el resto del perfil no quita misiones ya repartidas.
+ * @param {object} mission
+ * @param {string[]} seen  claves ya contadas (misiones de planetas distintos)
+ * @param {{ modesOff: string[], packIds: string[], wrong: number }} now  packIds: sus planetas encendidos
+ */
+export function isPossible(mission, seen, { modesOff, packIds, wrong }) {
+  const { modes, packs, wrong: needsWrong } = mission.requires ?? {};
+  if (modes?.every((mode) => modesOff.includes(mode))) return false;
+  if (needsWrong && wrong === 0) return false;
+  return !packs || new Set([...seen, ...packIds]).size >= mission.target;
+}
+
+/**
+ * Misión de recambio para una que se ha vuelto imposible: determinista, distinta de las que ya tiene y, si se puede,
+ * de otro tema. null si no hay ninguna.
+ * @param {'daily'|'weekly'} period
+ * @param {string} seed
+ * @param {object} profile
+ * @param {{ takenIds: string[], canUse: (mission: object) => boolean }} opts  takenIds: las del periodo, también la que se cambia
+ */
+export function pickReplacement(period, seed, profile, { takenIds, canUse }) {
+  const groups = new Set(takenIds.map((id) => MISSIONS_BY_ID.get(id)?.group));
+  const candidates = createRng(seed).shuffle(missionsOf(period).filter((mission) => !takenIds.includes(mission.id) && isEligible(mission, profile) && canUse(mission)));
+  return candidates.find((mission) => !groups.has(mission.group)) ?? candidates[0] ?? null;
 }
 
 /**

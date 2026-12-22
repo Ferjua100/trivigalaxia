@@ -215,7 +215,7 @@ export default function createAdultsService(ctx) {
     const pages = Math.max(1, Math.ceil(total / pageSize));
     const current = Math.min(Math.max(1, page), pages);
     const order = `${ACCOUNT_SORTS[sort] ?? ACCOUNT_SORTS.name} ${dir === 'desc' ? 'DESC' : 'ASC'} NULLS LAST, u.id ${dir === 'desc' ? 'DESC' : 'ASC'}`;
-    const rows = ctx.db.prepare(`SELECT u.id, u.username, u.equipped_avatar AS avatar, u.equipped_frame AS frame, u.grade, u.xp,
+    const rows = ctx.db.prepare(`SELECT u.id, u.username, u.username_norm, u.equipped_avatar AS avatar, u.equipped_frame AS frame, u.grade, u.xp,
         u.created_at, u.last_seen_at, ${lastPlayed} AS last_played_at
       FROM users u WHERE ${whereSql} ORDER BY ${order} LIMIT ? OFFSET ?`).all(...params, pageSize, (current - 1) * pageSize);
     return {
@@ -230,6 +230,7 @@ export default function createAdultsService(ctx) {
         lastPlayedAt: row.last_played_at ? toIso(row.last_played_at) : null,
         lastSeenAt: toIso(row.last_seen_at),
         self: row.id === user.id,
+        protected: row.id === user.id || users().isAdmin({ usernameNorm: row.username_norm }), // no se le puede poner contraseña desde aquí
       })),
       total, totalStudents, page: current, pages, pageSize, q: q || '', grade: grade ?? null, sort, dir,
     };
@@ -255,6 +256,39 @@ export default function createAdultsService(ctx) {
     const notFound = userIds.filter((id) => !deletedIds.includes(id));
     ctx.log.info(`Zona de adultos: ${deletedIds.length} ${deletedIds.length === 1 ? 'cuenta de alumno borrada' : 'cuentas de alumno borradas'} desde la pestaña Cuentas.`);
     return { ok: true, deleted: deletedIds.length, deletedIds, notFound };
+  }
+
+  /** Cuenta de alumno a la que se le puede poner otra contraseña desde Cuentas. Ni la propia, ni las de profe o administración. */
+  function requireResettable(user, accountId) {
+    const account = users().getById(accountId);
+    if (!account) throw errors.notFound('Esa cuenta ya no existe.');
+    if (account.id === user.id || account.isTeacher || users().isAdmin(account)) {
+      throw errors.locked(account.id === user.id
+        ? 'Tu propia contraseña se cambia en «Cuenta».'
+        : 'La contraseña de las cuentas de profe y de administración no se puede cambiar desde aquí.', { reason: 'protected_account' });
+    }
+    return account;
+  }
+
+  /**
+   * Pone una contraseña nueva a un alumno (docs/CONTROL.md §1.5): cierra todas sus sesiones y sus WebSockets. Su código de
+   * recuperación sigue valiendo. La contraseña no se devuelve ni va al log, y tampoco de quién era.
+   * @param {{ id: number }} user quien lo hace  @param {number} accountId
+   * @param {unknown} newPassword sin validar  @param {{ ip?: string }} [from]
+   * @returns {Promise<{ ok: true, username: string }>}
+   */
+  async function resetPassword(user, accountId, newPassword, { ip = '' } = {}) {
+    requireResettable(user, accountId);
+    const hash = await ctx.auth.passwords.hash(ctx.auth.parsePassword(newPassword, 'contraseña nueva', 'newPassword'));
+    // Calcular el hash tarda: mientras tanto la cuenta puede haberse borrado o haber pasado a ser de profe.
+    const account = requireResettable(user, accountId);
+    users().setPasswordHash(account.id, hash);
+    ctx.auth.sessions.destroyAllForUser(account.id);
+    // Los intentos fallidos con la contraseña olvidada ya no cuentan: puede entrar enseguida con la nueva.
+    ctx.limiter.reset('login-user', `${account.usernameNorm}|${ip}`);
+    ctx.limiter.reset('login-user-all', account.usernameNorm);
+    ctx.log.info('Zona de adultos: contraseña nueva para una cuenta de alumno desde la pestaña Cuentas.');
+    return { ok: true, username: account.username };
   }
 
   // ───────────────────────── ajustes y aprendizaje ─────────────────────────
@@ -302,6 +336,8 @@ export default function createAdultsService(ctx) {
       return teacherOf(users().requireById(userId));
     });
     ctx.services.online?.permissionChanged?.(userId);
+    // Los paquetes de quien deja de ser profe se comportan como apagados, y vuelven si se le devuelve.
+    if (ctx.services.customPacks?.hasPacks(userId)) ctx.services.control.announce();
     return teacher;
   }
 
@@ -316,7 +352,7 @@ export default function createAdultsService(ctx) {
       source: fromStats ? 'stats' : 'answer_stats',
       username: user.username,
       grade: user.grade,
-      reviewPending: ctx.services.activity.wrongCount(user.id),
+      reviewPending: ctx.services.review?.count(user.id) ?? ctx.services.activity.wrongCount(user.id),
       generatedAt: toIso(ctx.now()),
       ...(fromStats ? stats.forUser(user) : learningFromAnswerStats(ctx, user)),
     };
@@ -325,7 +361,7 @@ export default function createAdultsService(ctx) {
   return {
     unlock, changePassword, status,
     requireSession, closeSession, forgetUser,
-    listAccounts, deleteAccounts,
+    listAccounts, deleteAccounts, resetPassword,
     overview, updateSettings, setTeacher, learning,
     RULES: ADULT_RULES,
   };

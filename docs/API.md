@@ -29,7 +29,7 @@ en qué orden en cada pantalla. El resto del documento es la referencia de cada 
 | 13 | [Clasificaciones](#13-clasificaciones-apileaderboards) | `GET /api/leaderboards`, `GET /api/leaderboards/:type` |
 | 14 | [Amigos](#14-amigos-apifriends) | `/api/friends`: lista, `search`, `requests` (enviar, aceptar, rechazar, cancelar), eliminar, bloquear (`/:userId/block`, `blocked`); aviso WS `friends_update` |
 | 15 | [Perfil público](#15-perfil-público-apiprofileusername) | `GET /api/profile/:username` |
-| 16 | [Paquetes propios](#16-paquetes-propios-apicustom-packs) | `/api/custom-packs`: CRUD, preguntas, importar, exportar, duplicar |
+| 16 | [Paquetes de profe](#16-paquetes-de-profe-apicustom-packs) | `/api/custom-packs`: CRUD, preguntas, importar, exportar, duplicar y ponerlos en la tienda |
 | 17 | [Zona de adultos](#17-zona-de-adultos-apiadults) | `/api/adults`: `status`, `unlock`, `lock`, `overview`, `settings`, `teacher`, `adult-password`, `accounts`, `accounts/delete`, `learning`, `export`, `recovery-code`, `password`, `delete-account` (retiradas: `gate`, `pin`…, 410) |
 | 18 | [Administración](#18-administración-apiadmin) | `GET /api/admin/stats` |
 | 19 | [Juego online por REST](#19-juego-online-por-rest-apionline-apiclass-reports) | `GET /api/online`, `rooms/:code`, `history`, `presence`; `/api/class-reports` |
@@ -37,6 +37,7 @@ en qué orden en cada pantalla. El resto del documento es la referencia de cada 
 | 20.1 | [Protocolo base](#201-protocolo-base) | conexión, `hello`, `ping`/`pong`, `error`, cierres |
 | 20.2 | [Juego online](#202-presencia-salas-emparejamiento-y-partida-online) | 20.2.1 ideas clave · 20.2.2 `session` · 20.2.3 instantánea `room` · 20.2.4 estados · 20.2.5 final de partida · 20.2.6 Batalla rápida · 20.2.7 sala privada · 20.2.8 modo clase · 20.2.9 contestar y emotes · 20.2.10 presencia · 20.2.11 salir y reconectar · 20.2.12 **referencia de todos los mensajes** · 20.2.13 errores · 20.2.14 REST `/api/online` · 20.2.15 REST `/api/class-reports` · 20.2.16 tiempos · 20.2.17 guía del cliente online |
 | 21 | [Mis clases](#21-mis-clases-apigroups) | `/api/groups`: clases del profe, código y alumnos, deberes (`homework`), seguimiento (`progress`), y `mine` / `join` del alumno; aviso WS `homework_new` |
+| 22 | [Panel del profe](#22-panel-del-profe-apiteacher) | `/api/teacher/control`: encender y apagar planetas, modos y dificultades en todo el juego; `store-packs` (paquetes en la tienda) y `gifts` (monedas de premio); `control` en `/api/me`; avisos WS `control_changed` y `gift_new` |
 
 Nombres que cambian entre la interfaz y la API: el modo de mapa se llama **«Campaña»** de cara al
 jugador y `adventure` en la API; la **«Partida rápida»** es el modo `classic`; la **«Batalla
@@ -109,6 +110,7 @@ Lo mínimo para montar cada pantalla. Todas las llamadas son `fetch` al mismo or
 | `homeworkPending` | Deberes sin hacer | §21 |
 
 Vuelve a pedir `GET /api/me` al regresar a la pantalla principal (es barata). `user.permissions`
+`control` dice lo que el profe tiene apagado (§22): no lo enseñes como disponible. `user.permissions`
 dice si puede jugar online (`online`: `all` / `private-only` / `off`) y cada cuántos minutos avisar
 del descanso (`breakMinutes`; 0 = nunca; el aviso lo pinta el cliente).
 
@@ -199,13 +201,14 @@ apartado D. El resumen trae `summary.stars` y `summary.adventure` (`passed`, `ne
 5. Durante la partida solo hay que pintar la última instantánea `room` y enviar `answer`
    (§20.2.17 lo explica paso a paso, con relojes y reconexión).
 
-### K. Paquetes propios (§16)
+### K. Paquetes de profe (§16)
 
 `GET /api/custom-packs` → `POST /api/custom-packs` `{ name, description?, emoji? }` →
 `POST /api/custom-packs/:id/questions` (o importar un JSON/CSV) hasta tener 5 o más (`playable`).
-Se juegan **solo en salas privadas o de clase creadas por su autor**: aparecen en
-`GET /api/online` → `customPacks` y se eligen con su `packId` (`"custom:<n>"`) en `config.packIds`.
-No sirven para los modos individuales.
+Solo los crean los profes (`canEdit`). Con 10 preguntas o más se ponen en la tienda: `PUT /api/custom-packs/:id/store` `{ on, price }`.
+Los alumnos los ven en `GET /api/shop` → `teacherPacks`, los compran con `POST /api/shop/buy` `{ kind: "pack", id: "custom:<n>" }` y los
+juegan con ese mismo id en `packIds`: Partida rápida, Contrarreloj, Supervivencia y Repaso (§10), y salas privadas
+(`GET /api/online` → `customPacks`). `GET /api/packs` → `teacherPacks` dice cuáles tiene y cuáles están apagados.
 
 ### L. Zona de adultos (§17)
 
@@ -213,8 +216,8 @@ No sirven para los modos individuales.
 servidor» (la pone quien gestiona el servidor en `ADULT_PASSWORD`); si hay `lockedUntil`, la cuenta atrás; si no,
 pedir la **contraseña de adultos de la instalación** → `POST /api/adults/unlock` `{ password }` → `adultToken`
 (10 minutos; guárdalo **solo en memoria**) que se envía en la cabecera `X-Adult-Token` a `overview`, `settings`,
-`teacher` (cuenta de profe), `adult-password` (cambiarla para todos), `accounts` y `accounts/delete` (pestaña
-«Cuentas»), `learning`, `export`, `recovery-code`, `password` y `delete-account`.
+`teacher` (cuenta de profe), `adult-password` (cambiarla para todos), `accounts`, `accounts/:id/password` y
+`accounts/delete` (pestaña «Cuentas»), `learning`, `export`, `recovery-code`, `password` y `delete-account`.
 Cambiar `onlinePermission` se aplica al instante también a lo que el jugador tenga abierto (sale de
 la cola o de la sala y recibe un `session` nuevo por el WebSocket).
 
@@ -257,7 +260,8 @@ sus WebSockets).
 | 401 | `unauthorized` | hace falta sesión (o ha caducado) → ir a la pantalla de entrada |
 | 401 | `invalid_credentials` / `invalid_recovery` | apodo/contraseña o apodo/código incorrectos |
 | 403 | `forbidden` | no permitido (otro origen, zona de administradores...) |
-| 403 | `locked` | todavía no desbloqueado |
+| 403 | `teacher_required` | es cosa de profes: hace falta una cuenta de profe (§16, §21, §22) |
+| 403 | `locked` | todavía no desbloqueado; o apagado por el profe, con `details.reason` `mode_off`, `difficulty_off` o `pack_off` (§22) |
 | 404 | `not_found` | no existe (también rutas de `/api` desconocidas y rutas de archivos no permitidas, como `..` en `/shared`) |
 | 409 | `conflict` | choca con el estado actual (apodo ocupado, ya no se puede...) |
 | 409 | `already_owned` | ya lo tienes |
@@ -515,13 +519,14 @@ Todo lo que necesita la pantalla principal, en una llamada.
 **`?optional=1`** (o `?optional=true`): sesión opcional, para que un invitado no deje un 401 en la
 consola al arrancar. Con sesión válida la respuesta es exactamente la de abajo. Sin cookie de sesión
 (o con una caducada o no válida) responde `200` con
-`{"user":null,"notices":{},"newDay":null,"day":"…","week":"…","nextDayInMs":…,"serverTime":"…"}`.
+`{"user":null,"notices":{},"control":{…},"newDay":null,"day":"…","week":"…","nextDayInMs":…,"serverTime":"…"}`.
 Sin el parámetro (o con otro valor) todo sigue igual: `401 unauthorized`. Solo afecta a este
 `GET`; el resto de `/api/me/*` exige sesión siempre.
 
 ```json
 {"user":{"id":1,"username":"Luna_7","grade":3,"coins":150,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0,"bestTrophies":0,"league":"bronce","equipped":{"avatar":"michi","frame":"basico","theme":"galaxia","title":"novato"},"streak":{"current":1,"best":1,"lastDay":"2026-12-20","shieldAvailable":true},"stars":0,"ownedPacks":["mates","lengua","naturaleza","cultura"],"powerups":{"fifty":2,"freeze":2,"double":0,"shield":1,"skip":0},"settings":{"sound":true,"music":true,"sfxVolume":80,"musicVolume":50,"voice":false,"reduceMotion":false,"dyslexiaFont":false,"highContrast":false,"largeText":false,"difficulty":"auto","lastMode":null,"lastPacks":[]},"flags":{},"permissions":{"online":"all","breakMinutes":45},"isAdmin":false,"isTeacher":false,"createdAt":"2026-12-20T17:27:34.245Z"},
- "notices":{"achievements":0,"dailyReward":true,"wheel":true,"friendRequests":0,"missions":0,"soloGame":null,"dailyChallenge":true,"review":0,"chests":0,"homeworkPending":0},
+ "notices":{"achievements":0,"dailyReward":true,"wheel":true,"friendRequests":0,"missions":0,"soloGame":null,"dailyChallenge":true,"review":0,"chests":0,"homeworkPending":0,"gifts":[]},
+ "control":{"packsOff":[],"modesOff":[],"difficultiesOff":[]},
  "newDay":null,
  "day":"2026-12-20","week":"2026-W51","nextDayInMs":19945722,"serverTime":"2026-12-20T17:27:34.278Z"}
 ```
@@ -546,7 +551,7 @@ Sin el parámetro (o con otro valor) todo sigue igual: `401 unauthorized`. Solo 
 | `isTeacher` | **cuenta de profe** (decisión del dueño, SPEC §5 y §10): solo ella crea clases del modo clase y en ellas puede elegir cualquier planeta del juego. Se activa y desactiva **solo** en la zona de adultos (`PATCH /api/adults/teacher`, §17.2); `PATCH /api/me/settings` no la cambia (`{"isTeacher":true}` → `400 validation` «El ajuste «isTeacher» no existe.», como cualquier ajuste que no existe). Cuentas nuevas: `false` |
 | `createdAt` | fecha de alta |
 
-`notices`: avisos/contadores para los globos de la pantalla principal. Vienen **siempre las diez
+`notices`: avisos/contadores para los globos de la pantalla principal. Vienen **siempre las once
 claves**:
 
 | Clave | Tipo | Significado | Se apaga con |
@@ -561,6 +566,7 @@ claves**:
 | `dailyChallenge` | booleano | el reto diario de hoy está por jugar | jugarlo (§12.2) |
 | `review` | número | preguntas falladas pendientes de repaso | acertarlas dos veces seguidas en Repaso (§12.1) |
 | `homeworkPending` | número | deberes de sus clases que aún no ha terminado (sin contar los cerrados ni los que vencieron antes de entrar) | terminarlos (§21.3) |
+| `gifts` | lista | monedas de premio de su profe que aún no ha visto, de la más antigua a la más nueva (hasta 50): `[{ "id": 1, "coins": 50, "reason": "trabajo" }]`; `reason` es un id de `CONTROL.giftReasons` | `POST /api/me/gifts/seen` |
 
 Si el cálculo de un aviso fallara en el servidor, esa clave valdría `null` (trátalo como «sin aviso»).
 
@@ -577,6 +583,9 @@ llegar aquí o en la respuesta de login/registro/recuperación). Sirve para anim
 - `streakLost`: la racha se ha roto y vuelve a 1.
 - `rewards`: lo desbloqueado al contar el día (planetas por racha, logros...). No incluye la
   recompensa diaria, que se reclama aparte (§7).
+
+`control`: planetas, modos y dificultades que el profe tiene apagados para todos (§22); listas vacías si no hay
+nada apagado. Los avisos ya lo tienen en cuenta (`wheel`, `dailyChallenge` y `review` no se encienden por algo apagado).
 
 `day`, `week`: día y semana de juego actuales. `nextDayInMs`: milisegundos hasta que cambie el día
 (para cuentas atrás). `serverTime`: hora del servidor.
@@ -605,6 +614,9 @@ Cuerpo (todas las claves opcionales):
 // PATCH /api/me/settings  {"music":false,"sfxVolume":60,"difficulty":2,"lastPacks":["mates","lengua"]}
 {"settings":{"sound":true,"music":false,"sfxVolume":60,"musicVolume":50,"voice":false,"reduceMotion":false,"dyslexiaFont":false,"highContrast":false,"largeText":false,"difficulty":2,"lastMode":null,"lastPacks":["mates","lengua"]}}
 ```
+
+Elegir una `difficulty` apagada por el profe da `403 locked` (`reason: "difficulty_off"`, §22). La que ya estaba guardada se
+conserva: mientras esté apagada se juega con la encendida más alta que no la supere.
 
 Errores (`400 validation`; si alguna clave falla no se guarda ninguna; un cuerpo vacío `{}` también es `validation`):
 
@@ -645,6 +657,13 @@ Errores:
 
 `400 validation` (`field`: `currentPassword` o `newPassword`), `429 rate_limited`.
 
+### `POST /api/me/gifts/seen`
+
+El alumno ya ha visto esos premios de su profe (`notices.gifts`, o el aviso `gift_new` del WebSocket): no vuelven a salir en ningún
+dispositivo. Las monedas las tiene desde que se las dieron; esto solo apaga el aviso.
+
+Cuerpo: `{"ids":[1,2]}` (hasta 100, sin repetir) → `{"ok":true}`. Los que no son suyos o no existen se ignoran. `400 validation` (`field: "ids"`).
+
 ---
 
 ## 4. Planetas (`/api/packs`)
@@ -659,6 +678,7 @@ Con sesión: todos los planetas con el estado del jugador.
 
 ```json
 {"packs":[ {...}, {...} ],
+ "teacherPacks":[{"id":2,"packId":"custom:2","name":"Nuestro pueblo","description":"","emoji":"⭐","colors":["#6C4DF6","#3A1C71","#FFD166"],"style":"spots","questionCount":12,"questionCounts":{"1":12,"2":0,"3":0},"price":100,"on":true,"author":"ProfeLuna","mine":false,"owned":false,"off":false}],
  "totals":{"total":22,"owned":4,"stars":0,"maxStars":660},
  "trial":{"available":true,"usedPackId":null}}
 ```
@@ -666,15 +686,15 @@ Con sesión: todos los planetas con el estado del jugador.
 Cada planeta (ejemplos reales de varios tipos de desbloqueo):
 
 ```json
-{"id":"mates","order":1,"name":"Planeta Númerix","subject":"Matemáticas","description":"Números, sumas, restas, multiplicaciones, divisiones, fracciones y problemas.","emoji":"🔢","colors":["#4CC9F0","#4361EE","#B5E48C"],"style":"rings","unlock":{"type":"free"},"questionCounts":{"1":30,"2":30,"3":30},"owned":true,"unlockProgress":{"type":"free","owned":true,"current":1,"target":1,"done":true},"adventure":{"stars":0,"maxStars":30,"levelsCleared":0,"levels":10,"bossBeaten":false}}
+{"id":"mates","order":1,"name":"Planeta Númerix","subject":"Matemáticas","description":"Números, sumas, restas, multiplicaciones, divisiones, fracciones y problemas.","emoji":"🔢","colors":["#4CC9F0","#4361EE","#B5E48C"],"style":"rings","unlock":{"type":"free"},"questionCounts":{"1":30,"2":30,"3":30},"owned":true,"off":false,"unlockProgress":{"type":"free","owned":true,"current":1,"target":1,"done":true},"adventure":{"stars":0,"maxStars":30,"levelsCleared":0,"levels":10,"bossBeaten":false}}
 
-{"id":"animales","order":5,"name":"Planeta Fauna","subject":"Mundo animal","description":"Mamíferos, aves, reptiles, insectos... ¿Qué comen? ¿Dónde viven?","emoji":"🦁","colors":["#FFB86B","#E07A1F","#7CF5C4"],"style":"spots","unlock":{"type":"coins","price":500},"questionCounts":{"1":30,"2":30,"3":30},"owned":false,"unlockProgress":{"type":"coins","owned":false,"current":150,"target":500,"done":false,"price":500},"adventure":{"stars":0,"maxStars":30,"levelsCleared":0,"levels":10,"bossBeaten":false}}
+{"id":"animales","order":5,"name":"Planeta Fauna","subject":"Mundo animal","description":"Mamíferos, aves, reptiles, insectos... ¿Qué comen? ¿Dónde viven?","emoji":"🦁","colors":["#FFB86B","#E07A1F","#7CF5C4"],"style":"spots","unlock":{"type":"coins","price":500},"questionCounts":{"1":30,"2":30,"3":30},"owned":false,"off":false,"unlockProgress":{"type":"coins","owned":false,"current":150,"target":500,"done":false,"price":500},"adventure":{"stars":0,"maxStars":30,"levelsCleared":0,"levels":10,"bossBeaten":false}}
 
-{"id":"oceanos", "...":"...", "unlock":{"type":"level","value":8},"owned":false,"unlockProgress":{"type":"level","owned":false,"current":1,"target":8,"done":false,"value":8}, "...":"..."}
+{"id":"oceanos", "...":"...", "unlock":{"type":"level","value":8},"owned":false,"off":false,"unlockProgress":{"type":"level","owned":false,"current":1,"target":8,"done":false,"value":8}, "...":"..."}
 
-{"id":"logica", "...":"...", "unlock":{"type":"stars","value":60},"owned":false,"unlockProgress":{"type":"stars","owned":false,"current":0,"target":60,"done":false,"value":60}, "...":"..."}
+{"id":"logica", "...":"...", "unlock":{"type":"stars","value":60},"owned":false,"off":false,"unlockProgress":{"type":"stars","owned":false,"current":0,"target":60,"done":false,"value":60}, "...":"..."}
 
-{"id":"records", "...":"...", "unlock":{"type":"achievement","value":"aciertos-500"},"owned":false,"unlockProgress":{"type":"achievement","owned":false,"current":0,"target":1,"done":false,"value":"aciertos-500"}, "...":"..."}
+{"id":"records", "...":"...", "unlock":{"type":"achievement","value":"aciertos-500"},"owned":false,"off":false,"unlockProgress":{"type":"achievement","owned":false,"current":0,"target":1,"done":false,"value":"aciertos-500"}, "...":"..."}
 ```
 
 | Campo | Significado |
@@ -683,20 +703,28 @@ Cada planeta (ejemplos reales de varios tipos de desbloqueo):
 | `unlock` | cómo se consigue: `{type:"free"}`, `{type:"coins",price}`, `{type:"gems",price}`, `{type:"level",value}`, `{type:"stars",value}`, `{type:"streak",value}`, `{type:"achievement",value:"<id de logro>"}` |
 | `questionCounts` | nº de preguntas por dificultad `{"1":n,"2":n,"3":n,"4":n}` (planetas oficiales: 100 de cada una, 4 = Experto) |
 | `owned` | el jugador lo tiene (los gratuitos, siempre) |
+| `off` | el profe lo ha apagado (§22): enséñalo en gris; no se puede jugar ni comprar |
 | `unlockProgress` | progreso hacia el desbloqueo, con la misma forma para todos los tipos: `current` / `target` (en level/stars/streak `current` nunca pasa de `target`), `done` (cumple el requisito), y `price` o `value` copiados de `unlock`. En `coins`/`gems`, `current` es el saldo del jugador y `done` significa «le llega para comprarlo» (la compra es en la tienda, §5). En `streak`, `current` es la **mejor** racha. Los de tipo level/stars/streak/achievement se conceden solos al cumplirse |
 | `adventure` | campaña en ese planeta: `stars` (0–30), `maxStars`, `levelsCleared`, `levels` (10) y `bossBeaten` |
 
-`totals`: planetas totales y propios, estrellas conseguidas y máximas. `trial`: «prueba del día»
+Un planeta apagado que el jugador **no tiene** no sale en la lista (a los profes sí); sin sesión no sale ninguno apagado.
+
+`totals`: planetas totales y propios, estrellas conseguidas y máximas (cuentan todos los del juego, también los
+apagados). `trial`: «prueba del día»
 (una partida al día con un planeta bloqueado): `available` si aún no se ha usado hoy y
 `usedPackId` con el planeta probado.
 
+`teacherPacks`: paquetes de profe (§16). No son planetas: no cuentan en `totals` ni tienen Campaña. A un alumno le salen los encendidos y
+los que ya compró; `owned` = lo puede usar sin comprarlo, `off` = lo tiene pero está apagado (enséñalo en gris). A un profe le salen los suyos
+que ya se pueden jugar y los de todos los profes que están o han estado en la tienda, siempre con `owned: true`. `mine` = lo ha hecho él.
+
 **Sin sesión** devuelve solo metadatos: en cada planeta `owned: false`, `unlockProgress: null`,
-`adventure: null`; y `totals: null`, `trial: null`.
+`adventure: null`; y `teacherPacks: []`, `totals: null`, `trial: null`.
 
 ### `GET /api/packs/:id`
 
 Un planeta, con la misma forma: `{"pack":{...}}`. Error: `404 not_found`
-(`{"error":{"code":"not_found","message":"Ese planeta no existe."}}`).
+(`{"error":{"code":"not_found","message":"Ese planeta no existe."}}`); también si está apagado y no es suyo.
 
 Las preguntas nunca se sirven por aquí: llegan una a una dentro de una partida (§10), sin la
 respuesta correcta.
@@ -718,9 +746,9 @@ Catálogo completo para el jugador, con el estado de cada artículo.
 {"day":"2026-12-20",
  "offer":{"kind":"theme","id":"caramelo","name":"Caramelo","basePrice":600,"currency":"coins","price":420,"discountPercent":30,"owned":false,"canAfford":false,"endsInMs":24370440},
  "packs":[
-  {"id":"mates","order":1,"name":"Planeta Númerix","subject":"Matemáticas","description":"Números, sumas, restas, multiplicaciones, divisiones, fracciones y problemas.","emoji":"🔢","colors":["#4CC9F0","#4361EE","#B5E48C"],"style":"rings","unlock":{"type":"free"},"questionCounts":{"1":30,"2":30,"3":30},"owned":true,"unlockProgress":{"type":"free","owned":true,"current":1,"target":1,"done":true},"state":"owned","price":null,"canAfford":false,"howTo":"Es gratis: lo tienes desde el principio."},
-  {"id":"animales","order":5,"name":"Planeta Fauna","subject":"Mundo animal","description":"Mamíferos, aves, reptiles, insectos... ¿Qué comen? ¿Dónde viven?","emoji":"🦁","colors":["#FFB86B","#E07A1F","#7CF5C4"],"style":"spots","unlock":{"type":"coins","price":500},"questionCounts":{"1":30,"2":30,"3":30},"owned":false,"unlockProgress":{"type":"coins","owned":false,"current":150,"target":500,"done":false,"price":500},"state":"buyable","price":{"currency":"coins","amount":500,"base":500,"onOffer":false},"canAfford":false,"howTo":"Se compra en la tienda por 500 monedas."},
-  {"id":"oceanos","order":19,"name":"Planeta Abisal","subject":"Océanos y mares","description":"Ballenas, tiburones, arrecifes, mareas y los secretos del fondo marino.","emoji":"🐋","colors":["#00B4D8","#03045E","#90E0EF"],"style":"ice","unlock":{"type":"level","value":8},"questionCounts":{"1":30,"2":30,"3":30},"owned":false,"unlockProgress":{"type":"level","owned":false,"current":1,"target":8,"done":false,"value":8},"state":"locked","price":null,"canAfford":false,"howTo":"Se consigue al llegar al nivel 8."}],
+  {"id":"mates","order":1,"name":"Planeta Númerix","subject":"Matemáticas","description":"Números, sumas, restas, multiplicaciones, divisiones, fracciones y problemas.","emoji":"🔢","colors":["#4CC9F0","#4361EE","#B5E48C"],"style":"rings","unlock":{"type":"free"},"questionCounts":{"1":30,"2":30,"3":30},"owned":true,"off":false,"unlockProgress":{"type":"free","owned":true,"current":1,"target":1,"done":true},"state":"owned","price":null,"canAfford":false,"howTo":"Es gratis: lo tienes desde el principio."},
+  {"id":"animales","order":5,"name":"Planeta Fauna","subject":"Mundo animal","description":"Mamíferos, aves, reptiles, insectos... ¿Qué comen? ¿Dónde viven?","emoji":"🦁","colors":["#FFB86B","#E07A1F","#7CF5C4"],"style":"spots","unlock":{"type":"coins","price":500},"questionCounts":{"1":30,"2":30,"3":30},"owned":false,"off":false,"unlockProgress":{"type":"coins","owned":false,"current":150,"target":500,"done":false,"price":500},"state":"buyable","price":{"currency":"coins","amount":500,"base":500,"onOffer":false},"canAfford":false,"howTo":"Se compra en la tienda por 500 monedas."},
+  {"id":"oceanos","order":19,"name":"Planeta Abisal","subject":"Océanos y mares","description":"Ballenas, tiburones, arrecifes, mareas y los secretos del fondo marino.","emoji":"🐋","colors":["#00B4D8","#03045E","#90E0EF"],"style":"ice","unlock":{"type":"level","value":8},"questionCounts":{"1":30,"2":30,"3":30},"owned":false,"off":false,"unlockProgress":{"type":"level","owned":false,"current":1,"target":8,"done":false,"value":8},"state":"locked","price":null,"canAfford":false,"howTo":"Se consigue al llegar al nivel 8."}],
  "items":{
   "avatar":[
    {"kind":"avatar","id":"lumi","name":"Lumi","rarity":"comun","obtain":{"type":"free"},"owned":true,"equipped":true,"state":"owned","price":null,"canAfford":false,"howTo":"Es gratis: lo tienes desde el principio."},
@@ -740,7 +768,8 @@ los cosméticos de `shared/catalog.js` en su orden, y `powerups` los cinco comod
 
 | Campo | Significado |
 |---|---|
-| `packs[]` | misma forma que `GET /api/packs` (§4) más `state`, `price`, `canAfford`, `howTo` |
+| `packs[]` | misma forma que `GET /api/packs` (§4) más `state`, `price`, `canAfford`, `howTo`. Los apagados por el profe (§22) solo salen si ya son suyos, con `off: true`; nunca son la oferta del día ni salen en cofres |
+| `teacherPacks[]` | paquetes de profe: la misma forma que en `GET /api/packs` (§4) más `state` (`owned` o `buyable`) y `canAfford`. **Aquí `price` es un número** de monedas (0 = gratis). Un alumno ve los encendidos y los suyos. Nunca son la oferta del día ni salen en cofres |
 | `items.<kind>[]` | entrada del catálogo (`kind`, `id`, `name`, `rarity`, `obtain`) más `owned`, `equipped`, `state`, `price`, `canAfford`, `howTo`; los de nivel llevan además `progress: { current, target }` |
 | `state` | `"owned"` (ya es suyo) · `"buyable"` (se vende por monedas o gemas) · `"locked"` (no se vende: se consigue como dice `howTo`) |
 | `price` | `null` si no es comprable. En planetas y cosméticos: `{ currency: "coins"\|"gems", amount, base, onOffer }` (`amount` = lo que cuesta **hoy**, `base` = precio normal, `onOffer` = es la oferta del día). En comodines y cofres: `{ currency, amount }` por unidad |
@@ -774,6 +803,9 @@ Comprar un planeta (`{"kind":"pack","id":"animales"}`):
  "wallet":{"coins":2730,"gems":45,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0}}
 ```
 
+Comprar un paquete de profe (`{"kind":"pack","id":"custom:2"}`): `purchase` tiene la misma forma, con `itemId: "custom:2"`. No sale en
+`rewards.packs` (no es un planeta ni mueve los logros de planetas); vuelve a pedir `teacherPacks`. A los profes no les hace falta comprarlos.
+
 - `purchase.price` es el total cobrado (unidad × `qty`); `basePrice` el total sin oferta; `offer`
   indica si se aplicó la oferta del día.
 - `rewards` trae lo comprado (`packs`, `items`, `powerups` o `chests`) y, si la compra ha
@@ -794,9 +826,9 @@ Errores (reales):
 |---|---|---|
 | 400 | `validation` | `kind`/`id`/`qty` ausentes o no válidos (`details.field`); `qty` distinto de 1 en planetas y cosméticos; más de 5 cofres |
 | 400 | `not_enough_coins` / `not_enough_gems` | no llega el saldo (no se cobra nada) |
-| 403 | `locked` | existe pero no se vende (se consigue por nivel, estrellas, racha, logro, liga o cofre; el cofre de madera) |
-| 404 | `not_found` | ese planeta, objeto, comodín o cofre no existe |
-| 409 | `already_owned` | ya tiene ese planeta o cosmético |
+| 403 | `locked` | existe pero no se vende (se consigue por nivel, estrellas, racha, logro, liga o cofre; el cofre de madera); o planeta o paquete de profe apagado (`reason: "pack_off"`, §22) |
+| 404 | `not_found` | ese planeta, objeto, comodín o cofre no existe; o ese paquete de profe nunca se ha puesto en la tienda |
+| 409 | `already_owned` | ya tiene ese planeta, paquete o cosmético; o quien compra es profe y no le hace falta |
 | 409 | `conflict` | no caben más comodines de ese tipo (tope 99) |
 
 ## 6. Inventario y cofres (`/api/inventory`)
@@ -914,7 +946,7 @@ Todas requieren sesión. La **racha de días** la cuenta la base en la primera p
               {"day":5,"coins":150,"gems":2,"powerup":null,"chest":null,"state":"upcoming"},
               {"day":6,"coins":200,"gems":0,"powerup":"shield","chest":null,"state":"upcoming"},
               {"day":7,"coins":300,"gems":5,"powerup":null,"chest":"gold","state":"upcoming"}]},
- "wheel":{"available":true,"spinsLeft":1,"spinsPerDay":1,
+ "wheel":{"available":true,"off":false,"spinsLeft":1,"spinsPerDay":1,
   "sectors":[{"index":0,"kind":"coins","amount":40,"label":"40 monedas","icon":"🪙"},
              {"index":1,"kind":"powerup","amount":1,"label":"Comodín Saltar","icon":"⏭️","powerup":"skip"},
              {"index":2,"kind":"coins","amount":80,"label":"80 monedas","icon":"🪙"},
@@ -942,6 +974,7 @@ Todas requieren sesión. La **racha de días** la cuenta la base en la primera p
 | Campo | Significado |
 |---|---|
 | `available`, `spinsLeft`, `spinsPerDay` | queda tirada hoy (1 gratis al día; aviso `wheel` de `/api/me`) |
+| `off` | el profe ha apagado la ruleta (§22): `available` es `false` aunque quede tirada. La racha y la recompensa diaria siguen igual |
 | `sectors[]` | los 8 sectores **en el orden en que hay que dibujarlos** (sentido horario desde arriba, todos del mismo tamaño). `kind`: `coins`/`gems` (`amount`), `powerup` (campo `powerup` con el id) o `chest` (campo `chest` con el tipo). `label` e `icon` listos para pintar |
 | `lastResult` | `null` o la tirada de hoy: `{"index":4,"kind":"coins","label":"150 monedas"}` |
 
@@ -984,6 +1017,8 @@ Error si hoy ya ha girado:
 {"error":{"code":"conflict","message":"Hoy ya has girado la ruleta. ¡Mañana tienes otra tirada!"}}
 ```
 
+Con la ruleta apagada por el profe: `403 locked`, `reason: "mode_off"` (§22).
+
 ## 8. Misiones (`/api/missions`)
 
 <!-- área: economía/meta -->
@@ -993,6 +1028,10 @@ Todas requieren sesión. Cada jugador tiene **3 misiones diarias** (cambian con 
 las hace avanzar solo, con lo que pasa en las partidas. Una misión completada hay que
 **reclamarla** para cobrar; las no reclamadas se pierden al cambiar el periodo. Al reclamar las 3
 diarias cae de regalo un **cofre de madera**.
+
+Si el profe apaga algo (§22), no se reparten misiones que lo necesiten, y las que estén sin terminar y ya no se puedan hacer se
+**cambian por otras** en el mismo hueco (`slot`), con el progreso a cero. Las completadas no se tocan. Por eso conviene volver a pedir
+`GET /api/missions` al recibir `control_changed`.
 
 ### `GET /api/missions`
 
@@ -1211,7 +1250,8 @@ cada una (`result`, `summary`, `rewards`, `wallet`, `powerup`, `effect`, `abando
 | `id` | identificador de la partida |
 | `mode` | `classic` · `timeattack` · `survival` · `adventure` · `daily` · `review` · `homework` |
 | `phase` | `ready` · `question` · `feedback` · `finished` |
-| `packIds` | planetas de los que salen las preguntas |
+| `packIds` | planetas (y paquetes de profe, `custom:<n>`) de los que salen las preguntas |
+| `teacherPacks` | nombre y aspecto de los paquetes de profe de esta partida `[{ id, name, emoji, colors, style }]` (`[]` si no hay): el alumno puede estar jugando uno que no tiene (deberes) o que ya se ha borrado |
 | `difficulty` | la elegida: `1`, `2`, `3`, `4` (Experto) o `"auto"` |
 | `currentDifficulty` | dificultad (1–4) de la próxima pregunta; cambia con `auto`, en supervivencia y con el jefe |
 | `answered`, `correct`, `wrong`, `score`, `streak`, `maxStreak` | marcador |
@@ -1288,7 +1328,7 @@ Crea la partida y sirve la primera pregunta.
 | Campo | Tipo | Notas |
 |---|---|---|
 | `mode` | texto | `classic`, `timeattack`, `survival`, `adventure`, `daily`, `review` o `homework` |
-| `packIds` | lista de ids, sin repetir | **obligatorio** en `classic`, `timeattack` y `survival` (uno o varios planetas del jugador). Opcional en `review` (para repasar solo esos planetas). Se ignora en `daily` |
+| `packIds` | lista de ids, sin repetir | **obligatorio** en `classic`, `timeattack` y `survival` (uno o varios planetas del jugador o paquetes de profe que tenga, `"custom:<n>"`, mezclados como quiera). Opcional en `review` (para repasar solo esos planetas). Se ignora en `daily` |
 | `difficulty` | `1`, `2`, `3`, `4` (Experto) o `"auto"` | opcional; si falta se usa `settings.difficulty` (la última elegida). Se ignora en `daily` y `review` |
 | `trial` | booleano | `true` = «prueba del día»: una partida `classic` con **un** planeta que aún no es del jugador; una al día |
 | `packId`, `level` | texto, entero 1–10 | solo `adventure`: planeta y nivel (el 10 es el jefe) |
@@ -1336,6 +1376,7 @@ Errores (reales):
 | 400 | `validation` | `field`: `mode`, `packIds`, `difficulty`, `trial`, `packId`, `level`, `homeworkId`, `hold` | dato que falta o no vale («Elige al menos un planeta.», «Elige un planeta.», «La prueba del día es con un solo planeta.»...) |
 | 404 | `not_found` | — | el planeta no existe |
 | 403 | `locked` | `packId` (y `level`) | el planeta no es del jugador, o el nivel de la Campaña está cerrado |
+| 403 | `locked` | `reason`: `"mode_off"` (`mode`), `"pack_off"` (`packId`), `"difficulty_off"` (`difficulty`) | el profe lo ha apagado (§22) |
 | 409 | `already_owned` | `packId` | prueba del día con un planeta que ya es suyo |
 | 409 | `conflict` | `reason: "trial_used"` | ya gastó la prueba de hoy |
 | 409 | `conflict` | `reason: "daily_played"` | ya jugó (o empezó) el reto de hoy |
@@ -1343,6 +1384,12 @@ Errores (reales):
 | 409 | `conflict` | `reason: "nothing_to_review"` | no tiene fallos pendientes |
 | 409 | `conflict` | `reason: "no_questions"` | no hay preguntas para esa partida |
 | 409 | `homework_closed` · `homework_done` | `reason` (igual) | deberes cerrados, o hechos y sin permiso para repetir (§21.3) |
+
+Con **paquetes de profe** (§16): si no hay bastantes preguntas de la dificultad pedida se completa con las otras del paquete. Cuando la partida es
+solo de paquetes, cada pregunta sale una vez: si no llegan, `game.total` es menor, y Contrarreloj y Supervivencia terminan al acabarse. Los
+errores son los mismos: `403 locked` (todavía no lo ha comprado; `reason: "pack_off"` si está apagado; `reason: "teacher_only"` si lo hizo un alumno
+antes de que fueran cosa de profes), `404 not_found` y `400 validation` (`reason: "not_playable"`: menos de 5 preguntas). El permiso se mira al
+empezar: una partida en marcha termina con las preguntas que tenía aunque el paquete se apague, se cambie o se borre.
 
 La **prueba del día** y el **reto diario** se gastan al crear la partida, no al terminarla: si se
 abandona, no se puede repetir ese día.
@@ -1487,6 +1534,10 @@ Un error **no** cuenta como respuesta: la pregunta sigue en juego y su reloj sig
   de la elegida (con dificultad 2: cuatro de 1, cuatro de 2 y cuatro de 3) y 3 vidas. El último tramo
   solo entra en Experto si se eligió Experto: con 3 es 2 → 3 → 3 (como antes) y con 4, 3 → 4 → 4.
 
+- **Dificultades apagadas por el profe** (§22): donde la pone el juego (`auto`, Supervivencia, jefes, la guardada en los ajustes y al
+  completar preguntas) se usa la encendida más alta que no supere a la que tocaría. La partida se queda con las que estaban encendidas
+  al crearla: un cambio posterior no la afecta.
+
 Ejemplo real de contrarreloj (respuesta a un acierto; trae ya la siguiente pregunta):
 
 ```json
@@ -1546,6 +1597,7 @@ recortado a 2 de 10 para que quepa):
 | Clave | Significado |
 |---|---|
 | `gameId`, `mode`, `packIds`, `difficulty`, `trial` | datos de la partida |
+| `teacherPacks` | como en `game` (§10.2): nombre y aspecto de los paquetes de profe jugados |
 | `finalDifficulty` | dificultad en la que acabó |
 | `abandoned` | se abandonó (o caducó) |
 | `counted` | `true` si cuenta como partida jugada (no abandonada y con alguna respuesta): solo entonces hay premios, récords e historial |
@@ -1727,8 +1779,8 @@ Todo lo que necesita la pantalla «Jugar», en una petición:
 
 ```json
 {"current":null,
- "daily":{"day":"2026-12-20","status":"done","canPlay":false,"questions":10,"reward":{"coins":60},"myScore":{"score":2452,"correct":9,"total":10,"durationMs":40,"finishedAt":"2026-12-20T16:09:11.574Z","rank":1,"players":1},"players":1,"resetsInMs":24648346,"resetsAt":"2026-12-20T23:00:00.000Z"},
- "review":{"pending":12},
+ "daily":{"day":"2026-12-20","status":"done","canPlay":false,"off":false,"questions":10,"reward":{"coins":60},"myScore":{"score":2452,"correct":9,"total":10,"durationMs":40,"finishedAt":"2026-12-20T16:09:11.574Z","rank":1,"players":1},"players":1,"resetsInMs":24648346,"resetsAt":"2026-12-20T23:00:00.000Z"},
+ "review":{"pending":12,"off":false},
  "trial":{"available":false,"usedPackId":"dinosaurios"},
  "records":{"modes":{"classic":{"games":2,"bestScore":2017,"bestCorrect":10},"timeattack":{"games":1,"bestScore":1200,"bestCorrect":7},"survival":{"games":1,"bestScore":1492,"bestCorrect":7},"adventure":{"games":2,"bestScore":1500,"bestCorrect":8},"daily":{"games":1,"bestScore":2452,"bestCorrect":9},"review":{"games":1,"bestScore":2354,"bestCorrect":10}},"games":8,"perfectGames":3,"bestStreak":10,"answers":75,"correct":63},
  "powerups":{"fifty":1,"freeze":1,"double":0,"shield":0,"skip":0},
@@ -1740,7 +1792,7 @@ Todo lo que necesita la pantalla «Jugar», en una petición:
 |---|---|
 | `current` | `null`, o `{ id, mode, phase }` de la partida en marcha (para ofrecer «Continuar»; los detalles, con `GET /current`) |
 | `daily` | estado del reto diario (igual que `GET /api/daily-challenge`, §12) |
-| `review.pending` | preguntas falladas pendientes de repasar |
+| `review` | `pending`: preguntas falladas pendientes de repasar; `off`: el profe ha apagado el Repaso |
 | `trial` | prueba del día: `available` y, si ya se usó hoy, con qué planeta (`usedPackId`) |
 | `records` | igual que `GET /api/games/records` |
 | `powerups` | inventario de comodines |
@@ -1793,14 +1845,14 @@ y todos los niveles cerrados) y los totales del jugador.
 
 ```json
 {"planets":[
-  {"packId":"mates","name":"Planeta Númerix","subject":"Matemáticas","emoji":"🔢","colors":["#4CC9F0","#4361EE","#B5E48C"],"style":"rings","owned":true,"stars":3,"maxStars":30,"levelsCleared":1,"levelCount":10,"bossBeaten":false,"completed":false,"nextLevel":2,
+  {"packId":"mates","name":"Planeta Númerix","subject":"Matemáticas","emoji":"🔢","colors":["#4CC9F0","#4361EE","#B5E48C"],"style":"rings","owned":true,"off":false,"stars":3,"maxStars":30,"levelsCleared":1,"levelCount":10,"bossBeaten":false,"completed":false,"nextLevel":2,
    "levels":[
     {"level":1,"boss":false,"questions":8,"lives":null,"unlocked":true,"stars":3,"cleared":true,"bestScore":1500,"bestCorrect":8,"attempts":1,"firstClearedAt":"2026-12-20T16:09:11.482Z"},
     {"level":2,"boss":false,"questions":8,"lives":null,"unlocked":true,"stars":0,"cleared":false,"bestScore":645,"bestCorrect":4,"attempts":1,"firstClearedAt":null},
     {"level":3,"boss":false,"questions":8,"lives":null,"unlocked":false,"stars":0,"cleared":false,"bestScore":0,"bestCorrect":0,"attempts":0,"firstClearedAt":null},
     "… niveles 4 a 9 …",
     {"level":10,"boss":true,"questions":12,"lives":3,"unlocked":false,"stars":0,"cleared":false,"bestScore":0,"bestCorrect":0,"attempts":0,"firstClearedAt":null}]},
-  {"packId":"animales","name":"Planeta Fauna","subject":"Mundo animal","emoji":"🦁","colors":["#FFB86B","#E07A1F","#7CF5C4"],"style":"spots","owned":false,"stars":0,"maxStars":30,"levelsCleared":0,"levelCount":10,"bossBeaten":false,"completed":false,"nextLevel":null,"levels":["… 10 niveles con unlocked:false …"]},
+  {"packId":"animales","name":"Planeta Fauna","subject":"Mundo animal","emoji":"🦁","colors":["#FFB86B","#E07A1F","#7CF5C4"],"style":"spots","owned":false,"off":false,"stars":0,"maxStars":30,"levelsCleared":0,"levelCount":10,"bossBeaten":false,"completed":false,"nextLevel":null,"levels":["… 10 niveles con unlocked:false …"]},
   "… un objeto por planeta, en el orden del manifiesto …"],
  "totals":{"planets":22,"ownedPlanets":4,"stars":3,"maxStars":660,"levelsCleared":1,"levelCount":220,"bossesBeaten":0,"planetsCompleted":0}}
 ```
@@ -1813,11 +1865,12 @@ y todos los niveles cerrados) y los totales del jugador.
 |---|---|
 | `packId`, `name`, `subject`, `emoji`, `colors`, `style` | datos del planeta (los mismos de §4) |
 | `owned` | el planeta es del jugador (si no, no se puede jugar su Campaña) |
+| `off` | el profe lo ha apagado (§22): se ve en gris y no se puede jugar. Los apagados que no son suyos no salen (a los profes sí) |
 | `stars`, `maxStars` | estrellas conseguidas y máximo (30) |
 | `levelsCleared`, `levelCount` | niveles superados y total (10) |
 | `bossBeaten` | jefe vencido |
 | `completed` | los 10 niveles superados |
-| `nextLevel` | primer nivel abierto sin superar (donde poner al personaje); `null` si no es suyo o ya está completo |
+| `nextLevel` | primer nivel abierto sin superar (donde poner al personaje); `null` si no es suyo, está apagado o ya está completo |
 | `levels` | los 10 niveles, en orden |
 
 **Nivel**
@@ -1842,7 +1895,7 @@ y todos los niveles cerrados) y los totales del jugador.
 Un solo planeta, con el mismo formato (`{ "planet": { … } }`):
 
 ```json
-{"planet":{"packId":"mates","name":"Planeta Númerix","subject":"Matemáticas","emoji":"🔢","colors":["#4CC9F0","#4361EE","#B5E48C"],"style":"rings","owned":true,"stars":29,"maxStars":30,"levelsCleared":10,"levelCount":10,"bossBeaten":true,"completed":true,"nextLevel":null,"levels":["… niveles 1 a 8 …",{"level":9,"boss":false,"questions":8,"lives":null,"unlocked":true,"stars":3,"cleared":true,"bestScore":2248,"bestCorrect":8,"attempts":1,"firstClearedAt":"2026-12-20T16:11:16.194Z"},{"level":10,"boss":true,"questions":12,"lives":3,"unlocked":true,"stars":2,"cleared":true,"bestScore":2887,"bestCorrect":11,"attempts":2,"firstClearedAt":"2026-12-20T16:11:16.241Z"}]}}
+{"planet":{"packId":"mates","name":"Planeta Númerix","subject":"Matemáticas","emoji":"🔢","colors":["#4CC9F0","#4361EE","#B5E48C"],"style":"rings","owned":true,"off":false,"stars":29,"maxStars":30,"levelsCleared":10,"levelCount":10,"bossBeaten":true,"completed":true,"nextLevel":null,"levels":["… niveles 1 a 8 …",{"level":9,"boss":false,"questions":8,"lives":null,"unlocked":true,"stars":3,"cleared":true,"bestScore":2248,"bestCorrect":8,"attempts":1,"firstClearedAt":"2026-12-20T16:11:16.194Z"},{"level":10,"boss":true,"questions":12,"lives":3,"unlocked":true,"stars":2,"cleared":true,"bestScore":2887,"bestCorrect":11,"attempts":2,"firstClearedAt":"2026-12-20T16:11:16.241Z"}]}}
 ```
 
 Errores:
@@ -1926,21 +1979,22 @@ repaso del jugador. Sale de la lista cuando la acierta **2 veces seguidas** (`cl
 modo que sea.
 
 ```json
-{"pending":11,"canPlay":true,"questionsPerGame":10,"clearStreak":2,"byPack":[{"packId":"mates","name":"Planeta Númerix","emoji":"🔢","count":7},{"packId":"lengua","name":"Planeta Letralia","emoji":"📚","count":3},{"packId":"cultura","name":"Planeta Curiosix","emoji":"💡","count":1}]}
+{"pending":11,"canPlay":true,"off":false,"questionsPerGame":10,"clearStreak":2,"byPack":[{"packId":"mates","name":"Planeta Númerix","emoji":"🔢","count":7},{"packId":"lengua","name":"Planeta Letralia","emoji":"📚","count":3},{"packId":"cultura","name":"Planeta Curiosix","emoji":"💡","count":1}]}
 ```
 
 | Clave | Significado |
 |---|---|
-| `pending` | preguntas pendientes de repasar |
-| `canPlay` | hay al menos una |
+| `pending` | preguntas pendientes de repasar (sin las de planetas, paquetes de profe o dificultades apagados: siguen guardadas y vuelven al encenderlos). Para repasar un paquete no hace falta tenerlo: basta con haber fallado preguntas suyas en clase o en deberes |
+| `canPlay` | hay al menos una y el Repaso está encendido |
+| `off` | el profe ha apagado el Repaso (§22) |
 | `questionsPerGame` | cuántas tendrá la próxima partida de repaso: `min(10, pending)` |
 | `clearStreak` | aciertos seguidos necesarios para que una pregunta salga de la lista (2) |
-| `byPack` | reparto por planeta (solo los que tienen fallos), en el orden del manifiesto |
+| `byPack` | reparto por planeta (solo los que tienen fallos), en el orden del manifiesto; detrás, los paquetes de profe, con `custom: true` y sus `colors` y `style` |
 
 Sin fallos:
 
 ```json
-{"pending":0,"canPlay":false,"questionsPerGame":0,"clearStreak":2,"byPack":[]}
+{"pending":0,"canPlay":false,"off":false,"questionsPerGame":0,"clearStreak":2,"byPack":[]}
 ```
 
 **Jugar**: `POST /api/games` con `{"mode":"review"}` (opcional `packIds` para repasar solo esos
@@ -1979,13 +2033,13 @@ juega **una vez al día**: el intento se gasta al crear la partida. Al completar
 de juego (horario de Madrid, §0).
 
 ```json
-{"day":"2026-12-20","status":"available","canPlay":true,"questions":10,"reward":{"coins":60},"myScore":null,"players":0,"resetsInMs":24648475,"resetsAt":"2026-12-20T23:00:00.000Z"}
+{"day":"2026-12-20","status":"available","canPlay":true,"off":false,"questions":10,"reward":{"coins":60},"myScore":null,"players":0,"resetsInMs":24648475,"resetsAt":"2026-12-20T23:00:00.000Z"}
 ```
 
 Tras jugarlo:
 
 ```json
-{"day":"2026-12-20","status":"done","canPlay":false,"questions":10,"reward":{"coins":60},"myScore":{"score":2452,"correct":9,"total":10,"durationMs":40,"finishedAt":"2026-12-20T16:09:11.574Z","rank":1,"players":1},"players":1,"resetsInMs":24648420,"resetsAt":"2026-12-20T23:00:00.000Z"}
+{"day":"2026-12-20","status":"done","canPlay":false,"off":false,"questions":10,"reward":{"coins":60},"myScore":{"score":2452,"correct":9,"total":10,"durationMs":40,"finishedAt":"2026-12-20T16:09:11.574Z","rank":1,"players":1},"players":1,"resetsInMs":24648420,"resetsAt":"2026-12-20T23:00:00.000Z"}
 ```
 
 | Clave | Significado |
@@ -1993,11 +2047,15 @@ Tras jugarlo:
 | `day` | día de juego del reto |
 | `status` | `available` (por jugar) · `playing` (partida del reto en marcha) · `done` (completado) · `missed` (lo empezó y lo abandonó o caducó: hoy ya no puede) · `unavailable` (hoy no hay reto) |
 | `canPlay` | `true` solo con `available` |
+| `off` | el profe ha apagado el reto (§22): `status` es `unavailable` si no lo había empezado; lo ya jugado o a medias se sigue viendo |
 | `questions` | preguntas del reto (10) |
 | `reward.coins` | monedas por completarlo |
 | `myScore` | `null`, o mi resultado de hoy: `score`, `correct`, `total`, `durationMs` (suma de los tiempos de respuesta), `finishedAt`, `rank` (mi puesto) y `players` |
 | `players` | jugadores que lo han completado hoy |
 | `resetsInMs`, `resetsAt` | cuánto falta y a qué hora (UTC) empieza el reto siguiente (medianoche de Madrid) |
+
+Las preguntas de cada día se **fijan** la primera vez que alguien las pide y se guardan: si el profe apaga o enciende planetas o
+dificultades (§22), el cambio se nota en el reto del día siguiente.
 
 La clasificación ordena por más puntuación; a igualdad, menos tiempo de respuesta y, después,
 quien terminó antes.
@@ -2344,43 +2402,49 @@ Errores: `404 not_found` si no existe ese apodo; `400 validation` si es más lar
 
 Las estadísticas **personales** del jugador (`GET /api/stats`) están en §12.3.
 
-## 16. Paquetes propios (`/api/custom-packs`)
+## 16. Paquetes de profe (`/api/custom-packs`)
 
 <!-- área: extras -->
 
-Paquetes de preguntas creados por el jugador (o por su familia o su profe). Todas las rutas
-requieren sesión. **Cada paquete solo lo ve y lo usa su autor**: pedir, cambiar, exportar o borrar el
+Paquetes de preguntas creados por los profes, para sus clases y para la tienda (reglas: [`docs/CONTROL.md`](CONTROL.md) §1.3). Todas las rutas
+requieren sesión. **Solo su autor lo abre aquí** (con las respuestas): pedir, cambiar, exportar o borrar el
 paquete de otra persona responde siempre `404 not_found`, igual que si no existiera.
 
-- Máximo **20 paquetes** por jugador y **200 preguntas** por paquete. Un paquete se puede **jugar**
+- **Crear, cambiar, importar, duplicar y vender exige cuenta de profe** (`403 teacher_required`, comprobado en cada petición). Un alumno que
+  tuviera paquetes de antes puede listarlos, abrirlos, descargarlos y borrarlos, pero no cambiarlos ni jugarlos (`canEdit: false`, `playable: false`).
+
+- Máximo **20 paquetes** por profe y **200 preguntas** por paquete. Un paquete se puede **jugar**
   (`playable: true`) cuando tiene **5 preguntas o más**.
-- Se juegan en salas privadas y en modo clase creadas por **su autor**, con el id público
-  `"custom:<id>"` (campo `packId`). No valen para los modos individuales ni para la batalla rápida,
-  y no dan progreso de planetas.
+- Se juegan con el id público `"custom:<id>"` (campo `packId`) en Partida rápida, Contrarreloj, Supervivencia, Repaso, salas privadas, modo
+  clase y deberes, solos o mezclados con planetas. No tienen Campaña ni salen en Batalla rápida, reto diario, oferta del día, cofres ni prueba del día.
+- **Quién los puede poner en una partida**: su autor, siempre; otro profe, si está encendido; un alumno, si lo ha comprado y está encendido. En clase
+  y en deberes el alumno lo juega sin tenerlo. Si el autor deja de ser profe, sus paquetes se comportan como apagados.
+- Las respuestas cuentan en las estadísticas del alumno, en Repaso y en el Seguimiento de «Mis clases» (§21.4), pero el paquete no cuenta como planeta.
 - Todos los textos pasan el filtro de palabras malsonantes y se guardan sin espacios sobrantes. El
   filtro lee también letras disfrazadas (ancho completo «ｐｕｔａ», cirílicas «Рutа»), letras tapadas
   con `*` («p*ta») y palabrotas partidas entre dos palabras («mi erda», «pu.ta»): todas dan `400 validation`.
   **El cliente debe pintarlos con `textContent`**, nunca como HTML.
 - Límites de frecuencia: 120 altas/cambios por minuto y 40 importaciones cada 10 minutos por jugador.
 
-**Paquete (resumen)**: `{ id, packId, name, description, emoji, colors, style, questionCount, questionCounts, playable, createdAt, updatedAt }`
+**Paquete (resumen)**: `{ id, packId, name, description, emoji, colors, style, questionCount, questionCounts, playable, store, createdAt, updatedAt }`
 
 | Campo | Significado |
 |---|---|
 | `id` | número; es el `:id` de las rutas |
-| `packId` | `"custom:<id>"`: el id que se pone en `packIds` al crear una sala |
+| `packId` | `"custom:<id>"`: el id que se pone en `packIds` al jugarlo y en `id` al comprarlo |
 | `name` | 2–40 caracteres |
 | `description` | 0–200 caracteres |
 | `emoji` | un solo emoji (por defecto `"⭐"`) |
 | `colors` | exactamente 3 colores `"#RRGGBB"` (se devuelven en mayúsculas) |
 | `style` | textura del planeta, una de `styles` |
 | `questionCounts` | preguntas por dificultad `{"1":n,"2":n,"3":n}` |
+| `store` | su estado en la tienda: `on` · `price` en monedas (0 = gratis; 500 mientras no se cambie) · `owners` alumnos que lo tienen · `since` primera vez que se encendió (`null` = nunca) · `canPublish` se puede encender ya · `missing` preguntas que faltan para llegar a 10 |
 
 **Pregunta**: `{ id, position, d, t, q, o, a, x }`, el mismo formato que los planetas oficiales:
 
 | Campo | Significado |
 |---|---|
-| `d` | dificultad: `1` fácil, `2` media, `3` difícil (los paquetes propios no tienen Experto: la tabla `custom_questions` solo admite 1-3; en una sala en Experto sus preguntas salen igual, empezando por las de 3) |
+| `d` | dificultad: `1` fácil, `2` media, `3` difícil (los paquetes de profe no tienen Experto: la tabla `custom_questions` solo admite 1-3; en una sala en Experto sus preguntas salen igual, empezando por las de 3) |
 | `t` | `"multiple"` (4 opciones) o `"truefalse"` |
 | `q` | enunciado, 3–150 caracteres |
 | `o` | en `multiple`: exactamente 4 opciones distintas de 1–42 caracteres; en `truefalse`: `null` (no se envía) |
@@ -2392,17 +2456,17 @@ Durante una partida se aplican las normas de siempre: los jugadores no la recibe
 
 ### `GET /api/custom-packs`
 
-Lista los paquetes del jugador (por orden de creación) y todo lo que el editor necesita
+`canEdit`: es cuenta de profe y puede crearlos y cambiarlos. Lista los paquetes del jugador (por orden de creación) y todo lo que el editor necesita
 para validar antes de enviar. Recién registrado:
 
 ```json
-{"packs":[],"limits":{"maxPacks":20,"maxQuestions":200,"minQuestionsToPlay":5,"nameMin":2,"nameMax":40,"descriptionMax":200,"questionMin":3,"questionMax":150,"optionMax":42,"explanationMax":180,"options":4},"styles":["rings","stripes","continents","spots","gas","craters","crystals","lava","ice"],"defaults":{"emoji":"⭐","colors":["#6C4DF6","#3A1C71","#FFD166"],"style":"spots"},"csvColumns":["dificultad","tipo","pregunta","opcion1","opcion2","opcion3","opcion4","correcta","explicacion"]}
+{"packs":[],"canEdit":true,"limits":{"maxPacks":20,"maxQuestions":200,"minQuestionsToPlay":5,"nameMin":2,"nameMax":40,"descriptionMax":200,"questionMin":3,"questionMax":150,"optionMax":42,"explanationMax":180,"options":4},"styles":["rings","stripes","continents","spots","gas","craters","crystals","lava","ice"],"defaults":{"emoji":"⭐","colors":["#6C4DF6","#3A1C71","#FFD166"],"style":"spots"},"csvColumns":["dificultad","tipo","pregunta","opcion1","opcion2","opcion3","opcion4","correcta","explicacion"]}
 ```
 
 Con paquetes (recortado a uno):
 
 ```json
-{"packs":[{"id":1,"packId":"custom:1","name":"Los ríos de mi pueblo","description":"Repaso de los ríos de España.","emoji":"🌊","colors":["#2E86DE","#0B3D91","#F9CA24"],"style":"continents","questionCount":7,"questionCounts":{"1":3,"2":3,"3":1},"playable":true,"createdAt":"2026-12-20T16:51:29.816Z","updatedAt":"2026-12-20T16:51:29.860Z"}],"limits":{"maxPacks":20,"maxQuestions":200,"minQuestionsToPlay":5,"nameMin":2,"nameMax":40,"descriptionMax":200,"questionMin":3,"questionMax":150,"optionMax":42,"explanationMax":180,"options":4},"styles":["rings","stripes","continents","spots","gas","craters","crystals","lava","ice"],"defaults":{"emoji":"⭐","colors":["#6C4DF6","#3A1C71","#FFD166"],"style":"spots"},"csvColumns":["dificultad","tipo","pregunta","opcion1","opcion2","opcion3","opcion4","correcta","explicacion"]}
+{"packs":[{"id":1,"packId":"custom:1","name":"Los ríos de mi pueblo","description":"Repaso de los ríos de España.","emoji":"🌊","colors":["#2E86DE","#0B3D91","#F9CA24"],"style":"continents","questionCount":7,"questionCounts":{"1":3,"2":3,"3":1},"playable":true,"store":{"on":false,"price":500,"owners":0,"since":null,"canPublish":false,"missing":3},"createdAt":"2026-12-20T16:51:29.816Z","updatedAt":"2026-12-20T16:51:29.860Z"}],"canEdit":true,"limits":{"maxPacks":20,"maxQuestions":200,"minQuestionsToPlay":5,"nameMin":2,"nameMax":40,"descriptionMax":200,"questionMin":3,"questionMax":150,"optionMax":42,"explanationMax":180,"options":4},"styles":["rings","stripes","continents","spots","gas","craters","crystals","lava","ice"],"defaults":{"emoji":"⭐","colors":["#6C4DF6","#3A1C71","#FFD166"],"style":"spots"},"csvColumns":["dificultad","tipo","pregunta","opcion1","opcion2","opcion3","opcion4","correcta","explicacion"]}
 ```
 
 ### `POST /api/custom-packs`
@@ -2417,7 +2481,7 @@ opcionales (si faltan se usan los de `defaults`).
 Respuesta:
 
 ```json
-{"pack":{"id":1,"packId":"custom:1","name":"Los ríos de mi pueblo","description":"Preguntas para el examen del jueves.","emoji":"🏞️","colors":["#2E86DE","#0B3D91","#F9CA24"],"style":"continents","questionCount":0,"questionCounts":{"1":0,"2":0,"3":0},"playable":false,"createdAt":"2026-12-20T16:51:29.816Z","updatedAt":"2026-12-20T16:51:29.816Z"}}
+{"pack":{"id":1,"packId":"custom:1","name":"Los ríos de mi pueblo","description":"Preguntas para el examen del jueves.","emoji":"🏞️","colors":["#2E86DE","#0B3D91","#F9CA24"],"style":"continents","questionCount":0,"questionCounts":{"1":0,"2":0,"3":0},"playable":false,"store":{"on":false,"price":500,"owners":0,"since":null,"canPublish":false,"missing":10},"createdAt":"2026-12-20T16:51:29.816Z","updatedAt":"2026-12-20T16:51:29.816Z"}}
 ```
 
 Errores (reales):
@@ -2438,7 +2502,7 @@ Errores (reales):
 El paquete con todas sus preguntas, en orden (`position` va de 1 a n, sin huecos). Ejemplo recortado a 3 preguntas:
 
 ```json
-{"pack":{"id":1,"packId":"custom:1","name":"Los ríos de mi pueblo","description":"Repaso de los ríos de España.","emoji":"🌊","colors":["#2E86DE","#0B3D91","#F9CA24"],"style":"continents","questionCount":7,"questionCounts":{"1":3,"2":3,"3":1},"playable":true,"createdAt":"2026-12-20T16:51:29.816Z","updatedAt":"2026-12-20T16:51:29.860Z","questions":[{"id":1,"position":1,"d":1,"t":"multiple","q":"¿Qué río pasa por la ciudad de Zaragoza?","o":["Ebro","Tajo","Duero","Miño"],"a":0,"x":"El Ebro cruza Zaragoza de camino al Mediterráneo."},{"id":3,"position":2,"d":1,"t":"multiple","q":"¿Dónde nace el Ebro?","o":["Fontibre","Madrid","Sevilla","Lugo"],"a":0,"x":"Nace en Fontibre, Cantabria."},{"id":4,"position":3,"d":2,"t":"truefalse","q":"El Guadalquivir pasa por Sevilla.","o":null,"a":true,"x":"Y también por Córdoba."}]}}
+{"pack":{"id":1,"packId":"custom:1","name":"Los ríos de mi pueblo","description":"Repaso de los ríos de España.","emoji":"🌊","colors":["#2E86DE","#0B3D91","#F9CA24"],"style":"continents","questionCount":7,"questionCounts":{"1":3,"2":3,"3":1},"playable":true,"store":{"on":false,"price":500,"owners":0,"since":null,"canPublish":false,"missing":3},"createdAt":"2026-12-20T16:51:29.816Z","updatedAt":"2026-12-20T16:51:29.860Z","questions":[{"id":1,"position":1,"d":1,"t":"multiple","q":"¿Qué río pasa por la ciudad de Zaragoza?","o":["Ebro","Tajo","Duero","Miño"],"a":0,"x":"El Ebro cruza Zaragoza de camino al Mediterráneo."},{"id":3,"position":2,"d":1,"t":"multiple","q":"¿Dónde nace el Ebro?","o":["Fontibre","Madrid","Sevilla","Lugo"],"a":0,"x":"Nace en Fontibre, Cantabria."},{"id":4,"position":3,"d":2,"t":"truefalse","q":"El Guadalquivir pasa por Sevilla.","o":null,"a":true,"x":"Y también por Córdoba."}]}}
 ```
 
 Paquete ajeno o inexistente:
@@ -2457,20 +2521,45 @@ Cambia nombre, descripción, emoji, colores o estilo. Solo se envían los campos
 
 Respuesta: `{ "pack": <resumen> }` (sin preguntas). Errores: los de crear, y `404 not_found`.
 
-### `DELETE /api/custom-packs/:id`
+### `PUT /api/custom-packs/:id/store`
 
-Borra el paquete y todas sus preguntas. No se puede deshacer.
+Pone el paquete en la tienda o lo quita, y le pone precio (solo su autor). Lo que no se envíe se queda como estaba.
 
 ```json
-{"ok":true}
+{"on":true,"price":100}
 ```
+
+Respuesta: `{ "pack": <resumen> }`. Encendido, los alumnos lo ven y lo compran, y quien lo tiene lo juega; apagado, ni se ve ni se juega, y quien
+lo compró lo recupera al encenderlo. Cambiar el precio solo afecta a las compras nuevas. Si los alumnos van a notar algo, llega
+`control_changed` a todos los conectados (§22).
+
+| HTTP | `code` | Cuándo |
+|---|---|---|
+| 400 | `validation` | `details.field`: `price` (entero de 0 a 5000), `on`, o `name`/`description` si ya no pasan el filtro de palabras |
+| 403 | `teacher_required` | la cuenta no es de profe |
+| 404 | `not_found` | no existe o es de otra persona |
+| 409 | `not_enough_questions` | tiene menos de 10 preguntas: `details: { reason, min, count, missing }` |
+
+**Mientras está encendido no puede bajar de 10 preguntas**: borrar una o importar con `mode: "replace"` da
+`409 conflict` con `details.reason: "store_min_questions"` y no cambia nada.
+
+### `DELETE /api/custom-packs/:id`
+
+Borra el paquete y todas sus preguntas. No se puede deshacer. A cada alumno que lo compró se le devuelve **lo que pagó**, y desaparecen sus
+restos (Repaso, vistas y estadísticas de ese paquete). Las partidas en marcha terminan con sus preguntas. Antes de confirmar, enseña `store.owners`.
+
+```json
+{"ok":true,"refunded":1}
+```
+
+`refunded`: alumnos que han recuperado monedas (sin contar a quienes lo tenían gratis).
 
 ### `POST /api/custom-packs/:id/duplicate`
 
 Crea una copia con el nombre `"Copia de <nombre>"` (recortado a 40 caracteres) y las mismas preguntas.
 
 ```json
-{"pack":{"id":3,"packId":"custom:3","name":"Copia de Los ríos de mi pueblo","description":"Repaso de los ríos de España.","emoji":"🌊","colors":["#2E86DE","#0B3D91","#F9CA24"],"style":"continents","questionCount":7,"questionCounts":{"1":3,"2":3,"3":1},"playable":true,"createdAt":"2026-12-20T16:51:29.871Z","updatedAt":"2026-12-20T16:51:29.871Z"}}
+{"pack":{"id":3,"packId":"custom:3","name":"Copia de Los ríos de mi pueblo","description":"Repaso de los ríos de España.","emoji":"🌊","colors":["#2E86DE","#0B3D91","#F9CA24"],"style":"continents","questionCount":7,"questionCounts":{"1":3,"2":3,"3":1},"playable":true,"store":{"on":false,"price":500,"owners":0,"since":null,"canPublish":false,"missing":3},"createdAt":"2026-12-20T16:51:29.871Z","updatedAt":"2026-12-20T16:51:29.871Z"}}
 ```
 
 Errores: `404 not_found`; `409 conflict` (`max_packs`).
@@ -2487,7 +2576,7 @@ Añade una pregunta al final. Cuerpo = una pregunta sin `id` ni `position`:
 Respuesta: `{ question, pack }` (`pack` es el resumen actualizado):
 
 ```json
-{"question":{"id":1,"position":1,"d":1,"t":"multiple","q":"¿Qué río pasa por Zaragoza?","o":["Ebro","Tajo","Duero","Miño"],"a":0,"x":"El Ebro cruza Zaragoza de camino al Mediterráneo."},"pack":{"id":1,"packId":"custom:1","name":"Los ríos de mi pueblo","description":"Repaso de los ríos de España.","emoji":"🌊","colors":["#2E86DE","#0B3D91","#F9CA24"],"style":"continents","questionCount":1,"questionCounts":{"1":1,"2":0,"3":0},"playable":false,"createdAt":"2026-12-20T16:51:29.816Z","updatedAt":"2026-12-20T16:51:29.828Z"}}
+{"question":{"id":1,"position":1,"d":1,"t":"multiple","q":"¿Qué río pasa por Zaragoza?","o":["Ebro","Tajo","Duero","Miño"],"a":0,"x":"El Ebro cruza Zaragoza de camino al Mediterráneo."},"pack":{"id":1,"packId":"custom:1","name":"Los ríos de mi pueblo","description":"Repaso de los ríos de España.","emoji":"🌊","colors":["#2E86DE","#0B3D91","#F9CA24"],"style":"continents","questionCount":1,"questionCounts":{"1":1,"2":0,"3":0},"playable":false,"store":{"on":false,"price":500,"owners":0,"since":null,"canPublish":false,"missing":9},"createdAt":"2026-12-20T16:51:29.816Z","updatedAt":"2026-12-20T16:51:29.828Z"}}
 ```
 
 Errores (reales). Con varios fallos a la vez, `message` y `details.field` son los del primero y
@@ -2508,13 +2597,13 @@ Errores (reales). Con varios fallos a la vez, `message` y `details.field` son lo
 Sustituye una pregunta entera (mismo cuerpo y mismos errores que al añadir). Respuesta: `{ question, pack }`.
 
 ```json
-{"question":{"id":1,"position":1,"d":1,"t":"multiple","q":"¿Qué río pasa por la ciudad de Zaragoza?","o":["Ebro","Tajo","Duero","Miño"],"a":0,"x":"El Ebro cruza Zaragoza de camino al Mediterráneo."},"pack":{"id":1,"packId":"custom:1","name":"Los ríos de mi pueblo","description":"Repaso de los ríos de España.","emoji":"🌊","colors":["#2E86DE","#0B3D91","#F9CA24"],"style":"continents","questionCount":2,"questionCounts":{"1":1,"2":1,"3":0},"playable":false,"createdAt":"2026-12-20T16:51:29.816Z","updatedAt":"2026-12-20T16:51:29.840Z"}}
+{"question":{"id":1,"position":1,"d":1,"t":"multiple","q":"¿Qué río pasa por la ciudad de Zaragoza?","o":["Ebro","Tajo","Duero","Miño"],"a":0,"x":"El Ebro cruza Zaragoza de camino al Mediterráneo."},"pack":{"id":1,"packId":"custom:1","name":"Los ríos de mi pueblo","description":"Repaso de los ríos de España.","emoji":"🌊","colors":["#2E86DE","#0B3D91","#F9CA24"],"style":"continents","questionCount":2,"questionCounts":{"1":1,"2":1,"3":0},"playable":false,"store":{"on":false,"price":500,"owners":0,"since":null,"canPublish":false,"missing":8},"createdAt":"2026-12-20T16:51:29.816Z","updatedAt":"2026-12-20T16:51:29.840Z"}}
 ```
 
 ### `DELETE /api/custom-packs/:id/questions/:questionId`
 
 ```json
-{"ok":true,"pack":{"id":1,"packId":"custom:1","name":"Los ríos de mi pueblo","description":"Repaso de los ríos de España.","emoji":"🌊","colors":["#2E86DE","#0B3D91","#F9CA24"],"style":"continents","questionCount":1,"questionCounts":{"1":1,"2":0,"3":0},"playable":false,"createdAt":"2026-12-20T16:51:29.816Z","updatedAt":"2026-12-20T16:51:29.844Z"}}
+{"ok":true,"pack":{"id":1,"packId":"custom:1","name":"Los ríos de mi pueblo","description":"Repaso de los ríos de España.","emoji":"🌊","colors":["#2E86DE","#0B3D91","#F9CA24"],"style":"continents","questionCount":1,"questionCounts":{"1":1,"2":0,"3":0},"playable":false,"store":{"on":false,"price":500,"owners":0,"since":null,"canPublish":false,"missing":9},"createdAt":"2026-12-20T16:51:29.816Z","updatedAt":"2026-12-20T16:51:29.844Z"}}
 ```
 
 ### `POST /api/custom-packs/:id/questions/reorder`
@@ -2574,8 +2663,8 @@ Ejemplo real: CSV de 4 filas con 2 errores, sin `onlyValid` → **no se importa 
 El mismo archivo con `"dryRun": true` (informe sin guardar) y con `"onlyValid": true` (importa las 2 válidas):
 
 ```json
-{"imported":0,"total":4,"valid":2,"invalid":2,"errors":[{"row":3,"field":"d","message":"La dificultad debe ser 1 (fácil), 2 (media) o 3 (difícil)."},{"row":5,"field":"q","message":"«pregunta» tiene alguna palabra que no vale aquí. ¡Cámbiala por otra!"}],"dryRun":true,"pack":{"id":1,"packId":"custom:1","name":"Los ríos de mi pueblo","description":"Repaso de los ríos de España.","emoji":"🌊","colors":["#2E86DE","#0B3D91","#F9CA24"],"style":"continents","questionCount":1,"questionCounts":{"1":1,"2":0,"3":0},"playable":false,"createdAt":"2026-12-20T16:51:29.816Z","updatedAt":"2026-12-20T16:51:29.844Z"}}
-{"imported":2,"total":4,"valid":2,"invalid":2,"errors":[{"row":3,"field":"d","message":"La dificultad debe ser 1 (fácil), 2 (media) o 3 (difícil)."},{"row":5,"field":"q","message":"«pregunta» tiene alguna palabra que no vale aquí. ¡Cámbiala por otra!"}],"dryRun":false,"pack":{"id":1,"packId":"custom:1","name":"Los ríos de mi pueblo","description":"Repaso de los ríos de España.","emoji":"🌊","colors":["#2E86DE","#0B3D91","#F9CA24"],"style":"continents","questionCount":3,"questionCounts":{"1":2,"2":1,"3":0},"playable":false,"createdAt":"2026-12-20T16:51:29.816Z","updatedAt":"2026-12-20T16:51:29.853Z"}}
+{"imported":0,"total":4,"valid":2,"invalid":2,"errors":[{"row":3,"field":"d","message":"La dificultad debe ser 1 (fácil), 2 (media) o 3 (difícil)."},{"row":5,"field":"q","message":"«pregunta» tiene alguna palabra que no vale aquí. ¡Cámbiala por otra!"}],"dryRun":true,"pack":{"id":1,"packId":"custom:1","name":"Los ríos de mi pueblo","description":"Repaso de los ríos de España.","emoji":"🌊","colors":["#2E86DE","#0B3D91","#F9CA24"],"style":"continents","questionCount":1,"questionCounts":{"1":1,"2":0,"3":0},"playable":false,"store":{"on":false,"price":500,"owners":0,"since":null,"canPublish":false,"missing":9},"createdAt":"2026-12-20T16:51:29.816Z","updatedAt":"2026-12-20T16:51:29.844Z"}}
+{"imported":2,"total":4,"valid":2,"invalid":2,"errors":[{"row":3,"field":"d","message":"La dificultad debe ser 1 (fácil), 2 (media) o 3 (difícil)."},{"row":5,"field":"q","message":"«pregunta» tiene alguna palabra que no vale aquí. ¡Cámbiala por otra!"}],"dryRun":false,"pack":{"id":1,"packId":"custom:1","name":"Los ríos de mi pueblo","description":"Repaso de los ríos de España.","emoji":"🌊","colors":["#2E86DE","#0B3D91","#F9CA24"],"style":"continents","questionCount":3,"questionCounts":{"1":2,"2":1,"3":0},"playable":false,"store":{"on":false,"price":500,"owners":0,"since":null,"canPublish":false,"missing":7},"createdAt":"2026-12-20T16:51:29.816Z","updatedAt":"2026-12-20T16:51:29.853Z"}}
 ```
 
 Archivo enviado tal cual (`Content-Type: text/csv`, separador coma, comillas, respuesta por letra y por texto):
@@ -2588,7 +2677,7 @@ dificultad,tipo,pregunta,opcion1,opcion2,opcion3,opcion4,correcta,explicacion
 ```
 
 ```json
-{"imported":2,"total":2,"valid":2,"invalid":0,"errors":[],"dryRun":false,"pack":{"id":1,"packId":"custom:1","name":"Los ríos de mi pueblo","description":"Repaso de los ríos de España.","emoji":"🌊","colors":["#2E86DE","#0B3D91","#F9CA24"],"style":"continents","questionCount":5,"questionCounts":{"1":2,"2":2,"3":1},"playable":true,"createdAt":"2026-12-20T16:51:29.816Z","updatedAt":"2026-12-20T16:51:29.857Z"}}
+{"imported":2,"total":2,"valid":2,"invalid":0,"errors":[],"dryRun":false,"pack":{"id":1,"packId":"custom:1","name":"Los ríos de mi pueblo","description":"Repaso de los ríos de España.","emoji":"🌊","colors":["#2E86DE","#0B3D91","#F9CA24"],"style":"continents","questionCount":5,"questionCounts":{"1":2,"2":2,"3":1},"playable":true,"store":{"on":false,"price":500,"owners":0,"since":null,"canPublish":false,"missing":5},"createdAt":"2026-12-20T16:51:29.816Z","updatedAt":"2026-12-20T16:51:29.857Z"}}
 ```
 
 Respuesta: `{ imported, total, valid, invalid, errors, dryRun, pack }` (`pack` = resumen actualizado).
@@ -2657,7 +2746,7 @@ p. ej. para importarlo con otro nombre); un CSV no lo guarda, así que va en el 
 del aspecto es opcional. Un JSON exportado puede no tener preguntas (se crea el paquete vacío); un CSV no.
 
 ```json
-{"imported":7,"total":7,"valid":7,"invalid":0,"errors":[],"dryRun":false,"pack":{"id":2,"packId":"custom:2","name":"Los ríos de mi pueblo","description":"Repaso de los ríos de España.","emoji":"🌊","colors":["#2E86DE","#0B3D91","#F9CA24"],"style":"continents","questionCount":7,"questionCounts":{"1":3,"2":3,"3":1},"playable":true,"createdAt":"2026-12-20T16:51:29.868Z","updatedAt":"2026-12-20T16:51:29.869Z"}}
+{"imported":7,"total":7,"valid":7,"invalid":0,"errors":[],"dryRun":false,"pack":{"id":2,"packId":"custom:2","name":"Los ríos de mi pueblo","description":"Repaso de los ríos de España.","emoji":"🌊","colors":["#2E86DE","#0B3D91","#F9CA24"],"style":"continents","questionCount":7,"questionCounts":{"1":3,"2":3,"3":1},"playable":true,"store":{"on":false,"price":500,"owners":0,"since":null,"canPublish":false,"missing":3},"createdAt":"2026-12-20T16:51:29.868Z","updatedAt":"2026-12-20T16:51:29.869Z"}}
 ```
 
 Con `"dryRun": true` (mismo informe, nada guardado):
@@ -2845,7 +2934,7 @@ cliente lo ve en `user.permissions` al volver a pedir `GET /api/me`.
 
 **Cuenta de profe** (decisión del dueño, SPEC §5 y §10). Solo una cuenta de profe puede crear clases del modo
 clase (§20.2.8), y en sus clases puede elegir **cualquier planeta del juego** (los 22, aunque esta cuenta no los
-tenga) además de sus paquetes propios. Los alumnos no la necesitan (entran con el código) y no ganan esos
+tenga) además de los paquetes de profe, y solo ella los crea (§16). Los alumnos no la necesitan (entran con el código) y no ganan esos
 planetas por jugar. Una cuenta nueva puede nacer como de profe al registrarse con la contraseña de adultos (§2);
 para **convertir una cuenta que ya existe**, este es el **único** sitio: exige sesión de jugador y sesión de adulto
 (`X-Adult-Token`); `PATCH /api/me/settings`, `POST /api/me/flags` y el WebSocket no la tocan.
@@ -2902,6 +2991,7 @@ o `"newPassword"` si falta la nueva o pasa de 64 caracteres, y `429 rate_limited
 
 Pestaña **«Cuentas»** (decisión del dueño): todas las cuentas de **alumno** de la instalación (las de profe,
 `is_teacher = 1`, no salen nunca). La propia cuenta sale con `self: true` (no se puede borrar desde aquí).
+`protected: true`: no se le puede poner contraseña desde aquí (la propia y las de administración).
 
 Parámetros (query, todos opcionales):
 
@@ -2917,7 +3007,7 @@ Parámetros (query, todos opcionales):
 Ejemplo real (`?sort=level&dir=desc&pageSize=2`):
 
 ```json
-{"accounts":[{"id":3,"username":"CometaVeloz","avatar":"lumi","frame":"basico","grade":5,"level":10,"createdAt":"2026-12-21T16:31:53.331Z","lastPlayedAt":"2026-12-21T16:31:53.342Z","lastSeenAt":"2026-12-21T16:31:53.332Z","self":false},{"id":2,"username":"Luna_7","avatar":"lumi","frame":"basico","grade":3,"level":5,"createdAt":"2026-12-21T16:31:53.323Z","lastPlayedAt":null,"lastSeenAt":"2026-12-21T16:31:53.324Z","self":false}],"total":3,"totalStudents":3,"page":1,"pages":2,"pageSize":2,"q":"","grade":null,"sort":"level","dir":"desc"}
+{"accounts":[{"id":3,"username":"CometaVeloz","avatar":"lumi","frame":"basico","grade":5,"level":10,"createdAt":"2026-12-21T16:31:53.331Z","lastPlayedAt":"2026-12-21T16:31:53.342Z","lastSeenAt":"2026-12-21T16:31:53.332Z","self":false,"protected":false},{"id":2,"username":"Luna_7","avatar":"lumi","frame":"basico","grade":3,"level":5,"createdAt":"2026-12-21T16:31:53.323Z","lastPlayedAt":null,"lastSeenAt":"2026-12-21T16:31:53.324Z","self":false,"protected":false}],"total":3,"totalStudents":3,"page":1,"pages":2,"pageSize":2,"q":"","grade":null,"sort":"level","dir":"desc"}
 ```
 
 - `avatar`/`frame`: lo que tiene equipado. `level`: nivel (de su experiencia). `createdAt`: alta.
@@ -2927,6 +3017,30 @@ Ejemplo real (`?sort=level&dir=desc&pageSize=2`):
 
 Errores: `400 validation` con `details.field` (`q`, `grade`, `sort`, `dir`, `page`, `pageSize`), por ejemplo
 `{"error":{"code":"validation","message":"«orden» no es una opción válida.","details":{"field":"sort"}}}`.
+
+#### `POST /api/adults/accounts/:id/password`
+
+Pone una contraseña nueva a un alumno que ha olvidado la suya. Cuerpo: `{"newPassword":"cometa-luna-47"}` (las mismas reglas que al registrarse).
+
+```json
+{"ok":true,"username":"Luna_7"}
+```
+
+Cierra todas las sesiones de esa cuenta (y sus WebSockets, con `4002 session_closed`). Su **código de recuperación sigue valiendo**, y los intentos
+fallidos de entrar con la de antes dejan de contar. La contraseña no se devuelve ni se escribe en el log (y tampoco de quién era): enséñala una
+vez con lo que ha escrito el adulto. Límite: 60 cada 10 minutos por usuario.
+
+```json
+{"error":{"code":"locked","message":"La contraseña de las cuentas de profe y de administración no se puede cambiar desde aquí.","details":{"reason":"protected_account"}}}
+```
+
+| HTTP | `code` | Cuándo |
+|---|---|---|
+| 400 | `validation` | `details.field: "newPassword"` |
+| 403 | `adult_required` | sin sesión de adulto |
+| 403 | `locked` | `details.reason: "protected_account"`: es la propia cuenta, una de profe o una de administración |
+| 404 | `not_found` | la cuenta ya no existe |
+| 429 | `rate_limited` | demasiadas seguidas |
 
 #### `POST /api/adults/accounts/delete`
 
@@ -3084,7 +3198,7 @@ con ejemplos, está junto al protocolo:
 
 | Ruta | Sesión | Para qué | Detalle |
 |---|---|---|---|
-| `GET /api/online` | sí | pantalla Online: permisos (`canQuick`, `canRooms`, `canClass`), si es cuenta de profe (`isTeacher`), trofeos y liga, sala a medias, opciones de configuración, planetas y paquetes propios que se pueden usar (`packs`; en clase, `classPacks`) | §20.2.14 |
+| `GET /api/online` | sí | pantalla Online: permisos (`canQuick`, `canRooms`, `canClass`), si es cuenta de profe (`isTeacher`), trofeos y liga, sala a medias, opciones de configuración, planetas y paquetes de profe que se pueden usar (`customPacks` y `packs`; en clase, `classPacks`) | §20.2.14 |
 | `GET /api/online/rooms/:code` | **no** (limitado por IP) | comprobar un código de sala antes de entrar (lo usan los invitados del modo clase) | §20.2.14 |
 | `GET /api/online/history` | sí | últimas partidas online del jugador | §20.2.14 |
 | `GET /api/online/presence` | sí | estado (`offline` / `online` / `playing`) de los amigos, sin WebSocket | §20.2.14 |
@@ -3501,7 +3615,8 @@ Llega un `queue` nuevo cada vez que cambia la cola. Si alguien sale y te vuelves
 `startsAt` vuelve a `null` y sigues esperando. Para salir: `queue_leave` →
 `{"t":"queue",…,"status":"left","reason":"left"}`. Si la misma cuenta entra en la cola desde otra
 pestaña, la vieja recibe `status: "left"` con `reason: "replaced"`. Si el control parental deja de
-permitir la Batalla rápida mientras espera, sale con `reason: "not_allowed"`. Cerrar la conexión saca
+permitir la Batalla rápida mientras espera, sale con `reason: "not_allowed"`; si la apaga el profe (§22), con
+`reason: "mode_off"`, y `queue_join` da el error `locked`. Cerrar la conexión saca
 de la cola. Crear una sala privada (`room_create`) o entrar en otra con código también saca de la cola.
 
 ```json
@@ -3559,7 +3674,7 @@ de espera con `room_config` (solo el anfitrión; mismas claves, también parcial
 
 | Clave de `config` | Valores | Por defecto | Notas |
 |---|---|---|---|
-| `packIds` | 1-60 ids, sin repetir | los planetas gratuitos | sala privada: planetas que **tiene el anfitrión** (`locked` si no; también si es cuenta de profe) y sus paquetes propios jugables (`"custom:<id>"`, §16); `GET /api/online` → `packs` da la lista. **Modo clase** (cuenta de profe): **cualquier planeta del juego** aunque no lo tenga, más sus paquetes propios; la lista es `classPacks` |
+| `packIds` | 1-60 ids, sin repetir | los planetas gratuitos | sala privada: planetas que **tiene el anfitrión** (`locked` si no; también si es cuenta de profe) y paquetes de profe que pueda usar (`"custom:<id>"`, §16; `locked` si no lo tiene o está apagado); `GET /api/online` → `packs` y `customPacks` dan las listas. **Modo clase** (cuenta de profe): **cualquier planeta del juego** aunque no lo tenga, más sus paquetes y los encendidos de otros profes; las listas son `classPacks` y `customPacks` |
 | `difficulty` | `1`, `2`, `3`, `4` (Experto), `"auto"` | `"auto"` (clase: `2`) | `auto` = según el curso medio de los jugadores (1-3: nunca Experto, que se elige a propósito) |
 | `questionCount` | `ROOM.questionCounts` (5, 7, 10, 15, 20) | 10 | |
 | `seconds` | `ROOM.secondsOptions` (10, 15, 20, 25, 30) | 20 | segundos por pregunta |
@@ -3662,7 +3777,7 @@ informes ya guardados se conservan. Los **alumnos** no necesitan nada: entran co
 ```
 
 En `config.packIds` el profe puede poner **cualquier planeta del juego** (los 22, aunque su cuenta no los tenga;
-`GET /api/online` → `classPacks`, con `owned` para saber cuáles son suyos) y sus paquetes propios. Los alumnos
+`GET /api/online` → `classPacks`, con `owned` para saber cuáles son suyos), sus paquetes y los encendidos de otros profes (`customPacks`). Los alumnos
 los juegan en la clase pero **no los ganan**: jugar una clase no da planetas a nadie (ni al profe); los premios de
 clase (monedas y XP pequeños, §20.2.5) no cambian. En sala privada y en Batalla rápida todo sigue igual (planetas
 propios).
@@ -3795,7 +3910,7 @@ juego online, §17). En plena partida, salir es abandonar: tu ficha queda con
 batalla rápida no). En espera o al terminar, simplemente desapareces de la lista.
 
 **Sala cerrada**: `{"t":"room_closed","code":"344GX","reason":"host_left"}`. `reason`: `host_left` (clase), `idle` (sin actividad:
-30 min en espera, 10 min terminada, 90 s en batalla rápida, 3 h en pausa en modo clase), `server_closing`, `error`.
+30 min en espera, 10 min terminada, 90 s en batalla rápida, 3 h en pausa en modo clase), `server_closing`, `error`, `mode_off` (el profe ha apagado las salas privadas y esta no había empezado, §22).
 
 **Expulsado**: `{"t":"kicked","code":"P8EKK"}` (y después `room_left` con `reason: "kicked"`).
 Salir de una sala, que se cierre o ser expulsado **no cierra la conexión**: todo llega como
@@ -3870,6 +3985,8 @@ los demás.
 | `invite` | `now, invite: { id, code, mode, from, expiresAt }` | un amigo te invita |
 | `invite_sent` | `inviteId, userId, expiresAt` | tu invitación ha salido |
 | `invite_result` | `inviteId, userId, username, accepted` | han contestado a tu invitación |
+| `control_changed` | `control: { packsOff, modesOff, difficultiesOff }` | un profe ha encendido o apagado algo, también un paquete de la tienda (§22); a todos los conectados |
+| `gift_new` | `id`, `coins`, `reason` | su profe le acaba de dar monedas (§22): ya las tiene. Celebra el premio cuando no moleste y márcalo con `POST /api/me/gifts/seen` |
 | `homework_new` | `homeworkId, title, groupName` | tu profe acaba de mandar deberes a una clase tuya (§21.2) |
 | `error` | `code, message, re, rid?, details?` | algo que pediste no se puede (§20.1) |
 
@@ -3920,7 +4037,7 @@ Formato de §20.1. `message` está en español para niños: se puede mostrar tal
 | `teacher_required` | (403) crear una clase sin cuenta de profe; o configurar, empezar u otra ronda (`room_again`) de una clase cuando la cuenta ha dejado de ser de profe. Mensaje: «El modo clase es para profes. Se activa en la Zona de adultos.» |
 | `not_friends`, `friend_offline`, `friend_unavailable` | invitaciones |
 | `invite_expired` | la invitación caducó, no existe o no es tuya |
-| `locked` | `packIds` incluye un planeta que el anfitrión no tiene (salas privadas; en clase, la cuenta de profe puede usar todos) |
+| `locked` | `packIds` incluye un planeta que el anfitrión no tiene (salas privadas; en clase, la cuenta de profe puede usar todos). Con `details.reason` (`mode_off`, `pack_off`, `difficulty_off`): apagado por el profe (§22) |
 | `not_found` | `room_kick`/`room_host`/`invite_send` a alguien que no está |
 | `validation` | campo que falta o no válido (`details.field`) |
 | `rate_limited` | demasiadas salas (10/min), códigos (20/min por jugador o invitado, y 60 códigos **inexistentes** por minuto e IP; pasado ese cupo, ningún `room_join` desde esa IP vale durante el minuto), colas (20/min), invitaciones (12/min) o emotes (5/10 s). `details.retryAfterSeconds` |
@@ -3953,7 +4070,7 @@ Formato de §20.1. `message` está en español para niños: se puede mostrar tal
   },
   "inQueue": false,
   "options": {
-    "modes": {"quick":{"id":"quick","name":"Batalla rápida","icon":"⚔️","minPlayers":2,"maxPlayers":4,"questions":7,"ranked":true},"private":{"id":"private","name":"Sala privada","icon":"🔑","minPlayers":2,"maxPlayers":8},"class":{"id":"class","name":"Modo clase","icon":"🏫","minPlayers":1,"maxPlayers":40}},
+    "modes": {"quick":{"id":"quick","name":"Batalla rápida","icon":"⚔️","minPlayers":2,"maxPlayers":4,"questions":7,"ranked":true,"on":true},"private":{"id":"private","name":"Sala privada","icon":"🔑","minPlayers":2,"maxPlayers":8,"on":true},"class":{"id":"class","name":"Modo clase","icon":"🏫","minPlayers":1,"maxPlayers":40,"on":true}},
     "questionCounts": [5,7,10,15,20],
     "secondsOptions": [10,15,20,25,30],
     "teamCounts": [2,3,4],
@@ -3974,10 +4091,12 @@ Formato de §20.1. `message` está en español para niños: se puede mostrar tal
 ```
 
 `available` es `false` si el módulo de tiempo real no está cargado. `room` e `inQueue` reflejan el
-estado actual (igual que `session`). `packs` y `customPacks` son lo que este jugador puede elegir
+estado actual (igual que `session`). `packs` y `customPacks` (paquetes de profe, con `custom: true` y `mine` si son suyos) son lo que este jugador puede elegir
 como anfitrión de una sala privada. `isTeacher`: cuenta de profe (§17.2). `canClass`: puede crear clases
 (`isTeacher` y permiso distinto de `off`). `classPacks`: con cuenta de profe, **todos** los planetas del juego
-para el modo clase, cada uno con `owned` (si esta cuenta lo tiene; da igual para la clase); sin ella, `[]`:
+para el modo clase, cada uno con `owned` (si esta cuenta lo tiene; da igual para la clase); sin ella, `[]`.
+`packs` y `classPacks` no llevan los planetas apagados por el profe (§22), y `options.modes.<id>.on` dice si el modo está encendido
+(`canQuick` y `canRooms` siguen siendo solo el permiso del control parental):
 
 ```json
 "classPacks": [{"id":"mates","name":"Planeta Númerix","subject":"Matemáticas","emoji":"🔢","colors":["#4CC9F0","#4361EE","#B5E48C"],"style":"rings","custom":false,"owned":true},{"id":"animales","name":"Planeta Fauna","subject":"Mundo animal","emoji":"🦁","colors":["#FFB86B","#E07A1F","#7CF5C4"],"style":"spots","custom":false,"owned":false}]
@@ -4260,9 +4379,125 @@ Al alumno nunca le llegan el código, su «nombre en clase» ni nada de sus comp
 ```json
 // GET /api/groups/1/progress?days=7
 {"days":7,"from":"2026-12-15","totals":{"answers":5,"correct":5,"accuracy":100,"activeStudents":1,"memberCount":1},
- "topics":[{"packId":"mates","name":"Planeta Númerix","subject":"Matemáticas","answers":5,"correct":5,"accuracy":100,"students":1,"enough":true}],
+ "topics":[{"packId":"mates","name":"Planeta Númerix","subject":"Matemáticas","custom":false,"answers":5,"correct":5,"accuracy":100,"students":1,"enough":true}],
  "students":[{"userId":2,"username":"Cometa7","alias":"Ana 4","avatar":"lumi","answers":5,"correct":5,"accuracy":100,"homeworkDone":1,"homeworkTotal":1,"topics":{"mates":{"answers":5,"correct":5,"accuracy":100}}}]}
 ```
 
-Cuenta todo lo que juega el alumno en cualquier modo, **desde el día en que entró en la clase** (ese día incluido). Los paquetes propios
-no entran: se ven en el informe de cada deber. Los CSV llevan «;», BOM y las mismas defensas que los informes del modo clase (§20.2.15).
+Cuenta todo lo que juega el alumno en cualquier modo, **desde el día en que entró en la clase** (ese día incluido). Los paquetes
+de profe entran como un tema más: `{ packId: "custom:2", name, subject: "", custom: true, emoji, colors, style, … }` (los planetas llevan `custom: false`); en el
+CSV su asignatura es «Paquete del profe». Al borrar el paquete, el tema desaparece. En la ficha del alumno, `hardest` trae preguntas de planetas y de los
+paquetes **de quien la mira**: las de los paquetes de otro profe no se enseñan. Los CSV llevan «;», BOM y las mismas defensas que los informes del modo clase (§20.2.15).
+
+---
+
+## 22. Panel del profe (`/api/teacher`)
+
+<!-- área: extras -->
+
+Interruptores que valen para **todo el juego** (no por clase) y que comparten todos los profes. Las reglas completas están en
+[`docs/CONTROL.md`](CONTROL.md) (§1.1 a §1.4). Código: `server/services/control.js`, `customPacks.js` y `teacherGifts.js`, y `server/routes/teacher.js`.
+
+Todas las rutas necesitan sesión y **cuenta de profe en cada petición**. Hacer cambios tiene un límite de 120 peticiones por minuto y cuenta.
+
+```json
+{"error":{"code":"teacher_required","message":"El Panel del profe es para profes. La cuenta de profe se activa en la Zona de adultos."}}
+```
+
+### `GET /api/teacher/control`
+
+```json
+{"packs":[
+  {"id":"mates","name":"Planeta Númerix","subject":"Matemáticas","emoji":"🔢","colors":["#4CC9F0","#4361EE","#B5E48C"],"style":"rings","unlock":{"type":"free"},"free":true,"on":false,"owners":2},
+  {"id":"dinosaurios","name":"Planeta Rex","subject":"Dinosaurios y prehistoria","emoji":"🦖","colors":["#A7C957","#6A994E","#BC4749"],"style":"lava","unlock":{"type":"gems","price":40},"free":false,"on":false,"owners":0}],
+ "modes":[{"id":"timeattack","on":false},{"id":"survival","on":true},{"id":"adventure","on":true},{"id":"daily","on":true},{"id":"review","on":true},{"id":"quick","on":true},{"id":"private","on":true},{"id":"wheel","on":true}],
+ "difficulties":[{"d":1,"on":true,"locked":true},{"d":2,"on":true,"locked":false},{"d":3,"on":true,"locked":false},{"d":4,"on":false,"locked":false}],
+ "storePacks":[{"id":2,"packId":"custom:2","name":"Nuestro pueblo","description":"","emoji":"⭐","colors":["#6C4DF6","#3A1C71","#FFD166"],"style":"spots","questionCount":12,"questionCounts":{"1":12,"2":0,"3":0},"price":100,"on":true,"owners":1,"author":"ProfePrueba","mine":true}],
+ "updatedAt":"2026-12-22T19:13:59.218Z","updatedBy":"ProfePrueba"}
+```
+
+(En la respuesta real `packs` trae todos los planetas, en el orden del juego.)
+
+| Campo | Significado |
+|---|---|
+| `packs[]` | `free`: es de los gratuitos (tiene que quedar encendido al menos uno) · `on` · `owners`: cuántas cuentas lo tienen (un planeta gratis, todas) |
+| `modes[]` | los modos que se pueden apagar (`CONTROL.switchableModes`); `wheel` es la ruleta. Partida rápida, deberes y modo clase no se apagan |
+| `difficulties[]` | `locked: true` en Fácil: siempre está encendida |
+| `storePacks[]` | paquetes de todos los profes que están o han estado en la tienda (CONTROL.md §1.3), del primero que se publicó al último: `on`, `price`, `owners` (alumnos que lo tienen), `author` y `mine` (es de quien pregunta) |
+| `updatedAt`, `updatedBy` | último cambio de verdad y apodo de quien lo hizo; `null` si nunca se ha tocado nada o esa cuenta ya no existe |
+
+### `PATCH /api/teacher/control`
+
+Cuerpo: `{ "packs"?: { "<id>": true|false }, "modes"?: { "<id>": true|false }, "difficulties"?: { "2"|"3"|"4": true|false } }`. Solo cambia
+las claves enviadas (dos profes a la vez no se pisan), **todo o nada**, y devuelve lo mismo que el `GET`. Si nada cambia de verdad,
+responde 200 igualmente y no avisa a nadie.
+
+| HTTP | `code` | Cuándo |
+|---|---|---|
+| 400 | `validation` | planeta que no existe, modo o dificultad que no se puede apagar, o un valor que no es `true`/`false` (`details.field`) |
+| 403 | `teacher_required` | la cuenta no es de profe |
+| 409 | `conflict` | `reason: "last_free_pack"`: no quedaría ningún planeta gratis encendido («Tiene que quedar encendido al menos un planeta gratis.») |
+
+### `PATCH /api/teacher/store-packs/:id`
+
+Cuerpo: `{ "on": true|false }` → `{ "pack": <como en storePacks> }`. Cualquier profe apaga o enciende un paquete que ya ha estado en la tienda. Ponerlo por
+primera vez, el precio y las preguntas son cosa de su autor (§16). `:id` es el número, no `custom:<n>`.
+`404 not_found` si no existe, nunca se ha publicado o su autor ya no es profe; `409 not_enough_questions` si se quedó con menos de 10 mientras
+estaba apagado; `400 validation` si `on` no es `true`/`false`.
+
+### `POST /api/teacher/gifts`
+
+Monedas de premio para alumnos de una clase **suya** (docs/CONTROL.md §1.4).
+
+```json
+{"groupId":1,"userIds":[5,7],"coins":50,"reason":"trabajo","requestId":"3f0c9a52-7d1e"}
+```
+
+| Campo | Notas |
+|---|---|
+| `groupId` | clase del profe |
+| `userIds` | lista de alumnos de esa clase, sin repetir, o `"all"` (todos) |
+| `coins` | para cada uno: entero de `CONTROL.giftMin` (5) a `CONTROL.giftMax` (500) |
+| `reason` | id de `CONTROL.giftReasons` (no hay texto libre) |
+| `requestId` | lo pone el cliente al abrir el formulario: 8–64 letras, cifras, `-` o `_`. Repetir el envío con el mismo **no paga otra vez**: devuelve lo que se dio la primera |
+
+```json
+{"given":2,"coins":50,"total":100}
+```
+
+`given` alumnos, `coins` a cada uno, `total` la suma. **Todos o ninguno.** No da XP, no gasta el tope diario de monedas por jugar ni mueve misiones o logros.
+A quien está conectado le llega `{"t":"gift_new","id":1,"coins":50,"reason":"trabajo"}`; si no, lo ve al entrar (`notices.gifts`, §3).
+
+| HTTP | `code` | Cuándo |
+|---|---|---|
+| 400 | `validation` | `details.field`; con `reason: "not_in_group"` y `userIds`, si alguno ya no está en la clase |
+| 404 | `not_found` | la clase no existe o es de otro profe |
+| 409 | `conflict` | `reason: "gift_limit"` (`userIds`, `max`): alguno pasaría de 1000 monedas de premio en un día, sumando todos los profes · `reason: "no_students"`: clase vacía |
+
+### `GET /api/teacher/gifts?groupId=<id>`
+
+Los últimos 30 envíos de una clase suya, del más nuevo al más antiguo:
+
+```json
+{"gifts":[{"id":1,"coins":50,"reason":"trabajo","day":"2026-12-22","createdAt":"2026-12-22T19:42:46.278Z","count":1,"students":[{"userId":5,"username":"Luna_7","alias":null}]}]}
+```
+
+`count`: a cuántos se dio; `students`: solo los que siguen en la clase.
+
+### Lo que nota el resto del juego
+
+- `GET /api/me` → `control: { packsOff: [id], modesOff: [id], difficultiesOff: [d] }` (también sin sesión, con `?optional=1`).
+- WebSocket `{"t":"control_changed","control":{"packsOff":["mates"],"modesOff":[],"difficultiesOff":[4]}}` a **todos** los conectados, después de cada
+  cambio, también al encender, apagar, cambiar o borrar un paquete de la tienda (entonces `control` puede venir igual). Llega cuando la cola y las salas ya están al día: es el momento de volver a pedir los datos de la pantalla.
+- Empezar, comprar o configurar algo apagado da `403 locked` con `details.reason`, y vale para todos, también para el profe:
+
+```json
+{"error":{"code":"locked","message":"Tu profe ha apagado este modo por ahora.","details":{"reason":"mode_off","mode":"timeattack"}}}
+{"error":{"code":"locked","message":"Tu profe ha apagado este planeta por ahora.","details":{"reason":"pack_off","packId":"mates"}}}
+{"error":{"code":"locked","message":"Tu profe ha apagado esta dificultad por ahora.","details":{"reason":"difficulty_off","difficulty":4}}}
+```
+
+  Al preparar deberes o configurar una clase el mensaje es para el profe («Ese planeta está apagado. Enciéndelo en el Panel del profe.»).
+- Lo que ya está en marcha se termina: partidas, salas empezadas y deberes mandados. La cola de Batalla rápida se vacía
+  (`queue` con `reason: "mode_off"`) y las salas privadas que no han empezado se cierran (`room_closed` con `reason: "mode_off"`). En las
+  demás salas en espera se quitan los planetas apagados (si no queda ninguno, entran los gratuitos encendidos) y la dificultad baja a la
+  encendida: llega una instantánea `room` nueva. `room_again` de una sala privada da `locked` si están apagadas.

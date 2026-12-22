@@ -7,12 +7,15 @@
 //   .modos
 //     ScreenHeader
 //     .modos__resume          banda «partida a medias» (solo si la hay)
-//     .modos__grid            7 ModeCard + casilla de Lumi con un consejo
+//     .modos__grid            7 ModeCard + casilla de Lumi con un consejo (los modos apagados por el profe no salen)
+//     .modos__resting         qué modos están descansando (solo si hay alguno)
 
 import { h, useCss, fx, fmtNumber, fmtOrdinal } from '/js/core/dom.js';
-import { ScreenHeader, ModeCard, Panel, Button, LinkButton, SpeechBubble, confirmDialog, toast, artIcon } from '/js/ui/index.js';
+import { ScreenHeader, ModeCard, Panel, Button, LinkButton, SpeechBubble, RestingLine, confirmDialog, toast, artIcon } from '/js/ui/index.js';
 import { createMascot, icon } from '/js/art/index.js';
 import { resumeGame } from '/js/core/launch.js';
+import { control, onControl } from '/js/core/control.js';
+import { countMyPacks } from '/js/views/paquetes/comun.js';
 import { MAX_DIFFICULTY, SOLO_MODES, autoMaxDifficulty } from '/shared/constants.js';
 import { MODES, modeArt, recordLine, planetArt, softGet, pl } from '/js/views/modos/comun.js';
 
@@ -45,10 +48,10 @@ export default async function view(ctx) {
     adventure: card('adventure', { title: 'Campaña', desc: 'Conquista los planetas del mapa', tone: 'violet', art: icon('planeta', { size: null }), size: 'lg', href: '#/aventura', progress: 0 }),
     daily: card('daily', { title: 'Reto diario', desc: 'Las mismas 10 preguntas para todos', tone: 'orange', art: icon('calendario', { size: null }), href: '#/reto-diario' }),
     review: card('review', { title: 'Repaso', desc: 'Vuelve a intentar las que fallaste', tone: 'teal', art: icon('cerebro', { size: null }), href: '#/repaso' }),
-    packs: card('packs', { title: 'Mis paquetes', desc: 'Crea tus propias preguntas', tone: 'cyan', art: icon('editar', { size: null }), href: '#/paquetes' }),
+    packs: card('packs', { title: 'Mis paquetes', desc: 'Crea preguntas para tus alumnos', tone: 'cyan', art: icon('editar', { size: null }), href: '#/paquetes' }),
   };
   cards.classic.setAttribute('data-autofocus', '');
-  cards.packs.fill(cards.packs.desc, pill('clase', 'Para salas y clases'));
+  cards.packs.fill(cards.packs.desc, pill('tienda', 'Para clase, deberes y tienda'));
 
   /* ---------- Lumi con un consejo ---------- */
   const lumi = createMascot({ size: 118, mood: 'wave' });
@@ -69,6 +72,7 @@ export default async function view(ctx) {
   /* ---------- banda «partida a medias» ---------- */
   const resume = h('div.modos__resume'); resume.hidden = true;
   function paintResume(current) {
+    const was = resume.hidden;
     if (!current) { resume.hidden = true; resume.replaceChildren(); return; }
     const nombre = SOLO_MODES[current.mode]?.name ?? 'Partida', deberes = current.mode === 'homework';
     const seguir = Button({ label: 'Continuar', icon: 'jugar', variant: 'success', shine: true, sound: 'clickBig', onClick: () => resumeGame(ctx, { from: '/jugar' }) });
@@ -88,7 +92,7 @@ export default async function view(ctx) {
       h('div.modos-resume__text', h('b', deberes ? 'Tienes unos deberes a medias' : 'Tienes una partida a medias'), h('span', deberes ? 'Tus respuestas están guardadas' : `${nombre} · te está esperando`)),
       h('div.modos-resume__actions', dejar, seguir)));
     resume.hidden = false;
-    fx.slideUp(resume, { duration: 320 });
+    if (was) fx.slideUp(resume, { duration: 320 });
   }
 
   /* ---------- aviso de carga fallida (no bloquea: las tarjetas siguen funcionando) ---------- */
@@ -113,7 +117,7 @@ export default async function view(ctx) {
     // Campaña: estrellas totales y planeta de portada
     const tot = packs?.totals;
     const stars = tot?.stars ?? ctx.session.me?.stars ?? 0;
-    const owned = (packs?.packs ?? []).filter((p) => p.owned);
+    const owned = (packs?.packs ?? []).filter((p) => p.owned && !p.off);
     const portada = owned.find((p) => p.adventure && p.adventure.levelsCleared < p.adventure.levels) ?? owned[0];
     if (portada) cards.adventure.querySelector('.modecard__art')?.replaceChildren(planetArt(portada));
     const maxStars = tot?.maxStars ?? 0;
@@ -152,14 +156,14 @@ export default async function view(ctx) {
     // consejos de Lumi a partir de los datos
     tips = [];
     if (ov.current) tips.push({ text: '¡Tienes una partida a medias! ¿La terminamos?', mood: 'point' });
-    if (st === 'available') tips.push({ text: `El reto de hoy da ${fmtNumber(premio)} monedas. ¡Solo hay un intento!`, mood: 'cheer' });
-    if (pend > 0) tips.push({ text: `Tienes ${fmtNumber(pend)} ${pl(pend, 'pregunta', 'preguntas')} para repasar. ¡Repasar te hace más fuerte!`, mood: 'think' });
+    if (st === 'available' && control.modeOn('daily')) tips.push({ text: `El reto de hoy da ${fmtNumber(premio)} monedas. ¡Solo hay un intento!`, mood: 'cheer' });
+    if (pend > 0 && control.modeOn('review')) tips.push({ text: `Tienes ${fmtNumber(pend)} ${pl(pend, 'pregunta', 'preguntas')} para repasar. ¡Repasar te hace más fuerte!`, mood: 'think' });
     const sv = rec.survival;
-    if (sv?.games) tips.push({ text: `Tu récord en Supervivencia es ${fmtNumber(sv.bestCorrect)}. ¿Lo superas?`, mood: 'happy' });
-    if (ov.trial?.available) tips.push({ text: 'Hoy puedes probar gratis un planeta que no tienes, en Partida rápida.', mood: 'point' });
+    if (sv?.games && control.modeOn('survival')) tips.push({ text: `Tu récord en Supervivencia es ${fmtNumber(sv.bestCorrect)}. ¿Lo superas?`, mood: 'happy' });
+    if (ov.trial?.available && (packs?.packs ?? []).some((p) => !p.owned && !p.off)) tips.push({ text: 'Hoy puedes probar gratis un planeta que no tienes, en Partida rápida.', mood: 'point' });
     // Experto (dificultad 4): se lo sugiere a quien ya juega en Difícil o, con la Automática, ya está en 5.º-6.º
     const prefDiff = ctx.session.me?.settings?.difficulty;
-    if (prefDiff === 3) tips.push({ text: '¿Difícil se te queda corto? Prueba el nivel Experto: preguntas para retarse, ¡más allá de 6.º!', mood: 'think' });
+    if (!control.difficultyOn(MAX_DIFFICULTY)) { /* Experto está apagado: no se propone */ } else if (prefDiff === 3) tips.push({ text: '¿Difícil se te queda corto? Prueba el nivel Experto: preguntas para retarse, ¡más allá de 6.º!', mood: 'think' });
     else if (prefDiff === 'auto' && autoMaxDifficulty(ctx.session.me?.grade ?? 0) === MAX_DIFFICULTY) tips.push({ text: 'Con la dificultad Automática, si aciertas muchas seguidas llegarás al nivel Experto. ¿Lo consigues?', mood: 'think' });
     if ((ov.coinsLeftToday ?? 1) <= 0) tips.push({ text: 'Hoy ya has ganado todas las monedas de las partidas. ¡Mañana más!', mood: 'happy' });
     tips.push({ text: `¿A qué jugamos hoy, ${ctx.session.me?.username ?? 'astronauta'}?`, mood: 'wave' });
@@ -189,9 +193,36 @@ export default async function view(ctx) {
   const grid = h('div.modos__grid', { role: 'group', aria: { label: 'Modos de juego' } },
     lumiTile, cards.classic, cards.timeattack, cards.survival, cards.adventure, cards.daily, cards.review, cards.packs);
 
+  /* ---------- lo que el profe ha apagado no sale (docs/CONTROL.md) ---------- */
+  const resting = h('div.modos__resting');
+  function syncCards() {
+    const off = [];
+    for (const [id, c] of Object.entries(cards)) {
+      if (id === 'packs') { c.hidden = !ctx.session.me?.isTeacher; continue; }       // hacer paquetes es cosa de profes
+      c.hidden = !control.modeOn(id);
+      if (c.hidden) off.push(SOLO_MODES[id].name);
+    }
+    const shown = Object.values(cards).filter((c) => !c.hidden);
+    grid.dataset.n = shown.length;
+    for (const c of shown) c.classList.toggle('is-wide', off.length > 0 && shown.length % 2 === 1 && c === shown.at(-1));
+    resting.replaceChildren(...[RestingLine(ctx, off)].filter(Boolean));
+  }
+  syncCards();
+  onControl(ctx, () => { syncCards(); load(); });
+
+  // Un alumno que hizo paquetes antes de que fueran cosa de los profes los sigue teniendo a mano (verlos, descargarlos, borrarlos).
+  const old = h('p.modos__old'); old.hidden = true;
+  if (!ctx.session.me?.isTeacher) {
+    countMyPacks(ctx).then((n) => {
+      if (!n || ctx.signal.aborted) return;
+      old.replaceChildren(LinkButton({ label: n === 1 ? 'Ver el paquete que hiciste' : `Ver los ${n} paquetes que hiciste`, href: '#/paquetes' }));
+      old.hidden = false;
+    });
+  }
+
   const el = h('section.view--wide.modos',
     ScreenHeader({ title: 'Jugar', icon: 'jugar', subtitle: 'Elige cómo quieres jugar', back: false }),
-    resume, warn, grid);
+    resume, warn, grid, resting, old);
 
   ctx.keys({ Escape: () => ctx.back('/inicio') });
 

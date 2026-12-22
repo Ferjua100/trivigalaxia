@@ -475,11 +475,15 @@
 .adultos-cuenta__cell { display: flex; flex-direction: column; min-width: 0; color: var(--text-dim); font-weight: 700; font-size: var(--fs-sm); line-height: 1.3; }
 .adultos-cuenta__cell b { color: var(--text); }
 .adultos-cuenta__cell.is-never { font-style: italic; }
+.adultos-cuenta__act { grid-column: 2 / span 2; margin-top: .3rem; min-width: 0; }
+.adultos-cuenta__act:empty { display: none; }
 .adultos-cuenta__lbl { font: 800 var(--fs-2xs)/1.3 var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--text-dim); font-style: normal; }
 @media (min-width: 48rem) {
-  .adultos-cuentas__head, .adultos-cuenta { display: grid; grid-template-columns: 2.6rem minmax(0, 2.2fr) minmax(3.5rem, .7fr) minmax(3.5rem, .6fr) minmax(0, 1.4fr) minmax(0, 1.3fr); gap: .8rem; align-items: center; }
+  .adultos-cuentas__head, .adultos-cuenta { display: grid; grid-template-columns: 2.6rem minmax(0, 2fr) minmax(3.5rem, .6fr) minmax(3rem, .5fr) minmax(0, 1.1fr) minmax(0, 1.3fr) 9rem; gap: .8rem; align-items: center; }
+  .adultos-cuenta__act { margin-top: 0; }
+  .adultos-cuenta__act .btn { width: 100%; }
   .adultos-cuentas__head { padding: 0 .8rem; color: var(--text-dim); font: 800 var(--fs-2xs)/1.2 var(--font-body); letter-spacing: .08em; text-transform: uppercase; }
-  .adultos-cuenta__check, .adultos-cuenta__who { grid-column: auto; grid-row: auto; align-self: center; }
+  .adultos-cuenta__check, .adultos-cuenta__who, .adultos-cuenta__act { grid-column: auto; grid-row: auto; align-self: center; }
   .adultos-cuenta__cell { display: block; font-size: var(--fs-sm); }
   .adultos-cuenta__lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
@@ -489,6 +493,23 @@
 .adultos-cuentas-del__list { list-style: none; margin: .6rem 0 .9rem; padding: .4rem .6rem; max-height: 13rem; overflow: auto; display: grid; gap: .3rem; border-radius: var(--r-md); background: var(--surface-sunk); }
 .adultos-cuentas-del__list li { display: flex; align-items: center; gap: .5rem; min-width: 0; }
 .adultos-cuentas-del__list li span { color: var(--text-dim); font-weight: 700; font-size: var(--fs-sm); }
+
+@media (min-width: 48rem) and (max-width: 74.99rem) {
+  .adultos-cuentas__head, .adultos-cuenta { grid-template-columns: 2.6rem minmax(0, 1fr) 2.6rem 2.6rem 5.4rem 5.6rem 8.4rem; gap: .5rem; }
+  .adultos-cuenta__act .btn { --btn-px: .5rem; }
+}
+
+/* contraseña nueva de un alumno (adultos/clave.js) */
+.adultos-clave { display: flex; flex-direction: column; gap: var(--sp-3); }
+.adultos-clave p { margin: 0; }
+.adultos-clave__row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .6rem var(--sp-3); }
+.adultos-clave__row > * { flex: 1 1 100%; min-width: 0; }
+.adultos-clave__show { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem var(--sp-3); padding: .9rem 1.1rem; border-radius: var(--r-lg); background: var(--surface-sunk); box-shadow: inset 0 0 0 2px var(--accent); }
+.adultos-clave__seen { color: var(--text); font: 600 var(--fs-xl)/1.3 var(--font-display); letter-spacing: .02em; overflow-wrap: anywhere; user-select: all; }
+.adultos-clave__notes { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.adultos-clave__notes li { display: flex; align-items: flex-start; gap: .6rem; color: var(--text-dim); font-weight: 700; }
+.adultos-clave__notes li svg { flex: none; }
+.adultos-clave__notes b { color: var(--text); }
 
 /* casilla de selección (mismo aspecto que la del registro) */
 .adultos-check { position: relative; display: inline-grid; place-items: center; width: var(--tap); height: var(--tap); cursor: pointer; }

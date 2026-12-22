@@ -70,10 +70,11 @@ export default function createHomeworkService(ctx) {
 
   // ───────────────────────── preparar (profe) ─────────────────────────
 
-  /** Nombre y aspecto de un planeta (cualquiera del juego) o de un paquete propio del profe. Lanza si no vale. */
+  /** Nombre y aspecto de un planeta (cualquiera del juego que esté encendido) o de un paquete propio del profe. Lanza si no vale. */
   function describePack(teacherId, packId) {
-    const { packs, customPacks } = ctx.services;
+    const { packs, customPacks, control } = ctx.services;
     const pack = packs.get(packId);
+    if (pack) control.assertPackOn(packId, { teacher: true });
     if (pack) return { id: pack.id, name: pack.name, emoji: pack.emoji, colors: pack.colors, style: pack.style, custom: false };
     if (!packId.startsWith('custom:')) throw errors.validation('Uno de los planetas elegidos no existe.', { field: 'packIds' });
     const own = customPacks.requirePlayable(teacherId, packId);
@@ -85,7 +86,12 @@ export default function createHomeworkService(ctx) {
   /** Todas las preguntas de esos paquetes con esa dificultad, barajadas. */
   const poolOf = (teacherId, packIds, difficulty) => ctx.services.questions.pickQuestions({ userId: teacherId, packIds, difficulty, count: ANY_COUNT, avoidSeen: false });
 
-  const parseDifficulty = (value) => v.oneOf(value, 'dificultad', DIFFICULTY_IDS, { field: 'difficulty' });
+  /** Dificultad de unos deberes NUEVOS: tiene que estar encendida (los ya mandados se hacen enteros igualmente). */
+  function parseDifficulty(value) {
+    const difficulty = v.oneOf(value, 'dificultad', DIFFICULTY_IDS, { field: 'difficulty' });
+    ctx.services.control.assertDifficulty(difficulty, { teacher: true });
+    return difficulty;
+  }
 
   /** Pregunta con su solución y el nombre del paquete (solo para el profe). */
   const teacherQuestion = (q, packNames) => ({ id: q.id, packId: q.packId, packName: packNames.get(q.packId) ?? '', d: q.d, t: q.t, q: q.q, o: q.o ?? null, a: q.a, x: q.x ?? '' });

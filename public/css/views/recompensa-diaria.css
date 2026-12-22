@@ -1,45 +1,45 @@
 /* TriviGalaxia — RECOMPENSA DIARIA (#/recompensa-diaria). Prefijo .rd
-   .rd > ScreenHeader · .rd__body > .rd__grid > Stage.rd-hero | .rd__main > Panel.rd-week (ol.rd-cal + .rd-action) · .rd-info */
+   .rd > ScreenHeader · .rd__body > .rd__grid > Stage.rd-top | .rd__main > Panel.rd-week (ol.rd-cal + .rd-action) · .rd-info */
 
 .rd { gap: var(--sp-4); }
 .rd__grid { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'hero' 'week' 'info'; gap: var(--sp-4); align-items: start; }
-.rd__grid > .rd-hero { grid-area: hero; } .rd__grid > .rd-week { grid-area: week; } .rd__grid > .rd-info { grid-area: info; }
+.rd__grid > .rd-top { grid-area: hero; } .rd__grid > .rd-week { grid-area: week; } .rd__grid > .rd-info { grid-area: info; }
 @media (min-width: 60rem) {
   .rd__grid { grid-template-columns: minmax(17rem, 22rem) minmax(0, 1fr); grid-template-rows: 1fr auto; grid-template-areas: 'hero week' 'info week'; align-items: stretch; }
-  .rd-hero { display: flex; flex-direction: column; }
-  .rd-hero > .stage__body { flex: 1 1 auto; }
+  .rd-top { display: flex; flex-direction: column; }
+  .rd-top > .stage__body { flex: 1 1 auto; }
   .rd-week.panel { display: flex; flex-direction: column; }
   .rd-info__icon { display: none; }
   .rd-week .rd-action { flex: 1 1 auto; }
 }
 
 /* ---------- héroe: Lumi, racha, protector ---------- */
-.rd-hero .stage__body { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'lumi bubble' 'streak streak' 'stats stats'; gap: var(--sp-3); align-items: center; align-content: space-between; }
-.rd-hero__lumi { grid-area: lumi; width: 6.2rem; }
-.rd-hero__bubble { grid-area: bubble; min-width: 0; }
-.rd-hero__bubble .bubble { font-size: var(--fs-sm); }
+.rd-top .stage__body { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'lumi bubble' 'streak streak' 'stats stats'; gap: var(--sp-3); align-items: center; align-content: space-between; }
+.rd-top__lumi { grid-area: lumi; width: 6.2rem; }
+.rd-top__bubble { grid-area: bubble; min-width: 0; }
+.rd-top__bubble .bubble { font-size: var(--fs-sm); }
 .rd-streak { grid-area: streak; display: flex; align-items: center; justify-content: center; gap: .7rem; padding: .4rem 0; }
 .rd-streak__flame { width: 5.2rem; height: 5.2rem; flex: none; filter: drop-shadow(0 0 1.2rem rgba(255, 138, 31, .55)) drop-shadow(0 .25rem 0 rgba(3, 5, 25, .35)); animation: rd-flame 2.4s var(--e-in-out) infinite; transform-origin: 50% 90%; }
 .rd-streak__flame > svg { width: 100%; height: 100%; }
 .rd-streak__count { display: flex; flex-direction: column; align-items: flex-start; }
 .rd-streak__num { font: 700 var(--fs-hero)/.92 var(--font-display); color: var(--accent); text-shadow: 0 .06em 0 rgba(3, 5, 25, .45); font-variant-numeric: tabular-nums; }
 .rd-streak__unit { font: 600 var(--fs-lg)/1.1 var(--font-display); }
-.rd-hero__stats { grid-area: stats; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
-.rd-hero__stats .stat { padding: .55rem .6rem; gap: .45rem; }
-.rd-hero__stats .stat__icon { width: 2rem; height: 2rem; }
-.rd-hero__stats .stat__value { font-size: var(--fs-lg); }
+.rd-top__stats { grid-area: stats; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
+.rd-top__stats .stat { padding: .55rem .6rem; gap: .45rem; }
+.rd-top__stats .stat__icon { width: 2rem; height: 2rem; }
+.rd-top__stats .stat__value { font-size: var(--fs-lg); }
 .rd-stat--off .stat__icon { filter: grayscale(.8) opacity(.7); }
 @media (min-width: 40rem) and (max-width: 59.99rem) {
-  .rd-hero .stage__body { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'lumi bubble streak' 'stats stats stats'; gap: var(--sp-3) var(--sp-4); }
-  .rd-hero__lumi { width: 7.4rem; }
-  .rd-hero__bubble .bubble { font-size: var(--fs-md); }
+  .rd-top .stage__body { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'lumi bubble streak' 'stats stats stats'; gap: var(--sp-3) var(--sp-4); }
+  .rd-top__lumi { width: 7.4rem; }
+  .rd-top__bubble .bubble { font-size: var(--fs-md); }
   .rd-streak { padding-right: var(--sp-3); }
 }
 @keyframes rd-flame { 0%, 100% { transform: scale(1) rotate(-2deg); } 50% { transform: scale(1.07) rotate(2deg); } }
 @media (min-width: 60rem) {
-  .rd-hero .stage__body { align-content: space-around; padding-block: 1.1rem; }
-  .rd-hero__lumi { width: 7.2rem; }
-  .rd-hero__stats .stat__label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rd-top .stage__body { align-content: space-around; padding-block: 1.1rem; }
+  .rd-top__lumi { width: 7.2rem; }
+  .rd-top__stats .stat__label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .rd-streak { flex-direction: column; gap: .2rem; text-align: center; }
   .rd-streak__count { align-items: center; }
   .rd-streak__flame { width: 6.4rem; height: 6.4rem; }
@@ -50,8 +50,8 @@
   .rd-streak__num { font-size: var(--fs-3xl); }
 }
 @media (min-width: 100rem) and (min-height: 56rem) {
-  .rd-hero__lumi { width: 7.6rem; }
-  .rd-hero__bubble .bubble { font-size: var(--fs-md); }
+  .rd-top__lumi { width: 7.6rem; }
+  .rd-top__bubble .bubble { font-size: var(--fs-md); }
   .rd-streak__flame { width: 6.6rem; height: 6.6rem; }
 }
 
@@ -101,14 +101,14 @@
   .rd-day__extra { padding: .05rem .35rem .05rem .2rem; gap: .12rem; letter-spacing: -.01em; }
   .rd-day__extra > svg { width: 14px; height: 14px; }
   .rd-day__dayn { display: none; }      /* móvil: la casilla de hoy dice solo «HOY» */
-  .rd-hero .stage__body { padding: .8rem; gap: .5rem .6rem; }
-  .rd-hero__lumi { width: 4.6rem; }
-  .rd-hero .stage__body { align-content: start; }
+  .rd-top .stage__body { padding: .8rem; gap: .5rem .6rem; }
+  .rd-top__lumi { width: 4.6rem; }
+  .rd-top .stage__body { align-content: start; }
   .rd-streak { padding: 0; gap: .5rem; }
   .rd-streak__flame { width: 2.8rem; height: 2.8rem; }
   .rd-streak__count { flex-direction: row; align-items: baseline; gap: .4rem; }
   .rd-streak__num { font-size: var(--fs-2xl); }
-  .rd-hero__stats .stat { padding: .4rem .55rem; }
+  .rd-top__stats .stat { padding: .4rem .55rem; }
 }
 .rd-day--big.rd-day--today:not(.rd-day--done) { background: linear-gradient(120deg, var(--accent-hi), var(--accent) 60%, #FF9F5A); }
 .rd-day--big.rd-day--today:not(.rd-day--done) .rd-day__label, .rd-day--big.rd-day--today:not(.rd-day--done) .rd-day__amount { color: var(--accent-ink); }

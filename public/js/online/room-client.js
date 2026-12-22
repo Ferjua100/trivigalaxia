@@ -42,7 +42,7 @@
 //   'permission'     ({ from, to, session })               el control parental ha cambiado en caliente
 //   'teacher'        ({ canClass, session })               la cuenta de profe (modo clase) se ha activado o desactivado
 //   'status'         (estado, anterior, info)              estado del WebSocket; info = { code, reason } en cierres
-//   'queue'          (msg)       status: 'waiting' | 'matched' (code) | 'left' (reason: left|replaced|not_allowed)
+//   'queue'          (msg)       status: 'waiting' | 'matched' (code) | 'left' (reason: left|replaced|not_allowed|mode_off)
 //   'answered'       (msg)       { index, playerId, answeredCount, playerCount }
 //   'answer_ack'     (msg)       { index, ms, answer }
 //   'emote'          (msg)       { playerId, kind: 'emote'|'phrase', i }
@@ -50,9 +50,10 @@
 //   'invite'         (invite)    un amigo te invita        'invite_sent' / 'invite_result' (msg)
 //   'presence'       (mapa, msg | null)                    cambia la presencia de los amigos
 //   'room_left'      (msg)       { code, reason: left | kicked | replaced | not_allowed }
-//   'room_closed'    (msg)       { code, reason: host_left | idle | server_closing | error }
+//   'room_closed'    (msg)       { code, reason: host_left | idle | server_closing | error | mode_off }
 //   'kicked'         (msg)       { code }
 //   'error'          (msg)       errores del servidor que NO corresponden a una petición con promesa (p. ej. emotes)
+//   'control_changed' (msg)      { control }: el profe ha apagado o encendido algo (lo atiende online/global.js → core/control.js)
 //   cualquier otro tipo del servidor ('friends_update'…) se reenvía con su nombre.
 //
 // ── MENSAJES AL SERVIDOR ─────────────────────────────────────────────────────────────────────────────────────

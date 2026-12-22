@@ -12,6 +12,7 @@ export * from './modal.js';
 export * from './toast.js';
 export * from './tabs.js';
 export * from './progress.js';
+export * from './resting.js';
 export * from './currency.js';
 export * from './timers.js';
 export * from './trivia.js';

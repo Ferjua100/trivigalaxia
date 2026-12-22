@@ -11,7 +11,7 @@ test('GET /api/me devuelve todo lo que necesita la pantalla principal', async (t
   const { client, id, username } = await srv.registerUser({ grade: 5, avatar: 'zip' });
   const res = await client.get('/api/me');
   assert.equal(res.status, 200);
-  assert.deepEqual(Object.keys(res.body), ['user', 'notices', 'newDay', 'day', 'week', 'nextDayInMs', 'serverTime']);
+  assert.deepEqual(Object.keys(res.body), ['user', 'notices', 'control', 'newDay', 'day', 'week', 'nextDayInMs', 'serverTime']);
   const { user } = res.body;
   assert.deepEqual(Object.keys(user), [
     'id', 'username', 'grade', 'coins', 'gems', 'xp', 'level', 'xpInLevel', 'xpToNext', 'trophies', 'bestTrophies', 'league', 'equipped',
@@ -139,7 +139,7 @@ test('GET /api/me?optional=1: con sesión, el jugador completo; sin sesión, 200
   const withSession = await client.get('/api/me?optional=1');
   assert.equal(withSession.status, 200);
   assert.equal(withSession.body.user.id, id);
-  assert.deepEqual(Object.keys(withSession.body), ['user', 'notices', 'newDay', 'day', 'week', 'nextDayInMs', 'serverTime']);
+  assert.deepEqual(Object.keys(withSession.body), ['user', 'notices', 'control', 'newDay', 'day', 'week', 'nextDayInMs', 'serverTime']);
   const plain = (await client.get('/api/me')).body;
   assert.deepEqual(withSession.body.user, plain.user);
   assert.deepEqual(withSession.body.notices, plain.notices);
@@ -148,7 +148,7 @@ test('GET /api/me?optional=1: con sesión, el jugador completo; sin sesión, 200
   for (const headers of [{}, { cookie: 'tg_session=inventada' }]) {
     const guest = await srv.client().get('/api/me?optional=1', { headers });
     assert.equal(guest.status, 200);
-    assert.deepEqual(Object.keys(guest.body), ['user', 'notices', 'newDay', 'day', 'week', 'nextDayInMs', 'serverTime']);
+    assert.deepEqual(Object.keys(guest.body), ['user', 'notices', 'control', 'newDay', 'day', 'week', 'nextDayInMs', 'serverTime']);
     assert.equal(guest.body.user, null);
     assert.deepEqual(guest.body.notices, {});
     assert.equal(guest.body.newDay, null);

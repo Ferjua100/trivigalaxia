@@ -62,10 +62,11 @@ export default function createQuestionsService(ctx) {
    * Registra un proveedor de preguntas para paquetes que no son planetas oficiales (paquetes propios).
    * Todo packId con la forma '<prefix>:<algo>' (p. ej. 'custom:12') se le pide a él.
    * @param {string} prefix  p. ej. 'custom'
-   * @param {{ getQuestions: (packId: string, opts: { userId: number|null }) => (object[]|null),
+   * @param {{ getQuestions: (packId: string, opts: { userId: number|null, running?: boolean }) => (object[]|null),
    *           getQuestion?: (questionId: string) => (object|null) }} provider
    *        getQuestions devuelve preguntas internas { id, packId, d, t, q, o?, a, x } (ids con el mismo prefijo,
-   *        p. ej. 'custom:12:345') o null si el paquete no existe / no es accesible para ese usuario.
+   *        p. ej. 'custom:12:345') o null si el paquete no existe / no es accesible para ese usuario. Con `running`
+   *        (una partida que ya había empezado) el permiso no se vuelve a mirar.
    */
   function registerProvider(prefix, provider) {
     if (typeof prefix !== 'string' || !/^[a-z]+$/.test(prefix) || typeof provider?.getQuestions !== 'function') throw new TypeError('registerProvider(prefix, { getQuestions })');
@@ -74,9 +75,9 @@ export default function createQuestionsService(ctx) {
   }
 
   /** Preguntas internas de un paquete (oficial o de proveedor). Lanza 'not_found' si no existe. */
-  function questionsOfPack(packId, userId) {
+  function questionsOfPack(packId, userId, running) {
     const provider = providerOf(packId);
-    const questions = provider ? provider.getQuestions(packId, { userId }) : ctx.services.packs.get(packId)?.questions;
+    const questions = provider ? provider.getQuestions(packId, running ? { userId, running } : { userId }) : ctx.services.packs.get(packId)?.questions;
     if (!questions) throw errors.notFound('Ese planeta no existe.');
     return questions;
   }
@@ -113,17 +114,22 @@ export default function createQuestionsService(ctx) {
    * @param {boolean} [opts.avoidSeen=true] false para ignorar el historial de vistas
    * @param {boolean} [opts.fill=false]     completar con otras dificultades si faltan
    * @param {number} [opts.fillMax]         tope de dificultad al completar (p. ej. 3 para no colar Experto)
+   * @param {number[]|null} [opts.fillOnly] dificultades encendidas (services/control.js): al completar no se usan otras.
+   *                                        Si los paquetes elegidos son propios y no tienen ninguna pregunta de esas
+   *                                        dificultades, no se aplica (mejor eso que una partida vacía)
    * @param {'multiple'|'truefalse'} [opts.type] solo preguntas de ese tipo
+   * @param {boolean} [opts.running=false]  es para una partida que ya había empezado: vale aunque el profe haya apagado el paquete
+   * @param {Record<string, object[]>|null} [opts.pools]  copia propia de las preguntas de algún paquete ({ packId: preguntas })
    * @returns {import('./packs.js').Question[]} preguntas internas (¡con respuesta!)
    */
-  function pickQuestions({ userId = null, packIds, difficulty, count, seed, excludeIds = [], avoidSeen = true, fill = false, fillMax = Infinity, type }) {
+  function pickQuestions({ userId = null, packIds, difficulty, count, seed, excludeIds = [], avoidSeen = true, fill = false, fillMax = Infinity, fillOnly = null, type, running = false, pools = null }) {
     if (!Array.isArray(packIds) || !packIds.length) throw new TypeError('pickQuestions: packIds vacío');
     if (!Number.isInteger(count) || count < 0) throw new TypeError(`pickQuestions: count no válido (${count})`);
     const wanted = normalizeDifficulties(difficulty);
     const excluded = new Set(excludeIds);
     const rng = createRng(seed);
-    const all = [...new Set(packIds)].flatMap((packId) => questionsOfPack(packId, userId))
-      .filter((q) => !excluded.has(q.id) && (!type || q.t === type));
+    const pool = [...new Set(packIds)].flatMap((packId) => pools?.[packId] ?? questionsOfPack(packId, userId, running));
+    const all = pool.filter((q) => !excluded.has(q.id) && (!type || q.t === type));
     const seenAt = userId !== null && avoidSeen ? new Map(sql.seen.all(userId).map((r) => [r.id, r.seenAt])) : new Map();
 
     // Baraja y ordena de forma estable: primero las no vistas, luego las vistas hace más tiempo.
@@ -131,7 +137,8 @@ export default function createQuestionsService(ctx) {
     const picked = ranked(all.filter((q) => wanted.includes(q.d))).slice(0, count);
     if (fill && picked.length < count) {
       const distance = (q) => Math.min(...wanted.map((d) => Math.abs(d - q.d)));
-      const others = ranked(all.filter((q) => !wanted.includes(q.d) && q.d <= fillMax)).sort((a, b) => distance(a) - distance(b));
+      const limit = fillOnly && packIds.every((id) => providerOf(id)) && !pool.some((q) => fillOnly.includes(q.d)) ? null : fillOnly;
+      const others = ranked(all.filter((q) => !wanted.includes(q.d) && q.d <= fillMax && (!limit || limit.includes(q.d)))).sort((a, b) => distance(a) - distance(b));
       picked.push(...others.slice(0, count - picked.length));
     }
     return picked;

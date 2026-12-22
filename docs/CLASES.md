@@ -19,11 +19,11 @@ grupos permanentes del profe, con deberes y seguimiento. En código: `groups` (s
 - **«Nombre en clase»** (opcional, máx. 24): lo pone el profe en cada alumno para reconocerlo y solo lo ve el profe.
   La pantalla recomienda nombre de pila o número de lista, sin apellidos. Con el filtro de palabras de nombres.
 - Un alumno no ve a sus compañeros ni sus resultados en ninguna parte.
-- **Deberes**: título, planetas (los 22, tenga o no el profe; y paquetes propios del profe), dificultad 1-4, nº de
+- **Deberes**: título, planetas (los 22, tenga o no el profe; y paquetes de profe: los suyos y los encendidos de otros), dificultad 1-4, nº de
   preguntas, fecha de entrega (día de juego, Europe/Madrid, incluido entero) y «Se pueden repetir» (sí por defecto).
   Las preguntas se FIJAN al crear: son las mismas para toda la clase (orden de preguntas y de opciones distinto para cada
   alumno). El profe las ve antes de mandarlos y puede cambiar una a una. Se guarda copia del contenido para que el
-  informe no cambie si luego se edita o se borra un paquete propio.
+  informe no cambie si luego se edita o se borra un paquete.
 - Tras la fecha se pueden seguir haciendo, marcados «fuera de plazo», hasta que el profe los cierre o los borre.
 - **Hacer los deberes** = partida individual, modo `homework`: sin tiempo por pregunta, sin comodines, con corrección y
   explicación tras cada pregunta. No hace falta tener los planetas (y no se ganan).
@@ -47,7 +47,8 @@ grupos permanentes del profe, con deberes y seguimiento. En código: `groups` (s
 - **Partidas de deberes en marcha** cuando el profe los cierra o borra, o el alumno sale de la clase: se terminan sin error y
   con sus premios; lo que ya no se puede es empezar otra.
 - **Seguimiento**: sale de `answer_stats` (todo lo que juega el alumno, en cualquier modo) solo desde el día en que
-  entró en el grupo (ese día entero incluido). Los paquetes propios no están en `answer_stats`: solo se ven en los informes de deberes.
+  entró en el grupo (ese día entero incluido). Los paquetes de profe cuentan como un tema más,
+  con su nombre, también si se han jugado en clase o en deberes. Al borrar un paquete, su tema desaparece (los informes de deberes lo conservan).
 - Quitar la cuenta de profe no borra sus grupos: quedan inaccesibles para él y vuelven si se le devuelve. Mientras, los
   alumnos no ven esos grupos ni sus deberes. Borrar la cuenta del profe borra grupos, deberes e intentos.
 
@@ -95,7 +96,7 @@ Fechas ISO; días `AAAA-MM-DD`. `accuracy` y los `…Pct` son enteros 0-100, o n
 | `GET /api/groups/:id/progress/csv?days=` | CSV (mismo formato y defensas que classReports: «;», BOM, sin fórmulas) |
 | `GET /api/groups/:id/members/:userId?days=` | `StudentDetail` |
 | `POST /api/groups/homework/preview` | `{ packIds, difficulty, count, keepIds?, excludeIds? }` → `{ questions: [PreviewQuestion], available }`: conserva `keepIds` en su posición y completa hasta `count` con otras que no estén en `excludeIds`. Para cambiar UNA, manda la lista entera con `null` en su hueco: `["a", null, "c"]` (las que ya no valgan —otro planeta u otra dificultad— también se cambian; sin huecos, las nuevas van al final). `available` = preguntas que hay para elegir, sin las excluidas. 409 `not_enough_questions` (con `available`) si no llegan |
-| `POST /api/groups/homework` | `{ groupIds: [..], title, packIds, difficulty, questionIds, dueDay, repeatable? }` → `{ homework: [HomeworkRow] }` (uno por grupo; o todos o ninguno). Si una pregunta ya no vale (paquete propio editado): 400 `validation` con `field: "questionIds"`, `reason: "stale_questions"` e `ids` |
+| `POST /api/groups/homework` | `{ groupIds: [..], title, packIds, difficulty, questionIds, dueDay, repeatable? }` → `{ homework: [HomeworkRow] }` (uno por grupo; o todos o ninguno). Si una pregunta ya no vale (paquete editado): 400 `validation` con `field: "questionIds"`, `reason: "stale_questions"` e `ids` |
 | `GET /api/groups/homework/:id` | `{ homework: HomeworkRow, group: { id, name, color }, results: [HomeworkResult], questions: [HomeworkQuestion] }` |
 | `PATCH /api/groups/homework/:id` | `{ title?, dueDay?, repeatable?, closed? }` → `{ homework }` |
 | `DELETE /api/groups/homework/:id` | `{ ok: true }` (borra intentos; lo ganado por los alumnos se conserva) |
@@ -110,8 +111,8 @@ Fechas ISO; días `AAAA-MM-DD`. `accuracy` y los `…Pct` son enteros 0-100, o n
 - `HomeworkQuestion { id, packId, packName, d, t, q, o, a, x, answers, correct, correctPct, distribution }` del PRIMER intento de cada alumno, terminado o no; `distribution` = votos por opción original, o `{ true, false }`
 - `days` es 7, 30 (por defecto) o `"all"`; `from` es null con `"all"`. `homeworkDone/Total` y `weeks` no dependen de `days`.
 - `Progress { days, from, totals: { answers, correct, accuracy, activeStudents, memberCount }, topics: [Topic], students: [{ userId, username, alias, avatar, answers, correct, accuracy, homeworkDone, homeworkTotal, topics: { [packId]: { answers, correct, accuracy } } }] }`
-- `Topic { packId, name, subject, answers, correct, accuracy, students }` del peor al mejor; con menos de `minAnswersForTopic` respuestas van al final con `enough: false`
-- `StudentDetail { member: Member, days, topics: [Topic], byDifficulty: [{ d, answers, correct, accuracy }], weeks: [{ week, from, answers, correct, accuracy }] (últimas 8), homework: [{ id, title, dueDay, status, bestPct, firstPct, attempts, late }], hardest: [{ id, packId, packName, q, answer (texto correcto), wrongCount }] (máx. 10, planetas oficiales, fallos posteriores a su entrada) }`. `wrongCount` es el total de esa pregunta (solo se guarda el total)
+- `Topic { packId, name, subject, custom, answers, correct, accuracy, students }` (paquete de profe: `custom: true`, `subject: ''` y además `emoji`, `colors` y `style`) del peor al mejor; con menos de `minAnswersForTopic` respuestas van al final con `enough: false`
+- `StudentDetail { member: Member, days, topics: [Topic], byDifficulty: [{ d, answers, correct, accuracy }], weeks: [{ week, from, answers, correct, accuracy }] (últimas 8), homework: [{ id, title, dueDay, status, bestPct, firstPct, attempts, late }], hardest: [{ id, packId, packName, q, answer (texto correcto), wrongCount }] (máx. 10, de planetas y de los paquetes de quien la mira, no de los de otro profe; fallos posteriores a su entrada) }`. `wrongCount` es el total de esa pregunta (solo se guarda el total)
 
 ### Alumno
 
@@ -135,7 +136,7 @@ Fechas ISO; días `AAAA-MM-DD`. `accuracy` y los `…Pct` son enteros 0-100, o n
 ### Partida
 
 `POST /api/games { mode: 'homework', homeworkId, hold? }` → respuesta normal de partida. `game.homework = { id, title, groupName, attempt, answeredBefore, totalQuestions, rewarded, packs }`
-(`packs` como en `HomeworkRow`: el alumno no tiene los paquetes propios del profe en `/api/packs`);
+(`packs` como en `HomeworkRow`: al alumno pueden no salirle los paquetes del profe en `/api/packs`);
 `game.total` = preguntas que faltan en este tramo. Errores: 404 si no es de un grupo suyo; 409 `homework_closed`, `homework_done` (no repetible).
 `summary.homework = { id, title, attempt, finished, rewarded, answered, correct, total, pct, bestPct, late, bonusCoins, repeatable }`
 con los datos del intento COMPLETO (`pct` null si no se ha terminado; `repeatable` = se puede repetir ahora mismo). `summary.answers`
@@ -150,7 +151,7 @@ trae solo las de este tramo. Para dejarlos a medias se llama a `POST /api/games/
 - `#/mis-clases/unirse` y `#/mis-clases/unirse/:code` (alumno; con enlace y QR que comparte el profe; sin sesión pasa por entrar o registrarse y vuelve).
 - `#/mis-clases/:id` (profe): pestañas Deberes · Alumnos · Seguimiento · Ajustes (`?ver=alumnos|seguimiento|ajustes`). `?alumno=<id>` abre la ficha.
 - `#/mis-clases/:id/deberes/nuevo` (`?planeta=<id>` lo deja elegido) y `#/mis-clases/:id/deberes/:hid` (`?ver=preguntas`) (profe).
-- «Empezar partida en directo» abre `#/clase?nombre=<clase>`: el panel del modo clase sale con el nombre puesto.
+- «Partida en directo» abre `#/clase?nombre=<clase>`: el panel del modo clase sale con el nombre puesto.
 - Entradas: Inicio (tarjeta «Deberes» para el alumno si pertenece a una clase; tarjeta «Mis clases» para el profe), «Modo
   clase» del profe, «Online» y «Unirse a una sala» (aviso para quien tenga un código de 6), y un punto con número en
   Inicio del menú si hay deberes sin hacer.

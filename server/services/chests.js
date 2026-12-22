@@ -12,11 +12,11 @@ const PAID_UNLOCKS = ['coins', 'gems'];
  * @param {{ tx: Function, services: any }} ctx
  */
 export default function createChestsService(ctx) {
-  /** Planetas de pago cargados que el jugador todavía no tiene (candidatos al premio gordo del cofre de oro). */
+  /** Planetas de pago encendidos que el jugador todavía no tiene (candidatos al premio gordo del cofre de oro). */
   function lockedPaidPackIds(userId) {
-    const { packs } = ctx.services;
+    const { packs, control } = ctx.services;
     const owned = new Set(packs.ownedIds(userId));
-    return packs.list().filter((pack) => PAID_UNLOCKS.includes(pack.unlock.type) && !owned.has(pack.id)).map((pack) => pack.id);
+    return control.activePacks().filter((pack) => PAID_UNLOCKS.includes(pack.unlock.type) && !owned.has(pack.id)).map((pack) => pack.id);
   }
 
   /** Tipo de cofre para el cliente: { id, name, icon, loot: [frases] }. */

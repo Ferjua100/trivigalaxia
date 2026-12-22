@@ -20,6 +20,7 @@ import {
   Leaderboard, Podium, Tabs, Segmented,
 } from '/js/ui/index.js';
 import { icon } from '/js/art/index.js';
+import { control, onControl } from '/js/core/control.js';
 import { titleName, leagueName, dayParts, shiftDay, fmtCountdown, fmtSeconds, playerAvatar, failState } from '/js/views/perfil/social.js';
 
 const unit = (txt, label) => () => h('span.clasif-unit', { aria: { label } }, txt);
@@ -53,6 +54,10 @@ const DAYS_BACK = 13;         // hasta dónde deja retroceder el selector de dí
 const CACHE_MS = 30000;
 const memo = { tab: 'xp', scope: 'global' };   // se recuerda al volver de un perfil
 
+// Con el Reto diario o la Batalla rápida apagados por el profe se sigue viendo la tabla, pero no se invita a jugar.
+const boardOff = (b) => (b.id === 'daily' ? !control.modeOn('daily') : b.id === 'trophies' ? !control.modeOn('quick') : false);
+const OFF_TEXT = { daily: 'El Reto diario está descansando por ahora.', trophies: 'La Batalla rápida está descansando por ahora.' };
+
 const profileHref = (name) => `#/perfil/${encodeURIComponent(name)}`;
 
 export default async function view(ctx) {
@@ -81,6 +86,7 @@ export default async function view(ctx) {
     ScreenHeader({ title: 'Clasificaciones', icon: 'ranking', subtitle: '¿Quién va en cabeza?', back: '/online', actions: [scopeSel] }),
     tabs);
   ctx.keys({ Escape: () => ctx.back('/online') });
+  onControl(ctx, () => { for (const host of Object.values(hosts)) host.dataset.key = ''; show(memo.tab); });
 
   /* ----------------------------- datos ----------------------------- */
   const keyOf = (type) => `${type}|${scope}|${type === 'daily' ? (day ?? '') : ''}`;
@@ -155,7 +161,7 @@ export default async function view(ctx) {
     const who = scope === 'friends' ? 'entre tus amigos' : '';
     if (me.rank == null || !(me.value > 0)) {
       if (isPast) return { text: 'Ese día no jugaste el reto.' };
-      return { text: board.empty, cta: board.cta };
+      return boardOff(board) ? { text: OFF_TEXT[board.id] } : { text: board.empty, cta: board.cta };
     }
     if (isPast) return { text: `Ese día quedaste en el puesto ${me.rank}.` };
     if (me.rank === 1) return { text: data.total > 1 ? (who ? `¡Vas en cabeza ${who}! Sigue así.` : '¡Vas en cabeza! Sigue así.') : '¡Eres el primero en llegar!', top: true };
@@ -173,10 +179,10 @@ export default async function view(ctx) {
     return EmptyState({
       kind: 'ranking', size: 170,
       title: isPast ? 'Ese día no jugó nadie' : 'Aún no hay nadie',
-      text: isPast ? 'Prueba con otro día o vuelve al de hoy.' : (friends ? 'Ninguno de tus amigos tiene puntos aquí todavía. ¡Sé el primero!' : '¡Sé el primero en aparecer aquí!'),
+      text: isPast ? 'Prueba con otro día o vuelve al de hoy.' : boardOff(board) ? OFF_TEXT[board.id] : (friends ? 'Ninguno de tus amigos tiene puntos aquí todavía. ¡Sé el primero!' : '¡Sé el primero en aparecer aquí!'),
       action: isPast
         ? Button({ label: 'Volver a hoy', icon: 'calendario', onClick: () => { day = null; show('daily'); } })
-        : Button({ label: board.cta.label, icon: board.cta.icon, onClick: () => ctx.navigate(board.cta.to) }),
+        : boardOff(board) ? null : Button({ label: board.cta.label, icon: board.cta.icon, onClick: () => ctx.navigate(board.cta.to) }),
     });
   }
 

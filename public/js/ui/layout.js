@@ -6,7 +6,7 @@
 //   const bar = TopBar({ name: 'AstroLuna', level: 7, xpRatio: .4, avatar: avatarEl('lumi'), coins: 320, gems: 12,
 //                        onProfile, onCoins, onGems });      bar.coins.setValue(400);  bar.setPlayer({ level: 8 });
 //   const nav = MainNav({ items: [{ id: 'inicio', label: 'Inicio', icon: icon('casa'), href: '#/inicio' }, ...], active: 'inicio' });
-//   nav.setActive('tienda');  nav.setBadge('misiones', 2);
+//   nav.setActive('tienda');  nav.setBadge('misiones', 2);  nav.setHidden('aventura', true);
 
 import { h, toNode } from '../core/dom.js';
 import { sfx } from '../audio/sfx.js';
@@ -92,6 +92,7 @@ export function MainNav(o = {}) {
     o.brand ? h('div.mainnav__brand', o.brand) : null, items, o.foot ? h('div.mainnav__foot', o.foot) : null);
   el.setActive = (id) => { for (const [k, a] of links) { const on = k === id; a.classList.toggle('is-active', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); } return el; };
   el.setBadge = (id, n) => { badges.get(id)?.set(n ?? 0); return el; };
+  el.setHidden = (id, on) => { const a = links.get(id); if (a) a.hidden = !!on; return el; };
   el.setActive(o.active ?? null);
   return el;
 }

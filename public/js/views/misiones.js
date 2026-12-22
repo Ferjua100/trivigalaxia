@@ -19,6 +19,7 @@ import { h, useCss, fx, fmtNumber, plural, animate, reducedMotion } from '/js/co
 import { Stage, Button, LinkButton, ScreenHeader, SpeechBubble, Tabs, Badge, MissionRow, SkeletonRows, Skeleton, EmptyState, showRewards } from '/js/ui/index.js';
 import { glyph } from '/js/ui/glyphs.js';
 import { createMascot, chestEl, icon } from '/js/art/index.js';
+import { onControl } from '/js/core/control.js';
 import { missionIcon, pl, fmtLeft, Countdown, snapshot, applyWallet, isBigReward, installNavBadges, loadError, actionError, chestName } from './inicio/comun.js';
 
 const TAB_KEY = 'tg:misiones:pestana';
@@ -226,6 +227,8 @@ export default async function misiones(ctx) {
     }
   }
   const loaded = load();
+  // si el profe apaga un modo, el servidor cambia las misiones que ya no se pueden hacer
+  onControl(ctx, () => load());
   ctx.keys?.({ r: () => { if (!claimAllBtn.hidden) claimAllBtn.press?.(); } });
 
   return {

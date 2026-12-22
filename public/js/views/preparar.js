@@ -5,16 +5,20 @@
 // Datos: GET /api/games/overview (preferencias, prueba, comodines, récords) + GET /api/packs.
 //
 //   .prep
+// Si el profe apaga el modo, la pantalla lo cuenta y lleva a otra cosa; sus planetas apagados salen en gris, al final.
+//
 //     ScreenHeader (modo + récord)
 //     .prep__layout
-//       .prep__main    reglas · Panel «Elige tus planetas» (tuyos + por conseguir)
+//       .prep__main    reglas · Panel «Elige tus planetas» (tuyos + «De tu profe» + por conseguir). ?paquete=custom:7 lo trae elegido
 //       .prep__side    Panel «Dificultad» · Panel «Tus comodines» · .prep__launch (¡Despegar!)
 
 import { h, mount, useCss, fx, animate } from '/js/core/dom.js';
-import { ScreenHeader, Panel, Button, PlayButton, Chip, Skeleton, EmptyState, openModal, confirmDialog, artIcon } from '/js/ui/index.js';
+import { ScreenHeader, Panel, Button, PlayButton, Chip, Skeleton, EmptyState, RestingState, RestingTag, RESTING_PACK, openModal, confirmDialog, toast, artIcon } from '/js/ui/index.js';
 import { planetEl, rocketEl, icon } from '/js/art/index.js';
 import { startGame } from '/js/core/launch.js';
-import { MODES, PREPARABLE_MODES, modeArt, recordLine, unlockInfo, UnlockBlock, DifficultyPicker, PowerupStrip, difficultyInfo, normDifficulty, errorState, softGet, shortName, pl } from '/js/views/modos/comun.js';
+import { control, onControl, onPacksChanged } from '/js/core/control.js';
+import { SOLO_MODES } from '/shared/constants.js';
+import { MODES, PREPARABLE_MODES, modeArt, recordLine, unlockInfo, UnlockBlock, DifficultyPicker, PowerupStrip, difficultyInfo, normDifficulty, errorState, softGet, shortName, pl, asPacks, topicWord } from '/js/views/modos/comun.js';
 
 const OTROS = { adventure: '/aventura', daily: '/reto-diario', review: '/repaso' };
 
@@ -33,8 +37,10 @@ export default async function view(ctx) {
 
   /* ---------- estado ---------- */
   let packs = [], ov = null, achievements = null;
+  let deProfe = [];                // paquetes de los profes, con forma de planeta
+  let pedido = ctx.query.paquete ?? null;      // el que se acaba de comprar o de tocar en la tienda: entra ya elegido
   const selected = new Set();
-  let difficulty = normDifficulty(ctx.session.me?.settings?.difficulty);
+  let difficulty = control.effective(normDifficulty(ctx.session.me?.settings?.difficulty));
   const tiles = new Map();
 
   /* ---------- cabecera y reglas ---------- */
@@ -52,14 +58,18 @@ export default async function view(ctx) {
   const lockedHead = h('div.prep-locked__head');
   const lockedGrid = h('div.prep-planets.prep-planets--locked', { role: 'group', aria: { label: 'Planetas por conseguir' } });
   const lockedBox = h('div.prep-locked', lockedHead, lockedGrid);
-  const planetsPanel = Panel({ title: 'Elige tus planetas', icon: 'planeta', pad: 'sm', class: 'prep-panel', actions: [count, btnAll, btnNone] }, ownedGrid, lockedBox);
+  const customHead = h('div.prep-locked__head');
+  const customGrid = h('div.prep-planets', { role: 'group', aria: { label: 'Paquetes de tu profe' } });
+  const customNote = h('p.prep-custom__note', { role: 'status' });
+  const customBox = h('div.prep-locked.prep-custom', customHead, customGrid, customNote);
+  const planetsPanel = Panel({ title: 'Elige tus planetas', icon: 'planeta', pad: 'sm', class: 'prep-panel', actions: [count, btnAll, btnNone] }, ownedGrid, customBox, lockedBox);
 
   function syncCount(pop) {
     const n = selected.size;
     count.textContent = n ? `${n} ${pl(n, 'elegido', 'elegidos')}` : 'Ninguno elegido';
     count.classList.toggle('chip--accent', n > 0);
     if (pop) animate(count, [{ transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'spring', fill: 'none' });
-    paintLaunch();
+    paintLaunch(); paintNote();
     if (n) setError(null);
   }
   function setTile(id, on, { sound = false } = {}) {
@@ -74,14 +84,23 @@ export default async function view(ctx) {
     syncCount(true);
   }
 
+  const subOf = (p) => (p.custom ? `${p.questionCount} ${pl(p.questionCount, 'pregunta', 'preguntas')}` : p.subject);
   function ownedTile(p) {
-    const t = h('button.prep-planet', { type: 'button', aria: { pressed: 'false', label: `${p.name}. ${p.subject}` }, dataset: { id: p.id, focusKey: `prep-${p.id}` },
+    const t = h('button.prep-planet', { type: 'button', aria: { pressed: 'false', label: `${p.name}. ${subOf(p)}` }, dataset: { id: p.id, focusKey: `prep-${p.id}` },
       'on:click': () => { setTile(p.id, !selected.has(p.id), { sound: true }); syncCount(true); } },
     h('span.prep-planet__art', planetEl(p, { size: null, animated: false })),
     h('span.prep-planet__name', shortName(p.name)),
-    h('span.prep-planet__sub', p.subject),
+    h('span.prep-planet__sub', subOf(p)),
     h('span.prep-planet__check', { aria: { hidden: 'true' } }, icon('check', { size: null })));
     return t;
+  }
+  /** Es tuyo, pero el profe lo ha apagado por ahora: en gris y sin poder elegirlo. */
+  function restingTile(p) {
+    return h('button.prep-planet.prep-planet--resting', { type: 'button', aria: { disabled: 'true', label: `${p.name}. ${subOf(p)}. ${RESTING_PACK}.` }, dataset: { id: p.id, focusKey: `prep-${p.id}` },
+      'on:click': () => toast.info(`${p.name} está descansando: tu profe lo ha apagado por ahora.`, { id: 'apagado', icon: 'pausa' }) },
+    h('span.prep-planet__art', planetEl(p, { size: null, animated: false })),
+    h('span.prep-planet__name', shortName(p.name)),
+    RestingTag());
   }
   function lockedTile(p) {
     const info = unlockInfo(p, achievements);
@@ -130,15 +149,45 @@ export default async function view(ctx) {
     });
   }
 
+  /** Paquetes de los profes: los que ya tiene se eligen como un planeta; si hay más en la tienda, se dice. */
+  function paintCustom(tileOf) {
+    const mios = deProfe.filter((p) => p.owned), enVenta = deProfe.filter((p) => !p.owned && !p.off);
+    customBox.hidden = !mios.length && !enVenta.length;
+    if (customBox.hidden) return;
+    const n = enVenta.length;
+    mount(customHead,
+      h('h4.prep-locked__title', artIcon('mochila'), h('span', ctx.session.me?.isTeacher ? `Paquetes de profe · ${mios.length}` : `De tu profe${mios.length ? ` · ${mios.length}` : ''}`)),
+      n ? h('span.prep-locked__trial', h('span', mios.length ? `Hay ${n} más en la tienda` : `Hay ${n} ${pl(n, 'paquete', 'paquetes')} de preguntas en la tienda`)) : null,
+      n ? Button({ label: mios.length ? 'Ver más' : 'Verlos', icon: 'tienda', size: 'sm', variant: 'ghost', href: '#/tienda?seccion=profe', class: 'prep-custom__shop' }) : null);
+    customGrid.hidden = !mios.length;
+    customGrid.replaceChildren(...mios.filter((p) => !p.off).map(tileOf), ...mios.filter((p) => p.off).map(restingTile));
+  }
+  /** Una partida solo de paquetes no repite preguntas: si hay pocas, mejor saberlo antes. */
+  function paintNote() {
+    const elegidos = deProfe.filter((p) => selected.has(p.id));
+    const total = elegidos.reduce((x, p) => x + p.questionCount, 0);
+    const solo = elegidos.length > 0 && elegidos.length === selected.size;
+    const text = !solo ? '' : modeId !== 'classic' ? `La partida termina cuando contestes ${total === 1 ? 'su pregunta' : `sus ${total} preguntas`}. Para jugar más rato, añade un planeta.`
+      : total < SOLO_MODES.classic.questions ? `Esta partida tendrá ${total} preguntas. Si quieres más, añade un planeta.` : '';
+    customNote.hidden = !text;
+    customNote.replaceChildren(...(text ? [artIcon('info'), h('span', text)] : []));
+  }
+
   function paintPlanets() {
     tiles.clear(); selected.clear();
-    const owned = packs.filter((p) => p.owned);
-    const locked = packs.filter((p) => !p.owned);
-    const last = (ov?.preferences?.lastPacks ?? ctx.session.me?.settings?.lastPacks ?? []).filter((id) => owned.some((p) => p.id === id));
-    const inicial = new Set(last.length ? last : owned.map((p) => p.id));
-    ownedGrid.replaceChildren(...owned.map((p) => { const t = ownedTile(p); tiles.set(p.id, t); return t; }));
-    for (const p of owned) setTile(p.id, inicial.has(p.id));
-    ownedGrid.classList.toggle('prep-planets--many', owned.length > 8);
+    const owned = packs.filter((p) => p.owned && !p.off);
+    const resting = packs.filter((p) => p.owned && p.off);
+    const locked = packs.filter((p) => !p.owned && !p.off);
+    const last = (ov?.preferences?.lastPacks ?? ctx.session.me?.settings?.lastPacks ?? []).filter((id) => owned.some((p) => p.id === id) || deProfe.some((p) => p.id === id && p.owned && !p.off));
+    const tileOf = (p) => { const t = ownedTile(p); tiles.set(p.id, t); return t; };
+    ownedGrid.replaceChildren(...owned.map(tileOf), ...resting.map(restingTile));
+    paintCustom(tileOf);
+    const quiere = pedido && deProfe.find((p) => p.id === pedido);
+    if (quiere?.off) toast.info(`${quiere.name} está descansando: tu profe lo ha apagado por ahora.`, { id: 'apagado', icon: 'pausa' });
+    const inicial = new Set(pedido && tiles.has(pedido) ? [pedido] : last.length ? last : owned.map((p) => p.id));      // sin elección anterior: solo planetas
+    pedido = null;
+    for (const id of tiles.keys()) setTile(id, inicial.has(id));
+    ownedGrid.classList.toggle('prep-planets--many', owned.length + resting.length > 8);
 
     lockedBox.hidden = !locked.length;
     if (locked.length) {
@@ -176,14 +225,14 @@ export default async function view(ctx) {
     capLine.replaceChildren(...(full ? [artIcon('moneda'), h('span', 'Hoy ya has llenado la hucha de monedas de las partidas. Puedes seguir jugando y ganando experiencia; ¡mañana, más monedas!')] : []));
     const n = selected.size;
     const d = difficultyInfo(difficulty, { grade: ctx.session.me?.grade, mode: modeId });
-    launch.setLabel('¡Despegar!', n ? `${n} ${pl(n, 'planeta', 'planetas')} · ${d.title}` : 'Elige al menos un planeta');
+    launch.setLabel('¡Despegar!', n ? `${n} ${topicWord([...selected])} · ${d.title}` : 'Elige al menos un planeta');
     launch.classList.toggle('is-waiting', !n);
   }
   async function despegar() {
     if (!ov) return;
     if (!selected.size) { setError('Elige al menos un planeta para despegar.'); ownedGrid.querySelector('button')?.focus(); return; }
     setError(null);
-    const packIds = packs.filter((p) => selected.has(p.id)).map((p) => p.id);
+    const packIds = [...packs, ...deProfe].filter((p) => selected.has(p.id)).map((p) => p.id);
     const ok = await startGame(ctx, { mode: modeId, packIds, difficulty }, { from });
     if (!ok && !ctx.signal.aborted) load({ silent: true });
   }
@@ -211,6 +260,11 @@ export default async function view(ctx) {
   let loadN = 0;
   async function load({ silent = false } = {}) {
     const n = ++loadN;
+    if (!control.modeOn(modeId)) {
+      recordChip.replaceChildren();
+      layout.replaceChildren(RestingState(ctx, { class: 'prep__off', title: `${modeId === 'timeattack' ? 'El' : 'La'} ${mode.name} está descansando` }));
+      return;
+    }
     if (!silent) skeleton();
     try {
       const [o, p, a] = await Promise.all([
@@ -220,10 +274,10 @@ export default async function view(ctx) {
       ]);
       if (ctx.signal.aborted || n !== loadN) return;
       const keep = silent ? new Set(selected) : null;
-      ov = o; packs = p.packs ?? []; achievements = a?.achievements ?? null;
-      if (!silent) difficulty = normDifficulty(ov.preferences?.difficulty ?? difficulty);
+      ov = o; packs = p.packs ?? []; deProfe = asPacks(p.teacherPacks); achievements = a?.achievements ?? null;
+      difficulty = control.effective(silent ? difficulty : normDifficulty(ov.preferences?.difficulty ?? difficulty));
       paintPlanets();
-      if (keep) { for (const id of tiles.keys()) setTile(id, keep.has(id)); syncCount(false); }
+      if (keep && [...keep].some((id) => tiles.has(id))) { for (const id of tiles.keys()) setTile(id, keep.has(id)); syncCount(false); }
       paintSide();
       paintLaunch();
       if (!layout.contains(main)) {
@@ -238,6 +292,12 @@ export default async function view(ctx) {
     }
   }
   load();
+  onControl(ctx, () => load({ silent: layout.contains(main) }));
+  onPacksChanged(ctx, async () => {
+    if (!layout.contains(main)) return;
+    const r = await softGet(ctx, '/packs');
+    if (r && !ctx.signal.aborted && JSON.stringify(asPacks(r.teacherPacks)) !== JSON.stringify(deProfe)) load({ silent: true });
+  });
 
   const el = h('section.view--wide.prep', header, layout);
   ctx.keys({ Escape: () => ctx.back('/jugar') });

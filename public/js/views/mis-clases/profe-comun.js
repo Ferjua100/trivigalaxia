@@ -5,13 +5,15 @@
 //   PctPill(pct, { few })                                     nota con color Y número (nunca solo color)
 //   classForm(ctx, group)                                     nombre, curso y color (crear y ajustes)
 //   DateField({ value, onChange })                            fecha de entrega con atajos
-//   loadPlanets(ctx)                                          id → planeta (para dibujarlo)
+//   loadPlanets(ctx)                                          id → planeta o paquete de un profe (para dibujarlo)
+//   planetArt(planets, tema)                                  su dibujo; `tema`: un id, o un tema del seguimiento con su aspecto
 //   failBox(ctx, error, retry)                                estado de error de una carga
 
 import { h, uid, fmtOrdinal } from '/js/core/dom.js';
 import { GROUPS, GRADES } from '/shared/constants.js';
 import { Button, EmptyState, Segmented, TextField, glyph, toast } from '/js/ui/index.js';
 import { avatarEl, icon, planetEl } from '/js/art/index.js';
+import { asPacks } from '/js/views/modos/comun.js';
 import { CopyButton } from '/js/views/sala/comun.js';
 
 /* ==================================================================== */
@@ -172,12 +174,16 @@ export function DateField({ value, onChange }) {
 /* ==================================================================== */
 /* Carga y errores                                                       */
 /* ==================================================================== */
-/** Todos los planetas del juego, por id (colores y estilo para dibujarlos). Si falla, se pinta uno genérico. */
+/** Todos los planetas del juego y los paquetes de los profes, por id (colores y estilo). Si falla, se pinta uno genérico. */
 export async function loadPlanets(ctx) {
-  const list = (await ctx.api.get('/packs', { signal: ctx.signal }).catch(() => null))?.packs ?? [];
-  return new Map(list.map((p) => [p.id, p]));
+  const res = await ctx.api.get('/packs', { signal: ctx.signal }).catch(() => null);
+  return new Map([...(res?.packs ?? []), ...asPacks(res?.teacherPacks)].map((p) => [p.id, p]));
 }
-export const planetArt = (planets, packId) => h('span.mcp-planet', { aria: { hidden: 'true' } }, planetEl(planets.get(packId) ?? { id: packId }, { size: null, animated: false }));
+export function planetArt(planets, topic) {
+  const id = topic.packId ?? topic;
+  const look = topic.custom ? { id, colors: topic.colors, style: topic.style } : planets.get(id) ?? { id };
+  return h('span.mcp-planet', { aria: { hidden: 'true' } }, planetEl(look, { size: null, animated: false }));
+}
 
 /** Si la cuenta ha dejado de ser de profe, se recarga la pantalla (saldrá la de alumno). Devuelve true si era eso. */
 export async function lostTeacher(ctx, error) {

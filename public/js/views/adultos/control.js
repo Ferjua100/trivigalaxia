@@ -24,7 +24,7 @@ const PERMISSION_UI = {
   },
   off: {
     icon: 'candado',
-    points: ['Solo modos individuales, Campaña, reto diario y repaso.', 'Si está en una sala online, sale de ella al momento.', 'Puede seguir creando paquetes propios, pero no jugarlos en salas.'],
+    points: ['Solo modos individuales, Campaña, reto diario y repaso.', 'Si está en una sala online, sale de ella al momento.', 'Los paquetes de los profes que tenga los juega en los modos individuales.'],
   },
 };
 const FALLBACK_OPTIONS = [

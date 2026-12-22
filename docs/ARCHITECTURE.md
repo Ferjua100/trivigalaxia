@@ -36,7 +36,7 @@ content/              packs.manifest.json + packs/<id>.json
 tests/                helpers.js, fixtures/, unit/, integration/
 ```
 
-Servicios centrales (base): `events`, `users`, `wallet`, `inventory`, `packs`, `questions`,
+Servicios centrales (base): `events`, `users`, `wallet`, `inventory`, `packs`, `control`, `questions`,
 `progression`, `rewards`, `activity`. Rutas de la base: `auth`, `me`, `packs`.
 
 ## 2. Arranque y configuración
@@ -425,6 +425,28 @@ Comprar un planeta (tienda): comprobar `!packs.owns`, `wallet.spend(...)`,
 `purchase`. La «prueba del día» la gestiona el motor de partidas escribiendo
 `daily_state.trial_pack_id`.
 
+### `control` — interruptores del profe (`docs/CONTROL.md` §1.1 y §1.2)
+
+Qué planetas, modos y dificultades están encendidos en todo el juego. En memoria, con copia en `app_kv` (`teacher:control`). **Todo lo
+que ofrezca, reparta o empiece algo tiene que preguntar aquí**; lo que cuente lo ya jugado (estadísticas, totales de la colección,
+logros, informes) no, porque apagar no quita nada.
+
+| Función | Devuelve / hace |
+|---|---|
+| `isPackOn(id)`, `isModeOn(id)`, `isDifficultyOn(d)` | booleano; lo que no se puede apagar siempre está encendido |
+| `assertPackOn(id, { teacher }?)`, `assertMode(id)`, `assertDifficulty(d, { teacher }?)` | lanzan 403 `locked` con `reason`; `teacher: true` usa el mensaje para profes. `'auto'` siempre vale |
+| `activePacks()`, `activeFreeIds()` | planetas encendidos y gratuitos encendidos (nunca vacío) |
+| `effectiveDifficulty(d)` | la encendida más alta que no supera `d`: para las dificultades que pone el juego |
+| `difficultyLimit()` | dificultades encendidas, o `null` si lo están todas; va en `fillOnly` de `pickQuestions` y en `difficulties` de `soloEngine.newState` |
+| `isPackVisible(user, id, owned)` | ¿sale en listas y mapas? |
+| `view()`, `anyOff()`, `version()` | `{ packsOff, modesOff, difficultiesOff }`; si hay algo apagado; número que cambia con cada cambio |
+| `onChange(fn)`, `announce()`, `applyChange()` | reaccionar a un cambio (así se entera `realtime/online`); aplicarlo y avisar a todos (`control_changed`); aplicarlo solo a las salas en espera y a la cola, sin avisar (se borra un paquete que ningún alumno veía) |
+| `panel(viewerId)`, `update(teacherId, patch)` | lo que usa `/api/teacher/control` |
+
+Una partida individual guarda en su estado las dificultades que había al crearla (`state.difficulties`), así que termina como empezó.
+Los desbloqueos automáticos de un planeta apagado esperan: `packs.checkAutoUnlocks` se los salta y, el día que se vuelve a encender, se
+repasan también al acabar una partida (`unlocksPending()`); los demás días basta con la entrada diaria.
+
 ### `questions` — selección y corrección
 
 ```js
@@ -436,8 +458,8 @@ const result = questions.checkAnswer(picked[0], key, answer);         // { corre
 - `pickQuestions({ userId, packIds, difficulty, count, seed, excludeIds, avoidSeen, fill, type })`:
   `difficulty` = `1|2|3`, un array o `'any'`. Prefiere preguntas no vistas recientemente; con
   `seed` (y sin `userId`) el resultado es determinista (reto diario igual para todos). Puede
-  devolver **menos** de `count` si no hay suficientes; `fill: true` completa con otras dificultades.
-  No marca nada como visto.
+  devolver **menos** de `count` si no hay suficientes; `fill: true` completa con otras dificultades
+  (`fillMax` pone el tope y `fillOnly` las limita a las encendidas, `control.difficultyLimit()`). No marca nada como visto.
 - `toPublicQuestion(q, rng?)` → `{ question: { id, packId, d, t, q, options }, key: { id, t, order, correct } }`.
   `options` = 4 textos ya barajados, o `null` en verdadero/falso. `key` es JSON serializable (se
   puede guardar en `solo_games.state`) y **nunca** se envía al cliente.
@@ -448,17 +470,20 @@ const result = questions.checkAnswer(picked[0], key, answer);         // { corre
 - `fiftyFifty(q, key, rng?)` → dos posiciones **incorrectas** a eliminar (lanza `validation` en
   verdadero/falso).
 - `getQuestion(id)`, `markSeen(userId, ids)` (historial de las últimas 600).
-- `registerProvider('custom', { getQuestions(packId, { userId }), getQuestion?(questionId) })`:
-  para paquetes propios. Todo `packId` con forma `custom:<algo>` se le pide al proveedor, que
+- `registerProvider('custom', { getQuestions(packId, { userId, running }), getQuestion?(questionId) })`:
+  para paquetes de profe. Todo `packId` con forma `custom:<algo>` se le pide al proveedor, que
   devuelve preguntas internas con ids del mismo prefijo (p. ej. `custom:12:345`) o `null` si no
-  existe o ese usuario no puede usarlo. `isProviderPack(packId)`.
+  existe o ese usuario no puede usarlo. `isProviderPack(packId)`. `pickQuestions({ running: true })` es para una partida que ya había
+  empezado (el permiso se miró al empezarla), y `pools: { [packId]: preguntas }` usa la copia de las preguntas que guarda esa partida.
 
 ### `activity` — registro de respuestas y partidas
 
 - `recordAnswer({ userId, questionId, packId, difficulty, correct, ms, streak, mode, online, practice })` →
   `{ cleared, rewards }`. Actualiza `answer_stats`, `seen_questions`, `wrong_answers` (una fallada
-  sale del repaso tras 2 aciertos seguidos: `cleared`), contadores, y emite `answer`. Con paquetes
-  de proveedor (`custom:…`) solo cuenta contadores y emite el evento. Con `practice: true` (repetir unos
+  sale del repaso tras 2 aciertos seguidos: `cleared`), contadores, y emite `answer`. Los paquetes
+  de profe (`custom:<n>`) cuentan igual mientras existan (`customPacks.isTracked`); un planeta de prueba de otro proveedor solo mueve
+  contadores. Un fallo de una pregunta que ya no existe no se guarda para repasar. Quien recorra estas tablas puede encontrarse ids
+  `custom:<n>`: `packs.get` da `null` y el nombre sale de `customPacks.lookOf(id)`. No cuentan como planetas. Con `practice: true` (repetir unos
   deberes) entra en estadísticas y repaso, pero no toca contadores ni emite `answer`.
 - `recordGame({ userId, mode, online, packIds, difficulty, correct, total, score, maxStreak, perfect,
   place, players, won, coins, xp, durationMs, meta, weeklyPoints })` → `{ gameId, weeklyPoints, rewards }`.
@@ -644,12 +669,23 @@ Las clasificaciones de nivel y trofeos salen de `users` (índices `idx_users_xp`
 | `friends` | `(user_a, user_b)` con `user_a < user_b` | una fila por pareja: `requested_by`, `status` (`pending`/`accepted`/`hidden`: solicitud silenciada, solo la ve quien la envió), `created_at`, `accepted_at`. Para saber si son amigos filtra siempre por `status = 'accepted'` | amigos |
 | `friend_blocks` | `(user_id, other_id)` | migración `100_friend_blocks`: `user_id` silencia las solicitudes de `other_id`; `kind` `rejected` (30 días desde `created_at`) o `blocked` (para siempre; además no le sale en la búsqueda). La exportación de datos solo incluye las filas propias (`user_id`) | amigos |
 
-### Paquetes propios
+### Paquetes de profe
 
 | Tabla | Clave | Contenido | Quién |
 |---|---|---|---|
 | `custom_packs` | `id` | `user_id`, `name`, `description`, `emoji`, `color`, `created_at`, `updated_at` | extras |
 | `custom_questions` | `id` | `pack_id` → `custom_packs`, `position`, `d`, `t`, `q`, `o` JSON, `a` JSON, `x` | extras |
+
+### Panel del profe (migración `440_teacher_control`, `docs/CONTROL.md`)
+
+La migración solo añade; los interruptores no usan tabla (`app_kv`). Los paquetes que hubiera (también los de alumnos) se quedan como estaban y
+fuera de la tienda.
+
+| Tabla | Clave | Contenido | Quién |
+|---|---|---|---|
+| `custom_packs` (columnas nuevas) | — | `store_price` (monedas; NULL = sin precio), `store_on` 0/1, `store_since` (primera vez en la tienda) | extras |
+| `owned_custom_packs` | `(user_id, pack_id)` | paquetes de profe comprados: `price_paid` (lo que se devuelve si se borra), `acquired_at` | extras |
+| `teacher_gifts` | `id` | monedas de premio, una fila por alumno: `teacher_id`, `user_id`, `group_id`, `coins`, `reason`, `request_id` (único con profe y alumno: un doble clic no paga dos veces), `day`, `seen` | extras |
 
 ### Mis clases (migración `430_groups`, `docs/CLASES.md`)
 
@@ -672,7 +708,7 @@ Las clasificaciones de nivel y trofeos salen de `users` (índices `idx_users_xp`
 
 | Tabla | Clave | Contenido |
 |---|---|---|
-| `app_kv` | `key` | clave/valor global del servidor (`value` JSON, `updated_at`). `adults:password` = contraseña de adultos de la instalación (`{ hash, source: env|zone|tool, updatedAt }`, hash scrypt; ver API §17). La antigua `adults:master-pin` la borra la migración `420_adult_password` |
+| `app_kv` | `key` | clave/valor global del servidor (`value` JSON, `updated_at`). `adults:password` = contraseña de adultos de la instalación (`{ hash, source: env|zone|tool, updatedAt }`, hash scrypt; ver API §17). `teacher:control` = interruptores del profe (`{ packsOff, modesOff, difficultiesOff, updatedAt, updatedBy, unlocksDay }`; los ids que ya no existen se ignoran). `daily:questions` = preguntas fijadas del reto del día (`{ day, ids }`, solo el día en curso). La antigua `adults:master-pin` la borra la migración `420_adult_password` |
 | `schema_migrations` | `name` | migraciones aplicadas |
 
 ## 12. Tests
@@ -775,7 +811,7 @@ tienen JSDoc en su archivo. La API HTTP está en `docs/API.md` §5–9 y §12.3�
 |---|---|
 | `friends` | `areFriends(a, b)`, `friendIds(userId)`, `relation(a, b)`, `countFriends(userId)`, `isOnline(userId)`. **Presencia**: `setPresenceProvider(fn(userId) → boolean)` (si nadie lo registra se usa `ctx.gateway.isUserOnline`). **Cambios**: `onChange(fn({ type: 'request'\|'accepted'\|'cancelled'\|'removed', fromUserId, toUserId }))`, llamado tras confirmar la transacción. Además envía por WebSocket `{ t: 'friends_update', reason, user }` al otro jugador |
 | `achievements` | Escucha el bus y concede **solo** los logros (paga la recompensa y llama a `progression.checkUnlocks`); lo conseguido vuelve en el `rewards` de quien emitió el evento. `track(userId, trigger, by = 1)` para contadores propios de los logros (`'wheel'`, `'daily_rewards'`, `'missions'`, `'mission_sets'`). `summary(userId)`, `featured(userId, limit)`, `countNew(userId)` |
-| `missions` | Avanzan solas con los eventos del bus; `list(userId)`, `claim(userId, missionId)`, `claimAll(userId)`, `countClaimable(userId)`. Una misión recién completada vuelve en `rewards.missions[]` del evento |
+| `missions` | Avanzan solas con los eventos del bus; `list(userId)`, `claim(userId, missionId)`, `claimAll(userId)`, `countClaimable(userId)`. Una misión recién completada vuelve en `rewards.missions[]` del evento. Si el profe apaga algo, las que ya no se pueden terminar se cambian por otras (al pedir la lista o con la siguiente respuesta); los modos que necesita cada una van en `requires.modes` de `data/missions.js` |
 | `chests` | `open(userId, chestId)` (emite `chest_opened { chestId: <tipo>, type: <tipo> }`), `listPending(userId)` |
 | `shop` | `catalog(user)`, `buy(userId, { kind, id, qty })` (emite `purchase { kind, id, currency, price, qty }`; `price` es el total cobrado), `dailyOffer(day?)` |
 | `daily` | `state(user)`, `claim(userId)`, `spin(userId)` |
@@ -801,9 +837,16 @@ Puntos en los que un área avisa a otra. Todos son opcionales (`ctx.services.x?.
 |---|---|---|
 | `auth/sessions` → `onRevoke` | `realtime/gateway` | cerrar los WebSockets de una sesión que deja de valer (`4002 session_closed`) |
 | `services/adults.updateSettings` | `services.online.permissionChanged(userId)` | aplicar al instante el control parental: fuera de la cola si ya no hay Batalla rápida, fuera de la sala si el online queda apagado, y `session` nuevo a sus conexiones |
+| `services/control.update` (`onChange`) | `services.online.controlChanged()` | aplicar al instante el Panel del profe: vaciar la cola, cerrar las salas privadas que no han empezado y quitar de las que esperan lo apagado |
 | `services/accountData.deleteUser` | `services.online.forgetUser(userId)` y `services.games.abandon(userId)` | soltar la cola, la sala y la partida individual **antes** de borrar la fila del usuario; su ficha en la sala queda como «Jugador eliminado» (`userId: null`) |
 | `services/presence.init` | `services.friends.setPresenceProvider` | la lista de amigos enseña quién está conectado |
-| `services/customPacks` | `services.questions` (proveedor `custom`) y `realtime/lib/config` | los paquetes propios solo se sirven a su autor y solo en salas privadas o de clase |
+| `services/customPacks` | `services.questions` (proveedor `custom`), `services/games`, `services/homework` y `realtime/lib/config` | quién puede poner un paquete en una partida lo decide un solo sitio, `accessOf()`: el autor siempre, otro profe si está encendido, un alumno si lo ha comprado y está encendido |
+| `services/customPacks` (editar o borrar) | `services.games.keepPackQuestions(packId, preguntas)` | antes de cambiar preguntas, las partidas individuales en marcha con ese paquete guardan su copia y terminan igual (las online ya llevan las suyas) |
+| `services/shop.buy` | `services.customPacks.requireBuyable` y `addOwner` | comprar un paquete de profe dentro de la misma transacción que cobra; se apunta lo pagado, que es lo que se devuelve |
+| `services/accountData.deleteUser` | `services.customPacks.removeAllOf(userId)` | devolver las monedas a quien compró los paquetes de esa cuenta **antes** de la cascada |
+| `services/customPacks`, `services/adults.setTeacher` | `services.control.announce()` | los alumnos se enteran (`control_changed`) de que un paquete se enciende, se apaga, cambia o desaparece |
+| `services/teacherGifts` | `wallet.addCoins`, `registry.addMeNotice('gifts')` y `gateway.sendToUser` | monedas de premio: fuera del tope por jugar, sin eventos de juego, con aviso al momento y al entrar |
+| `services/adults.resetPassword` | `auth.sessions.destroyAllForUser` | contraseña nueva de un alumno: fuera sus sesiones y sus WebSockets |
 | `services/adults.learning` | `services.stats.forUser` | el resumen para las familias usa las mismas estadísticas que `/api/stats` (`source: "stats"`) |
 | `realtime/lib/results` | `rewards.grant`, `trophies.applyBattleResult`, `activity.recordGame` | el final de una partida online mete en `you.outcome.rewards` los premios, los logros, las misiones y lo que desbloquee la liga. Sin ninguna pregunta jugada no se llama a `applyBattleResult` (trofeos sin cambios); los abandonos usan `applyBattleResult(id, { players, place, gain: false })`, que nunca suma |
 
@@ -815,7 +858,7 @@ El recorrido completo que ejercita todas estas costuras está en `tests/journey-
 - `journey-unlocks`: desbloqueos automáticos (nivel, estrellas, racha, liga, logro) y premios
   cruzados dentro de `rewards`.
 - `journey-crossarea`: sesiones ↔ WebSocket, control parental en caliente, borrado de cuenta en
-  plena partida, paquetes propios frente a repaso y estadísticas.
+  plena partida, paquetes de profe frente a repaso y estadísticas.
 - `journey-restart`: arranque desde cero, cierre ordenado y reinicio conservando la cuenta.
 
 El mismo kit se lanza contra un servidor de verdad con el contenido real con

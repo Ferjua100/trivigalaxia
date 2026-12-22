@@ -10,7 +10,7 @@ import { randomBytes } from 'node:crypto';
 import { DIFFICULTIES, DIFFICULTY_AUTO, pointsForAnswer } from '../../shared/constants.js';
 import { errors } from '../lib/errors.js';
 import { createRng } from '../lib/rng.js';
-import { adaptiveStep, createAdaptive, maxDifficulty, startingDifficulty, survivalDifficulty } from './adaptive.js';
+import { adaptiveStep, createAdaptive, highestAllowed, maxDifficulty, startingDifficulty, survivalDifficulty } from './adaptive.js';
 import { MODE_RULES, PHASES, SOLO_RULES } from './solo/rules.js';
 
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
@@ -25,11 +25,15 @@ const clamp01 = (x) => Math.max(0, Math.min(1, x));
  * @property {1|2|3|4|'auto'} difficulty     la pedida
  * @property {number} baseDifficulty         la numérica de partida
  * @property {number} [maxLevel]             tope al subir sola la dificultad (falta en partidas guardadas antiguas: sin tope)
+ * @property {number[]|null} [difficulties]  encendidas al empezar (services/control.js); null = todas. La partida acaba con estas
  * @property {number} level                  dificultad de la próxima pregunta
  * @property {{ correctRun: number, wrongRun: number }|null} adaptive
  * @property {number[]|null} difficultyPlan  dificultad fijada por pregunta (jefe)
  * @property {string[]|null} plan            preguntas fijadas de antemano (reto diario, repaso, deberes)
  * @property {Record<string, object>|null} [frozen]  copia de las preguntas (deberes): vale aunque el original se edite o se borre
+ * @property {Record<string, object[]>|null} [pools]  copia de las preguntas de los paquetes de profe que han cambiado o se han
+ *                                           borrado con la partida en marcha (ver keepPackQuestions en services/games.js)
+ * @property {object[]} [teacherPacks]       nombre y aspecto de los paquetes de profe que se juegan
  * @property {object|null} [homework]        datos del intento de deberes (ver services/groups/attempts.js)
  * @property {number|null} total             nº de preguntas (null = sin fin)
  * @property {number|null} lives
@@ -57,27 +61,31 @@ export function createSoloEngine(ctx) {
    * @param {number|null} [setup.lives]            por defecto, las del modo
    * @param {string[]|null} [setup.plan]           ids de preguntas fijadas (reto diario, repaso)
    * @param {number[]|null} [setup.difficultyPlan] dificultad por pregunta (jefe)
+   * @param {number[]|null} [setup.difficulties]   dificultades encendidas (null = todas)
    * @param {object|null} [setup.adventure]        { packId, level, boss }
    * @param {boolean} [setup.trial]                «prueba del día»
    * @param {string|null} [setup.dailyDay]         día del reto diario
    * @param {object|null} [setup.homework]         intento de deberes en curso
    * @param {Record<string, object>|null} [setup.frozen] copia de las preguntas del plan
+   * @param {object[]} [setup.teacherPacks]        nombre y aspecto de los paquetes de profe
    * @returns {SoloState}
    */
   function newState(setup) {
     const rules = MODE_RULES[setup.mode];
     const now = ctx.now();
-    const base = startingDifficulty(setup.difficulty, setup.grade);
+    const difficulties = setup.difficulties ?? null;
+    const base = highestAllowed(startingDifficulty(setup.difficulty, setup.grade), difficulties);
     const plan = setup.plan ?? null;
     const lives = setup.lives === undefined ? rules.lives : setup.lives;
     const adaptive = rules.adaptive && setup.difficulty === DIFFICULTY_AUTO && !setup.difficultyPlan && !plan;
-    return {
+    const state = {
       id: `g_${randomBytes(9).toString('hex')}`,
       userId: setup.userId,
       mode: setup.mode,
       packIds: [...setup.packIds],
       difficulty: setup.difficulty,
       baseDifficulty: base,
+      difficulties,
       level: base,
       maxLevel: maxDifficulty(setup.difficulty, setup.grade), // tope al subir sola: Experto solo en 5.º-6.º
       adaptive: adaptive ? createAdaptive() : null,
@@ -92,6 +100,8 @@ export function createSoloEngine(ctx) {
       dailyDay: setup.dailyDay ?? null,
       homework: setup.homework ?? null,
       frozen: setup.frozen ?? null,
+      pools: null,
+      teacherPacks: setup.teacherPacks ?? [],
       phase: PHASES.ready,
       index: 0,
       seq: 0,
@@ -112,14 +122,43 @@ export function createSoloEngine(ctx) {
       updatedAt: now,
       expiresAt: now + SOLO_RULES.inactivityMs,
     };
+    fitTotal(state);
+    return state;
   }
 
-  /** Pregunta interna de esta partida: la copia de los deberes, si la lleva, o la del catálogo. */
-  const questionOf = (state, id) => state.frozen?.[id] ?? questions.getQuestion(id);
+  /** Pregunta interna de esta partida: su propia copia, si la lleva (deberes, paquete que ha cambiado), o la del catálogo. */
+  const questionOf = (state, id) => state.frozen?.[id] ?? copyOf(state, id) ?? questions.getQuestion(id);
 
-  const pickOne = (state, difficulty) => questions.pickQuestions({
-    userId: state.userId, packIds: state.packIds, difficulty, count: 1, excludeIds: state.usedIds, fill: true, fillMax: state.maxLevel,
-  })[0] ?? null;
+  /** La pregunta tal como estaba cuando su paquete de profe cambió o se borró, si la partida ya había empezado. */
+  function copyOf(state, id) {
+    for (const pool of Object.values(state.pools ?? {})) {
+      const found = pool.find((q) => q.id === id);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  /** ¿Se juega solo con paquetes de profe? Pueden tener muy pocas preguntas: la partida se acaba antes que repetirlas. */
+  const onlyProviderPacks = (state) => state.packIds.every(questions.isProviderPack);
+
+  /**
+   * Tope de dificultad al completar. El de la partida evita colar Experto a los pequeños, pero los paquetes de profe no
+   * tienen Experto y se completan con todas sus preguntas.
+   */
+  const fillMaxOf = (state) => (onlyProviderPacks(state) ? undefined : state.maxLevel);
+
+  const pick = (state, difficulty, count, excludeIds) => questions.pickQuestions({
+    userId: state.userId, packIds: state.packIds, difficulty, count, excludeIds, fill: true, fillMax: fillMaxOf(state), fillOnly: state.difficulties ?? null,
+    running: true, pools: state.pools ?? null,
+  });
+  const pickOne = (state, difficulty) => pick(state, difficulty, 1, state.usedIds)[0] ?? null;
+
+  /** Si a los paquetes elegidos no les quedan tantas preguntas como pide el modo, la partida es más corta. */
+  function fitTotal(state) {
+    if (state.total === null || state.plan || !onlyProviderPacks(state)) return;
+    const served = state.index + (state.current ? 1 : 0);
+    state.total = served + pick(state, state.level, Math.max(0, state.total - served), state.usedIds).length;
+  }
 
   /** Siguiente pregunta interna según el plan o al azar (evitando las ya usadas), o null si no hay. */
   function nextQuestion(state) {
@@ -136,6 +175,7 @@ export function createSoloEngine(ctx) {
     const difficulty = state.difficultyPlan?.[state.index] ?? state.level;
     const fresh = pickOne(state, difficulty);
     if (fresh || !state.usedIds.length) return fresh;
+    if (onlyProviderPacks(state)) return null; // cada pregunta sale una sola vez
     // Se han agotado todas las preguntas de los planetas elegidos (partidas sin fin): vuelta a empezar.
     state.usedIds = [];
     return pickOne(state, difficulty);
@@ -215,13 +255,13 @@ export function createSoloEngine(ctx) {
 
   function advanceDifficulty(state, correct) {
     if (state.adaptive) {
-      const step = adaptiveStep(state.level, state.adaptive, correct, state.maxLevel);
+      const step = adaptiveStep(state.level, state.adaptive, correct, state.maxLevel, state.difficulties);
       state.level = step.level;
       state.adaptive = step.adaptive;
       return step.change;
     }
     if (state.mode === 'survival') {
-      const next = survivalDifficulty(state.baseDifficulty, state.correct, state.maxLevel);
+      const next = highestAllowed(survivalDifficulty(state.baseDifficulty, state.correct, state.maxLevel), state.difficulties);
       const change = Math.sign(next - state.level);
       state.level = next;
       return change;
@@ -307,6 +347,7 @@ export function createSoloEngine(ctx) {
     if (!q || q.id === cur.id) return false;
     if (state.plan) state.plan[state.index] = q.id;
     startQuestion(state, q, { powerup: cur.powerup });
+    fitTotal(state); // la saltada ya no vuelve a salir
     return true;
   }
 

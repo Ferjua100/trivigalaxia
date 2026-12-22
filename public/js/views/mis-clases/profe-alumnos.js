@@ -1,10 +1,11 @@
 // TriviGalaxia — MIS CLASES · PROFE · pestaña «Alumnos»: tabla (tarjetas en el móvil) con el «nombre en clase» editable en el
-// sitio, última vez, semana y deberes; ficha y quitar. Datos: S.members (GET /api/groups/:id).
+// sitio, última vez, semana y deberes; ficha y quitar. Datos: S.members (GET /api/groups/:id). Debajo, los últimos premios.
 
 import { h, mount, fx, plural } from '/js/core/dom.js';
 import { GROUPS } from '/shared/constants.js';
 import { Button, EmptyState, IconButton, Segmented, confirmDialog, glyph, toast } from '/js/ui/index.js';
 import { icon } from '/js/art/index.js';
+import { GiftHistory } from './profe-premios.js';
 import { Note, PctPill, StudentAvatar, actionFailed, lastSeen, nameOf } from './profe-comun.js';
 
 const collator = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
@@ -17,7 +18,8 @@ const SORTS = {
 };
 
 export function StudentsTab({ ctx, id, S, membersChanged }) {
-  const el = h('div.mcp-tab');
+  const el = h('div.mcp-tab'), gifts = GiftHistory(ctx, id);
+  gifts.load();
   let sort = 'name';
   const body = h('tbody', { role: 'rowgroup' });
   const cell = (className, label, ...content) => h('td', { class: className, role: 'cell', dataset: { label } }, content);
@@ -99,7 +101,7 @@ export function StudentsTab({ ctx, id, S, membersChanged }) {
 
   function refresh() {
     if (!S.members.length) {
-      mount(el, EmptyState({ kind: 'amigos', size: 170, title: 'Aún no ha entrado nadie', text: 'Enseña el código de arriba. En cuanto se una alguien, aparecerá aquí.' }));
+      mount(el, EmptyState({ kind: 'amigos', size: 170, title: 'Aún no ha entrado nadie', text: 'Enseña el código de arriba. En cuanto se una alguien, aparecerá aquí.' }), gifts.el);
       return;
     }
     const head = ['Alumno', 'Nombre en clase', 'Última vez', 'Esta semana', 'Deberes', ''].map((text) => h('th', { scope: 'col', role: 'columnheader' }, text || h('span.sr-only', 'Acciones')));
@@ -107,8 +109,9 @@ export function StudentsTab({ ctx, id, S, membersChanged }) {
       h('div.mcp-tools',
         Note('escudo', h('b', '«Nombre en clase»: '), 'solo lo ves tú. Pon el nombre de pila o el número de lista, sin apellidos.'),
         Segmented({ size: 'sm', label: 'Orden de los alumnos', value: sort, options: Object.entries(SORTS).map(([value, s]) => ({ value, label: s.label })), onChange: (v) => { sort = v; paintRows(); } })),
-      h('table.mcp-table', { role: 'table', aria: { label: 'Alumnos de la clase' } }, h('thead', { role: 'rowgroup' }, h('tr', { role: 'row' }, head)), body));
+      h('table.mcp-table', { role: 'table', aria: { label: 'Alumnos de la clase' } }, h('thead', { role: 'rowgroup' }, h('tr', { role: 'row' }, head)), body),
+      gifts.el);
     paintRows();
   }
-  return { el, refresh };
+  return { el, refresh, gifts };
 }

@@ -15,6 +15,7 @@ import {
   openModal, artIcon,
 } from '/js/ui/index.js';
 import { badgeEl, createMascot } from '/js/art/index.js';
+import { control } from '/js/core/control.js';
 import { iconoLogro, iconoCategoria, nivelLogro } from '/js/views/logros/iconos.js';
 
 const NIVELES = [
@@ -37,6 +38,10 @@ const DESTINO = {
   constancia: { label: 'Ver misiones', icon: 'misiones', to: '/misiones' },
   social: { label: 'Ver amigos', icon: 'amigos', to: '/amigos' },
 };
+
+// si el profe ha apagado la Campaña o el juego online, sus logros siguen contando pero el botón lleva a jugar a otra cosa
+const apagado = { campana: () => !control.modeOn('adventure'), online: () => !control.modeOn('quick') && !control.modeOn('private') };
+const destino = (id) => (apagado[id]?.() ? DESTINO.modos : DESTINO[id]);
 
 const haceCuanto = (iso) => {
   const t = Date.parse(iso);
@@ -260,7 +265,7 @@ export default async function logros(ctx) {
   /* Detalle                                                             */
   /* ------------------------------------------------------------------ */
   function abrir(a) {
-    const ir = DESTINO[a.category] ?? DESTINO.aciertos;
+    const ir = destino(a.category) ?? DESTINO.aciertos;
     const fila = (t) => {
       const esSiguiente = !t.achieved && t.tier === a.tier + 1;
       return h('li.logros-step', { class: { 'is-on': t.achieved, 'is-next': esSiguiente } },

@@ -95,6 +95,8 @@ export function gameView(state, now, inventory) {
     trial: state.trial,
     dailyDay: state.dailyDay,
     homework: homeworkView(state),
+    // Nombre y aspecto de los paquetes de profe de `packIds` (el alumno puede no tenerlos: deberes, clase, repaso).
+    teacherPacks: state.teacherPacks ?? [],
     canFinish: rules.earlyFinish,
     startedAt: toIso(state.createdAt),
     expiresInMs: Math.max(0, state.expiresAt - now),

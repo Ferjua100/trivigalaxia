@@ -8,6 +8,7 @@
 import { h, mount, fmtNumber, animate } from '/js/core/dom.js';
 import { Button, Segmented, EmptyState, DifficultyIcon, Chip, artIcon, ProgressBar, Price } from '/js/ui/index.js';
 import { icon, rocketEl, planetEl } from '/js/art/index.js';
+import { control } from '/js/core/control.js';
 import { DIFFICULTIES, DIFFICULTY_IDS, MAX_DIFFICULTY, SOLO_MODES, ADAPTIVE, autoMaxDifficulty, gradeToDifficulty, POWERUPS, POWERUP_LIMITS } from '/shared/constants.js';
 
 /** Palabra en singular o plural SIN el número delante (el `plural` de dom.js lo incluye). */
@@ -60,6 +61,12 @@ export const shortName = (name = '') => name.replace(/^Planeta\s+|^Planet\s+/i, 
 /** Planeta de una lista de `GET /api/packs` por id. */
 export const packById = (packs, id) => (packs ?? []).find((p) => p.id === id) ?? null;
 
+/** Paquetes de profe (`teacherPacks` de la API) con la misma forma que un planeta, para mezclarlos en listas y partidas. */
+export const asPacks = (teacherPacks) => (teacherPacks ?? []).map((p) => ({ ...p, id: p.packId ?? p.id, custom: true }));
+
+/** «planetas» o, si entre los elegidos hay algún paquete de profe, «temas» (un paquete no es un planeta). */
+export const topicWord = (ids) => ((ids ?? []).some((id) => String(id).startsWith('custom:')) ? pl(ids.length, 'tema', 'temas') : pl(ids?.length ?? 0, 'planeta', 'planetas'));
+
 /** Arte de un planeta aunque falten sus datos (respaldo: icono «planeta»). */
 export function planetArt(pack, opts = {}) {
   if (pack?.colors) return planetEl(pack, { size: null, animated: false, ...opts });
@@ -111,9 +118,9 @@ export function unlockInfo(pack, achievements = null) {
       return {
         type: u.type, icon: 'estrella', short: `${fmtNumber(u.value)} estrellas`,
         long: `Se abre solo al reunir ${fmtNumber(u.value)} estrellas en la Campaña.`,
-        hint: `Llevas ${fmtNumber(cur)}. ¡Consigue más estrellas en tus planetas!`,
+        hint: control.modeOn('adventure') ? `Llevas ${fmtNumber(cur)}. ¡Consigue más estrellas en tus planetas!` : `Llevas ${fmtNumber(cur)}. La Campaña está descansando: podrás seguir cuando tu profe la encienda.`,
         progress: { current: cur, target: tgt, label: `${fmtNumber(cur)} / ${fmtNumber(tgt)}` }, price: null,
-        action: { label: 'Ir a la Campaña', href: '#/aventura', icon: 'aventura' }, color: 'accent',
+        action: control.modeOn('adventure') ? { label: 'Ir a la Campaña', href: '#/aventura', icon: 'aventura' } : null, color: 'accent',
       };
     case 'streak':
       return {
@@ -155,8 +162,8 @@ export const normDifficulty = (v) => {
   return DIFFICULTY_IDS.includes(n) ? n : 'auto';
 };
 
-// Segundos por pregunta: el menor y el mayor de todas las dificultades (la Automática puede pasar por todas).
-const SECONDS = DIFFICULTY_IDS.map((id) => DIFFICULTIES[id].seconds);
+// La más alta a la que puede llegar la Automática: ni pasa de su tope por curso ni usa las que ha apagado el profe.
+const autoTop = (grade) => control.effective(autoMaxDifficulty(grade));
 
 /**
  * Explicación de una dificultad: { title, grades, text, time, mult }.
@@ -164,15 +171,19 @@ const SECONDS = DIFFICULTY_IDS.map((id) => DIFFICULTIES[id].seconds);
  */
 export function difficultyInfo(value, { grade = 3, mode = 'classic' } = {}) {
   const v = normDifficulty(value);
-  const d = DIFFICULTIES[v === 'auto' ? gradeToDifficulty(grade) : v];
+  const d = DIFFICULTIES[v === 'auto' ? control.effective(gradeToDifficulty(grade)) : v];
   const perQuestion = mode !== 'timeattack';
   if (v === 'auto') {
+    // segundos por pregunta: el menor y el mayor de todas las que puede poner
+    const seconds = control.difficulties().map((id) => DIFFICULTIES[id].seconds);
+    const min = Math.min(...seconds), max = Math.max(...seconds);
+    const still = control.difficulties().length === 1;       // solo queda Fácil: no hay a qué subir ni bajar
     return {
       title: 'Automática', grades: 'Se adapta a ti',
-      text: mode === 'survival'
+      text: still ? `Las preguntas serán de nivel ${d.name.toLowerCase()}.` : mode === 'survival'
         ? `Empieza en tu nivel (${d.name.toLowerCase()}) y va subiendo cada 5 aciertos.`
-        : `Empieza en tu nivel (${d.name.toLowerCase()}) y se adapta: sube tras ${ADAPTIVE.upAfterCorrect} aciertos seguidos${autoMaxDifficulty(grade) === MAX_DIFFICULTY ? ' (¡hasta Experto!)' : ''} y baja tras ${ADAPTIVE.downAfterWrong} fallos.`,
-      time: perQuestion ? `De ${Math.min(...SECONDS)} a ${Math.max(...SECONDS)} segundos por pregunta` : `${SOLO_MODES.timeattack.seconds} segundos en total`,
+        : `Empieza en tu nivel (${d.name.toLowerCase()}) y se adapta: sube tras ${ADAPTIVE.upAfterCorrect} aciertos seguidos${autoTop(grade) === MAX_DIFFICULTY ? ' (¡hasta Experto!)' : ''} y baja tras ${ADAPTIVE.downAfterWrong} fallos.`,
+      time: perQuestion ? `${min === max ? min : `De ${min} a ${max}`} segundos por pregunta` : `${SOLO_MODES.timeattack.seconds} segundos en total`,
       mult: null,
     };
   }
@@ -184,7 +195,7 @@ export function difficultyInfo(value, { grade = 3, mode = 'classic' } = {}) {
   };
 }
 
-/** Opciones para un `Segmented` de dificultad. `compact` quita la línea de cursos. */
+/** Opciones para un `Segmented` de dificultad: solo las encendidas. `compact` quita la línea de cursos. */
 export function difficultyOptions({ compact = false } = {}) {
   return [
     { value: 1, label: 'Fácil', icon: DifficultyIcon(1), sub: compact ? undefined : '1.º-2.º' },
@@ -193,16 +204,17 @@ export function difficultyOptions({ compact = false } = {}) {
     { value: 4, label: 'Experto', icon: DifficultyIcon(4), sub: compact ? undefined : 'Reto' },
     // «Auto» (no «Automática»): con Experto son cinco opciones y en el panel lateral de «preparar» no cabe la palabra larga.
     { value: 'auto', label: 'Auto', icon: DifficultyIcon('auto'), sub: compact ? undefined : 'Se adapta' },
-  ];
+  ].filter((option) => control.difficultyOn(option.value));
 }
 
 /**
  * Selector de dificultad con su explicación debajo (frase + segundos por pregunta + premios).
+ * Una dificultad guardada que el profe ha apagado baja a la encendida que toque, como hace el servidor.
  * o: { value, grade, mode, onChange(v), compact, label }
  * Propiedad `value`; método `setValue(v)`.
  */
 export function DifficultyPicker(o = {}) {
-  let value = normDifficulty(o.value);
+  let value = control.effective(normDifficulty(o.value));
   const seg = Segmented({
     label: o.label ?? 'Dificultad', value, fill: true, size: o.compact ? 'md' : 'lg', class: 'jgc-diff__seg',
     options: difficultyOptions({ compact: o.compact }),
@@ -221,7 +233,7 @@ export function DifficultyPicker(o = {}) {
   }
   paint(false);
   const el = h('div', { class: ['jgc-diff', { 'jgc-diff--compact': o.compact }, o.class] }, seg, info);
-  el.setValue = (v) => { value = normDifficulty(v); seg.setValue(value); paint(false); return el; };
+  el.setValue = (v) => { value = control.effective(normDifficulty(v)); seg.setValue(value); paint(false); return el; };
   Object.defineProperty(el, 'value', { get: () => value });
   return el;
 }

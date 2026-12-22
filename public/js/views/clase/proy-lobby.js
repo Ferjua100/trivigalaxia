@@ -148,7 +148,7 @@ export function LobbyScreen(env) {
     try {
       const online = await ctx.api.get('/online', { signal: ctx.signal });
       if (!m.isOpen) return;
-      const all = [...(online.packs ?? []), ...(online.customPacks ?? [])];
+      const all = [...(online.classPacks?.length ? online.classPacks : online.packs ?? []), ...(online.customPacks ?? [])];
       mount(packsBox, all.map((p) => {
         const b = h('button.clase-pack.clase-pack--mini', { type: 'button', aria: { pressed: String(selected.has(p.id)) }, title: p.name,
           'on:click': () => { if (selected.has(p.id)) selected.delete(p.id); else selected.add(p.id); b.setAttribute('aria-pressed', String(selected.has(p.id))); sfx.play(selected.has(p.id) ? 'toggleOn' : 'toggleOff'); } },

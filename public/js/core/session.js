@@ -12,7 +12,8 @@
 // store.me    → el jugador tal cual lo da el servidor (docs/API.md, GET /api/me → user): { id, username, grade, coins, gems, xp,
 //               level, xpInLevel, xpToNext, trophies, bestTrophies, league, equipped: { avatar, frame, theme, title }, streak, stars,
 //               ownedPacks, powerups, settings, flags, permissions, isAdmin, isTeacher } o null (invitado).
-// store.meta  → lo demás que devuelve GET /api/me: { notices: { chests, ... }, newDay, day, week, nextDayInMs, serverTime }
+// store.meta  → lo demás que devuelve GET /api/me: { notices: { chests, ... }, newDay, day, week, nextDayInMs, serverTime,
+//               control: { packsOff, modesOff, difficultiesOff } } (lo apagado por el profe; se lee con core/control.js)
 //
 // SIN SERVIDOR (desarrollo con tools/dev-static.mjs): session.devMock(true) guarda un jugador de mentira
 // en localStorage que se usa SOLO si no hay servidor de verdad (/api/me falla por red, `no_server` o lo sirve dev-static). session.devMock(false) lo quita.

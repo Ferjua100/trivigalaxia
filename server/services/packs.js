@@ -230,17 +230,17 @@ export default function createPacksService(ctx) {
 
   /**
    * Concede los planetas de desbloqueo automático (level/stars/streak/achievement) cuyo requisito
-   * ya se cumple. Idempotente. Emite 'pack_owned' por cada uno (vía rewards.grant).
+   * ya se cumple. Los apagados por el profe esperan a que se enciendan. Idempotente. Emite 'pack_owned' por cada uno (vía rewards.grant).
    * @returns {import('./rewards.js').Rewards} rewards con `packs` = ids recién concedidos (+ lo de los oyentes)
    */
   function checkAutoUnlocks(userId) {
-    const { users, rewards } = ctx.services;
+    const { users, rewards, control } = ctx.services;
     return ctx.tx(() => {
       const user = users.getById(userId);
       if (!user) return emptyRewards();
       const context = unlockContext(user);
       let out = emptyRewards();
-      for (const pack of loaded.packs) {
+      for (const pack of control.activePacks()) {
         if (!AUTO_UNLOCK_TYPES.includes(pack.unlock.type) || context.owned.has(pack.id)) continue;
         if (!unlockProgress(user, pack, context).done) continue;
         out = mergeRewards(out, rewards.grant(userId, { packs: [pack.id] }, { reason: pack.unlock.type }));
@@ -258,7 +258,8 @@ export default function createPacksService(ctx) {
   }
 
   /**
-   * Lista de planetas con el estado del usuario (lo que devuelve GET /api/packs).
+   * Todos los planetas con el estado del usuario. `off`: apagado por el profe; qué se enseña de los apagados lo
+   * decide quien llama (control.isPackVisible), porque los totales de la colección cuentan siempre todos.
    * @param {object} user User interno
    */
   function listForUser(user) {
@@ -270,6 +271,7 @@ export default function createPacksService(ctx) {
       return {
         ...toPublic(pack),
         owned: context.owned.has(pack.id),
+        off: !ctx.services.control.isPackOn(pack.id),
         unlockProgress: unlockProgress(user, pack, context),
         adventure: {
           stars: progress.stars,

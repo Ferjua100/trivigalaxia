@@ -6,6 +6,7 @@
 // Podio y clasificación (results.ranking), tu puesto y tus números, trofeos y liga (batalla rápida), premios con
 // showRewards (una sola vez; lo dice el servidor en you.outcome), repaso de preguntas y los botones de cada modo.
 
+import { control, onControl } from '/js/core/control.js';
 import { h, mount, fx, countUp, fmtNumber, fmtOrdinal, fmtSigned, reducedMotion } from '/js/core/dom.js';
 import {
   Button, Panel, Leaderboard, Podium, StatTile, ProgressBar, LeagueBadge, RewardChips, rewardsEmpty, alertDialog, toast, glyph, closeAllModals,
@@ -169,9 +170,10 @@ export function FinalScreen(env) {
     const exit = (label = 'Salir') => Button({ label, icon: 'salir', variant: 'secondary', size: 'lg', dataset: { act: 'salir' }, onClick: () => env.go(env.guest ? '/unirse' : '/online') });
     status.textContent = '';
     if (mode === 'quick') {
-      mount(actions, exit(), Button({ label: 'Otra batalla', icon: 'jugar', size: 'lg', shine: true, sound: 'clickBig', dataset: { act: 'otra' }, onClick: unlessBreak(() => env.go('/online/cola')) }));
+      mount(actions, exit(), !control.modeOn('quick') ? null : Button({ label: 'Otra batalla', icon: 'jugar', size: 'lg', shine: true, sound: 'clickBig', dataset: { act: 'otra' }, onClick: unlessBreak(() => env.go('/online/cola')) }));
     } else if (mode === 'private') {
       if (closed) { mount(actions, exit('Volver')); status.textContent = 'La sala se ha cerrado.'; return; }
+      if (!control.modeOn('private')) { mount(actions, exit()); status.textContent = 'Las salas privadas están descansando: hoy no hay revancha.'; return; }
       if (y.isHost) {
         again = Button({ label: 'Revancha', icon: 'recargar', size: 'lg', shine: true, sound: 'clickBig', dataset: { act: 'revancha' },
           onClick: unlessBreak(async () => { try { await rc.playAgain(); } catch (e) { toast.error(e.message, { id: 'sala-error' }); } }) });
@@ -189,6 +191,7 @@ export function FinalScreen(env) {
     tray.hidden = closed || !r.config.emotes;
   }
   paintActions(snap);
+  onControl(ctx, () => { if (!destroyed) paintActions(snap); });
 
   const grid = h('div.sala-final__grid', rankPanel, side);
   const el = h('section.view--full.sala.sala-final', { dataset: { place: place ?? '' } }, head, grid, review, foot);

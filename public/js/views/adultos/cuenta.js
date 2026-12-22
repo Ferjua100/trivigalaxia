@@ -18,7 +18,7 @@ import { AdultPasswordField, ADULT_PASSWORD_MIN, ADULT_PASSWORD_MAX, attemptsTex
 
 const TABLE_NAMES = {
   owned_items: 'objetos de la colección', owned_packs: 'planetas', powerups: 'comodines', sessions: 'sesiones abiertas', wallet_log: 'movimientos de monedas',
-  custom_packs: 'paquetes propios', custom_questions: 'preguntas propias', friends: 'amistades', friend_requests: 'solicitudes de amistad',
+  custom_packs: 'paquetes creados', custom_questions: 'preguntas creadas', owned_custom_packs: 'paquetes de los profes', teacher_gifts: 'premios de monedas de su profe', friends: 'amistades', friend_requests: 'solicitudes de amistad',
   answer_stats: 'estadísticas de respuestas', game_results: 'partidas', achievements: 'logros', missions: 'misiones', adventure_progress: 'niveles de Campaña',
 };
 

@@ -8,6 +8,7 @@
 //   exportPack(ctx, pack, 'json'|'csv') descarga real del archivo exportado
 //   downloadFile(nombre, texto, mime)  · readTextFile(file) · fileSlug(nombre)
 //   ScaledGame(...nodos)               miniatura fiel de la pantalla de partida (tarjeta + respuestas reales)
+//   countMyPacks(ctx)                  cuántos paquetes tiene esta cuenta (para el alumno que hizo alguno antes de ser cosa de profes)
 //   fieldLabel('o[2]') → 'respuesta 3' · errorText(ctx, e) · isAbort(e)
 
 import { h, uid, animate } from '/js/core/dom.js';
@@ -101,6 +102,18 @@ export function fieldLabel(field) {
   if (m) return `respuesta ${Number(m[1]) + 1}`;
   return FIELD_NAMES[field] ?? field;
 }
+
+let known = null;         // { id, promise }: se pregunta una vez por cuenta y visita
+/** Cuántos paquetes propios tiene la cuenta. Nunca falla (0 si no se sabe). */
+export function countMyPacks(ctx) {
+  const id = ctx.session.me?.id;
+  if (known?.id !== id) {
+    const promise = ctx.api.get('/custom-packs').then((r) => r.packs.length, () => { known = null; return 0; });
+    known = { id, promise };
+  }
+  return known.promise;
+}
+export const forgetMyPacks = () => { known = null; };
 
 export const isAbort = (e) => e?.name === 'AbortError';
 /** Mensaje para enseñar: el del servidor (siempre apto) o uno amable si no hubo respuesta. */

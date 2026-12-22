@@ -1,6 +1,6 @@
 // Seguimiento de «Mis clases» (docs/CLASES.md): qué temas lleva mejor y peor la clase y cada alumno.
 // Sale de answer_stats (todo lo que juega el alumno, en cualquier modo) y SOLO desde el día en que entró en el grupo.
-// Los paquetes propios no están ahí: se ven en los informes de deberes.
+// Los paquetes de profe salen como un tema más, con su nombre. Al borrar uno, sus estadísticas se van con él.
 import { DIFFICULTY_IDS, GROUPS } from '../../shared/constants.js';
 import { addDays, gameDay, isoWeek, weekStart } from '../lib/dates.js';
 import { tablesToCsv } from './classReports.js';
@@ -43,9 +43,11 @@ export default function createGroupProgressService(ctx) {
       byPack.set(row.packId, topic);
     }
     const topics = [...byPack].map(([packId, topic]) => {
-      const pack = ctx.services.packs.get(packId); // null si el planeta se ha retirado del juego
+      const pack = ctx.services.packs.get(packId); // null si es un paquete de profe o si el planeta se ha retirado del juego
+      const look = pack ? null : ctx.services.customPacks?.lookOf(packId);
       return {
-        packId, name: pack?.name ?? packId, subject: pack?.subject ?? '',
+        packId, name: pack?.name ?? look?.name ?? packId, subject: pack?.subject ?? '', custom: Boolean(look),
+        ...(look && { emoji: look.emoji, colors: look.colors, style: look.style }),
         ...line(topic.answers, topic.correct), students: topic.users.size, enough: topic.answers >= GROUPS.minAnswersForTopic,
       };
     });
@@ -94,7 +96,7 @@ export default function createGroupProgressService(ctx) {
     ];
     const byTopic = [
       ['Tema', 'Asignatura', '% de acierto', 'Aciertos', 'Respuestas', 'Alumnos'],
-      ...topics.map((t) => [t.name, t.subject, t.accuracy, t.correct, t.answers, t.students]),
+      ...topics.map((t) => [t.name, t.custom ? 'Paquete del profe' : t.subject, t.accuracy, t.correct, t.answers, t.students]),
     ];
     return { filename: `seguimiento-clase-${groupId}${days === 'all' ? '' : `-${days}-dias`}.csv`, body: tablesToCsv([byStudent, byTopic]) };
   }
@@ -113,14 +115,19 @@ export default function createGroupProgressService(ctx) {
     return weeks.map((week) => ({ week: isoWeek(week.from), from: week.from, ...line(week.answers, week.correct) }));
   }
 
-  /** Preguntas que más falla (planetas oficiales) y aún tiene por repasar, con un fallo posterior a su entrada. */
-  function hardestOf(groupId, userId) {
-    const { packs, questions } = ctx.services;
+  /**
+   * Preguntas que más falla y aún tiene por repasar, con un fallo posterior a su entrada. De los paquetes de profe, solo
+   * los de quien lo mira: las preguntas y respuestas de los paquetes de otro profe no se enseñan aquí.
+   */
+  function hardestOf(teacherId, groupId, userId) {
+    const { packs, questions, customPacks } = ctx.services;
     const out = [];
-    for (const row of sql.hardest.iterate({ groupId, userId })) {
+    for (const row of sql.hardest.all({ groupId, userId })) {
       const q = questions.getQuestion(row.id);
       if (!q) continue; // pregunta retirada
-      out.push({ id: q.id, packId: q.packId, packName: packs.get(q.packId)?.name ?? '', q: q.q, answer: answerText(q, q.a), wrongCount: row.wrongCount });
+      const look = questions.isProviderPack(q.packId) ? customPacks.lookOf(q.packId) : null;
+      if (look && look.authorId !== teacherId) continue;
+      out.push({ id: q.id, packId: q.packId, packName: packs.get(q.packId)?.name ?? look?.name ?? '', q: q.q, answer: answerText(q, q.a), wrongCount: row.wrongCount });
       if (out.length === HARDEST_SHOWN) break;
     }
     return out;
@@ -142,7 +149,7 @@ export default function createGroupProgressService(ctx) {
       }),
       weeks: weeksOf(groupId, userId),
       homework: homework.ofMember(groupId, userId),
-      hardest: hardestOf(groupId, userId),
+      hardest: hardestOf(teacherId, groupId, userId),
     };
   }
 

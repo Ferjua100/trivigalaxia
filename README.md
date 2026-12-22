@@ -16,8 +16,8 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
   Media (3.º-4.º), Difícil (5.º-6.º) y **Experto** (para retarse, más allá de 6.º), además de la
   dificultad Automática, que se adapta al jugador (y en 5.º y 6.º puede llegar hasta Experto). Todas con una
   explicación que se enseña al contestar: fallar también enseña.
-- **Paquetes propios**: familias y profes pueden escribir sus preguntas (o importarlas de una hoja
-  de cálculo) y jugarlas en salas privadas y en clase.
+- **Paquetes de profe**: los profes escriben sus preguntas (o las importan de una hoja de cálculo),
+  las usan en clase y en deberes, y pueden ponerlas en la tienda para que los alumnos las consigan con monedas.
 - **Seguro para menores**: sin correo electrónico ni datos personales, sin chat libre, sin
   publicidad, sin dinero real y sin enlaces externos. Con zona de adultos protegida por una
   contraseña de adultos (una para toda la instalación, que pone y cambia quien la gestiona) para
@@ -283,8 +283,8 @@ Los detalles están en [docs/DEPLOY.md](docs/DEPLOY.md#9-mantenimiento).
 Un planeta son dos cosas: un **archivo de preguntas** y una **entrada en el manifiesto**. No hay que
 tocar código.
 
-> Si solo quieres preguntas para tu clase o tu familia, no hace falta nada de esto: dentro del juego,
-> en «Mis paquetes», se pueden crear paquetes propios e importarlos desde un CSV.
+> Si solo quieres preguntas para tu clase, no hace falta nada de esto: dentro del juego, con una cuenta
+> de profe, en «Mis paquetes» se crean paquetes y se importan desde un CSV.
 
 ### 1. El archivo de preguntas: `content/packs/<id>.json`
 

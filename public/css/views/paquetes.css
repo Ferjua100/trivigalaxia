@@ -41,6 +41,38 @@
 .pq-card__tools { display: flex; gap: .3rem; }
 .pq-card__tools .btn { --btn-h: max(2.8rem, 44px); min-width: max(2.8rem, 44px); }
 
+/* ---------- «En la tienda» (paquetes/tienda.js) ---------- */
+.pq-store { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .2rem .6rem; padding: .55rem .7rem; border-radius: var(--r-md); background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); }
+.pq-store.is-on { background: rgba(47, 203, 122, .14); box-shadow: inset 0 0 0 1.5px rgba(111, 233, 166, .5); }
+.pq-store__icon { width: 2rem; height: 2rem; }
+.pq-store__icon > svg { display: block; width: 100%; height: 100%; }
+.pq-store.is-off .pq-store__icon { filter: saturate(.4); opacity: .8; }
+.pq-store__text { min-width: 0; display: flex; flex-direction: column; gap: .05rem; }
+.pq-store__text b { font: 600 var(--fs-md)/1.15 var(--font-display); }
+.pq-store__text > span { font: 700 var(--fs-xs)/1.3 var(--font-body); color: var(--text-dim); text-wrap: pretty; }
+.pq-store .switch { min-width: 44px; min-height: 44px; justify-content: center; }
+.pq-store__price { grid-column: 1 / -1; justify-self: start; --btn-h: max(2.5rem, 44px); }
+.high-contrast .pq-store { background: #000; box-shadow: inset 0 0 0 2px #fff; }
+.pq-price { display: flex; flex-direction: column; gap: .8rem; }
+.pq-price p { margin: 0; }
+.pq-price__ref { display: flex; align-items: flex-start; gap: .4rem; font: 700 var(--fs-xs)/1.4 var(--font-body); color: var(--text-dim); }
+.pq-price__ref > svg { flex: none; }
+.pq-price__seen { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .6rem; padding: .6rem .8rem; border-radius: var(--r-md); background: var(--surface-sunk); font: 700 var(--fs-sm)/1.3 var(--font-body); color: var(--text-dim); }
+.pq-price__seen > b { color: var(--text); font: 600 var(--fs-md)/1.2 var(--font-display); overflow-wrap: anywhere; }
+.pq-price__free { color: var(--ok-hi); font: 600 var(--fs-md)/1 var(--font-display); }
+.pq-del__owners { display: flex; align-items: flex-start; gap: .5rem; text-align: left; padding: .6rem .75rem; border-radius: var(--r-md); background: rgba(255, 176, 32, .14); box-shadow: inset 0 0 0 1.5px rgba(255, 208, 113, .5); }
+.pq-del__owners > svg { flex: none; }
+/* alumno con paquetes de antes: solo lectura */
+.pq-old__note { display: flex; align-items: center; gap: .6rem; margin: 0; padding: .7rem .9rem; border-radius: var(--r-lg); background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line-strong); font: 700 var(--fs-sm)/1.4 var(--font-body); }
+.pq-old__note > svg { flex: none; }
+.pq-old__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-3); }
+.pq-read { margin: 0; padding-left: 1.6rem; display: flex; flex-direction: column; gap: .8rem; }
+.pq-read p { margin: 0; }
+.pq-read__q { font: 700 var(--fs-md)/1.35 var(--font-body); overflow-wrap: anywhere; }
+.pq-read__a { display: flex; align-items: center; gap: .35rem; font: 800 var(--fs-sm)/1.35 var(--font-body); color: var(--ok-hi); }
+.pq-read__a > svg { flex: none; }
+.pq-read__rest { font: 600 var(--fs-xs)/1.35 var(--font-body); color: var(--text-dim); overflow-wrap: anywhere; }
+
 /* ---------- estado y dificultades (comunes) ---------- */
 .pq-status { display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .75rem .3rem .5rem; border-radius: 999px; font: 800 var(--fs-sm)/1.2 var(--font-body); }
 .pq-status > svg { flex: none; width: 1.15em; height: 1.15em; }
@@ -313,7 +345,3 @@
 @media (prefers-reduced-motion: reduce) { .pq-card, .pq-card__art, .pq-idea, .pq-look__swatch, .pq-look__style { transition: none; } }
 .reduce-motion .pq-card, .reduce-motion .pq-card__art, .reduce-motion .pq-idea, .reduce-motion .pq-look__swatch, .reduce-motion .pq-look__style { transition: none; }
 .reduce-motion .pq-card:hover, .reduce-motion .pq-card:focus-within { transform: none; }
-
-/* Modo clase en una cuenta que no es de profe: apagado, sin candado */
-.modecard.pq-where__profe-off { --mc: #4B5584; --mc-hi: #6A73A4; --mc-lo: #333A66; --mc-ink: #fff; --mc-ts: rgba(3, 5, 25, .3); }
-.modecard.pq-where__profe-off .modecard__art { filter: grayscale(.85) brightness(.85); opacity: .75; }

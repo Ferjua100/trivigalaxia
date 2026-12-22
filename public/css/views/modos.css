@@ -65,11 +65,22 @@
   .modos-card:not(.modecard--lg) .modecard__art { width: 6.6rem; height: 6.6rem; }
 }
 
-/* --- escritorio: 4 columnas; Lumi ocupa la última casilla --- */
+/* con modos apagados por el profe: la última tarjeta impar ocupa las dos columnas */
+@media (max-width: 63.99rem) { .modos-card.is-wide { grid-column: 1 / -1; } }
+.modos__resting:empty, .modos__old[hidden] { display: none; }
+.modos__old { margin: 0; text-align: center; }
+
+/* --- escritorio: 4 columnas; Lumi ocupa la última casilla (o las que queden) --- */
 @media (min-width: 64rem) {
   .modos__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2.4rem var(--sp-4); padding-top: 1rem; }
   .modos-lumi { grid-column: auto; order: 9; margin: 0; align-self: center; }
   .modos-lumi__bubble .bubble { font-size: var(--fs-sm); }
+  .modos__grid[data-n='6'] .modos-lumi { grid-column: span 2; }
+  .modos__grid[data-n='5'] .modos-lumi { grid-column: span 3; }
+  .modos__grid[data-n='4'] .modos-lumi { grid-column: 1 / -1; }
+  .modos__grid[data-n='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.1fr); }
+  .modos__grid[data-n='2'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .modos__grid[data-n='1'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: 100rem) and (min-height: 56rem) {
   .modos { gap: var(--sp-5); padding-top: var(--sp-6); }

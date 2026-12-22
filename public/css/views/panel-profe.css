@@ -1,0 +1,76 @@
+/* TriviGalaxia — PANEL DEL PROFE (#/panel). Solo composición propia (prefijo .pnl-); paneles, botones e interruptor son del sistema. */
+.pnl { gap: var(--sp-4); }
+.pnl ul { list-style: none; margin: 0; padding: 0; }
+
+/* accesos */
+.pnl-links { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3); }
+.pnl-link { display: flex; align-items: center; gap: .6rem; min-width: 0; min-height: 3.2rem; padding: .35rem .9rem .4rem .7rem; border-radius: var(--r-lg); background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line), var(--sh-1); color: var(--text); text-decoration: none; font: 600 var(--fs-md)/1.15 var(--font-display); transition: transform var(--t-med) var(--e-spring), background var(--t-fast); }
+.pnl-link:hover { transform: translateY(-2px); background: var(--surface-2); }
+.pnl-link:active { transform: translateY(1px); }
+.pnl-link__icon { flex: none; width: 2rem; height: 2rem; filter: drop-shadow(0 2px 0 rgba(3, 5, 25, .35)); }
+.pnl-link__icon > svg { display: block; width: 100%; height: 100%; }
+@media (max-width: 47.99rem) { .pnl-links { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); } }
+
+/* barra de estado: se queda a la vista al bajar, para ver que el cambio se ha guardado */
+.pnl-bar { position: sticky; top: calc(var(--safe-t) + var(--topbar-h) + .4rem); z-index: var(--z-sticky); display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: 3.2rem; padding: .45rem 1rem .5rem; border-radius: var(--r-lg); background: var(--surface-solid); box-shadow: inset 0 0 0 1.5px var(--line-strong), var(--sh-2); }
+.pnl-bar__text { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .9rem; min-width: 0; }
+.pnl-bar__what { font: 600 var(--fs-md)/1.25 var(--font-display); }
+.pnl-bar__last { color: var(--text-dim); font: 700 var(--fs-sm)/1.3 var(--font-body); }
+.pnl-status { flex: none; display: inline-flex; align-items: center; justify-content: flex-end; gap: .35rem; min-width: 6.2rem; min-height: 1.9rem; font: 700 var(--fs-sm)/1 var(--font-body); color: var(--text-dim); }
+.pnl-status > svg { width: 1em; height: 1em; }
+.pnl-status[data-state='saved'] { color: var(--ok-hi); }
+.pnl-status[data-state='error'] { color: var(--bad-hi); }
+
+/* rejilla general */
+.pnl__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); align-items: start; }
+.pnl__side { display: grid; gap: var(--sp-4); min-width: 0; }
+@media (min-width: 68.75rem) {
+  .pnl__grid { grid-template-columns: minmax(0, 1.72fr) minmax(19rem, 1fr); }
+  .pnl-store { grid-column: 1 / -1; }
+}
+@media (min-width: 44rem) and (max-width: 68.74rem) { .pnl__side { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+.pnl-note { display: flex; align-items: flex-start; gap: .5rem; color: var(--text-dim); font: 700 var(--fs-sm)/1.4 var(--font-body); }
+.pnl-note > svg { flex: none; margin-top: .05em; }
+.pnl-note b { color: var(--text); }
+.pnl-none { padding: 1rem; text-align: center; color: var(--text-dim); font: 700 var(--fs-md)/1.4 var(--font-body); }
+
+.pnl-search { max-width: 24rem; }
+.pnl-search .field__status, .pnl-search .field__hint { display: none; }
+
+/* fila con interruptor: dibujo · texto · interruptor */
+.pnl-packs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.2rem), 1fr)); gap: .55rem; }
+.pnl-packs--shop { grid-template-columns: repeat(auto-fill, minmax(min(100%, 23rem), 1fr)); }
+.pnl-rows { display: grid; gap: .5rem; }
+.pnl-packs > li, .pnl-rows > li { display: grid; min-width: 0; }
+.pnl-switch { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .65rem; width: 100%; min-height: 4rem; padding: .4rem .8rem .4rem .5rem; border-radius: var(--r-lg); background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); color: var(--text); text-align: left; transition: background var(--t-fast), box-shadow var(--t-fast); }
+.pnl-switch:not(.pnl-switch--fixed):hover { background: var(--surface-2); }
+.pnl-switch:focus-visible { outline-offset: 2px; }
+.pnl-planets .panel__head { min-height: 3rem; }        /* que nada salte al aparecer «Encender todos» */
+.pnl-switch .switch__track { order: 3; }
+.pnl-switch__art { display: grid; place-items: center; width: 2.7rem; height: 2.7rem; transition: filter var(--t-med), opacity var(--t-med); }
+.pnl-switch__art > svg { width: 100%; height: 100%; }
+.pnl-rows .pnl-switch__art { width: 2.1rem; height: 2.1rem; margin-inline: .25rem .1rem; }
+.pnl-switch .switch__text { gap: .1rem; }
+.pnl-switch .switch__label { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .45rem; line-height: 1.15; overflow-wrap: anywhere; }
+.pnl-switch .switch__sub { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .35rem; font-size: var(--fs-xs); }
+.pnl-switch .switch__sub b { color: var(--warn-hi); }
+.pnl-tag { padding: .08rem .45rem .1rem; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink); font: 700 var(--fs-2xs)/1.3 var(--font-display); }
+.pnl-switch.is-off { background: transparent; box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+.pnl-switch.is-off .pnl-switch__art { filter: grayscale(1); opacity: .55; }
+.pnl-switch.is-off .switch__label { color: var(--text-dim); }
+.pnl-switch--fixed { cursor: default; }
+.pnl-fixed { display: inline-flex; align-items: center; gap: .3rem; color: var(--text-dim); font: 700 var(--fs-sm)/1.2 var(--font-body); }
+
+/* sin paquetes en la tienda */
+.pnl-empty { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-4); }
+.pnl-empty > div { flex: 1 1 18rem; min-width: 0; }
+.pnl-empty__art { flex: none; width: 3.2rem; height: 3.2rem; }
+.pnl-empty__art > svg { width: 100%; height: 100%; }
+.pnl-empty b { font: 600 var(--fs-md)/1.2 var(--font-display); }
+.pnl-empty p { margin-top: .15rem; color: var(--text-dim); font: 700 var(--fs-sm)/1.4 var(--font-body); }
+
+.pnl-gate__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-3); }
+
+/* Ayudas de lectura: la letra para dislexia y la grande ocupan más; las tarjetas se ensanchan para no partir palabras. */
+.dyslexia .pnl-packs { grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
+:is(.large-text, .dyslexia) .pnl-planets .panel__head { flex-wrap: wrap; }

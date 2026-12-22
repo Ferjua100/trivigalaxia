@@ -18,6 +18,7 @@ import {
   ScreenHeader, Panel, Button, IconButton, LinkButton, Chip, Badge, EmptyState, SkeletonRows, TextField, toast, confirmDialog,
 } from '/js/ui/index.js';
 import { icon, createMascot } from '/js/art/index.js';
+import { control, onControl } from '/js/core/control.js';
 import { ACCOUNT } from '/shared/constants.js';
 import { leagueName, playerAvatar, failState, friendActions } from '/js/views/perfil/social.js';
 
@@ -126,11 +127,12 @@ export default async function view(ctx) {
           presenceChip(f)),
         h('span.amigos-card__go', { aria: { hidden: 'true' } }, icon('flecha-derecha', { size: null }))),
       h('div.amigos-card__actions',
-        Button({ label: 'Retar', icon: 'rayo', size: 'sm', variant: on ? 'primary' : 'secondary', ariaLabel: `Retar a ${f.username}`, dataset: { act: 'retar' }, onClick: () => ctx.navigate('/online', { query: { retar: f.username } }) }),
+        !control.modeOn('private') ? null : Button({ label: 'Retar', icon: 'rayo', size: 'sm', variant: on ? 'primary' : 'secondary', ariaLabel: `Retar a ${f.username}`, dataset: { act: 'retar' }, onClick: () => ctx.navigate('/online', { query: { retar: f.username } }) }),
         Button({ label: 'Perfil', icon: 'perfil', size: 'sm', variant: 'ghost', ariaLabel: `Ver el perfil de ${f.username}`, dataset: { act: 'perfil' }, onClick: () => ctx.navigate(`/perfil/${encodeURIComponent(f.username)}`) }),
         IconButton({ icon: 'borrar', label: `Eliminar a ${f.username} de tus amigos`, size: 'sm', dataset: { act: 'eliminar' }, onClick: () => removeFriend(f) })));
   }
 
+  onControl(ctx, () => { if (data?.friends?.length && listBox.isConnected) paintFriends(false); });
   function paintFriends(animate) {
     const friends = [...(data.friends ?? [])].sort((a, b) => (stateOf(b) !== 'offline') - (stateOf(a) !== 'offline') || byName(a, b));
     const online = friends.filter((f) => stateOf(f) !== 'offline').length;

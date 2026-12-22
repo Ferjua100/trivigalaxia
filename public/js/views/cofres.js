@@ -15,13 +15,15 @@
 import { h, useCss, fx, wait, fmtNumber, plural, animate, reducedMotion } from '/js/core/dom.js';
 import { Panel, Button, LinkButton, ScreenHeader, SpeechBubble, Skeleton, RewardCard, openModal, showRewards, rewardsEmpty } from '/js/ui/index.js';
 import { createMascot, chestEl, icon, coinEl, gemEl, avatarEl, frameEl, planetEl, emptyStateEl } from '/js/art/index.js';
+import { control, onControl } from '/js/core/control.js';
 import { POWERUPS } from '/shared/constants.js';
 import { findItem } from '/shared/catalog.js';
+import { cofreHonesto } from './tienda/piezas.js';
 import { CHEST_ORDER, chestName, pl, KIND_NAMES, snapshot, applyWallet, installNavBadges, loadError, guardModal } from './inicio/comun.js';
 
 const TONE = { wood: 'madera', silver: 'plata', gold: 'oro' };
 const HOW_FALLBACK = {
-  wood: 'Se gana con las misiones diarias, al subir de nivel y en la ruleta.',
+  get wood() { return control.modeOn('wheel') ? 'Se gana con las misiones diarias, al subir de nivel y en la ruleta.' : 'Se gana con las misiones diarias y al subir de nivel.'; },
   silver: 'Se compra en la tienda con monedas.',
   gold: 'Se compra en la tienda con gemas y es el premio del día 7.',
 };
@@ -89,7 +91,7 @@ export default async function cofres(ctx) {
   }
 
   const byType = (type) => chests.filter((c) => c.type === type);
-  const shopChest = (type) => shop?.chests?.find((c) => c.id === type) ?? null;
+  const shopChest = (type) => { const c = shop?.chests?.find((x) => x.id === type); return c ? cofreHonesto(c, shop.packs) : null; };
 
   /* ================================================================ */
   /* Tarjeta de un tipo de cofre                                        */
@@ -127,7 +129,7 @@ export default async function cofres(ctx) {
       });
       c.action.replaceChildren(btn);
     } else {
-      const how = info?.howTo ?? HOW_FALLBACK[type];
+      const how = type === 'wood' ? HOW_FALLBACK.wood : info?.howTo ?? HOW_FALLBACK[type];      // el de madera nombra la ruleta solo si está encendida
       const price = info?.price;
       c.action.replaceChildren(
         h('p.cof-type__how', how),
@@ -141,6 +143,7 @@ export default async function cofres(ctx) {
   /* ================================================================ */
   const topHost = h('div.cof-top');
 
+  onControl(ctx, () => { if (!chests.length && topHost.isConnected) paintTop(); });
   function paintTop() {
     const total = chests.length;
     if (total > 0) {
@@ -156,10 +159,10 @@ export default async function cofres(ctx) {
       h('div.cof-empty__art', { aria: { hidden: 'true' } }, emptyStateEl('coleccion', { size: null, animated: true })),
       h('div.cof-empty__text',
         h('h2', 'No te quedan cofres por abrir'),
-        h('p', '¡Pero hay muchas formas de conseguir más! Completa las 3 misiones del día, gira la ruleta, sube de nivel, llega al día 7 del calendario… o pásate por la tienda.'),
+        h('p', `¡Pero hay muchas formas de conseguir más! Completa las 3 misiones del día, ${control.modeOn('wheel') ? 'gira la ruleta, ' : ''}sube de nivel, llega al día 7 del calendario… o pásate por la tienda.`),
         h('div.cof-empty__actions',
           Button({ label: 'Ver misiones', icon: 'misiones', size: 'md', href: '#/misiones', attrs: { 'data-autofocus': '' } }),
-          Button({ label: 'Ruleta', icon: 'ruleta', size: 'md', variant: 'secondary', href: '#/ruleta' })))));
+          control.modeOn('wheel') ? Button({ label: 'Ruleta', icon: 'ruleta', size: 'md', variant: 'secondary', href: '#/ruleta' }) : null))));
   }
 
   function paint() {

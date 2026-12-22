@@ -1,7 +1,7 @@
 // TriviGalaxia — textos y pequeñas ayudas de la pantalla de resultados (nada de esto calcula premios).
 
 import { fmtNumber } from '/js/core/dom.js';
-import { ECONOMY } from '/shared/constants.js';
+import { ECONOMY, SOLO_MODES } from '/shared/constants.js';
 import { bossName, shortPlanet } from '../partida/textos.js';
 
 /** «3,2 s» */
@@ -17,6 +17,15 @@ export function missionIcon(mission) {
   const id = String(mission?.id ?? '');
   for (const [key, icon] of MISSION_ICONS) if (id.includes(`-${key}`)) return icon;
   return 'misiones';
+}
+
+/**
+ * ¿Ha terminado porque se han contestado todas las preguntas? Solo pasa en las partidas sin fin jugadas nada más que con paquetes
+ * de profe (no repiten): en Supervivencia quedan vidas, y en Contrarreloj, tiempo (+2 s por acierto y -3 s por fallo).
+ */
+function allAnswered(s) {
+  if (!s.packIds?.length || !s.packIds.every((id) => String(id).startsWith('custom:'))) return false;
+  return s.mode === 'survival' ? s.lives > 0 : s.durationMs < (SOLO_MODES.timeattack.seconds + 2 * s.correct - 3 * s.wrong) * 1000 - 500;
 }
 
 /**
@@ -73,10 +82,14 @@ export function describe(s, pack) {
   }
   if (s.mode === 'timeattack') {
     const kind = s.correct >= 12 ? 'good' : 'ok';
+    if (allAnswered(s)) return { ...base, kind: record ? 'record' : 'good', kicker: 'Contrarreloj', title: '¡Las has contestado todas!', mood: 'celebrate', party: record ? 3 : 2,
+      text: `Has acertado ${s.correct} de ${s.answered} y aún te sobraba tiempo.${recTxt}` };
     return { ...base, kind: record ? 'record' : kind, kicker: 'Contrarreloj', title: s.correct >= 12 ? '¡Qué velocidad!' : '¡Se acabó el tiempo!', mood: record || s.correct >= 12 ? 'celebrate' : 'cheer', party: record ? 3 : s.correct >= 12 ? 2 : 1,
       text: `Has contestado ${plural(s.answered, 'pregunta', 'preguntas')} y has acertado ${s.correct}.${record && s.correct < 12 ? '' : recTxt}` };
   }
   if (s.mode === 'survival') {
+    if (allAnswered(s)) return { ...base, kind: record ? 'record' : 'good', kicker: 'Supervivencia', title: '¡Las has contestado todas!', mood: 'celebrate', party: record ? 3 : 2,
+      text: `Has acertado ${s.correct} de ${s.answered} y ${s.lives === 1 ? 'te queda una vida' : `te quedan ${s.lives} vidas`}.${recTxt}` };
     return { ...base, kind: record ? 'record' : (s.correct >= 10 ? 'good' : 'ok'), kicker: 'Supervivencia', title: s.correct >= 10 ? '¡Qué aguante!' : (s.correct >= 4 ? '¡Bien jugado!' : '¡Buen intento!'), mood: record || s.correct >= 10 ? 'celebrate' : 'cheer', party: record ? 3 : s.correct >= 10 ? 2 : 1,
       text: `Has aguantado ${plural(s.answered, 'pregunta', 'preguntas')} y has acertado ${s.correct}. ${s.lives > 0 ? 'Te has plantado con vidas de sobra.' : '¡A la próxima, más lejos!'}` };
   }

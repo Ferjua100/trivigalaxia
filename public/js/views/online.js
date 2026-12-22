@@ -7,12 +7,14 @@
 // A un lado: amigos conectados con «Invitar» (crea una sala privada y le manda la invitación) y las últimas partidas
 // (GET /api/online/history). Si hay una sala o una cola a medias aparece la banda «Volver a tu sala».
 // Control parental (canQuick / canRooms): lo que no está permitido se ve apagado, con una explicación amable.
+// Lo que el profe ha apagado (Batalla rápida, Salas privadas) no sale: una línea lo cuenta (docs/CONTROL.md).
 // `?retar=<apodo>` (lo usa la pantalla de amigos): invita a ese amigo nada más entrar.
 
 import { h, mount, useCss, fx, countUp, fmtNumber, fmtOrdinal, fmtSigned } from '/js/core/dom.js';
-import { Button, LinkButton, Panel, Stage, ModeCard, ProgressBar, SkeletonRows, Skeleton, EmptyState, toast } from '/js/ui/index.js';
+import { Button, LinkButton, Panel, Stage, ModeCard, ProgressBar, SkeletonRows, Skeleton, EmptyState, RestingLine, toast } from '/js/ui/index.js';
 import { trophyEl, ufoEl, rocketEl, icon, lumiEl } from '/js/art/index.js';
 import { roomClient as rc } from '/js/online/room-client.js';
+import { control, offReason, onControl } from '/js/core/control.js';
 import { MODE_NAME, MODE_ICON, PLAYING, seatAvatar, leagueName } from './sala/comun.js';
 
 const ADULT_HINT = 'Pide a un adulto que lo active en la Zona de adultos.';
@@ -45,20 +47,34 @@ export default async function online(ctx) {
   const klass = h('div.online-mode');
   const modes = h('div.online-modes', { role: 'group', aria: { label: 'Modos de juego online' } }, quick, priv, klass);
   const note = h('p.online-note'); note.hidden = true;
+  const resting = h('div.online-resting');
   const joinBtn = Button({ label: 'Tengo un código', icon: 'sala', variant: 'secondary', dataset: { act: 'codigo' }, onClick: () => ctx.navigate('/unirse') });
   // los códigos de clase (6) no dependen del permiso online: el enlace sigue vivo aunque las salas estén apagadas
-  const joinHint = h('span', ctx.session.me?.isTeacher ? 'Entra en la sala de otra persona.' : ['Con 5 letras, entras en una sala. Con 6, es de tu clase: ', LinkButton({ label: 'unirme a mi clase', href: '#/mis-clases/unirse', class: 'online-join__class' })]);
+  const joinHint = h('span');
+  const paintJoin = () => {
+    if (ctx.session.me?.isTeacher) mount(joinHint, 'Entra en la sala de otra persona.');
+    else mount(joinHint, control.modeOn('private') ? 'Con 5 letras, entras en una sala. Con 6, es de tu clase: ' : 'Con 5 letras, entras en la partida de tu profe. Con 6, es de tu clase: ', LinkButton({ label: 'unirme a mi clase', href: '#/mis-clases/unirse', class: 'online-join__class' }));
+  };
   const join = h('div.online-join', h('span.online-join__icon', icon('sala', { size: null })), h('div.online-join__text', h('strong', '¿Te han dado un código?'), joinHint), joinBtn);
   const friendsBody = h('div.online-friends', SkeletonRows({ rows: 2 }));
   const friendsPanel = Panel({ pad: 'sm', title: 'Amigos conectados', icon: 'amigos', class: 'online-panel', actions: LinkButton({ label: 'Ver todos', onClick: () => ctx.navigate('/amigos') }) }, friendsBody);
   const historyBody = h('div.online-history', SkeletonRows({ rows: 3 }));
   const historyPanel = Panel({ pad: 'sm', title: 'Últimas partidas', icon: 'reloj', class: 'online-panel' }, historyBody);
-  const main = h('div.online__main', hero, modes, note, join);
+  const main = h('div.online__main', hero, modes, resting, note, join);
   const side = h('div.online__side', friendsPanel, historyPanel);
   const root = h('section.view--wide.online', band, main, side);
 
   /* ---------- modos ---------- */
+  const privateOn = () => control.modeOn('private');
   function paintModes() {
+    quick.hidden = !control.modeOn('quick');
+    priv.hidden = !privateOn();
+    modes.dataset.n = 3 - quick.hidden - priv.hidden;
+    mount(resting, RestingLine(ctx, [quick.hidden ? MODE_NAME.quick : null, priv.hidden ? 'Salas privadas' : null].filter(Boolean)));
+    // sin nada más que elegir, a un alumno no se le enseña la tarjeta «Para profes»: lo suyo es el código
+    klass.hidden = quick.hidden && priv.hidden && !ctx.session.me?.isTeacher;
+    modes.hidden = klass.hidden;
+    paintJoin();
     const canQuick = data ? data.canQuick && data.available : true;
     const canRooms = data ? data.canRooms && data.available : true;
     const why = () => { toast.info(data?.available === false ? 'El juego online no está disponible ahora mismo.' : ADULT_HINT, { id: 'online-bloqueo', icon: 'adultos' }); };
@@ -80,7 +96,7 @@ export default async function online(ctx) {
     }));
     joinBtn.setDisabled(!canRooms);
     join.classList.toggle('is-off', !canRooms);
-    const locked = data && (!canQuick || !canRooms);
+    const locked = data && ((!canQuick && !quick.hidden) || !canRooms);
     note.hidden = !locked;
     if (locked) {
       const text = data.available === false ? 'El juego online no está disponible ahora mismo. Prueba dentro de un rato.'
@@ -106,6 +122,7 @@ export default async function online(ctx) {
       return snap;
     } catch (e) {
       if (e.code === 'already_in_room' && e.details?.code) { toast.info('Ya tienes una partida en marcha. ¡Te llevo a ella!', { id: 'online-sala' }); await ctx.navigate('/sala/:code', { params: { code: e.details.code } }); }
+      else if (offReason(e)) { toast.info(e.message, { id: 'apagado', icon: 'pausa' }); ctx.session.refresh(); }
       else if (e.code === 'online_off') { toast.info(ADULT_HINT, { id: 'online-bloqueo', icon: 'adultos' }); load(); }
       else toast.error(e.isNetwork ? 'No hay conexión con el juego. Comprueba el wifi y prueba otra vez.' : (e.message ?? 'No se ha podido crear la sala. Prueba otra vez.'), { id: 'online-sala' });
       return null;
@@ -178,7 +195,7 @@ export default async function online(ctx) {
       return h('li.online-row', { dataset: { user: f.username } },
         h('span.online-row__avatar', seatAvatar(f, null)),
         h('span.online-row__who', h('strong', f.username), h('span', { class: ['online-row__state', `is-${st}`] }, h('i', { aria: { hidden: 'true' } }), st === 'playing' ? 'Jugando' : `Nivel ${f.level} · ${leagueName(f.league)}`)),
-        st === 'online'
+        st === 'online' && privateOn()
           ? Button({ label: 'Invitar', icon: 'anadir', size: 'sm', disabled: !canRooms, ariaLabel: `Invitar a ${f.username} a una sala`, dataset: { act: 'invitar' }, onClick: () => createRoom(f) })
           : null);
     })), on.length > 5 ? h('p.online-more', `y ${on.length - 5} más`) : null);
@@ -200,6 +217,7 @@ export default async function online(ctx) {
     retarDone = true;
     const f = friends.find((x) => x.username.toLowerCase() === String(name).toLowerCase());
     if (!f) { toast.info(`No encuentro a ${name} entre tus amigos.`, { id: 'online-invite' }); return; }
+    if (!privateOn()) { toast.info('Las salas privadas están descansando: tu profe las ha apagado por ahora.', { id: 'apagado', icon: 'pausa' }); return; }
     if (!data.canRooms) { toast.info(ADULT_HINT, { id: 'online-bloqueo', icon: 'adultos' }); return; }
     if (stateOf(f) !== 'online') { toast.info(stateOf(f) === 'playing' ? `${f.username} está en mitad de una partida. ¡Prueba luego!` : `${f.username} no está conectado ahora. Crea una sala y pásale el código.`, { id: 'online-invite', duration: 6000 }); return; }
     createRoom(f);
@@ -215,7 +233,7 @@ export default async function online(ctx) {
       if (quiet && key === historyKey) return;      // repaso silencioso: solo repinta si hay novedades
       historyKey = key;
       if (!list.length) {
-        mount(historyBody, h('div.online-empty', lumiEl({ size: 64, mood: 'point' }), h('p', 'Aquí verás tus partidas online. ¡Estrena tu liga con una Batalla rápida!')));
+        mount(historyBody, h('div.online-empty', lumiEl({ size: 64, mood: 'point' }), h('p', 'Aquí verás tus partidas online. ' + (control.modeOn('quick') ? '¡Estrena tu liga con una Batalla rápida!' : ''))));
         return;
       }
       mount(historyBody, h('ul.online-rows', list.slice(0, 5).map((m) => {
@@ -257,6 +275,7 @@ export default async function online(ctx) {
   ctx.onCleanup(rc.on('session', (s) => { if (data) paintBand(s.room && s.room.role ? s.room : null, !!s.queue); }));
   ctx.onCleanup(rc.on('queue', (m) => { if (data && m.status !== 'waiting' && bandKind === 'queue') paintBand(null, false); }));
   ctx.onCleanup(rc.on('permission', () => load()));
+  onControl(ctx, () => { paintModes(); load(); });
   ctx.onCleanup(rc.on('teacher', () => load()));
   ctx.onCleanup(rc.on('friends_update', () => loadFriends()));
   // una batalla que dejaste a medias entra en el historial cuando termina: repaso tranquilo cada 20 s y al volver a la pestaña

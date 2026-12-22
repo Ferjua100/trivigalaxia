@@ -29,7 +29,7 @@ const MAX_REMEMBERED_PACKS = 30;     // tope del ajuste lastPacks (services/user
  * @param {{ db: import('better-sqlite3').Database, tx: Function, now: () => number, log: any, registry: any, services: any }} ctx
  */
 export default function createGamesService(ctx) {
-  const { users, packs, questions, inventory, rewards, activity, events } = ctx.services;
+  const { users, packs, control, questions, inventory, rewards, activity, events } = ctx.services;
   const engine = createSoloEngine(ctx);
   const store = createGameStore(ctx);
   const sql = {
@@ -176,12 +176,36 @@ export default function createGamesService(ctx) {
 
   // ───────────────────────── preparación por modo ─────────────────────────
 
-  const chosenDifficulty = (user, input) => input.difficulty ?? user.settings?.difficulty ?? DIFFICULTY_AUTO;
+  /**
+   * La que pide el jugador (tiene que estar encendida) o, si no dice nada, la que recuerda de otras veces: si el profe
+   * la ha apagado se juega la encendida más alta que no la supere, sin olvidar su preferencia.
+   */
+  function chosenDifficulty(user, input) {
+    if (input.difficulty === undefined) return control.effectiveDifficulty(user.settings?.difficulty ?? DIFFICULTY_AUTO);
+    control.assertDifficulty(input.difficulty);
+    return input.difficulty;
+  }
+
+  /** El planeta existe y el profe no lo ha apagado. */
+  function requireActivePack(packId) {
+    const pack = packs.getOrThrow(packId);
+    control.assertPackOn(packId);
+    return pack;
+  }
+
+  /** Paquete de profe ('custom:12'): lo sirve services/customPacks.js y no es un planeta. */
+  const isTeacherPack = (packId) => questions.isProviderPack(packId) && Boolean(ctx.services.customPacks);
+
+  /** Nombre y aspecto de los paquetes de profe que haya en la lista. */
+  const teacherPacksOf = (packIds) => packIds.filter(isTeacherPack).map((packId) => {
+    const look = ctx.services.customPacks.lookOf(packId);
+    return look && { id: look.id, name: look.name, emoji: look.emoji, colors: look.colors, style: look.style };
+  }).filter(Boolean);
 
   function trialSetup(user, input) {
     if (input.mode !== 'classic') throw errors.validation('La prueba del día solo vale para una partida rápida.', { field: 'trial' });
     if (input.packIds.length !== 1) throw errors.validation('La prueba del día es con un solo planeta.', { field: 'packIds' });
-    const pack = packs.getOrThrow(input.packIds[0]);
+    const pack = requireActivePack(input.packIds[0]);
     if (packs.owns(user.id, pack.id)) throw errors.alreadyOwned('¡Ese planeta ya es tuyo! No necesitas la prueba.', { packId: pack.id });
     const usedMessage = 'Ya has usado la prueba de hoy. ¡Mañana podrás probar otro planeta!';
     if (packs.trialPackToday(user.id) !== null) throw errors.conflict(usedMessage, { reason: 'trial_used' });
@@ -194,12 +218,16 @@ export default function createGamesService(ctx) {
     };
   }
 
-  /** Modos en los que el jugador elige planetas: tienen que existir y ser suyos. */
+  /** Modos en los que el jugador elige planetas y paquetes de profe: tienen que existir, estar encendidos y ser suyos. */
   function ownPacksSetup(user, input) {
     if (!input.packIds?.length) throw errors.validation('Elige al menos un planeta.', { field: 'packIds' });
     if (input.trial) return trialSetup(user, input);
     for (const packId of input.packIds) {
-      packs.getOrThrow(packId);
+      if (isTeacherPack(packId)) {
+        ctx.services.customPacks.requirePlayable(user.id, packId);
+        continue;
+      }
+      requireActivePack(packId);
       if (!packs.owns(user.id, packId)) throw errors.locked('Ese planeta todavía no es tuyo.', { packId });
     }
     return { state: { packIds: input.packIds, difficulty: chosenDifficulty(user, input) } };
@@ -209,7 +237,7 @@ export default function createGamesService(ctx) {
     const { adventure } = ctx.services;
     const packId = input.packId ?? input.packIds?.[0];
     if (!packId) throw errors.validation('Elige un planeta.', { field: 'packId' });
-    packs.getOrThrow(packId);
+    requireActivePack(packId);
     if (!packs.owns(user.id, packId)) throw errors.locked('Ese planeta todavía no es tuyo.', { packId });
     if (!adventure.isValidLevel(input.level)) throw errors.validation('Elige un nivel del planeta.', { field: 'level' });
     if (!adventure.isUnlocked(user.id, packId, input.level)) {
@@ -224,7 +252,7 @@ export default function createGamesService(ctx) {
         total: config.questions,
         lives: config.lives,
         adventure: { packId, level: config.level, boss: config.boss },
-        difficultyPlan: config.boss ? bossDifficulties(startingDifficulty(difficulty, user.grade), config.questions) : null,
+        difficultyPlan: config.boss ? bossDifficulties(startingDifficulty(difficulty, user.grade), config.questions).map(control.effectiveDifficulty) : null,
       },
     };
   }
@@ -269,7 +297,8 @@ export default function createGamesService(ctx) {
    * Crea una partida. `input` llega ya validado en tipos por la ruta:
    *   { mode, packIds?, difficulty?, trial?, packId?, level?, homeworkId?, hold? }
    * Lanza 'game_in_progress' (409) si ya hay una, y los errores de cada modo (not_found, locked,
-   * conflict, validation). Devuelve el estado y la primera pregunta (o ninguna con `hold`).
+   * conflict, validation). Lo que el profe tenga apagado se comprueba aquí: la partida acaba como empezó.
+   * Devuelve el estado y la primera pregunta (o ninguna con `hold`).
    * @param {object} user  User interno (req.user)
    */
   function create(user, input) {
@@ -280,8 +309,10 @@ export default function createGamesService(ctx) {
       });
     }
     if (!Object.hasOwn(SETUPS, input.mode)) throw errors.validation('Ese modo de juego no existe.', { field: 'mode' });
+    control.assertMode(input.mode); // los deberes no se apagan: los ha mandado el profe
     const setup = SETUPS[input.mode](user, input);
-    const state = engine.newState({ userId: user.id, grade: user.grade, mode: input.mode, ...setup.state });
+    const difficulties = setup.state.plan ? null : control.difficultyLimit(); // con preguntas ya elegidas no hay nada que limitar
+    const state = engine.newState({ userId: user.id, grade: user.grade, mode: input.mode, difficulties, teacherPacks: teacherPacksOf(setup.state.packIds), ...setup.state });
     ctx.tx(() => {
       setup.onCreate?.(state);
       if (!input.hold && !engine.serve(state)) throw errors.conflict('Ahora mismo no hay preguntas para esa partida.', { reason: 'no_questions' });
@@ -377,9 +408,33 @@ export default function createGamesService(ctx) {
       const replacement = powerup === 'skip' && draft.plan
         ? ctx.services.review.pick(userId, { count: 1, excludeIds: [...draft.plan, ...draft.usedIds] })[0] ?? null
         : null;
+      if (replacement && !draft.packIds.includes(replacement.packId)) draft.teacherPacks = [...(draft.teacherPacks ?? []), ...teacherPacksOf([replacement.packId])];
       return applyPowerup(draft, powerup, { questions, engine, replacement });
     });
     return payload(draft, { powerup, effect });
+  }
+
+  /**
+   * Un paquete de profe va a cambiar o a borrarse: las partidas en marcha que lo usan se quedan con una copia de las
+   * preguntas que tenía, para terminar igual que empezaron. Los deberes ya llevan la suya.
+   * @param {string} packId 'custom:12'  @param {() => object[]} questionsOf preguntas internas que tiene ahora mismo
+   */
+  function keepPackQuestions(packId, questionsOf) {
+    const mine = (id) => id.startsWith(`${packId}:`);
+    let copy = null;
+    for (const state of store.values()) {
+      if (state.homework) continue;
+      if (state.pools?.[packId]) {
+        store.persist(state); // su copia pudo quedarse solo en memoria: el cambio para el que se hizo se deshizo al final
+        continue;
+      }
+      if (!state.packIds.includes(packId) && !state.plan?.some(mine) && !state.usedIds.some(mine)) continue;
+      copy ??= questionsOf();
+      // Un objeto nuevo en vez de retocar el que hay: si la transacción se deshace, la partida sigue igual de bien.
+      const kept = { ...state, pools: { ...state.pools, [packId]: state.plan ? copy.filter((q) => state.plan.includes(q.id) || state.usedIds.includes(q.id)) : copy } };
+      store.persist(kept);
+      store.remember(kept);
+    }
   }
 
   /** Termina antes de tiempo cobrando lo ganado (solo modos sin fin: contrarreloj y supervivencia). */
@@ -466,7 +521,7 @@ export default function createGamesService(ctx) {
     timeattack: (state, stats) => ({ rewards: events.emit('timeattack_end', state.userId, { correct: stats.correct }), summary: {} }),
     review(state, stats) {
       const fromEvent = events.emit('review_done', state.userId, { correct: stats.correct, cleared: state.cleared });
-      return { rewards: fromEvent, summary: { review: { cleared: state.cleared, remaining: activity.wrongCount(state.userId) } } };
+      return { rewards: fromEvent, summary: { review: { cleared: state.cleared, remaining: ctx.services.review.count(state.userId) } } };
     },
   };
 
@@ -553,6 +608,7 @@ export default function createGamesService(ctx) {
       gameId: state.id,
       mode,
       packIds: state.packIds,
+      teacherPacks: state.teacherPacks ?? [],
       difficulty: state.difficulty,
       finalDifficulty: state.level,
       trial: state.trial,
@@ -610,7 +666,7 @@ export default function createGamesService(ctx) {
     return {
       current: current && { id: current.id, mode: current.mode, phase: current.phase },
       daily: ctx.services.dailyChallenge.status(user.id),
-      review: { pending: ctx.services.review.pending(user.id).length },
+      review: { pending: ctx.services.review.pending(user.id).length, off: !control.isModeOn('review') },
       trial: { available: usedPackId === null, usedPackId },
       records: records(user.id),
       powerups: inventory.getPowerups(user.id),
@@ -635,7 +691,7 @@ export default function createGamesService(ctx) {
       return current && { id: current.id, mode: current.mode, ...(current.homeworkId && { homeworkId: current.homeworkId }) };
     });
     addNotice('dailyChallenge', (user) => ctx.services.dailyChallenge.status(user.id).canPlay);
-    addNotice('review', (user) => ctx.services.review.pending(user.id).length);
+    addNotice('review', (user) => (control.isModeOn('review') ? ctx.services.review.pending(user.id).length : 0));
   }
 
   /** Un aviso de /api/me es un extra: si otra área ya usa esa clave, el juego no debe dejar de arrancar. */
@@ -648,7 +704,7 @@ export default function createGamesService(ctx) {
   }
 
   return {
-    create, getCurrent, peek, next, answer, usePowerup, finish, abandon, lastResult, records, overview, sweep, init,
+    create, getCurrent, peek, next, answer, usePowerup, finish, abandon, keepPackQuestions, lastResult, records, overview, sweep, init,
     /** Nº de partidas individuales en curso (para estadísticas del servidor). */
     activeCount: () => store.size(),
     MODES: SOLO_MODE_IDS,

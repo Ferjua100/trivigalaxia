@@ -183,6 +183,26 @@ export const ROOM = {
   matchmakingWaitMs: 6000, // Batalla rápida: con 2-3 personas en la cola, espera por si llegan más (hasta 4). Nunca hay bots.
 };
 
+// ---------- Panel del profe (docs/CONTROL.md) ----------
+export const CONTROL = {
+  switchableModes: ['timeattack', 'survival', 'adventure', 'daily', 'review', 'quick', 'private', 'wheel'],
+  switchableDifficulties: [2, 3, 4],   // Fácil siempre está encendida
+  packPriceMax: 5000,
+  packPriceDefault: 500,
+  storeMinQuestions: 10,
+  giftMin: 5,
+  giftMax: 500,
+  giftPerStudentPerDay: 1000,
+  giftReasons: [
+    { id: 'trabajo', label: 'Buen trabajo' },
+    { id: 'esfuerzo', label: 'Mucho esfuerzo' },
+    { id: 'mejora', label: 'Has mejorado mucho' },
+    { id: 'comportamiento', label: 'Buen comportamiento' },
+    { id: 'ayuda', label: 'Ayudar a los demás' },
+    { id: 'fiesta', label: '¡Porque sí!' },
+  ],
+};
+
 // ---------- Mis clases: grupos del profe, deberes y seguimiento (docs/CLASES.md) ----------
 export const GROUPS = {
   maxPerTeacher: 12,

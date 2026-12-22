@@ -13,7 +13,7 @@ export const REWARD_KEYS = ['achievements', 'chests', 'coins', 'gems', 'items', 
 export const WALLET_KEYS = ['coins', 'gems', 'level', 'trophies', 'xp', 'xpInLevel', 'xpToNext'];
 export const SOLO_QUESTION_KEYS = ['d', 'double', 'eliminated', 'id', 'number', 'options', 'packId', 'powerup', 'q', 'remainingMs', 'secondChance', 'seq', 'shield', 't', 'timeLimitMs'];
 export const ONLINE_QUESTION_KEYS = ['d', 'id', 'options', 'packId', 'q', 't'];
-export const NOTICE_KEYS = ['achievements', 'chests', 'dailyChallenge', 'dailyReward', 'friendRequests', 'homeworkPending', 'missions', 'review', 'soloGame', 'wheel'];
+export const NOTICE_KEYS = ['achievements', 'chests', 'dailyChallenge', 'dailyReward', 'friendRequests', 'gifts', 'homeworkPending', 'missions', 'review', 'soloGame', 'wheel'];
 export const PUBLIC_PROFILE_KEYS = ['equipped', 'id', 'league', 'level', 'trophies', 'username'];
 
 const keysOf = (object) => Object.keys(object).sort();
@@ -117,7 +117,7 @@ export function createJourney(env) {
 
   async function me(player) {
     const body = keep('me', expectOk(await player.client.get('/api/me')));
-    assert.deepEqual(keysOf(body), ['day', 'newDay', 'nextDayInMs', 'notices', 'serverTime', 'user', 'week']);
+    assert.deepEqual(keysOf(body), ['control', 'day', 'newDay', 'nextDayInMs', 'notices', 'serverTime', 'user', 'week']);
     assert.deepEqual(keysOf(body.notices), NOTICE_KEYS, 'todas las áreas aportan sus avisos');
     for (const [key, value] of Object.entries(body.notices)) assert.notEqual(value, undefined, `aviso ${key}`);
     return body;
@@ -721,7 +721,7 @@ export function createJourney(env) {
 
   // ───────────────────────── paquetes propios ─────────────────────────
 
-  /** Crea un paquete propio jugable. Sus respuestas correctas empiezan por «Correcta» (o son verdaderas). */
+  /** Crea un paquete propio jugable (tiene que ser cuenta de profe). Sus respuestas correctas empiezan por «Correcta» (o son verdaderas). */
   async function customPack(player) {
     const empty = keep('custom-packs', expectOk(await player.client.get('/api/custom-packs')));
     assert.equal(empty.limits.minQuestionsToPlay, 5);
@@ -743,9 +743,10 @@ export function createJourney(env) {
     assert.ok(exported.text.includes('dificultad;tipo;pregunta'));
     const online = expectOk(await player.client.get('/api/online'));
     assert.ok(online.customPacks.some((pack) => pack.id === packId), 'el paquete propio se ofrece al crear sala');
-    // No vale para los modos individuales.
-    const solo = await player.client.post('/api/games', { mode: 'classic', packIds: [packId] });
-    assert.ok([403, 404].includes(solo.status), `un paquete propio no se juega en solitario (${solo.status})`);
+    // Su autor también lo juega en solitario: con 6 preguntas, la partida es más corta.
+    const solo = expectOk(await player.client.post('/api/games', { mode: 'classic', packIds: [packId] }));
+    assert.equal(solo.game.total, 6);
+    expectOk(await player.client.post('/api/games/current/abandon', {}));
     return { id, packId };
   }
 
@@ -889,10 +890,10 @@ export async function runFullJourney(env) {
   await step('clasificaciones', () => journey.leaderboards(ana, beto));
   await step('sala privada', () => journey.privateRoom(ana, beto, caro, { packIds: [...free.slice(0, 2), bought.packId] }));
   await step('batalla rápida', () => journey.quickBattle(ana, beto));
-  const custom = await step('paquete propio', () => journey.customPack(ana));
-  await step('paquete propio en sala privada', () => journey.privateRoom(ana, beto, null, { packIds: [custom.packId], name: 'custom' }));
   const adult = await step('zona de adultos', () => journey.adults(ana));
-  await step('modo clase', () => journey.classRoom(ana, beto));   // ana ya es cuenta de profe (zona de adultos)
+  const custom = await step('paquete propio', () => journey.customPack(ana)); // ana ya es cuenta de profe (zona de adultos)
+  await step('paquete propio en sala privada', () => journey.privateRoom(ana, beto, null, { packIds: [custom.packId], name: 'custom' }));
+  await step('modo clase', () => journey.classRoom(ana, beto));
   const adultCaro = await step('zona de adultos (tercera cuenta)', () => journey.adults(caro));
   await step('borrar cuenta', () => journey.deleteAccount(caro, adultCaro.adultToken));
   return { journey, trace: journey.trace, ana, beto, caro, bought, custom, adult };

@@ -1,4 +1,6 @@
-// Paquetes propios: CRUD, preguntas, importar/exportar JSON y CSV, duplicar. Lógica en services/customPacks.js.
+// Paquetes de profe: CRUD, preguntas, importar/exportar JSON y CSV, duplicar y ponerlos en la tienda. Lógica en
+// services/customPacks.js, que comprueba en cada operación que quien crea o cambia algo sea profe. Leer, descargar y
+// borrar los suyos lo puede hacer también un alumno que tuviera paquetes de antes.
 // La validación fina de textos y preguntas la hace el servicio (services/custom/validate.js).
 import express, { Router } from 'express';
 import { v } from '../lib/validate.js';
@@ -36,7 +38,7 @@ export default function register(ctx) {
   }
 
   router.get('/', (req, res) => {
-    res.json({ packs: service().list(req.user.id), ...service().options() });
+    res.json({ packs: service().list(req.user.id), canEdit: req.user.isTeacher, ...service().options() });
   });
 
   router.post('/', limitWrites, (req, res) => {
@@ -65,6 +67,11 @@ export default function register(ctx) {
 
   router.patch('/:id', limitWrites, (req, res) => {
     res.json({ pack: service().update(req.user.id, packId(req), v.object(req.body)) });
+  });
+
+  // Ponerlo en la tienda (o quitarlo) y su precio: { on, price }.
+  router.put('/:id/store', limitWrites, (req, res) => {
+    res.json({ pack: service().setStore(req.user.id, packId(req), v.object(req.body)) });
   });
 
   router.delete('/:id', (req, res) => {

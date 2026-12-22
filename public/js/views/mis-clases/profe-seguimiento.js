@@ -13,7 +13,7 @@ export const PeriodPicker = (value, onChange) => Segmented({ size: 'sm', label: 
 /** Barras por tema, de peor a mejor. `sendUrl(packId)`: enlace para mandar deberes de un tema flojo. */
 export function TopicBars(topics, planets, { sendUrl } = {}) {
   const bar = (t) => h('li.mcp-topic', { class: { 'is-few': !t.enough }, dataset: { pack: t.packId } },
-    planetArt(planets, t.packId),
+    planetArt(planets, t),
     h('div.mcp-topic__main',
       h('span.mcp-topic__name', topicName(t)),
       t.enough ? ProgressBar({ value: (t.accuracy ?? 0) / 100, color: barColor(t.accuracy), size: 'sm', shine: false, ariaLabel: `${topicName(t)}: ${t.accuracy} % de aciertos` }) : null,
@@ -60,7 +60,7 @@ export function ProgressTab({ ctx, id, S, newUrl }) {
     const bars = Panel({ pad: 'sm', title: 'Temas, de peor a mejor', icon: 'cerebro', class: 'mcp-panel' }, TopicBars(topics, planets, { sendUrl: (packId) => `${newUrl}?planeta=${encodeURIComponent(packId)}` }));
     const table = Panel({ pad: 'sm', title: 'Cada alumno en cada tema', icon: 'amigos', class: 'mcp-panel' }, legend(), heatTable(students, topics, planets));
     bars.classList.toggle('has-weak', topics.some((t) => t.enough && t.accuracy < WEAK));      // hueco para el botón de mandar deberes
-    mount(body, tiles, bars, table, Note('info', 'Cuenta todo lo que juegan en la aplicación desde el día en que entraron en la clase. Los paquetes propios se ven en los resultados de los deberes.'));
+    mount(body, tiles, bars, table, Note('info', 'Cuenta todo lo que juegan en la aplicación desde el día en que entraron en la clase. Los paquetes de los profes salen como un tema más.'));
     fx.stagger([tiles, bars, table], { step: 60 });
   }
 
@@ -72,7 +72,7 @@ export function ProgressTab({ ctx, id, S, newUrl }) {
     const value = (cell, label) => (cell ? PctPill(cell.accuracy, { few: cell.answers < GROUPS.minAnswersForTopic, title: `${label}: ${cell.correct} de ${cell.answers}` }) : h('span.mcp-heat__none', h('span.sr-only', 'Sin respuestas'), h('span', { aria: { hidden: 'true' } }, '·')));
     return h('div.mcp-heat-box', { tabindex: '0', role: 'region', aria: { label: 'Tabla de aciertos por alumno y tema. Se puede desplazar.' } }, h('table.mcp-heat',
       h('thead', h('tr', h('th', { scope: 'col' }, 'Alumno'), h('th', { scope: 'col' }, 'Total'),
-        topics.map((t) => h('th', { scope: 'col', title: t.name }, h('span.mcp-heat__topic', planetArt(planets, t.packId), h('span', topicName(t))))))),
+        topics.map((t) => h('th', { scope: 'col', title: t.name }, h('span.mcp-heat__topic', planetArt(planets, t), h('span', topicName(t))))))),
       h('tbody', students.map((s) => h('tr',
         h('th', { scope: 'row' }, h('a', { href: `#/mis-clases/${id}?alumno=${s.userId}` }, StudentName(s))),
         h('td', value(s.answers ? s : null, 'Total')),

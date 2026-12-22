@@ -30,9 +30,10 @@ export const rtError = (code, message, status = 409, details = undefined) => new
 /** Configuración inicial de una sala privada o de clase. */
 export function defaultRoomConfig(ctx, mode) {
   const isClass = mode === 'class';
+  const { control } = ctx.services;
   return {
-    packIds: ctx.services.packs.freeIds(),
-    difficulty: isClass ? 2 : DIFFICULTY_AUTO,
+    packIds: control.activeFreeIds(),
+    difficulty: isClass ? control.effectiveDifficulty(2) : DIFFICULTY_AUTO,
     questionCount: 10,
     seconds: 20,
     powerups: !isClass,
@@ -53,9 +54,9 @@ export function quickRoomConfig({ packIds, difficulty }) {
 }
 
 /**
- * Paquete que no es un planeta oficial (paquetes propios, 'custom:<id>'). Los sirve un proveedor
- * de preguntas de otra área: él decide si existe y si es de este jugador. Si el servicio de
- * paquetes propios está cargado se le pregunta a él, que da mensajes más claros.
+ * Paquete que no es un planeta oficial (paquetes de profe, 'custom:<id>'). Los sirve un proveedor
+ * de preguntas de otra área: él decide si existe y si este jugador lo puede usar. Si el servicio de
+ * paquetes de profe está cargado se le pregunta a él, que da mensajes más claros.
  */
 function assertUsableProviderPack(ctx, hostUserId, packId) {
   const { questions, customPacks } = ctx.services;
@@ -67,6 +68,7 @@ function assertUsableProviderPack(ctx, hostUserId, packId) {
     const sample = questions.pickQuestions({ userId: hostUserId, packIds: [packId], difficulty: 'any', count: 1, avoidSeen: false });
     if (!sample.length) throw errors.validation('Ese paquete todavía no tiene preguntas.');
   } catch (err) {
+    if (err instanceof AppError && err.code === 'locked') throw errors.locked(err.message, { field: 'packIds', ...err.details }); // apagado, o aún sin comprar
     const message = err instanceof AppError && err.code === 'validation' ? err.message : 'Ese paquete propio no existe o no es tuyo.';
     throw errors.validation(message, { field: 'packIds' });
   }
@@ -74,12 +76,14 @@ function assertUsableProviderPack(ctx, hostUserId, packId) {
 
 /**
  * ¿Puede el anfitrión usar ese paquete? Planetas suyos o paquetes propios accesibles para él. Con
- * `anyPlanet` (profe en una sala de clase) vale cualquier planeta del juego, aunque no sea suyo.
+ * `anyPlanet` (profe en una sala de clase) vale cualquier planeta del juego, aunque no sea suyo. Los apagados
+ * en el Panel del profe no valen para nadie.
  */
 function assertUsablePack(ctx, hostUserId, packId, { anyPlanet = false } = {}) {
-  const { packs, questions } = ctx.services;
+  const { packs, control, questions } = ctx.services;
   if (questions.isProviderPack(packId)) return assertUsableProviderPack(ctx, hostUserId, packId);
   if (!packs.get(packId)) throw errors.validation('Uno de los planetas elegidos no existe.', { field: 'packIds' });
+  control.assertPackOn(packId, { teacher: anyPlanet });
   if (!anyPlanet && !packs.owns(hostUserId, packId)) throw errors.locked('Solo puedes elegir planetas que ya sean tuyos.', { field: 'packIds' });
   return undefined;
 }
@@ -116,7 +120,10 @@ export function applyConfigPatch(ctx, { mode, hostUserId, current, patch }) {
     const anyPlanet = mode === 'class' && isTeacher(ctx, hostUserId);
     for (const packId of next.packIds) assertUsablePack(ctx, hostUserId, packId, { anyPlanet });
   }
-  if (body.difficulty !== undefined) next.difficulty = v.oneOf(body.difficulty, 'dificultad', [...DIFFICULTY_IDS, DIFFICULTY_AUTO], { field: 'difficulty' });
+  if (body.difficulty !== undefined) {
+    next.difficulty = v.oneOf(body.difficulty, 'dificultad', [...DIFFICULTY_IDS, DIFFICULTY_AUTO], { field: 'difficulty' });
+    ctx.services.control.assertDifficulty(next.difficulty, { teacher: mode === 'class' });
+  }
   if (body.questionCount !== undefined) next.questionCount = v.oneOf(body.questionCount, 'número de preguntas', ROOM.questionCounts, { field: 'questionCount' });
   if (body.seconds !== undefined) next.seconds = v.oneOf(body.seconds, 'segundos', ROOM.secondsOptions, { field: 'seconds' });
   if (body.teams !== undefined) next.teams = v.boolean(body.teams, 'equipos', { field: 'teams' });
@@ -133,6 +140,20 @@ export function applyConfigPatch(ctx, { mode, hostUserId, current, patch }) {
     next.powerups = v.boolean(body.powerups, 'comodines', { field: 'powerups' });
   }
   return next;
+}
+
+/**
+ * Quita de una sala en espera lo que ya no se puede usar: planetas y paquetes de profe apagados o borrados (si no queda
+ * ninguno, los planetas gratuitos encendidos) y la dificultad apagada (la encendida más alta que no la supere).
+ * @returns {object} la misma configuración si no hay nada que cambiar
+ */
+export function withoutSwitchedOff(ctx, config, hostUserId) {
+  const { control, customPacks } = ctx.services;
+  const isUsable = (id) => (customPacks && id.startsWith('custom:') ? customPacks.isRoomPack(id, hostUserId) : control.isPackOn(id));
+  const packIds = config.packIds.filter(isUsable);
+  const difficulty = control.effectiveDifficulty(config.difficulty);
+  if (packIds.length === config.packIds.length && difficulty === config.difficulty) return config;
+  return { ...config, packIds: packIds.length ? packIds : control.activeFreeIds(), difficulty };
 }
 
 /**
@@ -157,21 +178,21 @@ export function parseRoomCode(value) {
   return code;
 }
 
-/** Datos visibles de los paquetes de una sala (planetas oficiales y paquetes propios). */
+/** Datos visibles de los paquetes de una sala (planetas oficiales y paquetes de profe). */
 export function describePacks(ctx, packIds, hostUserId) {
   const { packs, questions } = ctx.services;
   return packIds.map((id) => {
     const pack = packs.get(id);
     if (pack) return { id, name: pack.name, subject: pack.subject, emoji: pack.emoji, colors: pack.colors, style: pack.style, custom: false };
-    const meta = questions.isProviderPack(id) ? customPackMeta(ctx, id, hostUserId) : null;
-    return { id, name: meta?.name ?? 'Paquete propio', subject: 'Paquete propio', emoji: meta?.emoji ?? '✏️', colors: meta?.colors ?? null, style: meta?.style ?? null, custom: true };
+    const meta = questions.isProviderPack(id) ? customPackMeta(ctx, id) : null;
+    return { id, name: meta?.name ?? 'Paquete propio', subject: meta && meta.authorId !== hostUserId ? 'Paquete del profe' : 'Paquete propio', emoji: meta?.emoji ?? '✏️', colors: meta?.colors ?? null, style: meta?.style ?? null, custom: true };
   });
 }
 
-/** Nombre y aspecto de un paquete propio, si el servicio de paquetes propios (otra área) está cargado. */
-function customPackMeta(ctx, packId, userId) {
+/** Nombre y aspecto de un paquete de profe (el permiso ya se miró al elegirlo), si ese servicio (otra área) está cargado. */
+function customPackMeta(ctx, packId) {
   try {
-    const meta = ctx.services.customPacks?.describe?.(packId, userId);
+    const meta = ctx.services.customPacks?.lookOf?.(packId);
     return meta && typeof meta.name === 'string' ? meta : null;
   } catch {
     return null;

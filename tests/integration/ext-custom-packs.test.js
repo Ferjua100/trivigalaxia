@@ -1,4 +1,4 @@
-// Paquetes propios por HTTP: CRUD, preguntas, importar/exportar JSON y CSV, duplicar y aislamiento entre usuarios.
+// Paquetes de profe por HTTP (la tienda, en control-paquetes): CRUD, preguntas, importar/exportar JSON y CSV, duplicar y aislamiento entre profes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startTestServer } from '../helpers.js';
@@ -36,11 +36,11 @@ test('hace falta sesión para todo', async (t) => {
 
 test('ciclo completo: crear, listar, editar, preguntas y borrar', async (t) => {
   const srv = await start(t);
-  const { client } = await srv.registerUser();
+  const { client } = await srv.registerUser({ teacher: true });
 
   const empty = await client.get('/api/custom-packs');
   assert.equal(empty.status, 200);
-  assert.deepEqual(empty.body.packs, []);
+  assert.deepEqual([empty.body.packs, empty.body.canEdit], [[], true]);
   assert.deepEqual([empty.body.limits.maxPacks, empty.body.limits.maxQuestions, empty.body.limits.minQuestionsToPlay], [20, 200, 5]);
   assert.ok(empty.body.styles.includes('rings'));
   assert.equal(empty.body.csvColumns.join(';'), HEADER);
@@ -49,7 +49,8 @@ test('ciclo completo: crear, listar, editar, preguntas y borrar', async (t) => {
   assert.deepEqual(
     { ...pack, createdAt: null, updatedAt: null },
     { id: pack.id, packId: `custom:${pack.id}`, name: 'Ríos de España', description: 'Para repasar', emoji: '🌊', colors: ['#00B4D8', '#03045E', '#90E0EF'], style: 'ice',
-      questionCount: 0, questionCounts: { 1: 0, 2: 0, 3: 0 }, playable: false, createdAt: null, updatedAt: null },
+      questionCount: 0, questionCounts: { 1: 0, 2: 0, 3: 0 }, playable: false, createdAt: null, updatedAt: null,
+      store: { on: false, price: 500, owners: 0, since: null, canPublish: false, missing: 10 } },
   );
   assert.ok(!Number.isNaN(Date.parse(pack.createdAt)));
 
@@ -100,15 +101,15 @@ test('ciclo completo: crear, listar, editar, preguntas y borrar', async (t) => {
   const listed = await client.get('/api/custom-packs');
   assert.deepEqual(listed.body.packs.map((p) => [p.id, p.name, p.questionCount]), [[pack.id, 'Ríos y lagos', 1]]);
 
-  assert.deepEqual((await client.delete(`/api/custom-packs/${pack.id}`)).body, { ok: true });
+  assert.deepEqual((await client.delete(`/api/custom-packs/${pack.id}`)).body, { ok: true, refunded: 0 });
   assert.deepEqual(errorOf(await client.get(`/api/custom-packs/${pack.id}`)), [404, 'not_found']);
   assert.equal(srv.db.prepare('SELECT COUNT(*) AS n FROM custom_questions').get().n, 0);
 });
 
 test('aislamiento: nadie ve, cambia, exporta ni usa los paquetes de otro', async (t) => {
   const srv = await start(t);
-  const ana = await srv.registerUser();
-  const luis = await srv.registerUser();
+  const ana = await srv.registerUser({ teacher: true });
+  const luis = await srv.registerUser({ teacher: true });
   const pack = await createPack(ana.client, { name: 'Secretos de Ana' });
   const imported = await ana.client.post(`/api/custom-packs/${pack.id}/import`, { format: 'json', data: statements(6) });
   assert.equal(imported.body.imported, 6);
@@ -151,7 +152,7 @@ test('aislamiento: nadie ve, cambia, exporta ni usa los paquetes de otro', async
 
 test('importar JSON: todo o nada, solo las válidas, simulacro y sustituir', async (t) => {
   const srv = await start(t);
-  const { client } = await srv.registerUser();
+  const { client } = await srv.registerUser({ teacher: true });
   const pack = await createPack(client);
   const url = `/api/custom-packs/${pack.id}/import`;
   const mixed = [capital, { ...ebro, q: 'Qué mierda de pregunta.' }, { d: 5, t: 'multiple', q: 'Dificultad imposible', o: ['a', 'b', 'c', 'd'], a: 0 }, ebro, capital];
@@ -199,7 +200,7 @@ test('importar JSON: todo o nada, solo las válidas, simulacro y sustituir', asy
 
 test('importar CSV: con ; o , y comillas; informe de errores por fila', async (t) => {
   const srv = await start(t);
-  const { client } = await srv.registerUser();
+  const { client } = await srv.registerUser({ teacher: true });
   const pack = await createPack(client);
   const url = `/api/custom-packs/${pack.id}/import`;
 
@@ -256,7 +257,7 @@ test('importar CSV: con ; o , y comillas; informe de errores por fila', async (t
 
 test('importar enviando el archivo tal cual (text/csv o text/plain) con las opciones en la URL', async (t) => {
   const srv = await start(t);
-  const { client } = await srv.registerUser();
+  const { client } = await srv.registerUser({ teacher: true });
   const pack = await createPack(client);
   const url = `/api/custom-packs/${pack.id}/import`;
   const csv = `${HEADER}\n1;vf;La Tierra es redonda.;;;;;verdadero;\n1;vf;Esta fila es una caca.;;;;;verdadero;\n`;
@@ -279,7 +280,7 @@ test('importar enviando el archivo tal cual (text/csv o text/plain) con las opci
 
 test('exportar JSON y CSV, y volver a importar lo exportado', async (t) => {
   const srv = await start(t);
-  const { client } = await srv.registerUser();
+  const { client } = await srv.registerUser({ teacher: true });
   const pack = await createPack(client, { name: 'Ñandúes y pingüinos', description: 'Aves', emoji: '🐧', style: 'ice' });
   const tricky = { d: 3, t: 'multiple', q: 'Con "comillas"; y punto y coma', o: ['-5', '+5', '=5', '@5'], a: 3, x: 'Texto, con comas.' };
   await client.post(`/api/custom-packs/${pack.id}/import`, { format: 'json', data: [capital, ebro, tricky] });
@@ -332,7 +333,7 @@ test('exportar JSON y CSV, y volver a importar lo exportado', async (t) => {
 
 test('duplicar y límites por HTTP (20 paquetes, 200 preguntas)', async (t) => {
   const srv = await start(t);
-  const { client } = await srv.registerUser();
+  const { client } = await srv.registerUser({ teacher: true });
   const pack = await createPack(client, { name: 'Original', emoji: '🦖' });
   await client.post(`/api/custom-packs/${pack.id}/import`, { format: 'json', data: statements(200) });
   const overflow = await client.post(`/api/custom-packs/${pack.id}/questions`, capital);
@@ -351,7 +352,7 @@ test('duplicar y límites por HTTP (20 paquetes, 200 preguntas)', async (t) => {
 
 test('una pregunta con varios fallos los devuelve todos, y al borrar no quedan huecos en las posiciones', async (t) => {
   const srv = await start(t);
-  const { client } = await srv.registerUser();
+  const { client } = await srv.registerUser({ teacher: true });
   const pack = await createPack(client);
 
   const bad = await client.post(`/api/custom-packs/${pack.id}/questions`, { d: 7, t: 'multiple', q: 'a', o: ['uno', 'uno', 'tres', 'cuatro'], a: 9 });

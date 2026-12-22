@@ -8,13 +8,13 @@ test('GET /api/packs: lista con estado, desbloqueo, aventura y nº de preguntas'
   const { client, id } = await srv.registerUser();
   const res = await client.get('/api/packs');
   assert.equal(res.status, 200);
-  assert.deepEqual(Object.keys(res.body), ['packs', 'totals', 'trial']);
+  assert.deepEqual(Object.keys(res.body), ['packs', 'teacherPacks', 'totals', 'trial']);
   assert.deepEqual(res.body.packs.map((p) => p.id), DEFAULT_TEST_PACKS.map((p) => p.id));
   const byId = Object.fromEntries(res.body.packs.map((p) => [p.id, p]));
   assert.deepEqual(byId.alfa, {
     id: 'alfa', order: 1, name: 'Planeta alfa', subject: 'Asignatura alfa', description: 'Planeta de prueba alfa.', emoji: '🪐',
     colors: ['#4CC9F0', '#4361EE', '#B5E48C'], style: 'rings', unlock: { type: 'free' }, questionCounts: { 1: 100, 2: 100, 3: 100, 4: 100 },
-    owned: true, unlockProgress: { type: 'free', owned: true, current: 1, target: 1, done: true },
+    owned: true, off: false, unlockProgress: { type: 'free', owned: true, current: 1, target: 1, done: true },
     adventure: { stars: 0, maxStars: 30, levelsCleared: 0, levels: 10, bossBeaten: false },
   });
   assert.deepEqual(byId.gamma.unlock, { type: 'coins', price: 100 });
@@ -51,7 +51,7 @@ test('GET /api/packs sin sesión: solo metadatos públicos', async (t) => {
   assert.deepEqual(res.body.packs[2], {
     id: 'gamma', order: 3, name: 'Planeta gamma', subject: 'Asignatura gamma', description: 'Planeta de prueba gamma.', emoji: '🪐',
     colors: ['#4CC9F0', '#4361EE', '#B5E48C'], style: 'rings', unlock: { type: 'coins', price: 100 }, questionCounts: { 1: 100, 2: 100, 3: 100, 4: 100 },
-    owned: false, unlockProgress: null, adventure: null,
+    owned: false, off: false, unlockProgress: null, adventure: null,
   });
   assert.equal(res.body.totals, null);
   assert.equal(res.body.trial, null);

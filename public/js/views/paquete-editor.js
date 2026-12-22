@@ -5,7 +5,7 @@
 //   .pqe
 //     header.pqe-bar            volver · planeta + nombre (abre «Datos del paquete») · estado de guardado · Probar · Importar · Exportar
 //     .pqe-body[data-pane]      3 columnas en escritorio, 2 en tableta, 1 (lista ⇄ formulario) en móvil
-//       .pqe-col--list          QuestionList    (paquetes/lista.js)       buscar, filtrar, reordenar, duplicar, borrar
+//       .pqe-col--list          estado y «En la tienda» (paquetes/tienda.js) + QuestionList    (paquetes/lista.js)       buscar, filtrar, reordenar, duplicar, borrar
 //       .pqe-col--form          QuestionForm    (paquetes/formulario.js)  tipo, dificultad, enunciado, respuestas, explicación
 //       .pqe-col--prev          Preview         (paquetes/previa.js)      la tarjeta real del juego, en vivo
 //     (createTrial(...).el)     «Probar paquete»: sustituye al editor mientras dura la prueba
@@ -15,7 +15,7 @@
 // si se recarga la página (sessionStorage) y hay aviso al salir con cambios sin guardar.
 //
 // Datos: GET /api/custom-packs/:id (+ GET /api/custom-packs para los límites) · PATCH /:id · POST|PUT|DELETE /:id/questions[/:qid] ·
-//        POST /:id/questions/reorder · POST /:id/import · GET /:id/export.
+//        PUT /:id/store · POST /:id/questions/reorder · POST /:id/import · GET /:id/export.
 
 import { h, useCss, fx, plural } from '/js/core/dom.js';
 import { Button, IconButton, BackButton, Skeleton, SkeletonRows, EmptyState, openModal, alertDialog, toast } from '/js/ui/index.js';
@@ -29,6 +29,7 @@ import { Preview } from './paquetes/previa.js';
 import { openImportDialog } from './paquetes/importar.js';
 import { openExportDialog } from './paquetes/exportar.js';
 import { createTrial } from './paquetes/probar.js';
+import { openStoreDialog, storeText } from './paquetes/tienda.js';
 
 const TRIAL_COUNT = 5;
 
@@ -65,6 +66,7 @@ export default async function paqueteEditor(ctx) {
     root.replaceChildren(loadingSkeleton());
     try {
       const [one, all] = await Promise.all([api.get(base, { signal: ctx.signal }), api.get('/custom-packs', { signal: ctx.signal })]);
+      if (!all.canEdit) { problem('generico', 'Los paquetes los hacen los profes', 'Este lo hiciste tú antes y sigue guardado: puedes ver sus preguntas, descargarlo o borrarlo desde «Mis paquetes».', backToList()); return; }
       pack = one.pack; L = all.limits; styles = all.styles ?? []; csvColumns = all.csvColumns ?? [];
       pack.questions ??= [];
       build();
@@ -197,7 +199,7 @@ export default async function paqueteEditor(ctx) {
     bar.art.replaceChildren(packArt(pack, { size: null }));
     bar.name.textContent = pack.name;
     const st = packStatus(pack, L);
-    bar.statusHost.replaceChildren(StatusChip(pack, L), h('span.pqe-ready__text', st.ready ? 'Elígelo al crear una sala privada o en el modo clase.' : `Con ${st.min} preguntas ya se puede jugar.`));
+    bar.statusHost.replaceChildren(StatusChip(pack, L), h('span.pqe-ready__text', st.ready ? 'Ya puedes usarlo en el Modo clase, en deberes y en tus partidas.' : `Con ${st.min} preguntas ya se puede jugar.`), storeLine());
     const n = pack.questions.length;
     bar.trialBtn.title = n ? `Jugar una prueba rápida de ${Math.min(TRIAL_COUNT, n)} ${Math.min(TRIAL_COUNT, n) === 1 ? 'pregunta' : 'preguntas'} (sin premios)` : 'Escribe alguna pregunta para poder probar el paquete';
     list.set(pack.questions, { selected, draftRow: selected === 'new' ? cleanText(form.draft.q) : null });
@@ -207,6 +209,16 @@ export default async function paqueteEditor(ctx) {
     preview.setPack(pack);
     paintSave();
   }
+
+  /** «En la tienda»: su precio y quién lo tiene, el botón para ponerlo o lo que falta. */
+  function storeLine() {
+    const { store } = pack;
+    if (!store.on && !store.canPublish) return h('span.pqe-ready__text.pqe-ready__store', icon('tienda', { size: 18 }), h('span', st10(store.missing)));
+    return h('div.pqe-ready__store',
+      Button({ label: store.on ? 'En la tienda' : 'Poner en la tienda', icon: 'tienda', size: 'sm', variant: store.on ? 'success' : 'secondary', attrs: { 'data-pqe': 'tienda' }, title: store.on ? 'Cambiar el precio o quitarlo de la tienda' : 'Elegir su precio y ponerlo a la venta', onClick: () => openStoreDialog(ctx, pack, { onChange: (p) => { mergeSummary(p); refresh(); } }) }),
+      store.on ? h('span.pqe-ready__text', storeText(store)) : null);
+  }
+  const st10 = (n) => `Con ${n === 1 ? '1 pregunta más' : `${n} preguntas más`} podrás ponerlo en la tienda.`;
 
   let saveKind = 'saved';
   function paintSave(kind) {
@@ -386,13 +398,18 @@ export default async function paqueteEditor(ctx) {
     }
   }
 
-  let wasPlayable = null;
+  let wasPlayable = null, couldPublish = null;
+  const remember = () => { wasPlayable = !!pack.playable; couldPublish = pack.store.canPublish; };
   function celebrateIfReady() {
     if (wasPlayable === false && pack.playable) {
       sfx.play('achievement'); ctx.particles.confetti({ count: 70 });
-      toast.success('¡Tu paquete ya se puede jugar! Elígelo al crear una sala privada o en el modo clase.', { id: 'pqe-listo', duration: 6000 });
+      toast.success('¡Tu paquete ya se puede jugar! Úsalo en el Modo clase o en unos deberes.', { id: 'pqe-listo', duration: 6000 });
     }
-    wasPlayable = !!pack.playable;
+    if (couldPublish === false && pack.store.canPublish && !pack.store.on) {
+      sfx.play('achievement');
+      toast.success('¡Ya tiene bastantes preguntas para ponerlo en la tienda!', { id: 'pq-tienda', icon: 'tienda', duration: 8000, action: { label: 'Ponerlo', onClick: () => openStoreDialog(ctx, pack, { onChange: (p) => { mergeSummary(p); refresh(); } }) } });
+    }
+    remember();
   }
 
   /* ================================================================ */
@@ -452,6 +469,7 @@ export default async function paqueteEditor(ctx) {
       mergeSummary(res.pack);
     } catch (e) {
       if (isAbort(e)) return;
+      if (e.details?.reason === 'store_min_questions') { alertDialog({ title: 'Está en la tienda', icon: 'tienda', message: `Mientras se vende necesita al menos ${e.details.min} preguntas. Añade otra antes de borrar esta, o quítalo de la tienda un momento.`, okLabel: 'Entendido' }); return; }
       if (e.status !== 404) { toast.error(errorText(ctx, e), { id: 'pqe-error' }); return; }
     }
     pack.questions = pack.questions.filter((x) => x.id !== id);
@@ -463,7 +481,7 @@ export default async function paqueteEditor(ctx) {
       selected = next ? next.id : 'new';
       loadSelected();
     }
-    wasPlayable = !!pack.playable;
+    remember();
     refresh();
     if (selected !== 'new') list.focusRow(selected); else list.focusNew();
     let undone = false;
@@ -479,7 +497,7 @@ export default async function paqueteEditor(ctx) {
       const at = Math.min(i, pack.questions.length);
       pack.questions.splice(at, 0, res.question);
       if (at < pack.questions.length - 1) queueReorder();
-      wasPlayable = !!pack.playable;
+      remember();
       refresh(); list.flash(res.question.id);
       sfx.play('pop');
       toast.success('Pregunta recuperada.', { id: 'pqe-borrada', duration: 2200, sound: false });
@@ -545,7 +563,7 @@ export default async function paqueteEditor(ctx) {
   }
   async function openImport() {
     if (!(await resolveDirty())) return;
-    wasPlayable = !!pack.playable;
+    remember();
     openImportDialog(ctx, importOptions());
   }
 
@@ -575,7 +593,7 @@ export default async function paqueteEditor(ctx) {
     fx.settle(editor);
   }
 
-  load().then(() => { if (pack) wasPlayable = !!pack.playable; });
+  load().then(() => { if (pack) remember(); });
 
   return {
     el: root,

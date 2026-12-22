@@ -6,7 +6,7 @@
 //   .rd
 //     ScreenHeader
 //     .rd__grid
-//       Stage.rd-hero                  Lumi + frase · racha actual (número grande) · mejor racha · protector de racha
+//       Stage.rd-top                  Lumi + frase · racha actual (número grande) · mejor racha · protector de racha
 //       Panel.rd-week                  «Tu semana de premios»: 7 casillas (.rd-day) + zona de acción (.rd-action: recoger / cuenta atrás)
 //       .rd-info                       «¿Y si un día no entro?» (en escritorio, bajo el héroe)
 //
@@ -38,7 +38,7 @@ export default async function recompensaDiaria(ctx) {
 
   function skeleton() {
     return h('div.rd__grid', { aria: { busy: 'true', label: 'Cargando tu calendario' } },
-      Skeleton({ variant: 'block', height: '16rem', class: 'rd-hero' }), Skeleton({ variant: 'block', height: '24rem', class: 'rd-week' }), Skeleton({ variant: 'block', height: '7rem', class: 'rd-info' }));
+      Skeleton({ variant: 'block', height: '16rem', class: 'rd-top' }), Skeleton({ variant: 'block', height: '24rem', class: 'rd-week' }), Skeleton({ variant: 'block', height: '7rem', class: 'rd-info' }));
   }
 
   /* ================================================================ */
@@ -83,9 +83,9 @@ export default async function recompensaDiaria(ctx) {
     const streak = h('div.rd-streak', { role: 'img', aria: { label: `Llevas ${plural(r.streak, 'día seguido', 'días seguidos')}` } },
       h('span.rd-streak__flame', icon('fuego', { size: null })),
       h('span.rd-streak__count', num, h('span.rd-streak__unit', pl(r.streak, 'día seguido', 'días seguidos'))));
-    const hero = Stage({ class: 'rd-hero', aria: { label: 'Tu racha' } },
-      h('div.rd-hero__lumi', lumi.el), h('div.rd-hero__bubble', bubble), streak,
-      h('div.rd-hero__stats',
+    const hero = Stage({ class: 'rd-top', aria: { label: 'Tu racha' } },
+      h('div.rd-top__lumi', lumi.el), h('div.rd-top__bubble', bubble), streak,
+      h('div.rd-top__stats',
         StatTile({ icon: 'trofeo', value: r.bestStreak, label: 'Mejor racha', tone: 'accent' }),
         StatTile({ icon: 'escudo', value: r.shieldAvailable ? 'Listo' : 'Usado', label: 'Protector', tone: r.shieldAvailable ? 'ok' : 'info', class: r.shieldAvailable ? null : 'rd-stat--off' })));
 

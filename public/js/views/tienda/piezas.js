@@ -10,6 +10,7 @@
 
 import { h, animate } from '/js/core/dom.js';
 import { avatarEl, planetEl, chestEl, icon } from '/js/art/index.js';
+import { control } from '/js/core/control.js';
 import { findItem, THEMES } from '/shared/catalog.js';
 import { LEAGUES } from '/shared/constants.js';
 
@@ -26,6 +27,19 @@ export const SECCIONES = [
   { id: 'cofres', kind: 'chest', label: 'Cofres' },
 ];
 export const seccionDe = (kind) => SECCIONES.find((s) => s.kind === kind)?.id ?? 'planetas';
+
+/**
+ * Un cofre de GET /api/shop sin prometer lo que hoy no puede salir: ni la ruleta si está apagada, ni un planeta si no queda
+ * ninguno por conseguir (los tiene todos, o el profe ha apagado los que le faltan). `packs`: los de la misma respuesta.
+ */
+export function cofreHonesto(chest, packs = []) {
+  const queda = packs.some((p) => ['coins', 'gems'].includes(p.unlock?.type) && !p.owned && !p.off);
+  return {
+    ...chest,
+    howTo: chest.id === 'wood' && !control.modeOn('wheel') ? 'Se gana con las misiones diarias y al subir de nivel.' : chest.howTo,
+    loot: (chest.loot ?? []).filter((line) => queda || !/planeta/i.test(line)),
+  };
+}
 
 export const NOMBRE_TIPO = { pack: 'Planeta', avatar: 'Avatar', frame: 'Marco', theme: 'Tema', title: 'Título', powerup: 'Comodín', chest: 'Cofre' };
 export const MONEDA = {
@@ -53,11 +67,12 @@ export function TitlePlate(name, rarity = 'comun', o = {}) {
 
 /**
  * Arte de un artículo, sin tamaño propio (lo dimensiona el CSS del contenedor).
- * kind: pack | avatar | frame | theme | title | powerup | chest · it: la entrada del servidor ({ id, name, rarity, colors... })
+ * kind: pack | custom | avatar | frame | theme | title | powerup | chest · it: la entrada del servidor ({ id, name, rarity, colors... })
  * o: { animated, avatar (para enseñar un marco puesto en ese avatar) }
  */
 export function arteDe(kind, it, o = {}) {
   switch (kind) {
+    case 'custom':                 // paquete de un profe: el mismo arte que un planeta
     case 'pack': return planetEl(it, { size: null, animated: !!o.animated });
     case 'avatar': return avatarEl(it.id, { size: null, animated: !!o.animated, frame: o.frame ?? null });
     case 'frame': return avatarEl(o.avatar ?? 'lumi', { size: null, frame: it.id, animated: !!o.animated });

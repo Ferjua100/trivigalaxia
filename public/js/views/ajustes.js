@@ -6,8 +6,9 @@
 // session.saveSettings() (PATCH /api/me/settings) tras una pequeña espera para no saturar.
 // Sin sesión los ajustes se quedan en este dispositivo y la tarjeta de cuenta invita a entrar.
 
-import { h, useCss, fx, fmtOrdinal } from '../core/dom.js';
-import { ACCOUNT, GRADES, DIFFICULTIES, DIFFICULTY_IDS, gradeToDifficulty, GAME_NAME } from '/shared/constants.js';
+import { h, mount, useCss, fx, fmtOrdinal } from '../core/dom.js';
+import { control, onControl } from '/js/core/control.js';
+import { ACCOUNT, GRADES, DIFFICULTIES, gradeToDifficulty, GAME_NAME } from '/shared/constants.js';
 import {
   ScreenHeader, Panel, Button, IconButton, LinkButton, tooltip, Slider, Switch, Segmented, SettingRow, TextField, DifficultyIcon, DifficultyChip,
   openModal, confirmDialog, toast,
@@ -125,20 +126,27 @@ export default async function ajustes(ctx) {
     const difInfo = h('p.ajustes-note', { role: 'status' });
     const pintaDif = (v) => {
       const auto = v === 'auto';
-      const d = DIFFICULTIES[auto ? gradeToDifficulty(session.me?.grade ?? 3) : v];
+      const d = DIFFICULTIES[auto ? control.effective(gradeToDifficulty(session.me?.grade ?? 3)) : v];
       difInfo.replaceChildren(auto
         ? h('span', 'El juego empieza con el nivel de tu curso (', h('b', d?.name.toLowerCase() ?? 'media'), ') y se adapta según vas acertando.')
         : h('span', 'Las preguntas serán siempre de nivel ', h('b', d?.name.toLowerCase() ?? ''), v === 4 ? ': preguntas para retarse, más allá de primaria.' : '.'));
     };
-    const dif = Segmented({
-      label: 'Dificultad preferida', fill: true, value: me.settings?.difficulty ?? 'auto',
-      options: [
-        { value: 'auto', label: 'Auto', icon: DifficultyIcon('auto') },
-        ...DIFFICULTY_IDS.map((n) => ({ value: n, label: DIFFICULTIES[n].name, icon: DifficultyIcon(n) })),
-      ],
-      onChange: (v) => { pintaDif(v); guardar({ difficulty: v }); },
-    });
-    pintaDif(me.settings?.difficulty ?? 'auto');
+    // solo las dificultades encendidas; la guardada no se borra: mientras esté apagada se juega la encendida más alta que no la supere
+    const dif = h('div');
+    const montaDif = () => {
+      const valor = control.effective(session.me?.settings?.difficulty ?? me.settings?.difficulty ?? 'auto');
+      mount(dif, Segmented({
+        label: 'Dificultad preferida', fill: true, value: valor,
+        options: [
+          { value: 'auto', label: 'Auto', icon: DifficultyIcon('auto') },
+          ...control.difficulties().map((n) => ({ value: n, label: DIFFICULTIES[n].name, icon: DifficultyIcon(n) })),
+        ],
+        onChange: (v) => { pintaDif(v); guardar({ difficulty: v }); },
+      }));
+      pintaDif(valor);
+    };
+    montaDif();
+    onControl(ctx, montaDif);
 
     let cursoActual = me.grade, cambiandoCurso = false;
     const curso = Segmented({

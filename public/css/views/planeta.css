@@ -203,3 +203,8 @@
 .high-contrast .pl-lvl.is-locked .pl-lvl__disc { box-shadow: inset 0 0 0 2px #fff; }
 .high-contrast .pl-lvl::after { background-image: radial-gradient(circle closest-side, #fff 96%, transparent); }
 .high-contrast .pl-hero__stats .stat--ok .stat__value { color: var(--ok-hi); }
+
+/* --- planeta apagado por el profe: se ve en gris lo conseguido y no se juega --- */
+.pl--off .pl-hero__planet { filter: grayscale(1) brightness(.8); opacity: .75; }
+.pl--off .pl-path { filter: grayscale(1); opacity: .7; }
+.pl--off .pl-lvl { cursor: default; }

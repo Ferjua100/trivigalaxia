@@ -1,0 +1,328 @@
+// TriviGalaxia — PANEL DEL PROFE · #/panel (docs/CONTROL.md §5)
+//
+// Qué se puede usar en TODO el juego: planetas, modos, dificultades y paquetes en la tienda. Cada interruptor se guarda al
+// pulsarlo; si no se puede, vuelve a su sitio y se dice por qué. Todos los profes comparten los mismos interruptores: si
+// otro cambia algo con esta pantalla abierta, se ve al momento.
+//
+//   .pnl
+//     ScreenHeader
+//     nav.pnl-links            Mis clases · Modo clase · Mis paquetes · Cuentas
+//     .pnl-bar                 resumen («Apagado: 2 planetas»), último cambio y estado del guardado (se queda arriba al bajar)
+//     .pnl__grid
+//       Planetas               buscador, «Encender todos» y un interruptor por planeta
+//       Modos de juego · Dificultades
+//     Paquetes en la tienda    los de todos los profes
+//
+// Datos: GET y PATCH /api/teacher/control · PATCH /api/teacher/store-packs/:id
+
+import { h, mount, useCss, fx, plural } from '/js/core/dom.js';
+import { control } from '/js/core/control.js';
+import { Button, DifficultyIcon, EmptyState, Panel, ScreenHeader, Skeleton, Switch, TextField, glyph, toast } from '/js/ui/index.js';
+import { icon, lumiEl, planetEl } from '/js/art/index.js';
+import { roomClient as rc } from '/js/online/room-client.js';
+import { shortName } from '/js/views/modos/comun.js';
+import { DIFFICULTIES, ONLINE_MODES, SOLO_MODES } from '/shared/constants.js';
+
+/** Cada modo, con una frase de qué es y otra de qué pasa mientras está apagado. */
+const MODES = {
+  timeattack: { name: SOLO_MODES.timeattack.name, icon: 'cronometro', on: `${SOLO_MODES.timeattack.seconds} segundos para acertar todas las que puedan.`, off: 'No sale en «Jugar».' },
+  survival: { name: SOLO_MODES.survival.name, icon: 'corazon', on: `${SOLO_MODES.survival.lives} vidas y preguntas cada vez más difíciles.`, off: 'No sale en «Jugar».' },
+  adventure: { name: 'Campaña', icon: 'aventura', on: 'El mapa de planetas, con niveles y jefes.', off: 'El mapa está cerrado. Nadie pierde sus estrellas.' },
+  daily: { name: SOLO_MODES.daily.name, icon: 'calendario', on: `Las mismas ${SOLO_MODES.daily.questions} preguntas para todos, una vez al día.`, off: 'No hay reto. Los resultados de otros días se guardan.' },
+  review: { name: SOLO_MODES.review.name, icon: 'cerebro', on: 'Vuelven a salir las preguntas que ha fallado cada uno.', off: 'Los fallos se siguen guardando para cuando lo enciendas.' },
+  quick: { name: ONLINE_MODES.quick.name, icon: 'online', on: 'Partidas online contra quien esté buscando rival.', off: 'Nadie puede buscar rival. El Modo clase sigue igual.' },
+  private: { name: 'Salas privadas', icon: 'sala', on: 'Salas con código para jugar con amigos.', off: 'No se pueden crear salas. El Modo clase sigue igual.' },
+  wheel: { name: 'Ruleta diaria', icon: 'ruleta', on: 'Una tirada gratis al día, con premio.', off: 'No hay tirada. La racha de días no se pierde.' },
+};
+const GRADES = { 1: '1.º y 2.º', 2: '3.º y 4.º', 3: '5.º y 6.º', 4: 'Para retarse, más allá de 6.º' };
+const LINKS = [
+  { id: 'clases', label: 'Mis clases', icon: 'amigos', href: '#/mis-clases' },
+  { id: 'directo', label: 'Modo clase', icon: 'clase', href: '#/clase' },
+  { id: 'paquetes', label: 'Mis paquetes', icon: 'editar', href: '#/paquetes' },
+  { id: 'cuentas', label: 'Cuentas', icon: 'adultos', href: '#/adultos' },
+];
+const LAST_FREE = 'Tiene que quedar encendido al menos un planeta gratis: es con lo que empieza a jugar cada alumno nuevo. Enciende otro gratis y ya podrás apagar este.';
+
+const ownersText = (n) => (n ? `lo ${n === 1 ? 'tiene 1' : `tienen ${n}`}` : 'aún nadie lo tiene');
+const norm = (text) => String(text ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+const DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' });
+const TIME = new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', hour: 'numeric', minute: '2-digit' });
+const DATE = new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'long' });
+/** «hoy a las 10:32», «ayer a las 9:05», «el 3 de diciembre» */
+function whenText(iso) {
+  const date = new Date(iso);
+  const days = Math.round((Date.parse(DAY.format(new Date())) - Date.parse(DAY.format(date))) / 86_400_000);
+  if (days > 1) return `el ${DATE.format(date)}`;
+  return `${days === 1 ? 'ayer' : 'hoy'} a las ${TIME.format(date)}`;
+}
+
+export default async function panelProfe(ctx) {
+  await useCss('/css/views/panel-profe.css');
+  if (!ctx.session.me?.isTeacher) return NotForYou(ctx);
+
+  let data = null;                    // GET /api/teacher/control
+  const packs = new Map();            // id → { pack, el, sub, label }
+  const modes = new Map();
+  const difficulties = new Map();
+  let shops = new Map();
+  let query = '';
+
+  /* ================================================================ */
+  /* Cabecera, accesos y barra de estado                                */
+  /* ================================================================ */
+  const header = ScreenHeader({ title: 'Panel del profe', icon: 'ajustes', back: '/inicio', subtitle: 'Decide qué se usa en el juego. Vale para todo el mundo, también para ti.' });
+  const links = h('nav.pnl-links', { aria: { label: 'Más cosas de profe' } }, LINKS.map((link) => h('a.pnl-link', { href: link.href, dataset: { focusKey: `panel-${link.id}` }, 'on:click': () => ctx.sfx.play('click') },
+    h('span.pnl-link__icon', { aria: { hidden: 'true' } }, icon(link.icon, { size: null })), h('span', link.label))));
+  const summary = h('b.pnl-bar__what', 'Cargando…');
+  const last = h('span.pnl-bar__last');
+  const status = h('span.pnl-status', { role: 'status' });
+  const bar = h('div.pnl-bar', h('div.pnl-bar__text', summary, last), status);
+  function setStatus(kind) {
+    status.dataset.state = kind ?? '';
+    status.replaceChildren(...(kind === 'saving' ? ['Guardando…'] : kind === 'saved' ? [glyph('check'), 'Guardado'] : kind === 'error' ? [glyph('cross'), 'No se ha guardado'] : []));
+    if (kind === 'saved') fx.bump(status, { duration: 260 });
+  }
+  function paintBar() {
+    const off = [
+      [data.packs, 'planeta', 'planetas'], [data.modes, 'modo', 'modos'], [data.difficulties, 'dificultad', 'dificultades'],
+    ].map(([list, one, many]) => [list.filter((x) => !x.on).length, one, many]).filter(([n]) => n);
+    summary.textContent = off.length ? `Apagado: ${new Intl.ListFormat('es').format(off.map(([n, one, many]) => plural(n, one, many)))}` : 'Todo está encendido';
+    last.textContent = data.updatedAt ? `Cambiado ${data.updatedBy ? `por ${data.updatedBy} ` : ''}${whenText(data.updatedAt)}` : 'Nadie ha cambiado nada todavía';
+  }
+
+  /* ================================================================ */
+  /* Guardar: de una en una y en orden; lo que falla vuelve a su sitio  */
+  /* ================================================================ */
+  let queued = {};                    // { packs: { id: on }, modes, difficulties } aún sin mandar
+  let sending = null;
+  let sentAt = 0;
+  const waiting = (kind, key) => queued[kind]?.[key] ?? sending?.[kind]?.[key];
+  function save(kind, values) {
+    queued[kind] = { ...queued[kind], ...values };
+    if (!sending) flush();
+  }
+  async function flush() {
+    sending = queued; queued = {};
+    setStatus('saving');
+    let failed = null;
+    try { data = await ctx.api.patch('/teacher/control', sending); } catch (e) { failed = e; }
+    sentAt = Date.now();
+    sending = null;
+    if (failed) {
+      if (failed.name === 'AbortError' || await lostTeacher(failed)) return;
+      queued = {};                    // lo que venía detrás se apoyaba en un cambio que no ha salido
+      setStatus('error');
+      toast.error(failed.isNetwork ? 'No hay conexión: el cambio no se ha guardado.' : failed.details?.reason === 'last_free_pack' ? LAST_FREE : ctx.api.messageOf(failed), { id: 'panel' });
+      paintSwitches();
+      if (!failed.isNetwork) reload();
+      return;
+    }
+    if (Object.keys(queued).length) { paintSwitches(); flush(); return; }
+    setStatus('saved');
+    paintSwitches();
+  }
+  async function lostTeacher(error) {
+    if (error?.code !== 'teacher_required') return false;
+    await ctx.session.refresh();
+    if (!ctx.signal.aborted) ctx.navigate('/panel', { replace: true, force: true });
+    return true;
+  }
+
+  /* ================================================================ */
+  /* Interruptores                                                      */
+  /* ================================================================ */
+  /** Fila con interruptor: toda ella se pulsa. `text(on)`: frase de debajo. */
+  function row({ art, name, tag, text, on, cls, key, onChange }) {
+    const el = Switch({ checked: on, label: name, sub: ' ', class: ['pnl-switch', cls], onChange: (v) => { onChange(v, el); sync(v); } });
+    const sub = el.querySelector('.switch__sub');
+    el.prepend(h('span.pnl-switch__art', { aria: { hidden: 'true' } }, art));
+    if (tag) el.querySelector('.switch__label').append(h('span.pnl-tag', tag));
+    el.dataset.focusKey = `panel-${key}`;
+    function sync(v) { el.classList.toggle('is-off', !v); sub.replaceChildren(...[].concat(text(v)).filter(Boolean)); }
+    sync(on);
+    return { el, set(v) { if (el.checked !== v) el.setChecked(v); sync(v); } };
+  }
+
+  const isOn = (kind, key, saved) => waiting(kind, key) ?? saved;
+  const freeOn = () => data.packs.filter((p) => p.free && isOn('packs', p.id, p.on));
+
+  function packRow(p) {
+    const r = row({
+      key: p.id, cls: 'pnl-pack', art: planetEl(p, { size: null, animated: false }), name: p.subject, on: p.on,
+      text: (on) => [h('span', `${shortName(p.name)}${on && !p.free ? ` · ${ownersText(p.owners)}` : ''}`), p.free ? h('span.pnl-tag', 'Gratis') : null, on ? null : h('b', 'Apagado')],
+      onChange(on, el) {
+        if (!on && p.free && freeOn().length <= 1) {
+          queueMicrotask(() => r.set(true));
+          fx.wiggle(el);
+          toast.info(LAST_FREE, { id: 'panel', icon: 'planeta', duration: 9000 });
+          return;
+        }
+        save('packs', { [p.id]: on });
+        paintAll();
+      },
+    });
+    packs.set(p.id, { ...r, find: norm(`${p.name} ${p.subject}`) });
+    return h('li', r.el);
+  }
+  function modeRow(m) {
+    const meta = MODES[m.id];
+    if (!meta) return null;
+    const r = row({ key: m.id, art: icon(meta.icon, { size: null }), name: meta.name, on: m.on, text: (on) => (on ? meta.on : meta.off), onChange: (on) => save('modes', { [m.id]: on }) });
+    modes.set(m.id, r);
+    return h('li', r.el);
+  }
+  function difficultyRow({ d, on, locked }) {
+    const name = DIFFICULTIES[d].name;
+    if (locked) {
+      return h('li', h('div.pnl-switch.pnl-switch--fixed', h('span.pnl-switch__art', { aria: { hidden: 'true' } }, DifficultyIcon(d)),
+        h('span.switch__text', h('span.switch__label', name), h('span.switch__sub', GRADES[d])), h('span.pnl-fixed', icon('candado', { size: 18 }), 'Siempre')));
+    }
+    const r = row({ key: `d${d}`, art: DifficultyIcon(d), name, on, text: (v) => (v ? GRADES[d] : 'No se puede elegir ni sale en la Automática.'), onChange: (v) => save('difficulties', { [d]: v }) });
+    difficulties.set(d, r);
+    return h('li', r.el);
+  }
+
+  /** Lo que diga el servidor, salvo lo que se acaba de pulsar y aún va de camino. */
+  function paintSwitches() {
+    for (const p of data.packs) packs.get(p.id)?.set(isOn('packs', p.id, p.on));
+    for (const m of data.modes) modes.get(m.id)?.set(isOn('modes', m.id, m.on));
+    for (const { d, on } of data.difficulties) difficulties.get(d)?.set(isOn('difficulties', d, on));
+    paintAll(); paintBar();
+  }
+
+  /* ================================================================ */
+  /* Planetas                                                           */
+  /* ================================================================ */
+  const search = TextField({ label: 'Buscar', ariaLabel: 'Buscar planeta', placeholder: 'Asignatura o planeta…', icon: 'buscar', class: 'pnl-search', onInput: (v) => { query = norm(v); filter(); } });
+  search.querySelector('label')?.classList.add('sr-only');
+  const allOn = Button({ label: 'Encender todos', icon: 'check', size: 'sm', variant: 'secondary', dataset: { act: 'encender-todos' }, onClick: () => {
+    const off = data.packs.filter((p) => !isOn('packs', p.id, p.on));
+    save('packs', Object.fromEntries(off.map((p) => [p.id, true])));
+    paintSwitches();
+    search.input.focus({ preventScroll: true });
+  } });
+  const packList = h('ul.pnl-packs', { aria: { label: 'Planetas' } });
+  const nothing = h('p.pnl-none', { role: 'status', hidden: true });
+  function filter() {
+    let shown = 0;
+    for (const { el, find } of packs.values()) { const ok = !query || find.includes(query); el.parentElement.hidden = !ok; if (ok) shown += 1; }
+    nothing.hidden = shown > 0;
+    nothing.textContent = shown ? '' : 'Ningún planeta se llama así. Prueba con otra palabra.';
+  }
+  const paintAll = () => { allOn.hidden = data.packs.every((p) => isOn('packs', p.id, p.on)); };
+
+  /* ================================================================ */
+  /* Paquetes en la tienda                                              */
+  /* ================================================================ */
+  const shopHost = h('div.pnl-shop');
+  let shopSig = '';
+  function paintShop() {
+    const list = data.storePacks ?? [];
+    const sig = JSON.stringify(list);
+    if (sig === shopSig) return;
+    shopSig = sig;
+    if (!list.length) {
+      mount(shopHost, h('div.pnl-empty', h('span.pnl-empty__art', { aria: { hidden: 'true' } }, icon('tienda', { size: null })),
+        h('div', h('b', 'Todavía no hay paquetes en la tienda'), h('p', 'Crea un paquete con tus preguntas, ponle precio y enciéndelo: tus alumnos lo comprarán con las monedas que ganan jugando.')),
+        Button({ label: 'Mis paquetes', icon: 'editar', variant: 'secondary', size: 'sm', href: '#/paquetes' })));
+      return;
+    }
+    const focused = document.activeElement?.dataset?.focusKey;
+    shops = new Map();
+    mount(shopHost, h('ul.pnl-packs.pnl-packs--shop', { aria: { label: 'Paquetes en la tienda' } }, list.map(shopRow)));
+    if (focused) shopHost.querySelector(`[data-focus-key="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
+  }
+  function shopRow(p) {
+    let busy = false;
+    const r = row({
+      key: p.packId, cls: 'pnl-pack', art: planetEl({ id: p.packId, colors: p.colors, style: p.style }, { size: null, animated: false }), name: p.name, tag: p.mine ? 'Tuyo' : null, on: p.on,
+      text: (on) => [h('span', `${p.mine ? '' : `De ${p.author} · `}${plural(p.questionCount, 'pregunta', 'preguntas')} · ${p.price ? plural(p.price, 'moneda', 'monedas') : 'gratis'} · ${ownersText(p.owners)}`),
+        on ? null : h('b', 'Apagado')],
+      async onChange(on) {
+        if (busy) { queueMicrotask(() => r.set(!on)); return; }
+        busy = true; setStatus('saving');
+        try {
+          const res = await ctx.api.patch(`/teacher/store-packs/${encodeURIComponent(p.id)}`, { on });
+          sentAt = Date.now();
+          Object.assign(p, res?.pack ?? { on });
+          r.set(p.on); setStatus('saved');
+        } catch (e) {
+          if (e.name === 'AbortError' || await lostTeacher(e)) return;
+          r.set(!on); setStatus('error');
+          toast.error(e.isNetwork ? 'No hay conexión: el cambio no se ha guardado.' : ctx.api.messageOf(e), { id: 'panel' });
+          if (!e.isNetwork) reload();
+        } finally { busy = false; }
+      },
+    });
+    shops.set(p.packId, r);
+    return h('li', r.el);
+  }
+
+  /* ================================================================ */
+  /* Carga                                                              */
+  /* ================================================================ */
+  const note = (...content) => h('p.pnl-note', icon('info', { size: 20 }), h('span', content));
+  const body = h('div.pnl__body', skeleton());
+  function skeleton() {
+    return h('div.pnl__grid', { aria: { busy: 'true', label: 'Cargando el panel' } }, Skeleton({ variant: 'card', height: '30rem' }), Skeleton({ variant: 'card', height: '30rem' }));
+  }
+  function build() {
+    mount(packList, data.packs.map(packRow));
+    const planets = Panel({ pad: 'sm', title: 'Planetas', icon: 'planeta', class: 'pnl-planets', actions: allOn },
+      note(h('b', 'Apagar no quita nada. '), 'Quien tenga el planeta lo verá descansando y, al encenderlo, volverá con todas sus estrellas.'),
+      search, packList, nothing);
+    const play = Panel({ pad: 'sm', title: 'Modos de juego', icon: 'jugar', class: 'pnl-modes' },
+      h('ul.pnl-rows', data.modes.map(modeRow)), note('La Partida rápida, los deberes y el Modo clase están siempre encendidos.'));
+    const levels = Panel({ pad: 'sm', title: 'Dificultades', icon: 'cerebro', class: 'pnl-levels' },
+      h('ul.pnl-rows', data.difficulties.map(difficultyRow)), note('Donde la elige el juego (la Automática, los jefes…) se usa la más alta que esté encendida.'));
+    const store = Panel({ pad: 'sm', title: 'Paquetes en la tienda', icon: 'tienda', class: 'pnl-store' }, shopHost);
+    mount(body, h('div.pnl__grid', planets, h('div.pnl__side', play, levels), store));
+    paintShop(); paintAll(); paintBar();
+    fx.stagger([planets, play, levels, store], { step: 60 });
+  }
+  async function load() {
+    try {
+      data = await ctx.api.get('/teacher/control', { signal: ctx.signal });
+      build();
+    } catch (e) {
+      if (e.name === 'AbortError' || await lostTeacher(e)) return;
+      summary.textContent = '';
+      mount(body, EmptyState({ kind: 'conexion', title: 'No hemos podido abrir el panel', text: e.isNetwork ? 'Comprueba la conexión a internet y vuelve a probar.' : ctx.api.messageOf(e),
+        action: Button({ label: 'Reintentar', icon: 'recargar', onClick: () => { mount(body, skeleton()); load(); } }) }));
+    }
+  }
+  /** Al día sin rehacer la pantalla (otro profe ha cambiado algo, o un cambio no ha salido). */
+  async function reload() {
+    try {
+      const next = await ctx.api.get('/teacher/control', { signal: ctx.signal });
+      if (sending) return;                                  // ya vendrá con la respuesta
+      data = next;
+      paintSwitches(); paintShop();
+    } catch (e) { if (e.name !== 'AbortError') lostTeacher(e); }
+  }
+  let timer = 0;
+  ctx.onCleanup(rc.on('control_changed', (m) => {
+    if (!data || sending) return;
+    const mine = JSON.stringify([data.packs, data.modes].map((l) => l.filter((x) => !x.on).map((x) => x.id)).concat([data.difficulties.filter((x) => !x.on).map((x) => x.d)]));
+    if (Date.now() - sentAt < 1500 && mine === control.signature(m.control)) return;     // el eco de lo mío
+    clearTimeout(timer); timer = setTimeout(reload, 300);
+  }));
+  ctx.onCleanup(() => clearTimeout(timer));
+
+  load();
+  ctx.keys({ Escape: () => ctx.back('/inicio') });
+  const el = h('section.view--wide.pnl', header, links, bar, body);
+  fx.stagger([header, links, bar], { step: 50 });
+  return { el };
+}
+
+/** Un alumno que llega con un enlace: para qué es y de vuelta al juego. */
+function NotForYou(ctx) {
+  ctx.keys({ Escape: () => ctx.navigate('/inicio', { replace: true }) });
+  return h('section.view--center.pnl-gate', EmptyState({
+    art: lumiEl({ size: 170, mood: 'wave', animated: true }), title: 'Esta pantalla es para profes', text: 'Aquí tu profe elige qué planetas y modos se usan. ¡Tú sigue jugando!',
+    action: h('div.pnl-gate__actions',
+      Button({ label: 'Ir a Inicio', icon: 'casa', attrs: { 'data-autofocus': '' }, onClick: () => ctx.navigate('/inicio', { replace: true }) }),
+      Button({ label: 'Soy profe', icon: 'adultos', variant: 'ghost', href: '#/adultos' })),
+  }));
+}

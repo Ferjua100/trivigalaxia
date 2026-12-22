@@ -23,6 +23,9 @@ export default function register(ctx) {
       FROM online_match_players p JOIN online_matches m ON m.id = p.match_id
       WHERE p.user_id = @userId AND m.id < @before ORDER BY m.id DESC LIMIT @limit`),
   };
+  const { control } = ctx.services;
+  /** Los modos con `on`: false si el profe los ha apagado (el modo clase no se puede apagar). */
+  const modesView = () => Object.fromEntries(Object.entries(ONLINE_MODES).map(([id, mode]) => [id, { ...mode, on: control.isModeOn(id) }]));
   const packView = (pack) => ({ id: pack.id, name: pack.name, subject: pack.subject, emoji: pack.emoji, colors: pack.colors, style: pack.style, custom: false });
   /** El hub de tiempo real (server/realtime/online.js); null si ese módulo no se ha cargado. */
   const hub = () => ctx.services.online ?? null;
@@ -54,7 +57,7 @@ export default function register(ctx) {
       room: seat ? { code: seat.room.code, mode: seat.room.mode, phase: seat.room.phase, role: seat.member.role } : null,
       inQueue: Boolean(hub()?.matchmaking.statusOf(`u${user.id}`)),
       options: {
-        modes: ONLINE_MODES,
+        modes: modesView(),
         questionCounts: ROOM.questionCounts,
         secondsOptions: ROOM.secondsOptions,
         teamCounts: ONLINE_RULES.teamCounts,
@@ -63,12 +66,12 @@ export default function register(ctx) {
         codeLength: ROOM.codeLength,
         guestName: { min: ONLINE_RULES.guestNameMin, max: ONLINE_RULES.guestNameMax },
       },
-      // Lo que puede elegir como anfitrión: sus planetas y, si existe esa área, sus paquetes propios jugables.
-      packs: ctx.services.packs.list().filter((pack) => ctx.services.packs.owns(user.id, pack.id)).map(packView),
+      // Lo que puede elegir como anfitrión: sus planetas encendidos y, si existe esa área, sus paquetes propios jugables.
+      packs: control.activePacks().filter((pack) => ctx.services.packs.owns(user.id, pack.id)).map(packView),
       customPacks: ctx.services.customPacks?.listPlayable?.(user.id) ?? [],
-      // Lo que puede elegir un profe para una clase: TODOS los planetas del juego (owned dice si son suyos).
+      // Lo que puede elegir un profe para una clase: TODOS los planetas encendidos del juego (owned dice si son suyos).
       // Vacío si la cuenta no es de profe. Jugar una clase no da ningún planeta a nadie.
-      classPacks: user.isTeacher ? ctx.services.packs.list().map((pack) => ({ ...packView(pack), owned: ctx.services.packs.owns(user.id, pack.id) })) : [],
+      classPacks: user.isTeacher ? control.activePacks().map((pack) => ({ ...packView(pack), owned: ctx.services.packs.owns(user.id, pack.id) })) : [],
     });
   });
 

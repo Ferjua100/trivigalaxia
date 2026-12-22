@@ -18,8 +18,10 @@ import {
 import { artIcon, glyph } from '/js/ui/glyphs.js';
 import { lumiEl, bossEl, planetEl, rocketEl } from '/js/art/index.js';
 import { takeLastResult, recallLastResult, markResultSeen, replayBody, startGame } from '/js/core/launch.js';
+import { control, onControl } from '/js/core/control.js';
 import { modeName, MODE_ICONS, bossName, shortPlanet } from './partida/textos.js';
 import { describe, missionIcon, fmtSeconds, earningsLines, levelUpTotals } from './resultados/textos.js';
+import { topicWord } from './modos/comun.js';
 import { loadMine } from './mis-clases/alumno-comun.js';
 import { trackPlay, breakDue, showBreak } from './inicio/descanso.js';
 
@@ -31,6 +33,7 @@ export default async function resultados(ctx) {
   const { api, signal } = ctx;
   const root = h('section.view--wide.resultados', { aria: { label: 'Resultados de la partida' } });
   let packs = {};
+  let repaintActions = null;      // rehace los botones si el profe apaga o enciende algo con esta pantalla abierta
   const pack = (id) => packs[id] ?? { ...FALLBACK_PACK, id: id ?? FALLBACK_PACK.id };
   const aborted = (e) => e?.name === 'AbortError' || signal.aborted;
   if (ctx.session.me?.id != null) trackPlay(ctx.session.me.id);
@@ -71,6 +74,7 @@ export default async function resultados(ctx) {
         else if (failed) throw failed;
       }
       for (const p of await packsReq) packs[p.id] = p;
+      for (const p of R?.summary?.teacherPacks ?? []) packs[p.id] ??= { ...p, custom: true };
       if (R?.summary?.homework) await loadHomeworkPacks(R.summary);
       await refreshing;
     } catch (e) {
@@ -135,7 +139,7 @@ export default async function resultados(ctx) {
     const where = a
       ? h('span.resultados__where', planetEl(mainPack, { size: 28, animated: false }), `${mainPack.name} · ${a.boss ? 'Jefe' : `Nivel ${a.level}`}`)
       : s.packIds?.length === 1 ? h('span.resultados__where', planetEl(mainPack, { size: 28, animated: false }), mainPack.name)
-      : s.packIds?.length > 1 && s.mode !== 'daily' && s.mode !== 'review' ? h('span.resultados__where', artIcon('planeta'), `${s.packIds.length} planetas`) : null;
+      : s.packIds?.length > 1 && s.mode !== 'daily' && s.mode !== 'review' ? h('span.resultados__where', artIcon('planeta'), `${s.packIds.length} ${topicWord(s.packIds)}`) : null;
     const top = h('header.resultados__top', h('div.resultados__crumbs', modeChip, hw && s.packIds?.length > 1 ? null : where, s.trial ? Chip({ icon: 'regalo', label: 'Prueba del día' }) : null),
       h('div.resultados__wallet', { aria: { label: 'Tus monedas y gemas' } }, coinsC, gemsC));
 
@@ -224,6 +228,7 @@ export default async function resultados(ctx) {
 
     /* ---------- botones ---------- */
     const actions = h('div.resultados__actions', buildActions(R, mainPack));
+    repaintActions = () => { actions.replaceChildren(...buildActions(R, mainPack)); if (!control.modeOn('review')) root.querySelector('.resultados__to-review')?.remove(); };
 
     /* ---------- repaso de las preguntas ---------- */
     const review = buildReview(s);
@@ -314,6 +319,7 @@ export default async function resultados(ctx) {
   /* ------------------------------------------------------------------ */
   /* Botones según el modo                                               */
   /* ------------------------------------------------------------------ */
+  /** Nada lleva a lo que el profe haya apagado mientras se jugaba (docs/CONTROL.md). */
   function buildActions(R, mainPack) {
     const s = R.summary, a = s.adventure;
     const out = [];
@@ -322,7 +328,7 @@ export default async function resultados(ctx) {
     const replay = replayBody(s);
     // antes de lanzar otra partida, si toca descansar, se avisa primero (luego puede seguir si quiere)
     const go = (bodyOf, from) => async () => { await checkBreak(); if (!signal.aborted) return startGame(ctx, bodyOf, { from, replace: true }); };
-    const fromDefault = R.from && !/^\/(partida|resultados)/.test(R.from) ? R.from : (s.mode === 'review' ? '/repaso' : '/jugar');
+    const fromDefault = R.from && !/^\/(partida|resultados)/.test(R.from) ? R.from : (s.mode === 'review' && control.modeOn('review') ? '/repaso' : '/jugar');
 
     if (s.homework) {
       const toClass = { label: 'Mis clases', icon: 'clase', sound: 'nav', onClick: () => ctx.navigate('/mis-clases') };
@@ -330,18 +336,21 @@ export default async function resultados(ctx) {
       else out.push(main(toClass), replay ? second({ label: 'Repetir', icon: 'recargar', sound: 'click', onClick: go(replay, '/mis-clases') }) : null);
     } else if (s.mode === 'adventure' && a) {
       const planet = `/planeta/${a.packId}`;
-      const canNext = a.passed && a.nextLevelUnlocked && a.nextLevel;
+      const playable = !!replay;
+      const canNext = playable && a.passed && a.nextLevelUnlocked && a.nextLevel;
       if (canNext) out.push(main({ label: a.nextLevel >= 10 ? '¡A por el jefe!' : 'Siguiente nivel', iconRight: 'next', onClick: go({ mode: 'adventure', packId: a.packId, level: a.nextLevel }, planet) }));
       const again = { label: a.passed ? (a.boss ? 'Repetir el combate' : 'Repetir nivel') : 'Intentarlo otra vez', icon: 'recargar', onClick: go(replay, planet) };
       const toPlanet = { label: 'Volver al planeta', icon: planetEl(mainPack, { size: 28, animated: false }), sound: 'nav', onClick: () => ctx.navigate(planet) };
-      if (canNext) out.push(second({ ...again, sound: 'click' }), second(toPlanet));
+      if (!control.modeOn('adventure')) out.push(main({ label: 'Jugar a otra cosa', icon: 'jugar', sound: 'nav', onClick: () => ctx.navigate('/jugar') }));
+      else if (!playable) out.push(main({ label: 'Elegir otro planeta', icon: 'aventura', sound: 'nav', onClick: () => ctx.navigate('/aventura') }));
+      else if (canNext) out.push(second({ ...again, sound: 'click' }), second(toPlanet));
       else if (a.passed) out.push(main(toPlanet), second({ ...again, sound: 'click' }));        // jefe vencido o último nivel: lo natural es volver al mapa
       else out.push(main(again), second(toPlanet));
     } else if (s.mode === 'daily') {
       out.push(main({ label: 'Ver clasificación', icon: 'ranking', sound: 'nav', onClick: () => ctx.navigate('/clasificaciones') }));
       out.push(second({ label: 'Otra partida', icon: 'jugar', onClick: () => ctx.navigate('/jugar') }));
     } else if (s.mode === 'review') {
-      if ((s.review?.remaining ?? 1) > 0) out.push(main({ label: 'Repasar más', icon: 'cerebro', onClick: go(replay, fromDefault) }));
+      if (replay && (s.review?.remaining ?? 1) > 0) out.push(main({ label: 'Repasar más', icon: 'cerebro', onClick: go(replay, fromDefault) }));
       else out.push(main({ label: 'Jugar una partida', icon: 'jugar', sound: 'nav', onClick: () => ctx.navigate('/jugar') }));
     } else if (replay) {
       out.push(main({ label: 'Jugar otra vez', icon: 'recargar', onClick: go(replay, fromDefault) }));
@@ -391,8 +400,8 @@ export default async function resultados(ctx) {
         { id: 'todas', label: `Todas (${answers.length})`, icon: 'ayuda', content: () => list(answers) },
       ],
     });
-    const toReview = wrong.some((x) => !pack(x.packId).custom) && s.mode !== 'review' && !s.trial
-      ? Button({ label: 'Ir al Repaso', icon: 'cerebro', variant: 'ghost', size: 'sm', sound: 'nav', onClick: () => ctx.navigate('/repaso') }) : null;
+    const toReview = wrong.length && s.mode !== 'review' && !s.trial && control.modeOn('review')
+      ? Button({ label: 'Ir al Repaso', icon: 'cerebro', variant: 'ghost', size: 'sm', sound: 'nav', class: 'resultados__to-review', onClick: () => ctx.navigate('/repaso') }) : null;
     return h('section.resultados__review', { aria: { label: s.homework ? 'Repaso de los deberes' : 'Repaso de la partida' } },
       h('header.resultados__review-head',
         h('h2', artIcon('cerebro'), s.homework ? 'Repaso de los deberes' : 'Repaso de la partida'),
@@ -402,6 +411,7 @@ export default async function resultados(ctx) {
   }
 
   load();
+  onControl(ctx, () => repaintActions?.());
   // los atajos, en onShow: ctx.keys los cuelga de la capa de teclado activa (ver nota en partida.js)
   const bindKeys = () => ctx.keys({ Escape: () => { ctx.navigate(root.dataset.mode === 'homework' ? '/mis-clases' : '/inicio'); } });
   let offKeys = bindKeys();

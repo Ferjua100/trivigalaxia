@@ -45,6 +45,7 @@ export const ROUTES = [
   ['/paquetes',         'paquetes',         { title: 'Mis paquetes', chrome: 'hub', nav: 'jugar' }],
   ['/paquetes/:id',     'paquete-editor',   { title: 'Editar paquete' }],
   // Mis clases (docs/CLASES.md): grupos del profe, deberes y seguimiento; «unirse» va antes que «:id»
+  ['/panel',            'panel-profe',      { title: 'Panel del profe', chrome: 'hub', nav: 'inicio' }],
   ['/mis-clases',              'mis-clases', { title: 'Mis clases', chrome: 'hub', nav: 'inicio' }],
   ['/mis-clases/unirse',       'mis-clases', { title: 'Unirme a una clase' }],
   ['/mis-clases/unirse/:code', 'mis-clases', { title: 'Unirme a una clase' }],

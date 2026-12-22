@@ -3,7 +3,7 @@
 //   - el control parental se aplica también a la cola y a la sala que ya estaban abiertas
 //   - borrar una cuenta en mitad de una partida online no deja colgados a los demás
 //   - borrar una cuenta limpia amigos, clasificaciones, perfil y partida individual en curso
-//   - los paquetes propios no ensucian el repaso ni las estadísticas de quien los juega
+//   - los fallos con un paquete de profe se pueden repasar, pero el paquete no cuenta como planeta
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { correctAnswerFor, TEST_ADULT_PASSWORD } from '../helpers.js';
@@ -176,22 +176,23 @@ test('costuras: borrar una cuenta limpia amigos, clasificaciones, perfil, cola y
   assert.deepEqual([fresh.user.coins, fresh.user.xp], [150, 0]);
 });
 
-test('costuras: los paquetes propios no tocan el repaso, las estadísticas por planeta ni las misiones de quien los juega', async (t) => {
+test('costuras: los paquetes de profe cuentan en el repaso de quien los juega, pero no son planetas, y al borrarlos no queda rastro', async (t) => {
   const { srv, journey } = await setup(t);
   const ana = await journey.register('Ana');
   const beto = await journey.register('Beto');
   await journey.connect(ana);
   await journey.connect(beto);
   await journey.friends(ana, beto);
+  srv.services.users.setTeacher(ana.id, true); // los paquetes son cosa de profes
   const custom = await journey.customPack(ana);
   await journey.privateRoom(ana, beto, null, { packIds: [custom.packId], name: 'custom' }); // Beto falla cuatro de cinco
 
   const review = expectOk(await beto.client.get('/api/review'));
-  assert.deepEqual([review.pending, review.canPlay], [0, false], 'las preguntas de un paquete ajeno no van al repaso');
-  assert.equal((await journey.me(beto)).notices.review, 0);
+  assert.deepEqual([review.pending, review.canPlay], [4, true], 'los fallos con el paquete de su profe se pueden repasar');
+  assert.equal((await journey.me(beto)).notices.review, 4);
   const stats = expectOk(await beto.client.get('/api/stats'));
-  assert.deepEqual(stats.byPack, [], 'ni salen como planeta en las estadísticas');
-  assert.deepEqual([stats.totals.games, stats.totals.onlineGames, stats.totals.answers], [1, 1, 5], 'pero la partida y las respuestas sí cuentan');
+  assert.deepEqual(stats.byPack, [], 'no salen como planeta en las estadísticas');
+  assert.deepEqual([stats.totals.games, stats.totals.onlineGames, stats.totals.answers], [1, 1, 5], 'la partida y las respuestas sí cuentan');
   // un paquete ajeno no se puede usar ni ver
   expectError(await beto.client.get(`/api/custom-packs/${custom.id}`), 404, 'not_found');
   beto.ws.drain();
@@ -199,8 +200,9 @@ test('costuras: los paquetes propios no tocan el repaso, las estadísticas por p
   const refused = await beto.ws.waitFor('error');
   assert.equal(refused.re, 'room_create');
 
-  // borrar el paquete no rompe el historial de las partidas que lo usaron
+  // borrar el paquete no rompe el historial de las partidas que lo usaron, y sus fallos dejan de estar por repasar
   expectOk(await ana.client.delete(`/api/custom-packs/${custom.id}`));
+  assert.equal(expectOk(await beto.client.get('/api/review')).pending, 0);
   const history = expectOk(await beto.client.get('/api/online/history'));
   assert.deepEqual(history.matches[0].packIds, [custom.packId]);
   assert.equal(expectOk(await ana.client.get('/api/online')).customPacks.length, 0);

@@ -22,7 +22,7 @@ async function setup(t) {
 
 test('sin fallos no hay nada que repasar', async (t) => {
   const { client, review } = await setup(t);
-  assert.deepEqual(await review(), { pending: 0, canPlay: false, questionsPerGame: 0, clearStreak: 2, byPack: [] });
+  assert.deepEqual(await review(), { pending: 0, canPlay: false, off: false, questionsPerGame: 0, clearStreak: 2, byPack: [] });
   assert.equal((await fails(client.post('/api/games', { mode: 'review' }), 409, 'conflict')).details.reason, 'nothing_to_review');
   assert.equal((await ok(client.get('/api/me'))).notices.review, 0);
 });

@@ -46,6 +46,7 @@ export function assertNoLeak(body) {
   if (!question) return;
   assert.deepEqual(Object.keys(question).sort(), PUBLIC_QUESTION_KEYS);
   // Explicación de los paquetes de prueba: «Explicación de la pregunta <d>-<n> del paquete <id>.»
+  if (question.packId.startsWith('custom:')) return; // las de los paquetes de profe las mira tests/paquetes-kit.js
   const [, d, n] = question.id.match(/-(\d)-0*(\d+)$/);
   const explanation = `Explicación de la pregunta ${d}-${n} del paquete ${question.packId}.`;
   assert.ok(!JSON.stringify(body).includes(explanation), 'la explicación de la pregunta en curso ha viajado antes de contestar');

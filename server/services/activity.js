@@ -83,7 +83,8 @@ export default function createActivityService(ctx) {
   /**
    * Registra UNA respuesta de un jugador con cuenta (los invitados no se registran: userId null → no hace nada).
    * Actualiza estadísticas del día, historial de vistas, lista de repaso y contadores, y emite 'answer'.
-   * Las preguntas de paquetes propios ('custom:…') solo emiten el evento y cuentan en los contadores.
+   * Las de paquetes de profe ('custom:…') cuentan igual mientras el paquete exista; si se ha borrado con la partida en
+   * marcha solo emiten el evento y suman en los contadores (no pueden dejar restos de un paquete que ya no está).
    *
    * @param {object} a
    * @param {number|null} a.userId
@@ -107,10 +108,15 @@ export default function createActivityService(ctx) {
     const elapsed = Math.max(0, Math.min(Math.round(Number(ms) || 0), 600_000));
     return ctx.tx(() => {
       let cleared = false;
-      if (!ctx.services.questions.isProviderPack(packId)) {
+      const { questions, customPacks } = ctx.services;
+      const official = !questions.isProviderPack(packId);
+      if (official || customPacks?.isTracked(packId)) {
         sql.answerStat.run(userId, packId, difficulty, gameDay(ctx.now()), isCorrect ? 1 : 0, elapsed);
-        ctx.services.questions.markSeen(userId, [questionId]);
-        cleared = trackWrongAnswer({ userId, questionId, packId, difficulty, correct: isCorrect });
+        // Una pregunta que el profe ya ha quitado del paquete (deberes, partida en marcha) no se puede volver a ver ni repasar.
+        if (official || questions.getQuestion(questionId)) {
+          questions.markSeen(userId, [questionId]);
+          cleared = trackWrongAnswer({ userId, questionId, packId, difficulty, correct: isCorrect });
+        }
       }
       if (practice) return { cleared, rewards: emptyRewards() };
       incrCounter(userId, COUNTERS.answers);

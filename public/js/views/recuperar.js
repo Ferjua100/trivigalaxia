@@ -48,7 +48,8 @@ export default async function recuperar(ctx) {
       message: h('ul.registro-help',
         h('li', 'Búscalo donde lo guardaste: un papel, una foto o un archivo llamado ', h('b', '«trivigalaxia-codigo-…»'), ' en la carpeta de descargas.'),
         h('li', 'Si tu jugador sigue abierto en otro ordenador o tableta, una persona adulta puede crear un código nuevo en ', h('b', 'Ajustes › Zona de adultos'), '.'),
-        h('li', 'TriviGalaxia no guarda correos ni teléfonos: sin contraseña y sin código no se puede abrir esa cuenta. Siempre puedes crear un jugador nuevo.')),
+        h('li', 'Si juegas en el cole, díselo a tu ', h('b', 'profe'), ': puede ponerte una contraseña nueva.'),
+        h('li', 'TriviGalaxia no guarda correos ni teléfonos: sin contraseña y sin código solo puede ayudarte una persona adulta de tu cole o de tu familia.')),
     }),
   });
 

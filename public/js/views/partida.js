@@ -175,7 +175,8 @@ export default async function partida(ctx) {
 
   function setup(state) {
     adopt(state.game);
-    for (const p of G.homework?.packs ?? []) packs[p.id] ??= p;          // los paquetes propios del profe no están en /packs
+    for (const p of G.homework?.packs ?? []) packs[p.id] ??= p;          // los paquetes del profe no están en /packs
+    for (const p of G.teacherPacks ?? []) packs[p.id] ??= { ...p, custom: true };
     memo = loadMemo(G.id) ?? { gameId: G.id, results: [], question: null, from, body };
     if (ctx.query.desde) from = ctx.query.desde;
     else if (!body && memo.from) { from = memo.from; body = memo.body ?? null; }

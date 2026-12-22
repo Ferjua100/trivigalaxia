@@ -20,7 +20,7 @@ async function setup(t) {
 test('estado del reto: disponible, con cuenta atrás hasta la medianoche de Madrid', async (t) => {
   const { status, client } = await setup(t);
   assert.deepEqual(await status(), {
-    day: '2031-03-10', status: 'available', canPlay: true, questions: 10, reward: { coins: ECONOMY.dailyChallengeCoins },
+    day: '2031-03-10', status: 'available', canPlay: true, off: false, questions: 10, reward: { coins: ECONOMY.dailyChallengeCoins },
     myScore: null, players: 0, resetsInMs: 12 * 3_600_000, resetsAt: '2031-03-10T23:00:00.000Z',
   });
   assert.equal((await ok(client.get('/api/me'))).notices.dailyChallenge, true);

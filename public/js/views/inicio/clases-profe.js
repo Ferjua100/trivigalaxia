@@ -1,10 +1,11 @@
-// TriviGalaxia — INICIO · tarjeta «Mis clases» del profe (docs/CLASES.md §5). Mismo sitio y aspecto que la tarjeta
-// «Deberes» del alumno (./deberes.js), que con una cuenta de profe no sale.
+// TriviGalaxia — INICIO · accesos del profe: «Mis clases» (docs/CLASES.md §5) y «Panel del profe» (docs/CONTROL.md §5).
+// Mismo sitio y aspecto que la tarjeta «Deberes» del alumno (./deberes.js), que con una cuenta de profe no sale.
 //
-//   const clases = TeacherClassesStrip(ctx);
-//   main.append(clases.el);  clases.load();                          // load: GET /groups
+//   const profe = TeacherStrip(ctx);
+//   main.append(profe.el);  profe.load();  profe.paint();       // load: GET /groups · paint: con lo apagado de /api/me
 
 import { h, plural } from '/js/core/dom.js';
+import { store } from '/js/core/store.js';
 import { icon } from '/js/art/index.js';
 import { sfx } from '/js/audio/sfx.js';
 import { glyph } from '/js/ui/glyphs.js';
@@ -17,14 +18,33 @@ function summary(groups) {
   return [plural(groups.length, 'clase', 'clases'), plural(sum('memberCount'), 'alumno', 'alumnos'), open ? `${open} deberes abiertos` : null].filter(Boolean).join(' · ');
 }
 
-export function TeacherClassesStrip(ctx) {
+/** Qué hay apagado en el juego, en una línea corta: «Apagado: 3 planetas», «5 cosas apagadas», o que está todo encendido. */
+function offSummary() {
+  const c = store.get('meta')?.control;
+  if (!c) return 'Elige qué se usa en el juego';
+  const parts = [[c.packsOff, 'planeta', 'planetas'], [c.modesOff, 'modo', 'modos'], [c.difficultiesOff, 'dificultad', 'dificultades']]
+    .filter(([list]) => list?.length);
+  if (!parts.length) return 'Todo está encendido';
+  if (parts.length > 1) return `${parts.reduce((n, [list]) => n + list.length, 0)} cosas apagadas`;      // todas juntas no caben
+  const [[list, one, many]] = parts;
+  return `Apagado: ${plural(list.length, one, many)}`;
+}
+
+function tile(id, iconName, title, href, sub) {
+  return h('a.inicio-hw', { href, 'data-focus-key': `inicio-${id}`, 'on:click': () => sfx.play('click') },
+    h('span.inicio-hw__icon', { aria: { hidden: 'true' } }, icon(iconName, { size: null })),
+    h('span.inicio-hw__text', h('strong', title), sub), h('span.inicio-hw__go', { aria: { hidden: 'true' } }, glyph('next')));
+}
+
+export function TeacherStrip(ctx) {
   const visible = !!ctx.session.me?.isTeacher;
-  const sub = h('span', 'Tus grupos, sus deberes y cómo van');
-  const el = h('a.inicio-hw', { href: '#/mis-clases', hidden: !visible, 'data-focus-key': 'inicio-mis-clases', 'on:click': () => sfx.play('click') },
-    h('span.inicio-hw__icon', { aria: { hidden: 'true' } }, icon('clase', { size: null })),
-    h('span.inicio-hw__text', h('strong', 'Mis clases'), sub), h('span.inicio-hw__go', { aria: { hidden: 'true' } }, glyph('next')));
+  const classes = h('span', 'Tus grupos, sus deberes y cómo van');
+  const panel = h('span', offSummary());
+  const el = h('nav.inicio-profe', { hidden: !visible, aria: { label: 'Para el profe' } },
+    tile('mis-clases', 'clase', 'Mis clases', '#/mis-clases', classes),
+    tile('panel', 'ajustes', 'Panel del profe', '#/panel', panel));
   async function load() {
-    if (visible) sub.textContent = summary((await ctx.api.get('/groups', { signal: ctx.signal })).groups);
+    if (visible) classes.textContent = summary((await ctx.api.get('/groups', { signal: ctx.signal })).groups);
   }
-  return { el, load, visible };
+  return { el, load, visible, paint() { panel.textContent = offSummary(); } };
 }

@@ -11,6 +11,9 @@
 //
 // El token de adulto vive solo en memoria (adultos/sesion.js) y se cierra al salir de la pantalla. Caduca a los 10 min:
 // entonces se vuelve a pedir la contraseña en un diálogo, sin perder lo que se estaba viendo, y se repite la petición pendiente.
+//
+//   ?seccion=<id>            abre esa sección después de poner la contraseña de adultos
+//   ?seccion=cuentas&alumno=<apodo>   … y la contraseña nueva de ese alumno (enlace de la ficha de «Mis clases»)
 
 import { h, useCss, fx } from '/js/core/dom.js';
 import { ScreenHeader, Stage, Button, SpeechBubble, Panel, toast, alertDialog } from '/js/ui/index.js';
@@ -120,7 +123,8 @@ export default async function view(ctx) {
     main.replaceChildren(zone.el);
     clock.hidden = false;
     fx.popIn(clock, { duration: 360 });
-    zone.select(SECTIONS.some((s) => s.id === lastSection && (!s.admin || me.isAdmin)) ? lastSection : 'actividad', { focus: false });
+    const open = [ctx.query.seccion, lastSection].find((id) => SECTIONS.some((s) => s.id === id && (!s.admin || me.isAdmin)));
+    zone.select(open ?? 'actividad', { focus: false });
     fx.stagger([zone.nav, zone.content], { step: 80 });
     zone.nav.querySelector('[aria-selected="true"]')?.focus({ preventScroll: true });
   }
@@ -129,6 +133,7 @@ export default async function view(ctx) {
     let overviewCache = null, learningCache = null, exportCache = null;
     const z = {
       adult,
+      wantedAccount: ctx.query.alumno ?? '',
       get account() { return overviewCache?.account ?? null; },
       async overview({ fresh = false } = {}) {
         if (!overviewCache || fresh) overviewCache = await adult.get('/adults/overview');

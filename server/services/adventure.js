@@ -3,6 +3,7 @@
 // se consulta el progreso (tabla adventure_progress).
 import { ADVENTURE, starsForLevel } from '../../shared/constants.js';
 import { toIso } from '../lib/dates.js';
+import { errors } from '../lib/errors.js';
 
 const MAX_STARS_PER_LEVEL = 3;
 const LEVELS = Array.from({ length: ADVENTURE.levelsPerPlanet }, (_, i) => i + 1);
@@ -82,6 +83,7 @@ export default function createAdventureService(ctx) {
 
   /** Camino de niveles de un planeta con el progreso del jugador. */
   function planetView(pack, owned, rows) {
+    const off = !ctx.services.control.isPackOn(pack.id);
     const byLevel = new Map(rows.map((row) => [row.level, row]));
     const levels = LEVELS.map((level) => {
       const row = byLevel.get(level);
@@ -111,29 +113,32 @@ export default function createAdventureService(ctx) {
       colors: pack.colors,
       style: pack.style,
       owned,
+      off,                              // apagado por el profe: se ve, pero no se puede jugar
       stars: levels.reduce((sum, l) => sum + l.stars, 0),
       maxStars: levels.length * MAX_STARS_PER_LEVEL,
       levelsCleared: cleared,
       levelCount: levels.length,
       bossBeaten: levels.at(-1).cleared,
       completed: cleared === levels.length,
-      nextLevel: next?.level ?? null,   // primer nivel abierto sin superar (null si está bloqueado o completo)
+      nextLevel: off ? null : next?.level ?? null, // primer nivel abierto sin superar (null si está bloqueado, apagado o completo)
       levels,
     };
   }
 
   /**
-   * Mapa completo de Campaña: todos los planetas cargados (los que no son suyos salen bloqueados).
+   * Mapa completo de Campaña: todos los planetas cargados (los que no son suyos salen bloqueados). Los apagados por
+   * el profe solo salen si ya eran suyos (o es un profe); los totales cuentan siempre todos.
    * @param {number} userId
    */
   function getMap(userId) {
-    const { packs } = ctx.services;
+    const { packs, users, control } = ctx.services;
+    const user = users.getById(userId);
     const owned = new Set(packs.ownedIds(userId));
     const rowsByPack = Map.groupBy(sql.all.all(userId), (row) => row.packId);
     const planets = packs.list().map((pack) => planetView(pack, owned.has(pack.id), rowsByPack.get(pack.id) ?? []));
     const sum = (pick) => planets.reduce((total, planet) => total + pick(planet), 0);
     return {
-      planets,
+      planets: planets.filter((planet) => control.isPackVisible(user, planet.packId, planet.owned)),
       totals: {
         planets: planets.length,
         ownedPlanets: planets.filter((p) => p.owned).length,
@@ -147,11 +152,13 @@ export default function createAdventureService(ctx) {
     };
   }
 
-  /** Un planeta del mapa. Lanza 'not_found' si no existe. */
+  /** Un planeta del mapa. Lanza 'not_found' si no existe o si está apagado y no es suyo. */
   function getPlanet(userId, packId) {
-    const { packs } = ctx.services;
+    const { packs, users, control } = ctx.services;
     const pack = packs.getOrThrow(packId);
-    return planetView(pack, packs.owns(userId, packId), sql.ofPack.all(userId, packId));
+    const owned = packs.owns(userId, packId);
+    if (!control.isPackVisible(users.getById(userId), packId, owned)) throw errors.notFound('Ese planeta no está en el juego por ahora.');
+    return planetView(pack, owned, sql.ofPack.all(userId, packId));
   }
 
   /** Progreso guardado de un nivel o null si nunca se ha jugado. */

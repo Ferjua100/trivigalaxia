@@ -225,7 +225,9 @@ export function createHub(ctx) {
   hub.transferHost = (room, target = null) => {
     if (room.mode !== 'private') return;
     const next = target ?? activePlayers(room).find((player) => player.connected && player.key !== room.hostKey);
-    if (next) room.hostKey = next.key;
+    if (!next) return;
+    room.hostKey = next.key;
+    if (room.phase === 'lobby') hub.engine.dropSwitchedOff(room); // un paquete apagado solo lo puede usar su autor
   };
 
   /** Si el asiento es de otra sala que ya no está en juego, se abandona sola; si está jugando, error. */
@@ -244,6 +246,7 @@ export function createHub(ctx) {
     hub.assertAllowed(user, 'room');
     // Solo una cuenta de profe crea clases (se activa en la zona de adultos). Los alumnos entran con el código sin ella.
     if (mode === 'class') assertTeacher(ctx, user?.id);
+    else ctx.services.control.assertMode(mode);
     hub.matchmaking.leave(conn.key, 'left');
     hub.releaseSeat(conn.key);
     const config = applyConfigPatch(ctx, { mode, hostUserId: user.id, current: defaultRoomConfig(ctx, mode), patch: patch ?? {} });
@@ -446,6 +449,21 @@ export function createHub(ctx) {
     const seat = hub.seats.get(key);
     if (seat && user.onlinePermission === 'off') hub.leave(seat.room, seat.member, 'not_allowed');
     for (const conn of ctx.gateway.connectionsOfUser(userId)) conn.send(hub.sessionFor(conn));
+  };
+
+  /**
+   * El profe ha encendido o apagado algo (services/control). Lo que ya se juega termina como empezó; lo que está
+   * esperando se adapta: sin Batalla rápida se vacía la cola, sin salas privadas se cierran las que no han empezado
+   * (las terminadas siguen a la vista, sin revancha) y en las demás se quitan los planetas y la dificultad apagados.
+   */
+  hub.controlChanged = () => {
+    const { control } = ctx.services;
+    if (!control.isModeOn('quick')) hub.matchmaking.leaveAll('mode_off');
+    for (const room of [...hub.rooms.values()]) {
+      if (room.phase !== 'lobby' || room.mode === 'quick') continue;
+      if (room.mode === 'private' && !control.isModeOn('private')) hub.closeRoom(room, 'mode_off');
+      else if (hub.engine.dropSwitchedOff(room)) hub.broadcastRoom(room);
+    }
   };
 
   /**

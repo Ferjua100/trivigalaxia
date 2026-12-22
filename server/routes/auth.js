@@ -89,7 +89,8 @@ export default function register(ctx) {
 
     const account = users.getAuthByUsername(username);
     const ok = account ? await passwords.verify(password, account.passwordHash) : await passwords.fakeVerify(password);
-    if (!ok) throw badCredentials();
+    // Comprobarla tarda: si mientras tanto la han cambiado (un adulto le ha puesto otra), la de antes ya no abre sesión.
+    if (!ok || users.getAuthByUsername(username)?.passwordHash !== account.passwordHash) throw badCredentials();
     ctx.limiter.reset('login-user', lockKey);
     // El límite por IP frena a quien prueba contraseñas: entrar bien no gasta cupo (si no, en un aula
     // de ordenadores detrás de una sola IP, el alumno 101 se quedaba fuera 5 minutos).

@@ -15,6 +15,7 @@ import {
   DifficultyChip, Chip, tooltip,
 } from '/js/ui/index.js';
 import { createMascot, planetEl, icon } from '/js/art/index.js';
+import { control } from '/js/core/control.js';
 import { loadPacks, failState, dayParts, fmtSeconds, MODE_ICONS } from '/js/views/perfil/social.js';
 
 const MAX_PLANETS = 5;        // planetas a la vista antes de «Ver todos»
@@ -89,7 +90,7 @@ export default async function view(ctx) {
       h('span.estad-insight__sub', text), action ?? null);
     const insights = h('div.estad-hero__insights',
       best ? insight('best', best, pct(best.accuracy)) : null,
-      weak ? insight('weak', weak, '', LinkButton({ label: 'Repasar', href: '#/repaso' })) : null);
+      weak ? insight('weak', weak, '', control.modeOn('review') ? LinkButton({ label: 'Repasar', href: '#/repaso' }) : null) : null);
 
     const tiles = [
       StatTile({ icon: 'jugar', value: t.games ?? 0, label: (t.games ?? 0) === 1 ? 'Partida' : 'Partidas', tone: 'info' }),

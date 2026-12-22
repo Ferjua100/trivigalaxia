@@ -6,7 +6,7 @@
 //     [banda «Continuar partida»]   solo si hay partida individual a medias (notices.soloGame)
 //     .inicio__main
 //       .inicio-hw                  deberes de clase, si está en alguna (inicio/deberes.js)
-//       .inicio-hw                  «Mis clases», si es una cuenta de profe (inicio/clases-profe.js)
+//       .inicio-profe               «Mis clases» y «Panel del profe», si es una cuenta de profe (inicio/clases-profe.js)
 //       Stage (héroe)               Lumi + frase útil | ¡JUGAR! | próximo destino de la Campaña (planeta de fondo)
 //       .inicio-modes               Campaña · Reto diario · Online · Con amigos
 //       .inicio-stats               «Tu progreso» (solo en pantallas altas y en móvil)
@@ -17,6 +17,7 @@
 //
 // Datos: GET /api/me (avisos), /api/daily, /api/missions, /api/adventure, /api/packs y /api/games/overview, en paralelo.
 // La pantalla se pinta al momento con `store.me` y cada bloque se rellena cuando llega lo suyo.
+// Lo que el profe apaga (core/control.js) no sale: ni tarjeta, ni acceso, ni frase de Lumi.
 
 import { h, useCss, fx, wait, fmtNumber, plural, animate } from '/js/core/dom.js';
 import {
@@ -27,13 +28,14 @@ import { glyph } from '/js/ui/glyphs.js';
 import { createMascot, planetEl, rocketEl, trophyEl, ufoEl, icon } from '/js/art/index.js';
 import { SOLO_MODES, LEAGUES, leagueFor } from '/shared/constants.js';
 import { startGame, resumeGame } from '/js/core/launch.js';
+import { control, onControl } from '/js/core/control.js';
 import {
   missionIcon, pl, Countdown, snapshot, applyWallet, isBigReward, dayRewardText, installNavBadges, loadErrorSmall, actionError, CHEST_ICON, chestName,
 } from './inicio/comun.js';
 import { trackPlay, breakDue, showBreak } from './inicio/descanso.js';
 import { showNewDay } from './inicio/nuevo-dia.js';
 import { HomeworkStrip } from './inicio/deberes.js';
-import { TeacherClassesStrip } from './inicio/clases-profe.js';
+import { TeacherStrip } from './inicio/clases-profe.js';
 
 const DAY_KEY = 'tg:inicio:dia';          // último día de juego celebrado en este dispositivo, por jugador
 const PENDING_KEY = 'tg:inicio:dia-pendiente';   // aviso de día nuevo que llegó del servidor pero aún no se ha enseñado
@@ -80,6 +82,9 @@ export default async function inicio(ctx) {
   const { api, session, sfx } = ctx;
   const me0 = session.me;
   const newDay = peekNewDay(ctx, me0);
+  // mientras quede por celebrar el día nuevo, los premios del profe esperan su turno (online/gifts.js)
+  ctx.store.set('greeting', !!newDay);
+  ctx.onCleanup(() => ctx.store.set('greeting', false));
   installNavBadges();
   trackPlay(me0.id);
 
@@ -141,7 +146,7 @@ export default async function inicio(ctx) {
     if (n.dailyReward) push('¡Tu premio de hoy te espera! Toca el día dorado del calendario.', 'point', null, { act: () => focusToday(), go: 'Recoger' });
     if (n.missions > 0) push(n.missions === 1 ? '¡Has completado una misión! Recoge tu premio.' : `¡Tienes ${n.missions} misiones completadas! Recoge tus premios.`, 'cheer', '/misiones', { go: 'Ver misiones' });
     if (n.chests > 0) push(n.chests === 1 ? 'Tienes un cofre sin abrir. ¿Qué habrá dentro?' : `Tienes ${n.chests} cofres sin abrir. ¿Qué habrá dentro?`, 'surprised', '/cofres', { go: 'Abrir' });
-    if (n.wheel) push('Hoy tienes una tirada gratis en la ruleta. ¡Suerte!', 'happy', '/ruleta', { go: 'Girar' });
+    if (n.wheel && control.modeOn('wheel')) push('Hoy tienes una tirada gratis en la ruleta. ¡Suerte!', 'happy', '/ruleta', { go: 'Girar' });
     if (n.achievements > 0) push(n.achievements === 1 ? '¡Has conseguido un logro nuevo!' : `¡Has conseguido ${n.achievements} logros nuevos!`, 'celebrate', '/logros', { go: 'Verlo' });
     // misión a punto de caer
     const near = (S.missions?.daily?.missions ?? []).filter((m) => !m.completed && m.target > 0 && m.progress / m.target >= 0.5).sort((a, b) => b.progress / b.target - a.progress / a.target)[0];
@@ -149,8 +154,8 @@ export default async function inicio(ctx) {
     // el desbloqueo más cercano
     const unlock = nextUnlock();
     if (unlock) push(unlock.text, 'think', unlock.to, { go: unlock.go });
-    if (n.dailyChallenge) push('Hoy hay reto diario nuevo: las mismas 10 preguntas para todos. ¿Te atreves?', 'happy', '/reto-diario', { go: 'Al reto' });
-    if (n.review >= 5) push(`Tienes ${n.review} preguntas para repasar. ¡Seguro que ahora te salen!`, 'think', '/repaso', { go: 'Repasar' });
+    if (n.dailyChallenge && control.modeOn('daily')) push('Hoy hay reto diario nuevo: las mismas 10 preguntas para todos. ¿Te atreves?', 'happy', '/reto-diario', { go: 'Al reto' });
+    if (n.review >= 5 && control.modeOn('review')) push(`Tienes ${n.review} preguntas para repasar. ¡Seguro que ahora te salen!`, 'think', '/repaso', { go: 'Repasar' });
     const streak = u.streak?.current ?? 1;
     if (streak >= 2) push(`¡Llevas ${streak} días seguidos! Vuelve mañana para seguir la racha.`, 'happy', '/recompensa-diaria', { go: 'Calendario' });
     if (u.xpToNext > 0) push(`Te faltan ${fmtNumber(u.xpToNext - u.xpInLevel)} XP para el nivel ${u.level + 1}. ¡Una partida más!`, 'cheer');
@@ -159,9 +164,9 @@ export default async function inicio(ctx) {
   }
   function nextUnlock() {
     const u = me();
-    const cand = (S.packs?.packs ?? []).filter((p) => !p.owned && p.unlockProgress && p.unlockProgress.target > 0)
+    const cand = (S.packs?.packs ?? []).filter((p) => !p.owned && !p.off && p.unlockProgress && p.unlockProgress.target > 0)
       .map((p) => ({ p, up: p.unlockProgress, ratio: Math.min(1, p.unlockProgress.current / p.unlockProgress.target) }))
-      .filter((c) => c.up.type !== 'achievement' && c.up.type !== 'free')
+      .filter((c) => c.up.type !== 'achievement' && c.up.type !== 'free' && (c.up.type !== 'stars' || control.modeOn('adventure')))
       .sort((a, b) => b.ratio - a.ratio || a.p.order - b.p.order)[0];
     if (!cand) return null;
     const { p, up } = cand, name = withArticle(p.name), left = Math.max(0, up.target - up.current);
@@ -187,8 +192,8 @@ export default async function inicio(ctx) {
   /* ---------- ¡JUGAR! ---------- */
   function quickConfig() {
     const u = me(), owned = new Set(u.ownedPacks ?? []);
-    const packIds = (u.settings?.lastPacks ?? []).filter((id) => owned.has(id));
-    return packIds.length ? { mode: 'classic', packIds, difficulty: u.settings?.difficulty ?? 'auto' } : null;
+    const packIds = (u.settings?.lastPacks ?? []).filter((id) => owned.has(id) && control.packOn(id));
+    return packIds.length ? { mode: 'classic', packIds, difficulty: control.effective(u.settings?.difficulty ?? 'auto') } : null;
   }
   let launching = false;
   async function jugarYa() {
@@ -216,8 +221,9 @@ export default async function inicio(ctx) {
   const planetSlot = h('span.inicio-hero__planet');
 
   function nextDestination() {
+    if (!control.modeOn('adventure')) return null;
     const planets = S.adventure?.planets ?? [];
-    const open = planets.filter((p) => p.owned && p.nextLevel != null);
+    const open = planets.filter((p) => p.owned && p.nextLevel != null && control.packOn(p.packId));
     if (!open.length) return null;
     const started = open.filter((p) => p.levelsCleared > 0).sort((a, b) => b.levelsCleared - a.levelsCleared);
     return started[0] ?? open[0];
@@ -225,9 +231,10 @@ export default async function inicio(ctx) {
   function paintDestino() {
     const p = nextDestination();
     if (!p) {
-      const done = (S.adventure?.totals?.planetsCompleted ?? 0) > 0;
+      const done = control.modeOn('adventure') && (S.adventure?.totals?.planetsCompleted ?? 0) > 0;
       destino.hidden = !done;
       if (done) { destino.href = '#/aventura'; destino.replaceChildren(h('span.inicio-dest__label', 'Campaña'), h('span.inicio-dest__name', '¡Todo conquistado!'), h('span.inicio-dest__info', 'Consigue más planetas en la tienda')); }
+      else if (planetSlot.dataset.pack) { delete planetSlot.dataset.pack; planetSlot.replaceChildren(); }
       return;
     }
     const boss = p.nextLevel === 10;
@@ -270,8 +277,8 @@ export default async function inicio(ctx) {
 
   /* ---------- deberes de clase (solo alumnos que están en alguna) ---------- */
   const deberes = HomeworkStrip(ctx, { onChange: (on) => el?.classList.toggle('inicio--hw', on) });
-  /* ---------- «Mis clases» (solo cuentas de profe) ---------- */
-  const clases = TeacherClassesStrip(ctx);
+  /* ---------- «Mis clases» y «Panel del profe» (solo cuentas de profe) ---------- */
+  const profe = TeacherStrip(ctx);
 
   /* ================================================================ */
   /* Modos                                                              */
@@ -281,7 +288,7 @@ export default async function inicio(ctx) {
   let modesSig = '';
   function buildModes() {
     const u = me(), n = notices(), L = league();
-    const sig = JSON.stringify([n.dailyChallenge, n.friendRequests, u.trophies, u.league, u.permissions?.online, u.stars, S.adventure?.totals, nextDestination()?.packId, S.overview?.daily?.status, S.overview?.daily?.myScore?.rank]);
+    const sig = JSON.stringify([n.dailyChallenge, n.friendRequests, u.trophies, u.league, u.permissions?.online, u.stars, S.adventure?.totals, nextDestination()?.packId, S.overview?.daily?.status, S.overview?.daily?.myScore?.rank, control.signature()]);
     if (sig === modesSig) return;
     modesSig = sig;
     const t = S.adventure?.totals, dest = nextDestination();
@@ -303,20 +310,22 @@ export default async function inicio(ctx) {
       badge: (d ? d.status === 'available' : n.dailyChallenge) ? 'Nuevo' : null,
     });
     const perm = u.permissions?.online ?? 'all';
+    const quick = control.modeOn('quick'), rooms = control.modeOn('private');
     const online = ModeCard({
       title: 'Online', tone: 'blue', href: '#/online', art: trophyEl(L.id, { size: null }),
-      sub: perm === 'private-only' ? 'Salas con código' : `Liga ${L.name} · ${fmtNumber(u.trophies ?? 0)}`,
+      sub: perm === 'private-only' || !quick ? (rooms ? 'Salas con código' : u.isTeacher ? 'Modo clase' : 'Con el código de tu profe') : `Liga ${L.name} · ${fmtNumber(u.trophies ?? 0)}`,
       locked: perm === 'off', lockText: 'Pide permiso',
       onLocked: () => toast('El juego online está apagado. Un adulto puede encenderlo en la zona de adultos.', { type: 'info', icon: 'candado', id: 'online-off' }),
     });
     const fr = Number(n.friendRequests) || 0;
     const amigos = ModeCard({
       title: 'Con amigos', tone: 'pink', href: '#/amigos', art: ufoEl({ size: null, animated: true, beam: false }),
-      sub: fr > 0 ? plural(fr, 'solicitud nueva', 'solicitudes nuevas') : 'Invítalos a tu sala',
+      sub: fr > 0 ? plural(fr, 'solicitud nueva', 'solicitudes nuevas') : rooms ? 'Invítalos a tu sala' : 'Mira cómo les va',
       badge: fr > 0 ? String(fr) : null,
     });
-    const cards = [campana, reto, online, amigos];
+    const cards = [control.modeOn('adventure') ? campana : null, control.modeOn('daily') ? reto : null, online, amigos].filter(Boolean);
     cards.forEach((c, i) => c.setAttribute('data-focus-key', `inicio-modo-${i}`));
+    modes.dataset.n = cards.length;
     modes.replaceChildren(...cards);
   }
 
@@ -399,7 +408,7 @@ export default async function inicio(ctx) {
   /* Accesos: ruleta, cofres, logros y clasificaciones                  */
   /* ================================================================ */
   const DOCK = [
-    { id: 'ruleta', label: 'Ruleta', icon: 'ruleta', href: '#/ruleta', notice: (n) => (n.wheel ? 1 : 0), says: (c) => (c ? 'Ruleta: tienes una tirada gratis' : 'Ruleta: vuelve mañana a por otra tirada') },
+    { id: 'ruleta', mode: 'wheel', label: 'Ruleta', icon: 'ruleta', href: '#/ruleta', notice: (n) => (n.wheel ? 1 : 0), says: (c) => (c ? 'Ruleta: tienes una tirada gratis' : 'Ruleta: vuelve mañana a por otra tirada') },
     { id: 'cofres', label: 'Cofres', icon: 'cofre-oro', href: '#/cofres', notice: (n) => Number(n.chests) || 0, says: (c) => (c ? `Cofres: ${c} sin abrir` : 'Cofres') },
     { id: 'logros', label: 'Logros', icon: 'logros', href: '#/logros', notice: (n) => Number(n.achievements) || 0, says: (c) => (c ? `Logros: ${plural(c, 'nuevo', 'nuevos')}` : 'Logros') },
     { id: 'ranking', label: 'Ranking', icon: 'ranking', href: '#/clasificaciones', notice: () => 0, says: () => 'Clasificaciones' },
@@ -416,17 +425,20 @@ export default async function inicio(ctx) {
   function paintNotices() {
     const n = notices();
     for (const { badge, tile, def } of dockBadges.values()) {
+      if (def.mode) tile.hidden = !control.modeOn(def.mode);
       const c = def.notice(n);
       badge.set(c);
       tile.classList.toggle('has-notice', c > 0);
       tile.setAttribute('aria-label', def.says(c));
     }
+    dock.dataset.n = [...dock.children].filter((t) => !t.hidden).length;
     const mis = Number(n.missions) || 0;
     avisoBadge.set(mis);
     avisoMisiones.setAttribute('aria-label', mis ? `Misiones: ${plural(mis, 'lista', 'listas')} para recoger` : 'Misiones');
     racha.setValue(me().streak?.current ?? 1, { animate: shown });
     paintBand();
     deberes.paint();
+    profe.paint();
   }
 
   /* ================================================================ */
@@ -500,7 +512,7 @@ export default async function inicio(ctx) {
       dailyReady,
       loadMissions(),
       quiet(deberes.load(), () => {}),
-      quiet(clases.load(), () => {}),
+      quiet(profe.load(), () => {}),
       quiet(api.get('/adventure', opt), (a) => { S.adventure = a; paintDestino(); buildModes(); }),
       quiet(api.get('/packs', opt), (p) => { S.packs = p; refreshMessages(); }),
       quiet(api.get('/games/overview', opt), (o) => { S.overview = o; buildModes(); }),
@@ -512,17 +524,26 @@ export default async function inicio(ctx) {
   /* ================================================================ */
   let shown = false;
   const side = h('aside.inicio__side', { aria: { label: 'Premios y misiones' } }, panelDaily, dock, panelMissions);
-  const main = h('div.inicio__main', deberes.el, clases.el, hero, modes, stats);
-  const el = h('section.view--wide.inicio', { class: { 'inicio--hw': clases.visible } }, band, main, side);
+  const main = h('div.inicio__main', deberes.el, profe.el, hero, modes, stats);
+  const el = h('section.view--wide.inicio', { class: { 'inicio--hw': profe.visible } }, band, main, side);
 
   buildModes(); buildStats(); paintNotices(); refreshMessages();
   // todo lo que cuelga de `me` y de los avisos se repinta solo cuando cambian (tras reclamar, al refrescar...)
   ctx.onCleanup(ctx.store.subscribe('meta', () => { paintNotices(); refreshMessages(); buildModes(); }));
   ctx.onCleanup(ctx.store.subscribe('me', (u) => { if (!u) return; buildStats(); jugar.setLabel('¡JUGAR!', quickConfig() ? QUICK_SUB : 'Elige modo y planetas'); }));
 
-  fx.stagger([deberes.el, clases.el, hero, ...modes.children, panelDaily, dock, panelMissions].filter((n) => n && !n.hidden), { step: 55 });
+  fx.stagger([deberes.el, profe.el, hero, ...modes.children, panelDaily, dock, panelMissions].filter((n) => n && !n.hidden), { step: 55 });
   fx.enter(bubble, 'popIn', { duration: 420, delay: 420 });
   const loaded = loadAll();
+  // el profe apaga o enciende algo con esta pantalla abierta: planetas, misiones y retos al día, sin repetir la entrada
+  onControl(ctx, () => {
+    const opt = { signal: ctx.signal };
+    paintDestino(); jugar.setLabel('¡JUGAR!', quickConfig() ? QUICK_SUB : 'Elige modo y planetas');
+    loadMissions();
+    quiet(api.get('/adventure', opt), (a) => { S.adventure = a; paintDestino(); buildModes(); });
+    quiet(api.get('/packs', opt), (p) => { S.packs = p; refreshMessages(); });
+    quiet(api.get('/games/overview', opt), (o) => { S.overview = o; buildModes(); });
+  });
   ctx.keys({ j: () => jugar.press() });
 
   /** Tras la entrada: celebración del día nuevo, sus premios y la invitación a recoger la recompensa diaria. */
@@ -564,6 +585,8 @@ export default async function inicio(ctx) {
       if (ctx.signal.aborted) return;
       await loaded.catch(() => {});
       await greet().catch((e) => { if (e?.name !== 'AbortError') console.error('[inicio] día nuevo', e); });
+      if (ctx.signal.aborted) return;
+      ctx.store.set('greeting', false);
       // aviso de descanso: al llegar y, mientras se está aquí, cada medio minuto
       const checkBreak = () => { if (!ctx.signal.aborted && breakDue(me())) showBreak(ctx); };
       checkBreak();

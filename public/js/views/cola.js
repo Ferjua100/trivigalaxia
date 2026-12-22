@@ -8,9 +8,10 @@
 // «Cancelar» (o salir de la pantalla) saca de la cola. Respeta el control parental y la reconexión.
 
 import { h, mount, useCss, fx, fmtTime } from '/js/core/dom.js';
-import { Button, IconButton, ProgressBar, toast } from '/js/ui/index.js';
+import { Button, IconButton, ProgressBar, RESTING_MODE, toast } from '/js/ui/index.js';
 import { createMascot, planetEl, icon } from '/js/art/index.js';
 import { roomClient as rc } from '/js/online/room-client.js';
+import { control, offReason, onControl } from '/js/core/control.js';
 import { PLAYING, seatAvatar } from './sala/comun.js';
 
 const DECOR = [
@@ -30,6 +31,7 @@ export default async function cola(ctx) {
   ctx.setTitle('Buscando rivales');
   const me = ctx.session.me ?? {};
   let state = 'connecting';     // connecting | waiting | matched | notice
+  let asleep = false;           // el aviso que se ve es «está descansando» (si el profe la enciende, se ofrece buscar)
   let leaving = false;
   let matched = false;
   let joining = false;
@@ -100,12 +102,12 @@ export default async function cola(ctx) {
     title.textContent = alone ? 'Buscando rivales…' : '¡Rivales a la vista!';
     sub.textContent = alone ? 'Ahora mismo solo estás tú buscando. En cuanto llegue otro jugador, ¡a jugar!' : `¡Sois ${searching} buscando batalla!`;
     startBox.hidden = alone || q.startsAt == null;
-    invite.hidden = !alone;
+    invite.hidden = !alone || !control.modeOn('private');
     if (startBox.hidden) { countFrom = null; countFor = null; }
     tick();
   }
-  function notice({ mood = 'sad-soft', head, text, buttons }) {
-    state = 'notice';
+  function notice({ mood = 'sad-soft', head, text, buttons, sleep = false }) {
+    state = 'notice'; asleep = sleep;
     root.dataset.state = 'notice';
     clearInterval(tipTimer); lumi.hush?.(); lumi.setMood(mood);
     title.textContent = head; sub.textContent = text;
@@ -150,15 +152,21 @@ export default async function cola(ctx) {
     } catch (e) {
       if (leaving) return;
       if (e.code === 'already_in_room' && e.details?.code) { leaving = true; await ctx.navigate('/sala/:code', { params: { code: e.details.code }, replace: true }); return; }
+      if (offReason(e)) { resting(); return; }
       if (e.code === 'online_off' || e.code === 'online_private_only') { locked(e.code === 'online_off' ? 'off' : 'private-only'); return; }
       if (e.code === 'rate_limited') { notice({ mood: 'surprised', head: '¡Vas muy deprisa!', text: 'Espera unos segundos y vuelve a buscar.', buttons: [goOnline(), retryBtn('Buscar otra vez')] }); return; }
       notice({ mood: 'think', head: 'No hay conexión con el juego', text: 'Comprueba el wifi y prueba otra vez.', buttons: [goOnline(), retryBtn()] });
     } finally { joining = false; }
   }
+  /** El profe ha apagado la Batalla rápida (al entrar o mientras se buscaba). */
+  function resting() {
+    notice({ sleep: true, mood: 'sleep', head: 'La Batalla rápida está descansando', text: RESTING_MODE(ctx),
+      buttons: [goOnline(), Button({ label: 'Jugar a otra cosa', icon: 'jugar', size: 'lg', onClick: () => { leaving = true; return ctx.navigate('/jugar'); } })] });
+  }
   function locked(permission) {
     notice({
       head: permission === 'off' ? 'El juego online está apagado' : 'La Batalla rápida está apagada',
-      text: `Pide a un adulto que ${permission === 'off' ? 'lo' : 'la'} active en la Zona de adultos.${permission === 'off' ? '' : ' Mientras, puedes jugar en salas con código.'}`,
+      text: `Pide a un adulto que ${permission === 'off' ? 'lo' : 'la'} active en la Zona de adultos.${permission !== 'off' && control.modeOn('private') ? ' Mientras, puedes jugar en salas con código.' : ''}`,
       buttons: [goOnline('Volver al centro online')],
     });
   }
@@ -172,7 +180,8 @@ export default async function cola(ctx) {
       await ctx.navigate('/sala/:code', { params: { code: snap.room.code }, replace: true });
     } catch (e) {
       if (e.code === 'already_in_room' && e.details?.code) { await ctx.navigate('/sala/:code', { params: { code: e.details.code }, replace: true }); return; }
-      toast.error(e.isNetwork ? 'No hay conexión con el juego. Comprueba el wifi y prueba otra vez.' : (e.message ?? 'No se ha podido crear la sala. Prueba otra vez.'), { id: 'online-sala' });
+      if (offReason(e)) toast.info(e.message, { id: 'apagado', icon: 'pausa' });
+      else toast.error(e.isNetwork ? 'No hay conexión con el juego. Comprueba el wifi y prueba otra vez.' : (e.message ?? 'No se ha podido crear la sala. Prueba otra vez.'), { id: 'online-sala' });
       rc.queueLeave().catch(() => {});
       await ctx.navigate('/online');
     }
@@ -191,6 +200,7 @@ export default async function cola(ctx) {
     else if (m.status === 'matched') go(m.code);
     else if (m.status === 'left') {
       if (m.reason === 'replaced') notice({ mood: 'surprised', head: 'Estás buscando en otra ventana', text: 'La búsqueda sigue en la otra pestaña.', buttons: [goOnline(), retryBtn('Buscar aquí')] });
+      else if (m.reason === 'mode_off') resting();
       else if (m.reason === 'not_allowed') locked(rc.session?.onlinePermission === 'off' ? 'off' : 'private-only');
     }
   }));
@@ -201,6 +211,10 @@ export default async function cola(ctx) {
     else if (status === 'open' && prev !== 'open') { rc.whenReady().then(() => join()).catch(() => {}); }      // al cerrarse la conexión el servidor nos sacó de la cola
     else if (status === 'closed') notice({ mood: 'think', head: 'Se ha cortado la conexión', text: 'Prueba otra vez en un momento.', buttons: [goOnline(), Button({ label: 'Reintentar', icon: 'recargar', size: 'lg', onClick: async () => { mount(actions, cancel); try { await rc.reconnect(); } catch { /* join lo cuenta */ } return join(); } })] });
   }));
+  onControl(ctx, () => {
+    if (state === 'waiting' && rc.queue) paintQueue(rc.queue);
+    else if (asleep && state === 'notice' && !leaving && control.modeOn('quick')) notice({ mood: 'cheer', head: '¡La Batalla rápida ha vuelto!', text: 'Ya se puede jugar otra vez. ¿Buscamos rivales?', buttons: [goOnline(), retryBtn('Buscar rivales')] });
+  });
   ctx.interval(tick, 200);
   ctx.keys({ Escape: () => quit() });
   ctx.onCleanup(() => {

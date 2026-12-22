@@ -12,6 +12,7 @@
   align-items: center; gap: .7rem .9rem; padding: .8rem .9rem .9rem;
 }
 .logros-hero__lumi { grid-area: lumi; width: 4.6rem; display: grid; place-items: center; }
+.logros-hero__lumi > * { max-width: 100%; height: auto !important; }   /* la mascota trae su tamaño puesto */
 .logros-hero__lumi svg { width: 100%; height: auto; }
 .logros-hero__main { grid-area: main; display: grid; gap: .4rem; min-width: 0; }
 .logros-hero__bubble { display: none; justify-self: start; max-width: 24rem; }

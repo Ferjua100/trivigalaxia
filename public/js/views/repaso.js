@@ -8,13 +8,14 @@
 //     ScreenHeader
 //     .rp__layout
 //       .rp__main   Stage (Lumi + número + «¡Repasar todo!») · .rp-steps (cómo funciona)
-//       .rp__side   Panel «Por planetas»
+//       .rp__side   Panel «Por planetas» (o «Por temas», si hay fallos de algún paquete de profe)
 
 import { h, mount, useCss, fx, countUp, fmtNumber } from '/js/core/dom.js';
-import { ScreenHeader, Stage, Panel, Button, PlayButton, Chip, Skeleton, artIcon } from '/js/ui/index.js';
+import { ScreenHeader, Stage, Panel, Button, PlayButton, Chip, Skeleton, RestingState, artIcon } from '/js/ui/index.js';
 import { createMascot, icon } from '/js/art/index.js';
 import { startGame } from '/js/core/launch.js';
-import { planetArt, packById, shortName, errorState, softGet, pl } from '/js/views/modos/comun.js';
+import { control, onControl } from '/js/core/control.js';
+import { planetArt, packById, shortName, errorState, softGet, pl, topicWord } from '/js/views/modos/comun.js';
 
 export default async function view(ctx) {
   await Promise.all([useCss('/css/views/modos-comun.css'), useCss('/css/views/repaso.css')]);
@@ -56,9 +57,10 @@ export default async function view(ctx) {
     lumi = createMascot({ size: 150, mood: 'think', bubble: 'top' });
     const num = h('span.rp-hero__num', '0');
     const planetas = r.byPack.length;
+    const temas = topicWord(r.byPack.map((b) => b.packId));
     const sub = r.pending > r.questionsPerGame
       ? `${r.questionsPerGame} preguntas al azar de tu lista`
-      : `${r.questionsPerGame} ${pl(r.questionsPerGame, 'pregunta', 'preguntas')} · ${planetas} ${pl(planetas, 'planeta', 'planetas')}`;
+      : `${r.questionsPerGame} ${pl(r.questionsPerGame, 'pregunta', 'preguntas')} · ${planetas} ${temas}`;
     const jugar = PlayButton({ label: planetas > 1 ? '¡Repasar todo!' : '¡A repasar!', sub, block: true, icon: 'cerebro', attrs: { 'data-autofocus': '' }, onClick: () => lanzar() });
     const st = Stage({ class: 'rp-hero', tone: 'aurora', aria: { label: 'Tu repaso' } },
       h('div.rp-hero__lumi', lumi.el),
@@ -74,17 +76,18 @@ export default async function view(ctx) {
 
   function packList(r, packs) {
     const rows = r.byPack.map((b) => {
-      const pack = packById(packs, b.packId);
+      const pack = b.custom ? b : packById(packs, b.packId);       // los de un profe traen su propio aspecto
       const row = h('button.rp-pack', { type: 'button', dataset: { pack: b.packId }, aria: { label: `Repasar ${b.name}: ${b.count} ${pl(b.count, 'pregunta', 'preguntas')}` },
         'on:click': () => { ctx.sfx.play('click'); lanzar(b.packId); } },
       h('span.rp-pack__art', planetArt(pack)),
-      h('span.rp-pack__text', h('span.rp-pack__name', shortName(b.name)), pack?.subject ? h('span.rp-pack__sub', pack.subject) : null),
+      h('span.rp-pack__text', h('span.rp-pack__name', shortName(b.name)), pack?.subject || b.custom ? h('span.rp-pack__sub', b.custom ? 'De tu profe' : pack.subject) : null),
       h('span.rp-pack__count', h('b', fmtNumber(b.count)), pl(b.count, 'pregunta', 'preguntas')),
       h('span.rp-pack__go', { aria: { hidden: 'true' } }, icon('jugar', { size: null })));
       return h('li', row);
     });
-    return Panel({ title: 'Por planetas', icon: 'planeta', pad: 'sm', class: 'rp-packs', actions: Chip({ label: `${r.byPack.length} ${pl(r.byPack.length, 'planeta', 'planetas')}` }) },
-      h('p.rp-packs__hint', 'Toca un planeta para repasar solo sus preguntas.'),
+    const mezcla = r.byPack.some((b) => b.custom);
+    return Panel({ title: mezcla ? 'Por temas' : 'Por planetas', icon: 'planeta', pad: 'sm', class: 'rp-packs', actions: Chip({ label: `${r.byPack.length} ${topicWord(r.byPack.map((b) => b.packId))}` }) },
+      h('p.rp-packs__hint', `Toca un ${mezcla ? 'tema' : 'planeta'} para repasar solo sus preguntas.`),
       h('ul.rp-packs__list', rows));
   }
 
@@ -98,7 +101,7 @@ export default async function view(ctx) {
       h('p.rp-empty__text', 'Tu lista está limpia. Cuando una pregunta se te resista, Lumi la guardará aquí para que la practiques con calma.'),
       h('div.rp-empty__actions',
         Button({ label: '¡A jugar!', icon: 'jugar', size: 'lg', href: '#/jugar', attrs: { 'data-autofocus': '' } }),
-        Button({ label: 'Ir a la Campaña', icon: 'aventura', size: 'lg', variant: 'secondary', href: '#/aventura' })));
+        control.modeOn('adventure') ? Button({ label: 'Ir a la Campaña', icon: 'aventura', size: 'lg', variant: 'secondary', href: '#/aventura' }) : null));
     mount(layout, h('div.rp__full', st, steps(r.clearStreak ?? 2)));
     fx.stagger([st, ...layout.querySelectorAll('.rp-step')], { step: 80 });
     if (ctx.particles && !silentPaint) ctx.timeout(() => { if (el.isConnected) ctx.particles.confetti({ count: 60 }); ctx.sfx.play('pop'); }, 350);
@@ -126,6 +129,10 @@ export default async function view(ctx) {
   let loadN = 0;
   async function load({ silent = false } = {}) {
     const n = ++loadN;
+    if (!control.modeOn('review')) {        // apagado por el profe: las preguntas siguen guardadas
+      mount(layout, h('div.rp__full', RestingState(ctx, { title: 'El Repaso está descansando', text: 'Tu profe lo ha apagado por ahora. Lumi sigue guardando tus preguntas para cuando vuelva.' })));
+      return;
+    }
     if (!silent) skeleton();
     try {
       const [r, p] = await Promise.all([ctx.api.get('/review', { signal: ctx.signal }), softGet(ctx, '/packs')]);
@@ -138,6 +145,7 @@ export default async function view(ctx) {
     }
   }
   load();
+  onControl(ctx, () => load());
 
   ctx.keys({ Escape: () => ctx.back('/jugar') });
   return { el };

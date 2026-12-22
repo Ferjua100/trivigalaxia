@@ -10,6 +10,7 @@
 // Se puede saltar. Al terminar (o saltar) la primera vez marca `tutorialDone` (POST /api/me/flags; no da premio) y va a /inicio.
 // Si ya estaba hecho (se repite desde Ayuda) no toca el servidor y vuelve a donde estaba.
 
+import { control } from '/js/core/control.js';
 import { h, useCss, fx, animate, wait, fmtNumber } from '../core/dom.js';
 import { POWERUPS, SCORING, ADVENTURE, pointsForAnswer } from '/shared/constants.js';
 import {
@@ -181,7 +182,7 @@ export default async function tutorial(ctx) {
     const bandeja = PowerupBar({ items: Object.values(botones), label: 'Comodines de prueba' });
     const tuyos = Object.entries(me.powerups ?? {}).filter(([id, c]) => c > 0 && POWERUPS[id]).map(([id, c]) => `${c} de ${POWERUPS[id].name}`);
     const nota = h('p.tutorial-note', icon('regalo', { size: 28 }),
-      h('span', tuyos.length ? ['Tú ya tienes de regalo ', h('b', tuyos.join(', ').replace(/, ([^,]*)$/, ' y $1')), '. '] : null, 'Consigue más en la Tienda, en los cofres y en la ruleta diaria.'));
+      h('span', tuyos.length ? ['Tú ya tienes de regalo ', h('b', tuyos.join(', ').replace(/, ([^,]*)$/, ' y $1')), '. '] : null, control.modeOn('wheel') ? 'Consigue más en la Tienda, en los cofres y en la ruleta diaria.' : 'Consigue más en la Tienda y en los cofres.'));
 
     function usar(id) {
       const b = botones[id];
@@ -279,7 +280,7 @@ export default async function tutorial(ctx) {
       try {
         const { packs } = await ctx.api.get('/packs', { signal: ctx.signal });
         cargado = true;
-        const ordenados = [...packs].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+        const ordenados = packs.filter((p) => !p.off).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
         lista.replaceChildren(...ordenados.map((p) => {
           const b = h('button.tutorial-planet', { type: 'button', aria: { label: `${p.name}: ${p.subject}`, pressed: 'false' }, 'on:click': () => elegir(p, b) }, planetEl(p, { size: null, animated: false }));
           return b;
@@ -296,7 +297,7 @@ export default async function tutorial(ctx) {
       } finally { cargando = false; }
     }
     const campana = h('p.tutorial-note', icon('aventura', { size: 28 }),
-      h('span', 'En la ', h('b', 'Campaña'), ` viajas de planeta en planeta: ${ADVENTURE.levelsPerPlanet} niveles en cada uno, ¡y un jefe final! Toca un planeta para saber de qué va.`));
+      !control.modeOn('adventure') ? h('span', 'Toca un planeta para saber de qué va.') : h('span', 'En la ', h('b', 'Campaña'), ` viajas de planeta en planeta: ${ADVENTURE.levelsPerPlanet} niveles en cada uno, ¡y un jefe final! Toca un planeta para saber de qué va.`));
     el.append(campana);
     return { el, enter: cargar };
   }

@@ -14,6 +14,7 @@ import { StudentsTab } from './profe-alumnos.js';
 import { ProgressTab } from './profe-seguimiento.js';
 import { SettingsTab } from './profe-ajustes.js';
 import { StudentView } from './profe-ficha.js';
+import { openGiftDialog } from './profe-premios.js';
 
 const TABS = ['deberes', 'alumnos', 'seguimiento', 'ajustes'];
 const WATCH_MS = 8000;                        // cada cuánto se mira si ha entrado alguien (solo cuando se está esperando)
@@ -27,8 +28,10 @@ export function GroupView(ctx) {
 
   const header = ScreenHeader({ title: 'Clase', icon: 'clase', back: '/mis-clases', backLabel: 'Volver a mis clases' });
   const sendBtn = Button({ label: 'Mandar deberes', icon: 'misiones', href: newUrl, dataset: { act: 'mandar' } });
+  const giftBtn = Button({ label: 'Dar monedas', icon: 'moneda', variant: 'secondary', dataset: { act: 'monedas' }, onClick: () => giveCoins() });
   const actions = h('div.mcp-actions',
-    Button({ label: 'Empezar partida en directo', icon: 'jugar', variant: 'secondary', dataset: { act: 'directo' }, onClick: () => ctx.navigate('/clase', { query: { nombre: S.group.name } }) }),
+    giftBtn,
+    Button({ label: 'Partida en directo', icon: 'jugar', variant: 'secondary', dataset: { act: 'directo' }, onClick: () => ctx.navigate('/clase', { query: { nombre: S.group.name } }) }),
     sendBtn);
   actions.hidden = true;
   header.querySelector('.screen-head__actions').append(actions);
@@ -62,6 +65,7 @@ export function GroupView(ctx) {
     header.querySelector('.screen-head__icon').replaceChildren(ClassEmblem(g));
     ctx.setTitle(g.name);
     actions.hidden = false;
+    giftBtn.hidden = !S.members.length;
     // Sin alumnos lo principal es que entren: el botón dorado es «Proyectar».
     sendBtn.classList.toggle('btn--primary', !!S.members.length); sendBtn.classList.toggle('btn--secondary', !S.members.length);
     tabs?.setBadge('alumnos', S.members.length ? h('span.chip.mcp-tabcount', String(S.members.length)) : null);
@@ -80,6 +84,8 @@ export function GroupView(ctx) {
     } catch (e) { if (quiet) throw e; settings.refresh(); actionFailed(ctx, e); }
   }
   function groupChanged() { paintHead(); paintJoin(); settings.refresh(); }
+
+  const giveCoins = () => openGiftDialog(ctx, { groupId: id, members: S.members, onGiven: () => students.gifts.load(), onGone: () => load() });
 
   const env = { ctx, id, S, patchGroup, groupChanged, newUrl, membersChanged: () => { paintHead(); if (!S.members.length) paintJoin(); }, reload: load };
   const homework = HomeworkTab(env), students = StudentsTab(env), progress = ProgressTab(env), settings = SettingsTab(env);

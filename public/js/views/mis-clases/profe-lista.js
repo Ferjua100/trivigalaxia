@@ -18,7 +18,8 @@ export function GroupsView(ctx) {
   const newBtn = Button({ label: 'Nueva clase', icon: 'anadir', dataset: { act: 'nueva' }, onClick: () => createDialog() });
   const header = ScreenHeader({
     title: 'Mis clases', icon: 'clase', back: '/inicio', subtitle: 'Tus grupos, sus deberes y cómo van.',
-    actions: [Button({ label: 'Partida en directo', icon: 'jugar', variant: 'secondary', class: 'hide-mobile', dataset: { act: 'directo' }, onClick: () => ctx.navigate('/clase') }), newBtn],
+    actions: [Button({ label: 'Panel del profe', icon: 'ajustes', variant: 'secondary', dataset: { act: 'panel' }, onClick: () => ctx.navigate('/panel') }),
+      Button({ label: 'Partida en directo', icon: 'jugar', variant: 'secondary', class: 'hide-mobile', dataset: { act: 'directo' }, onClick: () => ctx.navigate('/clase') }), newBtn],
   });
   const body = h('div.mcp-list-host', loading());
   const el = h('section.view--wide.mcp', header, body);

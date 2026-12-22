@@ -90,8 +90,8 @@ vez al día (una partida rápida con un planeta bloqueado: "prueba del día").
 - Límites: `q` ≤ 150 caracteres, cada opción ≤ 42, `x` ≤ 180. Validador: `node tools/validate-packs.mjs [id] [--strict]`.
 
 El servidor carga manifiesto + paquetes al arrancar (en memoria). Un paquete que falta o es inválido se
-omite con un aviso en el log (el juego debe funcionar con los que haya). Los usuarios pueden crear
-**paquetes propios** (ver §9), guardados en BD, utilizables en salas privadas y modo clase.
+omite con un aviso en el log (el juego debe funcionar con los que haya). Además hay
+**paquetes de profe** (ver §9), guardados en BD: los crean los profes y los alumnos los compran en la tienda.
 
 ## 4. Cuentas y seguridad
 
@@ -139,9 +139,14 @@ trampa. Icono y color propios (cuatro barras violetas). Reglas:
   se haya elegido Experto a mano. El **jefe** de la Campaña solo tiene preguntas de Experto si se
   eligió Experto (con Difícil sigue siendo 2 → 3 → 3).
 - **No cambian**: el reto diario (4 fáciles, 3 medias y 3 difíciles, igual para todos), la Batalla rápida (dificultad por
-  el curso medio, 1-3), la Automática de las salas (curso medio, 1-3) y los paquetes propios (1-3: su tabla no admite el 4).
+  el curso medio, 1-3), la Automática de las salas (curso medio, 1-3) y los paquetes de profe (1-3: su tabla no admite el 4).
 - Estadísticas, zona de adultos y exportación de datos muestran siempre las cuatro dificultades. El logro «Sin miedo a lo
   difícil» cuenta los aciertos de Difícil y de Experto.
+
+**Interruptores del profe** (decisión del dueño; `docs/CONTROL.md`): una cuenta de profe puede apagar y encender, para todo el juego,
+cualquier planeta (siempre queda al menos uno gratis), los modos Contrarreloj, Supervivencia, Campaña, Reto diario, Repaso, Batalla
+rápida, Sala privada y la ruleta, y las dificultades Media, Difícil y Experto. Partida rápida, deberes, modo clase y Fácil no se
+apagan. Apagar no quita nada a nadie: lo conseguido se conserva y vuelve igual al encenderlo, y lo que ya está en marcha se termina.
 
 ### Individuales (REST, sesión de partida en el servidor)
 | Modo | Reglas |
@@ -150,7 +155,7 @@ trampa. Icono y color propios (cuatro barras violetas). Reglas:
 | **Contrarreloj** `timeattack` | 60 s en total; cada acierto +2 s, cada fallo −3 s. Sin tiempo por pregunta. |
 | **Supervivencia** `survival` | 3 vidas, sin fin; la dificultad sube cada 5 aciertos. Récord personal. |
 | **Campaña** `adventure` | Mapa galáctico. Cada planeta propio tiene 10 niveles (8 preguntas; el 10 es un **jefe** con 12 preguntas y 3 vidas). 0-3 estrellas por nivel. Nivel N+1 se abre al superar N con ≥ 1★. Se guarda la mejor marca de cada nivel. |
-| **Reto diario** `daily` | 10 preguntas iguales para todos (semilla = fecha UTC), mezcla de planetas gratuitos, una vez al día, clasificación diaria. Sin comodines. |
+| **Reto diario** `daily` | 10 preguntas iguales para todos (semilla = fecha UTC; se fijan la primera vez que se piden ese día), mezcla de planetas gratuitos encendidos, una vez al día, clasificación diaria. Sin comodines. |
 | **Repaso** `review` | 10 preguntas que el jugador falló anteriormente (se guardan los fallos; al acertarlas 2 veces salen de la lista). Da XP pero pocas monedas. |
 | **Deberes** `homework` | Los manda un profe a su clase (§9 bis). Sin tiempo ni comodines; se pueden dejar a medias. No se eligen en «Jugar» ni tienen récord. |
 
@@ -165,7 +170,7 @@ por partida y 1 por pregunta. No disponibles en reto diario ni en modo clase; en
 | Modo | Reglas |
 |---|---|
 | **Batalla rápida** `quick` | Emparejamiento automático de 2-4 jugadores, **solo personas: nunca hay bots** (decisión del dueño). Quien busca solo espera sin límite (puede cancelar y, mientras, crear una sala privada para invitar a un amigo); con 2 o 3 en la cola se espera `ROOM.matchmakingWaitMs` (6 s) más por si llegan hasta 4 y empieza; con 4, al momento. Si durante la partida se van los rivales y queda uno, gana por abandono (`opponents_left`). 7 preguntas de planetas gratuitos + los que tengan todos. Da/quita **trofeos** (`TROPHY_DELTAS`) → ligas (`LEAGUES`). |
-| **Sala privada** `private` | El anfitrión crea sala con **código de 5 caracteres** y configura: planetas (los suyos + sus paquetes propios, también con cuenta de profe: elegir todos los planetas solo vale en el modo clase), dificultad, n.º de preguntas, segundos, comodines sí/no, equipos sí/no. 2-8 jugadores. Se puede invitar a amigos. |
+| **Sala privada** `private` | El anfitrión crea sala con **código de 5 caracteres** y configura: planetas (los suyos + los paquetes de profe que tenga, también con cuenta de profe: elegir todos los planetas solo vale en el modo clase), dificultad, n.º de preguntas, segundos, comodines sí/no, equipos sí/no. 2-8 jugadores. Se puede invitar a amigos. |
 | **Modo clase** `class` | **Solo para profes** (decisión del dueño): solo una **cuenta de profe** (se activa y desactiva únicamente en la Zona de adultos, §10) crea y dirige clases; las demás cuentas ven el modo explicado y no pueden crearlo (`403 teacher_required`). En sus clases el profe puede elegir **cualquiera de los planetas del juego** (los 22, aunque su cuenta no los tenga) además de sus paquetes propios; los alumnos los juegan en la clase pero **no los ganan** para su cuenta (ni el profe), y los premios de clase (pocas monedas y XP) no cambian. Los alumnos no necesitan cuenta de profe: entran con el código. El profesor crea la sala y **no juega**: su pantalla se proyecta (pregunta grande, cuenta de respuestas, gráfico de barras tras cada pregunta, clasificación, podio final). Hasta 40 alumnos se unen con el código desde `/unirse` (también `/#/unirse`) con su cuenta **o como invitados** con un nombre. Ritmo automático o manual (botón «Siguiente»). Opción de equipos (2-4). Informe final por alumno y por pregunta, descargable en CSV. |
 
 Flujo de una ronda: cuenta atrás 3-2-1 → pregunta (sin la respuesta) con hora límite del servidor →
@@ -188,7 +193,7 @@ Control parental `onlinePermission`: `all` (todo), `private-only` (solo salas co
 - **Misiones**: 3 diarias (rotan cada día por semilla usuario+fecha) y 3 semanales. Ejemplos: «Acierta 20
   preguntas», «Gana 1 batalla online», «Juega en 3 planetas distintos», «Consigue un combo de 5»,
   «Completa el reto diario», «Supera 2 niveles de campaña». Premio: monedas/XP/gemas. Completar las 3
-  diarias da un cofre de madera.
+  diarias da un cofre de madera. Si el profe apaga lo que una misión necesita, se cambia por otra que sí se pueda hacer.
 - **Logros** (≥ 40, con icono y niveles bronce/plata/oro donde tenga sentido): aciertos totales, combos,
   respuestas rápidas, partidas perfectas, estrellas de campaña, jefes vencidos, planetas conseguidos,
   rachas de días, victorias online, ligas, supervivencia, contrarreloj, repaso, coleccionismo... Deben
@@ -230,9 +235,10 @@ Códigos habituales: `unauthorized`, `forbidden`, `not_found`, `validation`, `ra
 - `leaderboards`: por tipo y ámbito (global/amigos).
 - `friends`: buscar, solicitar, aceptar/rechazar, eliminar, listar (con estado conectado).
 - `profile/:username`: perfil público (nada sensible).
-- `custom-packs`: CRUD de paquetes propios, importar/exportar JSON y CSV.
+- `custom-packs`: paquetes de los profes: CRUD, importar/exportar JSON y CSV, precio y ponerlos en la tienda.
 - `groups`: «Mis clases» (§9 bis): clases del profe, entrar con código, deberes, informes y seguimiento.
-- `adults`: contraseña de adultos de la instalación (entrar y cambiarla), permisos online, cuenta de profe, tiempo de aviso, nuevo código de recuperación, borrar cuenta, exportar datos, pestaña «Cuentas» (listar y borrar cuentas de alumno).
+- `teacher`: «Panel del profe» (§5): encender y apagar planetas, modos, dificultades y paquetes de la tienda; monedas de premio (§9 bis).
+- `adults`: contraseña de adultos de la instalación (entrar y cambiarla), permisos online, cuenta de profe, tiempo de aviso, nuevo código de recuperación, borrar cuenta, exportar datos, pestaña «Cuentas» (listar y borrar cuentas de alumno, y ponerles una contraseña nueva).
 - `admin` (solo `ADMIN_USERS`): estadísticas básicas. `GET /healthz` sin autenticación.
 
 Toda acción que otorgue recompensas devuelve un objeto **`rewards`** uniforme para que el cliente lo anime:
@@ -250,11 +256,17 @@ expulsar, siguiente (clase), reconexión con reanudación de estado, errores con
 La hora límite de cada pregunta se envía como duración + marca de tiempo del servidor, y el cliente
 corrige el desfase de reloj (mensaje de sincronización).
 
-## 9. Paquetes propios (para familias y profes)
+## 9. Paquetes de profe
 
-Cualquier cuenta puede crear hasta 20 paquetes propios con hasta 200 preguntas cada uno (mismas
-limitaciones de formato que los oficiales, filtro de palabras). Editor en el cliente, importar/exportar
-JSON y CSV. Solo se usan en salas privadas, modo clase y deberes creados por su autor (no son públicos, no hay tienda de usuarios).
+**Solo las cuentas de profe crean paquetes** (decisión del dueño): hasta 20 con hasta 200 preguntas cada uno (mismas
+limitaciones de formato que los oficiales, filtro de palabras). Editor en el cliente, importar/exportar JSON y CSV. Reglas completas en
+`docs/CONTROL.md` §1.3.
+- **En la tienda**: con 10 preguntas o más, el profe le pone precio en monedas (0 = gratis, máximo 5000) y lo activa. Los alumnos lo compran una
+  vez y lo juegan en Partida rápida, Contrarreloj, Supervivencia, Repaso y salas privadas. Apagado, ni se ve ni se juega; vuelve al encenderlo.
+- Su autor lo usa siempre (clase, deberes y sus partidas); los demás profes, si está encendido, sin comprarlo y sin poder editarlo.
+- No es un planeta: sin Campaña, ni Batalla rápida, ni reto diario, ni cofres, ni logros de planetas. Sí cuenta en las respuestas del alumno.
+- Al borrarlo (o al borrar la cuenta de su autor) se devuelve a cada alumno lo que pagó.
+- Los alumnos que tuvieran paquetes de antes los conservan para verlos, descargarlos o borrarlos.
 
 ## 9 bis. Mis clases (grupos, deberes y seguimiento)
 
@@ -262,9 +274,11 @@ Contrato completo en `docs/CLASES.md`; API en `docs/API.md` §21. Es distinto de
 - Una **cuenta de profe** crea clases permanentes (hasta 12, de 60 alumnos) con un **código de 6 caracteres**. El alumno entra con el
   código, viendo antes qué clase es y qué verá el profe, y se puede salir cuando quiera. No ve a sus compañeros ni sus resultados.
 - **Deberes**: preguntas fijadas al mandarlos (las mismas para todos, en distinto orden), de cualquiera de los planetas o de los
-  paquetes propios del profe, con fecha de entrega. Se hacen sin tiempo, se pueden dejar a medias sin perder nada y, si el profe lo permite,
+  paquetes de profe, con fecha de entrega. Se hacen sin tiempo, se pueden dejar a medias sin perder nada y, si el profe lo permite,
   repetir: cuenta la mejor nota. Premio normal por acierto y un extra al terminar, solo en el primer intento y dentro del tope diario.
 - **Seguimiento**: qué temas lleva mejor y peor la clase y cada alumno, solo desde el día en que entró. CSV para la hoja de cálculo.
+- **Monedas de premio**: el profe da de 5 a 500 monedas a uno, varios o todos sus alumnos, con un motivo de una lista cerrada; hasta 1000 por
+  alumno y día entre todos los profes (`docs/CONTROL.md` §1.4).
 - **Datos**: el profe ve el apodo, lo que juega y los deberes de sus alumnos, mientras estén en la clase. El «nombre en clase» (opcional,
   sin apellidos) lo escribe el profe y solo lo ve él. Borrar cualquiera de las dos cuentas borra lo suyo.
 

@@ -12,17 +12,23 @@
 //    y, si estaba en la cola o en una sala, las propias pantallas vuelven al centro online.
 // 4. DEBERES NUEVOS (`homework_new`): aviso con botón a «Mis clases» y el globo del menú al día. En mitad de una partida
 //    se guarda y sale al terminar. De paso se instalan aquí los globos del menú, para que estén en cualquier pantalla.
+// 5. PANEL DEL PROFE (`control_changed`): lo que se apaga o se enciende llega aquí a core/control.js y cada pantalla se
+//    repinta sola (onControl). «Campaña» desaparece del menú mientras está apagada (ui/chrome.js). El mismo aviso sirve para
+//    los paquetes de la tienda: quien los enseña los vuelve a pedir (onPacksChanged).
+// 6. MONEDAS DE PREMIO (`gift_new` y notices.gifts): la celebración está en online/gifts.js.
 
 import { h, useCss, animate, wait } from '/js/core/dom.js';
 import { store } from '/js/core/store.js';
 import { router } from '/js/core/router.js';
 import { session } from '/js/core/session.js';
+import { control, packsChanged } from '/js/core/control.js';
 import { sfx } from '/js/audio/sfx.js';
 import { toast } from '/js/ui/toast.js';
 import { Button } from '/js/ui/button.js';
 import { avatarEl } from '/js/art/index.js';
 import { installNavBadges } from '/js/views/inicio/comun.js';
 import { roomClient as rc } from './room-client.js';
+import { giftArrived, initGifts } from './gifts.js';
 
 const PLAYING = ['countdown', 'question', 'reveal', 'scoreboard'];
 const MODE_TEXT = { private: 'Sala privada', class: 'Modo clase', quick: 'Batalla rápida' };
@@ -153,10 +159,22 @@ function tellHomework() {
   });
 }
 
+/* ---------- panel del profe ---------- */
+let refreshTimer = 0;
+function onControlChanged(m) {
+  control.set(m.control);
+  packsChanged();
+  if (!session.authed) return;
+  // Los avisos (ruleta, reto, repaso) también cambian. Con un respiro al azar: el aviso les llega a todos a la vez.
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(() => session.refresh(), 400 + Math.random() * 1600);
+}
+
 export function initOnlineGlobal() {
   if (started) return;
   started = true;
   installNavBadges();
+  initGifts();
   // socket abierto toda la visita mientras haya sesión real
   store.subscribe('me', (me, prev) => {
     if (me && !me.mock && (!prev || prev.id !== me.id || rc.status === 'idle' || rc.status === 'closed')) rc.connect().catch(() => {});
@@ -164,6 +182,10 @@ export function initOnlineGlobal() {
   }, { immediate: true });
   rc.on('invite', onInvite);
   rc.on('homework_new', onHomework);
+  rc.on('gift_new', giftArrived);
+  rc.on('control_changed', onControlChanged);
+  // al volver de un corte de red pudo perderse algún aviso
+  rc.on('status', (status, prev) => { if (status === 'open' && prev === 'reconnecting' && session.authed) { session.refresh(); packsChanged(); } });
   rc.on('permission', onPermission);
   rc.on('teacher', onTeacher);
   rc.on('room_left', (m) => { if (m.reason === 'not_allowed') onNotAllowed(); });

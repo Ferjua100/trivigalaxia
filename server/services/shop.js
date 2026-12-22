@@ -7,7 +7,7 @@ import { errors } from '../lib/errors.js';
 import { gameDay, msUntilNextGameDay } from '../lib/dates.js';
 import { createRng } from '../lib/rng.js';
 import { ACHIEVEMENTS_BY_ID } from '../data/achievements.js';
-import { mergeRewards } from './rewards.js';
+import { emptyRewards, mergeRewards } from './rewards.js';
 
 export const ITEM_KINDS = Object.freeze(Object.keys(CATALOG)); // avatar, frame, theme, title
 export const SHOP_KINDS = Object.freeze(['pack', ...ITEM_KINDS, 'powerup', 'chest']);
@@ -59,12 +59,17 @@ export default function createShopService(ctx) {
   }
 
   /**
-   * Oferta del día: un artículo de monedas al −30 %, el mismo para todos, elegido con la fecha como semilla.
+   * Oferta del día: un artículo de monedas al −30 %, el mismo para todos, elegido con la fecha como semilla. Si toca
+   * un planeta apagado por el profe se elige otra cosa; apagar cualquier otro planeta no cambia la oferta.
    * @param {string} [day] día de juego (por defecto, hoy)
    * @returns {{ kind: string, id: string, name: string, currency: 'coins', basePrice: number, price: number, discountPercent: number }|null}
    */
   function dailyOffer(day = gameDay(ctx.now())) {
-    const pick = createRng(`shop-offer:${day}`).pick(offerCandidates());
+    const rng = createRng(`shop-offer:${day}`);
+    const isSold = (candidate) => candidate.kind !== 'pack' || ctx.services.control.isPackOn(candidate.id);
+    const candidates = offerCandidates();
+    let pick = rng.pick(candidates);
+    if (pick && !isSold(pick)) pick = rng.pick(candidates.filter(isSold));
     if (!pick) return null;
     return { ...pick, currency: 'coins', price: discounted(pick.basePrice), discountPercent: OFFER_DISCOUNT_PERCENT };
   }
@@ -113,12 +118,13 @@ export default function createShopService(ctx) {
     return result;
   }
 
+  /** Los planetas apagados no se venden: solo salen los que el jugador ya tiene, con `off`. */
   function packsFor(user, offer) {
-    return ctx.services.packs.listForUser(user).map((pack) => {
+    return ctx.services.packs.listForUser(user).filter((pack) => pack.owned || !pack.off).map((pack) => {
       const price = priceFor('pack', pack.id, pack.unlock, offer);
-      const { id, order, name, subject, description, emoji, colors, style, unlock, questionCounts, owned, unlockProgress } = pack;
+      const { id, order, name, subject, description, emoji, colors, style, unlock, questionCounts, owned, off, unlockProgress } = pack;
       return {
-        id, order, name, subject, description, emoji, colors, style, unlock, questionCounts, owned, unlockProgress,
+        id, order, name, subject, description, emoji, colors, style, unlock, questionCounts, owned, off, unlockProgress,
         state: stateOf(owned, unlock),
         price,
         canAfford: !owned && canAfford(user, price),
@@ -126,6 +132,11 @@ export default function createShopService(ctx) {
       };
     });
   }
+
+  /** Paquetes de profe: los encendidos y los que ya tiene. Cuestan monedas (0 = gratis) y no entran en la oferta del día. */
+  const teacherPacksFor = (user) => (ctx.services.customPacks?.teacherPacks(user) ?? []).map((pack) => ({
+    ...pack, state: pack.owned ? 'owned' : 'buyable', canAfford: !pack.owned && user.coins >= pack.price,
+  }));
 
   function powerupsFor(user) {
     const stock = ctx.services.inventory.getPowerups(user.id);
@@ -167,6 +178,7 @@ export default function createShopService(ctx) {
       day: gameDay(now),
       offer: offer ? { ...offer, owned: Boolean(offered?.owned), canAfford: !offered?.owned && user.coins >= offer.price, endsInMs: msUntilNextGameDay(now) } : null,
       packs,
+      teacherPacks: teacherPacksFor(user),
       items,
       powerups: powerupsFor(user),
       chests: chestsFor(user),
@@ -174,15 +186,24 @@ export default function createShopService(ctx) {
     };
   }
 
+  /** ¿Es un paquete de profe ('custom:12')? No es un planeta: se entrega aparte y no cuenta en la colección. */
+  const isTeacherPack = (kind, id) => kind === 'pack' && ctx.services.questions.isProviderPack(id) && Boolean(ctx.services.customPacks);
+
   /** Resuelve qué se compra: precio total, moneda y lote a entregar. Lanza los errores de negocio. */
   function resolveOrder(userId, kind, id, qty, offer) {
-    const { packs, inventory } = ctx.services;
+    const { packs, inventory, control } = ctx.services;
     const single = () => { if (qty !== 1) throw errors.validation('Eso solo se puede comprar de uno en uno.', { field: 'qty' }); };
+    if (isTeacherPack(kind, id)) {
+      single();
+      const { price } = ctx.services.customPacks.requireBuyable(userId, id);
+      return { price: { currency: 'coins', amount: price, base: price, onOffer: false }, deliver: () => ctx.services.customPacks.addOwner(userId, id, price) };
+    }
     if (kind === 'pack') {
       single();
       const pack = packs.get(id);
       if (!pack) throw errors.notFound('Ese planeta no existe.');
       if (packs.owns(userId, id)) throw errors.alreadyOwned('¡Ese planeta ya es tuyo!');
+      control.assertPackOn(id);
       if (!isBuyable(pack.unlock)) throw errors.locked(`Ese planeta no se vende. ${howToGet(pack.unlock)}`);
       return { price: priceFor(kind, id, pack.unlock, offer), bundle: { packs: [id] } };
     }
@@ -212,7 +233,7 @@ export default function createShopService(ctx) {
 
   /**
    * Compra algo de la tienda. Cobra, entrega, deja rastro en `purchases` y emite 'purchase'
-   * (y 'pack_owned' si es un planeta, vía rewards.grant), todo en una transacción.
+   * (y 'pack_owned' si es un planeta, vía rewards.grant; un paquete de profe no lo es), todo en una transacción.
    * @param {number} userId
    * @param {{ kind: string, id: string, qty?: number }} order  qty solo para comodines (1-10) y cofres (1-5)
    * @returns {{ purchase: object, rewards: object, wallet: object }}
@@ -225,9 +246,10 @@ export default function createShopService(ctx) {
       users.requireById(userId);
       const now = ctx.now();
       const offer = dailyOffer(gameDay(now));
-      const { price, bundle } = resolveOrder(userId, kind, id, qty, offer);
+      const { price, bundle, deliver } = resolveOrder(userId, kind, id, qty, offer);
       wallet.spend(userId, price.currency, price.amount, `shop:${kind}:${id}`);
-      const granted = rewards.grant(userId, bundle, { reason: 'purchase' });
+      deliver?.();
+      const granted = bundle ? rewards.grant(userId, bundle, { reason: 'purchase' }) : emptyRewards();
       const meta = price.onOffer ? JSON.stringify({ offer: true, basePrice: price.base, discountPercent: OFFER_DISCOUNT_PERCENT }) : null;
       const purchaseId = Number(insertPurchase.run(userId, kind, id, qty, price.currency, price.amount, meta, now).lastInsertRowid);
       const fromEvent = events.emit('purchase', userId, { kind, id, currency: price.currency, price: price.amount, qty });

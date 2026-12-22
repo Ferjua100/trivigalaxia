@@ -1,4 +1,5 @@
-// Planetas: lista con el estado del jugador (propio, desbloqueo, progreso de aventura, nº de preguntas).
+// Planetas: lista con el estado del jugador (propio, desbloqueo, progreso de aventura, nº de preguntas). Los paquetes de
+// profe van aparte, en `teacherPacks`: no son planetas ni cuentan en los totales.
 import { Router } from 'express';
 import { ADVENTURE } from '../../shared/constants.js';
 import { errors } from '../lib/errors.js';
@@ -6,17 +7,20 @@ import { v } from '../lib/validate.js';
 
 export default function register(ctx) {
   const router = Router();
-  const { packs } = ctx.services;
+  const { packs, control } = ctx.services;
 
-  /** Vista para visitantes sin sesión: solo metadatos públicos. */
-  const anonymousView = (pack) => ({ ...packs.toPublic(pack), owned: false, unlockProgress: null, adventure: null });
+  /** Vista para visitantes sin sesión: solo metadatos públicos (los planetas apagados por el profe no salen). */
+  const anonymousView = (pack) => ({ ...packs.toPublic(pack), owned: false, off: false, unlockProgress: null, adventure: null });
+  const isVisible = (user, pack) => control.isPackVisible(user, pack.id, pack.owned);
 
   router.get('/', ctx.auth.optionalAuth, (req, res) => {
-    if (!req.user) return res.json({ packs: packs.list().map(anonymousView), totals: null, trial: null });
+    if (!req.user) return res.json({ packs: control.activePacks().map(anonymousView), teacherPacks: [], totals: null, trial: null });
     const list = packs.listForUser(req.user);
     const usedPackId = packs.trialPackToday(req.user.id);
     return res.json({
-      packs: list,
+      packs: list.filter((pack) => isVisible(req.user, pack)),
+      teacherPacks: ctx.services.customPacks?.teacherPacks(req.user) ?? [],
+      // Los totales de la colección no cambian por apagar un planeta.
       totals: {
         total: list.length,
         owned: list.filter((p) => p.owned).length,
@@ -30,10 +34,10 @@ export default function register(ctx) {
 
   router.get('/:id', ctx.auth.optionalAuth, (req, res) => {
     const id = v.string(req.params.id, 'planeta', { max: 40 });
-    const pack = packs.get(id);
-    if (!pack) throw errors.notFound('Ese planeta no existe.');
-    if (!req.user) return res.json({ pack: anonymousView(pack) });
-    return res.json({ pack: packs.listForUser(req.user).find((p) => p.id === id) });
+    const found = packs.getOrThrow(id);
+    const pack = req.user ? packs.listForUser(req.user).find((p) => p.id === id) : anonymousView(found);
+    if (!isVisible(req.user, pack)) throw errors.notFound('Ese planeta no está en el juego por ahora.');
+    return res.json({ pack });
   });
 
   return { path: '/packs', router };

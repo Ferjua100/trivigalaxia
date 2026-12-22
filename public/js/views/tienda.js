@@ -1,9 +1,11 @@
-// TriviGalaxia — TIENDA · #/tienda  (acepta ?seccion=planetas|avatares|marcos|temas|titulos|comodines|cofres y ?articulo=<id>)
+// TriviGalaxia — TIENDA · #/tienda  (acepta ?seccion=planetas|profe|avatares|marcos|temas|titulos|comodines|cofres y ?articulo=<id>)
 //
 //   ScreenHeader
 //   Stage «Oferta del día»      Lumi · arte con −30 % · nombre, cuenta atrás · precio y «¡La quiero!»
 //   Tabs                        una pestaña por sección; en cada una, tarjetas agrupadas:
 //                               «A la venta» · «Se consiguen jugando» · «Ya son tuyos»
+//                               «De tu profe» (kind 'custom'): paquetes hechos por los profes (docs/CONTROL.md §1.3). Un alumno
+//                               solo ve la pestaña si hay alguno; un profe la ve siempre, tal como les sale a los alumnos.
 //   Detalle (modal)             vista previa grande + estado + acción (comprar / cómo conseguirlo / equipar)
 //
 // Flujo de compra: detalle → confirmación → POST /api/shop/buy → el saldo baja en la barra superior →
@@ -16,16 +18,18 @@ import { ADVENTURE, ECONOMY } from '/shared/constants.js';
 import { findItem } from '/shared/catalog.js';
 import {
   ScreenHeader, Stage, Tabs, Card, Button, LinkButton, Price, RarityTag, Chip, Skeleton, EmptyState, ProgressBar, Stepper,
-  Modal, openModal, toast, showRewards, artIcon, SpeechBubble,
+  Modal, openModal, toast, showRewards, artIcon, SpeechBubble, RestingTag,
 } from '/js/ui/index.js';
 import { createMascot, lumiEl, planetEl, chestEl, icon } from '/js/art/index.js';
 import {
-  CSS_PIEZAS, SECCIONES, seccionDe, NOMBRE_TIPO, MONEDA, arteDe, ThemePreview, PlayerCard, comoSeConsigue, progresoLiga,
+  CSS_PIEZAS, SECCIONES, seccionDe, NOMBRE_TIPO, MONEDA, arteDe, cofreHonesto, ThemePreview, PlayerCard, comoSeConsigue, progresoLiga,
 } from '/js/views/tienda/piezas.js';
+import { onPacksChanged } from '/js/core/control.js';
 import { insigniaLogro } from '/js/views/logros/iconos.js';
 
 const COSMETICOS = ['avatar', 'frame', 'theme', 'title'];
-const ALIAS_SECCION = { pack: 'planetas', packs: 'planetas', avatar: 'avatares', frame: 'marcos', theme: 'temas', title: 'titulos', powerup: 'comodines', powerups: 'comodines', chest: 'cofres', chests: 'cofres' };
+const SECCION_PROFE = { id: 'profe', kind: 'custom', label: 'De tu profe' };
+const ALIAS_SECCION = { custom: 'profe', pack: 'planetas', packs: 'planetas', avatar: 'avatares', frame: 'marcos', theme: 'temas', title: 'titulos', powerup: 'comodines', powerups: 'comodines', chest: 'cofres', chests: 'cofres' };
 const TEXTO_TIPO = {
   avatar: 'Tu personaje en la barra de arriba, en las salas y en las clasificaciones.',
   frame: 'Un marco que rodea tu avatar allá donde vayas.',
@@ -37,6 +41,9 @@ const GRUPOS = [
   { id: 'locked', title: 'Se consiguen jugando', icon: 'candado' },
   { id: 'owned', title: 'Ya son tuyos', icon: 'check' },
 ];
+/** Un paquete de profe no se lleva puesto ni tiene Campaña: se juega eligiéndolo junto a los planetas. */
+const tipoDe = (a) => (a.kind === 'custom' ? 'De tu profe' : NOMBRE_TIPO[a.kind]);
+const totalPreguntas = (a) => a.raw.questionCount ?? Object.values(a.raw.questionCounts ?? {}).reduce((x, y) => x + y, 0);
 const reloj = (ms) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
   const p = (n) => String(n).padStart(2, '0');
@@ -51,8 +58,10 @@ export default async function tienda(ctx) {
   let tabs = null;
   let primera = true;              // la primera pintura entra escalonada
   let comprando = false;           // candado contra dobles compras
+  let enviando = false;            // la compra ya va camino del servidor: no se toca lo que hay en pantalla
+  let detalle = null;              // el artículo abierto: { a, poner(nuevo), cerrar() }
   let enfoque = ctx.query.articulo ?? null;
-  let seccion = ALIAS_SECCION[ctx.query.seccion] ?? (SECCIONES.some((s) => s.id === ctx.query.seccion) ? ctx.query.seccion : 'planetas');
+  let seccion = ALIAS_SECCION[ctx.query.seccion] ?? (ctx.query.seccion === 'profe' || SECCIONES.some((s) => s.id === ctx.query.seccion) ? ctx.query.seccion : 'planetas');
   let logrosP = null;              // logros (para enseñar el progreso de lo que se consigue con un logro)
   let logrosLista = null;          // …ya cargados: así las tarjetas bloqueadas por logro también llevan su barrita
   let finOferta = 0, relojEl = null;
@@ -79,20 +88,24 @@ export default async function tienda(ctx) {
   const saldo = (currency) => shop?.wallet?.[currency] ?? me()[currency] ?? 0;
   const logros = () => (logrosP ??= ctx.api.get('/achievements', { signal: ctx.signal }).then((r) => r.achievements ?? []).catch(() => null));
 
+  /** Pestañas que tocan: la de los profes, justo después de los planetas y solo si hay algo que enseñar. */
+  const secciones = () => (arts?.custom.length || me().isTeacher ? [SECCIONES[0], SECCION_PROFE, ...SECCIONES.slice(1)] : SECCIONES);
+
   function normalizar(s) {
-    const por = { pack: [], avatar: [], frame: [], theme: [], title: [], powerup: [], chest: [] };
+    const por = { pack: [], custom: [], avatar: [], frame: [], theme: [], title: [], powerup: [], chest: [] };
     for (const p of s.packs ?? []) por.pack.push({ kind: 'pack', id: p.id, name: p.name, state: p.state, price: p.price, canAfford: p.canAfford, howTo: p.howTo, regla: p.unlock, raw: p });
+    for (const p of s.teacherPacks ?? []) por.custom.push({ kind: 'custom', id: p.packId, name: p.name, state: p.state, price: { currency: 'coins', amount: p.price, base: p.price, onOffer: false }, canAfford: p.canAfford, raw: p });
     for (const k of COSMETICOS) {
       for (const it of s.items?.[k] ?? []) por[k].push({ kind: k, id: it.id, name: it.name, rarity: it.rarity, state: it.state, price: it.price, canAfford: it.canAfford, howTo: it.howTo, regla: it.obtain, equipped: it.equipped, raw: it });
     }
     for (const p of s.powerups ?? []) por.powerup.push({ kind: 'powerup', id: p.id, name: p.name, state: p.maxQty > 0 ? 'buyable' : 'full', price: p.price, canAfford: p.canAfford, maxQty: p.maxQty, have: p.owned, desc: p.desc, multi: true, raw: p });
-    for (const c of s.chests ?? []) por.chest.push({ kind: 'chest', id: c.id, name: c.name, state: c.state, price: c.price, canAfford: c.canAfford, maxQty: c.maxQty, howTo: c.howTo, loot: c.loot ?? [], multi: c.state === 'buyable', regla: null, raw: c });
+    for (const c of (s.chests ?? []).map((x) => cofreHonesto(x, s.packs))) por.chest.push({ kind: 'chest', id: c.id, name: c.name, state: c.state, price: c.price, canAfford: c.canAfford, maxQty: c.maxQty, howTo: c.howTo, loot: c.loot ?? [], multi: c.state === 'buyable', regla: null, raw: c });
     return por;
   }
   const buscar = (kind, id) => arts?.[kind]?.find((a) => a.id === id) ?? null;
   const falta = (a, qty = 1) => (a.price ? Math.max(0, a.price.amount * qty - saldo(a.price.currency)) : 0);
 
-  async function cargar({ silent = false } = {}) {
+  async function cargar({ silent = false, soloSiCambia = false } = {}) {
     if (!silent) pintarCarga();
     let res;
     const conLogros = logros();          // en paralelo con la tienda: si falla, las tarjetas van sin barrita y ya está
@@ -100,13 +113,29 @@ export default async function tienda(ctx) {
     catch (e) {
       if (e.name === 'AbortError') return false;
       if (e.status === 401) return false;                 // sesión caducada: la app ya avisa y vuelve a la portada
+      if (soloSiCambia) return false;                     // era un repaso de fondo: se queda lo que había
       if (silent) toast.error(ctx.api.messageOf(e)); else pintarError(e);
       return false;
     }
+    const antes = firma(shop);
     shop = res; arts = normalizar(res);
+    if (soloSiCambia && firma(res) === antes) return true;
+    const foco = cuerpo.contains(document.activeElement) ? document.activeElement.closest('[data-focus-key], [role="tab"]') : null;
     pintar();
+    if (foco && !foco.isConnected) (foco.dataset.focusKey ? cuerpo.querySelector(`[data-focus-key="${CSS.escape(foco.dataset.focusKey)}"]`) : cuerpo.querySelector('[role="tab"][aria-selected="true"]'))?.focus({ preventScroll: true });
+    if (!enviando) ponerAlDia();
     return true;
   }
+  const firma = (s) => (s ? JSON.stringify([s.packs, s.teacherPacks, s.offer?.kind, s.offer?.id]) : '');
+
+  /** Un profe ha tocado algo con el detalle abierto: se enseña lo de ahora (precio incluido) o, si ya no está, se cierra. */
+  function ponerAlDia() {
+    if (!detalle) return;
+    const { a } = detalle, b = buscar(a.kind, a.id);
+    if (!b) { detalle.cerrar(); toast.info(`${a.name} ya no está en la tienda por ahora.`, { id: 'tienda-cambio', icon: 'tienda' }); return; }
+    if (JSON.stringify(b.raw) !== JSON.stringify(a.raw)) detalle.poner(b);
+  }
+  onPacksChanged(ctx, () => { if (shop && !enviando) cargar({ silent: true, soloSiCambia: true }); });
 
   /* ------------------------------------------------------------------ */
   /* Estados de carga y error                                            */
@@ -131,10 +160,11 @@ export default async function tienda(ctx) {
   /* ------------------------------------------------------------------ */
   function pintar() {
     tarjetas.clear();
+    if (!secciones().some((s) => s.id === seccion)) seccion = 'planetas';       // ya no queda ningún paquete de profe
     const oferta = pintarOferta();
     tabs = Tabs({
       label: 'Secciones de la tienda', value: seccion, class: 'tienda-tabs',
-      tabs: SECCIONES.map((s) => ({ id: s.id, label: s.label, icon: iconoSeccion(s), content: () => panelDe(s) })),
+      tabs: secciones().map((s) => ({ id: s.id, label: s.label, icon: iconoSeccion(s), content: () => panelDe(s) })),
       onChange: (id) => { seccion = id; recordarSeccion(); centrarPestana(); },
     });
     cuerpo.replaceChildren(tabs);
@@ -166,6 +196,7 @@ export default async function tienda(ctx) {
 
   function iconoSeccion(s) {
     if (s.kind === 'pack') return 'planeta';
+    if (s.kind === 'custom') return 'mochila';
     if (s.kind === 'avatar') return 'perfil';
     if (s.kind === 'frame') return arteDe('frame', { id: 'arcoiris' }, { avatar: me().equipped?.avatar });
     if (s.kind === 'theme') return h('span.tienda-tabs__theme', { aria: { hidden: 'true' } });
@@ -181,10 +212,10 @@ export default async function tienda(ctx) {
 
   /** Abre el artículo pedido con ?articulo= (lo busca en su sección o, si no, en todas). */
   function enfocar(id) {
-    const kindPref = SECCIONES.find((s) => s.id === seccion)?.kind;
+    const kindPref = secciones().find((s) => s.id === seccion)?.kind;
     const a = buscar(kindPref, id) ?? Object.keys(arts).map((k) => buscar(k, id)).find(Boolean);
     if (!a) return;
-    const sec = seccionDe(a.kind);
+    const sec = a.kind === 'custom' ? 'profe' : seccionDe(a.kind);
     if (tabs.value !== sec) { seccion = sec; tabs.select(sec); recordarSeccion(); }
     const card = tarjetas.get(`${a.kind}:${a.id}`);
     card?.scrollIntoView({ block: 'center', behavior: 'auto' });
@@ -244,6 +275,7 @@ export default async function tienda(ctx) {
   /* ---------- paneles de cada sección ---------- */
   function panelDe(s) {
     const lista = arts[s.kind] ?? [];
+    if (s.kind === 'custom' && me().isTeacher) return panelDelProfe(lista);
     if (!lista.length) {
       return EmptyState({ kind: 'coleccion', size: 170, title: 'Aquí todavía no hay nada', text: 'Vuelve pronto: seguro que llega algo nuevo.' });
     }
@@ -262,10 +294,31 @@ export default async function tienda(ctx) {
           : h('p.tienda-sec__intro', artIcon('cofre-oro'), ' Cada cofre guarda monedas, comodines y, con suerte, objetos que no se venden.'),
         h('div.tienda-grid.tienda-grid--wide', lista.map(tarjeta)));
     }
+    const intro = s.kind === 'custom' ? h('p.tienda-sec__intro', artIcon('mochila'), ' Paquetes de preguntas que han hecho los profes. Cuando son tuyos, los eliges en Jugar junto a los planetas.') : null;
     const grupos = GRUPOS.map((g) => ({ ...g, items: lista.filter((a) => a.state === g.id) })).filter((g) => g.items.length);
-    return h('div.tienda-sec', grupos.map((g) => h('section.tienda-group', { aria: { label: g.title } },
+    return h('div.tienda-sec', intro, grupos.map((g) => h('section.tienda-group', { aria: { label: g.title } },
       h('h2.tienda-group__title', artIcon(g.icon), h('span', g.title), h('span.tienda-group__count', String(g.items.length))),
       h('div.tienda-grid', g.items.map(tarjeta)))));
+  }
+
+  /** Un profe no compra paquetes: los ve como en un escaparate, con su precio y si están a la venta. */
+  function panelDelProfe(lista) {
+    if (!lista.length) {
+      return EmptyState({
+        kind: 'coleccion', size: 170, title: 'Todavía no hay paquetes de profe',
+        text: 'Crea uno en «Mis paquetes» y ponlo en la tienda: tus alumnos lo verán aquí.',
+        action: Button({ label: 'Mis paquetes', icon: 'editar', href: '#/paquetes' }),
+      });
+    }
+    const grupo = (title, ico, items) => (items.length ? h('section.tienda-group', { aria: { label: title } },
+      h('h2.tienda-group__title', artIcon(ico), h('span', title), h('span.tienda-group__count', String(items.length))),
+      h('div.tienda-grid', items.map(tarjeta))) : null);
+    return h('div.tienda-sec',
+      h('div.tienda-sec__banner', h('span.tienda-sec__banner-text', 'Los alumnos ven aquí los paquetes que están a la venta. A los profes no les hace falta comprarlos.'),
+        Button({ label: 'Mis paquetes', icon: 'editar', size: 'sm', variant: 'info', href: '#/paquetes' }),
+        Button({ label: 'Panel del profe', icon: 'ajustes', size: 'sm', variant: 'secondary', href: '#/panel' })),
+      grupo('A la venta', 'tienda', lista.filter((a) => a.raw.on)),
+      grupo('Fuera de la tienda', 'pausa', lista.filter((a) => !a.raw.on)));
   }
 
   const mini = (p) => h('span.tienda-mini', { role: 'img', aria: { label: `${fmtNumber(p.current)} de ${fmtNumber(p.target)}` } },
@@ -293,7 +346,13 @@ export default async function tienda(ctx) {
   }
   const unidad = (a) => ({ level: 'nivel', stars: 'estrellas', streak: 'días seguidos', league: 'trofeos' }[a.regla?.type] ?? '');
 
+  /** Precio de algo: en los paquetes de profe, 0 monedas es «Gratis». */
+  const precio = (a, o = {}) => (a.price.amount === 0 ? h('span.tienda-free', 'Gratis') : Price({ kind: MONEDA[a.price.currency].kind, amount: a.price.amount, ...o }));
+
   function estadoTexto(a) {
+    if (a.kind === 'custom' && me().isTeacher) return a.raw.on ? `A la venta. ${a.price.amount ? `Cuesta ${plural(a.price.amount, 'moneda', 'monedas')}` : 'Es gratis'}.` : 'Fuera de la tienda.';
+    if (a.raw?.off) return 'Es tuyo. Descansando: tu profe lo ha apagado por ahora.';
+    if (a.price?.amount === 0 && a.state === 'buyable') return 'Es gratis.';
     if (a.state === 'owned') return a.equipped ? 'Lo llevas puesto.' : 'Ya es tuyo.';
     if (a.price && (a.state === 'buyable')) {
       const m = MONEDA[a.price.currency];
@@ -305,6 +364,8 @@ export default async function tienda(ctx) {
   }
 
   function pie(a) {
+    if (a.kind === 'custom' && me().isTeacher) return h('span.tienda-card__foot', a.raw.on ? h('span.tienda-pill.tienda-pill--price', precio(a)) : h('span.tienda-pill.tienda-pill--lock', 'Sin vender'));
+    if (a.raw?.off) return h('span.tienda-card__foot', RestingTag());
     if (a.state === 'owned') return h('span.tienda-card__foot', h('span.tienda-pill.tienda-pill--owned', artIcon('check', { mono: true }), a.equipped ? 'Puesto' : 'Tuyo'));
     if (a.state === 'full') return h('span.tienda-card__foot', h('span.tienda-pill.tienda-pill--lock', 'Al máximo'));
     if (a.state === 'buyable' && a.price) {
@@ -312,7 +373,7 @@ export default async function tienda(ctx) {
       const f = falta(a);
       return h('span.tienda-card__foot',
         h('span', { class: ['tienda-pill', f > 0 ? 'tienda-pill--short' : 'tienda-pill--price'] },
-          Price({ kind: m.kind, amount: a.price.amount, old: a.price.onOffer ? a.price.base : undefined, short: f > 0 })),
+          precio(a, { old: a.price.onOffer ? a.price.base : undefined, short: f > 0 })),
         f > 0 ? h('span.tienda-card__need', `Te faltan ${fmtNumber(f)}`) : null);
     }
     const como = comoSeConsigue(a.regla);
@@ -324,14 +385,15 @@ export default async function tienda(ctx) {
 
   function tarjeta(a) {
     const sub = a.kind === 'pack' ? h('span.tienda-card__sub', a.raw.subject)
+      : a.kind === 'custom' ? h('span.tienda-card__sub', plural(totalPreguntas(a), 'pregunta', 'preguntas'))
       : a.kind === 'powerup' ? h('span.tienda-card__sub', a.desc)
       : a.kind === 'chest' ? h('span.tienda-card__sub', a.loot[0] ?? '')
       : a.rarity ? RarityTag(a.rarity) : null;
     const card = Card({
-      pad: 'sm', class: ['tienda-card', `tienda-card--${a.kind}`, `is-${a.state}`],
+      pad: 'sm', class: ['tienda-card', `tienda-card--${a.kind}`, `is-${a.state}`, { 'is-off': a.raw?.off }],
       dataset: { art: `${a.kind}:${a.id}`, rarity: a.rarity ?? (a.kind === 'chest' ? { wood: 'comun', silver: 'raro', gold: 'legendario' }[a.id] : null) },
       ribbon: a.price?.onOffer && a.state === 'buyable' ? '−30 %' : null,
-      ariaLabel: `${a.name}. ${NOMBRE_TIPO[a.kind]}. ${estadoTexto(a)}`,
+      ariaLabel: `${a.name}. ${tipoDe(a)}. ${estadoTexto(a)}`,
       onClick: () => abrir(a),
     },
     h('span.tienda-card__art', arteDe(a.kind, a.raw, { avatar: me().equipped?.avatar })),
@@ -351,6 +413,7 @@ export default async function tienda(ctx) {
     const yo = me();
     const jugador = (extra) => PlayerCard({ username: yo.username, level: yo.level, avatar: yo.equipped?.avatar, frame: yo.equipped?.frame, title: yo.equipped?.title, class: 'tienda-player--col', ...extra });
     switch (a.kind) {
+      case 'custom':
       case 'pack': return h('div.tienda-prev.tienda-prev--pack', planetEl(a.raw, { size: null, animated: true, face: true, title: a.name }));
       case 'avatar': return h('div.tienda-prev', jugador({ avatar: a.id }), h('p.tienda-prev__note', 'Así te verán, con tu marco puesto.'));
       case 'frame': return h('div.tienda-prev', jugador({ frame: a.id }), h('p.tienda-prev__note', 'Así queda en tu avatar.'));
@@ -373,7 +436,7 @@ export default async function tienda(ctx) {
     let qty = 1;
     const estado = h('div.tienda-detail__state');
     const info = h('div.tienda-detail__info',
-      h('div.tienda-detail__tags', Chip({ label: NOMBRE_TIPO[a.kind] }), a.rarity ? RarityTag(a.rarity) : null, a.kind === 'pack' ? Chip({ icon: 'cerebro', label: a.raw.subject }) : null,
+      h('div.tienda-detail__tags', Chip({ label: tipoDe(a) }), a.rarity ? RarityTag(a.rarity) : null, a.kind === 'pack' ? Chip({ icon: 'cerebro', label: a.raw.subject }) : null,
         a.price?.onOffer && a.state === 'buyable' ? Chip({ icon: 'regalo', label: 'Oferta de hoy', variant: 'accent' }) : null),
       descripcion(a),
       estado);
@@ -382,7 +445,8 @@ export default async function tienda(ctx) {
       content: h('div.tienda-detail', { dataset: { kind: a.kind } }, vistaPrevia(a), info),
       actions: [],
     });
-    m.closed.then(() => { if (temaDePrueba) { temaDePrueba = false; applyTheme(ctx.session.me?.equipped?.theme ?? 'galaxia'); } });
+    const abierto = detalle = { a, poner: (b) => { a = abierto.a = b; confirmando?.close(false); render(); }, cerrar: () => { confirmando?.close(false); m.close(); } };
+    m.closed.then(() => { if (detalle === abierto) detalle = null; if (temaDePrueba) { temaDePrueba = false; applyTheme(ctx.session.me?.equipped?.theme ?? 'galaxia'); } });
 
     const irA = (ir) => { m.close(); if (ir.query?.seccion && ir.to === '/tienda') { seccion = ir.query.seccion; tabs.select(seccion); recordarSeccion(); } else ctx.navigate(ir.to, { query: ir.query }); };
 
@@ -395,10 +459,26 @@ export default async function tienda(ctx) {
       : null;
 
     function render() {
+      /* --- escaparate del profe --- */
+      if (a.kind === 'custom' && me().isTeacher) {
+        estado.replaceChildren(h('p.tienda-detail__how', artIcon(a.raw.on ? 'tienda' : 'pausa'), a.raw.on ? h('span', 'A la venta por ', h('strong', a.price.amount ? plural(a.price.amount, 'moneda', 'monedas') : 'nada: es gratis'), '.') : ' Ahora mismo no está en la tienda: los alumnos no lo ven ni lo juegan.'));
+        m.setActions([
+          a.raw.mine ? Button({ label: 'Editarlo', icon: 'editar', variant: 'secondary', onClick: () => { m.close(); ctx.navigate('/paquetes/:id', { params: { id: a.raw.id } }); } }) : null,
+          Button({ label: 'Probarlo', icon: 'jugar', size: 'lg', attrs: { 'data-autofocus': '' }, onClick: () => { m.close(); jugarlo(a); } }),
+        ].filter((b, i) => b && (i === 0 || !a.raw.off)));
+        return;
+      }
+      /* --- tuyo, pero apagado por ahora --- */
+      if (a.raw?.off && a.state === 'owned') {
+        estado.replaceChildren(h('p.tienda-detail__how', artIcon('pausa'), ' Está descansando: tu profe lo ha apagado por ahora. Sigue siendo tuyo y volverá cuando lo encienda.'));
+        m.setActions([Button({ label: 'Vale', size: 'lg', attrs: { 'data-autofocus': '' }, onClick: () => m.close() })]);
+        return;
+      }
       /* --- ya es tuyo --- */
       if (a.state === 'owned') {
         estado.replaceChildren(h('p.tienda-detail__ok', artIcon('check'), a.equipped ? ' ¡Lo llevas puesto!' : ' ¡Ya es tuyo!'));
-        if (a.kind === 'pack') m.setActions([Button({ label: 'Ir al planeta', icon: 'aventura', size: 'lg', onClick: () => { m.close(); ctx.navigate('/planeta/:id', { params: { id: a.id } }); } })]);
+        if (a.kind === 'custom') m.setActions([Button({ label: '¡A jugar!', icon: 'jugar', size: 'lg', attrs: { 'data-autofocus': '' }, onClick: () => { m.close(); jugarlo(a); } })]);
+        else if (a.kind === 'pack') m.setActions([Button({ label: 'Ir al planeta', icon: 'aventura', size: 'lg', onClick: () => { m.close(); ctx.navigate('/planeta/:id', { params: { id: a.id } }); } })]);
         else if (a.equipped) m.setActions([Button({ label: 'Ver mi colección', icon: 'mochila', variant: 'secondary', onClick: () => { m.close(); ctx.navigate('/coleccion', { query: { tipo: a.kind } }); } })]);
         else m.setActions([Button({ label: '¡Ponérmelo!', icon: 'check', size: 'lg', attrs: { 'data-autofocus': '' }, onClick: async () => { if (await equipar(a)) m.close(); } })]);
         return;
@@ -415,7 +495,7 @@ export default async function tienda(ctx) {
         const f = falta(a, qty);
         const linea = h('div.tienda-detail__price',
           h('span.tienda-detail__price-label', a.multi && qty > 1 ? `Total por ${qty}` : 'Precio'),
-          Price({ kind: m0.kind, amount: total, old: a.price.onOffer ? a.price.base : undefined, short: f > 0 }));
+          precio(a, { amount: total, old: a.price.onOffer ? a.price.base : undefined, short: f > 0 }));
         const nodos = [];
         if (filaCantidad) nodos.push(filaCantidad);
         nodos.push(linea);
@@ -429,8 +509,8 @@ export default async function tienda(ctx) {
           m.setActions([Button({ label: `Cómo ganar ${m0.varios}`, icon: m0.kind === 'gem' ? 'gema' : 'moneda', size: 'lg', variant: 'info', class: 'tienda-detail__earn', onClick: () => comoGanar(a, f, total) })]);
         } else {
           m.setActions([Button({
-            label: 'Comprar', size: 'lg', class: 'tienda-detail__buy', attrs: { 'data-autofocus': '' },
-            iconRight: Price({ kind: m0.kind, amount: total }),
+            label: total ? 'Comprar' : '¡Lo quiero!', size: 'lg', class: 'tienda-detail__buy', attrs: { 'data-autofocus': '' },
+            iconRight: total ? Price({ kind: m0.kind, amount: total }) : null,
             onClick: () => comprar(a, qty, m),
           })]);
         }
@@ -468,9 +548,20 @@ export default async function tienda(ctx) {
     return m;
   }
 
+  /** A preparar una Partida rápida con ese paquete ya elegido. */
+  const jugarlo = (a) => ctx.navigate('/jugar/:mode', { params: { mode: 'classic' }, query: { paquete: a.id } });
+
   function descripcion(a) {
+    if (a.kind === 'custom') {
+      return h('div.tienda-detail__desc',
+        a.raw.description ? h('p', a.raw.description) : null,
+        h('div.tienda-detail__facts',
+          Chip({ icon: 'ayuda', label: plural(totalPreguntas(a), 'pregunta', 'preguntas') }),
+          a.raw.author ? Chip({ icon: 'perfil', label: a.raw.mine ? 'Hecho por ti' : `De ${a.raw.author}` }) : null),
+        h('p.tienda-detail__where', 'Se juega en Partida rápida y en los demás modos donde eliges planetas.'));
+    }
     if (a.kind === 'pack') {
-      const n = Object.values(a.raw.questionCounts ?? {}).reduce((x, y) => x + y, 0);
+      const n = totalPreguntas(a);
       return h('div.tienda-detail__desc',
         h('p', a.raw.description),
         h('div.tienda-detail__facts',
@@ -520,7 +611,9 @@ export default async function tienda(ctx) {
   /* ------------------------------------------------------------------ */
   /* Comprar                                                             */
   /* ------------------------------------------------------------------ */
+  let confirmando = null;          // el «¿Comprar…?» que está abierto (se cierra solo si cambia el precio)
   function confirmar(a, qty) {
+    if (a.price.amount === 0) return Promise.resolve(true);        // gratis: no hay nada que confirmar
     const m0 = MONEDA[a.price.currency];
     const total = a.price.amount * qty;
     const tengo = saldo(a.price.currency);
@@ -532,39 +625,45 @@ export default async function tienda(ctx) {
         onClick: () => { if (performance.now() - abierto < 350) return; m.close(true); },          // un doble clic rápido no confirma solo
       });
       const no = Button({ label: 'Ahora no', variant: 'ghost', sound: false, onClick: () => m.close(false) });
-      m = openModal({
+      m = confirmando = openModal({
         title: a.multi && qty > 1 ? `¿Comprar ${qty} × ${a.name}?` : `¿Comprar ${a.name}?`, size: 'sm', role: 'alertdialog', closeButton: false, class: 'tienda-modal tienda-confirm',
-        hero: h('span.tienda-confirm__art', { class: `tienda-confirm__art--${a.kind}` }, arteDe(a.kind, a.raw, { avatar: me().equipped?.avatar })),
+        hero: h('span.tienda-confirm__art', { class: `tienda-confirm__art--${a.kind === 'custom' ? 'pack' : a.kind}` }, arteDe(a.kind, a.raw, { avatar: me().equipped?.avatar })),
         content: h('div.tienda-confirm__sum',
           h('div.tienda-confirm__row', h('span', 'Tienes'), Price({ kind: m0.kind, amount: tengo })),
           h('div.tienda-confirm__row', h('span', 'Cuesta'), Price({ kind: m0.kind, amount: total })),
           h('div.tienda-confirm__row.tienda-confirm__row--total', h('span', 'Te quedarán'), Price({ kind: m0.kind, amount: tengo - total }))),
         actions: [no, si],
-        onClose: (r) => resolve(r === true),
+        onClose: (r) => { confirmando = null; resolve(r === true); },
       });
     });
   }
 
-  async function comprar(a, qty, detalle) {
+  async function comprar(a, qty, ventana) {
     if (comprando) return;
     comprando = true;
+    const precioVisto = a.price.amount;
     try {
-      if (!await confirmar(a, qty)) return;
+      if (!await confirmar(a, qty)) {
+        const ahora = buscar(a.kind, a.id);
+        if (ahora?.price && ahora.price.amount !== precioVisto) toast.info('El precio acaba de cambiar. Míralo antes de comprar.', { id: 'tienda-cambio', icon: 'tienda' });
+        return;
+      }
+      enviando = true;
       const yo = me();
       const antes = { xp: yo.xp ?? 0, coins: yo.coins ?? 0, gems: yo.gems ?? 0 };
       let res;
-      try { res = await ctx.api.post('/shop/buy', { kind: a.kind, id: a.id, qty }); }
+      try { res = await ctx.api.post('/shop/buy', { kind: a.kind === 'custom' ? 'pack' : a.kind, id: a.id, qty }); }
       catch (e) {
-        if (e.name === 'AbortError' || e.status === 401) { if (e.status === 401) detalle.close(); return; }   // sesión caducada: la app ya avisa y vuelve a la portada
-        if (ctx.api.is(e, 'not_enough_coins') || ctx.api.is(e, 'not_enough_gems')) { await cargar({ silent: true }); detalle.close(); const b = buscar(a.kind, a.id) ?? a; comoGanar(b, Math.max(1, falta(b, qty)), b.price.amount * qty); return; }
-        if (ctx.api.is(e, 'already_owned')) { detalle.close(); toast(e.message, { type: 'info', icon: 'check' }); await cargar({ silent: true }); return; }
+        if (e.name === 'AbortError' || e.status === 401) { if (e.status === 401) ventana.close(); return; }   // sesión caducada: la app ya avisa y vuelve a la portada
+        if (ctx.api.is(e, 'not_enough_coins') || ctx.api.is(e, 'not_enough_gems')) { await cargar({ silent: true }); ventana.close(); const b = buscar(a.kind, a.id) ?? a; comoGanar(b, Math.max(1, falta(b, qty)), b.price.amount * qty); return; }
+        if (ctx.api.is(e, 'already_owned')) { ventana.close(); toast(e.message, { type: 'info', icon: 'check' }); await cargar({ silent: true }); return; }
         toast.error(e.isNetwork ? 'No hemos podido hacer la compra. No se ha cobrado nada: prueba otra vez.' : ctx.api.messageOf(e));
-        if (ctx.api.is(e, 'locked') || ctx.api.is(e, 'conflict') || ctx.api.is(e, 'not_found')) { detalle.close(); await cargar({ silent: true }); }
+        if (ctx.api.is(e, 'locked') || ctx.api.is(e, 'conflict') || ctx.api.is(e, 'not_found')) { ventana.close(); await cargar({ silent: true }); }
         return;
       }
-      await detalle.close();
+      await ventana.close();
       await celebrar(a, qty, res, antes);
-    } finally { comprando = false; }
+    } finally { comprando = enviando = false; }
   }
 
   async function celebrar(a, qty, res, antes) {
@@ -593,14 +692,30 @@ export default async function tienda(ctx) {
     await Promise.all([ctx.session.refresh(), cargar({ silent: true })]);
     if (ctx.signal.aborted) return;
     // 4. ¿y ahora?
-    if (planetas.includes(a.id) || a.kind === 'pack') await planetaDesbloqueado(a);
+    if (a.kind === 'custom') await paqueteConseguido(a);
+    else if (planetas.includes(a.id) || a.kind === 'pack') await planetaDesbloqueado(a);
     else if (COSMETICOS.includes(a.kind)) await estrenar(buscar(a.kind, a.id) ?? a);
     else if (a.kind === 'chest') toast.success(qty > 1 ? `¡${qty} cofres guardados! Ábrelos cuando quieras.` : '¡Cofre guardado! Ábrelo cuando quieras.', { duration: 7000, action: { label: 'Abrir', onClick: () => ctx.navigate('/cofres') } });
     else toast.success('¡Listo! Úsalos en tu próxima partida.', { icon: a.id });
   }
 
+  async function paqueteConseguido(a) {
+    ctx.sfx.play('unlock');
+    ctx.particles.confetti({ count: 110 });
+    const m = openModal({
+      title: '¡Es tuyo!', size: 'md', class: 'tienda-modal tienda-unlocked',
+      hero: planetEl(a.raw, { size: 190, animated: true, face: true }),
+      content: h('p', h('strong', a.name), ` tiene ${plural(totalPreguntas(a), 'pregunta', 'preguntas')} de tu profe. Lo encontrarás en Jugar, junto a tus planetas.`),
+      actions: [
+        Button({ label: 'Seguir en la tienda', variant: 'ghost', onClick: () => m.close() }),
+        Button({ label: '¡A jugar!', icon: 'jugar', size: 'lg', shine: true, class: 'tienda-unlocked__go', attrs: { 'data-autofocus': '' }, onClick: () => m.close('ir') }),
+      ],
+    });
+    if (await m.closed === 'ir') jugarlo(a);
+  }
+
   async function planetaDesbloqueado(a) {
-    const n = Object.values(a.raw.questionCounts ?? {}).reduce((x, y) => x + y, 0);
+    const n = totalPreguntas(a);
     ctx.sfx.play('unlock');
     ctx.particles.confetti({ count: 110 });
     const m = openModal({

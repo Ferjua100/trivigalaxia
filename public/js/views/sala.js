@@ -16,6 +16,7 @@ import { h, mount, useCss, fx } from '/js/core/dom.js';
 import { ROOM } from '/shared/constants.js';
 import { Button, LoadingScreen, confirmDialog, toast } from '/js/ui/index.js';
 import { createMascot, icon } from '/js/art/index.js';
+import { control, offReason } from '/js/core/control.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 import { PLAYING, MODE_NAME, cleanCode, loadMemo, saveMemo, clearMemo } from './sala/comun.js';
 import { LobbyScreen } from './sala/lobby.js';
@@ -93,6 +94,8 @@ export default async function sala(ctx) {
     ctx.setTitle(title.replace(/[¡!¿?]/g, ''));
   }
   const btnHome = (label = guest ? 'Volver' : 'Ir al centro online') => Button({ label, icon: guest ? 'flecha-atras' : 'online', variant: 'secondary', size: 'lg', dataset: { act: 'inicio' }, onClick: () => { leaving = true; return ctx.navigate(home()); } });
+  /** «Otra batalla», si el profe no ha apagado la Batalla rápida. */
+  const otherBattle = () => (control.modeOn('quick') ? Button({ label: 'Otra batalla', icon: 'jugar', size: 'lg', dataset: { act: 'otra' }, onClick: () => { leaving = true; return ctx.navigate('/online/cola'); } }) : null);
   const btnRetry = (label = 'Reintentar') => Button({ label, icon: 'recargar', size: 'lg', dataset: { act: 'reintentar' }, onClick: () => acquire() });
 
   /* ================================================================ */
@@ -159,10 +162,11 @@ export default async function sala(ctx) {
       clearMemo(code);
       const why = {
         host_left: mode === 'class' ? ['La clase ha terminado', 'Tu profe ha cerrado la sala. ¡Hasta la próxima!'] : ['La sala se ha cerrado', 'Ya no queda nadie en la sala.'],
+        mode_off: ['Las salas privadas están descansando', 'Tu profe las ha apagado por ahora y esta sala se ha cerrado. ¡Hay más cosas a las que jugar!'],
         idle: ['La sala se ha cerrado', 'Llevaba mucho rato sin que nadie jugara.'],
         server_closing: ['Volvemos enseguida', 'El juego se está poniendo a punto. Prueba otra vez en un momento.'],
       }[reason.reason] ?? ['La sala se ha cerrado', 'Ha pasado algo raro con esta sala. ¡Prueba con otra partida!'];
-      notice({ title: why[0], text: why[1], actions: [btnHome()] });
+      notice({ mood: reason.reason === 'mode_off' ? 'sleep' : undefined, title: why[0], text: why[1], actions: [btnHome()] });
       return;
     }
     if (reason?.type === 'left') {
@@ -174,8 +178,8 @@ export default async function sala(ctx) {
     if (wasFinal) { screen.update(null); return; }
     if (mode === 'quick') {
       clearMemo(code);
-      notice({ title: 'La batalla ha seguido sin ti', text: 'Has estado demasiado rato sin conexión. ¡No pasa nada, juega otra!',
-        actions: [btnHome('Salir'), Button({ label: 'Otra batalla', icon: 'jugar', size: 'lg', onClick: () => { leaving = true; return ctx.navigate('/online/cola'); } })] });
+      notice({ title: 'La batalla ha seguido sin ti', text: 'Has estado demasiado rato sin conexión. ¡No pasa nada!',
+        actions: [btnHome('Salir'), otherBattle()] });
       return;
     }
     acquire();        // privada o clase: se puede volver a entrar con el código (y se conservan los puntos)
@@ -224,10 +228,9 @@ export default async function sala(ctx) {
       }
     }
     if (leaving) return;
-    const otra = () => Button({ label: 'Otra batalla', icon: 'jugar', size: 'lg', dataset: { act: 'otra' }, onClick: () => { leaving = true; return ctx.navigate('/online/cola'); } });
     if (quick) {
       clearMemo(code);
-      notice({ title: 'Esta batalla siguió sin ti', text: `Saliste de la batalla o estuviste fuera más de ${Math.round(ROOM.reconnectGraceMs / 1000)} segundos, y siguió sin ti. ¡No pasa nada: juega otra!`, actions: [btnHome('Centro online'), otra()] });
+      notice({ title: 'Esta batalla siguió sin ti', text: `Saliste de la batalla o estuviste fuera más de ${Math.round(ROOM.reconnectGraceMs / 1000)} segundos, y siguió sin ti. ¡No pasa nada!`, actions: [btnHome('Centro online'), otherBattle()] });
     } else if (info?.reason === 'finished') {
       clearMemo(code);
       notice({ mood: 'think', title: 'Esta partida ya ha terminado', text: 'Pide un código nuevo para la siguiente.', actions: [btnHome(), Button({ label: 'Probar otro código', icon: 'sala', size: 'lg', onClick: () => { leaving = true; return ctx.navigate('/unirse'); } })] });
@@ -237,6 +240,11 @@ export default async function sala(ctx) {
   }
 
   function joinFailed(e) {
+    if (offReason(e)) {
+      clearMemo(code);
+      notice({ mood: 'sleep', title: 'Esta sala está descansando', text: e.message, actions: [btnHome()] });
+      return;
+    }
     const toJoin = Button({ label: 'Probar otro código', icon: 'sala', size: 'lg', onClick: () => { leaving = true; return ctx.navigate('/unirse'); } });
     switch (e.code) {
       case 'room_not_found':

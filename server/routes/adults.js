@@ -12,6 +12,9 @@ import { ACCOUNT_SORTS, ADULT_RULES, ADULT_TOKEN_HEADER, DELETE_CONFIRM_WORD } f
 const SECRET_LIMIT = { windowMs: 900_000, max: 10 };          // comprobaciones de contraseña (borrar cuenta) por usuario
 const BULK_DELETE_LIMIT = { windowMs: 600_000, max: 20 };     // borrados de la pestaña Cuentas por usuario cada 10 minutos
 
+// Contraseñas nuevas de la pestaña Cuentas, por usuario cada 10 minutos: da para una clase entera a principio de curso.
+const ACCOUNT_PASSWORD_LIMIT = { windowMs: 600_000, max: 60 };
+
 // Rutas del sistema anterior (PIN de 4 cifras, puerta aritmética, restablecimiento con el código de recuperación y
 // PIN maestro), retiradas por decisión del dueño: responden 410 Gone con un mensaje claro, con o sin sesión.
 export const REMOVED_ROUTES = ['/gate', '/gate/answer', '/pin', '/pin/reset', '/pin/change'];
@@ -99,6 +102,13 @@ export default function register(ctx) {
     ctx.limiter.consume('adults-accounts-delete', req.user.id, BULK_DELETE_LIMIT);
     res.json(adults().deleteAccounts(req.user, userIds));
   });
+
+  // Contraseña nueva para un alumno que la ha olvidado (docs/CONTROL.md §1.5).
+  router.post('/accounts/:id/password', requireAdult, asyncHandler(async (req, res) => {
+    const accountId = v.id(req.params.id, 'cuenta', { field: 'id' });
+    ctx.limiter.consume('adults-account-password', req.user.id, ACCOUNT_PASSWORD_LIMIT);
+    res.json(await adults().resetPassword(req.user, accountId, v.object(req.body).newPassword, { ip: req.ip }));
+  }));
 
   router.post('/recovery-code', requireAdult, asyncHandler(async (req, res) => {
     // El código anterior deja de valer; este se enseña una sola vez.

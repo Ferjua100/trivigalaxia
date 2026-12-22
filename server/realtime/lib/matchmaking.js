@@ -3,7 +3,7 @@
 //   · En cuanto hay 2 o 3 en la cola se espera ROOM.matchmakingWaitMs más por si llegan más, y entonces
 //     empieza la batalla con los que haya. Con 4 empieza al momento.
 // Las preguntas salen de los planetas gratuitos más los que tengan TODOS los jugadores, y la dificultad
-// es la media de sus cursos.
+// es la media de sus cursos (sin lo que el profe haya apagado: services/control.js).
 import { ONLINE_MODES, gradeToDifficulty } from '../../../shared/constants.js';
 import { quickRoomConfig } from './config.js';
 
@@ -48,16 +48,16 @@ export function createMatchmaking(hub) {
     return entry;
   }
 
-  /** Planetas con los que se juega: los gratuitos y los que poseen todos los jugadores. */
+  /** Planetas con los que se juega: los gratuitos y los que poseen todos los jugadores, si están encendidos. */
   function sharedPackIds(users) {
-    const { packs } = ctx.services;
+    const { packs, control } = ctx.services;
     const owned = users.map((user) => new Set(packs.ownedIds(user.id)));
-    return packs.list().map((pack) => pack.id).filter((id) => owned.every((set) => set.has(id)));
+    return control.activePacks().map((pack) => pack.id).filter((id) => owned.every((set) => set.has(id)));
   }
 
   function averageDifficulty(users) {
     const mean = users.reduce((sum, user) => sum + user.grade, 0) / users.length;
-    return gradeToDifficulty(Math.round(mean));
+    return ctx.services.control.effectiveDifficulty(gradeToDifficulty(Math.round(mean)));
   }
 
   /** Monta la sala con estos jugadores (ya comprobados: al menos 2, con conexión y cuenta). */
@@ -99,6 +99,7 @@ export function createMatchmaking(hub) {
   function join(conn) {
     const user = hub.freshUser(conn);
     hub.assertAllowed(user, 'quick');
+    ctx.services.control.assertMode('quick');
     hub.releaseSeat(conn.key);
     const existing = queue.get(conn.key);
     if (existing) {
@@ -122,6 +123,13 @@ export function createMatchmaking(hub) {
     return true;
   }
 
+  /** Salen todos de la cola con el mismo motivo (el profe ha apagado la Batalla rápida). */
+  function leaveAll(reason) {
+    const entries = [...queue.values()];
+    clear();
+    for (const { conn } of entries) conn.send({ t: 'queue', now: ctx.now(), status: 'left', reason });
+  }
+
   /** La conexión que estaba en la cola se ha cerrado: fuera, sin tiempo de gracia. */
   function dropConnection(conn) {
     if (queue.get(conn.key)?.conn !== conn) return;
@@ -136,5 +144,5 @@ export function createMatchmaking(hub) {
     gather = null;
   }
 
-  return { join, leave, dropConnection, statusOf, clear, size: () => queue.size };
+  return { join, leave, leaveAll, dropConnection, statusOf, clear, size: () => queue.size };
 }

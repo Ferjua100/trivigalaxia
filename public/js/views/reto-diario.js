@@ -12,9 +12,10 @@
 //       .rd__side   Panel «Clasificación de hoy»
 
 import { h, mount, useCss, fx, countUp, fmtNumber, fmtDuration, fmtOrdinal } from '/js/core/dom.js';
-import { ScreenHeader, Stage, Panel, Button, PlayButton, LinkButton, Chip, Segmented, Skeleton, SkeletonRows, EmptyState, Leaderboard, StatTile, confirmDialog, artIcon } from '/js/ui/index.js';
+import { ScreenHeader, Stage, Panel, Button, PlayButton, LinkButton, Chip, Segmented, Skeleton, SkeletonRows, EmptyState, Leaderboard, StatTile, RestingState, confirmDialog, artIcon } from '/js/ui/index.js';
 import { avatarEl, createMascot, icon, trophyEl, medalEl, coinEl } from '/js/art/index.js';
 import { startGame, resumeGame } from '/js/core/launch.js';
+import { control, onControl } from '/js/core/control.js';
 import { errorState, fmtClock, pl } from '/js/views/modos/comun.js';
 
 const TOP = 10;   // filas de la clasificación que se enseñan aquí (la completa está en #/clasificaciones)
@@ -95,7 +96,7 @@ export default async function view(ctx) {
     const tier = s.rank === 1 ? 'oro' : s.rank === 2 ? 'plata' : s.rank === 3 ? 'bronce' : null;
     const pts = StatTile({ icon: 'estrella', value: '0', label: 'Puntos', tone: 'accent' });
     ctx.timeout(() => countUp(pts.querySelector('.stat__value'), 0, s.score ?? 0, 900), 300);
-    const frase = s.rank === 1 ? '¡Vas en cabeza! Nadie lo ha hecho mejor hoy.' : s.rank && s.rank <= 3 ? '¡Estás en el podio de hoy!' : s.correct === s.total ? '¡Todas bien! Menudo cerebro.' : '¡Buen trabajo! Mañana, a por más.';
+    const frase = s.rank === 1 ? '¡Vas en cabeza! Nadie lo ha hecho mejor hoy.' : s.rank && s.rank <= 3 ? '¡Estás en el podio de hoy!' : s.correct === s.total ? '¡Todas bien! Menudo cerebro.' : '¡Buen trabajo!';
     return Stage({ class: 'rd-hero rd-hero--done', tone: 'aurora', aria: { label: 'Tu reto de hoy' }, backdrop: [h('span.rd-hero__art', tier ? medalEl(tier, { size: null, animated: true }) : trophyEl('oro', { size: null, animated: true }))] },
       h('p.rd-hero__kicker', Chip({ icon: 'check', label: 'Hecho hoy', variant: 'ok' })),
       h('h2.rd-hero__title', '¡Reto completado!'),
@@ -105,7 +106,7 @@ export default async function view(ctx) {
         StatTile({ icon: 'check', value: `${s.correct ?? 0} / ${s.total ?? d.questions}`, label: 'Aciertos', tone: 'ok' }),
         StatTile({ icon: 'ranking', value: s.rank ? fmtOrdinal(s.rank) : '–', label: s.players ? `de ${fmtNumber(s.players)} ${pl(s.players, 'jugador', 'jugadores')}` : 'Tu puesto', tone: 'info' }),
         StatTile({ icon: 'cronometro', value: fmtDuration(s.durationMs ?? 0), label: 'Tiempo', tone: 'xp' })),
-      h('p.rd-hero__note', artIcon('calendario'), h('span', 'Ya has jugado el reto de hoy. ¡Mañana tienes uno nuevo!')),
+      h('p.rd-hero__note', artIcon('calendario'), h('span', control.modeOn('daily') ? 'Ya has jugado el reto de hoy. ¡Mañana tienes uno nuevo!' : 'Tu profe ha puesto a descansar los retos por ahora.')),
       h('div.rd-hero__go', Button({ label: 'Seguir jugando', icon: 'jugar', size: 'lg', href: '#/jugar', attrs: { 'data-autofocus': '' } })));
   }
 
@@ -114,14 +115,14 @@ export default async function view(ctx) {
     lumi = createMascot({ size: 150, mood: kind === 'missed' ? 'sad-soft' : 'sleep' });
     if (kind === 'missed') ctx.timeout(() => lumi?.setMood('wave'), 2400);
     const t = kind === 'missed'
-      ? ['Hoy no', 'El reto de hoy se quedó a medias', 'No pasa nada: a todos nos pasa. Mañana tienes un reto nuevo esperándote.']
+      ? ['Hoy no', 'El reto de hoy se quedó a medias', control.modeOn('daily') ? 'No pasa nada: a todos nos pasa. Mañana tienes un reto nuevo esperándote.' : 'No pasa nada: a todos nos pasa.']
       : ['Descanso', 'Hoy no hay reto', 'La galaxia está preparando el siguiente. ¡Vuelve mañana!'];
     return Stage({ class: `rd-hero rd-hero--${kind}`, tone: 'night', aria: { label: 'El reto de hoy' } },
       h('div.rd-hero__row', h('div.rd-hero__lumi', lumi.el),
         h('div.rd-hero__col', h('p.rd-hero__kicker', Chip({ label: t[0] })), h('h2.rd-hero__title', t[1]), h('p.rd-hero__text', t[2]))),
       h('div.rd-hero__go.rd-hero__go--row',
         Button({ label: 'Jugar a otra cosa', icon: 'jugar', href: '#/jugar', attrs: { 'data-autofocus': '' } }),
-        Button({ label: 'Repasar', icon: 'cerebro', variant: 'secondary', href: '#/repaso' })));
+        control.modeOn('review') ? Button({ label: 'Repasar', icon: 'cerebro', variant: 'secondary', href: '#/repaso' }) : null));
   }
 
   function rules(d) {
@@ -186,8 +187,15 @@ export default async function view(ctx) {
   }
 
   function paint(d, { silent }) {
+    // apagado por el profe: lo jugado hoy o a medias se sigue viendo; si no, descansa
+    if (d.off && !['done', 'playing', 'missed'].includes(d.status)) {
+      resetAt = null; clock.hidden = true;
+      el.dataset.status = 'off';
+      mount(layout, h('div.rd__full', RestingState(ctx, { title: 'El Reto diario está descansando', text: 'Tu profe lo ha apagado por ahora. ¡Hay más cosas a las que jugar!' })));
+      return;
+    }
     resetAt = performance.now() + (d.resetsInMs ?? 0);
-    clock.hidden = false; tick();
+    clock.hidden = !!d.off; tick();
     const hero = d.status === 'available' ? heroAvailable(d) : d.status === 'playing' ? heroPlaying(d) : d.status === 'done' ? heroDone(d) : heroLumi(d.status === 'missed' ? 'missed' : 'unavailable', d);
     const r = rules(d), b = board();
     el.dataset.status = d.status;
@@ -214,6 +222,7 @@ export default async function view(ctx) {
     }
   }
   load();
+  onControl(ctx, () => load({ silent: true }));
 
   ctx.keys({ Escape: () => ctx.back('/jugar') });
   return { el };

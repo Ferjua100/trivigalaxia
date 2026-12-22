@@ -14,6 +14,7 @@ import {
   SkeletonRows, EmptyState, SpeechBubble, glyph,
 } from '/js/ui/index.js';
 import { planetEl, createMascot, icon } from '/js/art/index.js';
+import { control, offReason, onControl, onPacksChanged } from '/js/core/control.js';
 import { EmoteTray, CopyButton, seatAvatar, seatSub, floatEmote } from './comun.js';
 
 const DIFF_NAME = { auto: 'Automática', ...Object.fromEntries(DIFFICULTY_IDS.map((d) => [d, DIFFICULTIES[d].name])) };
@@ -219,8 +220,24 @@ function PrivateLobby(env) {
   let editor = null;          // controles de quien manda
   let configMode = null;      // 'host' | 'view'
 
+  // el profe apaga o enciende algo: planetas y dificultades nuevos (la sala ya llega ajustada por el servidor)
+  onControl(ctx, () => {
+    if (destroyed || !rc.snapshot || configMode !== 'host') return;
+    onlineAsked = false;
+    paintConfig(rc.snapshot);
+  });
+  onPacksChanged(ctx, async () => {
+    if (destroyed || configMode !== 'host' || !online) return;
+    const res = await ctx.api.get('/online').catch(() => null);
+    if (!res || destroyed || configMode !== 'host' || !rc.snapshot) return;
+    if (JSON.stringify(res.customPacks) === JSON.stringify(online.customPacks)) return;
+    online = res; if (editor) editor.packKey = null;
+    paintConfig(rc.snapshot);
+  });
+
   const send = (patch) => rc.configRoom(patch).catch((e) => {
-    toast.error(e.code === 'locked' ? 'Ese planeta todavía no lo tienes.' : e.message, { id: 'sala-config' });
+    if (offReason(e)) toast.info(e.message, { id: 'sala-config', icon: 'pausa' });
+    else toast.error(e.code === 'locked' ? 'Ese planeta todavía no lo tienes.' : e.message, { id: 'sala-config' });
     if (rc.snapshot) paintConfig(rc.snapshot);
   });
 
@@ -236,7 +253,7 @@ function PrivateLobby(env) {
       packs, packBtns, packHint, packKey: '',
       count: Segmented({ options: counts.map((n) => ({ value: n, label: String(n) })), value: cfg.questionCount, label: 'Número de preguntas', size: 'sm', fill: true, onChange: (v) => send({ questionCount: v }) }),
       seconds: Segmented({ options: secs.map((n) => ({ value: n, label: `${n} s` })), value: cfg.seconds, label: 'Segundos por pregunta', size: 'sm', fill: true, onChange: (v) => send({ seconds: v }) }),
-      difficulty: Segmented({ options: ['auto', ...DIFFICULTY_IDS].map((d) => ({ value: d, label: d === 'auto' ? 'Auto' : DIFF_NAME[d], icon: DifficultyIcon(d) })), value: cfg.difficulty, label: 'Dificultad', size: 'sm', fill: true, onChange: (v) => send({ difficulty: v }) }),
+      difficulty: Segmented({ options: ['auto', ...control.difficulties()].map((d) => ({ value: d, label: d === 'auto' ? 'Auto' : DIFF_NAME[d], icon: DifficultyIcon(d) })), value: cfg.difficulty, label: 'Dificultad', size: 'sm', fill: true, onChange: (v) => send({ difficulty: v }) }),
       powerups: Switch({ checked: cfg.powerups, label: 'Comodines', ariaLabel: 'Comodines: cada uno usa los suyos', onChange: (v) => send({ powerups: v }) }),
       teams: Switch({ checked: cfg.teams, label: 'Por equipos', ariaLabel: 'Por equipos: se reparten al empezar', onChange: (v) => send({ teams: v }) }),
       teamCount: Segmented({ options: teamCounts.map((n) => ({ value: n, label: `${n} equipos` })), value: cfg.teamCount, label: 'Número de equipos', size: 'sm', fill: true, onChange: (v) => send({ teamCount: v }) }),
@@ -254,14 +271,14 @@ function PrivateLobby(env) {
   }
   function paintPacks(e, cfg) {
     const all = online ? [...(online.packs ?? []), ...(online.customPacks ?? [])] : [...(cfg.packs ?? [])];
-    const mine = new Set((online?.customPacks ?? []).map((x) => x.id));
+    const mine = new Map((online?.customPacks ?? []).map((x) => [x.id, x]));
     // por si la sala lleva planetas que la lista no trae (no debería)
     for (const p of cfg.packs ?? []) if (!all.some((x) => x.id === p.id)) all.push(p);
-    const key = `${all.map((p) => p.id).join(',')}|${[...mine].join(',')}`;
+    const key = `${all.map((p) => p.id).join(',')}|${[...mine.keys()].join(',')}`;
     if (key !== e.packKey) {
       e.packKey = key; e.packBtns.clear();
       mount(e.packs, all.map((p) => {
-        // un paquete propio solo es «Tuyo» si está entre los tuyos; si lo trajo otro anfitrión (te pasaron el mando),
+        // un paquete de preguntas es «Tuyo» si lo has hecho tú o «De tu profe» si lo has conseguido; si lo trajo otro anfitrión (te pasaron el mando),
         // es «Prestado»: se puede jugar, pero si lo quitas ya no podrás volver a ponerlo
         const borrowed = p.custom && !mine.has(p.id);
         const btn = h('button.sala-pack', { type: 'button', aria: { pressed: 'false' }, title: borrowed ? 'Paquete de otro jugador: si lo quitas, no podrás volver a ponerlo' : p.subject ?? p.description ?? p.name, dataset: { pack: p.id },
@@ -281,7 +298,7 @@ function PrivateLobby(env) {
           } },
         h('span.sala-pack__art', planetEl(p, { size: 40, animated: false })),
         h('span.sala-pack__name', shortPack(p.name)),
-        p.custom ? h('span', { class: ['sala-pack__own', borrowed ? 'is-borrowed' : null] }, borrowed ? 'Prestado' : 'Tuyo') : null,
+        p.custom ? h('span', { class: ['sala-pack__own', borrowed ? 'is-borrowed' : null] }, borrowed ? 'Prestado' : mine.get(p.id)?.mine ? 'Tuyo' : ctx.session.me?.isTeacher ? 'De otro profe' : 'De tu profe') : null,
         h('span.sala-pack__check', { aria: { hidden: 'true' } }, glyph('check')));
         e.packBtns.set(p.id, btn);
         return btn;
@@ -313,7 +330,10 @@ function PrivateLobby(env) {
       mount(configBody,
         h('ul.sala-summary',
           h('li.sala-summary__packs', h('span.sala-summary__label', 'Planetas'),
-            h('span.sala-summary__planets', (cfg.packs ?? []).slice(0, 8).map((p) => h('span.sala-summary__planet', { title: p.name }, planetEl(p, { size: 34, animated: false, title: p.name }))),
+            h('span.sala-summary__planets', (cfg.packs ?? []).slice(0, 8).map((p, _, all) => {
+              const planet = h('span.sala-summary__planet', { title: p.name }, planetEl(p, { size: 34, animated: false, title: p.name }));
+              return all.length > 3 ? planet : h('span.sala-summary__named', planet, h('span', { aria: { hidden: 'true' } }, shortPack(p.name)));      // con pocos cabe el nombre
+            }),
               (cfg.packs ?? []).length > 8 ? h('span.chip', `+${cfg.packs.length - 8}`) : null)),
           h('li', icon('misiones', { size: 22 }), h('span', plural(cfg.questionCount, 'pregunta', 'preguntas'))),
           h('li', icon('cronometro', { size: 22 }), h('span', `${cfg.seconds} segundos para contestar`)),

@@ -37,7 +37,7 @@ test('mapa de campaña: planetas, niveles y qué está abierto al empezar', asyn
   const [alfa, , gamma] = map.planets;
   assert.deepEqual({ ...alfa, levels: null }, {
     packId: 'alfa', name: 'Planeta alfa', subject: 'Asignatura alfa', emoji: '🪐', colors: ['#4CC9F0', '#4361EE', '#B5E48C'], style: 'rings',
-    owned: true, stars: 0, maxStars: 30, levelsCleared: 0, levelCount: 10, bossBeaten: false, completed: false, nextLevel: 1, levels: null,
+    owned: true, off: false, stars: 0, maxStars: 30, levelsCleared: 0, levelCount: 10, bossBeaten: false, completed: false, nextLevel: 1, levels: null,
   });
   assert.equal(alfa.levels.length, ADVENTURE.levelsPerPlanet);
   assert.deepEqual(alfa.levels[0], { level: 1, boss: false, questions: 8, lives: null, unlocked: true, stars: 0, cleared: false, bestScore: 0, bestCorrect: 0, attempts: 0, firstClearedAt: null });

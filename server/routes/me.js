@@ -26,6 +26,7 @@ export default function register(ctx) {
       return res.json({
         user: null,
         notices: {},
+        control: ctx.services.control.view(),
         newDay: null,
         day: gameDay(now),
         week: gameWeek(now),
@@ -36,6 +37,7 @@ export default function register(ctx) {
     return res.json({
       user: users.toMe(req.user),
       notices: ctx.registry.collectMeNotices(req.user),
+      control: ctx.services.control.view(), // lo que el profe tiene apagado para todos (docs/CONTROL.md)
       newDay: users.toNewDay(req.loginDay),
       day: gameDay(now),
       week: gameWeek(now),
@@ -45,6 +47,9 @@ export default function register(ctx) {
   });
 
   router.patch('/settings', (req, res) => {
+    // Una dificultad apagada no se puede elegir; la que ya tenía guardada no molesta aunque venga con otros ajustes.
+    const difficulty = req.body?.difficulty;
+    if (difficulty !== req.user.settings.difficulty) ctx.services.control.assertDifficulty(difficulty);
     res.json({ settings: users.updateSettings(req.user.id, req.body) });
   });
 
@@ -58,6 +63,13 @@ export default function register(ctx) {
     const key = v.oneOf(body.key, 'marca', CLIENT_FLAGS, { field: 'key' });
     const value = v.boolean(body.value, 'valor', { field: 'value' });
     res.json({ flags: users.setFlag(req.user.id, key, value) });
+  });
+
+  // Monedas de premio de su profe que ya ha visto (llegan en notices.gifts y por WebSocket, gift_new).
+  router.post('/gifts/seen', (req, res) => {
+    const { teacherGifts } = ctx.services;
+    const ids = v.array(v.object(req.body).ids, 'avisos', { field: 'ids', max: teacherGifts.NOTICES_MAX * 2, unique: true, of: (id, name) => v.id(id, name, { field: 'ids' }) });
+    res.json(teacherGifts.markSeen(req.user.id, ids));
   });
 
   router.post('/password', asyncHandler(async (req, res) => {

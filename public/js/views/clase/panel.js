@@ -12,6 +12,7 @@
 //   «Cómo funciona»: explicación breve para quien lo ve por primera vez.
 
 import { h, mount, fx, fmtNumber, plural } from '/js/core/dom.js';
+import { control, onControl, onPacksChanged } from '/js/core/control.js';
 import { ROOM, DIFFICULTY_IDS } from '/shared/constants.js';
 import {
   ScreenHeader, Panel, Tabs, Segmented, Switch, TextField, Button, IconButton, LinkButton, Chip, EmptyState, SkeletonRows, Skeleton,
@@ -73,7 +74,7 @@ export function PanelView(ctx) {
   const allPacks = () => (online ? [...officialPacks(), ...(online.customPacks ?? [])] : []);
   const packBtns = new Map();
   function packButton(p) {
-    const btn = h('button.clase-pack', { type: 'button', aria: { pressed: String(selected.has(p.id)) }, dataset: { pack: p.id }, title: p.custom ? `${p.name} (paquete propio)` : `${p.name} · ${p.subject ?? ''}`,
+    const btn = h('button.clase-pack', { type: 'button', aria: { pressed: String(selected.has(p.id)) }, dataset: { pack: p.id }, title: p.custom ? `${p.name} (paquete ${p.mine === false ? 'de otro profe' : 'propio'})` : `${p.name} · ${p.subject ?? ''}`,
       'on:click': () => {
         if (selected.has(p.id)) selected.delete(p.id); else selected.add(p.id);
         ctx.sfx.play(selected.has(p.id) ? 'toggleOn' : 'toggleOff');
@@ -84,7 +85,7 @@ export function PanelView(ctx) {
     h('span.clase-pack__art', planetEl(p, { size: null, animated: false })),
     h('span.clase-pack__text',
       h('span.clase-pack__name', p.custom ? p.name : shortPack(p.name)),
-      h('span.clase-pack__sub', p.custom ? `Paquete propio${p.questionCount ? ` · ${plural(p.questionCount, 'pregunta', 'preguntas')}` : ''}` : p.subject ?? '')),
+      h('span.clase-pack__sub', p.custom ? `${p.mine === false ? 'De otro profe' : 'Paquete propio'}${p.questionCount ? ` · ${plural(p.questionCount, 'pregunta', 'preguntas')}` : ''}` : p.subject ?? '')),
     h('span.clase-pack__check', { aria: { hidden: 'true' } }, glyph('check')));
     return btn;
   }
@@ -99,20 +100,22 @@ export function PanelView(ctx) {
     for (const id of [...selected]) if (!allPacks().some((p) => p.id === id)) selected.delete(id);    // ya no los tiene
     const match = (p) => !query || norm(`${p.name} ${p.subject ?? ''} ${p.description ?? ''}`).includes(query);
     const official = officialPacks().filter(match);
-    const own = (online.customPacks ?? []).filter(match);
+    const own = (online.customPacks ?? []).filter((p) => p.mine !== false && match(p));
+    const others = (online.customPacks ?? []).filter((p) => p.mine === false && match(p));
     packBtns.clear();
     const section = (title, list, extra, link) => h('section.clase-packs__section',
       h('h3.clase-packs__title', title, h('span.clase-packs__n', String(list.length)), link ?? null),
       list.length ? h('div.clase-packs__grid', list.map((p) => { const b = packButton(p); packBtns.set(p.id, b); return b; })) : null, extra);
-    const ownHint = (online.customPacks ?? []).length === 0
+    const ownHint = !(online.customPacks ?? []).some((p) => p.mine !== false)
       ? h('a.clase-packs__make', { href: '#/paquetes', 'on:click': () => ctx.sfx.play('click') }, icon('anadir', { size: 28 }),
         h('span', h('b', 'Crea tus propias preguntas'), h('span', 'Con 5 preguntas o más, tu paquete aparece aquí.')))
       : null;
-    const nothing = !official.length && !own.length;
+    const nothing = !official.length && !own.length && !others.length;
     mount(packHost,
       nothing ? EmptyState({ kind: 'resultados', size: 120, title: 'No hay nada con ese nombre', text: 'Prueba con otra palabra o borra la búsqueda.' }) : null,
       official.length ? section('Planetas del juego', official) : null,
       own.length || !query ? section('Tus paquetes', own, ownHint, own.length ? h('a.clase-packs__edit', { href: '#/paquetes' }, icon('editar', { size: 16 }), 'Editar mis paquetes') : null) : null,
+      others.length ? section('Paquetes de otros profes', others) : null,
       !query ? h('p.clase-packs__note', icon('info', { size: 18 }), online.classPacks?.length
         ? 'Con tu cuenta de profe puedes usar en clase todos los planetas del juego. Tus alumnos los juegan, pero no los ganan para su cuenta.'
         : 'Solo aparecen los planetas de tu cuenta.') : null);
@@ -123,21 +126,27 @@ export function PanelView(ctx) {
   const opt = {
     questionCount: ROOM.questionCounts.includes(last.questionCount) ? last.questionCount : 10,
     seconds: ROOM.secondsOptions.includes(last.seconds) ? last.seconds : 20,
-    difficulty: [...DIFFICULTY_IDS, 'auto'].includes(last.difficulty) ? last.difficulty : 2,
+    difficulty: control.effective([...DIFFICULTY_IDS, 'auto'].includes(last.difficulty) ? last.difficulty : 2),
     pace: last.pace === 'manual' ? 'manual' : 'auto',
     teams: !!last.teams,
     teamCount: [2, 3, 4].includes(last.teamCount) ? last.teamCount : 2,
   };
-  // desde «Mis clases» («Empezar partida en directo») se llega con el nombre puesto: #/clase?nombre=4.º B
+  // desde «Mis clases» («Partida en directo») se llega con el nombre puesto: #/clase?nombre=4.º B
   const presetTitle = ctx.query.nombre ?? last.title;
   const titleField = TextField({ label: 'Nombre de la clase (opcional)', placeholder: 'Por ejemplo: 4.º B · Repaso de Ciencias', maxLength: 40, value: typeof presetTitle === 'string' ? presetTitle.slice(0, 40) : '', icon: 'clase', hint: 'Lo verán tus alumnos al entrar.', onEnter: () => createBtn.press() });
   const field = (label, iconName, control, hint) => h('div.clase-field', h('span.clase-field__label', icon(iconName, { size: 20 }), label), control, hint ?? null);
   const segCount = Segmented({ size: 'sm', fill: true, label: 'Número de preguntas', value: opt.questionCount, options: ROOM.questionCounts.map((n) => ({ value: n, label: String(n) })), onChange: (v) => { opt.questionCount = v; paintGo(); } });
   const segSecs = Segmented({ size: 'sm', fill: true, label: 'Segundos por pregunta', value: opt.seconds, options: ROOM.secondsOptions.map((n) => ({ value: n, label: `${n} s` })), onChange: (v) => { opt.seconds = v; paintGo(); } });
-  const diffHint = h('span.clase-field__hint', `Preguntas pensadas para ${DIFF_GRADES[opt.difficulty]}.`);
-  const segDiff = Segmented({ size: 'sm', fill: true, label: 'Dificultad', value: opt.difficulty,
-    options: diffChoices(DifficultyIcon),
-    onChange: (v) => { opt.difficulty = v; diffHint.textContent = v === 'auto' ? 'Se ajusta a la media de los cursos de los alumnos con cuenta.' : `Preguntas pensadas para ${DIFF_GRADES[v]}.`; } });
+  const diffHint = h('span.clase-field__hint');
+  const diffHost = h('div.clase-field__host');
+  // se rehace si en el Panel del profe se apaga o se enciende una dificultad con esta pantalla abierta
+  function paintDiff() {
+    const hint = (v) => { diffHint.textContent = v === 'auto' ? 'Se ajusta a la media de los cursos de los alumnos con cuenta.' : `Preguntas pensadas para ${DIFF_GRADES[v]}.`; };
+    opt.difficulty = control.effective(opt.difficulty);
+    hint(opt.difficulty);
+    mount(diffHost, Segmented({ size: 'sm', fill: true, label: 'Dificultad', value: opt.difficulty, options: diffChoices(DifficultyIcon), onChange: (v) => { opt.difficulty = v; hint(v); } }));
+  }
+  paintDiff();
   const paceHint = h('span.clase-field__hint');
   const paintPaceHint = () => { paceHint.textContent = opt.pace === 'manual' ? 'Tras cada corrección esperas tú: pulsa «Siguiente» (o Espacio) cuando hayáis comentado la respuesta.' : 'Corrección y clasificación pasan solas. Puedes pausar cuando quieras.'; };
   const segPace = Segmented({ size: 'sm', fill: true, label: 'Ritmo', value: opt.pace, options: [{ value: 'auto', label: 'Automático' }, { value: 'manual', label: 'Lo paso yo' }], onChange: (v) => { opt.pace = v; paintPaceHint(); } });
@@ -152,7 +161,7 @@ export function PanelView(ctx) {
     titleField,
     field('Preguntas', 'misiones', segCount),
     field('Tiempo para contestar', 'cronometro', segSecs),
-    field('Dificultad', 'cerebro', segDiff, diffHint),
+    field('Dificultad', 'cerebro', diffHost, diffHint),
     field('Ritmo', 'reloj', segPace, paceHint),
     h('div.clase-field', swTeams), teamsRow);
   const goSummary = h('p.clase-new__summary', { role: 'status' });
@@ -165,13 +174,13 @@ export function PanelView(ctx) {
   const newTab = h('div.clase-new', contentPanel, optionsPanel, goBar);
 
   paintGo();
-  async function loadOnline() {
-    mount(packHost, h('div.clase-packs__grid', [0, 1, 2, 3, 4, 5].map(() => Skeleton({ variant: 'card', height: '4.6rem' }))));
+  async function loadOnline({ quiet = false } = {}) {
+    if (!quiet) mount(packHost, h('div.clase-packs__grid', [0, 1, 2, 3, 4, 5].map(() => Skeleton({ variant: 'card', height: '4.6rem' }))));
     try {
       online = await ctx.api.get('/online', { signal: ctx.signal });
       if (destroyed) return;
       if (online.isTeacher === false) { showGate(); return; }      // se desactivó en otra pestaña
-      if (!selected.size) for (const p of officialPacks()) if (p.owned !== false) selected.add(p.id);
+      if (!allPacks().some((p) => selected.has(p.id))) for (const p of officialPacks()) if (p.owned !== false) selected.add(p.id);
       paintPacks();
       paintOpen(online.room);
       const can = online.available !== false && online.canRooms !== false;
@@ -181,9 +190,9 @@ export function PanelView(ctx) {
         ? 'El juego online no está disponible ahora mismo. Prueba en un rato.'
         : 'El juego online de esta cuenta está desactivado en la Zona de adultos. Actívalo allí para poder crear clases.'));
     } catch (e) {
-      if (e.name === 'AbortError') return;
+      if (e.name === 'AbortError' || quiet) return;
       mount(packHost, EmptyState({ kind: 'conexion', size: 130, title: 'No hemos podido cargar tus planetas', text: e.isNetwork ? 'Comprueba la conexión y vuelve a probar.' : ctx.api.messageOf(e),
-        action: Button({ label: 'Reintentar', icon: 'recargar', size: 'sm', dataset: { act: 'reintentar' }, onClick: loadOnline }) }));
+        action: Button({ label: 'Reintentar', icon: 'recargar', size: 'sm', dataset: { act: 'reintentar' }, onClick: () => loadOnline() }) }));
       countChip.textContent = '–';
     }
   }
@@ -271,6 +280,13 @@ export function PanelView(ctx) {
   }
 
   loadOnline();
+  onControl(ctx, () => { paintDiff(); loadOnline({ quiet: !!online }); });
+  onPacksChanged(ctx, async () => {              // otro profe pone o quita un paquete de la tienda
+    if (destroyed || !online) return;
+    const now = await ctx.api.get('/online', { signal: ctx.signal }).catch(() => null);
+    if (destroyed || !now || JSON.stringify(now.customPacks) === JSON.stringify(online.customPacks)) return;
+    online = now; paintPacks();
+  });
   if (ctx.query.tab === 'informes') reps.load();
   else ctx.api.get('/class-reports', { query: { limit: 1 }, signal: ctx.signal }).then((res) => { if (!destroyed && res.total) tabs.setBadge('informes', h('span.chip.clase-tabcount', fmtNumber(res.total))); }).catch(() => {});
   if (ctx.session.me && !ctx.session.me.flags?.classIntroSeen) {

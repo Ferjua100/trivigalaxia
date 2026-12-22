@@ -1,7 +1,9 @@
 // TriviGalaxia — MIS PAQUETES · #/paquetes
 //
-// Los paquetes de preguntas propios del jugador (familias, profes, niños mayores): verlos, crear uno nuevo con un
-// asistente de dos pasos, duplicar, exportar (JSON/CSV), importar un archivo y borrar. El editor es #/paquetes/:id.
+// Los paquetes de preguntas de un profe: verlos, crear uno nuevo con un asistente de dos pasos, ponerlos en la tienda con
+// su precio (paquetes/tienda.js), duplicar, exportar (JSON/CSV), importar un archivo y borrar. El editor es #/paquetes/:id.
+// Solo los profes los crean (docs/CONTROL.md §1.3). Un alumno que hizo alguno antes lo ve en solo lectura (mirar sus
+// preguntas, descargarlo o borrarlo); si no tiene ninguno, se le explica y se le lleva a jugar.
 // Composición (css/views/paquetes.css):
 //
 //   .pq
@@ -10,8 +12,8 @@
 //       .pq__main                          esqueletos | Stage vacío (Lumi + ejemplo + ideas) | rejilla de .pq-card
 //       aside.pq__side
 //         Stage.pq-lumi                    Lumi con una frase según cómo estén los paquetes
-//         Panel «¿Dónde se usan?»          sala privada (#/online) · modo clase (#/clase) · aviso si el control parental lo impide
-//         Panel «Lo que cabe»              límites del servidor: paquetes usados, preguntas por paquete, mínimo para jugar
+//         Panel «¿Dónde se usan?»          tienda · deberes · modo clase · aviso si el control parental impide las salas
+//         Panel «Lo que cabe»              límites del servidor: paquetes usados, preguntas por paquete, mínimos para jugar y para vender
 //
 // Datos: GET /api/custom-packs · POST /api/custom-packs · POST /:id/duplicate · DELETE /:id · GET /:id/export ·
 //        POST /api/custom-packs/import (paquete nuevo desde un JSON exportado).
@@ -21,11 +23,15 @@ import {
   ScreenHeader, Stage, Panel, Button, IconButton, LinkButton, SpeechBubble, ModeCard, ProgressBar, Skeleton, EmptyState, StatTile,
   QuestionCard, AnswerGrid, openModal, alertDialog, toast,
 } from '/js/ui/index.js';
-import { createMascot, icon, ufoEl } from '/js/art/index.js';
-import { packArt, StatusChip, DiffCounts, packStatus, CountedField, CountedArea, exportPack, readTextFile, ScaledGame, PALETTES, MAX_FILE_BYTES, isAbort, errorText } from './paquetes/comun.js';
+import { createMascot, icon, lumiEl, ufoEl } from '/js/art/index.js';
+import { packArt, StatusChip, DiffCounts, packStatus, CountedField, CountedArea, exportPack, readTextFile, ScaledGame, PALETTES, sameColors, MAX_FILE_BYTES, forgetMyPacks, isAbort, errorText } from './paquetes/comun.js';
+import { StoreStrip } from './paquetes/tienda.js';
 import { LookPicker } from './paquetes/aspecto.js';
 import { openExportDialog } from './paquetes/exportar.js';
 import { ReportList, errorsByRow, previewRows, detectFormat } from './paquetes/importar.js';
+
+import { onPacksChanged } from '/js/core/control.js';
+import { CONTROL } from '/shared/constants.js';
 
 const IDEAS = ['Las tablas de multiplicar', 'Capitales de Europa', 'Animales de mi pueblo', 'El sistema solar', 'Verbos en inglés'];
 const EJEMPLO = { text: '¿Cuál es el río más largo de la península ibérica?', options: ['El Ebro', 'El Tajo', 'El Duero', 'El Miño'] };
@@ -38,14 +44,14 @@ export default async function paquetes(ctx) {
   let shown = false;
   const lumi = createMascot({ size: '100%', mood: 'wave' });
   ctx.onCleanup(() => lumi.destroy());
-  const bubble = SpeechBubble({ text: '¡Hola! Aquí guardas tus propias preguntas.', tail: 'left' });
+  const bubble = SpeechBubble({ text: '¡Hola! Aquí guardas las preguntas para tus alumnos.', tail: 'left' });
 
   const fileInput = h('input.sr-only', { type: 'file', accept: '.json,.csv,.txt,application/json,text/csv,text/plain', tabindex: '-1', aria: { hidden: 'true' } });
   fileInput.addEventListener('change', () => { const f = fileInput.files?.[0]; fileInput.value = ''; if (f) importFile(f); });
   const importBtn = Button({ label: 'Importar', icon: 'subir', variant: 'ghost', class: 'pq-head__import', title: 'Crear un paquete a partir de un archivo', onClick: () => { if (roomLeft()) fileInput.click(); }, attrs: { 'data-focus-key': 'pq-importar' } });
   const createBtn = Button({ label: 'Crear paquete', icon: 'anadir', variant: 'primary', shine: true, sound: 'clickBig', class: 'pq-head__create', onClick: () => create(), attrs: { 'data-focus-key': 'pq-crear' } });
   importBtn.hidden = true; createBtn.hidden = true;
-  const head = ScreenHeader({ title: 'Mis paquetes', icon: 'editar', back: '/jugar', subtitle: 'Tus propias preguntas, para jugar con quien tú quieras', actions: [importBtn, createBtn], class: 'pq-head' });
+  const head = ScreenHeader({ title: 'Mis paquetes', icon: 'editar', back: '/jugar', subtitle: ctx.session.me?.isTeacher ? 'Tus propias preguntas, para clase, deberes y la tienda' : null, actions: [importBtn, createBtn], class: 'pq-head' });
   const main = h('div.pq__main', skeleton());
   const side = h('aside.pq__side', { aria: { label: 'Cómo funcionan los paquetes' } }, Skeleton({ variant: 'block', height: '8rem' }), Skeleton({ variant: 'block', height: '14rem' }));
   const grid = h('div.pq__grid', main, side);
@@ -61,14 +67,17 @@ export default async function paquetes(ctx) {
   /* ================================================================ */
   /* Carga                                                              */
   /* ================================================================ */
-  async function load({ quiet = false } = {}) {
+  async function load({ quiet = false, still = false } = {}) {
     if (!quiet && !D) main.replaceChildren(skeleton());
     try {
-      D = await api.get('/custom-packs', { signal: ctx.signal });
+      const next = await api.get('/custom-packs', { signal: ctx.signal });
+      if (still && JSON.stringify(next) === JSON.stringify(D)) return;
+      D = next;
+      if (!D.canEdit) { paintOld(); return; }
       grid.classList.remove('is-solo');
-      paint();
+      paint({ still });
     } catch (e) {
-      if (isAbort(e)) return;
+      if (isAbort(e) || still) return;
       if (D) { toast.error(errorText(ctx, e)); return; }
       importBtn.hidden = true; createBtn.hidden = true;
       side.replaceChildren(); grid.classList.add('is-solo');
@@ -82,14 +91,70 @@ export default async function paquetes(ctx) {
   /* ================================================================ */
   /* Pintar                                                             */
   /* ================================================================ */
-  function paint() {
+  function paint({ still = false } = {}) {
+    const foco = still ? document.activeElement?.closest('[data-focus-key]')?.dataset.focusKey : null;
     const packs = D.packs;
     importBtn.hidden = false;
     createBtn.hidden = packs.length === 0;          // en vacío, la acción principal es el botón grande del escenario
     if (!packs.length) main.replaceChildren(emptyStage());
     else main.replaceChildren(h('div.pq-cards', { role: 'list', aria: { label: 'Tus paquetes' } }, packs.map(card)));
     paintSide();
-    animateIn();
+    if (!still) animateIn();
+    if (foco) el.querySelector(`[data-focus-key="${CSS.escape(foco)}"]`)?.focus({ preventScroll: true });
+  }
+
+  /** El paquete ha cambiado de precio o de estado: se repinta solo su tarjeta. */
+  function packChanged(pack) {
+    const i = D.packs.findIndex((p) => p.id === pack.id);
+    if (i < 0) return;
+    const { questions, ...summary } = pack;
+    D.packs[i] = summary;
+    const old = main.querySelector(`.pq-card[data-id="${pack.id}"]`), foco = old?.contains(document.activeElement) || document.activeElement === document.body;
+    const fresh = card(D.packs[i]);
+    old?.replaceWith(fresh);
+    if (foco) fresh.querySelector('.switch')?.focus({ preventScroll: true });
+    paintSide();
+  }
+
+  /* ---------- un alumno: paquetes de antes, en solo lectura ---------- */
+  function paintOld() {
+    importBtn.hidden = true; createBtn.hidden = true;
+    side.replaceChildren(); grid.classList.add('is-solo');
+    if (!D.packs.length) {
+      main.replaceChildren(EmptyState({
+        art: lumiEl({ size: 170, mood: 'wave', animated: true }), title: 'Los paquetes los hacen los profes',
+        text: 'Tu profe puede crear paquetes de preguntas y ponerlos en la tienda. ¡Mira si hay alguno!',
+        action: h('div.pq-old__actions', Button({ label: 'Ir a la tienda', icon: 'tienda', href: '#/tienda?seccion=profe', attrs: { 'data-autofocus': '' } }), Button({ label: '¡A jugar!', icon: 'jugar', variant: 'secondary', href: '#/jugar' }), Button({ label: 'Soy profe', icon: 'adultos', variant: 'ghost', href: '#/adultos' })),
+      }));
+      return;
+    }
+    main.replaceChildren(
+      h('p.pq-old__note', { role: 'note' }, icon('info', { size: 26 }), h('span', h('b', 'Ahora los paquetes los hacen los profes. '), 'Los tuyos siguen aquí: puedes ver sus preguntas, descargarlos o borrarlos, pero ya no se pueden cambiar ni jugar.')),
+      h('div.pq-cards', { role: 'list', aria: { label: 'Tus paquetes' } }, D.packs.map(oldCard)));
+  }
+  function oldCard(pack) {
+    return h('article.pq-card.panel.panel--glass', { role: 'listitem', dataset: { id: String(pack.id) } },
+      h('div.pq-card__main', h('span.pq-card__art', { aria: { hidden: 'true' } }, packArt(pack, { size: null })),
+        h('span.pq-card__text', h('h3.pq-card__name', pack.name), h('span.pq-card__desc', { class: { 'is-empty': !pack.description } }, pack.description || 'Sin descripción'))),
+      h('div.pq-card__meta', h('span.pq-card__total', h('b', fmtNumber(pack.questionCount)), pack.questionCount === 1 ? ' pregunta' : ' preguntas'), DiffCounts(pack.questionCounts, { compact: true })),
+      h('div.pq-card__foot',
+        Button({ label: 'Ver', icon: 'ojo', variant: 'secondary', class: 'pq-card__edit', ariaLabel: `Ver las preguntas de «${pack.name}»`, onClick: () => showQuestions(pack), attrs: { 'data-focus-key': `pq-ver-${pack.id}` } }),
+        h('div.pq-card__tools', { role: 'group', aria: { label: `Más acciones de «${pack.name}»` } },
+          IconButton({ icon: 'descargar', label: `Descargar «${pack.name}»`, onClick: () => openExportDialog(ctx, pack) }),
+          IconButton({ icon: 'borrar', label: `Borrar «${pack.name}»`, onClick: () => remove(pack) }))));
+  }
+  async function showQuestions(pack) {
+    let full;
+    try { full = (await api.get(`/custom-packs/${pack.id}`, { signal: ctx.signal })).pack; } catch (e) { if (!isAbort(e)) toast.error(errorText(ctx, e)); return; }
+    const right = (q) => (q.t === 'truefalse' ? (q.a ? 'Verdadero' : 'Falso') : q.o?.[q.a] ?? '');
+    openModal({
+      title: pack.name, size: 'lg', align: 'left', class: 'pq-read-modal',
+      content: full.questions?.length ? h('ol.pq-read', full.questions.map((q) => h('li', h('p.pq-read__q', q.q),
+        h('p.pq-read__a', h('span.sr-only', 'Respuesta correcta: '), icon('check', { size: 18 }), h('span', right(q))),
+        q.t === 'truefalse' ? null : h('p.pq-read__rest', `Otras respuestas: ${q.o.filter((_, i) => i !== q.a).join(' · ')}`))))
+        : h('p', 'Este paquete no tiene preguntas.'),
+      actions: [],
+    });
   }
 
   function animateIn() {
@@ -111,6 +176,7 @@ export default async function paquetes(ctx) {
         h('span.pq-card__total', h('b', fmtNumber(pack.questionCount)), pack.questionCount === 1 ? ' pregunta' : ' preguntas'),
         DiffCounts(pack.questionCounts, { compact: true })),
       StatusChip(pack, limits()),
+      StoreStrip(ctx, pack, { onChange: packChanged }),
       h('div.pq-card__foot',
         Button({ label: 'Editar', icon: 'editar', variant: 'secondary', href, class: 'pq-card__edit', ariaLabel: `Editar «${pack.name}»` }),
         h('div.pq-card__tools', { role: 'group', aria: { label: `Más acciones de «${pack.name}»` } }, dup, exp, del)));
@@ -131,14 +197,14 @@ export default async function paquetes(ctx) {
         h('div.pq-empty__lumi', eLumi.el),
         h('div.pq-empty__text',
           h('h2.pq-empty__title', '¡Crea tu primer paquete!'),
-          SpeechBubble({ text: 'Escribe tus propias preguntas y juega con ellas con tu familia, tus amigos o tu clase.', tail: 'left' }))),
+          SpeechBubble({ text: 'Escribe tus propias preguntas y úsalas en clase, en los deberes o ponlas en la tienda para tus alumnos.', tail: 'left' }))),
       h('div.pq-empty__body',
         h('figure.pq-empty__example', mini, h('figcaption', 'Así se verá una de tus preguntas')),
         h('div.pq-empty__start',
           h('ol.pq-empty__steps',
             h('li', h('b', 'Ponle nombre'), ' y elige su planeta.'),
             h('li', h('b', `Escribe ${limits().minQuestionsToPlay} preguntas`), ' o más, o impórtalas de una hoja de cálculo.'),
-            h('li', h('b', '¡A jugar!'), ' En una sala privada o en el modo clase.')),
+            h('li', h('b', '¡A jugar!'), ` En clase, en deberes o, con ${CONTROL.storeMinQuestions} preguntas, en la tienda.`)),
           big,
           LinkButton({ label: '¿Tienes un archivo? Impórtalo', onClick: () => fileInput.click() }))),
       h('div.pq-empty__ideas', { role: 'group', aria: { label: 'Ideas para empezar' } },
@@ -155,23 +221,23 @@ export default async function paquetes(ctx) {
     let phrase, mood = 'happy';
     if (!packs.length) { phrase = 'Con solo 5 preguntas ya puedes jugar tu paquete. ¡Se hace en un momento!'; mood = 'wave'; }
     else if (pending) { const st = packStatus(pending, L); phrase = pending.questionCount === 0 ? `«${pending.name}» está vacío. ¡Ábrelo y escribe la primera pregunta!` : `A «${pending.name}» ${st.missing === 1 ? 'le falta 1 pregunta' : `le faltan ${st.missing} preguntas`} para poder jugarlo.`; mood = 'point'; }
-    else if (!allowed) { phrase = 'Tus paquetes están listos. Para jugarlos en una sala, pide a un adulto que active el juego online.'; mood = 'think'; }
-    else { phrase = ready === 1 ? '¡Tu paquete está listo! Crea una sala y elígelo para jugar.' : `¡Tienes ${ready} paquetes listos! Crea una sala y elige el que quieras.`; mood = 'cheer'; }
+    else if (!allowed) { phrase = 'Tus paquetes están listos para los deberes y la tienda. Para usarlos en clase hay que activar el juego online.'; mood = 'think'; }
+    else if (packs.some((p) => p.store.canPublish && !p.store.on)) { phrase = `«${packs.find((p) => p.store.canPublish && !p.store.on).name}» ya se puede poner en la tienda. ¿Le ponemos precio?`; mood = 'point'; }
+    else { phrase = ready === 1 ? '¡Tu paquete está listo! Úsalo en clase o en unos deberes.' : `¡Tienes ${ready} paquetes listos! Úsalos en clase o en unos deberes.`; mood = 'cheer'; }
     bubble.setText(phrase);
     if (!shown) bubble.classList.remove('anim-pop-in');
     lumi.setMood(mood);
 
     const locked = () => toast('El juego online está desactivado. Un adulto puede activarlo en la zona de adultos.', { type: 'info', icon: 'adultos', id: 'pq-permiso' });
     const where = Panel({ title: '¿Dónde se usan?', icon: 'online', pad: 'sm', class: 'pq-where' },
-      h('p.pq-where__text', 'En tus ', h('b', 'salas privadas'), ' y en el ', h('b', 'modo clase'), '. Al crear la sala, elige tu paquete entre los planetas. Solo tú puedes usarlos: no son públicos.'),
+      h('p.pq-where__text', 'Tú los usas cuando quieras en el ', h('b', 'Modo clase'), ', en los ', h('b', 'deberes'), ' y en tus partidas. Los alumnos solo los ven si los pones ', h('b', 'en la tienda'), ': los compran con sus monedas y los juegan junto a sus planetas.'),
       h('div.pq-where__cards',
-        ModeCard({ title: 'Sala privada', sub: 'Con familia y amigos', tone: 'pink', size: 'row', art: 'sala', href: '#/online', locked: !allowed, lockText: 'Desactivado', onLocked: locked }),
-        // Solo para cuentas de profe (Zona de adultos); sin ella, #/clase explica cómo activarla. Apagada, sin candado.
-        ModeCard({ title: 'Modo clase', sub: ctx.session.me?.isTeacher === false ? 'Para profes: se activa en la Zona de adultos' : 'Para proyectar en el aula', tone: 'teal', size: 'row', art: 'clase', href: '#/clase',
-          class: ctx.session.me?.isTeacher === false ? 'pq-where__profe-off' : null, locked: !allowed, lockText: 'Desactivado', onLocked: locked })),
+        ModeCard({ title: 'Tienda', sub: 'Así lo ven tus alumnos', tone: 'gold', size: 'row', art: 'tienda', href: '#/tienda?seccion=profe' }),
+        ModeCard({ title: 'Deberes', sub: 'Desde «Mis clases»', tone: 'pink', size: 'row', art: 'mochila', href: '#/mis-clases' }),
+        ModeCard({ title: 'Modo clase', sub: 'Para proyectar en el aula', tone: 'teal', size: 'row', art: 'clase', href: '#/clase', locked: !allowed, lockText: 'Desactivado', onLocked: locked })),
       allowed ? null : h('div.pq-where__blocked', { role: 'note' },
         icon('adultos', { size: 28 }),
-        h('p', 'El control parental tiene desactivado el juego online. Puedes crear y probar tus paquetes, pero no usarlos en salas hasta que un adulto lo active.'),
+        h('p', 'El control parental tiene desactivado el juego online. Puedes crear tus paquetes, mandarlos en deberes y ponerlos en la tienda, pero no usarlos en clase ni en salas.'),
         Button({ label: 'Zona de adultos', icon: 'adultos', variant: 'ghost', size: 'sm', href: '#/adultos' })));
 
     const full = packs.length >= L.maxPacks;
@@ -182,6 +248,7 @@ export default async function paquetes(ctx) {
       h('ul.pq-limits__list',
         h('li', icon('misiones', { size: 22 }), h('span', 'Hasta ', h('b', `${fmtNumber(L.maxQuestions)} preguntas`), ' en cada paquete.')),
         h('li', icon('jugar', { size: 22 }), h('span', 'Con ', h('b', `${L.minQuestionsToPlay} preguntas`), ' ya se puede jugar.')),
+        h('li', icon('tienda', { size: 22 }), h('span', 'Con ', h('b', `${CONTROL.storeMinQuestions} preguntas`), ', ponerlo en la tienda.')),
         h('li', icon('editar', { size: 22 }), h('span', `Preguntas de hasta ${L.questionMax} letras y respuestas de hasta ${L.optionMax}.`)),
         h('li', icon('escudo', { size: 22 }), h('span', 'Las palabras malsonantes no se pueden guardar.'))));
 
@@ -201,6 +268,13 @@ export default async function paquetes(ctx) {
     return false;
   }
 
+  /** Aspecto con el que empieza un paquete nuevo: uno que aún no tenga ninguno de los suyos, para que en la tienda no salgan todos iguales. */
+  function freshLook({ colors, style }) {
+    const n = D.packs.length;
+    const free = PALETTES.find((p) => !D.packs.some((x) => sameColors(x.colors, p.colors))) ?? PALETTES[n % PALETTES.length];
+    return { colors: colors ?? free.colors, style: style ?? D.styles[(D.styles.indexOf(D.defaults.style) + n) % D.styles.length] };
+  }
+
   /** Asistente de dos pasos: nombre y descripción → aspecto del planeta. Devuelve el paquete creado o null. */
   function wizard(preset = {}) {
     return new Promise((resolve) => {
@@ -209,7 +283,7 @@ export default async function paquetes(ctx) {
       const name = CountedField({ label: '¿Cómo se llama?', value: preset.name ?? '', max: L.nameMax, placeholder: 'Los ríos de España', hint: `Entre ${L.nameMin} y ${L.nameMax} letras.`, autofocus: true, onEnter: () => go(1), onInput: sync });
       const desc = CountedArea({ label: '¿De qué va?', optional: true, value: preset.description ?? '', max: L.descriptionMax, rows: 2, placeholder: 'Repaso para el examen del jueves', hint: 'Una frase para acordarte de qué trata.', onEnter: () => go(1) });
       const ideas = h('div.pq-wiz__ideas', h('span.pq-wiz__ideas-label', 'Ideas:'), IDEAS.slice(0, 4).map((idea) => h('button.pq-idea.pq-idea--sm', { type: 'button', 'on:click': () => { sfx.play('select'); name.value = idea; sync(); name.focus(); } }, idea)));
-      const look = LookPicker({ colors: preset.colors ?? D.defaults.colors, style: preset.style ?? D.defaults.style, styles: D.styles });
+      const look = LookPicker({ ...freshLook(preset), styles: D.styles });
       const dots = h('div.pq-wiz__steps', { aria: { hidden: 'true' } }, h('i'), h('i'));
       const stepLabel = h('p.pq-wiz__step', { role: 'status' });
       const pane = h('div.pq-wiz__pane');
@@ -279,7 +353,7 @@ export default async function paquetes(ctx) {
 
   /** Borrado con confirmación seria: si tiene preguntas hay que escribir BORRAR. */
   function remove(pack) {
-    const serious = pack.questionCount > 0;
+    const serious = pack.questionCount > 0, owners = pack.store?.owners ?? 0;
     let m, done = false;
     const word = serious ? CountedField({ label: 'Escribe BORRAR para confirmar', placeholder: 'BORRAR', hint: false, ariaLabel: 'Escribe BORRAR para confirmar', onInput: () => delBtn.setDisabled(!okWord()), onEnter: () => { if (okWord()) delBtn.press(); } }) : null;
     const okWord = () => !serious || word.value.trim().toUpperCase() === 'BORRAR';
@@ -288,12 +362,12 @@ export default async function paquetes(ctx) {
       onClick: async () => {
         if (!okWord() || done) return;
         try {
-          await api.del(`/custom-packs/${pack.id}`);
-          done = true;
+          const res = await api.del(`/custom-packs/${pack.id}`);
+          done = true; forgetMyPacks();
           m.close();
           const node = main.querySelector(`.pq-card[data-id="${pack.id}"]`);
           if (node) await (fx.popOut(node, { duration: 220 }).finished ?? wait(220));
-          toast.success(`«${pack.name}» se ha borrado.`, { id: 'pq-borrado' });
+          toast.success(`«${pack.name}» se ha borrado.${res.refunded ? ` ${res.refunded === 1 ? 'Un alumno ha recuperado' : `${res.refunded} alumnos han recuperado`} sus monedas.` : ''}`, { id: 'pq-borrado', duration: res.refunded ? 7000 : undefined });
           await load({ quiet: true });
         } catch (e) {
           if (isAbort(e)) return;
@@ -307,6 +381,7 @@ export default async function paquetes(ctx) {
       hero: packArt(pack, { size: 110 }),
       content: h('div.pq-del',
         h('p', serious ? h('span', 'Se borrará el paquete con ', h('b', plural(pack.questionCount, 'pregunta', 'preguntas')), '. ') : 'Se borrará el paquete. ', h('b', 'No se puede deshacer.')),
+        owners ? h('p.pq-del__owners', { role: 'note' }, icon('moneda', { size: 24 }), h('span', h('b', `${plural(owners, 'alumno lo tiene', 'alumnos lo tienen')}. `), `${owners === 1 ? 'Se quedará sin él y recuperará' : 'Se quedarán sin él y recuperarán'} las monedas que ${owners === 1 ? 'pagó' : 'pagaron'}. Si solo quieres que descanse, quítalo de la tienda.`)) : null,
         serious ? h('p.pq-del__tip', LinkButton({ label: 'Descargar antes una copia', onClick: async () => { try { await exportPack(ctx, pack, 'json'); toast.success('Copia descargada.', { id: 'pq-export' }); } catch (e) { if (!isAbort(e)) toast.error(errorText(ctx, e)); } } })) : null,
         word),
       actions: [Button({ label: 'No, conservarlo', variant: 'ghost', attrs: serious ? {} : { 'data-autofocus': '' }, onClick: () => m.close() }), delBtn],
@@ -391,7 +466,12 @@ export default async function paquetes(ctx) {
   }
 
   load();
-  ctx.onCleanup(ctx.store.subscribe('me', (me, prev) => { if (D && me?.permissions?.online !== prev?.permissions?.online) paintSide(); }));
+  onPacksChanged(ctx, () => { if (D?.canEdit) load({ quiet: true, still: true }); });       // otro profe lo apaga desde su panel
+  ctx.onCleanup(ctx.store.subscribe('me', (me, prev) => {
+    if (!D || !me) return;
+    if (!!me.isTeacher !== !!prev?.isTeacher) load({ quiet: true });
+    else if (D.canEdit && me.permissions?.online !== prev?.permissions?.online) paintSide();
+  }));
 
   return {
     el,

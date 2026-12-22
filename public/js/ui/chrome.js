@@ -15,6 +15,7 @@ import { h } from '../core/dom.js';
 import { store } from '../core/store.js';
 import { art, loadArt, safeArt } from '../core/art.js';
 import { NAV_ITEMS } from '../core/routes.js';
+import { control } from '../core/control.js';
 import { TopBar, MainNav } from './layout.js';
 import { IconButton } from './button.js';
 import { tooltip } from './tabs.js';
@@ -68,6 +69,8 @@ function build() {
   top?.replaceChildren(topbar);
   side?.replaceChildren(nav);
   store.subscribe('me', paint, { immediate: true });
+  // el profe puede apagar la Campaña (docs/CONTROL.md): su sitio del menú se quita mientras tanto
+  store.subscribe('meta', () => nav.setHidden('aventura', !control.modeOn('adventure')), { immediate: true });
 }
 
 export const chrome = {

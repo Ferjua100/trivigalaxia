@@ -13,7 +13,7 @@ const errorOf = (res) => [res.status, res.body?.error?.code];
 async function start(t) {
   const srv = await startTestServer();
   t.after(() => srv.close());
-  const { client } = await srv.registerUser();
+  const { client } = await srv.registerUser({ teacher: true });
   const count = async () => (await client.get('/api/custom-packs')).body.packs.length;
   return { srv, client, count };
 }

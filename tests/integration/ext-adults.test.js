@@ -231,6 +231,7 @@ function fillEveryTable(srv, user, friend) {
   // Alguien a quien ha bloqueado (friend_blocks, migración 100); un tercero para no tocar las filas del amigo.
   const blocked = services.users.create({ username: `Silenciado${user.id}x`, passwordHash: 'x', recoveryHash: 'x', grade: 3, avatar: 'lumi' });
   run('INSERT INTO friend_blocks (user_id, other_id, kind, created_at) VALUES (?, ?, ?, ?)', user.id, blocked.id, 'blocked', now);
+  services.users.setTeacher(user.id, true); // los paquetes son cosa de profes
   const pack = services.customPacks.create(user.id, { name: 'Paquete que se borrará' });
   services.customPacks.addQuestion(user.id, pack.id, { d: 1, t: 'truefalse', q: 'Esta pregunta desaparecerá.', a: true });
 
@@ -256,6 +257,9 @@ function fillEveryTable(srv, user, friend) {
   const friendGroup = group(friend.id);
   run('INSERT INTO class_group_members (group_id, user_id, joined_at, joined_day) VALUES (?, ?, ?, ?)', friendGroup, user.id, now, day);
   run("INSERT INTO homework_attempts (homework_id, user_id, number, total, started_at, updated_at, question_order) VALUES (?, ?, 1, 5, ?, ?, '[]')", homework(friendGroup), user.id, now, now);
+  // Panel del profe: un paquete comprado y unas monedas de premio.
+  run('INSERT INTO owned_custom_packs (user_id, pack_id, price_paid, acquired_at) VALUES (?, ?, 100, ?)', user.id, pack.id, now);
+  run("INSERT INTO teacher_gifts (user_id, coins, reason, request_id, day, created_at) VALUES (?, 50, 'trabajo', 'r1', ?, ?)", user.id, day, now);
   return { pack, shared, alone, ownReport, friendReport };
 }
 

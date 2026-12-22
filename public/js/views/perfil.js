@@ -14,6 +14,7 @@ import {
   LeagueBadge, Badge, confirmDialog, tooltip, levelBadgeSvg,
 } from '/js/ui/index.js';
 import { badgeEl, icon, createMascot, planetEl, PLANET_STYLES } from '/js/art/index.js';
+import { control } from '/js/core/control.js';
 import { findItem } from '/shared/catalog.js';
 import {
   titleName, leagueName, monthLabel, playerAvatar, achievementIcon, achievementTier, achievementIconsReady, failState, friendActions, onlineChip,
@@ -180,7 +181,7 @@ export default async function view(ctx) {
     if (p.relation === 'friend') {
       box.replaceChildren(
         h('span.perfil-rel', icon('check', { size: 22 }), ' Ya sois amigos'),
-        Button({ label: 'Retar', icon: 'rayo', size: 'lg', onClick: () => ctx.navigate('/online') }),
+        ...(control.modeOn('private') ? [Button({ label: 'Retar', icon: 'rayo', size: 'lg', onClick: () => ctx.navigate('/online') })] : []),
         Button({
           label: 'Eliminar', ariaLabel: `Eliminar a ${p.username} de tus amigos`, icon: 'borrar', variant: 'ghost', onClick: async () => {
             if (!await confirmDialog({ title: `¿Eliminar a ${p.username}?`, message: 'Dejará de estar en tu lista de amigos. Podrás volver a enviarle una solicitud cuando quieras.', confirmLabel: 'Sí, eliminar', cancelLabel: 'No, mejor no', danger: true, icon: 'amigos' })) return;

@@ -464,3 +464,52 @@
 /* alto contraste */
 .high-contrast .mcp-group__top { background: none; }
 .high-contrast .mcp-pct--low, .high-contrast .mcp-pct--mid, .high-contrast .mcp-pct--high { box-shadow: 0 0 0 2px #fff; }
+
+/* ================================================================== */
+/* Monedas de premio (mis-clases/profe-premios.js)                      */
+/* ================================================================== */
+.mcp-gift-modal .modal__actions > .btn { flex: 1 1 6rem; }
+.mcp-gift-modal .modal__actions > .btn:last-child { flex: 2 1 10rem; }
+.mcp-gift-modal .modal__actions { position: sticky; bottom: calc(-1 * var(--sp-4)); z-index: 1; margin: 0 -.6rem -.6rem; padding: .6rem .6rem 1rem; border-radius: var(--r-lg); background: var(--surface-solid); }   /* «Dar» siempre a la vista */
+.mcp-gift { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+.mcp-gift[inert] > :not(.mcp-gift__status) { opacity: .55; }
+.mcp-gift__intro { margin: 0; color: var(--text-dim); font-weight: 700; }
+.mcp-gift__hero { display: block; width: 5.4rem; }
+.mcp-gift__hero > svg { display: block; width: 100%; height: auto; }
+.mcp-gift__amount { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .45rem .8rem; }
+.mcp-gift__opts { display: flex; flex-wrap: wrap; gap: .45rem; }
+.mcp-gift__amount .mcp-gift__opts { flex: 1 1 15.4rem; }
+.mcp-gift__opt { flex: 0 1 auto; }
+.mcp-gift__opt { font-variant-numeric: tabular-nums; }
+.mcp-gift__opt[aria-checked='true'] { background: var(--accent); color: var(--accent-ink); box-shadow: none; }
+.mcp-gift__field { flex: 0 1 8rem; }
+.mcp-gift__field .field__hint:empty { display: none; }
+.mcp-gift__who { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.mcp-gift__people { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .5rem; max-height: clamp(8rem, calc(100vh - 34rem), 24rem); overflow: auto; padding: .3rem; margin: -.3rem; }
+.mcp-gift__one { display: flex; align-items: center; gap: .6rem; min-width: 0; min-height: 3.2rem; padding: .35rem .7rem; border-radius: var(--r-lg); background: var(--surface-sunk); color: var(--text); text-align: left; box-shadow: inset 0 0 0 1.5px var(--line); transition: background var(--t-fast), box-shadow var(--t-fast); }
+.mcp-gift__one:hover { background: var(--surface-2); }
+.mcp-gift__one .mcp-who { flex: 1 1 auto; }
+.mcp-gift__check { flex: none; display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; color: transparent; box-shadow: inset 0 0 0 2px var(--line-strong); }
+.mcp-gift__check svg { width: .95rem; height: .95rem; }
+.mcp-gift__one[aria-pressed='true'] { box-shadow: inset 0 0 0 2.5px var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface-sunk)); }
+.mcp-gift__one[aria-pressed='true'] .mcp-gift__check { background: var(--accent); color: var(--accent-ink); box-shadow: none; }
+.mcp-gift__status:empty { display: none; }
+@media (max-height: 50rem) and (min-width: 48rem) {      /* portátil de aula: que quepa sin desplazar la ventana */
+  .mcp-gift { gap: var(--sp-2); }
+  .mcp-gift__intro { font-size: var(--fs-sm); }
+  .mcp-gift__hero { width: 4.2rem; }
+  .mcp-gift__field .field__box { min-height: 2.8rem; }
+  .mcp-gift__one { min-height: 2.7rem; }
+  .mcp-gift__people { max-height: max(9.8rem, calc(100vh - 32rem)); }
+  .modal--lg .mcp-gift > .mcp-field:has(> .mcp-field__label) { display: grid; grid-template-columns: 5rem minmax(0, 1fr); align-items: center; gap: .3rem; }
+  .modal--lg .mcp-gift > .mcp-field > .mcp-field__label { align-self: start; padding-top: .8rem; }
+  .modal--lg .mcp-gift > .mcp-field > .mcp-field__hint { grid-column: 2; }
+}
+.mcp-gift__warn { display: flex; gap: .7rem; align-items: flex-start; padding: .7rem .9rem; border-radius: var(--r-lg); background: var(--surface-sunk); box-shadow: inset 0 0 0 2px var(--warn); }
+.mcp-gift__warn > svg { flex: none; }
+.mcp-gift__warn p { margin: 0; font-weight: 700; }
+.mcp-gifts[hidden] { display: none; }
+.mcp-gifts__coin { flex: none; width: 2rem; }
+.mcp-gifts__coin > svg { display: block; width: 100%; height: auto; }
+.mcp-gifts__more { margin-top: .5rem; }
+.high-contrast .mcp-gift__one[aria-pressed='true'] { background: #000; box-shadow: inset 0 0 0 3px #FFD23F; }

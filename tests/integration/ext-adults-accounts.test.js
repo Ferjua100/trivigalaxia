@@ -54,7 +54,7 @@ test('lista todas las cuentas de alumno (no las de profe) con avatar, apodo, cur
   assert.deepEqual([body.total, body.totalStudents, body.page, body.pages, body.pageSize, body.q, body.grade, body.sort, body.dir],
     [6, 6, 1, 1, ADULT_RULES.accountsPageDefault, '', null, 'name', 'asc']);
   const cometa = body.accounts.find((account) => account.username === 'Cometa');
-  assert.deepEqual(Object.keys(cometa).sort(), ['avatar', 'createdAt', 'frame', 'grade', 'id', 'lastPlayedAt', 'lastSeenAt', 'level', 'self', 'username']);
+  assert.deepEqual(Object.keys(cometa).sort(), ['avatar', 'createdAt', 'frame', 'grade', 'id', 'lastPlayedAt', 'lastSeenAt', 'level', 'protected', 'self', 'username']);
   assert.deepEqual([cometa.id, cometa.avatar, cometa.frame, cometa.grade, cometa.self], [kids.Cometa.id, 'lumi', 'basico', 5, false]);
   assert.ok(cometa.level > 1, 'el nivel sale de la experiencia');
   assert.match(cometa.lastPlayedAt, /^\d{4}-\d{2}-\d{2}T/);
@@ -152,7 +152,9 @@ test('borrar varias: el mismo borrado completo de cuenta (todas las tablas, sesi
   srv.db.prepare("INSERT INTO friends (user_a, user_b, requested_by, status, created_at) VALUES (?, ?, ?, 'accepted', ?)")
     .run(Math.min(victims[0].id, keep.id), Math.max(victims[0].id, keep.id), keep.id, now);
   srv.services.users.setData(victims[1].id, 'test:nota', { hola: 'mundo' });
+  srv.services.users.setTeacher(victims[1].id, true);
   srv.services.customPacks.create(victims[1].id, { name: 'Paquete que se irá' });
+  srv.services.users.setTeacher(victims[1].id, false); // un paquete de antes, de cuando los hacía cualquiera
   const before = victims.map((victim) => srv.services.accountData.remainingRows(victim.id));
   for (const left of before) assert.ok(Object.keys(left).length >= 5, `tiene datos en varias tablas: ${Object.keys(left)}`);
   const sockets = await Promise.all(victims.map((victim) => srv.connectWs({ client: victim.client })));

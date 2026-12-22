@@ -316,7 +316,7 @@ test('sala privada con un paquete del servicio de paquetes propios (si esa área
   t.after(() => srv.close());
   const custom = srv.services.customPacks;
   if (!custom?.create || !custom?.addQuestion) return t.skip('el área de paquetes propios no está cargada');
-  const [ana, beto] = [await srv.player(), await srv.player()];
+  const [ana, beto] = [await srv.player({ teacher: true }), await srv.player()];
   let pack;
   try {
     pack = custom.create(ana.id, { name: 'Mi planeta de prueba' });

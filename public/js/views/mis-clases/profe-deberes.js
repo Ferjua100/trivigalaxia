@@ -5,7 +5,8 @@
 //      solo), fecha, si se pueden repetir y para qué clases → POST /groups/homework.
 
 import { h, mount, fx, listText, plural, useCss } from '/js/core/dom.js';
-import { DIFFICULTIES, DIFFICULTY_IDS, GROUPS, gradeToDifficulty } from '/shared/constants.js';
+import { control, onControl, onPacksChanged } from '/js/core/control.js';
+import { DIFFICULTIES, GROUPS, gradeToDifficulty } from '/shared/constants.js';
 import { Button, DifficultyIcon, EmptyState, LinkButton, Panel, ScreenHeader, Segmented, Skeleton, SkeletonRows, Switch, TextField, confirmDialog, glyph, toast } from '/js/ui/index.js';
 import { icon, planetEl } from '/js/art/index.js';
 import { DIFF_GRADES, optionBadge, shortPack } from '/js/views/clase/comun.js';
@@ -61,7 +62,7 @@ export async function NewHomeworkView(ctx) {
     h('span.clase-pack__art', planetEl(p, { size: null, animated: false })),
     h('span.clase-pack__text',
       h('span.clase-pack__name.mcp-new__name', topicName(p)),
-      h('span.clase-pack__sub', p.custom ? `Paquete propio · ${plural(p.questionCount ?? 0, 'pregunta', 'preguntas')}` : shortPack(p.name))),
+      h('span.clase-pack__sub', p.custom ? `${p.mine === false ? 'Paquete de otro profe' : 'Paquete propio'} · ${plural(p.questionCount ?? 0, 'pregunta', 'preguntas')}` : shortPack(p.name))),
     h('span.clase-pack__check', { aria: { hidden: 'true' } }, glyph('check')));
     return btn;
   }
@@ -75,22 +76,24 @@ export async function NewHomeworkView(ctx) {
   function paintPacks() {
     const match = (p) => !query || norm(`${p.name} ${p.subject ?? ''}`).includes(query);
     const section = (title, list, extra) => (list.length || extra ? h('section.clase-packs__section', h('h3.clase-packs__title', title, h('span.clase-packs__n', String(list.length))), list.length ? h('div.clase-packs__grid', list.map(packButton)) : null, extra) : null);
-    const makeOne = own.length ? null : h('a.clase-packs__make', { href: '#/paquetes' }, icon('anadir', { size: 28 }), h('span', h('b', 'Crea tus propias preguntas'), h('span', 'Tus paquetes con 5 preguntas o más salen aquí.')));
+    const mio = (p) => p.mine !== false;
+    const makeOne = own.some(mio) ? null : h('a.clase-packs__make', { href: '#/paquetes' }, icon('anadir', { size: 28 }), h('span', h('b', 'Crea tus propias preguntas'), h('span', 'Tus paquetes con 5 preguntas o más salen aquí.')));
     const found = [official.filter(match), own.filter(match)];
     mount(packHost, found.flat().length || !query
-      ? [section('Tus paquetes', found[1], null), section('Planetas del juego', found[0]), !query && makeOne ? section('Tus paquetes', [], makeOne) : null]
+      ? [section('Tus paquetes', found[1].filter(mio), null), section('Paquetes de otros profes', found[1].filter((p) => !mio(p)), null), section('Planetas del juego', found[0]), !query && makeOne ? section('Tus paquetes', [], makeOne) : null]
       : EmptyState({ kind: 'resultados', size: 120, title: 'No hay nada con ese nombre', text: 'Prueba con otra palabra o borra la búsqueda.' }));
     paintCount();
   }
 
   const goText = h('p.clase-new__summary', { role: 'status' });
   const reviewBtn = Button({ label: 'Ver las preguntas', iconRight: 'siguiente', size: 'lg', dataset: { act: 'revisar' }, onClick: review });
-  let stepOne = null;
+  let stepOne = null, shownDiffs = 0;
   function buildStepOne() {
+    shownDiffs = control.difficulties().length;
     const diffHint = h('span.mcp-field__hint');
     const paintHint = () => { diffHint.textContent = `Preguntas pensadas para ${DIFF_GRADES[what.difficulty]}.`; };
     paintHint();
-    const difficulty = Segmented({ size: 'sm', fill: true, label: 'Dificultad', value: what.difficulty, options: DIFFICULTY_IDS.map((d) => ({ value: d, label: DIFFICULTIES[d].name, icon: DifficultyIcon(d) })), onChange: (v) => { what.difficulty = v; paintHint(); paintCount(); } });
+    const difficulty = Segmented({ size: 'sm', fill: true, label: 'Dificultad', value: what.difficulty, options: control.difficulties().map((d) => ({ value: d, label: DIFFICULTIES[d].name, icon: DifficultyIcon(d) })), onChange: (v) => { what.difficulty = v; paintHint(); paintCount(); } });
     const count = Segmented({ size: 'sm', fill: true, label: 'Número de preguntas', value: what.count, options: GROUPS.homeworkCounts.map((n) => ({ value: n, label: String(n) })), onChange: (v) => { what.count = v; paintCount(); } });
     return h('div.mcp-new__cols',
       Panel({ pad: 'sm', title: h('span', 'Temas ', countChip), icon: 'planeta', class: 'mcp-panel mcp-new__content', actions: clear }, search, packHost),
@@ -237,7 +240,9 @@ export async function NewHomeworkView(ctx) {
       groups = mine.groups; official = online.classPacks ?? []; own = online.customPacks ?? [];
       const group = groups.find((g) => g.id === id);
       if (!group) { mount(body, failBox(ctx, { status: 404 }, load)); return; }
-      what.difficulty = group.grade ? gradeToDifficulty(group.grade) : 2;
+      what.difficulty = control.effective(group.grade ? gradeToDifficulty(group.grade) : 2);
+      const asked = ctx.query.planeta;
+      if (asked && !official.some((p) => p.id === asked) && !control.packOn(asked)) toast.info('Ese planeta está apagado. Enciéndelo en el Panel del profe para poder mandarlo.', { id: 'mcp-preguntas', icon: 'pausa', duration: 7000 });
       groups.sort((a, b) => (b.id === id) - (a.id === id));                 // la clase desde la que se viene, la primera
       ctx.setTitle(`Deberes para ${group.name}`);
       header.setTitle(`Deberes para ${group.name}`);
@@ -252,6 +257,22 @@ export async function NewHomeworkView(ctx) {
       mount(body, failBox(ctx, e, () => { mount(body, SkeletonRows({ rows: 6 })); return load(); }));
     }
   }
+
+  // Se apaga o se enciende algo con esta pantalla abierta: los temas y las dificultades se ponen al día sin perder lo elegido.
+  async function reloadTopics() {
+    if (!stepOne || sent) return;
+    const online = await ctx.api.get('/online', { signal: ctx.signal }).catch(() => null);
+    if (!online || ctx.signal.aborted) return;
+    const same = JSON.stringify([official, own]) === JSON.stringify([online.classPacks ?? [], online.customPacks ?? []]);
+    if (same && control.effective(what.difficulty) === what.difficulty && control.difficulties().length === shownDiffs) return;
+    official = online.classPacks ?? []; own = online.customPacks ?? [];
+    what.difficulty = control.effective(what.difficulty);
+    stepOne = buildStepOne();
+    paintPacks();
+    if (step === 1) mount(body, stepOne);
+  }
+  onControl(ctx, reloadTopics);
+  onPacksChanged(ctx, reloadTopics);              // otro profe pone o quita un paquete de la tienda
 
   ctx.keys({ Escape: () => header.backButton.click() });
   load();

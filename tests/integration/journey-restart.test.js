@@ -52,8 +52,8 @@ test('ciclo de vida: arranque desde cero, cierre ordenado y reinicio sin perder 
   await journey.connect(beto);
   await journey.friends(ana, beto);
   await journey.privateRoom(ana, beto, null);
-  await journey.customPack(ana);
   const { adultToken } = await journey.adults(ana);   // activa la cuenta de profe: sobrevive al reinicio (accountSnapshot)
+  await journey.customPack(ana);
   await journey.classRoom(ana, beto);
   await ana.ws.close();
   await beto.ws.close();

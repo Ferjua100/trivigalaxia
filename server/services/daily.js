@@ -60,8 +60,10 @@ export default function createDailyService(ctx) {
 
   function wheelState(row) {
     const spinsLeft = Math.max(0, WHEEL.freeSpinsPerDay - row.spins);
+    const off = !ctx.services.control.isModeOn('wheel');
     return {
-      available: spinsLeft > 0,
+      available: !off && spinsLeft > 0,
+      off,
       spinsLeft,
       spinsPerDay: WHEEL.freeSpinsPerDay,
       sectors: WHEEL_SECTORS.map(publicSector),
@@ -70,7 +72,7 @@ export default function createDailyService(ctx) {
   }
 
   /**
-   * Estado de la recompensa diaria y de la ruleta para hoy.
+   * Estado de la recompensa diaria y de la ruleta para hoy. `wheel.off`: el profe ha apagado la ruleta.
    * @param {object} user User interno
    */
   function state(user) {
@@ -110,10 +112,11 @@ export default function createDailyService(ctx) {
    * @param {number} userId
    * @param {{ rng?: Function }} [opts] rng con semilla solo para tests
    * @returns {{ day: string, index: number, sector: object, rewards: object, wallet: object }}
-   *          Lanza 'conflict' si hoy ya no quedan tiradas.
+   *          Lanza 'conflict' si hoy ya no quedan tiradas y 'locked' si el profe ha apagado la ruleta.
    */
   function spin(userId, { rng = createRng() } = {}) {
-    const { users, rewards, achievements } = ctx.services;
+    const { users, rewards, achievements, control } = ctx.services;
+    control.assertMode('wheel');
     return ctx.tx(() => {
       users.requireById(userId);
       const day = today();
@@ -133,7 +136,7 @@ export default function createDailyService(ctx) {
   }
 
   ctx.registry.addMeNotice('dailyReward', (user) => todayRow(user.id).rewardDay === 0);
-  ctx.registry.addMeNotice('wheel', (user) => todayRow(user.id).spins < WHEEL.freeSpinsPerDay);
+  ctx.registry.addMeNotice('wheel', (user) => ctx.services.control.isModeOn('wheel') && todayRow(user.id).spins < WHEEL.freeSpinsPerDay);
 
   return { state, claim, spin };
 }

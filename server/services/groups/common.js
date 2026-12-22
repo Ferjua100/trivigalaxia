@@ -7,8 +7,8 @@ import { cleanText, findBadWord } from '../custom/validate.js';
 export const TEACHER_REQUIRED_MESSAGE = '«Mis clases» es para profes. La cuenta de profe se activa en la Zona de adultos.';
 
 /** Lanza 403 `teacher_required` si la cuenta no es de profe. Se comprueba en CADA petición de profe. */
-export function assertTeacher(user) {
-  if (!user?.isTeacher) throw new AppError('teacher_required', TEACHER_REQUIRED_MESSAGE, 403);
+export function assertTeacher(user, message = TEACHER_REQUIRED_MESSAGE) {
+  if (!user?.isTeacher) throw new AppError('teacher_required', message, 403);
 }
 
 /** Error 409 cuyo motivo va también como `code` (homework_closed, homework_done, not_enough_questions). */

@@ -61,7 +61,7 @@ export default function createAchievementsService(ctx) {
         if (item.obtain.type === 'achievement' && item.obtain.value === achievementId) unlocks.push({ kind, id: item.id, name: item.name });
       }
     }
-    for (const pack of ctx.services.packs.list()) {
+    for (const pack of ctx.services.control.activePacks()) {
       if (pack.unlock.type === 'achievement' && pack.unlock.value === achievementId) unlocks.push({ kind: 'pack', id: pack.id, name: pack.name });
     }
     return unlocks;

@@ -4,20 +4,24 @@
 //
 // Economía: solo CONSULTA (la API no tiene ajustes de economía): saldo, cómo se ganan y gastan las monedas, tope
 // diario por partidas (ECONOMY.dailyGameCoinCap), últimos movimientos (wallet_log de GET /api/adults/export) y
-// contenido de la cuenta (planetas y paquetes propios). Recuerda siempre que NO hay dinero real.
+// contenido de la cuenta (planetas y paquetes de los profes). Recuerda siempre que NO hay dinero real.
 
 import { h, fx, fmtNumber, fmtSigned, plural } from '/js/core/dom.js';
 import { Panel, Button, Currency, ProgressBar, EmptyState, LinkButton } from '/js/ui/index.js';
 import { icon, planetEl } from '/js/art/index.js';
-import { ECONOMY, SOLO_MODES, ONLINE_MODES, CHESTS, POWERUPS } from '/shared/constants.js';
+import { CONTROL, ECONOMY, SOLO_MODES, ONLINE_MODES, CHESTS, POWERUPS } from '/shared/constants.js';
 import { findItem } from '/shared/catalog.js';
+import { asPacks } from '/js/views/modos/comun.js';
 import { SecHead, failBox, loadingBox, Facts, gameDayOf, fmtDate } from './comun.js';
 
 const KIND = { pack: 'Planeta', avatar: 'Avatar', frame: 'Marco', theme: 'Tema', title: 'Título', powerup: 'Comodín', chest: 'Cofre' };
 
 /** Texto legible del motivo de un movimiento del monedero (wallet_log.reason). */
 export function walletReason(reason = '', packs = new Map()) {
-  const [a, b, c] = String(reason).split(':');
+  const [a, b, c, d] = String(reason).split(':');
+  if (a === 'gift') return `Premio de su profe · ${CONTROL.giftReasons.find((r) => r.id === b)?.label ?? 'Monedas'}`;
+  if (a === 'pack_refund') return 'Devolución · se ha borrado un paquete que tenía';
+  if (a === 'shop' && c === 'custom') { const name = packs.get(`custom:${d}`); return `Tienda · Paquete de un profe${name ? ` «${name}»` : ''}`; }
   if (a === 'welcome') return 'Regalo de bienvenida';
   if (a === 'game') return `Partida · ${SOLO_MODES[b]?.name ?? 'individual'}`;
   if (a.startsWith('online_')) return `Online · ${ONLINE_MODES[a.slice(7)]?.name ?? 'partida'}`;
@@ -61,7 +65,8 @@ export function Economia(ctx, z) {
   function paint(packsRes, customRes) {
     const me = ctx.session.me ?? {};
     const packs = packsRes?.packs ?? [];
-    const packNames = new Map(packs.map((p) => [p.id, p.name]));
+    const teacherPacks = packsRes?.teacherPacks ?? [];
+    const packNames = new Map([...packs, ...asPacks(teacherPacks)].map((p) => [p.id, p.name]));
 
     const money = Panel({ pad: 'md', class: 'adultos-money', title: 'Sin dinero real', icon: 'escudo' },
       h('p.adultos-money__lead', 'En TriviGalaxia ', h('b', 'no se puede pagar con dinero real'), ': no hay compras dentro de la aplicación, ni anuncios, ni datos de pago. Nunca te pedirá una tarjeta.'),
@@ -74,7 +79,8 @@ export function Economia(ctx, z) {
       Facts([
         { icon: 'jugar', title: 'Se ganan jugando', text: 'Por cada acierto, por terminar partidas, en la Campaña, el reto diario, las misiones y los logros. Las gemas son más escasas.' },
         { icon: 'candado', title: `Tope diario de ${fmtNumber(ECONOMY.dailyGameCoinCap)} monedas`, text: 'Las partidas dejan de dar monedas al llegar a ese tope cada día. Así no compensa jugar horas sin parar.' },
-        { icon: 'tienda', title: 'Se gastan en la tienda del juego', text: 'Planetas nuevos, avatares, marcos, temas, comodines y cofres. Todo con monedas o gemas del juego.' },
+        { icon: 'tienda', title: 'Se gastan en la tienda del juego', text: 'Planetas nuevos, paquetes de los profes, avatares, marcos, temas, comodines y cofres. Todo con monedas o gemas del juego.' },
+        { icon: 'clase', title: 'Premios de su profe', text: `Un profe puede dar monedas a los alumnos de su clase, hasta ${fmtNumber(CONTROL.giftPerStudentPerDay)} al día para cada uno. Van aparte del tope de las partidas.` },
         { icon: 'regalo', title: 'Premios diarios gratis', text: 'Una recompensa por entrar y una tirada de ruleta al día. No se pueden comprar más.' },
       ], { class: 'adultos-facts--compact' }));
 
@@ -83,6 +89,8 @@ export function Economia(ctx, z) {
     const owned = new Set(me.ownedPacks ?? []);
     const ownedPacks = packs.filter((p) => owned.has(p.id));
     const custom = customRes?.packs ?? [];
+    const bought = teacherPacks.filter((p) => p.owned);
+    const packList = (list) => h('ul.adultos-list', list.slice(0, 6).map((c) => h('li', h('b', c.name), ` · ${plural(c.questionCount ?? 0, 'pregunta', 'preguntas')}`)), list.length > 6 ? h('li', `y ${list.length - 6} más`) : null);
     const content = Panel({ pad: 'md', class: 'adultos-content', title: 'Contenido de la cuenta', icon: 'planeta' },
       h('div.adultos-content__row',
         h('div.adultos-content__count', h('b.t-num', `${ownedPacks.length || owned.size}`), h('span', `de ${packs.length || 22} planetas conseguidos`)),
@@ -90,12 +98,17 @@ export function Economia(ctx, z) {
       ownedPacks.length ? h('ul.adultos-planets', ownedPacks.map((p) => h('li', { title: p.name },
         planetEl(p, { size: 46, animated: false }), h('span', p.subject ?? p.name)))) : null,
       h('div.adultos-content__custom',
-        h('h4.adultos-mini-title', 'Paquetes propios'),
-        custom.length
-          ? h('ul.adultos-list', custom.slice(0, 6).map((c) => h('li', h('b', c.name), ` · ${plural(c.questionCount ?? 0, 'pregunta', 'preguntas')}${c.playable ? '' : ' (aún no se puede jugar)'}`)))
-          : h('p.adultos-muted', 'Esta cuenta no ha creado paquetes de preguntas propios.'),
-        h('p.adultos-note', icon('info', { size: 18 }), h('span', 'Los paquetes propios no son públicos: solo se juegan en las salas privadas, las clases y los deberes de esta cuenta.')),
-        LinkButton({ label: 'Ver «Mis paquetes»', onClick: () => ctx.navigate('/paquetes') })));
+        ...(me.isTeacher ? [
+          h('h4.adultos-mini-title', 'Paquetes que ha creado'),
+          custom.length ? packList(custom) : h('p.adultos-muted', 'Esta cuenta de profe todavía no ha creado paquetes de preguntas.'),
+          h('p.adultos-note', icon('info', { size: 18 }), h('span', 'Los alumnos solo los ven en la tienda si el profe los pone a la venta. Los que no, se usan en sus clases y deberes.')),
+          LinkButton({ label: 'Ver «Mis paquetes»', onClick: () => ctx.navigate('/paquetes') }),
+        ] : [
+          h('h4.adultos-mini-title', 'Paquetes de los profes'),
+          bought.length ? packList(bought) : h('p.adultos-muted', 'Esta cuenta no tiene ningún paquete de los profes.'),
+          h('p.adultos-note', icon('info', { size: 18 }), h('span', 'Son preguntas que escriben los profes de este juego. Se compran con monedas del juego, nunca con dinero. Solo los profes pueden crearlos.')),
+          custom.length ? LinkButton({ label: `Ver ${custom.length === 1 ? 'el paquete' : `los ${custom.length} paquetes`} que hizo antes`, onClick: () => ctx.navigate('/paquetes') }) : null,
+        ])));
 
     body.replaceChildren(h('div.adultos-stack', h('div.adultos-grid', money, how), h('div.adultos-grid', moves, content)));
     fx.stagger([money, how, moves, content], { step: 60 });
@@ -153,7 +166,7 @@ export function Privacidad(ctx) {
         h('li', h('b', 'Contraseñas y código de recuperación'), ' cifrados: nadie puede leerlos.'),
         h('li', h('b', 'Progreso'), ': nivel, monedas, planetas, Campaña, logros y estadísticas de aciertos.'),
         h('li', h('b', 'Ajustes'), ' de sonido, accesibilidad y de esta zona.'),
-        h('li', h('b', 'Amigos y paquetes propios'), ' que haya creado.'),
+        h('li', h('b', 'Amigos'), ', los paquetes de los profes que tenga y los premios de monedas que le dé su profe.'),
         h('li', h('b', 'Clases y deberes'), ', si entra en la clase de su profe: lo que contesta y el «nombre en clase» que el profe le ponga. Su profe ve sus aciertos desde ese día.')));
     const never = Panel({ pad: 'md', title: 'Lo que nunca se le pide', icon: 'cruz', class: 'adultos-priv' },
       h('ul.adultos-checklist.is-no',
@@ -166,7 +179,7 @@ export function Privacidad(ctx) {
     const tips = Panel({ pad: 'md', title: 'Consejos rápidos', icon: 'adultos', class: 'adultos-tips' },
       Facts([
         { icon: 'perfil', title: 'Un apodo que no le identifique', text: 'Mejor «Cometa_7» que su nombre y apellido.' },
-        { icon: 'sala', title: 'Guarda el código de recuperación', text: 'Sirve para poner una contraseña nueva al jugador si la olvida.' },
+        { icon: 'sala', title: 'Guarda el código de recuperación', text: 'Sirve para poner una contraseña nueva al jugador si la olvida. En «Cuentas» también se le puede poner una.' },
         { icon: 'candado', title: 'Contraseña de adultos solo para adultos', text: 'No la apuntéis donde la vean los peques y cambiadla si creéis que la saben.' },
         { icon: 'online', title: 'Online a su medida', text: 'Con los más pequeños, «Solo salas con código» suele ser la mejor opción.' },
         { icon: 'amigos', title: 'Hablad de lo que juega', text: 'Mirad juntos el resumen de actividad y celebrad lo que aprende.' },

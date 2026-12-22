@@ -10,14 +10,14 @@
 import { DIFFICULTIES, DIFFICULTY_AUTO, ECONOMY, ONLINE_MODES, POWERUP_LIMITS, gradeToDifficulty, pointsForAnswer } from '../../../shared/constants.js';
 import { errors } from '../../lib/errors.js';
 import { emptyRewards, mergeRewards } from '../../services/rewards.js';
-import { applyConfigPatch, assertTeacher, rtError } from './config.js';
+import { applyConfigPatch, assertTeacher, rtError, withoutSwitchedOff } from './config.js';
 import { activePlayers, isPlaying } from './views.js';
 
 const DEFAULT_DIFFICULTY = 2;
 
 export function createEngine(hub) {
   const { ctx } = hub;
-  const { questions } = ctx.services;
+  const { control, questions } = ctx.services;
 
   /** Marcadores de un jugador al empezar una partida. */
   const freshStats = () => ({
@@ -60,6 +60,26 @@ export function createEngine(hub) {
     if (room.mode === 'class') assertTeacher(ctx, room.host?.userId ?? null);
   }
 
+  /** Las salas privadas se pueden apagar en el Panel del profe; el modo clase no, y una Batalla rápida ya formada se juega. */
+  function assertRoomModeOn(room) {
+    if (room.mode === 'private') control.assertMode('private');
+  }
+
+  /**
+   * La sala aún no ha empezado y algo de su configuración ya no vale (el profe lo ha apagado o ha borrado el paquete, o
+   * dirige la sala alguien que no puede usarlo): deja de usarlo.
+   * @returns {boolean} si ha cambiado (falta avisar a la sala)
+   */
+  function dropSwitchedOff(room) {
+    const config = withoutSwitchedOff(ctx, room.config, hostUserIdOf(room));
+    if (config === room.config) return false;
+    room.config = config;
+    hub.refreshPacksInfo(room, hostUserIdOf(room));
+    return true;
+  }
+
+  const hostUserIdOf = (room) => room.host?.userId ?? activePlayers(room).find((player) => player.key === room.hostKey)?.userId ?? null;
+
   /** El anfitrión cambia la configuración (solo en espera). */
   function configure(room, hostUserId, patch) {
     if (room.phase !== 'lobby') throw rtError('wrong_phase', 'La configuración solo se puede cambiar antes de empezar.');
@@ -79,8 +99,8 @@ export function createEngine(hub) {
   function resolveDifficulty(room) {
     if (room.config.difficulty !== DIFFICULTY_AUTO) return room.config.difficulty;
     const grades = activePlayers(room).map((player) => player.grade).filter(Number.isInteger);
-    if (!grades.length) return DEFAULT_DIFFICULTY;
-    return gradeToDifficulty(Math.round(grades.reduce((sum, grade) => sum + grade, 0) / grades.length));
+    if (!grades.length) return control.effectiveDifficulty(DEFAULT_DIFFICULTY);
+    return control.effectiveDifficulty(gradeToDifficulty(Math.round(grades.reduce((sum, grade) => sum + grade, 0) / grades.length)));
   }
 
   /** Reparto equilibrado y al azar: los equipos se llevan como mucho un jugador de diferencia. */
@@ -97,7 +117,9 @@ export function createEngine(hub) {
 
   function pickMatchQuestions(room, difficulty, seedUserId) {
     const pick = () => questions.pickQuestions({
-      userId: seedUserId, packIds: room.config.packIds, difficulty, count: room.config.questionCount, fill: true, excludeIds: [...room.usedQuestionIds],
+      userId: seedUserId, packIds: room.config.packIds, difficulty, count: room.config.questionCount, fill: true, fillOnly: control.difficultyLimit(),
+      excludeIds: [...room.usedQuestionIds],
+      running: true, // qué paquetes se pueden usar ya se miró al configurar la sala y en dropSwitchedOff
     });
     let picked = pick();
     // En la revancha se evitan las preguntas ya jugadas; si no quedan suficientes, se vuelve a empezar.
@@ -117,6 +139,7 @@ export function createEngine(hub) {
   function start(room, { force = false } = {}) {
     if (room.phase !== 'lobby') throw rtError('wrong_phase', 'La partida ya ha empezado.');
     assertClassTeacher(room);
+    assertRoomModeOn(room);
     const players = activePlayers(room);
     const { minPlayers } = ONLINE_MODES[room.mode];
     if (players.length < minPlayers) {
@@ -126,8 +149,9 @@ export function createEngine(hub) {
     if (room.mode === 'private' && waiting.length && !force) {
       throw rtError('not_ready', 'Todavía hay jugadores que no están listos.', 409, { players: waiting.map((player) => player.id) });
     }
+    dropSwitchedOff(room);
     const difficulty = resolveDifficulty(room);
-    const seedUserId = room.host?.userId ?? players.find((player) => player.key === room.hostKey)?.userId ?? activePlayers(room)[0]?.userId ?? null;
+    const seedUserId = hostUserIdOf(room) ?? activePlayers(room)[0]?.userId ?? null;
     const picked = pickMatchQuestions(room, difficulty, seedUserId);
     for (const q of picked) room.usedQuestionIds.add(q.id);
     for (const player of players) Object.assign(player, freshStats());
@@ -157,6 +181,7 @@ export function createEngine(hub) {
     if (room.phase !== 'finished') throw rtError('wrong_phase', 'La partida todavía no ha terminado.');
     if (room.mode === 'quick') throw rtError('wrong_phase', 'Para otra batalla rápida, vuelve a buscar rivales.');
     assertClassTeacher(room);
+    assertRoomModeOn(room);
     for (const player of [...room.players.values()]) {
       if (player.left) room.players.delete(player.id);
       else Object.assign(player, freshStats(), { ready: false, team: null });
@@ -166,6 +191,7 @@ export function createEngine(hub) {
     room.reportId = null;
     room.teamCount = 0;
     room.lingerTimer?.cancel();
+    dropSwitchedOff(room); // lo que se haya apagado mientras jugaban
     setPhase(room, 'lobby', null, null);
     hub.broadcastRoom(room);
   }
@@ -527,7 +553,7 @@ export function createEngine(hub) {
   }
 
   return {
-    freshStats, configure, setReady, start, again, enrollLatePlayer, submitAnswer, usePowerup, afterRosterChange,
+    freshStats, configure, dropSwitchedOff, setReady, start, again, enrollLatePlayer, submitAnswer, usePowerup, afterRosterChange,
     next, hostPause, hostResume, skip, end, hostLeft, hostDisconnected, hostReturned, clearPhaseTimer, setPhase, forgetPlayer,
   };
 }

@@ -154,8 +154,8 @@ Errores con la forma habitual. Todo `/api/teacher` exige sesión y cuenta de pro
 
 - **`#/panel` Panel del profe** (solo profe; un alumno que entra ve la pantalla normal de «no es para ti» y va a Inicio). A un clic desde Inicio.
   Reúne: Planetas (rejilla con interruptores, buscador, «Encender todos», aviso de que apagar no quita nada), Modos y dificultades
-  (interruptores con una frase de qué cambia), Paquetes en la tienda (los de todos los profes) y accesos a Mis clases, Modo clase, Mis paquetes y
-  Cuentas. Los cambios se guardan al pulsar, con confirmación visible y vuelta atrás si falla.
+  (interruptores con una frase de qué cambia) y Paquetes en la tienda (los de todos los profes). Sin accesos a otras pantallas (lo pidió el dueño):
+  Mis clases está en Inicio, Modo clase en Online, Mis paquetes en Jugar y Cuentas en la Zona de adultos. Los cambios se guardan al pulsar, con confirmación visible y vuelta atrás si falla.
 - **Resto del juego**: lo apagado desaparece o sale en gris según §1.1; ninguna tarjeta, enlace, banda de «Continuar», misión o texto de ayuda
   lleva a algo apagado; una pantalla abierta cuando el profe apaga algo se actualiza sola sin romper lo que se está haciendo.
   - Los **modos** apagados no se quedan en gris: desaparecen de las listas, y debajo una línea discreta dice cuáles descansan («Descansando por

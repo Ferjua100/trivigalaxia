@@ -6,7 +6,6 @@
 //
 //   .pnl
 //     ScreenHeader
-//     nav.pnl-links            Mis clases · Modo clase · Mis paquetes · Cuentas
 //     .pnl-bar                 resumen («Apagado: 2 planetas»), último cambio y estado del guardado (se queda arriba al bajar)
 //     .pnl__grid
 //       Planetas               buscador, «Encender todos» y un interruptor por planeta
@@ -35,12 +34,6 @@ const MODES = {
   wheel: { name: 'Ruleta diaria', icon: 'ruleta', on: 'Una tirada gratis al día, con premio.', off: 'No hay tirada. La racha de días no se pierde.' },
 };
 const GRADES = { 1: '1.º y 2.º', 2: '3.º y 4.º', 3: '5.º y 6.º', 4: 'Para retarse, más allá de 6.º' };
-const LINKS = [
-  { id: 'clases', label: 'Mis clases', icon: 'amigos', href: '#/mis-clases' },
-  { id: 'directo', label: 'Modo clase', icon: 'clase', href: '#/clase' },
-  { id: 'paquetes', label: 'Mis paquetes', icon: 'editar', href: '#/paquetes' },
-  { id: 'cuentas', label: 'Cuentas', icon: 'adultos', href: '#/adultos' },
-];
 const LAST_FREE = 'Tiene que quedar encendido al menos un planeta gratis: es con lo que empieza a jugar cada alumno nuevo. Enciende otro gratis y ya podrás apagar este.';
 
 const ownersText = (n) => (n ? `lo ${n === 1 ? 'tiene 1' : `tienen ${n}`}` : 'aún nadie lo tiene');
@@ -68,11 +61,9 @@ export default async function panelProfe(ctx) {
   let query = '';
 
   /* ================================================================ */
-  /* Cabecera, accesos y barra de estado                                */
+  /* Cabecera y barra de estado                                         */
   /* ================================================================ */
   const header = ScreenHeader({ title: 'Panel del profe', icon: 'ajustes', back: '/inicio', subtitle: 'Decide qué se usa en el juego. Vale para todo el mundo, también para ti.' });
-  const links = h('nav.pnl-links', { aria: { label: 'Más cosas de profe' } }, LINKS.map((link) => h('a.pnl-link', { href: link.href, dataset: { focusKey: `panel-${link.id}` }, 'on:click': () => ctx.sfx.play('click') },
-    h('span.pnl-link__icon', { aria: { hidden: 'true' } }, icon(link.icon, { size: null })), h('span', link.label))));
   const summary = h('b.pnl-bar__what', 'Cargando…');
   const last = h('span.pnl-bar__last');
   const status = h('span.pnl-status', { role: 'status' });
@@ -311,8 +302,8 @@ export default async function panelProfe(ctx) {
 
   load();
   ctx.keys({ Escape: () => ctx.back('/inicio') });
-  const el = h('section.view--wide.pnl', header, links, bar, body);
-  fx.stagger([header, links, bar], { step: 50 });
+  const el = h('section.view--wide.pnl', header, bar, body);
+  fx.stagger([header, bar], { step: 50 });
   return { el };
 }
 

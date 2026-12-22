@@ -18,6 +18,7 @@ import { join } from 'node:path';
 import { WebSocket } from 'ws';
 import { createServer } from '../server/index.js';
 import { createContext, closeContext } from '../server/lib/context.js';
+import { nameHasProfanity } from '../server/lib/profanity.js';
 import { DEFAULT_TEST_PACKS, writeContentDir } from './fixtures/packs.js';
 
 export { DEFAULT_TEST_PACKS, writeContentDir, makeQuestions } from './fixtures/packs.js';
@@ -35,8 +36,12 @@ function uniqueSuffix() {
   let n = ++userCounter;
   let out = '';
   do { out = CONSONANTS[n % CONSONANTS.length] + out; n = Math.floor(n / CONSONANTS.length); } while (n > 0);
-  for (let i = 0; i < 4; i++) out += CONSONANTS[Math.floor(Math.random() * CONSONANTS.length)];
-  return out;
+  let name;                          // aun así salen siglas malsonantes («…hdp»): se vuelve a tirar
+  do {
+    name = out;
+    for (let i = 0; i < 4; i++) name += CONSONANTS[Math.floor(Math.random() * CONSONANTS.length)];
+  } while (nameHasProfanity(`Tester${name}`));
+  return name;
 }
 
 /** Opciones de configuración comunes a todos los tests (rápidas y silenciosas). */

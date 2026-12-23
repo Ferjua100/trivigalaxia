@@ -357,6 +357,13 @@ button.clase-bar__kids:focus-visible { outline: 3px solid var(--focus, var(--acc
 .clase-kid__sub { color: var(--text-dim); font: 700 var(--fs-2xs)/1.2 var(--font-body); }
 .clase-kid__kick.btn--round { flex: none; min-width: 2.75rem; min-height: 2.75rem; color: var(--text-dim); opacity: .6; transition: opacity var(--t-fast); }
 @media (hover: hover) { .clase-kid__kick.btn--round { opacity: 0; } .clase-kid:hover .clase-kid__kick, .clase-kid:focus-within .clase-kid__kick { opacity: 1; } }
+/* con ratón el botón de sacar solo aparece al pasar por encima: que no le quite sitio al nombre mientras no se ve (se cortaba
+   en «Vera_C…»). Va encima del final de la tarjeta, con fondo, y el nombre ocupa todo el ancho. En pantallas táctiles, como estaba. */
+@media (hover: hover) {
+  .clase-kid { position: relative; }
+  .clase-kid__who { padding-right: .2rem; }
+  .clase-kid__kick.btn--round { position: absolute; right: .2rem; top: 50%; margin-top: -1.375rem; background: var(--surface-solid); box-shadow: 0 0 0 1.5px var(--line); }
+}
 .clase-kid__kick.btn--round:hover { color: var(--bad-hi); }
 .clase-room.is-many .clase-kids { grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
 .clase-room.is-many .clase-kid__avatar { width: 2.3rem; height: 2.3rem; }

@@ -223,8 +223,9 @@ Los pasos exactos de cada plataforma están en [docs/DEPLOY.md §9.1](docs/DEPLO
   carpeta y en GitHub Desktop pulsa **Commit to main** y **Push origin**: se actualiza solo en unos
   minutos. En el VPS: `docker compose --profile https up -d --build`. Se puede
   hacer con gente jugando online: las salas se guardan y siguen donde estaban al volver (las clases, en pausa hasta que
-  el profe diga). Si el corte dura más de 15 minutos, terminan con lo jugado. Las pestañas que se quedan abiertas no hay que
-  recargarlas a mano: en cuanto abren otra pantalla se recargan solas con la versión nueva, sin perder nada.
+  el profe diga). Si el corte dura más de 15 minutos, terminan con lo jugado. Las pestañas que se quedan abiertas siguen con lo
+  que estaban haciendo; al abrir otra pantalla ven «Hay una versión nueva del juego» y, con pulsar «Recargar», siguen en esa
+  pantalla con la versión nueva, sin perder nada.
 - **Un jugador ha perdido la contraseña y el código**: el profe la mira o le pone otra en **Zona de adultos ›
   Cuentas**; si no puede, `node tools/reset-password.mjs <apodo>`
   (en el mismo sitio que las copias).

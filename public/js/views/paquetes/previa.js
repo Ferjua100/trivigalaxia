@@ -7,13 +7,13 @@
 
 import { h } from '/js/core/dom.js';
 import { QuestionCard, AnswerGrid, TrueFalse, FormatBoard, Segmented } from '/js/ui/index.js';
-import { ListenButton } from '/js/ui/listen.js';   // de su archivo y no de ui/index.js: ver shared/version.js
+import { ListenButton } from '/js/ui/listen.js';   // de su archivo y no de ui/index.js: ver docs/CLIENT.md §4.10 quater
 import { icon } from '/js/art/index.js';
 import { DIFFICULTIES } from '/shared/constants.js';
 import { isNewFormat, timeFactor } from '/shared/formats.js';
 import { drawable } from './jugable.js';
 import { packArt, ScaledGame, cleanText } from './comun.js';
-import * as comun from './comun.js';   // con * y no por su nombre: una pestaña de la versión anterior puede tener en memoria el archivo de antes (shared/version.js)
+import * as comun from './comun.js';   // con * y no por su nombre: una pestaña de la versión anterior puede tener en memoria el archivo de antes (docs/CLIENT.md §4.10 quater)
 
 export function Preview(ctx, { pack }) {
   let face = 'pregunta', draft = null, raf = 0, current = pack;

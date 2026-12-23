@@ -231,6 +231,7 @@ de nombre, dentro de una transacción. Rangos de numeración para no chocar:
 | partidas individuales | 200–299 |
 | tiempo real | 300–399 |
 | extras | 400–499 |
+| Camino de niveles | 500–599 |
 
 ## 5. Convenciones obligatorias
 

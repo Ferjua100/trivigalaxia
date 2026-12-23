@@ -4,7 +4,9 @@
 //   · Solo hay UNA partida individual por jugador en el servidor (docs/API.md §10).
 //   · Quien quiera empezar una llama a `startGame(ctx, cuerpo)`; el cuerpo es el de `POST /api/games`.
 //   · La pantalla `#/partida` NO recibe parámetros: carga la partida con `takeLaunch()` (lo recién creado)
-//     o, si no hay, con `GET /api/games/current` (reanudar tras recargar). Sin partida → vuelve a `#/jugar`.
+//     o, si no hay, con `GET /api/games/current` (reanudar tras recargar). Sin partida → vuelve a `#/jugar`, salvo que
+//     la de esa pestaña acabe de terminar y falte enseñar sus resultados (se recargó en la corrección de la última
+//     pregunta): entonces va a `#/resultados`.
 //   · Al terminar, `#/partida` guarda el final con `setLastResult()` y navega a `#/resultados`, que lo lee
 //     con `takeLastResult()` o, si no hay (recarga), con `recallLastResult()` / `GET /api/games/last`.
 //
@@ -34,6 +36,22 @@ let pendingLaunch = null;   // { game, question, finished, serverTime, receivedA
 let lastResult = null;      // { game, summary, rewards, wallet, from, body }
 
 const RESULT_KEY = 'tg:partida:resultado:v1';   // copia del final en sessionStorage (sobrevive a una recarga)
+const SHOWN_KEY = 'tg:partida:final:v1';        // en localStorage (lo ven todas las pestañas): la partida cuyo final ya enseña una pestaña
+let shownHere = null;                           // … y si esa pestaña es esta (en esta carga de la página)
+
+/**
+ * La misma partida abierta en dos pestañas (una duplicada): la celebración del final es de la primera que lo recibe.
+ * La primera llamada con ese `gameId` lo apunta para todas y devuelve `false`; en otra pestaña, después, `true`.
+ */
+function shownElsewhere(gameId) {
+  if (!gameId || gameId === shownHere) return false;
+  try {
+    if (localStorage.getItem(SHOWN_KEY) === gameId) return true;
+    localStorage.setItem(SHOWN_KEY, gameId);
+  } catch { return false; }                     // sin almacenamiento: como siempre
+  shownHere = gameId;
+  return false;
+}
 
 /**
  * Crea la partida y navega a `#/partida`.
@@ -118,12 +136,14 @@ export function takeLaunch() {
 /**
  * Para `#/partida`: guarda el final de la partida antes de navegar a `#/resultados`.
  * `result` = { game, summary, rewards, wallet, from, body }. Se guarda también en sessionStorage para que
- * una recarga de `#/resultados` siga enseñando ESTA partida (también si fue abandonada).
+ * una recarga de `#/resultados` siga enseñando ESTA partida (también si fue abandonada). Si otra pestaña ya tiene ese
+ * final (la misma partida abierta dos veces), aquí nace con `seen: true`: resultados, sin repetir la celebración.
  */
 export function setLastResult(result) {
-  lastResult = result;
+  const seen = shownElsewhere(result?.summary?.gameId);
+  lastResult = result && seen ? { ...result, seen: true } : result;
   try {
-    if (result) sessionStorage.setItem(RESULT_KEY, JSON.stringify({ ...result, game: undefined, seen: false }));
+    if (result) sessionStorage.setItem(RESULT_KEY, JSON.stringify({ ...result, game: undefined, seen }));
     else sessionStorage.removeItem(RESULT_KEY);
   } catch { /* almacenamiento lleno o desactivado: da igual */ }
 }

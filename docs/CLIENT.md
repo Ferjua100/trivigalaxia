@@ -105,7 +105,7 @@ public/
         views/             CSS PROPIO DE CADA PANTALLA: views/<vista>.css, cargado con useCss() (§3.5)
   js/   app.js             arranque
         core/              dom, store, theme, settings, keys, tts, api, ws, router, routes, session, control, art, fallback
-                           listen (oír un sonido), sounds-wanted, launch, stale (pestañas de la versión anterior: §4.10 quater)
+                           listen (oír un sonido), sounds-wanted, launch
         ui/                componentes (index.js los reexporta todos) + chrome.js
         audio/             engine, sfx, music
         fx/                starfield, particles, screen (index.js los reexporta)
@@ -127,7 +127,6 @@ archivo**; mientras no exista, la app muestra «en construcción» y sigue funci
 
 ```js
 // public/js/views/tienda.js   →  #/tienda
-import '/js/core/stale.js?e=2';      // siempre la primera importación de una vista (§4.10 quater)
 import { h } from '/js/core/dom.js';
 import { ScreenHeader, Panel, Button, Price, toast, confirmDialog, showRewards, SkeletonRows } from '/js/ui/index.js';
 import { avatarEl } from '/js/art/index.js';
@@ -558,31 +557,80 @@ Cuando se publica una mejora, las salas siguen después donde estaban (docs/AULA
 - **Salir durante el corte** (`leaveRoom()`, `queueLeave()`) se cumple ya y se le dice al servidor en cuanto vuelve.
 - **Si la sala no se ha podido recuperar** llega `room_closed` con `server_closing`: aviso claro y salida.
 
-### 4.10 quater `stale.js` — pestañas que se quedaron abiertas con la versión anterior
+### 4.10 quater `VIEWS_VERSION` — pestañas que se quedaron abiertas con la versión anterior
 
 El juego no se compila y sus archivos no llevan la versión en el nombre. Cuando se publica una mejora, una pestaña que siguiera
-abierta tiene **en memoria** el núcleo, los componentes y las vistas que ya había abierto (de antes), y **descarga nuevas** las
+abierta tiene **en memoria** el núcleo, los componentes y las vistas que ya había abierto (de antes), y descargaría **nuevas** las
 vistas que aún no había visitado. Esa mezcla no la ha probado nadie, y si la vista nueva pide por su nombre a un módulo viejo
 algo que no tenía, ni se abre («Esta pantalla se ha mareado», y «Reintentar» falla igual: pasó con las preguntas con sonido).
 
-- **Toda vista que se carga con `import()` empieza por `import '/js/core/stale.js?e=2';`**: la de cada ruta de `routes.js` y las
-  pantallas que una vista reparte (`clase/panel.js`, `clase/proyector.js`, `clase/informe.js`, `mis-clases/*.js`). Tiene que ser
-  la **primera** importación: así se evalúa antes que nada.
-- `stale.js` compara su época (`CLIENT_EPOCH`) con la que `core/routes.js` dejó en `globalThis.__tgEpoch` al arrancar la pestaña
-  (la versión publicada antes de esto no dejaba nada). Si no coinciden, tapa la pantalla con «Hay una versión nueva del juego.
-  Un momento…» y **recarga la página**. La dirección no cambia: el niño aparece en la pantalla a la que iba, con el juego nuevo.
-  Nunca dos veces en un minuto (`sessionStorage`), y sin `sessionStorage` no recarga.
-- No se pierde nada al recargar: la partida a medias (`GET /api/games/current`), el sitio en la sala (§4.10 ter) y el resultado
-  sin enseñar (`recallLastResult()`) se recuperan solos. Las pantallas que la pestaña ya tenía cargadas (una partida o una clase
-  en marcha) **no** se recargan: siguen con su versión hasta que se sale de ellas, y el servidor las sigue entendiendo.
-- **Al publicar una versión que cambie lo que las vistas piden al núcleo, a `ui/` o a `/shared`, sube la época en los tres
-  sitios a la vez**: `CLIENT_EPOCH` en `stale.js`, el de `routes.js` y el `?e=` de las vistas (otra dirección: la pestaña vieja
-  descarga `stale.js` de nuevo en lugar de usar el que tiene en memoria). Lo vigila `tests/unit/aula-pestana-vieja.test.js`.
-- **Y aun así**: lo que una vista (o un módulo que una vista importa) pida **por su nombre** a un módulo que ya existía en la
-  versión publicada tiene que existir también en la versión publicada de ese módulo. Si no, la vista no se enlaza y `stale.js`
-  no llega a ejecutarse. Lo nuevo se pide a un archivo nuevo (`SoundLine` y `ListenButton` a `/js/ui/listen.js` y no a
-  `ui/index.js`; `soundsWanted` a `/js/core/sounds-wanted.js` y no a `settings.js`) o con `import * as` (`RUTA_CAMINO`,
-  `comun.secondsText`…). Las cosas que arrancan con la página (`app.js`, `core/`, `ui/chrome.js`) no tienen esta limitación.
+Hay **un solo mecanismo** para evitarlo, el de la versión de las pantallas:
+
+- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'3'`) y `core/routes.js` pide cada pantalla con ella:
+  `/js/views/<archivo>.js?v=3`.
+- El servidor (`mountStatic` en `server/index.js`) solo sirve `/js/views/<archivo>.js` a quien la pide con la versión de ahora. A
+  quien la pide con otra, o sin ninguna, le contesta con un módulo de dos líneas que pinta `NewVersion()` (`ui/update.js`, §6):
+  **«Hay una versión nueva del juego · Recarga la página para seguir jugando. No pierdes nada.»** y el botón **«Recargar»**. Ese
+  módulo solo importa `NewVersion` de `/js/ui/index.js`, que cualquier pestaña tiene ya en memoria, y se sirve con `no-cache`.
+- La página **no se recarga sola**: lo hace quien está delante al pulsar «Recargar» (`reloadGame()`: vacía las copias del service
+  worker y recarga). La dirección no cambia, así que aparece en la pantalla a la que iba, ya con el juego nuevo. No se pierde nada:
+  la partida a medias (`GET /api/games/current`), el sitio en la sala (§4.10 ter) y el resultado sin enseñar (`recallLastResult()`;
+  también si recarga en la corrección de la última pregunta: `endedMeanwhile()` en `views/partida.js` lo lleva a `#/resultados`)
+  se recuperan solos. Un niño que termina una partida en una pestaña anterior ve el aviso en lugar de los resultados; al recargar
+  salen los resultados y sus premios.
+- Las pantallas que la pestaña ya tenía cargadas (una partida o una clase en marcha) **no** se tocan: siguen con su versión hasta
+  que se sale de ellas, y el servidor las sigue entendiendo (`formats` y `sounds`, API.md §0.5 y §0.6).
+- Vale igual al volver a una versión anterior: las pestañas de la nueva piden `?v=3` y el servidor antiguo les da el mismo aviso.
+
+**Cuándo subir `VIEWS_VERSION`**: cuando una pantalla (`public/js/views/`) use algo que antes no existía en los módulos comunes
+(`core/`, `ui/`, `art/`, `shared/`…), sea un archivo nuevo o un nombre nuevo. Solo hay que cambiar el número de `shared/version.js`:
+ni las vistas ni el servidor lo llevan escrito. Lo vigila `tests/unit/aula-version-vistas.test.js` con una foto de lo que exportaban
+los módulos comunes cuando se puso la versión de ahora (`tests/fixtures/vistas-version.json`); si una pantalla pide algo que no
+está en la foto, falla y dice qué. Al subir la versión se rehace la foto:
+
+```bash
+node --experimental-vm-modules --no-warnings tests/enlaces-kit.js --foto > tests/fixtures/vistas-version.json
+```
+
+El mismo test comprueba, con el enlazador de módulos del propio motor, que **todo lo que el cliente importa existe** (el archivo y
+el nombre que se le pide) y que ninguna pantalla de primer nivel se importa fuera de `routes.js` (sin `?v=` recibiría el aviso,
+también en una pestaña nueva: lo que compartan dos pantallas va a una subcarpeta o a `ui/`). Lo que contesta el servidor lo prueba
+`tests/integration/aula-pestana-anterior.test.js`.
+
+**Lo que el filtro no cubre.** El servidor solo filtra las pantallas de primer nivel. Las piezas de una pantalla
+(`views/<pantalla>/…`) se sirven sin versión, porque las importa su pantalla, que ya ha pasado el filtro. Pero hay piezas que una
+pantalla **reparte con `import()`**, y esas le llegan nuevas a una pestaña anterior que tenga la pantalla madre en memoria:
+
+| La pide (ya en memoria, de antes) | Lo que llega nuevo |
+|---|---|
+| `views/clase.js` | `clase/panel.js`, `clase/proyector.js`, `clase/informe.js` |
+| `views/mis-clases.js` | `mis-clases/alumno.js`, `unirse.js`, `profe-lista.js`, `profe-clase.js`, `profe-deberes.js`, `profe-informe.js` |
+| `views/adultos/cuenta.js` | `registro/codigo.js` |
+| `app.js` | `views/inicio/descanso.js` (al entrar con una cuenta) |
+
+Para esas piezas, y para todo lo que importan, sigue valiendo la regla de antes: **lo que pidan por su nombre a un módulo que ya
+existía en la versión publicada tiene que existir también en la versión publicada de ese módulo**. Lo nuevo se pide a un archivo
+nuevo (`RankBadge` a `/js/ui/rank.js` y no a `ui/index.js`; `SoundLine` y `ListenButton` a `/js/ui/listen.js`) o con `import * as`,
+y tiene que funcionar si no está (`rank.js`: sin `rankEl` en el arte no hay insignias). Lo vigila el último test de
+`tests/unit/aula-version-vistas.test.js` con **la foto de la versión publicada** (`tests/fixtures/vistas-publicada.json`: de cada
+módulo, lo que exporta, lo que importa y lo que reparte con `import()`): recorre cada pieza repartida y todo lo que arrastra, y
+falla si alguna pide por su nombre, a un módulo que ya existía, algo que la versión publicada no exportaba. Esa foto se rehace
+**justo después de publicar**, con la carpeta de lo publicado (o sin carpeta, si es esta misma):
+
+```bash
+node --experimental-vm-modules --no-warnings tests/enlaces-kit.js --publicada [carpeta] > tests/fixtures/vistas-publicada.json
+```
+
+Mientras no se rehaga, el test compara con la versión de antes: es más estricto de la cuenta, nunca menos. Lo que no puede ver es
+el comportamiento (una pieza nueva que enlaza pero usa de otra manera un módulo viejo): eso se prueba en el navegador con una
+pestaña de la versión publicada. Al juntar el Camino de niveles con la versión publicada se simuló con el enlazador
+cada pieza repartida en cada combinación de pantallas en memoria (755 descargas, ninguna sin enlazar) y se probó en Chromium con
+pestañas de la versión publicada: informe de una clase, una clase de «Mis clases», deberes nuevos y unirse a una clase.
+
+En el resto de vistas quedan precauciones de cuando esto se resolvía de otra manera (un `core/stale.js` que recargaba la pestaña,
+retirado al juntar con la versión publicada): `soundsWanted` en `/js/core/sounds-wanted.js` en vez de en `settings.js`, los
+`import * as comun` de `paquetes/`, `RUTA_CAMINO`, los `import('/shared/levels.js').catch(…)` de Inicio y Ayuda. Con el filtro ya no
+hacen falta, porque una pestaña anterior no llega a descargar esas vistas, pero son correctas y se han dejado.
 
 ### 4.11 `art.js` y `fallback.js`
 
@@ -959,8 +1007,9 @@ RankBadge(level, { size: 'sm' | 'md' | 'lg' | 'xl' | px | medida CSS | null, num
   derecha, mide el 42 % del avatar y nunca menos de 20 px (`.rank-pin`, `game.css`). Así no desplaza ni recorta nombres largos. Para la
   insignia en grande (barra superior, perfil, Camino) está `RankMedal` (`progress.js`).
 - `number: true` añade la chapa con el número del nivel: solo donde la insignia mida 32 px o más.
-- Las vistas la importan de `'/js/ui/rank.js'`: una pestaña abierta con la versión anterior ya tiene cargado su `index.js`, sin esta
-  pieza, y una vista nueva que se la pidiera ahí no arrancaría. En esa pestaña, sencillamente, no hay insignias.
+- Las vistas la importan de `'/js/ui/rank.js'`: las piezas que una pantalla reparte con `import()` (`clase/`, `mis-clases/`) le llegan
+  nuevas a una pestaña abierta con la versión anterior (§4.10 quater), que ya tiene cargado su `index.js` sin esta pieza. En esa
+  pestaña, sencillamente, no hay insignias.
 
 ### 6.12 Controles — `inputs.js`
 
@@ -1595,7 +1644,7 @@ Contrato en `docs/NIVELES.md`. Rangos y premios salen **solo** de `/shared/level
 
 | Pieza | Dónde se usa |
 |---|---|
-| `NextPrizeCard(ctx, { packs, back, class })` → `a.niv-next` (`.set(me, packs)`) | Inicio, en el héroe, junto a ¡JUGAR! (`.niv-next--hero`; con ella «Próximo destino» pierde su tercera línea para que el héroe no crezca) |
+| `NextPrizeCard(ctx, { packs, back, class })` → `a.niv-next` (`.set(me, packs)`) | Inicio, en el héroe, junto a ¡JUGAR! (`.niv-next--hero`). El reparto lo hace `css/views/inicio.css` (`.niv-home-host`), midiendo el héroe (`container: inicio-hero`) y no la ventana: con 36.25rem o más, dos renglones, «¡JUGAR! \| premio» y «Elegir planetas \| Próximo destino» (el destino, como pastilla: solo rótulo y planeta); por debajo, todo apilado. `inicio.js` pone la clase `has-pick` en `.inicio-hero__cta` cuando hay enlace «Elegir planetas»; sin él, ¡JUGAR! ocupa los dos renglones. El nombre del premio nunca se corta: baja a dos renglones |
 | `NextPrizeLine(me, { packs, back, kicker })` → `a.niv-line` o `null` | Resultados (bajo «Has ganado») y final de una batalla online |
 | `ProfileLevel(ctx, { back })` → `a.niv-profile` · `profileRank(level)` | Tu perfil (rango, barra y siguiente premio) · el perfil de otro jugador (insignia sobre el avatar y «Explorador · nivel 12») |
 | `showLevelNews(ctx, news, { packs, toCamino })` | La ventana «¡Novedad! El Camino de niveles» para quien ya jugaba: la abre Inicio tras el saludo del día (o el propio Camino si se llega antes a él), la da por vista en el servidor **al cerrarse** (si se cierra o recarga la pestaña con ella delante, vuelve a salir) y resuelve `'camino'` si se pulsa «Ver mi Camino» |
@@ -1604,8 +1653,9 @@ Contrato en `docs/NIVELES.md`. Rangos y premios salen **solo** de `/shared/level
 La tienda y la colección dicen «Se consigue en el nivel N del Camino de niveles» y su botón («Verlo en el Camino») abre
 `#/niveles?nivel=N&volver=/tienda` (`comoSeConsigue(regla, volver)` de `tienda/piezas.js`).
 
-**Pestañas de la versión anterior.** Ver §4.10 quater: una pestaña que se quedó abierta antes de una actualización se recarga sola
-en cuanto descarga una vista nueva. Además, las vistas que ya existían (`inicio.js`, `resultados.js`, `perfil.js`, `sala/final.js`,
+**Pestañas de la versión anterior.** Ver §4.10 quater: una pestaña que se quedó abierta antes de una actualización ve «Hay una
+versión nueva del juego» en cuanto pide una pantalla que no tenía cargada. Además (precaución anterior a ese filtro, que se ha
+dejado), las vistas que ya existían (`inicio.js`, `resultados.js`, `perfil.js`, `sala/final.js`,
 `ayuda.js`) no importan de forma fija nada del Camino: lo piden con `import('/js/views/niveles/comun.js').catch(() => null)` (o
 `import('/shared/levels.js')`), y `tienda/piezas.js` mira si la ruta `/niveles` existe (`RUTA_CAMINO`).
 

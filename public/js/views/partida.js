@@ -2,7 +2,8 @@
 //
 // La pantalla más importante del juego. Sirve para los siete modos (classic, timeattack, survival, adventure —con
 // jefe en el nivel 10—, daily, review y homework). No recibe parámetros: toma la partida recién creada con takeLaunch()
-// (core/launch.js) o, si no hay, la que esté en curso con GET /api/games/current (reanudar tras recargar).
+// (core/launch.js) o, si no hay, la que esté en curso con GET /api/games/current (reanudar tras recargar). Si al recargar
+// la partida ya ha terminado (se recargó en la corrección de la última pregunta), va a #/resultados: ver endedMeanwhile().
 //
 // El servidor manda (docs/API.md §10): él lleva el tiempo, corrige y reparte los premios. Aquí solo se pinta.
 //
@@ -32,13 +33,13 @@ import {
 } from '/js/ui/index.js';
 import { artIcon } from '/js/ui/glyphs.js';
 import { createMascot, planetEl, lumiEl } from '/js/art/index.js';
-import { takeLaunch, setLastResult } from '/js/core/launch.js';
+import { takeLaunch, setLastResult, recallLastResult } from '/js/core/launch.js';
 import { soundsWanted } from '/js/core/sounds-wanted.js';
 import { listen } from '/js/core/listen.js';
 import { introFor, cheer, explainTitle, sharePart, difficultyNotice, powerupBlock, fmtDelta, modeName, MODE_ICONS, bossName } from './partida/textos.js';
 import { BossPanel, bossIntro, bossOutro } from './partida/jefe.js';
 import { openPause } from './partida/pausa.js';
-import { loadMemo, saveMemo, clearMemo } from './partida/memoria.js';
+import { loadMemo, saveMemo, clearMemo, pendingMemo } from './partida/memoria.js';
 import { trackPlay } from './inicio/descanso.js';
 
 const PW_ICON = { fifty: '50-50', freeze: 'copo', double: 'x2', shield: 'escudo', skip: 'saltar' };
@@ -159,13 +160,45 @@ export default async function partida(ctx) {
     }
     if (signal.aborted) return;
     if (!state?.game) {
+      // Sin partida en el servidor: o no hay ninguna, o la de esta pestaña ya ha terminado y falta enseñar cómo ha ido.
+      let ended;
+      try { ended = await endedMeanwhile(); }
+      catch (e) { return aborted(e) ? undefined : showLoadError(); }
+      if (signal.aborted) return;
       leaving = true;
+      if (ended === 'saved') return ctx.navigate('/resultados', { replace: true });
+      if (ended) return goResults();
       toast('No tienes ninguna partida en marcha. ¡Elige una!', { type: 'info', id: 'partida' });
       ctx.navigate(ctx.query.desde || '/jugar', { replace: true });
       return;
     }
     if (state.finished && state.summary) { adopt(state.game); endGame(state); return goResults(); }
     setup(state);
+  }
+
+  /**
+   * Al cargar no hay partida en el servidor: ¿es porque la de esta pestaña acaba de terminar? El servidor la cierra al
+   * corregir la última pregunta (o al agotarse el reloj), antes de que el niño pulse «Ver resultados». Si recarga en ese
+   * momento, lo que toca es enseñarle sus resultados, no decirle que no tiene partida.
+   *   · 'server'  el final no llegó a esta pestaña (se recargó con la respuesta de camino): queda el recuerdo de la partida
+   *               y `GET /api/games/last` dice que es la última que contó. Se guarda el final como hace gameGone().
+   *   · 'saved'   el final llegó y está guardado (endGame), pero sus premios aún no se han enseñado.
+   * Los premios se enseñan una sola vez: #/resultados marca el final como visto y, desde entonces, aquí ya no hay nada.
+   */
+  async function endedMeanwhile() {
+    const pending = pendingMemo();
+    if (pending) {
+      const last = (await api.get('/games/last', { signal })).result ?? null;
+      clearMemo();                                           // esa partida ya no existe: su recuerdo no sirve para nada más
+      if (last?.summary?.gameId === pending.gameId) {
+        from = ctx.query.desde || pending.from || from; body = pending.body ?? null;
+        endGame({ game: null, ...last, wallet: null });
+        return 'server';
+      }
+    }
+    const saved = recallLastResult();
+    const meId = ctx.session.me?.id ?? null;
+    return saved && !saved.seen && saved.uid != null && saved.uid === meId ? 'saved' : null;
   }
 
   /** Una pregunta que esta versión no conoce (o el servidor avisa de que la pestaña es vieja): a recargar, sin gastar nada. */

@@ -17,7 +17,7 @@ import {
   Button, Chip, StatTile, Stars, Panel, Tabs, Currency, RewardChips, rewardsEmpty, showRewards, MissionRow, EmptyState, Skeleton, toast, DifficultyChip, PictureThumb, withThumb,
   FormatAnswer, isNewFormat,
 } from '/js/ui/index.js';
-import { SoundLine } from '/js/ui/listen.js';   // de su archivo y no de ui/index.js: ver shared/version.js
+import { SoundLine } from '/js/ui/listen.js';   // de su archivo y no de ui/index.js: ver docs/CLIENT.md §4.10 quater
 import { artIcon, glyph } from '/js/ui/glyphs.js';
 import { lumiEl, bossEl, planetEl, rocketEl } from '/js/art/index.js';
 import { takeLastResult, recallLastResult, markResultSeen, replayBody, startGame } from '/js/core/launch.js';

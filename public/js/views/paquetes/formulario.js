@@ -12,7 +12,7 @@
 
 import { h, fx, listText } from '/js/core/dom.js';
 import { Button, Segmented, DifficultyIcon, IconButton, PictureThumb, Switch } from '/js/ui/index.js';
-import { ListenButton } from '/js/ui/listen.js';   // de su archivo y no de ui/index.js: ver shared/version.js
+import { ListenButton } from '/js/ui/listen.js';   // de su archivo y no de ui/index.js: ver docs/CLIENT.md §4.10 quater
 import { glyph, ANSWER_SHAPES, ANSWER_SHAPE_NAMES } from '/js/ui/glyphs.js';
 import { icon } from '/js/art/index.js';
 import { DIFFICULTIES } from '/shared/constants.js';
@@ -21,7 +21,7 @@ import { SOUND_LIMITS } from '/shared/sounds.js';
 import { control, onControl } from '/js/core/control.js';
 import { listen } from '/js/core/listen.js';
 import { CountedField, CountedArea, cleanText, fieldLabel } from './comun.js';
-import * as comun from './comun.js';   // con * y no por su nombre: una pestaña de la versión anterior puede tener en memoria el archivo de antes (shared/version.js)
+import * as comun from './comun.js';   // con * y no por su nombre: una pestaña de la versión anterior puede tener en memoria el archivo de antes (docs/CLIENT.md §4.10 quater)
 import { openImagePicker, pickCardImages } from './selector.js';
 import { imageFrom } from './foto.js';
 import { openSoundPicker } from './sonidos.js';

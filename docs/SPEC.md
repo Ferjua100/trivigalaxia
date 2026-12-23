@@ -207,9 +207,10 @@ Control parental `onlinePermission`: `all` (todo), `private-only` (solo salas co
   Supernova y Leyenda), cada uno con su insignia. La insignia sale junto al jugador allí donde se ven nombres de cuentas; los
   invitados no tienen, y en la pizarra del modo clase el profe las puede quitar («Qué se proyecta»). No hay ventajas de juego
   por nivel ni clasificaciones por nivel o rango. Contrato y decisiones: `docs/NIVELES.md`.
-- **Al publicar una versión nueva**, una pestaña que se quedó abierta con la anterior se recarga sola al abrir una pantalla que
-  aún no había visitado (sin perder la partida, la sala ni los premios sin ver); las pantallas que ya tenía abiertas, una
-  partida o una clase en marcha, siguen como estaban (`docs/CLIENT.md` §4.10 quater).
+- **Al publicar una versión nueva**, una pestaña que se quedó abierta con la anterior ve «Hay una versión nueva del juego» y el
+  botón «Recargar» al abrir una pantalla que aún no había visitado; al pulsarlo sigue en esa pantalla con el juego nuevo (sin
+  perder la partida, la sala ni los premios sin ver). Las pantallas que ya tenía abiertas, una partida o una clase en marcha,
+  siguen como estaban (`docs/CLIENT.md` §4.10 quater).
 - **Recompensa diaria** (`DAILY_LOGIN_REWARDS`): ciclo de 7 días con racha. Racha de días visible (🔥).
   Hay 1 «protector de racha» gratis al mes (si faltas un solo día, no se pierde).
 - **Ruleta diaria**: 1 tirada gratis al día (monedas, comodines, gemas, cofre).

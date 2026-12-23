@@ -694,12 +694,12 @@ como estaba y por qué. Los guiones y sus salidas están fuera del repositorio.
 
 **Pestañas que se quedan abiertas al actualizar** (lo más grave; no era del Camino, venía de las preguntas con sonido que se
 publican a la vez). Una pestaña abierta con la versión anterior no podía jugar después: «Esta pantalla se ha mareado», y
-«Reintentar» fallaba igual. Ahora, cuando esa pestaña abre una pantalla que aún no había visitado, se recarga sola en esa
-pantalla, ya con el juego nuevo (`public/js/core/stale.js`, `docs/CLIENT.md` §4.10 quater, `tests/unit/aula-pestana-vieja.test.js`).
-No se pierde nada: la partida a medias, el sitio en la sala y el resultado sin enseñar se recuperan solos. Las pantallas que
-la pestaña ya tenía cargadas (una partida o una clase en marcha) siguen como estaban hasta que se sale de ellas. Probado en
-Chromium con el service worker puesto: 18 pestañas de la versión publicada (alumno y profe) en 18 pantallas distintas, un niño
-a media partida que termina y ve sus premios, y una clase en marcha con la pizarra y un alumno en pestañas viejas.
+«Reintentar» fallaba igual. En esta rama se resolvió con un archivo propio (`core/stale.js`) que recargaba la pestaña sola; la
+versión publicada lo resolvió a la vez de otra manera, y **al juntar las dos se ha dejado solo la suya** (§7): cuando esa pestaña
+abre una pantalla que aún no había visitado ve «Hay una versión nueva del juego» y, al pulsar «Recargar», aparece en esa
+pantalla ya con el juego nuevo. No se pierde nada: la partida a medias, el sitio en la sala y el resultado sin enseñar se
+recuperan solos. Las pantallas que la pestaña ya tenía cargadas (una partida o una clase en marcha) siguen como estaban hasta
+que se sale de ellas.
 
 **La tabla de premios** (§4.9). Del 38 al 99 se repetía al pie de la letra y algunos premios encogían al subir. Cambios: el
 nivel acabado en 9 es siempre un lote de comodines, creciente (antes, bolsa de monedas en el 29, 49, 69 y 89, igual que la
@@ -738,13 +738,144 @@ sombrero de Almirante Tinta es celeste (roja con estrella dorada recordaba a una
   y en el móvil): cada renglón de arriba le quita alto al camino, y el rango que viene se ve en la fila de rangos y en el camino.
 - Con «texto grande» y letra para dislexia a la vez, en el móvil, algún nombre de rango no cabe en su botón de la fila de
   rangos, y con texto grande a 1366×768 la página se desplaza. No se ha tocado.
-- Los apodos largos se cortan en la sala de espera y en la pizarra («Vera_C…»): ya pasaba en la versión publicada (las
-  insignias van prendidas al avatar y no le quitan sitio al nombre). No es de esta mejora.
+- Los apodos largos se cortaban en la sala de espera de la pizarra («Vera_C…»): ya pasaba en la versión publicada (las
+  insignias van prendidas al avatar y no le quitan sitio al nombre). Arreglado al juntar (§8): con ratón, el botón de sacar a
+  un alumno ya no le quita sitio al nombre mientras no se ve. En una pizarra táctil sigue como estaba.
 - La novedad de una cuenta de nivel 1 que no recibe nada: la ventana lo cuenta bien («Estás en el nivel 1 · Mira todo lo que
   te espera en el Camino»), sin lista vacía.
 - Las insignias de Capitán y Comandante se parecen en gris a 20 px, y la de Almirante pierde los laureles a ese tamaño: son
   rangos vecinos y con color se distinguen. Superlumi es el avatar más sencillo de los 17. Sin tocar.
 - Pingu y Bolt, avatares de antes de esta mejora, son también nombres de personajes con dueño. No se han tocado porque ya
   hay niños que los tienen; conviene que el dueño lo sepa.
-- Una clase en marcha durante la actualización enseña en su sala el nivel que cada alumno tenía antes (la clasificación final
-  y el informe ya llevan el nuevo). Solo le pasa a esa clase.
+- Una clase en marcha durante la actualización enseñaba en su sala el nivel que cada alumno tenía antes. Arreglado al juntar
+  (§8): al recuperar la sala, el nivel se vuelve a calcular con la experiencia de cada cuenta.
+
+## 7. La unión con la versión publicada
+
+Mientras se hacía el Camino, la versión publicada siguió su marcha: el aviso de versión nueva para las pestañas abiertas,
+«Elegir planetas» en Inicio, el «Volver» del modo clase y el Planeta Banderas solo con banderas reales. Al juntar las dos:
+
+- **Pestañas que se quedan abiertas al actualizar: queda un solo mecanismo, el de la versión publicada** (`shared/version.js` →
+  `VIEWS_VERSION`; `docs/CLIENT.md` §4.10 quater). El de esta rama se ha retirado entero: `public/js/core/stale.js`, su
+  importación al principio de 53 vistas, `CLIENT_EPOCH` y `__tgEpoch` en `routes.js` y su test. Lo que cambia para quien está
+  delante: la pestaña ya no se recarga sola; ve «Hay una versión nueva del juego» y pulsa «Recargar».
+- **`VIEWS_VERSION` sube de `'2'` a `'3'`**, y hace falta: 14 vistas usan módulos comunes que la versión publicada no tiene
+  (`/js/ui/rank.js`, `/shared/levels.js`, `/js/core/sounds-wanted.js`) y el Camino pide a `ui/index.js` tres piezas nuevas
+  (`RankMedal`, `PrizeArt`, `useLevelsCss`).
+- **Inicio** lleva las dos cosas: `div.inicio-hero__cta` contiene `div.inicio-hero__play` (¡JUGAR! y, debajo, el enlace
+  `a.inicio-pick` «Elegir planetas») y `div.niv-home` (la tarjeta «Siguiente premio» y el próximo destino de la Campaña).
+  Se ven en dos renglones alineados, «¡JUGAR! | premio» y «Elegir planetas | Próximo destino», y apilados si el héroe es
+  estrecho (móvil, y ventanas de 1100 a 1270 px de ancho). ¡JUGAR! conserva el ancho que tenía en la versión publicada y el
+  nombre del premio nunca se corta (`css/views/inicio.css`, `.niv-home-host`; `docs/CLIENT.md` §10.5).
+- **Migraciones**: la última publicada es la `490_question_sounds` y el Camino añade la `500_level_track` (solo dos columnas en
+  `users`). Probado sobre una base creada con la versión publicada: se aplica al arrancar y las cuentas se ponen al día al entrar.
+
+Cómo se comprobó que no se perdía nada de ninguna de las dos: archivo por archivo con git (los 50 que solo tocó la versión
+publicada son idénticos a los suyos salvo `shared/version.js`; los 125 que solo tocó esta rama, idénticos salvo la línea de
+`stale.js` y los comentarios que la nombraban; los 11 que tocaron las dos, a mano); todas las importaciones del cliente con el
+enlazador de módulos del motor (195 archivos, 3.310 nombres); y, en Chromium, pestañas abiertas con la versión publicada antes de
+cambiar el servidor por este: una niña en Inicio que abre la Tienda, otra a media partida que la termina, y un profe que abre
+un informe, una clase de «Mis clases» y unos deberes nuevos.
+
+Tests que quedan de guardia: `tests/unit/aula-version-vistas.test.js` (todo lo que el cliente importa existe; si una pantalla
+usa algo nuevo de los módulos comunes hay que subir `VIEWS_VERSION`) y `tests/integration/aula-pestana-anterior.test.js` (lo que
+contesta el servidor a una pestaña de otra versión).
+
+**Lo que el aviso no cubre** (ya pasaba en la versión publicada): el servidor solo filtra las pantallas de primer nivel. Las
+piezas que una pantalla reparte con `import()` (`clase/*.js`, `mis-clases/*.js`, `registro/codigo.js`, `inicio/descanso.js`) le
+llegan nuevas a una pestaña anterior. Hoy enlazan y funcionan con el núcleo de la versión publicada, y desde el cierre lo
+vigila un test con la foto de la versión publicada (`tests/fixtures/vistas-publicada.json`), que hay que rehacer después de
+publicar (§8 y `docs/CLIENT.md` §4.10 quater).
+
+## 8. Estado para publicar
+
+Cómo queda la versión que junta el Camino de niveles con la publicada, qué se ha probado y cómo, qué no, y qué hacer el día de
+publicar. Los guiones, sus salidas y las bases de prueba están fuera del repositorio.
+
+### 8.1 Lo que se arregló al juntar
+
+- **Inicio**: «¡JUGAR!» salía cortado entre 1100 y 1300 px de ancho al convivir con la tarjeta del premio. Ahora ¡JUGAR! conserva
+  su ancho y las tarjetas se reparten el resto (§7).
+- **Recargar en la corrección de la última pregunta** (antes de «Ver resultados») decía «No tienes ninguna partida en marcha» y
+  el niño se quedaba sin ver sus premios, que ya estaban cobrados. Ahora va a los resultados y los enseña una vez. Ya pasaba en
+  la versión publicada.
+- **Una clase en marcha durante la actualización** enseñaba el nivel de antes en la sala; ahora, el nuevo.
+- **La novedad cuando el niño ya ha jugado antes de verla**: decía «¡Has subido del nivel 9 al 10!» con la insignia del 10 aunque
+  ya fuera por el 11. Ahora la insignia es la del nivel que tiene y la frase dice «¡Del nivel 9 al 10, y ya vas por el 11!».
+- **La misma partida abierta en dos pestañas** (una duplicada): al terminar, las dos enseñaban la celebración. Ahora solo la
+  primera que recibe el final; la otra va a los resultados sin repetirla. Nunca se cobró dos veces.
+- **La Ayuda** contaba que la página «se recarga sola» tras una actualización; ahora cuenta el aviso y el botón «Recargar».
+- **Pizarra del modo clase**: los nombres se cortaban a unas seis letras («Vera_C…») en la sala de espera. Con ratón ya caben
+  enteros los de hasta unas 12 letras en un portátil y casi todos en una pizarra de 1920 px con 25 alumnos (los de 15 letras
+  aún se cortan). En pantallas táctiles sigue como estaba.
+- **Barra de arriba en un móvil estrecho con «texto grande»** (360 px): la racha pisaba el avatar y tapaba el nivel. Ahora el
+  avatar no se encoge y, donde no cabe todo, se quitan los «+» de las monedas y las gemas (tocarlas sigue llevando a la tienda).
+- **Tests nuevos de guardia**: `VIEWS_VERSION` y el aviso del servidor, las piezas que una pantalla reparte con `import()` frente
+  a la foto de la versión publicada (§7), y el nivel al recuperar una sala.
+
+### 8.2 Qué se ha probado y cómo
+
+- **Batería completa**: 987 tests, pasan 986. El que falla (DEP-1, «si la base no se puede escribir…») falla solo en la carpeta
+  de trabajo, porque allí los tests corren con un usuario que puede escribir en cualquier sitio; no es del juego.
+  Validador de contenido (`node tools/validate-packs.mjs`): 81 de 81 archivos, 13.692 preguntas.
+- **Ensayo de la actualización con procesos reales** (la versión publicada con datos de un colegio, apagarla y arrancar esta
+  sobre la misma carpeta de datos): un profe y seis alumnos de 1.º a 6.º. Cada cuenta recibe su ajuste una sola vez y nadie pierde
+  nada. Ejemplos medidos: una alumna con 2300 de experiencia pasa del nivel 9 al 10 y recibe 200 monedas, 4 gemas, 2 comodines,
+  un cofre de plata, el avatar Astro y el marco Fugaz; un alumno de 6.º con 31.650 pasa del 35 al 39 y recibe 950 monedas, 22 gemas,
+  19 comodines, 6 cofres de plata y 13 objetos; una niña de 1.º con 90 pasa del 1 al 2 y recibe 50 monedas, 1 gema y un marco.
+  Una clase en marcha vuelve en pausa en la misma pregunta y se termina; una partida y unos deberes a medias siguen donde estaban.
+- **Copia de seguridad**: descargada desde la Zona de adultos, restaurada en una carpeta vacía; todos entran y nadie cobra otra vez.
+- **Volver a la versión publicada y regresar**: funciona y nadie pierde nada, con lo que ya cuenta `docs/DEPLOY.md` §9.2 (un nivel
+  jugado allí se paga otra vez a la manera de antes: medido, 50 monedas y 1 gema).
+- **Pestañas abiertas con la versión publicada** (Chromium, con el service worker): 12 en el ensayo y varias más en las
+  revisiones. Al abrir una pantalla que no tenían, las 23 navegaciones del ensayo dan «Hay una versión nueva del juego» y «Recargar» las deja en esa pantalla con el
+  juego nuevo. Una pestaña con la partida y los resultados ya en memoria juega otra partida contra el servidor nuevo y enseña
+  la subida de nivel con las pantallas de antes, sin errores. La pizarra y los alumnos de una clase se reconectan solos.
+- **Pantallas**: Inicio medido en 11 cuentas × 8 tamaños (de 360×640 a 1920×1080) y otra vez al cerrar en 3 × 8; partidas enteras
+  jugadas con clics (unir, ordenar, escribir, con imagen y con sonido), subida de nivel y de rango en 1366×657 y 390×844, sala
+  privada con dos navegadores, pizarra con 7 cuentas y 2 invitados, y con 25 alumnos.
+- **Recarga al final de la partida**: 14 casos y 166 comprobaciones en los siete modos, repetidas al cerrar con todo junto.
+- **Importaciones del cliente**: todas, con el enlazador de módulos del motor; y las 13 piezas que se reparten con `import()`,
+  contra la foto de la versión publicada.
+
+### 8.3 Qué no se ha probado
+
+- Solo Chromium sin pantalla. Ni Firefox, ni Safari, ni una tableta, un Chromebook o una pizarra táctil de verdad.
+- Un despliegue real en Render: todo se ha hecho en un ordenador, con el mismo programa y los mismos datos, pero sin su proxy.
+- Que el sonido se oiga (sin altavoz): solo que las preguntas con sonido salen y se contestan.
+- Un corte de más de 15 minutos entre apagar y arrancar (ahí las salas y partidas a medias caducan, como siempre).
+- Una batalla rápida o una sala privada en plena pregunta durante la actualización (lo cubren los tests, no el ensayo).
+- Navegadores antiguos sin «consultas de contenedor» (anteriores a 2022-2023): deberían ver Inicio apilado, como en el móvil.
+- En una pestaña de la versión publicada, el código de recuperación de la Zona de adultos y el aviso de descanso: comprobados
+  con el enlazador, no en el navegador.
+- Una pestaña de la versión publicada que escribe a mano `#/niveles` ve «Planeta no encontrado» en vez del aviso: lo decide el
+  programa que esa pestaña ya tiene y no se puede cambiar desde aquí. Ningún enlace suyo lleva allí; «Ir al inicio» funciona.
+- Se dejan como están (leves): Inicio entre 1100 y 1270 px de ancho es unos 45 px más alto que antes (el premio se ve sin
+  desplazar); con 3 planetas o más, sus nombres se acortan en un móvil de 360 px («Elegir planetas» se lee entero); un apodo
+  de 15 letras se sigue cortando en la pizarra de un portátil; si se recarga a media celebración, vuelve a empezar.
+
+### 8.4 El día de publicar
+
+1. **Copia de seguridad antes**: Zona de adultos › Copia de seguridad › descargar, y guárdala fuera del servidor
+   (`docs/DEPLOY.md` §9.1). Una copia hecha después no sirve para volver a la versión anterior.
+2. **Elige un rato sin clase en marcha** si puedes. Si la hay no se pierde: vuelve en pausa y sigue cuando lo diga el profe.
+3. **Sube la versión a GitHub** (GitHub Desktop: «Commit to main» y «Push origin»). **Render la despliega solo** en unos minutos;
+   el juego se corta alrededor de un minuto. No hay que tocar ninguna variable ni ejecutar nada.
+4. **Comprueba que ha arrancado**: en Render, pestaña «Logs», tienen que salir `migración aplicada: 500_level_track` (solo esta
+   vez) y `TriviGalaxia escuchando`.
+5. **Entra con tu cuenta y recarga con Ctrl+F5** (en un Mac, Cmd+Mayús+R). Tienes que ver «¡Novedad! El Camino de niveles», la
+   insignia de rango junto a tu nombre y, en Inicio, la tarjeta «Siguiente premio» junto a ¡JUGAR!.
+6. **Lo que verán los alumnos**:
+   - Quien tenga el juego abierto sigue donde estaba. Si está en una partida o en una clase, verá «Estamos actualizando el
+     juego» un momento y luego sigue solo.
+   - La primera vez que abra otra pantalla verá **«Hay una versión nueva del juego»** con el botón **«Recargar»**. Lo pulsa y
+     sigue, sin perder nada. Si algo se viera raro, **Ctrl+F5** (o cerrar la pestaña y volver a entrar).
+   - Al llegar a Inicio, una vez: **«¡Novedad! El Camino de niveles»**, con su rango, los niveles que ha subido (de uno a cuatro)
+     y sus regalos. Conviene avisar a la clase de que es un regalo por lo que ya habían jugado.
+   - Desde entonces: un premio en cada nivel, el Camino (desde la insignia de arriba, Inicio o el perfil) y las insignias de
+     rango junto a los nombres, también en la pizarra (se pueden quitar en «Qué se proyecta»).
+7. **Después de publicar**, para la versión siguiente: rehacer la foto de la versión publicada y subirla
+   (`node --experimental-vm-modules --no-warnings tests/enlaces-kit.js --publicada > tests/fixtures/vistas-publicada.json`,
+   `docs/CLIENT.md` §4.10 quater).
+8. **Si hubiera que volver atrás**: se puede (publicar otra vez la versión anterior); nadie pierde nada, pero allí los niveles se
+   ven como antes y los objetos del Camino no se pueden poner hasta volver a esta (`docs/DEPLOY.md` §9.2).

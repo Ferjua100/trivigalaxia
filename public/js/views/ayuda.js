@@ -164,7 +164,7 @@ export default async function ayuda(ctx) {
         h('div.ayuda-actions', enlace('Abrir Ajustes', '/ajustes', 'ajustes'))),
       pregunta('¿Cómo juego una partida con toda la clase?', p(`Tu profe te dará un código de sala de ${ROOM.codeLength} letras. En la portada pulsa `, b('«Tengo un código de sala»'), ', escríbelo ¡y a jugar! No hace falta tener cuenta.'),
         h('div.ayuda-actions', enlace('Tengo un código de sala', '/unirse', 'sala'))),
-      pregunta('¿Y si pone «Estamos actualizando el juego»?', p('Es que estamos poniendo una mejora. ', b('No cierres la página'), ': en un momento vuelve sola y sigues donde estabas, con tus puntos y lo que tuvieras a medias. En una clase, tu profe dirá cuándo se sigue. Después, al abrir otra pantalla, puede que la página se recargue sola un instante: es para ponerte el juego nuevo, y no pierdes nada.')),
+      pregunta('¿Y si pone «Estamos actualizando el juego»?', p('Es que estamos poniendo una mejora. ', b('No cierres la página'), ': en un momento vuelve sola y sigues donde estabas, con tus puntos y lo que tuvieras a medias. En una clase, tu profe dirá cuándo se sigue. Después, al abrir otra pantalla, puede que salga «Hay una versión nueva del juego»: pulsa ', b('«Recargar»'), ' y sigues con el juego nuevo, sin perder nada.')),
       pregunta('¿Cómo entro en la clase de mi profe?', p('Tu profe te dará un enlace o un ', b(`código de ${GROUPS.codeLength} letras y números`), '. Entra con tu jugador, abre ', b('«Mis clases»'), ' y escribe el código. Solo hace falta una vez.'),
         p(`¿Tu código tiene ${ROOM.codeLength}? Entonces es de una `, b('sala'), ' para jugar ahora mismo.'),
         h('div.ayuda-actions', conSesion ? enlace('Mis clases', '/mis-clases', 'clase') : null)),

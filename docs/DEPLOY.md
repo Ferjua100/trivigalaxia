@@ -544,14 +544,11 @@ datos (o en el disco/volumen), aparte del programa.
 - **Fly.io**: en la carpeta del juego, `fly deploy`.
 - **Docker**: en la carpeta del juego, `docker compose up -d --build`.
 
-**Las pestañas que estén abiertas** cuando actualizas no hay que tocarlas. Quien esté jugando una partida o en una clase sigue
-donde estaba; y la primera vez que abra otra pantalla, su página se recarga sola un instante («Hay una versión nueva del
-juego. Un momento…») y aparece en esa pantalla con el juego nuevo, sin perder nada. Si alguien viera algo raro después de una
+**Las pestañas que estén abiertas** cuando actualizas no hay que cerrarlas. Quien esté jugando una partida o en una clase sigue
+donde estaba; y la primera vez que abra otra pantalla verá **«Hay una versión nueva del juego»** con un botón **«Recargar»**: al
+pulsarlo aparece en esa pantalla con el juego nuevo, sin perder nada (si acababa de terminar una partida, salen sus resultados y
+sus premios). Avisa a la clase de que es normal y de que basta con pulsar el botón. Si alguien viera algo raro después de una
 actualización, que recargue la página (F5).
-
-**La actualización del Camino de niveles** (docs/NIVELES.md): la primera vez que entra cada alumno después de actualizar se le
-ajusta la cuenta una sola vez (sube algún nivel, porque los niveles cuestan menos, y recibe lo que la tabla nueva da de más por
-los niveles que ya tenía) y se le cuenta en una ventana, «¡Novedad! El Camino de niveles». No hay que hacer nada.
 
 Si algún día vuelves a una versión anterior a la de las contraseñas visibles, los alumnos entran igual. Lo único
 que cambia es que «Descargar los datos» de un alumno incluiría su contraseña **cifrada** (sin la clave no se lee).
@@ -563,10 +560,10 @@ Una copia de seguridad de la versión nueva no se puede restaurar en la anterior
 cambias algo en el Panel del profe, al actualizar de nuevo mira si «Preguntas con sonido» sigue como lo tenías, porque vuelve a
 estar encendido.
 
-**Camino de niveles.** Al actualizar a la versión que lo trae no hay que hacer nada: la primera vez que entra cada cuenta que ya
-jugaba, recibe **una sola vez** lo que la tabla nueva de premios da de más por los niveles que ya tiene, y el juego se lo cuenta
-(«¡Novedad! El Camino de niveles»). Queda apuntado en la base de datos, así que viaja con las copias de seguridad: restaurar una
-copia no lo paga dos veces.
+**Camino de niveles** (docs/NIVELES.md). Al actualizar a la versión que lo trae no hay que hacer nada: la primera vez que entra
+cada cuenta que ya jugaba se le ajusta **una sola vez** (sube algún nivel, porque los niveles cuestan menos, y recibe lo que la
+tabla nueva de premios da de más por los niveles que ya tenía), y el juego se lo cuenta («¡Novedad! El Camino de niveles»). Queda
+apuntado en la base de datos, así que viaja con las copias de seguridad: restaurar una copia no lo paga dos veces.
 
 Si vuelves a una versión anterior a la del Camino de niveles, se puede jugar y no se pierde nada, pero allí:
 
@@ -582,9 +579,6 @@ Si vuelves a una versión anterior a la del Camino de niveles, se puede jugar y 
 Durante la actualización el juego se corta alrededor de un minuto. Las partidas online en curso no se pierden: se guardan al
 apagarse y siguen al volver, sin recargar la página (una clase vuelve en pausa y sigue cuando lo dice el profe). Solo terminan, con lo
 jugado hasta ahí, si el corte dura más de 15 minutos. Con un apagón o un fallo del servidor sí se pierden.
-
-Quien tuviera el juego abierto en ese momento termina lo que estaba haciendo, pero después conviene **recargar la página** (F5):
-la pestaña sigue con el programa anterior y puede que alguna pantalla nueva no se abra. No se pierde nada.
 
 **Si vienes de la versión con el PIN de 4 cifras** (`ADULT_MASTER_PIN`): en el panel de la plataforma
 añade la variable `ADULT_PASSWORD` (en Render: servicio → **Environment** → **Add Environment Variable**

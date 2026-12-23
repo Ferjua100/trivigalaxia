@@ -207,7 +207,7 @@ export function newsChips(rewards = {}) {
 
 /**
  * La ventana de la novedad, para quien ya jugaba: qué es el Camino, su rango y lo que ha recibido. La da por vista en el
- * servidor en cuanto se abre (POST /api/me/level-news/seen), así no vuelve a salir. Devuelve una promesa con 'camino' si
+ * servidor al cerrarla (POST /api/me/level-news/seen), así no vuelve a salir. Devuelve una promesa con 'camino' si
  * el jugador pulsa «Ver mi Camino» (quien llama navega), o undefined.
  * news: { fromLevel, toLevel, rewards } (notices.levelNews de GET /api/me) · o: { toCamino = true (ofrece ir a verlo), packs }
  */
@@ -215,7 +215,9 @@ export async function showLevelNews(ctx, news, o = {}) {
   if (!news) return undefined;
   await useLevelsCss();
   const me = ctx.session.me ?? {};
-  const level = news.toLevel ?? me.level ?? 1;
+  // Si ha jugado antes de ver la novedad puede ir ya por un nivel más alto que el del ajuste: la insignia y el rango son los
+  // de ahora, y la frase lo dice («¡Del nivel 9 al 10, y ya vas por el 11!»).
+  const level = Math.max(news.toLevel ?? 1, me.level ?? 1);
   const rank = rankFor(level);
   const rw = news.rewards ?? {};
   // los avatares, delante: si no caben todos («y N más»), que se vea lo que más ilusión hace
@@ -232,7 +234,7 @@ export async function showLevelNews(ctx, news, o = {}) {
       h('span.niv-news__badge', { aria: { hidden: 'true' } }, RankMedal(level, { size: null, number: true, animated: true })),
       h('span.niv-news__who',
         h('small', 'Tu rango'), h('b', rank?.name ?? ''),
-        h('span', grew ? `¡Has subido del nivel ${news.fromLevel} al ${news.toLevel}!` : `Estás en el nivel ${level}`))),
+        h('span', !grew ? `Estás en el nivel ${level}` : level > news.toLevel ? `¡Del nivel ${news.fromLevel} al ${news.toLevel}, y ya vas por el ${level}!` : `¡Has subido del nivel ${news.fromLevel} al ${news.toLevel}!`))),
     gifts
       ? h('div.niv-news__gifts', { role: 'group', aria: { label: 'Tus regalos' } },
         h('p.niv-news__label', 'Por los niveles que ya tenías, te llevas:'),

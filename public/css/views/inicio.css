@@ -95,6 +95,32 @@
 .inicio-dest__info { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .1rem .25rem; font: 800 var(--fs-xs)/1.2 var(--font-body); color: var(--text-dim); white-space: nowrap; }
 .inicio-dest__stars { display: inline-flex; align-items: center; gap: .15rem; margin-left: .45rem; color: var(--star, var(--accent)); }
 .high-contrast .inicio-dest { background: var(--surface-solid); }
+
+/* ---- Con el Camino de niveles (docs/NIVELES.md): ¡JUGAR! y «Elegir planetas» | «Siguiente premio» y «Próximo destino» ----
+   .inicio-hero__cta.niv-home-host > .inicio-hero__play (¡JUGAR!, .inicio-pick) + .niv-home (.niv-next--hero, .inicio-dest)
+   ¡JUGAR! manda: se queda con el ancho que necesita y las dos tarjetas se reparten el resto. Si el héroe es ancho, van en
+   dos renglones (¡JUGAR! | premio · planetas | destino); si es estrecho (móvil, tableta apaisada), una cosa debajo de otra.
+   Se mide el héroe, no la ventana: en dos columnas el héroe es mucho más estrecho que la pantalla. */
+.inicio-hero .stage__body { container: inicio-hero / inline-size; }
+.niv-home-host { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: var(--sp-3); }
+.niv-home-host .inicio-hero__play { flex: none; width: 100%; max-width: var(--inicio-play-max, 28.5rem); }
+.niv-home { display: flex; align-items: stretch; gap: var(--sp-2); min-width: 0; }
+.niv-home > * { flex: 1 1 0; min-width: 0; }
+/* el destino, aquí, es una pastilla como la de «Elegir planetas»: el rótulo y el planeta (el nivel y las estrellas ya están
+   en la tarjeta «Campaña» de debajo) */
+.niv-home > .inicio-dest { max-width: none; margin-bottom: 0; justify-content: center; min-height: max(2.75rem, 44px); padding: .15rem .9rem .2rem; }
+.niv-home > .inicio-dest .inicio-dest__info { display: none; }
+.niv-home > .inicio-dest .inicio-dest__name { font-size: var(--fs-md); }
+@container inicio-hero (min-width: 36.25rem) {
+  .niv-home-host { display: grid; grid-template-columns: minmax(0, var(--inicio-play-max, 28.5rem)) minmax(12rem, 1fr); grid-template-areas: 'play premio' 'play destino'; align-items: end; gap: .45rem var(--sp-3); }
+  .niv-home-host.has-pick { grid-template-areas: 'play premio' 'pick destino'; }
+  .niv-home-host .inicio-hero__play, .niv-home { display: contents; }
+  .niv-home-host .btn { grid-area: play; }
+  .niv-home-host .inicio-pick { grid-area: pick; justify-self: start; }
+  .niv-home > * { justify-self: end; width: 100%; max-width: var(--inicio-home-max, 15.5rem); }
+  .niv-home > .niv-next { grid-area: premio; }
+  .niv-home > .inicio-dest { grid-area: destino; align-self: stretch; max-width: var(--inicio-home-max, 15.5rem); }
+}
 @media (max-width: 30rem) { .inicio-hero__title { padding-right: 5.2rem; } .inicio-hero__play { flex-basis: 100%; } .inicio-hero__cta .btn__sub { font-size: .38em; } }
 @media (min-width: 44rem) {
   .inicio-hero .stage__body { grid-template-areas: 'lumi title' 'lumi bubble' 'cta cta'; gap: var(--sp-2) var(--sp-4); align-content: center; min-height: 19rem; }
@@ -280,6 +306,7 @@
   .inicio-hero__bubble .bubble { max-width: 27rem; font-size: var(--fs-lg); }
   .inicio-hero__planet { width: 27rem; right: -5.5rem; top: -5rem; }
   .inicio-hero__play { flex-basis: 33rem; }
+  .inicio-hero { --inicio-play-max: 33rem; --inicio-home-max: 19rem; }
   .inicio-dest { max-width: 19rem; padding: .85rem 1.2rem .9rem; }
   .inicio-dest__name { font-size: var(--fs-xl); }
   .inicio-dest__info { font-size: var(--fs-sm); }
@@ -322,3 +349,4 @@
 .inicio-nd__prize { display: flex; flex-direction: column; gap: .15rem; padding: .6rem .9rem; border-radius: var(--r-lg); background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); }
 .inicio-nd__prize strong { font: 600 var(--fs-lg)/1.2 var(--font-display); color: var(--text); }
 .dyslexia .inicio-dest { max-width: 20rem; }
+.dyslexia .niv-home > .inicio-dest { max-width: var(--inicio-home-max, 15.5rem); }

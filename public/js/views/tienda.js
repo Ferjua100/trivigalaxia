@@ -29,7 +29,7 @@ import { onPacksChanged } from '/js/core/control.js';
 import { insigniaLogro } from '/js/views/logros/iconos.js';
 
 /** Ruta del Camino de niveles. Se pide así, y no por su nombre, porque una pestaña abierta con la versión anterior puede
- *  tener ya en memoria su piezas.js, que no la trae (shared/version.js). */
+ *  tener ya en memoria su piezas.js, que no la trae (docs/CLIENT.md §4.10 quater). */
 const RUTA_CAMINO = piezas.RUTA_CAMINO ?? null;
 
 const COSMETICOS = ['avatar', 'frame', 'theme', 'title'];

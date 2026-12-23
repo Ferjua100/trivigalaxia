@@ -378,31 +378,35 @@ button.niv-goal__art:focus-visible { outline: none; box-shadow: var(--focus-ring
 .niv-next__go > svg { width: 1rem; height: 1rem; }
 .high-contrast .niv-next { background: var(--surface-solid); }
 
-/* en el héroe de Inicio: a la derecha de ¡JUGAR!, encima de «Próximo destino» (en el móvil, debajo y a lo ancho) */
-.niv-home { flex: none; display: flex; flex-direction: column; gap: .4rem; min-width: 0; width: 15.5rem; max-width: 100%; margin-bottom: .35rem; }
-.niv-home > .inicio-dest { max-width: none; margin-bottom: 0; }
+/* en el héroe de Inicio, junto a ¡JUGAR! (dónde va lo decide css/views/inicio.css: «.niv-home-host»). Aquí, su aspecto. */
 .niv-next--hero { gap: .5rem; padding: .4rem .55rem .45rem .45rem; border: 0; background: rgba(3, 5, 25, .66); box-shadow: inset 0 0 0 1.5px var(--line-strong), var(--sh-1); }
 .niv-next--hero:hover { background: rgba(3, 5, 25, .82); }
 .niv-next--hero .niv-next__art { width: 2.7rem; height: 2.7rem; }
 .niv-next__kicker--short { display: none; }
-.niv-next--hero .niv-next__left { white-space: nowrap; }
-.niv-next--hero .niv-next__name { font-size: var(--fs-md); }
+/* el nombre del premio nunca se corta: si no cabe en un renglón («Título «Enciclopedia con patas»»), baja a dos */
+.niv-next--hero .niv-next__name { font-size: var(--fs-md); white-space: normal; overflow: visible; overflow-wrap: break-word; text-wrap: balance; }
+.niv-next--hero .niv-next__left { text-wrap: balance; }
 .niv-next--hero .niv-next__rank, .niv-next--hero .niv-next__go { display: none; }
 .high-contrast .niv-next--hero { background: var(--surface-solid); }
-@media (max-width: 43.99rem) {
-  .niv-home-host { flex-wrap: wrap; }
-  .niv-home { flex: 1 1 100%; width: auto; margin-bottom: 0; }
-}
-/* portátil escolar (1366×768): las dos tarjetas caben junto a ¡JUGAR! sin que el héroe crezca */
-@media (min-width: 44rem) {      /* junto a ¡JUGAR! va en corto: «Premio del nivel 10», sin barra (la de la cabecera ya lo dice) */
+/* a partir de tableta va en corto, como una ficha: «Premio del nivel 10», el nombre del premio a todo lo ancho y, debajo,
+   el dibujo con lo que falta. Sin barra (la de la cabecera ya lo dice). Así cabe en una columna estrecha (12rem) sin
+   cortar ni partir ningún nombre de la tabla: como mucho, el nombre baja a dos renglones. */
+@media (min-width: 44rem) {
+  .niv-next--hero { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'kicker kicker' 'name name' 'art left'; align-content: center; align-items: center; gap: .1rem .5rem; padding: .4rem .65rem .4rem .7rem; }
+  .niv-next--hero .niv-next__body { display: contents; }
+  .niv-next--hero .niv-next__kicker { display: block; grid-area: kicker; }
   .niv-next--hero .niv-next__kicker--long, .niv-next--hero .pbar { display: none; }
-  .niv-next--hero .niv-next__kicker--short { display: flex; }
-  /* las dos tarjetas juntas no pueden ser más altas que ¡JUGAR! (el héroe no crece): del destino quedan el rótulo y el
-     planeta; el nivel y las estrellas ya están en la tarjeta «Campaña» de debajo */
-  .niv-home > .inicio-dest { padding-block: .35rem .4rem; }
-  .niv-home > .inicio-dest .inicio-dest__info { display: none; }
+  .niv-next--hero .niv-next__name { grid-area: name; }
+  .niv-next--hero .niv-next__art { grid-area: art; width: 2.3rem; height: 2.3rem; margin-left: -.15rem; }
+  .niv-next--hero .niv-next__left { grid-area: left; }
 }
-@media (min-width: 68.75rem) and (min-height: 50.01rem) { .niv-home { width: 19rem; } }
+/* con sitio de sobra (héroe ancho: tableta, pantalla grande), el dibujo crece y acompaña al nombre y a lo que falta */
+@container inicio-hero (min-width: 44.75rem) {
+  .niv-next--hero { grid-template-areas: 'kicker kicker' 'art name' 'art left'; column-gap: .6rem; }
+  .niv-next--hero .niv-next__art { width: 2.7rem; height: 2.7rem; margin-left: -.1rem; }
+  .niv-next--hero .niv-next__name { align-self: end; }
+  .niv-next--hero .niv-next__left { align-self: start; }
+}
 
 /* ---------- una línea «Siguiente premio» (resultados, final de una batalla) ---------- */
 .niv-line {

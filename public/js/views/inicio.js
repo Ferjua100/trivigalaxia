@@ -235,6 +235,7 @@ export default async function inicio(ctx) {
     const cfg = quickConfig();
     jugar.setLabel('¡JUGAR!', cfg ? QUICK_SUB : 'Elige modo y planetas');
     pick.hidden = !cfg;
+    pick.closest('.inicio-hero__cta')?.classList.toggle('has-pick', !!cfg);   // con el enlace, la fila se reparte en dos renglones (inicio.css)
     if (!cfg) return;
     const known = new Map((S.packs?.packs ?? S.adventure?.planets ?? []).map((p) => [p.id ?? p.packId, p.name]));
     const names = cfg.packIds.map((id) => known.get(id)).filter(Boolean).map((name) => name.replace(/^Planeta /, '')); // cortos: caben en el móvil

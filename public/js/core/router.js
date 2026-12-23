@@ -266,7 +266,7 @@ export function createRouter() {
 
     // guardas de sesión (si no se sabe si hay sesión porque el servidor no contesta, se pinta «Sin conexión»)
     const authed = !!cfg.isAuthed();
-    const unknown = !authed && opts.auth !== 'any' && !!cfg.authUnknown?.();
+    const unknown = !authed && (opts.auth !== 'any' || opts.known) && !!cfg.authUnknown?.();
     if (opts.auth === 'user' && !authed && !unknown) {
       return router.navigate(cfg.guestHome, { replace: true, query: path !== '/' ? { volver: path } : undefined });
     }

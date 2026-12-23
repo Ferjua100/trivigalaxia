@@ -3,7 +3,9 @@
 // la partida está en engine.js, el final en results.js, la cola en matchmaking.js y las
 // invitaciones en invites.js; todos comparten este objeto `hub`.
 //
-// Todo el estado vive en memoria dentro del hub (uno por servidor): nada en variables de módulo.
+// Todo el estado vive en memoria dentro del hub (uno por servidor): nada en variables de módulo. Al apagarse
+// ordenadamente, restart.js guarda las salas en la base y las recupera al arrancar (docs/AULA.md §4): lo que se añada a
+// una sala o a un jugador tiene que poder ir en un JSON o tratarse allí.
 import { randomInt } from 'node:crypto';
 import { ONLINE_MODES, ROOM, leagueFor, levelFromXp } from '../../../shared/constants.js';
 import { AVATARS, DEFAULT_EQUIPPED } from '../../../shared/catalog.js';
@@ -18,9 +20,11 @@ import { createEngine } from './engine.js';
 import { createResults } from './results.js';
 import { createMatchmaking } from './matchmaking.js';
 import { createInvites } from './invites.js';
+import { createRestart } from './restart.js';
 
 const FREE_AVATARS = AVATARS.filter((avatar) => avatar.obtain.type === 'free').map((avatar) => avatar.id);
 const CODE_ATTEMPTS = 50;
+const BROADCAST_SOON_MS = 150;
 const DELETED_PLAYER_NAME = 'Jugador eliminado'; // el mismo texto que usa services/accountData en el historial
 
 const MESSAGES = Object.freeze({
@@ -28,6 +32,7 @@ const MESSAGES = Object.freeze({
   privateOnly: 'En tu cuenta solo se puede jugar en salas con código.',
   notInRoom: 'No estás en ninguna sala.',
   notHost: 'Solo el anfitrión puede hacer eso.',
+  restarting: 'El juego se está actualizando. Volvemos enseguida.',
 });
 
 /**
@@ -76,6 +81,9 @@ export function createHub(ctx) {
 
   hub.setTimings = (patch) => { hub.timings = mergeTimings(hub.timings, patch); return hub.timings; };
 
+  /** Lanza si el servidor se está apagando: las salas ya están guardadas y nada de lo que llegue ahora se quedaría en ellas. */
+  hub.assertOpen = () => { if (hub.closed) throw rtError('server_restarting', MESSAGES.restarting, 503); };
+
   // ───────── permisos ─────────
 
   /** Usuario fresco de una conexión con cuenta (los permisos pueden cambiar en cualquier momento). */
@@ -103,14 +111,22 @@ export function createHub(ctx) {
 
   // ───────── envío ─────────
 
-  /** Miembros de una sala con conexión abierta (jugadores y, en clase, el profesor). */
-  hub.connectedMembers = (room) => [...room.players.values(), ...(room.host ? [room.host] : [])].filter((member) => member.conn?.open);
+  /** Todos los de una sala: jugadores y, en clase, el profesor. */
+  hub.membersOf = (room) => [...room.players.values(), ...(room.host ? [room.host] : [])];
+
+  /** Miembros de una sala con conexión abierta. */
+  hub.connectedMembers = (room) => hub.membersOf(room).filter((member) => member.conn?.open);
 
   /** Envía la instantánea completa a todos los de la sala (cada uno con su `you`). */
   hub.broadcastRoom = (room) => {
     if (room.closed) return;
     const shared = roomView(room);
     for (const member of hub.connectedMembers(room)) member.conn.send(snapshotFor(ctx, room, member, shared));
+  };
+
+  /** Lo mismo dentro de un momento, para juntar en un solo envío los cambios de toda una clase que vuelve a la vez. */
+  hub.broadcastSoon = (room) => {
+    room.soonTimer ??= hub.later(BROADCAST_SOON_MS, () => { room.soonTimer = null; hub.broadcastRoom(room); }, room);
   };
 
   /** Envía un mensaje corto a todos los de la sala. */
@@ -132,16 +148,24 @@ export function createHub(ctx) {
     throw errors.internal('Ahora mismo no se pueden crear más salas. Inténtalo dentro de un momento.');
   }
 
-  /** Crea una sala vacía en fase de espera ('lobby'). */
-  hub.createRoom = ({ mode, config, hostKey = null }) => {
+  /** Una sala vacía en fase de espera ('lobby'), sin meterla en el hub. */
+  hub.blankRoom = ({ code, mode, config, hostKey = null }) => {
     const now = ctx.now();
-    const room = {
-      code: newCode(), mode, phase: 'lobby', config, packsInfo: [], hostKey, host: null,
+    return {
+      code, mode, phase: 'lobby', config, packsInfo: [], hostKey, host: null,
       players: new Map(), nextNumber: 1, banned: new Set(), bannedNames: new Set(), locked: false, timers: new Set(),
       createdAt: now, activityAt: now, phaseStartedAt: now, phaseEndsAt: null, phaseDurationMs: null,
-      paused: null, timer: null, onPhaseEnd: null, lingerTimer: null, preload: [],
-      match: null, results: null, reportId: null, teamCount: 0, departures: 0, usedQuestionIds: new Set(), closed: false,
+      paused: null, timer: null, lingerTimer: null, soonTimer: null, preload: [], preloadSounds: [],
+      match: null, results: null, reportId: null, teamCount: 0, departures: 0, usedQuestionIds: new Set(), closed: false, closedReason: null,
+      // Solo en las recuperadas tras un reinicio (restart.js): la espera a los que vuelven, hasta cuándo se les guarda el sitio y,
+      // mientras no vuelva nadie, cuándo se apagó el servidor.
+      restart: null, seatsUntil: 0, savedAt: null,
     };
+  };
+
+  /** Crea una sala vacía en fase de espera. */
+  hub.createRoom = ({ mode, config, hostKey = null }) => {
+    const room = hub.blankRoom({ code: newCode(), mode, config, hostKey });
     hub.rooms.set(room.code, room);
     return room;
   };
@@ -185,8 +209,9 @@ export function createHub(ctx) {
       role: 'player', id: `p${number}`, number, key, ...profile, name, guestName: user ? null : guestName,
       isGuest: !user,
       formats: false, sounds: false, knowsSounds: false, // lo que admite su última conexión (hub.bind)
-      conn: null, connected: false, disconnectedAt: null, graceTimer: null,
+      conn: null, connected: false, disconnectedAt: null, graceTimer: null, restart: null,
       ready: false, team: null, joinedAt: ctx.now(), left: false, leftAt: null, leftOrder: 0,
+      ownerKey: null, // invitados: de quién era este sitio (takeSeatBack)
       ...hub.engine.freshStats(),
     };
     room.players.set(player.id, player);
@@ -233,10 +258,19 @@ export function createHub(ctx) {
     conn.data.room = room.code;
     room.activityAt = ctx.now();
     // Una sala privada cuyo anfitrión se cayó sin nadie a quien pasar el mando: lo coge quien llegue.
-    if (room.mode === 'private' && member.role === 'player' && !hostPlayer(room)?.connected) room.hostKey = member.key;
+    if (room.mode === 'private' && member.role === 'player' && hostMissing(room)) room.hostKey = member.key;
+    room.savedAt = null;
+    if (member.restart === 'away') member.restart = 'back';
+    hub.restart.returned(room);
   };
 
   const hostPlayer = (room) => [...room.players.values()].find((player) => player.key === room.hostKey) ?? null;
+
+  /** ¿Falta quien manda en una sala privada? A quien está volviendo tras una actualización del juego se le guarda el mando. */
+  const hostMissing = (room) => {
+    const host = hostPlayer(room);
+    return !host || host.left || !(host.connected || host.restart === 'away');
+  };
 
   /** Pasa el mando de una sala privada a `target` o, sin él, al primer jugador conectado. */
   hub.transferHost = (room, target = null) => {
@@ -270,7 +304,7 @@ export function createHub(ctx) {
     const room = hub.createRoom({ mode, config, hostKey: conn.key });
     hub.refreshPacksInfo(room, user.id);
     if (mode === 'class') {
-      room.host = { role: 'host', id: 'host', key: conn.key, userId: user.id, name: user.username, formats: false, sounds: false, knowsSounds: false, conn: null, connected: false, disconnectedAt: null, graceTimer: null };
+      room.host = { role: 'host', id: 'host', key: conn.key, userId: user.id, name: user.username, formats: false, sounds: false, knowsSounds: false, conn: null, connected: false, disconnectedAt: null, graceTimer: null, restart: null };
       hub.seats.set(conn.key, { room, member: room.host });
       hub.bind(room, room.host, conn);
     } else {
@@ -292,10 +326,29 @@ export function createHub(ctx) {
   function reclaimGuestSeat(room, conn, name) {
     const ghost = [...room.players.values()].find((player) => player.isGuest && nameKey(player.name) === nameKey(name) && !player.conn?.open);
     if (!ghost) return null;
+    if (ghost.restart === 'away') ghost.ownerKey ??= ghost.key; // quizá su dueño aún está volviendo tras una actualización
     hub.seats.delete(ghost.key);
     ghost.key = conn.key;
     hub.seats.set(conn.key, { room, member: ghost });
     return ghost;
+  }
+
+  /**
+   * Tras una actualización todos los invitados están fuera a la vez, y otro ha podido sentarse antes con su nombre: si llega el
+   * dueño de verdad, el sitio es suyo (el otro sale de él al enlazarse esta conexión, hub.bind).
+   * @returns {boolean} si lo ha recuperado
+   */
+  function takeSeatBack(conn) {
+    if (!conn.isGuest || hub.seats.has(conn.key)) return false;
+    for (const room of hub.rooms.values()) {
+      const member = [...room.players.values()].find((player) => player.ownerKey === conn.key);
+      if (!member) continue;
+      hub.seats.delete(member.key);
+      Object.assign(member, { key: conn.key, ownerKey: null });
+      if (!member.left) hub.seats.set(conn.key, { room, member });
+      return !member.left;
+    }
+    return false;
   }
 
   /**
@@ -384,8 +437,9 @@ export function createHub(ctx) {
   function afterDeparture(room) {
     if (room.closed) return;
     if (!anyoneLeft(room)) return hub.closeRoom(room, 'empty');
-    if (room.mode === 'private' && !hostPlayer(room)?.connected) hub.transferHost(room);
+    if (room.mode === 'private' && hostMissing(room)) hub.transferHost(room);
     if (isPlaying(room) && room.mode !== 'class' && activePlayers(room).length < 2) return hub.results.finish(room, 'opponents_left');
+    hub.restart.returned(room); // quizá era el único al que se esperaba
     hub.engine.afterRosterChange(room);
     return hub.broadcastRoom(room);
   }
@@ -448,7 +502,7 @@ export function createHub(ctx) {
     member.connected = false;
     member.disconnectedAt = ctx.now();
     if (member.role === 'host') return hub.engine.hostDisconnected(room);
-    member.graceTimer = hub.later(hub.timings.reconnectGraceMs, () => hub.leave(room, member, 'timeout'), room);
+    member.graceTimer = hub.later(Math.max(hub.timings.reconnectGraceMs, room.seatsUntil - ctx.now()), () => hub.leave(room, member, 'timeout'), room);
     if (room.mode === 'private' && room.hostKey === member.key) hub.transferHost(room);
     // La pregunta abierta le espera un momento; si no vuelve, deja de contar para «han contestado todos».
     hub.later(hub.timings.disconnectHoldMs, () => hub.engine.afterRosterChange(room), room);
@@ -485,6 +539,12 @@ export function createHub(ctx) {
     }
   };
 
+  /** La ficha de una cuenta borrada: sin cuenta que premiar ni nombre que enseñar. */
+  hub.anonymize = (member) => {
+    member.userId = null;
+    member.name = DELETED_PLAYER_NAME;
+  };
+
   /**
    * La cuenta de un jugador va a borrarse (services/accountData): sale de la cola y de su sala como
    * si se hubiera ido, y su ficha en la partida en curso queda anónima para que el final de la
@@ -498,10 +558,7 @@ export function createHub(ctx) {
     if (seat) hub.leave(seat.room, seat.member, 'left');
     for (const room of [...hub.rooms.values()]) {
       const gone = [...room.players.values()].filter((player) => player.userId === userId);
-      for (const player of gone) {
-        player.userId = null;
-        player.name = DELETED_PLAYER_NAME;
-      }
+      gone.forEach(hub.anonymize);
       if (gone.length && !room.closed) hub.broadcastRoom(room);
     }
   };
@@ -509,14 +566,15 @@ export function createHub(ctx) {
   /** Cierra una sala: avisa a todos, suelta sus asientos y cancela sus temporizadores. */
   hub.closeRoom = (room, reason) => {
     if (room.closed) return;
-    // Una clase que se cierra a medias (pausa larguísima, reinicio del servidor) con algo ya jugado
+    // Una clase que se cierra a medias (pausa larguísima, o no se pudo recuperar tras un reinicio) con algo ya jugado
     // termina antes como si el profesor la hubiera acabado: así no se pierden el informe ni el
     // historial y las recompensas de los alumnos.
     if (room.mode === 'class' && room.host && isPlaying(room) && room.match?.history.some((entry) => !entry.skipped)) hub.engine.end(room, 'ended_by_host');
     hub.results.persistAbandoned(room);
     room.closed = true;
+    room.closedReason = reason;
     for (const handle of [...room.timers]) handle.cancel();
-    for (const member of [...room.players.values(), ...(room.host ? [room.host] : [])]) {
+    for (const member of hub.membersOf(room)) {
       if (member.conn) {
         member.conn.data.room = null;
         member.conn.send({ t: 'room_closed', code: room.code, reason });
@@ -573,18 +631,30 @@ export function createHub(ctx) {
    * `session` cuando hay algo que contar (sala en otra pestaña, cola o invitaciones pendientes).
    */
   hub.connected = (conn) => {
+    if (hub.closed) return;
+    hub.matchmaking.rejoin(conn);
+    hub.restart.tellLost(conn);
+    const takenBack = takeSeatBack(conn);
     const seat = hub.seats.get(conn.key);
-    if (seat && !seat.member.conn?.open) {
+    if (seat && (takenBack || !seat.member.conn?.open)) {
       if (!canShow(seat.room, conn)) { // su sitio le espera lo de siempre: si recarga a tiempo, lo recupera
         const { code, message, details } = errors.clientOutdated();
         conn.send(hub.sessionFor(conn));
         conn.send({ t: 'error', code, message, re: null, details });
         return;
       }
-      hub.bind(seat.room, seat.member, conn);
-      if (seat.member.role === 'host') hub.engine.hostReturned(seat.room);
+      const { room, member } = seat;
+      const wholeClass = room.mode === 'class' && member.restart === 'away';
+      hub.bind(room, member, conn);
+      if (member.role === 'host') hub.engine.hostReturned(room);
       conn.send(hub.sessionFor(conn));
-      hub.broadcastRoom(seat.room);
+      if (!wholeClass) {
+        hub.broadcastRoom(room);
+        return;
+      }
+      // Vuelven 40 a la vez: cada uno ve la suya ya, y los demás se enteran juntos (si no, 40 × 40 instantáneas en un segundo).
+      hub.sendSnapshot(room, member);
+      hub.broadcastSoon(room);
       return;
     }
     // Sin nada pendiente no se envía nada por iniciativa propia (el WebSocket también lo usan otras
@@ -624,20 +694,38 @@ export function createHub(ctx) {
     return { rooms: hub.rooms.size, byMode, players, seats: hub.seats.size, queue: hub.matchmaking.size(), invites: hub.invites.size(), timers: hub.timers.size };
   };
 
-  /** Cierra todas las salas y cancela todos los temporizadores (cierre del servidor). */
+  /**
+   * Cierre del servidor: guarda las salas para el próximo arranque y avisa a todos los conectados de que es una
+   * actualización. Nadie sale de su sala. Las que no se hayan podido guardar se cierran y cobran ya.
+   */
   hub.close = () => {
-    for (const room of [...hub.rooms.values()]) hub.closeRoom(room, 'server_closing');
-    hub.matchmaking.clear();
-    hub.invites.clear();
+    if (hub.closed) return;
+    const kept = hub.restart.save();
+    for (const room of [...hub.rooms.values()]) if (!kept.has(room)) hub.closeRoom(room, 'server_closing');
+    for (const conn of ctx.gateway.connections()) {
+      const seat = hub.seats.get(conn.key);
+      const code = seat?.member.conn === conn ? seat.room.code : null;
+      conn.send({ t: 'server_restarting', now: ctx.now(), code, queue: hub.matchmaking.holds(conn) });
+    }
     hub.closed = true;
     clearInterval(sweepTimer);
     for (const handle of [...hub.timers]) handle.cancel();
+    hub.matchmaking.clear();
+    hub.invites.clear();
+    hub.rooms.clear();
+    hub.seats.clear();
   };
+
+  /** Antes de escuchar: recupera las salas que guardó el apagado anterior. */
+  hub.recover = () => hub.restart.recover();
+  /** El servidor ya escucha: empieza a contar el tiempo para volver a ellas. */
+  hub.serving = () => hub.restart.serving();
 
   hub.engine = createEngine(hub);
   hub.results = createResults(hub);
   hub.matchmaking = createMatchmaking(hub);
   hub.invites = createInvites(hub);
+  hub.restart = createRestart(hub);
 
   const sweepTimer = setInterval(() => {
     try { hub.sweep(); } catch (err) { ctx.log.error('online: fallo en el barrido de salas:', err); }

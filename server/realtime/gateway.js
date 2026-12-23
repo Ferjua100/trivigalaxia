@@ -90,6 +90,7 @@ export function createGateway(ctx) {
   let wss = null;
   let heartbeatTimer = null;
   let nextId = 1;
+  let closing = false;
 
   // ───────── registro de manejadores ─────────
 
@@ -300,6 +301,7 @@ export function createGateway(ctx) {
       return reject(socket, 400, 'Bad Request');
     }
     if (url.pathname !== WS_PATH) return reject(socket, 404, 'Not Found');
+    if (closing) return reject(socket, 503, 'Service Unavailable');
     if (!isOriginAllowed(req.headers.origin, requestHost(req, config), config)) return reject(socket, 403, 'Forbidden');
     const ip = clientIp(req);
     if ((perIp.get(ip) ?? 0) >= MAX_CONNECTIONS_PER_IP) return reject(socket, 429, 'Too Many Requests');
@@ -362,8 +364,12 @@ export function createGateway(ctx) {
     return wss;
   }
 
+  /** El servidor se apaga: no entra nadie más; los que están siguen conectados hasta close(). */
+  const stopAccepting = () => { closing = true; };
+
   /** Cierra todas las conexiones y para el latido (lo llama el cierre ordenado del servidor). */
   async function close() {
+    stopAccepting();
     clearInterval(heartbeatTimer);
     if (!wss) return;
     for (const conn of connections.values()) conn.close(CLOSE_CODES.GOING_AWAY, 'server_closing');
@@ -380,7 +386,7 @@ export function createGateway(ctx) {
 
   return {
     on, onConnect, onDisconnect, send, broadcast, sendToUser, connectionsOfUser, connectionsOfKey, isUserOnline, onlineUserIds,
-    attach, close,
+    attach, stopAccepting, close,
     /** Conexión por id (o null). */
     getConnection: (id) => connections.get(id) ?? null,
     /** Todas las conexiones abiertas. */

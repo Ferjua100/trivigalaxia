@@ -3,7 +3,7 @@
 // respuestas por opción, explicación y clasificación parcial (por defecto solo los 5 primeros).
 //
 //   GameScreen(env) → { el, update(snap, prev), onAnswered(msg), onShow(), primary(), pauseToggle(), skip(), end(),
-//                       speak(), prefsChanged(), destroy() }
+//                       speak(), prefsChanged(), hold() (el juego se está actualizando), destroy() }
 //
 // Con sonido (docs/SONIDO.md §3): suena aquí, solo al salir la pregunta y otra vez con el botón o la tecla O; el reloj espera a que acabe.
 //
@@ -14,7 +14,7 @@ import { h, mount, animate, fx, reducedMotion, fmtNumber, plural } from '/js/cor
 import { QuestionCard, AnswerGrid, TrueFalse, TimerRing, ProgressBar, Button, confirmDialog, toast, setMedia, preloadPictures, FormatBoard, NewVersion, isNewFormat, knowsQuestion } from '/js/ui/index.js';
 import { createMascot, planetEl, lumiEl, icon } from '/js/art/index.js';
 import { listen } from '/js/core/listen.js';
-import { RankList, PhaseBar, seatAvatar } from '/js/views/sala/comun.js';
+import { RankList, PhaseBar, UPDATING, backText, seatAvatar } from '/js/views/sala/comun.js';
 import { LETTERS } from './comun.js';
 
 const RANK_LIMIT = { top5: 5, all: 10, hidden: 0 };
@@ -103,7 +103,7 @@ export function GameScreen(env) {
     cd = { el: cdEl, num, last: null, timer: 0 };
     const tick = () => {
       const r = rc.room;
-      if (!cd || !r || r.phase !== 'countdown' || r.paused) return;
+      if (!cd || !r || r.phase !== 'countdown' || r.paused || rc.updating) return;
       const unit = Math.max(1, (r.phaseDurationMs ?? 3000) / 3);
       const n = Math.ceil(rc.remaining(r.phaseEndsAt) / unit);
       if (n === cd.last) return;
@@ -132,26 +132,58 @@ export function GameScreen(env) {
   /* ================================================================ */
   let pauseEl = null;
   let cut = null;                  // pregunta cuyo sonido cortó la pausa (o que llegó ya en pausa)
+  /** Por qué está todo parado: { title, text, back?, hint?, wait (aún no se puede seguir) }, o null si no lo está. */
+  function pauseInfo(room) {
+    if (rc.updating) return { title: UPDATING.title, text: Date.now() - rc.updating.since >= UPDATING.slowMs ? 'Está tardando un poco más de lo normal. La clase está guardada y volverá sola.' : UPDATING.text, wait: true };
+    if (!room.paused) return null;
+    if (room.pausedReason === 'server_restarted') {
+      const r = room.restart?.expected ? room.restart : null;
+      return {
+        title: '¡Ya estamos otra vez!', text: 'El juego se ha actualizado y la clase sigue donde estaba.',
+        back: r ? `${backText(r, r.expected === 1 ? 'alumno' : 'alumnos')}` : null,
+        hint: !r ? null : r.back >= r.expected ? '¡Ya están todos! Seguid cuando queráis.' : 'Podéis esperar a quien falta o seguir ya: podrá entrar después.',
+      };
+    }
+    return { title: 'Pausa', text: room.pausedReason === 'host_disconnected' ? 'Se ha cortado la conexión con la pizarra. Seguimos en cuanto vuelva.' : 'Nadie puede contestar mientras tanto. El reloj está parado.' };
+  }
+  /** El juego se está actualizando: relojes parados hasta que vuelva la clase. */
+  function hold() {
+    const { room } = rc;
+    if (destroyed || !room) return;
+    ring.stop(); phaseBar.stop();
+    paintPause(room);
+    paintControls(room);
+    later(() => { if (rc.updating) paintPause(room); }, UPDATING.slowMs - (Date.now() - rc.updating.since) + 50);
+  }
   function paintPause(room) {
-    if (room.paused && !pauseEl) {
-      pauseEl = h('div.clase-pause', { role: 'status' },
-        h('div.clase-pause__card',
-          lumiEl({ size: 150, mood: 'sleep', animated: true }),
-          h('h2.clase-pause__title', 'Pausa'),
-          h('p.clase-pause__text', room.pausedReason === 'host_disconnected' ? 'Se ha cortado la conexión con la pizarra. Seguimos en cuanto vuelva.' : 'Nadie puede contestar mientras tanto. El reloj está parado.'),
-          Button({ label: h('span', 'Seguir ', key('P')), icon: 'jugar', size: 'lg', shine: true, dataset: { act: 'seguir' }, onClick: () => pauseToggle() })));
-      el.append(pauseEl);
-      fx.fadeIn(pauseEl);
-      if (listen.playing || card.sound.state === 'loading') { cut = room.round?.index ?? null; }
+    const info = pauseInfo(room);
+    if (info && !pauseEl) {
+      const title = h('h2.clase-pause__title'), text = h('p.clase-pause__text');
+      const back = h('p.clase-pause__back'), hint = h('p.clase-pause__hint');
+      const go = Button({ label: h('span', 'Seguir ', key('P')), icon: 'jugar', size: 'lg', shine: true, dataset: { act: 'seguir' }, onClick: () => pauseToggle() });
+      go.hidden = true;
+      const box = h('div.clase-pause', { role: 'status' }, h('div.clase-pause__card', lumiEl({ size: 150, mood: 'sleep', animated: true }), title, text, back, hint, go));
+      pauseEl = { el: box, title, text, back, hint, go };
+      el.append(box);
+      fx.fadeIn(box);
+      if (listen.playing || card.sound.state === 'loading') cut = room.round?.index ?? null;
       hushAll();
-      pauseEl.querySelector('.btn')?.focus?.();
-    } else if (!room.paused && pauseEl) {
-      const p = pauseEl; pauseEl = null;
-      const q = room.round?.question;
-      const again = cut === room.round?.index || (room.round?.leadMs > 0 && rc.remaining(room.round.startedAt) > 0);
-      if (q && again && room.phase === 'question') present(q, room.round.index);      // se cortó a medias: otra vez
+    } else if (!info && pauseEl) {
+      const p = pauseEl.el; pauseEl = null;
+      const r = room.round;
+      if (r?.question && room.phase === 'question' && (cut === r.index || (r.leadMs > 0 && rc.remaining(r.startedAt) > 0))) present(r.question, r.index);   // se cortó a medias: otra vez
       cut = null;
       animate(p, [{ opacity: 1 }, { opacity: 0 }], { duration: 200 }).finished.then(() => p.remove());
+    }
+    if (info) {
+      for (const part of ['title', 'text', 'back', 'hint']) {
+        const text = info[part] ?? '';
+        if (pauseEl[part].textContent !== text) { if (part === 'back' && pauseEl.back.textContent) fx.bump(pauseEl.back); pauseEl[part].textContent = text; }
+        pauseEl[part].hidden = !text;
+      }
+      const appears = pauseEl.go.hidden && !info.wait;
+      pauseEl.go.hidden = !!info.wait;
+      if (appears) pauseEl.go.focus?.();
     }
     pauseBtn.setLabel(h('span', room.paused ? 'Seguir ' : 'Pausar ', key('P')));
     pauseBtn.setIcon(room.paused ? 'jugar' : 'pausa');
@@ -199,7 +231,7 @@ export function GameScreen(env) {
       setAnswers(q, anim);
       ring.hidden = false;
       lumi.setMood('think');
-      if (!silent) { if (room.paused) cut = r.index; else present(q, r.index); }
+      if (!silent) { if (room.paused || rc.updating) cut = r.index; else present(q, r.index); }
     }
     if (room.phase !== 'question') return;
     oldPlaces = new Map(room.players.map((p) => [p.id, p.place]));
@@ -373,14 +405,15 @@ export function GameScreen(env) {
     const inQ = phase === 'question';
     pauseBtn.hidden = phase === 'countdown';
     skipBtn.hidden = !inQ;
-    pauseBtn.setDisabled(busy); skipBtn.setDisabled(busy || room.paused); endBtn.setDisabled(busy);
+    const off = busy || !!rc.updating;
+    pauseBtn.setDisabled(off); skipBtn.setDisabled(off || room.paused); endBtn.setDisabled(off);
     let label = null;
     if (inQ) label = 'Cerrar la pregunta';
     else if (phase === 'reveal') label = r?.isLast ? 'Ver el podio' : prefs.rank === 'hidden' && !room.teams?.length ? 'Siguiente' : 'Ver clasificación';
     else if (phase === 'scoreboard') label = 'Siguiente pregunta';
     nextBtn.hidden = !label; nextKey.hidden = !label;
     if (label) nextBtn.setLabel(label);
-    nextBtn.setDisabled(busy || room.paused || phase === 'countdown');
+    nextBtn.setDisabled(off || room.paused || phase === 'countdown');
     // barra de tiempo hasta la fase siguiente (ritmo automático) o aviso de que espera al profesor
     if ((phase === 'reveal' || phase === 'scoreboard') && !room.paused) {
       phaseBar.hidden = false;
@@ -397,23 +430,23 @@ export function GameScreen(env) {
   }
   function next() {
     const room = rc.room;
-    if (!room || room.paused || room.phase === 'countdown') return;
+    if (!room || rc.updating || room.paused || room.phase === 'countdown') return;
     act(() => rc.hostNext());
   }
   function pauseToggle() {
     const room = rc.room;
-    if (!room || room.phase === 'countdown' || room.phase === 'finished') return;
+    if (!room || rc.updating || (room.phase === 'countdown' && !room.paused) || room.phase === 'finished') return;
     act(() => (room.paused ? rc.hostResume() : rc.hostPause()));
   }
   async function skip() {
     const room = rc.room;
-    if (!room || room.phase !== 'question' || busy) return;
+    if (!room || rc.updating || room.phase !== 'question' || busy) return;
     if (!await confirmDialog({ title: '¿Saltar esta pregunta?', message: 'No contará para nadie y pasaréis a la siguiente.', confirmLabel: 'Saltar', cancelLabel: 'No' })) return;
     act(() => rc.hostSkip(), 'Pregunta saltada.');
   }
   async function end() {
     const room = rc.room;
-    if (!room || busy || room.phase === 'finished') return;
+    if (!room || rc.updating || busy || room.phase === 'finished') return;
     if (!await confirmDialog({ title: '¿Terminar la partida ya?', message: 'Contarán las preguntas jugadas hasta ahora y se guardará el informe. Después podrás jugar otra ronda.', confirmLabel: 'Terminar', cancelLabel: 'Seguir jugando', danger: true })) return;
     act(() => rc.hostEnd());
   }
@@ -427,8 +460,8 @@ export function GameScreen(env) {
     const phase = room.phase;
     preloadPictures(room.preload);
     listen.preload(room.preloadSounds);
-    paintPause(room);
     if (phase === 'countdown') { paintCountdown(room); paintControls(room); } else hideCountdown(lastPhase === 'countdown' && phase === 'question');
+    paintPause(room);         // después de la cuenta atrás: la tapa
     if (phase === 'question') paintQuestion(s);
     else if (phase === 'reveal') paintReveal(s);
     else if (phase === 'scoreboard') paintBoard(s);
@@ -439,7 +472,7 @@ export function GameScreen(env) {
   fx.stagger([head, card, side, controls], { step: 60 });
 
   return {
-    el, update,
+    el, update, hold,
     onShow() { shown(); },
     onAnswered(msg) {
       const room = rc.room;

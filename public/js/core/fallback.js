@@ -73,7 +73,7 @@ export async function errorView(error, ctx) {
     art: m.el,
     kicker: offline ? 'Sin conexión' : 'Algo ha fallado',
     title: offline ? 'No llegamos a la nave nodriza' : 'Esta pantalla se ha mareado',
-    text: offline ? 'Comprueba la conexión a Internet. En cuanto vuelva, lo intentamos otra vez solos.' : 'No es culpa tuya. Prueba otra vez y, si sigue igual, avisa a una persona adulta.',
+    text: offline ? 'Puede que se haya ido Internet o que estemos actualizando el juego. En cuanto vuelva, seguimos solos.' : 'No es culpa tuya. Prueba otra vez y, si sigue igual, avisa a una persona adulta.',
     extra: !offline && error?.message ? Panel({ variant: 'sunk', pad: 'sm', class: 'fallback__detail' }, h('code', String(error.code ? `${error.code}: ` : '') + String(error.message).slice(0, 240))) : null,
     actions: [
       Button({ label: 'Reintentar', icon: 'recargar', attrs: { 'data-autofocus': '' }, onClick: retry }),
@@ -82,7 +82,7 @@ export async function errorView(error, ctx) {
   });
   if (offline) {
     // reintento automático: al volver la red (evento del navegador, del cliente de la API o del WebSocket), al
-    // volver a la pestaña y con un sondeo cada vez más espaciado (3 s → 15 s) al servidor
+    // volver a la pestaña y con un sondeo al servidor cada 3-5 s (puede haber una clase esperando)
     let busy = false, gap = 3000, timer = 0;
     const probe = async () => {
       if (busy || ctx.signal.aborted) return;
@@ -91,7 +91,7 @@ export async function errorView(error, ctx) {
         const res = await fetch('/healthz', { cache: 'no-store', signal: ctx.signal });
         if (res.ok) { retry(); return; }
       } catch { /* sigue sin conexión */ } finally { busy = false; }
-      if (!ctx.signal.aborted) { gap = Math.min(15000, Math.round(gap * 1.6)); clearTimeout(timer); timer = setTimeout(probe, gap); }
+      if (!ctx.signal.aborted) { gap = 5000; clearTimeout(timer); timer = setTimeout(probe, gap); }
     };
     timer = setTimeout(probe, gap);
     ctx.onCleanup(() => clearTimeout(timer));

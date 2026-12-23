@@ -83,6 +83,14 @@ function roundView(room) {
   return view;
 }
 
+/** El juego se ha actualizado y se espera a los que estaban (restart.js): cuántos eran y cuántos han vuelto. null si no se espera a nadie. */
+function restartView(room) {
+  if (!room.restart) return null;
+  const { at, until, resumesAt } = room.restart;
+  const expected = [...room.players.values()].filter((player) => player.restart && !player.left);
+  return { at, until, resumesAt, expected: expected.length, back: expected.filter((player) => player.restart === 'back').length };
+}
+
 /** Parte de la instantánea que es igual para todos los de la sala. */
 export function roomView(room) {
   const ranking = rankPlayers(room);
@@ -95,6 +103,7 @@ export function roomView(room) {
     pausedReason: room.paused?.reason ?? null,
     pausedAt: room.paused?.at ?? null,
     pauseRemainingMs: room.paused?.remainingMs ?? null,
+    restart: restartView(room),
     locked: Boolean(room.locked),
     hostId: room.mode === 'class' ? (room.host ? 'host' : null) : room.mode === 'private' ? [...room.players.values()].find((p) => p.key === room.hostKey)?.id ?? null : null,
     host: room.host ? { name: room.host.name, connected: room.host.connected } : null,

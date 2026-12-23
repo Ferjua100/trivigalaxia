@@ -76,6 +76,7 @@ export default function createSoundsService(ctx) {
       "SELECT questions FROM homework WHERE instr(questions, 'audio:') > 0",
       "SELECT report FROM class_reports WHERE instr(report, 'audio:') > 0",
       "SELECT state FROM solo_games WHERE instr(state, 'audio:') > 0",
+      "SELECT state FROM saved_rooms WHERE instr(state, 'audio:') > 0", // al arrancar se limpia antes de recuperar las salas (AULA §4)
     ].map((query) => db.prepare(query).pluck()),
   };
 

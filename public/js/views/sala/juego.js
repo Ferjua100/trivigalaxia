@@ -1,6 +1,6 @@
 // TriviGalaxia — SALA online · la PARTIDA desde el lado del jugador (fases countdown, question, reveal, scoreboard).
 //
-//   GameScreen(env) → { el, update(snap, prev), onEmote(msg), onAnswered(msg), onShow(), destroy() }
+//   GameScreen(env) → { el, update(snap, prev), hold() (el juego se está actualizando), onEmote(msg), onAnswered(msg), onShow(), destroy() }
 //   env: { ctx, rc, code, guest, memo (memoria de la partida, mutable), saveMemo(), exit() }
 //
 // El servidor manda: cada instantánea se pinta entera (se puede recargar la página en cualquier fase). Lo único que
@@ -9,12 +9,12 @@
 import { h, mount, animate, fx, reducedMotion, fmtNumber, wait } from '/js/core/dom.js';
 import {
   GameLayout, GameHud, QuestionProgress, ScoreCounter, PowerupBar, PowerupButton, showVerdict, QuestionCard, AnswerGrid, TrueFalse, preloadPictures,
-  TimerRing, ComboMeter, IconButton, toast, FormatBoard, NewVersion, isNewFormat, knowsQuestion, withTexts,
+  TimerRing, ComboMeter, Button, IconButton, toast, FormatBoard, NewVersion, isNewFormat, knowsQuestion, withTexts,
 } from '/js/ui/index.js';
 import { createMascot, planetEl, lumiEl, icon } from '/js/art/index.js';
 import { explainTitle, sharePart } from '/js/views/partida/textos.js';
 import { listen } from '/js/core/listen.js';
-import { RankList, PhaseBar, EmoteTray, floatEmote, seatAvatar } from './comun.js';
+import { RankList, PhaseBar, EmoteTray, UPDATING, backText, floatEmote, seatAvatar } from './comun.js';
 
 const MANY = 8;          // con más jugadores (modo clase) la lista enseña los 5 primeros y a ti
 
@@ -30,6 +30,8 @@ export function GameScreen(env) {
   let kind = null;            // 'multiple' | 'truefalse' | 'format' (unir, ordenar y escribir)
   let sent = null;            // lo enviado en una pregunta de unir, ordenar o escribir
   let timeUpLocal = false;
+  let byClock = false;        // `sent` se envió solo, al acabarse el tiempo
+  let lost = false;           // se contestó justo cuando el juego se paraba para actualizarse: se manda otra vez al seguir
   let restoring = false;
   let sending = false;
   let lateIndex = -1;         // pregunta en la que entré tarde (modo clase): se mira, no se contesta
@@ -145,7 +147,7 @@ export function GameScreen(env) {
       if (!reducedMotion()) fx.stagger([...el.querySelectorAll('.sala-cd__player')], { step: 90 });
       const tick = () => {
         const r = rc.room;
-        if (!cd || !r || r.phase !== 'countdown' || r.paused) return;
+        if (!cd || !r || r.phase !== 'countdown' || r.paused || rc.updating) return;
         const steps = r.mode === 'quick' ? 5 : 3;
         const unit = Math.max(1, (r.phaseDurationMs ?? 3000) / steps);
         const n = Math.ceil(rc.remaining(r.phaseEndsAt) / unit);
@@ -172,24 +174,73 @@ export function GameScreen(env) {
   }
 
   /* ================================================================ */
-  /* pausa (modo clase)                                                */
+  /* pausa (la del profe, y la de una actualización en cualquier modo)  */
   /* ================================================================ */
   let pauseEl = null;
+  let pauseTimer = 0;
+  let cut = null;             // pregunta cuyo sonido cortó la pausa (o que llegó ya en pausa): al seguir suena otra vez
+  /** Por qué está todo parado: { title, text, resumesAt?, exit? }, o null si no lo está. */
+  function pauseInfo(room) {
+    if (rc.updating) {
+      const slow = Date.now() - rc.updating.since >= UPDATING.slowMs;
+      return { title: UPDATING.title, text: slow ? UPDATING.slow : UPDATING.text, exit: slow };
+    }
+    if (!room.paused) return null;
+    if (room.pausedReason !== 'server_restarted') return { title: 'Pausa', text: room.pausedReason === 'host_disconnected' ? 'Tu profe vuelve enseguida. ¡No te vayas!' : 'Tu profe ha parado un momento. Mira la pizarra.' };
+    const title = '¡Ya estamos otra vez!';
+    if (room.mode === 'class') return { title, text: room.host?.connected === false ? 'El juego se ha actualizado. Esperamos a que vuelva tu profe.' : 'El juego se ha actualizado. Tu profe seguirá enseguida: mira la pizarra.' };
+    return { title, text: `El juego se ha actualizado. ${room.restart ? `${backText(room.restart)} jugadores.` : ''}`, resumesAt: room.restart?.resumesAt };
+  }
   function paintPause(room) {
-    if (room.paused && !pauseEl) {
-      pauseEl = h('div.sala-pause', { role: 'status' },
-        lumiEl({ size: 150, mood: 'sleep', animated: true }),
-        h('h2.sala-pause__title', 'Pausa'),
-        h('p.sala-pause__text', room.pausedReason === 'host_disconnected' ? 'Tu profe vuelve enseguida. ¡No te vayas!' : 'Tu profe ha parado un momento. Mira la pizarra.'));
-      layout.append(pauseEl);
-      fx.fadeIn(pauseEl);
+    const info = pauseInfo(room);
+    if (!info) {
+      if (!pauseEl) return;
+      const p = pauseEl.el; pauseEl = null;
+      clearInterval(pauseTimer);
+      const r = room.round;
+      if (!inClass && r?.question && room.phase === 'question' && (cut === r.index || (r.leadMs > 0 && rc.remaining(r.startedAt) > 0))) present(r.question, r.index);
+      cut = null;
+      animate(p, [{ opacity: 1 }, { opacity: 0 }], { duration: 200 }).finished.then(() => p.remove());
+      if (room.phase === 'question' && !rc.you?.answered && !timeUpLocal && chosenNow() == null) { grid.unlock(); tf.unlock(); fmt.unlock(); }
+      return;
+    }
+    if (!pauseEl) {
+      const title = h('h2.sala-pause__title'), text = h('p.sala-pause__text');
+      const count = h('p.sala-pause__count', { aria: { hidden: 'true' } });
+      const exit = Button({ label: 'Salir', icon: 'salir', variant: 'secondary', size: 'md', dataset: { act: 'salir-pausa' }, onClick: () => env.exit() });
+      const el = h('div.sala-pause', { role: 'status' }, lumiEl({ size: 150, mood: 'sleep', animated: true }), title, text, count, exit);
+      pauseEl = { el, title, text, count, exit, resumesAt: null };
+      pauseTimer = setInterval(tickPause, 250);
+      layout.append(el);
+      fx.fadeIn(el);
+      if (listen.playing || card.sound.state === 'loading') cut = room.round?.index ?? null;
       hushAll();
       lockAnswers();
-    } else if (!room.paused && pauseEl) {
-      const p = pauseEl; pauseEl = null;
-      animate(p, [{ opacity: 1 }, { opacity: 0 }], { duration: 200 }).finished.then(() => p.remove());
-      if (room.phase === 'question' && !rc.you?.answered && !timeUpLocal) { grid.unlock(); tf.unlock(); fmt.unlock(); }
     }
+    if (pauseEl.title.textContent !== info.title) pauseEl.title.textContent = info.title;
+    if (pauseEl.text.textContent !== info.text) pauseEl.text.textContent = info.text;
+    pauseEl.exit.hidden = !info.exit;
+    pauseEl.resumesAt = info.resumesAt ?? null;
+    tickPause();
+  }
+  function tickPause() {
+    if (!pauseEl) return;
+    const { count, resumesAt } = pauseEl;
+    count.hidden = resumesAt == null;
+    if (resumesAt == null) return;
+    const left = Math.ceil(rc.remaining(resumesAt) / 1000);
+    const text = left > 0 ? `Seguimos en ${left} s, o en cuanto estéis todos.` : '¡Seguimos enseguida!';
+    if (count.textContent !== text) count.textContent = text;
+  }
+  /** El juego se está actualizando: relojes parados y respuestas quietas (con lo hecho a medias) hasta que vuelva la sala. */
+  function hold() {
+    const { room } = rc.snapshot ?? {};
+    if (destroyed || !room) return;
+    ring.stop(); phaseBar.stop();
+    clockKey = ''; phaseKey = '';
+    paintPause(room);
+    paintPowerups(rc.snapshot);
+    later(() => { if (rc.updating) paintPause(room); }, UPDATING.slowMs - (Date.now() - rc.updating.since) + 50);
   }
 
   /* ================================================================ */
@@ -199,7 +250,7 @@ export function GameScreen(env) {
     kind = isNewFormat(q.t) ? 'format' : q.t === 'truefalse' ? 'truefalse' : 'multiple';
     grid.hidden = kind !== 'multiple'; tf.hidden = kind !== 'truefalse';
     fmt.hidden = fmt.actions.hidden = kind !== 'format'; fmt.actions.classList.remove('is-done');
-    sent = null;
+    sent = null; lost = false; byClock = false;
     if (kind === 'format') fmt.setQuestion(q, { animate: anim, value });
     else if (kind === 'multiple') grid.setOptions(q.options ?? [], { animate: anim, images: q.optionImages });
     else { tf.reset(); if (anim) fx.popIn(tf); }
@@ -231,7 +282,7 @@ export function GameScreen(env) {
       const { draft } = memo;
       setAnswers(q, anim, draft?.index === r.index && draft.id === q.id && !you.answered ? draft.value : null);
       phaseBar.hidden = true; phaseBar.stop();
-      if (!silent) { lumi.setMood('idle'); present(q, r.index); }
+      if (!silent) { lumi.setMood('idle'); if (!inClass && (room.paused || rc.updating)) cut = r.index; else present(q, r.index); }
       // entré con la pregunta ya empezada y sin hora límite propia: la veo, contesto desde la siguiente
       if (you.deadline == null && room.phase === 'question') lateIndex = r.index;
     }
@@ -240,8 +291,17 @@ export function GameScreen(env) {
     if (kind === 'multiple' && you.powerups?.removed?.length && eliminatedFor !== r.index) { eliminatedFor = r.index; grid.eliminate(you.powerups.removed); }
     if (you.answered && chosenNow() == null) restoreChoice(you.answer);
     if (lateIndex === r.index || room.paused) lockAnswers();
+    if (room.pausedReason === 'server_restarted' && !you.answered) missedAnswer();
     syncClock(s);
     paintStatus(s);
+  }
+
+  /** Tras una actualización el servidor no tiene mi respuesta. Si la había enviado, se manda otra vez al seguir; si solo se
+   *  me había acabado el tiempo, hay unos segundos más: se sigue con lo que estuviera a medias. */
+  function missedAnswer() {
+    sending = false; timeUpLocal = false;
+    if (byClock) { byClock = false; sent = null; fmt.actions.classList.remove('is-done'); }
+    lost = chosenNow() != null;
   }
 
   /** Pregunta de un tipo que esta versión del juego no conoce: a recargar (el sitio en la sala se guarda). */
@@ -272,14 +332,14 @@ export function GameScreen(env) {
 
   function onTimeEnd(quiet) {
     const s = rc.snapshot;
-    if (destroyed || !s || s.room.phase !== 'question' || s.room.paused) return;
+    if (destroyed || !s || s.room.phase !== 'question' || s.room.paused || rc.updating) return;
     timeUpLocal = true;
     card.closeZoom();
     if (chosenNow() == null) {
       lockAnswers();
       // unir, ordenar y escribir: cuenta lo que haya hecho (el servidor espera medio segundo más)
       const done = kind === 'format' && lateIndex !== s.room.round.index ? fmt.value() : null;
-      if (done != null) { submit(done); return; }
+      if (done != null) { submit(done); byClock = true; return; }
     }
     paintStatus(s);
     paintPowerups(s);
@@ -323,6 +383,7 @@ export function GameScreen(env) {
     } catch (e) {
       sending = false;
       if (!still()) return;
+      if (e.code === 'server_restarting') { lost = true; return; }
       if (e.code === 'already_answered') { paintStatus(rc.snapshot); return; }
       if (e.code === 'paused') {
         const q = rc.room?.round?.question;
@@ -346,7 +407,7 @@ export function GameScreen(env) {
     pwBar.hidden = !pw || !(inQuestion || s.room.phase === 'countdown');
     if (!pw) return;
     const q = s.room.round?.question;
-    const open = inQuestion && !s.room.paused && !s.you.answered && !sending && chosenNow() == null && !timeUpLocal && lateIndex !== s.room.round?.index && !pwBusy;
+    const open = inQuestion && !s.room.paused && !rc.updating && !s.you.answered && !sending && chosenNow() == null && !timeUpLocal && lateIndex !== s.room.round?.index && !pwBusy;
     for (const [id, btn] of pwButtons) {
       btn.setCount(pw.inventory?.[id] ?? 0);
       btn.setDisabled(!open || pw.leftInGame <= 0 || !!pw.usedThisQuestion || (id === 'fifty' && q?.t !== 'multiple'));
@@ -377,7 +438,7 @@ export function GameScreen(env) {
       }
     } catch (e) {
       pwBusy = false;
-      if (!destroyed) toast.error(e.message, { id: 'sala-pw' });
+      if (!destroyed && e.code !== 'server_restarting') toast.error(e.message, { id: 'sala-pw' });
     }
     if (!destroyed && rc.snapshot) paintPowerups(rc.snapshot);
   }
@@ -455,7 +516,12 @@ export function GameScreen(env) {
     status.textContent = !mine ? '' : mine.points > 0 ? `¡Has ganado ${fmtNumber(mine.points)} puntos!` : r.isLast ? '¡Buen trabajo!' : '¡A por la siguiente!';
     runPhaseBar(room, r.isLast ? '¡Vamos a ver cómo ha quedado!' : 'Ahora, la clasificación…');
   }
+  let phaseKey = '', phaseLabel = '';
+  /** Sin `label`: solo la pone en hora si algo ha cambiado (una pausa). */
   function runPhaseBar(room, label) {
+    const key = [room.phase, room.round?.index, room.phaseEndsAt, room.paused].join('|');
+    if (!label && key === phaseKey) return;
+    phaseKey = key; phaseLabel = label ??= phaseLabel;
     phaseBar.hidden = false;
     if (room.phaseEndsAt && !room.paused) { phaseBar.classList.remove('is-manual'); phaseBar.setLabel(label); phaseBar.run(rc.toLocal(room.phaseEndsAt), room.phaseDurationMs ?? 1); }
     else { phaseBar.classList.add('is-manual'); phaseBar.setLabel(room.paused ? '' : 'Tu profe pasará a la siguiente.'); phaseBar.stop(); }
@@ -528,21 +594,23 @@ export function GameScreen(env) {
     const phase = room.phase;
     preloadPictures(room.preload);
     if (!inClass) listen.preload(room.preloadSounds);
-    paintPause(room);
     if (phase === 'countdown') paintCountdown(room);
     else hideCountdown(lastPhase === 'countdown' && phase === 'question');
+    paintPause(room);         // después de la cuenta atrás: la tapa
     if (phase === 'question') paintQuestion(s);
     else if (phase === 'reveal') paintReveal(s);
     else if (phase === 'scoreboard') paintBoard(s);
+    if (phase === 'reveal' || phase === 'scoreboard') runPhaseBar(room);         // tras una pausa, con la hora nueva
     paintRank(s, firstUpdate);
     paintPowerups(s);
+    if (lost && phase === 'question' && !room.paused && !rc.you.answered && chosenNow() != null) { lost = false; submit(chosenNow()); }
     lastPhase = phase;
     firstUpdate = false;
   }
   if (rc.snapshot) update(rc.snapshot);
 
   return {
-    el: layout, update,
+    el: layout, update, hold,
     onShow() { shown(); fitRank(); /* la cuenta atrás y la pregunta ya traen su propia entrada */ },
     onEmote(msg) {
       const p = rc.room?.players.find((x) => x.id === msg.playerId);
@@ -560,6 +628,7 @@ export function GameScreen(env) {
     destroy() {
       destroyed = true;
       for (const t of timers) clearTimeout(t);
+      clearInterval(pauseTimer);
       if (cd) { clearInterval(cd.timer); cd.el.remove(); cd = null; }
       ring.stop(); ring.destroy?.();
       rankObserver?.disconnect();

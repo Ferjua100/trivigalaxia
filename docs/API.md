@@ -3662,12 +3662,13 @@ códigos que REST (§0.1) más los propios del tiempo real; además:
 | `unauthorized` | un invitado envía un mensaje reservado a jugadores con cuenta |
 | `rate_limited` | más de 60 mensajes en 5 segundos |
 | `internal` | fallo inesperado |
+| `server_restarting` | lo que has mandado ha llegado con el servidor ya apagándose y no cuenta (§20.2.18): repítelo al volver |
 
 **Cierres**:
 
 | Código | Significado | Qué hacer |
 |---|---|---|
-| 1001 | el servidor se reinicia | reconectar con espera creciente |
+| 1001 | el servidor se reinicia. Antes llega `server_restarting` (§20.2.18) | reconectar con espera creciente |
 | 1008 | demasiados mensajes (abuso del límite) | no reconectar en bucle |
 | 1009 | mensaje demasiado grande | error de programación |
 | 4001 | sustituida: el mismo jugador abrió demasiadas conexiones (máx. 6) y se cierra la más antigua | no reconectar automáticamente |
@@ -3761,6 +3762,7 @@ Ejemplo completo: sala privada recién creada (lo que recibe quien la crea).
     "pausedReason": null,
     "pausedAt": null,
     "pauseRemainingMs": null,
+    "restart": null,
     "locked": false,
     "hostId": "p1",
     "host": null,
@@ -3821,7 +3823,8 @@ Ejemplo completo: sala privada recién creada (lo que recibe quien la crea).
 | `code` | texto | código de la sala (5 caracteres de `ROOM.codeAlphabet`); también las batallas rápidas tienen uno, pero no sirve para unirse |
 | `mode` | `quick` \| `private` \| `class` | |
 | `phase` | texto | `lobby` → `countdown` → `question` → `reveal` → `scoreboard` → … → `finished` (§20.2.4) |
-| `paused`, `pausedReason`, `pausedAt`, `pauseRemainingMs` | | pausa del modo clase: `pausedReason` = `"host"` (el profesor pulsó pausa) o `"host_disconnected"` (se le cayó la conexión); `pausedAt` = cuándo empezó; `pauseRemainingMs` = lo que le quedaba a la fase (incluye el margen de red). En pausa, congela el reloj en `round.endsAt - pausedAt` |
+| `paused`, `pausedReason`, `pausedAt`, `pauseRemainingMs` | | pausa del modo clase: `pausedReason` = `"host"` (el profesor pulsó pausa) o `"host_disconnected"` (se le cayó la conexión), y en cualquier modo `"server_restarted"` (el juego se ha actualizado, §20.2.18); `pausedAt` = cuándo empezó; `pauseRemainingMs` = lo que le quedaba a la fase (incluye el margen de red). En pausa, congela el reloj en `round.endsAt - pausedAt` |
+| `restart` | objeto \| null | el juego se ha actualizado y se espera a los que estaban: `{ at, until, resumesAt, expected, back }` (§20.2.18). `null` el resto del tiempo |
 | `locked` | booleano | el anfitrión ha cerrado la sala a gente nueva (`host_lock`, §20.2.8); quien ya tenía sitio puede volver |
 | `hostId` | texto \| null | id del jugador anfitrión (`"p1"`…) en privada; `"host"` en clase (el profesor no está en `players`); `null` en batalla rápida o si el profesor ya no está |
 | `host` | objeto \| null | solo en clase: `{ name, connected }` del profesor |
@@ -4256,9 +4259,9 @@ alumnos ven el final; si aún no se había jugado nada, la sala se cierra (`room
 `reason: "host_left"`).
 
 **Pausa larga**: una clase en pausa por el profesor (p. ej. durante el recreo) aguanta **3 horas**
-desde que se pausó. Si se pasa, o si el servidor se reinicia con la clase a medias, la partida
-termina como con `host_end` (`ended: "ended_by_host"`, se guardan el informe y las recompensas de
-lo jugado) y después llega `room_closed` (`reason: "idle"` o `"server_closing"`).
+desde que se pausó. Si se pasa, la partida termina como con `host_end` (`ended: "ended_by_host"`, se
+guardan el informe y las recompensas de lo jugado) y después llega `room_closed` (`reason: "idle"`).
+Si el servidor se reinicia con la clase a medias, sigue después donde estaba (§20.2.18).
 
 Al terminar, el profesor recibe `you.reportId` y puede consultar el informe por REST (§20.2.13).
 Resultados con equipos:
@@ -4366,7 +4369,7 @@ juego online, §17). En plena partida, salir es abandonar: tu ficha queda con
 batalla rápida no). En espera o al terminar, simplemente desapareces de la lista.
 
 **Sala cerrada**: `{"t":"room_closed","code":"344GX","reason":"host_left"}`. `reason`: `host_left` (clase), `idle` (sin actividad:
-30 min en espera, 10 min terminada, 90 s en batalla rápida, 3 h en pausa en modo clase), `server_closing`, `error`, `mode_off` (el profe ha apagado las salas privadas y esta no había empezado, §22).
+30 min en espera, 10 min terminada, 90 s en batalla rápida, 3 h en pausa en modo clase), `server_closing` (el juego se ha actualizado y esta sala no se ha podido seguir, §20.2.18), `error`, `mode_off` (el profe ha apagado las salas privadas y esta no había empezado, §22).
 
 **Expulsado**: `{"t":"kicked","code":"P8EKK"}` (y después `room_left` con `reason: "kicked"`).
 Salir de una sala, que se cierre o ser expulsado **no cierra la conexión**: todo llega como
@@ -4391,6 +4394,7 @@ los demás.
    `room_join` y el código; en batalla rápida ya has perdido.
 5. Invitado que ha perdido su token: `room_join` con **el mismo nombre** recupera su asiento si
    está desconectado.
+   Tras una actualización del juego los plazos son otros: §20.2.18.
 6. `{"t":"room_resume"}` vuelve a enviarte la instantánea (y te trae el asiento si lo llevaba otra
    pestaña). Sin asiento: `not_in_room`.
 
@@ -4430,6 +4434,7 @@ los demás.
 | `room` | `now, room, you` | cada cambio relevante de la sala |
 | `room_left` | `code, reason` (`left` \| `kicked` \| `replaced` \| `not_allowed`) | has salido (o te han sustituido / expulsado) |
 | `room_closed` | `code, reason` | la sala ya no existe |
+| `server_restarting` | `now, code, queue` | el juego se va a actualizar: tu sala (o tu sitio en la cola) te espera al volver (§20.2.18) |
 | `kicked` | `code` | el anfitrión te ha expulsado |
 | `queue` | `now, status` + (`since, startsAt, fillAt, waiting` \| `reason` \| `code`) | cambios en la cola |
 | `answered` | `index, playerId, answeredCount, playerCount` | alguien ha contestado |
@@ -4713,7 +4718,8 @@ Tiempos por defecto (`DEFAULT_TIMINGS` en `server/realtime/lib/timings.js`): `co
 `quickCountdownMs` 5000, `revealMs` 6000, `scoreboardMs` 4000, `answerGraceMs` 500, `freezeMs` 10000,
 `matchmakingWaitMs` 6000 (Batalla rápida: espera por si llegan más cuando ya hay 2-3 en la cola), `reconnectGraceMs` 45000, `disconnectHoldMs` 6000, `classHostGraceMs`
 180000, `inviteTtlMs` 60000, `lobbyIdleMs` 30 min, `pausedIdleMs` 3 h (clase en pausa, desde que se
-pausó), `finishedLingerMs` 10 min, `quickLingerMs` 90 s.
+pausó), `finishedLingerMs` 10 min, `quickLingerMs` 90 s, `restartWaitMs` 30000, `restartClassGraceMs` 180000 y `restartAnswerMs`
+10000 (§20.2.18).
 
 Para probar más deprisa:
 
@@ -4739,6 +4745,98 @@ Para probar más deprisa:
    `session` + `room`: el servidor te devuelve tu sitio durante 45 s.
 7. Invitados del modo clase: `GET /api/online/rooms/:code` para validar el código, conecta con
    `/ws?guest=1` (o `?guest=<token>` si ya tenías uno), y `room_join` con `code` y `name`.
+
+#### 20.2.18 El juego se actualiza con salas abiertas
+
+Contrato en [`docs/AULA.md`](AULA.md) §4; código en `server/realtime/lib/restart.js`. Al apagarse ordenadamente, el servidor guarda cada
+sala y al arrancar la recupera: mismo código, mismos asientos (cuentas e invitados), misma pregunta con las opciones en el mismo orden,
+mismos puntos. No hay que recargar ni volver a entrar.
+
+**1. El aviso.** Lo reciben todos los conectados justo antes del cierre 1001. **No** llegan `room_closed` ni `room_left`: nadie ha salido.
+
+```json
+{"t":"server_restarting","now":1798029098409,"code":"YEJ3H","queue":false}
+{"t":"server_restarting","now":1798029098409,"code":null,"queue":true}
+```
+
+| Campo | Significado |
+|---|---|
+| `code` | la sala que te espera, o `null` si esta conexión no llevaba ninguna |
+| `queue` | `true` si estabas buscando rival en Batalla rápida: volverás a la cola solo |
+
+Lo que se mande en ese momento recibe `{"t":"error","code":"server_restarting","message":"El juego se está actualizando. Volvemos enseguida.",…}`
+y no cuenta. Mientras el servidor no vuelve, los intentos de conectar fallan: sigue con la espera creciente de siempre.
+
+**2. La vuelta.** Al reconectar con la misma identidad llegan solos, como en cualquier reconexión, `hello`, `session` y `room`:
+
+```json
+{"t":"session","now":1798029098793,"onlinePermission":null,"canQuick":false,"canRooms":true,"canClass":false,"room":{"code":"YEJ3H","mode":"class","phase":"question","role":"player","here":true},"queue":null,"invites":[]}
+```
+
+Una partida en juego vuelve **en pausa**, en la misma fase. Fragmento de la instantánea de una clase cuando han vuelto el profesor y uno de
+sus dos alumnos:
+
+```json
+"phase": "question", "paused": true, "pausedReason": "server_restarted", "pauseRemainingMs": 10020, "restart": {"at":1798029098792,"until":1798029278792,"resumesAt":null,"expected":2,"back":1}
+```
+
+y la de una batalla rápida (o una sala privada en juego) con uno de los dos:
+
+```json
+"paused": true, "pausedReason": "server_restarted", "restart": {"at":1798029098792,"until":1798029143792,"resumesAt":1798029128792,"expected":2,"back":1}
+```
+
+| `room.restart` | Significado |
+|---|---|
+| `at` | cuándo ha vuelto el juego (ms) |
+| `until` | hasta cuándo se guarda el sitio a quien falta: 3 min en una clase, 45 s en las demás. Después sale como si se le hubiera acabado el tiempo para reconectar |
+| `resumesAt` | privada y batalla en juego: a esta hora la partida sigue con los que hayan vuelto. `null` si no sigue sola (clase) o no hay partida en marcha |
+| `expected`, `back` | cuántos **jugadores** estaban conectados al apagarse y cuántos de ellos han vuelto (sin contar al profesor ni a quien ya ha salido de la sala) |
+
+Cuando deja de hacer falta esperar, `restart` vuelve a `null`. En las salas en espera o terminadas `restart` también sale, pero sin pausa: se puede
+usar la sala con normalidad.
+
+**3. Seguir.**
+
+- **Clase**: solo cuando el profesor manda `host_resume` (o `host_skip`, `host_end`), aunque hayan vuelto todos. Vale también si la pausa la
+  había puesto él o si estaba caído. Los que falten pueden volver después, hasta `until`.
+- **Privada y batalla rápida**: solas, cuando han vuelto todos los que estaban o a los 30 s (`resumesAt`) con los que haya; si a esa hora no
+  hay nadie, en cuanto llegue el primero. No hay botón.
+- **Pregunta abierta**: las respuestas dadas valen, con su tiempo. Los demás tienen al menos 10 s desde que sigue (`you.deadline`), pero para los
+  puntos por rapidez cuenta también lo que ya había pasado. A quien aún no ha vuelto se le esperan esos 10 s.
+- **En pausa, el reloj** es el de siempre: `you.deadline - pausedAt` (con `pausedAt` de antes de apagarse). No compares esas horas con `now`.
+
+**4. Quien no vuelve** sale con las reglas de siempre, pero en Batalla rápida **no pierde trofeos** (si la partida acaba antes de que se le
+termine el tiempo y le toca ganarlos, los gana). Si no vuelve el profesor en 3 minutos y ya se
+había jugado algo, la partida termina con `ended: "host_left"`, su informe y los premios. Si no vuelve nadie a una privada o a una batalla, se
+apunta lo jugado con esas mismas reglas.
+
+Con todos los invitados fuera a la vez, alguien puede sentarse antes en el sitio de otro poniendo su nombre (§20.2.11). Si después llega el
+dueño con su token, el sitio y los puntos son suyos y el otro recibe `room_left` con `replaced`.
+
+**5. Cola de Batalla rápida.** Al reconectar (hasta 45 s después de volver el juego) entra sola, sin perder su turno. Si la cuenta tiene más de
+una pestaña, entra la primera que vuelva: la que estaba buscando manda `queue_join` para quedarse con el sitio:
+
+```json
+{"t":"queue","now":1798029098799,"status":"waiting","since":1798029098407,"startsAt":null,"fillAt":null,"waiting":1}
+```
+
+Si ya no puede, `status: "left"` con `reason` `not_allowed` o `mode_off`.
+
+**6. Salas que no siguen**: guardadas hace más de 15 minutos, o que no se han podido leer. Terminan como si se cerraran (una clase con algo jugado
+guarda su informe y sus premios). A quien estaba dentro, si vuelve en 3 minutos, le llega
+`{"t":"room_closed","code":"YEJ3H","reason":"server_closing"}` nada más conectar.
+
+Lo que haya cambiado entre tanto se aplica al volver: una cuenta borrada o sin permiso online ya no está en la sala, y las salas en espera
+pierden los planetas apagados o borrados (o se cierran con `mode_off`). Lo que ya se estaba jugando termina con sus preguntas. Las invitaciones
+(duran 1 minuto) y los emotes no se guardan.
+
+**Para la pantalla**:
+
+- No cierres ni cambies de ruta con `server_restarting` ni con el cierre 1001. `code` dice si hay sala que conservar en pantalla.
+- Si al volver llega un `session` con `room.here: false` en la pestaña que enseñaba la sala (hay otra abierta y ha llegado antes), manda `room_resume`.
+- Una pestaña con el cliente anterior no conoce `server_restarting` ni `restart` y sigue jugando igual: ve la pausa normal, y el profesor, su
+  botón de seguir.
 
 ---
 

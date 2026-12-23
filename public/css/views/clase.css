@@ -293,6 +293,8 @@ button.clase-bar__kids:focus-visible { outline: 3px solid var(--focus, var(--acc
   background: var(--surface-solid); box-shadow: inset 0 0 0 2px var(--warn), var(--sh-2); color: var(--text); font: 700 var(--fs-md)/1.3 var(--font-body);
 }
 .clase-banner[hidden] { display: none; }
+.clase-banner.is-warn, .clase-banner.is-info { width: max-content; }
+.clase-banner.is-info { box-shadow: inset 0 0 0 2px var(--info), var(--sh-2); }
 .clase-banner.is-ok { box-shadow: inset 0 0 0 2px var(--ok), var(--sh-2); }
 .clase-banner b { font-family: var(--font-display); font-weight: 600; }
 .clase-banner__spin { flex: none; width: 1.3rem; height: 1.3rem; border-radius: 50%; border: 3px solid var(--line-strong); border-top-color: var(--warn); animation: clase-spin .9s linear infinite; }
@@ -538,6 +540,9 @@ button.clase-bar__kids:focus-visible { outline: 3px solid var(--focus, var(--acc
 .clase-pause__card { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); padding: var(--sp-5) var(--sp-7); border-radius: var(--r-2xl); background: var(--surface-solid); box-shadow: inset 0 0 0 2px var(--line-strong), var(--sh-3); }
 .clase-pause__title { font: 700 clamp(2.6rem, 1.4rem + 3vw, 5rem)/1 var(--font-display); }
 .clase-pause__text { max-width: 30rem; color: var(--text-dim); font: 700 var(--fs-lg)/1.4 var(--font-body); }
+/* tras una actualización: cuántos han vuelto, para leerlo desde el fondo de la clase */
+.clase-pause__back { color: var(--accent); font: 700 clamp(1.7rem, 1.1rem + 1.6vw, 3rem)/1.15 var(--font-display); }
+.clase-pause__hint { max-width: 30rem; font: 700 var(--fs-md)/1.4 var(--font-body); }
 
 /* ---------- FINAL ---------- */
 .clase-final { display: flex; flex-direction: column; gap: var(--sp-4); min-height: 0; }

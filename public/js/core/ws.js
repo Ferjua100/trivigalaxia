@@ -12,6 +12,8 @@
 //   ws.toLocal(serverMs);                     // convierte una marca de tiempo del servidor a reloj local
 //   ws.close();                               // cierre limpio (no reconecta)
 //   ws.connectAsGuest();                      // invitado (modo clase sin cuenta): /ws?guest=1 y recuerda el token para reconectar
+//   ws.restarting                             // true mientras el servidor se reinicia (avisó, o cerró con 1001) y aún no hemos vuelto
+//   ws.hurry = () => hayPartida();            // si devuelve true, reconecta deprisa (como mucho 2 s entre intentos)
 //   ws.hello                                  // último saludo del servidor: { user, guest, connId, serverTime } o null
 //
 // Reloj: cualquier mensaje con un campo numérico de hora del servidor (por defecto `now`, `serverTime`
@@ -23,6 +25,8 @@ import { store } from './store.js';
 import { soundsWanted } from './settings.js';
 
 const BACKOFF = [500, 1000, 2000, 4000, 8000, 15000];
+// Con una partida a medias (`hurry`) no se deja a nadie mirando: reintentos seguidos, y ninguno se queda colgado
+const HURRY = { gapMs: 2000, openMs: 8000, forMs: 15 * 60000 };
 
 export function createSocket(options = {}) {
   const opt = {
@@ -37,6 +41,7 @@ export function createSocket(options = {}) {
     queueMaxAgeMs: 15000,         // lo que lleve más en la cola se descarta al reconectar
     storeKey: null,               // clave del store donde reflejar el estado
     query: null,                  // parámetros de la URL: objeto o función que lo devuelve (se evalúa en cada intento)
+    restartType: null,            // mensaje con el que el servidor avisa de que se reinicia
     onRetry: null,                // (intentosSeguidos, info) cada vez que se programa un reintento
     ...options,
   };
@@ -49,6 +54,9 @@ export function createSocket(options = {}) {
   let offset = 0;               // serverNow ≈ Date.now() + offset
   let bestRtt = Infinity;
   let everOpened = false;
+  let restarting = false;
+  let lostAt = 0;               // desde cuándo no hay conexión
+  let openTimer = 0;
   const handlers = new Map();   // tipo → Set<fn>
   const statusSubs = new Set();
   let queue = [];
@@ -98,6 +106,7 @@ export function createSocket(options = {}) {
       const srv = opt.timeKeys.map((k) => msg[k]).find((v) => typeof v === 'number' && v > 1e12);
       if (typeof srv === 'number') offset = srv - local; // aproximación sin RTT hasta que haya pongs
     }
+    if (opt.restartType && type === opt.restartType) restarting = true;
     if (typeof type === 'string') dispatch(type, msg);
   }
 
@@ -120,18 +129,31 @@ export function createSocket(options = {}) {
   }
   function stopPing() { clearInterval(pingTimer); pingTimer = 0; }
 
+  const hurried = () => !!api.hurry?.() && (!lostAt || Date.now() - lostAt < HURRY.forMs);
+
   function open() {
-    clearTimeout(retryTimer);
+    clearTimeout(retryTimer); clearTimeout(openTimer);
     if (!wantOpen) return;
     setStatus(everOpened || attempt > 0 ? 'reconnecting' : 'connecting');
     let s;
     try { s = new WebSocket(urlNow()); }
     catch { scheduleRetry(); return; }
     sock = s;
+    if (hurried()) {
+      openTimer = setTimeout(() => {      // ni abre ni falla (pasa mientras el servidor arranca): se deja y se prueba otra vez
+        if (sock !== s || s.readyState !== 0) return;
+        s.onclose = s.onmessage = s.onopen = s.onerror = null; sock = null;
+        try { s.close(); } catch { /* */ }
+        scheduleRetry();
+      }, HURRY.openMs);
+    }
     s.onopen = () => {
       if (sock !== s) return;
-      attempt = 0; everOpened = true;
-      setStatus('open');
+      clearTimeout(openTimer);
+      const restarted = restarting;
+      attempt = 0; everOpened = true; restarting = false; lostAt = 0;
+      if (restarted) bestRtt = Infinity;  // es otro servidor: su reloj se mide de nuevo
+      setStatus('open', { restarted });
       startPing();
       flush();
     };
@@ -139,17 +161,19 @@ export function createSocket(options = {}) {
     s.onerror = () => { /* onclose se encarga */ };
     s.onclose = (ev) => {
       if (sock !== s) return;
-      sock = null; stopPing();
+      sock = null; stopPing(); clearTimeout(openTimer);
+      if (ev.code === 1001) restarting = true;
       // 4001/4003/4401: el servidor nos echa (sin sesión, expulsado...). No insistir.
       const fatal = [1008, 4001, 4002, 4003, 4401, 4403].includes(ev.code);
-      if (!wantOpen || fatal) { wantOpen = false; setStatus('closed', { code: ev.code, reason: ev.reason }); return; }
+      if (!wantOpen || fatal) { wantOpen = restarting = false; setStatus('closed', { code: ev.code, reason: ev.reason }); return; }
       scheduleRetry({ code: ev.code, reason: ev.reason });
     };
   }
 
   function scheduleRetry(info) {
+    lostAt ||= Date.now();
     setStatus('reconnecting', info);
-    const base = BACKOFF[Math.min(attempt, BACKOFF.length - 1)];
+    const base = Math.min(BACKOFF[Math.min(attempt, BACKOFF.length - 1)], hurried() ? HURRY.gapMs : Infinity);
     const delay = base * (0.75 + Math.random() * 0.5); // con algo de azar para no reconectar todos a la vez
     attempt++;
     try { opt.onRetry?.(attempt, info); } catch (e) { console.error('[ws]', e); }
@@ -164,6 +188,10 @@ export function createSocket(options = {}) {
   const api = {
     get status() { return status; },
     get connected() { return status === 'open'; },
+    /** El servidor se está reiniciando (una actualización del juego) y todavía no hemos vuelto a conectar. */
+    get restarting() { return restarting; },
+    /** Función que dice si hay prisa por volver (una partida a medias). La pone online/room-client.js. */
+    hurry: null,
     /** Desfase estimado en ms: horaServidor − horaLocal. */
     get clockOffset() { return offset; },
     /** Latencia de ida y vuelta medida (ms) o null. */
@@ -188,7 +216,8 @@ export function createSocket(options = {}) {
     /** Cierre limpio: no reconecta y vacía la cola. */
     close(code = 1000, reason = 'bye') {
       wantOpen = false;
-      clearTimeout(retryTimer); retryTimer = 0; stopPing();
+      clearTimeout(retryTimer); clearTimeout(openTimer); retryTimer = 0; stopPing();
+      restarting = false; lostAt = 0;
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('online', onOnline);
       queue = [];
@@ -262,7 +291,7 @@ const guestToken = () => { try { return sessionStorage.getItem(GUEST_KEY); } cat
 // porque el jugador puede encender o apagar las preguntas con sonido: lo último que se dijo queda en ws.saidSounds.
 const userQuery = () => ({ formats: FORMATS_VERSION, sounds: (ws.saidSounds = soundsWanted()) });
 /** Socket compartido de la app contra /ws. Refleja su estado en store.ws. No conecta solo. */
-export const ws = createSocket({ storeKey: 'ws', query: userQuery });
+export const ws = createSocket({ storeKey: 'ws', query: userQuery, restartType: 'server_restarting' });
 
 // Identidad: el servidor saluda con { t: 'hello', user, guest: { id, token } | null, connId, serverTime }.
 // Guardamos el último saludo en ws.hello y el token de invitado en sessionStorage para reconectar como el mismo

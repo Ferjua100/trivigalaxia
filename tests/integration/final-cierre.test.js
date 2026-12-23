@@ -1,12 +1,11 @@
-// Revisión final, MUL-4: al reiniciarse el servidor, los jugadores de una sala tienen que recibir
-// room_closed 'server_closing' («Volvemos enseguida») ANTES del corte 1001. Antes la pasarela cerraba
-// los WebSockets primero y el aviso de las salas ya no llegaba a nadie.
+// Revisión final, MUL-4: al reiniciarse el servidor, los jugadores de una sala tienen que recibir el aviso
+// ANTES del corte 1001. Desde docs/AULA.md §4 es `server_restarting` y no se les saca de la sala (tests/integration/aula-reinicio*).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openWs } from '../helpers.js';
 import { startOnlineServer, waitPhase, waitRoom } from '../rt-kit.js';
 
-test('MUL-4: cierre ordenado con sala privada en juego y clase con invitado: room_closed antes del 1001', async (t) => {
+test('MUL-4: cierre ordenado con sala privada en juego y clase con invitado: el aviso llega antes del 1001', async (t) => {
   // Preguntas largas para que el cierre llegue en plena partida.
   const srv = await startOnlineServer({ timings: { secondMs: 1000 } });
   let closed = false;
@@ -40,6 +39,7 @@ test('MUL-4: cierre ordenado con sala privada en juego y clase con invitado: roo
   await waitRoom(wsGuest, (r) => r.code === classRoom.code);
 
   const sockets = { ana: wsAna, beto: wsBeto, profe: wsProfe, invitada: wsGuest };
+  const codes = [room.code, room.code, classRoom.code, classRoom.code];
   const closing = srv.close();
   const results = await Promise.all(Object.values(sockets).map((ws) => ws.closed));
   await closing;
@@ -49,8 +49,8 @@ test('MUL-4: cierre ordenado con sala privada en juego y clase con invitado: roo
     const ws = sockets[who];
     assert.equal(results[i].code, 1001, `${who}: corte con 1001`);
     assert.equal(results[i].reason, 'server_closing', `${who}: motivo del corte`);
-    const notice = ws.messages.find((msg) => msg.t === 'room_closed');
-    assert.ok(notice, `${who}: debe recibir room_closed antes del corte (recibidos: ${ws.messages.map((m) => m.t).join(', ')})`);
-    assert.equal(notice.reason, 'server_closing', `${who}: motivo del room_closed`);
+    const notice = ws.messages.at(-1);
+    assert.deepEqual({ ...notice, now: 0 }, { t: 'server_restarting', now: 0, code: codes[i], queue: false }, `${who}: lo último que recibe`);
+    assert.ok(!ws.messages.some((msg) => ['room_closed', 'room_left'].includes(msg.t)), `${who}: sigue en su sala`);
   });
 });

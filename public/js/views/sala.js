@@ -18,7 +18,7 @@ import { Button, LoadingScreen, NewVersion, confirmDialog, toast } from '/js/ui/
 import { createMascot, icon } from '/js/art/index.js';
 import { control, offReason } from '/js/core/control.js';
 import { roomClient as rc } from '/js/online/room-client.js';
-import { PLAYING, MODE_NAME, cleanCode, loadMemo, saveMemo, clearMemo } from './sala/comun.js';
+import { PLAYING, MODE_NAME, UPDATING, cleanCode, loadMemo, saveMemo, clearMemo } from './sala/comun.js';
 import { LobbyScreen } from './sala/lobby.js';
 import { GameScreen } from './sala/juego.js';
 import { FinalScreen } from './sala/final.js';
@@ -43,9 +43,9 @@ export default async function sala(ctx) {
   let leaving = false;         // la salida ya está decidida: la guarda no pregunta
   let shown = false;
   let lostReason = null;       // por qué nos hemos quedado sin asiento (lo dicen room_left / room_closed / kicked)
-  let serverDown = false;      // la sala se cerró porque el servidor se reinicia (room_closed server_closing): ya lo dice el aviso
   let noticeLumi = null;
   let acquiring = false;
+  let retryOnOpen = false;     // se ve «no hay conexión»: en cuanto la haya se prueba otra vez solo
 
   if (code.length !== ROOM.codeLength) { leaving = true; queueMicrotask(() => ctx.navigate('/unirse', { replace: true })); return root; }
 
@@ -74,13 +74,13 @@ export default async function sala(ctx) {
     if (shown) screen.onShow?.();
   }
   function loading(title = 'Entrando en la sala…') {
-    dropScreen(); kind = 'loading';
+    dropScreen(); kind = 'loading'; retryOnOpen = false;
     mount(host, h('div.sala-loading', LoadingScreen({ title, inline: true })));
   }
 
   /** Aviso a pantalla completa (expulsado, sala cerrada, error…): Lumi, una frase amable y qué hacer ahora. */
   function notice({ mood = 'sad-soft', title, text, actions = [], iconName = null }) {
-    dropScreen(); kind = 'notice';
+    dropScreen(); kind = 'notice'; retryOnOpen = false;
     ctx.fx.starfield?.setIntensity?.(1);
     noticeLumi = createMascot({ size: 170, mood });
     const el = h('div.sala-notice', { role: 'alert' },
@@ -127,7 +127,7 @@ export default async function sala(ctx) {
     if (!snap) { onSeatLost(prev); return; }
     if (snap.room.code !== code) { leaving = true; ctx.navigate('/sala/:code', { params: { code: snap.room.code }, replace: true }); return; }
     if (snap.you.role === 'host' && snap.room.mode === 'class') { leaving = true; ctx.navigate('/clase/:code', { params: { code }, replace: true }); return; }
-    lostReason = null; serverDown = false;
+    lostReason = null;
     // el aviso de premios de la partida anterior no puede quedarse encima de las respuestas
     if (snap.room.phase === 'question' && env.closePrizeToast) { env.closePrizeToast(); env.closePrizeToast = null; }
     fixMemo(snap);
@@ -164,9 +164,11 @@ export default async function sala(ctx) {
         host_left: mode === 'class' ? ['La clase ha terminado', 'Tu profe ha cerrado la sala. ¡Hasta la próxima!'] : ['La sala se ha cerrado', 'Ya no queda nadie en la sala.'],
         mode_off: ['Las salas privadas están descansando', 'Tu profe las ha apagado por ahora y esta sala se ha cerrado. ¡Hay más cosas a las que jugar!'],
         idle: ['La sala se ha cerrado', 'Llevaba mucho rato sin que nadie jugara.'],
-        server_closing: ['Volvemos enseguida', 'El juego se está poniendo a punto. Prueba otra vez en un momento.'],
+        server_closing: mode === 'class'
+          ? ['Esta partida no ha podido seguir', 'El juego se ha actualizado y no hemos podido recuperarla. Tu profe puede abrir otra: pídele el código nuevo.']
+          : ['Esta partida no ha podido seguir', 'El juego se ha actualizado y no hemos podido recuperarla. ¡Empezad otra cuando queráis!'],
       }[reason.reason] ?? ['La sala se ha cerrado', 'Ha pasado algo raro con esta sala. ¡Prueba con otra partida!'];
-      notice({ mood: reason.reason === 'mode_off' ? 'sleep' : undefined, title: why[0], text: why[1], actions: [btnHome()] });
+      notice({ mood: reason.reason === 'mode_off' ? 'sleep' : undefined, title: why[0], text: why[1], actions: [btnHome(), reason.reason === 'server_closing' && mode === 'quick' ? otherBattle() : null] });
       return;
     }
     if (reason?.type === 'left') {
@@ -268,9 +270,13 @@ export default async function sala(ctx) {
         notice({ iconName: 'adultos', title: 'Ahora no puedes jugar online', text: 'Pide a un adulto que lo active en la Zona de adultos.', actions: [Button({ label: 'Ir al inicio', icon: 'casa', size: 'lg', onClick: () => { leaving = true; return ctx.navigate('/inicio'); } })] }); break;
       case 'guests_not_allowed': case 'bad_name': case 'name_taken': case 'unauthorized':
         leaving = true; ctx.navigate('/unirse/:code', { params: { code }, replace: true }); break;
+      case 'server_restarting':
+        notice({ mood: 'sleep', title: UPDATING.title, text: 'En un momento volvemos, y entrarás tú solo.', actions: [btnHome('Salir')] });
+        retryOnOpen = true; break;
       default:
         notice({ mood: 'think', iconName: e.isNetwork ? 'sin-conexion' : null, title: e.isNetwork ? 'No hay conexión con el juego' : 'No se ha podido entrar',
           text: e.isNetwork ? 'Comprueba el wifi y prueba otra vez. Si estabas jugando, tu sitio te espera unos segundos.' : (e.message ?? 'Prueba otra vez en un momento.'), actions: [btnHome(), btnRetry()] });
+        retryOnOpen = e.isNetwork;
     }
   }
 
@@ -283,10 +289,29 @@ export default async function sala(ctx) {
     const inGame = kind === 'game' || kind === 'lobby';
     mount(banner, h('span.sala-banner__spin', { aria: { hidden: 'true' } }), h('span', h('b', 'Reconectando…'), inGame && left > 0 ? ` Tu sitio te espera ${left} s.` : ' Un momento.'));
   }
+  const okBanner = (text) => {
+    clearInterval(bannerTimer); clearTimeout(bannerHide); dropAt = 0;
+    banner.hidden = false; banner.className = 'sala-banner is-ok';
+    mount(banner, icon('check', { size: 22 }), h('span', h('b', text)));
+    bannerHide = setTimeout(() => { banner.hidden = true; }, 1800);
+  };
+  /** El juego se está actualizando: nadie se mueve de su pantalla. En la partida lo dice la propia partida (hold); si no, la banda. */
+  function onUpdating(info) {
+    root.classList.toggle('is-updating', !!info);
+    if (leaving) return;
+    clearInterval(bannerTimer); clearTimeout(bannerHide); dropAt = 0; banner.hidden = true;
+    if (kind === 'game') { if (info) screen.hold(); return; }
+    if (!info) { if (kind !== 'notice') okBanner('¡Ya estamos otra vez!'); return; }
+    banner.hidden = false; banner.className = 'sala-banner is-warn is-long';
+    const say = (text) => mount(banner, h('span.sala-banner__spin', { aria: { hidden: 'true' } }), h('span', h('b', `${UPDATING.title}.`), ` ${text}`));
+    if (kind === 'notice') { say('Un momento.'); return; }
+    say(UPDATING.text);
+    bannerHide = setTimeout(() => say(UPDATING.slow), UPDATING.slowMs);
+  }
   function onStatus(status, prev, info) {
+    if (status === 'open' && retryOnOpen && kind === 'notice') { clearInterval(bannerTimer); dropAt = 0; banner.hidden = true; acquire(); return; }
+    if (rc.updating && status !== 'closed') return;           // lo lleva onUpdating
     clearTimeout(bannerHide);
-    // tras «Volvemos enseguida» (reinicio del servidor) no se pinta encima la banda genérica de «Reconectando…»
-    if (serverDown && kind === 'notice' && status !== 'open') { clearInterval(bannerTimer); dropAt = 0; banner.hidden = true; return; }
     if (status === 'reconnecting' || (status === 'connecting' && prev === 'reconnecting')) {
       if (!dropAt) dropAt = Date.now();
       banner.hidden = false; banner.className = 'sala-banner is-warn';
@@ -294,12 +319,7 @@ export default async function sala(ctx) {
       clearInterval(bannerTimer); bannerTimer = setInterval(paintBanner, 1000);
     } else if (status === 'open') {
       clearInterval(bannerTimer);
-      if (dropAt) {
-        dropAt = 0;
-        banner.className = 'sala-banner is-ok';
-        mount(banner, icon('check', { size: 22 }), h('span', h('b', '¡Conectado otra vez!')));
-        bannerHide = setTimeout(() => { banner.hidden = true; }, 1800);
-      } else banner.hidden = true;
+      if (dropAt) okBanner('¡Conectado otra vez!'); else banner.hidden = true;
     } else if (status === 'closed') {
       clearInterval(bannerTimer); dropAt = 0; banner.hidden = true;
       if (leaving || info?.code === 4002 || info?.code === 1000) return;      // 4002: lo resuelve la app (GET /api/me)
@@ -315,9 +335,10 @@ export default async function sala(ctx) {
   const offs = [
     rc.on('room', onRoom),
     rc.on('status', onStatus),
+    rc.on('updating', onUpdating),
     rc.on('kicked', (m) => { if (m.code === code) lostReason = { type: 'kicked' }; }),
     rc.on('room_left', (m) => { if (m.code === code || m.code == null) lostReason = lostReason?.type === 'kicked' ? lostReason : { type: m.reason === 'kicked' ? 'kicked' : m.reason === 'replaced' ? 'replaced' : m.reason === 'not_allowed' ? 'not_allowed' : 'left' }; }),
-    rc.on('room_closed', (m) => { if (m.code === code) { lostReason = { type: 'closed', reason: m.reason }; serverDown = m.reason === 'server_closing'; } }),
+    rc.on('room_closed', (m) => { if (m.code === code) { lostReason = { type: 'closed', reason: m.reason }; } }),
     rc.on('emote', (m) => screen?.onEmote?.(m)),
     rc.on('answered', (m) => screen?.onAnswered?.(m)),
     rc.on('error', (m) => {
@@ -354,6 +375,11 @@ export default async function sala(ctx) {
         : playing
           ? { title: '¿Salir de la partida?', message: 'Puedes volver con el código y seguir con tus puntos.', confirmLabel: 'Salir', cancelLabel: 'Seguir jugando' }
           : { title: '¿Salir de la sala?', message: you.isHost && room.players.length > 1 ? 'Otro jugador pasará a ser el anfitrión.' : 'Podrás volver con el código.', confirmLabel: 'Salir', cancelLabel: 'Quedarme' };
+    if (rc.updating) {
+      q.title = '¿Salir ahora?';
+      q.message = `El juego se está actualizando y vuelve en un momento. ${room.mode === 'quick' ? 'Si sales, quedarás en el último puesto y perderás trofeos.' : 'Tu sitio está guardado.'}`;
+      q.cancelLabel = 'Esperar';
+    }
     if (!await confirmDialog({ ...q, danger: true })) return false;
     leaving = true;
     await rc.leaveRoom().catch(() => {});

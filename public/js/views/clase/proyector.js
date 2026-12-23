@@ -16,7 +16,7 @@ import { Button, IconButton, LoadingScreen, Segmented, Switch, openModal, confir
 import { createMascot, icon } from '/js/art/index.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 import { loadViewPrefs, saveViewPrefs, joinAddress } from './comun.js';
-import { seatAvatar } from '/js/views/sala/comun.js';
+import { UPDATING, backText, seatAvatar } from '/js/views/sala/comun.js';
 import { LobbyScreen } from './proy-lobby.js';
 import { GameScreen } from './proy-juego.js';
 import { FinalScreen } from './proy-final.js';
@@ -35,6 +35,7 @@ export function ProjectorView(ctx) {
   let lostReason = null;
   let acquiring = false;
   let noticeLumi = null;
+  let retryOnOpen = false;     // se ve «no hay conexión»: en cuanto la haya se prueba otra vez solo
   ctx.setTitle(`Clase ${code}`);
 
   if (!ctx.session.authed || ctx.session.mocked) {
@@ -115,11 +116,11 @@ export function ProjectorView(ctx) {
     if (shown) screen.onShow?.();
   }
   function loading(title = 'Abriendo la clase…') {
-    dropScreen(); kind = 'loading';
+    dropScreen(); kind = 'loading'; retryOnOpen = false;
     mount(host, h('div.clase-proj__loading', LoadingScreen({ title, inline: true })));
   }
   function notice({ mood = 'think', title, text, actions = [], iconName = null }) {
-    dropScreen(); kind = 'notice';
+    dropScreen(); kind = 'notice'; retryOnOpen = false;
     ctx.fx.starfield?.setIntensity?.(1);
     kidsPill.hidden = true; joinPill.hidden = true; lockBtn.hidden = true;
     studentsModal?.close();
@@ -150,6 +151,7 @@ export function ProjectorView(ctx) {
     paintBar(snap);
     const k = pick(snap);
     if (k !== kind) show(k); else screen.update(snap, prev);
+    paintBack(snap.room);
     if (k !== 'final') ctx.setTitle(`${snap.room.config.title?.trim() || 'Clase'} · ${code}`);
   }
 
@@ -170,7 +172,7 @@ export function ProjectorView(ctx) {
       const why = {
         idle: ['La clase se ha cerrado', 'Llevaba mucho rato sin actividad. Puedes crear otra cuando quieras.'],
         host_left: ['La clase se ha cerrado', `Estuviste fuera más de ${HOST_GRACE_MIN} minutos. Si se llegó a jugar alguna pregunta, el informe está guardado.`],
-        server_closing: ['Volvemos enseguida', 'El juego se está actualizando. Prueba a crear la clase de nuevo en un momento.'],
+        server_closing: ['La clase no ha podido seguir', 'El juego se ha actualizado y no hemos podido recuperarla. Si se llegó a jugar alguna pregunta, el informe y los premios están guardados.'],
       }[reason.reason] ?? ['La clase se ha cerrado', 'Ha pasado algo raro con esta sala. Crea otra cuando quieras.'];
       notice({ title: why[0], text: why[1], actions: [toPanel('Nueva clase'), toReports()] });
       return;
@@ -208,9 +210,11 @@ export function ProjectorView(ctx) {
     } catch (e) {
       if (leaving || e.name === 'AbortError') return;
       if (isOutdated(e)) { notice({ mood: 'think', title: 'Hay una versión nueva del juego', text: 'Recarga la página para seguir. La clase os espera en pausa.', actions: [toPanel('Salir'), Button({ label: 'Recargar', icon: 'recargar', size: 'lg', onClick: reloadGame })] }); return; }
+      if (e.code === 'server_restarting') { notice({ mood: 'sleep', title: UPDATING.title, text: 'En un momento volvemos, y la clase se abrirá sola.', actions: [toPanel('Salir')] }); retryOnOpen = true; return; }
       notice({ mood: 'think', iconName: e.isNetwork ? 'sin-conexion' : null, title: e.isNetwork ? 'No hay conexión con el juego' : 'No se ha podido abrir la clase',
         text: e.isNetwork ? `Comprueba la conexión a internet. La clase te espera ${HOST_GRACE_MIN} minutos en pausa.` : (e.message ?? 'Prueba otra vez en un momento.'),
         actions: [toPanel('Salir'), Button({ label: 'Reintentar', icon: 'recargar', size: 'lg', dataset: { act: 'reintentar' }, onClick: async () => { try { await rc.reconnect(); } catch { /* acquire lo cuenta */ } acquiring = false; acquire(); } })] });
+      retryOnOpen = e.isNetwork;
     } finally { acquiring = false; }
   }
 
@@ -225,7 +229,42 @@ export function ProjectorView(ctx) {
     mount(banner, h('span.clase-banner__spin', { aria: { hidden: 'true' } }),
       h('span', h('b', 'Reconectando…'), playing ? ` La clase está en pausa y te espera ${mm}.` : ' Un momento.'));
   }
+  const okBanner = (title, text = '') => {
+    clearInterval(bannerTimer); clearTimeout(bannerHide); dropAt = 0;
+    banner.hidden = false; banner.className = 'clase-banner is-ok';
+    mount(banner, icon('check', { size: 24 }), h('span', h('b', title), text));
+    bannerHide = setTimeout(() => { banner.hidden = true; }, 2200);
+  };
+  let waitingBack = false;       // tras una actualización: la banda dice cuántos han vuelto
+  /** El juego se está actualizando: la clase no se mueve de donde está. En la partida lo dice la propia partida (hold); si no, la banda. */
+  function onUpdating(info) {
+    root.classList.toggle('is-updating', !!info);
+    if (leaving) return;
+    if (!info) { if (kind === 'game') banner.hidden = true; else if (!waitingBack && kind !== 'notice') okBanner('¡Ya estamos otra vez!'); return; }
+    clearInterval(bannerTimer); clearTimeout(bannerHide); dropAt = 0; waitingBack = false; banner.hidden = true;
+    if (kind === 'game') { screen.hold(); return; }
+    banner.hidden = false; banner.className = 'clase-banner is-warn';
+    const say = (text) => mount(banner, h('span.clase-banner__spin', { aria: { hidden: 'true' } }), h('span', h('b', `${UPDATING.title}.`), ` ${text}`));
+    if (kind === 'notice') { say('Un momento.'); return; }
+    say(UPDATING.text);
+    bannerHide = setTimeout(() => say(UPDATING.slow), UPDATING.slowMs);
+  }
+  /** Fuera de la partida (en espera o ya terminada), cuántos alumnos han vuelto. Dentro, sale en la pausa. */
+  function paintBack(room) {
+    const r = !room.paused && room.restart?.expected ? room.restart : null;
+    if (r) {
+      waitingBack = true;
+      clearInterval(bannerTimer); clearTimeout(bannerHide); dropAt = 0;
+      banner.hidden = false; banner.className = 'clase-banner is-info';
+      mount(banner, icon('amigos', { size: 24 }), h('span', h('b', 'El juego ya está actualizado.'), ` ${backText(r, r.expected === 1 ? 'alumno' : 'alumnos')}.`));
+    } else if (waitingBack) {
+      waitingBack = false;
+      if (kind === 'game') banner.hidden = true; else okBanner('¡Ya estamos todos!');
+    }
+  }
   function onStatus(status, prev, info) {
+    if (status === 'open' && retryOnOpen && kind === 'notice') { clearInterval(bannerTimer); dropAt = 0; banner.hidden = true; acquire(); return; }
+    if (rc.updating && status !== 'closed') return;           // lo lleva onUpdating
     clearTimeout(bannerHide);
     if (status === 'reconnecting' || (status === 'connecting' && prev === 'reconnecting')) {
       if (!dropAt) dropAt = Date.now();
@@ -234,12 +273,7 @@ export function ProjectorView(ctx) {
       clearInterval(bannerTimer); bannerTimer = setInterval(paintBanner, 1000);
     } else if (status === 'open') {
       clearInterval(bannerTimer);
-      if (dropAt) {
-        dropAt = 0;
-        banner.className = 'clase-banner is-ok';
-        mount(banner, icon('check', { size: 24 }), h('span', h('b', '¡Conectado otra vez!'), ' La clase sigue.'));
-        bannerHide = setTimeout(() => { banner.hidden = true; }, 2200);
-      } else banner.hidden = true;
+      if (dropAt) okBanner('¡Conectado otra vez!', ' La clase sigue.'); else banner.hidden = true;
     } else if (status === 'closed') {
       clearInterval(bannerTimer); dropAt = 0; banner.hidden = true;
       if (leaving || info?.code === 4002 || info?.code === 1000) return;
@@ -383,6 +417,7 @@ export function ProjectorView(ctx) {
   const offs = [
     rc.on('room', onRoom),
     rc.on('status', onStatus),
+    rc.on('updating', onUpdating),
     rc.on('room_left', (m) => { if (m.code === code || m.code == null) lostReason = { type: m.reason === 'replaced' ? 'replaced' : m.reason === 'not_allowed' ? 'not_allowed' : 'left' }; }),
     rc.on('room_closed', (m) => { if (m.code === code) lostReason = { type: 'closed', reason: m.reason }; }),
     rc.on('error', (m) => { if (['players_outdated', 'sounds_left_out'].includes(m.code) && m.re === null) toast.info(m.message, { id: 'clase-corta', duration: 9000 }); }), // la partida sale más corta
@@ -405,7 +440,10 @@ export function ProjectorView(ctx) {
     if (room.phase === 'finished') { leaving = true; await rc.leaveRoom().catch(() => {}); return true; }
     const playing = PLAYING.includes(room.phase);
     const n = room.players.filter((p) => !p.left).length;
-    const ok = await confirmDialog(playing
+    const wait = rc.updating ? 'El juego se está actualizando y vuelve en un momento. Si sales, ' : null;
+    const ok = await confirmDialog(wait
+      ? { title: '¿Salir ahora?', message: wait + (playing ? 'la partida acabará con las preguntas ya jugadas y se guardará el informe.' : 'la clase se cerrará y el código dejará de funcionar.'), confirmLabel: 'Salir', cancelLabel: 'Esperar', danger: true }
+      : playing
       ? { title: '¿Terminar la clase?', message: 'La partida acabará ahora con las preguntas ya jugadas y se guardará el informe.', confirmLabel: 'Terminar y salir', cancelLabel: 'Seguir con la clase', danger: true }
       : { title: '¿Cerrar la clase?', message: n ? `${n === 1 ? 'El alumno que ha entrado saldrá' : `Los ${n} alumnos que han entrado saldrán`} de la sala.` : 'El código dejará de funcionar.', confirmLabel: 'Cerrar la clase', cancelLabel: 'Quedarme', danger: true });
     if (!ok) return false;

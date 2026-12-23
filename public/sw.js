@@ -34,8 +34,26 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('message', (event) => {
   if (event.data === 'skipWaiting') self.skipWaiting();
+  if (event.data?.keep) event.waitUntil(keep(event.data.keep));
   if (event.data === 'clearCaches') event.waitUntil(caches.keys().then((ns) => Promise.all(ns.map((n) => caches.delete(n)))));
 });
+
+/** Lo que nunca pasa por la caché: la API, la sonda de «¿ha vuelto la conexión?» (una copia mentiría), este archivo y las imágenes y los sonidos de las preguntas. */
+const isLive = (url) => url.origin !== self.location.origin || url.pathname === '/api' || url.pathname.startsWith('/api/') || url.pathname.startsWith('/ws')
+  || url.pathname === '/sw.js' || url.pathname === '/healthz' || /^\/(img\/(q|foto)|snd\/(q|audio))\//.test(url.pathname);
+
+/**
+ * En la primera visita todo se descarga antes de que este archivo mande, y no quedaría copia de nada: la página dice qué ha
+ * usado (app.js) y se guarda desde la caché del navegador. Sin esto, recargar con el servidor apagado deja la pantalla vacía.
+ */
+async function keep(urls) {
+  const cache = await caches.open(CACHE);
+  await Promise.all([...new Set(urls)].filter((url) => !isLive(new URL(url))).map(async (url) => {
+    if (await cache.match(url)) return;
+    const res = await fetch(url, { cache: 'force-cache' });
+    if (res.status === 200 && res.type === 'basic') await cache.put(url, res);
+  }).map((saved) => saved.catch(() => {})));
+}
 
 function withTimeout(promise, ms) {
   return new Promise((resolve, reject) => {
@@ -47,7 +65,8 @@ function withTimeout(promise, ms) {
 async function networkFirst(request, { navigation = false } = {}) {
   const cache = await caches.open(CACHE);
   const key = navigation ? '/index.html' : request;
-  const cached = await cache.match(key, { ignoreSearch: navigation });
+  let cached = await cache.match(key, { ignoreSearch: navigation });
+  if (navigation && !await cache.match('/js/app.js')) cached = undefined;   // la página sola, sin el programa, no sirve de copia
   const net = fetch(navigation ? new Request('/index.html', { cache: 'no-cache', credentials: 'same-origin' }) : new Request(request, { cache: 'no-cache' }))
     .then((res) => {
       // solo se guardan respuestas completas y correctas del propio origen
@@ -60,7 +79,7 @@ async function networkFirst(request, { navigation = false } = {}) {
   } catch (err) {
     if (cached) { net.catch(() => {}); return cached; }
     if (navigation) {
-      return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TriviGalaxia</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0B1030;color:#fff;font:700 1.2rem system-ui;text-align:center;padding:1rem"><p>Sin conexión.<br>Comprueba Internet y recarga la página.</p>',
+      return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TriviGalaxia</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0B1030;color:#fff;font:700 1.2rem system-ui;text-align:center;padding:1rem"><p>Ahora no hay conexión con el juego.<br>En cuanto vuelva, seguimos solos.</p><script>setTimeout(() => location.reload(), 5000)</script>',
         { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     }
     throw err;
@@ -71,10 +90,7 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
-  // /healthz es la sonda de «¿ha vuelto la conexión?»: una copia guardada mentiría
-  if (url.pathname.startsWith('/api/') || url.pathname === '/api' || url.pathname.startsWith('/ws') || url.pathname === '/sw.js' || url.pathname === '/healthz') return;
-  if (/^\/(img\/(q|foto)|snd\/(q|audio))\//.test(url.pathname)) return;
+  if (isLive(url)) return;
   if (req.headers.has('range')) return;
   if (req.mode === 'navigate') { event.respondWith(networkFirst(req, { navigation: true })); return; }
   event.respondWith(networkFirst(req));

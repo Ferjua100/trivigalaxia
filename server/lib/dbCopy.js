@@ -97,7 +97,20 @@ export function emptySessions(db) {
 }
 
 /**
- * Copia para llevarse fuera del servidor: entera, compacta, comprobada, en UN solo archivo y sin sesiones abiertas.
+ * Quita las salas online guardadas al apagar el servidor (docs/AULA.md §4), igual de a fondo: llevan nombres de niños y no son
+ * para ninguna copia, ni vuelven al restaurar una. Una base de antes de la migración 480 no tiene esa tabla.
+ * @returns {boolean} si había algo
+ */
+export function emptySavedRooms(db) {
+  if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'saved_rooms'").get()) return false;
+  if (!db.prepare('SELECT 1 FROM saved_rooms LIMIT 1').get()) return false;
+  db.pragma('secure_delete = ON');
+  db.prepare('DELETE FROM saved_rooms').run();
+  return true;
+}
+
+/**
+ * Copia para llevarse fuera del servidor: entera, compacta, comprobada, en UN solo archivo y sin sesiones ni salas abiertas.
  * VACUUM INTO lee la base de una vez (vale con gente jugando) y no copia las páginas libres: lo que se borró del juego
  * (cuentas, por ejemplo) no viaja dentro. Si algo falla, no deja nada.
  * @param {{ source: string, target: string, dir: string, freeSpace?: (dir: string) => number }} o  dir = carpeta de target
@@ -117,6 +130,7 @@ export function makeCleanCopy({ source, target, dir, freeSpace }) {
     try {
       copy.pragma('journal_mode = MEMORY');   // sin -journal en el disco: llevaría las sesiones que se borran
       emptySessions(copy);
+      emptySavedRooms(copy);
       assertIntegrity(copy);
       return { users: assertUsable(copy).users, bytes: statSync(target).size };
     } finally {

@@ -551,8 +551,9 @@ Si vuelves a una versión anterior a la de las preguntas con sonido, una partida
 puede contestar: se abandona y se empieza otra. Y si allí cambias algo en el Panel del profe, al actualizar de nuevo mira si
 «Preguntas con sonido» sigue como lo tenías, porque vuelve a estar encendido.
 
-Durante la actualización el juego se corta alrededor de un minuto y las partidas online en curso se
-pierden: hazlo cuando no haya nadie jugando.
+Durante la actualización el juego se corta alrededor de un minuto. Las partidas online en curso no se pierden: se guardan al
+apagarse y siguen al volver, sin recargar la página (una clase vuelve en pausa y sigue cuando lo dice el profe). Solo terminan, con lo
+jugado hasta ahí, si el corte dura más de 15 minutos. Con un apagón o un fallo del servidor sí se pierden.
 
 **Si vienes de la versión con el PIN de 4 cifras** (`ADULT_MASTER_PIN`): en el panel de la plataforma
 añade la variable `ADULT_PASSWORD` (en Render: servicio → **Environment** → **Add Environment Variable**

@@ -39,23 +39,30 @@ export function createEngine(hub) {
     room.timer = null;
   }
 
+  /** Qué pasa al acabar cada fase. Por su nombre, y no con una función guardada en la sala: así sabe seguir una recuperada (restart.js). */
+  const PHASE_END = { countdown: beginQuestion, question: endQuestion, reveal: afterReveal, scoreboard: beginQuestion };
+  const endPhase = (room) => PHASE_END[room.phase]?.(room);
+  /** Lo que se descarga por adelantado. Los sonidos van aparte: una pestaña antigua los pediría como imágenes. */
+  function preloadNext(room) {
+    const upcoming = PRELOAD_PHASES.includes(room.phase) ? room.match.questions[room.match.index + 1] : null;
+    room.preload = images.preload(upcoming);
+    room.preloadSounds = sounds.preload(upcoming);
+  }
+
   /**
-   * Cambia de fase. `durationMs` null = sin fin automático (ritmo manual o fase final);
+   * Cambia de fase. `durationMs` null = sin fin automático (ritmo manual, en espera o fase final);
    * `graceMs` alarga solo el temporizador interno (margen de red al acabar una pregunta).
    */
-  function setPhase(room, phase, durationMs, onEnd, graceMs = 0) {
+  function setPhase(room, phase, durationMs = null, graceMs = 0) {
     clearPhaseTimer(room);
     const now = ctx.now();
     room.phase = phase;
     room.phaseStartedAt = now;
     room.phaseDurationMs = durationMs;
     room.phaseEndsAt = durationMs === null ? null : now + durationMs;
-    room.onPhaseEnd = onEnd ?? null;
     room.activityAt = now;
-    const upcoming = PRELOAD_PHASES.includes(phase) ? room.match.questions[room.match.index + 1] : null;
-    room.preload = images.preload(upcoming);
-    room.preloadSounds = sounds.preload(upcoming); // aparte: una pestaña antigua los pediría como imágenes
-    if (durationMs !== null && onEnd) room.timer = hub.later(durationMs + graceMs, onEnd, room);
+    preloadNext(room);
+    if (durationMs !== null) room.timer = hub.later(durationMs + graceMs, () => endPhase(room), room);
   }
 
   // ───────── sala de espera ─────────
@@ -207,9 +214,10 @@ export function createEngine(hub) {
     };
     room.results = null;
     room.reportId = null;
+    room.restart = null;
     room.lingerTimer?.cancel();
     for (const player of players) ctx.services.presence?.setPlaying(player.userId, { mode: room.mode, code: room.code });
-    setPhase(room, 'countdown', room.mode === 'quick' ? hub.timings.quickCountdownMs : hub.timings.countdownMs, () => beginQuestion(room));
+    setPhase(room, 'countdown', room.mode === 'quick' ? hub.timings.quickCountdownMs : hub.timings.countdownMs);
     hub.broadcastRoom(room);
   }
 
@@ -235,9 +243,10 @@ export function createEngine(hub) {
     room.results = null;
     room.reportId = null;
     room.teamCount = 0;
+    room.restart = null;
     room.lingerTimer?.cancel();
     dropSwitchedOff(room); // lo que se haya apagado mientras jugaban
-    setPhase(room, 'lobby', null, null);
+    setPhase(room, 'lobby');
     hub.broadcastRoom(room);
   }
 
@@ -255,16 +264,19 @@ export function createEngine(hub) {
     const round = { index: match.index, q, question, key, startedAt, endsAt: startedAt + durationMs, durationMs, leadMs, reveal: null };
     match.round = round;
     for (const player of activePlayers(room)) player.round = { index: round.index, deadline: round.endsAt };
-    setPhase(room, 'question', leadMs + durationMs, () => endQuestion(room), hub.timings.answerGraceMs);
+    setPhase(room, 'question', leadMs + durationMs, hub.timings.answerGraceMs);
     hub.broadcastRoom(room);
   }
 
   /** A quien se acaba de caer (un parpadeo de la red, recargar la página) se le espera un momento. */
   const justDropped = (player) => !player.connected && player.disconnectedAt !== null && ctx.now() - player.disconnectedAt < hub.timings.disconnectHoldMs;
 
+  /** Tras una actualización, a quien aún no ha vuelto se le guardan sus 10 segundos en la pregunta que estaba abierta. */
+  const stillAway = (room, player) => player.restart === 'away' && ctx.now() < (room.match.round.heldUntil ?? 0);
+
   /** ¿Han contestado ya todos los que pueden hacerlo (los conectados y los recién caídos)? */
   function everyoneAnswered(room) {
-    const expected = activePlayers(room).filter((player) => player.connected || justDropped(player));
+    const expected = activePlayers(room).filter((player) => player.connected || justDropped(player) || stillAway(room, player));
     return expected.length > 0 && expected.every(hasAnswered);
   }
 
@@ -316,13 +328,15 @@ export function createEngine(hub) {
     return { index, ms: check.answered ? acceptAnswer(room, player, check) : null, answer: check.answer };
   }
 
-  /** Reprograma el fin de la pregunta cuando alguien congela su reloj (su límite personal se alarga). */
+  /** Quien aún puede contestar la pregunta abierta. */
+  const pendingPlayers = (room) => activePlayers(room).filter((player) => !hasAnswered(player) && player.round);
+
+  /** Hora en que se cierra la pregunta: el último límite personal (alguien puede haber congelado su reloj) y el margen de red. */
+  const questionClosesAt = (room) => Math.max(room.match.round.endsAt, ...pendingPlayers(room).map((player) => player.round.deadline)) + hub.timings.answerGraceMs;
+
   function rescheduleQuestionEnd(room) {
-    const { round } = room.match;
-    const pending = activePlayers(room).filter((player) => !hasAnswered(player) && player.round);
-    const latest = Math.max(round.endsAt, ...pending.map((player) => player.round.deadline));
     room.timer?.cancel();
-    room.timer = hub.later(latest - ctx.now() + hub.timings.answerGraceMs, () => endQuestion(room), room);
+    room.timer = hub.later(questionClosesAt(room) - ctx.now(), () => endPhase(room), room);
   }
 
   /**
@@ -446,13 +460,13 @@ export function createEngine(hub) {
     recordAnswers(room, round, players);
     match.history.push(historyEntry(round, players, { skipped: false }));
     round.reveal = { ...questions.reveal(round.q, round.key), distribution: tally(round, players), results };
-    setPhase(room, 'reveal', manualPace(room) ? null : hub.timings.revealMs, () => afterReveal(room));
+    setPhase(room, 'reveal', manualPace(room) ? null : hub.timings.revealMs);
     hub.broadcastRoom(room);
   }
 
   function afterReveal(room) {
     if (room.match.index >= room.match.total - 1) return hub.results.finish(room, 'completed');
-    setPhase(room, 'scoreboard', manualPace(room) ? null : hub.timings.scoreboardMs, () => beginQuestion(room));
+    setPhase(room, 'scoreboard', manualPace(room) ? null : hub.timings.scoreboardMs);
     return hub.broadcastRoom(room);
   }
 
@@ -473,16 +487,17 @@ export function createEngine(hub) {
     assertClassGame(room);
     if (room.paused) throw rtError('paused', 'La partida está en pausa. Reanúdala primero.');
     if (room.phase === 'countdown') throw rtError('wrong_phase', 'La primera pregunta está a punto de salir.');
-    if (room.phase === 'question') return endQuestion(room);
     clearPhaseTimer(room);
-    return room.onPhaseEnd?.();
+    return endPhase(room);
   }
+
+  /** Cómo quedaría en pausa la partida a las `at`: el motivo y lo que le falta a la fase. */
+  const pauseAt = (room, reason, at) => ({ reason, at, remainingMs: room.timer ? Math.max(0, room.timer.dueAt - at) : null });
 
   function pause(room, reason = 'host') {
     if (room.paused || !isPlaying(room)) return false;
-    room.paused = { reason, at: ctx.now(), remainingMs: room.timer ? Math.max(0, room.timer.dueAt - ctx.now()) : null };
-    room.timer?.cancel();
-    room.timer = null;
+    room.paused = pauseAt(room, reason, ctx.now());
+    clearPhaseTimer(room);
     return true;
   }
 
@@ -493,20 +508,51 @@ export function createEngine(hub) {
   function resume(room) {
     if (!room.paused) return false;
     const { at, remainingMs } = room.paused;
-    const open = room.phase === 'question' ? room.match?.round : null;
-    const heardMs = open && at < open.startedAt ? open.leadMs - (open.startedAt - at) : 0; // de la escucha, lo que ya había pasado
+    const restarted = Boolean(room.restart);
+    const round = room.phase === 'question' ? room.match?.round : null;
+    // Parada mientras sonaba: al seguir se oye otra vez entero, así que se devuelve lo que ya había pasado de la escucha.
+    const heardMs = round && at < round.startedAt ? round.leadMs - (round.startedAt - at) : 0;
     const shift = ctx.now() - at + heardMs;
-    room.paused = null;
+    unpause(room);
     room.phaseStartedAt += shift;
     if (room.phaseEndsAt !== null) room.phaseEndsAt += shift;
-    if (open) {
-      open.startedAt += shift;
-      open.endsAt += shift;
-      for (const player of activePlayers(room)) if (player.round) player.round.deadline += shift;
-    }
-    if (remainingMs !== null && room.onPhaseEnd) room.timer = hub.later(remainingMs + heardMs, room.onPhaseEnd, room);
+    if (round) {
+      round.startedAt += shift;
+      round.endsAt += shift;
+      for (const { round: mine } of room.players.values()) {
+        if (!mine) continue;
+        mine.deadline += shift;
+        if (mine.frozenAt !== undefined) mine.frozenAt += shift;
+      }
+      rescheduleQuestionEnd(room);
+      if (restarted) {
+        round.heldUntil = ctx.now() + hub.timings.restartAnswerMs;
+        for (const ms of [0, hub.timings.restartAnswerMs]) hub.later(ms, () => afterRosterChange(room), room); // quizá ya no falta nadie
+      }
+    } else if (remainingMs !== null) room.timer = hub.later(remainingMs, () => endPhase(room), room);
     room.activityAt = ctx.now();
     return true;
+  }
+
+  /** Quita la pausa sin mover ninguna hora (y, si la había, la espera tras una actualización). */
+  function unpause(room) {
+    room.paused = null;
+    room.restart = null;
+  }
+
+  /**
+   * Una partida recién recuperada (restart.js), en pausa: la pregunta abierta deja al menos 10 segundos a quien no la había
+   * contestado. Las horas se quedan en las de antes de apagarse; resume() las mueve todas a la vez.
+   */
+  function restorePhase(room) {
+    preloadNext(room);
+    if (room.phase !== 'question') return;
+    const { round } = room.match;
+    const least = room.paused.at + hub.timings.restartAnswerMs;
+    round.endsAt = Math.max(round.endsAt, least);
+    room.phaseEndsAt = round.endsAt;
+    for (const player of pendingPlayers(room)) player.round.deadline = Math.max(player.round.deadline, least);
+    room.paused.remainingMs = questionClosesAt(room) - room.paused.at;
   }
 
   function hostPause(room) {
@@ -532,7 +578,7 @@ export function createEngine(hub) {
   function skip(room) {
     assertClassGame(room);
     if (room.phase !== 'question') throw rtError('wrong_phase', 'Solo se puede saltar una pregunta mientras está abierta.');
-    room.paused = null;
+    unpause(room);
     clearPhaseTimer(room);
     discardOpenQuestion(room);
     if (room.match.index >= room.match.total - 1) return hub.results.finish(room, 'completed');
@@ -542,7 +588,7 @@ export function createEngine(hub) {
   /** El profesor termina la partida ya: cuenta lo jugado hasta ahora. */
   function end(room, reason = 'ended_by_host') {
     assertClassGame(room);
-    room.paused = null;
+    unpause(room);
     clearPhaseTimer(room);
     if (room.phase === 'question') discardOpenQuestion(room);
     hub.results.finish(room, reason);
@@ -581,7 +627,7 @@ export function createEngine(hub) {
   function hostDisconnected(room) {
     pause(room, 'host_disconnected');
     room.host.graceTimer?.cancel();
-    room.host.graceTimer = hub.later(hub.timings.classHostGraceMs, () => hostGone(room), room);
+    room.host.graceTimer = hub.later(Math.max(hub.timings.classHostGraceMs, room.seatsUntil - ctx.now()), () => hostGone(room), room);
     hub.broadcastRoom(room);
   }
 
@@ -593,5 +639,6 @@ export function createEngine(hub) {
   return {
     freshStats, configure, dropSwitchedOff, setReady, start, again, enrollLatePlayer, submitAnswer, usePowerup, afterRosterChange,
     next, hostPause, hostResume, skip, end, hostLeft, hostDisconnected, hostReturned, clearPhaseTimer, setPhase, forgetPlayer,
+    pauseAt, resume, unpause, restorePhase,
   };
 }

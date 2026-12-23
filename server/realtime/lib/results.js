@@ -17,6 +17,8 @@ const average = (total, count) => (count > 0 ? Math.round(total / count) : null)
 export function createResults(hub) {
   const { ctx } = hub;
   const { db } = ctx;
+  /** Cuándo ha terminado: ahora o, si la sala se recuperó tras apagarse el servidor y no ha vuelto nadie, cuando se apagó. */
+  const endOf = (room) => room.savedAt ?? ctx.now();
   const sql = {
     insertMatch: db.prepare(`INSERT INTO online_matches (mode, room_code, host_user_id, pack_ids, difficulty, question_count, player_count, config, summary, started_at, finished_at)
       VALUES (@mode, @roomCode, @hostUserId, @packIds, @difficulty, @questionCount, @playerCount, @config, @summary, @startedAt, @finishedAt)`),
@@ -80,7 +82,8 @@ export function createResults(hub) {
         trophies = unchangedTrophies(player.userId);
         player.trophiesDelta = 0;
       } else if (room.mode === 'quick') {
-        const result = trophiesService.applyBattleResult(player.userId, { players: room.match.rosterSize, place });
+        // Quien no ha vuelto tras una actualización del juego gana los trofeos que le toquen, pero no pierde ninguno.
+        const result = trophiesService.applyBattleResult(player.userId, { players: room.match.rosterSize, place, loss: player.restart !== 'away' });
         rewards = mergeRewards(rewards, result.rewards);
         trophies = trophiesView(result);
         player.trophiesDelta = result.delta;
@@ -134,7 +137,7 @@ export function createResults(hub) {
           mode: room.mode, roomCode: room.code, hostUserId: hostUserIdOf(room), packIds: JSON.stringify(room.config.packIds),
           difficulty: String(match.difficulty), questionCount: playedQuestions(room), playerCount: lines.length,
           config: JSON.stringify(room.config), summary: JSON.stringify({ ended, ranking, teams: teamStandings(room) }),
-          startedAt: match.startedAt, finishedAt: ctx.now(),
+          startedAt: match.startedAt, finishedAt: endOf(room),
         }).lastInsertRowid);
         for (const line of lines) {
           if (line.userId === null) continue;
@@ -185,8 +188,8 @@ export function createResults(hub) {
       title: room.config.title || `Clase ${room.code}`,
       roomCode: room.code,
       startedAt: toIso(match.startedAt),
-      finishedAt: toIso(ctx.now()),
-      durationMs: ctx.now() - match.startedAt,
+      finishedAt: toIso(endOf(room)),
+      durationMs: endOf(room) - match.startedAt,
       ended,
       difficulty: match.difficulty,
       seconds: room.config.seconds,
@@ -224,11 +227,11 @@ export function createResults(hub) {
     const { match } = room;
     if (!match || room.phase === 'finished' || room.closed) return;
     hub.engine.clearPhaseTimer(room);
-    room.paused = null;
+    hub.engine.unpause(room);
     const played = playedQuestions(room);
     const ranking = rankPlayers(room);
     const teams = teamStandings(room);
-    const durationMs = ctx.now() - match.startedAt;
+    const durationMs = endOf(room) - match.startedAt;
     ranking.forEach((player, i) => {
       if (player.left || player.userId === null) return;
       player.outcome = safeSettle(room, player, i + 1, { played, teams, playerCount: ranking.length, durationMs });
@@ -240,24 +243,33 @@ export function createResults(hub) {
       winnerTeam: teams?.find((team) => team.place === 1)?.id ?? null,
     };
     persistMatch(room, ended, lines);
-    if (room.mode === 'class' && room.host) room.reportId = saveReport(room, ended, lines, teams);
+    if (room.mode === 'class' && room.host && room.host.userId !== null) room.reportId = saveReport(room, ended, lines, teams);
     for (const player of room.players.values()) ctx.services.presence?.setPlaying(player.userId, null);
-    hub.engine.setPhase(room, 'finished', null, null);
-    const linger = room.mode === 'quick' ? hub.timings.quickLingerMs : hub.timings.finishedLingerMs;
-    room.lingerTimer = hub.later(linger, () => hub.closeRoom(room, 'idle'), room);
+    hub.engine.setPhase(room, 'finished');
+    linger(room, room.mode === 'quick' ? hub.timings.quickLingerMs : hub.timings.finishedLingerMs);
     hub.broadcastRoom(room);
+  }
+
+  /** La sala terminada se queda abierta este rato, para ver el final o pedir otra partida. */
+  function linger(room, ms) {
+    room.lingerTimer?.cancel();
+    room.lingerTimer = hub.later(ms, () => hub.closeRoom(room, 'idle'), room);
   }
 
   /**
    * Batalla rápida: abandonar cuenta como último puesto (se aplica en el momento de irse). El 2.º en
    * irse queda penúltimo, etc., pero abandonar nunca SUMA trofeos (en una sala de 3, el penúltimo
-   * puesto daría +5).
+   * puesto daría +5). Quien no ha vuelto tras una actualización del juego tampoco los pierde.
    */
   function penalizeLeaver(room, player) {
     const { match } = room;
     if (!match || player.userId === null) return;
     const place = match.rosterSize - match.leavers.length;
     match.leavers.push(player.id);
+    if (player.restart === 'away') {
+      player.trophiesDelta = 0;
+      return;
+    }
     try {
       player.trophiesDelta = ctx.services.trophies.applyBattleResult(player.userId, { players: match.rosterSize, place, gain: false }).delta;
     } catch (err) {
@@ -273,5 +285,5 @@ export function createResults(hub) {
     persistMatch(room, 'abandoned', rankPlayers(room).map((player, i) => resultLine(player, i + 1, played)));
   }
 
-  return { finish, penalizeLeaver, persistAbandoned };
+  return { finish, linger, penalizeLeaver, persistAbandoned };
 }

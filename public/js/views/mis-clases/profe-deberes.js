@@ -7,7 +7,8 @@
 import { h, mount, fx, listText, plural, useCss } from '/js/core/dom.js';
 import { control, onControl, onPacksChanged } from '/js/core/control.js';
 import { DIFFICULTIES, GROUPS, gradeToDifficulty } from '/shared/constants.js';
-import { Button, DifficultyIcon, EmptyState, LinkButton, Panel, ScreenHeader, Segmented, Skeleton, SkeletonRows, SoundLine, Switch, TextField, confirmDialog, glyph, toast, withThumb } from '/js/ui/index.js';
+import { Button, DifficultyIcon, EmptyState, LinkButton, Panel, ScreenHeader, Segmented, Skeleton, SkeletonRows, Switch, TextField, confirmDialog, glyph, toast, withThumb } from '/js/ui/index.js';
+import { SoundLine } from '/js/ui/listen.js';
 import { icon, planetEl } from '/js/art/index.js';
 import { FORMATS_VERSION, isNewFormat } from '/shared/formats.js';
 import { DIFF_GRADES, shortPack } from '/js/views/clase/comun.js';

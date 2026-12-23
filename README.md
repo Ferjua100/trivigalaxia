@@ -416,4 +416,4 @@ todos los derechos quedan reservados: no se concede permiso para copiar, modific
 este código o su contenido.
 
 Las tipografías Fredoka y Nunito incluidas en `public/fonts/` se distribuyen bajo la licencia SIL
-Open Font License 1.1.
+Open Font License 1.1. Los dibujos y los sonidos de las preguntas tienen cada uno la suya: `docs/CREDITOS.md`.

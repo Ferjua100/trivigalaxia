@@ -65,13 +65,15 @@ export function GameScreen(env) {
   const packOf = (id) => (rc.room?.config.packs ?? []).find((p) => p.id === id);
   const qData = (q) => { const p = packOf(q.packId); return { text: q.q, image: q.image, category: p?.name ?? null, categoryIcon: p ? planetEl(p, { size: 30, animated: false }) : null, difficulty: q.d, sound: q.sound, soundTimed: () => ring.waitMs, soundTyping: q.t === 'write', soundRemote: inClass, soundId: rc.room?.round?.index }; };
   const card = QuestionCard({ text: '', onSpeak: () => { const q = rc.room?.round?.question; if (q) { listen.stop(); speak(q, { force: true }); } } });
+  let turn = 0;               // solo vale la última vez
   /** Primero el sonido y luego, si está puesta, la voz que lee la pregunta: nunca a la vez. Ya en pantalla: al entrar, el router calla lo que suene. */
   async function present(q, index) {
-    const here = () => !destroyed && shownIndex === index && revealedIndex !== index && chosenNow() == null;
+    const mine = ++turn;
+    const here = () => !destroyed && mine === turn && shownIndex === index && revealedIndex !== index && chosenNow() == null;
     await onScreen;
     if (q.sound?.src && !inClass) { if (here() && await card.sound.auto() !== 'stopped' && here()) speak(q); return; }
     // en clase suena en la pizarra: se lee cuando el sonido ha acabado allí (y aquí, si lo está oyendo)
-    while (here() && (rc.room?.paused || listen.playing || rc.remaining(rc.room?.round?.startedAt) > 0)) await wait(250);
+    while (here() && (rc.room?.paused || rc.updating || listen.playing || rc.remaining(rc.room?.round?.startedAt) > 0)) await wait(250);
     if (here()) speak(q);
   }
   const hushAll = () => { listen.stop(); ctx.tts.cancel?.(); };
@@ -179,6 +181,7 @@ export function GameScreen(env) {
   let pauseEl = null;
   let pauseTimer = 0;
   let cut = null;             // pregunta cuyo sonido cortó la pausa (o que llegó ya en pausa): al seguir suena otra vez
+  let unread = null;          // pregunta que la voz estaba leyendo cuando la cortó la pausa
   /** Por qué está todo parado: { title, text, resumesAt?, exit? }, o null si no lo está. */
   function pauseInfo(room) {
     if (rc.updating) {
@@ -199,7 +202,9 @@ export function GameScreen(env) {
       clearInterval(pauseTimer);
       const r = room.round;
       if (!inClass && r?.question && room.phase === 'question' && (cut === r.index || (r.leadMs > 0 && rc.remaining(r.startedAt) > 0))) present(r.question, r.index);
-      cut = null;
+      else if (r?.question && room.phase === 'question' && unread === r.index && chosenNow() == null) { if (inClass) present(r.question, r.index); else speak(r.question); }
+      cut = unread = null;
+      card.inert = false;
       animate(p, [{ opacity: 1 }, { opacity: 0 }], { duration: 200 }).finished.then(() => p.remove());
       if (room.phase === 'question' && !rc.you?.answered && !timeUpLocal && chosenNow() == null) { grid.unlock(); tf.unlock(); fmt.unlock(); }
       return;
@@ -214,7 +219,9 @@ export function GameScreen(env) {
       layout.append(el);
       fx.fadeIn(el);
       if (listen.playing || card.sound.state === 'loading') cut = room.round?.index ?? null;
+      else if (ctx.tts.speaking) unread = room.round?.index ?? null;
       hushAll();
+      card.inert = true;      // tapada: que la tecla O no la haga sonar
       lockAnswers();
     }
     if (pauseEl.title.textContent !== info.title) pauseEl.title.textContent = info.title;

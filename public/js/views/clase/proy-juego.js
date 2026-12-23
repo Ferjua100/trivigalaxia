@@ -132,6 +132,7 @@ export function GameScreen(env) {
   /* ================================================================ */
   let pauseEl = null;
   let cut = null;                  // pregunta cuyo sonido cortó la pausa (o que llegó ya en pausa)
+  let unread = null;               // pregunta que la voz estaba leyendo cuando la cortó la pausa
   /** Por qué está todo parado: { title, text, back?, hint?, wait (aún no se puede seguir) }, o null si no lo está. */
   function pauseInfo(room) {
     if (rc.updating) return { title: UPDATING.title, text: Date.now() - rc.updating.since >= UPDATING.slowMs ? 'Está tardando un poco más de lo normal. La clase está guardada y volverá sola.' : UPDATING.text, wait: true };
@@ -167,12 +168,16 @@ export function GameScreen(env) {
       el.append(box);
       fx.fadeIn(box);
       if (listen.playing || card.sound.state === 'loading') cut = room.round?.index ?? null;
+      else if (ctx.tts.speaking) unread = room.round?.index ?? null;
       hushAll();
+      card.inert = true;           // tapada: que la tecla O no la haga sonar
     } else if (!info && pauseEl) {
       const p = pauseEl.el; pauseEl = null;
       const r = room.round;
       if (r?.question && room.phase === 'question' && (cut === r.index || (r.leadMs > 0 && rc.remaining(r.startedAt) > 0))) present(r.question, r.index);   // se cortó a medias: otra vez
-      cut = null;
+      else if (r?.question && room.phase === 'question' && unread === r.index) speak(false);
+      cut = unread = null;
+      card.inert = false;
       animate(p, [{ opacity: 1 }, { opacity: 0 }], { duration: 200 }).finished.then(() => p.remove());
     }
     if (info) {
@@ -276,9 +281,11 @@ export function GameScreen(env) {
     whoBox.querySelector('.clase-whobox__title').textContent = missing ? `${missing === 1 ? 'Falta 1' : `Faltan ${missing}`} por responder` : '¡Ya han respondido todos!';
     who.classList.toggle('is-many', players.length > 18);
   }
+  let turn = 0;                    // solo vale la última vez (al saltar una pregunta en pausa se pide dos veces)
   /** Primero el sonido y luego, si está puesta, la voz que lee la pregunta: nunca a la vez. Ya en pantalla: al entrar, el router calla lo que suene. */
   async function present(q, index) {
-    const here = () => !destroyed && !rc.room?.paused && shownIndex === index && revealedIndex !== index;
+    const mine = ++turn;
+    const here = () => !destroyed && mine === turn && !rc.room?.paused && !rc.updating && shownIndex === index && revealedIndex !== index;
     await onScreen;
     if (here() && (!q.sound?.src || await card.sound.auto() !== 'stopped') && here()) speak(false);
   }

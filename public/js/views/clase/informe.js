@@ -9,8 +9,9 @@
 
 import { h, mount, fx, fmtNumber, plural } from '/js/core/dom.js';
 import {
-  ScreenHeader, Panel, StatTile, Tabs, Segmented, ProgressBar, Chip, EmptyState, SkeletonRows, Skeleton, Button, confirmDialog, toast, withThumb, SoundLine,
+  ScreenHeader, Panel, StatTile, Tabs, Segmented, ProgressBar, Chip, EmptyState, SkeletonRows, Skeleton, Button, confirmDialog, toast, withThumb,
 } from '/js/ui/index.js';
+import { SoundLine } from '/js/ui/listen.js';
 import { lumiEl } from '/js/art/index.js';
 import { fmtDateTime, pct, secs, duration, reportTitle, optionMark, DIFF_NAME, PACE_NAME } from './comun.js';
 import { questionLines, verdictBadge } from './lineas.js';

@@ -255,9 +255,9 @@ export default async function ayuda(ctx) {
             [b('Mapas de España: '), '© Instituto Geográfico Nacional (CC BY 4.0), en el «es-atlas» de Martín González. Límites simplificados.'],
             [b('Siluetas: '), 'game-icons.net, de Lorc, Delapouite y colaboradores (CC BY 3.0), con otros colores y tamaños.'],
             ['Los relojes, las figuras y los demás esquemas son del propio juego.'],
-            [b('Voces: '), 'hechas por ordenador con Kokoro, de hexgrad (licencia Apache 2.0).'],
+            [b('Voces: '), 'hechas por ordenador con Kokoro, de hexgrad (licencia Apache 2.0). La francesa aprendió de la base de datos SIWIS, de Honnet, Lazaridis, Garner y Yamagishi (CC BY 4.0).'],
             [b('Instrumentos: '), 'FluidR3 GM, de Frank Wen (CC BY 3.0), y Versilian Community Sample Library, de Versilian Studios (dominio público). Las melodías son de dominio público.'],
-            [b('Grabaciones: '), 'Oculus VR (Meta) y Alexander (Orange Free Sounds) (CC BY 4.0), y Mike Koenig y crosbychris (CC BY 3.0), recortadas e igualadas de volumen. Las demás las han cedido sus autores al dominio público.']))),
+            [b('Grabaciones: '), '«Oculus Audio Pack 01», de Oculus VR, LLC (CC BY 4.0), y el búho de Mike Koenig (CC BY 3.0), recortadas e igualadas de volumen. Las demás las han cedido sus autores al dominio público (CC0).']))),
     ],
   };
 

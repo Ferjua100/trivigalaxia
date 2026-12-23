@@ -35,13 +35,15 @@
    "muu"
   ],
   "categoria": "animales",
-  "archivo": "grabaciones/vaca-2.ogg",
-  "autor": "Freesound, recogido por TenPlus1 (mobs_animal)",
-  "titulo": "mobs_cow.ogg",
-  "enlace": "https://github.com/minenux/minetest-mod-mobs_animal",
+  "archivo": "grabaciones/vaca-2.wav",
+  "desde": 0.0,
+  "hasta": 2.2,
+  "autor": "felix.blume",
+  "titulo": "Cow mooing in south of France (Limousin)",
+  "enlace": "http://www.freesound.org/people/felix.blume/sounds/163727/",
   "licencia": "CC0 1.0",
-  "url": "https://raw.githubusercontent.com/minenux/minetest-mod-mobs_animal/719c04146967dbee3cb0b8d9f2cac71914887a2e/sounds/mobs_cow.ogg",
-  "sha256": "4e24e88641290299bd57349e5bc7f849286ef8ddb183075523d6c99d56166e6e"
+  "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/3-163727-A-3.wav",
+  "sha256": "ac4eeb35319ea2a640ab0469b885ce770d28ce28b26dddbea5c3b8aa6c096496"
  },
  "caballo": {
   "nombre": "El caballo",
@@ -99,13 +101,15 @@
    "oinc"
   ],
   "categoria": "animales",
-  "archivo": "grabaciones/cerdo.ogg",
-  "autor": "Freesound, recogido por TenPlus1 (mobs_animal)",
-  "titulo": "mobs_pig.ogg",
-  "enlace": "https://github.com/minenux/minetest-mod-mobs_animal",
+  "archivo": "grabaciones/cerdo.wav",
+  "desde": 1.0,
+  "hasta": 3.5,
+  "autor": "felix.blume",
+  "titulo": "A pig grunting, grumbling and falling asleep (France, Limousin)",
+  "enlace": "http://www.freesound.org/people/felix.blume/sounds/158746/",
   "licencia": "CC0 1.0",
-  "url": "https://raw.githubusercontent.com/minenux/minetest-mod-mobs_animal/719c04146967dbee3cb0b8d9f2cac71914887a2e/sounds/mobs_pig.ogg",
-  "sha256": "8e081bf228326dc3b97e161d153aee7f9d186d826c6d08a5ba41d0f71085d014"
+  "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/2-158746-D-2.wav",
+  "sha256": "fbdc5d04b36c6ef3cae45ccf7e650c0516a82ca256a4ad4cbd306c6267c51278"
  },
  "oveja": {
   "nombre": "La oveja",
@@ -323,13 +327,15 @@
    "cua"
   ],
   "categoria": "animales",
-  "archivo": "grabaciones/pato-2.ogg",
-  "autor": "Alexander (Orange Free Sounds)",
-  "titulo": "Duck Quack Sound",
-  "enlace": "http://www.orangefreesounds.com/duck-quack-sound/",
+  "archivo": "grabaciones/pato-2-meta.ogg",
+  "desde": 0.0,
+  "hasta": 1.1,
+  "autor": "Oculus VR, LLC (Meta)",
+  "titulo": "Oculus Audio Pack 1: BIRDFowl_Duck_OS_01",
+  "enlace": "https://github.com/facebookincubator/Meta-open-sound",
   "licencia": "CC BY 4.0",
-  "url": "https://raw.githubusercontent.com/KaylebJay/petz-1/011b180ddd45e7421675e6921d04934fe5d30cff/petz/sounds/petz_ducky_quack.ogg",
-  "sha256": "a8d5e8b886d164dd3bdea8983720a3e623fe8c04975447203cb234e13da1c11e"
+  "url": "https://raw.githubusercontent.com/facebookincubator/Meta-open-sound/a35af6ccc89efbb119778d41d12db03ecafb3889/corpora/oculus-audio-pack/ogg/BIRDFowl_Duck_OS_01.ogg",
+  "sha256": "57554b74e24d86d0f5c982b12f15d21112db65ac47cfb0b8b7cc4b901c91972c"
  },
  "pavo": {
   "nombre": "El pavo",
@@ -367,13 +373,15 @@
    "cacarear"
   ],
   "categoria": "animales",
-  "archivo": "grabaciones/gallina.ogg",
-  "autor": "Freesound, recogido por TenPlus1 (mobs_animal)",
-  "titulo": "mobs_chicken.ogg",
-  "enlace": "https://github.com/minenux/minetest-mod-mobs_animal",
+  "archivo": "grabaciones/gallina.wav",
+  "desde": 0.4,
+  "hasta": 2.0,
+  "autor": "jsbarrett",
+  "titulo": "chicken_chatter.aif",
+  "enlace": "http://www.freesound.org/people/jsbarrett/sounds/200330/",
   "licencia": "CC0 1.0",
-  "url": "https://raw.githubusercontent.com/minenux/minetest-mod-mobs_animal/719c04146967dbee3cb0b8d9f2cac71914887a2e/sounds/mobs_chicken.ogg",
-  "sha256": "80530196721d781da92d58b6c15ad85f83cc2d3a6cd1a8c8d8e418d96c1b6fd3"
+  "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/4-200330-B-6.wav",
+  "sha256": "af0d92d01bcbc7f5dadd012f05a1f3d52197432ea927e29c084198127c8a0d15"
  },
  "gallinas": {
   "nombre": "Las gallinas",
@@ -584,10 +592,10 @@
   "archivo": "grabaciones/ballena.ogg",
   "desde": 2.5,
   "hasta": 6.0,
-  "autor": "NOAA (Wikimedia Commons)",
+  "autor": "Spyrogumas",
   "titulo": "Humpbackwhale2.ogg",
-  "enlace": "https://en.wikipedia.org/wiki/File:Humpbackwhale2.ogg",
-  "licencia": "Dominio público",
+  "enlace": "https://commons.wikimedia.org/wiki/File:Humpbackwhale2.ogg",
+  "licencia": "CC0 1.0",
   "url": "https://raw.githubusercontent.com/D00Med/dmobs/3b9dd0d69d8176145742aa3ffec00fa58c28db31/sounds/whale_1.ogg",
   "sha256": "fef6577c6db006d32da05f1643fe0992a5670d388bd23d6b1926dc4977e774a4"
  },
@@ -667,13 +675,15 @@
    "océano"
   ],
   "categoria": "naturaleza",
-  "archivo": "grabaciones/olas.wav",
-  "autor": "crosbychris",
-  "titulo": "3 jan 2014, waves breaking over sea wall at crosby, during high spring tide in winter storm, with Applied EQ.wav",
-  "enlace": "http://www.freesound.org/people/crosbychris/sounds/213077/",
-  "licencia": "CC BY 3.0",
-  "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/5-213077-A-11.wav",
-  "sha256": "394b71055793aa111d953b9c33ecd226e215a4221eefb248f3e5e43bc711626c"
+  "archivo": "grabaciones/olas.ogg",
+  "desde": 15.0,
+  "hasta": 20.0,
+  "autor": "Oculus VR, LLC (Meta)",
+  "titulo": "Oculus Audio Pack 1: WATRWave_OceanWaves_LOOP_01",
+  "enlace": "https://github.com/facebookincubator/Meta-open-sound",
+  "licencia": "CC BY 4.0",
+  "url": "https://raw.githubusercontent.com/facebookincubator/Meta-open-sound/a35af6ccc89efbb119778d41d12db03ecafb3889/corpora/oculus-audio-pack/ogg/WATRWave_OceanWaves_LOOP_01.ogg",
+  "sha256": "de57d2d3513d82ed39e0f0b4a3b7b44bd1888f3e2f1c43e869ed9eb960332838"
  },
  "olas-2": {
   "nombre": "Una ola",
@@ -689,7 +699,7 @@
   ],
   "categoria": "naturaleza",
   "archivo": "grabaciones/olas-2.flac",
-  "autor": "qubodup",
+  "autor": "jasinski, subido por qubodup",
   "titulo": "Beach Ocean Waves",
   "enlace": "https://opengameart.org/content/beach-ocean-waves",
   "licencia": "CC0 1.0",
@@ -775,7 +785,7 @@
   "archivo": "grabaciones/gotas.flac",
   "desde": 7.0,
   "hasta": 10.5,
-  "autor": "qubodup",
+  "autor": "Independent.nu, subido por qubodup",
   "titulo": "Dripping water loop",
   "enlace": "https://opengameart.org/content/dripping-water-loop",
   "licencia": "CC0 1.0",
@@ -1445,7 +1455,7 @@
   "archivo": "grabaciones/corazon.flac",
   "hasta": 1.1,
   "grave": 200,
-  "autor": "qubodup",
+  "autor": "Independent.nu, subido por qubodup",
   "titulo": "Heartbeat (single sound)",
   "enlace": "https://opengameart.org/content/heartbeat-single-sound",
   "licencia": "CC0 1.0",

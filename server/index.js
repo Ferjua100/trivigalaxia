@@ -11,7 +11,8 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import compression from 'compression';
 import { createContext, closeContext } from './lib/context.js';
-import { errors, isAppError, toErrorResponse } from './lib/errors.js';
+import { VIEWS_VERSION } from '../shared/version.js';
+import { AppError, errors, isAppError, toErrorResponse } from './lib/errors.js';
 import { toIso } from './lib/dates.js';
 import { requestHost } from './auth/middleware.js';
 import { createApiRouter } from './routes/index.js';
@@ -128,10 +129,18 @@ function soundHandler(ctx) {
   };
 }
 
+/** Lo que ve en cualquier pantalla una pestaña anterior (ui/update.js existe desde los formatos nuevos). */
+const OUTDATED_VIEW = "import { NewVersion } from '/js/ui/index.js';\nexport default () => NewVersion();\n";
+
 /** Sirve public/ y, para las rutas de la SPA (sin extensión), index.html. */
 function mountStatic(app, config) {
   const setHeaders = (res, filePath) => res.set('Cache-Control', cacheControlFor(filePath, config.isProduction));
   app.use('/shared', express.static(config.SHARED_DIR, { index: false, fallthrough: false, setHeaders }));
+  // Una pestaña de la versión anterior no puede abrir las pantallas de esta: que recargue (shared/version.js).
+  app.get('/js/views/:file.js', (req, res, next) => {
+    if (req.query.v === VIEWS_VERSION || !existsSync(join(config.PUBLIC_DIR, 'js', 'views', `${req.params.file}.js`))) return next();
+    return res.type('text/javascript').set('Cache-Control', REVALIDATE).send(OUTDATED_VIEW);
+  });
   app.use(express.static(config.PUBLIC_DIR, { index: 'index.html', setHeaders }));
   const indexFile = join(config.PUBLIC_DIR, 'index.html');
   app.get('*', (req, res, next) => {
@@ -152,6 +161,8 @@ const BODY_PARSER_TYPES = new Set(['entity.too.large', 'entity.parse.failed', 'e
 function requestError(err) {
   const status = err?.status ?? err?.statusCode;
   if (status === 403 || status === 404) return errors.notFound();
+  // Un trozo de archivo que no existe: algunos navegadores lo piden al llegar al final de un sonido y con 416 saben que ha acabado.
+  if (status === 416) return new AppError('validation', 'Ese trozo del archivo no existe.', 416);
   if ((Number.isInteger(status) && status >= 400 && status < 500) || err instanceof URIError || String(err?.code ?? '').startsWith('Z_')) {
     return errors.validation('No hemos entendido la petición.');
   }

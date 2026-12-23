@@ -5,9 +5,9 @@
   "nota": "se oye Cattle, bovinae 0.99, Moo 0.99, Livestock, farm animals, working animals 0.97"
  },
  "grabacion:vaca-2": {
-  "f": "60b31cfa58c5676fe5f2.mp3",
+  "f": "c7696e19e58b40f853a4.mp3",
   "estado": "bien",
-  "nota": "se oye Cattle, bovinae 0.90, Livestock, farm animals, working animals 0.90, Moo 0.89"
+  "nota": "se oye Moo 0.99, Cattle, bovinae 0.99, Livestock, farm animals, working animals 0.99"
  },
  "grabacion:caballo": {
   "f": "48ab32a97fe1e0e50451.mp3",
@@ -20,9 +20,9 @@
   "nota": "se oye Clip-clop 0.79, Horse 0.61, Animal 0.46"
  },
  "grabacion:cerdo": {
-  "f": "7f3af281c2bd73368851.mp3",
+  "f": "0747e9b22c9665cba1f7.mp3",
   "estado": "bien",
-  "nota": "se oye Oink 0.84, Sound effect 0.37, Grunt 0.12"
+  "nota": "se oye Oink 0.95, Animal 0.28, Pig 0.21"
  },
  "grabacion:oveja": {
   "f": "20cc911bd05702c0afd5.mp3",
@@ -70,9 +70,9 @@
   "nota": "se oye Duck 0.95, Quack 0.92, Animal 0.81"
  },
  "grabacion:pato-2": {
-  "f": "f6d7321a177271868730.mp3",
+  "f": "d7132f5cb8767cf510b9.mp3",
   "estado": "bien",
-  "nota": "se oye Quack 0.97, Duck 0.48, Animal 0.21"
+  "nota": "se oye Duck 0.84, Quack 0.81, Animal 0.45"
  },
  "grabacion:pavo": {
   "f": "c6a4b97423dff5c9484b.mp3",
@@ -80,9 +80,9 @@
   "nota": "se oye Turkey 0.97, Fowl 0.96, Gobble 0.94"
  },
  "grabacion:gallina": {
-  "f": "3095390ce61644a0f66f.mp3",
+  "f": "c8b5213cca65bb417317.mp3",
   "estado": "bien",
-  "nota": "se oye Chicken, rooster 0.78, Cluck 0.58, Fowl 0.51"
+  "nota": "se oye Chicken, rooster 0.98, Cluck 0.74, Bird 0.58"
  },
  "grabacion:gallinas": {
   "f": "be5744674b3a69c7cdbf.mp3",
@@ -150,9 +150,9 @@
   "nota": "se oye Thunder 0.96, Thunderstorm 0.89, Rain 0.67"
  },
  "grabacion:olas": {
-  "f": "e574f7591299356dbe81.mp3",
+  "f": "cae89844c535c160d087.mp3",
   "estado": "bien",
-  "nota": "se oye Ocean 0.89, Waves, surf 0.87, Wind 0.47"
+  "nota": "se oye Waves, surf 0.85, Ocean 0.83, Wind 0.20"
  },
  "grabacion:olas-2": {
   "f": "812d30a706115ebfd19f.mp3",

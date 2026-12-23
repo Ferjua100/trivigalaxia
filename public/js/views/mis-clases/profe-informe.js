@@ -3,7 +3,8 @@
 
 import { h, mount, fx, plural, useCss } from '/js/core/dom.js';
 import { DIFFICULTIES, GROUPS } from '/shared/constants.js';
-import { Button, Chip, EmptyState, ProgressBar, ScreenHeader, Segmented, Skeleton, SkeletonRows, StatTile, Switch, Tabs, TextField, confirmDialog, glyph, openModal, toast, withThumb, SoundLine } from '/js/ui/index.js';
+import { Button, Chip, EmptyState, ProgressBar, ScreenHeader, Segmented, Skeleton, SkeletonRows, StatTile, Switch, Tabs, TextField, confirmDialog, glyph, openModal, toast, withThumb } from '/js/ui/index.js';
+import { SoundLine } from '/js/ui/listen.js';
 import { icon } from '/js/art/index.js';
 import { questionLines } from '/js/views/clase/lineas.js';
 import { DateField, PackStack, PctPill, StudentAvatar, StudentName, WEAK, actionFailed, classExit, csvButton, dayLong, dayOf, dayText, failBox, nameOf, pct } from './profe-comun.js';

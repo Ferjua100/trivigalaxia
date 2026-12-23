@@ -1,4 +1,4 @@
 {
  "grabacion-eco:vehiculos": { "tipo": "grabacion", "origen": ["timbre-bici", "claxon", "tren-vapor"], "pausa": 0.6 },
- "ritmo-eco:gotas": { "tipo": "ritmo", "con": "caja-china", "golpes": 4, "cada": 0.75 }
+ "ritmo-eco:gotas": { "tipo": "ritmo", "con": "caja-china", "golpes": 4, "cada": 1.25 }
 }

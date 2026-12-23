@@ -10,9 +10,9 @@
   "nota": "se oye Cat 0.87, Meow 0.86, Animal 0.83 | Animal 0.65, Dog 0.64, Bark 0.55"
  },
  "grabacion:logica-sobra-claxon": {
-  "f": "896779bff3112821fb24.mp3",
+  "f": "f9481539c3c456b15b62.mp3",
   "estado": "bien",
-  "nota": "se oye Animal 0.65, Dog 0.64, Bark 0.55 | Cattle, bovinae 0.90, Livestock, farm animals, working animals 0.90, Moo 0.89 | Bicycle bell 1.00, Bell 0.37, Ding 0.27 | Crowing, cock-a-doodle-doo 0.95, Chicken, rooster 0.77, Fowl 0.65"
+  "nota": "se oye Animal 0.65, Dog 0.64, Bark 0.55 | Moo 0.99, Cattle, bovinae 0.99, Livestock, farm animals, working animals 0.99 | Bicycle bell 1.00, Bell 0.37, Ding 0.27 | Crowing, cock-a-doodle-doo 0.95, Chicken, rooster 0.77, Fowl 0.65"
  },
  "ritmo:logica-ritmos-iguales": {
   "f": "d9e26bd538f24e9fc655.mp3",
@@ -70,9 +70,9 @@
   "nota": "se entiende «El perro va delante del gato, el ratomba detrás del gato, el pato va delante del perro.»"
  },
  "grabacion:logica-primero-y-ultimo": {
-  "f": "28b65cc9c03c196e0b39.mp3",
+  "f": "dfde34566517034fba50.mp3",
   "estado": "bien",
-  "nota": "se oye Cat 0.87, Meow 0.86, Animal 0.83 | Animal 0.65, Dog 0.64, Bark 0.55 | Quack 0.97, Duck 0.48, Animal 0.21"
+  "nota": "se oye Cat 0.87, Meow 0.86, Animal 0.83 | Animal 0.65, Dog 0.64, Bark 0.55 | Duck 0.84, Quack 0.81, Animal 0.45"
  },
  "ritmo:logica-codigo-13": {
   "f": "e95d1527eea3bdb2eab6.mp3",

@@ -18,6 +18,7 @@ export const SETTINGS_SCHEMA = Object.freeze({
   sfxVolume: { default: 80, parse: (x, n) => v.int(x, n, { min: 0, max: 100 }) },
   musicVolume: { default: 50, parse: (x, n) => v.int(x, n, { min: 0, max: 100 }) },
   voice: { default: false, parse: (x, n) => v.boolean(x, n) },                      // leer las preguntas en voz alta
+  questionSounds: { default: true, parse: (x, n) => v.boolean(x, n) },              // que salgan preguntas con sonido (docs/SONIDO.md §3)
   reduceMotion: { default: false, parse: (x, n) => v.boolean(x, n) },
   dyslexiaFont: { default: false, parse: (x, n) => v.boolean(x, n) },
   highContrast: { default: false, parse: (x, n) => v.boolean(x, n) },

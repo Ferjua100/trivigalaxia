@@ -1,0 +1,27 @@
+{
+ "grabacion-nat:materiales": {
+  "f": "67d804af31a5f01226fc.mp3",
+  "estado": "bien",
+  "nota": "se oye Coin (dropping) 0.98, Sound effect 0.42, Breaking 0.10 | Shatter 0.99, Glass 0.99, Breaking 0.97 | Knock 0.97, Door 0.47, Sound effect 0.21"
+ },
+ "musica-nat:dos-cuerdas": {
+  "f": "c632c3b3784ea802ef18.mp3",
+  "estado": "bien",
+  "nota": "2 de 2 notas en su sitio"
+ },
+ "ritmo-nat:seis-segundos": {
+  "f": "12ce9c171461902ed080.mp3",
+  "estado": "bien",
+  "nota": "6 golpes, a su tiempo"
+ },
+ "musica-nat:laminas": {
+  "f": "546aa2b88a8498f4851e.mp3",
+  "estado": "bien",
+  "nota": "3 de 3 notas en su sitio"
+ },
+ "musica-nat:octava-baja": {
+  "f": "e83c8d7e4da19d86ae13.mp3",
+  "estado": "bien",
+  "nota": "2 de 2 notas en su sitio"
+ }
+}

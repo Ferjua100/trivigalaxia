@@ -6,6 +6,7 @@ import { distributionCells } from '../lib/answerStats.js';
 import { errors } from '../lib/errors.js';
 import { toIso } from '../lib/dates.js';
 import { answerText } from '../../shared/formats.js';
+import { textWithSound } from '../../shared/sounds.js';
 
 export const MAX_REPORTS_PER_HOST = 200; // al pasar de aquí se borran los más antiguos
 const CSV_SEPARATOR = ';';               // el que abre Excel en español sin preguntar
@@ -47,7 +48,7 @@ function questionsTable(report) {
   const letters = [...'ABCDEF'].slice(0, Math.max(4, ...cells.map((list) => list.length)));
   const header = ['N.º', 'Pregunta', 'Respuesta correcta', '% de acierto', 'Aciertos', 'Respuestas', 'Sin responder', 'Tiempo medio (s)',
     ...letters.flatMap((letter) => [`Opción ${letter}`, `Votos ${letter}`])];
-  const rows = report.questions.map((q, i) => [q.index + 1, q.q, answerText(q, q.correctAnswer), q.skipped ? 'Saltada' : pct(q.correctPct),
+  const rows = report.questions.map((q, i) => [q.index + 1, textWithSound(q), answerText(q, q.correctAnswer), q.skipped ? 'Saltada' : pct(q.correctPct),
     q.correct, q.answers, q.noAnswer, seconds(q.avgMs), ...cells[i].flat()]);
   return [header, ...rows];
 }
@@ -111,7 +112,7 @@ export default function createClassReportsService(ctx) {
     const row = sql.get.get(id, hostUserId);
     if (!row) throw errors.notFound('No encontramos ese informe.');
     const report = parseJson(row.report, {});
-    return { id: row.id, title: row.title, roomCode: row.roomCode, createdAt: toIso(row.createdAt), ...report, questions: (report.questions ?? []).map(ctx.services.images.present) };
+    return { id: row.id, title: row.title, roomCode: row.roomCode, createdAt: toIso(row.createdAt), ...report, questions: (report.questions ?? []).map((q) => ctx.services.sounds.present(ctx.services.images.present(q))) };
   }
 
   /** Borra un informe propio. */

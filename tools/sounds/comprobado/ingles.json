@@ -1,0 +1,467 @@
+{
+ "voz-en:umbrella": {
+  "f": "fe908397a5cec5da5b30.mp3",
+  "estado": "bien",
+  "nota": "se entiende «umbrella it's an umbrella»"
+ },
+ "voz-en:how-old-are-you": {
+  "f": "ba49abeb88274460763f.mp3",
+  "estado": "bien",
+  "nota": "se entiende «How old are you?»"
+ },
+ "musica-en:twinkle": {
+  "f": "9887f4683c28d420179a.mp3",
+  "estado": "bien",
+  "nota": "14 de 14 notas en su sitio"
+ },
+ "ritmo-en:five-drums": {
+  "f": "afd47e84157404c8eda4.mp3",
+  "estado": "bien",
+  "nota": "5 golpes, a su tiempo"
+ },
+ "voz-en:its-a-lemon": {
+  "f": "e70e0dc632ed6f239f67.mp3",
+  "estado": "bien",
+  "nota": "se entiende «It's a lemon.»"
+ },
+ "voz-en:look-kite": {
+  "f": "69fd90a7f7d784aee2cb.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Look, it's a kite.»"
+ },
+ "voz-en:put-on-socks": {
+  "f": "1734f6383e77e204252a.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Put on your socks, please.»"
+ },
+ "voz-en:snail-leaf": {
+  "f": "6ff0d1a6fc604f35f81a.mp3",
+  "estado": "bien",
+  "nota": "se entiende «There's a snail on the leaf.»"
+ },
+ "voz-en:happy-birthday": {
+  "f": "714f698b36e94125f13b.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Happy birthday!»"
+ },
+ "voz-en:seven-pencils": {
+  "f": "f1eee659e0ad12147e1e.mp3",
+  "estado": "bien",
+  "nota": "se entiende «7. I've got seven pencils.»"
+ },
+ "voz-en:four-pears": {
+  "f": "fdfbdc20df29f87e81f9.mp3",
+  "estado": "bien",
+  "nota": "se entiende «4 pairs»"
+ },
+ "voz-en:pink-balloon": {
+  "f": "85a59b199c6772820c10.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Oh no, my pink balloon is flying away.»"
+ },
+ "voz-en:clap-your-hands": {
+  "f": "0c10b90d1dc961848493.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Clap your hands»"
+ },
+ "voz-en:touch-your-nose": {
+  "f": "f287d092855499b9f733.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Touch your nose»"
+ },
+ "voz-en:be-quiet": {
+  "f": "72e24be9925bc6524d55.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Be quiet, please.»"
+ },
+ "voz-en:open-the-door": {
+  "f": "59b2bc4698f4ec0de22c.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Open the door, please.»"
+ },
+ "voz-en:im-scared": {
+  "f": "370dd14b54e09a8641ac.mp3",
+  "estado": "bien",
+  "nota": "se entiende «I'm scared.»"
+ },
+ "voz-en:an-ice-cream": {
+  "f": "5746b4630d8e64b28167.mp3",
+  "estado": "bien",
+  "nota": "se entiende «an ice cream please»"
+ },
+ "voz-en:my-teddy-bear": {
+  "f": "ad684d47b20f97ae592b.mp3",
+  "estado": "bien",
+  "nota": "se entiende «This is my teddy bear.»"
+ },
+ "voz-en:its-a-bat": {
+  "f": "b4b55e614aa2fc8bef66.mp3",
+  "estado": "bien",
+  "nota": "se entiende «There's a bat in the tree.»"
+ },
+ "voz-en:good-night": {
+  "f": "0d6e6b4cccd87a84c540.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Good night, sleep well.»"
+ },
+ "voz-en:whats-your-name": {
+  "f": "201ef9d3f388fe47046a.mp3",
+  "estado": "bien",
+  "nota": "se entiende «What's your name?»"
+ },
+ "voz-en:how-many-ears": {
+  "f": "faa273c9ca09156110a8.mp3",
+  "estado": "bien",
+  "nota": "se entiende «How many ears have you got?»"
+ },
+ "voz-en:colour-elephant": {
+  "f": "8d7377104a9bd214d129.mp3",
+  "estado": "bien",
+  "nota": "se entiende «What color is an elephant?»"
+ },
+ "voz-en:my-grandma": {
+  "f": "1ce9906fad35cdb1b1db.mp3",
+  "estado": "bien",
+  "nota": "se entiende «This is my grandma.»"
+ },
+ "voz-en:ride-a-bike": {
+  "f": "7257cae62ac5b1618646.mp3",
+  "estado": "bien",
+  "nota": "se entiende «I can ride a bike.»"
+ },
+ "voz-en:wheres-my-watch": {
+  "f": "e85b61d4b0ce9e9a2d62.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Oh no, where's my watch?»"
+ },
+ "voz-en:im-a-mermaid": {
+  "f": "08d745263562d355f00c.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Hello, I'm a mermaid.»"
+ },
+ "voz-en:fire-engine": {
+  "f": "3b53ee8ceb65ab8ac92a.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Here comes the fire engine.»"
+ },
+ "ritmo-en:four-claps": {
+  "f": "22fe759c9a7ba293d883.mp3",
+  "estado": "bien",
+  "nota": "4 golpes, a su tiempo"
+ },
+ "voz-en:heres-a-present": {
+  "f": "b21f0b6ebf8150d32060.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Here's a present for you.»"
+ },
+ "voz-en:letter-e": {
+  "f": "83a3a3eac233db461793.mp3",
+  "estado": "bien",
+  "nota": "se entiende «the letter E, E for elephant»"
+ },
+ "voz-en:its-a-frog": {
+  "f": "9ac22c9e1508f2d5480b.mp3",
+  "estado": "bien",
+  "nota": "se entiende «It's a frog.»"
+ },
+ "voz-en:six-stars": {
+  "f": "62eaf05aee4fdb11ef9c.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Six stars!»"
+ },
+ "voz-en:green-heart": {
+  "f": "fbd22943d52d40efee1e.mp3",
+  "estado": "bien",
+  "nota": "se entiende «It's a green heart.»"
+ },
+ "voz-en:goodbye": {
+  "f": "280484423bd446216af3.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Goodbye, see you tomorrow.»"
+ },
+ "voz-en:number-nine": {
+  "f": "bf8bc3a1b7444b225e3e.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Number 9. It's Number 9.»"
+ },
+ "voz-en:four-plus-two": {
+  "f": "d3dc592b49327fc1388b.mp3",
+  "estado": "bien",
+  "nota": "se entiende «What's 4+2?»"
+ },
+ "voz-en:whose-ball": {
+  "f": "9a25bb6b8d058675be6a.mp3",
+  "estado": "bien",
+  "nota": "se entiende «The cat's got a red ball. The dog's got a blue ball. The pig's got a yellow ball.»"
+ },
+ "voz-en:animal-line": {
+  "f": "814c8a7e50973024d12c.mp3",
+  "estado": "bien",
+  "nota": "se entiende «First the duck, then the cow, then the horse, and then the sheep.»"
+ },
+ "voz-en:dice-five-two": {
+  "f": "2fe8bbac511749897e32.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Five, two, six, three.»"
+ },
+ "voz-en:thirteen-candles": {
+  "f": "10e61cb456613656fa01.mp3",
+  "estado": "bien",
+  "nota": "se entiende «There are 13 candles on the cake.»"
+ },
+ "voz-en:bus-fifty": {
+  "f": "8f1618ad806c61bb7cfe.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Take bus number 50»"
+ },
+ "voz-en:page-27": {
+  "f": "f049eef7b82ffc8448a9.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Open your books at page 27.»"
+ },
+ "voz-en:secret-code": {
+  "f": "90bdbd6e350521dc905d.mp3",
+  "estado": "bien",
+  "nota": "se entiende «First 4 then 9 then 2 and then 7.»"
+ },
+ "voz-en:quarter-to-five": {
+  "f": "ec22d582fc55c66fba2d.mp3",
+  "estado": "bien",
+  "nota": "se entiende «What time is it? It's quarter to five.»"
+ },
+ "voz-en:half-past-nine": {
+  "f": "b57bf42192281d8215e9.mp3",
+  "estado": "bien",
+  "nota": "se entiende «The film starts at half past nine.»"
+ },
+ "voz-en:see-you-thursday": {
+  "f": "5e1522fc862153c19ff2.mp3",
+  "estado": "bien",
+  "nota": "se entiende «See you on Thursday.»"
+ },
+ "voz-en:my-name-lucy": {
+  "f": "b3e40ee3070caf2888fb.mp3",
+  "estado": "bien",
+  "nota": "se entiende «My name is Lucy. L.U.C.Y.»"
+ },
+ "voz-en:spell-frog": {
+  "f": "3e00fef1c3b9b2f7d2bb.mp3",
+  "estado": "bien",
+  "nota": "se entiende «It's spelt F R O G»"
+ },
+ "voz-en:yellow-nose": {
+  "f": "d16d27927721126970da.mp3",
+  "estado": "bien",
+  "nota": "se entiende «The monster has got a yellow nose.»"
+ },
+ "voz-en:its-a-sheep": {
+  "f": "e8dfb9b32c0792fb05bb.mp3",
+  "estado": "bien",
+  "nota": "se entiende «It's a sheep.»"
+ },
+ "voz-en:stand-up-clap": {
+  "f": "bb27ddb70a8fad2f6e8d.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Stand up, clap your hands, jump and sit down.»"
+ },
+ "voz-en:ruler-in-bag": {
+  "f": "efb3643df98a71ad1f83.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Put your ruler in your school bag, please.»"
+ },
+ "voz-en:red-button": {
+  "f": "d2c133219600a4c2d4b3.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Don't touch the red button.»"
+ },
+ "voz-en:how-much-book": {
+  "f": "101624cb804d64be2d35.mp3",
+  "estado": "bien",
+  "nota": "se entiende «How much is this book? It's six pounds.»"
+ },
+ "voz-en:breakfast": {
+  "f": "e380721926a177521515.mp3",
+  "estado": "bien",
+  "nota": "se entiende «What would you like for breakfast? Toast and orange juice, please.»"
+ },
+ "voz-en:three-cats": {
+  "f": "823944920deab067f681.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Have you got any pets? Yes, I've got three cats.»"
+ },
+ "voz-en:where-do-you-live": {
+  "f": "fb137f7c9a0d491af0ed.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Where do you live?»"
+ },
+ "voz-en:whats-the-weather-like": {
+  "f": "9db18f2c57ebf8946bd6.mp3",
+  "estado": "bien",
+  "nota": "se entiende «What's the weather like?»"
+ },
+ "voz-en:six-oclock": {
+  "f": "bfef062a09859cb6387e.mp3",
+  "estado": "bien",
+  "nota": "se entiende «It's 6 o'clock»"
+ },
+ "voz-en:bird-can-fly": {
+  "f": "08480e9206a14da45ea2.mp3",
+  "estado": "bien",
+  "nota": "se entiende «This bird can fly very high.»"
+ },
+ "voz-en:eight-days": {
+  "f": "0ff40c583fb98a20977e.mp3",
+  "estado": "bien",
+  "nota": "se entiende «There are eight days in a week.»"
+ },
+ "voz-en:ant-smaller": {
+  "f": "eb6da91dc22ecc861c51.mp3",
+  "estado": "bien",
+  "nota": "se entiende «An ant is smaller than a cat.»"
+ },
+ "voz-en:who-likes-what": {
+  "f": "bcc53c5a79755339fa78.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Tom likes cheese, Anna likes eggs, Ben likes grapes»"
+ },
+ "voz-en:todays-lessons": {
+  "f": "df0636ec0b74ec3a0a5e.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Today we have maths, then music, then English and then art.»"
+ },
+ "voz-en:odd-one-table": {
+  "f": "e0df8d3b82a4422d9998.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Red, blue, table, green.»"
+ },
+ "voz-en:letter-j": {
+  "f": "4bb5d2896fa9d662d6c9.mp3",
+  "estado": "bien",
+  "nota": "se entiende «the letter J, J for jam»"
+ },
+ "voz-en:simon-says-head": {
+  "f": "3614299dfec302599899.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Simon says, put your hands on your head.»"
+ },
+ "voz-en:look-at-that-ship": {
+  "f": "c25e0ffbb7cc2e8f2396.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Look at that ship.»"
+ },
+ "voz-en:drawing-a-pear": {
+  "f": "69725f560fc8471fef46.mp3",
+  "estado": "bien",
+  "nota": "se entiende «I'm drawing a pair.»"
+ },
+ "voz-en:train-twenty-to-three": {
+  "f": "b0552d7ac4bc241671ee.mp3",
+  "estado": "bien",
+  "nota": "se entiende «It leaves at 20 to 3.»"
+ },
+ "voz-en:hurt-my-thumb": {
+  "f": "84386b78ed7249f50c89.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Ouch! I've hurt my thumb!»"
+ },
+ "voz-en:born-2016": {
+  "f": "d36f5c305c92cb62490a.mp3",
+  "estado": "bien",
+  "nota": "se entiende «My brother was born in 2016.»"
+ },
+ "voz-en:steps-114": {
+  "f": "4b4ce9ac5c17414bacd6.mp3",
+  "estado": "bien",
+  "nota": "se entiende «The tower has a hundred and fourteen steps.»"
+ },
+ "voz-en:three-pounds-fifteen": {
+  "f": "5bbf35c41b3410a73f81.mp3",
+  "estado": "bien",
+  "nota": "se entiende «That's three pounds fifteen, please.»"
+ },
+ "voz-en:tummy-ache": {
+  "f": "325d198941211e5be95a.mp3",
+  "estado": "bien",
+  "nota": "se entiende «What's the matter? I've got a tummy ache.»"
+ },
+ "voz-en:riddle-trunk": {
+  "f": "cbbd007ea011b69a1f92.mp3",
+  "estado": "bien",
+  "nota": "se entiende «I'm Gray. I've got big ears and a long trunk. What am I?»"
+ },
+ "voz-en:played-in-the-park": {
+  "f": "8e77c3e9dc13fc833385.mp3",
+  "estado": "bien",
+  "nota": "se entiende «We played football in the park.»"
+ },
+ "voz-en:going-to-visit": {
+  "f": "d3d49d223ea57a0997e9.mp3",
+  "estado": "bien",
+  "nota": "se entiende «I'm going to visit my cousins.»"
+ },
+ "voz-en:did-you-homework": {
+  "f": "d70ec00622ad250949fd.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Did you do your homework?»"
+ },
+ "voz-en:mouse-chasing-cat": {
+  "f": "faf6c8501230b618ad68.mp3",
+  "estado": "bien",
+  "nota": "se entiende «The mouse is chasing the cat.»"
+ },
+ "voz-en:family-jobs": {
+  "f": "9999675bc5748e563930.mp3",
+  "estado": "bien",
+  "nota": "se entiende «My dad is a cook, my mum is a pilot, my aunt is a vet and my uncle is a farmer.»"
+ },
+ "voz-en:rhymes-with-cake": {
+  "f": "f3a98d72b24f1260ea4f.mp3",
+  "estado": "bien",
+  "nota": "se entiende «which word rhymes with cake?»"
+ },
+ "voz-en:spell-giraffe": {
+  "f": "80cdab22bbad5e6d4ebd.mp3",
+  "estado": "bien",
+  "nota": "se entiende «g i r a double f e»"
+ },
+ "voz-en:half-eight": {
+  "f": "cdc610873f1b384ecccd.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Let's meet at half-eight.»"
+ },
+ "voz-en:caught-a-fish": {
+  "f": "1ab2b95afc9fe189861e.mp3",
+  "estado": "bien",
+  "nota": "se entiende «We caught a huge fish.»"
+ },
+ "voz-en:i-knew-the-answer": {
+  "f": "18566b055373e8f46a2f.mp3",
+  "estado": "bien",
+  "nota": "se entiende «I knew the answer.»"
+ },
+ "voz-en:cant-find-keys": {
+  "f": "8a0e4f4058ce0ea8b25b.mp3",
+  "estado": "bien",
+  "nota": "se entiende «I can't find my keys anywhere.»"
+ },
+ "voz-en:forecast": {
+  "f": "290de59c31a6896edb50.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Tomorrow will be cloudy in the morning, but sunny in the afternoon.»"
+ },
+ "voz-en:so-do-i": {
+  "f": "977281994b599ca5ceb3.mp3",
+  "estado": "bien",
+  "nota": "se entiende «I love chocolate cake. So do I.»"
+ },
+ "voz-en:my-morning": {
+  "f": "cbe201f08276fa88af5a.mp3",
+  "estado": "bien",
+  "nota": "se entiende «I fed the cat before breakfast, then I brushed my teeth and caught the bus.»"
+ },
+ "voz-en:better-hurry-up": {
+  "f": "2827346e08145d2b612d.mp3",
+  "estado": "bien",
+  "nota": "se entiende «You'd better hurry up or you'll miss the train.»"
+ }
+}

@@ -8,6 +8,7 @@
 //       .pqe-col--list          estado y «En la tienda» (paquetes/tienda.js) + QuestionList    (paquetes/lista.js)       buscar, filtrar, reordenar, duplicar, borrar
 //       .pqe-col--form          QuestionForm    (paquetes/formulario.js)  tipo, dificultad, enunciado, imagen, respuestas, explicación
 //                               openImagePicker (paquetes/selector.js)    dibujos del juego o foto propia, para la pregunta o las 4 respuestas
+//                               openSoundPicker (paquetes/sonidos.js)     grabar la voz, subir un archivo o elegir un sonido del juego
 //       .pqe-col--prev          Preview         (paquetes/previa.js)      la tarjeta real del juego, en vivo
 //     (createTrial(...).el)     «Probar paquete»: sustituye al editor mientras dura la prueba
 //
@@ -19,6 +20,7 @@
 //        PUT /:id/store · POST /:id/questions/reorder · POST /:id/import · GET /:id/export.
 
 import { h, useCss, fx, plural } from '/js/core/dom.js';
+import { onControl } from '/js/core/control.js';
 import { Button, IconButton, BackButton, Skeleton, SkeletonRows, EmptyState, openModal, alertDialog, toast } from '/js/ui/index.js';
 import { glyph } from '/js/ui/glyphs.js';
 import { createMascot, icon } from '/js/art/index.js';
@@ -36,7 +38,7 @@ import { openStoreDialog, storeText } from './paquetes/tienda.js';
 const TRIAL_COUNT = 5;
 
 export default async function paqueteEditor(ctx) {
-  await Promise.all([useCss('/css/views/paquetes.css'), useCss('/css/views/paquete-editor.css'), useCss('/css/views/paquete-imagen.css')]);
+  await Promise.all([useCss('/css/views/paquetes.css'), useCss('/css/views/paquete-editor.css'), useCss('/css/views/paquete-imagen.css'), useCss('/css/views/paquete-sonido.css')]);
   const { api, sfx } = ctx;
   const packId = /^\d{1,12}$/.test(String(ctx.params.id ?? '')) ? Number(ctx.params.id) : null;
   const draftKey = `tg:paquete-editor:${packId}`;
@@ -200,8 +202,7 @@ export default async function paqueteEditor(ctx) {
   function refresh() {
     bar.art.replaceChildren(packArt(pack, { size: null }));
     bar.name.textContent = pack.name;
-    const st = packStatus(pack, L);
-    bar.statusHost.replaceChildren(StatusChip(pack, L), h('span.pqe-ready__text', st.ready ? 'Ya puedes usarlo en el Modo clase, en deberes y en tus partidas.' : `Con ${st.min} preguntas ya se puede jugar.`), storeLine());
+    paintStatus();
     const n = pack.questions.length;
     bar.trialBtn.title = n ? `Jugar una prueba rápida de ${Math.min(TRIAL_COUNT, n)} ${Math.min(TRIAL_COUNT, n) === 1 ? 'pregunta' : 'preguntas'} (sin premios)` : 'Escribe alguna pregunta para poder probar el paquete';
     list.set(pack.questions, { selected, draftRow: selected === 'new' ? cleanText(form.draft.q) : null });
@@ -211,6 +212,13 @@ export default async function paqueteEditor(ctx) {
     preview.setPack(pack);
     paintSave();
   }
+
+  /** ¿Se puede jugar ya? También cambia si se apagan las preguntas con sonido. */
+  function paintStatus() {
+    const st = packStatus(pack, L);
+    bar.statusHost.replaceChildren(StatusChip(pack, L), h('span.pqe-ready__text', st.ready ? 'Ya puedes usarlo en el Modo clase, en deberes y en tus partidas.' : st.muted ? 'Enciéndelas en el Panel del profe para poder jugarlo.' : `Con ${st.min} preguntas ya se puede jugar.`), storeLine());
+  }
+  onControl(ctx, paintStatus);
 
   /** «En la tienda»: su precio y quién lo tiene, el botón para ponerlo o lo que falta. */
   function storeLine() {
@@ -390,8 +398,8 @@ export default async function paqueteEditor(ctx) {
         pack.questions = pack.questions.filter((x) => x.id !== draft.id);
         selected = 'new'; form.load(null, { defaults: lastDefaults, draft: { ...draft, id: null } }); refresh();
       } else if (e.code === 'validation' || e.status === 409 || e.status === 400) {
+        showPane('form', { focus: false });                       // antes: en el móvil sube arriba del todo y el fallo quedaría fuera de la vista
         form.setErrors(e);
-        showPane('form', { focus: false });
       } else {
         toast.error(errorText(ctx, e), { id: 'pqe-error' });
       }

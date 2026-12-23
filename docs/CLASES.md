@@ -77,7 +77,7 @@ récords, y `POST /api/games` con ese modo solo funciona con `homeworkId`.
 
 Fechas ISO; días `AAAA-MM-DD`. `accuracy` y los `…Pct` son enteros 0-100, o null si no hay datos. En los errores con motivo,
 `details.reason` lleva SIEMPRE el nombre que aparece aquí. Son además el propio `code`: `teacher_required` (403),
-`not_enough_questions`, `homework_closed` y `homework_done` (409). Los demás motivos 409 (`already_member`, `group_full`,
+`not_enough_questions`, `homework_closed`, `homework_done` y `homework_gone` (409). Los demás motivos 409 (`already_member`, `group_full`,
 `too_many_groups`, `teacher_account`, `max_groups`, `max_homework`) van con `code: "conflict"`.
 
 ### Profe
@@ -137,7 +137,7 @@ Fechas ISO; días `AAAA-MM-DD`. `accuracy` y los `…Pct` son enteros 0-100, o n
 
 `POST /api/games { mode: 'homework', homeworkId, hold? }` → respuesta normal de partida. `game.homework = { id, title, groupName, attempt, answeredBefore, totalQuestions, rewarded, packs }`
 (`packs` como en `HomeworkRow`: al alumno pueden no salirle los paquetes del profe en `/api/packs`);
-`game.total` = preguntas que faltan en este tramo. Errores: 404 si no es de un grupo suyo; 409 `homework_closed`, `homework_done` (no repetible).
+`game.total` = preguntas que faltan en este tramo. Errores: 404 si no es de un grupo suyo; 409 `homework_closed`, `homework_done` (no repetible), `homework_gone` (solo quedan preguntas cuyo sonido ya no existe).
 `summary.homework = { id, title, attempt, finished, rewarded, answered, correct, total, pct, bestPct, late, bonusCoins, repeatable }`
 con los datos del intento COMPLETO (`pct` null si no se ha terminado; `repeatable` = se puede repetir ahora mismo). `summary.answers`
 trae solo las de este tramo. Para dejarlos a medias se llama a `POST /api/games/current/abandon`: `summary.abandoned` y

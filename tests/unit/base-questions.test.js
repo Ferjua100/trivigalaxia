@@ -110,7 +110,7 @@ test('toPublicQuestion NUNCA incluye la respuesta ni la explicación', async (t)
   const { questions, packs } = tc.services;
   for (const q of packs.get('alfa').questions) {
     const { question, key } = questions.toPublicQuestion(q);
-    assert.deepEqual(Object.keys(question), ['id', 'packId', 'd', 't', 'q', 'options', 'image', 'optionImages']);
+    assert.deepEqual(Object.keys(question), ['id', 'packId', 'd', 't', 'q', 'options', 'image', 'optionImages', 'sound']);
     assert.ok(!('a' in question) && !('x' in question) && !('o' in question) && !('correct' in question) && !('order' in question));
     const serialized = JSON.stringify(question);
     assert.ok(!serialized.includes(q.x), 'sin explicación');

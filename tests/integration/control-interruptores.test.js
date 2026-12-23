@@ -8,7 +8,7 @@ import { fails, ok, playToEnd, sendAnswer, startGame } from '../solo-kit.js';
 import { MISSIONS_BY_ID } from '../../server/data/missions.js';
 import { CONTROL } from '../../shared/constants.js';
 
-const NOTHING_OFF = { packsOff: [], modesOff: [], difficultiesOff: [] };
+const NOTHING_OFF = { packsOff: [], modesOff: [], difficultiesOff: [], soundsOff: false };
 
 async function setup(t, opts) {
   const srv = await startTestServer(opts);
@@ -43,7 +43,7 @@ test('GET y PATCH del panel: forma, dos profes a la vez, sin cambios no avisa', 
   const { srv, teacher, pupil, set, get } = await setup(t);
   const other = await newTeacher(srv);
   const panel = await get('/api/teacher/control', teacher);
-  assert.deepEqual(Object.keys(panel), ['packs', 'modes', 'difficulties', 'storePacks', 'updatedAt', 'updatedBy']);
+  assert.deepEqual(Object.keys(panel), ['packs', 'modes', 'difficulties', 'sounds', 'storePacks', 'updatedAt', 'updatedBy']);
   assert.deepEqual(panel.packs[0], {
     id: 'alfa', name: 'Planeta alfa', subject: 'Asignatura alfa', emoji: '🪐', colors: ['#4CC9F0', '#4361EE', '#B5E48C'], style: 'rings',
     unlock: { type: 'free' }, free: true, on: true, owners: 3,
@@ -61,7 +61,7 @@ test('GET y PATCH del panel: forma, dos profes a la vez, sin cambios no avisa', 
   assert.equal(changed.packs.find((p) => p.id === 'gamma').on, false);
   assert.deepEqual((await ws.waitFor('control_changed')).control, { ...NOTHING_OFF, packsOff: ['gamma'] });
   await set({ difficulties: { 4: false } }, other);
-  assert.deepEqual((await ws.waitFor('control_changed')).control, { packsOff: ['gamma'], modesOff: [], difficultiesOff: [4] }, 'el segundo profe no pisa al primero');
+  assert.deepEqual((await ws.waitFor('control_changed')).control, { packsOff: ['gamma'], modesOff: [], difficultiesOff: [4], soundsOff: false }, 'el segundo profe no pisa al primero');
   assert.equal((await set({ packs: { gamma: false } })).updatedBy, other.username, 'sin cambios, sigue constando el último de verdad');
   await set({ packs: { gamma: true } });
   assert.deepEqual((await ws.waitFor('control_changed')).control.packsOff, [], 'el PATCH sin cambios no ha avisado');

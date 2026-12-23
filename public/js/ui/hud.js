@@ -111,7 +111,7 @@ export function GameHud(o = {}) {
   return el;
 }
 
-/** Marca una pantalla de juego según lleve imagen la pregunta (has-qimg) o las respuestas (has-oimg), o sea de unir, ordenar o escribir (has-format). */
+/** Marca una pantalla de juego según lleve imagen la pregunta (has-qimg) o las respuestas (has-oimg), o sea de unir, ordenar o escribir (has-format) o lleve sonido (has-sound). */
 export function setMedia(el, q) {
   el.classList.toggle('has-format', isNewFormat(q?.t));
   if (isNewFormat(q?.t)) el.dataset.format = q.t; else delete el.dataset.format;
@@ -119,6 +119,7 @@ export function setMedia(el, q) {
   el.classList.toggle('has-media', qi || oi);
   el.classList.toggle('has-qimg', qi);
   el.classList.toggle('has-oimg', oi);
+  el.classList.toggle('has-sound', !!q?.sound);
 }
 
 /**

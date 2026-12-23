@@ -1,0 +1,32 @@
+{
+ "musica-oce:campana": {
+  "f": "9061384c754d82c8c3df.mp3",
+  "estado": "bien",
+  "nota": "4 de 4 notas en su sitio"
+ },
+ "musica-oce:marea": {
+  "f": "5902dcf729d74b26d570.mp3",
+  "estado": "bien",
+  "nota": "8 de 8 notas en su sitio"
+ },
+ "musica-oce:sos": {
+  "f": "3a49501d9991145804df.mp3",
+  "estado": "bien",
+  "nota": "9 de 9 notas en su sitio"
+ },
+ "musica-oce:bocina": {
+  "f": "8de6ccb984a34d0e3823.mp3",
+  "estado": "bien",
+  "nota": "3 de 3 notas en su sitio"
+ },
+ "musica-oce:guardia": {
+  "f": "bc17049401940e4ba7e3.mp3",
+  "estado": "bien",
+  "nota": "5 de 5 notas en su sitio"
+ },
+ "ritmo-oce:eco": {
+  "f": "3b2a0f926af32dd08257.mp3",
+  "estado": "bien",
+  "nota": "4 golpes, a su tiempo"
+ }
+}

@@ -92,7 +92,7 @@ test('partida rápida completa: fases, corrección, resumen, premios, historial 
   assert.equal(timedOut.timedOut, true);
   assert.equal(timedOut.answer, null);
   for (const entry of summary.answers) {
-    assert.deepEqual(Object.keys(entry), ['number', 'id', 'packId', 'd', 't', 'q', 'options', 'image', 'optionImages', 'answer', 'correct', 'share', 'near', 'timedOut', 'correctAnswer', 'explanation', 'ms', 'points', 'powerup', 'secondChance']);
+    assert.deepEqual(Object.keys(entry), ['number', 'id', 'packId', 'd', 't', 'q', 'options', 'image', 'optionImages', 'sound', 'answer', 'correct', 'share', 'near', 'timedOut', 'correctAnswer', 'explanation', 'ms', 'points', 'powerup', 'secondChance']);
     assert.equal(entry.correctAnswer, correctAnswerFor(entry));
     assert.match(entry.explanation, /^Explicación/);
   }
@@ -219,7 +219,7 @@ test('una sola partida: crear otra da game_in_progress y GET current permite rea
   assert.equal(inFeedback.question, null);
   assert.deepEqual(inFeedback.result, answered.result);
   const { number, id, packId, d, t: type, q, options } = created.question;
-  assert.deepEqual(inFeedback.lastQuestion, { number, id, packId, d, t: type, q, options, image: null, optionImages: null });
+  assert.deepEqual(inFeedback.lastQuestion, { number, id, packId, d, t: type, q, options, image: null, optionImages: null, sound: null });
   assert.equal(inFeedback.lastQuestion.id, inFeedback.result.questionId);
 
   await ok(client.post('/api/games/current/abandon'));

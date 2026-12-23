@@ -1,7 +1,7 @@
 // TriviGalaxia — piezas comunes de «Mis paquetes» (#/paquetes) y del editor (#/paquetes/:id).
 //
 //   packArt(pack, { size })            planeta del paquete (colores + textura; el emoji no se pinta)
-//   packStatus(pack, limits)           { ready, missing, text } → «Listo para jugar» / «Le faltan 3 preguntas»
+//   packStatus(pack, limits)           { ready, missing, muted (solo le faltan las de sonido, apagadas), text } → «Listo para jugar» / «Le faltan 3 preguntas»
 //   DiffCounts(counts)                 fila de chips con las preguntas por dificultad
 //   CountedField / CountedArea         campos con contador contra el límite REAL del servidor
 //   cleanLength(texto)                 longitud tal como la cuenta el servidor (sin espacios sobrantes)
@@ -9,13 +9,15 @@
 //   downloadFile(nombre, texto, mime)  · readTextFile(file) · fileSlug(nombre)
 //   ScaledGame(...nodos)               miniatura fiel de la pantalla de partida (tarjeta + respuestas reales)
 //   countMyPacks(ctx)                  cuántos paquetes tiene esta cuenta (para el alumno que hizo alguno antes de ser cosa de profes)
+//   secondsText(2.34)                  '2,3 segundos'
 //   KIND_NAMES[t]                      nombre corto de cada tipo de pregunta
 //   fieldLabel('o[2]') → 'respuesta 3' · errorText(ctx, e) · isAbort(e)
 
-import { h, uid, animate } from '/js/core/dom.js';
+import { h, uid, animate, plural } from '/js/core/dom.js';
 import { planetEl } from '/js/art/index.js';
 import { glyph } from '/js/ui/glyphs.js';
 import { sfx } from '/js/audio/sfx.js';
+import { control } from '/js/core/control.js';
 import { DIFFICULTIES } from '/shared/constants.js';
 
 /* ------------------------------------------------------------------ */
@@ -58,13 +60,16 @@ export function packArt(pack, opts = {}) {
 export function packStatus(pack, limits) {
   const min = limits?.minQuestionsToPlay ?? 5;
   const n = pack.questionCount ?? 0;
-  const missing = Math.max(0, min - n);
-  const ready = pack.playable ?? missing === 0;
+  // Con las preguntas con sonido apagadas en el Panel del profe, esas no cuentan para jugar.
+  const missing = Math.max(0, min - n + (control.soundsOn() ? 0 : pack.soundCount ?? 0));
+  const ready = missing === 0 && (pack.playable !== false || !!pack.soundCount);
+  const muted = !ready && n >= min && missing > 0;
   let text;
   if (ready) text = 'Listo para jugar';
+  else if (muted) text = 'Sus preguntas con sonido están apagadas';
   else if (n === 0) text = `Vacío: necesita ${min} preguntas`;
   else text = missing === 1 ? 'Le falta 1 pregunta' : `Le faltan ${missing} preguntas`;
-  return { ready, missing, min, text };
+  return { ready, missing, muted, min, text };
 }
 
 /** Chip de estado: verde con ✓ si se puede jugar, ámbar con lo que falta si no. */
@@ -94,11 +99,12 @@ export const cleanText = (value) => String(value ?? '').normalize('NFC').replace
   // eslint-disable-next-line no-control-regex
   .replace(/[\u0000-\u001F\u007F\s]+/g, ' ').trim();
 export const cleanLength = (value) => cleanText(value).length;
+export const secondsText = (s) => plural(Number(s.toFixed(1)), 'segundo', 'segundos');
 
 /** Nombre corto de cada tipo de pregunta, para las listas. */
 export const KIND_NAMES = { multiple: '4 opciones', truefalse: 'V / F', match: 'Unir', order: 'Ordenar', write: 'Escribir' };
 
-const FIELD_NAMES = { d: 'dificultad', t: 'tipo', q: 'pregunta', x: 'explicación', o: 'respuestas', a: 'respuesta correcta', name: 'nombre', description: 'descripción', colors: 'colores', style: 'textura', emoji: 'emoji', img: 'imagen', alt: 'texto de la imagen', oi: 'imágenes de las respuestas',
+const FIELD_NAMES = { d: 'dificultad', t: 'tipo', q: 'pregunta', x: 'explicación', o: 'respuestas', a: 'respuesta correcta', name: 'nombre', description: 'descripción', colors: 'colores', style: 'textura', emoji: 'emoji', img: 'imagen', alt: 'texto de la imagen', oi: 'imágenes de las respuestas', snd: 'sonido', say: 'qué se oye',
   l: 'tarjetas de la izquierda', r: 'tarjetas de la derecha', li: 'imágenes de la izquierda', ri: 'imágenes de la derecha', ends: 'rótulos', kind: 'número o palabra', unit: 'unidad', ok: 'otras respuestas' };
 const CARD_NAMES = { o: 'respuesta', l: 'tarjeta de la izquierda', r: 'tarjeta de la derecha', ends: 'rótulo', ok: 'otra respuesta' };
 /** Nombre legible del campo de un error del servidor: 'o[2]' → 'respuesta 3'. */
@@ -267,6 +273,8 @@ export function ScaledGame(o = {}, ...nodes) {
 
 /** ¿Lleva fotos subidas por el profe? (`foto:` no viaja al exportar; los dibujos del juego, sí) */
 export const hasPhoto = (q) => [q.img, ...(q.oi ?? []), ...(q.li ?? []), ...(q.ri ?? [])].some((ref) => String(ref ?? '').startsWith('foto:'));
+/** ¿Lleva un sonido grabado o subido por el profe? (`audio:` tampoco viaja; los del juego, sí) */
+export const hasRecording = (q) => String(q.snd ?? '').startsWith('audio:');
 export const hasImage = (q) => !!(q.img || q.oi || q.li || q.ri);
 
 /** Baraja una copia (Fisher-Yates). */

@@ -26,6 +26,7 @@ import { DIFFICULTIES } from '/shared/constants.js';
 import { glyph, iconNode, ANSWER_SHAPES, ANSWER_SHAPE_NAMES } from './glyphs.js';
 import { safeArt } from '../core/art.js';
 import { Picture, openPicture, glide } from './picture.js';
+import { SoundBox } from './soundbox.js';
 
 const MAX_D = Math.max(...Object.keys(DIFFICULTIES).map(Number));
 /** Barras (o puntos) que se dibujan: 3 para Fácil, Media y Difícil; Experto lleva una más, la más alta, y las 4 encendidas. */
@@ -246,8 +247,9 @@ export function TrueFalse(o = {}) {
  * Tarjeta de pregunta (papel blanco, texto grande).
  * o: { text, image ({ src, alt, w, h } | null: dibujo bajo el enunciado), zoom=true (tocarlo lo amplía; nunca con projector), number, total, category, categoryIcon (emoji|nodo), difficulty (1|2|3|4), align: 'center'|'left',
  *      onSpeak (muestra botón 🔊), slot (nodo decorativo arriba-izquierda: mascota), projector (texto enorme, modo clase), chips: [nodos] }
- * Métodos: setQuestion({ ...lo mismo }, { animate=true }), showExplanation(texto, { correct: true|false|null, title }), hideExplanation(), closeZoom() (cierra el visor
- * si está abierto: al acabarse el tiempo o llegar la corrección), textEl
+ *      sound ({ src, ms } | null: botón de escuchar), canSkipSound, soundTimed, soundRemote, soundTyping (ver ui/soundbox.js), onCannotHear (cambiar la pregunta por otra sin sonido),
+ * Métodos: setQuestion({ ...lo mismo }, { animate=true }), showExplanation(texto, { correct: true|false|null, title, say (qué se oía) }), hideExplanation(), closeZoom() (cierra el visor
+ * si está abierto: al acabarse el tiempo o llegar la corrección), textEl, sound (la pieza del sonido: auto(), stop())
  */
 export function QuestionCard(o = {}) {
   const top = h('div.qcard__top');
@@ -256,10 +258,11 @@ export function QuestionCard(o = {}) {
   explain.hidden = true;
   const pic = h('div.qcard__pic');
   pic.hidden = true;
+  const sound = SoundBox({ onCannotHear: o.onCannotHear });
   let shownPic, viewer = null;
   let speakBtn = null;
   const el = h('article', { class: ['qcard', 'on-paper', { 'qcard--center': o.align !== 'left', 'qcard--projector': o.projector }, o.class], aria: { label: 'Pregunta' } },
-    o.slot ? h('div.qcard__slot', o.slot) : null, top, text, pic, explain);
+    o.slot ? h('div.qcard__slot', o.slot) : null, top, text, sound, pic, explain);
   if (o.onSpeak) {
     speakBtn = h('button.btn.btn--info.btn--sm.btn--icon.btn--round.qcard__speak', { type: 'button', aria: { label: 'Leer en voz alta' }, title: 'Leer en voz alta', 'on:click': () => { sfx.play('click'); o.onSpeak(); } },
       h('span.btn__face', h('span.btn__icon', glyph('sound'))));
@@ -292,8 +295,14 @@ export function QuestionCard(o = {}) {
     top.hidden = !top.childNodes.length;
     text.textContent = q.text ?? '';
   }
+  // aparte de `paint`: quien llama hace sonar la pregunta sin esperar a la animación del texto
+  function setSound(q) {
+    el.classList.toggle('has-sound', !!q.sound);
+    sound.set(q.sound, { id: q.soundId ?? q.text, canSkip: q.canSkipSound, timed: q.soundTimed, typing: q.soundTyping, remote: q.soundRemote });
+  }
   el.setQuestion = async (q, { animate: anim = true } = {}) => {
     explain.hidden = true; el.classList.remove('is-explained');
+    setSound(q);
     el.closeZoom();
     // con imagen (la de antes o la de ahora) cambia el reparto de la pantalla: se pinta de una vez, sin fundido previo
     if (anim && !reducedMotion() && (q.image || shownPic)) {
@@ -307,14 +316,16 @@ export function QuestionCard(o = {}) {
     } else paint(q);
     return el;
   };
-  el.showExplanation = (msg, { correct = null, title } = {}) => {
+  el.showExplanation = (msg, { correct = null, title, say } = {}) => {
+    sound.finish();
     // los profes pueden no escribir explicación: nada de «¿Sabías que…?» ni «Mira:» sin nada detrás
-    if (!msg && correct === null) return el.hideExplanation();
+    if (!msg && !say && correct === null) return el.hideExplanation();
     let t = title ?? (correct === true ? '¡Correcto!' : correct === false ? '¡Casi! Mira:' : '¿Sabías que...?');
-    if (!msg) t = t.replace(/\s*(Mira|Fíjate):$/, '').replace(/:$/, '.');
+    if (!msg && correct === null) t = 'Lo que se oía';
+    else if (!msg) t = t.replace(/\s*(Mira|Fíjate):$/, '').replace(/:$/, '.');
     explain.className = `qcard__explain${correct === true ? ' is-ok' : correct === false ? ' is-bad' : ''}`;
     const mood = correct === true ? 'cheer' : correct === false ? 'sad-soft' : 'point';
-    explain.replaceChildren(h('span.qcard__explain-icon', { aria: { hidden: 'true' } }, safeArt('lumiEl', { size: 54, mood, animated: true }) ?? iconNode(correct === true ? 'check' : 'info')), h('div', h('b', t), msg ?? ''));
+    explain.replaceChildren(h('span.qcard__explain-icon', { aria: { hidden: 'true' } }, safeArt('lumiEl', { size: 54, mood, animated: true }) ?? iconNode(correct === true ? 'check' : 'info')), h('div', h('b', t), msg ?? '', say ? h('span.qcard__say', msg || correct !== null ? 'Se oía: ' : null, h('strong', `«${say}»`)) : null));
     el.closeZoom();
     // al aparecer la explicación las imágenes ceden sitio: se deslizan a su nuevo tamaño
     const screen = el.closest('.has-media');
@@ -324,6 +335,7 @@ export function QuestionCard(o = {}) {
   };
   el.hideExplanation = () => { explain.hidden = true; el.classList.remove('is-explained'); return el; };
   el.textEl = text;
-  paint(o);
+  el.sound = sound;
+  setSound(o); paint(o);
   return el;
 }

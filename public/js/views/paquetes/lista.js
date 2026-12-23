@@ -21,7 +21,7 @@ const answerOf = (q) => answerText(q, rightAnswer(q));
 /** Dibujo de la fila: el de la pregunta, el de la respuesta buena o el de la primera tarjeta. */
 const pictureOf = (q) => q.image ?? q.optionImages?.[q.a] ?? [...(q.left ?? []), ...(q.right ?? []), ...(q.items ?? [])].find((card) => card.image)?.image ?? null;
 /** Todo lo que se puede buscar de una pregunta. */
-const wordsOf = (q) => [q.q, q.x, ...(q.o ?? []), ...(q.l ?? []), ...(q.r ?? []), ...(q.t === 'write' ? [q.a, ...(q.ok ?? [])] : [])].join(' ');
+const wordsOf = (q) => [q.q, q.x, q.say, ...(q.o ?? []), ...(q.l ?? []), ...(q.r ?? []), ...(q.t === 'write' ? [q.a, ...(q.ok ?? [])] : [])].join(' ');
 
 export function QuestionList(ctx, { limits, onSelect, onNew, onReorder, onDuplicate, onDelete }) {
   let questions = [], selected = null, draftRow = null, filter = 0, term = '';
@@ -90,6 +90,7 @@ export function QuestionList(ctx, { limits, onSelect, onNew, onReorder, onDuplic
         h('span.pqe-row__meta',
           h('span', { class: ['pqe-row__diff', `pqe-row__diff--${q.d}`], title: DIFFICULTIES[q.d]?.name }, h('span.pqe-filter__pips', { aria: { hidden: 'true' } }, [1, 2, 3].map((k) => h('i', { class: k <= q.d ? 'is-on' : null }))), h('span.sr-only', DIFFICULTIES[q.d]?.name)),
           h('span.pqe-row__kind', KIND_NAMES[q.t]),
+          q.snd ? h('span.pqe-row__snd', { title: 'Lleva sonido' }, icon('sonido-on', { size: 18 }), h('span.sr-only', 'Lleva sonido')) : null,
           h('span.pqe-row__ans', glyph('check'), h('span', answerOf(q))))),
       hasImage(q) ? h('span.pqe-row__pic', PictureThumb(pictureOf(q), { size: 'xs', decorative: true })) : null);
     const li = h('li.pqe-row', { class: { 'is-selected': isSel }, dataset: { id: String(q.id) } }, handle, main);

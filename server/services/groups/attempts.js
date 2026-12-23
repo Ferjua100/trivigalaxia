@@ -31,14 +31,14 @@ export function createAttempts(ctx) {
       VALUES (@homeworkId, @userId, @number, @total, @now, @now, @order)`),
     get: db.prepare('SELECT answers, correct, score FROM homework_attempts WHERE id = ? AND finished_at IS NULL'),
     save: db.prepare('UPDATE homework_attempts SET answers = @answers, correct = @correct, score = @score, updated_at = @now WHERE id = @id'),
-    finish: db.prepare('UPDATE homework_attempts SET finished_at = @now, updated_at = @now, late = @late WHERE id = @id AND finished_at IS NULL'),
+    finish: db.prepare('UPDATE homework_attempts SET finished_at = @now, updated_at = @now, late = @late, total = @total WHERE id = @id AND finished_at IS NULL'),
     bestCorrect: db.prepare('SELECT MAX(correct) AS n FROM homework_attempts WHERE homework_id = ? AND user_id = ? AND finished_at IS NOT NULL'),
   };
 
-  /** Preguntas de unos deberes nuevos en un orden al azar, distinto para cada alumno y sin dos de formato nuevo seguidas si se puede. */
+  /** Preguntas de unos deberes nuevos en un orden al azar, distinto para cada alumno y sin dos de formato nuevo o con sonido seguidas si se puede. */
   function shuffledIds(homework) {
-    const types = new Map(parseJson(homework.questions, []).map((q) => [q.id, q.t]));
-    return spreadFormats(createRng().shuffle(parseJson(homework.questionIds, [])).map((id) => ({ id, t: types.get(id) }))).map(({ id }) => id);
+    const types = new Map(parseJson(homework.questions, []).map((q) => [q.id, { t: q.t, snd: q.snd }]));
+    return spreadFormats(createRng().shuffle(parseJson(homework.questionIds, [])).map((id) => ({ id, ...types.get(id) }))).map(({ id }) => id);
   }
 
   /**
@@ -56,15 +56,19 @@ export function createAttempts(ctx) {
     const order = open ? parseJson(open.questionOrder, []) : shuffledIds(homework);
     const answered = open ? parseJson(open.answers, []) : [];
     const done = new Set(answered.map((a) => a.id));
-    const plan = order.filter((id) => !done.has(id));
-    const wanted = new Set(plan);
+    const pending = parseJson(homework.questions, []).filter((q) => !done.has(q.id));
+    // Las que llevan un sonido que ya no existe no se pueden contestar: ni salen ni cuentan.
+    const playable = pending.filter((q) => !ctx.services.sounds.isGone(q));
+    if (pending.length && !playable.length) throw reasonError('homework_gone', 'El sonido de estos deberes ya no está y no se pueden hacer. Díselo a tu profe.');
+    const wanted = new Set(playable.map((q) => q.id));
+    const plan = order.filter((id) => wanted.has(id));
     const number = open ? open.number : (last?.number ?? 0) + 1;
     return {
       state: {
         packIds: parseJson(homework.packIds, []),
         difficulty: homework.difficulty,
         plan,
-        frozen: Object.fromEntries(parseJson(homework.questions, []).filter((q) => wanted.has(q.id)).map((q) => [q.id, q])),
+        frozen: Object.fromEntries(playable.map((q) => [q.id, q])),
         homework: {
           id: homework.id,
           title: homework.title,
@@ -74,7 +78,7 @@ export function createAttempts(ctx) {
           attemptId: open?.id ?? null,
           attempt: number,
           rewarded: number === 1, // repetir no da premios: las preguntas ya se conocen
-          totalQuestions: homework.questionCount,
+          totalQuestions: answered.length + plan.length,
           answeredBefore: answered.length,
           correctBefore: answered.filter((a) => a.correct).length,
           scoreBefore: open?.score ?? 0,
@@ -83,7 +87,7 @@ export function createAttempts(ctx) {
       onCreate(state) {
         if (open) return;
         state.homework.attemptId = Number(sql.insert.run({
-          homeworkId: homework.id, userId, number, total: homework.questionCount, order: JSON.stringify(order), now: ctx.now(),
+          homeworkId: homework.id, userId, number, total: state.homework.totalQuestions, order: JSON.stringify(order), now: ctx.now(),
         }).lastInsertRowid);
       },
     };
@@ -134,10 +138,10 @@ export function createAttempts(ctx) {
     const answered = homework.answeredBefore + stats.answered;
     const correct = homework.correctBefore + stats.correct;
     const total = homework.totalQuestions;
-    const finished = stats.completed && answered >= total;
+    const finished = stats.completed && answered > 0 && answered >= total;
     const dueDay = sql.dueDay.get(homework.id)?.dueDay ?? homework.dueDay;
     const late = gameDay(ctx.now()) > dueDay;
-    if (finished) sql.finish.run({ id: homework.attemptId, late: late ? 1 : 0, now: ctx.now() });
+    if (finished) sql.finish.run({ id: homework.attemptId, late: late ? 1 : 0, total, now: ctx.now() });
     const best = Math.max(sql.bestCorrect.get(homework.id, userId).n ?? -1, finished ? correct : -1);
     return {
       id: homework.id,

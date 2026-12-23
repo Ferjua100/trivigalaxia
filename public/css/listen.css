@@ -1,0 +1,16 @@
+/* TriviGalaxia — botón de oír y línea «Se oye…» (js/ui/listen.js). */
+.listen { flex: none; --btn-h: max(2.75rem, 44px); }
+.listen .btn__face { position: relative; }
+.listen__waves { display: none; align-items: center; justify-content: center; gap: .2em; height: 1.3em; }
+.listen__waves i { width: .24em; height: 100%; border-radius: 9px; background: currentColor; transform: scaleY(.35); animation: listen-wave .7s ease-in-out infinite alternate; }
+.listen__waves i:nth-child(2) { animation-delay: -.35s; }
+.listen__waves i:nth-child(3) { animation-delay: -.55s; }
+.listen.is-playing .btn__icon { display: none; }
+.listen.is-playing .listen__waves { display: inline-flex; }
+@keyframes listen-wave { to { transform: scaleY(1); } }
+.reduce-motion .listen__waves i { animation: none; transform: scaleY(.7); }
+.reduce-motion .listen__waves i:nth-child(2) { transform: scaleY(1); }
+
+.listenline { display: flex; align-items: center; gap: .55rem; min-width: 0; color: var(--text-dim); font: 700 var(--fs-sm)/1.35 var(--font-body); }
+.listenline > span { min-width: 0; overflow-wrap: anywhere; }
+.listenline b { color: var(--text); font-weight: 700; }

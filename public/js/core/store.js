@@ -70,6 +70,7 @@ export const PREF_DEFAULTS = Object.freeze({
   sfxOn: true,
   musicOn: true,
   voice: false,            // lectura en voz alta
+  questionSounds: true,    // que salgan preguntas con sonido (docs/SONIDO.md §3)
   // accesibilidad
   reduceMotion: 'auto',    // 'auto' (sigue al sistema) | true | false
   dyslexia: false,

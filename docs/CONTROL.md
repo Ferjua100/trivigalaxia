@@ -48,6 +48,13 @@ El servidor manda: el cliente oculta, pero cada regla se comprueba al empezar pa
   terminar pasa a ser imposible se cambia por otra (sin perder premios ya ganados). La racha diaria no depende de la ruleta.
   Vale también para las semanales. La que está cumpliendo en la partida que tiene abierta no se le quita, y volver a encender no devuelve la cambiada.
 
+- **Preguntas con sonido** (`docs/SONIDO.md`): un solo interruptor, encendido por defecto. Apagado, no salen en ningún modo ni a nadie: planetas, paquetes de
+  profe, repaso (siguen guardadas), salas, batalla, clase y deberes nuevos; vuelven al encenderlo. Mismas reglas que los demás: aviso en vivo, lo empezado y los
+  deberes mandados se terminan, y el reto diario no cambia (nunca las lleva). Vale también para el profe.
+  - Un paquete que sin ellas se queda con menos de 5 preguntas no se puede jugar mientras tanto (403 `locked`, `reason: 'sounds_off'`, con mensaje para alumnos o para
+    profes) y sale de las salas en espera. En la tienda no se ve ni se puede comprar, y quien ya lo tiene lo ve en gris, como un paquete apagado.
+  - Es aparte del ajuste de cada jugador (Ajustes → «Preguntas con sonido»), que solo le afecta a él.
+
 ### 1.3 Paquetes del profe en la tienda
 - **Solo los profes crean, editan, importan y duplican paquetes** (`teacher_required` en las escrituras). Un alumno que ya tuviera
   paquetes de antes los conserva: puede verlos en la lista, descargarlos y borrarlos, pero no editarlos ni jugarlos (403 `locked`,
@@ -129,8 +136,8 @@ mucho», comportamiento «Buen comportamiento», ayuda «Ayudar a los demás», 
 
 ## 3. Datos
 
-- `app_kv` clave `teacher:control` = JSON `{ packsOff: [id], modesOff: [id], difficultiesOff: [d], updatedAt, updatedBy (userId), unlocksDay }`.
-  En memoria al arrancar; ids desconocidos se ignoran (los de planetas se conservan guardados, por si el planeta vuelve; si no quedara ningún gratis
+- `app_kv` clave `teacher:control` = JSON `{ packsOff: [id], modesOff: [id], difficultiesOff: [d], soundsOff: bool, updatedAt, updatedBy (userId), unlocksDay }`.
+  En memoria al arrancar (sin `soundsOff`, de una versión anterior, están encendidas); ids desconocidos se ignoran (los de planetas se conservan guardados, por si el planeta vuelve; si no quedara ningún gratis
   encendido, se encienden todos los gratis). `unlocksDay`: último día en que se encendió un planeta de los que se consiguen jugando. `app_kv` `daily:questions` = `{ day, ids }` del reto (solo el día en curso).
 - Migración `440_teacher_control.js` (solo añade): `custom_packs.store_price INTEGER`, `custom_packs.store_on INTEGER NOT NULL DEFAULT 0`,
   `custom_packs.store_since INTEGER`; tabla `owned_custom_packs (user_id → users CASCADE, pack_id → custom_packs CASCADE,
@@ -151,8 +158,8 @@ mucho», comportamiento «Buen comportamiento», ayuda «Ayudar a los demás», 
 Errores con la forma habitual. Todo `/api/teacher` exige sesión y cuenta de profe.
 
 - `GET /api/teacher/control` → `{ packs: [{ id, name, subject, emoji, colors, style, unlock, free, on, owners }], modes: [{ id, on }],
-  difficulties: [{ d, on, locked }], storePacks: [StorePack], updatedAt, updatedBy (apodo|null) }`
-- `PATCH /api/teacher/control` `{ packs?: { [id]: bool }, modes?: { [id]: bool }, difficulties?: { [d]: bool } }` → lo mismo que GET. Solo toca las
+  difficulties: [{ d, on, locked }], sounds: bool, storePacks: [StorePack], updatedAt, updatedBy (apodo|null) }`
+- `PATCH /api/teacher/control` `{ packs?: { [id]: bool }, modes?: { [id]: bool }, difficulties?: { [d]: bool }, sounds?: bool }` → lo mismo que GET. Solo toca las
   claves enviadas (dos profes a la vez no se pisan). Sin cambios = 200 sin aviso.
 - `PATCH /api/teacher/store-packs/:id` `{ on }` → `{ pack: StorePack }` (cualquier profe; 404 si nunca se ha publicado).
 - `PUT /api/custom-packs/:id/store` `{ on, price }` → `{ pack }` (solo el autor). Los resúmenes de `/api/custom-packs` llevan
@@ -166,7 +173,7 @@ Errores con la forma habitual. Todo `/api/teacher` exige sesión y cuenta de pro
 - `POST /api/adults/accounts/passwords/view` `{ userIds }` → `{ accounts: [{ id, username, alias, password }], unavailable: [{ id, reason }] }`
 - `POST /api/adults/accounts/passwords` `{ userIds }` → `{ created: [id], kept: [id], failed: [{ id, reason }] }` (detalle en docs/API.md §17.2).
 - `game` y `summary` de las partidas individuales llevan `teacherPacks: [{ id, name, emoji, colors, style }]`: el alumno puede jugar uno que no sale en su lista.
-- **Para todos**: `GET /api/me` lleva `control: { packsOff, modesOff, difficultiesOff }` y `notices.gifts: [{ id, coins, reason }]`. `GET /api/packs`
+- **Para todos**: `GET /api/me` lleva `control: { packsOff, modesOff, difficultiesOff, soundsOff }` y `notices.gifts: [{ id, coins, reason }]`. `GET /api/packs`
   marca cada planeta con `off: bool` (los apagados que no son tuyos no salen, salvo al profe; sin sesión no salen los apagados) y añade
   `teacherPacks: [{ ...StorePack sin owners, owned, off }]`. `GET /api/shop` añade `teacherPacks` (los encendidos + los tuyos) con `price` (número de monedas), `canAfford`,
   `state` (`owned` | `buyable`). Se compra con `POST /api/shop/buy` `{ kind: 'pack', id: 'custom:N' }`. `GET /api/online` ya devuelve solo lo usable y `options.modes.<id>` con `on`

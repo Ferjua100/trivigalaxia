@@ -11,8 +11,8 @@ import { TEST_ADULT_PASSWORD } from './helpers.js';
 
 export const REWARD_KEYS = ['achievements', 'chests', 'coins', 'gems', 'items', 'levelUps', 'missions', 'packs', 'powerups', 'xp'];
 export const WALLET_KEYS = ['coins', 'gems', 'level', 'trophies', 'xp', 'xpInLevel', 'xpToNext'];
-export const SOLO_QUESTION_KEYS = ['d', 'double', 'eliminated', 'id', 'image', 'number', 'optionImages', 'options', 'packId', 'powerup', 'q', 'remainingMs', 'secondChance', 'seq', 'shield', 't', 'timeLimitMs'];
-export const ONLINE_QUESTION_KEYS = ['d', 'id', 'image', 'optionImages', 'options', 'packId', 'q', 't'];
+export const SOLO_QUESTION_KEYS = ['canSkipSound', 'd', 'double', 'eliminated', 'id', 'image', 'leadMs', 'number', 'optionImages', 'options', 'packId', 'powerup', 'q', 'remainingMs', 'secondChance', 'seq', 'shield', 'sound', 't', 'timeLimitMs'];
+export const ONLINE_QUESTION_KEYS = ['d', 'id', 'image', 'optionImages', 'options', 'packId', 'q', 'sound', 't'];
 export const NOTICE_KEYS = ['achievements', 'chests', 'dailyChallenge', 'dailyReward', 'friendRequests', 'gifts', 'homeworkPending', 'missions', 'review', 'soloGame', 'wheel'];
 export const PUBLIC_PROFILE_KEYS = ['equipped', 'id', 'league', 'level', 'trophies', 'username'];
 

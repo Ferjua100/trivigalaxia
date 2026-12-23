@@ -26,8 +26,8 @@ const SAFE_HOST = /^[a-z0-9.\-:[\]]{1,255}$/i;
 /** Política de caché de los estáticos según su extensión. */
 export function cacheControlFor(filePath, isProduction) {
   const ext = extname(filePath).toLowerCase();
-  // Dibujos de las preguntas: el nombre es un hash del contenido, así que un fichero nunca cambia.
-  if (isProduction && filePath.replaceAll('\\', '/').includes('/img/q/')) return 'public, max-age=31536000, immutable';
+  // Dibujos y sonidos de las preguntas: el nombre es un hash del contenido, así que un fichero nunca cambia.
+  if (isProduction && /\/(?:img|snd)\/q\//.test(filePath.replaceAll('\\', '/'))) return 'public, max-age=31536000, immutable';
   // El código del cliente no lleva hash en el nombre: revalidar siempre evita versiones viejas rotas.
   if (!isProduction || REVALIDATED_EXTENSIONS.has(ext)) return REVALIDATE;
   if (FONT_EXTENSIONS.has(ext)) return 'public, max-age=2592000';
@@ -65,7 +65,7 @@ function securityHeaders(config) {
       'Referrer-Policy': 'no-referrer',
       'Cross-Origin-Opener-Policy': 'same-origin',
       'Cross-Origin-Resource-Policy': 'same-origin',
-      'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()',
+      'Permissions-Policy': 'camera=(), microphone=(self), geolocation=(), payment=(), usb=(), interest-cohort=()',
     });
     if (config.isProduction && req.secure) res.set('Strict-Transport-Security', 'max-age=15552000');
     next();
@@ -101,6 +101,30 @@ function photoHandler(ctx) {
       'Content-Security-Policy': "default-src 'none'; sandbox",
       'Cache-Control': 'private, max-age=2592000, immutable',
     }).send(photo.data);
+  };
+}
+
+/**
+ * Sonidos de los paquetes de profe (services/sounds.js), públicos como las fotos. Safari solo reproduce si se le contestan
+ * los trozos que pide (Range → 206).
+ */
+function soundHandler(ctx) {
+  return (req, res, next) => {
+    const data = ctx.services.sounds.soundFile(req.params.id);
+    if (!data) return next(errors.notFound('Ese sonido ya no está.'));
+    res.set({
+      'Content-Type': 'audio/wav',
+      'Content-Disposition': 'inline',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+      'Cache-Control': 'private, max-age=2592000, immutable',
+      'Accept-Ranges': 'bytes',
+      ETag: `"${req.params.id}"`, // la misma en todos los trozos: es el mismo sonido
+    });
+    const ranges = req.range(data.length);
+    if (ranges === -1) return res.status(416).set('Content-Range', `bytes */${data.length}`).end();
+    if (!Array.isArray(ranges) || ranges.length !== 1 || ranges.type !== 'bytes') return res.send(data);
+    const [{ start, end }] = ranges;
+    return res.status(206).set('Content-Range', `bytes ${start}-${end}/${data.length}`).send(data.subarray(start, end + 1));
   };
 }
 
@@ -160,6 +184,7 @@ async function createApp(ctx) {
   app.use(compression());
   app.use('/api', express.json({ limit: JSON_LIMIT }), await createApiRouter(ctx));
   app.get('/img/foto/:id', photoHandler(ctx));
+  app.get('/snd/audio/:id', soundHandler(ctx));
   mountStatic(app, config);
   app.use((req, res, next) => next(errors.notFound()));
   app.use(errorHandler(ctx));

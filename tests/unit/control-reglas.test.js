@@ -17,7 +17,7 @@ async function setup(t) {
 
 test('sin tocar nada todo está encendido y no se guarda nada', async (t) => {
   const { control, saved, services } = await setup(t);
-  assert.deepEqual(control.view(), { packsOff: [], modesOff: [], difficultiesOff: [] });
+  assert.deepEqual(control.view(), { packsOff: [], modesOff: [], difficultiesOff: [], soundsOff: false });
   assert.equal(control.anyOff(), false);
   assert.equal(control.difficultyLimit(), null);
   assert.equal(control.unlocksPending(), false);
@@ -30,12 +30,12 @@ test('apagar y encender: solo las claves enviadas, y sobrevive a un reinicio', a
   const { control, set, saved, again, profe } = await setup(t);
   assert.equal(set({ packs: { gamma: false }, modes: { wheel: false }, difficulties: { 4: false } }), true);
   assert.equal(set({ packs: { alfa: false } }), true);
-  assert.deepEqual(control.view(), { packsOff: ['alfa', 'gamma'], modesOff: ['wheel'], difficultiesOff: [4] });
+  assert.deepEqual(control.view(), { packsOff: ['alfa', 'gamma'], modesOff: ['wheel'], difficultiesOff: [4], soundsOff: false });
   const restarted = again();
   assert.deepEqual(restarted.view(), control.view());
   assert.equal(saved().updatedBy, profe.id);
   assert.equal(set({ packs: { alfa: true }, modes: { wheel: true }, difficulties: { 4: true } }), true);
-  assert.deepEqual(control.view(), { packsOff: ['gamma'], modesOff: [], difficultiesOff: [] });
+  assert.deepEqual(control.view(), { packsOff: ['gamma'], modesOff: [], difficultiesOff: [], soundsOff: false });
   assert.equal(set({ packs: { gamma: false, alfa: true } }), false, 'sin cambios');
   assert.equal(set({}), false);
 });
@@ -58,13 +58,13 @@ test('ids guardados que ya no existen: se ignoran sin perderlos; si no queda nin
   const store = (value) => db.prepare('INSERT OR REPLACE INTO app_kv (key, value, updated_at) VALUES (?, ?, 0)').run(CONTROL_KEY, value);
   store(JSON.stringify({ packsOff: ['gamma', 'marte', 7], modesOff: ['classic', 'quick'], difficultiesOff: [1, 3] }));
   const control = again();
-  assert.deepEqual(control.view(), { packsOff: ['gamma'], modesOff: ['quick'], difficultiesOff: [3] });
+  assert.deepEqual(control.view(), { packsOff: ['gamma'], modesOff: ['quick'], difficultiesOff: [3], soundsOff: false });
   control.update(1, { packs: { gamma: true } });
   assert.deepEqual(saved().packsOff, ['marte']);
   store(JSON.stringify({ packsOff: ['alfa', 'beta', 'gamma'] }));
   assert.deepEqual(again().view().packsOff, ['gamma']);
   store('esto no es JSON');
-  assert.deepEqual(again().view(), { packsOff: [], modesOff: [], difficultiesOff: [] });
+  assert.deepEqual(again().view(), { packsOff: [], modesOff: [], difficultiesOff: [], soundsOff: false });
   assert.equal(set({ modes: { wheel: false } }), true);
 });
 

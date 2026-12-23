@@ -101,10 +101,16 @@ export default async function ajustes(ctx) {
   const vozOk = ctx.tts.supported;
   const swVoz = Switch({ checked: vozOk && !!settings.get('voice'), disabled: !vozOk, ariaLabel: 'Leer las preguntas en voz alta', onChange: (on) => { cambia({ voice: on }); if (on) ctx.tts.speak('Voz activada.', { force: true }); else ctx.tts.cancel?.(); } });
   if (!vozOk) probarVoz.setDisabled(true);
+  const swOir = Switch({ checked: settings.get('questionSounds') !== false, ariaLabel: 'Preguntas con sonido', onChange: (on) => cambia({ questionSounds: on }) });
+  const filaOir = SettingRow({ icon: 'sonido-on', label: 'Preguntas con sonido', sub: ' ', control: swOir });
+  const pintaOir = () => { filaOir.querySelector('.setting-row__sub').textContent = control.soundsOn() ? 'Para jugar de oído' : 'Tu profe las ha apagado para todos'; };
+  pintaOir();
+  onControl(ctx, pintaOir);
   const pSonido = Panel({ variant: 'glass', title: 'Sonido', icon: 'sonido-on', class: 'ajustes-panel' },
     SettingRow({ icon: 'rayo', label: 'Efectos', sub: 'Clics, aciertos y premios', control: sEfectos, stack: true, class: 'ajustes-row--slider' }),
     SettingRow({ icon: 'musica-on', label: 'Música', sub: 'La melodía de fondo', control: sMusica, stack: true, class: 'ajustes-row--slider' }),
-    SettingRow({ icon: 'altavoz-voz', label: 'Leer en voz alta', sub: vozOk ? 'Lumi lee las preguntas' : 'Aquí no hay voz disponible', control: [probarVoz, swVoz] }));
+    SettingRow({ icon: 'altavoz-voz', label: 'Leer en voz alta', sub: vozOk ? 'Lumi lee las preguntas' : 'Aquí no hay voz disponible', control: [probarVoz, swVoz] }),
+    filaOir);
 
   /* ================================================================ */
   /* Accesibilidad                                                     */
@@ -277,6 +283,7 @@ export default async function ajustes(ctx) {
     if ('sfxVolume' in cambiados || 'sfxOn' in cambiados) { const v = todos.sfxOn ? todos.sfxVolume : 0; if (Math.abs(sEfectos.value - v) > .001) sEfectos.setValue(v); }
     if ('musicVolume' in cambiados || 'musicOn' in cambiados) { const v = todos.musicOn ? todos.musicVolume : 0; if (Math.abs(sMusica.value - v) > .001) sMusica.setValue(v); }
     if ('voice' in cambiados && swVoz.checked !== !!todos.voice) swVoz.setChecked(!!todos.voice);
+    if ('questionSounds' in cambiados && swOir.checked !== !!todos.questionSounds) swOir.setChecked(!!todos.questionSounds);
   });
   ctx.onCleanup(off);
   ctx.keys({ Escape: () => ctx.back(session.authed ? '/inicio' : '/') });

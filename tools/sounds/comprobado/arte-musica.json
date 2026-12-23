@@ -1,0 +1,312 @@
+{
+ "ritmo-am:cuatro-tambor": {
+  "f": "30f84062cee8f5ee6e32.mp3",
+  "estado": "bien",
+  "nota": "4 golpes, a su tiempo"
+ },
+ "ritmo-am:tres-palmadas": {
+  "f": "43120614a601014ba63e.mp3",
+  "estado": "bien",
+  "nota": "3 golpes, a su tiempo"
+ },
+ "musica-am:cinco-campanadas": {
+  "f": "33974c6bb14253103486.mp3",
+  "estado": "bien",
+  "nota": "5 de 5 notas en su sitio"
+ },
+ "musica-am:sube": {
+  "f": "810eab6a63962a18564d.mp3",
+  "estado": "bien",
+  "nota": "8 de 8 notas en su sitio"
+ },
+ "musica-am:baja": {
+  "f": "5902dcf729d74b26d570.mp3",
+  "estado": "bien",
+  "nota": "8 de 8 notas en su sitio"
+ },
+ "musica-am:iguales": {
+  "f": "a8f8cfe2a764fa08a4b5.mp3",
+  "estado": "bien",
+  "nota": "5 de 5 notas en su sitio"
+ },
+ "musica-am:grave-aguda": {
+  "f": "20ad06391a380ae43d1b.mp3",
+  "estado": "bien",
+  "nota": "2 de 2 notas en su sitio"
+ },
+ "musica-am:elefante": {
+  "f": "d9fef1933461b804ca0e.mp3",
+  "estado": "bien",
+  "nota": "5 de 5 notas en su sitio"
+ },
+ "musica-am:pajarito": {
+  "f": "3831e83847df2c7342b0.mp3",
+  "estado": "bien",
+  "nota": "10 de 10 notas en su sitio"
+ },
+ "ritmo-am:corre": {
+  "f": "1878a156caeeaf871445.mp3",
+  "estado": "bien",
+  "nota": "18 golpes, a su tiempo"
+ },
+ "ritmo-am:eco": {
+  "f": "a9af0f6f96fbf52d88ec.mp3",
+  "estado": "bien",
+  "nota": "8 golpes, a su tiempo"
+ },
+ "musica-am:jingle": {
+  "f": "c2be2273190956361477.mp3",
+  "estado": "bien",
+  "nota": "10 de 11 notas en su sitio (dudosas: 9.ª)"
+ },
+ "musica-am:nana": {
+  "f": "0f66a9ffb3dbf3d66472.mp3",
+  "estado": "bien",
+  "nota": "13 de 13 notas en su sitio"
+ },
+ "musica-am:martinillo": {
+  "f": "787271e793c03ac93441.mp3",
+  "estado": "bien",
+  "nota": "14 de 14 notas en su sitio"
+ },
+ "ritmo-am:trio": {
+  "f": "388caf9d61ef3e31c46a.mp3",
+  "estado": "bien",
+  "nota": "3 golpes, a su tiempo"
+ },
+ "musica-am:hasta-fa": {
+  "f": "8a21dc6cdd726ddbb42f.mp3",
+  "estado": "bien",
+  "nota": "4 de 4 notas en su sitio"
+ },
+ "ritmo-am:cinco-palmadas": {
+  "f": "f530dee83bb01adeb9b8.mp3",
+  "estado": "bien",
+  "nota": "5 golpes, a su tiempo"
+ },
+ "musica-am:tres-dibujos": {
+  "f": "7df6c82491a1f623dc17.mp3",
+  "estado": "bien",
+  "nota": "4 de 5 notas en su sitio (dudosas: 1.ª)"
+ },
+ "musica-am:solo-violin": {
+  "f": "07d20f32171906d46ebe.mp3",
+  "estado": "bien",
+  "nota": "8 de 8 notas en su sitio"
+ },
+ "musica-am:toccata": {
+  "f": "5eaf593d0265107bfe93.mp3",
+  "estado": "bien",
+  "nota": "9 de 9 notas en su sitio"
+ },
+ "musica-am:escribe-piano": {
+  "f": "977a38f1b2cbea39542a.mp3",
+  "estado": "bien",
+  "nota": "acordes: las notas salen de la receta"
+ },
+ "musica-am:duo": {
+  "f": "b1deb68ea19c33df7909.mp3",
+  "estado": "bien",
+  "nota": "9 de 9 notas en su sitio"
+ },
+ "musica-am:siete-notas": {
+  "f": "5e18699165308eada9e0.mp3",
+  "estado": "bien",
+  "nota": "7 de 7 notas en su sitio"
+ },
+ "musica-am:tres-partituras": {
+  "f": "f946da5aed8ded4d2618.mp3",
+  "estado": "bien",
+  "nota": "12 de 12 notas en su sitio"
+ },
+ "musica-am:zigzag": {
+  "f": "9adeb4e69beefe659d5b.mp3",
+  "estado": "bien",
+  "nota": "4 de 4 notas en su sitio"
+ },
+ "musica-am:largo-corto": {
+  "f": "7250ac012ee4cf9667a0.mp3",
+  "estado": "bien",
+  "nota": "4 de 4 notas en su sitio"
+ },
+ "ritmo-am:distintos": {
+  "f": "8eee1d707edd0c84bfce.mp3",
+  "estado": "bien",
+  "nota": "8 golpes, a su tiempo"
+ },
+ "ritmo-am:bombo-palmas": {
+  "f": "4d21ab6de4982067eda1.mp3",
+  "estado": "bien",
+  "nota": "12 golpes, a su tiempo"
+ },
+ "musica-am:mas-rapida": {
+  "f": "1acaff22f431e0355dbf.mp3",
+  "estado": "bien",
+  "nota": "10 de 10 notas en su sitio"
+ },
+ "musica-am:otro-timbre": {
+  "f": "c0e593331e1c99348c07.mp3",
+  "estado": "bien",
+  "nota": "10 de 10 notas en su sitio"
+ },
+ "musica-am:alegria": {
+  "f": "12e0333f3caaf1437b7d.mp3",
+  "estado": "bien",
+  "nota": "15 de 15 notas en su sitio"
+ },
+ "musica-am:noche-de-paz": {
+  "f": "c8187371cf3f5ea1497a.mp3",
+  "estado": "bien",
+  "nota": "11 de 11 notas en su sitio"
+ },
+ "musica-am:boda": {
+  "f": "224b5f390a280ae33bbe.mp3",
+  "estado": "bien",
+  "nota": "8 de 8 notas en su sitio"
+ },
+ "musica-am:cucaracha": {
+  "f": "d6f017ccb7952697a861.mp3",
+  "estado": "bien",
+  "nota": "17 de 17 notas en su sitio"
+ },
+ "musica-am:cuatro-seguidos": {
+  "f": "5700fefa16c7c0e00460.mp3",
+  "estado": "bien",
+  "nota": "6 de 6 notas en su sitio"
+ },
+ "musica-am:tres-familias": {
+  "f": "2b752774397f6e5e90c1.mp3",
+  "estado": "bien",
+  "nota": "9 de 9 notas en su sitio"
+ },
+ "musica-am:intruso": {
+  "f": "b5cd61a34dd6b3a97828.mp3",
+  "estado": "bien",
+  "nota": "4 de 4 notas en su sitio"
+ },
+ "musica-am:octava": {
+  "f": "6d04347532d771a78e56.mp3",
+  "estado": "bien",
+  "nota": "2 de 2 notas en su sitio"
+ },
+ "ritmo-am:tres-cuatro": {
+  "f": "ceaef1b3140f7ad550e7.mp3",
+  "estado": "bien",
+  "nota": "12 golpes, a su tiempo"
+ },
+ "musica-am:primavera": {
+  "f": "ffbd6068ae8324a44a49.mp3",
+  "estado": "bien",
+  "nota": "12 de 15 notas en su sitio (dudosas: 4.ª, 8.ª, 12.ª)"
+ },
+ "musica-am:elisa": {
+  "f": "6fb6d2bae5ae6f546a2b.mp3",
+  "estado": "bien",
+  "nota": "17 de 17 notas en su sitio"
+ },
+ "musica-am:cisnes": {
+  "f": "5b417250222c4d6b2cae.mp3",
+  "estado": "bien",
+  "nota": "10 de 10 notas en su sitio"
+ },
+ "musica-am:baja-a-fa": {
+  "f": "40e6788fa0d080ece3aa.mp3",
+  "estado": "bien",
+  "nota": "5 de 5 notas en su sitio"
+ },
+ "musica-am:ritardando": {
+  "f": "f17c9122ae9182158a57.mp3",
+  "estado": "bien",
+  "nota": "10 de 10 notas en su sitio"
+ },
+ "ritmo-am:hueco": {
+  "f": "44d4f43373e0845b8c39.mp3",
+  "estado": "bien",
+  "nota": "9 golpes, a su tiempo"
+ },
+ "musica-am:ordena-notas": {
+  "f": "755c2b0b1732ac65ad4c.mp3",
+  "estado": "bien",
+  "nota": "4 de 4 notas en su sitio"
+ },
+ "musica-am:mambru": {
+  "f": "b6bf638042a5102d6f7f.mp3",
+  "estado": "bien",
+  "nota": "16 de 16 notas en su sitio"
+ },
+ "musica-am:mismo-final": {
+  "f": "dc3d4bece31296f78337.mp3",
+  "estado": "bien",
+  "nota": "6 de 6 notas en su sitio"
+ },
+ "musica-am:octava-abajo": {
+  "f": "27b2da1aca1eb85911e7.mp3",
+  "estado": "bien",
+  "nota": "14 de 14 notas en su sitio"
+ },
+ "ritmo-am:cinco-cuatro": {
+  "f": "311e071e36334774c5a7.mp3",
+  "estado": "bien",
+  "nota": "15 golpes, a su tiempo"
+ },
+ "musica-am:falta-una": {
+  "f": "fed13b692c98d8201264.mp3",
+  "estado": "bien",
+  "nota": "7 de 7 notas en su sitio"
+ },
+ "musica-am:mayor-menor": {
+  "f": "02b8407db3cb83c57975.mp3",
+  "estado": "bien",
+  "nota": "acordes: las notas salen de la receta"
+ },
+ "musica-am:menor-escondido": {
+  "f": "e58826c8b99f8a2c8bca.mp3",
+  "estado": "bien",
+  "nota": "acordes: las notas salen de la receta"
+ },
+ "musica-am:quinta": {
+  "f": "fd6e37d8060967e15deb.mp3",
+  "estado": "bien",
+  "nota": "7 de 7 notas en su sitio"
+ },
+ "musica-am:cromatica": {
+  "f": "eec51c625501276aa132.mp3",
+  "estado": "bien",
+  "nota": "13 de 13 notas en su sitio"
+ },
+ "musica-am:cancan-lento": {
+  "f": "bd4cc6b1e39042122c88.mp3",
+  "estado": "bien",
+  "nota": "18 de 18 notas en su sitio"
+ },
+ "musica-am:quinta-sinfonia": {
+  "f": "63f8593a547169ff984d.mp3",
+  "estado": "bien",
+  "nota": "acordes: las notas salen de la receta"
+ },
+ "musica-am:serenata": {
+  "f": "eb03b2fb258ef3bcd6d7.mp3",
+  "estado": "bien",
+  "nota": "18 de 18 notas en su sitio"
+ },
+ "musica-am:toreador": {
+  "f": "9d54c9884d794095f00f.mp3",
+  "estado": "bien",
+  "nota": "10 de 10 notas en su sitio"
+ },
+ "musica-am:gruta": {
+  "f": "2f390d39ecd1bb023683.mp3",
+  "estado": "bien",
+  "nota": "26 de 26 notas en su sitio"
+ },
+ "musica-am:saints": {
+  "f": "ca12854d5eb0a1278bbe.mp3",
+  "estado": "bien",
+  "nota": "16 de 16 notas en su sitio"
+ },
+ "musica-am:canon": {
+  "f": "a6d8acd8bebece673f98.mp3",
+  "estado": "bien",
+  "nota": "11 de 11 notas en su sitio"
+ }
+}

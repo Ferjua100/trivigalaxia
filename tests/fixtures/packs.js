@@ -98,6 +98,23 @@ export function makeFormatQuestions(packId, difficulties = DIFFICULTY_IDS) {
   )));
 }
 
+/** sounds.json de prueba: ruido:1 … ruido:40, de 1 a 4 segundos (docs/SONIDO.md §2). */
+export const TEST_SOUNDS = Object.freeze(Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`ruido:${i + 1}`, { f: `5${(i + 1).toString(16).padStart(11, '0')}.mp3`, ms: 1000 + (i % 4) * 1000 }])));
+
+/**
+ * Preguntas con sonido: `counts` por dificultad, desde la 301, de opciones (o de `types`, por turnos). El `say` es «Suena el ruido N».
+ */
+export function makeSoundQuestions(packId, counts = { 1: 10, 2: 10, 3: 10, 4: 10 }, types = ['multiple']) {
+  const questions = [];
+  for (const [d, count] of Object.entries(counts)) for (let i = 0; i < count; i++) {
+    const t = types[i % types.length];
+    const base = t === 'multiple' ? makeQuestion(packId, Number(d), 301 + i) : makeFormatQuestion(packId, Number(d), 301 + i, t);
+    const number = ((Number(d) - 1) * 10 + i) % 40 + 1;
+    questions.push({ ...base, snd: `ruido:${number}`, say: `Suena el ruido ${number}` });
+  }
+  return questions;
+}
+
 /** Entrada de manifiesto completa a partir de una definición mínima { id, unlock, ... }. */
 export function makeManifestEntry(def, index) {
   return {
@@ -119,6 +136,7 @@ export function makeManifestEntry(def, index) {
  *   - questions: array de preguntas propio (por defecto, 400 generadas)
  *   - imageQuestions: preguntas con imagen (ver makeImageQuestions); si alguna las trae se escriben también images.json y biblioteca.json
  *   - formatQuestions: preguntas de unir, ordenar y escribir (ver makeFormatQuestions), o true para las 80 de prueba
+ *   - soundQuestions: preguntas con sonido (ver makeSoundQuestions), o true para las 40 de prueba; se escribe también sounds.json
  *   - imageOnly: true → planeta de solo imágenes (docs/IMAGENES.md §7): 400 preguntas, todas con imagen
  *   - missing: true  → aparece en el manifiesto pero no se escribe su archivo
  *   - raw: 'texto'   → contenido literal del archivo (para probar JSON roto)
@@ -143,6 +161,12 @@ export function writeContentDir(dir, defs = DEFAULT_TEST_PACKS) {
     if (formatQuestions) {
       mkdirSync(join(dir, 'format-questions'), { recursive: true });
       writeFileSync(join(dir, 'format-questions', `${def.id}.json`), JSON.stringify({ id: def.id, questions: formatQuestions }));
+    }
+    const soundQuestions = def.soundQuestions === true ? makeSoundQuestions(def.id) : def.soundQuestions;
+    if (soundQuestions) {
+      mkdirSync(join(dir, 'sound-questions'), { recursive: true });
+      writeFileSync(join(dir, 'sound-questions', `${def.id}.json`), JSON.stringify({ id: def.id, questions: soundQuestions }));
+      writeFileSync(join(dir, 'sounds.json'), JSON.stringify(TEST_SOUNDS));
     }
     if (imageQuestions || formatQuestions) {
       writeFileSync(join(dir, 'images.json'), JSON.stringify(TEST_IMAGES));

@@ -3,7 +3,7 @@
 
 import { h, mount, fx, plural, useCss } from '/js/core/dom.js';
 import { DIFFICULTIES, GROUPS } from '/shared/constants.js';
-import { Button, Chip, EmptyState, ProgressBar, ScreenHeader, Segmented, Skeleton, SkeletonRows, StatTile, Switch, Tabs, TextField, confirmDialog, glyph, openModal, toast, withThumb } from '/js/ui/index.js';
+import { Button, Chip, EmptyState, ProgressBar, ScreenHeader, Segmented, Skeleton, SkeletonRows, StatTile, Switch, Tabs, TextField, confirmDialog, glyph, openModal, toast, withThumb, SoundLine } from '/js/ui/index.js';
 import { icon } from '/js/art/index.js';
 import { questionLines } from '/js/views/clase/lineas.js';
 import { DateField, PackStack, PctPill, StudentAvatar, StudentName, WEAK, actionFailed, classExit, csvButton, dayLong, dayOf, dayText, failBox, nameOf, pct } from './profe-comun.js';
@@ -33,7 +33,7 @@ export async function HomeworkReportView(ctx) {
   /* ---------- cabecera: estado, acciones y cifras ---------- */
   function paintTop() {
     header.setTitle(hw.title);
-    header.setSubtitle([hw.packs.length > 3 ? plural(hw.packs.length, 'tema', 'temas') : hw.packs.map((p) => p.name).join(', '), `${hw.questionCount} preguntas`, DIFFICULTIES[hw.difficulty].name].join(' · '));
+    header.setSubtitle([hw.packs.length > 3 ? plural(hw.packs.length, 'tema', 'temas') : hw.packs.map((p) => p.name).join(', '), `${hw.questionCount} preguntas`, DIFFICULTIES[hw.difficulty].name, ...(hw.withSounds ? ['Con sonido'] : [])].join(' · '));
     header.querySelector('.screen-head__icon').replaceChildren(PackStack(hw.packs.slice(0, 1)));
     ctx.setTitle(hw.title);
     const pending = hw.memberCount - hw.doneCount - hw.openCount;
@@ -120,6 +120,7 @@ export async function HomeworkReportView(ctx) {
     const { caption, lines } = questionLines(q);
     return h('li.mcp-q', { class: { 'is-low': q.answers && q.correctPct < WEAK } },
       h('div.mcp-q__head', h('span.mcp-q__n', String(i + 1)), withThumb(h('p.mcp-q__text', q.q), q.image), PctPill(q.correctPct)),
+      SoundLine(q),
       caption ? h('p.mcp-q__caption', caption) : null,
       h('ul.mcp-q__votes', lines.map(({ mark, body, good, tag, n }) => h('li', { class: { 'is-right': good } },
         mark, h('span.mcp-q__opt', body, tag ? h('span.mcp-q__ok', glyph('check'), h('span', tag)) : null),

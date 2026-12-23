@@ -1,0 +1,52 @@
+{
+ "voz-es:cuerpo-oreja": {
+  "f": "a1edb694eb941ea67840.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Si Mon dice, tocate la oreja.»"
+ },
+ "voz-es:cuerpo-nariz": {
+  "f": "e241db244301cccc68d9.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Estoy en medio de tu cara y sirvo para oler las flores.»"
+ },
+ "grabacion:cuerpo-tos-risa-estornudo": {
+  "f": "1ac31d8bd22c765ab69a.mp3",
+  "estado": "bien",
+  "nota": "se oye Cough 0.98, Throat clearing 0.70, Sound effect 0.03 | Laughter 0.96, Snicker 0.57, Sound effect 0.41 | Sneeze 1.00, Throat clearing 0.58, Cough 0.15"
+ },
+ "ritmo:cuerpo-dos-corazones": {
+  "f": "2c6951ba8587d4028f42.mp3",
+  "estado": "bien",
+  "nota": "10 golpes, a su tiempo"
+ },
+ "voz-es:cuerpo-dientes": {
+  "f": "2128fec0e2953916ec2b.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Vivimos en tu boca, blancos y enfila, masticamos lo que comes.»"
+ },
+ "grabacion:cuerpo-ruidos-de-la-boca": {
+  "f": "4be3cf39246c55cbdb69.mp3",
+  "estado": "bien",
+  "nota": "se oye Whistling 0.83, Ringtone 0.65, Whistle 0.07 | Finger snapping 0.99, Slap, smack 0.70, Speech 0.08 | Laughter 0.96, Snicker 0.57, Sound effect 0.41"
+ },
+ "ritmo:cuerpo-palmadas-3": {
+  "f": "43120614a601014ba63e.mp3",
+  "estado": "bien",
+  "nota": "3 golpes, a su tiempo"
+ },
+ "ritmo:cuerpo-pulso-8": {
+  "f": "4e36d32f016014f32eae.mp3",
+  "estado": "bien",
+  "nota": "8 golpes, a su tiempo"
+ },
+ "voz-es:cuerpo-rinones": {
+  "f": "d8b2ffc7fbf7d4afd608.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Somos 2 y tenemos forma de judía, limpiamos la sangre y fabricamos la orina.»"
+ },
+ "ritmo:cuerpo-taquicardia": {
+  "f": "ea93f69e606c60ceaba5.mp3",
+  "estado": "bien",
+  "nota": "12 golpes, a su tiempo"
+ }
+}

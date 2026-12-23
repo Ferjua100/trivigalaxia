@@ -1,0 +1,14 @@
+{
+ "musica:cultura-cuatro-campanadas": { "tipo": "musica", "instrumento": "campanas", "tempo": 50, "notas": "do4 do4 do4 do4:2" },
+ "voz-es:cultura-soplare": { "tipo": "voz", "voz": "alex", "texto": "¡Soplaré, soplaré y tu casa derribaré!" },
+ "voz-es:cultura-espejito": { "tipo": "voz", "voz": "dora", "texto": "Espejito, espejito mágico, ¿quién es la más guapa del reino?" },
+ "voz-es:cultura-aviso-vuelo": { "tipo": "voz", "voz": "dora", "texto": "Atención: los pasajeros con destino a Roma deben embarcar por la puerta doce." },
+ "voz-fr:cultura-bon-appetit": { "tipo": "voz", "voz": "siwis", "texto": "Bon appétit !" },
+ "voz-en:cultura-new-year": { "tipo": "voz", "voz": "george", "texto": "Happy New Year!" },
+ "musica:cultura-himno-europa": { "tipo": "musica", "instrumento": "trompeta", "tempo": 130, "notas": "fa#4 fa#4 sol4 la4 la4 sol4 fa#4 mi4 re4 re4 mi4 fa#4 fa#4:1.5 mi4:0.5 mi4:2" },
+ "voz-es:cultura-vias": { "tipo": "voz", "voz": "alex", "texto": "El tren de Cádiz sale por la vía dos; el de León, por la vía tres, y el de Bilbao, por la vía uno." },
+ "musica:cultura-marsellesa": { "tipo": "musica", "instrumento": "trompeta", "tempo": 120, "notas": "re4:0.25 re4:0.75 re4:0.25 sol4 sol4 la4 la4 re5:1.5 si4:0.5 sol4:0.75 sol4:0.25 si4:0.75 sol4:0.25 mi4 do5:2 la4:0.75 fa#4:0.25 sol4:2" },
+ "musica:cultura-auld-lang-syne": { "tipo": "musica", "instrumento": "gaita", "tempo": 120, "notas": "sol4 do5:1.5 do5:0.5 do5 mi5 re5:1.5 do5:0.5 re5 mi5 do5:1.5 do5:0.5 mi5 sol5 la5:2" },
+ "musica:cultura-danubio-azul": { "tipo": "musica", "instrumento": "violin", "tempo": 180, "notas": "re4 re4 fa#4 la4 la4:2 la5 la5:2 fa#5 fa#5:2 re4 re4 fa#4 la4 la4:2 la5 la5:2 sol5 sol5:2" },
+ "voz-it:cultura-in-bocca": { "tipo": "voz", "voz": "nicola", "texto": "In bocca al lupo!" }
+}

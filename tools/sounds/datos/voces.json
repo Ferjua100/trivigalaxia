@@ -1,0 +1,72 @@
+{
+ "emma": {
+  "kokoro": "bf_emma",
+  "lang": "en-gb",
+  "idioma": "en",
+  "nombre": "mujer, inglés británico",
+  "velocidad": 0.9
+ },
+ "isabella": {
+  "kokoro": "bf_isabella",
+  "lang": "en-gb",
+  "idioma": "en",
+  "nombre": "mujer, inglés británico",
+  "velocidad": 0.9
+ },
+ "george": {
+  "kokoro": "bm_george",
+  "lang": "en-gb",
+  "idioma": "en",
+  "nombre": "hombre, inglés británico",
+  "velocidad": 0.9
+ },
+ "dora": {
+  "kokoro": "ef_dora",
+  "lang": "es",
+  "idioma": "es",
+  "nombre": "mujer, español de España",
+  "velocidad": 0.9
+ },
+ "alex": {
+  "kokoro": "em_alex",
+  "lang": "es",
+  "idioma": "es",
+  "nombre": "hombre, español de España",
+  "velocidad": 0.9
+ },
+ "siwis": {
+  "kokoro": "ff_siwis",
+  "lang": "fr-fr",
+  "idioma": "fr",
+  "nombre": "mujer, francés",
+  "velocidad": 0.9
+ },
+ "sara": {
+  "kokoro": "if_sara",
+  "lang": "it",
+  "idioma": "it",
+  "nombre": "mujer, italiano",
+  "velocidad": 0.9
+ },
+ "nicola": {
+  "kokoro": "im_nicola",
+  "lang": "it",
+  "idioma": "it",
+  "nombre": "hombre, italiano",
+  "velocidad": 0.9
+ },
+ "dora-pt": {
+  "kokoro": "pf_dora",
+  "lang": "pt-br",
+  "idioma": "pt",
+  "nombre": "mujer, portugués de Brasil",
+  "velocidad": 0.9
+ },
+ "alex-pt": {
+  "kokoro": "pm_alex",
+  "lang": "pt-br",
+  "idioma": "pt",
+  "nombre": "hombre, portugués de Brasil",
+  "velocidad": 0.9
+ }
+}

@@ -3,6 +3,7 @@
 // Los intentos (empezar, guardar cada respuesta, terminar) están en groups/attempts.js.
 import { DIFFICULTIES, DIFFICULTY_IDS, GROUPS } from '../../shared/constants.js';
 import { answerText, isNewFormat, rightAnswer, supportsFormats } from '../../shared/formats.js';
+import { soundCap, textWithSound } from '../../shared/sounds.js';
 import { parseJson } from '../db/index.js';
 import { distributionCells, distributionOf } from '../lib/answerStats.js';
 import { errors } from '../lib/errors.js';
@@ -18,12 +19,12 @@ const MAX_PACKS = 60;
 const DONE_SHOWN = 20;            // deberes ya hechos que ve el alumno
 const ANY_COUNT = 1_000_000;      // pickQuestions: «todas las que haya»
 const SUMMARY_COLUMNS = `h.id, h.group_id AS groupId, h.title, h.packs, h.pack_ids AS packIds, h.difficulty, h.question_count AS questionCount,
-  h.due_day AS dueDay, h.repeatable, h.closed_at AS closedAt, h.created_at AS createdAt`;
+  h.due_day AS dueDay, h.repeatable, h.closed_at AS closedAt, h.created_at AS createdAt, instr(h.questions, '"snd":') > 0 AS withSounds`;
 
 const packIdsOf = (value) => v.array(value, 'planetas', { field: 'packIds', min: 1, max: MAX_PACKS, unique: true, of: (id, name) => v.string(id, name, { field: 'packIds', min: 1, max: 40 }) });
 const questionId = (field) => (id, name) => v.string(id, name, { field, min: 1, max: 80 });
 
-/** Lo que hay que copiar de una pregunta según su tipo (los dibujos los copia images.copyOf). */
+/** Lo que hay que copiar de una pregunta según su tipo (los dibujos y el sonido los copian images.copyOf y sounds.copyOf). */
 const COPIED = { multiple: ['o'], truefalse: [], match: ['l', 'r'], order: ['o', 'ends'], write: ['kind', 'unit', 'ok'] };
 const contentOf = (q) => Object.fromEntries((COPIED[q.t] ?? COPIED.multiple).filter((key) => q[key] !== undefined && q[key] !== null).map((key) => [key, q[key]]));
 
@@ -88,9 +89,9 @@ export default function createHomeworkService(ctx) {
 
   const describePacks = (teacherId, packIds) => packIds.map((id) => describePack(teacherId, id));
 
-  /** Todas las preguntas de esos paquetes con esa dificultad, barajadas. */
-  const poolOf = (teacherId, packIds, difficulty, formats = true) => ctx.services.questions.pickQuestions({
-    userId: teacherId, packIds, difficulty, count: ANY_COUNT, avoidSeen: false, formats, mix: false,
+  /** Todas las preguntas de esos paquetes con esa dificultad, barajadas. Las de sonido, solo si están encendidas en el Panel del profe. */
+  const poolOf = (teacherId, packIds, difficulty, { formats = true, sounds = true } = {}) => ctx.services.questions.pickQuestions({
+    userId: teacherId, packIds, difficulty, count: ANY_COUNT, avoidSeen: false, formats, sounds: sounds && ctx.services.control.isSoundsOn(), mix: false,
   });
 
   /** Dificultad de unos deberes NUEVOS: tiene que estar encendida (los ya mandados se hacen enteros igualmente). */
@@ -102,17 +103,18 @@ export default function createHomeworkService(ctx) {
 
   /** Pregunta con su solución y el nombre del paquete (solo para el profe). Las tarjetas de unir y ordenar van en su orden bueno. */
   function teacherQuestion(q, packNames) {
-    const { images } = ctx.services;
+    const { images, sounds } = ctx.services;
     return {
       id: q.id, packId: q.packId, packName: packNames.get(q.packId) ?? '', d: q.d, t: q.t, q: q.q, o: isNewFormat(q.t) ? null : q.o ?? null, ...images.fields(q),
-      ...images.cards(q), ...(q.t === 'write' && { ok: q.ok ?? [] }), a: rightAnswer(q), x: q.x ?? '',
+      ...images.cards(q), ...(q.t === 'write' && { ok: q.ok ?? [] }), a: rightAnswer(q), x: q.x ?? '', ...sounds.fields(q, { solved: true }),
     };
   }
 
   /**
    * Propone preguntas. `keepIds` conserva las que ya gustan EN SU POSICIÓN (null = hueco por rellenar); las que ya
    * no valgan (otro planeta, otra dificultad, borradas) también se cambian. Sin `formats` (una pestaña de la versión
-   * anterior) solo propone preguntas de las de siempre.
+   * anterior) solo propone preguntas de las de siempre. Con sonido, solo si se piden con `withSounds: true` (la casilla «Con preguntas
+   * de sonido», apagada de entrada).
    * @returns {{ questions: object[], available: number }}
    */
   function preview(teacherId, input) {
@@ -122,7 +124,9 @@ export default function createHomeworkService(ctx) {
     const keep = v.array(input.keepIds, 'preguntas elegidas', { field: 'keepIds', default: [], max: 100, of: (id, name) => (id === null ? null : questionId('keepIds')(id, name)) });
     const excluded = new Set(v.array(input.excludeIds, 'preguntas descartadas', { field: 'excludeIds', default: [], max: 2000, of: questionId('excludeIds') }));
     const packNames = new Map(describePacks(teacherId, packIds).map((pack) => [pack.id, pack.name]));
-    const pool = poolOf(teacherId, packIds, difficulty, supportsFormats(input.formats));
+    const formats = supportsFormats(input.formats);
+    const sounds = v.boolean(input.withSounds, 'con preguntas de sonido', { field: 'withSounds', default: false });
+    const pool = poolOf(teacherId, packIds, difficulty, { formats, sounds });
     const byId = new Map(pool.map((q) => [q.id, q]));
     const kept = new Set();
     const slots = Array.from({ length: count }, (_, i) => {
@@ -134,14 +138,23 @@ export default function createHomeworkService(ctx) {
     const fresh = pool.filter((q) => !kept.has(q.id) && !excluded.has(q.id));
     const available = kept.size + fresh.length;
     if (available < count) {
-      throw reasonError('not_enough_questions', available
+      // ¿Con las de sonido llegarían? Entonces se dice cómo ponerlas.
+      const { control, questions } = ctx.services;
+      const muted = sounds && control.isSoundsOn() ? [] : questions.pickQuestions({
+        userId: teacherId, packIds, difficulty, count: ANY_COUNT, avoidSeen: false, formats, sounds: true, mix: false,
+      }).filter((q) => q.snd && !excluded.has(q.id));
+      const hint = !muted.length ? '' : control.isSoundsOn() ? ' Hay más con sonido: marca «Con preguntas de sonido».' : ' Hay más con sonido, pero están apagadas en el Panel del profe.';
+      throw reasonError('not_enough_questions', (available
         ? `Solo quedan ${available} preguntas con esos planetas y esa dificultad. Elige más planetas, otra dificultad o menos preguntas.`
-        : 'No hay preguntas con esos planetas y esa dificultad. Prueba con otros.', { available });
+        : 'No hay preguntas con esos planetas y esa dificultad. Prueba con otros.') + hint, { available, soundQuestions: muted.length });
     }
-    // En unos deberes solo de paquetes de profe no hay tope de formatos nuevos: manda lo que haya.
+    // En unos deberes solo de paquetes de profe no hay tope de formatos nuevos ni de sonidos: manda lo que haya.
     const onlyTeacherPacks = packIds.every(ctx.services.questions.isProviderPack);
     const room = onlyTeacherPacks ? Infinity : Math.max(0, formatCap(count) - slots.filter((q) => isNewFormat(q?.t)).length);
-    const added = createRng().shuffle(mixFormats(fresh, count - kept.size, room));
+    const soundRoom = onlyTeacherPacks ? Infinity : Math.max(0, soundCap(count) - slots.filter((q) => q?.snd).length);
+    // Quien marca la casilla espera oír algo: en una lista nueva entran primero las de sonido, hasta su tope. Al cambiar una suelta, no: tocaría siempre otra igual.
+    const ranked = sounds && !kept.size && !onlyTeacherPacks ? [...fresh.filter((q) => q.snd), ...fresh.filter((q) => !q.snd)] : fresh;
+    const added = createRng().shuffle(mixFormats(ranked, count - kept.size, room, soundRoom));
     return { questions: slots.map((q) => teacherQuestion(q ?? added.pop(), packNames)), available };
   }
 
@@ -163,11 +176,13 @@ export default function createHomeworkService(ctx) {
     }
     const byId = new Map(poolOf(teacherId, packIds, difficulty).map((q) => [q.id, q]));
     const stale = questionIds.filter((id) => !byId.has(id));
-    if (stale.length) throw errors.validation('Alguna de las preguntas ya no vale. Cámbiala y vuelve a intentarlo.', { field: 'questionIds', reason: 'stale_questions', ids: stale });
+    // Las ha podido apagar otro profe mientras se preparaban.
+    const muted = !ctx.services.control.isSoundsOn() && stale.some((id) => ctx.services.questions.getQuestion(id)?.snd);
+    if (stale.length) throw errors.validation(muted ? 'Las preguntas con sonido se han apagado en el Panel del profe. Cambia las que hay por otras.' : 'Alguna de las preguntas ya no vale. Cámbiala y vuelve a intentarlo.', { field: 'questionIds', reason: 'stale_questions', ids: stale });
     return questionIds.map((id) => {
       const question = byId.get(id);
       const { packId, d, t, q, a, x } = question;
-      return { id, packId, d, t, q, ...contentOf(question), ...ctx.services.images.copyOf(question), ...(a !== undefined && { a }), x: x ?? '' };
+      return { id, packId, d, t, q, ...contentOf(question), ...ctx.services.images.copyOf(question), ...ctx.services.sounds.copyOf(question), ...(a !== undefined && { a }), x: x ?? '' };
     });
   }
 
@@ -220,6 +235,7 @@ export default function createHomeworkService(ctx) {
       questionCount: row.questionCount,
       dueDay: row.dueDay,
       repeatable: Boolean(row.repeatable),
+      withSounds: Boolean(row.withSounds), // hacen falta altavoces o auriculares
       closed: row.closedAt !== null,
       overdue: today() > row.dueDay,
       createdAt: toIso(row.createdAt),
@@ -345,7 +361,7 @@ export default function createHomeworkService(ctx) {
     const byQuestion = [
       ['N.º', 'Pregunta', 'Planeta', 'Dificultad', 'Respuesta correcta', '% de acierto (primer intento)', 'Aciertos', 'Respuestas',
         ...columns.flatMap((letter) => [`Opción ${letter}`, `Votos ${letter}`])],
-      ...questions.map((q, i) => [i + 1, q.q, q.packName, DIFFICULTIES[q.d].name, answerText(originals.get(q.id), q.a), q.correctPct, q.correct, q.answers, ...cells[i].flat()]),
+      ...questions.map((q, i) => [i + 1, textWithSound(q), q.packName, DIFFICULTIES[q.d].name, answerText(originals.get(q.id), q.a), q.correctPct, q.correct, q.answers, ...cells[i].flat()]),
     ];
     return { filename: `deberes-${homework.id}.csv`, body: tablesToCsv([students, byQuestion]) };
   }
@@ -377,6 +393,7 @@ export default function createHomeworkService(ctx) {
       overdue: today() > row.dueDay,
       closed,
       repeatable: Boolean(row.repeatable),
+      withSounds: Boolean(row.withSounds),
       status: done ? 'done' : open ? 'started' : 'pending',
       answered: open ? row.openAnswered : done ? row.questionCount : 0,
       attempts: row.attempts,

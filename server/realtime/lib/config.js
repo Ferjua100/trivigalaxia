@@ -65,7 +65,7 @@ function assertUsableProviderPack(ctx, hostUserId, packId) {
       customPacks.requirePlayable(hostUserId, packId);
       return;
     }
-    const sample = questions.pickQuestions({ userId: hostUserId, packIds: [packId], difficulty: 'any', count: 1, avoidSeen: false, formats: true });
+    const sample = questions.pickQuestions({ userId: hostUserId, packIds: [packId], difficulty: 'any', count: 1, avoidSeen: false, formats: true, sounds: ctx.services.control.isSoundsOn() });
     if (!sample.length) throw errors.validation('Ese paquete todavía no tiene preguntas.');
   } catch (err) {
     if (err instanceof AppError && err.code === 'locked') throw errors.locked(err.message, { field: 'packIds', ...err.details }); // apagado, o aún sin comprar

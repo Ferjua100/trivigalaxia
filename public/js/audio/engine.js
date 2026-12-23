@@ -4,6 +4,7 @@
 //
 //   import { audio } from '/js/audio/engine.js';
 //   audio.setVolume('music', 0.4);     // 0..1 (curva perceptual)
+//   audio.hush(0.12);                 // la música baja mientras suena una pregunta; hush(1) la devuelve
 //   audio.unlocked                     // true tras el primer gesto del usuario
 //   audio.onUnlock(fn)                 // fn() cuando el audio puede sonar
 //
@@ -19,7 +20,10 @@ const unlockSubs = new Set();
 const volumes = { sfx: 0.8, music: 0.5 };
 let noiseCache = new WeakMap();
 
+let hushed = 1;           // cuánto queda de la música mientras se oye o se graba el sonido de una pregunta
+
 const curve = (v) => { v = Math.min(1, Math.max(0, v)); return v * v; };
+const gainOf = (bus) => curve(volumes[bus]) * (bus === 'music' ? hushed : 1);
 
 function makeImpulse(ctx, seconds = 2.2, decay = 2.6) {
   const rate = ctx.sampleRate;
@@ -52,7 +56,7 @@ function build(ctx) {
   master.connect(comp); comp.connect(limiter); limiter.connect(ctx.destination);
 
   const sfx = ctx.createGain(); sfx.gain.value = curve(volumes.sfx); sfx.connect(master);
-  const music = ctx.createGain(); music.gain.value = curve(volumes.music); music.connect(master);
+  const music = ctx.createGain(); music.gain.value = gainOf('music'); music.connect(master);
 
   // reverberación compartida: cada bus tiene su envío para que el volumen de música no afecte a los efectos
   const mkReverb = (dest, wet) => {
@@ -133,9 +137,11 @@ export const audio = {
     volumes[bus] = Math.min(1, Math.max(0, Number(v) || 0));
     if (live) {
       const g = live[bus].gain; const t = live.ctx.currentTime;
-      g.cancelScheduledValues(t); g.setTargetAtTime(curve(volumes[bus]), t, 0.03);
+      g.cancelScheduledValues(t); g.setTargetAtTime(gainOf(bus), t, 0.03);
     }
   },
+  /** Baja la música sin tocar los ajustes: hush(0.12) mientras se oye algo, hush(0) mientras se graba, hush(1) al acabar. */
+  hush(level = 1) { hushed = level; this.setVolume('music', volumes.music); },
   getVolume(bus) { return volumes[bus]; },
 
   /** Ruido blanco compartido (2 s) para percusiones y soplidos. */

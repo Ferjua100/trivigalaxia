@@ -112,7 +112,7 @@ test('panel: todos los profes ven y cambian el interruptor, pero ni editan, ni v
   assert.deepEqual(rest, [], 'los que nunca se han puesto en la tienda son cosa de su autor');
   assert.deepEqual(seen, {
     id: pack.id, packId: pack.packId, name: 'Nuestro pueblo', description: '', emoji: pack.emoji, colors: pack.colors, style: pack.style,
-    questionCount: 12, questionCounts: { 1: 12, 2: 0, 3: 0 }, price: 100, on: true, owners: 1, author: teacher.username, mine: false,
+    questionCount: 12, questionCounts: { 1: 12, 2: 0, 3: 0 }, soundCount: 0, price: 100, on: true, owners: 1, author: teacher.username, mine: false,
   });
   assert.equal((await get('/api/teacher/control', teacher)).storePacks[0].mine, true);
   const flip = (who, on, id = pack.id) => who.client.patch(`/api/teacher/store-packs/${id}`, { on });

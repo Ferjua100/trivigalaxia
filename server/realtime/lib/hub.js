@@ -94,9 +94,11 @@ export function createHub(ctx) {
 
   /**
    * ¿Puede esta conexión enseñar lo que queda de la partida? Una pestaña abierta con la versión anterior del juego no sabe
-   * pintar las preguntas de unir, ordenar y escribir (docs/FORMATOS.md §4): tiene que recargar antes de entrar.
+   * pintar las preguntas de unir, ordenar y escribir (docs/FORMATOS.md §4) o no sabe reproducir las de sonido
+   * (docs/SONIDO.md §3): tiene que recargar antes de entrar. Quien solo las tiene apagadas puede volver a su sitio.
    */
-  const canShow = (room, conn) => conn.formats || !isPlaying(room) || !room.match.questions.slice(Math.max(0, room.match.index)).some((q) => isNewFormat(q.t));
+  const canShow = (room, conn) => !isPlaying(room)
+    || !room.match.questions.slice(Math.max(0, room.match.index)).some((q) => (!conn.formats && isNewFormat(q.t)) || (!conn.knowsSounds && ctx.services.sounds.has(q)));
   const assertCanShow = (room, conn) => { if (!canShow(room, conn)) throw errors.clientOutdated(); };
 
   // ───────── envío ─────────
@@ -114,7 +116,7 @@ export function createHub(ctx) {
   /** Envía un mensaje corto a todos los de la sala. */
   hub.broadcast = (room, msg) => ctx.gateway.broadcast(hub.connectedMembers(room).map((member) => member.conn), msg);
 
-  /** Preguntas de las partidas en marcha (services/images.js: sus fotos no se pueden borrar todavía). */
+  /** Preguntas de las partidas en marcha (services/images.js y sounds.js: sus fotos y sonidos no se pueden borrar todavía). */
   hub.questionsInPlay = () => [...hub.rooms.values()].flatMap((room) => room.match?.questions ?? []);
 
   hub.sendSnapshot = (room, member) => member.conn?.send(snapshotFor(ctx, room, member));
@@ -182,7 +184,7 @@ export function createHub(ctx) {
     const player = {
       role: 'player', id: `p${number}`, number, key, ...profile, name, guestName: user ? null : guestName,
       isGuest: !user,
-      formats: false, // lo que admite su última conexión (hub.bind)
+      formats: false, sounds: false, knowsSounds: false, // lo que admite su última conexión (hub.bind)
       conn: null, connected: false, disconnectedAt: null, graceTimer: null,
       ready: false, team: null, joinedAt: ctx.now(), left: false, leftAt: null, leftOrder: 0,
       ...hub.engine.freshStats(),
@@ -224,6 +226,8 @@ export function createHub(ctx) {
     member.graceTimer = null;
     member.conn = conn;
     member.formats = conn.formats;
+    member.sounds = conn.sounds;
+    member.knowsSounds = conn.knowsSounds;
     member.connected = true;
     member.disconnectedAt = null;
     conn.data.room = room.code;
@@ -266,7 +270,7 @@ export function createHub(ctx) {
     const room = hub.createRoom({ mode, config, hostKey: conn.key });
     hub.refreshPacksInfo(room, user.id);
     if (mode === 'class') {
-      room.host = { role: 'host', id: 'host', key: conn.key, userId: user.id, name: user.username, formats: false, conn: null, connected: false, disconnectedAt: null, graceTimer: null };
+      room.host = { role: 'host', id: 'host', key: conn.key, userId: user.id, name: user.username, formats: false, sounds: false, knowsSounds: false, conn: null, connected: false, disconnectedAt: null, graceTimer: null };
       hub.seats.set(conn.key, { room, member: room.host });
       hub.bind(room, room.host, conn);
     } else {

@@ -32,13 +32,14 @@ server/
   services/           *.js → se cargan solos; cada uno exporta por defecto una fábrica create(ctx)
   routes/             *.js → se cargan solos; cada uno exporta por defecto register(ctx)
   realtime/           gateway.js (infraestructura) + *.js que se cargan solos: register(ctx)
-shared/               constantes, catálogo y formats.js (reglas de unir, ordenar y escribir); los importan servidor y cliente: NO duplicar valores
+shared/               constantes, catálogo, formats.js (reglas de unir, ordenar y escribir) y sounds.js (preguntas con sonido); los importan servidor y cliente: NO duplicar valores
 content/              packs.manifest.json + packs/<id>.json + image-questions/<id>.json + images.json (docs/IMAGENES.md)
                       + format-questions/<id>.json (docs/FORMATOS.md)
+                      + sound-questions/<id>.json y sounds.json (docs/SONIDO.md)
 tests/                helpers.js, fixtures/, unit/, integration/
 ```
 
-Servicios centrales (base): `events`, `users`, `wallet`, `inventory`, `packs`, `images`, `control`, `questions`,
+Servicios centrales (base): `events`, `users`, `wallet`, `inventory`, `packs`, `images`, `sounds`, `control`, `questions`,
 `progression`, `rewards`, `activity`. Rutas de la base: `auth`, `me`, `packs`.
 
 ## 2. Arranque y configuración
@@ -56,8 +57,8 @@ cierra ordenadamente (WebSockets con código 1001 → tareas de cierre de las á
 sale con código 0.
 
 Orden de middlewares: cabeceras de seguridad + CSP → `GET /healthz` → compression → `/api`
-(JSON máx. 100 kB; las fotos de `/api/custom-images` las lee su ruta con `readBinary`, máx. 150 KB; límite global —por usuario con sesión, por IP sin ella—, comprobación de Origin, `Cache-Control: no-store`, routers) →
-`GET /img/foto/:id` (fotos de los profes) → `/shared` → `public/` → *fallback* de la SPA (`index.html` para rutas sin extensión) → 404 →
+(JSON máx. 100 kB; las fotos de `/api/custom-images` y los sonidos de `/api/custom-sounds` los lee su ruta con `readBinary`, máx. 150 y 380 KB; límite global —por usuario con sesión, por IP sin ella—, comprobación de Origin, `Cache-Control: no-store`, routers) →
+`GET /img/foto/:id` y `GET /snd/audio/:id` (fotos y sonidos de los profes) → `/shared` → `public/` → *fallback* de la SPA (`index.html` para rutas sin extensión) → 404 →
 manejador central de errores (formato `{ error: { code, message, details? } }`, nunca trazas).
 
 ### Configuración (`server/config.js`)
@@ -406,11 +407,12 @@ aviso** (`packs.skipped()` → `[{ id, reason }]`) y para el resto del servidor 
 Detrás de las 400 de texto van las de `image-questions/<id>.json` (ids desde el 101), si las hay: ahí se salta con un aviso solo la
 pregunta que esté mal o cuyo dibujo no esté en `images.json`. Un planeta con `"imageOnly": true` en el manifiesto (`banderas`) no tiene `packs/<id>.json`:
 sus 400 van en `image-questions/`, desde el 001. Por lo demás es un planeta como los otros: nadie más mira `imageOnly`.
-Las de unir, ordenar y escribir (`format-questions/<id>.json`, ids desde el 201) van al final, con las mismas reglas que las de imagen.
+Las de unir, ordenar y escribir (`format-questions/<id>.json`, ids desde el 201) van al final, con las mismas reglas que las de imagen. Detrás, las que llevan sonido (`sound-questions/<id>.json`, ids desde el 301): se salta con un
+aviso la que esté mal o cuyo sonido no esté en `sounds.json`.
 
 `Pack` = `{ id, order, name, subject, description, emoji, colors, style, unlock, questions,
 byDifficulty: { 1: [...], 2: [...], 3: [...] }, questionCounts: { 1: n, 2: n, 3: n } }`.
-`Question` interna = `{ id, packId, d, t, q, o?, a, x, img?, alt?, oi? }` (¡contiene la respuesta, y `img`/`oi` también la delatan!).
+`Question` interna = `{ id, packId, d, t, q, o?, a, x, img?, alt?, oi?, snd?, say? }` (¡contiene la respuesta, y `img`, `oi`, `snd` y `say` también la delatan!).
 
 | Función | Devuelve / hace |
 |---|---|
@@ -450,9 +452,30 @@ El **único** sitio que convierte una referencia (`bandera:it`, `foto:<id>`) en 
 
 Si guardas preguntas en un sitio nuevo, añádelo a `sql.uses` de `services/images.js`: si no, la limpieza borrará sus fotos.
 
+### `sounds` — sonidos de las preguntas (`docs/SONIDO.md`)
+
+Hace con los sonidos lo que `images` con las fotos: es el **único** sitio que convierte una referencia (`voz-en:umbrella`, `audio:<id>`) en lo que oye el
+cliente. La referencia y `say` (qué se oye) no salen de aquí antes de corregir.
+
+| Función | Devuelve / hace |
+|---|---|
+| `has(q)` | ¿lleva sonido? |
+| `fields(q, { solved }?)` | `{ sound: { src, ms } \| null }` para mandar junto a `image`; con `solved: true`, también `say`. `questions.face` ya lo incluye |
+| `leadMs(q)` | lo que se espera antes de que corra el reloj: duración + 1500 (0 sin sonido o si ya no existe) |
+| `copyOf(q)`, `stored(vista, q)`, `present(copia)` | guardar una copia de la pregunta con su referencia y volver a enseñarla (ya corregida). Vale para lo guardado de antes |
+| `preload(q)` | direcciones para precargar |
+| `library()`, `check(userId, ref)`, `isAudio(ref)` | biblioteca de los profes (sale de las preguntas oficiales: nombre = `say`, grupo = planeta); si ese profe puede usar ese sonido |
+| `addSound(userId, bytes)`, `soundFile(id)`, `cleanup()` | sonidos de los profes: guardar (los comprueba y rehace `lib/audio.js`), servir y borrar los que ya no se usan (al arrancar y cada 24 h) |
+
+- Si guardas preguntas en un sitio nuevo, añádelo a `sql.uses` de `services/sounds.js` y de `services/images.js`: si no, la limpieza borrará sus archivos.
+- Una partida guarda en su estado si admite sonidos (`state.sounds`) y si ya se ha usado «Ahora no puedo oír» (`cannotHear`). El reloj de una pregunta sale de
+  `startsAt` (`servedAt` + margen); una partida empezada con la versión anterior no lo tiene y sigue contando desde `servedAt`.
+- En las salas, quién puede oírlas y qué se dice si no pueden salir está en `realtime/lib/roomSounds.js`. Cada conexión lleva `sounds` (las quiere) y
+  `knowsSounds` (sabe reproducirlas).
+
 ### `control` — interruptores del profe (`docs/CONTROL.md` §1.1 y §1.2)
 
-Qué planetas, modos y dificultades están encendidos en todo el juego. En memoria, con copia en `app_kv` (`teacher:control`). **Todo lo
+Qué planetas, modos y dificultades, y si las preguntas con sonido, están encendidos en todo el juego. En memoria, con copia en `app_kv` (`teacher:control`). **Todo lo
 que ofrezca, reparta o empiece algo tiene que preguntar aquí**; lo que cuente lo ya jugado (estadísticas, totales de la colección,
 logros, informes) no, porque apagar no quita nada.
 
@@ -461,10 +484,11 @@ logros, informes) no, porque apagar no quita nada.
 | `isPackOn(id)`, `isModeOn(id)`, `isDifficultyOn(d)` | booleano; lo que no se puede apagar siempre está encendido |
 | `assertPackOn(id, { teacher }?)`, `assertMode(id)`, `assertDifficulty(d, { teacher }?)` | lanzan 403 `locked` con `reason`; `teacher: true` usa el mensaje para profes. `'auto'` siempre vale |
 | `activePacks()`, `activeFreeIds()` | planetas encendidos y gratuitos encendidos (nunca vacío) |
+| `isSoundsOn()`, `soundsOffError({ teacher }?)` | ¿pueden salir preguntas con sonido?; el error 403 `sounds_off` para cuando sin ellas no queda nada. Quien llame a `pickQuestions` con `sounds: true` pregunta antes |
 | `effectiveDifficulty(d)` | la encendida más alta que no supera `d`: para las dificultades que pone el juego |
 | `difficultyLimit()` | dificultades encendidas, o `null` si lo están todas; va en `fillOnly` de `pickQuestions` y en `difficulties` de `soloEngine.newState` |
 | `isPackVisible(user, id, owned)` | ¿sale en listas y mapas? |
-| `view()`, `anyOff()`, `version()` | `{ packsOff, modesOff, difficultiesOff }`; si hay algo apagado; número que cambia con cada cambio |
+| `view()`, `anyOff()`, `version()` | `{ packsOff, modesOff, difficultiesOff, soundsOff }`; si hay algo apagado; número que cambia con cada cambio |
 | `onChange(fn)`, `announce()`, `applyChange()` | reaccionar a un cambio (así se entera `realtime/online`); aplicarlo y avisar a todos (`control_changed`); aplicarlo solo a las salas en espera y a la cola, sin avisar (se borra un paquete que ningún alumno veía) |
 | `panel(viewerId)`, `update(teacherId, patch)` | lo que usa `/api/teacher/control` |
 
@@ -485,13 +509,15 @@ const result = questions.checkAnswer(picked[0], key, answer);         // { corre
   `seed` (y sin `userId`) el resultado es determinista (reto diario igual para todos). Puede
   devolver **menos** de `count` si no hay suficientes; `fill: true` completa con otras dificultades
   (`fillMax` pone el tope y `fillOnly` las limita a las encendidas, `control.difficultyLimit()`). No marca nada como visto.
-- `toPublicQuestion(q, rng?)` → `{ question: { id, packId, d, t, q, options, image, optionImages }, key: { id, t, order, correct } }`.
+  Las de unir, ordenar y escribir solo salen con `formats: true`, y las que llevan sonido, con `sounds: true`: como mucho 3 y 2 de cada 10, y sin dos
+  especiales seguidas si se puede evitar. Si solo hay paquetes de profe no hay topes.
+- `toPublicQuestion(q, rng?)` → `{ question: { id, packId, d, t, q, options, image, optionImages, sound }, key: { id, t, order, correct } }`.
   `options` = 4 textos ya barajados, o `null` en verdadero/falso. `key` es JSON serializable (se
   puede guardar en `solo_games.state`) y **nunca** se envía al cliente.
 - `checkAnswer(q, key, answer)`: `answer` = posición 0-3 en las opciones **servidas**, booleano en
   verdadero/falso, o `null`/`undefined` si se acabó el tiempo (fallo). Lanza `validation` si el
   tipo no cuadra. `correctAnswer` también está en términos de las opciones servidas.
-- `reveal(q, key)` → `{ correctAnswer, explanation, texts? }` (`texts`: nombres de dibujos que iban escondidos); `isValidAnswer(key, answer)`.
+- `reveal(q, key)` → `{ correctAnswer, explanation, texts?, say? }` (`texts`: nombres de dibujos que iban escondidos; `say`: qué se oía); `isValidAnswer(key, answer)`.
 - `fiftyFifty(q, key, rng?)` → dos posiciones **incorrectas** a eliminar (lanza `validation` en
   verdadero/falso).
 - `getQuestion(id)`, `markSeen(userId, ids)` (historial de las últimas 600).
@@ -747,6 +773,15 @@ Tras ella, la versión anterior del juego arranca con la misma base, pero no sab
 | `extra` | JSON con lo que no tiene columna: `l`, `r`, `li`, `ri`, `ends`, `kind`, `unit`, `ok` (solo las que haya); NULL en los tipos de siempre |
 
 La limpieza de fotos (`services/images`) mira `img`, `oi` y `extra`.
+
+### Preguntas con sonido en los paquetes de profe (migración `490_question_sounds`, `docs/SONIDO.md`)
+
+Solo añade. Los sonidos van dentro de la base, así que entran en la copia de seguridad (como mucho 250 MB en total).
+
+| Tabla | Clave | Contenido | Quién |
+|---|---|---|---|
+| `custom_questions` (columnas nuevas) | — | `snd` (referencia), `say` (qué se oye); NULL = sin sonido | extras |
+| `custom_sounds` | `id` (128 bits al azar, hexadecimal) | `user_id`, `ms`, `bytes`, `created_at`, `data` (WAV mono de 16 kHz, montado por el servidor) | `sounds` |
 
 ### Panel del profe (migración `440_teacher_control`, `docs/CONTROL.md`)
 

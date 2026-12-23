@@ -1,0 +1,12 @@
+{
+ "grabacion-eco:vehiculos": {
+  "f": "c967bdeabfed871169dc.mp3",
+  "estado": "bien",
+  "nota": "se oye Bicycle bell 1.00, Bell 0.37, Ding 0.27 | Vehicle horn, car horn, honking 0.99, Vehicle 0.51, Car 0.41 | Steam whistle 0.76, Whistle 0.34, Hiss 0.23"
+ },
+ "ritmo-eco:gotas": {
+  "f": "9ea056b0abf5b4070068.mp3",
+  "estado": "bien",
+  "nota": "4 golpes, a su tiempo"
+ }
+}

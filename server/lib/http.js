@@ -18,15 +18,15 @@ const DRAIN_FACTOR = 20;
  * Lee un cuerpo binario entero, con tope de tamaño y de tiempo. Si se pasa un poco se termina de leer (tirándolo) para que
  * al navegador le llegue el error; si es enorme o tarda demasiado se contesta ya y se corta la conexión.
  * @param {import('express').Request} req  @param {import('express').Response} res
- * @param {{ maxBytes: number, timeoutMs: number, tooLarge: string }} opts  tooLarge = mensaje al pasarse
+ * @param {{ maxBytes: number, timeoutMs: number, tooLarge: string, tooSlow?: string }} opts  mensajes al pasarse de tamaño y de tiempo
  * @returns {Promise<Buffer>}
  */
-export function readBinary(req, res, { maxBytes, timeoutMs, tooLarge }) {
+export function readBinary(req, res, { maxBytes, timeoutMs, tooLarge, tooSlow = 'La foto está tardando demasiado en llegar. Vuelve a intentarlo.' }) {
   return new Promise((resolve, reject) => {
     const drainLimit = maxBytes * DRAIN_FACTOR;
     let chunks = [];
     let size = 0;
-    const timer = setTimeout(() => cut(errors.validation('La foto está tardando demasiado en llegar. Vuelve a intentarlo.', { reason: 'upload_timeout' })), timeoutMs);
+    const timer = setTimeout(() => cut(errors.validation(tooSlow, { reason: 'upload_timeout' })), timeoutMs);
 
     function stop() {
       clearTimeout(timer);

@@ -1,0 +1,37 @@
+{
+ "grabacion:animales-vaca-gallo": {
+  "f": "205220353a9d45cacc6e.mp3",
+  "estado": "bien",
+  "nota": "se oye Cattle, bovinae 0.90, Livestock, farm animals, working animals 0.90, Moo 0.89 | Crowing, cock-a-doodle-doo 0.95, Chicken, rooster 0.77, Fowl 0.65"
+ },
+ "grabacion:animales-tres-ladridos": {
+  "f": "77dcb4a7b644382bbed5.mp3",
+  "estado": "bien",
+  "nota": "se oye Animal 0.65, Dog 0.64, Bark 0.55"
+ },
+ "grabacion:animales-gato-perro-gallo": {
+  "f": "2e4e16d9ab22df15b76c.mp3",
+  "estado": "bien",
+  "nota": "se oye Cat 0.87, Meow 0.86, Animal 0.83 | Animal 0.65, Dog 0.64, Bark 0.55 | Crowing, cock-a-doodle-doo 0.97, Chicken, rooster 0.90, Fowl 0.72"
+ },
+ "grabacion:animales-oveja-pato": {
+  "f": "fd835b246cbb9a97d1b6.mp3",
+  "estado": "bien",
+  "nota": "se oye Sheep 0.81, Goat 0.75, Bleat 0.65 | Quack 0.97, Duck 0.48, Animal 0.21"
+ },
+ "grabacion:animales-gallina-gato-pato": {
+  "f": "603e4889c0a810793dca.mp3",
+  "estado": "bien",
+  "nota": "se oye Chicken, rooster 0.78, Cluck 0.58, Fowl 0.51 | Cat 0.96, Meow 0.94, Animal 0.94 | Quack 0.97, Duck 0.48, Animal 0.21"
+ },
+ "grabacion:animales-clases": {
+  "f": "c69a908965976141d847.mp3",
+  "estado": "bien",
+  "nota": "se oye Animal 0.65, Dog 0.64, Bark 0.55 | Cat 0.96, Meow 0.94, Animal 0.94 | Cattle, bovinae 0.90, Livestock, farm animals, working animals 0.90, Moo 0.89"
+ },
+ "grabacion:animales-cuervo-cabra-cerdo": {
+  "f": "8dd6fe9655925988b365.mp3",
+  "estado": "bien",
+  "nota": "se oye Crow 0.99, Caw 0.96, Bird 0.49 | Goat 0.99, Animal 0.84, Sheep 0.44 | Oink 0.84, Sound effect 0.37, Grunt 0.12"
+ }
+}

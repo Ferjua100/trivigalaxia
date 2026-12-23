@@ -148,7 +148,7 @@ function HomeworkTab({ S, id, newUrl }) {
       PackStack(hw.packs),
       h('div.mcp-hw__what',
         h('a.mcp-hw__title', { href: `#/mis-clases/${id}/deberes/${hw.id}`, dataset: { focusKey: `deberes-${hw.id}` } }, hw.title),
-        h('span.mcp-hw__meta', `${hw.questionCount} preguntas · ${DIFFICULTIES[hw.difficulty].name}`)),
+        h('span.mcp-hw__meta', `${hw.questionCount} preguntas · ${DIFFICULTIES[hw.difficulty].name}`, hw.withSounds ? ' · Con sonido' : null)),
       h('div.mcp-hw__when', state.chip, h('span', `${hw.overdue ? 'Era para' : 'Para'} ${dayText(hw.dueDay)}`)),
       h('div.mcp-hw__done',
         h('span.mcp-hw__count', h('b.t-num', `${hw.doneCount} de ${hw.memberCount}`), hw.openCount ? ` hechos · ${hw.openCount}\u00a0a\u00a0medias` : ' hechos'),

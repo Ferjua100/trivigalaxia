@@ -1,0 +1,8 @@
+{
+ "musica-oce:campana": { "tipo": "musica", "instrumento": "campanas", "tempo": 80, "notas": "do5 do5 do5 do5:2" },
+ "musica-oce:marea": { "tipo": "musica", "instrumento": "flauta", "tempo": 150, "notas": "do6 si5 la5 sol5 fa5 mi5 re5 do5:2" },
+ "musica-oce:sos": { "tipo": "musica", "instrumento": "clarinete", "tempo": 100, "notas": "la5:0.3 -:0.5 la5:0.3 -:0.5 la5:0.3 -:1.1 la5:1.1 -:0.5 la5:1.1 -:0.5 la5:1.1 -:1.1 la5:0.3 -:0.5 la5:0.3 -:0.5 la5:0.3" },
+ "musica-oce:bocina": { "tipo": "musica", "instrumento": "trombon", "tempo": 75, "notas": "sol3 -:0.6 sol3 -:0.6 sol3:1.2" },
+ "musica-oce:guardia": { "tipo": "musica", "instrumento": "campanas", "tempo": 110, "notas": "fa5 fa5:2 fa5 fa5:2 fa5:2" },
+ "ritmo-oce:eco": { "tipo": "ritmo", "con": "caja-china", "golpes": 4, "cada": 1 }
+}

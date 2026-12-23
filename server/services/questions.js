@@ -3,52 +3,62 @@
 //   const picked = questions.pickQuestions({ userId, packIds, difficulty: 2, count: 10 });
 //   const { question, key } = questions.toPublicQuestion(picked[0]);   // `question` → cliente; `key` → se guarda en el servidor
 //   const result = questions.checkAnswer(picked[0], key, respuestaDelCliente); // { correct, share, near, correctAnswer, explanation… }
-// Los formatos nuevos (unir, ordenar, escribir: docs/FORMATOS.md) solo salen si se piden con `formats: true`.
+// Los formatos nuevos (unir, ordenar, escribir: docs/FORMATOS.md) solo salen si se piden con `formats: true`, y las preguntas
+// con sonido (docs/SONIDO.md), con `sounds: true`.
 import { errors } from '../lib/errors.js';
 import { createRng } from '../lib/rng.js';
 import { DIFFICULTY_IDS } from '../../shared/constants.js';
 import { FORMAT_LIMITS, isNewFormat, isWrittenNear, isWrittenRight } from '../../shared/formats.js';
+import { soundCap } from '../../shared/sounds.js';
 
 const SEEN_LIMIT = 600; // preguntas recordadas por usuario
 const PROVIDER_SEPARATOR = ':';
 const NEW_FORMAT_SHARE = 0.3; // como mucho 3 de cada 10 preguntas de una partida son de formato nuevo
 
 const isNew = (q) => isNewFormat(q?.t);
+const hasSound = (q) => Boolean(q?.snd);
+/** Las que se reparten para que no vayan dos seguidas. */
+export const isSpecial = (q) => isNew(q) || hasSound(q);
 
 /** Cuántas de formato nuevo caben en una partida de `count` preguntas (al menos una). */
 export const formatCap = (count) => Math.max(1, Math.floor(count * NEW_FORMAT_SHARE));
 
-/** Las primeras `count` de la lista sin pasar de `max` de formato nuevo; si con eso no llegan, se completa con las que sobraban. */
-export function mixFormats(list, count, max) {
+/**
+ * Las primeras `count` de la lista sin pasar de `max` de formato nuevo ni de `maxSounds` con sonido (una que sea las dos cosas
+ * cuenta en los dos); si con eso no llegan, se completa con las que sobraban.
+ */
+export function mixFormats(list, count, max, maxSounds = Infinity) {
   const picked = [];
   const extra = [];
-  let used = 0;
+  let used = 0, heard = 0;
   for (const q of list) {
     if (picked.length === count) return picked;
-    if (!isNew(q)) picked.push(q);
-    else if (used < max) { picked.push(q); used += 1; } else extra.push(q);
+    if ((isNew(q) && used >= max) || (hasSound(q) && heard >= maxSounds)) { extra.push(q); continue; }
+    picked.push(q);
+    if (isNew(q)) used += 1;
+    if (hasSound(q)) heard += 1;
   }
   return [...picked, ...extra.slice(0, count - picked.length)];
 }
 
 /**
- * Recoloca lo justo para que no haya dos de formato nuevo seguidas, si se puede evitar.
- * @param {object[]} list preguntas (o cualquier cosa con `t`)  @param {object|null} [previous] la que va justo antes de la lista
+ * Recoloca lo justo para que no haya dos de formato nuevo o con sonido seguidas, si se puede evitar.
+ * @param {object[]} list preguntas (o cualquier cosa con `t` y `snd`)  @param {object|null} [previous] la que va justo antes de la lista
  */
 export function spreadFormats(list, previous = null) {
   const out = [];
   const waiting = [];
   const before = (i) => (i > 0 ? out[i - 1] : previous);
   for (const q of list) {
-    if (isNew(q) && isNew(before(out.length))) { waiting.push(q); continue; }
+    if (isSpecial(q) && isSpecial(before(out.length))) { waiting.push(q); continue; }
     out.push(q);
-    if (!isNew(q) && waiting.length) out.push(waiting.shift());
+    if (!isSpecial(q) && waiting.length) out.push(waiting.shift());
   }
   // Las que quedan van a un hueco entre dos de las de siempre; si no hay, al final.
   for (const q of waiting) {
     let at = out.length;
-    while (at > 0 && (isNew(out[at]) || isNew(before(at)))) at -= 1;
-    if (isNew(out[at]) || isNew(before(at))) at = out.length;
+    while (at > 0 && (isSpecial(out[at]) || isSpecial(before(at)))) at -= 1;
+    if (isSpecial(out[at]) || isSpecial(before(at))) at = out.length;
     out.splice(at, 0, q);
   }
   return out;
@@ -70,6 +80,7 @@ export function fiftyRefusal(t) {
  * @property {string[]|null} options  4 opciones ya barajadas, o null en los demás tipos
  * @property {{ src: string|null, alt: string, w: number|null, h: number|null }|null} image  imagen de la pregunta
  * @property {Array<{ src: string|null, w: number|null, h: number|null }>|null} optionImages  las de las opciones, barajadas igual que `options`
+ * @property {{ src: string|null, ms: number }|null} sound  sonido de la pregunta (docs/SONIDO.md); qué se oye (`say`), solo al corregir
  * @property {Array<{ text: string, image: object|null }>} [left]   'match': las dos columnas, barajadas por separado
  * @property {Array<{ text: string, image: object|null }>} [right]
  * @property {Array<{ text: string, image: object|null }>} [items]  'order': tarjetas barajadas; `ends`, los dos rótulos o null
@@ -124,7 +135,7 @@ export default function createQuestionsService(ctx) {
    * @param {string} prefix  p. ej. 'custom'
    * @param {{ getQuestions: (packId: string, opts: { userId: number|null, running?: boolean }) => (object[]|null),
    *           getQuestion?: (questionId: string) => (object|null) }} provider
-   *        getQuestions devuelve preguntas internas { id, packId, d, t, q, o?, a, x, img?, alt?, oi? } (ids con el mismo prefijo,
+   *        getQuestions devuelve preguntas internas { id, packId, d, t, q, o?, a, x, img?, alt?, oi?, snd?, say? } (ids con el mismo prefijo,
    *        p. ej. 'custom:12:345') o null si el paquete no existe / no es accesible para ese usuario. Con `running`
    *        (una partida que ya había empezado) el permiso no se vuelve a mirar.
    */
@@ -179,31 +190,33 @@ export default function createQuestionsService(ctx) {
    *                                        dificultades, no se aplica (mejor eso que una partida vacía)
    * @param {string} [opts.type]            solo preguntas de ese tipo
    * @param {boolean} [opts.formats=false]  pueden salir los formatos nuevos (todos los que juegan saben enseñarlos)
-   * @param {boolean} [opts.mix=true]       limitar y repartir los formatos nuevos. No se hace si solo hay paquetes de proveedor: manda lo que haya
+   * @param {boolean} [opts.sounds=false]   pueden salir preguntas con sonido (docs/SONIDO.md §3)
+   * @param {boolean} [opts.mix=true]       limitar y repartir los formatos nuevos y los sonidos. No se hace si solo hay paquetes de proveedor: manda lo que haya
    * @param {boolean} [opts.running=false]  es para una partida que ya había empezado: vale aunque el profe haya apagado el paquete
    * @param {Record<string, object[]>|null} [opts.pools]  copia propia de las preguntas de algún paquete ({ packId: preguntas })
    * @returns {import('./packs.js').Question[]} preguntas internas (¡con respuesta!)
    */
-  function pickQuestions({ userId = null, packIds, difficulty, count, seed, excludeIds = [], avoidSeen = true, fill = false, fillMax = Infinity, fillOnly = null, type, formats = false, mix = true, running = false, pools = null }) {
+  function pickQuestions({ userId = null, packIds, difficulty, count, seed, excludeIds = [], avoidSeen = true, fill = false, fillMax = Infinity, fillOnly = null, type, formats = false, sounds = false, mix = true, running = false, pools = null }) {
     if (!Array.isArray(packIds) || !packIds.length) throw new TypeError('pickQuestions: packIds vacío');
     if (!Number.isInteger(count) || count < 0) throw new TypeError(`pickQuestions: count no válido (${count})`);
     const wanted = normalizeDifficulties(difficulty);
     const excluded = new Set(excludeIds);
     const rng = createRng(seed);
     const pool = [...new Set(packIds)].flatMap((packId) => pools?.[packId] ?? questionsOfPack(packId, userId, running));
-    const all = pool.filter((q) => !excluded.has(q.id) && (formats || !isNew(q)) && (!type || q.t === type));
-    const mixed = formats && mix && !packIds.every((id) => providerOf(id));
+    const all = pool.filter((q) => !excluded.has(q.id) && (formats || !isNew(q)) && (sounds || !hasSound(q)) && (!type || q.t === type));
+    const mixed = (formats || sounds) && mix && !packIds.every((id) => providerOf(id));
     const cap = mixed ? formatCap(count) : Infinity;
+    const maxSounds = mixed ? soundCap(count) : Infinity;
     const seenAt = userId !== null && avoidSeen ? new Map(sql.seen.all(userId).map((r) => [r.id, r.seenAt])) : new Map();
 
     // Baraja y ordena de forma estable: primero las no vistas, luego las vistas hace más tiempo.
     const ranked = (questions) => rng.shuffle(questions).sort((a, b) => (seenAt.get(a.id) ?? 0) - (seenAt.get(b.id) ?? 0));
-    const picked = mixFormats(ranked(all.filter((q) => wanted.includes(q.d))), count, cap);
+    const picked = mixFormats(ranked(all.filter((q) => wanted.includes(q.d))), count, cap, maxSounds);
     if (fill && picked.length < count) {
       const distance = (q) => Math.min(...wanted.map((d) => Math.abs(d - q.d)));
       const limit = fillOnly && packIds.every((id) => providerOf(id)) && !pool.some((q) => fillOnly.includes(q.d)) ? null : fillOnly;
       const others = ranked(all.filter((q) => !wanted.includes(q.d) && q.d <= fillMax && (!limit || limit.includes(q.d)))).sort((a, b) => distance(a) - distance(b));
-      picked.push(...mixFormats(others, count - picked.length, Math.max(0, cap - picked.filter(isNew).length)));
+      picked.push(...mixFormats(others, count - picked.length, Math.max(0, cap - picked.filter(isNew).length), Math.max(0, maxSounds - picked.filter(hasSound).length)));
     }
     return mixed ? spreadFormats(picked) : picked;
   }
@@ -241,14 +254,14 @@ export default function createQuestionsService(ctx) {
   }
 
   /**
-   * Lo que se enseña de una pregunta en un orden ya decidido: { options, image, optionImages } y, en los formatos nuevos, sus tarjetas.
-   * Antes de corregir no van los nombres de dibujo que darían la respuesta.
+   * Lo que se enseña de una pregunta en un orden ya decidido: { options, image, optionImages, sound } y, en los formatos nuevos, sus
+   * tarjetas. Antes de corregir no van los nombres de dibujo que darían la respuesta ni lo que se oye (`say`).
    * @param {object} q pregunta interna  @param {AnswerKey['order']} order el de la clave  @param {{ solved?: boolean }} [o] si ya se ha corregido
    */
   function face(q, order, { solved = false } = {}) {
-    const { images } = ctx.services;
+    const { images, sounds } = ctx.services;
     const hidden = !solved && Boolean(order) && images.tellsAnswer(q);
-    return { options: order && !isNew(q) ? images.optionTexts(q, order, hidden) : null, ...images.fields(q, order), ...images.cards(q, order, hidden) };
+    return { options: order && !isNew(q) ? images.optionTexts(q, order, hidden) : null, ...images.fields(q, order), ...images.cards(q, order, hidden), ...sounds.fields(q, { solved }) };
   }
 
   /**
@@ -335,10 +348,10 @@ export default function createQuestionsService(ctx) {
     return chosen;
   }
 
-  /** Solución de una pregunta para la fase de revelación: { correctAnswer, explanation, texts? } (texts: ver images.hiddenTexts). */
+  /** Solución de una pregunta para la fase de revelación: { correctAnswer, explanation, texts?, say? } (texts: ver images.hiddenTexts). */
   function reveal(q, key) {
     const texts = ctx.services.images.hiddenTexts(q, key.order);
-    return { correctAnswer: key.correct, explanation: q.x ?? '', ...(texts && { texts }) };
+    return { correctAnswer: key.correct, explanation: q.x ?? '', ...(texts && { texts }), ...(hasSound(q) && { say: q.say ?? '' }) };
   }
 
   /**

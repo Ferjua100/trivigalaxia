@@ -299,6 +299,7 @@ export function ProjectorView(ctx) {
           row(['S'], 'Saltar la pregunta (no puntúa)'),
           row(['E'], 'Terminar la partida (se guarda el informe)'),
           row(['L'], 'Leer la pregunta en voz alta'),
+          row(['O'], 'Oír otra vez el sonido de la pregunta, si lleva'),
           row(['A'], 'Alumnos: sacar a alguien o cerrar la entrada'),
           row(['F'], 'Pantalla completa'),
           row(['?'], 'Esta ayuda'))),
@@ -384,7 +385,7 @@ export function ProjectorView(ctx) {
     rc.on('status', onStatus),
     rc.on('room_left', (m) => { if (m.code === code || m.code == null) lostReason = { type: m.reason === 'replaced' ? 'replaced' : m.reason === 'not_allowed' ? 'not_allowed' : 'left' }; }),
     rc.on('room_closed', (m) => { if (m.code === code) lostReason = { type: 'closed', reason: m.reason }; }),
-    rc.on('error', (m) => { if (m.code === 'players_outdated' && m.re === null) toast.info(m.message, { id: 'clase-corta', duration: 9000 }); }), // la partida sale más corta
+    rc.on('error', (m) => { if (['players_outdated', 'sounds_left_out'].includes(m.code) && m.re === null) toast.info(m.message, { id: 'clase-corta', duration: 9000 }); }), // la partida sale más corta
     rc.on('answered', (m) => screen?.onAnswered?.(m)),
   ];
   ctx.onCleanup(() => {

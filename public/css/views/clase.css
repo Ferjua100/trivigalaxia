@@ -410,7 +410,7 @@ button.clase-bar__kids:focus-visible { outline: 3px solid var(--focus, var(--acc
 .clase-game.has-format .clase-play .qcard { flex: none; }
 .clase-game.has-format .qcard--projector .qcard__text { font-size: clamp(1.7rem, .7rem + 2.1vw, 3.4rem); }
 .clase-game.is-reveal.has-format .qcard--projector .qcard__text { font-size: clamp(1.3rem, .6rem + 1.4vw, 2.5rem); }
-.clase-game:not([data-format='write']) .clase-play__answers:has(.fmt--board), .clase-game:not([data-format='write']) .clase-play__answers :is(.fmt-host, .fmt-slot, .fmt--board) { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+.clase-game.has-format:not([data-format='write']) .clase-play__answers:has(.fmt--board), .clase-game.has-format:not([data-format='write']) .clase-play__answers :is(.fmt-host, .fmt-slot, .fmt--board) { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
 .clase-play__answers .fmt--board { --card-min: clamp(2.7rem, 7.4vh - .6rem, 5rem); --card-gap: clamp(.5rem, 1.4vh, 1.3rem); padding-top: clamp(.4rem, 1vh, 1rem); }
 .clase-play__answers .fmt--board :is(.fmt-match, .fmt-orderbox) { flex: 1 1 auto; min-height: 0; max-height: calc(var(--n) * 17vh); }
 .clase-play__answers .fmt--board .fmt-orderbox { max-height: calc(var(--n) * 13vh + 3rem); }

@@ -314,7 +314,7 @@ test('proveedor de preguntas: solo el autor puede jugar su paquete, y solo con 5
   assert.equal(questions.getQuestion(`custom:${pack.id + 1}:${question.id}`), null, 'la pregunta debe ser de ese paquete');
 
   const described = customPacks.requirePlayable(ana.id, pack.packId);
-  assert.deepEqual(described, { id: pack.packId, name: 'Sistema solar', description: '', emoji: '🪐', colors: ['#6C4DF6', '#3A1C71', '#FFD166'], style: 'rings', custom: true, mine: true, questionCount: 5, questionCounts: { 1: 2, 2: 2, 3: 1 }, playable: true });
+  assert.deepEqual(described, { id: pack.packId, name: 'Sistema solar', description: '', emoji: '🪐', colors: ['#6C4DF6', '#3A1C71', '#FFD166'], style: 'rings', custom: true, mine: true, questionCount: 5, questionCounts: { 1: 2, 2: 2, 3: 1 }, soundCount: 0, playable: true });
   assert.deepEqual(customPacks.listPlayable(ana.id), [described]);
 });
 

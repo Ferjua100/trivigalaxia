@@ -18,6 +18,12 @@ export function lastQuestionView(state, getQuestion, questions) {
 }
 
 /**
+ * «Ahora no puedo oír»: una vez por partida y sin haber gastado ya el escudo en ella (sería esquivar un fallo). En los deberes, solo
+ * si el sonido ya no existe: nadie la puede contestar.
+ */
+export const canSkipSound = (state, sound) => (state.homework ? !sound.src : !state.cannotHear && state.current.shield !== 'used');
+
+/**
  * Pregunta en curso SIN la respuesta: enunciado, opciones ya barajadas y tiempo que queda.
  * @param {import('../soloEngine.js').SoloState} state
  * @param {object} q    pregunta interna
@@ -26,6 +32,8 @@ export function lastQuestionView(state, getQuestion, questions) {
  */
 export function questionView(state, q, now, questions) {
   const cur = state.current;
+  const startsAt = cur.startsAt ?? cur.servedAt;
+  const face = questions.face(q, cur.key.order);
   return {
     seq: cur.seq,                     // hay que devolverlo al contestar o usar un comodín
     number: state.index + 1,
@@ -34,14 +42,16 @@ export function questionView(state, q, now, questions) {
     d: q.d,
     t: q.t,
     q: q.q,
-    ...questions.face(q, cur.key.order),
+    ...face,
+    leadMs: Math.max(0, startsAt - now), // lo que falta para que corra el reloj: antes hay que oír el sonido (0 si no lleva)
     timeLimitMs: cur.limitMs,         // null en contrarreloj (manda el reloj de la partida)
-    remainingMs: cur.deadlineAt === null ? null : Math.max(0, cur.deadlineAt - now),
+    remainingMs: cur.deadlineAt === null ? null : Math.max(0, cur.deadlineAt - Math.max(now, startsAt)), // sin contar leadMs
     eliminated: [...cur.eliminated],  // posiciones tachadas (50/50, o el fallo perdonado por el escudo)
     powerup: cur.powerup,             // comodín ya usado en esta pregunta, o null
     double: cur.double,
     shield: cur.shield === 'armed',
     secondChance: cur.shield === 'used',
+    canSkipSound: Boolean(face.sound) && canSkipSound(state, face.sound), // se ofrece «Ahora no puedo oír»
   };
 }
 

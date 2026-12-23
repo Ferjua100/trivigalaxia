@@ -1,6 +1,7 @@
 # Todo lo que NO debe entrar en la imagen.
 node_modules
 tools/images/node_modules
+tools/sounds
 data
 *.db
 *.db-wal

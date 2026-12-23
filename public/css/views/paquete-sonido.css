@@ -1,0 +1,60 @@
+/* TriviGalaxia — sonidos en el editor de paquetes: hueco del formulario (.pqe-snd) y diálogo «Sonido de la pregunta» (.pqs). El armazón es el de
+   las imágenes (paquete-imagen.css). */
+
+/* ---------- formulario ---------- */
+.pqe-form__media { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .85rem .6rem; }
+.pqe-form__media > .pqe-form__group { flex: 0 1 auto; margin-top: -.35rem; }
+.pqe-form__media > .pqe-form__group:has(.pqe-img__side) { flex: 1 1 100%; margin-top: 0; }     /* con algo puesto, cada uno en su fila */
+.pqe-snd__play { flex: none; width: 6.5rem; display: flex; flex-direction: column; align-items: center; gap: .4rem; text-align: center; color: var(--text-dim); font: 700 var(--fs-xs)/1.2 var(--font-body); }
+.pqe-snd__off { margin: 0; display: flex; align-items: center; gap: .5rem; color: var(--warn-hi); font: 700 var(--fs-sm)/1.4 var(--font-body); }
+.pqe-snd__off[hidden] { display: none; }
+.pqe-snd__off > svg { flex: none; }
+@media (max-width: 30rem) { .pqe-snd__play { width: 5rem; } }
+@media (max-width: 43.99rem) { .pqe-snd .pq-field { scroll-margin-bottom: 17rem; } }     /* los tres botones de guardar tapan más */
+.pqe-row__snd { flex: none; display: inline-flex; }
+.pqe-prev__sound { display: flex; align-items: center; gap: .6rem; color: var(--text-dim); font: 600 var(--fs-sm)/1.4 var(--font-body); }
+.pqe-prev__sound[hidden] { display: none; }
+.pqe-prev__sound b { color: var(--text); }
+
+/* ---------- la onda ---------- */
+.wave { width: 100%; height: 5.5rem; color: var(--accent); --wave-off: rgba(255, 255, 255, .28); }
+.wave > canvas { display: block; width: 100%; height: 100%; }
+
+/* ---------- grabar y subir ---------- */
+.pqs__lead { color: var(--text); font: 600 var(--fs-lg)/1.35 var(--font-display); text-wrap: balance; }
+.pqs__ready > p, .pqs__file .pqi__drop > p { max-width: 34rem; }
+.pqs__count { font: 700 6rem/1 var(--font-display); color: var(--accent); }
+.pqs__live, .pqs__clip { min-height: 17rem; }
+.pqs__screen { width: 100%; display: flex; flex-direction: column; gap: .5rem; align-items: center; }
+.pqs__live .pqs__screen { max-width: 40rem; }
+.pqs__time { color: var(--text); font: 600 var(--fs-md)/1.2 var(--font-display); font-variant-numeric: tabular-nums; }
+.pqs__time.is-ending { color: var(--warn-hi); }
+.pqs__rec { display: flex; align-items: center; gap: .5rem; color: var(--text); font: 600 var(--fs-lg)/1.2 var(--font-display); }
+.pqs__rec i { width: .9rem; height: .9rem; border-radius: 50%; background: var(--bad); animation: pqs-rec 1s ease-in-out infinite alternate; }
+@keyframes pqs-rec { to { opacity: .25; } }
+.reduce-motion .pqs__rec i { animation: none; }
+.is-recording .wave { color: var(--bad-hi); }
+.pqs__clip { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 1rem; border-radius: var(--r-lg); background: rgba(255, 255, 255, .05); }
+.pqs__from { width: 100%; }
+.pqs-modal .pqi__stage > * { min-width: 0; }
+
+/* ---------- sonidos del juego ---------- */
+.pqs__library { flex: 1 1 auto; display: flex; flex-direction: column; gap: .7rem; min-width: 0; }
+.pqs__library .pqi__grid { grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); }
+.pqs__item { flex-direction: row; min-height: 3.4rem; gap: .6rem; padding: .4rem .7rem; text-align: left; }
+.pqs__item .pqi__item-name { text-align: left; font-size: var(--fs-sm); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.pqs__item-art { flex: none; width: 1.9rem; height: 1.9rem; }
+.pqs__item-art > svg { width: 100%; height: 100%; }
+.pqs__item[aria-pressed='true'] { box-shadow: 0 0 0 4px var(--accent); }
+.pqs__item.is-playing .pqs__item-art { animation: pqs-play .45s ease-in-out infinite alternate; }
+@keyframes pqs-play { to { transform: scale(1.22); } }
+.reduce-motion .pqs__item.is-playing .pqs__item-art { animation: none; transform: scale(1.15); }
+.pqs__foot { display: flex; align-items: center; justify-content: space-between; gap: .6rem 1rem; }
+.pqs__chosen { min-width: 0; color: var(--text-dim); font: 700 var(--fs-sm)/1.35 var(--font-body); overflow-wrap: anywhere; }
+.pqs__chosen b { color: var(--text); }
+.pqs__foot .btn { flex: none; }
+@media (max-width: 43.99rem) {
+  .pqs__library .pqi__grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); }
+  .pqs__foot .btn { --btn-px: .9rem; }
+}
+.high-contrast .wave { color: #fff; --wave-off: #777; }

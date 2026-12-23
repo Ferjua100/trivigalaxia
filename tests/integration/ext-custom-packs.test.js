@@ -15,7 +15,7 @@ const errorOf = (res) => [res.status, res.body?.error?.code];
 const HEADER = 'dificultad;tipo;pregunta;opcion1;opcion2;opcion3;opcion4;correcta;explicacion';
 const capital = { d: 1, t: 'multiple', q: '¿Cuál es la capital de Francia?', o: ['París', 'Roma', 'Berlín', 'Lisboa'], a: 0, x: 'París está a orillas del Sena.' };
 const ebro = { d: 2, t: 'truefalse', q: 'El Ebro pasa por Zaragoza.', a: true, x: '' };
-const NO_IMAGES = { img: null, alt: '', oi: null, image: null, optionImages: null };
+const NO_IMAGES = { img: null, alt: '', oi: null, image: null, optionImages: null, snd: null, say: '', sound: null };
 const statements = (n, label = 'Frase') => Array.from({ length: n }, (_, i) => ({ d: (i % 3) + 1, t: 'truefalse', q: `${label} número ${i + 1} es verdadera.`, a: true }));
 
 async function createPack(client, body = { name: 'Ríos de España' }) {
@@ -50,7 +50,7 @@ test('ciclo completo: crear, listar, editar, preguntas y borrar', async (t) => {
   assert.deepEqual(
     { ...pack, createdAt: null, updatedAt: null },
     { id: pack.id, packId: `custom:${pack.id}`, name: 'Ríos de España', description: 'Para repasar', emoji: '🌊', colors: ['#00B4D8', '#03045E', '#90E0EF'], style: 'ice',
-      questionCount: 0, questionCounts: { 1: 0, 2: 0, 3: 0 }, playable: false, createdAt: null, updatedAt: null,
+      questionCount: 0, questionCounts: { 1: 0, 2: 0, 3: 0 }, soundCount: 0, playable: false, createdAt: null, updatedAt: null,
       store: { on: false, price: 500, owners: 0, since: null, canPublish: false, missing: 10 } },
   );
   assert.ok(!Number.isNaN(Date.parse(pack.createdAt)));
@@ -167,6 +167,7 @@ test('importar JSON: todo o nada, solo las válidas, simulacro y sustituir', asy
       { row: 3, field: 'd', message: 'La dificultad debe ser 1 (fácil), 2 (media) o 3 (difícil).' },
       { row: 5, field: 'q', message: 'Esta pregunta está repetida.' },
     ],
+    soundsLost: [],
   });
   assert.deepEqual(await questionsOf(client, pack.id), [], 'no se importa nada a medias');
 

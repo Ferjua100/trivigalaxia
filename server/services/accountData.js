@@ -9,8 +9,8 @@ const DELETED_PLAYER = 'Jugador eliminado';
 // De la contraseña puesta por un adulto solo sale que la hay y desde cuándo.
 const SECRET_COLUMN = /_hash$/;
 const HIDDEN_COLUMNS = { solo_games: ['state'], adult_set_passwords: ['sealed', 'key_id'] };
-// Columnas que ni se leen: las fotos pueden ser 40 MB y en el JSON no se podrían ver. En su lugar va su dirección.
-const EXPORT_AS = { custom_images: { data: "'/img/foto/' || id AS url" } };
+// Columnas que ni se leen: las fotos (o los sonidos) pueden ser 40 MB y en el JSON no se podrían ver. En su lugar va su dirección.
+const EXPORT_AS = { custom_images: { data: "'/img/foto/' || id AS url" }, custom_sounds: { data: "'/snd/audio/' || id AS url" } };
 // Tablas en las que solo se exportan las filas de las que el jugador es dueño (no las que otros tienen
 // sobre él): en friend_blocks, a quién ha rechazado o bloqueado él, no quién le ha bloqueado a él.
 // En teacher_gifts, los premios que ha recibido, no los que ha dado a sus alumnos.

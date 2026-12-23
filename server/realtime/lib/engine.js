@@ -14,14 +14,15 @@ import { errors } from '../../lib/errors.js';
 import { fiftyRefusal, spreadFormats } from '../../services/questions.js';
 import { emptyRewards, mergeRewards } from '../../services/rewards.js';
 import { applyConfigPatch, assertTeacher, rtError, withoutSwitchedOff } from './config.js';
+import { namesOf, onlySoundsError, roomSounds, shorterBySounds } from './roomSounds.js';
 import { activePlayers, isPlaying } from './views.js';
 
 const DEFAULT_DIFFICULTY = 2;
-const PRELOAD_PHASES = ['countdown', 'reveal', 'scoreboard']; // mientras tanto se descargan las imágenes de la siguiente pregunta
+const PRELOAD_PHASES = ['countdown', 'reveal', 'scoreboard']; // mientras tanto se descargan las imágenes y el sonido de la siguiente pregunta
 
 export function createEngine(hub) {
   const { ctx } = hub;
-  const { control, questions, images } = ctx.services;
+  const { control, questions, images, sounds } = ctx.services;
 
   /** Marcadores de un jugador al empezar una partida. */
   const freshStats = () => ({
@@ -51,7 +52,9 @@ export function createEngine(hub) {
     room.phaseEndsAt = durationMs === null ? null : now + durationMs;
     room.onPhaseEnd = onEnd ?? null;
     room.activityAt = now;
-    room.preload = PRELOAD_PHASES.includes(phase) ? images.preload(room.match.questions[room.match.index + 1]) : [];
+    const upcoming = PRELOAD_PHASES.includes(phase) ? room.match.questions[room.match.index + 1] : null;
+    room.preload = images.preload(upcoming);
+    room.preloadSounds = sounds.preload(upcoming); // aparte: una pestaña antigua los pediría como imágenes
     if (durationMs !== null && onEnd) room.timer = hub.later(durationMs + graceMs, onEnd, room);
   }
 
@@ -122,13 +125,15 @@ export function createEngine(hub) {
 
   /**
    * Las preguntas de la partida. Las de unir, ordenar y escribir solo salen si saben enseñarlas las pestañas de TODOS
-   * (también la del profesor): basta con una abierta con la versión anterior para que no salgan.
+   * (también la del profesor): basta con una abierta con la versión anterior para que no salgan. Las de sonido, según roomSounds.js.
    */
   function pickMatchQuestions(room, difficulty, seedUserId) {
-    const outdated = [...activePlayers(room), ...(room.host ? [room.host] : [])].filter((member) => !member.formats);
-    const pick = (formats = !outdated.length) => questions.pickQuestions({
+    const members = [...activePlayers(room), ...(room.host ? [room.host] : [])];
+    const heard = roomSounds(ctx, room, members);
+    const noFormats = members.filter((member) => !member.formats);
+    const pick = (formats = !noFormats.length, withSounds = heard.sounds) => questions.pickQuestions({
       userId: seedUserId, packIds: room.config.packIds, difficulty, count: room.config.questionCount, fill: true, fillOnly: control.difficultyLimit(),
-      excludeIds: [...room.usedQuestionIds], formats,
+      excludeIds: [...room.usedQuestionIds], formats, sounds: withSounds,
       running: true, // qué paquetes se pueden usar ya se miró al configurar la sala y en dropSwitchedOff
     });
     let picked = pick();
@@ -137,23 +142,35 @@ export function createEngine(hub) {
       room.usedQuestionIds.clear();
       picked = pick();
     }
-    if (!picked.length && outdated.length && pick(true).length) throw outdatedError(room, outdated);
+    const short = picked.length < room.config.questionCount;
+    const more = (formats, withSounds) => pick(formats, withSounds).length > picked.length;
+    const outdated = short ? whoMustReload({ noFormats, noSounds: heard.outdated, sounds: heard.sounds }, more) : [];
+    if (!picked.length && outdated.length) throw outdatedError(room, outdated);
+    if (!picked.length && !heard.sounds && more(true, true)) throw onlySoundsError(ctx, room, heard);
     if (!picked.length) throw errors.validation('Con esos planetas no hay preguntas para jugar. Elige otros.', { field: 'packIds' });
-    if (outdated.length && picked.length < room.config.questionCount && pick(true).length > picked.length) warnShorter(room, outdated, picked.length);
+    if (outdated.length) warnShorter(room, outdated, picked.length);
+    else if (short && !heard.sounds && more(!noFormats.length, true)) leaderOf(room)?.conn?.send(shorterBySounds(room, heard, picked.length));
     return spreadFormats(hub.rng.shuffle(picked));
   }
 
-  const namesOf = (members) => members.slice(0, 3).map((member) => (member.role === 'host' ? 'tú' : member.name)).join(', ') + (members.length > 3 ? '…' : '');
-  const idsOf = (members) => members.map((member) => member.id);
-
-  /** El paquete tenía más, pero son de unir, ordenar o escribir: quien manda en la sala se entera de por qué sale tan corta. */
-  function warnShorter(room, outdated, total) {
-    const leader = room.host ?? [...room.players.values()].find((player) => player.key === room.hostKey);
-    const message = `Esta vez ${total === 1 ? 'solo hay 1 pregunta' : `solo hay ${total} preguntas`}. Para que salgan todas, hay que recargar la página: ${namesOf(outdated)}`;
-    leader?.conn?.send({ t: 'error', code: 'players_outdated', message, re: null, details: { players: idsOf(outdated), total } });
+  /** De las pestañas antiguas, las que hacen que falten preguntas: por los formatos nuevos, por los sonidos o por las dos cosas. */
+  function whoMustReload({ noFormats, noSounds, sounds: withSounds }, more) {
+    const byFormats = noFormats.length && more(true, withSounds) ? noFormats : [];
+    const bySounds = noSounds.length && more(!noFormats.length, true) ? noSounds : [];
+    const found = [...new Set([...byFormats, ...bySounds])];
+    return found.length || !noFormats.length || !more(true, withSounds || noSounds.length > 0) ? found : [...new Set([...noFormats, ...noSounds])];
   }
 
-  /** Con esos paquetes solo hay preguntas de unir, ordenar o escribir, y alguien no las puede ver hasta que recargue. */
+  const leaderOf = (room) => room.host ?? [...room.players.values()].find((player) => player.key === room.hostKey);
+  const idsOf = (members) => members.map((member) => member.id);
+
+  /** El paquete tenía más, pero son de unir, ordenar, escribir o con sonido: quien manda en la sala se entera de por qué sale tan corta. */
+  function warnShorter(room, outdated, total) {
+    const message = `Esta vez ${total === 1 ? 'solo hay 1 pregunta' : `solo hay ${total} preguntas`}. Para que salgan todas, hay que recargar la página: ${namesOf(outdated)}`;
+    leaderOf(room)?.conn?.send({ t: 'error', code: 'players_outdated', message, re: null, details: { players: idsOf(outdated), total } });
+  }
+
+  /** Con esos paquetes solo hay preguntas de unir, ordenar, escribir o con sonido, y alguien no las puede ver hasta que recargue. */
   function outdatedError(room, outdated) {
     if (outdated.some((member) => member.key === room.hostKey)) return errors.clientOutdated();
     return rtError('players_outdated', `Para jugar con estas preguntas, tienen que recargar la página: ${namesOf(outdated)}`, 409, { players: idsOf(outdated) });
@@ -231,12 +248,14 @@ export function createEngine(hub) {
     match.index += 1;
     const q = match.questions[match.index];
     const { question, key } = questions.toPublicQuestion(q, hub.rng);
-    const now = ctx.now();
+    // Primero se oye el sonido entero: hasta `startedAt` no corre el reloj.
+    const leadMs = Math.round((sounds.leadMs(q) * hub.timings.secondMs) / 1000);
+    const startedAt = ctx.now() + leadMs;
     const durationMs = Math.round(room.config.seconds * hub.timings.secondMs * timeFactor(q.t));
-    const round = { index: match.index, q, question, key, startedAt: now, endsAt: now + durationMs, durationMs, reveal: null };
+    const round = { index: match.index, q, question, key, startedAt, endsAt: startedAt + durationMs, durationMs, leadMs, reveal: null };
     match.round = round;
     for (const player of activePlayers(room)) player.round = { index: round.index, deadline: round.endsAt };
-    setPhase(room, 'question', durationMs, () => endQuestion(room), hub.timings.answerGraceMs);
+    setPhase(room, 'question', leadMs + durationMs, () => endQuestion(room), hub.timings.answerGraceMs);
     hub.broadcastRoom(room);
   }
 
@@ -249,9 +268,9 @@ export function createEngine(hub) {
     return expected.length > 0 && expected.every(hasAnswered);
   }
 
-  /** Tiempo que cuenta para la puntuación: el reloj no corre mientras dura el comodín «Congelar». */
+  /** Tiempo que cuenta para la puntuación: el reloj no corre mientras se oye el sonido ni mientras dura «Congelar». */
   function effectiveElapsed(round, mine, now) {
-    const frozen = mine.frozenAt === undefined ? 0 : Math.min(hub.timings.freezeMs, now - mine.frozenAt);
+    const frozen = mine.frozenAt === undefined ? 0 : Math.min(hub.timings.freezeMs, Math.max(0, now - Math.max(mine.frozenAt, round.startedAt)));
     return Math.max(0, Math.min(round.durationMs, now - round.startedAt - frozen));
   }
 
@@ -467,21 +486,25 @@ export function createEngine(hub) {
     return true;
   }
 
-  /** Reanuda: todo lo que tenía hora (fase, pregunta, límites personales) se desplaza lo que duró la pausa. */
+  /**
+   * Reanuda: todo lo que tenía hora (fase, pregunta, límites personales) se desplaza lo que duró la pausa. Si se paró mientras se
+   * oía el sonido, la pizarra lo repite desde el principio: se vuelve a dar entero el rato de escucharlo.
+   */
   function resume(room) {
     if (!room.paused) return false;
     const { at, remainingMs } = room.paused;
-    const shift = ctx.now() - at;
+    const open = room.phase === 'question' ? room.match?.round : null;
+    const heardMs = open && at < open.startedAt ? open.leadMs - (open.startedAt - at) : 0; // de la escucha, lo que ya había pasado
+    const shift = ctx.now() - at + heardMs;
     room.paused = null;
     room.phaseStartedAt += shift;
     if (room.phaseEndsAt !== null) room.phaseEndsAt += shift;
-    const round = room.match?.round;
-    if (room.phase === 'question' && round) {
-      round.startedAt += shift;
-      round.endsAt += shift;
+    if (open) {
+      open.startedAt += shift;
+      open.endsAt += shift;
       for (const player of activePlayers(room)) if (player.round) player.round.deadline += shift;
     }
-    if (remainingMs !== null && room.onPhaseEnd) room.timer = hub.later(remainingMs, room.onPhaseEnd, room);
+    if (remainingMs !== null && room.onPhaseEnd) room.timer = hub.later(remainingMs + heardMs, room.onPhaseEnd, room);
     room.activityAt = ctx.now();
     return true;
   }

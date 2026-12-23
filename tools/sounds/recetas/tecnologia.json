@@ -1,0 +1,12 @@
+{
+ "musica:tecno-morse-u": {"tipo": "musica", "instrumento": "clarinete", "tempo": 60, "notas": "la5:0.1 -:0.4 la5:0.1 -:0.4 la5:0.75 -:0.4"},
+ "musica:tecno-morse-n": {"tipo": "musica", "instrumento": "clarinete", "tempo": 60, "notas": "la5:0.75 -:0.4 la5:0.1 -:0.4"},
+ "grabacion:tecno-sierra-motosierra": {"tipo": "grabacion", "origen": ["sierra", "motosierra"], "pausa": 0.6},
+ "voz-es:tecno-robot": {"tipo": "voz", "voz": "alex", "texto": "Repite tres veces: avanza dos pasos."},
+ "grabacion:tecno-tres-aparatos": {"tipo": "grabacion", "origen": ["camara-fotos", "timbre-bici", "telefono"], "pausa": 0.6},
+ "musica:tecno-tos": {"tipo": "musica", "instrumento": "clarinete", "tempo": 60, "notas": "la5:0.75 -:0.4 -:0.7 la5:0.75 -:0.4 la5:0.75 -:0.4 la5:0.75 -:0.4 -:0.7 la5:0.1 -:0.4 la5:0.1 -:0.4 la5:0.1 -:0.4"},
+ "musica:tecno-morse-4": {"tipo": "musica", "instrumento": "clarinete", "tempo": 60, "notas": "la5:0.1 -:0.4 la5:0.1 -:0.4 la5:0.1 -:0.4 la5:0.1 -:0.4 la5:0.75 -:0.4"},
+ "grabacion:tecno-tres-inventos": {"tipo": "grabacion", "origen": ["helicoptero", "tren-vapor", "camara-fotos"], "pausa": 0.5},
+ "musica:tecno-tan": {"tipo": "musica", "instrumento": "clarinete", "tempo": 60, "notas": "la5:0.75 -:0.4 -:0.7 la5:0.1 -:0.4 la5:0.75 -:0.4 -:0.7 la5:0.75 -:0.4 la5:0.1 -:0.4"},
+ "musica:tecno-red": {"tipo": "musica", "instrumento": "clarinete", "tempo": 60, "notas": "la5:0.1 -:0.4 la5:0.75 -:0.4 la5:0.1 -:0.4 -:0.7 la5:0.1 -:0.4 -:0.7 la5:0.75 -:0.4 la5:0.1 -:0.4 la5:0.1 -:0.4"}
+}

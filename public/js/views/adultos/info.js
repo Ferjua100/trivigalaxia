@@ -172,7 +172,7 @@ export function Privacidad(ctx) {
     const never = Panel({ pad: 'md', title: 'Lo que nunca se le pide', icon: 'cruz', class: 'adultos-priv' },
       h('ul.adultos-checklist.is-no',
         h('li', 'Nombre y apellidos, correo electrónico, teléfono, dirección o fecha de nacimiento.'),
-        h('li', 'Fotos, voz, cámara o ubicación.'),
+        h('li', 'Fotos, su voz, la cámara, el micrófono o la ubicación.'),
         h('li', 'Datos de pago: no hay dinero real.'),
         h('li', 'Publicidad, enlaces externos o mensajes libres entre jugadores.')),
       h('div.adultos-priv__actions',

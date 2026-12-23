@@ -1,0 +1,7 @@
+{
+ "grabacion-nat:materiales": { "tipo": "grabacion", "origen": ["moneda", "cristal", "llamar-puerta"], "pausa": 0.8 },
+ "musica-nat:dos-cuerdas": { "tipo": "musica", "instrumento": "violonchelo", "tempo": 70, "notas": "sol3:1.7 -:0.6 sol2:2" },
+ "ritmo-nat:seis-segundos": { "tipo": "ritmo", "con": "claves", "golpes": 6, "cada": 1 },
+ "musica-nat:laminas": { "tipo": "musica", "instrumento": "marimba", "tempo": 75, "notas": "mi5:1.5 do4:1.5 sol4:1.5" },
+ "musica-nat:octava-baja": { "tipo": "musica", "instrumento": "piano", "tempo": 70, "notas": "la4:2 -:0.3 la3:2.5" }
+}

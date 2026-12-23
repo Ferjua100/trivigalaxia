@@ -13,7 +13,7 @@
 
 import { h, useCss, wait, animate, reducedMotion, fmtNumber, countUp } from '/js/core/dom.js';
 import {
-  Button, Chip, StatTile, Stars, Panel, Tabs, Currency, RewardChips, rewardsEmpty, showRewards, MissionRow, EmptyState, Skeleton, toast, DifficultyChip, PictureThumb, withThumb,
+  Button, Chip, StatTile, Stars, Panel, Tabs, Currency, RewardChips, rewardsEmpty, showRewards, MissionRow, EmptyState, Skeleton, toast, DifficultyChip, PictureThumb, SoundLine, withThumb,
   FormatAnswer, isNewFormat,
 } from '/js/ui/index.js';
 import { artIcon, glyph } from '/js/ui/glyphs.js';
@@ -388,6 +388,7 @@ export default async function resultados(ctx) {
           h('div.resultados__q-meta', h('span.resultados__q-num', `Pregunta ${earlier + x.number}`), h('span.chip.chip--cat', planetEl(p, { size: 22, animated: false }), shortPlanet(p)), DifficultyChip(x.d),
             x.points > 0 ? h('span.resultados__q-points', `+${fmtNumber(x.points)}`) : null),
           withThumb(h('p.resultados__q-text', x.q), x.image, { size: 'md' }),
+          SoundLine(x),
           isNewFormat(x.t) ? formatPart(x) : h('div.resultados__q-answers',
             x.correct
               ? h('span.resultados__q-ans.is-ok', h('span.sr-only', 'Acertaste: '), glyph('check'), pic(x, x.correctAnswer), good ?? '')

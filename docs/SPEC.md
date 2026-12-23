@@ -86,8 +86,9 @@ vez al día (una partida rápida con un planeta bloqueado: "prueba del día").
   `oceanos` (104: 40/33/21/10). El 23, `banderas` («Planeta Banderas», 600 monedas), es `"imageOnly": true`: no tiene fichero en
   `content/packs/` y sus 400 preguntas (100 por dificultad, numeradas desde el 001, casi todas con imagen) están aquí.
 - **Unir, ordenar y escribir** (`content/format-questions/<id>.json`, ver docs/FORMATOS.md): 1.840 más, 80 por planeta (20 por
-  dificultad: 10 de unir y 10 entre ordenar y escribir), numeradas desde el 201. En total,
-  **13.247 preguntas** en los 23 planetas. Las preguntas sobre banderas de países van solo en `banderas`.
+  dificultad: 10 de unir y 10 entre ordenar y escribir), numeradas desde el 201.
+- **Con sonido** (`content/sound-questions/<id>.json`, ver docs/SONIDO.md): 445 más, en 13 planetas, numeradas desde el 301. En total,
+  **13.692 preguntas** en los 23 planetas. Las preguntas sobre banderas de países van solo en `banderas`.
 - `id`: `<planeta>-<d>-<NNN>`. **Un id publicado no cambia nunca ni se reutiliza** (las partidas guardadas, el repaso y
   las estadísticas apuntan a él). Para añadir preguntas sin id: `node tools/merge-new-questions.mjs <carpeta>` (con
   `<carpeta>/<planeta>/d1.json … d4.json`), que continúa la numeración de cada dificultad, deja intactas las líneas que ya

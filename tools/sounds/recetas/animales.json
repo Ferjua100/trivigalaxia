@@ -1,0 +1,9 @@
+{
+ "grabacion:animales-vaca-gallo": {"tipo": "grabacion", "origen": ["vaca-2", "gallo"], "pausa": 0.5},
+ "grabacion:animales-tres-ladridos": {"tipo": "grabacion", "origen": ["perro-corto", "perro-corto", "perro-corto"], "pausa": 0.6},
+ "grabacion:animales-gato-perro-gallo": {"tipo": "grabacion", "origen": ["gato-2", "perro-corto", "gallo-2"], "pausa": 0.5},
+ "grabacion:animales-oveja-pato": {"tipo": "grabacion", "origen": ["oveja", "pato-2"], "pausa": 0.5},
+ "grabacion:animales-gallina-gato-pato": {"tipo": "grabacion", "origen": ["gallina", "gato", "pato-2"], "pausa": 0.5},
+ "grabacion:animales-clases": {"tipo": "grabacion", "origen": ["perro-corto", "gato", "perro-corto", "vaca-2", "gato"], "pausa": 0.45},
+ "grabacion:animales-cuervo-cabra-cerdo": {"tipo": "grabacion", "origen": ["cuervo", "cabra", "cerdo"], "pausa": 0.5}
+}

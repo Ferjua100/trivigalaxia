@@ -21,16 +21,16 @@
 import { h, useCss, fx, fmtNumber, plural, wait } from '/js/core/dom.js';
 import {
   ScreenHeader, Stage, Panel, Button, IconButton, LinkButton, SpeechBubble, ModeCard, ProgressBar, Skeleton, EmptyState, StatTile,
-  QuestionCard, AnswerGrid, PictureThumb, OptionThumbs, FormatAnswer, openModal, alertDialog, toast,
+  QuestionCard, AnswerGrid, PictureThumb, OptionThumbs, SoundLine, FormatAnswer, openModal, alertDialog, toast,
 } from '/js/ui/index.js';
 import { createMascot, icon, lumiEl, ufoEl } from '/js/art/index.js';
 import { packArt, StatusChip, DiffCounts, packStatus, CountedField, CountedArea, exportPack, readTextFile, ScaledGame, PALETTES, sameColors, MAX_FILE_BYTES, forgetMyPacks, isAbort, errorText } from './paquetes/comun.js';
 import { StoreStrip } from './paquetes/tienda.js';
 import { LookPicker } from './paquetes/aspecto.js';
 import { openExportDialog } from './paquetes/exportar.js';
-import { ReportList, errorsByRow, previewRows, detectFormat } from './paquetes/importar.js';
+import { ReportList, soundsLostText, errorsByRow, previewRows, detectFormat } from './paquetes/importar.js';
 
-import { onPacksChanged } from '/js/core/control.js';
+import { onControl, onPacksChanged } from '/js/core/control.js';
 import { CONTROL } from '/shared/constants.js';
 import { answerText, isNewFormat, rightAnswer } from '/shared/formats.js';
 
@@ -153,6 +153,7 @@ export default async function paquetes(ctx) {
       title: pack.name, size: 'lg', align: 'left', class: 'pq-read-modal',
       content: full.questions?.length ? h('ol.pq-read', full.questions.map((q) => h('li', h('p.pq-read__q', q.q),
         q.image ? PictureThumb(q.image, { size: 'md', zoom: true }) : null,
+        SoundLine(q),
         q.optionImages ? OptionThumbs({ images: q.optionImages, labels: q.o, correct: q.a }) : null,
         isNewFormat(q.t) && q.t !== 'write' ? FormatAnswer(q) : h('p.pq-read__a', h('span.sr-only', 'Respuesta correcta: '), icon('check', { size: 18 }), h('span', right(q))),
         q.optionImages || !others(q).length ? null : h('p.pq-read__rest', `Otras respuestas: ${others(q).join(' · ')}`))))
@@ -224,7 +225,7 @@ export default async function paquetes(ctx) {
 
     let phrase, mood = 'happy';
     if (!packs.length) { phrase = 'Con solo 5 preguntas ya puedes jugar tu paquete. ¡Se hace en un momento!'; mood = 'wave'; }
-    else if (pending) { const st = packStatus(pending, L); phrase = pending.questionCount === 0 ? `«${pending.name}» está vacío. ¡Ábrelo y escribe la primera pregunta!` : `A «${pending.name}» ${st.missing === 1 ? 'le falta 1 pregunta' : `le faltan ${st.missing} preguntas`} para poder jugarlo.`; mood = 'point'; }
+    else if (pending) { const st = packStatus(pending, L); phrase = pending.questionCount === 0 ? `«${pending.name}» está vacío. ¡Ábrelo y escribe la primera pregunta!` : st.muted ? `«${pending.name}» no se puede jugar hasta que se enciendan las preguntas con sonido en el Panel del profe.` : `A «${pending.name}» ${st.missing === 1 ? 'le falta 1 pregunta' : `le faltan ${st.missing} preguntas`} para poder jugarlo.`; mood = 'point'; }
     else if (!allowed) { phrase = 'Tus paquetes están listos para los deberes y la tienda. Para usarlos en clase hay que activar el juego online.'; mood = 'think'; }
     else if (packs.some((p) => p.store.canPublish && !p.store.on)) { phrase = `«${packs.find((p) => p.store.canPublish && !p.store.on).name}» ya se puede poner en la tienda. ¿Le ponemos precio?`; mood = 'point'; }
     else { phrase = ready === 1 ? '¡Tu paquete está listo! Úsalo en clase o en unos deberes.' : `¡Tienes ${ready} paquetes listos! Úsalos en clase o en unos deberes.`; mood = 'cheer'; }
@@ -440,6 +441,8 @@ export default async function paquetes(ctx) {
       if (node) { node.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); fx.popIn(node, { duration: 420 }); }
       sfx.play('achievement'); ctx.particles.confetti({ count: 60 }); lumi.setMood('celebrate', 2400);
       toast.success(`«${res.pack.name}» importado con ${plural(res.imported, 'pregunta', 'preguntas')}${res.invalid ? ` (${res.invalid} sin importar)` : ''}.`, { id: 'pq-importado', duration: 6000, action: { label: 'Abrir', onClick: () => ctx.navigate('/paquetes/:id', { params: { id: res.pack.id } }) } });
+      const lost = soundsLostText(res.soundsLost);
+      if (lost) alertDialog({ title: 'Faltan grabaciones', icon: 'sonido-off', message: lost, okLabel: 'Entendido' });
     } catch (e) {
       closeBusy();
       if (isAbort(e)) return;
@@ -470,6 +473,7 @@ export default async function paquetes(ctx) {
   }
 
   load();
+  onControl(ctx, () => { if (D?.canEdit) load({ quiet: true, still: true }); });            // se apagan las preguntas con sonido
   onPacksChanged(ctx, () => { if (D?.canEdit) load({ quiet: true, still: true }); });       // otro profe lo apaga desde su panel
   ctx.onCleanup(ctx.store.subscribe('me', (me, prev) => {
     if (!D || !me) return;

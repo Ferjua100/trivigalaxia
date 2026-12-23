@@ -11,19 +11,26 @@
 // Lo propio de «Unir» y «Ordenar» está en paquetes/tarjetas.js, y lo de «Escribir», en paquetes/escribir.js.
 
 import { h, fx, listText } from '/js/core/dom.js';
-import { Button, Segmented, DifficultyIcon, IconButton, PictureThumb, Switch } from '/js/ui/index.js';
+import { Button, Segmented, DifficultyIcon, IconButton, ListenButton, PictureThumb, Switch } from '/js/ui/index.js';
 import { glyph, ANSWER_SHAPES, ANSWER_SHAPE_NAMES } from '/js/ui/glyphs.js';
 import { icon } from '/js/art/index.js';
 import { DIFFICULTIES } from '/shared/constants.js';
 import { FORMAT_NAMES, FORMAT_LIMITS } from '/shared/formats.js';
-import { CountedField, CountedArea, cleanText, fieldLabel } from './comun.js';
+import { SOUND_LIMITS } from '/shared/sounds.js';
+import { control, onControl } from '/js/core/control.js';
+import { listen } from '/js/core/listen.js';
+import { CountedField, CountedArea, cleanText, fieldLabel, secondsText } from './comun.js';
 import { openImagePicker, pickCardImages } from './selector.js';
 import { imageFrom } from './foto.js';
+import { openSoundPicker } from './sonidos.js';
+import { soundFrom } from './sonido.js';
+import { libraryName, loadSounds } from './biblioteca.js';
 import { blank, restore, samePrint, toDraft, toPayload } from './borrador.js';
 import { PairsBox, ItemsBox } from './tarjetas.js';
 import { WriteBox } from './escribir.js';
 
 const LETTERS = ['a', 'b', 'c', 'd'];
+const SAY_HINT = 'Los alumnos lo leen al corregir. Antes no lo ven.';
 /** Los cinco tipos, con el nombre corto que cabe en el selector. */
 const TYPES = [['multiple', 'Elegir'], ['truefalse', 'V o F'], ['match', 'Unir'], ['order', 'Ordenar'], ['write', 'Escribir']];
 const EXAMPLES = {
@@ -83,6 +90,37 @@ export function QuestionForm(ctx, { limits, onChange, onSave, onDiscard, onBack 
         Button({ label: 'Quitar', icon: 'borrar', variant: 'ghost', size: 'sm', ariaLabel: 'Quitar la imagen de la pregunta', attrs: { 'data-pqe': 'imagen-quitar' }, onClick: () => { draft.img = null; draft.alt = ''; altField.value = ''; clearError('img'); paintImage(); changed(); imgHost.querySelector('button').focus(); } }))));
     altField.refresh();
   }
+
+  /* ---------- sonido de la pregunta ---------- */
+  const sndHost = h('div.pqe-img.pqe-snd');
+  const sndErr = h('p.pqe-form__err', { role: 'alert' }); sndErr.hidden = true;
+  const sndOff = h('p.pqe-snd__off', { role: 'status' }, icon('sonido-off', { size: 22 }), h('span', 'Las preguntas con sonido están apagadas en el Panel del profe: esta no saldrá hasta que se enciendan.'));
+  const sayField = CountedField({
+    label: '¿Qué se oye?', max: limits.sayMax ?? SOUND_LIMITS.say.max, placeholder: 'Canta un gallo', hint: SAY_HINT, class: 'pqe-img__alt',
+    onInput: (v) => { draft.say = v; sayField.setHint(SAY_HINT); changed(); }, onEnter: () => focusAnswer(),
+  });
+  const sndBox = h('div.pqe-form__group.pqe-form__img', { role: 'group', aria: { label: 'Sonido de la pregunta' } }, sndOff, sndHost, sndErr);
+  const pickSound = (file = null) => { let stale = false; if (draft.snd) loadSounds().catch(() => {}); openSoundPicker(ctx, { file, onPick: (sound) => {
+    // El nombre de un sonido del juego se propone como «qué se oye»; lo que ha escrito el profe se respeta.
+    const said = (name) => name?.replace(/ \(otr[oa]\)$/, '') ?? '', before = draft.snd && said(libraryName(draft.snd.ref));
+    if (!cleanText(draft.say) || cleanText(draft.say) === before) draft.say = said(sound.name);
+    else stale = Boolean(draft.snd);
+    draft.snd = sound; sayField.value = draft.say; sayField.clearState();
+    sayField.setHint(stale ? 'Has cambiado el sonido: ¿sigue siendo esto lo que se oye?' : SAY_HINT);
+    clearError('snd'); paintSound(); changed();
+  } }).closed.then((how) => { if (how === 'hecho' && (stale || !cleanText(draft.say))) sayField.input.select(); else sndHost.querySelector('[data-pqe="sonido"]')?.focus({ preventScroll: true }); }); };
+  function paintSound() {
+    const { snd } = draft;
+    sndOff.hidden = !snd || control.soundsOn();
+    const change = (label, variant) => Button({ label, icon: 'sonido-on', variant, size: 'sm', class: snd ? null : 'pqe-img__add', ariaLabel: snd ? 'Cambiar el sonido de la pregunta' : undefined, title: snd ? undefined : 'Graba tu voz, sube un archivo o elige un sonido del juego', attrs: { 'data-pqe': 'sonido' }, onClick: () => { pickSound(); } });
+    if (!snd) { sndHost.replaceChildren(change('Poner un sonido', 'ghost')); return; }
+    sndHost.replaceChildren(
+      h('div.pqe-snd__play', ListenButton({ src: snd.src, name: 'el sonido de la pregunta', size: 'lg' }), h('span', snd.src ? secondsText(snd.ms / 1000) : 'Ya no está')),
+      h('div.pqe-img__side', sayField, h('div.pqe-img__actions', change('Cambiar', 'ghost'),
+        Button({ label: 'Quitar', icon: 'borrar', variant: 'ghost', size: 'sm', ariaLabel: 'Quitar el sonido de la pregunta', attrs: { 'data-pqe': 'sonido-quitar' }, onClick: () => { listen.stop(); draft.snd = null; draft.say = ''; sayField.value = ''; clearError('snd'); paintSound(); changed(); sndHost.querySelector('button').focus(); } }))));
+    sayField.refresh();
+  }
+  onControl(ctx, () => { sndOff.hidden = !draft.snd || control.soundsOn(); });
 
   /* ---------- respuestas (4 opciones) ---------- */
   const optFields = [], okInputs = [], optThumbs = [];
@@ -166,12 +204,13 @@ export function QuestionForm(ctx, { limits, onChange, onSave, onDiscard, onBack 
 
   const fields = h('div.pqe-form__fields',
     h('div.pqe-form__row', h('div.pqe-form__group', h('span.pqe-form__label', { id: 'pqe-l-tipo' }, 'Tipo'), typeSel, typeErr), h('div.pqe-form__group', h('span.pqe-form__label', { title: 'El curso es orientativo' }, 'Dificultad'), diffSel, diffErr)),
-    qField, imgBox, optBox, tfBox, ...Object.values(boxes), xField, alertBox);
+    qField, h('div.pqe-form__media', imgBox, sndBox), optBox, tfBox, ...Object.values(boxes), xField, alertBox);
   const el = h('form.pqe-form', { novalidate: true, aria: { label: 'Editar pregunta' }, 'on:submit': (e) => e.preventDefault() }, head, fields, foot);
 
-  /* ---------- pegar o soltar una imagen encima ---------- */
+  /* ---------- pegar o soltar encima una imagen o un sonido ---------- */
   function takeImage(e, data) {
-    const file = imageFrom(data);
+    const file = imageFrom(data), sound = file ? null : soundFrom(data);
+    if (sound) { e.preventDefault(); pickSound(sound); }
     if (!file) return;
     e.preventDefault();
     const row = e.target.closest?.('.pqe-opt');
@@ -208,8 +247,9 @@ export function QuestionForm(ctx, { limits, onChange, onSave, onDiscard, onBack 
     optFields.forEach((f, i) => { f.value = draft.o[i] ?? ''; });
     okInputs.forEach((inp, i) => { inp.checked = draft.a === i; });
     tfInputs[0].checked = draft.tf === true; tfInputs[1].checked = draft.tf === false;
-    altField.value = draft.alt;
-    paintKind(); paintCorrect(); paintImage(); paintOptionImages(); paintHead();
+    altField.value = draft.alt; sayField.value = draft.say; sayField.setHint(SAY_HINT);
+    listen.stop();
+    paintKind(); paintCorrect(); paintImage(); paintSound(); paintOptionImages(); paintHead();
   }
 
   /* ---------- errores del servidor ---------- */
@@ -218,12 +258,13 @@ export function QuestionForm(ctx, { limits, onChange, onSave, onDiscard, onBack 
     if (field === 'd') diffErr.hidden = true;
     if (field === 'o') optErr.hidden = true;
     if (field === 'img') imgErr.hidden = true;
+    if (field === 'snd') sndErr.hidden = true;
     if (field === 'a') { optErr.hidden = true; tfErr.hidden = true; optBox.classList.remove('is-error'); tfBox.classList.remove('is-error'); }
     alertBox.hidden = true;
   }
   function clearErrors() {
-    for (const f of [qField, xField, altField, ...optFields]) f.clearState();
-    for (const n of [typeErr, diffErr, imgErr, optErr, tfErr, alertBox]) n.hidden = true;
+    for (const f of [qField, xField, altField, sayField, ...optFields]) f.clearState();
+    for (const n of [typeErr, diffErr, imgErr, sndErr, optErr, tfErr, alertBox]) n.hidden = true;
     optBox.classList.remove('is-error'); tfBox.classList.remove('is-error');
     boxes[draft.t]?.clear();
   }
@@ -246,6 +287,8 @@ export function QuestionForm(ctx, { limits, onChange, onSave, onDiscard, onBack 
       else if (m && optFields[Number(m[1])]) { optFields[Number(m[1])].setError(message, { quiet: !!first }); mark(optFields[Number(m[1])]); }
       else if (field === 'alt' && draft.img) { altField.setError(message, { quiet: !!first }); mark(altField); }
       else if (field === 'img') { say(imgErr, message); mark(imgHost.querySelector('[data-pqe="imagen"]')); }
+      else if (field === 'say' && draft.snd) { sayField.setError(message, { quiet: !!first }); mark(sayField); }
+      else if (field === 'snd') { say(sndErr, message); mark(sndHost.querySelector('[data-pqe="sonido"]')); }
       else if (mi && missing.includes(Number(mi[1]) + 1)) {          // las que faltan se dicen de una vez
         if (!toldMissing) sayOption(missing.length === 1 ? `Falta la imagen de la respuesta ${missing[0]}.` : `Faltan las imágenes de las respuestas ${listText(missing.map(String))}.`);
         toldMissing = true; mark(optThumbs[missing[0] - 1]);
@@ -282,7 +325,7 @@ export function QuestionForm(ctx, { limits, onChange, onSave, onDiscard, onBack 
     baseline = opts.copy ? samePrint(blank(opts.defaults)) : samePrint(base);
     draft = opts.draft ? restore(opts.draft) : (opts.copy ? { ...toDraft(opts.copy), id: null } : base);
     clearErrors(); fill();
-    qField.setHint(isCopy ? 'Es una copia: cambia el enunciado o la imagen para poder guardarla (no puede haber dos preguntas iguales).' : '');
+    qField.setHint(isCopy ? 'Es una copia: cambia el enunciado, la imagen o el sonido para poder guardarla (no puede haber dos preguntas iguales).' : '');
     return el;
   };
   /** Tras guardar: lo escrito pasa a ser la versión guardada. */

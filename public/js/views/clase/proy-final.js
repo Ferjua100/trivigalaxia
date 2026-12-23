@@ -5,7 +5,7 @@
 //   FinalScreen(env) → { el, update(snap | null), onShow(), primary(), destroy() }
 
 import { h, mount, fx, fmtNumber, plural, reducedMotion } from '/js/core/dom.js';
-import { Button, Panel, Podium, StatTile, Skeleton, EmptyState, openModal, confirmDialog, toast, withThumb } from '/js/ui/index.js';
+import { Button, Panel, Podium, StatTile, Skeleton, EmptyState, openModal, confirmDialog, toast, withThumb, SoundLine } from '/js/ui/index.js';
 import { createMascot, icon } from '/js/art/index.js';
 import { seatAvatar } from '/js/views/sala/comun.js';
 import { ReportBody, csvHref } from './informe.js';
@@ -76,7 +76,7 @@ export function FinalScreen(env) {
         h('div.clase-final__tiles',
           StatTile({ icon: 'check', value: pct(s.avgCorrectPct), label: 'acierto medio', tone: 'ok' }),
           StatTile({ icon: 'estrella', value: fmtNumber(Math.round(s.avgScore ?? 0)), label: 'puntos de media', tone: 'xp' })),
-        hard ? h('div.clase-final__hard', h('span.clase-final__hard-label', icon('cerebro', { size: 22 }), 'La que más costó'), withThumb(h('p.clase-final__hard-q', h('b', `${hard.index + 1}.`), ' ', hard.q), hard.image), h('span.clase-final__hard-pct', `${pct(hard.correctPct)} de acierto`)) : null,
+        hard ? h('div.clase-final__hard', h('span.clase-final__hard-label', icon('cerebro', { size: 22 }), 'La que más costó'), withThumb(h('p.clase-final__hard-q', h('b', `${hard.index + 1}.`), ' ', hard.q), hard.image), SoundLine(hard), h('span.clase-final__hard-pct', `${pct(hard.correctPct)} de acierto`)) : null,
         h('p.clase-final__note', help ? `${plural(help, 'alumno ha', 'alumnos han')} acertado menos de la mitad: lo verás en el informe.` : '¡Todos han acertado al menos la mitad!'));
       fx.stagger([...sumBody.children], { step: 70 });
     } catch (e) {

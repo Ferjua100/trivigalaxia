@@ -1,0 +1,52 @@
+{
+ "musica:tecno-morse-u": {
+  "f": "189642f86287b56870eb.mp3",
+  "estado": "bien",
+  "nota": "3 de 3 notas en su sitio"
+ },
+ "musica:tecno-morse-n": {
+  "f": "173646ebe778536165b4.mp3",
+  "estado": "bien",
+  "nota": "2 de 2 notas en su sitio"
+ },
+ "grabacion:tecno-sierra-motosierra": {
+  "f": "e88b0f308e89709fcb91.mp3",
+  "estado": "bien",
+  "nota": "se oye Sawing 0.97, Wood 0.77, Rub 0.73 | Chainsaw 0.96, Tools 0.45, Power tool 0.32"
+ },
+ "voz-es:tecno-robot": {
+  "f": "46d1038dd3937f12fddd.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Repite 3 veces, avanza 2 pasos.»"
+ },
+ "grabacion:tecno-tres-aparatos": {
+  "f": "20a17e8a0c31b1968ca5.mp3",
+  "estado": "bien",
+  "nota": "se oye Camera 0.99, Single-lens reflex camera 0.98, Drill 0.72 | Bicycle bell 1.00, Bell 0.37, Ding 0.27 | Telephone bell ringing 0.97, Telephone 0.84, Ringtone 0.71"
+ },
+ "musica:tecno-tos": {
+  "f": "5f1a37b9ac296bc1884b.mp3",
+  "estado": "bien",
+  "nota": "7 de 7 notas en su sitio"
+ },
+ "musica:tecno-morse-4": {
+  "f": "9d5534d1e8c5b1bb7c34.mp3",
+  "estado": "bien",
+  "nota": "5 de 5 notas en su sitio"
+ },
+ "grabacion:tecno-tres-inventos": {
+  "f": "eb2053339edae813b375.mp3",
+  "estado": "bien",
+  "nota": "se oye Helicopter 0.98, Vehicle 0.84, Aircraft 0.17 | Steam whistle 0.76, Whistle 0.34, Hiss 0.23 | Camera 0.99, Single-lens reflex camera 0.98, Drill 0.72"
+ },
+ "musica:tecno-tan": {
+  "f": "d179ae8c5c9e28dd0a61.mp3",
+  "estado": "bien",
+  "nota": "5 de 5 notas en su sitio"
+ },
+ "musica:tecno-red": {
+  "f": "555f891a2e199c1c1de1.mp3",
+  "estado": "bien",
+  "nota": "7 de 7 notas en su sitio"
+ }
+}

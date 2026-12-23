@@ -8,3 +8,5 @@ clave-contrasenas.key*
 test-results/
 tests/e2e/screenshots/
 .DS_Store
+tools/sounds/.origen
+tools/sounds/__pycache__/

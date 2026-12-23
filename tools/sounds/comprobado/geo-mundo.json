@@ -1,0 +1,117 @@
+{
+ "voz-fr:geo-bonjour": {
+  "f": "a42711cf022ff724b369.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Bonjour, comment ça va ?»"
+ },
+ "voz-en:geo-good-morning": {
+  "f": "2e076441ef3a5e469846.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Good morning, how are you today?»"
+ },
+ "voz-it:geo-ciao": {
+  "f": "f9c432f0b25e9473ee13.mp3",
+  "estado": "bien",
+  "nota": "se entiende «ciao come stai?»"
+ },
+ "voz-fr:geo-merci": {
+  "f": "66032e27c3289ac1c2f5.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Merci beaucoup au revoir.»"
+ },
+ "voz-es:geo-antartida": {
+  "f": "40320f3b25b93ce8bba6.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Aquí todo es hielo y nieve, hace muchísimo frío y viven miles de pingüinos.»"
+ },
+ "voz-es:geo-tierra": {
+  "f": "35c3f00246b299eb2e02.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Soy redonda y no paro de girar. Tú vives en mí y casi toda soy de color azul.»"
+ },
+ "voz-es:geo-desierto": {
+  "f": "3848820884f3d7e2c25d.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Aquí casi nunca llueve, hay mucha arena y viven los camellos.»"
+ },
+ "voz-it:geo-uno-due-tre": {
+  "f": "2696c7d3b1c94eecbe46.mp3",
+  "estado": "bien",
+  "nota": "se entiende «1 2 3 4»"
+ },
+ "voz-pt:geo-bom-dia": {
+  "f": "0ffbdf22f1e3101856aa.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Bom dia, tudo bem? Muito obrigada.»"
+ },
+ "voz-es:geo-rumbo-este": {
+  "f": "0976b98fa8dcd6ecc162.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Rumbo al este, marineros.»"
+ },
+ "voz-fr:geo-un-deux-trois": {
+  "f": "b5d7ca69df237bfda51a.mp3",
+  "estado": "bien",
+  "nota": "se entiende «1 2 3 4 5 6»"
+ },
+ "voz-it:geo-stazione": {
+  "f": "45ce4690e7afdbafb474.mp3",
+  "estado": "bien",
+  "nota": "se entiende «scusi dove la stazione»"
+ },
+ "voz-fr:geo-londres": {
+  "f": "8cc86cfd2c87d11211dc.mp3",
+  "estado": "bien",
+  "nota": "se entiende «j'habite à Londres en Angleterre»"
+ },
+ "voz-es:geo-viaje": {
+  "f": "8304a31a2bee8c0ba065.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Salimos de Portugal, después vamos a Italia, luego a Francia y terminamos en Grecia.»"
+ },
+ "voz-pt:geo-ola": {
+  "f": "386bcbfdcd2b54665c81.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Olameu amigo Boa noite»"
+ },
+ "voz-it:geo-germania": {
+  "f": "79d0b5f649ec70c50772.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Ciao sono Marco e Vengo dalla Germania»"
+ },
+ "voz-pt:geo-livro": {
+  "f": "630a55290e8eb4f8c24a.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Eu gosto muito de ler livros na escola.»"
+ },
+ "voz-en:geo-dublin": {
+  "f": "82b258e5e3fff637294e.mp3",
+  "estado": "bien",
+  "nota": "se entiende «I live in the capital city of Ireland.»"
+ },
+ "voz-it:geo-latin": {
+  "f": "fefd7da44f5dbcc334f2.mp3",
+  "estado": "bien",
+  "nota": "se entiende «La mia famiglia abita in una grande casa.»"
+ },
+ "voz-en:geo-island": {
+  "f": "f91b52cb66801f1ce3a8.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Welcome to our beautiful island.»"
+ },
+ "voz-it:geo-suiza": {
+  "f": "753bae18fb5fbb9ebe3e.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Domani andiamo a sciare in montagna»"
+ },
+ "voz-fr:geo-senegal": {
+  "f": "afe62d6025242e17ed91.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Aujourd'hui, il fait très chaud marché.»"
+ },
+ "voz-es:geo-turquia": {
+  "f": "1e46170f23bc99854420.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Tengo costa en el mar negro y en el Mediterráneo. Mi ciudad más grande está en dos continentes.»"
+ }
+}

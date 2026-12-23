@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // Valida los paquetes de preguntas: los de texto (content/packs), los de imagen (content/image-questions,
-// docs/IMAGENES.md §2) y los de formatos nuevos: unir, ordenar y escribir (content/format-questions, docs/FORMATOS.md §1).
+// docs/IMAGENES.md §2), los de formatos nuevos: unir, ordenar y escribir (content/format-questions, docs/FORMATOS.md §1) y los
+// de sonido, de cualquier formato (content/sound-questions, docs/SONIDO.md §1).
 //   node tools/validate-packs.mjs [id ...] [--strict]    sin ids, todos los del manifiesto
 //   node tools/validate-packs.mjs --file <ruta>          un borrador (se puede repetir); el tipo se ve por su contenido:
-//        alguna pregunta con "t" match, order o write, o algún id desde el 201 → de formatos nuevos;
+//        alguna pregunta con "snd" o algún id desde el 301 → con sonido;
+//        si no, alguna con "t" match, order o write, o algún id desde el 201 → de formatos nuevos;
 //        si no, alguna con "img" u "oi" → de imagen; si no, de texto
 // Sale con código 1 si hay errores (con --strict, también si hay avisos).
 import { readFileSync, existsSync } from 'node:fs';
@@ -12,6 +14,7 @@ import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { DIFFICULTY_IDS } from '../shared/constants.js';
 import { FORMAT_KEYS, FORMAT_LIMITS, FORMAT_NAMES, formatErrors, isNewFormat, normalizeWritten, redundantAlternatives } from '../shared/formats.js';
+import { SOUND_LIMITS } from '../shared/sounds.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const manifest = JSON.parse(readFileSync(join(root, 'content/packs.manifest.json'), 'utf8'));
@@ -23,6 +26,8 @@ export const LIMITS = { q: 150, o: 42, x: 180, altMin: 4, alt: 120, perDifficult
 export const IMAGE_LIMITS = { min: { 1: 30, 2: 20, 3: 15, 4: 8 }, goal: { 1: 40, 2: 30, 3: 20, 4: 10 }, firstNumber: 101, maxFamilyShare: 0.4, maxUses: 2 };
 // Formatos nuevos por planeta y dificultad: 10 de unir y 10 entre ordenar y escribir (aviso si faltan; error si faltan más de 2). Ids desde el 201.
 export const FORMAT_PACK = { goal: 10, maxMissing: 2, firstNumber: 201, minEach: 8, easyPictures: 7 };
+// Con sonido: no hay mínimo por planeta (docs/SONIDO.md §1). Ids desde el 301.
+export const SOUND_PACK = { firstNumber: 301, maxUses: 3 };
 const DIFFICULTY_LIST = DIFFICULTY_IDS.join(', ').replace(/, (\d+)$/, ' o $1'); // «1, 2, 3 o 4»
 const ID_DIGITS = `[${DIFFICULTY_IDS.join('')}]`;
 // el signo menos cuenta: «−5 °C» no es «5 °C»
@@ -247,6 +252,18 @@ function warnFormat(qu, W) {
   if (qu.kind === 'text' && says(qu.q, qu.a)) W(`${qu.id}: el enunciado ya dice la respuesta («${qu.a}»)`);
 }
 
+/** Errores de una pregunta de formato nuevo: `shape`, si no se puede ni jugar, y todos. @param {string[]} extraKeys */
+function formatQuestionErrors(qu, id, hasImage, extraKeys = []) {
+  const shape = formatErrors(qu);
+  const { oi, ...rest } = qu; // las de las tarjetas las miran formatErrors y officialFormatErrors
+  return { shape, errors: [
+    ...baseErrors(qu, id, [...FORMAT_KEYS[qu.t], 'img', 'alt', ...extraKeys]),
+    ...shape.map(({ field, message }) => `"${field}": ${message}`),
+    ...pictureErrors(rest, hasImage, false),
+    ...(shape.length ? [] : officialFormatErrors(qu, hasImage)),
+  ] };
+}
+
 /**
  * Preguntas de unir, ordenar y escribir de un planeta (content/format-questions/<id>.json, docs/FORMATOS.md §1).
  * @param {unknown} pack @param {string} id @param {(ref: string) => boolean} hasImage
@@ -262,12 +279,7 @@ export function validateFormatPack(pack, id, hasImage) {
     const at = `[${i}] ${qu?.id ?? '(sin id)'}`;
     if (!qu || typeof qu !== 'object') return E(`${at}: no es un objeto`);
     if (!isNewFormat(qu.t)) return E(`${at}: "t" debe ser "match", "order" o "write"`);
-    const mine = baseErrors(qu, id, [...FORMAT_KEYS[qu.t], 'img', 'alt']);
-    const shape = formatErrors(qu);
-    mine.push(...shape.map(({ field, message }) => `"${field}": ${message}`));
-    const { oi, ...rest } = qu; // las de las tarjetas las miran formatErrors y officialFormatErrors
-    mine.push(...pictureErrors(rest, hasImage, false));
-    if (!shape.length) mine.push(...officialFormatErrors(qu, hasImage));
+    const { shape, errors: mine } = formatQuestionErrors(qu, id, hasImage);
     if (Number(String(qu.id).slice(-3)) < FORMAT_PACK.firstNumber) mine.push(`los ids de los formatos nuevos empiezan en el ${FORMAT_PACK.firstNumber}`);
     if (id !== 'banderas' && refsOf(qu).some((ref) => ref.startsWith('bandera:'))) mine.push('las banderas solo van en el planeta Banderas');
     if (seenIds.has(qu.id)) mine.push('id repetido');
@@ -305,6 +317,64 @@ export function validateFormatPack(pack, id, hasImage) {
   return { errors, warnings, valid };
 }
 
+/** Errores de `snd` y `say`. */
+function soundErrors(qu, hasSound) {
+  const errors = [], E = (m) => errors.push(m);
+  const { min, max } = SOUND_LIMITS.say;
+  if (!isText(qu.snd)) E('falta "snd" (la referencia del sonido, «voz-en:umbrella»)');
+  else if (!hasSound(qu.snd)) E(`"snd": no existe el sonido «${qu.snd}»`);
+  if (!isText(qu.say)) E('falta "say" (qué se oye)');
+  else if (qu.say.length < min || qu.say.length > max) E(`"say" debe tener entre ${min} y ${max} caracteres (${qu.say.length})`);
+  else if (qu.say !== qu.say.trim()) E('"say" con espacios al inicio/final');
+  return errors;
+}
+
+/**
+ * Preguntas con sonido de un planeta, de cualquier formato (content/sound-questions/<id>.json, docs/SONIDO.md §1).
+ * @param {unknown} pack @param {string} id @param {(ref: string) => boolean} hasImage @param {(ref: string) => boolean} hasSound
+ * @returns {{ errors: string[], warnings: string[], valid: object[] }} como validateImagePack: el servidor juega con las `valid`
+ */
+export function validateSoundPack(pack, id, hasImage, hasSound) {
+  const errors = [], warnings = [], valid = [];
+  const E = (m) => errors.push(m), W = (m) => warnings.push(m);
+  if (!pack || typeof pack !== 'object') return { errors: ['no es un objeto JSON'], warnings, valid };
+  if (pack.id !== id || !Array.isArray(pack.questions)) return { errors: [pack.id !== id ? `"id" debe ser "${id}" (es "${pack.id}")` : 'falta el array "questions"'], warnings, valid };
+  const seenIds = new Set(), seenQ = new Map(), uses = new Map();
+  pack.questions.forEach((qu, i) => {
+    const at = `[${i}] ${qu?.id ?? '(sin id)'}`;
+    if (!qu || typeof qu !== 'object') return E(`${at}: no es un objeto`);
+    const asNew = isNewFormat(qu.t) ? formatQuestionErrors(qu, id, hasImage, ['snd', 'say']) : null;
+    const mine = [...(asNew?.errors ?? [...questionErrors(qu, id, ['img', 'alt', 'oi', 'snd', 'say']), ...pictureErrors(qu, hasImage, false)]), ...soundErrors(qu, hasSound)];
+    if (Number(String(qu.id).slice(-3)) < SOUND_PACK.firstNumber) mine.push(`los ids de las preguntas con sonido empiezan en el ${SOUND_PACK.firstNumber}`);
+    if (id !== 'banderas' && refsOf(qu).some((ref) => ref.startsWith('bandera:'))) mine.push('las banderas solo van en el planeta Banderas');
+    if (seenIds.has(qu.id)) mine.push('id repetido');
+    seenIds.add(qu.id);
+    // «¿Qué instrumento suena?» se repite con razón: lo que no se puede repetir es el enunciado con el mismo sonido.
+    const k = [norm(String(qu.q)), qu.snd, ...refsOf(qu).sort()].join('|');
+    if (seenQ.has(k)) mine.push(`pregunta duplicada de ${seenQ.get(k)}`);
+    seenQ.set(k, qu.id);
+    mine.forEach((m) => E(`${at}: ${m}`));
+    if (mine.length) return undefined;
+    if (norm(qu.say).length > 2 && ` ${norm(qu.q)} `.includes(` ${norm(qu.say)} `)) W(`${qu.id}: el enunciado ya dice lo que se oye («${qu.say}»)`);
+    uses.set(qu.snd, (uses.get(qu.snd) ?? 0) + 1);
+    valid.push(qu);
+    return undefined;
+  });
+  const { count, tf } = tally(valid);
+  for (const d of DIFFICULTY_IDS) if (tf[d] > Math.max(2, count[d] * LIMITS.maxTrueFalseShare)) W(`dificultad ${d}: ${tf[d]} de verdadero/falso de ${count[d]}`);
+  const often = [...uses].filter(([, n]) => n > SOUND_PACK.maxUses);
+  if (often.length) W(`sonidos usados más de ${SOUND_PACK.maxUses} veces: ${often.map(([ref, n]) => `${ref} (${n})`).join(', ')}`);
+  warnPositions(valid, W);
+  return { errors, warnings, valid };
+}
+
+/** ¿Existe ese sonido? Los de content/sounds.json. */
+function soundChecker() {
+  const file = join(root, 'content/sounds.json');
+  const built = new Set(existsSync(file) ? Object.keys(JSON.parse(readFileSync(file, 'utf8'))) : []);
+  return (ref) => built.has(ref);
+}
+
 /** ¿Se puede dibujar esa referencia? Las de content/images.json y, si están instaladas las herramientas de dibujo, cualquiera que sepan hacer. */
 async function imageChecker() {
   const file = join(root, 'content/images.json');
@@ -324,30 +394,35 @@ function isImageOnly(pack, id) {
   return entry ? entry.imageOnly === true : Boolean(pack?.questions?.some((q) => /-001$/.test(q?.id)));
 }
 
-/** Tipo de un borrador, por lo que lleva dentro (ver la cabecera). @returns {'formats'|'pictures'|'text'} */
+/** Tipo de un borrador, por lo que lleva dentro (ver la cabecera). @returns {'sounds'|'formats'|'pictures'|'text'} */
 export function kindOfPack(pack) {
   const questions = Array.isArray(pack?.questions) ? pack.questions.filter((q) => q && typeof q === 'object') : [];
-  if (questions.some((q) => isNewFormat(q.t) || Number(/-(\d{3})$/.exec(q.id)?.[1]) >= FORMAT_PACK.firstNumber)) return 'formats';
+  const from = (number) => questions.some((q) => Number(/-(\d{3})$/.exec(q.id)?.[1]) >= number);
+  if (questions.some((q) => 'snd' in q) || from(SOUND_PACK.firstNumber)) return 'sounds';
+  if (questions.some((q) => isNewFormat(q.t)) || from(FORMAT_PACK.firstNumber)) return 'formats';
   return questions.some((q) => 'img' in q || 'oi' in q) ? 'pictures' : 'text';
 }
 
 async function main() {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: { strict: { type: 'boolean' }, file: { type: 'string', multiple: true } } });
   const hasImage = await imageChecker();
+  const hasSound = soundChecker();
   const byId = (id) => (isImageOnly(null, id) ? [] : [{ id, name: id, file: join(root, 'content/packs', `${id}.json`), kind: 'text' }])
     .concat({ id, name: `${id} (con imagen)`, file: join(root, 'content/image-questions', `${id}.json`), kind: 'pictures' })
-    .concat({ id, name: `${id} (unir, ordenar y escribir)`, file: join(root, 'content/format-questions', `${id}.json`), kind: 'formats' });
+    .concat({ id, name: `${id} (unir, ordenar y escribir)`, file: join(root, 'content/format-questions', `${id}.json`), kind: 'formats' })
+    .concat({ id, name: `${id} (con sonido)`, file: join(root, 'content/sound-questions', `${id}.json`), kind: 'sounds' });
   const validators = {
     text: validatePack,
     pictures: (pack, id) => validateImagePack(pack, id, hasImage, { imageOnly: isImageOnly(pack, id) }),
     formats: (pack, id) => validateFormatPack(pack, id, hasImage),
+    sounds: (pack, id) => validateSoundPack(pack, id, hasImage, hasSound),
   };
   const targets = values.file ? values.file.map((file) => ({ name: file, file })) : (positionals.length ? positionals : manifest.packs.map((p) => p.id)).flatMap(byId);
   let bad = 0, seen = 0, total = 0;
   for (const { name, file, id, kind } of targets) {
     if (!existsSync(file)) {
       if (!kind || kind === 'text' || (kind === 'pictures' && isImageOnly(null, id))) { console.log(`✗ ${name}: no existe ${file}`); bad++; seen++; }
-      continue; // que falte el de imágenes o el de formatos nuevos no es un error
+      continue; // que falte el de imágenes, el de formatos nuevos o el de sonidos no es un error
     }
     seen++;
     let pack;

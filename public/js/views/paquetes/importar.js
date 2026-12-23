@@ -67,7 +67,7 @@ const pairText = (cell) => cell.replace(/^((?:\\[^]|[^\\=])*)=/, '$1 → ').repl
 /** La de una fila de unir, ordenar o escribir: lo que ha puesto el profe, tal cual. */
 const cellsText = (t, options, answer, unit) => (t === 'write' ? [answer, unit].filter(Boolean).join(' ') : options.filter(Boolean).map((o) => (t === 'match' ? pairText(o) : o)).join(t === 'match' ? ' · ' : ' → '));
 
-/** Filas para la previsualización: [{ row, q, d, kind, answer, image, cells }]. Nunca lanza: lo ilegible lo dirá el servidor. */
+/** Filas para la previsualización: [{ row, q, d, kind, answer, image, sound, cells }]. Nunca lanza: lo ilegible lo dirá el servidor. */
 export function previewRows(text, format) {
   try {
     if (format === 'json') {
@@ -77,7 +77,7 @@ export function previewRows(text, format) {
       return {
         header: null,
         rows: list.map((it, i) => {
-          return { row: i + 1, q: String(it?.q ?? ''), d: it?.d, kind: KIND_NAMES[it?.t] ? it.t : 'multiple', answer: rightText(it), image: !!it && hasImage(it) };
+          return { row: i + 1, q: String(it?.q ?? ''), d: it?.d, kind: KIND_NAMES[it?.t] ? it.t : 'multiple', answer: rightText(it), image: !!it && hasImage(it), sound: !!it?.snd, soundLost: !!it?.soundLost && !it.snd };
         }),
       };
     }
@@ -142,6 +142,9 @@ export function errorsByRow(errors = []) {
   return map;
 }
 
+/** Las grabaciones no van en los archivos: cuántas preguntas llegan sin la suya. null = ninguna. */
+export const soundsLostText = (rows) => (!rows?.length ? null : `${rows.length === 1 ? 'Una pregunta llega' : `${fmtNumber(rows.length)} preguntas llegan`} sin su grabación (n.º ${rows.slice(0, 12).join(', ')}${rows.length > 12 ? '…' : ''}): las grabaciones no van en el archivo. Vuelve a ponérsela${rows.length === 1 ? '' : 's'} o cambia el enunciado.`);
+
 export function ReportList({ rows, errs, format, onlyErrors }) {
   const known = new Set(rows.map((r) => r.row));
   const extra = [...errs.keys()].filter((r) => !known.has(r)).map((row) => ({ row, q: '', kind: null }));   // por si el servidor numera algo que aquí no se ve
@@ -157,7 +160,7 @@ export function ReportList({ rows, errs, format, onlyErrors }) {
         h('p.pq-imp__q', r.q || h('em', 'Sin enunciado')),
         bad
           ? h('ul.pq-imp__errs', bad.map((e) => h('li', e.field ? h('b', `${fieldLabel(e.field)}: `) : null, e.message)))
-          : h('p.pq-imp__meta', r.d && DIFFICULTIES[r.d] ? `${DIFFICULTIES[r.d].name} · ` : '', KIND_NAMES[r.kind] ?? '', r.image ? ' · Con imagen' : '', r.answer ? h('span', ' · Correcta: ', h('b', r.answer)) : null)),
+          : h('p.pq-imp__meta', r.d && DIFFICULTIES[r.d] ? `${DIFFICULTIES[r.d].name} · ` : '', KIND_NAMES[r.kind] ?? '', r.image ? ' · Con imagen' : '', r.sound ? ' · Con sonido' : r.soundLost ? h('b', ' · Le falta su grabación') : '', r.answer ? h('span', ' · Correcta: ', h('b', r.answer)) : null)),
       h('span.sr-only', bad ? 'Con errores' : 'Correcta'));
   }));
 }
@@ -302,6 +305,7 @@ export function openImportDialog(ctx, { pack, limits, csvColumns, csvExtraColumn
         StatTile({ icon: 'check', value: fmtNumber(r.valid), label: r.valid === 1 ? 'válida' : 'válidas', tone: 'ok' }),
         StatTile({ icon: 'cruz', value: fmtNumber(r.invalid), label: 'con errores', tone: r.invalid ? 'bad' : 'accent' })),
       state.mode === 'replace' && r.valid > 0 ? h('p.pq-imp__warn', icon('info', { size: 18 }), h('span', `Has elegido «Sustituir todas»: se borrarán las ${fmtNumber(pack.questionCount)} preguntas actuales.`)) : null,
+      soundsLostText(r.soundsLost) ? h('p.pq-imp__warn', icon('sonido-off', { size: 18 }), h('span', soundsLostText(r.soundsLost))) : null,
       r.invalid > 0 && r.valid > 0 ? h('div.pq-imp__filter', Switch({ checked: state.onlyErrors, label: 'Ver solo las filas con errores', onChange: (on) => { state.onlyErrors = on; paintList(); } })) : null,
       listHost);
 

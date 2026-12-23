@@ -1,0 +1,12 @@
+{
+ "voz-es:cuerpo-oreja": {"tipo": "voz", "voz": "alex", "texto": "Simón dice: tócate la oreja."},
+ "voz-es:cuerpo-nariz": {"tipo": "voz", "voz": "dora", "texto": "Estoy en medio de tu cara y sirvo para oler las flores."},
+ "grabacion:cuerpo-tos-risa-estornudo": {"tipo": "grabacion", "origen": ["tos", "risa", "estornudo"], "pausa": 0.6},
+ "ritmo:cuerpo-dos-corazones": {"tipo": "ritmo", "con": "tambor", "patron": "x..x..x....xxxxxxx", "paso": 0.42},
+ "voz-es:cuerpo-dientes": {"tipo": "voz", "voz": "dora", "texto": "Vivimos en tu boca, blancos y en fila. Masticamos lo que comes."},
+ "grabacion:cuerpo-ruidos-de-la-boca": {"tipo": "grabacion", "origen": ["silbido", "chasquido-dedos", "risa"], "pausa": 0.6},
+ "ritmo:cuerpo-palmadas-3": {"tipo": "ritmo", "con": "palmada", "golpes": 3, "cada": 0.7},
+ "ritmo:cuerpo-pulso-8": {"tipo": "ritmo", "con": "tambor", "golpes": 8, "cada": 0.75},
+ "voz-es:cuerpo-rinones": {"tipo": "voz", "voz": "alex", "texto": "Somos dos y tenemos forma de judía. Limpiamos la sangre y fabricamos la orina."},
+ "ritmo:cuerpo-taquicardia": {"tipo": "ritmo", "con": "tambor", "golpes": 12, "cada": 0.42}
+}

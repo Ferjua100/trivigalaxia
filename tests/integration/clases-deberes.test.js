@@ -29,7 +29,7 @@ test('preparar deberes: propone, cambia una sola pregunta en su sitio y avisa si
   const first = await ok(preview());
   assert.equal(first.questions.length, 10);
   assert.equal(first.available, 200);
-  assert.deepEqual(Object.keys(first.questions[0]).sort(), ['a', 'd', 'id', 'image', 'o', 'optionImages', 'packId', 'packName', 'q', 't', 'x']);
+  assert.deepEqual(Object.keys(first.questions[0]).sort(), ['a', 'd', 'id', 'image', 'o', 'optionImages', 'packId', 'packName', 'q', 'sound', 't', 'x']);
   assert.ok(first.questions.every((q) => q.d === 2 && ['gamma', 'delta'].includes(q.packId)));
 
   const ids = first.questions.map((q) => q.id);
@@ -67,7 +67,7 @@ test('hacer los deberes: sin tiempo ni comodines, sin tener el planeta, sin filt
   const before = (await ok(student.client.get('/api/me'))).user.settings;
   const [listed] = (await mine(student)).homework;
   assert.deepEqual([listed.id, listed.status, listed.answered, listed.total, listed.attempts, listed.bestPct, listed.canPlay, listed.firstRewardPending], [homework.id, 'pending', 0, 10, 0, null, true, true]);
-  assert.deepEqual(Object.keys(listed).sort(), ['answered', 'attempts', 'bestCorrect', 'bestPct', 'canPlay', 'closed', 'difficulty', 'dueDay', 'firstRewardPending', 'groupId', 'groupName', 'id', 'overdue', 'packs', 'questionCount', 'repeatable', 'status', 'title', 'total']);
+  assert.deepEqual(Object.keys(listed).sort(), ['answered', 'attempts', 'bestCorrect', 'bestPct', 'canPlay', 'closed', 'difficulty', 'dueDay', 'firstRewardPending', 'groupId', 'groupName', 'id', 'overdue', 'packs', 'questionCount', 'repeatable', 'status', 'title', 'total', 'withSounds']);
 
   const game = await startGame(student.client, { mode: 'homework', homeworkId: homework.id });
   assert.deepEqual([game.game.mode, game.game.total, game.game.difficulty, game.game.powerups.allowed, game.question.timeLimitMs, game.question.remainingMs], ['homework', 10, 1, false, null, null]);

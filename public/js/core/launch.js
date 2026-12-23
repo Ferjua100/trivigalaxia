@@ -25,6 +25,7 @@ import { confirmDialog } from '/js/ui/modal.js';
 import { toast } from '/js/ui/toast.js';
 import { control, offReason } from '/js/core/control.js';
 import { session } from '/js/core/session.js';
+import { soundsWanted } from '/js/core/settings.js';
 import { askReload, isOutdated } from '/js/ui/update.js';
 import { ECONOMY } from '/shared/constants.js';
 import { FORMATS_VERSION } from '/shared/formats.js';
@@ -42,7 +43,7 @@ const RESULT_KEY = 'tg:partida:resultado:v1';   // copia del final en sessionSto
  * @returns {Promise<boolean>}
  */
 export async function startGame(ctx, body, opts = {}) {
-  const payload = { ...body, formats: FORMATS_VERSION };          // esta versión sabe enseñar unir, ordenar y escribir
+  const payload = { ...body, formats: FORMATS_VERSION, sounds: soundsWanted() };          // esta versión sabe enseñar unir, ordenar y escribir, y poner sonidos
   if (payload.hold === undefined) payload.hold = true;
   let res;
   try {
@@ -54,10 +55,12 @@ export async function startGame(ctx, body, opts = {}) {
     if (offReason(e)) {       // el profe lo ha apagado y esta pantalla aún no lo sabía: aviso amable y a repintar
       toast.info(api.messageOf(e), { id: 'apagado', icon: 'pausa' });
       session.refresh();
-    } else toast.error(api.messageOf(e));
+    } else if (e.details?.reason === 'sounds_muted') toast.info(api.messageOf(e), { id: 'sonidos', icon: 'sonido-off', action: { label: 'Ajustes', onClick: () => ctx.navigate('/ajustes') } });
+    else toast.error(api.messageOf(e));
     return false;
   }
   pendingLaunch = { ...res, receivedAt: performance.now(), from: opts.from ?? ctx.path ?? '/jugar', body: payload };
+  if (res.notice) toast.info(res.notice.message, { id: 'sonidos', icon: 'sonido-off', duration: 7000 });       // sale más corta sin las de sonido
   return ctx.navigate('/partida', { replace: !!opts.replace });
 }
 
@@ -91,7 +94,7 @@ async function handleInProgress(ctx, payload, opts, details) {
   // ¿qué partida es? El 409 trae { gameId, mode }; GET /api/games/current dice además si es la prueba del día
   let pending = details && typeof details === 'object' ? { mode: details.mode } : null;
   if (payload.homeworkId && details?.homeworkId === payload.homeworkId) return resumeGame(ctx, opts);   // esos mismos deberes: a seguir, sin preguntar
-  try { const cur = await api.get('/games/current', { query: { formats: FORMATS_VERSION }, timeout: 6000, retries: 0 }); if (cur?.game) pending = cur.game; } catch { /* nos vale lo del 409 */ }
+  try { const cur = await api.get('/games/current', { query: { formats: FORMATS_VERSION, sounds: soundsWanted() }, timeout: 6000, retries: 0 }); if (cur?.game) pending = cur.game; } catch { /* nos vale lo del 409 */ }
   const t = inProgressText(pending);
   const seguir = await confirmDialog({ ...t, cancelLabel: 'Empezar otra' });
   if (seguir) return resumeGame(ctx, opts);

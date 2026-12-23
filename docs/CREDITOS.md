@@ -27,3 +27,106 @@ Licencia: <https://creativecommons.org/licenses/by/3.0/>.
 - Unión Europea: el emblema se puede usar mientras no parezca que la Unión apoya el juego ([condiciones](https://european-union.europa.eu/legal-notice_en)).
 
 Una bandera puede ser de dominio público como dibujo y tener además normas de uso en su país: aquí solo se usan para aprender a reconocerlas.
+
+# Créditos de los sonidos
+
+De dónde salen los sonidos de `public/snd/q/`, que genera `tools/sounds/build.py`. Se han recortado, pasado a un solo canal e igualado de volumen.
+
+| Qué | De dónde | Licencia |
+| --- | --- | --- |
+| Las voces | [Kokoro-82M](https://github.com/hexgrad/kokoro), de hexgrad, por [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx). Son voces hechas por ordenador | Apache 2.0 y MIT |
+| Los instrumentos que tocan notas | [FluidR3 GM](https://github.com/gleitz/midi-js-soundfonts), de Frank Wen, preparado por Benjamin Gleitzman | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| Tambores, platillos, triángulo y lo demás que se golpea, y el silbato | [Versilian Community Sample Library](https://github.com/sgossner/VCSL), de Versilian Studios | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Las melodías | De dominio público: tradicionales o de autores muertos hace más de cien años. Tocadas para TriviGalaxia | Los del proyecto |
+
+## Grabaciones
+
+Esta tabla la escribe `tools/sounds/documentar.py`.
+
+<!-- grabaciones -->
+| Sonido | Original | Autor | Licencia |
+| --- | --- | --- | --- |
+| La vaca | [Cow Shed with Birds](https://freesound.org/s/182506/) | swiftoid | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| La vaca (otra) | [mobs_cow.ogg](https://github.com/minenux/minetest-mod-mobs_animal) | Freesound, recogido por TenPlus1 (mobs_animal) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| El caballo | [Oculus Audio Pack 1: ANMLHors_HorseNeigh_OS_01](https://github.com/facebookincubator/Meta-open-sound) | Oculus VR, LLC (Meta) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Un caballo al trote | [Horse Trotting](https://opengameart.org/content/horse-trotting) | EZduzziteh | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| El cerdo | [mobs_pig.ogg](https://github.com/minenux/minetest-mod-mobs_animal) | Freesound, recogido por TenPlus1 (mobs_animal) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| La oveja | [Oculus Audio Pack 1: ANMLFarm_Sheep_OS_01](https://github.com/facebookincubator/Meta-open-sound) | Oculus VR, LLC (Meta) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| La cabra | [Baby Animals - Sounds Pack](https://opengameart.org/content/baby-animals-sounds-pack) | Technopeasant | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| El gato | [Micro Pack - Cat Meows: Food Time 12](https://github.com/Robj1925/free-sfx-library) | Ben Burnes (Abstraction) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| El gato (otro) | [Micro Pack - Cat Meows: Food Time 2](https://github.com/Robj1925/free-sfx-library) | Ben Burnes (Abstraction) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Un gato ronroneando | [Cat Purr & Meow](https://opengameart.org/content/cat-purr-meow) | Kerzoven | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| El perro | [Buddy Bark.wav](http://www.freesound.org/people/InDaHouse20/sounds/114587/) | InDaHouse20 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Un ladrido | [rose_bark.wav](http://www.freesound.org/people/nfrae/sounds/100032/) | nfrae | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| El perro (otro) | [Chihuahua Barks](http://www.freesound.org/people/Mewsel/sounds/208030/) | Mewsel | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| El pato | [Duck Pond Sounds with Traffic](https://freesound.org/s/179342/) | lolamadeus | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| El pato (otro) | [Duck Quack Sound](http://www.orangefreesounds.com/duck-quack-sound/) | Alexander (Orange Free Sounds) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| El pavo | [Oculus Audio Pack 1: AMBFarm_FarmGeneric_LOOP_01](https://github.com/facebookincubator/Meta-open-sound) | Oculus VR, LLC (Meta) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| La gallina | [mobs_chicken.ogg](https://github.com/minenux/minetest-mod-mobs_animal) | Freesound, recogido por TenPlus1 (mobs_animal) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Las gallinas | [Oculus Audio Pack 1: BIRDFowl_Chicken_OS_01](https://github.com/facebookincubator/Meta-open-sound) | Oculus VR, LLC (Meta) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| El gallo | [Cock-a-doodle-doo](http://www.freesound.org/people/cocoricosound/sounds/208021/) | cocoricosound | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| El gallo (otro) | [rooster.wav](http://www.freesound.org/people/bob58/sounds/164859/) | bob58 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| El búho | [Horned Owl](http://soundbible.com/1851-Horned-Owl.html) | Mike Koenig | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| El cuervo | [Crow caw](https://opengameart.org/content/crow-caw) | zeroisnotnull | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Los pájaros | [Ambient Bird Sounds](https://opengameart.org/content/ambient-bird-sounds) | isaiah658 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Un pájaro cantando | [Birds Chirping 03](https://freesound.org/s/182501/) | swiftoid | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| El grillo | [Crickets](https://freesound.org/s/403294/) | bruce965 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| La abeja | [buzzing bee 2 flyby](https://freesound.org/s/117145/) | cognito perceptu | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| La ballena | [Humpbackwhale2.ogg](https://en.wikipedia.org/wiki/File:Humpbackwhale2.ogg) | NOAA (Wikimedia Commons) | Dominio público |
+| La lluvia | [Rain (loopable)](https://opengameart.org/content/rain-loopable) | Ylmir | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Gotas de lluvia | [rain.mp3](http://www.freesound.org/people/soundman9826/sounds/193339/) | soundman9826 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| El trueno | [thunder boomer_raw](https://freesound.org/s/394959/) | parabolix | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Las olas del mar | [3 jan 2014, waves breaking over sea wall at crosby, during high spring tide in winter storm, with Applied EQ.wav](http://www.freesound.org/people/crosbychris/sounds/213077/) | crosbychris | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| Una ola | [Beach Ocean Waves](https://opengameart.org/content/beach-ocean-waves) | qubodup | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| El río | [Oculus Audio Pack 1: WATRFlow_River_LOOP_01](https://github.com/facebookincubator/Meta-open-sound) | Oculus VR, LLC (Meta) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| La cascada | [Oculus Audio Pack 1: WATRFall_Waterfall_LOOP_01](https://github.com/facebookincubator/Meta-open-sound) | Oculus VR, LLC (Meta) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| El fuego | [Burning_wood_3](https://freesound.org/s/150864/) | Zbylut | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Agua goteando | [Dripping water loop](https://opengameart.org/content/dripping-water-loop) | qubodup | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| El reloj | [Plastic Quartz Clock Tick](http://www.freesound.org/people/MentalSanityOff/sounds/141584/) | MentalSanityOff | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| El teléfono | [phone ringing](https://freesound.org/s/52287/) | trip2000 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Llamar a la puerta | [Knocking on wooden door](https://freesound.org/s/347944/) | grizzlypwn | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Una puerta | [Door Close](https://freesound.org/s/148905/) | timgormly | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| El grifo | [Sound Effects Pack](https://opengameart.org/content/sound-effects-pack) | OwlishMedia | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| La cisterna del váter | [Various Sound Effects](https://opengameart.org/content/various-sound-effects) | laleksic | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Agua hirviendo | [boiling water loops](https://opengameart.org/content/boiling-water-loops) | TinyWorlds | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| El teclado del ordenador | [Keyboard Soundpack #1 [Typing and Single Keystrokes]](https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes) | unicaegames | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| La máquina de escribir | [Typing on a typewriter](https://freesound.org/s/240839/) | videog | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| La impresora | [20131202_ Printer_ZoomH4nYX](https://freesound.org/s/210362/) | Soundscape_Leuphana | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| La cámara de fotos | [Camera](https://opengameart.org/content/camera) | themightyglider | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Escribir a lápiz | [Sound Effects Pack](https://opengameart.org/content/sound-effects-pack) | OwlishMedia | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| La cremallera | [jacket zipping and rustling](https://freesound.org/s/208689/) | Ownederd | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Una moneda que cae | [Coin Drop](https://opengameart.org/content/coin-drop) | Vinrax | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Un cristal que se rompe | [Glass Smash](https://freesound.org/s/244238/) | chewiesmissus | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Las llaves | [keys](https://freesound.org/s/118078/) | ipears1 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Romper un papel | [paper_tear](https://freesound.org/s/62469/) | bsumusictech | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| El martillo | [68 Workshop Sounds](https://opengameart.org/content/68-workshop-sounds) | bart | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| La sierra | [Oculus Audio Pack 1: TOOLHand_WoodCutSaw_OS_01](https://github.com/facebookincubator/Meta-open-sound) | Oculus VR, LLC (Meta) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| La motosierra | [cutting_tree.wav](http://www.freesound.org/people/fkurz/sounds/169127/) | fkurz | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| El tren | [rocky_mtns_train_horn_moving](https://freesound.org/s/91559/) | polymorpheva | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| El silbato de un tren de vapor | [Steam whistle](https://opengameart.org/content/steam-whistle) | bart | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| El metro | [Metro coming No FX.No EQ](https://freesound.org/s/346611/) | manolispalai | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| El coche | [Oculus Audio Pack 1: VEHCar_CarStartRunStop_OS_01](https://github.com/facebookincubator/Meta-open-sound) | Oculus VR, LLC (Meta) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| El claxon de un coche | [Car Horn Beeps](https://freesound.org/s/254678/) | hsaunier10 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| El autobús | [a bus stop in Almaty city - bus arrive & depart - creaky brakes](https://freesound.org/s/331520/) | gladkiy | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| La moto | [Motorcycle](https://freesound.org/s/144941/) | mangowylder | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| El timbre de una bicicleta | [Field recording bicycle bell recording with zoom h2n](https://freesound.org/s/417076/) | Garuda1982 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| El helicóptero | [Helicopter landing](http://www.freesound.org/people/peridactyloptrix/sounds/188822/) | peridactyloptrix | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| El avión | [Airplane Flyby](https://freesound.org/s/431206/) | oscaraudiogeek | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| La sirena de la policía | [MISC_Police_Siren_In_Stop_Officer_001](https://freesound.org/s/159755/) | conleec | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Los fuegos artificiales | [Fireworks](https://freesound.org/s/202927/) | Tritus | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| El latido del corazón | [Heartbeat (single sound)](https://opengameart.org/content/heartbeat-single-sound) | qubodup | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Un estornudo | [woman sneeze](http://www.freesound.org/people/Danieka/sounds/221518/) | Danieka | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| La tos | [Sound Effects Pack](https://opengameart.org/content/sound-effects-pack) | OwlishMedia | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Un ronquido | [Action sounds](https://opengameart.org/content/action-sounds) | pauliuw | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Un bebé que llora | [babys crying.mp3](http://www.freesound.org/people/winsx87/sounds/152007/) | winsx87 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Una risa | [Sound Effects Pack](https://opengameart.org/content/sound-effects-pack) | OwlishMedia | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Los aplausos | [Applause in a large hall or church](https://opengameart.org/content/applause-in-a-large-hall-or-church) | eXpl0it3r | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Chasquear los dedos | [finger_snapping](https://freesound.org/s/399830/) | Radio_fragola_gorizia | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Un silbido | [Sound Effects Pack](https://opengameart.org/content/sound-effects-pack) | OwlishMedia | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Una batería | [drum_kit.ogg (de GCompris)](https://github.com/gcompris/GCompris-qt) | Krishmeister | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Un violinista tocando | [violin.ogg (de GCompris)](https://freesound.org/people/Finnssound/sounds/668450/) | Finnssound | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Alguien tocando el banjo | [banjo.ogg (de GCompris)](https://github.com/gcompris/GCompris-qt) | pflanigan | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Alguien tocando la guitarra eléctrica | [electric_guitar.ogg (de GCompris)](https://freesound.org/people/lennartgreen/sounds/203646/) | lennartgreen | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Un móvil de campanillas al viento | [wind_chimes](https://freesound.org/s/217800/) | minian89 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Unos pasos | [running on gravel](https://freesound.org/s/174936/) | ABouch | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+<!-- fin grabaciones -->

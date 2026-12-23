@@ -23,7 +23,7 @@ function served(q, order) {
 }
 
 export function playable(q) {
-  const common = { id: q.id, d: q.d, t: q.t, q: q.q, image: q.image ?? null, options: null, optionImages: null, explanation: q.x };
+  const common = { id: q.id, d: q.d, t: q.t, q: q.q, image: q.image ?? null, options: null, optionImages: null, explanation: q.x, sound: q.sound ?? null, say: q.say ?? '' };
   const whole = (right) => (answer) => { const ok = answer !== null && right(answer); return { ok, share: ok ? 1 : 0, near: false }; };
   switch (q.t) {
     case 'truefalse': return { ...common, correct: q.a === true, judge: whole((answer) => answer === (q.a === true)) };

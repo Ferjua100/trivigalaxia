@@ -7,7 +7,7 @@
 import { h, mount, fx, listText, plural, useCss } from '/js/core/dom.js';
 import { control, onControl, onPacksChanged } from '/js/core/control.js';
 import { DIFFICULTIES, GROUPS, gradeToDifficulty } from '/shared/constants.js';
-import { Button, DifficultyIcon, EmptyState, LinkButton, Panel, ScreenHeader, Segmented, Skeleton, SkeletonRows, Switch, TextField, confirmDialog, glyph, toast, withThumb } from '/js/ui/index.js';
+import { Button, DifficultyIcon, EmptyState, LinkButton, Panel, ScreenHeader, Segmented, Skeleton, SkeletonRows, SoundLine, Switch, TextField, confirmDialog, glyph, toast, withThumb } from '/js/ui/index.js';
 import { icon, planetEl } from '/js/art/index.js';
 import { FORMATS_VERSION, isNewFormat } from '/shared/formats.js';
 import { DIFF_GRADES, shortPack } from '/js/views/clase/comun.js';
@@ -28,7 +28,7 @@ export async function NewHomeworkView(ctx) {
   await useCss('/css/views/clase.css');                  // el selector de planetas y las formas de las respuestas son los del modo clase
   const id = Number(ctx.params.id), classUrl = `/mis-clases/${id}`, exit = classExit(ctx, classUrl);
   let groups = [], official = [], own = [];              // clases del profe, planetas del juego y paquetes propios
-  const what = { packIds: new Set(ctx.query.planeta ? [ctx.query.planeta] : []), difficulty: 2, count: DEFAULT_COUNT };
+  const what = { packIds: new Set(ctx.query.planeta ? [ctx.query.planeta] : []), difficulty: 2, count: DEFAULT_COUNT, sounds: false };
   let questions = [], questionsKey = '', sent = false;
   const discarded = new Set();                           // las que se han cambiado: no se vuelven a proponer
   const targets = new Set([id]);
@@ -89,18 +89,20 @@ export async function NewHomeworkView(ctx) {
 
   const goText = h('p.clase-new__summary', { role: 'status' });
   const reviewBtn = Button({ label: 'Ver las preguntas', iconRight: 'siguiente', size: 'lg', dataset: { act: 'revisar' }, onClick: review });
-  let stepOne = null, shownDiffs = 0;
+  let stepOne = null, shownDiffs = 0, shownSounds = true;
   function buildStepOne() {
-    shownDiffs = control.difficulties().length;
+    shownDiffs = control.difficulties().length; shownSounds = control.soundsOn();
     const diffHint = h('span.mcp-field__hint');
     const paintHint = () => { diffHint.textContent = `Preguntas pensadas para ${DIFF_GRADES[what.difficulty]}.`; };
     paintHint();
     const difficulty = Segmented({ size: 'sm', fill: true, label: 'Dificultad', value: what.difficulty, options: control.difficulties().map((d) => ({ value: d, label: DIFFICULTIES[d].name, icon: DifficultyIcon(d) })), onChange: (v) => { what.difficulty = v; paintHint(); paintCount(); } });
     const count = Segmented({ size: 'sm', fill: true, label: 'Número de preguntas', value: what.count, options: GROUPS.homeworkCounts.map((n) => ({ value: n, label: String(n) })), onChange: (v) => { what.count = v; paintCount(); } });
+    const sounds = Switch({ checked: shownSounds && what.sounds, disabled: !shownSounds, label: 'Con preguntas de sonido', sub: shownSounds ? 'Si hay de esos temas, saldrán algunas. Tus alumnos necesitarán altavoces o auriculares.' : 'Están apagadas en el Panel del profe.', onChange: (on) => { what.sounds = on; } });
+    sounds.dataset.act = 'con-sonido';
     return h('div.mcp-new__cols',
       Panel({ pad: 'sm', title: h('span', 'Temas ', countChip), icon: 'planeta', class: 'mcp-panel mcp-new__content', actions: clear }, search, packHost),
       h('div.mcp-new__side',
-        Panel({ pad: 'sm', title: 'Cómo son', icon: 'ajustes', class: 'mcp-panel' }, Field('Dificultad', h('div', difficulty, diffHint)), Field('Número de preguntas', count)),
+        Panel({ pad: 'sm', title: 'Cómo son', icon: 'ajustes', class: 'mcp-panel' }, Field('Dificultad', h('div', difficulty, diffHint)), Field('Número de preguntas', count), sounds),
         Panel({ pad: 'sm', title: 'Cómo los hacen', icon: 'info', class: 'mcp-panel' }, h('ul.mcp-privacy',
           h('li', icon('reloj', { size: 22 }), h('span', h('b', 'Sin prisas: '), 'no hay tiempo por pregunta y pueden dejarlos a medias y seguir otro día.')),
           h('li', icon('cerebro', { size: 22 }), h('span', h('b', 'Aprenden: '), 'tras cada pregunta ven la respuesta y la explicación.')),
@@ -139,11 +141,14 @@ export async function NewHomeworkView(ctx) {
     const change = Button({ label: 'Cambiar esta', icon: 'recargar', size: 'sm', variant: 'ghost', ariaLabel: `Cambiar la pregunta ${i + 1}`, dataset: { act: 'cambiar' }, onClick: () => changeOne(i) });
     return h('li.mcp-q', { dataset: { id: q.id } },
       h('div.mcp-q__head', h('span.mcp-q__n', String(i + 1)), withThumb(h('p.mcp-q__text', q.q), q.image), change),
+      SoundLine(q),
       h('ul.mcp-q__options', questionLines(q).lines.map(({ mark, body, good, tag }) => h('li', { class: { 'is-right': good, 'is-plain': isNewFormat(q.t) } }, mark, h('span', body), tag ? h('span.mcp-q__ok', glyph('check'), h('span', tag)) : null))),
       h('p.mcp-q__more', q.x ? h('span', q.x) : null, h('span.mcp-q__pack', topicName(allPacks().find((p) => p.id === q.packId) ?? { name: q.packName }))));
   }
 
-  const config = () => ({ packIds: chosen().map((p) => p.id), difficulty: what.difficulty, count: what.count });
+  const config = () => ({ packIds: chosen().map((p) => p.id), difficulty: what.difficulty, count: what.count, withSounds: what.sounds && control.soundsOn() });
+  /** Cambia si hay que elegir las preguntas de nuevo (el número, no: se conservan las que ya estaban). */
+  const keyNow = () => { const { packIds, difficulty, withSounds } = config(); return JSON.stringify([packIds, difficulty, withSounds]); };
   const fetchPreview = async (keepIds, excludeIds) => (await ctx.api.post('/groups/homework/preview', { ...config(), keepIds, excludeIds, formats: FORMATS_VERSION })).questions;
 
   /** Pide preguntas conservando `keepIds` (null = hueco). Devuelve true si ha podido. */
@@ -174,8 +179,8 @@ export async function NewHomeworkView(ctx) {
 
   async function review() {
     if (!chosen().length) { ctx.sfx.play('error'); fx.wiggle(goText); toast.info('Elige al menos un tema.', { id: 'mcp-preguntas', icon: 'planeta' }); return; }
-    // Con los mismos temas y dificultad se conservan las que ya estaban; si han cambiado, se eligen de nuevo.
-    const { packIds, difficulty } = config(), key = JSON.stringify([packIds, difficulty]);
+    // Con lo mismo elegido se conservan las que ya estaban; si ha cambiado, se eligen de nuevo.
+    const key = keyNow();
     const same = key === questionsKey;
     if (!same) discarded.clear();
     if (!(same && questions.length === what.count) && !await refill(same ? questions.map((q) => q.id) : [])) return;
@@ -265,14 +270,21 @@ export async function NewHomeworkView(ctx) {
     const online = await ctx.api.get('/online', { signal: ctx.signal }).catch(() => null);
     if (!online || ctx.signal.aborted) return;
     const same = JSON.stringify([official, own]) === JSON.stringify([online.classPacks ?? [], online.customPacks ?? []]);
-    if (same && control.effective(what.difficulty) === what.difficulty && control.difficulties().length === shownDiffs) return;
+    if (same && control.effective(what.difficulty) === what.difficulty && control.difficulties().length === shownDiffs && control.soundsOn() === shownSounds) return;
     official = online.classPacks ?? []; own = online.customPacks ?? [];
     what.difficulty = control.effective(what.difficulty);
     stepOne = buildStepOne();
     paintPacks();
     if (step === 1) mount(body, stepOne);
   }
-  onControl(ctx, reloadTopics);
+  /** Se apagan las preguntas con sonido mientras se revisan: las que había se cambian por otras. */
+  async function dropSounds() {
+    if (step !== 2 || sent || control.soundsOn() || !questions.some((q) => q.sound)) return;
+    if (!await refill(questions.map((q) => (q.sound ? null : q.id)))) return;
+    questionsKey = keyNow();
+    toast.info('Las preguntas con sonido se han apagado: las hemos cambiado por otras.', { id: 'mcp-preguntas', icon: 'sonido-off', duration: 7000 });
+  }
+  onControl(ctx, () => { reloadTopics().then(dropSounds); });
   onPacksChanged(ctx, reloadTopics);              // otro profe pone o quita un paquete de la tienda
 
   ctx.keys({ Escape: () => header.backButton.click() });

@@ -23,13 +23,13 @@ en qué orden en cada pantalla. El resto del documento es la referencia de cada 
 | 7 | [Recompensa diaria y ruleta](#7-recompensa-diaria-y-ruleta-apidaily) | `GET /api/daily`, `claim`, `wheel/spin` |
 | 8 | [Misiones](#8-misiones-apimissions) | `GET /api/missions`, `:id/claim`, `claim-all` |
 | 9 | [Logros](#9-logros-apiachievements) | `GET /api/achievements`, `seen` |
-| 10 | [Partidas individuales](#10-partidas-individuales-apigames) | `/api/games`: crear, `current`, `next`, `answer`, `powerup`, `finish`, `abandon`, `last`, `records`, `overview` |
+| 10 | [Partidas individuales](#10-partidas-individuales-apigames) | `/api/games`: crear, `current`, `next`, `answer`, `powerup`, `no-sound`, `finish`, `abandon`, `last`, `records`, `overview` |
 | 11 | [Campaña (modo `adventure`)](#11-campaña-apiadventure) | `GET /api/adventure`, `GET /api/adventure/:packId` |
 | 12 | [Repaso, reto diario y estadísticas](#12-repaso-reto-diario-y-estadísticas-apireview-apidaily-challenge-apistats) | `GET /api/review`, `GET /api/daily-challenge`, `GET /api/stats` |
 | 13 | [Clasificaciones](#13-clasificaciones-apileaderboards) | `GET /api/leaderboards`, `GET /api/leaderboards/:type` |
 | 14 | [Amigos](#14-amigos-apifriends) | `/api/friends`: lista, `search`, `requests` (enviar, aceptar, rechazar, cancelar), eliminar, bloquear (`/:userId/block`, `blocked`); aviso WS `friends_update` |
 | 15 | [Perfil público](#15-perfil-público-apiprofileusername) | `GET /api/profile/:username` |
-| 16 | [Paquetes de profe](#16-paquetes-de-profe-apicustom-packs) | `/api/custom-packs`: CRUD, preguntas, importar, exportar, duplicar y ponerlos en la tienda; `/api/custom-images` y `/img/foto/<id>`: fotos |
+| 16 | [Paquetes de profe](#16-paquetes-de-profe-apicustom-packs) | `/api/custom-packs`: CRUD, preguntas, importar, exportar, duplicar y ponerlos en la tienda; `/api/custom-images` y `/img/foto/<id>`: fotos; `/api/custom-sounds` y `/snd/audio/<id>`: sonidos |
 | 17 | [Zona de adultos](#17-zona-de-adultos-apiadults) | `/api/adults`: `status`, `unlock`, `lock`, `overview`, `settings`, `teacher`, `adult-password`, `accounts`, `accounts/delete`, `learning`, `export`, `recovery-code`, `password`, `delete-account`, `backup` (retiradas: `gate`, `pin`…, 410) |
 | 18 | [Administración](#18-administración-apiadmin) | `GET /api/admin/stats` |
 | 19 | [Juego online por REST](#19-juego-online-por-rest-apionline-apiclass-reports) | `GET /api/online`, `rooms/:code`, `history`, `presence`; `/api/class-reports` |
@@ -37,7 +37,7 @@ en qué orden en cada pantalla. El resto del documento es la referencia de cada 
 | 20.1 | [Protocolo base](#201-protocolo-base) | conexión, `hello`, `ping`/`pong`, `error`, cierres |
 | 20.2 | [Juego online](#202-presencia-salas-emparejamiento-y-partida-online) | 20.2.1 ideas clave · 20.2.2 `session` · 20.2.3 instantánea `room` · 20.2.4 estados · 20.2.5 final de partida · 20.2.6 Batalla rápida · 20.2.7 sala privada · 20.2.8 modo clase · 20.2.9 contestar y emotes · 20.2.10 presencia · 20.2.11 salir y reconectar · 20.2.12 **referencia de todos los mensajes** · 20.2.13 errores · 20.2.14 REST `/api/online` · 20.2.15 REST `/api/class-reports` · 20.2.16 tiempos · 20.2.17 guía del cliente online |
 | 21 | [Mis clases](#21-mis-clases-apigroups) | `/api/groups`: clases del profe, código y alumnos, deberes (`homework`), seguimiento (`progress`), y `mine` / `join` del alumno; aviso WS `homework_new` |
-| 22 | [Panel del profe](#22-panel-del-profe-apiteacher) | `/api/teacher/control`: encender y apagar planetas, modos y dificultades en todo el juego; `store-packs` (paquetes en la tienda) y `gifts` (monedas de premio); `control` en `/api/me`; avisos WS `control_changed` y `gift_new` |
+| 22 | [Panel del profe](#22-panel-del-profe-apiteacher) | `/api/teacher/control`: encender y apagar planetas, modos, dificultades y preguntas con sonido en todo el juego; `store-packs` (paquetes en la tienda) y `gifts` (monedas de premio); `control` en `/api/me`; avisos WS `control_changed` y `gift_new` |
 
 Nombres que cambian entre la interfaz y la API: el modo de mapa se llama **«Campaña»** de cara al
 jugador y `adventure` en la API; la **«Partida rápida»** es el modo `classic`; la **«Batalla
@@ -265,7 +265,7 @@ sus WebSockets).
 | 404 | `not_found` | no existe (también rutas de `/api` desconocidas y rutas de archivos no permitidas, como `..` en `/shared`) |
 | 409 | `conflict` | choca con el estado actual (apodo ocupado, ya no se puede...) |
 | 409 | `already_owned` | ya lo tienes |
-| 409 | `client_outdated` | la pestaña es de una versión anterior y no sabe enseñar esas preguntas (`details.reason` igual): pedir que recargue (§0.5) |
+| 409 | `client_outdated` | la pestaña es de una versión anterior y no sabe enseñar esas preguntas (`details.reason` igual): pedir que recargue (§0.5 y §0.6) |
 | 410 | `gone` | ruta retirada (las del antiguo PIN de la zona de adultos, §17: `details.reason: "adult_pin_removed"`) |
 | 413 | `payload_too_large` | cuerpo mayor de 100 kB |
 | 429 | `rate_limited` | demasiadas peticiones; cabecera `Retry-After` (segundos) y `details.retryAfterSeconds` |
@@ -386,6 +386,36 @@ Ejemplos reales de una partida (`question` → cuerpo de `POST /api/games/curren
 - **Tiempo**: ×2 al unir y ordenar, ×1,5 al escribir; ya viene en `timeLimitMs`. En Contrarreloj no salen.
 - **Escudo**: el primer fallo llega con `retry: true`, `share: null` y `near: false`: no se dice qué estaba bien.
 - `lastQuestion` y `summary.answers` llevan los mismos campos, en el mismo orden en que se sirvieron: `answerText(respuesta, respuesta.answer)` da el texto.
+
+### 0.6 Preguntas con sonido
+
+Contrato: [`docs/SONIDO.md`](SONIDO.md); reglas y límites, en `/shared/sounds.js`. Cualquier pregunta, del tipo que sea, puede llevar un sonido.
+Donde va `image` (§0.4) va también **`sound`**, y qué se oye (**`say`**) llega solo cuando ya se ha corregido:
+
+```json
+"sound": {"src":"/snd/q/30fd204f64b836debd41.mp3","ms":4000}      // antes y después de contestar
+"say": "Una vaca que muge"                                         // solo ya corregida, y solo si lleva sonido
+```
+
+- `sound` es `null` si no lleva (lo guardado de antes, también). Si el sonido ya no existe, `{"src":null,"ms":0}`: se contesta igual.
+- `src` es un código: no dice qué suena. La referencia (`grabacion:vaca`) solo la recibe el profe en su editor (§16).
+- `ms` es lo que dura. El servidor espera `ms` + 1500 antes de poner en marcha el reloj: es **`leadMs`** (en solitario, §10.2; online, §20.2.3).
+  Contestar antes de que acabe vale: cuenta como la máxima rapidez (`ms: 0`).
+
+**Quién las recibe.** El cliente declara `sounds` en los mismos sitios que `formats`: `POST /api/games`, `GET /api/games/current?formats=1&sounds=1` y
+`/ws?formats=1&sounds=1`.
+
+| Valor | Qué dice | Qué pasa |
+|---|---|---|
+| `1` | sabe reproducirlas y el jugador las quiere | pueden salir |
+| `0` | sabe, pero no las quiere (`settings.questionSounds: false`) | no salen; en clase y en deberes, sí |
+| sin mandar | pestaña de una versión anterior | no salen; si la partida ya lleva alguna, `409 client_outdated` (§0.5) |
+
+El ajuste `questionSounds` (§3) lo mira también el servidor: con `false` no salen aunque llegue `sounds: 1`. Con el interruptor del profe apagado (§22)
+no salen para nadie. **Nunca** salen en Contrarreloj, Reto diario ni jefes de Campaña. Como mucho 2 de cada 10 (sin tope en los paquetes de profe).
+
+**Direcciones** (fuera de `/api`, sin sesión): `/snd/q/<código>.mp3`, sonidos del juego, con `Cache-Control: public, max-age=31536000, immutable`; y
+`/snd/audio/<id>`, sonidos de los profes (§16), WAV con `private, max-age=2592000, immutable`. Los dos admiten `Range`, que Safari exige.
 
 ---
 
@@ -592,7 +622,7 @@ Sin el parámetro (o con otro valor) todo sigue igual: `401 unauthorized`. Solo 
 ```json
 {"user":{"id":1,"username":"Luna_7","grade":3,"coins":150,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0,"bestTrophies":0,"league":"bronce","equipped":{"avatar":"michi","frame":"basico","theme":"galaxia","title":"novato"},"streak":{"current":1,"best":1,"lastDay":"2026-12-20","shieldAvailable":true},"stars":0,"ownedPacks":["mates","lengua","naturaleza","cultura"],"powerups":{"fifty":2,"freeze":2,"double":0,"shield":1,"skip":0},"settings":{"sound":true,"music":true,"sfxVolume":80,"musicVolume":50,"voice":false,"reduceMotion":false,"dyslexiaFont":false,"highContrast":false,"largeText":false,"difficulty":"auto","lastMode":null,"lastPacks":[]},"flags":{},"permissions":{"online":"all","breakMinutes":45},"isAdmin":false,"isTeacher":false,"createdAt":"2026-12-20T17:27:34.245Z"},
  "notices":{"achievements":0,"dailyReward":true,"wheel":true,"friendRequests":0,"missions":0,"soloGame":null,"dailyChallenge":true,"review":0,"chests":0,"homeworkPending":0,"gifts":[]},
- "control":{"packsOff":[],"modesOff":[],"difficultiesOff":[]},
+ "control":{"packsOff":[],"modesOff":[],"difficultiesOff":[],"soundsOff":false},
  "newDay":null,
  "day":"2026-12-20","week":"2026-W51","nextDayInMs":19945722,"serverTime":"2026-12-20T17:27:34.278Z"}
 ```
@@ -668,6 +698,7 @@ Cuerpo (todas las claves opcionales):
 | `music` | booleano | `true` |
 | `sfxVolume`, `musicVolume` | entero 0–100 | `80`, `50` |
 | `voice` | booleano | `false` (leer preguntas en voz alta) |
+| `questionSounds` | booleano | `true` (que le salgan preguntas con sonido, §0.6) |
 | `reduceMotion` | booleano | `false` |
 | `dyslexiaFont` | booleano | `false` |
 | `highContrast` | booleano | `false` |
@@ -767,7 +798,7 @@ Cada planeta (ejemplos reales de varios tipos de desbloqueo):
 |---|---|
 | `id`, `order`, `name`, `subject`, `description`, `emoji`, `colors` (3), `style` | metadatos del manifiesto |
 | `unlock` | cómo se consigue: `{type:"free"}`, `{type:"coins",price}`, `{type:"gems",price}`, `{type:"level",value}`, `{type:"stars",value}`, `{type:"streak",value}`, `{type:"achievement",value:"<id de logro>"}` |
-| `questionCounts` | nº de preguntas por dificultad `{"1":n,"2":n,"3":n,"4":n}` (planetas oficiales: entre 120 y 160 de cada una con las de imagen y las de unir, ordenar y escribir; 4 = Experto) |
+| `questionCounts` | nº de preguntas por dificultad `{"1":n,"2":n,"3":n,"4":n}` (planetas oficiales: entre 130 y 200 de cada una con las de imagen, las de sonido y las de unir, ordenar y escribir; 4 = Experto) |
 | `owned` | el jugador lo tiene (los gratuitos, siempre) |
 | `off` | el profe lo ha apagado (§22): enséñalo en gris; no se puede jugar ni comprar |
 | `unlockProgress` | progreso hacia el desbloqueo, con la misma forma para todos los tipos: `current` / `target` (en level/stars/streak `current` nunca pasa de `target`), `done` (cumple el requisito), y `price` o `value` copiados de `unlock`. En `coins`/`gems`, `current` es el saldo del jugador y `done` significa «le llega para comprarlo» (la compra es en la tienda, §5). En `streak`, `current` es la **mejor** racha. Los de tipo level/stars/streak/achievement se conceden solos al cumplirse |
@@ -781,7 +812,8 @@ apagados). `trial`: «prueba del día»
 `usedPackId` con el planeta probado.
 
 `teacherPacks`: paquetes de profe (§16). No son planetas: no cuentan en `totals` ni tienen Campaña. A un alumno le salen los encendidos y
-los que ya compró; `owned` = lo puede usar sin comprarlo, `off` = lo tiene pero está apagado (enséñalo en gris). A un profe le salen los suyos
+los que ya compró; `owned` = lo puede usar sin comprarlo, `off` = lo tiene pero está apagado (enséñalo en gris). Con las preguntas con sonido apagadas (§22), el que sin ellas no llega a 5
+preguntas se trata igual: `off` para quien lo tiene y fuera de la lista y de la tienda para los demás (comprarlo da `403 locked`, `sounds_off`). A un profe le salen los suyos
 que ya se pueden jugar y los de todos los profes que están o han estado en la tienda, siempre con `owned: true`. `mine` = lo ha hecho él.
 
 **Sin sesión** devuelve solo metadatos: en cada planeta `owned: false`, `unlockProgress: null`,
@@ -1351,12 +1383,24 @@ cada una (`result`, `summary`, `rewards`, `wallet`, `powerup`, `effect`, `abando
 | `q` | enunciado |
 | `options` | 4 textos ya barajados; `null` en los demás tipos |
 | `image`, `optionImages` | imágenes de la pregunta y de las opciones, o `null` (§0.4) |
-| `timeLimitMs`, `remainingMs` | tiempo total y restante; ambos `null` en contrarreloj (solo cuenta `game.clock`) y en los deberes (sin prisas) |
+| `sound` | sonido de la pregunta, o `null` (§0.6) |
+| `leadMs` | lo que falta para que el reloj empiece a correr (el sonido que queda por oír y 1,5 s); `0` sin sonido o si ya corre |
+| `canSkipSound` | se puede usar «Ahora no puedo oír» en esta pregunta (`no-sound`, más abajo): lleva sonido, no se ha usado en esta partida y el escudo no se ha gastado ya en ella. En los deberes, solo si el sonido ya no existe (`sound.src` es `null`) |
+| `timeLimitMs`, `remainingMs` | tiempo total y restante, sin contar `leadMs`: mientras `leadMs` no llega a 0, `remainingMs` no baja; ambos `null` en contrarreloj (solo cuenta `game.clock`) y en los deberes (sin prisas) |
 | `eliminated` | índices de `options` quitados por el 50/50 o por un fallo con escudo |
 | `powerup` | comodín usado en esta pregunta, o `null` |
 | `double` | esta pregunta vale el doble |
 | `shield` | escudo puesto y sin gastar |
 | `secondChance` | es el segundo intento tras fallar con escudo |
+
+Con sonido (ejemplo real; las que no llevan traen `"sound":null,"leadMs":0,"canSkipSound":false`, que los demás ejemplos no repiten):
+
+```json
+{"seq":3,"number":3,"id":"ingles-1-302","packId":"ingles","d":1,"t":"multiple","q":"Escucha al animal. ¿Cómo se llama en inglés?","options":["Sheep","Pig","Cow","Horse"],"image":null,"optionImages":null,"sound":{"src":"/snd/q/30fd204f64b836debd41.mp3","ms":4000},"leadMs":5499,"timeLimitMs":25000,"remainingMs":25000,"eliminated":[],"powerup":null,"double":false,"shield":false,"secondChance":false,"canSkipSound":true}
+```
+
+El reloj se agota `leadMs + remainingMs` después de recibirla. «Congelar» suma sus 10 s a `remainingMs`, también mientras suena. El segundo intento
+del escudo no trae margen nuevo (`leadMs` es lo que quedara).
 
 **Cómo se responde**: `multiple` → índice 0–3 de `options`; `truefalse` → `true` o `false`;
 `match`, `order` y `write` → §0.5; tiempo agotado → `null`.
@@ -1375,9 +1419,10 @@ cada una (`result`, `summary`, `rewards`, `wallet`, `powerup`, `effect`, `abando
 | `share`, `near` | parte acertada (0 a 1; en los tipos de siempre, 0 o 1; `null` si `retry`) y «¡Casi!» al escribir. Los ejemplos de esta sección no los repiten |
 | `correctAnswer` | índice correcto en `options`, booleano en `truefalse`, o lo que dice §0.5 |
 | `explanation` | explicación para enseñar |
+| `say` | qué se oía. Solo si la pregunta lleva sonido, y no con `retry` (§0.6) |
 | `texts` | solo si la pregunta llevaba dibujos sin nombre («Dibujo 1»…) porque el nombre daba la respuesta: los de verdad, en el orden servido. Array, o `{ left, right }` en `match` |
 | `points` | puntos ganados con esta respuesta |
-| `ms` | tiempo que tardó, medido por el servidor |
+| `ms` | tiempo que tardó, medido por el servidor. Con sonido, desde que acaba el margen `leadMs` (`0` si contestó antes) |
 | `streak` | racha tras esta respuesta |
 | `lifeLost` | se ha perdido una vida |
 | `clockDeltaMs` | contrarreloj: `2000` por acierto (menos si ya no cabe entero en el tope de la partida; `0` si no cabe nada), `-3000` por fallo; `null` en el resto |
@@ -1404,6 +1449,7 @@ Crea la partida y sirve la primera pregunta.
 | `homeworkId` | entero | solo `homework` (obligatorio): qué deberes (§21.3). `packIds` y `difficulty` se ignoran |
 | `hold` | booleano | `true` = crear sin servir la primera pregunta (fase `ready`); el reloj arranca con `next` |
 | `formats` | `1` | el cliente sabe enseñar unir, ordenar y escribir (§0.5). Mándalo siempre |
+| `sounds` | `1` o `0` | el cliente sabe reproducir sonidos; `0` = el jugador no las quiere (§0.6). Mándalo siempre |
 
 Al crear se guardan en `settings` el modo (`lastMode`), la dificultad (si se envió) y los planetas
 (`lastPacks`, salvo en la prueba del día). Los deberes no cambian ninguno.
@@ -1438,6 +1484,8 @@ Errores (reales):
 {"error":{"code":"already_owned","message":"¡Ese planeta ya es tuyo! No necesitas la prueba.","details":{"packId":"mates"}}}
 {"error":{"code":"validation","message":"La prueba del día solo vale para una partida rápida.","details":{"field":"trial"}}}
 {"error":{"code":"conflict","message":"Ya has usado la prueba de hoy. ¡Mañana podrás probar otro planeta!","details":{"reason":"trial_used"}}}
+{"error":{"code":"conflict","message":"Aquí solo hay preguntas con sonido, y las tienes apagadas. Enciéndelas en Ajustes › «Preguntas con sonido».","details":{"reason":"sounds_muted"}}}
+{"error":{"code":"locked","message":"Aquí solo hay preguntas con sonido, y tu profe las ha apagado por ahora.","details":{"reason":"sounds_off"}}}
 ```
 
 | HTTP | `code` | `details` | Cuándo |
@@ -1452,9 +1500,14 @@ Errores (reales):
 | 409 | `conflict` | `reason: "daily_played"` | ya jugó (o empezó) el reto de hoy |
 | 409 | `conflict` | `reason: "daily_unavailable"` | hoy no hay reto (no hay preguntas suficientes) |
 | 409 | `conflict` | `reason: "nothing_to_review"` | no tiene fallos pendientes |
-| 409 | `conflict` | `reason: "no_questions"` | no hay preguntas para esa partida (también Contrarreloj con un paquete que solo tenga de unir, ordenar o escribir) |
-| 409 | `client_outdated` | `reason` (igual) | falta `formats: 1` y las preguntas de esa partida lo necesitan (§0.5). No se gasta ni el reto ni el intento |
-| 409 | `homework_closed` · `homework_done` | `reason` (igual) | deberes cerrados, o hechos y sin permiso para repetir (§21.3) |
+| 409 | `conflict` | `reason: "no_questions"` | no hay preguntas para esa partida (también Contrarreloj con un paquete que solo tenga de unir, ordenar, escribir o con sonido) |
+| 409 | `conflict` | `reason: "sounds_muted"` | solo hay preguntas con sonido y el jugador las tiene apagadas (`sounds: 0` o el ajuste) |
+| 403 | `locked` | `reason: "sounds_off"` | solo hay preguntas con sonido y el profe las ha apagado (§22) |
+| 409 | `client_outdated` | `reason` (igual) | falta `formats: 1` o `sounds` y las preguntas de esa partida lo necesitan (§0.5 y §0.6). No se gasta ni el reto ni el intento |
+| 409 | `homework_closed` · `homework_done` · `homework_gone` | `reason` (igual) | deberes cerrados, hechos y sin permiso para repetir, o en los que solo quedan preguntas cuyo sonido ya no existe (§21.3) |
+
+Si con paquetes de profe la partida sale más corta porque las demás preguntas llevan sonido y no pueden salir, la respuesta trae además
+`"notice": {"code":"sounds_left_out","message":"Esta vez solo hay 6 preguntas. Las demás llevan sonido, y tu profe las ha apagado."}` (o «y las tienes apagadas en Ajustes»): enséñalo.
 
 Con **paquetes de profe** (§16): si no hay bastantes preguntas de la dificultad pedida se completa con las otras del paquete. Cuando la partida es
 solo de paquetes, cada pregunta sale una vez: si no llegan, `game.total` es menor, y Contrarreloj y Supervivencia terminan al acabarse. Los
@@ -1467,10 +1520,10 @@ abandona, no se puede repetir ese día.
 
 ### `GET /api/games/current`
 
-Partida en curso, con el mismo formato que al crear, para reanudar tras recargar la página. Llámala con `?formats=1`
-(sin eso, `409 client_outdated` si la partida puede llevar preguntas de unir, ordenar o escribir, §0.5). En
+Partida en curso, con el mismo formato que al crear, para reanudar tras recargar la página. Llámala con `?formats=1&sounds=1`
+(o `sounds=0`; sin eso, `409 client_outdated` si la partida puede llevar preguntas de unir, ordenar o escribir, o con sonido, §0.5 y §0.6). En
 fase `feedback` trae además el último `result` y `lastQuestion`, la pregunta ya corregida tal como
-se mostró (`number`, `id`, `packId`, `d`, `t`, `q`, `options`, `image` y `optionImages` en el mismo orden), para repintar la
+se mostró (`number`, `id`, `packId`, `d`, `t`, `q`, `options`, `image`, `optionImages` y `sound` en el mismo orden), para repintar la
 corrección entera aunque se reanude desde otro dispositivo; en las demás fases los dos son `null`.
 Consultarla no reinicia ningún reloj (`remainingMs` sigue bajando).
 
@@ -1488,7 +1541,8 @@ Sin partida (no es un error):
 {"game":null,"question":null,"finished":false,"result":null,"lastQuestion":null,"serverTime":"2026-12-20T16:09:11.175Z"}
 ```
 
-Si al reanudar `question.remainingMs` es `0`, el tiempo ya se agotó: envía `answer: null`.
+Si al reanudar `question.remainingMs` es `0`, el tiempo ya se agotó: envía `answer: null`. Con sonido, `leadMs` trae lo que quede del margen (`0` si ya
+pasó): recargar no da más tiempo, pero el sonido se puede volver a oír.
 
 ### `POST /api/games/current/next`
 
@@ -1699,7 +1753,7 @@ recortado a 2 de 10 para que quepa):
 | `finishedAt` | fecha de fin |
 
 Cada entrada de **`answers`**: `number`, `id`, `packId`, `d`, `t`, `q`, `options` (en el mismo
-orden en que se le enseñaron), `image`, `optionImages` (§0.4), `answer` (lo que respondió; `null` = tiempo agotado), `correct`,
+orden en que se le enseñaron), `image`, `optionImages` (§0.4), `sound` y, si lleva, `say` (§0.6), `answer` (lo que respondió; `null` = tiempo agotado), `correct`,
 `timedOut`, `correctAnswer`, `explanation`, `ms`, `points`, `powerup` (comodín usado o `null`) y
 `secondChance`.
 
@@ -1825,6 +1879,39 @@ Errores (reales):
 | 409 | `conflict` | `reason: "not_current"`, `seq` | el `seq` enviado no es el actual |
 | 409 | `conflict` | `reason: "not_current"`, `gameId`, `seq` | el `gameId` enviado no es el de la partida en curso |
 | 409 | `conflict` | `reason: "no_replacement"` | `skip` sin más preguntas disponibles (el comodín no se gasta) |
+
+### «Ahora no puedo oír»: `POST /api/games/current/no-sound`
+
+Cambia la pregunta con sonido que está en juego por otra sin sonido, gratis, y en esa partida ya no salen más. **Una vez por partida** (ofrécelo solo
+con `question.canSkipSound`). No cuenta como fallo, no gasta comodín y no toca racha ni vidas; si la pregunta llevaba «Doble» o el escudo puesto, pasan a la nueva. El 50/50 y
+«Congelar» solo valían para la que se va: vuelven al jugador y en la nueva se puede usar otro. Con el escudo ya gastado en esa pregunta no se puede cambiar
+(`409 conflict`, `reason: "not_allowed"`).
+
+En los deberes da `not_allowed`, salvo que el sonido ya no exista (se borró la cuenta de quien lo grabó): entonces la pregunta se quita y no cuenta, y no cambia nada más.
+
+```json
+{"seq":3}
+```
+
+`seq` es obligatorio y `gameId`, opcional (§10.1). Responde como `next`, con la pregunta nueva (mismo `number`, `seq` nuevo y el tiempo entero) y `soundSkipped: true`:
+
+```json
+{"game":{"id":"g_…","mode":"classic","phase":"question","…":"igual que en §10.2"},"question":{"seq":4,"number":3,"sound":null,"leadMs":0,"canSkipSound":false,"…":"igual que en §10.2"},"finished":false,"soundSkipped":true,"serverTime":"2026-12-23T13:34:04.900Z"}
+```
+
+En el Repaso se cambian también las que quedaran con sonido por otros fallos suyos y, si no hay bastantes, la partida se acorta (`game.total` baja). Si no
+queda ninguna pregunta que poner, la partida termina con lo hecho: `finished: true`, con `summary`, `rewards` y `wallet` (§10.5).
+
+| HTTP | `code` | `details` | Cuándo |
+|---|---|---|---|
+| 404 | `not_found` | `reason: "no_game"` | no hay partida |
+| 400 | `validation` | `field: "seq"` o `"gameId"` | falta `seq` o no vale |
+| 409 | `conflict` | `reason: "no_question"` | no hay pregunta en juego |
+| 409 | `conflict` | `reason: "not_current"`, `seq` o `gameId` | no es la pregunta o la partida en juego |
+| 409 | `conflict` | `reason: "not_allowed"` | en los deberes no se cambian preguntas («…Puedes salir y seguir luego, cuando puedas oír.») |
+| 409 | `conflict` | `reason: "no_sound"` | la pregunta no lleva sonido |
+| 409 | `conflict` | `reason: "already_used"` | ya lo ha usado en esta partida |
+| 409 | `conflict` | `reason: "time_over"` | se acabó el tiempo |
 
 ### `GET /api/games/last`
 
@@ -2535,6 +2622,9 @@ paquete de otra persona responde siempre `404 not_found`, igual que si no existi
 | `alt` | qué se ve, 0–120 caracteres. Vacío: los jugadores reciben «Imagen de la pregunta» |
 | `oi` | solo en `multiple`: 4 referencias distintas, en el orden de `o`; `null` = respuestas de texto. Con `oi`, los textos de `o` que falten se rellenan con el nombre del dibujo o «Foto 1»… |
 | `image`, `optionImages` | **solo en las respuestas**: esas imágenes para enseñarlas (§0.4), en el orden de `o` |
+| `snd` | sonido de la pregunta, en cualquier tipo: referencia de la biblioteca (`GET /api/custom-sounds/library`) o de un sonido suyo (`"audio:<id>"`); `null` o vacío = sin sonido |
+| `say` | qué se oye, 2–160 caracteres. **Obligatorio** con `snd`, salvo si es de la biblioteca (vacío = su nombre). Sin `snd` se ignora. Los alumnos lo ven al corregir |
+| `sound` | **solo en las respuestas**: `{ src, ms }` para oírlo (§0.6), o `null` |
 
 **Unir, ordenar y escribir** (`docs/FORMATOS.md`; las reglas son `formatErrors` de `/shared/formats.js`, la misma función que puede usar el editor):
 
@@ -2554,6 +2644,19 @@ paquete de otra persona responde siempre `404 not_found`, igual que si no existi
 {"d":1,"t":"order","q":"Ordena de menor a mayor","o":["12","21","35"],"ends":["Menor","Mayor"],"x":""}
 {"d":2,"t":"write","q":"¿Cuánto es 7 × 8?","kind":"number","a":"56","unit":"cm","x":""}
 {"d":2,"t":"write","q":"Escribe en inglés «perro»","kind":"text","a":"dog","ok":["a dog"],"x":""}
+```
+
+Una pregunta con sonido grabado, tal como la devuelve el servidor al crearla o editarla:
+
+```json
+{"id":13,"position":13,"d":1,"t":"multiple","q":"¿Qué animal es?","o":["Gallo","Gato","Perro","Vaca"],"a":0,"x":"","img":null,"alt":"","oi":null,"snd":"audio:67ee4e682fa398acad67dfa7027301d1","say":"Canta un gallo","image":null,"optionImages":null,"sound":{"src":"/snd/audio/67ee4e682fa398acad67dfa7027301d1","ms":1840}}
+```
+
+Los resúmenes de paquete llevan **`soundCount`** (cuántas llevan sonido). Con el interruptor del profe apagado (§22) esas no cuentan para `playable`, y
+elegir un paquete que sin ellas no llega a 5 da `403 locked` con `reason: "sounds_off"`:
+
+```json
+{"error":{"code":"locked","message":"Casi todas las preguntas de «Sonidos de la granja» llevan sonido, y están apagadas. Enciéndelas en el Panel del profe.","details":{"reason":"sounds_off","packId":"custom:1"}}}
 ```
 
 Como el autor es quien escribe las preguntas, el editor **sí** recibe la respuesta correcta (`a`).
@@ -2783,8 +2886,8 @@ Ejemplo real: CSV de 4 filas con 2 errores, sin `onlyValid` → **no se importa 
 El mismo archivo con `"dryRun": true` (informe sin guardar) y con `"onlyValid": true` (importa las 2 válidas):
 
 ```json
-{"imported":0,"total":4,"valid":2,"invalid":2,"errors":[{"row":3,"field":"d","message":"La dificultad debe ser 1 (fácil), 2 (media) o 3 (difícil)."},{"row":5,"field":"q","message":"«pregunta» tiene alguna palabra que no vale aquí. ¡Cámbiala por otra!"}],"dryRun":true,"pack":{"id":1,"packId":"custom:1","name":"Los ríos de mi pueblo","description":"Repaso de los ríos de España.","emoji":"🌊","colors":["#2E86DE","#0B3D91","#F9CA24"],"style":"continents","questionCount":1,"questionCounts":{"1":1,"2":0,"3":0},"playable":false,"store":{"on":false,"price":500,"owners":0,"since":null,"canPublish":false,"missing":9},"createdAt":"2026-12-20T16:51:29.816Z","updatedAt":"2026-12-20T16:51:29.844Z"}}
-{"imported":2,"total":4,"valid":2,"invalid":2,"errors":[{"row":3,"field":"d","message":"La dificultad debe ser 1 (fácil), 2 (media) o 3 (difícil)."},{"row":5,"field":"q","message":"«pregunta» tiene alguna palabra que no vale aquí. ¡Cámbiala por otra!"}],"dryRun":false,"pack":{"id":1,"packId":"custom:1","name":"Los ríos de mi pueblo","description":"Repaso de los ríos de España.","emoji":"🌊","colors":["#2E86DE","#0B3D91","#F9CA24"],"style":"continents","questionCount":3,"questionCounts":{"1":2,"2":1,"3":0},"playable":false,"store":{"on":false,"price":500,"owners":0,"since":null,"canPublish":false,"missing":7},"createdAt":"2026-12-20T16:51:29.816Z","updatedAt":"2026-12-20T16:51:29.853Z"}}
+{"imported":0,"total":4,"valid":2,"invalid":2,"errors":[{"row":3,"field":"d","message":"La dificultad debe ser 1 (fácil), 2 (media) o 3 (difícil)."},{"row":5,"field":"q","message":"«pregunta» tiene alguna palabra que no vale aquí. ¡Cámbiala por otra!"}],"soundsLost":[],"dryRun":true,"pack":{"id":1,"packId":"custom:1","name":"Los ríos de mi pueblo","description":"Repaso de los ríos de España.","emoji":"🌊","colors":["#2E86DE","#0B3D91","#F9CA24"],"style":"continents","questionCount":1,"questionCounts":{"1":1,"2":0,"3":0},"playable":false,"store":{"on":false,"price":500,"owners":0,"since":null,"canPublish":false,"missing":9},"createdAt":"2026-12-20T16:51:29.816Z","updatedAt":"2026-12-20T16:51:29.844Z"}}
+{"imported":2,"total":4,"valid":2,"invalid":2,"errors":[{"row":3,"field":"d","message":"La dificultad debe ser 1 (fácil), 2 (media) o 3 (difícil)."},{"row":5,"field":"q","message":"«pregunta» tiene alguna palabra que no vale aquí. ¡Cámbiala por otra!"}],"soundsLost":[],"dryRun":false,"pack":{"id":1,"packId":"custom:1","name":"Los ríos de mi pueblo","description":"Repaso de los ríos de España.","emoji":"🌊","colors":["#2E86DE","#0B3D91","#F9CA24"],"style":"continents","questionCount":3,"questionCounts":{"1":2,"2":1,"3":0},"playable":false,"store":{"on":false,"price":500,"owners":0,"since":null,"canPublish":false,"missing":7},"createdAt":"2026-12-20T16:51:29.816Z","updatedAt":"2026-12-20T16:51:29.853Z"}}
 ```
 
 Archivo enviado tal cual (`Content-Type: text/csv`, separador coma, comillas, respuesta por letra y por texto):
@@ -2797,7 +2900,7 @@ dificultad,tipo,pregunta,opcion1,opcion2,opcion3,opcion4,correcta,explicacion
 ```
 
 ```json
-{"imported":2,"total":2,"valid":2,"invalid":0,"errors":[],"dryRun":false,"pack":{"id":1,"packId":"custom:1","name":"Los ríos de mi pueblo","description":"Repaso de los ríos de España.","emoji":"🌊","colors":["#2E86DE","#0B3D91","#F9CA24"],"style":"continents","questionCount":5,"questionCounts":{"1":2,"2":2,"3":1},"playable":true,"store":{"on":false,"price":500,"owners":0,"since":null,"canPublish":false,"missing":5},"createdAt":"2026-12-20T16:51:29.816Z","updatedAt":"2026-12-20T16:51:29.857Z"}}
+{"imported":2,"total":2,"valid":2,"invalid":0,"errors":[],"soundsLost":[],"dryRun":false,"pack":{"id":1,"packId":"custom:1","name":"Los ríos de mi pueblo","description":"Repaso de los ríos de España.","emoji":"🌊","colors":["#2E86DE","#0B3D91","#F9CA24"],"style":"continents","questionCount":5,"questionCounts":{"1":2,"2":2,"3":1},"playable":true,"store":{"on":false,"price":500,"owners":0,"since":null,"canPublish":false,"missing":5},"createdAt":"2026-12-20T16:51:29.816Z","updatedAt":"2026-12-20T16:51:29.857Z"}}
 ```
 
 Respuesta: `{ imported, total, valid, invalid, errors, dryRun, pack }` (`pack` = resumen actualizado).
@@ -2813,14 +2916,16 @@ Errores:
 
 | HTTP | `code` | Cuándo |
 |---|---|---|
-| 400 | `validation` | `details.reason: "import_errors"` (hay filas con errores y no se pidió `onlyValid`; trae `total`, `valid`, `invalid`, `errors[]`) · `"unreadable_file"` (no es un CSV/JSON legible, falta la cabecera, comillas sin cerrar, más de 1000 filas, archivo vacío) · `details.field: "format"`/`"mode"` |
+| 400 | `validation` | `details.reason: "import_errors"` (hay filas con errores y no se pidió `onlyValid`; trae `total`, `valid`, `invalid`, `errors[]`, `soundsLost[]`) · `"unreadable_file"` (no es un CSV/JSON legible, falta la cabecera, comillas sin cerrar, más de 1000 filas, archivo vacío) · `details.field: "format"`/`"mode"` |
 | 413 | `payload_too_large` | cuerpo JSON de más de 100 kB o archivo de más de 512 kB |
 
 ### `GET /api/custom-packs/:id/export?format=json|csv`
 
 Descarga el paquete (`Content-Disposition: attachment`). `format` por defecto `json`. **Las fotos no viajan**: en el JSON la pregunta sale sin su
 `img`, o sin sus `oi` (o `li`, o `ri`) si alguna es una foto (los dibujos de la biblioteca sí van); el CSV solo lleva texto. La cabecera **`X-Images-Lost`** dice cuántas
-preguntas han perdido alguna imagen en el archivo (`0` = ninguna), para avisar al profe.
+preguntas han perdido alguna imagen en el archivo (`0` = ninguna), para avisar al profe. Con los sonidos pasa lo mismo: en el JSON van los de la
+biblioteca (`snd` y `say`), no los grabados o subidos, y en el CSV, ninguno; la cabecera **`X-Sounds-Lost`** dice cuántas preguntas lo han perdido.
+En el JSON, esas llevan `"soundLost": true`: al importar no se dan por repetidas solo por tener el mismo enunciado, y `soundsLost` dice en qué filas están.
 
 - JSON (`Content-Type: application/json`, archivo `los-rios-de-mi-pueblo.json`):
 
@@ -2869,13 +2974,13 @@ p. ej. para importarlo con otro nombre); un CSV no lo guarda, así que va en el 
 del aspecto es opcional. Un JSON exportado puede no tener preguntas (se crea el paquete vacío); un CSV no.
 
 ```json
-{"imported":7,"total":7,"valid":7,"invalid":0,"errors":[],"dryRun":false,"pack":{"id":2,"packId":"custom:2","name":"Los ríos de mi pueblo","description":"Repaso de los ríos de España.","emoji":"🌊","colors":["#2E86DE","#0B3D91","#F9CA24"],"style":"continents","questionCount":7,"questionCounts":{"1":3,"2":3,"3":1},"playable":true,"store":{"on":false,"price":500,"owners":0,"since":null,"canPublish":false,"missing":3},"createdAt":"2026-12-20T16:51:29.868Z","updatedAt":"2026-12-20T16:51:29.869Z"}}
+{"imported":7,"total":7,"valid":7,"invalid":0,"errors":[],"soundsLost":[],"dryRun":false,"pack":{"id":2,"packId":"custom:2","name":"Los ríos de mi pueblo","description":"Repaso de los ríos de España.","emoji":"🌊","colors":["#2E86DE","#0B3D91","#F9CA24"],"style":"continents","questionCount":7,"questionCounts":{"1":3,"2":3,"3":1},"playable":true,"store":{"on":false,"price":500,"owners":0,"since":null,"canPublish":false,"missing":3},"createdAt":"2026-12-20T16:51:29.868Z","updatedAt":"2026-12-20T16:51:29.869Z"}}
 ```
 
 Con `"dryRun": true` (mismo informe, nada guardado):
 
 ```json
-{"imported":0,"total":2,"valid":1,"invalid":1,"errors":[{"row":2,"field":"q","message":"«pregunta» tiene alguna palabra que no vale aquí. ¡Cámbiala por otra!"}],"dryRun":true,"pack":null}
+{"imported":0,"total":2,"valid":1,"invalid":1,"errors":[{"row":2,"field":"q","message":"«pregunta» tiene alguna palabra que no vale aquí. ¡Cámbiala por otra!"}],"soundsLost":[],"dryRun":true,"pack":null}
 ```
 
 Errores: los de crear un paquete (incluido `409 conflict` `max_packs`, también en el simulacro) y los de
@@ -2916,6 +3021,42 @@ EXIF (con la ubicación **y el giro**: hay que mandarla ya derecha, como la deja
 **`GET /img/foto/<id>`** (fuera de `/api`): la foto. La ve quien tenga el enlace, sin sesión (la necesitan los invitados de una clase); el id son 128 bits
 al azar. Una foto se borra sola cuando lleva más de un día subida y ya no la usa ninguna pregunta, deber, informe ni partida en marcha, y al borrar la
 cuenta del profe (entonces da `404` y las preguntas que la usaban, `src: null`).
+
+### `GET /api/custom-sounds/library`
+
+Los sonidos del juego que un profe puede poner en sus preguntas. **Solo cuentas de profe**: `name` es lo que se oye y lo que se propone como `say`. Primero
+van los de `content/biblioteca-sonidos.json`, con su categoría (`cat`) y palabras para buscarlos (`tags`); detrás, los de las preguntas oficiales, con el planeta
+como `cat` y sin `tags`.
+
+```json
+{"library":[{"ref":"grabacion:gallo","src":"/snd/q/7a74efc18a3bd0fff91d.mp3","ms":2170,"name":"El gallo","tags":["animal","ave","granja","cantar","quiquiriquí"],"cat":"Animales"},{"ref":"voz-en:umbrella","src":"/snd/q/fe908397a5cec5da5b30.mp3","ms":2000,"name":"Umbrella. It's an umbrella.","cat":"Planet English"}]}
+```
+
+Lleva `ETag` y `Cache-Control: private, no-cache`, como la de dibujos. Errores: `401 unauthorized` y `403 teacher_required`.
+
+### `POST /api/custom-sounds`
+
+Sube un sonido para usarlo en sus paquetes (solo cuentas de profe). El cuerpo es el archivo tal cual, con `Content-Type: audio/wav` (valen `audio/x-wav` y
+`audio/wave`): **WAV PCM mono, 16 kHz, 16 bits, de 0,2 a 12 s** (`sounds` en `GET /api/custom-packs`: `{"maxBytes":388140,"minMs":200,"maxMs":12000,"sampleRate":16000}`).
+El navegador convierte antes lo que se grabe o se elija.
+
+```json
+{"sound":{"ref":"audio:67ee4e682fa398acad67dfa7027301d1","src":"/snd/audio/67ee4e682fa398acad67dfa7027301d1","ms":1840}}
+```
+
+`ref` es lo que se guarda en `snd`. El servidor mira los bytes, no el tipo declarado, y vuelve a montar el archivo solo con las muestras: fuera título,
+autor, programa y lo que vaya pegado detrás.
+
+| HTTP | `code` | Cuándo |
+|---|---|---|
+| 400 | `validation` | `details.field: "sound"` y `details.reason`: `sound_format` (no es un WAV como el de arriba) · `sound_broken` (dañado o cortado) · `sound_length` (menos de 0,2 s o más de 12 s) · `sound_silent` (no se oye nada). Sin `field`: `upload_timeout` (más de 60 s en llegar) |
+| 403 | `teacher_required` | no es cuenta de profe |
+| 409 | `conflict` | `details.reason`: `sound_quota` (sus sonidos ya ocupan 40 MB) · `sound_quota_total` (250 MB entre todos) |
+| 413 | `payload_too_large` | ocupa más de `maxBytes` |
+| 429 | `rate_limited` | más de 120 sonidos en 10 minutos |
+
+**`GET /snd/audio/<id>`** (fuera de `/api`): el sonido, para quien tenga el enlace, sin sesión. El id son 128 bits al azar. Se borra solo en los mismos casos
+que las fotos (entonces, `404` y `"sound":{"src":null,"ms":0}`).
 
 ## 17. Zona de adultos (`/api/adults`)
 
@@ -3327,7 +3468,7 @@ Ejemplo real recortado a una fila por tabla:
 - **Nunca** incluye contraseñas, códigos ni identificadores de sesión (ni siquiera cifrados).
 - «Mis clases» (§21): el alumno recibe sus clases (`class_group_members`, con el «nombre en clase» que le puso el profe) y sus intentos
   (`homework_attempts`); el profe, sus clases (`class_groups`) y deberes (`homework`). Ni uno ni otro reciben datos de otros alumnos.
-- `custom_images` trae los datos de cada foto subida y su dirección (`url`), no la foto.
+- `custom_images` y `custom_sounds` traen los datos de cada foto y de cada sonido subidos y su dirección (`url`), no el archivo.
 - `friend_blocks` trae solo a quién ha rechazado o bloqueado el jugador, nunca quién le ha rechazado o bloqueado a él.
 
 #### `POST /api/adults/delete-account`
@@ -3471,6 +3612,8 @@ con ejemplos, está junto al protocolo:
   invitado aunque el navegador tenga sesión.
 - **`formats=1`** (`/ws?formats=1`, `/ws?guest=<token>&formats=1`): este cliente sabe enseñar unir, ordenar y escribir (§0.5).
   Mándalo siempre, también como invitado, en la pizarra del profe y al reconectar. Qué pasa sin él: §20.2.9.
+- **`sounds=1`** o **`sounds=0`** (`/ws?formats=1&sounds=1`): sabe reproducir sonidos, y si el jugador los quiere (§0.6). También siempre, y al
+  cambiar el ajuste hay que volver a conectar para que cuente. Para apagarlos basta con guardar `questionSounds: false`: el servidor lo mira al empezar.
 - Sin sesión y sin `guest` el servidor rechaza la conexión (HTTP 401 en el *handshake*; desde otro
   origen, 403). El navegador solo ve un `close`/`error` sin abrir.
 
@@ -3690,6 +3833,7 @@ Ejemplo completo: sala privada recién creada (lo que recibe quien la crea).
 | `phaseStartedAt`, `phaseEndsAt`, `phaseDurationMs` | ms | cuándo empezó la fase y cuándo acaba. `phaseEndsAt`/`phaseDurationMs` son `null` si la fase no acaba sola (`lobby`, `finished`, y `reveal`/`scoreboard` con ritmo manual) |
 | `round` | objeto \| null | pregunta en curso (fases `question`, `reveal`, `scoreboard`) |
 | `preload` | array | direcciones de las imágenes de la **siguiente** pregunta, para ir descargándolas: en `countdown`, `reveal` y `scoreboard` (`[]` en las demás fases, o si no lleva). En orden alfabético: no dice cuál es cada una |
+| `preloadSounds` | array | lo mismo con el sonido de la siguiente pregunta: `["/snd/q/30fd204f64b836debd41.mp3"]` o `[]` |
 | `results` | objeto \| null | resultados finales (fase `finished`) |
 
 **`room.players[]`**:
@@ -3720,10 +3864,20 @@ Ejemplo completo: sala privada recién creada (lo que recibe quien la crea).
 | Campo de `round` | Significado |
 |---|---|
 | `index`, `total`, `isLast` | número de pregunta (desde 0), total y si es la última |
-| `question` | pregunta pública: `{ id, packId, d, t, q, options, image, optionImages }`. `t` = `"multiple"` (4 `options`, ya barajadas para esta partida), `"truefalse"` (`options: null`), `"match"`, `"order"` o `"write"` (con sus campos, §0.5; el mismo orden para todos); imágenes, §0.4 |
-| `startedAt`, `endsAt`, `durationMs` | reloj común de la pregunta (marcas del servidor). `durationMs` = `config.seconds`, ×2 al unir y ordenar y ×1,5 al escribir |
+| `question` | pregunta pública: `{ id, packId, d, t, q, options, image, optionImages, sound }`. `t` = `"multiple"` (4 `options`, ya barajadas para esta partida), `"truefalse"` (`options: null`), `"match"`, `"order"` o `"write"` (con sus campos, §0.5; el mismo orden para todos); imágenes, §0.4; sonido, §0.6 |
+| `startedAt`, `endsAt`, `durationMs` | reloj común de la pregunta (marcas del servidor). `durationMs` = `config.seconds`, ×2 al unir y ordenar y ×1,5 al escribir. Con sonido, `startedAt` es **posterior** al comienzo de la fase: ahí empieza a correr el reloj |
+| `leadMs` | margen para oír el sonido entre `room.phaseStartedAt` y `startedAt` (`0` sin sonido). `room.phaseDurationMs` = `leadMs` + `durationMs` |
 | `answeredCount`, `playerCount` | cuántos han contestado / cuántos juegan |
 | `reveal` | **solo desde la fase `reveal`** (ver abajo) |
+
+Con sonido (real): la fase empieza en `…906192` y el reloj, 5,5 s después. Se puede contestar desde el principio.
+
+```json
+"phaseStartedAt":1798032906192,"phaseEndsAt":1798032926692,"phaseDurationMs":20500,
+"round": {"index":1,"total":2,"question":{"id":"ingles-1-302","packId":"ingles","d":1,"t":"multiple","q":"Escucha al animal. ¿Cómo se llama en inglés?","options":["Pig","Sheep","Cow","Horse"],"image":null,"optionImages":null,"sound":{"src":"/snd/q/30fd204f64b836debd41.mp3","ms":4000}},"startedAt":1798032911692,"endsAt":1798032926692,"durationMs":15000,"leadMs":5500,"answeredCount":0,"playerCount":2,"isLast":true}
+```
+
+«Congelar» mientras suena para el reloj desde `startedAt`, no antes. Si se pausa la clase mientras suena, al seguir el margen vuelve a empezar entero, porque la pizarra lo repite desde el principio.
 
 | Campo de `you` | Significado |
 |---|---|
@@ -3756,9 +3910,10 @@ Y de una pregunta de verdadero/falso (modo clase):
 |---|---|
 | `correctAnswer` | índice de la opción correcta en `question.options` (0-3), `true`/`false`, o lo que dice §0.5 |
 | `explanation` | explicación de la pregunta (texto) |
+| `say` | qué se oía: `"Una vaca que muge"`. Solo si lleva sonido |
 | `texts` | solo si la pregunta llevaba dibujos sin nombre («Dibujo 1»…) porque el nombre daba la respuesta: los de verdad, en el orden servido. Array, o `{ left, right }` en `match` |
 | `distribution` | cuántos marcaron cada cosa: `counts` es un array por opción (`multiple`), `{ "true": n, "false": n }` o lo que dice §20.2.9 en los formatos nuevos; `none` = cuántos no contestaron |
-| `results[]` | por jugador: `playerId`, `answered`, `answer` (`null` si no contestó y **siempre** en `write`), `correct`, `share` (0-1, parte acertada), `points` ganados (al unir y ordenar, también con parte bien), `ms` que tardó (medido en el servidor; `null` sin respuesta), `streak` tras esta pregunta y `double` (usó «Doble») |
+| `results[]` | por jugador: `playerId`, `answered`, `answer` (`null` si no contestó y **siempre** en `write`), `correct`, `share` (0-1, parte acertada), `points` ganados (al unir y ordenar, también con parte bien), `ms` que tardó (medido en el servidor desde `startedAt`, `0` si contestó mientras sonaba; `null` sin respuesta), `streak` tras esta pregunta y `double` (usó «Doble») |
 
 En `reveal` los marcadores de `players[]` ya incluyen la pregunta (`score`, `lastPoints`, `place`).
 La fase `scoreboard` es la misma instantánea con otra `phase` (clasificación parcial: pinta
@@ -4147,6 +4302,21 @@ Resultados con equipos:
   del anfitrión. Si tiene de las dos y por eso la partida sale más corta, empieza igual y quien la ha empezado recibe `players_outdated` con `re: null`. Entrar o reconectar con una pestaña así en una partida a la que le quedan preguntas nuevas da `client_outdated`. Al reconectar
   llega solo, con `re: null`, tras un `session` con `room.here: false`: el sitio se guarda el tiempo de siempre, así que basta con recargar.
 
+**Preguntas con sonido** (§0.6):
+
+- **Sala privada y Batalla rápida**: salen solo si todos mandan `sounds=1` y ninguno tiene `questionSounds: false`. **Clase**: basta con que todas las
+  pestañas sepan (`0` o `1`), incluida la del profesor; ningún alumno se las quita a los demás.
+- Si por eso (o porque el profe las ha apagado) la partida sale más corta, empieza igual y quien la ha empezado recibe un aviso. Si no queda ninguna
+  pregunta, `room_start` da `sounds_unwanted`, `locked` (`reason: "sounds_off"`), `players_outdated` o `client_outdated`. Mensajes reales:
+
+```json
+{"t":"error","code":"sounds_left_out","re":null,"details":{"players":["p2"],"total":1},"message":"Esta vez solo hay 1 pregunta. Las demás llevan sonido, y no todos las tienen encendidas en Ajustes: SinCascos."}
+{"t":"error","code":"sounds_unwanted","re":"room_start","details":{"players":["p2"]},"message":"Aquí solo hay preguntas con sonido, y no todos las tienen encendidas en Ajustes: SinCascos. Elige otros planetas."}
+```
+
+- Una pestaña que no manda `sounds` no puede entrar ni reconectar en una partida a la que le quedan preguntas con sonido: `client_outdated`, como con los
+  formatos. Con `sounds=0` sí puede.
+
 Ejemplos reales de una clase (lo que manda Marcos, su `answer_ack`, la revelación que ven todos y, al escribir, el `you` de Marcos):
 
 ```json
@@ -4271,7 +4441,7 @@ los demás.
 | `invite` | `now, invite: { id, code, mode, from, expiresAt }` | un amigo te invita |
 | `invite_sent` | `inviteId, userId, expiresAt` | tu invitación ha salido |
 | `invite_result` | `inviteId, userId, username, accepted` | han contestado a tu invitación |
-| `control_changed` | `control: { packsOff, modesOff, difficultiesOff }` | un profe ha encendido o apagado algo, también un paquete de la tienda (§22); a todos los conectados |
+| `control_changed` | `control: { packsOff, modesOff, difficultiesOff, soundsOff }` | un profe ha encendido o apagado algo, también un paquete de la tienda (§22); a todos los conectados |
 | `gift_new` | `id`, `coins`, `reason` | su profe le acaba de dar monedas (§22): ya las tiene. Celebra el premio cuando no moleste y márcalo con `POST /api/me/gifts/seen` |
 | `homework_new` | `homeworkId, title, groupName` | tu profe acaba de mandar deberes a una clase tuya (§21.2) |
 | `error` | `code, message, re, rid?, details?` | algo que pediste no se puede (§20.1) |
@@ -4310,7 +4480,9 @@ Formato de §20.1. `message` está en español para niños: se puede mostrar tal
 | `not_enough_players` | faltan jugadores para empezar |
 | `not_ready` | hay jugadores sin marcar «listo» (`details.players`) |
 | `client_outdated` | esta pestaña es de una versión anterior y no sabe enseñar las preguntas de esa partida: pedir que recargue (§20.2.9) |
-| `players_outdated` | al empezar: el paquete solo tiene preguntas de unir, ordenar o escribir y hay jugadores con una versión anterior (`details.players`; sus nombres van en el mensaje). Con `re: null` es solo un aviso para quien ha empezado: la partida sale más corta por ese motivo (`details.total` preguntas) |
+| `players_outdated` | al empezar: el paquete solo tiene preguntas de unir, ordenar o escribir y hay jugadores con una versión anterior (`details.players`; sus nombres van en el mensaje). Con `re: null` es solo un aviso para quien ha empezado: la partida sale más corta por ese motivo (`details.total` preguntas). También por las preguntas con sonido |
+| `sounds_unwanted` | (409) al empezar: solo hay preguntas con sonido y alguien las tiene apagadas en Ajustes (`details.players`) |
+| `sounds_left_out` | aviso (`re: null`) para quien ha empezado: la partida es más corta porque las demás preguntas llevan sonido y no pueden salir (`details.total`; `details.players`, quienes las tienen apagadas, `[]` si las ha apagado el profe) |
 | `wrong_phase` | el mensaje no vale en la fase actual |
 | `stale_question` | `index` no es la pregunta abierta |
 | `already_answered` | ya contestaste esta pregunta |
@@ -4325,7 +4497,7 @@ Formato de §20.1. `message` está en español para niños: se puede mostrar tal
 | `teacher_required` | (403) crear una clase sin cuenta de profe; o configurar, empezar u otra ronda (`room_again`) de una clase cuando la cuenta ha dejado de ser de profe. Mensaje: «El modo clase es para profes. Se activa en la Zona de adultos.» |
 | `not_friends`, `friend_offline`, `friend_unavailable` | invitaciones |
 | `invite_expired` | la invitación caducó, no existe o no es tuya |
-| `locked` | `packIds` incluye un planeta que el anfitrión no tiene (salas privadas; en clase, la cuenta de profe puede usar todos). Con `details.reason` (`mode_off`, `pack_off`, `difficulty_off`): apagado por el profe (§22) |
+| `locked` | `packIds` incluye un planeta que el anfitrión no tiene (salas privadas; en clase, la cuenta de profe puede usar todos). Con `details.reason` (`mode_off`, `pack_off`, `difficulty_off`, `sounds_off`): apagado por el profe (§22) |
 | `not_found` | `room_kick`/`room_host`/`invite_send` a alguien que no está |
 | `validation` | campo que falta o no válido (`details.field`) |
 | `rate_limited` | demasiadas salas (10/min), códigos (20/min por jugador o invitado, y 60 códigos **inexistentes** por minuto e IP; pasado ese cupo, ningún `room_join` desde esa IP vale durante el minuto), colas (20/min), invitaciones (12/min) o emotes (5/10 s). `details.retryAfterSeconds` |
@@ -4488,7 +4660,8 @@ título de sus clases y las partidas de clase en las que no jugó nadie con cuen
 - `players[]` (por alumno): `place, name, isGuest, userId, team, score, correct` (aciertos),
   `answered` (respondidas), `total` (preguntas jugadas), `correctPct`, `avgMs` (tiempo medio de
   respuesta), `left`.
-- `questions[]` (por pregunta): texto, `options`, `image` y `optionImages` (§0.4) tal como se mostraron, `correctAnswer` (índice,
+- `questions[]` (por pregunta): texto, `options`, `image` y `optionImages` (§0.4) tal como se mostraron, `sound` y, si lleva, `say` (§0.6; en el CSV, detrás del
+  enunciado: `Escucha al animal. ¿Cómo se llama en inglés? (se oye: «Una vaca que muge»)`), `correctAnswer` (índice,
   booleano o lo de abajo), `answers`, `correct`, `noAnswer`, `correctPct`, `distribution` (array por opción, o
   `{ "true", "false" }`), `avgMs`, `skipped` (saltada con `host_skip` o cortada por `host_end`; no puntúa).
 - En unir, ordenar y escribir, las tarjetas van en su **orden bueno**, no en el que se sirvieron: `left[i]` con `right[i]`, o `items` ya ordenadas
@@ -4643,6 +4816,17 @@ Al alumno nunca le llegan el código, su «nombre en clase» ni nada de sus comp
 - `409 not_enough_questions` (`details.available`) si no hay bastantes. Al mandar, si una pregunta ha dejado de valer (un paquete
   propio que se ha editado), `400 validation` con `field: "questionIds"`, `reason: "stale_questions"` e `ids`.
 - Las preguntas de la vista previa y del detalle llevan `image` y `optionImages` (§0.4), en el orden de `o`.
+- **Con sonido** (§0.6): solo se proponen con `"withSounds": true` en la vista previa (la casilla «Con preguntas de sonido»; por defecto, no). Una lista nueva trae
+  todas las que caben, 2 de cada 10; si solo hay paquetes de profe, sin tope. Al cambiar una suelta (`keepIds`) sale cualquiera, dentro del tope. Llevan `sound` y siempre `say`; las que no, `"sound": null`. En el CSV, `say` va detrás del enunciado.
+
+  ```json
+  {"id":"ingles-1-302","packId":"ingles","packName":"Planet English","d":1,"t":"multiple","q":"Escucha al animal. ¿Cómo se llama en inglés?","o":["Horse","Cow","Sheep","Pig"],"image":null,"optionImages":null,"a":1,"x":"Es una vaca: «cow». En inglés dice «moo».","sound":{"src":"/snd/q/30fd204f64b836debd41.mp3","ms":4000},"say":"Una vaca que muge"}
+  ```
+
+  Los deberes llevan `withSounds: true|false` (tiene alguna), en las listas del profe y en `GET /api/groups/mine`: avisa al alumno de que va a necesitar oír.
+  Si faltan preguntas y con las de sonido habría más, `not_enough_questions` trae `details.soundQuestions` (cuántas) y lo dice en el mensaje. Si otro profe las
+  apaga antes de mandar, `stale_questions` con «Las preguntas con sonido se han apagado en el Panel del profe. Cambia las que hay por otras.»
+- Para hacerlos (§21.3) basta con que la pestaña sepa (`sounds` 0 o 1): las eligió el profe, así que salen aunque el alumno las tenga apagadas, y no hay «Ahora no puedo oír».
 - `distribution` cuenta los votos por opción **original** (o `{ "true": n, "false": n }`), del primer intento de cada alumno.
 - **Unir, ordenar y escribir** (§0.5): manda `"formats": 1` en la vista previa; sin él solo propone de las de siempre. Llevan `o: null` y sus campos
   (`left`/`right`, `items`/`ends`, `kind`/`unit`/`maxLength` y `ok`) en el orden **bueno**, y `a` con la forma de siempre: `[0,1,2,3]` o el texto.
@@ -4677,6 +4861,7 @@ Al alumno nunca le llegan el código, su «nombre en clase» ni nada de sus comp
 | 404 | `not_found` | no son de una clase suya (o ya no existen) |
 | 409 | `homework_closed` | el profe los ha cerrado |
 | 409 | `homework_done` | ya hechos, y no se pueden repetir |
+| 409 | `homework_gone` | las preguntas que quedan llevaban un sonido que ya no existe. Si queda alguna que se pueda hacer, la partida va sin las otras |
 | 409 | `game_in_progress` | hay otra partida en marcha (`details.homeworkId` si es de deberes) |
 
 ### 21.4 Seguimiento
@@ -4691,7 +4876,7 @@ Al alumno nunca le llegan el código, su «nombre en clase» ni nada de sus comp
 Cuenta todo lo que juega el alumno en cualquier modo, **desde el día en que entró en la clase** (ese día incluido). Los paquetes
 de profe entran como un tema más: `{ packId: "custom:2", name, subject: "", custom: true, emoji, colors, style, … }` (los planetas llevan `custom: false`); en el
 CSV su asignatura es «Paquete del profe». Al borrar el paquete, el tema desaparece. En la ficha del alumno, `hardest`
-(`{ id, packId, packName, t, q, a, answer, image, optionImages, wrongCount }`; `a` = respuesta correcta en el orden original, el de `optionImages`) (y los campos de §0.5) trae preguntas de planetas y de los
+(`{ id, packId, packName, t, q, a, answer, image, optionImages, sound, say?, wrongCount }`; `a` = respuesta correcta en el orden original, el de `optionImages`) (y los campos de §0.5) trae preguntas de planetas y de los
 paquetes **de quien la mira**: las de los paquetes de otro profe no se enseñan. Los CSV llevan «;», BOM y las mismas defensas que los informes del modo clase (§20.2.15).
 
 ---
@@ -4717,6 +4902,7 @@ Todas las rutas necesitan sesión y **cuenta de profe en cada petición**. Hacer
   {"id":"dinosaurios","name":"Planeta Rex","subject":"Dinosaurios y prehistoria","emoji":"🦖","colors":["#A7C957","#6A994E","#BC4749"],"style":"lava","unlock":{"type":"gems","price":40},"free":false,"on":false,"owners":0}],
  "modes":[{"id":"timeattack","on":false},{"id":"survival","on":true},{"id":"adventure","on":true},{"id":"daily","on":true},{"id":"review","on":true},{"id":"quick","on":true},{"id":"private","on":true},{"id":"wheel","on":true}],
  "difficulties":[{"d":1,"on":true,"locked":true},{"d":2,"on":true,"locked":false},{"d":3,"on":true,"locked":false},{"d":4,"on":false,"locked":false}],
+ "sounds":true,
  "storePacks":[{"id":2,"packId":"custom:2","name":"Nuestro pueblo","description":"","emoji":"⭐","colors":["#6C4DF6","#3A1C71","#FFD166"],"style":"spots","questionCount":12,"questionCounts":{"1":12,"2":0,"3":0},"price":100,"on":true,"owners":1,"author":"ProfePrueba","mine":true}],
  "updatedAt":"2026-12-22T19:13:59.218Z","updatedBy":"ProfePrueba"}
 ```
@@ -4728,12 +4914,13 @@ Todas las rutas necesitan sesión y **cuenta de profe en cada petición**. Hacer
 | `packs[]` | `free`: es de los gratuitos (tiene que quedar encendido al menos uno) · `on` · `owners`: cuántas cuentas lo tienen (un planeta gratis, todas) |
 | `modes[]` | los modos que se pueden apagar (`CONTROL.switchableModes`); `wheel` es la ruleta. Partida rápida, deberes y modo clase no se apagan |
 | `difficulties[]` | `locked: true` en Fácil: siempre está encendida |
+| `sounds` | `true` = las preguntas con sonido están encendidas (por defecto). Se cambia con `{"sounds": false}` |
 | `storePacks[]` | paquetes de todos los profes que están o han estado en la tienda (CONTROL.md §1.3), del primero que se publicó al último: `on`, `price`, `owners` (alumnos que lo tienen), `author` y `mine` (es de quien pregunta) |
 | `updatedAt`, `updatedBy` | último cambio de verdad y apodo de quien lo hizo; `null` si nunca se ha tocado nada o esa cuenta ya no existe |
 
 ### `PATCH /api/teacher/control`
 
-Cuerpo: `{ "packs"?: { "<id>": true|false }, "modes"?: { "<id>": true|false }, "difficulties"?: { "2"|"3"|"4": true|false } }`. Solo cambia
+Cuerpo: `{ "packs"?: { "<id>": true|false }, "modes"?: { "<id>": true|false }, "difficulties"?: { "2"|"3"|"4": true|false }, "sounds"?: true|false }`. Solo cambia
 las claves enviadas (dos profes a la vez no se pisan), **todo o nada**, y devuelve lo mismo que el `GET`. Si nada cambia de verdad,
 responde 200 igualmente y no avisa a nadie.
 
@@ -4791,8 +4978,8 @@ Los últimos 30 envíos de una clase suya, del más nuevo al más antiguo:
 
 ### Lo que nota el resto del juego
 
-- `GET /api/me` → `control: { packsOff: [id], modesOff: [id], difficultiesOff: [d] }` (también sin sesión, con `?optional=1`).
-- WebSocket `{"t":"control_changed","control":{"packsOff":["mates"],"modesOff":[],"difficultiesOff":[4]}}` a **todos** los conectados, después de cada
+- `GET /api/me` → `control: { packsOff: [id], modesOff: [id], difficultiesOff: [d], soundsOff: bool }` (también sin sesión, con `?optional=1`).
+- WebSocket `{"t":"control_changed","control":{"packsOff":["mates"],"modesOff":[],"difficultiesOff":[4],"soundsOff":true}}` a **todos** los conectados, después de cada
   cambio, también al encender, apagar, cambiar o borrar un paquete de la tienda (entonces `control` puede venir igual). Llega cuando la cola y las salas ya están al día: es el momento de volver a pedir los datos de la pantalla.
 - Empezar, comprar o configurar algo apagado da `403 locked` con `details.reason`, y vale para todos, también para el profe:
 
@@ -4807,3 +4994,6 @@ Los últimos 30 envíos de una clase suya, del más nuevo al más antiguo:
   (`queue` con `reason: "mode_off"`) y las salas privadas que no han empezado se cierran (`room_closed` con `reason: "mode_off"`). En las
   demás salas en espera se quitan los planetas apagados (si no queda ninguno, entran los gratuitos encendidos) y la dificultad baja a la
   encendida: llega una instantánea `room` nueva. `room_again` de una sala privada da `locked` si están apagadas.
+- **Preguntas con sonido apagadas** (`soundsOff: true`): dejan de salir en todo lo que empiece desde entonces (planetas y paquetes de profe, repaso, salas, clase y deberes
+  nuevos), y vuelven al encenderlas. Lo empezado y los deberes mandados se terminan con ellas. `GET /api/review` deja de contarlas en `pending` mientras tanto (y a
+  quien las tenga apagadas en Ajustes, siempre). Un paquete que sin ellas no llega a 5 preguntas sale de las salas en espera y no se puede elegir (`reason: "sounds_off"`, §16).

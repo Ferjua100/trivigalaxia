@@ -98,6 +98,8 @@ public/
         game.css           progreso, monedas, temporizadores, respuestas, racha, vidas, estrellas, podio, recompensas
         hub.css            escenario, tarjetas de modo, misiones, recompensa diaria, HUD de partida, veredicto
         picture.css        preguntas con imagen: hueco de la imagen, miniaturas, visor, tarjeta y respuestas (docs/IMAGENES.md)
+        listen.css         botón de oír un sonido en listas, informes y editor (docs/SONIDO.md)
+        soundbox.css       botón grande de escuchar en la tarjeta de la pregunta
         animations.css     @keyframes tg-*, clases .anim-*, capas de efectos, reglas de «reducir movimiento»
         kit.css            SOLO para #/dev/kit (lo carga y lo quita esa vista)
         views/             CSS PROPIO DE CADA PANTALLA: views/<vista>.css, cargado con useCss() (§3.5)
@@ -397,6 +399,7 @@ ws.close();                           // cierre limpio (no reconecta)
   además cualquier mensaje con `now`/`serverTime`/`ts` numérico da una primera estimación. Para temporizadores:
   `ring.start(ms, { endsAt: ws.toLocal(deadline) })`.
 - `store.ws` refleja el estado (para un indicador de conexión).
+- La dirección lleva `formats=1&sounds=0|1` (`soundsWanted()` de `settings.js`). Al encender «Preguntas con sonido», `online/global.js` reconecta, salvo en plena partida.
 - `createSocket({ url, path, query, typeKey, timeKeys, pingType, pongType, pingIntervalMs, queueMax, queueMaxAgeMs, storeKey, onRetry })`
   crea otro socket independiente con la misma API.
 
@@ -452,7 +455,7 @@ Otras reglas del router:
 | `/tienda`, `/cofres` | `tienda.js`, `cofres.js` | hub. `/tienda?seccion=profe` abre «De tu profe»: los paquetes de `teacherPacks` (`GET /api/shop`). Un alumno no ve la sección si no hay ninguno; un profe ve cómo la ven sus alumnos, sin comprar. Se compran con la misma ventana y celebración que lo demás, y los gratis, sin preguntar. Se pone al día sola (`onPacksChanged`): si el precio cambia con la ventana abierta, se avisa y no se cobra el nuevo sin verlo |
 | `/coleccion`, `/logros`, `/perfil`, `/perfil/:username`, `/estadisticas` | `coleccion.js`, `logros.js`, `perfil.js`, `estadisticas.js` | hub |
 | `/ruleta`, `/recompensa-diaria`, `/misiones` | `ruleta.js`, `recompensa-diaria.js`, `misiones.js` | hub |
-| `/paquetes`, `/paquetes/:id` | `paquetes.js`, `paquete-editor.js` | hub / pantalla completa. Solo los profes crean y editan (`canEdit` de `GET /api/custom-packs`). Cada tarjeta lleva «En la tienda» (`StoreStrip` de `paquetes/tienda.js`: interruptor, precio, cuántos lo tienen o qué falta) y `openStoreDialog` para el precio. Borrar uno vendido avisa de cuántos recuperan sus monedas. Un alumno ve los suyos de antes en solo lectura: preguntas, descargar y borrar. **Imágenes** (docs/IMAGENES.md §5 y §8, css `paquete-imagen.css`): `openImagePicker` de `paquetes/selector.js` elige un dibujo (`paquetes/biblioteca.js`: carga y buscador) o una foto (`paquetes/foto.js`: la endereza, la reduce a 1000 px y 150 KB y la sube) |
+| `/paquetes`, `/paquetes/:id` | `paquetes.js`, `paquete-editor.js` | hub / pantalla completa. Solo los profes crean y editan (`canEdit` de `GET /api/custom-packs`). Cada tarjeta lleva «En la tienda» (`StoreStrip` de `paquetes/tienda.js`: interruptor, precio, cuántos lo tienen o qué falta) y `openStoreDialog` para el precio. Borrar uno vendido avisa de cuántos recuperan sus monedas. Un alumno ve los suyos de antes en solo lectura: preguntas, descargar y borrar. **Imágenes** (docs/IMAGENES.md §5 y §8, css `paquete-imagen.css`): `openImagePicker` de `paquetes/selector.js` elige un dibujo (`paquetes/biblioteca.js`: carga y buscador) o una foto (`paquetes/foto.js`: la endereza, la reduce a 1000 px y 150 KB y la sube). **Sonidos** (docs/SONIDO.md §5, css `paquete-sonido.css`): `openSoundPicker` de `paquetes/sonidos.js` graba la voz, abre un archivo o elige un sonido del juego; `paquetes/sonido.js` tiene lo que no se ve (micrófono, recorte, volumen y conversión a WAV) y `paquetes/onda.js` dibuja la onda |
 | `/repaso`, `/reto-diario` | `repaso.js`, `reto-diario.js` | hub |
 | `/partida` | `partida.js` | pantalla completa, `music: false`, hiperespacio |
 | `/resultados` | `resultados.js` | `music: false` |
@@ -460,7 +463,7 @@ Otras reglas del router:
 | `/sala/:code` | `sala.js` | cualquiera, `music: false` |
 | `/clase`, `/clase/:code` | `clase.js` | `/clase/:code` cualquiera. `/clase` (panel, `clase/panel.js`) es **solo para cuentas de profe** (`me.isTeacher`, decisión del dueño): sin ella pinta `TeacherGate` (explicación amable, «Ir a la Zona de adultos», «Tengo un código», «Volver» y, si la cuenta tuvo clases, sus informes). Con ella, «Planetas del juego» lista los 22 (`GET /api/online` → `classPacks`, sin candados, con buscador y «Elegir todos»). Si el servidor contesta `teacher_required`, el panel cambia a la explicación. La flecha de volver lleva texto («Volver», `ScreenHeader({ backText })`) porque esta pantalla no tiene menú lateral |
 | `/mis-clases`, `/mis-clases/unirse/:code?`, `/mis-clases/:id`, `/mis-clases/:id/deberes/nuevo`, `/mis-clases/:id/deberes/:hid` | `mis-clases.js` | reparte según `me.isTeacher`: pantallas del profe en `mis-clases/profe-*.js` (css `mis-clases-profe.css`, prefijo `.mcp-`) y las del alumno en `mis-clases/alumno*.js` y `unirse.js` (css `mis-clases.css`). Parámetros y entradas: docs/CLASES.md §5. Monedas de premio (`profe-premios.js`): `openGiftDialog` («Dar monedas», en la clase y en la ficha) y `GiftHistory` («Últimos premios», en la pestaña Alumnos). La ficha enlaza con la contraseña nueva: `/adultos?seccion=cuentas&alumno=<apodo>` |
-| `/panel` | `panel-profe.js` | **Panel del profe** (css `panel-profe.css`, prefijo `.pnl-`; contrato: docs/CONTROL.md): interruptores de planetas, modos y dificultades (`GET`/`PATCH /api/teacher/control`) y de los paquetes que están o han estado en la tienda (`PATCH /api/teacher/store-packs/:id`). Cada toque se ve al momento y se guarda solo; varios seguidos se agrupan y, si falla, vuelve atrás con un aviso. Si otro profe cambia algo se pone al día sin rehacer la pantalla ni perder el foco. Sin cuenta de profe pinta la explicación, con «Ir a Inicio». Se entra desde Inicio, Mis clases y Ayuda |
+| `/panel` | `panel-profe.js` | **Panel del profe** (css `panel-profe.css`, prefijo `.pnl-`; contrato: docs/CONTROL.md): interruptores de planetas, modos, dificultades y preguntas con sonido (`GET`/`PATCH /api/teacher/control`) y de los paquetes que están o han estado en la tienda (`PATCH /api/teacher/store-packs/:id`). Cada toque se ve al momento y se guarda solo; varios seguidos se agrupan y, si falla, vuelve atrás con un aviso. Si otro profe cambia algo se pone al día sin rehacer la pantalla ni perder el foco. Sin cuenta de profe pinta la explicación, con «Ir a Inicio». Se entra desde Inicio, Mis clases y Ayuda |
 | `/tutorial`, `/adultos` | `tutorial.js`, `adultos.js` | `/adultos` › **Juego online** tiene el ajuste **«Cuenta de profe»** (`adultos/control.js`, `TeacherPanel`: interruptor + explicación; `PATCH /api/adults/teacher { enabled }` y comprobación en `me.isTeacher`) para convertir cuentas que ya existen. La entrada (`adultos/entrada.js`) mira `GET /api/adults/status`: con `configured: false` enseña «Falta configurar la contraseña de adultos en el servidor» con los pasos para quien lo gestiona (`ADULT_PASSWORD`; en Render, Environment → Add Environment Variable) y «Comprobar de nuevo»; si hay `lockedUntil`, una cuenta atrás que explica el motivo según `lockScope` (o `details.scope` del 429): esta cuenta, esta conexión o pausa general (en las dos últimas añade que con una cuenta de profe se entra sin esperar, porque a los profes solo les afecta la de su cuenta); si no, un campo de contraseña (`AdultPasswordField`, con el ojo) y «Entrar» → `POST /api/adults/unlock { password }`, con «te quedan N intentos» y «¿La has olvidado?» (enlace a `/ayuda?seccion=familias`). Al caducar la sesión, `passwordDialog` la vuelve a pedir sin cambiar de pantalla. **Cuenta** (`adultos/cuenta.js`): «Cambiar la contraseña de adultos» (actual + nueva dos veces, `POST /api/adults/adult-password`, avisa de que vale para todos y cierra las demás sesiones de adulto). **Cuentas** (`adultos/cuentas.js`, decisión del dueño): lista de todas las cuentas de alumno (`GET /api/adults/accounts`) con buscador (con espera; por usuario y, para un profe, también por nombre en clase), filtro por curso (`Segmented`), orden (`Segmented` + botón de sentido) y páginas de 25; casillas por fila y «todas las de esta página» (la selección se mantiene entre páginas; la propia cuenta sale con candado y sin casilla); «Borrar…» abre un diálogo con cuántas y cuáles y pide escribir BORRAR → `POST /api/adults/accounts/delete { userIds, confirm: 'BORRAR' }`. Filtro por clase para profes (`select.adultos-select`, con `GET /api/groups`). «Contraseña» en cada fila: puntos y «Ver» si la puso un adulto (`POST …/passwords/view`; se oculta a los 30 s, al cambiar de sección —`sec.leave()`—, al ocultar la pestaña y al caducar la sesión de adulto) o «La eligió el alumno». «Poner nueva» (`adultos/clave.js`): escribirla o «Proponer una» (`shared/passwords.js`: dos palabras y dos cifras) → `POST /api/adults/accounts/:id/password`. «Tarjetas de acceso» (`adultos/tarjetas.js`) con los marcados: explica a quién se le cambia, crea las que faltan y enseña la hoja para imprimir (`.adultos-print` en `<body>` mientras está abierta). **Copia de seguridad** (`adultos/copia.js`, solo con `me.isTeacher`; aparece y desaparece al cambiar «Cuenta de profe»): pide la contraseña de adultos en un diálogo, pregunta cada segundo cómo va y lanza la descarga normal del navegador (`<a download>`, sin pasar por un `Blob`); si no arranca sola en 4 s, sale «Guardar el archivo» (API §17.3). `?seccion=<id>` abre esa sección tras poner la contraseña de adultos; `&alumno=<apodo>` enseña además la contraseña de ese alumno (o abre la nueva) y `&clase=<id>` elige la clase. Ya no hay puerta, PIN ni `PinPad` en la zona |
 | `/codigo-secreto` | `registro-codigo.js` | con sesión; enseña el código de recuperación recién creado (tras `/registro` o `/recuperar`; sin código pendiente va a `/inicio`) |
 | `/ajustes`, `/ayuda`, `/privacidad` | `ajustes.js`, `ayuda.js`, `privacidad.js` | cualquiera |
@@ -724,6 +727,7 @@ ring.pause(); ring.resume(); ring.stop(); ring.freeze(10000); ring.addTime(+2000
   ámbar y rojo y late al final. `sound: true` solo suena en la urgencia y al acabar; `'all'` hace tic cada segundo.
 - `TimeBar({ icon = 'cronometro', showNumber, warnAt, onEnd, onSecond, sound, format })`: barra horizontal con **la misma API**.
 - `await countdown321({ from = 3, goText = '¡YA!', stepMs = 800, signal })`: 3-2-1-¡YA! a pantalla completa con sonido.
+- `start(ms, { hold })`: el anillo espera quieto, azul y sin tics mientras quede más de `hold` ms (el sonido de la pregunta aún suena); `waiting` lo dice.
 - Para al salir de la vista: `ctx.onCleanup(() => ring.stop())`.
 - En Contrarreloj, cada respuesta trae el reloj del servidor: la partida solo llama a `start` si el tiempo ha cambiado de verdad y con el total más
   alto que ha llegado a marcar, para que el anillo no salte. `game.clock.roomMs === 0` = tope de la partida (aviso una sola vez, `memo.maxTold`).
@@ -788,6 +792,38 @@ Una imagen es `{ src, alt, w, h }`. El hueco se reserva con `w`/`h` (nada salta 
 | `glide(nodos, cambio)` | hace el cambio y desliza las imágenes de su sitio viejo al nuevo |
 
 En informes, `optionMark(q, i)` de `views/clase/comun.js` da la forma de la respuesta con su miniatura si la tiene.
+
+#### El sonido de la pregunta — `soundbox.js` + `css/soundbox.css`
+
+La tarjeta lleva dentro el botón grande de escuchar (`SoundBox`); se le pasa el sonido tal cual llega del servidor (`null` si no hay) y suena cuando la pantalla lo dice:
+
+```js
+const card = QuestionCard({ ..., onCannotHear: () => cambiarla() });          // sin onCannotHear no hay «Ahora no puedo oír»
+card.setQuestion({ text: q.q, sound: q.sound, soundId: q.seq, canSkipSound: q.canSkipSound, soundTimed: () => ring.waitMs, soundTyping: q.t === 'write' });
+ring.start(total, { endsAt, hold: q.leadMs > 0 ? total : undefined });        // el reloj espera al sonido (§6.8)
+card.sound.auto().then((how) => { if (how !== 'stopped') leerEnVozAlta(); }); // primero el sonido y luego la voz: nunca a la vez
+card.showExplanation(explicacion, { correct, say: result.say });              // «Se oía: «…»»; desde aquí el botón se queda para repetir
+```
+
+- `auto()` no suena si el juego está en silencio (efectos y música apagados, o a cero): lo dice y ofrece «Activar el sonido». Pulsar el botón siempre suena.
+- `state`: `idle`, `loading`, `playing`, `blocked` (el navegador pide un toque), `broken` (no baja, tras un reintento), `muted` o `gone` (el archivo ya no existe).
+- `soundTimed`: función que dice cuántos ms faltan para que corra el reloj. Sin ella no se habla del tiempo.
+- `auto()` se llama con la pantalla ya puesta (tras `onShow`): al entrar en una vista, el router para lo que suene.
+- Teclas **O** (o el cero), y **Alt+O** mientras se escribe la respuesta: ya vienen puestas. `soundRemote: true` es el alumno en clase: «Escucha la pizarra» y «Oírlo aquí».
+- `room.preloadSounds` se pasa a `listen.preload()`, menos en los alumnos de una clase. En solitario el servidor no dice cuál viene.
+
+#### Oír un sonido fuera de la partida — `listen.js` + `css/listen.css`
+
+`core/listen.js` es el único sitio por el que suena el sonido de una pregunta: uno a la vez, con la música bajita y la lectura en voz alta callada. El router lo para al
+cambiar de pantalla.
+
+| Firma | Qué es |
+|---|---|
+| `listen.play(src, { key })` | promesa: `'ended'`, `'stopped'`, `'blocked'` (el navegador pide un toque) o `'broken'` (no baja) |
+| `listen.stop(key?)`, `listen.is(key)`, `listen.progress`, `listen.onChange(fn)` | parar, saber si es ese, lo que lleva (0 a 1) y enterarse |
+| `listen.preload(srcs)`, `listen.muted` | baja los que vienen, una vez cada uno; si el juego está en silencio |
+| `ListenButton({ src, name, label, size, variant })` | botón redondo de oír y parar; con `label`, lleva texto. `setSrc(src, name)`, `isPlaying()` |
+| `SoundLine(q)` | «Se oye: «Canta un gallo»» con su botón, para listas e informes; `null` si la pregunta no lleva sonido |
 
 #### Unir, ordenar y escribir — `formats.js` (`match.js`, `order.js`, `write.js`) + `css/formats.css`
 
@@ -1210,8 +1246,8 @@ gemEl({ size = 64, animated = false, title })  → SVGSVGElement     // gema gra
 - Trazo grueso redondeado y relleno a dos tonos, `viewBox 0 0 24 24`. Cada icono tiene su color propio; `color` lo sustituye. `mono: true` lo pinta con `currentColor` (para botones de un solo color o estados deshabilitados). Nombre desconocido → icono `ayuda`.
 - `open` solo afecta a los cofres (`cofre-*`): versión abierta.
 - **En los componentes no hace falta llamar a `icon()`**: pasa el nombre (`Button({ icon: 'tienda' })`, `Panel({ icon: 'misiones' })`, `toast(msg, { icon: 'candado' })`).
-- Nombres canónicos (78; todos a la vista en la sección «Arte» de `#/dev/kit`):
-  `moneda, gema, estrella, estrella-vacia, trofeo, corazon, corazon-vacio, rayo, reloj, cronometro, candado, candado-abierto, check, cruz, flecha-derecha, flecha-atras, flecha-arriba, flecha-abajo, ajustes, sonido-on, sonido-off, musica-on, musica-off, altavoz-voz, casa, jugar, tienda, mochila, misiones, logros, ranking, amigos, perfil, online, sala, clase, aventura, calendario, cerebro, ruleta, regalo, fuego, escudo, 50-50, copo, x2, saltar, siguiente, pausa, editar, borrar, anadir, compartir, copiar, info, ayuda, salir, adultos, robot, corona, bandera, descargar, subir, buscar, recargar, menu, ojo, ojo-off, sin-conexion, pantalla-completa, planeta, triangulo, rombo, circulo, cuadrado, cofre-madera, cofre-plata, cofre-oro`
+- Nombres canónicos (todos a la vista en la sección «Arte» de `#/dev/kit`):
+  `moneda, gema, estrella, estrella-vacia, trofeo, corazon, corazon-vacio, rayo, reloj, cronometro, candado, candado-abierto, check, cruz, flecha-derecha, flecha-atras, flecha-arriba, flecha-abajo, ajustes, sonido-on, sonido-off, musica-on, musica-off, altavoz-voz, microfono, casa, jugar, tienda, mochila, misiones, logros, ranking, amigos, perfil, online, sala, clase, aventura, calendario, cerebro, ruleta, regalo, fuego, escudo, 50-50, copo, x2, saltar, siguiente, pausa, editar, borrar, anadir, compartir, copiar, info, ayuda, salir, adultos, robot, corona, bandera, descargar, subir, buscar, recargar, menu, ojo, ojo-off, sin-conexion, pantalla-completa, planeta, triangulo, rombo, circulo, cuadrado, cofre-madera, cofre-plata, cofre-oro`
 - Alias: `xp→estrella`, `coleccion→mochila`, `medalla→logros`, `podio→ranking`, `globo→online`, `llave→sala`, `pizarra→clase`, `cohete→aventura`, `repaso→cerebro`, `racha→fuego`, `tijeras|cincuenta→50-50`, `congelar→copo`, `doble→x2`, `añadir|mas→anadir`, `cerrar→cruz`, `escudo-familia→adultos`, `bot→robot`, `bandera-equipo|equipo→bandera`, `vida→corazon`, `flecha-izquierda|atras|volver→flecha-atras`, `coin→moneda`, `gem→gema`, `star→estrella`, `lupa→buscar`, `papelera→borrar`, `lapiz→editar`, `engranaje→ajustes`, `reintentar→recargar`, `voz→altavoz-voz`, `play→jugar`, `home|inicio→casa`, `cofre→cofre-madera`.
 - Comodines por id de `POWERUPS`: `fifty→50-50`, `freeze→copo`, `double→x2`, `shield→escudo`, `skip→saltar`. Es decir: `icon(powerup.id)` funciona.
 - Formas de respuesta: `triangulo`, `rombo`, `circulo`, `cuadrado` (blancas, sin contorno; sobre el color del botón).
@@ -1469,7 +1505,7 @@ return { el, onShow: () => ring.start(20000) };
   **definitivos**, generados desde el arte (`appIconEl`, `logoEl`) con `tools/gen-art-icons.mjs` (§9.5).
 - `sw.js`: **siempre red primero** (`cache: 'no-cache'`, revalida con el servidor) y la caché solo como respaldo sin conexión
   (o si la red tarda más de 6 s habiendo copia). Cada respuesta buena sustituye la copia; `skipWaiting` + `clients.claim`; al cambiar
-  `VERSION` se borran las cachés antiguas. `/api`, `/ws` y `/sw.js` nunca pasan por la caché, ni `/img/q` ni `/img/foto` (de esas se ocupa la del navegador: no cambian nunca). Resultado: jamás se queda en una versión
+  `VERSION` se borran las cachés antiguas. `/api`, `/ws` y `/sw.js` nunca pasan por la caché, ni `/img/q`, `/img/foto` o `/snd/` (de esos se ocupa la del navegador: no cambian nunca). Resultado: jamás se queda en una versión
   vieja, y sin red la app abre con lo último que vio. Escape de emergencia: `/?sw=off`.
 - `app.js` lo registra tras `load` y comprueba actualizaciones al volver a la pestaña (cada 10 min como mucho).
 

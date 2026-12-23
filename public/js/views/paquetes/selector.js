@@ -82,7 +82,7 @@ export function openImagePicker(ctx, { slots = null, texts = null, index = 0, wo
     onChange: (v) => show(v),
   });
   const pane = h('div.pqi__pane');
-  const library = LibraryPane(ctx, { onPick: pick, used: () => images.filter((img, i) => img && i !== current).map((img) => img.ref), toPhoto: () => show('foto', { focus: true }) });
+  const library = LibraryPane(ctx, { onPick: pick, used: () => images.filter((img, i) => img && i !== current).map((img) => img.ref), toOther: () => show('foto', { focus: true }) });
   const upload = PhotoPane(ctx, { signal: abort.signal, onPick: pick, onPhoto: (p) => { photo?.close(); photo = p; } });
   function show(next, { focus = false } = {}) {
     source = lastSource = next;
@@ -118,16 +118,24 @@ export function openImagePicker(ctx, { slots = null, texts = null, index = 0, wo
 }
 
 /* ================================================================== */
-/* Dibujos del juego                                                    */
+/* Dibujos del juego (y sonidos: paquetes/sonidos.js)                   */
 /* ================================================================== */
 
-function LibraryPane(ctx, { onPick, used, toPhoto }) {
+const DRAWINGS = {
+  load: loadLibrary, one: 'dibujo', many: 'dibujos', title: 'Dibujos', placeholder: 'Busca: gato, volcán, bandera de Italia…', other: { label: 'Subir una foto', icon: 'camara' },
+};
+
+/**
+ * Buscador, categorías y rejilla. `kind`: qué biblioteca es, con sus palabras (DRAWINGS). `item(it)`: la tarjeta de cada cosa, un
+ * button.pqi__item (si no se da, un dibujo). `toOther`: el camino para quien no encuentra lo que busca.
+ */
+export function LibraryPane(ctx, { onPick, used = () => [], toOther, kind = DRAWINGS, item = null }) {
   let items = [], found = [], cat = null, painted = 0;
-  const search = h('input.pqe-search__input', { type: 'search', placeholder: 'Busca: gato, volcán, bandera de Italia…', autocomplete: 'off', enterkeyhint: 'search', aria: { label: 'Buscar un dibujo' } });
+  const search = h('input.pqe-search__input', { type: 'search', placeholder: kind.placeholder, autocomplete: 'off', enterkeyhint: 'search', aria: { label: `Buscar un ${kind.one}` } });
   const clear = h('button.pqe-search__clear', { type: 'button', hidden: true, aria: { label: 'Borrar la búsqueda' }, 'on:click': () => { search.value = ''; run(); search.focus(); } }, glyph('close'));
   const cats = h('div.pqi__cats', { role: 'radiogroup', aria: { label: 'Categorías' } });
   const count = h('p.pqi__count', { role: 'status' });
-  const grid = h('div.pqi__grid', { role: 'group', aria: { label: 'Dibujos' } });
+  const grid = h('div.pqi__grid', { role: 'group', aria: { label: kind.title } });
   const end = h('div.pqi__end', { aria: { hidden: 'true' } });
   const scroller = h('div.pqi__scroll', grid, end);
   const el = h('div.pqi__library',
@@ -145,7 +153,7 @@ function LibraryPane(ctx, { onPick, used, toPhoto }) {
   function paintMore() {
     if (painted >= found.length) return;
     const taken = new Set(used());
-    grid.append(...found.slice(painted, painted + PAGE).map((item) => { const n = itemEl(item); n.classList.toggle('is-used', taken.has(item.ref)); return n; }));
+    grid.append(...found.slice(painted, painted + PAGE).map((it) => { const n = (item ?? itemEl)(it); n.classList.toggle('is-used', taken.has(it.ref)); return n; }));
     painted = Math.min(found.length, painted + PAGE);
     if (!grid.querySelector('[tabindex="0"]') && grid.firstChild) grid.firstChild.tabIndex = 0;
   }
@@ -153,13 +161,13 @@ function LibraryPane(ctx, { onPick, used, toPhoto }) {
     clear.hidden = !search.value;
     found = searchLibrary(items, search.value, cat);
     painted = 0; grid.replaceChildren(); scroller.scrollTop = 0;
-    count.textContent = found.length ? plural(found.length, 'dibujo', 'dibujos') : '';
+    count.textContent = found.length ? plural(found.length, kind.one, kind.many) : '';
     if (found.length) { paintMore(); return; }
     const other = cat && searchLibrary(items, search.value).length;
     grid.append(h('div.pqi__none',
-      h('p', `No hay ningún dibujo de «${search.value.trim()}»${other ? ` en ${cat}` : ''}.`),
+      h('p', `No hay ningún ${kind.one} de «${search.value.trim()}»${other ? ` en ${cat}` : ''}.`),
       other ? Button({ label: `Buscar en todos (${fmtNumber(other)})`, icon: 'buscar', variant: 'secondary', size: 'sm', onClick: () => { setCat(null); search.focus(); } })
-        : Button({ label: 'Subir una foto', icon: 'camara', variant: 'secondary', size: 'sm', onClick: toPhoto })));
+        : Button({ ...kind.other, variant: 'secondary', size: 'sm', onClick: toOther })));
   }
 
   function setCat(name) {
@@ -200,10 +208,10 @@ function LibraryPane(ctx, { onPick, used, toPhoto }) {
 
   async function load() {
     grid.replaceChildren(...Array.from({ length: 18 }, () => h('span.pqi__item.is-loading', { aria: { hidden: 'true' } })));
-    count.textContent = 'Cargando los dibujos…';
-    try { items = await loadLibrary(); } catch {
+    count.textContent = `Cargando los ${kind.many}…`;
+    try { items = await kind.load(); } catch {
       count.textContent = '';
-      grid.replaceChildren(h('div.pqi__none', h('p', 'No hemos podido cargar los dibujos.'), Button({ label: 'Reintentar', icon: 'recargar', variant: 'secondary', size: 'sm', onClick: load })));
+      grid.replaceChildren(h('div.pqi__none', h('p', `No hemos podido cargar los ${kind.many}.`), Button({ label: 'Reintentar', icon: 'recargar', variant: 'secondary', size: 'sm', onClick: load })));
       return;
     }
     cats.replaceChildren(catChip(null, items.length), ...libraryCategories(items).map((c) => catChip(c.name, c.count)));

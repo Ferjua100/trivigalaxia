@@ -6,12 +6,12 @@
 // Es una miniatura fiel (ScaledGame): mismas piezas y mismos estilos, reducidas para caber. No es interactiva.
 
 import { h } from '/js/core/dom.js';
-import { QuestionCard, AnswerGrid, TrueFalse, FormatBoard, Segmented } from '/js/ui/index.js';
+import { QuestionCard, AnswerGrid, TrueFalse, FormatBoard, ListenButton, Segmented } from '/js/ui/index.js';
 import { icon } from '/js/art/index.js';
 import { DIFFICULTIES } from '/shared/constants.js';
 import { isNewFormat, timeFactor } from '/shared/formats.js';
 import { drawable } from './jugable.js';
-import { packArt, ScaledGame, cleanText } from './comun.js';
+import { packArt, ScaledGame, cleanText, secondsText } from './comun.js';
 
 export function Preview(ctx, { pack }) {
   let face = 'pregunta', draft = null, raf = 0, current = pack;
@@ -25,18 +25,20 @@ export function Preview(ctx, { pack }) {
   });
   const time = h('span');
   const mix = h('li', icon('ruleta', { size: 20 }), h('span'));
+  const hear = ListenButton({ src: null, name: 'el sonido de la pregunta' }), heard = h('span');
+  const sound = h('div.pqe-prev__sound', { hidden: true }, hear, heard);
   const note = h('ul.pqe-prev__notes', h('li', icon('cronometro', { size: 20 }), time), mix);
   const warn = h('p.pqe-prev__warn', { role: 'status' }); warn.hidden = true;
   const el = h('section.pqe-prev', { aria: { label: 'Vista previa' } },
     h('header.pqe-prev__head', h('h2.pqe-prev__title', icon('ojo', { size: 24 }), h('span', 'Así se verá')), faces),
-    h('div.pqe-prev__frame', mini), warn, note);
+    h('div.pqe-prev__frame', mini), sound, warn, note);
 
   function paint() {
     if (!draft) return;
     const tf = draft.t === 'truefalse', own = isNewFormat(draft.t);
     let missing = '';
     const q = cleanText(draft.q);
-    card.setQuestion({ image: draft.img ? { ...draft.img, alt: cleanText(draft.alt) } : null, text: q || (tf ? 'Escribe aquí tu afirmación…' : 'Escribe aquí tu pregunta…'), category: current.name, categoryIcon: packArt(current, { size: 30 }), difficulty: draft.d }, { animate: false });
+    card.setQuestion({ image: draft.img ? { ...draft.img, alt: cleanText(draft.alt) } : null, text: q || (tf ? 'Escribe aquí tu afirmación…' : 'Escribe aquí tu pregunta…'), category: current.name, categoryIcon: packArt(current, { size: 30 }), difficulty: draft.d, sound: draft.snd }, { animate: false });
     card.classList.toggle('is-placeholder', !q);
     let answers;
     if (own) {
@@ -56,17 +58,29 @@ export function Preview(ctx, { pack }) {
     }
     answers.lock?.();
     if (!own) answersHost.replaceChildren(answers);
-    const x = cleanText(draft.x);
-    if (face === 'correccion' && x) card.showExplanation(x, { correct: null }); else card.hideExplanation();
+    const x = cleanText(draft.x), say = draft.snd ? cleanText(draft.say) : '';
+    if (face === 'correccion' && (x || say)) card.showExplanation(x, { correct: null, say }); else card.hideExplanation();
     // la animación de entrada de la explicación no pinta en una miniatura inerte: se termina al momento
     for (const a of mini.screen.getAnimations({ subtree: true })) { try { a.finish(); } catch { /* infinita */ } }
     time.textContent = `Tiempo para responder: ${String((DIFFICULTIES[draft.d]?.seconds ?? 20) * timeFactor(draft.t)).replace('.', ',')} segundos (${(DIFFICULTIES[draft.d]?.name ?? '').toLowerCase()}).`;
+    paintSound();
     mix.hidden = tf || draft.t === 'write';
     mix.lastChild.textContent = own ? 'En la partida, las tarjetas salen cada vez en un orden distinto.' : 'En la partida, las respuestas salen cada vez en un orden distinto.';
     if (face === 'correccion' && tf && typeof draft.tf !== 'boolean') missing = 'Aún no has dicho si es verdadera o falsa.';
     if (face === 'correccion' && draft.t === 'multiple' && !Number.isInteger(draft.a)) missing = 'Aún no has marcado la respuesta correcta.';
+    if (face === 'correccion' && !missing && draft.snd && !say) missing = 'Aún no has escrito qué se oye.';
     warn.hidden = !missing; warn.textContent = missing;
     mini.refresh();
+  }
+
+  let src = null;
+  /** El sonido se oye aquí: la miniatura no se puede tocar. */
+  function paintSound() {
+    const { snd } = draft;
+    sound.hidden = !snd || face === 'correccion';
+    if ((snd?.src ?? null) !== src) { src = snd?.src ?? null; hear.setSrc(src); }
+    if (!snd) return;
+    heard.replaceChildren(h('b', 'Suena solo al salir la pregunta'), ` (${secondsText(snd.ms / 1000)}). El tiempo empieza a contar después.`);
   }
 
   el.update = (d) => { draft = d; cancelAnimationFrame(raf); raf = requestAnimationFrame(paint); return el; };

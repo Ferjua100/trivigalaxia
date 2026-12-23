@@ -9,14 +9,15 @@
 import { randomBytes } from 'node:crypto';
 import { DIFFICULTIES, DIFFICULTY_AUTO, partialPoints, pointsForAnswer } from '../../shared/constants.js';
 import { isNewFormat, timeFactor } from '../../shared/formats.js';
+import { soundCap } from '../../shared/sounds.js';
 import { errors } from '../lib/errors.js';
 import { createRng } from '../lib/rng.js';
 import { adaptiveStep, createAdaptive, highestAllowed, maxDifficulty, startingDifficulty, survivalDifficulty } from './adaptive.js';
-import { formatCap } from './questions.js';
+import { formatCap, isSpecial } from './questions.js';
 import { MODE_RULES, PHASES, SOLO_RULES } from './solo/rules.js';
 
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
-const MIX_WINDOW = 10; // en cada tramo de 10 preguntas, formatCap(10) de formato nuevo como mucho
+const MIX_WINDOW = 10; // en cada tramo de 10 preguntas, formatCap(10) de formato nuevo y soundCap(10) con sonido como mucho
 /** Tiempo normal de una pregunta: unir, ordenar y escribir son más lentas. */
 const normalMs = (q) => DIFFICULTIES[q.d].seconds * 1000 * timeFactor(q.t);
 
@@ -40,6 +41,8 @@ const normalMs = (q) => DIFFICULTIES[q.d].seconds * 1000 * timeFactor(q.t);
  *                                           borrado con la partida en marcha (ver keepPackQuestions en services/games.js)
  * @property {object[]} [teacherPacks]       nombre y aspecto de los paquetes de profe que se juegan
  * @property {boolean} [formats]             pueden salir formatos nuevos (falta en partidas guardadas antiguas: no)
+ * @property {boolean} [sounds]              pueden salir preguntas con sonido (falta en partidas guardadas antiguas: no)
+ * @property {boolean} [cannotHear]          ya ha usado «Ahora no puedo oír»
  * @property {object|null} [homework]        datos del intento de deberes (ver services/groups/attempts.js)
  * @property {number|null} total             nº de preguntas (null = sin fin)
  * @property {number|null} lives
@@ -55,7 +58,7 @@ const normalMs = (q) => DIFFICULTIES[q.d].seconds * 1000 * timeFactor(q.t);
 
 /** @param {{ now: () => number, services: any }} ctx */
 export function createSoloEngine(ctx) {
-  const { questions } = ctx.services;
+  const { questions, sounds } = ctx.services;
 
   /**
    * Estado inicial de una partida. No sirve ninguna pregunta: llama después a serve().
@@ -77,6 +80,7 @@ export function createSoloEngine(ctx) {
    * @param {Record<string, object>|null} [setup.frozen] copia de las preguntas del plan
    * @param {object[]} [setup.teacherPacks]        nombre y aspecto de los paquetes de profe
    * @param {boolean} [setup.formats]              el cliente sabe enseñar los formatos nuevos
+   * @param {boolean} [setup.sounds]               pueden salir preguntas con sonido
    * @returns {SoloState}
    */
   function newState(setup) {
@@ -112,6 +116,7 @@ export function createSoloEngine(ctx) {
       pools: null,
       teacherPacks: setup.teacherPacks ?? [],
       formats: Boolean(setup.formats) && !rules.clockMs, // en contrarreloj no salen: son lentas
+      sounds: Boolean(setup.sounds) && !rules.clockMs && !setup.dailyDay && !setup.adventure?.boss,
       phase: PHASES.ready,
       index: 0,
       seq: 0,
@@ -157,22 +162,30 @@ export function createSoloEngine(ctx) {
    */
   const fillMaxOf = (state) => (onlyProviderPacks(state) ? undefined : state.maxLevel);
 
-  const pick = (state, difficulty, count, excludeIds, formats = Boolean(state.formats)) => questions.pickQuestions({
+  const pick = (state, difficulty, count, excludeIds, formats = Boolean(state.formats), withSound = Boolean(state.sounds)) => questions.pickQuestions({
     userId: state.userId, packIds: state.packIds, difficulty, count, excludeIds, fill: true, fillMax: fillMaxOf(state), fillOnly: state.difficulties ?? null,
-    running: true, pools: state.pools ?? null, formats,
+    running: true, pools: state.pools ?? null, formats, sounds: withSound,
   });
 
-  /** ¿Toca ya una de formato nuevo? Ni dos seguidas ni más de 3 de cada 10. Con paquetes de profe manda lo que haya. */
-  function roomForFormat(state) {
-    if (onlyProviderPacks(state)) return true;
+  /**
+   * ¿Toca ya una de formato nuevo, o con sonido? Ni dos seguidas ni más de 3 (o 2) de cada 10. Con paquetes de profe manda lo que haya.
+   * @returns {{ formats: boolean, sounds: boolean }} solo lo que la partida admite
+   */
+  function roomFor(state) {
+    const allowed = { formats: Boolean(state.formats), sounds: Boolean(state.sounds) };
+    if (onlyProviderPacks(state)) return allowed;
     const recent = state.answers.slice(1 - MIX_WINDOW);
-    return !isNewFormat(recent.at(-1)?.t) && recent.filter((entry) => isNewFormat(entry.t)).length < formatCap(MIX_WINDOW);
+    if (isSpecial(recent.at(-1))) return { formats: false, sounds: false };
+    return {
+      formats: allowed.formats && recent.filter((entry) => isNewFormat(entry.t)).length < formatCap(MIX_WINDOW),
+      sounds: allowed.sounds && recent.filter((entry) => entry.snd).length < soundCap(MIX_WINDOW),
+    };
   }
 
   function pickOne(state, difficulty) {
-    const one = (formats) => pick(state, difficulty, 1, state.usedIds, formats)[0] ?? null;
-    if (!state.formats || roomForFormat(state)) return one(Boolean(state.formats));
-    return one(false) ?? one(true);
+    const one = (room) => pick(state, difficulty, 1, state.usedIds, room.formats, room.sounds)[0] ?? null;
+    const room = roomFor(state);
+    return one(room) ?? one({ formats: state.formats, sounds: state.sounds });
   }
 
   /** ¿Hay alguna pregunta con la que empezar la partida? */
@@ -181,6 +194,9 @@ export function createSoloEngine(ctx) {
   /** ¿Lleva, o puede llevar, preguntas que una pestaña de la versión anterior no sabe enseñar? */
   const needsFormats = (state) => (state.plan ? state.plan.some((id) => isNewFormat(questionOf(state, id)?.t)) : Boolean(state.formats));
 
+  /** ¿Lleva, o puede llevar, preguntas con sonido? */
+  const needsSounds = (state) => (state.plan ? state.plan.some((id) => sounds.has(questionOf(state, id))) : Boolean(state.sounds));
+
   /** Si a los paquetes elegidos no les quedan tantas preguntas como pide el modo, la partida es más corta. */
   function fitTotal(state) {
     if (state.total === null || state.plan || !onlyProviderPacks(state)) return;
@@ -188,15 +204,24 @@ export function createSoloEngine(ctx) {
     state.total = served + pick(state, state.level, Math.max(0, state.total - served), state.usedIds).length;
   }
 
+  /** ¿Sería más larga la partida si pudieran salir las preguntas con sonido? */
+  function shorterBySounds(state) {
+    if (state.sounds || state.clock || state.plan || state.total === null) return false;
+    const whole = { ...state, sounds: true, total: MODE_RULES[state.mode].total };
+    fitTotal(whole);
+    return whole.total > state.total;
+  }
+
   /** Siguiente pregunta interna según el plan o al azar (evitando las ya usadas), o null si no hay. */
   function nextQuestion(state) {
     if (state.plan) {
-      // Una pregunta del plan puede haber desaparecido si el contenido cambió tras un reinicio.
+      // Una pregunta del plan puede haber desaparecido si el contenido cambió tras un reinicio, o haberse quedado sin su sonido.
       while (state.index < state.plan.length) {
         const planned = questionOf(state, state.plan[state.index]);
-        if (planned) return planned;
+        if (planned && !sounds.isGone(planned)) return planned;
         state.plan.splice(state.index, 1);
         state.total = state.plan.length;
+        if (state.homework) state.homework.totalQuestions -= 1;
       }
       return null;
     }
@@ -216,18 +241,20 @@ export function createSoloEngine(ctx) {
     const rng = state.dailyDay ? createRng(`daily:${state.dailyDay}:${q.id}`) : undefined;
     const { key } = questions.toPublicQuestion(q, rng);
     const limitMs = MODE_RULES[state.mode].timer ? normalMs(q) : null;
+    const startsAt = now + sounds.leadMs(q); // primero se oye el sonido: hasta entonces no corre el reloj
     state.seq += 1;
     state.current = {
       seq: state.seq,
       id: q.id,
       key,
       servedAt: now,
+      startsAt,
       limitMs,
-      deadlineAt: limitMs === null ? null : now + limitMs,
+      deadlineAt: limitMs === null ? null : startsAt + limitMs,
       eliminated: [],
       powerup: inherited.powerup ?? null,
-      double: false,
-      shield: null,   // null | 'armed' | 'used'
+      double: inherited.double ?? false,
+      shield: inherited.shield ?? null,   // null | 'armed' | 'used'
     };
     state.usedIds.push(q.id);
     state.phase = PHASES.question;
@@ -317,7 +344,7 @@ export function createSoloEngine(ctx) {
     // Nuevo `seq`: una respuesta duplicada (doble clic) no puede gastar la segunda oportunidad.
     state.seq += 1;
     cur.seq = state.seq;
-    if (cur.limitMs !== null) cur.deadlineAt = now + cur.limitMs;
+    if (cur.limitMs !== null) cur.deadlineAt = Math.max(now, cur.startsAt ?? now) + cur.limitMs;
     return { type: 'retry', answer: given, timedOut, eliminated: [...cur.eliminated] };
   }
 
@@ -366,7 +393,8 @@ export function createSoloEngine(ctx) {
     const timedOut = !check.answered;
     if (!check.correct && cur.shield === 'armed') return retryWithShield(state, given, timedOut);
 
-    const ms = Math.max(0, now - cur.servedAt);
+    // Lo que ha tardado desde que podía contestar: el rato de oír el sonido no cuenta (en las partidas guardadas antes, no lo hay).
+    const ms = Math.max(0, now - (cur.startsAt ?? cur.servedAt));
     let points = 0;
     if (check.correct) {
       const limit = cur.limitMs ?? normalMs(q);
@@ -397,7 +425,7 @@ export function createSoloEngine(ctx) {
     const entry = {
       index: state.index, id: q.id, packId: q.packId, d: q.d, t: q.t, order: cur.key.order,
       answer: given, correct: check.correct, share: check.share, near: check.near, timedOut, correctAnswer: check.correctAnswer,
-      ms, points, powerup: cur.powerup, secondChance: cur.shield === 'used',
+      ms, points, powerup: cur.powerup, secondChance: cur.shield === 'used', ...(sounds.has(q) && { snd: true }),
     };
     state.answers.push(entry);
     state.index += 1;
@@ -422,6 +450,44 @@ export function createSoloEngine(ctx) {
     startQuestion(state, q, { powerup: cur.powerup });
     fitTotal(state); // la saltada ya no vuelve a salir
     return true;
+  }
+
+  /** Preguntas con sonido que le quedan por salir a una partida con plan (repaso). */
+  const plannedSounds = (state) => (state.plan ?? []).slice(state.index).filter((id) => sounds.has(questionOf(state, id)));
+
+  /**
+   * «Ahora no puedo oír» (una vez por partida): cambia la pregunta en curso por otra sin sonido, y ya no salen más. No cuenta como
+   * contestada ni gasta comodín: el doble o el escudo que tuviera puestos pasan a la nueva, y el 50/50 o el Congelar, que en la
+   * nueva no servirían, se devuelven. Si no queda ninguna, se acaba la partida.
+   * @param {SoloState} state
+   * @param {object[]} [replacements] repaso: preguntas para poner en el sitio de las del plan que llevan sonido; las que falten se quitan
+   * @returns {string|null} el comodín que hay que devolver
+   */
+  function withoutSounds(state, replacements = []) {
+    const { double, shield } = state.current;
+    const refund = ['fifty', 'freeze'].includes(state.current.powerup) ? state.current.powerup : null;
+    if (refund) state.powerupsUsed.splice(state.powerupsUsed.lastIndexOf(refund), 1);
+    const powerup = refund ? null : state.current.powerup;
+    const old = questionOf(state, state.current.id);
+    state.sounds = false;
+    state.cannotHear = true;
+    let q;
+    if (state.plan) {
+      const heard = new Set(plannedSounds(state)), spare = [...replacements];
+      state.plan = state.plan.flatMap((id, i) => (i < state.index || !heard.has(id) ? [id] : spare.splice(0, 1).map((other) => other.id)));
+      state.total = state.plan.length;
+      q = nextQuestion(state);
+    } else {
+      q = pickOne(state, old?.d ?? state.level);
+    }
+    if (q) {
+      startQuestion(state, q, { powerup, double, shield });
+      fitTotal(state);
+      return refund;
+    }
+    state.outOfQuestions = true;
+    end(state);
+    return refund;
   }
 
   /** Termina la partida ahora mismo (terminar antes de tiempo, abandono, reloj agotado). */
@@ -456,5 +522,5 @@ export function createSoloEngine(ctx) {
     };
   }
 
-  return { newState, questionOf, hasQuestions, needsFormats, serve, answer, replaceCurrent, end, touch, stats, isOver, clockExpired, questionExpired, extendClock, maxTimeReached, capOldClock };
+  return { newState, questionOf, hasQuestions, shorterBySounds, needsFormats, needsSounds, serve, answer, replaceCurrent, plannedSounds, withoutSounds, end, touch, stats, isOver, clockExpired, questionExpired, extendClock, maxTimeReached, capOldClock };
 }

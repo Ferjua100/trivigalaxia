@@ -3,11 +3,12 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { ADVENTURE, DIFFICULTY_IDS, levelFromXp } from '../../shared/constants.js';
-import { validateFormatPack, validateImagePack, validatePack } from '../../tools/validate-packs.mjs';
+import { validateFormatPack, validateImagePack, validatePack, validateSoundPack } from '../../tools/validate-packs.mjs';
 import { errors } from '../lib/errors.js';
 import { gameDay } from '../lib/dates.js';
 import { loadCatalog } from './images.js';
 import { emptyRewards, mergeRewards } from './rewards.js';
+import { loadSoundCatalog } from './sounds.js';
 
 export const UNLOCK_TYPES = Object.freeze(['free', 'coins', 'gems', 'level', 'stars', 'streak', 'achievement']);
 export const AUTO_UNLOCK_TYPES = Object.freeze(['level', 'stars', 'streak', 'achievement']);
@@ -28,6 +29,8 @@ const PACK_ID_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  * @property {string} [img]        referencia de la imagen de la pregunta (docs/IMAGENES.md §3), con su `alt`
  * @property {string} [alt]
  * @property {string[]} [oi]       referencias de las imágenes de las opciones o tarjetas, en el orden de `o`
+ * @property {string} [snd]        referencia del sonido (docs/SONIDO.md §1), con lo que se oye en `say`: nunca viajan antes de contestar
+ * @property {string} [say]
  */
 
 /**
@@ -98,6 +101,11 @@ const loadFormatQuestions = (contentDir, id, catalog, log) => loadExtraQuestions
   join(contentDir, 'format-questions', `${id}.json`), id, 'de formatos nuevos', (data) => validateFormatPack(data, id, (ref) => catalog.has(ref)), log,
 );
 
+/** Con sonido: sound-questions/<id>.json (docs/SONIDO.md). */
+const loadSoundQuestions = (contentDir, id, catalog, sounds, log) => loadExtraQuestions(
+  join(contentDir, 'sound-questions', `${id}.json`), id, 'con sonido', (data) => validateSoundPack(data, id, (ref) => catalog.has(ref), (ref) => sounds.has(ref)), log,
+);
+
 /** Preguntas de texto de un planeta (packs/<id>.json). Lanza un Error si no hay archivo o tiene algo mal. */
 function loadTextQuestions(contentDir, id) {
   const file = join(contentDir, 'packs', `${id}.json`);
@@ -114,7 +122,7 @@ function loadTextQuestions(contentDir, id) {
 }
 
 /**
- * Lee manifiesto + paquetes de `contentDir`, cada uno con sus preguntas con imagen y de formatos nuevos detrás de las de texto. Los que falten o
+ * Lee manifiesto + paquetes de `contentDir`, cada uno con sus preguntas con imagen, de formatos nuevos y con sonido detrás de las de texto. Los que falten o
  * no pasen validatePack se omiten con aviso.
  * @returns {{ packs: Pack[], skipped: Array<{ id: string, reason: string }> }}
  */
@@ -130,6 +138,7 @@ export function loadPacks(contentDir, log = console) {
   }
   const packs = [];
   const catalog = loadCatalog(contentDir, log);
+  const sounds = loadSoundCatalog(contentDir, log);
   const seen = new Set();
   for (const [index, entry] of (Array.isArray(manifest?.packs) ? manifest.packs : []).entries()) {
     const id = typeof entry?.id === 'string' ? entry.id : `#${index}`;
@@ -146,7 +155,7 @@ export function loadPacks(contentDir, log = console) {
       continue;
     }
     const pictures = loadImageQuestions(contentDir, { id, imageOnly }, catalog, log);
-    const questions = [...text, ...pictures, ...loadFormatQuestions(contentDir, id, catalog, log)].map((q) => ({ ...q, packId: id }));
+    const questions = [...text, ...pictures, ...loadFormatQuestions(contentDir, id, catalog, log), ...loadSoundQuestions(contentDir, id, catalog, sounds, log)].map((q) => ({ ...q, packId: id }));
     const byDifficulty = Object.fromEntries(DIFFICULTY_IDS.map((d) => [d, questions.filter((q) => q.d === d)]));
     const fewest = Math.min(...DIFFICULTY_IDS.map((d) => pictures.filter((q) => q.d === d).length));
     if (imageOnly && fewest < MIN_IMAGE_ONLY) { skip(id, `solo hay ${fewest} preguntas que valgan en alguna dificultad`); continue; }

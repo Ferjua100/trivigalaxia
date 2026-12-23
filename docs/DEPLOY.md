@@ -547,6 +547,10 @@ datos (o en el disco/volumen), aparte del programa.
 Si algún día vuelves a una versión anterior a la de las contraseñas visibles, los alumnos entran igual. Lo único
 que cambia es que «Descargar los datos» de un alumno incluiría su contraseña **cifrada** (sin la clave no se lee).
 
+Si vuelves a una versión anterior a la de las preguntas con sonido, una partida que se quedara parada en una de ellas no se
+puede contestar: se abandona y se empieza otra. Y si allí cambias algo en el Panel del profe, al actualizar de nuevo mira si
+«Preguntas con sonido» sigue como lo tenías, porque vuelve a estar encendido.
+
 Durante la actualización el juego se corta alrededor de un minuto y las partidas online en curso se
 pierden: hazlo cuando no haya nadie jugando.
 

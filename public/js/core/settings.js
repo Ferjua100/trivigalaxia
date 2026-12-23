@@ -12,8 +12,12 @@
 
 import { prefs } from './store.js';
 import { audio } from '../audio/engine.js';
+import { SOUNDS_VERSION } from '/shared/sounds.js';
 
-export const SETTING_KEYS = ['sfxVolume', 'musicVolume', 'sfxOn', 'musicOn', 'voice', 'reduceMotion', 'dyslexia', 'highContrast', 'largeText'];
+export const SETTING_KEYS = ['sfxVolume', 'musicVolume', 'sfxOn', 'musicOn', 'voice', 'questionSounds', 'reduceMotion', 'dyslexia', 'highContrast', 'largeText'];
+
+/** Lo que se declara al servidor junto a `formats`: 1 = sabe poner las preguntas con sonido y las quiere; 0 = sabe, pero no las quiere (API.md §0.6). */
+export const soundsWanted = () => (prefs.get('questionSounds') === false ? 0 : SOUNDS_VERSION);
 
 const root = document.documentElement;
 const mqReduce = window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -80,7 +84,7 @@ export const settings = {
   subscribe(fn) { subs.add(fn); return () => subs.delete(fn); },
   /**
    * Mezcla los ajustes guardados en la cuenta (formato del servidor, `me.settings`):
-   *   { sound, music, sfxVolume: 0-100, musicVolume: 0-100, voice, reduceMotion, dyslexiaFont, highContrast, largeText,
+   *   { sound, music, sfxVolume: 0-100, musicVolume: 0-100, voice, questionSounds, reduceMotion, dyslexiaFont, highContrast, largeText,
    *     difficulty, lastMode, lastPacks }
    * Los traduce al formato local (volúmenes 0..1, sfxOn/musicOn, dyslexia). `reduceMotion: false` del servidor
    * significa «lo que diga el sistema» ('auto'), no «forzar movimiento».
@@ -93,6 +97,7 @@ export const settings = {
     if (Number.isFinite(obj.sfxVolume)) p.sfxVolume = obj.sfxVolume > 1 ? obj.sfxVolume / 100 : obj.sfxVolume;
     if (Number.isFinite(obj.musicVolume)) p.musicVolume = obj.musicVolume > 1 ? obj.musicVolume / 100 : obj.musicVolume;
     if (typeof obj.voice === 'boolean') p.voice = obj.voice;
+    if (typeof obj.questionSounds === 'boolean') p.questionSounds = obj.questionSounds;
     if (typeof obj.reduceMotion === 'boolean') p.reduceMotion = obj.reduceMotion ? true : (prefs.get('reduceMotion') === true ? 'auto' : prefs.get('reduceMotion'));
     if (typeof obj.dyslexiaFont === 'boolean') p.dyslexia = obj.dyslexiaFont;
     if (typeof obj.highContrast === 'boolean') p.highContrast = obj.highContrast;
@@ -110,7 +115,7 @@ export const settings = {
     return {
       sound: !!p.sfxOn, music: !!p.musicOn,
       sfxVolume: Math.round(p.sfxVolume * 100), musicVolume: Math.round(p.musicVolume * 100),
-      voice: !!p.voice, reduceMotion: p.reduceMotion === true, dyslexiaFont: !!p.dyslexia,
+      voice: !!p.voice, questionSounds: !!p.questionSounds, reduceMotion: p.reduceMotion === true, dyslexiaFont: !!p.dyslexia,
       highContrast: !!p.highContrast, largeText: !!p.largeText,
     };
   },

@@ -1,0 +1,90 @@
+/* TriviGalaxia — botón grande de escuchar en la tarjeta de la pregunta (js/ui/soundbox.js). */
+.soundbox { container-type: inline-size; min-width: 0; width: 100%; }
+/* el botón no se mueve de su sitio aunque aparezca o se vaya lo de los lados */
+.soundbox__row { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem .9rem; min-width: 0; }
+.soundbox__row > .soundbox__hint { display: none; }                      /* donde no cabe al lado lo dice el reloj, quieto y azul */
+.soundbox.is-remote > .soundbox__row { flex-flow: row wrap; }
+@container (min-width: 36rem) {
+  .soundbox:not(.is-remote) > .soundbox__row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .soundbox__row > .soundbox__hint { display: block; grid-area: 1 / 1; text-align: right; }
+  .soundbox__row > .soundbox__btn { grid-area: 1 / 2; }
+  .soundbox__row > .soundbox__skip { grid-area: 1 / 3; justify-self: start; }
+  .soundbox__row > .soundbox__note { grid-column: 1 / -1; }
+}
+@container (max-width: 24rem) {
+  .soundbox__row > .btn { max-width: 100%; min-width: 0; }
+  .qcard--projector .soundbox__row > .btn { --btn-h: 3.4rem; --btn-fs: clamp(1rem, 7.6cqi, 1.5rem); min-width: 0; }
+  .soundbox__row > .btn .btn__face { padding-inline: .9rem; }
+  .soundbox__label .kbd { display: none; }
+}
+.soundbox [hidden], .soundbox[hidden] { display: none !important; }
+.soundbox__btn { --btn-bg: #1A66BD; --btn-hi: #2F7FDB; --btn-lo: #124A8A; min-width: 15.5rem; }
+.soundbox__btn.is-playing { --btn-bg: #B93C0A; --btn-hi: #D4541F; --btn-lo: #7C2D12; }
+.soundbox__btn.btn--sm { min-width: 0; }
+.soundbox__btn .btn__face { overflow: hidden; }
+.soundbox__label { display: inline-flex; align-items: center; gap: .6em; white-space: nowrap; }
+.soundbox__label .kbd { font-size: .62em; }
+.soundbox__btn .listen__waves { order: -1; }
+.soundbox__btn.is-playing .btn__icon { display: none; }
+.soundbox__btn.is-playing .listen__waves { display: inline-flex; }
+/* lo que lleva oído, en el borde de abajo del botón */
+.soundbox__bar { position: absolute; left: 0; right: 0; bottom: 0; height: .32rem; background: rgba(3, 5, 25, .28); opacity: 0; }
+.soundbox__bar > i { display: block; height: 100%; background: #FFD23F; transform: scaleX(0); transform-origin: 0 50%; }
+.soundbox__btn.is-playing .soundbox__bar { opacity: 1; }
+.soundbox__btn.is-playing .soundbox__bar > i { animation: soundbox-run var(--ms, 3s) linear forwards; }
+@keyframes soundbox-run { to { transform: scaleX(1); } }
+.soundbox__btn.is-wanted { animation: soundbox-call 1.3s var(--e-in-out) infinite; }
+@keyframes soundbox-call { 50% { transform: scale(1.045); } }
+.reduce-motion .soundbox__btn.is-wanted { animation: none; outline: 3px solid var(--accent-lo); outline-offset: 3px; }
+
+.soundbox p { margin: 0; }
+.soundbox__hint, .soundbox__note { color: var(--ink-dim); font: 700 var(--fs-sm)/1.35 var(--font-body); }
+.soundbox__note { color: #7C2D12; text-align: center; }
+.soundbox .link-btn { min-height: 44px; padding: .3rem .5rem; color: #124A8A; font: 700 var(--fs-sm)/1.3 var(--font-body); }
+.soundbox__note .link-btn { min-height: 2rem; margin-left: .35rem; }
+.soundbox__lead { display: inline-flex; align-items: center; gap: .5rem; padding: .5rem 1rem .5rem .8rem; border-radius: var(--r-pill); background: #E3EEFC; color: #124A8A; font: 600 var(--fs-lg)/1.2 var(--font-display); }
+.soundbox__lead > svg { width: 1.5em; height: 1.5em; flex: none; }
+.high-contrast .soundbox__btn { --btn-bg: #0B3F7D; --btn-hi: #0B3F7D; --btn-lo: #000; }
+.high-contrast .soundbox__btn.is-playing { --btn-bg: #7C2D12; --btn-hi: #7C2D12; }
+
+.qcard.has-sound .qcard__text { min-height: 1.3em; }
+.qcard.has-sound .qcard__pic { --qpic: clamp(6.5rem, 20vh, 13rem); }       /* el botón se queda parte del alto que tenía la imagen */
+.soundbox__skip { margin-block: -.3rem; }
+@media (max-width: 40rem) {
+  .has-qimg .qcard.has-sound .qcard__pic { --qpic: 6.5rem; }
+  .soundbox.is-remote > .soundbox__row { gap: .3rem .5rem; }
+  .soundbox.is-remote .soundbox__lead { padding: .4rem .7rem .4rem .55rem; font-size: var(--fs-md); }
+}
+.gplay.is-snug .soundbox__btn { --btn-h: 2.75rem; --btn-fs: var(--fs-md); --btn-r: 1.1rem; --btn-lip: .32rem; }
+@media (max-width: 40rem) and (max-height: 44rem) { .has-qimg .qcard.has-sound .qcard__pic { --qpic: 5rem; } .soundbox__skip { margin-block: -.55rem; } }
+/* letra grande: el botón también necesita sitio, así que los dibujos de ordenar ceden un poco */
+@media (min-width: 56rem) and (max-height: 56rem) {
+  .large-text .gplay.has-format.is-snug .qcard.has-sound ~ * .fmt.has-pics:not(.is-revealed) .fmt-order { grid-template-rows: minmax(8rem, 8.6rem); }
+}
+.qcard__say { display: block; margin-top: .25rem; }
+.qcard__explain .qcard__say > strong { font-weight: 800; }
+.qcard--projector .soundbox__btn { --btn-h: clamp(4rem, 7.4vh, 5.6rem); --btn-fs: clamp(1.5rem, 1rem + 1.2vw, 2.3rem); --btn-r: 1.7rem; min-width: 22rem; }
+.qcard--projector .soundbox__btn.btn--sm { --btn-h: clamp(3.2rem, 5vh, 4rem); --btn-fs: clamp(1.15rem, .8rem + .7vw, 1.6rem); min-width: 0; }
+.qcard--projector .soundbox__row > .soundbox__hint { white-space: nowrap; }
+@container (max-width: 58rem) { .qcard--projector .soundbox__row > .soundbox__hint { display: none; } }
+.clase-game.is-reveal.has-format .clase-play .qcard.has-sound { gap: .45rem; padding-block: .8rem 1.5rem; }
+/* pizarra baja, al corregir con dibujos: el botón va a la esquina para que los dibujos no se queden en nada */
+@media (min-width: 56rem) and (max-height: 56rem) {
+  .clase-game.is-reveal.has-media .qcard.has-sound .qcard__text { padding-inline: 3.6rem; }
+  .clase-game.is-reveal.has-media .soundbox { position: absolute; top: .7rem; right: .8rem; width: 3.4rem; z-index: 1; }
+  .clase-game.is-reveal.has-media .soundbox .btn { --btn-h: 3rem; width: 100%; }
+  .clase-game.is-reveal.has-media .soundbox .btn__face { padding: 0; }
+  .clase-game.is-reveal.has-media .soundbox .soundbox__label { font-size: 0; gap: 0; }
+}
+.qcard--projector .soundbox :is(.soundbox__hint, .soundbox__note, .link-btn) { font-size: clamp(1.05rem, .8rem + .6vw, 1.5rem); }
+
+/* el reloj espera quieto a que acabe el sonido */
+.timer-ring.is-waiting { --tc: #7FB7FF; }
+.timer-ring.is-waiting .timer-ring__num { color: #D3E5FF; }
+.timer-ring.is-waiting .timer-ring__arc { animation: soundbox-wait 1.4s var(--e-in-out) infinite alternate; }
+@keyframes soundbox-wait { to { opacity: .45; } }
+.reduce-motion .timer-ring.is-waiting .timer-ring__arc { animation: none; }
+
+@media (max-width: 40rem) {
+  .soundbox__btn { --btn-h: 3.2rem; --btn-fs: var(--fs-lg); min-width: 13.5rem; }
+}

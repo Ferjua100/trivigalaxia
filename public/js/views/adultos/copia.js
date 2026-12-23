@@ -58,7 +58,7 @@ export function CopiaSeguridad(ctx, z) {
       h('div.adultos-copia__go', main, last), note, manual,
       h('p.adultos-muted', 'Se puede hacer con gente jugando. Descarga una de vez en cuando (por ejemplo, cada mes) y siempre antes de actualizar el juego, y borra las viejas cuando ya no te hagan falta.'));
     const facts = Panel({ pad: 'md', title: 'Qué lleva la copia', icon: 'info' }, Facts([
-      { icon: 'mochila', title: 'Todo el juego', text: 'Cuentas, progreso, monedas, clases, deberes, informes y paquetes de los profes con sus fotos.' },
+      { icon: 'mochila', title: 'Todo el juego', text: 'Cuentas, progreso, monedas, clases, deberes, informes y paquetes de los profes con sus fotos y sus sonidos.' },
       { icon: 'candado', title: 'Las contraseñas, protegidas', text: 'Van cifradas y la clave para volver a ver las de «Cuentas» no está en el archivo. Aun así, cuídalo: las contraseñas fáciles se pueden acabar adivinando.' },
       { icon: 'salir', title: 'Sin sesiones abiertas', text: 'Si se recupera la copia, todos vuelven a entrar con la contraseña que tenían ese día.' },
       { icon: 'recargar', title: 'Cómo se recupera', text: 'No se puede desde aquí, por seguridad. Lo hace quien gestiona el servidor, con los pasos de la guía de instalación (docs/DEPLOY.md, apartado 9.1).' },

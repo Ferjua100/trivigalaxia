@@ -1,0 +1,62 @@
+{
+ "musica:cultura-cuatro-campanadas": {
+  "f": "e4e6ed299f713ccfd79d.mp3",
+  "estado": "bien",
+  "nota": "4 de 4 notas en su sitio"
+ },
+ "voz-es:cultura-soplare": {
+  "f": "04de53d54154964f9b63.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Soplaré, soplaré y tu casa de ribaré»"
+ },
+ "voz-es:cultura-espejito": {
+  "f": "69aa61a3f5e827fc3c80.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Espejito, espejito mágico, ¿quién es la más guapa del reino?»"
+ },
+ "voz-es:cultura-aviso-vuelo": {
+  "f": "21e957bce1d1e6fc87db.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Atención, los pasajeros con destino aroma deben embarcar por la puerta doce.»"
+ },
+ "voz-fr:cultura-bon-appetit": {
+  "f": "09b0765423e6943e9dfe.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Bonne apétit !»"
+ },
+ "voz-en:cultura-new-year": {
+  "f": "4cd21e82a29732d8ab3b.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Happy New Year!»"
+ },
+ "musica:cultura-himno-europa": {
+  "f": "3c96cc5a1eb4c8465aa1.mp3",
+  "estado": "bien",
+  "nota": "15 de 15 notas en su sitio"
+ },
+ "voz-es:cultura-vias": {
+  "f": "db6e6370e1fe4da547c1.mp3",
+  "estado": "bien",
+  "nota": "se entiende «El tren de cadys sale por la vía 2, el de León, por la vía 3 y el de Bilbao, por la vía 1.»"
+ },
+ "musica:cultura-marsellesa": {
+  "f": "2340282140d2154c17d7.mp3",
+  "estado": "bien",
+  "nota": "18 de 18 notas en su sitio"
+ },
+ "musica:cultura-auld-lang-syne": {
+  "f": "613294e93a8edae4aa9b.mp3",
+  "estado": "bien",
+  "nota": "14 de 14 notas en su sitio"
+ },
+ "musica:cultura-danubio-azul": {
+  "f": "35f34380eff3f81c1b91.mp3",
+  "estado": "bien",
+  "nota": "18 de 18 notas en su sitio"
+ },
+ "voz-it:cultura-in-bocca": {
+  "f": "2840a89b34de5f90bb4c.mp3",
+  "estado": "bien",
+  "nota": "se entiende «In bocca al lupo.»"
+ }
+}

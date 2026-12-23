@@ -30,7 +30,7 @@ const MAX_REMEMBERED_PACKS = 30;     // tope del ajuste lastPacks (services/user
  * @param {{ db: import('better-sqlite3').Database, tx: Function, now: () => number, log: any, registry: any, services: any }} ctx
  */
 export default function createGamesService(ctx) {
-  const { users, packs, control, questions, images, inventory, rewards, activity, events } = ctx.services;
+  const { users, packs, control, questions, images, sounds, inventory, rewards, activity, events } = ctx.services;
   const engine = createSoloEngine(ctx);
   const store = createGameStore(ctx);
   const sql = {
@@ -149,6 +149,7 @@ export default function createGamesService(ctx) {
       correctAnswer: entry.correctAnswer,
       explanation: outcome.explanation,
       ...(texts && { texts }),
+      ...(sounds.has(outcome.question) && { say: outcome.question.say ?? '' }), // lo que se oía
       points: entry.points,
       ms: entry.ms,
       streak: state.streak,
@@ -278,8 +279,10 @@ export default function createGamesService(ctx) {
   function reviewSetup(user, input) {
     const { review } = ctx.services;
     const wanted = { packIds: input.packIds ?? null };
-    const picked = review.pick(user.id, { ...wanted, formats: input.formats });
-    if (!picked.length && !input.formats && review.pick(user.id, { ...wanted, formats: true }).length) throw errors.clientOutdated();
+    const picked = review.pick(user.id, { ...wanted, formats: input.formats, sounds: input.sounds });
+    // Las que hay no se le pueden enseñar a una pestaña antigua. Si las de sonido están apagadas, pick no las da nunca.
+    const known = { formats: input.formats, sounds: input.knowsSounds ? input.sounds : true };
+    if (!picked.length && !(input.formats && input.knowsSounds) && review.pick(user.id, { ...wanted, ...known, formats: true }).length) throw errors.clientOutdated();
     if (!picked.length) throw errors.conflict('No tienes preguntas para repasar. ¡Muy bien!', { reason: 'nothing_to_review' });
     return { state: { packIds: [...new Set(picked.map((q) => q.packId))], difficulty: DIFFICULTY_AUTO, plan: picked.map((q) => q.id) } };
   }
@@ -303,20 +306,31 @@ export default function createGamesService(ctx) {
 
   /** Por qué no se puede empezar la partida: no hay ninguna pregunta que se pueda servir. */
   function noQuestions(state, input) {
-    const onlyNew = !state.plan && !state.formats && engine.hasQuestions({ ...state, formats: true });
-    if (onlyNew && !input.formats && !state.clock) return errors.clientOutdated();
-    return errors.conflict(onlyNew
-      ? 'En Contrarreloj no salen preguntas de unir, ordenar ni escribir, y aquí no hay de otras. ¡Prueba con otro modo!'
-      : 'Ahora mismo no hay preguntas para esa partida.', { reason: 'no_questions' });
+    const none = (message, reason = 'no_questions') => errors.conflict(message, { reason });
+    const hasWith = (extra) => !state.plan && engine.hasQuestions({ ...state, ...extra });
+    if (state.clock) {
+      return none(hasWith({ formats: true, sounds: true })
+        ? 'En Contrarreloj no salen preguntas de unir, ordenar ni escribir, ni las que llevan sonido, y aquí no hay de otras. ¡Prueba con otro modo!'
+        : 'Ahora mismo no hay preguntas para esa partida.');
+    }
+    if (!input.formats && hasWith({ formats: true })) return errors.clientOutdated();
+    if (!state.sounds && hasWith({ formats: true, sounds: true })) {
+      if (!control.isSoundsOn()) return control.soundsOffError();
+      if (!input.knowsSounds) return errors.clientOutdated();
+      return none('Aquí solo hay preguntas con sonido, y las tienes apagadas. Enciéndelas en Ajustes › «Preguntas con sonido».', 'sounds_muted');
+    }
+    return none('Ahora mismo no hay preguntas para esa partida.');
   }
 
   // ───────────────────────── operaciones ─────────────────────────
 
   /**
    * Crea una partida. `input` llega ya validado en tipos por la ruta:
-   *   { mode, packIds?, difficulty?, trial?, packId?, level?, homeworkId?, hold?, formats? }
+   *   { mode, packIds?, difficulty?, trial?, packId?, level?, homeworkId?, hold?, formats?, sounds?, knowsSounds? }
    * Sin `formats` (una pestaña de la versión anterior) solo salen preguntas de las de siempre; si las preguntas están
    * fijadas y alguna es de formato nuevo (deberes, reto diario), 'client_outdated' (409) sin gastar nada.
+   * Con sonido solo salen si el cliente lo pide (`sounds`) y no las han apagado ni el jugador ni el profe; unos deberes que las
+   * llevan solo piden que sepa reproducirlas (`knowsSounds`).
    * Lanza 'game_in_progress' (409) si ya hay una, y los errores de cada modo (not_found, locked,
    * conflict, validation). Lo que el profe tenga apagado se comprueba aquí: la partida acaba como empezó.
    * Devuelve el estado y la primera pregunta (o ninguna con `hold`).
@@ -333,8 +347,8 @@ export default function createGamesService(ctx) {
     control.assertMode(input.mode); // los deberes no se apagan: los ha mandado el profe
     const setup = SETUPS[input.mode](user, input);
     const difficulties = setup.state.plan ? null : control.difficultyLimit(); // con preguntas ya elegidas no hay nada que limitar
-    const state = engine.newState({ userId: user.id, grade: user.grade, mode: input.mode, difficulties, teacherPacks: teacherPacksOf(setup.state.packIds), formats: input.formats, ...setup.state });
-    if (!input.formats && engine.needsFormats(state)) throw errors.clientOutdated();
+    const state = engine.newState({ userId: user.id, grade: user.grade, mode: input.mode, difficulties, teacherPacks: teacherPacksOf(setup.state.packIds), formats: input.formats, sounds: input.sounds && user.settings.questionSounds !== false && control.isSoundsOn(), ...setup.state });
+    if ((!input.formats && engine.needsFormats(state)) || (!input.knowsSounds && engine.needsSounds(state))) throw errors.clientOutdated();
     ctx.tx(() => {
       setup.onCreate?.(state);
       if (input.hold ? !engine.hasQuestions(state) : !engine.serve(state)) throw noQuestions(state, input);
@@ -342,18 +356,24 @@ export default function createGamesService(ctx) {
       store.persist(state);
     });
     store.remember(state);
-    return payload(state);
+    return payload(state, input.knowsSounds && engine.shorterBySounds(state) ? { notice: soundsLeftOut(state.total) } : {});
+  }
+
+  /** La partida sale más corta porque las demás preguntas de esos paquetes llevan sonido: se dice al empezar. */
+  function soundsLeftOut(total) {
+    const why = control.isSoundsOn() ? 'y las tienes apagadas en Ajustes' : 'y tu profe las ha apagado';
+    return { code: 'sounds_left_out', message: `Esta vez solo hay ${total === 1 ? '1 pregunta' : `${total} preguntas`}. Las demás llevan sonido, ${why}.` };
   }
 
   /**
    * Partida en curso para reanudar tras recargar: mismo formato que al crear, o null si no hay.
    * @param {number} userId
-   * @param {{ formats?: boolean }} [opts] formats: false = quien pregunta no sabe enseñar los formatos nuevos
+   * @param {{ formats?: boolean, sounds?: boolean }} [opts] false = quien pregunta no sabe enseñar los formatos nuevos o reproducir sonidos
    */
-  function getCurrent(userId, { formats = true } = {}) {
+  function getCurrent(userId, { formats = true, sounds: canPlay = true } = {}) {
     const state = active(userId);
     if (!state) return null;
-    if (!formats && engine.needsFormats(state)) throw errors.clientOutdated();
+    if ((!formats && engine.needsFormats(state)) || (!canPlay && engine.needsSounds(state))) throw errors.clientOutdated();
     const feedback = state.phase === PHASES.feedback;
     return payload(state, {
       result: feedback ? state.lastResult : null,
@@ -433,12 +453,47 @@ export default function createGamesService(ctx) {
     const { draft, result: effect } = play(state, (draft) => {
       inventory.consumePowerup(userId, powerup, 1);
       const replacement = powerup === 'skip' && draft.plan
-        ? ctx.services.review.pick(userId, { count: 1, excludeIds: [...draft.plan, ...draft.usedIds], formats: Boolean(draft.formats) })[0] ?? null
+        ? ctx.services.review.pick(userId, { count: 1, excludeIds: [...draft.plan, ...draft.usedIds], formats: Boolean(draft.formats), sounds: Boolean(draft.sounds) })[0] ?? null
         : null;
-      if (replacement && !draft.packIds.includes(replacement.packId)) draft.teacherPacks = [...(draft.teacherPacks ?? []), ...teacherPacksOf([replacement.packId])];
+      if (replacement) addLooks(draft, [replacement]);
       return applyPowerup(draft, powerup, { questions, engine, replacement });
     });
     return payload(draft, { powerup, effect });
+  }
+
+  /** Nombre y aspecto de los paquetes de profe de unas preguntas que entran con la partida empezada. */
+  function addLooks(draft, incoming) {
+    const known = new Set([...draft.packIds, ...(draft.teacherPacks ?? []).map((look) => look.id)]);
+    const missing = [...new Set(incoming.map((q) => q.packId))].filter((packId) => !known.has(packId));
+    draft.teacherPacks = [...(draft.teacherPacks ?? []), ...teacherPacksOf(missing)];
+  }
+
+  /**
+   * «Ahora no puedo oír» (docs/SONIDO.md §3): cambia gratis la pregunta en curso por otra sin sonido y ya no salen más en esa
+   * partida. Una vez por partida y antes de que se acabe el tiempo: no sirve para esquivar preguntas. En los deberes, solo quita
+   * las que se han quedado sin su sonido.
+   * @param {number} userId  @param {{ seq: number, gameId?: string }} input
+   */
+  function skipSound(userId, { seq, gameId }) {
+    const state = requireActive(userId, gameId);
+    if (state.phase !== PHASES.question) throw errors.conflict('Todavía no hay ninguna pregunta en juego.', { reason: 'no_question' });
+    if (seq !== state.current.seq) throw errors.conflict('Esa pregunta ya no es la actual.', { reason: 'not_current', seq: state.current.seq });
+    const old = engine.questionOf(state, state.current.id);
+    if (state.homework && !sounds.isGone(old)) throw errors.conflict('Las preguntas de los deberes no se pueden cambiar. Puedes salir y seguir luego, cuando puedas oír.', { reason: 'not_allowed' });
+    if (!sounds.has(old)) throw errors.conflict('Esta pregunta no lleva sonido.', { reason: 'no_sound' });
+    if (state.cannotHear) throw errors.conflict('Ya has cambiado una pregunta con sonido en esta partida.', { reason: 'already_used' });
+    if (state.current.shield === 'used') throw errors.conflict('Ya has contestado una vez a esta pregunta: no se puede cambiar.', { reason: 'not_allowed' });
+    if (engine.questionExpired(state)) throw errors.conflict('¡Se acabó el tiempo! Ya no se puede cambiar la pregunta.', { reason: 'time_over' });
+    const { draft, result } = play(state, (draft) => {
+      if (draft.homework) return engine.serve(draft) ? null : finalize(draft); // se quita, y no cuenta
+      const count = engine.plannedSounds(draft).length;
+      const replacements = count ? ctx.services.review.pick(userId, { count, excludeIds: [...draft.plan, ...draft.usedIds], formats: Boolean(draft.formats) }) : [];
+      addLooks(draft, replacements);
+      const refund = engine.withoutSounds(draft, replacements);
+      if (refund) inventory.addPowerup(userId, refund, 1);
+      return draft.phase === PHASES.finished ? finalize(draft) : null;
+    });
+    return payload(draft, { soundSkipped: true, ...result });
   }
 
   /**
@@ -587,7 +642,10 @@ export default function createGamesService(ctx) {
   }
 
   /** Respuestas para guardarlas: con la referencia de cada imagen en vez de su dirección, que puede cambiar o desaparecer. */
-  const savedAnswers = (state, answers) => answers.map((answer, i) => images.stored(answer, engine.questionOf(state, answer.id), state.answers[i].order));
+  const savedAnswers = (state, answers) => answers.map((answer, i) => {
+    const q = engine.questionOf(state, answer.id);
+    return sounds.stored(images.stored(answer, q, state.answers[i].order), q);
+  });
 
   /**
    * Cierra la partida (DENTRO de la transacción de la jugada): premios, progreso, eventos, historial
@@ -673,7 +731,7 @@ export default function createGamesService(ctx) {
   /** Resultado de la última partida terminada ({ summary, rewards }) o null. */
   function lastResult(userId) {
     const last = users.getData(userId, LAST_RESULT_KEY, null);
-    return last && { ...last, summary: { ...last.summary, answers: (last.summary.answers ?? []).map(images.present) } };
+    return last && { ...last, summary: { ...last.summary, answers: (last.summary.answers ?? []).map((answer) => sounds.present(images.present(answer))) } };
   }
 
   /** Récords personales por modo (salen de los contadores que mantiene activity.recordGame). */
@@ -740,7 +798,7 @@ export default function createGamesService(ctx) {
   }
 
   return {
-    create, getCurrent, peek, next, answer, usePowerup, finish, abandon, keepPackQuestions, lastResult, records, overview, sweep, init,
+    create, getCurrent, peek, next, answer, usePowerup, skipSound, finish, abandon, keepPackQuestions, lastResult, records, overview, sweep, init,
     /** Nº de partidas individuales en curso (para estadísticas del servidor). */
     activeCount: () => store.size(),
     MODES: SOLO_MODE_IDS,

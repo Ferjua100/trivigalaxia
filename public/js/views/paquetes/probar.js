@@ -10,6 +10,7 @@
 import { h, wait, fx, fmtNumber } from '/js/core/dom.js';
 import { DIFFICULTIES, partialPoints, pointsForAnswer } from '/shared/constants.js';
 import { isNewFormat, timeFactor } from '/shared/formats.js';
+import { leadFor } from '/shared/sounds.js';
 import {
   GameLayout, GameHud, QuestionProgress, ScoreCounter, showVerdict, QuestionCard, AnswerGrid, TrueFalse, FormatBoard, TimerRing, ComboMeter,
   IconButton, Button, Chip, PictureThumb, preloadPictures,
@@ -42,8 +43,8 @@ export function createTrial(ctx, { pack, questions, count = 5, onExit }) {
   const doneMark = h('div.pq-trial__done', { 'aria-hidden': 'true' }, glyph('check')); doneMark.hidden = true;
   ring.parentNode?.append(doneMark);                                   // al terminar ocupa el hueco del temporizador
 
-  const cardData = (q) => ({ text: q.q, image: q.image, category: pack.name, categoryIcon: packArt(pack, { size: 30 }), difficulty: q.d });
-  const card = QuestionCard({ text: '', onSpeak: () => { const q = cur(); if (q && isNewFormat(q.t)) ctx.tts.speakFormat(q, { force: true }); else if (q) ctx.tts.speakQuestion(q.q, q.options ?? ['Verdadero', 'Falso'], { force: true, pictures: !!q.optionImages }); } });
+  const cardData = (q) => ({ text: q.q, image: q.image, category: pack.name, categoryIcon: packArt(pack, { size: 30 }), difficulty: q.d, sound: q.sound, soundTimed: () => ring.waitMs, soundTyping: q.t === 'write', soundId: q.id });
+  const card = QuestionCard({ text: '', onSpeak: () => { card.sound.stop(); const q = cur(); if (q && isNewFormat(q.t)) ctx.tts.speakFormat(q, { force: true }); else if (q) ctx.tts.speakQuestion(q.q, q.options ?? ['Verdadero', 'Falso'], { force: true, pictures: !!q.optionImages }); } });
   const actions = h('div.pq-trial__actions');
   const answersHost = h('div.pq-trial__answers.partida-answers');              // la misma clase que en la partida: mismo reparto con imágenes (css/picture.css)
   const next = Button({ label: 'Siguiente', iconRight: 'next', size: 'lg', shine: true, onClick: () => advance() });
@@ -71,12 +72,20 @@ export function createTrial(ctx, { pack, questions, count = 5, onExit }) {
     return p;
   }
 
+  /** Con sonido, el reloj espera a que se oiga, como en la partida. */
+  function go() {
+    const q = cur(), time = timeOf(q), lead = leadFor(q.sound?.ms);
+    if (lead) ring.start(time, { endsAt: Date.now() + lead + time, hold: time }); else ring.start(time);
+    open = true;
+    card.sound.auto();
+  }
+
   async function correct(chosen, { late = false } = {}) {
     if (!open || !alive) return;
     open = false;
     const q = cur();
     const ratio = Math.max(0, ring.remaining / timeOf(q));
-    ring.stop(); answers.lock(); card.closeZoom();
+    ring.stop(); card.sound.stop(); ctx.tts.cancel(); answers.lock(); card.closeZoom();
     const { ok, share, near } = q.judge(chosen);
     const part = sharePart(q, { correct: ok, share }), points = part ? partialPoints({ difficulty: q.d, share }) : 0;       // «2 de 4 parejas»
     try {
@@ -104,7 +113,7 @@ export function createTrial(ctx, { pack, questions, count = 5, onExit }) {
       }
       await wait(ok ? 650 : 500, ctx.signal);
       if (!alive) return;
-      if (q.explanation) card.showExplanation(q.explanation, { correct: ok, title: part || near || (q.t === 'write' && !ok) ? explainTitle({ correct: ok, share, near, points, timedOut: late }, q) : undefined });   // 4. explicación (si el autor la escribió) + siguiente
+      if (q.explanation || q.say) card.showExplanation(q.explanation, { correct: ok, say: q.say, title: part || near || (q.t === 'write' && !ok) ? explainTitle({ correct: ok, share, near, points, timedOut: late }, q) : undefined });   // 4. explicación (si el autor la escribió) + siguiente
       next.setLabel(n + 1 >= total() ? 'Ver cómo ha ido' : 'Siguiente');
       next.hidden = false;
       fx.popIn(next, { duration: 380 });
@@ -121,8 +130,7 @@ export function createTrial(ctx, { pack, questions, count = 5, onExit }) {
     progress.setCurrent(n);
     await paintQuestion(true);
     if (!alive) return;
-    ring.start(timeOf(cur()));
-    open = true;
+    go();
   }
 
   function finish() {
@@ -164,8 +172,7 @@ export function createTrial(ctx, { pack, questions, count = 5, onExit }) {
     summary.closest('.pq-trial')?.classList.remove('is-over');
     ring.hidden = false; doneMark.hidden = true; summary.hidden = true; card.hidden = false; answersHost.hidden = false; tag.parentNode.hidden = false; next.hidden = true;
     paintQuestion(animate);
-    ring.start(timeOf(cur()));
-    open = true;
+    go();
   }
 
   function exit(result = {}) {
@@ -187,7 +194,7 @@ export function createTrial(ctx, { pack, questions, count = 5, onExit }) {
     destroy() {
       if (!alive) return;
       alive = false; open = false;
-      ring.stop(); offKeys(); card.closeZoom(); lumi.destroy(); endLumi.destroy(); ctx.tts.cancel();
+      ring.stop(); card.sound.stop(); offKeys(); card.closeZoom(); lumi.destroy(); endLumi.destroy(); ctx.tts.cancel();
       ctx.fx.starfield.setIntensity(1);
       ctx.music.play('menu');
       layout.remove();

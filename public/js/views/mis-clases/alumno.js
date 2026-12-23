@@ -58,6 +58,7 @@ export function StudentView(ctx) {
         h('p.mis-clases-card__sub', h('span.mis-clases-dot', { aria: { hidden: 'true' } }), h('span', `${hw.groupName} · ${planetNames(hw.packs)}`)),
         h('div.mis-clases-card__chips',
           Chip({ icon: 'misiones', label: plural(hw.questionCount, 'pregunta', 'preguntas') }), DifficultyChip(hw.difficulty),
+          hw.withSounds ? Chip({ icon: 'sonido-on', label: 'Con sonido' }) : null,
           hw.firstRewardPending ? Chip({ icon: 'coin', label: 'Con premio', variant: 'accent' }) : null),
         started ? h('div.mis-clases-card__progress',
           ProgressBar({ value: hw.answered / hw.total, color: 'ok', ariaLabel: `Llevas ${hw.answered} de ${hw.total}` }),

@@ -14,6 +14,8 @@
 //     tiempo se manda lo hecho hasta entonces, y lo hecho se recuerda por si se recarga la página.
 //   · contrarreloj: no hay «feedback» (el reloj global no para): corrección breve y siguiente pregunta sola;
 //     al llegar a 0 se llama a /finish. Al llegar al tope de la partida se avisa una sola vez y el anillo sigue sin saltos.
+//   · con sonido (docs/SONIDO.md): suena solo al salir la pregunta y el anillo espera quieto hasta que acaba (`leadMs`). Después se
+//     lee en voz alta, si está puesto. «Ahora no puedo oír» la cambia por otra sin sonido, una vez por partida.
 //   · deberes: sin reloj ni comodines; el título va donde iría el anillo y la cuenta es la del intento entero (lo
 //     contestado otro día sale en gris). Salir a medias los guarda: nunca se avisa de perder nada.
 //
@@ -31,6 +33,8 @@ import {
 import { artIcon } from '/js/ui/glyphs.js';
 import { createMascot, planetEl, lumiEl } from '/js/art/index.js';
 import { takeLaunch, setLastResult } from '/js/core/launch.js';
+import { soundsWanted } from '/js/core/settings.js';
+import { listen } from '/js/core/listen.js';
 import { introFor, cheer, explainTitle, sharePart, difficultyNotice, powerupBlock, fmtDelta, modeName, MODE_ICONS, bossName } from './partida/textos.js';
 import { BossPanel, bossIntro, bossOutro } from './partida/jefe.js';
 import { openPause } from './partida/pausa.js';
@@ -97,7 +101,7 @@ export default async function partida(ctx) {
     return res;
   }
 
-  const getCurrent = () => call('get', '/games/current', { formats: FORMATS_VERSION });
+  const getCurrent = () => call('get', '/games/current', { formats: FORMATS_VERSION, sounds: soundsWanted() });
 
   let netRetry = null;   // resolve del «Reintentar» manual
   function showNet(mode) {
@@ -168,7 +172,7 @@ export default async function partida(ctx) {
   function showNewVersion() {
     phase = 'loading'; leaving = true; busy = true;
     ui?.ring.stop(); ui = null;
-    ctx.tts.cancel();
+    hushAll();
     root.replaceChildren(NewVersion({ text: 'Recarga la página para seguir jugando. Tu partida está guardada.' }));
     root.querySelector('[data-autofocus]')?.focus({ preventScroll: true });
   }
@@ -227,7 +231,7 @@ export default async function partida(ctx) {
 
     /* ---------- pregunta y respuestas ---------- */
     const intro = introFor(G, p);
-    const card = QuestionCard({ text: intro.title, chips: isHw() ? [] : modeChips(), onSpeak: () => speak(true) });
+    const card = QuestionCard({ text: intro.title, chips: isHw() ? [] : modeChips(), onSpeak: () => speak(true), onCannotHear: () => cannotHear() });
     const grid = AnswerGrid({ options: ['', '', '', ''], animateIn: false, onSelect: (i) => submit(i) });
     grid.lock();
     const tf = TrueFalse({ onSelect: (v) => submit(v) });
@@ -276,7 +280,7 @@ export default async function partida(ctx) {
     /* ---------- ambiente ---------- */
     ctx.music.play(isBoss() ? 'jefe' : 'juego', { fade: 1.2 });
     ctx.fx.starfield.setIntensity(.55);
-    ctx.onCleanup(() => { ui?.ring.stop(); ctx.fx.starfield.setIntensity(1); ctx.tts.cancel(); });
+    ctx.onCleanup(() => { ui?.ring.stop(); ctx.fx.starfield.setIntensity(1); hushAll(); });
 
     startFrom(state);
   }
@@ -297,7 +301,8 @@ export default async function partida(ctx) {
   }
   const cardData = (q) => {
     const p = pack(q.packId);
-    return { text: q.q, image: q.image, category: p.name, categoryIcon: planetEl(p, { size: 30, animated: false }), difficulty: q.d, chips: modeChips(q) };
+    return { text: q.q, image: q.image, category: p.name, categoryIcon: planetEl(p, { size: 30, animated: false }), difficulty: q.d, chips: modeChips(q),
+      sound: q.sound, canSkipSound: q.canSkipSound, soundTimed: isHw() ? null : () => ui.ring.waitMs, soundTyping: q.t === 'write', soundId: q.seq ?? q.id };
   };
 
   /** Energía del jefe: baja con cada acierto (y cae a cero con el golpe final de la victoria). */
@@ -342,7 +347,10 @@ export default async function partida(ctx) {
       tellMaxTime(c);
     } else if (res.question) {
       const q = res.question;
-      ui.ring.start(Math.max(q.timeLimitMs ?? 0, q.remainingMs - frozenMs), { endsAt: at + q.remainingMs - frozenMs });
+      const lead = q.leadMs ?? 0, left = q.remainingMs - frozenMs;       // `lead`: lo que falta para que acabe el sonido y empiece a correr
+      // congelar mientras suena no gasta nada: el anillo espera también esos segundos
+      if (lead > 0) { ui.ring.start(Math.max(q.timeLimitMs ?? 0, left), { endsAt: at + lead + q.remainingMs, hold: left }); return; }
+      ui.ring.start(Math.max(q.timeLimitMs ?? 0, left), { endsAt: at + left });
     }
     if (frozenMs > 0) ui.ring.freeze(frozenMs);
   }
@@ -426,7 +434,7 @@ export default async function partida(ctx) {
     if (Q.shield) ui.pw.shield.setActive(true);
     startClock(res);
     refreshPowerups();
-    if (!same) speak(false);
+    if (!same) present();
   }
   /** Enseña la pieza de respuesta que toca y devuelve cuál es. */
   function showWidget(t) {
@@ -443,12 +451,47 @@ export default async function partida(ctx) {
   function lockAnswers() { ui.grid.lock(); ui.tf.lock(); ui.fmt.lock(); }
   function unlockAnswers() { ui.grid.unlock(); ui.tf.unlock(); ui.fmt.unlock(); applyTfBlock(); }
 
+  /** Primero el sonido y luego, si está puesta, la voz que lee la pregunta: nunca a la vez. */
+  function present() {
+    if (!Q.sound?.src) { speak(false); return; }
+    const q = Q;
+    ui.card.sound.auto().then((how) => { if (how !== 'stopped' && Q?.seq === q.seq && phase === 'question') speak(false); });
+  }
+  function hushAll() { listen.stop(); ctx.tts.cancel(); }
+
   function speak(force) {
     if (!Q || phase === 'loading') return;
+    if (force) listen.stop();
     if (isNewFormat(Q.t)) { ctx.tts.speakFormat(Q, { force: !!force }); return; }
     // V/F: se lee igual con el botón que con la lectura automática (sin numerar «¿Verdadero o falso?» como opción A)
     if (Q.t === 'truefalse') { if (force || ctx.tts.enabled) ctx.tts.speak(`${Q.q} ... ¿Verdadero o falso?`, force ? { force: true } : undefined); return; }
     ctx.tts.speakQuestion(Q.q, Q.options ?? [], { force: !!force, pictures: !!Q.optionImages });
+  }
+
+  /** «Ahora no puedo oír»: otra pregunta sin sonido, gratis y una vez por partida. De paso se pueden quitar para siempre. */
+  async function cannotHear() {
+    if (phase !== 'question' || busy || pwBusy || !Q?.canSkipSound) return;
+    busy = true; phase = 'sending';
+    const q = Q;
+    ui.ring.stop(); hushAll(); lockAnswers(); ui.card.closeZoom(); refreshPowerups();
+    try {
+      const res = await send(() => call('post', '/games/current/no-sound', { seq: q.seq }));
+      busy = false;
+      if (res.finished) { adopt(res.game); endGame(res); toast.info(isHw() ? 'No quedaban más preguntas: hemos terminado aquí.' : 'Las que quedaban llevaban sonido: hemos terminado aquí.', { id: 'sonidos', icon: 'sonido-off' }); return goResults(); }
+      sfx.play('whoosh');
+      showQuestion(res);
+      if (isHw()) toast.info('Quitada. No cuenta en tus deberes.', { id: 'sonidos', icon: 'sonido-off' });
+      else toast.info('Cambiada. En esta partida no saldrán más.', { id: 'sonidos', icon: 'sonido-off', duration: 8000, action: { label: 'Quitarlas siempre', onClick: soundsOff } });
+    } catch (e) {
+      if (aborted(e)) return;
+      if (['already_used', 'not_allowed'].includes(e.details?.reason)) toast.info(api.messageOf(e), { id: 'sonidos', icon: 'sonido-off' });
+      await recover(e);
+    }
+  }
+  function soundsOff() {
+    ctx.settings.set('questionSounds', false);
+    ctx.session.saveSettings();
+    toast.success('Hecho. Si cambias de idea, están en Ajustes.', { id: 'sonidos' });
   }
 
   /** El tiempo de la pregunta ha llegado a cero. */
@@ -469,7 +512,7 @@ export default async function partida(ctx) {
     busy = true; phase = 'sending';
     const q = Q;
     if (!isTA()) ui.ring.stop();
-    ctx.tts.cancel();
+    hushAll();
     root.classList.remove('is-urgent', 'is-frozen');
     lockAnswers();
     ui.card.closeZoom();
@@ -599,7 +642,7 @@ export default async function partida(ctx) {
     if (res.finished) endGame(res);                                        // el final ya está a salvo antes de enseñar nada más
     await wait(r.correct ? 650 : 500, signal);
     phase = res.finished ? 'ended' : 'feedback';
-    ui.card.showExplanation(r.explanation, { correct: r.correct, title: explainTitle(r, q) });
+    ui.card.showExplanation(r.explanation, { correct: r.correct, title: explainTitle(r, q), say: r.say });
     if (ctx.tts.enabled && r.explanation) ctx.tts.speak(r.explanation);
     notices(r);
     showNext(res.finished);
@@ -669,7 +712,7 @@ export default async function partida(ctx) {
     if (phase === 'ended' && finalData) return goResults();
     if (phase !== 'feedback') return;
     busy = true;
-    ctx.tts.cancel();
+    hushAll();
     try {
       const res = await send(() => call('post', '/games/current/next'));
       busy = false;
@@ -701,13 +744,13 @@ export default async function partida(ctx) {
       if (isNewFormat(q.t)) { ui.fmt.setQuestion(q, { animate: false }); ui.fmt.reveal({ correct: r.correctAnswer, chosen: r.answer, ok: r.correct, near: r.near, texts: r.texts, animate: false }); ui.fmt.actions.hidden = true; }
       else if (q.t === 'truefalse') { ui.tf.reset(); ui.tf.reveal({ correct: r.correctAnswer, chosen: r.answer }); }
       else { ui.grid.setOptions(q.options ?? [], { animate: false, images: q.optionImages }); ui.grid.reveal({ correct: r.correctAnswer, chosen: r.answer, texts: r.texts }); }
-      ui.card.showExplanation(r.explanation, { correct: r.correct, title: explainTitle(r, q) });
+      ui.card.showExplanation(r.explanation, { correct: r.correct, title: explainTitle(r, q), say: r.say });
     } else {
       // sin la pregunta (servidor antiguo o datos que no cuadran): solo el mensaje y «Siguiente», sin botones vacíos
       ui.layout.setMedia(null);
       ui.card.setQuestion({ text: '¡Seguimos donde lo dejaste!', chips: modeChips() }, { animate: false });
       ui.answers.hidden = true; ui.fmt.actions.hidden = true; ui.grid.lock();
-      if (r?.explanation) ui.card.showExplanation(r.explanation, { correct: r.correct, title: r.correct ? 'La última la acertaste' : 'Sobre la última pregunta' });
+      if (r?.explanation) ui.card.showExplanation(r.explanation, { correct: r.correct, title: r.correct ? 'La última la acertaste' : 'Sobre la última pregunta', say: r.say });
     }
     refreshPowerups();
     showNext(false);
@@ -783,7 +826,7 @@ export default async function partida(ctx) {
       const added = effect.addedMs ?? 10000;
       startClock(res, added);
       root.classList.add('is-frozen');
-      ctx.timeout(() => root.classList.remove('is-frozen'), added);
+      ctx.timeout(() => root.classList.remove('is-frozen'), added + (Q.leadMs ?? 0));
       ctx.fx.flash({ color: '#9BE8FF', opacity: .3, duration: 520 });
       const rr = ui.ring.getBoundingClientRect();
       ctx.fx.floatText(fmtDelta(added), { x: rr.left + rr.width / 2, y: rr.bottom + 46 }, { size: 'lg', color: '#9BE8FF', rise: 34 });
@@ -820,7 +863,7 @@ export default async function partida(ctx) {
     if (phase === 'ended') return;
     phase = 'ended'; busy = true;
     lockAnswers(); refreshPowerups();
-    ctx.tts.cancel(); ui.card.closeZoom();
+    hushAll(); ui.card.closeZoom();
     showVerdict(null, { text: '¡Tiempo!', at: ui.card, duration: 1100 });
     ui.lumi.setMood('cheer', 2000);
     try {
@@ -888,7 +931,7 @@ export default async function partida(ctx) {
 
   async function closeGame(path) {
     const prevPhase = phase;
-    phase = 'ended'; ui.ring.stop(); ctx.tts.cancel(); lockAnswers();
+    phase = 'ended'; ui.ring.stop(); hushAll(); lockAnswers();
     root.classList.remove('is-urgent', 'is-frozen');
     try {
       const res = await send(() => call('post', path));

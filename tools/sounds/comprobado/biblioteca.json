@@ -1,0 +1,677 @@
+{
+ "grabacion:vaca": {
+  "f": "30fd204f64b836debd41.mp3",
+  "estado": "bien",
+  "nota": "se oye Cattle, bovinae 0.99, Moo 0.99, Livestock, farm animals, working animals 0.97"
+ },
+ "grabacion:vaca-2": {
+  "f": "60b31cfa58c5676fe5f2.mp3",
+  "estado": "bien",
+  "nota": "se oye Cattle, bovinae 0.90, Livestock, farm animals, working animals 0.90, Moo 0.89"
+ },
+ "grabacion:caballo": {
+  "f": "48ab32a97fe1e0e50451.mp3",
+  "estado": "bien",
+  "nota": "se oye Neigh, whinny 0.98, Horse 0.73, Sound effect 0.33"
+ },
+ "grabacion:caballo-trote": {
+  "f": "d2942a3c5b5085bff300.mp3",
+  "estado": "bien",
+  "nota": "se oye Clip-clop 0.79, Horse 0.61, Animal 0.46"
+ },
+ "grabacion:cerdo": {
+  "f": "7f3af281c2bd73368851.mp3",
+  "estado": "bien",
+  "nota": "se oye Oink 0.84, Sound effect 0.37, Grunt 0.12"
+ },
+ "grabacion:oveja": {
+  "f": "20cc911bd05702c0afd5.mp3",
+  "estado": "bien",
+  "nota": "se oye Sheep 0.81, Goat 0.75, Bleat 0.65"
+ },
+ "grabacion:cabra": {
+  "f": "e4dcf488bfc2f797c86e.mp3",
+  "estado": "bien",
+  "nota": "se oye Goat 0.99, Animal 0.84, Sheep 0.44"
+ },
+ "grabacion:gato": {
+  "f": "550ee7b086475c6e2d9a.mp3",
+  "estado": "bien",
+  "nota": "se oye Cat 0.96, Meow 0.94, Animal 0.94"
+ },
+ "grabacion:gato-2": {
+  "f": "07e73a1059c381c8001a.mp3",
+  "estado": "bien",
+  "nota": "se oye Cat 0.87, Meow 0.86, Animal 0.83"
+ },
+ "grabacion:gato-ronroneo": {
+  "f": "7fb2d5e48efb181885a6.mp3",
+  "estado": "bien",
+  "nota": "se oye Purr 0.95, Cat 0.83, Animal 0.60"
+ },
+ "grabacion:perro": {
+  "f": "d94ac83bec0f0a13f9e1.mp3",
+  "estado": "bien",
+  "nota": "se oye Dog 0.89, Animal 0.87, Domestic animals, pets 0.77"
+ },
+ "grabacion:perro-corto": {
+  "f": "e32b2586e22c190fe85e.mp3",
+  "estado": "bien",
+  "nota": "se oye Animal 0.65, Dog 0.64, Bark 0.55"
+ },
+ "grabacion:perro-2": {
+  "f": "6978014ec27d45689ab1.mp3",
+  "estado": "bien",
+  "nota": "se oye Dog 0.89, Animal 0.86, Domestic animals, pets 0.79"
+ },
+ "grabacion:pato": {
+  "f": "ed99596d3c10649f36b8.mp3",
+  "estado": "bien",
+  "nota": "se oye Duck 0.95, Quack 0.92, Animal 0.81"
+ },
+ "grabacion:pato-2": {
+  "f": "f6d7321a177271868730.mp3",
+  "estado": "bien",
+  "nota": "se oye Quack 0.97, Duck 0.48, Animal 0.21"
+ },
+ "grabacion:pavo": {
+  "f": "c6a4b97423dff5c9484b.mp3",
+  "estado": "bien",
+  "nota": "se oye Turkey 0.97, Fowl 0.96, Gobble 0.94"
+ },
+ "grabacion:gallina": {
+  "f": "3095390ce61644a0f66f.mp3",
+  "estado": "bien",
+  "nota": "se oye Chicken, rooster 0.78, Cluck 0.58, Fowl 0.51"
+ },
+ "grabacion:gallinas": {
+  "f": "be5744674b3a69c7cdbf.mp3",
+  "estado": "bien",
+  "nota": "se oye Chicken, rooster 0.97, Bird 0.63, Cluck 0.50"
+ },
+ "grabacion:gallo": {
+  "f": "7a74efc18a3bd0fff91d.mp3",
+  "estado": "bien",
+  "nota": "se oye Crowing, cock-a-doodle-doo 0.95, Chicken, rooster 0.77, Fowl 0.65"
+ },
+ "grabacion:gallo-2": {
+  "f": "d57b72cc65161a352e1e.mp3",
+  "estado": "bien",
+  "nota": "se oye Crowing, cock-a-doodle-doo 0.97, Chicken, rooster 0.90, Fowl 0.72"
+ },
+ "grabacion:buho": {
+  "f": "f99a29f4c2ef27cb895a.mp3",
+  "estado": "bien",
+  "nota": "se oye Owl 0.76, Hoot 0.57, Bird 0.34"
+ },
+ "grabacion:cuervo": {
+  "f": "001bcefd87b19aa9438e.mp3",
+  "estado": "bien",
+  "nota": "se oye Crow 0.99, Caw 0.96, Bird 0.49"
+ },
+ "grabacion:pajaros": {
+  "f": "dd69bcbe4fb9a62025cf.mp3",
+  "estado": "bien",
+  "nota": "se oye Bird 0.93, Chirp, tweet 0.74, Bird vocalization, bird call, bird song 0.62"
+ },
+ "grabacion:pajaro": {
+  "f": "102d3a143de86d9dd88f.mp3",
+  "estado": "bien",
+  "nota": "se oye Bird vocalization, bird call, bird song 0.91, Chirp, tweet 0.88, Bird 0.86"
+ },
+ "grabacion:grillo": {
+  "f": "baff36116787744a9dbd.mp3",
+  "estado": "bien",
+  "nota": "se oye Cricket 0.96, Insect 0.95, Bird 0.07"
+ },
+ "grabacion:abeja": {
+  "f": "aa2afd2270146a9baab6.mp3",
+  "estado": "bien",
+  "nota": "se oye Bee, wasp, etc. 0.99, Insect 0.98, Fly, housefly 0.94"
+ },
+ "grabacion:ballena": {
+  "f": "e78f90b2db5725d8e5f6.mp3",
+  "estado": "bien",
+  "nota": "se oye Whale vocalization 0.70, Sound effect 0.53, Animal 0.30"
+ },
+ "grabacion:lluvia": {
+  "f": "9c4bf0ff81f36d13556b.mp3",
+  "estado": "bien",
+  "nota": "se oye Rain 0.81, Rain on surface 0.65, Raindrop 0.44"
+ },
+ "grabacion:lluvia-gotas": {
+  "f": "4781a1b27bb60746347e.mp3",
+  "estado": "bien",
+  "nota": "se oye Rain 0.77, Rain on surface 0.74, Raindrop 0.66"
+ },
+ "grabacion:trueno": {
+  "f": "4abfd9d9a2ed7d158389.mp3",
+  "estado": "bien",
+  "nota": "se oye Thunder 0.96, Thunderstorm 0.89, Rain 0.67"
+ },
+ "grabacion:olas": {
+  "f": "e574f7591299356dbe81.mp3",
+  "estado": "bien",
+  "nota": "se oye Ocean 0.89, Waves, surf 0.87, Wind 0.47"
+ },
+ "grabacion:olas-2": {
+  "f": "812d30a706115ebfd19f.mp3",
+  "estado": "bien",
+  "nota": "se oye Ocean 0.94, Waves, surf 0.90, Wind noise (microphone) 0.39"
+ },
+ "grabacion:rio": {
+  "f": "cfeb2f19c26627b6d722.mp3",
+  "estado": "bien",
+  "nota": "se oye Stream 0.62, Waterfall 0.13, Gurgling 0.11"
+ },
+ "grabacion:cascada": {
+  "f": "170a48a1b7b4dbcc0644.mp3",
+  "estado": "dudoso",
+  "nota": "se oye White noise 0.42, Pink noise 0.35, Static 0.26"
+ },
+ "grabacion:fuego": {
+  "f": "f5dddf917c222f3b5a3b.mp3",
+  "estado": "bien",
+  "nota": "se oye Fire 0.99, Slap, smack 0.52, Inside, small room 0.27"
+ },
+ "grabacion:gotas": {
+  "f": "66a35a314dc839380493.mp3",
+  "estado": "bien",
+  "nota": "se oye Drip 0.67, Gurgling 0.33, Water 0.30"
+ },
+ "grabacion:reloj": {
+  "f": "f24e7e4615c119098a71.mp3",
+  "estado": "bien",
+  "nota": "se oye Tick-tock 0.94, Tick 0.81, Clock 0.16"
+ },
+ "grabacion:telefono": {
+  "f": "69f4e8257e78ea42acd4.mp3",
+  "estado": "bien",
+  "nota": "se oye Telephone bell ringing 0.97, Telephone 0.84, Ringtone 0.71"
+ },
+ "grabacion:llamar-puerta": {
+  "f": "250dad8e0f4b7c56b2bf.mp3",
+  "estado": "bien",
+  "nota": "se oye Knock 0.97, Door 0.47, Sound effect 0.21"
+ },
+ "grabacion:puerta": {
+  "f": "c4ad50df4d377cec1e46.mp3",
+  "estado": "bien",
+  "nota": "se oye Door 0.99, Sliding door 0.92, Thunk 0.43"
+ },
+ "grabacion:grifo": {
+  "f": "13d1e0f2afe6800b2ed5.mp3",
+  "estado": "bien",
+  "nota": "se oye Water tap, faucet 0.97, Sink (filling or washing) 0.96, Water 0.76"
+ },
+ "grabacion:cisterna": {
+  "f": "25191d41ac0c20ab39a6.mp3",
+  "estado": "bien",
+  "nota": "se oye Toilet flush 1.00, Water 0.56, Sound effect 0.08"
+ },
+ "grabacion:agua-hirviendo": {
+  "f": "f89b6c6f885259d13d80.mp3",
+  "estado": "bien",
+  "nota": "se oye Boiling 0.92, Frying (food) 0.66, Sizzle 0.48"
+ },
+ "grabacion:teclado": {
+  "f": "87a6d220aba26c49ba8d.mp3",
+  "estado": "bien",
+  "nota": "se oye Computer keyboard 0.94, Typing 0.88, Sound effect 0.24"
+ },
+ "grabacion:maquina-escribir": {
+  "f": "53ac0b379d365a5880d6.mp3",
+  "estado": "bien",
+  "nota": "se oye Typewriter 0.97, Cash register 0.36, Coin (dropping) 0.29"
+ },
+ "grabacion:impresora": {
+  "f": "be0bf3aeff2da5769d56.mp3",
+  "estado": "bien",
+  "nota": "se oye Printer 0.98, Door 0.02, Typewriter 0.01"
+ },
+ "grabacion:camara-fotos": {
+  "f": "205be3819c577e252be3.mp3",
+  "estado": "bien",
+  "nota": "se oye Camera 0.99, Single-lens reflex camera 0.98, Drill 0.72"
+ },
+ "grabacion:lapiz": {
+  "f": "01950d030ee66cc7456b.mp3",
+  "estado": "bien",
+  "nota": "se oye Writing 0.46, Rub 0.27, Inside, small room 0.11"
+ },
+ "grabacion:cremallera": {
+  "f": "6e36554d81764040ddf1.mp3",
+  "estado": "bien",
+  "nota": "se oye Zipper (clothing) 0.87, Sound effect 0.20, Throat clearing 0.11"
+ },
+ "grabacion:moneda": {
+  "f": "4a2bc284a181ef5d6ed1.mp3",
+  "estado": "bien",
+  "nota": "se oye Coin (dropping) 0.98, Sound effect 0.42, Breaking 0.10"
+ },
+ "grabacion:cristal": {
+  "f": "a6902b3b8cd5e5ae7443.mp3",
+  "estado": "bien",
+  "nota": "se oye Shatter 0.99, Glass 0.99, Breaking 0.97"
+ },
+ "grabacion:llaves": {
+  "f": "3c4509ae26cc03fabde2.mp3",
+  "estado": "bien",
+  "nota": "se oye Jingle bell 0.71, Keys jangling 0.60, Inside, small room 0.08"
+ },
+ "grabacion:papel": {
+  "f": "40c2cdd2fa5e0b1c7e77.mp3",
+  "estado": "bien",
+  "nota": "se oye Tearing 0.64, Rustle 0.25, Crumpling, crinkling 0.21"
+ },
+ "grabacion:martillo": {
+  "f": "0ce73801f0aa05a42c85.mp3",
+  "estado": "bien",
+  "nota": "se oye Hammer 0.63, Sound effect 0.43, Knock 0.15"
+ },
+ "grabacion:sierra": {
+  "f": "453b55c788bef0b59e3c.mp3",
+  "estado": "bien",
+  "nota": "se oye Sawing 0.97, Wood 0.77, Rub 0.73"
+ },
+ "grabacion:motosierra": {
+  "f": "f3e9db89fefb55fdca73.mp3",
+  "estado": "bien",
+  "nota": "se oye Chainsaw 0.96, Tools 0.45, Power tool 0.32"
+ },
+ "grabacion:tren": {
+  "f": "c75ad5c79915f50434a4.mp3",
+  "estado": "bien",
+  "nota": "se oye Train 0.99, Railroad car, train wagon 0.97, Rail transport 0.96"
+ },
+ "grabacion:tren-vapor": {
+  "f": "11ee6f369521fc6981eb.mp3",
+  "estado": "bien",
+  "nota": "se oye Steam whistle 0.76, Whistle 0.34, Hiss 0.23"
+ },
+ "grabacion:metro": {
+  "f": "4ee6f43238c2e30ab683.mp3",
+  "estado": "bien",
+  "nota": "se oye Speech 0.77, Subway, metro, underground 0.68, Train 0.64"
+ },
+ "grabacion:coche": {
+  "f": "763bbbb4de76274cb24c.mp3",
+  "estado": "bien",
+  "nota": "se oye Vehicle 0.99, Car 0.96, Engine starting 0.28"
+ },
+ "grabacion:claxon": {
+  "f": "01812e5d7f899a2c488f.mp3",
+  "estado": "bien",
+  "nota": "se oye Vehicle horn, car horn, honking 0.99, Vehicle 0.51, Car 0.41"
+ },
+ "grabacion:autobus": {
+  "f": "d22a5ea361f610036426.mp3",
+  "estado": "bien",
+  "nota": "se oye Vehicle 0.91, Bus 0.91, Speech 0.24"
+ },
+ "grabacion:moto": {
+  "f": "911e7d8d1531b262eab3.mp3",
+  "estado": "bien",
+  "nota": "se oye Vehicle 0.93, Motorcycle 0.59, Accelerating, revving, vroom 0.23"
+ },
+ "grabacion:timbre-bici": {
+  "f": "eb440a07d29d2d5f3f9a.mp3",
+  "estado": "bien",
+  "nota": "se oye Bicycle bell 1.00, Bell 0.37, Ding 0.27"
+ },
+ "grabacion:helicoptero": {
+  "f": "11cc0214ed60834595ec.mp3",
+  "estado": "bien",
+  "nota": "se oye Helicopter 0.98, Vehicle 0.84, Aircraft 0.17"
+ },
+ "grabacion:avion": {
+  "f": "17f080768218eae67802.mp3",
+  "estado": "bien",
+  "nota": "se oye Vehicle 0.84, Aircraft 0.68, Fixed-wing aircraft, airplane 0.54"
+ },
+ "grabacion:sirena": {
+  "f": "f0396a637ab927345397.mp3",
+  "estado": "bien",
+  "nota": "se oye Police car (siren) 0.95, Emergency vehicle 0.86, Ambulance (siren) 0.82"
+ },
+ "grabacion:fuegos-artificiales": {
+  "f": "7d8fe667401d2d2837b0.mp3",
+  "estado": "bien",
+  "nota": "se oye Fireworks 0.95, Firecracker 0.16, Speech 0.05"
+ },
+ "grabacion:corazon": {
+  "f": "2781e9240c23c24d1a1f.mp3",
+  "estado": "bien",
+  "nota": "se oye Heart sounds, heartbeat 0.49, Sound effect 0.19, Whoosh, swoosh, swish 0.15"
+ },
+ "grabacion:estornudo": {
+  "f": "fdc97b91caf751576129.mp3",
+  "estado": "bien",
+  "nota": "se oye Sneeze 1.00, Throat clearing 0.58, Cough 0.15"
+ },
+ "grabacion:tos": {
+  "f": "ea5c118756949c2a1d07.mp3",
+  "estado": "bien",
+  "nota": "se oye Cough 0.98, Throat clearing 0.70, Sound effect 0.03"
+ },
+ "grabacion:ronquido": {
+  "f": "4952eed146b44a4c548e.mp3",
+  "estado": "bien",
+  "nota": "se oye Snoring 0.97, Whistling 0.40, Inside, small room 0.02"
+ },
+ "grabacion:bebe": {
+  "f": "1153fcfc4df50e82ab35.mp3",
+  "estado": "bien",
+  "nota": "se oye Baby cry, infant cry 0.95, Crying, sobbing 0.48, Whimper 0.25"
+ },
+ "grabacion:risa": {
+  "f": "93812890ee4ceff7c450.mp3",
+  "estado": "bien",
+  "nota": "se oye Laughter 0.96, Snicker 0.57, Sound effect 0.41"
+ },
+ "grabacion:aplausos": {
+  "f": "9434a6b4575f3b6343a5.mp3",
+  "estado": "bien",
+  "nota": "se oye Applause 0.97, Sound effect 0.74, Clapping 0.24"
+ },
+ "grabacion:chasquido-dedos": {
+  "f": "3bf0eb1fab7d58a0e072.mp3",
+  "estado": "bien",
+  "nota": "se oye Finger snapping 0.99, Slap, smack 0.70, Speech 0.08"
+ },
+ "grabacion:silbido": {
+  "f": "6c97cff432865bf5c833.mp3",
+  "estado": "bien",
+  "nota": "se oye Whistling 0.83, Ringtone 0.65, Whistle 0.07"
+ },
+ "grabacion:bateria": {
+  "f": "0fecc427bd0330fac9d2.mp3",
+  "estado": "bien",
+  "nota": "se oye Music 0.93, Drum kit 0.71, Drum 0.65"
+ },
+ "grabacion:violin-de-verdad": {
+  "f": "e9af8f1dfb8fb06d1e08.mp3",
+  "estado": "bien",
+  "nota": "se oye Violin, fiddle 0.99, Music 0.98, Musical instrument 0.95"
+ },
+ "grabacion:banjo-de-verdad": {
+  "f": "30fb84691262507b17d3.mp3",
+  "estado": "bien",
+  "nota": "se oye Banjo 0.98, Music 0.97, Plucked string instrument 0.35"
+ },
+ "grabacion:guitarra-electrica-de-verdad": {
+  "f": "d7f5d700f1ae917cab33.mp3",
+  "estado": "bien",
+  "nota": "se oye Music 0.98, Musical instrument 0.63, Plucked string instrument 0.60"
+ },
+ "grabacion:movil-viento": {
+  "f": "706fecd8f366be915c4f.mp3",
+  "estado": "bien",
+  "nota": "se oye Wind chime 0.99, Chime 0.98, Wind 0.04"
+ },
+ "grabacion:pasos": {
+  "f": "171ed8944251df92e520.mp3",
+  "estado": "bien",
+  "nota": "se oye Walk, footsteps 0.79, Sound effect 0.44, Run 0.29"
+ },
+ "instrumento:piano": {
+  "f": "78602eef8879f34c1943.mp3",
+  "estado": "bien",
+  "nota": "9 de 9 notas en su sitio"
+ },
+ "instrumento:violin": {
+  "f": "6fcd6c47a7ebed189820.mp3",
+  "estado": "bien",
+  "nota": "7 de 7 notas en su sitio"
+ },
+ "instrumento:viola": {
+  "f": "c81ed94bab2a54cedfdf.mp3",
+  "estado": "bien",
+  "nota": "7 de 7 notas en su sitio"
+ },
+ "instrumento:violonchelo": {
+  "f": "ae7759eeaee731fa6f85.mp3",
+  "estado": "bien",
+  "nota": "7 de 7 notas en su sitio"
+ },
+ "instrumento:contrabajo": {
+  "f": "c77b22f089b323b4aa29.mp3",
+  "estado": "bien",
+  "nota": "15 de 15 notas en su sitio"
+ },
+ "instrumento:arpa": {
+  "f": "28c69041c8ac0d4eced5.mp3",
+  "estado": "bien",
+  "nota": "9 de 10 notas en su sitio (dudosas: 9.ª)"
+ },
+ "instrumento:guitarra": {
+  "f": "0c423e19eead6651c7fa.mp3",
+  "estado": "bien",
+  "nota": "4 de 4 notas en su sitio"
+ },
+ "instrumento:guitarra-electrica": {
+  "f": "cd78da5faaea903b730f.mp3",
+  "estado": "bien",
+  "nota": "15 de 15 notas en su sitio"
+ },
+ "instrumento:bajo": {
+  "f": "30e8801e613ce3be399c.mp3",
+  "estado": "bien",
+  "nota": "9 de 9 notas en su sitio"
+ },
+ "instrumento:banjo": {
+  "f": "e043511d861fb00dd1a1.mp3",
+  "estado": "bien",
+  "nota": "4 de 4 notas en su sitio"
+ },
+ "instrumento:clave": {
+  "f": "84a049995d3fd30c8c5a.mp3",
+  "estado": "bien",
+  "nota": "4 de 4 notas en su sitio"
+ },
+ "instrumento:flauta": {
+  "f": "3c136aeb6748103d1f53.mp3",
+  "estado": "bien",
+  "nota": "7 de 7 notas en su sitio"
+ },
+ "instrumento:flauta-dulce": {
+  "f": "5cb25ce60d9f958a54a6.mp3",
+  "estado": "bien",
+  "nota": "15 de 15 notas en su sitio"
+ },
+ "instrumento:flautin": {
+  "f": "31c662bd2b10016d538e.mp3",
+  "estado": "bien",
+  "nota": "4 de 4 notas en su sitio"
+ },
+ "instrumento:clarinete": {
+  "f": "591983cde81cb454d4da.mp3",
+  "estado": "bien",
+  "nota": "7 de 7 notas en su sitio"
+ },
+ "instrumento:oboe": {
+  "f": "cf2d7c2b5cf5555e3138.mp3",
+  "estado": "bien",
+  "nota": "7 de 7 notas en su sitio"
+ },
+ "instrumento:fagot": {
+  "f": "226b3908575362f5014b.mp3",
+  "estado": "bien",
+  "nota": "7 de 7 notas en su sitio"
+ },
+ "instrumento:saxofon": {
+  "f": "bce9159d0ca9bde49a36.mp3",
+  "estado": "bien",
+  "nota": "15 de 15 notas en su sitio"
+ },
+ "instrumento:trompeta": {
+  "f": "309c593ac81e9a1cdae4.mp3",
+  "estado": "bien",
+  "nota": "7 de 7 notas en su sitio"
+ },
+ "instrumento:trombon": {
+  "f": "bf3b44cf9225328edd11.mp3",
+  "estado": "bien",
+  "nota": "acordes: las notas salen de la receta"
+ },
+ "instrumento:trompa": {
+  "f": "e46b1a85a1180191ac75.mp3",
+  "estado": "bien",
+  "nota": "4 de 4 notas en su sitio"
+ },
+ "instrumento:tuba": {
+  "f": "56b2fddf6bf971c956b0.mp3",
+  "estado": "bien",
+  "nota": "15 de 15 notas en su sitio"
+ },
+ "instrumento:armonica": {
+  "f": "8011bbc1b50e03532864.mp3",
+  "estado": "bien",
+  "nota": "15 de 15 notas en su sitio"
+ },
+ "instrumento:acordeon": {
+  "f": "702d5386e052ae6a202f.mp3",
+  "estado": "bien",
+  "nota": "4 de 4 notas en su sitio"
+ },
+ "instrumento:gaita": {
+  "f": "b10d9154b6f83d8bbdf7.mp3",
+  "estado": "bien",
+  "nota": "15 de 15 notas en su sitio"
+ },
+ "instrumento:organo": {
+  "f": "f290773e7e53f89e7086.mp3",
+  "estado": "bien",
+  "nota": "4 de 4 notas en su sitio"
+ },
+ "instrumento:xilofono": {
+  "f": "88357abbc6314a20748b.mp3",
+  "estado": "bien",
+  "nota": "16 de 16 notas en su sitio"
+ },
+ "instrumento:marimba": {
+  "f": "c905e579a85444fe2c2d.mp3",
+  "estado": "bien",
+  "nota": "15 de 15 notas en su sitio"
+ },
+ "instrumento:carillon": {
+  "f": "cbd5db75847d3a5a94c8.mp3",
+  "estado": "bien",
+  "nota": "7 de 7 notas en su sitio"
+ },
+ "instrumento:campanas": {
+  "f": "48eae9235cd287e13724.mp3",
+  "estado": "bien",
+  "nota": "4 de 4 notas en su sitio"
+ },
+ "instrumento:timbales": {
+  "f": "ea9fdc05164d44f14840.mp3",
+  "estado": "bien",
+  "nota": "7 de 7 notas en su sitio"
+ },
+ "instrumento:caja-musica": {
+  "f": "13ef9b6442c1f76dd83c.mp3",
+  "estado": "bien",
+  "nota": "7 de 7 notas en su sitio"
+ },
+ "instrumento:steel-drum": {
+  "f": "bd243bf18d7a19a5464a.mp3",
+  "estado": "bien",
+  "nota": "7 de 7 notas en su sitio"
+ },
+ "instrumento:tambor": {
+  "f": "983c1330cda391c9390b.mp3",
+  "estado": "bien",
+  "nota": "9 golpes, a su tiempo"
+ },
+ "instrumento:bombo": {
+  "f": "cdd84e9b7056ca3ce38c.mp3",
+  "estado": "bien",
+  "nota": "4 golpes, a su tiempo"
+ },
+ "instrumento:caja": {
+  "f": "c2dcdf46245c397bf976.mp3",
+  "estado": "bien",
+  "nota": "9 golpes, a su tiempo"
+ },
+ "instrumento:bongo": {
+  "f": "9c4a286ee403d44487d3.mp3",
+  "estado": "bien",
+  "nota": "9 golpes, a su tiempo"
+ },
+ "instrumento:platillos": {
+  "f": "ef996388770c0d72b776.mp3",
+  "estado": "bien",
+  "nota": "2 golpes, a su tiempo"
+ },
+ "instrumento:triangulo": {
+  "f": "6cf42fe4c2c45cfbf2fd.mp3",
+  "estado": "bien",
+  "nota": "3 golpes, a su tiempo"
+ },
+ "instrumento:pandereta": {
+  "f": "bbb870c2b05b42a8f164.mp3",
+  "estado": "bien",
+  "nota": "9 golpes, a su tiempo"
+ },
+ "instrumento:cascabeles": {
+  "f": "e24afb3d80e8fdec2260.mp3",
+  "estado": "bien",
+  "nota": "9 golpes, a su tiempo"
+ },
+ "instrumento:claves": {
+  "f": "b075cb3b7814d8926184.mp3",
+  "estado": "bien",
+  "nota": "9 golpes, a su tiempo"
+ },
+ "instrumento:caja-china": {
+  "f": "84c0ae29ec6cf24a2c3d.mp3",
+  "estado": "bien",
+  "nota": "9 golpes, a su tiempo"
+ },
+ "instrumento:cencerro": {
+  "f": "d55b237bee2cc611ff31.mp3",
+  "estado": "bien",
+  "nota": "9 golpes, a su tiempo"
+ },
+ "instrumento:gong": {
+  "f": "ea767c91ec1595328469.mp3",
+  "estado": "bien",
+  "nota": "1 golpes, a su tiempo"
+ },
+ "instrumento:darbuka": {
+  "f": "d80e7e64a42d2e79b689.mp3",
+  "estado": "bien",
+  "nota": "9 golpes, a su tiempo"
+ },
+ "instrumento:palmada": {
+  "f": "17357f723959f3babd6a.mp3",
+  "estado": "bien",
+  "nota": "9 golpes, a su tiempo"
+ },
+ "instrumento:silbato": {
+  "f": "8acc55beb8b48c31e7ca.mp3",
+  "estado": "bien",
+  "nota": "2 golpes, a su tiempo"
+ },
+ "efecto:redoble": {
+  "f": "a2d061e6409686054ef8.mp3",
+  "estado": "bien",
+  "nota": "27 golpes, a su tiempo"
+ },
+ "efecto:muy-bien": {
+  "f": "7f2295677d93a1602f86.mp3",
+  "estado": "bien",
+  "nota": "4 de 4 notas en su sitio"
+ },
+ "efecto:campanillas": {
+  "f": "bd1e0b02c1cc69e184c5.mp3",
+  "estado": "bien",
+  "nota": "4 de 4 notas en su sitio"
+ },
+ "efecto:oh-no": {
+  "f": "56a2884fa501f25f3b07.mp3",
+  "estado": "bien",
+  "nota": "4 de 4 notas en su sitio"
+ }
+}

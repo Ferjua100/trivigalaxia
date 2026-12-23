@@ -1,0 +1,127 @@
+{
+ "ritmo:mates-tambor-4": {
+  "f": "8aaa53cb6f9c8aafe6dd.mp3",
+  "estado": "bien",
+  "nota": "4 golpes, a su tiempo"
+ },
+ "ritmo:mates-palmadas-5": {
+  "f": "873c2d0d71dd39630f0c.mp3",
+  "estado": "bien",
+  "nota": "5 golpes, a su tiempo"
+ },
+ "voz-es:mates-diecisiete": {
+  "f": "b62aaeaca7e87f5ddd4a.mp3",
+  "estado": "bien",
+  "nota": "se entiende «El número es el 17.»"
+ },
+ "voz-es:mates-cinco-mas-tres": {
+  "f": "bff9e45c988da3ae1a9b.mp3",
+  "estado": "bien",
+  "nota": "se entiende «¿Cuánto es 5 más 3?»"
+ },
+ "voz-es:mates-galletas": {
+  "f": "b9db837f805ba88083da.mp3",
+  "estado": "bien",
+  "nota": "se entiende «En el plato hay 7 galletas, me como 2.»"
+ },
+ "ritmo:mates-claves-7": {
+  "f": "26adb3f3357ce9649e57.mp3",
+  "estado": "bien",
+  "nota": "7 golpes, a su tiempo"
+ },
+ "ritmo:mates-tambor-3-triangulo-5": {
+  "f": "b143fc78fe1aa3a7816e.mp3",
+  "estado": "bien",
+  "nota": "8 golpes, a su tiempo"
+ },
+ "ritmo:mates-tambor-4-palmadas-2": {
+  "f": "1ac9171d82bbf0c5071d.mp3",
+  "estado": "bien",
+  "nota": "6 golpes, a su tiempo"
+ },
+ "voz-es:mates-dos-en-dos": {
+  "f": "c88d072d30129c56c0e7.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Dos, cuatro, seis, ocho.»"
+ },
+ "voz-es:mates-seis-por-siete": {
+  "f": "606f78a8ad31d9e98b0e.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Cuanto es 6 por 7?»"
+ },
+ "voz-es:mates-tres-menos-cuarto": {
+  "f": "b315eaa81f4178a1f7f1.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Son las tres menos cuarto.»"
+ },
+ "voz-es:mates-compra": {
+  "f": "cf0ccb1cc41c09b57c46.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Un cuaderno cuesta 3 euros y un bolí 2 pago con 10 euros»"
+ },
+ "ritmo:mates-cuatro-grupos-de-tres": {
+  "f": "c238069c0e42c9ddab7f.mp3",
+  "estado": "bien",
+  "nota": "12 golpes, a su tiempo"
+ },
+ "voz-es:mates-mil-doscientos-cinco": {
+  "f": "112030a850656c2b9959.mp3",
+  "estado": "bien",
+  "nota": "se entiende «El número es 1205.»"
+ },
+ "voz-es:mates-trescientos-cuarenta-y-siete": {
+  "f": "acccbde39697074dd4e6.mp3",
+  "estado": "bien",
+  "nota": "se entiende «347»"
+ },
+ "voz-es:mates-catorce-cuarenta": {
+  "f": "6eedbd2d02ddbdca59b8.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Cuarenta, catorce, cuarenta y cuatro, cuatro.»"
+ },
+ "voz-es:mates-dos-cifras-iguales": {
+  "f": "013d2711016379283678.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Soy un número con dos tifras iguales si las sumas salen 8.»"
+ },
+ "ritmo:mates-bongo-8": {
+  "f": "b036806201903fc74753.mp3",
+  "estado": "bien",
+  "nota": "8 golpes, a su tiempo"
+ },
+ "voz-es:mates-dos-coma-cero-cinco": {
+  "f": "d57b0102f434c6a82cef.mp3",
+  "estado": "bien",
+  "nota": "se entiende «2,05»"
+ },
+ "voz-es:mates-tres-quintos": {
+  "f": "8c71a4801e1c88d2e4f9.mp3",
+  "estado": "bien",
+  "nota": "se entiende «La fracción es tres quintos.»"
+ },
+ "voz-es:mates-tren": {
+  "f": "44df41cedbc5c7cfde72.mp3",
+  "estado": "bien",
+  "nota": "se entiende «El tren sale a las 9 y 4 y tarda una hora y media.»"
+ },
+ "ritmo:mates-fraccion-triangulo": {
+  "f": "f1eb6bbbc23ab506b111.mp3",
+  "estado": "bien",
+  "nota": "8 golpes, a su tiempo"
+ },
+ "voz-es:mates-un-millon": {
+  "f": "e0609f7530d56a252a28.mp3",
+  "estado": "bien",
+  "nota": "se entiende «1.200.000»"
+ },
+ "voz-es:mates-cadena": {
+  "f": "36a79da92995a6929b79.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Empieza por 5, multiplica por 6, suma 2, divide entre 4.»"
+ },
+ "voz-es:mates-descuento": {
+  "f": "5b59560b71162ceba395.mp3",
+  "estado": "bien",
+  "nota": "se entiende «unas zapatillas cuesta 80 euros y tienen un descuento del 25%»"
+ }
+}

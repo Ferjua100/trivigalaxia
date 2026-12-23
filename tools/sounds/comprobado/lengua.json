@@ -1,0 +1,312 @@
+{
+ "voz-es:rima-botella": {
+  "f": "80f32a1ca7508abeef3d.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Botella. Bebo agua de la botella.»"
+ },
+ "voz-es:rima-castana": {
+  "f": "de2b2481814f3c1ee066.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Castaña me como una castaña.»"
+ },
+ "voz-es:rima-intrusa": {
+  "f": "cf538c88d8a5a9bc2454.mp3",
+  "estado": "bien",
+  "nota": "se entiende «cometa, maleta, tambor, gajeta»"
+ },
+ "voz-es:riman-ventana": {
+  "f": "a0333de4fa42819c2506.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Ventana y Campana»"
+ },
+ "voz-es:riman-zapatilla": {
+  "f": "2d7b65689a391c8843d9.mp3",
+  "estado": "bien",
+  "nota": "se entiende «El zapato y la zapatilla.»"
+ },
+ "voz-es:silabas-caramelo": {
+  "f": "4d94e6dc0d943445cbe8.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Caramelo quiero un caramelo»"
+ },
+ "voz-es:silabas-barco": {
+  "f": "73ca4b6e4abf6fc064fc.mp3",
+  "estado": "bien",
+  "nota": "se entiende «barco mira ese barco»"
+ },
+ "voz-es:empieza-mochila": {
+  "f": "caff0b8cf98915073ad1.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Mochila. Llevo una mochila.»"
+ },
+ "voz-es:vocal-una": {
+  "f": "e0da087e831cce1b82f1.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Uña me pinto una uña.»"
+ },
+ "voz-es:final-caracol": {
+  "f": "67a8446ecdf21fa1b11c.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Caracol mira ese caracol»"
+ },
+ "voz-es:juntar-camello": {
+  "f": "5747b7f84121db8c821d.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Empieza por K, sigue con me, y acaba en yo.»"
+ },
+ "voz-es:adivina-pera": {
+  "f": "e8686ee21fc86efe7d16.mp3",
+  "estado": "bien",
+  "nota": "se entiende «blanco por dentro, verde por fuera, si quieres que te lo diga espera.»"
+ },
+ "voz-es:juega-nico": {
+  "f": "914232b04d08d1e71e71.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Lo la juega con un globo y Nico juega con una cometa.»"
+ },
+ "voz-es:gato-mesa": {
+  "f": "c8a4822d718ce160ad96.mp3",
+  "estado": "bien",
+  "nota": "se entiende «El gato duerme debajo de la mesa.»"
+ },
+ "voz-es:dictado-nido": {
+  "f": "4aed04110345b2cec4e4.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Nido, el pájaro duerme en su nido.»"
+ },
+ "voz-es:dictado-tigre": {
+  "f": "82aea56b8fead1ee9848.mp3",
+  "estado": "bien",
+  "nota": "se entiende «El tigre tiene rayas.»"
+ },
+ "voz-es:palabras-cuento": {
+  "f": "b49a81c230d5712d74f5.mp3",
+  "estado": "bien",
+  "nota": "se entiende «papá lee un cuento»"
+ },
+ "voz-es:pregunta-zapato": {
+  "f": "09201917bab9085ed171.mp3",
+  "estado": "bien",
+  "nota": "se entiende «¿Dónde está mi zapato?»"
+ },
+ "voz-es:parejas-pelo": {
+  "f": "5fa92c9c7e0298f493ec.mp3",
+  "estado": "bien",
+  "nota": "se entiende «pelo me lavo el pelo»"
+ },
+ "voz-es:orden-granja": {
+  "f": "07a698ed70c3ca597cf0.mp3",
+  "estado": "bien",
+  "nota": "se entiende «En la gran jabí un pato, una vaca, un cerdo y una oveja.»"
+ },
+ "voz-es:mascotas": {
+  "f": "e8442076c075216e6344.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Nora tiene un gato, Hugo un pez y Marta una tortuga.»"
+ },
+ "voz-es:cuenta-sol": {
+  "f": "e0191381689e24e61cda.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Sal el Sol calienta el Sol y se va el Sol»"
+ },
+ "voz-es:dictado-paquete": {
+  "f": "afdfffa5e9332e7f74c0.mp3",
+  "estado": "bien",
+  "nota": "se entiende «El cartero trae un paquete.»"
+ },
+ "voz-es:dictado-tambor": {
+  "f": "0a7b46e39cadbfa908d2.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Escucha cómo suena el tambor.»"
+ },
+ "voz-es:dictado-manguera": {
+  "f": "afcfbe85e80f2e35c3cb.mp3",
+  "estado": "bien",
+  "nota": "se entiende «El bombero riega con la manguera.»"
+ },
+ "voz-es:letra-jabon": {
+  "f": "bba198e95f633f729cf2.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Jabón, me lavo con jabón.»"
+ },
+ "voz-es:tonica-telefono": {
+  "f": "fc18e03f6ab2a9b5535e.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Telefono suena el teléfono»"
+ },
+ "voz-es:tonica-television": {
+  "f": "bea0265fe34fa8efa523.mp3",
+  "estado": "bien",
+  "nota": "se entiende «televisión, veo la televisión»"
+ },
+ "voz-es:canto-canto": {
+  "f": "aed8e9e9cb691d7ed6e0.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Ayer mi hermana cantó muy bien.»"
+ },
+ "voz-es:tilde-jardin": {
+  "f": "8e3b7e590b4cc92a6e37.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Cardín jugamos en el jardín.»"
+ },
+ "voz-es:silabas-puente": {
+  "f": "de4bf3e887ea8fa86621.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Puente cruzamos el puente»"
+ },
+ "voz-es:orden-lugares": {
+  "f": "60818d3a0f10cf74cac8.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Primero fuimos al parque, luego al mercado, después al cine y al final a la biblioteca.»"
+ },
+ "voz-es:invitacion": {
+  "f": "9b3e5b50f96e79a7709a.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Hola, mi fiesta es el sábado a las 5 y media. Te espero.»"
+ },
+ "voz-es:adivina-aguacate": {
+  "f": "c4194dcecb402090eaff.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Agua pasa por mi casa, quédate de mi corazón.»"
+ },
+ "voz-es:signos-alegria": {
+  "f": "42c9c73f28080734b619.mp3",
+  "estado": "bien",
+  "nota": "se entiende «¿Qué alegría verte por aquí?»"
+ },
+ "voz-es:intrusa-frutas": {
+  "f": "2b2508c1628401b0edfb.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Naranja, silla, uva fresa.»"
+ },
+ "voz-es:trabalenguas-roque": {
+  "f": "a14e0872ae56389b3e61.mp3",
+  "estado": "bien",
+  "nota": "se entiende «El perro de Sandroque no tiene rabo porque Ramón Ramírez se lo ha robado.»"
+ },
+ "voz-es:tiempo-visitaremos": {
+  "f": "30aeb99502f45928905e.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Visitaremos a los abuelos.»"
+ },
+ "voz-es:horario": {
+  "f": "8472c6845bbc862a597e.mp3",
+  "estado": "bien",
+  "nota": "se entiende «El lunes a Itatro, el martes judo, el miércoles pintura y el jueves música.»"
+ },
+ "voz-es:contraria-dificil": {
+  "f": "99c6d4e59dd7b3b02fe0.mp3",
+  "estado": "bien",
+  "nota": "se entiende «difícil es un juego difícil»"
+ },
+ "voz-es:cambia-moto": {
+  "f": "3f0353148e4fe72a5605.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Una moto y un mono.»"
+ },
+ "voz-es:noticia-gato": {
+  "f": "b5556c0ace3316df504b.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Un pueblo se quedó sin luz a noche, un gato había mordido un cable.»"
+ },
+ "voz-es:venid": {
+  "f": "fafaa821ee1f0a3c85c8.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Benit conmigo de Prisa»"
+ },
+ "voz-es:tipo-brujula": {
+  "f": "2e35eff64fbec05d0917.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Brújula mira la brújula»"
+ },
+ "voz-es:cual-aguda": {
+  "f": "58bf4ae626d6a9a29c26.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Fútbol cámara calor mesa.»"
+ },
+ "voz-es:tres-tipos": {
+  "f": "d4b2dfee3ae18be60c0c.mp3",
+  "estado": "bien",
+  "nota": "se entiende «música pared y cuchara.»"
+ },
+ "voz-es:tilde-ordenador": {
+  "f": "fa8cdb73602c600fb0c3.mp3",
+  "estado": "bien",
+  "nota": "se entiende «ordenador en cien del ordenador»"
+ },
+ "voz-es:publico": {
+  "f": "4e4b44b39909934f4563.mp3",
+  "estado": "bien",
+  "nota": "se entiende «La escritora publicó su primer cuento.»"
+ },
+ "voz-es:valla": {
+  "f": "68e357c1c3656861c7e9.mp3",
+  "estado": "bien",
+  "nota": "se entiende «El cavallo saltó la valla.»"
+ },
+ "voz-es:verbo-cantaba": {
+  "f": "d03cf37b5db97fa8a5fc.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Antes mi abuela cantaba en un coro.»"
+ },
+ "voz-es:adivina-tela": {
+  "f": "32e54751a0a855a8a74c.mp3",
+  "estado": "bien",
+  "nota": "se entiende «te la digo y no me entiendes, te la repito y no me comprendes.»"
+ },
+ "voz-es:refran-cara": {
+  "f": "f6e5138deabe43da4650.mp3",
+  "estado": "bien",
+  "nota": "se entiende «A mal tiempo buena cara.»"
+ },
+ "voz-es:silabas-poesia": {
+  "f": "dfcd51921263969e4522.mp3",
+  "estado": "bien",
+  "nota": "se entiende «poesía me gusta la poesía»"
+ },
+ "voz-es:quijote": {
+  "f": "240d392777176995bc0f.mp3",
+  "estado": "bien",
+  "nota": "se entiende «En un lugar de la mancha, de cuyo nombre no quiero acordarme.»"
+ },
+ "voz-es:orden-puerta": {
+  "f": "bda3aa89b91f550eb406.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Cierra la puerta al salir por favor.»"
+ },
+ "voz-es:espronceda": {
+  "f": "5c75ef96dca05b860069.mp3",
+  "estado": "bien",
+  "nota": "se entiende «con 10 cañones por banda, bien tompopa a toda vela no corta el mar, sino vuela un velero vergantín.»"
+ },
+ "voz-es:termino": {
+  "f": "f24e49efede3058e4019.mp3",
+  "estado": "bien",
+  "nota": "se entiende «es un término difícil ella terminó ayer yo terminó hoy»"
+ },
+ "voz-es:adivina-esteban": {
+  "f": "49ead60806041e2f8f8b.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Este banco está ocupado por un padre y por un hijo. El padre se llama Juan y el hijo ya te lo he dicho.»"
+ },
+ "voz-es:revelar": {
+  "f": "72a206e372aff856bac9.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Voy a revelar las fotos del viaje.»"
+ },
+ "voz-es:garcilaso": {
+  "f": "39d708fb725ce0d1afaa.mp3",
+  "estado": "bien",
+  "nota": "se entiende «En el silencio solo se escuchaba un susurro de abejas que sonaba.»"
+ },
+ "voz-es:rima-viento": {
+  "f": "a216f891a17af27888ee.mp3",
+  "estado": "bien",
+  "nota": "se entiende «El viento y el cuento.»"
+ },
+ "voz-es:becquer": {
+  "f": "92a44a6aa3b51fb5b239.mp3",
+  "estado": "bien",
+  "nota": "se entiende «volverán las oscuras golondrinas.»"
+ }
+}

@@ -4,8 +4,9 @@
 // que la importación pueda informar fila a fila sin lanzar.
 import { LIMITS as OFFICIAL_LIMITS, TRICK_OPTION } from '../../../tools/validate-packs.mjs';
 import { FORMAT_LIMITS, isNewFormat } from '../../../shared/formats.js';
+import { SOUND_LIMITS } from '../../../shared/sounds.js';
 import { checkFormat } from './formats.js';
-import { checkText, fail, fillNames, normalizeText, shownName } from './text.js';
+import { checkText, cleanText, fail, fillNames, normalizeText, shownName } from './text.js';
 
 export { cleanText, findBadWord, normalizeText } from './text.js';
 
@@ -25,6 +26,8 @@ export const CUSTOM_LIMITS = Object.freeze({
   explanationMax: OFFICIAL_LIMITS.x,
   options: 4,
   altMax: OFFICIAL_LIMITS.alt,
+  sayMin: SOUND_LIMITS.say.min,
+  sayMax: SOUND_LIMITS.say.max,
 });
 
 /** Texturas de planeta que sabe dibujar el cliente (las mismas que usa el manifiesto oficial). */
@@ -68,6 +71,21 @@ function checkImages(raw, checkImage, errors) {
   return out;
 }
 
+/**
+ * Sonido de una pregunta: `snd` + `say` (qué se oye). Con un sonido de la biblioteca, si no se escribe nada vale su nombre, que lo ha
+ * puesto el juego y no pasa el filtro de palabras. Sin `snd`, `say` no pinta nada y se ignora.
+ */
+function checkSoundOf(raw, checkSound, errors) {
+  if (raw.snd === undefined || raw.snd === null || raw.snd === '') return {};
+  const { error, name = '' } = checkSound(raw.snd);
+  if (error) { errors.push(fail('snd', error)); return {}; }
+  const given = typeof raw.say === 'string' ? cleanText(raw.say) : raw.say;
+  if (name && (given === name || given === '' || given === undefined || given === null)) return { snd: raw.snd, say: name };
+  const say = checkText(raw.say, 'say', 'qué se oye', { min: CUSTOM_LIMITS.sayMin, max: CUSTOM_LIMITS.sayMax });
+  if (say.error) errors.push(say.error);
+  return { snd: raw.snd, say: say.value };
+}
+
 /** `names`: nombres de los dibujos de las respuestas; los ha puesto el juego y no pasan el filtro de palabras. */
 function checkOptions(options, errors, names = []) {
   if (!Array.isArray(options) || options.length !== CUSTOM_LIMITS.options) {
@@ -89,15 +107,16 @@ function checkOptions(options, errors, names = []) {
 }
 
 /**
- * Valida y limpia una pregunta { d, t, q, o?, a, x?, img?, alt?, oi? } o de unir, ordenar o escribir (formato de los planetas
- * oficiales; `id` y `position` se ignoran). La explicación es opcional. Las claves de imagen solo salen si las hay.
+ * Valida y limpia una pregunta { d, t, q, o?, a, x?, img?, alt?, oi?, snd?, say? } o de unir, ordenar o escribir (formato de los planetas
+ * oficiales; `id` y `position` se ignoran). La explicación es opcional. Las claves de imagen y de sonido solo salen si las hay.
  * @param {unknown} raw
  * @param {(ref: unknown) => { name: string }|{ error: string }} [checkImage] qué imágenes puede usar (services/images.js, check)
+ * @param {(ref: unknown) => { name: string }|{ error: string }} [checkSound] qué sonidos puede usar (services/sounds.js, check)
  * @returns {{ ok: true, value: { d: 1|2|3, t: 'multiple'|'truefalse', q: string, o: string[]|null, a: number|boolean, x: string, img?: string, alt?: string, oi?: string[] } }
  *          | { ok: true, value: object } en los formatos nuevos, sin las claves que no tenga (shared/formats.js, FORMAT_KEYS)
  *          | { ok: false, errors: Array<{ field: string, message: string }> }}
  */
-export function validateQuestion(raw, checkImage = () => ({ error: 'Esa imagen no vale.' })) {
+export function validateQuestion(raw, checkImage = () => ({ error: 'Esa imagen no vale.' }), checkSound = () => ({ error: 'Ese sonido no vale.' })) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, errors: [fail('question', 'La pregunta no tiene el formato correcto.')] };
   const errors = [];
   // Los paquetes propios se quedan con Fácil, Media y Difícil (la tabla custom_questions tampoco admite Experto). En una sala
@@ -109,9 +128,10 @@ export function validateQuestion(raw, checkImage = () => ({ error: 'Esa imagen n
   if (explanation.error) errors.push(explanation.error);
 
   const { names, ...images } = checkImages(raw, checkImage, errors);
+  const sound = checkSoundOf(raw, checkSound, errors);
   if (isNewFormat(raw.t)) {
     const content = checkFormat(raw, checkImage, errors);
-    return errors.length ? { ok: false, errors } : { ok: true, value: { d: raw.d, t: raw.t, q: question.value, ...content, x: explanation.value, ...images } };
+    return errors.length ? { ok: false, errors } : { ok: true, value: { d: raw.d, t: raw.t, q: question.value, ...content, x: explanation.value, ...images, ...sound } };
   }
   let options = null;
   if (raw.t === 'multiple') {
@@ -124,7 +144,7 @@ export function validateQuestion(raw, checkImage = () => ({ error: 'Esa imagen n
     errors.push(fail('t', 'Ese tipo de pregunta no existe. Los que hay son: 4 respuestas, verdadero o falso, unir, ordenar y escribir.'));
   }
   if (errors.length) return { ok: false, errors };
-  return { ok: true, value: { d: raw.d, t: raw.t, q: question.value, o: options, a: raw.a, x: explanation.value, ...images } };
+  return { ok: true, value: { d: raw.d, t: raw.t, q: question.value, o: options, a: raw.a, x: explanation.value, ...images, ...sound } };
 }
 
 function checkEmoji(value) {

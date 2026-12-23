@@ -165,7 +165,7 @@ export function createResults(hub) {
     const given = [...entry.votes.values()].filter(Boolean);
     const correct = given.filter((vote) => vote.correct).length;
     return {
-      index, id: q.id, packId: q.packId, d: q.d, t: q.t, q: q.q, ...questionContent(entry, given.map((vote) => vote.answer)),
+      index, id: q.id, packId: q.packId, d: q.d, t: q.t, q: q.q, ...questionContent(entry, given.map((vote) => vote.answer)), ...ctx.services.sounds.copyOf(q),
       answers: given.length, correct, noAnswer: entry.votes.size - given.length, correctPct: percent(correct, entry.votes.size),
       avgMs: average(given.reduce((sum, vote) => sum + vote.ms, 0), given.length), skipped,
     };

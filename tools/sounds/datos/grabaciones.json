@@ -1,0 +1,1736 @@
+{
+ "vaca": {
+  "nombre": "La vaca",
+  "etiquetas": [
+   "Moo",
+   "Cattle, bovinae"
+  ],
+  "busca": [
+   "animal",
+   "granja",
+   "mugir",
+   "muu"
+  ],
+  "categoria": "animales",
+  "archivo": "grabaciones/vaca.wav",
+  "desde": 6.0,
+  "hasta": 10.0,
+  "autor": "swiftoid",
+  "titulo": "Cow Shed with Birds",
+  "enlace": "https://freesound.org/s/182506/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/moyuwanq-ai/moyutv-sound-library/bd5f56b6cbc5ac8e95c719e84c54f959c5d76f17/audio/fsd50k/f624173010f2d3936bc1b78d23aef4ce3dc3bc9b89b1f01f655205ab7ec1ba8a.wav",
+  "sha256": "f624173010f2d3936bc1b78d23aef4ce3dc3bc9b89b1f01f655205ab7ec1ba8a"
+ },
+ "vaca-2": {
+  "nombre": "La vaca (otra)",
+  "etiquetas": [
+   "Moo",
+   "Cattle, bovinae"
+  ],
+  "busca": [
+   "animal",
+   "granja",
+   "mugir",
+   "muu"
+  ],
+  "categoria": "animales",
+  "archivo": "grabaciones/vaca-2.ogg",
+  "autor": "Freesound, recogido por TenPlus1 (mobs_animal)",
+  "titulo": "mobs_cow.ogg",
+  "enlace": "https://github.com/minenux/minetest-mod-mobs_animal",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/minenux/minetest-mod-mobs_animal/719c04146967dbee3cb0b8d9f2cac71914887a2e/sounds/mobs_cow.ogg",
+  "sha256": "4e24e88641290299bd57349e5bc7f849286ef8ddb183075523d6c99d56166e6e"
+ },
+ "caballo": {
+  "nombre": "El caballo",
+  "etiquetas": [
+   "Neigh, whinny",
+   "Horse"
+  ],
+  "busca": [
+   "animal",
+   "granja",
+   "relinchar"
+  ],
+  "categoria": "animales",
+  "archivo": "grabaciones/caballo.ogg",
+  "autor": "Oculus VR, LLC (Meta)",
+  "titulo": "Oculus Audio Pack 1: ANMLHors_HorseNeigh_OS_01",
+  "enlace": "https://github.com/facebookincubator/Meta-open-sound",
+  "licencia": "CC BY 4.0",
+  "url": "https://raw.githubusercontent.com/facebookincubator/Meta-open-sound/a35af6ccc89efbb119778d41d12db03ecafb3889/corpora/oculus-audio-pack/ogg/ANMLHors_HorseNeigh_OS_01.ogg",
+  "sha256": "6d1c58a9d0dcfb742d5981a4bb006caec1eb52d22c8ee16469244df54d89bf8d"
+ },
+ "caballo-trote": {
+  "nombre": "Un caballo al trote",
+  "etiquetas": [
+   "Clip-clop",
+   "Horse"
+  ],
+  "busca": [
+   "animal",
+   "cascos",
+   "paso",
+   "trotar"
+  ],
+  "categoria": "animales",
+  "archivo": "grabaciones/caballo-trote.ogg",
+  "desde": 4.0,
+  "hasta": 7.5,
+  "autor": "EZduzziteh",
+  "titulo": "Horse Trotting",
+  "enlace": "https://opengameart.org/content/horse-trotting",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/zuujis-cc0/opengameart-sound-effect-10/538d3bddc49aa1df623de928267b7c7bcdfad7a6/horse-trotting/Trot.ogg",
+  "sha256": "0fd1a787f3ebb2c0213de8a807566a4879b659bdf2643c8720d6e1720bb436b9"
+ },
+ "cerdo": {
+  "nombre": "El cerdo",
+  "etiquetas": [
+   "Oink",
+   "Pig"
+  ],
+  "busca": [
+   "animal",
+   "granja",
+   "gruñir",
+   "oinc"
+  ],
+  "categoria": "animales",
+  "archivo": "grabaciones/cerdo.ogg",
+  "autor": "Freesound, recogido por TenPlus1 (mobs_animal)",
+  "titulo": "mobs_pig.ogg",
+  "enlace": "https://github.com/minenux/minetest-mod-mobs_animal",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/minenux/minetest-mod-mobs_animal/719c04146967dbee3cb0b8d9f2cac71914887a2e/sounds/mobs_pig.ogg",
+  "sha256": "8e081bf228326dc3b97e161d153aee7f9d186d826c6d08a5ba41d0f71085d014"
+ },
+ "oveja": {
+  "nombre": "La oveja",
+  "etiquetas": [
+   "Sheep",
+   "Bleat"
+  ],
+  "busca": [
+   "animal",
+   "granja",
+   "balar",
+   "bee"
+  ],
+  "categoria": "animales",
+  "archivo": "grabaciones/oveja.ogg",
+  "autor": "Oculus VR, LLC (Meta)",
+  "titulo": "Oculus Audio Pack 1: ANMLFarm_Sheep_OS_01",
+  "enlace": "https://github.com/facebookincubator/Meta-open-sound",
+  "licencia": "CC BY 4.0",
+  "url": "https://raw.githubusercontent.com/facebookincubator/Meta-open-sound/a35af6ccc89efbb119778d41d12db03ecafb3889/corpora/oculus-audio-pack/ogg/ANMLFarm_Sheep_OS_01.ogg",
+  "sha256": "cd0845099c86bb4719ba3fe584f4caa458c11ffd10b920ebdf3bc12ed0aa7ba3"
+ },
+ "cabra": {
+  "nombre": "La cabra",
+  "etiquetas": [
+   "Goat",
+   "Bleat"
+  ],
+  "busca": [
+   "animal",
+   "granja",
+   "balar"
+  ],
+  "categoria": "animales",
+  "archivo": "grabaciones/cabra.ogg",
+  "autor": "Technopeasant",
+  "titulo": "Baby Animals - Sounds Pack",
+  "enlace": "https://opengameart.org/content/baby-animals-sounds-pack",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/zuujis-cc0/opengameart-sound-effect-8/f6a6985c6e6afd51e6219e77f01a789f82cc0c66/baby-animals-sounds-pack/baby-animals_0/Bleat.ogg",
+  "sha256": "7d983b765cd1178183e803208b96537438f53d8ba4ddfd3207987246645ae5ca"
+ },
+ "gato": {
+  "nombre": "El gato",
+  "etiquetas": [
+   "Meow",
+   "Cat"
+  ],
+  "busca": [
+   "animal",
+   "casa",
+   "mascota",
+   "maullar",
+   "miau"
+  ],
+  "categoria": "animales",
+  "archivo": "grabaciones/gato.wav",
+  "autor": "Ben Burnes (Abstraction)",
+  "titulo": "Micro Pack - Cat Meows: Food Time 12",
+  "enlace": "https://github.com/Robj1925/free-sfx-library",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/Robj1925/free-sfx-library/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/Micro%20Pack%20-%20Cat%20Meows/Cat%20Meows%20-%20Food%20Time%2012.wav",
+  "sha256": "1645e601bb5f569d30982f55b6bd237fe69e6e27c7c4c5e770e58dede7899899"
+ },
+ "gato-2": {
+  "nombre": "El gato (otro)",
+  "etiquetas": [
+   "Meow",
+   "Cat"
+  ],
+  "busca": [
+   "animal",
+   "casa",
+   "mascota",
+   "maullar",
+   "miau"
+  ],
+  "categoria": "animales",
+  "archivo": "grabaciones/gato-2.wav",
+  "autor": "Ben Burnes (Abstraction)",
+  "titulo": "Micro Pack - Cat Meows: Food Time 2",
+  "enlace": "https://github.com/Robj1925/free-sfx-library",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/Robj1925/free-sfx-library/813cc8a0956de622a273504a2d173e1462894e3b/sounds/lavender-cc0-sounds/Micro%20Pack%20-%20Cat%20Meows/Cat%20Meows%20-%20Food%20Time%202.wav",
+  "sha256": "bb1a3ce543e3101f0b8a3be642f89b70b8bdb564f5fade42ccdf6b39069b35f7"
+ },
+ "gato-ronroneo": {
+  "nombre": "Un gato ronroneando",
+  "etiquetas": [
+   "Purr",
+   "Cat"
+  ],
+  "busca": [
+   "animal",
+   "mascota",
+   "ronronear",
+   "contento"
+  ],
+  "categoria": "animales",
+  "archivo": "grabaciones/gato-ronroneo.wav",
+  "desde": 2.0,
+  "hasta": 7.0,
+  "autor": "Kerzoven",
+  "titulo": "Cat Purr & Meow",
+  "enlace": "https://opengameart.org/content/cat-purr-meow",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/zuujis-cc0/opengameart-sound-effect-9/4c8ca812745b12d1bc4322097e7869a861de629e/cat-purr-meow/cat_purractive_loop.wav",
+  "sha256": "5b41fbabf4a43e526face6922a74a1fa2d1930d0901e0df590989bf7d68cc97a"
+ },
+ "perro": {
+  "nombre": "El perro",
+  "etiquetas": [
+   "Bark",
+   "Dog"
+  ],
+  "busca": [
+   "animal",
+   "casa",
+   "mascota",
+   "ladrar",
+   "guau"
+  ],
+  "categoria": "animales",
+  "archivo": "grabaciones/perro.wav",
+  "desde": 1.5,
+  "hasta": 4.5,
+  "autor": "InDaHouse20",
+  "titulo": "Buddy Bark.wav",
+  "enlace": "http://www.freesound.org/people/InDaHouse20/sounds/114587/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/2-114587-A-0.wav",
+  "sha256": "34d7f9c32c2cda9b6b68483028bb85326259d1c5f2956eac2ecc48b18b06f999"
+ },
+ "perro-corto": {
+  "nombre": "Un ladrido",
+  "etiquetas": [
+   "Bark",
+   "Dog"
+  ],
+  "busca": [
+   "animal",
+   "casa",
+   "mascota",
+   "ladrar",
+   "guau"
+  ],
+  "categoria": "animales",
+  "archivo": "grabaciones/perro-corto.wav",
+  "autor": "nfrae",
+  "titulo": "rose_bark.wav",
+  "enlace": "http://www.freesound.org/people/nfrae/sounds/100032/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/1-100032-A-0.wav",
+  "sha256": "f40a849a2375c8c63312a73dd2dd6c74007301fcc21b4be2ece29a642831e3d8"
+ },
+ "perro-2": {
+  "nombre": "El perro (otro)",
+  "etiquetas": [
+   "Bark",
+   "Dog"
+  ],
+  "busca": [
+   "animal",
+   "casa",
+   "mascota",
+   "ladrar",
+   "guau"
+  ],
+  "categoria": "animales",
+  "archivo": "grabaciones/perro-2.wav",
+  "desde": 0.5,
+  "hasta": 3.5,
+  "autor": "Mewsel",
+  "titulo": "Chihuahua Barks",
+  "enlace": "http://www.freesound.org/people/Mewsel/sounds/208030/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/5-208030-A-0.wav",
+  "sha256": "8b3f5052dad5383ea171aa8feaead47879bf7b5ae3acaf5a26c5167838a49494"
+ },
+ "pato": {
+  "nombre": "El pato",
+  "etiquetas": [
+   "Quack",
+   "Duck"
+  ],
+  "busca": [
+   "animal",
+   "ave",
+   "granja",
+   "graznar",
+   "cua"
+  ],
+  "categoria": "animales",
+  "archivo": "grabaciones/pato.wav",
+  "desde": 2.5,
+  "hasta": 6.5,
+  "autor": "lolamadeus",
+  "titulo": "Duck Pond Sounds with Traffic",
+  "enlace": "https://freesound.org/s/179342/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/moyuwanq-ai/moyutv-sound-library/bd5f56b6cbc5ac8e95c719e84c54f959c5d76f17/audio/fsd50k/aa3c6a8ddaa9539910a12c3293556092674cf6a629150820777a21c8d875345c.wav",
+  "sha256": "aa3c6a8ddaa9539910a12c3293556092674cf6a629150820777a21c8d875345c"
+ },
+ "pato-2": {
+  "nombre": "El pato (otro)",
+  "etiquetas": [
+   "Quack",
+   "Duck"
+  ],
+  "busca": [
+   "animal",
+   "ave",
+   "granja",
+   "graznar",
+   "cua"
+  ],
+  "categoria": "animales",
+  "archivo": "grabaciones/pato-2.ogg",
+  "autor": "Alexander (Orange Free Sounds)",
+  "titulo": "Duck Quack Sound",
+  "enlace": "http://www.orangefreesounds.com/duck-quack-sound/",
+  "licencia": "CC BY 4.0",
+  "url": "https://raw.githubusercontent.com/KaylebJay/petz-1/011b180ddd45e7421675e6921d04934fe5d30cff/petz/sounds/petz_ducky_quack.ogg",
+  "sha256": "a8d5e8b886d164dd3bdea8983720a3e623fe8c04975447203cb234e13da1c11e"
+ },
+ "pavo": {
+  "nombre": "El pavo",
+  "etiquetas": [
+   "Turkey",
+   "Gobble"
+  ],
+  "busca": [
+   "animal",
+   "ave",
+   "granja",
+   "gluglú"
+  ],
+  "categoria": "animales",
+  "archivo": "grabaciones/pavo.ogg",
+  "desde": 10.0,
+  "hasta": 13.5,
+  "autor": "Oculus VR, LLC (Meta)",
+  "titulo": "Oculus Audio Pack 1: AMBFarm_FarmGeneric_LOOP_01",
+  "enlace": "https://github.com/facebookincubator/Meta-open-sound",
+  "licencia": "CC BY 4.0",
+  "url": "https://raw.githubusercontent.com/facebookincubator/Meta-open-sound/a35af6ccc89efbb119778d41d12db03ecafb3889/corpora/oculus-audio-pack/ogg/AMBFarm_FarmGeneric_LOOP_01.ogg",
+  "sha256": "395d16f6fbbac45acf16e298dbe4cc3a1fb6a38923eb83eddf4911d78cde99b3"
+ },
+ "gallina": {
+  "nombre": "La gallina",
+  "etiquetas": [
+   "Chicken, rooster",
+   "Cluck"
+  ],
+  "busca": [
+   "animal",
+   "ave",
+   "granja",
+   "cacarear"
+  ],
+  "categoria": "animales",
+  "archivo": "grabaciones/gallina.ogg",
+  "autor": "Freesound, recogido por TenPlus1 (mobs_animal)",
+  "titulo": "mobs_chicken.ogg",
+  "enlace": "https://github.com/minenux/minetest-mod-mobs_animal",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/minenux/minetest-mod-mobs_animal/719c04146967dbee3cb0b8d9f2cac71914887a2e/sounds/mobs_chicken.ogg",
+  "sha256": "80530196721d781da92d58b6c15ad85f83cc2d3a6cd1a8c8d8e418d96c1b6fd3"
+ },
+ "gallinas": {
+  "nombre": "Las gallinas",
+  "etiquetas": [
+   "Chicken, rooster",
+   "Cluck"
+  ],
+  "busca": [
+   "animal",
+   "ave",
+   "granja",
+   "corral",
+   "cacarear"
+  ],
+  "categoria": "animales",
+  "archivo": "grabaciones/gallinas.ogg",
+  "autor": "Oculus VR, LLC (Meta)",
+  "titulo": "Oculus Audio Pack 1: BIRDFowl_Chicken_OS_01",
+  "enlace": "https://github.com/facebookincubator/Meta-open-sound",
+  "licencia": "CC BY 4.0",
+  "url": "https://raw.githubusercontent.com/facebookincubator/Meta-open-sound/a35af6ccc89efbb119778d41d12db03ecafb3889/corpora/oculus-audio-pack/ogg/BIRDFowl_Chicken_OS_01.ogg",
+  "sha256": "a34441f0792e6eef21e8a8660fb39f0d96c5d780d8863509e67bbe0745be07c5"
+ },
+ "gallo": {
+  "nombre": "El gallo",
+  "etiquetas": [
+   "Crowing, cock-a-doodle-doo"
+  ],
+  "busca": [
+   "animal",
+   "ave",
+   "granja",
+   "cantar",
+   "quiquiriquí"
+  ],
+  "categoria": "animales",
+  "archivo": "grabaciones/gallo.wav",
+  "autor": "cocoricosound",
+  "titulo": "Cock-a-doodle-doo",
+  "enlace": "http://www.freesound.org/people/cocoricosound/sounds/208021/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/4-208021-A-1.wav",
+  "sha256": "b3daaeacca340f005fe7a337c1ab2b22f28c8ea1f477dc5f6aeb06e5a3a1a582"
+ },
+ "gallo-2": {
+  "nombre": "El gallo (otro)",
+  "etiquetas": [
+   "Crowing, cock-a-doodle-doo"
+  ],
+  "busca": [
+   "animal",
+   "ave",
+   "granja",
+   "cantar",
+   "quiquiriquí"
+  ],
+  "categoria": "animales",
+  "archivo": "grabaciones/gallo-2.wav",
+  "autor": "bob58",
+  "titulo": "rooster.wav",
+  "enlace": "http://www.freesound.org/people/bob58/sounds/164859/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/4-164859-A-1.wav",
+  "sha256": "96f91f5dc4b8a14ef17926b0adc7229e2161b4e61e1d079ac45bed2a085a6b08"
+ },
+ "buho": {
+  "nombre": "El búho",
+  "etiquetas": [
+   "Owl",
+   "Hoot"
+  ],
+  "busca": [
+   "animal",
+   "ave",
+   "noche",
+   "ulular",
+   "uuh"
+  ],
+  "categoria": "animales",
+  "archivo": "grabaciones/buho.ogg",
+  "autor": "Mike Koenig",
+  "titulo": "Horned Owl",
+  "enlace": "http://soundbible.com/1851-Horned-Owl.html",
+  "licencia": "CC BY 3.0",
+  "url": "https://raw.githubusercontent.com/Neuromancer56/MinetestAmbienceServer/c64a4c5542f611dcafc1005fd4a3f8d94d4ccb43/ambience/sounds/horned_owl.ogg",
+  "sha256": "be68dc61cdddf30a551a1ac3f905b0774ecc12938b4ad69385e8c2936c5d44af"
+ },
+ "cuervo": {
+  "nombre": "El cuervo",
+  "etiquetas": [
+   "Crow",
+   "Caw"
+  ],
+  "busca": [
+   "animal",
+   "ave",
+   "graznar"
+  ],
+  "categoria": "animales",
+  "archivo": "grabaciones/cuervo.wav",
+  "autor": "zeroisnotnull",
+  "titulo": "Crow caw",
+  "enlace": "https://opengameart.org/content/crow-caw",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/zuujis-cc0/opengameart-sound-effect-10/538d3bddc49aa1df623de928267b7c7bcdfad7a6/crow-caw/crow_caw.wav",
+  "sha256": "bba22883209b435905471d057160f1badae59b89a62e9a8b3199d7e327b17339"
+ },
+ "pajaros": {
+  "nombre": "Los pájaros",
+  "etiquetas": [
+   "Bird",
+   "Chirp, tweet"
+  ],
+  "busca": [
+   "animal",
+   "ave",
+   "bosque",
+   "piar",
+   "primavera"
+  ],
+  "categoria": "animales",
+  "archivo": "grabaciones/pajaros.ogg",
+  "desde": 4.0,
+  "hasta": 9.0,
+  "autor": "isaiah658",
+  "titulo": "Ambient Bird Sounds",
+  "enlace": "https://opengameart.org/content/ambient-bird-sounds",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/zuujis-cc0/opengameart-sound-effect-10/538d3bddc49aa1df623de928267b7c7bcdfad7a6/ambient-bird-sounds/birds-isaiah658_0.ogg",
+  "sha256": "359e4e3f9da9d75aac64cede511c7e3ef8b461f9d9f8c230f8f80e44c4b3e35f"
+ },
+ "pajaro": {
+  "nombre": "Un pájaro cantando",
+  "etiquetas": [
+   "Bird vocalization, bird call, bird song",
+   "Bird"
+  ],
+  "busca": [
+   "animal",
+   "ave",
+   "trino",
+   "piar"
+  ],
+  "categoria": "animales",
+  "archivo": "grabaciones/pajaro.wav",
+  "desde": 3.5,
+  "hasta": 7.5,
+  "autor": "swiftoid",
+  "titulo": "Birds Chirping 03",
+  "enlace": "https://freesound.org/s/182501/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/moyuwanq-ai/moyutv-sound-library/bd5f56b6cbc5ac8e95c719e84c54f959c5d76f17/audio/fsd50k/67fa7c7de09f392bf593c293b1914a93ba921dfadd0d5f7df6f8134dbb06a914.wav",
+  "sha256": "67fa7c7de09f392bf593c293b1914a93ba921dfadd0d5f7df6f8134dbb06a914"
+ },
+ "grillo": {
+  "nombre": "El grillo",
+  "etiquetas": [
+   "Cricket"
+  ],
+  "busca": [
+   "animal",
+   "insecto",
+   "noche",
+   "verano"
+  ],
+  "categoria": "animales",
+  "archivo": "grabaciones/grillo.wav",
+  "desde": 1.5,
+  "hasta": 5.5,
+  "autor": "bruce965",
+  "titulo": "Crickets",
+  "enlace": "https://freesound.org/s/403294/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/moyuwanq-ai/moyutv-sound-library/bd5f56b6cbc5ac8e95c719e84c54f959c5d76f17/audio/fsd50k/c40e83974a23e27750aab43e2067c04e18969b076e9f05304bdaafd7132beef4.wav",
+  "sha256": "c40e83974a23e27750aab43e2067c04e18969b076e9f05304bdaafd7132beef4"
+ },
+ "abeja": {
+  "nombre": "La abeja",
+  "etiquetas": [
+   "Bee, wasp, etc."
+  ],
+  "busca": [
+   "animal",
+   "insecto",
+   "zumbar"
+  ],
+  "categoria": "animales",
+  "archivo": "grabaciones/abeja.wav",
+  "autor": "cognito perceptu",
+  "titulo": "buzzing bee 2 flyby",
+  "enlace": "https://freesound.org/s/117145/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/moyuwanq-ai/moyutv-sound-library/bd5f56b6cbc5ac8e95c719e84c54f959c5d76f17/audio/fsd50k/b53664448e343fe7c8b8ccec6034191304d2ecce99b80f371ae3569d2acaab2b.wav",
+  "sha256": "b53664448e343fe7c8b8ccec6034191304d2ecce99b80f371ae3569d2acaab2b"
+ },
+ "ballena": {
+  "nombre": "La ballena",
+  "etiquetas": [
+   "Whale vocalization"
+  ],
+  "busca": [
+   "animal",
+   "mar",
+   "canto",
+   "jorobada"
+  ],
+  "categoria": "animales",
+  "archivo": "grabaciones/ballena.ogg",
+  "desde": 2.5,
+  "hasta": 6.0,
+  "autor": "NOAA (Wikimedia Commons)",
+  "titulo": "Humpbackwhale2.ogg",
+  "enlace": "https://en.wikipedia.org/wiki/File:Humpbackwhale2.ogg",
+  "licencia": "Dominio público",
+  "url": "https://raw.githubusercontent.com/D00Med/dmobs/3b9dd0d69d8176145742aa3ffec00fa58c28db31/sounds/whale_1.ogg",
+  "sha256": "fef6577c6db006d32da05f1643fe0992a5670d388bd23d6b1926dc4977e774a4"
+ },
+ "lluvia": {
+  "nombre": "La lluvia",
+  "etiquetas": [
+   "Rain"
+  ],
+  "busca": [
+   "tiempo",
+   "agua",
+   "llover"
+  ],
+  "categoria": "naturaleza",
+  "archivo": "grabaciones/lluvia.ogg",
+  "desde": 10.0,
+  "hasta": 15.0,
+  "autor": "Ylmir",
+  "titulo": "Rain (loopable)",
+  "enlace": "https://opengameart.org/content/rain-loopable",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/zuujis-cc0/opengameart-sound-effect-11/a9b33a0416afc42cff1f4fbbe86b80396819818d/rain-loopable/Rain%20OGG/3.ogg",
+  "sha256": "73a0f5ef19ed9f64599c0425b1fb52d857acfc42c0fd5eab85c4577ace18f0ed"
+ },
+ "lluvia-gotas": {
+  "nombre": "Gotas de lluvia",
+  "etiquetas": [
+   "Raindrop",
+   "Rain on surface"
+  ],
+  "busca": [
+   "tiempo",
+   "agua",
+   "llover"
+  ],
+  "categoria": "naturaleza",
+  "archivo": "grabaciones/lluvia-gotas.wav",
+  "desde": 0.5,
+  "hasta": 4.0,
+  "autor": "soundman9826",
+  "titulo": "rain.mp3",
+  "enlace": "http://www.freesound.org/people/soundman9826/sounds/193339/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/5-193339-A-10.wav",
+  "sha256": "aec7a17013e61faedb111983e0699a8b63c0e1af9569bb4a819ffba86a28f778"
+ },
+ "trueno": {
+  "nombre": "El trueno",
+  "etiquetas": [
+   "Thunder"
+  ],
+  "busca": [
+   "tiempo",
+   "tormenta",
+   "relámpago"
+  ],
+  "categoria": "naturaleza",
+  "archivo": "grabaciones/trueno.wav",
+  "desde": 3.0,
+  "hasta": 9.0,
+  "autor": "parabolix",
+  "titulo": "thunder boomer_raw",
+  "enlace": "https://freesound.org/s/394959/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/moyuwanq-ai/moyutv-sound-library/bd5f56b6cbc5ac8e95c719e84c54f959c5d76f17/audio/fsd50k/3730018a67f5d1e8cc4bcfad0449fc27909a9485c0cdba4353c1f9af493163e6.wav",
+  "sha256": "3730018a67f5d1e8cc4bcfad0449fc27909a9485c0cdba4353c1f9af493163e6"
+ },
+ "olas": {
+  "nombre": "Las olas del mar",
+  "etiquetas": [
+   "Waves, surf",
+   "Ocean"
+  ],
+  "busca": [
+   "agua",
+   "playa",
+   "océano"
+  ],
+  "categoria": "naturaleza",
+  "archivo": "grabaciones/olas.wav",
+  "autor": "crosbychris",
+  "titulo": "3 jan 2014, waves breaking over sea wall at crosby, during high spring tide in winter storm, with Applied EQ.wav",
+  "enlace": "http://www.freesound.org/people/crosbychris/sounds/213077/",
+  "licencia": "CC BY 3.0",
+  "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/5-213077-A-11.wav",
+  "sha256": "394b71055793aa111d953b9c33ecd226e215a4221eefb248f3e5e43bc711626c"
+ },
+ "olas-2": {
+  "nombre": "Una ola",
+  "etiquetas": [
+   "Waves, surf",
+   "Ocean"
+  ],
+  "busca": [
+   "agua",
+   "playa",
+   "mar",
+   "océano"
+  ],
+  "categoria": "naturaleza",
+  "archivo": "grabaciones/olas-2.flac",
+  "autor": "qubodup",
+  "titulo": "Beach Ocean Waves",
+  "enlace": "https://opengameart.org/content/beach-ocean-waves",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/zuujis-cc0/opengameart-sound-effect-11/a9b33a0416afc42cff1f4fbbe86b80396819818d/beach-ocean-waves/wave_01_cc0-18363__jasinski__alkaibeach.flac",
+  "sha256": "fcfca178eca2eac536e8c2a4ed5cf8096e44c921acd587047b3d9f1d7845435c"
+ },
+ "rio": {
+  "nombre": "El río",
+  "etiquetas": [
+   "Stream"
+  ],
+  "busca": [
+   "agua",
+   "corriente",
+   "arroyo"
+  ],
+  "categoria": "naturaleza",
+  "archivo": "grabaciones/rio.ogg",
+  "desde": 32.0,
+  "hasta": 36.0,
+  "autor": "Oculus VR, LLC (Meta)",
+  "titulo": "Oculus Audio Pack 1: WATRFlow_River_LOOP_01",
+  "enlace": "https://github.com/facebookincubator/Meta-open-sound",
+  "licencia": "CC BY 4.0",
+  "url": "https://raw.githubusercontent.com/facebookincubator/Meta-open-sound/a35af6ccc89efbb119778d41d12db03ecafb3889/corpora/oculus-audio-pack/ogg/WATRFlow_River_LOOP_01.ogg",
+  "sha256": "d820a72939f6249e04a1748b376143fc3bd7ce820fbbe93c6109072d1fbc0967"
+ },
+ "cascada": {
+  "nombre": "La cascada",
+  "etiquetas": [
+   "Waterfall"
+  ],
+  "busca": [
+   "agua",
+   "río",
+   "caer"
+  ],
+  "categoria": "naturaleza",
+  "archivo": "grabaciones/cascada.ogg",
+  "desde": 0.0,
+  "hasta": 3.5,
+  "autor": "Oculus VR, LLC (Meta)",
+  "titulo": "Oculus Audio Pack 1: WATRFall_Waterfall_LOOP_01",
+  "enlace": "https://github.com/facebookincubator/Meta-open-sound",
+  "licencia": "CC BY 4.0",
+  "url": "https://raw.githubusercontent.com/facebookincubator/Meta-open-sound/a35af6ccc89efbb119778d41d12db03ecafb3889/corpora/oculus-audio-pack/ogg/WATRFall_Waterfall_LOOP_01.ogg",
+  "sha256": "bde389f0f3aa22bc7f92c4777de3240ccc20d87f9fffbf2848c247248693a87b"
+ },
+ "fuego": {
+  "nombre": "El fuego",
+  "etiquetas": [
+   "Fire",
+   "Crackle"
+  ],
+  "busca": [
+   "hoguera",
+   "leña",
+   "chimenea"
+  ],
+  "categoria": "naturaleza",
+  "archivo": "grabaciones/fuego.wav",
+  "desde": 0.5,
+  "hasta": 5.5,
+  "autor": "Zbylut",
+  "titulo": "Burning_wood_3",
+  "enlace": "https://freesound.org/s/150864/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/moyuwanq-ai/moyutv-sound-library/bd5f56b6cbc5ac8e95c719e84c54f959c5d76f17/audio/fsd50k/c19b89c54e3d5d7ecfe382d3591657cadeb8700137c8ac86e25b7b47dc3aa94d.wav",
+  "sha256": "c19b89c54e3d5d7ecfe382d3591657cadeb8700137c8ac86e25b7b47dc3aa94d"
+ },
+ "gotas": {
+  "nombre": "Agua goteando",
+  "etiquetas": [
+   "Drip"
+  ],
+  "busca": [
+   "agua",
+   "gota",
+   "grifo",
+   "cueva"
+  ],
+  "categoria": "naturaleza",
+  "archivo": "grabaciones/gotas.flac",
+  "desde": 7.0,
+  "hasta": 10.5,
+  "autor": "qubodup",
+  "titulo": "Dripping water loop",
+  "enlace": "https://opengameart.org/content/dripping-water-loop",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/zuujis-cc0/opengameart-sound-effect-12/d599dc24f1c1be92bf43dd92205bcab18a6b9e3d/dripping-water-loop/atmosbasement.mp3_.flac",
+  "sha256": "247c0ef181c8ba8d190a6194f6ea02d9defb23b70194c52c7f9187b5b7b1cc61"
+ },
+ "reloj": {
+  "nombre": "El reloj",
+  "etiquetas": [
+   "Tick-tock",
+   "Tick"
+  ],
+  "busca": [
+   "casa",
+   "tictac",
+   "hora",
+   "tiempo"
+  ],
+  "categoria": "casa",
+  "archivo": "grabaciones/reloj.wav",
+  "desde": 1.0,
+  "hasta": 5.0,
+  "autor": "MentalSanityOff",
+  "titulo": "Plastic Quartz Clock Tick",
+  "enlace": "http://www.freesound.org/people/MentalSanityOff/sounds/141584/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/2-141584-A-38.wav",
+  "sha256": "b87b57fe9099b0eaf893274145d5237d2da3228dd9b641f473273dcd6759f3a3"
+ },
+ "telefono": {
+  "nombre": "El teléfono",
+  "etiquetas": [
+   "Telephone bell ringing"
+  ],
+  "busca": [
+   "casa",
+   "llamar",
+   "timbre"
+  ],
+  "categoria": "casa",
+  "archivo": "grabaciones/telefono.wav",
+  "desde": 0.0,
+  "hasta": 3.5,
+  "autor": "trip2000",
+  "titulo": "phone ringing",
+  "enlace": "https://freesound.org/s/52287/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/moyuwanq-ai/moyutv-sound-library/bd5f56b6cbc5ac8e95c719e84c54f959c5d76f17/audio/fsd50k/ce09627a6d59d58782638fce43602d7dc39a9d845c54eb0513ad32842c915456.wav",
+  "sha256": "ce09627a6d59d58782638fce43602d7dc39a9d845c54eb0513ad32842c915456"
+ },
+ "llamar-puerta": {
+  "nombre": "Llamar a la puerta",
+  "etiquetas": [
+   "Knock"
+  ],
+  "busca": [
+   "casa",
+   "toc",
+   "toc",
+   "nudillos"
+  ],
+  "categoria": "casa",
+  "archivo": "grabaciones/llamar-puerta.wav",
+  "autor": "grizzlypwn",
+  "titulo": "Knocking on wooden door",
+  "enlace": "https://freesound.org/s/347944/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/moyuwanq-ai/moyutv-sound-library/bd5f56b6cbc5ac8e95c719e84c54f959c5d76f17/audio/fsd50k/d5d3d5a8400395a6c7702bfe0355774715d9839979b544974a92b1c8d2fa8a76.wav",
+  "sha256": "d5d3d5a8400395a6c7702bfe0355774715d9839979b544974a92b1c8d2fa8a76"
+ },
+ "puerta": {
+  "nombre": "Una puerta",
+  "etiquetas": [
+   "Door"
+  ],
+  "busca": [
+   "casa",
+   "cerrar",
+   "abrir"
+  ],
+  "categoria": "casa",
+  "archivo": "grabaciones/puerta.wav",
+  "autor": "timgormly",
+  "titulo": "Door Close",
+  "enlace": "https://freesound.org/s/148905/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/moyuwanq-ai/moyutv-sound-library/bd5f56b6cbc5ac8e95c719e84c54f959c5d76f17/audio/fsd50k/21f90adb311c3353a347a195f0c405673f7bec3d9c25e6cc2938dcb054ba65ef.wav",
+  "sha256": "21f90adb311c3353a347a195f0c405673f7bec3d9c25e6cc2938dcb054ba65ef"
+ },
+ "grifo": {
+  "nombre": "El grifo",
+  "etiquetas": [
+   "Water tap, faucet"
+  ],
+  "busca": [
+   "casa",
+   "agua",
+   "cocina",
+   "baño"
+  ],
+  "categoria": "casa",
+  "archivo": "grabaciones/grifo.wav",
+  "desde": 0.0,
+  "hasta": 4.0,
+  "autor": "OwlishMedia",
+  "titulo": "Sound Effects Pack",
+  "enlace": "https://opengameart.org/content/sound-effects-pack",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/zuujis-cc0/opengameart-sound-effect-10/538d3bddc49aa1df623de928267b7c7bcdfad7a6/sound-effects-pack/Owlish%20Media%20Sound%20Effects/Water/tap-water-2.wav",
+  "sha256": "4d3a1276a52092ce2658b55177e9fea63c8b5cf061e4c6145806a06821caf0a2"
+ },
+ "cisterna": {
+  "nombre": "La cisterna del váter",
+  "etiquetas": [
+   "Toilet flush"
+  ],
+  "busca": [
+   "casa",
+   "agua",
+   "baño"
+  ],
+  "categoria": "casa",
+  "archivo": "grabaciones/cisterna.wav",
+  "autor": "laleksic",
+  "titulo": "Various Sound Effects",
+  "enlace": "https://opengameart.org/content/various-sound-effects",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/zuujis-cc0/opengameart-sound-effect-8/f6a6985c6e6afd51e6219e77f01a789f82cc0c66/various-sound-effects/sounds_8/toilet_flush.wav",
+  "sha256": "5f499cd406a9a9a2e98005a5ed67d8dad1fae535e27a77766024dfd4c7da52a4"
+ },
+ "agua-hirviendo": {
+  "nombre": "Agua hirviendo",
+  "etiquetas": [
+   "Boiling"
+  ],
+  "busca": [
+   "casa",
+   "cocina",
+   "olla",
+   "burbujas"
+  ],
+  "categoria": "casa",
+  "archivo": "grabaciones/agua-hirviendo.ogg",
+  "desde": 1.0,
+  "hasta": 5.0,
+  "autor": "TinyWorlds",
+  "titulo": "boiling water loops",
+  "enlace": "https://opengameart.org/content/boiling-water-loops",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/zuujis-cc0/opengameart-sound-effect-11/a9b33a0416afc42cff1f4fbbe86b80396819818d/boiling-water-loops/cooking_without_cover_01_0.ogg",
+  "sha256": "fea883de35adef8fefa8840f9460a5a01e43bfc8f61c70dd43d1fcfb8f468bc2"
+ },
+ "teclado": {
+  "nombre": "El teclado del ordenador",
+  "etiquetas": [
+   "Computer keyboard",
+   "Typing"
+  ],
+  "busca": [
+   "casa",
+   "escribir"
+  ],
+  "categoria": "casa",
+  "archivo": "grabaciones/teclado.wav",
+  "desde": 1.5,
+  "hasta": 5.5,
+  "autor": "unicaegames",
+  "titulo": "Keyboard Soundpack #1 [Typing and Single Keystrokes]",
+  "enlace": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/zuujis-cc0/opengameart-sound-effect-9/4c8ca812745b12d1bc4322097e7869a861de629e/keyboard-soundpack-1-typing-and-single-keystrokes/unicae_games_keyboard_soundpack_1_0/Human%20Typing/human_vel-004.wav",
+  "sha256": "1a322e04198305b03bac46765771519bfed8572495abef53cbaae19d63e16c3f"
+ },
+ "maquina-escribir": {
+  "nombre": "La máquina de escribir",
+  "etiquetas": [
+   "Typewriter"
+  ],
+  "busca": [
+   "casa",
+   "antiguo",
+   "escribir"
+  ],
+  "categoria": "casa",
+  "archivo": "grabaciones/maquina-escribir.wav",
+  "desde": 13.0,
+  "hasta": 17.0,
+  "autor": "videog",
+  "titulo": "Typing on a typewriter",
+  "enlace": "https://freesound.org/s/240839/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/moyuwanq-ai/moyutv-sound-library/bd5f56b6cbc5ac8e95c719e84c54f959c5d76f17/audio/fsd50k/e63d4af11ae08aaac28a921573e6f7e9ee12d05a6d8d7df28fab6d2ebb3530e3.wav",
+  "sha256": "e63d4af11ae08aaac28a921573e6f7e9ee12d05a6d8d7df28fab6d2ebb3530e3"
+ },
+ "impresora": {
+  "nombre": "La impresora",
+  "etiquetas": [
+   "Printer"
+  ],
+  "busca": [
+   "casa",
+   "colegio",
+   "papel"
+  ],
+  "categoria": "casa",
+  "archivo": "grabaciones/impresora.wav",
+  "desde": 3.5,
+  "hasta": 7.5,
+  "autor": "Soundscape_Leuphana",
+  "titulo": "20131202_ Printer_ZoomH4nYX",
+  "enlace": "https://freesound.org/s/210362/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/moyuwanq-ai/moyutv-sound-library/bd5f56b6cbc5ac8e95c719e84c54f959c5d76f17/audio/fsd50k/930df492af0ee99e24d13d697297e4f93ce2c23ab52983601ac19ec93ea77f32.wav",
+  "sha256": "930df492af0ee99e24d13d697297e4f93ce2c23ab52983601ac19ec93ea77f32"
+ },
+ "camara-fotos": {
+  "nombre": "La cámara de fotos",
+  "etiquetas": [
+   "Camera"
+  ],
+  "busca": [
+   "foto",
+   "disparar"
+  ],
+  "categoria": "casa",
+  "archivo": "grabaciones/camara-fotos.ogg",
+  "autor": "themightyglider",
+  "titulo": "Camera",
+  "enlace": "https://opengameart.org/content/camera",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/zuujis-cc0/opengameart-sound-effect-10/538d3bddc49aa1df623de928267b7c7bcdfad7a6/camera/photo.ogg",
+  "sha256": "029dfcb981fdf375fb0ae4657962b3d470e1a073932c3d3aefb15d3d9ba38670"
+ },
+ "lapiz": {
+  "nombre": "Escribir a lápiz",
+  "etiquetas": [
+   "Writing"
+  ],
+  "busca": [
+   "colegio",
+   "papel"
+  ],
+  "categoria": "casa",
+  "archivo": "grabaciones/lapiz.wav",
+  "desde": 16.0,
+  "hasta": 20.0,
+  "autor": "OwlishMedia",
+  "titulo": "Sound Effects Pack",
+  "enlace": "https://opengameart.org/content/sound-effects-pack",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/zuujis-cc0/opengameart-sound-effect-10/538d3bddc49aa1df623de928267b7c7bcdfad7a6/sound-effects-pack/Owlish%20Media%20Sound%20Effects/Paper/pencil-scratch-1.wav",
+  "sha256": "391d6c6bd63d4b0de754278993eca2bf0b2ece366c10d22cdcb22480b2ea2ad4"
+ },
+ "cremallera": {
+  "nombre": "La cremallera",
+  "etiquetas": [
+   "Zipper (clothing)"
+  ],
+  "busca": [
+   "ropa",
+   "cerrar"
+  ],
+  "categoria": "casa",
+  "archivo": "grabaciones/cremallera.wav",
+  "desde": 14.5,
+  "hasta": 17.0,
+  "autor": "Ownederd",
+  "titulo": "jacket zipping and rustling",
+  "enlace": "https://freesound.org/s/208689/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/moyuwanq-ai/moyutv-sound-library/bd5f56b6cbc5ac8e95c719e84c54f959c5d76f17/audio/fsd50k/9db08d5fcd1ca12fc3ee59b2f94b437283b1678d1121dd5af02d5063e12e696c.wav",
+  "sha256": "9db08d5fcd1ca12fc3ee59b2f94b437283b1678d1121dd5af02d5063e12e696c"
+ },
+ "moneda": {
+  "nombre": "Una moneda que cae",
+  "etiquetas": [
+   "Coin (dropping)"
+  ],
+  "busca": [
+   "dinero"
+  ],
+  "categoria": "casa",
+  "archivo": "grabaciones/moneda.flac",
+  "autor": "Vinrax",
+  "titulo": "Coin Drop",
+  "enlace": "https://opengameart.org/content/coin-drop",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/zuujis-cc0/opengameart-sound-effect-11/a9b33a0416afc42cff1f4fbbe86b80396819818d/coin-drop/coin_drop.flac",
+  "sha256": "aca126754971caba02c3a505ccc7e7ef15ecd70de33f2d1617c4b05f0700a044"
+ },
+ "cristal": {
+  "nombre": "Un cristal que se rompe",
+  "etiquetas": [
+   "Glass",
+   "Breaking",
+   "Shatter"
+  ],
+  "busca": [
+   "vaso",
+   "romper"
+  ],
+  "categoria": "casa",
+  "archivo": "grabaciones/cristal.wav",
+  "autor": "chewiesmissus",
+  "titulo": "Glass Smash",
+  "enlace": "https://freesound.org/s/244238/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/moyuwanq-ai/moyutv-sound-library/bd5f56b6cbc5ac8e95c719e84c54f959c5d76f17/audio/fsd50k/f57f96e602c78ad59bbac0ab9ec8a66c62780ffb991a992466ce2e557316de30.wav",
+  "sha256": "f57f96e602c78ad59bbac0ab9ec8a66c62780ffb991a992466ce2e557316de30"
+ },
+ "llaves": {
+  "nombre": "Las llaves",
+  "etiquetas": [
+   "Keys jangling"
+  ],
+  "busca": [
+   "casa",
+   "puerta"
+  ],
+  "categoria": "casa",
+  "archivo": "grabaciones/llaves.wav",
+  "desde": 0.5,
+  "hasta": 5.5,
+  "autor": "ipears1",
+  "titulo": "keys",
+  "enlace": "https://freesound.org/s/118078/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/moyuwanq-ai/moyutv-sound-library/bd5f56b6cbc5ac8e95c719e84c54f959c5d76f17/audio/fsd50k/7bc7f761b3cd262be5d97c1ba88c1c1edb272918f3bbd60fd57b895831976646.wav",
+  "sha256": "7bc7f761b3cd262be5d97c1ba88c1c1edb272918f3bbd60fd57b895831976646"
+ },
+ "papel": {
+  "nombre": "Romper un papel",
+  "etiquetas": [
+   "Tearing"
+  ],
+  "busca": [
+   "colegio",
+   "rasgar"
+  ],
+  "categoria": "casa",
+  "archivo": "grabaciones/papel.wav",
+  "desde": 11.5,
+  "hasta": 14.5,
+  "autor": "bsumusictech",
+  "titulo": "paper_tear",
+  "enlace": "https://freesound.org/s/62469/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/moyuwanq-ai/moyutv-sound-library/bd5f56b6cbc5ac8e95c719e84c54f959c5d76f17/audio/fsd50k/ab760b674e36e1121054387106d01e54001e07e4ea48b4d7ef09d32b273420bf.wav",
+  "sha256": "ab760b674e36e1121054387106d01e54001e07e4ea48b4d7ef09d32b273420bf"
+ },
+ "martillo": {
+  "nombre": "El martillo",
+  "etiquetas": [
+   "Hammer"
+  ],
+  "busca": [
+   "herramienta",
+   "clavo",
+   "golpear"
+  ],
+  "categoria": "calle",
+  "archivo": "grabaciones/martillo.wav",
+  "desde": 5.0,
+  "hasta": 9.0,
+  "autor": "bart",
+  "titulo": "68 Workshop Sounds",
+  "enlace": "https://opengameart.org/content/68-workshop-sounds",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/zuujis-cc0/opengameart-sound-effect-11/a9b33a0416afc42cff1f4fbbe86b80396819818d/68-workshop-sounds/workshop/workshop/workshop%20-%20wood%20hammering.wav",
+  "sha256": "547c76339264546aa220cdbe1571895c219ff282835bd276292092e3374504ee"
+ },
+ "sierra": {
+  "nombre": "La sierra",
+  "etiquetas": [
+   "Sawing"
+  ],
+  "busca": [
+   "herramienta",
+   "madera",
+   "cortar"
+  ],
+  "categoria": "calle",
+  "archivo": "grabaciones/sierra.ogg",
+  "desde": 8.5,
+  "hasta": 12.5,
+  "autor": "Oculus VR, LLC (Meta)",
+  "titulo": "Oculus Audio Pack 1: TOOLHand_WoodCutSaw_OS_01",
+  "enlace": "https://github.com/facebookincubator/Meta-open-sound",
+  "licencia": "CC BY 4.0",
+  "url": "https://raw.githubusercontent.com/facebookincubator/Meta-open-sound/a35af6ccc89efbb119778d41d12db03ecafb3889/corpora/oculus-audio-pack/ogg/TOOLHand_WoodCutSaw_OS_01.ogg",
+  "sha256": "0703b66d139be0f761400727114eb47f711cf3e14a7c146fd7ec38c34871e3e3"
+ },
+ "motosierra": {
+  "nombre": "La motosierra",
+  "etiquetas": [
+   "Chainsaw"
+  ],
+  "busca": [
+   "herramienta",
+   "árbol",
+   "cortar",
+   "motor"
+  ],
+  "categoria": "calle",
+  "archivo": "grabaciones/motosierra.wav",
+  "desde": 0.0,
+  "hasta": 4.0,
+  "autor": "fkurz",
+  "titulo": "cutting_tree.wav",
+  "enlace": "http://www.freesound.org/people/fkurz/sounds/169127/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/4-169127-A-41.wav",
+  "sha256": "039a8b4ff220493783bc34bbf5f08126f28ea061a50f723f5f334437669484ee"
+ },
+ "tren": {
+  "nombre": "El tren",
+  "etiquetas": [
+   "Train"
+  ],
+  "busca": [
+   "transporte",
+   "vía",
+   "estación"
+  ],
+  "categoria": "calle",
+  "archivo": "grabaciones/tren.wav",
+  "desde": 3.0,
+  "hasta": 8.0,
+  "autor": "polymorpheva",
+  "titulo": "rocky_mtns_train_horn_moving",
+  "enlace": "https://freesound.org/s/91559/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/moyuwanq-ai/moyutv-sound-library/bd5f56b6cbc5ac8e95c719e84c54f959c5d76f17/audio/fsd50k/7f48340a2885c9916202b699a23253ff2f8ca21543da501d913be9f33658e79b.wav",
+  "sha256": "7f48340a2885c9916202b699a23253ff2f8ca21543da501d913be9f33658e79b"
+ },
+ "tren-vapor": {
+  "nombre": "El silbato de un tren de vapor",
+  "etiquetas": [
+   "Steam whistle",
+   "Train whistle"
+  ],
+  "busca": [
+   "transporte",
+   "locomotora"
+  ],
+  "categoria": "calle",
+  "archivo": "grabaciones/tren-vapor.wav",
+  "autor": "bart",
+  "titulo": "Steam whistle",
+  "enlace": "https://opengameart.org/content/steam-whistle",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/zuujis-cc0/opengameart-sound-effect-12/d599dc24f1c1be92bf43dd92205bcab18a6b9e3d/steam-whistle/steam_whistle.wav",
+  "sha256": "0c8c1115767140baa19adee9ce131b7b00555cc62907049d1ee918a5aa4ab5d4"
+ },
+ "metro": {
+  "nombre": "El metro",
+  "etiquetas": [
+   "Subway, metro, underground"
+  ],
+  "busca": [
+   "transporte",
+   "ciudad"
+  ],
+  "categoria": "calle",
+  "archivo": "grabaciones/metro.wav",
+  "desde": 0.0,
+  "hasta": 5.0,
+  "autor": "manolispalai",
+  "titulo": "Metro coming No FX.No EQ",
+  "enlace": "https://freesound.org/s/346611/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/moyuwanq-ai/moyutv-sound-library/bd5f56b6cbc5ac8e95c719e84c54f959c5d76f17/audio/fsd50k/8e90f5fce54c42eeb233bb164ac771991509f5a93abfd41f64422eddd752d7ed.wav",
+  "sha256": "8e90f5fce54c42eeb233bb164ac771991509f5a93abfd41f64422eddd752d7ed"
+ },
+ "coche": {
+  "nombre": "El coche",
+  "etiquetas": [
+   "Car"
+  ],
+  "busca": [
+   "transporte",
+   "motor",
+   "arrancar"
+  ],
+  "categoria": "calle",
+  "archivo": "grabaciones/coche.ogg",
+  "desde": 0.0,
+  "hasta": 5.0,
+  "autor": "Oculus VR, LLC (Meta)",
+  "titulo": "Oculus Audio Pack 1: VEHCar_CarStartRunStop_OS_01",
+  "enlace": "https://github.com/facebookincubator/Meta-open-sound",
+  "licencia": "CC BY 4.0",
+  "url": "https://raw.githubusercontent.com/facebookincubator/Meta-open-sound/a35af6ccc89efbb119778d41d12db03ecafb3889/corpora/oculus-audio-pack/ogg/VEHCar_CarStartRunStop_OS_01.ogg",
+  "sha256": "e3946192c4bf375af2635ef64489c065092d02b3936498b625444954f9ac1375"
+ },
+ "claxon": {
+  "nombre": "El claxon de un coche",
+  "etiquetas": [
+   "Vehicle horn, car horn, honking"
+  ],
+  "busca": [
+   "transporte",
+   "pitar"
+  ],
+  "categoria": "calle",
+  "archivo": "grabaciones/claxon.wav",
+  "autor": "hsaunier10",
+  "titulo": "Car Horn Beeps",
+  "enlace": "https://freesound.org/s/254678/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/moyuwanq-ai/moyutv-sound-library/bd5f56b6cbc5ac8e95c719e84c54f959c5d76f17/audio/fsd50k/8b564fd691213b04e28b33d2df6c839406c705d7d5d75ec976dc95e55b5f638b.wav",
+  "sha256": "8b564fd691213b04e28b33d2df6c839406c705d7d5d75ec976dc95e55b5f638b"
+ },
+ "autobus": {
+  "nombre": "El autobús",
+  "etiquetas": [
+   "Bus"
+  ],
+  "busca": [
+   "transporte",
+   "ciudad"
+  ],
+  "categoria": "calle",
+  "archivo": "grabaciones/autobus.wav",
+  "desde": 11.0,
+  "hasta": 14.5,
+  "autor": "gladkiy",
+  "titulo": "a bus stop in Almaty city - bus arrive & depart - creaky brakes",
+  "enlace": "https://freesound.org/s/331520/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/moyuwanq-ai/moyutv-sound-library/bd5f56b6cbc5ac8e95c719e84c54f959c5d76f17/audio/fsd50k/9e0cfcdbe847bf7badcf1518f972b213d9d5f207d7a71f3c040a119f506116e0.wav",
+  "sha256": "9e0cfcdbe847bf7badcf1518f972b213d9d5f207d7a71f3c040a119f506116e0"
+ },
+ "moto": {
+  "nombre": "La moto",
+  "etiquetas": [
+   "Motorcycle"
+  ],
+  "busca": [
+   "transporte",
+   "motor"
+  ],
+  "categoria": "calle",
+  "archivo": "grabaciones/moto.wav",
+  "desde": 1.5,
+  "hasta": 6.5,
+  "autor": "mangowylder",
+  "titulo": "Motorcycle",
+  "enlace": "https://freesound.org/s/144941/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/moyuwanq-ai/moyutv-sound-library/bd5f56b6cbc5ac8e95c719e84c54f959c5d76f17/audio/fsd50k/ae2e5f8a1d75a20be076d1b43df7bf42bda53e8049a2b6878d1477ac32f3f634.wav",
+  "sha256": "ae2e5f8a1d75a20be076d1b43df7bf42bda53e8049a2b6878d1477ac32f3f634"
+ },
+ "timbre-bici": {
+  "nombre": "El timbre de una bicicleta",
+  "etiquetas": [
+   "Bicycle bell"
+  ],
+  "busca": [
+   "transporte",
+   "bici"
+  ],
+  "categoria": "calle",
+  "archivo": "grabaciones/timbre-bici.wav",
+  "autor": "Garuda1982",
+  "titulo": "Field recording bicycle bell recording with zoom h2n",
+  "enlace": "https://freesound.org/s/417076/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/moyuwanq-ai/moyutv-sound-library/bd5f56b6cbc5ac8e95c719e84c54f959c5d76f17/audio/fsd50k/554c24ec8f78002469d23477c7c0a1e9812cba7c3fae2171d3cd8377e3cd1674.wav",
+  "sha256": "554c24ec8f78002469d23477c7c0a1e9812cba7c3fae2171d3cd8377e3cd1674"
+ },
+ "helicoptero": {
+  "nombre": "El helicóptero",
+  "etiquetas": [
+   "Helicopter"
+  ],
+  "busca": [
+   "transporte",
+   "volar",
+   "hélice"
+  ],
+  "categoria": "calle",
+  "archivo": "grabaciones/helicoptero.wav",
+  "desde": 0.0,
+  "hasta": 4.0,
+  "autor": "peridactyloptrix",
+  "titulo": "Helicopter landing",
+  "enlace": "http://www.freesound.org/people/peridactyloptrix/sounds/188822/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/2-188822-D-40.wav",
+  "sha256": "7ffae2dcd7611c77a1d57de223433e1e70fa6ffe2422b9e882e815ccaedc62b8"
+ },
+ "avion": {
+  "nombre": "El avión",
+  "etiquetas": [
+   "Aircraft",
+   "Aircraft engine"
+  ],
+  "busca": [
+   "transporte",
+   "volar",
+   "motor"
+  ],
+  "categoria": "calle",
+  "archivo": "grabaciones/avion.wav",
+  "desde": 1.0,
+  "hasta": 6.0,
+  "autor": "oscaraudiogeek",
+  "titulo": "Airplane Flyby",
+  "enlace": "https://freesound.org/s/431206/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/moyuwanq-ai/moyutv-sound-library/bd5f56b6cbc5ac8e95c719e84c54f959c5d76f17/audio/fsd50k/d7da9eb4840a2a50e598dd90f040beacc8e9c55dfdff84f1881da54f3f66fe7a.wav",
+  "sha256": "d7da9eb4840a2a50e598dd90f040beacc8e9c55dfdff84f1881da54f3f66fe7a"
+ },
+ "sirena": {
+  "nombre": "La sirena de la policía",
+  "etiquetas": [
+   "Police car (siren)",
+   "Siren"
+  ],
+  "busca": [
+   "emergencia",
+   "calle"
+  ],
+  "categoria": "calle",
+  "archivo": "grabaciones/sirena.wav",
+  "desde": 8.0,
+  "hasta": 11.5,
+  "autor": "conleec",
+  "titulo": "MISC_Police_Siren_In_Stop_Officer_001",
+  "enlace": "https://freesound.org/s/159755/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/moyuwanq-ai/moyutv-sound-library/bd5f56b6cbc5ac8e95c719e84c54f959c5d76f17/audio/fsd50k/d34921abc2da065dfd6d39fc81eda0ecf5a1b8464203d5a99d26fd3727ae94d9.wav",
+  "sha256": "d34921abc2da065dfd6d39fc81eda0ecf5a1b8464203d5a99d26fd3727ae94d9"
+ },
+ "fuegos-artificiales": {
+  "nombre": "Los fuegos artificiales",
+  "etiquetas": [
+   "Fireworks"
+  ],
+  "busca": [
+   "fiesta",
+   "cohete"
+  ],
+  "categoria": "calle",
+  "archivo": "grabaciones/fuegos-artificiales.wav",
+  "desde": 2.5,
+  "hasta": 7.0,
+  "autor": "Tritus",
+  "titulo": "Fireworks",
+  "enlace": "https://freesound.org/s/202927/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/moyuwanq-ai/moyutv-sound-library/bd5f56b6cbc5ac8e95c719e84c54f959c5d76f17/audio/fsd50k/28a628f5eb27ea706e885197c9857c55afae2fec38807ac2fee0736515102bc7.wav",
+  "sha256": "28a628f5eb27ea706e885197c9857c55afae2fec38807ac2fee0736515102bc7"
+ },
+ "corazon": {
+  "nombre": "El latido del corazón",
+  "etiquetas": [
+   "Heart sounds, heartbeat"
+  ],
+  "busca": [
+   "cuerpo",
+   "latir",
+   "médico"
+  ],
+  "categoria": "cuerpo",
+  "archivo": "grabaciones/corazon.flac",
+  "hasta": 1.1,
+  "grave": 200,
+  "autor": "qubodup",
+  "titulo": "Heartbeat (single sound)",
+  "enlace": "https://opengameart.org/content/heartbeat-single-sound",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/zuujis-cc0/opengameart-sound-effect-12/d599dc24f1c1be92bf43dd92205bcab18a6b9e3d/heartbeat-single-sound/heartbeat.mp3_.flac",
+  "sha256": "7fe0850daa5c92c6a204fbb0a719ee8f8d2979e3416033d796abd6e30f3c118a"
+ },
+ "estornudo": {
+  "nombre": "Un estornudo",
+  "etiquetas": [
+   "Sneeze"
+  ],
+  "busca": [
+   "cuerpo",
+   "catarro",
+   "nariz"
+  ],
+  "categoria": "cuerpo",
+  "archivo": "grabaciones/estornudo.wav",
+  "desde": 0.0,
+  "hasta": 2.5,
+  "autor": "Danieka",
+  "titulo": "woman sneeze",
+  "enlace": "http://www.freesound.org/people/Danieka/sounds/221518/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/5-221518-A-21.wav",
+  "sha256": "0015a35c6851eee3a03b145f6703f4980a8a34ca6a69b61324cc7c7cad8896b6"
+ },
+ "tos": {
+  "nombre": "La tos",
+  "etiquetas": [
+   "Cough",
+   "Throat clearing"
+  ],
+  "busca": [
+   "cuerpo",
+   "catarro"
+  ],
+  "categoria": "cuerpo",
+  "archivo": "grabaciones/tos.wav",
+  "autor": "OwlishMedia",
+  "titulo": "Sound Effects Pack",
+  "enlace": "https://opengameart.org/content/sound-effects-pack",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/zuujis-cc0/opengameart-sound-effect-10/538d3bddc49aa1df623de928267b7c7bcdfad7a6/sound-effects-pack/Owlish%20Media%20Sound%20Effects/Human/cough2.wav",
+  "sha256": "9723c26191529e4e75f67ccb804e517862c73e480223f73a5dde58147b0db723"
+ },
+ "ronquido": {
+  "nombre": "Un ronquido",
+  "etiquetas": [
+   "Snoring"
+  ],
+  "busca": [
+   "cuerpo",
+   "dormir"
+  ],
+  "categoria": "cuerpo",
+  "archivo": "grabaciones/ronquido.wav",
+  "autor": "pauliuw",
+  "titulo": "Action sounds",
+  "enlace": "https://opengameart.org/content/action-sounds",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/zuujis-cc0/opengameart-sound-effect-11/a9b33a0416afc42cff1f4fbbe86b80396819818d/action-sounds/actions/Actions/Sleep%20Snorf.wav",
+  "sha256": "a3bd3b9be36205ef996001c7162a51f589889b3d0aa3b4d3ca9beaefa9a978ac"
+ },
+ "bebe": {
+  "nombre": "Un bebé que llora",
+  "etiquetas": [
+   "Baby cry, infant cry"
+  ],
+  "busca": [
+   "cuerpo",
+   "llorar"
+  ],
+  "categoria": "cuerpo",
+  "archivo": "grabaciones/bebe.wav",
+  "desde": 1.0,
+  "hasta": 5.0,
+  "autor": "winsx87",
+  "titulo": "babys crying.mp3",
+  "enlace": "http://www.freesound.org/people/winsx87/sounds/152007/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/audio/3-152007-E-20.wav",
+  "sha256": "2369f99bd8ec01a9eb92d1be9a418143ff6f2298791d7811b614ba6cf92ef420"
+ },
+ "risa": {
+  "nombre": "Una risa",
+  "etiquetas": [
+   "Laughter"
+  ],
+  "busca": [
+   "cuerpo",
+   "reír",
+   "alegría"
+  ],
+  "categoria": "cuerpo",
+  "archivo": "grabaciones/risa.wav",
+  "autor": "OwlishMedia",
+  "titulo": "Sound Effects Pack",
+  "enlace": "https://opengameart.org/content/sound-effects-pack",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/zuujis-cc0/opengameart-sound-effect-10/538d3bddc49aa1df623de928267b7c7bcdfad7a6/sound-effects-pack/Owlish%20Media%20Sound%20Effects/Human/laugh1.wav",
+  "sha256": "bd70001c67c4633ebe0b451ee74584331b7c106bf761aafabc55c0cd6ea38614"
+ },
+ "aplausos": {
+  "nombre": "Los aplausos",
+  "etiquetas": [
+   "Applause"
+  ],
+  "busca": [
+   "público",
+   "palmas",
+   "teatro"
+  ],
+  "categoria": "cuerpo",
+  "archivo": "grabaciones/aplausos.wav",
+  "desde": 7.0,
+  "hasta": 11.0,
+  "autor": "eXpl0it3r",
+  "titulo": "Applause in a large hall or church",
+  "enlace": "https://opengameart.org/content/applause-in-a-large-hall-or-church",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/zuujis-cc0/opengameart-sound-effect-10/538d3bddc49aa1df623de928267b7c7bcdfad7a6/applause-in-a-large-hall-or-church/applause-clapping-church-crowd-immersive.wav",
+  "sha256": "0d3bfde5a050f3c5e6685bd7f1efc7ab1d289fbad65c88c1ce9b4691228c69c9"
+ },
+ "chasquido-dedos": {
+  "nombre": "Chasquear los dedos",
+  "etiquetas": [
+   "Finger snapping"
+  ],
+  "busca": [
+   "mano",
+   "ritmo"
+  ],
+  "categoria": "cuerpo",
+  "archivo": "grabaciones/chasquido-dedos.wav",
+  "desde": 14.5,
+  "hasta": 17.5,
+  "autor": "Radio_fragola_gorizia",
+  "titulo": "finger_snapping",
+  "enlace": "https://freesound.org/s/399830/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/moyuwanq-ai/moyutv-sound-library/bd5f56b6cbc5ac8e95c719e84c54f959c5d76f17/audio/fsd50k/190a5dab4ab92640a6a5942f5492f2637afded91bb6d441bc6be719ece119285.wav",
+  "sha256": "190a5dab4ab92640a6a5942f5492f2637afded91bb6d441bc6be719ece119285"
+ },
+ "silbido": {
+  "nombre": "Un silbido",
+  "etiquetas": [
+   "Whistling"
+  ],
+  "busca": [
+   "boca",
+   "silbar"
+  ],
+  "categoria": "cuerpo",
+  "archivo": "grabaciones/silbido.wav",
+  "autor": "OwlishMedia",
+  "titulo": "Sound Effects Pack",
+  "enlace": "https://opengameart.org/content/sound-effects-pack",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/zuujis-cc0/opengameart-sound-effect-10/538d3bddc49aa1df623de928267b7c7bcdfad7a6/sound-effects-pack/Owlish%20Media%20Sound%20Effects/Human/attention-whistle.wav",
+  "sha256": "128f1126b707d1d86f38fea106e4363671e1853fa1f25572c11d6341945ae01d"
+ },
+ "bateria": {
+  "nombre": "Una batería",
+  "etiquetas": [
+   "Drum kit",
+   "Drum"
+  ],
+  "busca": [
+   "instrumento",
+   "música",
+   "percusión",
+   "tambores",
+   "rock"
+  ],
+  "categoria": "instrumentos",
+  "archivo": "grabaciones/bateria.ogg",
+  "autor": "Krishmeister",
+  "titulo": "drum_kit.ogg (de GCompris)",
+  "enlace": "https://github.com/gcompris/GCompris-qt",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/gcompris/GCompris-qt/fada5add01db6042652752f0f2d209c1321ad10d/src/activities/instruments/resource/drum_kit.ogg",
+  "sha256": "4992f1eaa204a9c8f0f67d2fbb14b9af019710709d584948bc7ce0838b2ad6a3"
+ },
+ "violin-de-verdad": {
+  "nombre": "Un violinista tocando",
+  "etiquetas": [
+   "Violin, fiddle"
+  ],
+  "busca": [
+   "instrumento",
+   "música",
+   "cuerda",
+   "arco"
+  ],
+  "categoria": "instrumentos",
+  "archivo": "grabaciones/violin-de-verdad.ogg",
+  "desde": 0.0,
+  "hasta": 5.0,
+  "autor": "Finnssound",
+  "titulo": "violin.ogg (de GCompris)",
+  "enlace": "https://freesound.org/people/Finnssound/sounds/668450/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/gcompris/GCompris-qt/fada5add01db6042652752f0f2d209c1321ad10d/src/activities/instruments/resource/violin.ogg",
+  "sha256": "b84a4c6a0291af2d8b746ff8917ae8c45b42600c9feaa1b7af432894b89e6a5a"
+ },
+ "banjo-de-verdad": {
+  "nombre": "Alguien tocando el banjo",
+  "etiquetas": [
+   "Banjo"
+  ],
+  "busca": [
+   "instrumento",
+   "música",
+   "cuerda"
+  ],
+  "categoria": "instrumentos",
+  "archivo": "grabaciones/banjo-de-verdad.ogg",
+  "autor": "pflanigan",
+  "titulo": "banjo.ogg (de GCompris)",
+  "enlace": "https://github.com/gcompris/GCompris-qt",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/gcompris/GCompris-qt/fada5add01db6042652752f0f2d209c1321ad10d/src/activities/instruments/resource/banjo.ogg",
+  "sha256": "c2631ff1bd182498b953517e8b991727d91d191707538a425f2f58668d07b67f"
+ },
+ "guitarra-electrica-de-verdad": {
+  "nombre": "Alguien tocando la guitarra eléctrica",
+  "etiquetas": [
+   "Electric guitar",
+   "Guitar"
+  ],
+  "busca": [
+   "instrumento",
+   "música",
+   "cuerda",
+   "rock"
+  ],
+  "categoria": "instrumentos",
+  "archivo": "grabaciones/guitarra-electrica-de-verdad.ogg",
+  "autor": "lennartgreen",
+  "titulo": "electric_guitar.ogg (de GCompris)",
+  "enlace": "https://freesound.org/people/lennartgreen/sounds/203646/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/gcompris/GCompris-qt/fada5add01db6042652752f0f2d209c1321ad10d/src/activities/instruments/resource/electric_guitar.ogg",
+  "sha256": "d6d5218f779adff635defd4ee2c6511cf15e73485c76bd16a21d983549ad8187"
+ },
+ "movil-viento": {
+  "nombre": "Un móvil de campanillas al viento",
+  "etiquetas": [
+   "Wind chime"
+  ],
+  "busca": [
+   "metal",
+   "aire",
+   "jardín"
+  ],
+  "categoria": "casa",
+  "archivo": "grabaciones/movil-viento.wav",
+  "desde": 0.0,
+  "hasta": 5.0,
+  "autor": "minian89",
+  "titulo": "wind_chimes",
+  "enlace": "https://freesound.org/s/217800/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/moyuwanq-ai/moyutv-sound-library/bd5f56b6cbc5ac8e95c719e84c54f959c5d76f17/audio/fsd50k/f5c7fb12f01e39213c5869c0fbd4d982fed06c207ac1a48131d7fa522e1f95b6.wav",
+  "sha256": "f5c7fb12f01e39213c5869c0fbd4d982fed06c207ac1a48131d7fa522e1f95b6"
+ },
+ "pasos": {
+  "nombre": "Unos pasos",
+  "etiquetas": [
+   "Walk, footsteps"
+  ],
+  "busca": [
+   "andar",
+   "pies"
+  ],
+  "categoria": "cuerpo",
+  "archivo": "grabaciones/pasos.wav",
+  "desde": 3.0,
+  "hasta": 6.5,
+  "autor": "ABouch",
+  "titulo": "running on gravel",
+  "enlace": "https://freesound.org/s/174936/",
+  "licencia": "CC0 1.0",
+  "url": "https://raw.githubusercontent.com/moyuwanq-ai/moyutv-sound-library/bd5f56b6cbc5ac8e95c719e84c54f959c5d76f17/audio/fsd50k/34f74ea5feb40613f89bff36e2fe248dc6225c8b406898647ca2f95c49965879.wav",
+  "sha256": "34f74ea5feb40613f89bff36e2fe248dc6225c8b406898647ca2f95c49965879"
+ }
+}

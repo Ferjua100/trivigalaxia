@@ -4,6 +4,7 @@
 import { Router } from 'express';
 import { ADVENTURE, DIFFICULTIES, DIFFICULTY_AUTO } from '../../shared/constants.js';
 import { FORMAT_LIMITS, supportsFormats } from '../../shared/formats.js';
+import { knowsSounds, supportsSounds } from '../../shared/sounds.js';
 import { errors } from '../lib/errors.js';
 import { v } from '../lib/validate.js';
 import { POWERUP_IDS } from '../services/powerups.js';
@@ -29,6 +30,8 @@ function parseCreate(raw) {
     homeworkId: v.id(body.homeworkId, 'deberes', { optional: true, field: 'homeworkId' }),
     hold: v.boolean(body.hold, 'hold', { default: false, field: 'hold' }),
     formats: supportsFormats(body.formats),
+    sounds: supportsSounds(body.sounds),
+    knowsSounds: knowsSounds(body.sounds),
   };
 }
 
@@ -85,7 +88,7 @@ export default function register(ctx) {
   });
 
   router.get('/current', (req, res) => {
-    res.json(games().getCurrent(req.user.id, { formats: supportsFormats(req.query.formats) }) ?? { game: null, question: null, finished: false, result: null, lastQuestion: null, serverTime: new Date(ctx.now()).toISOString() });
+    res.json(games().getCurrent(req.user.id, { formats: supportsFormats(req.query.formats), sounds: knowsSounds(req.query.sounds) }) ?? { game: null, question: null, finished: false, result: null, lastQuestion: null, serverTime: new Date(ctx.now()).toISOString() });
   });
 
   router.post('/current/next', (req, res) => {
@@ -98,6 +101,12 @@ export default function register(ctx) {
 
   router.post('/current/powerup', (req, res) => {
     res.json(games().usePowerup(req.user.id, parsePowerup(req.body)));
+  });
+
+  // «Ahora no puedo oír»: cambia la pregunta por otra sin sonido.
+  router.post('/current/no-sound', (req, res) => {
+    const body = v.object(req.body);
+    res.json(games().skipSound(req.user.id, { seq: v.int(body.seq, 'número de pregunta', { min: 1, field: 'seq' }), gameId: gameId(body) }));
   });
 
   router.post('/current/finish', (req, res) => {

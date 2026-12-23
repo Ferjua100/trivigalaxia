@@ -1,0 +1,112 @@
+{
+ "ritmo:logica-tambor-triangulo": {
+  "f": "2914c6bb73a1004d1fc1.mp3",
+  "estado": "bien",
+  "nota": "7 golpes, a su tiempo"
+ },
+ "grabacion:logica-gato-gato-perro": {
+  "f": "eb3107b8d008d343adcb.mp3",
+  "estado": "bien",
+  "nota": "se oye Cat 0.87, Meow 0.86, Animal 0.83 | Animal 0.65, Dog 0.64, Bark 0.55"
+ },
+ "grabacion:logica-sobra-claxon": {
+  "f": "896779bff3112821fb24.mp3",
+  "estado": "bien",
+  "nota": "se oye Animal 0.65, Dog 0.64, Bark 0.55 | Cattle, bovinae 0.90, Livestock, farm animals, working animals 0.90, Moo 0.89 | Bicycle bell 1.00, Bell 0.37, Ding 0.27 | Crowing, cock-a-doodle-doo 0.95, Chicken, rooster 0.77, Fowl 0.65"
+ },
+ "ritmo:logica-ritmos-iguales": {
+  "f": "d9e26bd538f24e9fc655.mp3",
+  "estado": "bien",
+  "nota": "6 golpes, a su tiempo"
+ },
+ "musica:logica-sube-baja": {
+  "f": "7738e3d8674c46ee1509.mp3",
+  "estado": "bien",
+  "nota": "11 de 11 notas en su sitio"
+ },
+ "grabacion:logica-visita": {
+  "f": "459c1c916a6e1d7c1ff7.mp3",
+  "estado": "bien",
+  "nota": "se oye Animal 0.65, Dog 0.64, Bark 0.55 | Knock 0.97, Door 0.47, Sound effect 0.21 | Laughter 0.96, Snicker 0.57, Sound effect 0.41"
+ },
+ "ritmo:logica-uno-dos-tres": {
+  "f": "76fd94343491dbd459f0.mp3",
+  "estado": "bien",
+  "nota": "6 golpes, a su tiempo"
+ },
+ "voz-es:logica-peine": {
+  "f": "5e9889e0aff2de4961a2.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Tengo muchos dientes, pero no se morder. Te dejo el pelo muy guapo, que soy.»"
+ },
+ "ritmo:logica-tres-instrumentos": {
+  "f": "b65571c3c9b67c920bad.mp3",
+  "estado": "bien",
+  "nota": "8 golpes, a su tiempo"
+ },
+ "ritmo:logica-grupo-distinto": {
+  "f": "9e88554824645b17f8f9.mp3",
+  "estado": "bien",
+  "nota": "11 golpes, a su tiempo"
+ },
+ "ritmo:logica-dos-cuatro-seis": {
+  "f": "548b720e367d35eed27d.mp3",
+  "estado": "bien",
+  "nota": "12 golpes, a su tiempo"
+ },
+ "voz-es:logica-dias": {
+  "f": "b9ac4b69b714b7cc394a.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Lunes, miércoles, viernes.»"
+ },
+ "voz-es:logica-al-reves": {
+  "f": "6845920a96133cab2173.mp3",
+  "estado": "bien",
+  "nota": "se entiende «7-2-9»"
+ },
+ "voz-es:logica-fila": {
+  "f": "7d7421fd2627d84456f5.mp3",
+  "estado": "bien",
+  "nota": "se entiende «El perro va delante del gato, el ratomba detrás del gato, el pato va delante del perro.»"
+ },
+ "grabacion:logica-primero-y-ultimo": {
+  "f": "28b65cc9c03c196e0b39.mp3",
+  "estado": "bien",
+  "nota": "se oye Cat 0.87, Meow 0.86, Animal 0.83 | Animal 0.65, Dog 0.64, Bark 0.55 | Quack 0.97, Duck 0.48, Animal 0.21"
+ },
+ "ritmo:logica-codigo-13": {
+  "f": "e95d1527eea3bdb2eab6.mp3",
+  "estado": "bien",
+  "nota": "5 golpes, a su tiempo"
+ },
+ "ritmo:logica-dobles": {
+  "f": "67f351df18bfecc7662d.mp3",
+  "estado": "bien",
+  "nota": "15 golpes, a su tiempo"
+ },
+ "voz-es:logica-gorra": {
+  "f": "f83a1ed9cd5aa982f2fe.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Todos los que llevan gorra tienen bici, Nora no tiene bici.»"
+ },
+ "ritmo:logica-reves": {
+  "f": "c90d9692cdac68add978.mp3",
+  "estado": "bien",
+  "nota": "6 golpes, a su tiempo"
+ },
+ "voz-es:logica-llave": {
+  "f": "36563e8818d4059fcaff.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Hay cuatro cajones en fila, rojo, azul, verde y amarillo. La llave está entre la azul y el amarillo.»"
+ },
+ "ritmo:logica-fibonacci": {
+  "f": "efdd4bc0b89b927e713b.mp3",
+  "estado": "bien",
+  "nota": "12 golpes, a su tiempo"
+ },
+ "ritmo:logica-binario": {
+  "f": "c5c5086539f72c7ec226.mp3",
+  "estado": "bien",
+  "nota": "4 golpes, a su tiempo"
+ }
+}

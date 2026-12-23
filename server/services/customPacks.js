@@ -49,7 +49,7 @@ const validationError = (failure) => errors.validation(failure.errors[0].message
  */
 export default function createCustomPacksService(ctx) {
   const { db } = ctx;
-  const QUESTION_COLUMNS = 'id, pack_id AS packId, position, d, t, q, o, a, x, img, alt, oi, extra';
+  const QUESTION_COLUMNS = 'id, pack_id AS packId, position, d, t, q, o, a, x, img, alt, oi, extra, snd, say';
   // Cada paquete, con su autor: si deja de ser profe, sus paquetes se comportan como apagados.
   const PACKS = 'SELECT p.*, u.username AS author, u.is_teacher AS author_teacher FROM custom_packs p JOIN users u ON u.id = p.user_id';
   const sql = {
@@ -81,10 +81,11 @@ export default function createCustomPacksService(ctx) {
     listQuestions: db.prepare(`SELECT ${QUESTION_COLUMNS} FROM custom_questions WHERE pack_id = ? ORDER BY position, id`),
     getQuestion: db.prepare(`SELECT ${QUESTION_COLUMNS} FROM custom_questions WHERE id = ? AND pack_id = ?`),
     countQuestions: db.prepare('SELECT COUNT(*) AS n FROM custom_questions WHERE pack_id = ?'),
+    countSounds: db.prepare('SELECT COUNT(*) AS n FROM custom_questions WHERE pack_id = ? AND snd IS NOT NULL'),
     lastPosition: db.prepare('SELECT COALESCE(MAX(position), 0) AS n FROM custom_questions WHERE pack_id = ?'),
-    insertQuestion: db.prepare(`INSERT INTO custom_questions (pack_id, position, d, t, q, o, a, x, img, alt, oi, extra, created_at, updated_at)
-      VALUES (@packId, @position, @d, @t, @q, @o, @a, @x, @img, @alt, @oi, @extra, @now, @now)`),
-    updateQuestion: db.prepare('UPDATE custom_questions SET d = @d, t = @t, q = @q, o = @o, a = @a, x = @x, img = @img, alt = @alt, oi = @oi, extra = @extra, updated_at = @now WHERE id = @id'),
+    insertQuestion: db.prepare(`INSERT INTO custom_questions (pack_id, position, d, t, q, o, a, x, img, alt, oi, extra, snd, say, created_at, updated_at)
+      VALUES (@packId, @position, @d, @t, @q, @o, @a, @x, @img, @alt, @oi, @extra, @snd, @say, @now, @now)`),
+    updateQuestion: db.prepare('UPDATE custom_questions SET d = @d, t = @t, q = @q, o = @o, a = @a, x = @x, img = @img, alt = @alt, oi = @oi, extra = @extra, snd = @snd, say = @say, updated_at = @now WHERE id = @id'),
     setPosition: db.prepare('UPDATE custom_questions SET position = ? WHERE id = ?'),
     deleteQuestion: db.prepare('DELETE FROM custom_questions WHERE id = ?'),
     deleteQuestions: db.prepare('DELETE FROM custom_questions WHERE pack_id = ?'),
@@ -113,8 +114,18 @@ export default function createCustomPacksService(ctx) {
       style: row.style,
       questionCount: counts[1] + counts[2] + counts[3],
       questionCounts: counts,
+      soundCount: sql.countSounds.get(row.id).n, // de esas, las que llevan sonido
     };
   }
+
+  /** ¿Le quedan preguntas para jugar? Con los sonidos apagados en el Panel del profe, las que los llevan no cuentan. */
+  const usableCount = (pack) => pack.questionCount - (ctx.services.control.isSoundsOn() ? 0 : pack.soundCount);
+  const hasEnough = (pack) => usableCount(pack) >= CUSTOM_LIMITS.minQuestionsToPlay;
+  /** ¿No se puede jugar solo porque las de sonido están apagadas? */
+  const isMuted = (pack) => !hasEnough(pack) && pack.questionCount >= CUSTOM_LIMITS.minQuestionsToPlay;
+  const mutedError = (pack, isTeacher) => errors.locked(isTeacher
+    ? `Casi todas las preguntas de «${pack.name}» llevan sonido, y están apagadas. Enciéndelas en el Panel del profe.`
+    : `Casi todas las preguntas de «${pack.name}» llevan sonido, y tu profe las ha apagado por ahora.`, { reason: 'sounds_off', packId: publicId(pack.id) });
 
   const priceOf = (row) => row.store_price ?? CONTROL.packPriceDefault;
   const ownersOf = (packId) => sql.countOwners.get(packId).n;
@@ -128,7 +139,7 @@ export default function createCustomPacksService(ctx) {
     const missing = Math.max(0, CONTROL.storeMinQuestions - base.questionCount);
     return {
       ...base,
-      playable: row.author_teacher === 1 && base.questionCount >= CUSTOM_LIMITS.minQuestionsToPlay,
+      playable: row.author_teacher === 1 && hasEnough(base),
       store: { on: isOn(row), price: priceOf(row), owners: ownersOf(row.id), since: toIso(row.store_since), canPublish: row.author_teacher === 1 && missing === 0, missing },
       createdAt: toIso(row.created_at),
       updatedAt: toIso(row.updated_at),
@@ -140,26 +151,26 @@ export default function createCustomPacksService(ctx) {
     ...baseView(row), price: priceOf(row), on: isOn(row), owners: ownersOf(row.id), author: row.author, mine: row.user_id === viewerId,
   });
 
-  /** Lo de cada tipo (opciones, respuesta, tarjetas…) y las imágenes, con la forma de las preguntas internas: solo las claves que tenga. */
+  /** Lo de cada tipo (opciones, respuesta, tarjetas…), las imágenes y el sonido, con la forma de las preguntas internas: solo las claves que tenga. */
   function contentOf(row) {
     const answer = parseJson(row.a);
     return {
       ...(row.o && { o: parseJson(row.o, []) }), ...(answer !== null && { a: answer }), ...parseJson(row.extra, {}),
-      ...ctx.services.images.copyOf({ img: row.img, alt: row.alt, oi: parseJson(row.oi, null) }),
+      ...ctx.services.images.copyOf({ img: row.img, alt: row.alt, oi: parseJson(row.oi, null) }), ...ctx.services.sounds.copyOf(row),
     };
   }
 
   /**
-   * Pregunta tal como la ve su autor en el editor: con la respuesta y con las referencias de sus imágenes. Las tarjetas van,
+   * Pregunta tal como la ve su autor en el editor: con la respuesta y con las referencias de sus imágenes y de su sonido. Las tarjetas van,
    * además, listas para enseñarlas (left, right, items), en el orden en que las escribió.
    */
   function toEditorQuestion(row) {
-    const { images } = ctx.services;
+    const { images, sounds } = ctx.services;
     const content = contentOf(row);
     const question = { t: row.t, ...content };
     return {
       id: row.id, position: row.position, d: row.d, t: row.t, q: row.q, o: null, a: null, x: row.x,
-      img: null, alt: '', oi: null, ...images.cards(question), ...content, ...images.fields(question),
+      img: null, alt: '', oi: null, snd: null, say: '', ...images.cards(question), ...content, ...images.fields(question), ...sounds.fields(question),
     };
   }
 
@@ -369,7 +380,7 @@ export default function createCustomPacksService(ctx) {
 
   /**
    * Paquetes de profe que ve un jugador junto a los planetas. Alumno: los encendidos y los que ya tiene (`off` si están
-   * apagados). Profe: los suyos que ya se pueden jugar y los que están o han estado en la tienda; no le hace falta comprarlos.
+   * apagados, o si con los sonidos apagados se quedan sin preguntas: esos tampoco se venden). Profe: los suyos que ya se pueden jugar y los que están o han estado en la tienda; no le hace falta comprarlos.
    */
   function teacherPacks(user) {
     const rows = new Map(sql.published.all().map((row) => [row.id, row]));
@@ -380,7 +391,9 @@ export default function createCustomPacksService(ctx) {
       if (access === null || access === 'old') continue;
       const { owners, ...pack } = toStorePack(row, user.id);
       if (pack.questionCount < CUSTOM_LIMITS.minQuestionsToPlay && access !== 'off') continue;
-      list.push({ ...pack, owned: access !== 'buy', off: access === 'off' });
+      const muted = !user.isTeacher && isMuted(pack);
+      if (muted && access === 'buy') continue;
+      list.push({ ...pack, owned: access !== 'buy', off: access === 'off' || muted });
     }
     return list.sort((a, b) => a.id - b.id);
   }
@@ -393,6 +406,8 @@ export default function createCustomPacksService(ctx) {
     if (ctx.services.users.getById(userId)?.isTeacher) throw errors.alreadyOwned('A los profes no les hace falta comprar paquetes.');
     if (sql.owns.get(userId, row.id)) throw errors.alreadyOwned('¡Ese paquete ya es tuyo!');
     if (!isOn(row)) throw errors.locked(PACK_OFF, { reason: 'pack_off', packId: publicPackId });
+    const pack = baseView(row);
+    if (isMuted(pack)) throw mutedError(pack, false);
     return { price: priceOf(row) };
   }
 
@@ -423,26 +438,32 @@ export default function createCustomPacksService(ctx) {
     return {
       d: question.d, t: question.t, q: question.q, o: question.o ? JSON.stringify(question.o) : null, a: JSON.stringify(question.a ?? null), x: question.x,
       img: question.img ?? null, alt: question.alt || null, oi: question.oi ? JSON.stringify(question.oi) : null,
-      extra: Object.keys(extra).length ? JSON.stringify(extra) : null, now: ctx.now(),
+      extra: Object.keys(extra).length ? JSON.stringify(extra) : null, snd: question.snd ?? null, say: question.snd ? question.say : null, now: ctx.now(),
     };
   }
 
   const insertQuestion = (packId, question, position) => Number(sql.insertQuestion.run({ packId, position, ...questionParams(question) }).lastInsertRowid);
 
   /**
-   * Para no repetir: el enunciado normalizado y sus imágenes («¿Qué animal es?» vale varias veces, con otro dibujo cada una). En
-   * los formatos nuevos, también el tipo y las tarjetas («Ordena de menor a mayor» vale con otros números).
+   * Para no repetir: el enunciado normalizado, sus imágenes y su sonido («¿Qué animal es?» vale varias veces, con otro dibujo o
+   * sonido cada una). En los formatos nuevos, también el tipo y las tarjetas («Ordena de menor a mayor» vale con otros números).
    */
-  function questionKey({ t, q, img, oi, l, r, li, ri, o }) {
-    const pictures = [img ?? '', ...(oi ?? [])];
+  function questionKey({ t, q, img, oi, l, r, li, ri, o, snd }) {
+    const pictures = [img ?? '', ...(oi ?? []), ...(snd ? [snd] : [])];
     if (!isNewFormat(t)) return [normalizeText(q), ...pictures].join('\n');
     const pairs = l?.map((text, i) => [text, r[i], li?.[i], ri?.[i]].map((part) => normalizeText(part ?? '')).join('=')).sort();
     return [normalizeText(q), ...pictures, t, ...(pairs ?? o?.map(normalizeText) ?? [])].join('\n');
   }
-  const existingKeys = (packId, exceptId = null) => new Set(sql.listQuestions.all(packId).filter((row) => row.id !== exceptId).map((row) => questionKey(toPortable(row))));
+  /** La de una pregunta que llega de un archivo sin su grabación: solo es la misma si también lo son las respuestas. */
+  const lostKey = (question) => `${questionKey({ ...question, snd: null })}\n${JSON.stringify([question.o ?? null, question.a ?? null])}`;
+  const keysOf = (question) => [questionKey(question), lostKey(question)];
+  const existingKeys = (packId, exceptId = null) => new Set(sql.listQuestions.all(packId).filter((row) => row.id !== exceptId).flatMap((row) => keysOf(toPortable(row))));
+
+  /** Las reglas de una pregunta y, además, que las imágenes y el sonido los pueda usar ese profe. */
+  const checkQuestion = (userId, input) => validateQuestion(input, (ref) => ctx.services.images.check(userId, ref), (ref) => ctx.services.sounds.check(userId, ref));
 
   function parseQuestion(userId, input) {
-    const result = validateQuestion(input, (ref) => ctx.services.images.check(userId, ref));
+    const result = checkQuestion(userId, input);
     if (!result.ok) throw validationError(result);
     return result.value;
   }
@@ -557,25 +578,29 @@ export default function createCustomPacksService(ctx) {
 
   /**
    * Valida las entradas una a una contra las reglas, las repetidas y el hueco libre.
-   * @returns {{ valid: object[], rowErrors: Array<{ row: number, field?: string, message: string }> }}
+   * @returns {{ valid: object[], rowErrors: Array<{ row: number, field?: string, message: string }>, soundsLost: number[] }}
+   *          soundsLost = filas buenas que llevaban una grabación, que no viaja en el archivo
    */
   function checkEntries(userId, entries, keys, room) {
     const valid = [];
     const rowErrors = [];
+    const soundsLost = [];
     for (const entry of entries) {
-      const result = entry.error ? { ok: false, errors: [{ message: entry.error }] } : validateQuestion(entry.question, (ref) => ctx.services.images.check(userId, ref));
+      const result = entry.error ? { ok: false, errors: [{ message: entry.error }] } : checkQuestion(userId, entry.question);
+      const lost = Boolean(entry.question?.soundLost) && !entry.question.snd;
       if (!result.ok) {
         rowErrors.push(...result.errors.map((error) => ({ row: entry.row, ...error })));
-      } else if (keys.has(questionKey(result.value))) {
+      } else if (keys.has(lost ? lostKey(result.value) : questionKey(result.value))) {
         rowErrors.push({ row: entry.row, field: 'q', message: 'Esta pregunta está repetida.' });
       } else if (valid.length >= room) {
         rowErrors.push({ row: entry.row, message: `No cabe: un paquete puede tener como mucho ${CUSTOM_LIMITS.maxQuestions} preguntas.` });
       } else {
-        keys.add(questionKey(result.value));
+        for (const key of keysOf(result.value)) keys.add(key);
         valid.push(result.value);
+        if (lost) soundsLost.push(entry.row);
       }
     }
-    return { valid, rowErrors };
+    return { valid, rowErrors, soundsLost };
   }
 
   const importFailed = (report) => errors.validation(
@@ -593,7 +618,7 @@ export default function createCustomPacksService(ctx) {
    * @param {{ format: 'json'|'csv', data: string|object, mode?: 'append'|'replace', onlyValid?: boolean, dryRun?: boolean, allowEmpty?: boolean }} options
    *        mode 'replace' borra antes las preguntas que hubiera; dryRun solo comprueba (no escribe nada);
    *        allowEmpty admite un archivo sin preguntas (al crear un paquete desde un JSON exportado)
-   * @returns {{ imported: number, total: number, valid: number, invalid: number, errors: object[], dryRun: boolean, pack: object }}
+   * @returns {{ imported: number, total: number, valid: number, invalid: number, errors: object[], soundsLost: number[], dryRun: boolean, pack: object }}
    */
   function importQuestions(userId, packId, { format, data, mode = 'append', onlyValid = false, dryRun = false, allowEmpty = false }) {
     if (!IMPORT_FORMATS.includes(format)) throw errors.validation('El formato debe ser «json» o «csv».', { field: 'format' });
@@ -606,9 +631,9 @@ export default function createCustomPacksService(ctx) {
       ownedRow(userId, packId);
       const kept = mode === 'replace' ? 0 : sql.countQuestions.get(packId).n;
       const keys = mode === 'replace' ? new Set() : existingKeys(packId);
-      const { valid, rowErrors } = checkEntries(userId, entries, keys, CUSTOM_LIMITS.maxQuestions - kept);
+      const { valid, rowErrors, soundsLost } = checkEntries(userId, entries, keys, CUSTOM_LIMITS.maxQuestions - kept);
       const invalid = new Set(rowErrors.map((error) => error.row)).size;
-      const report = { total: entries.length, valid: valid.length, invalid, errors: rowErrors };
+      const report = { total: entries.length, valid: valid.length, invalid, errors: rowErrors, soundsLost };
       if (rowErrors.length && !onlyValid && !dryRun) throw importFailed(report);
       const write = !dryRun && valid.length > 0;
       if (write) {
@@ -652,9 +677,9 @@ export default function createCustomPacksService(ctx) {
       assertRoomForPack(userId);
       const entries = readEntries(format, file);
       if (!entries.length && format === 'csv') throw errors.validation('El archivo no tiene ninguna pregunta.', { field: 'data', reason: 'unreadable_file' });
-      const { valid, rowErrors } = checkEntries(userId, entries, new Set(), CUSTOM_LIMITS.maxQuestions);
+      const { valid, rowErrors, soundsLost } = checkEntries(userId, entries, new Set(), CUSTOM_LIMITS.maxQuestions);
       const invalid = new Set(rowErrors.map((error) => error.row)).size;
-      return { imported: 0, total: entries.length, valid: valid.length, invalid, errors: rowErrors, dryRun: true, pack: null };
+      return { imported: 0, total: entries.length, valid: valid.length, invalid, errors: rowErrors, soundsLost, dryRun: true, pack: null };
     }
     return ctx.tx(() => {
       const packId = insertPack(userId, meta.value);
@@ -676,20 +701,24 @@ export default function createCustomPacksService(ctx) {
     return { ...Object.fromEntries(kept), ...(img && !isPhoto(img) && { img, alt }) };
   }
 
+  /** Los sonidos de los profes tampoco viajan, solo los de la biblioteca: `soundLost` lo dice al volver a importar. */
+  const withoutAudio = ({ snd, say, ...question }) => ({ ...question, ...(snd && (ctx.services.sounds.isAudio(snd) ? { soundLost: true } : { snd, say })) });
+
   /**
-   * Exporta un paquete. El CSV lleva solo texto; el JSON, además, los dibujos del juego, pero no las fotos.
+   * Exporta un paquete. El CSV lleva solo texto; el JSON, además, los dibujos y los sonidos del juego, pero no lo que ha subido el profe.
    * @param {'json'|'csv'} format
-   * @returns {{ filename: string, contentType: string, body: string, imagesLost: number }} imagesLost = preguntas que han
-   *          perdido alguna imagen en el archivo
+   * @returns {{ filename: string, contentType: string, body: string, imagesLost: number, soundsLost: number }} preguntas que han
+   *          perdido alguna imagen o el sonido en el archivo
    */
   function exportPack(userId, packId, format) {
     const pack = baseView(ownedRow(userId, packId));
     const questions = sql.listQuestions.all(packId).map(toPortable);
-    if (format === 'csv') return { filename: fileName(pack.name, 'csv'), contentType: 'text/csv; charset=utf-8', body: questionsToCsv(questions), imagesLost: questions.filter((q) => pictureKeys(q).length).length };
-    const portable = questions.map(withoutPhotos);
+    const withSound = (list) => list.filter((q) => q.snd).length;
+    if (format === 'csv') return { filename: fileName(pack.name, 'csv'), contentType: 'text/csv; charset=utf-8', body: questionsToCsv(questions), imagesLost: questions.filter((q) => pictureKeys(q).length).length, soundsLost: withSound(questions) };
+    const portable = questions.map((q) => withoutAudio(withoutPhotos(q)));
     const imagesLost = portable.filter((q, i) => pictureKeys(q).length < pictureKeys(questions[i]).length).length;
     const file = { format: EXPORT_FORMAT, version: 1, name: pack.name, description: pack.description, emoji: pack.emoji, colors: pack.colors, style: pack.style, questions: portable };
-    return { filename: fileName(pack.name, 'json'), contentType: 'application/json; charset=utf-8', body: JSON.stringify(file, null, 2), imagesLost };
+    return { filename: fileName(pack.name, 'json'), contentType: 'application/json; charset=utf-8', body: JSON.stringify(file, null, 2), imagesLost, soundsLost: withSound(questions) - withSound(portable) };
   }
 
   // ───────────────────────── uso en partidas (otros módulos) ─────────────────────────
@@ -699,8 +728,8 @@ export default function createCustomPacksService(ctx) {
     const pack = baseView(row);
     return {
       id: pack.packId, name: pack.name, description: pack.description, emoji: pack.emoji, colors: pack.colors, style: pack.style,
-      custom: true, mine: row.user_id === userId, questionCount: pack.questionCount, questionCounts: pack.questionCounts,
-      playable: pack.questionCount >= CUSTOM_LIMITS.minQuestionsToPlay,
+      custom: true, mine: row.user_id === userId, questionCount: pack.questionCount, questionCounts: pack.questionCounts, soundCount: pack.soundCount,
+      playable: hasEnough(pack),
     };
   }
 
@@ -736,6 +765,7 @@ export default function createCustomPacksService(ctx) {
       default: throw errors.notFound('No encontramos ese paquete.');
     }
     const pack = toPlayPack(row, userId);
+    if (isMuted(pack)) throw mutedError(baseView(row), ctx.services.users.getById(userId).isTeacher);
     if (!pack.playable) {
       throw errors.validation(`«${pack.name}» necesita al menos ${CUSTOM_LIMITS.minQuestionsToPlay} preguntas para poder jugarlo.`, { reason: 'not_playable', packId: pack.id, min: CUSTOM_LIMITS.minQuestionsToPlay });
     }
@@ -744,11 +774,12 @@ export default function createCustomPacksService(ctx) {
 
   /**
    * ¿Puede seguir en una sala que todavía no ha empezado? Encendido vale aunque quien dirige ahora la sala no lo tenga
-   * (se lo dejó puesto quien la dirigía antes, como pasa con los planetas); apagado, solo si lo dirige su autor.
+   * (se lo dejó puesto quien la dirigía antes, como pasa con los planetas); apagado, solo si lo dirige su autor. Y sin los sonidos
+   * le tienen que quedar preguntas.
    */
   function isRoomPack(publicPackId, hostUserId) {
     const row = rowOf(publicPackId);
-    return Boolean(row) && (isOn(row) || accessOf(row, hostUserId) === 'ok');
+    return Boolean(row) && (isOn(row) || accessOf(row, hostUserId) === 'ok') && (ctx.services.control.isSoundsOn() || hasEnough(baseView(row)));
   }
 
   /** ¿Se guardan estadísticas de ese paquete? Los de profe que siguen existiendo. */
@@ -793,7 +824,7 @@ export default function createCustomPacksService(ctx) {
     /** ¿Tiene paquetes? (al dejar de ser profe, o volver a serlo, se apagan o se encienden) */
     hasPacks: (userId) => sql.countPacks.get(userId).n > 0,
     /** Límites y opciones para el editor del cliente. */
-    options: () => ({ limits: CUSTOM_LIMITS, styles: PLANET_STYLES, defaults: DEFAULT_LOOK, csvColumns: CSV_COLUMNS, csvExtraColumns: CSV_EXTRA_COLUMNS, photos: ctx.services.images.PHOTO_LIMITS }),
+    options: () => ({ limits: CUSTOM_LIMITS, styles: PLANET_STYLES, defaults: DEFAULT_LOOK, csvColumns: CSV_COLUMNS, csvExtraColumns: CSV_EXTRA_COLUMNS, photos: ctx.services.images.PHOTO_LIMITS, sounds: ctx.services.sounds.AUDIO_LIMITS }),
     /** Totales del servidor (para administración): { packs, questions }. */
     totals: () => sql.totals.get(),
     LIMITS: CUSTOM_LIMITS,

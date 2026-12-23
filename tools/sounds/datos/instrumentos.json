@@ -1,0 +1,883 @@
+{
+ "piano": {
+  "nombre": "El piano",
+  "familia": "cuerda",
+  "etiquetas": [
+   "Piano"
+  ],
+  "busca": [
+   "tecla"
+  ],
+  "notas": true,
+  "registro": [
+   "do2",
+   "do7"
+  ],
+  "archivo": "instrumentos/acoustic_grand_piano.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/acoustic_grand_piano-mp3.js",
+  "sha256": "00eebe0214c12ff8f32c47c2f7ac92ef352800e868ab0f883b80854486ac4ca6"
+ },
+ "violin": {
+  "nombre": "El violín",
+  "familia": "cuerda",
+  "etiquetas": [
+   "Violin, fiddle"
+  ],
+  "busca": [
+   "orquesta",
+   "arco"
+  ],
+  "notas": true,
+  "registro": [
+   "sol3",
+   "mi7"
+  ],
+  "archivo": "instrumentos/violin.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/violin-mp3.js",
+  "sha256": "3c169ac4c7781fe145e545e909993371188aa6bad617bc3a5f0692b7678995f8"
+ },
+ "viola": {
+  "nombre": "La viola",
+  "familia": "cuerda",
+  "etiquetas": [
+   "Violin, fiddle",
+   "Cello",
+   "Bowed string instrument"
+  ],
+  "busca": [
+   "orquesta",
+   "arco"
+  ],
+  "notas": true,
+  "registro": [
+   "do3",
+   "do6"
+  ],
+  "archivo": "instrumentos/viola.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/viola-mp3.js",
+  "sha256": "0aabb7733ddb5852cb41a5e4881ca2a96781009243ba31d62e3e114c642d9051"
+ },
+ "violonchelo": {
+  "nombre": "El violonchelo",
+  "familia": "cuerda",
+  "etiquetas": [
+   "Cello"
+  ],
+  "busca": [
+   "orquesta",
+   "arco"
+  ],
+  "notas": true,
+  "registro": [
+   "do2",
+   "la4"
+  ],
+  "archivo": "instrumentos/cello.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/cello-mp3.js",
+  "sha256": "fc72c9351e0dda586802f97a1b890e415640f54dc6cc397bd5dc32b078f6ce4c"
+ },
+ "contrabajo": {
+  "nombre": "El contrabajo",
+  "familia": "cuerda",
+  "etiquetas": [
+   "Double bass",
+   "Bowed string instrument"
+  ],
+  "busca": [
+   "orquesta",
+   "arco"
+  ],
+  "notas": true,
+  "registro": [
+   "mi1",
+   "sol3"
+  ],
+  "archivo": "instrumentos/contrabass.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/contrabass-mp3.js",
+  "sha256": "fde56089e8e292e6d95c458c9fc2b8a9e205753647267c900cd0198a66ab5a77"
+ },
+ "arpa": {
+  "nombre": "El arpa",
+  "familia": "cuerda",
+  "etiquetas": [
+   "Harp"
+  ],
+  "busca": [
+   "orquesta"
+  ],
+  "notas": true,
+  "registro": [
+   "do2",
+   "sol6"
+  ],
+  "archivo": "instrumentos/orchestral_harp.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/orchestral_harp-mp3.js",
+  "sha256": "e6da3bb7c987e2085d923e3a03b2f475c202a2edc9a8fb88ac821e53eca082b3"
+ },
+ "guitarra": {
+  "nombre": "La guitarra española",
+  "familia": "cuerda",
+  "etiquetas": [
+   "Guitar",
+   "Acoustic guitar",
+   "Plucked string instrument"
+  ],
+  "busca": [
+   "flamenco"
+  ],
+  "notas": true,
+  "registro": [
+   "mi2",
+   "si5"
+  ],
+  "archivo": "instrumentos/acoustic_guitar_nylon.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/acoustic_guitar_nylon-mp3.js",
+  "sha256": "5375fa9e0408d960e12b6e4ec120c42bce824d80b18e982b27ddaece146a4f64"
+ },
+ "guitarra-electrica": {
+  "nombre": "La guitarra eléctrica",
+  "familia": "cuerda",
+  "etiquetas": [
+   "Electric guitar",
+   "Distortion",
+   "Guitar"
+  ],
+  "busca": [
+   "rock"
+  ],
+  "notas": true,
+  "registro": [
+   "mi2",
+   "re6"
+  ],
+  "archivo": "instrumentos/distortion_guitar.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/distortion_guitar-mp3.js",
+  "sha256": "de186d2b6e88714f343c05dba889a8b5fb3ec08f6ae8baea21e72157bd55d065"
+ },
+ "bajo": {
+  "nombre": "El bajo eléctrico",
+  "familia": "cuerda",
+  "etiquetas": [
+   "Bass guitar"
+  ],
+  "busca": [
+   "rock"
+  ],
+  "notas": true,
+  "registro": [
+   "mi1",
+   "sol3"
+  ],
+  "archivo": "instrumentos/electric_bass_finger.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/electric_bass_finger-mp3.js",
+  "sha256": "4b45ce5222c73a849fb6dcdf96e5cd489866a120d7cbf13498ac53a3a81e57e5"
+ },
+ "banjo": {
+  "nombre": "El banjo",
+  "familia": "cuerda",
+  "etiquetas": [
+   "Banjo"
+  ],
+  "busca": [],
+  "notas": true,
+  "registro": [
+   "do3",
+   "la5"
+  ],
+  "archivo": "instrumentos/banjo.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/banjo-mp3.js",
+  "sha256": "08f49bde197e518187b17bed57d6b16e4afa1f2102e4e0a368275b57583ec355"
+ },
+ "clave": {
+  "nombre": "El clave",
+  "familia": "cuerda",
+  "etiquetas": [
+   "Harpsichord"
+  ],
+  "busca": [
+   "tecla",
+   "antiguo"
+  ],
+  "notas": true,
+  "registro": [
+   "fa1",
+   "fa6"
+  ],
+  "archivo": "instrumentos/harpsichord.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/harpsichord-mp3.js",
+  "sha256": "d3f214640a2373e362adc236a2e2adc7868fa7b2602cd51baab96321b4382a09"
+ },
+ "flauta": {
+  "nombre": "La flauta travesera",
+  "familia": "viento",
+  "etiquetas": [
+   "Flute"
+  ],
+  "busca": [
+   "madera",
+   "orquesta"
+  ],
+  "notas": true,
+  "registro": [
+   "do4",
+   "do7"
+  ],
+  "archivo": "instrumentos/flute.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/flute-mp3.js",
+  "sha256": "e2e35283876eec60b919beeb8bfa49f46f12dddf5b8c6025e7a45c5d2a24bda5"
+ },
+ "flauta-dulce": {
+  "nombre": "La flauta dulce",
+  "familia": "viento",
+  "etiquetas": [
+   "Flute",
+   "Recorder",
+   "Wind instrument, woodwind instrument"
+  ],
+  "busca": [
+   "madera",
+   "colegio"
+  ],
+  "notas": true,
+  "registro": [
+   "do5",
+   "re7"
+  ],
+  "archivo": "instrumentos/recorder.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/recorder-mp3.js",
+  "sha256": "d72b5db89a759fb97932db006e6ff2320b7815dbdf221bac9200397e164b6d8c"
+ },
+ "flautin": {
+  "nombre": "El flautín",
+  "familia": "viento",
+  "etiquetas": [
+   "Flute",
+   "Wind instrument, woodwind instrument"
+  ],
+  "busca": [
+   "madera",
+   "orquesta"
+  ],
+  "notas": true,
+  "registro": [
+   "re5",
+   "do8"
+  ],
+  "archivo": "instrumentos/piccolo.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/piccolo-mp3.js",
+  "sha256": "8ac8338440798e4804781f75188078e0e888353309717c9ab8c29369245f741e"
+ },
+ "clarinete": {
+  "nombre": "El clarinete",
+  "familia": "viento",
+  "etiquetas": [
+   "Clarinet"
+  ],
+  "busca": [
+   "madera",
+   "orquesta"
+  ],
+  "notas": true,
+  "registro": [
+   "re3",
+   "la6"
+  ],
+  "archivo": "instrumentos/clarinet.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/clarinet-mp3.js",
+  "sha256": "ef38d445ba297b459c1be464080ef37ddf48d9255ee3e517067ce1d11fab6eac"
+ },
+ "oboe": {
+  "nombre": "El oboe",
+  "familia": "viento",
+  "etiquetas": [
+   "Oboe",
+   "Wind instrument, woodwind instrument"
+  ],
+  "busca": [
+   "madera",
+   "orquesta"
+  ],
+  "notas": true,
+  "registro": [
+   "sib3",
+   "sol6"
+  ],
+  "archivo": "instrumentos/oboe.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/oboe-mp3.js",
+  "sha256": "656bd2e0b6b9f7bb3b864d77bfc75a4efdbf79aff9bdbe860201b4e9c21c3d15"
+ },
+ "fagot": {
+  "nombre": "El fagot",
+  "familia": "viento",
+  "etiquetas": [
+   "Bassoon",
+   "Wind instrument, woodwind instrument"
+  ],
+  "busca": [
+   "madera",
+   "orquesta"
+  ],
+  "notas": true,
+  "registro": [
+   "sib1",
+   "do5"
+  ],
+  "archivo": "instrumentos/bassoon.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/bassoon-mp3.js",
+  "sha256": "763d1dc4111ab8bf8c4b5f481f74f2584f4c8f3f9ccf8e5f4cc53df9af22c22a"
+ },
+ "saxofon": {
+  "nombre": "El saxofón",
+  "familia": "viento",
+  "etiquetas": [
+   "Saxophone"
+  ],
+  "busca": [
+   "madera",
+   "jazz"
+  ],
+  "notas": true,
+  "registro": [
+   "do#3",
+   "la5"
+  ],
+  "archivo": "instrumentos/alto_sax.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/alto_sax-mp3.js",
+  "sha256": "18ec57c02f27c7e8dc4620f57fa9b94e32babf4ebae7d1f2205e053d3287abce"
+ },
+ "trompeta": {
+  "nombre": "La trompeta",
+  "familia": "viento",
+  "etiquetas": [
+   "Trumpet"
+  ],
+  "busca": [
+   "metal",
+   "orquesta",
+   "banda"
+  ],
+  "notas": true,
+  "registro": [
+   "sol3",
+   "sib5"
+  ],
+  "archivo": "instrumentos/trumpet.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/trumpet-mp3.js",
+  "sha256": "7f37e0b8fbbfbf67a1183c746d83c85c11790283e2ea9994bdcdb9055bb0e67c"
+ },
+ "trombon": {
+  "nombre": "El trombón",
+  "familia": "viento",
+  "etiquetas": [
+   "Trombone"
+  ],
+  "busca": [
+   "metal",
+   "orquesta",
+   "banda"
+  ],
+  "notas": true,
+  "registro": [
+   "mi2",
+   "sib4"
+  ],
+  "archivo": "instrumentos/trombone.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/trombone-mp3.js",
+  "sha256": "670c03635d7147847d029f09d9bb2d8c8e902852192713dce3750d16d7265abd"
+ },
+ "trompa": {
+  "nombre": "La trompa",
+  "familia": "viento",
+  "etiquetas": [
+   "French horn",
+   "Brass instrument"
+  ],
+  "busca": [
+   "metal",
+   "orquesta"
+  ],
+  "notas": true,
+  "registro": [
+   "si2",
+   "fa5"
+  ],
+  "archivo": "instrumentos/french_horn.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/french_horn-mp3.js",
+  "sha256": "02ab9a746f2f43c9867d67735e52d100996a0d194f06da5e3c4844528869928e"
+ },
+ "tuba": {
+  "nombre": "La tuba",
+  "familia": "viento",
+  "etiquetas": [
+   "Brass instrument",
+   "Trombone",
+   "French horn"
+  ],
+  "busca": [
+   "metal",
+   "banda"
+  ],
+  "notas": true,
+  "registro": [
+   "mi1",
+   "fa4"
+  ],
+  "archivo": "instrumentos/tuba.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/tuba-mp3.js",
+  "sha256": "f3bb7363abfd7b9ab7bafd7b61cdcba46bbc0b6c67b11f446ad21dbf3589febb"
+ },
+ "armonica": {
+  "nombre": "La armónica",
+  "familia": "viento",
+  "etiquetas": [
+   "Harmonica"
+  ],
+  "busca": [],
+  "notas": true,
+  "registro": [
+   "do4",
+   "do7"
+  ],
+  "archivo": "instrumentos/harmonica.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/harmonica-mp3.js",
+  "sha256": "40a0686cdb730ea607a2942de71dfc38d96ee57b9d48bea185dfb204e1ec9ee0"
+ },
+ "acordeon": {
+  "nombre": "El acordeón",
+  "familia": "viento",
+  "etiquetas": [
+   "Accordion"
+  ],
+  "busca": [
+   "teclas",
+   "fuelle"
+  ],
+  "notas": true,
+  "registro": [
+   "fa3",
+   "la6"
+  ],
+  "archivo": "instrumentos/accordion.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/accordion-mp3.js",
+  "sha256": "a7fe9c0532f7d8a3fec066d3059fed27c82d942bf70c3079c58d25ad91ae69de"
+ },
+ "gaita": {
+  "nombre": "La gaita",
+  "familia": "viento",
+  "etiquetas": [
+   "Bagpipes"
+  ],
+  "busca": [
+   "Galicia",
+   "Asturias"
+  ],
+  "notas": true,
+  "registro": [
+   "sol4",
+   "la5"
+  ],
+  "archivo": "instrumentos/bagpipe.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/bagpipe-mp3.js",
+  "sha256": "53ccae340a630bbcdb5787fb05b6c62245032b662cc6c37c38414faa12b51c7f"
+ },
+ "organo": {
+  "nombre": "El órgano de iglesia",
+  "familia": "viento",
+  "etiquetas": [
+   "Organ"
+  ],
+  "busca": [
+   "tecla",
+   "iglesia"
+  ],
+  "notas": true,
+  "registro": [
+   "do2",
+   "do7"
+  ],
+  "archivo": "instrumentos/church_organ.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/church_organ-mp3.js",
+  "sha256": "ab13baf72584d80c4ed989a64559d170e8d62a6bddc3964ccc4de3cd2e206490"
+ },
+ "xilofono": {
+  "nombre": "El xilófono",
+  "familia": "percusión",
+  "etiquetas": [
+   "Mallet percussion",
+   "Marimba, xylophone",
+   "Glockenspiel"
+  ],
+  "busca": [
+   "láminas",
+   "colegio"
+  ],
+  "notas": true,
+  "registro": [
+   "fa4",
+   "do8"
+  ],
+  "archivo": "instrumentos/xylophone.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/xylophone-mp3.js",
+  "sha256": "9dc8927906e3b3fcda1380f2f29aa0b2212f12d3b825a29390ed2fe1398f8921"
+ },
+ "marimba": {
+  "nombre": "La marimba",
+  "familia": "percusión",
+  "etiquetas": [
+   "Marimba, xylophone",
+   "Mallet percussion"
+  ],
+  "busca": [
+   "láminas"
+  ],
+  "notas": true,
+  "registro": [
+   "do3",
+   "do7"
+  ],
+  "archivo": "instrumentos/marimba.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/marimba-mp3.js",
+  "sha256": "57249b9905d5298469a52a2e0557738e852b5db6387040a8e1cff19e12549cff"
+ },
+ "carillon": {
+  "nombre": "El carillón",
+  "familia": "percusión",
+  "etiquetas": [
+   "Glockenspiel",
+   "Mallet percussion"
+  ],
+  "busca": [
+   "láminas",
+   "metal",
+   "colegio"
+  ],
+  "notas": true,
+  "registro": [
+   "sol5",
+   "do8"
+  ],
+  "archivo": "instrumentos/glockenspiel.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/glockenspiel-mp3.js",
+  "sha256": "871d637db5980e5faa210733872ac50ba6268afb9b71cb9d62a9b9c2c7b95a6e"
+ },
+ "campanas": {
+  "nombre": "Las campanas",
+  "familia": "percusión",
+  "etiquetas": [
+   "Tubular bells",
+   "Church bell",
+   "Bell"
+  ],
+  "busca": [
+   "orquesta",
+   "iglesia"
+  ],
+  "notas": true,
+  "registro": [
+   "do4",
+   "fa5"
+  ],
+  "archivo": "instrumentos/tubular_bells.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/tubular_bells-mp3.js",
+  "sha256": "a06612711e5d92aec189d75f90220b024417714eea5599ef1e2dabfdff6365a9"
+ },
+ "timbales": {
+  "nombre": "Los timbales",
+  "familia": "percusión",
+  "etiquetas": [
+   "Timpani"
+  ],
+  "busca": [
+   "orquesta"
+  ],
+  "notas": true,
+  "registro": [
+   "do2",
+   "do4"
+  ],
+  "archivo": "instrumentos/timpani.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/timpani-mp3.js",
+  "sha256": "9f6230ae7fd6e4019c2fc9b7a0ac353103b777e45a2cb50880f5f6f6b3a0cba6"
+ },
+ "caja-musica": {
+  "nombre": "La caja de música",
+  "familia": "percusión",
+  "etiquetas": [
+   "Music box",
+   "Glockenspiel"
+  ],
+  "busca": [
+   "juguete"
+  ],
+  "notas": true,
+  "registro": [
+   "do4",
+   "do7"
+  ],
+  "archivo": "instrumentos/music_box.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/music_box-mp3.js",
+  "sha256": "e2c2bd8329642ca6862f950fd99da9920111385a3cc2cf36840e1f86a1197143"
+ },
+ "steel-drum": {
+  "nombre": "El tambor metálico del Caribe",
+  "familia": "percusión",
+  "etiquetas": [
+   "Steelpan"
+  ],
+  "busca": [],
+  "notas": true,
+  "registro": [
+   "do3",
+   "fa6"
+  ],
+  "archivo": "instrumentos/steel_drums.js",
+  "url": "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/044fab8e1456bfafc5776e86dfd6bb8697149aef/FluidR3_GM/steel_drums-mp3.js",
+  "sha256": "74114b14cb375221b22854998e7dd9f18d5b88bfc9bc5e260e77bae3ab9ad203"
+ },
+ "tambor": {
+  "nombre": "El tambor",
+  "familia": "percusión",
+  "etiquetas": [
+   "Drum"
+  ],
+  "busca": [],
+  "golpe": true,
+  "hasta": 1.2,
+  "archivo": "instrumentos/TomH_HitM_v4_rr1_Mid.wav",
+  "url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Membranophones/Struck%20Membranophones/Tom%201/Mallet/TomH_HitM_v4_rr1_Mid.wav",
+  "sha256": "a57ac74e93079d72c0cde41ac97391db757a450a167e85f115b7248a726c9b02"
+ },
+ "bombo": {
+  "nombre": "El bombo",
+  "familia": "percusión",
+  "etiquetas": [
+   "Bass drum",
+   "Drum"
+  ],
+  "busca": [
+   "orquesta",
+   "banda"
+  ],
+  "golpe": true,
+  "hasta": 1.6,
+  "archivo": "instrumentos/bassdrum_hit_mf1.wav",
+  "url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Membranophones/Struck%20Membranophones/Bass%20Drum%202/bassdrum_hit_mf1.wav",
+  "sha256": "9cfa91a11fad6c843e001ad6365949200e2d5b4237cf1193a1493310f0f6c3c1"
+ },
+ "caja": {
+  "nombre": "La caja",
+  "familia": "percusión",
+  "etiquetas": [
+   "Snare drum",
+   "Drum"
+  ],
+  "busca": [
+   "banda",
+   "tambor"
+  ],
+  "golpe": true,
+  "hasta": 0.8,
+  "archivo": "instrumentos/Snare4_HitSN_v5_rr1_Mid.wav",
+  "url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Membranophones/Struck%20Membranophones/Snare%20Drum%2C%20Modern%203/Snare4_HitSN_v5_rr1_Mid.wav",
+  "sha256": "5d3a3a632bd2da7f3edc698de86ebcb5f596d4397990312598bca36b6c75e0e7"
+ },
+ "bongo": {
+  "nombre": "Los bongós",
+  "familia": "percusión",
+  "etiquetas": [
+   "Drum",
+   "Percussion"
+  ],
+  "busca": [
+   "mano"
+  ],
+  "golpe": true,
+  "hasta": 0.8,
+  "archivo": "instrumentos/BongoH_Hit1_v3_rr1_Mid.wav",
+  "url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Membranophones/Struck%20Membranophones/Bongos/BongoH_Hit1_v3_rr1_Mid.wav",
+  "sha256": "e93ed5c0fbafc3f122ced7c56c3f08021d8616e96c81c42aa62c5f368111d001"
+ },
+ "platillos": {
+  "nombre": "Los platillos",
+  "familia": "percusión",
+  "etiquetas": [
+   "Cymbal"
+  ],
+  "busca": [
+   "orquesta",
+   "banda",
+   "metal"
+  ],
+  "golpe": true,
+  "hasta": 3.0,
+  "archivo": "instrumentos/cymbal_crash1_mf1.wav",
+  "url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Idiophones/Struck%20Idiophones/Clash%20Cymbals%201/cymbal_crash1_mf1.wav",
+  "sha256": "3b4a6ed42627eedca39f6480e9825dedeaab538197fc734f85be13ba655aa6aa"
+ },
+ "triangulo": {
+  "nombre": "El triángulo",
+  "familia": "percusión",
+  "etiquetas": [
+   "Bell",
+   "Ding",
+   "Bicycle bell",
+   "Chime"
+  ],
+  "busca": [
+   "metal",
+   "colegio"
+  ],
+  "golpe": true,
+  "hasta": 3.0,
+  "archivo": "instrumentos/triangle1_hit_mf_pt2.wav",
+  "url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Idiophones/Struck%20Idiophones/Triangles/Legacy/1/triangle1_hit_mf_pt2.wav",
+  "sha256": "f07636f652e900e154fa68394dfc9da063e7829fd4045eadc6d4b9824236791c"
+ },
+ "pandereta": {
+  "nombre": "La pandereta",
+  "familia": "percusión",
+  "etiquetas": [
+   "Tambourine"
+  ],
+  "busca": [
+   "Navidad",
+   "colegio"
+  ],
+  "golpe": true,
+  "hasta": 0.9,
+  "archivo": "instrumentos/Tamb2_Hit_v2_rr2_Mid.wav",
+  "url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Idiophones/Struck%20Idiophones/Tambourine%202/Tamb2_Hit_v2_rr2_Mid.wav",
+  "sha256": "b9bb7020852c91add8bb12754c8e71e231e5e7d8dd6553face1fc60c689187ff"
+ },
+ "cascabeles": {
+  "nombre": "Los cascabeles",
+  "familia": "percusión",
+  "etiquetas": [
+   "Jingle bell"
+  ],
+  "busca": [
+   "Navidad",
+   "colegio",
+   "metal"
+  ],
+  "golpe": true,
+  "hasta": 0.8,
+  "archivo": "instrumentos/Sleighbells_Hit_rr1_Mid.wav",
+  "url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Idiophones/Struck%20Idiophones/Sleigh%20Bells/Sleighbells_Hit_rr1_Mid.wav",
+  "sha256": "cc424c298ac98a783ebf37ce6f2152a19b227ff89c5c20bc2462ddc8261fefc5"
+ },
+ "claves": {
+  "nombre": "Las claves",
+  "familia": "percusión",
+  "etiquetas": [
+   "Wood block",
+   "Percussion"
+  ],
+  "busca": [
+   "madera",
+   "colegio"
+  ],
+  "golpe": true,
+  "hasta": 0.6,
+  "archivo": "instrumentos/Claves2_Hit_v3_rr1_Mid.wav",
+  "url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Idiophones/Struck%20Idiophones/Claves/Claves2_Hit_v3_rr1_Mid.wav",
+  "sha256": "04954891896d00559d4b59ef468d9f1f51a5c42cb23de6f08af8e8eaaf764a8a"
+ },
+ "caja-china": {
+  "nombre": "La caja china",
+  "familia": "percusión",
+  "etiquetas": [
+   "Wood block",
+   "Percussion"
+  ],
+  "busca": [
+   "madera",
+   "colegio"
+  ],
+  "golpe": true,
+  "hasta": 0.6,
+  "archivo": "instrumentos/wood_click_f_rr1.wav",
+  "url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Idiophones/Struck%20Idiophones/Woodblock/wood_click_f_rr1.wav",
+  "sha256": "86b690a393ad62d65dc6832948adb0cc164fe22f544a8065809f000c65d615fc"
+ },
+ "cencerro": {
+  "nombre": "El cencerro",
+  "familia": "percusión",
+  "etiquetas": [
+   "Cowbell"
+  ],
+  "busca": [
+   "metal",
+   "vaca"
+  ],
+  "golpe": true,
+  "hasta": 0.8,
+  "archivo": "instrumentos/Cowbell1_Hit_v4_rr1_Mid.wav",
+  "url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Idiophones/Struck%20Idiophones/Cowbells/Cowbell1_Hit_v4_rr1_Mid.wav",
+  "sha256": "e32a7a646bddfbc63595de9f64e3e435999c932ebadf0fe98759e754096002a0"
+ },
+ "gong": {
+  "nombre": "El gong",
+  "familia": "percusión",
+  "etiquetas": [
+   "Gong"
+  ],
+  "busca": [
+   "metal",
+   "orquesta"
+  ],
+  "golpe": true,
+  "hasta": 7.0,
+  "archivo": "instrumentos/gong_mf.wav",
+  "url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Idiophones/Struck%20Idiophones/Gong%201/gong_mf.wav",
+  "sha256": "7e520ad14acda55db7906984f7efc2430961419435d951f55c8cdd9cd7a71108"
+ },
+ "darbuka": {
+  "nombre": "La darbuka",
+  "familia": "percusión",
+  "etiquetas": [
+   "Drum"
+  ],
+  "busca": [
+   "árabe",
+   "mano"
+  ],
+  "golpe": true,
+  "hasta": 0.9,
+  "archivo": "instrumentos/Darbuka_1_hit_vl2_rr1.wav",
+  "url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Membranophones/Struck%20Membranophones/Darbuka/Darbuka_1_hit_vl2_rr1.wav",
+  "sha256": "9775c01e17a2713c239c552b63c3b6e9068f782c70128737390f8508f14cffb0"
+ },
+ "palmada": {
+  "nombre": "Una palmada",
+  "familia": "cuerpo",
+  "etiquetas": [
+   "Clapping",
+   "Slap, smack",
+   "Applause"
+  ],
+  "busca": [
+   "mano"
+  ],
+  "golpe": true,
+  "hasta": 0.5,
+  "archivo": "instrumentos/SoloClap_vl3.wav",
+  "url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Idiophones/Struck%20Idiophones/Claps/SoloClap_vl3.wav",
+  "sha256": "03dc4fa78deabcbfa0972accf45e538b25b69526e69fad6a81b48ca508caeb63"
+ },
+ "silbato": {
+  "nombre": "El silbato",
+  "familia": "viento",
+  "etiquetas": [
+   "Whistle"
+  ],
+  "busca": [
+   "árbitro"
+  ],
+  "golpe": true,
+  "hasta": 1.2,
+  "archivo": "instrumentos/Main_BallWhistle_Short-001.wav",
+  "url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Aerophones/Edge-blown%20Aerophones/Ball%20Whistle/Main_BallWhistle_Short-001.wav",
+  "sha256": "d96cf1504f09d12443a3ab3d94c0e8485d22f2447438f8d2aaa6e887087af8bb"
+ }
+}

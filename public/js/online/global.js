@@ -15,13 +15,16 @@
 // 5. PANEL DEL PROFE (`control_changed`): lo que se apaga o se enciende llega aquí a core/control.js y cada pantalla se
 //    repinta sola (onControl). «Campaña» desaparece del menú mientras está apagada (ui/chrome.js). El mismo aviso sirve para
 //    los paquetes de la tienda: quien los enseña los vuelve a pedir (onPacksChanged).
-// 6. MONEDAS DE PREMIO (`gift_new` y notices.gifts): la celebración está en online/gifts.js.
+// 6. PREGUNTAS CON SONIDO: al encenderlas en Ajustes, el WebSocket se abre otra vez para decirlo (se dice al conectar).
+// 7. MONEDAS DE PREMIO (`gift_new` y notices.gifts): la celebración está en online/gifts.js.
 
 import { h, useCss, animate, wait } from '/js/core/dom.js';
 import { store } from '/js/core/store.js';
 import { router } from '/js/core/router.js';
 import { session } from '/js/core/session.js';
 import { control, packsChanged } from '/js/core/control.js';
+import { settings, soundsWanted } from '/js/core/settings.js';
+import { ws } from '/js/core/ws.js';
 import { sfx } from '/js/audio/sfx.js';
 import { toast } from '/js/ui/toast.js';
 import { Button } from '/js/ui/button.js';
@@ -170,6 +173,11 @@ function onControlChanged(m) {
   refreshTimer = setTimeout(() => session.refresh(), 400 + Math.random() * 1600);
 }
 
+/** En mitad de una partida se espera a que acabe. */
+function tellSounds() {
+  if (rc.connected && soundsWanted() && ws.saidSounds === 0 && !busyPlaying()) rc.reconnect().catch(() => {});
+}
+
 export function initOnlineGlobal() {
   if (started) return;
   started = true;
@@ -191,5 +199,6 @@ export function initOnlineGlobal() {
   rc.on('room_left', (m) => { if (m.reason === 'not_allowed') onNotAllowed(); });
   rc.on('queue', (m) => { if (m.status === 'left' && m.reason === 'not_allowed') onNotAllowed(); });
   rc.on('room', (snap) => { if (card && snap?.room && PLAYING.includes(snap.room.phase) && busyPlaying()) { const c = card; waiting.set(c.id, rc.invites.find((i) => i.id === c.id) ?? { id: c.id, expiresAt: 0 }); closeCard('busy'); } });
-  router.onChange(() => { if (router.current?.path === '/mis-clases' || busyPlaying()) closeHomework?.(); wait(600).then(() => { pump(); tellHomework(); }); });
+  router.onChange(() => { if (router.current?.path === '/mis-clases' || busyPlaying()) closeHomework?.(); wait(600).then(() => { pump(); tellHomework(); tellSounds(); }); });
+  settings.subscribe((all, changed) => { if ('questionSounds' in changed) tellSounds(); });
 }

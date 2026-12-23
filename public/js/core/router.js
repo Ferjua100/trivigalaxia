@@ -40,6 +40,7 @@ import { api } from './api.js';
 import { ws } from './ws.js';
 import { keys } from './keys.js';
 import { tts } from './tts.js';
+import { listen } from './listen.js';
 import { animate, flushEntrances, reducedMotion } from './dom.js';
 
 const APP_NAME = 'TriviGalaxia';
@@ -327,6 +328,7 @@ export function createRouter() {
     // salida de la vista anterior + entrada de la nueva
     const prev = current;
     tts.cancel();
+    listen.stop();
     const name = reducedMotion() ? (transitionName === 'none' ? 'none' : 'fade')
       : (transitionName ?? opts.transition ?? cfg.defaultTransition);
     const run = transitions.get(prev ? name : (name === 'none' ? 'none' : 'pop')) ?? transitions.get('pop');

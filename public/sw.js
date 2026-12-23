@@ -5,8 +5,8 @@
 //   · al publicar un SW nuevo (cambia VERSION o cualquier byte de este archivo) se activa al momento
 //     (skipWaiting + clients.claim) y se borran las cachés de versiones anteriores;
 //   · /api, /ws y /healthz jamás pasan por la caché;
-//   · las imágenes de las preguntas (/img/q, /img/foto) no cambian nunca: las lleva la caché normal del navegador. Pasarlas
-//     por aquí las volvería a pedir (adiós precarga) y dejaría copia de las fotos de los profes.
+//   · las imágenes y los sonidos de las preguntas (/img/q, /img/foto, /snd/q, /snd/audio) no cambian nunca: los lleva la
+//     caché normal del navegador. Pasarlos por aquí los volvería a pedir (adiós precarga) y dejaría copia de lo de los profes.
 // Si algo fuera mal, visitar /?sw=off desregistra el SW y vacía las cachés (lo hace app.js).
 
 const VERSION = 'v2';
@@ -74,7 +74,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   // /healthz es la sonda de «¿ha vuelto la conexión?»: una copia guardada mentiría
   if (url.pathname.startsWith('/api/') || url.pathname === '/api' || url.pathname.startsWith('/ws') || url.pathname === '/sw.js' || url.pathname === '/healthz') return;
-  if (/^\/img\/(q|foto)\//.test(url.pathname)) return;
+  if (/^\/(img\/(q|foto)|snd\/(q|audio))\//.test(url.pathname)) return;
   if (req.headers.has('range')) return;
   if (req.mode === 'navigate') { event.respondWith(networkFirst(req, { navigation: true })); return; }
   event.respondWith(networkFirst(req));

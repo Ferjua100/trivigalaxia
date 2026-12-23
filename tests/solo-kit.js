@@ -19,14 +19,14 @@ export function installFakeClock(ctx, start = Date.now()) {
 
 /** Lo ÚNICO que puede llevar una pregunta que aún no se ha contestado. */
 export const PUBLIC_QUESTION_KEYS = Object.freeze([
-  'seq', 'number', 'id', 'packId', 'd', 't', 'q', 'options', 'image', 'optionImages', 'timeLimitMs', 'remainingMs', 'eliminated', 'powerup', 'double', 'shield', 'secondChance',
+  'seq', 'number', 'id', 'packId', 'd', 't', 'q', 'options', 'image', 'optionImages', 'sound', 'canSkipSound', 'timeLimitMs', 'leadMs', 'remainingMs', 'eliminated', 'powerup', 'double', 'shield', 'secondChance',
 ].sort());
 
 /** Lo que llevan además las de formato nuevo (docs/FORMATOS.md §3). */
 export const FORMAT_QUESTION_KEYS = Object.freeze({ match: ['left', 'right'], order: ['items', 'ends'], write: ['kind', 'unit', 'maxLength'] });
 
 // Nombres de campos internos que jamás deben aparecer en una respuesta (claves de corrección y estado del motor).
-const INTERNAL_KEYS = new Set(['key', 'order', 'a', 'x', 'o', 'l', 'r', 'ok', 'img', 'alt', 'oi', 'li', 'ri', 'plan', 'usedIds', 'current', 'difficultyPlan', 'servedAt', 'deadlineAt']);
+const INTERNAL_KEYS = new Set(['key', 'order', 'a', 'x', 'o', 'l', 'r', 'ok', 'img', 'alt', 'oi', 'li', 'ri', 'snd', 'plan', 'usedIds', 'current', 'difficultyPlan', 'servedAt', 'deadlineAt']);
 
 function findInternalKeys(value, path = '$') {
   if (!value || typeof value !== 'object') return [];

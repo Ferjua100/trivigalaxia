@@ -16,6 +16,8 @@ export * from './resting.js';
 export * from './currency.js';
 export * from './timers.js';
 export * from './picture.js';
+export * from './listen.js';
+export * from './soundbox.js';
 export * from './trivia.js';
 export * from './formats.js';
 export * from './update.js';

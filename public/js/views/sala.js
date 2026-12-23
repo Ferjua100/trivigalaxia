@@ -322,7 +322,7 @@ export default async function sala(ctx) {
     rc.on('answered', (m) => screen?.onAnswered?.(m)),
     rc.on('error', (m) => {
       if (m.code === 'rate_limited' && m.re === 'emote') toast.info('¡Cuántos emoticonos! Espera un poquito.', { id: 'sala-emotes' });
-      else if (m.code === 'players_outdated' && m.re === null) toast.info(m.message, { id: 'sala-corta', duration: 9000 }); // la partida sale más corta
+      else if (['players_outdated', 'sounds_left_out'].includes(m.code) && m.re === null) toast.info(m.message, { id: 'sala-corta', duration: 9000 }); // la partida sale más corta
       else if (m.code === 'emotes_off') toast.info('En esta sala no hay emoticonos.', { id: 'sala-emotes' });
     }),
   ];

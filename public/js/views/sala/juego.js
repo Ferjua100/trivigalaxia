@@ -6,13 +6,14 @@
 // El servidor manda: cada instantánea se pinta entera (se puede recargar la página en cualquier fase). Lo único que
 // decide el cliente es la animación: «en vivo» (venimos de la fase anterior) o «restaurado» (recarga / reconexión).
 
-import { h, mount, animate, fx, reducedMotion, fmtNumber } from '/js/core/dom.js';
+import { h, mount, animate, fx, reducedMotion, fmtNumber, wait } from '/js/core/dom.js';
 import {
   GameLayout, GameHud, QuestionProgress, ScoreCounter, PowerupBar, PowerupButton, showVerdict, QuestionCard, AnswerGrid, TrueFalse, preloadPictures,
   TimerRing, ComboMeter, IconButton, toast, FormatBoard, NewVersion, isNewFormat, knowsQuestion, withTexts,
 } from '/js/ui/index.js';
 import { createMascot, planetEl, lumiEl, icon } from '/js/art/index.js';
 import { explainTitle, sharePart } from '/js/views/partida/textos.js';
+import { listen } from '/js/core/listen.js';
 import { RankList, PhaseBar, EmoteTray, floatEmote, seatAvatar } from './comun.js';
 
 const MANY = 8;          // con más jugadores (modo clase) la lista enseña los 5 primeros y a ti
@@ -37,9 +38,12 @@ export function GameScreen(env) {
   let pwBusy = false;
   let oldPlaces = new Map();
   const timers = new Set();
+  let shown;
+  const onScreen = new Promise((resolve) => { shown = resolve; });      // la llama onShow()
   const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); if (!destroyed) fn(); }, ms); timers.add(t); return t; };
 
   const room0 = rc.room;
+  const inClass = room0?.mode === 'class';      // en clase, los sonidos salen de la pizarra (docs/SONIDO.md §3)
   const total0 = room0?.round?.total ?? room0?.config.questionCount ?? 10;
   const memoResults = (total) => Array.from({ length: total }, (_, i) => memo.items[i]?.correct ?? undefined);
   const mePlayer = (room) => room.players.find((p) => p.id === meId);
@@ -57,8 +61,18 @@ export function GameScreen(env) {
 
   /* ---------- pregunta y respuestas ---------- */
   const packOf = (id) => (rc.room?.config.packs ?? []).find((p) => p.id === id);
-  const qData = (q) => { const p = packOf(q.packId); return { text: q.q, image: q.image, category: p?.name ?? null, categoryIcon: p ? planetEl(p, { size: 30, animated: false }) : null, difficulty: q.d }; };
-  const card = QuestionCard({ text: '', onSpeak: () => { const q = rc.room?.round?.question; if (q) speak(q, { force: true }); } });
+  const qData = (q) => { const p = packOf(q.packId); return { text: q.q, image: q.image, category: p?.name ?? null, categoryIcon: p ? planetEl(p, { size: 30, animated: false }) : null, difficulty: q.d, sound: q.sound, soundTimed: () => ring.waitMs, soundTyping: q.t === 'write', soundRemote: inClass, soundId: rc.room?.round?.index }; };
+  const card = QuestionCard({ text: '', onSpeak: () => { const q = rc.room?.round?.question; if (q) { listen.stop(); speak(q, { force: true }); } } });
+  /** Primero el sonido y luego, si está puesta, la voz que lee la pregunta: nunca a la vez. Ya en pantalla: al entrar, el router calla lo que suene. */
+  async function present(q, index) {
+    const here = () => !destroyed && shownIndex === index && revealedIndex !== index && chosenNow() == null;
+    await onScreen;
+    if (q.sound?.src && !inClass) { if (here() && await card.sound.auto() !== 'stopped' && here()) speak(q); return; }
+    // en clase suena en la pizarra: se lee cuando el sonido ha acabado allí (y aquí, si lo está oyendo)
+    while (here() && (rc.room?.paused || listen.playing || rc.remaining(rc.room?.round?.startedAt) > 0)) await wait(250);
+    if (here()) speak(q);
+  }
+  const hushAll = () => { listen.stop(); ctx.tts.cancel?.(); };
   const speak = (q, opts) => (isNewFormat(q.t) ? ctx.tts.speakFormat(q, opts) : ctx.tts.speakQuestion(q.q, q.options ?? ['Verdadero', 'Falso'], { ...opts, pictures: !!q.optionImages }));
   const grid = AnswerGrid({ options: [], onSelect: (i) => submit(i) });
   const tf = TrueFalse({ onSelect: (v) => { if (!restoring) submit(v); } });
@@ -169,6 +183,7 @@ export function GameScreen(env) {
         h('p.sala-pause__text', room.pausedReason === 'host_disconnected' ? 'Tu profe vuelve enseguida. ¡No te vayas!' : 'Tu profe ha parado un momento. Mira la pizarra.'));
       layout.append(pauseEl);
       fx.fadeIn(pauseEl);
+      hushAll();
       lockAnswers();
     } else if (!room.paused && pauseEl) {
       const p = pauseEl; pauseEl = null;
@@ -216,7 +231,7 @@ export function GameScreen(env) {
       const { draft } = memo;
       setAnswers(q, anim, draft?.index === r.index && draft.id === q.id && !you.answered ? draft.value : null);
       phaseBar.hidden = true; phaseBar.stop();
-      if (!silent) { lumi.setMood('idle'); speak(q); }
+      if (!silent) { lumi.setMood('idle'); present(q, r.index); }
       // entré con la pregunta ya empezada y sin hora límite propia: la veo, contesto desde la siguiente
       if (you.deadline == null && room.phase === 'question') lateIndex = r.index;
     }
@@ -247,6 +262,8 @@ export function GameScreen(env) {
     if (room.paused) { ring.set(Math.min(total, Math.max(0, (room.pauseRemainingMs ?? 0) - 500)), total); return; }
     if (you.answered) { if (ring.running) ring.stop(); else ring.set(Math.min(total, rc.remaining(you.deadline ?? r.endsAt)), total); return; }
     const deadline = you.deadline ?? r.endsAt;
+    // mientras suena, el anillo espera quieto (y «Congelar» no gasta nada)
+    if (r.leadMs > 0 && r.startedAt - rc.serverNow() > 80) { ring.start(total, { endsAt: rc.toLocal(deadline), hold: total }); return; }
     const frozenLeft = frozenUntil ? frozenUntil - rc.serverNow() : 0;
     if (frozenLeft > 80) { ring.start(total, { endsAt: rc.toLocal(deadline) - frozenLeft }); ring.freeze(frozenLeft); }
     else if (rc.remaining(deadline) <= 0) { ring.set(0, total); if (!timeUpLocal) onTimeEnd(true); }
@@ -293,6 +310,7 @@ export function GameScreen(env) {
     if (!r || s.room.phase !== 'question') return;
     const index = r.index;
     ring.stop();
+    hushAll();
     sending = true;
     if (kind === 'format') { sent = value; fmt.actions.classList.add('is-done'); }
     paintStatus(s); paintPowerups(s);
@@ -351,7 +369,8 @@ export function GameScreen(env) {
         if (id === 'freeze') {
           const s = rc.snapshot;
           clockKey = [r.index, s.you.deadline, s.room.paused, s.you.answered, s.you.powerups?.frozenUntil ?? 0].join('|');
-          ring.freeze(res.freezeMs ?? 10000);
+          const extra = res.freezeMs ?? 10000;
+          if (ring.waiting) ring.start(r.durationMs, { endsAt: rc.toLocal(r.endsAt) + extra, hold: r.durationMs }); else ring.freeze(extra);
           lumi.say('¡Reloj congelado!', 1800);
         }
         if (id === 'double') { ctx.fx.floatText('¡Vale el doble!', card, { size: 'lg' }); lumi.setMood('cheer', 1400); }
@@ -374,6 +393,7 @@ export function GameScreen(env) {
     if (shownIndex !== r.index) paintQuestion(s, { silent: true });
     revealedIndex = r.index;
     ring.stop();
+    hushAll();
     card.closeZoom();
     sending = false;
     const mine = rev.results.find((x) => x.playerId === you.id) ?? null;
@@ -389,7 +409,7 @@ export function GameScreen(env) {
     const written = r.question.t === 'write' && verdict === false && !you.near;                                  // al escribir, «¡Casi!» solo si ha faltado poco
     const detail = part || you.near || written ? explainTitle({ ...mine, near: you.near }, r.question) : null;            // «2 de 4 parejas: +50»
     // sin explicación (hay profes que no la escriben), al menos qué parte estaba bien
-    const explain = () => (rev.explanation || !detail ? card.showExplanation(rev.explanation, { correct: verdict, title: detail ?? undefined }) : card.showExplanation(part ? detail : you.near ? 'Fíjate en cómo se escribe.' : 'Mira cómo era.', { correct: verdict, title: written ? 'No pasa nada' : '¡Casi!' }));
+    const explain = () => (rev.explanation || !detail ? card.showExplanation(rev.explanation, { correct: verdict, title: detail ?? undefined, say: rev.say }) : card.showExplanation(part ? detail : you.near ? 'Fíjate en cómo se escribe.' : 'Mira cómo era.', { correct: verdict, title: written ? 'No pasa nada' : '¡Casi!', say: rev.say }));
     if (mine) {
       if (live) progress.mark(r.index, mine.correct); else { progress.reset({ total: r.total, index: r.index, results: Object.assign(memoResults(r.total), { [r.index]: mine.correct }) }); }
     }
@@ -399,6 +419,7 @@ export function GameScreen(env) {
       q: q.q, t: q.t, options: q.options, image: q.image, optionImages: q.optionImages, packId: q.packId, d: q.d,
       ...(kind === 'format' ? { left: q.left, right: q.right, items: q.items, kind: q.kind, unit: q.unit } : null),
       correctAnswer: rev.correctAnswer, explanation: rev.explanation, answer: chosen, correct: mine ? !!mine.correct : null, points: mine?.points ?? 0,
+      ...(q.sound ? { sound: q.sound, say: rev.say } : null),
     };
     env.saveMemo();
 
@@ -506,6 +527,7 @@ export function GameScreen(env) {
     const { room } = s;
     const phase = room.phase;
     preloadPictures(room.preload);
+    if (!inClass) listen.preload(room.preloadSounds);
     paintPause(room);
     if (phase === 'countdown') paintCountdown(room);
     else hideCountdown(lastPhase === 'countdown' && phase === 'question');
@@ -521,7 +543,7 @@ export function GameScreen(env) {
 
   return {
     el: layout, update,
-    onShow() { fitRank(); /* la cuenta atrás y la pregunta ya traen su propia entrada */ },
+    onShow() { shown(); fitRank(); /* la cuenta atrás y la pregunta ya traen su propia entrada */ },
     onEmote(msg) {
       const p = rc.room?.players.find((x) => x.id === msg.playerId);
       if (msg.playerId !== meId) sfx.play('emote');
@@ -542,7 +564,7 @@ export function GameScreen(env) {
       ring.stop(); ring.destroy?.();
       rankObserver?.disconnect();
       lumi.destroy(); tray?.close?.();
-      ctx.tts.cancel?.();
+      hushAll();
     },
   };
 }

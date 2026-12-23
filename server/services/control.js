@@ -1,9 +1,10 @@
-// Panel del profe (docs/CONTROL.md §1.1 y §1.2): qué planetas, modos y dificultades están encendidos en TODO el juego.
+// Panel del profe (docs/CONTROL.md §1.1 y §1.2): qué planetas, modos y dificultades están encendidos en TODO el juego, y si
+// salen las preguntas con sonido (docs/SONIDO.md §3).
 //
 // El estado vive en memoria (se consulta en cada partida, compra y listado) con copia en app_kv. Sin nada apagado
 // todas estas funciones responden lo mismo que si no existieran, y sin consultar la base de datos.
 // Los demás servicios preguntan aquí: isPackOn / assertPackOn, isModeOn / assertMode, assertDifficulty,
-// effectiveDifficulty y difficultyLimit. Quien tenga que reaccionar a un cambio se apunta con onChange().
+// effectiveDifficulty, difficultyLimit e isSoundsOn. Quien tenga que reaccionar a un cambio se apunta con onChange().
 import { CONTROL, DIFFICULTY_AUTO, DIFFICULTY_IDS } from '../../shared/constants.js';
 import { parseJson } from '../db/index.js';
 import { gameDay, toIso } from '../lib/dates.js';
@@ -12,13 +13,14 @@ import { v } from '../lib/validate.js';
 import { highestAllowed } from './adaptive.js';
 import { AUTO_UNLOCK_TYPES } from './packs.js';
 
-/** app_kv: { packsOff, modesOff, difficultiesOff, updatedAt, updatedBy, unlocksDay }. */
+/** app_kv: { packsOff, modesOff, difficultiesOff, soundsOff, updatedAt, updatedBy, unlocksDay }. */
 export const CONTROL_KEY = 'teacher:control';
 
 const OFF_MESSAGES = Object.freeze({
   pack_off: ['Tu profe ha apagado este planeta por ahora.', 'Ese planeta está apagado. Enciéndelo en el Panel del profe.'],
   mode_off: ['Tu profe ha apagado este modo por ahora.', 'Ese modo está apagado. Enciéndelo en el Panel del profe.'],
   difficulty_off: ['Tu profe ha apagado esta dificultad por ahora.', 'Esa dificultad está apagada. Enciéndela en el Panel del profe.'],
+  sounds_off: ['Aquí solo hay preguntas con sonido, y tu profe las ha apagado por ahora.', 'Ahí solo hay preguntas con sonido, y están apagadas. Enciéndelas en el Panel del profe.'],
 });
 /** 403 'locked' con su motivo. `teacher`: quien lo pide está haciendo algo de profe (preparar deberes, dirigir una clase). */
 const offError = (reason, details, teacher = false) => errors.locked(OFF_MESSAGES[reason][teacher ? 1 : 0], { reason, ...details });
@@ -51,6 +53,7 @@ export default function createControlService(ctx) {
       unknownPacks: savedPacks.filter((id) => !packIds.includes(id)),
       modesOff: new Set(CONTROL.switchableModes.filter((id) => listOf(saved.modesOff).includes(id))),
       difficultiesOff: new Set(CONTROL.switchableDifficulties.filter((d) => listOf(saved.difficultiesOff).includes(d))),
+      soundsOff: saved.soundsOff === true,
       updatedAt: Number.isInteger(saved.updatedAt) ? saved.updatedAt : null,
       updatedBy: Number.isInteger(saved.updatedBy) ? saved.updatedBy : null,
       unlocksDay: typeof saved.unlocksDay === 'string' ? saved.unlocksDay : null,
@@ -72,15 +75,20 @@ export default function createControlService(ctx) {
   // ───────────────────────── consultas ─────────────────────────
 
   /** Lo que ve todo el mundo (GET /api/me → control y el mensaje control_changed). */
-  const view = () => ({ packsOff: [...state.packsOff], modesOff: [...state.modesOff], difficultiesOff: [...state.difficultiesOff] });
+  const view = () => ({ packsOff: [...state.packsOff], modesOff: [...state.modesOff], difficultiesOff: [...state.difficultiesOff], soundsOff: state.soundsOff });
 
   /** ¿Hay algo apagado? Para ahorrarse comprobaciones caras cuando no. */
-  const anyOff = () => state.packsOff.size + state.modesOff.size + state.difficultiesOff.size > 0;
+  const anyOff = () => state.packsOff.size + state.modesOff.size + state.difficultiesOff.size > 0 || state.soundsOff;
 
   /** ¿Se puede usar ese planeta? (los paquetes que no son planetas no se apagan aquí) */
   const isPackOn = (packId) => !state.packsOff.has(packId);
   const isModeOn = (mode) => !state.modesOff.has(mode);
   const isDifficultyOn = (d) => !state.difficultiesOff.has(d);
+  /** ¿Pueden salir preguntas con sonido? Vale para todo: planetas, paquetes de profe, salas, clases, repaso y deberes nuevos. */
+  const isSoundsOn = () => !state.soundsOff;
+
+  /** Error para cuando, sin las de sonido, no queda nada que jugar. */
+  const soundsOffError = ({ teacher = false } = {}) => offError('sounds_off', {}, teacher);
 
   function assertPackOn(packId, { teacher = false } = {}) {
     if (!isPackOn(packId)) throw offError('pack_off', { packId }, teacher);
@@ -129,6 +137,7 @@ export default function createControlService(ctx) {
       }),
       modes: CONTROL.switchableModes.map((id) => ({ id, on: isModeOn(id) })),
       difficulties: DIFFICULTY_IDS.map((d) => ({ d, on: isDifficultyOn(d), locked: !CONTROL.switchableDifficulties.includes(d) })),
+      sounds: isSoundsOn(),
       storePacks: ctx.services.customPacks?.storePacks(viewerId) ?? [],
       updatedAt: toIso(state.updatedAt),
       updatedBy: state.updatedBy === null ? null : users.getById(state.updatedBy)?.username ?? null,
@@ -156,6 +165,7 @@ export default function createControlService(ctx) {
         if (!CONTROL.switchableDifficulties.includes(d)) throw errors.validation('Esa dificultad no se puede apagar: Fácil siempre está encendida.', { field: 'difficulties' });
         return d;
       }),
+      sounds: v.boolean(body.sounds, 'Preguntas con sonido', { field: 'sounds', default: isSoundsOn() }),
     };
   }
 
@@ -169,7 +179,7 @@ export default function createControlService(ctx) {
   /**
    * Cambia los interruptores que vengan en `input` (los demás se quedan como estén: dos profes a la vez no se pisan).
    * Todo o nada. Avisa a todos solo si algo ha cambiado de verdad.
-   * @param {number} teacherId  @param {{ packs?: object, modes?: object, difficulties?: object }} input
+   * @param {number} teacherId  @param {{ packs?: object, modes?: object, difficulties?: object, sounds?: boolean }} input
    * @returns {boolean} si ha cambiado algo
    */
   function update(teacherId, input) {
@@ -177,7 +187,8 @@ export default function createControlService(ctx) {
     const packsOff = applySwitches(state.packsOff, patch.packs);
     const modesOff = applySwitches(state.modesOff, patch.modes);
     const difficultiesOff = applySwitches(state.difficultiesOff, patch.difficulties);
-    if (packsOff === state.packsOff && modesOff === state.modesOff && difficultiesOff === state.difficultiesOff) return false;
+    const soundsOff = !patch.sounds;
+    if (packsOff === state.packsOff && modesOff === state.modesOff && difficultiesOff === state.difficultiesOff && soundsOff === state.soundsOff) return false;
     if (packsOff !== state.packsOff && freeIds.length && freeIds.every((id) => packsOff.has(id))) {
       throw errors.conflict('Tiene que quedar encendido al menos un planeta gratis.', { reason: 'last_free_pack' });
     }
@@ -191,6 +202,7 @@ export default function createControlService(ctx) {
       packsOff: sorted(packIds, packsOff),
       modesOff: sorted(CONTROL.switchableModes, modesOff),
       difficultiesOff: sorted(CONTROL.switchableDifficulties, difficultiesOff),
+      soundsOff,
       updatedAt: now,
       updatedBy: teacherId,
       unlocksDay: backOn ? gameDay(now) : state.unlocksDay,
@@ -229,7 +241,7 @@ export default function createControlService(ctx) {
   }
 
   return {
-    view, anyOff, isPackOn, isModeOn, isDifficultyOn, assertPackOn, assertMode, assertDifficulty,
+    view, anyOff, isPackOn, isModeOn, isDifficultyOn, isSoundsOn, soundsOffError, assertPackOn, assertMode, assertDifficulty,
     difficultyLimit, effectiveDifficulty, activePacks, activeFreeIds, isPackVisible, unlocksPending,
     panel, update, onChange, applyChange, announce,
     /** Cambia con cada modificación del panel (para no repetir comprobaciones ya hechas). */

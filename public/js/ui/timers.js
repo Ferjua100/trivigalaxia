@@ -6,6 +6,7 @@
 //   ring.start(20000, { endsAt: ws.toLocal(deadlineDelServidor) });   // sincronizado con el servidor
 //   ring.pause(); ring.resume(); ring.stop();    // stop() lo deja quieto donde esté
 //   ring.freeze(10000);                          // comodín «congelar»: se para 10 s (visual azul) y sigue
+//   ring.start(20000, { endsAt, hold: 20000 });  // espera marcando 20 s y arranca cuando falten 20 s para `endsAt` (mientras se oye el sonido)
 //   ring.addTime(+2000);                         // contrarreloj: +2 s / -3 s
 //   ring.remaining                               // ms que quedan
 //   TimeBar({...}) tiene exactamente la misma API (barra horizontal que se vacía).
@@ -17,15 +18,18 @@ import { iconNode } from './glyphs.js';
 
 /** Lógica común de cuenta atrás (rAF). paint(ratio, msLeft) se llama cada fotograma. */
 function createCountdown({ paint, onEnd, onSecond, warnAt = 5, sound = true, el }) {
-  let total = 0, endsAt = 0, pausedLeft = null, raf = 0, lastSec = null, running = false, frozenUntil = 0, freezeTimer = 0;
+  let total = 0, endsAt = 0, hold = Infinity, pausedLeft = null, raf = 0, lastSec = null, running = false, frozenUntil = 0, freezeTimer = 0;
   const now = () => Date.now();
-  const left = () => (pausedLeft !== null ? pausedLeft : Math.max(0, endsAt - now()));
+  const left = () => (pausedLeft !== null ? pausedLeft : Math.max(0, Math.min(hold, endsAt - now())));
+  const waitMs = () => (pausedLeft === null && running ? Math.max(0, endsAt - now() - hold) : 0);
+  const waiting = () => waitMs() > 0;
   function setState(msLeft) {
     const sec = Math.ceil(msLeft / 1000);
     const ratio = total > 0 ? Math.max(0, Math.min(1, msLeft / total)) : 0;
     el.classList.toggle('is-warn', msLeft > 0 && ratio <= 0.5 && sec > warnAt);
     el.classList.toggle('is-danger', msLeft > 0 && sec <= warnAt);
     el.classList.toggle('is-done', msLeft <= 0);
+    el.classList.toggle('is-waiting', waiting());
     paint(ratio, msLeft, sec);
     if (sec !== lastSec) {
       const first = lastSec === null; lastSec = sec;
@@ -47,17 +51,17 @@ function createCountdown({ paint, onEnd, onSecond, warnAt = 5, sound = true, el 
     raf = requestAnimationFrame(frame);
   }
   const api = {
-    /** Empieza a contar `ms`. Con { endsAt } (ms epoch local) se ajusta a una hora límite absoluta. */
-    start(ms, { endsAt: abs } = {}) {
+    /** Empieza a contar `ms`. Con { endsAt } (ms epoch local) se ajusta a una hora límite absoluta; con { hold }, espera quieto hasta que falte eso. */
+    start(ms, { endsAt: abs, hold: max = Infinity } = {}) {
       cancelAnimationFrame(raf); clearTimeout(freezeTimer);
-      total = ms; endsAt = abs ?? now() + ms; pausedLeft = null; lastSec = null; running = true;
+      total = ms; endsAt = abs ?? now() + ms; hold = max; pausedLeft = null; lastSec = null; running = true;
       el.classList.remove('is-frozen', 'is-done');
       frame();
       return el;
     },
     pause() { if (running && pausedLeft === null) { pausedLeft = left(); running = false; cancelAnimationFrame(raf); } return el; },
     resume() { if (pausedLeft !== null) { endsAt = now() + pausedLeft; pausedLeft = null; running = true; el.classList.remove('is-frozen'); frame(); } return el; },
-    stop() { running = false; cancelAnimationFrame(raf); clearTimeout(freezeTimer); if (pausedLeft === null) pausedLeft = left(); return el; },
+    stop() { running = false; el.classList.remove('is-waiting'); cancelAnimationFrame(raf); clearTimeout(freezeTimer); if (pausedLeft === null) pausedLeft = left(); return el; },
     /** Para el reloj `ms` y continúa solo (comodín congelar). */
     freeze(ms) {
       if (!running && pausedLeft === null) return el;
@@ -77,6 +81,10 @@ function createCountdown({ paint, onEnd, onSecond, warnAt = 5, sound = true, el 
     set(msLeft, totalMs = total) { total = totalMs; pausedLeft = msLeft; running = false; cancelAnimationFrame(raf); lastSec = null; setState(msLeft); return el; },
     get remaining() { return left(); },
     get running() { return running; },
+    /** ¿Todavía no ha empezado a contar? */
+    get waiting() { return waiting(); },
+    /** Lo que falta para que empiece a contar (0 si ya cuenta). */
+    get waitMs() { return waitMs(); },
     get frozen() { return frozenUntil > now() && el.classList.contains('is-frozen'); },
     destroy() { running = false; cancelAnimationFrame(raf); clearTimeout(freezeTimer); },
   };
@@ -87,6 +95,8 @@ function attach(el, cd) {
   for (const k of ['start', 'pause', 'resume', 'stop', 'freeze', 'addTime', 'set', 'destroy']) el[k] = cd[k];
   Object.defineProperty(el, 'remaining', { get: () => cd.remaining });
   Object.defineProperty(el, 'running', { get: () => cd.running });
+  Object.defineProperty(el, 'waiting', { get: () => cd.waiting });
+  Object.defineProperty(el, 'waitMs', { get: () => cd.waitMs });
   // al sacarlo del DOM deja de pedir fotogramas
   const mo = new MutationObserver(() => { if (!el.isConnected && cd.running) { /* se limpia solo en el siguiente frame */ } });
   void mo;

@@ -1,6 +1,6 @@
 // TriviGalaxia — PANEL DEL PROFE · #/panel (docs/CONTROL.md §5)
 //
-// Qué se puede usar en TODO el juego: planetas, modos, dificultades y paquetes en la tienda. Cada interruptor se guarda al
+// Qué se puede usar en TODO el juego: planetas, modos, dificultades, preguntas con sonido y paquetes en la tienda. Cada interruptor se guarda al
 // pulsarlo; si no se puede, vuelve a su sitio y se dice por qué. Todos los profes comparten los mismos interruptores: si
 // otro cambia algo con esta pantalla abierta, se ve al momento.
 //
@@ -9,7 +9,7 @@
 //     .pnl-bar                 resumen («Apagado: 2 planetas»), último cambio y estado del guardado (se queda arriba al bajar)
 //     .pnl__grid
 //       Planetas               buscador, «Encender todos» y un interruptor por planeta
-//       Modos de juego · Dificultades
+//       Preguntas con sonido · Modos de juego · Dificultades
 //     Paquetes en la tienda    los de todos los profes
 //
 // Datos: GET y PATCH /api/teacher/control · PATCH /api/teacher/store-packs/:id
@@ -77,14 +77,15 @@ export default async function panelProfe(ctx) {
     const off = [
       [data.packs, 'planeta', 'planetas'], [data.modes, 'modo', 'modos'], [data.difficulties, 'dificultad', 'dificultades'],
     ].map(([list, one, many]) => [list.filter((x) => !x.on).length, one, many]).filter(([n]) => n);
-    summary.textContent = off.length ? `Apagado: ${new Intl.ListFormat('es').format(off.map(([n, one, many]) => plural(n, one, many)))}` : 'Todo está encendido';
+    const names = off.map(([n, one, many]) => plural(n, one, many)).concat(data.sounds ? [] : 'preguntas con sonido');
+    summary.textContent = names.length ? `Apagado: ${new Intl.ListFormat('es').format(names)}` : 'Todo está encendido';
     last.textContent = data.updatedAt ? `Cambiado ${data.updatedBy ? `por ${data.updatedBy} ` : ''}${whenText(data.updatedAt)}` : 'Nadie ha cambiado nada todavía';
   }
 
   /* ================================================================ */
   /* Guardar: de una en una y en orden; lo que falla vuelve a su sitio  */
   /* ================================================================ */
-  let queued = {};                    // { packs: { id: on }, modes, difficulties } aún sin mandar
+  let queued = {};                    // { packs: { id: on }, modes, difficulties, sounds: { on } } aún sin mandar
   let sending = null;
   let sentAt = 0;
   const waiting = (kind, key) => queued[kind]?.[key] ?? sending?.[kind]?.[key];
@@ -96,7 +97,8 @@ export default async function panelProfe(ctx) {
     sending = queued; queued = {};
     setStatus('saving');
     let failed = null;
-    try { data = await ctx.api.patch('/teacher/control', sending); } catch (e) { failed = e; }
+    const { sounds, ...changes } = sending;
+    try { data = await ctx.api.patch('/teacher/control', sounds ? { ...changes, sounds: sounds.on } : changes); } catch (e) { failed = e; }
     sentAt = Date.now();
     sending = null;
     if (failed) {
@@ -173,11 +175,27 @@ export default async function panelProfe(ctx) {
     return h('li', r.el);
   }
 
+  let soundRow = null;
+  function soundsPanel() {
+    soundRow = row({
+      key: 'sonidos', art: icon('sonido-on', { size: null }), name: 'Preguntas con sonido', on: data.sounds,
+      text: (on) => (on ? 'Algunas preguntas llevan una voz, un animal o un instrumento.' : 'No sale ninguna: ni en las partidas, ni en clase, ni en tus paquetes.'),
+      onChange: (on) => { save('sounds', { on }); soundNote(on); },
+    });
+    return h('div.pnl-rows', soundRow.el);
+  }
+  const soundHint = h('span');
+  const soundNote = (on) => soundHint.replaceChildren(on
+    ? 'Como mucho, 2 de cada 10. Hacen falta altavoces o auriculares; quien no los tenga puede quitarlas en Ajustes.'
+    : 'Las partidas empezadas y los deberes ya mandados se terminan tal como están.');
+
   /** Lo que diga el servidor, salvo lo que se acaba de pulsar y aún va de camino. */
   function paintSwitches() {
     for (const p of data.packs) packs.get(p.id)?.set(isOn('packs', p.id, p.on));
     for (const m of data.modes) modes.get(m.id)?.set(isOn('modes', m.id, m.on));
     for (const { d, on } of data.difficulties) difficulties.get(d)?.set(isOn('difficulties', d, on));
+    const sounds = isOn('sounds', 'on', data.sounds);
+    soundRow?.set(sounds); soundNote(sounds);
     paintAll(); paintBar();
   }
 
@@ -266,10 +284,12 @@ export default async function panelProfe(ctx) {
       h('ul.pnl-rows', data.modes.map(modeRow)), note('La Partida rápida, los deberes y el Modo clase están siempre encendidos.'));
     const levels = Panel({ pad: 'sm', title: 'Dificultades', icon: 'cerebro', class: 'pnl-levels' },
       h('ul.pnl-rows', data.difficulties.map(difficultyRow)), note('Donde la elige el juego (la Automática, los jefes…) se usa la más alta que esté encendida.'));
+    const sounds = Panel({ pad: 'sm', title: 'Sonido', icon: 'sonido-on', class: 'pnl-sounds' }, soundsPanel(), note(soundHint));
+    soundNote(data.sounds);
     const store = Panel({ pad: 'sm', title: 'Paquetes en la tienda', icon: 'tienda', class: 'pnl-store' }, shopHost);
-    mount(body, h('div.pnl__grid', planets, h('div.pnl__side', play, levels), store));
+    mount(body, h('div.pnl__grid', planets, h('div.pnl__side', sounds, play, levels), store));
     paintShop(); paintAll(); paintBar();
-    fx.stagger([planets, play, levels, store], { step: 60 });
+    fx.stagger([planets, sounds, play, levels, store], { step: 60 });
   }
   async function load() {
     try {
@@ -294,7 +314,7 @@ export default async function panelProfe(ctx) {
   let timer = 0;
   ctx.onCleanup(rc.on('control_changed', (m) => {
     if (!data || sending) return;
-    const mine = JSON.stringify([data.packs, data.modes].map((l) => l.filter((x) => !x.on).map((x) => x.id)).concat([data.difficulties.filter((x) => !x.on).map((x) => x.d)]));
+    const mine = JSON.stringify([data.packs, data.modes].map((l) => l.filter((x) => !x.on).map((x) => x.id)).concat([data.difficulties.filter((x) => !x.on).map((x) => x.d)], !data.sounds));
     if (Date.now() - sentAt < 1500 && mine === control.signature(m.control)) return;     // el eco de lo mío
     clearTimeout(timer); timer = setTimeout(reload, 300);
   }));

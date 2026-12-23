@@ -73,6 +73,7 @@ function roundView(room) {
     startedAt: round.startedAt,
     endsAt: round.endsAt,
     durationMs: round.durationMs,
+    leadMs: round.leadMs ?? 0, // antes de startedAt: lo que se deja para oír el sonido (0 si no lleva)
     answeredCount: activePlayers(room).filter((player) => hasAnswered(room, player)).length,
     playerCount: activePlayers(room).length,
     isLast: round.index === room.match.total - 1,
@@ -108,6 +109,7 @@ export function roomView(room) {
     phaseDurationMs: room.phaseDurationMs,
     round: roundView(room),
     preload: room.preload, // imágenes de la pregunta que viene, sin decir cuál es cada una
+    preloadSounds: room.preloadSounds ?? [], // y su sonido
     results: room.phase === 'finished' ? room.results : null,
   };
 }
@@ -116,6 +118,7 @@ function powerupsView(ctx, room, player) {
   if (!room.config.powerups || player.userId === null) return null;
   const stock = ctx.services.inventory.getPowerups(player.userId);
   const mine = room.phase === 'question' ? player.round : null;
+  const { round } = room.match ?? {};
   return {
     allowed: ONLINE_RULES.powerups,
     inventory: Object.fromEntries(ONLINE_RULES.powerups.map((id) => [id, stock[id] ?? 0])),
@@ -124,7 +127,7 @@ function powerupsView(ctx, room, player) {
     usedThisQuestion: mine?.powerup ?? null,
     removed: mine?.removed ?? null,
     double: Boolean(mine?.double),
-    frozenUntil: mine?.frozenAt !== undefined ? mine.deadline : null,
+    frozenUntil: mine?.frozenAt !== undefined ? Math.max(mine.frozenAt, round.startedAt) + mine.deadline - round.endsAt : null, // cuándo vuelve a correr su reloj
   };
 }
 

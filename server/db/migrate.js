@@ -7,13 +7,15 @@ import { dirname, join } from 'node:path';
 
 export const MIGRATIONS_DIR = join(dirname(fileURLToPath(import.meta.url)), 'migrations');
 
+/** Nombres de las migraciones que trae el programa, en orden. */
+export const migrationNames = (dir = MIGRATIONS_DIR) => readdirSync(dir).filter((f) => /^\d+.*\.js$/.test(f)).sort().map((f) => f.replace(/\.js$/, ''));
+
 /** Carga los módulos de migración de un directorio, ordenados por nombre. */
 export async function loadMigrations(dir = MIGRATIONS_DIR) {
-  const files = readdirSync(dir).filter((f) => /^\d+.*\.js$/.test(f)).sort();
   const migrations = [];
-  for (const file of files) {
-    const mod = await import(pathToFileURL(join(dir, file)).href);
-    migrations.push({ name: file.replace(/\.js$/, ''), up: mod.up, sql: mod.sql });
+  for (const name of migrationNames(dir)) {
+    const mod = await import(pathToFileURL(join(dir, `${name}.js`)).href);
+    migrations.push({ name, up: mod.up, sql: mod.sql });
   }
   return migrations;
 }

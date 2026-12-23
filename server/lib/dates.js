@@ -12,6 +12,9 @@ export function gameDay(at = Date.now()) {
   return madridFormat.format(new Date(at));
 }
 
+/** 'YYYY-MM-DD-HHMM' en hora de Madrid, para nombres de archivo. */
+export const fileStamp = (at = Date.now()) => `${gameDay(at)}-${madridHourFormat.format(new Date(at)).slice(0, 5).replace(':', '')}`;
+
 /** Día UTC ('YYYY-MM-DD') del instante dado (semilla del reto diario). */
 export function utcDay(at = Date.now()) {
   return new Date(at).toISOString().slice(0, 10);

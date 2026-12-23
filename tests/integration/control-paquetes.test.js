@@ -201,6 +201,7 @@ test('se juega en Partida rápida, Contrarreloj y Supervivencia sin repetir preg
   for (const mode of ['timeattack', 'survival']) {
     const game = await finishGame(pupil, await startWith(pupil, { mode, packIds: [pack.packId] }));
     assert.deepEqual([game.ids.length, new Set(game.ids).size, game.end.summary.correct], [12, 12, 12], `${mode} termina al acabarse el paquete`);
+    assert.deepEqual([game.end.summary.outOfQuestions, game.end.summary.maxTime], [true, false]);
   }
   // Su autor puede probar uno a medias: con 6 preguntas, la partida es de 6. Y si salta una y no hay otra, de 5.
   const small = await newPack(teacher, { name: 'A medias', questions: customQuestions(6) });

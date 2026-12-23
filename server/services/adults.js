@@ -159,7 +159,7 @@ export default function createAdultsService(ctx) {
 
   /**
    * Entra con la contraseña de adultos de la instalación (vale desde cualquier cuenta). El intento se cuenta antes
-   * de comprobarlo en la cuenta, en la IP y en el total (auth/adultPassword.js).
+   * de comprobarlo en la cuenta, en la IP y en el total; el de un profe, solo en su cuenta (auth/adultPassword.js).
    * @returns {Promise<{ adultToken: string, expiresAt: string, expiresInSeconds: number }>}
    */
   async function unlock(user, sessionHash, input, { ip = '' } = {}) {
@@ -187,7 +187,7 @@ export default function createAdultsService(ctx) {
 
   /**
    * Estado para pintar la entrada: ¿hay contraseña de adultos en el servidor?, ¿hay bloqueo por fallos (de esta
-   * cuenta, de esta conexión o de todos)?, ¿sigue abierta la sesión de adulto?
+   * cuenta, de esta conexión o del total; a un profe solo le afecta el suyo)?, ¿sigue abierta la sesión de adulto?
    */
   function status(user, sessionHash, token, { ip = '' } = {}) {
     const lock = password().lockState({ userId: user.id, ip: String(ip) });

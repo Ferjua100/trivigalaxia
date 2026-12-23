@@ -7,7 +7,7 @@
 //                               la tiene (status.configured === false), «Falta configurar la contraseña de adultos»
 //     DENTRO  (.adultos-in)     navegación de secciones (vertical en escritorio, tira en móvil) | sección:
 //                               Resumen · Juego online · Tiempo de juego · Monedas y contenido · Cuenta · Cuentas (todas las de
-//                               alumno de la instalación) · Privacidad · Servidor (admin)
+//                               alumno de la instalación) · Copia de seguridad (profes) · Privacidad · Servidor (admin)
 //
 // El token de adulto vive solo en memoria (adultos/sesion.js) y se cierra al salir de la pantalla. Caduca a los 10 min:
 // entonces se vuelve a pedir la contraseña en un diálogo, sin perder lo que se estaba viendo, y se repite la petición pendiente.
@@ -27,6 +27,7 @@ import { JuegoOnline, TiempoJuego } from './adultos/control.js';
 import { Economia, Privacidad } from './adultos/info.js';
 import { Cuenta } from './adultos/cuenta.js';
 import { Cuentas } from './adultos/cuentas.js';
+import { CopiaSeguridad } from './adultos/copia.js';
 import { Servidor } from './adultos/admin.js';
 
 let lastSection = 'actividad';          // solo en memoria: al volver a entrar en esta visita se abre la última sección
@@ -38,6 +39,7 @@ const SECTIONS = [
   { id: 'economia', label: 'Monedas y contenido', sub: 'Sin dinero real', icon: 'moneda', make: (ctx, z) => Economia(ctx, z) },
   { id: 'cuenta', label: 'Cuenta', sub: 'Contraseñas y datos', icon: 'perfil', make: (ctx, z) => Cuenta(ctx, z, { onDeleted: z.onDeleted }) },
   { id: 'cuentas', label: 'Cuentas', sub: 'Alumnos de este juego', icon: 'clase', make: (ctx, z) => Cuentas(ctx, z) },
+  { id: 'copia', label: 'Copia de seguridad', sub: 'Guárdala en tu ordenador', icon: 'descargar', teacher: true, make: (ctx, z) => CopiaSeguridad(ctx, z) },
   { id: 'privacidad', label: 'Privacidad', sub: 'Qué se guarda', icon: 'escudo', make: (ctx) => Privacidad(ctx) },
   { id: 'servidor', label: 'Servidor', sub: 'Administración', icon: 'ranking', admin: true, make: (ctx) => Servidor(ctx) },
 ];
@@ -124,7 +126,7 @@ export default async function view(ctx) {
     main.replaceChildren(zone.el);
     clock.hidden = false;
     fx.popIn(clock, { duration: 360 });
-    const open = [ctx.query.seccion, lastSection].find((id) => SECTIONS.some((s) => s.id === id && (!s.admin || me.isAdmin)));
+    const open = [ctx.query.seccion, lastSection].find((id) => zone.has(id));
     zone.select(open ?? 'actividad', { focus: false });
     fx.stagger([zone.nav, zone.content], { step: 80 });
     zone.nav.querySelector('[aria-selected="true"]')?.focus({ preventScroll: true });
@@ -142,7 +144,7 @@ export default async function view(ctx) {
         if (overviewCache?.account) header.setSubtitle(`Cuenta de ${overviewCache.account.username} · ${gradeName(overviewCache.account.grade)}`);
         return overviewCache;
       },
-      patchOverview(p) { if (overviewCache) overviewCache = { ...overviewCache, ...p, settings: { ...overviewCache.settings, ...(p.settings ?? {}) } }; },
+      patchOverview(p) { if (p.teacher) { isTeacher = p.teacher.enabled === true; syncTabs(); } if (overviewCache) overviewCache = { ...overviewCache, ...p, settings: { ...overviewCache.settings, ...(p.settings ?? {}) } }; },
       async learning({ fresh = false } = {}) {
         if (!learningCache || fresh || Date.now() - learningCache.at > 60_000) learningCache = { at: Date.now(), data: await adult.get('/adults/learning') };
         return learningCache.data;
@@ -155,23 +157,27 @@ export default async function view(ctx) {
     };
     z.overview().catch(() => {});
 
-    const visible = SECTIONS.filter((s) => !s.admin || me.isAdmin);
+    let isTeacher = me.isTeacher === true;      // se activa y se quita desde «Juego online», sin salir de la zona
+    const can = (s) => (!s.admin || me.isAdmin) && (!s.teacher || isTeacher);
+    const visible = () => SECTIONS.filter(can);
     const panes = new Map();
-    const tabs = visible.map((s) => h('button.adultos-nav__item', {
+    const tabs = SECTIONS.map((s) => h('button.adultos-nav__item', {
       type: 'button', role: 'tab', id: `adultos-tab-${s.id}`, dataset: { id: s.id }, tabindex: '-1',
       aria: { selected: 'false', controls: `adultos-pane-${s.id}` },
       'on:click': () => { if (current !== s.id) { ctx.sfx.play('select'); select(s.id); } },
     }, h('span.adultos-nav__icon', icon(s.icon, { size: 30 })), h('span.adultos-nav__txt', h('span.adultos-nav__label', s.label), h('span.adultos-nav__sub', s.sub)),
     s.admin ? h('span.adultos-nav__admin', 'Admin') : null));
+    function syncTabs() { SECTIONS.forEach((s, i) => { tabs[i].hidden = !can(s); }); }
+    syncTabs();
     const list = h('div.adultos-nav__list', { role: 'tablist', aria: { label: 'Secciones de la zona de adultos', orientation: 'vertical' } }, tabs);
     list.addEventListener('keydown', (e) => {
-      const ids = visible.map((s) => s.id); const i = ids.indexOf(current);
+      const ids = visible().map((s) => s.id); const i = ids.indexOf(current);
       let n = null;
       if (e.key === 'ArrowDown' || e.key === 'ArrowRight') n = (i + 1) % ids.length;
       else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') n = (i - 1 + ids.length) % ids.length;
       else if (e.key === 'Home') n = 0; else if (e.key === 'End') n = ids.length - 1;
       if (n === null) return;
-      e.preventDefault(); ctx.sfx.play('select'); select(ids[n]); tabs[n].focus();
+      e.preventDefault(); ctx.sfx.play('select'); select(ids[n]); tabs.find((t) => t.dataset.id === ids[n]).focus();
     });
     const foot = h('div.adultos-nav__foot', lumiEl({ size: 54, mood: 'happy' }),
       h('p', 'Por seguridad, la sesión de adulto se cierra sola a los ', h('b', '10 minutos'), ' y al salir de esta pantalla.'));
@@ -181,7 +187,7 @@ export default async function view(ctx) {
     let current = null;
 
     function select(id, { focus = true } = {}) {
-      const s = visible.find((x) => x.id === id) ?? visible[0];
+      const s = visible().find((x) => x.id === id) ?? visible()[0];
       if (current && current !== s.id) panes.get(current)?.sec.leave?.();      // lo que no debe quedarse a la vista (contraseñas)
       current = s.id; lastSection = s.id;
       tabs.forEach((t) => { const on = t.dataset.id === s.id; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; t.classList.toggle('is-on', on); });
@@ -196,14 +202,14 @@ export default async function view(ctx) {
       for (const [pid, p] of panes) p.hidden = pid !== s.id;
       // se recargan al volver: lo que cambia sin tocar nada (actividad, servidor) si pasó un rato; los ajustes, siempre (vienen de caché)
       const stale = Date.now() - (pane.loadedAt ?? 0) > 60_000;
-      if (isNew || stale || s.id === 'online' || s.id === 'tiempo') { pane.loadedAt = Date.now(); pane.sec.load?.(); }
+      if (isNew || stale || s.id === 'online' || s.id === 'tiempo' || s.id === 'copia') { pane.loadedAt = Date.now(); pane.sec.load?.(); }
       fx.settle(pane);
       const t = tabs.find((x) => x.dataset.id === s.id);
       t?.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
       if (focus && window.matchMedia('(max-width: 63.99rem)').matches) content.scrollIntoView({ block: 'start', behavior: 'smooth' });
     }
     const reload = (id) => { const p = panes.get(id); if (p) { p.loadedAt = Date.now(); p.sec.load?.(); } };
-    return { el: wrapEl, nav, content, select, reload, z };
+    return { el: wrapEl, nav, content, select, reload, has: (id) => visible().some((s) => s.id === id), z };
   }
 
   /* ---------------- reloj y caducidad ---------------- */

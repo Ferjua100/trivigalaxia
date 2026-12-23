@@ -194,8 +194,11 @@ LOPDGDD).
 
 ### Copias de seguridad
 
-La herramienta `node tools/backup-db.mjs` hace una copia completa y comprobada **con el juego
-encendido** y guarda las 14 más recientes en `/data/backups`. Dónde se escribe:
+**Lo más fácil**: con una cuenta de profe, **Zona de adultos › Copia de seguridad › Descargar copia**. Guarda en tu ordenador
+un archivo con todo el juego, sin terminal y con gente jugando. Lleva los datos de todos los alumnos: guárdalo en un sitio privado.
+
+Para tener además copias en el servidor, la herramienta `node tools/backup-db.mjs` hace una copia completa y comprobada **con el
+juego encendido** y guarda las 14 más recientes en `/data/backups`. Dónde se escribe:
 
 | Opción | Cómo hacer una copia |
 |---|---|
@@ -204,8 +207,9 @@ encendido** y guarda las 14 más recientes en `/data/backups`. Dónde se escribe
 | VPS | `docker compose exec -u node app node tools/backup-db.mjs`; para llevártela a tu ordenador, `docker compose cp app:/data/backups ./copias`. Para hacerla cada noche, añade a `crontab -e`: `0 3 * * * cd /ruta/a/trivigalaxia && docker compose exec -T -u node app node tools/backup-db.mjs` |
 
 Hazlas **cada semana y siempre antes de actualizar**, y guarda alguna **fuera del servidor**. Para
-**restaurar** una copia: cópiala en la carpeta de datos con el nombre `restaurar.db` y reinicia el
-juego (al arrancar la comprueba y la pone en su sitio; la base anterior queda apartada, no se borra).
+**restaurar** una copia: `node tools/restore-db.mjs <archivo>` con el juego parado o, si la consola solo existe con él encendido
+(Render, Railway, Fly.io), con `--al-reiniciar` detrás y reiniciando después. La comprueba antes, y la base anterior queda
+apartada, no se borra.
 Los pasos exactos de cada plataforma están en [docs/DEPLOY.md §9.1](docs/DEPLOY.md#91-copias-de-seguridad).
 
 ### Actualizar y mantener
@@ -296,6 +300,7 @@ arranca su propio servidor en un puerto libre con una base de datos temporal y p
 |---|---|
 | `npm run validate:packs` | comprobar los planetas de preguntas (`node tools/validate-packs.mjs [id ...]`) |
 | `node tools/backup-db.mjs` | copia de seguridad de la base de datos, también con el juego encendido |
+| `node tools/restore-db.mjs <archivo>` | restaurar una copia con el juego parado (`--al-reiniciar`: dejarla preparada con el juego encendido) |
 | `node tools/reset-password.mjs <apodo>` | poner una contraseña nueva a una cuenta |
 | `node tools/reset-adult-password.mjs` | volver a poner como contraseña de adultos de la instalación la de `ADULT_PASSWORD` (la toma de la variable, nunca del comando) |
 | `node tools/stats.mjs` | resumen de uso del servidor |

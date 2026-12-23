@@ -268,7 +268,7 @@ test('contrarreloj: 60 s globales, +2 s por acierto, −3 s por fallo y la sigui
   const events = [];
   services.events.on('timeattack_end', (userId, data) => { events.push(data); });
   let step = create({ mode: 'timeattack' });
-  assert.deepEqual(step.game.clock, { totalMs: 60_000, remainingMs: 60_000, running: true, bonusMs: 2000, penaltyMs: 3000 });
+  assert.deepEqual(step.game.clock, { totalMs: 60_000, remainingMs: 60_000, running: true, bonusMs: 2000, penaltyMs: 3000, maxMs: 180_000, roomMs: 120_000 });
   assert.equal(step.question.timeLimitMs, null);
   assert.equal(step.question.remainingMs, null);
   assert.equal(step.game.total, null);

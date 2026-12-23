@@ -34,12 +34,14 @@ COPY shared ./shared
 COPY content ./content
 COPY public ./public
 # tools/ hace falta al ejecutar: el servidor reutiliza el validador de planetas, y ahí están las
-# utilidades de copia de seguridad, estadísticas y restablecer contraseñas.
+# utilidades de copia de seguridad, restaurar, estadísticas y restablecer contraseñas.
 COPY tools ./tools
 
 # El sed quita los finales de línea de Windows por si el proyecto se copió desde uno: con ellos el
 # script de entrada no arrancaría.
+# /root/.ssh (vacía): Render la exige para dejar entrar por SSH, que es como se sube una copia para restaurarla.
 RUN mkdir -p /data \
+ && mkdir -p -m 700 /root/.ssh \
  && chown node:node /data \
  && sed -i 's/\r$//' tools/docker-entrypoint.sh \
  && chmod 0755 tools/docker-entrypoint.sh

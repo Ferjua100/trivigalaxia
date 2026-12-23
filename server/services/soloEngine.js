@@ -43,12 +43,14 @@ const normalMs = (q) => DIFFICULTIES[q.d].seconds * 1000 * timeFactor(q.t);
  * @property {object|null} [homework]        datos del intento de deberes (ver services/groups/attempts.js)
  * @property {number|null} total             nº de preguntas (null = sin fin)
  * @property {number|null} lives
- * @property {{ totalMs: number, endsAt: number|null }|null} clock  reloj global (contrarreloj)
+ * @property {{ totalMs: number, maxMs: number, endsAt: number|null, maxAt: number|null }|null} clock  reloj global (contrarreloj):
+ *                                           cuándo se acaba y el tope del que no puede pasar
  * @property {'ready'|'question'|'feedback'|'finished'} phase
  * @property {number} index                  preguntas ya contestadas = posición de la actual
  * @property {number} seq                    contador de «servidas»; el cliente lo devuelve al contestar
  * @property {object|null} current           pregunta en curso (con su clave)
  * @property {object[]} answers              registro de respuestas para el resumen
+ * @property {boolean} [outOfQuestions]      ha terminado porque no quedaban preguntas (paquetes de profe)
  */
 
 /** @param {{ now: () => number, services: any }} ctx */
@@ -101,7 +103,7 @@ export function createSoloEngine(ctx) {
       total: plan ? plan.length : setup.total === undefined ? rules.total : setup.total,
       lives,
       maxLives: lives,
-      clock: rules.clockMs ? { totalMs: rules.clockMs, endsAt: null } : null,
+      clock: rules.clockMs ? { totalMs: rules.clockMs, maxMs: rules.clockMaxMs, endsAt: null, maxAt: null } : null,
       adventure: setup.adventure ?? null,
       trial: Boolean(setup.trial),
       dailyDay: setup.dailyDay ?? null,
@@ -230,7 +232,10 @@ export function createSoloEngine(ctx) {
     state.usedIds.push(q.id);
     state.phase = PHASES.question;
     state.lastResult = null;
-    if (state.clock && state.clock.endsAt === null) state.clock.endsAt = now + state.clock.totalMs;
+    if (state.clock && state.clock.endsAt === null) {
+      state.clock.endsAt = now + state.clock.totalMs;
+      state.clock.maxAt = now + state.clock.maxMs;
+    }
   }
 
   /**
@@ -238,8 +243,10 @@ export function createSoloEngine(ctx) {
    * 'finished' y devuelve false.
    */
   function serve(state) {
-    const q = isOver(state) ? null : nextQuestion(state);
+    const over = isOver(state);
+    const q = over ? null : nextQuestion(state);
     if (!q) {
+      if (!over) state.outOfQuestions = true;
       state.phase = PHASES.finished;
       state.current = null;
       return false;
@@ -251,6 +258,41 @@ export function createSoloEngine(ctx) {
   /** ¿Se ha acabado el reloj global (contrarreloj)? Con `grace` se añade la tolerancia de red. */
   function clockExpired(state, grace = 0) {
     return Boolean(state.clock) && state.clock.endsAt !== null && ctx.now() >= state.clock.endsAt + grace;
+  }
+
+  /**
+   * Alarga el reloj global sin pasar del tope de la partida. Devuelve los milisegundos que se ganan de verdad.
+   * (Una respuesta puede llegar un poco tarde: lo que ya ha pasado no se gana.)
+   */
+  function extendClock(state, ms) {
+    const { clock } = state;
+    const added = Math.min(ms, Math.max(0, clock.maxAt - Math.max(clock.endsAt, ctx.now())));
+    clock.endsAt = Math.min(clock.endsAt + ms, clock.maxAt);
+    return added;
+  }
+
+  /** ¿Se ha jugado el tiempo máximo? Vale un poco antes de cero: el reloj del cliente puede ir algo adelantado. */
+  function maxTimeReached({ clock }) {
+    return Boolean(clock) && clock.endsAt !== null && clock.endsAt >= clock.maxAt && ctx.now() + SOLO_RULES.answerGraceMs >= clock.endsAt;
+  }
+
+  /**
+   * Contrarreloj guardada antes de que hubiera tope: se le pone sin cortarla de golpe (como mínimo le queda lo que marcaba
+   * su reloj, hasta 60 s más). Devuelve true si la partida ha cambiado.
+   */
+  function capOldClock(state) {
+    const { clock } = state;
+    if (!clock || clock.maxMs !== undefined) return false;
+    clock.maxMs = MODE_RULES[state.mode].clockMaxMs;
+    clock.maxAt = null;
+    if (clock.endsAt === null) return true; // aún no ha empezado
+    const freezes = state.powerupsUsed.filter((id) => id === 'freeze').length;
+    const gained = state.correct * SOLO_RULES.timeattackBonusMs - state.wrong * SOLO_RULES.timeattackPenaltyMs + freezes * SOLO_RULES.freezeMs;
+    const startedAt = clock.endsAt - gained - clock.totalMs;
+    const left = Math.max(0, clock.endsAt - ctx.now());
+    clock.maxAt = Math.max(startedAt + clock.maxMs, ctx.now() + Math.min(left, clock.totalMs));
+    clock.endsAt = Math.min(clock.endsAt, clock.maxAt);
+    return true;
   }
 
   /** ¿Se ha pasado el tiempo de la pregunta en curso? */
@@ -344,8 +386,11 @@ export function createSoloEngine(ctx) {
     state.answerMs += ms;
     let clockDeltaMs = null;
     if (state.clock) {
-      clockDeltaMs = check.correct ? SOLO_RULES.timeattackBonusMs : -SOLO_RULES.timeattackPenaltyMs;
-      state.clock.endsAt += clockDeltaMs;
+      if (check.correct) clockDeltaMs = extendClock(state, SOLO_RULES.timeattackBonusMs);
+      else {
+        clockDeltaMs = -SOLO_RULES.timeattackPenaltyMs;
+        state.clock.endsAt += clockDeltaMs;
+      }
     }
     const difficultyChange = advanceDifficulty(state, check.correct);
 
@@ -411,5 +456,5 @@ export function createSoloEngine(ctx) {
     };
   }
 
-  return { newState, questionOf, hasQuestions, needsFormats, serve, answer, replaceCurrent, end, touch, stats, isOver, clockExpired, questionExpired };
+  return { newState, questionOf, hasQuestions, needsFormats, serve, answer, replaceCurrent, end, touch, stats, isOver, clockExpired, questionExpired, extendClock, maxTimeReached, capOldClock };
 }

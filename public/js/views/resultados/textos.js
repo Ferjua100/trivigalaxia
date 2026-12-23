@@ -21,9 +21,11 @@ export function missionIcon(mission) {
 
 /**
  * ¿Ha terminado porque se han contestado todas las preguntas? Solo pasa en las partidas sin fin jugadas nada más que con paquetes
- * de profe (no repiten): en Supervivencia quedan vidas, y en Contrarreloj, tiempo (+2 s por acierto y -3 s por fallo).
+ * de profe (no repiten). Lo dice el servidor; en un resultado guardado antes de que lo dijera se deduce: en Supervivencia quedan
+ * vidas, y en Contrarreloj, tiempo (+2 s por acierto y -3 s por fallo; entonces aún no había tope).
  */
 function allAnswered(s) {
+  if (typeof s.outOfQuestions === 'boolean') return s.outOfQuestions;
   if (!s.packIds?.length || !s.packIds.every((id) => String(id).startsWith('custom:'))) return false;
   return s.mode === 'survival' ? s.lives > 0 : s.durationMs < (SOLO_MODES.timeattack.seconds + 2 * s.correct - 3 * s.wrong) * 1000 - 500;
 }
@@ -85,7 +87,7 @@ export function describe(s, pack) {
     if (allAnswered(s)) return { ...base, kind: record ? 'record' : 'good', kicker: 'Contrarreloj', title: '¡Las has contestado todas!', mood: 'celebrate', party: record ? 3 : 2,
       text: `Has acertado ${s.correct} de ${s.answered} y aún te sobraba tiempo.${recTxt}` };
     return { ...base, kind: record ? 'record' : kind, kicker: 'Contrarreloj', title: s.correct >= 12 ? '¡Qué velocidad!' : '¡Se acabó el tiempo!', mood: record || s.correct >= 12 ? 'celebrate' : 'cheer', party: record ? 3 : s.correct >= 12 ? 2 : 1,
-      text: `Has contestado ${plural(s.answered, 'pregunta', 'preguntas')} y has acertado ${s.correct}.${record && s.correct < 12 ? '' : recTxt}` };
+      text: `${s.maxTime ? `¡Has llegado al máximo: ${SOLO_MODES.timeattack.maxSeconds / 60} minutos! ` : ''}Has contestado ${plural(s.answered, 'pregunta', 'preguntas')} y has acertado ${s.correct}.${record && s.correct < 12 ? '' : recTxt}` };
   }
   if (s.mode === 'survival') {
     if (allAnswered(s)) return { ...base, kind: record ? 'record' : 'good', kicker: 'Supervivencia', title: '¡Las has contestado todas!', mood: 'celebrate', party: record ? 3 : 2,

@@ -3,7 +3,7 @@
 // `questions` es siempre el servicio de preguntas: su face() da opciones, imágenes y tarjetas en el orden en que se sirvieron.
 import { POWERUP_LIMITS } from '../../../shared/constants.js';
 import { toIso } from '../../lib/dates.js';
-import { MODE_RULES, PHASES, SOLO_RULES } from './rules.js';
+import { MODE_RULES, PHASES, SOLO_RULES, clockRoomMs } from './rules.js';
 
 /**
  * Última pregunta ya corregida (fase 'feedback'), tal como se mostró: para repintar la corrección al
@@ -66,6 +66,8 @@ export function gameView(state, now, inventory) {
     running: state.clock.endsAt !== null && state.phase !== PHASES.finished,
     bonusMs: SOLO_RULES.timeattackBonusMs,
     penaltyMs: SOLO_RULES.timeattackPenaltyMs,
+    maxMs: state.clock.maxMs,         // lo más que puede durar la partida
+    roomMs: clockRoomMs(state.clock), // lo que aún se puede alargar (0 = ya no se suman segundos)
   };
   return {
     id: state.id,

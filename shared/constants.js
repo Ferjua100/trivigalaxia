@@ -62,7 +62,7 @@ export function partialPoints({ difficulty, share, doublePoints = false }) {
 // ---------- Modos ----------
 export const SOLO_MODES = {
   classic:  { id: 'classic',  name: 'Partida rápida', icon: '⚡', questions: 10, desc: '10 preguntas de los planetas que elijas.' },
-  timeattack: { id: 'timeattack', name: 'Contrarreloj', icon: '⏱️', seconds: 60, desc: '60 segundos. ¡Acierta todas las que puedas!' },
+  timeattack: { id: 'timeattack', name: 'Contrarreloj', icon: '⏱️', seconds: 60, maxSeconds: 180, desc: '60 segundos. ¡Acierta todas las que puedas!' },
   survival: { id: 'survival', name: 'Supervivencia', icon: '❤️', lives: 3, desc: '3 vidas. Cada vez más difícil. ¿Hasta dónde llegas?' },
   adventure: { id: 'adventure', name: 'Campaña', icon: '🪐', desc: 'Conquista los 10 niveles de cada planeta y vence al jefe.' },
   daily:    { id: 'daily',    name: 'Reto diario', icon: '📅', questions: 10, desc: 'Las mismas 10 preguntas para todos. Una vez al día.' },

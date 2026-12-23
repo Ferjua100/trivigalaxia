@@ -7,7 +7,7 @@
 // Se entra con la CONTRASEÑA DE ADULTOS de la instalación (decisión del dueño): una sola para todo el servidor, la pone
 // quien lo gestiona (ADULT_PASSWORD) y se cambia desde la propia zona. Pasos de la tarjeta:
 //   unlock    campo de contraseña → POST /adults/unlock (fallos con «te quedan N intentos»)
-//   locked    bloqueo por fallos (de esta cuenta, de esta conexión o de todos): cuenta atrás hasta `lockedUntil`
+//   locked    bloqueo por fallos (de esta cuenta, de esta conexión o del total): cuenta atrás hasta `lockedUntil`
 //   missing   el servidor no tiene contraseña de adultos (status.configured === false): explicación para quien lo gestiona
 
 import { h, fx } from '/js/core/dom.js';
@@ -42,16 +42,19 @@ function Countdown(deadline, onEnd, label) {
   return { el, stop };
 }
 
-/** Por qué está bloqueada la entrada (details.scope del 429 o status.lockScope). */
+/** Por qué está bloqueada la entrada (details.scope del 429 o status.lockScope). A una cuenta de profe solo le llega «account». */
 export function lockReason(scope) {
   return {
-    global: 'Se han escrito demasiadas contraseñas equivocadas en este servidor y la entrada está en pausa para todos.',
-    ip: 'Se han escrito demasiadas contraseñas equivocadas desde esta conexión.',
+    global: 'Se han escrito demasiadas contraseñas equivocadas en este servidor y la entrada está en pausa. Con una cuenta de profe se puede entrar sin esperar.',
+    ip: 'Se han escrito demasiadas contraseñas equivocadas desde esta conexión. Con una cuenta de profe se puede entrar sin esperar.',
   }[scope] ?? 'Se ha escrito mal la contraseña de adultos demasiadas veces seguidas desde esta cuenta.';
 }
 
 /** «Te quedan N intentos» a partir del error 400 wrong_adult_password. */
 export const attemptsText = (left) => (Number(left) > 0 ? ` ${left === 1 ? 'Te queda 1 intento' : `Te quedan ${left} intentos`} antes de un bloqueo temporal.` : '');
+
+/** «Podrás volver a probar dentro de N minutos» a partir de un 429 (cadena vacía si no dice cuánto). */
+export const waitText = (d) => (Number(d?.retryAfterSeconds) > 0 ? ` Podrás volver a probar dentro de ${fmtWait(d.retryAfterSeconds)}.` : '');
 
 /** Campo de la contraseña de adultos (con el ojo para verla). */
 export function AdultPasswordField(o = {}) {
@@ -142,7 +145,7 @@ export function EntryCard(ctx, o = {}) {
     const cd = Countdown(deadline, () => { ctx.sfx.play('unlock'); unlock('Ya puedes volver a probar.'); }, 'Tiempo hasta poder volver a escribir la contraseña');
     show(h('div.adultos-step.adultos-step--center',
       h('span.adultos-step__badge.is-warn', icon('candado', { size: 44 })),
-      head(null, 'Entrada en pausa por seguridad', `${lockReason(details?.scope)} Mientras dura no se puede entrar, ni con la contraseña buena. Podrás volver a probar en:`),
+      head(null, 'Entrada en pausa por seguridad', `${lockReason(details?.scope)} Con esta cuenta no se puede entrar mientras dura la pausa, ni con la contraseña buena. Podrás volver a probar en:`),
       cd.el,
       forgotHelp()));
     cleanups.push(cd.stop);

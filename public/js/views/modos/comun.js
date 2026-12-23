@@ -28,7 +28,7 @@ export const MODES = {
   timeattack: {
     id: 'timeattack', name: SOLO_MODES.timeattack.name, tone: 'blue', icon: 'cronometro',
     desc: `${SOLO_MODES.timeattack.seconds} segundos a toda velocidad`,
-    rules: [`Tienes ${SOLO_MODES.timeattack.seconds} segundos. ¡Acierta todas las que puedas!`, 'Cada acierto te regala 2 segundos; cada fallo te quita 3. Aquí no hay que unir, ordenar ni escribir.'],
+    rules: [`Tienes ${SOLO_MODES.timeattack.seconds} segundos para empezar y, como mucho, ${SOLO_MODES.timeattack.maxSeconds / 60} minutos. ¡Acierta todas las que puedas!`, 'Cada acierto te regala 2 segundos; cada fallo te quita 3. Aquí no hay que unir, ordenar ni escribir.'],
   },
   survival: {
     id: 'survival', name: SOLO_MODES.survival.name, tone: 'pink', icon: 'corazon',
@@ -183,14 +183,14 @@ export function difficultyInfo(value, { grade = 3, mode = 'classic' } = {}) {
       text: still ? `Las preguntas serán de nivel ${d.name.toLowerCase()}.` : mode === 'survival'
         ? `Empieza en tu nivel (${d.name.toLowerCase()}) y va subiendo cada 5 aciertos.`
         : `Empieza en tu nivel (${d.name.toLowerCase()}) y se adapta: sube tras ${ADAPTIVE.upAfterCorrect} aciertos seguidos${autoTop(grade) === MAX_DIFFICULTY ? ' (¡hasta Experto!)' : ''} y baja tras ${ADAPTIVE.downAfterWrong} fallos.`,
-      time: perQuestion ? `${min === max ? min : `De ${min} a ${max}`} segundos por pregunta` : `${SOLO_MODES.timeattack.seconds} segundos en total`,
+      time: perQuestion ? `${min === max ? min : `De ${min} a ${max}`} segundos por pregunta` : `${SOLO_MODES.timeattack.seconds} segundos para empezar`,
       mult: null,
     };
   }
   return {
     title: d.name, grades: v === 4 ? 'Más allá de 6.º' : `${d.grades} de primaria`,
     text: DIFF_PHRASE[v],
-    time: perQuestion ? `${d.seconds} segundos por pregunta` : `${SOLO_MODES.timeattack.seconds} segundos en total`,
+    time: perQuestion ? `${d.seconds} segundos por pregunta` : `${SOLO_MODES.timeattack.seconds} segundos para empezar`,
     mult: d.mult,
   };
 }

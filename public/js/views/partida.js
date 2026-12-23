@@ -278,7 +278,7 @@ export default async function partida(ctx) {
   }
   const cardData = (q) => {
     const p = pack(q.packId);
-    return { text: q.q, category: p.name, categoryIcon: planetEl(p, { size: 30, animated: false }), difficulty: q.d, chips: modeChips(q) };
+    return { text: q.q, image: q.image, category: p.name, categoryIcon: planetEl(p, { size: 30, animated: false }), difficulty: q.d, chips: modeChips(q) };
   };
 
   /** Energía del jefe: baja con cada acierto (y cae a cero con el golpe final de la victoria). */
@@ -373,6 +373,7 @@ export default async function partida(ctx) {
     root.classList.toggle('is-double', !!Q.double);
     root.classList.toggle('is-shield', !!Q.shield);
     paintWindow();
+    ui.layout.setMedia(Q);
     ui.card.setQuestion(cardData(Q), { animate: !first && !same });
     if (Q.t === 'truefalse') {
       ui.grid.hidden = true; ui.tf.hidden = false;
@@ -380,7 +381,7 @@ export default async function partida(ctx) {
       if (!same && !reducedMotion()) [...ui.tf.children].forEach((b, i) => animate(b, [{ opacity: 0, transform: 'translateY(26px) scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 60 + i * 80, easing: 'spring', fill: 'backwards' }));
     } else {
       ui.tf.hidden = true; ui.grid.hidden = false;
-      ui.grid.setOptions(Q.options ?? [], { animate: !same });
+      ui.grid.setOptions(Q.options ?? [], { animate: !same, images: Q.optionImages });
       for (const i of Q.eliminated ?? []) ui.grid.buttons[i]?.setState('eliminated');
     }
     for (const b of Object.values(ui.pw)) b.setActive(false);
@@ -402,9 +403,7 @@ export default async function partida(ctx) {
     if (!Q || phase === 'loading') return;
     // V/F: se lee igual con el botón que con la lectura automática (sin numerar «¿Verdadero o falso?» como opción A)
     if (Q.t === 'truefalse') { if (force || ctx.tts.enabled) ctx.tts.speak(`${Q.q} ... ¿Verdadero o falso?`, force ? { force: true } : undefined); return; }
-    if (force) return ctx.tts.speakQuestion(Q.q, Q.options ?? [], { force: true });
-    if (!ctx.tts.enabled) return;
-    else ctx.tts.speakQuestion(Q.q, Q.options ?? []);
+    ctx.tts.speakQuestion(Q.q, Q.options ?? [], { force: !!force, pictures: !!Q.optionImages });
   }
 
   /** El tiempo de la pregunta ha llegado a cero. */
@@ -426,6 +425,7 @@ export default async function partida(ctx) {
     ctx.tts.cancel();
     root.classList.remove('is-urgent', 'is-frozen');
     lockAnswers();
+    ui.card.closeZoom();
     refreshPowerups();
     try {
       const [res] = await Promise.all([
@@ -640,12 +640,14 @@ export default async function partida(ctx) {
     // el reloj de la pregunta no corre en la corrección: no se enseña un «0» engañoso (en contrarreloj, el reloj global)
     if (isTA()) paintClockIdle(res); else { ui.ring.set(0, 1); root.classList.add('is-resumed'); }
     if (q && r) {
+      ui.layout.setMedia(q);
       ui.card.setQuestion(cardData({ ...q, double: false, shield: false, secondChance: false }), { animate: false });
       if (q.t === 'truefalse') { ui.grid.hidden = true; ui.tf.hidden = false; ui.tf.reset(); ui.tf.reveal({ correct: r.correctAnswer, chosen: r.answer }); }
-      else { ui.tf.hidden = true; ui.grid.hidden = false; ui.grid.setOptions(q.options ?? [], { animate: false }); ui.grid.reveal({ correct: r.correctAnswer, chosen: r.answer }); }
+      else { ui.tf.hidden = true; ui.grid.hidden = false; ui.grid.setOptions(q.options ?? [], { animate: false, images: q.optionImages }); ui.grid.reveal({ correct: r.correctAnswer, chosen: r.answer }); }
       ui.card.showExplanation(r.explanation, { correct: r.correct, title: explainTitle(r) });
     } else {
       // sin la pregunta (servidor antiguo o datos que no cuadran): solo el mensaje y «Siguiente», sin botones vacíos
+      ui.layout.setMedia(null);
       ui.card.setQuestion({ text: '¡Seguimos donde lo dejaste!', chips: modeChips() }, { animate: false });
       ui.answers.hidden = true; ui.grid.lock();
       if (r?.explanation) ui.card.showExplanation(r.explanation, { correct: r.correct, title: r.correct ? 'La última la acertaste' : 'Sobre la última pregunta' });
@@ -761,7 +763,7 @@ export default async function partida(ctx) {
     if (phase === 'ended') return;
     phase = 'ended'; busy = true;
     lockAnswers(); refreshPowerups();
-    ctx.tts.cancel();
+    ctx.tts.cancel(); ui.card.closeZoom();
     showVerdict(null, { text: '¡Tiempo!', at: ui.card, duration: 1100 });
     ui.lumi.setMood('cheer', 2000);
     try {

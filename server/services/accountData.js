@@ -8,6 +8,8 @@ const DELETED_PLAYER = 'Jugador eliminado';
 // Columnas que nunca salen en la exportación: secretos y el estado de la partida en curso (lleva las soluciones).
 const SECRET_COLUMN = /_hash$/;
 const HIDDEN_COLUMNS = { solo_games: ['state'] };
+// Columnas que ni se leen: las fotos pueden ser 40 MB y en el JSON no se podrían ver. En su lugar va su dirección.
+const EXPORT_AS = { custom_images: { data: "'/img/foto/' || id AS url" } };
 // Tablas en las que solo se exportan las filas de las que el jugador es dueño (no las que otros tienen
 // sobre él): en friend_blocks, a quién ha rechazado o bloqueado él, no quién le ha bloqueado a él.
 // En teacher_gifts, los premios que ha recibido, no los que ha dado a sus alumnos.
@@ -67,7 +69,8 @@ function anonymize(node, userId) {
 export default function createAccountDataService(ctx) {
   const { db } = ctx;
 
-  const rowsOf = ({ table, where, params }, userId) => db.prepare(`SELECT * FROM ${quote(table)} WHERE ${where}`).all(...Array(params).fill(userId));
+  const columnsOf = (table) => (EXPORT_AS[table] ? db.pragma(`table_info(${quote(table)})`).map(({ name }) => EXPORT_AS[table][name] ?? quote(name)).join(', ') : '*');
+  const rowsOf = ({ table, where, params }, userId) => db.prepare(`SELECT ${columnsOf(table)} FROM ${quote(table)} WHERE ${where}`).all(...Array(params).fill(userId));
   const countOf = ({ table, where, params }, userId) => db.prepare(`SELECT COUNT(*) AS n FROM ${quote(table)} WHERE ${where}`).get(...Array(params).fill(userId)).n;
 
   /** Quita secretos, pasa las fechas *_at a ISO y abre las columnas JSON para que el archivo se pueda leer. */

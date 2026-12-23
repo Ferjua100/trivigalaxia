@@ -11,7 +11,7 @@ const NEW_TABLES = ['owned_custom_packs', 'teacher_gifts'];
 test('migración 440: solo añade, no toca los datos que había, y repetirla no hace nada', async () => {
   const db = new Database(':memory:');
   db.pragma('foreign_keys = ON');
-  const all = await loadMigrations();
+  const all = (await loadMigrations()).filter((m) => m.name <= MIGRATION);
   await runMigrations(db, { migrations: all.filter((m) => m.name < MIGRATION), log: silent });
   const user = (name, teacher) => Number(db.prepare(`INSERT INTO users (username, username_norm, password_hash, recovery_hash, grade, coins, is_teacher,
     equipped_avatar, equipped_frame, equipped_theme, equipped_title, created_at, updated_at, last_seen_at)

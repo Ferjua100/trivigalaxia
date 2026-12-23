@@ -102,6 +102,7 @@ const DRAW = {
   mute: () => [P('M5 12h5l7-6v20l-7-6H5z', { fill: 'currentColor', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linejoin': 'round' }), P('M22 12.5l7 7M29 12.5l-7 7', { ...line, 'stroke-width': 3 })],
   music: () => [P('M12 23V7l14-3v16', { ...line, 'stroke-width': 3 }), C(8.5, 23, 4, { fill: 'currentColor' }), C(22.5, 20, 4, { fill: 'currentColor' })],
   speak: () => [P('M4 8a4 4 0 0 1 4-4h16a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H14l-7 6v-6a4 4 0 0 1-3-4z', { fill: 'currentColor' }), P('M10 11h12M10 15.5h8', { fill: 'none', stroke: 'rgba(3,5,25,.6)', 'stroke-width': 2.6, 'stroke-linecap': 'round' })],
+  zoom: () => [C(13.5, 13.5, 8.5, { fill: 'none', stroke: 'currentColor', 'stroke-width': 3.8 }), P('M20 20l7.5 7.5M13.5 10v7M10 13.5h7', { ...line, 'stroke-width': 3.4 })],
   clock: () => [C(16, 17, 11.5, { fill: 'none', stroke: 'currentColor', 'stroke-width': 3.6 }), P('M16 10.5V17l4.5 3M12.5 3h7', { ...line, 'stroke-width': 3.4 })],
   info: () => [C(16, 16, 13, { fill: 'currentColor' }), P('M16 14.5V23', { stroke: 'rgba(3,5,25,.7)', 'stroke-width': 3.6, 'stroke-linecap': 'round' }), C(16, 9.5, 2.1, { fill: 'rgba(3,5,25,.7)' })],
   warn: () => [P('M16 3.5L30 27.5H2z', { fill: 'currentColor', stroke: 'currentColor', 'stroke-width': 2.6, 'stroke-linejoin': 'round' }), P('M16 12v7.5', { stroke: 'rgba(3,5,25,.7)', 'stroke-width': 3.4, 'stroke-linecap': 'round' }), C(16, 23.5, 2, { fill: 'rgba(3,5,25,.7)' })],

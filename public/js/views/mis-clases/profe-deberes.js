@@ -7,9 +7,9 @@
 import { h, mount, fx, listText, plural, useCss } from '/js/core/dom.js';
 import { control, onControl, onPacksChanged } from '/js/core/control.js';
 import { DIFFICULTIES, GROUPS, gradeToDifficulty } from '/shared/constants.js';
-import { Button, DifficultyIcon, EmptyState, LinkButton, Panel, ScreenHeader, Segmented, Skeleton, SkeletonRows, Switch, TextField, confirmDialog, glyph, toast } from '/js/ui/index.js';
+import { Button, DifficultyIcon, EmptyState, LinkButton, Panel, ScreenHeader, Segmented, Skeleton, SkeletonRows, Switch, TextField, confirmDialog, glyph, toast, withThumb } from '/js/ui/index.js';
 import { icon, planetEl } from '/js/art/index.js';
-import { DIFF_GRADES, optionBadge, shortPack } from '/js/views/clase/comun.js';
+import { DIFF_GRADES, optionMark, shortPack } from '/js/views/clase/comun.js';
 import { ClassEmblem, DateField, Field, Note, actionFailed, addDays, classExit, dayLong, failBox, today, topicName } from './profe-comun.js';
 
 const norm = (text) => String(text ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -137,8 +137,8 @@ export async function NewHomeworkView(ctx) {
     const options = q.t === 'truefalse' ? [[true, 'Verdadero'], [false, 'Falso']] : q.o.map((text, n) => [n, text]);
     const change = Button({ label: 'Cambiar esta', icon: 'recargar', size: 'sm', variant: 'ghost', ariaLabel: `Cambiar la pregunta ${i + 1}`, dataset: { act: 'cambiar' }, onClick: () => changeOne(i) });
     return h('li.mcp-q', { dataset: { id: q.id } },
-      h('div.mcp-q__head', h('span.mcp-q__n', String(i + 1)), h('p.mcp-q__text', q.q), change),
-      h('ul.mcp-q__options', options.map(([value, text]) => h('li', { class: { 'is-right': value === q.a } }, optionBadge(value, { size: 'xs' }), h('span', text), value === q.a ? h('span.mcp-q__ok', glyph('check'), h('span', 'Correcta')) : null))),
+      h('div.mcp-q__head', h('span.mcp-q__n', String(i + 1)), withThumb(h('p.mcp-q__text', q.q), q.image), change),
+      h('ul.mcp-q__options', options.map(([value, text]) => h('li', { class: { 'is-right': value === q.a } }, optionMark(q, value, { size: 'xs' }), h('span', text), value === q.a ? h('span.mcp-q__ok', glyph('check'), h('span', 'Correcta')) : null))),
       h('p.mcp-q__more', q.x ? h('span', q.x) : null, h('span.mcp-q__pack', topicName(allPacks().find((p) => p.id === q.packId) ?? { name: q.packName }))));
   }
 

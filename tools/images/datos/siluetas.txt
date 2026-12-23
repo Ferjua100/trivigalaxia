@@ -1,0 +1,187 @@
+# Siluetas de Game-icons.net (CC BY 3.0).   icono | Nombre | etiquetas para buscar
+# La referencia es silueta:<nombre sin tildes y con guiones>.
+
+## Dinosaurios y prehistoria
+velociraptor | Velociraptor | dinosaurio, carnívoro
+triceratops-head | Cabeza de triceratops | dinosaurio, tres cuernos, herbívoro
+parasaurolophus | Parasaurolophus | dinosaurio, cresta, herbívoro
+plesiosaurus | Plesiosaurio | reptil marino, cuello largo, aletas
+pterodactylus | Pterodáctilo | reptil volador, pterosaurio, alas
+diplodocus | Diplodocus | dinosaurio, cuello largo, herbívoro
+dimetrodon | Dimetrodon | reptil antiguo, vela en la espalda
+dinosaur-rex | Cabeza de tiranosaurio | dinosaurio, carnívoro, dientes
+t-rex-skull | Cráneo de tiranosaurio | dinosaurio, fósil, hueso
+sauropod-skeleton | Esqueleto de cuello largo | dinosaurio, fósil, huesos
+dinosaur-bones | Esqueleto de dinosaurio | fósil, huesos
+trilobite | Trilobites | fósil, mar antiguo
+ammonite | Amonites vivo | molusco, mar antiguo, espiral, tentáculos
+ammonite-fossil | Fósil de amonites | espiral, piedra
+mammoth | Mamut | Edad de Hielo, colmillos
+dolmen | Dolmen | prehistoria, piedras, tumba
+menhir | Menhir | prehistoria, piedra
+
+## Animales
+seahorse | Caballito de mar | pez, mar
+sea-turtle | Tortuga marina | reptil, mar
+sea-urchin | Erizo de mar | púas, mar
+manta-ray | Manta raya | pez, mar
+clownfish | Pez payaso | mar, anémona
+angler-fish | Rape abisal | pez, profundidad, luz
+piranha | Piraña | pez, río, dientes
+giant-squid | Calamar gigante | mar, tentáculos
+sperm-whale | Cachalote | cetáceo, mamífero, mar
+dolphin | Delfín | cetáceo, mamífero, mar
+nautilus-shell | Nautilo | molusco, concha, espiral
+flatfish | Lenguado | pez plano, mar
+ostrich | Avestruz | ave, corre, no vuela
+heron | Garza | ave, río, patas largas
+toucan | Tucán | ave, pico grande, selva
+hummingbird | Colibrí | ave, pequeño, néctar
+barn-owl | Lechuza | ave, noche, rapaz
+raven | Cuervo | ave, negro
+swan | Cisne | ave, lago
+kiwi-bird | Kiwi (ave) | ave, Nueva Zelanda, no vuela
+eagle-head | Cabeza de águila | ave, rapaz
+chameleon-glyph | Camaleón | reptil, cambia de color
+gecko | Salamanquesa | reptil, geco, pared
+praying-mantis | Mantis religiosa | insecto
+dragonfly | Libélula | insecto, alas
+scarab-beetle | Escarabajo | insecto
+squirrel | Ardilla | roedor, bosque
+porcupine | Puercoespín | roedor, púas
+armadillo | Armadillo | coraza, mamífero
+anteater | Oso hormiguero | mamífero, hormigas
+beaver | Castor | roedor, río, presa
+kangaroo | Canguro | marsupial, Australia
+bat | Murciélago | mamífero, vuela, noche
+deer-head | Cabeza de ciervo | mamífero, cuernos
+
+## Plantas
+oak | Roble | árbol
+oak-leaf | Hoja de roble | árbol, otoño
+acorn | Bellota | fruto, roble, encina
+birch-trees | Abedules | árbol, tronco blanco
+pine-tree | Pino | árbol, perenne
+willow-tree | Sauce llorón | árbol, ramas
+chestnut-leaf | Hoja de castaño | árbol, castaña de Indias
+olive | Rama de olivo | aceitunas, árbol
+wheat | Espigas de trigo | cereal, pan
+linden-leaf | Hoja de tilo | árbol, nervios
+
+## Monumentos e historia
+pisa-tower | Torre inclinada de Pisa | Italia, monumento
+egyptian-sphinx | Esfinge de Egipto | Guiza, faraones
+mayan-pyramid | Pirámide maya | México, templo
+greek-temple | Templo griego | Grecia, columnas, Partenón
+tower-bridge | Puente de la Torre | Londres, Reino Unido
+clock-tower | Torre del reloj | Londres, campana
+louvre-pyramid | Pirámide de cristal | París, museo
+rialto-bridge | Puente de Rialto | Venecia, Italia
+aqueduct | Acueducto | Roma, Segovia, agua
+moai | Moái | isla de Pascua, estatua
+stone-tower | Torre de castillo | Edad Media, almenas
+castle | Castillo | Edad Media, cuento
+windmill | Molino de viento | harina, La Mancha
+water-mill | Molino de agua | harina, río, rueda
+lighthouse | Faro | costa, luz, barcos
+igloo | Iglú | nieve, casa, hielo
+tipi | Tipi | tienda, casa
+hut | Choza | casa, paja
+well | Pozo | agua, cubo
+trireme | Trirreme | barco, Grecia, remos
+caravel | Carabela | barco, Colón, velas, descubrimientos
+galleon | Galeón | barco, velas, piratas
+drakkar | Barco vikingo | drakkar, vikingos, remos
+chariot | Carro romano | caballos, Roma, carrera
+centurion-helmet | Casco de centurión | Roma, soldado
+spartan-helmet | Casco griego | Grecia, Esparta
+viking-helmet | Casco con cuernos | leyenda, vikingos, ópera
+painted-pottery | Vasija antigua | cerámica, barro
+aztec-calendar-sun | Sol azteca | México, calendario
+
+## Mitos y cuentos
+centaur | Centauro | mitad caballo, Grecia
+minotaur | Minotauro | toro, laberinto, Creta
+pegasus | Pegaso | caballo con alas, Grecia
+medusa-head | Medusa (mito) | serpientes, pelo, Grecia, gorgona
+trojan-horse | Caballo de Troya | madera, Grecia, Ulises
+unicorn | Unicornio | cuerno, magia
+mermaid | Sirena | mar, cola de pez
+griffin-symbol | Grifo (criatura) | águila, león, alas
+greek-sphinx | Esfinge griega | alas, león, acertijo
+hydra | Hidra | varias cabezas, Hércules
+kraken-tentacle | Kraken | mar, tentáculos, barco
+werewolf | Hombre lobo | luna llena, monstruo
+spiked-dragon-head | Cabeza de dragón | monstruo, fuego
+
+## Instrumentos y música
+bagpipes | Gaita | viento, Galicia, Asturias, Escocia
+clarinet | Clarinete | viento madera
+trombone | Trombón | viento metal, vara
+tuba | Tuba | viento metal, grave
+french-horn | Trompa | viento metal
+harp | Arpa | cuerda, dedos
+lyre | Lira | cuerda, Grecia
+grand-piano | Piano de cola | teclas, cuerda
+pipe-organ | Órgano de tubos | teclas, viento
+ocarina | Ocarina | viento, barro
+pan-flute | Flauta de Pan | viento, zampoña
+gong | Gong | percusión, metal
+djembe | Yembé | percusión, tambor, África
+drum-kit | Batería | percusión, tambores, platillos
+xylophone | Xilófono | percusión, láminas
+tambourine | Pandereta | percusión, sonajas
+trumpet | Trompeta | viento metal
+flute | Flauta dulce | viento madera
+maracas | Maracas | percusión
+banjo | Banyo | cuerda
+guitar | Guitarra | cuerda
+violin | Violín | cuerda, arco
+accordion | Acordeón | fuelle, viento
+metronome | Metrónomo | ritmo, compás
+g-clef | Clave de sol | pentagrama
+f-clef | Clave de fa | pentagrama
+
+## Cuerpo
+kidneys | Riñones | órgano, orina
+stomach | Estómago | órgano, digestión
+liver | Hígado | órgano
+lungs | Pulmones | órgano, respirar
+brain | Cerebro | órgano, pensar
+skeleton | Esqueleto | huesos
+ribcage | Costillas | huesos, tórax, proteger
+pelvis-bone | Pelvis | huesos, cadera
+knee-cap | Rodilla por dentro | huesos, articulación, rótula
+dna1 | ADN | genes
+
+## Deportes
+archer | Tiro con arco | flecha, diana
+jumping-rope | Saltar a la comba | cuerda, juego
+basketball-basket | Canasta | baloncesto, aro, tablero
+baseball-glove | Guante de béisbol | pelota
+ballerina-shoes | Zapatillas de punta | ballet, danza
+run | Correr | atletismo, carrera
+skier | Esquí | nieve
+weight-lifting-up | Halterofilia | pesas, fuerza
+swimfins | Aletas de buceo | nadar, mar
+
+## Inventos y energía
+wind-turbine | Aerogenerador | energía, viento, renovable
+solar-power | Placa solar | energía, Sol, renovable
+nuclear-plant | Central nuclear | energía, torre
+oil-rig | Pozo de petróleo | energía, combustible
+submarine | Submarino | mar, transporte
+zeppelin | Dirigible | volar, zepelín
+air-balloon | Globo aerostático | volar, aire caliente
+biplane | Biplano | avión antiguo, volar
+steam-locomotive | Locomotora de vapor | tren antiguo, carbón
+crane | Grúa | obra, máquina
+screw | Tornillo | máquina simple
+spyglass | Catalejo | ver lejos, barco, pirata
+compass | Brújula | norte, orientarse
+sextant | Sextante | navegar, estrellas
+hourglass | Reloj de arena | tiempo
+quill-ink | Pluma y tintero | escribir, antiguo
+old-microphone | Micrófono antiguo | radio, sonido
+abacus | Ábaco | contar
+vintage-robot | Robot antiguo | máquina

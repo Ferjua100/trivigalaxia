@@ -26,6 +26,8 @@ const SAFE_HOST = /^[a-z0-9.\-:[\]]{1,255}$/i;
 /** Política de caché de los estáticos según su extensión. */
 export function cacheControlFor(filePath, isProduction) {
   const ext = extname(filePath).toLowerCase();
+  // Dibujos de las preguntas: el nombre es un hash del contenido, así que un fichero nunca cambia.
+  if (isProduction && filePath.replaceAll('\\', '/').includes('/img/q/')) return 'public, max-age=31536000, immutable';
   // El código del cliente no lleva hash en el nombre: revalidar siempre evita versiones viejas rotas.
   if (!isProduction || REVALIDATED_EXTENSIONS.has(ext)) return REVALIDATE;
   if (FONT_EXTENSIONS.has(ext)) return 'public, max-age=2592000';
@@ -85,6 +87,23 @@ function healthHandler(ctx, startedAt) {
   };
 }
 
+/**
+ * Fotos de los paquetes de profe (services/images.js). Públicas para quien tenga el enlace, que no se puede adivinar: los
+ * invitados de una clase no tienen cuenta. El tipo es el que comprobó el servidor y no se deja ejecutar nada.
+ */
+function photoHandler(ctx) {
+  return (req, res, next) => {
+    const photo = ctx.services.images.photoFile(req.params.id);
+    if (!photo) return next(errors.notFound('Esa foto ya no está.'));
+    return res.set({
+      'Content-Type': photo.type,
+      'Content-Disposition': 'inline',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+      'Cache-Control': 'private, max-age=2592000, immutable',
+    }).send(photo.data);
+  };
+}
+
 /** Sirve public/ y, para las rutas de la SPA (sin extensión), index.html. */
 function mountStatic(app, config) {
   const setHeaders = (res, filePath) => res.set('Cache-Control', cacheControlFor(filePath, config.isProduction));
@@ -140,6 +159,7 @@ async function createApp(ctx) {
   app.get('/healthz', healthHandler(ctx, Date.now()));
   app.use(compression());
   app.use('/api', express.json({ limit: JSON_LIMIT }), await createApiRouter(ctx));
+  app.get('/img/foto/:id', photoHandler(ctx));
   mountStatic(app, config);
   app.use((req, res, next) => next(errors.notFound()));
   app.use(errorHandler(ctx));

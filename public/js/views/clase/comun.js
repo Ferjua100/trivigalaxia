@@ -1,7 +1,7 @@
 // TriviGalaxia — MODO CLASE (profesor): utilidades comunes del panel, el informe y la pantalla de proyección.
 
 import { h } from '/js/core/dom.js';
-import { glyph, ANSWER_SHAPES } from '/js/ui/index.js';
+import { glyph, ANSWER_SHAPES, PictureThumb } from '/js/ui/index.js';
 import { control } from '/js/core/control.js';
 import { DIFFICULTIES, DIFFICULTY_IDS } from '/shared/constants.js';
 
@@ -46,6 +46,11 @@ export const reportTitle = (r) => (r?.title?.trim() ? r.title.trim() : `Clase ${
 export function optionBadge(i, { size } = {}) {
   if (typeof i === 'boolean') return h('span', { class: ['clase-opt', i ? 'clase-opt--true' : 'clase-opt--false', size && `clase-opt--${size}`], aria: { hidden: 'true' } }, glyph(i ? 'check' : 'cross'));
   return h('span', { class: ['clase-opt', `clase-opt--${'abcd'[i] ?? 'a'}`, size && `clase-opt--${size}`], aria: { hidden: 'true' } }, glyph(ANSWER_SHAPES[i] ?? 'circle'));
+}
+/** Lo mismo y, si las respuestas son dibujos, con el suyo al lado. q: { optionImages } */
+export function optionMark(q, i, o) {
+  const img = typeof i === 'number' ? q.optionImages?.[i] : null;
+  return img ? h('span.optmark', optionBadge(i, o), PictureThumb(img, { size: 'xs', decorative: true })) : optionBadge(i, o);
 }
 /** Texto de una respuesta: índice → opción; booleano → Verdadero/Falso. */
 export const optionText = (q, a) => (a == null ? '' : typeof a === 'boolean' ? (a ? 'Verdadero' : 'Falso') : q.options?.[a] ?? '');

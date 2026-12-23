@@ -3,7 +3,7 @@
 
 import { h, mount, fx, plural } from '/js/core/dom.js';
 import { DIFFICULTIES, GROUPS } from '/shared/constants.js';
-import { Button, Chip, DifficultyChip, EmptyState, Panel, ProgressBar, ScreenHeader, Skeleton, StatTile } from '/js/ui/index.js';
+import { Button, Chip, DifficultyChip, EmptyState, Panel, PictureThumb, ProgressBar, ScreenHeader, Skeleton, StatTile } from '/js/ui/index.js';
 import { PctPill, StudentAvatar, barColor, dayLong, dayOf, dayText, failBox, gradeText, lastSeen, loadPlanets, nameOf, pct, planetArt, today } from './profe-comun.js';
 import { openGiftDialog } from './profe-premios.js';
 import { PERIOD_TEXT, PeriodPicker, TopicBars } from './profe-seguimiento.js';
@@ -92,6 +92,7 @@ export function StudentView(ctx) {
     if (!items.length) return EmptyState({ kind: 'resultados', size: 110, title: 'Nada que repasar', text: 'No tiene preguntas falladas pendientes.' });
     return h('ol.mcp-lines', items.map((q) => h('li.mcp-line',
       planetArt(planets, q.packId),
+      q.image || q.optionImages ? PictureThumb(q.image ?? q.optionImages[q.a], { alt: q.image ? undefined : q.answer, size: 'xs', zoom: true }) : null,
       h('div.mcp-line__main', h('b', q.q), h('span.mcp-right', `Respuesta: ${q.answer}`)),
       h('span.mcp-line__n', plural(q.wrongCount, 'fallo', 'fallos')))));
   }

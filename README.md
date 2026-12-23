@@ -12,12 +12,14 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
   para profes: se activa en la cuenta del profe desde **Zona de adultos › Juego online › Cuenta de
   profe**, y entonces puede usar en clase los 22 planetas aunque no los tenga (los alumnos entran con
   el código, no necesitan nada y no ganan esos planetas por jugar).
-- **22 planetas** con 400 preguntas cada uno (8.800 en total): 100 de cada dificultad, Fácil (1.º-2.º),
+- **22 planetas** y **11.007 preguntas**: 400 de texto en cada uno (8.800 en total), 100 de cada dificultad, y además 2.207 **con
+  imagen** (unas 100 por planeta, más en las fáciles): dibujos, mapas, relojes, gráficos… Dificultades: Fácil (1.º-2.º),
   Media (3.º-4.º), Difícil (5.º-6.º) y **Experto** (para retarse, más allá de 6.º), además de la
   dificultad Automática, que se adapta al jugador (y en 5.º y 6.º puede llegar hasta Experto). Todas con una
   explicación que se enseña al contestar: fallar también enseña.
 - **Paquetes de profe**: los profes escriben sus preguntas (o las importan de una hoja de cálculo),
   las usan en clase y en deberes, y pueden ponerlas en la tienda para que los alumnos las consigan con monedas.
+  Las preguntas y las respuestas pueden llevar imagen: un dibujo del juego o una foto del profe.
 - **Seguro para menores**: sin correo electrónico ni datos personales, sin chat libre, sin
   publicidad, sin dinero real y sin enlaces externos. Con zona de adultos protegida por una
   contraseña de adultos (una para toda la instalación, que pone y cambia quien la gestiona) para
@@ -216,6 +218,23 @@ Los pasos exactos de cada plataforma están en [docs/DEPLOY.md §9.1](docs/DEPLO
 - **Si algo falla**: [docs/DEPLOY.md §10](docs/DEPLOY.md#10-si-algo-falla). Lo más habitual: si tras
   actualizar han desaparecido las cuentas, el disco no está montado en `/data`.
 
+### Fotos de los profes
+
+Los profes pueden poner fotos en las preguntas de sus paquetes. Lo que conviene saber si gestionas la
+instalación:
+
+- **No hay que configurar nada.** Las fotos se guardan dentro de `trivigalaxia.db`, así que entran en las
+  copias de seguridad.
+- **Cuánto ocupan**: se reducen antes de subirlas (150 KB como mucho cada una). Hay un tope de **40 MB por
+  profe** y **400 MB en total**; al llegar, el juego avisa y no deja subir más. Cada copia de seguridad ocupa
+  lo mismo que la base de datos y se guardan 14: si se van a usar muchas fotos, vigila el espacio del disco
+  y amplíalo si hace falta.
+- **Quién las ve**: quien juega el paquete y cualquiera que tenga el enlace de la imagen. Pide a los profes que
+  **no suban fotos en las que se reconozca a alumnos**; el juego también se lo recuerda.
+- **Qué se quita**: los datos que añade el móvil a la foto (el lugar, la fecha, el modelo).
+- **Cuándo se borran**: solas, en la limpieza diaria, cuando ya no se usan en ninguna pregunta, deber ni
+  informe; y todas las de un profe al borrar su cuenta. En las copias de seguridad antiguas siguen estando.
+
 ## Cómo está hecho
 
 Node.js con Express y WebSocket (`ws`), base de datos SQLite (`better-sqlite3`) y un cliente web sin
@@ -315,6 +334,11 @@ Reglas que comprueba el validador:
 - Sin preguntas repetidas, sin opciones repetidas y sin «todas las anteriores» o «ninguna de las
   anteriores» (el juego baraja las opciones cada vez).
 - Todas llevan explicación.
+
+**Preguntas con imagen**: van aparte, en `content/image-questions/<id>.json`, numeradas desde el 101 y con los campos `img` y `alt` (la
+imagen de la pregunta) u `oi` (cuatro imágenes como respuestas). Los dibujos se generan: después de añadir o cambiar alguna, ejecuta
+`node tools/images/build.mjs` (la primera vez, antes, `cd tools/images && npm ci --ignore-scripts`) y sube también
+`content/images.json` y `public/img/`. Las reglas y la lista de dibujos están en `docs/IMAGENES.md` y `tools/images/CATALOGO.md`.
 
 Para añadir preguntas a un planeta que ya existe no escribas los ids a mano: deja las nuevas (sin
 `id`) en `<carpeta>/<planeta>/d1.json` … `d4.json` y ejecuta

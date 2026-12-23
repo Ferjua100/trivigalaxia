@@ -232,6 +232,7 @@ button.currency:active, a.currency:active { transform: scale(.95); }
 .qcard__text { font: 600 clamp(1.35rem, 1rem + 1.7vw, 2.3rem)/1.22 var(--font-display); text-wrap: balance; min-height: 2.5em; display: flex; align-items: center; }
 .qcard--center .qcard__text { justify-content: center; text-align: center; }
 .qcard__speak { position: absolute; right: .8rem; bottom: -1.2rem; }
+@media (max-width: 40rem) { .qcard:not(.is-explained) { padding-bottom: 1.65rem; } }   /* el altavoz no pisa la última línea del enunciado */
 .qcard__slot { position: absolute; left: -1.6rem; top: -2.6rem; pointer-events: none; }
 .qcard__explain {
   display: flex; gap: .7rem; align-items: flex-start; margin-top: .2rem; padding: .8rem 1rem; border-radius: var(--r-lg);

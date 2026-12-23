@@ -2,7 +2,7 @@
 // puntos, validador de planetas, herramienta de fusión, contenido oficial y servicios que guardan la dificultad.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
   ADAPTIVE, DIFFICULTIES, DIFFICULTY_AUTO, DIFFICULTY_IDS, ECONOMY, GRADES, MAX_DIFFICULTY, MAX_GRADE_DIFFICULTY,
@@ -154,25 +154,30 @@ test('fusión: el archivo conserva byte a byte las líneas de antes y una pregun
 
 // ───────────────────────── contenido oficial ─────────────────────────
 
-test('contenido oficial: 22 planetas × 400 preguntas, 100 por dificultad numeradas del 001 al 100, sin errores', () => {
+test('contenido oficial: 22 planetas × 400 preguntas de texto, 100 por dificultad numeradas del 001 al 100, sin errores', () => {
   const manifest = JSON.parse(readFileSync(`${CONTENT}packs.manifest.json`, 'utf8'));
   const { packs, skipped } = loadPacks(CONTENT, silent);
   assert.deepEqual(skipped, []);
   assert.equal(packs.length, manifest.packs.length);
-  assert.equal(packs.length, 22);
+  // Los planetas de solo imágenes (Banderas) no tienen archivo en content/packs.
+  const imageOnly = new Set(manifest.packs.filter((p) => p.imageOnly).map((p) => p.id));
+  const textPacks = packs.filter((pack) => !imageOnly.has(pack.id));
+  assert.equal(textPacks.length, 22);
   let total = 0;
-  for (const pack of packs) {
+  for (const pack of textPacks) {
     const raw = JSON.parse(readFileSync(`${CONTENT}packs/${pack.id}.json`, 'utf8'));
     const { errors, warnings } = validatePack(raw, pack.id);
     assert.deepEqual([errors, warnings], [[], []], pack.id);
-    assert.deepEqual(pack.questionCounts, { 1: 100, 2: 100, 3: 100, 4: 100 }, pack.id);
+    const isText = (q) => !q.img && !q.oi; // las de imagen van aparte: del 101 en adelante y detrás de las de texto
     for (const d of DIFFICULTY_IDS) {
-      const numbers = pack.byDifficulty[d].map((q) => Number(q.id.slice(-3)));
+      const numbers = pack.byDifficulty[d].filter(isText).map((q) => Number(q.id.slice(-3)));
       assert.deepEqual(numbers, Array.from({ length: 100 }, (_, i) => i + 1), `${pack.id} d${d}: del 001 al 100, en orden`);
+      assert.ok(pack.byDifficulty[d].slice(100).every((q) => !isText(q) && Number(q.id.slice(-3)) > 100), pack.id);
+      assert.equal(pack.questionCounts[d], pack.byDifficulty[d].length);
     }
     // Las dificultades van en orden en el archivo (1, 2, 3, 4).
     assert.deepEqual(raw.questions.map((q) => q.d), [...raw.questions.map((q) => q.d)].sort((a, b) => a - b), pack.id);
-    total += pack.questions.length;
+    total += pack.questions.filter(isText).length;
   }
   assert.equal(total, 8800);
 });
@@ -182,6 +187,7 @@ test('contenido oficial: las preguntas publicadas antes de Experto conservan su 
   const byId = new Map(packs.flatMap((pack) => pack.questions.map((q) => [q.id, q])));
   let checked = 0;
   for (const pack of packs) {
+    if (!existsSync(`${CONTENT}packs/${pack.id}.json`)) continue; // planetas nuevos de solo imágenes
     for (const d of [1, 2, 3]) for (let n = 1; n <= 30; n++) {
       const id = `${pack.id}-${d}-${String(n).padStart(3, '0')}`;
       const q = byId.get(id);

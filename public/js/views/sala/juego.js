@@ -8,7 +8,7 @@
 
 import { h, mount, animate, fx, reducedMotion, fmtNumber } from '/js/core/dom.js';
 import {
-  GameLayout, GameHud, QuestionProgress, ScoreCounter, PowerupBar, PowerupButton, showVerdict, QuestionCard, AnswerGrid, TrueFalse,
+  GameLayout, GameHud, QuestionProgress, ScoreCounter, PowerupBar, PowerupButton, showVerdict, QuestionCard, AnswerGrid, TrueFalse, preloadPictures,
   TimerRing, ComboMeter, IconButton, toast,
 } from '/js/ui/index.js';
 import { createMascot, planetEl, lumiEl, icon } from '/js/art/index.js';
@@ -55,8 +55,8 @@ export function GameScreen(env) {
 
   /* ---------- pregunta y respuestas ---------- */
   const packOf = (id) => (rc.room?.config.packs ?? []).find((p) => p.id === id);
-  const qData = (q) => { const p = packOf(q.packId); return { text: q.q, category: p?.name ?? null, categoryIcon: p ? planetEl(p, { size: 30, animated: false }) : null, difficulty: q.d }; };
-  const card = QuestionCard({ text: '', onSpeak: () => { const q = rc.room?.round?.question; if (q) ctx.tts.speakQuestion(q.q, q.options ?? ['Verdadero', 'Falso'], { force: true }); } });
+  const qData = (q) => { const p = packOf(q.packId); return { text: q.q, image: q.image, category: p?.name ?? null, categoryIcon: p ? planetEl(p, { size: 30, animated: false }) : null, difficulty: q.d }; };
+  const card = QuestionCard({ text: '', onSpeak: () => { const q = rc.room?.round?.question; if (q) ctx.tts.speakQuestion(q.q, q.options ?? ['Verdadero', 'Falso'], { force: true, pictures: !!q.optionImages }); } });
   const grid = AnswerGrid({ options: [], onSelect: (i) => submit(i) });
   const tf = TrueFalse({ onSelect: (v) => { if (!restoring) submit(v); } });
   tf.hidden = true;
@@ -178,7 +178,7 @@ export function GameScreen(env) {
   function setAnswers(q, anim) {
     kind = q.t === 'truefalse' ? 'truefalse' : 'multiple';
     grid.hidden = kind !== 'multiple'; tf.hidden = kind !== 'truefalse';
-    if (kind === 'multiple') grid.setOptions(q.options ?? [], { animate: anim });
+    if (kind === 'multiple') grid.setOptions(q.options ?? [], { animate: anim, images: q.optionImages });
     else { tf.reset(); if (anim) fx.popIn(tf); }
   }
   const chosenNow = () => (kind === 'truefalse' ? tf.chosen : grid.chosen);
@@ -201,10 +201,11 @@ export function GameScreen(env) {
       boardEl.hidden = true; play.hidden = false; layout.classList.remove('is-board');
       if (progress.total !== r.total) progress.reset({ total: r.total, index: r.index, results: memoResults(r.total) }); else progress.setCurrent(r.index);
       card.hideExplanation?.();
+      layout.setMedia(q);
       card.setQuestion(qData(q), { animate: anim });
       setAnswers(q, anim);
       phaseBar.hidden = true; phaseBar.stop();
-      if (!silent) { lumi.setMood('idle'); ctx.tts.speakQuestion(q.q, q.options ?? ['Verdadero', 'Falso']); }
+      if (!silent) { lumi.setMood('idle'); ctx.tts.speakQuestion(q.q, q.options ?? ['Verdadero', 'Falso'], { pictures: !!q.optionImages }); }
       // entré con la pregunta ya empezada y sin hora límite propia: la veo, contesto desde la siguiente
       if (you.deadline == null && room.phase === 'question') lateIndex = r.index;
     }
@@ -238,6 +239,7 @@ export function GameScreen(env) {
     const s = rc.snapshot;
     if (destroyed || !s || s.room.phase !== 'question' || s.room.paused) return;
     timeUpLocal = true;
+    card.closeZoom();
     if (chosenNow() == null) lockAnswers();
     paintStatus(s);
     paintPowerups(s);
@@ -348,6 +350,7 @@ export function GameScreen(env) {
     if (shownIndex !== r.index) paintQuestion(s, { silent: true });
     revealedIndex = r.index;
     ring.stop();
+    card.closeZoom();
     sending = false;
     const mine = rev.results.find((x) => x.playerId === you.id) ?? null;
     const chosen = mine ? mine.answer : null;
@@ -358,7 +361,7 @@ export function GameScreen(env) {
       if (live) progress.mark(r.index, mine.correct); else { progress.reset({ total: r.total, index: r.index, results: Object.assign(memoResults(r.total), { [r.index]: mine.correct }) }); }
     }
     memo.items[r.index] = {
-      q: r.question.q, t: r.question.t, options: r.question.options, packId: r.question.packId, d: r.question.d,
+      q: r.question.q, t: r.question.t, options: r.question.options, image: r.question.image, optionImages: r.question.optionImages, packId: r.question.packId, d: r.question.d,
       correctAnswer: rev.correctAnswer, explanation: rev.explanation, answer: chosen, correct: mine ? !!mine.correct : null, points: mine?.points ?? 0,
     };
     env.saveMemo();
@@ -465,6 +468,7 @@ export function GameScreen(env) {
     if (destroyed) return;
     const { room } = s;
     const phase = room.phase;
+    preloadPictures(room.preload);
     paintPause(room);
     if (phase === 'countdown') paintCountdown(room);
     else hideCountdown(lastPhase === 'countdown' && phase === 'question');

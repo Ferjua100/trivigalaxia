@@ -19,16 +19,17 @@ export function installFakeClock(ctx, start = Date.now()) {
 
 /** Lo ÚNICO que puede llevar una pregunta que aún no se ha contestado. */
 export const PUBLIC_QUESTION_KEYS = Object.freeze([
-  'seq', 'number', 'id', 'packId', 'd', 't', 'q', 'options', 'timeLimitMs', 'remainingMs', 'eliminated', 'powerup', 'double', 'shield', 'secondChance',
+  'seq', 'number', 'id', 'packId', 'd', 't', 'q', 'options', 'image', 'optionImages', 'timeLimitMs', 'remainingMs', 'eliminated', 'powerup', 'double', 'shield', 'secondChance',
 ].sort());
 
 // Nombres de campos internos que jamás deben aparecer en una respuesta (claves de corrección y estado del motor).
-const INTERNAL_KEYS = new Set(['key', 'order', 'a', 'x', 'plan', 'usedIds', 'current', 'difficultyPlan', 'servedAt', 'deadlineAt']);
+const INTERNAL_KEYS = new Set(['key', 'order', 'a', 'x', 'img', 'alt', 'oi', 'plan', 'usedIds', 'current', 'difficultyPlan', 'servedAt', 'deadlineAt']);
 
 function findInternalKeys(value, path = '$') {
   if (!value || typeof value !== 'object') return [];
   const found = [];
   for (const [key, child] of Object.entries(value)) {
+    if (key === 'image') continue; // { src, alt, w, h }: su `alt` sí se enseña
     if (INTERNAL_KEYS.has(key)) found.push(`${path}.${key}`);
     found.push(...findInternalKeys(child, `${path}.${key}`));
   }

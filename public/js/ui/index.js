@@ -15,6 +15,7 @@ export * from './progress.js';
 export * from './resting.js';
 export * from './currency.js';
 export * from './timers.js';
+export * from './picture.js';
 export * from './trivia.js';
 export * from './status.js';
 export * from './leaderboard.js';

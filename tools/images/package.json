@@ -1,0 +1,25 @@
+{
+  "name": "trivigalaxia-imagenes",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Dibuja las imágenes de las preguntas (docs/IMAGENES.md §3). No se instala en producción.",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@fontsource/fredoka": "5.3.1",
+    "@iconify-json/fluent-emoji": "1.2.7",
+    "@iconify-json/fluent-emoji-flat": "1.2.6",
+    "@iconify-json/game-icons": "1.2.4",
+    "@johnmorrisdotca/hata": "1.37.0",
+    "@resvg/resvg-js": "2.6.2",
+    "d3-geo": "3.1.2",
+    "es-atlas": "0.6.0",
+    "opentype.js": "1.3.4",
+    "sharp": "0.35.6",
+    "svgo": "4.1.0",
+    "topojson-client": "3.1.0",
+    "world-atlas": "2.0.2"
+  }
+}

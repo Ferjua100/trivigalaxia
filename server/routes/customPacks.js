@@ -106,7 +106,8 @@ export default function register(ctx) {
   router.get('/:id/export', (req, res) => {
     const format = v.oneOf(req.query.format, 'formato', FORMATS, { default: 'json', field: 'format' });
     const file = service().exportPack(req.user.id, packId(req), format);
-    res.set({ 'Content-Type': file.contentType, 'Content-Disposition': `attachment; filename="${file.filename}"` }).send(file.body);
+    // El cliente avisa al profe si alguna pregunta ha perdido su imagen al descargar.
+    res.set({ 'Content-Type': file.contentType, 'Content-Disposition': `attachment; filename="${file.filename}"`, 'X-Images-Lost': String(file.imagesLost) }).send(file.body);
   });
 
   return { path: '/custom-packs', router };

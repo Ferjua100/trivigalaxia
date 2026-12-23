@@ -13,7 +13,7 @@
 
 import { h, useCss, wait, animate, reducedMotion, fmtNumber, countUp } from '/js/core/dom.js';
 import {
-  Button, Chip, StatTile, Stars, Panel, Tabs, Currency, RewardChips, rewardsEmpty, showRewards, MissionRow, EmptyState, Skeleton, toast, DifficultyChip,
+  Button, Chip, StatTile, Stars, Panel, Tabs, Currency, RewardChips, rewardsEmpty, showRewards, MissionRow, EmptyState, Skeleton, toast, DifficultyChip, PictureThumb, withThumb,
 } from '/js/ui/index.js';
 import { artIcon, glyph } from '/js/ui/glyphs.js';
 import { lumiEl, bossEl, planetEl, rocketEl } from '/js/art/index.js';
@@ -371,6 +371,7 @@ export default async function resultados(ctx) {
     const wrong = answers.filter((x) => !x.correct);
     const earlier = s.homework ? s.homework.answered - answers.length : 0;      // deberes: contestadas en otros ratos
     const said = (x, v) => (x.t === 'truefalse' ? (v === true ? 'Verdadero' : v === false ? 'Falso' : null) : (x.options?.[v] ?? null));
+    const pic = (x, v) => (x.optionImages?.[v] ? PictureThumb(x.optionImages[v], { size: 'sm', decorative: true }) : null);
     const item = (x) => {
       const p = pack(x.packId);
       const mine = x.timedOut ? null : said(x, x.answer);
@@ -381,13 +382,13 @@ export default async function resultados(ctx) {
         h('div.resultados__q-body',
           h('div.resultados__q-meta', h('span.resultados__q-num', `Pregunta ${earlier + x.number}`), h('span.chip.chip--cat', planetEl(p, { size: 22, animated: false }), shortPlanet(p)), DifficultyChip(x.d),
             x.points > 0 ? h('span.resultados__q-points', `+${fmtNumber(x.points)}`) : null),
-          h('p.resultados__q-text', x.q),
+          withThumb(h('p.resultados__q-text', x.q), x.image, { size: 'md' }),
           h('div.resultados__q-answers',
             x.correct
-              ? h('span.resultados__q-ans.is-ok', h('span.sr-only', 'Acertaste: '), glyph('check'), good ?? '')
+              ? h('span.resultados__q-ans.is-ok', h('span.sr-only', 'Acertaste: '), glyph('check'), pic(x, x.correctAnswer), good ?? '')
               : [
-                h('span.resultados__q-ans.is-bad', x.timedOut ? [glyph('clock'), 'Se acabó el tiempo'] : [glyph('cross'), h('span', h('span.resultados__q-tag', 'Tu respuesta: '), mine ?? '—')]),
-                h('span.resultados__q-ans.is-ok', glyph('check'), h('span', h('span.resultados__q-tag', 'La correcta: '), good ?? '')),
+                h('span.resultados__q-ans.is-bad', x.timedOut ? [glyph('clock'), 'Se acabó el tiempo'] : [glyph('cross'), pic(x, x.answer), h('span', h('span.resultados__q-tag', 'Tu respuesta: '), mine ?? '—')]),
+                h('span.resultados__q-ans.is-ok', glyph('check'), pic(x, x.correctAnswer), h('span', h('span.resultados__q-tag', 'La correcta: '), good ?? '')),
               ]),
           x.explanation ? h('p.resultados__q-why', lumiEl({ size: 34, mood: x.correct ? 'cheer' : 'point', animated: false }), h('span', x.explanation)) : null));
     };

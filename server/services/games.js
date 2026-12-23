@@ -29,7 +29,7 @@ const MAX_REMEMBERED_PACKS = 30;     // tope del ajuste lastPacks (services/user
  * @param {{ db: import('better-sqlite3').Database, tx: Function, now: () => number, log: any, registry: any, services: any }} ctx
  */
 export default function createGamesService(ctx) {
-  const { users, packs, control, questions, inventory, rewards, activity, events } = ctx.services;
+  const { users, packs, control, questions, images, inventory, rewards, activity, events } = ctx.services;
   const engine = createSoloEngine(ctx);
   const store = createGameStore(ctx);
   const sql = {
@@ -125,7 +125,7 @@ export default function createGamesService(ctx) {
     const q = state.current ? engine.questionOf(state, state.current.id) : null;
     return {
       game: gameView(state, now, inventory.getPowerups(state.userId)),
-      question: q ? questionView(state, q, now) : null,
+      question: q ? questionView(state, q, now, images) : null,
       finished: state.phase === PHASES.finished,
       ...extra,
       serverTime: toIso(now),
@@ -331,7 +331,7 @@ export default function createGamesService(ctx) {
     return payload(state, {
       result: feedback ? state.lastResult : null,
       // La pregunta ya corregida, para repintar la corrección entera al reanudar (null fuera de 'feedback').
-      lastQuestion: feedback ? lastQuestionView(state, (id) => engine.questionOf(state, id)) : null,
+      lastQuestion: feedback ? lastQuestionView(state, (id) => engine.questionOf(state, id), images) : null,
     });
   }
 
@@ -559,6 +559,11 @@ export default function createGamesService(ctx) {
     return { rewards: mergeRewards(total, game.rewards), summary };
   }
 
+  /** Respuestas para guardarlas: con la referencia de cada imagen en vez de su dirección, que puede cambiar o desaparecer. */
+  const savedAnswers = (state, answers) => answers.map(({ image, optionImages, ...answer }, i) => ({
+    ...answer, ...images.copyOf(engine.questionOf(state, answer.id), state.answers[i].order),
+  }));
+
   /**
    * Cierra la partida (DENTRO de la transacción de la jugada): premios, progreso, eventos, historial
    * y resumen. Una partida abandonada o sin ninguna respuesta no da premios ni cuenta como jugada.
@@ -629,17 +634,20 @@ export default function createGamesService(ctx) {
       powerupsUsed: [...state.powerupsUsed],
       ...parts,
       earnings,
-      answers: answersView(state, (id) => engine.questionOf(state, id)),
+      answers: answersView(state, (id) => engine.questionOf(state, id), images),
       finishedAt: toIso(now),
     };
-    if (counted) users.setData(userId, LAST_RESULT_KEY, { summary, rewards: total });
+    if (counted) users.setData(userId, LAST_RESULT_KEY, { summary: { ...summary, answers: savedAnswers(state, summary.answers) }, rewards: total });
     return { summary, rewards: total, wallet: users.getWallet(userId) };
   }
 
   // ───────────────────────── consultas ─────────────────────────
 
   /** Resultado de la última partida terminada ({ summary, rewards }) o null. */
-  const lastResult = (userId) => users.getData(userId, LAST_RESULT_KEY, null);
+  function lastResult(userId) {
+    const last = users.getData(userId, LAST_RESULT_KEY, null);
+    return last && { ...last, summary: { ...last.summary, answers: (last.summary.answers ?? []).map(images.present) } };
+  }
 
   /** Récords personales por modo (salen de los contadores que mantiene activity.recordGame). */
   function records(userId) {

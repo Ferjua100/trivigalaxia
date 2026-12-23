@@ -3,7 +3,7 @@
 //   import { tts } from '/js/core/tts.js';
 //   tts.speak('¿Cuántas patas tiene una araña?');          // solo habla si el ajuste «voz» está activo
 //   tts.speak(texto, { force: true });                      // habla aunque el ajuste esté apagado (botón 🔊)
-//   tts.speakQuestion(pregunta, ['Seis', 'Ocho', ...]);     // lee enunciado y opciones «A: ..., B: ...»
+//   tts.speakQuestion(pregunta, ['Seis', 'Ocho', ...]);     // lee enunciado y opciones «Uno: ..., Dos: ...»
 //   tts.cancel();                                           // el router lo llama al cambiar de pantalla
 
 import { prefs } from './store.js';
@@ -82,8 +82,10 @@ export const tts = {
   /**
    * Lee una pregunta y sus opciones con pausas naturales. Las opciones se nombran como las ve y las pulsa el niño:
    * por su número (teclas 1-4 y forma ▲◆●■), nunca con letras que no están en pantalla. Verdadero/falso se lee tal cual.
+   * Con { pictures: true } las respuestas son dibujos: no se leen (darían la solución), se invita a mirarlas.
    */
   speakQuestion(question, options = [], opts = {}) {
+    if (opts.pictures) return this.speak(`${question} ... Mira las imágenes.`, opts);
     const parts = [question];
     const list = (options ?? []).map((o) => String(o ?? '').trim()).filter(Boolean);
     const tf = list.length === 2 && /^verdadero$/i.test(list[0]) && /^falso$/i.test(list[1]);

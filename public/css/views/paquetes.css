@@ -68,6 +68,7 @@
 .pq-old__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-3); }
 .pq-read { margin: 0; padding-left: 1.6rem; display: flex; flex-direction: column; gap: .8rem; }
 .pq-read p { margin: 0; }
+.pq-read .picthumb, .pq-read .optthumbs { margin-block: .5rem .35rem; }
 .pq-read__q { font: 700 var(--fs-md)/1.35 var(--font-body); overflow-wrap: anywhere; }
 .pq-read__a { display: flex; align-items: center; gap: .35rem; font: 800 var(--fs-sm)/1.35 var(--font-body); color: var(--ok-hi); }
 .pq-read__a > svg { flex: none; }
@@ -245,6 +246,8 @@
 .pq-exp__text { min-width: 0; display: flex; flex-direction: column; gap: .15rem; }
 .pq-exp__text strong { font: 600 var(--fs-md)/1.2 var(--font-display); color: var(--text); }
 .pq-exp__text span { font: 600 var(--fs-sm)/1.4 var(--font-body); color: var(--text-dim); }
+.pq-exp__lost { grid-column: 1 / -1; font: 700 var(--fs-sm)/1.4 var(--font-body); display: flex; align-items: center; gap: .35rem; color: var(--warn-hi); }
+.pq-exp__lost > svg { flex: none; }
 .pq-exp__opt .btn { --btn-h: max(2.75rem, 44px); }
 .pq-exp__note { display: flex; align-items: center; gap: .4rem; margin: 0; font: 700 var(--fs-sm)/1.35 var(--font-body); color: var(--warn-hi); }
 @media (max-width: 30rem) { .pq-exp__opt { grid-template-columns: auto minmax(0, 1fr); } .pq-exp__opt .btn { grid-column: 1 / -1; } }

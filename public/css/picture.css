@@ -1,0 +1,238 @@
+/* TriviGalaxia — imágenes de las preguntas (js/ui/picture.js): caja, miniaturas, visor y la partida con imagen. */
+
+/* ------------------------------------------------------------------ */
+/* Caja: la imagen llena su hueco sin deformarse                       */
+/* ------------------------------------------------------------------ */
+.pic { position: relative; display: block; min-width: 0; min-height: 0; width: 100%; aspect-ratio: var(--pic-ar, 1.3333); }
+.pic__img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: contain; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; filter: drop-shadow(0 0 1px rgba(3, 5, 25, .45)); }   /* el filo separa del papel lo que es blanco (banderas) */
+.pic.is-loading .pic__img { opacity: 0; }
+.pic.is-ready .pic__img { opacity: 1; transition: opacity var(--t-fast); }
+.pic__alt {
+  position: absolute; inset: 0; display: grid; place-items: center; padding: .4rem .6rem; overflow: auto; border-radius: var(--r-md); text-align: center; text-wrap: balance;
+  background: var(--paper-2); color: var(--ink); box-shadow: inset 0 0 0 2px var(--paper-3); font: 700 var(--fs-lg)/1.3 var(--font-body);
+}
+
+/* ------------------------------------------------------------------ */
+/* Miniaturas                                                          */
+/* ------------------------------------------------------------------ */
+.picthumb { --thumb: 4.5rem; display: block; flex: none; width: var(--thumb); height: var(--thumb); padding: .3rem; border: 0; border-radius: var(--r-md); background: #fff; box-shadow: inset 0 0 0 1.5px rgba(29, 23, 71, .16); }
+.picthumb--xs { --thumb: 3rem; padding: .2rem; border-radius: var(--r-sm); }
+.picthumb--md { --thumb: 6.5rem; }
+.picthumb--lg { --thumb: 10rem; }
+.picthumb > .pic { width: 100%; height: 100%; aspect-ratio: auto; }
+.picthumb .pic__alt { padding: .1rem; font-size: .62rem; line-height: 1.15; background: transparent; box-shadow: none; overflow: hidden; }
+.picthumb--zoom { cursor: zoom-in; transition: transform var(--t-fast) var(--e-back), box-shadow var(--t-fast); }
+.picthumb--zoom:hover { transform: scale(1.05); box-shadow: inset 0 0 0 2px var(--brand); }
+
+.optthumbs { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .7rem; }
+.optthumb { position: relative; display: grid; justify-items: center; align-content: start; gap: .25rem; width: 5.6rem; min-width: 0; }
+.optthumb__tag { position: absolute; left: .1rem; top: -.3rem; width: 1.35rem; height: 1.35rem; padding: .26rem; border-radius: 50%; display: grid; place-items: center; color: #fff; background: var(--ans-a-lo); box-shadow: 0 0 0 2px #fff; }
+.optthumb[data-i='1'] .optthumb__tag { background: var(--ans-b-lo); }
+.optthumb[data-i='2'] .optthumb__tag { background: var(--ans-c-lo); }
+.optthumb[data-i='3'] .optthumb__tag { background: var(--ans-d-lo); }
+.optthumb__tag > svg { width: 100%; height: 100%; }
+.optthumb.is-ok .optthumb__tag { background: var(--ok-lo); }
+.optthumb.is-bad .optthumb__tag { background: var(--bad-lo); }
+.optthumb.is-ok .picthumb { box-shadow: 0 0 0 3px var(--ok); }
+.optthumb.is-bad .picthumb { box-shadow: 0 0 0 3px var(--bad); }
+.optthumb__text { font: 600 var(--fs-xs)/1.2 var(--font-body); text-align: center; overflow-wrap: anywhere; }
+
+/* ------------------------------------------------------------------ */
+/* Visor                                                               */
+/* ------------------------------------------------------------------ */
+.modal--picture { background: linear-gradient(180deg, #fff, var(--paper-2)); padding: clamp(.8rem, 2vw, 1.6rem); width: auto; max-width: min(94vw, 78rem); }
+.modal--picture .modal__body { cursor: zoom-out; }
+.modal--picture .pic { width: min(86vw, calc(78vh * var(--pic-ar))); width: min(86vw, calc(78dvh * var(--pic-ar)), 72rem); }
+.high-contrast .modal--picture { background: #fff; }
+.modal--picture .btn--icon { color: #fff; }
+
+/* ------------------------------------------------------------------ */
+/* Imagen de la tarjeta de pregunta                                    */
+/* ------------------------------------------------------------------ */
+.qcard__pic { --qpic: clamp(9rem, 30vh, 19rem); position: relative; flex: 1 1 var(--qpic); min-height: var(--qpic); container-type: size; }
+.qcard.has-pic .qcard__text { min-height: 0; }
+/* marco del tamaño exacto de la imagen (se sabe por w/h antes de que llegue): nada salta al cargar */
+.qcard__frame { position: absolute; inset: 0; margin: auto; display: block; padding: 0; border: 0; border-radius: var(--r-lg); background: #fff; color: inherit; }
+@supports (width: 1cqh) { .qcard__frame { width: min(100cqw, 100cqh * var(--pic-ar)); height: min(100cqh, 100cqw / var(--pic-ar)); } }
+.qcard__frame::after { content: ''; position: absolute; inset: -.15rem; border-radius: inherit; box-shadow: inset 0 0 0 2px rgba(29, 23, 71, .13); pointer-events: none; }
+.qcard__frame > .pic { width: 100%; height: 100%; aspect-ratio: auto; border-radius: inherit; overflow: hidden; }
+.qcard__frame > .pic.is-loading { background: var(--paper-2); }
+.qcard__frame--zoom { cursor: zoom-in; transition: transform var(--t-med) var(--e-back); }
+.qcard__frame--zoom:hover { transform: scale(1.015); }
+.qcard__loupe {
+  position: absolute; right: -.6rem; top: -.6rem; z-index: 1; width: 2.3rem; height: 2.3rem; display: grid; place-items: center; border-radius: 50%;
+  background: var(--brand); color: #fff; box-shadow: 0 0 0 3px #fff, 0 .25rem .6rem rgba(3, 5, 25, .35); transition: transform var(--t-med) var(--e-spring);
+}
+/* la lupa se aparta del dibujo todo lo que deje el hueco que sobra a un lado (altos) o encima (alargados): no tapa cifras ni letras */
+@supports (width: 1cqh) {
+  .qcard__loupe {
+    right: calc(-.6rem - min(1.8rem, (100cqw - min(100cqw, 100cqh * var(--pic-ar))) / 2));
+    top: calc(-.6rem - min(1.8rem, (100cqh - min(100cqh, 100cqw / var(--pic-ar))) / 2));
+  }
+}
+.qcard__loupe > svg { width: 1.3rem; height: 1.3rem; }
+.qcard__frame--zoom:hover .qcard__loupe { transform: scale(1.14); }
+.pic.is-broken ~ .qcard__loupe { display: none; }
+
+/* ------------------------------------------------------------------ */
+/* Respuestas con imagen: tarjeta del color de siempre con el dibujo   */
+/* ------------------------------------------------------------------ */
+.answers.answers--img { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; }
+.answer--img { --opic: clamp(6rem, 17vh, 11rem); }
+.answer--img .answer__face {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(var(--opic), 1fr) auto; grid-template-areas: 'shape key' 'pic pic' 'text text';
+  align-items: center; gap: .3rem .5rem; min-height: 0; padding: .4rem .5rem .55rem;
+}
+.answer--img .answer__shape { grid-area: shape; width: 2rem; }
+.answer--img .answer__key { grid-area: key; justify-self: end; }
+.answer--img .answer__pic { grid-area: pic; align-self: stretch; position: relative; padding: .5rem; border-radius: 1.15rem; background: #fff; box-shadow: inset 0 2px 0 rgba(3, 5, 25, .12); }
+.answer--img .answer__pic > .pic { height: 100%; width: 100%; aspect-ratio: auto; transition: transform var(--t-med) var(--e-spring); }
+.answer--img .pic__alt { padding: .2rem; background: transparent; box-shadow: none; font-size: var(--fs-md); text-shadow: none; }
+.answer--img .answer__text { grid-area: text; display: none; padding: .1rem .2rem 0; text-align: center; font-size: clamp(.95rem, .85rem + .35vw, 1.25rem); line-height: 1.15; hyphens: manual; }
+.is-revealed > .answer--img .answer__text { display: block; animation: tg-pop-in var(--t-slow) var(--e-spring) .1s both; }
+.answer--img:not(:disabled):hover .answer__pic > .pic { transform: scale(1.05); }
+.answer--img.is-correct .answer__pic { box-shadow: 0 0 0 3px var(--ok-hi); }
+.answer--img.is-wrong .answer__pic > .pic { filter: saturate(.45); }
+.answer--img.is-dim { opacity: .85; filter: saturate(.55) brightness(.78); }
+/* eliminada por el 50/50: tachada de esquina a esquina */
+.answer--img.is-eliminated .answer__pic::after { content: ''; position: absolute; inset: .4rem; background: linear-gradient(to top right, transparent calc(50% - 3px), #3A3F78 calc(50% - 3px), #3A3F78 calc(50% + 3px), transparent calc(50% + 3px)); }
+.answer--img .answer__mark { right: -.4rem; }
+@media (max-width: 40rem) { .answer--img .answer__face { padding: .3rem .4rem .45rem; } .answer--img .answer__shape { width: 1.6rem; } }
+
+/* ------------------------------------------------------------------ */
+/* Partida (GameLayout + setMedia): el alto que sobra es para la imagen */
+/* ------------------------------------------------------------------ */
+.gplay.has-media .gplay__stage { align-items: stretch; padding-bottom: var(--sp-3); }
+.gplay.has-media .gplay__col { justify-content: center; }
+.gplay.has-media .gplay__bottom { flex: none; }
+.has-media .sala-play:not([hidden]) { flex: 1 1 auto; justify-content: center; }
+.has-qimg .qcard { flex: 1 1 auto; max-height: 52rem; }
+.has-qimg .qcard__pic { --qpic: 9rem; }
+.has-media .qcard { gap: .65rem; padding-block: clamp(.7rem, 2vh, 1.6rem) clamp(.9rem, 2.2vh, 1.7rem); }
+.has-media .qcard__text { min-height: 1.3em; font-size: clamp(1.3rem, 1rem + 1.2vw, 2.1rem); }
+.has-qimg .partida-answers, .has-qimg .sala-answers { flex: none; }
+/* respuestas de texto con la imagen arriba: algo más bajas */
+.has-qimg .answers:not(.answers--img) { gap: .6rem clamp(.7rem, .4rem + 1.2vw, 1.2rem); }
+.has-qimg .answers:not(.answers--img) .answer__face { min-height: clamp(3.3rem, 2.3rem + 2.4vh, 4.8rem); padding-block: .3rem; }
+.has-qimg .answers:not(.answers--img) .answer__shape { width: clamp(2.2rem, 1.8rem + .9vw, 2.9rem); }
+.has-qimg .truefalse .answer__face { flex-direction: row; min-height: clamp(4rem, 2.6rem + 3.4vh, 6rem); padding: .4rem .8rem; }
+.has-qimg .truefalse .answer__shape { width: 2.6rem; }
+/* tras responder entra también la explicación: la imagen cede lo que haga falta */
+.has-qimg .qcard.is-explained .qcard__pic { --qpic: 6rem; }
+.has-oimg .qcard.is-explained ~ * .answer--img { --opic: 4rem; }
+/* el altavoz asoma por abajo: que no pise la última línea del enunciado */
+.has-oimg:not(.has-qimg) .qcard:not(.is-explained) { padding-bottom: 1.65rem; }
+
+.has-oimg .partida-answers, .has-oimg .sala-answers { flex: 1 1 auto; display: grid; max-height: 48rem; }
+.has-oimg .answer--img { --opic: 5rem; }
+/* pantalla ancha y baja (portátil, tableta tumbada): las cuatro en fila */
+@media (min-width: 56rem) and (max-height: 56rem) {
+  .has-oimg .answers--img { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(.6rem, 1.2vw, 1.1rem); }
+  .has-oimg .partida-answers, .has-oimg .sala-answers { max-height: 19.5rem; }
+  /* con la imagen en la pregunta no sobra alto pero sí ancho: la tarjeta a la izquierda y las respuestas apiladas a su derecha */
+  .gplay.has-qimg:not(.is-board) .partida-answers, .gplay.has-qimg .sala-play:not([hidden]) > .sala-answers { min-width: 0; max-height: none; display: grid; }
+  .gplay.has-qimg:not(.sala) .gplay__col, .gplay.has-qimg .sala-play:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); column-gap: 1.1rem; }
+  .gplay.has-qimg:not(.sala) .gplay__col { grid-template-rows: minmax(0, 1fr) auto; }
+  .gplay.partida-play--boss.has-qimg .gplay__col, .gplay.pq-trial.has-qimg .gplay__col { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .gplay.has-qimg:not(.sala) .gplay__col > :not(.qcard, .partida-answers) { grid-column: 1 / -1; }
+  .gplay.has-qimg .answers:not(.answers--img), .gplay.has-qimg .truefalse { grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, 1fr); }
+  :is(.large-text, .dyslexia) .gplay.has-qimg .answers:not(.answers--img) { grid-auto-rows: minmax(min-content, auto); row-gap: .5rem; }
+  .gplay.has-qimg .answers--img { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .has-qimg .truefalse .answer__face { flex-direction: column; }
+}
+.has-qimg.has-oimg .partida-answers, .has-qimg.has-oimg .sala-answers { max-height: 19.5rem; }
+@media (min-width: 56rem) and (min-height: 56.01rem) { .has-qimg.has-oimg .answers--img { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* pantalla grande: dos por dos, con la forma a un lado para que el dibujo use todo el alto */
+@media (min-width: 56rem) and (min-height: 56.01rem) {
+  .gplay.has-oimg:not(.has-qimg) .answer--img .answer__face { grid-template-columns: 2.8rem minmax(0, 1fr); grid-template-rows: auto minmax(var(--opic), 1fr) auto; grid-template-areas: 'shape pic' 'key pic' 'text text'; column-gap: .6rem; padding: .55rem .6rem .6rem; }
+  .gplay.has-oimg:not(.has-qimg) .answer--img .answer__shape { width: 2.8rem; }
+  .gplay.has-oimg:not(.has-qimg) .answer--img .answer__key { align-self: end; justify-self: center; }
+}
+@media (max-width: 40rem) {
+  .gplay.has-media .gplay__col, .has-media .sala-play { gap: .85rem; }
+  .gplay.has-media .gplay__stage { padding-top: 2.2rem; padding-bottom: var(--sp-2); }
+  .has-media .qcard { padding-inline: .9rem; }
+  /* en las salas el marcador de jugadores también ocupa */
+  .has-qimg .sala-play .qcard__pic { --qpic: 6rem; }
+  .has-qimg .sala-play .answers:not(.answers--img).is-revealed .is-dim .answer__face { min-height: 2.5rem; padding-block: .2rem; }
+  .has-qimg .qcard.is-explained .qcard__pic { --qpic: 5rem; }
+  .has-qimg.has-oimg .qcard.is-explained .qcard__pic { --qpic: 4.4rem; }
+  .has-qimg.has-oimg .qcard.is-explained ~ * .answer--img { --opic: 3.2rem; }
+  .has-qimg .answers:not(.answers--img) { gap: .4rem; }
+  .has-qimg .answers:not(.answers--img) .answer__face { min-height: 3.1rem; }
+  .has-oimg .answers--img { gap: .6rem; }
+  .has-qimg .truefalse .answer__face { gap: .45rem; padding-inline: .5rem; }
+  .has-qimg .truefalse .answer__shape { width: 1.9rem; }
+  .has-qimg .truefalse .answer__text { font-size: min(1.25rem, 5.2vw); }
+}
+
+/* portátil con la barra del navegador a la vista (unos 650 px de alto): cada respuesta ocupa lo justo y sobra menos aire */
+@media (min-width: 56rem) and (max-height: 46.5rem) {
+  .gplay.has-media .gplay__stage { padding-top: 2.4rem; }
+  .gplay.has-qimg .answers:not(.answers--img) { grid-auto-rows: auto; row-gap: .45rem; }
+  .has-media .qcard { gap: .45rem; padding-block: .7rem .9rem; }
+  .has-media .qcard__text { font-size: clamp(1.2rem, .9rem + 1vw, 1.7rem); }
+  .has-qimg .qcard.is-explained .qcard__pic { --qpic: 5rem; }
+  /* al corregir, la forma va al lado del dibujo para dejar sitio a su pie y a la explicación */
+  .has-oimg:not(.has-qimg) .qcard.is-explained ~ * .answer--img { --opic: 3.6rem; }
+  .has-oimg:not(.has-qimg) .qcard.is-explained ~ * .answer--img .answer__face { grid-template-columns: 1.8rem minmax(0, 1fr); grid-template-rows: minmax(var(--opic), 1fr) auto; grid-template-areas: 'shape pic' 'text text'; }
+  .has-oimg:not(.has-qimg) .qcard.is-explained ~ * .answer--img .answer__shape { width: 1.8rem; align-self: start; }
+  .has-oimg:not(.has-qimg) .qcard.is-explained ~ * .answer--img .answer__key { display: none; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Pizarra del modo clase                                              */
+/* ------------------------------------------------------------------ */
+.clase-game.has-media { flex: 1 1 auto; }
+.clase-game.has-media:not(.is-board) .clase-game__main { align-items: stretch; }
+.clase-game.has-media:not(.is-board) .clase-side { justify-content: center; }
+.has-media .clase-play:not([hidden]) { flex: 1 1 auto; gap: clamp(.9rem, .3rem + 1.4vh, 1.4rem); }
+.clase-game.has-qimg .qcard__top, .clase-game.has-media:not(.is-board) .clase-game__lumi { display: none; }
+@media (min-width: 60rem) {
+  .has-qimg .clase-play:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .has-qimg .clase-play .qcard { max-height: none; }
+  .has-qimg .clase-play__answers { display: grid; }
+  .has-qimg .clase-answers:not(.answers--img) { grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, 1fr); max-height: 48rem; align-self: center; height: 100%; }
+  .clase-game.has-qimg .clase-answers.answers--img { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); }
+  /* sin imagen en la pregunta, las cuatro en fila: en 2×2 quedan achatadas y el dibujo no se ve desde el fondo */
+  .clase-game.has-oimg:not(.has-qimg) .clase-answers.answers--img { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* pizarra baja (portátil o proyector antiguo): cada respuesta ocupa lo que pide su texto y el botón de seguir no se va de la pantalla */
+@media (min-width: 60rem) and (max-height: 56rem) {
+  .clase-game.has-qimg .clase-answers:not(.answers--img) { grid-auto-rows: minmax(min-content, auto); row-gap: .5rem; }
+  .clase-game.has-qimg .clase-answers:not(.answers--img):not(.truefalse) .answer__text { font-size: clamp(1.15rem, .4rem + 1.2vw, 2.2rem); line-height: 1.12; hyphenate-limit-chars: 11 4 4; }
+  .clase-game.has-qimg .clase-answers:not(.answers--img):not(.truefalse) .answer__face { gap: .6rem; padding: .3rem .7rem; }
+  .clase-game.has-qimg .clase-answers:not(.answers--img) .answer__shape { width: 2.3rem; }
+  .clase-game.has-qimg .clase-play .qcard--projector { gap: .5rem; }
+  .clase-game.has-media .clase-play .qcard--projector .qcard__text { font-size: clamp(1.5rem, .6rem + 1.7vw, 3rem); }
+}
+.has-media .clase-play .qcard--projector { padding-block: clamp(.7rem, 1.6vh, 1.4rem); }
+.has-media .clase-play .qcard--projector .qcard__text { font-size: clamp(1.6rem, .7rem + 2.1vw, 3.6rem); }
+.has-qimg .clase-answers:not(.answers--img) .answer__face { min-height: clamp(3.6rem, 2.2rem + 4vh, 6.4rem); }
+.clase-game.is-reveal.has-qimg .clase-answers:not(.answers--img) .answer__face { min-height: clamp(3.4rem, 2rem + 3vh, 5.4rem); }
+.has-oimg .clase-play__answers { flex: 1 1 auto; display: grid; }
+.clase-game.has-oimg .clase-answers .answer__face, .clase-game.is-reveal.has-oimg .clase-answers .answer__face { min-height: 0; }
+.clase-answers .answer--img .answer__shape { width: clamp(2rem, 1.2rem + 1.4vw, 3rem); }
+.clase-game.has-oimg .clase-play .clase-answers .answer__text { font-size: clamp(1rem, .5rem + .85vw, 1.7rem); }
+.answer--img .clase-ans__count { grid-area: key; justify-self: end; font-size: clamp(1.1rem, .7rem + .8vw, 1.8rem); }
+
+/* ------------------------------------------------------------------ */
+/* Listas, informes y resúmenes                                        */
+/* ------------------------------------------------------------------ */
+.picrow { display: flex; align-items: center; gap: .75rem; min-width: 0; }
+.picrow > :last-child { flex: 1 1 auto; min-width: 0; }
+.optmark { display: inline-flex; align-items: center; gap: .35rem; }
+.resultados__q-ans > .picthumb { margin: -.05rem 0; }
+.sala-review__item .picthumb--lg { align-self: flex-start; }
+
+/* ------------------------------------------------------------------ */
+/* Contraste alto y movimiento reducido                                */
+/* ------------------------------------------------------------------ */
+.high-contrast .qcard__frame::after { box-shadow: inset 0 0 0 3px #000; }
+.high-contrast .answer--img .answer__pic, .high-contrast .picthumb { box-shadow: inset 0 0 0 2px #000; }
+.reduce-motion .answer--img:not(:disabled):hover .answer__pic > .pic, .reduce-motion .qcard__frame--zoom:hover, .reduce-motion .picthumb--zoom:hover { transform: none; }
+.reduce-motion .is-revealed > .answer--img .answer__text { animation: none; }
+/* tableta: la lista de quién falta deja su sitio a la imagen (el contador sigue ahí) */
+@media (max-width: 64rem) { .clase-game.has-media .clase-whobox { display: none; } }
+/* pizarra: el tic va a la izquierda del recuento, que es lo que mira la clase */
+.clase-game .answer--img .answer__mark { right: auto; left: 50%; margin-left: -1.25rem; }

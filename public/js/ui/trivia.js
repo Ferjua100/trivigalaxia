@@ -12,6 +12,10 @@
 //
 //   const tf = TrueFalse({ onSelect: (valor) => enviar(valor) });  tf.reveal({ correct: true, chosen: false });
 //
+//   // con imagen (lo que manda el servidor en `image` y `optionImages`; ver ui/picture.js):
+//   grid.setOptions(q.options, { images: q.optionImages });      card.setQuestion({ text: q.q, image: q.image });
+//   layout.setMedia(q);                         // GameLayout: reparte el alto para que todo quepa sin desplazarse
+//
 //   const card = QuestionCard({ text, number: 3, total: 10, category: 'Planeta Númerix', categoryIcon: '🔢', difficulty: 2 });
 //   card.setQuestion({ text, number, ... });  card.showExplanation('Las arañas tienen 8 patas.', { correct: true });
 
@@ -21,6 +25,7 @@ import { particles } from '../fx/particles.js';
 import { DIFFICULTIES } from '/shared/constants.js';
 import { glyph, iconNode, ANSWER_SHAPES, ANSWER_SHAPE_NAMES } from './glyphs.js';
 import { safeArt } from '../core/art.js';
+import { Picture, openPicture, glide } from './picture.js';
 
 const MAX_D = Math.max(...Object.keys(DIFFICULTIES).map(Number));
 /** Barras (o puntos) que se dibujan: 3 para Fácil, Media y Difícil; Experto lleva una más, la más alta, y las 4 encendidas. */
@@ -51,7 +56,7 @@ const answerLabel = (i, t) => `${i + 1}, ${ANSWER_SHAPE_NAMES[i] ?? ''}: ${t ?? 
 
 /**
  * Un botón de respuesta. Normalmente se usa a través de AnswerGrid.
- * o: { index: 0..3, text, onSelect(index), keyHint=true (muestra 1-4), state='idle', shape (nodo propio) }
+ * o: { index: 0..3, text, image ({ src, w, h }: la respuesta es un dibujo y `text` su pie, que solo se ve al corregir), onSelect(index), keyHint=true (muestra 1-4), state='idle', shape (nodo propio) }
  * Métodos: setState(estado), setText(t), state
  */
 export function AnswerButton(o = {}) {
@@ -59,11 +64,12 @@ export function AnswerButton(o = {}) {
   const text = h('span.answer__text', o.text ?? '');
   const mark = h('span.answer__mark', { aria: { hidden: 'true' } });
   const el = h('button.answer', {
-    type: 'button', dataset: { i: String(i) }, class: o.class,
+    type: 'button', dataset: { i: String(i) }, class: [o.image ? 'answer--img' : null, o.class],
     aria: { label: answerLabel(i, o.text) },
   },
   h('span.answer__face',
     h('span.answer__shape', { aria: { hidden: 'true' } }, o.shape ?? glyph(ANSWER_SHAPES[i] ?? 'circle')),
+    o.image ? h('span.answer__pic', Picture(o.image, { alt: o.text, decorative: true })) : null,
     text,
     o.keyHint === false ? null : h('kbd.kbd.kbd--auto.answer__key', { aria: { hidden: 'true' } }, String(i + 1))),
   mark);
@@ -96,7 +102,7 @@ function celebrate(btn) {
 /**
  * Rejilla de 2-4 respuestas.
  * o: { options: [texto...], onSelect(index), layout: 'grid'|'stack'|'compact'|'shapes', keyHint, sound=true, animateIn=true, keys=true (teclas 1-4 integradas) }
- * Métodos: setOptions(arr, { animate }), select(i) (marca sin avisar), press(i) (como un clic), reveal({ correct, chosen, sound }),
+ * Métodos: setOptions(arr, { animate, images: [{ src, w, h } ×4] | null }), select(i) (marca sin avisar), press(i) (como un clic), reveal({ correct, chosen, sound }),
  *          eliminate([i...]), lock(), unlock(), buttons (array), chosen
  */
 // ---------- atajos de teclado integrados ----------
@@ -137,9 +143,11 @@ export function AnswerGrid(o = {}) {
     buttons.forEach((b, k) => { if (b.state === 'eliminated') return; b.setState(k === i ? 'selected' : 'disabled'); });
     o.onSelect?.(i);
   }
-  el.setOptions = (opts = [], { animate: anim = o.animateIn !== false } = {}) => {
+  el.setOptions = (opts = [], { animate: anim = o.animateIn !== false, images = null } = {}) => {
     chosen = null; locked = false; revealed = false;
-    buttons = opts.map((t, i) => AnswerButton({ index: i, text: t, keyHint: o.keyHint, onSelect: onPick }));
+    el.classList.remove('is-revealed');
+    el.classList.toggle('answers--img', !!images);
+    buttons = opts.map((t, i) => AnswerButton({ index: i, text: t, image: images ? images[i] ?? {} : null, keyHint: o.keyHint, onSelect: onPick }));
     el.replaceChildren(...buttons);
     if (anim && !reducedMotion()) {
       buttons.forEach((b, i) => animate(b, [{ opacity: 0, transform: 'translateY(26px) scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 60 + i * 70, easing: 'spring', fill: 'backwards' }));
@@ -152,6 +160,8 @@ export function AnswerGrid(o = {}) {
    *  No suena salvo `sound: true`: lo normal es que la vista elija sfx.play('correct', { combo }) / 'wrong' / 'timeUp'. */
   el.reveal = ({ correct, chosen: ch = chosen, sound = false } = {}) => {
     revealed = true;
+    // con imágenes, ahora sale el pie de cada una: la imagen se encoge un poco sin dar un salto
+    glide(el.classList.contains('answers--img') ? el.querySelectorAll('.answer__pic') : [], () => el.classList.add('is-revealed'));
     buttons.forEach((b, k) => {
       if (k === correct) b.setState('correct');
       else if (k === ch) b.setState('wrong');
@@ -231,24 +241,44 @@ export function TrueFalse(o = {}) {
 
 /**
  * Tarjeta de pregunta (papel blanco, texto grande).
- * o: { text, number, total, category, categoryIcon (emoji|nodo), difficulty (1|2|3|4), align: 'center'|'left',
+ * o: { text, image ({ src, alt, w, h } | null: dibujo bajo el enunciado), zoom=true (tocarlo lo amplía; nunca con projector), number, total, category, categoryIcon (emoji|nodo), difficulty (1|2|3|4), align: 'center'|'left',
  *      onSpeak (muestra botón 🔊), slot (nodo decorativo arriba-izquierda: mascota), projector (texto enorme, modo clase), chips: [nodos] }
- * Métodos: setQuestion({ ...lo mismo }, { animate=true }), showExplanation(texto, { correct: true|false|null, title }), hideExplanation(), textEl
+ * Métodos: setQuestion({ ...lo mismo }, { animate=true }), showExplanation(texto, { correct: true|false|null, title }), hideExplanation(), closeZoom() (cierra el visor
+ * si está abierto: al acabarse el tiempo o llegar la corrección), textEl
  */
 export function QuestionCard(o = {}) {
   const top = h('div.qcard__top');
   const text = h('h2.qcard__text', { tabindex: '-1' });
   const explain = h('div.qcard__explain', { role: 'status', aria: { live: 'polite' } });
   explain.hidden = true;
+  const pic = h('div.qcard__pic');
+  pic.hidden = true;
+  let shownPic, viewer = null;
   let speakBtn = null;
   const el = h('article', { class: ['qcard', 'on-paper', { 'qcard--center': o.align !== 'left', 'qcard--projector': o.projector }, o.class], aria: { label: 'Pregunta' } },
-    o.slot ? h('div.qcard__slot', o.slot) : null, top, text, explain);
+    o.slot ? h('div.qcard__slot', o.slot) : null, top, text, pic, explain);
   if (o.onSpeak) {
     speakBtn = h('button.btn.btn--info.btn--sm.btn--icon.btn--round.qcard__speak', { type: 'button', aria: { label: 'Leer en voz alta' }, title: 'Leer en voz alta', 'on:click': () => { sfx.play('click'); o.onSpeak(); } },
       h('span.btn__face', h('span.btn__icon', glyph('sound'))));
     el.appendChild(speakBtn);
   }
+  function paintPic(img) {
+    const key = img ? `${img.src}|${img.alt}` : '';
+    if (key === shownPic) return;                    // misma pregunta repintada (doble, escudo): la imagen no parpadea
+    shownPic = key;
+    pic.hidden = !img;
+    el.classList.toggle('has-pic', !!img);
+    if (!img) { pic.replaceChildren(); return; }
+    const ar = { '--pic-ar': ((Number(img.w) || 4) / (Number(img.h) || 3)).toFixed(4) };
+    const zoom = o.zoom !== false && !o.projector && img.src;
+    if (!zoom) { pic.replaceChildren(h('div.qcard__frame', { style: ar }, Picture(img))); return; }
+    const p = Picture(img);                          // el alt lo lee la imagen; el botón solo dice que se puede ampliar
+    pic.replaceChildren(h('button.qcard__frame.qcard__frame--zoom', { type: 'button', style: ar, title: 'Ampliar', 'on:click': () => { viewer = openPicture(img, { onClose: () => { viewer = null; } }); } },
+      p, h('span.sr-only', ' (ampliar)'), h('span.qcard__loupe', { aria: { hidden: 'true' } }, glyph('zoom'))));
+  }
+  el.closeZoom = () => { viewer?.close(); return el; };
   function paint(q) {
+    paintPic(q.image ?? null);
     const d = DIFFICULTIES[q.difficulty];
     top.replaceChildren(
       ...(q.category ? [h('span.chip.chip--cat', q.categoryIcon ? iconNode(q.categoryIcon) : null, q.category)] : []),
@@ -260,8 +290,14 @@ export function QuestionCard(o = {}) {
     text.textContent = q.text ?? '';
   }
   el.setQuestion = async (q, { animate: anim = true } = {}) => {
-    explain.hidden = true;
-    if (anim && !reducedMotion() && text.textContent) {
+    explain.hidden = true; el.classList.remove('is-explained');
+    el.closeZoom();
+    // con imagen (la de antes o la de ahora) cambia el reparto de la pantalla: se pinta de una vez, sin fundido previo
+    if (anim && !reducedMotion() && (q.image || shownPic)) {
+      paint(q);
+      animate(text, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 360, easing: 'spring' });
+      if (q.image) animate(pic, [{ opacity: 0, transform: 'translateY(18px) scale(.86)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: 60, easing: 'spring', fill: 'backwards' });
+    } else if (anim && !reducedMotion() && text.textContent) {
       await animate(text, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-12px)' }], { duration: 130, easing: 'in' }).finished;
       paint(q);
       animate(text, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 360, easing: 'spring' });
@@ -269,15 +305,20 @@ export function QuestionCard(o = {}) {
     return el;
   };
   el.showExplanation = (msg, { correct = null, title } = {}) => {
-    const t = title ?? (correct === true ? '¡Correcto!' : correct === false ? '¡Casi! Mira:' : '¿Sabías que...?');
+    // los profes pueden no escribir explicación: nada de «¿Sabías que…?» ni «Mira:» sin nada detrás
+    if (!msg && correct === null) return el.hideExplanation();
+    const t = !msg && correct === false ? '¡Casi!' : title ?? (correct === true ? '¡Correcto!' : correct === false ? '¡Casi! Mira:' : '¿Sabías que...?');
     explain.className = `qcard__explain${correct === true ? ' is-ok' : correct === false ? ' is-bad' : ''}`;
     const mood = correct === true ? 'cheer' : correct === false ? 'sad-soft' : 'point';
     explain.replaceChildren(h('span.qcard__explain-icon', { aria: { hidden: 'true' } }, safeArt('lumiEl', { size: 54, mood, animated: true }) ?? iconNode(correct === true ? 'check' : 'info')), h('div', h('b', t), msg ?? ''));
-    explain.hidden = false;
+    el.closeZoom();
+    // al aparecer la explicación las imágenes ceden sitio: se deslizan a su nuevo tamaño
+    const screen = el.closest('.has-media');
+    glide(screen?.querySelectorAll('.qcard__frame, .answers--img .answer') ?? [], () => { explain.hidden = false; el.classList.add('is-explained'); });
     animate(explain, [{ opacity: 0, transform: 'translateY(12px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'spring' });
     return el;
   };
-  el.hideExplanation = () => { explain.hidden = true; return el; };
+  el.hideExplanation = () => { explain.hidden = true; el.classList.remove('is-explained'); return el; };
   el.textEl = text;
   paint(o);
   return el;

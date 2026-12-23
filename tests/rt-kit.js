@@ -141,12 +141,12 @@ export function assertNoLeaks(messages, myId = null) {
     if (room.phase === 'question') {
       assert.equal(room.round.reveal, undefined, 'la revelación no viaja con la pregunta abierta');
       assert.ok(!text.includes('Explicación'), 'la explicación no viaja antes de la revelación');
-      assert.ok(!/"(correctAnswer|correct|key|a|x|order)":/.test(text), `la instantánea de pregunta no lleva claves de corrección: ${text.slice(0, 300)}`);
+      assert.ok(!/"(correctAnswer|correct|key|a|x|order|img|oi)":/.test(text), `la instantánea de pregunta no lleva claves de corrección: ${text.slice(0, 300)}`);
       for (const p of room.players) {
         assert.deepEqual(Object.keys(p).filter((k) => /answer$|points|ms$/i.test(k) && k !== 'lastPoints'), [], 'los jugadores no llevan su respuesta');
       }
       assert.deepEqual(Object.keys(room.round).sort(), ['answeredCount', 'durationMs', 'endsAt', 'index', 'isLast', 'playerCount', 'question', 'startedAt', 'total']);
-      assert.deepEqual(Object.keys(room.round.question).sort(), ['d', 'id', 'options', 'packId', 'q', 't']);
+      assert.deepEqual(Object.keys(room.round.question).sort(), ['d', 'id', 'image', 'optionImages', 'options', 'packId', 'q', 't']);
       if (you.role === 'player' && !you.answered) assert.equal(you.answer, null);
     }
     if (myId && you.role === 'player') assert.equal(you.id, myId);

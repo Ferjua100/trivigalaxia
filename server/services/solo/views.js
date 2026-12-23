@@ -1,5 +1,6 @@
 // Vistas PÚBLICAS de una partida individual: lo único que puede ver el cliente. El estado interno
 // lleva las claves de corrección; aquí se decide, campo a campo, qué sale (lista blanca).
+// `images` es siempre el servicio de imágenes (services/images.js): añade `image` y `optionImages`, barajadas como las opciones.
 import { POWERUP_LIMITS } from '../../../shared/constants.js';
 import { toIso } from '../../lib/dates.js';
 import { MODE_RULES, PHASES, SOLO_RULES } from './rules.js';
@@ -11,11 +12,11 @@ const servedOptions = (q, order) => (order ? order.map((i) => q.o[i]) : null);
  * reanudar desde otro dispositivo. Sin tiempos ni comodines; la solución va en `result`.
  * @returns {object|null}
  */
-export function lastQuestionView(state, getQuestion) {
+export function lastQuestionView(state, getQuestion, images) {
   const entry = state.answers.at(-1);
   const q = entry ? getQuestion(entry.id) : null;
   if (!q) return null;
-  return { number: entry.index + 1, id: q.id, packId: q.packId, d: q.d, t: q.t, q: q.q, options: servedOptions(q, entry.order) };
+  return { number: entry.index + 1, id: q.id, packId: q.packId, d: q.d, t: q.t, q: q.q, options: servedOptions(q, entry.order), ...images.fields(q, entry.order) };
 }
 
 /**
@@ -23,8 +24,9 @@ export function lastQuestionView(state, getQuestion) {
  * @param {import('../soloEngine.js').SoloState} state
  * @param {object} q    pregunta interna
  * @param {number} now
+ * @param {object} images
  */
-export function questionView(state, q, now) {
+export function questionView(state, q, now, images) {
   const cur = state.current;
   return {
     seq: cur.seq,                     // hay que devolverlo al contestar o usar un comodín
@@ -35,6 +37,7 @@ export function questionView(state, q, now) {
     t: q.t,
     q: q.q,
     options: servedOptions(q, cur.key.order),
+    ...images.fields(q, cur.key.order),
     timeLimitMs: cur.limitMs,         // null en contrarreloj (manda el reloj de la partida)
     remainingMs: cur.deadlineAt === null ? null : Math.max(0, cur.deadlineAt - now),
     eliminated: [...cur.eliminated],  // posiciones tachadas (50/50, o el fallo perdonado por el escudo)
@@ -108,8 +111,9 @@ export function gameView(state, now, inventory) {
  * correcta: todas están ya respondidas).
  * @param {import('../soloEngine.js').SoloState} state
  * @param {(id: string) => object|null} getQuestion
+ * @param {object} images
  */
-export function answersView(state, getQuestion) {
+export function answersView(state, getQuestion, images) {
   return state.answers.map((entry) => {
     const q = getQuestion(entry.id);
     return {
@@ -120,6 +124,7 @@ export function answersView(state, getQuestion) {
       t: q?.t ?? (entry.order ? 'multiple' : 'truefalse'),
       q: q?.q ?? '',
       options: q ? servedOptions(q, entry.order) : null,
+      ...images.fields(q, entry.order),
       answer: entry.answer,
       correct: entry.correct,
       timedOut: entry.timedOut,

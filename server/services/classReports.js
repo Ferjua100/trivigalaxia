@@ -108,7 +108,8 @@ export default function createClassReportsService(ctx) {
   function get(hostUserId, id) {
     const row = sql.get.get(id, hostUserId);
     if (!row) throw errors.notFound('No encontramos ese informe.');
-    return { id: row.id, title: row.title, roomCode: row.roomCode, createdAt: toIso(row.createdAt), ...parseJson(row.report, {}) };
+    const report = parseJson(row.report, {});
+    return { id: row.id, title: row.title, roomCode: row.roomCode, createdAt: toIso(row.createdAt), ...report, questions: (report.questions ?? []).map(ctx.services.images.present) };
   }
 
   /** Borra un informe propio. */

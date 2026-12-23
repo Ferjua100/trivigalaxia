@@ -29,7 +29,7 @@ test('preparar deberes: propone, cambia una sola pregunta en su sitio y avisa si
   const first = await ok(preview());
   assert.equal(first.questions.length, 10);
   assert.equal(first.available, 200);
-  assert.deepEqual(Object.keys(first.questions[0]).sort(), ['a', 'd', 'id', 'o', 'packId', 'packName', 'q', 't', 'x']);
+  assert.deepEqual(Object.keys(first.questions[0]).sort(), ['a', 'd', 'id', 'image', 'o', 'optionImages', 'packId', 'packName', 'q', 't', 'x']);
   assert.ok(first.questions.every((q) => q.d === 2 && ['gamma', 'delta'].includes(q.packId)));
 
   const ids = first.questions.map((q) => q.id);

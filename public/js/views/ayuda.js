@@ -55,7 +55,7 @@ export default async function ayuda(ctx) {
     como: () => [
       p('Jugar es muy fácil. En cada partida te salen preguntas y tú eliges la respuesta:'),
       pasos(
-        [b('Lee la pregunta.'), ' Si quieres que Lumi te la lea, pulsa el altavoz.'],
+        [b('Lee la pregunta.'), ' Si quieres que Lumi te la lea, pulsa el altavoz. Si lleva un dibujo, tócalo para verlo más grande.'],
         [b('Toca la respuesta'), ' que creas correcta antes de que se acabe el tiempo. Con teclado, pulsa ', b('1, 2, 3 o 4'), '.'],
         [b('Mira la explicación.'), ' Aciertes o falles, siempre aprendes algo nuevo.'],
         [b('Suma puntos.'), ` Si respondes rápido ganas más, y con ${SCORING.comboStart} aciertos seguidos se enciende la racha.`],
@@ -140,6 +140,8 @@ export default async function ayuda(ctx) {
       pregunta('¿Por qué hoy ya no gano más monedas?', p(`Hay un tope de monedas al día por jugar partidas (${ECONOMY.dailyGameCoinCap.toLocaleString('es-ES')}). Mañana vuelves a ganar. Las misiones y los regalos siguen dando premios.`)),
       pregunta('¿Por qué me dice que descanse?', p('Después de un buen rato jugando, Lumi te recuerda que descanses: estirar las piernas y beber agua también es de exploradores. Las personas adultas pueden cambiar ese aviso en la Zona de adultos.')),
       pregunta('¿Puedo jugar con el teclado?', p('Sí. Las respuestas se eligen con ', b('1, 2, 3 y 4'), ' (o ', b('V'), ' y ', b('F'), ' en verdadero o falso), ', b('Enter'), ' sirve para continuar y ', b('Escape'), ' para pausar o volver.')),
+      pregunta('¿Y si una pregunta lleva dibujos?', p('A veces hay que mirar un dibujo para contestar, y otras veces las respuestas son cuatro dibujos: toca el que creas correcto. Al contestar verás el nombre de cada uno. Cada dibujo tiene también su color, su forma y su número, como las demás respuestas.'),
+        p('¿No se ve el dibujo de la pregunta? En su sitio sale escrito lo que se vería, y puedes contestar igual.')),
       pregunta('No se oye nada', p('Mira en ', b('Ajustes › Sonido'), ' que los efectos y la música no estén en silencio, y sube el volumen de tu ordenador o tableta. El sonido empieza cuando tocas la pantalla por primera vez.'),
         h('div.ayuda-actions', enlace('Abrir Ajustes', '/ajustes', 'ajustes'))),
       pregunta('¿Cómo juego una partida con toda la clase?', p(`Tu profe te dará un código de sala de ${ROOM.codeLength} letras. En la portada pulsa `, b('«Tengo un código de sala»'), ', escríbelo ¡y a jugar! No hace falta tener cuenta.'),
@@ -207,6 +209,8 @@ export default async function ayuda(ctx) {
           puntos(
             ['Hasta ', b('20 paquetes'), ' con hasta ', b('200 preguntas'), ' cada uno, de cuatro respuestas o de verdadero/falso.'],
             ['Editor dentro del juego, con importación y exportación en ', b('JSON y CSV'), '.'],
+            ['Las preguntas y las respuestas pueden llevar ', b('imagen'), ': un dibujo del juego (con buscador) o una foto tuya, que se elige, se arrastra, se pega o se hace con el móvil. ', b('No subas fotos en las que se reconozca a alumnos.')],
+            ['Al descargar un paquete, los dibujos van en el JSON, pero las fotos no. En el CSV solo va el texto.'],
             [`Con ${CONTROL.storeMinQuestions} preguntas o más, el profe puede `, b('ponerlo en la tienda'), ' con un precio en monedas del juego, o gratis. Lo ven todos los alumnos y, si lo compran, lo juegan en Partida rápida, Contrarreloj, Supervivencia y salas.'],
             ['Se puede quitar de la tienda cuando se quiera: quien lo tenga lo verá «Descansando». Si se borra, los alumnos recuperan las monedas que pagaron.'],
             ['Los que no están en la tienda se usan igual en el Modo clase y en los deberes.'],
@@ -222,9 +226,19 @@ export default async function ayuda(ctx) {
         h('article.ayuda-adult__card', h('h3', icon('ojo', { size: 30 }), 'Accesibilidad'),
           puntos(
             ['Lectura en voz alta de preguntas y respuestas.'],
+            ['Los dibujos de las preguntas se pueden ', b('ampliar'), ' y llevan una descripción para los lectores de pantalla.'],
             ['Letra para dislexia, alto contraste, texto grande y reducción de movimiento.'],
             ['Todo el juego se puede manejar con teclado, y las respuestas se distinguen por ', b('color y forma'), '.']),
-          h('div.ayuda-actions', enlace('Abrir Ajustes', '/ajustes', 'ajustes')))),
+          h('div.ayuda-actions', enlace('Abrir Ajustes', '/ajustes', 'ajustes'))),
+        h('article.ayuda-adult__card', h('h3', icon('estrella', { size: 30 }), 'De dónde salen los dibujos'),
+          p('Las imágenes de las preguntas del juego se han hecho con colecciones libres. ¡Gracias a quienes las comparten!'),
+          puntos(
+            [b('Dibujos a color: '), 'Fluent Emoji, de Microsoft (licencia MIT).'],
+            [b('Banderas: '), 'Wikimedia Commons, reunidas por John Morris en «hata» (licencia MIT). Castilla y León: Rastrojo (CC BY 3.0). La Rioja: jynus (CC BY 2.5). Omán: con la licencia abierta de su Gobierno.'],
+            [b('Mapas del mundo: '), 'Natural Earth, en el «world-atlas» de Mike Bostock.'],
+            [b('Mapas de España: '), '© Instituto Geográfico Nacional (CC BY 4.0), en el «es-atlas» de Martín González. Límites simplificados.'],
+            [b('Siluetas: '), 'game-icons.net, de Lorc, Delapouite y colaboradores (CC BY 3.0), con otros colores y tamaños.'],
+            ['Los relojes, las figuras y los demás esquemas son del propio juego.']))),
     ],
   };
 

@@ -34,14 +34,15 @@ export function Preview(ctx, { pack }) {
     if (!draft) return;
     const tf = draft.t === 'truefalse';
     const q = cleanText(draft.q);
-    card.setQuestion({ text: q || (tf ? 'Escribe aquí tu afirmación…' : 'Escribe aquí tu pregunta…'), category: current.name, categoryIcon: packArt(current, { size: 30 }), difficulty: draft.d }, { animate: false });
+    card.setQuestion({ image: draft.img ? { ...draft.img, alt: cleanText(draft.alt) } : null, text: q || (tf ? 'Escribe aquí tu afirmación…' : 'Escribe aquí tu pregunta…'), category: current.name, categoryIcon: packArt(current, { size: 30 }), difficulty: draft.d }, { animate: false });
     card.classList.toggle('is-placeholder', !q);
     let answers;
     if (tf) {
       answers = TrueFalse({ keys: false, sound: false, keyHint: false });
       if (face === 'correccion' && typeof draft.tf === 'boolean') answers.reveal({ correct: draft.tf, chosen: null });
     } else {
-      answers = AnswerGrid({ options: draft.o.map((t, i) => cleanText(t) || `Respuesta ${i + 1}`), keys: false, sound: false, animateIn: false, keyHint: false });
+      answers = AnswerGrid({ keys: false, sound: false, animateIn: false, keyHint: false });
+      answers.setOptions(draft.o.map((t, i) => cleanText(t) || (draft.conImg ? `Imagen ${i + 1}` : `Respuesta ${i + 1}`)), { images: draft.conImg ? draft.oi : null });
       if (face === 'correccion' && Number.isInteger(draft.a)) answers.reveal({ correct: draft.a, chosen: null, sound: false });
     }
     answers.lock?.();

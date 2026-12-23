@@ -106,6 +106,9 @@ export function createHub(ctx) {
   /** Envía un mensaje corto a todos los de la sala. */
   hub.broadcast = (room, msg) => ctx.gateway.broadcast(hub.connectedMembers(room).map((member) => member.conn), msg);
 
+  /** Preguntas de las partidas en marcha (services/images.js: sus fotos no se pueden borrar todavía). */
+  hub.questionsInPlay = () => [...hub.rooms.values()].flatMap((room) => room.match?.questions ?? []);
+
   hub.sendSnapshot = (room, member) => member.conn?.send(snapshotFor(ctx, room, member));
 
   // ───────── salas ─────────
@@ -126,7 +129,7 @@ export function createHub(ctx) {
       code: newCode(), mode, phase: 'lobby', config, packsInfo: [], hostKey, host: null,
       players: new Map(), nextNumber: 1, banned: new Set(), bannedNames: new Set(), locked: false, timers: new Set(),
       createdAt: now, activityAt: now, phaseStartedAt: now, phaseEndsAt: null, phaseDurationMs: null,
-      paused: null, timer: null, onPhaseEnd: null, lingerTimer: null,
+      paused: null, timer: null, onPhaseEnd: null, lingerTimer: null, preload: [],
       match: null, results: null, reportId: null, teamCount: 0, departures: 0, usedQuestionIds: new Set(), closed: false,
     };
     hub.rooms.set(room.code, room);

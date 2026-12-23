@@ -9,13 +9,15 @@
 import { control, onControl } from '/js/core/control.js';
 import { h, mount, fx, countUp, fmtNumber, fmtOrdinal, fmtSigned, reducedMotion } from '/js/core/dom.js';
 import {
-  Button, Panel, Leaderboard, Podium, StatTile, ProgressBar, LeagueBadge, RewardChips, rewardsEmpty, alertDialog, toast, glyph, closeAllModals,
+  Button, Panel, Leaderboard, Podium, StatTile, ProgressBar, LeagueBadge, RewardChips, rewardsEmpty, alertDialog, toast, glyph, closeAllModals, PictureThumb,
 } from '/js/ui/index.js';
 import { createMascot, planetEl, trophyEl, icon } from '/js/art/index.js';
 import { EmoteTray, floatEmote, seatAvatar, answerBadge, openRewards } from './comun.js';
 import { breakDue, showBreak } from '/js/views/inicio/descanso.js';
 
 const optionText = (item, a) => (a == null ? null : typeof a === 'boolean' ? (a ? 'Verdadero' : 'Falso') : item.options?.[a] ?? null);
+
+const pic = (item, a) => (item.optionImages?.[a] ? PictureThumb(item.optionImages[a], { size: 'sm', decorative: true }) : null);
 
 export function FinalScreen(env) {
   const { ctx, rc, memo } = env;
@@ -135,10 +137,12 @@ export function FinalScreen(env) {
             h('span.sala-review__n', { aria: { label: `Pregunta ${it.i + 1}: ${state === 'ok' ? 'acertada' : state === 'bad' ? 'no acertada' : 'sin contestar'}` } }, state === 'ok' ? glyph('check') : String(it.i + 1)),
             p ? h('span.sala-review__planet', planetEl(p, { size: 30, animated: false })) : null,
             h('span.sala-review__q', it.q),
+            it.image ? PictureThumb(it.image, { size: 'xs', decorative: true }) : null,
             h('span.sala-review__more', { aria: { hidden: 'true' } }, glyph('down'))),
           h('div.sala-review__body',
-            h('p.sala-review__right', h('b', 'Respuesta correcta: '), it.t === 'truefalse' ? null : answerBadge(it.correctAnswer), ' ', optionText(it, it.correctAnswer) ?? ''),
-            yours != null && it.correct === false ? h('p.sala-review__yours.sala-review__right', h('b', 'Tú dijiste: '), it.t === 'truefalse' ? null : answerBadge(it.answer), ' ', yours) : null,
+            it.image ? PictureThumb(it.image, { size: 'lg', zoom: true }) : null,
+            h('p.sala-review__right', h('b', 'Respuesta correcta: '), it.t === 'truefalse' ? null : answerBadge(it.correctAnswer), ' ', pic(it, it.correctAnswer), optionText(it, it.correctAnswer) ?? ''),
+            yours != null && it.correct === false ? h('p.sala-review__yours.sala-review__right', h('b', 'Tú dijiste: '), it.t === 'truefalse' ? null : answerBadge(it.answer), ' ', pic(it, it.answer), yours) : null,
             it.answer == null && it.correct !== null ? h('p.sala-review__yours', 'No te dio tiempo a contestar.') : null,
             it.explanation ? h('p.sala-review__why', it.explanation) : null)));
       })))

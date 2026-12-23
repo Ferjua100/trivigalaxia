@@ -110,18 +110,29 @@ export function GameHud(o = {}) {
   return el;
 }
 
+/** Marca una pantalla de juego según lleve imagen la pregunta (has-qimg) o las respuestas (has-oimg). */
+export function setMedia(el, q) {
+  const qi = !!q?.image, oi = !!q?.optionImages;
+  el.classList.toggle('has-media', qi || oi);
+  el.classList.toggle('has-qimg', qi);
+  el.classList.toggle('has-oimg', oi);
+}
+
 /**
  * Composición completa de una pantalla de partida (devuélvela tal cual desde la vista: es un `section.view--full`).
  * Columna central de 58rem con la tarjeta y las respuestas, pie con comodines / «Siguiente», y un hueco lateral
  * (mascota) que solo aparece en pantallas anchas. En portátiles de 768 px de alto se compacta sola para que todo quepa.
  * o: { hud (GameHud), main: [QuestionCard, AnswerGrid...], bottom: [nodos], side: nodo, foot: nodo, class }
  * Propiedades: .col (columna central), .bottom (pie), .side
+ * Método: setMedia({ image, optionImages }) en cada pregunta: con imágenes, la pantalla se reparte el alto para que la
+ *   imagen salga lo más grande posible y todo quepa sin desplazarse (css/picture.css).
  */
 export function GameLayout(o = {}) {
   const bottom = h('div.gplay__bottom', o.bottom ?? null);
   const col = h('div.gplay__col', o.main ?? null, bottom);
   const side = o.side ? h('div.gplay__side', o.side) : null;
   const el = h('section', { class: ['view--full', 'gplay', o.class] }, o.hud ?? null, h('div.gplay__stage', col, side), o.foot ?? null);
+  el.setMedia = (q) => { setMedia(el, q); return el; };
   el.col = col; el.bottom = bottom; el.side = side;
   return el;
 }

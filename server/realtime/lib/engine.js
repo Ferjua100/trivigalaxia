@@ -14,10 +14,11 @@ import { applyConfigPatch, assertTeacher, rtError, withoutSwitchedOff } from './
 import { activePlayers, isPlaying } from './views.js';
 
 const DEFAULT_DIFFICULTY = 2;
+const PRELOAD_PHASES = ['countdown', 'reveal', 'scoreboard']; // mientras tanto se descargan las imágenes de la siguiente pregunta
 
 export function createEngine(hub) {
   const { ctx } = hub;
-  const { control, questions } = ctx.services;
+  const { control, questions, images } = ctx.services;
 
   /** Marcadores de un jugador al empezar una partida. */
   const freshStats = () => ({
@@ -47,6 +48,7 @@ export function createEngine(hub) {
     room.phaseEndsAt = durationMs === null ? null : now + durationMs;
     room.onPhaseEnd = onEnd ?? null;
     room.activityAt = now;
+    room.preload = PRELOAD_PHASES.includes(phase) ? images.preload(room.match.questions[room.match.index + 1]) : [];
     if (durationMs !== null && onEnd) room.timer = hub.later(durationMs + graceMs, onEnd, room);
   }
 
@@ -367,7 +369,7 @@ export function createEngine(hub) {
     const { counts, none } = distributionOf(round, players);
     return {
       index: round.index, id: round.q.id, packId: round.q.packId, d: round.q.d, t: round.q.t, q: round.q.q,
-      options: round.question.options, correctAnswer: round.key.correct,
+      options: round.question.options, correctAnswer: round.key.correct, pictures: images.copyOf(round.q, round.key.order),
       answers: answered.length, correct: answered.filter((player) => player.round.correct).length, noAnswer: none,
       distribution: counts, totalMs: answered.reduce((sum, player) => sum + player.round.ms, 0), skipped,
       // Interno (no sale en el informe): qué contestó cada uno, para poder descontar a un expulsado (forgetPlayer).

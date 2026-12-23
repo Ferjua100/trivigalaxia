@@ -29,7 +29,7 @@ en qué orden en cada pantalla. El resto del documento es la referencia de cada 
 | 13 | [Clasificaciones](#13-clasificaciones-apileaderboards) | `GET /api/leaderboards`, `GET /api/leaderboards/:type` |
 | 14 | [Amigos](#14-amigos-apifriends) | `/api/friends`: lista, `search`, `requests` (enviar, aceptar, rechazar, cancelar), eliminar, bloquear (`/:userId/block`, `blocked`); aviso WS `friends_update` |
 | 15 | [Perfil público](#15-perfil-público-apiprofileusername) | `GET /api/profile/:username` |
-| 16 | [Paquetes de profe](#16-paquetes-de-profe-apicustom-packs) | `/api/custom-packs`: CRUD, preguntas, importar, exportar, duplicar y ponerlos en la tienda |
+| 16 | [Paquetes de profe](#16-paquetes-de-profe-apicustom-packs) | `/api/custom-packs`: CRUD, preguntas, importar, exportar, duplicar y ponerlos en la tienda; `/api/custom-images` y `/img/foto/<id>`: fotos |
 | 17 | [Zona de adultos](#17-zona-de-adultos-apiadults) | `/api/adults`: `status`, `unlock`, `lock`, `overview`, `settings`, `teacher`, `adult-password`, `accounts`, `accounts/delete`, `learning`, `export`, `recovery-code`, `password`, `delete-account` (retiradas: `gate`, `pin`…, 410) |
 | 18 | [Administración](#18-administración-apiadmin) | `GET /api/admin/stats` |
 | 19 | [Juego online por REST](#19-juego-online-por-rest-apionline-apiclass-reports) | `GET /api/online`, `rooms/:code`, `history`, `presence`; `/api/class-reports` |
@@ -320,6 +320,20 @@ actualizados** (incluye lo de `levelUps`), para refrescar el marcador sin otra p
 ```json
 {"coins":260,"gems":7,"xp":260,"level":3,"xpInLevel":10,"xpToNext":200,"trophies":0}
 ```
+
+### 0.4 Imágenes de una pregunta
+
+Donde haya una pregunta (partida individual, sala, resumen, informe, deberes, «lo que más falla», editor de paquetes) van siempre
+dos campos más junto a `q` y las opciones (contrato: [`docs/IMAGENES.md`](IMAGENES.md)). Los ejemplos JSON de este documento no los repiten.
+
+```json
+"image": {"src":"/img/q/0f3a9c1b2d4e.svg","alt":"Tres franjas verticales: verde, blanca y roja","w":640,"h":427},
+"optionImages": [{"src":"/img/q/7be1….svg","w":640,"h":640}, …4, en el mismo orden que las opciones]
+```
+
+- `null` si la pregunta no lleva imagen o sus opciones son de texto. Lo guardado antes de que hubiera imágenes también da `null`.
+- Si el dibujo o la foto ya no existe, `src`, `w` y `h` son `null`: enseña el `alt` o el texto de la opción. Se contesta igual.
+- `src` no lleva el nombre de lo que se ve: es un código. La referencia (`bandera:it`) solo la recibe el profe en su editor (§16).
 
 ---
 
@@ -1284,6 +1298,7 @@ cada una (`result`, `summary`, `rewards`, `wallet`, `powerup`, `effect`, `abando
 | `t` | `multiple` (4 opciones) o `truefalse` |
 | `q` | enunciado |
 | `options` | 4 textos ya barajados; `null` en `truefalse` |
+| `image`, `optionImages` | imágenes de la pregunta y de las opciones, o `null` (§0.4) |
 | `timeLimitMs`, `remainingMs` | tiempo total y restante; ambos `null` en contrarreloj (solo cuenta `game.clock`) y en los deberes (sin prisas) |
 | `eliminated` | índices de `options` quitados por el 50/50 o por un fallo con escudo |
 | `powerup` | comodín usado en esta pregunta, o `null` |
@@ -1398,7 +1413,7 @@ abandona, no se puede repetir ese día.
 
 Partida en curso, con el mismo formato que al crear, para reanudar tras recargar la página. En
 fase `feedback` trae además el último `result` y `lastQuestion`, la pregunta ya corregida tal como
-se mostró (`number`, `id`, `packId`, `d`, `t`, `q` y `options` en el mismo orden), para repintar la
+se mostró (`number`, `id`, `packId`, `d`, `t`, `q`, `options`, `image` y `optionImages` en el mismo orden), para repintar la
 corrección entera aunque se reanude desde otro dispositivo; en las demás fases los dos son `null`.
 Consultarla no reinicia ningún reloj (`remainingMs` sigue bajando).
 
@@ -1620,7 +1635,7 @@ recortado a 2 de 10 para que quepa):
 | `finishedAt` | fecha de fin |
 
 Cada entrada de **`answers`**: `number`, `id`, `packId`, `d`, `t`, `q`, `options` (en el mismo
-orden en que se le enseñaron), `answer` (lo que respondió; `null` = tiempo agotado), `correct`,
+orden en que se le enseñaron), `image`, `optionImages` (§0.4), `answer` (lo que respondió; `null` = tiempo agotado), `correct`,
 `timedOut`, `correctAnswer`, `explanation`, `ms`, `points`, `powerup` (comodín usado o `null`) y
 `secondChance`.
 
@@ -2440,7 +2455,7 @@ paquete de otra persona responde siempre `404 not_found`, igual que si no existi
 | `questionCounts` | preguntas por dificultad `{"1":n,"2":n,"3":n}` |
 | `store` | su estado en la tienda: `on` · `price` en monedas (0 = gratis; 500 mientras no se cambie) · `owners` alumnos que lo tienen · `since` primera vez que se encendió (`null` = nunca) · `canPublish` se puede encender ya · `missing` preguntas que faltan para llegar a 10 |
 
-**Pregunta**: `{ id, position, d, t, q, o, a, x }`, el mismo formato que los planetas oficiales:
+**Pregunta**: `{ id, position, d, t, q, o, a, x, img, alt, oi, image, optionImages }`, el mismo formato que los planetas oficiales:
 
 | Campo | Significado |
 |---|---|
@@ -2450,6 +2465,10 @@ paquete de otra persona responde siempre `404 not_found`, igual que si no existi
 | `o` | en `multiple`: exactamente 4 opciones distintas de 1–42 caracteres; en `truefalse`: `null` (no se envía) |
 | `a` | en `multiple`: índice 0–3 de la opción correcta; en `truefalse`: `true` o `false` |
 | `x` | explicación, 0–180 caracteres (**opcional** aquí; en los oficiales es obligatoria) |
+| `img` | imagen de la pregunta: referencia de un dibujo de la biblioteca (`/img/biblioteca.json`) o de una foto suya (`"foto:<id>"`); `null` = sin imagen |
+| `alt` | qué se ve, 0–120 caracteres. Vacío: los jugadores reciben «Imagen de la pregunta» |
+| `oi` | solo en `multiple`: 4 referencias distintas, en el orden de `o`; `null` = respuestas de texto. Con `oi`, los textos de `o` que falten se rellenan con el nombre del dibujo o «Foto 1»… |
+| `image`, `optionImages` | **solo en las respuestas**: esas imágenes para enseñarlas (§0.4), en el orden de `o` |
 
 Como el autor es quien escribe las preguntas, el editor **sí** recibe la respuesta correcta (`a`).
 Durante una partida se aplican las normas de siempre: los jugadores no la reciben antes de contestar.
@@ -2589,8 +2608,8 @@ Errores (reales). Con varios fallos a la vez, `message` y `details.field` son lo
 
 | HTTP | `code` | Cuándo |
 |---|---|---|
-| 400 | `validation` | `details.field`: `d`, `t`, `q`, `x`, `o`, `o[i]` (opción número i, desde 0), `a` |
-| 409 | `conflict` | `details.reason: "duplicate_question"` (mismo enunciado, sin contar mayúsculas ni tildes) o `"max_questions"` (ya hay 200) |
+| 400 | `validation` | `details.field`: `d`, `t`, `q`, `x`, `o`, `o[i]` (opción número i, desde 0), `a`, `img`, `alt`, `oi` (falta alguna o están repetidas), `oi[i]` (esa no se puede usar) |
+| 409 | `conflict` | `details.reason: "duplicate_question"` (mismo enunciado con las mismas imágenes, sin contar mayúsculas ni tildes) o `"max_questions"` (ya hay 200) |
 
 ### `PUT /api/custom-packs/:id/questions/:questionId`
 
@@ -2645,7 +2664,8 @@ dobles (`""` = una comilla) y así contener el separador o saltos de línea. Má
 - En `vf` las columnas de opciones se dejan vacías.
 
 **JSON**: `{ "questions": [ <pregunta>, ... ] }`, un array de preguntas directamente, o un archivo
-exportado (`GET .../export?format=json`). Cada pregunta con el formato de arriba (`d, t, q, o, a, x`).
+exportado (`GET .../export?format=json`). Cada pregunta con el formato de arriba (`d, t, q, o, a, x` y, si lleva imágenes, `img, alt, oi`: dibujos de la biblioteca y
+fotos propias; las fotos de otra cuenta son un error de su fila).
 
 Ejemplo real: CSV de 4 filas con 2 errores, sin `onlyValid` → **no se importa nada**:
 
@@ -2698,7 +2718,9 @@ Errores:
 
 ### `GET /api/custom-packs/:id/export?format=json|csv`
 
-Descarga el paquete (`Content-Disposition: attachment`). `format` por defecto `json`.
+Descarga el paquete (`Content-Disposition: attachment`). `format` por defecto `json`. **Las fotos no viajan**: en el JSON la pregunta sale sin su
+`img`, o sin sus `oi` si alguna es una foto (los dibujos de la biblioteca sí van); el CSV solo lleva texto. La cabecera **`X-Images-Lost`** dice cuántas
+preguntas han perdido alguna imagen en el archivo (`0` = ninguna), para avisar al profe.
 
 - JSON (`Content-Type: application/json`, archivo `los-rios-de-mi-pueblo.json`):
 
@@ -2757,6 +2779,30 @@ Con `"dryRun": true` (mismo informe, nada guardado):
 
 Errores: los de crear un paquete (incluido `409 conflict` `max_packs`, también en el simulacro) y los de
 importar. Si algo falla no se crea nada.
+
+### `POST /api/custom-images`
+
+Sube una foto para usarla en sus paquetes (solo cuentas de profe). El cuerpo es la foto tal cual, con `Content-Type: image/jpeg` o `image/webp`: como
+mucho 150 KB (153 600 bytes) y entre 32 y 1600 px por lado (`photos` en `GET /api/custom-packs`: `{"maxBytes":153600,"minSide":32,"maxSide":1600}`).
+
+```json
+{"image":{"ref":"foto:9f2c4e…32 cifras hexadecimales","src":"/img/foto/9f2c4e…","w":1000,"h":750}}
+```
+
+`ref` es lo que se guarda en `img` u `oi`. El servidor mira los bytes, no el tipo declarado, y vuelve a montar el archivo solo con la imagen: fuera
+EXIF (con la ubicación **y el giro**: hay que mandarla ya derecha, como la deja un `canvas`), XMP, comentarios, perfiles de color y lo que vaya pegado detrás.
+
+| HTTP | `code` | Cuándo |
+|---|---|---|
+| 400 | `validation` | `details.reason`: `image_format` (no es JPEG ni WebP, es animada o CMYK) · `image_broken` (dañada o cortada) · `image_size` (medidas) · `upload_timeout` (más de 60 s en llegar) |
+| 403 | `teacher_required` | no es cuenta de profe |
+| 409 | `conflict` | `details.reason`: `image_quota` (sus fotos ya ocupan 40 MB) · `image_quota_total` (400 MB entre todos) |
+| 413 | `payload_too_large` | más de 150 KB |
+| 429 | `rate_limited` | más de 120 fotos en 10 minutos |
+
+**`GET /img/foto/<id>`** (fuera de `/api`): la foto. La ve quien tenga el enlace, sin sesión (la necesitan los invitados de una clase); el id son 128 bits
+al azar. Una foto se borra sola cuando lleva más de un día subida y ya no la usa ninguna pregunta, deber, informe ni partida en marcha, y al borrar la
+cuenta del profe (entonces da `404` y las preguntas que la usaban, `src: null`).
 
 ## 17. Zona de adultos (`/api/adults`)
 
@@ -3125,6 +3171,7 @@ Ejemplo real recortado a una fila por tabla:
 - **Nunca** incluye contraseñas, códigos ni identificadores de sesión (ni siquiera cifrados).
 - «Mis clases» (§21): el alumno recibe sus clases (`class_group_members`, con el «nombre en clase» que le puso el profe) y sus intentos
   (`homework_attempts`); el profe, sus clases (`class_groups`) y deberes (`homework`). Ni uno ni otro reciben datos de otros alumnos.
+- `custom_images` trae los datos de cada foto subida y su dirección (`url`), no la foto.
 - `friend_blocks` trae solo a quién ha rechazado o bloqueado el jugador, nunca quién le ha rechazado o bloqueado a él.
 
 #### `POST /api/adults/delete-account`
@@ -3439,6 +3486,7 @@ Ejemplo completo: sala privada recién creada (lo que recibe quien la crea).
 | `teams` | array \| null | si hay equipos y la partida ha empezado: `{ id, name, color, members, score, correctCount, place }`. `score` es la **media** de los puntos de sus miembros |
 | `phaseStartedAt`, `phaseEndsAt`, `phaseDurationMs` | ms | cuándo empezó la fase y cuándo acaba. `phaseEndsAt`/`phaseDurationMs` son `null` si la fase no acaba sola (`lobby`, `finished`, y `reveal`/`scoreboard` con ritmo manual) |
 | `round` | objeto \| null | pregunta en curso (fases `question`, `reveal`, `scoreboard`) |
+| `preload` | array | direcciones de las imágenes de la **siguiente** pregunta, para ir descargándolas: en `countdown`, `reveal` y `scoreboard` (`[]` en las demás fases, o si no lleva). En orden alfabético: no dice cuál es cada una |
 | `results` | objeto \| null | resultados finales (fase `finished`) |
 
 **`room.players[]`**:
@@ -3469,7 +3517,7 @@ Ejemplo completo: sala privada recién creada (lo que recibe quien la crea).
 | Campo de `round` | Significado |
 |---|---|
 | `index`, `total`, `isLast` | número de pregunta (desde 0), total y si es la última |
-| `question` | pregunta pública: `{ id, packId, d, t, q, options }`. `t` = `"multiple"` (4 `options`, ya barajadas para esta partida) o `"truefalse"` (`options: null`) |
+| `question` | pregunta pública: `{ id, packId, d, t, q, options, image, optionImages }`. `t` = `"multiple"` (4 `options`, ya barajadas para esta partida) o `"truefalse"` (`options: null`); imágenes, §0.4 |
 | `startedAt`, `endsAt`, `durationMs` | reloj común de la pregunta (marcas del servidor) |
 | `answeredCount`, `playerCount` | cuántos han contestado / cuántos juegan |
 | `reveal` | **solo desde la fase `reveal`** (ver abajo) |
@@ -4200,7 +4248,7 @@ título de sus clases y las partidas de clase en las que no jugó nadie con cuen
 - `players[]` (por alumno): `place, name, isGuest, userId, team, score, correct` (aciertos),
   `answered` (respondidas), `total` (preguntas jugadas), `correctPct`, `avgMs` (tiempo medio de
   respuesta), `left`.
-- `questions[]` (por pregunta): texto y `options` tal como se mostraron, `correctAnswer` (índice o
+- `questions[]` (por pregunta): texto, `options`, `image` y `optionImages` (§0.4) tal como se mostraron, `correctAnswer` (índice o
   booleano), `answers`, `correct`, `noAnswer`, `correctPct`, `distribution` (array por opción, o
   `{ "true", "false" }`), `avgMs`, `skipped` (saltada con `host_skip` o cortada por `host_end`; no puntúa).
 - `summary`: `players`, `questions` (jugadas), `avgCorrectPct`, `avgScore`. `teams`: `null` o la
@@ -4342,6 +4390,7 @@ Al alumno nunca le llegan el código, su «nombre en clase» ni nada de sus comp
   quieras ver en `excludeIds`. Las demás no se mueven.
 - `409 not_enough_questions` (`details.available`) si no hay bastantes. Al mandar, si una pregunta ha dejado de valer (un paquete
   propio que se ha editado), `400 validation` con `field: "questionIds"`, `reason: "stale_questions"` e `ids`.
+- Las preguntas de la vista previa y del detalle llevan `image` y `optionImages` (§0.4), en el orden de `o`.
 - `distribution` cuenta los votos por opción **original** (o `{ "true": n, "false": n }`), del primer intento de cada alumno.
 - Al mandarlos llega por WebSocket a los alumnos de la clase que estén conectados:
   `{"t":"homework_new","homeworkId":1,"title":"Repaso de tablas","groupName":"3.º B"}`.
@@ -4385,7 +4434,8 @@ Al alumno nunca le llegan el código, su «nombre en clase» ni nada de sus comp
 
 Cuenta todo lo que juega el alumno en cualquier modo, **desde el día en que entró en la clase** (ese día incluido). Los paquetes
 de profe entran como un tema más: `{ packId: "custom:2", name, subject: "", custom: true, emoji, colors, style, … }` (los planetas llevan `custom: false`); en el
-CSV su asignatura es «Paquete del profe». Al borrar el paquete, el tema desaparece. En la ficha del alumno, `hardest` trae preguntas de planetas y de los
+CSV su asignatura es «Paquete del profe». Al borrar el paquete, el tema desaparece. En la ficha del alumno, `hardest`
+(`{ id, packId, packName, q, a, answer, image, optionImages, wrongCount }`; `a` = respuesta correcta en el orden original, el de `optionImages`) trae preguntas de planetas y de los
 paquetes **de quien la mira**: las de los paquetes de otro profe no se enseñan. Los CSV llevan «;», BOM y las mismas defensas que los informes del modo clase (§20.2.15).
 
 ---

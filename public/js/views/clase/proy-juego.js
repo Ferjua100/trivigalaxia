@@ -9,7 +9,7 @@
 // animación («en vivo» si venimos de la fase anterior, «restaurado» si no) y cuenta lo que ya trae `reveal`.
 
 import { h, mount, animate, fx, reducedMotion, fmtNumber, plural } from '/js/core/dom.js';
-import { QuestionCard, AnswerGrid, TrueFalse, TimerRing, ProgressBar, Button, confirmDialog, toast } from '/js/ui/index.js';
+import { QuestionCard, AnswerGrid, TrueFalse, TimerRing, ProgressBar, Button, confirmDialog, toast, setMedia, preloadPictures } from '/js/ui/index.js';
 import { createMascot, planetEl, lumiEl, icon } from '/js/art/index.js';
 import { RankList, PhaseBar, seatAvatar } from '/js/views/sala/comun.js';
 import { LETTERS } from './comun.js';
@@ -153,7 +153,7 @@ export function GameScreen(env) {
     kind = q.t === 'truefalse' ? 'truefalse' : 'multiple';
     grid.hidden = kind !== 'multiple'; tf.hidden = kind !== 'truefalse';
     if (kind === 'multiple') {
-      grid.setOptions(q.options ?? [], { animate: anim });
+      grid.setOptions(q.options ?? [], { animate: anim, images: q.optionImages });
       grid.buttons.forEach((b) => { b.disabled = true; b.classList.add('clase-ans'); });   // en la pizarra no se contesta
     } else {
       tf.reset();
@@ -179,7 +179,8 @@ export function GameScreen(env) {
       mount(packChip, p ? h('span.clase-game__planet', planetEl(p, { size: null, animated: false })) : null, p?.name ?? '');
       paintDots(r);
       card.hideExplanation?.();
-      card.setQuestion({ text: q.q, difficulty: q.d }, { animate: anim });
+      setMedia(el, q);
+      card.setQuestion({ text: q.q, image: q.image, difficulty: q.d }, { animate: anim });
       setAnswers(q, anim);
       ring.hidden = false;
       lumi.setMood('think');
@@ -231,7 +232,7 @@ export function GameScreen(env) {
   function speak(force) {
     const q = rc.room?.round?.question;
     if (!q) return;
-    ctx.tts.speakQuestion(q.q, q.options ?? ['Verdadero', 'Falso'], force ? { force: true } : undefined);
+    ctx.tts.speakQuestion(q.q, q.options ?? ['Verdadero', 'Falso'], { force: !!force, pictures: !!q.optionImages });
   }
 
   /* ================================================================ */
@@ -396,6 +397,7 @@ export function GameScreen(env) {
     if (destroyed) return;
     const { room } = s;
     const phase = room.phase;
+    preloadPictures(room.preload);
     paintPause(room);
     if (phase === 'countdown') { paintCountdown(room); paintControls(room); } else hideCountdown(lastPhase === 'countdown' && phase === 'question');
     if (phase === 'question') paintQuestion(s);

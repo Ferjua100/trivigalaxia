@@ -6,7 +6,8 @@
 //     header.pqe-bar            volver · planeta + nombre (abre «Datos del paquete») · estado de guardado · Probar · Importar · Exportar
 //     .pqe-body[data-pane]      3 columnas en escritorio, 2 en tableta, 1 (lista ⇄ formulario) en móvil
 //       .pqe-col--list          estado y «En la tienda» (paquetes/tienda.js) + QuestionList    (paquetes/lista.js)       buscar, filtrar, reordenar, duplicar, borrar
-//       .pqe-col--form          QuestionForm    (paquetes/formulario.js)  tipo, dificultad, enunciado, respuestas, explicación
+//       .pqe-col--form          QuestionForm    (paquetes/formulario.js)  tipo, dificultad, enunciado, imagen, respuestas, explicación
+//                               openImagePicker (paquetes/selector.js)    dibujos del juego o foto propia, para la pregunta o las 4 respuestas
 //       .pqe-col--prev          Preview         (paquetes/previa.js)      la tarjeta real del juego, en vivo
 //     (createTrial(...).el)     «Probar paquete»: sustituye al editor mientras dura la prueba
 //
@@ -34,7 +35,7 @@ import { openStoreDialog, storeText } from './paquetes/tienda.js';
 const TRIAL_COUNT = 5;
 
 export default async function paqueteEditor(ctx) {
-  await Promise.all([useCss('/css/views/paquetes.css'), useCss('/css/views/paquete-editor.css')]);
+  await Promise.all([useCss('/css/views/paquetes.css'), useCss('/css/views/paquete-editor.css'), useCss('/css/views/paquete-imagen.css')]);
   const { api, sfx } = ctx;
   const packId = /^\d{1,12}$/.test(String(ctx.params.id ?? '')) ? Number(ctx.params.id) : null;
   const draftKey = `tg:paquete-editor:${packId}`;

@@ -54,7 +54,7 @@ export const detectFormat = (text, fileName = '') => (/\.json$/i.test(fileName) 
 const TRUE_WORDS = new Set(['verdadero', 'verdadera', 'v', 'true', 'si', 'cierto']);
 const DIFF_WORDS = { 1: 1, 2: 2, 3: 3, facil: 1, media: 2, medio: 2, dificil: 3 };
 
-/** Filas para la previsualización: [{ row, q, d, kind, answer, cells }]. Nunca lanza: lo ilegible lo dirá el servidor. */
+/** Filas para la previsualización: [{ row, q, d, kind, answer, image, cells }]. Nunca lanza: lo ilegible lo dirá el servidor. */
 export function previewRows(text, format) {
   try {
     if (format === 'json') {
@@ -65,7 +65,7 @@ export function previewRows(text, format) {
         header: null,
         rows: list.map((it, i) => {
           const tf = it?.t === 'truefalse';
-          return { row: i + 1, q: String(it?.q ?? ''), d: it?.d, kind: tf ? 'vf' : 'multiple', answer: tf ? (it?.a === true ? 'Verdadero' : it?.a === false ? 'Falso' : '') : String(it?.o?.[it?.a] ?? '') };
+          return { row: i + 1, q: String(it?.q ?? ''), d: it?.d, kind: tf ? 'vf' : 'multiple', answer: tf ? (it?.a === true ? 'Verdadero' : it?.a === false ? 'Falso' : '') : String(it?.o?.[it?.a] ?? ''), image: !!(it?.img || it?.oi) };
         }),
       };
     }
@@ -137,7 +137,7 @@ export function ReportList({ rows, errs, format, onlyErrors }) {
         h('p.pq-imp__q', r.q || h('em', 'Sin enunciado')),
         bad
           ? h('ul.pq-imp__errs', bad.map((e) => h('li', e.field ? h('b', `${fieldLabel(e.field)}: `) : null, e.message)))
-          : h('p.pq-imp__meta', r.d && DIFFICULTIES[r.d] ? `${DIFFICULTIES[r.d].name} · ` : '', r.kind === 'vf' ? 'Verdadero o falso' : '4 opciones', r.answer ? h('span', ' · Correcta: ', h('b', r.answer)) : null)),
+          : h('p.pq-imp__meta', r.d && DIFFICULTIES[r.d] ? `${DIFFICULTIES[r.d].name} · ` : '', r.kind === 'vf' ? 'Verdadero o falso' : '4 opciones', r.image ? ' · Con imagen' : '', r.answer ? h('span', ' · Correcta: ', h('b', r.answer)) : null)),
       h('span.sr-only', bad ? 'Con errores' : 'Correcta'));
   }));
 }
@@ -211,6 +211,7 @@ export function openImportDialog(ctx, { pack, limits, csvColumns, initial = null
           h('li', h('b', 'tipo'), ': «multiple» (4 opciones) o «vf» (verdadero o falso; deja las opciones vacías).'),
           h('li', h('b', 'correcta'), ': el número de la opción (1-4), su letra (A-D) o su texto. En «vf»: verdadero o falso.'),
           h('li', h('b', 'explicacion'), ': opcional. Se enseña después de responder.'),
+          h('li', h('b', 'Imágenes'), ': en un CSV no caben. Ponlas después, al abrir cada pregunta. En un JSON descargado del juego van sus dibujos, pero no las fotos.'),
           h('li', `Máximos: ${limits.questionMax} letras la pregunta, ${limits.optionMax} cada respuesta y ${limits.explanationMax} la explicación.`)),
         h('div.pq-imp__downloads',
           Button({ label: 'Descargar plantilla', sub: 'CSV para Excel o Calc', icon: 'descargar', variant: 'info', size: 'sm', onClick: () => { downloadFile('plantilla-trivigalaxia.csv', csvTemplate(cols), 'text/csv'); toast.success('Plantilla descargada. Rellénala y súbela aquí.', { id: 'pq-plantilla' }); } }),
@@ -285,7 +286,7 @@ export function openImportDialog(ctx, { pack, limits, csvColumns, initial = null
     const actions = [back];
     if (r.valid > 0) {
       actions.push(Button({
-        label: r.invalid ? `Importar solo las ${fmtNumber(r.valid)} válidas` : `Importar ${r.valid === 1 ? 'la pregunta' : `las ${fmtNumber(r.valid)} preguntas`}`,
+        label: r.invalid ? (r.valid === 1 ? 'Importar solo la válida' : `Importar solo las ${fmtNumber(r.valid)} válidas`) : `Importar ${r.valid === 1 ? 'la pregunta' : `las ${fmtNumber(r.valid)} preguntas`}`,
         icon: 'subir', variant: 'primary', sound: 'clickBig', attrs: { 'data-pq': 'importar-ya' },
         onClick: async () => {
           if (busy) return; busy = true;

@@ -64,6 +64,7 @@ export default async function privacidad(ctx) {
         [b('Lo que pasa en las partidas'), ': puntuaciones, aciertos y fallos por planeta y dificultad, las preguntas falladas (para el Repaso), misiones, logros y racha de días.'],
         [b('La lista de amigos'), ' (sus apodos).'],
         [b('Los paquetes de los profes'), ': las preguntas que escribe cada profe y, de cada alumno, cuáles ha comprado, cuándo y por cuántas monedas. Quien compra un paquete ve el apodo del profe que lo hizo; el profe solo ve cuántos alumnos lo tienen.'],
+        [b('Las fotos que un profe sube a sus preguntas'), ': solo la imagen, en pequeño. Antes de guardarla se le quitan los datos que añade el móvil, como el lugar y la fecha. La ven quienes juegan el paquete y cualquiera que tenga el enlace de la imagen; por eso se pide a los profes ', b('no subir fotos en las que se reconozca a alumnos'), '. Se borra sola cuando ya no se usa en ninguna pregunta, deber ni informe.'],
         [b('Las monedas de premio'), ' que da un profe: a quién, cuántas, por qué motivo (de una lista cerrada, sin texto libre), de qué clase y qué día.'],
         [b('Las clases y los deberes'), ', solo si entra en la clase de un profe: en qué clases está, desde cuándo y lo que contesta en los deberes. Se explica en el apartado «Clases y deberes».'],
         [b('Los ajustes'), ' de sonido y accesibilidad, y los de la Zona de adultos (permiso de juego online, aviso de descanso y si es una cuenta de profe).'],
@@ -89,7 +90,7 @@ export default async function privacidad(ctx) {
 
     bloque('escudo', 'Qué no se guarda ni se pide',
       lista(
-        ['Nombre y apellidos, correo electrónico, teléfono, dirección, fecha de nacimiento, fotos o ubicación. ', b('El juego nunca se los pide a quien juega.'), ' Hay dos sitios pensados para escribir un nombre: el «nombre en clase» que pone el profe y el nombre con el que se entra como invitado al Modo clase.'],
+        ['Nombre y apellidos, correo electrónico, teléfono, dirección, fecha de nacimiento, fotos o ubicación. ', b('El juego nunca se los pide a quien juega.'), ' Solo los profes pueden subir fotos, y son para sus preguntas. Hay dos sitios pensados para escribir un nombre: el «nombre en clase» que pone el profe y el nombre con el que se entra como invitado al Modo clase.'],
         [b('Publicidad: ninguna.'), ' Tampoco hay herramientas de analítica ni rastreadores de terceros, ni se carga nada desde otras webs.'],
         [b('Pagos: ninguno.'), ' Las monedas y las gemas son del juego y solo se consiguen jugando.'],
         ['La dirección IP no se guarda en la base de datos: solo se usa un momento, en la memoria del servidor, para frenar intentos abusivos (por ejemplo, probar muchas contraseñas).']),
@@ -118,7 +119,7 @@ export default async function privacidad(ctx) {
       p('Todo se hace desde ', b('Ajustes › Zona de adultos'), ', protegida con la ', b('contraseña de adultos'), ' del juego (una sola para toda esta instalación, que pone y cambia la persona adulta que la gestiona; se guarda cifrada):'),
       lista(
         [b('Descargar todos los datos'), ' de la cuenta en un archivo, también las clases, las respuestas de los deberes y el «nombre en clase» que le haya puesto su profe. Nunca incluye contraseñas ni códigos de recuperación.'],
-        [b('Borrar la cuenta para siempre'), ': se pide la contraseña y se elimina el perfil, el progreso, los amigos, los paquetes de los profes que tenga, los premios recibidos, las estadísticas y sus respuestas de los deberes. Si es una cuenta de profe, también sus clases, con los deberes y los resultados de sus alumnos, y los paquetes que haya creado (quien los compró recupera sus monedas). El apodo queda libre, y en las partidas antiguas de otros jugadores aparece como «Jugador eliminado».'],
+        [b('Borrar la cuenta para siempre'), ': se pide la contraseña y se elimina el perfil, el progreso, los amigos, los paquetes de los profes que tenga, los premios recibidos, las estadísticas y sus respuestas de los deberes. Si es una cuenta de profe, también sus clases, con los deberes y los resultados de sus alumnos, y los paquetes que haya creado, con sus fotos (quien los compró recupera sus monedas). El apodo queda libre, y en las partidas antiguas de otros jugadores aparece como «Jugador eliminado».'],
         ['Cambiar la contraseña, crear un código de recuperación nuevo y ver las estadísticas de aprendizaje.'],
         ['En ', b('Cuentas'), ', la persona adulta que gestiona el juego puede ver todas las cuentas de alumno (apodo, curso, nivel, fecha de alta y última partida), ', b('poner una contraseña nueva'), ' a quien la haya olvidado (la de antes no se puede ver, porque está cifrada) y ', b('borrar las que ya no se usan'), ', con el mismo borrado completo.']),
       p('Los datos se conservan mientras exista la cuenta. Si se ha perdido el acceso (sin contraseña y sin código de recuperación), un profe o la persona responsable de esta instalación puede poner una contraseña nueva.'),

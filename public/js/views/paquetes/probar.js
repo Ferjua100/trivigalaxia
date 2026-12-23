@@ -11,7 +11,7 @@ import { h, wait, fx, fmtNumber } from '/js/core/dom.js';
 import { DIFFICULTIES, pointsForAnswer } from '/shared/constants.js';
 import {
   GameLayout, GameHud, QuestionProgress, ScoreCounter, showVerdict, QuestionCard, AnswerGrid, TrueFalse, TimerRing, ComboMeter,
-  IconButton, Button, Chip,
+  IconButton, Button, Chip, PictureThumb, preloadPictures,
 } from '/js/ui/index.js';
 import { glyph } from '/js/ui/glyphs.js';
 import { createMascot } from '/js/art/index.js';
@@ -19,9 +19,10 @@ import { packArt, shuffled } from './comun.js';
 
 /** Prepara una pregunta para jugarla: en las de 4 opciones baraja y recuerda dónde ha quedado la correcta. */
 function playable(q) {
-  if (q.t === 'truefalse') return { id: q.id, d: q.d, t: q.t, text: q.q, correct: q.a === true, explanation: q.x };
+  const image = q.image ?? null;
+  if (q.t === 'truefalse') return { id: q.id, d: q.d, t: q.t, text: q.q, image, optionImages: null, correct: q.a === true, explanation: q.x };
   const order = shuffled([0, 1, 2, 3]);
-  return { id: q.id, d: q.d, t: q.t, text: q.q, options: order.map((i) => q.o[i]), correct: order.indexOf(q.a), explanation: q.x };
+  return { id: q.id, d: q.d, t: q.t, text: q.q, image, options: order.map((i) => q.o[i]), optionImages: q.optionImages ? order.map((i) => q.optionImages[i]) : null, correct: order.indexOf(q.a), explanation: q.x };
 }
 
 export function createTrial(ctx, { pack, questions, count = 5, onExit }) {
@@ -41,9 +42,9 @@ export function createTrial(ctx, { pack, questions, count = 5, onExit }) {
   const doneMark = h('div.pq-trial__done', { 'aria-hidden': 'true' }, glyph('check')); doneMark.hidden = true;
   ring.parentNode?.append(doneMark);                                   // al terminar ocupa el hueco del temporizador
 
-  const cardData = (q) => ({ text: q.text, category: pack.name, categoryIcon: packArt(pack, { size: 30 }), difficulty: q.d });
-  const card = QuestionCard({ text: '', onSpeak: () => { const q = cur(); if (q) ctx.tts.speakQuestion(q.text, q.options ?? ['Verdadero', 'Falso'], { force: true }); } });
-  const answersHost = h('div.pq-trial__answers');
+  const cardData = (q) => ({ text: q.text, image: q.image, category: pack.name, categoryIcon: packArt(pack, { size: 30 }), difficulty: q.d });
+  const card = QuestionCard({ text: '', onSpeak: () => { const q = cur(); if (q) ctx.tts.speakQuestion(q.text, q.options ?? ['Verdadero', 'Falso'], { force: true, pictures: !!q.optionImages }); } });
+  const answersHost = h('div.pq-trial__answers.partida-answers');              // la misma clase que en la partida: mismo reparto con imágenes (css/picture.css)
   const next = Button({ label: 'Siguiente', iconRight: 'next', size: 'lg', shine: true, onClick: () => advance() });
   next.hidden = true;
   const lumi = createMascot({ size: 170, mood: 'idle', bubble: 'top' });
@@ -55,10 +56,12 @@ export function createTrial(ctx, { pack, questions, count = 5, onExit }) {
 
   function paintQuestion(animate) {
     const q = cur();
-    card.hideExplanation();
+    card.hideExplanation(); card.closeZoom();
+    layout.setMedia(q);
+    preloadPictures([set[n + 1]?.image, ...(set[n + 1]?.optionImages ?? [])].map((img) => img?.src));
     const p = card.setQuestion(cardData(q), { animate });
     if (q.t === 'truefalse') answers = TrueFalse({ onSelect: (v) => correct(v) });
-    else answers = AnswerGrid({ options: q.options, onSelect: (i) => correct(i) });
+    else { answers = AnswerGrid({ onSelect: (i) => correct(i) }); answers.setOptions(q.options, { images: q.optionImages }); }
     answersHost.replaceChildren(answers);
     return p;
   }
@@ -68,7 +71,7 @@ export function createTrial(ctx, { pack, questions, count = 5, onExit }) {
     open = false;
     const q = cur();
     const ratio = Math.max(0, ring.remaining / (DIFFICULTIES[q.d].seconds * 1000));
-    ring.stop(); answers.lock();
+    ring.stop(); answers.lock(); card.closeZoom();
     const ok = chosen !== null && chosen === q.correct;
     try {
       if (chosen !== null) await wait(450, ctx.signal);                       // 1. pausa dramática
@@ -117,7 +120,7 @@ export function createTrial(ctx, { pack, questions, count = 5, onExit }) {
 
   function finish() {
     over = true; open = false;
-    ring.stop();
+    ring.stop(); layout.setMedia(null);
     const all = total(), perfect = hits === all;
     ctx.sfx.play(perfect ? 'win' : 'achievement');
     if (perfect) ctx.particles.confetti({ count: 80 });
@@ -135,6 +138,7 @@ export function createTrial(ctx, { pack, questions, count = 5, onExit }) {
       h('div.pq-trial__end-actions', again, back),
       h('ol.pq-trial__list', { aria: { label: 'Preguntas de la prueba' } }, results.map(({ q, ok }, i) => h('li', { class: ['pq-trial__item', ok ? 'is-ok' : 'is-bad'] },
         h('span.pq-trial__mark', { aria: { hidden: 'true' } }, glyph(ok ? 'check' : 'cross')),
+        q.image || q.optionImages ? PictureThumb(q.image ?? q.optionImages[q.correct], { size: 'xs', decorative: true }) : null,
         h('span.pq-trial__q', h('span.sr-only', ok ? 'Acertada: ' : 'Fallada: '), q.text),
         IconButton({ icon: 'editar', label: `Editar la pregunta ${i + 1}`, size: 'sm', onClick: () => exit({ editId: q.id }) })))));
     summary.hidden = false;
@@ -176,7 +180,7 @@ export function createTrial(ctx, { pack, questions, count = 5, onExit }) {
     destroy() {
       if (!alive) return;
       alive = false; open = false;
-      ring.stop(); offKeys(); lumi.destroy(); endLumi.destroy(); ctx.tts.cancel();
+      ring.stop(); offKeys(); card.closeZoom(); lumi.destroy(); endLumi.destroy(); ctx.tts.cancel();
       ctx.fx.starfield.setIntensity(1);
       ctx.music.play('menu');
       layout.remove();

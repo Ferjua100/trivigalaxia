@@ -219,6 +219,7 @@ function fillEveryTable(srv, user, friend) {
   services.inventory.addChest(user.id, 'wood', 'test');
   services.activity.recordAnswer({ userId: user.id, questionId: 'alfa-1-001', packId: 'alfa', difficulty: 1, correct: false, ms: 900, streak: 0, mode: 'classic', online: false });
   services.activity.recordGame({ userId: user.id, mode: 'classic', packIds: ['alfa'], difficulty: 1, correct: 7, total: 10, score: 800, maxStreak: 4 });
+  run("INSERT INTO custom_images (id, user_id, type, w, h, bytes, created_at, data) VALUES (?, ?, 'image/jpeg', 40, 40, 4, ?, x'ffd8ffd9')", user.id.toString(16).padStart(32, '0'), user.id, now);
   run('INSERT INTO purchases (user_id, kind, item_id, qty, currency, price, created_at) VALUES (?, ?, ?, 1, ?, 100, ?)', user.id, 'pack', 'gamma', 'coins', now);
   run('INSERT OR REPLACE INTO adventure_progress (user_id, pack_id, level, stars, updated_at) VALUES (?, ?, 1, 3, ?)', user.id, 'alfa', now);
   run('INSERT OR REPLACE INTO solo_games (user_id, game_id, mode, state, created_at, updated_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)', user.id, 'g-test', 'classic', '{"clave":"secreta"}', now, now, now + 60_000);
@@ -299,6 +300,8 @@ test('exportar: todos los datos del usuario en JSON, sin secretos', async (t) =>
   assert.equal(body.tables.custom_questions[0].q, 'Esta pregunta desaparecerá.');
   assert.deepEqual(body.tables.user_kv.find((row) => row.key === 'test:nota').value, { hola: 'mundo' });
   assert.match(body.tables.game_history[0].finished_at, /^\d{4}-\d{2}-\d{2}T/);
+  assert.equal(body.tables.custom_images[0].url, `/img/foto/${user.id.toString(16).padStart(32, '0')}`, 'las fotos van con su dirección, no con sus bytes');
+  assert.ok(!('data' in body.tables.custom_images[0]));
   // ...y solo filas suyas.
   assert.deepEqual(body.tables.online_match_players.map((row) => row.user_id), [user.id, user.id]);
   assert.equal(body.tables.class_reports.every((row) => row.host_user_id === user.id), true);

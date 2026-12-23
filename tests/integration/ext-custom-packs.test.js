@@ -15,6 +15,7 @@ const errorOf = (res) => [res.status, res.body?.error?.code];
 const HEADER = 'dificultad;tipo;pregunta;opcion1;opcion2;opcion3;opcion4;correcta;explicacion';
 const capital = { d: 1, t: 'multiple', q: '¿Cuál es la capital de Francia?', o: ['París', 'Roma', 'Berlín', 'Lisboa'], a: 0, x: 'París está a orillas del Sena.' };
 const ebro = { d: 2, t: 'truefalse', q: 'El Ebro pasa por Zaragoza.', a: true, x: '' };
+const NO_IMAGES = { img: null, alt: '', oi: null, image: null, optionImages: null };
 const statements = (n, label = 'Frase') => Array.from({ length: n }, (_, i) => ({ d: (i % 3) + 1, t: 'truefalse', q: `${label} número ${i + 1} es verdadera.`, a: true }));
 
 async function createPack(client, body = { name: 'Ríos de España' }) {
@@ -70,10 +71,10 @@ test('ciclo completo: crear, listar, editar, preguntas y borrar', async (t) => {
   // Preguntas.
   const added = await client.post(`/api/custom-packs/${pack.id}/questions`, capital);
   assert.equal(added.status, 200);
-  assert.deepEqual(added.body.question, { id: added.body.question.id, position: 1, ...capital });
+  assert.deepEqual(added.body.question, { id: added.body.question.id, position: 1, ...capital, ...NO_IMAGES });
   assert.deepEqual([added.body.pack.questionCount, added.body.pack.questionCounts], [1, { 1: 1, 2: 0, 3: 0 }]);
   const second = await client.post(`/api/custom-packs/${pack.id}/questions`, ebro);
-  assert.deepEqual(second.body.question, { id: second.body.question.id, position: 2, ...ebro, o: null });
+  assert.deepEqual(second.body.question, { id: second.body.question.id, position: 2, ...ebro, o: null, ...NO_IMAGES });
 
   const bad = await client.post(`/api/custom-packs/${pack.id}/questions`, { ...capital, q: 'Otra pregunta distinta', o: ['a', 'b', 'c'] });
   assert.deepEqual([...errorOf(bad), bad.body.error.details.field], [400, 'validation', 'o']);
@@ -83,7 +84,7 @@ test('ciclo completo: crear, listar, editar, preguntas y borrar', async (t) => {
   assert.deepEqual([...errorOf(repeated), repeated.body.error.details.reason], [409, 'conflict', 'duplicate_question']);
 
   const edited = await client.put(`/api/custom-packs/${pack.id}/questions/${second.body.question.id}`, { d: 3, t: 'multiple', q: '¿Qué río pasa por Zaragoza?', o: ['Ebro', 'Tajo', 'Duero', 'Miño'], a: 0 });
-  assert.deepEqual(edited.body.question, { id: second.body.question.id, position: 2, d: 3, t: 'multiple', q: '¿Qué río pasa por Zaragoza?', o: ['Ebro', 'Tajo', 'Duero', 'Miño'], a: 0, x: '' });
+  assert.deepEqual(edited.body.question, { id: second.body.question.id, position: 2, d: 3, t: 'multiple', q: '¿Qué río pasa por Zaragoza?', o: ['Ebro', 'Tajo', 'Duero', 'Miño'], a: 0, x: '', ...NO_IMAGES });
   assert.deepEqual(edited.body.pack.questionCounts, { 1: 1, 2: 0, 3: 1 });
   assert.deepEqual(errorOf(await client.put(`/api/custom-packs/${pack.id}/questions/999`, capital)), [404, 'not_found']);
   assert.deepEqual(errorOf(await client.put(`/api/custom-packs/${pack.id}/questions/${second.body.question.id}`, capital)), [409, 'conflict'], 'no puede quedar igual que otra');

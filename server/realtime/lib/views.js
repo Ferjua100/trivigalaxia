@@ -106,6 +106,7 @@ export function roomView(room) {
     phaseEndsAt: room.phaseEndsAt,
     phaseDurationMs: room.phaseDurationMs,
     round: roundView(room),
+    preload: room.preload, // imágenes de la pregunta que viene, sin decir cuál es cada una
     results: room.phase === 'finished' ? room.results : null,
   };
 }

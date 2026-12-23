@@ -43,6 +43,31 @@ export function makeQuestions(packId) {
   return questions;
 }
 
+/** images.json de prueba: figura:0 … figura:59 (docs/IMAGENES.md §3). */
+export const TEST_IMAGES = Object.freeze(Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`figura:${i}`, { f: `${i.toString(16).padStart(12, '0')}.svg`, w: 400, h: 300 + i }])));
+/** Referencia del dibujo con esa dirección ('/img/q/00000000000a.svg' → 'figura:10'). */
+export const refOfSrc = (src) => `figura:${parseInt(src.match(/([0-9a-f]{12})\.svg$/)[1], 16)}`;
+
+/**
+ * Preguntas con imagen: las impares y las de verdadero o falso llevan dibujo en la pregunta; las demás, en las 4 respuestas
+ * (el dibujo correcto es siempre un múltiplo de 4: figura:0, figura:4…, y los demás no).
+ * @param {string} packId @param {Record<number, number>} [counts] cuántas por dificultad @param {number} [from] primer número
+ */
+export function makeImageQuestions(packId, counts = { 1: 30, 2: 20, 3: 15, 4: 8 }, from = 101) {
+  const questions = [];
+  for (const [d, count] of Object.entries(counts)) for (let n = from; n < from + count; n++) {
+    const question = makeQuestion(packId, Number(d), n);
+    if (n % 2 || question.t === 'truefalse') Object.assign(question, { img: `figura:${n % 60}`, alt: `Figura de prueba ${n}` });
+    else {
+      const right = (n * 2) % 60; // múltiplo de 4
+      const others = [1, 2, 3].map((k) => `figura:${right + k}`);
+      question.oi = question.o.map((_, i) => (i === question.a ? `figura:${right}` : others.pop()));
+    }
+    questions.push(question);
+  }
+  return questions;
+}
+
 /** Entrada de manifiesto completa a partir de una definición mínima { id, unlock, ... }. */
 export function makeManifestEntry(def, index) {
   return {
@@ -55,12 +80,15 @@ export function makeManifestEntry(def, index) {
     colors: def.colors ?? ['#4CC9F0', '#4361EE', '#B5E48C'],
     style: def.style ?? 'rings',
     unlock: def.unlock ?? { type: 'free' },
+    ...(def.imageOnly && { imageOnly: true }),
   };
 }
 
 /**
  * Escribe un CONTENT_DIR de prueba. Cada definición admite, además de los campos del manifiesto:
  *   - questions: array de preguntas propio (por defecto, 400 generadas)
+ *   - imageQuestions: preguntas con imagen (ver makeImageQuestions); si alguna las trae se escribe también images.json
+ *   - imageOnly: true → planeta de solo imágenes (docs/IMAGENES.md §7): 400 preguntas, todas con imagen
  *   - missing: true  → aparece en el manifiesto pero no se escribe su archivo
  *   - raw: 'texto'   → contenido literal del archivo (para probar JSON roto)
  *   - manifest: {...} → sustituye la entrada del manifiesto tal cual (para probar entradas inválidas)
@@ -75,7 +103,13 @@ export function writeContentDir(dir, defs = DEFAULT_TEST_PACKS) {
   for (const def of defs) {
     if (def.missing) continue;
     const file = join(dir, 'packs', `${def.id}.json`);
-    writeFileSync(file, def.raw ?? JSON.stringify({ id: def.id, questions: def.questions ?? makeQuestions(def.id) }));
+    const imageQuestions = def.imageQuestions ?? (def.imageOnly && makeImageQuestions(def.id, { 1: 100, 2: 100, 3: 100, 4: 100 }, 1));
+    if (imageQuestions) {
+      mkdirSync(join(dir, 'image-questions'), { recursive: true });
+      writeFileSync(join(dir, 'image-questions', `${def.id}.json`), JSON.stringify({ id: def.id, questions: imageQuestions }));
+      writeFileSync(join(dir, 'images.json'), JSON.stringify(TEST_IMAGES));
+    }
+    if (!def.imageOnly) writeFileSync(file, def.raw ?? JSON.stringify({ id: def.id, questions: def.questions ?? makeQuestions(def.id) }));
   }
   return dir;
 }

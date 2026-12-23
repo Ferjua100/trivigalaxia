@@ -1,5 +1,6 @@
 # Todo lo que NO debe entrar en la imagen.
 node_modules
+tools/images/node_modules
 data
 *.db
 *.db-wal

@@ -204,7 +204,7 @@ test('contenido real: una partida guardada con preguntas de antes de Experto sig
   const first = await startTestServer({ config });
   installFakeClock(first.ctx);
   const ana = await first.registerUser({ username: 'AnaDeAntes', grade: 4 });
-  assert.equal(first.services.packs.list().length, 22);
+  assert.ok(first.services.packs.list().length >= 22);
   // Fallos guardados ANTES de que existiera Experto (ids de entonces: d 1-3, del 001 al 030).
   const oldIds = ['mates-1-001', 'mates-2-017', 'lengua-3-024', 'naturaleza-2-030'];
   for (const questionId of oldIds) {

@@ -94,12 +94,12 @@ export const cleanText = (value) => String(value ?? '').normalize('NFC').replace
   .replace(/[\u0000-\u001F\u007F\s]+/g, ' ').trim();
 export const cleanLength = (value) => cleanText(value).length;
 
-const FIELD_NAMES = { d: 'dificultad', t: 'tipo', q: 'pregunta', x: 'explicación', o: 'respuestas', a: 'respuesta correcta', name: 'nombre', description: 'descripción', colors: 'colores', style: 'textura', emoji: 'emoji' };
+const FIELD_NAMES = { d: 'dificultad', t: 'tipo', q: 'pregunta', x: 'explicación', o: 'respuestas', a: 'respuesta correcta', name: 'nombre', description: 'descripción', colors: 'colores', style: 'textura', emoji: 'emoji', img: 'imagen', alt: 'texto de la imagen', oi: 'imágenes de las respuestas' };
 /** Nombre legible del campo de un error del servidor: 'o[2]' → 'respuesta 3'. */
 export function fieldLabel(field) {
   if (!field) return '';
-  const m = /^o\[(\d)\]$/.exec(field);
-  if (m) return `respuesta ${Number(m[1]) + 1}`;
+  const m = /^(oi?)\[(\d)\]$/.exec(field);
+  if (m) return `${m[1] === 'oi' ? 'imagen de la ' : ''}respuesta ${Number(m[2]) + 1}`;
   return FIELD_NAMES[field] ?? field;
 }
 
@@ -257,6 +257,10 @@ export function ScaledGame(o = {}, ...nodes) {
   el.destroy = () => ro.disconnect();
   return el;
 }
+
+/** ¿Lleva fotos subidas por el profe? (`foto:` no viaja al exportar; los dibujos del juego, sí) */
+export const hasPhoto = (q) => [q.img, ...(q.oi ?? [])].some((ref) => String(ref ?? '').startsWith('foto:'));
+export const hasImage = (q) => !!(q.img || q.oi);
 
 /** Baraja una copia (Fisher-Yates). */
 export function shuffled(list) {

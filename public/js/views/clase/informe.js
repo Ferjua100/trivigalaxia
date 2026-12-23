@@ -9,10 +9,10 @@
 
 import { h, mount, fx, fmtNumber, plural } from '/js/core/dom.js';
 import {
-  ScreenHeader, Panel, StatTile, Tabs, Segmented, ProgressBar, Chip, EmptyState, SkeletonRows, Skeleton, Button, confirmDialog, toast,
+  ScreenHeader, Panel, StatTile, Tabs, Segmented, ProgressBar, Chip, EmptyState, SkeletonRows, Skeleton, Button, confirmDialog, toast, withThumb,
 } from '/js/ui/index.js';
 import { lumiEl } from '/js/art/index.js';
-import { fmtDateTime, pct, secs, duration, reportTitle, optionBadge, optionText, DIFF_NAME, PACE_NAME, LETTERS } from './comun.js';
+import { fmtDateTime, pct, secs, duration, reportTitle, optionMark, optionText, DIFF_NAME, PACE_NAME, LETTERS } from './comun.js';
 
 export const csvHref = (id, section = 'all') => `/api/class-reports/${encodeURIComponent(id)}/csv${section !== 'all' ? `?section=${section}` : ''}`;
 const HELP_BELOW = 50;          // por debajo de este % de aciertos se sugiere reforzar (solo resalta lo que dice el servidor)
@@ -54,7 +54,7 @@ export function ReportBody(report, o = {}) {
     hardest.length
       ? h('ol.clase-rep__hard', hardest.map((q) => h('li',
         h('span.clase-rep__hard-n', String(q.index + 1)),
-        h('span.clase-rep__hard-q', q.q),
+        withThumb(h('span.clase-rep__hard-q', q.q), q.image, { size: 'xs' }),
         h('span.clase-rep__hard-pct', { class: q.correctPct < HELP_BELOW ? 'is-low' : null }, pct(q.correctPct)))))
       : h('p.clase-rep__good', played.length ? '¡La clase acertó todas las preguntas!' : 'No se llegó a jugar ninguna pregunta.'));
   const helpPanel = Panel({ pad: 'sm', title: 'Quién puede necesitar ayuda', icon: 'amigos', class: 'clase-rep__insight' },
@@ -74,10 +74,10 @@ export function ReportBody(report, o = {}) {
     return h('li', { class: ['clase-rep__q', { 'is-skipped': q.skipped, 'is-low': !q.skipped && q.correctPct < HELP_BELOW }] },
       h('div.clase-rep__q-head',
         h('span.clase-rep__q-n', String(q.index + 1)),
-        h('p.clase-rep__q-text', q.q),
+        withThumb(h('p.clase-rep__q-text', q.q), q.image),
         q.skipped ? Chip({ label: 'Saltada', icon: 'saltar' }) : h('span.clase-rep__q-pct', { class: q.correctPct < HELP_BELOW ? 'is-low' : null }, pct(q.correctPct))),
       q.skipped ? null : h('div.clase-rep__q-body',
-        h('p.clase-rep__q-right', optionBadge(q.correctAnswer, { size: 'sm' }), h('span', h('b', 'Correcta: '), right)),
+        h('p.clase-rep__q-right', optionMark(q, q.correctAnswer, { size: 'sm' }), h('span', h('b', 'Correcta: '), right)),
         ProgressBar({ value: (q.correctPct ?? 0) / 100, color: q.correctPct < HELP_BELOW ? 'warn' : 'ok', size: 'sm', shine: false, ariaLabel: `Acierto: ${pct(q.correctPct)}` }),
         h('p.clase-rep__q-meta', `${q.correct} de ${q.answers + q.noAnswer} acertaron`, q.noAnswer ? ` · ${q.noAnswer} sin responder` : '', q.avgMs != null ? ` · ${secs(q.avgMs)} de media` : ''),
         h('ul.clase-rep__dist', { aria: { label: 'Respuestas por opción' } }, keys.map((k, i) => {
@@ -85,7 +85,7 @@ export function ReportBody(report, o = {}) {
           const good = k === q.correctAnswer;
           const label = q.t === 'truefalse' ? (k ? 'Verdadero' : 'Falso') : `${LETTERS[i]}: ${q.options?.[i] ?? ''}`;
           return h('li', { class: ['clase-rep__dist-row', { 'is-right': good }], aria: { label: `${label}: ${plural(n, 'respuesta', 'respuestas')}${good ? ' (correcta)' : ''}` } },
-            optionBadge(k, { size: 'xs' }),
+            optionMark(q, k, { size: 'xs' }),
             h('span.clase-rep__dist-text', { aria: { hidden: 'true' } }, q.t === 'truefalse' ? (k ? 'Verdadero' : 'Falso') : q.options?.[i] ?? ''),
             h('span.clase-rep__dist-bar', { aria: { hidden: 'true' } }, h('i', { style: { '--w': (n / total).toFixed(3) } })),
             h('b.clase-rep__dist-n', { aria: { hidden: 'true' } }, String(n)));

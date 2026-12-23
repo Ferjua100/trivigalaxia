@@ -18,6 +18,8 @@ const PROVIDER_SEPARATOR = ':';
  * @property {'multiple'|'truefalse'} t
  * @property {string} q
  * @property {string[]|null} options  4 opciones ya barajadas, o null en verdadero/falso
+ * @property {{ src: string|null, alt: string, w: number|null, h: number|null }|null} image  imagen de la pregunta
+ * @property {Array<{ src: string|null, w: number|null, h: number|null }>|null} optionImages  las de las opciones, barajadas igual que `options`
  */
 
 /**
@@ -64,7 +66,7 @@ export default function createQuestionsService(ctx) {
    * @param {string} prefix  p. ej. 'custom'
    * @param {{ getQuestions: (packId: string, opts: { userId: number|null, running?: boolean }) => (object[]|null),
    *           getQuestion?: (questionId: string) => (object|null) }} provider
-   *        getQuestions devuelve preguntas internas { id, packId, d, t, q, o?, a, x } (ids con el mismo prefijo,
+   *        getQuestions devuelve preguntas internas { id, packId, d, t, q, o?, a, x, img?, alt?, oi? } (ids con el mismo prefijo,
    *        p. ej. 'custom:12:345') o null si el paquete no existe / no es accesible para ese usuario. Con `running`
    *        (una partida que ya había empezado) el permiso no se vuelve a mirar.
    */
@@ -152,13 +154,14 @@ export default function createQuestionsService(ctx) {
    * @returns {{ question: PublicQuestion, key: AnswerKey }}
    */
   function toPublicQuestion(q, rng = createRng()) {
+    const { images } = ctx.services;
     const base = { id: q.id, packId: q.packId, d: q.d, t: q.t, q: q.q };
     if (q.t === 'truefalse') {
-      return { question: { ...base, options: null }, key: { id: q.id, t: q.t, order: null, correct: q.a === true } };
+      return { question: { ...base, options: null, ...images.fields(q) }, key: { id: q.id, t: q.t, order: null, correct: q.a === true } };
     }
     const order = rng.shuffle(q.o.map((_, i) => i));
     return {
-      question: { ...base, options: order.map((i) => q.o[i]) },
+      question: { ...base, options: order.map((i) => q.o[i]), ...images.fields(q, order) },
       key: { id: q.id, t: q.t, order, correct: order.indexOf(q.a) },
     };
   }

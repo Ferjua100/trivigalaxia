@@ -3,9 +3,10 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { ADVENTURE, DIFFICULTY_IDS, levelFromXp } from '../../shared/constants.js';
-import { validatePack } from '../../tools/validate-packs.mjs';
+import { validateImagePack, validatePack } from '../../tools/validate-packs.mjs';
 import { errors } from '../lib/errors.js';
 import { gameDay } from '../lib/dates.js';
+import { loadCatalog } from './images.js';
 import { emptyRewards, mergeRewards } from './rewards.js';
 
 export const UNLOCK_TYPES = Object.freeze(['free', 'coins', 'gems', 'level', 'stars', 'streak', 'achievement']);
@@ -22,6 +23,9 @@ const PACK_ID_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  * @property {string[]} [o]        4 opciones (solo 'multiple')
  * @property {number|boolean} a    índice correcto en `o`, o booleano
  * @property {string} x            explicación
+ * @property {string} [img]        referencia de la imagen de la pregunta (docs/IMAGENES.md §3), con su `alt`
+ * @property {string} [alt]
+ * @property {string[]} [oi]       referencias de las 4 imágenes de las opciones, en el orden de `o`
  */
 
 /**
@@ -60,8 +64,45 @@ function deepFreeze(value) {
   return value;
 }
 
+const MIN_IMAGE_ONLY = 30; // por dificultad: con menos, un planeta de solo imágenes (Banderas) no da para jugar
+
 /**
- * Lee manifiesto + paquetes de `contentDir`. Los que falten o no pasen validatePack se omiten con aviso.
+ * Preguntas con imagen de un planeta (image-questions/<id>.json). Que no haya no es un error, y si alguna está mal (o su
+ * dibujo no está en images.json) se juega con las demás: el planeta tiene siempre sus 400 de texto (menos los `imageOnly`).
+ */
+function loadImageQuestions(contentDir, { id, imageOnly }, catalog, log) {
+  const file = join(contentDir, 'image-questions', `${id}.json`);
+  if (!existsSync(file)) return [];
+  try {
+    const data = JSON.parse(readFileSync(file, 'utf8'));
+    const { valid, errors: problems } = validateImagePack(data, id, (ref) => catalog.has(ref), { imageOnly });
+    const total = data?.questions?.length ?? 0;
+    if (valid.length < total || !total) log.warn(`planeta «${id}»: ${valid.length} de ${total} preguntas con imagen valen (p. ej. ${problems[0]})`);
+    return valid;
+  } catch (err) {
+    log.warn(`planeta «${id}»: no se han podido leer sus preguntas con imagen: ${err.message}`);
+    return [];
+  }
+}
+
+/** Preguntas de texto de un planeta (packs/<id>.json). Lanza un Error si no hay archivo o tiene algo mal. */
+function loadTextQuestions(contentDir, id) {
+  const file = join(contentDir, 'packs', `${id}.json`);
+  if (!existsSync(file)) throw new Error('no existe su archivo de preguntas');
+  let data;
+  try {
+    data = JSON.parse(readFileSync(file, 'utf8'));
+  } catch (err) {
+    throw new Error(`JSON inválido (${err.message})`);
+  }
+  const { errors: problems } = validatePack(data, id);
+  if (problems.length) throw new Error(`${problems.length} errores de validación (p. ej. ${problems[0]})`);
+  return data.questions;
+}
+
+/**
+ * Lee manifiesto + paquetes de `contentDir`, cada uno con sus preguntas con imagen detrás de las de texto. Los que falten o
+ * no pasen validatePack se omiten con aviso.
  * @returns {{ packs: Pack[], skipped: Array<{ id: string, reason: string }> }}
  */
 export function loadPacks(contentDir, log = console) {
@@ -75,6 +116,7 @@ export function loadPacks(contentDir, log = console) {
     return { packs: [], skipped };
   }
   const packs = [];
+  const catalog = loadCatalog(contentDir, log);
   const seen = new Set();
   for (const [index, entry] of (Array.isArray(manifest?.packs) ? manifest.packs : []).entries()) {
     const id = typeof entry?.id === 'string' ? entry.id : `#${index}`;
@@ -82,19 +124,18 @@ export function loadPacks(contentDir, log = console) {
     if (problem) { skip(id, `manifiesto: ${problem}`); continue; }
     if (seen.has(id)) { skip(id, 'id repetido en el manifiesto'); continue; }
     seen.add(id);
-    const file = join(contentDir, 'packs', `${id}.json`);
-    if (!existsSync(file)) { skip(id, 'no existe su archivo de preguntas'); continue; }
-    let data;
+    const imageOnly = entry.imageOnly === true;
+    let text = [];
     try {
-      data = JSON.parse(readFileSync(file, 'utf8'));
+      if (!imageOnly) text = loadTextQuestions(contentDir, id);
     } catch (err) {
-      skip(id, `JSON inválido (${err.message})`);
+      skip(id, err.message);
       continue;
     }
-    const { errors: problems } = validatePack(data, id);
-    if (problems.length) { skip(id, `${problems.length} errores de validación (p. ej. ${problems[0]})`); continue; }
-    const questions = data.questions.map((q) => ({ ...q, packId: id }));
+    const questions = [...text, ...loadImageQuestions(contentDir, { id, imageOnly }, catalog, log)].map((q) => ({ ...q, packId: id }));
     const byDifficulty = Object.fromEntries(DIFFICULTY_IDS.map((d) => [d, questions.filter((q) => q.d === d)]));
+    const fewest = Math.min(...DIFFICULTY_IDS.map((d) => byDifficulty[d].length));
+    if (imageOnly && fewest < MIN_IMAGE_ONLY) { skip(id, `solo hay ${fewest} preguntas que valgan en alguna dificultad`); continue; }
     packs.push(deepFreeze({
       id,
       order: Number.isFinite(entry.order) ? entry.order : index + 1,

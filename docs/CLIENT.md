@@ -97,6 +97,7 @@ public/
         components.css     botones, paneles, modales, avisos, pestañas, campos, carga, vacío...
         game.css           progreso, monedas, temporizadores, respuestas, racha, vidas, estrellas, podio, recompensas
         hub.css            escenario, tarjetas de modo, misiones, recompensa diaria, HUD de partida, veredicto
+        picture.css        preguntas con imagen: hueco de la imagen, miniaturas, visor, tarjeta y respuestas (docs/IMAGENES.md)
         animations.css     @keyframes tg-*, clases .anim-*, capas de efectos, reglas de «reducir movimiento»
         kit.css            SOLO para #/dev/kit (lo carga y lo quita esa vista)
         views/             CSS PROPIO DE CADA PANTALLA: views/<vista>.css, cargado con useCss() (§3.5)
@@ -331,6 +332,7 @@ abierto (los modales abren su propia capa con `keys.pushLayer()`). Si el manejad
 ctx.tts.speak('¿Cuántas patas tiene una araña?');        // solo si el ajuste «voz» está activo
 ctx.tts.speak(texto, { force: true });                    // botón 🔊: habla aunque el ajuste esté apagado
 ctx.tts.speakQuestion(pregunta, ['Seis', 'Ocho', 'Diez', 'Cuatro']);   // enunciado + «Uno: Seis. Dos: Ocho. ...»
+ctx.tts.speakQuestion(pregunta, opciones, { pictures: true });         // respuestas con imagen: enunciado + «Mira las imágenes»
 ctx.tts.cancel();   tts.supported;  tts.enabled;  tts.speaking;  tts.hasSpanishVoice;
 const off = tts.onChange((hablando) => ...);
 ```
@@ -450,7 +452,7 @@ Otras reglas del router:
 | `/tienda`, `/cofres` | `tienda.js`, `cofres.js` | hub. `/tienda?seccion=profe` abre «De tu profe»: los paquetes de `teacherPacks` (`GET /api/shop`). Un alumno no ve la sección si no hay ninguno; un profe ve cómo la ven sus alumnos, sin comprar. Se compran con la misma ventana y celebración que lo demás, y los gratis, sin preguntar. Se pone al día sola (`onPacksChanged`): si el precio cambia con la ventana abierta, se avisa y no se cobra el nuevo sin verlo |
 | `/coleccion`, `/logros`, `/perfil`, `/perfil/:username`, `/estadisticas` | `coleccion.js`, `logros.js`, `perfil.js`, `estadisticas.js` | hub |
 | `/ruleta`, `/recompensa-diaria`, `/misiones` | `ruleta.js`, `recompensa-diaria.js`, `misiones.js` | hub |
-| `/paquetes`, `/paquetes/:id` | `paquetes.js`, `paquete-editor.js` | hub / pantalla completa. Solo los profes crean y editan (`canEdit` de `GET /api/custom-packs`). Cada tarjeta lleva «En la tienda» (`StoreStrip` de `paquetes/tienda.js`: interruptor, precio, cuántos lo tienen o qué falta) y `openStoreDialog` para el precio. Borrar uno vendido avisa de cuántos recuperan sus monedas. Un alumno ve los suyos de antes en solo lectura: preguntas, descargar y borrar |
+| `/paquetes`, `/paquetes/:id` | `paquetes.js`, `paquete-editor.js` | hub / pantalla completa. Solo los profes crean y editan (`canEdit` de `GET /api/custom-packs`). Cada tarjeta lleva «En la tienda» (`StoreStrip` de `paquetes/tienda.js`: interruptor, precio, cuántos lo tienen o qué falta) y `openStoreDialog` para el precio. Borrar uno vendido avisa de cuántos recuperan sus monedas. Un alumno ve los suyos de antes en solo lectura: preguntas, descargar y borrar. **Imágenes** (docs/IMAGENES.md §5 y §8, css `paquete-imagen.css`): `openImagePicker` de `paquetes/selector.js` elige un dibujo (`paquetes/biblioteca.js`: carga y buscador) o una foto (`paquetes/foto.js`: la endereza, la reduce a 1000 px y 150 KB y la sube) |
 | `/repaso`, `/reto-diario` | `repaso.js`, `reto-diario.js` | hub |
 | `/partida` | `partida.js` | pantalla completa, `music: false`, hiperespacio |
 | `/resultados` | `resultados.js` | `music: false` |
@@ -732,11 +734,17 @@ grid.reveal({ correct: 1, chosen: grid.chosen });          // anima acierto/fall
 card.showExplanation('Las arañas tienen 8 patas.', { correct: true });
 // siguiente pregunta:
 await card.setQuestion({ text, number: 4, total: 10, ... });   grid.setOptions([...]);
+
+// Con imagen (`q.image` y `q.optionImages` llegan tal cual del servidor; `null` si no hay). Las tres llamadas, siempre:
+layout.setMedia(q);                                        // cómo se reparte la pantalla
+card.setQuestion({ text: q.q, image: q.image, ... });      // también QuestionCard({ image })
+grid.setOptions(q.options, { images: q.optionImages });    // también AnswerGrid({ images })
 ```
 
 - `AnswerGrid({ options, onSelect(i), layout: 'grid'|'stack'|'compact'|'shapes', keyHint = true, sound = true, animateIn = true, keys = true })`.
   `onSelect` se llama **una vez**; la elegida queda «seleccionada» y el resto bloqueadas hasta `reveal`.
-  Métodos: `setOptions(opts, { animate })`, `select(i)`, `press(i)`, `reveal({ correct, chosen, sound })` (`sound: true` hace sonar
+  `images` = 4 imágenes en vez de texto: el texto queda como etiqueta accesible y sale debajo al corregir.
+  Métodos: `setOptions(opts, { animate, images })`, `select(i)`, `press(i)`, `reveal({ correct, chosen, sound })` (`sound: true` hace sonar
   acierto/fallo/tiempo; por defecto **no** suena para que la vista elija `sfx.play('correct', { combo })`), `eliminate([i, j])` (50/50),
   `lock()`, `unlock()`; propiedades `buttons`, `chosen`.
   Las teclas **1-4** funcionan solas mientras la rejilla está en pantalla (`keys: false` las desactiva).
@@ -746,9 +754,10 @@ await card.setQuestion({ text, number: 4, total: 10, ... });   grid.setOptions([
   Cada respuesta lleva **color + forma** (▲ ◆ ● ■: `ANSWER_SHAPES`, `ANSWER_SHAPE_NAMES`) para no depender del color.
 - `TrueFalse({ onSelect(boolean), labels = ['Verdadero', 'Falso'], keyHint = true, sound, keys = true })`:
   `reveal({ correct, chosen })`, `reset()`, `lock()`, `unlock()`, `press(boolean)`, `chosen`. Teclas **V / F**.
-- `QuestionCard({ text, number, total, category, categoryIcon, difficulty: 1|2|3|4, align, onSpeak, slot, projector, chips })`:
+- `QuestionCard({ text, number, total, category, categoryIcon, difficulty: 1|2|3|4, align, onSpeak, slot, projector, chips, image, zoom })`:
   `setQuestion(q, { animate = true })` → promesa, `showExplanation(texto, { correct: true|false|null, title })`, `hideExplanation()`, `textEl`.
-  `projector: true` = texto enorme para el modo clase. La categoría sale como chip con su planeta; la dificultad, como chip con
+  `image` va bajo el enunciado y al tocarla se amplía (`zoom: false` lo quita; con `projector` no se amplía). `closeZoom()` cierra el visor:
+  llámalo al contestar o al acabarse el tiempo (`showExplanation` ya lo hace). `projector: true` = texto enorme para el modo clase. La categoría sale como chip con su planeta; la dificultad, como chip con
   tres puntos (verde/ámbar/rojo; Experto, cuatro violetas); la explicación la «dice» Lumi (contenta si acertaste, de ánimo si no). Si la pantalla ya enseña
   el progreso con `QuestionProgress`, no pases `number`/`total`.
 - `DifficultyChip(1|2|3|4)` (chip «Fácil/Media/Difícil/Experto» con puntos) y `DifficultyIcon(1|2|3|4|'auto')` (barras tipo
@@ -759,6 +768,22 @@ await card.setQuestion({ text, number: 4, total: 10, ... });   grid.setOptions([
   `DifficultyPicker`/`difficultyOptions` de `views/modos/comun.js` (preparar, planeta), `diffChoices()` de `views/clase/comun.js`
   (panel del profe y proyector), la sala privada (`sala/lobby.js`) y Ajustes. Las cinco caben en una fila también a 390 px y en
   el panel lateral de «preparar» porque la Automática se rotula siempre «Auto» (la explicación de debajo dice «Automática»).
+
+#### Imágenes — `picture.js` + `css/picture.css`
+
+Una imagen es `{ src, alt, w, h }`. El hueco se reserva con `w`/`h` (nada salta al cargar) y, si `src` es `null` o no carga, sale el `alt` en su sitio.
+
+| Firma | Qué es |
+|---|---|
+| `Picture(img, { alt, decorative, lazy, class })` | la imagen en un hueco que ocupa el ancho que le den |
+| `PictureThumb(img, { alt, decorative, size: 'xs'\|'sm'\|'md'\|'lg', zoom, class })` | miniatura para listas; `zoom: true` la hace botón que la amplía |
+| `withThumb(nodo, img, opts)` | miniatura delante del enunciado; sin imagen devuelve el nodo tal cual |
+| `OptionThumbs({ images, labels, correct, chosen, size, only, captions, class })` | las respuestas con imagen en pequeño, con su forma y la correcta marcada |
+| `openPicture(img, { onClose })` | visor: se cierra con Escape, con la X o tocando la imagen, y devuelve el foco. El reloj sigue |
+| `preloadPictures(srcs)` | pide ya las imágenes de la pregunta que viene (`room.preload` de las salas) |
+| `glide(nodos, cambio)` | hace el cambio y desliza las imágenes de su sitio viejo al nuevo |
+
+En informes, `optionMark(q, i)` de `views/clase/comun.js` da la forma de la respuesta con su miniatura si la tiene.
 
 ### 6.10 Estado de partida y perfil — `status.js`
 
@@ -886,7 +911,7 @@ MissionRow({ icon: 'fuego', title: 'Acierta 5 seguidas', value: 3, goal: 5, rewa
 
 | Firma | Qué es / métodos |
 |---|---|
-| `GameLayout({ hud, main: [nodos], bottom: [nodos], side: nodo, foot: nodo, class })` | **Composición completa de una pantalla de partida**: devuélvela tal cual desde la vista (es un `section.view--full`). Columna central (58–70rem) con tarjeta y respuestas, pie (comodines / «Siguiente») y hueco lateral para la mascota que solo aparece en pantallas ≥ 78rem. En portátiles de 768 px de alto se compacta sola para que **también quepa la explicación sin desplazarse**. Propiedades `.col`, `.bottom`, `.side` |
+| `GameLayout({ hud, main: [nodos], bottom: [nodos], side: nodo, foot: nodo, class })` | **Composición completa de una pantalla de partida**: devuélvela tal cual desde la vista (es un `section.view--full`). Columna central (58–70rem) con tarjeta y respuestas, pie (comodines / «Siguiente») y hueco lateral para la mascota que solo aparece en pantallas ≥ 78rem. En portátiles de 768 px de alto se compacta sola para que **también quepa la explicación sin desplazarse**. Propiedades `.col`, `.bottom`, `.side`. `setMedia(q)` al pintar cada pregunta: si lleva imagen, la tarjeta y las respuestas se reparten el alto y no hay que desplazarse. Si no usas `GameLayout` (pizarra), `setMedia(elemento, q)` hace lo mismo |
 | `GameHud({ left: [nodos], center: nodo, right: [nodos] })` | **Cabecera de partida**: izquierda (pausa + `QuestionProgress`), centro (`TimerRing({ size: '5.6rem' })`, encajado en un zócalo que sobresale por abajo), derecha (`ComboMeter`, `Hearts`, `ScoreCounter`). En móvil se compacta sola (la tira de progreso pasa arriba). `.left`, `.center`, `.right` |
 | `QuestionProgress({ total = 10, index = 0, results: [true\|false...], label = true })` | una pastilla por pregunta: verde = acertada, rosa y más baja = fallada (no depende solo del color), dorada latiendo = actual; un resultado `'done'` la pinta en gris (contestada en otro rato: deberes a medias). `mark(i, ok)`, `setCurrent(i)`, `reset({ total, index, results })`, `index`, `total`, `results` |
 | `ScoreCounter({ value = 0, label = 'Puntos', icon = 'star' })` | marcador que cuenta hacia arriba. `set(n, { animate })`, `add(n, { from: elemento })` → promesa (salen estrellas volando desde `from` hasta el marcador), `value`, `target` |
@@ -1405,7 +1430,7 @@ return { el, onShow: () => ring.start(20000) };
   **definitivos**, generados desde el arte (`appIconEl`, `logoEl`) con `tools/gen-art-icons.mjs` (§9.5).
 - `sw.js`: **siempre red primero** (`cache: 'no-cache'`, revalida con el servidor) y la caché solo como respaldo sin conexión
   (o si la red tarda más de 6 s habiendo copia). Cada respuesta buena sustituye la copia; `skipWaiting` + `clients.claim`; al cambiar
-  `VERSION` se borran las cachés antiguas. `/api`, `/ws` y `/sw.js` nunca pasan por la caché. Resultado: jamás se queda en una versión
+  `VERSION` se borran las cachés antiguas. `/api`, `/ws` y `/sw.js` nunca pasan por la caché, ni `/img/q` ni `/img/foto` (de esas se ocupa la del navegador: no cambian nunca). Resultado: jamás se queda en una versión
   vieja, y sin red la app abre con lo último que vio. Escape de emergencia: `/?sw=off`.
 - `app.js` lo registra tras `load` y comprueba actualizaciones al volver a la pestaña (cada 10 min como mucho).
 

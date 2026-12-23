@@ -1,0 +1,201 @@
+# Países que salen en las banderas y en los mapas.   código ISO | número ISO (el de world-atlas) | nombre
+# Son los 193 de Naciones Unidas y la Ciudad del Vaticano.
+## europa
+al | 008 | Albania
+de | 276 | Alemania
+ad | 020 | Andorra
+at | 040 | Austria
+be | 056 | Bélgica
+by | 112 | Bielorrusia
+ba | 070 | Bosnia y Herzegovina
+bg | 100 | Bulgaria
+cy | 196 | Chipre
+va | 336 | Ciudad del Vaticano
+hr | 191 | Croacia
+dk | 208 | Dinamarca
+sk | 703 | Eslovaquia
+si | 705 | Eslovenia
+es | 724 | España
+ee | 233 | Estonia
+fi | 246 | Finlandia
+fr | 250 | Francia
+gr | 300 | Grecia
+hu | 348 | Hungría
+ie | 372 | Irlanda
+is | 352 | Islandia
+it | 380 | Italia
+lv | 428 | Letonia
+li | 438 | Liechtenstein
+lt | 440 | Lituania
+lu | 442 | Luxemburgo
+mk | 807 | Macedonia del Norte
+mt | 470 | Malta
+md | 498 | Moldavia
+mc | 492 | Mónaco
+me | 499 | Montenegro
+no | 578 | Noruega
+nl | 528 | Países Bajos
+pl | 616 | Polonia
+pt | 620 | Portugal
+gb | 826 | Reino Unido
+cz | 203 | República Checa
+ro | 642 | Rumanía
+ru | 643 | Rusia
+sm | 674 | San Marino
+rs | 688 | Serbia
+se | 752 | Suecia
+ch | 756 | Suiza
+ua | 804 | Ucrania
+## asia
+af | 004 | Afganistán
+sa | 682 | Arabia Saudí
+am | 051 | Armenia
+az | 031 | Azerbaiyán
+bd | 050 | Bangladés
+bh | 048 | Baréin
+bn | 096 | Brunéi
+bt | 064 | Bután
+kh | 116 | Camboya
+qa | 634 | Catar
+cn | 156 | China
+kp | 408 | Corea del Norte
+kr | 410 | Corea del Sur
+ae | 784 | Emiratos Árabes Unidos
+ph | 608 | Filipinas
+ge | 268 | Georgia
+in | 356 | India
+id | 360 | Indonesia
+iq | 368 | Irak
+ir | 364 | Irán
+il | 376 | Israel
+jp | 392 | Japón
+jo | 400 | Jordania
+kz | 398 | Kazajistán
+kg | 417 | Kirguistán
+kw | 414 | Kuwait
+la | 418 | Laos
+lb | 422 | Líbano
+my | 458 | Malasia
+mv | 462 | Maldivas
+mn | 496 | Mongolia
+mm | 104 | Myanmar
+np | 524 | Nepal
+om | 512 | Omán
+pk | 586 | Pakistán
+sg | 702 | Singapur
+sy | 760 | Siria
+lk | 144 | Sri Lanka
+th | 764 | Tailandia
+tj | 762 | Tayikistán
+tl | 626 | Timor Oriental
+tm | 795 | Turkmenistán
+tr | 792 | Turquía
+uz | 860 | Uzbekistán
+vn | 704 | Vietnam
+ye | 887 | Yemen
+## africa
+ao | 024 | Angola
+dz | 012 | Argelia
+bj | 204 | Benín
+bw | 072 | Botsuana
+bf | 854 | Burkina Faso
+bi | 108 | Burundi
+cv | 132 | Cabo Verde
+cm | 120 | Camerún
+td | 148 | Chad
+km | 174 | Comoras
+ci | 384 | Costa de Marfil
+eg | 818 | Egipto
+er | 232 | Eritrea
+sz | 748 | Esuatini
+et | 231 | Etiopía
+ga | 266 | Gabón
+gm | 270 | Gambia
+gh | 288 | Ghana
+gn | 324 | Guinea
+gq | 226 | Guinea Ecuatorial
+gw | 624 | Guinea-Bisáu
+ke | 404 | Kenia
+ls | 426 | Lesoto
+lr | 430 | Liberia
+ly | 434 | Libia
+mg | 450 | Madagascar
+mw | 454 | Malaui
+ml | 466 | Mali
+ma | 504 | Marruecos
+mu | 480 | Mauricio
+mr | 478 | Mauritania
+mz | 508 | Mozambique
+na | 516 | Namibia
+ne | 562 | Níger
+ng | 566 | Nigeria
+cf | 140 | República Centroafricana
+cg | 178 | República del Congo
+cd | 180 | República Democrática del Congo
+rw | 646 | Ruanda
+st | 678 | Santo Tomé y Príncipe
+sn | 686 | Senegal
+sc | 690 | Seychelles
+sl | 694 | Sierra Leona
+so | 706 | Somalia
+za | 710 | Sudáfrica
+sd | 729 | Sudán
+ss | 728 | Sudán del Sur
+tz | 834 | Tanzania
+tg | 768 | Togo
+tn | 788 | Túnez
+ug | 800 | Uganda
+dj | 262 | Yibuti
+zm | 894 | Zambia
+zw | 716 | Zimbabue
+## america
+ag | 028 | Antigua y Barbuda
+ar | 032 | Argentina
+bs | 044 | Bahamas
+bb | 052 | Barbados
+bz | 084 | Belice
+bo | 068 | Bolivia
+br | 076 | Brasil
+ca | 124 | Canadá
+cl | 152 | Chile
+co | 170 | Colombia
+cr | 188 | Costa Rica
+cu | 192 | Cuba
+dm | 212 | Dominica
+ec | 218 | Ecuador
+sv | 222 | El Salvador
+us | 840 | Estados Unidos
+gd | 308 | Granada
+gt | 320 | Guatemala
+gy | 328 | Guyana
+ht | 332 | Haití
+hn | 340 | Honduras
+jm | 388 | Jamaica
+mx | 484 | México
+ni | 558 | Nicaragua
+pa | 591 | Panamá
+py | 600 | Paraguay
+pe | 604 | Perú
+do | 214 | República Dominicana
+kn | 659 | San Cristóbal y Nieves
+vc | 670 | San Vicente y las Granadinas
+lc | 662 | Santa Lucía
+sr | 740 | Surinam
+tt | 780 | Trinidad y Tobago
+uy | 858 | Uruguay
+ve | 862 | Venezuela
+## oceania
+au | 036 | Australia
+fj | 242 | Fiyi
+mh | 584 | Islas Marshall
+sb | 090 | Islas Salomón
+ki | 296 | Kiribati
+fm | 583 | Micronesia
+nr | 520 | Nauru
+nz | 554 | Nueva Zelanda
+pw | 585 | Palaos
+pg | 598 | Papúa Nueva Guinea
+ws | 882 | Samoa
+to | 776 | Tonga
+tv | 798 | Tuvalu
+vu | 548 | Vanuatu

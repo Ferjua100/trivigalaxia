@@ -94,7 +94,7 @@ export default function createHomeworkService(ctx) {
   }
 
   /** Pregunta con su solución y el nombre del paquete (solo para el profe). */
-  const teacherQuestion = (q, packNames) => ({ id: q.id, packId: q.packId, packName: packNames.get(q.packId) ?? '', d: q.d, t: q.t, q: q.q, o: q.o ?? null, a: q.a, x: q.x ?? '' });
+  const teacherQuestion = (q, packNames) => ({ id: q.id, packId: q.packId, packName: packNames.get(q.packId) ?? '', d: q.d, t: q.t, q: q.q, o: q.o ?? null, ...ctx.services.images.fields(q), a: q.a, x: q.x ?? '' });
 
   /**
    * Propone preguntas. `keepIds` conserva las que ya gustan EN SU POSICIÓN (null = hueco por rellenar); las que ya
@@ -147,8 +147,9 @@ export default function createHomeworkService(ctx) {
     const stale = questionIds.filter((id) => !byId.has(id));
     if (stale.length) throw errors.validation('Alguna de las preguntas ya no vale. Cámbiala y vuelve a intentarlo.', { field: 'questionIds', reason: 'stale_questions', ids: stale });
     return questionIds.map((id) => {
-      const { packId, d, t, q, o, a, x } = byId.get(id);
-      return { id, packId, d, t, q, ...(t === 'multiple' ? { o } : {}), a, x: x ?? '' };
+      const question = byId.get(id);
+      const { packId, d, t, q, o, a, x } = question;
+      return { id, packId, d, t, q, ...(t === 'multiple' ? { o } : {}), ...ctx.services.images.copyOf(question), a, x: x ?? '' };
     });
   }
 

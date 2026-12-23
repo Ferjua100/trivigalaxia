@@ -1,0 +1,836 @@
+# Dibujos de Fluent Emoji (MIT) que usa el juego.   icono | Nombre | etiquetas para buscar
+# La referencia es dibujo:<nombre sin tildes y con guiones>. «## » abre una categoría de la biblioteca.
+# Cambiar un nombre cambia su referencia: mira antes si alguna pregunta la usa.
+
+## Animales
+ant | Hormiga | insecto, bicho
+badger | Tejón | mamífero, bosque
+bat | Murciélago | mamífero, noche, vuela
+bear | Oso | mamífero, cara, bosque
+beaver | Castor | mamífero, río
+beetle | Escarabajo | insecto, bicho
+bird | Pájaro | ave, vuela
+bison | Bisonte | mamífero, prehistoria
+blackbird | Pájaro negro | ave, vuela, mirlo
+black-cat | Gato negro | mamífero, mascota, felino
+blowfish | Pez globo | pez, mar
+boar | Jabalí | mamífero, bosque, cara
+bug | Oruga | insecto, bicho, metamorfosis
+butterfly | Mariposa | insecto, vuela, metamorfosis
+camel | Dromedario | mamífero, desierto, una joroba
+two-hump-camel | Camello | mamífero, desierto, dos jorobas
+cat | Gato | mamífero, mascota, felino, doméstico
+cat-face | Cara de gato | mamífero, mascota, felino
+chicken | Gallina | ave, granja, cara
+rooster | Gallo | ave, granja
+baby-chick | Pollito | ave, granja, cría
+hatching-chick | Pollito saliendo del huevo | ave, granja, cría, nacer, ovíparo
+chipmunk | Ardilla | mamífero, bosque, roedor
+cockroach | Cucaracha | insecto, bicho
+coral | Coral | mar, arrecife
+cow | Vaca | mamífero, granja, leche
+cow-face | Cara de vaca | mamífero, granja, leche
+crab | Cangrejo | mar, crustáceo, pinzas
+cricket | Grillo | insecto, bicho, canta
+crocodile | Cocodrilo | reptil, río
+deer | Ciervo | mamífero, bosque, cuernos
+dodo | Dodo | ave, extinguido
+dog | Perro | mamífero, mascota, doméstico
+dog-face | Cara de perro | mamífero, mascota
+guide-dog | Perro guía | mamífero, ayuda, ciego
+poodle | Caniche | perro, mascota
+dolphin | Delfín | mamífero, mar, cetáceo
+donkey | Burro | mamífero, granja, asno
+dove | Paloma | ave, paz
+duck | Pato | ave, lago
+eagle | Águila | ave, rapaz
+elephant | Elefante | mamífero, sabana, trompa
+ewe | Oveja | mamífero, granja, lana
+fish | Pez | mar, río, aletas
+tropical-fish | Pez tropical | mar, arrecife
+flamingo | Flamenco | ave, rosa, humedal
+fly | Mosca | insecto, bicho
+fox | Zorro | mamífero, bosque, cara
+frog | Rana | anfibio, charca, cara
+giraffe | Jirafa | mamífero, sabana, cuello largo
+goat | Cabra | mamífero, granja, cuernos
+goose | Ganso | ave, granja, oca
+gorilla | Gorila | mamífero, primate, selva
+hamster | Hámster | mamífero, mascota, roedor, cara
+hedgehog | Erizo | mamífero, púas, bosque
+hippopotamus | Hipopótamo | mamífero, río, sabana
+honeybee | Abeja | insecto, miel, poliniza
+horse | Caballo | mamífero, granja
+horse-face | Cara de caballo | mamífero, granja
+jellyfish | Medusa | mar, invertebrado
+kangaroo | Canguro | mamífero, marsupial, Australia
+koala | Koala | mamífero, marsupial, Australia, cara
+lady-beetle | Mariquita | insecto, bicho, puntos
+leopard | Leopardo | mamífero, felino, manchas
+lion | León | mamífero, felino, sabana, melena
+lizard | Lagarto | reptil, lagartija
+llama | Llama | mamífero, Andes
+lobster | Bogavante | mar, crustáceo, pinzas
+mammoth | Mamut | prehistoria, extinguido, colmillos
+monkey | Mono | mamífero, primate, selva
+monkey-face | Cara de mono | mamífero, primate
+moose | Alce | mamífero, cuernos, bosque
+mosquito | Mosquito | insecto, pica
+mouse | Ratón | mamífero, roedor
+mouse-face | Cara de ratón | mamífero, roedor
+octopus | Pulpo | mar, tentáculos, invertebrado
+orangutan | Orangután | mamífero, primate, selva
+otter | Nutria | mamífero, río
+owl | Búho | ave, noche, rapaz
+ox | Buey | mamífero, granja, cuernos
+oyster | Ostra | mar, molusco, perla, concha
+panda | Panda | mamífero, oso, bambú, China, cara
+parrot | Loro | ave, selva, colores
+peacock | Pavo real | ave, plumas
+penguin | Pingüino | ave, polo, hielo, no vuela
+pig | Cerdo | mamífero, granja
+pig-face | Cara de cerdo | mamífero, granja
+polar-bear | Oso polar | mamífero, polo, hielo
+rabbit | Conejo | mamífero, mascota, orejas
+rabbit-face | Cara de conejo | mamífero, mascota
+raccoon | Mapache | mamífero, bosque, antifaz
+ram | Carnero | mamífero, cuernos
+rat | Rata | mamífero, roedor
+rhinoceros | Rinoceronte | mamífero, sabana, cuerno
+sauropod | Dinosaurio de cuello largo | dinosaurio, prehistoria, saurópodo, herbívoro, reptil
+t-rex | Tiranosaurio | dinosaurio, prehistoria, rex, carnívoro, reptil
+scorpion | Escorpión | arácnido, veneno, alacrán
+seal | Foca | mamífero, mar
+shark | Tiburón | pez, mar, aletas
+shrimp | Gamba | mar, crustáceo, marisco
+skunk | Mofeta | mamífero, olor
+sloth | Perezoso | mamífero, selva, lento
+snail | Caracol | molusco, concha, lento
+snake | Serpiente | reptil, culebra
+spider | Araña | arácnido, ocho patas
+spider-web | Telaraña | araña, red
+spiral-shell | Caracola | mar, concha, playa
+squid | Calamar | mar, tentáculos, molusco
+swan | Cisne | ave, lago
+tiger | Tigre | mamífero, felino, rayas
+tiger-face | Cara de tigre | mamífero, felino, rayas
+turkey | Pavo | ave, granja
+turtle | Tortuga | reptil, caparazón, lento
+water-buffalo | Búfalo de agua | mamífero, cuernos
+whale | Ballena | mamífero, mar, cetáceo
+spouting-whale | Ballena echando agua | mamífero, mar, cetáceo, chorro
+wolf | Lobo | mamífero, bosque, cara
+worm | Lombriz | gusano, tierra
+zebra | Cebra | mamífero, sabana, rayas
+feather | Pluma | ave, escribir
+wing | Ala | ave, volar
+paw-prints | Huellas de animal | patas, pisadas
+nest-with-eggs | Nido con huevos | ave, pájaro, ovíparo
+bone | Hueso | esqueleto, perro
+
+## Comida
+avocado | Aguacate | fruta, verde
+bacon | Beicon | carne
+baguette-bread | Barra de pan | pan, panadería
+banana | Plátano | fruta, amarillo
+beans | Judías | legumbre, alubias, rojas
+bell-pepper | Pimiento verde | verdura, hortaliza
+beverage-box | Zumo en brik | bebida, envase, brik
+birthday-cake | Tarta de cumpleaños | dulce, velas, fiesta
+blueberries | Arándanos | fruta, azul
+bowl-with-spoon | Cuenco con cuchara | plato, sopa, desayuno
+bread | Pan de molde | pan, tostada
+broccoli | Brócoli | verdura, verde
+brown-mushroom | Seta marrón | hongo, champiñón, bosque
+burrito | Burrito | México
+butter | Mantequilla | lácteo, grasa
+candy | Caramelo | dulce, chuche
+canned-food | Lata de conserva | envase, metal
+carrot | Zanahoria | verdura, hortaliza, raíz, naranja
+cheese-wedge | Queso | lácteo, leche
+cherries | Cerezas | fruta, rojo
+chestnut | Castaña | fruto seco, otoño
+chocolate-bar | Tableta de chocolate | dulce, cacao
+coconut | Coco | fruta, palmera
+cooked-rice | Cuenco de arroz | cereal, blanco
+cookie | Galleta | dulce
+cooking | Huevo frito en la sartén | huevo, cocina
+croissant | Cruasán | bollo, desayuno
+cucumber | Pepino | verdura, hortaliza
+cup-with-straw | Refresco | bebida, vaso, pajita
+cupcake | Magdalena decorada | dulce, bollo
+curry-rice | Arroz con curry | plato, India
+custard | Flan | postre, dulce, huevo
+cut-of-meat | Filete | carne, proteína
+doughnut | Rosquilla | dulce, bollo
+dumpling | Empanadilla | China, plato
+ear-of-corn | Mazorca de maíz | cereal, amarillo
+egg | Huevo | gallina, proteína
+eggplant | Berenjena | verdura, hortaliza, morado
+french-fries | Patatas fritas | frito
+fried-shrimp | Gamba rebozada | marisco, frito
+garlic | Ajo | cocina, bulbo
+ginger-root | Jengibre | raíz, especia
+glass-of-milk | Vaso de leche | lácteo, bebida, calcio
+grapes | Uvas | fruta, racimo
+green-apple | Manzana verde | fruta
+green-salad | Ensalada | verdura, plato, sano
+hamburger | Hamburguesa | carne, pan
+honey-pot | Tarro de miel | abeja, dulce
+hot-beverage | Taza de café | bebida, caliente, té
+hot-dog | Perrito caliente | salchicha, pan
+hot-pepper | Guindilla | picante, chile, rojo
+ice | Cubito de hielo | agua, frío, sólido
+ice-cream | Copa de helado | postre, frío
+soft-ice-cream | Helado de cucurucho | postre, frío, verano
+jar | Tarro de cristal | vidrio, envase
+kiwi-fruit | Kiwi | fruta, verde
+leafy-green | Lechuga | verdura, hoja, verde
+lemon | Limón | fruta, amarillo, ácido
+lime | Lima | fruta, verde, ácido
+lollipop | Piruleta | dulce, chuche
+mango | Mango | fruta, tropical
+meat-on-bone | Carne con hueso | proteína
+melon | Melón | fruta, verano
+mushroom | Seta roja | hongo, venenosa, bosque, amanita
+olive | Aceituna | oliva, aceite, olivo
+onion | Cebolla | verdura, bulbo
+pancakes | Tortitas | desayuno, dulce
+pea-pod | Guisantes en su vaina | legumbre, verde
+peach | Melocotón | fruta, verano
+peanuts | Cacahuetes | fruto seco
+pear | Pera | fruta, verde
+pie | Tarta de manzana | postre, pastel, dulce
+pineapple | Piña | fruta, tropical
+pizza | Porción de pizza | Italia, queso, triángulo
+popcorn | Palomitas | maíz, cine
+pot-of-food | Olla de guiso | cocina, puchero
+potato | Patata | verdura, tubérculo
+poultry-leg | Muslo de pollo | carne, proteína
+pretzel | Pretzel | pan, salado
+red-apple | Manzana roja | fruta
+rice-ball | Bola de arroz | Japón, onigiri
+roasted-sweet-potato | Boniato asado | tubérculo, otoño
+salt | Salero | sal, condimento
+sandwich | Sándwich | pan, bocadillo
+shortcake | Trozo de tarta | postre, dulce, nata, fresa
+spaghetti | Espaguetis | pasta, Italia
+steaming-bowl | Sopa de fideos | caliente, cuenco, ramen
+strawberry | Fresa | fruta, rojo
+stuffed-flatbread | Pan de pita relleno | kebab, pan
+sushi | Sushi | Japón, pescado, arroz
+taco | Taco | México, maíz
+tangerine | Mandarina | fruta, naranja, vitamina C
+teapot | Tetera | té, bebida
+tomato | Tomate | verdura, hortaliza, rojo
+waffle | Gofre | dulce, desayuno
+watermelon | Rodaja de sandía | fruta, verano
+
+## Naturaleza
+beach-with-umbrella | Playa con sombrilla | mar, arena, verano
+bouquet | Ramo de flores | flor, regalo
+cactus | Cactus | planta, desierto
+camping | Acampada | tienda, bosque, montaña
+cherry-blossom | Flor de cerezo | flor, primavera, rosa
+deciduous-tree | Árbol | planta, hojas, copa
+desert | Desierto | paisaje, arena, cactus
+desert-island | Isla desierta | paisaje, mar, palmera
+evergreen-tree | Abeto | árbol, pino, perenne
+fallen-leaf | Hojas secas | otoño, caídas
+fire | Fuego | llama, calor
+four-leaf-clover | Trébol de cuatro hojas | planta, suerte
+herb | Ramita de hierbas | planta, hojas
+hibiscus | Hibisco | flor
+hyacinth | Jacinto | flor, morado
+leaf-fluttering-in-wind | Hojas al viento | verde, viento
+lotus | Flor de loto | flor, agua
+maple-leaf | Hoja de arce | otoño, Canadá
+mount-fuji | Monte Fuji | montaña, Japón, volcán
+national-park | Lago entre montañas | paisaje, bosque, parque natural
+palm-tree | Palmera | árbol, playa, tropical
+potted-plant | Planta en maceta | tiesto, verde
+rock | Roca | piedra, mineral
+rose | Rosa | flor, rojo, espinas
+seedling | Brote | planta, germinar, nacer, semilla
+shamrock | Trébol | planta, verde
+snow-capped-mountain | Montaña | paisaje, nieve, pico, nevada
+sunflower | Girasol | flor, amarillo, pipas
+sunrise-over-mountains | Amanecer en la montaña | sol, paisaje
+sunrise | Amanecer en el mar | sol, paisaje
+tulip | Tulipán | flor, Holanda
+volcano | Volcán | lava, erupción
+water-wave | Ola | mar, agua
+wilted-flower | Flor marchita | flor, seca, triste
+wood | Tronco | madera, leña
+
+## Tiempo atmosférico
+closed-umbrella | Paraguas cerrado | lluvia
+cloud | Nube | cielo, nublado
+cloud-with-lightning | Nube con rayo | tormenta
+cloud-with-lightning-and-rain | Tormenta | lluvia, rayo, nube
+cloud-with-rain | Nube con lluvia | lluvioso, agua
+cloud-with-snow | Nube con nieve | nevar, invierno, frío
+droplet | Gota de agua | agua, líquido
+high-voltage | Rayo | electricidad, tormenta
+rainbow | Arcoíris | colores, lluvia, sol
+snowflake | Copo de nieve | invierno, frío, hielo
+snowman-without-snow | Muñeco de nieve | invierno, frío
+sun | Sol | soleado, calor, verano, estrella
+sun-behind-cloud | Sol y nubes | nublado
+sun-behind-rain-cloud | Sol, nube y lluvia | chubascos
+thermometer | Termómetro | temperatura, calor, frío, medir
+tornado | Tornado | viento, remolino
+umbrella-with-rain-drops | Paraguas con lluvia | lluvioso
+wind-face | Viento | soplar, aire
+sweat-droplets | Gotas | agua, salpicar
+
+## Espacio
+alien | Extraterrestre | marciano, cara
+astronaut | Astronauta | espacio, traje, oficio
+comet | Cometa del espacio | cola, hielo, universo
+crescent-moon | Luna | noche, fase
+first-quarter-moon | Cuarto creciente | luna, fase
+flying-saucer | Platillo volante | ovni, nave
+full-moon | Luna llena | luna, fase
+globe-showing-americas | La Tierra: América | planeta, mundo, continente
+globe-showing-asia-australia | La Tierra: Asia y Oceanía | planeta, mundo, continente
+globe-showing-europe-africa | La Tierra: Europa y África | planeta, mundo, continente
+last-quarter-moon | Cuarto menguante | luna, fase
+milky-way | Vía Láctea | galaxia, estrellas, noche
+new-moon | Luna nueva | luna, fase
+ringed-planet | Planeta con anillos | Saturno, planeta
+rocket | Cohete | nave, despegue
+satellite | Satélite artificial | nave, órbita
+satellite-antenna | Antena parabólica | señal, telecomunicaciones
+shooting-star | Estrella fugaz | noche, meteoro
+star | Estrella | cielo, amarillo
+sun-with-face | Sol con cara | sonriente
+telescope | Telescopio | astronomía, observar
+
+## Cuerpo y salud
+adhesive-bandage | Tirita | herida, curar
+anatomical-heart | Corazón humano | órgano, sangre, latir
+baby-bottle | Biberón | bebé, leche
+soap | Pastilla de jabón | higiene, lavar
+brain | Cerebro | órgano, pensar
+crutch | Muleta | pierna, ayuda
+dna | ADN | genes, célula
+drop-of-blood | Gota de sangre | rojo, herida
+ear | Oreja | oído, sentido, oír
+eye | Ojo | vista, sentido, ver
+eyes | Ojos | vista, sentido, ver
+flexed-biceps | Brazo fuerte | bíceps, músculo, fuerza
+foot | Pie | dedos, andar
+footprints | Pisadas | pies, andar
+hair-pick | Peine | pelo, higiene
+hand-with-fingers-splayed | Mano abierta | dedos, tacto, sentido, cinco
+leg | Pierna | rodilla, andar
+lotion-bottle | Bote de gel | higiene, crema, jabón
+lungs | Pulmones | órgano, respirar
+manual-wheelchair | Silla de ruedas | movilidad, accesible
+microbe | Microbio | virus, bacteria
+mouth | Boca | labios, gusto, sentido
+nose | Nariz | olfato, sentido, oler
+pill | Pastilla | medicina, cápsula
+skull | Calavera | cráneo, hueso, cabeza
+sponge | Esponja | higiene, baño
+stethoscope | Fonendoscopio | medicina, corazón, estetoscopio
+syringe | Jeringuilla | vacuna, medicina
+tongue | Lengua | gusto, sentido
+tooth | Diente | muela, dentista
+toothbrush | Cepillo de dientes | higiene, boca
+x-ray | Radiografía | hueso, esqueleto, hospital
+ear-with-hearing-aid | Audífono | oído, sordera, ayuda
+white-cane | Bastón blanco | ceguera, ayuda
+
+## Personas y emociones
+baby | Bebé | niño, crecer
+boy | Niño | persona, cara
+girl | Niña | persona, cara
+man | Hombre | persona, cara, adulto
+woman | Mujer | persona, cara, adulta
+old-man | Abuelo | persona, cara, mayor
+old-woman | Abuela | persona, cara, mayor
+grinning-face | Cara contenta | alegría, emoción, feliz
+face-with-tears-of-joy | Cara que llora de risa | alegría, emoción, reír
+crying-face | Cara triste con lágrima | tristeza, emoción, llorar
+loudly-crying-face | Cara que llora mucho | tristeza, emoción
+frowning-face | Cara triste | tristeza, emoción
+angry-face | Cara enfadada | enfado, emoción, ira
+face-screaming-in-fear | Cara de miedo | susto, emoción, grito
+face-with-open-mouth | Cara de sorpresa | asombro, emoción
+nauseated-face | Cara de asco | mareo, emoción, verde
+flushed-face | Cara de vergüenza | colorado, emoción
+sleeping-face | Cara dormida | sueño, dormir
+yawning-face | Cara que bosteza | sueño, cansancio
+thinking-face | Cara pensativa | pensar, duda
+face-with-thermometer | Cara con fiebre | enfermo, termómetro
+sneezing-face | Cara que estornuda | resfriado, enfermo, pañuelo
+cold-face | Cara de frío | helado, invierno
+hot-face | Cara de calor | verano, sudor
+shushing-face | Cara de silencio | callar, dedo
+smiling-face-with-sunglasses | Cara con gafas de sol | verano, guay
+smiling-face-with-heart-eyes | Cara enamorada | amor, corazones, emoción
+winking-face | Cara que guiña un ojo | broma
+winking-face-with-tongue | Cara que saca la lengua | broma, burla
+partying-face | Cara de fiesta | cumpleaños, gorro
+hugging-face | Cara que da un abrazo | cariño, emoción
+nerd-face | Cara con gafas | estudiar
+clapping-hands | Aplauso | manos, palmas
+thumbs-up | Pulgar arriba | mano, bien, sí
+thumbs-down | Pulgar abajo | mano, mal, no
+handshake | Apretón de manos | acuerdo, saludo
+waving-hand | Mano que saluda | hola, adiós
+victory-hand | Dos dedos | mano, victoria, paz
+writing-hand | Mano que escribe | lápiz, escribir
+person-running | Persona que corre | correr, verbo, deporte
+person-walking | Persona que anda | andar, caminar, verbo
+person-in-bed | Persona en la cama | dormir, verbo
+person-taking-bath | Persona en la bañera | baño, higiene, verbo
+woman-dancing | Mujer que baila | bailar, verbo, flamenco
+man-dancing | Hombre que baila | bailar, verbo
+person-raising-hand | Persona con la mano levantada | preguntar, clase
+person-climbing | Persona que escala | escalar, montaña, verbo
+
+## Oficios
+woman-artist | Pintora | arte, pincel, oficio
+man-artist | Pintor | arte, pincel, oficio
+woman-astronaut | Mujer astronauta | espacio, oficio
+woman-construction-worker | Albañila | obra, casco, construcción, oficio
+man-construction-worker | Albañil | obra, casco, construcción, oficio
+man-cook | Cocinero | cocina, gorro, oficio
+woman-cook | Cocinera | cocina, gorro, oficio
+woman-detective | Detective | lupa, misterio, oficio
+woman-farmer | Agricultora | campo, granja, oficio
+man-farmer | Agricultor | campo, granja, oficio
+woman-firefighter | Bombera | fuego, casco, oficio
+man-firefighter | Bombero | fuego, casco, oficio
+woman-health-worker | Médica | hospital, salud, doctora, oficio
+man-health-worker | Médico | hospital, salud, doctor, enfermero, oficio
+woman-judge | Jueza | justicia, tribunal, oficio
+woman-mechanic | Mecánica | taller, llave, coche, oficio
+man-mechanic | Mecánico | taller, llave, coche, oficio
+woman-pilot | Pilota de avión | avión, gorra, oficio
+man-pilot | Piloto de avión | avión, gorra, oficio
+woman-police-officer | Policía (mujer) | seguridad, gorra, oficio
+man-police-officer | Policía (hombre) | seguridad, gorra, oficio
+woman-scientist | Científica | laboratorio, bata, oficio
+man-scientist | Científico | laboratorio, bata, oficio
+woman-singer | Cantante (mujer) | música, micrófono, oficio
+man-singer | Cantante (hombre) | música, micrófono, oficio
+man-teacher | Maestro | colegio, pizarra, profesor, oficio
+woman-teacher | Maestra | colegio, pizarra, profesora, oficio
+woman-technologist | Informática | ordenador, programar, oficio
+man-technologist | Informático | ordenador, programar, oficio
+student | Persona recién graduada | birrete, universidad, estudiar
+
+## Deportes
+american-football | Balón de fútbol americano | pelota
+badminton | Bádminton | raqueta, volante
+ballet-shoes | Zapatillas de ballet | danza, baile
+baseball | Pelota de béisbol | bola
+basketball | Balón de baloncesto | pelota, canasta
+bowling | Bolos | bola
+boxing-glove | Guante de boxeo | pelea, ring
+chequered-flag | Bandera de cuadros | meta, carrera, motor
+cricket-game | Críquet | bate, pelota
+curling-stone | Piedra de curling | hielo
+bullseye | Diana | puntería, blanco, dardos
+diving-mask | Gafas de bucear | tubo, mar, buceo
+field-hockey | Hockey hierba | palo, bola
+fishing-pole | Caña de pescar | pesca, pez
+flag-in-hole | Hoyo de golf | banderín
+flying-disc | Disco volador | frisbi
+goal-net | Portería | gol, red, fútbol
+ice-hockey | Hockey sobre hielo | palo, disco
+ice-skate | Patín de hielo | patinaje
+kick-scooter | Patinete | ruedas, transporte
+martial-arts-uniform | Traje de judo | kimono, kárate, cinturón
+person-biking | Ciclista | bicicleta, ciclismo
+person-bouncing-ball | Persona que juega al baloncesto | botar, balón
+person-cartwheeling | Persona haciendo la voltereta lateral | gimnasia
+person-fencing | Esgrima | espada, careta
+person-golfing | Golfista | golf, palo
+person-lifting-weights | Levantamiento de pesas | halterofilia, fuerza
+person-playing-handball | Balonmano | pelota
+person-playing-water-polo | Waterpolo | piscina, pelota
+person-rowing-boat | Remo | barca, agua
+person-surfing | Surf | ola, tabla, mar
+person-swimming | Natación | nadar, piscina, agua
+person-wrestling | Lucha | pelea, deporte
+horse-racing | Carrera de caballos | jinete, hípica
+person-in-lotus-position | Yoga | relajarse, sentado
+ping-pong | Tenis de mesa | pimpón, pala
+roller-skate | Patín de ruedas | patinaje
+rugby-football | Balón de rugby | pelota
+running-shoe | Zapatilla de deporte | correr, calzado
+skateboard | Monopatín | tabla, ruedas
+skier | Esquiador | esquí, nieve, invierno
+skis | Esquís | nieve, invierno
+snowboarder | Persona que hace snowboard | tabla, nieve, invierno
+soccer-ball | Balón de fútbol | pelota, gol
+sports-medal | Medalla | premio, ganar
+1st-place-medal | Medalla de oro | primero, premio
+2nd-place-medal | Medalla de plata | segundo, premio
+3rd-place-medal | Medalla de bronce | tercero, premio
+stopwatch | Cronómetro | tiempo, medir
+tennis | Raqueta y pelota de tenis | pelota
+trophy | Copa | trofeo, premio, ganar
+volleyball | Balón de voleibol | pelota, red
+
+## Música y arte
+accordion | Acordeón | instrumento, fuelle, viento
+artist-palette | Paleta de pintor | pintura, colores
+banjo | Banyo | instrumento, cuerda
+bell | Campana | sonido, metal
+crayon | Cera de colorear | pintura, colores
+drum | Tambor | instrumento, percusión
+fountain-pen | Pluma estilográfica | escribir, tinta
+flute | Flauta | instrumento, viento
+framed-picture | Cuadro | pintura, marco, museo
+guitar | Guitarra eléctrica | instrumento, cuerda, rock
+headphone | Auriculares | música, escuchar
+long-drum | Yembé | instrumento, percusión, tambor, djembé, África
+maracas | Maracas | instrumento, percusión
+microphone | Micrófono | cantar, voz
+musical-keyboard | Teclado de piano | instrumento, teclas
+musical-note | Dos corcheas | nota musical, música
+musical-notes | Notas musicales | música, corcheas
+musical-score | Clave de sol | pentagrama, partitura, música
+paintbrush | Pincel | pintura, brocha
+performing-arts | Máscaras de teatro | comedia, tragedia, obra
+postal-horn | Trompa de correos | instrumento, viento, metal
+saxophone | Saxofón | instrumento, viento
+studio-microphone | Micrófono de estudio | radio, grabar
+trumpet | Trompeta | instrumento, viento, metal
+violin | Violín | instrumento, cuerda, arco
+radio | Radio | música, noticias
+
+## Transportes
+aerial-tramway | Teleférico | cable, montaña
+airplane | Avión | volar, aire, aeropuerto
+ambulance | Ambulancia | hospital, emergencia, coche
+articulated-lorry | Camión con remolque | carretera, mercancías, tráiler
+automobile | Coche | carretera, ruedas
+bicycle | Bicicleta | ruedas, pedales, limpio
+bus | Autobús | carretera, ruedas, público
+canoe | Canoa | barca, remo, río
+delivery-truck | Camión de reparto | furgoneta, mercancías
+ferry | Ferri | barco, mar, pasajeros
+fire-engine | Camión de bomberos | fuego, emergencia, escalera
+helicopter | Helicóptero | volar, aire, hélice
+high-speed-train | Tren de alta velocidad | AVE, vías
+locomotive | Locomotora de vapor | tren, vías, antigua
+metro | Metro | tren, túnel, público
+minibus | Furgoneta | carretera, microbús
+motorcycle | Moto | ruedas, casco
+motor-boat | Lancha motora | barco, mar
+motor-scooter | Escúter | moto, ruedas
+passenger-ship | Crucero | barco, mar, pasajeros
+pickup-truck | Camioneta | carretera, ruedas
+police-car | Coche de policía | emergencia, sirena
+racing-car | Coche de carreras | velocidad, Fórmula 1
+sailboat | Velero | barco, vela, viento, mar
+ship | Barco | mar, carga
+small-airplane | Avioneta | volar, aire
+speedboat | Lancha rápida | barco, mar
+sport-utility-vehicle | Todoterreno | coche, carretera
+taxi | Taxi | coche, ciudad
+tractor | Tractor | campo, agricultura, ruedas
+train | Tren | vías, estación
+tram-car | Tranvía | vías, ciudad
+trolleybus | Trolebús | autobús, eléctrico, cable
+anchor | Ancla | barco, mar
+parachute | Paracaídas | volar, aire, caer
+ring-buoy | Flotador salvavidas | mar, seguridad
+wheel | Rueda de madera | carro, girar
+fuel-pump | Surtidor de gasolina | combustible, gasolinera
+vertical-traffic-light | Semáforo | luces, tráfico, rojo, verde
+construction | Valla de obras | tráfico, obra
+
+## Lugares
+bank | Banco (edificio) | dinero, ciudad
+bridge-at-night | Puente de noche | río, ciudad
+building-construction | Grúa de obra | construcción, máquina
+castle | Castillo | Edad Media, torre, cuento
+circus-tent | Carpa de circo | espectáculo
+cityscape | Ciudad | edificios
+classical-building | Templo griego | Grecia, Roma, columnas, museo
+convenience-store | Tienda | comprar, barrio
+derelict-house | Casa abandonada | vieja, ruina
+factory | Fábrica | humo, industria, contaminación
+ferris-wheel | Noria | feria, girar
+fountain | Fuente | agua, parque
+hospital | Hospital | salud, médicos
+hotel | Hotel | viaje, dormir
+house | Casa | hogar, vivienda
+house-with-garden | Casa con jardín | hogar, vivienda, árbol
+houses | Casas | pueblo, barrio
+hut | Cabaña | paja, choza, vivienda
+japanese-castle | Castillo japonés | Japón, torre
+carousel-horse | Caballito de tiovivo | feria, girar
+moai | Moái | isla de Pascua, estatua, piedra
+motorway | Carretera | coches, autopista, viaje
+office-building | Edificio de oficinas | trabajo, ciudad
+playground-slide | Tobogán | parque, jugar
+post-office | Oficina de Correos | cartas, paquetes
+roller-coaster | Montaña rusa | parque de atracciones
+school | Colegio | escuela, clase
+stadium | Estadio | deporte, fútbol
+station | Estación de tren | vías, viaje
+statue-of-liberty | Estatua de la Libertad | Nueva York, monumento
+tent | Tienda de campaña | acampar, dormir
+world-map | Mapa del mundo | países, continentes
+railway-track | Vía de tren | raíles
+
+## Casa y objetos
+alarm-clock | Despertador | reloj, hora, mañana
+amphora | Ánfora | Roma, Grecia, vasija, historia
+axe | Hacha | herramienta, leña
+balloon | Globo | fiesta, aire
+basket | Cesta | mimbre, llevar
+bathtub | Bañera | baño, higiene
+battery | Pila | energía, electricidad, reciclar
+bed | Cama | dormir, mueble
+bellhop-bell | Timbre de recepción | hotel, sonido
+boomerang | Bumerán | Australia, lanzar
+brick | Pared de ladrillos | construir, obra
+broom | Escoba | barrer, limpiar
+bubbles | Burbujas | jabón, agua
+bucket | Cubo | agua, limpiar
+calendar | Calendario | días, mes, fecha
+camera | Cámara de fotos | foto, imagen
+candle | Vela | luz, cera
+carpentry-saw | Sierra | herramienta, cortar, madera
+chair | Silla | mueble, sentarse
+chains | Cadenas | metal, eslabón
+chopsticks | Palillos | comer, Japón, China
+compass | Brújula | norte, orientarse, explorar
+couch-and-lamp | Sofá y lámpara | mueble, salón
+crown | Corona | rey, reina, oro
+desktop-computer | Ordenador | pantalla, informática
+door | Puerta | casa, entrar
+electric-plug | Enchufe | electricidad, corriente
+envelope | Sobre | carta, correo
+closed-mailbox-with-raised-flag | Buzón de casa | carta, correo
+postbox | Buzón rojo | carta, correo
+file-cabinet | Archivador | papeles, oficina
+fire-extinguisher | Extintor | fuego, seguridad
+flashlight | Linterna | luz, noche
+floppy-disk | Disquete | informática, antiguo
+fork-and-knife | Tenedor y cuchillo | cubiertos, comer
+fork-and-knife-with-plate | Plato con cubiertos | comer, mesa
+spoon | Cuchara | cubierto, comer
+gear | Engranaje | máquina, rueda dentada
+gem-stone | Diamante | joya, mineral, piedra preciosa
+hammer | Martillo | herramienta, clavo
+hook | Gancho | colgar, metal
+hourglass-done | Reloj de arena | tiempo, medir
+joystick | Palanca de juegos | videojuego
+key | Llave | abrir, cerradura
+old-key | Llave antigua | abrir, tesoro
+keyboard | Teclado | ordenador, escribir
+knot | Nudo | cuerda
+ladder | Escalera de mano | subir, herramienta
+laptop | Ordenador portátil | pantalla, informática
+light-bulb | Bombilla | luz, idea, electricidad, invento
+locked | Candado cerrado | seguridad, contraseña
+unlocked | Candado abierto | seguridad
+luggage | Maleta | viaje, equipaje
+magnet | Imán | atraer, metal
+magnifying-glass-tilted-left | Lupa | aumentar, buscar, ver
+mantelpiece-clock | Reloj de mesa | hora, tiempo
+megaphone | Megáfono | voz, sonido, altavoz
+mirror | Espejo | reflejo, cristal
+mobile-phone | Teléfono móvil | llamar, pantalla
+movie-camera | Cámara de cine | película, grabar
+clapper-board | Claqueta | cine, película
+nut-and-bolt | Tornillo y tuerca | herramienta, metal
+oil-drum | Barril de petróleo | combustible, contaminar
+optical-disk | Disco compacto | CD, música
+package | Caja de cartón | paquete, reciclar
+newspaper | Periódico | noticias, papel, leer
+pick | Pico | herramienta, mina
+printer | Impresora | papel, ordenador
+computer-mouse | Ratón de ordenador | informática, clic
+puzzle-piece | Pieza de puzle | juego, encajar
+receipt | Tique de compra | papel, comprar
+robot | Robot | máquina, tecnología, cara
+roll-of-paper | Rollo de papel | higiene, baño
+safety-pin | Imperdible | coser, ropa
+screwdriver | Destornillador | herramienta, tornillo
+sewing-needle | Aguja con hilo | coser, ropa
+shield | Escudo | defensa, caballero
+shopping-bags | Bolsas de la compra | tienda, comprar
+shopping-cart | Carro de la compra | supermercado, comprar
+shower | Ducha | baño, agua, higiene
+teddy-bear | Osito de peluche | juguete
+telephone | Teléfono antiguo | llamar
+television | Televisión | pantalla, programa
+video-camera | Cámara de vídeo | grabar, película
+thread | Hilo | coser, carrete
+toilet | Váter | baño, higiene
+toolbox | Caja de herramientas | arreglar
+video-game | Mando de videojuegos | jugar, consola
+wastebasket | Papelera | basura, tirar
+watch | Reloj de pulsera | hora, tiempo
+window | Ventana | casa, cristal
+wireless | Señal wifi | internet, conexión
+wrench | Llave fija | herramienta, tuerca, llave inglesa
+yarn | Ovillo de lana | tejer, hilo
+yo-yo | Yoyó | juguete, girar
+kite | Cometa | volar, viento, juguete
+nesting-dolls | Muñeca rusa | Rusia, matrioska, juguete
+game-die | Dado | juego, azar, cubo, puntos
+chess-pawn | Peón de ajedrez | juego, tablero
+coin | Moneda | dinero, oro
+euro-banknote | Billetes de euro | dinero
+money-bag | Saco de dinero | monedas, rico
+pouring-liquid | Vaso derramándose | líquido, verter
+lab-coat | Bata de laboratorio | ciencia, ropa
+folding-hand-fan | Abanico | aire, calor
+red-paper-lantern | Farolillo rojo | luz, papel, Japón
+identification-card | Carné | documento, nombre
+
+## Ciencia y colegio
+abacus | Ábaco | contar, matemáticas
+alembic | Alambique | laboratorio, química
+atom-symbol | Átomo | ciencia, física
+backpack | Mochila | colegio, llevar
+balance-scale | Balanza | pesar, medir, masa, justicia
+bar-chart | Gráfico de barras | datos, matemáticas
+books | Libros | leer, biblioteca
+clipboard | Tablilla con papel | apuntar, lista
+closed-book | Libro cerrado | leer
+globe-with-meridians | Globo con meridianos | mundo, internet, líneas
+label | Etiqueta | precio, nombre
+memo | Papel y lápiz | escribir, apuntes
+microscope | Microscopio | laboratorio, aumentar, célula
+notebook-with-decorative-cover | Libreta | escribir, cuaderno
+notebook | Cuaderno | escribir
+open-book | Libro abierto | leer, cuento
+page-facing-up | Hoja de papel | escribir, documento
+paperclip | Clip | papel, metal
+pen | Bolígrafo | escribir, tinta
+pencil | Lápiz | escribir, dibujar
+petri-dish | Placa de Petri | laboratorio, bacterias
+pushpin | Chincheta | clavar, corcho
+scissors | Tijeras | cortar, papel
+scroll | Pergamino | antiguo, escribir, historia
+straight-ruler | Regla | medir, recta
+test-tube | Tubo de ensayo | laboratorio, química
+triangular-ruler | Escuadra | medir, dibujar, triángulo
+spiral-notepad | Bloc de notas | escribir, espiral
+graduation-cap | Birrete | graduación, universidad
+
+## Ropa
+billed-cap | Gorra | cabeza, sol
+briefs | Calzoncillos | ropa interior
+coat | Abrigo | invierno, frío
+dress | Vestido | prenda
+flat-shoe | Zapato plano | calzado, bailarina
+glasses | Gafas | ver, cristales
+gloves | Guantes | manos, invierno, frío
+goggles | Gafas de protección | laboratorio, seguridad
+handbag | Bolso | llevar
+high-heeled-shoe | Zapato de tacón | calzado
+hiking-boot | Bota de montaña | calzado, senderismo
+jeans | Pantalones vaqueros | azul, tela
+kimono | Kimono | Japón, traje
+mans-shoe | Zapato | calzado
+necktie | Camisa y corbata | elegante
+one-piece-swimsuit | Bañador de una pieza | playa, piscina
+purse | Monedero | dinero, bolso
+rescue-workers-helmet | Casco de rescate | seguridad, proteger, obra
+ribbon | Lazo | adorno, regalo
+ring | Anillo | joya, dedo
+running-shirt | Camiseta de tirantes | deporte
+safety-vest | Chaleco reflectante | seguridad, carretera
+sari | Sari | India, traje
+scarf | Bufanda | cuello, invierno, frío
+shorts | Bañador corto | playa, piscina, pantalón corto
+socks | Calcetines | pies
+sunglasses | Gafas de sol | verano, ver
+t-shirt | Camiseta | manga corta
+thong-sandal | Chancla | playa, calzado, verano
+top-hat | Sombrero de copa | elegante, mago
+umbrella | Paraguas | lluvia, abierto
+womans-boot | Bota | calzado, invierno
+womans-clothes | Blusa | camisa
+womans-hat | Sombrero | paja, verano, lazo
+
+## Fiestas
+christmas-tree | Árbol de Navidad | invierno, adornos
+confetti-ball | Bola de confeti | fiesta
+fireworks | Fuegos artificiales | noche, colores
+jack-o-lantern | Calabaza con cara | Halloween, otoño
+party-popper | Cañón de confeti | fiesta, sorpresa
+piata | Piñata | fiesta, cumpleaños, México
+santa-claus | Papá Noel | Navidad, regalos
+sled | Trineo | nieve, invierno
+wrapped-gift | Regalo | cumpleaños, sorpresa, lazo
+
+## Cuentos y mitos
+crystal-ball | Bola de cristal | adivinar, magia
+dragon | Dragón | fantasía, fuego, escamas
+dragon-face | Cara de dragón | fantasía, China
+ghost | Fantasma | miedo, sábana
+magic-wand | Varita mágica | hada, mago, estrella
+man-elf | Elfo | fantasía, orejas de punta
+woman-elf | Elfa | fantasía, orejas de punta
+woman-fairy | Hada | alas, magia, fantasía
+man-mage | Mago | magia, hechizo, barba, sombrero
+woman-mage | Maga | magia, hechizo, sombrero
+woman-merpeople | Sirena | mar, cola de pez, fantasía
+man-merpeople | Tritón | mar, cola de pez, fantasía
+man-vampire | Vampiro | colmillos, capa, miedo
+woman-vampire | Vampira | colmillos, capa, miedo
+man-superhero | Superhéroe | capa, poderes
+woman-superhero | Superheroína | capa, poderes
+phoenix-bird | Ave fénix | fuego, mito, renacer
+pirate-flag | Bandera pirata | barco, calavera
+prince | Príncipe | corona, castillo
+princess | Princesa | corona, castillo
+troll | Trol | monstruo, puente
+trident-emblem | Tridente | Poseidón, Neptuno, mar
+unicorn | Unicornio | cuerno, magia, caballo
+
+## Formas y señales
+red-heart | Corazón rojo | amor, forma, color
+orange-heart | Corazón naranja | amor, forma, color
+yellow-heart | Corazón amarillo | amor, forma, color
+green-heart | Corazón verde | amor, forma, color
+blue-heart | Corazón azul | amor, forma, color
+purple-heart | Corazón morado | amor, forma, color
+black-heart | Corazón negro | amor, forma, color
+white-heart | Corazón blanco | amor, forma, color
+brown-heart | Corazón marrón | amor, forma, color
+pink-heart | Corazón rosa | amor, forma, color
+up-arrow | Flecha hacia arriba | dirección, norte
+down-arrow | Flecha hacia abajo | dirección, sur
+left-arrow | Flecha hacia la izquierda | dirección, oeste
+right-arrow | Flecha hacia la derecha | dirección, este
+check-mark-button | Casilla con marca de correcto | bien, sí
+cross-mark | Equis roja | mal, no, error
+red-question-mark | Signo de interrogación | pregunta, duda
+red-exclamation-mark | Signo de exclamación | atención
+plus | Signo más | sumar, matemáticas
+minus | Signo menos | restar, matemáticas
+multiply | Signo por | multiplicar, matemáticas
+divide | Signo entre | dividir, matemáticas
+infinity | Infinito | símbolo, matemáticas
+recycling-symbol | Símbolo de reciclaje | flechas, reciclar, medio ambiente
+warning | Señal de atención | peligro, triángulo
+no-entry | Dirección prohibida | señal, tráfico
+prohibited | Prohibido | señal
+no-bicycles | Prohibidas las bicicletas | señal, tráfico
+no-littering | Prohibido tirar basura | señal, limpieza
+no-mobile-phones | Prohibidos los móviles | señal, teléfono
+no-pedestrians | Prohibido el paso de peatones | señal, tráfico
+litter-in-bin-sign | Tira la basura a la papelera | señal, limpieza
+potable-water | Agua potable | señal, grifo, beber
+non-potable-water | Agua no potable | señal, grifo, no beber
+wheelchair-symbol | Símbolo de accesibilidad | silla de ruedas, señal
+radioactive | Señal de radiactividad | peligro
+speech-balloon | Bocadillo de cómic | hablar, viñeta
+thought-balloon | Bocadillo de pensamiento | pensar, viñeta, nube

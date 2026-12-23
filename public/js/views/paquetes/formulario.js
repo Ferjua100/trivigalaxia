@@ -2,38 +2,49 @@
 //
 //   const form = QuestionForm(ctx, { limits, onChange(draft), onSave({ andNew }), onDiscard(), onBack() });
 //   form.load(question | null, { number, draft, defaults: { d, t }, copy })   carga una pregunta guardada (o una nueva en blanco)
-//   form.draft      → borrador tal cual está escrito: { id, t, d, q, o: [4], a: 0..3|null, tf: true|false|null, x }
-//   form.payload()  → cuerpo para la API: { d, t, q, o?, a, x }
+//   form.draft      → borrador tal cual está escrito: { id, t, d, q, o: [4], a: 0..3|null, tf: true|false|null, x, img, alt, conImg, oi: [4] }
+//                     img y oi[i]: { ref, src, w, h } o null · conImg: las respuestas llevan imagen
+//   form.payload()  → cuerpo para la API: { d, t, q, o?, a, x, img, alt, oi? }
 //   form.dirty      → ¿hay cambios sin guardar?     form.setErrors(apiError) · form.clearErrors() · form.setBusy(bool)
 //
 // El formulario NO valida por su cuenta: avisa de lo que sobra con los contadores (límites reales del servidor) y
 // pinta, campo a campo, los mensajes que devuelve el servidor al guardar (incluido el filtro de palabras).
 
-import { h, fx } from '/js/core/dom.js';
-import { Button, Segmented, DifficultyIcon, IconButton } from '/js/ui/index.js';
+import { h, fx, listText } from '/js/core/dom.js';
+import { Button, Segmented, DifficultyIcon, IconButton, PictureThumb, Switch } from '/js/ui/index.js';
 import { glyph, ANSWER_SHAPES, ANSWER_SHAPE_NAMES } from '/js/ui/glyphs.js';
 import { icon } from '/js/art/index.js';
 import { DIFFICULTIES } from '/shared/constants.js';
 import { CountedField, CountedArea, cleanText, fieldLabel } from './comun.js';
+import { openImagePicker } from './selector.js';
+import { imageFrom } from './foto.js';
+import { libraryName } from './biblioteca.js';
 
 const LETTERS = ['a', 'b', 'c', 'd'];
-const blank = (defaults = {}) => ({ id: null, t: defaults.t ?? 'multiple', d: defaults.d ?? 1, q: '', o: ['', '', '', ''], a: null, tf: null, x: '' });
+const blank = (defaults = {}) => ({ id: null, t: defaults.t ?? 'multiple', d: defaults.d ?? 1, q: '', o: ['', '', '', ''], a: null, tf: null, x: '', img: null, alt: '', conImg: false, oi: [null, null, null, null] });
+
+/** Imagen que manda el servidor + su referencia → la del borrador (sin src si el archivo ya no existe). */
+const toImage = (ref, view) => (ref ? { ref, src: view?.src ?? null, w: view?.w ?? 1, h: view?.h ?? 1 } : null);
+/** Texto que pone el servidor a una foto sin texto: si se cambia la foto por un dibujo, no hay nada escrito que conservar. */
+const AUTO_TEXT = /^Foto [1-4]$/;
 
 /** Pregunta guardada → borrador editable. */
 export function toDraft(q) {
   if (!q) return blank();
   const tf = q.t === 'truefalse';
-  return { id: q.id ?? null, t: q.t, d: q.d, q: q.q ?? '', o: tf ? ['', '', '', ''] : [...(q.o ?? ['', '', '', ''])], a: tf ? null : q.a, tf: tf ? q.a : null, x: q.x ?? '' };
+  return {
+    id: q.id ?? null, t: q.t, d: q.d, q: q.q ?? '', o: tf ? ['', '', '', ''] : [...(q.o ?? ['', '', '', ''])], a: tf ? null : q.a, tf: tf ? q.a : null, x: q.x ?? '',
+    img: toImage(q.img, q.image), alt: q.alt ?? '', conImg: !!q.oi, oi: [0, 1, 2, 3].map((i) => toImage(q.oi?.[i], q.optionImages?.[i])),
+  };
 }
 /** Borrador → cuerpo de la API. */
 export function toPayload(d) {
-  const base = { d: d.d, t: d.t, q: d.q, x: d.x ?? '' };
-  return d.t === 'truefalse' ? { ...base, a: d.tf } : { ...base, o: [...d.o], a: d.a };
+  const base = { d: d.d, t: d.t, q: d.q, x: d.x ?? '', img: d.img?.ref ?? null, alt: d.img ? d.alt : '' };
+  return d.t === 'truefalse' ? { ...base, a: d.tf } : { ...base, o: [...d.o], a: d.a, oi: d.conImg ? d.oi.map((img) => img?.ref ?? null) : null };
 }
 /** Huella para saber si dos borradores son el mismo contenido (como lo guardaría el servidor). */
-const print = (d) => JSON.stringify(d.t === 'truefalse'
-  ? [d.t, d.d, cleanText(d.q), d.tf, cleanText(d.x)]
-  : [d.t, d.d, cleanText(d.q), d.o.map(cleanText), d.a, cleanText(d.x)]);
+const print = (d) => JSON.stringify([d.t, d.d, cleanText(d.q), cleanText(d.x), d.img?.ref, d.img && cleanText(d.alt),
+  ...(d.t === 'truefalse' ? [d.tf] : [d.o.map(cleanText), d.a, d.conImg && d.oi.map((img) => img?.ref)])]);
 
 export function QuestionForm(ctx, { limits, onChange, onSave, onDiscard, onBack }) {
   let draft = blank(), baseline = print(draft), number = null, busy = false, isCopy = false;
@@ -65,8 +76,64 @@ export function QuestionForm(ctx, { limits, onChange, onSave, onDiscard, onBack 
     onInput: (v) => { draft.q = v; changed(); }, onEnter: () => (draft.t === 'multiple' ? optFields[0].focus() : tfInputs[0].focus()),
   });
 
+  /* ---------- imagen de la pregunta ---------- */
+  const imgHost = h('div.pqe-img');
+  const imgErr = h('p.pqe-form__err', { role: 'alert' }); imgErr.hidden = true;
+  const altField = CountedField({
+    label: '¿Qué se ve?', optional: true, max: limits.altMax ?? 120, placeholder: 'Un gato encima de un tejado', hint: 'Se lee en voz alta a quien no puede ver la imagen. No des la respuesta.', class: 'pqe-img__alt',
+    onInput: (v) => { draft.alt = v; changed(); }, onEnter: () => (draft.t === 'multiple' ? optFields[0].focus() : tfInputs[0].focus()),
+  });
+  const imgBox = h('div.pqe-form__group.pqe-form__img', { role: 'group', aria: { label: 'Imagen de la pregunta' } }, imgHost, imgErr);
+  const pickQuestionImage = (file = null) => openImagePicker(ctx, { file, onPick: (img) => { draft.img = img; clearError('img'); paintImage(); changed(); } })
+    .closed.then(() => { if (document.activeElement === document.body) imgHost.querySelector('[data-pqe="imagen"]')?.focus({ preventScroll: true }); });   // el botón que lo abrió se ha vuelto a pintar
+  function paintImage() {
+    if (!draft.img) {
+      imgHost.replaceChildren(Button({ label: 'Poner una imagen', icon: 'imagen', variant: 'ghost', size: 'sm', class: 'pqe-img__add', title: 'Un dibujo del juego o una foto tuya', attrs: { 'data-pqe': 'imagen' }, onClick: () => { pickQuestionImage(); } }));
+      return;
+    }
+    imgHost.replaceChildren(PictureThumb(draft.img, { size: 'md', zoom: true, alt: cleanText(draft.alt) }), h('div.pqe-img__side', altField,
+      h('div.pqe-img__actions',
+        Button({ label: 'Cambiar', icon: 'imagen', variant: 'ghost', size: 'sm', ariaLabel: 'Cambiar la imagen de la pregunta', attrs: { 'data-pqe': 'imagen' }, onClick: () => { pickQuestionImage(); } }),
+        Button({ label: 'Quitar', icon: 'borrar', variant: 'ghost', size: 'sm', ariaLabel: 'Quitar la imagen de la pregunta', attrs: { 'data-pqe': 'imagen-quitar' }, onClick: () => { draft.img = null; draft.alt = ''; altField.value = ''; clearError('img'); paintImage(); changed(); imgHost.querySelector('button').focus(); } }))));
+    altField.refresh();
+  }
+
   /* ---------- respuestas (4 opciones) ---------- */
-  const optFields = [], okInputs = [];
+  const optFields = [], okInputs = [], optThumbs = [];
+  /** Las 4 seguidas desde la primera que falta, o solo la que se quiere cambiar. */
+  function pickOptionImage(i, file = null) {
+    openImagePicker(ctx, { slots: draft.oi, index: i, file, onPick: (img, k) => {
+      const oldName = draft.oi[k] && libraryName(draft.oi[k].ref);
+      const text = cleanText(draft.o[k]);
+      draft.oi[k] = img;
+      if (!text || text === oldName || AUTO_TEXT.test(text)) { draft.o[k] = (img.name ?? '').slice(0, limits.optionMax); optFields[k].value = draft.o[k]; }
+      clearError('o'); paintOptionImages(); changed();
+    } });
+  }
+  function paintOptionImages() {
+    optBox.classList.toggle('has-images', draft.conImg);
+    imagesSwitch.setChecked(draft.conImg);
+    optThumbs.forEach((btn, i) => {
+      const img = draft.oi[i];
+      btn.hidden = !draft.conImg;
+      btn.setAttribute('aria-label', img ? `Cambiar la imagen de la respuesta ${i + 1}` : `Poner la imagen de la respuesta ${i + 1}`);
+      btn.title = img ? 'Cambiar la imagen' : 'Poner una imagen';
+      btn.classList.toggle('is-empty', !img);
+      btn.replaceChildren(img ? PictureThumb(img, { decorative: true }) : icon('imagen', { size: 26 }));
+      optFields[i].input.placeholder = !draft.conImg ? `Respuesta ${i + 1}` : img?.ref.startsWith('foto:') ? `Foto ${i + 1}` : 'Qué es';
+    });
+    legendTip.textContent = draft.conImg ? 'El texto sale al corregir' : 'Marca cuál es la correcta';
+  }
+  const imagesSwitch = Switch({
+    label: 'Con imágenes', class: 'pqe-form__switch',
+    onChange: (on) => {
+      draft.conImg = on; clearError('o'); paintOptionImages(); changed();
+      const first = draft.oi.findIndex((img) => !img);
+      if (on && first >= 0) pickOptionImage(first);
+    },
+  });
+  imagesSwitch.dataset.pqe = 'respuestas-imagen';
+  const legendTip = h('span.pqe-form__legend-tip', 'Marca cuál es la correcta');
   const optRows = [0, 1, 2, 3].map((i) => {
     const field = CountedField({
       ariaLabel: `Respuesta ${i + 1} (${ANSWER_SHAPE_NAMES[i]})`, max: limits.optionMax, placeholder: `Respuesta ${i + 1}`, hint: '', class: 'pqe-opt__field',
@@ -78,11 +145,12 @@ export function QuestionForm(ctx, { limits, onChange, onSave, onDiscard, onBack 
     input.addEventListener('change', () => { if (!input.checked) return; draft.a = i; ctx.sfx.play('select'); fx.bump(face); paintCorrect(); clearError('a'); changed(); });
     const face = h('span.pqe-opt__ok-face', glyph('check'), h('span', 'Correcta'));
     const ok = h('label.pqe-opt__ok', { title: 'Marcar como respuesta correcta' }, input, face);
-    optFields.push(field); okInputs.push(input);
-    return h('div.pqe-opt', field, ok);
+    const thumb = h('button.pqe-opt__img', { type: 'button', hidden: true, dataset: { pqe: `imagen-${i + 1}` }, 'on:click': () => { ctx.sfx.play('click'); pickOptionImage(i); } });
+    optFields.push(field); okInputs.push(input); optThumbs.push(thumb);
+    return h('div.pqe-opt', { dataset: { i: String(i) } }, thumb, field, ok);
   });
   const optErr = h('p.pqe-form__err', { role: 'alert' }); optErr.hidden = true;
-  const optBox = h('fieldset.pqe-form__opts', h('legend.pqe-form__legend', 'Respuestas', h('span.pqe-form__legend-tip', 'Marca cuál es la correcta')), optRows, optErr);
+  const optBox = h('fieldset.pqe-form__opts', h('legend.pqe-form__legend', 'Respuestas', legendTip), imagesSwitch, optRows, optErr);
 
   /* ---------- verdadero o falso ---------- */
   const tfInputs = [];
@@ -113,8 +181,20 @@ export function QuestionForm(ctx, { limits, onChange, onSave, onDiscard, onBack 
 
   const fields = h('div.pqe-form__fields',
     h('div.pqe-form__row', h('div.pqe-form__group', h('span.pqe-form__label', { id: 'pqe-l-tipo' }, 'Tipo'), typeSel, typeErr), h('div.pqe-form__group', h('span.pqe-form__label', { title: 'El curso es orientativo' }, 'Dificultad'), diffSel, diffErr)),
-    qField, optBox, tfBox, xField, alertBox);
+    qField, imgBox, optBox, tfBox, xField, alertBox);
   const el = h('form.pqe-form', { novalidate: true, aria: { label: 'Editar pregunta' }, 'on:submit': (e) => e.preventDefault() }, head, fields, foot);
+
+  /* ---------- pegar o soltar una imagen encima ---------- */
+  function takeImage(e, data) {
+    const file = imageFrom(data);
+    if (!file) return;
+    e.preventDefault();
+    const row = e.target.closest?.('.pqe-opt');
+    if (row && draft.conImg) pickOptionImage(Number(row.dataset.i), file); else pickQuestionImage(file);
+  }
+  el.addEventListener('paste', (e) => takeImage(e, e.clipboardData));
+  el.addEventListener('dragover', (e) => { if (e.dataTransfer.types.includes('Files')) e.preventDefault(); });
+  el.addEventListener('drop', (e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); takeImage(e, e.dataTransfer); } });
 
   /* ---------- pintar ---------- */
   function paintKind() {
@@ -140,7 +220,8 @@ export function QuestionForm(ctx, { limits, onChange, onSave, onDiscard, onBack 
     optFields.forEach((f, i) => { f.value = draft.o[i] ?? ''; });
     okInputs.forEach((inp, i) => { inp.checked = draft.a === i; });
     tfInputs[0].checked = draft.tf === true; tfInputs[1].checked = draft.tf === false;
-    paintKind(); paintCorrect(); paintHead();
+    altField.value = draft.alt;
+    paintKind(); paintCorrect(); paintImage(); paintOptionImages(); paintHead();
   }
 
   /* ---------- errores del servidor ---------- */
@@ -148,12 +229,13 @@ export function QuestionForm(ctx, { limits, onChange, onSave, onDiscard, onBack 
     if (field === 't') typeErr.hidden = true;
     if (field === 'd') diffErr.hidden = true;
     if (field === 'o') optErr.hidden = true;
+    if (field === 'img') imgErr.hidden = true;
     if (field === 'a') { optErr.hidden = true; tfErr.hidden = true; optBox.classList.remove('is-error'); tfBox.classList.remove('is-error'); }
     alertBox.hidden = true;
   }
   function clearErrors() {
-    for (const f of [qField, xField, ...optFields]) f.clearState();
-    for (const n of [typeErr, diffErr, optErr, tfErr, alertBox]) n.hidden = true;
+    for (const f of [qField, xField, altField, ...optFields]) f.clearState();
+    for (const n of [typeErr, diffErr, imgErr, optErr, tfErr, alertBox]) n.hidden = true;
     optBox.classList.remove('is-error'); tfBox.classList.remove('is-error');
   }
   const say = (node, msg) => { node.textContent = msg; node.hidden = false; };
@@ -161,15 +243,23 @@ export function QuestionForm(ctx, { limits, onChange, onSave, onDiscard, onBack 
   function setErrors(e) {
     clearErrors();
     const list = e?.details?.errors?.length ? e.details.errors : [{ field: e?.details?.field ?? null, message: e?.message ?? 'No se ha podido guardar.' }];
-    let first = null; const loose = [];
+    let first = null, toldMissing = false; const loose = [];
+    const missing = draft.oi.flatMap((img, i) => (img ? [] : [i + 1]));
+    const sayOption = (msg) => say(optErr, optErr.hidden ? msg : `${optErr.textContent} ${msg}`);
     const mark = (node) => { first ??= node; };
     for (const { field, message } of list) {
-      const m = /^o\[(\d)\]$/.exec(field ?? '');
+      const m = /^o\[(\d)\]$/.exec(field ?? ''), mi = /^oi(?:\[(\d)\])?$/.exec(field ?? '');
       if (field === 'q') { qField.setError(message, { quiet: !!first }); mark(qField); }
       else if (field === 'x') { xField.setError(message, { quiet: !!first }); mark(xField); }
       else if (m && optFields[Number(m[1])]) { optFields[Number(m[1])].setError(message, { quiet: !!first }); mark(optFields[Number(m[1])]); }
+      else if (field === 'alt' && draft.img) { altField.setError(message, { quiet: !!first }); mark(altField); }
+      else if (field === 'img') { say(imgErr, message); mark(imgHost.querySelector('[data-pqe="imagen"]')); }
+      else if (mi && missing.includes(Number(mi[1]) + 1)) {          // las que faltan se dicen de una vez
+        if (!toldMissing) sayOption(missing.length === 1 ? `Falta la imagen de la respuesta ${missing[0]}.` : `Faltan las imágenes de las respuestas ${listText(missing.map(String))}.`);
+        toldMissing = true; mark(optThumbs[missing[0] - 1]);
+      } else if (mi) { sayOption(message); mark(optThumbs[mi[1] ?? 0]); }
       else if (field === 'o') { say(optErr, message); mark(optFields[0]); }
-      else if (field === 'a') { if (draft.t === 'truefalse') { say(tfErr, message); tfBox.classList.add('is-error'); mark(tfInputs[0]); } else { say(optErr, optErr.hidden ? message : `${optErr.textContent} ${message}`); optBox.classList.add('is-error'); mark(okInputs[0]); } }
+      else if (field === 'a') { if (draft.t === 'truefalse') { say(tfErr, message); tfBox.classList.add('is-error'); mark(tfInputs[0]); } else { sayOption(message); optBox.classList.add('is-error'); mark(okInputs[0]); } }
       else if (field === 'd') { say(diffErr, message); mark(diffSel.querySelector('[tabindex="0"]')); }
       else if (field === 't') { say(typeErr, message); mark(typeSel.querySelector('[tabindex="0"]')); }
       else loose.push(field && !['id', 'questionId'].includes(field) ? `${fieldLabel(field)}: ${message}` : message);
@@ -178,7 +268,7 @@ export function QuestionForm(ctx, { limits, onChange, onSave, onDiscard, onBack 
       alertBox.replaceChildren(icon('info', { size: 22 }), h('div', loose.map((t) => h('p', t))));
       alertBox.hidden = false;
       if (!first) { ctx.sfx.play('error'); fx.wiggle(alertBox); }
-    } else if (first && first !== qField && first !== xField && !optFields.includes(first)) ctx.sfx.play('error');
+    } else if (first && first !== qField && first !== xField && first !== altField && !optFields.includes(first)) ctx.sfx.play('error');
     const target = first ?? alertBox;
     try { (target.focus ? target : target.input)?.focus({ preventScroll: true }); } catch { /* */ }
     (first?.scrollIntoView ? first : alertBox).scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
@@ -187,7 +277,7 @@ export function QuestionForm(ctx, { limits, onChange, onSave, onDiscard, onBack 
 
   /* ---------- API ---------- */
   Object.defineProperties(el, {
-    draft: { get: () => ({ ...draft, o: [...draft.o] }) },
+    draft: { get: () => ({ ...draft, o: [...draft.o], oi: [...draft.oi] }) },
     dirty: { get: () => print(draft) !== baseline },
     isNew: { get: () => !draft.id },
     blank: { get: () => !draft.id && print(draft) === print(blank({ t: draft.t, d: draft.d })) },
@@ -198,9 +288,9 @@ export function QuestionForm(ctx, { limits, onChange, onSave, onDiscard, onBack 
     number = opts.number ?? null; isCopy = !!opts.copy;
     const base = question ? toDraft(question) : blank(opts.defaults);
     baseline = opts.copy ? print(blank(opts.defaults)) : print(base);
-    draft = opts.draft ? { ...blank(), ...opts.draft, o: [...(opts.draft.o ?? ['', '', '', ''])] } : (opts.copy ? { ...toDraft(opts.copy), id: null } : base);
+    draft = opts.draft ? { ...blank(), ...opts.draft, o: [...(opts.draft.o ?? ['', '', '', ''])], oi: [...(opts.draft.oi ?? [null, null, null, null])] } : (opts.copy ? { ...toDraft(opts.copy), id: null } : base);
     clearErrors(); fill();
-    qField.setHint(isCopy ? 'Es una copia: cambia el enunciado para poder guardarla (no puede haber dos preguntas iguales).' : '');
+    qField.setHint(isCopy ? 'Es una copia: cambia el enunciado o la imagen para poder guardarla (no puede haber dos preguntas iguales).' : '');
     return el;
   };
   /** Tras guardar: lo escrito pasa a ser la versión guardada. */

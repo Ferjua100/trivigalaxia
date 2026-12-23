@@ -102,7 +102,7 @@ export function createClient(baseUrl, defaults = {}) {
 
   /**
    * @param {string} method @param {string} path
-   * @param {any} [body] objeto (se envía como JSON) o cadena (se envía tal cual)
+   * @param {any} [body] objeto (se envía como JSON), o cadena o Buffer (se envían tal cual)
    * @param {{ headers?: Record<string, string> }} [opts]
    */
   async function request(method, path, body, opts = {}) {
@@ -112,7 +112,7 @@ export function createClient(baseUrl, defaults = {}) {
     const res = await fetch(baseUrl + path, {
       method,
       headers,
-      body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
+      body: body === undefined ? undefined : typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body),
       redirect: 'manual',
     });
     storeCookies(res);

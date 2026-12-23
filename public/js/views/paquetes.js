@@ -21,7 +21,7 @@
 import { h, useCss, fx, fmtNumber, plural, wait } from '/js/core/dom.js';
 import {
   ScreenHeader, Stage, Panel, Button, IconButton, LinkButton, SpeechBubble, ModeCard, ProgressBar, Skeleton, EmptyState, StatTile,
-  QuestionCard, AnswerGrid, openModal, alertDialog, toast,
+  QuestionCard, AnswerGrid, PictureThumb, OptionThumbs, openModal, alertDialog, toast,
 } from '/js/ui/index.js';
 import { createMascot, icon, lumiEl, ufoEl } from '/js/art/index.js';
 import { packArt, StatusChip, DiffCounts, packStatus, CountedField, CountedArea, exportPack, readTextFile, ScaledGame, PALETTES, sameColors, MAX_FILE_BYTES, forgetMyPacks, isAbort, errorText } from './paquetes/comun.js';
@@ -150,8 +150,10 @@ export default async function paquetes(ctx) {
     openModal({
       title: pack.name, size: 'lg', align: 'left', class: 'pq-read-modal',
       content: full.questions?.length ? h('ol.pq-read', full.questions.map((q) => h('li', h('p.pq-read__q', q.q),
+        q.image ? PictureThumb(q.image, { size: 'md', zoom: true }) : null,
+        q.optionImages ? OptionThumbs({ images: q.optionImages, labels: q.o, correct: q.a }) : null,
         h('p.pq-read__a', h('span.sr-only', 'Respuesta correcta: '), icon('check', { size: 18 }), h('span', right(q))),
-        q.t === 'truefalse' ? null : h('p.pq-read__rest', `Otras respuestas: ${q.o.filter((_, i) => i !== q.a).join(' · ')}`))))
+        q.t === 'truefalse' || q.optionImages ? null : h('p.pq-read__rest', `Otras respuestas: ${q.o.filter((_, i) => i !== q.a).join(' · ')}`))))
         : h('p', 'Este paquete no tiene preguntas.'),
       actions: [],
     });

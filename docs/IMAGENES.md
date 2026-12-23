@@ -1,0 +1,193 @@
+# Preguntas con imagen
+
+Contrato entre arte, contenido, servidor y cliente. Lo que no dice este documento se decide como en SPEC.md. Público: primaria (6-12 años), español de España.
+
+## 1. Qué hay
+
+1. **Imagen en la pregunta** (`img`): un dibujo grande entre el enunciado y las respuestas. Vale en `multiple` y `truefalse`.
+2. **Imágenes en las respuestas** (`oi`): las 4 opciones son dibujos («¿Cuál es la bandera de Italia?», «¿Qué animal pone huevos?»). Solo `multiple`.
+   Una pregunta puede llevar una cosa, la otra, o (raro) las dos.
+3. **Contenido oficial nuevo**: unas 100 preguntas con imagen por planeta, además de las 400 de texto. Más en las dificultades bajas, porque quien
+   lee despacio es quien más lo nota: Fácil 40, Media 30, Difícil 20, Experto 10. Mínimo aceptable por planeta: 30/20/15/8.
+4. **Los profes** pueden poner imágenes en sus paquetes: fotos suyas o dibujos de la biblioteca del juego.
+
+No cambian: puntos, tiempos, comodines, premios, reglas de los modos ni el formato de las respuestas (`a` sigue siendo 0-3 o booleano).
+
+## 2. Formato de una pregunta
+
+```json
+{ "id": "paises-1-101", "d": 1, "t": "multiple", "q": "¿De qué país es esta bandera?",
+  "img": "bandera:it", "alt": "Tres franjas verticales: verde, blanca y roja",
+  "o": ["Francia", "Italia", "Portugal", "Grecia"], "a": 1, "x": "…" }
+{ "id": "paises-1-102", "d": 1, "t": "multiple", "q": "¿Cuál es la bandera de Italia?",
+  "oi": ["bandera:fr", "bandera:it", "bandera:pt", "bandera:gr"],
+  "o": ["Azul, blanca y roja", "Verde, blanca y roja", "Verde y roja, con un escudo", "Azul y blanca, con una cruz"], "a": 1, "x": "…" }
+```
+
+- `img`: referencia (§3). `alt` es obligatorio con `img`: qué se ve, SIN dar la respuesta (lo lee el lector de pantalla). 4-120 caracteres.
+- `oi`: 4 referencias distintas, en el mismo orden que `o`. `o` sigue siendo obligatorio: un texto corto de cada imagen (máx. 42). Es la etiqueta
+  accesible, lo que sale en informes, CSV y deberes, y el pie que aparece bajo cada imagen AL CORREGIR. Si el nombre delata la respuesta, `o`
+  describe lo que se ve (como arriba); si no la delata, el nombre («Gallina»).
+- Ficheros: `content/image-questions/<planeta>.json` = `{ "id": "<planeta>", "questions": [...] }`, ids `<planeta>-<d>-<NNN>` desde **101**.
+  `content/packs/<planeta>.json` no se toca. El servidor junta los dos al arrancar; que falte el de imágenes no es un error.
+- `tools/validate-packs.mjs` valida ambos (también `--file <ruta>` para borradores): formato, mínimos por dificultad, referencias que existen, `alt`,
+  enunciados repetidos (en las de imagen se repite legítimamente el enunciado: la clave es enunciado + `img`/`oi`), y entre 0 y 28 % de V/F.
+
+## 3. Referencias y arte (`tools/images/`)
+
+Referencia = `familia:parámetros`, en minúsculas sin tildes (`dibujo:gato`, `reloj:3:30`, `fraccion:3/4:circulo`, `mapa-espana:andalucia`).
+
+- **`tools/images/`** tiene su propio `package.json` (fuera del de la raíz: la imagen de producción no lo instala). Fuentes admitidas, todas de npm y
+  con licencia libre: `@iconify-json/fluent-emoji` (MIT, dibujos a color), `@johnmorrisdotca/hata` (MIT, banderas con su proporción real), `world-atlas`/`es-atlas` (mapas), `@iconify-json/game-icons`
+  (CC BY 3.0, siluetas). Nada de imágenes de personas reales, marcas ni personajes con derechos. Créditos en `docs/CREDITOS.md` y en la pantalla de Ayuda.
+- **Familias** en `tools/images/families/*.mjs`. Cada una exporta `{ id, render(params) → { svg, w, h }, list() → [params…] (las del catálogo), names?(params) → 'nombre en español', help: 'sintaxis y límites' }`.
+  `render` lanza un error claro si el parámetro no vale. Determinista.
+- **`node tools/images/build.mjs`** junta las referencias usadas en el contenido + la biblioteca del profe, dibuja, optimiza y escribe
+  `public/img/q/<hash>.<svg|webp>` (hash opaco de 12 caracteres: el nombre del fichero NO delata la respuesta) y `content/images.json`
+  (`{ "<ref>": { "f": "<fichero>", "w": , "h": } }`). Ningún SVG lleva `<title>`, ids con nombres ni comentarios que delaten. Borra los que ya no se usan.
+  `--ref <ref> --png <ruta>` pinta uno suelto; `--sheet <familia> <ruta.png>` hace una hoja de contacto con las referencias escritas.
+- Peso: objetivo ≤ 15 KB por imagen, máximo 45 KB; si un SVG pasa de 45 KB se rasteriza a WebP (640 px). Total de `public/img/q` ≤ 25 MB.
+- Se ven sobre tarjeta blanca (pregunta) y sobre botón de color claro/blanco (opción), desde 90 px (opción en móvil) hasta 700 px (pizarra). Trazo y
+  detalle legibles a 90 px en las que puedan ser opción. Texto dentro del dibujo solo si hace falta (números del reloj), con contornos, no `<text>` con
+  tipografías que no estén: en `<img>` no se cargan las fuentes de la página.
+- **Flechas de los diagramas**: la punta termina claramente DENTRO de la parte señalada, lejos de los bordes y sin tocar ni tapar otra parte que
+  pudiera ser la respuesta (o, si es fina, la parte se resalta en color y las demás se atenúan). Revisados así todos los diagramas, punta a punta: los huesos, los dedos, las uñas, el cuello
+  y los nervios del diente se señalan además en color, y lo que es un conjunto (`cuerpo:cabeza`, `relieve:archipielago`) se rodea entero.
+- **Catálogo** para quien escribe preguntas: `tools/images/CATALOGO.md` (generado): cada familia, su sintaxis y la lista completa de lo que hay.
+- **Biblioteca del profe**: `public/img/biblioteca.json` = `[{ "ref", "src", "name": "Gato", "tags": ["animal", …], "cat": "Animales" }]`: dibujos y
+  banderas (los de `dibujo:` y `bandera:`), más figuras y siluetas sueltas si aportan.
+
+### Lo que faltaba por decidir (arte)
+
+- **Flechas de la brújula**: `brujula:<rumbo>` lleva una flecha roja que sale del centro y apunta al rumbo. En los enunciados, «la flecha roja».
+- **`grafico:`** admite cifras en los rótulos (`1900=5`) y hasta 13 caracteres; las tildes salen de la lista `TILDES` de `families/datos.mjs` (si falta una palabra, se añade ahí).
+- **`cuadricula:50x25:m:agua`** pinta la cuadrícula en azul (piscinas).
+- **Preguntas repetidas entre planetas**: el mismo dibujo puede salir en dos planetas si se pregunta otra cosa; el mismo dibujo con la misma idea, no.
+- **Banderas** de `hata` y no de `flag-icons`, que las estira todas a 4:3. No hay de Afganistán ni de Siria (han cambiado hace poco o conviven dos), ni de Andalucía,
+  Aragón, Asturias, Cantabria, Ceuta y Melilla (el paquete no las trae). `help` avisa de las que son casi iguales: no se ponen juntas.
+- **Familias de más**: `mapa-africa:`, `mapa-asia:`, `mapa-america:`, `mapa-oceania:` (como `mapa-europa:`), `forma-pais:` (la silueta de un país) y `sombra:<dibujo>` (la
+  sombra de cualquier dibujo, para «¿De quién es esta sombra?»).
+- **Mapas**: `mapa-europa:it`, varios con `+` (`mapa-europa:es+pt`) o `mudo`. Los pequeños llevan un aro. `mapa-espana:` admite comunidades sin prefijo (`mapa-espana:andalucia`) y
+  `provincia/`, `ciudad/`, `rio/`, `cordillera/`, `mar/` e `isla/`; Canarias va siempre en su recuadro.
+- **Territorios en disputa**: no se pueden resaltar Serbia, Israel ni Siria. Crimea va con Ucrania; el Sáhara Occidental sale aparte de Marruecos; Somalilandia y el norte de Chipre,
+  sin frontera. No se pregunta por nada de esto.
+- **`contar:`**: `7:manzana-roja` (con `:revuelto`, sin orden), `3x4:estrella` (filas × columnas), `8-3:globo` (tachados), `3:pera+4:platano` (2 o 3 grupos), `3de4:galleta` (3 cajas de 4).
+- **Un módulo de familia** puede exportar además `library()` (lo que se ofrece al profe), `group(p)` (apartados del catálogo) y, en `render`, `decimales` (dibujos con coordenadas
+  muy pequeñas). Un fichero con varias familias exporta `familias`. Los que empiezan por `_` son utilidades; las listas de nombres están en `tools/images/datos/`.
+- **Diagramas** (`planta:`, `organos:`, `volcan:`, `castillo:`…): `familia:parte` pone una flecha; `familia:a+b+c` (hasta cinco), flechas con las letras A, B, C… en ese orden, para
+  «¿Qué letra señala el tallo?»; `familia:entero`, sin flechas. Con letras, mejor partes separadas entre sí: si no caben, da error. Las partes del cuerpo se señalan sin lados: nada de «izquierda» o «derecha».
+- **Señales de tráfico**: las de España, simplificadas. **Dinero**: monedas y billetes inventados con el color y el valor de los de verdad, sin copiar su diseño.
+- **`cadena:`** admite cualquier `dibujo:`; que la cadena sea verdad es cosa de quien la escribe. **`balanza:`** y **`grafico:sectores`** no dejan escribir algo falso (pesos que no cuadran, partes que no suman 100).
+- **Biblioteca**: primero `dibujo:`, luego `bandera:` («Bandera de Italia») y `silueta:` («Roble (silueta)»). Quitar algo de aquí rompe los paquetes de profes que lo usen: solo se añade.
+- Antes de dibujar por primera vez: `cd tools/images && npm ci --ignore-scripts`. Al añadir o cambiar preguntas con imagen hay que volver a ejecutar `node tools/images/build.mjs`.
+- Si falla una sola referencia, `build.mjs` no escribe nada en `images.json` y acaba con error. La caché está en `tools/images/node_modules/.cache`.
+
+## 4. Servidor
+
+- Todo lo que hoy manda al cliente `q` y `options` manda también, si los hay: `image: { src, alt, w, h }` (o `null`) y
+  `optionImages: [{ src, w, h } ×4]` (o `null`), estas ya barajadas igual que `options`. Un único sitio construye esos campos (servicio `images`).
+  Sitios: partida individual (pregunta, corrección, resumen), repaso, reto diario, sala, clase (proyector y mandos), resultados e informes online,
+  deberes (vista previa, partida, resultados por pregunta), paquetes propios (editor, lectura, prueba) y seguimiento.
+- Nunca se manda la referencia (`bandera:it`) antes de contestar. Al profe en su editor sí.
+- Deberes e informes guardan una copia de la pregunta: guardan `img`, `alt` y `oi`. Los antiguos siguen valiendo (sin imagen).
+- Si una imagen ya no existe, `src` es null y el cliente enseña el `alt`/texto; nunca se rompe una partida.
+- **Precarga online**: en la cuenta atrás y en la corrección, la sala manda `preload: [src…]` de la SIGUIENTE pregunta (nada más de ella). En individual
+  no hace falta: las imágenes oficiales pesan pocos KB.
+- `public/img/q/*` se sirve con caché inmutable (el nombre es un hash).
+
+### Lo que faltaba por decidir (servidor)
+
+- **Forma de los campos**: están siempre, `null` si no hay. Con la imagen perdida, `src`, `w` y `h` son `null`. Lo guardado lleva la referencia, no la
+  dirección: si un dibujo cambia, los informes viejos enseñan el nuevo. Si se redibuja, cambia el hash y con él la dirección.
+- **Al arrancar** se comprueba pregunta a pregunta: la que esté mal, o cuyo dibujo no esté en `images.json`, se salta con un aviso y se juega con las
+  demás. Un planeta `imageOnly` al que le queden menos de 30 en alguna dificultad no sale. Los mínimos y los repartos solo los mira `validate-packs.mjs`.
+- **`validate-packs.mjs`** da por buena una referencia si está en `images.json` o si `tools/images` la sabe dibujar. Error: `bandera:` fuera de su planeta.
+  Avisos (con `--strict` cuentan como errores): por debajo de 40/30/20/10, familias de más del 40 %, imágenes usadas más de 2 veces, y `alt` o enunciado con el texto de la respuesta.
+- **`preload`** va en `room` (no en `round`) y también en `scoreboard`; `[]` en las demás fases. Van por orden alfabético, para que no se sepa cuál es cuál.
+- **Seguimiento**: `hardest` lleva además `a`, para saber cuál de las `optionImages` es la buena.
+- **Exportar**: la cabecera `X-Images-Lost` dice cuántas preguntas han perdido alguna imagen en el archivo.
+- **Dos preguntas son la misma** en un paquete de profe si coinciden el enunciado y las imágenes.
+
+### Fotos del profe
+- `POST /api/custom-images` (solo profe, cuerpo binario `image/jpeg` o `image/webp`, máx. 150 KB) → `{ image: { ref: "foto:<id>", src, w, h } }`.
+  El id es aleatorio de 128 bits. Se comprueban la firma y las dimensiones reales (32-1600 px) leyendo la cabecera; el tipo declarado no se cree.
+  Se quitan EXIF, XMP y comentarios (una foto de móvil lleva la ubicación). Se guarda en la base de datos (tabla `custom_images`), así entra en la copia.
+- `GET /img/foto/<id>`: pública por enlace (los invitados de una clase la necesitan), `nosniff`, `Content-Type` fijo por lo comprobado,
+  `Content-Disposition: inline`, CSP `default-src 'none'; sandbox`, caché privada larga.
+- Límites: 40 MB por profe, 400 MB en total y límite de frecuencia (120 cada 10 minutos). Mensajes claros al llegar. Antes de decir que no caben se
+  hace la limpieza. Las que pesan de más dan 413; las que tardan más de 60 s en llegar se cortan.
+- El servidor no abre la imagen: recorre sus trozos y la monta de nuevo solo con los que hacen falta para pintarla (también sin perfil de color). Se
+  pierde el giro que apuntan los móviles en EXIF: el navegador la tiene que mandar ya derecha. No valen las animadas ni las CMYK.
+- Tampoco se borra una foto mientras la use una partida individual a medias o una sala en marcha.
+- Una foto solo se puede usar en un paquete de quien la subió. Se borra cuando ya no la usa ninguna pregunta, deber ni informe (limpieza diaria, con
+  24 h de gracia para lo recién subido) y al borrar la cuenta del profe, salvo que siga en deberes o informes de… nadie: al borrar la cuenta se va todo.
+- `custom_questions` gana columnas `img`, `alt`, `oi` (migración aditiva). `alt` es opcional para el profe (con dibujos se rellena con su nombre solo si no
+  delata: por defecto «Imagen de la pregunta»). En `oi`, el texto de cada opción es opcional: si falta, el nombre del dibujo o «Foto 1»…
+- Exportar a JSON lleva las referencias de la biblioteca; las fotos no viajan y se avisa. CSV: solo texto, y se avisa si había imágenes.
+  Importar JSON acepta referencias de la biblioteca y rechaza `foto:` que no sean suyas.
+
+## 5. Cliente
+
+- **Tarjeta de pregunta**: la imagen va bajo el enunciado, centrada, `object-fit: contain`, con hueco reservado (w/h) para que nada salte al cargar.
+  A 1366×768 y a 390×844 la pregunta con imagen y las 4 respuestas caben SIN desplazarse (también con texto grande: ahí se admite desplazar poco).
+- **Opciones con imagen**: rejilla 2×2 (4 en fila en pantallas anchas y en pizarra si caben mejor), cada una con su forma y color de siempre, que son su
+  letra. Todos los estados (elegida, correcta, fallada, eliminada, atenuada) se distinguen. Al corregir aparece el texto `o` debajo.
+- **Ampliar**: tocar la imagen de la pregunta la agranda (visor accesible, Escape cierra, el reloj sigue). No en la pizarra, que ya es grande.
+- **Pizarra**: la imagen se ve desde el fondo del aula. En los mandos de los alumnos (pantalla del alumno en clase) sale también la imagen, en pequeño.
+- **Leer en voz alta**: lee el enunciado; con `oi` no lee las opciones (daría la respuesta o confundiría), dice «Mira las imágenes».
+- Si la imagen falla: se enseña el `alt` en su hueco y se puede contestar igual. Sin red ya hay aviso.
+- Resúmenes, repaso, informes, deberes y paquetes enseñan las imágenes en miniatura.
+- Contraste alto, tipografía para dislexia, movimiento reducido y teclado (1-4) siguen funcionando.
+- **Editor de paquetes**: botón «Imagen» en la pregunta y en cada respuesta («Respuestas con imagen»). Dos caminos: «Dibujos del juego» (buscador en
+  español, por categorías) y «Subir una foto» (elegir, arrastrar o pegar; en móvil, cámara). Antes de subir se reduce a 1000 px y se convierte
+  en el navegador a WebP (o JPEG), bajando calidad hasta caber. Aviso visible: «No subas fotos en las que se reconozca a alumnos».
+- Ayuda, Privacidad, README y docs al día: qué se guarda de una foto, quién la ve (quien tenga el enlace o juegue el paquete) y cuándo se borra.
+
+## 6. Contenido: reglas para escribir
+
+- La imagen tiene que HACER FALTA o ayudar de verdad. No vale una pregunta de texto con un adorno al lado.
+- Mirar SIEMPRE la imagen dibujada antes de dar la pregunta por buena: que se reconozca, que no admita dos respuestas y que no lleve la solución escrita.
+- El dato del dibujo y la respuesta cuadran (reloj, fracciones, cantidades, mapas). Las opciones falsas son creíbles.
+- Variedad: ninguna familia pasa del 40 % de las preguntas de imagen de un planeta (salvo que sea su tema), ni la misma imagen más de 2 veces.
+- Alrededor del 35-45 % con `oi` en Fácil y Media.
+- Fácil: enunciados de menos de 60 caracteres, palabras de 1.º-2.º.
+- Nada que cambie con el tiempo, ni territorios en disputa, ni estereotipos.
+
+## 7. Planeta Banderas (decisión del dueño, posterior a lo de arriba)
+
+- Hay un planeta nuevo, el 23: `banderas`, «Planeta Banderas», asignatura «Banderas del mundo», 600 monedas. **Todas las preguntas sobre banderas de
+  países van ahí y SOLO ahí.** En los otros 22 planetas no se usa `bandera:` ni en `img` ni en `oi`, ni se pregunta por la bandera de un país
+  (quien escriba `geo-mundo`, `geo-espana`, `cultura` o `ingles` usa mapas, monumentos, dibujos…). Las banderas siguen en la biblioteca del profe.
+- `banderas` tiene 400 preguntas (100 por dificultad), casi todas con imagen. En el manifiesto lleva `"imageOnly": true`: no tiene fichero en
+  `content/packs/`, y su `content/image-questions/banderas.json` lleva 100 por dificultad, numeradas desde 001, con o sin `img`/`oi`.
+- Lo escriben y lo integran otros agentes (borradores fuera de `preguntas/`). Quien esté con el resto no crea el planeta ni toca el manifiesto.
+
+## 8. Editor de paquetes: lo que se envía y lo que vuelve
+
+- **Pregunta en el editor** (`GET /api/custom-packs/:id`, y la que devuelven alta y cambio): lo de siempre y además `img` (referencia o `null`), `alt` (lo que
+  escribió el profe, `''` si nada), `oi` (4 referencias o `null`), y para enseñarlas `image: { src, alt, w, h } | null` y `optionImages: [{ src, w, h } ×4] | null`,
+  en el mismo orden que `o`. `image.alt` es el texto que verá el jugador (el del profe o «Imagen de la pregunta»).
+- **Cuerpo de alta y cambio**: `img`, `alt`, `oi` opcionales (`null` = sin imagen). Con `oi`, `o` puede traer textos vacíos: los pone el servidor.
+- **Errores de campo**: `img`, `alt`, `oi` (falta alguna o están repetidas) y `oi[0]`…`oi[3]` (esa en concreto).
+- El editor rellena el texto de una respuesta con el nombre del dibujo al elegirlo (se puede cambiar); con una foto lo deja vacío.
+- Exportar una pregunta con fotos: sale sin `img`/`alt`; si alguna de sus `oi` es una foto, sale sin `oi` y se queda con los textos.
+- Antes de subir una foto, el editor la enseña ya enderezada y deja girarla. Rechaza con un mensaje claro lo que no es una imagen, lo que pasa de 40 MB, lo que
+  mide menos de 32 px y las fotos HEIC si el navegador no sabe abrirlas. El fondo transparente pasa a blanco.
+- El orden de los dibujos y de las categorías en el selector es el de `public/img/biblioteca.json`. Una imagen no se puede repetir en dos respuestas.
+
+## 9. Pantallas de juego: decisiones
+
+- **Reparto**: en pantallas anchas y bajas (hasta unos 900 px de alto: portátiles, tabletas) la pregunta con imagen va a la izquierda y las respuestas apiladas
+  a la derecha, porque sobra ancho y falta alto. En la pizarra, igual con cualquier alto. En pantallas grandes y en móvil, la imagen encima.
+- **Opciones con imagen**: 4 en fila a lo ancho, 2×2 en móvil. Si la pregunta lleva también imagen, 2×2 a su derecha.
+- **Al corregir** la imagen encoge y se desliza para dejar sitio a la explicación: nada se desplaza ni a 1366×768 ni a 390×844.
+- **Visor**: con él abierto las teclas 1-4 no contestan. Se cierra solo al contestar o al acabarse el tiempo.
+- **Sin explicación** (paquetes de profe): al corregir no sale la caja de «¿Sabías que…?»; si se falla, solo «¡Casi!».
+- **Lupa y altavoz**: la lupa se aparta del dibujo todo lo que deja el hueco de la tarjeta, para no tapar cifras ni letras; con el altavoz, la tarjeta
+  guarda sitio abajo en móvil para que no pise la última línea.
+- **Pantallas bajas** (portátil con la barra del navegador, unos 650 px; pizarra de portátil): cada respuesta de texto ocupa lo que pide, no filas iguales.
+  Con letra grande o para dislexia, la corrección larga puede necesitar desplazarse; «Siguiente» se queda siempre a la vista.
+- **Descarga que falla**: sale el texto alternativo en el mismo hueco y se prueba una vez más a los 1,2 s; si llega, sustituye al texto.
+- **Mismo estilo en las cuatro opciones**: las fases de la Luna, siempre de `luna:` (con un `dibujo:` mezclado se adivina); por eso se acepta su aviso de uso repetido.
+- **Precarga**: `room.preload` en la instantánea de la sala; la usan la pizarra y los mandos.
+- **Tutorial**: no cambia; las imágenes se explican en Ayuda, donde también están los créditos (los mismos de `docs/CREDITOS.md`).

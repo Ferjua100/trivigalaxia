@@ -1,0 +1,75 @@
+// TriviGalaxia — «Dibujos del juego»: la biblioteca de imágenes que los profes pueden poner en sus preguntas.
+//
+//   const items = await loadLibrary()             [{ ref, src, name, tags, cat }] (una sola petición por visita)
+//   searchLibrary(items, 'leon', 'Animales')      los que coinciden, los mejores primero (sin tildes, plural o singular)
+//   libraryName('dibujo:gato')                    'Gato' (null si aún no se ha cargado)
+//   libraryCategories(items)                      [{ name, count }] en el orden del archivo
+//
+// Los datos salen de /img/biblioteca.json, que genera tools/images/build.mjs (docs/IMAGENES.md §3).
+
+export const fold = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const wordsOf = (t) => fold(t).split(/[^a-z0-9]+/).filter(Boolean);
+const FILLERS = new Set(['a', 'al', 'con', 'de', 'del', 'el', 'en', 'la', 'las', 'los', 'un', 'una', 'y']);
+
+/** «leones» → leones, leone, leon; «peces» → pez. Basta con que una empiece alguna palabra del dibujo. */
+function variants(word) {
+  const list = [word];
+  if (word.length > 3 && word.endsWith('s')) list.push(word.slice(0, -1));
+  if (word.length > 4 && word.endsWith('es')) list.push(word.slice(0, -2));
+  if (word.length > 4 && word.endsWith('ces')) list.push(`${word.slice(0, -3)}z`);
+  return list;
+}
+
+const indexes = new WeakMap();
+/** Palabras ya preparadas de cada dibujo: se calculan una vez, no a cada letra que se teclea. */
+function indexOf(item) {
+  let index = indexes.get(item);
+  if (!index) { index = { name: wordsOf(item.name), rest: [...(item.tags ?? []), item.cat].flatMap(wordsOf) }; indexes.set(item, index); }
+  return index;
+}
+
+/** Cuánto se parece una palabra buscada a un dibujo (menos es mejor; Infinity = nada). */
+function rank(word, { name, rest }) {
+  const forms = variants(word);
+  if (forms.some((f) => name[0] === f)) return name.length > 1 ? 1 : 0;
+  if (forms.some((f) => name.includes(f))) return 2;
+  if (forms.some((f) => name.some((w) => w.startsWith(f)))) return 3;
+  if (forms.some((f) => rest.includes(f))) return 4;
+  if (forms.some((f) => rest.some((w) => w.startsWith(f)))) return 5;
+  return Infinity;
+}
+
+export function searchLibrary(items, text = '', cat = null) {
+  const list = cat ? items.filter((item) => item.cat === cat) : items;
+  const all = wordsOf(text);
+  const words = all.some((w) => !FILLERS.has(w)) ? all.filter((w) => !FILLERS.has(w)) : all;
+  if (!words.length) return list;
+  return list
+    .map((item) => ({ item, score: words.reduce((sum, word) => sum + rank(word, indexOf(item)), 0) }))
+    .filter(({ score }) => score < Infinity)
+    .sort((a, b) => a.score - b.score)
+    .map(({ item }) => item);
+}
+
+export function libraryCategories(items) {
+  const counts = new Map();
+  for (const { cat } of items) counts.set(cat, (counts.get(cat) ?? 0) + 1);
+  return [...counts].map(([name, count]) => ({ name, count }));
+}
+
+let promise = null;
+let names = new Map();
+/** Si falla no se guarda el fallo: la próxima vez se vuelve a pedir. */
+export function loadLibrary() {
+  promise ??= fetch('/img/biblioteca.json', { credentials: 'same-origin' })
+    .then((r) => { if (!r.ok) throw new Error(`biblioteca ${r.status}`); return r.json(); })
+    .then((items) => {
+      if (!Array.isArray(items) || !items.length) throw new Error('biblioteca vacía');
+      names = new Map(items.map((item) => [item.ref, item.name]));
+      return items;
+    })
+    .catch((e) => { promise = null; throw e; });
+  return promise;
+}
+/** Nombre de un dibujo por su referencia, si la biblioteca ya está cargada. */
+export const libraryName = (ref) => names.get(ref) ?? null;

@@ -20,6 +20,7 @@ export const CUSTOM_LIMITS = Object.freeze({
   optionMax: OFFICIAL_LIMITS.o,
   explanationMax: OFFICIAL_LIMITS.x,
   options: 4,
+  altMax: OFFICIAL_LIMITS.alt,
 });
 
 /** Texturas de planeta que sabe dibujar el cliente (las mismas que usa el manifiesto oficial). */
@@ -91,12 +92,62 @@ function checkText(value, field, label, { min = 0, max }) {
   return { value: text };
 }
 
-function checkOptions(options, errors) {
+/**
+ * Imágenes de una pregunta: `img` + `alt` y, en las de opciones, `oi` (4 referencias). `checkImage(ref)` dice si quien la
+ * escribe puede usarla: { name } o { error }.
+ * @returns {{ img?: string, alt?: string, oi?: string[], names?: string[] }} names = texto por defecto de cada opción
+ */
+function checkImages(raw, checkImage, errors) {
+  const out = {};
+  const given = (value) => value !== undefined && value !== null && value !== '';
+  if (given(raw.img)) {
+    const { error } = checkImage(raw.img);
+    if (error) errors.push(fail('img', error));
+    const alt = checkText(raw.alt, 'alt', 'qué se ve en la imagen', { max: CUSTOM_LIMITS.altMax });
+    if (alt.error) errors.push(alt.error);
+    Object.assign(out, { img: raw.img, alt: alt.value });
+  }
+  if (!given(raw.oi)) return out;
+  if (raw.t !== 'multiple') {
+    errors.push(fail('oi', 'Las respuestas con imagen solo valen en las preguntas de 4 respuestas.'));
+  } else if (!Array.isArray(raw.oi) || raw.oi.length !== CUSTOM_LIMITS.options) {
+    errors.push(fail('oi', `Hacen falta exactamente ${CUSTOM_LIMITS.options} imágenes, una por respuesta.`));
+  } else {
+    out.oi = raw.oi;
+    out.names = raw.oi.map((ref, i) => {
+      const { error, name } = given(ref) ? checkImage(ref) : { name: '' };
+      if (error) errors.push(fail(`oi[${i}]`, error));
+      if (!given(ref)) errors.push(fail('oi', `Falta la imagen de la respuesta ${i + 1}.`));
+      return name || `Foto ${i + 1}`;
+    });
+    if (new Set(raw.oi).size !== raw.oi.length && raw.oi.every(given)) errors.push(fail('oi', 'Hay imágenes repetidas en las respuestas.'));
+  }
+  return out;
+}
+
+/** Con respuestas de imagen el texto es opcional: donde falte, el nombre del dibujo o «Foto 1» (sin repetir). */
+function fillOptions(options, names) {
+  const texts = Array.isArray(options) ? options : options === undefined || options === null ? names.map(() => '') : options;
+  if (!Array.isArray(texts) || texts.length !== names.length) return texts;
+  const blank = (text) => text === undefined || text === null || (typeof text === 'string' && cleanText(text) === '');
+  const used = new Set(texts.filter((text) => !blank(text)).map(normalizeText));
+  return texts.map((text, i) => {
+    if (!blank(text)) return text;
+    let name = names[i].slice(0, CUSTOM_LIMITS.optionMax).trim();
+    for (let n = 2; used.has(normalizeText(name)); n++) name = `${names[i].slice(0, CUSTOM_LIMITS.optionMax - 5).trim()} (${n})`;
+    used.add(normalizeText(name));
+    return name;
+  });
+}
+
+/** `names`: nombres de los dibujos de las respuestas; los ha puesto el juego y no pasan el filtro de palabras. */
+function checkOptions(options, errors, names = []) {
   if (!Array.isArray(options) || options.length !== CUSTOM_LIMITS.options) {
     errors.push(fail('o', `Hacen falta exactamente ${CUSTOM_LIMITS.options} respuestas.`));
     return null;
   }
   const cleaned = options.map((option, i) => {
+    if (option && option === names[i]?.slice(0, CUSTOM_LIMITS.optionMax).trim()) return option;
     const result = checkText(option, `o[${i}]`, `respuesta ${i + 1}`, { min: 1, max: CUSTOM_LIMITS.optionMax });
     if (result.error) errors.push(result.error);
     return result.value ?? null;
@@ -110,13 +161,14 @@ function checkOptions(options, errors) {
 }
 
 /**
- * Valida y limpia una pregunta { d, t, q, o?, a, x? } (formato de los planetas oficiales; `id` y
- * `position` se ignoran). La explicación es opcional.
+ * Valida y limpia una pregunta { d, t, q, o?, a, x?, img?, alt?, oi? } (formato de los planetas oficiales; `id` y
+ * `position` se ignoran). La explicación es opcional. Las claves de imagen solo salen si las hay.
  * @param {unknown} raw
- * @returns {{ ok: true, value: { d: 1|2|3, t: 'multiple'|'truefalse', q: string, o: string[]|null, a: number|boolean, x: string } }
+ * @param {(ref: unknown) => { name: string }|{ error: string }} [checkImage] qué imágenes puede usar (services/images.js, check)
+ * @returns {{ ok: true, value: { d: 1|2|3, t: 'multiple'|'truefalse', q: string, o: string[]|null, a: number|boolean, x: string, img?: string, alt?: string, oi?: string[] } }
  *          | { ok: false, errors: Array<{ field: string, message: string }> }}
  */
-export function validateQuestion(raw) {
+export function validateQuestion(raw, checkImage = () => ({ error: 'Esa imagen no vale.' })) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, errors: [fail('question', 'La pregunta no tiene el formato correcto.')] };
   const errors = [];
   // Los paquetes propios se quedan con Fácil, Media y Difícil (sin Experto): la tabla custom_questions tiene
@@ -128,9 +180,10 @@ export function validateQuestion(raw) {
   const explanation = checkText(raw.x, 'x', 'explicación', { max: CUSTOM_LIMITS.explanationMax });
   if (explanation.error) errors.push(explanation.error);
 
+  const { names, ...images } = checkImages(raw, checkImage, errors);
   let options = null;
   if (raw.t === 'multiple') {
-    options = checkOptions(raw.o, errors);
+    options = checkOptions(names ? fillOptions(raw.o, names) : raw.o, errors, names);
     if (!Number.isInteger(raw.a) || raw.a < 0 || raw.a >= CUSTOM_LIMITS.options) errors.push(fail('a', 'Marca cuál de las 4 respuestas es la correcta.'));
   } else if (raw.t === 'truefalse') {
     if (typeof raw.a !== 'boolean') errors.push(fail('a', 'Indica si la frase es verdadera o falsa.'));
@@ -139,7 +192,7 @@ export function validateQuestion(raw) {
     errors.push(fail('t', 'El tipo debe ser «multiple» o «truefalse».'));
   }
   if (errors.length) return { ok: false, errors };
-  return { ok: true, value: { d: raw.d, t: raw.t, q: question.value, o: options, a: raw.a, x: explanation.value } };
+  return { ok: true, value: { d: raw.d, t: raw.t, q: question.value, o: options, a: raw.a, x: explanation.value, ...images } };
 }
 
 function checkEmoji(value) {

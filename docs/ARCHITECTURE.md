@@ -32,11 +32,11 @@ server/
   routes/             *.js → se cargan solos; cada uno exporta por defecto register(ctx)
   realtime/           gateway.js (infraestructura) + *.js que se cargan solos: register(ctx)
 shared/               constantes y catálogo (los importan servidor y cliente; NO duplicar valores)
-content/              packs.manifest.json + packs/<id>.json
+content/              packs.manifest.json + packs/<id>.json + image-questions/<id>.json + images.json (docs/IMAGENES.md)
 tests/                helpers.js, fixtures/, unit/, integration/
 ```
 
-Servicios centrales (base): `events`, `users`, `wallet`, `inventory`, `packs`, `control`, `questions`,
+Servicios centrales (base): `events`, `users`, `wallet`, `inventory`, `packs`, `images`, `control`, `questions`,
 `progression`, `rewards`, `activity`. Rutas de la base: `auth`, `me`, `packs`.
 
 ## 2. Arranque y configuración
@@ -54,8 +54,8 @@ cierra ordenadamente (WebSockets con código 1001 → tareas de cierre de las á
 sale con código 0.
 
 Orden de middlewares: cabeceras de seguridad + CSP → `GET /healthz` → compression → `/api`
-(JSON máx. 100 kB, límite global —por usuario con sesión, por IP sin ella—, comprobación de Origin, `Cache-Control: no-store`, routers) →
-`/shared` → `public/` → *fallback* de la SPA (`index.html` para rutas sin extensión) → 404 →
+(JSON máx. 100 kB; las fotos de `/api/custom-images` las lee su ruta con `readBinary`, máx. 150 KB; límite global —por usuario con sesión, por IP sin ella—, comprobación de Origin, `Cache-Control: no-store`, routers) →
+`GET /img/foto/:id` (fotos de los profes) → `/shared` → `public/` → *fallback* de la SPA (`index.html` para rutas sin extensión) → 404 →
 manejador central de errores (formato `{ error: { code, message, details? } }`, nunca trazas).
 
 ### Configuración (`server/config.js`)
@@ -401,10 +401,12 @@ También exporta `SETTINGS_SCHEMA`, `CLIENT_FLAGS`, `defaultSettings()` y `check
 Se cargan al arrancar desde `CONTENT_DIR` (manifiesto + `packs/<id>.json`), validando cada uno con
 `validatePack` de `tools/validate-packs.mjs`. Los que falten o no sean válidos se **omiten con un
 aviso** (`packs.skipped()` → `[{ id, reason }]`) y para el resto del servidor no existen.
+Detrás de las 400 de texto van las de `image-questions/<id>.json` (ids desde el 101), si las hay: ahí se salta con un aviso solo la
+pregunta que esté mal o cuyo dibujo no esté en `images.json`. Un planeta con `"imageOnly": true` en el manifiesto no tiene `packs/<id>.json`.
 
 `Pack` = `{ id, order, name, subject, description, emoji, colors, style, unlock, questions,
 byDifficulty: { 1: [...], 2: [...], 3: [...] }, questionCounts: { 1: n, 2: n, 3: n } }`.
-`Question` interna = `{ id, packId, d, t, q, o?, a, x }` (¡contiene la respuesta!).
+`Question` interna = `{ id, packId, d, t, q, o?, a, x, img?, alt?, oi? }` (¡contiene la respuesta, y `img`/`oi` también la delatan!).
 
 | Función | Devuelve / hace |
 |---|---|
@@ -424,6 +426,21 @@ Comprar un planeta (tienda): comprobar `!packs.owns`, `wallet.spend(...)`,
 `rewards.grant(id, { packs: [packId] }, { reason: 'purchase' })`, fila en `purchases`, emitir
 `purchase`. La «prueba del día» la gestiona el motor de partidas escribiendo
 `daily_state.trial_pack_id`.
+
+### `images` — imágenes de las preguntas (`docs/IMAGENES.md`)
+
+El **único** sitio que convierte una referencia (`bandera:it`, `foto:<id>`) en lo que ve el cliente. Todo el que mande una pregunta usa:
+
+| Función | Devuelve / hace |
+|---|---|
+| `fields(q, order?)` | `{ image, optionImages }` para mandar junto a `q` y las opciones; `order` = el de la clave (`key.order`), para que las imágenes vayan barajadas como los textos |
+| `copyOf(q, order?)` | `{ img, alt, oi }` (solo los que tenga) para **guardar** con una copia de la pregunta (deberes, informes, `solo:last`). Se guarda la referencia, no la dirección |
+| `present(copia)` | al revés: la copia guardada con `image` y `optionImages` y sin referencias. Vale para las de antes, sin imagen |
+| `preload(q)` | direcciones de sus imágenes, en orden alfabético |
+| `check(userId, ref)` | si ese profe puede usar esa imagen en un paquete: `{ name }` o `{ error }` |
+| `addPhoto(userId, bytes)`, `photoFile(id)`, `cleanup()` | fotos: guardar (la comprueba y limpia `lib/photo.js`), servir y borrar las que ya no se usan (al arrancar y cada 24 h) |
+
+Si guardas preguntas en un sitio nuevo, añádelo a `sql.uses` de `services/images.js`: si no, la limpieza borrará sus fotos.
 
 ### `control` — interruptores del profe (`docs/CONTROL.md` §1.1 y §1.2)
 
@@ -460,7 +477,7 @@ const result = questions.checkAnswer(picked[0], key, answer);         // { corre
   `seed` (y sin `userId`) el resultado es determinista (reto diario igual para todos). Puede
   devolver **menos** de `count` si no hay suficientes; `fill: true` completa con otras dificultades
   (`fillMax` pone el tope y `fillOnly` las limita a las encendidas, `control.difficultyLimit()`). No marca nada como visto.
-- `toPublicQuestion(q, rng?)` → `{ question: { id, packId, d, t, q, options }, key: { id, t, order, correct } }`.
+- `toPublicQuestion(q, rng?)` → `{ question: { id, packId, d, t, q, options, image, optionImages }, key: { id, t, order, correct } }`.
   `options` = 4 textos ya barajados, o `null` en verdadero/falso. `key` es JSON serializable (se
   puede guardar en `solo_games.state`) y **nunca** se envía al cliente.
 - `checkAnswer(q, key, answer)`: `answer` = posición 0-3 en las opciones **servidas**, booleano en
@@ -567,7 +584,8 @@ repaso, clasificación semanal, misiones y logros.
   latinas las letras disfrazadas (ancho completo, negritas matemáticas, gemelas cirílicas y griegas),
   pero en los NOMBRES limita además el alfabeto al latino (como `ACCOUNT.usernameRegex` o
   `parseGuestName`): ninguna lista de gemelas es completa.
-- `recoveryCode.js`, `logger.js`, `http.js` (`asyncHandler`).
+- `photo.js`: `cleanPhoto(bytes)` → `{ type, data, w, h }`: comprueba que es un JPEG o un WebP de verdad y lo monta de nuevo sin metadatos.
+- `recoveryCode.js`, `logger.js`, `http.js` (`asyncHandler`, `readBinary` para cuerpos binarios con tope de tamaño y de tiempo).
 
 ## 10. Pasarela WebSocket (`ctx.gateway`)
 
@@ -675,6 +693,15 @@ Las clasificaciones de nivel y trofeos salen de `users` (índices `idx_users_xp`
 |---|---|---|---|
 | `custom_packs` | `id` | `user_id`, `name`, `description`, `emoji`, `color`, `created_at`, `updated_at` | extras |
 | `custom_questions` | `id` | `pack_id` → `custom_packs`, `position`, `d`, `t`, `q`, `o` JSON, `a` JSON, `x` | extras |
+
+### Imágenes de los paquetes de profe (migración `450_question_images`, `docs/IMAGENES.md`)
+
+Solo añade. Las fotos van dentro de la base, así que entran en la copia de seguridad (como mucho 400 MB en total).
+
+| Tabla | Clave | Contenido | Quién |
+|---|---|---|---|
+| `custom_questions` (columnas nuevas) | — | `img` (referencia), `alt`, `oi` (JSON con 4 referencias, en el orden de `o`); NULL = sin imagen | extras |
+| `custom_images` | `id` (128 bits al azar, hexadecimal) | `user_id`, `type`, `w`, `h`, `bytes`, `created_at`, `data` (la foto, ya limpia) | `images` |
 
 ### Panel del profe (migración `440_teacher_control`, `docs/CONTROL.md`)
 
@@ -796,6 +823,10 @@ enunciado termina en «es verdadera.» o «es falsa.». Con una pregunta **públ
 Para otro contenido: `startTestServer({ packs: [{ id: 'uno', unlock: { type: 'free' } }, ...] })`.
 Cada definición admite además `questions` (array propio), `missing: true` (en el manifiesto pero
 sin archivo), `raw: '...'` (contenido literal, para JSON roto) y `manifest: {...}`.
+
+**Preguntas con imagen** (`tests/imagenes-kit.js`): `startImageServer(t)` arranca con el planeta `dibujos` (`imageOnly: true`: 400 preguntas, todas con
+imagen) y una biblioteca de prueba (`figura:0`…`figura:59`); `makeImageQuestions(id)` las genera para otro planeta (`imageQuestions: [...]`) y
+`assertPictures(srv, pregunta)` comprueba que cada opción lleva SU dibujo. Las fotos de prueba, en `tests/fixtures/photos.js`.
 
 ---
 

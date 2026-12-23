@@ -153,6 +153,7 @@ export function createResults(hub) {
       correctAnswer: entry.correctAnswer, answers: entry.answers, correct: entry.correct, noAnswer: entry.noAnswer,
       correctPct: percent(entry.correct, entry.answers + entry.noAnswer), distribution: entry.distribution,
       avgMs: average(entry.totalMs, entry.answers), skipped: entry.skipped,
+      ...entry.pictures, // referencias: la dirección se saca al leer el informe (services/classReports.js)
     }));
     const players = lines.map((line) => ({
       place: line.place, name: line.name, isGuest: line.isGuest, userId: line.userId, team: line.team, score: line.score,

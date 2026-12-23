@@ -120,14 +120,14 @@ export default function createGroupProgressService(ctx) {
    * los de quien lo mira: las preguntas y respuestas de los paquetes de otro profe no se enseñan aquí.
    */
   function hardestOf(teacherId, groupId, userId) {
-    const { packs, questions, customPacks } = ctx.services;
+    const { packs, questions, images, customPacks } = ctx.services;
     const out = [];
     for (const row of sql.hardest.all({ groupId, userId })) {
       const q = questions.getQuestion(row.id);
       if (!q) continue; // pregunta retirada
       const look = questions.isProviderPack(q.packId) ? customPacks.lookOf(q.packId) : null;
       if (look && look.authorId !== teacherId) continue;
-      out.push({ id: q.id, packId: q.packId, packName: packs.get(q.packId)?.name ?? look?.name ?? '', q: q.q, answer: answerText(q, q.a), wrongCount: row.wrongCount });
+      out.push({ id: q.id, packId: q.packId, packName: packs.get(q.packId)?.name ?? look?.name ?? '', q: q.q, a: q.a, answer: answerText(q, q.a), ...images.fields(q), wrongCount: row.wrongCount });
       if (out.length === HARDEST_SHOWN) break;
     }
     return out;

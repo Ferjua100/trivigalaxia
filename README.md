@@ -10,12 +10,12 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
   bots: si no hay nadie buscando, se espera o se crea una sala para invitar a un amigo), salas privadas con código para la familia y los
   amigos, y **modo clase** para que el profe lance una partida a toda el aula. El modo clase es solo
   para profes: se activa en la cuenta del profe desde **Zona de adultos › Juego online › Cuenta de
-  profe**, y entonces puede usar en clase los 23 planetas aunque no los tenga (los alumnos entran con
+  profe**, y entonces puede usar en clase los 24 planetas aunque no los tenga (los alumnos entran con
   el código, no necesitan nada y no ganan esos planetas por jugar).
-- **23 planetas** y **13.692 preguntas**. En 22 planetas hay 400 de texto (8.800 en total), 100 de cada dificultad, y además 2.207 **con
-  imagen** (unas 100 por planeta, más en las fáciles): dibujos, mapas, relojes, gráficos… El 23, el **Planeta Banderas**, tiene 400
-  preguntas sobre las banderas del mundo, casi todas con imagen. Y en todos, 80 más (1.840) de **unir parejas, ordenar y escribir la
-  respuesta**, que dan puntos por la parte acertada. En 13 planetas hay además 445 **con sonido** (voces en inglés, música, animales…);
+- **24 planetas** y **14.292 preguntas**. En 23 planetas hay 400 de texto (9.200 en total), 100 de cada dificultad, y además 2.307 **con
+  imagen** (unas 100 por planeta, más en las fáciles): dibujos, mapas, relojes, gráficos… Otro, el **Planeta Banderas**, tiene 400
+  preguntas sobre las banderas del mundo, casi todas con imagen. Y en todos, 80 más (1.920) de **unir parejas, ordenar y escribir la
+  respuesta**, que dan puntos por la parte acertada. En 14 planetas hay además 465 **con sonido** (voces en inglés, música, animales…);
   el profe puede apagarlas y cada jugador, quitarlas en Ajustes. Dificultades: Fácil (1.º-2.º),
   Media (3.º-4.º), Difícil (5.º-6.º) y **Experto** (para retarse, más allá de 6.º), además de la
   dificultad Automática, que se adapta al jugador (y en 5.º y 6.º puede llegar hasta Experto). Todas con una

@@ -224,6 +224,41 @@ function bunting(pt, n, size, cols, { from = 0, to = 1, w = 2.2, cord = '#FFFFFF
   return out;
 }
 
+// ───────────────────────── Planeta Fiesta ─────────────────────────
+// Se reconoce por el confeti, las serpentinas y un antifaz de Carnaval con plumas.
+const withParty = (pack) => pack.id === 'fiesta';
+const PARTY = ['#FF5DA2', '#FFD23F', '#2EC4B6', '#FFFFFF', '#FF8A3D', '#8E7CFF'];
+/** Confeti: círculos, papelitos y rizos de colores en los puntos `at` = [[x, y, r]…]. */
+function confetti(rnd, at, cols, edge) {
+  return at.map(([x, y, r], i) => {
+    const c = cols[i % cols.length], turn = `rotate(${f(rnd.r(0, 180))} ${f(x)} ${f(y)})`, o = { ...stroke(ink(edge, 0.3), 0.9, { 'stroke-opacity': 0.45 }), transform: turn };
+    if (i % 3 === 0) return C(x, y, r * 0.62, c, o);
+    if (i % 3 === 1) return R(x - r, y - r * 0.42, r * 2, r * 0.84, f(r * 0.2), c, o);
+    return P(`M${f(x - r)} ${f(y)}q${f(r * 0.5)} ${f(-r)} ${f(r)} 0t${f(r)} 0`, null, stroke(c, Math.max(1.6, r * 0.42), { transform: turn }));
+  });
+}
+/** Serpentina: cinta que sigue la curva pt(t) ∈ [x, y], t de 0 a 1. */
+function streamer(pt, col, { w = 4.6, edge = '#2A2350', n = 44 } = {}) {
+  const line = [];
+  for (let i = 0; i <= n; i++) line.push(pt(i / n).map(f).join(' '));
+  const d = `M${line.join('L')}`;
+  return [P(d, null, stroke(ink(edge, 0.4), w + 2.4)), P(d, null, stroke(col, w)), P(d, null, stroke('#FFFFFF', f(w * 0.28), { opacity: 0.55, 'stroke-dasharray': `${f(w * 0.6)} ${f(w * 2.4)}` }))];
+}
+/** Antifaz centrado en (0,0), con los ojos en (±15, 0). `holes`: color de los huecos (null si detrás hay ojos); `plume`: tres colores de pluma, o null. */
+function eyeMask({ cloth, trim, holes = null, plume = null }) {
+  const line = ink(trim, 0.5);
+  const feather = (rot, col, L) => g({ transform: `translate(26 -9) rotate(${rot})` }, [
+    P(`M0 2C-7-6-7-${L - 8} 0-${L}C7-${L - 8} 7-6 0 2Z`, col, stroke(ink(col, 0.45), 1.8)), P(`M0-2V-${L - 5}`, null, stroke('#FFFFFF', 1.2, { opacity: 0.7 })),
+  ]);
+  return [
+    plume ? [feather(54, plume[2], 23), feather(30, plume[1], 28), feather(6, plume[0], 31)] : null,
+    P('M-34-5C-31-15-12-14 0-7C12-14 31-15 34-5C37 5 29 14 17 12C9 11 5 5 0 5C-5 5-9 11-17 12C-29 14-37 5-34-5Z', cloth, stroke(line, 2.4)),
+    P('M-29-6C-26-12-13-11-4-7', null, stroke('#FFFFFF', 1.6, { opacity: 0.65 })),
+    holes ? [-1, 1].map((sg) => E(sg * 15, 0.5, 8.4, 5.6, holes, { ...stroke(line, 1.6), transform: `rotate(${sg * -8} ${sg * 15} 0.5)` })) : null,
+    g({ fill: '#FFFFFF', ...stroke(line, 1) }, [C(-30.5, -2, 1.9), C(30.5, -2, 1.9), C(0, -1.2, 2.2)]),
+  ];
+}
+
 // ───────────────────────── planeta ─────────────────────────
 function grey(c, amt = 0.78) { const [h, s, l] = hsl(c); return mix(fromHsl(h, s * (1 - amt), l * 0.62 + 0.06), '#2A3270', 0.42); }
 
@@ -237,9 +272,10 @@ export function planetEl(pack, { size = 160, locked = false, animated = true, fa
   const raw = pack.colors ?? ['#4CC9F0', '#4361EE', '#B5E48C'];
   const [c0, c1, c2] = (locked ? raw.map((c) => grey(c)) : raw).concat(['#FFFFFF', '#FFFFFF']).slice(0, 3);
   const rnd = rng(`planet:${pack.id ?? 'x'}`);
-  const hasRings = style === 'rings', flags = withFlags(pack);
-  const rad = hasRings ? 54 : flags ? 57 : 66, H = rad * 2, cx = 100, cy = flags ? 109 : 100;     // con banderas, más abajo: arriba va el mástil
+  const hasRings = style === 'rings', flags = withFlags(pack), party = withParty(pack);
+  const rad = hasRings ? 54 : flags ? 57 : party ? 60 : 66, H = rad * 2, cx = 100, cy = flags ? 109 : party ? 103 : 100;     // con banderas, más abajo: arriba va el mástil
   const tone = (c) => (locked ? grey(c) : c), flagCols = [c2, '#FFFFFF', '#2EC4B6', c1, '#FF9ECD'].map((c, i) => (i % 3 ? tone(c) : c));   // c1 y c2 ya vienen en gris
+  const partyCols = PARTY.map(tone);
   const anim = animated && !locked;
   const d = defs();
   const s = root('0 0 200 200', { size, title, cls: `tga-planet${locked ? ' tga-planet--locked' : ''}` });
@@ -249,7 +285,9 @@ export function planetEl(pack, { size = 160, locked = false, animated = true, fa
 
   // ── superficie ──
   const off = rnd.r(0, TILE - H);
-  const t = TEX[style]({ rnd, H, c0, c1, c2, d, R: rad, cols: flags ? [c1, c2, flagCols[2], tint(c0, 0.75), c1, c2] : null });
+  const t = party
+    ? { tex: confetti(rnd, [...scatter(rnd, 40, H, 4.4, 7.4), ...scatter(rnd, 46, H, 2.4, 4)].map((s) => [s.x, s.y, s.r]), partyCols, c1) }
+    : TEX[style]({ rnd, H, c0, c1, c2, d, R: rad, cols: flags ? [c1, c2, flagCols[2], tint(c0, 0.75), c1, c2] : null });
   const layer = (nodes, cls) => {
     if (!nodes?.length) return null;
     if (!anim) return g({ transform: `translate(${f(cx - rad - off)} ${cy - rad})` }, nodes);
@@ -300,6 +338,23 @@ export function planetEl(pack, { size = 160, locked = false, animated = true, fa
     ringBack = [ringBack, g({ transform: `translate(${x} ${y}) rotate(-5)` }, flag(47, 61, 33, { cloth: c2, mark: c1, pole: tone('#F4F6FF'), cls: anim ? 'tga-wave' : null }))];
   }
 
+  let mask = null;
+  if (party) {      // una serpentina que lo rodea, otra que sale volando y, sobre los ojos, el antifaz
+    const wave = (t, k, ph) => Math.sin(t * TAU * k + ph) * Math.sin(t * Math.PI) * 3.4;
+    const orbit = (a0, a1, ph) => (t) => { const a = (a0 + (a1 - a0) * t) * Math.PI / 180; return [cx + Math.cos(a) * rad * 1.5, cy + rad * 0.14 + Math.sin(a) * rad * 0.4 + wave(t, 5, ph)]; };
+    const tr = { transform: `rotate(-13 ${cx} ${cy})` }, o = { edge: c1 };
+    const [x, y] = polar(cx, cy, rad - 3, -58);
+    ringBack = [
+      g({ class: anim ? 'tga-wob' : null }, streamer((t) => [x + 36 * t + Math.sin(t * TAU * 1.6) * 5 * t, y - 30 * t + Math.cos(t * TAU * 1.6) * 6 * t], partyCols[1], { ...o, w: 4, n: 30 })),
+      g(tr, [g({ opacity: 0.8 }, streamer(orbit(180, 360, 0), partyCols[0], o))]),
+    ];
+    ringFront = g(tr, streamer(orbit(180, 0, 2), partyCols[0], o));
+    if (!locked) {
+      mask = g({ transform: `translate(${cx} ${f(cy + rad * 0.06)}) rotate(${face ? 0 : -7}) scale(${f(rad * 0.02)})` },
+        eyeMask({ cloth: c2, trim: c1, holes: face ? null : mix(dark, c1, 0.25), plume: [partyCols[2], partyCols[0], partyCols[4]] }));
+    }
+  }
+
   // ── adornos fijos por estilo (sobresalen de la silueta) ──
   const deco = [];
   if (style === 'crystals') {
@@ -331,9 +386,11 @@ export function planetEl(pack, { size = 160, locked = false, animated = true, fa
     ]) });
   }
 
+  if (party && !locked) deco.push({ node: g(null, confetti(rnd, [[-152, 20, 4.2], [-118, 16, 3.6], [-22, 24, 4], [148, 22, 3.6], [112, 14, 4.2]].map(([a, out, r]) => [...polar(cx, cy, rad + out, a), r]), partyCols, c1)) });
+
   // ── lunas ──
   const moons = [];
-  const nMoons = locked || flags ? 0 : hasRings ? (rnd() > 0.5 ? 1 : 0) : [0, 1, 1, 2, 0][rnd.i(0, 4)];
+  const nMoons = locked || flags || party ? 0 : hasRings ? (rnd() > 0.5 ? 1 : 0) : [0, 1, 1, 2, 0][rnd.i(0, 4)];
   for (let i = 0; i < nMoons; i++) {
     const mr = rnd.r(6.5, 9.5) - i * 2, mc = [tint(c2, 0.35), '#E8ECFF', tint(c1, 0.5)][rnd.i(0, 2)], rot = rnd.r(-26, 26) + i * 40;
     const moon = () => g(null, [C(0, 0, mr, d.rad([[0, tint(mc, 0.5)], [0.6, mc], [1, shade(mc, 0.38)]]), stroke(ink(mc, 0.5), 1.8)), C(mr * 0.25, mr * 0.2, mr * 0.26, shade(mc, 0.25), { opacity: 0.6 }), C(-mr * 0.3, -mr * 0.1, mr * 0.16, shade(mc, 0.25), { opacity: 0.6 })]);
@@ -363,14 +420,14 @@ export function planetEl(pack, { size = 160, locked = false, animated = true, fa
   s.appendChild(g(null, [
     moons.map((m) => m.back), ringBack, deco.filter((x) => x.behind).map((x) => x.node),
     sphere,
-    deco.filter((x) => !x.behind).map((x) => x.node), faceNode, ringFront, moons.map((m) => m.front),
+    deco.filter((x) => !x.behind).map((x) => x.node), mask, faceNode, ringFront, moons.map((m) => m.front),
     locked ? [C(cx, cy, rad, '#0B1030', { opacity: 0.28 }), padlock(d, cx, cy + 8, rad / 44)] : null,
   ]));
   return s;
 }
 
 // ───────────────────────── jefes (guardianes) ─────────────────────────
-// Silueta por estilo + rasgos por semilla (cuernos, dientes, n.º de ojos) → 23 guardianes distintos (el de Banderas, además, con las suyas).
+// Silueta por estilo + rasgos por semilla (cuernos, dientes, n.º de ojos) → 24 guardianes distintos (el de Banderas, además, con las suyas, y el de Fiesta, con antifaz, plumas y serpentinas).
 const BODY = {
   rings: 'M100 52C140 52 160 82 160 114C160 148 136 170 100 170C64 170 40 148 40 114C40 82 60 52 100 52Z',
   stripes: 'M100 44C132 44 150 76 152 112C154 150 132 172 100 172C68 172 46 150 48 112C50 76 68 44 100 44Z',
@@ -401,8 +458,8 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
   const pop = lum(c2) > 0.92 ? '#FFD166' : c2;
   const o = (w = 3) => stroke(I, w);
   const ko = mood === 'vencido', hurt = mood === 'danado';
-  const flags = withFlags(pack), flagCols = [pop, '#FFFFFF', '#2EC4B6', c1, '#FF9ECD'];
-  const horn = rnd.i(0, 4), teeth = rnd.i(0, 2), cyclops = !flags && rnd() < 0.22, tail = !flags && rnd() > 0.5;
+  const flags = withFlags(pack), flagCols = [pop, '#FFFFFF', '#2EC4B6', c1, '#FF9ECD'], party = withParty(pack);
+  const horn = rnd.i(0, 4), teeth = rnd.i(0, 2), cyclops = !flags && !party && rnd() < 0.22, tail = !flags && !party && rnd() > 0.5;
   const clip = d.clip(P(BODY[style]));
   const bodyTop = { rings: 52, stripes: 44, continents: 54, spots: 50, gas: 46, craters: 52, crystals: 46, lava: 54, ice: 48 }[style];
 
@@ -420,6 +477,11 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
     const ear = (sg) => g({ transform: `translate(${100 + sg * 29} 66) scale(${sg} 1) rotate(${ko ? 74 : hurt ? 46 : 0})` }, [
       P('M-13 2L15-34L17 12Z', sg < 0 ? pop : '#2EC4B6', o()), P('M-1-3L12-20L12 3Z', '#FFFFFF', { opacity: 0.4 })]);
     back.push(ear(-1), ear(1));
+  } else if (party) {      // penacho de plumas: tieso si te desafía, caído si le va mal
+    const plume = (rot, col, L) => g({ transform: `translate(100 ${bodyTop + 14}) rotate(${rot})` }, [
+      P(`M0 0C-11-12-11-${L - 12} 0-${L}C11-${L - 12} 11-12 0 0Z`, col, o(2.6)), P(`M0-6V-${L - 7}`, null, stroke('#FFFFFF', 1.8, { opacity: 0.6 }))]);
+    const fan = ko ? 2.5 : hurt ? 1.6 : 1;
+    back.push(plume(-50 * Math.min(fan, 1.7), PARTY[2], 58), plume(50 * Math.min(fan, 1.7), PARTY[0], 58), plume(hurt ? 9 : 0, PARTY[4], 62));
   } else if (hornL) back.push(hornL(), g({ transform: 'matrix(-1 0 0 1 200 0)' }, hornL()));
   if (style === 'crystals') back.push([[-28, 70, 76], [0, 100, 50], [26, 130, 74], [-52, 52, 104], [50, 148, 102]].map(([rot, x, y], i) => g({ transform: `translate(${x} ${y}) rotate(${rot})` }, [
     P('M-9 6L-7-18L0-30L7-18L9 6Z', i % 2 ? tint(c0, 0.3) : pop, o(2.6)), P('M0-30L7-18L9 6H0Z', shade(i % 2 ? c0 : pop, 0.25), { opacity: 0.55 }), P('M-4-16V-4', null, stroke('#FFFFFF', 2, { opacity: 0.8 })),
@@ -447,7 +509,8 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
   // ── barriga con el motivo del planeta ──
   const belly = [];
   const bc = tint(c0, 0.55);
-  if (style === 'stripes') belly.push(g({ fill: c1, opacity: 0.55 }, [P('M30 98Q100 84 170 98V110Q100 96 30 110ZM30 126Q100 112 170 126V138Q100 124 30 138ZM30 154Q100 140 170 154V164Q100 152 30 164Z', false)]), P('M30 70Q100 56 170 70V80Q100 66 30 80Z', pop, { opacity: 0.6 }));
+  if (party) belly.push(confetti(rnd, scatterBoss(rnd, 15).map(([x, y, r]) => [x, y, r * 0.6]), PARTY, c1));
+  else if (style === 'stripes') belly.push(g({ fill: c1, opacity: 0.55 }, [P('M30 98Q100 84 170 98V110Q100 96 30 110ZM30 126Q100 112 170 126V138Q100 124 30 138ZM30 154Q100 140 170 154V164Q100 152 30 164Z', false)]), P('M30 70Q100 56 170 70V80Q100 66 30 80Z', pop, { opacity: 0.6 }));
   else if (style === 'spots') belly.push(g({ fill: c1, opacity: 0.6 }, scatterBoss(rnd, 9).map(([x, y, r]) => C(x, y, r))), g({ fill: pop, opacity: 0.75 }, scatterBoss(rnd, 4).map(([x, y, r]) => C(x, y, r * 0.7))));
   else if (style === 'craters') belly.push(g({ fill: mix(c0, c1, 0.6), ...stroke(shade(c1, 0.15), 2) }, [C(60, 74, 9), C(146, 132, 11), C(142, 70, 6), C(56, 150, 7), C(100, 60, 5)]), g({ fill: pop }, [C(132, 96, 2.4), C(66, 104, 2), C(120, 160, 2)]));
   else if (style === 'continents') belly.push(P(blobD(rnd, 58, 140, 20, 14) + blobD(rnd, 146, 124, 16, 20) + blobD(rnd, 74, 76, 12, 9), c2, stroke(shade(c2, 0.3), 2, { opacity: 0.9 })));
@@ -480,8 +543,11 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
     const tooth = (x, w = 7) => P(`M${x} ${my - 1.6}l${w / 2} 8l${w / 2}-7.4Z`, '#FFFFFF', stroke(DK, 1.6));
     mouth.push(teeth === 0 ? tooth(108) : teeth === 1 ? [tooth(84), tooth(109)] : R(93, my + 0.4, 14, 7.5, 2.4, '#FFFFFF', stroke(DK, 1.6)));
   }
+  // el antifaz del guardián de Fiesta: bien puesto, torcido si va perdiendo y por el suelo si pierde
+  const ownMask = (tr) => g({ transform: tr }, eyeMask({ cloth: pop, trim: c1, holes: ko ? mix(I, c1, 0.3) : null }));
   const faceG = g(null, [
     g({ fill: '#FF7FA5', opacity: 0.55 }, [E(62, 122, 10, 6.4), E(138, 122, 10, 6.4)]),
+    party && !ko ? ownMask(hurt ? `translate(103 ${ey + 3}) rotate(9) scale(1.53 1.25)` : `translate(100 ${ey}) scale(1.53 1.25)`) : null,
     g({ class: animated && !ko ? 'tga-blink' : null }, eyes), brow, mouth,
   ]);
 
@@ -494,6 +560,7 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
   const fx = [];
   if (ko) {
     if (flags) fx.push(bunting((t) => [44 + 98 * t, 164 + 46 * t * (1 - t) + 10 * t], 7, 14, flagCols, { edge: c1 }));
+    if (party) fx.push(streamer((t) => [66 + 78 * t, 187 + Math.sin(t * TAU * 3) * 2.6], PARTY[2], { edge: c1, w: 4.2, n: 30 }), ownMask('translate(108 181) rotate(-10) scale(1 0.72)'));
     fx.push(crown('translate(160 174) rotate(24) scale(0.9)'));
     fx.push(g({ transform: 'translate(29 150) rotate(-15)' }, [P('M0 0V-64', null, stroke('#6B4423', 6.5)), P('M0 0V-64', null, stroke('#C08A4E', 3)), P('M1-63Q10-70 18-63T34-61V-41Q26-45 18-41T1-41Z', '#FFFFFF', stroke('#8E9BD8', 2.6)), P('M6-56Q12-60 17-56', null, stroke('#DCE4FF', 2))]));
     fx.push(g({ transform: `translate(100 ${bodyTop - 12})` }, [g({ class: animated ? 'tga-halo' : null }, [E(0, 0, 36, 9, null, { stroke: '#FFFFFF', 'stroke-width': 1.6, 'stroke-dasharray': '2 6', opacity: 0.5 }), P(starD(-34, 0, 8, 4), '#FFD166', stroke('#8A5A00', 1.8)), P(starD(30, -5, 6, 3), '#FFFFFF', stroke('#9AA6D6', 1.6)), P(starD(8, 8, 7, 3.5), '#FF9ECD', stroke('#A03A6E', 1.6))])]));
@@ -503,6 +570,9 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
       fx.push(g({ transform: 'translate(132 84) rotate(-24)' }, [R(-14, -6, 28, 12, 6, '#FFD9B8', stroke('#B9805A', 2)), R(-5, -6, 10, 12, 0, '#FFF1E0'), g({ fill: '#B9805A' }, [C(-9.5, 0, 1.1), C(9.5, 0, 1.1)])]));
       fx.push(P('M36 76c-7 9-9 14-5 18s11 0 9-7Z', '#9BE3FF', stroke('#3A8CC4', 2.2)));
       fx.push(g({ fill: '#FFFFFF', transform: flags ? 'translate(-100 -28)' : null }, [spark(160, 60, 7, '#FFD166', { class: animated ? 'tga-twinkle' : null }), spark(172, 78, 4, false, { class: animated ? 'tga-twinkle tga-d2' : null })]));
+    } else if (party) {      // agita dos serpentinas y le llueve confeti
+      const wave = (sg, col) => { const dd = `M${100 + sg * 69} 73q${sg * 9}-5 ${sg * 3}-12t${sg * 4}-12t${sg * 3}-11`; return [P(dd, null, stroke(I, 6.6)), P(dd, null, stroke(col, 3.6))]; };
+      fx.push(g({ class: animated ? 'tga-wob' : null }, [wave(-1, PARTY[0]), wave(1, PARTY[1])]), confetti(rnd, [[12, 96, 4.2], [188, 92, 4], [46, 22, 4], [156, 20, 4.4], [8, 136, 3.6], [192, 132, 3.8]], PARTY, c1));
     } else fx.push(g({ fill: pop, ...stroke(I, 2) }, [P('M24 62l4 10l10 2l-9 5l1 10l-8-7l-10 3l5-9l-6-8l10 1Z'), flags ? null : P('M172 58l3 7l7 1l-6 4l1 7l-6-5l-7 2l3-6l-4-6l7 1Z')]));
   }
 
@@ -515,6 +585,8 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
     style === 'rings' ? g({ transform: 'rotate(-14 100 120)' }, [P('M22 120A78 20 0 0 0 178 120', null, stroke(I, 14)), P('M22 120A78 20 0 0 0 178 120', null, stroke(pop, 9)), P('M30 124A72 16 0 0 0 110 138', null, stroke('#FFFFFF', 2.4, { opacity: 0.6 }))]) : null,
     // cinturón de banderines (al vencerlo, se le cae a los pies)
     flags && !ko ? g({ 'clip-path': clip }, bunting((t) => [44 + 112 * t, 136 + 66 * t * (1 - t)], 8, 14, flagCols, { edge: c1 })) : null,
+    // faja de serpentina (al vencerlo, se le cae a los pies)
+    party && !ko ? g({ 'clip-path': clip }, streamer((t) => [38 + 124 * t, 150 + 50 * t * (1 - t) + Math.sin(t * TAU * 4) * 2.4], PARTY[2], { edge: c1, w: 5 })) : null,
     faceG,
   ]);
   s.appendChild(g(null, [E(100, 184, 58, 7, '#0B1030', { opacity: 0.25 }), ko ? g(null, [whole]) : whole, fx]));

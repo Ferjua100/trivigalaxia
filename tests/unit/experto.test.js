@@ -155,7 +155,7 @@ test('fusión: el archivo conserva byte a byte las líneas de antes y una pregun
 
 // ───────────────────────── contenido oficial ─────────────────────────
 
-test('contenido oficial: 22 planetas de texto × 400 preguntas de texto, 100 por dificultad numeradas del 001 al 100, sin errores', () => {
+test('contenido oficial: 23 planetas de texto × 400 preguntas de texto, 100 por dificultad numeradas del 001 al 100, sin errores', () => {
   const manifest = JSON.parse(readFileSync(`${CONTENT}packs.manifest.json`, 'utf8'));
   const { packs, skipped } = loadPacks(CONTENT, silent);
   assert.deepEqual(skipped, []);
@@ -163,7 +163,7 @@ test('contenido oficial: 22 planetas de texto × 400 preguntas de texto, 100 por
   // Los planetas de solo imágenes (Banderas) no tienen archivo en content/packs.
   const imageOnly = new Set(manifest.packs.filter((p) => p.imageOnly).map((p) => p.id));
   const textPacks = packs.filter((pack) => !imageOnly.has(pack.id));
-  assert.equal(textPacks.length, 22);
+  assert.equal(textPacks.length, 23);
   let total = 0;
   for (const pack of textPacks) {
     const raw = JSON.parse(readFileSync(`${CONTENT}packs/${pack.id}.json`, 'utf8'));
@@ -180,7 +180,7 @@ test('contenido oficial: 22 planetas de texto × 400 preguntas de texto, 100 por
     assert.deepEqual(raw.questions.map((q) => q.d), [...raw.questions.map((q) => q.d)].sort((a, b) => a - b), pack.id);
     total += pack.questions.filter(isText).length;
   }
-  assert.equal(total, 8800);
+  assert.equal(total, 9200);
 });
 
 test('contenido oficial: las preguntas publicadas antes de Experto conservan su id y su dificultad (partidas guardadas, repaso, estadísticas)', () => {
@@ -188,7 +188,7 @@ test('contenido oficial: las preguntas publicadas antes de Experto conservan su 
   const byId = new Map(packs.flatMap((pack) => pack.questions.map((q) => [q.id, q])));
   let checked = 0;
   for (const pack of packs) {
-    if (!existsSync(`${CONTENT}packs/${pack.id}.json`)) continue; // planetas nuevos de solo imágenes
+    if (!existsSync(`${CONTENT}packs/${pack.id}.json`) || pack.id === 'fiesta') continue; // planetas posteriores a Experto: los de solo imágenes y Fiesta
     for (const d of [1, 2, 3]) for (let n = 1; n <= 30; n++) {
       const id = `${pack.id}-${d}-${String(n).padStart(3, '0')}`;
       const q = byId.get(id);

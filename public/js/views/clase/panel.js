@@ -26,7 +26,22 @@ import { DIFF_NAME, DIFF_GRADES, diffChoices, shortPack, fmtDateTime, pct, repor
 const PLAYING = ['countdown', 'question', 'reveal', 'scoreboard'];
 const norm = (s) => String(s ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
+/**
+ * A dónde lleva «Volver»: a la pantalla desde la que se entró en el modo clase (Inicio, Online, Mis clases…). No se usa el
+ * historial: después de dar una clase, lo anterior es esa clase ya cerrada, o esta misma pantalla.
+ */
+const FROM_KEY = 'tg:clase:desde';
+function cameFrom(ctx) {
+  const prev = ctx.store.get('route');      // la pantalla de la que se viene: aún no se ha anunciado esta
+  const outside = prev?.path && !/^\/(clase|sala|unirse)(\/|$)/.test(prev.path) ? prev.path : null;
+  try {
+    if (outside) sessionStorage.setItem(FROM_KEY, outside);
+    return sessionStorage.getItem(FROM_KEY) ?? '/inicio';
+  } catch { return outside ?? '/inicio'; }
+}
+
 export function PanelView(ctx) {
+  const from = cameFrom(ctx);
   // Sin cuenta de profe no hay panel: se explica cómo activarla (el servidor también lo exige: 403 teacher_required).
   if (ctx.session.me && ctx.session.me.isTeacher === false) return TeacherGate(ctx);
   const last = loadLastConfig();
@@ -39,7 +54,7 @@ export function PanelView(ctx) {
   /* cabecera y aviso de clase abierta                                 */
   /* ================================================================ */
   const header = ScreenHeader({
-    title: 'Modo clase', icon: 'clase', back: '/online', backText: 'Volver', backLabel: 'Volver a Online',
+    title: 'Modo clase', icon: 'clase', back: () => ctx.navigate(from), backText: 'Volver', backLabel: 'Volver',
     subtitle: 'Proyecta las preguntas en la pizarra y tus alumnos responden desde su equipo.',
     actions: [Button({ label: 'Mis clases', icon: 'amigos', variant: 'secondary', size: 'sm', href: '#/mis-clases', class: 'hide-mobile', dataset: { act: 'mis-clases' } }),
       Button({ label: 'Mis paquetes', icon: 'editar', variant: 'secondary', size: 'sm', href: '#/paquetes', class: 'hide-mobile', dataset: { act: 'paquetes' } })],
@@ -391,9 +406,10 @@ function ClassReports(ctx, o = {}) {
  * clases (dejó de ser de profe), sus informes siguen aquí.
  */
 export function TeacherGate(ctx) {
+  const from = cameFrom(ctx);
   ctx.setTitle('Modo clase');
   const header = ScreenHeader({
-    title: 'Modo clase', icon: 'clase', back: '/online', backText: 'Volver', backLabel: 'Volver a Online',
+    title: 'Modo clase', icon: 'clase', back: () => ctx.navigate(from), backText: 'Volver', backLabel: 'Volver',
     subtitle: 'Para profes: proyecta las preguntas en la pizarra y toda la clase responde a la vez.',
   });
   const card = h('section.clase-gate.panel.panel--glass', { aria: { labelledby: 'clase-gate-title' } },
@@ -407,7 +423,7 @@ export function TeacherGate(ctx) {
       h('div.clase-gate__actions',
         Button({ label: 'Ir a la Zona de adultos', icon: 'adultos', size: 'lg', dataset: { act: 'zona-adultos' }, onClick: () => ctx.navigate('/adultos') }),
         Button({ label: 'Tengo un código', icon: 'sala', variant: 'secondary', dataset: { act: 'codigo' }, onClick: () => ctx.navigate('/unirse') }),
-        Button({ label: 'Volver', icon: 'atras', variant: 'ghost', dataset: { act: 'volver' }, onClick: () => ctx.back('/online') }))));
+        Button({ label: 'Volver', icon: 'atras', variant: 'ghost', dataset: { act: 'volver' }, onClick: () => ctx.navigate(from) }))));
   const reportsHost = h('div.clase-gate__reports');
   const el = h('section.view--wide.clase-panel.clase-panel--gate', header, card, reportsHost);
   // Informes de cuando la cuenta era de profe: se conservan.

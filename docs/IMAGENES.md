@@ -166,6 +166,11 @@ Referencia = `familia:parámetros`, en minúsculas sin tildes (`dibujo:gato`, `r
   `content/packs/`, y su `content/image-questions/banderas.json` lleva 100 por dificultad, numeradas desde 001, con o sin `img`/`oi`.
 - **Lo que sí puede estar en otros planetas**: las banderas que no son de un país (la bandera azul de las playas, la de cuadros, la pirata). En
   `banderas` no se repite la misma idea con la misma respuesta.
+- **Solo banderas de verdad (criterio del dueño, posterior)**: en `banderas` solo se pregunta por banderas REALES de países, de comunidades autónomas
+  de España o de naciones (Escocia, Gales, Inglaterra), y con la bandera dibujada siempre que se pueda (en la pregunta, en las respuestas o en las
+  tarjetas). Fuera: banderas y banderines de deporte, playa, carreras y barcos, la blanca y la pirata, el vocabulario (mástil, izar, arriar, driza,
+  cantón, vexilología, abanderado, media asta, pabellón) y las generalidades (de qué están hechas, para qué sirven). Sin dibujo solo se quedan las
+  que hablan de varias banderas a la vez o en las que el dibujo daría la respuesta.
 - **Los números suben solos**: 23 planetas, 230 niveles y 690 estrellas. Ningún logro pide «todos los planetas» (el que más, 20 planetas, 20 jefes u 8
   planetas completos), así que nadie pierde ninguno. Quien tenía los 22 pasa a ver «22 de 23», y quien tenía las 660 estrellas, 660 de 690.
 - `packs.list()` da `banderas` como uno más: tienda, campaña, salas, clase, deberes, reto diario y panel del profe no distinguen los `imageOnly`.

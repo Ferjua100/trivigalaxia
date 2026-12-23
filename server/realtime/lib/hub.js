@@ -7,6 +7,7 @@
 import { randomInt } from 'node:crypto';
 import { ONLINE_MODES, ROOM, leagueFor, levelFromXp } from '../../../shared/constants.js';
 import { AVATARS, DEFAULT_EQUIPPED } from '../../../shared/catalog.js';
+import { isNewFormat } from '../../../shared/formats.js';
 import { errors } from '../../lib/errors.js';
 import { containsProfanity, normalizeUsername } from '../../lib/profanity.js';
 import { createRng, hashSeed } from '../../lib/rng.js';
@@ -91,6 +92,13 @@ export function createHub(ctx) {
     if (kind === 'quick' && user.onlinePermission !== 'all') throw rtError('online_private_only', MESSAGES.privateOnly, 403);
   };
 
+  /**
+   * ¿Puede esta conexión enseñar lo que queda de la partida? Una pestaña abierta con la versión anterior del juego no sabe
+   * pintar las preguntas de unir, ordenar y escribir (docs/FORMATOS.md §4): tiene que recargar antes de entrar.
+   */
+  const canShow = (room, conn) => conn.formats || !isPlaying(room) || !room.match.questions.slice(Math.max(0, room.match.index)).some((q) => isNewFormat(q.t));
+  const assertCanShow = (room, conn) => { if (!canShow(room, conn)) throw errors.clientOutdated(); };
+
   // ───────── envío ─────────
 
   /** Miembros de una sala con conexión abierta (jugadores y, en clase, el profesor). */
@@ -174,6 +182,7 @@ export function createHub(ctx) {
     const player = {
       role: 'player', id: `p${number}`, number, key, ...profile, name, guestName: user ? null : guestName,
       isGuest: !user,
+      formats: false, // lo que admite su última conexión (hub.bind)
       conn: null, connected: false, disconnectedAt: null, graceTimer: null,
       ready: false, team: null, joinedAt: ctx.now(), left: false, leftAt: null, leftOrder: 0,
       ...hub.engine.freshStats(),
@@ -214,6 +223,7 @@ export function createHub(ctx) {
     member.graceTimer?.cancel();
     member.graceTimer = null;
     member.conn = conn;
+    member.formats = conn.formats;
     member.connected = true;
     member.disconnectedAt = null;
     conn.data.room = room.code;
@@ -256,7 +266,7 @@ export function createHub(ctx) {
     const room = hub.createRoom({ mode, config, hostKey: conn.key });
     hub.refreshPacksInfo(room, user.id);
     if (mode === 'class') {
-      room.host = { role: 'host', id: 'host', key: conn.key, userId: user.id, name: user.username, conn: null, connected: false, disconnectedAt: null, graceTimer: null };
+      room.host = { role: 'host', id: 'host', key: conn.key, userId: user.id, name: user.username, formats: false, conn: null, connected: false, disconnectedAt: null, graceTimer: null };
       hub.seats.set(conn.key, { room, member: room.host });
       hub.bind(room, room.host, conn);
     } else {
@@ -299,8 +309,9 @@ export function createHub(ctx) {
 
     let member = hub.seats.get(conn.key)?.member ?? [...room.players.values()].find((player) => player.key === conn.key) ?? null;
     if (member?.left && room.mode === 'quick') throw rtError('game_in_progress', 'Ya saliste de esa batalla.', 409, { mode: 'quick' });
+    if (!member) assertJoinable(room, conn);
+    assertCanShow(room, conn);
     if (!member) {
-      assertJoinable(room, conn);
       const guestName = conn.isGuest ? parseGuestName(name) : null;
       // Al invitado expulsado le basta una pestaña nueva (?guest=1) para tener otra identidad: por eso
       // también se veta su nombre en esta sala.
@@ -335,6 +346,7 @@ export function createHub(ctx) {
       hub.sendSnapshot(seat.room, seat.member);
       return seat.room;
     }
+    assertCanShow(seat.room, conn);
     hub.bind(seat.room, seat.member, conn);
     if (seat.member.role === 'host') hub.engine.hostReturned(seat.room);
     hub.broadcastRoom(seat.room);
@@ -559,6 +571,12 @@ export function createHub(ctx) {
   hub.connected = (conn) => {
     const seat = hub.seats.get(conn.key);
     if (seat && !seat.member.conn?.open) {
+      if (!canShow(seat.room, conn)) { // su sitio le espera lo de siempre: si recarga a tiempo, lo recupera
+        const { code, message, details } = errors.clientOutdated();
+        conn.send(hub.sessionFor(conn));
+        conn.send({ t: 'error', code, message, re: null, details });
+        return;
+      }
       hub.bind(seat.room, seat.member, conn);
       if (seat.member.role === 'host') hub.engine.hostReturned(seat.room);
       conn.send(hub.sessionFor(conn));

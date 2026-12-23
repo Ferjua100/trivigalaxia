@@ -25,7 +25,8 @@ import { createMascot, icon } from '/js/art/index.js';
 import { packArt, StatusChip, packStatus, CountedField, CountedArea, cleanText, sameColors, isAbort, errorText } from './paquetes/comun.js';
 import { LookPicker } from './paquetes/aspecto.js';
 import { QuestionList } from './paquetes/lista.js';
-import { QuestionForm, toPayload, toDraft } from './paquetes/formulario.js';
+import { QuestionForm } from './paquetes/formulario.js';
+import { toPayload, toDraft } from './paquetes/borrador.js';
 import { Preview } from './paquetes/previa.js';
 import { openImportDialog } from './paquetes/importar.js';
 import { openExportDialog } from './paquetes/exportar.js';
@@ -41,7 +42,7 @@ export default async function paqueteEditor(ctx) {
   const draftKey = `tg:paquete-editor:${packId}`;
   const base = `/custom-packs/${packId}`;
 
-  let pack = null, L = null, styles = [], csvColumns = [];
+  let pack = null, L = null, styles = [], csvColumns = [], csvExtraColumns = [];
   let selected = 'new', copyAfter = null, lastDefaults = { d: 1, t: 'multiple' };
   let saving = false, reordering = false, trial = null, shown = false, built = false;
   let list = null, form = null, preview = null, bar = null, editor = null;
@@ -68,7 +69,7 @@ export default async function paqueteEditor(ctx) {
     try {
       const [one, all] = await Promise.all([api.get(base, { signal: ctx.signal }), api.get('/custom-packs', { signal: ctx.signal })]);
       if (!all.canEdit) { problem('generico', 'Los paquetes los hacen los profes', 'Este lo hiciste tú antes y sigue guardado: puedes ver sus preguntas, descargarlo o borrarlo desde «Mis paquetes».', backToList()); return; }
-      pack = one.pack; L = all.limits; styles = all.styles ?? []; csvColumns = all.csvColumns ?? [];
+      pack = one.pack; L = all.limits; styles = all.styles ?? []; csvColumns = all.csvColumns ?? []; csvExtraColumns = all.csvExtraColumns ?? [];
       pack.questions ??= [];
       build();
     } catch (e) {
@@ -185,7 +186,7 @@ export default async function paqueteEditor(ctx) {
     ctx.onCleanup(() => lumi.destroy());
     const strip = h('aside.pqe-tips', { aria: { label: 'Cómo funciona el editor' } },
       h('div.pqe-tips__lumi', lumi.el),
-      h('p.pqe-tips__text', h('b', '¡Tu taller de preguntas! '), 'Escribe, marca la respuesta correcta y guarda. La vista previa te enseña cómo le saldrá al jugador.'),
+      h('p.pqe-tips__text', h('b', '¡Tu taller de preguntas! '), 'Elige el tipo de pregunta, escríbela y guarda. La vista previa te enseña cómo le saldrá al jugador.'),
       Button({ label: 'Entendido', size: 'sm', variant: 'ghost', class: 'pqe-tips__ok', onClick: async () => {
         fx.popOut(strip, { duration: 180 }).then(() => strip.remove());
         try { await api.post('/me/flags', { key: 'customPacksIntroSeen', value: true }); ctx.session.refresh?.(); } catch { /* no pasa nada: volverá a salir */ }
@@ -556,7 +557,7 @@ export default async function paqueteEditor(ctx) {
   /* ================================================================ */
   function importOptions(initial = null) {
     return {
-      pack, limits: L, csvColumns, initial,
+      pack, limits: L, csvColumns, csvExtraColumns, initial,
       onImported: async (report) => {
         try { mergeSummary(report.pack); await reload(); celebrateIfReady(); } catch (e) { if (!isAbort(e)) toast.error(errorText(ctx, e)); }
       },

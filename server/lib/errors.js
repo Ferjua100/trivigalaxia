@@ -32,6 +32,8 @@ export const errors = {
   alreadyOwned: make('already_owned', 409, '¡Eso ya lo tienes!'),
   locked: make('locked', 403, 'Todavía no has desbloqueado eso.'),
   payloadTooLarge: make('payload_too_large', 413, 'Has enviado demasiados datos.'),
+  /** La pestaña se abrió antes de que hubiera formatos nuevos y no sabe enseñarlos (docs/FORMATOS.md §4). */
+  clientOutdated: (message = 'Hay una versión nueva del juego. Recarga la página para seguir jugando.') => new AppError('client_outdated', message, 409, { reason: 'client_outdated' }),
   internal: make('internal', 500, 'Algo ha fallado en la nave. Inténtalo de nuevo.'),
 };
 

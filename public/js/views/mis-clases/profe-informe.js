@@ -5,7 +5,7 @@ import { h, mount, fx, plural, useCss } from '/js/core/dom.js';
 import { DIFFICULTIES, GROUPS } from '/shared/constants.js';
 import { Button, Chip, EmptyState, ProgressBar, ScreenHeader, Segmented, Skeleton, SkeletonRows, StatTile, Switch, Tabs, TextField, confirmDialog, glyph, openModal, toast, withThumb } from '/js/ui/index.js';
 import { icon } from '/js/art/index.js';
-import { optionMark } from '/js/views/clase/comun.js';
+import { questionLines } from '/js/views/clase/lineas.js';
 import { DateField, PackStack, PctPill, StudentAvatar, StudentName, WEAK, actionFailed, classExit, csvButton, dayLong, dayOf, dayText, failBox, nameOf, pct } from './profe-comun.js';
 import { homeworkState } from './profe-clase.js';
 import { statusChip } from './profe-ficha.js';
@@ -117,16 +117,14 @@ export async function HomeworkReportView(ctx) {
   /* ---------- por pregunta ---------- */
   const questionList = h('ol.mcp-qs', { aria: { label: 'Resultados por pregunta' } });
   function questionRow({ q, i }) {
-    const options = q.t === 'truefalse' ? [[true, 'Verdadero', q.distribution.true], [false, 'Falso', q.distribution.false]] : q.o.map((text, n) => [n, text, q.distribution[n]]);
+    const { caption, lines } = questionLines(q);
     return h('li.mcp-q', { class: { 'is-low': q.answers && q.correctPct < WEAK } },
       h('div.mcp-q__head', h('span.mcp-q__n', String(i + 1)), withThumb(h('p.mcp-q__text', q.q), q.image), PctPill(q.correctPct)),
-      h('ul.mcp-q__votes', options.map(([value, text, votes]) => {
-        const right = value === q.a;
-        return h('li', { class: { 'is-right': right } },
-          optionMark(q, value, { size: 'xs' }), h('span.mcp-q__opt', text, right ? h('span.mcp-q__ok', glyph('check'), h('span', 'Correcta')) : null),
-          h('span.mcp-q__bar', { aria: { hidden: 'true' } }, h('i', { style: { '--w': q.answers ? (votes / q.answers).toFixed(3) : 0 } })),
-          h('span.mcp-q__votes-n', h('b.t-num', { aria: { hidden: 'true' } }, String(votes)), h('span.sr-only', plural(votes, 'respuesta', 'respuestas'))));
-      })),
+      caption ? h('p.mcp-q__caption', caption) : null,
+      h('ul.mcp-q__votes', lines.map(({ mark, body, good, tag, n }) => h('li', { class: { 'is-right': good } },
+        mark, h('span.mcp-q__opt', body, tag ? h('span.mcp-q__ok', glyph('check'), h('span', tag)) : null),
+        h('span.mcp-q__bar', { aria: { hidden: 'true' } }, h('i', { style: { '--w': q.answers ? (n / q.answers).toFixed(3) : 0 } })),
+        h('span.mcp-q__votes-n', h('b.t-num', { aria: { hidden: 'true' } }, String(n)), h('span.sr-only', caption ? plural(n, 'acierto', 'aciertos') : plural(n, 'respuesta', 'respuestas')))))),
       h('p.mcp-q__more', h('span', q.answers ? `Aciertos: ${q.correct} de ${plural(q.answers, 'alumno', 'alumnos')}` : 'Nadie la ha contestado todavía'), h('span.mcp-q__pack', q.packName)));
   }
   const paintQuestions = () => {
@@ -136,7 +134,7 @@ export async function HomeworkReportView(ctx) {
   };
   function questionsTab() {
     paintQuestions();
-    return h('div.mcp-tab', h('div.mcp-tools', h('p.mcp-note', icon('info', { size: 20 }), h('span', 'Lo que eligió cada alumno en su primer intento.')), Segmented({ size: 'sm', label: 'Orden de las preguntas', value: order, options: [{ value: 'order', label: 'En orden' }, { value: 'hard', label: 'Más falladas primero' }], onChange: (v) => { order = v; paintQuestions(); } })), questionList);
+    return h('div.mcp-tab', h('div.mcp-tools', h('p.mcp-note', icon('info', { size: 20 }), h('span', 'Lo que contestó cada alumno en su primer intento.')), Segmented({ size: 'sm', label: 'Orden de las preguntas', value: order, options: [{ value: 'order', label: 'En orden' }, { value: 'hard', label: 'Más falladas primero' }], onChange: (v) => { order = v; paintQuestions(); } })), questionList);
   }
 
   function paint() {

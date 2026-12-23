@@ -1,6 +1,8 @@
 // Final de partida: clasificación, recompensas (rewards.grant), trofeos de la Batalla rápida,
 // registro en activity ('game_end'), historial de partidas online e informe del modo clase.
 import { ECONOMY } from '../../../shared/constants.js';
+import { isNewFormat, rightAnswer } from '../../../shared/formats.js';
+import { distributionOf } from '../../lib/answerStats.js';
 import { toIso } from '../../lib/dates.js';
 import { emptyRewards, mergeRewards } from '../../services/rewards.js';
 import { ONLINE_RULES } from './config.js';
@@ -144,17 +146,36 @@ export function createResults(hub) {
     }
   }
 
+  /**
+   * Lo que se guarda de una pregunta y su reparto. Las de elegir, tal como se vieron en la pantalla. Las de unir, ordenar y
+   * escribir, con las tarjetas en su orden bueno y las respuestas en índices originales (docs/FORMATOS.md §4). De los
+   * dibujos van las referencias: la dirección se saca al leer el informe (services/classReports.js).
+   */
+  function questionContent({ q, options, key }, answers) {
+    const { images, questions } = ctx.services;
+    if (!isNewFormat(q.t)) return { options, correctAnswer: key.correct, distribution: distributionOf({ t: q.t, o: options }, answers), ...images.copyOf(q, key.order) };
+    return {
+      options: null, ...images.stored(images.cards(q), q), ...(q.t === 'write' && { ok: q.ok ?? [] }), correctAnswer: rightAnswer(q),
+      distribution: distributionOf(q, answers.map((answer) => questions.originalAnswer(key.order, answer))),
+    };
+  }
+
+  function questionLine(entry) {
+    const { q, index, skipped } = entry;
+    const given = [...entry.votes.values()].filter(Boolean);
+    const correct = given.filter((vote) => vote.correct).length;
+    return {
+      index, id: q.id, packId: q.packId, d: q.d, t: q.t, q: q.q, ...questionContent(entry, given.map((vote) => vote.answer)),
+      answers: given.length, correct, noAnswer: entry.votes.size - given.length, correctPct: percent(correct, entry.votes.size),
+      avgMs: average(given.reduce((sum, vote) => sum + vote.ms, 0), given.length), skipped,
+    };
+  }
+
   /** Informe del modo clase: por alumno y por pregunta (lo guarda services.classReports). */
   function buildReport(room, ended, lines, teams) {
     const { match } = room;
     const played = playedQuestions(room);
-    const questions = match.history.map((entry) => ({
-      index: entry.index, id: entry.id, packId: entry.packId, d: entry.d, t: entry.t, q: entry.q, options: entry.options,
-      correctAnswer: entry.correctAnswer, answers: entry.answers, correct: entry.correct, noAnswer: entry.noAnswer,
-      correctPct: percent(entry.correct, entry.answers + entry.noAnswer), distribution: entry.distribution,
-      avgMs: average(entry.totalMs, entry.answers), skipped: entry.skipped,
-      ...entry.pictures, // referencias: la dirección se saca al leer el informe (services/classReports.js)
-    }));
+    const questions = match.history.map(questionLine);
     const players = lines.map((line) => ({
       place: line.place, name: line.name, isGuest: line.isGuest, userId: line.userId, team: line.team, score: line.score,
       correct: line.correctCount, answered: line.answeredCount, total: played, correctPct: line.correctPct, avgMs: line.avgMs, left: line.left,

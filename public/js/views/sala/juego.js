@@ -9,9 +9,10 @@
 import { h, mount, animate, fx, reducedMotion, fmtNumber } from '/js/core/dom.js';
 import {
   GameLayout, GameHud, QuestionProgress, ScoreCounter, PowerupBar, PowerupButton, showVerdict, QuestionCard, AnswerGrid, TrueFalse, preloadPictures,
-  TimerRing, ComboMeter, IconButton, toast,
+  TimerRing, ComboMeter, IconButton, toast, FormatBoard, NewVersion, isNewFormat, knowsQuestion, withTexts,
 } from '/js/ui/index.js';
 import { createMascot, planetEl, lumiEl, icon } from '/js/art/index.js';
+import { explainTitle, sharePart } from '/js/views/partida/textos.js';
 import { RankList, PhaseBar, EmoteTray, floatEmote, seatAvatar } from './comun.js';
 
 const MANY = 8;          // con más jugadores (modo clase) la lista enseña los 5 primeros y a ti
@@ -25,7 +26,8 @@ export function GameScreen(env) {
   let revealedIndex = -1;     // corrección pintada
   let boardIndex = -1;        // clasificación pintada
   let lastPhase = null;
-  let kind = null;            // 'multiple' | 'truefalse'
+  let kind = null;            // 'multiple' | 'truefalse' | 'format' (unir, ordenar y escribir)
+  let sent = null;            // lo enviado en una pregunta de unir, ordenar o escribir
   let timeUpLocal = false;
   let restoring = false;
   let sending = false;
@@ -56,11 +58,14 @@ export function GameScreen(env) {
   /* ---------- pregunta y respuestas ---------- */
   const packOf = (id) => (rc.room?.config.packs ?? []).find((p) => p.id === id);
   const qData = (q) => { const p = packOf(q.packId); return { text: q.q, image: q.image, category: p?.name ?? null, categoryIcon: p ? planetEl(p, { size: 30, animated: false }) : null, difficulty: q.d }; };
-  const card = QuestionCard({ text: '', onSpeak: () => { const q = rc.room?.round?.question; if (q) ctx.tts.speakQuestion(q.q, q.options ?? ['Verdadero', 'Falso'], { force: true, pictures: !!q.optionImages }); } });
+  const card = QuestionCard({ text: '', onSpeak: () => { const q = rc.room?.round?.question; if (q) speak(q, { force: true }); } });
+  const speak = (q, opts) => (isNewFormat(q.t) ? ctx.tts.speakFormat(q, opts) : ctx.tts.speakQuestion(q.q, q.options ?? ['Verdadero', 'Falso'], { ...opts, pictures: !!q.optionImages }));
   const grid = AnswerGrid({ options: [], onSelect: (i) => submit(i) });
   const tf = TrueFalse({ onSelect: (v) => { if (!restoring) submit(v); } });
-  tf.hidden = true;
-  const play = h('div.sala-play', card, h('div.sala-answers', grid, tf));
+  // `draft`: lo hecho hasta ahora, para seguir igual si se recarga la página (como en la partida individual)
+  const fmt = FormatBoard({ onSelect: (v) => submit(v), onChange: (v) => { const r = rc.room?.round; memo.draft = r && v !== null ? { index: r.index, id: r.question.id, value: v } : null; env.saveMemo(); } });
+  tf.hidden = true; fmt.hidden = true; fmt.actions.hidden = true;
+  const play = h('div.sala-play', card, h('div.sala-answers', grid, tf, fmt));
 
   /* ---------- clasificación ---------- */
   const rank = RankList({ meId, variant: 'side', label: 'Clasificación en vivo' });
@@ -87,7 +92,7 @@ export function GameScreen(env) {
 
   const layout = GameLayout({
     hud, main: [rankBox, play, boardEl],
-    bottom: [pwBar, h('div.sala-statusbox', status, phaseBar), tray].filter(Boolean),
+    bottom: [fmt.actions, pwBar, h('div.sala-statusbox', status, phaseBar), tray].filter(Boolean),
     side: lumi.el, class: 'sala sala-game is-waiting',
   });
 
@@ -164,35 +169,40 @@ export function GameScreen(env) {
         h('p.sala-pause__text', room.pausedReason === 'host_disconnected' ? 'Tu profe vuelve enseguida. ¡No te vayas!' : 'Tu profe ha parado un momento. Mira la pizarra.'));
       layout.append(pauseEl);
       fx.fadeIn(pauseEl);
-      grid.lock(); tf.lock();
+      lockAnswers();
     } else if (!room.paused && pauseEl) {
       const p = pauseEl; pauseEl = null;
       animate(p, [{ opacity: 1 }, { opacity: 0 }], { duration: 200 }).finished.then(() => p.remove());
-      if (room.phase === 'question' && !rc.you?.answered && !timeUpLocal) { grid.unlock(); tf.unlock(); }
+      if (room.phase === 'question' && !rc.you?.answered && !timeUpLocal) { grid.unlock(); tf.unlock(); fmt.unlock(); }
     }
   }
 
   /* ================================================================ */
   /* pregunta                                                          */
   /* ================================================================ */
-  function setAnswers(q, anim) {
-    kind = q.t === 'truefalse' ? 'truefalse' : 'multiple';
+  function setAnswers(q, anim, value = null) {
+    kind = isNewFormat(q.t) ? 'format' : q.t === 'truefalse' ? 'truefalse' : 'multiple';
     grid.hidden = kind !== 'multiple'; tf.hidden = kind !== 'truefalse';
-    if (kind === 'multiple') grid.setOptions(q.options ?? [], { animate: anim, images: q.optionImages });
+    fmt.hidden = fmt.actions.hidden = kind !== 'format'; fmt.actions.classList.remove('is-done');
+    sent = null;
+    if (kind === 'format') fmt.setQuestion(q, { animate: anim, value });
+    else if (kind === 'multiple') grid.setOptions(q.options ?? [], { animate: anim, images: q.optionImages });
     else { tf.reset(); if (anim) fx.popIn(tf); }
   }
-  const chosenNow = () => (kind === 'truefalse' ? tf.chosen : grid.chosen);
+  const chosenNow = () => (kind === 'format' ? sent : kind === 'truefalse' ? tf.chosen : grid.chosen);
   function restoreChoice(answer) {
     if (answer == null) return;
-    if (kind === 'multiple') grid.select(answer);
+    if (kind === 'format') { sent = answer; fmt.setValue(answer); fmt.lock(); fmt.actions.classList.add('is-done'); }
+    else if (kind === 'multiple') grid.select(answer);
     else if (typeof answer === 'boolean' && tf.chosen === null) { restoring = true; try { tf.press(answer); } finally { restoring = false; } }
   }
-  function lockAnswers() { grid.lock(); tf.lock(); }
+  function lockAnswers() { grid.lock(); tf.lock(); fmt.lock(); }
 
   function paintQuestion(s, { silent = false } = {}) {
     const { room, you } = s;
     const r = room.round; if (!r) return;
     const q = r.question;
+    if (!knowsQuestion(q)) { newVersion(); return; }
     const fresh = r.index !== shownIndex;
     if (fresh) {
       const anim = !silent && (shownIndex !== -1 || lastPhase === 'countdown');
@@ -203,9 +213,10 @@ export function GameScreen(env) {
       card.hideExplanation?.();
       layout.setMedia(q);
       card.setQuestion(qData(q), { animate: anim });
-      setAnswers(q, anim);
+      const { draft } = memo;
+      setAnswers(q, anim, draft?.index === r.index && draft.id === q.id && !you.answered ? draft.value : null);
       phaseBar.hidden = true; phaseBar.stop();
-      if (!silent) { lumi.setMood('idle'); ctx.tts.speakQuestion(q.q, q.options ?? ['Verdadero', 'Falso'], { pictures: !!q.optionImages }); }
+      if (!silent) { lumi.setMood('idle'); speak(q); }
       // entré con la pregunta ya empezada y sin hora límite propia: la veo, contesto desde la siguiente
       if (you.deadline == null && room.phase === 'question') lateIndex = r.index;
     }
@@ -216,6 +227,13 @@ export function GameScreen(env) {
     if (lateIndex === r.index || room.paused) lockAnswers();
     syncClock(s);
     paintStatus(s);
+  }
+
+  /** Pregunta de un tipo que esta versión del juego no conoce: a recargar (el sitio en la sala se guarda). */
+  function newVersion() {
+    ring.stop();
+    layout.replaceChildren(NewVersion({ text: 'Recarga la página para seguir jugando. Tu sitio está guardado.' }));
+    destroyed = true;
   }
 
   function syncClock(s) {
@@ -240,7 +258,12 @@ export function GameScreen(env) {
     if (destroyed || !s || s.room.phase !== 'question' || s.room.paused) return;
     timeUpLocal = true;
     card.closeZoom();
-    if (chosenNow() == null) lockAnswers();
+    if (chosenNow() == null) {
+      lockAnswers();
+      // unir, ordenar y escribir: cuenta lo que haya hecho (el servidor espera medio segundo más)
+      const done = kind === 'format' && lateIndex !== s.room.round.index ? fmt.value() : null;
+      if (done != null) { submit(done); return; }
+    }
     paintStatus(s);
     paintPowerups(s);
     if (!quiet && chosenNow() == null) lumi.setMood('surprised', 1500);
@@ -255,11 +278,11 @@ export function GameScreen(env) {
     let cls = '';
     if (room.paused) text = '';
     else if (lateIndex === r.index) text = 'Has llegado con la pregunta empezada. ¡Juegas desde la siguiente!';
-    else if (you.answered) { text = `¡Respuesta enviada!${count}`; cls = 'is-sent'; }
+    else if (you.answered) { text = kind === 'format' && timeUpLocal ? '¡Tiempo! Cuenta lo que has hecho.' : `¡Respuesta enviada!${count}`; cls = 'is-sent'; }
     else if (sending) text = 'Enviando tu respuesta…';
     else if (timeUpLocal) text = '¡Tiempo! Vamos a ver la respuesta…';
     else if (you.powerups?.double) { text = '¡Esta pregunta te vale el doble!'; cls = 'is-sent'; }
-    else text = r.answeredCount > 0 && r.playerCount > 1 ? count.trim() : 'Elige una respuesta';
+    else text = r.answeredCount > 0 && r.playerCount > 1 ? count.trim() : kind === 'format' ? '' : 'Elige una respuesta';
     status.textContent = text;
     status.className = `sala-status ${cls}`;
   }
@@ -271,6 +294,7 @@ export function GameScreen(env) {
     const index = r.index;
     ring.stop();
     sending = true;
+    if (kind === 'format') { sent = value; fmt.actions.classList.add('is-done'); }
     paintStatus(s); paintPowerups(s);
     lumi.setMood('think');
     const still = () => !destroyed && shownIndex === index && revealedIndex !== index;
@@ -284,7 +308,7 @@ export function GameScreen(env) {
       if (e.code === 'already_answered') { paintStatus(rc.snapshot); return; }
       if (e.code === 'paused') {
         const q = rc.room?.round?.question;
-        if (q) { setAnswers(q, false); lockAnswers(); eliminatedFor = -1; }
+        if (q) { setAnswers(q, false, kind === 'format' ? value : null); lockAnswers(); eliminatedFor = -1; }
         toast.info('La partida está en pausa. Contesta cuando siga.', { id: 'sala-pausa' });
         return;
       }
@@ -353,29 +377,41 @@ export function GameScreen(env) {
     card.closeZoom();
     sending = false;
     const mine = rev.results.find((x) => x.playerId === you.id) ?? null;
-    const chosen = mine ? mine.answer : null;
-    if (kind === 'multiple') { if (chosen != null && grid.chosen == null) grid.select(chosen); grid.reveal({ correct: rev.correctAnswer, chosen }); }
+    // lo que se escribe no viaja a los demás: lo mío llega en `you`
+    const chosen = !mine ? null : r.question.t === 'write' ? you.answer ?? memo.items[r.index]?.answer ?? null : mine.answer;
+    if (kind === 'format') {
+      fmt.reveal({ correct: rev.correctAnswer, chosen, ok: !!mine?.correct, near: !!you.near, texts: rev.texts, animate: live, ...(mine ? null : { tallies: rev.distribution?.counts }) });
+      fmt.actions.hidden = true;
+    } else if (kind === 'multiple') { if (chosen != null && grid.chosen == null) grid.select(chosen); grid.reveal({ correct: rev.correctAnswer, chosen, texts: rev.texts }); }
     else tf.reveal({ correct: rev.correctAnswer, chosen });
-    const verdict = !mine ? null : mine.correct ? true : mine.answer == null ? null : false;
+    const verdict = !mine ? null : mine.correct ? true : chosen == null ? null : false;
+    const part = mine ? sharePart(r.question, mine) : null;
+    const written = r.question.t === 'write' && verdict === false && !you.near;                                  // al escribir, «¡Casi!» solo si ha faltado poco
+    const detail = part || you.near || written ? explainTitle({ ...mine, near: you.near }, r.question) : null;            // «2 de 4 parejas: +50»
+    // sin explicación (hay profes que no la escriben), al menos qué parte estaba bien
+    const explain = () => (rev.explanation || !detail ? card.showExplanation(rev.explanation, { correct: verdict, title: detail ?? undefined }) : card.showExplanation(part ? detail : you.near ? 'Fíjate en cómo se escribe.' : 'Mira cómo era.', { correct: verdict, title: written ? 'No pasa nada' : '¡Casi!' }));
     if (mine) {
       if (live) progress.mark(r.index, mine.correct); else { progress.reset({ total: r.total, index: r.index, results: Object.assign(memoResults(r.total), { [r.index]: mine.correct }) }); }
     }
+    const q = withTexts(r.question, rev.texts);
+    memo.draft = null;
     memo.items[r.index] = {
-      q: r.question.q, t: r.question.t, options: r.question.options, image: r.question.image, optionImages: r.question.optionImages, packId: r.question.packId, d: r.question.d,
+      q: q.q, t: q.t, options: q.options, image: q.image, optionImages: q.optionImages, packId: q.packId, d: q.d,
+      ...(kind === 'format' ? { left: q.left, right: q.right, items: q.items, kind: q.kind, unit: q.unit } : null),
       correctAnswer: rev.correctAnswer, explanation: rev.explanation, answer: chosen, correct: mine ? !!mine.correct : null, points: mine?.points ?? 0,
     };
     env.saveMemo();
 
     const meP = mePlayer(room);
     if (live && mine) {
-      const from = kind === 'multiple' ? grid.buttons[chosen] : tf;
+      const from = kind === 'format' ? fmt : kind === 'multiple' ? grid.buttons[chosen] : tf;
       if (mine.correct) {
         sfx.play('correct', { combo: mine.streak });
         showVerdict(true, { points: mine.points, bonus: mine.double ? '¡Doble!' : mine.streak >= 3 ? `Racha ×${mine.streak}` : null, at: card });
         combo.set(mine.streak);
         score.add(mine.points, { from }).then(() => { if (!destroyed && rc.room) score.set(mePlayer(rc.room)?.score ?? score.value); });
         lumi.setMood(mine.streak >= 5 ? 'celebrate' : 'cheer', 2200);
-      } else if (mine.answer == null) {
+      } else if (chosen == null) {
         if (!timeUpLocal) sfx.play('timeUp');
         showVerdict(null, { at: card });
         combo.set(0, { sound: false });
@@ -383,18 +419,19 @@ export function GameScreen(env) {
       } else {
         sfx.play('wrong');
         ctx.fx.shake(card, { intensity: 5 });
-        showVerdict(false, { at: card });
+        showVerdict(false, { at: card, ...(you.near ? { text: '¡Casi!' } : written ? { text: '¡La próxima sale!' } : part ? { text: '¡Casi!', points: mine.points || null, bonus: part } : null) });
+        if (mine.points > 0) score.add(mine.points, { from }).then(() => { if (!destroyed && rc.room) score.set(mePlayer(rc.room)?.score ?? score.value); });   // parte bien
         combo.set(0, { sound: false });
         lumi.setMood('sad-soft', 2200);
       }
-      later(() => { if (revealedIndex === r.index && boardIndex !== r.index) card.showExplanation(rev.explanation, { correct: verdict }); }, 700);
+      later(() => { if (revealedIndex === r.index && boardIndex !== r.index) explain(); }, 700);
     } else {
       score.set(meP?.score ?? 0, { animate: false });
       combo.set(meP?.streak ?? 0, { sound: false });
-      card.showExplanation(rev.explanation, { correct: verdict });
+      explain();
     }
     status.className = 'sala-status';
-    status.textContent = !mine ? '' : mine.correct ? `¡Has ganado ${fmtNumber(mine.points)} puntos!` : r.isLast ? '¡Buen trabajo!' : '¡A por la siguiente!';
+    status.textContent = !mine ? '' : mine.points > 0 ? `¡Has ganado ${fmtNumber(mine.points)} puntos!` : r.isLast ? '¡Buen trabajo!' : '¡A por la siguiente!';
     runPhaseBar(room, r.isLast ? '¡Vamos a ver cómo ha quedado!' : 'Ahora, la clasificación…');
   }
   function runPhaseBar(room, label) {
@@ -420,7 +457,7 @@ export function GameScreen(env) {
     if (revealedIndex !== r.index) paintReveal(s, { silent: true });
     boardIndex = r.index;
     const live = lastPhase === 'reveal';
-    play.hidden = true; boardEl.hidden = false;
+    play.hidden = true; fmt.actions.hidden = true; boardEl.hidden = false;
     layout.classList.remove('is-waiting'); layout.classList.add('is-board');
     boardSub.textContent = `Pregunta ${r.index + 1} de ${r.total}`;
     paintTeams(room);

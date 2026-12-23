@@ -149,9 +149,9 @@ test('checkAnswer: aciertos, fallos, tiempo agotado y respuestas inválidas', as
   for (const q of [multiple, truefalse]) {
     const { question, key } = questions.toPublicQuestion(q);
     const right = questions.checkAnswer(q, key, correctAnswerFor(question));
-    assert.deepEqual(right, { correct: true, correctAnswer: key.correct, explanation: q.x, answered: true });
+    assert.deepEqual(right, { correct: true, correctAnswer: key.correct, explanation: q.x, answered: true, answer: key.correct, share: 1, near: false });
     assert.equal(questions.checkAnswer(q, key, wrongAnswerFor(question)).correct, false);
-    assert.deepEqual(questions.checkAnswer(q, key, null), { correct: false, correctAnswer: key.correct, explanation: q.x, answered: false });
+    assert.deepEqual(questions.checkAnswer(q, key, null), { correct: false, correctAnswer: key.correct, explanation: q.x, answered: false, answer: null, share: 0, near: false });
     assert.equal(questions.checkAnswer(q, key, undefined).correct, false);
     assert.deepEqual(questions.reveal(q, key), { correctAnswer: key.correct, explanation: q.x });
   }

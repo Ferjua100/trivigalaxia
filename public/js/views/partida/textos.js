@@ -1,7 +1,7 @@
 // TriviGalaxia — textos de la pantalla de partida (frases cortas, cálidas, en español de España).
 
 import { DIFFICULTIES, SOLO_MODES, ADVENTURE } from '/shared/constants.js';
-import { pick } from '/js/core/dom.js';
+import { fmtNumber, pick } from '/js/core/dom.js';
 
 /** Nombre del modo de cara al jugador («Campaña», nunca «Aventura»). */
 export const modeName = (mode) => SOLO_MODES[mode]?.name ?? 'Partida';
@@ -48,10 +48,22 @@ export const CHEERS = {
 };
 export const cheer = (kind) => pick(CHEERS[kind] ?? CHEERS.start);
 
+/** «2 de 4 parejas» cuando al unir u ordenar está bien una parte (si no, null). `q`: la pregunta contestada. */
+export function sharePart(q, result) {
+  const n = (q?.t === 'match' ? q.left : q?.t === 'order' ? q.items : null)?.length;
+  if (!n || result.correct || !(result.share > 0)) return null;
+  const right = Math.round(result.share * n);
+  return `${right} de ${n} ${q.t === 'match' ? 'parejas' : 'en su sitio'}`;
+}
+
 /** Título de la explicación tras responder (nunca humilla). */
-export function explainTitle(result) {
+export function explainTitle(result, q) {
+  const part = sharePart(q, result);
+  if (part) return `${result.timedOut ? 'Se acabó el tiempo. ' : ''}${part}${result.points > 0 ? `: +${fmtNumber(result.points)}` : ''}`;
+  if (result.near) return '¡Casi! Fíjate en cómo se escribe:';
   if (result.correct) return result.secondChance ? '¡A la segunda va la vencida!' : pick(['¡Correcto!', '¡Muy bien!', '¡Eso es!']);
   if (result.timedOut) return 'Se acabó el tiempo. Mira:';
+  if (q?.t === 'write') return 'No pasa nada. Mira:';          // al escribir, «¡Casi!» solo cuando de verdad ha faltado una letra
   return pick(['¡Casi! Mira:', '¡Por poco! Fíjate:', 'No pasa nada. Mira:']);
 }
 
@@ -63,6 +75,8 @@ export function difficultyNotice(change, level, mode) {
   return `Cogemos carrerilla: ahora, nivel ${name}.`;
 }
 
+const NO_FIFTY = { truefalse: 'en verdadero o falso', match: 'para unir parejas', order: 'para ordenar', write: 'si hay que escribir la respuesta' };
+
 /** Motivo por el que un comodín no se puede usar ahora (o null si se puede). */
 export function powerupBlock(id, { game, question, busy }) {
   const p = game.powerups;
@@ -71,7 +85,7 @@ export function powerupBlock(id, { game, question, busy }) {
   if (!question || busy) return 'Espera a la siguiente pregunta.';
   if (p.usedOnQuestion || question.powerup) return 'Solo un comodín por pregunta.';
   if (p.remainingInGame <= 0) return 'Ya has usado los 3 comodines de esta partida.';
-  if (id === 'fifty' && question.t !== 'multiple') return 'El 50/50 no vale en verdadero o falso.';
+  if (id === 'fifty' && question.t !== 'multiple') return `El 50/50 no vale ${NO_FIFTY[question.t] ?? 'en esta pregunta'}.`;
   if (id === 'fifty' && (question.eliminated?.length ?? 0) > 0) return 'Aquí ya hay opciones tachadas.';
   return null;
 }

@@ -11,6 +11,7 @@
 
 import { h, animate, reducedMotion, fmtNumber, fmtSigned, countUp, centerOf, wait } from '../core/dom.js';
 import { particles } from '../fx/particles.js';
+import { isNewFormat } from '/shared/formats.js';
 import { glyph, iconNode } from './glyphs.js';
 
 /* ------------------------------------------------------------------ */
@@ -110,8 +111,10 @@ export function GameHud(o = {}) {
   return el;
 }
 
-/** Marca una pantalla de juego según lleve imagen la pregunta (has-qimg) o las respuestas (has-oimg). */
+/** Marca una pantalla de juego según lleve imagen la pregunta (has-qimg) o las respuestas (has-oimg), o sea de unir, ordenar o escribir (has-format). */
 export function setMedia(el, q) {
+  el.classList.toggle('has-format', isNewFormat(q?.t));
+  if (isNewFormat(q?.t)) el.dataset.format = q.t; else delete el.dataset.format;
   const qi = !!q?.image, oi = !!q?.optionImages;
   el.classList.toggle('has-media', qi || oi);
   el.classList.toggle('has-qimg', qi);
@@ -124,7 +127,7 @@ export function setMedia(el, q) {
  * (mascota) que solo aparece en pantallas anchas. En portátiles de 768 px de alto se compacta sola para que todo quepa.
  * o: { hud (GameHud), main: [QuestionCard, AnswerGrid...], bottom: [nodos], side: nodo, foot: nodo, class }
  * Propiedades: .col (columna central), .bottom (pie), .side
- * Método: setMedia({ image, optionImages }) en cada pregunta: con imágenes, la pantalla se reparte el alto para que la
+ * Método: setMedia(q) (image, optionImages, t) en cada pregunta: con imágenes, la pantalla se reparte el alto para que la
  *   imagen salga lo más grande posible y todo quepa sin desplazarse (css/picture.css).
  */
 export function GameLayout(o = {}) {
@@ -132,7 +135,28 @@ export function GameLayout(o = {}) {
   const col = h('div.gplay__col', o.main ?? null, bottom);
   const side = o.side ? h('div.gplay__side', o.side) : null;
   const el = h('section', { class: ['view--full', 'gplay', o.class] }, o.hud ?? null, h('div.gplay__stage', col, side), o.foot ?? null);
-  el.setMedia = (q) => { setMedia(el, q); return el; };
+  el.setMedia = (q) => { setMedia(el, q); refit(); return el; };
+
+  // Unir, ordenar y escribir: si no cabe en la ventana (letra grande, barras del navegador, jefe), primero se recoge (is-snug) y, si ni
+  // así, el pie se vuelve opaco (is-cut): lo que hay debajo se ve cortado, y no se pulsa «Comprobar» creyendo tocar una tecla.
+  let frame = 0;
+  function fit() {
+    frame = 0;
+    if (!el.isConnected || el.classList.contains('is-keyboard')) return;
+    const over = () => el.offsetTop + el.offsetHeight > window.innerHeight + 1;
+    el.classList.remove('is-snug', 'is-cut');
+    if (!el.classList.contains('has-format') || !over()) return;
+    el.classList.add('is-snug');
+    el.classList.toggle('is-cut', over());
+  }
+  function refit() { frame ||= requestAnimationFrame(fit); }
+  if (typeof ResizeObserver === 'function') {
+    const observer = new ResizeObserver(refit);
+    for (const node of [el, col, bottom, ...col.children]) observer.observe(node);
+  }
+  window.addEventListener('resize', function onResize() {      // girar el móvil, o que aparezcan las barras del navegador
+    if (el.isConnected) refit(); else window.removeEventListener('resize', onResize);
+  });
   el.col = col; el.bottom = bottom; el.side = side;
   return el;
 }

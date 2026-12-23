@@ -18,6 +18,7 @@
 // o `ts`) actualiza el desfase. Si además el servidor responde a pings ({t:'ping', c} → {t:'pong', c, now})
 // se corrige con la mitad del viaje de ida y vuelta (más preciso). Todo configurable en createSocket().
 
+import { FORMATS_VERSION } from '/shared/formats.js';
 import { store } from './store.js';
 
 const BACKOFF = [500, 1000, 2000, 4000, 8000, 15000];
@@ -256,8 +257,10 @@ export function createSocket(options = {}) {
 const GUEST_KEY = 'tg:ws:guest';
 const guestToken = () => { try { return sessionStorage.getItem(GUEST_KEY); } catch { return null; } };
 
+// Este cliente sabe enseñar unir, ordenar y escribir: se dice en cada conexión (API.md §20.1).
+const USER_QUERY = { formats: FORMATS_VERSION };
 /** Socket compartido de la app contra /ws. Refleja su estado en store.ws. No conecta solo. */
-export const ws = createSocket({ storeKey: 'ws' });
+export const ws = createSocket({ storeKey: 'ws', query: USER_QUERY });
 
 // Identidad: el servidor saluda con { t: 'hello', user, guest: { id, token } | null, connId, serverTime }.
 // Guardamos el último saludo en ws.hello y el token de invitado en sessionStorage para reconectar como el mismo
@@ -270,5 +273,5 @@ ws.on('hello', (msg) => {
 /** Conecta como INVITADO (modo clase sin cuenta): /ws?guest=1, o /ws?guest=<token> para recuperar la misma identidad. */
 ws.connectAsGuest = () => ws.connect({ query: guestQuery });
 /** Conecta como JUGADOR con sesión (cookie). Úsalo en lugar de connect() si antes pudo haberse conectado como invitado. */
-ws.connectAsUser = () => ws.connect({ query: null });
-function guestQuery() { return { guest: guestToken() || '1' }; }
+ws.connectAsUser = () => ws.connect({ query: USER_QUERY });
+function guestQuery() { return { ...USER_QUERY, guest: guestToken() || '1' }; }

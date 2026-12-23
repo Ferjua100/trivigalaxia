@@ -265,6 +265,7 @@ sus WebSockets).
 | 404 | `not_found` | no existe (también rutas de `/api` desconocidas y rutas de archivos no permitidas, como `..` en `/shared`) |
 | 409 | `conflict` | choca con el estado actual (apodo ocupado, ya no se puede...) |
 | 409 | `already_owned` | ya lo tienes |
+| 409 | `client_outdated` | la pestaña es de una versión anterior y no sabe enseñar esas preguntas (`details.reason` igual): pedir que recargue (§0.5) |
 | 410 | `gone` | ruta retirada (las del antiguo PIN de la zona de adultos, §17: `details.reason: "adult_pin_removed"`) |
 | 413 | `payload_too_large` | cuerpo mayor de 100 kB |
 | 429 | `rate_limited` | demasiadas peticiones; cabecera `Retry-After` (segundos) y `details.retryAfterSeconds` |
@@ -334,6 +335,57 @@ dos campos más junto a `q` y las opciones (contrato: [`docs/IMAGENES.md`](IMAGE
 - `null` si la pregunta no lleva imagen o sus opciones son de texto. Lo guardado antes de que hubiera imágenes también da `null`.
 - Si el dibujo o la foto ya no existe, `src`, `w` y `h` son `null`: enseña el `alt` o el texto de la opción. Se contesta igual.
 - `src` no lleva el nombre de lo que se ve: es un código. La referencia (`bandera:it`) solo la recibe el profe en su editor (§16).
+
+### 0.5 Unir, ordenar y escribir
+
+Contrato: [`docs/FORMATOS.md`](FORMATOS.md). Son tres valores más de `t`: `match`, `order` y `write`. Llevan `options: null` y `optionImages: null`,
+y además estos campos (los tipos de siempre no los llevan). Reglas, textos y límites, en `shared/formats.js` (`answerText`, `timeFactor`, `FORMAT_NAMES`…).
+
+| `t` | Campos propios | `answer` y `correctAnswer` (posiciones tal como se han servido) |
+|---|---|---|
+| `match` | `left`, `right`: `[{ text, image }]`, 3 o 4 por columna, cada una barajada aparte | un hueco por tarjeta de `left`: la posición de su pareja en `right`, o `null` sin unir. Sin repetir |
+| `order` | `items`: `[{ text, image }]`, de 3 a 5, nunca ya en orden; `ends`: `["Menor","Mayor"]` o `null` | un hueco por puesto: la posición en `items` de la que va ahí. Los `null`, solo al final. Sin repetir |
+| `write` | `kind`: `number` o `text`; `unit` (se pinta al lado) o `null`; `maxLength`: 12 o 30 | texto de 1 a 40 caracteres; `correctAnswer`, la respuesta escrita bien y sin la unidad |
+
+`image` de una tarjeta es `{ src, w, h }` o `null`; si el dibujo ya no existe, `src` es `null` y se enseña `text`. `null`, una lista entera de `null` o
+solo espacios = sin contestar (`timedOut: true`, `answer: null`). Al agotarse el tiempo, manda lo que haya hecho.
+
+**Solo se sirven a quien los pide**: `formats: 1` en `POST /api/games` y en la vista previa de deberes, y `?formats=1` en `GET /api/games/current`.
+Sin eso, las preguntas son de las de siempre, y si la partida ya lleva alguna (deberes, reto diario, a medias, repaso donde solo queden de estas):
+
+```json
+{"error":{"code":"client_outdated","message":"Hay una versión nueva del juego. Recarga la página para seguir jugando.","details":{"reason":"client_outdated"}}}
+```
+
+Ejemplos reales de una partida (`question` → cuerpo de `POST /api/games/current/answer` → `result`):
+
+```json
+// Unir: dos de las cuatro parejas bien
+{"seq":1,"number":1,"id":"animales-1-201","packId":"animales","d":1,"t":"match","q":"Une cada animal con lo que nos da","options":null,"image":null,"optionImages":null,
+ "left":[{"text":"Oveja","image":{"src":"/img/q/4c69797f09e8.svg","w":320,"h":320}},{"text":"Gallina","image":{"src":"/img/q/f4c1bfe78fa1.svg","w":320,"h":320}},{"text":"Abeja","image":{"src":"/img/q/3840d9bee07a.svg","w":320,"h":320}},{"text":"Vaca","image":{"src":"/img/q/5e5932ba62c7.svg","w":320,"h":320}}],
+ "right":[{"text":"Leche","image":null},{"text":"Miel","image":null},{"text":"Huevos","image":null},{"text":"Lana","image":null}],
+ "timeLimitMs":50000,"remainingMs":49999,"eliminated":[],"powerup":null,"double":false,"shield":false,"secondChance":false}
+{"seq":1,"answer":[1,2,3,0]}
+{"seq":1,"number":1,"questionId":"animales-1-201","answer":[1,2,3,0],"correct":false,"share":0.5,"near":false,"timedOut":false,"retry":false,"correctAnswer":[3,2,1,0],"explanation":"La gallina pone huevos, la vaca da leche, la abeja hace miel y la oveja nos da su lana.","points":50,"ms":8,"streak":0,"lifeLost":false,"clockDeltaMs":null,"difficultyChange":0,"secondChance":false,"clearedFromReview":false}
+
+// Ordenar
+{"seq":1,"number":1,"id":"mates-1-211","packId":"mates","d":1,"t":"order","q":"Ordena de menor a mayor","options":null,"image":null,"optionImages":null,
+ "items":[{"text":"53","image":null},{"text":"35","image":null},{"text":"21","image":null},{"text":"12","image":null}],"ends":["Menor","Mayor"],
+ "timeLimitMs":50000,"remainingMs":50000,"eliminated":[],"powerup":null,"double":false,"shield":false,"secondChance":false}
+{"seq":1,"answer":[3,2,1,0]}
+{"seq":1,"number":1,"questionId":"mates-1-211","answer":[3,2,1,0],"correct":true,"share":1,"near":false,"timedOut":false,"retry":false,"correctAnswer":[3,2,1,0],"explanation":"Mira primero las decenas: 1, 2, 3 y 5. Así, 12, 21, 35 y 53.","points":150,"ms":3,"streak":1,"lifeLost":false,"clockDeltaMs":null,"difficultyChange":0,"secondChance":false,"clearedFromReview":false}
+
+// Escribir (con 5 letras o más, fallar por una sola daría "near": true: «¡Casi!»)
+{"seq":1,"number":1,"id":"ingles-2-221","packId":"ingles","d":2,"t":"write","q":"Escribe en inglés el nombre de este animal","options":null,"image":{"src":"/img/q/cfcf41d6edc9.svg","alt":"Un animal con collar","w":320,"h":320},"optionImages":null,
+ "kind":"text","unit":null,"maxLength":30,"timeLimitMs":30000,"remainingMs":30000,"eliminated":[],"powerup":null,"double":false,"shield":false,"secondChance":false}
+{"seq":1,"answer":"dogg"}
+{"seq":1,"number":1,"questionId":"ingles-2-221","answer":"dogg","correct":false,"share":0,"near":false,"timedOut":false,"retry":false,"correctAnswer":"dog","explanation":"Perro se dice «dog». Un cachorro es «puppy».","points":0,"ms":3,"streak":0,"lifeLost":false,"clockDeltaMs":null,"difficultyChange":0,"secondChance":false,"clearedFromReview":false}
+```
+
+- **Solo es acierto si está todo bien.** Con parte bien al unir u ordenar, `points` = base × dificultad × `share` (el doble con «Doble»), sin rapidez ni racha.
+- **Tiempo**: ×2 al unir y ordenar, ×1,5 al escribir; ya viene en `timeLimitMs`. En Contrarreloj no salen.
+- **Escudo**: el primer fallo llega con `retry: true`, `share: null` y `near: false`: no se dice qué estaba bien.
+- `lastQuestion` y `summary.answers` llevan los mismos campos, en el mismo orden en que se sirvieron: `answerText(respuesta, respuesta.answer)` da el texto.
 
 ---
 
@@ -715,7 +767,7 @@ Cada planeta (ejemplos reales de varios tipos de desbloqueo):
 |---|---|
 | `id`, `order`, `name`, `subject`, `description`, `emoji`, `colors` (3), `style` | metadatos del manifiesto |
 | `unlock` | cómo se consigue: `{type:"free"}`, `{type:"coins",price}`, `{type:"gems",price}`, `{type:"level",value}`, `{type:"stars",value}`, `{type:"streak",value}`, `{type:"achievement",value:"<id de logro>"}` |
-| `questionCounts` | nº de preguntas por dificultad `{"1":n,"2":n,"3":n,"4":n}` (planetas oficiales: 100 de cada una, 4 = Experto) |
+| `questionCounts` | nº de preguntas por dificultad `{"1":n,"2":n,"3":n,"4":n}` (planetas oficiales: entre 120 y 160 de cada una con las de imagen y las de unir, ordenar y escribir; 4 = Experto) |
 | `owned` | el jugador lo tiene (los gratuitos, siempre) |
 | `off` | el profe lo ha apagado (§22): enséñalo en gris; no se puede jugar ni comprar |
 | `unlockProgress` | progreso hacia el desbloqueo, con la misma forma para todos los tipos: `current` / `target` (en level/stars/streak `current` nunca pasa de `target`), `done` (cumple el requisito), y `price` o `value` copiados de `unlock`. En `coins`/`gems`, `current` es el saldo del jugador y `done` significa «le llega para comprarlo» (la compra es en la tienda, §5). En `streak`, `current` es la **mejor** racha. Los de tipo level/stars/streak/achievement se conceden solos al cumplirse |
@@ -1295,9 +1347,9 @@ cada una (`result`, `summary`, `rewards`, `wallet`, `powerup`, `effect`, `abando
 | `seq` | número de serie; hay que devolverlo en `answer` |
 | `number` | posición en la partida (1..N) |
 | `id`, `packId`, `d` | pregunta, planeta y dificultad (1–4; 4 = Experto) |
-| `t` | `multiple` (4 opciones) o `truefalse` |
+| `t` | `multiple` (4 opciones), `truefalse`, `match`, `order` o `write` (§0.5) |
 | `q` | enunciado |
-| `options` | 4 textos ya barajados; `null` en `truefalse` |
+| `options` | 4 textos ya barajados; `null` en los demás tipos |
 | `image`, `optionImages` | imágenes de la pregunta y de las opciones, o `null` (§0.4) |
 | `timeLimitMs`, `remainingMs` | tiempo total y restante; ambos `null` en contrarreloj (solo cuenta `game.clock`) y en los deberes (sin prisas) |
 | `eliminated` | índices de `options` quitados por el 50/50 o por un fallo con escudo |
@@ -1307,7 +1359,7 @@ cada una (`result`, `summary`, `rewards`, `wallet`, `powerup`, `effect`, `abando
 | `secondChance` | es el segundo intento tras fallar con escudo |
 
 **Cómo se responde**: `multiple` → índice 0–3 de `options`; `truefalse` → `true` o `false`;
-tiempo agotado → `null`.
+`match`, `order` y `write` → §0.5; tiempo agotado → `null`.
 
 **`result`** (corrección de la última respuesta):
 
@@ -1320,8 +1372,10 @@ tiempo agotado → `null`.
 | `seq`, `number`, `questionId` | a qué pregunta se refiere |
 | `answer` | lo que contó el servidor (`null` si llegó fuera de tiempo) |
 | `correct`, `timedOut` | acierto / tiempo agotado |
-| `correctAnswer` | índice correcto en `options`, o booleano en `truefalse` |
+| `share`, `near` | parte acertada (0 a 1; en los tipos de siempre, 0 o 1; `null` si `retry`) y «¡Casi!» al escribir. Los ejemplos de esta sección no los repiten |
+| `correctAnswer` | índice correcto en `options`, booleano en `truefalse`, o lo que dice §0.5 |
 | `explanation` | explicación para enseñar |
+| `texts` | solo si la pregunta llevaba dibujos sin nombre («Dibujo 1»…) porque el nombre daba la respuesta: los de verdad, en el orden servido. Array, o `{ left, right }` en `match` |
 | `points` | puntos ganados con esta respuesta |
 | `ms` | tiempo que tardó, medido por el servidor |
 | `streak` | racha tras esta respuesta |
@@ -1349,6 +1403,7 @@ Crea la partida y sirve la primera pregunta.
 | `packId`, `level` | texto, entero 1–10 | solo `adventure`: planeta y nivel (el 10 es el jefe) |
 | `homeworkId` | entero | solo `homework` (obligatorio): qué deberes (§21.3). `packIds` y `difficulty` se ignoran |
 | `hold` | booleano | `true` = crear sin servir la primera pregunta (fase `ready`); el reloj arranca con `next` |
+| `formats` | `1` | el cliente sabe enseñar unir, ordenar y escribir (§0.5). Mándalo siempre |
 
 Al crear se guardan en `settings` el modo (`lastMode`), la dificultad (si se envió) y los planetas
 (`lastPacks`, salvo en la prueba del día). Los deberes no cambian ninguno.
@@ -1397,7 +1452,8 @@ Errores (reales):
 | 409 | `conflict` | `reason: "daily_played"` | ya jugó (o empezó) el reto de hoy |
 | 409 | `conflict` | `reason: "daily_unavailable"` | hoy no hay reto (no hay preguntas suficientes) |
 | 409 | `conflict` | `reason: "nothing_to_review"` | no tiene fallos pendientes |
-| 409 | `conflict` | `reason: "no_questions"` | no hay preguntas para esa partida |
+| 409 | `conflict` | `reason: "no_questions"` | no hay preguntas para esa partida (también Contrarreloj con un paquete que solo tenga de unir, ordenar o escribir) |
+| 409 | `client_outdated` | `reason` (igual) | falta `formats: 1` y las preguntas de esa partida lo necesitan (§0.5). No se gasta ni el reto ni el intento |
 | 409 | `homework_closed` · `homework_done` | `reason` (igual) | deberes cerrados, o hechos y sin permiso para repetir (§21.3) |
 
 Con **paquetes de profe** (§16): si no hay bastantes preguntas de la dificultad pedida se completa con las otras del paquete. Cuando la partida es
@@ -1411,7 +1467,8 @@ abandona, no se puede repetir ese día.
 
 ### `GET /api/games/current`
 
-Partida en curso, con el mismo formato que al crear, para reanudar tras recargar la página. En
+Partida en curso, con el mismo formato que al crear, para reanudar tras recargar la página. Llámala con `?formats=1`
+(sin eso, `409 client_outdated` si la partida puede llevar preguntas de unir, ordenar o escribir, §0.5). En
 fase `feedback` trae además el último `result` y `lastQuestion`, la pregunta ya corregida tal como
 se mostró (`number`, `id`, `packId`, `d`, `t`, `q`, `options`, `image` y `optionImages` en el mismo orden), para repintar la
 corrección entera aunque se reanude desde otro dispositivo; en las demás fases los dos son `null`.
@@ -1460,7 +1517,7 @@ y `409 conflict` `not_current` si el `gameId` enviado no es el de la partida en 
 | Campo | Tipo | Notas |
 |---|---|---|
 | `seq` | entero ≥ 1 | el `question.seq` de la pregunta que se contesta |
-| `answer` | `0`–`3`, `true`/`false` o `null` | **obligatorio** (aunque sea `null` = tiempo agotado) |
+| `answer` | `0`–`3`, `true`/`false`, lista o texto (§0.5) o `null` | **obligatorio** (aunque sea `null` = tiempo agotado) |
 | `advance` | booleano, opcional | `true` = servir ya la siguiente pregunta en esta misma respuesta |
 | `gameId` | texto, opcional | `game.id` de la partida a la que va la respuesta; si no es la actual → `409 not_current` (§10.1) |
 
@@ -1699,7 +1756,7 @@ abandona. En el reto diario y en los deberes no hay comodines.
 
 | Comodín | `effect` | Qué pasa |
 |---|---|---|
-| `fifty` | `{"eliminated":[0,3]}` | quita dos opciones incorrectas (índices de `options`); también quedan en `question.eliminated`. No vale en `truefalse`. Responder una eliminada da `400 validation` |
+| `fifty` | `{"eliminated":[0,3]}` | quita dos opciones incorrectas (índices de `options`); también quedan en `question.eliminated`. Solo vale en `multiple`. Responder una eliminada da `400 validation` |
 | `freeze` | `{"addedMs":10000}` | +10 s a la pregunta (o al reloj global en contrarreloj); `remainingMs` ya viene sumado |
 | `double` | `{"double":true}` | si se acierta, la pregunta vale el doble de puntos |
 | `shield` | `{"shield":true}` | si se falla (o se agota el tiempo), segunda oportunidad en la misma pregunta |
@@ -1743,13 +1800,14 @@ Errores (reales):
 {"error":{"code":"conflict","message":"En el reto diario no se pueden usar comodines.","details":{"reason":"not_allowed"}}}
 {"error":{"code":"conflict","message":"Ahora no hay ninguna pregunta en la que usar el comodín.","details":{"reason":"no_question"}}}
 {"error":{"code":"validation","message":"El 50/50 no se puede usar en preguntas de verdadero o falso.","details":{"field":"powerup"}}}
+{"error":{"code":"validation","message":"El 50/50 no se puede usar en preguntas de unir, ordenar o escribir.","details":{"field":"powerup"}}}
 {"error":{"code":"validation","message":"«comodín» no es una opción válida.","details":{"field":"powerup"}}}
 ```
 
 | HTTP | `code` | `details` | Cuándo |
 |---|---|---|---|
 | 404 | `not_found` | `reason: "no_game"` | no hay partida |
-| 400 | `validation` | `field: "powerup"` | comodín desconocido, o `fifty` en una pregunta `truefalse` |
+| 400 | `validation` | `field: "powerup"` | comodín desconocido, o `fifty` en una pregunta que no es `multiple` |
 | 409 | `conflict` | — (sin `details`) | no le queda ninguno de ese tipo en el inventario |
 | 409 | `conflict` | `reason: "not_allowed"` | reto diario |
 | 409 | `conflict` | `reason: "no_question"` | no hay pregunta en juego (`ready` o `feedback`) |
@@ -2460,8 +2518,8 @@ paquete de otra persona responde siempre `404 not_found`, igual que si no existi
 | Campo | Significado |
 |---|---|
 | `d` | dificultad: `1` fácil, `2` media, `3` difícil (los paquetes de profe no tienen Experto: la tabla `custom_questions` solo admite 1-3; en una sala en Experto sus preguntas salen igual, empezando por las de 3) |
-| `t` | `"multiple"` (4 opciones) o `"truefalse"` |
-| `q` | enunciado, 3–150 caracteres |
+| `t` | `"multiple"` (4 opciones), `"truefalse"`, `"match"`, `"order"` o `"write"` (los tres últimos, abajo) |
+| `q` | enunciado, 3–150 caracteres (110 en `match` y `order`) |
 | `o` | en `multiple`: exactamente 4 opciones distintas de 1–42 caracteres; en `truefalse`: `null` (no se envía) |
 | `a` | en `multiple`: índice 0–3 de la opción correcta; en `truefalse`: `true` o `false` |
 | `x` | explicación, 0–180 caracteres (**opcional** aquí; en los oficiales es obligatoria) |
@@ -2469,6 +2527,26 @@ paquete de otra persona responde siempre `404 not_found`, igual que si no existi
 | `alt` | qué se ve, 0–120 caracteres. Vacío: los jugadores reciben «Imagen de la pregunta» |
 | `oi` | solo en `multiple`: 4 referencias distintas, en el orden de `o`; `null` = respuestas de texto. Con `oi`, los textos de `o` que falten se rellenan con el nombre del dibujo o «Foto 1»… |
 | `image`, `optionImages` | **solo en las respuestas**: esas imágenes para enseñarlas (§0.4), en el orden de `o` |
+
+**Unir, ordenar y escribir** (`docs/FORMATOS.md`; las reglas son `formatErrors` de `/shared/formats.js`, la misma función que puede usar el editor):
+
+| `t` | Campos propios (además de `d`, `q`, `x`, `img`, `alt`) |
+|---|---|
+| `match` | `l`, `r`: 3 o 4 textos de 1–28 caracteres, distintos dentro de cada columna; `l[i]` va con `r[i]`. `li`, `ri` (opcionales): una referencia por tarjeta de esa columna, todas o ninguna |
+| `order` | `o`: 3–5 textos de 1–34 caracteres, **en el orden bueno**. `oi` (opcional): una referencia por tarjeta. `ends` (opcional): `[principio, final]`, hasta 14 caracteres cada uno |
+| `write` | `kind`: `"number"` o `"text"`. `a`: lo que hay que escribir (texto; hasta 24 caracteres, 12 si es número). `unit` (opcional, solo números): hasta 10. `ok` (opcional): hasta 8 respuestas que también valen |
+
+- Con `li`, `ri` u `oi`, el texto que falte se rellena con el nombre del dibujo o «Foto 1»…, como en `multiple`.
+- Lo que no es de su tipo se ignora, y lo opcional que llegue vacío (`""`, `[]`, `["", ""]`, `[null, null, null]`) cuenta como no puesto.
+- En las respuestas solo salen los campos que tenga la pregunta, y además, listos para enseñar y en el orden en que se escribieron, `left` y `right`
+  (`match`) o `items` (`order`): `[{ text, image|null }]`. `o` y `a` son `null` donde no se usan.
+
+```json
+{"d":1,"t":"match","q":"Une cada animal con lo que nos da","l":["Gallina","Vaca","Abeja"],"r":["Huevos","Leche","Miel"],"li":["dibujo:gallina","dibujo:vaca","dibujo:abeja"],"x":""}
+{"d":1,"t":"order","q":"Ordena de menor a mayor","o":["12","21","35"],"ends":["Menor","Mayor"],"x":""}
+{"d":2,"t":"write","q":"¿Cuánto es 7 × 8?","kind":"number","a":"56","unit":"cm","x":""}
+{"d":2,"t":"write","q":"Escribe en inglés «perro»","kind":"text","a":"dog","ok":["a dog"],"x":""}
+```
 
 Como el autor es quien escribe las preguntas, el editor **sí** recibe la respuesta correcta (`a`).
 Durante una partida se aplican las normas de siempre: los jugadores no la reciben antes de contestar.
@@ -2608,8 +2686,8 @@ Errores (reales). Con varios fallos a la vez, `message` y `details.field` son lo
 
 | HTTP | `code` | Cuándo |
 |---|---|---|
-| 400 | `validation` | `details.field`: `d`, `t`, `q`, `x`, `o`, `o[i]` (opción número i, desde 0), `a`, `img`, `alt`, `oi` (falta alguna o están repetidas), `oi[i]` (esa no se puede usar) |
-| 409 | `conflict` | `details.reason: "duplicate_question"` (mismo enunciado con las mismas imágenes, sin contar mayúsculas ni tildes) o `"max_questions"` (ya hay 200) |
+| 400 | `validation` | `details.field`: `d`, `t`, `q`, `x`, `o`, `o[i]` (opción número i, desde 0), `a`, `img`, `alt`, `oi` (falta alguna o están repetidas), `oi[i]` (esa no se puede usar). En los formatos nuevos, también `l`, `r`, `li`, `ri`, `ends`, `ok` (la lista entera) o con su `[i]` (esa tarjeta, rótulo o alternativa), `kind` y `unit` |
+| 409 | `conflict` | `details.reason: "duplicate_question"` (mismo enunciado con las mismas imágenes, sin contar mayúsculas ni tildes; en `match` y `order`, además, con las mismas tarjetas) o `"max_questions"` (ya hay 200) |
 
 ### `PUT /api/custom-packs/:id/questions/:questionId`
 
@@ -2662,9 +2740,23 @@ dobles (`""` = una comilla) y así contener el separador o saltos de línea. Má
 - `correcta`: en `multiple`, el número de la opción `1`–`4`, la letra `A`–`D` o el texto exacto de la opción;
   en `vf`: `verdadero`/`falso` (también `v`/`f`, `true`/`false`, `si`/`no`).
 - En `vf` las columnas de opciones se dejan vacías.
+- `unir`: cada celda de opción es una pareja, `gallina=huevos`. Se parte por el primer `=`; uno que sea del texto se escribe `\=` (y una barra, `\\`).
+- `ordenar`: las tarjetas en las opciones, ya en su orden.
+- `escribir`: la respuesta en `correcta`, y en las opciones, lo que también vale. Es un número si lo son todas o si lleva unidad; para decirlo a mano,
+  `escribir número` o `escribir palabra`.
+
+Columnas que se pueden añadir (`csvExtraColumns` en `GET /api/custom-packs`): `opcion5` (quinta tarjeta de ordenar), `opcion6`–`opcion8` (más
+alternativas al escribir), `unidad`, y `principio` y `final` (los rótulos de ordenar).
+
+```
+dificultad;tipo;pregunta;opcion1;opcion2;opcion3;opcion4;correcta;explicacion
+1;unir;Une cada animal con lo que nos da;Gallina=Huevos;Vaca=Leche;Abeja=Miel;;;
+1;ordenar;Ordena de menor a mayor;12;21;35;;;
+2;escribir;¿Cuánto es 7 × 8?;;;;;56;
+```
 
 **JSON**: `{ "questions": [ <pregunta>, ... ] }`, un array de preguntas directamente, o un archivo
-exportado (`GET .../export?format=json`). Cada pregunta con el formato de arriba (`d, t, q, o, a, x` y, si lleva imágenes, `img, alt, oi`: dibujos de la biblioteca y
+exportado (`GET .../export?format=json`). Cada pregunta con el formato de arriba (`d, t, q, o, a, x`, lo propio de su tipo y, si lleva imágenes, `img, alt, oi, li, ri`: dibujos de la biblioteca y
 fotos propias; las fotos de otra cuenta son un error de su fila).
 
 Ejemplo real: CSV de 4 filas con 2 errores, sin `onlyValid` → **no se importa nada**:
@@ -2701,7 +2793,7 @@ dificultad,tipo,pregunta,opcion1,opcion2,opcion3,opcion4,correcta,explicacion
 ```
 
 Respuesta: `{ imported, total, valid, invalid, errors, dryRun, pack }` (`pack` = resumen actualizado).
-Las preguntas repetidas (dentro del archivo o respecto a las que ya hay en modo `append`) cuentan
+Una pareja sin su `=` es un error de su fila sin `field`. Las preguntas repetidas (dentro del archivo o respecto a las que ya hay en modo `append`) cuentan
 como error de su fila («Esta pregunta está repetida.»), y también las que ya no caben en el paquete
 («No cabe: un paquete puede tener como mucho 200 preguntas.»).
 
@@ -2719,7 +2811,7 @@ Errores:
 ### `GET /api/custom-packs/:id/export?format=json|csv`
 
 Descarga el paquete (`Content-Disposition: attachment`). `format` por defecto `json`. **Las fotos no viajan**: en el JSON la pregunta sale sin su
-`img`, o sin sus `oi` si alguna es una foto (los dibujos de la biblioteca sí van); el CSV solo lleva texto. La cabecera **`X-Images-Lost`** dice cuántas
+`img`, o sin sus `oi` (o `li`, o `ri`) si alguna es una foto (los dibujos de la biblioteca sí van); el CSV solo lleva texto. La cabecera **`X-Images-Lost`** dice cuántas
 preguntas han perdido alguna imagen en el archivo (`0` = ninguna), para avisar al profe.
 
 - JSON (`Content-Type: application/json`, archivo `los-rios-de-mi-pueblo.json`):
@@ -2731,7 +2823,8 @@ preguntas han perdido alguna imagen en el archivo (`0` = ninguna), para avisar a
 - CSV (`Content-Type: text/csv; charset=utf-8`, archivo `los-rios-de-mi-pueblo.csv`): con marca BOM
   para que Excel lo abra con tildes, separador `;` y saltos `\r\n`. `correcta` va como número 1–4 o
   `verdadero`/`falso`. Las celdas que empiezan por `=`, `+`, `-` o `@` llevan un apóstrofo delante
-  (protección frente a fórmulas en hojas de cálculo) que la importación vuelve a quitar.
+  (protección frente a fórmulas en hojas de cálculo) que la importación vuelve a quitar. Las columnas de más solo salen si
+  alguna pregunta las usa: con las de siempre, el archivo es el de siempre.
 
 ```
 dificultad;tipo;pregunta;opcion1;opcion2;opcion3;opcion4;correcta;explicacion
@@ -3281,6 +3374,8 @@ con ejemplos, está junto al protocolo:
   una identidad y devuelve un `token`; para **reconectar como el mismo invitado** hay que volver a
   conectar con `/ws?guest=<token>` (guárdalo en `sessionStorage`). Con `?guest=` la conexión es de
   invitado aunque el navegador tenga sesión.
+- **`formats=1`** (`/ws?formats=1`, `/ws?guest=<token>&formats=1`): este cliente sabe enseñar unir, ordenar y escribir (§0.5).
+  Mándalo siempre, también como invitado, en la pizarra del profe y al reconectar. Qué pasa sin él: §20.2.9.
 - Sin sesión y sin `guest` el servidor rechaza la conexión (HTTP 401 en el *handshake*; desde otro
   origen, 403). El navegador solo ve un `close`/`error` sin abrir.
 
@@ -3464,6 +3559,7 @@ Ejemplo completo: sala privada recién creada (lo que recibe quien la crea).
     "team": null,
     "answered": false,
     "answer": null,
+    "near": false,
     "deadline": null,
     "powerups": {
       "allowed": ["fifty","double","freeze"],
@@ -3523,14 +3619,14 @@ Ejemplo completo: sala privada recién creada (lo que recibe quien la crea).
 
 ```json
 "round": {"index":0,"total":5,"question":{"id":"naturaleza-2-008","packId":"naturaleza","d":2,"t":"multiple","q":"¿Qué instrumento indica la dirección del viento?","options":["El termómetro","El pluviómetro","El barómetro","La veleta"]},"startedAt":1797786318171,"endsAt":1797786333171,"durationMs":15000,"answeredCount":0,"playerCount":3,"isLast":false}
-"you": {"role":"player","id":"p1","isHost":true,"team":null,"answered":false,"answer":null,"deadline":1797786333171,"powerups":{"allowed":["fifty","double","freeze"],"inventory":{"fifty":2,"double":0,"freeze":2},"usedInGame":0,"leftInGame":3,"usedThisQuestion":null,"removed":null,"double":false,"frozenUntil":null},"outcome":null}
+"you": {"role":"player","id":"p1","isHost":true,"team":null,"answered":false,"answer":null,"near":false,"deadline":1797786333171,"powerups":{"allowed":["fifty","double","freeze"],"inventory":{"fifty":2,"double":0,"freeze":2},"usedInGame":0,"leftInGame":3,"usedThisQuestion":null,"removed":null,"double":false,"frozenUntil":null},"outcome":null}
 ```
 
 | Campo de `round` | Significado |
 |---|---|
 | `index`, `total`, `isLast` | número de pregunta (desde 0), total y si es la última |
-| `question` | pregunta pública: `{ id, packId, d, t, q, options, image, optionImages }`. `t` = `"multiple"` (4 `options`, ya barajadas para esta partida) o `"truefalse"` (`options: null`); imágenes, §0.4 |
-| `startedAt`, `endsAt`, `durationMs` | reloj común de la pregunta (marcas del servidor) |
+| `question` | pregunta pública: `{ id, packId, d, t, q, options, image, optionImages }`. `t` = `"multiple"` (4 `options`, ya barajadas para esta partida), `"truefalse"` (`options: null`), `"match"`, `"order"` o `"write"` (con sus campos, §0.5; el mismo orden para todos); imágenes, §0.4 |
+| `startedAt`, `endsAt`, `durationMs` | reloj común de la pregunta (marcas del servidor). `durationMs` = `config.seconds`, ×2 al unir y ordenar y ×1,5 al escribir |
 | `answeredCount`, `playerCount` | cuántos han contestado / cuántos juegan |
 | `reveal` | **solo desde la fase `reveal`** (ver abajo) |
 
@@ -3541,6 +3637,7 @@ Ejemplo completo: sala privada recién creada (lo que recibe quien la crea).
 | `isHost` | mandas en la sala |
 | `team` | tu equipo |
 | `answered`, `answer` | si ya has contestado esta pregunta y **tu** respuesta (para repintarla al reconectar) |
+| `near` | solo puede ser `true` en `reveal`: has escrito la palabra con una letra mal («¡Casi!»). Los demás no lo saben |
 | `deadline` | **tu** hora límite para contestar (normalmente `round.endsAt`; más tarde si usas «Congelar»). Usa este campo para tu reloj |
 | `powerups` | `null` si no hay comodines en la sala (o eres invitado); si los hay: `{ allowed, inventory, usedInGame, leftInGame, usedThisQuestion, removed, double, frozenUntil }` (§20.2.7) |
 | `outcome` | en `finished`: tu resultado y tus recompensas (§20.2.5); `null` para invitados |
@@ -3551,21 +3648,22 @@ La vista del profesor es más corta: `{ "role":"host", "id":"host", "isHost":tru
 **Revelación** (`room.phase: "reveal"`): `round.reveal` de la misma pregunta.
 
 ```json
-"reveal": {"correctAnswer":3,"explanation":"La veleta gira hasta apuntar hacia el lugar de donde sopla el viento. Muchas tienen forma de gallo.","distribution":{"counts":[2,0,1,0],"none":0},"results":[{"playerId":"p1","answer":0,"correct":false,"points":0,"ms":3,"streak":0,"double":false},{"playerId":"p2","answer":2,"correct":false,"points":0,"ms":2,"streak":0,"double":false},{"playerId":"p3","answer":0,"correct":false,"points":0,"ms":4,"streak":0,"double":false}]}
+"reveal": {"correctAnswer":3,"explanation":"La veleta gira hasta apuntar hacia el lugar de donde sopla el viento. Muchas tienen forma de gallo.","distribution":{"counts":[2,0,1,0],"none":0},"results":[{"playerId":"p1","answered":true,"answer":0,"correct":false,"share":0,"points":0,"ms":3,"streak":0,"double":false},{"playerId":"p2","answered":true,"answer":2,"correct":false,"share":0,"points":0,"ms":2,"streak":0,"double":false},{"playerId":"p3","answered":true,"answer":0,"correct":false,"share":0,"points":0,"ms":4,"streak":0,"double":false}]}
 ```
 
 Y de una pregunta de verdadero/falso (modo clase):
 
 ```json
-"reveal": {"correctAnswer":true,"explanation":"En español la h es muda: no tiene sonido. Junto a la c forma un sonido nuevo: «ch», como en «coche».","distribution":{"counts":{"true":1,"false":0},"none":2},"results":[{"playerId":"p1","answer":true,"correct":true,"points":225,"ms":1,"streak":1,"double":false},{"playerId":"p2","answer":null,"correct":false,"points":0,"ms":null,"streak":0,"double":false},{"playerId":"p3","answer":null,"correct":false,"points":0,"ms":null,"streak":0,"double":false}]}
+"reveal": {"correctAnswer":true,"explanation":"En español la h es muda: no tiene sonido. Junto a la c forma un sonido nuevo: «ch», como en «coche».","distribution":{"counts":{"true":1,"false":0},"none":2},"results":[{"playerId":"p1","answered":true,"answer":true,"correct":true,"share":1,"points":225,"ms":1,"streak":1,"double":false},{"playerId":"p2","answered":false,"answer":null,"correct":false,"share":0,"points":0,"ms":null,"streak":0,"double":false},{"playerId":"p3","answered":false,"answer":null,"correct":false,"share":0,"points":0,"ms":null,"streak":0,"double":false}]}
 ```
 
 | Campo de `reveal` | Significado |
 |---|---|
-| `correctAnswer` | índice de la opción correcta en `question.options` (0-3) o `true`/`false` |
+| `correctAnswer` | índice de la opción correcta en `question.options` (0-3), `true`/`false`, o lo que dice §0.5 |
 | `explanation` | explicación de la pregunta (texto) |
-| `distribution` | cuántos marcaron cada cosa: `counts` es un array por opción (`multiple`) o `{ "true": n, "false": n }`; `none` = cuántos no contestaron |
-| `results[]` | por jugador: `playerId`, `answer` (o `null` si no contestó), `correct`, `points` ganados, `ms` que tardó (medido en el servidor; `null` sin respuesta), `streak` tras esta pregunta y `double` (usó «Doble») |
+| `texts` | solo si la pregunta llevaba dibujos sin nombre («Dibujo 1»…) porque el nombre daba la respuesta: los de verdad, en el orden servido. Array, o `{ left, right }` en `match` |
+| `distribution` | cuántos marcaron cada cosa: `counts` es un array por opción (`multiple`), `{ "true": n, "false": n }` o lo que dice §20.2.9 en los formatos nuevos; `none` = cuántos no contestaron |
+| `results[]` | por jugador: `playerId`, `answered`, `answer` (`null` si no contestó y **siempre** en `write`), `correct`, `share` (0-1, parte acertada), `points` ganados (al unir y ordenar, también con parte bien), `ms` que tardó (medido en el servidor; `null` sin respuesta), `streak` tras esta pregunta y `double` (usó «Doble») |
 
 En `reveal` los marcadores de `players[]` ya incluyen la pregunta (`score`, `lastPoints`, `place`).
 La fase `scoreboard` es la misma instantánea con otra `phase` (clasificación parcial: pinta
@@ -3928,13 +4026,46 @@ Resultados con equipos:
 ```
 
 - `index` = `round.index` de la pregunta que contestas; `answer` = índice de `question.options`
-  (0-3) o `true`/`false`.
+  (0-3), `true`/`false` o, en los formatos nuevos, lo que dice §0.5.
+- `null` (o una lista entera de `null`, o solo espacios) es **no haber contestado**: llega `answer_ack` con `ms: null` y `answer: null`,
+  nadie recibe `answered` y se puede contestar de verdad mientras quede tiempo.
 - **Una respuesta por pregunta**, no se puede cambiar. `answer_ack` confirma que cuenta y el
   tiempo `ms` medido por el servidor; **no** dice si es correcta (eso llega en la revelación).
 - Errores: `wrong_phase` (no hay pregunta abierta, o entraste tarde y juegas desde la siguiente),
   `stale_question` (`index` de otra pregunta), `already_answered`, `too_late`, `paused`,
   `validation` (respuesta que no casa con el tipo de pregunta), `not_player` (el profesor).
 - Todos reciben `answered` cuando alguien contesta (quién, no qué).
+
+**Unir, ordenar y escribir** (§0.5; contrato en [`docs/FORMATOS.md`](FORMATOS.md) §4):
+
+- **Al acabarse el tiempo** (`you.deadline`), manda lo que haya hecho: vale durante 0,5 s más. Un solo envío, como siempre.
+- **Puntos**: solo es acierto si está todo bien. Con parte bien al unir u ordenar, `points` = base × dificultad × `share` (el doble con
+  «Doble»), sin rapidez; la racha se pierde.
+- **Reparto** (`round.reveal.distribution.counts`): `match` → aciertos de cada tarjeta de `question.left`, en el orden servido; `order` →
+  aciertos de cada puesto; `write` → `{ "right": n, "wrong": n }`.
+- **Lo que se escribe es privado**: no se manda a los compañeros ni al profesor en directo (su pantalla se proyecta). Cada uno ve lo suyo en
+  `you.answer`, y si fue por una letra, en `you.near`. El profe tiene las equivocadas más repetidas en el informe (§20.2.15): **no las
+  pintes en la pantalla proyectada**.
+- El 50/50 da `validation` y no se gasta. «Doble» y «Congelar», como siempre.
+- **Pestañas sin `formats=1`** (§20.1): basta con que una de la sala (jugador o profesor) no lo haya mandado para que al empezar solo salgan preguntas de las
+  de siempre. Si el paquete elegido solo tiene de las nuevas, `room_start` da `players_outdated` (`details.players`), o `client_outdated` si es la
+  del anfitrión. Si tiene de las dos y por eso la partida sale más corta, empieza igual y quien la ha empezado recibe `players_outdated` con `re: null`. Entrar o reconectar con una pestaña así en una partida a la que le quedan preguntas nuevas da `client_outdated`. Al reconectar
+  llega solo, con `re: null`, tras un `session` con `room.here: false`: el sitio se guarda el tiempo de siempre, así que basta con recargar.
+
+Ejemplos reales de una clase (lo que manda Marcos, su `answer_ack`, la revelación que ven todos y, al escribir, el `you` de Marcos):
+
+```json
+// Unir: "left": Francia, España, Italia · "right": Madrid, Roma, París
+{"t":"answer","index":4,"answer":[0,2,1]}
+{"t":"answer_ack","index":4,"ms":1,"answer":[0,2,1]}
+"reveal": {"correctAnswer":[2,0,1],"explanation":"Capitales.","distribution":{"counts":[2,1,2],"none":0},"results":[{"playerId":"p1","answered":true,"answer":[2,0,1],"correct":true,"share":1,"points":195,"ms":1,"streak":5,"double":false},{"playerId":"p2","answered":true,"answer":[0,2,1],"correct":false,"share":0.3333333333333333,"points":33,"ms":1,"streak":0,"double":false},{"playerId":"p3","answered":true,"answer":[2,null,null],"correct":false,"share":0.3333333333333333,"points":33,"ms":2,"streak":0,"double":false}]}
+
+// Escribir: por una letra
+{"t":"answer","index":9,"answer":"perrro"}
+{"t":"answer_ack","index":9,"ms":2,"answer":"perrro"}
+"reveal": {"correctAnswer":"perro","explanation":"El perro ladra: guau, guau.","distribution":{"counts":{"right":1,"wrong":2},"none":0},"results":[{"playerId":"p1","answered":true,"answer":null,"correct":true,"share":1,"points":150,"ms":1,"streak":1,"double":false},{"playerId":"p2","answered":true,"answer":null,"correct":false,"share":0,"points":0,"ms":2,"streak":0,"double":false},{"playerId":"p3","answered":true,"answer":null,"correct":false,"share":0,"points":0,"ms":2,"streak":0,"double":false}]}
+"you": {"role":"player","id":"p2","isHost":false,"team":null,"answered":true,"answer":"perrro","near":true,"deadline":null,"powerups":null,"outcome":null}
+```
 
 **Emotes y frases** (si `config.emotes`): solo índices de `EMOTES` y `QUICK_PHRASES` de
 `shared/constants.js`, nunca texto libre. Máximo 5 cada 10 s por jugador (`rate_limited`).
@@ -4037,7 +4168,7 @@ los demás.
 | `kicked` | `code` | el anfitrión te ha expulsado |
 | `queue` | `now, status` + (`since, startsAt, fillAt, waiting` \| `reason` \| `code`) | cambios en la cola |
 | `answered` | `index, playerId, answeredCount, playerCount` | alguien ha contestado |
-| `answer_ack` | `index, ms, answer` | tu respuesta cuenta |
+| `answer_ack` | `index, ms, answer` | tu respuesta cuenta (o, con `answer: null`, consta que no has contestado) |
 | `powerup_result` | `index, id, left, leftInGame` + (`removed` \| `deadline, freezeMs`) | tu comodín se ha aplicado |
 | `emote` | `playerId, kind, i` | emote o frase de un jugador |
 | `presence_list` | `now, friends: [{ id, status }]` | respuesta a `presence_get` |
@@ -4083,6 +4214,8 @@ Formato de §20.1. `message` está en español para niños: se puede mostrar tal
 | `not_player` | el profesor no juega (`answer`, `room_ready`, `emote`, `powerup`) |
 | `not_enough_players` | faltan jugadores para empezar |
 | `not_ready` | hay jugadores sin marcar «listo» (`details.players`) |
+| `client_outdated` | esta pestaña es de una versión anterior y no sabe enseñar las preguntas de esa partida: pedir que recargue (§20.2.9) |
+| `players_outdated` | al empezar: el paquete solo tiene preguntas de unir, ordenar o escribir y hay jugadores con una versión anterior (`details.players`; sus nombres van en el mensaje). Con `re: null` es solo un aviso para quien ha empezado: la partida sale más corta por ese motivo (`details.total` preguntas) |
 | `wrong_phase` | el mensaje no vale en la fase actual |
 | `stale_question` | `index` no es la pregunta abierta |
 | `already_answered` | ya contestaste esta pregunta |
@@ -4260,9 +4393,18 @@ título de sus clases y las partidas de clase en las que no jugó nadie con cuen
 - `players[]` (por alumno): `place, name, isGuest, userId, team, score, correct` (aciertos),
   `answered` (respondidas), `total` (preguntas jugadas), `correctPct`, `avgMs` (tiempo medio de
   respuesta), `left`.
-- `questions[]` (por pregunta): texto, `options`, `image` y `optionImages` (§0.4) tal como se mostraron, `correctAnswer` (índice o
-  booleano), `answers`, `correct`, `noAnswer`, `correctPct`, `distribution` (array por opción, o
+- `questions[]` (por pregunta): texto, `options`, `image` y `optionImages` (§0.4) tal como se mostraron, `correctAnswer` (índice,
+  booleano o lo de abajo), `answers`, `correct`, `noAnswer`, `correctPct`, `distribution` (array por opción, o
   `{ "true", "false" }`), `avgMs`, `skipped` (saltada con `host_skip` o cortada por `host_end`; no puntúa).
+- En unir, ordenar y escribir, las tarjetas van en su **orden bueno**, no en el que se sirvieron: `left[i]` con `right[i]`, o `items` ya ordenadas
+  (`correctAnswer`: `[0,1,2…]`). `distribution`: aciertos por pareja, aciertos por puesto o, en `write`, `[{ "text", "count" }]` con las 6
+  equivocadas más repetidas (`"(texto oculto)"` si no pasan el filtro de los apodos). `write` lleva además `kind`, `unit` y `ok` (lo que también valía).
+  `answerText(pregunta, pregunta.correctAnswer)` (`shared/formats.js`) da la respuesta en palabras, también en los tipos de siempre.
+
+  ```json
+  {"index":9,"id":"animales-1-221","packId":"animales","d":1,"t":"write","q":"¿Qué animal hace «guau»? Escríbelo","options":null,"kind":"text","unit":null,"maxLength":30,"ok":["perrito"],"correctAnswer":"perro","distribution":[{"text":"gato","count":1},{"text":"perrro","count":1}],"answers":3,"correct":1,"noAnswer":0,"correctPct":33.3,"avgMs":2,"skipped":false,"image":null,"optionImages":null}
+  ```
+
 - `summary`: `players`, `questions` (jugadas), `avgCorrectPct`, `avgScore`. `teams`: `null` o la
   clasificación por equipos.
 - Alumnos que **se van** en plena partida siguen en el informe con `left: true` y sus respuestas.
@@ -4288,6 +4430,9 @@ N.º;Pregunta;Respuesta correcta;% de acierto;Aciertos;Respuestas;Sin responder;
 3;3 × 7 da el mismo resultado que 7 × 3.;Verdadero;Saltada;0;0;3;;Verdadero;0;Falso;0
 4;¿De qué país fue reina Cleopatra?;Egipto;0;0;2;1;0,0;India;2;México;0;Egipto;0;China;0
 ```
+
+Con preguntas de ordenar o escribir puede haber hasta seis pares de columnas (`Opción F;Votos F`): cada pareja (`Gallina → Huevos`) o puesto (`1.º 12`)
+con sus aciertos, o cada respuesta equivocada (`Fallo: perro`) con las veces que salió.
 
 **`DELETE /api/class-reports/:id`** → `{"ok":true}`.
 
@@ -4404,6 +4549,10 @@ Al alumno nunca le llegan el código, su «nombre en clase» ni nada de sus comp
   propio que se ha editado), `400 validation` con `field: "questionIds"`, `reason: "stale_questions"` e `ids`.
 - Las preguntas de la vista previa y del detalle llevan `image` y `optionImages` (§0.4), en el orden de `o`.
 - `distribution` cuenta los votos por opción **original** (o `{ "true": n, "false": n }`), del primer intento de cada alumno.
+- **Unir, ordenar y escribir** (§0.5): manda `"formats": 1` en la vista previa; sin él solo propone de las de siempre. Llevan `o: null` y sus campos
+  (`left`/`right`, `items`/`ends`, `kind`/`unit`/`maxLength` y `ok`) en el orden **bueno**, y `a` con la forma de siempre: `[0,1,2,3]` o el texto.
+  `distribution` es: `match`, aciertos por pareja `[2,1,2,0]`; `order`, aciertos por puesto; `write`, las 6 equivocadas más repetidas
+  `[{ "text": "camon", "count": 3 }]` (lo que no pasa el filtro de palabras sale como «(texto oculto)»). En el CSV van en las mismas columnas de opciones.
 - Al mandarlos llega por WebSocket a los alumnos de la clase que estén conectados:
   `{"t":"homework_new","homeworkId":1,"title":"Repaso de tablas","groupName":"3.º B"}`.
 
@@ -4447,7 +4596,7 @@ Al alumno nunca le llegan el código, su «nombre en clase» ni nada de sus comp
 Cuenta todo lo que juega el alumno en cualquier modo, **desde el día en que entró en la clase** (ese día incluido). Los paquetes
 de profe entran como un tema más: `{ packId: "custom:2", name, subject: "", custom: true, emoji, colors, style, … }` (los planetas llevan `custom: false`); en el
 CSV su asignatura es «Paquete del profe». Al borrar el paquete, el tema desaparece. En la ficha del alumno, `hardest`
-(`{ id, packId, packName, q, a, answer, image, optionImages, wrongCount }`; `a` = respuesta correcta en el orden original, el de `optionImages`) trae preguntas de planetas y de los
+(`{ id, packId, packName, t, q, a, answer, image, optionImages, wrongCount }`; `a` = respuesta correcta en el orden original, el de `optionImages`) (y los campos de §0.5) trae preguntas de planetas y de los
 paquetes **de quien la mira**: las de los paquetes de otro profe no se enseñan. Los CSV llevan «;», BOM y las mismas defensas que los informes del modo clase (§20.2.15).
 
 ---

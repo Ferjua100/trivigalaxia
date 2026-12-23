@@ -9,7 +9,7 @@
 // animación («en vivo» si venimos de la fase anterior, «restaurado» si no) y cuenta lo que ya trae `reveal`.
 
 import { h, mount, animate, fx, reducedMotion, fmtNumber, plural } from '/js/core/dom.js';
-import { QuestionCard, AnswerGrid, TrueFalse, TimerRing, ProgressBar, Button, confirmDialog, toast, setMedia, preloadPictures } from '/js/ui/index.js';
+import { QuestionCard, AnswerGrid, TrueFalse, TimerRing, ProgressBar, Button, confirmDialog, toast, setMedia, preloadPictures, FormatBoard, NewVersion, isNewFormat, knowsQuestion } from '/js/ui/index.js';
 import { createMascot, planetEl, lumiEl, icon } from '/js/art/index.js';
 import { RankList, PhaseBar, seatAvatar } from '/js/views/sala/comun.js';
 import { LETTERS } from './comun.js';
@@ -22,7 +22,7 @@ export function GameScreen(env) {
   let destroyed = false;
   let shownIndex = -1, revealedIndex = -1, boardIndex = -1;
   let lastPhase = null;
-  let kind = null;                 // 'multiple' | 'truefalse'
+  let kind = null;                 // 'multiple' | 'truefalse' | 'format' (unir, ordenar y escribir)
   let oldPlaces = new Map();
   let busy = false;                // petición del profesor en vuelo
   const timers = new Set();
@@ -39,8 +39,9 @@ export function GameScreen(env) {
   const card = QuestionCard({ text: '', projector: true, onSpeak: () => speak(true) });
   const grid = AnswerGrid({ options: [], keys: false, keyHint: false, sound: false, class: 'clase-answers' });
   const tf = TrueFalse({ keys: false, keyHint: false, sound: false, class: 'clase-answers' });
-  tf.hidden = true;
-  const play = h('div.clase-play', card, h('div.clase-play__answers', grid, tf));
+  const fmt = FormatBoard({ readOnly: true });          // tarjetas con letras y números, sin tocar
+  tf.hidden = true; fmt.hidden = true;
+  const play = h('div.clase-play', card, h('div.clase-play__answers', grid, tf, fmt));
 
   /* ---------- lateral: reloj y respuestas en vivo ---------- */
   const ring = TimerRing({ size: '8.5rem', warnAt: 5, sound: true, label: 'Tiempo de la pregunta' });
@@ -150,9 +151,10 @@ export function GameScreen(env) {
   const packOf = (id) => (rc.room?.config.packs ?? []).find((p) => p.id === id);
   function setAnswers(q, anim) {
     play.querySelectorAll('.clase-ans__count, .clase-ans__bar').forEach((n) => n.remove());     // reparto de la pregunta anterior
-    kind = q.t === 'truefalse' ? 'truefalse' : 'multiple';
-    grid.hidden = kind !== 'multiple'; tf.hidden = kind !== 'truefalse';
-    if (kind === 'multiple') {
+    kind = isNewFormat(q.t) ? 'format' : q.t === 'truefalse' ? 'truefalse' : 'multiple';
+    grid.hidden = kind !== 'multiple'; tf.hidden = kind !== 'truefalse'; fmt.hidden = kind !== 'format';
+    if (kind === 'format') fmt.setQuestion(q, { animate: anim });
+    else if (kind === 'multiple') {
       grid.setOptions(q.options ?? [], { animate: anim, images: q.optionImages });
       grid.buttons.forEach((b) => { b.disabled = true; b.classList.add('clase-ans'); });   // en la pizarra no se contesta
     } else {
@@ -169,6 +171,7 @@ export function GameScreen(env) {
     const { room } = s;
     const r = room.round; if (!r) return;
     const q = r.question;
+    if (!knowsQuestion(q)) { ring.stop(); destroyed = true; el.replaceChildren(NewVersion({ text: 'Recarga la página para seguir. La clase os espera en pausa.' })); return; }
     if (r.index !== shownIndex) {
       const anim = !silent && (shownIndex !== -1 || lastPhase === 'countdown');
       shownIndex = r.index;
@@ -232,13 +235,14 @@ export function GameScreen(env) {
   function speak(force) {
     const q = rc.room?.round?.question;
     if (!q) return;
-    ctx.tts.speakQuestion(q.q, q.options ?? ['Verdadero', 'Falso'], { force: !!force, pictures: !!q.optionImages });
+    if (isNewFormat(q.t)) ctx.tts.speakFormat(q, { force: !!force });
+    else ctx.tts.speakQuestion(q.q, q.options ?? ['Verdadero', 'Falso'], { force: !!force, pictures: !!q.optionImages });
   }
 
   /* ================================================================ */
   /* corrección                                                        */
   /* ================================================================ */
-  function answerButtons() { return kind === 'multiple' ? grid.buttons : [...tf.querySelectorAll('.answer')]; }
+  function answerButtons() { return kind === 'format' ? [] : kind === 'multiple' ? grid.buttons : [...tf.querySelectorAll('.answer')]; }
   function paintReveal(s, { silent = false } = {}) {
     const { room } = s;
     const r = room.round; const rev = r?.reveal;
@@ -249,17 +253,20 @@ export function GameScreen(env) {
     ring.stop();
     whoBox.hidden = true;
     el.classList.add('is-reveal');
-    const counts = kind === 'multiple' ? (rev.distribution?.counts ?? []) : [rev.distribution?.counts?.true ?? 0, rev.distribution?.counts?.false ?? 0];
+    // al unir y ordenar, `tallies` son los aciertos de cada tarjeta (salen en ella); lo que alguien escribe no se enseña aquí nunca
+    const format = kind === 'format', tallies = r.question.t === 'write' ? null : rev.distribution?.counts;
+    const counts = format ? [rev.results.filter((x) => x.correct).length, rev.results.filter((x) => x.answered && !x.correct).length] : kind === 'multiple' ? (rev.distribution?.counts ?? []) : [rev.distribution?.counts?.true ?? 0, rev.distribution?.counts?.false ?? 0];
     const none = rev.distribution?.none ?? 0;
     const answered = counts.reduce((a, b) => a + b, 0);
     const players = answered + none;
-    const rightIdx = kind === 'multiple' ? rev.correctAnswer : (rev.correctAnswer ? 0 : 1);
+    const rightIdx = format ? 0 : kind === 'multiple' ? rev.correctAnswer : (rev.correctAnswer ? 0 : 1);
     const right = counts[rightIdx] ?? 0;
     const max = Math.max(1, ...counts);
 
     const doReveal = () => {
       if (destroyed) return;
-      if (kind === 'multiple') grid.reveal({ correct: rev.correctAnswer, chosen: null });
+      if (format) fmt.reveal({ correct: rev.correctAnswer, chosen: null, texts: rev.texts, tallies, total: players, animate: live2 });
+      else if (kind === 'multiple') grid.reveal({ correct: rev.correctAnswer, chosen: null, texts: rev.texts });
       else tf.reveal({ correct: rev.correctAnswer, chosen: null });
       answerButtons().forEach((b, i) => {
         const n = counts[i] ?? 0;
@@ -274,13 +281,13 @@ export function GameScreen(env) {
       truth.hidden = false; live.hidden = true; ring.parentNode.hidden = true;
       mount(truth,
         h('p.clase-truth__num', h('b.t-num', String(right)), h('span.t-num', `/ ${players}`)),
-        h('p.clase-truth__label', right === 1 ? 'ha acertado' : 'han acertado'),
+        h('p.clase-truth__label', format && r.question.t !== 'write' ? (right === 1 ? 'lo tiene todo bien' : 'lo tienen todo bien') : right === 1 ? 'ha acertado' : 'han acertado'),
         ProgressBar({ value: players ? right / players : 0, color: 'ok', size: 'lg', ariaLabel: 'Alumnos que han acertado' }),
         none ? h('p.clase-truth__none', `${none} sin responder`) : null);
       if (live2) fx.popIn(truth);
       const good = players > 0 && right / players >= .6;
       if (live2) {
-        const rb = answerButtons()[rightIdx];
+        const rb = format ? fmt : answerButtons()[rightIdx];
         if (rb && !reducedMotion()) { ctx.particles.sparks(rb, { color: '#6FE9A6', count: 22, power: 1.3 }); ctx.particles.ring(rb, { color: '#6FE9A6', radius: 170, width: 7 }); }
         sfx.play(good ? 'correct' : 'pop', good ? { combo: 2 } : undefined);
         lumi.setMood(good ? 'cheer' : 'point', 2400);

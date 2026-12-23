@@ -11,6 +11,7 @@ import {
 import { LIMITS, validatePack } from '../../tools/validate-packs.mjs';
 import { mergePack, renderPack, formatQuestion } from '../../tools/merge-new-questions.mjs';
 import { loadPacks } from '../../server/services/packs.js';
+import { isNewFormat } from '../../shared/formats.js';
 import { createTestContext, makeQuestions } from '../helpers.js';
 
 const CONTENT = fileURLToPath(new URL('../../content/', import.meta.url));
@@ -168,7 +169,7 @@ test('contenido oficial: 22 planetas de texto × 400 preguntas de texto, 100 por
     const raw = JSON.parse(readFileSync(`${CONTENT}packs/${pack.id}.json`, 'utf8'));
     const { errors, warnings } = validatePack(raw, pack.id);
     assert.deepEqual([errors, warnings], [[], []], pack.id);
-    const isText = (q) => !q.img && !q.oi; // las de imagen van aparte: del 101 en adelante y detrás de las de texto
+    const isText = (q) => !q.img && !q.oi && !isNewFormat(q.t); // las de imagen y las de unir, ordenar y escribir van aparte: del 101 en adelante y detrás de las de texto
     for (const d of DIFFICULTY_IDS) {
       const numbers = pack.byDifficulty[d].filter(isText).map((q) => Number(q.id.slice(-3)));
       assert.deepEqual(numbers, Array.from({ length: 100 }, (_, i) => i + 1), `${pack.id} d${d}: del 001 al 100, en orden`);

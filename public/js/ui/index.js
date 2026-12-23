@@ -17,6 +17,8 @@ export * from './currency.js';
 export * from './timers.js';
 export * from './picture.js';
 export * from './trivia.js';
+export * from './formats.js';
+export * from './update.js';
 export * from './status.js';
 export * from './leaderboard.js';
 export * from './inputs.js';

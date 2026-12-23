@@ -22,8 +22,11 @@ export const PUBLIC_QUESTION_KEYS = Object.freeze([
   'seq', 'number', 'id', 'packId', 'd', 't', 'q', 'options', 'image', 'optionImages', 'timeLimitMs', 'remainingMs', 'eliminated', 'powerup', 'double', 'shield', 'secondChance',
 ].sort());
 
+/** Lo que llevan además las de formato nuevo (docs/FORMATOS.md §3). */
+export const FORMAT_QUESTION_KEYS = Object.freeze({ match: ['left', 'right'], order: ['items', 'ends'], write: ['kind', 'unit', 'maxLength'] });
+
 // Nombres de campos internos que jamás deben aparecer en una respuesta (claves de corrección y estado del motor).
-const INTERNAL_KEYS = new Set(['key', 'order', 'a', 'x', 'img', 'alt', 'oi', 'plan', 'usedIds', 'current', 'difficultyPlan', 'servedAt', 'deadlineAt']);
+const INTERNAL_KEYS = new Set(['key', 'order', 'a', 'x', 'o', 'l', 'r', 'ok', 'img', 'alt', 'oi', 'li', 'ri', 'plan', 'usedIds', 'current', 'difficultyPlan', 'servedAt', 'deadlineAt']);
 
 function findInternalKeys(value, path = '$') {
   if (!value || typeof value !== 'object') return [];
@@ -45,7 +48,7 @@ export function assertNoLeak(body) {
   const { game, question, result, effect } = body;
   assert.deepEqual(findInternalKeys({ game, question, result, effect }), [], 'la respuesta lleva campos internos del motor');
   if (!question) return;
-  assert.deepEqual(Object.keys(question).sort(), PUBLIC_QUESTION_KEYS);
+  assert.deepEqual(Object.keys(question).sort(), [...PUBLIC_QUESTION_KEYS, ...(FORMAT_QUESTION_KEYS[question.t] ?? [])].sort());
   // Explicación de los paquetes de prueba: «Explicación de la pregunta <d>-<n> del paquete <id>.»
   if (question.packId.startsWith('custom:')) return; // las de los paquetes de profe las mira tests/paquetes-kit.js
   const [, d, n] = question.id.match(/-(\d)-0*(\d+)$/);

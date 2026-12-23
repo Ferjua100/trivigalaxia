@@ -1,8 +1,10 @@
 // TriviGalaxia — «Elegir una imagen»: el diálogo del editor para poner un dibujo del juego o una foto en una pregunta.
 //
 //   openImagePicker(ctx, { onPick(image, i), file })                    una imagen para la pregunta
-//   openImagePicker(ctx, { slots: [img|null ×4], index, onPick, file })  las 4 respuestas seguidas, sin cerrar entre una y otra
+//   openImagePicker(ctx, { slots: [img|null, …], index, words, onPick, file })  las respuestas (o las tarjetas) seguidas, sin cerrar entre una y otra
+//   pickCardImages(ctx, { images, texts, max, index, words, file, onChange(i) })   lo mismo, guardando la imagen y su nombre en esas dos listas
 //
+// `words` = { all: 'Las 4 respuestas', one: 'respuesta' }: cómo se llaman los huecos (por defecto, respuestas).
 // `image` = { ref, src, w, h, name } (name: null en las fotos). `file`: una foto ya elegida (pegada o arrastrada al formulario).
 // Dos caminos: «Dibujos del juego» (paquetes/biblioteca.js) y «Subir una foto» (paquetes/foto.js). En cualquiera de los dos
 // se puede pegar una imagen o soltarla encima.
@@ -11,43 +13,60 @@ import { h, fx, fmtNumber, plural } from '/js/core/dom.js';
 import { Button, Segmented, openModal, toast } from '/js/ui/index.js';
 import { glyph, ANSWER_SHAPES } from '/js/ui/glyphs.js';
 import { icon } from '/js/art/index.js';
-import { loadLibrary, searchLibrary, libraryCategories } from './biblioteca.js';
+import { loadLibrary, searchLibrary, libraryCategories, libraryName } from './biblioteca.js';
 import { readPhoto, preparePhoto, uploadPhoto, imageFrom, PhotoError } from './foto.js';
-import { isAbort, errorText } from './comun.js';
+import { cleanText, isAbort, errorText } from './comun.js';
 
 const PAGE = 96;                                     // dibujos que se pintan de cada vez al bajar
 const LETTERS = ['a', 'b', 'c', 'd'];
 const finePointer = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 let lastSource = 'dibujos';                          // se recuerda mientras dura la visita
 
-export function openImagePicker(ctx, { slots = null, index = 0, onPick, file = null }) {
+const ANSWERS = { all: 'Las 4 respuestas', one: 'respuesta' };
+/** Texto que pone el servidor a una foto sin texto: si se cambia la foto por un dibujo, no hay nada escrito que conservar. */
+const AUTO_TEXT = /^Foto [1-5](?: \(\d\))?$/;
+
+/** Las que faltan, seguidas, o solo la que se quiere cambiar. El texto se rellena con el nombre del dibujo, salvo que el profe haya escrito el suyo. */
+export function pickCardImages(ctx, { images, texts, max, index, words, file = null, onChange }) {
+  return openImagePicker(ctx, { slots: images, texts, index, words, file, onPick: (img, i) => {
+    const oldName = images[i] && libraryName(images[i].ref);
+    const text = cleanText(texts[i]);
+    images[i] = img;
+    if (!text || text === oldName || AUTO_TEXT.test(text)) texts[i] = (img.name ?? '').slice(0, max);
+    onChange(i);
+  } });
+}
+
+export function openImagePicker(ctx, { slots = null, texts = null, index = 0, words = ANSWERS, onPick, file = null }) {
   const many = !!slots;
   const images = many ? [...slots] : [null];
   const replacing = many && !!images[index];         // se abrió para cambiar una que ya estaba: con una basta
   let current = index, source = file ? 'foto' : lastSource, photo = null, closed = false;
   const abort = new AbortController();
 
-  /* ---------- las 4 respuestas ---------- */
-  const strip = many ? h('div.pqi__slots', { role: 'group', aria: { label: 'Las 4 respuestas' } }) : null;
+  /* ---------- las respuestas o las tarjetas ---------- */
+  const strip = many ? h('div.pqi__slots', { role: 'group', style: { '--slots': images.length }, aria: { label: words.all } }) : null;
+  const shape = (i) => (words === ANSWERS ? h('span', { class: ['pqe-opt__shape', `pqe-opt__shape--${LETTERS[i]}`], aria: { hidden: 'true' } }, glyph(ANSWER_SHAPES[i])) : null);
+  const written = (i) => cleanText(texts?.[i] ?? '');       // lo que ya ha escrito el profe dice qué imagen toca
+  const name = words.one[0].toUpperCase() + words.one.slice(1);
   function paintSlots() {
     if (!many) return;
     strip.replaceChildren(...images.map((img, i) => h('button', {
-      type: 'button', class: ['pqi__slot', { 'is-current': i === current }], aria: { current: i === current ? 'true' : undefined, label: `Respuesta ${i + 1}: ${img ? img.name ?? 'foto' : 'sin imagen'}` },
+      type: 'button', class: ['pqi__slot', { 'is-current': i === current }], aria: { current: i === current ? 'true' : undefined, label: `${name} ${i + 1}${written(i) ? `, ${written(i)}` : ''}: ${img ? img.name ?? 'foto' : 'sin imagen'}` },
       'on:click': () => { ctx.sfx.play('select'); current = i; paintSlots(); paintTitle(); },
-    }, h('span', { class: ['pqe-opt__shape', `pqe-opt__shape--${LETTERS[i]}`], aria: { hidden: 'true' } }, glyph(ANSWER_SHAPES[i])),
-    img ? h('img.pqi__slot-img', { src: img.src, alt: '' }) : h('span.pqi__slot-n', { aria: { hidden: 'true' } }, String(i + 1)))));
+    }, shape(i), img ? h('img.pqi__slot-img', { src: img.src, alt: '' }) : h('span', { class: written(i) ? 'pqi__slot-text' : 'pqi__slot-n', aria: { hidden: 'true' } }, written(i) || String(i + 1)))));
   }
-  const paintTitle = () => modal.setTitle(many ? `Imagen de la respuesta ${current + 1}` : 'Imagen de la pregunta');
+  const paintTitle = () => modal.setTitle(many ? `Imagen de la ${words.one} ${current + 1}` : 'Imagen de la pregunta');
 
   function pick(image) {
     if (many && images.some((other, i) => i !== current && other?.ref === image.ref)) {
-      toast('Esa imagen ya está en otra respuesta. Elige una distinta.', { type: 'info', id: 'pqi-repetida' });
+      toast(`Esa imagen ya está en otra ${words.one}. Elige una distinta.`, { type: 'info', id: 'pqi-repetida' });
       return;
     }
     images[current] = image;
     onPick(image, current);
     ctx.sfx.play('pop');
-    const next = many && !replacing ? [1, 2, 3].map((n) => (current + n) % 4).find((i) => !images[i]) : undefined;
+    const next = many && !replacing ? images.map((_, n) => (current + n) % images.length).find((i) => !images[i]) : undefined;
     if (next === undefined) { modal.close('hecho'); return; }
     current = next;
     paintSlots(); paintTitle();

@@ -3,7 +3,9 @@
 // consulta cuántas hay pendientes y se eligen las de una partida de repaso. Las de planetas o dificultades que el
 // profe ha apagado (services/control.js) siguen guardadas, pero no salen hasta que los vuelva a encender.
 import { SOLO_MODES } from '../../shared/constants.js';
+import { isNewFormat } from '../../shared/formats.js';
 import { createRng } from '../lib/rng.js';
+import { formatCap, mixFormats, spreadFormats } from './questions.js';
 
 /**
  * @param {{ db: import('better-sqlite3').Database, now: () => number, services: any }} ctx
@@ -67,15 +69,18 @@ export default function createReviewService(ctx) {
   /**
    * Elige preguntas falladas para una partida de repaso, al azar entre las pendientes.
    * @param {number} userId
-   * @param {{ count?: number, packIds?: string[]|null, excludeIds?: string[] }} [opts]
+   * @param {{ count?: number, packIds?: string[]|null, excludeIds?: string[], formats?: boolean }} [opts]
+   *        formats: pueden salir las de unir, ordenar y escribir (con el mismo tope que en las demás partidas)
    * @returns {object[]} preguntas internas (puede haber menos de `count`)
    */
-  function pick(userId, { count = SOLO_MODES.review.questions, packIds = null, excludeIds = [] } = {}) {
+  function pick(userId, { count = SOLO_MODES.review.questions, packIds = null, excludeIds = [], formats = false } = {}) {
     const { questions } = ctx.services;
     const excluded = new Set(excludeIds);
     const wanted = packIds?.length ? new Set(packIds) : null;
     const candidates = pending(userId).filter((row) => !excluded.has(row.questionId) && (!wanted || wanted.has(row.packId)));
-    return createRng().sample(candidates, count).map((row) => questions.getQuestion(row.questionId));
+    const shuffled = createRng().shuffle(candidates).map((row) => questions.getQuestion(row.questionId)).filter((q) => formats || !isNewFormat(q.t));
+    const onlyTeacherPacks = candidates.every((row) => questions.isProviderPack(row.packId));
+    return onlyTeacherPacks ? shuffled.slice(0, count) : spreadFormats(mixFormats(shuffled, count, formatCap(count)));
   }
 
   return { pending, count, summary, pick };

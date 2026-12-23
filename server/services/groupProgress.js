@@ -2,10 +2,10 @@
 // Sale de answer_stats (todo lo que juega el alumno, en cualquier modo) y SOLO desde el día en que entró en el grupo.
 // Los paquetes de profe salen como un tema más, con su nombre. Al borrar uno, sus estadísticas se van con él.
 import { DIFFICULTY_IDS, GROUPS } from '../../shared/constants.js';
+import { answerText, rightAnswer } from '../../shared/formats.js';
 import { addDays, gameDay, isoWeek, weekStart } from '../lib/dates.js';
 import { tablesToCsv } from './classReports.js';
 import { percent } from './groups/common.js';
-import { answerText } from './homework.js';
 
 /** Periodos que se pueden pedir. */
 export const PROGRESS_DAYS = Object.freeze([7, 30, 'all']);
@@ -127,7 +127,11 @@ export default function createGroupProgressService(ctx) {
       if (!q) continue; // pregunta retirada
       const look = questions.isProviderPack(q.packId) ? customPacks.lookOf(q.packId) : null;
       if (look && look.authorId !== teacherId) continue;
-      out.push({ id: q.id, packId: q.packId, packName: packs.get(q.packId)?.name ?? look?.name ?? '', q: q.q, a: q.a, answer: answerText(q, q.a), ...images.fields(q), wrongCount: row.wrongCount });
+      const right = rightAnswer(q);
+      out.push({
+        id: q.id, packId: q.packId, packName: packs.get(q.packId)?.name ?? look?.name ?? '', t: q.t, q: q.q, a: right, answer: answerText(q, right),
+        ...images.fields(q), ...images.cards(q), wrongCount: row.wrongCount,
+      });
       if (out.length === HARDEST_SHOWN) break;
     }
     return out;

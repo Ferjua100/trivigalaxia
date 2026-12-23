@@ -15,7 +15,7 @@
 
 import { h, useCss, animate, fx, plural } from '/js/core/dom.js';
 import { GROUPS, ROOM } from '/shared/constants.js';
-import { Button, LinkButton, TextField, CodeInput } from '/js/ui/index.js';
+import { Button, LinkButton, TextField, CodeInput, askReload, isOutdated } from '/js/ui/index.js';
 import { artIcon } from '/js/ui/glyphs.js';
 import { icon } from '/js/art/index.js';
 import { AuthScene } from '/js/views/registro/escena.js';
@@ -249,6 +249,7 @@ export default async function unirse(ctx) {
         links.append(LinkButton({ label: 'Volver a mi partida', onClick: () => ctx.navigate('/sala/:code', { params: { code: e.details.code } }) }));
         return;
       }
+      if (isOutdated(e)) { setStep('blocked'); showAlert(e.message); askReload(); return; }              // pestaña de antes de los formatos nuevos
       if (e.code === 'guests_not_allowed') { setStep('account'); return; }
       if (['room_full', 'game_in_progress', 'room_not_found', 'banned', 'online_off', 'room_locked'].includes(e.code)) {
         setStep('blocked');

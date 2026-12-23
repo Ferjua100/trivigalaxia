@@ -92,12 +92,12 @@ async function fichero({ svg, w, h, decimales }) {
 /** Referencias usadas en las preguntas: Map ref → ids de las preguntas. */
 export function refsUsadas() {
   const usadas = new Map();
-  for (const carpeta of ['image-questions', 'packs']) {
+  for (const carpeta of ['image-questions', 'format-questions', 'packs']) {
     const dir = path.join(RAIZ, 'content', carpeta);
     if (!existsSync(dir)) continue;
     for (const f of readdirSync(dir).filter((x) => x.endsWith('.json'))) {
       for (const p of JSON.parse(readFileSync(path.join(dir, f), 'utf8')).questions ?? []) {
-        for (const ref of [p.img, ...(p.oi ?? [])]) if (ref) usadas.set(ref, [...(usadas.get(ref) ?? []), p.id]);
+        for (const ref of [p.img, ...(p.oi ?? []), ...(p.li ?? []), ...(p.ri ?? [])]) if (ref) usadas.set(ref, [...(usadas.get(ref) ?? []), p.id]);
       }
     }
   }

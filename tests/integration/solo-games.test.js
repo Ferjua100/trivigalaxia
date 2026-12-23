@@ -92,7 +92,7 @@ test('partida rápida completa: fases, corrección, resumen, premios, historial 
   assert.equal(timedOut.timedOut, true);
   assert.equal(timedOut.answer, null);
   for (const entry of summary.answers) {
-    assert.deepEqual(Object.keys(entry), ['number', 'id', 'packId', 'd', 't', 'q', 'options', 'image', 'optionImages', 'answer', 'correct', 'timedOut', 'correctAnswer', 'explanation', 'ms', 'points', 'powerup', 'secondChance']);
+    assert.deepEqual(Object.keys(entry), ['number', 'id', 'packId', 'd', 't', 'q', 'options', 'image', 'optionImages', 'answer', 'correct', 'share', 'near', 'timedOut', 'correctAnswer', 'explanation', 'ms', 'points', 'powerup', 'secondChance']);
     assert.equal(entry.correctAnswer, correctAnswerFor(entry));
     assert.match(entry.explanation, /^Explicación/);
   }

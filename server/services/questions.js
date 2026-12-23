@@ -2,32 +2,90 @@
 // Flujo típico de un motor de partida:
 //   const picked = questions.pickQuestions({ userId, packIds, difficulty: 2, count: 10 });
 //   const { question, key } = questions.toPublicQuestion(picked[0]);   // `question` → cliente; `key` → se guarda en el servidor
-//   const result = questions.checkAnswer(picked[0], key, respuestaDelCliente); // { correct, correctAnswer, explanation }
+//   const result = questions.checkAnswer(picked[0], key, respuestaDelCliente); // { correct, share, near, correctAnswer, explanation… }
+// Los formatos nuevos (unir, ordenar, escribir: docs/FORMATOS.md) solo salen si se piden con `formats: true`.
 import { errors } from '../lib/errors.js';
 import { createRng } from '../lib/rng.js';
 import { DIFFICULTY_IDS } from '../../shared/constants.js';
+import { FORMAT_LIMITS, isNewFormat, isWrittenNear, isWrittenRight } from '../../shared/formats.js';
 
 const SEEN_LIMIT = 600; // preguntas recordadas por usuario
 const PROVIDER_SEPARATOR = ':';
+const NEW_FORMAT_SHARE = 0.3; // como mucho 3 de cada 10 preguntas de una partida son de formato nuevo
+
+const isNew = (q) => isNewFormat(q?.t);
+
+/** Cuántas de formato nuevo caben en una partida de `count` preguntas (al menos una). */
+export const formatCap = (count) => Math.max(1, Math.floor(count * NEW_FORMAT_SHARE));
+
+/** Las primeras `count` de la lista sin pasar de `max` de formato nuevo; si con eso no llegan, se completa con las que sobraban. */
+export function mixFormats(list, count, max) {
+  const picked = [];
+  const extra = [];
+  let used = 0;
+  for (const q of list) {
+    if (picked.length === count) return picked;
+    if (!isNew(q)) picked.push(q);
+    else if (used < max) { picked.push(q); used += 1; } else extra.push(q);
+  }
+  return [...picked, ...extra.slice(0, count - picked.length)];
+}
+
+/**
+ * Recoloca lo justo para que no haya dos de formato nuevo seguidas, si se puede evitar.
+ * @param {object[]} list preguntas (o cualquier cosa con `t`)  @param {object|null} [previous] la que va justo antes de la lista
+ */
+export function spreadFormats(list, previous = null) {
+  const out = [];
+  const waiting = [];
+  const before = (i) => (i > 0 ? out[i - 1] : previous);
+  for (const q of list) {
+    if (isNew(q) && isNew(before(out.length))) { waiting.push(q); continue; }
+    out.push(q);
+    if (!isNew(q) && waiting.length) out.push(waiting.shift());
+  }
+  // Las que quedan van a un hueco entre dos de las de siempre; si no hay, al final.
+  for (const q of waiting) {
+    let at = out.length;
+    while (at > 0 && (isNew(out[at]) || isNew(before(at)))) at -= 1;
+    if (isNew(out[at]) || isNew(before(at))) at = out.length;
+    out.splice(at, 0, q);
+  }
+  return out;
+}
+
+/** Por qué no se puede usar el 50/50 en ese tipo de pregunta, o null si se puede. */
+export function fiftyRefusal(t) {
+  if (t === 'multiple') return null;
+  return `El 50/50 no se puede usar en preguntas de ${isNewFormat(t) ? 'unir, ordenar o escribir' : 'verdadero o falso'}.`;
+}
 
 /**
  * @typedef {object} PublicQuestion  lo ÚNICO de una pregunta que puede ver el cliente antes de contestar
  * @property {string} id
  * @property {string} packId
  * @property {1|2|3|4} d
- * @property {'multiple'|'truefalse'} t
+ * @property {'multiple'|'truefalse'|'match'|'order'|'write'} t
  * @property {string} q
- * @property {string[]|null} options  4 opciones ya barajadas, o null en verdadero/falso
+ * @property {string[]|null} options  4 opciones ya barajadas, o null en los demás tipos
  * @property {{ src: string|null, alt: string, w: number|null, h: number|null }|null} image  imagen de la pregunta
  * @property {Array<{ src: string|null, w: number|null, h: number|null }>|null} optionImages  las de las opciones, barajadas igual que `options`
+ * @property {Array<{ text: string, image: object|null }>} [left]   'match': las dos columnas, barajadas por separado
+ * @property {Array<{ text: string, image: object|null }>} [right]
+ * @property {Array<{ text: string, image: object|null }>} [items]  'order': tarjetas barajadas; `ends`, los dos rótulos o null
+ * @property {[string, string]|null} [ends]
+ * @property {'number'|'text'} [kind]                                'write'; `unit` y `maxLength`, para pintar el campo
+ * @property {string|null} [unit]
+ * @property {number} [maxLength]
  */
 
 /**
  * @typedef {object} AnswerKey  mapa interno para corregir (JSON serializable; NUNCA se envía al cliente)
  * @property {string} id         id de la pregunta
- * @property {'multiple'|'truefalse'} t
- * @property {number[]|null} order   order[i] = índice original de la opción servida en la posición i
- * @property {number|boolean} correct  posición correcta en las opciones servidas, o booleano
+ * @property {'multiple'|'truefalse'|'match'|'order'|'write'} t
+ * @property {number[]|{ left: number[], right: number[] }|null} order  order[i] = índice original de la opción o tarjeta servida en
+ *           la posición i ('match': uno por columna; null si no hay nada que barajar)
+ * @property {number|boolean|number[]|string} correct  la respuesta buena, con la misma forma que manda el cliente (docs/FORMATOS.md §3)
  */
 
 /**
@@ -119,31 +177,78 @@ export default function createQuestionsService(ctx) {
    * @param {number[]|null} [opts.fillOnly] dificultades encendidas (services/control.js): al completar no se usan otras.
    *                                        Si los paquetes elegidos son propios y no tienen ninguna pregunta de esas
    *                                        dificultades, no se aplica (mejor eso que una partida vacía)
-   * @param {'multiple'|'truefalse'} [opts.type] solo preguntas de ese tipo
+   * @param {string} [opts.type]            solo preguntas de ese tipo
+   * @param {boolean} [opts.formats=false]  pueden salir los formatos nuevos (todos los que juegan saben enseñarlos)
+   * @param {boolean} [opts.mix=true]       limitar y repartir los formatos nuevos. No se hace si solo hay paquetes de proveedor: manda lo que haya
    * @param {boolean} [opts.running=false]  es para una partida que ya había empezado: vale aunque el profe haya apagado el paquete
    * @param {Record<string, object[]>|null} [opts.pools]  copia propia de las preguntas de algún paquete ({ packId: preguntas })
    * @returns {import('./packs.js').Question[]} preguntas internas (¡con respuesta!)
    */
-  function pickQuestions({ userId = null, packIds, difficulty, count, seed, excludeIds = [], avoidSeen = true, fill = false, fillMax = Infinity, fillOnly = null, type, running = false, pools = null }) {
+  function pickQuestions({ userId = null, packIds, difficulty, count, seed, excludeIds = [], avoidSeen = true, fill = false, fillMax = Infinity, fillOnly = null, type, formats = false, mix = true, running = false, pools = null }) {
     if (!Array.isArray(packIds) || !packIds.length) throw new TypeError('pickQuestions: packIds vacío');
     if (!Number.isInteger(count) || count < 0) throw new TypeError(`pickQuestions: count no válido (${count})`);
     const wanted = normalizeDifficulties(difficulty);
     const excluded = new Set(excludeIds);
     const rng = createRng(seed);
     const pool = [...new Set(packIds)].flatMap((packId) => pools?.[packId] ?? questionsOfPack(packId, userId, running));
-    const all = pool.filter((q) => !excluded.has(q.id) && (!type || q.t === type));
+    const all = pool.filter((q) => !excluded.has(q.id) && (formats || !isNew(q)) && (!type || q.t === type));
+    const mixed = formats && mix && !packIds.every((id) => providerOf(id));
+    const cap = mixed ? formatCap(count) : Infinity;
     const seenAt = userId !== null && avoidSeen ? new Map(sql.seen.all(userId).map((r) => [r.id, r.seenAt])) : new Map();
 
     // Baraja y ordena de forma estable: primero las no vistas, luego las vistas hace más tiempo.
     const ranked = (questions) => rng.shuffle(questions).sort((a, b) => (seenAt.get(a.id) ?? 0) - (seenAt.get(b.id) ?? 0));
-    const picked = ranked(all.filter((q) => wanted.includes(q.d))).slice(0, count);
+    const picked = mixFormats(ranked(all.filter((q) => wanted.includes(q.d))), count, cap);
     if (fill && picked.length < count) {
       const distance = (q) => Math.min(...wanted.map((d) => Math.abs(d - q.d)));
       const limit = fillOnly && packIds.every((id) => providerOf(id)) && !pool.some((q) => fillOnly.includes(q.d)) ? null : fillOnly;
       const others = ranked(all.filter((q) => !wanted.includes(q.d) && q.d <= fillMax && (!limit || limit.includes(q.d)))).sort((a, b) => distance(a) - distance(b));
-      picked.push(...others.slice(0, count - picked.length));
+      picked.push(...mixFormats(others, count - picked.length, Math.max(0, cap - picked.filter(isNew).length)));
     }
-    return picked;
+    return mixed ? spreadFormats(picked) : picked;
+  }
+
+  const positions = (list) => list.map((_, i) => i);
+
+  /** Baraja las tarjetas de «ordenar», pero nunca las deja ya en orden. */
+  function shuffleItems(items, rng) {
+    const sorted = positions(items);
+    for (let tries = 0; tries < 20; tries++) {
+      const order = rng.shuffle(sorted);
+      if (order.some((original, at) => original !== at)) return order;
+    }
+    return [...sorted.slice(1), 0];
+  }
+
+  /** Orden en que se sirve una pregunta y su respuesta buena en esas posiciones. @returns {{ order: any, correct: any }} */
+  function serve(q, rng) {
+    switch (q.t) {
+      case 'match': {
+        const order = { left: rng.shuffle(positions(q.l)), right: rng.shuffle(positions(q.r)) };
+        return { order, correct: order.left.map((pair) => order.right.indexOf(pair)) };
+      }
+      case 'order': {
+        const order = shuffleItems(q.o, rng);
+        return { order, correct: positions(q.o).map((slot) => order.indexOf(slot)) };
+      }
+      case 'write': return { order: null, correct: q.a };
+      case 'truefalse': return { order: null, correct: q.a === true };
+      default: {
+        const order = rng.shuffle(positions(q.o));
+        return { order, correct: order.indexOf(q.a) };
+      }
+    }
+  }
+
+  /**
+   * Lo que se enseña de una pregunta en un orden ya decidido: { options, image, optionImages } y, en los formatos nuevos, sus tarjetas.
+   * Antes de corregir no van los nombres de dibujo que darían la respuesta.
+   * @param {object} q pregunta interna  @param {AnswerKey['order']} order el de la clave  @param {{ solved?: boolean }} [o] si ya se ha corregido
+   */
+  function face(q, order, { solved = false } = {}) {
+    const { images } = ctx.services;
+    const hidden = !solved && Boolean(order) && images.tellsAnswer(q);
+    return { options: order && !isNew(q) ? images.optionTexts(q, order, hidden) : null, ...images.fields(q, order), ...images.cards(q, order, hidden) };
   }
 
   /**
@@ -154,51 +259,96 @@ export default function createQuestionsService(ctx) {
    * @returns {{ question: PublicQuestion, key: AnswerKey }}
    */
   function toPublicQuestion(q, rng = createRng()) {
-    const { images } = ctx.services;
-    const base = { id: q.id, packId: q.packId, d: q.d, t: q.t, q: q.q };
-    if (q.t === 'truefalse') {
-      return { question: { ...base, options: null, ...images.fields(q) }, key: { id: q.id, t: q.t, order: null, correct: q.a === true } };
-    }
-    const order = rng.shuffle(q.o.map((_, i) => i));
+    const { order, correct } = serve(q, rng);
     return {
-      question: { ...base, options: images.optionTexts(q, order), ...images.fields(q, order) },
-      key: { id: q.id, t: q.t, order, correct: order.indexOf(q.a) },
+      question: { id: q.id, packId: q.packId, d: q.d, t: q.t, q: q.q, ...face(q, order) },
+      key: { id: q.id, t: q.t, order, correct },
     };
   }
 
-  /** ¿La respuesta tiene el tipo correcto para esta pregunta? (índice 0-3 o booleano) */
+  /** Lista de posiciones de `size` tarjetas, sin repetir y con null en los huecos. */
+  const isPositionList = (answer, size) => Array.isArray(answer) && answer.length === size
+    && answer.every((at) => at === null || (Number.isInteger(at) && at >= 0 && at < size))
+    && new Set(answer.filter((at) => at !== null)).size === answer.filter((at) => at !== null).length;
+
+  /**
+   * ¿La respuesta tiene la forma correcta para esta pregunta? Índice 0-3, booleano o, en los formatos nuevos, lo que dice
+   * docs/FORMATOS.md §3 (una lista entera de null también: es no haber contestado).
+   */
   function isValidAnswer(key, answer) {
-    if (key.t === 'truefalse') return typeof answer === 'boolean';
-    return Number.isInteger(answer) && answer >= 0 && answer < key.order.length;
+    switch (key.t) {
+      case 'truefalse': return typeof answer === 'boolean';
+      case 'match': return isPositionList(answer, key.correct.length);
+      // Lo que falte por ordenar va al final: no puede haber huecos en medio.
+      case 'order': return isPositionList(answer, key.correct.length) && answer.every((at, i) => at === null || i === 0 || answer[i - 1] !== null);
+      case 'write': return typeof answer === 'string' && answer.length >= 1 && answer.length <= FORMAT_LIMITS.answer;
+      default: return Number.isInteger(answer) && answer >= 0 && answer < key.order.length;
+    }
+  }
+
+  /** Respuesta ya limpia: null si en realidad no ha contestado (nada unido, nada ordenado, solo espacios). */
+  function cleanAnswer(key, answer) {
+    if (answer === null || answer === undefined) return null;
+    if (key.t === 'write') return answer.replace(/[\p{Cf}\p{Cs}]+/gu, '').replace(/[\p{Cc}\s]+/gu, ' ').trim() || null;
+    return Array.isArray(answer) && answer.every((at) => at === null) ? null : answer;
+  }
+
+  /** Parte acertada de una respuesta, entre 0 y 1. */
+  function shareOf(q, key, answer) {
+    if (answer === null) return 0;
+    if (key.t === 'write') return isWrittenRight(q, answer) ? 1 : 0;
+    if (Array.isArray(answer)) return answer.filter((at, i) => at === key.correct[i]).length / key.correct.length;
+    return answer === key.correct ? 1 : 0;
   }
 
   /**
-   * Corrige una respuesta. `answer`: posición (0-3) en las opciones SERVIDAS, booleano en verdadero/falso,
-   * o null/undefined si se acabó el tiempo (cuenta como fallo). Lanza 'validation' si el tipo no cuadra.
+   * Corrige una respuesta. `answer`: posición (0-3) en las opciones SERVIDAS, booleano en verdadero/falso, lista de posiciones
+   * al unir y ordenar, texto al escribir, o null/undefined si se acabó el tiempo (cuenta como fallo). Lanza 'validation' si no cuadra.
    * @param {import('./packs.js').Question} q
    * @param {AnswerKey} key
-   * @param {number|boolean|null|undefined} answer
-   * @returns {{ correct: boolean, correctAnswer: number|boolean, explanation: string, answered: boolean }}
+   * @param {number|boolean|Array<number|null>|string|null|undefined} answer
+   * @returns {{ correct: boolean, correctAnswer: any, explanation: string, answered: boolean, answer: any, share: number, near: boolean }}
+   *          answer = la que cuenta, ya limpia; share = parte acertada; near = ha escrito la palabra con una letra mal
    */
   function checkAnswer(q, key, answer) {
     if (!q || !key || q.id !== key.id) throw new TypeError('checkAnswer: la clave no corresponde a la pregunta');
-    const answered = answer !== null && answer !== undefined;
-    if (answered && !isValidAnswer(key, answer)) throw errors.validation('Esa respuesta no es válida.', { field: 'answer' });
-    return { correct: answered && answer === key.correct, correctAnswer: key.correct, explanation: q.x ?? '', answered };
+    if (answer !== null && answer !== undefined && !isValidAnswer(key, answer)) throw errors.validation('Esa respuesta no es válida.', { field: 'answer' });
+    const given = cleanAnswer(key, answer);
+    const share = shareOf(q, key, given);
+    return {
+      correct: share === 1, correctAnswer: key.correct, explanation: q.x ?? '', answered: given !== null,
+      answer: given, share, near: key.t === 'write' && given !== null && isWrittenNear(q, given),
+    };
   }
 
-  /** Solución de una pregunta para la fase de revelación: { correctAnswer, explanation }. */
+  /**
+   * La misma respuesta en índices ORIGINALES (lo que se guarda en deberes e informes). 'match': para cada l, el r elegido;
+   * 'order': la tarjeta original puesta en cada puesto; al escribir y en verdadero/falso no cambia.
+   * @param {AnswerKey['order']} order  @param {any} answer ya limpia (checkAnswer().answer)
+   */
+  function originalAnswer(order, answer) {
+    if (order === null || order === undefined || answer === null || answer === undefined) return answer ?? null;
+    if (!Array.isArray(answer)) return order[answer];
+    if (Array.isArray(order)) return answer.map((at) => (at === null ? null : order[at]));
+    const chosen = order.left.map(() => null);
+    answer.forEach((at, i) => { if (at !== null) chosen[order.left[i]] = order.right[at]; });
+    return chosen;
+  }
+
+  /** Solución de una pregunta para la fase de revelación: { correctAnswer, explanation, texts? } (texts: ver images.hiddenTexts). */
   function reveal(q, key) {
-    return { correctAnswer: key.correct, explanation: q.x ?? '' };
+    const texts = ctx.services.images.hiddenTexts(q, key.order);
+    return { correctAnswer: key.correct, explanation: q.x ?? '', ...(texts && { texts }) };
   }
 
   /**
    * Comodín 50/50: elige dos opciones INCORRECTAS para eliminar.
-   * Lanza 'validation' en verdadero/falso (ahí no existe el 50/50).
+   * Lanza 'validation' en las que no son de cuatro opciones (ahí no existe el 50/50).
    * @returns {number[]} dos posiciones (en las opciones servidas), ordenadas
    */
   function fiftyFifty(q, key, rng = createRng()) {
-    if (key.t !== 'multiple') throw errors.validation('El 50/50 no se puede usar en preguntas de verdadero o falso.');
+    const refusal = fiftyRefusal(key.t);
+    if (refusal) throw errors.validation(refusal);
     const wrong = key.order.map((_, position) => position).filter((position) => position !== key.correct);
     return rng.sample(wrong, 2).sort((a, b) => a - b);
   }
@@ -217,7 +367,7 @@ export default function createQuestionsService(ctx) {
   }
 
   return {
-    pickQuestions, toPublicQuestion, checkAnswer, isValidAnswer, reveal, fiftyFifty, getQuestion, markSeen, registerProvider,
+    pickQuestions, toPublicQuestion, face, checkAnswer, isValidAnswer, originalAnswer, reveal, fiftyFifty, getQuestion, markSeen, registerProvider,
     /** ¿El id es de un paquete de proveedor (p. ej. 'custom:12')? */
     isProviderPack: (packId) => providerOf(packId) !== null,
     SEEN_LIMIT,

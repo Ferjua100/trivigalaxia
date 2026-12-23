@@ -1,6 +1,6 @@
 // TriviGalaxia — importación masiva de preguntas a un paquete propio (POST /api/custom-packs/:id/import).
 //
-//   openImportDialog(ctx, { pack, limits, csvColumns, initial: { text, fileName }, onImported(report) })
+//   openImportDialog(ctx, { pack, limits, csvColumns, csvExtraColumns, initial: { text, fileName }, onImported(report) })
 //
 // Tres pasos en un mismo diálogo:
 //   1. ORIGEN     pegar texto o elegir un archivo CSV/JSON · formato explicado con ejemplo y plantilla descargable ·
@@ -16,7 +16,8 @@ import { Button, LinkButton, Segmented, Switch, openModal, StatTile, toast } fro
 import { glyph } from '/js/ui/glyphs.js';
 import { createMascot, icon } from '/js/art/index.js';
 import { DIFFICULTIES } from '/shared/constants.js';
-import { downloadFile, readTextFile, fileSlug, fieldLabel, byteLength, MAX_FILE_BYTES, isAbort, errorText } from './comun.js';
+import { FORMAT_LIMITS, answerText, isNewFormat, rightAnswer } from '/shared/formats.js';
+import { KIND_NAMES, hasImage, downloadFile, readTextFile, fileSlug, fieldLabel, byteLength, MAX_FILE_BYTES, isAbort, errorText } from './comun.js';
 
 /* ------------------------------------------------------------------ */
 /* Lectura local (solo para enseñar las filas)                          */
@@ -52,7 +53,19 @@ const csvCell = (value) => { const t = String(value ?? ''); return /[";,\t\r\n]/
 export const detectFormat = (text, fileName = '') => (/\.json$/i.test(fileName) || /^\s*[[{]/.test(text) ? 'json' : 'csv');
 
 const TRUE_WORDS = new Set(['verdadero', 'verdadera', 'v', 'true', 'si', 'cierto']);
+const TYPE_WORDS = {
+  vf: 'truefalse', vof: 'truefalse', verdaderofalso: 'truefalse', verdaderoofalso: 'truefalse', truefalse: 'truefalse',
+  unir: 'match', unirparejas: 'match', parejas: 'match', match: 'match', ordenar: 'order', orden: 'order', order: 'order',
+  escribir: 'write', escribirnumero: 'write', escribirpalabra: 'write', write: 'write',
+};
 const DIFF_WORDS = { 1: 1, 2: 2, 3: 3, facil: 1, media: 2, medio: 2, dificil: 3 };
+
+/** La respuesta buena de una pregunta de un JSON; '' si está mal hecha. */
+const rightText = (q) => { try { return q.a === undefined && !isNewFormat(q.t) ? '' : String(answerText(q, rightAnswer(q))); } catch { return ''; } };
+/** «gallina=huevos» → «gallina → huevos». Un «=» del texto va escrito «\=» (como en server/services/custom/csv.js). */
+const pairText = (cell) => cell.replace(/^((?:\\[^]|[^\\=])*)=/, '$1 → ').replace(/\\([\\=])/g, '$1');
+/** La de una fila de unir, ordenar o escribir: lo que ha puesto el profe, tal cual. */
+const cellsText = (t, options, answer, unit) => (t === 'write' ? [answer, unit].filter(Boolean).join(' ') : options.filter(Boolean).map((o) => (t === 'match' ? pairText(o) : o)).join(t === 'match' ? ' · ' : ' → '));
 
 /** Filas para la previsualización: [{ row, q, d, kind, answer, image, cells }]. Nunca lanza: lo ilegible lo dirá el servidor. */
 export function previewRows(text, format) {
@@ -64,8 +77,7 @@ export function previewRows(text, format) {
       return {
         header: null,
         rows: list.map((it, i) => {
-          const tf = it?.t === 'truefalse';
-          return { row: i + 1, q: String(it?.q ?? ''), d: it?.d, kind: tf ? 'vf' : 'multiple', answer: tf ? (it?.a === true ? 'Verdadero' : it?.a === false ? 'Falso' : '') : String(it?.o?.[it?.a] ?? ''), image: !!(it?.img || it?.oi) };
+          return { row: i + 1, q: String(it?.q ?? ''), d: it?.d, kind: KIND_NAMES[it?.t] ? it.t : 'multiple', answer: rightText(it), image: !!it && hasImage(it) };
         }),
       };
     }
@@ -78,36 +90,44 @@ export function previewRows(text, format) {
     return {
       header: header.cells, separator,
       rows: data.map(({ row, cells }) => {
-        const opts = ['opcion1', 'opcion2', 'opcion3', 'opcion4'].map((c) => read(cells, c));
+        const opts = [1, 2, 3, 4, 5].map((n) => read(cells, `opcion${n}`));
         const typeKey = keyOf(read(cells, 'tipo'));
-        const tf = typeKey ? ['truefalse', 'vf', 'vof', 'verdaderofalso', 'verdaderoofalso'].includes(typeKey) : opts.every((x) => x === '');
+        const kind = typeKey ? TYPE_WORDS[typeKey] ?? 'multiple' : opts.every((x) => x === '') ? 'truefalse' : 'multiple';
+        const tf = kind === 'truefalse';
         const corr = read(cells, 'correcta'), ck = keyOf(corr);
         let answer = corr;
-        if (tf) answer = TRUE_WORDS.has(ck) ? 'Verdadero' : ck ? 'Falso' : '';
+        if (isNewFormat(kind)) answer = cellsText(kind, opts, corr, read(cells, 'unidad'));
+        else if (tf) answer = TRUE_WORDS.has(ck) ? 'Verdadero' : ck ? 'Falso' : '';
         else if (/^[1-4]$/.test(ck)) answer = opts[Number(ck) - 1];
         else if (/^[a-d]$/.test(ck)) answer = opts[ck.charCodeAt(0) - 97];
-        return { row, q: read(cells, 'pregunta'), d: DIFF_WORDS[keyOf(read(cells, 'dificultad'))], kind: tf ? 'vf' : 'multiple', answer, cells };
+        return { row, q: read(cells, 'pregunta'), d: DIFF_WORDS[keyOf(read(cells, 'dificultad'))], kind, answer, cells };
       }),
     };
   } catch { return { rows: [], header: null }; }
 }
 
+/** Columnas de un archivo con preguntas de todos los tipos (de las que admite el servidor, las que hacen falta casi siempre). */
+const TEMPLATE_COLUMNS = ['dificultad', 'tipo', 'pregunta', 'opcion1', 'opcion2', 'opcion3', 'opcion4', 'opcion5', 'correcta', 'unidad', 'principio', 'final', 'explicacion'];
+const SAMPLE = [
+  { dificultad: 1, tipo: 'multiple', pregunta: '¿Cuántas patas tiene una araña?', opcion1: 'Seis', opcion2: 'Ocho', opcion3: 'Diez', opcion4: 'Cuatro', correcta: 2, explicacion: 'Las arañas tienen ocho patas.' },
+  { dificultad: 1, tipo: 'vf', pregunta: 'El Sol es una estrella.', correcta: 'verdadero', explicacion: 'Es la estrella más cercana a la Tierra.' },
+  { dificultad: 1, tipo: 'unir', pregunta: 'Une cada animal con lo que nos da.', opcion1: 'gallina=huevos', opcion2: 'vaca=leche', opcion3: 'abeja=miel', opcion4: 'oveja=lana', explicacion: 'La oveja nos da la lana de su pelo.' },
+  { dificultad: 2, tipo: 'ordenar', pregunta: 'Ordena estos números de menor a mayor.', opcion1: '12', opcion2: '21', opcion3: '35', opcion4: '53', principio: 'el más pequeño', final: 'el más grande', explicacion: 'Primero se miran las decenas.' },
+  { dificultad: 2, tipo: 'escribir', pregunta: 'El lado de un cuadrado mide 14 cm. ¿Cuánto mide todo su borde?', correcta: '56', unidad: 'cm', explicacion: 'Son cuatro lados iguales: 4 × 14 = 56.' },
+];
+const csvOf = (cols, rows) => [cols.join(';'), ...rows.map((r) => cols.map((c) => csvCell(r[c] ?? '')).join(';'))];
 /** Plantilla CSV lista para rellenar en Excel / LibreOffice (BOM + «;», como exporta el servidor). */
-export function csvTemplate(columns) {
-  const cols = columns?.length ? columns : ['dificultad', 'tipo', 'pregunta', 'opcion1', 'opcion2', 'opcion3', 'opcion4', 'correcta', 'explicacion'];
-  const sample = [
-    { dificultad: 1, tipo: 'multiple', pregunta: '¿Cuántas patas tiene una araña?', opcion1: 'Seis', opcion2: 'Ocho', opcion3: 'Diez', opcion4: 'Cuatro', correcta: 2, explicacion: 'Las arañas tienen ocho patas.' },
-    { dificultad: 2, tipo: 'multiple', pregunta: '¿Cuál es la capital de Francia?', opcion1: 'París', opcion2: 'Roma', opcion3: 'Lisboa', opcion4: 'Berlín', correcta: 'A', explicacion: 'París está a orillas del río Sena.' },
-    { dificultad: 1, tipo: 'vf', pregunta: 'El Sol es una estrella.', correcta: 'verdadero', explicacion: 'Es la estrella más cercana a la Tierra.' },
-  ];
-  const lines = [cols.join(';'), ...sample.map((r) => cols.map((c) => csvCell(r[c] ?? '')).join(';'))];
-  return `\uFEFF${lines.join('\r\n')}\r\n`;
+export function csvTemplate(columns = TEMPLATE_COLUMNS) {
+  return `\uFEFF${csvOf(TEMPLATE_COLUMNS.filter((c) => columns.includes(c)), SAMPLE).join('\r\n')}\r\n`;
 }
 
 const JSON_EXAMPLE = {
   questions: [
     { d: 1, t: 'multiple', q: '¿Cuántas patas tiene una araña?', o: ['Seis', 'Ocho', 'Diez', 'Cuatro'], a: 1, x: 'Las arañas tienen ocho patas.' },
     { d: 1, t: 'truefalse', q: 'El Sol es una estrella.', a: true, x: 'Es la estrella más cercana a la Tierra.' },
+    { d: 1, t: 'match', q: 'Une cada animal con lo que nos da.', l: ['Gallina', 'Vaca', 'Abeja', 'Oveja'], r: ['Huevos', 'Leche', 'Miel', 'Lana'], x: 'La oveja nos da la lana de su pelo.' },
+    { d: 2, t: 'order', q: 'Ordena estos números de menor a mayor.', o: ['12', '21', '35', '53'], ends: ['el más pequeño', 'el más grande'], x: 'Primero se miran las decenas.' },
+    { d: 2, t: 'write', q: 'El lado de un cuadrado mide 14 cm. ¿Cuánto mide todo su borde?', kind: 'number', unit: 'cm', a: '56', x: 'Son cuatro lados iguales: 4 × 14 = 56.' },
   ],
 };
 
@@ -137,7 +157,7 @@ export function ReportList({ rows, errs, format, onlyErrors }) {
         h('p.pq-imp__q', r.q || h('em', 'Sin enunciado')),
         bad
           ? h('ul.pq-imp__errs', bad.map((e) => h('li', e.field ? h('b', `${fieldLabel(e.field)}: `) : null, e.message)))
-          : h('p.pq-imp__meta', r.d && DIFFICULTIES[r.d] ? `${DIFFICULTIES[r.d].name} · ` : '', r.kind === 'vf' ? 'Verdadero o falso' : '4 opciones', r.image ? ' · Con imagen' : '', r.answer ? h('span', ' · Correcta: ', h('b', r.answer)) : null)),
+          : h('p.pq-imp__meta', r.d && DIFFICULTIES[r.d] ? `${DIFFICULTIES[r.d].name} · ` : '', KIND_NAMES[r.kind] ?? '', r.image ? ' · Con imagen' : '', r.answer ? h('span', ' · Correcta: ', h('b', r.answer)) : null)),
       h('span.sr-only', bad ? 'Con errores' : 'Correcta'));
   }));
 }
@@ -146,7 +166,7 @@ export function ReportList({ rows, errs, format, onlyErrors }) {
 /* Diálogo                                                              */
 /* ------------------------------------------------------------------ */
 
-export function openImportDialog(ctx, { pack, limits, csvColumns, initial = null, onImported }) {
+export function openImportDialog(ctx, { pack, limits, csvColumns, csvExtraColumns = [], initial = null, onImported }) {
   const state = { text: initial?.text ?? '', fileName: initial?.fileName ?? '', mode: 'append', format: 'csv', report: null, rows: [], header: null, onlyErrors: false };
   const hasQuestions = (pack.questionCount ?? 0) > 0;
   const body = h('div.pq-imp');
@@ -164,7 +184,7 @@ export function openImportDialog(ctx, { pack, limits, csvColumns, initial = null
     modal.setTitle('Importar preguntas');
     const area = h('textarea.pq-imp__area', {
       rows: 7, spellcheck: 'false', attrs: { 'data-autofocus': '' }, aria: { label: 'Texto con las preguntas, en CSV o JSON' },
-      placeholder: `${(csvColumns ?? []).join(';')}\n1;multiple;¿Cuántas patas tiene una araña?;Seis;Ocho;Diez;Cuatro;2;Tienen ocho patas.`,
+      placeholder: csvOf(csvColumns ?? [], SAMPLE.slice(0, 1)).join('\n'),
     });
     area.value = state.text;
     const fileInfo = h('span.pq-imp__file', { role: 'status' }, state.fileName ? `Archivo: ${state.fileName}` : '');
@@ -198,23 +218,26 @@ export function openImportDialog(ctx, { pack, limits, csvColumns, initial = null
     const warn = h('p.pq-imp__warn', icon('info', { size: 18 }), h('span', `Al importar se borrarán las ${fmtNumber(pack.questionCount)} preguntas que tiene ahora el paquete.`));
     warn.hidden = state.mode !== 'replace';
 
-    const cols = csvColumns ?? [];
+    const cols = csvColumns ?? [], example = csvOf(cols, SAMPLE.slice(0, 3)).join('\n');
     const wide = window.matchMedia('(min-width: 62rem)').matches;       // en ancho, la explicación va al lado y siempre a la vista
     const help = h('details.pq-imp__help', { open: wide },
       h('summary', icon('ayuda', { size: 20 }), h('span', '¿Cómo tiene que ser el archivo?')),
       h('div.pq-imp__help-body',
         h('p', 'Una hoja de cálculo guardada como ', h('b', 'CSV'), ': la primera fila son los títulos de las columnas y cada fila siguiente es una pregunta.'),
         h('pre.pq-imp__code', { tabindex: '0', aria: { label: 'Ejemplo de archivo CSV' } },
-          `${cols.join(';')}\n1;multiple;¿Cuántas patas tiene una araña?;Seis;Ocho;Diez;Cuatro;2;Las arañas tienen ocho patas.\n2;vf;El Sol es una estrella.;;;;;verdadero;Es la más cercana a la Tierra.`),
+          example),
         h('ul.pq-imp__tips',
           h('li', h('b', 'dificultad'), ': 1, 2 o 3 (o fácil, media, difícil).'),
-          h('li', h('b', 'tipo'), ': «multiple» (4 opciones) o «vf» (verdadero o falso; deja las opciones vacías).'),
+          h('li', h('b', 'tipo'), ': «multiple» (4 opciones), «vf» (verdadero o falso), «unir», «ordenar» o «escribir».'),
           h('li', h('b', 'correcta'), ': el número de la opción (1-4), su letra (A-D) o su texto. En «vf»: verdadero o falso.'),
+          h('li', h('b', 'unir'), ': cada opción es una pareja, como gallina=huevos (3 o 4).'),
+          h('li', h('b', 'ordenar'), ': las opciones, ya en su orden (de 3 a 5). En «principio» y «final» puedes poner dos rótulos.'),
+          h('li', h('b', 'escribir'), ': la respuesta va en «correcta»; la «unidad», aparte. En las opciones, lo que también vale.'),
           h('li', h('b', 'explicacion'), ': opcional. Se enseña después de responder.'),
           h('li', h('b', 'Imágenes'), ': en un CSV no caben. Ponlas después, al abrir cada pregunta. En un JSON descargado del juego van sus dibujos, pero no las fotos.'),
-          h('li', `Máximos: ${limits.questionMax} letras la pregunta, ${limits.optionMax} cada respuesta y ${limits.explanationMax} la explicación.`)),
+          h('li', `Máximos: ${limits.questionMax} letras la pregunta (${FORMAT_LIMITS.q.match} al unir y ordenar), ${limits.optionMax} cada respuesta, ${FORMAT_LIMITS.card} cada tarjeta de unir, ${FORMAT_LIMITS.item} cada una de ordenar y ${limits.explanationMax} la explicación.`)),
         h('div.pq-imp__downloads',
-          Button({ label: 'Descargar plantilla', sub: 'CSV para Excel o Calc', icon: 'descargar', variant: 'info', size: 'sm', onClick: () => { downloadFile('plantilla-trivigalaxia.csv', csvTemplate(cols), 'text/csv'); toast.success('Plantilla descargada. Rellénala y súbela aquí.', { id: 'pq-plantilla' }); } }),
+          Button({ label: 'Descargar plantilla', sub: 'CSV para Excel o Calc', icon: 'descargar', variant: 'info', size: 'sm', onClick: () => { downloadFile('plantilla-trivigalaxia.csv', csvTemplate([...cols, ...csvExtraColumns]), 'text/csv'); toast.success('Plantilla descargada. Rellénala y súbela aquí.', { id: 'pq-plantilla' }); } }),
           LinkButton({ label: 'Ejemplo en JSON', onClick: () => downloadFile('ejemplo-trivigalaxia.json', JSON.stringify(JSON_EXAMPLE, null, 2), 'application/json') }))));
 
     area.id = 'pq-imp-area';

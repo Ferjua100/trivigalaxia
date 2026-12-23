@@ -12,7 +12,9 @@ import {
   ScreenHeader, Panel, StatTile, Tabs, Segmented, ProgressBar, Chip, EmptyState, SkeletonRows, Skeleton, Button, confirmDialog, toast, withThumb,
 } from '/js/ui/index.js';
 import { lumiEl } from '/js/art/index.js';
-import { fmtDateTime, pct, secs, duration, reportTitle, optionMark, optionText, DIFF_NAME, PACE_NAME, LETTERS } from './comun.js';
+import { fmtDateTime, pct, secs, duration, reportTitle, optionMark, DIFF_NAME, PACE_NAME } from './comun.js';
+import { questionLines, verdictBadge } from './lineas.js';
+import { answerText, isNewFormat } from '/shared/formats.js';
 
 export const csvHref = (id, section = 'all') => `/api/class-reports/${encodeURIComponent(id)}/csv${section !== 'all' ? `?section=${section}` : ''}`;
 const HELP_BELOW = 50;          // por debajo de este % de aciertos se sugiere reforzar (solo resalta lo que dice el servidor)
@@ -67,29 +69,23 @@ export function ReportBody(report, o = {}) {
   /* ---------- por pregunta ---------- */
   const qList = h('ol.clase-rep__qs', { aria: { label: 'Resultados por pregunta' } });
   function questionRow(q) {
-    const counts = Array.isArray(q.distribution) ? q.distribution : [q.distribution?.true ?? 0, q.distribution?.false ?? 0];
-    const total = Math.max(1, q.answers ?? counts.reduce((a, b) => a + b, 0));
-    const keys = q.t === 'truefalse' ? [true, false] : counts.map((_, i) => i);
-    const right = optionText(q, q.correctAnswer);
+    const { caption, lines } = questionLines(q, { hideWritten: o.projected });
+    const total = Math.max(1, q.answers ?? 0);
     return h('li', { class: ['clase-rep__q', { 'is-skipped': q.skipped, 'is-low': !q.skipped && q.correctPct < HELP_BELOW }] },
       h('div.clase-rep__q-head',
         h('span.clase-rep__q-n', String(q.index + 1)),
         withThumb(h('p.clase-rep__q-text', q.q), q.image),
         q.skipped ? Chip({ label: 'Saltada', icon: 'saltar' }) : h('span.clase-rep__q-pct', { class: q.correctPct < HELP_BELOW ? 'is-low' : null }, pct(q.correctPct))),
       q.skipped ? null : h('div.clase-rep__q-body',
-        h('p.clase-rep__q-right', optionMark(q, q.correctAnswer, { size: 'sm' }), h('span', h('b', 'Correcta: '), right)),
+        h('p.clase-rep__q-right', isNewFormat(q.t) ? verdictBadge(true, { size: 'sm' }) : optionMark(q, q.correctAnswer, { size: 'sm' }), h('span', h('b', 'Correcta: '), answerText(q, q.correctAnswer))),
         ProgressBar({ value: (q.correctPct ?? 0) / 100, color: q.correctPct < HELP_BELOW ? 'warn' : 'ok', size: 'sm', shine: false, ariaLabel: `Acierto: ${pct(q.correctPct)}` }),
         h('p.clase-rep__q-meta', `${q.correct} de ${q.answers + q.noAnswer} acertaron`, q.noAnswer ? ` · ${q.noAnswer} sin responder` : '', q.avgMs != null ? ` · ${secs(q.avgMs)} de media` : ''),
-        h('ul.clase-rep__dist', { aria: { label: 'Respuestas por opción' } }, keys.map((k, i) => {
-          const n = counts[i] ?? 0;
-          const good = k === q.correctAnswer;
-          const label = q.t === 'truefalse' ? (k ? 'Verdadero' : 'Falso') : `${LETTERS[i]}: ${q.options?.[i] ?? ''}`;
-          return h('li', { class: ['clase-rep__dist-row', { 'is-right': good }], aria: { label: `${label}: ${plural(n, 'respuesta', 'respuestas')}${good ? ' (correcta)' : ''}` } },
-            optionMark(q, k, { size: 'xs' }),
-            h('span.clase-rep__dist-text', { aria: { hidden: 'true' } }, q.t === 'truefalse' ? (k ? 'Verdadero' : 'Falso') : q.options?.[i] ?? ''),
-            h('span.clase-rep__dist-bar', { aria: { hidden: 'true' } }, h('i', { style: { '--w': (n / total).toFixed(3) } })),
-            h('b.clase-rep__dist-n', { aria: { hidden: 'true' } }, String(n)));
-        }))));
+        caption ? h('p.clase-rep__dist-caption', caption) : null,
+        h('ul.clase-rep__dist', { aria: { label: caption ?? 'Respuestas' } }, lines.map(({ mark, body, label, good, tag, n }) => h('li', { class: ['clase-rep__dist-row', { 'is-right': good }], aria: { label: `${label}: ${caption ? plural(n, 'acierto', 'aciertos') : plural(n, 'respuesta', 'respuestas')}${tag ? ' (correcta)' : ''}` } },
+          mark,
+          h('span.clase-rep__dist-text', { aria: { hidden: 'true' }, title: label }, body),
+          h('span.clase-rep__dist-bar', { aria: { hidden: 'true' } }, h('i', { style: { '--w': (n / total).toFixed(3) } })),
+          h('b.clase-rep__dist-n', { aria: { hidden: 'true' } }, String(n)))))));
   }
   let qSort = 'order';
   const paintQs = () => {

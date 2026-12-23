@@ -80,8 +80,15 @@ export function Modal(o = {}) {
     }
   });
 
+  /** Si desaparece lo que tenía el foco (una fila que se quita), vuelve al diálogo: sin él dentro, Escape y Tab no funcionan. */
+  function keepFocus() {
+    if (open && stack.at(-1) === api && (document.activeElement === document.body || !document.activeElement)) dialog.focus({ preventScroll: true });
+  }
+  const watcher = new MutationObserver(keepFocus);
+
   api = {
     el: dialog, backdrop, body, closed,
+    keepFocus,
     get isOpen() { return open; },
     open() {
       if (open) return api;
@@ -92,6 +99,7 @@ export function Modal(o = {}) {
       stack.push(api);
       popLayer = keys.pushLayer();
       root().appendChild(backdrop);
+      watcher.observe(dialog, { childList: true, subtree: true });
       if (o.sound !== false) sfx.play('modalOpen');
       animate(backdrop, [{ opacity: 0 }, { opacity: 1 }], { duration: 180 });
       animate(dialog, [{ opacity: 0, transform: 'translateY(40px) scale(.82)' }, { opacity: 1, transform: 'none' }], { duration: 440, easing: 'spring' });
@@ -102,6 +110,7 @@ export function Modal(o = {}) {
     async close(result) {
       if (!open) return;
       open = false;
+      watcher.disconnect();
       if (o.sound !== false) sfx.play('modalClose');
       popLayer?.(); popLayer = null;
       const i = stack.indexOf(api); if (i >= 0) stack.splice(i, 1);
@@ -111,7 +120,7 @@ export function Modal(o = {}) {
       animate(backdrop, [{ opacity: 1 }, { opacity: 0 }], { duration: 170, easing: 'in' });
       await animate(dialog, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(16px) scale(.9)' }], { duration: 170, easing: 'in' }).finished;
       backdrop.remove();
-      try { if (prevFocus?.isConnected) prevFocus.focus({ preventScroll: true }); } catch { /* */ }
+      try { if (prevFocus?.isConnected) prevFocus.focus({ preventScroll: true }); else stack.at(-1)?.keepFocus(); } catch { /* */ }
       try { o.onClose?.(result); } catch (e) { console.error(e); }
       resolveClosed(result);
     },

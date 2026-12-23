@@ -42,7 +42,7 @@ const PREFIX_ALLOWED = ['pollada', 'pollastr', 'pollanc', 'penel', 'penetr', 'cu
 // Palabras inocentes que CONTIENEN una malsonante de la lista ANYWHERE.
 const ALLOWED = [
   'computa', 'computo', 'disputa', 'disputo', 'reputa', 'reputo', 'diputa', 'diputo', 'imputa', 'imputo',
-  'amputa', 'amputo', 'drogueria', 'ignazi', 'nazir', 'shiitake', 'shitake', 'follon',
+  'amputa', 'amputo', 'decagon', 'glucagon', 'drogueria', 'ignazi', 'nazir', 'shiitake', 'shitake', 'follon',
 ];
 
 const LEET = { 4: 'a', 3: 'e', 1: 'i', 0: 'o', 5: 's', 7: 't', '@': 'a', $: 's', '!': 'i', '€': 'e' };
@@ -209,6 +209,38 @@ export function findSplitProfanity(words) {
 /** ¿El texto contiene alguna palabra malsonante? */
 export const containsProfanity = (text) => findProfanity(text) !== null;
 
+// ── Frases ──────────────────────────────────────────────────────────────────────────────────────
+// Fichas que son solo cuentas («53x0», «5+3=8»): el filtro lee los dígitos como letras y daría falsos positivos.
+const ARITHMETIC = /^[\d.,+\-x×*÷/=:()%<>^]+$/i;
+const WORD_BREAK = /[\s,;.:¿?¡()«»"“”…/\\–—]+/u;
+
+/**
+ * Palabra malsonante dentro de una FRASE, o null. findProfanity() está pensado para apodos (junta
+ * todo el texto), y en una frase eso inventa palabrotas entre palabras («es exótico», «vaca
+ * garrapata»): aquí se mira palabra a palabra. Las letras sueltas seguidas («p u t a») se juntan, y
+ * las palabrotas partidas entre dos palabras («mi erda», «pu.ta») se buscan con findSplitProfanity.
+ * @param {string} text
+ * @returns {string|null}
+ */
+export function findBadWord(text) {
+  const tokens = String(text).split(WORD_BREAK).map((token) => token.replace(/^[!'-]+|[!'-]+$/g, '')).filter(Boolean);
+  const words = [];
+  let spelled = '';
+  for (const token of tokens) {
+    if ([...token].length === 1 && /\p{L}/u.test(token)) { spelled += token; continue; }
+    if (spelled) { words.push(spelled); spelled = ''; }
+    words.push(token);
+  }
+  if (spelled) words.push(spelled);
+  for (const word of words) {
+    if (ARITHMETIC.test(word)) continue;
+    const hit = findProfanity(word);
+    if (hit) return hit;
+  }
+  // Palabrotas partidas por un espacio o un signo («mi erda», «pu.ta»). Las cuentas cortan la secuencia.
+  return findSplitProfanity(words.map((word) => (ARITHMETIC.test(word) ? '' : word)));
+}
+
 // ── Apodos y nombres de invitado ────────────────────────────────────────────────────────────────
 // Un nombre se ve en las clasificaciones, en la pizarra de la clase y en el móvil de los compañeros.
 // Por eso, además de las palabrotas de arriba, findNameProfanity():
@@ -254,6 +286,7 @@ const smsReading = (text) => text.replace(/k(?![aeiouy]|$)/g, 'ka').replace(/q(?
 const readingsOf = (word) => [...new Set([phonetic(word), phonetic(smsReading(word)), smsReading(phonetic(word))])];
 
 const phoneticList = (words) => [...new Set(words.map(phonetic))];
+const WHOLE_PHONETIC = new Set(phoneticList(WHOLE));
 const NAME_WHOLE_PHONETIC = new Set(phoneticList([...WHOLE, ...NAME_WHOLE]));
 const NAME_WHOLE_SQUEEZED = new Set(squeezedList([...NAME_WHOLE_PHONETIC]));
 const NAME_PREFIX_PHONETIC = phoneticList(PREFIX);
@@ -274,6 +307,29 @@ function findNameWord(word) {
   if (squeezed !== word && NAME_WHOLE_SQUEEZED.has(squeezed)) return squeezed;
   const prefix = NAME_PREFIX_PHONETIC.find((p) => word.length > p.length && word.startsWith(p) && !NAME_PREFIX_ALLOWED.some((ok) => word.startsWith(ok)));
   return prefix ?? stemOf(word) ?? (squeezed !== word ? stemOf(squeezed) : null);
+}
+
+/** Palabrota de las de siempre (sin las burlas) escrita como suena: «kulo», «kbron», «pvta». `word` es UNA palabra. */
+function findDisguised(word) {
+  for (const reading of readingsOf(lettersOnly(fold(leet(latinize(word)))))) {
+    const prefix = NAME_PREFIX_PHONETIC.find((bad) => reading.startsWith(bad) && !NAME_PREFIX_ALLOWED.some((ok) => reading.startsWith(ok)));
+    if (WHOLE_PHONETIC.has(reading) || prefix) return prefix ?? reading;
+    const raw = NAME_ALLOWED_PHONETIC.reduce((text, ok) => text.replaceAll(ok, '·'), reading);
+    const hit = NAME_ANYWHERE_PHONETIC.find((bad) => raw.includes(bad));
+    if (hit) return hit;
+  }
+  return null;
+}
+
+/**
+ * Palabrota en lo que un alumno ha escrito como respuesta, o null. Más permisivo que el de los apodos, para que el profe vea el
+ * fallo de verdad: «cono», «cerdo» o «455» son respuestas normales. Los disfraces («kulo») sí cuentan.
+ * @param {string} text
+ * @returns {string|null}
+ */
+export function findAnswerProfanity(text) {
+  const words = String(text).split(WORD_BREAK).filter((word) => /\p{L}/u.test(word));
+  return findBadWord(text) ?? words.map(findDisguised).find(Boolean) ?? null;
 }
 
 /**

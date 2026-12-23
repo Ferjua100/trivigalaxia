@@ -1,14 +1,17 @@
 #!/usr/bin/env node
-// Valida los paquetes de preguntas: los de texto (content/packs) y los de imagen (content/image-questions,
-// docs/IMAGENES.md §2).
+// Valida los paquetes de preguntas: los de texto (content/packs), los de imagen (content/image-questions,
+// docs/IMAGENES.md §2) y los de formatos nuevos: unir, ordenar y escribir (content/format-questions, docs/FORMATOS.md §1).
 //   node tools/validate-packs.mjs [id ...] [--strict]    sin ids, todos los del manifiesto
-//   node tools/validate-packs.mjs --file <ruta>          un borrador (se puede repetir); el tipo se ve por su contenido
+//   node tools/validate-packs.mjs --file <ruta>          un borrador (se puede repetir); el tipo se ve por su contenido:
+//        alguna pregunta con "t" match, order o write, o algún id desde el 201 → de formatos nuevos;
+//        si no, alguna con "img" u "oi" → de imagen; si no, de texto
 // Sale con código 1 si hay errores (con --strict, también si hay avisos).
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { DIFFICULTY_IDS } from '../shared/constants.js';
+import { FORMAT_KEYS, FORMAT_LIMITS, FORMAT_NAMES, formatErrors, isNewFormat, normalizeWritten, redundantAlternatives } from '../shared/formats.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const manifest = JSON.parse(readFileSync(join(root, 'content/packs.manifest.json'), 'utf8'));
@@ -18,6 +21,8 @@ const manifest = JSON.parse(readFileSync(join(root, 'content/packs.manifest.json
 export const LIMITS = { q: 150, o: 42, x: 180, altMin: 4, alt: 120, perDifficulty: 100, minTrueFalseShare: 0.12, maxTrueFalseShare: 0.28 };
 // Preguntas con imagen por planeta y dificultad: el mínimo (error si faltan) y lo que se busca (aviso). Ids desde el 101.
 export const IMAGE_LIMITS = { min: { 1: 30, 2: 20, 3: 15, 4: 8 }, goal: { 1: 40, 2: 30, 3: 20, 4: 10 }, firstNumber: 101, maxFamilyShare: 0.4, maxUses: 2 };
+// Formatos nuevos por planeta y dificultad: 10 de unir y 10 entre ordenar y escribir (aviso si faltan; error si faltan más de 2). Ids desde el 201.
+export const FORMAT_PACK = { goal: 10, maxMissing: 2, firstNumber: 201, minEach: 8, easyPictures: 7 };
 const DIFFICULTY_LIST = DIFFICULTY_IDS.join(', ').replace(/, (\d+)$/, ' o $1'); // «1, 2, 3 o 4»
 const ID_DIGITS = `[${DIFFICULTY_IDS.join('')}]`;
 // el signo menos cuenta: «−5 °C» no es «5 °C»
@@ -29,10 +34,10 @@ export const TRICK_OPTION = /todas las anteriores|ninguna de las anteriores|(?<!
 const zeros = () => Object.fromEntries(DIFFICULTY_IDS.map((d) => [d, 0]));
 const isText = (s) => typeof s === 'string' && s.trim() !== '';
 
-/** Errores de una pregunta suelta en lo que es común a las de texto y las de imagen. @param {string[]} extraKeys */
-function questionErrors(qu, id, extraKeys = []) {
+/** Errores en lo que es común a todas: claves, id, dificultad, enunciado y explicación. @param {string[]} keys las que puede llevar */
+function baseErrors(qu, id, keys) {
   const errors = [], E = (m) => errors.push(m);
-  const extra = Object.keys(qu).filter((k) => !['id', 'd', 't', 'q', 'o', 'a', 'x', ...extraKeys].includes(k));
+  const extra = Object.keys(qu).filter((k) => !['id', 'd', 't', 'q', 'x', ...keys].includes(k));
   if (extra.length) E(`claves desconocidas ${extra.join(',')}`);
   if (typeof qu.id !== 'string' || !new RegExp(`^${id}-${ID_DIGITS}-\\d{3}$`).test(qu.id)) E(`id debe ser "${id}-<d>-<NNN>"`);
   if (!DIFFICULTY_IDS.includes(qu.d)) { E(`"d" debe ser ${DIFFICULTY_LIST}`); return errors; }
@@ -44,6 +49,13 @@ function questionErrors(qu, id, extraKeys = []) {
   }
   if (typeof qu.x !== 'string' || qu.x.trim().length < 10) E('falta la explicación "x"');
   else if (qu.x.length > LIMITS.x) E(`"x" supera ${LIMITS.x} caracteres (${qu.x.length})`);
+  return errors;
+}
+
+/** Errores de una pregunta suelta de las de siempre, de texto o de imagen. @param {string[]} extraKeys */
+function questionErrors(qu, id, extraKeys = []) {
+  const errors = baseErrors(qu, id, ['o', 'a', ...extraKeys]), E = (m) => errors.push(m);
+  if (!DIFFICULTY_IDS.includes(qu.d)) return errors;
   if (qu.t === 'multiple') {
     if (!Array.isArray(qu.o) || qu.o.length !== 4) { E('"o" debe tener exactamente 4 opciones'); return errors; }
     qu.o.forEach((o, j) => {
@@ -197,6 +209,102 @@ export function validateImagePack(pack, id, hasImage, { imageOnly = false } = {}
   return { errors, warnings, valid };
 }
 
+const isNumber = (text) => normalizeWritten('number', String(text)) !== '';
+/** Lo que en una pregunta de formato nuevo no es un error de forma, pero en el contenido oficial no puede pasar. */
+function officialFormatErrors(qu, hasImage) {
+  const errors = [], E = (m) => errors.push(m);
+  const check = (ref, where) => { if (isText(ref) && !hasImage(ref)) E(`${where}: no existe la imagen «${ref}»`); };
+  for (const field of ['li', 'ri', 'oi']) if (Array.isArray(qu[field])) qu[field].forEach((ref, j) => check(ref, `"${field}" ${j}`));
+  if (qu.t === 'order' && qu.o.every(isNumber)) {
+    const values = qu.o.map((text) => Number(normalizeWritten('number', text)));
+    const steps = values.slice(1).map((value, i) => Math.sign(value - values[i]));
+    if (steps.some((step) => step === 0 || step !== steps[0])) E('los números de "o" no están ordenados (o hay dos iguales)');
+  }
+  if (qu.t === 'write' && qu.kind === 'text' && qu.d === 1) {
+    const letters = [...normalizeWritten('text', qu.a)].length;
+    if (letters > FORMAT_LIMITS.easyLetters) E(`en Fácil solo se escriben palabras de hasta ${FORMAT_LIMITS.easyLetters} letras («${qu.a}» tiene ${letters})`);
+  }
+  return errors;
+}
+
+/** Todas las referencias de una pregunta de formato nuevo. */
+const refsOf = (qu) => [qu.img, qu.li, qu.ri, qu.oi].flat().filter(isText);
+
+/** Clave para ver si se repite: enunciado + tarjetas. Los signos cuentan: «3 + 4» y «3 × 4» son dos preguntas. */
+function formatKey(qu) {
+  const plain = (text) => String(text).toLowerCase().replace(/\s+/g, ' ').trim();
+  const cards = qu.t === 'match' ? qu.l.map((text, i) => `${plain(text)}→${plain(qu.r[i])}`).sort() : qu.t === 'order' ? qu.o.map(plain) : [plain(qu.a)];
+  return [qu.t, plain(qu.q), ...cards, ...refsOf(qu).sort()].join('|');
+}
+
+/** Avisos de una pregunta: tarjetas que dicen su pareja, alternativas que sobran, la imagen que da la respuesta. */
+function warnFormat(qu, W) {
+  const says = (text, answer) => norm(answer).length > 2 && ` ${norm(text)} `.includes(` ${norm(answer)} `);
+  if (qu.t === 'match') qu.l.forEach((text, i) => { if (says(text, qu.r[i]) || says(qu.r[i], text)) W(`${qu.id}: la tarjeta «${text}» dice cuál es su pareja («${qu.r[i]}»)`); });
+  if (qu.t !== 'write') return;
+  for (const i of redundantAlternatives(qu)) W(`${qu.id}: la alternativa «${qu.ok[i]}» sobra, ya valía sin ponerla`);
+  if (qu.img && says(qu.alt, qu.a)) W(`${qu.id}: el "alt" dice la respuesta («${qu.a}»)`);
+  if (qu.kind === 'text' && says(qu.q, qu.a)) W(`${qu.id}: el enunciado ya dice la respuesta («${qu.a}»)`);
+}
+
+/**
+ * Preguntas de unir, ordenar y escribir de un planeta (content/format-questions/<id>.json, docs/FORMATOS.md §1).
+ * @param {unknown} pack @param {string} id @param {(ref: string) => boolean} hasImage
+ * @returns {{ errors: string[], warnings: string[], valid: object[] }} como validateImagePack: el servidor juega con las `valid`
+ */
+export function validateFormatPack(pack, id, hasImage) {
+  const errors = [], warnings = [], valid = [];
+  const E = (m) => errors.push(m), W = (m) => warnings.push(m);
+  if (!pack || typeof pack !== 'object') return { errors: ['no es un objeto JSON'], warnings, valid };
+  if (pack.id !== id || !Array.isArray(pack.questions)) return { errors: [pack.id !== id ? `"id" debe ser "${id}" (es "${pack.id}")` : 'falta el array "questions"'], warnings, valid };
+  const seenIds = new Set(), seenQ = new Map();
+  pack.questions.forEach((qu, i) => {
+    const at = `[${i}] ${qu?.id ?? '(sin id)'}`;
+    if (!qu || typeof qu !== 'object') return E(`${at}: no es un objeto`);
+    if (!isNewFormat(qu.t)) return E(`${at}: "t" debe ser "match", "order" o "write"`);
+    const mine = baseErrors(qu, id, [...FORMAT_KEYS[qu.t], 'img', 'alt']);
+    const shape = formatErrors(qu);
+    mine.push(...shape.map(({ field, message }) => `"${field}": ${message}`));
+    const { oi, ...rest } = qu; // las de las tarjetas las miran formatErrors y officialFormatErrors
+    mine.push(...pictureErrors(rest, hasImage, false));
+    if (!shape.length) mine.push(...officialFormatErrors(qu, hasImage));
+    if (Number(String(qu.id).slice(-3)) < FORMAT_PACK.firstNumber) mine.push(`los ids de los formatos nuevos empiezan en el ${FORMAT_PACK.firstNumber}`);
+    if (id !== 'banderas' && refsOf(qu).some((ref) => ref.startsWith('bandera:'))) mine.push('las banderas solo van en el planeta Banderas');
+    if (seenIds.has(qu.id)) mine.push('id repetido');
+    seenIds.add(qu.id);
+    if (!shape.length) {
+      const k = formatKey(qu);
+      if (seenQ.has(k)) mine.push(`pregunta duplicada de ${seenQ.get(k)}`);
+      seenQ.set(k, qu.id);
+    }
+    mine.forEach((m) => E(`${at}: ${m}`));
+    if (mine.length) return undefined;
+    warnFormat(qu, W);
+    valid.push(qu);
+    return undefined;
+  });
+  const all = pack.questions.filter((qu) => isNewFormat(qu?.t));
+  for (const d of DIFFICULTY_IDS) {
+    const mine = all.filter((qu) => qu.d === d);
+    const match = mine.filter((qu) => qu.t === 'match');
+    for (const [name, n] of [['de unir', match.length], ['de ordenar o escribir', mine.length - match.length]]) {
+      if (n < FORMAT_PACK.goal - FORMAT_PACK.maxMissing) E(`dificultad ${d}: hay ${n} ${name}, el mínimo es ${FORMAT_PACK.goal - FORMAT_PACK.maxMissing}`);
+      else if (n < FORMAT_PACK.goal) W(`dificultad ${d}: hay ${n} ${name}, se buscan ${FORMAT_PACK.goal}`);
+    }
+    const drawn = match.filter((qu) => qu.li || qu.ri).length;
+    if (d === 1 && drawn < FORMAT_PACK.easyPictures) W(`en Fácil llevan dibujos ${drawn} de las ${match.length} de unir (al menos ${FORMAT_PACK.easyPictures})`);
+  }
+  for (const t of ['order', 'write']) {
+    const n = all.filter((qu) => qu.t === t).length;
+    if (n < FORMAT_PACK.minEach) W(`hay ${n} de «${FORMAT_NAMES[t]}» en total, se buscan al menos ${FORMAT_PACK.minEach} si el tema da para ello`);
+  }
+  const uses = new Map();
+  for (const qu of valid) for (const ref of refsOf(qu)) uses.set(ref, (uses.get(ref) ?? 0) + 1);
+  const often = [...uses].filter(([, n]) => n > IMAGE_LIMITS.maxUses);
+  if (often.length) W(`imágenes usadas más de ${IMAGE_LIMITS.maxUses} veces: ${often.map(([ref, n]) => `${ref} (${n})`).join(', ')}`);
+  return { errors, warnings, valid };
+}
+
 /** ¿Se puede dibujar esa referencia? Las de content/images.json y, si están instaladas las herramientas de dibujo, cualquiera que sepan hacer. */
 async function imageChecker() {
   const file = join(root, 'content/images.json');
@@ -216,23 +324,35 @@ function isImageOnly(pack, id) {
   return entry ? entry.imageOnly === true : Boolean(pack?.questions?.some((q) => /-001$/.test(q?.id)));
 }
 
+/** Tipo de un borrador, por lo que lleva dentro (ver la cabecera). @returns {'formats'|'pictures'|'text'} */
+export function kindOfPack(pack) {
+  const questions = Array.isArray(pack?.questions) ? pack.questions.filter((q) => q && typeof q === 'object') : [];
+  if (questions.some((q) => isNewFormat(q.t) || Number(/-(\d{3})$/.exec(q.id)?.[1]) >= FORMAT_PACK.firstNumber)) return 'formats';
+  return questions.some((q) => 'img' in q || 'oi' in q) ? 'pictures' : 'text';
+}
+
 async function main() {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: { strict: { type: 'boolean' }, file: { type: 'string', multiple: true } } });
   const hasImage = await imageChecker();
-  const byId = (id) => (isImageOnly(null, id) ? [] : [{ id, name: id, file: join(root, 'content/packs', `${id}.json`) }])
-    .concat({ id, name: `${id} (con imagen)`, file: join(root, 'content/image-questions', `${id}.json`), pictures: true });
+  const byId = (id) => (isImageOnly(null, id) ? [] : [{ id, name: id, file: join(root, 'content/packs', `${id}.json`), kind: 'text' }])
+    .concat({ id, name: `${id} (con imagen)`, file: join(root, 'content/image-questions', `${id}.json`), kind: 'pictures' })
+    .concat({ id, name: `${id} (unir, ordenar y escribir)`, file: join(root, 'content/format-questions', `${id}.json`), kind: 'formats' });
+  const validators = {
+    text: validatePack,
+    pictures: (pack, id) => validateImagePack(pack, id, hasImage, { imageOnly: isImageOnly(pack, id) }),
+    formats: (pack, id) => validateFormatPack(pack, id, hasImage),
+  };
   const targets = values.file ? values.file.map((file) => ({ name: file, file })) : (positionals.length ? positionals : manifest.packs.map((p) => p.id)).flatMap(byId);
   let bad = 0, seen = 0, total = 0;
-  for (const { name, file, id, pictures } of targets) {
+  for (const { name, file, id, kind } of targets) {
     if (!existsSync(file)) {
-      if (!pictures || isImageOnly(null, id)) { console.log(`✗ ${name}: no existe ${file}`); bad++; seen++; }
-      continue; // que falte el de imágenes no es un error
+      if (!kind || kind === 'text' || (kind === 'pictures' && isImageOnly(null, id))) { console.log(`✗ ${name}: no existe ${file}`); bad++; seen++; }
+      continue; // que falte el de imágenes o el de formatos nuevos no es un error
     }
     seen++;
     let pack;
     try { pack = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { console.log(`✗ ${name}: JSON inválido — ${e.message}`); bad++; continue; }
-    const withImages = pictures ?? (Array.isArray(pack?.questions) && pack.questions.some((q) => q && ('img' in q || 'oi' in q)));
-    const { errors, warnings } = withImages ? validateImagePack(pack, id ?? pack?.id, hasImage, { imageOnly: isImageOnly(pack, id ?? pack?.id) }) : validatePack(pack, id ?? pack?.id);
+    const { errors, warnings } = validators[kind ?? kindOfPack(pack)](pack, id ?? pack?.id);
     const n = pack?.questions?.length ?? 0;
     total += n;
     if (errors.length || (values.strict && warnings.length)) bad++;

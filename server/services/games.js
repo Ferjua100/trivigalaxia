@@ -12,6 +12,7 @@
 // la copia sustituye a la partida en memoria. Así un fallo a medias no deja la partida y la base de
 // datos contando cosas distintas.
 import { DIFFICULTIES, DIFFICULTY_AUTO, ECONOMY, GROUPS } from '../../shared/constants.js';
+import { isNewFormat } from '../../shared/formats.js';
 import { AppError, errors } from '../lib/errors.js';
 import { gameDay, toIso } from '../lib/dates.js';
 import { bossDifficulties, startingDifficulty } from './adaptive.js';
@@ -19,7 +20,7 @@ import { applyPowerup, assertPowerupUsable } from './powerups.js';
 import { isEmptyRewards, mergeRewards } from './rewards.js';
 import { CHOSEN_MODE_IDS, MODE_RULES, PHASES, SOLO_MODE_IDS, SOLO_RULES } from './solo/rules.js';
 import { createGameStore } from './solo/store.js';
-import { answersView, gameView, lastQuestionView, questionView } from './solo/views.js';
+import { answersView, gameView, lastQuestionView, questionView, shareOf } from './solo/views.js';
 import { createSoloEngine } from './soloEngine.js';
 
 const LAST_RESULT_KEY = 'solo:last'; // user_kv: resultado de la última partida terminada
@@ -125,7 +126,7 @@ export default function createGamesService(ctx) {
     const q = state.current ? engine.questionOf(state, state.current.id) : null;
     return {
       game: gameView(state, now, inventory.getPowerups(state.userId)),
-      question: q ? questionView(state, q, now, images) : null,
+      question: q ? questionView(state, q, now, questions) : null,
       finished: state.phase === PHASES.finished,
       ...extra,
       serverTime: toIso(now),
@@ -134,16 +135,20 @@ export default function createGamesService(ctx) {
 
   function answerResult(outcome, state, seq) {
     const { entry } = outcome;
+    const texts = images.hiddenTexts(outcome.question, entry.order);   // nombres de dibujos que hasta ahora no se decían
     return {
       seq,
       number: entry.index + 1,
       questionId: entry.id,
       answer: entry.answer,
       correct: entry.correct,
+      share: shareOf(entry),
+      near: entry.near ?? false,
       timedOut: entry.timedOut,
       retry: false,
       correctAnswer: entry.correctAnswer,
       explanation: outcome.explanation,
+      ...(texts && { texts }),
       points: entry.points,
       ms: entry.ms,
       streak: state.streak,
@@ -154,13 +159,15 @@ export default function createGamesService(ctx) {
     };
   }
 
-  /** Fallo perdonado por el escudo: NO se revela la respuesta correcta, la pregunta sigue en juego. */
+  /** Fallo perdonado por el escudo: NO se revela la respuesta correcta ni qué parte estaba bien, la pregunta sigue en juego. */
   const retryResult = (outcome, state, seq) => ({
     seq,
     number: state.index + 1,
     questionId: state.current.id,
     answer: outcome.answer,
     correct: false,
+    share: null,
+    near: false,
     timedOut: outcome.timedOut,
     retry: true,
     correctAnswer: null,
@@ -269,7 +276,10 @@ export default function createGamesService(ctx) {
   }
 
   function reviewSetup(user, input) {
-    const picked = ctx.services.review.pick(user.id, { packIds: input.packIds ?? null });
+    const { review } = ctx.services;
+    const wanted = { packIds: input.packIds ?? null };
+    const picked = review.pick(user.id, { ...wanted, formats: input.formats });
+    if (!picked.length && !input.formats && review.pick(user.id, { ...wanted, formats: true }).length) throw errors.clientOutdated();
     if (!picked.length) throw errors.conflict('No tienes preguntas para repasar. ¡Muy bien!', { reason: 'nothing_to_review' });
     return { state: { packIds: [...new Set(picked.map((q) => q.packId))], difficulty: DIFFICULTY_AUTO, plan: picked.map((q) => q.id) } };
   }
@@ -291,11 +301,22 @@ export default function createGamesService(ctx) {
     users.updateSettings(user.id, patch);
   }
 
+  /** Por qué no se puede empezar la partida: no hay ninguna pregunta que se pueda servir. */
+  function noQuestions(state, input) {
+    const onlyNew = !state.plan && !state.formats && engine.hasQuestions({ ...state, formats: true });
+    if (onlyNew && !input.formats && !state.clock) return errors.clientOutdated();
+    return errors.conflict(onlyNew
+      ? 'En Contrarreloj no salen preguntas de unir, ordenar ni escribir, y aquí no hay de otras. ¡Prueba con otro modo!'
+      : 'Ahora mismo no hay preguntas para esa partida.', { reason: 'no_questions' });
+  }
+
   // ───────────────────────── operaciones ─────────────────────────
 
   /**
    * Crea una partida. `input` llega ya validado en tipos por la ruta:
-   *   { mode, packIds?, difficulty?, trial?, packId?, level?, homeworkId?, hold? }
+   *   { mode, packIds?, difficulty?, trial?, packId?, level?, homeworkId?, hold?, formats? }
+   * Sin `formats` (una pestaña de la versión anterior) solo salen preguntas de las de siempre; si las preguntas están
+   * fijadas y alguna es de formato nuevo (deberes, reto diario), 'client_outdated' (409) sin gastar nada.
    * Lanza 'game_in_progress' (409) si ya hay una, y los errores de cada modo (not_found, locked,
    * conflict, validation). Lo que el profe tenga apagado se comprueba aquí: la partida acaba como empezó.
    * Devuelve el estado y la primera pregunta (o ninguna con `hold`).
@@ -312,10 +333,11 @@ export default function createGamesService(ctx) {
     control.assertMode(input.mode); // los deberes no se apagan: los ha mandado el profe
     const setup = SETUPS[input.mode](user, input);
     const difficulties = setup.state.plan ? null : control.difficultyLimit(); // con preguntas ya elegidas no hay nada que limitar
-    const state = engine.newState({ userId: user.id, grade: user.grade, mode: input.mode, difficulties, teacherPacks: teacherPacksOf(setup.state.packIds), ...setup.state });
+    const state = engine.newState({ userId: user.id, grade: user.grade, mode: input.mode, difficulties, teacherPacks: teacherPacksOf(setup.state.packIds), formats: input.formats, ...setup.state });
+    if (!input.formats && engine.needsFormats(state)) throw errors.clientOutdated();
     ctx.tx(() => {
       setup.onCreate?.(state);
-      if (!input.hold && !engine.serve(state)) throw errors.conflict('Ahora mismo no hay preguntas para esa partida.', { reason: 'no_questions' });
+      if (input.hold ? !engine.hasQuestions(state) : !engine.serve(state)) throw noQuestions(state, input);
       rememberChoices(user, input, state);
       store.persist(state);
     });
@@ -323,15 +345,20 @@ export default function createGamesService(ctx) {
     return payload(state);
   }
 
-  /** Partida en curso para reanudar tras recargar: mismo formato que al crear, o null si no hay. */
-  function getCurrent(userId) {
+  /**
+   * Partida en curso para reanudar tras recargar: mismo formato que al crear, o null si no hay.
+   * @param {number} userId
+   * @param {{ formats?: boolean }} [opts] formats: false = quien pregunta no sabe enseñar los formatos nuevos
+   */
+  function getCurrent(userId, { formats = true } = {}) {
     const state = active(userId);
     if (!state) return null;
+    if (!formats && engine.needsFormats(state)) throw errors.clientOutdated();
     const feedback = state.phase === PHASES.feedback;
     return payload(state, {
       result: feedback ? state.lastResult : null,
       // La pregunta ya corregida, para repintar la corrección entera al reanudar (null fuera de 'feedback').
-      lastQuestion: feedback ? lastQuestionView(state, (id) => engine.questionOf(state, id), images) : null,
+      lastQuestion: feedback ? lastQuestionView(state, (id) => engine.questionOf(state, id), questions) : null,
     });
   }
 
@@ -358,7 +385,7 @@ export default function createGamesService(ctx) {
   /**
    * Corrige la respuesta a la pregunta en curso.
    * @param {number} userId
-   * @param {{ seq: number, answer: number|boolean|null, advance?: boolean, gameId?: string }} input
+   * @param {{ seq: number, answer: number|boolean|Array<number|null>|string|null, advance?: boolean, gameId?: string }} input
    *        seq = el de la pregunta servida; answer null = se acabó el tiempo;
    *        advance = servir ya la siguiente pregunta en la misma respuesta; gameId = id de la partida (opcional)
    */
@@ -406,7 +433,7 @@ export default function createGamesService(ctx) {
     const { draft, result: effect } = play(state, (draft) => {
       inventory.consumePowerup(userId, powerup, 1);
       const replacement = powerup === 'skip' && draft.plan
-        ? ctx.services.review.pick(userId, { count: 1, excludeIds: [...draft.plan, ...draft.usedIds] })[0] ?? null
+        ? ctx.services.review.pick(userId, { count: 1, excludeIds: [...draft.plan, ...draft.usedIds], formats: Boolean(draft.formats) })[0] ?? null
         : null;
       if (replacement && !draft.packIds.includes(replacement.packId)) draft.teacherPacks = [...(draft.teacherPacks ?? []), ...teacherPacksOf([replacement.packId])];
       return applyPowerup(draft, powerup, { questions, engine, replacement });
@@ -560,9 +587,7 @@ export default function createGamesService(ctx) {
   }
 
   /** Respuestas para guardarlas: con la referencia de cada imagen en vez de su dirección, que puede cambiar o desaparecer. */
-  const savedAnswers = (state, answers) => answers.map(({ image, optionImages, ...answer }, i) => ({
-    ...answer, ...images.copyOf(engine.questionOf(state, answer.id), state.answers[i].order),
-  }));
+  const savedAnswers = (state, answers) => answers.map((answer, i) => images.stored(answer, engine.questionOf(state, answer.id), state.answers[i].order));
 
   /**
    * Cierra la partida (DENTRO de la transacción de la jugada): premios, progreso, eventos, historial
@@ -634,7 +659,7 @@ export default function createGamesService(ctx) {
       powerupsUsed: [...state.powerupsUsed],
       ...parts,
       earnings,
-      answers: answersView(state, (id) => engine.questionOf(state, id), images),
+      answers: answersView(state, (id) => engine.questionOf(state, id), questions),
       finishedAt: toIso(now),
     };
     if (counted) users.setData(userId, LAST_RESULT_KEY, { summary: { ...summary, answers: savedAnswers(state, summary.answers) }, rewards: total });

@@ -9,7 +9,7 @@
 //     por aquí las volvería a pedir (adiós precarga) y dejaría copia de las fotos de los profes.
 // Si algo fuera mal, visitar /?sw=off desregistra el SW y vacía las cachés (lo hace app.js).
 
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = `trivigalaxia-${VERSION}`;
 const SHELL = ['/', '/index.html'];
 const NET_TIMEOUT_MS = 6000;

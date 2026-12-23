@@ -19,6 +19,9 @@ export const FAST_TIMINGS = Object.freeze({
   inviteTtlMs: 500,
 });
 
+/** Parámetros de la dirección del WebSocket: `formats=1` si el cliente admite los formatos nuevos (docs/FORMATOS.md §4). */
+export const formatsQuery = (formats) => (formats ? { formats: '1' } : {});
+
 /**
  * Servidor de pruebas con el módulo de tiempo real cargado y los tiempos acelerados.
  * @param {{ timings?: object } & Parameters<typeof startTestServer>[0]} [opts]
@@ -32,11 +35,12 @@ export async function startOnlineServer({ timings = {}, ...opts } = {}) {
   /**
    * Registra un jugador y le abre el WebSocket (ya ha recibido hello y ha pedido su sesión).
    * `teacher: true` lo hace cuenta de profe (como desde la zona de adultos): solo así puede crear clases.
+   * `formats: true` declara que sabe enseñar unir, ordenar y escribir (como el cliente de ahora; sin ello, una pestaña antigua).
    */
-  async function player({ teacher = false, ...overrides } = {}) {
+  async function player({ teacher = false, formats = false, ...overrides } = {}) {
     const account = await srv.registerUser(overrides);
     if (teacher) makeTeacher(account);
-    const ws = await srv.connectWs({ client: account.client });
+    const ws = await srv.connectWs({ client: account.client, query: formatsQuery(formats) });
     await ws.waitFor('hello');
     ws.send({ t: 'session_get' });
     const session = await ws.waitFor('session');
@@ -44,8 +48,8 @@ export async function startOnlineServer({ timings = {}, ...opts } = {}) {
   }
 
   /** Invitado del modo clase con el WebSocket abierto. */
-  async function guest(token = true) {
-    const ws = await srv.connectWs({ guest: token });
+  async function guest(token = true, { formats = false } = {}) {
+    const ws = await srv.connectWs({ guest: token, query: formatsQuery(formats) });
     const hello = await ws.waitFor('hello');
     // Con un asiento que recuperar, el servidor manda la sesión sin pedirla; si no, hay que pedirla.
     if (token === true) ws.send({ t: 'session_get' });
@@ -124,6 +128,9 @@ export async function playMatch(players, plan = () => true, from = 0) {
   }
 }
 
+/** Campos públicos que solo llevan los formatos nuevos. */
+const OWN_FIELDS = { match: ['left', 'right'], order: ['items', 'ends'], write: ['kind', 'unit', 'maxLength'] };
+
 /**
  * Comprueba que, hasta la revelación de cada pregunta, ningún mensaje recibido contiene la solución,
  * la explicación ni lo que contestaron los demás.
@@ -141,12 +148,13 @@ export function assertNoLeaks(messages, myId = null) {
     if (room.phase === 'question') {
       assert.equal(room.round.reveal, undefined, 'la revelación no viaja con la pregunta abierta');
       assert.ok(!text.includes('Explicación'), 'la explicación no viaja antes de la revelación');
-      assert.ok(!/"(correctAnswer|correct|key|a|x|order|img|oi)":/.test(text), `la instantánea de pregunta no lleva claves de corrección: ${text.slice(0, 300)}`);
+      assert.ok(!/"(correctAnswer|correct|share|key|a|x|l|r|ok|order|img|oi|li|ri)":/.test(text), `la instantánea de pregunta no lleva claves de corrección: ${text.slice(0, 300)}`);
       for (const p of room.players) {
         assert.deepEqual(Object.keys(p).filter((k) => /answer$|points|ms$/i.test(k) && k !== 'lastPoints'), [], 'los jugadores no llevan su respuesta');
       }
       assert.deepEqual(Object.keys(room.round).sort(), ['answeredCount', 'durationMs', 'endsAt', 'index', 'isLast', 'playerCount', 'question', 'startedAt', 'total']);
-      assert.deepEqual(Object.keys(room.round.question).sort(), ['d', 'id', 'image', 'optionImages', 'options', 'packId', 'q', 't']);
+      assert.deepEqual(Object.keys(room.round.question).sort(), ['d', 'id', 'image', 'optionImages', 'options', 'packId', 'q', 't', ...(OWN_FIELDS[room.round.question.t] ?? [])].sort());
+      assert.ok(!you.near, '«casi» no se dice antes de la revelación');
       if (you.role === 'player' && !you.answered) assert.equal(you.answer, null);
     }
     if (myId && you.role === 'player') assert.equal(you.id, myId);

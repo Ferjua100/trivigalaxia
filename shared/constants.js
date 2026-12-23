@@ -52,6 +52,12 @@ export function pointsForAnswer({ difficulty, remainingRatio, streak, doublePoin
   const pts = Math.round(SCORING.base * mult * speed * combo);
   return doublePoints ? pts * 2 : pts;
 }
+/** Puntos de una pregunta de unir u ordenar a medias (docs/FORMATOS.md §4). share ∈ [0,1]: parte acertada. Sin bono de rapidez ni de racha. */
+export function partialPoints({ difficulty, share, doublePoints = false }) {
+  const mult = DIFFICULTIES[difficulty]?.mult ?? 1;
+  const pts = Math.round(SCORING.base * mult * Math.max(0, Math.min(1, share)));
+  return doublePoints ? pts * 2 : pts;
+}
 
 // ---------- Modos ----------
 export const SOLO_MODES = {

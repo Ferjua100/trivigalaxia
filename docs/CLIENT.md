@@ -744,7 +744,7 @@ grid.setOptions(q.options, { images: q.optionImages });    // también AnswerGri
 - `AnswerGrid({ options, onSelect(i), layout: 'grid'|'stack'|'compact'|'shapes', keyHint = true, sound = true, animateIn = true, keys = true })`.
   `onSelect` se llama **una vez**; la elegida queda «seleccionada» y el resto bloqueadas hasta `reveal`.
   `images` = 4 imágenes en vez de texto: el texto queda como etiqueta accesible y sale debajo al corregir.
-  Métodos: `setOptions(opts, { animate, images })`, `select(i)`, `press(i)`, `reveal({ correct, chosen, sound })` (`sound: true` hace sonar
+  Métodos: `setOptions(opts, { animate, images })`, `select(i)`, `press(i)`, `reveal({ correct, chosen, texts, sound })` (`texts`: los nombres de verdad de unos dibujos que iban sin nombre, el `result.texts` del servidor; `sound: true` hace sonar
   acierto/fallo/tiempo; por defecto **no** suena para que la vista elija `sfx.play('correct', { combo })`), `eliminate([i, j])` (50/50),
   `lock()`, `unlock()`; propiedades `buttons`, `chosen`.
   Las teclas **1-4** funcionan solas mientras la rejilla está en pantalla (`keys: false` las desactiva).
@@ -784,6 +784,41 @@ Una imagen es `{ src, alt, w, h }`. El hueco se reserva con `w`/`h` (nada salta 
 | `glide(nodos, cambio)` | hace el cambio y desliza las imágenes de su sitio viejo al nuevo |
 
 En informes, `optionMark(q, i)` de `views/clase/comun.js` da la forma de la respuesta con su miniatura si la tiene.
+
+#### Unir, ordenar y escribir — `formats.js` (`match.js`, `order.js`, `write.js`) + `css/formats.css`
+
+Reglas y forma de los datos: `docs/FORMATOS.md` y `docs/API.md` §0.5. Se les da la pregunta **tal cual llega del servidor** y ellas saben qué pintar.
+
+```js
+const fmt = FormatBoard({ onSelect: (respuesta) => enviar(respuesta), onChange: (respuesta) => {} });   // vale para los tres tipos
+const w = isNewFormat(q.t) ? fmt : q.t === 'truefalse' ? tf : grid;      // cuál toca (las otras, hidden)
+if (!knowsQuestion(q)) return root.replaceChildren(NewVersion());        // tipo que esta versión no conoce: ni se enseña ni se gasta
+layout.setMedia(q);                        // pone has-format y data-format: las tarjetas se reparten el alto que haya
+fmt.setQuestion(q, { value: hecho });      // `value`: lo que ya tenía hecho (al recargar)
+enviar(fmt.value());                       // se acabó el tiempo: lo hecho hasta ahora, o null si no hay nada
+fmt.reveal({ correct: r.correctAnswer, chosen: r.answer, ok: r.correct, near: r.near, texts: r.texts });
+```
+
+| Firma | Qué es |
+|---|---|
+| `FormatBoard({ onSelect(r), onChange(r\|null), readOnly, hint = 'auto'\|true\|false, keys = true, sound = true, animateIn = true, autofocus = true, class })` | la pieza que toque según `q.t`; cambia sola |
+| `MatchBoard(o)`, `OrderBoard(o)`, `WriteBox(o)` | cada una suelta, con las mismas opciones y métodos (y `question` para empezar) |
+| `FormatAnswer(q, { correct, chosen, ok, size = 'xs' })` | la solución en pequeño para listas; con `chosen` (aunque sea `null`) marca ✓/✗ y lo que puso. Con preguntas internas `correct` sobra |
+| `withTexts(q, texts)` | la pregunta con los nombres de verdad de sus dibujos (`texts` de la corrección), para listas y resúmenes |
+| `knowsQuestion(q)`, `isNewFormat(t)` | ¿sabe esta versión enseñarla?, ¿es de unir, ordenar o escribir? |
+| `NewVersion({ text })`, `askReload()`, `isOutdated(err)`, `reloadGame()` (`update.js`) | aviso «Hay una versión nueva del juego» en pantalla o en ventana, y el 409 `client_outdated` |
+| `tts.speakFormat(q, { force })` | lee el enunciado y las tarjetas; de las que llevan dibujo no dice el nombre |
+
+- Métodos: `setQuestion(q, { animate, value })`, `value()`, `setValue(v)`, `check()` (como pulsar «Comprobar»), `reset()`, `lock()`, `unlock()`,
+  `reveal({ correct, chosen, ok, near, texts, tallies, total, animate, sound })`. Propiedades: `complete`, `checkBtn`, `actions`.
+- `onSelect` se llama **una vez**, al comprobar; la pieza queda bloqueada y «Comprobar» cargando hasta `reveal`, `unlock` o `setQuestion`.
+- `actions` es el nodo con «Empezar otra vez» y «Comprobar». Va dentro de la pieza, pero se puede poner en otro sitio (la partida lo lleva al pie de `GameLayout`).
+- `readOnly: true` (pizarra): 1-4 a la izquierda, A-D a la derecha y en las de ordenar, en grande y sin tocar. En escribir solo sale «Se escribe en cada pantalla».
+  `reveal({ correct, tallies: [n, ...], total })` enseña la solución sin juzgar y cuántos acertaron cada pareja o puesto.
+- `reset()` borra lo hecho y deja seguir (escudo: segunda oportunidad).
+- Teclas: unir, `1-4` y `A-D`; ordenar, `A-E`; flechas entre tarjetas; `Intro` comprueba. En escribir número, las cifras entran aunque el campo no tenga el foco.
+- Fuera de `GameLayout`, el alto de las tarjetas se ajusta con `--card-min` y `--card-gap`. Colores de pareja: `--pair-1`…`--pair-5`, siempre con su número.
+- Con el teclado del móvil abierto, el `.gplay` lleva `is-keyboard` y se recoge.
 
 ### 6.10 Estado de partida y perfil — `status.js`
 
@@ -911,7 +946,7 @@ MissionRow({ icon: 'fuego', title: 'Acierta 5 seguidas', value: 3, goal: 5, rewa
 
 | Firma | Qué es / métodos |
 |---|---|
-| `GameLayout({ hud, main: [nodos], bottom: [nodos], side: nodo, foot: nodo, class })` | **Composición completa de una pantalla de partida**: devuélvela tal cual desde la vista (es un `section.view--full`). Columna central (58–70rem) con tarjeta y respuestas, pie (comodines / «Siguiente») y hueco lateral para la mascota que solo aparece en pantallas ≥ 78rem. En portátiles de 768 px de alto se compacta sola para que **también quepa la explicación sin desplazarse**. Propiedades `.col`, `.bottom`, `.side`. `setMedia(q)` al pintar cada pregunta: si lleva imagen, la tarjeta y las respuestas se reparten el alto y no hay que desplazarse. Si no usas `GameLayout` (pizarra), `setMedia(elemento, q)` hace lo mismo |
+| `GameLayout({ hud, main: [nodos], bottom: [nodos], side: nodo, foot: nodo, class })` | **Composición completa de una pantalla de partida**: devuélvela tal cual desde la vista (es un `section.view--full`). Columna central (58–70rem) con tarjeta y respuestas, pie (comodines / «Siguiente») y hueco lateral para la mascota que solo aparece en pantallas ≥ 78rem. En portátiles de 768 px de alto se compacta sola para que **también quepa la explicación sin desplazarse**. Propiedades `.col`, `.bottom`, `.side`. `setMedia(q)` al pintar cada pregunta: si lleva imagen, la tarjeta y las respuestas se reparten el alto y no hay que desplazarse. Si no usas `GameLayout` (pizarra), `setMedia(elemento, q)` hace lo mismo. En unir, ordenar y escribir, si algo no cabe en la ventana se recoge sola (`is-snug`, `is-cut`) |
 | `GameHud({ left: [nodos], center: nodo, right: [nodos] })` | **Cabecera de partida**: izquierda (pausa + `QuestionProgress`), centro (`TimerRing({ size: '5.6rem' })`, encajado en un zócalo que sobresale por abajo), derecha (`ComboMeter`, `Hearts`, `ScoreCounter`). En móvil se compacta sola (la tira de progreso pasa arriba). `.left`, `.center`, `.right` |
 | `QuestionProgress({ total = 10, index = 0, results: [true\|false...], label = true })` | una pastilla por pregunta: verde = acertada, rosa y más baja = fallada (no depende solo del color), dorada latiendo = actual; un resultado `'done'` la pinta en gris (contestada en otro rato: deberes a medias). `mark(i, ok)`, `setCurrent(i)`, `reset({ total, index, results })`, `index`, `total`, `results` |
 | `ScoreCounter({ value = 0, label = 'Puntos', icon = 'star' })` | marcador que cuenta hacia arriba. `set(n, { animate })`, `add(n, { from: elemento })` → promesa (salen estrellas volando desde `from` hasta el marcador), `value`, `target` |

@@ -102,7 +102,7 @@ function celebrate(btn) {
 /**
  * Rejilla de 2-4 respuestas.
  * o: { options: [texto...], onSelect(index), layout: 'grid'|'stack'|'compact'|'shapes', keyHint, sound=true, animateIn=true, keys=true (teclas 1-4 integradas) }
- * Métodos: setOptions(arr, { animate, images: [{ src, w, h } ×4] | null }), select(i) (marca sin avisar), press(i) (como un clic), reveal({ correct, chosen, sound }),
+ * Métodos: setOptions(arr, { animate, images: [{ src, w, h } ×4] | null }), select(i) (marca sin avisar), press(i) (como un clic), reveal({ correct, chosen, texts, sound }),
  *          eliminate([i...]), lock(), unlock(), buttons (array), chosen
  */
 // ---------- atajos de teclado integrados ----------
@@ -127,7 +127,8 @@ function onAnswerKey(e) {
     if (entry.handle(key)) { e.preventDefault(); return; } // gana la pieza activa más reciente que acepte la tecla
   }
 }
-function listenKeys(el, handle) {
+/** Teclas de una pieza de respuesta: `handle(tecla)` devuelve true si la ha usado. */
+export function listenKeys(el, handle) {
   keyTargets.add({ ref: new WeakRef(el), handle });
   if (!keysInstalled) { keysInstalled = true; window.addEventListener('keydown', onAnswerKey); }
 }
@@ -157,9 +158,11 @@ export function AnswerGrid(o = {}) {
   el.select = (i) => { chosen = i; buttons.forEach((b, k) => { if (b.state !== 'eliminated') b.setState(k === i ? 'selected' : 'disabled'); }); return el; };
   el.press = (i) => { const b = buttons[i]; if (b && b.state === 'idle' && !locked) { b.classList.add('is-pressed'); setTimeout(() => b.classList.remove('is-pressed'), 140); onPick(i); } return el; };
   /** Muestra la corrección. correct: índice correcto; chosen: lo que eligió el jugador (o null si no contestó).
+   *  texts: los de verdad, si había dibujos cuyo nombre no se podía decir antes (los manda el servidor al corregir).
    *  No suena salvo `sound: true`: lo normal es que la vista elija sfx.play('correct', { combo }) / 'wrong' / 'timeUp'. */
-  el.reveal = ({ correct, chosen: ch = chosen, sound = false } = {}) => {
+  el.reveal = ({ correct, chosen: ch = chosen, texts = null, sound = false } = {}) => {
     revealed = true;
+    texts?.forEach((t, k) => buttons[k]?.setText(t));
     // con imágenes, ahora sale el pie de cada una: la imagen se encoge un poco sin dar un salto
     glide(el.classList.contains('answers--img') ? el.querySelectorAll('.answer__pic') : [], () => el.classList.add('is-revealed'));
     buttons.forEach((b, k) => {
@@ -307,7 +310,8 @@ export function QuestionCard(o = {}) {
   el.showExplanation = (msg, { correct = null, title } = {}) => {
     // los profes pueden no escribir explicación: nada de «¿Sabías que…?» ni «Mira:» sin nada detrás
     if (!msg && correct === null) return el.hideExplanation();
-    const t = !msg && correct === false ? '¡Casi!' : title ?? (correct === true ? '¡Correcto!' : correct === false ? '¡Casi! Mira:' : '¿Sabías que...?');
+    let t = title ?? (correct === true ? '¡Correcto!' : correct === false ? '¡Casi! Mira:' : '¿Sabías que...?');
+    if (!msg) t = t.replace(/\s*(Mira|Fíjate):$/, '').replace(/:$/, '.');
     explain.className = `qcard__explain${correct === true ? ' is-ok' : correct === false ? ' is-bad' : ''}`;
     const mood = correct === true ? 'cheer' : correct === false ? 'sad-soft' : 'point';
     explain.replaceChildren(h('span.qcard__explain-icon', { aria: { hidden: 'true' } }, safeArt('lumiEl', { size: 54, mood, animated: true }) ?? iconNode(correct === true ? 'check' : 'info')), h('div', h('b', t), msg ?? ''));

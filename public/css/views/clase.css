@@ -13,8 +13,16 @@
 .clase-opt > svg { width: 58%; height: 58%; }
 .clase-opt--a { background: var(--ans-a); } .clase-opt--b { background: var(--ans-b); } .clase-opt--c { background: var(--ans-c); } .clase-opt--d { background: var(--ans-d); }
 .clase-opt--true { background: #1FA8E0; } .clase-opt--false { background: #F0563C; }
+.clase-opt--n { border-radius: 50%; background: var(--pc); color: var(--pc-ink, #fff); font: 600 1rem/1 var(--font-display); }   /* el color que tiene al jugar: css/formats.css */
+.clase-opt--ok { background: #1E9E5A; } .clase-opt--bad { background: #C4183C; }
 .clase-opt--sm { width: 1.6rem; height: 1.6rem; border-radius: .42rem; }
 .clase-opt--xs { width: 1.35rem; height: 1.35rem; border-radius: .36rem; font-size: .8rem; }
+.clase-opt--n.clase-opt--sm, .clase-opt--n.clase-opt--xs { border-radius: 50%; }
+/* parejas y puestos en una línea (clase/lineas.js) */
+.linea-pair { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .15rem .45rem; min-width: 0; }
+.linea-card { display: inline-flex; align-items: center; gap: .35rem; min-width: 0; }
+.linea-pair__to { display: grid; color: var(--text-mute); font-size: .75em; }
+.linea-end { padding: .05rem .5rem; border-radius: 999px; background: var(--surface-2); color: var(--text-dim); font: 800 var(--fs-2xs)/1.4 var(--font-body); }
 .clase-ini { --hue: 250; display: inline-grid; place-items: center; flex: none; width: 2.3rem; height: 2.3rem; border-radius: 50%; background: hsl(var(--hue) 70% 62%); color: #0B1030; font: 700 var(--fs-md)/1 var(--font-display); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .35), 0 2px 0 rgba(3, 5, 25, .3); }
 .high-contrast .clase-ini { background: var(--surface-solid); color: var(--text); box-shadow: inset 0 0 0 2px var(--line-strong); }
 
@@ -198,6 +206,8 @@
 .clase-rep__dist { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .3rem 1.2rem; list-style: none; margin: 0; padding: 0; }
 .clase-rep__dist-row { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(3rem, 6rem) 1.8rem; align-items: center; gap: .45rem; font: 700 var(--fs-xs)/1.3 var(--font-body); color: var(--text-dim); }
 .clase-rep__dist-row.is-right { color: var(--text); }
+.clase-rep__dist-caption { grid-column: 1 / -1; margin: 0; color: var(--text-dim); font: 700 var(--fs-xs)/1.3 var(--font-body); }
+.clase-rep__dist-text:has(.linea-pair) { white-space: normal !important; }
 .clase-rep__dist-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .clase-rep__dist-bar { height: .55rem; border-radius: var(--r-pill); background: var(--surface-sunk); overflow: hidden; }
 .clase-rep__dist-bar > i { display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--text-mute); transform-origin: 0 50%; transform: scaleX(var(--w, 0)); }
@@ -393,6 +403,40 @@ button.clase-bar__kids:focus-visible { outline: 3px solid var(--focus, var(--acc
 .clase-play .qcard__explain { font-size: clamp(1rem, .75rem + .7vw, 1.6rem); }
 .clase-play .qcard__explain b { font-size: clamp(1.15rem, .85rem + .8vw, 1.8rem); }
 .clase-play__answers { min-width: 0; }
+/* unir, ordenar y escribir (css/formats.css): las tarjetas se reparten el alto que deja el enunciado */
+.clase-game.has-format:not(.is-board) .clase-game__main { grid-template-rows: minmax(0, 1fr); }
+.clase-game.has-format:not(.is-board) .clase-game__col { align-self: stretch; justify-content: center; }
+.clase-game.has-format:not([data-format='write']) .clase-play:not([hidden]) { flex: 1 1 auto; justify-content: center; }
+.clase-game.has-format .clase-play .qcard { flex: none; }
+.clase-game.has-format .qcard--projector .qcard__text { font-size: clamp(1.7rem, .7rem + 2.1vw, 3.4rem); }
+.clase-game.is-reveal.has-format .qcard--projector .qcard__text { font-size: clamp(1.3rem, .6rem + 1.4vw, 2.5rem); }
+.clase-game:not([data-format='write']) .clase-play__answers:has(.fmt--board), .clase-game:not([data-format='write']) .clase-play__answers :is(.fmt-host, .fmt-slot, .fmt--board) { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+.clase-play__answers .fmt--board { --card-min: clamp(2.7rem, 7.4vh - .6rem, 5rem); --card-gap: clamp(.5rem, 1.4vh, 1.3rem); padding-top: clamp(.4rem, 1vh, 1rem); }
+.clase-play__answers .fmt--board :is(.fmt-match, .fmt-orderbox) { flex: 1 1 auto; min-height: 0; max-height: calc(var(--n) * 17vh); }
+.clase-play__answers .fmt--board .fmt-orderbox { max-height: calc(var(--n) * 13vh + 3rem); }
+.has-format .clase-play__answers .fmt--write { padding-block: clamp(1rem, 4vh, 3rem); }
+/* pantalla ancha: el enunciado y su explicación, a la izquierda; las tarjetas, a la derecha. Unir pide más ancho: solo si falta alto */
+@media (min-width: 64rem) {
+  .clase-game.has-format .qcard__text { min-height: 0; }
+  .clase-game[data-format='order']:not(.has-qimg) .clase-play:not([hidden]) { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); align-items: center; gap: clamp(1rem, 2vw, 2.4rem); }
+  .clase-game[data-format='order']:not(.has-qimg) .clase-play__answers { align-self: stretch; }
+  .clase-game[data-format='order']:not(.has-qimg) .qcard--projector .qcard__text { font-size: clamp(1.3rem, .4rem + 1.8vw, 2.8rem); }
+  .clase-game[data-format='order']:not(.has-qimg) .clase-play .qcard { padding: 1.2rem 1.1rem 2.2rem; }
+}
+@media (min-width: 64rem) and (max-height: 56rem) {
+  .clase-game.has-format .qcard__explain { font-size: 1.05rem; padding-block: .4rem; }
+  .clase-game.has-format .qcard__explain b { font-size: 1.15rem; }
+  .clase-game.is-reveal.has-format .clase-play .qcard { padding-block: .7rem 1.6rem; }
+  .has-format .clase-play__answers .fmt--write { padding-block: .8rem; }
+  .clase-game[data-format='match']:not(.has-qimg) .clase-play:not([hidden]) { display: grid; grid-template-columns: minmax(0, .5fr) minmax(0, 1fr); align-items: center; gap: 1.1rem; }
+  .clase-game[data-format='match']:not(.has-qimg) .clase-play__answers { align-self: stretch; }
+  .clase-game[data-format='match']:not(.has-qimg) .fmt-match { grid-template-columns: minmax(0, 1fr) minmax(4rem, .3fr) minmax(0, 1fr); }
+  .clase-game[data-format='match'] .is-revealed .fmt-card__body { flex-direction: column; gap: 0; }                    /* el nombre, debajo del dibujo */
+  .clase-game[data-format='match'] .is-revealed .fmt-card--pic .fmt-card__pic { flex: 1 1 0; min-height: 0; }
+  .clase-game[data-format='match'] .is-revealed .fmt-card--pic .fmt-card__text { font-size: 1rem; line-height: 1.05; }
+  .clase-game[data-format='match']:not(.has-qimg) .clase-play .qcard { padding: 1rem .9rem 1.9rem; }
+  .clase-game[data-format='match']:not(.has-qimg) .qcard--projector .qcard__text { font-size: clamp(1.25rem, .5rem + 1.1vw, 1.7rem); }
+}
 .clase-answers .answer__face { min-height: clamp(4.2rem, 20.8vh - 4.7rem, 10rem); }
 .clase-answers .answer__text { font-size: clamp(1.25rem, .6rem + 1.75vw, 2.9rem); }
 .clase-answers .answer__shape { width: clamp(2.6rem, 1.4rem + 2.6vw, 4.6rem); }
@@ -451,6 +495,7 @@ button.clase-bar__kids:focus-visible { outline: 3px solid var(--focus, var(--acc
 
 .clase-game__lumi { position: absolute; left: -.4rem; bottom: 4.4rem; width: 7.5rem; pointer-events: none; z-index: 1; }
 @media (max-width: 99rem) { .clase-game__lumi { display: none; } }
+.clase-game[data-format='match']:not(.is-board) .clase-game__lumi { display: none; }          /* taparía la última pareja */
 
 /* clasificación parcial */
 .clase-board { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); width: 100%; max-width: 50rem; margin-inline: auto; padding: var(--sp-4) clamp(1rem, 2vw, 2.4rem) var(--sp-5); border-radius: var(--r-2xl); background: var(--surface); box-shadow: inset 0 0 0 2px var(--line), var(--sh-3); }

@@ -12,15 +12,16 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
   para profes: se activa en la cuenta del profe desde **Zona de adultos › Juego online › Cuenta de
   profe**, y entonces puede usar en clase los 23 planetas aunque no los tenga (los alumnos entran con
   el código, no necesitan nada y no ganan esos planetas por jugar).
-- **23 planetas** y **11.407 preguntas**. En 22 planetas hay 400 de texto (8.800 en total), 100 de cada dificultad, y además 2.207 **con
+- **23 planetas** y **13.247 preguntas**. En 22 planetas hay 400 de texto (8.800 en total), 100 de cada dificultad, y además 2.207 **con
   imagen** (unas 100 por planeta, más en las fáciles): dibujos, mapas, relojes, gráficos… El 23, el **Planeta Banderas**, tiene 400
-  preguntas sobre las banderas del mundo, casi todas con imagen. Dificultades: Fácil (1.º-2.º),
+  preguntas sobre las banderas del mundo, casi todas con imagen. Y en todos, 80 más (1.840) de **unir parejas, ordenar y escribir la
+  respuesta**, que dan puntos por la parte acertada. Dificultades: Fácil (1.º-2.º),
   Media (3.º-4.º), Difícil (5.º-6.º) y **Experto** (para retarse, más allá de 6.º), además de la
   dificultad Automática, que se adapta al jugador (y en 5.º y 6.º puede llegar hasta Experto). Todas con una
   explicación que se enseña al contestar: fallar también enseña.
 - **Paquetes de profe**: los profes escriben sus preguntas (o las importan de una hoja de cálculo),
   las usan en clase y en deberes, y pueden ponerlas en la tienda para que los alumnos las consigan con monedas.
-  Las preguntas y las respuestas pueden llevar imagen: un dibujo del juego o una foto del profe.
+  Pueden ser de cuatro respuestas, verdadero o falso, unir, ordenar o escribir, y llevar imagen: un dibujo del juego o una foto del profe.
 - **Seguro para menores**: sin correo electrónico ni datos personales, sin chat libre, sin
   publicidad, sin dinero real y sin enlaces externos. Con zona de adultos protegida por una
   contraseña de adultos (una para toda la instalación, que pone y cambia quien la gestiona) para
@@ -256,7 +257,7 @@ server/
   realtime/         WebSocket: salas, emparejamiento (solo personas), modo clase
   data/             misiones, logros, botín de los cofres
 shared/             constantes y catálogo que comparten servidor y cliente (servidos en /shared)
-content/            packs.manifest.json + packs/<id>.json: los planetas de preguntas
+content/            packs.manifest.json + packs/, image-questions/ y format-questions/ (un <id>.json por planeta): las preguntas
 public/             el cliente: index.html, css/, js/, fuentes, iconos, service worker
 tools/              validador de planetas, copias de seguridad, restablecer contraseñas, estadísticas
 tests/              unit/, integration/ y utilidades de test
@@ -341,6 +342,9 @@ Reglas que comprueba el validador:
 imagen de la pregunta) u `oi` (cuatro imágenes como respuestas). Los dibujos se generan: después de añadir o cambiar alguna, ejecuta
 `node tools/images/build.mjs` (la primera vez, antes, `cd tools/images && npm ci --ignore-scripts`) y sube también
 `content/images.json` y `public/img/`. Las reglas y la lista de dibujos están en `docs/IMAGENES.md` y `tools/images/CATALOGO.md`.
+
+**Preguntas de unir, ordenar y escribir**: también aparte, en `content/format-questions/<id>.json`, numeradas desde el 201 y con `t` =
+`"match"`, `"order"` o `"write"`. Sus campos, límites y consejos están en `docs/FORMATOS.md`; si llevan dibujos, se generan igual. Las comprueba el mismo validador.
 
 Para añadir preguntas a un planeta que ya existe no escribas los ids a mano: deja las nuevas (sin
 `id`) en `<carpeta>/<planeta>/d1.json` … `d4.json` y ejecuta

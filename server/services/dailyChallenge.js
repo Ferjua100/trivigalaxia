@@ -12,6 +12,7 @@ import { ECONOMY, SOLO_MODES } from '../../shared/constants.js';
 import { parseJson } from '../db/index.js';
 import { errors } from '../lib/errors.js';
 import { gameDay, msUntilNextGameDay, toIso } from '../lib/dates.js';
+import { spreadFormats } from './questions.js';
 import { SOLO_RULES } from './solo/rules.js';
 
 const QUESTIONS_KEY = 'daily:questions'; // app_kv: { day, ids } del reto en curso
@@ -49,10 +50,11 @@ export default function createDailyChallengeService(ctx) {
     const picked = [];
     for (const difficulty of [...new Set(wanted)]) {
       const count = wanted.filter((d) => d === difficulty).length;
-      // Con semilla y sin usuario la elección es la misma para todos.
-      picked.push(...questions.pickQuestions({
-        packIds: freeIds, difficulty, count, seed: `daily:${day}:${difficulty}`, excludeIds: picked.map((q) => q.id), fill: true, fillOnly: control.difficultyLimit(),
-      }));
+      // Con semilla y sin usuario la elección es la misma para todos. Cada tramo lleva como mucho una de formato nuevo.
+      const group = questions.pickQuestions({
+        packIds: freeIds, difficulty, count, seed: `daily:${day}:${difficulty}`, excludeIds: picked.map((q) => q.id), fill: true, fillOnly: control.difficultyLimit(), formats: true,
+      });
+      picked.push(...spreadFormats(group, picked.at(-1)));
     }
     return picked.map((q) => q.id);
   }

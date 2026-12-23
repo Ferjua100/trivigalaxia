@@ -11,6 +11,7 @@
 //
 // Protocolo base (el resto lo define el módulo de tiempo real en docs/API.md §WebSocket):
 //   - Mensajes JSON { "t": "<tipo>", ... } en ambos sentidos.
+//   - ?formats=1 en la dirección: el cliente sabe enseñar unir, ordenar y escribir (docs/FORMATOS.md §4).
 //   - Al conectar el servidor envía { t: 'hello', user, guest, connId, serverTime }.
 //   - { t: 'ping', c } → { t: 'pong', c, now: <ms del servidor> } (sincronización de reloj).
 //   - Errores: { t: 'error', code, message, re: '<tipo del mensaje que falló>', rid? }.
@@ -19,6 +20,7 @@ import { WebSocketServer } from 'ws';
 import proxyaddr from 'proxy-addr'; // viene con express 4 (es lo que usa req.ip)
 import { AppError, errors, toErrorResponse } from '../lib/errors.js';
 import { isOriginAllowed, requestHost } from '../auth/middleware.js';
+import { supportsFormats } from '../../shared/formats.js';
 
 export const WS_PATH = '/ws';
 export const CLOSE_CODES = Object.freeze({
@@ -59,6 +61,7 @@ const guestIdOf = (token) => `g_${createHash('sha256').update(token).digest('hex
  * @property {string|null} sessionHash   hash de la sesión con la que se abrió (null en invitados); si esa sesión se cierra, se corta con 4002 'session_closed'
  * @property {string} key                identidad estable para salas y reconexión: 'u<id>' o 'g_<hash>'
  * @property {string} ip
+ * @property {boolean} formats           el cliente ha declarado que sabe enseñar unir, ordenar y escribir (?formats=1)
  * @property {Record<string, any>} data  espacio libre para los módulos (sala actual, etc.)
  * @property {(msg: object) => boolean} send   envía un mensaje JSON; false si la conexión ya no está abierta
  * @property {(code?: number, reason?: string) => void} close
@@ -199,7 +202,7 @@ export function createGateway(ctx) {
     }
   }
 
-  function register(ws, identity, ip) {
+  function register(ws, identity, ip, formats) {
     /** @type {Connection} */
     const conn = {
       id: `c${nextId++}_${randomBytes(4).toString('hex')}`,
@@ -211,6 +214,7 @@ export function createGateway(ctx) {
       sessionHash: identity.sessionHash ?? null, // sesión con la que se abrió (null en invitados)
       key: identity.user ? `u${identity.user.id}` : identity.guest.id,
       ip,
+      formats,
       data: {},
       alive: true,
       overLimit: 0,
@@ -300,7 +304,7 @@ export function createGateway(ctx) {
       return reject(socket, 500, 'Internal Server Error');
     }
     if (!identity) return reject(socket, 401, 'Unauthorized');
-    return wss.handleUpgrade(req, socket, head, (ws) => register(ws, identity, ip));
+    return wss.handleUpgrade(req, socket, head, (ws) => register(ws, identity, ip, supportsFormats(url.searchParams.get('formats'))));
   }
 
   /**

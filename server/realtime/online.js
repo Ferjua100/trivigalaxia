@@ -141,9 +141,8 @@ export default function register(ctx) {
 
   gateway.on('answer', (conn, msg) => {
     const { room, member } = playerSeat(conn);
-    const answer = typeof msg.answer === 'boolean' ? msg.answer : v.int(msg.answer, 'respuesta', { field: 'answer', min: 0, max: 3 });
-    const ack = hub.engine.submitAnswer(room, member, questionIndex(msg), answer);
-    conn.send({ t: 'answer_ack', ...ack, answer });
+    // La forma de la respuesta depende del tipo de pregunta: la comprueba el motor.
+    conn.send({ t: 'answer_ack', ...hub.engine.submitAnswer(room, member, questionIndex(msg), msg.answer) });
     hub.engine.afterRosterChange(room);
   }, { guests: true });
 

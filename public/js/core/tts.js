@@ -4,6 +4,7 @@
 //   tts.speak('¿Cuántas patas tiene una araña?');          // solo habla si el ajuste «voz» está activo
 //   tts.speak(texto, { force: true });                      // habla aunque el ajuste esté apagado (botón 🔊)
 //   tts.speakQuestion(pregunta, ['Seis', 'Ocho', ...]);     // lee enunciado y opciones «Uno: ..., Dos: ...»
+//   tts.speakFormat(q);                                     // unir, ordenar y escribir: enunciado y tarjetas
 //   tts.cancel();                                           // el router lo llama al cambiar de pantalla
 
 import { prefs } from './store.js';
@@ -92,6 +93,20 @@ export const tts = {
     if (tf) parts.push('¿Verdadero o falso?');
     else if (list.length === 1) parts.push(list[0]);
     else list.forEach((o, i) => parts.push(`${NUMBER_WORDS[i] ?? i + 1}: ${o.replace(/[.!?…]+$/, '')}.`));
+    return this.speak(parts.join(' ... '), opts);
+  },
+
+  /**
+   * Lee una pregunta de unir, ordenar o escribir con sus tarjetas. De las que llevan dibujo no se dice el nombre (a veces da la
+   * respuesta): se invita a mirarlas.
+   */
+  speakFormat(q, opts = {}) {
+    const end = (t) => String(t).replace(/[.!?…]+$/, '');
+    const list = (cards, lead) => ((cards ?? []).some((c) => c.image) ? `${lead} hay dibujos: míralos bien.` : `${lead}: ${(cards ?? []).map((c) => end(c.text)).join(', ')}.`);
+    const parts = [q.q];
+    if (q.t === 'match') parts.push(list(q.left, 'A la izquierda'), list(q.right, 'A la derecha'));
+    else if (q.t === 'order') parts.push(list(q.items, 'En las tarjetas'));
+    else parts.push(q.kind === 'number' ? 'Escribe el número.' : 'Escribe la palabra.');
     return this.speak(parts.join(' ... '), opts);
   },
 

@@ -3,7 +3,11 @@
 // Funciones puras: no tocan la base de datos. Devuelven { ok, value } o { ok: false, errors } para
 // que la importación pueda informar fila a fila sin lanzar.
 import { LIMITS as OFFICIAL_LIMITS, TRICK_OPTION } from '../../../tools/validate-packs.mjs';
-import { findProfanity, findSplitProfanity } from '../../lib/profanity.js';
+import { FORMAT_LIMITS, isNewFormat } from '../../../shared/formats.js';
+import { checkFormat } from './formats.js';
+import { checkText, fail, fillNames, normalizeText, shownName } from './text.js';
+
+export { cleanText, findBadWord, normalizeText } from './text.js';
 
 /** Dificultades de las preguntas de los paquetes propios (sin Experto, ver validateQuestion). */
 export const CUSTOM_DIFFICULTY_IDS = Object.freeze([1, 2, 3]);
@@ -29,71 +33,11 @@ export const DEFAULT_LOOK = Object.freeze({ emoji: '⭐', colors: Object.freeze(
 
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
-// Fichas que son solo cuentas («53x0», «5+3=8»): el filtro lee los dígitos como letras y daría falsos positivos.
-const ARITHMETIC = /^[\d.,+\-x×*÷/=:()%<>^]+$/i;
-const WORD_BREAK = /[\s,;.:¿?¡()«»"“”…/\\–—]+/u;
 const graphemes = new Intl.Segmenter('es', { granularity: 'grapheme' });
 
-const fail = (field, message) => ({ field, message });
-
 /**
- * Clave para detectar textos repetidos: sin mayúsculas ni tildes (la ñ se conserva). Los signos SÍ
- * cuentan: en un paquete de mates «2+2» y «2-2», o «+5» y «-5», son cosas distintas.
- */
-export const normalizeText = (text) => String(text).toLowerCase().replaceAll('ñ', '\u0001').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-  .replaceAll('\u0001', 'ñ').replace(/\s+/g, ' ').trim();
-
-/** Recorta, une espacios y saltos de línea, y quita caracteres de control e invisibles. */
-export function cleanText(value) {
-  return String(value)
-    .normalize('NFC')
-    .replace(/[\u200B-\u200D\u2060\uFEFF]/g, '')
-    // eslint-disable-next-line no-control-regex -- se eliminan a propósito
-    .replace(/[\u0000-\u001F\u007F\s]+/g, ' ')
-    .trim();
-}
-
-/**
- * Palabra malsonante dentro de una FRASE, o null. lib/profanity.js está pensado para apodos (junta
- * todo el texto), y en una frase eso inventa palabrotas entre palabras («es exótico», «vaca
- * garrapata»): aquí se mira palabra a palabra. Las letras sueltas seguidas («p u t a») se juntan, y
- * las palabrotas partidas entre dos palabras («mi erda», «pu.ta») se buscan con findSplitProfanity.
- * @param {string} text
- * @returns {string|null}
- */
-export function findBadWord(text) {
-  const tokens = String(text).split(WORD_BREAK).map((token) => token.replace(/^[!'-]+|[!'-]+$/g, '')).filter(Boolean);
-  const words = [];
-  let spelled = '';
-  for (const token of tokens) {
-    if ([...token].length === 1 && /\p{L}/u.test(token)) { spelled += token; continue; }
-    if (spelled) { words.push(spelled); spelled = ''; }
-    words.push(token);
-  }
-  if (spelled) words.push(spelled);
-  for (const word of words) {
-    if (ARITHMETIC.test(word)) continue;
-    const hit = findProfanity(word);
-    if (hit) return hit;
-  }
-  // Palabrotas partidas por un espacio o un signo («mi erda», «pu.ta»). Las cuentas cortan la secuencia.
-  return findSplitProfanity(words.map((word) => (ARITHMETIC.test(word) ? '' : word)));
-}
-
-/** Valida un texto libre. Devuelve { value } o { error }. */
-function checkText(value, field, label, { min = 0, max }) {
-  if (value === undefined || value === null) value = '';
-  if (typeof value !== 'string') return { error: fail(field, `«${label}» debe ser un texto.`) };
-  const text = cleanText(value);
-  if (text.length < min) return { error: fail(field, text.length === 0 ? `Falta «${label}».` : `«${label}» es demasiado corto (mínimo ${min} letras).`) };
-  if (text.length > max) return { error: fail(field, `«${label}» es demasiado largo: tiene ${text.length} letras y el máximo son ${max}.`) };
-  if (findBadWord(text)) return { error: fail(field, `«${label}» tiene alguna palabra que no vale aquí. ¡Cámbiala por otra!`) };
-  return { value: text };
-}
-
-/**
- * Imágenes de una pregunta: `img` + `alt` y, en las de opciones, `oi` (4 referencias). `checkImage(ref)` dice si quien la
- * escribe puede usarla: { name } o { error }.
+ * Imágenes de una pregunta: `img` + `alt` y, en las de opciones, `oi` (4 referencias; las de las tarjetas las mira
+ * custom/formats.js). `checkImage(ref)` dice si quien la escribe puede usarla: { name } o { error }.
  * @returns {{ img?: string, alt?: string, oi?: string[], names?: string[] }} names = texto por defecto de cada opción
  */
 function checkImages(raw, checkImage, errors) {
@@ -106,7 +50,7 @@ function checkImages(raw, checkImage, errors) {
     if (alt.error) errors.push(alt.error);
     Object.assign(out, { img: raw.img, alt: alt.value });
   }
-  if (!given(raw.oi)) return out;
+  if (!given(raw.oi) || isNewFormat(raw.t)) return out;
   if (raw.t !== 'multiple') {
     errors.push(fail('oi', 'Las respuestas con imagen solo valen en las preguntas de 4 respuestas.'));
   } else if (!Array.isArray(raw.oi) || raw.oi.length !== CUSTOM_LIMITS.options) {
@@ -124,21 +68,6 @@ function checkImages(raw, checkImage, errors) {
   return out;
 }
 
-/** Con respuestas de imagen el texto es opcional: donde falte, el nombre del dibujo o «Foto 1» (sin repetir). */
-function fillOptions(options, names) {
-  const texts = Array.isArray(options) ? options : options === undefined || options === null ? names.map(() => '') : options;
-  if (!Array.isArray(texts) || texts.length !== names.length) return texts;
-  const blank = (text) => text === undefined || text === null || (typeof text === 'string' && cleanText(text) === '');
-  const used = new Set(texts.filter((text) => !blank(text)).map(normalizeText));
-  return texts.map((text, i) => {
-    if (!blank(text)) return text;
-    let name = names[i].slice(0, CUSTOM_LIMITS.optionMax).trim();
-    for (let n = 2; used.has(normalizeText(name)); n++) name = `${names[i].slice(0, CUSTOM_LIMITS.optionMax - 5).trim()} (${n})`;
-    used.add(normalizeText(name));
-    return name;
-  });
-}
-
 /** `names`: nombres de los dibujos de las respuestas; los ha puesto el juego y no pasan el filtro de palabras. */
 function checkOptions(options, errors, names = []) {
   if (!Array.isArray(options) || options.length !== CUSTOM_LIMITS.options) {
@@ -146,7 +75,7 @@ function checkOptions(options, errors, names = []) {
     return null;
   }
   const cleaned = options.map((option, i) => {
-    if (option && option === names[i]?.slice(0, CUSTOM_LIMITS.optionMax).trim()) return option;
+    if (option && names[i] && option === shownName(names[i], CUSTOM_LIMITS.optionMax)) return option;
     const result = checkText(option, `o[${i}]`, `respuesta ${i + 1}`, { min: 1, max: CUSTOM_LIMITS.optionMax });
     if (result.error) errors.push(result.error);
     return result.value ?? null;
@@ -160,35 +89,39 @@ function checkOptions(options, errors, names = []) {
 }
 
 /**
- * Valida y limpia una pregunta { d, t, q, o?, a, x?, img?, alt?, oi? } (formato de los planetas oficiales; `id` y
- * `position` se ignoran). La explicación es opcional. Las claves de imagen solo salen si las hay.
+ * Valida y limpia una pregunta { d, t, q, o?, a, x?, img?, alt?, oi? } o de unir, ordenar o escribir (formato de los planetas
+ * oficiales; `id` y `position` se ignoran). La explicación es opcional. Las claves de imagen solo salen si las hay.
  * @param {unknown} raw
  * @param {(ref: unknown) => { name: string }|{ error: string }} [checkImage] qué imágenes puede usar (services/images.js, check)
  * @returns {{ ok: true, value: { d: 1|2|3, t: 'multiple'|'truefalse', q: string, o: string[]|null, a: number|boolean, x: string, img?: string, alt?: string, oi?: string[] } }
+ *          | { ok: true, value: object } en los formatos nuevos, sin las claves que no tenga (shared/formats.js, FORMAT_KEYS)
  *          | { ok: false, errors: Array<{ field: string, message: string }> }}
  */
 export function validateQuestion(raw, checkImage = () => ({ error: 'Esa imagen no vale.' })) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, errors: [fail('question', 'La pregunta no tiene el formato correcto.')] };
   const errors = [];
-  // Los paquetes propios se quedan con Fácil, Media y Difícil (sin Experto): la tabla custom_questions tiene
-  // CHECK (d IN (1, 2, 3)) y rehacerla con datos reales no compensa. En una sala en Experto sus preguntas salen
-  // igualmente: la selección completa con la dificultad más cercana (la 3).
+  // Los paquetes propios se quedan con Fácil, Media y Difícil (la tabla custom_questions tampoco admite Experto). En una sala
+  // en Experto sus preguntas salen igualmente: la selección completa con la dificultad más cercana (la 3).
   if (!CUSTOM_DIFFICULTY_IDS.includes(raw.d)) errors.push(fail('d', 'La dificultad debe ser 1 (fácil), 2 (media) o 3 (difícil).'));
-  const question = checkText(raw.q, 'q', 'pregunta', { min: CUSTOM_LIMITS.questionMin, max: CUSTOM_LIMITS.questionMax });
+  const question = checkText(raw.q, 'q', 'pregunta', { min: CUSTOM_LIMITS.questionMin, max: isNewFormat(raw.t) ? FORMAT_LIMITS.q[raw.t] : CUSTOM_LIMITS.questionMax });
   if (question.error) errors.push(question.error);
   const explanation = checkText(raw.x, 'x', 'explicación', { max: CUSTOM_LIMITS.explanationMax });
   if (explanation.error) errors.push(explanation.error);
 
   const { names, ...images } = checkImages(raw, checkImage, errors);
+  if (isNewFormat(raw.t)) {
+    const content = checkFormat(raw, checkImage, errors);
+    return errors.length ? { ok: false, errors } : { ok: true, value: { d: raw.d, t: raw.t, q: question.value, ...content, x: explanation.value, ...images } };
+  }
   let options = null;
   if (raw.t === 'multiple') {
-    options = checkOptions(names ? fillOptions(raw.o, names) : raw.o, errors, names);
+    options = checkOptions(names ? fillNames(raw.o, names, CUSTOM_LIMITS.optionMax) : raw.o, errors, names);
     if (!Number.isInteger(raw.a) || raw.a < 0 || raw.a >= CUSTOM_LIMITS.options) errors.push(fail('a', 'Marca cuál de las 4 respuestas es la correcta.'));
   } else if (raw.t === 'truefalse') {
     if (typeof raw.a !== 'boolean') errors.push(fail('a', 'Indica si la frase es verdadera o falsa.'));
     if (raw.o !== undefined && raw.o !== null) errors.push(fail('o', 'Las preguntas de verdadero o falso no llevan respuestas.'));
   } else {
-    errors.push(fail('t', 'El tipo debe ser «multiple» o «truefalse».'));
+    errors.push(fail('t', 'Ese tipo de pregunta no existe. Los que hay son: 4 respuestas, verdadero o falso, unir, ordenar y escribir.'));
   }
   if (errors.length) return { ok: false, errors };
   return { ok: true, value: { d: raw.d, t: raw.t, q: question.value, o: options, a: raw.a, x: explanation.value, ...images } };

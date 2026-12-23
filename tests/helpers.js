@@ -221,14 +221,25 @@ export function openWs(wsUrl, { client, guest, query = {}, headers = {}, timeout
 
 // ───────────────────────── respuestas predecibles ─────────────────────────
 
-/** Respuesta CORRECTA de una pregunta pública de los paquetes de prueba (índice o booleano). */
+/** «Izquierda 2», «Derecha 2», «Paso 2» → 2 (tarjetas de tests/fixtures/packs.js). */
+const cardNumber = ({ text }) => Number(text.match(/(\d+)$/)[1]);
+
+/** Respuesta CORRECTA de una pregunta pública de los paquetes de prueba, con la forma que manda el cliente. */
 export function correctAnswerFor(question) {
+  if (question.t === 'match') return question.left.map((card) => question.right.findIndex((other) => cardNumber(other) === cardNumber(card)));
+  if (question.t === 'order') return question.items.map((_, i) => question.items.findIndex((card) => cardNumber(card) === i + 1));
+  if (question.t === 'write') return question.q.match(/Escribe: (.+)$/)[1];
   if (question.t === 'truefalse') return /es verdadera\.$/.test(question.q);
   return question.options.findIndex((option) => option.startsWith('Correcta'));
 }
 
 /** Una respuesta INCORRECTA de una pregunta pública de los paquetes de prueba. */
 export function wrongAnswerFor(question) {
+  if (question.t === 'match' || question.t === 'order') { // todas mal: cada una, en el sitio de la siguiente
+    const right = correctAnswerFor(question);
+    return [...right.slice(1), right[0]];
+  }
+  if (question.t === 'write') return question.kind === 'number' ? '0' : 'elefante';
   if (question.t === 'truefalse') return !correctAnswerFor(question);
   return question.options.findIndex((option) => !option.startsWith('Correcta'));
 }

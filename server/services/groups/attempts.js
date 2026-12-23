@@ -10,6 +10,7 @@ import { parseJson } from '../../db/index.js';
 import { errors } from '../../lib/errors.js';
 import { gameDay } from '../../lib/dates.js';
 import { createRng } from '../../lib/rng.js';
+import { spreadFormats } from '../questions.js';
 import { percent, reasonError } from './common.js';
 
 const BONUS_KEY = 'homework:bonus'; // user_kv: { day, count } bonificaciones cobradas ese día
@@ -34,6 +35,12 @@ export function createAttempts(ctx) {
     bestCorrect: db.prepare('SELECT MAX(correct) AS n FROM homework_attempts WHERE homework_id = ? AND user_id = ? AND finished_at IS NOT NULL'),
   };
 
+  /** Preguntas de unos deberes nuevos en un orden al azar, distinto para cada alumno y sin dos de formato nuevo seguidas si se puede. */
+  function shuffledIds(homework) {
+    const types = new Map(parseJson(homework.questions, []).map((q) => [q.id, q.t]));
+    return spreadFormats(createRng().shuffle(parseJson(homework.questionIds, [])).map((id) => ({ id, t: types.get(id) }))).map(({ id }) => id);
+  }
+
   /**
    * Prepara la partida del modo 'homework' (la usa services/games.js): sigue el intento abierto o empieza otro.
    * @returns {{ state: object, onCreate: (state: object) => void }} lo que espera games.create()
@@ -46,7 +53,7 @@ export function createAttempts(ctx) {
     const open = last && last.finishedAt === null ? last : null;
     if (last && !open && !homework.repeatable) throw reasonError('homework_done', '¡Estos deberes ya están hechos! Solo se pueden hacer una vez.');
 
-    const order = open ? parseJson(open.questionOrder, []) : createRng().shuffle(parseJson(homework.questionIds, []));
+    const order = open ? parseJson(open.questionOrder, []) : shuffledIds(homework);
     const answered = open ? parseJson(open.answers, []) : [];
     const done = new Set(answered.map((a) => a.id));
     const plan = order.filter((id) => !done.has(id));
@@ -92,8 +99,8 @@ export function createAttempts(ctx) {
     if (!row) return;
     const answers = parseJson(row.answers, []);
     if (answers.some((a) => a.id === entry.id)) return;
-    // Las opciones salen barajadas: se guarda el índice ORIGINAL para poder contar los votos de toda la clase.
-    const answer = entry.order && entry.answer !== null ? entry.order[entry.answer] : entry.answer;
+    // Las opciones y las tarjetas salen barajadas: se guardan los índices ORIGINALES para poder contar las respuestas de toda la clase.
+    const answer = ctx.services.questions.originalAnswer(entry.order, entry.answer);
     answers.push({ id: entry.id, answer, correct: entry.correct, ms: entry.ms });
     sql.save.run({
       id: state.homework.attemptId, answers: JSON.stringify(answers), correct: row.correct + (entry.correct ? 1 : 0), score: row.score + entry.points, now: ctx.now(),

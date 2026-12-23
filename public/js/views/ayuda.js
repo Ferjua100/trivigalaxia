@@ -12,6 +12,7 @@ import { control, onControl } from '/js/core/control.js';
 import { CONTROL, SOLO_MODES, ONLINE_MODES, ADVENTURE, POWERUPS, POWERUP_LIMITS, ECONOMY, SCORING, ROOM, GROUPS, QUICK_PHRASES, DAILY_LOGIN_REWARDS } from '/shared/constants.js';
 import { ScreenHeader, Panel, Button, Chip, DifficultyChip, RestingLine } from '../ui/index.js';
 import { icon, coinEl, gemEl, chestEl, lumiEl } from '../art/index.js';
+import { PruebaFormatos } from './ayuda/prueba.js';
 
 const POWERUP_ART = { fifty: '50-50', freeze: 'copo', double: 'x2', shield: 'escudo', skip: 'saltar' };
 const SECCIONES = [
@@ -60,6 +61,9 @@ export default async function ayuda(ctx) {
         [b('Mira la explicación.'), ' Aciertes o falles, siempre aprendes algo nuevo.'],
         [b('Suma puntos.'), ` Si respondes rápido ganas más, y con ${SCORING.comboStart} aciertos seguidos se enciende la racha.`],
         [b('Recoge tus premios'), ' al terminar: estrellas, monedas y experiencia.']),
+      titulo('Unir, ordenar y escribir'),
+      p('A veces no hay que elegir entre cuatro respuestas: hay que ', b('unir parejas'), ', ', b('poner en orden'), ' o ', b('escribir'), ' la respuesta. Tienes más tiempo y, cuando acabes, pulsa ', b('Comprobar'), '. Al unir y al ordenar, lo que tengas bien ya te da puntos. ¡Pruébalo!'),
+      PruebaFormatos(),
       titulo('La dificultad'),
       h('div.ayuda-chips', control.difficulties().flatMap((d) => [DifficultyChip(d), h('span', { 1: '1.º y 2.º', 2: '3.º y 4.º', 3: '5.º y 6.º', 4: 'para retarse' }[d])])),
       !control.difficultyOn(4) ? null : p('¿Te sabes todo lo de primaria? Prueba ', b('Experto'), ': preguntas de pensar que van más allá de 6.º, con más tiempo para darle vueltas y más puntos por acierto.'),
@@ -107,6 +111,7 @@ export default async function ayuda(ctx) {
       puntos(
         [`Puedes usar como máximo `, b(`${POWERUP_LIMITS.perGame} por partida`), ` y ${POWERUP_LIMITS.perQuestion} por pregunta.`],
         ['Empiezas con algunos de regalo. Consigue más en la ', b('Tienda'), ', en los ', b('cofres'), ...(on('wheel') ? [' y en la ', b('ruleta diaria')] : []), '.'],
+        ['El ', b('50/50'), ' solo vale cuando hay cuatro respuestas para elegir.'],
         ['En el Reto diario, en los deberes y en el Modo clase no hay comodines: ¡ahí todos juegan igual!']),
     ],
 
@@ -139,7 +144,9 @@ export default async function ayuda(ctx) {
       !on('quick') ? null : pregunta('¿Por qué tarda en empezar la Batalla rápida?', p('Solo se juega contra personas, así que hay que esperar a que alguien más busque batalla. Cuando ya sois dos, se esperan unos segundos por si llega alguien más y ¡empieza! ', ...(on('private') ? ['Mientras esperas, puedes crear una ', b('sala privada'), ' e invitar a un amigo.'] : []))),
       pregunta('¿Por qué hoy ya no gano más monedas?', p(`Hay un tope de monedas al día por jugar partidas (${ECONOMY.dailyGameCoinCap.toLocaleString('es-ES')}). Mañana vuelves a ganar. Las misiones y los regalos siguen dando premios.`)),
       pregunta('¿Por qué me dice que descanse?', p('Después de un buen rato jugando, Lumi te recuerda que descanses: estirar las piernas y beber agua también es de exploradores. Las personas adultas pueden cambiar ese aviso en la Zona de adultos.')),
-      pregunta('¿Puedo jugar con el teclado?', p('Sí. Las respuestas se eligen con ', b('1, 2, 3 y 4'), ' (o ', b('V'), ' y ', b('F'), ' en verdadero o falso), ', b('Enter'), ' sirve para continuar y ', b('Escape'), ' para pausar o volver.')),
+      pregunta('¿Puedo jugar con el teclado?', p('Sí. Las respuestas se eligen con ', b('1, 2, 3 y 4'), ' (o ', b('V'), ' y ', b('F'), ' en verdadero o falso), ', b('Enter'), ' sirve para continuar y ', b('Escape'), ' para pausar o volver.'),
+        p('Para unir parejas, pulsa el número de la tarjeta de la izquierda y la letra de su pareja. Para ordenar, pulsa las letras en su orden. Y para escribir, ¡escribe! Con ', b('Enter'), ' lo compruebas.')),
+      pregunta('¿Qué pasa si se acaba el tiempo al unir u ordenar?', p('Cuenta lo que hayas hecho hasta ese momento, así que no dejes de intentarlo. En ', b('Contrarreloj'), ' no salen preguntas de unir, ordenar ni escribir.')),
       pregunta('¿Y si una pregunta lleva dibujos?', p('A veces hay que mirar un dibujo para contestar, y otras veces las respuestas son cuatro dibujos: toca el que creas correcto. Al contestar verás el nombre de cada uno. Cada dibujo tiene también su color, su forma y su número, como las demás respuestas.'),
         p('¿No se ve el dibujo de la pregunta? En su sitio sale escrito lo que se vería, y puedes contestar igual.')),
       pregunta('No se oye nada', p('Mira en ', b('Ajustes › Sonido'), ' que los efectos y la música no estén en silencio, y sube el volumen de tu ordenador o tableta. El sonido empieza cuando tocas la pantalla por primera vez.'),
@@ -207,7 +214,7 @@ export default async function ayuda(ctx) {
         h('article.ayuda-adult__card', h('h3', icon('editar', { size: 30 }), 'Paquetes de los profes'),
           p(b('Solo los profes'), ' pueden crear paquetes con sus propias preguntas, para repasar justo lo que toca:'),
           puntos(
-            ['Hasta ', b('20 paquetes'), ' con hasta ', b('200 preguntas'), ' cada uno, de cuatro respuestas o de verdadero/falso.'],
+            ['Hasta ', b('20 paquetes'), ' con hasta ', b('200 preguntas'), ' cada uno: de cuatro respuestas, verdadero o falso, unir, ordenar o escribir.'],
             ['Editor dentro del juego, con importación y exportación en ', b('JSON y CSV'), '.'],
             ['Las preguntas y las respuestas pueden llevar ', b('imagen'), ': un dibujo del juego (con buscador) o una foto tuya, que se elige, se arrastra, se pega o se hace con el móvil. ', b('No subas fotos en las que se reconozca a alumnos.')],
             ['Al descargar un paquete, los dibujos van en el JSON, pero las fotos no. En el CSV solo va el texto.'],

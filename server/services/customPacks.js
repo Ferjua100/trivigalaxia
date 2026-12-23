@@ -6,12 +6,13 @@
 // Para otros módulos del servidor: listPlayable(userId), describe(packId, userId), requirePlayable(userId, packId),
 // isTracked / isReviewable / lookOf (packId) y questions.pickQuestions({ userId, packIds: ['custom:7'] }).
 import { CONTROL } from '../../shared/constants.js';
+import { isNewFormat } from '../../shared/formats.js';
 import { errors } from '../lib/errors.js';
 import { v } from '../lib/validate.js';
 import { parseJson } from '../db/index.js';
 import { toIso } from '../lib/dates.js';
 import { CUSTOM_LIMITS, DEFAULT_LOOK, PLANET_STYLES, normalizeText, validateMeta, validateQuestion } from './custom/validate.js';
-import { CSV_COLUMNS, CsvError, csvToQuestions, questionsToCsv } from './custom/csv.js';
+import { CSV_COLUMNS, CSV_EXTRA_COLUMNS, CsvError, csvToQuestions, questionsToCsv } from './custom/csv.js';
 import { assertTeacher, reasonError } from './groups/common.js';
 
 export const CUSTOM_PREFIX = 'custom';
@@ -19,6 +20,11 @@ export const EXPORT_FORMAT = 'trivigalaxia-pack';
 const IMPORT_FORMATS = ['json', 'csv'];
 const IMPORT_MODES = ['append', 'replace'];
 const COPY_PREFIX = 'Copia de ';
+/** Lo de los formatos nuevos que se guarda junto en la columna `extra` (migración 460). */
+const EXTRA_KEYS = ['l', 'r', 'li', 'ri', 'ends', 'kind', 'unit', 'ok'];
+/** Listas con una imagen por respuesta o por tarjeta. */
+const CARD_PICTURES = ['oi', 'li', 'ri'];
+const pictureKeys = (question) => ['img', ...CARD_PICTURES].filter((key) => question[key]);
 const TEACHER_ONLY = 'Crear y cambiar paquetes es cosa de profes. La cuenta de profe se activa en la Zona de adultos.';
 const PACK_OFF = 'Tu profe ha apagado este paquete por ahora.';
 const PACK_OFF_TEACHER = 'Ese paquete está apagado. Enciéndelo en el Panel del profe.';
@@ -43,7 +49,7 @@ const validationError = (failure) => errors.validation(failure.errors[0].message
  */
 export default function createCustomPacksService(ctx) {
   const { db } = ctx;
-  const QUESTION_COLUMNS = 'id, pack_id AS packId, position, d, t, q, o, a, x, img, alt, oi';
+  const QUESTION_COLUMNS = 'id, pack_id AS packId, position, d, t, q, o, a, x, img, alt, oi, extra';
   // Cada paquete, con su autor: si deja de ser profe, sus paquetes se comportan como apagados.
   const PACKS = 'SELECT p.*, u.username AS author, u.is_teacher AS author_teacher FROM custom_packs p JOIN users u ON u.id = p.user_id';
   const sql = {
@@ -76,9 +82,9 @@ export default function createCustomPacksService(ctx) {
     getQuestion: db.prepare(`SELECT ${QUESTION_COLUMNS} FROM custom_questions WHERE id = ? AND pack_id = ?`),
     countQuestions: db.prepare('SELECT COUNT(*) AS n FROM custom_questions WHERE pack_id = ?'),
     lastPosition: db.prepare('SELECT COALESCE(MAX(position), 0) AS n FROM custom_questions WHERE pack_id = ?'),
-    insertQuestion: db.prepare(`INSERT INTO custom_questions (pack_id, position, d, t, q, o, a, x, img, alt, oi, created_at, updated_at)
-      VALUES (@packId, @position, @d, @t, @q, @o, @a, @x, @img, @alt, @oi, @now, @now)`),
-    updateQuestion: db.prepare('UPDATE custom_questions SET d = @d, t = @t, q = @q, o = @o, a = @a, x = @x, img = @img, alt = @alt, oi = @oi, updated_at = @now WHERE id = @id'),
+    insertQuestion: db.prepare(`INSERT INTO custom_questions (pack_id, position, d, t, q, o, a, x, img, alt, oi, extra, created_at, updated_at)
+      VALUES (@packId, @position, @d, @t, @q, @o, @a, @x, @img, @alt, @oi, @extra, @now, @now)`),
+    updateQuestion: db.prepare('UPDATE custom_questions SET d = @d, t = @t, q = @q, o = @o, a = @a, x = @x, img = @img, alt = @alt, oi = @oi, extra = @extra, updated_at = @now WHERE id = @id'),
     setPosition: db.prepare('UPDATE custom_questions SET position = ? WHERE id = ?'),
     deleteQuestion: db.prepare('DELETE FROM custom_questions WHERE id = ?'),
     deleteQuestions: db.prepare('DELETE FROM custom_questions WHERE pack_id = ?'),
@@ -134,27 +140,36 @@ export default function createCustomPacksService(ctx) {
     ...baseView(row), price: priceOf(row), on: isOn(row), owners: ownersOf(row.id), author: row.author, mine: row.user_id === viewerId,
   });
 
-  /** Imágenes de una fila con la forma de las preguntas internas: solo las claves que tenga. */
-  const picturesOf = (row) => ctx.services.images.copyOf({ img: row.img, alt: row.alt, oi: parseJson(row.oi, null) });
-
-  /** Pregunta tal como la ve su autor en el editor: con la respuesta y con las referencias de sus imágenes. */
-  function toEditorQuestion(row) {
-    const pictures = picturesOf(row);
+  /** Lo de cada tipo (opciones, respuesta, tarjetas…) y las imágenes, con la forma de las preguntas internas: solo las claves que tenga. */
+  function contentOf(row) {
+    const answer = parseJson(row.a);
     return {
-      id: row.id, position: row.position, d: row.d, t: row.t, q: row.q, o: parseJson(row.o, null), a: parseJson(row.a), x: row.x,
-      img: null, alt: '', oi: null, ...pictures, ...ctx.services.images.fields(pictures),
+      ...(row.o && { o: parseJson(row.o, []) }), ...(answer !== null && { a: answer }), ...parseJson(row.extra, {}),
+      ...ctx.services.images.copyOf({ img: row.img, alt: row.alt, oi: parseJson(row.oi, null) }),
+    };
+  }
+
+  /**
+   * Pregunta tal como la ve su autor en el editor: con la respuesta y con las referencias de sus imágenes. Las tarjetas van,
+   * además, listas para enseñarlas (left, right, items), en el orden en que las escribió.
+   */
+  function toEditorQuestion(row) {
+    const { images } = ctx.services;
+    const content = contentOf(row);
+    const question = { t: row.t, ...content };
+    return {
+      id: row.id, position: row.position, d: row.d, t: row.t, q: row.q, o: null, a: null, x: row.x,
+      img: null, alt: '', oi: null, ...images.cards(question), ...content, ...images.fields(question),
     };
   }
 
   /** Pregunta interna para los motores de partida (misma forma que las de los planetas oficiales). */
   function toGameQuestion(row) {
-    const question = { id: `${publicId(row.packId)}:${row.id}`, packId: publicId(row.packId), d: row.d, t: row.t, q: row.q, a: parseJson(row.a), x: row.x, ...picturesOf(row) };
-    if (row.t === 'multiple') question.o = parseJson(row.o, []);
-    return question;
+    return { id: `${publicId(row.packId)}:${row.id}`, packId: publicId(row.packId), d: row.d, t: row.t, q: row.q, x: row.x, ...contentOf(row) };
   }
 
   /** Pregunta en el formato de los archivos (el mismo de content/packs, sin id). */
-  const toPortable = (row) => ({ d: row.d, t: row.t, q: row.q, ...(row.t === 'multiple' ? { o: parseJson(row.o, []) } : {}), a: parseJson(row.a), x: row.x, ...picturesOf(row) });
+  const toPortable = (row) => ({ d: row.d, t: row.t, q: row.q, ...contentOf(row), x: row.x });
 
   // ───────────────────────── acceso ─────────────────────────
 
@@ -402,15 +417,28 @@ export default function createCustomPacksService(ctx) {
 
   // ───────────────────────── preguntas ─────────────────────────
 
-  const questionParams = (question) => ({
-    d: question.d, t: question.t, q: question.q, o: question.t === 'multiple' ? JSON.stringify(question.o) : null, a: JSON.stringify(question.a), x: question.x,
-    img: question.img ?? null, alt: question.alt || null, oi: question.oi ? JSON.stringify(question.oi) : null, now: ctx.now(),
-  });
+  /** Pregunta validada → columnas. Lo de los formatos nuevos que no tiene columna propia va junto en `extra`. */
+  function questionParams(question) {
+    const extra = Object.fromEntries(EXTRA_KEYS.filter((key) => question[key] !== undefined).map((key) => [key, question[key]]));
+    return {
+      d: question.d, t: question.t, q: question.q, o: question.o ? JSON.stringify(question.o) : null, a: JSON.stringify(question.a ?? null), x: question.x,
+      img: question.img ?? null, alt: question.alt || null, oi: question.oi ? JSON.stringify(question.oi) : null,
+      extra: Object.keys(extra).length ? JSON.stringify(extra) : null, now: ctx.now(),
+    };
+  }
 
   const insertQuestion = (packId, question, position) => Number(sql.insertQuestion.run({ packId, position, ...questionParams(question) }).lastInsertRowid);
 
-  /** Para no repetir: el enunciado normalizado y sus imágenes («¿Qué animal es?» vale varias veces, con otro dibujo cada una). */
-  const questionKey = ({ q, img, oi }) => [normalizeText(q), img ?? '', ...(oi ?? [])].join('\n');
+  /**
+   * Para no repetir: el enunciado normalizado y sus imágenes («¿Qué animal es?» vale varias veces, con otro dibujo cada una). En
+   * los formatos nuevos, también el tipo y las tarjetas («Ordena de menor a mayor» vale con otros números).
+   */
+  function questionKey({ t, q, img, oi, l, r, li, ri, o }) {
+    const pictures = [img ?? '', ...(oi ?? [])];
+    if (!isNewFormat(t)) return [normalizeText(q), ...pictures].join('\n');
+    const pairs = l?.map((text, i) => [text, r[i], li?.[i], ri?.[i]].map((part) => normalizeText(part ?? '')).join('=')).sort();
+    return [normalizeText(q), ...pictures, t, ...(pairs ?? o?.map(normalizeText) ?? [])].join('\n');
+  }
   const existingKeys = (packId, exceptId = null) => new Set(sql.listQuestions.all(packId).filter((row) => row.id !== exceptId).map((row) => questionKey(toPortable(row))));
 
   function parseQuestion(userId, input) {
@@ -641,10 +669,11 @@ export default function createCustomPacksService(ctx) {
     return `${slug || 'paquete'}.${extension}`;
   }
 
-  /** Las fotos no viajan en los archivos: la pregunta se queda sin esa imagen (si alguna respuesta lleva foto, sin las cuatro). */
-  function withoutPhotos({ img, alt, oi, ...question }) {
+  /** Las fotos no viajan en los archivos: la pregunta se queda sin esa imagen (si alguna respuesta o tarjeta lleva foto, sin las de todas). */
+  function withoutPhotos({ img, alt, ...question }) {
     const { isPhoto } = ctx.services.images;
-    return { ...question, ...(img && !isPhoto(img) && { img, alt }), ...(oi && !oi.some(isPhoto) && { oi }) };
+    const kept = Object.entries(question).filter(([key, refs]) => !CARD_PICTURES.includes(key) || !refs.some(isPhoto));
+    return { ...Object.fromEntries(kept), ...(img && !isPhoto(img) && { img, alt }) };
   }
 
   /**
@@ -656,9 +685,9 @@ export default function createCustomPacksService(ctx) {
   function exportPack(userId, packId, format) {
     const pack = baseView(ownedRow(userId, packId));
     const questions = sql.listQuestions.all(packId).map(toPortable);
-    if (format === 'csv') return { filename: fileName(pack.name, 'csv'), contentType: 'text/csv; charset=utf-8', body: questionsToCsv(questions), imagesLost: questions.filter((q) => q.img || q.oi).length };
+    if (format === 'csv') return { filename: fileName(pack.name, 'csv'), contentType: 'text/csv; charset=utf-8', body: questionsToCsv(questions), imagesLost: questions.filter((q) => pictureKeys(q).length).length };
     const portable = questions.map(withoutPhotos);
-    const imagesLost = portable.filter((q, i) => q.img !== questions[i].img || q.oi !== questions[i].oi).length;
+    const imagesLost = portable.filter((q, i) => pictureKeys(q).length < pictureKeys(questions[i]).length).length;
     const file = { format: EXPORT_FORMAT, version: 1, name: pack.name, description: pack.description, emoji: pack.emoji, colors: pack.colors, style: pack.style, questions: portable };
     return { filename: fileName(pack.name, 'json'), contentType: 'application/json; charset=utf-8', body: JSON.stringify(file, null, 2), imagesLost };
   }
@@ -764,7 +793,7 @@ export default function createCustomPacksService(ctx) {
     /** ¿Tiene paquetes? (al dejar de ser profe, o volver a serlo, se apagan o se encienden) */
     hasPacks: (userId) => sql.countPacks.get(userId).n > 0,
     /** Límites y opciones para el editor del cliente. */
-    options: () => ({ limits: CUSTOM_LIMITS, styles: PLANET_STYLES, defaults: DEFAULT_LOOK, csvColumns: CSV_COLUMNS, photos: ctx.services.images.PHOTO_LIMITS }),
+    options: () => ({ limits: CUSTOM_LIMITS, styles: PLANET_STYLES, defaults: DEFAULT_LOOK, csvColumns: CSV_COLUMNS, csvExtraColumns: CSV_EXTRA_COLUMNS, photos: ctx.services.images.PHOTO_LIMITS }),
     /** Totales del servidor (para administración): { packs, questions }. */
     totals: () => sql.totals.get(),
     LIMITS: CUSTOM_LIMITS,

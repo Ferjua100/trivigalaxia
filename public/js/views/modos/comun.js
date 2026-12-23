@@ -28,7 +28,7 @@ export const MODES = {
   timeattack: {
     id: 'timeattack', name: SOLO_MODES.timeattack.name, tone: 'blue', icon: 'cronometro',
     desc: `${SOLO_MODES.timeattack.seconds} segundos a toda velocidad`,
-    rules: [`Tienes ${SOLO_MODES.timeattack.seconds} segundos. ¡Acierta todas las que puedas!`, 'Cada acierto te regala 2 segundos; cada fallo te quita 3.'],
+    rules: [`Tienes ${SOLO_MODES.timeattack.seconds} segundos. ¡Acierta todas las que puedas!`, 'Cada acierto te regala 2 segundos; cada fallo te quita 3. Aquí no hay que unir, ordenar ni escribir.'],
   },
   survival: {
     id: 'survival', name: SOLO_MODES.survival.name, tone: 'pink', icon: 'corazon',

@@ -12,7 +12,7 @@
 
 import { h, mount, fx } from '/js/core/dom.js';
 import { ROOM } from '/shared/constants.js';
-import { Button, IconButton, LoadingScreen, Segmented, Switch, openModal, confirmDialog, toast } from '/js/ui/index.js';
+import { Button, IconButton, LoadingScreen, Segmented, Switch, openModal, confirmDialog, toast, isOutdated, reloadGame } from '/js/ui/index.js';
 import { createMascot, icon } from '/js/art/index.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 import { loadViewPrefs, saveViewPrefs, joinAddress } from './comun.js';
@@ -207,6 +207,7 @@ export function ProjectorView(ctx) {
       notice({ mood: 'sad-soft', title: 'Esta clase ya no está abierta', text: 'Puede que se cerrara o que el código no sea correcto. Si se jugó, el informe está en «Mis informes».', actions: [toPanel('Crear una clase'), toReports()] });
     } catch (e) {
       if (leaving || e.name === 'AbortError') return;
+      if (isOutdated(e)) { notice({ mood: 'think', title: 'Hay una versión nueva del juego', text: 'Recarga la página para seguir. La clase os espera en pausa.', actions: [toPanel('Salir'), Button({ label: 'Recargar', icon: 'recargar', size: 'lg', onClick: reloadGame })] }); return; }
       notice({ mood: 'think', iconName: e.isNetwork ? 'sin-conexion' : null, title: e.isNetwork ? 'No hay conexión con el juego' : 'No se ha podido abrir la clase',
         text: e.isNetwork ? `Comprueba la conexión a internet. La clase te espera ${HOST_GRACE_MIN} minutos en pausa.` : (e.message ?? 'Prueba otra vez en un momento.'),
         actions: [toPanel('Salir'), Button({ label: 'Reintentar', icon: 'recargar', size: 'lg', dataset: { act: 'reintentar' }, onClick: async () => { try { await rc.reconnect(); } catch { /* acquire lo cuenta */ } acquiring = false; acquire(); } })] });
@@ -383,6 +384,7 @@ export function ProjectorView(ctx) {
     rc.on('status', onStatus),
     rc.on('room_left', (m) => { if (m.code === code || m.code == null) lostReason = { type: m.reason === 'replaced' ? 'replaced' : m.reason === 'not_allowed' ? 'not_allowed' : 'left' }; }),
     rc.on('room_closed', (m) => { if (m.code === code) lostReason = { type: 'closed', reason: m.reason }; }),
+    rc.on('error', (m) => { if (m.code === 'players_outdated' && m.re === null) toast.info(m.message, { id: 'clase-corta', duration: 9000 }); }), // la partida sale más corta
     rc.on('answered', (m) => screen?.onAnswered?.(m)),
   ];
   ctx.onCleanup(() => {

@@ -3,6 +3,7 @@
 // Los manejadores son síncronos a propósito: una jugada se aplica entera antes de atender la siguiente.
 import { Router } from 'express';
 import { ADVENTURE, DIFFICULTIES, DIFFICULTY_AUTO } from '../../shared/constants.js';
+import { FORMAT_LIMITS, supportsFormats } from '../../shared/formats.js';
 import { errors } from '../lib/errors.js';
 import { v } from '../lib/validate.js';
 import { POWERUP_IDS } from '../services/powerups.js';
@@ -27,7 +28,16 @@ function parseCreate(raw) {
     level: v.int(body.level, 'nivel', { optional: true, min: 1, max: ADVENTURE.levelsPerPlanet, field: 'level' }),
     homeworkId: v.id(body.homeworkId, 'deberes', { optional: true, field: 'homeworkId' }),
     hold: v.boolean(body.hold, 'hold', { default: false, field: 'hold' }),
+    formats: supportsFormats(body.formats),
   };
+}
+
+const isPosition = (value, max) => Number.isInteger(value) && value >= 0 && value <= max;
+/** ¿Tiene la pinta de alguna de las respuestas posibles? Si es la que toca para la pregunta en curso lo mira el motor. */
+function looksLikeAnswer(answer) {
+  if (answer === null || typeof answer === 'boolean' || isPosition(answer, 3)) return true;
+  if (typeof answer === 'string') return answer.length >= 1 && answer.length <= FORMAT_LIMITS.answer;
+  return Array.isArray(answer) && answer.length <= FORMAT_LIMITS.items.max && answer.every((at) => at === null || isPosition(at, FORMAT_LIMITS.items.max - 1));
 }
 
 function parseAnswer(raw) {
@@ -35,8 +45,7 @@ function parseAnswer(raw) {
   // La respuesta debe venir siempre, aunque sea null (tiempo agotado): un cuerpo roto no es un fallo del niño.
   if (!Object.hasOwn(body, 'answer')) throw errors.validation('Falta el dato «respuesta».', { field: 'answer' });
   const { answer } = body;
-  const valid = answer === null || typeof answer === 'boolean' || (Number.isInteger(answer) && answer >= 0 && answer <= 3);
-  if (!valid) throw errors.validation('Esa respuesta no es válida.', { field: 'answer' });
+  if (!looksLikeAnswer(answer)) throw errors.validation('Esa respuesta no es válida.', { field: 'answer' });
   return {
     seq: v.int(body.seq, 'número de pregunta', { min: 1, field: 'seq' }),
     answer,
@@ -76,7 +85,7 @@ export default function register(ctx) {
   });
 
   router.get('/current', (req, res) => {
-    res.json(games().getCurrent(req.user.id) ?? { game: null, question: null, finished: false, result: null, lastQuestion: null, serverTime: new Date(ctx.now()).toISOString() });
+    res.json(games().getCurrent(req.user.id, { formats: supportsFormats(req.query.formats) }) ?? { game: null, question: null, finished: false, result: null, lastQuestion: null, serverTime: new Date(ctx.now()).toISOString() });
   });
 
   router.post('/current/next', (req, res) => {

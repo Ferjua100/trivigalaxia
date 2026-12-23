@@ -114,8 +114,12 @@ export function EmoteTray(o = {}) {
 /* Lista de puestos que se reordena con animación                      */
 /* ------------------------------------------------------------------ */
 
-/** Forma + color de la respuesta que dio un jugador (para la corrección). `answer`: 0-3 | true | false | null. */
+/**
+ * Forma + color de la respuesta que dio un jugador (para la corrección). `answer`: 0-3 | true | false | null.
+ * Al unir, ordenar y escribir no hay marca (null): basta con el ✓ o el ✗, y lo escrito no se enseña a los demás.
+ */
 export function answerBadge(answer) {
+  if (Array.isArray(answer) || typeof answer === 'string') return null;
   if (answer === null || answer === undefined) return h('span.sala-ans.sala-ans--none', { title: 'Sin respuesta', aria: { label: 'sin respuesta' } }, '–');
   // V / F con letra y color neutro: un ✓ o un ✗ de colores se leería como «acierto» o «fallo»
   if (typeof answer === 'boolean') return h('span', { class: ['sala-ans', answer ? 'sala-ans--true' : 'sala-ans--false'], title: answer ? 'Verdadero' : 'Falso', aria: { label: answer ? 'contestó verdadero' : 'contestó falso' } }, answer ? 'V' : 'F');
@@ -167,7 +171,7 @@ export function RankList(o = {}) {
       // marca: ✓ «ya ha contestado» durante la pregunta; en la corrección, qué contestó y si acertó
       const res = results.get(p.id);
       if (res) {
-        r.markEl.replaceChildren(answerBadge(res.answer), h('span', { class: ['sala-rank__ok', res.correct ? 'is-ok' : 'is-bad'], aria: { label: res.correct ? 'acertó' : 'no acertó' } }, glyph(res.correct ? 'check' : 'cross')));
+        r.markEl.replaceChildren(...[res.answered && res.answer == null ? null : answerBadge(res.answer)].filter(Boolean), h('span', { class: ['sala-rank__ok', res.correct ? 'is-ok' : 'is-bad'], aria: { label: res.correct ? 'acertó' : 'no acertó' } }, glyph(res.correct ? 'check' : 'cross')));
         r.gainEl.textContent = res.points ? fmtSigned(res.points) : '';
       } else {
         r.markEl.replaceChildren(...(phase === 'question' && p.answered ? [h('span.sala-rank__done', { title: 'Ya ha contestado', aria: { label: 'ya ha contestado' } }, glyph('check'))] : []));

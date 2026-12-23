@@ -10,6 +10,8 @@
 //
 //   · question  reloj en marcha (TimerRing sincronizado con remainingMs); al llegar a 0 se envía answer:null.
 //   · feedback  corrección con veredicto, puntos volando, racha, explicación con Lumi y botón «Siguiente».
+//   · unir, ordenar y escribir: la pieza FormatBoard; su «Comprobar» va en el pie, junto a los comodines. Al agotarse el
+//     tiempo se manda lo hecho hasta entonces, y lo hecho se recuerda por si se recarga la página.
 //   · contrarreloj: no hay «feedback» (el reloj global no para): corrección breve y siguiente pregunta sola;
 //     al llegar a 0 se llama a /finish.
 //   · deberes: sin reloj ni comodines; el título va donde iría el anillo y la cuenta es la del intento entero (lo
@@ -20,14 +22,16 @@
 
 import { h, useCss, wait, fx, animate, reducedMotion, fmtNumber } from '/js/core/dom.js';
 import { POWERUPS, POWERUP_LIMITS, SCORING, DIFFICULTIES } from '/shared/constants.js';
+import { FORMATS_VERSION } from '/shared/formats.js';
 import {
   GameLayout, GameHud, QuestionProgress, ScoreCounter, PowerupBar, showVerdict, QuestionCard, AnswerGrid, TrueFalse, TimerRing,
   ComboMeter, Hearts, PowerupButton, IconButton, Button, Chip, confirmDialog, alertDialog, toast, LoadingScreen, EmptyState, countdown321,
+  FormatBoard, NewVersion, isNewFormat, isOutdated, knowsQuestion, preloadPictures,
 } from '/js/ui/index.js';
 import { artIcon } from '/js/ui/glyphs.js';
 import { createMascot, planetEl, lumiEl } from '/js/art/index.js';
 import { takeLaunch, setLastResult } from '/js/core/launch.js';
-import { introFor, cheer, explainTitle, difficultyNotice, powerupBlock, modeName, MODE_ICONS, bossName } from './partida/textos.js';
+import { introFor, cheer, explainTitle, sharePart, difficultyNotice, powerupBlock, modeName, MODE_ICONS, bossName } from './partida/textos.js';
 import { BossPanel, bossIntro, bossOutro } from './partida/jefe.js';
 import { openPause } from './partida/pausa.js';
 import { loadMemo, saveMemo, clearMemo } from './partida/memoria.js';
@@ -36,7 +40,7 @@ import { trackPlay } from './inicio/descanso.js';
 const PW_ICON = { fifty: '50-50', freeze: 'copo', double: 'x2', shield: 'escudo', skip: 'saltar' };
 const WINDOW = 10;                 // pastillas de la tira de progreso en los modos sin fin
 const FALLBACK_PACK = { id: 'galaxia', name: 'TriviGalaxia', colors: ['#8B5CF6', '#4361EE', '#FFD166'], style: 'spots' };
-const LOADING_TIPS = ['Responde rápido para ganar más puntos.', 'Con 3 aciertos seguidos empieza la racha.', 'Las teclas 1, 2, 3 y 4 también responden.', 'Si fallas, Lumi te explica la respuesta.'];
+const LOADING_TIPS = ['Responde rápido para ganar más puntos.', 'Con 3 aciertos seguidos empieza la racha.', 'Las teclas 1, 2, 3 y 4 también responden.', 'Si fallas, Lumi te explica la respuesta.', 'Al unir y al ordenar, cada acierto te da puntos.'];
 
 export default async function partida(ctx) {
   await useCss('/css/views/partida.css');
@@ -86,25 +90,28 @@ export default async function partida(ctx) {
   async function call(method, path, payload) {
     const sentAt = Date.now();
     const res = method === 'get'
-      ? await api.get(path, { signal, retries: 0, timeout: 9000 })
+      ? await api.get(path, { signal, retries: 0, timeout: 9000, query: payload })
       : await api.post(path, payload, { signal, timeout: 9000 });
     const recvAt = Date.now();
     res._at = recvAt - Math.min(400, Math.max(0, (recvAt - sentAt) / 2));
     return res;
   }
 
+  const getCurrent = () => call('get', '/games/current', { formats: FORMATS_VERSION });
+
   let netRetry = null;   // resolve del «Reintentar» manual
   function showNet(mode) {
     if (!ui) return;
     ui.netText.textContent = mode === 'manual' ? 'Seguimos sin conexión. Tu partida está a salvo.' : 'Sin conexión. Reintentando…';
     ui.netBtn.hidden = mode !== 'manual';
-    ui.net.hidden = false; ui.pwZone.hidden = true; ui.nextBtn.hidden = true;
+    ui.net.hidden = false; ui.pwZone.hidden = true; ui.nextBtn.hidden = true; ui.fmt.actions.hidden = true;
     if (mode === 'manual') ui.netBtn.focus({ preventScroll: true });
   }
   function hideNet() {
     if (!ui || ui.net.hidden) return;
     ui.net.hidden = true;
     ui.pwZone.hidden = phase === 'feedback' || phase === 'ended';
+    ui.fmt.actions.hidden = ui.pwZone.hidden || !isNewFormat(Q?.t);
     ui.nextBtn.hidden = !(phase === 'feedback' || (phase === 'ended' && finalData));
   }
   /** Ejecuta `fn` reintentando ante fallos de red o del servidor (3 veces sola; después, con el botón «Reintentar»). */
@@ -139,12 +146,12 @@ export default async function partida(ctx) {
         state = { ...launch, _at: Date.now() - Math.max(0, performance.now() - launch.receivedAt) };
         from = launch.from ?? from; body = launch.body ?? null;
       } else {
-        state = await call('get', '/games/current');
+        state = await getCurrent();
       }
       for (const p of await packsReq) packs[p.id] = p;
     } catch (e) {
       if (aborted(e)) return;
-      return showLoadError();
+      return isOutdated(e) ? showNewVersion() : showLoadError();
     }
     if (signal.aborted) return;
     if (!state?.game) {
@@ -155,6 +162,15 @@ export default async function partida(ctx) {
     }
     if (state.finished && state.summary) { adopt(state.game); endGame(state); return goResults(); }
     setup(state);
+  }
+
+  /** Una pregunta que esta versión no conoce (o el servidor avisa de que la pestaña es vieja): a recargar, sin gastar nada. */
+  function showNewVersion() {
+    phase = 'loading'; leaving = true; busy = true;
+    ui?.ring.stop(); ui = null;
+    ctx.tts.cancel();
+    root.replaceChildren(NewVersion({ text: 'Recarga la página para seguir jugando. Tu partida está guardada.' }));
+    root.querySelector('[data-autofocus]')?.focus({ preventScroll: true });
   }
 
   function showLoadError() {
@@ -216,7 +232,10 @@ export default async function partida(ctx) {
     grid.lock();
     const tf = TrueFalse({ onSelect: (v) => submit(v) });
     tf.hidden = true;
-    const answers = h('div.partida-answers', grid, tf);
+    // `draft`: lo hecho hasta ahora, para seguir igual si se recarga la página
+    const fmt = FormatBoard({ onSelect: (v) => submit(v), onChange: (v) => { memo.draft = Q ? { seq: Q.seq, id: Q.id, value: v } : null; saveMemo(memo); } });
+    fmt.hidden = true; fmt.actions.hidden = true;
+    const answers = h('div.partida-answers', grid, tf, fmt);
 
     /* ---------- comodines, «Siguiente» y avisos de red ---------- */
     const pw = {}, pwWhy = {};
@@ -244,11 +263,11 @@ export default async function partida(ctx) {
     ctx.onCleanup(() => lumi.destroy());
     const boss = isBoss() ? BossPanel(p, { energy: bossEnergy() }) : null;
 
-    const layout = GameLayout({ hud, main: [boss, card, answers], bottom: [pwZone, nextBtn, net], side: lumi.el, class: ['partida-play', isBoss() ? 'partida-play--boss' : null, `partida-play--${G.mode}`] });
+    const layout = GameLayout({ hud, main: [boss, card, answers], bottom: [fmt.actions, pwZone, nextBtn, net], side: lumi.el, class: ['partida-play', isBoss() ? 'partida-play--boss' : null, `partida-play--${G.mode}`] });
     layout.classList.remove('view--full');
     root.replaceChildren(layout);
 
-    ui = { layout, hud, pauseBtn, tally, tallyNum, progress, ring, combo, hearts, score, card, grid, tf, answers, pw, pwWhy, bar, pips, pwZone, nextBtn, net, netText, netBtn, lumi, boss };
+    ui = { layout, hud, pauseBtn, tally, tallyNum, progress, ring, combo, hearts, score, card, grid, tf, fmt, answers, pw, pwWhy, bar, pips, pwZone, nextBtn, net, netText, netBtn, lumi, boss };
     paintWindow();
     card.showExplanation(intro.text, { correct: null, title: 'Así se juega' });
     paintClockIdle(state);
@@ -361,10 +380,15 @@ export default async function partida(ctx) {
   /* ------------------------------------------------------------------ */
   /* Pregunta                                                            */
   /* ------------------------------------------------------------------ */
-  function showQuestion(res, { first = false, same = false } = {}) {
+  /** `same`: la misma pregunta otra vez (escudo, volver a la pestaña); con `keep`, además, lo que ya se había hecho. */
+  function showQuestion(res, { first = false, same = false, keep = false } = {}) {
     adopt(res.game);
     Q = res.question;
     if (!Q) return resync();
+    if (!knowsQuestion(Q)) return showNewVersion();
+    if (!keep && memo.draft && (same || memo.draft.seq !== Q.seq || memo.draft.id !== Q.id)) memo.draft = null;
+    const draft = memo.draft?.value ?? null;
+    preloadPictures([Q.image, ...(Q.optionImages ?? []), ...[...(Q.left ?? []), ...(Q.right ?? []), ...(Q.items ?? [])].map((c) => c.image)].map((im) => im?.src));
     memo.question = Q; saveMemo(memo);
     phase = 'question'; busy = false; timeoutDeferred = false; tfBlocked = same ? tfBlocked : null;
     ui.nextBtn.hidden = true; ui.pwZone.hidden = false; ui.net.hidden = true; ui.answers.hidden = false;
@@ -375,12 +399,12 @@ export default async function partida(ctx) {
     paintWindow();
     ui.layout.setMedia(Q);
     ui.card.setQuestion(cardData(Q), { animate: !first && !same });
-    if (Q.t === 'truefalse') {
-      ui.grid.hidden = true; ui.tf.hidden = false;
+    showWidget(Q.t);
+    if (isNewFormat(Q.t)) ui.fmt.setQuestion(Q, { animate: !same, value: draft });
+    else if (Q.t === 'truefalse') {
       ui.tf.reset(); applyTfBlock();
       if (!same && !reducedMotion()) [...ui.tf.children].forEach((b, i) => animate(b, [{ opacity: 0, transform: 'translateY(26px) scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 60 + i * 80, easing: 'spring', fill: 'backwards' }));
     } else {
-      ui.tf.hidden = true; ui.grid.hidden = false;
       ui.grid.setOptions(Q.options ?? [], { animate: !same, images: Q.optionImages });
       for (const i of Q.eliminated ?? []) ui.grid.buttons[i]?.setState('eliminated');
     }
@@ -391,16 +415,24 @@ export default async function partida(ctx) {
     refreshPowerups();
     if (!same) speak(false);
   }
+  /** Enseña la pieza de respuesta que toca y devuelve cuál es. */
+  function showWidget(t) {
+    const w = isNewFormat(t) ? ui.fmt : t === 'truefalse' ? ui.tf : ui.grid;
+    for (const x of [ui.grid, ui.tf, ui.fmt]) x.hidden = x !== w;
+    ui.fmt.actions.hidden = w !== ui.fmt;
+    return w;
+  }
   function applyTfBlock() {
     if (tfBlocked === null || !ui) return;
     const b = ui.tf.querySelector(tfBlocked ? '.answer--true' : '.answer--false');
     if (b) { b.disabled = true; b.classList.add('is-dim'); }
   }
-  function lockAnswers() { ui.grid.lock(); ui.tf.lock(); }
-  function unlockAnswers() { ui.grid.unlock(); ui.tf.unlock(); applyTfBlock(); }
+  function lockAnswers() { ui.grid.lock(); ui.tf.lock(); ui.fmt.lock(); }
+  function unlockAnswers() { ui.grid.unlock(); ui.tf.unlock(); ui.fmt.unlock(); applyTfBlock(); }
 
   function speak(force) {
     if (!Q || phase === 'loading') return;
+    if (isNewFormat(Q.t)) { ctx.tts.speakFormat(Q, { force: !!force }); return; }
     // V/F: se lee igual con el botón que con la lectura automática (sin numerar «¿Verdadero o falso?» como opción A)
     if (Q.t === 'truefalse') { if (force || ctx.tts.enabled) ctx.tts.speak(`${Q.q} ... ¿Verdadero o falso?`, force ? { force: true } : undefined); return; }
     ctx.tts.speakQuestion(Q.q, Q.options ?? [], { force: !!force, pictures: !!Q.optionImages });
@@ -411,13 +443,15 @@ export default async function partida(ctx) {
     if (phase !== 'question') return;
     if (pwBusy) { timeoutDeferred = true; return; }
     pause?.close('timeout');
-    submit(null);
+    submitDone();
   }
+  /** Se acabó el tiempo: en unir, ordenar y escribir cuenta lo que haya hecho; en las demás, nada. */
+  const submitDone = () => submit(isNewFormat(Q?.t) ? ui.fmt.value() : null, { late: true });
 
   /* ------------------------------------------------------------------ */
   /* Responder                                                           */
   /* ------------------------------------------------------------------ */
-  async function submit(answer) {
+  async function submit(answer, { late = false } = {}) {
     if (phase !== 'question' || busy || pwBusy || !Q) return;
     busy = true; phase = 'sending';
     const q = Q;
@@ -430,7 +464,7 @@ export default async function partida(ctx) {
     try {
       const [res] = await Promise.all([
         send(() => call('post', '/games/current/answer', { seq: q.seq, answer })),
-        answer === null ? null : wait(450, signal),                       // pausa dramática: la elegida late
+        answer === null || late ? null : wait(450, signal),                       // pausa dramática: la elegida late
       ]);
       busy = false;
       await applyAnswer(res, q, answer);
@@ -443,6 +477,7 @@ export default async function partida(ctx) {
   /** Algo no ha ido como se esperaba (doble envío, pregunta que ya no es la actual, partida caducada...): se mira qué dice el servidor. */
   async function recover(e, pending) {
     busy = false;
+    if (isOutdated(e)) return showNewVersion();
     const reason = e?.details?.reason;
     if (e?.status === 400 && e?.details?.field === 'answer') toast(api.messageOf(e), { type: 'warn', id: 'partida' });
     else if (e && !['already_answered', 'not_current', 'no_question', 'no_game'].includes(reason) && e.status !== 404) console.warn('[partida]', e);
@@ -452,8 +487,8 @@ export default async function partida(ctx) {
   /** Vuelve a pedir el estado al servidor y se pone en el punto exacto (también tras una respuesta que no llegó de vuelta). */
   async function resync(pending) {
     let res;
-    try { res = await send(() => call('get', '/games/current')); }
-    catch (e) { if (aborted(e)) return; return; }
+    try { res = await send(getCurrent); }
+    catch (e) { if (!aborted(e) && isOutdated(e)) showNewVersion(); return; }
     busy = false;
     if (!res.game) return gameGone();
     if (res.game.id !== G.id) { leaving = true; return ctx.navigate('/partida', { replace: true, force: true }); }
@@ -461,7 +496,7 @@ export default async function partida(ctx) {
     syncHud();
     if (res.game.phase === 'question') {
       const same = Q && res.question && Q.id === res.question.id;
-      showQuestion(res, { same, first: !same });
+      showQuestion(res, { same, first: !same, keep: true });
     } else if (res.game.phase === 'feedback') {
       if (res.result && pending && res.result.seq === pending.q.seq) {
         ui.score.set(Math.max(0, G.score - (res.result.points ?? 0)), { animate: false });   // los puntos de esta respuesta los suma applyAnswer
@@ -510,9 +545,11 @@ export default async function partida(ctx) {
     if (r.retry) return shieldRetry(res, q, chosen);
 
     const given = r.timedOut ? null : (r.answer ?? chosen);
-    const widget = q.t === 'truefalse' ? ui.tf : ui.grid;
-    const fromEl = q.t === 'truefalse' ? ui.tf.querySelector(given ? '.answer--true' : '.answer--false') : ui.grid.buttons[given];
-    widget.reveal({ correct: r.correctAnswer, chosen: given });
+    const widget = isNewFormat(q.t) ? ui.fmt : q.t === 'truefalse' ? ui.tf : ui.grid;
+    const fromEl = widget === ui.fmt ? ui.fmt : q.t === 'truefalse' ? ui.tf.querySelector(given ? '.answer--true' : '.answer--false') : ui.grid.buttons[given];
+    widget.reveal({ correct: r.correctAnswer, chosen: given, ok: r.correct, near: r.near, texts: r.texts });
+    ui.fmt.actions.hidden = true;
+    const part = sharePart(q, r);
     root.classList.remove('is-double', 'is-shield');
     for (const b of Object.values(ui.pw)) b.setActive(false);
     markProgress(q.number, r.correct);
@@ -528,7 +565,10 @@ export default async function partida(ctx) {
       if (ui.boss) { ui.boss.hit(bossEnergy()); ctx.particles.sparks(ui.boss.artEl, { count: 14, color: '#FFD23F' }); }
     } else {
       if (r.timedOut) { if (!ringEnded) sfx.play('timeUp'); showVerdict(null, { at: ui.card, duration: isTA() ? 600 : 1150 }); }
-      else { sfx.play('wrong'); ctx.fx.shake(ui.card, { intensity: 5 }); showVerdict(false, { at: ui.card, duration: isTA() ? 600 : 1150 }); }
+      else {
+        sfx.play('wrong'); ctx.fx.shake(ui.card, { intensity: 5 });
+        showVerdict(false, { at: ui.card, duration: isTA() ? 600 : 1150, ...(r.near ? { text: '¡Casi!' } : q.t === 'write' ? { text: '¡La próxima sale!' } : part ? { text: '¡Casi!', points: r.points || null, bonus: part } : {}) });
+      }
       ui.combo.set(0, { sound: false });
       ui.lumi.setMood('sad-soft', 2400);
       if (r.lifeLost && ui.hearts) {
@@ -536,7 +576,8 @@ export default async function partida(ctx) {
         if (G.lives === 1) ui.lumi.say(cheer('lastLife'), 2200); else ui.lumi.say(cheer(r.timedOut ? 'timeout' : 'wrong'), 2000);
       } else ui.lumi.say(cheer(r.timedOut ? 'timeout' : 'wrong'), 2000);
       ui.boss?.taunt();
-      ui.score.set(G.score, { animate: false });
+      if (r.points > 0) ui.score.add(r.points, { from: ui.fmt }).then(() => ui?.score.set(G.score));     // parte bien al unir u ordenar
+      else ui.score.set(G.score, { animate: false });
     }
     ringEnded = false;
 
@@ -545,7 +586,7 @@ export default async function partida(ctx) {
     if (res.finished) endGame(res);                                        // el final ya está a salvo antes de enseñar nada más
     await wait(r.correct ? 650 : 500, signal);
     phase = res.finished ? 'ended' : 'feedback';
-    ui.card.showExplanation(r.explanation, { correct: r.correct, title: explainTitle(r) });
+    ui.card.showExplanation(r.explanation, { correct: r.correct, title: explainTitle(r, q) });
     if (ctx.tts.enabled && r.explanation) ctx.tts.speak(r.explanation);
     notices(r);
     showNext(res.finished);
@@ -642,14 +683,16 @@ export default async function partida(ctx) {
     if (q && r) {
       ui.layout.setMedia(q);
       ui.card.setQuestion(cardData({ ...q, double: false, shield: false, secondChance: false }), { animate: false });
-      if (q.t === 'truefalse') { ui.grid.hidden = true; ui.tf.hidden = false; ui.tf.reset(); ui.tf.reveal({ correct: r.correctAnswer, chosen: r.answer }); }
-      else { ui.tf.hidden = true; ui.grid.hidden = false; ui.grid.setOptions(q.options ?? [], { animate: false, images: q.optionImages }); ui.grid.reveal({ correct: r.correctAnswer, chosen: r.answer }); }
-      ui.card.showExplanation(r.explanation, { correct: r.correct, title: explainTitle(r) });
+      showWidget(q.t);
+      if (isNewFormat(q.t)) { ui.fmt.setQuestion(q, { animate: false }); ui.fmt.reveal({ correct: r.correctAnswer, chosen: r.answer, ok: r.correct, near: r.near, texts: r.texts, animate: false }); ui.fmt.actions.hidden = true; }
+      else if (q.t === 'truefalse') { ui.tf.reset(); ui.tf.reveal({ correct: r.correctAnswer, chosen: r.answer }); }
+      else { ui.grid.setOptions(q.options ?? [], { animate: false, images: q.optionImages }); ui.grid.reveal({ correct: r.correctAnswer, chosen: r.answer, texts: r.texts }); }
+      ui.card.showExplanation(r.explanation, { correct: r.correct, title: explainTitle(r, q) });
     } else {
       // sin la pregunta (servidor antiguo o datos que no cuadran): solo el mensaje y «Siguiente», sin botones vacíos
       ui.layout.setMedia(null);
       ui.card.setQuestion({ text: '¡Seguimos donde lo dejaste!', chips: modeChips() }, { animate: false });
-      ui.answers.hidden = true; ui.grid.lock();
+      ui.answers.hidden = true; ui.fmt.actions.hidden = true; ui.grid.lock();
       if (r?.explanation) ui.card.showExplanation(r.explanation, { correct: r.correct, title: r.correct ? 'La última la acertaste' : 'Sobre la última pregunta' });
     }
     refreshPowerups();
@@ -702,7 +745,7 @@ export default async function partida(ctx) {
       if (['not_current', 'no_question', 'no_game'].includes(reason) || e.status === 404) return resync();
       if (phase === 'question' && Q === q) unlockAnswers();
       refreshPowerups();
-      if (timeoutDeferred) { timeoutDeferred = false; if (ui.ring.remaining <= 0) submit(null); }
+      if (timeoutDeferred) { timeoutDeferred = false; if (ui.ring.remaining <= 0) submitDone(); }
       return;
     }
     pwBusy = false;
@@ -746,7 +789,7 @@ export default async function partida(ctx) {
     }
     for (const i of Q.eliminated ?? []) if (id !== 'fifty') ui.grid.buttons[i]?.setState('eliminated');
     refreshPowerups();
-    if (timeoutDeferred) { timeoutDeferred = false; if (ui.ring.remaining <= 0 && !ui.ring.classList.contains('is-frozen')) submit(null); }
+    if (timeoutDeferred) { timeoutDeferred = false; if (ui.ring.remaining <= 0 && !ui.ring.classList.contains('is-frozen')) submitDone(); }
   }
 
   /* ------------------------------------------------------------------ */
@@ -910,7 +953,8 @@ export default async function partida(ctx) {
   };
   // Los atajos se registran en onShow (ya con la pantalla puesta): ctx.keys los cuelga de la capa de teclado activa y, si
   // se llega aquí con un modal de la pantalla anterior aún abierto, se irían con él al cerrarse.
-  const bindKeys = () => ctx.keys({ Enter: nextKey, ' ': nextKey, Escape: () => { openPauseMenu(); }, p: () => { openPauseMenu(); } });
+  const bindKeys = () => ctx.keys({ Enter: nextKey, ' ': nextKey, Escape: () => { openPauseMenu(); },
+    p: () => { if (phase === 'question' && Q?.t === 'write') return false; openPauseMenu(); return true; } });     // al escribir una palabra, la «p» es una letra
   let offKeys = bindKeys();        // ya durante la transición de entrada; en onShow se vuelven a colgar de la capa buena
 
   // al volver a la pestaña, el reloj se vuelve a poner en hora con el servidor (los temporizadores del navegador se duermen)

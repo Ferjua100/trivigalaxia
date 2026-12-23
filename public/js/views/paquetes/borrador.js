@@ -1,0 +1,66 @@
+// TriviGalaxia — el borrador del formulario de preguntas (editor #/paquetes/:id): cómo se pasa de lo guardado a lo que se está
+// escribiendo y de ahí a lo que se manda a la API. Sin pantallas.
+//
+//   blank({ t, d })   borrador en blanco      toDraft(q)   pregunta guardada → borrador      toPayload(d)   borrador → cuerpo de la API
+//   samePrint(d)      huella del contenido (como lo guardaría el servidor): dos borradores iguales, la misma huella
+//   restore(d)        borrador recuperado (de otra visita o de otra versión) con todos sus campos
+//
+// El borrador guarda a la vez lo escrito para los cinco tipos: se puede cambiar de tipo y volver sin perder nada.
+//   todos      id, t, d, q, x, img, alt
+//   multiple   o: [4], a: 0..3|null, conImg, oi: [4]            truefalse  tf: true|false|null
+//   match      l, r: [3-4], conLi, conRi, li, ri: [3-4]         order      it: [3-5] (ya en orden), conIi, ii: [3-5], ends: [2]
+//   write      kind: 'number'|'text', w (la respuesta), unit, ok: [0-8]
+// Las imágenes son { ref, src, w, h } o null.
+
+import { cleanText } from './comun.js';
+
+const PAIRS = 4, ITEMS = 4;                        // tarjetas con las que empieza una pregunta nueva
+const empty = (n) => Array(n).fill('');
+const none = (n) => Array(n).fill(null);
+
+export const blank = ({ t = 'multiple', d = 1 } = {}) => ({
+  id: null, t, d, q: '', x: '', img: null, alt: '',
+  o: empty(4), a: null, conImg: false, oi: none(4), tf: null,
+  l: empty(PAIRS), r: empty(PAIRS), conLi: false, conRi: false, li: none(PAIRS), ri: none(PAIRS),
+  it: empty(ITEMS), conIi: false, ii: none(ITEMS), ends: empty(2),
+  kind: 'number', w: '', unit: '', ok: [],
+});
+
+/** Imagen que manda el servidor + su referencia → la del borrador (sin src si el archivo ya no existe). */
+const toImage = (ref, view) => (ref ? { ref, src: view?.src ?? null, w: view?.w ?? 1, h: view?.h ?? 1 } : null);
+const toImages = (texts, refs, views) => texts.map((_, i) => toImage(refs?.[i], views?.[i]));
+const imagesOf = (cards) => cards?.map((card) => card.image);
+
+/** Pregunta guardada → borrador editable. */
+export function toDraft(q) {
+  const draft = blank(q ?? {});
+  if (!q) return draft;
+  Object.assign(draft, { id: q.id ?? null, q: q.q ?? '', x: q.x ?? '', img: toImage(q.img, q.image), alt: q.alt ?? '' });
+  if (q.t === 'truefalse') draft.tf = q.a;
+  else if (q.t === 'match') {
+    Object.assign(draft, { l: [...q.l], r: [...q.r], conLi: !!q.li, conRi: !!q.ri, li: toImages(q.l, q.li, imagesOf(q.left)), ri: toImages(q.r, q.ri, imagesOf(q.right)) });
+  } else if (q.t === 'order') {
+    Object.assign(draft, { it: [...q.o], conIi: !!q.oi, ii: toImages(q.o, q.oi, imagesOf(q.items)), ends: q.ends ? [...q.ends] : empty(2) });
+  } else if (q.t === 'write') Object.assign(draft, { kind: q.kind, w: q.a ?? '', unit: q.unit ?? '', ok: [...(q.ok ?? [])] });
+  else Object.assign(draft, { o: [...(q.o ?? empty(4))], a: q.a, conImg: !!q.oi, oi: toImages(empty(4), q.oi, q.optionImages) });
+  return draft;
+}
+
+const refs = (on, images) => (on ? images.map((img) => img?.ref ?? null) : null);
+
+/** Borrador → cuerpo de la API. */
+export function toPayload(d) {
+  const base = { d: d.d, t: d.t, q: d.q, x: d.x ?? '', img: d.img?.ref ?? null, alt: d.img ? d.alt : '' };
+  if (d.t === 'truefalse') return { ...base, a: d.tf };
+  if (d.t === 'match') return { ...base, l: [...d.l], r: [...d.r], li: refs(d.conLi, d.li), ri: refs(d.conRi, d.ri) };
+  if (d.t === 'order') return { ...base, o: [...d.it], oi: refs(d.conIi, d.ii), ends: d.ends.some((text) => cleanText(text)) ? [...d.ends] : null };
+  if (d.t === 'write') return { ...base, kind: d.kind, a: d.w, unit: d.kind === 'number' && cleanText(d.unit) ? d.unit : null, ok: d.ok.filter((text) => cleanText(text)) };
+  return { ...base, o: [...d.o], a: d.a, oi: refs(d.conImg, d.oi) };
+}
+
+export const samePrint = (d) => JSON.stringify(toPayload(d), (_, value) => (typeof value === 'string' ? cleanText(value) : value));
+
+export function restore(d) {
+  const base = blank(d);
+  return structuredClone({ ...base, ...Object.fromEntries(Object.entries(d).filter(([key, value]) => key in base && Array.isArray(value) === Array.isArray(base[key]))) });
+}

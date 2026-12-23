@@ -1,6 +1,7 @@
 // Lo que ve el cliente de una sala: la INSTANTÁNEA completa { t: 'room', room, you }.
 // Regla de oro (SPEC §1.4): antes de la revelación aquí no sale ni la respuesta correcta ni lo que
-// ha marcado cada rival; solo quién ha contestado ya. Todo lo sensible vive en room.match.round.key
+// ha marcado cada rival; solo quién ha contestado ya. Lo que alguien ESCRIBE no lo ven los demás ni después.
+// Todo lo sensible vive en room.match.round.key
 // y en player.round, y solo se copia a la vista dentro de `reveal` o en el `you` de su dueño.
 import { ONLINE_MODES, POWERUP_LIMITS } from '../../../shared/constants.js';
 import { ONLINE_RULES } from './config.js';
@@ -141,6 +142,7 @@ export function youView(ctx, room, member) {
     team: member.team,
     answered,
     answer: answered ? member.round.answer : null,
+    near: room.phase === 'reveal' && answered && member.round.near, // «¡Casi!»: ha escrito la palabra con una letra mal
     deadline: room.phase === 'question' && member.round ? member.round.deadline : null,
     powerups: powerupsView(ctx, room, member),
     outcome: room.phase === 'finished' ? member.outcome ?? null : null,

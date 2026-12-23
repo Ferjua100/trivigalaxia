@@ -103,7 +103,7 @@ export function FinalScreen(env) {
   }
   function openReport() {
     if (!report) { loadReport().then(() => { if (report) openReport(); }); return; }
-    const m = openModal({ title: reportTitle(report), size: 'xl', align: 'left', class: 'clase-repmodal', content: h('div', h('p.clase-final__privacy', icon('ojo', { size: 20 }), 'Si estás proyectando, tus alumnos también verán el informe.'), ReportBody(report, { ctx })),
+    const m = openModal({ title: reportTitle(report), size: 'xl', align: 'left', class: 'clase-repmodal', content: h('div', h('p.clase-final__privacy', icon('ojo', { size: 20 }), 'Si estás proyectando, tus alumnos también verán el informe.'), ReportBody(report, { ctx, projected: true })),
       actions: [Button({ label: 'Descargar CSV', icon: 'descargar', variant: 'secondary', href: csvHref(report.id), attrs: { download: '' } }), Button({ label: 'Cerrar', onClick: () => m.close() })] });
   }
 

@@ -25,7 +25,9 @@ import { confirmDialog } from '/js/ui/modal.js';
 import { toast } from '/js/ui/toast.js';
 import { control, offReason } from '/js/core/control.js';
 import { session } from '/js/core/session.js';
+import { askReload, isOutdated } from '/js/ui/update.js';
 import { ECONOMY } from '/shared/constants.js';
+import { FORMATS_VERSION } from '/shared/formats.js';
 
 let pendingLaunch = null;   // { game, question, finished, serverTime, receivedAt, from, body }
 let lastResult = null;      // { game, summary, rewards, wallet, from, body }
@@ -40,13 +42,14 @@ const RESULT_KEY = 'tg:partida:resultado:v1';   // copia del final en sessionSto
  * @returns {Promise<boolean>}
  */
 export async function startGame(ctx, body, opts = {}) {
-  const payload = { ...body };
+  const payload = { ...body, formats: FORMATS_VERSION };          // esta versión sabe enseñar unir, ordenar y escribir
   if (payload.hold === undefined) payload.hold = true;
   let res;
   try {
     res = await api.post('/games', payload);
   } catch (e) {
     if (e.name === 'AbortError') return false;
+    if (isOutdated(e)) { askReload(); return false; }
     if (api.is(e, 'game_in_progress')) return handleInProgress(ctx, payload, opts, e.details);
     if (offReason(e)) {       // el profe lo ha apagado y esta pantalla aún no lo sabía: aviso amable y a repintar
       toast.info(api.messageOf(e), { id: 'apagado', icon: 'pausa' });
@@ -88,7 +91,7 @@ async function handleInProgress(ctx, payload, opts, details) {
   // ¿qué partida es? El 409 trae { gameId, mode }; GET /api/games/current dice además si es la prueba del día
   let pending = details && typeof details === 'object' ? { mode: details.mode } : null;
   if (payload.homeworkId && details?.homeworkId === payload.homeworkId) return resumeGame(ctx, opts);   // esos mismos deberes: a seguir, sin preguntar
-  try { const cur = await api.get('/games/current', { timeout: 6000, retries: 0 }); if (cur?.game) pending = cur.game; } catch { /* nos vale lo del 409 */ }
+  try { const cur = await api.get('/games/current', { query: { formats: FORMATS_VERSION }, timeout: 6000, retries: 0 }); if (cur?.game) pending = cur.game; } catch { /* nos vale lo del 409 */ }
   const t = inProgressText(pending);
   const seguir = await confirmDialog({ ...t, cancelLabel: 'Empezar otra' });
   if (seguir) return resumeGame(ctx, opts);

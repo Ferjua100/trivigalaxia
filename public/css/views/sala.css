@@ -257,6 +257,18 @@
 .sala-play[hidden], .sala-board[hidden] { display: none; }
 .sala-game.is-board .sala-rankbox { display: none !important; }
 .sala-answers > [hidden] { display: none; }
+/* unir, ordenar y escribir: las tarjetas se reparten el alto (css/formats.css); «Comprobar» va en el pie hasta que se envía la respuesta */
+.sala-game.has-format .sala-play:not([hidden]) { flex: 1 1 auto; min-height: 0; justify-content: center; }
+.sala-game.has-format:not([data-format='write']) .sala-answers { flex: 1 1 auto; display: grid; min-height: 0; }
+.sala-game .fmt-actions { flex: none; } .sala-game .fmt-actions.is-done { display: none; }
+.sala-game.has-format .sala-statusbox:has(> .sala-status:empty):has(> .sala-phase[hidden]) { display: none; }          /* nada que decir: comodines y caritas, en la misma fila */
+/* muy bajo y ancho: enunciado a la izquierda y tarjetas a la derecha, como en la partida (css/formats.css) */
+@media (min-width: 56rem) and (min-height: 30.01rem) and (max-height: 44rem) {
+  .sala-game.has-format:not(.has-qimg) .sala-play:not([hidden]) { display: grid; grid-template-columns: minmax(0, .66fr) minmax(0, 1fr); align-items: center; column-gap: 1.6rem; }
+  .sala-game.has-format:not(.has-qimg) .sala-play .qcard { padding-inline: 1rem; padding-bottom: 1.6rem; }
+  .sala-game.has-format:not(.has-qimg):not([data-format='write']) .sala-play .sala-answers { align-self: stretch; }
+  .sala-game.has-format:not(.has-qimg) .is-number:not(.is-revealed) .fmt-write { grid-template-columns: minmax(0, 1fr); }
+}
 .sala-game .gplay__bottom { gap: var(--sp-3) var(--sp-4); }
 .sala-statusbox { flex: 1 1 14rem; display: flex; flex-direction: column; align-items: center; gap: .35rem; min-width: 0; text-align: center; }
 .sala-status { min-height: 1.4em; color: var(--text-dim); font: 700 var(--fs-md)/1.35 var(--font-body); }

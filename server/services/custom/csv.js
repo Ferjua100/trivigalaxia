@@ -2,10 +2,20 @@
 //   dificultad;tipo;pregunta;opcion1;opcion2;opcion3;opcion4;correcta;explicacion
 // Admite «;», «,» o tabulador como separador (se detecta en la cabecera), comillas dobles con ""
 // para escapar, saltos de línea dentro de comillas y la marca BOM de Excel. Funciones puras.
+//
+// Unir, ordenar y escribir usan las mismas columnas y, si les hace falta, alguna más (CSV_EXTRA_COLUMNS):
+//   unir      cada opción es una pareja, «gallina=huevos» (un «=» que sea parte del texto se escribe «\=»)
+//   ordenar   las opciones, ya en su orden (hasta opcion5); `principio` y `final` son los rótulos
+//   escribir  `correcta` es la respuesta, `unidad` la de los números y las opciones, lo que también vale (hasta opcion8)
+import { FORMAT_LIMITS, isNewFormat, normalizeWritten } from '../../../shared/formats.js';
 
 export const CSV_COLUMNS = Object.freeze(['dificultad', 'tipo', 'pregunta', 'opcion1', 'opcion2', 'opcion3', 'opcion4', 'correcta', 'explicacion']);
 const REQUIRED_COLUMNS = CSV_COLUMNS.filter((column) => column !== 'explicacion');
-const OPTION_COLUMNS = ['opcion1', 'opcion2', 'opcion3', 'opcion4'];
+const BASE_OPTIONS = 4;
+const OPTION_COLUMNS = Array.from({ length: FORMAT_LIMITS.alternatives }, (_, i) => `opcion${i + 1}`);
+const ALL_COLUMNS = ['dificultad', 'tipo', 'pregunta', ...OPTION_COLUMNS, 'correcta', 'unidad', 'principio', 'final', 'explicacion'];
+/** Columnas que solo hacen falta en algunas preguntas de los formatos nuevos. Pueden faltar. */
+export const CSV_EXTRA_COLUMNS = Object.freeze(ALL_COLUMNS.filter((column) => !CSV_COLUMNS.includes(column)));
 const SEPARATORS = [';', ',', '\t'];
 export const MAX_CSV_ROWS = 1000;
 
@@ -13,13 +23,20 @@ const DIFFICULTY_WORDS = new Map(Object.entries({ 1: 1, 2: 2, 3: 3, facil: 1, me
 const TYPE_WORDS = new Map(Object.entries({
   multiple: 'multiple', opciones: 'multiple', test: 'multiple', opcionmultiple: 'multiple',
   truefalse: 'truefalse', vf: 'truefalse', vof: 'truefalse', verdaderofalso: 'truefalse', verdaderoofalso: 'truefalse',
+  unir: 'match', unirparejas: 'match', parejas: 'match', match: 'match',
+  ordenar: 'order', orden: 'order', order: 'order',
+  escribir: 'write', escribirnumero: 'write', escribirpalabra: 'write', write: 'write',
 }));
+/** Con «escribir» a secas se deduce de la respuesta. */
+const KIND_WORDS = new Map(Object.entries({ escribirnumero: 'number', escribirpalabra: 'text' }));
 const TRUE_WORDS = new Set(['verdadero', 'verdadera', 'v', 'true', 'si', 'cierto']);
 const FALSE_WORDS = new Set(['falso', 'falsa', 'f', 'false', 'no']);
 // Una celda que empieza así se ejecutaría como fórmula al abrir el CSV en una hoja de cálculo.
 const FORMULA_START = /^[=+\-@\t\r]/;
 
 export class CsvError extends Error {}
+/** Una fila que no se entiende: el mensaje sale en el informe y las demás siguen. */
+class RowError extends Error {}
 
 /** minúsculas, sin tildes y solo letras y dígitos: «Opción 1» → «opcion1». */
 const keyOf = (text) => String(text).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
@@ -90,7 +107,7 @@ function mapHeader(cells) {
   const positions = {};
   cells.forEach((cell, index) => {
     const key = keyOf(cell);
-    if (CSV_COLUMNS.includes(key) && !(key in positions)) positions[key] = index;
+    if (ALL_COLUMNS.includes(key) && !(key in positions)) positions[key] = index;
   });
   const missingColumns = REQUIRED_COLUMNS.filter((column) => !(column in positions));
   if (missingColumns.length) {
@@ -116,17 +133,48 @@ function parseCorrect(type, value, options) {
 /** Quita el apóstrofo que toCsv antepone a las celdas que parecen fórmulas. */
 const unguard = (value) => (value.startsWith("'") && FORMULA_START.test(value.slice(1)) ? value.slice(1) : value);
 
+// ───────────── unir: «izquierda=derecha» ─────────────
+
+const escapePair = (text) => text.replace(/[\\=]/g, '\\$&');
+const unescapePair = (text) => text.replace(/\\([\\=])/g, '$1').trim();
+/** Parte la celda por el primer «=» que no lleve una barra delante. Sin él, null. */
+function splitPair(cell) {
+  const [, left, right] = /^((?:\\[^]|[^\\=])*)=([^]*)$/.exec(cell) ?? [];
+  return left === undefined ? null : [unescapePair(left), unescapePair(right)];
+}
+
+/** ¿Número o palabra? Es un número si lo son la respuesta y todo lo que también vale, o si lleva unidad. */
+const guessKind = ({ a, ok = [], unit }) => (unit || [a, ...ok].every((text) => normalizeWritten('number', text) !== '') ? 'number' : 'text');
+
+/** Lo propio de una fila de unir, ordenar o escribir. `options` = las celdas de opciones, sin las vacías del final. */
+function formatContent(type, typeKey, options, read) {
+  if (type === 'match') {
+    const pairs = options.map(splitPair);
+    const bad = options.find((_, i) => pairs[i] === null);
+    if (bad !== undefined) throw new RowError(`Cada pareja va en su celda así: gallina=huevos.${bad ? ` En «${bad.slice(0, 60)}» falta el «=».` : ' Hay una celda vacía en medio.'}`);
+    return { l: pairs.map(([left]) => left), r: pairs.map(([, right]) => right) };
+  }
+  if (type === 'order') return { o: options, ends: [read('principio'), read('final')] };
+  const written = { a: read('correcta'), ok: options.filter((option) => option !== ''), unit: read('unidad') };
+  return { ...written, kind: KIND_WORDS.get(typeKey) ?? guessKind(written) };
+}
+
 /**
- * Convierte una fila en una pregunta «en bruto» { d, t, q, o?, a, x } lista para validateQuestion.
+ * Convierte una fila en una pregunta «en bruto» { d, t, q, o?, a, x } (o la de su formato) lista para validateQuestion.
  * Los valores que no se entienden quedan como undefined para que la validación los señale.
  */
 function rowToQuestion(cells, positions) {
   const read = (column) => unguard(cells[positions[column]] ?? '');
-  const options = OPTION_COLUMNS.map(read);
+  const written = OPTION_COLUMNS.map(read);
+  const used = written.findLastIndex((option) => option !== '') + 1;
+  const options = written.slice(0, Math.max(BASE_OPTIONS, used));
   const typeKey = keyOf(read('tipo'));
   // Sin tipo se deduce: si no hay ninguna opción escrita, es de verdadero o falso.
   const guessed = options.every((option) => option === '') ? 'truefalse' : 'multiple';
   const type = typeKey === '' ? guessed : TYPE_WORDS.get(typeKey);
+  if (isNewFormat(type)) {
+    return { d: DIFFICULTY_WORDS.get(keyOf(read('dificultad'))), t: type, q: read('pregunta'), ...formatContent(type, typeKey, written.slice(0, used), read), x: read('explicacion') };
+  }
   const question = { d: DIFFICULTY_WORDS.get(keyOf(read('dificultad'))), t: type, q: read('pregunta'), a: parseCorrect(type, read('correcta'), options), x: read('explicacion') };
   if (type !== 'truefalse') question.o = options;
   else if (options.some((option) => option !== '')) question.o = options; // la validación avisará de que sobran
@@ -148,7 +196,12 @@ export function csvToQuestions(input) {
     if (cells.length > header.cells.length) {
       return { row, error: 'Esta fila tiene más columnas que la cabecera. Si un texto lleva el separador dentro, ponlo entre comillas.' };
     }
-    return { row, question: rowToQuestion(cells, positions) };
+    try {
+      return { row, question: rowToQuestion(cells, positions) };
+    } catch (err) {
+      if (err instanceof RowError) return { row, error: err.message };
+      throw err;
+    }
   });
 }
 
@@ -158,18 +211,33 @@ function csvCell(value) {
   return /[";,\t\r\n]/.test(text) || text !== text.trim() ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
+/** Lo propio de cada tipo, en sus columnas: { tipo, options, correcta?, unidad?, principio?, final? }. */
+function typeCells(q) {
+  switch (q.t) {
+    case 'multiple': return { tipo: q.t, options: q.o, correcta: q.a + 1 };
+    case 'match': return { tipo: 'unir', options: q.l.map((text, i) => `${escapePair(text)}=${escapePair(q.r[i])}`) };
+    case 'order': return { tipo: 'ordenar', options: q.o, principio: q.ends?.[0], final: q.ends?.[1] };
+    case 'write': {
+      const tipo = guessKind(q) === q.kind ? 'escribir' : q.kind === 'number' ? 'escribir número' : 'escribir palabra';
+      return { tipo, options: q.ok ?? [], correcta: q.a, unidad: q.unit };
+    }
+    default: return { tipo: q.t, options: [], correcta: q.a ? 'verdadero' : 'falso' };
+  }
+}
+
 /**
  * Genera el CSV (separador «;», saltos CRLF y BOM para que Excel lo abra bien con tildes).
- * `correcta` es 1-4 en opción múltiple y verdadero/falso en las demás.
- * @param {Array<{ d: number, t: string, q: string, o: string[]|null, a: number|boolean, x: string }>} questions
+ * `correcta` es 1-4 en opción múltiple, verdadero/falso, o lo que hay que escribir. Las columnas de los formatos nuevos solo
+ * salen si alguna pregunta las usa: un paquete de los de siempre da el mismo archivo de siempre.
+ * @param {Array<object>} questions preguntas internas
  * @returns {string}
  */
 export function questionsToCsv(questions) {
-  const lines = [CSV_COLUMNS.join(';')];
-  for (const q of questions) {
-    const options = q.t === 'multiple' ? q.o : ['', '', '', ''];
-    const correct = q.t === 'multiple' ? q.a + 1 : q.a ? 'verdadero' : 'falso';
-    lines.push([q.d, q.t, q.q, ...options, correct, q.x].map(csvCell).join(';'));
-  }
+  const rows = questions.map((q) => {
+    const { options, ...cells } = typeCells(q);
+    return { dificultad: q.d, pregunta: q.q, explicacion: q.x, ...cells, ...Object.fromEntries(options.map((option, i) => [OPTION_COLUMNS[i], option])) };
+  });
+  const columns = ALL_COLUMNS.filter((column) => CSV_COLUMNS.includes(column) || rows.some((row) => row[column] !== undefined));
+  const lines = [columns.join(';'), ...rows.map((row) => columns.map((column) => csvCell(row[column])).join(';'))];
   return `\uFEFF${lines.join('\r\n')}\r\n`;
 }

@@ -13,10 +13,15 @@ import { Button, IconButton, PictureThumb } from '/js/ui/index.js';
 import { glyph } from '/js/ui/glyphs.js';
 import { icon, createMascot } from '/js/art/index.js';
 import { DIFFICULTIES } from '/shared/constants.js';
-import { hasImage } from './comun.js';
+import { answerText, rightAnswer } from '/shared/formats.js';
+import { hasImage, KIND_NAMES } from './comun.js';
 
 const fold = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-const answerOf = (q) => (q.t === 'truefalse' ? (q.a ? 'Verdadero' : 'Falso') : (q.o?.[q.a] ?? ''));
+const answerOf = (q) => answerText(q, rightAnswer(q));
+/** Dibujo de la fila: el de la pregunta, el de la respuesta buena o el de la primera tarjeta. */
+const pictureOf = (q) => q.image ?? q.optionImages?.[q.a] ?? [...(q.left ?? []), ...(q.right ?? []), ...(q.items ?? [])].find((card) => card.image)?.image ?? null;
+/** Todo lo que se puede buscar de una pregunta. */
+const wordsOf = (q) => [q.q, q.x, ...(q.o ?? []), ...(q.l ?? []), ...(q.r ?? []), ...(q.t === 'write' ? [q.a, ...(q.ok ?? [])] : [])].join(' ');
 
 export function QuestionList(ctx, { limits, onSelect, onNew, onReorder, onDuplicate, onDelete }) {
   let questions = [], selected = null, draftRow = null, filter = 0, term = '';
@@ -60,7 +65,7 @@ export function QuestionList(ctx, { limits, onSelect, onNew, onReorder, onDuplic
   const el = h('section.pqe-list', { aria: { label: 'Lista de preguntas' } }, head, h('div.pqe-list__tools', searchBox, filterBar, note), scroller, live);
 
   const filtered = () => !!term || filter !== 0;
-  const visible = () => questions.filter((q) => (filter === 0 || q.d === filter) && (!term || fold(`${q.q} ${q.t === 'multiple' ? q.o.join(' ') : ''} ${q.x ?? ''}`).includes(term)));
+  const visible = () => questions.filter((q) => (filter === 0 || q.d === filter) && (!term || fold(wordsOf(q)).includes(term)));
   const indexOf = (id) => questions.findIndex((q) => q.id === id);
 
   /* ---------- fila ---------- */
@@ -84,9 +89,9 @@ export function QuestionList(ctx, { limits, onSelect, onNew, onReorder, onDuplic
         h('span.pqe-row__q', q.q),
         h('span.pqe-row__meta',
           h('span', { class: ['pqe-row__diff', `pqe-row__diff--${q.d}`], title: DIFFICULTIES[q.d]?.name }, h('span.pqe-filter__pips', { aria: { hidden: 'true' } }, [1, 2, 3].map((k) => h('i', { class: k <= q.d ? 'is-on' : null }))), h('span.sr-only', DIFFICULTIES[q.d]?.name)),
-          h('span.pqe-row__kind', q.t === 'truefalse' ? 'V / F' : '4 opciones'),
+          h('span.pqe-row__kind', KIND_NAMES[q.t]),
           h('span.pqe-row__ans', glyph('check'), h('span', answerOf(q))))),
-      hasImage(q) ? h('span.pqe-row__pic', PictureThumb(q.image ?? q.optionImages?.[q.a], { size: 'xs', decorative: true })) : null);
+      hasImage(q) ? h('span.pqe-row__pic', PictureThumb(pictureOf(q), { size: 'xs', decorative: true })) : null);
     const li = h('li.pqe-row', { class: { 'is-selected': isSel }, dataset: { id: String(q.id) } }, handle, main);
     if (isSel) {
       const i = indexOf(q.id);

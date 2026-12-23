@@ -2,6 +2,8 @@
 // válidas según tools/validate-packs.mjs y respuestas PREDECIBLES:
 //   - opción múltiple: la opción correcta es la única que empieza por «Correcta».
 //   - verdadero/falso: el enunciado termina en «es verdadera.» o «es falsa.».
+//   - formatos nuevos (solo si el planeta lleva `formatQuestions`; docs/FORMATOS.md): al unir, «Izquierda 2» va con «Derecha 2»;
+//     al ordenar, las tarjetas son «Paso 1», «Paso 2»…; al escribir, el enunciado dice qué hay que poner: «Escribe: palabra».
 // Usa correctAnswerFor()/wrongAnswerFor() de tests/helpers.js para acertar o fallar a voluntad.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -70,6 +72,32 @@ export function makeImageQuestions(packId, counts = { 1: 30, 2: 20, 3: 15, 4: 8 
   return questions;
 }
 
+/** Una pregunta de formato nuevo. Con `pictures`, dibujos en las tarjetas (la columna izquierda, o todas las de ordenar). */
+export function makeFormatQuestion(packId, d, n, t, { pictures = false } = {}) {
+  const base = { id: `${packId}-${d}-${pad(n)}`, d, t, x: `Explicación de la pregunta ${d}-${n} del paquete ${packId}.` };
+  const figures = (count) => Array.from({ length: count }, (_, i) => `figura:${(n * 5 + i) % 60}`);
+  if (t === 'match') {
+    const size = 3 + (n % 2);
+    const side = (name) => Array.from({ length: size }, (_, i) => `${name} ${i + 1}`);
+    return { ...base, q: `[${packId}] Une ${d}-${n}: cada tarjeta con la suya`, l: side('Izquierda'), r: side('Derecha'), ...(pictures && { li: figures(size) }) };
+  }
+  if (t === 'order') {
+    const size = 3 + (n % 3);
+    const o = Array.from({ length: size }, (_, i) => `Paso ${i + 1}`);
+    return { ...base, q: `[${packId}] Ordena ${d}-${n}: del primero al último`, o, ...(n % 2 && { ends: ['Primero', 'Último'] }), ...(pictures && { oi: figures(size) }) };
+  }
+  if (n % 2) return { ...base, q: `[${packId}] Pregunta ${d}-${n}. Escribe: ${n * d}`, kind: 'number', a: String(n * d), unit: 'cm' };
+  const word = d === 1 ? 'camión' : 'murciélago';
+  return { ...base, q: `[${packId}] Pregunta ${d}-${n}. Escribe: ${word}`, kind: 'text', a: word, ok: ['autobús'] };
+}
+
+/** Las 80 de un planeta: por dificultad, 10 de unir (8 con dibujos), 5 de ordenar (2 con dibujos) y 5 de escribir. */
+export function makeFormatQuestions(packId, difficulties = DIFFICULTY_IDS) {
+  return difficulties.flatMap((d) => Array.from({ length: 20 }, (_, i) => makeFormatQuestion(
+    packId, d, 201 + i, i < 10 ? 'match' : i < 15 ? 'order' : 'write', { pictures: i < 8 || (i >= 10 && i < 12) },
+  )));
+}
+
 /** Entrada de manifiesto completa a partir de una definición mínima { id, unlock, ... }. */
 export function makeManifestEntry(def, index) {
   return {
@@ -90,6 +118,7 @@ export function makeManifestEntry(def, index) {
  * Escribe un CONTENT_DIR de prueba. Cada definición admite, además de los campos del manifiesto:
  *   - questions: array de preguntas propio (por defecto, 400 generadas)
  *   - imageQuestions: preguntas con imagen (ver makeImageQuestions); si alguna las trae se escriben también images.json y biblioteca.json
+ *   - formatQuestions: preguntas de unir, ordenar y escribir (ver makeFormatQuestions), o true para las 80 de prueba
  *   - imageOnly: true → planeta de solo imágenes (docs/IMAGENES.md §7): 400 preguntas, todas con imagen
  *   - missing: true  → aparece en el manifiesto pero no se escribe su archivo
  *   - raw: 'texto'   → contenido literal del archivo (para probar JSON roto)
@@ -109,6 +138,13 @@ export function writeContentDir(dir, defs = DEFAULT_TEST_PACKS) {
     if (imageQuestions) {
       mkdirSync(join(dir, 'image-questions'), { recursive: true });
       writeFileSync(join(dir, 'image-questions', `${def.id}.json`), JSON.stringify({ id: def.id, questions: imageQuestions }));
+    }
+    const formatQuestions = def.formatQuestions === true ? makeFormatQuestions(def.id) : def.formatQuestions;
+    if (formatQuestions) {
+      mkdirSync(join(dir, 'format-questions'), { recursive: true });
+      writeFileSync(join(dir, 'format-questions', `${def.id}.json`), JSON.stringify({ id: def.id, questions: formatQuestions }));
+    }
+    if (imageQuestions || formatQuestions) {
       writeFileSync(join(dir, 'images.json'), JSON.stringify(TEST_IMAGES));
       writeFileSync(join(dir, 'biblioteca.json'), JSON.stringify(TEST_LIBRARY));
     }

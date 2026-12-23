@@ -9,6 +9,7 @@
 //   downloadFile(nombre, texto, mime)  · readTextFile(file) · fileSlug(nombre)
 //   ScaledGame(...nodos)               miniatura fiel de la pantalla de partida (tarjeta + respuestas reales)
 //   countMyPacks(ctx)                  cuántos paquetes tiene esta cuenta (para el alumno que hizo alguno antes de ser cosa de profes)
+//   KIND_NAMES[t]                      nombre corto de cada tipo de pregunta
 //   fieldLabel('o[2]') → 'respuesta 3' · errorText(ctx, e) · isAbort(e)
 
 import { h, uid, animate } from '/js/core/dom.js';
@@ -94,12 +95,17 @@ export const cleanText = (value) => String(value ?? '').normalize('NFC').replace
   .replace(/[\u0000-\u001F\u007F\s]+/g, ' ').trim();
 export const cleanLength = (value) => cleanText(value).length;
 
-const FIELD_NAMES = { d: 'dificultad', t: 'tipo', q: 'pregunta', x: 'explicación', o: 'respuestas', a: 'respuesta correcta', name: 'nombre', description: 'descripción', colors: 'colores', style: 'textura', emoji: 'emoji', img: 'imagen', alt: 'texto de la imagen', oi: 'imágenes de las respuestas' };
+/** Nombre corto de cada tipo de pregunta, para las listas. */
+export const KIND_NAMES = { multiple: '4 opciones', truefalse: 'V / F', match: 'Unir', order: 'Ordenar', write: 'Escribir' };
+
+const FIELD_NAMES = { d: 'dificultad', t: 'tipo', q: 'pregunta', x: 'explicación', o: 'respuestas', a: 'respuesta correcta', name: 'nombre', description: 'descripción', colors: 'colores', style: 'textura', emoji: 'emoji', img: 'imagen', alt: 'texto de la imagen', oi: 'imágenes de las respuestas',
+  l: 'tarjetas de la izquierda', r: 'tarjetas de la derecha', li: 'imágenes de la izquierda', ri: 'imágenes de la derecha', ends: 'rótulos', kind: 'número o palabra', unit: 'unidad', ok: 'otras respuestas' };
+const CARD_NAMES = { o: 'respuesta', l: 'tarjeta de la izquierda', r: 'tarjeta de la derecha', ends: 'rótulo', ok: 'otra respuesta' };
 /** Nombre legible del campo de un error del servidor: 'o[2]' → 'respuesta 3'. */
 export function fieldLabel(field) {
   if (!field) return '';
-  const m = /^(oi?)\[(\d)\]$/.exec(field);
-  if (m) return `${m[1] === 'oi' ? 'imagen de la ' : ''}respuesta ${Number(m[2]) + 1}`;
+  const [, name, image, i] = /^(o|l|r|ends|ok)(i?)\[(\d)\]$/.exec(field) ?? [];
+  if (name) return `${image ? 'imagen de la ' : ''}${CARD_NAMES[name]} ${Number(i) + 1}`;
   return FIELD_NAMES[field] ?? field;
 }
 
@@ -125,7 +131,7 @@ export const errorText = (ctx, e) => ctx.api.messageOf(e);
 
 function counted(kind, o) {
   const id = uid('pqf'), hintId = `${id}-h`;
-  const max = o.max ?? 0;
+  let max = o.max ?? 0;
   const input = kind === 'area'
     ? h('textarea.field__input.pq-field__area', { id, rows: o.rows ?? 2, placeholder: o.placeholder, spellcheck: 'true', autocapitalize: 'sentences', aria: { describedby: hintId, label: o.label ? undefined : o.ariaLabel } })
     : h('input.field__input', { id, type: 'text', placeholder: o.placeholder, autocomplete: 'off', spellcheck: 'true', autocapitalize: 'sentences', enterkeyhint: 'next', aria: { describedby: hintId, label: o.label ? undefined : o.ariaLabel } });
@@ -164,6 +170,7 @@ function counted(kind, o) {
   };
   el.clearState = () => { serverError = false; el.classList.remove('is-error'); input.removeAttribute('aria-invalid'); el.removeAttribute('title'); paint(); return el; };
   el.setHint = (msg) => { o.hint = msg; paint(); return el; };
+  el.setMax = (n) => { max = n; paint(); return el; };
   el.focus = (opts) => input.focus(opts);
   el.refresh = paint;
   Object.defineProperty(el, 'value', { get: () => input.value, set: (v) => { input.value = v ?? ''; paint(); } });
@@ -178,7 +185,7 @@ function counted(kind, o) {
 /**
  * Campo de una línea con contador «12 / 42» (cuenta como el servidor). No corta lo que sobra: lo avisa en rojo.
  * o: { label, value, max, placeholder, hint (false = sin línea de ayuda), optional, lead (nodo a la izquierda), affix, onInput, onEnter, autofocus, ariaLabel, focusKey }
- * Métodos: value, length, over, setError(msg), clearState(), setHint(msg), focus(), refresh(), input
+ * Métodos: value, length, over, setError(msg), clearState(), setHint(msg), setMax(n), focus(), refresh(), input
  */
 export const CountedField = (o = {}) => counted('line', o);
 /** Igual, en varias líneas (crece sola). `rows` = líneas iniciales. */
@@ -259,8 +266,8 @@ export function ScaledGame(o = {}, ...nodes) {
 }
 
 /** ¿Lleva fotos subidas por el profe? (`foto:` no viaja al exportar; los dibujos del juego, sí) */
-export const hasPhoto = (q) => [q.img, ...(q.oi ?? [])].some((ref) => String(ref ?? '').startsWith('foto:'));
-export const hasImage = (q) => !!(q.img || q.oi);
+export const hasPhoto = (q) => [q.img, ...(q.oi ?? []), ...(q.li ?? []), ...(q.ri ?? [])].some((ref) => String(ref ?? '').startsWith('foto:'));
+export const hasImage = (q) => !!(q.img || q.oi || q.li || q.ri);
 
 /** Baraja una copia (Fisher-Yates). */
 export function shuffled(list) {

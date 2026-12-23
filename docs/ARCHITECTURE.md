@@ -31,8 +31,9 @@ server/
   services/           *.js → se cargan solos; cada uno exporta por defecto una fábrica create(ctx)
   routes/             *.js → se cargan solos; cada uno exporta por defecto register(ctx)
   realtime/           gateway.js (infraestructura) + *.js que se cargan solos: register(ctx)
-shared/               constantes y catálogo (los importan servidor y cliente; NO duplicar valores)
+shared/               constantes, catálogo y formats.js (reglas de unir, ordenar y escribir); los importan servidor y cliente: NO duplicar valores
 content/              packs.manifest.json + packs/<id>.json + image-questions/<id>.json + images.json (docs/IMAGENES.md)
+                      + format-questions/<id>.json (docs/FORMATOS.md)
 tests/                helpers.js, fixtures/, unit/, integration/
 ```
 
@@ -404,6 +405,7 @@ aviso** (`packs.skipped()` → `[{ id, reason }]`) y para el resto del servidor 
 Detrás de las 400 de texto van las de `image-questions/<id>.json` (ids desde el 101), si las hay: ahí se salta con un aviso solo la
 pregunta que esté mal o cuyo dibujo no esté en `images.json`. Un planeta con `"imageOnly": true` en el manifiesto (`banderas`) no tiene `packs/<id>.json`:
 sus 400 van en `image-questions/`, desde el 001. Por lo demás es un planeta como los otros: nadie más mira `imageOnly`.
+Las de unir, ordenar y escribir (`format-questions/<id>.json`, ids desde el 201) van al final, con las mismas reglas que las de imagen.
 
 `Pack` = `{ id, order, name, subject, description, emoji, colors, style, unlock, questions,
 byDifficulty: { 1: [...], 2: [...], 3: [...] }, questionCounts: { 1: n, 2: n, 3: n } }`.
@@ -435,7 +437,9 @@ El **único** sitio que convierte una referencia (`bandera:it`, `foto:<id>`) en 
 | Función | Devuelve / hace |
 |---|---|
 | `fields(q, order?)` | `{ image, optionImages }` para mandar junto a `q` y las opciones; `order` = el de la clave (`key.order`), para que las imágenes vayan barajadas como los textos |
-| `optionTexts(q, order)` | los textos de las opciones ya barajados; a las fotos sin texto las llama «Foto 1»… por su sitio en la pantalla |
+| `cards(q, order?, hidden?)` | los campos propios de unir, ordenar y escribir (`left`, `right`, `items`…), con cada dibujo dentro de su tarjeta |
+| `optionTexts(q, order, hidden?)` | los textos de las opciones ya barajados; con `hidden`, los dibujos van sin nombre («Dibujo 1»…); a las fotos sin texto las llama «Foto 1»… por su sitio en la pantalla |
+| `tellsAnswer(q)`, `hiddenTexts(q, order)` | ¿los nombres que el juego pone a sus dibujos dan la respuesta?; esos nombres, para enseñarlos al corregir (o `null`) |
 | `library()` | dibujos que puede usar un profe, con su nombre (`content/biblioteca.json`). Solo para cuentas de profe |
 | `copyOf(q, order?)` | `{ img, alt, oi }` (solo los que tenga) para **guardar** con una copia de la pregunta (deberes, informes, `solo:last`). Se guarda la referencia, no la dirección |
 | `present(copia)` | al revés: la copia guardada con `image` y `optionImages` y sin referencias. Vale para las de antes, sin imagen |
@@ -486,7 +490,7 @@ const result = questions.checkAnswer(picked[0], key, answer);         // { corre
 - `checkAnswer(q, key, answer)`: `answer` = posición 0-3 en las opciones **servidas**, booleano en
   verdadero/falso, o `null`/`undefined` si se acabó el tiempo (fallo). Lanza `validation` si el
   tipo no cuadra. `correctAnswer` también está en términos de las opciones servidas.
-- `reveal(q, key)` → `{ correctAnswer, explanation }`; `isValidAnswer(key, answer)`.
+- `reveal(q, key)` → `{ correctAnswer, explanation, texts? }` (`texts`: nombres de dibujos que iban escondidos); `isValidAnswer(key, answer)`.
 - `fiftyFifty(q, key, rng?)` → dos posiciones **incorrectas** a eliminar (lanza `validation` en
   verdadero/falso).
 - `getQuestion(id)`, `markSeen(userId, ids)` (historial de las últimas 600).
@@ -583,6 +587,7 @@ repaso, clasificación semanal, misiones y logros.
   `normalizeUsername(apodo)`. `findProfanity` también lee letras tapadas con `*` («p*ta»);
   `findSplitProfanity` busca palabrotas partidas entre dos palabras seguidas («mi erda») y es la
   que usan los paquetes propios, que miran las frases palabra a palabra (`findBadWord`).
+  `findAnswerProfanity` es la de las respuestas escritas: palabras enteras, sin leer los números como letras.
   Úsalo en cualquier texto libre que vean otros niños (nombres de sala, paquetes propios...). Lee como
   latinas las letras disfrazadas (ancho completo, negritas matemáticas, gemelas cirílicas y griegas),
   pero en los NOMBRES limita además el alfabeto al latino (como `ACCOUNT.usernameRegex` o
@@ -705,6 +710,21 @@ Solo añade. Las fotos van dentro de la base, así que entran en la copia de seg
 |---|---|---|---|
 | `custom_questions` (columnas nuevas) | — | `img` (referencia), `alt`, `oi` (JSON con 4 referencias, en el orden de `o`); NULL = sin imagen | extras |
 | `custom_images` | `id` (128 bits al azar, hexadecimal) | `user_id`, `type`, `w`, `h`, `bytes`, `created_at`, `data` (la foto, ya limpia) | `images` |
+
+### Unir, ordenar y escribir en los paquetes de profe (migración `460_question_formats`, `docs/FORMATOS.md`)
+
+`custom_questions` tenía un `CHECK` con dos tipos y SQLite no deja cambiarlo: la migración **rehace la tabla** copiando todas las filas con su `id`, su
+`position` y sus fechas, y conserva el contador de ids. Va en una sola transacción (un corte a la mitad la deja como estaba) y repetirla no hace nada.
+Tras ella, la versión anterior del juego arranca con la misma base, pero no sabe usar las preguntas de los tipos nuevos.
+
+| Columna | Contenido |
+|---|---|
+| `t` | además de `multiple` y `truefalse`: `match`, `order`, `write` |
+| `o`, `oi` | en `order`, las tarjetas en su orden y sus imágenes |
+| `a` | en `write`, la respuesta (JSON de texto); en `match` y `order`, `null` (JSON) |
+| `extra` | JSON con lo que no tiene columna: `l`, `r`, `li`, `ri`, `ends`, `kind`, `unit`, `ok` (solo las que haya); NULL en los tipos de siempre |
+
+La limpieza de fotos (`services/images`) mira `img`, `oi` y `extra`.
 
 ### Panel del profe (migración `440_teacher_control`, `docs/CONTROL.md`)
 

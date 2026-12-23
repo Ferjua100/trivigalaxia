@@ -2,8 +2,10 @@
 // profesor), en JSON o en CSV. El informe lo construye el motor de tiempo real
 // (server/realtime/lib/results.js); aquí se guarda, se lista y se exporta.
 import { parseJson } from '../db/index.js';
+import { distributionCells } from '../lib/answerStats.js';
 import { errors } from '../lib/errors.js';
 import { toIso } from '../lib/dates.js';
+import { answerText } from '../../shared/formats.js';
 
 export const MAX_REPORTS_PER_HOST = 200; // al pasar de aquí se borran los más antiguos
 const CSV_SEPARATOR = ';';               // el que abre Excel en español sin preguntar
@@ -32,21 +34,21 @@ function studentsTable(report) {
   return [header, ...rows];
 }
 
-function optionLabel(question, position) {
-  if (question.t === 'truefalse') return position ? 'Verdadero' : 'Falso';
-  return question.options?.[position] ?? '';
-}
+const textsOf = (cards) => cards?.map((card) => card.text);
+
+/**
+ * «Opción A», «Votos A»…: en verdadero/falso, Verdadero (A) y Falso (B); al unir y ordenar, cada pareja o puesto con sus
+ * aciertos; al escribir, las respuestas equivocadas que más se repiten.
+ */
+const questionCells = (q) => distributionCells({ ...q, l: textsOf(q.left), r: textsOf(q.right), o: q.options ?? textsOf(q.items) }, q.distribution);
 
 function questionsTable(report) {
+  const cells = report.questions.map(questionCells);
+  const letters = [...'ABCDEF'].slice(0, Math.max(4, ...cells.map((list) => list.length)));
   const header = ['N.º', 'Pregunta', 'Respuesta correcta', '% de acierto', 'Aciertos', 'Respuestas', 'Sin responder', 'Tiempo medio (s)',
-    'Opción A', 'Votos A', 'Opción B', 'Votos B', 'Opción C', 'Votos C', 'Opción D', 'Votos D'];
-  const rows = report.questions.map((q) => {
-    // En verdadero/falso las «opciones» son Verdadero (A) y Falso (B).
-    const options = q.t === 'truefalse'
-      ? [['Verdadero', q.distribution.true], ['Falso', q.distribution.false]]
-      : q.options.map((text, i) => [text, q.distribution[i]]);
-    return [q.index + 1, q.q, optionLabel(q, q.correctAnswer), q.skipped ? 'Saltada' : pct(q.correctPct), q.correct, q.answers, q.noAnswer, seconds(q.avgMs), ...options.flat()];
-  });
+    ...letters.flatMap((letter) => [`Opción ${letter}`, `Votos ${letter}`])];
+  const rows = report.questions.map((q, i) => [q.index + 1, q.q, answerText(q, q.correctAnswer), q.skipped ? 'Saltada' : pct(q.correctPct),
+    q.correct, q.answers, q.noAnswer, seconds(q.avgMs), ...cells[i].flat()]);
   return [header, ...rows];
 }
 

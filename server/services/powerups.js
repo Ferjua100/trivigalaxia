@@ -3,6 +3,7 @@
 // la misma transacción. No es un servicio (no exporta fábrica por defecto).
 import { POWERUPS, POWERUP_LIMITS } from '../../shared/constants.js';
 import { errors } from '../lib/errors.js';
+import { fiftyRefusal } from './questions.js';
 import { MODE_RULES, PHASES, SOLO_RULES } from './solo/rules.js';
 
 export const POWERUP_IDS = Object.freeze(Object.keys(POWERUPS));
@@ -24,9 +25,8 @@ export function assertPowerupUsable(state, powerupId, engine) {
   }
   if (state.current.powerup) throw errors.conflict('Solo puedes usar un comodín en cada pregunta.', { reason: 'question_limit' });
   if (engine.clockExpired(state) || engine.questionExpired(state)) throw errors.conflict('¡Se acabó el tiempo! Ya no puedes usar el comodín.', { reason: 'time_over' });
-  if (powerupId === 'fifty' && state.current.key.t !== 'multiple') {
-    throw errors.validation('El 50/50 no se puede usar en preguntas de verdadero o falso.', { field: 'powerup' });
-  }
+  const refusal = powerupId === 'fifty' ? fiftyRefusal(state.current.key.t) : null;
+  if (refusal) throw errors.validation(refusal, { field: 'powerup' });
 }
 
 /**

@@ -9,7 +9,7 @@
 import { control, onControl } from '/js/core/control.js';
 import { h, mount, fx, countUp, fmtNumber, fmtOrdinal, fmtSigned, reducedMotion } from '/js/core/dom.js';
 import {
-  Button, Panel, Leaderboard, Podium, StatTile, ProgressBar, LeagueBadge, RewardChips, rewardsEmpty, alertDialog, toast, glyph, closeAllModals, PictureThumb,
+  Button, Panel, Leaderboard, Podium, StatTile, ProgressBar, LeagueBadge, RewardChips, rewardsEmpty, alertDialog, toast, glyph, closeAllModals, PictureThumb, FormatAnswer, isNewFormat,
 } from '/js/ui/index.js';
 import { createMascot, planetEl, trophyEl, icon } from '/js/art/index.js';
 import { EmoteTray, floatEmote, seatAvatar, answerBadge, openRewards } from './comun.js';
@@ -141,8 +141,9 @@ export function FinalScreen(env) {
             h('span.sala-review__more', { aria: { hidden: 'true' } }, glyph('down'))),
           h('div.sala-review__body',
             it.image ? PictureThumb(it.image, { size: 'lg', zoom: true }) : null,
-            h('p.sala-review__right', h('b', 'Respuesta correcta: '), it.t === 'truefalse' ? null : answerBadge(it.correctAnswer), ' ', pic(it, it.correctAnswer), optionText(it, it.correctAnswer) ?? ''),
-            yours != null && it.correct === false ? h('p.sala-review__yours.sala-review__right', h('b', 'Tú dijiste: '), it.t === 'truefalse' ? null : answerBadge(it.answer), ' ', pic(it, it.answer), yours) : null,
+            isNewFormat(it.t) ? FormatAnswer(it, { correct: it.correctAnswer, chosen: it.correct === null ? undefined : it.answer, ok: it.correct }) : null,
+            isNewFormat(it.t) ? null : h('p.sala-review__right', h('b', 'Respuesta correcta: '), it.t === 'truefalse' ? null : answerBadge(it.correctAnswer), ' ', pic(it, it.correctAnswer), optionText(it, it.correctAnswer) ?? ''),
+            yours != null && it.correct === false && !isNewFormat(it.t) ? h('p.sala-review__yours.sala-review__right', h('b', 'Tú dijiste: '), it.t === 'truefalse' ? null : answerBadge(it.answer), ' ', pic(it, it.answer), yours) : null,
             it.answer == null && it.correct !== null ? h('p.sala-review__yours', 'No te dio tiempo a contestar.') : null,
             it.explanation ? h('p.sala-review__why', it.explanation) : null)));
       })))

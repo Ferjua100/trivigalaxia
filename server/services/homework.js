@@ -2,13 +2,17 @@
 // manda a uno o varios grupos y ve los resultados; el alumno los hace como partida individual (modo 'homework').
 // Los intentos (empezar, guardar cada respuesta, terminar) están en groups/attempts.js.
 import { DIFFICULTIES, DIFFICULTY_IDS, GROUPS } from '../../shared/constants.js';
+import { answerText, isNewFormat, rightAnswer, supportsFormats } from '../../shared/formats.js';
 import { parseJson } from '../db/index.js';
+import { distributionCells, distributionOf } from '../lib/answerStats.js';
 import { errors } from '../lib/errors.js';
 import { addDays, gameDay, isDay, toIso } from '../lib/dates.js';
+import { createRng } from '../lib/rng.js';
 import { v } from '../lib/validate.js';
 import { tablesToCsv } from './classReports.js';
 import { createAttempts } from './groups/attempts.js';
 import { ASSIGNED_SQL, byName, parseText, percent, reasonError, summarizeAttempts } from './groups/common.js';
+import { formatCap, mixFormats } from './questions.js';
 
 const MAX_PACKS = 60;
 const DONE_SHOWN = 20;            // deberes ya hechos que ve el alumno
@@ -19,8 +23,9 @@ const SUMMARY_COLUMNS = `h.id, h.group_id AS groupId, h.title, h.packs, h.pack_i
 const packIdsOf = (value) => v.array(value, 'planetas', { field: 'packIds', min: 1, max: MAX_PACKS, unique: true, of: (id, name) => v.string(id, name, { field: 'packIds', min: 1, max: 40 }) });
 const questionId = (field) => (id, name) => v.string(id, name, { field, min: 1, max: 80 });
 
-/** «Verdadero»/«Falso» o el texto de la opción (índice original). */
-export const answerText = (q, answer) => (q.t === 'truefalse' ? (answer ? 'Verdadero' : 'Falso') : q.o?.[answer] ?? '');
+/** Lo que hay que copiar de una pregunta según su tipo (los dibujos los copia images.copyOf). */
+const COPIED = { multiple: ['o'], truefalse: [], match: ['l', 'r'], order: ['o', 'ends'], write: ['kind', 'unit', 'ok'] };
+const contentOf = (q) => Object.fromEntries((COPIED[q.t] ?? COPIED.multiple).filter((key) => q[key] !== undefined && q[key] !== null).map((key) => [key, q[key]]));
 
 /**
  * @param {{ db: import('better-sqlite3').Database, tx: Function, now: () => number, gateway: any, services: any, registry: any }} ctx
@@ -84,7 +89,9 @@ export default function createHomeworkService(ctx) {
   const describePacks = (teacherId, packIds) => packIds.map((id) => describePack(teacherId, id));
 
   /** Todas las preguntas de esos paquetes con esa dificultad, barajadas. */
-  const poolOf = (teacherId, packIds, difficulty) => ctx.services.questions.pickQuestions({ userId: teacherId, packIds, difficulty, count: ANY_COUNT, avoidSeen: false });
+  const poolOf = (teacherId, packIds, difficulty, formats = true) => ctx.services.questions.pickQuestions({
+    userId: teacherId, packIds, difficulty, count: ANY_COUNT, avoidSeen: false, formats, mix: false,
+  });
 
   /** Dificultad de unos deberes NUEVOS: tiene que estar encendida (los ya mandados se hacen enteros igualmente). */
   function parseDifficulty(value) {
@@ -93,12 +100,19 @@ export default function createHomeworkService(ctx) {
     return difficulty;
   }
 
-  /** Pregunta con su solución y el nombre del paquete (solo para el profe). */
-  const teacherQuestion = (q, packNames) => ({ id: q.id, packId: q.packId, packName: packNames.get(q.packId) ?? '', d: q.d, t: q.t, q: q.q, o: q.o ?? null, ...ctx.services.images.fields(q), a: q.a, x: q.x ?? '' });
+  /** Pregunta con su solución y el nombre del paquete (solo para el profe). Las tarjetas de unir y ordenar van en su orden bueno. */
+  function teacherQuestion(q, packNames) {
+    const { images } = ctx.services;
+    return {
+      id: q.id, packId: q.packId, packName: packNames.get(q.packId) ?? '', d: q.d, t: q.t, q: q.q, o: isNewFormat(q.t) ? null : q.o ?? null, ...images.fields(q),
+      ...images.cards(q), ...(q.t === 'write' && { ok: q.ok ?? [] }), a: rightAnswer(q), x: q.x ?? '',
+    };
+  }
 
   /**
    * Propone preguntas. `keepIds` conserva las que ya gustan EN SU POSICIÓN (null = hueco por rellenar); las que ya
-   * no valgan (otro planeta, otra dificultad, borradas) también se cambian.
+   * no valgan (otro planeta, otra dificultad, borradas) también se cambian. Sin `formats` (una pestaña de la versión
+   * anterior) solo propone preguntas de las de siempre.
    * @returns {{ questions: object[], available: number }}
    */
   function preview(teacherId, input) {
@@ -108,7 +122,7 @@ export default function createHomeworkService(ctx) {
     const keep = v.array(input.keepIds, 'preguntas elegidas', { field: 'keepIds', default: [], max: 100, of: (id, name) => (id === null ? null : questionId('keepIds')(id, name)) });
     const excluded = new Set(v.array(input.excludeIds, 'preguntas descartadas', { field: 'excludeIds', default: [], max: 2000, of: questionId('excludeIds') }));
     const packNames = new Map(describePacks(teacherId, packIds).map((pack) => [pack.id, pack.name]));
-    const pool = poolOf(teacherId, packIds, difficulty);
+    const pool = poolOf(teacherId, packIds, difficulty, supportsFormats(input.formats));
     const byId = new Map(pool.map((q) => [q.id, q]));
     const kept = new Set();
     const slots = Array.from({ length: count }, (_, i) => {
@@ -124,7 +138,11 @@ export default function createHomeworkService(ctx) {
         ? `Solo quedan ${available} preguntas con esos planetas y esa dificultad. Elige más planetas, otra dificultad o menos preguntas.`
         : 'No hay preguntas con esos planetas y esa dificultad. Prueba con otros.', { available });
     }
-    return { questions: slots.map((q) => teacherQuestion(q ?? fresh.pop(), packNames)), available };
+    // En unos deberes solo de paquetes de profe no hay tope de formatos nuevos: manda lo que haya.
+    const onlyTeacherPacks = packIds.every(ctx.services.questions.isProviderPack);
+    const room = onlyTeacherPacks ? Infinity : Math.max(0, formatCap(count) - slots.filter((q) => isNewFormat(q?.t)).length);
+    const added = createRng().shuffle(mixFormats(fresh, count - kept.size, room));
+    return { questions: slots.map((q) => teacherQuestion(q ?? added.pop(), packNames)), available };
   }
 
   function parseDueDay(value) {
@@ -148,8 +166,8 @@ export default function createHomeworkService(ctx) {
     if (stale.length) throw errors.validation('Alguna de las preguntas ya no vale. Cámbiala y vuelve a intentarlo.', { field: 'questionIds', reason: 'stale_questions', ids: stale });
     return questionIds.map((id) => {
       const question = byId.get(id);
-      const { packId, d, t, q, o, a, x } = question;
-      return { id, packId, d, t, q, ...(t === 'multiple' ? { o } : {}), ...ctx.services.images.copyOf(question), a, x: x ?? '' };
+      const { packId, d, t, q, a, x } = question;
+      return { id, packId, d, t, q, ...contentOf(question), ...ctx.services.images.copyOf(question), ...(a !== undefined && { a }), x: x ?? '' };
     });
   }
 
@@ -277,7 +295,7 @@ export default function createHomeworkService(ctx) {
 
   /** Cuenta las respuestas del PRIMER intento de cada alumno, terminado o no. */
   function questionStats(questions, students) {
-    const stats = new Map(questions.map((q) => [q.id, { answers: 0, correct: 0, distribution: q.t === 'truefalse' ? { true: 0, false: 0 } : q.o.map(() => 0) }]));
+    const stats = new Map(questions.map((q) => [q.id, { answers: 0, correct: 0, given: [] }]));
     for (const { list } of students) {
       const first = list.find((a) => a.number === 1);
       for (const given of parseJson(first?.answers, [])) {
@@ -285,9 +303,10 @@ export default function createHomeworkService(ctx) {
         if (!line) continue;
         line.answers += 1;
         if (given.correct) line.correct += 1;
-        if (given.answer !== null) line.distribution[given.answer] += 1;
+        line.given.push(given.answer);
       }
     }
+    for (const q of questions) stats.get(q.id).distribution = distributionOf(q, stats.get(q.id).given);
     return stats;
   }
 
@@ -316,17 +335,17 @@ export default function createHomeworkService(ctx) {
 
   function csv(teacherId, id) {
     const { homework, results, questions } = detail(teacherId, id);
+    const originals = new Map(parseJson(sql.questions.get(id).questions, []).map((q) => [q.id, q]));
     const students = [
       ['Alumno', 'Nombre en clase', 'Estado', 'Fuera de plazo', 'Intentos', 'Primer intento (%)', 'Mejor intento (%)', 'Aciertos', 'Contestadas', 'Preguntas', 'Terminado'],
       ...results.map((r) => [r.username, r.alias, STATUS_TEXT[r.status], r.late ? 'Sí' : 'No', r.attempts, r.firstPct, r.bestPct, r.correct, r.answered, r.total, r.finishedAt ? gameDay(Date.parse(r.finishedAt)) : '']),
     ];
+    const cells = questions.map((q) => distributionCells(originals.get(q.id), q.distribution));
+    const columns = Array.from({ length: Math.max(4, ...cells.map((list) => list.length)) }, (_, i) => 'ABCDEF'[i]);
     const byQuestion = [
       ['N.º', 'Pregunta', 'Planeta', 'Dificultad', 'Respuesta correcta', '% de acierto (primer intento)', 'Aciertos', 'Respuestas',
-        'Opción A', 'Votos A', 'Opción B', 'Votos B', 'Opción C', 'Votos C', 'Opción D', 'Votos D'],
-      ...questions.map((q, i) => {
-        const options = q.t === 'truefalse' ? [['Verdadero', q.distribution.true], ['Falso', q.distribution.false]] : q.o.map((text, n) => [text, q.distribution[n]]);
-        return [i + 1, q.q, q.packName, DIFFICULTIES[q.d].name, answerText(q, q.a), q.correctPct, q.correct, q.answers, ...options.flat()];
-      }),
+        ...columns.flatMap((letter) => [`Opción ${letter}`, `Votos ${letter}`])],
+      ...questions.map((q, i) => [i + 1, q.q, q.packName, DIFFICULTIES[q.d].name, answerText(originals.get(q.id), q.a), q.correctPct, q.correct, q.answers, ...cells[i].flat()]),
     ];
     return { filename: `deberes-${homework.id}.csv`, body: tablesToCsv([students, byQuestion]) };
   }

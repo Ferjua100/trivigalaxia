@@ -7,13 +7,18 @@
 // Fases: 'ready' (creada con hold) → 'question' → 'feedback' → 'question' → … → 'finished'.
 // El tiempo lo marca SIEMPRE ctx.now(): el cliente no puede decir cuánto ha tardado.
 import { randomBytes } from 'node:crypto';
-import { DIFFICULTIES, DIFFICULTY_AUTO, pointsForAnswer } from '../../shared/constants.js';
+import { DIFFICULTIES, DIFFICULTY_AUTO, partialPoints, pointsForAnswer } from '../../shared/constants.js';
+import { isNewFormat, timeFactor } from '../../shared/formats.js';
 import { errors } from '../lib/errors.js';
 import { createRng } from '../lib/rng.js';
 import { adaptiveStep, createAdaptive, highestAllowed, maxDifficulty, startingDifficulty, survivalDifficulty } from './adaptive.js';
+import { formatCap } from './questions.js';
 import { MODE_RULES, PHASES, SOLO_RULES } from './solo/rules.js';
 
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
+const MIX_WINDOW = 10; // en cada tramo de 10 preguntas, formatCap(10) de formato nuevo como mucho
+/** Tiempo normal de una pregunta: unir, ordenar y escribir son más lentas. */
+const normalMs = (q) => DIFFICULTIES[q.d].seconds * 1000 * timeFactor(q.t);
 
 /**
  * @typedef {object} SoloState  estado completo de una partida (JSON serializable; contiene las claves
@@ -34,6 +39,7 @@ const clamp01 = (x) => Math.max(0, Math.min(1, x));
  * @property {Record<string, object[]>|null} [pools]  copia de las preguntas de los paquetes de profe que han cambiado o se han
  *                                           borrado con la partida en marcha (ver keepPackQuestions en services/games.js)
  * @property {object[]} [teacherPacks]       nombre y aspecto de los paquetes de profe que se juegan
+ * @property {boolean} [formats]             pueden salir formatos nuevos (falta en partidas guardadas antiguas: no)
  * @property {object|null} [homework]        datos del intento de deberes (ver services/groups/attempts.js)
  * @property {number|null} total             nº de preguntas (null = sin fin)
  * @property {number|null} lives
@@ -68,6 +74,7 @@ export function createSoloEngine(ctx) {
    * @param {object|null} [setup.homework]         intento de deberes en curso
    * @param {Record<string, object>|null} [setup.frozen] copia de las preguntas del plan
    * @param {object[]} [setup.teacherPacks]        nombre y aspecto de los paquetes de profe
+   * @param {boolean} [setup.formats]              el cliente sabe enseñar los formatos nuevos
    * @returns {SoloState}
    */
   function newState(setup) {
@@ -102,6 +109,7 @@ export function createSoloEngine(ctx) {
       frozen: setup.frozen ?? null,
       pools: null,
       teacherPacks: setup.teacherPacks ?? [],
+      formats: Boolean(setup.formats) && !rules.clockMs, // en contrarreloj no salen: son lentas
       phase: PHASES.ready,
       index: 0,
       seq: 0,
@@ -147,11 +155,29 @@ export function createSoloEngine(ctx) {
    */
   const fillMaxOf = (state) => (onlyProviderPacks(state) ? undefined : state.maxLevel);
 
-  const pick = (state, difficulty, count, excludeIds) => questions.pickQuestions({
+  const pick = (state, difficulty, count, excludeIds, formats = Boolean(state.formats)) => questions.pickQuestions({
     userId: state.userId, packIds: state.packIds, difficulty, count, excludeIds, fill: true, fillMax: fillMaxOf(state), fillOnly: state.difficulties ?? null,
-    running: true, pools: state.pools ?? null,
+    running: true, pools: state.pools ?? null, formats,
   });
-  const pickOne = (state, difficulty) => pick(state, difficulty, 1, state.usedIds)[0] ?? null;
+
+  /** ¿Toca ya una de formato nuevo? Ni dos seguidas ni más de 3 de cada 10. Con paquetes de profe manda lo que haya. */
+  function roomForFormat(state) {
+    if (onlyProviderPacks(state)) return true;
+    const recent = state.answers.slice(1 - MIX_WINDOW);
+    return !isNewFormat(recent.at(-1)?.t) && recent.filter((entry) => isNewFormat(entry.t)).length < formatCap(MIX_WINDOW);
+  }
+
+  function pickOne(state, difficulty) {
+    const one = (formats) => pick(state, difficulty, 1, state.usedIds, formats)[0] ?? null;
+    if (!state.formats || roomForFormat(state)) return one(Boolean(state.formats));
+    return one(false) ?? one(true);
+  }
+
+  /** ¿Hay alguna pregunta con la que empezar la partida? */
+  const hasQuestions = (state) => (state.plan ? state.plan.length > 0 : pickOne(state, state.difficultyPlan?.[0] ?? state.level) !== null);
+
+  /** ¿Lleva, o puede llevar, preguntas que una pestaña de la versión anterior no sabe enseñar? */
+  const needsFormats = (state) => (state.plan ? state.plan.some((id) => isNewFormat(questionOf(state, id)?.t)) : Boolean(state.formats));
 
   /** Si a los paquetes elegidos no les quedan tantas preguntas como pide el modo, la partida es más corta. */
   function fitTotal(state) {
@@ -187,7 +213,7 @@ export function createSoloEngine(ctx) {
     // En el reto diario las opciones salen en el mismo orden para todos.
     const rng = state.dailyDay ? createRng(`daily:${state.dailyDay}:${q.id}`) : undefined;
     const { key } = questions.toPublicQuestion(q, rng);
-    const limitMs = MODE_RULES[state.mode].timer ? DIFFICULTIES[q.d].seconds * 1000 : null;
+    const limitMs = MODE_RULES[state.mode].timer ? normalMs(q) : null;
     state.seq += 1;
     state.current = {
       seq: state.seq,
@@ -270,7 +296,7 @@ export function createSoloEngine(ctx) {
   }
 
   /**
-   * Aplica la respuesta a la pregunta en curso. `answer`: posición 0-3, booleano o null (tiempo agotado).
+   * Aplica la respuesta a la pregunta en curso. `answer`: posición 0-3, booleano, lista, texto (docs/FORMATOS.md §3) o null (tiempo agotado).
    * Devuelve uno de:
    *   { type: 'clock_over' }                         contrarreloj: el reloj global ya había terminado; no cuenta
    *   { type: 'retry', answer, timedOut, eliminated } falló con el escudo puesto: segunda oportunidad
@@ -293,21 +319,23 @@ export function createSoloEngine(ctx) {
 
     const now = ctx.now();
     // Fuera de tiempo (con la tolerancia de red) = como no haber contestado.
-    const given = hasAnswer && !questionExpired(state, SOLO_RULES.answerGraceMs) ? answer : null;
-    const check = questions.checkAnswer(q, cur.key, given);
+    const check = questions.checkAnswer(q, cur.key, hasAnswer && !questionExpired(state, SOLO_RULES.answerGraceMs) ? answer : null);
+    const given = check.answer;
     const timedOut = !check.answered;
     if (!check.correct && cur.shield === 'armed') return retryWithShield(state, given, timedOut);
 
     const ms = Math.max(0, now - cur.servedAt);
     let points = 0;
     if (check.correct) {
-      const limit = cur.limitMs ?? DIFFICULTIES[q.d].seconds * 1000;
+      const limit = cur.limitMs ?? normalMs(q);
       const remaining = cur.deadlineAt === null ? limit - ms : cur.deadlineAt - now;
       state.streak += 1;
       state.correct += 1;
       points = pointsForAnswer({ difficulty: q.d, remainingRatio: clamp01(remaining / limit), streak: state.streak, doublePoints: cur.double });
       state.score += points;
     } else {
+      if (check.share > 0) points = partialPoints({ difficulty: q.d, share: check.share, doublePoints: cur.double });
+      state.score += points;
       state.streak = 0;
       state.wrong += 1;
       if (state.lives !== null) state.lives -= 1;
@@ -322,8 +350,8 @@ export function createSoloEngine(ctx) {
     const difficultyChange = advanceDifficulty(state, check.correct);
 
     const entry = {
-      index: state.index, id: q.id, packId: q.packId, d: q.d, order: cur.key.order,
-      answer: given, correct: check.correct, timedOut, correctAnswer: check.correctAnswer,
+      index: state.index, id: q.id, packId: q.packId, d: q.d, t: q.t, order: cur.key.order,
+      answer: given, correct: check.correct, share: check.share, near: check.near, timedOut, correctAnswer: check.correctAnswer,
       ms, points, powerup: cur.powerup, secondChance: cur.shield === 'used',
     };
     state.answers.push(entry);
@@ -383,5 +411,5 @@ export function createSoloEngine(ctx) {
     };
   }
 
-  return { newState, questionOf, serve, answer, replaceCurrent, end, touch, stats, isOver, clockExpired, questionExpired };
+  return { newState, questionOf, hasQuestions, needsFormats, serve, answer, replaceCurrent, end, touch, stats, isOver, clockExpired, questionExpired };
 }

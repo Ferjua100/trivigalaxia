@@ -14,7 +14,7 @@
 
 import { h, mount, useCss, fx } from '/js/core/dom.js';
 import { ROOM } from '/shared/constants.js';
-import { Button, LoadingScreen, confirmDialog, toast } from '/js/ui/index.js';
+import { Button, LoadingScreen, NewVersion, confirmDialog, toast } from '/js/ui/index.js';
 import { createMascot, icon } from '/js/art/index.js';
 import { control, offReason } from '/js/core/control.js';
 import { roomClient as rc } from '/js/online/room-client.js';
@@ -112,7 +112,7 @@ export default async function sala(ctx) {
       const idx = Object.keys(memo.items).map(Number);
       stale = memo.rewarded != null || idx.some((i) => i > room.round.index || (i === room.round.index && room.phase === 'question'));
     }
-    if (stale) { memo.items = {}; memo.rewarded = null; memo.finishedAt = null; }
+    if (stale) { memo.items = {}; memo.draft = null; memo.rewarded = null; memo.finishedAt = null; }
     if (room.phase === 'finished' && memo.finishedAt == null) memo.finishedAt = room.phaseStartedAt;
     if (stale || room.phase === 'finished') env.saveMemo();
   }
@@ -247,6 +247,7 @@ export default async function sala(ctx) {
     }
     const toJoin = Button({ label: 'Probar otro código', icon: 'sala', size: 'lg', onClick: () => { leaving = true; return ctx.navigate('/unirse'); } });
     switch (e.code) {
+      case 'client_outdated': dropScreen(); kind = 'notice'; mount(host, NewVersion({ text: 'Recarga la página para seguir jugando. Tu sitio está guardado.' })); break;
       case 'room_not_found':
         clearMemo(code);
         notice({ mood: 'think', title: 'Esta sala ya no existe', text: 'Puede que la partida haya terminado o que el código no sea correcto.', actions: [btnHome(), toJoin] }); break;
@@ -321,6 +322,7 @@ export default async function sala(ctx) {
     rc.on('answered', (m) => screen?.onAnswered?.(m)),
     rc.on('error', (m) => {
       if (m.code === 'rate_limited' && m.re === 'emote') toast.info('¡Cuántos emoticonos! Espera un poquito.', { id: 'sala-emotes' });
+      else if (m.code === 'players_outdated' && m.re === null) toast.info(m.message, { id: 'sala-corta', duration: 9000 }); // la partida sale más corta
       else if (m.code === 'emotes_off') toast.info('En esta sala no hay emoticonos.', { id: 'sala-emotes' });
     }),
   ];

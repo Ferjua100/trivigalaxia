@@ -7,8 +7,11 @@
 //
 // En el modo clase el profesor puede pausar, saltar una pregunta, terminar y (con ritmo manual)
 // decidir cuándo se pasa de la revelación a la clasificación y de ahí a la siguiente pregunta.
-import { DIFFICULTIES, DIFFICULTY_AUTO, ECONOMY, ONLINE_MODES, POWERUP_LIMITS, gradeToDifficulty, pointsForAnswer } from '../../../shared/constants.js';
+import { DIFFICULTIES, DIFFICULTY_AUTO, ECONOMY, ONLINE_MODES, POWERUP_LIMITS, gradeToDifficulty, partialPoints, pointsForAnswer } from '../../../shared/constants.js';
+import { timeFactor } from '../../../shared/formats.js';
+import { distributionOf } from '../../lib/answerStats.js';
 import { errors } from '../../lib/errors.js';
+import { fiftyRefusal, spreadFormats } from '../../services/questions.js';
 import { emptyRewards, mergeRewards } from '../../services/rewards.js';
 import { applyConfigPatch, assertTeacher, rtError, withoutSwitchedOff } from './config.js';
 import { activePlayers, isPlaying } from './views.js';
@@ -117,10 +120,15 @@ export function createEngine(hub) {
     return sizes.indexOf(Math.min(...sizes)) + 1;
   }
 
+  /**
+   * Las preguntas de la partida. Las de unir, ordenar y escribir solo salen si saben enseñarlas las pestañas de TODOS
+   * (también la del profesor): basta con una abierta con la versión anterior para que no salgan.
+   */
   function pickMatchQuestions(room, difficulty, seedUserId) {
-    const pick = () => questions.pickQuestions({
+    const outdated = [...activePlayers(room), ...(room.host ? [room.host] : [])].filter((member) => !member.formats);
+    const pick = (formats = !outdated.length) => questions.pickQuestions({
       userId: seedUserId, packIds: room.config.packIds, difficulty, count: room.config.questionCount, fill: true, fillOnly: control.difficultyLimit(),
-      excludeIds: [...room.usedQuestionIds],
+      excludeIds: [...room.usedQuestionIds], formats,
       running: true, // qué paquetes se pueden usar ya se miró al configurar la sala y en dropSwitchedOff
     });
     let picked = pick();
@@ -129,8 +137,26 @@ export function createEngine(hub) {
       room.usedQuestionIds.clear();
       picked = pick();
     }
+    if (!picked.length && outdated.length && pick(true).length) throw outdatedError(room, outdated);
     if (!picked.length) throw errors.validation('Con esos planetas no hay preguntas para jugar. Elige otros.', { field: 'packIds' });
-    return hub.rng.shuffle(picked);
+    if (outdated.length && picked.length < room.config.questionCount && pick(true).length > picked.length) warnShorter(room, outdated, picked.length);
+    return spreadFormats(hub.rng.shuffle(picked));
+  }
+
+  const namesOf = (members) => members.slice(0, 3).map((member) => (member.role === 'host' ? 'tú' : member.name)).join(', ') + (members.length > 3 ? '…' : '');
+  const idsOf = (members) => members.map((member) => member.id);
+
+  /** El paquete tenía más, pero son de unir, ordenar o escribir: quien manda en la sala se entera de por qué sale tan corta. */
+  function warnShorter(room, outdated, total) {
+    const leader = room.host ?? [...room.players.values()].find((player) => player.key === room.hostKey);
+    const message = `Esta vez ${total === 1 ? 'solo hay 1 pregunta' : `solo hay ${total} preguntas`}. Para que salgan todas, hay que recargar la página: ${namesOf(outdated)}`;
+    leader?.conn?.send({ t: 'error', code: 'players_outdated', message, re: null, details: { players: idsOf(outdated), total } });
+  }
+
+  /** Con esos paquetes solo hay preguntas de unir, ordenar o escribir, y alguien no las puede ver hasta que recargue. */
+  function outdatedError(room, outdated) {
+    if (outdated.some((member) => member.key === room.hostKey)) return errors.clientOutdated();
+    return rtError('players_outdated', `Para jugar con estas preguntas, tienen que recargar la página: ${namesOf(outdated)}`, 409, { players: idsOf(outdated) });
   }
 
   /**
@@ -206,7 +232,7 @@ export function createEngine(hub) {
     const q = match.questions[match.index];
     const { question, key } = questions.toPublicQuestion(q, hub.rng);
     const now = ctx.now();
-    const durationMs = room.config.seconds * hub.timings.secondMs;
+    const durationMs = Math.round(room.config.seconds * hub.timings.secondMs * timeFactor(q.t));
     const round = { index: match.index, q, question, key, startedAt: now, endsAt: now + durationMs, durationMs, reveal: null };
     match.round = round;
     for (const player of activePlayers(room)) player.round = { index: round.index, deadline: round.endsAt };
@@ -229,18 +255,17 @@ export function createEngine(hub) {
     return Math.max(0, Math.min(round.durationMs, now - round.startedAt - frozen));
   }
 
-  function acceptAnswer(room, player, answer) {
+  /** Puntos de una respuesta: enteros si acierta, la parte que esté bien al unir u ordenar a medias, o nada. */
+  function pointsOf(player, round, { correct, share }, ms) {
+    const common = { difficulty: round.q.d, doublePoints: Boolean(player.round.double) };
+    if (!correct) return share > 0 ? partialPoints({ ...common, share }) : 0;
+    return pointsForAnswer({ ...common, remainingRatio: 1 - ms / round.durationMs, streak: player.streak + 1 });
+  }
+
+  function acceptAnswer(room, player, { answer, correct, share, near }) {
     const { round } = room.match;
-    const mine = player.round;
-    const now = ctx.now();
-    const ms = effectiveElapsed(round, mine, now);
-    const { correct } = questions.checkAnswer(round.q, round.key, answer);
-    mine.answer = answer;
-    mine.ms = ms;
-    mine.correct = correct;
-    mine.points = correct
-      ? pointsForAnswer({ difficulty: round.q.d, remainingRatio: 1 - ms / round.durationMs, streak: player.streak + 1, doublePoints: Boolean(mine.double) })
-      : 0;
+    const ms = effectiveElapsed(round, player.round, ctx.now());
+    Object.assign(player.round, { answer, ms, correct, share, near, points: pointsOf(player, round, { correct, share }, ms) });
     const answered = activePlayers(room).filter(hasAnswered).length;
     hub.broadcast(room, { t: 'answered', index: round.index, playerId: player.id, answeredCount: answered, playerCount: activePlayers(room).length });
     return ms;
@@ -261,12 +286,15 @@ export function createEngine(hub) {
   /**
    * Respuesta de un jugador. Una sola por pregunta; el tiempo lo mide el servidor. Quien llama debe
    * invocar después afterRosterChange(room): si ya han contestado todos, la pregunta se cierra.
-   * @returns {{ index: number, ms: number }} lo que se confirma al jugador (sin decirle si acertó)
+   * Mandar null, o una lista sin nada hecho (al acabarse el tiempo), es no haber contestado: no gasta la respuesta.
+   * @returns {{ index: number, ms: number|null, answer: any }} lo que se confirma al jugador (sin decirle si acertó)
    */
   function submitAnswer(room, player, index, answer) {
     assertOpenQuestion(room, player, index);
-    if (!questions.isValidAnswer(room.match.round.key, answer)) throw errors.validation('Esa respuesta no es válida.', { field: 'answer' });
-    return { index, ms: acceptAnswer(room, player, answer) };
+    if (answer === undefined) throw errors.validation('Falta la respuesta.', { field: 'answer' });
+    const { round } = room.match;
+    const check = questions.checkAnswer(round.q, round.key, answer);
+    return { index, ms: check.answered ? acceptAnswer(room, player, check) : null, answer: check.answer };
   }
 
   /** Reprograma el fin de la pregunta cuando alguien congela su reloj (su límite personal se alarga). */
@@ -289,7 +317,8 @@ export function createEngine(hub) {
     if (mine.powerup) throw rtError('powerup_limit', 'Solo puedes usar un comodín por pregunta.');
     if (player.powerupsUsed >= POWERUP_LIMITS.perGame) throw rtError('powerup_limit', `Ya has usado tus ${POWERUP_LIMITS.perGame} comodines de esta partida.`);
     const { round } = room.match;
-    if (id === 'fifty' && round.key.t !== 'multiple') throw errors.validation('El 50/50 no se puede usar en preguntas de verdadero o falso.', { field: 'id' });
+    const refusal = id === 'fifty' ? fiftyRefusal(round.key.t) : null;
+    if (refusal) throw errors.validation(refusal, { field: 'id' });
     const left = ctx.tx(() => ctx.services.inventory.consumePowerup(player.userId, id, 1));
     mine.powerup = id;
     player.powerupsUsed += 1;
@@ -311,14 +340,18 @@ export function createEngine(hub) {
 
   // ───────── revelación ─────────
 
-  function distributionOf(round, players) {
-    const counts = round.key.t === 'truefalse' ? { true: 0, false: 0 } : round.key.order.map(() => 0);
-    let none = 0;
-    for (const player of players) {
-      if (!hasAnswered(player)) none += 1;
-      else counts[round.key.t === 'truefalse' ? String(player.round.answer) : player.round.answer] += 1;
-    }
-    return { counts, none };
+  /**
+   * Reparto para la revelación, en las posiciones SERVIDAS. Al unir y ordenar, cuántos tienen bien cada pareja o cada puesto.
+   * Al escribir, solo cuántos aciertan: lo escrito no sale de aquí (lo verían los compañeros y la pizarra).
+   */
+  function tally(round, players) {
+    const given = players.filter(hasAnswered).map((player) => player.round);
+    const right = given.filter((mine) => mine.correct).length;
+    const { t, correct } = round.key;
+    const counts = t === 'write' ? { right, wrong: given.length - right }
+      : Array.isArray(correct) ? correct.map((at, i) => given.filter((mine) => mine.answer[i] === at).length)
+        : distributionOf({ t, o: round.question.options }, given.map((mine) => mine.answer));
+    return { counts, none: players.length - given.length };
   }
 
   /** Aplica el resultado de la pregunta al marcador de un jugador y devuelve su línea de la revelación. */
@@ -326,7 +359,7 @@ export function createEngine(hub) {
     const mine = player.round;
     const answered = hasAnswered(player);
     const correct = answered && mine.correct;
-    const points = correct ? mine.points : 0;
+    const points = answered ? mine.points : 0;
     player.score += points;
     player.lastPoints = points;
     player.streak = correct ? player.streak + 1 : 0;
@@ -341,7 +374,9 @@ export function createEngine(hub) {
       player.coins += Math.round(ECONOMY.coinsPerCorrect * mult);
       player.xp += Math.round(ECONOMY.xpPerCorrect * mult);
     }
-    return { playerId: player.id, answer: answered ? mine.answer : null, correct, points, ms: answered ? mine.ms : null, streak: player.streak, double: Boolean(mine.double) };
+    // Lo que ha escrito solo lo ve él, en su `you` (docs/FORMATOS.md §4).
+    const shown = answered && round.key.t !== 'write' ? mine.answer : null;
+    return { playerId: player.id, answered, answer: shown, correct, share: answered ? mine.share : 0, points, ms: answered ? mine.ms : null, streak: player.streak, double: Boolean(mine.double) };
   }
 
   /** Estadísticas, repaso, misiones y logros: cada respuesta de un jugador con cuenta pasa por activity. */
@@ -364,41 +399,20 @@ export function createEngine(hub) {
     }
   }
 
-  function historyEntry(round, players, { skipped }) {
-    const answered = players.filter(hasAnswered);
-    const { counts, none } = distributionOf(round, players);
-    return {
-      index: round.index, id: round.q.id, packId: round.q.packId, d: round.q.d, t: round.q.t, q: round.q.q,
-      options: round.question.options, correctAnswer: round.key.correct, pictures: images.copyOf(round.q, round.key.order),
-      answers: answered.length, correct: answered.filter((player) => player.round.correct).length, noAnswer: none,
-      distribution: counts, totalMs: answered.reduce((sum, player) => sum + player.round.ms, 0), skipped,
-      // Interno (no sale en el informe): qué contestó cada uno, para poder descontar a un expulsado (forgetPlayer).
-      votes: new Map(players.map((player) => [player.id, hasAnswered(player)
-        ? { answer: player.round.answer, correct: Boolean(player.round.correct), ms: player.round.ms }
-        : null])),
-    };
-  }
+  /** Pregunta ya cerrada, con lo que contestó cada uno (null = nada). Las cuentas del informe salen de aquí al terminar (results.js). */
+  const historyEntry = (round, players, { skipped }) => ({
+    index: round.index, q: round.q, options: questions.face(round.q, round.key.order, { solved: true }).options, key: round.key, skipped,
+    votes: new Map(players.map((player) => [player.id, hasAnswered(player)
+      ? { answer: player.round.answer, correct: player.round.correct, ms: player.round.ms }
+      : null])),
+  });
 
   /**
-   * Un jugador expulsado en plena partida desaparece de la clasificación y del informe: se descuentan
-   * también sus respuestas del reparto, los aciertos y los «sin responder» de las preguntas ya corregidas,
-   * para que el informe del profesor cuadre (respuestas = alumnos que aparecen en él).
+   * Un jugador expulsado en plena partida desaparece de la clasificación y del informe, también de las
+   * preguntas ya corregidas, para que el informe del profesor cuadre (respuestas = alumnos que aparecen en él).
    */
   function forgetPlayer(room, playerId) {
-    for (const entry of room.match?.history ?? []) {
-      if (!entry.votes?.has(playerId)) continue;
-      const vote = entry.votes.get(playerId);
-      entry.votes.delete(playerId);
-      if (vote === null) {
-        entry.noAnswer = Math.max(0, entry.noAnswer - 1);
-        continue;
-      }
-      entry.answers = Math.max(0, entry.answers - 1);
-      if (vote.correct) entry.correct = Math.max(0, entry.correct - 1);
-      entry.totalMs = Math.max(0, entry.totalMs - (vote.ms ?? 0));
-      const key = entry.t === 'truefalse' ? String(vote.answer) : vote.answer;
-      if (entry.distribution[key] > 0) entry.distribution[key] -= 1;
-    }
+    for (const entry of room.match?.history ?? []) entry.votes.delete(playerId);
   }
 
   const manualPace = (room) => room.mode === 'class' && room.config.pace === 'manual';
@@ -412,8 +426,7 @@ export function createEngine(hub) {
     const results = players.map((player) => scorePlayer(player, round));
     recordAnswers(room, round, players);
     match.history.push(historyEntry(round, players, { skipped: false }));
-    const { correctAnswer, explanation } = questions.reveal(round.q, round.key);
-    round.reveal = { correctAnswer, explanation, distribution: distributionOf(round, players), results };
+    round.reveal = { ...questions.reveal(round.q, round.key), distribution: tally(round, players), results };
     setPhase(room, 'reveal', manualPace(room) ? null : hub.timings.revealMs, () => afterReveal(room));
     hub.broadcastRoom(room);
   }

@@ -6,7 +6,6 @@
 // session.saveSettings() (PATCH /api/me/settings) tras una pequeña espera para no saturar.
 // Sin sesión los ajustes se quedan en este dispositivo y la tarjeta de cuenta invita a entrar.
 
-import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, mount, useCss, fx, fmtOrdinal } from '../core/dom.js';
 import { control, onControl } from '/js/core/control.js';
 import { ACCOUNT, GRADES, DIFFICULTIES, gradeToDifficulty, GAME_NAME } from '/shared/constants.js';

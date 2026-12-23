@@ -12,7 +12,6 @@
 // Datos: GET /api/groups/mine. Se vuelve a pedir sola al llegar deberes nuevos (WebSocket) y al volver a la pestaña;
 // si nada ha cambiado, no se repinta.
 
-import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, fx, plural } from '/js/core/dom.js';
 import { Button, Chip, DifficultyChip, EmptyState, ProgressBar, ScreenHeader, Section, Skeleton, SkeletonRows, SpeechBubble, Stage, confirmDialog, toast } from '/js/ui/index.js';
 import { createMascot, icon, lumiEl } from '/js/art/index.js';

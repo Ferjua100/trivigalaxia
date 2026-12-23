@@ -6,7 +6,7 @@
 
 import { h, mount, fx, fmtNumber, plural, reducedMotion } from '/js/core/dom.js';
 import { Button, Panel, Podium, StatTile, Skeleton, EmptyState, openModal, confirmDialog, toast, withThumb } from '/js/ui/index.js';
-import { SoundLine } from '/js/ui/listen.js';   // de su archivo y no de ui/index.js: ver core/stale.js
+import { SoundLine } from '/js/ui/listen.js';   // de su archivo y no de ui/index.js: ver shared/version.js
 import { createMascot, icon } from '/js/art/index.js';
 import { seatAvatar } from '/js/views/sala/comun.js';
 import { RankBadge } from '/js/ui/rank.js';

@@ -35,11 +35,28 @@ De dónde salen los sonidos de `public/snd/q/`, que genera `tools/sounds/build.p
 | Qué | De dónde | Licencia |
 | --- | --- | --- |
 | Las voces | [Kokoro-82M](https://github.com/hexgrad/kokoro), de hexgrad, por [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx). Son voces hechas por ordenador | Apache 2.0 y MIT |
-| Los instrumentos que tocan notas | [FluidR3 GM](https://github.com/gleitz/midi-js-soundfonts), de Frank Wen, preparado por Benjamin Gleitzman | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| La voz en francés (`ff_siwis` de Kokoro) | Aprendida de [SIWIS French Speech Synthesis Database](https://infoscience.epfl.ch/record/225946), de Pierre-Edouard Honnet, Alexandros Lazaridis, Philip N. Garner y Junichi Yamagishi | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Los instrumentos que tocan notas | [FluidR3 GM](https://github.com/gleitz/midi-js-soundfonts), © 2000-2002, 2008 Frank Wen, preparado por Benjamin Gleitzman | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) según el paquete; MIT según su autor |
 | Tambores, platillos, triángulo y lo demás que se golpea, y el silbato | [Versilian Community Sample Library](https://github.com/sgossner/VCSL), de Versilian Studios | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Las melodías | De dominio público: tradicionales o de autores muertos hace más de cien años. Tocadas para TriviGalaxia | Los del proyecto |
 
+## Melodías
+
+Solo se ha usado la melodía original, sin arreglos ni grabaciones de otros.
+
+- Tradicionales: «Martinillo», «Mambrú se fue a la guerra», «La cucaracha», «Twinkle, Twinkle, Little Star», «Auld Lang Syne» y «When the Saints Go Marching In».
+- Christian Petzold (1733): minueto en sol. Antonio Vivaldi (1741): «La primavera». Johann Sebastian Bach (1750): «Tocata y fuga en re menor». Wolfgang Amadeus Mozart (1791): «Pequeña serenata nocturna».
+  Ludwig van Beethoven (1827): «Oda a la Alegría», «Para Elisa» y Quinta Sinfonía. Claude Joseph Rouget de Lisle (1836): «La Marsellesa». Franz Xaver Gruber (1863): «Noche de paz».
+  Georges Bizet (1875): «Carmen». Jacques Offenbach (1880): can-can. Richard Wagner (1883): marcha nupcial. Piotr Ilich Chaikovski (1893): «El lago de los cisnes».
+  James Lord Pierpont (1893): «Jingle Bells». Johannes Brahms (1897): canción de cuna. Johann Strauss, hijo (1899): «El Danubio azul». Edvard Grieg (1907): «En la gruta del rey de la montaña».
+
+Entre paréntesis, el año en que murió cada autor.
+
 ## Grabaciones
+
+Los de Oculus: *"Oculus Audio Pack 01" by Oculus VR, LLC (<https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/>), licensed under CC BY 4.0.*
+
+La licencia es la de cada grabación, no la de la colección de la que se ha bajado (ESC-50, por ejemplo, es «no comercial» como conjunto, pero sus autores cedieron con CC0 las que se usan aquí).
 
 Esta tabla la escribe `tools/sounds/documentar.py`.
 
@@ -47,10 +64,10 @@ Esta tabla la escribe `tools/sounds/documentar.py`.
 | Sonido | Original | Autor | Licencia |
 | --- | --- | --- | --- |
 | La vaca | [Cow Shed with Birds](https://freesound.org/s/182506/) | swiftoid | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| La vaca (otra) | [mobs_cow.ogg](https://github.com/minenux/minetest-mod-mobs_animal) | Freesound, recogido por TenPlus1 (mobs_animal) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| La vaca (otra) | [Cow mooing in south of France (Limousin)](http://www.freesound.org/people/felix.blume/sounds/163727/) | felix.blume | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | El caballo | [Oculus Audio Pack 1: ANMLHors_HorseNeigh_OS_01](https://github.com/facebookincubator/Meta-open-sound) | Oculus VR, LLC (Meta) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Un caballo al trote | [Horse Trotting](https://opengameart.org/content/horse-trotting) | EZduzziteh | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| El cerdo | [mobs_pig.ogg](https://github.com/minenux/minetest-mod-mobs_animal) | Freesound, recogido por TenPlus1 (mobs_animal) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| El cerdo | [A pig grunting, grumbling and falling asleep (France, Limousin)](http://www.freesound.org/people/felix.blume/sounds/158746/) | felix.blume | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | La oveja | [Oculus Audio Pack 1: ANMLFarm_Sheep_OS_01](https://github.com/facebookincubator/Meta-open-sound) | Oculus VR, LLC (Meta) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | La cabra | [Baby Animals - Sounds Pack](https://opengameart.org/content/baby-animals-sounds-pack) | Technopeasant | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | El gato | [Micro Pack - Cat Meows: Food Time 12](https://github.com/Robj1925/free-sfx-library) | Ben Burnes (Abstraction) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
@@ -60,9 +77,9 @@ Esta tabla la escribe `tools/sounds/documentar.py`.
 | Un ladrido | [rose_bark.wav](http://www.freesound.org/people/nfrae/sounds/100032/) | nfrae | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | El perro (otro) | [Chihuahua Barks](http://www.freesound.org/people/Mewsel/sounds/208030/) | Mewsel | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | El pato | [Duck Pond Sounds with Traffic](https://freesound.org/s/179342/) | lolamadeus | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| El pato (otro) | [Duck Quack Sound](http://www.orangefreesounds.com/duck-quack-sound/) | Alexander (Orange Free Sounds) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| El pato (otro) | [Oculus Audio Pack 1: BIRDFowl_Duck_OS_01](https://github.com/facebookincubator/Meta-open-sound) | Oculus VR, LLC (Meta) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | El pavo | [Oculus Audio Pack 1: AMBFarm_FarmGeneric_LOOP_01](https://github.com/facebookincubator/Meta-open-sound) | Oculus VR, LLC (Meta) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| La gallina | [mobs_chicken.ogg](https://github.com/minenux/minetest-mod-mobs_animal) | Freesound, recogido por TenPlus1 (mobs_animal) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| La gallina | [chicken_chatter.aif](http://www.freesound.org/people/jsbarrett/sounds/200330/) | jsbarrett | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Las gallinas | [Oculus Audio Pack 1: BIRDFowl_Chicken_OS_01](https://github.com/facebookincubator/Meta-open-sound) | Oculus VR, LLC (Meta) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | El gallo | [Cock-a-doodle-doo](http://www.freesound.org/people/cocoricosound/sounds/208021/) | cocoricosound | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | El gallo (otro) | [rooster.wav](http://www.freesound.org/people/bob58/sounds/164859/) | bob58 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
@@ -72,16 +89,16 @@ Esta tabla la escribe `tools/sounds/documentar.py`.
 | Un pájaro cantando | [Birds Chirping 03](https://freesound.org/s/182501/) | swiftoid | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | El grillo | [Crickets](https://freesound.org/s/403294/) | bruce965 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | La abeja | [buzzing bee 2 flyby](https://freesound.org/s/117145/) | cognito perceptu | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| La ballena | [Humpbackwhale2.ogg](https://en.wikipedia.org/wiki/File:Humpbackwhale2.ogg) | NOAA (Wikimedia Commons) | Dominio público |
+| La ballena | [Humpbackwhale2.ogg](https://commons.wikimedia.org/wiki/File:Humpbackwhale2.ogg) | Spyrogumas | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | La lluvia | [Rain (loopable)](https://opengameart.org/content/rain-loopable) | Ylmir | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Gotas de lluvia | [rain.mp3](http://www.freesound.org/people/soundman9826/sounds/193339/) | soundman9826 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | El trueno | [thunder boomer_raw](https://freesound.org/s/394959/) | parabolix | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| Las olas del mar | [3 jan 2014, waves breaking over sea wall at crosby, during high spring tide in winter storm, with Applied EQ.wav](http://www.freesound.org/people/crosbychris/sounds/213077/) | crosbychris | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
-| Una ola | [Beach Ocean Waves](https://opengameart.org/content/beach-ocean-waves) | qubodup | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Las olas del mar | [Oculus Audio Pack 1: WATRWave_OceanWaves_LOOP_01](https://github.com/facebookincubator/Meta-open-sound) | Oculus VR, LLC (Meta) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Una ola | [Beach Ocean Waves](https://opengameart.org/content/beach-ocean-waves) | jasinski, subido por qubodup | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | El río | [Oculus Audio Pack 1: WATRFlow_River_LOOP_01](https://github.com/facebookincubator/Meta-open-sound) | Oculus VR, LLC (Meta) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | La cascada | [Oculus Audio Pack 1: WATRFall_Waterfall_LOOP_01](https://github.com/facebookincubator/Meta-open-sound) | Oculus VR, LLC (Meta) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | El fuego | [Burning_wood_3](https://freesound.org/s/150864/) | Zbylut | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| Agua goteando | [Dripping water loop](https://opengameart.org/content/dripping-water-loop) | qubodup | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Agua goteando | [Dripping water loop](https://opengameart.org/content/dripping-water-loop) | Independent.nu, subido por qubodup | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | El reloj | [Plastic Quartz Clock Tick](http://www.freesound.org/people/MentalSanityOff/sounds/141584/) | MentalSanityOff | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | El teléfono | [phone ringing](https://freesound.org/s/52287/) | trip2000 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Llamar a la puerta | [Knocking on wooden door](https://freesound.org/s/347944/) | grizzlypwn | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
@@ -114,7 +131,7 @@ Esta tabla la escribe `tools/sounds/documentar.py`.
 | El avión | [Airplane Flyby](https://freesound.org/s/431206/) | oscaraudiogeek | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | La sirena de la policía | [MISC_Police_Siren_In_Stop_Officer_001](https://freesound.org/s/159755/) | conleec | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Los fuegos artificiales | [Fireworks](https://freesound.org/s/202927/) | Tritus | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| El latido del corazón | [Heartbeat (single sound)](https://opengameart.org/content/heartbeat-single-sound) | qubodup | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| El latido del corazón | [Heartbeat (single sound)](https://opengameart.org/content/heartbeat-single-sound) | Independent.nu, subido por qubodup | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Un estornudo | [woman sneeze](http://www.freesound.org/people/Danieka/sounds/221518/) | Danieka | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | La tos | [Sound Effects Pack](https://opengameart.org/content/sound-effects-pack) | OwlishMedia | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Un ronquido | [Action sounds](https://opengameart.org/content/action-sounds) | pauliuw | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |

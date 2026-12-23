@@ -13,7 +13,6 @@
 // Usa la escena de las pantallas de entrada (views/registro/escena.js) para que el alumno invitado vea lo mismo
 // que en la portada: Lumi guiando a la izquierda y un panel a la derecha.
 
-import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, useCss, animate, fx, plural } from '/js/core/dom.js';
 import { GROUPS, ROOM } from '/shared/constants.js';
 import { Button, LinkButton, TextField, CodeInput, askReload, isOutdated } from '/js/ui/index.js';

@@ -9,7 +9,6 @@
 //     .portada__scene             Lumi sobre su planeta + bocadillo
 //     .portada__main              logotipo · lema · chips · botones · enlaces
 
-import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, useCss, fx } from '../core/dom.js';
 import { Button, PlayButton, IconButton, LinkButton, SpeechBubble, Chip, tooltip } from '../ui/index.js';
 import { createMascot, planetEl, rocketEl, ufoEl, logoEl } from '../art/index.js';

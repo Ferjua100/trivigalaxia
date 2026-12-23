@@ -15,7 +15,6 @@
 // servidor → frenada cúbica hasta el sector premiado (con un pelín de pasada) → rebote amortiguado. Suena un tic cada vez
 // que un sector pasa bajo el puntero. Con «reducir movimiento» la ruleta salta al resultado.
 
-import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, useCss, fx, wait, animate, reducedMotion } from '/js/core/dom.js';
 import { Stage, Panel, Button, ScreenHeader, SpeechBubble, Chip, Skeleton, RestingState, showRewards } from '/js/ui/index.js';
 import { createMascot, wheelEl, icon } from '/js/art/index.js';

@@ -3,7 +3,6 @@
 // secuencia de recompensas. Es el banco de pruebas visual y la referencia viva para construir pantallas.
 // (Ejemplo real de una vista: cumple el contrato del router y limpia todo al salir.)
 
-import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, fmtNumber, wait, pick } from '../core/dom.js';
 import { THEMES, AVATARS, FRAMES } from '/shared/catalog.js';
 import { POWERUPS, LEAGUES, ROOM, levelFromXp } from '/shared/constants.js';

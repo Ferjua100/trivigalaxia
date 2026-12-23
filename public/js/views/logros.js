@@ -9,7 +9,6 @@
 // Los logros NO se reclaman: el servidor los paga solo. Al entrar se marcan como vistos (POST /api/achievements/seen)
 // para apagar el aviso del menú. Los iconos salen de /js/views/logros/iconos.js (nunca el emoji del servidor).
 
-import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, useCss, fx, fmtNumber, plural, countUp, reducedMotion } from '/js/core/dom.js';
 import {
   ScreenHeader, Stage, Tabs, Card, Button, Price, Chip, Badge, Skeleton, EmptyState, ProgressBar, SpeechBubble,

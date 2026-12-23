@@ -180,10 +180,10 @@ Alguien tocando de verdad: `grabacion:violin-de-verdad`, `grabacion:banjo-de-ver
 | `origen` | Qué es | Categoría | Dura | La reconoce el etiquetador |
 | --- | --- | --- | --- | --- |
 | `vaca` | La vaca | animales | 4,0 s | sí |
-| `vaca-2` | La vaca (otra) | animales | 1,1 s | sí |
+| `vaca-2` | La vaca (otra) | animales | 2,2 s | sí |
 | `caballo` | El caballo | animales | 1,6 s | sí |
 | `caballo-trote` | Un caballo al trote | animales | 3,5 s | sí |
-| `cerdo` | El cerdo | animales | 0,7 s | sí |
+| `cerdo` | El cerdo | animales | 2,5 s | sí |
 | `oveja` | La oveja | animales | 0,9 s | sí |
 | `cabra` | La cabra | animales | 1,0 s | sí |
 | `gato` | El gato | animales | 1,0 s | sí |
@@ -193,9 +193,9 @@ Alguien tocando de verdad: `grabacion:violin-de-verdad`, `grabacion:banjo-de-ver
 | `perro-corto` | Un ladrido | animales | 0,5 s | sí |
 | `perro-2` | El perro (otro) | animales | 3,0 s | sí |
 | `pato` | El pato | animales | 4,0 s | sí |
-| `pato-2` | El pato (otro) | animales | 0,6 s | sí |
+| `pato-2` | El pato (otro) | animales | 1,1 s | sí |
 | `pavo` | El pavo | animales | 3,5 s | sí |
-| `gallina` | La gallina | animales | 1,0 s | sí |
+| `gallina` | La gallina | animales | 1,6 s | sí |
 | `gallinas` | Las gallinas | animales | 3,2 s | sí |
 | `gallo` | El gallo | animales | 2,2 s | sí |
 | `gallo-2` | El gallo (otro) | animales | 2,5 s | sí |

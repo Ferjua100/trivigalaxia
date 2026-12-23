@@ -11,7 +11,7 @@ import { h, mount, fx, countUp, fmtNumber, fmtOrdinal, fmtSigned, reducedMotion 
 import {
   Button, Panel, Leaderboard, Podium, StatTile, ProgressBar, LeagueBadge, RewardChips, rewardsEmpty, alertDialog, toast, glyph, closeAllModals, PictureThumb, FormatAnswer, isNewFormat,
 } from '/js/ui/index.js';
-import { SoundLine } from '/js/ui/listen.js';   // de su archivo y no de ui/index.js: ver core/stale.js
+import { SoundLine } from '/js/ui/listen.js';   // de su archivo y no de ui/index.js: ver shared/version.js
 import { createMascot, planetEl, trophyEl, icon } from '/js/art/index.js';
 import { EmoteTray, floatEmote, seatAvatar, answerBadge, openRewards } from './comun.js';
 import { breakDue, showBreak } from '/js/views/inicio/descanso.js';

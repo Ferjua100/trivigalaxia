@@ -15,7 +15,6 @@
 //
 // La tabla de premios y los rangos están en /shared/levels.js: aquí no hay ninguna lista propia.
 
-import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, fmtNumber, plural } from '/js/core/dom.js';
 import { openModal, Button, ProgressBar, RankMedal, PrizeArt, Currency, useLevelsCss } from '/js/ui/index.js';
 import { iconNode, glyph } from '/js/ui/glyphs.js';

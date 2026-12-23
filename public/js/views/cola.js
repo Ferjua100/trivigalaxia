@@ -7,7 +7,6 @@
 // cuenta atrás en la barra). Cuando el servidor empareja (`queue` matched) salta a #/sala/:code.
 // «Cancelar» (o salir de la pantalla) saca de la cola. Respeta el control parental y la reconexión.
 
-import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, mount, useCss, fx, fmtTime } from '/js/core/dom.js';
 import { Button, IconButton, ProgressBar, RESTING_MODE, toast } from '/js/ui/index.js';
 import { createMascot, planetEl, icon } from '/js/art/index.js';

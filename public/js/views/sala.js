@@ -12,7 +12,6 @@
 // que da el servidor, avisos finales (expulsado, sala cerrada, asiento en otra pestaña, control parental) y guarda
 // de salida con confirmación.
 
-import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, mount, useCss, fx } from '/js/core/dom.js';
 import { ROOM } from '/shared/constants.js';
 import { Button, LoadingScreen, NewVersion, confirmDialog, toast } from '/js/ui/index.js';

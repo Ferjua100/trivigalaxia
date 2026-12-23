@@ -19,7 +19,6 @@
 // Datos: GET /api/custom-packs/:id (+ GET /api/custom-packs para los límites) · PATCH /:id · POST|PUT|DELETE /:id/questions[/:qid] ·
 //        PUT /:id/store · POST /:id/questions/reorder · POST /:id/import · GET /:id/export.
 
-import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, useCss, fx, plural } from '/js/core/dom.js';
 import { onControl } from '/js/core/control.js';
 import { Button, IconButton, BackButton, Skeleton, SkeletonRows, EmptyState, openModal, alertDialog, toast } from '/js/ui/index.js';

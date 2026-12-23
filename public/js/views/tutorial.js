@@ -10,7 +10,6 @@
 // Se puede saltar. Al terminar (o saltar) la primera vez marca `tutorialDone` (POST /api/me/flags; no da premio) y va a /inicio.
 // Si ya estaba hecho (se repite desde Ayuda) no toca el servidor y vuelve a donde estaba.
 
-import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { control } from '/js/core/control.js';
 import { h, useCss, fx, animate, wait, fmtNumber } from '../core/dom.js';
 import { POWERUPS, SCORING, ADVENTURE, pointsForAnswer } from '/shared/constants.js';

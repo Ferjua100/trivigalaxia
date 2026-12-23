@@ -12,7 +12,6 @@
 // showRewards (lo comprado + logros) → planeta: «¡Planeta desbloqueado!» · cosmético: «¿Lo estrenas ya?».
 // Todos los precios, saldos y estados vienen del servidor (GET /api/shop); aquí no se calcula ningún premio.
 
-import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, useCss, fx, wait, fmtNumber, plural, animate } from '/js/core/dom.js';
 import { applyTheme } from '/js/core/theme.js';
 import { ADVENTURE, ECONOMY } from '/shared/constants.js';
@@ -30,7 +29,7 @@ import { onPacksChanged } from '/js/core/control.js';
 import { insigniaLogro } from '/js/views/logros/iconos.js';
 
 /** Ruta del Camino de niveles. Se pide así, y no por su nombre, porque una pestaña abierta con la versión anterior puede
- *  tener ya en memoria su piezas.js, que no la trae (core/stale.js). */
+ *  tener ya en memoria su piezas.js, que no la trae (shared/version.js). */
 const RUTA_CAMINO = piezas.RUTA_CAMINO ?? null;
 
 const COSMETICOS = ['avatar', 'frame', 'theme', 'title'];

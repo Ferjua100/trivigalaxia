@@ -4,7 +4,7 @@
 import { h, mount, fx, plural } from '/js/core/dom.js';
 import { DIFFICULTIES, GROUPS } from '/shared/constants.js';
 import { Button, Chip, DifficultyChip, EmptyState, Panel, PictureThumb, ProgressBar, ScreenHeader, Skeleton, StatTile } from '/js/ui/index.js';
-import { SoundLine } from '/js/ui/listen.js';   // de su archivo y no de ui/index.js: ver core/stale.js
+import { SoundLine } from '/js/ui/listen.js';
 import { PctPill, StudentAvatar, barColor, dayLong, dayOf, dayText, failBox, gradeText, lastSeen, loadPlanets, nameOf, pct, planetArt, today } from './profe-comun.js';
 import { openGiftDialog } from './profe-premios.js';
 import { PERIOD_TEXT, PeriodPicker, TopicBars } from './profe-seguimiento.js';

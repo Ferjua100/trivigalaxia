@@ -10,7 +10,6 @@
 // Lo que el profe ha apagado (Batalla rápida, Salas privadas) no sale: una línea lo cuenta (docs/CONTROL.md).
 // `?retar=<apodo>` (lo usa la pantalla de amigos): invita a ese amigo nada más entrar.
 
-import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, mount, useCss, fx, countUp, fmtNumber, fmtOrdinal, fmtSigned } from '/js/core/dom.js';
 import { Button, LinkButton, Panel, Stage, ModeCard, ProgressBar, SkeletonRows, Skeleton, EmptyState, RestingLine, toast } from '/js/ui/index.js';
 import { trophyEl, ufoEl, rocketEl, icon, lumiEl } from '/js/art/index.js';

@@ -5,7 +5,7 @@
 //
 // Va en su archivo, y no en settings.js, por las pestañas que se quedaron abiertas con la versión anterior del juego:
 // su settings.js (ya en memoria) no lo tiene, y una vista recién descargada que lo pidiera de allí no llegaría a abrirse
-// (docs/CLIENT.md §2.6 y core/stale.js). settings.js lo reexporta para lo que arranca con la página.
+// (docs/CLIENT.md §2.6 y shared/version.js). settings.js lo reexporta para lo que arranca con la página.
 
 import { prefs } from './store.js';
 import { SOUNDS_VERSION } from '/shared/sounds.js';

@@ -10,7 +10,6 @@
 //     .modos__grid            7 ModeCard + casilla de Lumi con un consejo (los modos apagados por el profe no salen)
 //     .modos__resting         qué modos están descansando (solo si hay alguno)
 
-import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, useCss, fx, fmtNumber, fmtOrdinal } from '/js/core/dom.js';
 import { ScreenHeader, ModeCard, Panel, Button, LinkButton, SpeechBubble, RestingLine, confirmDialog, toast, artIcon } from '/js/ui/index.js';
 import { createMascot, icon } from '/js/art/index.js';

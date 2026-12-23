@@ -9,10 +9,10 @@ import { h, fx } from '/js/core/dom.js';
 import { audio } from '/js/audio/engine.js';
 import { listen } from '/js/core/listen.js';
 import { Button, Segmented, Slider, openModal } from '/js/ui/index.js';
-import { ListenButton } from '/js/ui/listen.js';   // de su archivo y no de ui/index.js: ver core/stale.js
+import { ListenButton } from '/js/ui/listen.js';   // de su archivo y no de ui/index.js: ver shared/version.js
 import { glyph } from '/js/ui/glyphs.js';
 import { icon } from '/js/art/index.js';
-import * as selector from './selector.js';   // con * y no por su nombre: una pestaña de la versión anterior puede tener en memoria el archivo de antes (core/stale.js)
+import * as selector from './selector.js';   // con * y no por su nombre: una pestaña de la versión anterior puede tener en memoria el archivo de antes (shared/version.js)
 import * as biblioteca from './biblioteca.js';
 import { Wave } from './onda.js';
 import { MAX_SECONDS, RATE, SoundError, canRecord, micPermission, openMic, peaks, polish, readSound, soundFrom, uploadSound, wavOf } from './sonido.js';

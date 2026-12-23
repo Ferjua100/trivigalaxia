@@ -1,6 +1,5 @@
 // TriviGalaxia — MIS CLASES · PROFE · #/mis-clases: sus clases y «Nueva clase» (GET y POST /api/groups).
 
-import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, mount, fx, plural } from '/js/core/dom.js';
 import { GROUPS } from '/shared/constants.js';
 import { Button, Card, ScreenHeader, Skeleton, Stage, openModal, toast } from '/js/ui/index.js';

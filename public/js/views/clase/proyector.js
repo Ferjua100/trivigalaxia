@@ -10,7 +10,6 @@
 // Aquí: conseguir el asiento de profesor (recarga, otra pestaña), barra superior (código para los que llegan tarde,
 // opciones de proyección, atajos, pantalla completa), aviso de reconexión, avisos finales y guarda de salida.
 
-import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, mount, fx } from '/js/core/dom.js';
 import { ROOM } from '/shared/constants.js';
 import { Button, IconButton, LoadingScreen, Segmented, Switch, openModal, confirmDialog, toast, isOutdated, reloadGame } from '/js/ui/index.js';

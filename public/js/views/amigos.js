@@ -13,7 +13,6 @@
 // vista abre el socket compartido (`ctx.ws`) y repinta. Los premios (logro del primer amigo…) llegan en la
 // respuesta del servidor y los celebra `friendActions` (js/views/perfil/social.js).
 
-import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, useCss, fx, plural, reducedMotion } from '/js/core/dom.js';
 import {
   ScreenHeader, Panel, Button, IconButton, LinkButton, Chip, Badge, EmptyState, SkeletonRows, TextField, toast, confirmDialog,

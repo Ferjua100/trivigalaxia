@@ -17,7 +17,6 @@
 //      fallo:   sfx 'wrong' · sacudida suave de la tarjeta · showVerdict(false) · ComboMeter.set(0) · Lumi 'sad-soft'
 //   4. card.showExplanation(texto, { correct }) y aparece «Siguiente» (Intro)
 
-import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, useCss, wait, fx } from '../core/dom.js';
 import { pointsForAnswer, POWERUP_LIMITS } from '/shared/constants.js';
 import {

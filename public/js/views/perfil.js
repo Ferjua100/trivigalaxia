@@ -10,7 +10,6 @@
 //     .perfil__main   Stage (tarjeta de jugador) · accesos (solo en tu perfil)
 //     .perfil__side   Panel «Mejores marcas» · Panel «Logros destacados»
 
-import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, useCss, fx, fmtNumber, countUp, plural } from '/js/core/dom.js';
 import {
   ScreenHeader, Stage, Panel, Card, Button, LinkButton, XpBar, StatTile, Chip, EmptyState, Skeleton, SkeletonRows,

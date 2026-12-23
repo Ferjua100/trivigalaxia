@@ -6,7 +6,6 @@
 // Sin sesión no se llega aquí: la guarda del router manda a la portada con ?volver= y, tras entrar o registrarse, se vuelve.
 // Usa la escena de las pantallas de entrada (views/registro/escena.js), igual que «Unirse a una sala».
 
-import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, useCss, animate, fx } from '/js/core/dom.js';
 import { GROUPS, ROOM } from '/shared/constants.js';
 import { Button, CodeInput, LinkButton, toast } from '/js/ui/index.js';

@@ -12,7 +12,6 @@
 //
 // Datos: GET /api/daily (loginReward, nextDayInMs) · POST /api/daily/claim. El premio lo decide y lo entrega el servidor.
 
-import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, useCss, fx, wait, fmtNumber, plural, animate, countUp, reducedMotion } from '/js/core/dom.js';
 import { Stage, Panel, Button, ScreenHeader, SpeechBubble, Chip, StatTile, Skeleton, showRewards } from '/js/ui/index.js';
 import { glyph } from '/js/ui/glyphs.js';

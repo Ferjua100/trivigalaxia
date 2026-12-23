@@ -4,7 +4,6 @@
 // código NUEVO (el usado deja de valer): se enseña en #/codigo-secreto igual que en el registro.
 // Acepta `?apodo=` (lo pasa #/entrar) y `?volver=`.
 
-import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, useCss, animate } from '../core/dom.js';
 import { ACCOUNT } from '/shared/constants.js';
 import { Button, LinkButton, TextField, alertDialog } from '../ui/index.js';

@@ -21,7 +21,6 @@
 // Rendimiento: los 100 niveles se colocan con dos variables CSS cada uno; el dibujo de cada premio se crea solo cuando
 // su nivel se acerca a la pantalla (IntersectionObserver) y ninguno está animado. Solo se mueve el premio de arriba.
 
-import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, s, fx, fmtNumber, plural, clamp } from '/js/core/dom.js';
 import {
   ScreenHeader, Button, IconButton, ProgressBar, RankMedal, PrizeArt, RarityTag, Chip, openModal, toast, tooltip, useLevelsCss, anyModalOpen,

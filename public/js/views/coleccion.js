@@ -9,7 +9,6 @@
 // Solo se guarda al pulsar «Equipar» (POST /api/inventory/equip por cada cosa cambiada). Si sales sin confirmar,
 // vuelve el tema que llevabas. Las tarjetas reutilizan los estilos de la tienda (/css/views/tienda.css).
 
-import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, useCss, fx, fmtNumber, plural, animate } from '/js/core/dom.js';
 import { applyTheme } from '/js/core/theme.js';
 import {
@@ -24,7 +23,7 @@ import {
 import * as piezas from '/js/views/tienda/piezas.js';
 
 /** Ruta del Camino de niveles. Se pide así, y no por su nombre, porque una pestaña abierta con la versión anterior puede
- *  tener ya en memoria su piezas.js, que no la trae (core/stale.js). */
+ *  tener ya en memoria su piezas.js, que no la trae (shared/version.js). */
 const RUTA_CAMINO = piezas.RUTA_CAMINO ?? null;
 
 const TIPOS = [

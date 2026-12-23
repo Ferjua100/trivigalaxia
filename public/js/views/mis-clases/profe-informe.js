@@ -1,11 +1,10 @@
 // TriviGalaxia — MIS CLASES · PROFE · #/mis-clases/:id/deberes/:hid: resultados de unos deberes
 // (GET /api/groups/homework/:id). Por alumno y por pregunta (?ver=preguntas), CSV, cambiar, cerrar o reabrir y borrar.
 
-import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, mount, fx, plural, useCss } from '/js/core/dom.js';
 import { DIFFICULTIES, GROUPS } from '/shared/constants.js';
 import { Button, Chip, EmptyState, ProgressBar, ScreenHeader, Segmented, Skeleton, SkeletonRows, StatTile, Switch, Tabs, TextField, confirmDialog, glyph, openModal, toast, withThumb } from '/js/ui/index.js';
-import { SoundLine } from '/js/ui/listen.js';   // de su archivo y no de ui/index.js: ver core/stale.js
+import { SoundLine } from '/js/ui/listen.js';
 import { icon } from '/js/art/index.js';
 import { questionLines } from '/js/views/clase/lineas.js';
 import { DateField, PackStack, PctPill, StudentAvatar, StudentName, WEAK, actionFailed, classExit, csvButton, dayLong, dayOf, dayText, failBox, nameOf, pct } from './profe-comun.js';

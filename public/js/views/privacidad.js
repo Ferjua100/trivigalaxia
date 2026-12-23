@@ -7,7 +7,6 @@
 // Responsable y contacto salen de la configuración del servidor (GET /healthz → privacy); si faltan, solo la cuenta
 // administradora ve una nota que le pide revisarla y configurarlos.
 
-import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, useCss, fx } from '../core/dom.js';
 import { GROUPS } from '/shared/constants.js';
 import { ScreenHeader, Panel, Button } from '../ui/index.js';

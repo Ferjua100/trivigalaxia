@@ -6,7 +6,6 @@
 //
 // Los alumnos entran por /unirse (o #/unirse) y juegan en #/sala/:code (pantallas del equipo online).
 
-import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { useCss } from '/js/core/dom.js';
 
 export default async function clase(ctx) {

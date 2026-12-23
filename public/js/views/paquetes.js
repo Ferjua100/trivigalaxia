@@ -18,20 +18,19 @@
 // Datos: GET /api/custom-packs · POST /api/custom-packs · POST /:id/duplicate · DELETE /:id · GET /:id/export ·
 //        POST /api/custom-packs/import (paquete nuevo desde un JSON exportado).
 
-import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, useCss, fx, fmtNumber, plural, wait } from '/js/core/dom.js';
 import {
   ScreenHeader, Stage, Panel, Button, IconButton, LinkButton, SpeechBubble, ModeCard, ProgressBar, Skeleton, EmptyState, StatTile,
   QuestionCard, AnswerGrid, PictureThumb, OptionThumbs, FormatAnswer, openModal, alertDialog, toast,
 } from '/js/ui/index.js';
-import { SoundLine } from '/js/ui/listen.js';   // de su archivo y no de ui/index.js: ver core/stale.js
+import { SoundLine } from '/js/ui/listen.js';   // de su archivo y no de ui/index.js: ver shared/version.js
 import { createMascot, icon, lumiEl, ufoEl } from '/js/art/index.js';
 import { packArt, StatusChip, DiffCounts, packStatus, CountedField, CountedArea, exportPack, readTextFile, ScaledGame, PALETTES, sameColors, MAX_FILE_BYTES, forgetMyPacks, isAbort, errorText } from './paquetes/comun.js';
 import { StoreStrip } from './paquetes/tienda.js';
 import { LookPicker } from './paquetes/aspecto.js';
 import { openExportDialog } from './paquetes/exportar.js';
 import { ReportList, errorsByRow, previewRows, detectFormat } from './paquetes/importar.js';
-import * as importar from './paquetes/importar.js';   // con * y no por su nombre: una pestaña de la versión anterior puede tener en memoria el archivo de antes (core/stale.js)
+import * as importar from './paquetes/importar.js';   // con * y no por su nombre: una pestaña de la versión anterior puede tener en memoria el archivo de antes (shared/version.js)
 
 import { onControl, onPacksChanged } from '/js/core/control.js';
 import { CONTROL } from '/shared/constants.js';

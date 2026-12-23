@@ -12,7 +12,6 @@
 //         .av-space          lienzo: fondo con parallax, ruta SVG, adornos y un enlace por planeta
 //       botones ◀ ▶ · tarjeta «Siguiente destino»
 
-import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, s, useCss, fx, fmtNumber, clamp, reducedMotion, nextFrame } from '/js/core/dom.js';
 import { ScreenHeader, Button, IconButton, LoadingScreen, RestingState, RESTING_PACK, artIcon, tooltip } from '/js/ui/index.js';
 import { planetEl, bossEl, rocketEl, ufoEl, icon } from '/js/art/index.js';

@@ -12,13 +12,12 @@
 // Aquí no se calcula ningún premio: `summary`, `rewards` y `wallet` vienen del servidor.
 // Bajo los premios, una línea con lo que falta para el siguiente premio del Camino de niveles (docs/NIVELES.md).
 
-import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, useCss, wait, animate, reducedMotion, fmtNumber, countUp } from '/js/core/dom.js';
 import {
   Button, Chip, StatTile, Stars, Panel, Tabs, Currency, RewardChips, rewardsEmpty, showRewards, MissionRow, EmptyState, Skeleton, toast, DifficultyChip, PictureThumb, withThumb,
   FormatAnswer, isNewFormat,
 } from '/js/ui/index.js';
-import { SoundLine } from '/js/ui/listen.js';   // de su archivo y no de ui/index.js: ver core/stale.js
+import { SoundLine } from '/js/ui/listen.js';   // de su archivo y no de ui/index.js: ver shared/version.js
 import { artIcon, glyph } from '/js/ui/glyphs.js';
 import { lumiEl, bossEl, planetEl, rocketEl } from '/js/art/index.js';
 import { takeLastResult, recallLastResult, markResultSeen, replayBody, startGame } from '/js/core/launch.js';

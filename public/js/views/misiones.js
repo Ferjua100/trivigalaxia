@@ -15,7 +15,6 @@
 // Datos: GET /api/missions · POST /api/missions/:id/claim · POST /api/missions/claim-all.
 // El progreso lo lleva el servidor (jugando); aquí solo se enseña y se recogen los premios.
 
-import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, useCss, fx, fmtNumber, plural, animate, reducedMotion } from '/js/core/dom.js';
 import { Stage, Button, LinkButton, ScreenHeader, SpeechBubble, Tabs, Badge, MissionRow, SkeletonRows, Skeleton, EmptyState, showRewards } from '/js/ui/index.js';
 import { glyph } from '/js/ui/glyphs.js';

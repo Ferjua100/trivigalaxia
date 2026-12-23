@@ -10,7 +10,6 @@
 //       .pl__main    Stage (héroe del planeta) · .pl-path (10 niveles)
 //       .pl__side    Panel del nivel elegido (o «cómo conseguirlo»)
 
-import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, mount, useCss, fx, animate, fmtNumber } from '/js/core/dom.js';
 import { Stage, Panel, Button, PlayButton, BackButton, Chip, Stars, StatTile, Skeleton, EmptyState, RestingState, confirmDialog, glyph, artIcon } from '/js/ui/index.js';
 import { planetEl, bossEl, rocketEl, icon } from '/js/art/index.js';

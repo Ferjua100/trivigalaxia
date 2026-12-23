@@ -17,11 +17,7 @@
 //
 // Para añadir una ruta nueva desde otro módulo:  router.register('/mi-ruta/:id', () => import('/js/views/mi.js'), { ... })
 
-/** Época de las vistas que esta pestaña sabe abrir. Se deja a la vista de `core/stale.js`, que la compara con la suya cuando
- *  se descarga una vista: si la pestaña se quedó abierta con una versión anterior, se recarga. El mismo número en los tres
- *  sitios: aquí, en stale.js y en el `?e=` con que lo importan las vistas. */
-export const CLIENT_EPOCH = 2;
-globalThis.__tgEpoch = CLIENT_EPOCH;
+import { VIEWS_VERSION } from '../../../shared/version.js'; // así vale también en los tests de Node
 
 export const ROUTES = [
   // --- sin sesión ---
@@ -96,7 +92,7 @@ export const NAV_ITEMS = [
 export function registerRoutes(router) {
   for (const [pattern, file, opts] of ROUTES) {
     // `module`: el router lo consulta si el import falla, para distinguir «la vista no existe» (404) de «sin conexión»
-    router.register(pattern, () => import(`/js/views/${file}.js`), { name: file, module: `/js/views/${file}.js`, auth: 'user', chrome: 'none', music: 'menu', ...opts });
+    router.register(pattern, () => import(`/js/views/${file}.js?v=${VIEWS_VERSION}`), { name: file, module: `/js/views/${file}.js?v=${VIEWS_VERSION}`, auth: 'user', chrome: 'none', music: 'menu', ...opts });
   }
   return router;
 }

@@ -6,7 +6,7 @@ import { h } from '/js/core/dom.js';
 import { Button, openModal, toast } from '/js/ui/index.js';
 import { icon } from '/js/art/index.js';
 import { exportPack, hasImage, hasPhoto, isAbort, errorText } from './comun.js';
-import * as comun from './comun.js';   // con * y no por su nombre: una pestaña de la versión anterior puede tener en memoria el archivo de antes (core/stale.js)
+import * as comun from './comun.js';   // con * y no por su nombre: una pestaña de la versión anterior puede tener en memoria el archivo de antes (shared/version.js)
 
 /** Qué se pierde al salir del juego: las fotos y lo grabado, en los dos formatos; en el CSV, también los dibujos y los sonidos del juego. */
 export function lostNotes(questions) {

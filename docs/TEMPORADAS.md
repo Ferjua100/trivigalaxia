@@ -57,7 +57,13 @@ Contrato de las temporadas. Lo decidido por el dueño (un maestro de primaria) e
   de las de unir puede coincidir con una pregunta de texto, y de una misma fiesta se pregunta más de una cosa.
 - **Comprobado**: `node tools/validate-packs.mjs` (0 errores y 0 avisos en `fiesta`), `tools/sounds/comprobar.py fiesta` (12 bien) y
   la batería de tests. Jugado en el navegador: partidas rápidas en las cuatro dificultades, niveles de Campaña y el jefe.
-- **Sin hacer**: nadie ha **oído** los sonidos (los comprueba un programa) ni ha jugado en un móvil; conviene que una persona
+- **Segundo repaso** (independiente): las 20 preguntas del cierre resueltas a ciegas (20 de 20) y los datos dudosos
+  contrastados; 9 preguntas retocadas (entre ellas, fuera la cita de la letra de «Uno de enero…», que tiene autor). Jugadas
+  58 partidas y 584 preguntas más, también a 390×844 y 820×1180: ningún atasco (el del cierre era del guion de prueba, que
+  confundía la opción «El día siguiente» con el botón). Pendiente: confirmar la grafía «Nouruz» en fundeu.es; `fiesta-4-036`
+  (Carnaval de Negros y Blancos) se mantiene con explicación nueva y tiene recambio anotado en
+  `pruebas/repaso-datos/NOTAS.txt`; `fiesta-3-218` lee «(en de mayo)» en el lector de pantalla.
+- **Sin hacer**: nadie ha **oído** los sonidos (los comprueba un programa) ni ha jugado en un móvil de verdad; conviene que una persona
   escuche los 20 antes de la temporada. El rótulo «23 planetas» de la portada (`public/js/views/portada.js`) y las menciones a
   «23 planetas» de `docs/API.md`, `docs/CLASES.md`, `docs/CONTROL.md` y `docs/IMAGENES.md` §7 se cambian al publicar.
 

@@ -2,7 +2,7 @@
 //
 //   import { Stage, Section, ModeCard, MissionRow, DailyStrip, StatTile } from '/js/ui/index.js';
 //
-//   ModeCard({ title: 'Campaña', sub: 'Planeta 3 de 22', tone: 'violet', art: planetEl(pack, { size: null }), progress: .14, href: '#/aventura' })
+//   ModeCard({ title: 'Campaña', sub: 'Planeta 3 de 23', tone: 'violet', art: planetEl(pack, { size: null }), progress: .14, href: '#/aventura' })
 //   MissionRow({ icon: 'fuego', title: 'Acierta 5 seguidas', value: 3, goal: 5, reward: { coins: 60 }, onClaim: async (row) => { ... } })
 //   DailyStrip({ days: DAILY_REWARDS, today: 2, onClaim: async (i, cell) => { ... } })
 //

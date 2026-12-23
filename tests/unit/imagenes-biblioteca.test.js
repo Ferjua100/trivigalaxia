@@ -1,4 +1,4 @@
-// Imágenes ya dibujadas (docs/IMAGENES.md §3): content/images.json, public/img/q y public/img/biblioteca.json. No necesita tools/images/node_modules.
+// Imágenes ya dibujadas (docs/IMAGENES.md §3): content/images.json, content/biblioteca.json y public/img/q. No necesita tools/images/node_modules.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -10,7 +10,7 @@ const raiz = fileURLToPath(new URL('../../', import.meta.url));
 const json = (...ruta) => JSON.parse(readFileSync(join(raiz, ...ruta), 'utf8'));
 const dibujos = join(raiz, 'public', 'img', 'q');
 const indice = json('content', 'images.json');
-const biblioteca = json('public', 'img', 'biblioteca.json');
+const biblioteca = json('content', 'biblioteca.json');
 const ficheros = readdirSync(dibujos);
 const sinTildes = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 

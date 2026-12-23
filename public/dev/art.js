@@ -62,7 +62,7 @@ section('matrix', 'Avatares × marcos', 'Los 28 avatares sin marco y con cada un
 });
 
 // ───────── Planetas y jefes ─────────
-section('planets', 'Planetas', '22 planetas del manifiesto: normal, con cara, bloqueado; a varios tamaños.', async (panel) => {
+section('planets', 'Planetas', 'Los planetas del manifiesto: normal, con cara, bloqueado; a varios tamaños.', async (panel) => {
   const { planetEl } = await import('/js/art/planets.js');
   for (const p of await packs()) {
     panel.append(item([
@@ -71,7 +71,7 @@ section('planets', 'Planetas', '22 planetas del manifiesto: normal, con cara, bl
     ], p.name, `${p.id} · ${p.style}`));
   }
 });
-section('planets-row', 'Planetas en fila (96 px)', '¿Se distinguen los 22 entre sí?', async (panel) => {
+section('planets-row', 'Planetas en fila (96 px)', '¿Se distinguen todos entre sí?', async (panel) => {
   const { planetEl } = await import('/js/art/planets.js');
   for (const p of await packs()) panel.append(item(planetEl(p, { size: 96, animated: false }), p.name.replace('Planeta ', '')));
 });

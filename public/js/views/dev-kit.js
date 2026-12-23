@@ -215,7 +215,7 @@ export default async function devKit(ctx) {
       demo('Con icono, segunda línea y precio',
         center(Button({ label: 'Tienda', icon: 'tienda', variant: 'info' }),
           Button({ label: 'Comprar', variant: 'success', iconRight: Price({ kind: 'coin', amount: 300 }) }),
-          Button({ label: 'Campaña', sub: 'Planeta 3 de 22', icon: 'aventura', size: 'lg' }))),
+          Button({ label: 'Campaña', sub: 'Planeta 3 de 23', icon: 'aventura', size: 'lg' }))),
       demo('Estados: cargando (pulsa), deshabilitado, destello, insignia',
         center(loadingBtn, Button({ label: 'Cargando', loading: true, variant: 'secondary' }), Button({ label: 'Bloqueado', disabled: true }),
           Button({ label: 'Reclamar', shine: true, variant: 'primary', badge: Badge({ count: 3 }) }))),
@@ -459,7 +459,7 @@ export default async function devKit(ctx) {
     grid(
       wide('ModeCard({ title, sub, art, tone, progress, badge, locked }) — tonos: ' + MODE_TONES.join(' · '),
         h('div.kit-modes',
-          ModeCard({ title: 'Campaña', sub: 'Planeta 3 de 22', tone: 'violet', art: planet(PACKS[0], null), progress: .14 }),
+          ModeCard({ title: 'Campaña', sub: 'Planeta 3 de 23', tone: 'violet', art: planet(PACKS[0], null), progress: .14 }),
           ModeCard({ title: 'Reto diario', sub: 'Una partida, un cofre', tone: 'gold', art: 'calendario', badge: 'Nuevo' }),
           ModeCard({ title: 'Online', sub: 'Liga Plata · 420', tone: 'blue', art: safeArt('trophyEl', 'plata', { size: null }) }),
           ModeCard({ title: 'Con amigos', sub: 'Crea una sala', tone: 'pink', art: safeArt('ufoEl', { size: null, beam: false }) }),

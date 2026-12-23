@@ -9,7 +9,7 @@ export const ONLINE_RULES = Object.freeze({
   powerups: Object.freeze(['fifty', 'double', 'freeze']), // los únicos comodines del juego online (efecto personal)
   teamCounts: Object.freeze([2, 3, 4]),
   paces: Object.freeze(['auto', 'manual']),
-  maxPacksPerRoom: 60,                  // 22 planetas del juego (clase con cuenta de profe) + paquetes propios
+  maxPacksPerRoom: 60,                  // 23 planetas del juego (clase con cuenta de profe) + paquetes propios
   titleMax: 40,
   guestNameMin: 2,
   guestNameMax: 16,

@@ -135,7 +135,8 @@ async function construir(familias) {
   }
   const lineas = Object.entries(indice).map(([ref, x]) => `  ${JSON.stringify(ref)}: ${JSON.stringify(x)}`);
   writeFileSync(path.join(RAIZ, 'content', 'images.json'), `{\n${lineas.join(',\n')}\n}\n`);
-  writeFileSync(path.join(RAIZ, 'public', 'img', 'biblioteca.json'),
+  // En content/ y no en public/: el nombre de cada dibujo daría la respuesta de muchas preguntas (GET /api/custom-images/library).
+  writeFileSync(path.join(RAIZ, 'content', 'biblioteca.json'),
     `[\n${lib.map(({ ref, name, tags, cat }) => JSON.stringify({ ref, src: `/img/q/${indice[ref].f}`, name, tags, cat })).join(',\n')}\n]\n`);
   let borrados = 0;
   for (const f of readdirSync(SALIDA)) if (!vivos.has(f)) { rmSync(path.join(SALIDA, f)); borrados++; }

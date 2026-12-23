@@ -107,7 +107,7 @@ test('topes: por profe, en total y de frecuencia; antes de decir que no caben se
   assert.match(full.message, /40 MB/);
   await uploadOk(other, JPEG);
   srv.db.prepare('DELETE FROM custom_images WHERE user_id = ?').run(other.id);
-  setBytes(400 * MB);
+  setBytes(250 * MB);
   assert.equal((await fails(upload(other, JPEG), 409, 'conflict')).details.reason, 'image_quota_total');
   // Si la que ocupa el sitio ya no se usa, se borra sola y la nueva cabe.
   srv.db.prepare('DELETE FROM custom_packs').run();
@@ -164,8 +164,55 @@ test('editor: dibujos y fotos, textos por defecto y errores en su campo', async 
   const rows = (await ok(profe.client.get(`/api/custom-packs/${pack.id}`))).pack.questions;
   const mine = rows.find((q) => question.id.endsWith(`:${q.id}`));
   assert.equal(question.image?.src, mine.image?.src);
-  if (mine.oi) question.options.forEach((text, i) => assert.deepEqual(question.optionImages[i], mine.optionImages[mine.o.indexOf(text)]));
+  // La foto sin texto («Foto 2 (2)» en el editor) se llama aquí por su sitio en la pantalla.
+  const photo2 = mine.o.indexOf('Foto 2 (2)');
+  if (mine.oi) question.options.forEach((text, i) => assert.deepEqual(question.optionImages[i], mine.optionImages[mine.o.includes(text) ? mine.o.indexOf(text) : photo2]));
   assertNoRefs(await ok(sendAnswer(profe.client, question, { answer: 0 })));
+});
+
+test('fotos sin texto: «Foto 1»… sigue el orden en que se ven, no el que puso el profe', async (t) => {
+  const srv = await startImageServer(t, { start: startOnlineServer });
+  const profe = await srv.player({ teacher: true });
+  const refs = [];
+  for (const body of [JPEG, WEBP, WEBP_ALPHA, WEBP_LOSSLESS]) refs.push((await uploadOk(profe, body, body === JPEG ? 'image/jpeg' : 'image/webp')).ref);
+  const photoSrc = (ref) => `/img/foto/${ref.slice(5)}`;
+  const NAMES = ['Foto 1', 'Foto 2', 'Foto 3', 'Foto 4'];
+  const pack = await packOf(profe, Array.from({ length: 12 }, (_, n) => ({ d: 1, t: 'multiple', q: `¿Cuál es la buena número ${n + 1}?`, a: 0, oi: refs })));
+  const packIds = [`custom:${pack.id}`];
+  assert.deepEqual((await ok(profe.client.get(`/api/custom-packs/${pack.id}`))).pack.questions[0].o, NAMES, 'el editor las enseña en su orden');
+
+  let { question } = await startGame(profe.client, { mode: 'classic', packIds, difficulty: 1 });
+  const places = new Set();
+  while (question) {
+    assert.deepEqual(question.options, NAMES);
+    const right = question.optionImages.findIndex((p) => p.src === photoSrc(refs[0]));
+    places.add(right);
+    assert.deepEqual((await ok(profe.client.get('/api/games/current'))).question.options, NAMES);
+    const body = await ok(sendAnswer(profe.client, question, { answer: right }));
+    assert.equal(body.result.correct, true);
+    if (body.finished) break;
+    ({ question } = await ok(profe.client.post('/api/games/current/next')));
+  }
+  assert.ok(places.size > 1, 'la buena cambia de sitio');
+  const { answers } = (await ok(profe.client.get('/api/games/last'))).result.summary;
+  for (const a of answers) assert.deepEqual([a.options, a.correctAnswer], [NAMES, a.optionImages.findIndex((p) => p.src === photoSrc(refs[0]))]);
+
+  // En clase y en su informe, igual.
+  profe.ws.send({ t: 'room_create', mode: 'class', config: { questionCount: 5, seconds: 20, packIds } });
+  const { room } = await waitRoom(profe.ws, (r) => r.phase === 'lobby');
+  const guest = await srv.guest();
+  guest.ws.send({ t: 'room_join', code: room.code, name: 'Leo' });
+  await waitRoom(profe.ws, (r) => r.players.length === 1);
+  profe.ws.send({ t: 'room_start' });
+  const live = await waitRoom(guest.ws, (r) => r.phase === 'question');
+  assert.deepEqual(live.room.round.question.options, NAMES);
+
+  // Con un texto escrito que se llama igual que una de las otras, no se repiten; y lo escrito no se toca.
+  const { images } = srv.services;
+  const q = { o: ['Foto 1', 'Foto 2', 'Foto 3', 'Mi perro'], oi: [refs[0], refs[1], 'figura:3', refs[3]] };
+  assert.deepEqual(images.optionTexts(q, [1, 0, 2, 3]), ['Foto 1', 'Foto 2', 'Foto 3', 'Mi perro']);
+  assert.deepEqual(images.optionTexts(q, [2, 3, 1, 0]), ['Foto 3', 'Mi perro', 'Foto 3 (2)', 'Foto 4']);
+  assert.deepEqual(images.optionTexts({ o: ['Foto 4', 'a', 'b', 'c'] }, [3, 0, 1, 2]), ['c', 'Foto 4', 'a', 'b'], 'sin fotos, tal cual');
 });
 
 test('exportar e importar: los dibujos viajan, las fotos no, y se avisa', async (t) => {

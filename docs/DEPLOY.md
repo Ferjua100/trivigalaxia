@@ -414,7 +414,10 @@ node tools/backup-db.mjs
 - Crea un archivo `trivigalaxia-AAAAMMDD-HHMMSS.db` en la carpeta `backups` (dentro de la carpeta
   de datos), comprueba que está sano y conserva las **14 copias más recientes**. Mientras se hace, el
   archivo se llama `...db.partial`: si la copia se corta o sale mal, nunca queda con el nombre de una
-  copia buena (si ves un `.partial` viejo, puedes borrarlo).
+  copia buena (lo que deje una copia cortada de golpe lo quita la siguiente).
+- Antes de empezar comprueba que **la copia cabe en el disco**. Si no cabe, no copia nada y lo dice: borra copias
+  antiguas (guarda antes fuera las que quieras conservar) o usa `--out`. Cada copia ocupa lo mismo que la base de datos: con
+  muchas fotos de profes (hasta 250 MB) y un disco de 1 GB, usa `--keep 2`.
 - Opciones: `--keep 30` (guardar 30 copias; `0` = no borrar ninguna) y `--out /otra/carpeta`
   (guardarlas en otro sitio, por ejemplo un disco USB o una carpeta sincronizada con la nube).
 

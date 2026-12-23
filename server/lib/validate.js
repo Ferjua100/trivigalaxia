@@ -3,7 +3,7 @@
 //   const body = v.object(req.body);
 //   const grade = v.int(body.grade, 'curso', { min: 1, max: 6 });
 //   const mode  = v.oneOf(body.mode, 'modo', ['classic', 'survival']);
-//   const ids   = v.array(body.packIds, 'planetas', { min: 1, max: 22, of: (x, n) => v.string(x, n, { max: 40 }) });
+//   const ids   = v.array(body.packIds, 'planetas', { min: 1, max: 60, of: (x, n) => v.string(x, n, { max: 40 }) });
 // El segundo argumento es el nombre que se enseña en el mensaje. Opciones comunes:
 //   { optional: true } o { default: valor } → si el valor es undefined/null devuelve `default` (o undefined)
 //   { field: 'grade' } → clave que viaja en error.details.field (por defecto, el mismo nombre del mensaje)

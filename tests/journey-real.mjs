@@ -5,7 +5,7 @@
 //   ADULT_PASSWORD=<la misma> node tests/journey-real.mjs http://127.0.0.1:4110 [traza.json]
 //
 // Crea cuentas de prueba en ese servidor (y borra una): úsalo solo con una base de datos de
-// pruebas. Necesita leer content/packs para saber las respuestas (el servidor nunca las envía antes
+// pruebas. Necesita leer content/ para saber las respuestas (el servidor nunca las envía antes
 // de contestar). `ONLINE_TIME_SCALE` acelera las partidas online; sin él tarda varios minutos.
 // Con un segundo argumento guarda la primera respuesta real de cada ruta y mensaje (la «traza» con
 // la que se contrastan los ejemplos de docs/API.md).
@@ -22,8 +22,10 @@ const traceFile = process.argv[3];
 /** Respuestas correctas leídas del contenido: id de pregunta → pregunta completa. */
 function loadAnswers(contentDir) {
   const byId = new Map();
-  for (const file of readdirSync(join(contentDir, 'packs')).filter((name) => name.endsWith('.json'))) {
-    for (const question of JSON.parse(readFileSync(join(contentDir, 'packs', file), 'utf8')).questions ?? []) byId.set(question.id, question);
+  for (const dir of ['packs', 'image-questions']) {
+    for (const file of readdirSync(join(contentDir, dir)).filter((name) => name.endsWith('.json'))) {
+      for (const question of JSON.parse(readFileSync(join(contentDir, dir, file), 'utf8')).questions ?? []) byId.set(question.id, question);
+    }
   }
   return byId;
 }

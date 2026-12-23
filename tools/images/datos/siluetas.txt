@@ -50,7 +50,6 @@ scarab-beetle | Escarabajo | insecto
 squirrel | Ardilla | roedor, bosque
 porcupine | Puercoespín | roedor, púas
 armadillo | Armadillo | coraza, mamífero
-anteater | Oso hormiguero | mamífero, hormigas
 beaver | Castor | roedor, río, presa
 kangaroo | Canguro | marsupial, Australia
 bat | Murciélago | mamífero, vuela, noche

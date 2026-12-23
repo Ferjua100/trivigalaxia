@@ -7,8 +7,8 @@ import { C, rect } from './_comun.mjs';
 import { CONTINENTES, paises } from './_paises.mjs';
 
 const DIR = path.dirname(createRequire(import.meta.url).resolve('@johnmorrisdotca/hata/manifest.json'));
-/** Fuera: han cambiado de bandera hace poco o conviven dos. */
-const FUERA = new Set(['af', 'sy']);
+/** Fuera: han cambiado de bandera hace poco o conviven dos (af, sy), o la licencia del dibujo es dudosa (om). */
+const FUERA = new Set(['af', 'sy', 'om']);
 const OTRAS = {
   eu: ['Unión Europea', 'Organizaciones', ['europa']],
   'gb-eng': ['Inglaterra', 'Partes del Reino Unido', ['reino unido', 'europa']],

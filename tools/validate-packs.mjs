@@ -23,6 +23,9 @@ const ID_DIGITS = `[${DIFFICULTY_IDS.join('')}]`;
 // el signo menos cuenta: «−5 °C» no es «5 °C»
 const norm = (s) => s.toLowerCase().replace(/(?<![\p{L}\d])[−-](?=\d)/gu, 'menos ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
+// «Todas las anteriores», «A y B»… El «a y b» va suelto: «Roja y blanca» o «Antigua y Barbuda» sí valen.
+export const TRICK_OPTION = /todas las anteriores|ninguna de las anteriores|(?<![\p{L}\d])a y b(?![\p{L}\d])/iu;
+
 const zeros = () => Object.fromEntries(DIFFICULTY_IDS.map((d) => [d, 0]));
 const isText = (s) => typeof s === 'string' && s.trim() !== '';
 
@@ -50,7 +53,7 @@ function questionErrors(qu, id, extraKeys = []) {
     });
     if (new Set(qu.o.map((o) => norm(String(o)))).size !== 4) E('hay opciones repetidas');
     if (!Number.isInteger(qu.a) || qu.a < 0 || qu.a > 3) E('"a" debe ser el índice 0-3 de la opción correcta');
-    if (qu.o.some((o) => /todas las anteriores|ninguna de las anteriores|a y b/i.test(String(o)))) E('no uses "todas/ninguna de las anteriores" (las opciones se barajan)');
+    if (qu.o.some((o) => TRICK_OPTION.test(String(o)))) E('no uses "todas/ninguna de las anteriores" (las opciones se barajan)');
   } else if (qu.t === 'truefalse') {
     if (typeof qu.a !== 'boolean') E('en truefalse "a" debe ser true o false');
     if ('o' in qu) E('truefalse no lleva "o"');
@@ -138,7 +141,8 @@ function warnPictures(questions, W, imageOnly) {
   const uses = new Map(), families = new Map();
   for (const qu of questions) {
     const refs = [qu.img, ...(qu.oi ?? [])].filter(isText);
-    for (const ref of refs) uses.set(ref, (uses.get(ref) ?? 0) + 1);
+    // En Banderas la misma bandera sale muchas veces como respuesta de relleno: ahí solo se cuentan las de la pregunta.
+    for (const ref of imageOnly ? [qu.img].filter(isText) : refs) uses.set(ref, (uses.get(ref) ?? 0) + 1);
     for (const family of new Set(refs.map((ref) => ref.split(':')[0]))) families.set(family, (families.get(family) ?? 0) + 1);
     const right = qu.t === 'multiple' ? norm(qu.o[qu.a]) : '';
     const says = (text) => right.length > 2 && ` ${norm(text)} `.includes(` ${right} `);

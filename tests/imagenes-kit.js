@@ -1,7 +1,7 @@
 // Utilidades de los tests de las preguntas con imagen (tests/**/imagenes*.test.js). El planeta «dibujos» solo tiene
 // preguntas con imagen, y los profes tienen en la biblioteca figura:0 … figura:59 («Figura 0»…).
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startTestServer } from './helpers.js';
@@ -10,14 +10,11 @@ import { ok } from './solo-kit.js';
 
 export const IMAGE_PACKS = [{ id: 'alfa' }, { id: 'dibujos', imageOnly: true }];
 
-/** Carpeta public/ de prueba, con su biblioteca. Se borra al acabar el test. */
+/** Carpeta public/ de prueba. Se borra al acabar el test. */
 export function publicDir(t) {
   const dir = mkdtempSync(join(tmpdir(), 'tg-public-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  mkdirSync(join(dir, 'img'));
   writeFileSync(join(dir, 'index.html'), '<!doctype html><title>Prueba</title>');
-  const library = Object.entries(TEST_IMAGES).map(([ref, { f }]) => ({ ref, src: `/img/q/${f}`, name: ref.replace('figura:', 'Figura '), tags: [], cat: 'Figuras' }));
-  writeFileSync(join(dir, 'img', 'biblioteca.json'), JSON.stringify(library));
   return dir;
 }
 

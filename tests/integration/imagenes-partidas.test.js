@@ -9,6 +9,10 @@ import { ok, playToEnd, sendAnswer, startGame } from '../solo-kit.js';
 test('partida individual: imágenes en la pregunta, al reanudar, en la corrección y en el resumen', async (t) => {
   const srv = await startImageServer(t);
   const { client, id } = await srv.registerUser();
+  // Las ya vistas salen las últimas: así tocan cinco con imagen en la pregunta y cinco en las respuestas.
+  const all = srv.services.packs.get('dibujos').byDifficulty[2];
+  const fresh = new Set([...all.filter((q) => q.img && !q.oi).slice(0, 5), ...all.filter((q) => q.oi).slice(0, 5)]);
+  srv.services.questions.markSeen(id, all.filter((q) => !fresh.has(q)).map((q) => q.id));
   let { question } = await startGame(client, { mode: 'classic', packIds: ['dibujos'], difficulty: 2 });
   const shown = [];
   for (let n = 1; question; n++) {

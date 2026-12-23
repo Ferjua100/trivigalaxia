@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, chownSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, chownSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
@@ -186,6 +186,40 @@ test('DEP-2: una copia que no pasa la comprobación no deja ningún archivo con 
   const outDir = join(dataDir, 'copias');
   await assert.rejects(backupDatabase({ dataDir, outDir, keep: 0 }), /users/);
   assert.deepEqual(readdirSync(outDir), [], 'ni la copia a medias ni sus -journal/-wal/-shm');
+});
+
+test('copia de seguridad: si no cabe en el disco lo dice claro y no deja nada a medias', async (t) => {
+  const dataDir = await seededDatabase(t);
+  const outDir = join(dataDir, 'copias');
+  const size = statSync(join(dataDir, DB_FILENAME)).size;
+  const RESERVE = 20 * 1024 * 1024;
+  const old = 'trivigalaxia-20261218-030000.db';
+  mkdirSync(outDir);
+  writeFileSync(join(outDir, old), '');
+  let asked;
+  await assert.rejects(backupDatabase({ dataDir, outDir, freeSpace: (dir) => { asked = dir; return size + RESERVE - 1; } }), (err) => {
+    assert.match(err.message, /no hay sitio en el disco: la copia ocupa [\d,]+ MB y quedan [\d,]+ MB libres/);
+    assert.match(err.message, /No se ha copiado nada/);
+    assert.match(err.message, /--out/);
+    return true;
+  });
+  assert.equal(asked, outDir, 'mira el disco donde va la copia');
+  assert.deepEqual(readdirSync(outDir), [old], 'ni copia nueva ni a medias, y las de antes siguen');
+  const { file } = await backupDatabase({ dataDir, outDir, freeSpace: () => size + RESERVE });
+  assert.ok(existsSync(file), 'justo, pero cabe');
+});
+
+test('copia de seguridad: se quita lo que dejó otra cortada de golpe, pero no la que se está haciendo ahora', async (t) => {
+  const dataDir = await seededDatabase(t);
+  const outDir = join(dataDir, 'copias');
+  mkdirSync(outDir);
+  const stale = ['trivigalaxia-20261218-030000.db.partial', 'trivigalaxia-20261218-030000.db.partial-journal'];
+  const kept = ['trivigalaxia-20261217-030000.db', 'trivigalaxia-20261219-030000.db.partial', 'otra-cosa.partial'];
+  for (const name of [...stale, ...kept]) writeFileSync(join(outDir, name), 'x');
+  const yesterday = new Date(Date.now() - 86_400_000);
+  for (const name of [...stale, kept[0], kept[2]]) utimesSync(join(outDir, name), yesterday, yesterday);
+  await assert.rejects(backupDatabase({ dataDir, outDir, freeSpace: () => 0 }), /no hay sitio/);
+  assert.deepEqual(readdirSync(outDir).sort(), [...kept].sort());
 });
 
 test('DEP-2: al podar copias antiguas también se borra su -journal', (t) => {

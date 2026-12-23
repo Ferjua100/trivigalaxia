@@ -5,7 +5,8 @@
 //   libraryName('dibujo:gato')                    'Gato' (null si aún no se ha cargado)
 //   libraryCategories(items)                      [{ name, count }] en el orden del archivo
 //
-// Los datos salen de /img/biblioteca.json, que genera tools/images/build.mjs (docs/IMAGENES.md §3).
+// Los datos salen de GET /api/custom-images/library, solo para profes (docs/IMAGENES.md §3): no son un fichero público porque
+// el nombre de cada dibujo daría la respuesta de muchas preguntas.
 
 export const fold = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const wordsOf = (t) => fold(t).split(/[^a-z0-9]+/).filter(Boolean);
@@ -61,9 +62,10 @@ let promise = null;
 let names = new Map();
 /** Si falla no se guarda el fallo: la próxima vez se vuelve a pedir. */
 export function loadLibrary() {
-  promise ??= fetch('/img/biblioteca.json', { credentials: 'same-origin' })
+  // Con fetch y no con core/api.js, que nunca usa la caché: aquí el navegador pregunta si ha cambiado y se ahorra la descarga.
+  promise ??= fetch('/api/custom-images/library', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
     .then((r) => { if (!r.ok) throw new Error(`biblioteca ${r.status}`); return r.json(); })
-    .then((items) => {
+    .then(({ library: items }) => {
       if (!Array.isArray(items) || !items.length) throw new Error('biblioteca vacía');
       names = new Map(items.map((item) => [item.ref, item.name]));
       return items;

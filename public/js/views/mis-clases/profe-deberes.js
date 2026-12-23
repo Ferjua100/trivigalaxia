@@ -1,6 +1,6 @@
 // TriviGalaxia — MIS CLASES · PROFE · #/mis-clases/:id/deberes/nuevo (?planeta=<id>): preparar y mandar deberes en dos pasos.
 //
-//   1. «Qué»: planetas (los 22 y los paquetes propios), dificultad (la del curso de la clase) y número de preguntas.
+//   1. «Qué»: planetas (los 23 y los paquetes propios), dificultad (la del curso de la clase) y número de preguntas.
 //   2. «Revisar y mandar»: las preguntas con su respuesta (POST /groups/homework/preview) y «Cambiar esta»; título (propuesto
 //      solo), fecha, si se pueden repetir y para qué clases → POST /groups/homework.
 

@@ -56,6 +56,7 @@
 @supports (width: 1cqh) { .qcard__frame { width: min(100cqw, 100cqh * var(--pic-ar)); height: min(100cqh, 100cqw / var(--pic-ar)); } }
 .qcard__frame::after { content: ''; position: absolute; inset: -.15rem; border-radius: inherit; box-shadow: inset 0 0 0 2px rgba(29, 23, 71, .13); pointer-events: none; }
 .qcard__frame > .pic { width: 100%; height: 100%; aspect-ratio: auto; border-radius: inherit; overflow: hidden; }
+.qcard__frame > .pic > .pic__img { inset: .4rem; width: calc(100% - .8rem); height: calc(100% - .8rem); }   /* margen justo para que el marco redondo no recorte las esquinas (banderas) */
 .qcard__frame > .pic.is-loading { background: var(--paper-2); }
 .qcard__frame--zoom { cursor: zoom-in; transition: transform var(--t-med) var(--e-back); }
 .qcard__frame--zoom:hover { transform: scale(1.015); }

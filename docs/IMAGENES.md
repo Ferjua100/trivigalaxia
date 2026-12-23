@@ -54,8 +54,10 @@ Referencia = `familia:parámetros`, en minúsculas sin tildes (`dibujo:gato`, `r
   pudiera ser la respuesta (o, si es fina, la parte se resalta en color y las demás se atenúan). Revisados así todos los diagramas, punta a punta: los huesos, los dedos, las uñas, el cuello
   y los nervios del diente se señalan además en color, y lo que es un conjunto (`cuerpo:cabeza`, `relieve:archipielago`) se rodea entero.
 - **Catálogo** para quien escribe preguntas: `tools/images/CATALOGO.md` (generado): cada familia, su sintaxis y la lista completa de lo que hay.
-- **Biblioteca del profe**: `public/img/biblioteca.json` = `[{ "ref", "src", "name": "Gato", "tags": ["animal", …], "cat": "Animales" }]`: dibujos y
-  banderas (los de `dibujo:` y `bandera:`), más figuras y siluetas sueltas si aportan.
+- **Biblioteca del profe**: `content/biblioteca.json` = `[{ "ref", "src", "name": "Gato", "tags": ["animal", …], "cat": "Animales" }]`: dibujos y
+  banderas (los de `dibujo:` y `bandera:`), más figuras y siluetas sueltas si aportan. **No se publica**: el nombre de
+  cada fichero daría la respuesta de muchas preguntas. La da `GET /api/custom-images/library`, solo a cuentas de profe. Ningún fichero de `public/` puede
+  relacionar un hash con su nombre o su referencia (lo vigila un test).
 
 ### Lo que faltaba por decidir (arte)
 
@@ -63,7 +65,7 @@ Referencia = `familia:parámetros`, en minúsculas sin tildes (`dibujo:gato`, `r
 - **`grafico:`** admite cifras en los rótulos (`1900=5`) y hasta 13 caracteres; las tildes salen de la lista `TILDES` de `families/datos.mjs` (si falta una palabra, se añade ahí).
 - **`cuadricula:50x25:m:agua`** pinta la cuadrícula en azul (piscinas).
 - **Preguntas repetidas entre planetas**: el mismo dibujo puede salir en dos planetas si se pregunta otra cosa; el mismo dibujo con la misma idea, no.
-- **Banderas** de `hata` y no de `flag-icons`, que las estira todas a 4:3. No hay de Afganistán ni de Siria (han cambiado hace poco o conviven dos), ni de Andalucía,
+- **Banderas** de `hata` y no de `flag-icons`, que las estira todas a 4:3. No hay de Afganistán ni de Siria (han cambiado hace poco o conviven dos), ni de Omán (licencia dudosa), ni de Andalucía,
   Aragón, Asturias, Cantabria, Ceuta y Melilla (el paquete no las trae). `help` avisa de las que son casi iguales: no se ponen juntas.
 - **Familias de más**: `mapa-africa:`, `mapa-asia:`, `mapa-america:`, `mapa-oceania:` (como `mapa-europa:`), `forma-pais:` (la silueta de un país) y `sombra:<dibujo>` (la
   sombra de cualquier dibujo, para «¿De quién es esta sombra?»).
@@ -102,7 +104,7 @@ Referencia = `familia:parámetros`, en minúsculas sin tildes (`dibujo:gato`, `r
 - **Al arrancar** se comprueba pregunta a pregunta: la que esté mal, o cuyo dibujo no esté en `images.json`, se salta con un aviso y se juega con las
   demás. Un planeta `imageOnly` al que le queden menos de 30 en alguna dificultad no sale. Los mínimos y los repartos solo los mira `validate-packs.mjs`.
 - **`validate-packs.mjs`** da por buena una referencia si está en `images.json` o si `tools/images` la sabe dibujar. Error: `bandera:` fuera de su planeta.
-  Avisos (con `--strict` cuentan como errores): por debajo de 40/30/20/10, familias de más del 40 %, imágenes usadas más de 2 veces, y `alt` o enunciado con el texto de la respuesta.
+  Avisos (con `--strict` cuentan como errores): por debajo de 40/30/20/10, familias de más del 40 %, imágenes usadas más de 2 veces (en Banderas solo cuentan las de la pregunta: las respuestas repiten banderas a propósito), y `alt` o enunciado con el texto de la respuesta.
 - **`preload`** va en `room` (no en `round`) y también en `scoreboard`; `[]` en las demás fases. Van por orden alfabético, para que no se sepa cuál es cuál.
 - **Seguimiento**: `hardest` lleva además `a`, para saber cuál de las `optionImages` es la buena.
 - **Exportar**: la cabecera `X-Images-Lost` dice cuántas preguntas han perdido alguna imagen en el archivo.
@@ -114,7 +116,7 @@ Referencia = `familia:parámetros`, en minúsculas sin tildes (`dibujo:gato`, `r
   Se quitan EXIF, XMP y comentarios (una foto de móvil lleva la ubicación). Se guarda en la base de datos (tabla `custom_images`), así entra en la copia.
 - `GET /img/foto/<id>`: pública por enlace (los invitados de una clase la necesitan), `nosniff`, `Content-Type` fijo por lo comprobado,
   `Content-Disposition: inline`, CSP `default-src 'none'; sandbox`, caché privada larga.
-- Límites: 40 MB por profe, 400 MB en total y límite de frecuencia (120 cada 10 minutos). Mensajes claros al llegar. Antes de decir que no caben se
+- Límites: 40 MB por profe, 250 MB en total (el disco es de 1 GB y ahí van también las copias) y límite de frecuencia (120 cada 10 minutos). Mensajes claros al llegar. Antes de decir que no caben se
   hace la limpieza. Las que pesan de más dan 413; las que tardan más de 60 s en llegar se cortan.
 - El servidor no abre la imagen: recorre sus trozos y la monta de nuevo solo con los que hacen falta para pintarla (también sin perfil de color). Se
   pierde el giro que apuntan los móviles en EXIF: el navegador la tiene que mandar ya derecha. No valen las animadas ni las CMYK.
@@ -123,6 +125,8 @@ Referencia = `familia:parámetros`, en minúsculas sin tildes (`dibujo:gato`, `r
   24 h de gracia para lo recién subido) y al borrar la cuenta del profe, salvo que siga en deberes o informes de… nadie: al borrar la cuenta se va todo.
 - `custom_questions` gana columnas `img`, `alt`, `oi` (migración aditiva). `alt` es opcional para el profe (con dibujos se rellena con su nombre solo si no
   delata: por defecto «Imagen de la pregunta»). En `oi`, el texto de cada opción es opcional: si falta, el nombre del dibujo o «Foto 1»…
+  Al jugar, ese «Foto N» se numera por su sitio en la pantalla (`images.optionTexts`), no por el orden en que las puso el profe, que daría una pista.
+  Lo guardado, el editor y los informes por pregunta siguen con el número original.
 - Exportar a JSON lleva las referencias de la biblioteca; las fotos no viajan y se avisa. CSV: solo texto, y se avisa si había imágenes.
   Importar JSON acepta referencias de la biblioteca y rechaza `foto:` que no sean suyas.
 
@@ -155,12 +159,16 @@ Referencia = `familia:parámetros`, en minúsculas sin tildes (`dibujo:gato`, `r
 
 ## 7. Planeta Banderas (decisión del dueño, posterior a lo de arriba)
 
-- Hay un planeta nuevo, el 23: `banderas`, «Planeta Banderas», asignatura «Banderas del mundo», 600 monedas. **Todas las preguntas sobre banderas de
+- Está integrado como el planeta 23: `banderas`, «Planeta Banderas», asignatura «Banderas del mundo», 600 monedas. **Todas las preguntas sobre banderas de
   países van ahí y SOLO ahí.** En los otros 22 planetas no se usa `bandera:` ni en `img` ni en `oi`, ni se pregunta por la bandera de un país
   (quien escriba `geo-mundo`, `geo-espana`, `cultura` o `ingles` usa mapas, monumentos, dibujos…). Las banderas siguen en la biblioteca del profe.
 - `banderas` tiene 400 preguntas (100 por dificultad), casi todas con imagen. En el manifiesto lleva `"imageOnly": true`: no tiene fichero en
   `content/packs/`, y su `content/image-questions/banderas.json` lleva 100 por dificultad, numeradas desde 001, con o sin `img`/`oi`.
-- Lo escriben y lo integran otros agentes (borradores fuera de `preguntas/`). Quien esté con el resto no crea el planeta ni toca el manifiesto.
+- **Lo que sí puede estar en otros planetas**: las banderas que no son de un país (la bandera azul de las playas, la de cuadros, la pirata). En
+  `banderas` no se repite la misma idea con la misma respuesta.
+- **Los números suben solos**: 23 planetas, 230 niveles y 690 estrellas. Ningún logro pide «todos los planetas» (el que más, 20 planetas, 20 jefes u 8
+  planetas completos), así que nadie pierde ninguno. Quien tenía los 22 pasa a ver «22 de 23», y quien tenía las 660 estrellas, 660 de 690.
+- `packs.list()` da `banderas` como uno más: tienda, campaña, salas, clase, deberes, reto diario y panel del profe no distinguen los `imageOnly`.
 
 ## 8. Editor de paquetes: lo que se envía y lo que vuelve
 
@@ -173,7 +181,7 @@ Referencia = `familia:parámetros`, en minúsculas sin tildes (`dibujo:gato`, `r
 - Exportar una pregunta con fotos: sale sin `img`/`alt`; si alguna de sus `oi` es una foto, sale sin `oi` y se queda con los textos.
 - Antes de subir una foto, el editor la enseña ya enderezada y deja girarla. Rechaza con un mensaje claro lo que no es una imagen, lo que pasa de 40 MB, lo que
   mide menos de 32 px y las fotos HEIC si el navegador no sabe abrirlas. El fondo transparente pasa a blanco.
-- El orden de los dibujos y de las categorías en el selector es el de `public/img/biblioteca.json`. Una imagen no se puede repetir en dos respuestas.
+- El orden de los dibujos y de las categorías en el selector es el de `content/biblioteca.json`. Una imagen no se puede repetir en dos respuestas.
 
 ## 9. Pantallas de juego: decisiones
 

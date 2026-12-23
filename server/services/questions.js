@@ -161,7 +161,7 @@ export default function createQuestionsService(ctx) {
     }
     const order = rng.shuffle(q.o.map((_, i) => i));
     return {
-      question: { ...base, options: order.map((i) => q.o[i]), ...images.fields(q, order) },
+      question: { ...base, options: images.optionTexts(q, order), ...images.fields(q, order) },
       key: { id: q.id, t: q.t, order, correct: order.indexOf(q.a) },
     };
   }

@@ -120,7 +120,7 @@ test('migración 450: solo añade, no toca los datos que había, y repetirla no 
   db.close();
 });
 
-test('contenido oficial con imagen: los 22 planetas, sin errores, numeradas desde el 101 y sin banderas fuera de su planeta', () => {
+test('contenido oficial con imagen: los 22 planetas con preguntas de texto, sin errores, numeradas desde el 101 y sin banderas fuera de su planeta', () => {
   const content = fileURLToPath(new URL('../../content/', import.meta.url));
   const images = JSON.parse(readFileSync(join(content, 'images.json'), 'utf8'));
   const manifest = JSON.parse(readFileSync(join(content, 'packs.manifest.json'), 'utf8'));
@@ -136,6 +136,30 @@ test('contenido oficial con imagen: los 22 planetas, sin errores, numeradas desd
     }
     assert.ok(!pack.questions.some((q) => [q.img, ...(q.oi ?? [])].some((ref) => ref?.startsWith('bandera:'))), id);
   }
+});
+
+test('Planeta Banderas: 400 preguntas, 100 por dificultad desde la 001, y ningún otro pregunta por la bandera de un país', () => {
+  const content = fileURLToPath(new URL('../../content/', import.meta.url));
+  const read = (...path) => JSON.parse(readFileSync(join(content, ...path), 'utf8'));
+  const images = read('images.json');
+  const { packs } = read('packs.manifest.json');
+  assert.deepEqual(packs.filter((p) => p.imageOnly).map((p) => [p.id, p.order, p.unlock]), [['banderas', 23, { type: 'coins', price: 600 }]]);
+  assert.ok(!readdirSync(join(content, 'packs')).includes('banderas.json'));
+  const pack = read('image-questions', 'banderas.json');
+  assert.deepEqual(validateImagePack(pack, 'banderas', (ref) => ref in images, { imageOnly: true }).errors, []);
+  for (const d of [1, 2, 3, 4]) assert.deepEqual(pack.questions.filter((q) => q.d === d).map((q) => Number(q.id.slice(-3))), Array.from({ length: 100 }, (_, i) => i + 1), `d${d}`);
+
+  // Las banderas que no son de un país sí pueden estar en otros planetas.
+  const others = ['packs', 'image-questions'].flatMap((dir) => readdirSync(join(content, dir)).filter((f) => f !== 'banderas.json').flatMap((f) => read(dir, f).questions));
+  const flags = others.filter((q) => /\bbanderas?\b/i.test(q.q));
+  const allowed = /playa|bandera azul|cuadros|pirata|calavera|especie bandera|la Luna|banderas diferentes/i;
+  assert.deepEqual(flags.filter((q) => !allowed.test(`${q.q} ${(q.o ?? []).join(' ')} ${q.x}`)).map((q) => `${q.id}: ${q.q}`), []);
+});
+
+test('validador: «a y b» es una respuesta trampa, pero no dentro de otras palabras', () => {
+  const errorsWith = (option) => problemsWith((q) => { q.o = [option, 'Uno', 'Dos', 'Tres']; });
+  for (const option of ['Roja y blanca', 'Antigua y Barbuda', 'Azul, blanca y blanca', 'Está y bien']) assert.deepEqual(errorsWith(option), [], option);
+  for (const option of ['a y b', 'La A y B', 'Solo a y b.', 'Todas las anteriores']) assert.notDeepEqual(errorsWith(option), [], option);
 });
 
 test('validador: «−5 °C» y «5 °C» son respuestas distintas', () => {

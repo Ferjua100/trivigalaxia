@@ -87,7 +87,7 @@ export default async function maquetaInicio(ctx) {
   /* ---------- modos ---------- */
   const maqueta = (nombre) => toast(`Maqueta: aquí se abriría «${nombre}».`, { type: 'info', id: 'maqueta', icon: 'info' });
   const modos = h('div.mq-modes', { role: 'group', aria: { label: 'Modos de juego' } },
-    ModeCard({ title: 'Campaña', sub: 'Planeta 3 de 22', tone: 'violet', art: planetEl(CAMPANA, { size: null, animated: false }), progress: 3 / 22, onClick: () => maqueta('Campaña') }),
+    ModeCard({ title: 'Campaña', sub: 'Planeta 3 de 23', tone: 'violet', art: planetEl(CAMPANA, { size: null, animated: false }), progress: 3 / 23, onClick: () => maqueta('Campaña') }),
     ModeCard({ title: 'Reto diario', sub: 'Una partida, un cofre', tone: 'gold', art: icon('calendario', { size: null }), badge: 'Nuevo', onClick: () => maqueta('Reto diario') }),
     ModeCard({ title: 'Online', sub: `Liga Plata · ${fmtNumber(me.trophies ?? 420)}`, tone: 'blue', art: trophyEl('plata', { size: null }), onClick: () => maqueta('Online') }),
     ModeCard({ title: 'Con amigos', sub: 'Crea una sala o únete', tone: 'pink', art: ufoEl({ size: null, animated: true, beam: false }), onClick: () => maqueta('Sala') }));

@@ -10,7 +10,7 @@ Solo cuentas de profe (`teacher_required` 403 en todas las rutas de `/api/teache
 El servidor manda: el cliente oculta, pero cada regla se comprueba al empezar partida, comprar, crear sala, etc.
 
 ### 1.1 Interruptores de planetas
-- El profe apaga y enciende cualquiera de los 22 planetas cuando quiera. **Al menos un planeta GRATIS tiene que quedar encendido**
+- El profe apaga y enciende cualquiera de los 23 planetas cuando quiera. **Al menos un planeta GRATIS tiene que quedar encendido**
   (409 `conflict`, `reason: 'last_free_pack'`): una cuenta nueva siempre tiene algo que jugar y el reto diario sale de ellos.
 - **Apagar no quita nada**: quien lo tenía lo conserva con sus estrellas y su progreso, y todo vuelve igual al encenderlo.
 - Apagado, para todos (también para el profe): no sale en Partida rápida, Contrarreloj, Supervivencia, Campaña, prueba del día,
@@ -70,7 +70,7 @@ El servidor manda: el cliente oculta, pero cada regla se comprueba al empezar pa
   tenga; el que está apagado (o nunca se ha publicado) solo sigue si la dirige su autor.
 - **Las respuestas a paquetes de profe cuentan en `answer_stats`, en vistas y en Repaso** (también en deberes y clase), y por tanto salen en
   el Seguimiento de «Mis clases» como un tema más, con el nombre del paquete. Los consumidores que recorren planetas oficiales no
-  deben romperse ni contarlos como planetas («22 planetas», logros de planetas, etc.).
+  deben romperse ni contarlos como planetas («23 planetas», logros de planetas, etc.).
   - En **Repaso** salen los de paquetes encendidos y los de paquetes que nunca han estado en la tienda (jugados en clase o en deberes), aunque el
     alumno no tenga el paquete. Los de uno apagado se esconden y vuelven al encenderlo.
   - En la ficha del alumno, «lo que más falla» no enseña preguntas de paquetes de **otro** profe (llevan la respuesta).

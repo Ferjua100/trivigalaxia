@@ -10,10 +10,11 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
   bots: si no hay nadie buscando, se espera o se crea una sala para invitar a un amigo), salas privadas con código para la familia y los
   amigos, y **modo clase** para que el profe lance una partida a toda el aula. El modo clase es solo
   para profes: se activa en la cuenta del profe desde **Zona de adultos › Juego online › Cuenta de
-  profe**, y entonces puede usar en clase los 22 planetas aunque no los tenga (los alumnos entran con
+  profe**, y entonces puede usar en clase los 23 planetas aunque no los tenga (los alumnos entran con
   el código, no necesitan nada y no ganan esos planetas por jugar).
-- **22 planetas** y **11.007 preguntas**: 400 de texto en cada uno (8.800 en total), 100 de cada dificultad, y además 2.207 **con
-  imagen** (unas 100 por planeta, más en las fáciles): dibujos, mapas, relojes, gráficos… Dificultades: Fácil (1.º-2.º),
+- **23 planetas** y **11.407 preguntas**. En 22 planetas hay 400 de texto (8.800 en total), 100 de cada dificultad, y además 2.207 **con
+  imagen** (unas 100 por planeta, más en las fáciles): dibujos, mapas, relojes, gráficos… El 23, el **Planeta Banderas**, tiene 400
+  preguntas sobre las banderas del mundo, casi todas con imagen. Dificultades: Fácil (1.º-2.º),
   Media (3.º-4.º), Difícil (5.º-6.º) y **Experto** (para retarse, más allá de 6.º), además de la
   dificultad Automática, que se adapta al jugador (y en 5.º y 6.º puede llegar hasta Experto). Todas con una
   explicación que se enseña al contestar: fallar también enseña.
@@ -226,9 +227,10 @@ instalación:
 - **No hay que configurar nada.** Las fotos se guardan dentro de `trivigalaxia.db`, así que entran en las
   copias de seguridad.
 - **Cuánto ocupan**: se reducen antes de subirlas (150 KB como mucho cada una). Hay un tope de **40 MB por
-  profe** y **400 MB en total**; al llegar, el juego avisa y no deja subir más. Cada copia de seguridad ocupa
-  lo mismo que la base de datos y se guardan 14: si se van a usar muchas fotos, vigila el espacio del disco
-  y amplíalo si hace falta.
+  profe** y **250 MB en total**; al llegar, el juego avisa y no deja subir más. Cada copia de seguridad ocupa
+  lo mismo que la base de datos y se guardan 14: con muchas fotos y un disco de 1 GB no caben tantas. La
+  herramienta de copias lo comprueba antes de empezar y avisa; guarda menos (`--keep 2`), en otro disco
+  (`--out`) o amplía el disco.
 - **Quién las ve**: quien juega el paquete y cualquiera que tenga el enlace de la imagen. Pide a los profes que
   **no suban fotos en las que se reconozca a alumnos**; el juego también se lo recuerda.
 - **Qué se quita**: los datos que añade el móvil a la foto (el lugar, la fecha, el modelo).
@@ -354,7 +356,7 @@ edad, una sola respuesta indiscutible y nada que pueda asustar u ofender a un ni
 Añade un elemento a la lista `packs`:
 
 ```json
-{ "id": "volcanes", "order": 23, "name": "Planeta Magmar", "subject": "Volcanes y terremotos",
+{ "id": "volcanes", "order": 24, "name": "Planeta Magmar", "subject": "Volcanes y terremotos",
   "description": "Volcanes, lava, terremotos y el interior de la Tierra.",
   "emoji": "🌋", "colors": ["#FF6B35", "#9D0208", "#FFBA08"], "style": "lava",
   "unlock": { "type": "coins", "price": 800 } }

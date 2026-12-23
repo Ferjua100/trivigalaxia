@@ -2,7 +2,7 @@
 // (tools/validate-packs.mjs), pero sin exigir 30 preguntas por dificultad ni el formato de los ids.
 // Funciones puras: no tocan la base de datos. Devuelven { ok, value } o { ok: false, errors } para
 // que la importación pueda informar fila a fila sin lanzar.
-import { LIMITS as OFFICIAL_LIMITS } from '../../../tools/validate-packs.mjs';
+import { LIMITS as OFFICIAL_LIMITS, TRICK_OPTION } from '../../../tools/validate-packs.mjs';
 import { findProfanity, findSplitProfanity } from '../../lib/profanity.js';
 
 /** Dificultades de las preguntas de los paquetes propios (sin Experto, ver validateQuestion). */
@@ -29,7 +29,6 @@ export const DEFAULT_LOOK = Object.freeze({ emoji: '⭐', colors: Object.freeze(
 
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
-const TRICK_OPTION = /todas las anteriores|ninguna de las anteriores|\ba y b\b/i;
 // Fichas que son solo cuentas («53x0», «5+3=8»): el filtro lee los dígitos como letras y daría falsos positivos.
 const ARITHMETIC = /^[\d.,+\-x×*÷/=:()%<>^]+$/i;
 const WORD_BREAK = /[\s,;.:¿?¡()«»"“”…/\\–—]+/u;

@@ -56,7 +56,7 @@ docs/                 SPEC.md (este), API.md (lo escribe el servidor), DEPLOY.md
 
 ## 3. Contenido: planetas (paquetes de preguntas)
 
-`content/packs.manifest.json` lista los 22 planetas (id, nombre, asignatura, descripción, emoji,
+`content/packs.manifest.json` lista los 23 planetas (id, nombre, asignatura, descripción, emoji,
 colores, estilo visual, `unlock`). Tipos de desbloqueo:
 
 | unlock.type   | Cómo se consigue                                              |
@@ -80,10 +80,12 @@ vez al día (una partida rápida con un planeta bloqueado: "prueba del día").
 ] }
 ```
 - `d`: dificultad 1/2/3/4 (4 = **Experto**, decisión del dueño, ver §5). **100 preguntas por dificultad = 400 por planeta**
-  (8.800 en los 22 planetas). En cada dificultad, entre el 12 y el 28 % son `truefalse`, mezclando verdaderas y falsas.
+  (8.800 en los 22 planetas de texto). En cada dificultad, entre el 12 y el 28 % son `truefalse`, mezclando verdaderas y falsas.
 - **Con imagen** (`content/image-questions/<id>.json`, ver docs/IMAGENES.md): 2.207 más, numeradas desde el 101. Son 100 por planeta
   (40 fáciles, 30 medias, 20 difíciles y 10 de Experto) salvo `naturaleza` (101: 40/30/20/11), `animales` (102: 40/31/21/10) y
-  `oceanos` (104: 40/33/21/10). En total, **11.007 preguntas** en los 22 planetas.
+  `oceanos` (104: 40/33/21/10). El 23, `banderas` («Planeta Banderas», 600 monedas), es `"imageOnly": true`: no tiene fichero en
+  `content/packs/` y sus 400 preguntas (100 por dificultad, numeradas desde el 001, casi todas con imagen) están aquí. En total,
+  **11.407 preguntas** en los 23 planetas. Las preguntas sobre banderas de países van solo en `banderas`.
 - `id`: `<planeta>-<d>-<NNN>`. **Un id publicado no cambia nunca ni se reutiliza** (las partidas guardadas, el repaso y
   las estadísticas apuntan a él). Para añadir preguntas sin id: `node tools/merge-new-questions.mjs <carpeta>` (con
   `<carpeta>/<planeta>/d1.json … d4.json`), que continúa la numeración de cada dificultad, deja intactas las líneas que ya

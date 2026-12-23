@@ -24,7 +24,6 @@ Licencia: <https://creativecommons.org/licenses/by/3.0/>.
 
 - Castilla y León: [Rastrojo (D•ES)](https://commons.wikimedia.org/wiki/File:Flag_of_Castile_and_Le%C3%B3n.svg), CC BY 3.0.
 - La Rioja: [jynus](https://commons.wikimedia.org/wiki/File:Flag_of_La_Rioja_(with_coat_of_arms).svg), CC BY 2.5.
-- Omán: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Flag_of_Oman.svg), con la [Open Government Licence de Omán](https://www.oman.om/en/home-footer-level/faq/open-government-licence-oman).
 - Unión Europea: el emblema se puede usar mientras no parezca que la Unión apoya el juego ([condiciones](https://european-union.europa.eu/legal-notice_en)).
 
 Una bandera puede ser de dominio público como dibujo y tener además normas de uso en su país: aquí solo se usan para aprender a reconocerlas.

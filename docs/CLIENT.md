@@ -902,7 +902,7 @@ await ctx.session.refresh();
 | `StatTile({ icon, value, label, tone: 'accent'\|'ok'\|'info'\|'xp'\|'bad' })` | casilla de dato (perfil, resultados, estadísticas). `setValue(v)` |
 
 ```js
-ModeCard({ title: 'Campaña', sub: 'Planeta 3 de 22', tone: 'violet', art: planetEl(pack, { size: null, animated: false }), progress: 3 / 22, href: '#/aventura' })
+ModeCard({ title: 'Campaña', sub: 'Planeta 3 de 23', tone: 'violet', art: planetEl(pack, { size: null, animated: false }), progress: 3 / 23, href: '#/aventura' })
 MissionRow({ icon: 'fuego', title: 'Acierta 5 seguidas', value: 3, goal: 5, reward: { coins: 80 },
   onClaim: async (row, btn) => { const r = await ctx.api.post(`/missions/${id}/claim`); await ctx.chrome.topbar.coins.collect(btn, r.rewards.coins); await ctx.session.refresh(); } })
 ```

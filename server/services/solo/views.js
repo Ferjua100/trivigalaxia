@@ -5,7 +5,7 @@ import { POWERUP_LIMITS } from '../../../shared/constants.js';
 import { toIso } from '../../lib/dates.js';
 import { MODE_RULES, PHASES, SOLO_RULES } from './rules.js';
 
-const servedOptions = (q, order) => (order ? order.map((i) => q.o[i]) : null);
+const servedOptions = (q, order, images) => (order ? images.optionTexts(q, order) : null);
 
 /**
  * Última pregunta ya corregida (fase 'feedback'), tal como se mostró: para repintar la corrección al
@@ -16,7 +16,7 @@ export function lastQuestionView(state, getQuestion, images) {
   const entry = state.answers.at(-1);
   const q = entry ? getQuestion(entry.id) : null;
   if (!q) return null;
-  return { number: entry.index + 1, id: q.id, packId: q.packId, d: q.d, t: q.t, q: q.q, options: servedOptions(q, entry.order), ...images.fields(q, entry.order) };
+  return { number: entry.index + 1, id: q.id, packId: q.packId, d: q.d, t: q.t, q: q.q, options: servedOptions(q, entry.order, images), ...images.fields(q, entry.order) };
 }
 
 /**
@@ -36,7 +36,7 @@ export function questionView(state, q, now, images) {
     d: q.d,
     t: q.t,
     q: q.q,
-    options: servedOptions(q, cur.key.order),
+    options: servedOptions(q, cur.key.order, images),
     ...images.fields(q, cur.key.order),
     timeLimitMs: cur.limitMs,         // null en contrarreloj (manda el reloj de la partida)
     remainingMs: cur.deadlineAt === null ? null : Math.max(0, cur.deadlineAt - now),
@@ -123,7 +123,7 @@ export function answersView(state, getQuestion, images) {
       d: entry.d,
       t: q?.t ?? (entry.order ? 'multiple' : 'truefalse'),
       q: q?.q ?? '',
-      options: q ? servedOptions(q, entry.order) : null,
+      options: q ? servedOptions(q, entry.order, images) : null,
       ...images.fields(q, entry.order),
       answer: entry.answer,
       correct: entry.correct,

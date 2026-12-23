@@ -402,7 +402,8 @@ Se cargan al arrancar desde `CONTENT_DIR` (manifiesto + `packs/<id>.json`), vali
 `validatePack` de `tools/validate-packs.mjs`. Los que falten o no sean válidos se **omiten con un
 aviso** (`packs.skipped()` → `[{ id, reason }]`) y para el resto del servidor no existen.
 Detrás de las 400 de texto van las de `image-questions/<id>.json` (ids desde el 101), si las hay: ahí se salta con un aviso solo la
-pregunta que esté mal o cuyo dibujo no esté en `images.json`. Un planeta con `"imageOnly": true` en el manifiesto no tiene `packs/<id>.json`.
+pregunta que esté mal o cuyo dibujo no esté en `images.json`. Un planeta con `"imageOnly": true` en el manifiesto (`banderas`) no tiene `packs/<id>.json`:
+sus 400 van en `image-questions/`, desde el 001. Por lo demás es un planeta como los otros: nadie más mira `imageOnly`.
 
 `Pack` = `{ id, order, name, subject, description, emoji, colors, style, unlock, questions,
 byDifficulty: { 1: [...], 2: [...], 3: [...] }, questionCounts: { 1: n, 2: n, 3: n } }`.
@@ -434,6 +435,8 @@ El **único** sitio que convierte una referencia (`bandera:it`, `foto:<id>`) en 
 | Función | Devuelve / hace |
 |---|---|
 | `fields(q, order?)` | `{ image, optionImages }` para mandar junto a `q` y las opciones; `order` = el de la clave (`key.order`), para que las imágenes vayan barajadas como los textos |
+| `optionTexts(q, order)` | los textos de las opciones ya barajados; a las fotos sin texto las llama «Foto 1»… por su sitio en la pantalla |
+| `library()` | dibujos que puede usar un profe, con su nombre (`content/biblioteca.json`). Solo para cuentas de profe |
 | `copyOf(q, order?)` | `{ img, alt, oi }` (solo los que tenga) para **guardar** con una copia de la pregunta (deberes, informes, `solo:last`). Se guarda la referencia, no la dirección |
 | `present(copia)` | al revés: la copia guardada con `image` y `optionImages` y sin referencias. Vale para las de antes, sin imagen |
 | `preload(q)` | direcciones de sus imágenes, en orden alfabético |
@@ -696,7 +699,7 @@ Las clasificaciones de nivel y trofeos salen de `users` (índices `idx_users_xp`
 
 ### Imágenes de los paquetes de profe (migración `450_question_images`, `docs/IMAGENES.md`)
 
-Solo añade. Las fotos van dentro de la base, así que entran en la copia de seguridad (como mucho 400 MB en total).
+Solo añade. Las fotos van dentro de la base, así que entran en la copia de seguridad (como mucho 250 MB en total).
 
 | Tabla | Clave | Contenido | Quién |
 |---|---|---|---|

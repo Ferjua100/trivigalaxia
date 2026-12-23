@@ -234,7 +234,7 @@ export default async function ayuda(ctx) {
           p('Las imágenes de las preguntas del juego se han hecho con colecciones libres. ¡Gracias a quienes las comparten!'),
           puntos(
             [b('Dibujos a color: '), 'Fluent Emoji, de Microsoft (licencia MIT).'],
-            [b('Banderas: '), 'Wikimedia Commons, reunidas por John Morris en «hata» (licencia MIT). Castilla y León: Rastrojo (CC BY 3.0). La Rioja: jynus (CC BY 2.5). Omán: con la licencia abierta de su Gobierno.'],
+            [b('Banderas: '), 'Wikimedia Commons, reunidas por John Morris en «hata» (licencia MIT). Castilla y León: Rastrojo (CC BY 3.0). La Rioja: jynus (CC BY 2.5).'],
             [b('Mapas del mundo: '), 'Natural Earth, en el «world-atlas» de Mike Bostock.'],
             [b('Mapas de España: '), '© Instituto Geográfico Nacional (CC BY 4.0), en el «es-atlas» de Martín González. Límites simplificados.'],
             [b('Siluetas: '), 'game-icons.net, de Lorc, Delapouite y colaboradores (CC BY 3.0), con otros colores y tamaños.'],

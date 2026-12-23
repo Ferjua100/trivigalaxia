@@ -8,7 +8,7 @@
 .tg-art text { user-select: none; }
 
 /* ───────── utilidades de animación (se aplican a nodos internos del SVG) ───────── */
-.tga-blink, .tga-twinkle, .tga-pulse, .tga-prop, .tga-flame, .tga-flick, .tga-pop, .tga-sway, .tga-spin-self, .tga-beat, .tga-wob {
+.tga-blink, .tga-twinkle, .tga-pulse, .tga-prop, .tga-flame, .tga-flick, .tga-pop, .tga-sway, .tga-spin-self, .tga-beat, .tga-wob, .tga-wave {
   transform-box: fill-box; transform-origin: 50% 50%;
 }
 .tga-blink { animation: tga-blink 4.6s infinite; }
@@ -43,6 +43,9 @@
 
 .tga-wob { transform-origin: 50% 100%; animation: tga-wob 2.8s ease-in-out infinite; }
 @keyframes tga-wob { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+.tga-wave { transform-origin: 0% 50%; animation: tga-wave 1.9s ease-in-out infinite; }   /* tela sujeta por el mástil */
+.tga-wave--l { transform-origin: 100% 50%; }
+@keyframes tga-wave { 0%, 100% { transform: skewY(-3.5deg) scaleX(1); } 50% { transform: skewY(5deg) scaleX(0.94); } }
 
 .tga-neon { animation: tga-neon 3.2s linear infinite; }
 @keyframes tga-neon { 0%, 100% { opacity: 1; } 46% { opacity: 1; } 48% { opacity: 0.55; } 50% { opacity: 1; } 53% { opacity: 0.7; } 56% { opacity: 1; } }

@@ -1,7 +1,8 @@
 // Imágenes de las preguntas (docs/IMAGENES.md): el ÚNICO sitio que convierte una referencia ('bandera:it', 'foto:<id>') en
 // lo que ve el cliente ({ src, w, h }), y el almacén de las fotos que suben los profes.
 //   · Dibujos del juego: content/images.json (referencia → fichero de public/img/q). Los que además están en
-//     public/img/biblioteca.json los pueden usar los profes en sus paquetes. Que falten esos ficheros no impide arrancar.
+//     content/biblioteca.json los pueden usar los profes en sus paquetes. Que falten esos ficheros no impide arrancar.
+//     Ninguno de los dos se publica: dicen qué es cada dibujo, y con eso se sabría la respuesta de muchas preguntas.
 //   · Fotos: tabla custom_images; se sirven en GET /img/foto/<id>.
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -10,12 +11,13 @@ import { errors } from '../lib/errors.js';
 import { PHOTO_LIMITS, cleanPhoto } from '../lib/photo.js';
 
 export const DEFAULT_ALT = 'Imagen de la pregunta';
-export const PHOTO_QUOTA = Object.freeze({ perTeacher: 40 * 1024 * 1024, total: 400 * 1024 * 1024 });
+export const PHOTO_QUOTA = Object.freeze({ perTeacher: 40 * 1024 * 1024, total: 250 * 1024 * 1024 });
 const DAY_MS = 86_400_000;
 const PHOTO_GRACE_MS = DAY_MS;       // lo recién subido puede estar todavía en el editor, sin guardar
 const PHOTO_PREFIX = 'foto:';
 const PHOTO_ID = /^[0-9a-f]{32}$/;
 const PHOTO_IN_TEXT = /foto:([0-9a-f]{32})/g;
+const PHOTO_NAME = /^Foto [1-4](?: \(\d\))?$/;  // lo que pone custom/validate.js a una respuesta con foto y sin texto
 const FILE_NAME = /^[a-z0-9]+\.(?:svg|webp)$/;
 const GONE = Object.freeze({ src: null, w: null, h: null }); // la imagen ya no existe: el cliente enseña el texto
 
@@ -48,9 +50,11 @@ export function loadCatalog(contentDir, log = console) {
 export default function createImagesService(ctx) {
   const { db } = ctx;
   const catalog = loadCatalog(ctx.config.CONTENT_DIR, ctx.log);
-  const library = readOptional(join(ctx.config.PUBLIC_DIR, 'img', 'biblioteca.json'), ctx.log);
-  /** Dibujos que pueden usar los profes: referencia → nombre en español. */
-  const names = new Map((Array.isArray(library) ? library : []).filter((item) => catalog.has(item?.ref)).map((item) => [item.ref, String(item.name ?? '')]));
+  const listed = readOptional(join(ctx.config.CONTENT_DIR, 'biblioteca.json'), ctx.log);
+  /** Dibujos que pueden usar los profes, en el orden en que se enseñan. Con sus nombres: solo para cuentas de profe. */
+  const library = (Array.isArray(listed) ? listed : []).filter((item) => catalog.has(item?.ref))
+    .map(({ ref, name, tags, cat }) => ({ ref, src: catalog.get(ref).src, name: String(name ?? ''), tags: Array.isArray(tags) ? tags : [], cat: String(cat ?? '') }));
+  const names = new Map(library.map((item) => [item.ref, item.name]));
   const sql = {
     size: db.prepare('SELECT w, h FROM custom_images WHERE id = ?'),
     owner: db.prepare('SELECT user_id AS userId FROM custom_images WHERE id = ?'),
@@ -93,6 +97,21 @@ export default function createImagesService(ctx) {
       image: q?.img ? { src, alt: q.alt || DEFAULT_ALT, w, h } : null,
       optionImages: oi && (order ? order.map((i) => oi[i]) : oi).map((ref) => ({ ...resolve(ref) })),
     };
+  }
+
+  /**
+   * Textos de las opciones en el orden en que se sirven. Una foto sin texto se llama «Foto 1»… por su sitio en la PANTALLA: con
+   * el número guardado se sabría en qué orden las puso el profe (la buena, casi siempre la primera).
+   * @param {{ o: string[], oi?: string[] }} q  @param {number[]} order
+   */
+  function optionTexts(q, order) {
+    const unnamed = order.map((i) => isPhoto(q.oi?.[i]) && PHOTO_NAME.test(q.o[i]));
+    const written = new Set(order.filter((_, at) => !unnamed[at]).map((i) => q.o[i].toLowerCase()));
+    return order.map((i, at) => {
+      if (!unnamed[at]) return q.o[i];
+      const name = `Foto ${at + 1}`;
+      return written.has(name.toLowerCase()) ? `${name} (2)` : name;
+    });
   }
 
   /** Lo que hay que guardar de una pregunta junto a la copia de su texto (deberes, informes): solo las claves que tenga. */
@@ -180,5 +199,5 @@ export default function createImagesService(ctx) {
     ctx.registry.onClose(() => clearInterval(timer));
   }
 
-  return { fields, copyOf, present, preload, check, isPhoto, addPhoto, photoFile, cleanup, init, PHOTO_LIMITS };
+  return { fields, optionTexts, copyOf, present, preload, check, isPhoto, library: () => library, addPhoto, photoFile, cleanup, init, PHOTO_LIMITS };
 }

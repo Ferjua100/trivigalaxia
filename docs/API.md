@@ -2,7 +2,7 @@
 
 Referencia exacta de lo que el servidor ofrece al cliente: REST bajo `/api` y WebSocket en `/ws`.
 Los ejemplos JSON están copiados de respuestas reales de un servidor arrancado con el contenido
-real (22 planetas) y se han vuelto a contrastar con un recorrido completo de principio a fin
+real (23 planetas) y se han vuelto a contrastar con un recorrido completo de principio a fin
 (`tests/journey-kit.js`, el mismo que ejecutan los tests `tests/integration/journey-*.test.js`).
 
 **Empieza por la [Guía rápida para el cliente](#guía-rápida-para-el-cliente)**: dice qué llamar y
@@ -693,7 +693,7 @@ Con sesión: todos los planetas con el estado del jugador.
 ```json
 {"packs":[ {...}, {...} ],
  "teacherPacks":[{"id":2,"packId":"custom:2","name":"Nuestro pueblo","description":"","emoji":"⭐","colors":["#6C4DF6","#3A1C71","#FFD166"],"style":"spots","questionCount":12,"questionCounts":{"1":12,"2":0,"3":0},"price":100,"on":true,"author":"ProfeLuna","mine":false,"owned":false,"off":false}],
- "totals":{"total":22,"owned":4,"stars":0,"maxStars":660},
+ "totals":{"total":23,"owned":4,"stars":0,"maxStars":690},
  "trial":{"available":true,"usedPackId":null}}
 ```
 
@@ -1869,7 +1869,7 @@ y todos los niveles cerrados) y los totales del jugador.
     {"level":10,"boss":true,"questions":12,"lives":3,"unlocked":false,"stars":0,"cleared":false,"bestScore":0,"bestCorrect":0,"attempts":0,"firstClearedAt":null}]},
   {"packId":"animales","name":"Planeta Fauna","subject":"Mundo animal","emoji":"🦁","colors":["#FFB86B","#E07A1F","#7CF5C4"],"style":"spots","owned":false,"off":false,"stars":0,"maxStars":30,"levelsCleared":0,"levelCount":10,"bossBeaten":false,"completed":false,"nextLevel":null,"levels":["… 10 niveles con unlocked:false …"]},
   "… un objeto por planeta, en el orden del manifiesto …"],
- "totals":{"planets":22,"ownedPlanets":4,"stars":3,"maxStars":660,"levelsCleared":1,"levelCount":220,"bossesBeaten":0,"planetsCompleted":0}}
+ "totals":{"planets":23,"ownedPlanets":4,"stars":3,"maxStars":690,"levelsCleared":1,"levelCount":230,"bossesBeaten":0,"planetsCompleted":0}}
 ```
 
 (En la respuesta real `levels` trae siempre los 10 niveles completos; aquí se han recortado.)
@@ -2380,7 +2380,7 @@ planetas y logros) lo ve cualquiera.
 
 ```json
 {"profile":{"id":7,"username":"LuisCometa","level":3,"equipped":{…},"trophies":160,"league":"bronce","bestTrophies":260,"bestLeague":"plata",
-  "memberSince":null,"stars":0,"packsOwned":4,"packsTotal":22,"streak":null,"achievements":{…},"stats":null,
+  "memberSince":null,"stars":0,"packsOwned":4,"packsTotal":23,"streak":null,"achievements":{…},"stats":null,
   "relation":"none","friends":null,"online":null}}
 ```
 
@@ -2388,7 +2388,7 @@ Visto por un amigo:
 
 ```json
 {"profile":{"id":6,"username":"Orionmkgh","level":1,"equipped":{"avatar":"bolt","frame":"basico","theme":"galaxia","title":"novato"},"trophies":0,"league":"bronce",
-  "bestTrophies":0,"bestLeague":"bronce","memberSince":"2026-12","stars":0,"packsOwned":4,"packsTotal":22,
+  "bestTrophies":0,"bestLeague":"bronce","memberSince":"2026-12","stars":0,"packsOwned":4,"packsTotal":23,
   "streak":{"current":1,"best":1},
   "achievements":{"unlocked":1,"total":50,"featured":[{"id":"primer-amigo","name":"Primer amigo","icon":"🤝","tier":1,"tierName":"unico","maxTier":1}]},
   "stats":{"games":0,"answers":0,"correct":0,"accuracy":0,"bestStreak":0,"perfectGames":0,"onlineGames":0,"onlineWins":0},
@@ -2465,7 +2465,7 @@ paquete de otra persona responde siempre `404 not_found`, igual que si no existi
 | `o` | en `multiple`: exactamente 4 opciones distintas de 1–42 caracteres; en `truefalse`: `null` (no se envía) |
 | `a` | en `multiple`: índice 0–3 de la opción correcta; en `truefalse`: `true` o `false` |
 | `x` | explicación, 0–180 caracteres (**opcional** aquí; en los oficiales es obligatoria) |
-| `img` | imagen de la pregunta: referencia de un dibujo de la biblioteca (`/img/biblioteca.json`) o de una foto suya (`"foto:<id>"`); `null` = sin imagen |
+| `img` | imagen de la pregunta: referencia de un dibujo de la biblioteca (`GET /api/custom-images/library`) o de una foto suya (`"foto:<id>"`); `null` = sin imagen |
 | `alt` | qué se ve, 0–120 caracteres. Vacío: los jugadores reciben «Imagen de la pregunta» |
 | `oi` | solo en `multiple`: 4 referencias distintas, en el orden de `o`; `null` = respuestas de texto. Con `oi`, los textos de `o` que falten se rellenan con el nombre del dibujo o «Foto 1»… |
 | `image`, `optionImages` | **solo en las respuestas**: esas imágenes para enseñarlas (§0.4), en el orden de `o` |
@@ -2780,6 +2780,18 @@ Con `"dryRun": true` (mismo informe, nada guardado):
 Errores: los de crear un paquete (incluido `409 conflict` `max_packs`, también en el simulacro) y los de
 importar. Si algo falla no se crea nada.
 
+### `GET /api/custom-images/library`
+
+Los dibujos del juego que un profe puede poner en sus preguntas, en el orden en que se enseñan. **Solo cuentas de profe**: el nombre de cada dibujo
+daría la respuesta de muchas preguntas (en Planeta Banderas, de casi todas), así que no está en ningún fichero público.
+
+```json
+{"library":[{"ref":"dibujo:manzana-roja","src":"/img/q/0a1b2c3d4e5f.svg","name":"Manzana roja","tags":["fruta"],"cat":"Comida"}]}
+```
+
+Lleva `ETag` y `Cache-Control: private, no-cache`: el navegador la guarda, pero pregunta cada vez (si no ha cambiado, `304` sin cuerpo).
+Errores: `401 unauthorized` y `403 teacher_required`.
+
 ### `POST /api/custom-images`
 
 Sube una foto para usarla en sus paquetes (solo cuentas de profe). El cuerpo es la foto tal cual, con `Content-Type: image/jpeg` o `image/webp`: como
@@ -2796,7 +2808,7 @@ EXIF (con la ubicación **y el giro**: hay que mandarla ya derecha, como la deja
 |---|---|---|
 | 400 | `validation` | `details.reason`: `image_format` (no es JPEG ni WebP, es animada o CMYK) · `image_broken` (dañada o cortada) · `image_size` (medidas) · `upload_timeout` (más de 60 s en llegar) |
 | 403 | `teacher_required` | no es cuenta de profe |
-| 409 | `conflict` | `details.reason`: `image_quota` (sus fotos ya ocupan 40 MB) · `image_quota_total` (400 MB entre todos) |
+| 409 | `conflict` | `details.reason`: `image_quota` (sus fotos ya ocupan 40 MB) · `image_quota_total` (250 MB entre todos) |
 | 413 | `payload_too_large` | más de 150 KB |
 | 429 | `rate_limited` | más de 120 fotos en 10 minutos |
 
@@ -2979,7 +2991,7 @@ cliente lo ve en `user.permissions` al volver a pedir `GET /api/me`.
 #### `PATCH /api/adults/teacher`
 
 **Cuenta de profe** (decisión del dueño, SPEC §5 y §10). Solo una cuenta de profe puede crear clases del modo
-clase (§20.2.8), y en sus clases puede elegir **cualquier planeta del juego** (los 22, aunque esta cuenta no los
+clase (§20.2.8), y en sus clases puede elegir **cualquier planeta del juego** (los 23, aunque esta cuenta no los
 tenga) además de los paquetes de profe, y solo ella los crea (§16). Los alumnos no la necesitan (entran con el código) y no ganan esos
 planetas por jugar. Una cuenta nueva puede nacer como de profe al registrarse con la contraseña de adultos (§2);
 para **convertir una cuenta que ya existe**, este es el **único** sitio: exige sesión de jugador y sesión de adulto
@@ -3824,7 +3836,7 @@ informes ya guardados se conservan. Los **alumnos** no necesitan nada: entran co
 {"t":"error","code":"teacher_required","message":"El modo clase es para profes. Se activa en la Zona de adultos.","re":"room_create"}
 ```
 
-En `config.packIds` el profe puede poner **cualquier planeta del juego** (los 22, aunque su cuenta no los tenga;
+En `config.packIds` el profe puede poner **cualquier planeta del juego** (los 23, aunque su cuenta no los tenga;
 `GET /api/online` → `classPacks`, con `owned` para saber cuáles son suyos), sus paquetes y los encendidos de otros profes (`customPacks`). Los alumnos
 los juegan en la clase pero **no los ganan**: jugar una clase no da planetas a nadie (ni al profe); los premios de
 clase (monedas y XP pequeños, §20.2.5) no cambian. En sala privada y en Batalla rápida todo sigue igual (planetas

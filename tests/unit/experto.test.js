@@ -154,7 +154,7 @@ test('fusión: el archivo conserva byte a byte las líneas de antes y una pregun
 
 // ───────────────────────── contenido oficial ─────────────────────────
 
-test('contenido oficial: 22 planetas × 400 preguntas de texto, 100 por dificultad numeradas del 001 al 100, sin errores', () => {
+test('contenido oficial: 22 planetas de texto × 400 preguntas de texto, 100 por dificultad numeradas del 001 al 100, sin errores', () => {
   const manifest = JSON.parse(readFileSync(`${CONTENT}packs.manifest.json`, 'utf8'));
   const { packs, skipped } = loadPacks(CONTENT, silent);
   assert.deepEqual(skipped, []);

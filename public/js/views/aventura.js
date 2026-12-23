@@ -1,6 +1,6 @@
 // TriviGalaxia — #/aventura · CAMPAÑA: MAPA GALÁCTICO
 //
-// Los 22 planetas unidos por una ruta: cada uno con su arte, sus estrellas (x/30), su jefe (vencido o no) y, si no
+// Los 23 planetas unidos por una ruta: cada uno con su arte, sus estrellas (x/30), su jefe (vencido o no) y, si no
 // es tuyo, el candado con el motivo. Se destaca el siguiente destino recomendado. El mapa se recorre arrastrando
 // (ratón), con el dedo (scroll nativo), con la rueda, con las flechas del teclado o con los botones de los lados.
 // Datos: GET /api/adventure (+ GET /api/packs para saber cómo se consigue cada planeta).
@@ -269,9 +269,13 @@ export default async function view(ctx) {
   ctx.on(window, 'pointercancel', endDrag);
   ctx.on(map, 'dragstart', (ev) => ev.preventDefault());
 
-  // teclado: flechas entre planetas
-  ctx.on(map, 'keydown', (ev) => {
-    if (!nodes.length || !map.contains(document.activeElement) || !document.activeElement.classList.contains('av-node')) return;
+  // teclado: flechas entre planetas. ← y → valen también al entrar, con el foco aún en la página entera o en «¡Vamos!»
+  ctx.on(document, 'keydown', (ev) => {
+    if (!nodes.length || ev.defaultPrevented || ev.ctrlKey || ev.altKey || ev.metaKey) return;
+    const at = document.activeElement;
+    const onNode = map.contains(at) && at.classList.contains('av-node');
+    const idle = !at || at.contains(map) || at.classList.contains('av-dest__go');
+    if (!onNode && !(idle && horizontal && /^Arrow(Left|Right)$/.test(ev.key) && !document.querySelector('[aria-modal="true"]'))) return;
     let i = null;
     if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') i = Math.min(nodes.length - 1, focusIdx + 1);
     else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') i = Math.max(0, focusIdx - 1);

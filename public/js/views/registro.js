@@ -13,6 +13,7 @@
 // El borrador (tipo de cuenta, apodo, curso, avatar y paso; NUNCA las contraseñas) vive en sessionStorage para sobrevivir a una recarga.
 // Respeta `?volver=` y todos los errores del servidor campo a campo (vuelve al paso del dato que falla).
 
+import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, useCss, fx, animate, pick, fmtOrdinal } from '../core/dom.js';
 import { ACCOUNT, GRADES, DIFFICULTIES, gradeToDifficulty } from '/shared/constants.js';
 import { AVATARS, findItem, DEFAULT_EQUIPPED } from '/shared/catalog.js';
@@ -313,7 +314,7 @@ export default async function registro(ctx) {
     fichaMeta.replaceChildren(
       Chip({ icon: 'estrella', label: 'Nivel 1', variant: 'accent' }),
       state.grade ? Chip({ label: `${fmtOrdinal(state.grade)} de primaria` }) : null,
-      Chip({ label: findItem('title', DEFAULT_EQUIPPED.title)?.name ?? 'Explorador novato' }));
+      Chip({ label: findItem('title', DEFAULT_EQUIPPED.title)?.name ?? 'Aprendiz espacial' }));
   }
   const avatares = radioGrid({
     options: gratis.map((a) => ({ value: a.id, label: a.name, def: a })), value: state.avatar, label: 'Tu avatar', className: 'registro-avatar',

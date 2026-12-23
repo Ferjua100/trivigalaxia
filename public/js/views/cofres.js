@@ -12,6 +12,7 @@
 // Datos: GET /api/inventory (chests[]) · GET /api/shop (chests[].loot / howTo / price y packs para pintar planetas)
 //        POST /api/inventory/chests/:id/open → { contents[], rewards, wallet }. Nada se sortea ni se calcula aquí.
 
+import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, useCss, fx, wait, fmtNumber, plural, animate, reducedMotion } from '/js/core/dom.js';
 import { Panel, Button, LinkButton, ScreenHeader, SpeechBubble, Skeleton, RewardCard, openModal, showRewards, rewardsEmpty } from '/js/ui/index.js';
 import { createMascot, chestEl, icon, coinEl, gemEl, avatarEl, frameEl, planetEl, emptyStateEl } from '/js/art/index.js';

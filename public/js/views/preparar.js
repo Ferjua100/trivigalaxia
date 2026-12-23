@@ -12,6 +12,7 @@
 //       .prep__main    reglas · Panel «Elige tus planetas» (tuyos + «De tu profe» + por conseguir). ?paquete=custom:7 lo trae elegido
 //       .prep__side    Panel «Dificultad» · Panel «Tus comodines» · .prep__launch (¡Despegar!)
 
+import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, mount, useCss, fx, animate } from '/js/core/dom.js';
 import { ScreenHeader, Panel, Button, PlayButton, Chip, Skeleton, EmptyState, RestingState, RestingTag, RESTING_PACK, openModal, confirmDialog, toast, artIcon } from '/js/ui/index.js';
 import { planetEl, rocketEl, icon } from '/js/art/index.js';

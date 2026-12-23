@@ -9,6 +9,7 @@
 // Gráficos hechos con SVG/CSS del sistema (sin bibliotecas), con el valor escrito y texto alternativo. Los mensajes
 // de Lumi solo ANIMAN: aquí no se calcula ningún premio ni ninguna puntuación (todo viene del servidor).
 
+import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, s, useCss, fx, fmtNumber, plural, animate, reducedMotion } from '/js/core/dom.js';
 import {
   ScreenHeader, Stage, Panel, Button, LinkButton, StatTile, ProgressBar, SpeechBubble, EmptyState, Skeleton, SkeletonRows,

@@ -14,6 +14,7 @@
 //
 // Datos: GET y PATCH /api/teacher/control · PATCH /api/teacher/store-packs/:id
 
+import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, mount, useCss, fx, plural } from '/js/core/dom.js';
 import { control } from '/js/core/control.js';
 import { Button, DifficultyIcon, EmptyState, Panel, ScreenHeader, Skeleton, Switch, TextField, glyph, toast } from '/js/ui/index.js';

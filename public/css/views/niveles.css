@@ -1,0 +1,509 @@
+/* TriviGalaxia — CAMINO DE NIVELES (docs/NIVELES.md).
+   1. La pantalla #/niveles (js/views/niveles.js): .niv, .niv-top, .niv-ranks, .niv-road…
+   2. Sus piezas fuera de la pantalla, que cargan esta hoja con useLevelsCss(): insignia de rango de la barra superior
+      (.topbar__rank), tarjeta y línea «Siguiente premio» (.niv-next, .niv-line), el perfil (.niv-profile), la novedad
+      (.niv-news), el rango nuevo en las recompensas (.levelup--rank, .rewards__next) y «se consigue en el nivel N» (.niv-how).
+   Los colores de cada rango llegan en --rk (principal), --rk-lo (sombra) y --rk-hi (brillo), desde /shared/levels.js. */
+
+/* ================================================================== */
+/* 1. LA PANTALLA                                                       */
+/* ================================================================== */
+.niv { gap: var(--sp-3); }
+@media (min-width: 64rem) and (max-height: 50rem) { .niv { padding-top: var(--sp-3); } }
+
+/* ---------- arriba: tu rango y el siguiente premio ---------- */
+.niv-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
+@media (min-width: 45rem) { .niv-top { grid-template-columns: minmax(0, 4fr) minmax(0, 9fr); } }
+
+.niv-me, .niv-goal {
+  position: relative; display: flex; align-items: center; gap: clamp(.7rem, .3rem + 1.2vw, 1.2rem); min-width: 0;
+  padding: .7rem clamp(.8rem, .5rem + 1vw, 1.3rem);
+  border-radius: var(--r-xl); border: 2px solid var(--line);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, 0) 40%), var(--surface);
+  box-shadow: var(--sh-2), inset 0 2px 0 rgba(255, 255, 255, .14);
+}
+.niv-me { --rk: var(--xp); }
+.niv-me::before {            /* halo del color del rango, detrás de la insignia */
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: .2;
+  background: radial-gradient(60% 120% at 0% 50%, var(--rk), transparent 70%);
+}
+.niv-me__badge { position: relative; flex: none; width: clamp(4rem, 3rem + 2.4vw, 5.2rem); aspect-ratio: 1; filter: drop-shadow(0 .3rem 0 rgba(3, 5, 25, .35)); }
+.niv-me__badge > svg { width: 100%; height: 100%; display: block; }
+.niv-me__body { position: relative; flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: .15rem; }
+.niv-me__kicker, .niv-goal__kicker { font: 800 var(--fs-2xs)/1.2 var(--font-body); letter-spacing: .1em; text-transform: uppercase; color: var(--text-dim); }
+.niv-me__rank { font: 600 var(--fs-xl)/1.05 var(--font-display); text-shadow: var(--text-shadow); overflow-wrap: anywhere; }
+.niv-me__xp { display: flex; flex-direction: column; gap: .2rem; margin-top: .15rem; }
+.niv-me__nums { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0 .6rem; font: 800 var(--fs-xs)/1.2 var(--font-body); color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.niv-me__nums b { font: 600 var(--fs-md)/1.1 var(--font-display); color: var(--text); white-space: nowrap; }
+/* en el móvil el título de la pantalla necesita el sitio: «Mi nivel» se queda en su icono */
+@media (max-width: 44.99rem) { .niv-mine .btn__label { display: none; } .niv-mine { --btn-px: .7rem; } }
+/* …y aun así «Camino de niveles» no cabía a 390 px: un punto más pequeño, para que se lea entero */
+@media (max-width: 30rem) { .niv .screen-head__title { font-size: clamp(1.25rem, 6.2vw, 1.6rem); } .niv .screen-head__icon { display: none; } }
+.niv-me__up { display: inline-flex; align-items: center; gap: .35rem; margin-top: .1rem; font: 700 var(--fs-xs)/1.25 var(--font-body); color: var(--text-dim); }
+.niv-me__up > svg { flex: none; width: 1.5rem; height: 1.5rem; }
+
+.niv-goal { border-color: var(--accent); background: linear-gradient(180deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, 0) 45%), var(--surface-2); box-shadow: var(--sh-2), 0 0 1.6rem -0.4rem var(--accent-glow), inset 0 2px 0 rgba(255, 255, 255, .18); }
+.niv-goal__art {
+  position: relative; flex: none; width: clamp(4.6rem, 3.2rem + 3.4vw, 6.2rem); aspect-ratio: 1; display: grid; place-items: center;
+  padding: 0; border: 0; background: none; color: inherit; cursor: pointer; border-radius: 50%;
+  transition: transform var(--t-fast) var(--e-spring);
+}
+.niv-goal__art::before { content: ''; position: absolute; inset: -12%; border-radius: 50%; background: radial-gradient(circle, var(--accent-glow) 0%, transparent 68%); opacity: .8; animation: tg-breathe 2.6s var(--e-in-out) infinite; }
+.niv-goal__art > * { position: relative; width: 100%; height: 100%; filter: drop-shadow(0 .35rem .2rem rgba(3, 5, 25, .4)); }
+button.niv-goal__art:hover { transform: scale(1.06) rotate(-3deg); }
+button.niv-goal__art:active { transform: scale(.96); }
+button.niv-goal__art:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.niv-goal__body { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: .16rem; }
+.niv-goal__kicker { color: var(--accent); display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.niv-goal__lvl, .niv-next__lvl { padding: .05rem .55rem; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink); letter-spacing: .04em; }
+.niv-goal__name { font: 600 var(--fs-xl)/1.1 var(--font-display); text-shadow: var(--text-shadow); overflow-wrap: anywhere; }
+.niv-goal__name.is-long { font-size: var(--fs-lg); }
+.niv-goal__rank, .niv-goal__extras { display: flex; align-items: center; gap: .35rem; font: 700 var(--fs-sm)/1.25 var(--font-body); color: var(--text-dim); }
+.niv-goal__extras { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.niv-goal__rank { color: var(--text); }
+.niv-goal__rank > svg { flex: none; width: 1.5rem; height: 1.5rem; }
+.niv-goal__left { font: 800 var(--fs-sm)/1.25 var(--font-body); color: var(--xp-hi); }
+.niv-goal__progress { display: flex; flex-direction: column; gap: .2rem; margin-top: .15rem; max-width: 27rem; }
+.niv-goal__play { flex: none; }
+.niv-goal__play .btn__icon > svg { width: 1.6em; height: 1.6em; }
+@media (max-width: 59.99rem) {
+  .niv-goal { flex-wrap: wrap; }
+  .niv-goal__body { flex-basis: 11rem; }
+  .niv-goal__play { flex: 1 1 100%; }
+}
+@media (min-width: 45rem) and (max-width: 74.99rem) { .niv-me__up { display: none; } }
+/* portátil escolar (1366×768): lo justo, para que el camino entero quepa sin desplazarse */
+@media (min-width: 64rem) and (max-height: 50rem) {
+  .niv-me, .niv-goal { padding-block: .55rem; }
+  .niv-me__up { display: none; }
+  /* la barra y «Te faltan…» en un solo renglón, falte lo que falte: si no, la tarjeta crece según el nivel y el camino ya no cabe */
+  .niv-goal .niv-goal__progress { flex-direction: row; flex-wrap: nowrap; align-items: center; gap: .2rem .7rem; max-width: none; }
+  .niv-goal .niv-goal__progress > .pbar { flex: 1 1 3rem; min-width: 3rem; max-width: 16rem; }
+  .niv-goal .niv-goal__left { flex: none; white-space: nowrap; }
+  .niv-goal__name { font-size: var(--fs-lg); }
+}
+@media (min-width: 75rem) and (max-height: 50rem) { .niv-goal__name, .niv-goal__rank { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
+/* la ventana de un navegador en ese portátil (unos 650 px de alto, con sus barras): arriba, lo imprescindible */
+@media (min-width: 64rem) and (max-height: 46rem) {
+  .niv { gap: .5rem; }
+  .niv-me, .niv-goal { padding-block: .4rem; }
+  .niv-me__kicker, .niv-goal__extras, .niv-goal__rank { display: none; }      /* el rango que viene se ve justo debajo, en la fila de rangos y en el camino */
+  .niv-me__badge { width: 3.7rem; }
+  .niv-goal__art { width: 4.1rem; }
+  .niv-ranks { padding-block: .15rem .2rem; }
+  .niv-rank { flex-direction: row; justify-content: center; gap: .35rem; padding: .2rem .45rem; min-height: 2.5rem; }
+  .niv-rank__art { height: 1.9rem; }
+  .niv-rank__art > svg { width: 1.9rem; height: 1.9rem; }
+  .niv-rank__prize { display: none; }
+}
+@media (min-width: 75rem) {
+  .niv-goal__progress { flex-direction: row; flex-wrap: wrap; align-items: center; gap: .2rem .8rem; max-width: none; }
+  .niv-goal__progress > .pbar { flex: 1 1 7rem; min-width: 7rem; max-width: 16rem; }
+  .niv-goal__left { flex: 0 1 auto; }
+}
+
+/* ---------- los diez rangos ---------- */
+.niv-ranks { display: flex; gap: .4rem; overflow-x: auto; padding: .25rem .15rem .35rem; margin: 0 -.15rem; scrollbar-width: none; }
+.niv-ranks::-webkit-scrollbar { display: none; }
+.niv-rank {
+  --rk: var(--xp); --rk-lo: var(--xp-lo);
+  position: relative; flex: 1 0 5.4rem; min-width: 0; min-height: var(--tap); display: flex; flex-direction: column; align-items: center; gap: .05rem;
+  padding: .35rem .25rem .4rem; border-radius: var(--r-lg); border: 2px solid var(--line); background: var(--surface);
+  color: inherit; font: inherit; cursor: pointer; text-align: center;
+  transition: transform var(--t-fast) var(--e-spring), background var(--t-fast);
+}
+.niv-rank:hover { transform: translateY(-2px); background: var(--surface-2); }
+.niv-rank:active { transform: translateY(1px) scale(.97); }
+.niv-rank:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.niv-rank__art { display: flex; align-items: flex-end; justify-content: center; height: 2.3rem; }
+.niv-rank__art > svg { flex: none; width: 2.3rem; height: 2.3rem; display: block; filter: drop-shadow(0 2px 0 rgba(3, 5, 25, .35)); }
+.niv-rank__prize { position: relative; flex: none; width: 1.8rem; height: 1.8rem; margin-left: -.55rem; border-radius: 50%; box-shadow: 0 0 0 2px var(--rk), 0 2px 4px rgba(3, 5, 25, .5); background: var(--surface-solid); }
+.niv-rank__prize > * { width: 100%; height: 100%; display: block; }
+.niv-rank__name { font: 600 var(--fs-xs)/1.15 var(--font-display); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.niv-rank__range { font: 800 var(--fs-2xs)/1.1 var(--font-body); color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.niv-rank[data-state='now'] { border-color: var(--rk); background: var(--surface-2); box-shadow: 0 0 1.1rem -.3rem var(--rk), inset 0 2px 0 rgba(255, 255, 255, .16); }
+.niv-rank[data-state='now']::after { content: 'Tú'; position: absolute; top: -.5rem; right: -.25rem; padding: .05rem .4rem; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink); font: 800 var(--fs-2xs)/1.3 var(--font-body); }
+.niv-rank[data-state='todo'] .niv-rank__art > svg { opacity: .72; }
+.niv-rank[data-state='todo'] .niv-rank__name { color: var(--text-dim); }
+@media (min-width: 64rem) and (max-height: 50rem) { .niv-rank__range { display: none; } }
+.high-contrast .niv-rank[data-state='todo'] .niv-rank__art > svg { opacity: 1; }
+
+/* ---------- el camino ---------- */
+.niv-roadwrap { position: relative; min-width: 0; }
+.niv-road { --u: 1rem; font-size: var(--u); position: relative; outline: none; }
+.niv-track { position: relative; width: calc(var(--w) * 1em); height: calc(var(--h) * 1em); }
+.niv-road[data-dir='h'] {
+  /* el alto del camino llena lo que queda de pantalla: la medida sale del alto de la ventana */
+  --u: clamp(.72rem, calc((100dvh - var(--niv-rest, 24rem)) / 21.9), 1.5rem);      /* --niv-rest: lo que ocupa el resto de la pantalla (lo mide la vista) */
+  overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; cursor: grab;
+  border-radius: var(--r-2xl); border: 2px solid var(--line-strong);
+  background: linear-gradient(180deg, rgba(6, 9, 34, .5), rgba(6, 9, 34, .28));
+  box-shadow: 0 .4rem 0 rgba(3, 5, 25, .3), inset 0 4px 0 rgba(255, 255, 255, .06);
+  scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent;
+}
+.niv-road[data-dir='h'].is-dragging { cursor: grabbing; scroll-behavior: auto; }
+.niv-road[data-dir='h'].is-dragging .niv-node__btn { pointer-events: none; }
+.niv-road[data-dir='v'] { --u: min(1rem, calc((100vw - 2 * var(--gutter)) / 21)); }
+.niv-road[data-dir='v'] .niv-track { margin-inline: auto; }
+.niv-roadwrap__arrow { position: absolute; top: 50%; z-index: 3; margin-top: -1.3rem; opacity: .88; }
+.niv-roadwrap__arrow:hover, .niv-roadwrap__arrow:focus-visible { opacity: 1; }
+.niv-roadwrap__arrow--prev { left: .5rem; }
+.niv-roadwrap__arrow--next { right: .5rem; }
+.niv-roadwrap__arrow[hidden] { display: none; }
+/* móvil: volver arriba (tu rango y el siguiente premio) desde cualquier punto del camino; por encima de la barra de navegación */
+.niv-totop { position: fixed; right: max(.8rem, var(--safe-r, 0px)); bottom: calc(var(--safe-b) + var(--nav-h) + .9rem); z-index: 5; box-shadow: var(--sh-2); }
+.niv-totop[hidden] { display: none; }
+
+/* franjas de rango */
+.niv-zones { position: absolute; inset: 0; }
+.niv-zone { --rk: var(--xp); position: absolute; }
+.niv-zone::before { content: ''; position: absolute; inset: 0; opacity: .17; pointer-events: none; }
+.niv-road[data-dir='h'] .niv-zone { top: 0; bottom: 0; left: calc(var(--a) * 1em); width: calc(var(--len) * 1em); border-left: .12em dashed var(--rk); }
+.niv-road[data-dir='h'] .niv-zone:first-child { border-left: 0; }
+.niv-road[data-dir='h'] .niv-zone::before { background: linear-gradient(180deg, var(--rk), transparent 62%); }
+.niv-road[data-dir='v'] .niv-zone { left: 0; right: 0; top: calc(var(--a) * 1em); height: calc(var(--len) * 1em); border-top: .12em dashed var(--rk); border-radius: 1.6em 1.6em 0 0; }
+.niv-road[data-dir='v'] .niv-zone::before { background: linear-gradient(180deg, var(--rk), transparent 28em); border-radius: inherit; }
+.niv-zone__label {
+  position: sticky; z-index: 2; display: inline-flex; align-items: center; gap: .45em; width: max-content; max-width: calc(100% - 1.2em);
+  padding: .22em .8em .22em .3em; border-radius: var(--r-pill);
+  background: var(--surface-solid); box-shadow: inset 0 0 0 .12em var(--rk), var(--sh-1);
+}
+.niv-road[data-dir='h'] .niv-zone__label { left: .6em; margin: .45em .6em 0; }
+.niv-road[data-dir='v'] .niv-zone__label { top: calc(var(--safe-t) + var(--topbar-h) + .5rem); left: 50%; margin-top: .5em; transform: translateX(-50%); }
+.niv-zone__badge { flex: none; width: 1.75em; height: 1.75em; }
+.niv-zone__badge > svg { width: 100%; height: 100%; display: block; filter: none; }
+.niv-zone__label b { display: block; font: 600 .95em/1.1 var(--font-display); }
+.niv-zone__label small { display: block; font: 800 .68em/1.15 var(--font-body); color: var(--text-dim); font-variant-numeric: tabular-nums; }
+
+/* la senda */
+.niv-path { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.niv-path path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.niv-path__bed { stroke: rgba(3, 5, 25, .6); stroke-width: 1.2; }
+.niv-path__seg.is-todo { stroke: rgba(255, 255, 255, .34); stroke-width: .34; stroke-dasharray: .01 .95; }
+.niv-path__seg.is-done, .niv-path__seg.is-fill { stroke-width: .56; }
+.high-contrast .niv-path__bed { stroke: #000; }
+.high-contrast .niv-path__seg.is-todo { stroke: #fff; }
+
+/* los niveles */
+.niv-nodes { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; }
+.niv-node { --d: 3em; --rk: var(--xp); --rk-lo: var(--xp-lo); --rk-hi: #fff; position: absolute; left: calc(var(--x) * 1em); top: calc(var(--y) * 1em); width: 0; height: 0; }
+.niv-node--rank { --d: 3.7em; }
+.niv-node[data-state='now'], .niv-node[data-state='next'] { --d: 3.5em; z-index: 1; }
+.niv-node--rank[data-state='now'], .niv-node--rank[data-state='next'] { --d: 4em; }
+.niv-node__btn {
+  position: absolute; display: flex; align-items: center; padding: 0; border: 0; background: none; color: inherit; font: inherit;
+  cursor: pointer; border-radius: 1.2em; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.niv-node__btn:focus-visible { outline: none; }
+.niv-node__btn:focus-visible .niv-node__card { box-shadow: var(--focus-ring); }
+.niv-node__btn:focus-visible .niv-node__disc { box-shadow: var(--focus-ring); }
+.niv-road[data-dir='h'] .niv-node__btn { left: 0; transform: translateX(-50%); }
+.niv-road[data-dir='h'] .niv-node[data-side='a'] .niv-node__btn { flex-direction: column; bottom: calc(var(--d) / -2); }
+.niv-road[data-dir='h'] .niv-node[data-side='b'] .niv-node__btn { flex-direction: column-reverse; top: calc(var(--d) / -2); }
+.niv-road[data-dir='v'] .niv-node__btn { top: 0; transform: translateY(-50%); }
+.niv-road[data-dir='v'] .niv-node[data-side='a'] .niv-node__btn { flex-direction: row-reverse; left: calc(var(--d) / -2); }
+.niv-road[data-dir='v'] .niv-node[data-side='b'] .niv-node__btn { flex-direction: row; right: calc(var(--d) / -2); }
+
+.niv-node__disc {
+  position: relative; flex: none; width: var(--d); height: var(--d); border-radius: 50%; display: grid; place-items: center;
+  background: var(--surface-solid); border: .14em dashed rgba(255, 255, 255, .38); color: var(--text-dim);
+  transition: transform var(--t-fast) var(--e-spring);
+}
+.niv-node__num { font: 600 1.15em/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.niv-node--rank .niv-node__num { font-size: 1.4em; }
+.niv-node__check { position: absolute; right: -.25em; bottom: -.2em; width: 1.25em; height: 1.25em; border-radius: 50%; display: grid; place-items: center; background: var(--ok); color: #fff; box-shadow: 0 0 0 .12em var(--surface-solid); }
+.niv-node__check > svg { width: .8em; height: .8em; }
+.high-contrast .niv-node__check { background: var(--ok-lo); }
+.niv-node__stem { flex: none; background: rgba(255, 255, 255, .3); border-radius: 1em; }
+.niv-road[data-dir='h'] .niv-node__stem { width: .2em; height: .7em; }
+.niv-road[data-dir='v'] .niv-node__stem { height: .2em; width: .7em; }
+
+.niv-node__card {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: .2em; width: max-content; min-width: 5em; max-width: 8.8em;
+  padding: .4em .5em .42em; border-radius: 1.2em; border: .12em solid var(--line);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, 0) 45%), var(--surface);
+  box-shadow: 0 .22em 0 rgba(3, 5, 25, .35);
+  transition: transform var(--t-fast) var(--e-spring), border-color var(--t-fast);
+}
+.niv-road[data-dir='v'] .niv-node__card { max-width: 8.2em; }
+.niv-node__art { width: 3.7em; height: 3.7em; display: grid; place-items: center; }
+.niv-node--rank .niv-node__art { width: 4.9em; height: 4.9em; }
+/* sin filtros dentro del camino (sombras, desaturar): con cien niveles son lo que más cuesta pintar en un ordenador lento */
+.niv-node__art > * { width: 100%; height: 100%; display: block; }
+.niv-node__label {
+  font: 600 .8em/1.16 var(--font-display); text-align: center; max-width: 10.4em; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+}
+.niv-node__btn:hover .niv-node__card { transform: translateY(-.2em) scale(1.04); border-color: var(--line-strong); }
+.niv-node__btn:hover .niv-node__disc { transform: scale(1.08); }
+.niv-node__btn:active .niv-node__card { transform: translateY(.1em) scale(.98); }
+
+/* conseguido */
+.niv-node[data-state='done'] .niv-node__disc, .niv-node[data-state='now'] .niv-node__disc {
+  border: .14em solid var(--rk-hi); color: #101538;
+  background: radial-gradient(circle at 32% 26%, var(--rk-hi), var(--rk) 58%); box-shadow: 0 .22em 0 var(--rk-lo);
+}
+.niv-node[data-state='done'] .niv-node__card, .niv-node[data-state='now'] .niv-node__card { border-color: rgba(255, 255, 255, .3); }
+/* estás aquí */
+.niv-node[data-state='now'] .niv-node__disc { box-shadow: 0 .22em 0 var(--rk-lo), 0 0 0 .3em rgba(255, 255, 255, .22), 0 0 1.4em var(--rk); }
+/* el siguiente */
+.niv-node[data-state='next'] .niv-node__disc { border: .16em solid var(--accent); color: var(--accent); background: var(--surface-solid); box-shadow: 0 0 1.2em -.1em var(--accent-glow); }
+.niv-node[data-state='next'] .niv-node__disc::after { content: ''; position: absolute; inset: -.16em; border-radius: 50%; border: .14em solid var(--accent); opacity: 0; pointer-events: none; animation: niv-ping 1.9s var(--e-out) infinite; }
+@keyframes niv-ping { 0% { transform: scale(1); opacity: .75; } 80%, 100% { transform: scale(1.6); opacity: 0; } }
+.niv-node[data-state='next'] .niv-node__card { border-color: var(--accent); background: linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 50%), var(--surface-2); box-shadow: 0 .22em 0 rgba(3, 5, 25, .35), 0 0 1.3em -.2em var(--accent-glow); }
+.niv-node__tag { position: absolute; z-index: 2; padding: .12em .55em; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink); font: 800 .68em/1.3 var(--font-body); white-space: nowrap; box-shadow: var(--sh-1); }
+.niv-road[data-dir='h'] .niv-node[data-side='a'] .niv-node__tag { top: calc(100% + .45em); left: 50%; transform: translateX(-50%); }
+.niv-road[data-dir='h'] .niv-node[data-side='b'] .niv-node__tag { bottom: calc(100% + .45em); left: 50%; transform: translateX(-50%); }
+.niv-road[data-dir='v'] .niv-node__tag { top: calc(100% + .35em); left: 50%; transform: translateX(-50%); }
+/* lo que falta: se ve, pero apagado */
+.niv-node[data-state='todo'] .niv-node__card { border-style: dashed; background: rgba(6, 9, 34, .5); box-shadow: none; }
+.niv-node[data-state='todo'] .niv-node__art { opacity: .5; }
+.niv-node[data-state='todo'] .niv-node__label { color: var(--text-dim); }
+/* …menos los premios gordos de cada rango, que brillan a lo lejos */
+.niv-node--rank .niv-node__card { border-color: var(--rk); border-style: solid; box-shadow: 0 .22em 0 rgba(3, 5, 25, .35), 0 0 1.5em -.25em var(--rk); background: linear-gradient(180deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, 0) 50%), var(--surface-2); }
+.niv-node--rank[data-state='todo'] .niv-node__card { border-style: solid; background: linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, 0) 50%), var(--surface); box-shadow: 0 0 1.5em -.25em var(--rk); }
+.niv-node--rank[data-state='todo'] .niv-node__art { opacity: .92; }
+.niv-node--rank[data-state='todo'] .niv-node__label { color: var(--text); }
+.niv-node--rank[data-state='todo'] .niv-node__disc { border: .14em solid var(--rk); color: var(--rk); }
+.high-contrast .niv-node[data-state='todo'] .niv-node__art { opacity: 1; }
+.high-contrast .niv-node[data-state='todo'] .niv-node__card { background: var(--surface-solid); }
+.high-contrast .niv-node[data-state='todo'] .niv-node__disc { border-color: #fff; color: #fff; }
+.high-contrast .niv-node__stem { background: #fff; }
+
+/* la ficha del jugador, sobre su nivel */
+.niv-pawn { position: absolute; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: .1em; pointer-events: none; animation: tg-float 3s ease-in-out infinite; }
+.niv-pawn__face { width: 2.5em; height: 2.5em; border-radius: 50%; background: var(--surface-solid); box-shadow: 0 0 0 .16em #fff, 0 .3em .5em rgba(3, 5, 25, .5); overflow: hidden; }
+.niv-pawn__face > svg { width: 100%; height: 100%; display: block; }
+.niv-pawn__you { padding: .05em .6em; border-radius: var(--r-pill); background: #fff; color: #1D1747; font: 800 .7em/1.35 var(--font-body); box-shadow: var(--sh-1); }
+.niv-road[data-dir='h'] .niv-node[data-side='a'] .niv-pawn { top: calc(100% + .45em); left: 50%; margin-left: -1.25em; }
+.niv-road[data-dir='h'] .niv-node[data-side='b'] .niv-pawn { bottom: calc(100% + .45em); left: 50%; margin-left: -1.25em; flex-direction: column-reverse; }
+.niv-road[data-dir='v'] .niv-node[data-side='a'] .niv-pawn { right: calc(100% + .4em); top: 50%; margin-top: -1.9em; }
+.niv-road[data-dir='v'] .niv-node[data-side='b'] .niv-pawn { left: calc(100% + .4em); top: 50%; margin-top: -1.9em; }
+
+/* ---------- un premio en grande ---------- */
+/* el nombre del nivel hace de título; el dibujo va entre las flechas de «nivel anterior / siguiente» */
+.niv-detail-modal .modal__title { margin-bottom: 0; }
+/* La ventana nunca es más alta que la pantalla y sus botones están siempre a la vista: si el premio trae mucho (un lote de
+   comodines, un avatar de rango con su título y su cofre), lo que no quepa se desplaza por dentro. */
+.niv-detail-modal { max-height: calc(100vh - 2 * var(--sp-4) - var(--safe-t) - var(--safe-b)); max-height: calc(100dvh - 2 * var(--sp-4) - var(--safe-t) - var(--safe-b)); }
+.niv-detail-modal .modal__body { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; padding-block: .3rem; }
+.niv-detail-modal .modal__title, .niv-detail-modal .modal__actions { flex: none; }
+/* en una pantalla ancha y baja (el portátil del colegio), el dibujo a un lado y el texto al otro: así cabe sin desplazar nada */
+@media (min-width: 48rem) and (max-height: 56rem) {
+  .niv-detail-modal { width: min(100%, 46rem); gap: var(--sp-3); }
+  .niv-detail-modal .niv-detail { flex-direction: row; align-items: center; gap: clamp(.8rem, 2vw, 1.6rem); }
+  .niv-detail-modal .niv-detail__stage { flex: none; width: auto; gap: .5rem; }
+  .niv-detail-modal .niv-detail__info { flex: 1 1 0; }
+  .niv-detail-modal .niv-detail__powerups { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .niv-detail-modal .niv-detail__powerups li:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; }
+}
+@media (max-height: 44rem) { .niv-detail__art { width: clamp(5.2rem, 2rem + 12vh, 9.6rem); } }
+.niv-detail__stage { display: flex; align-items: center; justify-content: center; gap: clamp(.6rem, 4vw, 2rem); width: 100%; }
+.niv-detail, .niv-detail__info { display: flex; flex-direction: column; align-items: center; gap: .4rem; text-align: center; min-width: 0; width: 100%; }
+.niv-detail { --rk: var(--accent); }
+.niv-detail__art { position: relative; flex: none; width: clamp(6.6rem, 3rem + 12vh, 9.6rem); aspect-ratio: 1; display: grid; place-items: center; margin-bottom: .2rem; }
+.niv-detail__art::before { content: ''; position: absolute; inset: -14%; border-radius: 50%; background: radial-gradient(circle, var(--rk) 0%, transparent 66%); opacity: .4; }
+.niv-detail__art > * { position: relative; width: 100%; height: 100%; filter: drop-shadow(0 .4rem .3rem rgba(3, 5, 25, .45)); }
+.niv-detail__art--locked > * { filter: saturate(.6) brightness(.9) drop-shadow(0 .4rem .3rem rgba(3, 5, 25, .45)); }
+.high-contrast .niv-detail__art--locked > * { filter: none; }
+.niv-detail__kind { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .5rem; margin: 0; font: 800 var(--fs-xs)/1.2 var(--font-body); letter-spacing: .1em; text-transform: uppercase; color: var(--text-dim); }
+.niv-detail__name { margin: 0; font: 600 var(--fs-xl)/1.1 var(--font-display); text-shadow: var(--text-shadow); overflow-wrap: anywhere; }
+.niv-detail__what { margin: 0; max-width: 26rem; color: var(--text-dim); font-weight: 700; }
+.niv-detail__powerups { list-style: none; margin: .1rem 0 0; padding: 0; display: grid; gap: .35rem; text-align: left; }
+.niv-detail__powerups li { display: flex; align-items: center; gap: .6rem; padding: .4rem .7rem; border-radius: var(--r-md); background: var(--surface-sunk); }
+.niv-detail__powerups li > svg { flex: none; width: 2rem; height: 2rem; }
+.niv-detail__powerups b { display: block; font: 600 var(--fs-md)/1.15 var(--font-display); }
+.niv-detail__powerups small { display: block; color: var(--text-dim); font: 700 var(--fs-xs)/1.25 var(--font-body); }
+.niv-detail__rank { display: flex; align-items: center; gap: .7rem; padding: .3rem 1.1rem .3rem .45rem; border-radius: var(--r-pill); background: var(--surface-sunk); box-shadow: inset 0 0 0 2px var(--rk); text-align: left; }
+.niv-detail__rank-badge { flex: none; width: 2.7rem; height: 2.7rem; }
+.niv-detail__rank-badge > svg { width: 100%; height: 100%; display: block; }
+.niv-detail__rank small { display: block; font: 800 var(--fs-xs)/1.2 var(--font-body); color: var(--text-dim); }
+.niv-detail__rank b { display: block; font: 600 var(--fs-lg)/1.1 var(--font-display); }
+.niv-detail__extras { width: 100%; display: flex; flex-direction: column; align-items: center; gap: .35rem; margin-top: .15rem; }
+.niv-detail__and { font: 800 var(--fs-2xs)/1.2 var(--font-body); letter-spacing: .1em; text-transform: uppercase; color: var(--text-dim); }
+.niv-detail__extras ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; }
+.niv-detail__extras li { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.2rem; padding: .15rem .8rem .15rem .35rem; border-radius: var(--r-pill); background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); font: 800 var(--fs-sm)/1.2 var(--font-body); }
+.niv-detail__extra-art { flex: none; width: 1.9rem; height: 1.9rem; display: grid; place-items: center; }
+.niv-detail__extra-art > * { width: 100%; height: 100%; display: block; }
+.niv-detail__extras li .btn { margin: -.1rem -.5rem -.1rem .2rem; }
+.niv-detail__progress { width: min(100%, 24rem); display: flex; flex-direction: column; gap: .35rem; margin-top: .2rem; font: 800 var(--fs-sm)/1.3 var(--font-body); color: var(--xp-hi); }
+.niv-detail__far { margin: .2rem 0 0; font: 700 var(--fs-sm)/1.35 var(--font-body); color: var(--text-dim); }
+.niv-detail__wearing { display: inline-flex; align-items: center; gap: .4rem; min-height: var(--tap); padding: 0 1rem; font: 800 var(--fs-sm)/1.2 var(--font-body); color: var(--ok-hi); }
+.niv-detail__wearing > svg { width: 1.1em; height: 1.1em; }
+.niv-detail__extras .niv-detail__wearing { min-height: 0; padding: 0 0 0 .3rem; }
+.high-contrast .niv-detail__wearing { color: #fff; }
+
+/* ================================================================== */
+/* 2. PIEZAS FUERA DE LA PANTALLA                                       */
+/* ================================================================== */
+
+/* ---------- barra superior: insignia de rango con el nivel (entrada al Camino) ---------- */
+.topbar__rank {
+  flex: none; display: none; place-items: center; width: 3rem; height: 3rem; margin-left: -.25rem; border-radius: 50%;
+  color: inherit; text-decoration: none; transition: transform var(--t-fast) var(--e-spring);
+}
+.topbar__rank > svg { width: 2.9rem; height: 2.9rem; display: block; filter: drop-shadow(0 2px 0 rgba(3, 5, 25, .35)); }
+.topbar__rank:hover { transform: translateY(-2px) scale(1.07) rotate(-4deg); }
+.topbar__rank:active { transform: scale(.94); }
+.topbar__rank:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+/* en el móvil no cabe: el número del avatar toma el color del rango (y el Camino se abre desde Inicio y el perfil) */
+.topbar__level[data-rank] { background: var(--rk); color: #101538; box-shadow: 0 0 0 2px var(--bg-deep), 0 2px 0 2px var(--rk-lo); }
+@media (min-width: 40.01rem) {
+  .topbar__rank { display: grid; }
+  .topbar__rank ~ .topbar__spacer { min-width: 0; }
+  .topbar--rank .topbar__level { display: none; }
+}
+
+/* ---------- tarjeta «Siguiente premio» (Inicio) ---------- */
+.niv-next {
+  position: relative; display: flex; align-items: center; gap: .8rem; min-width: 0; padding: .6rem .8rem .65rem .7rem;
+  border-radius: var(--r-lg); border: 2px solid var(--line); color: inherit; text-decoration: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, 0) 42%), var(--surface);
+  box-shadow: var(--sh-2), 0 .3rem 0 rgba(3, 5, 25, .3), inset 0 2px 0 rgba(255, 255, 255, .14);
+  transition: transform var(--t-fast) var(--e-spring), background var(--t-fast), border-color var(--t-fast);
+}
+.niv-next:hover { transform: translateY(-3px); background: var(--surface-2); border-color: var(--line-strong); }
+.niv-next:active { transform: translateY(1px) scale(.99); }
+.niv-next:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.niv-next__art { position: relative; flex: none; width: 4.1rem; height: 4.1rem; display: grid; place-items: center; }
+.niv-next__art::before { content: ''; position: absolute; inset: -10%; border-radius: 50%; background: radial-gradient(circle, var(--accent-glow) 0%, transparent 68%); opacity: .7; }
+.niv-next__art > * { position: relative; width: 100%; height: 100%; filter: drop-shadow(0 .2rem .15rem rgba(3, 5, 25, .4)); }
+.niv-next__body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: .16rem; }
+.niv-next__kicker { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; font: 800 var(--fs-2xs)/1.2 var(--font-body); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+.niv-next__name { font: 600 var(--fs-lg)/1.12 var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.niv-next__rank { display: inline-flex; align-items: center; gap: .3rem; font: 800 var(--fs-xs)/1.2 var(--font-body); }
+.niv-next__rank > svg { flex: none; width: 1.3rem; height: 1.3rem; }
+.niv-next__left { font: 800 var(--fs-xs)/1.25 var(--font-body); color: var(--text-dim); }
+.niv-next__go { flex: none; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: var(--surface-sunk); color: var(--text-dim); }
+.niv-next__go > svg { width: 1rem; height: 1rem; }
+.high-contrast .niv-next { background: var(--surface-solid); }
+
+/* en el héroe de Inicio: a la derecha de ¡JUGAR!, encima de «Próximo destino» (en el móvil, debajo y a lo ancho) */
+.niv-home { flex: none; display: flex; flex-direction: column; gap: .4rem; min-width: 0; width: 15.5rem; max-width: 100%; margin-bottom: .35rem; }
+.niv-home > .inicio-dest { max-width: none; margin-bottom: 0; }
+.niv-next--hero { gap: .5rem; padding: .4rem .55rem .45rem .45rem; border: 0; background: rgba(3, 5, 25, .66); box-shadow: inset 0 0 0 1.5px var(--line-strong), var(--sh-1); }
+.niv-next--hero:hover { background: rgba(3, 5, 25, .82); }
+.niv-next--hero .niv-next__art { width: 2.7rem; height: 2.7rem; }
+.niv-next__kicker--short { display: none; }
+.niv-next--hero .niv-next__left { white-space: nowrap; }
+.niv-next--hero .niv-next__name { font-size: var(--fs-md); }
+.niv-next--hero .niv-next__rank, .niv-next--hero .niv-next__go { display: none; }
+.high-contrast .niv-next--hero { background: var(--surface-solid); }
+@media (max-width: 43.99rem) {
+  .niv-home-host { flex-wrap: wrap; }
+  .niv-home { flex: 1 1 100%; width: auto; margin-bottom: 0; }
+}
+/* portátil escolar (1366×768): las dos tarjetas caben junto a ¡JUGAR! sin que el héroe crezca */
+@media (min-width: 44rem) {      /* junto a ¡JUGAR! va en corto: «Premio del nivel 10», sin barra (la de la cabecera ya lo dice) */
+  .niv-next--hero .niv-next__kicker--long, .niv-next--hero .pbar { display: none; }
+  .niv-next--hero .niv-next__kicker--short { display: flex; }
+  /* las dos tarjetas juntas no pueden ser más altas que ¡JUGAR! (el héroe no crece): del destino quedan el rótulo y el
+     planeta; el nivel y las estrellas ya están en la tarjeta «Campaña» de debajo */
+  .niv-home > .inicio-dest { padding-block: .35rem .4rem; }
+  .niv-home > .inicio-dest .inicio-dest__info { display: none; }
+}
+@media (min-width: 68.75rem) and (min-height: 50.01rem) { .niv-home { width: 19rem; } }
+
+/* ---------- una línea «Siguiente premio» (resultados, final de una batalla) ---------- */
+.niv-line {
+  display: flex; align-items: center; gap: .65rem; min-width: 0; min-height: var(--tap); padding: .4rem .7rem .4rem .5rem; border-radius: var(--r-lg);
+  background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); color: inherit; text-decoration: none; text-align: left;
+  transition: transform var(--t-fast) var(--e-spring), box-shadow var(--t-fast);
+}
+.niv-line:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+.niv-line:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.niv-line__art { flex: none; width: 2.7rem; height: 2.7rem; display: grid; place-items: center; }
+.niv-line__art > * { width: 100%; height: 100%; display: block; filter: drop-shadow(0 .15rem .1rem rgba(3, 5, 25, .4)); }
+.niv-line__text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: .05rem; }
+.niv-line__kicker { font: 800 var(--fs-2xs)/1.2 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.niv-line__text b { font: 600 var(--fs-md)/1.15 var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.niv-line__left { font: 800 var(--fs-xs)/1.25 var(--font-body); color: var(--text-dim); }
+.niv-line__go { flex: none; color: var(--text-dim); display: grid; }
+.niv-line__go > svg { width: 1rem; height: 1rem; }
+.on-paper .niv-line, .panel--paper .niv-line { background: rgba(29, 23, 71, .07); box-shadow: inset 0 0 0 1.5px rgba(29, 23, 71, .14); }
+.on-paper .niv-line__kicker, .panel--paper .niv-line__kicker { color: var(--brand-lo); }
+.on-paper .niv-line__left, .on-paper .niv-line__go, .panel--paper .niv-line__left, .panel--paper .niv-line__go { color: var(--ink-dim); }
+
+/* ---------- perfil: rango, nivel y entrada al Camino ---------- */
+.niv-profile {
+  --rk: var(--xp);
+  display: flex; align-items: center; gap: .6rem; min-width: 0; max-width: 27rem; padding: .4rem .6rem .45rem .45rem; border-radius: var(--r-lg);
+  background: rgba(6, 9, 34, .42); box-shadow: inset 0 0 0 1.5px var(--line); color: inherit; text-decoration: none;
+  transition: transform var(--t-fast) var(--e-spring), box-shadow var(--t-fast);
+}
+a.niv-profile:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1.5px var(--rk); }
+a.niv-profile:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.niv-profile__badge { flex: none; width: 3.2rem; height: 3.2rem; }
+.niv-profile__badge > svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 0 rgba(3, 5, 25, .35)); }
+.niv-profile__body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: .2rem; }
+.niv-profile__head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0 .6rem; }
+.niv-profile__rank { font: 600 var(--fs-lg)/1.1 var(--font-display); }
+.niv-profile__nums { flex: none; font: 800 var(--fs-xs)/1.2 var(--font-body); color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.niv-profile__next { font: 800 var(--fs-xs)/1.25 var(--font-body); color: var(--text-dim); overflow-wrap: anywhere; }
+.niv-profile__next b { color: var(--text); font-weight: 800; }
+.niv-profile__go { flex: none; color: var(--text-dim); display: grid; }
+.niv-profile__go > svg { width: .9rem; height: .9rem; }
+.niv-profile--other { display: inline-flex; max-width: 100%; padding-right: 1rem; }
+.high-contrast .niv-profile { background: var(--surface-solid); }
+
+/* ---------- «se consigue en el nivel N» (tienda y colección) ---------- */
+.niv-how { display: inline-flex; align-items: center; gap: .35rem; font: 800 var(--fs-sm)/1.2 var(--font-body); }
+
+/* ---------- la novedad para quien ya jugaba ---------- */
+.niv-news { display: flex; flex-direction: column; align-items: center; gap: .55rem; text-align: center; }
+.niv-news-modal { gap: var(--sp-3); }
+.niv-news-modal .modal__title { font-size: var(--fs-xl); }
+.niv-news-modal .modal__actions { flex-wrap: nowrap; }
+.niv-news-modal .modal__actions .btn { flex: 0 1 auto; }
+.niv-news-modal .modal__actions .btn:last-child { flex: 1 1 auto; }
+.niv-news__lead { margin: 0; max-width: 27rem; color: var(--text-dim); font-weight: 700; }
+.niv-news__rank { display: flex; align-items: center; gap: .8rem; padding: .35rem 1.2rem .35rem .5rem; border-radius: var(--r-xl); background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); text-align: left; }
+.niv-news__badge { flex: none; width: 3.8rem; height: 3.8rem; }
+.niv-news__badge > svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 .2rem 0 rgba(3, 5, 25, .35)); }
+.niv-news__who { display: flex; flex-direction: column; gap: .05rem; min-width: 0; }
+.niv-news__who small { font: 800 var(--fs-2xs)/1.2 var(--font-body); letter-spacing: .1em; text-transform: uppercase; color: var(--text-dim); }
+.niv-news__who b { font: 600 var(--fs-xl)/1.1 var(--font-display); }
+.niv-news__who span { font: 800 var(--fs-sm)/1.25 var(--font-body); color: var(--xp-hi); }
+.niv-news__gifts { width: 100%; display: flex; flex-direction: column; align-items: center; gap: .55rem; }
+.niv-news__label { margin: 0; font: 800 var(--fs-sm)/1.3 var(--font-body); }
+.niv-news__chips { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .5rem .7rem; }
+.niv-news__items { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: .45rem; }
+.niv-news__items li { display: inline-flex; align-items: center; gap: .45rem; padding: .2rem .85rem .2rem .35rem; border-radius: var(--r-pill); background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); text-align: left; }
+.niv-news__item-art { flex: none; width: 2.3rem; height: 2.3rem; display: grid; place-items: center; }
+.niv-news__item-art > * { width: 100%; height: 100%; display: block; }
+.niv-news__items small { display: block; font: 800 var(--fs-2xs)/1.15 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
+.niv-news__items b { display: block; font: 600 var(--fs-md)/1.15 var(--font-display); }
+.niv-news__items .niv-news__more { padding: .3rem .85rem; font: 800 var(--fs-sm)/1.2 var(--font-body); color: var(--text-dim); min-height: 3.1rem; }
+
+/* ---------- recompensas: rango nuevo y siguiente premio en la subida de nivel ---------- */
+.levelup--rank .levelup__badge { filter: drop-shadow(0 .5rem 0 rgba(3, 5, 25, .4)) drop-shadow(0 0 1.6rem var(--accent-glow)); }
+.rewards__next {
+  display: inline-flex; align-items: center; gap: .7rem; margin-top: .2rem; padding: .4rem 1.1rem .4rem .5rem; border-radius: var(--r-pill);
+  background: rgba(6, 9, 34, .55); box-shadow: inset 0 0 0 1.5px var(--line-strong); text-align: left; max-width: 100%;
+}
+.rewards__next-art { flex: none; width: 2.8rem; height: 2.8rem; display: grid; place-items: center; }
+.rewards__next-art > * { width: 100%; height: 100%; display: block; }
+.rewards__next small { display: block; font: 800 var(--fs-2xs)/1.2 var(--font-body); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+.rewards__next b { display: block; font: 600 var(--fs-lg)/1.15 var(--font-display); }
+.high-contrast .rewards__next { background: var(--surface-solid); }
+/* el premio principal del nivel, en grande: más que las monedas que lo acompañan y que el «siguiente premio» de debajo */
+.rewards__prize {
+  display: inline-flex; align-items: center; gap: .9rem; padding: .5rem 1.6rem .5rem .65rem; border-radius: var(--r-xl); max-width: 100%;
+  background: rgba(6, 9, 34, .72); box-shadow: inset 0 0 0 2px var(--accent), 0 0 1.8rem -.4rem var(--accent-glow); text-align: left;
+}
+.rewards__prize-art { flex: none; width: clamp(4.4rem, 2.6rem + 6vh, 6.2rem); aspect-ratio: 1; display: grid; place-items: center; }
+.rewards__prize-art > * { width: 100%; height: 100%; display: block; filter: drop-shadow(0 .3rem .2rem rgba(3, 5, 25, .45)); }
+.rewards__prize small { display: block; font: 800 var(--fs-xs)/1.2 var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.rewards__prize b { display: block; font: 600 var(--fs-2xl)/1.1 var(--font-display); text-shadow: var(--text-shadow); overflow-wrap: anywhere; }
+.high-contrast .rewards__prize { background: var(--surface-solid); }
+/* con premio en grande, la roseta del nivel se encoge para que todo quepa en un portátil */
+.levelup.levelup--with-prize { width: clamp(7.5rem, 25vh, 13rem); }
+.levelup--with-prize .levelup__num { font-size: clamp(3.2rem, 11vh, 5.8rem); }
+@media (max-height: 46rem) {        /* la ventana del navegador en el portátil del colegio */
+  .rewards__stage--prize { gap: var(--sp-2); }
+  .rewards__stage--prize .rewards__title { font-size: var(--fs-2xl); }
+  .rewards__stage--prize .rewards__text { font-size: var(--fs-md); }
+  .rewards__stage--prize .rewards__prize b { font-size: var(--fs-xl); }
+  .rewards__stage--prize .rewards__next { margin-top: 0; }
+  .levelup.levelup--with-prize { width: clamp(6.4rem, 21vh, 13rem); }
+}

@@ -5,6 +5,7 @@
 // El código llega por `pendingCode` (sessionStorage de esta pestaña): así una recarga accidental no lo pierde.
 // Al continuar se borra y se va a /tutorial (primera vez) o a `volver` / /inicio. Si `volver` es «unirse», manda él.
 
+import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, useCss, fx } from '../core/dom.js';
 import { Button, confirmDialog } from '../ui/index.js';
 import { AuthScene, StepBar, pendingCode } from './registro/escena.js';

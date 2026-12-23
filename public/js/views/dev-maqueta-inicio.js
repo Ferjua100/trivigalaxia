@@ -14,6 +14,7 @@
 //
 // El cromo (barra superior + navegación) lo pone la app porque la ruta es `chrome: 'hub'`.
 
+import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, useCss, fx, wait, fmtNumber } from '../core/dom.js';
 import {
   Stage, ModeCard, MissionRow, DailyStrip, Panel, PlayButton, Button, LinkButton, SpeechBubble, Currency, Chip, IconButton, Badge, toast, tooltip,

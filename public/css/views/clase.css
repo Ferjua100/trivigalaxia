@@ -244,6 +244,8 @@
 /* PROYECCIÓN · #/clase/:code                                           */
 /* ================================================================== */
 .clase-proj { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; overflow-x: clip; padding: 0 var(--gutter); }
+/* «Qué se proyecta» → sin insignias de rango: desaparecen de todas las pantallas de la pizarra (y nada se mueve: van prendidas al avatar) */
+.clase-proj--sin-insignias .rank-badge { display: none; }
 .clase-proj__host { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; min-width: 0; padding-bottom: var(--sp-3); }
 .clase-proj__host > * { flex: 1 1 auto; }
 .clase-proj__loading { display: grid; place-items: center; padding: var(--sp-6) 0; }
@@ -652,3 +654,11 @@ button.clase-bar__kids:focus-visible { outline: 3px solid var(--focus, var(--acc
 .high-contrast .clase-cd, .high-contrast .clase-pause { background: var(--bg-deep); }
 .reduce-motion .clase-ans__bar > i, .reduce-motion .clase-team__bar > i, .reduce-motion .clase-code__tile, .reduce-motion .clase-ans__count { animation: none; }
 @media (prefers-reduced-motion: reduce) { .clase-ans__bar > i, .clase-team__bar > i, .clase-code__tile, .clase-ans__count { animation: none; } }
+
+/* ------------------------------------------------------------------ */
+/* Insignias de rango (ui/rank.js)                                     */
+/* ------------------------------------------------------------------ */
+/* En la pizarra, discretas: prendidas en la esquina del avatar (.rank-pin, game.css), pequeñas y sin número.
+   El nombre de cada alumno no pierde sitio, tampoco con 30 en la sala. En el informe (sin avatares), junto a «Con cuenta». */
+.clase-kid__avatar, .clase-final__restavatar { position: relative; }
+.clase-rep__p-tags > .rank-badge { align-self: center; margin-block: -.3rem; }       /* más alta que las etiquetas: que no estire la fila */

@@ -11,6 +11,7 @@
 //       .rd__main   Stage (estado del reto) · .rd-rules
 //       .rd__side   Panel «Clasificación de hoy»
 
+import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, mount, useCss, fx, countUp, fmtNumber, fmtDuration, fmtOrdinal } from '/js/core/dom.js';
 import { ScreenHeader, Stage, Panel, Button, PlayButton, LinkButton, Chip, Segmented, Skeleton, SkeletonRows, EmptyState, Leaderboard, StatTile, RestingState, confirmDialog, artIcon } from '/js/ui/index.js';
 import { avatarEl, createMascot, icon, trophyEl, medalEl, coinEl } from '/js/art/index.js';
@@ -137,7 +138,7 @@ export default async function view(ctx) {
   /* clasificación de hoy                                               */
   /* ---------------------------------------------------------------- */
   const toEntry = (e) => ({
-    id: e.id, rank: e.rank, name: e.username, score: e.value, isMe: e.isMe,
+    id: e.id, rank: e.rank, name: e.username, score: e.value, isMe: e.isMe, level: e.level,       // con `level`, Leaderboard pone la insignia de rango
     avatar: avatarEl(e.equipped?.avatar, { size: null, frame: e.equipped?.frame }),
     sub: e.total != null ? `${e.correct} de ${e.total} · ${fmtDuration(e.durationMs ?? 0)}` : `Nivel ${e.level}`,
   });

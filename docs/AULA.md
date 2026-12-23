@@ -67,4 +67,5 @@ Hoy, al publicar una mejora, el servidor se apaga (SIGTERM) y se cierran todas l
 - **Privacidad:** lo guardado (nombres de invitados incluidos) solo existe mientras el servidor está apagado. No va en la copia de seguridad que se
   descarga, y al restaurar una copia no se recupera ninguna sala.
 - **Versiones:** lo guardado lleva número de versión. Una pestaña abierta con el juego anterior tiene que poder seguir en su sala mientras el
-  protocolo no cambie.
+  protocolo no cambie. Al salir de la sala hacia una pantalla que no había abierto, esa pestaña se recarga sola con el juego nuevo
+  (`public/js/core/stale.js`, docs/CLIENT.md §4.10 quater).

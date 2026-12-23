@@ -3,6 +3,7 @@
 // secuencia de recompensas. Es el banco de pruebas visual y la referencia viva para construir pantallas.
 // (Ejemplo real de una vista: cumple el contrato del router y limpia todo al salir.)
 
+import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, fmtNumber, wait, pick } from '../core/dom.js';
 import { THEMES, AVATARS, FRAMES } from '/shared/catalog.js';
 import { POWERUPS, LEAGUES, ROOM, levelFromXp } from '/shared/constants.js';
@@ -75,7 +76,7 @@ const SAMPLE_REWARDS = {
 const PLAYERS = [
   { name: 'Luna_Estelar', score: 1840, sub: 'Capitana galáctica' },
   { name: 'Bolt99', score: 1710, sub: 'Sabio de Númerix' },
-  { name: 'Astro_Dev', score: 1655, sub: 'Explorador novato', isMe: true },
+  { name: 'Astro_Dev', score: 1655, sub: 'Aprendiz espacial', isMe: true },
   { name: 'Michi_7', score: 1320 },
   { name: 'Robotina', score: 1190 },
   { name: 'Cometa_Azul', score: 980 },

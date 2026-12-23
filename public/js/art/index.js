@@ -7,3 +7,4 @@ export { createMascot, lumiEl, LUMI_MOODS } from './mascot.js';
 export { logoEl, appIconEl } from './logo.js';
 export { icon, listIcons, hasIcon, coinEl, gemEl } from './icons.js';
 export { rocketEl, ufoEl, podiumEl, emptyStateEl, EMPTY_KINDS, trophyEl, chestEl, wheelEl, medalEl, badgeEl } from './scenes.js';
+export { rankEl, prizeEl, RANK_EMBLEMS } from './ranks.js';

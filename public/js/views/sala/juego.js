@@ -15,6 +15,7 @@ import { createMascot, planetEl, lumiEl, icon } from '/js/art/index.js';
 import { explainTitle, sharePart } from '/js/views/partida/textos.js';
 import { listen } from '/js/core/listen.js';
 import { RankList, PhaseBar, EmoteTray, UPDATING, backText, floatEmote, seatAvatar } from './comun.js';
+import { RankBadge } from '/js/ui/rank.js';
 
 const MANY = 8;          // con más jugadores (modo clase) la lista enseña los 5 primeros y a ti
 
@@ -139,7 +140,7 @@ export function GameScreen(env) {
         many
           ? h('p.sala-cd__many', `${room.players.length} jugadores`)
           : h('ul.sala-cd__players', room.players.map((p, i) => h('li.sala-cd__player', { class: { 'is-me': p.id === meId }, style: { '--i': i } },
-            h('span.sala-cd__avatar', seatAvatar(p, null, { animated: p.id === meId })), h('span.sala-cd__name', p.name ?? ''), p.id === meId ? h('span.chip', 'Tú') : null))),
+            h('span.sala-cd__avatar', seatAvatar(p, null, { animated: p.id === meId }), RankBadge(p.level, { pin: true })), h('span.sala-cd__name', p.name ?? ''), p.id === meId ? h('span.chip', 'Tú') : null))),
         num,
         h('p.sala-cd__hint', `${room.round?.total ?? room.config.questionCount} preguntas · ${room.config.seconds} s para cada una`));
       layout.append(el);

@@ -10,6 +10,7 @@
 // Aquí: conseguir el asiento de profesor (recarga, otra pestaña), barra superior (código para los que llegan tarde,
 // opciones de proyección, atajos, pantalla completa), aviso de reconexión, avisos finales y guarda de salida.
 
+import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, mount, fx } from '/js/core/dom.js';
 import { ROOM } from '/shared/constants.js';
 import { Button, IconButton, LoadingScreen, Segmented, Switch, openModal, confirmDialog, toast, isOutdated, reloadGame } from '/js/ui/index.js';
@@ -17,6 +18,7 @@ import { createMascot, icon } from '/js/art/index.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 import { loadViewPrefs, saveViewPrefs, joinAddress } from './comun.js';
 import { UPDATING, backText, seatAvatar } from '/js/views/sala/comun.js';
+import { RankBadge } from '/js/ui/rank.js';
 import { LobbyScreen } from './proy-lobby.js';
 import { GameScreen } from './proy-juego.js';
 import { FinalScreen } from './proy-final.js';
@@ -67,6 +69,8 @@ export function ProjectorView(ctx) {
   const host = h('div.clase-proj__host');
   const banner = h('div.clase-banner', { role: 'status', aria: { live: 'polite' } }); banner.hidden = true;
   const root = h('section.view--full.clase-proj', { tabindex: '-1' }, bar, host, banner);
+  const paintBadges = () => root.classList.toggle('clase-proj--sin-insignias', prefs.badges === false);
+  paintBadges();
 
   function paintBar(snap) {
     const { room } = snap;
@@ -310,13 +314,17 @@ export function ProjectorView(ctx) {
       onChange: (v) => { prefs.rank = v; saveViewPrefs(prefs); screen?.prefsChanged?.(); } });
     const who = Switch({ checked: prefs.who !== false, label: 'Mostrar quién falta por responder', sub: 'Nombres en gris hasta que contestan (no se ve qué eligen)',
       onChange: (v) => { prefs.who = v; saveViewPrefs(prefs); screen?.prefsChanged?.(); } });
+    // las insignias de rango (docs/NIVELES.md §4.10) se pueden quitar de la pizarra: es una clase de CSS en la raíz, vale para todas sus pantallas
+    const badges = Switch({ checked: prefs.badges !== false, label: 'Mostrar las insignias de rango', sub: 'La chapa de cada alumno junto a su avatar (los invitados no tienen)',
+      onChange: (v) => { prefs.badges = v; saveViewPrefs(prefs); paintBadges(); } });
     const m = openModal({
       onClose: refocus,
       title: 'Qué se proyecta', size: 'md', align: 'left',
       content: h('div.clase-opts',
         h('div.clase-field', h('span.clase-field__label', icon('ranking', { size: 20 }), 'Clasificación entre preguntas'), rank,
           h('span.clase-field__hint', 'Para no señalar a nadie, por defecto solo se ven los cinco primeros. El informe completo es solo para ti.')),
-        h('div.clase-field', who)),
+        h('div.clase-field', who),
+        h('div.clase-field', badges)),
       actions: [Button({ label: 'Hecho', onClick: () => m.close() })],
     });
   }
@@ -378,7 +386,7 @@ export function ProjectorView(ctx) {
         let r = rows.get(p.id);
         if (!r) {
           r = h('li.clase-roster__kid', { dataset: { id: p.id } },
-            h('span.clase-kid__avatar', seatAvatar(p, null)),
+            h('span.clase-kid__avatar', seatAvatar(p, null), RankBadge(p.level, { pin: true })),
             h('span.clase-kid__who', h('span.clase-kid__name', p.name), h('span.clase-kid__sub')),
             Button({ label: 'Sacar', icon: 'cruz', size: 'sm', variant: 'secondary', class: 'clase-roster__kick', dataset: { act: 'sacar', name: p.name }, ariaLabel: `Sacar a ${p.name} de la clase`, onClick: () => kickKid(p.id) }));
           rows.set(p.id, r); list.append(r);

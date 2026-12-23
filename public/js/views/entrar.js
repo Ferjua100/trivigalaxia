@@ -3,6 +3,7 @@
 // Apodo + contraseña → POST /api/auth/login. Mensajes amables, bloqueo con cuenta atrás cuando el servidor dice
 // «demasiados intentos» (429, por apodo), enlace a recuperar la contraseña y respeto de `?volver=`.
 
+import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, useCss, animate } from '../core/dom.js';
 import { ACCOUNT } from '/shared/constants.js';
 import { Button, LinkButton, TextField } from '../ui/index.js';

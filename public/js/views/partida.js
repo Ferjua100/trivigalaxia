@@ -22,6 +22,7 @@
 // Piezas propias en views/partida/: textos.js (frases), jefe.js (panel y escenas del jefe), pausa.js (menú de
 // pausa), memoria.js (lo que hace falta recordar para repintar tras una recarga).
 
+import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, useCss, wait, fx, animate, reducedMotion, fmtNumber } from '/js/core/dom.js';
 import { POWERUPS, POWERUP_LIMITS, SCORING, DIFFICULTIES } from '/shared/constants.js';
 import { FORMATS_VERSION } from '/shared/formats.js';
@@ -33,7 +34,7 @@ import {
 import { artIcon } from '/js/ui/glyphs.js';
 import { createMascot, planetEl, lumiEl } from '/js/art/index.js';
 import { takeLaunch, setLastResult } from '/js/core/launch.js';
-import { soundsWanted } from '/js/core/settings.js';
+import { soundsWanted } from '/js/core/sounds-wanted.js';
 import { listen } from '/js/core/listen.js';
 import { introFor, cheer, explainTitle, sharePart, difficultyNotice, powerupBlock, fmtDelta, modeName, MODE_ICONS, bossName } from './partida/textos.js';
 import { BossPanel, bossIntro, bossOutro } from './partida/jefe.js';

@@ -5,6 +5,7 @@
 //
 // Sin alumnos todavía, lo principal es cómo se unen (JoinCard en grande) y la pantalla mira sola si entra alguien.
 
+import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, mount, fx, plural } from '/js/core/dom.js';
 import { Button, Chip, EmptyState, ProgressBar, ScreenHeader, Skeleton, SkeletonRows, Tabs } from '/js/ui/index.js';
 import { DIFFICULTIES } from '/shared/constants.js';

@@ -13,7 +13,7 @@ export const REWARD_KEYS = ['achievements', 'chests', 'coins', 'gems', 'items', 
 export const WALLET_KEYS = ['coins', 'gems', 'level', 'trophies', 'xp', 'xpInLevel', 'xpToNext'];
 export const SOLO_QUESTION_KEYS = ['canSkipSound', 'd', 'double', 'eliminated', 'id', 'image', 'leadMs', 'number', 'optionImages', 'options', 'packId', 'powerup', 'q', 'remainingMs', 'secondChance', 'seq', 'shield', 'sound', 't', 'timeLimitMs'];
 export const ONLINE_QUESTION_KEYS = ['d', 'id', 'image', 'optionImages', 'options', 'packId', 'q', 'sound', 't'];
-export const NOTICE_KEYS = ['achievements', 'chests', 'dailyChallenge', 'dailyReward', 'friendRequests', 'gifts', 'homeworkPending', 'missions', 'review', 'soloGame', 'wheel'];
+export const NOTICE_KEYS = ['achievements', 'chests', 'dailyChallenge', 'dailyReward', 'friendRequests', 'gifts', 'homeworkPending', 'levelNews', 'missions', 'review', 'soloGame', 'wheel'];
 export const PUBLIC_PROFILE_KEYS = ['equipped', 'id', 'league', 'level', 'trophies', 'username'];
 
 const keysOf = (object) => Object.keys(object).sort();

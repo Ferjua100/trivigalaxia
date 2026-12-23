@@ -17,6 +17,12 @@
 //
 // Para añadir una ruta nueva desde otro módulo:  router.register('/mi-ruta/:id', () => import('/js/views/mi.js'), { ... })
 
+/** Época de las vistas que esta pestaña sabe abrir. Se deja a la vista de `core/stale.js`, que la compara con la suya cuando
+ *  se descarga una vista: si la pestaña se quedó abierta con una versión anterior, se recarga. El mismo número en los tres
+ *  sitios: aquí, en stale.js y en el `?e=` con que lo importan las vistas. */
+export const CLIENT_EPOCH = 2;
+globalThis.__tgEpoch = CLIENT_EPOCH;
+
 export const ROUTES = [
   // --- sin sesión ---
   ['/',                 'portada',          { auth: 'guest', title: 'Bienvenida', music: 'menu' }],
@@ -39,6 +45,7 @@ export const ROUTES = [
   ['/recompensa-diaria','recompensa-diaria',{ title: 'Recompensa diaria', chrome: 'hub', nav: 'inicio' }],
   ['/misiones',         'misiones',         { title: 'Misiones', chrome: 'hub', nav: 'inicio' }],
   ['/logros',           'logros',           { title: 'Logros', chrome: 'hub', nav: 'perfil' }],
+  ['/niveles',          'niveles',          { title: 'Camino de niveles', chrome: 'hub', nav: 'perfil' }],   // docs/NIVELES.md: ?nivel=15 abre ese premio; ?volver=/tienda
   ['/clasificaciones',  'clasificaciones',  { title: 'Clasificaciones', chrome: 'hub', nav: 'online' }],
   ['/amigos',           'amigos',           { title: 'Amigos', chrome: 'hub', nav: 'online' }],
   ['/perfil',           'perfil',           { title: 'Perfil', chrome: 'hub', nav: 'perfil' }],

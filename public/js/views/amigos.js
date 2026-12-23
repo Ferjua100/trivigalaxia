@@ -13,6 +13,7 @@
 // vista abre el socket compartido (`ctx.ws`) y repinta. Los premios (logro del primer amigo…) llegan en la
 // respuesta del servidor y los celebra `friendActions` (js/views/perfil/social.js).
 
+import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, useCss, fx, plural, reducedMotion } from '/js/core/dom.js';
 import {
   ScreenHeader, Panel, Button, IconButton, LinkButton, Chip, Badge, EmptyState, SkeletonRows, TextField, toast, confirmDialog,
@@ -21,6 +22,7 @@ import { icon, createMascot } from '/js/art/index.js';
 import { control, onControl } from '/js/core/control.js';
 import { ACCOUNT } from '/shared/constants.js';
 import { leagueName, playerAvatar, failState, friendActions } from '/js/views/perfil/social.js';
+import { RankBadge } from '/js/ui/rank.js';
 
 const MAX_PENDING = 30;       // solicitudes enviadas sin contestar (docs/API.md §14)
 const SEARCH_WAIT = 350;      // espera entre pulsaciones antes de buscar
@@ -104,7 +106,7 @@ export default async function view(ctx) {
   /* ----------------------------- pintar ----------------------------- */
   function personRow(u, sub, ...actions) {
     return h('li.amigos-row', { dataset: { user: u.username } },
-      h('span.amigos-row__avatar', playerAvatar(u, null)),
+      h('span.amigos-row__avatar', playerAvatar(u, null), RankBadge(u.level, { pin: true })),       // insignia de rango, prendida en el avatar
       h('span.amigos-row__who',
         h('a.amigos-row__name', { href: profileHref(u), title: `Ver el perfil de ${u.username}`, 'on:click': () => ctx.sfx.play('click') }, u.username),
         h('span.amigos-row__sub', sub)),
@@ -120,7 +122,7 @@ export default async function view(ctx) {
     const on = stateOf(f) !== 'offline';
     return h('li', { class: ['amigos-card', { 'is-on': on }], dataset: { user: f.username, id: String(f.id) } },
       h('div.amigos-card__who',
-        h('span.amigos-card__avatar', playerAvatar(f, null)),
+        h('span.amigos-card__avatar', playerAvatar(f, null), RankBadge(f.level, { pin: true })),
         h('span.amigos-card__text',
           h('a.amigos-card__name', { href: profileHref(f), aria: { label: `${f.username}: ver su perfil` }, 'on:click': () => ctx.sfx.play('click') }, f.username),
           h('span.amigos-card__sub', subOf(f)),

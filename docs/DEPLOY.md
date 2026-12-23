@@ -544,12 +544,37 @@ datos (o en el disco/volumen), aparte del programa.
 - **Fly.io**: en la carpeta del juego, `fly deploy`.
 - **Docker**: en la carpeta del juego, `docker compose up -d --build`.
 
+**Las pestañas que estén abiertas** cuando actualizas no hay que tocarlas. Quien esté jugando una partida o en una clase sigue
+donde estaba; y la primera vez que abra otra pantalla, su página se recarga sola un instante («Hay una versión nueva del
+juego. Un momento…») y aparece en esa pantalla con el juego nuevo, sin perder nada. Si alguien viera algo raro después de una
+actualización, que recargue la página (F5).
+
+**La actualización del Camino de niveles** (docs/NIVELES.md): la primera vez que entra cada alumno después de actualizar se le
+ajusta la cuenta una sola vez (sube algún nivel, porque los niveles cuestan menos, y recibe lo que la tabla nueva da de más por
+los niveles que ya tenía) y se le cuenta en una ventana, «¡Novedad! El Camino de niveles». No hay que hacer nada.
+
 Si algún día vuelves a una versión anterior a la de las contraseñas visibles, los alumnos entran igual. Lo único
 que cambia es que «Descargar los datos» de un alumno incluiría su contraseña **cifrada** (sin la clave no se lee).
 
 Si vuelves a una versión anterior a la de las preguntas con sonido, una partida que se quedara parada en una de ellas no se
 puede contestar: se abandona y se empieza otra. Y si allí cambias algo en el Panel del profe, al actualizar de nuevo mira si
 «Preguntas con sonido» sigue como lo tenías, porque vuelve a estar encendido.
+
+**Camino de niveles.** Al actualizar a la versión que lo trae no hay que hacer nada: la primera vez que entra cada cuenta que ya
+jugaba, recibe **una sola vez** lo que la tabla nueva de premios da de más por los niveles que ya tiene, y el juego se lo cuenta
+(«¡Novedad! El Camino de niveles»). Queda apuntado en la base de datos, así que viaja con las copias de seguridad: restaurar una
+copia no lo paga dos veces.
+
+Si vuelves a una versión anterior a la del Camino de niveles, se puede jugar y no se pierde nada, pero allí:
+
+- Los niveles van con la regla de antes: los alumnos se ven en un nivel algo más bajo (uno a cuatro niveles, según lo que hayan
+  jugado) y, al seguir jugando, esa versión les **vuelve a pagar a su manera** (50 monedas y 1 gema por nivel, y un cofre de madera
+  cada 5) los niveles que esta ya les había pagado. Eso no tiene arreglo desde aquí: al actualizar de nuevo no se les quita.
+- Los avatares, marcos, temas y títulos que se ganan en el Camino no existen: quien lleve uno puesto se ve con el básico, y si se lo
+  quita no puede volver a ponérselo hasta que actualices otra vez. No los pierde.
+- Las cuentas que se creen allí y lo que allí se juegue se ponen al día solas al actualizar de nuevo: cada cuenta cobra entonces
+  solo lo que le falte (la diferencia por los niveles que le pagó la versión anterior y el premio entero de los demás), y se le cuenta.
+- Como siempre, una copia de seguridad hecha con la versión nueva no se puede restaurar en la anterior.
 
 Durante la actualización el juego se corta alrededor de un minuto. Las partidas online en curso no se pierden: se guardan al
 apagarse y siguen al volver, sin recargar la página (una clase vuelve en pausa y sigue cuando lo dice el profe). Solo terminan, con lo

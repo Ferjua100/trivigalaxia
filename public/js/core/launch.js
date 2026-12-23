@@ -25,7 +25,7 @@ import { confirmDialog } from '/js/ui/modal.js';
 import { toast } from '/js/ui/toast.js';
 import { control, offReason } from '/js/core/control.js';
 import { session } from '/js/core/session.js';
-import { soundsWanted } from '/js/core/settings.js';
+import { soundsWanted } from '/js/core/sounds-wanted.js';
 import { askReload, isOutdated } from '/js/ui/update.js';
 import { ECONOMY } from '/shared/constants.js';
 import { FORMATS_VERSION } from '/shared/formats.js';

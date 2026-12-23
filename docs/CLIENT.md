@@ -28,7 +28,7 @@ node tools/dev-static.mjs 4201          # ÚNICO servidor de desarrollo: public/
 # http://localhost:4201/#/dev/kit              galería de componentes
 # http://localhost:4201/#/dev/maqueta-inicio   maqueta del inicio (hub)
 # http://localhost:4201/#/dev/maqueta-partida  maqueta de la partida  (?demo=acierto|fallo|tiempo responde sola)
-# http://localhost:4201/dev/art.html           galería de arte (?only=avatars,planets,lumi,logo,icons,scenes&bg=dark|light&anim=0)
+# http://localhost:4201/dev/art.html           galería de arte (?only=avatars,planets,lumi,logo,icons,scenes,niveles&bg=dark|light&anim=0)
 ```
 
 `tools/dev-static.mjs [puerto] [--no-stubs] [--strict-csp]` es solo para desarrollar sin el servidor del juego:
@@ -105,6 +105,7 @@ public/
         views/             CSS PROPIO DE CADA PANTALLA: views/<vista>.css, cargado con useCss() (§3.5)
   js/   app.js             arranque
         core/              dom, store, theme, settings, keys, tts, api, ws, router, routes, session, control, art, fallback
+                           listen (oír un sonido), sounds-wanted, launch, stale (pestañas de la versión anterior: §4.10 quater)
         ui/                componentes (index.js los reexporta todos) + chrome.js
         audio/             engine, sfx, music
         fx/                starfield, particles, screen (index.js los reexporta)
@@ -126,6 +127,7 @@ archivo**; mientras no exista, la app muestra «en construcción» y sigue funci
 
 ```js
 // public/js/views/tienda.js   →  #/tienda
+import '/js/core/stale.js?e=2';      // siempre la primera importación de una vista (§4.10 quater)
 import { h } from '/js/core/dom.js';
 import { ScreenHeader, Panel, Button, Price, toast, confirmDialog, showRewards, SkeletonRows } from '/js/ui/index.js';
 import { avatarEl } from '/js/art/index.js';
@@ -403,7 +405,7 @@ ws.close();                           // cierre limpio (no reconecta)
   además cualquier mensaje con `now`/`serverTime`/`ts` numérico da una primera estimación. Para temporizadores:
   `ring.start(ms, { endsAt: ws.toLocal(deadline) })`.
 - `store.ws` refleja el estado (para un indicador de conexión).
-- La dirección lleva `formats=1&sounds=0|1` (`soundsWanted()` de `settings.js`). Al encender «Preguntas con sonido», `online/global.js` reconecta, salvo en plena partida.
+- La dirección lleva `formats=1&sounds=0|1` (`soundsWanted()` de `core/sounds-wanted.js`). Al encender «Preguntas con sonido», `online/global.js` reconecta, salvo en plena partida.
 - `createSocket({ url, path, query, typeKey, timeKeys, pingType, pongType, pingIntervalMs, queueMax, queueMaxAgeMs, storeKey, restartType, onRetry })`
   crea otro socket independiente con la misma API.
 
@@ -459,6 +461,7 @@ Otras reglas del router:
 | `/online`, `/clasificaciones`, `/amigos` | `online.js`, `clasificaciones.js`, `amigos.js` | hub. En `/online` la tarjeta **Modo clase** depende de la cuenta de profe (`GET /api/online` → `isTeacher`): sin ella sale **apagada y sin candado** (clase `.online-mode--profe-off`, «Para profes: se activa en la Zona de adultos»; no debe parecer un premio) y lleva a `/clase`, que lo explica. «¿Te han dado un código?» es para todos |
 | `/tienda`, `/cofres` | `tienda.js`, `cofres.js` | hub. `/tienda?seccion=profe` abre «De tu profe»: los paquetes de `teacherPacks` (`GET /api/shop`). Un alumno no ve la sección si no hay ninguno; un profe ve cómo la ven sus alumnos, sin comprar. Se compran con la misma ventana y celebración que lo demás, y los gratis, sin preguntar. Se pone al día sola (`onPacksChanged`): si el precio cambia con la ventana abierta, se avisa y no se cobra el nuevo sin verlo |
 | `/coleccion`, `/logros`, `/perfil`, `/perfil/:username`, `/estadisticas` | `coleccion.js`, `logros.js`, `perfil.js`, `estadisticas.js` | hub |
+| `/niveles` | `niveles.js` | hub (marca «Perfil»). El Camino de niveles (§10.5). `?nivel=15` se coloca en ese nivel y abre su premio; `?volver=/tienda` es la ruta a la que vuelve su botón de atrás |
 | `/ruleta`, `/recompensa-diaria`, `/misiones` | `ruleta.js`, `recompensa-diaria.js`, `misiones.js` | hub |
 | `/paquetes`, `/paquetes/:id` | `paquetes.js`, `paquete-editor.js` | hub / pantalla completa. Solo los profes crean y editan (`canEdit` de `GET /api/custom-packs`). Cada tarjeta lleva «En la tienda» (`StoreStrip` de `paquetes/tienda.js`: interruptor, precio, cuántos lo tienen o qué falta) y `openStoreDialog` para el precio. Borrar uno vendido avisa de cuántos recuperan sus monedas. Un alumno ve los suyos de antes en solo lectura: preguntas, descargar y borrar. **Imágenes** (docs/IMAGENES.md §5 y §8, css `paquete-imagen.css`): `openImagePicker` de `paquetes/selector.js` elige un dibujo (`paquetes/biblioteca.js`: carga y buscador) o una foto (`paquetes/foto.js`: la endereza, la reduce a 1000 px y 150 KB y la sube). **Sonidos** (docs/SONIDO.md §5, css `paquete-sonido.css`): `openSoundPicker` de `paquetes/sonidos.js` graba la voz, abre un archivo o elige un sonido del juego; `paquetes/sonido.js` tiene lo que no se ve (micrófono, recorte, volumen y conversión a WAV) y `paquetes/onda.js` dibuja la onda |
 | `/repaso`, `/reto-diario` | `repaso.js`, `reto-diario.js` | hub |
@@ -489,6 +492,8 @@ await ctx.session.refresh();             // tras cualquier acción que cambie mo
 ctx.session.patch({ coins: 320 });       // retoque local inmediato (optimista)
 await ctx.session.saveSettings(extra);   // PATCH /api/me/settings
 await ctx.session.logout();              // POST /api/auth/logout + limpia. No navega: luego ctx.navigate('/')
+ctx.session.levelNews                    // novedad del Camino de niveles pendiente de enseñar ({ fromLevel, toLevel, rewards, at }) o null
+ctx.session.levelNewsSeen();             // ya se ha enseñado: la quita de store.meta y llama a POST /api/me/level-news/seen. No lanza
 ctx.session.devMock(true, overrides, { persist: true });   // jugador simulado (solo sin servidor)   ctx.session.mocked
 ```
 
@@ -552,6 +557,32 @@ Cuando se publica una mejora, las salas siguen después donde estaban (docs/AULA
   juego se abre otra vez la sala, con el mismo sitio.
 - **Salir durante el corte** (`leaveRoom()`, `queueLeave()`) se cumple ya y se le dice al servidor en cuanto vuelve.
 - **Si la sala no se ha podido recuperar** llega `room_closed` con `server_closing`: aviso claro y salida.
+
+### 4.10 quater `stale.js` — pestañas que se quedaron abiertas con la versión anterior
+
+El juego no se compila y sus archivos no llevan la versión en el nombre. Cuando se publica una mejora, una pestaña que siguiera
+abierta tiene **en memoria** el núcleo, los componentes y las vistas que ya había abierto (de antes), y **descarga nuevas** las
+vistas que aún no había visitado. Esa mezcla no la ha probado nadie, y si la vista nueva pide por su nombre a un módulo viejo
+algo que no tenía, ni se abre («Esta pantalla se ha mareado», y «Reintentar» falla igual: pasó con las preguntas con sonido).
+
+- **Toda vista que se carga con `import()` empieza por `import '/js/core/stale.js?e=2';`**: la de cada ruta de `routes.js` y las
+  pantallas que una vista reparte (`clase/panel.js`, `clase/proyector.js`, `clase/informe.js`, `mis-clases/*.js`). Tiene que ser
+  la **primera** importación: así se evalúa antes que nada.
+- `stale.js` compara su época (`CLIENT_EPOCH`) con la que `core/routes.js` dejó en `globalThis.__tgEpoch` al arrancar la pestaña
+  (la versión publicada antes de esto no dejaba nada). Si no coinciden, tapa la pantalla con «Hay una versión nueva del juego.
+  Un momento…» y **recarga la página**. La dirección no cambia: el niño aparece en la pantalla a la que iba, con el juego nuevo.
+  Nunca dos veces en un minuto (`sessionStorage`), y sin `sessionStorage` no recarga.
+- No se pierde nada al recargar: la partida a medias (`GET /api/games/current`), el sitio en la sala (§4.10 ter) y el resultado
+  sin enseñar (`recallLastResult()`) se recuperan solos. Las pantallas que la pestaña ya tenía cargadas (una partida o una clase
+  en marcha) **no** se recargan: siguen con su versión hasta que se sale de ellas, y el servidor las sigue entendiendo.
+- **Al publicar una versión que cambie lo que las vistas piden al núcleo, a `ui/` o a `/shared`, sube la época en los tres
+  sitios a la vez**: `CLIENT_EPOCH` en `stale.js`, el de `routes.js` y el `?e=` de las vistas (otra dirección: la pestaña vieja
+  descarga `stale.js` de nuevo en lugar de usar el que tiene en memoria). Lo vigila `tests/unit/aula-pestana-vieja.test.js`.
+- **Y aun así**: lo que una vista (o un módulo que una vista importa) pida **por su nombre** a un módulo que ya existía en la
+  versión publicada tiene que existir también en la versión publicada de ese módulo. Si no, la vista no se enlaza y `stale.js`
+  no llega a ejecutarse. Lo nuevo se pide a un archivo nuevo (`SoundLine` y `ListenButton` a `/js/ui/listen.js` y no a
+  `ui/index.js`; `soundsWanted` a `/js/core/sounds-wanted.js` y no a `settings.js`) o con `import * as` (`RUTA_CAMINO`,
+  `comun.secondsText`…). Las cosas que arrancan con la página (`app.js`, `core/`, `ui/chrome.js`) no tienen esta limitación.
 
 ### 4.11 `art.js` y `fallback.js`
 
@@ -722,6 +753,8 @@ temporizador ni los botones del diálogo; solo su botón de acción (`action`), 
 |---|---|
 | `ProgressBar({ value: 0..1, color: 'accent'\|'ok'\|'xp'\|'info'\|'bad'\|'warn'\|'coin'\|<CSS>, size: 'sm'\|'md'\|'lg', label, striped, shine = true, ariaLabel, animateIn })` | `setValue(v, { animate = true })`, `setLabel(t)`, `value` |
 | `XpBar({ totalXp (o bien level + xpInLevel + xpToNext), size: 'compact'\|'md'\|'lg', showNumbers = true })` | `set(datos, { animate })`, `animateTo(totalXp, { onLevelUp(level), sound = true, msPerLevel = 900 })` → promesa (llena, sube de nivel y sigue), `level`, `totalXp` |
+| `RankMedal(level, { size = null, number, animated, class })` | insignia de rango **en grande** (barra superior, perfil, Camino, subida de rango): la misma de `RankBadge` (§6.11), que dibuja `rankEl` (§9.7 bis), sin tamaño fijo. `size: null` = la dimensiona tu CSS. `null` sin nivel (invitados) |
+| `useLevelsCss()` | carga `css/views/niveles.css` (una vez): lo llaman las piezas del Camino que salen fuera de su pantalla (§10.5) |
 | `Skeleton({ variant: 'text'\|'circle'\|'card'\|'block', width, height, lines })` · `SkeletonRows({ rows = 4 })` | marcadores de carga |
 | `Spinner({ size: 'sm'\|'md'\|'lg' })` | planeta con órbita |
 | `LoadingScreen({ title = 'Cargando...', art, tips: [], progress: 0..1\|null, inline })` | Lumi pensando por defecto (`art` la sustituye). `setProgress(v)`, `setTitle(t)`, `remove()` (con fundido), `el.done` |
@@ -909,6 +942,25 @@ Podium({ entries: top3, animate: true, scoreIcon: 'star' })
 `me` se añade al final tras «···» si no está entre las mostradas. `scoreIcon`: `'trophy'|'star'|'coin'|nodo`. Sin entradas muestra
 `EmptyState({ kind: 'ranking' })` (o tu `empty`).
 Entrada con `href` (p. ej. `'#/perfil/Luna'`): el nombre pasa a ser un enlace que ocupa toda la fila (y la columna del podio); el podio marca `is-me`.
+Entrada con `level` (nivel de la cuenta; los invitados no tienen): lleva su **insignia de rango** prendida en la esquina del avatar; en el
+podio, con el número del nivel (`Podium({ rankNumber: false })` → sin él: la pizarra del modo clase).
+
+#### Insignia de rango junto a un nombre — `rank.js` (docs/NIVELES.md §4.10)
+
+```js
+import { RankBadge, rankLabel } from '/js/ui/rank.js';     // desde una vista, así (y no desde index.js): ver abajo
+h('span.fila__avatar', avatarEl(...), RankBadge(user.level, { pin: true }))   // prendida en la esquina del avatar
+RankBadge(level, { size: 'sm' | 'md' | 'lg' | 'xl' | px | medida CSS | null, number: false, animated: false, class })   // suelta
+```
+
+- Devuelve el `<svg>` de `rankEl` con la clase `.rank-badge`, o `null` si `level` no es un número (invitados, respuestas antiguas): se
+  puede poner siempre. Con lector de pantalla dice «rango Explorador, nivel 12» (`rankLabel(level)`).
+- **Junto a un nombre va con `pin: true`**, como hija de la caja del avatar, que tiene que ser `position: relative`: se coloca abajo a la
+  derecha, mide el 42 % del avatar y nunca menos de 20 px (`.rank-pin`, `game.css`). Así no desplaza ni recorta nombres largos. Para la
+  insignia en grande (barra superior, perfil, Camino) está `RankMedal` (`progress.js`).
+- `number: true` añade la chapa con el número del nivel: solo donde la insignia mida 32 px o más.
+- Las vistas la importan de `'/js/ui/rank.js'`: una pestaña abierta con la versión anterior ya tiene cargado su `index.js`, sin esta
+  pieza, y una vista nueva que se la pidiera ahí no arrancaría. En esa pestaña, sencillamente, no hay insignias.
 
 ### 6.12 Controles — `inputs.js`
 
@@ -945,6 +997,9 @@ ctx.chrome.visible
 ```
 
 Se muestra solo en rutas `chrome: 'hub'` con sesión y se pinta desde `store.me` (basta `session.refresh()` o `session.patch()`).
+Junto al jugador va la **insignia de su rango con el nivel** (`a.topbar__rank`, `RankMedal`): es un enlace a `#/niveles`. Por debajo
+de 640 px no cabe: allí el número de nivel del avatar toma el color del rango (`.topbar__level[data-rank]`) y al Camino se entra
+desde Inicio y desde el perfil. Sus estilos están en `css/views/niveles.css`.
 
 ### 6.15 Recompensas — `rewards.js`
 
@@ -973,6 +1028,17 @@ await ctx.session.refresh();
   bola de sus colores). `render: { item({ kind, id, def }), pack(id), chest(id), achievement(a), powerup(id), mascot() }` sustituye
   cualquier pieza (si tu función devuelve `null` se usa la de por defecto). Lo único que conviene pasar siempre es `render.pack`
   y `packName`, porque el planeta se dibuja a partir de sus datos (`GET /api/packs`).
+- **Subir de nivel con el Camino de niveles** (docs/NIVELES.md): cada paso de nivel enseña lo que da ese nivel (`levelUps[].rewards`:
+  monedas, gemas, **comodines**, cofres, objetos con su dibujo y planeta); si con él se estrena rango (`rankUpAt(level)`), la roseta se
+  cambia por la insignia del rango y el título es «¡Nuevo rango: Explorador!»; y la última subida añade «Siguiente premio · nivel N»
+  (`nextPrize`). `opts.packs` (la lista de `GET /api/packs`) hace que ese siguiente premio nombre el planeta de nivel.
+  **El premio principal del nivel va en grande** (`.rewards__prize`: «Tu premio · Avatar Astro», con su dibujo), por encima de
+  las monedas y de lo que venga después, si de verdad se ha recibido en esa subida (un avatar, marco, tema o título, un cofre,
+  un lote de comodines o el planeta); una bolsa de monedas o de gemas se ve en sus contadores. Con él la roseta se encoge
+  (`.levelup--with-prize`) para que todo quepa en un portátil. El nivel 100 dice «¡Nivel 100: fin del Camino!».
+- `PrizeArt(premio, { size = 96, animated, title })` → dibujo de un premio del Camino (los de `levelPrizes` / `nextPrize` de
+  `/shared/levels.js`): es `prizeEl` del arte (§9.7 bis), siempre un `<svg>` cuadrado. Sin `title` es decorativo (`aria-hidden`):
+  ponlo solo si el nombre del premio no está escrito al lado.
 - `rewardsEmpty(rewards)` → boolean.
 - `RewardChips(rewards, { size: 'sm'|'md', class })`: resumen estático en fila (monedas, gemas, XP, comodines, cofres) para resultados,
   misiones, tienda.
@@ -1187,7 +1253,8 @@ AVATAR_SPECIES, AVATAR_EXTRAS, FRAME_STYLES                              // list
 ```
 
 - `idOrDef`: id de `AVATARS` / `FRAMES` (`shared/catalog.js`) o la definición `{ species, colors:[cuerpo, detalle, acento], extra, rarity }` / `{ style, colors, rarity }`. Un id desconocido cae en el primero del catálogo; especie o accesorio desconocidos → `alien` / `ninguno`.
-- 19 especies: alien, robot, gato, pulpo, oso, zorro, conejo, pinguino, dragon, buho, panda, dinosaurio, astronauta, leon, unicornio, ninja, mago, pirata, fenix. 17 accesorios: antena, tres-ojos, casco, bufanda, helice, alas, gafas, corona, antifaz, estrellas, cinta, llamas, cristales, sombrero, parche, capa, ninguno.
+- 28 especies: alien, robot, gato, pulpo, oso, zorro, conejo, pinguino, dragon, buho, panda, dinosaurio, astronauta, leon, unicornio, ninja, mago, pirata, fenix y, para los avatares del Camino de niveles, perro, capibara, estrella, ajolote, tiburon, koala, rana, lobo, narval. 25 accesorios: antena, tres-ojos, casco, bufanda, helice, alas, gafas, corona, antifaz, estrellas, cinta, llamas, cristales, sombrero, parche, capa, ninguno y, del Camino, mandarina, gorra, gafas-sol, auriculares, bicornio, propulsor, anillo, aura.
+- 14 estilos de marco (`FRAME_STYLES`): ring, flames, crystals, stars, rainbow, neon, laurel, orbit y, del Camino, comet, paws, gears, pixels, flowers, galaxy.
 - El busto va dentro de un medallón circular cuyo fondo se elige solo para contrastar con el cuerpo. `rarity: 'epico'` añade aura y destellos; `'legendario'` añade rayos, aura dorada, destellos y aro de oro.
 - **Sin marco** el `viewBox` es `0 0 100 100` y el medallón ocupa todo el lado. **Con marco** (o `frameEl`) es `-15 -15 130 130`: el medallón ocupa el 73 % central y los adornos del marco (llamas, cristales, laurel, órbita…) usan el resto. Para alinear avatares con y sin marco en una lista, dales a los enmarcados `size × 1.3`.
 - `frameEl` es transparente por dentro (hueco ≈ 74 % del lado): sirve para enmarcar otra cosa circular.
@@ -1343,6 +1410,36 @@ modal.append(chestEl('gold', { size: 220, open: true, animated: true }));
 list.append(badgeEl(ach.emoji, ach.tier, { size: 72, locked: !ach.done, title: ach.name }));
 ```
 
+### 9.7 bis Rangos y premios del Camino de niveles — `ranks.js`
+
+```js
+rankEl(levelOrRankId, { size = 48, level = false, animated = false, title }) → SVGSVGElement | null
+prizeEl(prize, { size = 96, animated = false, title })                        → SVGSVGElement
+RANK_EMBLEMS                                                                  // motivos de insignia soportados
+```
+
+Los rangos y los premios están en `/shared/levels.js` (docs/NIVELES.md §4); aquí solo se dibujan. Los dos devuelven un SVG
+cuadrado (`viewBox="0 0 100 100"`), con las clases `.tga-rank.tga-rank--<id del rango>` y `.tga-prize.tga-prize--<type>`.
+
+- `rankEl(23)` es la insignia del rango de ese nivel (Piloto) y `rankEl('piloto')` la de ese rango. Con un nivel no numérico
+  (`null`: invitados) o un id desconocido devuelve `null`. Cada rango cambia de silueta y de color (los de `RANKS[i].colors`):
+  se distinguen a 20 px, también en gris.
+- `level: true` añade abajo la chapa con el número del nivel dado (`level: 27` pone ese número). Se lee de 32 px para arriba;
+  con un `size` en px menor de 28 no se dibuja. Si el tamaño lo pone tu CSS (`size: null`), no la pidas en insignias pequeñas.
+- `title`: por defecto «Nivel 23 · Piloto» (si se dio un nivel o un número) o «Rango Piloto». Con `''` o `null` es decorativa.
+- `animated` solo se nota en Supernova y Leyenda (destellos).
+- `prizeEl` recibe un premio de `levelPrizes` / `nextPrize`: `avatar` → su avatar · `frame` → el marco con una silueta dentro ·
+  `theme` → una pantallita con sus cinco colores · `title` → cinta del color de su rareza con la corona · `coins` → bolsa de
+  monedas (cinco tamaños: hasta 149, 150, 250, 400 y 1000) · `gems` → montón de gemas (una por gema, hasta diez) ·
+  `powerups` → una carta con su icono, o un abanico si es un lote, y «×N» · `chest` → su cofre · `planet` → el planeta de
+  `prize.pack`, o uno con interrogación si no lo trae. `title` es por defecto `prize.text`; con `''` o `null`, decorativo.
+
+```js
+fila.append(rankEl(user.level, { size: 20 }));                          // junto a un nombre (invitados: null, no añade nada)
+cabecera.append(rankEl(me.level, { size: 44, level: true }));           // con el número de nivel
+casilla.append(prizeEl(levelPrizes(n, { packs }).main, { size: 72 }));  // el premio de un nivel del Camino
+```
+
 ### 9.8 `core.js` (por si necesitas dibujar algo nuevo con el mismo estilo)
 
 `el, g, P, C, E, R` (constructores SVG; relleno `null` = sin relleno, `undefined` = hereda del `<g>`), `stroke(color, ancho, más)`, `root(viewBox, { size, title, cls })`, `defs()` → `{ el, lin(stops, x1, y1, x2, y2, user), rad(stops, cx, cy, r, user), clip(forma), sym(nodo) }` (devuelven `url(#id)` con id único), `use(id)`, color: `tint, shade, ink, mix, lum, withL, hsl, fromHsl, rgb, hex`, azar determinista: `hash, rng(semilla)`, formas: `starD, sparkD, spark, polar, eye, cheeks`, `resolve(lista, idODef)`, `uid()`.
@@ -1447,6 +1544,70 @@ Dos maquetas completas marcan el nivel y la estructura. **Ábrelas y léelas** (
 - Lumi reacciona a lo que pasa (`setMood(m, ms)` vuelve solo): acierto `'cheer'`, fallo `'sad-soft'`, espera `'think'`, premio `'celebrate'`.
 
 ---
+
+### 10.5 El Camino de niveles — `views/niveles.js`, `views/niveles/comun.js`, `css/views/niveles.css`
+
+Contrato en `docs/NIVELES.md`. Rangos y premios salen **solo** de `/shared/levels.js`; aquí no hay ninguna lista propia.
+
+```
+[ ← Camino de niveles ]                                              [ Mi nivel ]
+┌ .niv-me ───────────────┐ ┌ .niv-goal (lo que da ganas de jugar) ───────────────────┐
+│ insignia · Rango       │ │ dibujo del SIGUIENTE PREMIO · nivel · «te faltan 40   │
+│ Nivel 9 · barra de XP  │ │ de experiencia» · barra                [ ¡A jugar! ]  │
+└────────────────────────┘ └────────────────────────────────────────────────────────┘
+[Cadete][Explorador][Piloto] … [Leyenda]      .niv-ranks: los 10 rangos con su premio gordo; saltan a su tramo
+┌ .niv-road ──────────────────────────────────────────────────────────────────────────┐
+│ (Cadete · 1-9)              ┊ (Explorador · 10-19)                                   │   franjas de rango con rótulo fijo
+│   [premio]      [premio]    ┊            [premio]                                    │
+│ ①───②───③───④ … ⑨ ━━━━ ⑩ · · · ⑪ · · · ⑫            senda: hecha (color del rango), llenándose con la XP, por hacer
+│       [premio]      [Tú]    ┊  [PREMIO DE RANGO]                                     │
+└──────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+- **Dos orientaciones con el mismo DOM**: desde 720 px de ancho (`45rem`) el camino va en horizontal dentro de su propio marco (se
+  desliza con el dedo, arrastrando con el ratón, con la rueda, con las flechas de los lados o con la barra); por debajo va en
+  vertical con la página. La vista solo calcula dos números por nivel (`--x`, `--y`, en unidades) y el CSS los multiplica por `--u`
+  (`font-size` de `.niv-road`): en horizontal `--u` sale del alto de la ventana, para que **todo quepa sin desplazarse en un
+  portátil de 1366×768, también en la ventana de un navegador con sus barras (unos 657 px de alto)** (la vista mide lo que ocupa
+  el resto y lo deja en `--niv-rest`); en vertical, del ancho, para que quepa en 390 px también con «texto grande».
+  Por debajo de 800 px de alto, «Te faltan…» y su barra van en un solo renglón (si no, la tarjeta crecía según el nivel); por
+  debajo de 736 px lo de arriba se compacta (sin «Tu rango», sin «Y además», rangos en una línea). `--u` no baja de `.72rem`:
+  en ventanas de menos de 650 px de alto la página se desplaza un poco, y entonces la rueda sobre el camino primero lleva la
+  página a su tope y desde ahí mueve el camino. Medido en 1366×768, 1366×657, 1280×720, 1024×768, 1024×657, 1536×730 y 1920×1080
+  con cuentas de nivel 1, 9, 37, 49 y 100: sin desplazamiento.
+- **En el móvil** el camino va hacia abajo y se abre en tu nivel: un botón fijo (`.niv-totop`) sube de un toque a tu rango y tu
+  siguiente premio.
+- **Estados** de un nivel (`li.niv-node[data-state]`): `done` (disco del color del rango y ✓), `now` (además, la ficha «Tú» con el
+  avatar), `next` (dorado, «¡Siguiente!») y `todo` (apagado: dibujo desaturado y borde discontinuo). Los niveles de rango
+  (`.niv-node--rank`: 10, 20… y el 100) son más grandes y **no se apagan**: se ven brillar a lo lejos.
+- **Tocar un nivel** abre su premio en grande (`openModal`, `.niv-detail-modal`): dibujo, rareza, qué es, el rango que se estrena,
+  lo que trae además y lo que falta (de cerca, «Te faltan 3 niveles»; a más de cinco, «Te espera en el rango Leyenda»: a quien
+  empieza no se le dice «te faltan 99»). La ventana nunca es más alta que la pantalla y sus botones están siempre a la vista: lo
+  que no quepa se desplaza por dentro; en pantallas anchas y bajas (portátil) el dibujo va a un lado y el texto al otro. Con ←/→ (o las flechas) se pasa de nivel sin cerrar. Si es un cosmético que ya se tiene (`GET /api/inventory`),
+  el botón es «Ponerme este avatar / marco / tema / título» (`POST /api/inventory/equip` + `session.patch({ equipped })`).
+- **Teclado**: el camino es una sola parada de tabulación (foco «itinerante»); ←/→/↑/↓ cambian de nivel, Re Pág/Av Pág saltan diez,
+  Inicio/Fin van a los extremos, Intro abre. `J` = jugar, `Escape` = volver.
+- **Rendimiento con 100 niveles**: el dibujo de cada premio se crea solo cuando su nivel se acerca a la pantalla
+  (`IntersectionObserver`, margen de 500 px) y por tandas de 6 ms por fotograma; ninguno está animado. En marcha solo hay tres
+  animaciones (el premio de arriba, la ficha «Tú» y el aro del siguiente nivel) y todas son de `transform`/`opacity`.
+
+**Piezas fuera de la pantalla** (`views/niveles/comun.js`; estilos en `css/views/niveles.css`, que cargan solas):
+
+| Pieza | Dónde se usa |
+|---|---|
+| `NextPrizeCard(ctx, { packs, back, class })` → `a.niv-next` (`.set(me, packs)`) | Inicio, en el héroe, junto a ¡JUGAR! (`.niv-next--hero`; con ella «Próximo destino» pierde su tercera línea para que el héroe no crezca) |
+| `NextPrizeLine(me, { packs, back, kicker })` → `a.niv-line` o `null` | Resultados (bajo «Has ganado») y final de una batalla online |
+| `ProfileLevel(ctx, { back })` → `a.niv-profile` · `profileRank(level)` | Tu perfil (rango, barra y siguiente premio) · el perfil de otro jugador (insignia sobre el avatar y «Explorador · nivel 12») |
+| `showLevelNews(ctx, news, { packs, toCamino })` | La ventana «¡Novedad! El Camino de niveles» para quien ya jugaba: la abre Inicio tras el saludo del día (o el propio Camino si se llega antes a él), la da por vista en el servidor **al cerrarse** (si se cierra o recarga la pestaña con ella delante, vuelve a salir) y resuelve `'camino'` si se pulsa «Ver mi Camino» |
+| `nextPrizeInfo(me, packs)`, `levelPacks(ctx)`, `activePacks(packs)`, `caminoHref({ level, back })`, `prizeLabel(premio)`, `leftText(n)`, `levelBase(level)` | datos y textos |
+
+La tienda y la colección dicen «Se consigue en el nivel N del Camino de niveles» y su botón («Verlo en el Camino») abre
+`#/niveles?nivel=N&volver=/tienda` (`comoSeConsigue(regla, volver)` de `tienda/piezas.js`).
+
+**Pestañas de la versión anterior.** Ver §4.10 quater: una pestaña que se quedó abierta antes de una actualización se recarga sola
+en cuanto descarga una vista nueva. Además, las vistas que ya existían (`inicio.js`, `resultados.js`, `perfil.js`, `sala/final.js`,
+`ayuda.js`) no importan de forma fija nada del Camino: lo piden con `import('/js/views/niveles/comun.js').catch(() => null)` (o
+`import('/shared/levels.js')`), y `tienda/piezas.js` mira si la ruta `/niveles` existe (`RUTA_CAMINO`).
 
 ## 11. Recetas
 

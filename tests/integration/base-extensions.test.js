@@ -91,7 +91,7 @@ test('servicios, rutas, oyentes, avisos y módulos de tiempo real se cargan solo
   assert.equal(srv.services.users.getData(id, 'pets'), 1, 'la compra fallida no deja nada a medias');
 
   // Aviso de /api/me aportado por el servicio.
-  assert.deepEqual((await client.get('/api/me')).body.notices, { chests: 0, petShop: { pets: 1 } });
+  assert.deepEqual((await client.get('/api/me')).body.notices, { chests: 0, levelNews: null, petShop: { pets: 1 } });
 
   // Módulo de tiempo real.
   const ws = await srv.connectWs({ client });

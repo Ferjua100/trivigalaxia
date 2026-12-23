@@ -9,6 +9,7 @@
 // Solo se guarda al pulsar «Equipar» (POST /api/inventory/equip por cada cosa cambiada). Si sales sin confirmar,
 // vuelve el tema que llevabas. Las tarjetas reutilizan los estilos de la tienda (/css/views/tienda.css).
 
+import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, useCss, fx, fmtNumber, plural, animate } from '/js/core/dom.js';
 import { applyTheme } from '/js/core/theme.js';
 import {
@@ -20,6 +21,11 @@ import { findItem } from '/shared/catalog.js';
 import {
   CSS_PIEZAS, seccionDe, NOMBRE_TIPO, MONEDA, arteDe, ThemePreview, PlayerCard, comoSeConsigue, progresoLiga,
 } from '/js/views/tienda/piezas.js';
+import * as piezas from '/js/views/tienda/piezas.js';
+
+/** Ruta del Camino de niveles. Se pide así, y no por su nombre, porque una pestaña abierta con la versión anterior puede
+ *  tener ya en memoria su piezas.js, que no la trae (core/stale.js). */
+const RUTA_CAMINO = piezas.RUTA_CAMINO ?? null;
 
 const TIPOS = [
   { kind: 'avatar', label: 'Avatares', icon: 'perfil', uno: 'avatar', falta: 'Te faltan' },
@@ -362,13 +368,13 @@ export default async function coleccion(ctx) {
   /* ------------------------------------------------------------------ */
   function abrirFaltante(it) {
     const yo = me();
-    const como = comoSeConsigue(it.obtain);
+    const como = comoSeConsigue(it.obtain, '/coleccion');
     const vende = it.state === 'buyable' && it.price;
     const previa = it.kind === 'theme'
       ? h('div.tienda-prev.tienda-prev--theme', ThemePreview(it.id))
       : h('div.tienda-prev', PlayerCard({ username: yo.username, level: yo.level, avatar: prueba.avatar, frame: prueba.frame, title: prueba.title, [it.kind]: it.id, class: 'tienda-player--col' }),
         h('p.tienda-prev__note', 'Así te quedaría.'));
-    const texto = h('div.tienda-detail__lock-text', h('p.tienda-detail__how', it.howTo ?? 'Se consigue jugando.'));
+    const texto = h('div.tienda-detail__lock-text', h('p.tienda-detail__how', it.obtain?.type === 'level' && RUTA_CAMINO ? `Se consigue en el nivel ${it.obtain.value} del Camino de niveles.` : it.howTo ?? 'Se consigue jugando.'));
     const barra = (p, etiqueta) => texto.append(ProgressBar({ value: p.target ? p.current / p.target : 0, color: 'accent', size: 'sm', label: etiqueta, animateIn: true, ariaLabel: `Tu progreso: ${etiqueta}` }));
     const p = it.progress ?? (it.obtain?.type === 'league' ? progresoLiga(it.obtain.value, yo.bestTrophies ?? yo.trophies ?? 0) : null);
     if (vende) {

@@ -10,12 +10,15 @@
 //   3. GET /api/games/last   última partida que contó, según el servidor
 // En los deberes (`summary.homework`) la nota es la del intento entero, y dejarlos a medias también cobra lo acertado.
 // Aquí no se calcula ningún premio: `summary`, `rewards` y `wallet` vienen del servidor.
+// Bajo los premios, una línea con lo que falta para el siguiente premio del Camino de niveles (docs/NIVELES.md).
 
+import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, useCss, wait, animate, reducedMotion, fmtNumber, countUp } from '/js/core/dom.js';
 import {
-  Button, Chip, StatTile, Stars, Panel, Tabs, Currency, RewardChips, rewardsEmpty, showRewards, MissionRow, EmptyState, Skeleton, toast, DifficultyChip, PictureThumb, SoundLine, withThumb,
+  Button, Chip, StatTile, Stars, Panel, Tabs, Currency, RewardChips, rewardsEmpty, showRewards, MissionRow, EmptyState, Skeleton, toast, DifficultyChip, PictureThumb, withThumb,
   FormatAnswer, isNewFormat,
 } from '/js/ui/index.js';
+import { SoundLine } from '/js/ui/listen.js';   // de su archivo y no de ui/index.js: ver core/stale.js
 import { artIcon, glyph } from '/js/ui/glyphs.js';
 import { lumiEl, bossEl, planetEl, rocketEl } from '/js/art/index.js';
 import { takeLastResult, recallLastResult, markResultSeen, replayBody, startGame } from '/js/core/launch.js';
@@ -25,11 +28,19 @@ import { describe, missionIcon, fmtSeconds, earningsLines, levelUpTotals } from 
 import { topicWord } from './modos/comun.js';
 import { loadMine } from './mis-clases/alumno-comun.js';
 import { trackPlay, breakDue, showBreak } from './inicio/descanso.js';
+import { findItem } from '/shared/catalog.js';
 
+// Piezas del Camino de niveles, con red de seguridad: una pestaña abierta con la versión anterior sigue sin ellas.
+const caminoReady = import('/js/views/niveles/comun.js').catch(() => null);
+
+const ITEM_KINDS = { avatar: 'Avatar', frame: 'Marco', theme: 'Tema', title: 'Título' };
+/** Suma dos recuentos { id: n } (los comodines de la partida y los de las subidas de nivel). */
+const sumCounts = (a = {}, b = {}) => { const out = { ...a }; for (const [id, n] of Object.entries(b)) out[id] = (out[id] ?? 0) + n; return out; };
 const FALLBACK_PACK = { id: 'galaxia', name: 'TriviGalaxia', colors: ['#8B5CF6', '#4361EE', '#FFD166'], style: 'spots' };
 
 export default async function resultados(ctx) {
   await useCss('/css/views/resultados.css');
+  const Camino = await caminoReady;
   ctx.setTitle('Resultados');
   const { api, signal } = ctx;
   const root = h('section.view--wide.resultados', { aria: { label: 'Resultados de la partida' } });
@@ -180,14 +191,14 @@ export default async function resultados(ctx) {
       stats);
 
     /* ---------- premios ---------- */
-    const lines = earningsLines(s, rw);
+    const lines = earningsLines(s, rw, { levelBase: Camino?.levelBase });
     // planetas: los de la partida y los que se abren al subir de nivel (llegan dentro de levelUps[].rewards.packs)
     const wonPacks = [...new Set([...(rw.packs ?? []), ...(rw.levelUps ?? []).flatMap((x) => x?.rewards?.packs ?? [])])];
     const levelItems = (rw.levelUps ?? []).flatMap((x) => x?.rewards?.items ?? []);
     const extras = [
       ...(rw.levelUps ?? []).map((x) => Chip({ icon: 'estrella', label: `¡Nivel ${x.level}!`, variant: 'accent' })),
       (rw.achievements?.length ? Chip({ icon: 'logros', label: rw.achievements.length === 1 ? '1 logro nuevo' : `${rw.achievements.length} logros nuevos`, variant: 'ok' }) : null),
-      ...[...(rw.items ?? []), ...levelItems].map(() => Chip({ icon: 'mochila', label: 'Objeto nuevo', variant: 'info' })),
+      ...[...(rw.items ?? []), ...levelItems].map((it) => { const def = findItem(it.kind, it.id); return Chip({ icon: 'mochila', label: def ? `${ITEM_KINDS[it.kind] ?? 'Objeto'}: ${def.name}` : 'Objeto nuevo', variant: 'info' }); }),
       ...wonPacks.map((id) => Chip({ icon: 'planeta', label: pack(id).name, variant: 'info' })),
     ].filter(Boolean);
     const hasPrizes = !rewardsEmpty(rw) && !dropped;
@@ -196,12 +207,16 @@ export default async function resultados(ctx) {
       hasPrizes
         ? [
           // el total incluye lo de las subidas de nivel (que `rewards.coins` no suma): así cuadra con el desglose
-          h('div.resultados__chips', RewardChips({ ...rw, coins: (rw.coins ?? 0) + lu.coins, gems: (rw.gems ?? 0) + lu.gems }), extras),
+          h('div.resultados__chips', RewardChips({ ...rw, coins: (rw.coins ?? 0) + lu.coins, gems: (rw.gems ?? 0) + lu.gems, powerups: sumCounts(rw.powerups, lu.powerups), chests: [...(rw.chests ?? []), ...lu.chests] }), extras),
           lines.length ? h('ul.resultados__lines', lines.map((l) => h('li', { class: { 'is-struck': l.struck, 'is-note': l.note } }, h('span', l.label),
             l.struck ? h('b', h('s', l.value), h('span.sr-only', ' (no caben en la hucha de hoy)')) : h('b', l.value)))) : null,
           rw.coinsCapped ? h('p.resultados__note', artIcon('info'), 'Hoy ya has llenado la hucha de monedas por partidas. ¡Mañana más!') : null,
         ]
         : h('p.resultados__noprize', lumiEl({ size: 56, mood: 'idle', animated: true }), h('span', D.noPrize)));
+
+    /* ---------- lo que falta para el siguiente premio del Camino de niveles ---------- */
+    const levelPacks = Camino?.activePacks(Object.values(packs));
+    const nextPrize = !dropped && Camino ? Camino.NextPrizeLine(ctx.session.me, { packs: levelPacks, back: '/resultados', class: 'resultados__next' }) : null;
 
     /* ---------- misiones completadas (hay que recogerlas) ---------- */
     const missions = (rw.missions ?? []).filter((m) => m && m.id);
@@ -237,8 +252,8 @@ export default async function resultados(ctx) {
     // Con varias misiones por recoger, los botones bajan junto al marcador para que todo quepa en un portátil.
     const many = missionRows.length >= 2;
     root.replaceChildren(top, many
-      ? h('div.resultados__main.resultados__main--many', h('div.resultados__lead', hero, actions), h('div.resultados__side', prizes, missionsPanel))
-      : h('div.resultados__main', hero, h('div.resultados__side', prizes, missionsPanel, actions)), review);
+      ? h('div.resultados__main.resultados__main--many', h('div.resultados__lead', hero, actions), h('div.resultados__side', prizes, nextPrize, missionsPanel))
+      : h('div.resultados__main', hero, h('div.resultados__side', prizes, nextPrize, missionsPanel, actions)), review);
 
     /* ---------- secuencia de entrada ---------- */
     let played = false;
@@ -246,7 +261,7 @@ export default async function resultados(ctx) {
       if (played && first) return;
       played = true;
       const done = await showRewards({ ...rw, missions: (rw.missions ?? []).map((m) => ({ ...m, icon: missionIcon(m) })) }, {
-        before, packName: (id) => pack(id).name,
+        before, packName: (id) => pack(id).name, packs: levelPacks,
         render: { pack: (id) => planetEl(pack(id), { size: 150, animated: true }) },
         signal,   // si el niño sale de resultados (p. ej. «atrás» del navegador), la secuencia se cierra con la vista
       });
@@ -265,7 +280,7 @@ export default async function resultados(ctx) {
       if (!calm) {
         animate(art, [{ opacity: 0, transform: 'scale(.4) translateY(30px)' }, { opacity: 1, transform: 'none' }], { duration: 560, easing: 'spring', fill: 'backwards' });
         [...hero.children].slice(1).forEach((c, i) => animate(c, [{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 160 + i * 90, easing: 'spring', fill: 'backwards' }));
-        [prizes, missionsPanel, actions, review].filter(Boolean).forEach((c, i) => animate(c, [{ opacity: 0, transform: 'translateY(22px)' }, { opacity: 1, transform: 'none' }], { duration: 400, delay: 420 + i * 110, easing: 'spring', fill: 'backwards' }));
+        [prizes, nextPrize, missionsPanel, actions, review].filter(Boolean).forEach((c, i) => animate(c, [{ opacity: 0, transform: 'translateY(22px)' }, { opacity: 1, transform: 'none' }], { duration: 400, delay: 420 + i * 110, easing: 'spring', fill: 'backwards' }));
       }
       // música y sonido según el resultado (la escena del jefe ya ha sonado si venimos de ella)
       if (!R.seen) {

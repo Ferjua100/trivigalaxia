@@ -7,7 +7,8 @@
 //     .inicio__main
 //       .inicio-hw                  deberes de clase, si está en alguna (inicio/deberes.js)
 //       .inicio-profe               «Mis clases» y «Panel del profe», si es una cuenta de profe (inicio/clases-profe.js)
-//       Stage (héroe)               Lumi + frase útil | ¡JUGAR! | próximo destino de la Campaña (planeta de fondo)
+//       Stage (héroe)               Lumi + frase útil | ¡JUGAR! | siguiente premio del Camino de niveles y próximo
+//                                   destino de la Campaña (planeta de fondo)
 //       .inicio-modes               Campaña · Reto diario · Online · Con amigos
 //       .inicio-stats               «Tu progreso» (solo en pantallas altas y en móvil)
 //     .inicio__side
@@ -18,7 +19,10 @@
 // Datos: GET /api/me (avisos), /api/daily, /api/missions, /api/adventure, /api/packs y /api/games/overview, en paralelo.
 // La pantalla se pinta al momento con `store.me` y cada bloque se rellena cuando llega lo suyo.
 // Lo que el profe apaga (core/control.js) no sale: ni tarjeta, ni acceso, ni frase de Lumi.
+// Camino de niveles (docs/NIVELES.md): la tarjeta «Siguiente premio» y, para quien ya jugaba, la ventana «¡Novedad! El
+// Camino de niveles» (una sola vez, después de la celebración del día nuevo).
 
+import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, useCss, fx, wait, fmtNumber, plural, animate } from '/js/core/dom.js';
 import {
   Stage, ModeCard, MissionRow, DailyStrip, Panel, Card, PlayButton, Button, LinkButton, SpeechBubble, Currency, Chip, IconButton, Badge,
@@ -36,6 +40,10 @@ import { trackPlay, breakDue, showBreak } from './inicio/descanso.js';
 import { showNewDay } from './inicio/nuevo-dia.js';
 import { HomeworkStrip } from './inicio/deberes.js';
 import { TeacherStrip } from './inicio/clases-profe.js';
+
+// Las piezas del Camino de niveles se cargan aparte y con red de seguridad: una pestaña que se quedó abierta con la versión
+// anterior del juego no las puede usar (su catálogo no casa con la tabla de niveles) y sigue funcionando sin ellas.
+const caminoReady = import('/js/views/niveles/comun.js').catch(() => null);
 
 const DAY_KEY = 'tg:inicio:dia';          // último día de juego celebrado en este dispositivo, por jugador
 const PENDING_KEY = 'tg:inicio:dia-pendiente';   // aviso de día nuevo que llegó del servidor pero aún no se ha enseñado
@@ -79,11 +87,12 @@ function markNewDay(me, entry, rewardsLeft = null) {
 
 export default async function inicio(ctx) {
   await useCss('/css/views/inicio.css');
+  const Camino = await caminoReady;
   const { api, session, sfx } = ctx;
   const me0 = session.me;
   const newDay = peekNewDay(ctx, me0);
-  // mientras quede por celebrar el día nuevo, los premios del profe esperan su turno (online/gifts.js)
-  ctx.store.set('greeting', !!newDay);
+  // mientras quede por celebrar el día nuevo (o por contar la novedad del Camino), los premios del profe esperan su turno (online/gifts.js)
+  ctx.store.set('greeting', !!newDay || !!(Camino && session.levelNews));
   ctx.onCleanup(() => ctx.store.set('greeting', false));
   installNavBadges();
   trackPlay(me0.id);
@@ -158,7 +167,11 @@ export default async function inicio(ctx) {
     if (n.review >= 5 && control.modeOn('review')) push(`Tienes ${n.review} preguntas para repasar. ¡Seguro que ahora te salen!`, 'think', '/repaso', { go: 'Repasar' });
     const streak = u.streak?.current ?? 1;
     if (streak >= 2) push(`¡Llevas ${streak} días seguidos! Vuelve mañana para seguir la racha.`, 'happy', '/recompensa-diaria', { go: 'Calendario' });
-    if (u.xpToNext > 0) push(`Te faltan ${fmtNumber(u.xpToNext - u.xpInLevel)} XP para el nivel ${u.level + 1}. ¡Una partida más!`, 'cheer');
+    const coming = Camino?.nextPrizeInfo(u, levelPacks());
+    // «¡Una partida más!» solo cuando de verdad queda cerca (una partida típica da unas 140 de experiencia)
+    if (coming && coming.left <= 250) push(`Te faltan ${fmtNumber(coming.left)} de experiencia para tu siguiente premio: ${coming.prize.text}. ¡Una partida más!`, 'cheer', '/niveles', { go: 'Ver el Camino' });
+    else if (coming) push(`Tu siguiente premio es ${coming.prize.text}, en el nivel ${coming.level}. ¡Cada partida te acerca!`, 'cheer', '/niveles', { go: 'Ver el Camino' });
+    else if (u.xpToNext > 0) push(`Te faltan ${fmtNumber(u.xpToNext - u.xpInLevel)} de experiencia para el nivel ${u.level + 1}. ¡Una partida más!`, 'cheer');
     if (!out.length) push(`¡Qué bien verte, ${u.username}! ¿Jugamos una partida?`, 'wave');
     return out.slice(0, 5);
   }
@@ -216,6 +229,10 @@ export default async function inicio(ctx) {
   });
   ctx.on(jugar, 'pointerenter', () => lumi.setMood('cheer', 1400));
 
+  /* ---------- siguiente premio del Camino de niveles ---------- */
+  const levelPacks = () => (S.packs ? Camino?.activePacks(S.packs.packs) : undefined);
+  const nextPrize = Camino?.NextPrizeCard(ctx, { back: '/inicio', class: 'niv-next--hero' }) ?? null;
+
   /* ---------- próximo destino (Campaña) ---------- */
   const destino = h('a.inicio-dest', { href: '#/aventura', hidden: true, 'data-focus-key': 'inicio-destino', 'on:click': () => sfx.play('click') });
   const planetSlot = h('span.inicio-hero__planet');
@@ -257,7 +274,7 @@ export default async function inicio(ctx) {
     h('div.inicio-hero__lumi', lumi.el),
     h('h1.inicio-hero__title', { class: { 'inicio-hero__title--long': nameLen > 8 && nameLen <= 12, 'inicio-hero__title--xlong': nameLen > 12 } }, '¡Hola, ', h('span.t-accent', `${me0.username}!`)),
     bubbleBox,
-    h('div.inicio-hero__cta', jugar, destino));
+    h('div.inicio-hero__cta', { class: { 'niv-home-host': !!nextPrize } }, jugar, nextPrize ? h('div.niv-home', nextPrize, destino) : destino));
 
   /* ---------- banda «Continuar partida» ---------- */
   const bandText = h('span.inicio-band__text');
@@ -514,7 +531,7 @@ export default async function inicio(ctx) {
       quiet(deberes.load(), () => {}),
       quiet(profe.load(), () => {}),
       quiet(api.get('/adventure', opt), (a) => { S.adventure = a; paintDestino(); buildModes(); }),
-      quiet(api.get('/packs', opt), (p) => { S.packs = p; refreshMessages(); }),
+      quiet(api.get('/packs', opt), (p) => { S.packs = p; nextPrize?.set(me(), levelPacks()); refreshMessages(); }),
       quiet(api.get('/games/overview', opt), (o) => { S.overview = o; buildModes(); }),
     ]);
   }
@@ -541,29 +558,29 @@ export default async function inicio(ctx) {
     paintDestino(); jugar.setLabel('¡JUGAR!', quickConfig() ? QUICK_SUB : 'Elige modo y planetas');
     loadMissions();
     quiet(api.get('/adventure', opt), (a) => { S.adventure = a; paintDestino(); buildModes(); });
-    quiet(api.get('/packs', opt), (p) => { S.packs = p; refreshMessages(); });
+    quiet(api.get('/packs', opt), (p) => { S.packs = p; nextPrize?.set(me(), levelPacks()); refreshMessages(); });
     quiet(api.get('/games/overview', opt), (o) => { S.overview = o; buildModes(); });
   });
   ctx.keys({ j: () => jugar.press() });
 
-  /** Tras la entrada: celebración del día nuevo, sus premios y la invitación a recoger la recompensa diaria. */
+  /** Tras la entrada: celebración del día nuevo y sus premios. Devuelve lo elegido en ella ('claim' | 'play' | undefined). */
   async function greet() {
-    if (!newDay) return;
+    if (!newDay) return undefined;
     const nd = newDay.nd;
     const prizes = nd.rewards && !rewardsEmpty(nd.rewards) ? nd.rewards : null;
     await Promise.race([dailyReady, wait(2500)]).catch(() => {});
     // si el niño ya se ha ido (o hay otra ventana encima), la celebración queda pendiente para la próxima visita
-    if (ctx.signal.aborted || anyModalOpen()) return;
+    if (ctx.signal.aborted || anyModalOpen()) return undefined;
     let choice;
     if (!newDay.celebrated) {
       racha.bump?.();
       const shownModal = showNewDay(ctx, nd, { reward: S.daily?.loginReward ?? null, best: me().streak?.best });
       markNewDay(me0, newDay, prizes);          // ya se está viendo: no se repite (los premios, hasta enseñarlos)
       choice = await shownModal;
-      if (ctx.signal.aborted) return;
+      if (ctx.signal.aborted) return undefined;
     }
     if (prizes) {
-      if (anyModalOpen()) return;
+      if (anyModalOpen()) return choice;
       const packs = new Map((S.packs?.packs ?? S.adventure?.planets ?? []).map((p) => [p.id ?? p.packId, p]));
       markNewDay(me0, newDay);
       await showRewards(prizes, {
@@ -571,10 +588,14 @@ export default async function inicio(ctx) {
         render: { pack: (id) => (packs.get(id) ? planetEl(packs.get(id), { size: 150, animated: true }) : null) },
         packName: (id) => packs.get(id)?.name,
       });
-      if (ctx.signal.aborted) return;
     }
-    if (choice === 'claim' && strip?.todayEl && !strip.claimed) { strip.todayEl.scrollIntoView({ block: 'center' }); strip.todayEl.click(); }
-    else if (choice === 'play') jugar.focus({ preventScroll: true });
+    return choice;
+  }
+  /** Para quien ya jugaba antes del Camino de niveles: la novedad y lo que ha recibido, una sola vez (docs/NIVELES.md §2.4). */
+  async function levelNews() {
+    const news = Camino ? session.levelNews : null;
+    if (!news || ctx.signal.aborted || anyModalOpen()) return undefined;
+    return Camino.showLevelNews(ctx, news, { packs: levelPacks() });
   }
 
   return {
@@ -584,9 +605,14 @@ export default async function inicio(ctx) {
       await wait(420, ctx.signal).catch(() => {});
       if (ctx.signal.aborted) return;
       await loaded.catch(() => {});
-      await greet().catch((e) => { if (e?.name !== 'AbortError') console.error('[inicio] día nuevo', e); });
+      const choice = await greet().catch((e) => { if (e?.name !== 'AbortError') console.error('[inicio] día nuevo', e); });
+      if (ctx.signal.aborted) return;
+      const seen = await levelNews().catch((e) => { console.error('[inicio] novedad', e); });
       if (ctx.signal.aborted) return;
       ctx.store.set('greeting', false);
+      if (seen === 'camino') { ctx.navigate('/niveles'); return; }
+      if (choice === 'claim' && strip?.todayEl && !strip.claimed) { strip.todayEl.scrollIntoView({ block: 'center' }); strip.todayEl.click(); }
+      else if (choice === 'play') jugar.focus({ preventScroll: true });
       // aviso de descanso: al llegar y, mientras se está aquí, cada medio minuto
       const checkBreak = () => { if (!ctx.signal.aborted && breakDue(me())) showBreak(ctx); };
       checkBreak();

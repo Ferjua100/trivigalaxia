@@ -59,7 +59,7 @@ Lo mínimo para montar cada pantalla. Todas las llamadas son `fetch` al mismo or
   `429 rate_limited` → esperar `details.retryAfterSeconds`; `403 adult_required` → pedir la contraseña de adultos.
 - **Premios**: toda acción que da algo devuelve `rewards` (§0.2) y `wallet` (§0.3). Con `wallet` se
   refresca el marcador de monedas/gemas/nivel **sin otra petición**. Orden recomendado para animar
-  `rewards`: monedas/XP → `levelUps` (cada uno con **su propio** premio dentro: monedas, gemas,
+  `rewards`: monedas/XP → `levelUps` (cada uno con **su propio** premio dentro: monedas, gemas, comodines,
   cofres, objetos y planetas que **no** están sumados en los totales de arriba) → `achievements` →
   `missions` → `packs` / `items` / `chests` / `powerups`.
 - **Identificadores**: en REST un jugador es `{ id, username, level, equipped, trophies, league }`
@@ -108,6 +108,7 @@ Lo mínimo para montar cada pantalla. Todas las llamadas son `fetch` al mismo or
 | `review` | Repaso | §12.1 |
 | `soloGame` | «Continuar partida» | §10 |
 | `homeworkPending` | Deberes sin hacer | §21 |
+| `levelNews` | «¡Novedad! El Camino de niveles» (no es un globo: se enseña una vez) | §3 |
 
 Vuelve a pedir `GET /api/me` al regresar a la pantalla principal (es barata). `user.permissions`
 `control` dice lo que el profe tiene apagado (§22): no lo enseñes como disponible. `user.permissions`
@@ -291,8 +292,8 @@ Toda acción que da premios devuelve un objeto `rewards` con **siempre** estas c
 
 ```json
 {"coins":10,"gems":0,"xp":260,
- "levelUps":[{"level":2,"rewards":{"coins":50,"gems":1,"chests":[],"items":[],"packs":["nivel"]}},
-             {"level":3,"rewards":{"coins":50,"gems":1,"chests":[],"items":[{"kind":"title","id":"curioso"}],"packs":[]}}],
+ "levelUps":[{"level":2,"rewards":{"coins":50,"gems":1,"powerups":{},"chests":[],"items":[{"kind":"frame","id":"fugaz"}],"packs":[]}},
+             {"level":3,"rewards":{"coins":50,"gems":1,"powerups":{},"chests":[],"items":[{"kind":"title","id":"curioso"}],"packs":[]}}],
  "powerups":{"fifty":1},
  "chests":["wood"],
  "items":[],
@@ -304,7 +305,7 @@ Toda acción que da premios devuelve un objeto `rewards` con **siempre** estas c
 | Clave | Significado |
 |---|---|
 | `coins`, `gems`, `xp` | cantidades ganadas directamente |
-| `levelUps` | una entrada por nivel subido, con el premio **de ese nivel** (`coins`, `gems`, `chests`, `items`, `packs`). No está sumado en los totales de arriba: se anima aparte |
+| `levelUps` | una entrada por nivel subido, con el premio **de ese nivel** (`coins`, `gems`, `powerups`, `chests`, `items`, `packs`: siempre las seis claves). Es justo lo que dice la tabla del Camino de niveles (`levelReward(level, { packs })` de `shared/levels.js`, `docs/NIVELES.md` §4.9), menos los objetos y planetas que ya tuviera. No está sumado en los totales de arriba: se anima aparte. Lo que salte de rebote (el logro «Nuevo mundo» por el planeta del nivel, con sus monedas) va en los totales y en `achievements`, no aquí. El rango no viaja: es `rankUpAt(level)` |
 | `powerups` | comodines ganados `{ id: cantidad }` (ids de `POWERUPS`) |
 | `chests` | **tipos** de cofre ganados (`wood`/`silver`/`gold`), uno por cofre; quedan pendientes de abrir |
 | `items` | cosméticos nuevos `{ kind: 'avatar'\|'frame'\|'theme'\|'title', id }` |
@@ -319,7 +320,7 @@ Las respuestas con `rewards` van acompañadas de `wallet`, los saldos y el nivel
 actualizados** (incluye lo de `levelUps`), para refrescar el marcador sin otra petición:
 
 ```json
-{"coins":260,"gems":7,"xp":260,"level":3,"xpInLevel":10,"xpToNext":200,"trophies":0}
+{"coins":260,"gems":7,"xp":260,"level":3,"xpInLevel":100,"xpToNext":140,"trophies":0}
 ```
 
 ### 0.4 Imágenes de una pregunta
@@ -512,7 +513,7 @@ comprobarla en los **mismos límites** que la entrada a la zona de adultos desde
 Respuesta `200`:
 
 ```json
-{"user":{"id":1,"username":"Luna_7","grade":3,"coins":150,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0,"bestTrophies":0,"league":"bronce","equipped":{"avatar":"michi","frame":"basico","theme":"galaxia","title":"novato"},"streak":{"current":1,"best":1,"lastDay":"2026-12-20","shieldAvailable":true},"stars":0,"ownedPacks":["mates","lengua","naturaleza","cultura"],"powerups":{"fifty":2,"freeze":2,"double":0,"shield":1,"skip":0},"settings":{"sound":true,"music":true,"sfxVolume":80,"musicVolume":50,"voice":false,"reduceMotion":false,"dyslexiaFont":false,"highContrast":false,"largeText":false,"difficulty":"auto","lastMode":null,"lastPacks":[]},"flags":{},"permissions":{"online":"all","breakMinutes":45},"isAdmin":false,"createdAt":"2026-12-20T15:30:12.362Z"},
+{"user":{"id":1,"username":"Luna_7","grade":3,"coins":150,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":60,"trophies":0,"bestTrophies":0,"league":"bronce","equipped":{"avatar":"michi","frame":"basico","theme":"galaxia","title":"novato"},"streak":{"current":1,"best":1,"lastDay":"2026-12-20","shieldAvailable":true},"stars":0,"ownedPacks":["mates","lengua","naturaleza","cultura"],"powerups":{"fifty":2,"freeze":2,"double":0,"shield":1,"skip":0},"settings":{"sound":true,"music":true,"sfxVolume":80,"musicVolume":50,"voice":false,"reduceMotion":false,"dyslexiaFont":false,"highContrast":false,"largeText":false,"difficulty":"auto","lastMode":null,"lastPacks":[]},"flags":{},"permissions":{"online":"all","breakMinutes":45},"isAdmin":false,"createdAt":"2026-12-20T15:30:12.362Z"},
  "newDay":{"streak":1,"previousStreak":0,"shieldUsed":false,"streakLost":false,"rewards":{"coins":0,"gems":0,"xp":0,"levelUps":[],"powerups":{},"chests":[],"items":[],"packs":[],"achievements":[],"missions":[]}},
  "recoveryCode":"PERLA-MAR-4653"}
 ```
@@ -620,8 +621,8 @@ Sin el parámetro (o con otro valor) todo sigue igual: `401 unauthorized`. Solo 
 `GET`; el resto de `/api/me/*` exige sesión siempre.
 
 ```json
-{"user":{"id":1,"username":"Luna_7","grade":3,"coins":150,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0,"bestTrophies":0,"league":"bronce","equipped":{"avatar":"michi","frame":"basico","theme":"galaxia","title":"novato"},"streak":{"current":1,"best":1,"lastDay":"2026-12-20","shieldAvailable":true},"stars":0,"ownedPacks":["mates","lengua","naturaleza","cultura"],"powerups":{"fifty":2,"freeze":2,"double":0,"shield":1,"skip":0},"settings":{"sound":true,"music":true,"sfxVolume":80,"musicVolume":50,"voice":false,"reduceMotion":false,"dyslexiaFont":false,"highContrast":false,"largeText":false,"difficulty":"auto","lastMode":null,"lastPacks":[]},"flags":{},"permissions":{"online":"all","breakMinutes":45},"isAdmin":false,"isTeacher":false,"createdAt":"2026-12-20T17:27:34.245Z"},
- "notices":{"achievements":0,"dailyReward":true,"wheel":true,"friendRequests":0,"missions":0,"soloGame":null,"dailyChallenge":true,"review":0,"chests":0,"homeworkPending":0,"gifts":[]},
+{"user":{"id":1,"username":"Luna_7","grade":3,"coins":150,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":60,"trophies":0,"bestTrophies":0,"league":"bronce","equipped":{"avatar":"michi","frame":"basico","theme":"galaxia","title":"novato"},"streak":{"current":1,"best":1,"lastDay":"2026-12-20","shieldAvailable":true},"stars":0,"ownedPacks":["mates","lengua","naturaleza","cultura"],"powerups":{"fifty":2,"freeze":2,"double":0,"shield":1,"skip":0},"settings":{"sound":true,"music":true,"sfxVolume":80,"musicVolume":50,"voice":false,"reduceMotion":false,"dyslexiaFont":false,"highContrast":false,"largeText":false,"difficulty":"auto","lastMode":null,"lastPacks":[]},"flags":{},"permissions":{"online":"all","breakMinutes":45},"isAdmin":false,"isTeacher":false,"createdAt":"2026-12-20T17:27:34.245Z"},
+ "notices":{"achievements":0,"dailyReward":true,"wheel":true,"friendRequests":0,"missions":0,"soloGame":null,"dailyChallenge":true,"review":0,"chests":0,"homeworkPending":0,"gifts":[],"levelNews":null},
  "control":{"packsOff":[],"modesOff":[],"difficultiesOff":[],"soundsOff":false},
  "newDay":null,
  "day":"2026-12-20","week":"2026-W51","nextDayInMs":19945722,"serverTime":"2026-12-20T17:27:34.278Z"}
@@ -633,7 +634,7 @@ Sin el parámetro (o con otro valor) todo sigue igual: `401 unauthorized`. Solo 
 |---|---|
 | `id`, `username`, `grade` | identidad y curso (1–6) |
 | `coins`, `gems` | saldos |
-| `xp`, `level`, `xpInLevel`, `xpToNext` | XP total, nivel, XP dentro del nivel actual y XP que pide el nivel actual para pasar al siguiente (barra = `xpInLevel / xpToNext`; en el nivel máximo `xpToNext` es 0) |
+| `xp`, `level`, `xpInLevel`, `xpToNext` | XP total, nivel, XP dentro del nivel actual y XP que pide el nivel actual para pasar al siguiente (barra = `xpInLevel / xpToNext`; en el nivel máximo `xpToNext` es 0). La curva es la del Camino de niveles: `xpToNext(n) = min(1500, 60 + 40·(n − 1))` (`shared/constants.js`); lo que falta para el siguiente premio es `xpToNext − xpInLevel`. El **rango** no se envía en ninguna respuesta: es `rankFor(level)` de `shared/levels.js` |
 | `trophies`, `bestTrophies`, `league` | trofeos online, máximo histórico e id de liga (`LEAGUES` en `shared/constants.js`) |
 | `equipped` | `{ avatar, frame, theme, title }` (ids de `shared/catalog.js`) |
 | `streak` | racha de días: `current`, `best`, `lastDay`, `shieldAvailable` (queda el protector de este mes) |
@@ -647,7 +648,7 @@ Sin el parámetro (o con otro valor) todo sigue igual: `401 unauthorized`. Solo 
 | `isTeacher` | **cuenta de profe** (decisión del dueño, SPEC §5 y §10): solo ella crea clases del modo clase y en ellas puede elegir cualquier planeta del juego. Se activa y desactiva **solo** en la zona de adultos (`PATCH /api/adults/teacher`, §17.2); `PATCH /api/me/settings` no la cambia (`{"isTeacher":true}` → `400 validation` «El ajuste «isTeacher» no existe.», como cualquier ajuste que no existe). Cuentas nuevas: `false` |
 | `createdAt` | fecha de alta |
 
-`notices`: avisos/contadores para los globos de la pantalla principal. Vienen **siempre las once
+`notices`: avisos/contadores para los globos de la pantalla principal. Vienen **siempre las doce
 claves**:
 
 | Clave | Tipo | Significado | Se apaga con |
@@ -663,6 +664,7 @@ claves**:
 | `review` | número | preguntas falladas pendientes de repaso | acertarlas dos veces seguidas en Repaso (§12.1) |
 | `homeworkPending` | número | deberes de sus clases que aún no ha terminado (sin contar los cerrados ni los que vencieron antes de entrar) | terminarlos (§21.3) |
 | `gifts` | lista | monedas de premio de su profe que aún no ha visto, de la más antigua a la más nueva (hasta 50): `[{ "id": 1, "coins": 50, "reason": "trabajo" }]`; `reason` es un id de `CONTROL.giftReasons` | `POST /api/me/gifts/seen` |
+| `levelNews` | `null` u objeto | la novedad del Camino de niveles que aún no ha visto: lo que recibió su cuenta al llegar el Camino (ver abajo) | `POST /api/me/level-news/seen` |
 
 Si el cálculo de un aviso fallara en el servidor, esa clave valdría `null` (trátalo como «sin aviso»).
 
@@ -753,6 +755,39 @@ Errores:
 ```
 
 `400 validation` (`field`: `currentPassword` o `newPassword`), `429 rate_limited`.
+
+### El Camino de niveles y las cuentas que ya jugaban: `notices.levelNews`
+
+Cada nivel se paga con la tabla de `shared/levels.js` (`docs/NIVELES.md` §4). Una cuenta de **antes** del Camino recibe, **una sola
+vez**, lo que la tabla nueva da de más por los niveles que ya tiene: la diferencia (`levelCatchUp(n)`) por cada nivel que le pagó la
+versión anterior, y el premio entero (con sus logros de nivel) por los niveles que gana con la curva nueva. Lo que ya posee no se
+repite. Se hace solo, en el servidor, en su **primera petición con sesión** (también al entrar con `POST /api/auth/login`, y antes
+de sumar la experiencia de una partida si aún no había pasado por aquí), en una transacción: la respuesta de esa misma petición
+ya trae los saldos nuevos. No hay que pedir nada.
+
+`notices.levelNews` lo cuenta hasta que el jugador lo ve (caso real de una cuenta con 4000 XP):
+
+```json
+{"fromLevel":12,"toLevel":14,"rewards":{"coins":350,"gems":5,"powerups":{"double":1,"skip":1,"fifty":2},"chests":["silver"],"items":[{"kind":"frame","id":"fugaz"},{"kind":"title","id":"trotaplanetas"}],"packs":[]},"at":"2026-12-23T10:00:00.000Z"}
+```
+
+| Campo | Significado |
+|---|---|
+| `fromLevel` | el nivel que tenía con la curva de antes |
+| `toLevel` | el de ahora (igual o mayor) |
+| `rewards` | lo que recibió **de verdad** en el ajuste, siempre con las seis claves (`coins`, `gems`, `powerups`, `chests` como tipos, `items`, `packs`). Los objetos que ya tenía no salen. No incluye lo que den los logros que salten por los niveles nuevos (esos se ven en Logros, `notices.achievements`) |
+| `at` | cuándo se hizo |
+
+- Una cuenta de antes que no tenía nada que cobrar (nivel 1) recibe la novedad igual, con `rewards` vacío: sirve para presentarle el Camino.
+- Las cuentas creadas con esta versión nunca la tienen (`null`).
+- Si el juego vuelve una temporada a la versión anterior y regresa (`docs/DEPLOY.md` §9.2), lo que el jugador cobre al regresar llega
+  también aquí; entonces `fromLevel` es el nivel hasta el que ya estaba pagado. Si aún no había visto la anterior, se juntan en una.
+- Los movimientos del monedero de este ajuste llevan el motivo `level_<n>:camino` (los de subir un nivel jugando, `level_<n>`).
+
+### `POST /api/me/level-news/seen`
+
+El jugador ya ha visto la novedad del Camino: se borra y `notices.levelNews` pasa a `null` en todos sus dispositivos. Sin cuerpo →
+`{"ok":true}`. Repetirlo no falla. Lo recibido ya era suyo: esto solo apaga el aviso. `401 unauthorized` sin sesión.
 
 ### `POST /api/me/gifts/seen`
 
@@ -858,7 +893,7 @@ Catálogo completo para el jugador, con el estado de cada artículo.
   {"id":"wood","name":"Cofre de madera","icon":"📦","loot":["40-120 monedas","1 comodín (30 %)"],"state":"locked","price":null,"maxQty":0,"canAfford":false,"howTo":"Se gana con las misiones diarias, al subir de nivel y en la ruleta."},
   {"id":"silver","name":"Cofre de plata","icon":"🎁","loot":["120-300 monedas","1-2 comodines","1-3 gemas (20 %)","Objeto común o raro (15 %)"],"state":"buyable","price":{"currency":"coins","amount":300},"maxQty":5,"canAfford":false,"howTo":"Se compra por 300 monedas."},
   {"id":"gold","name":"Cofre de oro","icon":"👑","loot":["300-600 monedas","2-3 comodines","3-8 gemas","Objeto legendario (8 %)","Objeto raro o épico (40 %)","¡Un planeta nuevo! (4 %)"],"state":"buyable","price":{"currency":"gems","amount":15},"maxQty":5,"canAfford":false,"howTo":"Se compra por 15 gemas."}],
- "wallet":{"coins":150,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0}}
+ "wallet":{"coins":150,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":60,"trophies":0}}
 ```
 
 (El ejemplo está recortado: `packs` trae **todos** los planetas, `items.frame|theme|title` todos
@@ -868,7 +903,7 @@ los cosméticos de `shared/catalog.js` en su orden, y `powerups` los cinco comod
 |---|---|
 | `packs[]` | misma forma que `GET /api/packs` (§4) más `state`, `price`, `canAfford`, `howTo`. Los apagados por el profe (§22) solo salen si ya son suyos, con `off: true`; nunca son la oferta del día ni salen en cofres |
 | `teacherPacks[]` | paquetes de profe: la misma forma que en `GET /api/packs` (§4) más `state` (`owned` o `buyable`) y `canAfford`. **Aquí `price` es un número** de monedas (0 = gratis). Un alumno ve los encendidos y los suyos. Nunca son la oferta del día ni salen en cofres |
-| `items.<kind>[]` | entrada del catálogo (`kind`, `id`, `name`, `rarity`, `obtain`) más `owned`, `equipped`, `state`, `price`, `canAfford`, `howTo`; los de nivel llevan además `progress: { current, target }` |
+| `items.<kind>[]` | entrada del catálogo (`kind`, `id`, `name`, `rarity`, `obtain`) más `owned`, `equipped`, `state`, `price`, `canAfford`, `howTo`; los de nivel llevan además `progress: { current, target }`. Los cosméticos del Camino de niveles (`obtain: { type: "level", value: N }`, 55 con los nuevos) salen como los demás de nivel: `state: "locked"` hasta que se consiguen, `price: null`, `howTo` «Se consigue al llegar al nivel N.» y `progress` con el nivel del jugador; `obtain.value` es el nivel al que lleva el Camino (`#/niveles?nivel=N`). No se venden, no son la oferta del día y no salen en cofres |
 | `state` | `"owned"` (ya es suyo) · `"buyable"` (se vende por monedas o gemas) · `"locked"` (no se vende: se consigue como dice `howTo`) |
 | `price` | `null` si no es comprable. En planetas y cosméticos: `{ currency: "coins"\|"gems", amount, base, onOffer }` (`amount` = lo que cuesta **hoy**, `base` = precio normal, `onOffer` = es la oferta del día). En comodines y cofres: `{ currency, amount }` por unidad |
 | `canAfford` | es comprable y el saldo actual llega para una unidad |
@@ -890,7 +925,7 @@ solo 1 para planetas y cosméticos. El precio lo pone el servidor (con la oferta
 ```json
 {"purchase":{"id":6,"kind":"powerup","itemId":"fifty","qty":2,"currency":"coins","price":120,"basePrice":120,"offer":false},
  "rewards":{"coins":30,"gems":0,"xp":0,"levelUps":[],"powerups":{"fifty":2},"chests":[],"items":[],"packs":[],"achievements":[{"id":"primera-compra","name":"De compras","icon":"🛒","tier":1,"tierName":"unico","description":"Compra algo en la tienda.","reward":{"coins":30,"gems":0}}],"missions":[]},
- "wallet":{"coins":60,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0}}
+ "wallet":{"coins":60,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":60,"trophies":0}}
 ```
 
 Comprar un planeta (`{"kind":"pack","id":"animales"}`):
@@ -898,7 +933,7 @@ Comprar un planeta (`{"kind":"pack","id":"animales"}`):
 ```json
 {"purchase":{"id":7,"kind":"pack","itemId":"animales","qty":1,"currency":"coins","price":500,"basePrice":500,"offer":false},
  "rewards":{"coins":60,"gems":0,"xp":0,"levelUps":[],"powerups":{},"chests":[],"items":[],"packs":["animales"],"achievements":[{"id":"primer-planeta","name":"Nuevo mundo","icon":"🪐","tier":1,"tierName":"unico","description":"Consigue un planeta nuevo.","reward":{"coins":60,"gems":0}}],"missions":[]},
- "wallet":{"coins":2730,"gems":45,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0}}
+ "wallet":{"coins":2730,"gems":45,"xp":0,"level":1,"xpInLevel":0,"xpToNext":60,"trophies":0}}
 ```
 
 Comprar un paquete de profe (`{"kind":"pack","id":"custom:2"}`): `purchase` tiene la misma forma, con `itemId: "custom:2"`. No sale en
@@ -917,6 +952,7 @@ Errores (reales):
 {"error":{"code":"validation","message":"«cantidad» debe ser entre 1 y 10.","details":{"field":"qty"}}}
 {"error":{"code":"already_owned","message":"¡Ese planeta ya es tuyo!"}}
 {"error":{"code":"locked","message":"Ese planeta no se vende. Se consigue al llegar al nivel 8."}}
+{"error":{"code":"locked","message":"Eso no se vende. Se consigue al llegar al nivel 15."}}
 {"error":{"code":"not_found","message":"Ese planeta no existe."}}
 ```
 
@@ -984,7 +1020,7 @@ Abre un cofre del jugador (`:id` = `chests[].id`). Sin cuerpo. El contenido lo s
              {"type":"powerup","id":"double","qty":2},
              {"type":"item","kind":"theme","id":"atardecer","name":"Atardecer","rarity":"comun","duplicate":false,"coins":0}],
  "rewards":{"coins":294,"gems":0,"xp":0,"levelUps":[],"powerups":{"double":2},"chests":[],"items":[{"kind":"theme","id":"atardecer"}],"packs":[],"achievements":[{"id":"cofres-1","name":"Abrecofres","icon":"📦","tier":1,"tierName":"bronce","description":"Abre 1 cofre.","reward":{"coins":30,"gems":0}}],"missions":[]},
- "wallet":{"coins":2274,"gems":30,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0}}
+ "wallet":{"coins":2274,"gems":30,"xp":0,"level":1,"xpInLevel":0,"xpToNext":60,"trophies":0}}
 ```
 
 Un cofre de oro en el que el objeto ha salido **repetido** (se convierte en monedas):
@@ -994,7 +1030,7 @@ Un cofre de oro en el que el objeto ha salido **repetido** (se convierte en mone
  "contents":[{"type":"coins","amount":537},{"type":"powerup","id":"double","qty":2},{"type":"powerup","id":"skip","qty":1},{"type":"gems","amount":5},
              {"type":"item","kind":"avatar","id":"galaxia","name":"Galaxia","rarity":"legendario","duplicate":true,"coins":600}],
  "rewards":{"coins":1137,"gems":5,"xp":0,"levelUps":[],"powerups":{"double":2,"skip":1},"chests":[],"items":[],"packs":[],"achievements":[],"missions":[]},
- "wallet":{"coins":3128,"gems":597,"xp":110,"level":2,"xpInLevel":10,"xpToNext":150,"trophies":0}}
+ "wallet":{"coins":3128,"gems":597,"xp":110,"level":2,"xpInLevel":50,"xpToNext":100,"trophies":0}}
 ```
 
 `contents` es la lista para **animar la apertura**, en el orden en que debe aparecer:
@@ -1084,7 +1120,7 @@ Reclama la recompensa de hoy. Sin cuerpo (cualquier cuerpo se ignora: el día lo
 {"day":"2026-12-20","cycleDay":1,"streak":1,
  "reward":{"day":1,"coins":50,"gems":0,"powerup":null,"chest":null},
  "rewards":{"coins":50,"gems":0,"xp":0,"levelUps":[],"powerups":{},"chests":[],"items":[],"packs":[],"achievements":[],"missions":[]},
- "wallet":{"coins":110,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0}}
+ "wallet":{"coins":110,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":60,"trophies":0}}
 ```
 
 `reward` es la casilla del calendario reclamada; `rewards` lo realmente entregado (puede traer
@@ -1104,7 +1140,7 @@ Gira la ruleta. Sin cuerpo. El servidor decide el sector; el cliente anima hasta
 {"day":"2026-12-20","index":0,
  "sector":{"index":0,"kind":"coins","amount":40,"label":"40 monedas","icon":"🪙"},
  "rewards":{"coins":60,"gems":0,"xp":0,"levelUps":[],"powerups":{},"chests":[],"items":[],"packs":[],"achievements":[{"id":"ruleta-1","name":"Girando, girando","icon":"🎡","tier":1,"tierName":"bronce","description":"Gira la ruleta diaria 1 vez.","reward":{"coins":20,"gems":0}}],"missions":[]},
- "wallet":{"coins":170,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0}}
+ "wallet":{"coins":170,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":60,"trophies":0}}
 ```
 
 (En el ejemplo `rewards.coins` es 60: 40 del sector + 20 del logro de la primera tirada.)
@@ -1168,7 +1204,7 @@ Reclama una misión completada (`:id` = `missions[].id`). Sin cuerpo.
 {"mission":{"id":"d-partidas-3","period":"daily","slot":2,"icon":"🎮","name":"Juega 3 partidas","progress":3,"target":3,"completed":true,"claimed":true,"claimable":false,"reward":{"coins":40,"xp":30,"gems":0},"completedAt":"2026-12-20T16:13:49.762Z"},
  "bonus":false,
  "rewards":{"coins":40,"gems":0,"xp":30,"levelUps":[],"powerups":{},"chests":[],"items":[],"packs":[],"achievements":[],"missions":[]},
- "wallet":{"coins":3393,"gems":40,"xp":380,"level":3,"xpInLevel":130,"xpToNext":200,"trophies":0}}
+ "wallet":{"coins":3393,"gems":40,"xp":380,"level":4,"xpInLevel":80,"xpToNext":180,"trophies":0}}
 ```
 
 `bonus` es `true` cuando con esta reclamación se han completado las 3 diarias: entonces
@@ -1195,8 +1231,8 @@ ninguna responde `200` con `claimed: []` y `rewards` a cero.
    {"id":"d-combo-8","period":"daily","slot":1,"icon":"🌩️","name":"Consigue un combo de 8 aciertos seguidos","progress":8,"target":8,"completed":true,"claimed":true,"claimable":false,"reward":{"coins":60,"xp":40,"gems":0},"completedAt":"2026-12-20T16:17:12.056Z"},
    {"id":"d-contrarreloj-8","period":"daily","slot":2,"icon":"⏱️","name":"Acierta 8 preguntas en un Contrarreloj","progress":8,"target":8,"completed":true,"claimed":true,"claimable":false,"reward":{"coins":50,"xp":40,"gems":0},"completedAt":"2026-12-20T16:17:12.056Z"}],
  "bonus":true,
- "rewards":{"coins":200,"gems":0,"xp":110,"levelUps":[{"level":2,"rewards":{"coins":50,"gems":1,"chests":[],"items":[],"packs":[]}}],"powerups":{},"chests":["wood"],"items":[],"packs":[],"achievements":[{"id":"dia-completo-1","name":"Día completo","icon":"🗓️","tier":1,"tierName":"bronce","description":"Completa las 3 misiones diarias en un día.","reward":{"coins":50,"gems":0}}],"missions":[]},
- "wallet":{"coins":400,"gems":6,"xp":110,"level":2,"xpInLevel":10,"xpToNext":150,"trophies":0}}
+ "rewards":{"coins":200,"gems":0,"xp":110,"levelUps":[{"level":2,"rewards":{"coins":50,"gems":1,"powerups":{},"chests":[],"items":[{"kind":"frame","id":"fugaz"}],"packs":[]}}],"powerups":{},"chests":["wood"],"items":[],"packs":[],"achievements":[{"id":"dia-completo-1","name":"Día completo","icon":"🗓️","tier":1,"tierName":"bronce","description":"Completa las 3 misiones diarias en un día.","reward":{"coins":50,"gems":0}}],"missions":[]},
+ "wallet":{"coins":400,"gems":6,"xp":110,"level":2,"xpInLevel":50,"xpToNext":100,"trophies":0}}
 ```
 
 (En el ejemplo: 150 monedas de las tres misiones + 50 del logro «Día completo» = `rewards.coins`
@@ -1218,8 +1254,8 @@ oro). El servidor los concede **solo y al momento** (jugando, comprando, entrand
 - `tier` (1–3) y `tierName`: `"bronce"`, `"plata"`, `"oro"`, o `"unico"` en los logros de un solo
   nivel. Si de golpe se consiguen varios niveles del mismo logro, llega una entrada por nivel.
 - `reward` es informativo: esas monedas y gemas **ya están sumadas** en `rewards.coins` /
-  `rewards.gems` (o en `levelUps[].rewards` si el logro saltó dentro de una subida de nivel) y en
-  `wallet`.
+  `rewards.gems` (también si el logro saltó dentro de una subida de nivel: `levelUps[].rewards` lleva solo
+  el premio del nivel) y en `wallet`.
 - Lo que el logro desbloquee (títulos, marcos, planetas...) llega en `rewards.items` /
   `rewards.packs` de la misma respuesta.
 
@@ -1718,8 +1754,8 @@ recortado a 2 de 10 para que quepa):
      {"number":3,"id":"mates-2-010","packId":"mates","d":2,"t":"truefalse","q":"6 × 6 son 32.","options":null,"answer":null,"correct":false,"timedOut":true,"correctAnswer":false,"explanation":"6 × 6 = 36. Puedes comprobarlo sumando seis veces el 6.","ms":6,"points":0,"powerup":"freeze","secondChance":false}
    ],
    "finishedAt":"2026-12-20T16:09:11.291Z"},
- "rewards":{"coins":95,"gems":0,"xp":130,"levelUps":[{"level":2,"rewards":{"coins":50,"gems":1,"chests":[],"items":[],"packs":[]}}],"powerups":{},"chests":[],"items":[],"packs":[],"achievements":[{"id":"primer-acierto","name":"Primer acierto","icon":"🌱","tier":1,"tierName":"unico","description":"Acierta tu primera pregunta.","reward":{"coins":20,"gems":0}},{"id":"combo-5","name":"En racha","icon":"⚡","tier":1,"tierName":"unico","description":"Acierta 5 preguntas seguidas.","reward":{"coins":40,"gems":0}}],"missions":[]},
- "wallet":{"coins":295,"gems":6,"xp":130,"level":2,"xpInLevel":30,"xpToNext":150,"trophies":0},
+ "rewards":{"coins":95,"gems":0,"xp":130,"levelUps":[{"level":2,"rewards":{"coins":50,"gems":1,"powerups":{},"chests":[],"items":[{"kind":"frame","id":"fugaz"}],"packs":[]}}],"powerups":{},"chests":[],"items":[],"packs":[],"achievements":[{"id":"primer-acierto","name":"Primer acierto","icon":"🌱","tier":1,"tierName":"unico","description":"Acierta tu primera pregunta.","reward":{"coins":20,"gems":0}},{"id":"combo-5","name":"En racha","icon":"⚡","tier":1,"tierName":"unico","description":"Acierta 5 preguntas seguidas.","reward":{"coins":40,"gems":0}}],"missions":[]},
+ "wallet":{"coins":295,"gems":6,"xp":130,"level":2,"xpInLevel":70,"xpToNext":100,"trophies":0},
  "serverTime":"2026-12-20T16:09:11.294Z"}
 ```
 
@@ -1767,7 +1803,7 @@ Sin cuerpo (o `{"gameId":"g_…"}`, opcional, §10.1). Termina **cobrando lo gan
  "question":null,"finished":true,
  "summary":{"gameId":"g_a6c31c9b10b19d1069","mode":"timeattack","packIds":["mates"],"difficulty":1,"finalDifficulty":1,"trial":false,"abandoned":false,"counted":true,"answered":8,"total":null,"correct":7,"wrong":1,"accuracy":88,"score":1200,"maxStreak":6,"avgMs":3,"durationMs":32,"perfect":false,"lives":null,"maxLives":null,"outOfQuestions":false,"maxTime":false,"powerupsUsed":[],"stars":null,"adventure":null,"daily":null,"review":null,"records":{"bestScore":1200,"bestCorrect":7,"newBestScore":true,"newBestCorrect":true},"earnings":{"answerCoins":21,"perfectCoins":0,"starCoins":0,"bossCoins":0,"bossGems":0,"dailyCoins":0,"answerXp":70,"completionXp":20},"answers":["…8 entradas…"],"finishedAt":"2026-12-20T16:09:11.382Z"},
  "rewards":{"coins":21,"gems":0,"xp":90,"levelUps":[],"powerups":{},"chests":[],"items":[],"packs":[],"achievements":[],"missions":[]},
- "wallet":{"coins":631,"gems":8,"xp":340,"level":3,"xpInLevel":90,"xpToNext":200,"trophies":0},
+ "wallet":{"coins":631,"gems":8,"xp":340,"level":4,"xpInLevel":40,"xpToNext":180,"trophies":0},
  "serverTime":"2026-12-20T16:09:11.383Z"}
 ```
 
@@ -1789,7 +1825,7 @@ logro o una misión se consiguió *durante* la partida, sigue apareciendo en `re
  "question":null,"finished":true,"abandoned":true,
  "summary":{"gameId":"g_04f98164ee7881f698","mode":"classic","packIds":["dinosaurios"],"difficulty":2,"finalDifficulty":2,"trial":true,"abandoned":true,"counted":false,"answered":1,"total":10,"correct":0,"wrong":1,"accuracy":0,"score":0,"maxStreak":0,"avgMs":2,"durationMs":8,"perfect":false,"lives":null,"maxLives":null,"powerupsUsed":[],"stars":null,"adventure":null,"daily":null,"review":null,"records":null,"earnings":{"answerCoins":0,"perfectCoins":0,"starCoins":0,"bossCoins":0,"bossGems":0,"dailyCoins":0,"answerXp":0,"completionXp":0},"answers":[{"number":1,"id":"dinosaurios-2-017","packId":"dinosaurios","d":2,"t":"multiple","q":"¿En qué material aparecen atrapados insectos de la época de los dinosaurios?","options":["En mármol","En cuarzo","En granito","En ámbar"],"answer":0,"correct":false,"timedOut":false,"correctAnswer":3,"explanation":"El ámbar es resina de árbol endurecida. Los insectos se quedaban pegados y se han conservado enteros.","ms":2,"points":0,"powerup":null,"secondChance":false}],"finishedAt":"2026-12-20T16:09:11.644Z"},
  "rewards":{"coins":0,"gems":0,"xp":0,"levelUps":[],"powerups":{},"chests":[],"items":[],"packs":[],"achievements":[],"missions":[]},
- "wallet":{"coins":1297,"gems":13,"xp":895,"level":5,"xpInLevel":195,"xpToNext":300,"trophies":0},
+ "wallet":{"coins":1297,"gems":13,"xp":895,"level":6,"xpInLevel":195,"xpToNext":260,"trophies":0},
  "serverTime":"2026-12-20T16:09:11.644Z"}
 ```
 
@@ -2095,8 +2131,8 @@ progreso guardado. Nivel 1 superado con 8 de 8 (real, sin `game`, `result` ni `a
   "daily":null,"review":null,"records":{"bestScore":1500,"bestCorrect":8,"newBestScore":true,"newBestCorrect":true},
   "earnings":{"answerCoins":24,"perfectCoins":25,"starCoins":30,"bossCoins":0,"bossGems":0,"dailyCoins":0,"answerXp":80,"completionXp":20},
   "finishedAt":"2026-12-20T16:09:11.481Z"},
- "rewards":{"coins":119,"gems":0,"xp":100,"levelUps":[{"level":4,"rewards":{"coins":50,"gems":1,"chests":[],"items":[],"packs":[]}}],"powerups":{},"chests":[],"items":[],"packs":[],"achievements":[{"id":"primer-nivel","name":"¡Despegamos!","icon":"🚩","tier":1,"tierName":"unico","description":"Supera tu primer nivel de la Campaña.","reward":{"coins":40,"gems":0}}],"missions":[{"id":"d-partidas-5","period":"daily","slot":0,"icon":"🕹️","name":"Juega 5 partidas","progress":5,"target":5,"completed":true,"claimed":false,"claimable":true,"reward":{"coins":60,"xp":40,"gems":0},"completedAt":"2026-12-20T16:09:11.484Z"}]},
- "wallet":{"coins":825,"gems":9,"xp":540,"level":4,"xpInLevel":90,"xpToNext":250,"trophies":0}}
+ "rewards":{"coins":119,"gems":0,"xp":100,"levelUps":[{"level":5,"rewards":{"coins":50,"gems":1,"powerups":{},"chests":["wood"],"items":[{"kind":"avatar","id":"dino"}],"packs":[]}}],"powerups":{},"chests":[],"items":[],"packs":[],"achievements":[{"id":"primer-nivel","name":"¡Despegamos!","icon":"🚩","tier":1,"tierName":"unico","description":"Supera tu primer nivel de la Campaña.","reward":{"coins":40,"gems":0}}],"missions":[{"id":"d-partidas-5","period":"daily","slot":0,"icon":"🕹️","name":"Juega 5 partidas","progress":5,"target":5,"completed":true,"claimed":false,"claimable":true,"reward":{"coins":60,"xp":40,"gems":0},"completedAt":"2026-12-20T16:09:11.484Z"}]},
+ "wallet":{"coins":825,"gems":9,"xp":540,"level":5,"xpInLevel":60,"xpToNext":220,"trophies":0}}
 ```
 
 Primera victoria contra el jefe (11 de 12, un fallo → 2★; solo las partes propias):
@@ -2442,7 +2478,7 @@ Acepta la solicitud que me envió `:userId`. Sin cuerpo.
 {"status":"accepted",
  "user":{"id":3,"username":"Lunamocyy","level":3,"equipped":{"avatar":"lumi","frame":"cielo","theme":"galaxia","title":"novato"},"trophies":0,"league":"bronce","online":false,"since":"2026-12-20T16:13:49.817Z"},
  "rewards":{"coins":50,"gems":0,"xp":0,"levelUps":[],"powerups":{},"chests":[],"items":[],"packs":[],"achievements":[{"id":"primer-amigo","name":"Primer amigo","icon":"🤝","tier":1,"tierName":"unico","description":"Añade a tu primer amigo.","reward":{"coins":50,"gems":0}}],"missions":[]},
- "wallet":{"coins":200,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0}}
+ "wallet":{"coins":200,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":60,"trophies":0}}
 ```
 
 `rewards` trae los logros de amistad de quien acepta (el otro jugador recibe los suyos y los verá
@@ -3965,8 +4001,8 @@ A quien se le acaba de caer la conexión se le espera 6 s; pasado ese rato deja 
 #### 20.2.5 Final de partida: `room.results` y `you.outcome`
 
 ```json
-"results": {"ended":"completed","questionsPlayed":5,"questionsTotal":5,"durationMs":64567,"ranking":[{"playerId":"p1","place":1,"name":"AnaCometa","userId":1,"isGuest":false,"team":null,"score":225,"correctCount":1,"answeredCount":5,"correctPct":20,"avgMs":3,"maxStreak":1,"left":false,"trophiesDelta":null},{"playerId":"p2","place":2,"name":"BetoRayo","userId":2,"isGuest":false,"team":null,"score":225,"correctCount":1,"answeredCount":5,"correctPct":20,"avgMs":4,"maxStreak":1,"left":false,"trophiesDelta":null},{"playerId":"p3","place":3,"name":"CaroLuna","userId":3,"isGuest":false,"team":null,"score":225,"correctCount":1,"answeredCount":4,"correctPct":20,"avgMs":5,"maxStreak":1,"left":false,"trophiesDelta":null}],"teams":null,"podium":["p1","p2","p3"],"winnerTeam":null}
-"outcome": {"place":1,"won":true,"rewards":{"coins":185,"gems":0,"xp":35,"levelUps":[],"powerups":{},"chests":[],"items":[],"packs":[],"achievements":[{"id":"primer-acierto","name":"Primer acierto","icon":"🌱","tier":1,"tierName":"unico","description":"Acierta tu primera pregunta.","reward":{"coins":20,"gems":0}},{"id":"primera-batalla","name":"Primera batalla","icon":"⚔️","tier":1,"tierName":"unico","description":"Juega tu primera batalla online.","reward":{"coins":50,"gems":0}},{"id":"victorias-online-1","name":"Campeón online","icon":"🏅","tier":1,"tierName":"bronce","description":"Gana 1 batalla online.","reward":{"coins":60,"gems":0}}],"missions":[]},"wallet":{"coins":385,"gems":5,"xp":35,"level":1,"xpInLevel":35,"xpToNext":100,"trophies":0},"trophies":null}
+"results": {"ended":"completed","questionsPlayed":5,"questionsTotal":5,"durationMs":64567,"ranking":[{"playerId":"p1","place":1,"name":"AnaCometa","userId":1,"isGuest":false,"level":1,"team":null,"score":225,"correctCount":1,"answeredCount":5,"correctPct":20,"avgMs":3,"maxStreak":1,"left":false,"trophiesDelta":null},{"playerId":"p2","place":2,"name":"BetoRayo","userId":2,"isGuest":false,"level":1,"team":null,"score":225,"correctCount":1,"answeredCount":5,"correctPct":20,"avgMs":4,"maxStreak":1,"left":false,"trophiesDelta":null},{"playerId":"p3","place":3,"name":"CaroLuna","userId":3,"isGuest":false,"level":1,"team":null,"score":225,"correctCount":1,"answeredCount":4,"correctPct":20,"avgMs":5,"maxStreak":1,"left":false,"trophiesDelta":null}],"teams":null,"podium":["p1","p2","p3"],"winnerTeam":null}
+"outcome": {"place":1,"won":true,"rewards":{"coins":185,"gems":0,"xp":35,"levelUps":[],"powerups":{},"chests":[],"items":[],"packs":[],"achievements":[{"id":"primer-acierto","name":"Primer acierto","icon":"🌱","tier":1,"tierName":"unico","description":"Acierta tu primera pregunta.","reward":{"coins":20,"gems":0}},{"id":"primera-batalla","name":"Primera batalla","icon":"⚔️","tier":1,"tierName":"unico","description":"Juega tu primera batalla online.","reward":{"coins":50,"gems":0}},{"id":"victorias-online-1","name":"Campeón online","icon":"🏅","tier":1,"tierName":"bronce","description":"Gana 1 batalla online.","reward":{"coins":60,"gems":0}}],"missions":[]},"wallet":{"coins":385,"gems":5,"xp":35,"level":1,"xpInLevel":35,"xpToNext":60,"trophies":0},"trophies":null}
 ```
 
 | Campo de `results` | Significado |
@@ -3974,7 +4010,7 @@ A quien se le acaba de caer la conexión se le espera 6 s; pasado ese rato deja 
 | `ended` | `completed` · `opponents_left` (los rivales se fueron) · `ended_by_host` (clase: `host_end`) · `host_left` (clase: el profesor se fue o no volvió) |
 | `questionsPlayed`, `questionsTotal` | preguntas puntuadas (las saltadas no cuentan) y previstas |
 | `durationMs` | duración de la partida |
-| `ranking[]` | clasificación final: `playerId, place, name, userId, isGuest, team, score, correctCount, answeredCount, correctPct, avgMs, maxStreak, left, trophiesDelta` (`trophiesDelta` solo en batalla rápida y solo para personas). Orden: puntos, aciertos, menos tiempo total; quien abandonó va al final |
+| `ranking[]` | clasificación final: `playerId, place, name, userId, isGuest, level, team, score, correctCount, answeredCount, correctPct, avgMs, maxStreak, left, trophiesDelta` (`trophiesDelta` solo en batalla rápida y solo para personas). `level`: el nivel del jugador **al acabar** (si ha subido con esta partida, ya el nuevo; `null` en los invitados), para su insignia de rango; el podio (`podium`) son ids de `players[]`, que llevan el mismo `level`. Una sala recuperada de antes de esta versión puede no traerlo: sin insignia. En el historial (`GET /api/online/history`) no se guarda. Orden: puntos, aciertos, menos tiempo total; quien abandonó va al final |
 | `teams`, `winnerTeam` | clasificación por equipos (o `null`) y el id del equipo ganador |
 | `podium` | ids de los tres primeros que no abandonaron |
 
@@ -3989,7 +4025,8 @@ A quien se le acaba de caer la conexión se le espera 6 s; pasado ese rato deja 
 `coinsPerCorrect × mult` y `xpPerCorrect × mult` (mult de la dificultad de la pregunta); por jugar
 (haber contestado al menos la mitad de las preguntas) `coinsOnlinePlay` y `xpGameCompleted`; por
 ganar `coinsOnlineWin`; partida perfecta (≥ 8 preguntas, todas bien) `coinsPerfectGame`. En **modo
-clase** la recompensa es pequeña: `coinsOnlinePlay` + 1 moneda y 5 XP por acierto (+ `xpGameCompleted`),
+clase** la recompensa en monedas es pequeña (`coinsOnlinePlay` + 1 moneda por acierto) y la experiencia, la de cualquier
+partida (10 XP por acierto + `xpGameCompleted`),
 solo para alumnos con cuenta; los invitados no reciben nada. Cada respuesta y la partida quedan
 registradas en las estadísticas generales (`mode` = `quick`/`private`/`class`, `online: true`) y
 disparan los eventos `answer` y `game_end` (logros, misiones).
@@ -4267,7 +4304,7 @@ Al terminar, el profesor recibe `you.reportId` y puede consultar el informe por 
 Resultados con equipos:
 
 ```json
-"results": {"ended":"ended_by_host","questionsPlayed":3,"questionsTotal":5,"durationMs":4316,"ranking":[{"playerId":"p2","place":1,"name":"Marcos","userId":null,"isGuest":true,"team":2,"score":225,"correctCount":1,"answeredCount":1,"correctPct":33.3,"avgMs":1,"maxStreak":1,"left":false,"trophiesDelta":null},{"playerId":"p1","place":2,"name":"Lucía","userId":null,"isGuest":true,"team":1,"score":225,"correctCount":1,"answeredCount":3,"correctPct":33.3,"avgMs":1,"maxStreak":1,"left":false,"trophiesDelta":null},{"playerId":"p3","place":3,"name":"NoaEstrella","userId":5,"isGuest":false,"team":1,"score":0,"correctCount":0,"answeredCount":2,"correctPct":0,"avgMs":1,"maxStreak":0,"left":false,"trophiesDelta":null}],"teams":[{"id":1,"name":"Equipo Cometa","color":"#4CC9F0","members":2,"score":113,"correctCount":1,"place":2},{"id":2,"name":"Equipo Nebulosa","color":"#F72585","members":1,"score":225,"correctCount":1,"place":1}],"podium":["p2","p1","p3"],"winnerTeam":2}
+"results": {"ended":"ended_by_host","questionsPlayed":3,"questionsTotal":5,"durationMs":4316,"ranking":[{"playerId":"p2","place":1,"name":"Marcos","userId":null,"isGuest":true,"level":null,"team":2,"score":225,"correctCount":1,"answeredCount":1,"correctPct":33.3,"avgMs":1,"maxStreak":1,"left":false,"trophiesDelta":null},{"playerId":"p1","place":2,"name":"Lucía","userId":null,"isGuest":true,"level":null,"team":1,"score":225,"correctCount":1,"answeredCount":3,"correctPct":33.3,"avgMs":1,"maxStreak":1,"left":false,"trophiesDelta":null},{"playerId":"p3","place":3,"name":"NoaEstrella","userId":5,"isGuest":false,"level":1,"team":1,"score":0,"correctCount":0,"answeredCount":2,"correctPct":0,"avgMs":1,"maxStreak":0,"left":false,"trophiesDelta":null}],"teams":[{"id":1,"name":"Equipo Cometa","color":"#4CC9F0","members":2,"score":113,"correctCount":1,"place":2},{"id":2,"name":"Equipo Nebulosa","color":"#F72585","members":1,"score":225,"correctCount":1,"place":1}],"podium":["p2","p1","p3"],"winnerTeam":2}
 "you": {"role":"host","id":"host","isHost":true,"reportId":1}
 ```
 
@@ -4644,9 +4681,9 @@ título de sus clases y las partidas de clase en las que no jugó nadie con cuen
       "avgScore": 150
     },
     "players": [
-      {"place":1,"name":"Marcos","isGuest":true,"userId":null,"team":2,"score":225,"correct":1,"answered":1,"total":3,"correctPct":33.3,"avgMs":1,"left":false},
-      {"place":2,"name":"Lucía","isGuest":true,"userId":null,"team":1,"score":225,"correct":1,"answered":3,"total":3,"correctPct":33.3,"avgMs":1,"left":false},
-      {"place":3,"name":"NoaEstrella","isGuest":false,"userId":5,"team":1,"score":0,"correct":0,"answered":2,"total":3,"correctPct":0,"avgMs":1,"left":false}
+      {"place":1,"name":"Marcos","isGuest":true,"userId":null,"level":null,"team":2,"score":225,"correct":1,"answered":1,"total":3,"correctPct":33.3,"avgMs":1,"left":false},
+      {"place":2,"name":"Lucía","isGuest":true,"userId":null,"level":null,"team":1,"score":225,"correct":1,"answered":3,"total":3,"correctPct":33.3,"avgMs":1,"left":false},
+      {"place":3,"name":"NoaEstrella","isGuest":false,"userId":5,"level":1,"team":1,"score":0,"correct":0,"answered":2,"total":3,"correctPct":0,"avgMs":1,"left":false}
     ],
     "questions": [
       {"index":0,"id":"mates-2-019","packId":"mates","d":2,"t":"multiple","q":"¿Cuánto es 9 × 9?","options":["89","72","81","99"],"correctAnswer":2,"answers":3,"correct":1,"noAnswer":0,"correctPct":33.3,"distribution":[2,0,1,0],"avgMs":1,"skipped":false},
@@ -4662,9 +4699,10 @@ título de sus clases y las partidas de clase en las que no jugó nadie con cuen
 }
 ```
 
-- `players[]` (por alumno): `place, name, isGuest, userId, team, score, correct` (aciertos),
+- `players[]` (por alumno): `place, name, isGuest, userId, level, team, score, correct` (aciertos),
   `answered` (respondidas), `total` (preguntas jugadas), `correctPct`, `avgMs` (tiempo medio de
-  respuesta), `left`.
+  respuesta), `left`. `level` es el nivel del alumno **al acabar la clase** (`null` en los invitados), para su
+  insignia de rango; los informes guardados antes del Camino de niveles no lo llevan: sin insignia. No sale en el CSV.
 - `questions[]` (por pregunta): texto, `options`, `image` y `optionImages` (§0.4) tal como se mostraron, `sound` y, si lleva, `say` (§0.6; en el CSV, detrás del
   enunciado: `Escucha al animal. ¿Cómo se llama en inglés? (se oye: «Una vaca que muge»)`), `correctAnswer` (índice,
   booleano o lo de abajo), `answers`, `correct`, `noAnswer`, `correctPct`, `distribution` (array por opción, o
@@ -4968,8 +5006,10 @@ Al alumno nunca le llegan el código, su «nombre en clase» ni nada de sus comp
 // GET /api/groups/1/progress?days=7
 {"days":7,"from":"2026-12-15","totals":{"answers":5,"correct":5,"accuracy":100,"activeStudents":1,"memberCount":1},
  "topics":[{"packId":"mates","name":"Planeta Númerix","subject":"Matemáticas","custom":false,"answers":5,"correct":5,"accuracy":100,"students":1,"enough":true}],
- "students":[{"userId":2,"username":"Cometa7","alias":"Ana 4","avatar":"lumi","answers":5,"correct":5,"accuracy":100,"homeworkDone":1,"homeworkTotal":1,"topics":{"mates":{"answers":5,"correct":5,"accuracy":100}}}]}
+ "students":[{"userId":2,"username":"Cometa7","alias":"Ana 4","avatar":"lumi","level":1,"answers":5,"correct":5,"accuracy":100,"homeworkDone":1,"homeworkTotal":1,"topics":{"mates":{"answers":5,"correct":5,"accuracy":100}}}]}
 ```
+
+`students[].level` es el nivel del alumno ahora (el mismo que en `members[].level` de `GET /api/groups/:id`), para su insignia de rango; no sale en el CSV.
 
 Cuenta todo lo que juega el alumno en cualquier modo, **desde el día en que entró en la clase** (ese día incluido). Los paquetes
 de profe entran como un tema más: `{ packId: "custom:2", name, subject: "", custom: true, emoji, colors, style, … }` (los planetas llevan `custom: false`); en el

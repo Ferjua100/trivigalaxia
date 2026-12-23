@@ -14,6 +14,7 @@
 //
 // Se puede abrir en una pestaña concreta: #/clasificaciones?tab=daily&scope=friends
 
+import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, useCss, fx, fmtNumber, plural, reducedMotion } from '/js/core/dom.js';
 import {
   ScreenHeader, Stage, Panel, Button, IconButton, LinkButton, Chip, EmptyState, Skeleton, SkeletonRows,
@@ -135,7 +136,7 @@ export default async function view(ctx) {
   }
 
   const entryOf = (board, e) => ({
-    rank: e.rank, id: e.id, name: e.username, score: e.value, isMe: e.isMe,
+    rank: e.rank, id: e.id, name: e.username, score: e.value, isMe: e.isMe, level: e.level,       // level → insignia de rango
     avatar: playerAvatar(e, null), sub: board.sub(e),
     href: e.isMe ? '#/perfil' : profileHref(e.username),
   });

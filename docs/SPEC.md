@@ -180,7 +180,7 @@ por partida y 1 por pregunta. No disponibles en reto diario ni en modo clase; en
 |---|---|
 | **Batalla rápida** `quick` | Emparejamiento automático de 2-4 jugadores, **solo personas: nunca hay bots** (decisión del dueño). Quien busca solo espera sin límite (puede cancelar y, mientras, crear una sala privada para invitar a un amigo); con 2 o 3 en la cola se espera `ROOM.matchmakingWaitMs` (6 s) más por si llegan hasta 4 y empieza; con 4, al momento. Si durante la partida se van los rivales y queda uno, gana por abandono (`opponents_left`). 7 preguntas de planetas gratuitos + los que tengan todos. Da/quita **trofeos** (`TROPHY_DELTAS`) → ligas (`LEAGUES`). |
 | **Sala privada** `private` | El anfitrión crea sala con **código de 5 caracteres** y configura: planetas (los suyos + los paquetes de profe que tenga, también con cuenta de profe: elegir todos los planetas solo vale en el modo clase), dificultad, n.º de preguntas, segundos, comodines sí/no, equipos sí/no. 2-8 jugadores. Se puede invitar a amigos. |
-| **Modo clase** `class` | **Solo para profes** (decisión del dueño): solo una **cuenta de profe** (se activa y desactiva únicamente en la Zona de adultos, §10) crea y dirige clases; las demás cuentas ven el modo explicado y no pueden crearlo (`403 teacher_required`). En sus clases el profe puede elegir **cualquiera de los planetas del juego** (los 22, aunque su cuenta no los tenga) además de sus paquetes propios; los alumnos los juegan en la clase pero **no los ganan** para su cuenta (ni el profe), y los premios de clase (pocas monedas y XP) no cambian. Los alumnos no necesitan cuenta de profe: entran con el código. El profesor crea la sala y **no juega**: su pantalla se proyecta (pregunta grande, cuenta de respuestas, gráfico de barras tras cada pregunta, clasificación, podio final). Hasta 40 alumnos se unen con el código desde `/unirse` (también `/#/unirse`) con su cuenta **o como invitados** con un nombre. Ritmo automático o manual (botón «Siguiente»). Opción de equipos (2-4). Informe final por alumno y por pregunta, descargable en CSV. |
+| **Modo clase** `class` | **Solo para profes** (decisión del dueño): solo una **cuenta de profe** (se activa y desactiva únicamente en la Zona de adultos, §10) crea y dirige clases; las demás cuentas ven el modo explicado y no pueden crearlo (`403 teacher_required`). En sus clases el profe puede elegir **cualquiera de los planetas del juego** (los 22, aunque su cuenta no los tenga) además de sus paquetes propios; los alumnos los juegan en la clase pero **no los ganan** para su cuenta (ni el profe), y los premios de clase (pocas monedas, y la experiencia de cualquier partida: 10 XP por acierto) no cambian por ello. Los alumnos no necesitan cuenta de profe: entran con el código. El profesor crea la sala y **no juega**: su pantalla se proyecta (pregunta grande, cuenta de respuestas, gráfico de barras tras cada pregunta, clasificación, podio final). Hasta 40 alumnos se unen con el código desde `/unirse` (también `/#/unirse`) con su cuenta **o como invitados** con un nombre. Ritmo automático o manual (botón «Siguiente»). Opción de equipos (2-4). Informe final por alumno y por pregunta, descargable en CSV. |
 
 Flujo de una ronda: cuenta atrás 3-2-1 → pregunta (sin la respuesta) con hora límite del servidor →
 cada jugador responde una vez → al responder todos o acabar el tiempo: **revelación** (respuesta correcta,
@@ -195,7 +195,21 @@ Control parental `onlinePermission`: `all` (todo), `private-only` (solo salas co
 ## 6. Progresión y economía (lo que engancha)
 
 - **Monedas** 🪙 (abundantes) y **gemas** 💎 (escasas). Sin dinero real. Constantes en `ECONOMY`.
-- **XP y niveles** (`levelFromXp`): cada nivel da monedas y 1 gema; cofre cada 5 niveles; títulos y avatares por nivel.
+- **XP y niveles** (`levelFromXp`, 100 niveles): cada nivel tiene su premio, distinto del anterior (avatar, marco, tema, título,
+  comodines, cofre, monedas, gemas o planeta), y siempre monedas o gemas de acompañamiento. Una sola tabla, `shared/levels.js`,
+  dice qué da cada nivel: el servidor paga con ella y el cliente la dibuja. Los premios crecen con el nivel (bolsas, gemas y
+  comodines nunca valen menos que en el tramo anterior). Toda partida da la misma experiencia por acierto, también la del modo
+  clase (10 XP por acierto y 20 por terminar): al subir de nivel, el premio principal se enseña en grande.
+- **Camino de niveles** (`#/niveles`): el recorrido del 1 al 100 con el premio de cada nivel a la vista, lo conseguido, el nivel
+  actual con su barra y lo que falta. Se entra desde la insignia de la barra superior, la tarjeta «Siguiente premio» de Inicio,
+  el perfil, y la línea «Siguiente premio» al acabar una partida. Lo de nivel de la tienda y la colección lleva allí.
+- **Rangos**: diez, de diez niveles cada uno (Cadete, Explorador, Piloto, Navegante, Capitán, Comandante, Almirante, Guardián,
+  Supernova y Leyenda), cada uno con su insignia. La insignia sale junto al jugador allí donde se ven nombres de cuentas; los
+  invitados no tienen, y en la pizarra del modo clase el profe las puede quitar («Qué se proyecta»). No hay ventajas de juego
+  por nivel ni clasificaciones por nivel o rango. Contrato y decisiones: `docs/NIVELES.md`.
+- **Al publicar una versión nueva**, una pestaña que se quedó abierta con la anterior se recarga sola al abrir una pantalla que
+  aún no había visitado (sin perder la partida, la sala ni los premios sin ver); las pantallas que ya tenía abiertas, una
+  partida o una clase en marcha, siguen como estaban (`docs/CLIENT.md` §4.10 quater).
 - **Recompensa diaria** (`DAILY_LOGIN_REWARDS`): ciclo de 7 días con racha. Racha de días visible (🔥).
   Hay 1 «protector de racha» gratis al mes (si faltas un solo día, no se pierde).
 - **Ruleta diaria**: 1 tirada gratis al día (monedas, comodines, gemas, cofre).
@@ -208,7 +222,7 @@ Control parental `onlinePermission`: `all` (todo), `private-only` (solo salas co
   rachas de días, victorias online, ligas, supervivencia, contrarreloj, repaso, coleccionismo... Deben
   existir, como mínimo, los ids referenciados en `shared/catalog.js` y en el manifiesto:
   `aciertos-500`, `rapido-50`, `combo-15`, `aventura-5-jefes`, `aventura-completa`, `planetas-10`, `racha-30-dias`.
-- **Cofres** (`CHESTS`): madera (misiones, niveles), plata (300 monedas o recompensas), oro (15 gemas o
+- **Cofres** (`CHESTS`): madera (misiones, Camino de niveles), plata (300 monedas o recompensas), oro (15 gemas o
   día 7). Botín orientativo — madera: 40-120 monedas + 30 % un comodín; plata: 120-300 monedas + 1-2
   comodines + 15 % cosmético común/raro + 20 % 1-3 gemas; oro: 300-600 monedas + 2-3 comodines + 3-8
   gemas + 40 % cosmético raro/épico + 8 % legendario + 4 % un planeta de pago que no tengas.
@@ -340,7 +354,7 @@ personal).
 
 Pantallas: portada, registro (con elección de avatar y curso + código de recuperación), entrar, recuperar,
 inicio (hub), elegir modo, preparar partida (planetas + dificultad), partida, resultados, mapa de campaña,
-planeta (camino de niveles), reto diario, repaso, online (hub), cola de emparejamiento, sala (espera +
+planeta (sus 10 niveles), Camino de niveles, reto diario, repaso, online (hub), cola de emparejamiento, sala (espera +
 partida + resultados), clase-profesor, unirse con código (también invitados), tienda, colección, cofres,
 ruleta, recompensa diaria, misiones, logros, clasificaciones, amigos, perfil, estadísticas, ajustes,
 mis paquetes (editor), zona de adultos, ayuda/cómo se juega, tutorial de primera vez.

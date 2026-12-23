@@ -11,6 +11,7 @@
 //   «Mis informes»: GET /api/class-reports (paginado con nextBefore) → ver (#/clase?informe=<id>), CSV y borrar.
 //   «Cómo funciona»: explicación breve para quien lo ve por primera vez.
 
+import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, mount, fx, fmtNumber, plural } from '/js/core/dom.js';
 import { control, onControl, onPacksChanged } from '/js/core/control.js';
 import { ROOM, DIFFICULTY_IDS } from '/shared/constants.js';

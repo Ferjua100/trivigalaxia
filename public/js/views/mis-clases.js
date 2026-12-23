@@ -6,6 +6,7 @@
 //           #/mis-clases/:id/deberes/:hid      resultados de unos deberes     (mis-clases/profe-informe.js)
 //   ALUMNO  #/mis-clases                       deberes y clases               (mis-clases/alumno.js)
 //           #/mis-clases/unirse(/:code)        entrar en una clase            (mis-clases/unirse.js)
+import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { useCss } from '/js/core/dom.js';
 
 export default async function misClases(ctx) {

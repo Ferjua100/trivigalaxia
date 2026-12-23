@@ -10,6 +10,7 @@
 //       .rp__main   Stage (Lumi + número + «¡Repasar todo!») · .rp-steps (cómo funciona)
 //       .rp__side   Panel «Por planetas» (o «Por temas», si hay fallos de algún paquete de profe)
 
+import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, mount, useCss, fx, countUp, fmtNumber } from '/js/core/dom.js';
 import { ScreenHeader, Stage, Panel, Button, PlayButton, Chip, Skeleton, RestingState, artIcon } from '/js/ui/index.js';
 import { createMascot, icon } from '/js/art/index.js';

@@ -4,10 +4,12 @@
 //   2. «Revisar y mandar»: las preguntas con su respuesta (POST /groups/homework/preview) y «Cambiar esta»; título (propuesto
 //      solo), fecha, si se pueden repetir y para qué clases → POST /groups/homework.
 
+import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { h, mount, fx, listText, plural, useCss } from '/js/core/dom.js';
 import { control, onControl, onPacksChanged } from '/js/core/control.js';
 import { DIFFICULTIES, GROUPS, gradeToDifficulty } from '/shared/constants.js';
-import { Button, DifficultyIcon, EmptyState, LinkButton, Panel, ScreenHeader, Segmented, Skeleton, SkeletonRows, SoundLine, Switch, TextField, confirmDialog, glyph, toast, withThumb } from '/js/ui/index.js';
+import { Button, DifficultyIcon, EmptyState, LinkButton, Panel, ScreenHeader, Segmented, Skeleton, SkeletonRows, Switch, TextField, confirmDialog, glyph, toast, withThumb } from '/js/ui/index.js';
+import { SoundLine } from '/js/ui/listen.js';   // de su archivo y no de ui/index.js: ver core/stale.js
 import { icon, planetEl } from '/js/art/index.js';
 import { FORMATS_VERSION, isNewFormat } from '/shared/formats.js';
 import { DIFF_GRADES, shortPack } from '/js/views/clase/comun.js';

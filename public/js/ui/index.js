@@ -28,3 +28,4 @@ export * from './layout.js';
 export * from './rewards.js';
 export * from './hub.js';
 export * from './hud.js';
+export * from './rank.js';

@@ -107,14 +107,19 @@ export const ECONOMY = {
   coinsBossFirstWin: 100,
   gemsBossFirstWin: 3,
   dailyChallengeCoins: 60,
-  levelUpCoins: 50,
+  levelUpCoins: 50,         // lo mínimo que acompaña a CADA nivel; el premio de cada uno está en shared/levels.js
   levelUpGems: 1,
-  chestEveryLevels: 5,      // cofre extra cada 5 niveles
+  chestEveryLevels: 5,      // cofre de madera cada 5 niveles (en los de rango, cada 10, uno mejor: shared/levels.js)
   dailyGameCoinCap: 1500,   // tope diario de monedas por partidas (anti-farmeo)
 };
 export const MAX_LEVEL = 100;
+// Curva de niveles (docs/NIVELES.md §5): el primero cuesta 60 XP (una partida terminada), cada uno 40 más que el
+// anterior y ninguno pasa de 1500 (unas 11 partidas). Antes era 100 + 50·(nivel − 1), sin tope: cada nivel cuesta
+// ahora menos que antes, así que con la misma XP nadie queda en un nivel más bajo (la curva de antes sigue en
+// shared/levels.js → legacyXpToNext, para pagar a quien sube por el cambio).
+export const LEVEL_XP = Object.freeze({ first: 60, step: 40, cap: 1500 });
 /** XP necesaria para pasar DEL nivel `level` al siguiente. */
-export const xpToNext = (level) => 100 + 50 * (level - 1);
+export const xpToNext = (level) => Math.min(LEVEL_XP.cap, LEVEL_XP.first + LEVEL_XP.step * (level - 1));
 /** Devuelve { level, xpInLevel, xpToNext } a partir de la XP total. */
 export function levelFromXp(totalXp) {
   let level = 1, rest = totalXp;

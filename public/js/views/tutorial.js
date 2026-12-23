@@ -10,6 +10,7 @@
 // Se puede saltar. Al terminar (o saltar) la primera vez marca `tutorialDone` (POST /api/me/flags; no da premio) y va a /inicio.
 // Si ya estaba hecho (se repite desde Ayuda) no toca el servidor y vuelve a donde estaba.
 
+import '/js/core/stale.js?e=2';   // siempre la primera: recarga las pestañas que se quedaron con una versión anterior
 import { control } from '/js/core/control.js';
 import { h, useCss, fx, animate, wait, fmtNumber } from '../core/dom.js';
 import { POWERUPS, SCORING, ADVENTURE, pointsForAnswer } from '/shared/constants.js';
@@ -243,7 +244,7 @@ export default async function tutorial(ctx) {
     const el = h('div.tutorial-prizes',
       fila('tutorial-prize--coin', coinEl({ size: null, animated: true }), 'Monedas', 'Las ganas en cada partida, con las misiones y con el regalo diario. Sirven para comprar en la Tienda: avatares, planetas, comodines…', [h('small', 'Ahora tienes'), monedas]),
       fila('tutorial-prize--gem', gemEl({ size: null, animated: true }), 'Gemas', 'Son más difíciles de conseguir: al subir de nivel, con logros y en los cofres. Sirven para cosas muy especiales.', [h('small', 'Ahora tienes'), gemas]),
-      fila('tutorial-prize--xp', chestEl('wood', { size: null }), 'Experiencia y cofres', 'Cada partida te da experiencia (XP) para subir de nivel. Cada nivel trae premios, ¡y cada 5 niveles, un cofre!', xp));
+      fila('tutorial-prize--xp', chestEl('wood', { size: null }), 'Experiencia y niveles', 'Cada partida te da experiencia (XP) para subir de nivel. Cada nivel trae un premio distinto, ¡y cada 10 niveles subes de rango!', xp));
     return {
       el,
       enter() {

@@ -264,7 +264,7 @@ Siempre con **todas** las claves (`emptyRewards()`):
 
 ```js
 { coins: 0, gems: 0, xp: 0,
-  levelUps: [ { level: 2, rewards: { coins: 50, gems: 1, chests: [], items: [], packs: [] } } ],
+  levelUps: [ { level: 2, rewards: { coins: 50, gems: 1, powerups: {}, chests: [], items: [ { kind: 'frame', id: 'fugaz' } ], packs: [] } } ],
   powerups: { fifty: 1 },          // id → cantidad
   chests: ['wood'],                // TIPOS de cofre, uno por cofre ganado
   items: [ { kind: 'avatar', id: 'robo' } ],
@@ -402,10 +402,22 @@ También exporta `SETTINGS_SCHEMA`, `CLIENT_FLAGS`, `defaultSettings()` y `check
 
 ### `progression` — XP, niveles, trofeos y desbloqueos
 
-- `addXp(id, n)` → `Rewards` (normalmente se usa a través de `rewards.grant({ xp })`). Por cada
-  nivel: `ECONOMY.levelUpCoins`, `ECONOMY.levelUpGems`, cofre de madera cada
-  `ECONOMY.chestEveryLevels`, cosméticos del catálogo con `obtain: level` y planetas con
-  `unlock: level` de ese nivel. Emite `level_up`.
+Lo que da cada nivel lo dice **una sola tabla**, `shared/levels.js` (`docs/NIVELES.md` §4): el servidor paga con
+`levelReward(n, { packs })` y el cliente dibuja la misma tabla. `users.levels_paid` guarda hasta qué nivel está pagada la
+cuenta; se lee y se escribe en la misma transacción que el pago, y por eso repetir no paga dos veces.
+
+- `addXp(id, n)` → `Rewards` (normalmente se usa a través de `rewards.grant({ xp })`). Primero pone la cuenta al día
+  (`settleLevels`) y después, por cada nivel nuevo, concede `levelBundle(nivel)` con el motivo `level_<n>`, emite `level_up` y
+  sube `levels_paid`. Cada entrada de `levelUps` lleva lo de ese nivel: `{ coins, gems, powerups, chests, items, packs }`.
+- `settleLevels(id)` → la novedad guardada, o `null` si la cuenta ya estaba al día (lo normal: una lectura y nada más).
+  Es el ajuste de las cuentas de antes del Camino de niveles (`levels_paid = 0`) y de las que vuelven de una temporada en la
+  versión anterior: por cada nivel sin pagar, la diferencia (`levelCatchUp(n)`, motivo `level_<n>:camino`) si la curva de antes
+  ya lo daba, o el premio entero con su `level_up` si lo regala la curva nueva. Lo llaman `auth/middleware.js` al entrar
+  (antes de `checkUnlocks` y de lo del día nuevo), `addXp` y `checkUnlocks`.
+- `levelNews(id)` → `{ fromLevel, toLevel, rewards, at }` o `null` (`users.level_news`; sale en `GET /api/me` como
+  `notices.levelNews`). `markLevelNewsSeen(id)` la borra (`POST /api/me/level-news/seen`).
+- `unlockLevel(id, level)` → el nivel que vale para los desbloqueos automáticos: mientras se pagan varios niveles de golpe,
+  el que se está pagando (lo usan `checkUnlocks` y `packs.checkAutoUnlocks`, para que cada cosa salga en su nivel).
 - `addTrophies(id, delta)` → `{ trophies, delta, league, leagueChanged, rewards }` (no baja de 0;
   `delta` devuelto = cambio real; `rewards` incluye lo desbloqueado por liga).
 - `checkUnlocks(id)` → `Rewards` con lo recién concedido (idempotente).
@@ -706,7 +718,7 @@ están creadas para el área indicada, que es quien define cómo se usan.
 
 | Tabla | Clave | Contenido | Quién la gestiona |
 |---|---|---|---|
-| `users` | `id` | apodo (`username`) y apodo normalizado único (`username_norm`), `password_hash`, `recovery_hash`, `grade`, `coins`, `gems`, `xp`, `trophies`, `best_trophies`, `equipped_avatar/frame/theme/title`, `settings` (JSON), `flags` (JSON), `online_permission`, `adult_pin_hash` (sin uso desde la migración `420_adult_password`, que la dejó a `NULL`), `break_minutes`, `login_streak`, `best_login_streak`, `last_login_day`, `streak_shield_month` (`'YYYY-MM'` en que gastó el protector), `is_teacher` (0/1, cuenta de profe: solo ella crea clases; migración `410_teacher_accounts`; nace a 1 al registrarse con la contraseña de adultos, o se cambia desde la zona de adultos), `created_at`, `updated_at`, `last_seen_at` | base (`users`, `wallet`, `progression`, `inventory.equip`) |
+| `users` | `id` | apodo (`username`) y apodo normalizado único (`username_norm`), `password_hash`, `recovery_hash`, `grade`, `coins`, `gems`, `xp`, `trophies`, `best_trophies`, `equipped_avatar/frame/theme/title`, `settings` (JSON), `flags` (JSON), `online_permission`, `adult_pin_hash` (sin uso desde la migración `420_adult_password`, que la dejó a `NULL`), `break_minutes`, `login_streak`, `best_login_streak`, `last_login_day`, `streak_shield_month` (`'YYYY-MM'` en que gastó el protector), `is_teacher` (0/1, cuenta de profe: solo ella crea clases; migración `410_teacher_accounts`; nace a 1 al registrarse con la contraseña de adultos, o se cambia desde la zona de adultos), `levels_paid` (nivel hasta el que la cuenta está pagada con la tabla del Camino de niveles; `0` = cuenta de antes, sin ajustar; las nuevas nacen con `1`) y `level_news` (JSON de la novedad del Camino pendiente de enseñar, o `NULL`), las dos de la migración `500_level_track`, `created_at`, `updated_at`, `last_seen_at` | base (`users`, `wallet`, `progression`, `inventory.equip`) |
 | `sessions` | `token_hash` | `user_id`, `created_at`, `last_used_at`, `expires_at` | base (`auth/sessions`) |
 | `user_kv` | `(user_id, key)` | `value` JSON, `updated_at`. Datos pequeños de cualquier área | base (`users.getData/setData`) |
 | `user_counters` | `(user_id, key)` | `value` entero. Contadores acumulados | base (`activity.incrCounter/maxCounter`) |

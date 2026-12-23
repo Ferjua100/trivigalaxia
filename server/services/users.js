@@ -129,9 +129,11 @@ export default function createUsersService(ctx) {
     authByNorm: db.prepare('SELECT id, username, password_hash AS passwordHash, recovery_hash AS recoveryHash FROM users WHERE username_norm = ?'),
     authById: db.prepare('SELECT id, username, password_hash AS passwordHash, recovery_hash AS recoveryHash FROM users WHERE id = ?'),
     exists: db.prepare('SELECT 1 FROM users WHERE username_norm = ?'),
+    // levels_paid = 1: la cuenta nace ya con el Camino de niveles (docs/NIVELES.md §4.6); el 0 por defecto de la columna
+    // es para las de antes, que se ponen al día al entrar (progression.settleLevels).
     insert: db.prepare(`INSERT INTO users (username, username_norm, password_hash, recovery_hash, grade,
-      equipped_avatar, equipped_frame, equipped_theme, equipped_title, settings, is_teacher, created_at, updated_at, last_seen_at)
-      VALUES (@username, @norm, @passwordHash, @recoveryHash, @grade, @avatar, @frame, @theme, @title, @settings, @teacher, @now, @now, @now)`),
+      equipped_avatar, equipped_frame, equipped_theme, equipped_title, settings, is_teacher, levels_paid, created_at, updated_at, last_seen_at)
+      VALUES (@username, @norm, @passwordHash, @recoveryHash, @grade, @avatar, @frame, @theme, @title, @settings, @teacher, 1, @now, @now, @now)`),
     setSettings: db.prepare('UPDATE users SET settings = ?, updated_at = ? WHERE id = ?'),
     setFlags: db.prepare('UPDATE users SET flags = ?, updated_at = ? WHERE id = ?'),
     setGrade: db.prepare('UPDATE users SET grade = ?, updated_at = ? WHERE id = ?'),

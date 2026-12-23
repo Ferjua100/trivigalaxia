@@ -381,11 +381,14 @@ test('misiones: TODAS las definiciones se pueden completar con los eventos del b
     const result = env.services.missions.claim(user.id, def.id);
     assert.equal(result.mission.claimed, true);
     assert.equal(result.bonus, false);
-    assert.equal(result.rewards.coins, def.reward.coins, def.id);
+    // Si la XP de la misión le sube de nivel y con el nivel llega un planeta, el logro «Nuevo mundo» suma sus monedas
+    // al total (el premio del nivel va aparte, en levelUps, y es justo el de la tabla del Camino).
+    const fromAchievements = result.rewards.achievements.reduce((sum, a) => sum + (a.reward.coins ?? 0), 0);
+    assert.equal(result.rewards.coins, def.reward.coins + fromAchievements, def.id);
     assert.equal(result.rewards.xp, def.reward.xp, def.id);
     assert.equal(result.rewards.gems, def.reward.gems ?? 0, def.id);
     const levelCoins = result.rewards.levelUps.reduce((sum, l) => sum + l.rewards.coins, 0);
-    assert.equal(result.wallet.coins, before.coins + def.reward.coins + levelCoins, def.id);
+    assert.equal(result.wallet.coins, before.coins + def.reward.coins + fromAchievements + levelCoins, def.id);
     assert.equal(result.wallet.xp, before.xp + def.reward.xp, def.id);
     assert.throws(() => env.services.missions.claim(user.id, def.id), appError('conflict'), def.id);
   }
@@ -636,12 +639,13 @@ test('logros: nivel, liga, partidas, modos y avisos internos', async (t) => {
   const user = env.createUser();
   const { rewards, progression, activity, events, achievements } = env.services;
 
-  // Nivel 5: 100 + 150 + 200 + 250 XP.
-  const levels = rewards.grant(user.id, { xp: 700 });
+  // Nivel 5: 60 + 100 + 140 + 180 XP.
+  const levels = rewards.grant(user.id, { xp: 480 });
   assert.deepEqual(levels.levelUps.map((l) => l.level), [2, 3, 4, 5]);
   // Al llegar al nivel 2 se desbloquea el planeta de prueba «nivel», que trae su propio logro.
   assert.deepEqual(levels.achievements.map((a) => `${a.id}:${a.tierName}`).sort(), ['nivel-5:bronce', 'primer-planeta:unico']);
-  assert.equal(levels.coins, 100, 'el premio de nivel-5 va en el total, no dentro de levelUps');
+  assert.equal(levels.coins, 100 + 60, 'los premios de los dos logros van en el total, no dentro de levelUps');
+  assert.deepEqual(levels.levelUps[0], { level: 2, rewards: { coins: 50, gems: 1, powerups: {}, chests: [], items: [{ kind: 'frame', id: 'fugaz' }], packs: ['nivel'] } }, 'el premio del nivel es justo el de la tabla');
 
   // Liga Plata con 200 trofeos (y no se pierde al bajar).
   assert.deepEqual(progression.addTrophies(user.id, 199).rewards.achievements, []);

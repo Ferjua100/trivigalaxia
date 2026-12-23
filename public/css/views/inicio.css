@@ -63,7 +63,22 @@
 .inicio-say__go:hover { transform: translateY(-1px); filter: brightness(1.12); }
 .inicio-say__go:active { transform: translateY(.1rem); box-shadow: none; }
 .inicio-hero__cta { grid-area: cta; display: flex; align-items: flex-end; justify-content: space-between; gap: var(--sp-4); min-width: 0; }
-.inicio-hero__cta .btn { flex: 0 1 28.5rem; min-width: 0; --btn-px: 1.8rem; }
+.inicio-hero__play { flex: 0 1 28.5rem; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: .45rem; }
+.inicio-hero__cta .btn { flex: none; width: 100%; min-width: 0; --btn-px: 1.8rem; }
+/* debajo de «¡JUGAR!»: con qué planetas se va a jugar, y el enlace para cambiarlos */
+.inicio-pick {
+  display: inline-flex; align-items: center; gap: .45rem; max-width: 100%; min-height: max(2.75rem, 44px); padding: .2rem 1rem .2rem .75rem; border-radius: var(--r-pill);
+  background: rgba(3, 5, 25, .66); box-shadow: inset 0 0 0 1.5px var(--line-strong); color: var(--text); text-decoration: none; font: 800 var(--fs-sm)/1.2 var(--font-body);
+  transition: transform var(--t-fast) var(--e-spring), background var(--t-fast);
+}
+.inicio-pick[hidden] { display: none; }
+.inicio-pick:hover { transform: translateY(-1px); background: rgba(3, 5, 25, .82); }
+.inicio-pick:active { transform: translateY(1px); }
+.inicio-pick__icon { flex: none; display: inline-flex; width: 1.5rem; height: 1.5rem; }
+.inicio-pick__icon > svg { width: 100%; height: 100%; }
+.inicio-pick__now { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-dim); }
+.inicio-pick__go { flex: none; color: var(--accent); text-decoration: underline; text-underline-offset: .18em; }
+.high-contrast .inicio-pick { background: var(--surface-solid); }
 /* el subtítulo nunca se corta: si no cabe en una línea (portátil 1366×768), baja a dos */
 .inicio-hero__cta .btn__sub { white-space: normal; text-wrap: balance; overflow-wrap: break-word; font-size: .33em; line-height: 1.15; }
 .inicio-hero__planet { position: absolute; right: -4.6rem; top: -4.2rem; width: 15rem; }
@@ -80,7 +95,7 @@
 .inicio-dest__info { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .1rem .25rem; font: 800 var(--fs-xs)/1.2 var(--font-body); color: var(--text-dim); white-space: nowrap; }
 .inicio-dest__stars { display: inline-flex; align-items: center; gap: .15rem; margin-left: .45rem; color: var(--star, var(--accent)); }
 .high-contrast .inicio-dest { background: var(--surface-solid); }
-@media (max-width: 30rem) { .inicio-hero__title { padding-right: 5.2rem; } .inicio-hero__cta .btn { flex-basis: 100%; } .inicio-hero__cta .btn__sub { font-size: .38em; } }
+@media (max-width: 30rem) { .inicio-hero__title { padding-right: 5.2rem; } .inicio-hero__play { flex-basis: 100%; } .inicio-hero__cta .btn__sub { font-size: .38em; } }
 @media (min-width: 44rem) {
   .inicio-hero .stage__body { grid-template-areas: 'lumi title' 'lumi bubble' 'cta cta'; gap: var(--sp-2) var(--sp-4); align-content: center; min-height: 19rem; }
   .inicio-hero__lumi { width: 10.4rem; align-self: center; }
@@ -264,7 +279,7 @@
   .inicio-hero__bubble { padding-right: 14rem; min-height: 7.6rem; }
   .inicio-hero__bubble .bubble { max-width: 27rem; font-size: var(--fs-lg); }
   .inicio-hero__planet { width: 27rem; right: -5.5rem; top: -5rem; }
-  .inicio-hero__cta .btn { flex-basis: 33rem; }
+  .inicio-hero__play { flex-basis: 33rem; }
   .inicio-dest { max-width: 19rem; padding: .85rem 1.2rem .9rem; }
   .inicio-dest__name { font-size: var(--fs-xl); }
   .inicio-dest__info { font-size: var(--fs-sm); }

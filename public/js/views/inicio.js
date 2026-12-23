@@ -215,6 +215,26 @@ export default async function inicio(ctx) {
     attrs: { 'data-autofocus': '', 'data-focus-key': 'inicio-jugar' }, onClick: jugarYa,
   });
   ctx.on(jugar, 'pointerenter', () => lumi.setMood('cheer', 1400));
+  // «¡JUGAR!» empieza ya con los planetas de la última vez: debajo se dice cuáles son y se pueden cambiar
+  const pickNow = h('span.inicio-pick__now'), pickGo = h('span.inicio-pick__go', 'Elegir planetas');
+  const pick = h('a.inicio-pick', { href: '#/jugar', hidden: true, 'data-focus-key': 'inicio-elegir', 'on:click': () => sfx.play('click') },
+    h('span.inicio-pick__icon', { aria: { hidden: 'true' } }, icon('planeta', { size: null })), pickNow, pickGo);
+  function paintPlay() {
+    const cfg = quickConfig();
+    jugar.setLabel('¡JUGAR!', cfg ? QUICK_SUB : 'Elige modo y planetas');
+    pick.hidden = !cfg;
+    if (!cfg) return;
+    const known = new Map((S.packs?.packs ?? S.adventure?.planets ?? []).map((p) => [p.id ?? p.packId, p.name]));
+    const names = cfg.packIds.map((id) => known.get(id)).filter(Boolean).map((name) => name.replace(/^Planeta /, '')); // cortos: caben en el móvil
+    const rest = cfg.packIds.length - Math.min(names.length, 2);
+    const now = !names.length ? plural(cfg.packIds.length, 'planeta', 'planetas')
+      : cfg.packIds.length === 1 ? names[0]
+        : cfg.packIds.length === 2 && names.length === 2 ? `${names[0]} y ${names[1]}`
+          : `${names.slice(0, 2).join(', ')} y ${rest} más`;
+    pickNow.textContent = `${now} ·`;
+    pick.href = control.modeOn('classic') ? '#/jugar/classic' : '#/jugar';
+    pick.setAttribute('aria-label', `Elegir planetas. Ahora juegas con: ${now}`);
+  }
 
   /* ---------- próximo destino (Campaña) ---------- */
   const destino = h('a.inicio-dest', { href: '#/aventura', hidden: true, 'data-focus-key': 'inicio-destino', 'on:click': () => sfx.play('click') });
@@ -257,7 +277,7 @@ export default async function inicio(ctx) {
     h('div.inicio-hero__lumi', lumi.el),
     h('h1.inicio-hero__title', { class: { 'inicio-hero__title--long': nameLen > 8 && nameLen <= 12, 'inicio-hero__title--xlong': nameLen > 12 } }, '¡Hola, ', h('span.t-accent', `${me0.username}!`)),
     bubbleBox,
-    h('div.inicio-hero__cta', jugar, destino));
+    h('div.inicio-hero__cta', h('div.inicio-hero__play', jugar, pick), destino));
 
   /* ---------- banda «Continuar partida» ---------- */
   const bandText = h('span.inicio-band__text');
@@ -513,8 +533,8 @@ export default async function inicio(ctx) {
       loadMissions(),
       quiet(deberes.load(), () => {}),
       quiet(profe.load(), () => {}),
-      quiet(api.get('/adventure', opt), (a) => { S.adventure = a; paintDestino(); buildModes(); }),
-      quiet(api.get('/packs', opt), (p) => { S.packs = p; refreshMessages(); }),
+      quiet(api.get('/adventure', opt), (a) => { S.adventure = a; paintDestino(); paintPlay(); buildModes(); }),
+      quiet(api.get('/packs', opt), (p) => { S.packs = p; paintPlay(); refreshMessages(); }),
       quiet(api.get('/games/overview', opt), (o) => { S.overview = o; buildModes(); }),
     ]);
   }
@@ -527,10 +547,10 @@ export default async function inicio(ctx) {
   const main = h('div.inicio__main', deberes.el, profe.el, hero, modes, stats);
   const el = h('section.view--wide.inicio', { class: { 'inicio--hw': profe.visible } }, band, main, side);
 
-  buildModes(); buildStats(); paintNotices(); refreshMessages();
+  buildModes(); buildStats(); paintNotices(); refreshMessages(); paintPlay();
   // todo lo que cuelga de `me` y de los avisos se repinta solo cuando cambian (tras reclamar, al refrescar...)
   ctx.onCleanup(ctx.store.subscribe('meta', () => { paintNotices(); refreshMessages(); buildModes(); }));
-  ctx.onCleanup(ctx.store.subscribe('me', (u) => { if (!u) return; buildStats(); jugar.setLabel('¡JUGAR!', quickConfig() ? QUICK_SUB : 'Elige modo y planetas'); }));
+  ctx.onCleanup(ctx.store.subscribe('me', (u) => { if (!u) return; buildStats(); paintPlay(); }));
 
   fx.stagger([deberes.el, profe.el, hero, ...modes.children, panelDaily, dock, panelMissions].filter((n) => n && !n.hidden), { step: 55 });
   fx.enter(bubble, 'popIn', { duration: 420, delay: 420 });
@@ -538,10 +558,10 @@ export default async function inicio(ctx) {
   // el profe apaga o enciende algo con esta pantalla abierta: planetas, misiones y retos al día, sin repetir la entrada
   onControl(ctx, () => {
     const opt = { signal: ctx.signal };
-    paintDestino(); jugar.setLabel('¡JUGAR!', quickConfig() ? QUICK_SUB : 'Elige modo y planetas');
+    paintDestino(); paintPlay();
     loadMissions();
-    quiet(api.get('/adventure', opt), (a) => { S.adventure = a; paintDestino(); buildModes(); });
-    quiet(api.get('/packs', opt), (p) => { S.packs = p; refreshMessages(); });
+    quiet(api.get('/adventure', opt), (a) => { S.adventure = a; paintDestino(); paintPlay(); buildModes(); });
+    quiet(api.get('/packs', opt), (p) => { S.packs = p; paintPlay(); refreshMessages(); });
     quiet(api.get('/games/overview', opt), (o) => { S.overview = o; buildModes(); });
   });
   ctx.keys({ j: () => jugar.press() });

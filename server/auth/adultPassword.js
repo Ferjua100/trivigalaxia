@@ -16,6 +16,10 @@
 // Como una sola contraseña lo abre todo, cada intento se cuenta ANTES de comprobarlo (sin ningún await por medio,
 // así una ráfaga en paralelo no se salta los límites) en tres sitios: la cuenta (si la hay; persiste en user_kv),
 // la IP y el total del servidor (en memoria). Los espacios del principio y del final no cuentan.
+//
+// Las cuentas de PROFE solo tienen el límite de su propia cuenta: los fallos de los demás (todo el colegio comparte la
+// IP) no las dejan fuera, y los suyos no suman en la IP ni en el total. Si la cuenta es de profe se mira en la base en
+// cada intento; quien no llega con una cuenta (el registro de profe) nunca lo es.
 import { errors } from '../lib/errors.js';
 import { toIso } from '../lib/dates.js';
 
@@ -34,7 +38,7 @@ export const ADULT_PASSWORD_RULES = Object.freeze({
   accountLockMaxMs: 86_400_000,
   ipMaxFails: 10,              // fallos por IP en la ventana; después, esa IP espera al final de la ventana
   ipWindowMs: 3_600_000,
-  globalMaxFails: 30,          // fallos en total en la ventana; después, nadie puede entrar durante globalBlockMs
+  globalMaxFails: 30,          // fallos en total en la ventana; después, solo entran las cuentas de profe durante globalBlockMs
   globalWindowMs: 3_600_000,
   globalBlockMs: 900_000,
 });
@@ -74,8 +78,8 @@ const seconds = (ms) => Math.max(1, Math.ceil(ms / 1000));
 
 const LOCK_TEXT = {
   account: 'Se ha escrito mal la contraseña de adultos demasiadas veces seguidas. Inténtalo más tarde.',
-  ip: 'Se han escrito demasiadas contraseñas de adultos equivocadas desde esta conexión. Inténtalo más tarde.',
-  global: 'La entrada a la zona de adultos está en pausa por demasiadas contraseñas equivocadas. Inténtalo más tarde.',
+  ip: 'Se han escrito demasiadas contraseñas de adultos equivocadas desde esta conexión. Inténtalo más tarde. Con una cuenta de profe se puede entrar sin esperar.',
+  global: 'La entrada a la zona de adultos está en pausa por demasiadas contraseñas equivocadas. Inténtalo más tarde. Con una cuenta de profe se puede entrar sin esperar.',
 };
 
 /**
@@ -152,6 +156,9 @@ export function createAdultPassword(ctx) {
     return { now, byIp };
   }
 
+  /** ¿Es AHORA una cuenta de profe? Recién leído de la base: quien deja de serlo pierde la ventaja en ese momento. */
+  const isTeacher = (userId) => Boolean(userId && users().getById(userId)?.isTeacher);
+
   const accountState = (userId) => ({ fails: 0, locks: 0, lockedUntil: 0, ...users().getData(userId, ACCOUNT_FAILS_KEY, {}) });
 
   /** Cuenta un fallo POSIBLE de la cuenta (en la BD, en una transacción). Lanza si la cuenta está bloqueada. */
@@ -173,14 +180,17 @@ export function createAdultPassword(ctx) {
 
   /**
    * Bloqueo vigente para esta cuenta (opcional) y esta IP: { until (0 si no hay), scope: 'global'|'ip'|'account'|null }.
-   * Se devuelve el que más dura.
+   * Se devuelve el que más dura. A una cuenta de profe solo le afecta el suyo.
    */
   function lockState({ userId = null, ip = '' } = {}) {
-    const { now, byIp } = windows(String(ip));
+    const now = ctx.now();
     const candidates = [];
-    if (global.blockedUntil > now) candidates.push({ until: global.blockedUntil, scope: 'global' });
-    else if (global.fails >= ADULT_PASSWORD_RULES.globalMaxFails) candidates.push({ until: global.windowEnd, scope: 'global' });
-    if (byIp.fails >= ADULT_PASSWORD_RULES.ipMaxFails) candidates.push({ until: byIp.windowEnd, scope: 'ip' });
+    if (!isTeacher(userId)) {
+      const { byIp } = windows(String(ip));
+      if (global.blockedUntil > now) candidates.push({ until: global.blockedUntil, scope: 'global' });
+      else if (global.fails >= ADULT_PASSWORD_RULES.globalMaxFails) candidates.push({ until: global.windowEnd, scope: 'global' });
+      if (byIp.fails >= ADULT_PASSWORD_RULES.ipMaxFails) candidates.push({ until: byIp.windowEnd, scope: 'ip' });
+    }
     if (userId) {
       const account = accountState(userId).lockedUntil;
       if (account > now) candidates.push({ until: account, scope: 'account' });
@@ -188,13 +198,33 @@ export function createAdultPassword(ctx) {
     return candidates.sort((a, b) => b.until - a.until)[0] ?? { until: 0, scope: null };
   }
 
+  const wrong = (field, attemptsLeft) => errors.validation(field === 'currentPassword' ? 'Esa no es la contraseña de adultos actual.' : 'Esa no es la contraseña de adultos.', {
+    field, reason: 'wrong_adult_password', attemptsLeft,
+  });
+
+  /** Intento desde una cuenta de profe: solo mira y toca el contador de su cuenta. Mismas respuestas que attempt(). */
+  function teacherAttempt(userId, field) {
+    const account = countAccount(userId, field);   // lanza si la cuenta está bloqueada
+    return {
+      failed() {
+        if (account.attemptsLeft > 0) return wrong(field, account.attemptsLeft);
+        // No suma en los límites que avisan en el log, así que avisa aquí: puede que alguien esté usando la cuenta del profe.
+        ctx.log.warn(`Zona de adultos: ${ADULT_PASSWORD_RULES.accountMaxFails} contraseñas de adultos equivocadas seguidas desde una cuenta de profe; esa cuenta queda en pausa hasta ${toIso(account.lockedUntil)}. Si no ha sido su profe, puede que alguien haya entrado con su cuenta: que cambie su contraseña.`);
+        return locked('account', account.lockedUntil, field);
+      },
+      succeeded() { users().deleteData(userId, ACCOUNT_FAILS_KEY); },
+    };
+  }
+
   /**
    * Cuenta un intento ANTES de comprobarlo, en la cuenta (si la hay), en la IP y en el total, sin await por medio.
+   * El de una cuenta de profe, solo en su cuenta.
    * Lanza 429 adult_password_locked (details.scope 'global' | 'ip' | 'account') si alguno está agotado.
    * @param {{ userId?: number|null, ip?: string, field?: string }} o
    * @returns {{ failed: () => Error, succeeded: () => void }}
    */
   function attempt({ userId = null, ip = '', field = 'password' } = {}) {
+    if (isTeacher(userId)) return teacherAttempt(userId, field);
     const { now, byIp } = windows(String(ip));
     if (global.blockedUntil > now) throw locked('global', global.blockedUntil, field);
     if (global.fails >= ADULT_PASSWORD_RULES.globalMaxFails) throw locked('global', global.windowEnd, field);
@@ -209,19 +239,18 @@ export function createAdultPassword(ctx) {
         if (global.fails >= ADULT_PASSWORD_RULES.globalMaxFails && !(global.blockedUntil > at)) {
           global.blockedUntil = at + ADULT_PASSWORD_RULES.globalBlockMs;
           global.windowEnd = global.blockedUntil;
-          ctx.log.warn(`Zona de adultos: ${ADULT_PASSWORD_RULES.globalMaxFails} contraseñas de adultos equivocadas en menos de ${Math.round(ADULT_PASSWORD_RULES.globalWindowMs / 60_000)} minutos. La entrada queda en pausa para todos durante ${Math.round(ADULT_PASSWORD_RULES.globalBlockMs / 60_000)} minutos. Si no has sido tú, puede que alguien esté intentando adivinarla: cámbiala desde la zona de adultos.`);
+          ctx.log.warn(`Zona de adultos: ${ADULT_PASSWORD_RULES.globalMaxFails} contraseñas de adultos equivocadas en menos de ${Math.round(ADULT_PASSWORD_RULES.globalWindowMs / 60_000)} minutos. La entrada queda en pausa para todos menos las cuentas de profe durante ${Math.round(ADULT_PASSWORD_RULES.globalBlockMs / 60_000)} minutos. Si no has sido tú, puede que alguien esté intentando adivinarla: cámbiala desde la zona de adultos.`);
         }
         // También para los intentos que ya estaban en marcha cuando empezó la pausa.
         if (global.blockedUntil > at) return locked('global', global.blockedUntil, field);
         if (byIp.fails >= ADULT_PASSWORD_RULES.ipMaxFails) {
-          if (!byIp.warned) ctx.log.warn(`Zona de adultos: ${ADULT_PASSWORD_RULES.ipMaxFails} contraseñas de adultos equivocadas desde una misma conexión; queda en pausa hasta ${toIso(byIp.windowEnd)}.`);
+          if (!byIp.warned) ctx.log.warn(`Zona de adultos: ${ADULT_PASSWORD_RULES.ipMaxFails} contraseñas de adultos equivocadas desde una misma conexión; queda en pausa hasta ${toIso(byIp.windowEnd)}, menos para las cuentas de profe.`);
           byIp.warned = true;
           return locked('ip', byIp.windowEnd, field);
         }
         if (account && account.attemptsLeft <= 0) return locked('account', account.lockedUntil, field);
         const attemptsLeft = Math.min(account ? account.attemptsLeft : Infinity, ADULT_PASSWORD_RULES.ipMaxFails - byIp.fails, ADULT_PASSWORD_RULES.globalMaxFails - global.fails);
-        const message = field === 'currentPassword' ? 'Esa no es la contraseña de adultos actual.' : 'Esa no es la contraseña de adultos.';
-        return errors.validation(message, { field, reason: 'wrong_adult_password', attemptsLeft });
+        return wrong(field, attemptsLeft);
       },
       /** Era la buena: este intento no cuenta como fallo en ningún sitio. */
       succeeded() {

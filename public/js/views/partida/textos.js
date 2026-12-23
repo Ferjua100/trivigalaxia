@@ -6,6 +6,15 @@ import { pick } from '/js/core/dom.js';
 /** Nombre del modo de cara al jugador («Campaña», nunca «Aventura»). */
 export const modeName = (mode) => SOLO_MODES[mode]?.name ?? 'Partida';
 
+/** Contrarreloj: lo más que puede durar la partida, en minutos. */
+const MAX_MINUTES = SOLO_MODES.timeattack.maxSeconds / 60;
+
+/** Lo que cambia el reloj: «+2 s», «−3 s», «+0,7 s»… o '' si no cambia. */
+export function fmtDelta(ms) {
+  const s = Math.round(Math.abs(ms ?? 0) / 100) / 10;
+  return s ? `${ms > 0 ? '+' : '−'}${String(s).replace('.', ',')} s` : '';
+}
+
 /** Icono del arte para cada modo. */
 export const MODE_ICONS = { classic: 'rayo', timeattack: 'cronometro', survival: 'corazon', adventure: 'aventura', daily: 'calendario', review: 'cerebro', homework: 'mochila' };
 
@@ -19,7 +28,7 @@ export const bossName = (pack) => `Guardián de ${shortPlanet(pack)}`;
 export function introFor(game, pack) {
   const a = game.adventure;
   switch (game.mode) {
-    case 'timeattack': return { title: '¡Contrarreloj!', text: `Tienes ${Math.round((game.clock?.totalMs ?? 60000) / 1000)} segundos. Cada acierto suma 2 segundos; cada fallo resta 3.` };
+    case 'timeattack': return { title: '¡Contrarreloj!', text: `Tienes ${Math.round((game.clock?.totalMs ?? 60000) / 1000)} segundos. Cada acierto suma 2 segundos; cada fallo resta 3. Como mucho, ${MAX_MINUTES} minutos.` };
     case 'survival': return { title: '¡Supervivencia!', text: `Tienes ${game.maxLives ?? 3} vidas. Cada 5 aciertos sube la dificultad. ¿Hasta dónde llegas?` };
     case 'adventure':
       if (a?.boss) return { title: `¡${bossName(pack)}!`, text: `${game.total ?? ADVENTURE.bossQuestions} preguntas y ${game.maxLives ?? 3} vidas. ¡Tú puedes!` };
@@ -71,6 +80,7 @@ export function powerupBlock(id, { game, question, busy }) {
   if (!question || busy) return 'Espera a la siguiente pregunta.';
   if (p.usedOnQuestion || question.powerup) return 'Solo un comodín por pregunta.';
   if (p.remainingInGame <= 0) return 'Ya has usado los 3 comodines de esta partida.';
+  if (id === 'freeze' && game.clock?.roomMs < 1000) return `Has llegado al tiempo máximo (${MAX_MINUTES} minutos): congelar ya no da más segundos.`;
   if (id === 'fifty' && question.t !== 'multiple') return 'El 50/50 no vale en verdadero o falso.';
   if (id === 'fifty' && (question.eliminated?.length ?? 0) > 0) return 'Aquí ya hay opciones tachadas.';
   return null;

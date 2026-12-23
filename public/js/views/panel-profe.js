@@ -24,7 +24,7 @@ import { DIFFICULTIES, ONLINE_MODES, SOLO_MODES } from '/shared/constants.js';
 
 /** Cada modo, con una frase de qué es y otra de qué pasa mientras está apagado. */
 const MODES = {
-  timeattack: { name: SOLO_MODES.timeattack.name, icon: 'cronometro', on: `${SOLO_MODES.timeattack.seconds} segundos para acertar todas las que puedan.`, off: 'No sale en «Jugar».' },
+  timeattack: { name: SOLO_MODES.timeattack.name, icon: 'cronometro', on: `${SOLO_MODES.timeattack.seconds} segundos para acertar todas las que puedan. Los aciertos suman tiempo. La partida dura, como mucho, ${SOLO_MODES.timeattack.maxSeconds / 60} minutos.`, off: 'No sale en «Jugar».' },
   survival: { name: SOLO_MODES.survival.name, icon: 'corazon', on: `${SOLO_MODES.survival.lives} vidas y preguntas cada vez más difíciles.`, off: 'No sale en «Jugar».' },
   adventure: { name: 'Campaña', icon: 'aventura', on: 'El mapa de planetas, con niveles y jefes.', off: 'El mapa está cerrado. Nadie pierde sus estrellas.' },
   daily: { name: SOLO_MODES.daily.name, icon: 'calendario', on: `Las mismas ${SOLO_MODES.daily.questions} preguntas para todos, una vez al día.`, off: 'No hay reto. Los resultados de otros días se guardan.' },

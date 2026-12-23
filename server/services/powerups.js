@@ -3,7 +3,7 @@
 // la misma transacción. No es un servicio (no exporta fábrica por defecto).
 import { POWERUPS, POWERUP_LIMITS } from '../../shared/constants.js';
 import { errors } from '../lib/errors.js';
-import { MODE_RULES, PHASES, SOLO_RULES } from './solo/rules.js';
+import { MODE_RULES, PHASES, SOLO_RULES, clockRoomMs } from './solo/rules.js';
 
 export const POWERUP_IDS = Object.freeze(Object.keys(POWERUPS));
 
@@ -24,6 +24,9 @@ export function assertPowerupUsable(state, powerupId, engine) {
   }
   if (state.current.powerup) throw errors.conflict('Solo puedes usar un comodín en cada pregunta.', { reason: 'question_limit' });
   if (engine.clockExpired(state) || engine.questionExpired(state)) throw errors.conflict('¡Se acabó el tiempo! Ya no puedes usar el comodín.', { reason: 'time_over' });
+  if (powerupId === 'freeze' && state.clock && clockRoomMs(state.clock) < SOLO_RULES.minFreezeMs) {
+    throw errors.conflict(`Has llegado al tiempo máximo (${state.clock.maxMs / 60_000} minutos) y «Congelar» ya no puede darte más. Guárdalo para otra partida.`, { reason: 'max_time' });
+  }
   if (powerupId === 'fifty' && state.current.key.t !== 'multiple') {
     throw errors.validation('El 50/50 no se puede usar en preguntas de verdadero o falso.', { field: 'powerup' });
   }
@@ -35,7 +38,7 @@ export function assertPowerupUsable(state, powerupId, engine) {
  * @param {string} powerupId
  * @param {object} tools
  * @param {object} tools.questions     servicio de preguntas (50/50)
- * @param {object} tools.engine        motor (saltar)
+ * @param {object} tools.engine        motor (saltar, alargar el reloj)
  * @param {object|null} [tools.replacement] pregunta de recambio para «Saltar» en modos con plan
  * @returns {object} efecto para el cliente: { eliminated } | { addedMs } | { double } | { shield } | { skipped }
  */
@@ -49,10 +52,11 @@ export function applyPowerup(state, powerupId, { questions, engine, replacement 
       break;
     }
     case 'freeze': {
-      // Con reloj global (contrarreloj) se alarga la partida; si no, la pregunta.
-      if (state.clock) state.clock.endsAt += SOLO_RULES.freezeMs;
-      else cur.deadlineAt += SOLO_RULES.freezeMs;
-      effect = { addedMs: SOLO_RULES.freezeMs };
+      // Con reloj global (contrarreloj) se alarga la partida, sin pasar de su tope; si no, la pregunta.
+      let addedMs = SOLO_RULES.freezeMs;
+      if (state.clock) addedMs = engine.extendClock(state, addedMs);
+      else cur.deadlineAt += addedMs;
+      effect = { addedMs };
       break;
     }
     case 'double':

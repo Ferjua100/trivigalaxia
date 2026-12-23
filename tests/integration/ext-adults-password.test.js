@@ -346,7 +346,7 @@ test('límite global: 30 fallos en una hora ponen en pausa la entrada para todos
   assert.equal(verifies.n, ADULT_PASSWORD_RULES.globalMaxFails, 'la ráfaga no se salta el tope');
   assert.equal(burst.every((res) => res.status === 400 || res.status === 429), true);
   assert.ok(burst.filter((res) => res.body?.error?.details?.scope === 'global').length >= burst.length - ADULT_PASSWORD_RULES.globalMaxFails + 1);
-  assert.equal(warnings.filter((line) => /contraseñas de adultos equivocadas/.test(line) && /en pausa para todos/.test(line)).length, 1);
+  assert.equal(warnings.filter((line) => /contraseñas de adultos equivocadas/.test(line) && /en pausa para todos menos las cuentas de profe/.test(line)).length, 1);
   assert.equal(warnings.some((line) => line.includes('mala-clave') || line.includes(ADULT)), false, 'el aviso no lleva contraseñas');
 
   // Desde una IP nueva y con la buena, tampoco: está en pausa para todos (y no se puede crear una cuenta de profe).
@@ -360,6 +360,142 @@ test('límite global: 30 fallos en una hora ponen en pausa la entrada para todos
   assert.deepEqual([Boolean(pausedStatus.lockedUntil), pausedStatus.lockScope], [true, 'global']);
   srv.advanceTime(ADULT_PASSWORD_RULES.globalBlockMs + 1000);
   await unlock(fresh.client, ADULT, fromIp('198.51.100.200'));
+});
+
+// ───────────────────────── las cuentas de profe solo tienen su propio límite (docs/AULA.md §2) ─────────────────────────
+
+const scopeOf = (res) => res.body?.error?.details?.scope;
+const lockOf = async (client, opts) => { const { lockedUntil, lockScope } = (await client.get('/api/adults/status', opts)).body; return [Boolean(lockedUntil), lockScope]; };
+const tryUnlock = (client, password, ip) => client.post('/api/adults/unlock', { password }, ip);
+
+async function teacherOf(srv) {
+  const player = await srv.registerUser();
+  srv.services.users.setTeacher(player.id, true);
+  return player;
+}
+
+/** Agota el límite de una IP con cuentas de alumno. */
+async function exhaustIp(srv, ip) {
+  const kids = await Promise.all([1, 2, 3].map(() => srv.registerUser()));
+  for (let i = 0; i < ADULT_PASSWORD_RULES.ipMaxFails; i++) await tryUnlock(kids[i % 3].client, 'mala-clave-nino', ip);
+  assert.deepEqual(await lockOf(kids[0].client, ip), [true, 'ip']);
+  return kids;
+}
+
+/** Empieza la pausa global con cuentas de alumno repartidas en varias IP. */
+async function pauseAll(srv) {
+  const kids = await Promise.all(Array.from({ length: 8 }, () => srv.registerUser()));
+  await Promise.all(kids.flatMap(({ client }, k) => Array.from({ length: 4 }, (_, i) => tryUnlock(client, 'mala-clave-nino', fromIp(`192.0.2.${(k * 4 + i) % 5 + 1}`)))));
+  assert.deepEqual(await lockOf(kids[0].client, fromIp('198.51.100.9')), [true, 'global']);
+  return kids;
+}
+
+test('cuenta de profe: ni el límite de la conexión ni una pausa ya empezada la dejan fuera, y a los demás se les dice', async (t) => {
+  const srv = await start(t, { TRUST_PROXY: true });
+  const school = fromIp('203.0.113.50');
+  const teacher = await teacherOf(srv);
+  const [kid] = await exhaustIp(srv, school);
+  const blocked = await tryUnlock(kid.client, ADULT, school);
+  assert.deepEqual([...errorOf(blocked), scopeOf(blocked)], [429, 'rate_limited', 'adult_password_locked', 'ip']);
+  assert.match(blocked.body.error.message, /Con una cuenta de profe se puede entrar sin esperar\.$/);
+  assert.deepEqual(await lockOf(teacher.client, school), [false, null], 'la pantalla no le enseña una espera que no es suya');
+  const headers = await unlock(teacher.client, ADULT, school);
+  assert.equal((await teacher.client.get('/api/adults/overview', { headers: { ...headers.headers, ...school.headers } })).body.session.lockedUntil, null);
+
+  await pauseAll(srv);
+  const paused = await tryUnlock(kid.client, ADULT, fromIp('198.51.100.8'));
+  assert.equal(scopeOf(paused), 'global');
+  assert.match(paused.body.error.message, /Con una cuenta de profe se puede entrar sin esperar\.$/);
+  assert.deepEqual(await lockOf(teacher.client, school), [false, null]);
+  const again = await unlock(teacher.client, ADULT, school);
+  // Cambiar la contraseña pasa por la misma comprobación. Y que un profe acierte no les quita la espera a los demás.
+  const changed = await teacher.client.post('/api/adults/adult-password', { currentPassword: ADULT, newPassword: NEW_ADULT }, { headers: { ...again.headers, ...school.headers } });
+  assert.equal(changed.status, 200, changed.text);
+  assert.equal(scopeOf(await tryUnlock(kid.client, NEW_ADULT, fromIp('198.51.100.8'))), 'global');
+});
+
+test('cuenta de profe: sus fallos no suman a los demás, y sus aciertos tampoco les restan', async (t) => {
+  const { log, warnings } = captureLog();
+  const srv = await start(t, { TRUST_PROXY: true, log });
+  const ip = fromIp('203.0.113.51');
+  const kid = await srv.registerUser();
+  const teachers = await Promise.all(Array.from({ length: 8 }, () => teacherOf(srv)));
+  for (const { client } of teachers) {
+    for (const left of [4, 3, 2, 1]) assert.equal((await tryUnlock(client, 'mala-clave-profe', ip)).body.error.details.attemptsLeft, left, 'solo cuenta lo que queda en su cuenta');
+  }
+  // 32 fallos de profes: más que el tope de la conexión y que el total. El alumno no ha gastado nada.
+  assert.deepEqual(await lockOf(kid.client, ip), [false, null]);
+  assert.equal((await tryUnlock(kid.client, 'mala-clave-nino', ip)).body.error.details.attemptsLeft, 4);
+  assert.deepEqual(warnings.filter((line) => /equivocadas/.test(line)), []);
+  // Un profe que acierta no devuelve intentos a la conexión.
+  const others = await Promise.all([1, 2].map(() => srv.registerUser()));
+  for (let i = 0; i < ADULT_PASSWORD_RULES.ipMaxFails - 2; i++) await tryUnlock(others[i % 2].client, 'mala-clave-nino', ip);
+  for (let i = 0; i < 4; i++) await unlock(teachers[0].client, ADULT, ip);
+  assert.equal(scopeOf(await tryUnlock(kid.client, 'mala-clave-nino', ip)), 'ip', 'es el fallo número 10 de esa conexión');
+  assert.equal(warnings.filter((line) => /desde una misma conexión/.test(line)).length, 1);
+});
+
+test('cuenta de profe: su propio límite no cambia, ni en ráfaga (5 fallos, 15 minutos, el doble si se repite) y avisa en el log', async (t) => {
+  const { log, warnings } = captureLog();
+  const srv = await start(t, { log });
+  const { client, user } = await teacherOf(srv);
+  const verifies = countVerifies(srv);
+  const burst = await Promise.all(Array.from({ length: 25 }, (_, i) => tryUnlock(client, `mala-clave-${i}`)));
+  assert.equal(verifies.n, ADULT_PASSWORD_RULES.accountMaxFails, 'la ráfaga no se salta el límite');
+  assert.ok(burst.filter((res) => res.status === 429).every((res) => scopeOf(res) === 'account'));
+  assert.deepEqual(await lockOf(client), [true, 'account']);
+  assert.equal(scopeOf(await tryUnlock(client, ADULT)), 'account', 'mientras dura, ni la buena');
+  const lines = warnings.filter((line) => /desde una cuenta de profe/.test(line));
+  assert.equal(lines.length, 1, 'un aviso por bloqueo');
+  assert.equal([user.username, 'mala-clave', ADULT].some((text) => lines[0].includes(text)), false, 'ni de quién es ni qué ha escrito');
+  srv.advanceTime(ADULT_PASSWORD_RULES.accountLockMs + 1000);
+  for (let i = 0; i < 4; i++) await tryUnlock(client, 'mala-clave-2');
+  assert.equal((await tryUnlock(client, 'mala-clave-2')).body.error.details.retryAfterSeconds, 1800);
+  assert.equal(warnings.filter((line) => /desde una cuenta de profe/.test(line)).length, 2);
+});
+
+test('una cuenta que deja de ser de profe pierde la ventaja al momento y conserva sus fallos', async (t) => {
+  const srv = await start(t, { TRUST_PROXY: true });
+  const school = fromIp('203.0.113.52');
+  await exhaustIp(srv, school);
+  const former = await teacherOf(srv);
+  const headers = await unlock(former.client, ADULT, school);
+  for (let i = 0; i < 3; i++) assert.ok(wrongIn(await tryUnlock(former.client, 'mala-clave-ex', school)));
+  assert.equal((await former.client.patch('/api/adults/teacher', { enabled: false }, headers)).body.teacher.enabled, false);
+  // Con la misma sesión abierta: ya es una cuenta más, en la pantalla y al probar.
+  assert.deepEqual(await lockOf(former.client, school), [true, 'ip']);
+  const verifies = countVerifies(srv);
+  assert.equal(scopeOf(await tryUnlock(former.client, 'mala-clave-ex', school)), 'ip');
+  const change = await former.client.post('/api/adults/adult-password', { currentPassword: 'mala-clave-ex', newPassword: NEW_ADULT }, { headers: { ...headers.headers, ...school.headers } });
+  assert.equal(scopeOf(change), 'ip', 'tampoco sirve probar desde «Cambiar la contraseña de adultos»');
+  assert.equal(verifies.n, 0);
+  // Desde otra conexión le quedan los 2 intentos que tenía, y vuelven a sumar en la conexión.
+  const home = fromIp('198.51.100.52');
+  assert.equal((await tryUnlock(former.client, 'mala-clave-ex', home)).body.error.details.attemptsLeft, 1);
+  assert.equal(scopeOf(await tryUnlock(former.client, 'mala-clave-ex', home)), 'account');
+  // Apagar y encender «cuenta de profe» no borra el bloqueo.
+  srv.services.users.setTeacher(former.id, true);
+  assert.deepEqual(await lockOf(former.client, home), [true, 'account']);
+  assert.equal(scopeOf(await tryUnlock(former.client, ADULT, home)), 'account');
+});
+
+test('un niño no tiene más intentos que antes: ni registrándose como profe con una sesión de profe abierta, ni con datos inventados', async (t) => {
+  const srv = await start(t, { TRUST_PROXY: true });
+  const school = fromIp('203.0.113.53');
+  const teacher = await teacherOf(srv);
+  const verifies = countVerifies(srv);
+  const register = (client, i) => client.post('/api/auth/register', { username: `ProfeFalso${'abcdefghijklmno'[i]}`, password: 'secreto123', grade: 3, teacher: true, isTeacher: true, userId: teacher.id, adultPassword: 'mala-clave-reg' }, school);
+  // El registro no mira de quién es la sesión: siempre cuenta en la conexión y en el total.
+  await Promise.all(Array.from({ length: 15 }, (_, i) => register(teacher.client, i)));
+  assert.equal(verifies.n, ADULT_PASSWORD_RULES.ipMaxFails);
+  const kid = await srv.registerUser();
+  for (const extra of [{ isTeacher: true }, { teacher: true }, { userId: teacher.id }]) {
+    assert.equal(scopeOf(await kid.client.post('/api/adults/unlock', { password: 'mala-clave-nino', ...extra }, school)), 'ip');
+  }
+  assert.equal(verifies.n, ADULT_PASSWORD_RULES.ipMaxFails);
+  const blocked = await register(srv.client(), 14);
+  assert.match(blocked.body.error.message, /Con una cuenta de profe se puede entrar sin esperar\.$/);
+  await unlock(teacher.client, ADULT, school);
 });
 
 // ───────────────────────── rescate ─────────────────────────

@@ -11,7 +11,7 @@
 //   · question  reloj en marcha (TimerRing sincronizado con remainingMs); al llegar a 0 se envía answer:null.
 //   · feedback  corrección con veredicto, puntos volando, racha, explicación con Lumi y botón «Siguiente».
 //   · contrarreloj: no hay «feedback» (el reloj global no para): corrección breve y siguiente pregunta sola;
-//     al llegar a 0 se llama a /finish.
+//     al llegar a 0 se llama a /finish. Al llegar al tope de la partida se avisa una sola vez y el anillo sigue sin saltos.
 //   · deberes: sin reloj ni comodines; el título va donde iría el anillo y la cuenta es la del intento entero (lo
 //     contestado otro día sale en gris). Salir a medias los guarda: nunca se avisa de perder nada.
 //
@@ -27,7 +27,7 @@ import {
 import { artIcon } from '/js/ui/glyphs.js';
 import { createMascot, planetEl, lumiEl } from '/js/art/index.js';
 import { takeLaunch, setLastResult } from '/js/core/launch.js';
-import { introFor, cheer, explainTitle, difficultyNotice, powerupBlock, modeName, MODE_ICONS, bossName } from './partida/textos.js';
+import { introFor, cheer, explainTitle, difficultyNotice, powerupBlock, fmtDelta, modeName, MODE_ICONS, bossName } from './partida/textos.js';
 import { BossPanel, bossIntro, bossOutro } from './partida/jefe.js';
 import { openPause } from './partida/pausa.js';
 import { loadMemo, saveMemo, clearMemo } from './partida/memoria.js';
@@ -313,12 +313,25 @@ export default async function partida(ctx) {
       const c = res.game?.clock;
       if (!c) return;
       if (!c.running) { ui.ring.set(c.remainingMs, Math.max(c.totalMs, c.remainingMs)); return; }
-      ui.ring.start(Math.max(c.totalMs, c.remainingMs - frozenMs), { endsAt: at + c.remainingMs - frozenMs });
+      const endsAt = at + c.remainingMs - frozenMs;
+      // si el tiempo no ha cambiado, el anillo sigue como va: volver a ponerlo en hora por unos milisegundos lo haría saltar
+      const same = res.result?.clockDeltaMs === 0 || Math.abs(endsAt - Date.now() - ui.ring.remaining) < 250;
+      if (!ui.ring.running || !same) {
+        memo.clockTotal = Math.max(memo.clockTotal ?? 0, c.totalMs, c.remainingMs - frozenMs);   // el anillo entero = lo más que ha llegado a marcar
+        ui.ring.start(memo.clockTotal, { endsAt });
+      }
+      tellMaxTime(c);
     } else if (res.question) {
       const q = res.question;
       ui.ring.start(Math.max(q.timeLimitMs ?? 0, q.remainingMs - frozenMs), { endsAt: at + q.remainingMs - frozenMs });
     }
     if (frozenMs > 0) ui.ring.freeze(frozenMs);
+  }
+  /** Contrarreloj: el primer acierto (o «Congelar») que llega al tope lo cuenta, y no se repite aunque se recargue. */
+  function tellMaxTime(clock) {
+    if (clock.roomMs !== 0 || memo.maxTold) return;
+    memo.maxTold = true; saveMemo(memo);
+    toast('¡Tiempo máximo! Ya no se suman segundos', { type: 'info', icon: MODE_ICONS.timeattack, id: 'tiempo-maximo', duration: 3200 });
   }
   const clockRunning = () => !isHw() && phase !== 'ended' && phase !== 'loading' && (isTA() ? !!G?.clock?.running && !clockOver : (phase === 'question' || phase === 'sending'));
 
@@ -579,10 +592,11 @@ export default async function partida(ctx) {
 
   /** Contrarreloj: el reloj global no para, así que la corrección es breve y la siguiente pregunta llega sola. */
   async function afterAnswerTimeattack(res, r) {
-    if (r.clockDeltaMs) {
+    const delta = fmtDelta(r.clockDeltaMs);
+    if (delta) {
       const up = r.clockDeltaMs > 0;
       const rr = ui.ring.getBoundingClientRect();
-      ctx.fx.floatText(`${up ? '+' : '−'}${Math.abs(r.clockDeltaMs) / 1000} s`, { x: rr.left + rr.width / 2, y: rr.bottom + 46 }, { color: up ? '#6FE9A6' : '#FF9BB0', size: 'lg', rise: 34 });
+      ctx.fx.floatText(delta, { x: rr.left + rr.width / 2, y: rr.bottom + 46 }, { color: up ? '#6FE9A6' : '#FF9BB0', size: 'lg', rise: 34 });
       ui.ring.classList.remove('partida-ring--up', 'partida-ring--down'); void ui.ring.offsetWidth; ui.ring.classList.add(up ? 'partida-ring--up' : 'partida-ring--down');
     }
     notices(r);
@@ -729,7 +743,7 @@ export default async function partida(ctx) {
       ctx.timeout(() => root.classList.remove('is-frozen'), added);
       ctx.fx.flash({ color: '#9BE8FF', opacity: .3, duration: 520 });
       const rr = ui.ring.getBoundingClientRect();
-      ctx.fx.floatText(`+${Math.round(added / 1000)} s`, { x: rr.left + rr.width / 2, y: rr.bottom + 46 }, { size: 'lg', color: '#9BE8FF', rise: 34 });
+      ctx.fx.floatText(fmtDelta(added), { x: rr.left + rr.width / 2, y: rr.bottom + 46 }, { size: 'lg', color: '#9BE8FF', rise: 34 });
       ui.lumi.say('¡Reloj congelado!', 1800);
     } else if (id === 'double') {
       ui.pw.double.setActive(true);

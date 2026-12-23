@@ -14,7 +14,7 @@ import { Panel, Button, TextField, openModal, confirmDialog, toast } from '/js/u
 import { avatarEl, icon } from '/js/art/index.js';
 import { ACCOUNT } from '/shared/constants.js';
 import { SecHead, SaveNote, failBox, loadingBox, downloadJson, fmtDate, gradeName } from './comun.js';
-import { AdultPasswordField, ADULT_PASSWORD_MIN, ADULT_PASSWORD_MAX, attemptsText, lockReason } from './entrada.js';
+import { AdultPasswordField, ADULT_PASSWORD_MIN, ADULT_PASSWORD_MAX, attemptsText, lockReason, waitText } from './entrada.js';
 
 const TABLE_NAMES = {
   owned_items: 'objetos de la colección', owned_packs: 'planetas', powerups: 'comodines', sessions: 'sesiones abiertas', wallet_log: 'movimientos de monedas',
@@ -153,7 +153,7 @@ export function Cuenta(ctx, z, o = {}) {
           if (e?.name === 'AbortError') return;
           const d = e.details ?? {};
           if (d.reason === 'wrong_adult_password') { current.value = ''; current.setError(`Esa no es la contraseña de adultos actual.${attemptsText(d.attemptsLeft)}`); current.focus(); }
-          else if (d.reason === 'adult_password_locked') current.setError(`${lockReason(d.scope)} Inténtalo más tarde.`);
+          else if (d.reason === 'adult_password_locked') current.setError(`${lockReason(d.scope)}${waitText(d)}`);
           else if (d.field === 'newPassword') { next1.setError(e.message); next1.focus(); }
           else if (d.field === 'currentPassword') { current.setError(e.message); current.focus(); }
           else toast.error(ctx.api.messageOf(e), { id: 'adultos-guardado' });

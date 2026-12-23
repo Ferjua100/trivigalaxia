@@ -96,7 +96,8 @@ export function Modal(o = {}) {
       animate(backdrop, [{ opacity: 0 }, { opacity: 1 }], { duration: 180 });
       animate(dialog, [{ opacity: 0, transform: 'translateY(40px) scale(.82)' }, { opacity: 1, transform: 'none' }], { duration: 440, easing: 'spring' });
       const target = dialog.querySelector('[data-autofocus]') ?? focusables(actions)[0] ?? focusables(body)[0] ?? dialog;
-      requestAnimationFrame(() => { try { target.focus({ preventScroll: true }); } catch { /* */ } });
+      // si quien lo abre ya ha puesto el foco dentro (en un campo), se respeta
+      requestAnimationFrame(() => { if (!dialog.contains(document.activeElement)) try { target.focus({ preventScroll: true }); } catch { /* */ } });
       return api;
     },
     async close(result) {

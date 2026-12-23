@@ -16,25 +16,20 @@
 // copia cabe en el disco: llenarlo dejaría también al juego sin poder guardar nada.
 // Sale con código 0 si todo ha ido bien y 1 si no.
 import Database from 'better-sqlite3';
-import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, statfsSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { loadConfig } from '../server/config.js';
 import { DB_FILENAME } from '../server/db/index.js';
+import { COMPANIONS, PARTIAL_SUFFIX, assertIntegrity, assertRoom, databaseBytes, isDiskFull, removeCopy } from '../server/lib/dbCopy.js';
 
 const BACKUP_NAME = /^trivigalaxia-\d{8}-\d{6}\.db$/;
 const DEFAULT_KEEP = 14;
-const PARTIAL_SUFFIX = '.partial';
 // Una copia a medias de hace más de esto ya no la está haciendo nadie: se cortó de golpe (proceso matado, corte de luz).
 const STALE_PARTIAL_MS = 3_600_000;
-// Archivos que SQLite puede dejar junto a una base de datos.
-const COMPANIONS = ['', '-journal', '-wal', '-shm'];
 // Páginas por paso de la copia: todas de una vez (better-sqlite3 lo limita a este máximo).
 const ALL_PAGES = 0x7fffffff;
-const MB = 1024 * 1024;
-// Lo que tiene que quedar libre después de la copia para que el juego siga guardando.
-const RESERVE_BYTES = 20 * MB;
 
 const pad = (n) => String(n).padStart(2, '0');
 /** 20261220-173005 (hora local del servidor). */
@@ -51,34 +46,14 @@ function verify(file) {
   const copy = new Database(file, { fileMustExist: true });
   try {
     copy.pragma('journal_mode = DELETE');
-    const result = copy.pragma('integrity_check', { simple: true });
-    if (result !== 'ok') throw new Error(`la copia no ha pasado la comprobación de integridad: ${result}`);
+    assertIntegrity(copy);
     return copy.prepare('SELECT COUNT(*) AS n FROM users').get().n;
   } finally {
     copy.close();
   }
 }
 
-/** Bytes libres en el disco de esa carpeta, o Infinity si el sistema no lo dice (la copia se intenta igual). */
-function freeBytesIn(dir) {
-  try {
-    const { bavail, bsize } = statfsSync(dir);
-    return bsize > 0 ? bavail * bsize : Infinity;
-  } catch {
-    return Infinity;
-  }
-}
-
-const megas = (bytes) => (bytes / MB).toLocaleString('es-ES', { maximumFractionDigits: 1 });
 const HOW_TO_FREE = (dir) => `borra copias antiguas de ${dir} (guarda antes fuera las que quieras conservar) o haz la copia en otro disco con --out <carpeta>`;
-
-/** Lanza un Error con un mensaje claro si no cabe una copia de `needed` bytes. */
-function assertRoom(dir, needed, freeSpace) {
-  const free = freeSpace(dir);
-  if (free >= needed + RESERVE_BYTES) return;
-  throw new Error(`no hay sitio en el disco: la copia ocupa ${megas(needed)} MB y quedan ${megas(free)} MB libres (hay que dejar ${megas(RESERVE_BYTES)} MB para que el juego siga guardando). `
-    + `No se ha copiado nada; ${HOW_TO_FREE(dir)}.`);
-}
 
 /** Borra lo que dejó una copia cortada de golpe: ocupa tanto como una buena y nadie más lo quita. */
 function removeStalePartials(dir) {
@@ -94,7 +69,7 @@ export function pruneBackups(dir, keep) {
   if (keep <= 0) return [];
   const old = readdirSync(dir).filter((name) => BACKUP_NAME.test(name)).sort().reverse().slice(keep);
   for (const name of old) {
-    for (const suffix of COMPANIONS) rmSync(join(dir, name + suffix), { force: true });
+    removeCopy(join(dir, name));
   }
   return old;
 }
@@ -105,7 +80,7 @@ export function pruneBackups(dir, keep) {
  *        freeSpace = bytes libres en una carpeta (solo lo cambian los tests)
  * @returns {Promise<{ file: string, bytes: number, users: number, removed: string[] }>}
  */
-export async function backupDatabase({ dataDir, outDir = join(dataDir, 'backups'), keep = DEFAULT_KEEP, freeSpace = freeBytesIn }) {
+export async function backupDatabase({ dataDir, outDir = join(dataDir, 'backups'), keep = DEFAULT_KEEP, freeSpace }) {
   const source = join(dataDir, DB_FILENAME);
   if (!existsSync(source)) throw new Error(`no existe la base de datos ${source} (¿DATA_DIR correcto?)`);
   mkdirSync(outDir, { recursive: true });
@@ -118,7 +93,7 @@ export async function backupDatabase({ dataDir, outDir = join(dataDir, 'backups'
     const db = new Database(source, { readonly: true, fileMustExist: true });
     try {
       db.pragma('busy_timeout = 5000');
-      assertRoom(outDir, db.pragma('page_count', { simple: true }) * db.pragma('page_size', { simple: true }), freeSpace);
+      assertRoom(outDir, databaseBytes(db), freeSpace);
       await db.backup(partial, { progress: () => ALL_PAGES });
     } finally {
       db.close();
@@ -126,8 +101,9 @@ export async function backupDatabase({ dataDir, outDir = join(dataDir, 'backups'
     users = verify(partial);
     renameSync(partial, file);
   } catch (err) {
-    for (const suffix of COMPANIONS) rmSync(partial + suffix, { force: true });
-    if (err.code === 'SQLITE_FULL' || err.code === 'ENOSPC') throw new Error(`el disco se ha llenado a mitad de la copia y se ha borrado lo copiado; ${HOW_TO_FREE(outDir)}.`, { cause: err });
+    removeCopy(partial);
+    if (err.reason === 'no_space') throw new Error(`${err.message}. No se ha copiado nada; ${HOW_TO_FREE(outDir)}.`, { cause: err });
+    if (isDiskFull(err)) throw new Error(`el disco se ha llenado a mitad de la copia y se ha borrado lo copiado; ${HOW_TO_FREE(outDir)}.`, { cause: err });
     throw err;
   }
   return { file, bytes: statSync(file).size, users, removed: pruneBackups(outDir, keep) };

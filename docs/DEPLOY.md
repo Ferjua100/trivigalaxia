@@ -405,12 +405,92 @@ En los ejemplos de abajo se muestra el comando «pelado»; adáptalo según esta
 
 ### 9.1 Copias de seguridad
 
+**Lo más fácil: el botón del juego.** Entra con una **cuenta de profe** y abre **Zona de adultos › Copia de
+seguridad › Descargar copia**. Te vuelve a pedir la contraseña de adultos y, en unos segundos, el navegador guarda un
+archivo `trivigalaxia-AAAA-MM-DD-HHMM.db` en tu carpeta de descargas. No hace falta terminal, vale en todas las
+opciones y se puede hacer **con gente jugando**.
+
+- Ese único archivo lo lleva todo: cuentas, progreso, clases, deberes, informes y paquetes con sus fotos. **No** lleva la
+  clave de las contraseñas visibles (más abajo), ni la configuración del servidor, ni sesiones abiertas.
+- **Lleva los datos de todos los alumnos.** Guárdalo en un sitio privado (un USB tuyo, tu ordenador con contraseña). No
+  lo mandes por correo ni lo dejes en un ordenador compartido, y borra las copias viejas.
+- **Hazlo con regularidad** (por ejemplo, cada mes) y **siempre antes de actualizar**. La pantalla dice cuándo se descargó
+  la última.
+- Para prepararla hace falta sitio en el disco del servidor durante unos instantes (lo mismo que ocupan los datos). Si no
+  cabe, lo dice y no toca nada: borra copias antiguas de `backups` o amplía el disco. El archivo temporal se borra siempre.
+- Una copia a la vez y 6 por hora como mucho. Si la descarga se corta, el archivo a medias no sirve: bórralo y pide otra.
+
+**Restaurar una copia.** No se puede desde la web, a propósito: subir una base de datos por el navegador sería una puerta
+peligrosa. Se hace con una herramienta que comprueba que el archivo está entero, que es de TriviGalaxia y que no es de una
+versión más nueva que la instalada. Los datos que había **no se borran**: quedan al lado como
+`trivigalaxia-antes-de-restaurar-AAAAMMDD-HHMMSS.db`. Hazlo cuando no haya nadie jugando. Después, todos vuelven a entrar con
+la contraseña que tenían el día de la copia, y la contraseña de adultos también es la de ese día (si no la recuerdas,
+[9.3](#93-restablecer-una-contraseña-o-la-contraseña-de-adultos)).
+
+*Opción A (red local).* Apaga el juego (`Ctrl + C`) y, en la carpeta del juego:
+
+```
+node tools/restore-db.mjs "/ruta/a/trivigalaxia-2026-12-23-1030.db"
+```
+
+Cuando diga «Copia restaurada», enciéndelo con `npm start`.
+
+*Opción B (Render), paso a paso.* En Render la consola solo existe con el juego encendido, así que la copia se deja
+preparada y se pone al reiniciar. **Estos pasos están comprobados en un ordenador, pero no en un servicio de Render de
+verdad**: los que dependen de su web (1 y 2) siguen su documentación y pueden cambiar de sitio. Antes de necesitarlo de
+verdad, haz un ensayo.
+
+1. **Prepara el acceso para subir archivos** (solo la primera vez). En la terminal de tu ordenador escribe
+   `ssh-keygen -t ed25519` y pulsa Intro a todo; luego copia el contenido del archivo acabado en `.pub` que te indica en
+   Render: menú de tu cuenta → **Account Settings → SSH Public Keys → Add SSH Public Key**.
+2. **Sube la copia.** En el servicio, botón **Connect → SSH**: ahí sale una dirección como
+   `srv-xxxx@ssh.frankfurt.render.com`. En la terminal de tu ordenador, desde la carpeta donde está el archivo:
+
+   ```
+   scp -s trivigalaxia-2026-12-23-1030.db srv-xxxx@ssh.frankfurt.render.com:/data/copia.db
+   ```
+
+3. **Compruébala y déjala preparada.** En la pestaña **Shell** del servicio:
+
+   ```
+   node tools/restore-db.mjs /data/copia.db --al-reiniciar
+   ```
+
+   Tiene que decir «Copia comprobada» y cuántas cuentas lleva. Todavía no ha cambiado nada.
+4. **Reinicia**: menú **Manual Deploy → Restart service**.
+5. Entra y mira que está todo. En **Logs** debe salir «Copia de seguridad restaurada». Después, para liberar sitio, borra en la
+   **Shell** el archivo subido (`rm /data/copia.db`) y, cuando estés seguro, la base apartada (`ls /data` la enseña).
+
+En el disco tienen que caber a la vez los datos de ahora y **dos veces** la copia (la subida y la preparada). Si `scp` no
+conecta, Render recomienda también Magic Wormhole, que se instala en la Shell con `apt update && apt install -y magic-wormhole`
+(hace falta en los dos ordenadores). Y si solo quieres volver a un día reciente, quizá te baste con la copia diaria del disco
+que hace Render: pestaña **Disks** del servicio.
+
+*Las demás opciones.* Si la copia está en tu ordenador, súbela a la carpeta de datos; prepárala, y reinicia:
+
+| Opción | 1. Subir la copia | 2. Prepararla | 3. Reiniciar |
+|---|---|---|---|
+| C. Railway | ver debajo | en `railway ssh`: `node tools/restore-db.mjs /data/copia.db --al-reiniciar` | pestaña **Deployments**: menú «⋮» del despliegue activo → **Restart** |
+| D. Fly.io | `fly ssh sftp shell` y dentro `put <archivo>.db /data/copia.db` | `fly ssh console -C "node tools/restore-db.mjs /data/copia.db --al-reiniciar"` | `fly apps restart` |
+| E. Docker | `docker compose cp ./<archivo>.db app:/data/copia.db` | `docker compose exec app node tools/restore-db.mjs /data/copia.db --al-reiniciar` | `docker compose restart app` |
+
+- En Railway no hay una forma sencilla de subir un archivo: restaura desde una copia que ya esté en `/data/backups`.
+- Las copias que ya están en el servidor se restauran igual, sin subir nada: `/data/backups/<archivo>.db`.
+- Vale también una copia comprimida (`.db.gz`).
+- Da igual que los archivos queden como propiedad de root: la imagen Docker se los devuelve al usuario del juego al arrancar.
+- **Sin la herramienta** también funciona: pon la copia (sin comprimir) en la carpeta de datos con el nombre `restaurar.db` y
+  reinicia. El juego la comprueba al arrancar; si no vale, sigue con los datos de siempre, la renombra a
+  `restaurar.db.no-valida` y lo explica en el registro.
+
+**Copias en el servidor, desde la terminal.** Además del botón, esta herramienta guarda copias en el propio servidor y se
+puede programar:
+
 ```
 node tools/backup-db.mjs
 ```
 
-- Se puede hacer **con el juego encendido y gente jugando**: copia la base entera de una vez (con
-  una base muy grande, el juego puede ir un poco más lento esos segundos).
+- Se puede hacer con el juego encendido y gente jugando: copia la base entera de una vez (con una base muy grande, el juego
+  puede ir un poco más lento esos segundos).
 - Crea un archivo `trivigalaxia-AAAAMMDD-HHMMSS.db` en la carpeta `backups` (dentro de la carpeta
   de datos), comprueba que está sano y conserva las **14 copias más recientes**. Mientras se hace, el
   archivo se llama `...db.partial`: si la copia se corta o sale mal, nunca queda con el nombre de una
@@ -421,53 +501,24 @@ node tools/backup-db.mjs
 - Opciones: `--keep 30` (guardar 30 copias; `0` = no borrar ninguna) y `--out /otra/carpeta`
   (guardarlas en otro sitio, por ejemplo un disco USB o una carpeta sincronizada con la nube).
 
-**No copies el archivo `trivigalaxia.db` «a mano» con el juego encendido**: puede quedar a medias.
-Usa siempre la herramienta.
-
-**Guarda copias fuera del servidor.** Una copia que está en el mismo disco no sirve si el disco se
-estropea:
-
-- Red local: copia la carpeta `data/backups` a un USB o a la nube.
-- Docker: `docker compose cp app:/data/backups ./copias`
-- Fly.io: `fly ssh sftp get /data/backups/<nombre-del-archivo>.db`
-- Render: hace copias diarias del disco por su cuenta (pestaña **Disks**).
-
-**Hazlas con regularidad** (por ejemplo cada semana, y siempre antes de actualizar). En un servidor
-Linux se puede automatizar cada noche con `cron`:
+En un servidor Linux se puede automatizar cada noche con `cron`:
 
 ```
 0 3 * * * cd /ruta/a/trivigalaxia && docker compose exec -T -u node app node tools/backup-db.mjs
 ```
 
-**Restaurar una copia** (igual en todas las opciones, sin apagar nada a mano):
+**Una copia que está en el mismo disco no sirve si el disco se estropea.** Descarga de vez en cuando una con el botón, o
+llévate las del servidor: en red local, copia la carpeta `data/backups` a un USB; con Docker,
+`docker compose cp app:/data/backups ./copias`; en Fly.io, `fly ssh sftp get /data/backups/<nombre-del-archivo>.db`. Render hace
+además copias diarias del disco por su cuenta (pestaña **Disks**).
 
-1. Pon el archivo de la copia en la carpeta de datos con el nombre **`restaurar.db`**.
-2. **Reinicia** el juego.
-
-Al arrancar, el juego comprueba que `restaurar.db` está sano y lo convierte en la base de datos. La que
-había no se borra: queda apartada como `trivigalaxia-antes-de-restaurar-AAAAMMDD-HHMMSS.db` (bórrala
-cuando veas que todo va bien). Si `restaurar.db` no es una copia válida, el juego arranca con los datos
-de siempre, lo renombra a `restaurar.db.no-valida` y lo explica en el registro. Las partidas online en
-curso se pierden al reiniciar: hazlo cuando no haya nadie jugando.
-
-| Opción | Paso 1 (copia de la carpeta `backups`) | Paso 2 (reiniciar) |
-|---|---|---|
-| A. Red local | copia `data/backups/<archivo>.db` como `data/restaurar.db` | `Ctrl + C` y `npm start` |
-| B. Render | en **Shell**: `cp /data/backups/<archivo>.db /data/restaurar.db` | **Restart service** (menú **Manual Deploy** del servicio) |
-| C. Railway | en `railway ssh`: `cp /data/backups/<archivo>.db /data/restaurar.db` | pestaña **Deployments**: menú «⋮» del despliegue activo → **Restart** |
-| D. Fly.io | `fly ssh console -C "cp /data/backups/<archivo>.db /data/restaurar.db"` | `fly apps restart` |
-| E. Docker | `docker compose exec -u node app cp /data/backups/<archivo>.db /data/restaurar.db` | `docker compose restart app` |
-
-Si la copia está en **tu ordenador** y no en el servidor: con Docker,
-`docker compose cp ./<archivo>.db app:/data/restaurar.db`; en Fly.io, `fly ssh sftp shell` y
-`put <archivo>.db /data/restaurar.db`. Da igual que el archivo quede como propiedad de root: la imagen
-Docker devuelve al usuario del juego todo lo que hay en `/data` al arrancar.
+**No copies el archivo `trivigalaxia.db` «a mano» con el juego encendido**: puede quedar a medias. Usa el botón o la herramienta.
 
 **La clave de las contraseñas que pone el profe.** Las contraseñas que un adulto pone desde **Zona de
 adultos › Cuentas** se guardan cifradas para poder volver a verlas (las que eligen los alumnos, no). La
 clave está en un archivo aparte de la carpeta de datos, **`clave-contrasenas.key`**, que el juego crea solo.
 
-- **No va en las copias** de `tools/backup-db.mjs`, a propósito: con una copia sola no se pueden leer. Aun
+- **No va en las copias**, ni en las del botón ni en las de `tools/backup-db.mjs`, a propósito: con una copia sola no se pueden leer. Aun
   así, **guarda las copias como algo privado**: las contraseñas que propone el juego (dos palabras y dos
   cifras) son fáciles para que un niño las escriba, y alguien con una copia y un programa para probar
   combinaciones puede acabar adivinándolas. Probando desde la pantalla de entrada no puede: hay límite de intentos.
@@ -482,7 +533,7 @@ clave está en un archivo aparte de la carpeta de datos, **`clave-contrasenas.ke
 
 ### 9.2 Actualizar el juego
 
-**Haz antes una copia de seguridad.** Los datos no se tocan al actualizar: están en la carpeta de
+**Haz antes una copia de seguridad** (Zona de adultos › Copia de seguridad, [9.1](#91-copias-de-seguridad)). Los datos no se tocan al actualizar: están en la carpeta de
 datos (o en el disco/volumen), aparte del programa.
 
 - **Red local**: apaga el juego (`Ctrl + C`), sustituye los archivos del juego por los nuevos **sin
@@ -550,8 +601,9 @@ hubiera abiertas se cierran solas en 10 minutos como mucho.
 
 Si alguien intenta adivinarla, el juego lo frena solo: 5 fallos seguidos bloquean esa cuenta 15 minutos,
 10 fallos por hora desde una misma conexión la paran a ella, y 30 en total ponen la entrada en pausa 15
-minutos para todos (en los mensajes del servidor aparece «Zona de adultos: 30 contraseñas de adultos
-equivocadas…»). Los intentos de crear una cuenta de profe con una contraseña equivocada cuentan igual.
+minutos para todos menos los profes (en los mensajes del servidor aparece «Zona de adultos: 30 contraseñas de
+adultos equivocadas…»). A una cuenta de profe solo la paran sus propios fallos, así que los de un niño no la dejan
+fuera de la zona (si se bloquea, también sale un aviso en esos mensajes). Los intentos de crear una cuenta de profe con una contraseña equivocada cuentan igual.
 Si ves ese aviso y no has sido tú, cambia la contraseña desde la zona.
 
 ### 9.4 Ver cómo va el servidor
@@ -590,7 +642,9 @@ Para saber si el servidor está vivo desde fuera, abre `https://tu-direccion/hea
 | «`EADDRINUSE`» o «el puerto 3000 está en uso» | Ya hay otro programa (o el propio juego) usando ese puerto. Cierra el otro o usa otro puerto (apartado 3.4). |
 | Tras actualizar o reiniciar en la nube **han desaparecido todas las cuentas** | El servicio no tiene disco permanente o no está montado en `/data`. Revisa el disco (Render), el volumen con «Mount path» `/data` (Railway) o `fly volumes list` (Fly.io). |
 | El servicio no arranca y el registro dice que no puede escribir en `/data` o en `trivigalaxia.db` | La carpeta o algún archivo de dentro (por ejemplo una copia restaurada desde una consola de root) no es del usuario del juego. Con la imagen Docker del proyecto se corrige solo al arrancar, carpeta y archivos; si has cambiado el usuario del contenedor, deja el de por defecto. Sin Docker: `chown -R <usuario> <carpeta de datos>`. |
-| Tras restaurar, el registro dice «restaurar.db no es una copia válida» | El archivo estaba incompleto o no era una copia del juego. El juego sigue con los datos de antes; vuelve a copiar la copia (apartado [9.1](#91-copias-de-seguridad)). |
+| Tras restaurar, el registro dice «restaurar.db no es una copia válida» | El archivo estaba incompleto, no era una copia del juego o la hizo una versión más nueva (el registro dice cuál de las tres). El juego sigue con los datos de antes; repite los pasos del apartado [9.1](#91-copias-de-seguridad). |
+| En la Zona de adultos no sale «Copia de seguridad» | Solo sale con una **cuenta de profe**. Se activa en la propia zona: **Juego online › Cuenta de profe**. |
+| «La copia no cabe en el disco del servidor» | Mira qué ocupa: `ls -lh /data /data/backups`. Borra copias antiguas que ya tengas guardadas fuera, o amplía el disco. Los datos del juego no corren peligro. |
 | Al jugar muchos a la vez desde el mismo colegio sale «Demasiados intentos» | Todo el colegio sale a internet por la misma IP. Los jugadores con sesión ya no comparten límite, pero si pasa al entrar o registrarse, sube los límites con las variables `RATE_LIMIT_...` (apartado [11](#11-referencia-variables-de-entorno)). |
 | Detrás de nginx nadie puede entrar («Esta petición viene de otro sitio») o el online no conecta | Falta conservar la cabecera `Host` o las cabeceras del WebSocket: usa el bloque de nginx del [apartado 7](#7-opción-e-servidor-propio-vps-con-docker). |
 | Las partidas online se cortan cada poco | La plataforma está apagando la máquina cuando no hay visitas, o hay más de una máquina. Deja **una** máquina siempre encendida (en Fly.io: `fly scale count 1`; el `fly.toml` ya trae `auto_stop_machines = "off"`). |
@@ -598,7 +652,7 @@ Para saber si el servidor está vivo desde fuera, abre `https://tu-direccion/hea
 | La Zona de adultos dice «Falta configurar la contraseña de adultos en el servidor» | No hay `ADULT_PASSWORD` (ni una guardada de antes). Añádela en el panel (en Render: **Environment → Add Environment Variable**) y deja que el servicio se reinicie. Mientras falte tampoco se pueden crear cuentas de profe. |
 | En el registro sale «ADULT_MASTER_PIN ya no se usa» | Es un aviso, no un error: el PIN de 4 cifras se ha sustituido por la contraseña de adultos. Pon `ADULT_PASSWORD` y borra `ADULT_MASTER_PIN` del panel o del `.env`. |
 | Has cambiado `ADULT_PASSWORD` y la contraseña de adultos sigue siendo la de antes | Es a propósito si alguien la cambió desde la zona (Cuenta › Cambiar la contraseña de adultos): ese cambio se mantiene y la variable no lo pisa (si nadie la cambió desde la zona, la nueva variable vale al reiniciar). Para imponer la de la variable, usa `node tools/reset-adult-password.mjs` ([9.3](#93-restablecer-una-contraseña-o-la-contraseña-de-adultos)). |
-| La Zona de adultos dice «demasiadas contraseñas equivocadas desde esta conexión» o que la entrada «está en pausa para todos» | Alguien ha probado muchas contraseñas equivocadas (quizá un peque intentando adivinarla). Toda la casa o el colegio comparte la misma conexión, así que el bloqueo es para todos los dispositivos de esa red: espera a que acabe la cuenta atrás (como mucho 1 hora) o reinicia el servicio, que lo borra. `tools/reset-adult-password.mjs` no lo quita. Si crees que alguien la conoce, cámbiala después desde la zona. |
+| La Zona de adultos dice «demasiadas contraseñas equivocadas desde esta conexión» o que la entrada «está en pausa» | Alguien ha probado muchas contraseñas equivocadas (quizá un peque intentando adivinarla). Toda la casa o el colegio comparte la misma conexión, así que el bloqueo es para todos los dispositivos de esa red, menos si se entra con una **cuenta de profe**, que no tiene que esperar. Si no tienes ninguna: espera a que acabe la cuenta atrás (como mucho 1 hora) o reinicia el servicio, que lo borra. `tools/reset-adult-password.mjs` no lo quita. Si crees que alguien la conoce, cámbiala después desde la zona. |
 | El servidor no arranca en producción por «un módulo no se pudo cargar» | Falta algún archivo del juego o está dañado: vuelve a copiar el proyecto completo. |
 
 Para ver los mensajes del servidor: la ventana de la terminal (red local), la pestaña **Logs**
@@ -641,7 +695,7 @@ arranca con `node --env-file=.env server/index.js`.
   desde sus consolas también es de root) y enseguida suelta los privilegios. También
   funciona arrancándolo directamente sin root (`--user node`) si `/data` es escribible.
 - La imagen incluye `server/`, `shared/`, `content/`, `public/` y `tools/` (el servidor usa el
-  validador de planetas de `tools/` al arrancar).
+  validador de planetas de `tools/` al arrancar), y una carpeta `/root/.ssh` vacía, que Render pide para dejar entrar por SSH.
 - `Procfile` (`web: node server/index.js`) es para plataformas tipo Heroku o Dokku que arrancan Node
   sin Docker. Ahí hay que definir `NODE_ENV=production`, `TRUST_PROXY=1` y un `DATA_DIR` en un disco
   **permanente**: sin él, la base de datos se pierde en cada despliegue (Heroku, por ejemplo, no tiene

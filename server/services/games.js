@@ -631,6 +631,8 @@ export default function createGamesService(ctx) {
       perfect: parts.homework ? perfectHomework(parts.homework) : counted && stats.perfect,
       lives: state.lives,
       maxLives: state.maxLives,
+      outOfQuestions: Boolean(state.outOfQuestions),
+      maxTime: engine.maxTimeReached(state),
       powerupsUsed: [...state.powerupsUsed],
       ...parts,
       earnings,
@@ -688,6 +690,7 @@ export default function createGamesService(ctx) {
   function init() {
     const restored = store.load();
     if (restored) ctx.log.info(`partidas individuales recuperadas: ${restored}`);
+    for (const state of store.values()) if (engine.capOldClock(state)) store.persist(state); // de antes del tope de Contrarreloj
     sweepTimer = setInterval(() => {
       try { sweep(); } catch (err) { ctx.log.error('fallo barriendo partidas caducadas:', err); }
     }, SOLO_RULES.cleanupEveryMs);

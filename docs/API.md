@@ -30,7 +30,7 @@ en qué orden en cada pantalla. El resto del documento es la referencia de cada 
 | 14 | [Amigos](#14-amigos-apifriends) | `/api/friends`: lista, `search`, `requests` (enviar, aceptar, rechazar, cancelar), eliminar, bloquear (`/:userId/block`, `blocked`); aviso WS `friends_update` |
 | 15 | [Perfil público](#15-perfil-público-apiprofileusername) | `GET /api/profile/:username` |
 | 16 | [Paquetes de profe](#16-paquetes-de-profe-apicustom-packs) | `/api/custom-packs`: CRUD, preguntas, importar, exportar, duplicar y ponerlos en la tienda; `/api/custom-images` y `/img/foto/<id>`: fotos |
-| 17 | [Zona de adultos](#17-zona-de-adultos-apiadults) | `/api/adults`: `status`, `unlock`, `lock`, `overview`, `settings`, `teacher`, `adult-password`, `accounts`, `accounts/delete`, `learning`, `export`, `recovery-code`, `password`, `delete-account` (retiradas: `gate`, `pin`…, 410) |
+| 17 | [Zona de adultos](#17-zona-de-adultos-apiadults) | `/api/adults`: `status`, `unlock`, `lock`, `overview`, `settings`, `teacher`, `adult-password`, `accounts`, `accounts/delete`, `learning`, `export`, `recovery-code`, `password`, `delete-account`, `backup` (retiradas: `gate`, `pin`…, 410) |
 | 18 | [Administración](#18-administración-apiadmin) | `GET /api/admin/stats` |
 | 19 | [Juego online por REST](#19-juego-online-por-rest-apionline-apiclass-reports) | `GET /api/online`, `rooms/:code`, `history`, `presence`; `/api/class-reports` |
 | 20 | [WebSocket](#20-websocket-ws) | `/ws` |
@@ -423,8 +423,8 @@ Cuerpo (**cuenta de profe**, decisión del dueño):
 Con `teacher: true` el servidor comprueba, por este orden: que haya contraseña de adultos en el servidor
 (`409 conflict`, `adult_password_missing`, `details.field: "teacher"`), el resto de campos y que el apodo
 esté libre (sin gastar intentos) y, por último, la contraseña de adultos. Cada intento se cuenta **antes** de
-comprobarla en los **mismos límites** que la entrada a la zona de adultos (10 fallos por hora desde una IP,
-30 en total; §17), así que el registro no sirve para adivinarla. Si es correcta, la cuenta nace con
+comprobarla en los **mismos límites** que la entrada a la zona de adultos desde una cuenta que no es de profe
+(10 fallos por hora desde una IP, 30 en total; §17), aunque quien se registre tenga abierta la sesión de un profe, así que el registro no sirve para adivinarla. Si es correcta, la cuenta nace con
 `user.isTeacher: true` (`users.is_teacher = 1`); si no, **no se crea nada** (ni sesión).
 
 Respuesta `200`:
@@ -456,7 +456,7 @@ Errores de la cuenta de profe (reales):
 {"error":{"code":"validation","message":"Esa no es la contraseña de adultos.","details":{"field":"adultPassword","reason":"wrong_adult_password","attemptsLeft":9}}}
 {"error":{"code":"validation","message":"«cuenta de profe» debe ser verdadero o falso.","details":{"field":"teacher"}}}
 {"error":{"code":"conflict","message":"Falta configurar la contraseña de adultos en el servidor. Quien lo gestiona tiene que poner la variable ADULT_PASSWORD.","details":{"field":"teacher","reason":"adult_password_missing"}}}
-{"error":{"code":"rate_limited","message":"Se han escrito demasiadas contraseñas de adultos equivocadas desde esta conexión. Inténtalo más tarde.","details":{"field":"adultPassword","reason":"adult_password_locked","scope":"ip","lockedUntil":"2026-12-21T17:31:53.384Z","retryAfterSeconds":3600}}}
+{"error":{"code":"rate_limited","message":"Se han escrito demasiadas contraseñas de adultos equivocadas desde esta conexión. Inténtalo más tarde. Con una cuenta de profe se puede entrar sin esperar.","details":{"field":"adultPassword","reason":"adult_password_locked","scope":"ip","lockedUntil":"2026-12-21T17:31:53.384Z","retryAfterSeconds":3600}}}
 ```
 
 `400 validation` (apodo con formato incorrecto o malsonante, `details.field = "username"`),
@@ -1271,7 +1271,7 @@ cada una (`result`, `summary`, `rewards`, `wallet`, `powerup`, `effect`, `abando
 | `answered`, `correct`, `wrong`, `score`, `streak`, `maxStreak` | marcador |
 | `total` | nº de preguntas de la partida; `null` en contrarreloj y supervivencia (sin fin) |
 | `lives`, `maxLives` | vidas (supervivencia y jefe); `null` en el resto |
-| `clock` | solo contrarreloj: `{ totalMs, remainingMs, running, bonusMs, penaltyMs }`; `null` en el resto |
+| `clock` | solo contrarreloj: `{ totalMs, remainingMs, running, bonusMs, penaltyMs, maxMs, roomMs }`; `null` en el resto. `maxMs` = lo más que puede durar la partida (180000); `roomMs` = lo que aún se puede alargar el reloj (`0` = ha llegado al tope: ya no se suman segundos) |
 | `powerups.allowed` | `false` en el reto diario y en los deberes |
 | `powerups.used` | comodines usados en la partida, en orden |
 | `powerups.remainingInGame` | cuántos más se pueden usar (máx. `POWERUP_LIMITS.perGame` = 3) |
@@ -1326,7 +1326,7 @@ tiempo agotado → `null`.
 | `ms` | tiempo que tardó, medido por el servidor |
 | `streak` | racha tras esta respuesta |
 | `lifeLost` | se ha perdido una vida |
-| `clockDeltaMs` | contrarreloj: `2000` por acierto, `-3000` por fallo; `null` en el resto |
+| `clockDeltaMs` | contrarreloj: `2000` por acierto (menos si ya no cabe entero en el tope de la partida; `0` si no cabe nada), `-3000` por fallo; `null` en el resto |
 | `difficultyChange` | `1` / `-1` si la dificultad acaba de subir / bajar; `0` si no |
 | `secondChance` | se contestó en el segundo intento del escudo |
 | `clearedFromReview` | esta pregunta acaba de salir de la lista de repaso |
@@ -1364,7 +1364,7 @@ Respuesta `200` (partida clásica):
 Con `{"mode":"timeattack","packIds":["mates"],"difficulty":1,"hold":true}`:
 
 ```json
-{"game":{"id":"g_a6c31c9b10b19d1069","mode":"timeattack","phase":"ready","packIds":["mates"],"difficulty":1,"currentDifficulty":1,"answered":0,"total":null,"correct":0,"wrong":0,"score":0,"streak":0,"maxStreak":0,"lives":null,"maxLives":null,"clock":{"totalMs":60000,"remainingMs":60000,"running":false,"bonusMs":2000,"penaltyMs":3000},"powerups":{"allowed":true,"used":[],"remainingInGame":3,"usedOnQuestion":false,"inventory":{"fifty":1,"freeze":1,"double":0,"shield":0,"skip":0}},"adventure":null,"trial":false,"dailyDay":null,"canFinish":true,"startedAt":"2026-12-20T16:09:11.350Z","expiresInMs":899999},
+{"game":{"id":"g_a6c31c9b10b19d1069","mode":"timeattack","phase":"ready","packIds":["mates"],"difficulty":1,"currentDifficulty":1,"answered":0,"total":null,"correct":0,"wrong":0,"score":0,"streak":0,"maxStreak":0,"lives":null,"maxLives":null,"clock":{"totalMs":60000,"remainingMs":60000,"running":false,"bonusMs":2000,"penaltyMs":3000,"maxMs":180000,"roomMs":120000},"powerups":{"allowed":true,"used":[],"remainingInGame":3,"usedOnQuestion":false,"inventory":{"fifty":1,"freeze":1,"double":0,"shield":0,"skip":0}},"adventure":null,"trial":false,"dailyDay":null,"canFinish":true,"startedAt":"2026-12-20T16:09:11.350Z","expiresInMs":899999},
  "question":null,"finished":false,"serverTime":"2026-12-20T16:09:11.351Z"}
 ```
 
@@ -1521,7 +1521,7 @@ Un error **no** cuenta como respuesta: la pregunta sigue en juego y su reloj sig
 | Modo | Preguntas | Tiempo | Termina cuando | Particularidades |
 |---|---|---|---|---|
 | `classic` | 10 | por pregunta | se contestan las 10 | dificultad `auto` adaptativa |
-| `timeattack` | sin fin (máx. 200) | **60 s globales** (`game.clock`), sin límite por pregunta | el reloj llega a 0, `finish` o la respuesta 200 | +2 s por acierto, −3 s por fallo |
+| `timeattack` | sin fin (máx. 200) | **60 s globales** (`game.clock`), sin límite por pregunta | el reloj llega a 0, `finish` o la respuesta 200 | +2 s por acierto, −3 s por fallo; **como mucho, 3 minutos** |
 | `survival` | sin fin (máx. 200) | por pregunta | se pierden las 3 vidas, `finish` o la respuesta 200 | la dificultad sube un escalón cada 5 aciertos |
 | `adventure` | 8 (jefe: 12) | por pregunta | se contestan todas (jefe: o se pierden las 3 vidas) | estrellas, ver §11 |
 | `daily` | 10 | por pregunta | se contestan las 10 | iguales para todos, sin comodines, una vez al día (§12) |
@@ -1540,6 +1540,11 @@ Un error **no** cuenta como respuesta: la pregunta sigue en juego y su reloj sig
   Cuando el reloj del cliente llega a 0 hay que llamar a `finish`. Si una respuesta llega con el
   reloj agotado (más 1,5 s de tolerancia) **no cuenta**: la partida termina y esa respuesta trae
   `result: null` junto con el fin de partida.
+- **Tiempo máximo de Contrarreloj**: `SOLO_MODES.timeattack.maxSeconds` (180 s) desde que arranca el reloj, comodines incluidos.
+  `game.clock.remainingMs` nunca pasa de lo que queda hasta ese tope, y `clockDeltaMs` y el `addedMs` de `freeze` son lo que suman
+  de verdad. Un fallo resta 3 s también en el tope, y esos se pueden recuperar. `summary.maxTime` dice si se ha jugado entero. Una
+  partida guardada antes de que hubiera tope lo recibe al arrancar el servidor: los 3 minutos o, si es más, lo que
+  marcaba su reloj hasta 60 s.
 - **Tope de los modos sin fin**: contrarreloj y supervivencia terminan solas al contestar la
   pregunta **200** (`SOLO_RULES.maxEndlessAnswers`, en el servidor). Esa respuesta llega como
   cualquier otra última respuesta (`finished: true` con `result`, `summary`, `rewards` y `wallet`)
@@ -1556,7 +1561,7 @@ Un error **no** cuenta como respuesta: la pregunta sigue en juego y su reloj sig
 Ejemplo real de contrarreloj (respuesta a un acierto; trae ya la siguiente pregunta):
 
 ```json
-{"game":{"id":"g_a6c31c9b10b19d1069","mode":"timeattack","phase":"question","packIds":["mates"],"difficulty":1,"currentDifficulty":1,"answered":1,"total":null,"correct":1,"wrong":0,"score":150,"streak":1,"maxStreak":1,"lives":null,"maxLives":null,"clock":{"totalMs":60000,"remainingMs":61997,"running":true,"bonusMs":2000,"penaltyMs":3000},"powerups":{"allowed":true,"used":[],"remainingInGame":3,"usedOnQuestion":false,"inventory":{"fifty":1,"freeze":1,"double":0,"shield":0,"skip":0}},"adventure":null,"trial":false,"dailyDay":null,"canFinish":true,"startedAt":"2026-12-20T16:09:11.350Z","expiresInMs":900000},
+{"game":{"id":"g_a6c31c9b10b19d1069","mode":"timeattack","phase":"question","packIds":["mates"],"difficulty":1,"currentDifficulty":1,"answered":1,"total":null,"correct":1,"wrong":0,"score":150,"streak":1,"maxStreak":1,"lives":null,"maxLives":null,"clock":{"totalMs":60000,"remainingMs":61997,"running":true,"bonusMs":2000,"penaltyMs":3000,"maxMs":180000,"roomMs":118000},"powerups":{"allowed":true,"used":[],"remainingInGame":3,"usedOnQuestion":false,"inventory":{"fifty":1,"freeze":1,"double":0,"shield":0,"skip":0}},"adventure":null,"trial":false,"dailyDay":null,"canFinish":true,"startedAt":"2026-12-20T16:09:11.350Z","expiresInMs":900000},
  "question":{"seq":2,"number":2,"id":"mates-1-029","packId":"mates","d":1,"t":"truefalse","q":"Justo después del 39 va el 50.","options":null,"timeLimitMs":null,"remainingMs":null,"eliminated":[],"powerup":null,"double":false,"shield":false,"secondChance":false},
  "finished":false,
  "result":{"seq":1,"number":1,"questionId":"mates-1-008","answer":2,"correct":true,"timedOut":false,"retry":false,"correctAnswer":2,"explanation":"El 71 tiene 7 decenas, más que los otros. Para comparar números, mira primero las decenas.","points":150,"ms":2,"streak":1,"lifeLost":false,"clockDeltaMs":2000,"difficultyChange":0,"secondChance":false,"clearedFromReview":false},
@@ -1623,6 +1628,8 @@ recortado a 2 de 10 para que quepa):
 | `durationMs` | duración total de la partida |
 | `perfect` | sin fallos y con al menos 8 respuestas |
 | `lives`, `maxLives` | vidas al acabar (supervivencia y jefe) |
+| `outOfQuestions` | ha terminado porque no quedaban más preguntas (solo con paquetes de profe, que no repiten) |
+| `maxTime` | solo contrarreloj: ha durado el tiempo máximo (§10.3); `false` en el resto |
 | `powerupsUsed` | comodines usados |
 | `stars` | estrellas del nivel (solo en la Campaña; `null` en el resto) |
 | `adventure` | solo en la Campaña, ver §11 |
@@ -1645,9 +1652,9 @@ Sin cuerpo (o `{"gameId":"g_…"}`, opcional, §10.1). Termina **cobrando lo gan
 (`game.canFinish`). Devuelve el fin de partida (sin `result`):
 
 ```json
-{"game":{"id":"g_a6c31c9b10b19d1069","mode":"timeattack","phase":"finished","packIds":["mates"],"difficulty":1,"currentDifficulty":1,"answered":8,"total":null,"correct":7,"wrong":1,"score":1200,"streak":6,"maxStreak":6,"lives":null,"maxLives":null,"clock":{"totalMs":60000,"remainingMs":70970,"running":false,"bonusMs":2000,"penaltyMs":3000},"powerups":{"allowed":true,"used":[],"remainingInGame":3,"usedOnQuestion":false,"inventory":{"fifty":1,"freeze":1,"double":0,"shield":0,"skip":0}},"adventure":null,"trial":false,"dailyDay":null,"canFinish":true,"startedAt":"2026-12-20T16:09:11.350Z","expiresInMs":899996},
+{"game":{"id":"g_a6c31c9b10b19d1069","mode":"timeattack","phase":"finished","packIds":["mates"],"difficulty":1,"currentDifficulty":1,"answered":8,"total":null,"correct":7,"wrong":1,"score":1200,"streak":6,"maxStreak":6,"lives":null,"maxLives":null,"clock":{"totalMs":60000,"remainingMs":70970,"running":false,"bonusMs":2000,"penaltyMs":3000,"maxMs":180000,"roomMs":109000},"powerups":{"allowed":true,"used":[],"remainingInGame":3,"usedOnQuestion":false,"inventory":{"fifty":1,"freeze":1,"double":0,"shield":0,"skip":0}},"adventure":null,"trial":false,"dailyDay":null,"canFinish":true,"startedAt":"2026-12-20T16:09:11.350Z","expiresInMs":899996},
  "question":null,"finished":true,
- "summary":{"gameId":"g_a6c31c9b10b19d1069","mode":"timeattack","packIds":["mates"],"difficulty":1,"finalDifficulty":1,"trial":false,"abandoned":false,"counted":true,"answered":8,"total":null,"correct":7,"wrong":1,"accuracy":88,"score":1200,"maxStreak":6,"avgMs":3,"durationMs":32,"perfect":false,"lives":null,"maxLives":null,"powerupsUsed":[],"stars":null,"adventure":null,"daily":null,"review":null,"records":{"bestScore":1200,"bestCorrect":7,"newBestScore":true,"newBestCorrect":true},"earnings":{"answerCoins":21,"perfectCoins":0,"starCoins":0,"bossCoins":0,"bossGems":0,"dailyCoins":0,"answerXp":70,"completionXp":20},"answers":["…8 entradas…"],"finishedAt":"2026-12-20T16:09:11.382Z"},
+ "summary":{"gameId":"g_a6c31c9b10b19d1069","mode":"timeattack","packIds":["mates"],"difficulty":1,"finalDifficulty":1,"trial":false,"abandoned":false,"counted":true,"answered":8,"total":null,"correct":7,"wrong":1,"accuracy":88,"score":1200,"maxStreak":6,"avgMs":3,"durationMs":32,"perfect":false,"lives":null,"maxLives":null,"outOfQuestions":false,"maxTime":false,"powerupsUsed":[],"stars":null,"adventure":null,"daily":null,"review":null,"records":{"bestScore":1200,"bestCorrect":7,"newBestScore":true,"newBestCorrect":true},"earnings":{"answerCoins":21,"perfectCoins":0,"starCoins":0,"bossCoins":0,"bossGems":0,"dailyCoins":0,"answerXp":70,"completionXp":20},"answers":["…8 entradas…"],"finishedAt":"2026-12-20T16:09:11.382Z"},
  "rewards":{"coins":21,"gems":0,"xp":90,"levelUps":[],"powerups":{},"chests":[],"items":[],"packs":[],"achievements":[],"missions":[]},
  "wallet":{"coins":631,"gems":8,"xp":340,"level":3,"xpInLevel":90,"xpToNext":200,"trophies":0},
  "serverTime":"2026-12-20T16:09:11.383Z"}
@@ -1700,7 +1707,7 @@ abandona. En el reto diario y en los deberes no hay comodines.
 | Comodín | `effect` | Qué pasa |
 |---|---|---|
 | `fifty` | `{"eliminated":[0,3]}` | quita dos opciones incorrectas (índices de `options`); también quedan en `question.eliminated`. No vale en `truefalse`. Responder una eliminada da `400 validation` |
-| `freeze` | `{"addedMs":10000}` | +10 s a la pregunta (o al reloj global en contrarreloj); `remainingMs` ya viene sumado |
+| `freeze` | `{"addedMs":10000}` | +10 s a la pregunta (o al reloj global en contrarreloj, donde `addedMs` es menor si no caben todos en el tope de 3 minutos); `remainingMs` ya viene sumado. Si en contrarreloj cabe menos de 1 s, `409 conflict` (`reason: "max_time"`) y no se gasta |
 | `double` | `{"double":true}` | si se acierta, la pregunta vale el doble de puntos |
 | `shield` | `{"shield":true}` | si se falla (o se agota el tiempo), segunda oportunidad en la misma pregunta |
 | `skip` | `{"skipped":"<id de la pregunta saltada>"}` | cambia la pregunta por otra nueva (`question` trae la nueva, con `seq` nuevo y el tiempo completo); `skipped` es el id de la saltada, que no cuenta |
@@ -1755,6 +1762,7 @@ Errores (reales):
 | 409 | `conflict` | `reason: "no_question"` | no hay pregunta en juego (`ready` o `feedback`) |
 | 409 | `conflict` | `reason: "game_limit"` | ya usó 3 en la partida |
 | 409 | `conflict` | `reason: "question_limit"` | ya usó uno en esta pregunta |
+| 409 | `conflict` | `reason: "max_time"` | `freeze` en contrarreloj cuando el reloj ya ha llegado al tope: no se gasta |
 | 409 | `conflict` | `reason: "time_over"` | el tiempo de la pregunta (o el reloj global) ya se agotó |
 | 409 | `conflict` | `reason: "not_current"`, `seq` | el `seq` enviado no es el actual |
 | 409 | `conflict` | `reason: "not_current"`, `gameId`, `seq` | el `gameId` enviado no es el de la partida en curso |
@@ -2850,8 +2858,12 @@ envía en la cabecera `X-Adult-Token`.
     se guarda en la base, `user_kv` `adults:password-fails`). Acertar pone el contador a cero.
   - **por IP**: 10 fallos en una hora; esa conexión espera al final de la hora (la IP es la que ve el servidor:
     detrás de un proxy hace falta `TRUST_PROXY`, docs/DEPLOY.md, o todos compartirían la del proxy).
-  - **global**: 30 fallos en una hora entre todos; la entrada queda en **pausa 15 minutos para todos** y el
-    servidor escribe un aviso en el log (sin contraseñas).
+  - **global**: 30 fallos en una hora entre todos; la entrada queda en **pausa 15 minutos para todos menos las cuentas
+    de profe** y el servidor escribe un aviso en el log (sin contraseñas).
+  - **Cuentas de profe** (docs/AULA.md §2): solo tienen el límite **por cuenta**. Ni el de la IP ni el global les afectan
+    (tampoco una pausa ya empezada), y sus fallos no suman en ellos; así los de un niño no dejan fuera al profe. Si es de
+    profe se lee de la base en **cada intento**: al dejar de serlo pierde la ventaja en ese momento, y conserva sus fallos
+    y su bloqueo. Al bloquearse una cuenta de profe, el servidor escribe un aviso en el log (sin decir cuál).
   Mientras dura un bloqueo, ni la contraseña buena entra. Acertar no gasta intentos.
 
 **Retirado** (decisión del dueño): el PIN de 4 cifras por cuenta, la puerta aritmética, el restablecimiento con el
@@ -2899,9 +2911,10 @@ Admite la cabecera `X-Adult-Token` (opcional) para saber si el token sigue vivo.
 
 `configured`: si el servidor tiene contraseña de adultos (ver arriba). Con `false`, no se puede entrar.
 `lockedUntil`: hasta cuándo está bloqueada la entrada para quien pregunta (`null` si no lo está): el bloqueo de esta
-cuenta, el de esta conexión o la pausa global, el que más dure.
+cuenta, el de esta conexión o la pausa global, el que más dure. Con una cuenta de profe, solo el de su cuenta.
 `lockScope`: de qué es ese bloqueo, para explicarlo bien: `"account"` (fallos desde esta cuenta), `"ip"` (fallos
-desde esta conexión), `"global"` (pausa para todos) o `null`. Son los mismos valores que `details.scope` del `429`.
+desde esta conexión), `"global"` (pausa para todos menos los profes) o `null`. Con `"ip"` y `"global"`, el cliente
+cuenta que con una cuenta de profe se puede entrar sin esperar. Son los mismos valores que `details.scope` del `429`.
 `expiresInSeconds`: segundos que le quedan a la sesión de adulto (0 si no hay).
 
 #### `POST /api/adults/unlock`
@@ -2918,13 +2931,13 @@ Errores (reales):
 {"error":{"code":"validation","message":"Escribe la contraseña de adultos.","details":{"field":"password"}}}
 {"error":{"code":"validation","message":"Esa no es la contraseña de adultos.","details":{"field":"password","reason":"wrong_adult_password","attemptsLeft":4}}}
 {"error":{"code":"rate_limited","message":"Se ha escrito mal la contraseña de adultos demasiadas veces seguidas. Inténtalo más tarde.","details":{"field":"password","reason":"adult_password_locked","scope":"account","lockedUntil":"2026-12-21T16:46:53.399Z","retryAfterSeconds":900}}}
-{"error":{"code":"rate_limited","message":"Se han escrito demasiadas contraseñas de adultos equivocadas desde esta conexión. Inténtalo más tarde.","details":{"field":"password","reason":"adult_password_locked","scope":"ip","lockedUntil":"2026-12-21T17:31:53.384Z","retryAfterSeconds":3600}}}
+{"error":{"code":"rate_limited","message":"Se han escrito demasiadas contraseñas de adultos equivocadas desde esta conexión. Inténtalo más tarde. Con una cuenta de profe se puede entrar sin esperar.","details":{"field":"password","reason":"adult_password_locked","scope":"ip","lockedUntil":"2026-12-21T17:31:53.384Z","retryAfterSeconds":3600}}}
 {"error":{"code":"conflict","message":"Falta configurar la contraseña de adultos en el servidor. Quien lo gestiona tiene que poner la variable ADULT_PASSWORD.","details":{"field":"password","reason":"adult_password_missing"}}}
 ```
 
 | HTTP | `code` | Cuándo |
 |---|---|---|
-| 400 | `validation` | falta la contraseña o no es un texto (`details.field: "password"`), o es incorrecta (`details.reason: "wrong_adult_password"` y `attemptsLeft`: lo que queda del límite más cercano, de la cuenta, la IP o el total) |
+| 400 | `validation` | falta la contraseña o no es un texto (`details.field: "password"`), o es incorrecta (`details.reason: "wrong_adult_password"` y `attemptsLeft`: lo que queda del límite más cercano, de la cuenta, la IP o el total; en una cuenta de profe, de su cuenta) |
 | 409 | `conflict` | `details.reason: "adult_password_missing"`: el servidor no tiene contraseña de adultos |
 | 429 | `rate_limited` | `details.reason: "adult_password_locked"` con `details.scope` `"account"`, `"ip"` o `"global"` (la pausa global también tiene su texto: «La entrada a la zona de adultos está en pausa por demasiadas contraseñas equivocadas…»). Cabecera `Retry-After`, `details.lockedUntil` y `details.retryAfterSeconds` |
 
@@ -3026,7 +3039,7 @@ profes, y sobrevive a los reinicios: `ADULT_PASSWORD` no la pisa). No confundir 
 contraseña de la cuenta del jugador. Además de la sesión de adulto, exige la actual. Cuerpo:
 `{ "currentPassword": "<la actual>", "newPassword": "<la nueva>" }` (8 a 64 caracteres, distinta de la actual; el
 cliente pide la nueva dos veces). Los fallos de `currentPassword` cuentan igual que en `/unlock` (cuenta, IP y
-total). Cierra **todas las demás** sesiones de adulto abiertas, de esta y de las demás cuentas (esta sigue), y deja
+total; en una cuenta de profe, solo la cuenta). Cierra **todas las demás** sesiones de adulto abiertas, de esta y de las demás cuentas (esta sigue), y deja
 una línea en el log (sin la contraseña):
 
 ```json
@@ -3250,6 +3263,50 @@ Error (real):
 ```json
 {"error":{"code":"validation","message":"La contraseña no es correcta.","details":{"field":"password"}}}
 ```
+
+### 17.3 Copia de seguridad (`/api/adults/backup`, solo cuentas de profe)
+
+Descarga de la base entera (docs/AULA.md §1). Otra cuenta: `403 teacher_required`. Una copia a la vez en todo el juego y 6 por hora
+(`429 rate_limited`). El servidor la prepara en un proceso aparte, así que se empieza, se pregunta cómo va y se descarga.
+
+#### `GET /api/adults/backup`
+
+Con `X-Adult-Token`. `last`: la última que se envió entera, de cualquier profe, o `null`. `job`: la de esta sesión si sigue en marcha, o `null`.
+`available: false` si el servidor no guarda en disco.
+
+```json
+{"available":true,"last":{"at":"2026-12-23T11:12:54.855Z","bytes":385024},"job":null}
+```
+
+#### `POST /api/adults/backup`
+
+Con `X-Adult-Token`. Cuerpo: `{ "password": "<contraseña de adultos>" }`; se comprueba siempre, con los límites y errores de `unlock` (§17.1).
+Contesta `202` con la copia. Repetirlo desde la misma sesión mientras está en marcha devuelve la misma, sin gastar otra.
+
+```json
+{"job":{"id":"…43 caracteres…","state":"preparing","name":"trivigalaxia-2026-12-23-1212.db","bytes":null,"error":null,"downloadUrl":null}}
+```
+
+Errores propios: `409 conflict` con `details.reason` `"backup_busy"` (la está haciendo otra sesión) o `"backup_unavailable"`.
+
+#### `GET /api/adults/backup/job/:id`
+
+Cómo va, para preguntar cada segundo: `{ job, last }`. Basta la cookie de la sesión que la pidió (no hace falta `X-Adult-Token`: que se acaben los 10
+minutos no la corta; salir de la zona, sí). De otra sesión o si ya no está: `404` con `reason: "backup_gone"`.
+
+| `state` | Qué pasa |
+|---|---|
+| `preparing` | copiando y comprobando |
+| `ready` | lista: `bytes` y `downloadUrl`. Si nadie la recoge en 3 minutos pasa a `expired` |
+| `downloading` | saliendo hacia el navegador. Parada 2 minutos, se corta |
+| `done` | ha salido entera hacia el navegador, o hacia el proxy que haya delante (`last` ya lo cuenta) |
+| `cut` · `expired` | descarga cortada · nadie la recogió, o se anuló porque quien la pidió salió de la zona o dejó de ser profe (`error: { reason: "closed", message }`) |
+| `failed` | `error: { reason, message }`: `no_space` (no cabe; no gasta del límite), `damaged` o `failed` |
+
+#### `GET /api/adults/backup/file/:ticket`
+
+El archivo (`Content-Disposition: attachment`, con `Content-Length`). `downloadUrl` se abre como una descarga normal del navegador (`<a download>`): vale **una
+sola vez**, solo con la cookie de la sesión que la pidió. No admite `HEAD` ni descargas a trozos. Después: `404` con `reason: "backup_gone"`.
 
 ## 18. Administración (`/api/admin`)
 

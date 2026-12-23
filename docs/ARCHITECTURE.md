@@ -548,7 +548,8 @@ repaso, clasificación semanal, misiones y logros.
 - **Contraseña de adultos de la instalación** (`ctx.auth.adultPassword`, `server/auth/adultPassword.js`; decisión del
   dueño, SPEC §10): `configured()`, `assertConfigured(field)`, `check(input, { userId?, ip, field })` (cuenta el intento
   ANTES de comprobarlo en la cuenta —`user_kv` `adults:password-fails`—, la IP y el total; lanza 400
-  `wrong_adult_password`, 409 `adult_password_missing` o 429 `adult_password_locked`), `change({ userId, ip,
+  `wrong_adult_password`, 409 `adult_password_missing` o 429 `adult_password_locked`; si `userId` es de una cuenta de profe,
+  leído de la base en cada intento, solo cuenta el límite de su cuenta: pasa **siempre** el `userId` si hay sesión), `change({ userId, ip,
   currentPassword, newPassword })`, `lockState({ userId, ip })` e `init()` (siembra desde `ADULT_PASSWORD` si no hay
   nada guardado; nunca pisa una cambiada desde la zona, pero sí una que vino de la variable si esta cambia; avisa en el log si falta o si sigue `ADULT_MASTER_PIN`). La usan
   `routes/auth.js` (registro de profe) y `services/adults.js` (entrar y cambiarla).
@@ -557,6 +558,17 @@ repaso, clasificación semanal, misiones y logros.
   anterior), `read(userId)` → texto o `null`, `stateOf(userId)`, `all()`, `forget(userId)`, `available()`. AES-256-GCM con la clave de
   `DATA_DIR/clave-contrasenas.key`. Para cambiar una contraseña por otra vía no hay que hacer nada: la copia la borra la base.
 - Ninguna contraseña ni código se guarda ni se registra en claro. Las que elige el jugador solo existen como hash.
+
+### `ctx.services.backup` — copia de seguridad descargable (`server/services/backup.js`, `docs/AULA.md` §1, API §17.3)
+
+- `status(user, sessionHash)`, `start(user, sessionHash, password, { ip, alive })`, `job(user, sessionHash, id)` y `download(user, sessionHash, ticket, res)`.
+  Una sola copia en memoria: `preparing` → `ready` → `downloading` → `done`, o `cut`, `expired`, `failed`.
+- El archivo temporal está en `DATA_DIR/copia-temporal/<al azar>.db` (carpeta 700, archivo 600). Se borra al terminar por cualquier motivo, a los 3
+  minutos si nadie lo recoge, a los 2 minutos de una descarga parada, al cerrar (el proceso se mata, no se espera) y al arrancar. `DATA_DIR/backups` no se toca. El borrado no para el juego
+  (`removeCopyAsync`) y la copia siguiente lo espera.
+- **Restaurar**: `tools/restore-db.mjs` trabaja sobre `restaurar.db.partial` → `restaurar.db` → base de datos (`swapInRestore`, en `db/index.js`). Sabe si el juego
+  está encendido porque SQLite no deja salir del modo WAL mientras otro proceso tiene la base abierta. Con `--al-reiniciar` se queda en
+  `restaurar.db`, que el servidor comprueba y pone al arrancar.
 
 ## 9. Utilidades (`server/lib/`)
 
@@ -593,6 +605,11 @@ repaso, clasificación semanal, misiones y logros.
   pero en los NOMBRES limita además el alfabeto al latino (como `ACCOUNT.usernameRegex` o
   `parseGuestName`): ninguna lista de gemelas es completa.
 - `photo.js`: `cleanPhoto(bytes)` → `{ type, data, w, h }`: comprueba que es un JPEG o un WebP de verdad y lo monta de nuevo sin metadatos.
+- `dbCopy.js`: piezas comunes de las copias de seguridad (`tools/backup-db.mjs`, `tools/restore-db.mjs`, `services/backup.js` y `db/index.js`):
+  sitio en disco (`assertRoom`, con 20 MB de reserva), `assertIntegrity`, `assertUsable` (es de TriviGalaxia y no de una versión más nueva),
+  `emptySessions` y `makeCleanCopy({ source, target, dir })` (`VACUUM INTO`: compacta, sin las páginas libres, y con las sesiones borradas y
+  sobrescritas). Los fallos son `CopyError` con `reason`. Es síncrono y lento con una base grande: en el servidor solo se llama desde `backupProcess.js`.
+- `backupProcess.js`: proceso aparte (`fork`, con prioridad baja) que ejecuta `makeCleanCopy` y contesta con un mensaje.
 - `recoveryCode.js`, `logger.js`, `http.js` (`asyncHandler`, `readBinary` para cuerpos binarios con tope de tamaño y de tiempo).
 
 ## 10. Pasarela WebSocket (`ctx.gateway`)
@@ -666,7 +683,7 @@ están creadas para el área indicada, que es quien define cómo se usan.
 |---|---|---|---|
 | `adventure_progress` | `(user_id, pack_id, level)` | `stars` 0-3 (mejor marca), `best_score`, `best_correct`, `attempts`, `first_cleared_at`, `updated_at` | partidas individuales (la base la **lee** para estrellas totales y `GET /api/packs`) |
 | `game_history` | `id` | una fila por jugador y partida terminada: `mode`, `online`, `pack_ids` JSON, `difficulty`, `correct`, `total`, `score`, `max_streak`, `perfect`, `place`, `players`, `won`, `coins`, `xp`, `duration_ms`, `meta` JSON, `day`, `finished_at` | base (`activity.recordGame`) |
-| `solo_games` | `user_id` | partida individual en curso (una por usuario): `game_id`, `mode`, `state` JSON (incluye las claves de corrección: nunca al cliente; se reescribe entero en cada jugada, por eso contrarreloj y supervivencia terminan solas a las `SOLO_RULES.maxEndlessAnswers` = 200 respuestas), `created_at`, `updated_at`, `expires_at` | partidas individuales |
+| `solo_games` | `user_id` | partida individual en curso (una por usuario): `game_id`, `mode`, `state` JSON (incluye las claves de corrección: nunca al cliente; se reescribe entero en cada jugada, por eso contrarreloj y supervivencia terminan solas a las `SOLO_RULES.maxEndlessAnswers` = 200 respuestas; en contrarreloj, `clock.maxAt` = hora tope de la partida, que `games.init` pone a las guardadas antes de que la hubiera), `created_at`, `updated_at`, `expires_at` | partidas individuales |
 | `answer_stats` | `(user_id, pack_id, difficulty, day)` | `answers`, `correct`, `total_ms` | base (`activity.recordAnswer`); las estadísticas la leen |
 | `seen_questions` | `(user_id, question_id)` | `seen_at`; recortada a las 600 más recientes | base (`questions.markSeen`) |
 | `wrong_answers` | `(user_id, question_id)` | repaso: `pack_id`, `difficulty`, `wrong_count`, `correct_streak`, `last_wrong_at`, `updated_at` | base (`activity.recordAnswer`) |
@@ -744,7 +761,7 @@ fuera de la tienda.
 
 | Tabla | Clave | Contenido |
 |---|---|---|
-| `app_kv` | `key` | clave/valor global del servidor (`value` JSON, `updated_at`). `adults:password` = contraseña de adultos de la instalación (`{ hash, source: env|zone|tool, updatedAt }`, hash scrypt; ver API §17). `teacher:control` = interruptores del profe (`{ packsOff, modesOff, difficultiesOff, updatedAt, updatedBy, unlocksDay }`; los ids que ya no existen se ignoran). `daily:questions` = preguntas fijadas del reto del día (`{ day, ids }`, solo el día en curso). La antigua `adults:master-pin` la borra la migración `420_adult_password` |
+| `app_kv` | `key` | clave/valor global del servidor (`value` JSON, `updated_at`). `adults:password` = contraseña de adultos de la instalación (`{ hash, source: env|zone|tool, updatedAt }`, hash scrypt; ver API §17). `teacher:control` = interruptores del profe (`{ packsOff, modesOff, difficultiesOff, updatedAt, updatedBy, unlocksDay }`; los ids que ya no existen se ignoran). `backup:last` = última copia de seguridad que se descargó entera (`{ at, bytes }`). `daily:questions` = preguntas fijadas del reto del día (`{ day, ids }`, solo el día en curso). La antigua `adults:master-pin` la borra la migración `420_adult_password` |
 | `schema_migrations` | `name` | migraciones aplicadas |
 
 ## 12. Tests

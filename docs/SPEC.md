@@ -158,7 +158,7 @@ apagan. Apagar no quita nada a nadie: lo conseguido se conserva y vuelve igual a
 | Modo | Reglas |
 |---|---|
 | **Partida rápida** `classic` | 10 preguntas de los planetas elegidos (propios). |
-| **Contrarreloj** `timeattack` | 60 s en total; cada acierto +2 s, cada fallo −3 s. Sin tiempo por pregunta. |
+| **Contrarreloj** `timeattack` | 60 s para empezar; cada acierto +2 s, cada fallo −3 s. Como mucho, 3 minutos desde que arranca el reloj, comodines incluidos (`maxSeconds`). Sin tiempo por pregunta. |
 | **Supervivencia** `survival` | 3 vidas, sin fin; la dificultad sube cada 5 aciertos. Récord personal. |
 | **Campaña** `adventure` | Mapa galáctico. Cada planeta propio tiene 10 niveles (8 preguntas; el 10 es un **jefe** con 12 preguntas y 3 vidas). 0-3 estrellas por nivel. Nivel N+1 se abre al superar N con ≥ 1★. Se guarda la mejor marca de cada nivel. |
 | **Reto diario** `daily` | 10 preguntas iguales para todos (semilla = fecha UTC; se fijan la primera vez que se piden ese día), mezcla de planetas gratuitos encendidos, una vez al día, clasificación diaria. Sin comodines. |
@@ -244,7 +244,7 @@ Códigos habituales: `unauthorized`, `forbidden`, `not_found`, `validation`, `ra
 - `custom-packs`: paquetes de los profes: CRUD, importar/exportar JSON y CSV, precio y ponerlos en la tienda.
 - `groups`: «Mis clases» (§9 bis): clases del profe, entrar con código, deberes, informes y seguimiento.
 - `teacher`: «Panel del profe» (§5): encender y apagar planetas, modos, dificultades y paquetes de la tienda; monedas de premio (§9 bis).
-- `adults`: contraseña de adultos de la instalación (entrar y cambiarla), permisos online, cuenta de profe, tiempo de aviso, nuevo código de recuperación, borrar cuenta, exportar datos, pestaña «Cuentas» (listar y borrar cuentas de alumno, ponerles una contraseña nueva, volver a ver las puestas ahí e imprimir tarjetas de acceso).
+- `adults`: contraseña de adultos de la instalación (entrar y cambiarla), permisos online, cuenta de profe, tiempo de aviso, nuevo código de recuperación, borrar cuenta, exportar datos, pestaña «Cuentas» (listar y borrar cuentas de alumno, ponerles una contraseña nueva, volver a ver las puestas ahí e imprimir tarjetas de acceso), copia de seguridad de todo el juego (solo profes).
 - `admin` (solo `ADMIN_USERS`): estadísticas básicas. `GET /healthz` sin autenticación.
 
 Toda acción que otorgue recompensas devuelve un objeto **`rewards`** uniforme para que el cliente lo anime:
@@ -297,7 +297,8 @@ con otro largo el servidor no arranca y lo explica sin repetir el valor); se gua
 la variable no pisa una cambiada desde la zona (si nadie la cambió allí, otra `ADULT_PASSWORD` la sustituye al
 reiniciar) y se cambia desde la propia zona («Cambiar la contraseña de adultos»: la
 actual y la nueva dos veces; cierra las demás sesiones de adulto). Si se olvida, `tools/reset-adult-password.mjs`
-vuelve a poner la de la variable. Límites de fallos por cuenta, por IP y globales, contados antes de comprobar.
+vuelve a poner la de la variable. Límites de fallos por cuenta, por IP y globales, contados antes de comprobar;
+las cuentas de profe solo tienen el de su cuenta, para que los fallos de un niño no dejen fuera al profe (AULA §2).
 Sin `ADULT_PASSWORD` ni contraseña guardada, la zona enseña «Falta configurar la contraseña de adultos en el
 servidor» con la explicación para quien lo gestiona, y no se pueden crear cuentas de profe al registrarse.
 No hay puerta aritmética, ni PIN, ni restablecimiento con el código de recuperación del niño (decisión del dueño).
@@ -312,7 +313,8 @@ nivel, fecha de alta y última partida, con buscador, filtro por curso, orden y 
 «Borrar» con confirmación seria (cuántas y cuáles, y escribir BORRAR), con el mismo borrado
 completo de cuenta (todas las tablas, sesiones y WebSockets); usuario y contraseña de cada alumno (visible solo la que puso un adulto),
 filtro por clase del profe y tarjetas de acceso para imprimir; nunca cuentas de profe ni la propia; al log solo
-va cuántas se borran. Página de privacidad clara: qué se guarda (apodo, progreso) y qué no (ningún dato
+va cuántas se borran. **«Copia de seguridad»** (docs/AULA.md §1), solo para cuentas de profe: descarga la base entera, sin sesiones y
+comprobada, volviendo a pedir la contraseña de adultos; se restaura desde el servidor con `tools/restore-db.mjs`, nunca desde la web. Página de privacidad clara: qué se guarda (apodo, progreso) y qué no (ningún dato
 personal).
 
 ## 11. Cliente

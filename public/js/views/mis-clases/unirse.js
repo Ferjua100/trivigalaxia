@@ -93,7 +93,7 @@ function joinScene(ctx) {
       member ? null : h('div.mis-clases-preview__see',
         h('strong', icon('ojo', { size: 22 }), h('span', `Qué verá ${group.teacher} de ti`)),
         h('ul', SEES.map((t) => h('li', t))),
-        h('p', icon('escudo', { size: 20 }), h('span', 'Nunca verá tu contraseña ni tus amigos. Empieza a contar hoy y, si te sales de la clase, deja de verlo.'))),
+        h('p', icon('escudo', { size: 20 }), h('span', 'Nunca verá tus amigos ni una contraseña que hayas elegido tú. Empieza a contar hoy y, si te sales de la clase, deja de verlo.'))),
     ].filter(Boolean));
   }
 

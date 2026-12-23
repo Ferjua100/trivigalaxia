@@ -463,6 +463,23 @@ Si la copia está en **tu ordenador** y no en el servidor: con Docker,
 `put <archivo>.db /data/restaurar.db`. Da igual que el archivo quede como propiedad de root: la imagen
 Docker devuelve al usuario del juego todo lo que hay en `/data` al arrancar.
 
+**La clave de las contraseñas que pone el profe.** Las contraseñas que un adulto pone desde **Zona de
+adultos › Cuentas** se guardan cifradas para poder volver a verlas (las que eligen los alumnos, no). La
+clave está en un archivo aparte de la carpeta de datos, **`clave-contrasenas.key`**, que el juego crea solo.
+
+- **No va en las copias** de `tools/backup-db.mjs`, a propósito: con una copia sola no se pueden leer. Aun
+  así, **guarda las copias como algo privado**: las contraseñas que propone el juego (dos palabras y dos
+  cifras) son fáciles para que un niño las escriba, y alguien con una copia y un programa para probar
+  combinaciones puede acabar adivinándolas. Probando desde la pantalla de entrada no puede: hay límite de intentos.
+- Si restauras una copia **en el mismo servidor**, la clave sigue ahí y todo se ve igual.
+- Si te llevas una copia **a otro servidor**, los alumnos entran con la contraseña de siempre, pero en
+  Cuentas saldrá «No se puede ver». Ponles una nueva, o copia también `clave-contrasenas.key` a la
+  carpeta de datos nueva antes de arrancar el juego (guárdala separada de las copias, y no se la mandes a nadie).
+- Lo que copia **la carpeta o el disco entero** (las copias diarias de Render, por ejemplo) sí lleva la
+  base de datos y la clave juntas: quien tenga las dos puede leer esas contraseñas. Trátalas como algo privado.
+- Si el juego avisa en el registro de que hay contraseñas «guardadas con otra clave», es que falta el archivo de
+  antes. Si lo tienes, ponlo en la carpeta de datos con el juego parado; si no, pon contraseñas nuevas.
+
 ### 9.2 Actualizar el juego
 
 **Haz antes una copia de seguridad.** Los datos no se tocan al actualizar: están en la carpeta de
@@ -475,6 +492,9 @@ datos (o en el disco/volumen), aparte del programa.
   plataforma se actualiza sola en unos minutos.
 - **Fly.io**: en la carpeta del juego, `fly deploy`.
 - **Docker**: en la carpeta del juego, `docker compose up -d --build`.
+
+Si algún día vuelves a una versión anterior a la de las contraseñas visibles, los alumnos entran igual. Lo único
+que cambia es que «Descargar los datos» de un alumno incluiría su contraseña **cifrada** (sin la clave no se lee).
 
 Durante la actualización el juego se corta alrededor de un minuto y las partidas online en curso se
 pierden: hazlo cuando no haya nadie jugando.
@@ -489,7 +509,8 @@ Zona de adultos ni crear cuentas de profe. Las cuentas y sus datos no se tocan.
 ### 9.3 Restablecer una contraseña o la contraseña de adultos
 
 Lo normal es que cada jugador recupere su cuenta él mismo con su **código de recuperación** (el que
-se le enseñó al registrarse) desde la pantalla de entrada. Si ha perdido también el código:
+se le enseñó al registrarse) desde la pantalla de entrada, o que el profe mire o cambie su contraseña en
+**Zona de adultos › Cuentas**. Si no se puede ninguna de las dos cosas:
 
 ```
 node tools/reset-password.mjs Apodo
@@ -505,6 +526,7 @@ Variantes:
 
 No hace falta apagar el juego. Las sesiones abiertas de esa cuenta se cierran (si tenía el juego
 online abierto, se le corta en menos de un minuto): tendrá que entrar con la contraseña nueva.
+La que pone esta herramienta no se puede volver a ver en Cuentas: apúntala.
 
 **Si has olvidado la contraseña de adultos de la instalación** (la de `ADULT_PASSWORD`, que quizá
 cambiaste después desde la zona):

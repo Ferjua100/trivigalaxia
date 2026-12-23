@@ -6,8 +6,9 @@ import { toIso } from '../lib/dates.js';
 export const EXPORT_FORMAT = 'trivigalaxia-export';
 const DELETED_PLAYER = 'Jugador eliminado';
 // Columnas que nunca salen en la exportación: secretos y el estado de la partida en curso (lleva las soluciones).
+// De la contraseña puesta por un adulto solo sale que la hay y desde cuándo.
 const SECRET_COLUMN = /_hash$/;
-const HIDDEN_COLUMNS = { solo_games: ['state'] };
+const HIDDEN_COLUMNS = { solo_games: ['state'], adult_set_passwords: ['sealed', 'key_id'] };
 // Columnas que ni se leen: las fotos pueden ser 40 MB y en el JSON no se podrían ver. En su lugar va su dirección.
 const EXPORT_AS = { custom_images: { data: "'/img/foto/' || id AS url" } };
 // Tablas en las que solo se exportan las filas de las que el jugador es dueño (no las que otros tienen

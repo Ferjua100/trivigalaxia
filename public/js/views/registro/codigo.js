@@ -13,7 +13,7 @@ import { Button, toast } from '../../ui/index.js';
 import { glyph, artIcon } from '../../ui/glyphs.js';
 
 /** Icono de impresora con el estilo del arte (no hay uno en icon()). */
-const printerIcon = () => {
+export const printerIcon = () => {
   const line = { stroke: '#2B3A8C', 'stroke-width': 1.7, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' };
   return s('svg', { viewBox: '0 0 24 24', class: 'tg-art tga-icon icon-art', attrs: { 'aria-hidden': 'true' } },
     s('rect', { x: 6.6, y: 2.8, width: 10.8, height: 6.4, rx: 1.3, fill: '#FFFFFF', ...line }),

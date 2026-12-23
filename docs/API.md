@@ -3055,8 +3055,9 @@ Parámetros (query, todos opcionales):
 
 | Parámetro | Valores | Por defecto |
 |---|---|---|
-| `q` | texto (hasta 40): parte del apodo, sin distinguir mayúsculas ni tildes (`%` y `_` se buscan tal cual) | — |
+| `q` | texto (hasta 40): parte del apodo o, si pregunta un profe, del «nombre en clase» que ha puesto él, sin distinguir mayúsculas ni tildes (`%` y `_` se buscan tal cual) | — |
 | `grade` | 1–6 | todos |
+| `groupId` | id de una clase de «Mis clases» de quien pregunta: solo sus alumnos | todas |
 | `sort` | `name`, `createdAt`, `lastPlayedAt`, `level`, `grade` (los que no tienen fecha van al final) | `name` |
 | `dir` | `asc`, `desc` | `asc` |
 | `page` | 1, 2… (una página que no existe devuelve la última) | `1` |
@@ -3065,28 +3066,35 @@ Parámetros (query, todos opcionales):
 Ejemplo real (`?sort=level&dir=desc&pageSize=2`):
 
 ```json
-{"accounts":[{"id":3,"username":"CometaVeloz","avatar":"lumi","frame":"basico","grade":5,"level":10,"createdAt":"2026-12-21T16:31:53.331Z","lastPlayedAt":"2026-12-21T16:31:53.342Z","lastSeenAt":"2026-12-21T16:31:53.332Z","self":false,"protected":false},{"id":2,"username":"Luna_7","avatar":"lumi","frame":"basico","grade":3,"level":5,"createdAt":"2026-12-21T16:31:53.323Z","lastPlayedAt":null,"lastSeenAt":"2026-12-21T16:31:53.324Z","self":false,"protected":false}],"total":3,"totalStudents":3,"page":1,"pages":2,"pageSize":2,"q":"","grade":null,"sort":"level","dir":"desc"}
+{"accounts":[{"id":3,"username":"CometaVeloz","avatar":"lumi","frame":"basico","grade":5,"level":10,"createdAt":"2026-12-21T16:31:53.331Z","lastPlayedAt":"2026-12-21T16:31:53.342Z","lastSeenAt":"2026-12-21T16:31:53.332Z","self":false,"protected":false,"alias":null,"password":"own"},{"id":2,"username":"Luna_7","avatar":"lumi","frame":"basico","grade":3,"level":5,"createdAt":"2026-12-21T16:31:53.323Z","lastPlayedAt":null,"lastSeenAt":"2026-12-21T16:31:53.324Z","self":false,"protected":false,"alias":"Lucía","password":"visible"}],"total":3,"totalStudents":3,"page":1,"pages":2,"pageSize":2,"q":"","grade":null,"groupId":null,"sort":"level","dir":"desc"}
 ```
 
 - `avatar`/`frame`: lo que tiene equipado. `level`: nivel (de su experiencia). `createdAt`: alta.
   `lastPlayedAt`: última partida terminada (`null` si nunca ha jugado). `lastSeenAt`: último día que entró.
 - `total`: las que cumplen la búsqueda; `totalStudents`: todas las de alumno.
+- `password`: estado de la contraseña, **nunca la contraseña**. `visible`: la puso un adulto desde aquí y se puede ver (`POST …/passwords/view`);
+  `own`: la eligió el alumno (o no se puso desde aquí); `unreadable`: la puso un adulto, pero este servidor ya no tiene la clave con la que se
+  guardó (o la copia está estropeada); `null`: no procede (`protected`).
+- `alias`: el «nombre en clase» que le ha puesto **quien pregunta** en una de sus clases, o `null`.
 - Nunca incluye contraseñas, códigos ni otros datos de la cuenta.
 
-Errores: `400 validation` con `details.field` (`q`, `grade`, `sort`, `dir`, `page`, `pageSize`), por ejemplo
+Errores: con `groupId`, `403 teacher_required` si no es cuenta de profe y `404 not_found` si la clase no es suya. `400 validation` con
+`details.field` (`q`, `grade`, `groupId`, `sort`, `dir`, `page`, `pageSize`), por ejemplo
 `{"error":{"code":"validation","message":"«orden» no es una opción válida.","details":{"field":"sort"}}}`.
 
 #### `POST /api/adults/accounts/:id/password`
 
-Pone una contraseña nueva a un alumno que ha olvidado la suya. Cuerpo: `{"newPassword":"cometa-luna-47"}` (las mismas reglas que al registrarse).
+Pone una contraseña nueva a un alumno que ha olvidado la suya. Cuerpo: `{"newPassword":"cometa-luna-47"}` (las mismas reglas que al registrarse, y
+además sin espacios al principio ni al final: no se verían en la lista ni en la tarjeta).
 
 ```json
-{"ok":true,"username":"Luna_7"}
+{"ok":true,"username":"Luna_7","visible":true}
 ```
 
 Cierra todas las sesiones de esa cuenta (y sus WebSockets, con `4002 session_closed`). Su **código de recuperación sigue valiendo**, y los intentos
-fallidos de entrar con la de antes dejan de contar. La contraseña no se devuelve ni se escribe en el log (y tampoco de quién era): enséñala una
-vez con lo que ha escrito el adulto. Límite: 60 cada 10 minutos por usuario.
+fallidos de entrar con la de antes dejan de contar. `visible: true`: ha quedado una copia cifrada y se podrá volver a ver; `false`: el servidor no
+tiene clave para guardarla (la contraseña vale igual, pero hay que apuntarla). La contraseña no se devuelve aquí ni se escribe en el log (y tampoco
+de quién era). Límite: 60 cada 10 minutos por usuario.
 
 ```json
 {"error":{"code":"locked","message":"La contraseña de las cuentas de profe y de administración no se puede cambiar desde aquí.","details":{"reason":"protected_account"}}}
@@ -3099,6 +3107,36 @@ vez con lo que ha escrito el adulto. Límite: 60 cada 10 minutos por usuario.
 | 403 | `locked` | `details.reason: "protected_account"`: es la propia cuenta, una de profe o una de administración |
 | 404 | `not_found` | la cuenta ya no existe |
 | 429 | `rate_limited` | demasiadas seguidas |
+
+#### `POST /api/adults/accounts/passwords/view`
+
+Devuelve las contraseñas que **un adulto puso desde Cuentas**, de una cuenta o de varias. Cuerpo: `{"userIds":[2,3]}` (de 1 a 60, sin repetir).
+Siempre por POST y con `Cache-Control: no-store`.
+
+```json
+{"accounts":[{"id":2,"username":"Luna_7","alias":"Lucía","password":"cometa-azul-47"}],"unavailable":[{"id":3,"reason":"own"}]}
+```
+
+`unavailable[].reason`: `own` (la eligió el alumno), `unreadable` (sin la clave con la que se guardó), `protected_account` (profe, administración o
+la propia) o `not_found`. En el log queda cuántas se han visto, sin decir de quién. Límite: 120 cada 10 minutos por usuario.
+
+#### `POST /api/adults/accounts/passwords`
+
+Crea contraseñas al azar para una selección. Cuerpo: `{"userIds":[2,3,4]}` (de 1 a 60, sin repetir). **Solo cambia a quien no tiene una que se
+pueda ver**; repetir la petición no cambia nada. La respuesta no lleva contraseñas: se piden con `…/passwords/view`.
+
+```json
+{"created":[3],"kept":[2],"failed":[{"id":4,"reason":"protected_account"}]}
+```
+
+Cada alumno es todo o nada (contraseña y copia cifrada, en la misma transacción): si uno falla (`not_found`, `protected_account` o `error`), conserva
+la suya y los demás siguen. A los de `created` se les cierran las sesiones. Se calculan de una en una para no parar el servidor (si lo piden varios
+profes a la vez, se alternan), así que con 60 puede tardar bastante en una máquina modesta: usa un tiempo de espera largo. Si mientras tanto se
+cierra la sesión de adulto a propósito (se sale de la zona, se cambia la contraseña de adultos o desaparece la cuenta), se para ahí y responde
+`403 adult_required`: lo hecho se queda y al repetir la petición sigue por donde iba. Límite: 20 cada 10 minutos por usuario.
+
+Errores de las dos: `400 validation` (`details.field: "userIds"`), `403 adult_required`, `429 rate_limited`; al crear, además, `409 conflict` con
+`details.reason: "no_password_key"` si el servidor no ha podido leer ni crear su clave (no cambia ninguna).
 
 #### `POST /api/adults/accounts/delete`
 

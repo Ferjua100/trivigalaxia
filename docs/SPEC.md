@@ -108,7 +108,8 @@ omite con un aviso en el log (el juego debe funcionar con los que haya). Además
   cuentan en los mismos límites anti fuerza bruta que la zona de adultos). Sin esa opción, alumno normal.
   Al registrarse se muestra **una sola vez** un **código de recuperación** (p. ej. `LUNA-COMETA-4821`)
   para apuntar; sirve para poner una contraseña nueva si se olvida. Sin email.
-- Contraseñas y códigos de recuperación con `crypto.scrypt` + sal. Nunca en claro ni en logs.
+- Contraseñas y códigos de recuperación con `crypto.scrypt` + sal. Nunca en claro ni en logs. Solo de las que pone un adulto desde
+  «Cuentas» se guarda además una copia cifrada, para volver a verla (docs/CONTROL.md §1.5).
 - Sesión: token aleatorio (32 bytes) en cookie `tg_session` HttpOnly, SameSite=Lax, Secure en producción,
   30 días; en BD se guarda el hash SHA-256 del token. El WebSocket se autentica con la misma cookie.
 - Protecciones: rate limit por IP en login/registro/recuperación y global por usuario; comprobación de
@@ -243,7 +244,7 @@ Códigos habituales: `unauthorized`, `forbidden`, `not_found`, `validation`, `ra
 - `custom-packs`: paquetes de los profes: CRUD, importar/exportar JSON y CSV, precio y ponerlos en la tienda.
 - `groups`: «Mis clases» (§9 bis): clases del profe, entrar con código, deberes, informes y seguimiento.
 - `teacher`: «Panel del profe» (§5): encender y apagar planetas, modos, dificultades y paquetes de la tienda; monedas de premio (§9 bis).
-- `adults`: contraseña de adultos de la instalación (entrar y cambiarla), permisos online, cuenta de profe, tiempo de aviso, nuevo código de recuperación, borrar cuenta, exportar datos, pestaña «Cuentas» (listar y borrar cuentas de alumno, y ponerles una contraseña nueva).
+- `adults`: contraseña de adultos de la instalación (entrar y cambiarla), permisos online, cuenta de profe, tiempo de aviso, nuevo código de recuperación, borrar cuenta, exportar datos, pestaña «Cuentas» (listar y borrar cuentas de alumno, ponerles una contraseña nueva, volver a ver las puestas ahí e imprimir tarjetas de acceso).
 - `admin` (solo `ADMIN_USERS`): estadísticas básicas. `GET /healthz` sin autenticación.
 
 Toda acción que otorgue recompensas devuelve un objeto **`rewards`** uniforme para que el cliente lo anime:
@@ -308,8 +309,9 @@ jugador ni desde nada accesible al niño; al desactivarla se conservan los infor
 exportar los datos (incluye si es cuenta de profe), borrar la cuenta. Pestaña **«Cuentas»** (decisión del
 dueño): lista de todas las cuentas de alumno de la instalación (no las de profe) con avatar, apodo, curso,
 nivel, fecha de alta y última partida, con buscador, filtro por curso, orden y páginas; selección múltiple y
-«Borrar seleccionadas» con confirmación seria (cuántas y cuáles, y escribir BORRAR), con el mismo borrado
-completo de cuenta (todas las tablas, sesiones y WebSockets); nunca cuentas de profe ni la propia; al log solo
+«Borrar» con confirmación seria (cuántas y cuáles, y escribir BORRAR), con el mismo borrado
+completo de cuenta (todas las tablas, sesiones y WebSockets); usuario y contraseña de cada alumno (visible solo la que puso un adulto),
+filtro por clase del profe y tarjetas de acceso para imprimir; nunca cuentas de profe ni la propia; al log solo
 va cuántas se borran. Página de privacidad clara: qué se guarda (apodo, progreso) y qué no (ningún dato
 personal).
 

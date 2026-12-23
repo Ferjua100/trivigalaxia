@@ -95,16 +95,31 @@ El servidor manda: el cliente oculta, pero cada regla se comprueba al empezar pa
 - El profe ve los últimos premios de la clase (quién, cuánto, motivo, día). De quien se ha ido de la clase solo queda el número (`count`).
 
 ### 1.5 Contraseña nueva para un alumno
+- **Qué se puede ver y qué no** (decisión del dueño: «que el profe pueda ver el usuario y la contraseña de cada alumno por si se le olvida»):
+  - La que pone un adulto desde Cuentas (escrita, propuesta o creada en bloque) se puede **volver a ver**.
+  - La que elige el alumno (al registrarse, en Ajustes o con su código) **no se guarda legible en ningún sitio**: puede ser la misma que usa
+    fuera. Tampoco la que se cambia en Zona de adultos → Cuenta ni la de `tools/reset-password.mjs`. Las puestas antes de esta versión salen
+    como «La eligió el alumno»: no hay copia.
+  - En cuanto la contraseña cambia por cualquier otra vía, la copia se borra: nunca se enseña una que ya no abre.
 - En **Zona de adultos → Cuentas** (exige la contraseña de adultos: así un niño que coja el ordenador del profe no puede hacerlo). Cada alumno
-  tiene «Contraseña nueva»: el adulto escribe una o pulsa «Proponer una» (fácil de leer: dos palabras y dos cifras). Mismas reglas que al
-  registrarse. Se enseña una vez, con botón de copiar.
+  tiene «Usuario», «Contraseña» (puntos y «Ver», que se oculta sola a los 30 segundos o al salir; o «La eligió el alumno») y «Poner nueva»: el adulto escribe una o pulsa «Proponer una» (fácil de leer: dos palabras y dos cifras). Mismas reglas que al
+  registrarse, y sin espacios en las puntas (no se verían en la tarjeta). Al terminar se enseña, con botón de copiar.
 - Cierra todas las sesiones de ese alumno (y sus sockets). Su código de recuperación sigue valiendo. Nunca sirve para cuentas de profe,
   de administración ni la propia (403 `locked`, `reason: 'protected_account'`; mismas exclusiones que el borrado).
 - Desde la ficha del alumno en «Mis clases», un enlace lleva a Cuentas (`#/adultos?seccion=cuentas&alumno=<apodo>`) con ese alumno ya buscado
-  y, puesta la contraseña de adultos, su «Contraseña nueva» abierta.
+  y, puesta la contraseña de adultos, su contraseña a la vista o, si no se puede ver, «Contraseña nueva» abierta. Desde la pestaña Alumnos de la
+  clase, «Usuarios y contraseñas» lleva a Cuentas con esa clase elegida (`&clase=<id>`).
+- **Filtro por clase** (solo cuentas de profe, y solo sus clases): sale también el «nombre en clase» que puso él. El buscador mira el usuario y ese nombre.
+- **Tarjetas de acceso** (con alumnos marcados, 60 como mucho): antes explica a quién se le va a cambiar la contraseña (a quien no tiene una
+  visible) y a quién no, y que se cerrarán sus sesiones. Al confirmar, las crea al azar y sin repetir, y enseña una hoja A4 para recortar (8 o 10
+  por página) con la dirección del juego, el usuario, la contraseña y el nombre en clase si lo hay. Repetirlo no cambia a quien ya tiene una visible.
+- Las ve cualquiera que sepa la contraseña de adultos de la instalación, desde cualquier cuenta.
 - Los intentos fallidos con la contraseña olvidada dejan de contar: puede entrar enseguida con la nueva.
-- Quien estuviera entrando con la contraseña de antes en ese mismo momento no entra (`invalid_credentials`): no queda ninguna sesión suelta.
-- Límite de frecuencia propio (60 cada 10 minutos). La contraseña no se escribe en logs ni se devuelve en ninguna otra ruta.
+- Quien estuviera entrando con la contraseña de antes en ese mismo momento no entra (`invalid_credentials`): no queda ninguna sesión suelta. Un
+  cambio en Ajustes que ya estuviera en marcha con la de antes tampoco la pisa.
+- Verlas deja una línea en el registro del servidor con cuántas, sin decir de quién. No hay un historial de quién las ha visto.
+- Límites de frecuencia propios cada 10 minutos: 60 para poner una, 120 para verlas y 20 para crearlas en bloque. La contraseña no se escribe en
+  logs, errores, direcciones ni eventos, y solo la devuelve la ruta de verla (`no-store`).
 
 ## 2. Constantes (`shared/constants.js` → `CONTROL`)
 
@@ -123,6 +138,14 @@ mucho», comportamiento «Buen comportamiento», ayuda «Ayudar a los demás», 
   user_id → users CASCADE, group_id → class_groups SET NULL, coins, reason, request_id, day, seen, created_at)` con los índices que hagan
   falta. Exportación y borrado de cuenta al día (la devolución de monedas va ANTES de la cascada).
 
+- Migración `470_adult_set_passwords.js` (solo añade): tabla `adult_set_passwords (user_id PK → users CASCADE, sealed, key_id, created_at)`. `sealed` =
+  AES-256-GCM (iv de 12 + etiqueta de 16 + texto cifrado), con el id de la cuenta como dato autenticado: la copia de una cuenta no vale en otra.
+  Dos disparadores la borran al cambiar `users.password_hash` y al pasar a `is_teacher = 1`, sea cual sea el código que lo haga.
+- Clave: `DATA_DIR/clave-contrasenas.key` (32 bytes al azar, permisos 600), se crea al arrancar si falta. **No** va en las copias de
+  `tools/backup-db.mjs`. Con la clave perdida o cambiada, el estado es `unreadable` («No se puede ver»): el alumno sigue entrando igual y basta con
+  ponerle otra. Protege la base copiada por separado, no a quien tenga la carpeta de datos entera; y las propuestas
+  tienen pocas combinaciones (unas 138.000): quien tenga la base puede sacarlas probando contra el hash. Todo en `server/auth/visiblePasswords.js`.
+
 ## 4. API
 
 Errores con la forma habitual. Todo `/api/teacher` exige sesión y cuenta de profe.
@@ -138,8 +161,10 @@ Errores con la forma habitual. Todo `/api/teacher` exige sesión y cuenta de pro
 - `POST /api/teacher/gifts` `{ groupId, userIds: [..] | 'all', coins, reason, requestId }` → `{ given: n, coins, total }`
 - `GET /api/teacher/gifts?groupId=` → `{ gifts: [{ id, coins, reason, day, createdAt, count, students: [{ userId, username, alias }] }] }` (últimos 30, agrupados por envío)
 - `POST /api/me/gifts/seen` `{ ids }` → `{ ok }` (del alumno)
-- `POST /api/adults/accounts/:id/password` `{ newPassword }` (con `X-Adult-Token`) → `{ ok: true, username }`. `GET /api/adults/accounts` marca con
-  `protected: true` las que no lo admiten (la propia y las de administración; las de profe no salen).
+- `POST /api/adults/accounts/:id/password` `{ newPassword }` (con `X-Adult-Token`) → `{ ok: true, username, visible }`. `GET /api/adults/accounts` marca con
+  `protected: true` las que no lo admiten (la propia y las de administración; las de profe no salen) y lleva `password: 'visible' | 'own' | 'unreadable' | null` y `alias`; filtro `groupId`.
+- `POST /api/adults/accounts/passwords/view` `{ userIds }` → `{ accounts: [{ id, username, alias, password }], unavailable: [{ id, reason }] }`
+- `POST /api/adults/accounts/passwords` `{ userIds }` → `{ created: [id], kept: [id], failed: [{ id, reason }] }` (detalle en docs/API.md §17.2).
 - `game` y `summary` de las partidas individuales llevan `teacherPacks: [{ id, name, emoji, colors, style }]`: el alumno puede jugar uno que no sale en su lista.
 - **Para todos**: `GET /api/me` lleva `control: { packsOff, modesOff, difficultiesOff }` y `notices.gifts: [{ id, coins, reason }]`. `GET /api/packs`
   marca cada planeta con `off: bool` (los apagados que no son tuyos no salen, salvo al profe; sin sesión no salen los apagados) y añade
@@ -173,6 +198,7 @@ Errores con la forma habitual. Todo `/api/teacher` exige sesión y cuenta de pro
   antiguos, todos los accesos a «Mis paquetes» desaparecen.
 - **Mis clases**: «Dar monedas» en la clase y en la ficha; «Últimos premios» en la pestaña Alumnos. Si se corta la conexión al dar monedas, la
   elección se queda quieta y «Reintentar» manda el mismo `requestId`. El alumno ve juntos los premios que tenga pendientes, y nunca encima de una
-  partida, una sala o los resultados. **Cuentas**: «Contraseña nueva».
+  partida, una sala o los resultados. **Cuentas**: ver y poner contraseñas, filtro por clase y tarjetas de acceso (§1.5; `adultos/cuentas.js`, `clave.js` y `tarjetas.js`).
+  La hoja se imprime desde una copia colgada de `<body>` que se quita al cerrarla; en la página no queda ninguna contraseña.
 - Ayuda, Privacidad y textos de adultos al día (qué controla el profe, premios, paquetes del profe).
 - Regla de entrada de docs/CLIENT.md §3.2: nada visible se vuelve a ocultar para animarlo.

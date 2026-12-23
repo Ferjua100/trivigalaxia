@@ -54,6 +54,7 @@
 .ajustes-guest b { color: var(--text); font: 600 var(--fs-lg)/1.2 var(--font-display); display: block; margin-bottom: .2rem; }
 .ajustes-guest__btns { display: flex; flex-direction: column; gap: var(--sp-3); margin-top: var(--sp-4); }
 .ajustes-form { display: flex; flex-direction: column; gap: var(--sp-3); text-align: left; }
+.ajustes-form__note { margin: 0; color: var(--text-dim); font-size: var(--fs-sm); font-weight: 700; }
 
 /* pie */
 .ajustes-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem 1.2rem; padding: .2rem .2rem 0; }

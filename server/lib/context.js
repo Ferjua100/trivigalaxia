@@ -13,6 +13,7 @@ import { createSessions } from '../auth/sessions.js';
 import { createAuthMiddleware } from '../auth/middleware.js';
 import { createAccountAuth } from '../auth/account.js';
 import { createAdultPassword } from '../auth/adultPassword.js';
+import { createVisiblePasswords } from '../auth/visiblePasswords.js';
 import { createGateway } from '../realtime/gateway.js';
 
 const SERVER_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -89,6 +90,7 @@ export async function createContext(options = {}) {
   const sessions = createSessions(ctx);
   ctx.auth = { passwords: createPasswords(config), sessions, ...createAuthMiddleware(ctx), ...createAccountAuth(ctx) };
   ctx.auth.adultPassword = createAdultPassword(ctx);
+  ctx.auth.visiblePasswords = createVisiblePasswords(ctx);   // las que ponen los adultos a los alumnos (docs/CONTROL.md §1.5)
   sessions.purgeExpired();
   const purgeTimer = setInterval(() => sessions.purgeExpired(), 3_600_000);
   purgeTimer.unref();

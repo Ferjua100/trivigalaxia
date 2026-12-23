@@ -59,7 +59,8 @@ export default async function privacidad(ctx) {
       p('Para que el juego recuerde a cada jugador, el servidor guarda ', b('solo lo necesario para jugar'), ':'),
       lista(
         [b('El apodo'), ' que se inventa al crear el jugador y el ', b('curso'), ' (1.º a 6.º), para ajustar la dificultad.'],
-        [b('La contraseña y el código de recuperación, cifrados'), ' de forma que nadie puede leerlos (ni quien aloja el juego).'],
+        [b('La contraseña que elige el jugador y el código de recuperación'), ', guardados de forma que el juego puede comprobarlos, pero nadie puede volver a leerlos (tampoco quien aloja el juego).'],
+        [b('La contraseña que pone un profe u otra persona adulta desde «Cuentas»'), ', además, cifrada de forma que ', b('sí se puede volver a ver'), ' en la Zona de adultos, por si al alumno se le olvida. En cuanto el jugador la cambia por una suya, esa copia se borra.'],
         [b('El progreso'), ': monedas, gemas, experiencia, nivel, trofeos, estrellas, planetas, avatares y demás colección, comodines y cofres.'],
         [b('Lo que pasa en las partidas'), ': puntuaciones, aciertos y fallos por planeta y dificultad, las preguntas falladas (para el Repaso), misiones, logros y racha de días.'],
         [b('La lista de amigos'), ' (sus apodos).'],
@@ -78,7 +79,7 @@ export default async function privacidad(ctx) {
         [b('Cómo le va'), ': cuántas preguntas contesta y acierta por tema, dificultad y semana, y las preguntas que más falla. Sale de todo lo que juega en TriviGalaxia, no solo de los deberes, y cuenta ', b('desde el día en que entra en la clase'), ' (ese día entero incluido). Lo de antes no se le enseña, con una excepción: si vuelve a fallar una pregunta que ya había fallado, el número de fallos de esa pregunta es el total.'],
         [b('Sus deberes'), ': si los ha hecho, está a medias o no ha empezado, sus notas, cuántas veces los ha intentado, cuándo los terminó y si fue fuera de plazo.'],
         [b('Los premios'), ' de monedas que ha dado en esa clase.']),
-      p(b('Qué no ve'), ': la contraseña, el código de recuperación, los amigos ni los ajustes. Los compañeros de clase no ven quién más está en ella ni los resultados de nadie.'),
+      p(b('Qué no ve'), ': la contraseña que haya elegido el alumno (la que le ponga el propio profe desde la Zona de adultos sí), el código de recuperación, los amigos ni los ajustes. Los compañeros de clase no ven quién más está en ella ni los resultados de nadie.'),
       p(b('Qué se guarda'), ' por estar en una clase:'),
       lista(
         ['La clase y la fecha de entrada.'],
@@ -121,7 +122,7 @@ export default async function privacidad(ctx) {
         [b('Descargar todos los datos'), ' de la cuenta en un archivo, también las clases, las respuestas de los deberes y el «nombre en clase» que le haya puesto su profe. Nunca incluye contraseñas ni códigos de recuperación.'],
         [b('Borrar la cuenta para siempre'), ': se pide la contraseña y se elimina el perfil, el progreso, los amigos, los paquetes de los profes que tenga, los premios recibidos, las estadísticas y sus respuestas de los deberes. Si es una cuenta de profe, también sus clases, con los deberes y los resultados de sus alumnos, y los paquetes que haya creado, con sus fotos (quien los compró recupera sus monedas). El apodo queda libre, y en las partidas antiguas de otros jugadores aparece como «Jugador eliminado».'],
         ['Cambiar la contraseña, crear un código de recuperación nuevo y ver las estadísticas de aprendizaje.'],
-        ['En ', b('Cuentas'), ', la persona adulta que gestiona el juego puede ver todas las cuentas de alumno (apodo, curso, nivel, fecha de alta y última partida), ', b('poner una contraseña nueva'), ' a quien la haya olvidado (la de antes no se puede ver, porque está cifrada) y ', b('borrar las que ya no se usan'), ', con el mismo borrado completo.']),
+        ['En ', b('Cuentas'), ', la persona adulta que gestiona el juego puede ver todas las cuentas de alumno (apodo, curso, nivel, fecha de alta y última partida), ', b('poner una contraseña nueva'), ', ver las que se hayan puesto desde ahí, imprimir tarjetas con el usuario y la contraseña, y ', b('borrar las que ya no se usan'), ', con el mismo borrado completo.']),
       p('Los datos se conservan mientras exista la cuenta. Si se ha perdido el acceso (sin contraseña y sin código de recuperación), un profe o la persona responsable de esta instalación puede poner una contraseña nueva.'),
       h('div.privacidad-actions',
         conSesion ? Button({ label: 'Ir a la Zona de adultos', icon: 'adultos', variant: 'secondary', onClick: () => ctx.navigate('/adultos') }) : null,

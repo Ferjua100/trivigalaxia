@@ -10,7 +10,8 @@
 // La contraseña de adultos de la instalación (la de la zona de adultos) es otra cosa: se restablece con
 // tools/reset-adult-password.mjs.
 //
-// Cierra todas las sesiones abiertas de esa cuenta: tendrá que entrar con la contraseña nueva.
+// Cierra todas las sesiones abiertas de esa cuenta: tendrá que entrar con la contraseña nueva. La que le hubiera puesto un
+// adulto en Cuentas deja de verse allí (la base la borra al cambiar el hash) y esta no se guarda: apúntala.
 import Database from 'better-sqlite3';
 import { randomInt } from 'node:crypto';
 import { existsSync } from 'node:fs';

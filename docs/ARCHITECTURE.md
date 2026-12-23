@@ -27,7 +27,8 @@ server/
   lib/                errors, validate, rateLimit, rng, dates, profanity, recoveryCode, logger,
                       http (asyncHandler), registry, loader, context
   auth/               passwords (scrypt), sessions (cookie), middleware, account (contraseña/código),
-                      adultPassword (contraseña de adultos de la instalación: siembra, límites, cambio)
+                      adultPassword (contraseña de adultos de la instalación: siembra, límites, cambio),
+                      visiblePasswords (copia cifrada de las que pone un adulto a un alumno)
   services/           *.js → se cargan solos; cada uno exporta por defecto una fábrica create(ctx)
   routes/             *.js → se cargan solos; cada uno exporta por defecto register(ctx)
   realtime/           gateway.js (infraestructura) + *.js que se cargan solos: register(ctx)
@@ -107,7 +108,7 @@ su servidor aislado).
 | `ctx.registry` | `addMeNotice(key, fn)`, `onClose(fn)` (§4.3, §4.4) |
 | `ctx.loader` | `errors`: módulos que fallaron al cargar (§4.5) |
 | `ctx.services` | todos los servicios, por nombre (`ctx.services.wallet`...) |
-| `ctx.auth` | `requireAuth`, `optionalAuth`, `requireAdmin`, `checkOrigin`, `sessions`, `passwords`, contraseña/código, `adultPassword` (§8) |
+| `ctx.auth` | `requireAuth`, `optionalAuth`, `requireAdmin`, `checkOrigin`, `sessions`, `passwords`, contraseña/código, `adultPassword`, `visiblePasswords` (§8) |
 | `ctx.gateway` | pasarela WebSocket (§10) |
 
 Orden de construcción: config → BD + migraciones → limiter/registry → auth → gateway → servicios
@@ -540,8 +541,8 @@ repaso, clasificación semanal, misiones y logros.
   propósito; la pasarela lo usa para cortar sus WebSockets), `exists(tokenHash)` (¿sigue la fila en
   la BD? la pasarela lo mira en cada latido).
 - Secretos (scrypt con sal, comparación en tiempo constante; todas `async`):
-  `verifyPassword(userId, password)`, `setPassword(userId, password)`, `parsePassword(value, nombre, field)`
-  (valida longitud), `newRecoveryCode(userId)` → código nuevo en claro (el anterior deja de valer),
+  `verifyPassword(userId, password)`, `setPassword(userId, password, hashAnterior?)` → `false` si la
+  contraseña ha cambiado mientras se calculaba el hash (no la pisa), `parsePassword(value, nombre, field)` (valida longitud), `newRecoveryCode(userId)` → código nuevo en claro (el anterior deja de valer),
   `verifyRecoveryCode(userId, code)`.
   `ctx.auth.passwords`: `hash(secret)`, `verify(secret, stored)`, `fakeVerify(secret)`.
 - **Contraseña de adultos de la instalación** (`ctx.auth.adultPassword`, `server/auth/adultPassword.js`; decisión del
@@ -551,7 +552,11 @@ repaso, clasificación semanal, misiones y logros.
   currentPassword, newPassword })`, `lockState({ userId, ip })` e `init()` (siembra desde `ADULT_PASSWORD` si no hay
   nada guardado; nunca pisa una cambiada desde la zona, pero sí una que vino de la variable si esta cambia; avisa en el log si falta o si sigue `ADULT_MASTER_PIN`). La usan
   `routes/auth.js` (registro de profe) y `services/adults.js` (entrar y cambiarla).
-- Ninguna contraseña ni código se guarda ni se registra en claro.
+- **Contraseñas que se pueden volver a ver** (`ctx.auth.visiblePasswords`, `server/auth/visiblePasswords.js`; CONTROL §1.5): solo las que pone
+  un adulto desde Cuentas. `save(userId, password)` (dentro de la transacción y **después** de cambiar el hash: el disparador borra la copia
+  anterior), `read(userId)` → texto o `null`, `stateOf(userId)`, `all()`, `forget(userId)`, `available()`. AES-256-GCM con la clave de
+  `DATA_DIR/clave-contrasenas.key`. Para cambiar una contraseña por otra vía no hay que hacer nada: la copia la borra la base.
+- Ninguna contraseña ni código se guarda ni se registra en claro. Las que elige el jugador solo existen como hash.
 
 ## 9. Utilidades (`server/lib/`)
 
@@ -715,6 +720,7 @@ fuera de la tienda.
 |---|---|---|---|
 | `custom_packs` (columnas nuevas) | — | `store_price` (monedas; NULL = sin precio), `store_on` 0/1, `store_since` (primera vez en la tienda) | extras |
 | `owned_custom_packs` | `(user_id, pack_id)` | paquetes de profe comprados: `price_paid` (lo que se devuelve si se borra), `acquired_at` | extras |
+| `adult_set_passwords` | `user_id` | copia cifrada (`sealed`, `key_id`, `created_at`) de la contraseña que puso un adulto desde Cuentas; dos disparadores la borran al cambiar `users.password_hash` o al pasar a profe (CONTROL §3) | extras |
 | `teacher_gifts` | `id` | monedas de premio, una fila por alumno: `teacher_id`, `user_id`, `group_id`, `coins`, `reason`, `request_id` (único con profe y alumno: un doble clic no paga dos veces), `day`, `seen` | extras |
 
 ### Mis clases (migración `430_groups`, `docs/CLASES.md`)
@@ -880,7 +886,7 @@ Puntos en los que un área avisa a otra. Todos son opcionales (`ctx.services.x?.
 | `services/accountData.deleteUser` | `services.customPacks.removeAllOf(userId)` | devolver las monedas a quien compró los paquetes de esa cuenta **antes** de la cascada |
 | `services/customPacks`, `services/adults.setTeacher` | `services.control.announce()` | los alumnos se enteran (`control_changed`) de que un paquete se enciende, se apaga, cambia o desaparece |
 | `services/teacherGifts` | `wallet.addCoins`, `registry.addMeNotice('gifts')` y `gateway.sendToUser` | monedas de premio: fuera del tope por jugar, sin eventos de juego, con aviso al momento y al entrar |
-| `services/adults.resetPassword` | `auth.sessions.destroyAllForUser` | contraseña nueva de un alumno: fuera sus sesiones y sus WebSockets |
+| `services/adults.resetPassword` y `createPasswords` | `auth.sessions.destroyAllForUser` | contraseña nueva de un alumno: fuera sus sesiones y sus WebSockets |
 | `services/adults.learning` | `services.stats.forUser` | el resumen para las familias usa las mismas estadísticas que `/api/stats` (`source: "stats"`) |
 | `realtime/lib/results` | `rewards.grant`, `trophies.applyBattleResult`, `activity.recordGame` | el final de una partida online mete en `you.outcome.rewards` los premios, los logros, las misiones y lo que desbloquee la liga. Sin ninguna pregunta jugada no se llama a `applyBattleResult` (trofeos sin cambios); los abandonos usan `applyBattleResult(id, { players, place, gain: false })`, que nunca suma |
 

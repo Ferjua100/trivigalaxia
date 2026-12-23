@@ -77,10 +77,11 @@ export default function register(ctx) {
     const body = v.object(req.body);
     const currentPassword = v.string(body.currentPassword, 'contraseña actual', { trim: false, max: 200, field: 'currentPassword' });
     const newPassword = ctx.auth.parsePassword(body.newPassword, 'contraseña nueva', 'newPassword');
-    if (!(await ctx.auth.verifyPassword(req.user.id, currentPassword))) {
-      throw errors.validation('La contraseña actual no es correcta.', { field: 'currentPassword' });
-    }
-    await ctx.auth.setPassword(req.user.id, newPassword);
+    const { passwordHash } = users.getAuthById(req.user.id);
+    const wrong = () => errors.validation('La contraseña actual no es correcta.', { field: 'currentPassword' });
+    if (!(await ctx.auth.passwords.verify(currentPassword, passwordHash))) throw wrong();
+    // Si un adulto le ha puesto otra mientras tanto, la que escribió como actual ya no lo es: vale la del adulto.
+    if (!(await ctx.auth.setPassword(req.user.id, newPassword, passwordHash))) throw wrong();
     // Las demás sesiones (otros dispositivos) se cierran; esta sigue abierta.
     ctx.auth.sessions.destroyOthers(req.user.id, req.session.tokenHash);
     res.json({ ok: true });

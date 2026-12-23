@@ -5,6 +5,7 @@ import { h, mount, fx, plural } from '/js/core/dom.js';
 import { GROUPS } from '/shared/constants.js';
 import { Button, EmptyState, IconButton, Segmented, confirmDialog, glyph, toast } from '/js/ui/index.js';
 import { icon } from '/js/art/index.js';
+import { printerIcon } from '/js/views/registro/codigo.js';
 import { GiftHistory } from './profe-premios.js';
 import { Note, PctPill, StudentAvatar, actionFailed, lastSeen, nameOf } from './profe-comun.js';
 
@@ -108,6 +109,7 @@ export function StudentsTab({ ctx, id, S, membersChanged }) {
     mount(el,
       h('div.mcp-tools',
         Note('escudo', h('b', '«Nombre en clase»: '), 'solo lo ves tú. Pon el nombre de pila o el número de lista, sin apellidos.'),
+        Button({ label: 'Usuarios y contraseñas', icon: printerIcon(), variant: 'secondary', size: 'sm', href: `#/adultos?seccion=cuentas&clase=${id}`, title: 'Verlos o imprimir tarjetas, en la Zona de adultos', dataset: { act: 'claves' } }),
         Segmented({ size: 'sm', label: 'Orden de los alumnos', value: sort, options: Object.entries(SORTS).map(([value, s]) => ({ value, label: s.label })), onChange: (v) => { sort = v; paintRows(); } })),
       h('table.mcp-table', { role: 'table', aria: { label: 'Alumnos de la clase' } }, h('thead', { role: 'rowgroup' }, h('tr', { role: 'row' }, head)), body),
       gifts.el);

@@ -2,26 +2,36 @@
 //
 //   const cuentas = Cuentas(ctx, zona);   (.load() al mostrarla)
 //
-//   Lista de TODAS las cuentas de alumno de este juego (las de profe no salen) con avatar, apodo, curso, nivel, fecha
-//   de alta y última partida: GET /adults/accounts (buscador con espera, filtro por curso, orden y páginas).
-//   Selección múltiple (también «todas las de esta página») y «Borrar seleccionadas…» con confirmación seria: el diálogo
+//   Lista de TODAS las cuentas de alumno de este juego (las de profe no salen) con avatar, usuario, curso, nivel, fecha
+//   de alta y última partida: GET /adults/accounts (buscador por usuario o por nombre en clase, filtro por curso y por clase de «Mis clases», orden y páginas).
+//   De cada alumno, «Usuario» y «Contraseña»: si la puso un adulto, puntos y «Ver» (POST /adults/accounts/passwords/view; se
+//   oculta sola a los HIDE_MS, al salir de la sección o al caducar la sesión de adulto); si no, «La eligió el alumno».
+//   Con alumnos marcados, «Tarjetas de acceso» (adultos/tarjetas.js).
+//   Selección múltiple (también «todas las de esta página») y «Borrar…» con confirmación seria: el diálogo
 //   enseña cuántas y cuáles y pide escribir BORRAR → POST /adults/accounts/delete (el mismo borrado completo que
 //   «Borrar la cuenta»). La propia cuenta sale marcada y no se puede seleccionar.
 //   «Contraseña nueva» en cada alumno (adultos/clave.js). Si se llega con `zona.wantedAccount` (#/adultos?seccion=cuentas&alumno=…,
-//   desde la ficha de «Mis clases»), se busca esa cuenta y se abre su contraseña nueva.
+//   desde la ficha de «Mis clases»), se busca esa cuenta y se enseña su contraseña o, si no se puede ver, se abre la contraseña
+//   nueva. Con `zona.wantedGroup` (…&clase=…), la lista sale ya con esa clase.
 
 import { h, fx, fmtNumber, plural } from '/js/core/dom.js';
 import { Panel, Button, LinkButton, TextField, Segmented, EmptyState, openModal, toast } from '/js/ui/index.js';
 import { glyph } from '/js/ui/glyphs.js';
 import { avatarEl, icon } from '/js/art/index.js';
+import { printerIcon } from '/js/views/registro/codigo.js';
 import { openPasswordDialog } from './clave.js';
+import { MAX_CARDS, openCards } from './tarjetas.js';
 import { SecHead, failBox, loadingBox, fmtDate, gradeName } from './comun.js';
 
 const PAGE_SIZE = 25;
+const GROUP_PAGE_SIZE = 60;            // una clase entera en la misma página: se marca de un toque
+const HIDE_MS = 30_000;                // una contraseña a la vista se oculta sola
+const DOTS = '••••••••';
+const LONG = 24;                       // hasta aquí la contraseña va en una línea: partida por un guion no se sabe si el guion es suyo
 const MAX_DELETE = 50;                 // lo que admite el servidor en una sola petición
 const CONFIRM_WORD = 'BORRAR';
 const SORTS = [
-  { value: 'name', label: 'Apodo', dir: 'asc' },
+  { value: 'name', label: 'Usuario', dir: 'asc' },
   { value: 'createdAt', label: 'Alta', dir: 'desc' },
   { value: 'lastPlayedAt', label: 'Última partida', dir: 'desc' },
   { value: 'level', label: 'Nivel', dir: 'desc' },
@@ -53,20 +63,25 @@ function CheckBox({ label, checked = false, disabled = false, onChange, classNam
 
 export function Cuentas(ctx, z) {
   let wanted = z.wantedAccount ?? '';           // el alumno al que se venía
-  const state = { q: wanted, grade: null, sort: 'name', dir: 'asc', page: 1 };
+  const state = { q: wanted, grade: null, groupId: z.wantedGroup, sort: 'name', dir: 'asc', page: 1 };
   /** Seleccionadas (de cualquier página): id → { id, username, avatar, grade, level }. */
   const selected = new Map();
-  let data = null, reqId = 0, searchTimer = 0;
+  let data = null, reqId = 0, searchTimer = 0, groups = null;
+  /** Contraseñas a la vista ahora mismo: función que oculta cada una. */
+  const shown = new Set();
+  const hideAll = () => { for (const hide of [...shown]) hide(); };
 
   const body = h('div.adultos-sec__body.adultos-cuentas');
   const el = h('section.adultos-sec', SecHead({
     icon: 'clase', title: 'Cuentas de alumno',
-    text: 'Todas las cuentas de alumno de este juego (las de profe no salen aquí). Puedes ponerle una contraseña nueva a quien la haya olvidado y borrar las que ya no se usan al acabar el curso.',
+    text: 'Todas las cuentas de alumno de este juego (las de profe no salen aquí). Si a alguien se le olvida, aquí ves su usuario y la contraseña que le hayas puesto. Las que eligen ellos no se pueden ver: ponles una nueva.',
   }), body);
 
   /* ---------------- herramientas: buscar, curso y orden ---------------- */
+  const teacher = Boolean(ctx.session.me?.isTeacher);          // solo un profe pone «nombres en clase», y solo ve los suyos
   const search = TextField({
-    ariaLabel: 'Buscar por apodo', name: 'buscar-cuenta', value: state.q, icon: 'buscar', placeholder: 'Buscar por apodo', maxLength: 40, class: 'adultos-cuentas__search',
+    ariaLabel: teacher ? 'Buscar por usuario o nombre en clase' : 'Buscar por usuario', name: 'buscar-cuenta', value: state.q, icon: 'buscar',
+    placeholder: teacher ? 'Usuario o nombre en clase' : 'Buscar por usuario', maxLength: 40, class: 'adultos-cuentas__search',
     onInput: (v) => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { state.q = v.trim(); state.page = 1; fetchPage(); }, 320); },
     onEnter: (v) => { clearTimeout(searchTimer); state.q = v.trim(); state.page = 1; fetchPage(); },
   });
@@ -84,16 +99,20 @@ export function Cuentas(ctx, z) {
     label: 'A-Z', icon: 'flecha-abajo', variant: 'ghost', size: 'sm', class: 'adultos-cuentas__dir',
     onClick: () => { state.dir = state.dir === 'asc' ? 'desc' : 'asc'; state.page = 1; fetchPage(); },
   });
+  const groupSel = h('select.adultos-select', { aria: { label: 'Clase' }, dataset: { act: 'clase' } });
+  groupSel.addEventListener('change', () => { state.groupId = Number(groupSel.value) || null; state.page = 1; fetchPage(); });
+  const groupBox = h('label.adultos-cuentas__filter', { hidden: true }, h('span.adultos-mini-title', 'Clase'), groupSel);
   const tools = Panel({ pad: 'md', class: 'adultos-cuentas__tools' },
-    h('div.adultos-cuentas__row', search, h('div.adultos-cuentas__filter', h('span.adultos-mini-title', 'Curso'), gradeSel)),
+    h('div.adultos-cuentas__row', search, groupBox, h('div.adultos-cuentas__filter', h('span.adultos-mini-title', 'Curso'), gradeSel)),
     h('div.adultos-cuentas__filter', h('span.adultos-mini-title', 'Ordenar por'), h('div.adultos-cuentas__sort', sortSel, dirBtn)));
 
   /* ---------------- barra de selección ---------------- */
   const pageCheck = CheckBox({ label: 'Seleccionar todas las de esta página', className: 'adultos-check--page', onChange: (on) => selectPage(on) });
   const selInfo = h('p.adultos-cuentas__selinfo', { role: 'status', aria: { live: 'polite' } });
-  const clearBtn = LinkButton({ label: 'Quitar la selección', onClick: () => { selected.clear(); paintRows(); } });
-  const deleteBtn = Button({ label: 'Borrar seleccionadas…', icon: 'borrar', variant: 'danger', onClick: () => { confirmDelete(); } });
-  const bar = h('div.adultos-cuentas__bar', h('div.adultos-cuentas__barleft', pageCheck, selInfo, clearBtn), deleteBtn);
+  const clearBtn = LinkButton({ label: 'Quitar selección', onClick: () => { selected.clear(); paintRows(); } });
+  const deleteBtn = Button({ label: 'Borrar…', icon: 'borrar', variant: 'danger', size: 'sm', onClick: () => { confirmDelete(); } });
+  const cardsBtn = Button({ label: 'Tarjetas de acceso', icon: printerIcon(), size: 'sm', dataset: { act: 'tarjetas' }, onClick: () => { cards(); } });
+  const bar = h('div.adultos-cuentas__bar', h('div.adultos-cuentas__barleft', pageCheck, selInfo, clearBtn), h('div.adultos-cuentas__baracts', cardsBtn, deleteBtn));
 
   const summary = h('p.adultos-cuentas__summary', { role: 'status' });
   const list = h('div.adultos-cuentas__list', { role: 'list', aria: { label: 'Cuentas de alumno' } });
@@ -103,8 +122,25 @@ export function Cuentas(ctx, z) {
   el.load = async () => {
     if (!body.firstChild) body.replaceChildren(tools, results);
     paintDir();
+    await loadGroups();
     await fetchPage({ skeleton: !data });
   };
+
+  el.leave = hideAll;
+  const onHide = () => { if (document.hidden) hideAll(); };
+  document.addEventListener('visibilitychange', onHide);
+  const offAdult = z.adult.onChange(() => { if (!z.adult.active) hideAll(); });
+  ctx.onCleanup(() => { hideAll(); offAdult(); document.removeEventListener('visibilitychange', onHide); });
+
+  /** Las clases de «Mis clases» de este profe, para filtrar. Sin ellas (o si no cargan) la lista funciona igual. */
+  async function loadGroups() {
+    if (groups || !ctx.session.me?.isTeacher) { if (!groups) state.groupId = null; return; }
+    try { ({ groups } = await ctx.api.get('/groups', { signal: ctx.signal })); } catch (e) { if (e?.name === 'AbortError') throw e; state.groupId = null; return; }
+    if (!groups.some((g) => g.id === state.groupId)) state.groupId = null;
+    groupSel.replaceChildren(h('option', { value: '' }, 'Todas'), ...groups.map((g) => h('option', { value: String(g.id) }, `${g.name} (${g.memberCount})`)));
+    groupSel.value = String(state.groupId ?? '');
+    groupBox.hidden = !groups.length;
+  }
 
   function paintDir() {
     const asc = state.dir === 'asc';
@@ -120,7 +156,7 @@ export function Cuentas(ctx, z) {
     if (skeleton) list.replaceChildren(loadingBox(5, { label: 'Cargando las cuentas' }));
     else results.classList.add('is-loading');
     try {
-      const query = { q: state.q || undefined, grade: state.grade ?? undefined, sort: state.sort, dir: state.dir, page: state.page, pageSize: PAGE_SIZE };
+      const query = { q: state.q || undefined, grade: state.grade ?? undefined, groupId: state.groupId ?? undefined, sort: state.sort, dir: state.dir, page: state.page, pageSize: state.groupId ? GROUP_PAGE_SIZE : PAGE_SIZE };
       const res = await z.adult.get('/adults/accounts', { query });
       if (id !== reqId) return;
       data = res;
@@ -134,20 +170,33 @@ export function Cuentas(ctx, z) {
     } finally { if (id === reqId) results.classList.remove('is-loading'); }
   }
 
-  /** Se venía a por un alumno concreto: su contraseña nueva se abre sola, una vez. */
+  /** Se venía a por un alumno concreto: se enseña su contraseña o, si no se puede ver, se abre la contraseña nueva. Una vez. */
   function openWanted() {
     const a = wanted ? data.accounts.find((x) => x.username.toLowerCase() === wanted.toLowerCase()) : null;
     if (!wanted) return;
     wanted = '';
-    if (a && canReset(a)) newPassword(a);
+    if (a?.password === 'visible') list.querySelector(`[data-id="${a.id}"] [data-act="ver"]`)?.click();
+    else if (a && canReset(a)) newPassword(a);
     else if (a) toast.info('Esta cuenta cambia su contraseña ella misma, en Ajustes.', { id: 'adultos-cuentas' });
   }
   const canReset = (a) => !a.self && !a.protected;
-  const newPassword = (a) => openPasswordDialog(ctx, z, a);
+  async function newPassword(a) {
+    let reload = null;
+    await openPasswordDialog(ctx, z, a, { onChanged: () => { reload = fetchPage(); } }).closed;
+    await reload;
+    focusRow(a.id);
+  }
+  /** La lista se vuelve a pintar entera: con teclado, se sigue por el alumno en el que se estaba y no desde arriba. */
+  function focusRow(id) {
+    const at = document.activeElement;
+    if (at && at !== document.body && !el.contains(at)) return;     // ya está en otra parte (otro diálogo)
+    list.querySelector(`[data-id="${id}"] [data-act="clave"]`)?.focus();
+  }
 
   function paint() {
     const { total, totalStudents, page, pages } = data;
-    const filtered = state.q || state.grade;
+    for (const a of data.accounts) if (selected.has(a.id)) selected.set(a.id, a);
+    const filtered = isFiltered();
     summary.replaceChildren(
       h('b', plural(totalStudents, 'cuenta de alumno', 'cuentas de alumno')), ' en este juego',
       ...(filtered ? [' · ', h('b', fmtNumber(total)), ` ${total === 1 ? 'coincide' : 'coinciden'} con la búsqueda`] : []));
@@ -160,17 +209,20 @@ export function Cuentas(ctx, z) {
     }
   }
 
+  const isFiltered = () => Boolean(state.q || state.grade || state.groupId);
+
   function paintRows() {
+    hideAll();
     const accounts = data?.accounts ?? [];
     if (!accounts.length) {
       list.replaceChildren(EmptyState({
         kind: 'amigos', size: 150, class: 'adultos-cuentas__empty',
-        title: state.q || state.grade ? 'Ninguna cuenta coincide' : 'Todavía no hay cuentas de alumno',
-        text: state.q || state.grade ? 'Prueba con otra parte del apodo o con otro curso.' : 'Cuando los alumnos creen su jugador, aparecerán aquí.',
+        title: isFiltered() ? 'Ninguna cuenta coincide' : 'Todavía no hay cuentas de alumno',
+        text: isFiltered() ? `Prueba con otra parte del usuario${teacher ? ' o del nombre en clase, con otra clase' : ''} o con otro curso.` : 'Cuando los alumnos creen su jugador, aparecerán aquí.',
       }));
     } else {
       list.replaceChildren(h('div.adultos-cuentas__head', { aria: { hidden: 'true' } },
-        h('span'), h('span', 'Alumno'), h('span', 'Curso'), h('span', 'Nivel'), h('span', 'Alta'), h('span', 'Última partida'), h('span')),
+        h('span'), h('span', 'Usuario'), h('span', 'Contraseña'), h('span', 'Curso'), h('span', 'Nivel'), h('span', 'Alta'), h('span', 'Última partida'), h('span')),
       ...accounts.map(row));
     }
     paintSelection();
@@ -181,18 +233,72 @@ export function Cuentas(ctx, z) {
     const check = a.self
       ? h('span.adultos-check.is-disabled', { title: 'Es la cuenta con la que has entrado' }, h('span.adultos-check__box', icon('candado', { size: 18 })))
       : CheckBox({ label: `Seleccionar a ${a.username}`, checked: on, onChange: (v) => { if (v) selected.set(a.id, a); else selected.delete(a.id); r.classList.toggle('is-selected', v); paintSelection(); } });
-    const r = h('div', { class: ['adultos-cuenta', { 'is-selected': on, 'is-self': a.self }], role: 'listitem' },
+    const r = h('div', { class: ['adultos-cuenta', { 'is-selected': on, 'is-self': a.self }], role: 'listitem', dataset: { id: a.id } },
       h('span.adultos-cuenta__check', check),
       h('span.adultos-cuenta__who',
         h('span.adultos-cuenta__avatar', avatarEl(a.avatar, { size: 46, frame: a.frame })),
-        h('span.adultos-cuenta__name', a.username, a.self ? h('span.adultos-cuenta__self', 'Esta cuenta') : null)),
+        h('span.adultos-cuenta__id', h('span.adultos-cuenta__lbl', 'Usuario'),
+          h('span.adultos-cuenta__name', a.username, a.self ? h('span.adultos-cuenta__self', 'Esta cuenta') : null),
+          a.alias ? h('span.adultos-cuenta__alias', { title: 'Nombre en clase' }, a.alias) : null)),
+      h('span.adultos-cuenta__pass', h('span.adultos-cuenta__lbl', 'Contraseña'), passwordCell(a)),
       h('span.adultos-cuenta__cell', h('span.adultos-cuenta__lbl', 'Curso'), gradeName(a.grade).replace(' de primaria', '')),
       h('span.adultos-cuenta__cell', h('span.adultos-cuenta__lbl', 'Nivel'), h('b.t-num', fmtNumber(a.level))),
       h('span.adultos-cuenta__cell', h('span.adultos-cuenta__lbl', 'Alta'), h('span', { title: fmtDate(a.createdAt) }, shortDate(a.createdAt))),
       h('span', { class: ['adultos-cuenta__cell', { 'is-never': !a.lastPlayedAt }] }, h('span.adultos-cuenta__lbl', 'Última partida'), lastPlayed(a.lastPlayedAt)),
-      h('span.adultos-cuenta__act', canReset(a) ? Button({ label: 'Contraseña', icon: 'candado', variant: 'secondary', size: 'sm', title: 'Poner una contraseña nueva', ariaLabel: `Contraseña nueva para ${a.username}`, dataset: { act: 'clave' }, onClick: () => newPassword(a) }) : null));
+      h('span.adultos-cuenta__act', canReset(a) ? Button({ label: 'Poner nueva', icon: 'candado', variant: 'secondary', size: 'sm', title: 'Poner una contraseña nueva', ariaLabel: `Contraseña nueva para ${a.username}`, dataset: { act: 'clave' }, onClick: () => newPassword(a) }) : null));
     if (!a.self) r.addEventListener('click', (e) => { if (!e.target.closest('label, button, a')) check.input.click(); });
     return r;
+  }
+
+  /** Con puntos y «Ver» si la puso un adulto; si no, por qué no se puede ver. */
+  function passwordCell(a) {
+    if (a.password !== 'visible') {
+      const [text, title] = a.self ? ['Se cambia en «Cuenta»', 'Es la cuenta con la que has entrado']
+        : a.password === 'own' ? ['La eligió el alumno', 'La contraseña que elige el alumno no se puede ver. Si la ha olvidado, ponle una nueva.']
+          : a.password === 'unreadable' ? ['No se puede ver', 'Se guardó con una clave que este servidor ya no tiene. Ponle una nueva.']
+            : ['No se puede ver', 'Es una cuenta de administración'];
+      return h('span.adultos-cuenta__nopass', { title }, text);
+    }
+    const value = h('span.adultos-cuenta__secret', { aria: { label: 'Contraseña oculta' } }, DOTS);
+    const status = h('span', { role: 'status' }, value);
+    let timer = 0, busy = false;
+    const btn = Button({ label: 'Ver', icon: 'ojo', variant: 'ghost', size: 'sm', ariaLabel: `Ver la contraseña de ${a.username}`, dataset: { act: 'ver' }, onClick: () => (shown.has(hide) ? hide() : show()) });
+    function hide() {
+      clearTimeout(timer);
+      shown.delete(hide);
+      value.textContent = DOTS;
+      value.classList.remove('is-shown', 'is-long');
+      value.setAttribute('aria-label', 'Contraseña oculta');
+      btn.setLabel('Ver'); btn.setIcon('ojo'); btn.setAttribute('aria-label', `Ver la contraseña de ${a.username}`);
+    }
+    async function show() {
+      if (busy) return;
+      busy = true;
+      try {
+        const { accounts: [found] } = await z.adult.post('/adults/accounts/passwords/view', { userIds: [a.id] });
+        if (!value.isConnected || el.closest('[hidden]')) return;            // ya se había salido de aquí
+        if (!found) { toast.info(`${a.username} acaba de cambiar su contraseña: ya no se puede ver.`, { id: 'adultos-cuentas' }); fetchPage().then(() => focusRow(a.id)); return; }
+        value.textContent = found.password;
+        value.classList.toggle('is-long', found.password.length > LONG);
+        value.classList.add('is-shown');
+        value.removeAttribute('aria-label');
+        btn.setLabel('Ocultar'); btn.setIcon('ojo-off'); btn.setAttribute('aria-label', `Ocultar la contraseña de ${a.username}`);
+        shown.add(hide);
+        timer = setTimeout(hide, HIDE_MS);
+      } catch (e) {
+        if (e?.name !== 'AbortError' && !ctx.api.is(e, 'adult_required')) toast.error(ctx.api.messageOf(e), { id: 'adultos-cuentas' });
+      } finally { busy = false; }
+    }
+    return [status, btn];
+  }
+
+  /** Tarjetas para imprimir de los alumnos marcados. */
+  async function cards() {
+    const chosen = [...selected.values()];
+    if (!chosen.length) return;
+    if (chosen.length > MAX_CARDS) { toast.warn(`Se pueden preparar como mucho ${MAX_CARDS} tarjetas de una vez. Quita algunos de la selección.`, { id: 'adultos-cuentas' }); return; }
+    hideAll();
+    if (await openCards(ctx, z, chosen)) await fetchPage();
   }
 
   function selectPage(on) {
@@ -209,10 +315,12 @@ export function Cuentas(ctx, z) {
     const onPage = page.filter((a) => selected.has(a.id)).length;
     pageCheck.set(page.length > 0 && onPage === page.length, onPage > 0 && onPage < page.length);
     pageCheck.input.disabled = page.length === 0;
-    selInfo.textContent = n ? `${plural(n, 'cuenta seleccionada', 'cuentas seleccionadas')}${n > onPage ? ' (también de otras páginas)' : ''}` : 'Ninguna seleccionada';
+    selInfo.textContent = n ? `${plural(n, 'seleccionada', 'seleccionadas')}${n > onPage ? ' (también de otras páginas)' : ''}` : 'Ninguna seleccionada';
     clearBtn.hidden = n === 0;
     deleteBtn.disabled = n === 0;
-    deleteBtn.setLabel(n ? `Borrar ${plural(n, 'seleccionada', 'seleccionadas')}…` : 'Borrar seleccionadas…');
+    cardsBtn.disabled = n === 0;
+    deleteBtn.setLabel(n ? `Borrar ${fmtNumber(n)}…` : 'Borrar…');
+    deleteBtn.setAttribute('aria-label', n ? `Borrar ${plural(n, 'cuenta seleccionada', 'cuentas seleccionadas')}…` : 'Borrar las cuentas seleccionadas…');
     bar.classList.toggle('has-selection', n > 0);
   }
 
@@ -243,7 +351,7 @@ export function Cuentas(ctx, z) {
       title: `¿Borrar ${plural(chosen.length, 'cuenta', 'cuentas')} para siempre?`, size: 'md', align: 'left', class: 'adultos-del adultos-cuentas-del',
       hero: h('span.adultos-del__hero', icon('borrar', { size: 60 })),
       content: [
-        h('p', 'Se borrará ', h('b', 'todo'), ' de estas cuentas: progreso, monedas, planetas, amigos, paquetes propios y estadísticas. Se cerrarán sus sesiones abiertas y sus apodos quedarán libres. ', h('b', 'No se puede deshacer.')),
+        h('p', 'Se borrará ', h('b', 'todo'), ' de estas cuentas: progreso, monedas, planetas, amigos, paquetes propios y estadísticas. Se cerrarán sus sesiones abiertas y sus nombres de usuario quedarán libres. ', h('b', 'No se puede deshacer.')),
         h('ul.adultos-cuentas-del__list', { aria: { label: 'Cuentas que se borrarán' } }, chosen.map((a) => h('li', avatarEl(a.avatar, { size: 30, frame: a.frame }), h('b', a.username), h('span', ` · ${gradeName(a.grade)} · nivel ${a.level}`)))),
         word,
       ],

@@ -34,6 +34,9 @@ const SENSITIVE = [
   ['post', '/api/adults/adult-password', { currentPassword: TEST_ADULT_PASSWORD, newPassword: 'otra-clave-de-adultos' }],
   ['get', '/api/adults/accounts'],
   ['post', '/api/adults/accounts/delete', { userIds: [1], confirm: 'BORRAR' }],
+  ['post', '/api/adults/accounts/1/password', { newPassword: 'otraClave99' }],
+  ['post', '/api/adults/accounts/passwords/view', { userIds: [1] }],
+  ['post', '/api/adults/accounts/passwords', { userIds: [1] }],
   ['post', '/api/adults/recovery-code', {}],
   ['post', '/api/adults/password', { newPassword: 'otraClave99' }],
   ['get', '/api/adults/learning'],
@@ -233,6 +236,7 @@ function fillEveryTable(srv, user, friend) {
   const blocked = services.users.create({ username: `Silenciado${user.id}x`, passwordHash: 'x', recoveryHash: 'x', grade: 3, avatar: 'lumi' });
   run('INSERT INTO friend_blocks (user_id, other_id, kind, created_at) VALUES (?, ?, ?, ?)', user.id, blocked.id, 'blocked', now);
   services.users.setTeacher(user.id, true); // los paquetes son cosa de profes
+  srv.ctx.auth.visiblePasswords.save(user.id, 'puesta-por-un-adulto-22'); // después: al hacerse profe se borra
   const pack = services.customPacks.create(user.id, { name: 'Paquete que se borrará' });
   services.customPacks.addQuestion(user.id, pack.id, { d: 1, t: 'truefalse', q: 'Esta pregunta desaparecerá.', a: true });
 

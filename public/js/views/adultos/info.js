@@ -163,7 +163,8 @@ export function Privacidad(ctx) {
     const keeps = Panel({ pad: 'md', title: 'Lo que se guarda', icon: 'check', class: 'adultos-priv' },
       h('ul.adultos-checklist.is-yes',
         h('li', h('b', 'Apodo y curso'), ' (no el nombre real).'),
-        h('li', h('b', 'Contraseñas y código de recuperación'), ' cifrados: nadie puede leerlos.'),
+        h('li', h('b', 'Las contraseñas que eligen los jugadores y los códigos de recuperación'), ', de forma que nadie puede leerlos.'),
+        h('li', h('b', 'Las contraseñas que pones tú en «Cuentas»'), ', cifradas, para que las puedas volver a ver. Se borran cuando el alumno la cambia. Las puede ver cualquiera que sepa la contraseña de adultos.'),
         h('li', h('b', 'Progreso'), ': nivel, monedas, planetas, Campaña, logros y estadísticas de aciertos.'),
         h('li', h('b', 'Ajustes'), ' de sonido, accesibilidad y de esta zona.'),
         h('li', h('b', 'Amigos'), ', los paquetes de los profes que tenga y los premios de monedas que le dé su profe.'),
@@ -179,7 +180,7 @@ export function Privacidad(ctx) {
     const tips = Panel({ pad: 'md', title: 'Consejos rápidos', icon: 'adultos', class: 'adultos-tips' },
       Facts([
         { icon: 'perfil', title: 'Un apodo que no le identifique', text: 'Mejor «Cometa_7» que su nombre y apellido.' },
-        { icon: 'sala', title: 'Guarda el código de recuperación', text: 'Sirve para poner una contraseña nueva al jugador si la olvida. En «Cuentas» también se le puede poner una.' },
+        { icon: 'sala', title: 'Guarda el código de recuperación', text: 'Sirve para poner una contraseña nueva al jugador si la olvida. En «Cuentas» también se le puede poner una, y volver a verla después.' },
         { icon: 'candado', title: 'Contraseña de adultos solo para adultos', text: 'No la apuntéis donde la vean los peques y cambiadla si creéis que la saben.' },
         { icon: 'online', title: 'Online a su medida', text: 'Con los más pequeños, «Solo salas con código» suele ser la mejor opción.' },
         { icon: 'amigos', title: 'Hablad de lo que juega', text: 'Mirad juntos el resumen de actividad y celebrad lo que aprende.' },

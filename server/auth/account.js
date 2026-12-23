@@ -33,9 +33,15 @@ export function createAccountAuth(ctx) {
       return passwords().verify(password, row.passwordHash);
     },
 
-    /** Guarda una contraseña nueva (ya validada con parsePassword). */
-    async setPassword(userId, password) {
-      users().setPasswordHash(userId, await passwords().hash(password));
+    /**
+     * Guarda una contraseña nueva (ya validada con parsePassword). Calcular el hash tarda: si mientras tanto la ha cambiado
+     * otra persona (un adulto desde Cuentas, el código de recuperación...), manda la otra y esta no se guarda.
+     * @param {string} [previousHash] el hash que se acaba de comprobar; sin él, el que haya al empezar
+     * @returns {Promise<boolean>} ¿se ha guardado?
+     */
+    async setPassword(userId, password, previousHash = users().getAuthById(userId)?.passwordHash) {
+      const hash = await passwords().hash(password);
+      return users().replacePasswordHash(userId, hash, previousHash);
     },
 
     /**

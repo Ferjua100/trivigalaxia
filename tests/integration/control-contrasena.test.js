@@ -26,7 +26,7 @@ test('contraseña nueva: entra con ella y no con la de antes, se cierran sus ses
   const ws = await srv.connectWs({ client: pupil.client });
   await ws.waitFor('hello');
   const res = await reset(pupil.id);
-  assert.deepEqual([res.status, res.body], [200, { ok: true, username: 'Olvidadizo' }], 'la contraseña no vuelve en la respuesta');
+  assert.deepEqual([res.status, res.body], [200, { ok: true, username: 'Olvidadizo', visible: true }], 'la contraseña no vuelve en la respuesta');
   assert.equal((await ws.closed).code, 4002);
   for (const client of [pupil.client, other]) assert.equal((await client.get('/api/me')).status, 401);
   assert.equal((await teacher.client.get('/api/me')).status, 200, 'la del profe sigue abierta');

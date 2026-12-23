@@ -3,6 +3,7 @@ node_modules/
 *.db
 *.db-wal
 *.db-shm
+clave-contrasenas.key*
 .env
 test-results/
 tests/e2e/screenshots/

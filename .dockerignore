@@ -5,6 +5,7 @@ data
 *.db
 *.db-wal
 *.db-shm
+clave-contrasenas.key*
 backups
 tests
 docs

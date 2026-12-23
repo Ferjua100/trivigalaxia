@@ -214,7 +214,8 @@ export default async function ajustes(ctx) {
     });
     modal = openModal({
       title: 'Cambiar contraseña', hero: icon('candado', { size: 64 }), size: 'sm',
-      content: h('form.ajustes-form', { novalidate: '', 'on:submit': (e) => e.preventDefault() }, fActual, fNueva),
+      content: h('form.ajustes-form', { novalidate: '', 'on:submit': (e) => e.preventDefault() }, fActual, fNueva,
+        h('p.ajustes-form__note', 'Si la de ahora te la dio tu profe, tu profe puede verla. La que pongas tú, no la ve nadie.')),
       actions: [cancelar, ok],
     });
   }

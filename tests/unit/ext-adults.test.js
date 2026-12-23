@@ -95,7 +95,7 @@ test('sesión de adulto: ligada al usuario y a su sesión de navegador, y caduca
   const lifetime = Date.parse(session.expiresAt) - ADULT_RULES.sessionMs;
   assert.ok(lifetime >= before && lifetime <= ctx.now(), `caducidad fuera de rango: ${session.expiresAt}`);
 
-  assert.deepEqual(adults.requireSession(user.id, 'sesion-1', session.adultToken), { expiresAt: Date.parse(session.expiresAt) });
+  assert.equal(adults.requireSession(user.id, 'sesion-1', session.adultToken).expiresAt, Date.parse(session.expiresAt));
   const denied = (userId, sessionHash, token, reason) => assert.throws(() => adults.requireSession(userId, sessionHash, token), { code: 'adult_required', status: 403, details: { reason } });
   denied(user.id, 'sesion-1', undefined, 'missing');
   denied(user.id, 'sesion-1', '', 'missing');

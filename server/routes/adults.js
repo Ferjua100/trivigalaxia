@@ -14,6 +14,8 @@ const BULK_DELETE_LIMIT = { windowMs: 600_000, max: 20 };     // borrados de la 
 
 // Contraseñas nuevas de la pestaña Cuentas, por usuario cada 10 minutos: da para una clase entera a principio de curso.
 const ACCOUNT_PASSWORD_LIMIT = { windowMs: 600_000, max: 60 };
+const VIEW_PASSWORDS_LIMIT = { windowMs: 600_000, max: 120 }; // ver contraseñas (cada petición, sea de una o de una clase entera)
+const BULK_PASSWORDS_LIMIT = { windowMs: 600_000, max: 20 };  // crear en bloque
 
 // Rutas del sistema anterior (PIN de 4 cifras, puerta aritmética, restablecimiento con el código de recuperación y
 // PIN maestro), retiradas por decisión del dueño: responden 410 Gone con un mensaje claro, con o sin sesión.
@@ -31,7 +33,7 @@ export default function register(ctx) {
   const tokenOf = (req) => req.get(ADULT_TOKEN_HEADER);
   const sessionHash = (req) => req.session.tokenHash;
 
-  /** Exige una sesión de adulto viva. Deja req.adult = { expiresAt }. */
+  /** Exige una sesión de adulto viva. Deja req.adult = { expiresAt, alive }. */
   function requireAdult(req, res, next) {
     req.adult = adults().requireSession(req.user.id, sessionHash(req), tokenOf(req));
     next();
@@ -88,6 +90,7 @@ export default function register(ctx) {
     res.json(adults().listAccounts(req.user, {
       q: v.string(query.q, 'búsqueda', { max: 40, default: '', field: 'q' }),
       grade: v.int(query.grade, 'curso', { min: 1, max: 6, coerce: true, optional: true, field: 'grade' }),
+      groupId: v.id(query.groupId, 'clase', { optional: true, field: 'groupId' }),
       sort: v.oneOf(query.sort, 'orden', Object.keys(ACCOUNT_SORTS), { default: 'name', field: 'sort' }),
       dir: v.oneOf(query.dir, 'sentido del orden', ['asc', 'desc'], { default: 'asc', field: 'dir' }),
       page: v.int(query.page, 'página', { min: 1, max: 100_000, coerce: true, default: 1, field: 'page' }),
@@ -107,7 +110,23 @@ export default function register(ctx) {
   router.post('/accounts/:id/password', requireAdult, asyncHandler(async (req, res) => {
     const accountId = v.id(req.params.id, 'cuenta', { field: 'id' });
     ctx.limiter.consume('adults-account-password', req.user.id, ACCOUNT_PASSWORD_LIMIT);
-    res.json(await adults().resetPassword(req.user, accountId, v.object(req.body).newPassword, { ip: req.ip }));
+    res.json(await adults().resetPassword(req.user, accountId, v.object(req.body).newPassword, { ip: req.ip, alive: req.adult.alive }));
+  }));
+
+  // Contraseñas que ha puesto un adulto: se piden por POST (los ids no quedan en ninguna dirección) y no se guardan en caché.
+  const passwordIds = (req) => v.array(v.object(req.body).userIds, 'cuentas', { min: 1, max: ADULT_RULES.passwordsMax, unique: true, field: 'userIds', of: (x, n) => v.id(x, n, { coerce: false, field: 'userIds' }) });
+
+  router.post('/accounts/passwords/view', requireAdult, (req, res) => {
+    const userIds = passwordIds(req);
+    ctx.limiter.consume('adults-passwords-view', req.user.id, VIEW_PASSWORDS_LIMIT);
+    res.set('Cache-Control', 'no-store').json(adults().readPasswords(req.user, userIds));
+  });
+
+  // Tarjetas de acceso: contraseña al azar para quienes no tienen una que se pueda ver. La respuesta no las lleva.
+  router.post('/accounts/passwords', requireAdult, asyncHandler(async (req, res) => {
+    const userIds = passwordIds(req);
+    ctx.limiter.consume('adults-passwords-create', req.user.id, BULK_PASSWORDS_LIMIT);
+    res.set('Cache-Control', 'no-store').json(await adults().createPasswords(req.user, userIds, { ip: req.ip, alive: req.adult.alive }));
   }));
 
   router.post('/recovery-code', requireAdult, asyncHandler(async (req, res) => {
@@ -117,7 +136,7 @@ export default function register(ctx) {
 
   router.post('/password', requireAdult, asyncHandler(async (req, res) => {
     const newPassword = ctx.auth.parsePassword(v.object(req.body).newPassword, 'contraseña nueva', 'newPassword');
-    await ctx.auth.setPassword(req.user.id, newPassword);
+    if (!(await ctx.auth.setPassword(req.user.id, newPassword))) throw errors.conflict('La contraseña de esta cuenta acaba de cambiar por otro lado, así que no se ha cambiado otra vez.');
     // Los demás dispositivos tienen que volver a entrar; este sigue dentro.
     ctx.auth.sessions.destroyOthers(req.user.id, sessionHash(req));
     res.json({ ok: true });

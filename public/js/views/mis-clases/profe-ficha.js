@@ -43,7 +43,7 @@ export function StudentView(ctx) {
     header.setSubtitle([member.alias ? member.username : null, gradeText(member.grade), `nivel ${member.level}`, `en la clase desde el ${dayLong(dayOf(member.joinedAt)).replace(/^\S+ /, '')}`].filter(Boolean).join(' · '));
     ctx.setTitle(nameOf(member));
     header.querySelector('.screen-head__actions').replaceChildren(h('div.mcp-actions',
-      Button({ label: 'Contraseña nueva', icon: 'candado', variant: 'secondary', href: `#/adultos?seccion=cuentas&alumno=${encodeURIComponent(member.username)}`, title: 'Se cambia en la Zona de adultos', dataset: { act: 'clave' } }),
+      Button({ label: 'Contraseña', icon: 'candado', variant: 'secondary', href: `#/adultos?seccion=cuentas&alumno=${encodeURIComponent(member.username)}`, title: 'Verla o poner otra, en la Zona de adultos', dataset: { act: 'clave' } }),
       Button({ label: 'Dar monedas', icon: 'moneda', dataset: { act: 'monedas' }, onClick: () => openGiftDialog(ctx, { groupId: id, members: [member], onGone: () => { painted = false; load(); } }) })));
     const tiles = h('div.mcp-tiles',
       StatTile({ icon: 'calendario', value: lastSeen(member.lastPlayedDay), label: 'última vez que jugó', tone: 'info' }),

@@ -135,6 +135,7 @@ export default function createUsersService(ctx) {
     setFlags: db.prepare('UPDATE users SET flags = ?, updated_at = ? WHERE id = ?'),
     setGrade: db.prepare('UPDATE users SET grade = ?, updated_at = ? WHERE id = ?'),
     setPassword: db.prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?'),
+    replacePassword: db.prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ? AND password_hash = ?'),
     setRecovery: db.prepare('UPDATE users SET recovery_hash = ?, updated_at = ? WHERE id = ?'),
     setOnlinePermission: db.prepare('UPDATE users SET online_permission = ?, updated_at = ? WHERE id = ?'),
     setBreakMinutes: db.prepare('UPDATE users SET break_minutes = ?, updated_at = ? WHERE id = ?'),
@@ -405,7 +406,10 @@ export default function createUsersService(ctx) {
     getAuthByUsername: (username) => (typeof username === 'string' ? sql.authByNorm.get(normalizeUsername(username)) ?? null : null),
     /** Igual por id. */
     getAuthById: (userId) => sql.authById.get(userId) ?? null,
+    /** Al cambiar el hash se borra la copia de la contraseña puesta por un adulto (disparador de la migración 470). */
     setPasswordHash: (userId, hash) => sql.setPassword.run(hash, ctx.now(), userId).changes > 0,
+    /** Igual, pero solo si el hash sigue siendo `previous`. @returns {boolean} false: la contraseña ha cambiado entretanto */
+    replacePasswordHash: (userId, hash, previous) => sql.replacePassword.run(hash, ctx.now(), userId, previous).changes > 0,
     setRecoveryHash: (userId, hash) => sql.setRecovery.run(hash, ctx.now(), userId).changes > 0,
 
     /** Borra la cuenta y todo lo que cuelga de ella (ON DELETE CASCADE). */

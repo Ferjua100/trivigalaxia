@@ -120,8 +120,15 @@ export default function register(ctx) {
     if (!ok) throw badRecovery();
     ctx.limiter.reset('recover-user', lockKey);
     ctx.limiter.reset('login-user', lockKey);
-    await ctx.auth.setPassword(account.id, newPassword);
-    const recoveryCode = await ctx.auth.newRecoveryCode(account.id);
+    const recoveryCode = generateRecoveryCode();
+    const [passwordHash, recoveryHash] = await Promise.all([passwords.hash(newPassword), passwords.hash(normalizeRecoveryCode(recoveryCode))]);
+    // Todo de una vez, sin esperas en medio: si un adulto le pone otra contraseña, va antes o después, pero nunca deja viva
+    // la sesión que se abre aquí. Y el mismo código no vale dos veces aunque lleguen dos peticiones juntas.
+    ctx.tx(() => {
+      if (users.getAuthById(account.id)?.recoveryHash !== account.recoveryHash) throw badRecovery();
+      users.setPasswordHash(account.id, passwordHash);
+      users.setRecoveryHash(account.id, recoveryHash);
+    });
     sessions.destroyAllForUser(account.id);
     res.json({ ...startSession(res, account.id), recoveryCode });
   }));

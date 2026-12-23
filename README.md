@@ -26,7 +26,8 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
   publicidad, sin dinero real y sin enlaces externos. Con zona de adultos protegida por una
   contraseña de adultos (una para toda la instalación, que pone y cambia quien la gestiona) para
   decidir si se puede jugar online, poner avisos de descanso, ver el progreso, descargar los datos,
-  borrar la cuenta o borrar varias cuentas de alumno a la vez. Las cuentas de profe se crean al
+  borrar la cuenta o borrar varias cuentas de alumno a la vez, y para ver el usuario de cada alumno y la
+  contraseña que le haya puesto el profe (la que elige el alumno no se puede ver) o imprimir tarjetas de acceso. Las cuentas de profe se crean al
   registrarse con esa misma contraseña.
 - **Funciona en cualquier navegador moderno** (ordenador, tableta o móvil) sin instalar nada. Un
   solo programa y un solo archivo de datos: se puede usar en la red de un colegio sin internet.
@@ -213,7 +214,8 @@ Los pasos exactos de cada plataforma están en [docs/DEPLOY.md §9.1](docs/DEPLO
   carpeta y en GitHub Desktop pulsa **Commit to main** y **Push origin**: se actualiza solo en unos
   minutos. En el VPS: `docker compose --profile https up -d --build`. Hazlo cuando no haya nadie
   jugando online (las salas en curso se cierran con un aviso de «Volvemos enseguida»).
-- **Un jugador ha perdido la contraseña y el código**: `node tools/reset-password.mjs <apodo>`
+- **Un jugador ha perdido la contraseña y el código**: el profe la mira o le pone otra en **Zona de adultos ›
+  Cuentas**; si no puede, `node tools/reset-password.mjs <apodo>`
   (en el mismo sitio que las copias).
 - **Has olvidado la contraseña de adultos**: `node tools/reset-adult-password.mjs` (en el mismo sitio)
   vuelve a poner la de `ADULT_PASSWORD`, sin apagar el juego.

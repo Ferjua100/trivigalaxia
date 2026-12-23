@@ -13,7 +13,8 @@
 // entonces se vuelve a pedir la contraseña en un diálogo, sin perder lo que se estaba viendo, y se repite la petición pendiente.
 //
 //   ?seccion=<id>            abre esa sección después de poner la contraseña de adultos
-//   ?seccion=cuentas&alumno=<apodo>   … y la contraseña nueva de ese alumno (enlace de la ficha de «Mis clases»)
+//   ?seccion=cuentas&alumno=<apodo>   … y la contraseña de ese alumno (enlace de la ficha de «Mis clases»)
+//   ?seccion=cuentas&clase=<id>       … solo con los alumnos de esa clase (enlace de la clase)
 
 import { h, useCss, fx } from '/js/core/dom.js';
 import { ScreenHeader, Stage, Button, SpeechBubble, Panel, toast, alertDialog } from '/js/ui/index.js';
@@ -134,6 +135,7 @@ export default async function view(ctx) {
     const z = {
       adult,
       wantedAccount: ctx.query.alumno ?? '',
+      wantedGroup: Number(ctx.query.clase) || null,
       get account() { return overviewCache?.account ?? null; },
       async overview({ fresh = false } = {}) {
         if (!overviewCache || fresh) overviewCache = await adult.get('/adults/overview');
@@ -180,6 +182,7 @@ export default async function view(ctx) {
 
     function select(id, { focus = true } = {}) {
       const s = visible.find((x) => x.id === id) ?? visible[0];
+      if (current && current !== s.id) panes.get(current)?.sec.leave?.();      // lo que no debe quedarse a la vista (contraseñas)
       current = s.id; lastSection = s.id;
       tabs.forEach((t) => { const on = t.dataset.id === s.id; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; t.classList.toggle('is-on', on); });
       let pane = panes.get(s.id);

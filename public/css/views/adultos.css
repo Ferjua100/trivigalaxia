@@ -25,7 +25,7 @@
   .adultos .screen-head { grid-template-columns: auto minmax(0, 1fr); row-gap: var(--sp-2); }
   .adultos .screen-head__actions { grid-column: 1 / -1; justify-content: space-between; flex-wrap: nowrap; }
   .adultos .screen-head__actions:has(.adultos-clock[hidden]) { justify-content: flex-end; }
-  .adultos-exit { --btn-px: .9rem; --btn-fs: var(--fs-sm); }
+  .adultos-exit { --btn-px: .9rem; --btn-fs: var(--fs-sm); flex: 0 1 auto; min-width: 0; white-space: normal; }   /* con letra grande, en dos líneas */
   .adultos .screen-head__title { font-size: var(--fs-xl); }
 }
 
@@ -435,25 +435,37 @@
 .adultos-teacher__main { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
 
 /* ---------- CUENTAS (todas las de alumno de la instalación) ---------- */
+/* --font-clear: de ancho fijo, para que en usuarios y contraseñas no se confundan la l, la I y el 1, ni la O y el 0 */
+.adultos-cuentas, .adultos-clave { --font-clear: ui-monospace, Consolas, Menlo, 'DejaVu Sans Mono', monospace; }
 .adultos-cuentas { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
-.adultos-cuentas__tools { display: grid; gap: var(--sp-3); }
+.adultos-cuentas__tools { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
 .adultos-cuentas__tools { --panel-pad: 1rem; }
 .adultos-cuentas__row { display: flex; flex-wrap: wrap; gap: var(--sp-3) var(--sp-4); align-items: flex-end; }
-.adultos-cuentas__search { flex: 1 1 15rem; min-width: 0; }
+.adultos-cuentas__search { flex: 1 1 20rem; min-width: 0; }
 .adultos-cuentas__search .field__hint:empty { display: none; }
 .adultos-cuentas__filter { display: flex; flex-direction: column; gap: .4rem; min-width: 0; max-width: 100%; }
 .adultos-cuentas__filter .segmented { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .adultos-cuentas__sort { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
 .adultos-cuentas__dir { min-width: 7.5rem; }
-.adultos-cuentas__results { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; transition: opacity var(--t-fast); }
+.adultos-select {
+  min-height: var(--tap); width: 100%; min-width: 11rem; max-width: 20rem; padding: .5rem 2.4rem .5rem .9rem; border: 0; border-radius: var(--r-lg); cursor: pointer; appearance: none;
+  background: var(--surface-sunk) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right .9rem center / .8rem;
+  box-shadow: inset 0 2px 6px rgba(3, 5, 25, .5), 0 1px 0 rgba(255, 255, 255, .1); color: var(--text); font: 700 var(--fs-md)/1.2 var(--font-body); text-overflow: ellipsis;
+}
+.adultos-select:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.adultos-select option { background: #1D2256; color: #fff; }
+.adultos-cuentas__results { container: cuentas / inline-size; display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; transition: opacity var(--t-fast); }
 .adultos-cuentas__results.is-loading { opacity: .6; pointer-events: none; }
 .adultos-cuentas__summary { margin: 0; color: var(--text-dim); font-weight: 700; }
 .adultos-cuentas__summary b { color: var(--text); }
 .adultos-cuentas__bar {
-  position: sticky; top: .4rem; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem var(--sp-3);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem var(--sp-3);
   padding: .55rem .8rem; border-radius: var(--r-lg); background: var(--surface-solid, #2A2F6E); box-shadow: inset 0 0 0 1.5px var(--line), var(--sh-2);
 }
-.adultos-cuentas__bar.has-selection { box-shadow: inset 0 0 0 2px #F04466, var(--sh-2); }
+.adultos-cuentas__bar.has-selection { box-shadow: inset 0 0 0 2px var(--accent), var(--sh-2); }
+/* solo acompaña al bajar cuando sirve de algo (hay alguien marcado) y si queda sitio para la lista */
+@media (min-height: 30rem) { .adultos-cuentas__bar.has-selection { position: sticky; top: .4rem; z-index: 2; } }
+.adultos-cuentas__baracts { display: flex; flex-wrap: wrap; gap: .5rem; }
 .adultos-cuentas__barleft { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; min-width: 0; }
 .adultos-cuentas__selinfo { margin: 0; font-weight: 800; }
 .adultos-cuentas__barleft .link-btn[hidden] { display: none; }
@@ -465,26 +477,45 @@
   transition: background var(--t-fast), box-shadow var(--t-fast);
 }
 .adultos-cuenta:hover { background: var(--surface-2); }
-.adultos-cuenta.is-selected { background: color-mix(in srgb, #F04466 16%, var(--surface)); box-shadow: inset 0 0 0 2px #F04466; }
+.adultos-cuenta.is-selected { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); box-shadow: inset 0 0 0 2px var(--accent); }
 .adultos-cuenta.is-self { cursor: default; }
-.adultos-cuenta__check { grid-column: 1; grid-row: 1 / span 3; align-self: start; }
-.adultos-cuenta__who { grid-column: 2 / span 2; display: flex; align-items: center; gap: .6rem; min-width: 0; }
+.adultos-cuenta__check { grid-column: 1; grid-row: 1 / span 5; align-self: start; }
+.adultos-cuenta__who, .adultos-cuenta__pass, .adultos-cuenta__act { grid-column: 2 / -1; min-width: 0; }
+.adultos-cuenta__who { display: flex; align-items: center; gap: .6rem; }
 .adultos-cuenta__avatar { flex: none; display: grid; }
-.adultos-cuenta__name { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .5rem; min-width: 0; font: 600 var(--fs-md)/1.2 var(--font-display); overflow-wrap: anywhere; }
+.adultos-cuenta__id { display: flex; flex-direction: column; min-width: 0; }
+.adultos-cuenta__name { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .5rem; min-width: 0; font: 700 var(--fs-md)/1.2 var(--font-clear); letter-spacing: 0; overflow-wrap: anywhere; }
+.adultos-cuenta__alias { color: var(--text-dim); font-weight: 700; font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .adultos-cuenta__self { padding: .1rem .5rem; border-radius: var(--r-pill); background: var(--info); color: #06283A; font: 800 var(--fs-2xs)/1.3 var(--font-body); text-transform: uppercase; letter-spacing: .05em; }
+.adultos-cuenta__pass { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .6rem; }
+.adultos-cuenta__pass .adultos-cuenta__lbl { flex: 1 0 100%; }
+.adultos-cuenta__secret { color: var(--text-dim); font-weight: 800; letter-spacing: .1em; }
+.adultos-cuenta__secret.is-shown { color: var(--text); font: 700 var(--fs-md)/1.3 var(--font-clear); letter-spacing: 0; white-space: pre; user-select: all; }
+.adultos-cuenta__secret.is-long { white-space: pre-wrap; overflow-wrap: anywhere; }
+.adultos-cuenta__nopass { color: var(--text-dim); font-weight: 700; font-size: var(--fs-sm); font-style: italic; }
 .adultos-cuenta__cell { display: flex; flex-direction: column; min-width: 0; color: var(--text-dim); font-weight: 700; font-size: var(--fs-sm); line-height: 1.3; }
 .adultos-cuenta__cell b { color: var(--text); }
 .adultos-cuenta__cell.is-never { font-style: italic; }
-.adultos-cuenta__act { grid-column: 2 / span 2; margin-top: .3rem; min-width: 0; }
+.adultos-cuenta__act { margin-top: .3rem; }
 .adultos-cuenta__act:empty { display: none; }
 .adultos-cuenta__lbl { font: 800 var(--fs-2xs)/1.3 var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--text-dim); font-style: normal; }
-@media (min-width: 48rem) {
-  .adultos-cuentas__head, .adultos-cuenta { display: grid; grid-template-columns: 2.6rem minmax(0, 2fr) minmax(3.5rem, .6fr) minmax(3rem, .5fr) minmax(0, 1.1fr) minmax(0, 1.3fr) 9rem; gap: .8rem; align-items: center; }
-  .adultos-cuenta__act { margin-top: 0; }
-  .adultos-cuenta__act .btn { width: 100%; }
+/* tarjeta ancha: usuario y contraseña a la par, y debajo los datos con el botón */
+@container cuentas (min-width: 36rem) {
+  .adultos-cuenta { grid-template-columns: auto repeat(4, minmax(0, 1fr)) auto; }
+  .adultos-cuenta__check { grid-row: 1 / span 2; }
+  .adultos-cuenta__who { grid-column: 2 / span 2; }
+  .adultos-cuenta__pass { grid-column: 4 / -1; }
+  .adultos-cuenta__act { grid-column: 6; margin-top: 0; }
+}
+/* tabla */
+@container cuentas (min-width: 62rem) {
+  .adultos-cuentas__head, .adultos-cuenta { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) minmax(0, 1.55fr) 3rem 2.8rem 5rem 6.2rem 9.6rem; gap: .6rem; align-items: center; }
   .adultos-cuentas__head { padding: 0 .8rem; color: var(--text-dim); font: 800 var(--fs-2xs)/1.2 var(--font-body); letter-spacing: .08em; text-transform: uppercase; }
-  .adultos-cuenta__check, .adultos-cuenta__who, .adultos-cuenta__act { grid-column: auto; grid-row: auto; align-self: center; }
-  .adultos-cuenta__cell { display: block; font-size: var(--fs-sm); }
+  .adultos-cuenta__check, .adultos-cuenta__who, .adultos-cuenta__pass, .adultos-cuenta__act { grid-column: auto; grid-row: auto; align-self: center; }
+  .adultos-cuenta__pass { justify-content: space-between; }
+  .adultos-cuenta__pass .btn { flex: none; --btn-px: .6rem; }
+  .adultos-cuenta__act .btn { width: 100%; }
+  .adultos-cuenta__cell { display: block; }
   .adultos-cuenta__lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 .adultos-cuentas__pager { display: flex; align-items: center; justify-content: center; gap: var(--sp-3); flex-wrap: wrap; }
@@ -494,18 +525,13 @@
 .adultos-cuentas-del__list li { display: flex; align-items: center; gap: .5rem; min-width: 0; }
 .adultos-cuentas-del__list li span { color: var(--text-dim); font-weight: 700; font-size: var(--fs-sm); }
 
-@media (min-width: 48rem) and (max-width: 74.99rem) {
-  .adultos-cuentas__head, .adultos-cuenta { grid-template-columns: 2.6rem minmax(0, 1fr) 2.6rem 2.6rem 5.4rem 5.6rem 8.4rem; gap: .5rem; }
-  .adultos-cuenta__act .btn { --btn-px: .5rem; }
-}
-
 /* contraseña nueva de un alumno (adultos/clave.js) */
 .adultos-clave { display: flex; flex-direction: column; gap: var(--sp-3); }
 .adultos-clave p { margin: 0; }
 .adultos-clave__row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .6rem var(--sp-3); }
 .adultos-clave__row > * { flex: 1 1 100%; min-width: 0; }
 .adultos-clave__show { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem var(--sp-3); padding: .9rem 1.1rem; border-radius: var(--r-lg); background: var(--surface-sunk); box-shadow: inset 0 0 0 2px var(--accent); }
-.adultos-clave__seen { color: var(--text); font: 600 var(--fs-xl)/1.3 var(--font-display); letter-spacing: .02em; overflow-wrap: anywhere; user-select: all; }
+.adultos-clave__seen { color: var(--text); font: 700 clamp(1rem, 5vw, var(--fs-lg))/1.3 var(--font-clear); letter-spacing: 0; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
 .adultos-clave__notes { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
 .adultos-clave__notes li { display: flex; align-items: flex-start; gap: .6rem; color: var(--text-dim); font-weight: 700; }
 .adultos-clave__notes li svg { flex: none; }
@@ -519,9 +545,57 @@
   box-shadow: inset 0 3px 0 rgba(29, 23, 71, .16), 0 0 0 2px rgba(255, 255, 255, .3); transition: background var(--t-fast), transform var(--t-med) var(--e-spring);
 }
 .adultos-check__box svg { width: 1.1rem; height: 1.1rem; }
-.adultos-check input:checked + .adultos-check__box { background: #F04466; color: #fff; transform: scale(1.06); }
-.adultos-check input:indeterminate + .adultos-check__box { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 2px #F04466; }
+.adultos-check input:checked + .adultos-check__box { background: var(--accent); color: var(--accent-ink); transform: scale(1.06); }
+.adultos-check input:indeterminate + .adultos-check__box { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 2px var(--accent); }
 .adultos-check input:focus-visible + .adultos-check__box { outline: 3px solid var(--focus); outline-offset: 3px; }
 .adultos-check.is-disabled { cursor: default; }
 .adultos-check.is-disabled .adultos-check__box { background: var(--surface-sunk); color: var(--text-dim); box-shadow: inset 0 0 0 1.5px var(--line); }
 .high-contrast .adultos-cuenta.is-selected { background: #000; box-shadow: inset 0 0 0 3px #FFD23F; }
+
+/* ---------- TARJETAS DE ACCESO (adultos/tarjetas.js) ---------- */
+.adultos-cards__ask, .adultos-cards__sheet { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+.adultos-cards p { margin: 0; }
+.adultos-cards__group { display: grid; gap: .5rem; padding: .9rem 1.1rem; border-radius: var(--r-lg); background: var(--surface-sunk); }
+.adultos-cards__group.is-change { box-shadow: inset 0 0 0 2px var(--warn); }
+.adultos-cards__group h3 { display: flex; align-items: center; gap: .5rem; margin: 0; color: var(--text); font: 600 var(--fs-lg)/1.2 var(--font-display); }
+.adultos-cards__group p b, .adultos-cards__error b { color: var(--text); }
+.adultos-cards__names { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: .35rem .9rem; }
+.adultos-cards__names li { display: flex; align-items: center; gap: .35rem; min-width: 0; }
+.adultos-cards__names b { flex: none; color: var(--text); }
+.adultos-cards__error { display: flex; align-items: flex-start; gap: .6rem; padding: .7rem .9rem; border-radius: var(--r-md); background: var(--surface-sunk); box-shadow: inset 0 0 0 2px var(--warn); font-weight: 700; }
+.adultos-cards__error svg { flex: none; }
+.adultos-cards__wait { display: flex; align-items: center; gap: .8rem; padding: 1.5rem 0; font-weight: 800; color: var(--text); }
+.adultos-cards__tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem var(--sp-3); }
+.adultos-cards__preview { display: grid; gap: 1rem; max-height: min(52vh, 34rem); overflow: auto; padding: 1rem; border-radius: var(--r-md); background: #fff; }
+@media (max-width: 40rem) { .adultos-cards__preview .acceso-page { grid-template-columns: minmax(0, 1fr); } }
+
+/* la tarjeta: siempre negro sobre blanco, en pantalla y en papel */
+.acceso-page { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.acceso { display: flex; flex-direction: column; justify-content: space-between; gap: 1mm; min-width: 0; min-height: 50mm; padding: 3.5mm 5mm; overflow: hidden; border: 1px dashed #777; background: #fff; color: #000; font: 700 10pt/1.25 Arial, Helvetica, sans-serif; break-inside: avoid; }
+.acceso-page--8 .acceso { min-height: 62mm; padding: 5mm 6mm; }
+.acceso__head { display: flex; align-items: baseline; justify-content: space-between; gap: 4mm; padding-bottom: 1mm; border-bottom: 1.5pt solid #000; }
+.acceso__head span { font-size: 9pt; }
+.acceso__head b { min-width: 0; font-size: 13pt; overflow-wrap: anywhere; text-align: right; }
+.acceso__row { display: flex; flex-direction: column; min-width: 0; }
+.acceso__lbl { font-size: 8pt; font-weight: 400; }
+/* letra de ancho fijo: en ella no se confunden la l, la I y el 1, ni la O y el 0 */
+.acceso__val { font: 700 14pt/1.2 ui-monospace, Consolas, Menlo, 'DejaVu Sans Mono', 'Courier New', monospace; font-variant-numeric: slashed-zero; white-space: pre-wrap; overflow-wrap: anywhere; }
+.acceso__val--web { font-size: 11pt; }
+.acceso__val--pass { font-size: 16pt; }
+.acceso__val.is-long { font-size: 10pt; }
+.acceso__foot { margin: 0; font-size: 8pt; font-weight: 400; }
+
+/* papel: tarjetas.js cuelga .adultos-print de <body> y pone .adultos-printing en <html> mientras la hoja está abierta */
+.adultos-print { display: none; }
+@page tarjetas { size: A4 portrait; margin: 12mm; }
+@media print {
+  html.adultos-printing, html.adultos-printing body { height: auto !important; overflow: visible !important; background: #fff !important; }
+  html.adultos-printing body > :not(.adultos-print) { display: none !important; }
+  html.adultos-printing .adultos-print { display: block; page: tarjetas; }
+  /* 4 x 62 mm o 5 x 50 mm: caben también con márgenes más anchos, así que ninguna tarjeta queda entre dos páginas */
+  /* 1 mm menos de ancho: en el borde del papel útil, la línea de corte de la derecha casi no se imprimía */
+  .adultos-print .acceso-page { width: calc(100% - 1mm); break-after: page; break-inside: avoid; }
+  .adultos-print .acceso-page:last-child { break-after: auto; }
+  .adultos-print .acceso { height: 50mm; min-height: 0; }
+  .adultos-print .acceso-page--8 .acceso { height: 62mm; }
+}

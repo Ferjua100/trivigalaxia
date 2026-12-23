@@ -14,11 +14,12 @@ import { uploadOk } from '../imagenes-kit.js';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function until(fn, label, ms = 15_000) {
   const limit = Date.now() + ms;
-  for (;;) {
+  // cada vez más despacio: si el ordenador va lento, preguntar sin parar agota el límite de peticiones
+  for (let wait = 20; ; wait = Math.min(250, wait * 1.5)) {
     const value = await fn();
     if (value) return value;
     if (Date.now() > limit) throw new Error(`no ha pasado a tiempo: ${label}`);
-    await sleep(20);
+    await sleep(wait);
   }
 }
 

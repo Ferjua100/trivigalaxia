@@ -19,6 +19,7 @@ export function FinalScreen(env) {
   let destroyed = false;
   let closed = false;
   let report = null;
+  let reportFailed = false;
   const snap0 = rc.snapshot;
   const { room, you } = snap0;
   const res = room.results ?? { ranking: [], questionsPlayed: 0, questionsTotal: 0 };
@@ -66,6 +67,7 @@ export function FinalScreen(env) {
   async function loadReport() {
     if (!reportId) { mount(sumBody, h('p.clase-final__note', 'No se ha guardado informe de esta partida.')); return; }
     mount(sumBody, Skeleton({ variant: 'card', height: '5.6rem' }), Skeleton({ variant: 'card', height: '5.6rem' }), Skeleton({ variant: 'block', height: '6rem' }));
+    reportFailed = false;
     try {
       ({ report } = await ctx.api.get(`/class-reports/${reportId}`, { signal: ctx.signal }));
       if (destroyed) return;
@@ -81,6 +83,7 @@ export function FinalScreen(env) {
       fx.stagger([...sumBody.children], { step: 70 });
     } catch (e) {
       if (e.name === 'AbortError' || destroyed) return;
+      reportFailed = e.isNetwork;
       mount(sumBody, EmptyState({ kind: 'conexion', size: 110, title: 'No se ha podido cargar el resumen', text: 'El informe está guardado; prueba otra vez.', action: Button({ label: 'Reintentar', icon: 'recargar', size: 'sm', dataset: { act: 'reintentar' }, onClick: loadReport }) }));
     }
   }
@@ -125,6 +128,7 @@ export function FinalScreen(env) {
     update(s) {
       if (destroyed) return;
       if (!s) { closed = true; againBtn.hidden = true; endBtn.hidden = true; status.textContent = 'La clase se ha cerrado. El informe queda guardado.'; return; }
+      if (reportFailed) loadReport();        // se cortó la conexión y ya ha vuelto
     },
     onShow() {
       celebrate();

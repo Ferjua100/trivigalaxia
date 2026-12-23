@@ -13,6 +13,8 @@ export function createMatchmaking(hub) {
   const { ctx } = hub;
   /** @type {Map<string, { key: string, userId: number, conn: object, joinedAt: number }>} */
   const queue = new Map();
+  /** Quien estaba en la cola al actualizarse el juego (restart.js): vuelve a ella solo, si se conecta a tiempo. key → { since, savedAt } */
+  const expected = new Map();
   /** Espera corta para juntar a más gente; solo existe mientras hay al menos 2 en la cola. */
   let gather = null;
 
@@ -96,7 +98,8 @@ export function createMatchmaking(hub) {
   }
 
   /** Entra en la cola (requiere permiso 'all'). Si ya estaba, la conexión nueva sustituye a la vieja. */
-  function join(conn) {
+  function join(conn, since = ctx.now()) {
+    expected.delete(conn.key);
     const user = hub.freshUser(conn);
     hub.assertAllowed(user, 'quick');
     ctx.services.control.assertMode('quick');
@@ -107,14 +110,45 @@ export function createMatchmaking(hub) {
       existing.conn = conn;
       return notify(existing);
     }
-    queue.set(conn.key, { key: conn.key, userId: user.id, conn, joinedAt: ctx.now() });
+    queue.set(conn.key, { key: conn.key, userId: user.id, conn, joinedAt: since });
     if (queue.size >= MAX_PLAYERS) return flush();
     schedule();
     return notifyAll();
   }
 
+  /** Lo que se guarda al apagar: quién busca y desde cuándo, también quien aún no había vuelto del reinicio anterior. */
+  const pack = (now) => [
+    ...[...queue.values()].map(({ key, joinedAt }) => ({ key, since: joinedAt, savedAt: now })),
+    ...[...expected].map(([key, entry]) => ({ key, ...entry })),
+  ];
+
+  /** Recupera lo de pack(), menos lo guardado antes de `oldest`. */
+  function unpack(text, oldest) {
+    try {
+      for (const { key, since, savedAt } of JSON.parse(text)) if (savedAt >= oldest) expected.set(key, { since, savedAt });
+    } catch (err) {
+      ctx.log.error('online: no se ha podido recuperar la cola de Batalla rápida:', err);
+    }
+  }
+
+  /** El que se conecta estaba buscando rival al actualizarse el juego: vuelve a la cola sin perder su turno. */
+  function rejoin(conn) {
+    const entry = expected.get(conn.key);
+    if (!entry) return;
+    expected.delete(conn.key);
+    try {
+      join(conn, entry.since);
+    } catch (err) { // mientras tanto le han quitado el permiso, o el profe ha apagado la Batalla rápida
+      conn.send({ t: 'queue', now: ctx.now(), status: 'left', reason: err.code === 'locked' ? 'mode_off' : 'not_allowed' });
+    }
+  }
+
+  /** Pasado este rato, a quien no haya vuelto ya no se le espera (tampoco si el juego se actualiza otra vez). */
+  const waitBack = (ms) => { if (expected.size) hub.later(ms, () => expected.clear()); };
+
   /** Sale de la cola. Devuelve true si estaba. */
   function leave(key, reason = 'left') {
+    expected.delete(key);
     const entry = remove(key);
     if (!entry) return false;
     entry.conn.send({ t: 'queue', now: ctx.now(), status: 'left', reason });
@@ -140,9 +174,10 @@ export function createMatchmaking(hub) {
 
   function clear() {
     queue.clear();
+    expected.clear();
     gather?.cancel();
     gather = null;
   }
 
-  return { join, leave, leaveAll, dropConnection, statusOf, clear, size: () => queue.size };
+  return { join, leave, leaveAll, dropConnection, statusOf, clear, size: () => queue.size, holds: (conn) => queue.get(conn.key)?.conn === conn, pack, unpack, rejoin, waitBack };
 }

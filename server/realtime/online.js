@@ -2,6 +2,8 @@
 // (docs/API.md §20.2) y los traduce a operaciones del hub (server/realtime/lib/). Aquí solo hay
 // validación de la entrada y respuesta al cliente; las reglas están en lib/.
 //
+// Al apagarse el servidor las salas se guardan y al arrancar se recuperan (lib/restart.js, docs/AULA.md §4).
+//
 // El hub queda en ctx.services.online para las rutas REST (/api/online) y para los tests:
 //   srv.services.online.setTimings({ scale: 0.01 })   // acelerar los temporizadores
 //   srv.services.online.stats()                       // { rooms, players, queue, timers... }
@@ -46,35 +48,41 @@ export default function register(ctx) {
   const hostSeat = (conn) => hub.hostSeatOf(conn);
   const questionIndex = (msg) => v.int(msg.index, 'pregunta', { field: 'index', min: 0, max: 1000 });
 
+  /** Con el servidor apagándose no se atiende nada: contestar «no tienes sala» sacaría de la suya a quien la va a recuperar. */
+  const on = (type, handler, opts) => gateway.on(type, (conn, msg) => {
+    hub.assertOpen();
+    return handler(conn, msg);
+  }, opts);
+
   gateway.onConnect((conn) => hub.connected(conn));
   gateway.onDisconnect((conn) => hub.disconnected(conn));
 
   // ───────── sesión y presencia ─────────
 
-  gateway.on('session_get', (conn) => conn.send(hub.sessionFor(conn)), { guests: true });
+  on('session_get', (conn) => conn.send(hub.sessionFor(conn)), { guests: true });
 
-  gateway.on('presence_get', (conn) => conn.send({ t: 'presence_list', now: ctx.now(), friends: ctx.services.presence.friendsOf(conn.userId) }));
+  on('presence_get', (conn) => conn.send({ t: 'presence_list', now: ctx.now(), friends: ctx.services.presence.friendsOf(conn.userId) }));
 
   // ───────── batalla rápida ─────────
 
-  gateway.on('queue_join', (conn) => {
+  on('queue_join', (conn) => {
     limit(conn, 'queue');
     hub.matchmaking.join(conn);
   });
 
-  gateway.on('queue_leave', (conn) => {
+  on('queue_leave', (conn) => {
     if (!hub.matchmaking.leave(conn.key)) conn.send({ t: 'queue', now: ctx.now(), status: 'left', reason: 'left' });
   });
 
   // ───────── salas ─────────
 
-  gateway.on('room_create', (conn, msg) => {
+  on('room_create', (conn, msg) => {
     limit(conn, 'create', 'Has creado muchas salas seguidas. Espera un poquito.');
     const mode = v.oneOf(msg.mode, 'modo', ['private', 'class'], { field: 'mode' });
     hub.createHostedRoom(conn, mode, msg.config);
   });
 
-  gateway.on('room_join', (conn, msg) => {
+  on('room_join', (conn, msg) => {
     limit(conn, 'join', JOIN_MISS_MESSAGE);
     const code = parseRoomCode(msg.code);
     const misses = ctx.limiter.peek('rt-join-miss', conn.ip, JOIN_MISSES_PER_IP);
@@ -87,9 +95,9 @@ export default function register(ctx) {
     }
   }, { guests: true });
 
-  gateway.on('room_resume', (conn) => { hub.resume(conn); }, { guests: true });
+  on('room_resume', (conn) => { hub.resume(conn); }, { guests: true });
 
-  gateway.on('room_leave', (conn) => {
+  on('room_leave', (conn) => {
     const seat = hub.seatOfKey(conn.key);
     if (!seat) throw rtError('not_in_room', 'No estás en ninguna sala.', 409);
     // Salir desde otra pestaña también vale: el asiento es de la identidad, no de la conexión.
@@ -97,38 +105,38 @@ export default function register(ctx) {
     hub.leave(seat.room, seat.member, 'left');
   }, { guests: true });
 
-  gateway.on('room_config', (conn, msg) => {
+  on('room_config', (conn, msg) => {
     const { room, member } = hostSeat(conn);
     hub.engine.configure(room, member.userId, msg.config);
   });
 
-  gateway.on('room_ready', (conn, msg) => {
+  on('room_ready', (conn, msg) => {
     const { room, member } = playerSeat(conn);
     hub.engine.setReady(room, member, v.boolean(msg.ready, 'listo', { field: 'ready', default: true }));
   }, { guests: true });
 
-  gateway.on('room_start', (conn, msg) => {
+  on('room_start', (conn, msg) => {
     const { room } = hostSeat(conn);
     hub.engine.start(room, { force: v.boolean(msg.force, 'forzar', { field: 'force', default: false }) });
   });
 
-  gateway.on('room_again', (conn) => {
+  on('room_again', (conn) => {
     const { room } = hostSeat(conn);
     hub.engine.again(room);
   });
 
-  gateway.on('room_kick', (conn, msg) => {
+  on('room_kick', (conn, msg) => {
     const { room } = hostSeat(conn);
     hub.kick(room, v.string(msg.playerId, 'jugador', { field: 'playerId', min: 2, max: 8 }));
   });
 
   // Cerrar (o abrir) la sala a gente nueva: el profesor ya tiene a toda la clase dentro.
-  gateway.on('host_lock', (conn, msg) => {
+  on('host_lock', (conn, msg) => {
     const { room } = hostSeat(conn);
     hub.setLocked(room, v.boolean(msg.locked, 'cerrar', { field: 'locked', default: true }));
   });
 
-  gateway.on('room_host', (conn, msg) => {
+  on('room_host', (conn, msg) => {
     const { room } = hostSeat(conn);
     if (room.mode !== 'private') throw rtError('wrong_phase', 'El mando solo se puede pasar en una sala privada.');
     const target = room.players.get(v.string(msg.playerId, 'jugador', { field: 'playerId', min: 2, max: 8 }));
@@ -139,20 +147,20 @@ export default function register(ctx) {
 
   // ───────── partida ─────────
 
-  gateway.on('answer', (conn, msg) => {
+  on('answer', (conn, msg) => {
     const { room, member } = playerSeat(conn);
     // La forma de la respuesta depende del tipo de pregunta: la comprueba el motor.
     conn.send({ t: 'answer_ack', ...hub.engine.submitAnswer(room, member, questionIndex(msg), msg.answer) });
     hub.engine.afterRosterChange(room);
   }, { guests: true });
 
-  gateway.on('powerup', (conn, msg) => {
+  on('powerup', (conn, msg) => {
     const { room, member } = playerSeat(conn);
     const id = v.oneOf(msg.id, 'comodín', ONLINE_RULES.powerups, { field: 'id' });
     conn.send(hub.engine.usePowerup(room, member, questionIndex(msg), id));
   });
 
-  gateway.on('emote', (conn, msg) => {
+  on('emote', (conn, msg) => {
     const { room, member } = playerSeat(conn);
     const kind = v.oneOf(msg.kind ?? 'emote', 'tipo', Object.keys(EMOTE_KINDS), { field: 'kind' });
     const i = v.int(msg.i, 'emote', { field: 'i', min: 0, max: EMOTE_KINDS[kind].length - 1 });
@@ -163,22 +171,22 @@ export default function register(ctx) {
 
   // ───────── controles del profesor (modo clase) ─────────
 
-  gateway.on('host_next', (conn) => hub.engine.next(hostSeat(conn).room));
-  gateway.on('host_pause', (conn) => hub.engine.hostPause(hostSeat(conn).room));
-  gateway.on('host_resume', (conn) => hub.engine.hostResume(hostSeat(conn).room));
-  gateway.on('host_skip', (conn) => hub.engine.skip(hostSeat(conn).room));
-  gateway.on('host_end', (conn) => hub.engine.end(hostSeat(conn).room));
+  on('host_next', (conn) => hub.engine.next(hostSeat(conn).room));
+  on('host_pause', (conn) => hub.engine.hostPause(hostSeat(conn).room));
+  on('host_resume', (conn) => hub.engine.hostResume(hostSeat(conn).room));
+  on('host_skip', (conn) => hub.engine.skip(hostSeat(conn).room));
+  on('host_end', (conn) => hub.engine.end(hostSeat(conn).room));
 
   // ───────── invitaciones ─────────
 
-  gateway.on('invite_send', (conn, msg) => {
+  on('invite_send', (conn, msg) => {
     const toUserId = v.id(msg.userId, 'jugador', { field: 'userId' });
     limit(conn, 'invite', 'Has enviado muchas invitaciones. Espera un poquito.');
     const invite = hub.invites.send(conn, toUserId);
     conn.send({ t: 'invite_sent', inviteId: invite.id, userId: invite.userId, expiresAt: invite.expiresAt });
   });
 
-  gateway.on('invite_reply', (conn, msg) => {
+  on('invite_reply', (conn, msg) => {
     const inviteId = v.string(msg.inviteId, 'invitación', { field: 'inviteId', min: 1, max: 40 });
     hub.invites.reply(conn, inviteId, v.boolean(msg.accept, 'aceptar', { field: 'accept' }));
   });

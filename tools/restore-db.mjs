@@ -10,7 +10,7 @@
 // tocar nada comprueba que está entera, que es de TriviGalaxia y que no la hizo una versión del juego más nueva que esta.
 // Nunca borra: la base que había queda al lado como «trivigalaxia-antes-de-restaurar-<fecha>.db», y el archivo que se
 // restaura no se toca. Se trabaja siempre sobre «restaurar.db»: si algo se corta a medias, o no ha cambiado nada o lo termina
-// el próximo arranque (server/db/index.js). Las sesiones abiertas de la copia se quitan: todos vuelven a entrar.
+// el próximo arranque (server/db/index.js). Las sesiones abiertas de la copia se quitan: todos vuelven a entrar. Tampoco se recupera ninguna sala online.
 // Sale con código 0 si todo ha ido bien y 1 si no.
 import Database from 'better-sqlite3';
 import { closeSync, copyFileSync, createReadStream, createWriteStream, existsSync, fsyncSync, openSync, readSync, realpathSync, renameSync, statSync } from 'node:fs';
@@ -21,7 +21,7 @@ import { parseArgs } from 'node:util';
 import { createGunzip } from 'node:zlib';
 import { loadConfig } from '../server/config.js';
 import { DB_FILENAME, RESTORE_FILENAME, swapInRestore } from '../server/db/index.js';
-import { CopyError, PARTIAL_SUFFIX, assertIntegrity, assertRoom, assertUsable, assertWholePages, emptySessions, isDiskFull, removeCopy } from '../server/lib/dbCopy.js';
+import { CopyError, PARTIAL_SUFFIX, assertIntegrity, assertRoom, assertUsable, assertWholePages, emptySavedRooms, emptySessions, isDiskFull, removeCopy } from '../server/lib/dbCopy.js';
 
 const LATER_FLAG = '--al-reiniciar';
 const SQLITE_HEADER = 'SQLite format 3\0';
@@ -77,6 +77,7 @@ async function prepare(file, { gzip }, partial) {
     assertIntegrity(db);
     ({ users } = assertUsable(db));
     emptySessions(db);
+    emptySavedRooms(db);
   } finally {
     db.close();
   }

@@ -252,9 +252,10 @@ export function wrongAnswerFor(question) {
  * @param {Array<object>} [opts.packs]     definiciones de planetas de prueba (por defecto DEFAULT_TEST_PACKS; ver fixtures/packs.js)
  * @param {object} [opts.config]           cualquier clave de server/config.js que quieras forzar
  * @param {boolean} [opts.rateLimits=false] true para probar los límites de frecuencia (desactivados por defecto)
+ * @param {(srv: object) => any} [opts.beforeListen] se llama con el servidor creado y sin escuchar todavía
  * @returns {Promise<object>} ver las propiedades documentadas abajo
  */
-export async function startTestServer({ packs = DEFAULT_TEST_PACKS, config = {}, rateLimits = false } = {}) {
+export async function startTestServer({ packs = DEFAULT_TEST_PACKS, config = {}, rateLimits = false, beforeListen } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'tg-test-'));
   const sockets = new Set();
   let srv;
@@ -264,6 +265,7 @@ export async function startTestServer({ packs = DEFAULT_TEST_PACKS, config = {},
     rmSync(root, { recursive: true, force: true });
     throw err;
   }
+  await beforeListen?.(srv);
   const { port, url } = await srv.listen();
   const wsUrl = `ws://127.0.0.1:${port}/ws`;
   const clock = createClock(() => srv.ctx);
@@ -343,6 +345,8 @@ export async function startTestServer({ packs = DEFAULT_TEST_PACKS, config = {},
     adultToken,
     adultHeaders,
     connectWs,
+    /** Solo el cierre ordenado del servidor (lo que hace SIGTERM), con los WebSockets abiertos y sin borrar la carpeta. */
+    stop: () => srv.close(),
     close,
   };
 }

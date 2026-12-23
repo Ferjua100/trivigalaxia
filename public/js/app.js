@@ -130,7 +130,7 @@ store.subscribe('me', (me) => {
 let netBanner = null;
 function showOffline(off) {
   if (off && !netBanner) {
-    netBanner = h('div.net-banner', { role: 'status' }, artIcon('sin-conexion'), 'Sin conexión. Reintentando…');
+    netBanner = h('div.net-banner', { role: 'status' }, artIcon('sin-conexion'), ws.restarting ? 'Estamos actualizando el juego. Volvemos enseguida.' : 'Sin conexión. Reintentando…');
     document.body.appendChild(netBanner);
   } else if (!off && netBanner) {
     netBanner.remove(); netBanner = null;
@@ -156,6 +156,12 @@ async function setupServiceWorker() {
     // la página actual seguía controlada por el SW viejo: una recarga y queda limpia de verdad
     if (navigator.serviceWorker.controller) location.reload();
     return;
+  }
+  // primera visita: lo descargado hasta que el service worker toma el mando no ha pasado por él; se le dice qué tiene que guardar
+  if (!navigator.serviceWorker.controller) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => setTimeout(() => {
+      navigator.serviceWorker.controller?.postMessage({ keep: performance.getEntriesByType('resource').map((entry) => entry.name) });
+    }, 1500), { once: true });
   }
   try {
     const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' });

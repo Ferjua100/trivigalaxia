@@ -2,7 +2,7 @@
 import Database from 'better-sqlite3';
 import { existsSync, mkdirSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { assertIntegrity, assertUsable, assertWholePages } from '../lib/dbCopy.js';
+import { assertIntegrity, assertUsable, assertWholePages, emptySavedRooms } from '../lib/dbCopy.js';
 import { runMigrations } from './migrate.js';
 
 export const DB_FILENAME = 'trivigalaxia.db';
@@ -11,6 +11,21 @@ export const RESTORE_FILENAME = 'restaurar.db';
 
 const pad = (n) => String(n).padStart(2, '0');
 const stamp = (d = new Date()) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+
+/**
+ * La base que se va a apartar puede llevar las salas que se guardaron al apagar. Nadie las va a recuperar ya y tienen nombres
+ * de niños: fuera. Si está estropeada se aparta tal cual (se mira en solo lectura: no se toca si no hace falta).
+ */
+function dropSavedRooms(file) {
+  try {
+    const look = new Database(file, { readonly: true, fileMustExist: true });
+    let any;
+    try { any = look.prepare('SELECT 1 FROM saved_rooms LIMIT 1').get(); } finally { look.close(); }
+    if (!any) return;
+    const db = new Database(file, { fileMustExist: true });
+    try { emptySavedRooms(db); } finally { db.close(); }
+  } catch { /* de una versión sin esa tabla, o estropeada */ }
+}
 
 /**
  * Pone `restaurar.db` (ya comprobado) en el sitio de la base de datos. La que había se aparta, con su -wal, como
@@ -22,6 +37,7 @@ export function swapInRestore(dataDir) {
   const current = join(dataDir, DB_FILENAME);
   let aside = null;
   if (existsSync(current)) {
+    dropSavedRooms(current);
     const name = join(dataDir, `trivigalaxia-antes-de-restaurar-${stamp()}`);
     aside = `${name}.db`;
     for (let n = 2; existsSync(aside); n++) aside = `${name}-${n}.db`;
@@ -49,6 +65,7 @@ function applyPendingRestore(dataDir, log) {
     try {
       assertIntegrity(check);
       assertUsable(check);
+      emptySavedRooms(check);   // al restaurar una copia no se recupera ninguna sala
     } finally {
       check.close();
     }

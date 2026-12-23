@@ -260,11 +260,11 @@ export default function createQuestionsService(ctx) {
    */
   function toPublicQuestion(q, rng = createRng()) {
     const { order, correct } = serve(q, rng);
-    return {
-      question: { id: q.id, packId: q.packId, d: q.d, t: q.t, q: q.q, ...face(q, order) },
-      key: { id: q.id, t: q.t, order, correct },
-    };
+    return { question: publicQuestion(q, order), key: { id: q.id, t: q.t, order, correct } };
   }
+
+  /** La pregunta sin respuesta ni explicación, en un orden ya decidido (el de su clave). */
+  const publicQuestion = (q, order) => ({ id: q.id, packId: q.packId, d: q.d, t: q.t, q: q.q, ...face(q, order) });
 
   /** Lista de posiciones de `size` tarjetas, sin repetir y con null en los huecos. */
   const isPositionList = (answer, size) => Array.isArray(answer) && answer.length === size
@@ -367,7 +367,7 @@ export default function createQuestionsService(ctx) {
   }
 
   return {
-    pickQuestions, toPublicQuestion, face, checkAnswer, isValidAnswer, originalAnswer, reveal, fiftyFifty, getQuestion, markSeen, registerProvider,
+    pickQuestions, toPublicQuestion, publicQuestion, face, checkAnswer, isValidAnswer, originalAnswer, reveal, fiftyFifty, getQuestion, markSeen, registerProvider,
     /** ¿El id es de un paquete de proveedor (p. ej. 'custom:12')? */
     isProviderPack: (packId) => providerOf(packId) !== null,
     SEEN_LIMIT,

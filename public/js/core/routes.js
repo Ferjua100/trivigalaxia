@@ -6,6 +6,8 @@
 //
 //   [patrón, archivo, opciones]
 //   opciones: auth   'user' (requiere sesión; def.) | 'guest' (solo sin sesión) | 'any'
+//             known  true → con 'any': la pantalla cambia según haya sesión o no, así que hay que saberlo antes de abrirla (si el
+//                    servidor no contesta, «Sin conexión» hasta que vuelva)
 //             title  título del documento
 //             chrome 'hub' (barra superior + navegación principal) | 'none' (pantalla completa; def.)
 //             nav    id del elemento de navegación que se marca como activo
@@ -21,8 +23,8 @@ export const ROUTES = [
   ['/registro',         'registro',         { auth: 'guest', title: 'Crear jugador' }],
   ['/entrar',           'entrar',           { auth: 'guest', title: 'Entrar' }],
   ['/recuperar',        'recuperar',        { auth: 'guest', title: 'Recuperar contraseña' }],
-  ['/unirse',           'unirse',           { auth: 'any',   title: 'Unirse a una sala' }],
-  ['/unirse/:code',     'unirse',           { auth: 'any',   title: 'Unirse a una sala' }],
+  ['/unirse',           'unirse',           { auth: 'any', known: true, title: 'Unirse a una sala' }],
+  ['/unirse/:code',     'unirse',           { auth: 'any', known: true, title: 'Unirse a una sala' }],
   // --- centro del juego (con barra superior y navegación) ---
   ['/inicio',           'inicio',           { title: 'Inicio', chrome: 'hub', nav: 'inicio' }],
   ['/jugar',            'modos',            { title: 'Jugar', chrome: 'hub', nav: 'jugar' }],
@@ -58,9 +60,9 @@ export const ROUTES = [
   ['/partida',          'partida',          { title: 'Partida', music: false, transition: 'hyperspace' }],
   ['/resultados',       'resultados',       { title: 'Resultados', music: false }],
   ['/online/cola',      'cola',             { title: 'Buscando rival', music: 'juego' }],
-  ['/sala/:code',       'sala',             { auth: 'any', title: 'Sala', music: false }],
+  ['/sala/:code',       'sala',             { auth: 'any', known: true, title: 'Sala', music: false }],
   ['/clase',            'clase',            { title: 'Modo clase' }],
-  ['/clase/:code',      'clase',            { auth: 'any', title: 'Modo clase', music: false }],
+  ['/clase/:code',      'clase',            { auth: 'any', known: true, title: 'Modo clase', music: false }],
   ['/tutorial',         'tutorial',         { title: 'Tutorial' }],
   ['/codigo-secreto',   'registro-codigo',  { title: 'Tu código secreto' }],   // código de recuperación recién creado (tras registro / recuperar)
   ['/adultos',          'adultos',          { title: 'Zona de adultos' }],

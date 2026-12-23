@@ -179,13 +179,19 @@ export async function createServer(options = {}) {
   const app = await createApp(ctx);
   const server = http.createServer(app);
   const wss = ctx.gateway.attach(server);
-  let closed = false;
+  let closing = null;
 
+  /**
+   * Antes de escuchar se recuperan las salas que guardó el último apagado (docs/AULA.md §4): es lo último del arranque, para que
+   * un fallo anterior las deje donde estaban. Si falla el puerto, hay que llamar a close(): las vuelve a guardar.
+   */
   function listen(port = ctx.config.PORT, host = ctx.config.HOST) {
+    ctx.services.online?.recover();
     return new Promise((resolve, reject) => {
       server.once('error', reject);
       server.listen(port, host, () => {
         server.off('error', reject);
+        ctx.services.online?.serving();
         const actualPort = server.address().port;
         resolve({ port: actualPort, url: `http://${host === '0.0.0.0' || host === '::' ? '127.0.0.1' : host}:${actualPort}` });
       });
@@ -193,30 +199,28 @@ export async function createServer(options = {}) {
   }
 
   /**
-   * Cierre ordenado: tareas de las áreas, WebSockets, HTTP y base de datos. Se puede llamar varias veces.
-   * Las áreas cierran PRIMERO, con los WebSockets aún abiertos: así cada sala manda su `room_closed`
-   * 'server_closing' («Volvemos enseguida») antes del corte 1001; si no, el aviso no llegaba a nadie.
+   * Cierre ordenado: deja de escuchar, tareas de las áreas, WebSockets, HTTP y base de datos.
+   * Las áreas cierran con los WebSockets aún abiertos: así las salas se guardan y cada conectado recibe
+   * `server_restarting` («es una actualización») antes del corte 1001. Mientras tanto no entra nadie: quien
+   * reconecta deprisa espera al servidor nuevo, no se cuela en el que se apaga.
    */
-  async function close() {
-    if (closed) return;
-    closed = true;
+  async function doClose() {
+    const stopped = new Promise((resolve) => { if (server.listening) server.close(resolve); else resolve(); });
+    ctx.gateway.stopAccepting();
     await ctx.registry.runClosers();
     await ctx.gateway.close();
-    await new Promise((resolve) => {
-      if (!server.listening) return resolve();
-      server.close(() => resolve());
-      return server.closeAllConnections();
-    });
+    server.closeAllConnections();
+    await stopped;
     await closeContext(ctx);
   }
+  /** Se puede llamar varias veces: todas esperan al mismo cierre. */
+  const close = () => (closing ??= doClose());
 
   return { app, server, wss, db: ctx.db, ctx, config: ctx.config, services: ctx.services, listen, close };
 }
 
 async function main() {
   const srv = await createServer();
-  const { port } = await srv.listen();
-  srv.ctx.log.info(`TriviGalaxia escuchando en http://${srv.config.HOST}:${port} (${srv.config.NODE_ENV})`);
   let stopping = false;
   const shutdown = (signal) => {
     if (stopping) return;
@@ -228,8 +232,16 @@ async function main() {
   };
   // Una promesa sin capturar no debe tirar las partidas en curso: se registra y se sigue.
   process.on('unhandledRejection', (reason) => srv.ctx.log.error('promesa rechazada sin capturar:', reason));
+  // Antes de listen(), que recupera las salas: un apagado en ese momento las perdería.
   process.on('SIGTERM', () => shutdown('SIGTERM'));
   process.on('SIGINT', () => shutdown('SIGINT'));
+  try {
+    const { port } = await srv.listen();
+    if (!stopping) srv.ctx.log.info(`TriviGalaxia escuchando en http://${srv.config.HOST}:${port} (${srv.config.NODE_ENV})`);
+  } catch (err) {
+    await srv.close(); // el puerto está ocupado: las salas recuperadas se guardan otra vez
+    throw err;
+  }
 }
 
 /** ¿Se ha lanzado este archivo directamente (`node server/index.js`, `node server` o `npm start`)? */

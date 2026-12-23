@@ -22,7 +22,7 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { loadConfig } from '../server/config.js';
 import { DB_FILENAME } from '../server/db/index.js';
-import { COMPANIONS, PARTIAL_SUFFIX, assertIntegrity, assertRoom, databaseBytes, isDiskFull, removeCopy } from '../server/lib/dbCopy.js';
+import { COMPANIONS, PARTIAL_SUFFIX, assertIntegrity, assertRoom, databaseBytes, emptySavedRooms, isDiskFull, removeCopy } from '../server/lib/dbCopy.js';
 
 const BACKUP_NAME = /^trivigalaxia-\d{8}-\d{6}\.db$/;
 const DEFAULT_KEEP = 14;
@@ -46,6 +46,7 @@ function verify(file) {
   const copy = new Database(file, { fileMustExist: true });
   try {
     copy.pragma('journal_mode = DELETE');
+    emptySavedRooms(copy);   // las hay si la copia se hace con el servidor apagado: no son para guardar (docs/AULA.md §4)
     assertIntegrity(copy);
     return copy.prepare('SELECT COUNT(*) AS n FROM users').get().n;
   } finally {

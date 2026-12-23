@@ -9,10 +9,13 @@
 /* ---------- aviso de reconexión ---------- */
 .sala-banner {
   position: fixed; z-index: var(--z-toast); top: calc(6.9rem + var(--safe-t, 0px));   /* bajo el marcador: no tapa el reloj */ left: 50%; transform: translateX(-50%);
-  display: flex; align-items: center; gap: .6rem; max-width: calc(100vw - 1.5rem); padding: .55rem 1.1rem .55rem .8rem; border-radius: var(--r-pill);
+  display: flex; align-items: center; gap: .6rem; width: max-content; max-width: calc(100vw - 1.5rem); padding: .55rem 1.1rem .55rem .8rem; border-radius: var(--r-pill);
   background: var(--surface-solid); box-shadow: inset 0 0 0 2px var(--warn), var(--sh-2); color: var(--text); font: 700 var(--fs-sm)/1.25 var(--font-body);
 }
 .sala-banner[hidden] { display: none; }
+.sala-banner.is-long { border-radius: var(--r-lg); }
+/* en el móvil, abajo y encima de los botones: arriba taparía el código de la sala */
+@media (max-width: 39.99rem) { .sala-banner.is-long { top: auto; bottom: calc(8.2rem + var(--safe-b, 0px)); } }
 .sala-banner.is-ok { box-shadow: inset 0 0 0 2px var(--ok), var(--sh-2); }
 .sala-banner b { font-family: var(--font-display); font-weight: 600; font-size: var(--fs-md); }
 .sala-banner__spin { flex: none; width: 1.25rem; height: 1.25rem; border-radius: 50%; border: 3px solid var(--line-strong); border-top-color: var(--warn); animation: sala-spin .9s linear infinite; }
@@ -391,6 +394,10 @@
 .sala-pause { position: fixed; inset: 0; z-index: var(--z-overlay); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-3); padding: var(--gutter); text-align: center; background: rgba(3, 5, 25, .84); }
 .sala-pause__title { font: 700 var(--fs-3xl)/1.05 var(--font-display); text-shadow: var(--text-shadow); }
 .sala-pause__text { max-width: 28rem; color: var(--text); font: 700 var(--fs-lg)/1.4 var(--font-body); }
+.sala-pause__count { color: var(--accent); font: 600 var(--fs-md)/1.3 var(--font-display); }
+.sala-pause__count[hidden] { display: none; }
+/* el aviso de la sala ya dice que se está actualizando: el general sobra */
+body:has(.is-updating) .net-banner { display: none; }
 
 /* ================================================================== */
 /* FINAL                                                                */

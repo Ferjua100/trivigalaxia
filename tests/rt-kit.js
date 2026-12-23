@@ -17,6 +17,9 @@ export const FAST_TIMINGS = Object.freeze({
   disconnectHoldMs: 30,
   classHostGraceMs: 400,
   inviteTtlMs: 500,
+  restartWaitMs: 500,
+  restartClassGraceMs: 1500,
+  restartAnswerMs: 300,
 });
 
 /** Parámetros de la dirección del WebSocket: `formats=1` si el cliente admite los formatos nuevos (docs/FORMATOS.md §4). */
@@ -27,10 +30,15 @@ export const formatsQuery = (formats) => (formats ? { formats: '1' } : {});
  * @param {{ timings?: object } & Parameters<typeof startTestServer>[0]} [opts]
  */
 export async function startOnlineServer({ timings = {}, ...opts } = {}) {
-  const srv = await startTestServer(opts);
+  const srv = await startTestServer({
+    ...opts,
+    async beforeListen(created) {
+      created.services.online?.setTimings({ ...FAST_TIMINGS, ...timings }); // antes de escuchar: ahí se recuperan las salas
+      await opts.beforeListen?.(created);
+    },
+  });
   assert.deepEqual(srv.ctx.loader.errors, [], 'todos los módulos deben cargar');
   const online = srv.services.online;
-  online.setTimings({ ...FAST_TIMINGS, ...timings });
 
   /**
    * Registra un jugador y le abre el WebSocket (ya ha recibido hello y ha pedido su sesión).

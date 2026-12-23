@@ -48,4 +48,23 @@ Hoy 10 contraseñas de adultos equivocadas desde una conexión (todo el colegio 
 
 ## 4. Las clases no se cortan al actualizar
 
-(Se hace después, sobre el motor online con los formatos nuevos.)
+Hoy, al publicar una mejora, el servidor se apaga (SIGTERM) y se cierran todas las salas. Las salas viven en memoria (`server/realtime/lib/hub.js`).
+
+- **Al apagarse ordenadamente:** cada sala viva (clase, privada y batalla rápida; en espera, en juego, en pausa o terminada hace poco) se guarda
+  en la base, en una tabla nueva (migración **480**), con todo lo necesario para seguir: configuración, preguntas elegidas enteras (el contenido puede
+  cambiar con la mejora), opciones ya barajadas, marcadores, respuestas dadas, expulsados, entrada cerrada, mando de la sala, tiempo que
+  quedaba. A los conectados se les dice que es una actualización y no se les saca de la sala.
+- **Al arrancar:** antes de aceptar conexiones se recuperan, con el mismo código, los mismos asientos e identidades (cuentas e invitados), y se borra
+  lo guardado en la misma transacción: una sala nunca se recupera dos veces ni da premios, trofeos, informe o historial dos veces.
+- **Clase:** vuelve **en pausa**. Al profe le sale en la pizarra que el juego se ha actualizado, cuántos alumnos han vuelto, y un botón para seguir. Nada
+  avanza sin él. Si había una pregunta abierta, las respuestas ya dadas valen y el resto tiene al menos 10 segundos al seguir.
+- **Privada y batalla rápida:** siguen solas cuando han vuelto todos los que estaban o a los 30 segundos, con al menos 10 segundos si había una pregunta
+  abierta. Quien no vuelva sigue las reglas de siempre (y nadie pierde trofeos por haberse caído a causa de la actualización).
+- **Tiempo para volver tras un arranque:** 3 minutos para los alumnos y el profe de una clase. Las pestañas se reconectan solas, sin recargar.
+- **La cola** de Batalla rápida: quien estaba buscando vuelve a la cola solo al reconectar.
+- **Si algo falla:** una sala que no se puede recuperar, o guardada hace más de 15 minutos, termina como hoy (una clase con algo jugado guarda su
+  informe y sus premios) y se borra; nunca impide arrancar. Un corte brusco (sin apagado ordenado) sigue perdiendo las salas: no es objetivo.
+- **Privacidad:** lo guardado (nombres de invitados incluidos) solo existe mientras el servidor está apagado. No va en la copia de seguridad que se
+  descarga, y al restaurar una copia no se recupera ninguna sala.
+- **Versiones:** lo guardado lleva número de versión. Una pestaña abierta con el juego anterior tiene que poder seguir en su sala mientras el
+  protocolo no cambie.

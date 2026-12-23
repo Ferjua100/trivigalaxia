@@ -52,8 +52,21 @@ await srv.close();                                                 // idempotent
 ```
 
 `node server/index.js` (o `npm start`) llama a `createServer()` y escucha; con `SIGTERM`/`SIGINT`
-cierra ordenadamente (WebSockets con código 1001 → tareas de cierre de las áreas → HTTP → BD) y
-sale con código 0.
+cierra ordenadamente (deja de escuchar → tareas de cierre de las áreas, con los WebSockets aún abiertos → WebSockets con código
+1001 → HTTP → BD) y sale con código 0. Si a los 10 s no ha terminado, sale igualmente.
+
+**Las salas online sobreviven a un apagado ordenado** (`docs/AULA.md` §4, `server/realtime/lib/restart.js`):
+
+- `hub.close()` es de las primeras tareas del cierre: guarda todas las salas y la cola en `saved_rooms`, en una transacción, y avisa con
+  `server_restarting`. No cobra ni informa. La sala que no se pueda guardar se cierra como siempre (`hub.closeRoom`).
+- `listen()` las recupera justo antes de escuchar y las borra de la tabla en la misma transacción. Si el arranque falla antes, siguen en la
+  tabla; si falla el puerto, `close()` las vuelve a guardar. Por eso `main()` atiende las señales desde antes de `listen()`.
+- La espera a los que vuelven empieza al escuchar (`hub.serving()`).
+- `saved_at` es cuándo se quedó la sala sin nadie: si se apaga otra vez sin que haya vuelto nadie, se conserva. A los 15 minutos, la sala termina.
+- Lo guardado lleva `SAVE_VERSION`: súbelo si un cambio en la sala hace ilegible lo anterior. **Lo que añadas a una sala, a un jugador o a la
+  partida se guarda solo si cabe en un JSON**; un `Map`, un `Set` o una función hacen que esa sala no se guarde (lo dice el log): trátalo en `pack` y
+  `unpack`. Los temporizadores tampoco se guardan: el final de cada fase está en `PHASE_END` (`engine.js`), por su nombre.
+- Con `DATA_DIR=':memory:'` no se guarda nada.
 
 Orden de middlewares: cabeceras de seguridad + CSP → `GET /healthz` → compression → `/api`
 (JSON máx. 100 kB; las fotos de `/api/custom-images` las lee su ruta con `readBinary`, máx. 150 KB; límite global —por usuario con sesión, por IP sin ella—, comprobación de Origin, `Cache-Control: no-store`, routers) →
@@ -612,7 +625,8 @@ repaso, clasificación semanal, misiones y logros.
 - `photo.js`: `cleanPhoto(bytes)` → `{ type, data, w, h }`: comprueba que es un JPEG o un WebP de verdad y lo monta de nuevo sin metadatos.
 - `dbCopy.js`: piezas comunes de las copias de seguridad (`tools/backup-db.mjs`, `tools/restore-db.mjs`, `services/backup.js` y `db/index.js`):
   sitio en disco (`assertRoom`, con 20 MB de reserva), `assertIntegrity`, `assertUsable` (es de TriviGalaxia y no de una versión más nueva),
-  `emptySessions` y `makeCleanCopy({ source, target, dir })` (`VACUUM INTO`: compacta, sin las páginas libres, y con las sesiones borradas y
+  `emptySessions`, `emptySavedRooms` (las salas guardadas al apagar no van en ninguna copia ni vuelven al restaurar) y
+  `makeCleanCopy({ source, target, dir })` (`VACUUM INTO`: compacta, sin las páginas libres, y con las sesiones y las salas borradas y
   sobrescritas). Los fallos son `CopyError` con `reason`. Es síncrono y lento con una base grande: en el servidor solo se llama desde `backupProcess.js`.
 - `backupProcess.js`: proceso aparte (`fork`, con prioridad baja) que ejecuta `makeCleanCopy` y contesta con un mensaje.
 - `recoveryCode.js`, `logger.js`, `http.js` (`asyncHandler`, `readBinary` para cuerpos binarios con tope de tamaño y de tiempo).
@@ -776,6 +790,7 @@ fuera de la tienda.
 | `online_matches` | `id` | `mode` quick/private/class, `room_code`, `host_user_id`, `pack_ids` JSON, `difficulty`, `question_count`, `player_count`, `config` JSON, `summary` JSON (en clase, los invitados van como «Invitado»: su nombre solo se guarda en `class_reports`; migración `300_class_guest_names`), `started_at`, `finished_at` | tiempo real |
 | `online_match_players` | `(match_id, user_id)` | `place`, `score`, `correct`, `team`, `trophies_delta` | tiempo real |
 | `class_reports` | `id` | informes del modo clase: `host_user_id`, `room_code`, `title`, `pack_ids` JSON, `player_count`, `question_count`, `report` JSON, `created_at` | tiempo real |
+| `saved_rooms` | `id` | salas (`kind` `room`) y cola (`queue`) entre un apagado ordenado y el arranque siguiente: `version`, `saved_at`, `state` JSON (con soluciones y nombres). Vacía con el juego encendido. Migración `480_saved_rooms` | tiempo real |
 
 ### Varios
 
@@ -937,6 +952,9 @@ El recorrido completo que ejercita todas estas costuras está en `tests/journey-
 - `journey-crossarea`: sesiones ↔ WebSocket, control parental en caliente, borrado de cuenta en
   plena partida, paquetes de profe frente a repaso y estadísticas.
 - `journey-restart`: arranque desde cero, cierre ordenado y reinicio conservando la cuenta.
+
+Los reinicios con salas abiertas están en `tests/integration/aula-reinicio.test.js` (cada fase y cada modo) y
+`aula-reinicio-fallos.test.js`, con `tests/restart-kit.js`: `restartable(t)` da un juego que se apaga y se vuelve a arrancar sobre su misma carpeta.
 
 El mismo kit se lanza contra un servidor de verdad con el contenido real con
 `node tests/journey-real.mjs http://127.0.0.1:<puerto> [traza.json]` (crea cuentas de prueba: solo

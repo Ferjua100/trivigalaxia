@@ -12,7 +12,7 @@ import { Button, IconButton, ProgressBar, RESTING_MODE, toast } from '/js/ui/ind
 import { createMascot, planetEl, icon } from '/js/art/index.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 import { control, offReason, onControl } from '/js/core/control.js';
-import { PLAYING, seatAvatar } from './sala/comun.js';
+import { PLAYING, UPDATING, seatAvatar } from './sala/comun.js';
 
 const DECOR = [
   { id: 'cola-a', colors: ['#4CC9F0', '#4361EE', '#B5E48C'], style: 'rings' },
@@ -207,8 +207,16 @@ export default async function cola(ctx) {
   ctx.onCleanup(rc.on('room', (snap) => { if (snap && !matched && snap.you.role !== 'host' && PLAYING.includes(snap.room.phase)) go(snap.room.code); }));
   ctx.onCleanup(rc.on('status', (status, prev) => {
     if (leaving || state === 'notice') return;
-    if (status === 'reconnecting') { state = 'connecting'; sub.textContent = 'Reconectando…'; }
-    else if (status === 'open' && prev !== 'open') { rc.whenReady().then(() => join()).catch(() => {}); }      // al cerrarse la conexión el servidor nos sacó de la cola
+    if (status === 'reconnecting') { state = 'connecting'; sub.textContent = rc.updating ? `${UPDATING.title}. En un momento seguimos buscando.` : 'Reconectando…'; }
+    else if (status === 'open' && prev !== 'open') {
+      // con la conexión cortada el servidor nos sacó de la cola; tras una actualización nos vuelve a meter él, sin perder el turno
+      rc.whenReady().then(() => {
+        if (leaving) return undefined;
+        if (!rc.queue) return state === 'connecting' ? join() : undefined;
+        paintQueue(rc.queue);
+        return rc.queueJoin();      // quizá el turno se lo ha llevado otra pestaña de la misma cuenta que ha vuelto antes: se busca en esta
+      }).catch(() => {});
+    }
     else if (status === 'closed') notice({ mood: 'think', head: 'Se ha cortado la conexión', text: 'Prueba otra vez en un momento.', buttons: [goOnline(), Button({ label: 'Reintentar', icon: 'recargar', size: 'lg', onClick: async () => { mount(actions, cancel); try { await rc.reconnect(); } catch { /* join lo cuenta */ } return join(); } })] });
   }));
   onControl(ctx, () => {

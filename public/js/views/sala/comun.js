@@ -15,6 +15,14 @@ export const cleanCode = (s) => [...String(s ?? '').toUpperCase()].filter((c) =>
 export const leagueName = (id) => { const l = LEAGUES.find((x) => x.id === id); return l ? `Liga ${l.name}` : ''; };
 export const titleName = (id) => findItem('title', id)?.name ?? '';
 
+/** El juego se está actualizando (rc.updating): lo que se dice mientras tanto. `slow`, si tarda más de `slowMs`. */
+export const UPDATING = {
+  title: 'Estamos actualizando el juego', text: 'En un momento seguimos donde estabais.',
+  slow: 'Está tardando un poco más de lo normal. Vuestro sitio está guardado y seguiremos solos.', slowMs: 60000,
+};
+/** «Han vuelto 2 de 3 alumnos» (room.restart, API §20.2.18). */
+export const backText = ({ back, expected }, what = '') => `${back === 1 ? 'Ha vuelto' : 'Han vuelto'} ${back} de ${expected}${what && ` ${what}`}`;
+
 /** Avatar (con marco) de una ficha de sala. `size` px o null (lo dimensiona el CSS). */
 export function seatAvatar(p, size = 48, opts = {}) {
   return avatarEl(p?.equipped?.avatar ?? 'lumi', { size, frame: p?.equipped?.frame && p.equipped.frame !== 'basico' ? p.equipped.frame : null, ...opts });

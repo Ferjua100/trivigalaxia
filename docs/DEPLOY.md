@@ -547,8 +547,9 @@ datos (o en el disco/volumen), aparte del programa.
 Si algún día vuelves a una versión anterior a la de las contraseñas visibles, los alumnos entran igual. Lo único
 que cambia es que «Descargar los datos» de un alumno incluiría su contraseña **cifrada** (sin la clave no se lee).
 
-Durante la actualización el juego se corta alrededor de un minuto y las partidas online en curso se
-pierden: hazlo cuando no haya nadie jugando.
+Durante la actualización el juego se corta alrededor de un minuto. Las partidas online en curso no se pierden: se guardan al
+apagarse y siguen al volver, sin recargar la página (una clase vuelve en pausa y sigue cuando lo dice el profe). Solo terminan, con lo
+jugado hasta ahí, si el corte dura más de 15 minutos. Con un apagón o un fallo del servidor sí se pierden.
 
 **Si vienes de la versión con el PIN de 4 cifras** (`ADULT_MASTER_PIN`): en el panel de la plataforma
 añade la variable `ADULT_PASSWORD` (en Render: servicio → **Environment** → **Add Environment Variable**

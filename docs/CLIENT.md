@@ -393,11 +393,15 @@ ws.close();                           // cierre limpio (no reconecta)
   `ws.on('error', ({ code, message, re, rid }) => ...)`.
 - Reconexión con espera creciente (0,5 → 15 s, con azar), al volver a la pestaña y al recuperar la red. Cola de salida
   de hasta 50 mensajes / 15 s. Cierres 1008, 4001, 4002, 4003, 4401, 4403 se consideran definitivos (`'closed'`, no insiste).
+- **Con prisa**: si `ws.hurry()` devuelve `true` (lo pone `online/room-client.js`: hay sala o cola), entre intentos pasan 2 s como mucho y el
+  que en 8 s ni abre ni falla se deja; así durante 15 min. Sin partida a medias, la espera de siempre.
+- `ws.restarting`: `true` desde que el servidor avisa de que se reinicia (`restartType`, `server_restarting`) o cierra con 1001 hasta que se vuelve
+  a abrir (entonces `info.restarted` es `true` y el reloj se mide de nuevo). Cuando solo se ha caído la red es `false`.
 - **Reloj**: `ping`/`pong` cada 20 s (`{t:'ping',c}` → `{t:'pong',c,now}`) corrige el desfase con la mitad del viaje;
   además cualquier mensaje con `now`/`serverTime`/`ts` numérico da una primera estimación. Para temporizadores:
   `ring.start(ms, { endsAt: ws.toLocal(deadline) })`.
 - `store.ws` refleja el estado (para un indicador de conexión).
-- `createSocket({ url, path, query, typeKey, timeKeys, pingType, pongType, pingIntervalMs, queueMax, queueMaxAgeMs, storeKey, onRetry })`
+- `createSocket({ url, path, query, typeKey, timeKeys, pingType, pongType, pingIntervalMs, queueMax, queueMaxAgeMs, storeKey, restartType, onRetry })`
   crea otro socket independiente con la misma API.
 
 ### 4.9 `router.js` y `routes.js`
@@ -421,7 +425,8 @@ Transiciones incluidas: `'pop'` (por defecto), `'fade'`, `'slide'` (respeta la d
 - `resolveAuth()` → promesa: se espera antes de aplicar las guardas de sesión (la app reintenta ahí `GET /api/me` si aún no sabe
   si hay sesión).
 - `authUnknown()` → `true` si no se sabe si hay sesión porque el servidor no contesta (`session.unknown`). Una ruta que no es
-  `auth: 'any'` no manda entonces a la portada: pinta `errorView` de «Sin conexión», que reintenta solo al volver la red.
+  `auth: 'any'` no manda entonces a la portada: pinta `errorView` de «Sin conexión», que reintenta solo al volver la red. Con `'any'` hace lo
+  mismo si la ruta lleva `known: true` (las de salas: sin saber si hay sesión, un alumno con cuenta entraría como invitado).
 - `isDev()` → `true` en desarrollo. Las rutas registradas con `dev: true` (`/dev/kit` y las maquetas) **solo existen en
   desarrollo**; en producción dan 404.
 
@@ -456,8 +461,8 @@ Otras reglas del router:
 | `/repaso`, `/reto-diario` | `repaso.js`, `reto-diario.js` | hub |
 | `/partida` | `partida.js` | pantalla completa, `music: false`, hiperespacio |
 | `/resultados` | `resultados.js` | `music: false` |
-| `/online/cola` | `cola.js` | música `'juego'`. Batalla rápida **solo entre personas, sin bots** (decisión del dueño): radar con huecos que se encienden según `queue.waiting`, cronómetro de espera (`queue.since`) y «Cancelar». Buscando solo (`startsAt: null`) dice que solo estás tú y ofrece «Mientras tanto puedes invitar a un amigo a una sala privada» con el botón **Crear sala privada** (`rc.createRoom('private')` → `/sala/:code`; el servidor la saca de la cola). Con 2 o más: «¡Sois N buscando batalla!» y barra con cuenta atrás hasta `queue.startsAt`. No hay aviso de robots ni marcas de bot en la sala |
-| `/sala/:code` | `sala.js` | cualquiera, `music: false` |
+| `/online/cola` | `cola.js` | música `'juego'`. Batalla rápida **solo entre personas, sin bots** (decisión del dueño): radar con huecos que se encienden según `queue.waiting`, cronómetro de espera (`queue.since`) y «Cancelar». Buscando solo (`startsAt: null`) dice que solo estás tú y ofrece «Mientras tanto puedes invitar a un amigo a una sala privada» con el botón **Crear sala privada** (`rc.createRoom('private')` → `/sala/:code`; el servidor la saca de la cola). Con 2 o más: «¡Sois N buscando batalla!» y barra con cuenta atrás hasta `queue.startsAt`. No hay aviso de robots ni marcas de bot en la sala. Si el juego se actualiza, lo dice y sigue buscando sin perder el turno (§4.10 ter) |
+| `/sala/:code` | `sala.js` | cualquiera, `music: false`. Si el juego se actualiza, nadie sale de la pantalla (§4.10 ter) |
 | `/clase`, `/clase/:code` | `clase.js` | `/clase/:code` cualquiera. `/clase` (panel, `clase/panel.js`) es **solo para cuentas de profe** (`me.isTeacher`, decisión del dueño): sin ella pinta `TeacherGate` (explicación amable, «Ir a la Zona de adultos», «Tengo un código», «Volver» y, si la cuenta tuvo clases, sus informes). Con ella, «Planetas del juego» lista los 22 (`GET /api/online` → `classPacks`, sin candados, con buscador y «Elegir todos»). Si el servidor contesta `teacher_required`, el panel cambia a la explicación. La flecha de volver lleva texto («Volver», `ScreenHeader({ backText })`) porque esta pantalla no tiene menú lateral |
 | `/mis-clases`, `/mis-clases/unirse/:code?`, `/mis-clases/:id`, `/mis-clases/:id/deberes/nuevo`, `/mis-clases/:id/deberes/:hid` | `mis-clases.js` | reparte según `me.isTeacher`: pantallas del profe en `mis-clases/profe-*.js` (css `mis-clases-profe.css`, prefijo `.mcp-`) y las del alumno en `mis-clases/alumno*.js` y `unirse.js` (css `mis-clases.css`). Parámetros y entradas: docs/CLASES.md §5. Monedas de premio (`profe-premios.js`): `openGiftDialog` («Dar monedas», en la clase y en la ficha) y `GiftHistory` («Últimos premios», en la pestaña Alumnos). La ficha enlaza con la contraseña nueva: `/adultos?seccion=cuentas&alumno=<apodo>` |
 | `/panel` | `panel-profe.js` | **Panel del profe** (css `panel-profe.css`, prefijo `.pnl-`; contrato: docs/CONTROL.md): interruptores de planetas, modos y dificultades (`GET`/`PATCH /api/teacher/control`) y de los paquetes que están o han estado en la tienda (`PATCH /api/teacher/store-packs/:id`). Cada toque se ve al momento y se guarda solo; varios seguidos se agrupan y, si falla, vuelve atrás con un aviso. Si otro profe cambia algo se pone al día sin rehacer la pantalla ni perder el foco. Sin cuenta de profe pinta la explicación, con «Ir a Inicio». Se entra desde Inicio, Mis clases y Ayuda |
@@ -525,6 +530,25 @@ offReason(error)               // 'mode_off' | 'pack_off' | 'difficulty_off' | n
 - **Monedas de premio** (`online/gifts.js`): lo que falta por celebrar está en `store.meta.notices.gifts`. Sale una vez, todo junto, y nunca encima de
   una partida, una sala, los resultados, una ventana abierta, un texto a medio escribir ni la celebración del día nuevo (`store.greeting`).
 - Los `403` con motivo ya los explica `core/launch.js` al empezar partida (y refresca la sesión); en el resto, `offReason(e)` y el mensaje del servidor.
+
+### 4.10 ter `online/room-client.js` — la sala, y qué hacer cuando el juego se actualiza
+
+`import { roomClient as rc } from '/js/online/room-client.js'`: el único cliente de salas (su cabecera lista estado, eventos y mensajes).
+Cuando se publica una mejora, las salas siguen después donde estaban (docs/AULA.md §4, API §20.2.18). Para las pantallas:
+
+- **`rc.updating`** es `{ since, code, queue }` desde el aviso hasta que llega la sala, y `null` el resto del tiempo. Se anuncia con `'updating'`.
+  La última instantánea **se conserva**: no cambies de pantalla ni vacíes nada. Lo que estaba en vuelo, y lo que se pida mientras tanto, se
+  rechaza con `code: 'server_restarting'` y un mensaje que se puede enseñar tal cual.
+- **Mientras dura**: en la partida, `GameScreen.hold()` (alumno y profe) para relojes y barras, bloquea las respuestas sin borrar lo que
+  estuviera a medias y pone el mismo panel que la pausa. Fuera de la partida, una banda. Los textos comunes están en `UPDATING`
+  (`views/sala/comun.js`). Pasado un minuto, el texto lo reconoce y el alumno tiene un botón «Salir».
+- **Al volver**: la instantánea trae `paused` con `pausedReason: 'server_restarted'` y `room.restart`. El profe ve cuántos han vuelto y «Seguir»; el
+  alumno, que se espera a su profe; en una privada o una batalla, la cuenta atrás hasta `resumesAt`. Fuera de la partida, el profe lo ve en la banda.
+- **Una respuesta enviada que no llegó** se manda otra vez sola al seguir. Si solo se había acabado el tiempo, el niño continúa con lo que tenía.
+- **Recargar durante el corte**: la página sale de la copia del service worker (§14), pone «Sin conexión» y en 5 s como mucho desde que vuelve el
+  juego se abre otra vez la sala, con el mismo sitio.
+- **Salir durante el corte** (`leaveRoom()`, `queueLeave()`) se cumple ya y se le dice al servidor en cuanto vuelve.
+- **Si la sala no se ha podido recuperar** llega `room_closed` con `server_closing`: aviso claro y salida.
 
 ### 4.11 `art.js` y `fallback.js`
 
@@ -1470,7 +1494,8 @@ return { el, onShow: () => ring.start(20000) };
 - `sw.js`: **siempre red primero** (`cache: 'no-cache'`, revalida con el servidor) y la caché solo como respaldo sin conexión
   (o si la red tarda más de 6 s habiendo copia). Cada respuesta buena sustituye la copia; `skipWaiting` + `clients.claim`; al cambiar
   `VERSION` se borran las cachés antiguas. `/api`, `/ws` y `/sw.js` nunca pasan por la caché, ni `/img/q` ni `/img/foto` (de esas se ocupa la del navegador: no cambian nunca). Resultado: jamás se queda en una versión
-  vieja, y sin red la app abre con lo último que vio. Escape de emergencia: `/?sw=off`.
+  vieja, y sin red la app abre con lo último que vio. En la primera visita todo se descarga antes de que mande el service worker: `app.js` le pasa
+  la lista de lo cargado (mensaje `keep`) y lo guarda. Si aun así falta el programa, sale un aviso que se recarga solo. Escape de emergencia: `/?sw=off`.
 - `app.js` lo registra tras `load` y comprueba actualizaciones al volver a la pestaña (cada 10 min como mucho).
 
 ## 15. Pendientes y límites conocidos

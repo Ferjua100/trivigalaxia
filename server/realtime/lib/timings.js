@@ -20,6 +20,9 @@ export const DEFAULT_TIMINGS = Object.freeze({
   pausedIdleMs: 3 * 60 * 60_000,              // modo clase en pausa (contado desde que se pausó): el recreo cabe de sobra
   finishedLingerMs: 10 * 60_000,              // sala terminada (privada/clase) a la espera de «otra partida»
   quickLingerMs: 90_000,                      // sala de batalla rápida ya terminada
+  restartWaitMs: 30_000,                      // tras una actualización, una privada o una batalla sigue a los 30 s con los que hayan vuelto
+  restartClassGraceMs: 180_000,               // y a los alumnos y al profe de una clase se les guarda el sitio 3 min
+  restartAnswerMs: 10_000,                    // lo que le queda como mínimo a la pregunta que estaba abierta
   inviteTtlMs: 60_000,                        // validez de una invitación
   sweepMs: 30_000,                            // cada cuánto se barren las salas abandonadas
 });

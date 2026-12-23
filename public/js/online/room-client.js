@@ -16,6 +16,7 @@
 //
 // ── ESTADO (solo lectura) ────────────────────────────────────────────────────────────────────────────────────
 //   rc.status      'idle' | 'connecting' | 'open' | 'reconnecting' | 'closed'      rc.connected (boolean)
+//   rc.updating    { since, code, queue } mientras el juego se actualiza (se ha cortado y va a volver solo) | null
 //   rc.identity    'user' | 'guest' | null          rc.hello  último saludo { user, guest, connId, serverTime }
 //   rc.session     último `session`: { now, onlinePermission, canQuick, canRooms, room, queue, invites }
 //   rc.snapshot    última instantánea { room, you, now } o null (sin asiento). `room` y `you`: API §20.2.3.
@@ -50,6 +51,7 @@
 //   'invite'         (invite)    un amigo te invita        'invite_sent' / 'invite_result' (msg)
 //   'presence'       (mapa, msg | null)                    cambia la presencia de los amigos
 //   'room_left'      (msg)       { code, reason: left | kicked | replaced | not_allowed }
+//   'updating'       (info | null)   empieza ({ since, code, queue }) o termina (null) una actualización del juego
 //   'room_closed'    (msg)       { code, reason: host_left | idle | server_closing | error | mode_off }
 //   'kicked'         (msg)       { code }
 //   'error'          (msg)       errores del servidor que NO corresponden a una petición con promesa (p. ej. emotes)
@@ -81,6 +83,11 @@
 //   · Caída de red o cierre 1001: core/ws.js reconecta con espera creciente (0,5 → 15 s). Al volver, el servidor
 //     devuelve el asiento él solo (45 s de margen): llegan `session` y la instantánea `room`; aquí se pide además
 //     `session_get` tras cada `hello`. Si el `session` nuevo ya no trae sala, se emite 'room' con null.
+//   · El juego se ACTUALIZA (API §20.2.18): llega `server_restarting` y el cierre 1001. `rc.updating` pasa a { since, code, queue }
+//     y se emite 'updating'; la última instantánea se conserva (nadie sale de su pantalla) y lo que estaba en vuelo se
+//     rechaza con 'server_restarting'. Se reintenta cada 2 s como mucho. Al llegar la sala (o saberse que ya no hay),
+//     `rc.updating` vuelve a null, la instantánea sale por 'room' como siempre y se emite 'updating' con null.
+//     leaveRoom() y queueLeave() durante el corte se cumplen ya y se le dicen al servidor en cuanto vuelve.
 //   · Cierre 4002 (sesión cerrada / cuenta borrada): no se reconecta; se comprueba GET /api/me y, si da 401, la app
 //     vuelve sola a la portada (evento global tg:unauthorized).
 //   · Cierres 4001 / 1008: no se reconecta solo; 'status' → 'closed' con rc.closeInfo. rc.reconnect() reintenta.
@@ -93,6 +100,7 @@ const REQUEST_TIMEOUT = 9000;
 const FRIENDLY = {
   offline: 'No hay conexión con el juego. Espera un momento y vuelve a probar.',
   timeout: 'El juego tarda en contestar. Prueba otra vez.',
+  server_restarting: 'El juego se está actualizando. Volvemos enseguida.',
 };
 
 export class RoomError extends Error {
@@ -124,6 +132,11 @@ let knownPermission;                  // último onlinePermission visto (undefin
 let knownCanClass;                    // último canClass visto (cuenta de profe; se cambia en la Zona de adultos)
 let seq = 0;
 let last4002 = 0;
+let updating = null;                  // el juego se está actualizando: { since, code, queue }; null el resto del tiempo
+let leaveLater = null;                // código de la sala de la que se salió durante el corte
+let leaveSent = false;
+let unqueueLater = false;             // y lo mismo con la cola
+let resuming = false;
 
 function emit(event, ...args) {
   for (const fn of [...(listeners.get(event) ?? [])]) {
@@ -137,7 +150,24 @@ function setSnapshot(next) {
   if (next || prev) emit('room', next, prev);
 }
 
+/** Empieza una actualización: lo que estaba en vuelo ya no tendrá respuesta. La instantánea se queda como está. */
+function startUpdating(info) {
+  if (updating) return;
+  updating = { since: Date.now(), ...info };
+  rejectAll('server_restarting');
+  emit('updating', updating);
+}
+/** Termina: `change` aplica lo que ha llegado, ya sin `updating`, y solo entonces se avisa (así la pantalla no pinta lo de antes). */
+function endUpdating(change) {
+  const was = updating;
+  updating = null;
+  change();
+  if (was && !updating) emit('updating', null);
+}
+function rejectAll(code) { for (const rid of [...pending.keys()]) settle(rid, 'reject', new RoomError({ code })); }
+
 function resetState() {
+  leaveLater = null; unqueueLater = false;
   lastSession = null; sessionFresh = false; queue = null; invites.clear(); presence = new Map(); knownPermission = undefined; knownCanClass = undefined;
   if (snapshot) setSnapshot(null);
 }
@@ -153,6 +183,7 @@ function settle(rid, fn, value) {
 /** Envía `type` y espera la primera respuesta que acepte `accept(msg)`; un `error` con el mismo rid la rechaza. */
 function request(type, data, accept, { timeout = REQUEST_TIMEOUT, queue: doQueue = false } = {}) {
   return new Promise((resolve, reject) => {
+    if (updating && ws.status !== 'open') { reject(new RoomError({ code: 'server_restarting', re: type })); return; }
     const rid = `r${++seq}`;
     const sent = ws.send(type, { ...data, rid }, { queue: doQueue });
     if (!sent && !doQueue) { reject(new RoomError({ code: 'offline', re: type })); return; }
@@ -175,12 +206,23 @@ const handlers = {
     identity = id;
     ws.send('session_get', {}, { queue: false });
   },
-  session(m) {
+  server_restarting(m) { startUpdating({ code: m.code ?? null, queue: !!m.queue }); },
+  session(msg) {
+    let m = msg;
+    // salió durante la actualización: la sala (o la cola) le esperaba, pero ya no la quiere
+    if (leaveLater && m.room?.code === leaveLater) {
+      if (!leaveSent) { leaveSent = true; ws.send('room_leave', {}, { queue: false }); }
+      m = { ...m, room: null };
+    } else leaveLater = null;
+    if (unqueueLater && m.queue) { ws.send('queue_leave', {}, { queue: false }); m = { ...m, queue: null }; }
+    unqueueLater = false;
     lastSession = m; sessionFresh = true;
     queue = m.queue?.status === 'waiting' || (m.queue && !m.queue.status) ? { status: 'waiting', ...m.queue } : null;
     invites.clear();
     for (const inv of m.invites ?? []) invites.set(inv.id, inv);
-    if (!m.room && snapshot) setSnapshot(null);                         // el asiento se perdió (pasó el margen, sala cerrada…)
+    if (!m.room) endUpdating(() => { if (snapshot) setSnapshot(null); });  // el asiento se perdió (pasó el margen, sala cerrada…)
+    // otra pestaña con la misma cuenta ha reconectado antes: la sala es de la que la estaba enseñando
+    else if (!m.room.here && snapshot?.room.code === m.room.code && !resuming) { resuming = true; roomClient.resumeRoom().catch(() => {}).finally(() => { resuming = false; }); }
     const before = knownPermission;
     const beforeClass = knownCanClass;
     knownPermission = m.onlinePermission;
@@ -193,11 +235,13 @@ const handlers = {
     for (const w of waiters) { clearTimeout(w.timer); w.resolve(m); }
   },
   room(m) {
+    if (m.room.code === leaveLater) return;
     if (lastSession) lastSession = { ...lastSession, room: { code: m.room.code, mode: m.room.mode, phase: m.room.phase, role: m.you?.role ?? 'player', here: true }, queue: null };
     queue = null;
-    setSnapshot({ room: m.room, you: m.you, now: m.now });
+    endUpdating(() => setSnapshot({ room: m.room, you: m.you, now: m.now }));
   },
   room_left(m) {
+    if (m.code === leaveLater) leaveLater = null;
     if (lastSession) lastSession = { ...lastSession, room: null };
     emit('room_left', m);
     if (!snapshot || snapshot.room.code === m.code) setSnapshot(null);
@@ -263,14 +307,20 @@ ws.on('*', (m) => {
   }
 });
 
+// a media partida (o buscando rivales) hay prisa por volver
+ws.hurry = () => !!(snapshot || queue || updating?.code);
+
 ws.onStatus((status, prev, info) => {
   if (status !== 'open') {
     sessionFresh = false;
     // las peticiones en vuelo ya no tendrán respuesta por esta conexión (salvo las encoladas, que saldrán al volver)
-    if (status === 'closed') for (const rid of [...pending.keys()]) settle(rid, 'reject', new RoomError({ code: 'offline' }));
+    if (status === 'closed') rejectAll('offline');
+    // sin el aviso (se perdió por el camino) también se sabe: solo se cierra con 1001 al reiniciar
+    if (info?.code === 1001) startUpdating({ code: snapshot?.room.code ?? null, queue: !!queue });
+    if (updating && status === 'reconnecting') rejectAll('server_restarting');
   }
   if (status === 'closed') {
-    closeInfo = info ?? null;
+    closeInfo = info ?? null; updating = null;
     for (const w of readyWaiters.splice(0)) { clearTimeout(w.timer); w.reject(new RoomError({ code: 'offline' })); }
     if (info?.code === 4002) checkAccount();
     else if (info?.code === 1000 || !info?.code) { identity = null; resetState(); }   // cierre limpio (logout)
@@ -295,7 +345,7 @@ function whenReady(timeout = 10000) {
   if (sessionFresh && ws.status === 'open') return Promise.resolve(lastSession);
   return new Promise((resolve, reject) => {
     const w = { resolve, reject, timer: 0 };
-    w.timer = setTimeout(() => { readyWaiters = readyWaiters.filter((x) => x !== w); reject(new RoomError({ code: 'timeout' })); }, timeout);
+    w.timer = setTimeout(() => { readyWaiters = readyWaiters.filter((x) => x !== w); reject(new RoomError({ code: updating ? 'server_restarting' : 'timeout' })); }, timeout);
     readyWaiters.push(w);
   });
 }
@@ -316,6 +366,7 @@ export const roomClient = {
   get invites() { const now = ws.serverNow(); return [...invites.values()].filter((i) => i.expiresAt > now); },
   get presence() { return presence; },
   get closeInfo() { return closeInfo; },
+  get updating() { return updating; },
   hasGuestToken,
 
   /** Abre la conexión (jugador con sesión, o invitado con { guest: true } si no hay sesión). Resuelve con `session`. */
@@ -348,8 +399,11 @@ export const roomClient = {
   /* ----- sesión, presencia, cola ----- */
   sessionGet: () => request('session_get', {}, (m) => m.t === 'session'),
   presenceGet: () => request('presence_get', {}, (m) => m.t === 'presence_list').then(() => presence),
-  queueJoin: () => request('queue_join', {}, (m) => m.t === 'queue' && m.status !== 'left'),
-  queueLeave: () => request('queue_leave', {}, (m) => m.t === 'queue' && m.status === 'left'),
+  queueJoin() { unqueueLater = false; return request('queue_join', {}, (m) => m.t === 'queue' && m.status !== 'left'); },
+  queueLeave() {
+    if (updating && ws.status !== 'open') { unqueueLater = true; queue = null; return Promise.resolve({ t: 'queue', status: 'left', reason: 'left' }); }
+    return request('queue_leave', {}, (m) => m.t === 'queue' && m.status === 'left');
+  },
 
   /* ----- salas ----- */
   createRoom: (mode = 'private', config) => request('room_create', config ? { mode, config } : { mode }, isRoom).then(snap),
@@ -360,6 +414,11 @@ export const roomClient = {
   resumeRoom: () => request('room_resume', {}, isRoom).then(snap),
   leaveRoom() {
     if (!snapshot && !lastSession?.room) return Promise.resolve({ t: 'room_left', code: null, reason: 'left' });
+    if (updating && ws.status !== 'open') {
+      leaveLater = snapshot?.room.code ?? lastSession.room.code; leaveSent = false;
+      setSnapshot(null);
+      return Promise.resolve({ t: 'room_left', code: leaveLater, reason: 'left' });
+    }
     return request('room_leave', {}, (m) => m.t === 'room_left', { timeout: 5000 })
       .catch((e) => { if (e.code === 'not_in_room') return { t: 'room_left', code: null, reason: 'left' }; throw e; });
   },

@@ -4,14 +4,14 @@ Contrato del modo. Lo marcado como «decisión del dueño» no se cambia sin pre
 
 ## 1. Qué ha pedido el dueño
 
-«Me gustaría un tablero como el Trivial Pursuit y que tirando un dado se vayan moviendo, salga cada uno con su icono…». Vio una
-maqueta sencilla (dos órbitas, seis estaciones, fichas con avatar, dado, pasaporte de emblemas) y dijo: **«Sí, pero mejóralo
+Un tablero como el de los juegos de preguntas de mesa de toda la vida, «y que tirando un dado se vayan moviendo, salga cada uno
+con su icono…». Vio una maqueta sencilla (dos órbitas, seis estaciones, fichas con avatar, dado, pasaporte de emblemas) y dijo: **«Sí, pero mejóralo
 mucho con mejores diseños de imágenes, del tablero, y que esté muy chulo»**. Es decir: las reglas valen; **el aspecto tiene
 que subir muchísimo**. Tiene que ser lo más bonito del juego.
 
 Se construye **después** de la Escalera estelar. Lo que se hace ya es **el arte y el diseño visual** (§3), que no depende de nada.
 
-**Es un tablero propio de TriviGalaxia.** Se juega como un trivial de mesa con dado, fichas y categorías, pero **no copia** el
+**Es un tablero propio de TriviGalaxia.** Se juega como un juego de preguntas de mesa, con dado, fichas y categorías, pero **no copia** el
 tablero de ningún juego comercial: nada de una rueda con radios, ni «quesitos» o porciones que se encajan en la ficha, ni sus
 seis colores de categoría, ni su nombre o tipografía.
 
@@ -63,41 +63,78 @@ Condiciones:
 
 ## 4. El arte, hecho
 
-El arte del modo está dibujado, jugado y revisado. Vive en tres archivos nuevos y no toca nada del juego publicado:
+El arte del modo está dibujado, jugado y revisado, y es un **sistema de mapas**: un mapa es *datos* (casillas, enlaces,
+atajos, puertas) más *aspecto* (cómo se pinta), y todo lo demás es común. Hay tres mapas en el registro: `estelar` (el
+principal), `solar` y `juguete` (cada uno con su sección al final de docs/TABLERO-MAPAS.md). El contrato de un mapa está en
+docs/TABLERO-MAPAS.md («Interfaz de un mapa»). Nada de esto toca el juego publicado:
 
 | Archivo | Qué es |
 |---|---|
-| `public/js/art/tablero.js` | Todo el arte y sus movimientos (un módulo ES, sin dependencias fuera de `public/js/art/`). |
-| `public/css/tablero.css` | Estilos y animaciones (clases `tb-*`) y la pantalla en sus cinco tamaños. |
+| `public/js/art/tablero.js` | **Fachada**: la API de siempre en un solo import (reexporta lo de abajo). Sin dependencias fuera de `public/js/art/`. |
+| `public/js/art/tablero/reglas.js` | Datos y reglas **comunes**, puros y sin imports: planetas de la partida, «a dónde llego con N pasos», nombres, encajes y la comprobación del contrato de un mapa. |
+| `public/js/art/tablero/base.js` | Caja de herramientas de dibujo (atajos SVG, curvas, la caja de pinturas de cada lienzo). |
+| `public/js/art/tablero/piezas.js` | Piezas comunes: hoja de símbolos, emblemas, fichas, dado, cintas, Gran Estrella y mobiliario (puertas, bandeja, banderín). |
+| `public/js/art/tablero/nucleo.js` | `boardEl()`: los tres lienzos, las pistas de destino, los movimientos y `cellIconEl()`. |
+| `public/js/art/tablero/camara.js` | La cámara del móvil. |
+| `public/js/art/tablero/momentos.js` | Pasaporte, ceremonias, carteles y capas modales. |
+| `public/js/art/tablero/mapas/datos.js` | Los **datos de todos los mapas**, puros (se carga en Node): la lista `MAPS` y el reparto (`boardLayout`, `boardSpec`, `reachable`). |
+| `public/js/art/tablero/mapas/index.js` | El **registro** del aspecto: carga perezosa de cada mapa (`loadMap`), su ficha y su miniatura. |
+| `public/js/art/tablero/mapas/estelar-datos.js` | Los **datos** del mapa estelar (`layout`, `spec`, `reachable`): puros, sin DOM y sin más import que `reglas.js`. |
+| `public/js/art/tablero/mapas/estelar.js` | El **aspecto** del mapa estelar (`paint`, `icon`, `thumb`, `palette`); reexporta sus datos. |
+| `public/js/art/tablero/mapas/solar-datos.js` · `solar.js` · `juguete-datos.js` · `juguete.js` | Los otros dos mapas: sus datos y su aspecto (ver sus secciones en docs/TABLERO-MAPAS.md). |
+| `public/css/tablero.css` | Estilos y animaciones comunes y del mapa estelar (clases `tb-*`) y la pantalla en sus cinco tamaños. |
+| `public/css/tablero-solar.css` · `tablero-juguete.css` | Estilos propios de cada mapa (los enlaza `loadMap`). |
+| `public/js/art/tablero/eleccion-reglas.js` · `eleccion.js` | **Elegir mapa**: las cuentas (recuento, empates, sorteo; puras) y las piezas (crear sala, votación, sorteo y presentación del mapa). Ver docs/TABLERO-MAPAS.md, «Elegir mapa». |
+| `public/css/tablero-eleccion.css` | Estilos de la elección de mapa (clases `tb-el-*`). |
 | `public/dev/tablero.html` + `public/dev/tablero.js` | Demo jugable sin servidor: el «pegamento» de una partida de prueba. Sirve de guion para la vista real. |
+| `public/dev/tablero-eleccion.js` | El pegamento de la elección de mapa en la demo: crear sala de mentira, votos simulados y trucos de prueba. |
+| `public/dev/tablero-mapas.html` + `public/dev/tablero-mapas.js` | Los mapas uno al lado de otro: miniatura, comprobación del contrato, cuántos destinos da una tirada y peso de cada uno. |
 
-Se ve con `node tools/dev-static.mjs 5080` en `/dev/tablero.html`. Parámetros: `?planetas=3|4|6`, `?jugadores=2..6`,
-`?estado=inicio|mitad|final`, `?ids=mates,lengua,…`, `?demo=dado|mover|pregunta|emblema|atajo|cometa|lumi|puerta|victoria`,
-`?nombres=…`, `?limpio=1`, `?contraste=1`, `?calma=1`, `?grande=1`.
+Se ve con `node tools/dev-static.mjs 5080` en `/dev/tablero.html`. Sin parámetros empieza por la **elección de mapa**
+(«¿En qué mapa jugáis?»: sorteo, votación o un mapa concreto; `?eleccion=sorteo|voto|fijo`, `?clase=1`, `?empate=1`…:
+docs/TABLERO-MAPAS.md, «Elegir mapa»). Parámetros: `?mapa=estelar|solar|juguete` (salta la elección y va directo a ese
+mapa), `?planetas=3|4|6`, `?jugadores=2..6`, `?estado=inicio|mitad|final`, `?ids=mates,lengua,…`,
+`?demo=dado|mover|pregunta|emblema|atajo|cometa|lumi|puerta|victoria`, `?nombres=…`, `?semilla=7` (azar repetible),
+`?limpio=1`, `?contraste=1`, `?calma=1`, `?grande=1`.
 
-### 4.1 Qué exporta el módulo
+### 4.1 Qué exporta la fachada (`public/js/art/tablero.js`)
 
-**Geometría (funciones puras, sin DOM: el mapa como datos).** El día del motor se mudan a `shared/` para que mande el servidor.
+**Mapas.**
 
-- `boardLayout({ vertical, planets })` → casillas (`cells`), sendero, pasarelas, puertas y sitio de sus carteles. Apaisado
-  1500×1080 o de pie 1040×1500 (el mismo mapa transpuesto). 32 casillas de sendero, 2 pasarelas de 5 y la Gran Estrella.
+- `MAPS` → la lista ordenada `[{ id, name, blurb, article }]` (`estelar`, `solar`, `juguete`) y `DEFAULT_MAP` (`'estelar'`).
+- `loadMap(id)` → carga un mapa (su módulo y su hoja de estilos); hay que esperarla antes de usarlo. El estelar ya viene
+  cargado siempre. `mapInfo(id)`, `isMap(id)` y `mapThumbEl(id, { size })` (la miniatura para la pantalla de elegir mapa).
+  `dataOf(mapa)` (los datos puros de un mapa, con su `legend` si la trae) y `mapWords(mapa)` («Pasarela» o «Rampa»).
+
+**Geometría (funciones puras, sin DOM: el mapa como datos).** El día del motor se mudan a `shared/` (`reglas.js` y los
+datos de cada mapa) para que mande el servidor.
+
+- `boardLayout({ mapa, vertical, planets })` → las casillas del mapa (`cells`, con sus enlaces), la salida (`start`), la Gran
+  Estrella (`star`), las puertas (`gates`) y la bandeja del dado (`tray`). Apaisado 1500×1080 o de pie 1040×1500. El mapa
+  estelar: 32 casillas de sendero, 2 pasarelas de 5 y la Gran Estrella (de pie, el mismo mapa transpuesto).
 - `tripPacks(packs)` → los planetas de **una partida**, listos para dibujar: tres colores asegurados y una **silueta de sello
   distinta para cada uno** (`seal`). Hay que usar siempre esta lista (o `spec.packs`) en tablero, pasaportes y ceremonias.
 - `boardSpec(layout, packs)` → reparte estaciones, planetas y casillas especiales para 3, 4 o 6 planetas cualesquiera, y decide
-  dónde va la cinta con el nombre de cada estación (el sitio que menos pisa casillas, cintas y bordes).
-- `reachable(spec, from, steps, { canEnterArms })` → `[{ id, path }]`: a dónde se llega con el dado.
-- `cellName(cell)`, `shortName(pack)`, `tagName(player)` y las constantes `START_ID`, `STAR_ID`, `GATE_TOP`, `GATE_BOTTOM`,
-  `LOOP_N`, `ARM_N`, `CELL_R`, `PAD_R`, `ARM_R`, `WORM_COLORS`, `WORM_NAMES`, `SEAL_NAMES`, `PLAYER_STYLES`.
+  dónde va el rótulo de cada estación (el sitio que menos pisa casillas, rótulos y bordes).
+- `reachable(spec, from, steps, { canEnterArms })` → `[{ id, path }]`: a dónde se llega con el dado, según el mapa del `spec`.
+- `landing(spec, id, player)` → qué pasa al caer en una casilla: `{ ask, pack, emblem, again, jump }`.
+- `heading(spec, from, path)` (hacia qué estación lleva un camino), `twinHints(spec, from, options)` (cómo distinguir dos destinos que se
+  llaman igual), `optionStats(spec)` y `MAX_OPTIONS` (cuántos destinos da una tirada, y el tope: 4), `sampleSpots(spec)` (casillas de muestra para demos y
+  capturas) y `checkSpec(spec)` (comprueba que un mapa cumple el contrato de datos).
+- `cellName(cell)`, `shortName(pack)`, `tagName(player)` y las constantes `CELL_KINDS`, `WORM_COLORS`, `WORM_NAMES`,
+  `SEAL_NAMES`, `PLAYER_STYLES`. Las del mapa estelar (`START_ID`, `STAR_ID`, `GATE_TOP`, `GATE_BOTTOM`, `LOOP_N`, `ARM_N`,
+  `CELL_R`, `PAD_R`, `ARM_R`) se siguen exportando, pero el código nuevo lee `spec.start`, `spec.star` y `spec.gates`.
 
 **Piezas.**
 
 - `boardEl(spec)` → el tablero (un `<div>` con tres lienzos SVG) y sus métodos:
   `setTokens(players)`, `setTurn(i)`, `setLit(from, options, onPick)`, `setHot(id)`, `clearLit()`, `setDice(n|null)`, `roll(n)`,
-  `move(i, path)`, `warp(i)`, `comet(i)`, `setGates(open)`, `setLiveStation(packId)`, `starArrive(i)`, `burst(cellId)`,
+  `move(i, path)`, `warp(i)`, `comet(i)`, `setGates(open)`, `setLiveStation(packId)`, `setOwned(packIds)`, `starArrive(i)`, `burst(cellId)`,
   `pointOf(cellId)`, `pause(on)`, `place()`, `destroy()` y el aviso `onRoll` (pulsar el dado del mapa).
 - `tokenEl(player)` / `tokenNodes`, `diceEl()` / `diceNodes`, `emblemEl(pack, { earned, ribbons })` / `emblemNodes`,
-  `passportEl(player, packs, { compact })` (con `refresh()`, `setTurn()`, `slotOf()`, `stamp()`), `cellIconEl(kind, …)`,
-  `greatStarEl()`, `shapeEl(player)`, `shapeMark()`, `hintNodes()`.
+  `passportEl(player, packs, { compact })` (con `refresh()`, `setTurn()`, `slotOf()`, `stamp()`),
+  `cellIconEl(kind, { pack, pair, n, mapa })` (con el aspecto del mapa), `greatStarEl()`, `shapeEl(player)`, `shapeMark()`,
+  `hintNodes()`, `avatarUse(avatar)` (un avatar quieto, dibujado una sola vez para toda la pantalla).
 
 **Momentos (capas HTML).** `questionIntro`, `emblemCeremony`, `planetChooser`, `victoryCeremony`, `boardBanner`;
 `modalLayer(host, capa)` (deja inerte lo de debajo, pone `aria-modal` y lleva y devuelve el foco);
@@ -106,10 +143,11 @@ Se ve con `node tools/dev-static.mjs 5080` en `/dev/tablero.html`. Parámetros: 
 ### 4.2 Cómo se usa
 
 ```js
-import { boardLayout, boardSpec, boardEl, boardCamera, passportEl, reachable, releaseSheet } from '/js/art/tablero.js';
+import { loadMap, boardLayout, boardSpec, boardEl, boardCamera, passportEl, reachable, landing, releaseSheet } from '/js/art/tablero.js';
 
-const spec = boardSpec(boardLayout({ vertical: esMovil, planets: packs.length }), packs);   // packs: 3, 4 o 6 del manifiesto
-const board = boardEl(spec);
+await loadMap(mapa);                               // 'estelar' | 'solar' | 'juguete': el que haya salido del sorteo o de la votación
+const spec = boardSpec(boardLayout({ mapa, vertical: esMovil, planets: packs.length }), packs);   // packs: 3, 4 o 6 del manifiesto
+const board = boardEl(spec);                       // sabe qué mapa es por spec.mapa
 mapa.replaceChildren(board);                       // mapa: una caja con el ancho que se quiera; el tablero guarda su proporción
 board.setTokens(players).setTurn(0);               // players: [{ name, avatar, color, shape, cell, emblems, points }]
 const pases = players.map((p) => passportEl(p, spec.packs));
@@ -119,13 +157,17 @@ await board.roll(4);                               // tirada y número gigante
 const opciones = reachable(spec, players[0].cell, 4, { canEnterArms: tieneTodos });
 board.setLit(players[0].cell, opciones, (id) => elegir(id));    // apaga el mapa, ilumina los destinos y les pone letra (A, B…)
 board.clearLit(); await board.move(0, opciones[0].path);         // casilla a casilla
+players[0].cell = opciones[0].id;                  // la posición la fija quien manda, no el tablero
+const toca = landing(spec, players[0].cell, players[0]);          // pregunta, emblema, tirar otra vez, salto o final
 // …pregunta, emblemCeremony(), passport.stamp(), setGates(), victoryCeremony()…
 
 camara.destroy(); board.destroy(); releaseSheet(); // al salir: no queda ni un oyente, temporizador o nodo
 ```
 
 `public/dev/tablero.js` es ese guion completo (turnos, botones de destino, pregunta con las tarjetas reales, cámara, hoja de
-pasaportes y desmontaje). El tablero **lee y escribe** `player.cell`; lo demás del jugador solo lo lee.
+pasaportes y desmontaje) y no sabe nada de ningún mapa en concreto: la salida, la Gran Estrella y las puertas las lee del
+`spec`. El tablero **no escribe** en los jugadores: guarda dónde está *pintada* cada ficha; `player.cell` la fija quien manda al
+acabar cada movimiento, y `board.place()` coloca las fichas donde digan los jugadores (por ejemplo, tras una corrección del servidor).
 
 ### 4.3 Decisiones visuales y por qué
 
@@ -141,8 +183,9 @@ pasaportes y desmontaje). El tablero **lee y escribe** `player.cell`; lo demás 
   correos): la de su estilo si está libre y, si no, la siguiente. Esa silueta es el borde de su emblema, el hueco del pasaporte,
   la ventana de sus casillas y la marca dorada de su cinta. Comprobado en gris con cuatro planetas de rayas.
 - **Elegir destino se ve desde el fondo del aula.** Al tirar, el mapa se apaga bajo un velo con un foco en cada destino; cada
-  uno lleva halo dorado, aro blanco grueso y una chapa con su letra (A, B, C) colocada en el lado que menos tapa. Los botones del
-  panel llevan la misma letra; si dos destinos se llaman igual, cada uno dice hacia qué estación va. Las fichas que no juegan se
+  uno lleva halo dorado, aro blanco grueso (el rastro de puntos acaba en él, sin pisar el dibujo) y una chapa con su letra (A, B, C) colocada en el lado que menos tapa. Los botones del
+  panel llevan la misma letra, en dos columnas cuando son tres o más; si dos destinos se llaman igual, cada uno dice hacia qué
+  estación va o por dónde (y lo mismo oye el lector de pantalla). Las fichas que no juegan se
   atenúan y, si comparten casilla con la que juega, se recogen detrás de ella.
 - **De quién es el turno, en el mapa.** La ficha que juega crece, pasa delante y se enciende su peana con un haz de luz de su
   color (no una flecha amarilla, que es la señal de destino). En el pasaporte, borde dorado y etiqueta «Le toca».
@@ -154,7 +197,7 @@ pasaportes y desmontaje). El tablero **lee y escribe** `player.cell`; lo demás 
   se mide con la fuente ya cargada. Las cintas de los planetas van por encima de las fichas.
 - **Puertas doradas.** Cerradas: reja y cartel con candado y número de emblemas, fuera del camino. Abiertas: hojas abatidas,
   umbral de luz que late, galones, las pasarelas iluminadas y un cartel «¡Entra!».
-- **La tarjeta de turno no cambia de alto** entre fases (alto fijo, y una ficha de estado donde no hay nada que elegir): los
+- **La tarjeta de turno no cambia de alto** entre fases (alto fijo, con sitio para dos filas de destinos en los mapas que dan más de dos, y una ficha de estado donde no hay nada que elegir): los
   pasaportes y el mapa no saltan.
 - **Cinco disposiciones.** Ordenador y pizarra (mapa y columna); tableta de pie (mapa arriba); móvil de pie (mapa transpuesto
   con cámara); pantallas anchas y bajas (dos columnas compactas) y móvil apaisado (lo mismo, con cámara). La cámara calcula el
@@ -163,7 +206,8 @@ pasaportes y desmontaje). El tablero **lee y escribe** `player.cell`; lo demás 
   abre la hoja con todos enteros.
 - **La pregunta nunca atrapa.** La columna se desplaza si no cabe y el botón de seguir va pegado abajo; en pantallas bajas se
   pliegan las respuestas que ya no hacen falta. Las capas (pregunta, emblema, Lumi, victoria, ayuda) son modales de verdad.
-- **Accesibilidad.** «Texto grande» agranda todo el tablero; ningún texto baja de 11 px ni ningún botón de 44 px; «menos
+- **Accesibilidad.** «Texto grande» agranda los paneles, los nombres de las fichas y el zum del móvil, y en tableta y ordenador saca el
+  botón «Acercar» (la misma cámara del móvil), porque ahí el mapa ya ocupa todo el ancho; ningún texto baja de 11 px ni ningún botón de 44 px; «menos
   movimiento» deja 0 animaciones; alto contraste quita la decoración y engorda aros y bordes; se juega entero con el teclado y
   el lector de pantalla anuncia «Opción A: ir a Estación Cronos (4 pasos)».
 - **Robusto.** Planetas sin colores o sin nombre, estilos desconocidos, jugadores sin nombre o con nombres de 16 letras anchas
@@ -172,17 +216,22 @@ pasaportes y desmontaje). El tablero **lee y escribe** `player.cell`; lo demás 
 
 ### 4.4 Lo que queda para cuando se construya el motor online
 
-- **Mudar la geometría a `shared/`** (`boardLayout`, `boardSpec`, `tripPacks`, `reachable`, `cellName` y sus constantes) para
-  que el servidor sea quien diga a dónde se puede ir; el arte seguirá importándola de ahí. Hoy son funciones puras sin DOM.
+- **Mudar la geometría a `shared/`**: `public/js/art/tablero/reglas.js` (no importa nada) y el módulo de datos de cada
+  mapa (`mapas/<id>-datos.js`, que solo importa de `reglas.js`) con su lista (`mapas/datos.js`), para que el servidor sea quien diga a dónde se
+  puede ir (`reachable`) y qué pasa al caer (`landing`);
+  el arte seguirá importándolos de ahí. Hoy ya son funciones puras que se cargan en Node sin navegador.
 - **La vista real** (`public/js/views/`, id `board`) con el guion de `public/dev/tablero.js`: salas, turnos por red, que los
   demás contesten a la vez en su pantalla, preguntas de cada curso, premios, interruptor del profe y reconexión. La vista debe
   llamar a `destroy()` y `releaseSheet()` al salir, como hace la demo.
-- **Duración.** En las partidas de prueba, llegar a 6 emblemas llevó muchos más turnos de los que caben en 40 minutos. Hay que
-  medirlo con el motor y, si se confirma, acortar el camino entre estaciones (`GAPS` en `boardLayout`) o dar más juego a
-  cometas, remolinos y Lumi. El arte no cambia: las casillas se recolocan solas.
+- **Duración.** Medida por simulación en los tres mapas: con las reglas de hoy, una partida de 4 jugadores dura **más del doble** de lo
+  prometido en §2. Opciones, números y recomendación en docs/TABLERO-MAPAS.md, «Cuánto dura una partida». **Lo decide el dueño.** La lista
+  completa de lo que tiene que confirmar y de lo que falta para el motor está al final de ese documento.
 - **Planetas sin banco de preguntas de texto** (hoy, Banderas): no ofrecerlos al crear la sala o darles su formato de imagen.
-- **Varios mapas** (docs/TABLERO-MAPAS.md): este es el mapa estelar. Fichas, dado, emblemas, pasaporte, cámara y ceremonias
-  ya son comunes; un mapa nuevo solo tiene que dar otro `boardLayout` y otro fondo.
+- **Varios mapas** (docs/TABLERO-MAPAS.md): el sistema ya está hecho (registro, carga perezosa, interfaz de un mapa y los
+  mapas `solar` y `juguete`) y también la **elección de mapa** (pieza de crear sala, votación con su variante de clase,
+  sorteo y presentación: `tablero/eleccion.js`). Para el motor quedan: que el recuento y el sorteo los haga el servidor
+  (`eleccion-reglas.js` se muda a `shared/`), repartir los votos por la red y confirmar con el dueño las reglas marcadas
+  como provisionales en docs/TABLERO-MAPAS.md.
 - **Sonidos propios** del modo (la demo reutiliza los del juego) y los textos de Lumi definitivos.
 - **Dentro de la app** las capas fijas (`#fx-canvas`, `#fx-layer`) ya existen; la demo las declara en su HTML para que el
   lienzo de partículas no se cree suelto dentro de la página.

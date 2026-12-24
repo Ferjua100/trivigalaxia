@@ -1,0 +1,27 @@
+/* TriviGalaxia · «El Gran Viaje» · estilos PROPIOS del mapa «juguete» (Circuito de juguete).
+   La enlaza loadMap('juguete') (public/js/art/tablero/mapas/index.js) después de /css/tablero.css, solo cuando se juega este mapa.
+   Todo lo de aquí va bajo .tb-mapa-juguete (la clase que lleva el tablero de este mapa) o usa clases tb-juguete-*.
+   Animaciones: solo transform y opacity, sin filtros, y nada dentro de .tb-board__bg (el lienzo fijo no se anima nunca).
+   «Menos movimiento», alto contraste y pausa ya valen para cualquier mapa desde tablero.css (ver docs/TABLERO-MAPAS.md). */
+
+/* ───── la maquinaria de cuerda: tres ruedas que engranan (cuantos menos dientes, más deprisa, y al revés que la grande) ───── */
+.tb-mapa-juguete .tb-juguete-g12 { animation-duration: 54s; }
+.tb-mapa-juguete .tb-juguete-g8 { animation-duration: 36s; animation-direction: reverse; }
+.tb-mapa-juguete .tb-juguete-g6 { animation-duration: 27s; animation-direction: reverse; }
+
+/* ───── las coronas de las estaciones que ya ha ganado quien juega se paran: giran solo las que le faltan ───── */
+.tb-mapa-juguete .is-owned .tb-spin { animation-play-state: paused; }
+
+/* ───── la llave de cuerda da vueltas y la peonza se tambalea sobre su punta ───── */
+.tb-mapa-juguete .tb-juguete-llave { animation-duration: 7s; }
+.tb-juguete-wobble { transform-box: view-box; transform-origin: 0 42px; }
+.tb-mapa-juguete .tb-juguete-wobble { animation: tb-juguete-wobble 2.6s ease-in-out infinite; }
+@keyframes tb-juguete-wobble { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+
+/* ───── alto contraste: fuera la madera; raíl oscuro con borde blanco y rampa con borde dorado, como en los demás mapas ───── */
+.high-contrast .tb-mapa-juguete .tb-juguete-rail__extra, .high-contrast .tb-mapa-juguete .tb-juguete-podium { display: none; }
+.high-contrast .tb-mapa-juguete .tb-juguete-rail__edge { stroke: #FFFFFF; }
+.high-contrast .tb-mapa-juguete .tb-juguete-rail__fill { stroke: #141A6E; }
+.high-contrast .tb-mapa-juguete .tb-juguete-ramp__edge { stroke: #FFE066; }
+.high-contrast .tb-mapa-juguete .tb-juguete-ramp__fill { stroke: #2A1552; }
+.high-contrast .tb-mapa-juguete .tb-juguete-hub__disc { fill: #141A6E; stroke: #FFFFFF; }

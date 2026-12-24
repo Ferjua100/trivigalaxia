@@ -1,6 +1,8 @@
 /* TriviGalaxia · «El Gran Viaje» (modo de tablero) · estilos del arte de public/js/art/tablero.js y de su pantalla.
    Clases tb-*. Las animaciones usan solo transform y opacity. El lienzo fijo (.tb-board__bg) no se anima NUNCA:
-   lo que pasa encima de una casilla (hundirse, iluminarse) se pinta en el lienzo de juego (.tb-board__top). */
+   lo que pasa encima de una casilla (hundirse, iluminarse) se pinta en el lienzo de juego (.tb-board__top).
+   Aquí está lo COMÚN a todos los mapas y lo del mapa estelar. Los estilos propios de otro mapa van en su hoja,
+   /css/tablero-<id>.css, bajo .tb-mapa-<id> (la enlaza loadMap(); ver docs/TABLERO-MAPAS.md). */
 
 /* ═════════ El tablero: tres lienzos apilados ═════════ */
 .tb-board { position: relative; aspect-ratio: var(--tb-ratio, 1500 / 1080); width: 100%; border-radius: 1.3rem; }
@@ -116,8 +118,8 @@ html.large-text .tb { --ts: 1.13; }
 .tb-head { display: flex; align-items: center; gap: .5em; padding: 0 .1em; }
 .tb-head__ico { flex: none; width: 2.9em; margin: -.3em -.2em -.3em -.3em; line-height: 0; }
 .tb-head__ico svg { width: 100%; height: auto; }
-.tb-head__txt { min-width: 0; flex: 1; }
-.tb-head__t { font-size: 1.6em; line-height: 1; letter-spacing: .01em; text-shadow: var(--text-shadow); white-space: nowrap; }
+.tb-head__txt { min-width: 0; flex: 1; container-type: inline-size; }
+.tb-head__t { font-size: min(1.6em, 15.6cqi); line-height: 1; letter-spacing: .01em; text-shadow: var(--text-shadow); white-space: nowrap; }
 .tb-head__s { margin-top: .2em; font-size: max(11px, .78em); font-weight: 700; line-height: 1.1; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tb-head__tools { display: flex; gap: .35em; }
 .tb-tool {
@@ -127,10 +129,16 @@ html.large-text .tb { --ts: 1.13; }
 .tb-tool:hover { background: rgba(49, 56, 138, .95); }
 .tb-tool[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent-hi); }
 .tb-tool__ico { display: grid; place-items: center; width: 1.35em; height: 1.35em; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-weight: 700; }
-.tb-tool__ico--zoom { background: none; width: .85em; height: .85em; margin: 0 .25em 0 .1em; border: .17em solid currentColor; box-shadow: .42em .42em 0 -.3em currentColor; }
+.tb-tool__ico--zoom { background: none; color: inherit; width: .85em; height: .85em; margin: 0 .25em 0 .1em; border: .17em solid currentColor; box-shadow: .42em .42em 0 -.3em currentColor; }
 .tb-tool__av { width: 2em; border-radius: 50%; box-shadow: 0 0 0 .14em var(--pc, #fff), 0 0 0 .26em rgba(3, 5, 25, .5); line-height: 0; }
 .tb-tool__av svg { width: 100%; height: auto; }
 .tb-tool--zoom, .tb-tool--me { display: none; }
+/* con «texto grande», el mapa se puede acercar también en la tableta y en el ordenador */
+.large-text .tb-tool--zoom, .large-text .tb-tool--me.is-on { display: inline-flex; }
+.large-text .tb__stage.is-zoom { overflow: hidden; border-radius: 1.2rem; cursor: grab; touch-action: none; }
+.large-text .tb__stage .tb-board { transform-origin: 0 0; }
+.large-text .tb-head__tools .tb-tool__txt { display: none; }
+.large-text .tb-head__tools .tb-tool { padding: 0; border-radius: 50%; }
 .tb-tool--me { background: var(--accent); color: var(--accent-ink); border-color: var(--accent-hi); animation: tb-pop .3s var(--e-spring, ease-out) both; }
 
 /* flechas en el borde del visor (móvil): un destino que no cabe en pantalla; al tocarla, la cámara va hasta él */
@@ -141,6 +149,11 @@ html.large-text .tb { --ts: 1.13; }
 .tb-edge i::before { right: -12px; margin-top: -12px; border-width: 12px; border-left: 17px solid #3B2500; }
 .tb-edge i::after { right: -7px; margin-top: -8px; border-width: 8px; border-left: 12px solid #FFD23F; }
 .tb-edge b { position: relative; }
+
+/* el número de la tirada, gigante sobre el mapa, cuando el dado queda fuera del visor */
+.tb-bignum { position: absolute; left: 50%; top: 40%; z-index: 7; width: 1.35em; height: 1.35em; margin: -.67em 0 0 -.67em; display: grid; place-items: center; border-radius: .3em; pointer-events: none; font: 700 5.6rem/1 var(--font-display); color: #16133F; background: linear-gradient(160deg, color-mix(in srgb, var(--pc) 45%, #fff), var(--pc)); box-shadow: 0 0 0 .05em #16133F, 0 .1em .3em rgba(3, 5, 25, .6); animation: tb-bignum .95s ease-out both; }
+@keyframes tb-bignum { 0% { transform: scale(.3) rotate(-14deg); opacity: 0; } 18% { transform: scale(1.12); opacity: 1; } 30%, 72% { transform: none; opacity: 1; } 100% { transform: translateY(1.6em) scale(.35); opacity: 0; } }
+.tb-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* ───── de quién es el turno: quién, el dado (botón de tirar → número en grande) y, debajo, los destinos ───── */
 .tb-turn {
@@ -169,17 +182,21 @@ html.large-text .tb { --ts: 1.13; }
   background: linear-gradient(160deg, color-mix(in srgb, var(--pc) 55%, #fff), var(--pc)); box-shadow: inset 0 -.1em 0 color-mix(in srgb, var(--pc) 62%, #1D1747), inset 0 .06em 0 rgba(255, 255, 255, .7), 0 0 0 .06em #16133F, 0 .1em .25em rgba(29, 23, 71, .35);
   animation: tb-pop .45s var(--e-spring, ease-out) both;
 }
-.tb-turn__acts { grid-area: acts; height: 4.2em; display: grid; }   /* alto fijo: la tarjeta no crece ni encoge de una fase a otra */
+/* Los destinos. --acts es el alto del hueco: fijo, para que la tarjeta no crezca ni encoja de una fase a otra. Los mapas
+   con cruces (.tb--cruces: tiradas de tres o cuatro destinos) reservan dos filas; en los demás, la tarjeta solo crece en
+   las pocas tiradas que lo piden. Hasta seis destinos: de dos en dos, con el icono al lado del nombre. */
+.tb-turn__acts { --acts: 4.2em; --row: max(44px, 2.95em); grid-area: acts; height: var(--acts); display: grid; }
+.tb--cruces .tb-turn__acts, .tb-turn__acts:has(.tb-dests--3, .tb-dests--4) { --acts: calc(var(--row) * 2 + .5em); }
+.tb-turn__acts:has(.tb-dests--5, .tb-dests--6) { --acts: calc(var(--row) * 3 + 1em); }
 .tb-dests { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4em; }
 .tb-dests--1 { grid-template-columns: minmax(0, 1fr); }
-.tb-dests--3, .tb-dests--4 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.tb-dests--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.tb-dests--3, .tb-dests--4, .tb-dests--5, .tb-dests--6 { gap: .5em .45em; grid-auto-rows: minmax(0, 1fr); }
 .tb-dest, .tb-now {
   position: relative; display: flex; align-items: center; gap: .45em; min-width: 0; min-height: 0; padding: .25em .5em .5em .35em; border-radius: .9em; text-align: left; color: var(--ink);
 }
 .tb-dest {
   background: #FFFFFF; box-shadow: inset 0 -.28em 0 #CCD1F4, 0 0 0 2px #B4BBEA, 0 .2em .5em rgba(29, 23, 71, .18);
-  transition: transform .12s, box-shadow .12s; animation: tb-rise .3s var(--e-out, ease-out) both;
+  transition: transform .12s, box-shadow .12s; animation: tb-lift .3s var(--e-out, ease-out) both;
 }
 .tb-dest:hover, .tb-dest:focus-visible { transform: translateY(-2px); box-shadow: inset 0 -.28em 0 #FFD166, 0 0 0 3px #E39A00, 0 .3em .7em rgba(29, 23, 71, .25); }
 .tb-dest:active { transform: translateY(1px); }
@@ -188,17 +205,23 @@ html.large-text .tb { --ts: 1.13; }
 .tb-dest__ico svg, .tb-now__ico svg { width: 100%; height: auto; overflow: visible; }
 .tb-dest__txt, .tb-now__txt { min-width: 0; display: flex; flex-direction: column; gap: .12em; }
 .tb-dest small, .tb-now small { font: 800 max(11px, .66em)/1.15 var(--font-body); letter-spacing: .03em; text-transform: uppercase; color: var(--ink-dim); }
-.tb-dest b, .tb-now b { font: 600 1.12em/1.05 var(--font-display); overflow-wrap: anywhere; }
+.tb-dest b, .tb-now b { font: 600 1.12em/1.05 var(--font-display); hyphens: none; }
 /* la misma chapa con letra que señala la casilla en el mapa */
 .tb-dest__key { position: absolute; left: -.28em; top: -.32em; display: grid; place-items: center; width: 1.45em; height: 1.45em; border-radius: 50%; background: #FFD23F; color: #4A2E00; font: 700 1em/1 var(--font-display); box-shadow: 0 0 0 .13em #3B2500, inset 0 0 0 .16em #FFFBE0; }
 .tb-dest--station, .tb-dest--star { background: linear-gradient(180deg, #FFFBE8, #FFEFB5); box-shadow: inset 0 -.28em 0 #F2C84B, 0 0 0 2px #E0A93A, 0 .2em .5em rgba(29, 23, 71, .18); }
-.tb-dests--3 .tb-dest, .tb-dests--4 .tb-dest { flex-direction: column; justify-content: center; gap: .1em; padding: .25em .2em .5em; text-align: center; }
-.tb-dests--3 .tb-dest__ico, .tb-dests--4 .tb-dest__ico { width: 1.75em; }
-.tb-dests--3 .tb-dest__txt, .tb-dests--4 .tb-dest__txt { align-items: center; }
-.tb-dests--3 .tb-dest b, .tb-dests--4 .tb-dest b { font-size: .95em; }
+:is(.tb-dests--3, .tb-dests--4, .tb-dests--5, .tb-dests--6) .tb-dest { gap: .35em; padding: .15em .3em .4em .3em; }
+:is(.tb-dests--3, .tb-dests--4, .tb-dests--5, .tb-dests--6) .tb-dest__ico { width: 2.1em; }
+:is(.tb-dests--3, .tb-dests--4, .tb-dests--5, .tb-dests--6) .tb-dest b { font-size: 1em; }
+:is(.tb-dests--3, .tb-dests--4, .tb-dests--5, .tb-dests--6) .tb-dest small { letter-spacing: 0; font-size: max(11px, .62em); }
+.tb-dest.is-twin small { text-transform: none; letter-spacing: 0; font-size: max(11px, .72em); color: var(--ink); }
 /* cuando no hay nada que elegir, el hueco dice dónde está la ficha o qué está pasando (la tarjeta no cambia de alto) */
 .tb-now { background: rgba(29, 23, 71, .06); box-shadow: inset 0 0 0 2px rgba(29, 23, 71, .13); }
 .tb-now__ico { width: 3.1em; }
+/* con el hueco de dos filas y uno o dos destinos (o ninguno), todo va más grande */
+.tb--cruces .tb-now__ico { width: 4em; margin: 0 .3em; }
+.tb--cruces .tb-now b { font-size: 1.3em; }
+.tb--cruces :is(.tb-dests--1, .tb-dests--2) .tb-dest { gap: .5em; }
+.tb--cruces :is(.tb-dests--1, .tb-dests--2) .tb-dest__ico { width: 3.6em; }
 
 /* ───── pasaportes: libretas con lomo de color ───── */
 .tb-passes { display: flex; flex-direction: column; gap: .42em; min-height: 0; }
@@ -218,7 +241,7 @@ html.large-text .tb { --ts: 1.13; }
 .tb-pass__av > .tga-avatar { width: 100%; height: auto; }
 .tb-pass__av .tb-shape { width: 1.1em; height: 1.1em; }
 .tb-pass__id { grid-area: id; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: .08em; }
-.tb-pass__name { max-width: 100%; font: 600 1.2em/1.05 var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb-pass__name { max-width: 100%; font: 600 1.2em/1.05 var(--font-display); white-space: nowrap; padding-bottom: .22em; margin-bottom: -.22em; overflow: hidden; text-overflow: ellipsis; }
 .tb-pass__meta { font-size: max(11px, .7em); font-weight: 800; color: var(--text-dim); line-height: 1.25; white-space: nowrap; }
 .tb-pass__count { grid-area: count; font: 700 1.75em/1 var(--font-display); color: #FFD23F; text-shadow: 0 .08em 0 rgba(90, 50, 0, .7), 0 0 .5em rgba(255, 210, 63, .35); font-variant-numeric: tabular-nums; }
 .tb-pass__count span { font-size: .68em; color: #FFE9A8; }
@@ -248,6 +271,13 @@ html.large-text .tb { --ts: 1.13; }
 .tb-pass--compact .tb-pass__page { padding: .16em .2em; gap: .06em; }
 .tb-pass--compact .tb-slot { max-width: 1.75em; }
 .tb-pass--compact .tb-pass__flag { font-size: .72em; }
+/* en los mapas con cruces la tarjeta del turno es más alta: los pasaportes ceden un poco para que Lumi siga teniendo sitio */
+@media (min-width: 1001px) and (max-height: 860px) {
+  .tb--cruces .tb-passes:not(.tb-passes--many) { gap: .34em; }
+  .tb--cruces .tb-pass:not(.tb-pass--compact) { gap: .12em .55em; padding-block: .22em .26em; }
+  .tb--cruces .tb-pass:not(.tb-pass--compact) .tb-pass__page { padding-block: .08em; }
+  .tb--cruces .tb-pass:not(.tb-pass--compact) .tb-pass__page .tb-slot { max-width: 1.95em; }
+}
 /* si la columna se queda corta de alto (texto grande, ventanas bajas), los pasaportes pasan solos a una fila cada uno */
 @media (min-width: 1001px) and (min-height: 700px) {
   .tb__side { container: tbside / size; }
@@ -271,7 +301,9 @@ html.large-text .tb { --ts: 1.13; }
 .tb-sheet .tb-pass__page { display: grid; padding: .25em .4em; gap: .2em; }
 .tb-sheet .tb-pass__id { display: flex; }
 .tb-sheet .tb-slot { max-width: 2.6em; }
-.tb-sheet .btn { align-self: center; }
+/* el botón de cerrar va pegado abajo: siempre a la vista, aunque la hoja sea más alta que la pantalla */
+.tb-foot { position: sticky; bottom: -1.1em; z-index: 1; align-self: stretch; display: flex; justify-content: center; margin: -.4em -1em -1.1em; padding: .8em 1em 1em; border-radius: 0 0 1.2em 1.2em; background: linear-gradient(180deg, transparent, var(--surface-solid) .7em); }
+.tb-help .tb-foot { bottom: -1.3em; margin: -.5em -1.2em -1.3em; }
 
 /* ───── Lumi da pistas ───── */
 .tb-tipwrap { flex: 1 1 0; min-height: 0; container-type: size; display: grid; align-items: center; }
@@ -310,6 +342,8 @@ html.large-text .tb { --ts: 1.13; }
 /* ═════════ Momentos ═════════ */
 @keyframes tb-fade { from { opacity: 0; } }
 @keyframes tb-fadeout { to { opacity: 0; } }
+/* la de los destinos, solo con transform: verlos no puede depender de que una animación de opacidad llegue a pintarse */
+@keyframes tb-lift { from { transform: translateY(1.2em); } }
 @keyframes tb-rise { from { transform: translateY(1.2em); opacity: 0; } }
 @keyframes tb-pop { 0% { transform: scale(.2); opacity: 0; } 60% { opacity: 1; } 100% { transform: none; } }
 .tb-rays { position: absolute; left: 50%; top: 50%; width: 260%; height: 260%; max-width: none; margin: -130% 0 0 -130%; pointer-events: none; }
@@ -360,6 +394,8 @@ html.large-text .tb { --ts: 1.13; }
 .tb-q .qcard__text { font-size: clamp(1.25rem, .9rem + 1.5vw, 2.1rem); }
 .tb-q__next { flex: none; position: sticky; bottom: 0; z-index: 2; display: grid; place-items: center; min-height: 4.6rem; padding: .35rem 0 .5rem; }
 .tb-q__next:empty { min-height: 0; padding: 0; }
+/* con la explicación a la vista en una pantalla baja, todo algo más junto: que quepa sin desplazar */
+@media (min-width: 900px) and (max-height: 860px) { .tb-q.is-explained .qcard { padding-block: .8rem; } .tb-q.is-explained .tb-q__col { gap: .6rem; } .tb-q.is-explained .tb-q__next { min-height: 4rem; } }
 .tb-q__next:not(:empty) { background: linear-gradient(180deg, transparent, rgba(8, 9, 40, .92) 38%); }
 /* pantallas bajas: al llegar la explicación se pliegan las respuestas que no hacen falta (quedan la elegida y la correcta) */
 @media (max-height: 760px) {
@@ -370,7 +406,7 @@ html.large-text .tb { --ts: 1.13; }
 
 /* ───── casilla de Lumi: elige planeta ───── */
 .tb-pick { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; padding: 1em; animation: tb-fade .25s ease-out both; container-type: size; }
-.tb-pick__veil { position: absolute; inset: 0; background: radial-gradient(circle at 50% 40%, rgba(31, 169, 140, .5) 0%, rgba(8, 9, 40, .93) 62%); }
+.tb-pick__veil { position: absolute; inset: 0; background: radial-gradient(circle at 50% 40%, rgba(18, 74, 84, .9) 0%, rgba(8, 9, 40, .94) 62%); }
 .tb-pick__box { position: relative; width: min(52em, 100%); display: flex; flex-direction: column; gap: 1.1em; }
 .tb-pick__head { display: flex; align-items: center; justify-content: center; gap: 1em; }
 .tb-pick__lumi { flex: none; width: clamp(4.5em, 17cqh, 8em); line-height: 0; animation: tb-pop .6s var(--e-spring, ease-out) both; } .tb-pick__lumi svg { width: 100%; height: auto; overflow: visible; }
@@ -481,12 +517,20 @@ html.large-text .tb { --ts: 1.13; }
   .tb { --side: 18.5em; font-size: clamp(12.5px * var(--ts), 3.3vh * var(--ts), 17px * var(--ts)); gap: .5em; padding: .4em; }
   .tb__side { gap: .4em; }
   .tb-head__ico { width: 2.2em; }
-  .tb-head__t { font-size: 1.3em; }
+  .tb-head__t { font-size: min(1.3em, 15.6cqi); }
   .tb-head__s, .tb-tipwrap, .tb-legend--side { display: none; }
   .tb-turn { padding: .45em .6em .6em .85em; gap: .3em .55em; }
   .tb-turn__avatar { width: 2.1em; }
   .tb-turn__who { font-size: 1.3em; }
   .tb-turn__who.is-long { font-size: 1.1em; }
+  .tb-turn__acts { --row: 44px; --acts: max(5em, 66px); }
+  .large-text .tb-turn__acts { --row: 50px; }
+  .tb-dests--2 .tb-dest { gap: .35em; padding: .15em .25em .4em .3em; }
+  .tb-dests--2 .tb-dest__ico { width: 2.2em; }
+  .tb-dests--2 .tb-dest small { letter-spacing: 0; text-transform: none; font-size: max(11px, .76em); }
+  .tb--cruces { --side: 20.5em; }
+  :is(.tb-dests--3, .tb-dests--4, .tb-dests--5, .tb-dests--6) .tb-dest__ico { width: 1.8em; }
+  .tb--cruces .tb-now__ico, .tb--cruces :is(.tb-dests--1, .tb-dests--2) .tb-dest__ico { width: 3em; }
   .tb-passes, .tb-passes--many { display: grid; grid-template-columns: 1fr 1fr; gap: .35em; font-size: 1em; }
   .tb-passes .tb-pass, .tb-passes .tb-pass--compact { grid-template: 'av id count' auto / auto minmax(0, 1fr) auto; gap: .4em; padding: .25em .4em .25em .9em; }
   .tb-passes .tb-pass__page, .tb-passes .tb-pass__meta { display: none; }
@@ -526,7 +570,7 @@ html.large-text .tb { --ts: 1.13; }
   .tb__side { display: contents; }
   .tb-head { grid-area: head; }
   .tb-head__ico { width: 2.1em; }
-  .tb-head__t { font-size: 1.3em; }
+  .tb-head__t { font-size: min(1.3em, 15.6cqi); }
   .tb-head__s { font-size: max(11px, .74em); margin-top: .1em; }
   .tb-tool--zoom, .tb-tool--me.is-on { display: inline-flex; }
   .tb-tool { padding: .2em .7em .2em .55em; }
@@ -568,14 +612,11 @@ html.large-text .tb { --ts: 1.13; }
   .tb-turn__slot:empty + .tb-turn__msg { grid-column: 2 / -1; }
   .tb-turn__btn { --btn-h: 2.9em; --btn-fs: 1.05em; --btn-px: .9em; }
   .tb-die { font-size: 2.15em; }
-  .tb-turn__acts { height: 3.8em; margin-top: .35em; }
+  .tb-turn__acts { --acts: max(3.8em, 46px); --row: max(44px, 2.8em); margin-top: .35em; }
   .tb-turn__slot { height: 2.9em; }
   .tb-dest, .tb-now { padding: .2em .4em .45em .3em; }
   .tb-dest__ico { width: 2.4em; }
   .tb-now__ico { width: 2.5em; }
-  .tb-dests--3 .tb-dest, .tb-dests--4 .tb-dest { flex-direction: row; justify-content: flex-start; gap: .3em; padding: .2em .2em .45em .25em; text-align: left; }
-  .tb-dests--3 .tb-dest__ico, .tb-dests--4 .tb-dest__ico { width: 1.75em; }
-  .tb-dests--3 .tb-dest__txt, .tb-dests--4 .tb-dest__txt { align-items: flex-start; }
   .tb-dev { grid-area: dev; font-size: .72em; }
   .tb-q { position: fixed; inset: 0; grid-area: auto; padding: .5em; border-radius: 0; }
   .tb-q .answers { gap: .55rem; }
@@ -602,7 +643,7 @@ html.large-text .tb { --ts: 1.13; }
   .tb .tb-passes .tb-pass { min-height: 44px; }
   .tb--many .tb-passes .tb-pass__av { width: 1.4em; }
   .tb-head__s { display: none; }
-  .tb-turn__acts { height: 3.6em; }
+  .tb-turn__acts { --acts: max(3.6em, 46px); --row: 44px; }
   /* y la pregunta se aprieta para que las cuatro respuestas quepan sin desplazar (también con «texto grande») */
   .tb-q__col { gap: .4rem; padding-top: .25em; }
   .tb-q__who { font-size: .86em; }
@@ -643,7 +684,7 @@ html.large-text .tb { --ts: 1.13; }
   .tb-cer__medal { width: 29cqh; margin: 0 0 1cqh; }
   .tb-cer__name { font-size: clamp(1.3rem, 10cqh, 3rem); }
   .tb-cer__strip { font-size: .74rem; margin-top: 0; padding: .3em .9em .3em .4em; }
-  .tb-cer__ok { margin-top: .4cqh; --btn-h: 2.7rem; --btn-fs: 1.05rem; }
+  .tb-cer__ok { margin-top: .4cqh; --btn-h: 2.9rem; --btn-fs: 1.05rem; }
   .tb-vic__hero { width: 24cqh; margin-bottom: 6.5cqh; }
   .tb-vic__title { font-size: clamp(1rem, 6cqh, 1.7rem); }
   .tb-vic__emblem { width: 8cqh; }
@@ -651,7 +692,7 @@ html.large-text .tb { --ts: 1.13; }
   .tb-vic__row { padding: .15em .6em .15em .3em; gap: .3em; }
   .tb-vic__rav { width: 1.6em; }
   .tb-vic__btns { margin-top: 0; }
-  .tb-vic__btns .btn { --btn-h: 2.7rem; --btn-fs: 1.05rem; }
+  .tb-vic__btns .btn { --btn-h: 2.9rem; --btn-fs: 1.05rem; }
   .tb-pick__box { gap: .5em; }
   .tb-pick__lumi { width: 15cqh; }
   .tb-pick__grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
@@ -693,3 +734,29 @@ html.large-text .tb { --ts: 1.13; }
 .high-contrast .tb-tool, .high-contrast .tb-legend { background: #000; color: #FFFFFF; border-color: #FFFFFF; }
 .high-contrast .tb-tool[aria-pressed='true'], .high-contrast .tb-tool--me { background: #FFE066; color: #000; border-color: #FFFFFF; }
 .high-contrast .tb-legend__it > span { color: #FFFFFF; }
+
+/* ═════════════════════════ Mapas: miniatura y tarjeta de cada mapa ═════════════════════════
+   La miniatura (.tb-thumb) la dibuja cada mapa; la tarjeta es la base de la pantalla de elegir mapa (sorteo o votación).
+   Hoy solo las usa la página de desarrollo /dev/tablero-mapas.html. */
+.tb-thumb { display: block; max-width: 100%; height: auto; border-radius: .7rem; }
+.tb-page--maps { height: auto; min-height: 100dvh; overflow: auto; padding: 1.2rem clamp(.8rem, 3vw, 2rem) 2rem; color: #FFFFFF; font-family: Nunito, system-ui, sans-serif; }
+.tb-maps__t { margin: 0; font: 600 clamp(1.5rem, 4vw, 2.1rem)/1.15 Fredoka, Nunito, system-ui, sans-serif; }
+.tb-maps__s { margin: .3rem 0 1.1rem; color: #C9D0FF; font-size: 1rem; }
+.tb-maps { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.tb-mapcard { display: flex; flex-direction: column; gap: .8rem; padding: .9rem; border-radius: 1.2rem; background: #1B2166; border: 2px solid #4B55C9; box-shadow: 0 .5rem 1.4rem rgba(2, 3, 20, .5); }
+.tb-mapcard__thumb { align-self: flex-start; line-height: 0; border-radius: .8rem; box-shadow: 0 0 0 2px rgba(255, 255, 255, .18); }
+.tb-mapcard__txt { display: flex; flex-direction: column; gap: .35rem; min-width: 0; }
+.tb-mapcard__name { margin: 0; font: 600 1.35rem/1.15 Fredoka, Nunito, system-ui, sans-serif; }
+.tb-mapcard__blurb { margin: 0; color: #DCE1FF; font-size: 1rem; line-height: 1.3; }
+.tb-mapcard__check { margin: .2rem 0 0; font-weight: 800; font-size: .95rem; }
+.tb-mapcard__check::before { content: '✓ '; }
+.tb-mapcard__check.is-bad::before { content: '✗ '; }
+.tb-mapcard__check.is-ok { color: #8DF5C0; }
+.tb-mapcard__check.is-bad { color: #FFB4C0; }
+.tb-mapcard__bad { margin: 0; padding-left: 1.1rem; color: #FFD9DF; font-size: .85rem; line-height: 1.35; }
+.tb-mapcard__meta { margin: 0; color: #C9D0FF; font-size: .85rem; }
+.tb-mapcard__go { align-self: flex-start; display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: .4rem; padding: .3rem 1.1rem; border-radius: 999px; background: #FFD23F; color: #3B2500; font: 600 1.05rem/1 Fredoka, Nunito, system-ui, sans-serif; text-decoration: none; box-shadow: 0 .22rem 0 #B36B00; }
+.tb-mapcard__go:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 3px; }
+html.large-text .tb-page--maps { font-size: 113%; }
+.high-contrast .tb-mapcard { background: #000; border-color: #FFFFFF; box-shadow: none; }
+.high-contrast .tb-mapcard__blurb, .high-contrast .tb-mapcard__meta, .high-contrast .tb-maps__s { color: #FFFFFF; }

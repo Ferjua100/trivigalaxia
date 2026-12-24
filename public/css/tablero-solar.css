@@ -1,0 +1,40 @@
+/* TriviGalaxia · «El Gran Viaje» · estilos PROPIOS del mapa «solar» (Sistema solar).
+   La enlaza loadMap('solar') (public/js/art/tablero/mapas/index.js) después de /css/tablero.css, solo cuando se juega este mapa.
+   Todo lo de aquí va bajo .tb-mapa-solar (la clase que lleva el tablero de este mapa) o usa clases tb-solar-*.
+   Animaciones: solo transform y opacity, sin filtros, y nada dentro de .tb-board__bg (el lienzo fijo no se anima nunca).
+   «Menos movimiento», alto contraste y pausa ya valen para cualquier mapa desde tablero.css (ver docs/TABLERO-MAPAS.md). */
+
+/* ───── la luna de cada planeta le da vueltas (lienzo vivo): recorre un círculo de radio 100 que el dibujo aplasta hasta
+   ser su órbita; la media vuelta de delante se ve y en la de detrás se apaga. Quieta (menos movimiento), se queda delante. ───── */
+.tb-mapa-solar .tb-solar-moon { transform: translate(86px, 51px); animation: tb-solar-moon 19s linear infinite; }
+.tb-mapa-solar .tb-solar-moon--b { transform: translate(-86px, 51px); animation-delay: -5s; animation-duration: 23s; }
+.tb-mapa-solar .tb-solar-moon--c { animation-delay: -11s; animation-duration: 21s; }
+.tb-mapa-solar .tb-solar-moon--d { transform: translate(-86px, 51px); animation-delay: -16s; animation-duration: 25s; }
+@keyframes tb-solar-moon {
+  0% { transform: translate(100px, 0); opacity: 0; }
+  6.25% { transform: translate(92.4px, 38.3px); opacity: 1; }
+  12.5% { transform: translate(70.7px, 70.7px); }
+  18.75% { transform: translate(38.3px, 92.4px); }
+  25% { transform: translate(0, 100px); }
+  31.25% { transform: translate(-38.3px, 92.4px); }
+  37.5% { transform: translate(-70.7px, 70.7px); }
+  43.75% { transform: translate(-92.4px, 38.3px); opacity: 1; }
+  50% { transform: translate(-100px, 0); opacity: 0; }
+  100% { transform: translate(100px, 0); opacity: 0; }
+}
+
+/* las flechas de los puentes se encienden una tras otra: dicen hacia dónde va la luz */
+.tb-mapa-solar .tb-solar-arrow { animation: tb-solar-arrow 2.4s ease-in-out infinite; }
+.tb-mapa-solar .tb-solar-arrow--b { animation-delay: .5s; }
+@keyframes tb-solar-arrow { 0%, 55%, 100% { opacity: .5; } 22% { opacity: 1; } }
+.reduce-motion .tb-mapa-solar .tb-solar-arrow { animation: none; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .tb-mapa-solar .tb-solar-arrow { animation: none; opacity: 1; } }
+
+/* ───── alto contraste: carriles oscuros con el borde blanco, puente y rampa bien marcados y sin luces por el suelo ───── */
+.high-contrast .tb-mapa-solar .tb-solar-lane__fill { fill: #141A6E; fill-opacity: 1; }
+.high-contrast .tb-mapa-solar .tb-solar-lane__edge { stroke: #FFFFFF; stroke-width: 4; opacity: 1; }
+.high-contrast .tb-mapa-solar .tb-solar-bridge__edge { stroke: #FFFFFF; }
+.high-contrast .tb-mapa-solar .tb-solar-bridge__fill { fill: #0B5E8C; }
+.high-contrast .tb-mapa-solar .tb-solar-ramp__edge { stroke: #FFE066; }
+.high-contrast .tb-mapa-solar .tb-solar-ramp__fill { stroke: #2A1552; }
+.high-contrast .tb-mapa-solar .tb-solar-under, .high-contrast .tb-mapa-solar .tb-solar-soft { display: none; }

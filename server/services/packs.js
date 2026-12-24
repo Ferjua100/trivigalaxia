@@ -298,11 +298,13 @@ export default function createPacksService(ctx) {
    * @returns {import('./rewards.js').Rewards} rewards con `packs` = ids recién concedidos (+ lo de los oyentes)
    */
   function checkAutoUnlocks(userId) {
-    const { users, rewards, control } = ctx.services;
+    const { users, rewards, control, progression } = ctx.services;
     return ctx.tx(() => {
       const user = users.getById(userId);
       if (!user) return emptyRewards();
       const context = unlockContext(user);
+      // Mientras se le pagan varios niveles de golpe, el planeta de un nivel espera a que le llegue su turno (progression.js).
+      context.level = progression.unlockLevel(userId, context.level);
       let out = emptyRewards();
       for (const pack of control.activePacks()) {
         if (!AUTO_UNLOCK_TYPES.includes(pack.unlock.type) || context.owned.has(pack.id)) continue;

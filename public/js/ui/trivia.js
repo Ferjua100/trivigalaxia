@@ -10,6 +10,10 @@
 //   grid.lock() / grid.unlock()                 // p. ej. mientras se muestra la explicación
 //   grid.press(i)                               // pulsación programática (las teclas 1-4 ya funcionan solas; { keys: false } lo desactiva)
 //
+//   // elegir y confirmar (Escalera estelar): tocar MARCA la respuesta y se puede cambiar o quitar; nada se envía hasta commit()
+//   const grid = AnswerGrid({ mark: true, onMark: (i) => boton.disabled = i === null });
+//   grid.mark(2) · grid.marked → 2 · grid.commit() → 2 (la deja «seleccionada» y bloquea el resto, como un onSelect de siempre)
+//
 //   const tf = TrueFalse({ onSelect: (valor) => enviar(valor) });  tf.reveal({ correct: true, chosen: false });
 //
 //   // con imagen (lo que manda el servidor en `image` y `optionImages`; ver ui/picture.js):
@@ -51,7 +55,7 @@ export function DifficultyChip(d) {
     h('span.chip__pips', { aria: { hidden: 'true' } }, Array.from({ length: marksFor(D.id) }, (_, i) => h('i', { class: i < D.id ? 'is-on' : null }))), D.name);
 }
 
-export const ANSWER_STATES = ['idle', 'selected', 'correct', 'wrong', 'dim', 'eliminated', 'disabled'];
+export const ANSWER_STATES = ['idle', 'marked', 'selected', 'correct', 'wrong', 'dim', 'eliminated', 'disabled'];
 // el lector de pantalla nombra cada respuesta como se ve y se pulsa: número (tecla 1-4) y forma
 const answerLabel = (i, t) => `${i + 1}, ${ANSWER_SHAPE_NAMES[i] ?? ''}: ${t ?? ''}`;
 
@@ -59,6 +63,7 @@ const answerLabel = (i, t) => `${i + 1}, ${ANSWER_SHAPE_NAMES[i] ?? ''}: ${t ?? 
  * Un botón de respuesta. Normalmente se usa a través de AnswerGrid.
  * o: { index: 0..3, text, image ({ src, w, h }: la respuesta es un dibujo y `text` su pie, que solo se ve al corregir), onSelect(index), keyHint=true (muestra 1-4), state='idle', shape (nodo propio) }
  * Métodos: setState(estado), setText(t), state
+ * El estado `marked` (elegida sin confirmar, ver AnswerGrid `mark`) es el único, con `idle`, en el que el botón sigue pulsable.
  */
 export function AnswerButton(o = {}) {
   const i = o.index ?? 0;
@@ -79,8 +84,8 @@ export function AnswerButton(o = {}) {
     if (!ANSWER_STATES.includes(s)) s = 'idle';
     state = s;
     for (const k of ANSWER_STATES) if (k !== 'idle') el.classList.toggle(`is-${k}`, k === s);
-    el.disabled = s !== 'idle';
-    el.setAttribute('aria-pressed', String(s === 'selected' || s === 'correct' || s === 'wrong'));
+    el.disabled = s !== 'idle' && s !== 'marked';
+    el.setAttribute('aria-pressed', String(s === 'marked' || s === 'selected' || s === 'correct' || s === 'wrong'));
     if (s === 'correct') mark.replaceChildren(glyph('check'));
     else if (s === 'wrong') mark.replaceChildren(glyph('cross'));
     else mark.replaceChildren();
@@ -88,8 +93,8 @@ export function AnswerButton(o = {}) {
   };
   el.setText = (t) => { text.textContent = t ?? ''; el.setAttribute('aria-label', answerLabel(i, t)); return el; };
   Object.defineProperty(el, 'state', { get: () => state });
-  el.addEventListener('click', () => { if (state === 'idle') o.onSelect?.(i); });
-  el.addEventListener('pointerenter', (ev) => { if (ev.pointerType === 'mouse' && state === 'idle') sfx.play('hover'); });
+  el.addEventListener('click', () => { if (state === 'idle' || state === 'marked') o.onSelect?.(i); });
+  el.addEventListener('pointerenter', (ev) => { if (ev.pointerType === 'mouse' && (state === 'idle' || state === 'marked')) sfx.play('hover'); });
   if (o.state) el.setState(o.state);
   return el;
 }
@@ -102,9 +107,11 @@ function celebrate(btn) {
 
 /**
  * Rejilla de 2-4 respuestas.
- * o: { options: [texto...], onSelect(index), layout: 'grid'|'stack'|'compact'|'shapes', keyHint, sound=true, animateIn=true, keys=true (teclas 1-4 integradas) }
+ * o: { options: [texto...], onSelect(index), layout: 'grid'|'stack'|'compact'|'shapes', keyHint, sound=true, animateIn=true, keys=true (teclas 1-4 integradas),
+ *      mark=false (elegir y confirmar: tocar marca, tocar otra la cambia, tocar la misma la quita; no llama a onSelect), onMark(index|null), markSound='select' }
  * Métodos: setOptions(arr, { animate, images: [{ src, w, h } ×4] | null }), select(i) (marca sin avisar), press(i) (como un clic), reveal({ correct, chosen, texts, sound }),
  *          eliminate([i...]), lock(), unlock(), buttons (array), chosen
+ *          con `mark`: mark(i|null) (sin avisar ni sonar), marked, commit() (la marcada pasa a elegida y se bloquea el resto; devuelve el índice o null)
  */
 // ---------- atajos de teclado integrados ----------
 // Las rejillas de respuesta responden solas a 1-4 y Verdadero/Falso a V / F mientras están en pantalla
@@ -136,18 +143,33 @@ export function listenKeys(el, handle) {
 
 export function AnswerGrid(o = {}) {
   const el = h('div', { class: ['answers', o.layout && o.layout !== 'grid' ? `answers--${o.layout}` : null, o.class], role: 'group', aria: { label: 'Respuestas' } });
-  let buttons = [], chosen = null, locked = false, revealed = false;
+  let buttons = [], chosen = null, locked = false, revealed = false, marked = null;
 
+  /** Elegir y confirmar: pinta cuál está marcada (las tachadas y las bloqueadas no se tocan). */
+  function paintMark() {
+    buttons.forEach((b, k) => {
+      if (k === marked) { if (b.state === 'idle') b.setState('marked'); }
+      else if (b.state === 'marked') b.setState(locked ? 'disabled' : 'idle');
+    });
+    el.classList.toggle('has-mark', marked !== null);
+  }
   function onPick(i) {
     if (locked || chosen !== null || revealed) return;
+    if (o.mark) {
+      marked = marked === i ? null : i;
+      if (o.sound !== false) sfx.play(marked === null ? 'toggleOff' : (o.markSound ?? 'select'));
+      paintMark();
+      o.onMark?.(marked);
+      return;
+    }
     chosen = i;
     if (o.sound !== false) sfx.play('click');
     buttons.forEach((b, k) => { if (b.state === 'eliminated') return; b.setState(k === i ? 'selected' : 'disabled'); });
     o.onSelect?.(i);
   }
   el.setOptions = (opts = [], { animate: anim = o.animateIn !== false, images = null } = {}) => {
-    chosen = null; locked = false; revealed = false;
-    el.classList.remove('is-revealed');
+    chosen = null; locked = false; revealed = false; marked = null;
+    el.classList.remove('is-revealed', 'has-mark');
     el.classList.toggle('answers--img', !!images);
     buttons = opts.map((t, i) => AnswerButton({ index: i, text: t, image: images ? images[i] ?? {} : null, keyHint: o.keyHint, onSelect: onPick }));
     el.replaceChildren(...buttons);
@@ -157,7 +179,15 @@ export function AnswerGrid(o = {}) {
     return el;
   };
   el.select = (i) => { chosen = i; buttons.forEach((b, k) => { if (b.state !== 'eliminated') b.setState(k === i ? 'selected' : 'disabled'); }); return el; };
-  el.press = (i) => { const b = buttons[i]; if (b && b.state === 'idle' && !locked) { b.classList.add('is-pressed'); setTimeout(() => b.classList.remove('is-pressed'), 140); onPick(i); } return el; };
+  el.mark = (i) => { if (!o.mark || chosen !== null || revealed) return el; marked = Number.isInteger(i) && ['idle', 'marked'].includes(buttons[i]?.state) ? i : null; paintMark(); return el; };
+  el.commit = () => {
+    if (marked === null || chosen !== null || revealed) return null;
+    chosen = marked; marked = null;
+    el.classList.remove('has-mark');
+    buttons.forEach((b, k) => { if (b.state !== 'eliminated') b.setState(k === chosen ? 'selected' : 'disabled'); });
+    return chosen;
+  };
+  el.press = (i) => { const b = buttons[i]; if (b && (b.state === 'idle' || (o.mark && b.state === 'marked')) && !locked) { b.classList.add('is-pressed'); setTimeout(() => b.classList.remove('is-pressed'), 140); onPick(i); } return el; };
   /** Muestra la corrección. correct: índice correcto; chosen: lo que eligió el jugador (o null si no contestó).
    *  texts: los de verdad, si había dibujos cuyo nombre no se podía decir antes (los manda el servidor al corregir).
    *  No suena salvo `sound: true`: lo normal es que la vista elija sfx.play('correct', { combo }) / 'wrong' / 'timeUp'. */
@@ -176,6 +206,8 @@ export function AnswerGrid(o = {}) {
     return el;
   };
   el.eliminate = (idxs = []) => {
+    // una respuesta marcada que se tacha deja de estarlo ya (no cuando termina la animación): no se puede confirmar una tachada
+    if (marked !== null && idxs.includes(marked)) { marked = null; el.classList.remove('has-mark'); o.onMark?.(null); }
     idxs.forEach((i, n) => setTimeout(() => { const b = buttons[i]; if (!b) return; b.setState('eliminated'); sfx.play('pop'); }, n * 160));
     return el;
   };
@@ -183,9 +215,11 @@ export function AnswerGrid(o = {}) {
   el.unlock = () => { locked = false; if (chosen === null && !revealed) buttons.forEach((b) => { if (b.state === 'disabled') b.setState('idle'); }); return el; };
   Object.defineProperty(el, 'buttons', { get: () => buttons });
   Object.defineProperty(el, 'chosen', { get: () => chosen });
+  Object.defineProperty(el, 'marked', { get: () => marked });
   if (o.keys !== false) listenKeys(el, (key) => {
     const i = '1234'.indexOf(key);
-    if (key.length !== 1 || i < 0 || i >= buttons.length || buttons[i].state !== 'idle' || locked || chosen !== null || revealed) return false;
+    if (key.length !== 1 || i < 0 || i >= buttons.length || locked || chosen !== null || revealed) return false;
+    if (buttons[i].state !== 'idle' && !(o.mark && buttons[i].state === 'marked')) return false;
     el.press(i); return true;
   });
   if (o.options) el.setOptions(o.options);

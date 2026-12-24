@@ -17,6 +17,7 @@ export const POWERUP_IDS = Object.freeze(Object.keys(POWERUPS));
  */
 export function assertPowerupUsable(state, powerupId, engine) {
   if (!MODE_RULES[state.mode].powerups) {
+    if (state.mode === 'ladder') throw errors.conflict('En la Escalera estelar se juega con sus tres comodines.', { reason: 'not_allowed' });
     throw errors.conflict(`En ${state.mode === 'homework' ? 'los deberes' : 'el reto diario'} no se pueden usar comodines.`, { reason: 'not_allowed' });
   }
   if (state.phase !== PHASES.question) throw errors.conflict('Ahora no hay ninguna pregunta en la que usar el comodín.', { reason: 'no_question' });

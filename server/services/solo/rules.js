@@ -1,6 +1,6 @@
 // Reglas de las partidas individuales que NO están en shared/constants.js (son decisiones del
 // motor, no del contrato con el cliente; lo que el cliente necesita saber viaja en cada respuesta).
-import { ADVENTURE, SOLO_MODES } from '../../../shared/constants.js';
+import { ADVENTURE, LADDER, SOLO_MODES } from '../../../shared/constants.js';
 
 export const SOLO_RULES = Object.freeze({
   inactivityMs: 15 * 60_000,     // una partida sin actividad durante este tiempo se da por abandonada
@@ -32,17 +32,49 @@ export const SOLO_RULES = Object.freeze({
  * Qué cambia de un modo a otro. `total` = nº de preguntas (null = sin fin), `timer` = hay tiempo
  * por pregunta, `clockMs` = reloj global (`clockMaxMs` = lo más que puede durar la partida), `lives` = vidas, `choosePacks` = el jugador elige planetas,
  * `adaptive` = la dificultad 'auto' se adapta durante la partida, `earlyFinish` = se puede terminar
- * cuando se quiera cobrando lo ganado.
+ * cuando se quiera cobrando lo ganado. `only` = único tipo de pregunta que sale (sin formatos nuevos ni sonido),
+ * `inactivityMs` = cuánto aguanta sin actividad (si falta, SOLO_RULES.inactivityMs).
  */
 export const MODE_RULES = Object.freeze({
   classic: { total: SOLO_MODES.classic.questions, timer: true, clockMs: null, lives: null, choosePacks: true, adaptive: true, powerups: true, earlyFinish: false, perfectBonus: true },
   timeattack: { total: null, timer: false, clockMs: SOLO_MODES.timeattack.seconds * 1000, clockMaxMs: SOLO_MODES.timeattack.maxSeconds * 1000, lives: null, choosePacks: true, adaptive: true, powerups: true, earlyFinish: true, perfectBonus: true },
   survival: { total: null, timer: true, clockMs: null, lives: SOLO_MODES.survival.lives, choosePacks: true, adaptive: false, powerups: true, earlyFinish: true, perfectBonus: true },
+  // Escalera estelar (docs/ESCALERA.md): sin reloj ni comodines de inventario; «terminar» es plantarse. Solo preguntas de cuatro opciones.
+  // `views`: versión de las pantallas (shared/version.js) desde la que el cliente sabe jugarlo. Una pestaña anterior que ya tenía
+  // en memoria la pantalla de partida la pintaría como una partida con reloj: al pedir la partida recibe 'client_outdated'.
+  ladder: { total: LADDER.steps, timer: false, clockMs: null, lives: null, choosePacks: true, adaptive: false, powerups: false, earlyFinish: true, perfectBonus: false, only: 'multiple', inactivityMs: 30 * 60_000, views: 4 },
   adventure: { total: ADVENTURE.questionsPerLevel, timer: true, clockMs: null, lives: null, choosePacks: false, adaptive: true, powerups: true, earlyFinish: false, perfectBonus: true },
   daily: { total: SOLO_MODES.daily.questions, timer: true, clockMs: null, lives: null, choosePacks: false, adaptive: false, powerups: false, earlyFinish: false, perfectBonus: true },
   review: { total: SOLO_MODES.review.questions, timer: true, clockMs: null, lives: null, choosePacks: false, adaptive: false, powerups: true, earlyFinish: false, perfectBonus: false },
   // Deberes (docs/CLASES.md): sin prisas ni comodines. El número de preguntas es el de las que faltan en el intento.
   homework: { total: null, timer: false, clockMs: null, lives: null, choosePacks: false, adaptive: false, powerups: false, earlyFinish: false, perfectBonus: false },
+});
+
+/** Lo que una partida de ese modo aguanta sin actividad antes de cerrarse sola. */
+export const inactivityMsOf = (mode) => MODE_RULES[mode]?.inactivityMs ?? SOLO_RULES.inactivityMs;
+
+/**
+ * Comodines de la Escalera estelar (docs/ESCALERA.md §4.5). No viajan al cliente. Todo va por la dificultad de la PREGUNTA (q.d).
+ *   crowd: `right` = probabilidad de que la más votada sea la correcta; `lead` = puntos que le saca la primera a la segunda
+ *          cuando acierta con holgura; `close` = probabilidad de que, acertando, gane solo por poco; `tail` = votos de cada
+ *          una de las demás. `crowdCloseLead`: la ventaja «por poco», la MISMA cuando acierta por poco y cuando se equivoca.
+ *          Así una votación igualada no delata nada: `close` está puesto para que, con el público igualado, la más votada
+ *          siga siendo la buena unas 6 de cada 10 veces (right × close > 1 − right). Seguir a la más votada acierta `right`,
+ *          y no hay regla que acierte más.
+ *   lumiKnows / lumiKnowsOfTwo: probabilidad de que Lumi sepa la respuesta (con tres o cuatro en pie / con dos).
+ *   lumiLines: variantes de frase entre las que elige el servidor (la pantalla dice la misma al recargar).
+ */
+export const LADDER_RULES = Object.freeze({
+  crowd: Object.freeze({
+    1: Object.freeze({ right: 0.95, close: 0.08, lead: Object.freeze([40, 60]), tail: Object.freeze([2, 6]) }),
+    2: Object.freeze({ right: 0.88, close: 0.2, lead: Object.freeze([26, 44]), tail: Object.freeze([3, 9]) }),
+    3: Object.freeze({ right: 0.78, close: 0.4, lead: Object.freeze([12, 28]), tail: Object.freeze([4, 12]) }),
+    4: Object.freeze({ right: 0.68, close: 0.7, lead: Object.freeze([10, 16]), tail: Object.freeze([5, 15]) }),
+  }),
+  crowdCloseLead: Object.freeze([2, 8]),
+  lumiKnows: Object.freeze({ 1: 0.9, 2: 0.75, 3: 0.6, 4: 0.45 }),
+  lumiKnowsOfTwo: Object.freeze({ 1: 0.95, 2: 0.85, 3: 0.75, 4: 0.65 }),
+  lumiLines: 4,
 });
 
 export const SOLO_MODE_IDS = Object.freeze(Object.keys(MODE_RULES));

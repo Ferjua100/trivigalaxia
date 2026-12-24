@@ -24,6 +24,12 @@ export default function register(ctx) {
    */
   function startSession(res, userId) {
     sessions.setCookie(res, sessions.create(userId));
+    // Como en cada petición con sesión (auth/middleware.js): primero el Camino de niveles y luego el día nuevo.
+    try {
+      ctx.services.progression.settleLevels(userId);
+    } catch (err) {
+      ctx.log.error('no se ha podido poner al día la cuenta con el Camino de niveles:', err);
+    }
     const newDay = users.toNewDay(users.registerLoginDay(userId));
     return { user: users.toMe(users.getById(userId)), newDay };
   }

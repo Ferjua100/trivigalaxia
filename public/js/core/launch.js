@@ -4,7 +4,9 @@
 //   · Solo hay UNA partida individual por jugador en el servidor (docs/API.md §10).
 //   · Quien quiera empezar una llama a `startGame(ctx, cuerpo)`; el cuerpo es el de `POST /api/games`.
 //   · La pantalla `#/partida` NO recibe parámetros: carga la partida con `takeLaunch()` (lo recién creado)
-//     o, si no hay, con `GET /api/games/current` (reanudar tras recargar). Sin partida → vuelve a `#/jugar`.
+//     o, si no hay, con `GET /api/games/current` (reanudar tras recargar). Sin partida → vuelve a `#/jugar`, salvo que
+//     la de esa pestaña acabe de terminar y falte enseñar sus resultados (se recargó en la corrección de la última
+//     pregunta): entonces va a `#/resultados`.
 //   · Al terminar, `#/partida` guarda el final con `setLastResult()` y navega a `#/resultados`, que lo lee
 //     con `takeLastResult()` o, si no hay (recarga), con `recallLastResult()` / `GET /api/games/last`.
 //
@@ -25,15 +27,32 @@ import { confirmDialog } from '/js/ui/modal.js';
 import { toast } from '/js/ui/toast.js';
 import { control, offReason } from '/js/core/control.js';
 import { session } from '/js/core/session.js';
-import { soundsWanted } from '/js/core/settings.js';
+import { soundsWanted } from '/js/core/sounds-wanted.js';
 import { askReload, isOutdated } from '/js/ui/update.js';
 import { ECONOMY } from '/shared/constants.js';
 import { FORMATS_VERSION } from '/shared/formats.js';
+import { VIEWS_VERSION } from '/shared/version.js';
 
 let pendingLaunch = null;   // { game, question, finished, serverTime, receivedAt, from, body }
 let lastResult = null;      // { game, summary, rewards, wallet, from, body }
 
 const RESULT_KEY = 'tg:partida:resultado:v1';   // copia del final en sessionStorage (sobrevive a una recarga)
+const SHOWN_KEY = 'tg:partida:final:v1';        // en localStorage (lo ven todas las pestañas): la partida cuyo final ya enseña una pestaña
+let shownHere = null;                           // … y si esa pestaña es esta (en esta carga de la página)
+
+/**
+ * La misma partida abierta en dos pestañas (una duplicada): la celebración del final es de la primera que lo recibe.
+ * La primera llamada con ese `gameId` lo apunta para todas y devuelve `false`; en otra pestaña, después, `true`.
+ */
+function shownElsewhere(gameId) {
+  if (!gameId || gameId === shownHere) return false;
+  try {
+    if (localStorage.getItem(SHOWN_KEY) === gameId) return true;
+    localStorage.setItem(SHOWN_KEY, gameId);
+  } catch { return false; }                     // sin almacenamiento: como siempre
+  shownHere = gameId;
+  return false;
+}
 
 /**
  * Crea la partida y navega a `#/partida`.
@@ -60,7 +79,8 @@ export async function startGame(ctx, body, opts = {}) {
     return false;
   }
   pendingLaunch = { ...res, receivedAt: performance.now(), from: opts.from ?? ctx.path ?? '/jugar', body: payload };
-  if (res.notice) toast.info(res.notice.message, { id: 'sonidos', icon: 'sonido-off', duration: 7000 });       // sale más corta sin las de sonido
+  // sale más corta sin las de sonido, o la Escalera estelar sale de un nivel más bajo porque el paquete no tiene de más difíciles
+  if (res.notice) toast.info(res.notice.message, res.notice.code === 'ladder_lowered' ? { id: 'escalera', icon: 'info', duration: 7000 } : { id: 'sonidos', icon: 'sonido-off', duration: 7000 });
   return ctx.navigate('/partida', { replace: !!opts.replace });
 }
 
@@ -87,6 +107,17 @@ function inProgressText(pending) {
       confirmLabel: 'Continuar la prueba', icon: 'planeta',
     };
   }
+  if (pending?.mode === 'ladder') {
+    // En la Escalera estelar dejar la partida es plantarse (docs/ESCALERA.md §4.6): lo ganado no se pierde, pero ya no se sigue subiendo.
+    const step = pending.ladder?.step ?? 0;
+    return {
+      title: 'Tu Escalera estelar está a medias',
+      message: step > 0
+        ? `Vas por el peldaño ${step}. Si empiezas otra partida, te plantas ahí y te llevas lo que tienes ganado.`
+        : '¿Quieres continuarla? Si empiezas otra, esa se cierra sin premio.',
+      confirmLabel: 'Seguir subiendo', icon: 'jugar',
+    };
+  }
   return { title: 'Tienes una partida a medias', message: '¿Quieres continuarla? Si empiezas otra, la partida a medias se pierde.', confirmLabel: 'Continuarla', icon: 'jugar' };
 }
 
@@ -94,11 +125,14 @@ async function handleInProgress(ctx, payload, opts, details) {
   // ¿qué partida es? El 409 trae { gameId, mode }; GET /api/games/current dice además si es la prueba del día
   let pending = details && typeof details === 'object' ? { mode: details.mode } : null;
   if (payload.homeworkId && details?.homeworkId === payload.homeworkId) return resumeGame(ctx, opts);   // esos mismos deberes: a seguir, sin preguntar
-  try { const cur = await api.get('/games/current', { query: { formats: FORMATS_VERSION, sounds: soundsWanted() }, timeout: 6000, retries: 0 }); if (cur?.game) pending = cur.game; } catch { /* nos vale lo del 409 */ }
+  try { const cur = await api.get('/games/current', { query: { formats: FORMATS_VERSION, sounds: soundsWanted(), views: VIEWS_VERSION }, timeout: 6000, retries: 0 }); if (cur?.game) pending = cur.game; } catch { /* nos vale lo del 409 */ }
   const t = inProgressText(pending);
   const seguir = await confirmDialog({ ...t, cancelLabel: 'Empezar otra' });
   if (seguir) return resumeGame(ctx, opts);
-  try { await api.post('/games/current/abandon'); } catch (e) { if (!api.is(e, 'not_found')) { toast.error(api.messageOf(e)); return false; } }
+  // Se deja ESA partida (`gameId`), sabiendo lo que es dejarla en su modo (`views`). Si ya no es la que hay en marcha (otro
+  // dispositivo), no se toca: al crear la nueva saldrá el aviso de la que haya de verdad.
+  try { await api.post('/games/current/abandon', { gameId: pending?.id ?? details?.gameId, views: VIEWS_VERSION }); }
+  catch (e) { if (!api.is(e, 'not_found') && e.details?.reason !== 'not_current') { toast.error(api.messageOf(e)); return false; } }
   return startGame(ctx, payload, opts);
 }
 
@@ -118,12 +152,14 @@ export function takeLaunch() {
 /**
  * Para `#/partida`: guarda el final de la partida antes de navegar a `#/resultados`.
  * `result` = { game, summary, rewards, wallet, from, body }. Se guarda también en sessionStorage para que
- * una recarga de `#/resultados` siga enseñando ESTA partida (también si fue abandonada).
+ * una recarga de `#/resultados` siga enseñando ESTA partida (también si fue abandonada). Si otra pestaña ya tiene ese
+ * final (la misma partida abierta dos veces), aquí nace con `seen: true`: resultados, sin repetir la celebración.
  */
 export function setLastResult(result) {
-  lastResult = result;
+  const seen = shownElsewhere(result?.summary?.gameId);
+  lastResult = result && seen ? { ...result, seen: true } : result;
   try {
-    if (result) sessionStorage.setItem(RESULT_KEY, JSON.stringify({ ...result, game: undefined, seen: false }));
+    if (result) sessionStorage.setItem(RESULT_KEY, JSON.stringify({ ...result, game: undefined, seen }));
     else sessionStorage.removeItem(RESULT_KEY);
   } catch { /* almacenamiento lleno o desactivado: da igual */ }
 }

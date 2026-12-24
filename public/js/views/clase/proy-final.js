@@ -5,9 +5,11 @@
 //   FinalScreen(env) → { el, update(snap | null), onShow(), primary(), destroy() }
 
 import { h, mount, fx, fmtNumber, plural, reducedMotion } from '/js/core/dom.js';
-import { Button, Panel, Podium, StatTile, Skeleton, EmptyState, openModal, confirmDialog, toast, withThumb, SoundLine } from '/js/ui/index.js';
+import { Button, Panel, Podium, StatTile, Skeleton, EmptyState, openModal, confirmDialog, toast, withThumb } from '/js/ui/index.js';
+import { SoundLine } from '/js/ui/listen.js';   // de su archivo y no de ui/index.js: ver docs/CLIENT.md §4.10 quater
 import { createMascot, icon } from '/js/art/index.js';
 import { seatAvatar } from '/js/views/sala/comun.js';
+import { RankBadge } from '/js/ui/rank.js';
 import { ReportBody, csvHref } from './informe.js';
 import { pct, duration, reportTitle } from './comun.js';
 
@@ -44,13 +46,14 @@ export function FinalScreen(env) {
     id: r.playerId, rank: r.place, name: r.name, score: r.score,
     avatar: seatAvatar(byId.get(r.playerId) ?? { equipped: { avatar: 'lumi' } }, null),
     sub: `${r.correctCount} de ${res.questionsPlayed} aciertos`,
+    level: byId.get(r.playerId)?.level ?? r.level,       // insignia de rango (invitados: sin ella)
   }));
   const rest = entries.slice(3);
   const board = entries.length
     ? h('div.clase-final__board',
-      Podium({ entries: entries.slice(0, 3), animate: true }),
+      Podium({ entries: entries.slice(0, 3), animate: true, rankNumber: false }),       // en la pizarra, la insignia de rango va discreta: sin número
       rest.length ? h('ol.clase-final__rest', { start: 4, aria: { label: 'Siguientes puestos' } }, rest.map((e) => h('li.clase-final__restrow',
-        h('span.clase-final__restplace', String(e.rank)), h('span.clase-final__restavatar', e.avatar), h('span.clase-final__restname', e.name), h('b.t-num', fmtNumber(e.score))))) : null)
+        h('span.clase-final__restplace', String(e.rank)), h('span.clase-final__restavatar', e.avatar, RankBadge(e.level, { pin: true })), h('span.clase-final__restname', e.name), h('b.t-num', fmtNumber(e.score))))) : null)
     : EmptyState({ kind: 'ranking', size: 150, title: 'Nadie llegó a jugar', text: 'Cuando entren alumnos, aquí saldrá el podio.' });
   const teams = res.teams?.length
     ? h('ol.clase-teams.clase-teams--final', [...res.teams].sort((a, b) => a.place - b.place).map((t) => {

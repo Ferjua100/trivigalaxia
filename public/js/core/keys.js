@@ -15,6 +15,7 @@ let installed = false;
 let layerSeq = 0;
 
 function norm(combo) {
+  if (String(combo) === ' ') return ' ';   // la barra espaciadora escrita tal cual: el trim de abajo la dejaba en '' (y de ahí en '+')
   const parts = String(combo).toLowerCase().split('+').map((s) => s.trim());
   let key = parts.pop();
   if (key === '') key = '+';

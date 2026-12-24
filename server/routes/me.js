@@ -72,6 +72,11 @@ export default function register(ctx) {
     res.json(teacherGifts.markSeen(req.user.id, ids));
   });
 
+  // La novedad del Camino de niveles (notices.levelNews) ya se ha enseñado. Sin cuerpo; repetirlo no falla.
+  router.post('/level-news/seen', (req, res) => {
+    res.json(ctx.services.progression.markLevelNewsSeen(req.user.id));
+  });
+
   router.post('/password', asyncHandler(async (req, res) => {
     ctx.limiter.consume('password-user', req.user.id, ctx.config.RATE_LIMIT_RULES.passwordUser);
     const body = v.object(req.body);

@@ -59,8 +59,15 @@ const mirror = (node) => g({ transform: 'matrix(-1 0 0 1 100 0)' }, node);
 const both = (make) => [make(), mirror(make())];
 /** hombros / busto genérico */
 const bust = (k, c, y = 82, rx = 27) => k.p(`M${50 - rx} 104C${50 - rx} ${y + 6} ${50 - rx * 0.6} ${y} 50 ${y}C${50 + rx * 0.6} ${y} ${50 + rx} ${y + 6} ${50 + rx} 104Z`, c);
+/** contorno blando y cerrado que pasa cerca de los puntos dados (curvas con el punto de control en cada vértice) */
+function blobD(pts) {
+  const n = pts.length, mid = (i) => `${f((pts[i % n][0] + pts[(i + 1) % n][0]) / 2)} ${f((pts[i % n][1] + pts[(i + 1) % n][1]) / 2)}`;
+  let dd = `M${mid(n - 1)}`;
+  for (let i = 0; i < n; i++) dd += `Q${pts[i][0]} ${pts[i][1]} ${mid(i)}`;
+  return `${dd}Z`;
+}
 
-// ───────────────────────── 19 especies ─────────────────────────
+// ───────────────────────── 28 especies ─────────────────────────
 // Cada una devuelve { back, body, face, a } con anclas `a` para los accesorios:
 //   top: y de la coronilla · ey/ex/er: ojos · neck: y del cuello · hr/hy: radio/centro del casco · w: semiancho de la cabeza a la altura de los ojos
 const SPECIES = {
@@ -429,9 +436,206 @@ const SPECIES = {
       a: { top: 28, ey: 52, ex: 12, er: 5.8, neck: 82, hr: 40, hy: 52, w: 26 },
     };
   },
+  // ── Camino de niveles (docs/NIVELES.md §4.5): solo salen en avatares de nivel ──
+  perro(k) {
+    const muzzle = lum(k.c2) > 0.8 ? k.c2 : tint(k.c0, 0.7), nose = ink(k.c1, 0.36), tongue = '#FF7A9A';
+    return {
+      body: [
+        bust(k, k.c0, 80, 25),
+        E(50, 97, 12, 9, muzzle, { opacity: 0.75 }),
+        k.e(50, 53, 30, 27, k.c0),
+        E(63.5, 50, 9.8, 10.8, k.c1, { opacity: 0.5, transform: 'rotate(-12 63.5 50)' }),
+        E(50, 65, 14.5, 11, muzzle),
+        both(() => k.p('M29 29C19 26 10 35 11 49C12 60 16 68 22 68C27 68 28 60 28 52C28 45 31 39 35 34Z', k.c1)),
+        shine(41, 33, 8, 3.6),
+      ],
+      face: g(null, [
+        face(k, 50, 13.5, 5.8, { mouth: 'none' }),
+        P('M50 64v4M43.5 67.5Q46.5 71.5 50 68Q53.5 71.5 56.5 67.5', null, stroke(nose, 1.7)),
+        P('M46.6 70.2Q46.4 78 50 78Q53.6 78 53.4 70.2Q50 72.4 46.6 70.2Z', tongue, stroke(ink(tongue, 0.55), 1.3)),
+        P('M50 72.8v3.2', null, stroke(ink(tongue, 0.55), 1, { opacity: 0.7 })),
+        E(50, 60.6, 5.6, 4, nose), E(48.4, 59.3, 1.7, 1, '#FFFFFF', { opacity: 0.6 }),
+      ]),
+      a: { top: 26, ey: 50, ex: 13.5, er: 5.8, neck: 80, hr: 41, hy: 52, w: 30 },
+    };
+  },
+  capibara(k) {
+    const dk = ink(k.c1, 0.4), r = 4.2;
+    const calm = (x, y) => [
+      P(`M${f(x - r * 0.96)} ${f(y - r * 0.3)}H${f(x + r * 0.96)}A${r} ${f(r * 1.12)} 0 1 1 ${f(x - r * 0.96)} ${f(y - r * 0.3)}Z`, DARK),
+      C(x - r * 0.32, y + r * 0.14, r * 0.3, '#FFFFFF'),
+      P(`M${f(x - r * 1.3)} ${f(y - r * 0.12)}Q${f(x)} ${f(y - r * 0.62)} ${f(x + r * 1.3)} ${f(y - r * 0.12)}`, null, stroke(dk, 1.8)),
+    ];
+    return {
+      back: both(() => [k.e(26.5, 32, 6.8, 6.2, k.c0), E(27, 32.8, 3.3, 3, k.c1, { opacity: 0.8 })]),
+      body: [
+        bust(k, k.c0, 82, 27),
+        k.p('M36 30H64C77 30 85 39 85 51V60C85 73 75 82 62 82H38C25 82 15 73 15 60V51C15 39 23 30 36 30Z', k.c0),
+        P('M30 62C30 54 37 51 50 51C63 51 70 54 70 62V68C70 76 62 80.5 50 80.5C38 80.5 30 76 30 68Z', tint(k.c0, 0.32), { opacity: 0.85 }),
+        P('M37.5 54C42 51 58 51 62.5 54C61 59 56 61 50 61C44 61 39 59 37.5 54Z', k.c1, { opacity: 0.7 }),
+        g(stroke(k.c1, 2, { opacity: 0.5 }), [P('M44 34.5l1 4M50 33.5v4.5M56 34.5l-1 4')]),
+        shine(29, 39, 8, 3.6, -18),
+      ],
+      face: g(null, [
+        g({ fill: '#FF7FA5', opacity: 0.5 }, [E(24.5, 58, 4.6, 2.9), E(75.5, 58, 4.6, 2.9)]),
+        g({ class: k.anim ? 'tga-blink' : null }, [calm(29.5, 47.5), calm(70.5, 47.5)]),
+        g({ fill: dk }, [E(45.4, 57, 1.5, 2, false, { transform: 'rotate(14 45.4 57)' }), E(54.6, 57, 1.5, 2, false, { transform: 'rotate(-14 54.6 57)' })]),
+        P('M50 64.5v4.5M44 69.6Q46.8 73.2 50 69Q53.2 73.2 56 69.6', null, stroke(dk, 1.7)),
+      ]),
+      a: { top: 30, ey: 47, ex: 20.5, er: 3.7, neck: 82, hr: 43, hy: 54, w: 34 },
+    };
+  },
+  estrella(k) {
+    const body = blobD(Array.from({ length: 10 }, (_, i) => polar(50, 51, i % 2 ? 24 : 54, -90 + i * 36)));
+    return {
+      body: [
+        k.p(body, k.c0, 2.2),
+        P(body, null, { stroke: tint(k.c0, 0.6), 'stroke-width': 1.4, opacity: 0.7, transform: 'translate(7.5 7.65) scale(0.85)' }),
+        E(50, 60, 17, 11, tint(k.c0, 0.65), { opacity: 0.45 }),
+        shine(45, 17.5, 4.6, 2.4, -50, 0.55), shine(22, 41.5, 5, 2.2, -12, 0.45),
+        spark(71, 31, 3.4, '#FFFFFF', { opacity: 0.9, class: k.anim ? 'tga-twinkle' : null }),
+      ],
+      face: face(k, 49, 10.5, 6.2, { my: 60.5, mw: 5, mouth: 'open', line: ink(k.c1, 0.5) }),
+      a: { top: 9, ey: 49, ex: 10.5, er: 6.2, neck: 68, hr: 0, hy: 51, w: 24 },
+    };
+  },
+  ajolote(k) {
+    const gill = (x, y, rot, s, i) => g({ transform: `translate(${x} ${y}) rotate(${rot}) scale(${s})` }, [g({ class: k.anim ? `tga-gill tga-d${i}` : null }, [
+      k.p('M0-3Q1.6-8.6 5.6-4.4Q7.4-9.6 10.6-4.6Q13-8.8 14.8-3.4Q19.6 0 14.8 3.4Q13 8.8 10.6 4.6Q7.4 9.6 5.6 4.4Q1.6 8.6 0 3Z', k.c1, 1.5),
+      P('M2 0H14', null, stroke(tint(k.c1, 0.55), 1.5, { opacity: 0.9 })),
+    ])]);
+    const ln = ink(k.c1, 0.5);
+    return {
+      back: both(() => [gill(27, 44, -146, 1.02, 1), gill(22, 56, 180, 1.06, 2), gill(26, 67.5, 146, 0.94, 3)]),
+      body: [
+        bust(k, k.c0, 82, 22), E(50, 96, 11, 8, tint(k.c0, 0.6), { opacity: 0.8 }),
+        k.e(50, 57, 31, 24, k.c0),
+        E(50, 68, 17, 8, tint(k.c0, 0.6), { opacity: 0.5 }),
+        g({ fill: k.pop('#7CF5C4'), opacity: 0.85 }, [C(39.5, 41.5, 1.7), C(45, 38.2, 1.2), C(60.5, 40.5, 1.7), C(55, 37.6, 1.1)]),
+        shine(33, 42, 8, 3.6),
+      ],
+      face: g(null, [
+        g({ fill: '#FF4F8B', opacity: 0.4 }, [E(29.5, 62.5, 4.8, 3), E(70.5, 62.5, 4.8, 3)]),
+        face(k, 54, 17, 3.9, { mouth: 'none', cheeks: false, sclera: false }),
+        P('M33.5 61.5Q50 73.5 66.5 61.5', null, stroke(ln, 1.9)),
+        P('M32.2 60q1.2 .6 2.2 2.6M67.8 60q-1.2 .6-2.2 2.6', null, stroke(ln, 1.5)),
+      ]),
+      a: { top: 33, ey: 54, ex: 17, er: 3.9, neck: 81, hr: 42, hy: 54, w: 30 },
+    };
+  },
+  tiburon(k) {
+    const belly = lum(k.c2) > 0.8 ? k.c2 : tint(k.c0, 0.8), ln = ink(k.c0, 0.5);
+    let teeth = '';
+    for (let i = 0; i < 6; i++) teeth += `M${f(34.4 + i * 5.2)} ${f(62.7 + (2.5 - Math.abs(i - 2.5)) * 0.66)}a2.6 3.3 0 0 0 5.2 0Z`;
+    return {
+      back: [
+        k.p('M47 22Q53 5 67 3.5Q62 13 65 26Z', k.c1),
+        both(() => k.p('M23 61Q9 63 5.5 76Q17 76 27 71Z', k.c1)),
+      ],
+      body: [
+        bust(k, k.c0, 83, 23), E(50, 97, 13, 9, belly, { opacity: 0.9 }),
+        k.p('M50 15C69 15 81 33 81 54C81 71 68 83 50 83C32 83 19 71 19 54C19 33 31 15 50 15Z', k.c0),
+        P('M21.5 60C30 53 40 51 50 51C60 51 70 53 78.5 60C76 73 66 81.5 50 81.5C34 81.5 24 73 21.5 60Z', belly),
+        P('M24.5 46q1.5 2.6 1 5.4M28 44.5q1.5 2.6 1 5.4M75.5 46q-1.5 2.6-1 5.4M72 44.5q-1.5 2.6-1 5.4', null, stroke(ln, 1.5, { opacity: 0.55 })),
+        shine(36, 27, 8, 4),
+      ],
+      face: g(null, [
+        face(k, 43, 13.5, 6.2, { mouth: 'none', cheeks: false }),
+        P('M32 61.5Q50 66.5 68 61.5Q67 78 50 78Q33 78 32 61.5Z', '#7A2540', stroke(ln, 1.7)),
+        E(50, 75, 7.5, 2.8, '#FF7A9A'),
+        P(teeth, '#FFFFFF', stroke(ln, 0.9)),
+        g({ fill: '#FF7FA5', opacity: 0.5 }, [E(26.5, 63, 3.6, 2.4), E(73.5, 63, 3.6, 2.4)]),
+      ]),
+      a: { top: 15, ey: 43, ex: 13.5, er: 6.2, neck: 83, hr: 42, hy: 50, w: 29 },
+    };
+  },
+  koala(k) {
+    const fluff = (cx, cy, r, n, b) => { let dd = ''; for (let i = 0; i <= n; i++) { const [x, y] = polar(cx, cy, r, -90 + i * 360 / n); dd += i ? `A${b} ${b} 0 0 1 ${x} ${y}` : `M${x} ${y}`; } return `${dd}Z`; };
+    const nose = ink(k.c1, 0.32);
+    return {
+      back: both(() => [k.p(fluff(22, 35, 14, 9, 5.4), k.c0), P(fluff(22.6, 36, 7.6, 7, 3.5), tint(k.c0, 0.75), { opacity: 0.9 })]),
+      body: [
+        bust(k, k.c0, 81, 25), E(50, 96, 12, 9, tint(k.c0, 0.7), { opacity: 0.8 }),
+        k.e(50, 56, 29.5, 26.5, k.c0),
+        E(50, 71, 13, 7.5, tint(k.c0, 0.7), { opacity: 0.6 }),
+        shine(34, 40, 8, 3.8),
+      ],
+      face: g(null, [
+        face(k, 52, 15, 4.3, { mouth: 'none' }),
+        P('M45.6 71Q50 74.4 54.4 71', null, stroke(nose, 1.7)),
+        E(50, 60, 6.6, 8.6, nose), E(47.8, 55.4, 2.3, 1.5, '#FFFFFF', { opacity: 0.5, transform: 'rotate(-24 47.8 55.4)' }),
+      ]),
+      a: { top: 29.5, ey: 52, ex: 15, er: 4.3, neck: 81, hr: 43, hy: 51, w: 29 },
+    };
+  },
+  rana(k) {
+    const ln = ink(k.c0, 0.5);
+    return {
+      body: [
+        bust(k, k.c0, 83, 24), E(50, 97, 13, 9, tint(k.c0, 0.6), { opacity: 0.8 }),
+        k.p('M15.5 63C15.5 56 16.5 50 18.1 46A12 12 0 1 1 40.1 43.1Q50 40.5 59.9 43.1A12 12 0 1 1 81.9 46C83.5 50 84.5 56 84.5 63C84.5 75 69 83 50 83C31 83 15.5 75 15.5 63Z', k.c0),
+        E(50, 73, 22, 8.5, tint(k.c0, 0.55), { opacity: 0.6 }),
+        g({ fill: k.c1, opacity: 0.5 }, [C(21, 59, 1.8), C(24.5, 54.5, 1.2), C(79, 59, 1.8), C(75.5, 54.5, 1.2)]),
+        g({ fill: '#FFFFFF', ...stroke(ln, 1.4) }, [E(28.5, 40, 8.6, 9.3), E(71.5, 40, 8.6, 9.3)]),
+        shine(21.5, 32.5, 4, 2, -40, 0.45),
+      ],
+      face: g(null, [
+        face(k, 40, 21.5, 7.2, { mouth: 'none', cheeks: false, sclera: true }),
+        g({ fill: ln, opacity: 0.8 }, [E(46.6, 56, 1.1, 1.5), E(53.4, 56, 1.1, 1.5)]),
+        P('M24 63.5Q50 79.5 76 63.5', null, stroke(ln, 2)),
+        P('M22.4 61.2q1.4 1.2 2.6 3.6M77.6 61.2q-1.4 1.2-2.6 3.6', null, stroke(ln, 1.6)),
+        g({ fill: '#FF7FA5', opacity: 0.55 }, [E(26, 69.5, 4.4, 2.8), E(74, 69.5, 4.4, 2.8)]),
+      ]),
+      a: { top: 39, ey: 40, ex: 21.5, er: 7.2, neck: 82, hr: 44, hy: 54, w: 33 },
+    };
+  },
+  lobo(k) {
+    const w = tint(k.c0, 0.85), nose = ink(k.c1, 0.36);
+    return {
+      back: both(() => [k.p('M25 44L26 9Q26.6 5.6 29.6 7.6L47 27Z', k.c0), P('M29.5 36L29.8 17L40.5 28.5Z', k.c1, { opacity: 0.8 })]),
+      body: [
+        bust(k, k.c0, 80, 24), E(50, 96, 12, 9, w, { opacity: 0.8 }),
+        k.p('M50 25C64 25 74 33 77 45L88 55Q89.4 57 87 58L79.5 60L84 67.5Q84.6 69.6 82.4 69.6L76 69.4C69 78 60 82 50 82C40 82 31 78 24 69.4L17.6 69.6Q15.4 69.6 16 67.5L20.5 60L13 58Q10.6 57 12 55L23 45C26 33 36 25 50 25Z', k.c0),
+        P('M50 26C56 26 61 29 62 33.5C57 36 52.5 42 50 51C47.5 42 43 36 38 33.5C39 29 44 26 50 26Z', k.c1, { opacity: 0.5 }),
+        P('M50 53C55 53 59 58 63.5 62C68 66 65 76.5 50 79.5C35 76.5 32 66 36.5 62C41 58 45 53 50 53Z', w),
+        shine(33, 35, 7.5, 3.4),
+      ],
+      face: g(null, [
+        face(k, 49, 13.5, 5.6, { mouth: 'cat', my: 69.5, mw: 4.2, line: nose, cheeks: false }),
+        P('M32.8 44.6q2.2-2.8 5.6-3.4M67.2 44.6q-2.2-2.8-5.6-3.4', null, stroke(ink(k.c1, 0.5), 1.4, { opacity: 0.8 })),
+        g({ fill: '#FF7FA5', opacity: 0.45 }, [E(28.5, 58.5, 4, 2.6), E(71.5, 58.5, 4, 2.6)]),
+        E(50, 64.6, 4.8, 3.4, nose), E(48.6, 63.5, 1.4, 0.9, '#FFFFFF', { opacity: 0.6 }),
+      ]),
+      a: { top: 25, ey: 49, ex: 13.5, er: 5.6, neck: 81, hr: 43, hy: 51, w: 31 },
+    };
+  },
+  narval(k) {
+    const horn = k.d.lin([[0, '#FFF8D0'], [1, GOLD]]), ln = ink(k.c0, 0.5);
+    return {
+      back: [
+        both(() => k.p('M24 67Q10 66 6.5 78Q18 79 28 75Z', k.c1)),
+        g({ transform: 'rotate(9 51 30)' }, [
+          P('M44.6 32L50.4 2.6Q51 1.2 51.6 2.6L57.4 32Z', horn, stroke(ink(GOLD, 0.6), 1.8)),
+          P('M46.2 25.6l9.2-3.200M47.5 18.6l6.6-2.400M48.8 11.8l3.9-1.5', null, stroke(ink(GOLD, 0.75), 1.3, { opacity: 0.7 })),
+        ]),
+      ],
+      body: [
+        bust(k, k.c0, 84, 22), E(50, 97, 12, 9, tint(k.c0, 0.7), { opacity: 0.85 }),
+        k.c(50, 56, 30, k.c0),
+        P('M22.5 64C32 70.5 68 70.5 77.5 64C75 77 65 85 50 85C35 85 25 77 22.5 64Z', tint(k.c0, 0.72)),
+        g({ fill: k.c1, opacity: 0.4 }, [E(63, 34, 4.4, 3), E(70.5, 42, 2.6, 1.9), E(55, 30.5, 2, 1.4)]),
+        shine(34, 38, 9, 4.6),
+      ],
+      face: g(null, [
+        face(k, 54, 15, 5.6, { mouth: 'none' }),
+        P('M43.5 65.500Q50 71 56.5 65.5', null, stroke(ln, 1.9)),
+      ]),
+      a: { top: 26, ey: 54, ex: 15, er: 5.6, neck: 84, hr: 41, hy: 54, w: 29 },
+    };
+  },
 };
 
-// ───────────────────────── 17 accesorios ─────────────────────────
+// ───────────────────────── 25 accesorios ─────────────────────────
 function crownD(y) { return `M37 ${y + 4}L34.5 ${y - 8}L43 ${y - 2.5}L50 ${y - 12}L57 ${y - 2.5}L65.5 ${y - 8}L63 ${y + 4}Z`; }
 const EXTRAS = {
   ninguno: () => ({}),
@@ -526,6 +730,14 @@ const EXTRAS = {
     ] };
   },
   llamas(k, a, def) {
+    if (def.species === 'estrella') {   // la estrella no lleva penacho: arde por detrás, entre punta y punta
+      const lick = 'M-8.5 2C-11-8-4-12-3-23C4-15 10-8 8.5 2Z', hot = lum(k.c2) > 0.9 ? '#FFB703' : k.c2;
+      const one = (ang, r, sc, c, op, i) => g({ transform: `translate(${polar(50, 51, r, ang).join(' ')}) rotate(${f(ang + 90)}) scale(${sc})` }, [P(lick, c, { ...(op ? { opacity: op } : stroke(ink(hot), 1.5)), class: k.anim ? `tga-flick tga-d${(i % 5) + 1}` : null })]);
+      return { back: [
+        C(50, 51, 46, k.d.rad([[0, tint(hot, 0.3), 0.7], [0.7, hot, 0.35], [1, hot, 0]], 0.5, 0.5, 0.5)),
+        Array.from({ length: 5 }, (_, i) => { const ang = -54 + i * 72; return [one(ang - 18, 27, 0.6, tint(hot, 0.3), 0, i), one(ang + 18, 27, 0.6, tint(hot, 0.3), 0, i + 2), one(ang, 24, 0.98, hot, 0, i + 1), one(ang, 25, 0.64, tint(k.c1, 0.2), 0.95, i + 1), one(ang, 26, 0.34, '#FFFFFF', 0.85, i + 1)]; }),
+      ] };
+    }
     const cy = a.ey, R0 = cy - a.top - 3, fl = k.d.lin([[0, tint(k.c2, 0.25)], [0.45, mix(k.c1, '#FFB703', 0.35)], [1, k.c1]]);
     const crown = (lens, lean, r0) => {
       const n = lens.length, step = 170 / n, pt = (r, a2) => polar(50, cy, r, a2).join(' ');
@@ -572,6 +784,99 @@ const EXTRAS = {
     const c = k.pop('#2EC4B6');
     return { back: [g({ class: k.anim ? 'tga-sway' : null }, [k.p('M31 87L15 70Q13 68.5 12 71Q8 90 -2 106H102Q92 90 88 71Q87 68.5 85 70L69 87Z', c), P('M13 100q2-12 8-20M87 100q-2-12-8-20', null, stroke(shade(c, 0.3), 1.6, { opacity: 0.6 }))])],
       front: [P(starD(50, a.neck + 5, 5.4, 2.7), GOLD, stroke(ink(GOLD, 0.6), 1.3))] };
+  },
+  // ── Camino de niveles (docs/NIVELES.md §4.5) ──
+  mandarina(k, a) {
+    const t = a.top, c = '#FF9A1F', lf = '#5FD068';
+    return { front: [g({ class: k.anim ? 'tga-wob' : null }, [
+      E(50, t - 5.4, 9.4, 8.2, k.G(c), stroke(ink(c), 1.8)),
+      P(`M50 ${t - 13.4}q.4-2.2 2-3.4`, null, stroke(ink(lf, 0.5), 1.8)),
+      P(`M51.6 ${t - 15.6}Q56 ${t - 21} 62 ${t - 18.6}Q59 ${t - 12.6} 51.6 ${t - 15.6}Z`, lf, stroke(ink(lf, 0.55), 1.4)),
+      P(`M53.6 ${t - 16.3}Q57 ${t - 18} 60 ${t - 18}`, null, stroke(tint(lf, 0.5), 1, { opacity: 0.8 })),
+      g({ fill: shade(c, 0.25), opacity: 0.55 }, [C(47, t - 3, 0.7), C(52.5, t - 1.6, 0.7), C(54.6, t - 6, 0.7), C(49.6, t - 7.4, 0.6)]),
+      shine(45.6, t - 9, 3, 1.6, -30, 0.6),
+    ])] };
+  },
+  gorra(k, a) {
+    const y = a.top + 6, c = k.pop('#E63946'), visor = '#262B5E';
+    return { front: [g({ transform: `rotate(-5 50 ${y})` }, [
+      k.p(`M25.5 ${y - 5}C22 ${y - 19} 36 ${y - 25} 50 ${y - 25}C64 ${y - 25} 78 ${y - 19} 74.5 ${y - 5}Q50 ${y + 1} 25.5 ${y - 5}Z`, '#FFFFFF', 1.8),
+      P(`M30 ${y - 16.5}Q38 ${y - 21.5} 47 ${y - 22}`, null, stroke('#FFFFFF', 1.6, { opacity: 0.9 })),
+      k.p(`M28 ${y - 6.5}Q50 ${y - 0.5} 72 ${y - 6.5}L71 ${y + 1}Q50 ${y + 7} 29 ${y + 1}Z`, c, 1.6),
+      k.p(`M30.5 ${y + 1.4}Q50 ${y + 7.4} 69.5 ${y + 1.4}Q70 ${y + 9.5} 50 ${y + 12}Q30 ${y + 9.5} 30.5 ${y + 1.4}Z`, visor, 1.6),
+      P(`M35.5 ${y + 6}Q50 ${y + 10} 64.5 ${y + 6}`, null, stroke('#FFFFFF', 1.3, { opacity: 0.4 })),
+      P(starD(50, y - 12, 5.6, 2.8), GOLD, stroke(ink(GOLD, 0.6), 1.3)),
+    ])] };
+  },
+  'gafas-sol'(k, a) {
+    const y = a.ey, x = a.ex, r = a.gr ?? a.er * 1.6, c = k.pop('#EF476F'), w = Math.min(r * 1.12, x - 1.2), h = r * 0.95;
+    const glass = k.d.lin([[0, '#4B3A8C'], [1, '#17123A']]);
+    const lens = (cx) => `M${f(cx - w)} ${f(y - h * 0.78)}Q${f(cx)} ${f(y - h * 1.08)} ${f(cx + w)} ${f(y - h * 0.78)}Q${f(cx + w * 1.04)} ${f(y + h * 0.92)} ${f(cx)} ${f(y + h)}Q${f(cx - w * 1.04)} ${f(y + h * 0.92)} ${f(cx - w)} ${f(y - h * 0.78)}Z`;
+    const both2 = lens(50 - x) + lens(50 + x), bar = `M${f(50 - x + w - 1)} ${f(y - h * 0.62)}Q50 ${f(y - h * 0.98)} ${f(50 + x - w + 1)} ${f(y - h * 0.62)}M${f(50 - x - w)} ${f(y - h * 0.6)}L${f(50 - a.w)} ${f(y - h * 0.86)}M${f(50 + x + w)} ${f(y - h * 0.6)}L${f(50 + a.w)} ${f(y - h * 0.86)}`;
+    return { front: [
+      P(bar, null, stroke(ink(c, 0.5), 4.4)), P(both2, glass, stroke(ink(c, 0.5), 4.4)),
+      P(bar, null, stroke(c, 2.2)), P(both2, null, stroke(c, 2.2)),
+      g(stroke('#FFFFFF', 1.7, { opacity: 0.6 }), [P(`M${f(50 - x - w * 0.55)} ${f(y - h * 0.1)}l${f(w * 0.5)} ${f(-h * 0.5)}M${f(50 - x - w * 0.2)} ${f(y + h * 0.15)}l${f(w * 0.36)} ${f(-h * 0.36)}M${f(50 + x - w * 0.55)} ${f(y - h * 0.1)}l${f(w * 0.5)} ${f(-h * 0.5)}M${f(50 + x - w * 0.2)} ${f(y + h * 0.15)}l${f(w * 0.36)} ${f(-h * 0.36)}`)]),
+    ] };
+  },
+  auriculares(k, a) {
+    const y = a.ey + 1, xl = f(50 - a.w - 1.5), xr = f(50 + a.w + 1.5), c = k.pop('#4CC9F0'), band = '#3A4078';
+    const cy = f((a.top - 5 - 0.25 * (y - 4)) / 0.75), arc = `M${xl} ${y - 4}C${xl} ${cy} ${xr} ${cy} ${xr} ${y - 4}`;
+    const mic = `M${f(xl + 1)} ${y + 8}Q${f(xl + 2)} ${y + 17.5} ${f(xl + 11.5)} ${y + 17}`;
+    const cup = (cx, sg) => [E(cx + sg * 3.6, y + 0.5, 3.2, 8.2, band, stroke(ink(band, 0.6), 1.4)), k.e(cx, y + 0.5, 6, 9.8, c, 1.8), E(cx - 1.6, y - 3.5, 1.7, 3.2, '#FFFFFF', { opacity: 0.45, transform: `rotate(18 ${cx - 1.6} ${y - 3.5})` })];
+    return { front: [
+      P(arc, null, stroke(ink(band, 0.6), 6.4)), P(arc, null, stroke(band, 3.8)),
+      P(`M${f(50 - a.w * 0.45)} ${f(a.top - 3.2)}Q50 ${f(a.top - 6.4)} ${f(50 + a.w * 0.45)} ${f(a.top - 3.2)}`, null, stroke(tint(band, 0.45), 1.3, { opacity: 0.8 })),
+      P(mic, null, stroke(ink(band, 0.6), 3.6)), P(mic, null, stroke(band, 1.6)),
+      E(xl + 13, y + 16.8, 3.2, 2.5, band, stroke(ink(band, 0.6), 1.3)), C(xl + 12.2, y + 16, 0.9, '#FFFFFF', { opacity: 0.7 }),
+      cup(xl, 1), cup(xr, -1),
+    ] };
+  },
+  bicornio(k, a) {
+    const y = a.top + 12, c = '#272C63', knot = '#4CC9F0';       // la escarapela, celeste: roja con estrella dorada recordaba a una insignia militar de verdad
+    return { front: [
+      k.p(`M21 ${y + 3}Q18.5 ${y - 3} 25 ${y - 6.5}Q37 ${y - 20} 50 ${y - 21}Q63 ${y - 20} 75 ${y - 6.5}Q81.5 ${y - 3} 79 ${y + 3}Q64 ${y - 3.5} 50 ${y - 3.5}Q36 ${y - 3.5} 21 ${y + 3}Z`, c, 1.8),
+      P(`M26.5 ${y - 4.8}Q38 ${y - 17} 50 ${y - 18}Q62 ${y - 17} 73.5 ${y - 4.8}`, null, stroke(GOLD, 2)),
+      P(`M23.6 ${y + 0.2}Q37 ${y - 6} 50 ${y - 6}Q63 ${y - 6} 76.4 ${y + 0.2}`, null, stroke(GOLD, 1.3, { opacity: 0.9 })),
+      C(50, y - 11.6, 5.4, k.G(knot), stroke(ink(GOLD, 0.6), 1.4)),
+      P(starD(50, y - 11.6, 4.2, 2), GOLD, stroke(ink(GOLD, 0.6), 0.8)),
+    ] };
+  },
+  propulsor(k) {
+    const metal = '#C9D2E6', c = k.pop('#EF476F'), hot = '#FF5D3A', fl = k.d.lin([[0, '#FFF3B0'], [0.5, '#FFB703'], [1, hot]]);
+    return { back: both(() => g({ transform: 'rotate(-15 15 62)' }, [
+      g({ class: k.anim ? 'tga-thrust' : null }, [P('M10 74Q8 82 15 90Q22 82 20 74Z', fl, stroke(ink(hot, 0.6), 1.5)), P('M12.6 74Q12 79 15 83.5Q18 79 17.4 74Z', '#FFF8D6', { opacity: 0.85 })]),
+      k.p('M11 70h8l2.2 5h-12.4Z', '#565D8C', 1.5),
+      k.p('M8.5 55a6.5 6.5 0 0 1 13 0v16h-13Z', metal, 1.8),
+      P('M8.5 60.5h13v4.4h-13Z', c, stroke(ink(c, 0.6), 1.2)),
+      P('M11 54.5v-1.2a3.6 3.6 0 0 1 2-3', null, stroke('#FFFFFF', 1.4, { opacity: 0.8 })),
+    ])) };
+  },
+  anillo(k, a) {
+    const cy = a.top + 7, rx = Math.min(44, a.w + 12), ry = 8, c = k.pop('#4CC9F0'), rot = `rotate(-13 50 ${cy})`;
+    const half = (sw) => `M${50 - rx} ${cy}A${rx} ${ry} 0 0 ${sw} ${50 + rx} ${cy}`;
+    const band = (sw) => [P(half(sw), null, { stroke: ink(c, 0.5), 'stroke-width': 6.8 }), P(half(sw), null, { stroke: c, 'stroke-width': 4.4 }), P(half(sw), null, { stroke: tint(k.c1, 0.35), 'stroke-width': 1.2 })];
+    const moon = (deg, r, col, i) => { const x = 50 + rx * Math.cos(deg * Math.PI / 180), y = cy + ry * Math.sin(deg * Math.PI / 180); return g({ class: k.anim ? `tga-pop tga-d${i}` : null }, [C(x, y, r, k.G(col), stroke(ink(col, 0.55), 1.3)), C(x - r * 0.3, y - r * 0.3, r * 0.3, '#FFFFFF', { opacity: 0.75 })]); };
+    return {
+      back: [g({ transform: rot }, [band(1), moon(-52, 2.6, '#FFFFFF', 2)])],
+      front: [g({ transform: rot }, [band(0), P(`M${f(50 - rx * 0.8)} ${f(cy + ry * 0.42)}A${rx} ${ry} 0 0 0 ${f(50 - rx * 0.2)} ${f(cy + ry * 0.86)}`, null, stroke('#FFFFFF', 1.2, { opacity: 0.65 })), moon(128, 3.6, '#FFE66D', 4)])],
+    };
+  },
+  aura(k, a) {
+    const cols = ['#FF5D73', '#FF9F1C', '#FFE66D', '#7CF5C4', '#4CC9F0', '#B388FF', '#FF8FC7'], n = 14;
+    const t = a.top, dd = `M48 ${t + 1}Q47 ${t - 5.4} 55.5 ${t - 6.4}`, star = lum(k.c2) > 0.9 ? GOLD : k.c2;
+    return {
+      fx: [g({ class: k.anim ? 'tga-spin-slow' : null }, Array.from({ length: n }, (_, i) => {
+        const [x, y] = polar(50, 50, i % 2 ? 39 : 42.5, i * 360 / n - 77), c = cols[i % cols.length];
+        return i % 2 ? C(x, y, 1.8, c, { stroke: '#FFFFFF', 'stroke-width': 0.6 }) : P(sparkD(x, y, 5.2), c, { stroke: '#FFFFFF', 'stroke-width': 0.8, 'stroke-linejoin': 'round' });
+      }))],
+      back: [P(dd, null, stroke(ink(k.c1), 4.2)), P(dd, null, stroke(k.c1, 1.8))],
+      front: [
+        C(57.5, t - 6.4, 9, k.d.rad([[0, '#FFF3B0', 0.85], [1, '#FFF3B0', 0]], 0.5, 0.5, 0.5), { class: k.anim ? 'tga-pulse-soft' : null }),
+        P(starD(57.5, t - 6.4, 6.2, 3.1, 5, -80), k.G(star), stroke(ink(star, 0.62), 1.5)),
+        spark(66.5, t - 9.5, 2.6, '#FFFFFF', { class: k.anim ? 'tga-twinkle' : null }),
+      ],
+    };
   },
 };
 
@@ -698,6 +1003,102 @@ function frameNodes(fr, d, anim) {
         sparks,
       ];
     }
+    // ── Camino de niveles (docs/NIVELES.md §4.5) ──
+    case 'comet': {
+      const R0 = 54, a0 = -46, hot = ink(c2, 0.55);
+      const tail = (w0, len) => { let out = '', back = ''; for (let i = 0; i <= 14; i++) { const t = i / 14, ang = a0 - t * len, w = w0 * (1 - t) ** 0.85; out += `${i ? 'L' : 'M'}${polar(50, 50, R0 + w, ang).join(' ')}`; back = `L${polar(50, 50, R0 - w, ang).join(' ')}${back}`; } return `${out}${back}Z`; };
+      const [hx, hy] = polar(50, 50, R0, a0);
+      return [
+        ring(49.5, 4.4),
+        g({ class: anim ? 'tga-spin-mid' : null }, [
+          P(tail(6.4, 128), c2, stroke(hot, 1.5)),
+          P(tail(4, 108), tint(c2, 0.5)), P(tail(1.7, 84), '#FFFFFF', { opacity: 0.95 }),
+          g({ fill: tint(c2, 0.3), stroke: hot, 'stroke-width': 0.6, 'stroke-linejoin': 'round' }, [spark(...polar(50, 50, R0 + 8.5, a0 - 58), 3, false), spark(...polar(50, 50, R0 + 6.5, a0 - 104), 2.2, false), spark(...polar(50, 50, R0 + 4.5, a0 - 140), 1.6, false)]),
+          C(hx, hy, 11.5, d.rad([[0, c2, 0.8], [1, c2, 0]], 0.5, 0.5, 0.5)),
+          P(sparkD(hx, hy, 12, 0.3), tint(c2, 0.4), stroke(hot, 1.4)),
+          C(hx, hy, 4.6, '#FFFFFF'), C(hx, hy, 4.6, null, { stroke: tint(c2, 0.1), 'stroke-width': 1 }),
+        ]),
+      ];
+    }
+    case 'paws': {
+      const id = d.sym(g(null, [
+        P('M0 6.6C-4.6 6.6-6.6 3.7-5.5 1.2C-4.5-1.3-2.3-2.7 0-2.7C2.3-2.7 4.5-1.3 5.5 1.2C6.6 3.7 4.6 6.6 0 6.6Z', false),
+        E(-6, -3.3, 1.9, 2.5, false, { transform: 'rotate(-26 -6 -3.3)' }), E(-2.2, -6.5, 1.9, 2.6, false, { transform: 'rotate(-9 -2.2 -6.5)' }),
+        E(2.2, -6.5, 1.9, 2.6, false, { transform: 'rotate(9 2.2 -6.5)' }), E(6, -3.3, 1.9, 2.5, false, { transform: 'rotate(26 6 -3.3)' }),
+      ]));
+      return [
+        ring(49.5, 6),
+        around(8, (i, a) => g({ transform: `rotate(${f(a)} 50 50) translate(50 ${i % 2 ? -4 : -4.6}) rotate(${i % 2 ? 14 : -12}) scale(${i % 2 ? 0.86 : 1.16})` }, [use(id, { fill: i % 2 ? tint(c0, 0.6) : c2, ...stroke(ik, 1.5), class: anim ? `tga-pop tga-d${(i % 5) + 1}` : null })]), 22.5),
+        sparks,
+      ];
+    }
+    case 'gears': {
+      const gear = (ro, ri, n) => { let dd = ''; for (let i = 0; i < n; i++) { const a = i * 360 / n, w = 180 / n; dd += `${i ? 'L' : 'M'}${polar(0, 0, ri, a - w * 0.62).join(' ')}L${polar(0, 0, ro, a - w * 0.36).join(' ')}L${polar(0, 0, ro, a + w * 0.36).join(' ')}L${polar(0, 0, ri, a + w * 0.62).join(' ')}`; } return `${dd}Z`; };
+      const hole = (r) => `M${-r} 0a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+      const eo = { 'fill-rule': 'evenodd', ...stroke(ik, 1.7) };
+      const small = (ang, r, cl) => g({ transform: `translate(${polar(50, 50, 57.5, ang).join(' ')})` }, [g({ class: anim ? cl : null }, [
+        P(gear(r, r * 0.72, 8) + hole(r * 0.32), c2, { 'fill-rule': 'evenodd', ...stroke(ink(c2, 0.5), 1.5) }),
+        C(0, 0, r * 0.52, null, { stroke: '#FFFFFF', 'stroke-width': 0.9, opacity: 0.55 }),
+      ])]);
+      return [
+        g({ transform: 'translate(50 50)' }, [P(gear(56.5, 52.6, 22) + hole(45.4), lg, eo)]),
+        C(50, 50, 49.4, null, { stroke: tint(c0, 0.5), 'stroke-width': 1.1, opacity: 0.7 }),
+        P(`M${polar(50, 50, 50.6, 195).join(' ')}A50.6 50.6 0 0 1 ${polar(50, 50, 50.6, 285).join(' ')}`, null, stroke('#FFFFFF', 1.8, { opacity: 0.7 })),
+        g({ fill: tint(c0, 0.55), stroke: ik, 'stroke-width': 0.8 }, around(6, (i, a) => C(...polar(50, 50, 49.2, a + 12), 1.5, false))),
+        small(-40, 9, 'tga-spin-self'), small(140, 7.4, 'tga-spin-self tga-d3'), sparks,
+      ];
+    }
+    case 'pixels': {
+      const u = 6.5, n = cs.length, sq = cs.map(() => '');
+      let lights = '';
+      for (let iy = -10; iy < 10; iy++) for (let ix = -10; ix < 10; ix++) {
+        const x = 50 + ix * u, y = 50 + iy * u, dist = Math.hypot(x + u / 2 - 50, y + u / 2 - 50);
+        if (dist < 49.6 || dist >= 57.4) continue;
+        sq[(((ix * 3 + iy) % n) + n) % n] += `M${f(x)} ${f(y)}h${u}v${u}h${-u}Z`;
+        lights += `M${f(x + 1.1)} ${f(y + 1.1)}h2.1v2.1h-2.1Z`;
+      }
+      const dark = '#1B1147', star = (x, y, s, c) => P(`M${f(x - s / 2)} ${f(y - s * 1.5)}h${s}v${s}h${s}v${s}h${-s}v${s}h${-s}v${-s}h${-s}v${-s}h${s}Z`, c, { stroke: dark, 'stroke-width': 0.8 });
+      return [
+        C(50, 50, 50.4, null, { stroke: dark, 'stroke-width': 9.2 }),
+        sq.map((dd, i) => P(dd, cs[i], { stroke: dark, 'stroke-width': 1.1, 'stroke-linejoin': 'round', class: anim && i === n - 1 ? 'tga-neon' : null })),
+        P(lights, '#FFFFFF', { opacity: 0.5 }),
+        special ? [star(...polar(50, 50, 62.5, 222), 2.6, '#FFFFFF'), star(...polar(50, 50, 63, 24), 2.1, cs[2] ?? '#FFFFFF'), star(...polar(50, 50, 61.5, 112), 1.7, '#FFFFFF')] : null,
+      ];
+    }
+    case 'flowers': {
+      const leafC = shade(c2, 0.2), ip = ink(c0, 0.5);
+      const fid = d.sym(g(null, [
+        g({ ...stroke(ip, 1.1) }, Array.from({ length: 7 }, (_, i) => E(0, -4.7, 2.5, 3.9, false, { transform: `rotate(${f(i * 360 / 7)})` }))),
+        C(0, 0, 2.9, c1, stroke(ink(c1, 0.55), 1)), C(-0.8, -0.9, 0.9, '#FFFFFF', { opacity: 0.7 }),
+      ]));
+      const lid = d.sym(g(null, [P('M0 0C-3.6-2.2-4.2-6.4 0-10C4.2-6.4 3.6-2.2 0 0Z', leafC, stroke(ink(leafC, 0.55), 1.2)), P('M0-1.6V-7', null, stroke(tint(c2, 0.5), 0.9, { opacity: 0.8 }))]));
+      return [
+        C(50, 50, 49.5, null, { stroke: ink(c2, 0.45), 'stroke-width': 8.2 }),
+        C(50, 50, 49.5, null, { stroke: d.lin([[0, tint(c2, 0.3)], [1, shade(c2, 0.25)]], 0.15, 0, 0.85, 1), 'stroke-width': 5.6 }),
+        P(`M${polar(50, 50, 50.4, 195).join(' ')}A50.4 50.4 0 0 1 ${polar(50, 50, 50.4, 285).join(' ')}`, null, stroke('#FFFFFF', 1.5, { opacity: 0.6 })),
+        around(10, (i, a) => g({ transform: `rotate(${f(a)} 50 50) translate(50 -4) rotate(${i % 2 ? 38 : -38})` }, [use(lid)]), 18),
+        around(10, (i, a) => g({ transform: `translate(${polar(50, 50, i % 2 ? 53 : 52, a - 90).join(' ')}) rotate(${i * 23}) scale(${i % 2 ? 0.78 : 1.08})` }, [use(fid, { fill: i % 2 ? tint(c0, 0.72) : c0, class: anim ? `tga-pop tga-d${(i % 5) + 1}` : null })])),
+        sparks,
+      ];
+    }
+    case 'galaxy': {
+      const arm = (rot, w0, len) => { let out = '', back = ''; for (let i = 0; i <= 16; i++) { const t = i / 16, ang = rot + t * len, r = 50 + t * 10.5, w = w0 * (1 - t) ** 0.7 * Math.min(1, 0.3 + t * 9); out += `${i ? 'L' : 'M'}${polar(50, 50, r + w, ang).join(' ')}`; back = `L${polar(50, 50, r - w, ang).join(' ')}${back}`; } return `${out}${back}Z`; };
+      const dust = Array.from({ length: 18 }, (_, i) => C(...polar(50, 50, 52 + ((i * 7) % 10), i * 137.5), i % 3 ? 0.8 : 1.3, i % 2 ? '#FFFFFF' : c2, { opacity: i % 3 ? 0.8 : 1 }));
+      return [
+        C(50, 50, 49.5, null, { stroke: ink(c0, 0.6), 'stroke-width': 9.4 }),
+        C(50, 50, 49.5, null, { stroke: d.lin([[0, tint(c0, 0.3)], [0.5, c0], [1, mix(c0, c1, 0.45)]], 0.15, 0, 0.85, 1), 'stroke-width': 6.8 }),
+        P(`M${polar(50, 50, 50.8, 195).join(' ')}A50.8 50.8 0 0 1 ${polar(50, 50, 50.8, 280).join(' ')}`, null, stroke('#FFFFFF', 1.6, { opacity: 0.55 })),
+        g({ class: anim ? 'tga-spin-slow' : null }, [
+          [0, 180].map((r0) => [
+            P(arm(r0 - 60, 5.2, 205), c1, { ...stroke(ink(c1, 0.5), 1.4), 'fill-opacity': 0.9 }),
+            P(arm(r0 - 56, 2.9, 180), tint(c1, 0.5)), P(arm(r0 - 52, 1.1, 140), '#FFFFFF', { opacity: 0.9 }),
+            P(starD(...polar(50, 50, 57.5, r0 + 100), 3.6, 1.8), c2, stroke(ink(c2, 0.55), 1)),
+          ]),
+          dust,
+        ]),
+        sparks,
+      ];
+    }
     default:
       return ring(49.5, 7);
   }
@@ -753,4 +1154,4 @@ export const avatarWithFrame = (avatar, frame, opts = {}) => avatarEl(avatar, { 
 /** Especies, accesorios y estilos de marco soportados (para pruebas y galería). */
 export const AVATAR_SPECIES = Object.keys(SPECIES);
 export const AVATAR_EXTRAS = Object.keys(EXTRAS);
-export const FRAME_STYLES = ['ring', 'flames', 'crystals', 'stars', 'rainbow', 'neon', 'laurel', 'orbit'];
+export const FRAME_STYLES = ['ring', 'flames', 'crystals', 'stars', 'rainbow', 'neon', 'laurel', 'orbit', 'comet', 'paws', 'gears', 'pixels', 'flowers', 'galaxy'];

@@ -2,7 +2,8 @@
 //
 // La pantalla más importante del juego. Sirve para los siete modos (classic, timeattack, survival, adventure —con
 // jefe en el nivel 10—, daily, review y homework). No recibe parámetros: toma la partida recién creada con takeLaunch()
-// (core/launch.js) o, si no hay, la que esté en curso con GET /api/games/current (reanudar tras recargar).
+// (core/launch.js) o, si no hay, la que esté en curso con GET /api/games/current (reanudar tras recargar). Si al recargar
+// la partida ya ha terminado (se recargó en la corrección de la última pregunta), va a #/resultados: ver endedMeanwhile().
 //
 // El servidor manda (docs/API.md §10): él lleva el tiempo, corrige y reparte los premios. Aquí solo se pinta.
 //
@@ -21,10 +22,14 @@
 //
 // Piezas propias en views/partida/: textos.js (frases), jefe.js (panel y escenas del jefe), pausa.js (menú de
 // pausa), memoria.js (lo que hace falta recordar para repintar tras una recarga).
+//
+// La Escalera estelar (modo `ladder`) entra por esta misma ruta, pero se juega de otra manera (sin reloj, marcar y confirmar,
+// sus tres comodines): en cuanto se sabe que la partida es suya, esta pantalla se la entrega a views/escalera/juego.js.
 
 import { h, useCss, wait, fx, animate, reducedMotion, fmtNumber } from '/js/core/dom.js';
 import { POWERUPS, POWERUP_LIMITS, SCORING, DIFFICULTIES } from '/shared/constants.js';
 import { FORMATS_VERSION } from '/shared/formats.js';
+import { VIEWS_VERSION } from '/shared/version.js';
 import {
   GameLayout, GameHud, QuestionProgress, ScoreCounter, PowerupBar, showVerdict, QuestionCard, AnswerGrid, TrueFalse, TimerRing,
   ComboMeter, Hearts, PowerupButton, IconButton, Button, Chip, confirmDialog, alertDialog, toast, LoadingScreen, EmptyState, countdown321,
@@ -32,13 +37,13 @@ import {
 } from '/js/ui/index.js';
 import { artIcon } from '/js/ui/glyphs.js';
 import { createMascot, planetEl, lumiEl } from '/js/art/index.js';
-import { takeLaunch, setLastResult } from '/js/core/launch.js';
-import { soundsWanted } from '/js/core/settings.js';
+import { takeLaunch, setLastResult, recallLastResult, wasResultSeen } from '/js/core/launch.js';
+import { soundsWanted } from '/js/core/sounds-wanted.js';
 import { listen } from '/js/core/listen.js';
 import { introFor, cheer, explainTitle, sharePart, difficultyNotice, powerupBlock, fmtDelta, modeName, MODE_ICONS, bossName } from './partida/textos.js';
 import { BossPanel, bossIntro, bossOutro } from './partida/jefe.js';
 import { openPause } from './partida/pausa.js';
-import { loadMemo, saveMemo, clearMemo } from './partida/memoria.js';
+import { loadMemo, saveMemo, clearMemo, pendingMemo } from './partida/memoria.js';
 import { trackPlay } from './inicio/descanso.js';
 
 const PW_ICON = { fifty: '50-50', freeze: 'copo', double: 'x2', shield: 'escudo', skip: 'saltar' };
@@ -93,15 +98,18 @@ export default async function partida(ctx) {
   /** Llama a la API y anota en `_at` el instante local al que corresponde la respuesta (para los relojes). */
   async function call(method, path, payload) {
     const sentAt = Date.now();
+    // Todas las jugadas dicen de qué partida son (`gameId`): si en otro dispositivo se ha empezado otra, el servidor contesta
+    // 'not_current' en vez de aplicarla a la nueva, y esta pantalla se pone al día (recover → resync).
     const res = method === 'get'
       ? await api.get(path, { signal, retries: 0, timeout: 9000, query: payload })
-      : await api.post(path, payload, { signal, timeout: 9000 });
+      : await api.post(path, G ? { ...payload, gameId: G.id } : payload, { signal, timeout: 9000 });
     const recvAt = Date.now();
     res._at = recvAt - Math.min(400, Math.max(0, (recvAt - sentAt) / 2));
     return res;
   }
 
-  const getCurrent = () => call('get', '/games/current', { formats: FORMATS_VERSION, sounds: soundsWanted() });
+  // `views`: la versión de estas pantallas. Con ella el servidor sabe que aquí se puede jugar una Escalera estelar (docs/ESCALERA.md §4.9)
+  const getCurrent = () => call('get', '/games/current', { formats: FORMATS_VERSION, sounds: soundsWanted(), views: VIEWS_VERSION });
 
   let netRetry = null;   // resolve del «Reintentar» manual
   function showNet(mode) {
@@ -159,13 +167,66 @@ export default async function partida(ctx) {
     }
     if (signal.aborted) return;
     if (!state?.game) {
+      // Sin partida en el servidor: o no hay ninguna, o la de esta pestaña ya ha terminado y falta enseñar cómo ha ido.
+      let ended;
+      try { ended = await endedMeanwhile(); }
+      catch (e) { return aborted(e) ? undefined : showLoadError(); }
+      if (signal.aborted) return;
       leaving = true;
+      if (ended === 'saved') return ctx.navigate('/resultados', { replace: true });
+      if (ended) return goResults();
       toast('No tienes ninguna partida en marcha. ¡Elige una!', { type: 'info', id: 'partida' });
       ctx.navigate(ctx.query.desde || '/jugar', { replace: true });
       return;
     }
     if (state.finished && state.summary) { adopt(state.game); endGame(state); return goResults(); }
+    if (state.game.mode === 'ladder') return handOver(state);
     setup(state);
+  }
+
+  /**
+   * Al cargar no hay partida en el servidor: ¿es porque la de esta pestaña acaba de terminar? El servidor la cierra al
+   * corregir la última pregunta (o al agotarse el reloj), antes de que el niño pulse «Ver resultados». Si recarga en ese
+   * momento, lo que toca es enseñarle sus resultados, no decirle que no tiene partida.
+   *   · 'server'  el final no llegó a esta pestaña (se recargó con la respuesta de camino): queda el recuerdo de la partida
+   *               y `GET /api/games/last` dice que es la última que contó. Se guarda el final como hace gameGone().
+   *   · 'saved'   el final llegó y está guardado (endGame), pero sus premios aún no se han enseñado.
+   * Los premios se enseñan una sola vez: #/resultados marca el final como visto y, desde entonces, aquí ya no hay nada.
+   */
+  async function endedMeanwhile() {
+    const pending = pendingMemo();
+    if (pending) {
+      const last = (await api.get('/games/last', { signal })).result ?? null;
+      clearMemo();                                           // esa partida ya no existe: su recuerdo no sirve para nada más
+      // …salvo que esta pestaña ya los haya enseñado (se dejó desde «Jugar», que la cierra y enseña sus resultados): no se repiten
+      if (last?.summary?.gameId === pending.gameId && !wasResultSeen(pending.gameId)) {
+        from = ctx.query.desde || pending.from || from; body = pending.body ?? null;
+        endGame({ game: null, ...last, wallet: null });
+        return 'server';
+      }
+    }
+    const saved = recallLastResult();
+    const meId = ctx.session.me?.id ?? null;
+    return saved && !saved.seen && saved.uid != null && saved.uid === meId ? 'saved' : null;
+  }
+
+  /** Escalera estelar: su pantalla de juego (views/escalera/) se queda con esta, con la partida y los planetas ya cargados. */
+  let handed = null;            // { onShow() } de la pantalla de la Escalera, cuando se le ha entregado
+  let handing = false;
+  async function handOver(state) {
+    handing = true;
+    offKeys?.(); offKeys = null;
+    try {
+      const { ladderGame } = await import('/js/views/escalera/juego.js');
+      if (signal.aborted) return;
+      handed = await ladderGame(ctx, { root, state, packs, from, body, whenShown });
+      if (shown) handed.onShow();
+    } catch (e) {
+      if (aborted(e)) return;
+      console.error('[partida]', e);
+      handing = false; offKeys = bindKeys();
+      return isOutdated(e) ? showNewVersion() : showLoadError();
+    }
   }
 
   /** Una pregunta que esta versión no conoce (o el servidor avisa de que la pestaña es vieja): a recargar, sin gastar nada. */
@@ -566,11 +627,14 @@ export default async function partida(ctx) {
 
   /** La partida ya no existe en el servidor: o terminó (y la respuesta se perdió) o caducó por inactividad. */
   async function gameGone() {
-    phase = 'ended'; leaving = true; ui?.ring.stop(); clearMemo();
+    phase = 'ended'; leaving = true; ui?.ring.stop();
+    // El recuerdo de la partida se borra cuando ya se sabe cómo acabó (endGame lo hace al guardar el final): si se recarga
+    // mientras llega esa respuesta, al volver aún se sabe qué partida era y se enseñan sus resultados (endedMeanwhile).
     try {
       const last = await api.get('/games/last', { signal });
       if (last?.result?.summary?.gameId === G.id) { endGame({ game: G, ...last.result, wallet: null }); return goResults(); }
     } catch (e) { if (aborted(e)) return; }
+    clearMemo();
     await alertDialog({
       ...(isHw() ? { title: 'Tus deberes están guardados', message: 'Llevabas un buen rato sin contestar y los hemos guardado. Sigue por donde ibas cuando quieras.' }
         : { title: 'La partida se ha cerrado', message: 'Llevaba mucho rato parada y se ha guardado sola. No pasa nada: ¡empieza otra cuando quieras!' }),
@@ -934,7 +998,7 @@ export default async function partida(ctx) {
     phase = 'ended'; ui.ring.stop(); hushAll(); lockAnswers();
     root.classList.remove('is-urgent', 'is-frozen');
     try {
-      const res = await send(() => call('post', path));
+      const res = await send(() => call('post', path, path.endsWith('/abandon') ? { views: VIEWS_VERSION } : undefined));
       endGame(res);
       goResults({ skipScene: true });
     } catch (e) {
@@ -956,7 +1020,7 @@ export default async function partida(ctx) {
     if (!ok) return false;
     if (phase !== 'ended') {
       phase = 'ended'; ui?.ring.stop();
-      try { await api.post('/games/current/abandon', {}, { timeout: 6000 }); if (isHw()) savedToast(); }
+      try { await api.post('/games/current/abandon', { gameId: G.id, views: VIEWS_VERSION }, { timeout: 6000 }); if (isHw()) savedToast(); }
       catch (e) { if (e?.isNetwork) toast('Sin conexión: la partida se cerrará sola dentro de un rato.', { type: 'warn', id: 'partida' }); }
     }
     leaving = true; clearMemo();
@@ -1023,7 +1087,11 @@ export default async function partida(ctx) {
   load();
   return {
     el: root,
-    onShow() { offKeys?.(); offKeys = bindKeys(); shown = true; resolveShown(); },
+    onShow() {
+      shown = true; resolveShown();
+      if (handed) handed.onShow();
+      else if (!handing) { offKeys?.(); offKeys = bindKeys(); }
+    },
     destroy() { ui?.ring.destroy?.(); },
   };
 }

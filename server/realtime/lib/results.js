@@ -110,8 +110,9 @@ export function createResults(hub) {
     }
   }
 
+  /** `level`: el nivel al acabar (el de su insignia de rango); null en los invitados. */
   const resultLine = (player, place, played) => ({
-    playerId: player.id, place, name: player.name, userId: player.userId, isGuest: player.isGuest,
+    playerId: player.id, place, name: player.name, userId: player.userId, isGuest: player.isGuest, level: player.level ?? null,
     team: player.team, score: player.score, correctCount: player.correctCount, answeredCount: player.answeredCount,
     correctPct: percent(player.correctCount, played), avgMs: average(player.totalMs, player.answeredCount), maxStreak: player.maxStreak,
     left: player.left, trophiesDelta: player.trophiesDelta ?? null,
@@ -121,9 +122,9 @@ export function createResults(hub) {
    * Línea de la clasificación tal como se guarda en el historial. En el modo clase el nombre de los
    * invitados (alumnos sin cuenta, a menudo su nombre real) NO se guarda aquí: solo vive en el informe
    * del profesor (class_reports), que él puede borrar y que se borra con su cuenta. Aquí quedaría sin
-   * dueño y sin plazo (nadie puede borrarlo).
+   * dueño y sin plazo (nadie puede borrarlo). El nivel tampoco se guarda: es de ese momento y aquí no lo lee nadie.
    */
-  const historyLine = (room, line) => (room.mode === 'class' && line.isGuest ? { ...line, name: CLASS_GUEST_PLACEHOLDER } : line);
+  const historyLine = (room, { level, ...line }) => (room.mode === 'class' && line.isGuest ? { ...line, name: CLASS_GUEST_PLACEHOLDER } : line);
 
   /** Guarda la partida en online_matches / online_match_players (historial). */
   function persistMatch(room, ended, lines) {
@@ -180,7 +181,7 @@ export function createResults(hub) {
     const played = playedQuestions(room);
     const questions = match.history.map(questionLine);
     const players = lines.map((line) => ({
-      place: line.place, name: line.name, isGuest: line.isGuest, userId: line.userId, team: line.team, score: line.score,
+      place: line.place, name: line.name, isGuest: line.isGuest, userId: line.userId, level: line.level, team: line.team, score: line.score,
       correct: line.correctCount, answered: line.answeredCount, total: played, correctPct: line.correctPct, avgMs: line.avgMs, left: line.left,
     }));
     const totalCorrect = players.reduce((sum, player) => sum + player.correct, 0);
@@ -235,6 +236,8 @@ export function createResults(hub) {
     ranking.forEach((player, i) => {
       if (player.left || player.userId === null) return;
       player.outcome = safeSettle(room, player, i + 1, { played, teams, playerCount: ranking.length, durationMs });
+      // Si ha subido de nivel con esta partida, su insignia ya es la nueva (en la clasificación y si se queda en la sala).
+      if (player.outcome?.wallet) player.level = player.outcome.wallet.level;
     });
     const lines = ranking.map((player, i) => resultLine(player, i + 1, played));
     room.results = {

@@ -9,6 +9,8 @@
 //   chrome.nav.setBadge('tienda', 2);                     // globo de avisos en la navegación
 //   chrome.setExtra([nodo, ...]);                         // hueco de la barra superior (racha, avisos, misiones...)
 //   chrome.visible                                        // ¿está el cromo en pantalla?
+// Junto al jugador va la insignia de su rango con el nivel: es la entrada al Camino de niveles (#/niveles, docs/NIVELES.md).
+// En el móvil no cabe: allí el número de nivel del avatar toma el color del rango.
 // En las vistas también llega como ctx.chrome.
 
 import { h } from '../core/dom.js';
@@ -19,10 +21,14 @@ import { control } from '../core/control.js';
 import { TopBar, MainNav } from './layout.js';
 import { IconButton } from './button.js';
 import { tooltip } from './tabs.js';
+import { RankMedal, useLevelsCss } from './progress.js';
+import { sfx } from '../audio/sfx.js';
+import { rankFor } from '/shared/levels.js';
 
 let built = false;
 let topbar = null, nav = null, extraSlot = null;
 let lastAvatarKey = '';
+let rankLink = null, lastRankLevel = null;
 let navigateFn = (to) => { location.hash = to; };
 
 function navIcon(it) {
@@ -40,8 +46,21 @@ function paint(me) {
     if (p.avatar) { p.avatar.style.width = '100%'; p.avatar.style.height = '100%'; }
   }
   topbar.setPlayer(p);
+  paintRank(p.level);
   topbar.coins.setValue(me.coins ?? 0);
   topbar.gems.setValue(me.gems ?? 0);
+}
+
+/** Insignia de rango con el nivel, junto al jugador: lleva al Camino de niveles. */
+function paintRank(level) {
+  if (!rankLink || level === lastRankLevel) return;
+  const rank = rankFor(level);
+  if (!rank) return;
+  lastRankLevel = level;
+  rankLink.replaceChildren(...[RankMedal(level, { size: null, number: true })].filter(Boolean));
+  rankLink.setAttribute('aria-label', `Nivel ${level}, rango ${rank.name}. Ver el Camino de niveles`);
+  const chip = topbar.querySelector('.topbar__level');
+  if (chip) { chip.dataset.rank = rank.id; chip.style.setProperty('--rk', rank.colors[0]); chip.style.setProperty('--rk-lo', rank.colors[1]); }
 }
 
 function build() {
@@ -66,6 +85,11 @@ function build() {
     brand: logo ? h('a', { href: '#/inicio', aria: { label: 'TriviGalaxia: inicio' } }, logo) : null,
     foot: [settingsBtn],
   });
+  useLevelsCss();
+  rankLink = h('a.topbar__rank', { href: '#/niveles', 'on:click': () => sfx.play('click') });
+  tooltip(rankLink, 'Tu rango: mira el Camino de niveles');
+  topbar.playerEl.after(rankLink);
+  topbar.classList.add('topbar--rank');
   top?.replaceChildren(topbar);
   side?.replaceChildren(nav);
   store.subscribe('me', paint, { immediate: true });

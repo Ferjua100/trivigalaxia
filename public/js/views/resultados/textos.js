@@ -3,6 +3,7 @@
 import { fmtNumber } from '/js/core/dom.js';
 import { ECONOMY, SOLO_MODES } from '/shared/constants.js';
 import { bossName, shortPlanet } from '../partida/textos.js';
+import { describeLadder } from './escalera.js';
 
 /** «3,2 s» */
 export const fmtSeconds = (ms) => `${(Math.max(0, Number(ms) || 0) / 1000).toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`;
@@ -10,7 +11,7 @@ export const fmtSeconds = (ms) => `${(Math.max(0, Number(ms) || 0) / 1000).toLoc
 const MISSION_ICONS = [
   ['aciertos', 'check'], ['partidas', 'jugar'], ['puntos', 'estrella'], ['combo', 'fuego'], ['rapidas', 'rayo'], ['perfecta', 'corona'],
   ['planetas', 'planeta'], ['reto', 'calendario'], ['campana', 'bandera'], ['estrellas', 'estrella'], ['supervivencia', 'corazon'],
-  ['contrarreloj', 'cronometro'], ['repaso', 'cerebro'], ['online', 'online'], ['dias', 'calendario'],
+  ['contrarreloj', 'cronometro'], ['escalera', 'flecha-arriba'], ['repaso', 'cerebro'], ['online', 'online'], ['dias', 'calendario'],
 ];
 /** Icono del arte para una misión, por su id (`d-combo-5`, `w-online-3`...). El campo `icon` del servidor es un emoji: no se pinta. */
 export function missionIcon(mission) {
@@ -48,6 +49,7 @@ export function describe(s, pack) {
     return { ...base, kind: 'empty', kicker: 'Partida sin respuestas', title: '¡No ha dado tiempo!', mood: 'idle', party: 0,
       text: 'No llegaste a contestar ninguna pregunta. ¡La próxima seguro que sí!', noPrize: 'Sin respuestas no hay premios. ¡A por la siguiente!' };
   }
+  if (s.mode === 'ladder' && s.ladder) return { ...base, ...describeLadder(s) };      // Escalera estelar: lo cuenta su bloque (resultados/escalera.js)
   const record = !!s.records?.newBestScore && s.score > 0;
   const recTxt = record ? ' ¡Y has batido tu récord!' : '';
 
@@ -127,30 +129,41 @@ const coinsTxt = (n) => `+${fmtNumber(n)} ${n === 1 ? 'moneda' : 'monedas'}`;
 const gemsTxt = (n) => `+${fmtNumber(n)} ${n === 1 ? 'gema' : 'gemas'}`;
 const both = (c, g) => [c > 0 ? coinsTxt(c) : null, g > 0 ? gemsTxt(g) : null].filter(Boolean).join(' y ');
 
-/** Monedas y gemas de las subidas de nivel (no van sumadas en `rewards.coins`, docs/API.md §0.2). */
+/** Lo que dan las subidas de nivel (no va sumado en `rewards`, docs/API.md §0.2): monedas, gemas y, con el Camino de
+ *  niveles (docs/NIVELES.md), también comodines ({ id: n }) y cofres ([tipo]). */
 export function levelUpTotals(rw = {}) {
-  return (rw.levelUps ?? []).reduce((acc, x) => ({ coins: acc.coins + num(x.rewards?.coins), gems: acc.gems + num(x.rewards?.gems) }), { coins: 0, gems: 0 });
+  const out = { coins: 0, gems: 0, powerups: {}, chests: [] };
+  for (const x of rw.levelUps ?? []) {
+    out.coins += num(x.rewards?.coins); out.gems += num(x.rewards?.gems);
+    for (const [id, n] of Object.entries(x.rewards?.powerups ?? {})) if (n > 0) out.powerups[id] = (out.powerups[id] ?? 0) + n;
+    out.chests.push(...(x.rewards?.chests ?? []));
+  }
+  return out;
 }
 
 /**
  * Desglose de lo que ha dado la partida. Sale de `summary.earnings` (la partida) y de `rewards` (lo que se cobró de
  * verdad, con logros y subidas de nivel), de modo que las líneas cuadran con el total de «Has ganado»:
- *   · si el tope diario recortó las monedas (`rewards.coinsCapped`), las de aciertos y partida perfecta salen tachadas
+ *   · si el tope diario recortó las monedas (`rewards.coinsCapped`), las de aciertos, partida perfecta y premio de la escalera salen tachadas
  *     (`struck`) y una línea dice cuántas han cabido de verdad en la hucha;
  *   · logros nuevos y subidas de nivel tienen su propia línea.
+ * opts.levelBase(nivel) → { coins, gems } que da ese nivel según la tabla del Camino (niveles/comun.js); sin ella se usa lo
+ * mínimo de cada nivel (ECONOMY).
  * Devuelve [{ label, value, struck?, note? }].
  */
-export function earningsLines(s, rw = {}) {
+export function earningsLines(s, rw = {}, { levelBase } = {}) {
   const e = s.earnings ?? {};
   const out = [];
-  const gameCoins = num(e.answerCoins) + num(e.perfectCoins) + num(e.homeworkCoins);
+  const gameCoins = num(e.answerCoins) + num(e.perfectCoins) + num(e.homeworkCoins) + num(e.ladderCoins);      // ladderCoins: el premio del peldaño (Escalera estelar)
   const fixed = num(e.starCoins) + num(e.bossCoins) + num(e.dailyCoins);
   const ach = (rw.achievements ?? []).reduce((acc, a) => ({ coins: acc.coins + num(a.reward?.coins), gems: acc.gems + num(a.reward?.gems) }), { coins: 0, gems: 0 });
   // Un logro que salta dentro de una subida de nivel (p. ej. «Nuevo mundo» al abrirse un planeta) llega sumado en
   // `levelUps[].rewards` y no en `rewards.coins` (docs/API.md, logros): se separa para no contarlo dos veces.
   const lu = levelUpTotals(rw);
   const nLevels = rw.levelUps?.length ?? 0;
-  const luBase = { coins: Math.min(lu.coins, nLevels * ECONOMY.levelUpCoins), gems: Math.min(lu.gems, nLevels * ECONOMY.levelUpGems) };
+  // lo que da cada nivel lo dice la tabla del Camino (ya no son siempre 50 monedas y 1 gema)
+  const table = (rw.levelUps ?? []).reduce((acc, x) => { const b = levelBase?.(x.level) ?? { coins: ECONOMY.levelUpCoins, gems: ECONOMY.levelUpGems }; return { coins: acc.coins + b.coins, gems: acc.gems + b.gems }; }, { coins: 0, gems: 0 });
+  const luBase = { coins: Math.min(lu.coins, table.coins), gems: Math.min(lu.gems, table.gems) };
   const achInLevels = Math.min(ach.coins, lu.coins - luBase.coins);
   // lo que queda de `rewards.coins` tras quitar lo que no tiene tope: lo que de verdad entró por jugar (y, si sobra, otros premios)
   const rest = Number.isFinite(rw.coins) ? Math.max(0, rw.coins - fixed - (ach.coins - achInLevels)) : gameCoins;
@@ -159,6 +172,7 @@ export function earningsLines(s, rw = {}) {
   if (e.answerCoins > 0) out.push({ label: 'Por tus aciertos', value: coinsTxt(e.answerCoins), struck: capped });
   if (e.perfectCoins > 0) out.push({ label: 'Partida perfecta', value: coinsTxt(e.perfectCoins), struck: capped });
   if (e.homeworkCoins > 0) out.push({ label: 'Deberes terminados', value: coinsTxt(e.homeworkCoins), struck: capped });
+  if (e.ladderCoins > 0) out.push({ label: 'Premio de la escalera', value: coinsTxt(e.ladderCoins), struck: capped });
   if (capped) out.push(paid > 0 ? { label: 'Han cabido en tu hucha de hoy', value: coinsTxt(paid), note: true } : { label: 'Tu hucha de hoy ya está llena', value: coinsTxt(0), note: true });
   if (e.starCoins > 0) out.push({ label: 'Estrellas nuevas', value: coinsTxt(e.starCoins) });
   if (e.bossCoins > 0 || e.bossGems > 0) out.push({ label: 'Jefe vencido', value: both(num(e.bossCoins), num(e.bossGems)) });

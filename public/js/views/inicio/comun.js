@@ -22,7 +22,7 @@ export const KIND_NAMES = { avatar: 'Avatar', frame: 'Marco', theme: 'Tema', tit
 const MISSION_ICONS = [
   ['aciertos', 'check'], ['partidas', 'jugar'], ['puntos', 'estrella'], ['combo', 'fuego'], ['rapidas', 'rayo'],
   ['perfecta', 'corona'], ['planetas', 'planeta'], ['reto', 'calendario'], ['campana', 'bandera'], ['estrellas', 'estrella'],
-  ['supervivencia', 'corazon'], ['contrarreloj', 'cronometro'], ['repaso', 'cerebro'], ['online', 'online'], ['dias', 'calendario'],
+  ['supervivencia', 'corazon'], ['contrarreloj', 'cronometro'], ['escalera', 'flecha-arriba'], ['repaso', 'cerebro'], ['online', 'online'], ['dias', 'calendario'],
 ];
 /** Icono del arte para una misión (por su id: `d-combo-5`, `w-online-3`...). */
 export function missionIcon(mission) {

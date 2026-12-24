@@ -94,7 +94,7 @@ export default function createActivityService(ctx) {
    * @param {boolean} a.correct
    * @param {number} a.ms             tiempo que tardó en responder
    * @param {number} [a.streak=0]     aciertos seguidos INCLUYENDO esta respuesta (0 si falló)
-   * @param {string} a.mode           classic|timeattack|survival|adventure|daily|review|homework|quick|private|class
+   * @param {string} a.mode           classic|timeattack|survival|ladder|adventure|daily|review|homework|quick|private|class
    * @param {boolean} [a.online=false]
    * @param {boolean} [a.practice=false] práctica sin premio (repetir unos deberes): entra en las estadísticas y en el
    *                                  repaso, pero no en los contadores ni en 'answer' (ni misiones ni logros)

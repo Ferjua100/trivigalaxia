@@ -62,9 +62,18 @@ export function createAuthMiddleware(ctx) {
     if (!user) return;
     if (session.refreshed) ctx.auth.sessions.setCookie(res, token);
     req.session = { ...session, token };
+    req.user = user;
+    // Camino de niveles: una cuenta de antes cobra aquí, una sola vez, lo que la tabla nueva da de más por los niveles
+    // que ya tiene (docs/NIVELES.md §2.4). Va ANTES de lo del día nuevo: si no, los desbloqueos automáticos se
+    // adelantarían y el resumen saldría sin sus premios. Con la cuenta al día es una lectura por clave y nada más.
+    try {
+      if (ctx.services.progression.settleLevels(user.id)) req.user = ctx.services.users.getById(user.id);
+    } catch (err) {
+      // Como contar el día: nunca debe impedir jugar. No se ha pagado nada (es una sola transacción) y se reintenta en la siguiente petición.
+      ctx.log.error('no se ha podido poner al día la cuenta con el Camino de niveles:', err);
+    }
     // Primera petición del día: actualiza la racha y emite 'login_day'. El resultado queda en
     // req.loginDay para que GET /api/me pueda enseñarlo.
-    req.user = user;
     req.loginDay = null;
     try {
       const loginDay = ctx.services.users.registerLoginDay(user.id);

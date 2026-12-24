@@ -11,6 +11,14 @@ export function loadMemo(gameId) {
   } catch { return null; }
 }
 
+/** El recuerdo que haya, sea de la partida que sea: la que se jugaba en esta pestaña y cuyo final aún no ha llegado aquí. */
+export function pendingMemo() {
+  try {
+    const m = JSON.parse(sessionStorage.getItem(KEY) ?? 'null');
+    return m && typeof m.gameId === 'string' ? m : null;
+  } catch { return null; }
+}
+
 export function saveMemo(memo) {
   try { sessionStorage.setItem(KEY, JSON.stringify(memo)); } catch { /* sin almacenamiento: la partida sigue igual */ }
 }

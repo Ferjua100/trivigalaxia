@@ -137,7 +137,7 @@ export default async function view(ctx) {
   /* clasificación de hoy                                               */
   /* ---------------------------------------------------------------- */
   const toEntry = (e) => ({
-    id: e.id, rank: e.rank, name: e.username, score: e.value, isMe: e.isMe,
+    id: e.id, rank: e.rank, name: e.username, score: e.value, isMe: e.isMe, level: e.level,       // con `level`, Leaderboard pone la insignia de rango
     avatar: avatarEl(e.equipped?.avatar, { size: null, frame: e.equipped?.frame }),
     sub: e.total != null ? `${e.correct} de ${e.total} · ${fmtDuration(e.durationMs ?? 0)}` : `Nivel ${e.level}`,
   });

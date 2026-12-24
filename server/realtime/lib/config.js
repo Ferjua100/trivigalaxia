@@ -17,8 +17,10 @@ export const ONLINE_RULES = Object.freeze({
   // Nada de cirílico, griego, ancho completo ni letras «matemáticas»: se verían iguales que las
   // latinas y el filtro de palabras malsonantes no las leería («рuta» con р cirílica).
   guestNameRegex: /^[A-Za-z0-9\u00C0-\u024F]+(?: [A-Za-z0-9\u00C0-\u024F]+)*$/,
-  classParticipationCoinsPerCorrect: 1, // modo clase: recompensa pequeña
-  classXpPerCorrect: 5,
+  classParticipationCoinsPerCorrect: 1, // modo clase: recompensa pequeña en monedas
+  // La experiencia, como en cualquier otra partida (10 por acierto): el modo clase es donde más juegan los niños de un cole,
+  // y con 5 una clase de cinco preguntas no llegaba ni al nivel 2 del Camino (docs/NIVELES.md §5).
+  classXpPerCorrect: 10,
   minAnsweredShare: 0.5,                // hay que contestar al menos la mitad para cobrar la participación
   teamNames: Object.freeze(['Equipo Cometa', 'Equipo Nebulosa', 'Equipo Meteoro', 'Equipo Aurora']),
   teamColors: Object.freeze(['#4CC9F0', '#F72585', '#FFD166', '#80ED99']),

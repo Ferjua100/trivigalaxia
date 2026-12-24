@@ -68,8 +68,12 @@ test('profe (trucos): un niño no crea ni dirige clases por WebSocket y nadie ga
   const fin = await waitPhase(kid.ws, 'finished', null, 8000);
   assert.equal(fin.room.results.questionsPlayed, 5);
   assert.deepEqual(fin.you.outcome.rewards.packs, []);
-  assert.deepEqual(owned, []);
-  assert.deepEqual(srv.services.packs.ownedIds(kid.id), before.kid);
+  // Con sus 5 aciertos (10 de experiencia cada uno, más 20 por terminar) el niño sube al nivel 2 y estrena el planeta de nivel
+  // de la prueba: ese es suyo de verdad, por subir de nivel. Los de la clase no se los queda nadie.
+  const levelPack = (id) => id === 'nivel';
+  assert.deepEqual(owned.filter((o) => !levelPack(o.data.packId)), []);
+  assert.deepEqual(owned.filter((o) => levelPack(o.data.packId)).map((o) => o.userId), [kid.id]);
+  assert.deepEqual(srv.services.packs.ownedIds(kid.id).filter((id) => !levelPack(id)), before.kid);
   assert.deepEqual(srv.services.packs.ownedIds(kid2.id), before.kid2);
   assert.deepEqual(srv.services.packs.ownedIds(teacher.id), before.teacher);
   // Tras la clase el niño no puede usar gamma en solitario ni en sala privada

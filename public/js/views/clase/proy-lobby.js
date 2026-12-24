@@ -8,6 +8,7 @@ import { ROOM } from '/shared/constants.js';
 import { Button, IconButton, Panel, Stage, Segmented, Switch, TextField, SpeechBubble, DifficultyIcon, openModal, toast, glyph, Skeleton } from '/js/ui/index.js';
 import { createMascot, planetEl, icon } from '/js/art/index.js';
 import { seatAvatar } from '/js/views/sala/comun.js';
+import { RankBadge } from '/js/ui/rank.js';
 import { qrSvg } from './qr.js';
 import { joinAddress, joinLink, DIFF_NAME, PACE_NAME, diffChoices, shortPack } from './comun.js';
 
@@ -51,10 +52,11 @@ export function LobbyScreen(env) {
   const waiting = h('div.clase-room__empty', h('div.clase-room__lumi', lumi.el), bubble);
   const room = Panel({ pad: 'md', class: 'clase-room', title: h('span.clase-room__count', countNum, countText), icon: 'amigos' }, waiting, list);
 
+  // la insignia de rango va prendida en la esquina del avatar, pequeña y sin número: el nombre no pierde sitio ni con 30 alumnos
   function kidChip(p) {
     const name = h('span.clase-kid__name', p.name);
     const kick = IconButton({ icon: icon('cruz', { mono: true, size: 22 }), label: `Sacar a ${p.name} de la clase`, size: 'sm', round: true, variant: 'ghost', class: 'clase-kid__kick', dataset: { act: 'sacar', name: p.name }, onClick: () => kickKid(p.id) });
-    const el = h('li.clase-kid', { dataset: { id: p.id } }, h('span.clase-kid__avatar', seatAvatar(p, null)), h('span.clase-kid__who', name, h('span.clase-kid__sub', p.isGuest ? 'Invitado' : `Nivel ${p.level ?? 1}`)), kick);
+    const el = h('li.clase-kid', { dataset: { id: p.id } }, h('span.clase-kid__avatar', seatAvatar(p, null), RankBadge(p.level, { pin: true })), h('span.clase-kid__who', name, h('span.clase-kid__sub', p.isGuest ? 'Invitado' : `Nivel ${p.level ?? 1}`)), kick);
     return { el };
   }
   const kickKid = (id) => env.kick(id);         // confirmación y aviso: proyector.js (también sirve en plena partida)

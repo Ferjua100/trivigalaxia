@@ -23,7 +23,9 @@ export const FAST_ANSWER_MS = 5000;      // «respuesta rápida» en misiones y 
 const official = (packId) => (typeof packId === 'string' && !packId.includes(':') ? packId : null); // los paquetes propios no cuentan
 
 const correctAnswers = (target, extra) => ({ kind: 'count', target, events: { answer: (d) => d.correct }, ...extra });
-const gamesPlayed = (target, extra) => ({ kind: 'count', target, events: { game_end: (d) => d.total > 0 }, ...extra });
+// Una Escalera estelar cuenta como partida jugada desde el primer peldaño subido: caer en la primera pregunta es un solo toque,
+// y veinte toques no pueden completar «Juega 20 partidas» (docs/ESCALERA.md §4.8).
+const gamesPlayed = (target, extra) => ({ kind: 'count', target, events: { game_end: (d) => d.total > 0 && (d.mode !== 'ladder' || d.correct > 0) }, ...extra });
 const combo = (target, extra) => ({ kind: 'max', target, events: { answer: (d) => (d.correct ? d.streak : 0) }, ...extra });
 const fastAnswers = (target, extra) => ({ kind: 'count', target, events: { answer: (d) => d.correct && d.ms <= FAST_ANSWER_MS }, ...extra });
 const perfectGames = (target, extra) => ({ kind: 'count', target, events: { game_end: (d) => d.perfect && d.total >= 5 }, ...extra });
@@ -55,6 +57,8 @@ const DAILY = [
     { kind: 'max', target: 10, requires: { modes: ['survival'] }, events: { survival_end: (d) => d.correct } }),
   daily('d-contrarreloj-8', 'modos', '⏱️', 'Acierta 8 preguntas en un Contrarreloj', { coins: 50, xp: 40 },
     { kind: 'max', target: 8, requires: { modes: ['timeattack'] }, events: { timeattack_end: (d) => d.correct } }),
+  daily('d-escalera-5', 'modos', '🪜', 'Sube 5 peldaños en una partida de Escalera estelar', { coins: 50, xp: 40 },
+    { kind: 'max', target: 5, requires: { modes: ['ladder'] }, events: { ladder_end: (d) => d.step } }),
   daily('d-repaso-1', 'repaso', '🔁', 'Completa 1 partida de Repaso', { coins: 40, xp: 40 },
     { kind: 'count', target: 1, requires: { wrong: 10, modes: ['review'] }, events: { review_done: () => 1 } }),
   daily('d-online-1', 'online', '⚔️', 'Juega 1 batalla online', { coins: 50, xp: 40 },
@@ -71,7 +75,8 @@ const WEEKLY = [
   weekly('w-perfectas-3', 'perfecta', '💯', 'Termina 3 partidas sin ningún fallo', { coins: 250, xp: 120, gems: 3 }, perfectGames(3)),
   weekly('w-planetas-4', 'explorar', '🪐', 'Juega en 4 planetas distintos', { coins: 200, xp: 100, gems: 2 }, distinctPacks(4)),
   weekly('w-dias-4', 'constancia', '🗓️', 'Juega al menos una partida 4 días distintos', { coins: 250, xp: 120, gems: 3 },
-    { kind: 'distinct', target: 4, days: 4, events: { game_end: (d, info) => info.day } }),
+    // como «Juega N partidas»: una Escalera estelar cuenta desde el primer peldaño (caer en la primera es un solo toque)
+    { kind: 'distinct', target: 4, days: 4, events: { game_end: (d, info) => (d.mode !== 'ladder' || d.correct > 0) && info.day } }),
   weekly('w-reto-3', 'reto', '📅', 'Completa el reto diario 3 días', { coins: 200, xp: 100, gems: 2 },
     { kind: 'count', target: 3, days: 3, requires: { modes: ['daily'] }, events: { daily_done: () => 1 } }),
   weekly('w-campana-8', 'campana', '🚩', 'Supera 8 niveles de la Campaña', { coins: 250, xp: 120, gems: 3 }, adventureLevels(8)),

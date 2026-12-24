@@ -83,6 +83,7 @@ export default function createImagesService(ctx) {
       "SELECT questions FROM homework WHERE instr(questions, 'foto:') > 0",
       "SELECT report FROM class_reports WHERE instr(report, 'foto:') > 0",
       "SELECT state FROM solo_games WHERE instr(state, 'foto:') > 0",
+      "SELECT value FROM app_kv WHERE key = 'solo:parked' AND instr(value, 'foto:') > 0", // apartadas al apagar: aquí aún no han vuelto (services/games.js)
       "SELECT state FROM saved_rooms WHERE instr(state, 'foto:') > 0", // al arrancar se limpia antes de recuperar las salas (AULA §4)
     ].map((query) => db.prepare(query).pluck()),
   };

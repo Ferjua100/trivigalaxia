@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createCoreTestContext as createTestContext } from '../helpers.js';
 import { ECONOMY, LEAGUES, levelFromXp, xpToNext } from '../../shared/constants.js';
-import { itemsForLevel } from '../../server/services/progression.js';
+import { levelReward } from '../../shared/levels.js';
 
 /** XP total necesaria para estar justo en `level`. */
 const xpForLevel = (level) => Array.from({ length: level - 1 }, (_, i) => xpToNext(i + 1)).reduce((a, b) => a + b, 0);
@@ -11,32 +11,36 @@ test('addXp sin subir de nivel', async (t) => {
   const tc = await createTestContext();
   t.after(() => tc.close());
   const user = tc.createUser();
-  const out = tc.services.progression.addXp(user.id, 99);
-  assert.equal(out.xp, 99);
+  const out = tc.services.progression.addXp(user.id, xpToNext(1) - 1);
+  assert.equal(out.xp, 59);
   assert.deepEqual(out.levelUps, []);
   const after = tc.services.users.getById(user.id);
-  assert.equal(after.xp, 99);
+  assert.equal(after.xp, 59);
   assert.equal(after.coins, ECONOMY.startCoins);
 });
 
-test('subir un nivel da monedas y gema, y desbloquea el planeta de nivel 2', async (t) => {
+test('subir un nivel da el premio de la tabla del Camino (marco, monedas y gema) y desbloquea el planeta de nivel 2', async (t) => {
   const tc = await createTestContext();
   t.after(() => tc.close());
   const user = tc.createUser();
-  const out = tc.services.progression.addXp(user.id, 100);
-  assert.deepEqual(out.levelUps, [{ level: 2, rewards: { coins: ECONOMY.levelUpCoins, gems: ECONOMY.levelUpGems, chests: [], items: [], packs: ['nivel'] } }]);
+  const out = tc.services.progression.addXp(user.id, xpToNext(1));
+  assert.deepEqual(out.levelUps, [{ level: 2, rewards: { coins: ECONOMY.levelUpCoins, gems: ECONOMY.levelUpGems, powerups: {}, chests: [], items: [{ kind: 'frame', id: 'fugaz' }], packs: ['nivel'] } }]);
   assert.equal(out.coins, 0, 'el premio de nivel va dentro de levelUps, no en el total');
+  assert.deepEqual([out.items, out.packs, out.powerups], [[], [], {}], 'ni el marco ni el planeta salen sueltos');
   const after = tc.services.users.getById(user.id);
   assert.equal(after.coins, ECONOMY.startCoins + ECONOMY.levelUpCoins);
   assert.equal(after.gems, ECONOMY.startGems + ECONOMY.levelUpGems);
   assert.ok(tc.services.packs.owns(user.id, 'nivel'));
+  assert.ok(tc.services.inventory.ownsItem(user.id, 'frame', 'fugaz'));
+  assert.deepEqual(tc.services.progression.levelBundle(2), levelReward(2, { packs: tc.services.control.activePacks() }), 'no hay otra lista de premios: es la de shared/levels.js');
 });
 
-test('varios niveles de golpe: cofre cada 5 niveles y cosméticos de cada nivel', async (t) => {
+test('varios niveles de golpe: cada uno con lo suyo (comodines en el 4, cofre y avatar en el 5)', async (t) => {
   const tc = await createTestContext();
   t.after(() => tc.close());
   const { progression, inventory, users } = tc.services;
   const user = tc.createUser();
+  const startStock = inventory.getPowerups(user.id);
   const out = progression.addXp(user.id, xpForLevel(7) + 10);
   assert.deepEqual(out.levelUps.map((l) => l.level), [2, 3, 4, 5, 6, 7]);
   const byLevel = Object.fromEntries(out.levelUps.map((l) => [l.level, l.rewards]));
@@ -45,7 +49,7 @@ test('varios niveles de golpe: cofre cada 5 niveles y cosméticos de cada nivel'
   assert.deepEqual(byLevel[5].items, [{ kind: 'avatar', id: 'dino' }]);
   assert.deepEqual(byLevel[6].items, [{ kind: 'title', id: 'cadete' }]);
   assert.deepEqual(byLevel[7].items, [{ kind: 'frame', id: 'estrellas' }]);
-  assert.deepEqual(byLevel[4], { coins: ECONOMY.levelUpCoins, gems: ECONOMY.levelUpGems, chests: [], items: [], packs: [] });
+  assert.deepEqual(byLevel[4], { coins: ECONOMY.levelUpCoins, gems: ECONOMY.levelUpGems, powerups: { double: 1, skip: 1 }, chests: [], items: [], packs: [] });
   const after = users.getById(user.id);
   assert.equal(levelFromXp(after.xp).level, 7);
   assert.equal(after.coins, ECONOMY.startCoins + 6 * ECONOMY.levelUpCoins);
@@ -53,7 +57,8 @@ test('varios niveles de golpe: cofre cada 5 niveles y cosméticos de cada nivel'
   assert.equal(inventory.countChests(user.id), 1);
   assert.ok(inventory.ownsItem(user.id, 'avatar', 'dino'));
   assert.ok(inventory.ownsItem(user.id, 'frame', 'estrellas'));
-  assert.deepEqual(itemsForLevel(10), [{ kind: 'avatar', id: 'astro' }]);
+  const stock = inventory.getPowerups(user.id);
+  assert.deepEqual([stock.double, stock.skip], [startStock.double + 1, startStock.skip + 1], 'los comodines del nivel 4 están en la mochila');
 });
 
 test('emite level_up por cada nivel y recoge lo que devuelven los oyentes', async (t) => {
@@ -67,6 +72,28 @@ test('emite level_up por cada nivel y recoge lo que devuelven los oyentes', asyn
   const out = tc.services.progression.addXp(tc.createUser().id, xpForLevel(4));
   assert.deepEqual(levels, [2, 3, 4]);
   assert.deepEqual(out.achievements.map((a) => a.id), ['nivel-2', 'nivel-3', 'nivel-4']);
+});
+
+test('si un oyente da más XP a mitad del pago, los niveles de esa XP también se pagan, una vez y en orden', async (t) => {
+  const tc = await createTestContext();
+  t.after(() => tc.close());
+  const { progression, events, users } = tc.services;
+  const user = tc.createUser();
+  let bonus = xpForLevel(6) - xpForLevel(3);
+  events.on('level_up', (userId, data) => {
+    if (data.level !== 2 || !bonus) return undefined;
+    const extra = bonus;
+    bonus = 0;
+    return progression.addXp(userId, extra);      // como una misión que diera experiencia al subir de nivel
+  });
+  const out = progression.addXp(user.id, xpForLevel(3));
+  assert.deepEqual(out.levelUps.map((l) => l.level), [2, 3, 4, 5, 6]);
+  assert.equal(out.xp, xpForLevel(6));
+  const after = users.getById(user.id);
+  assert.deepEqual([after.xp, levelFromXp(after.xp).level], [xpForLevel(6), 6]);
+  assert.equal(after.coins, ECONOMY.startCoins + 5 * ECONOMY.levelUpCoins);
+  assert.equal(tc.db.prepare('SELECT levels_paid FROM users WHERE id = ?').pluck().get(user.id), 6);
+  assert.deepEqual(progression.addXp(user.id, 1).levelUps, []);
 });
 
 test('addXp valida la cantidad y el usuario', async (t) => {

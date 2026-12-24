@@ -22,6 +22,9 @@ export const PUBLIC_QUESTION_KEYS = Object.freeze([
   'seq', 'number', 'id', 'packId', 'd', 't', 'q', 'options', 'image', 'optionImages', 'sound', 'canSkipSound', 'timeLimitMs', 'leadMs', 'remainingMs', 'eliminated', 'powerup', 'double', 'shield', 'secondChance',
 ].sort());
 
+/** Lo que lleva además una pregunta de la Escalera estelar: lo que han enseñado sus comodines (docs/ESCALERA.md §4.7). */
+export const LADDER_QUESTION_KEYS = Object.freeze(['lifelines']);
+
 /** Lo que llevan además las de formato nuevo (docs/FORMATOS.md §3). */
 export const FORMAT_QUESTION_KEYS = Object.freeze({ match: ['left', 'right'], order: ['items', 'ends'], write: ['kind', 'unit', 'maxLength'] });
 
@@ -33,6 +36,7 @@ function findInternalKeys(value, path = '$') {
   const found = [];
   for (const [key, child] of Object.entries(value)) {
     if (key === 'image') continue; // { src, alt, w, h }: su `alt` sí se enseña
+    if (key === 'plan' && path === '$.game.ladder') continue; // Escalera estelar: la dificultad de cada peldaño sí se enseña
     if (INTERNAL_KEYS.has(key)) found.push(`${path}.${key}`);
     found.push(...findInternalKeys(child, `${path}.${key}`));
   }
@@ -48,7 +52,7 @@ export function assertNoLeak(body) {
   const { game, question, result, effect } = body;
   assert.deepEqual(findInternalKeys({ game, question, result, effect }), [], 'la respuesta lleva campos internos del motor');
   if (!question) return;
-  assert.deepEqual(Object.keys(question).sort(), [...PUBLIC_QUESTION_KEYS, ...(FORMAT_QUESTION_KEYS[question.t] ?? [])].sort());
+  assert.deepEqual(Object.keys(question).sort(), [...PUBLIC_QUESTION_KEYS, ...(FORMAT_QUESTION_KEYS[question.t] ?? []), ...(game?.mode === 'ladder' ? LADDER_QUESTION_KEYS : [])].sort());
   // Explicación de los paquetes de prueba: «Explicación de la pregunta <d>-<n> del paquete <id>.»
   if (question.packId.startsWith('custom:')) return; // las de los paquetes de profe las mira tests/paquetes-kit.js
   const [, d, n] = question.id.match(/-(\d)-0*(\d+)$/);

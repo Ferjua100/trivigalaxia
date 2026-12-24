@@ -6,12 +6,15 @@
 //   const xp = XpBar({ totalXp: 1240 });            // calcula nivel con levelFromXp (shared/constants.js)
 //   await xp.animateTo(1600, { onLevelUp: (lvl) => ... });
 //   const ls = LoadingScreen({ title: 'Viajando al planeta...', art: mascota });  ls.setProgress(0.4);  ls.remove();
+//   RankMedal(me.level, { size: null, number: true })   // insignia de rango EN GRANDE (cabecera, perfil, Camino); junto a un nombre: RankBadge (rank.js)
 
-import { h, s, animate, countUp, fmtNumber, reducedMotion, wait, toNode } from '../core/dom.js';
+import { h, s, animate, countUp, fmtNumber, reducedMotion, wait, toNode, useCss } from '../core/dom.js';
 import { levelFromXp, xpToNext, MAX_LEVEL } from '/shared/constants.js';
+import { rankFor } from '/shared/levels.js';
 import { sfx } from '../audio/sfx.js';
 import { iconNode } from './glyphs.js';
 import { safeArt } from '../core/art.js';
+import { RankBadge } from './rank.js';
 
 const COLORS = ['accent', 'ok', 'xp', 'info', 'bad', 'warn', 'coin'];
 
@@ -65,6 +68,25 @@ export function levelBadgeSvg() {
     s('circle', { cx: 32, cy: 31, r: 21.5, fill: '#D9C6FF' }),
     s('circle', { cx: 32, cy: 31, r: 21.5, fill: 'none', stroke: '#8E5CF5', 'stroke-width': 2 }),
     s('path', { d: 'M15.5 24a18 18 0 0 1 9.5-9.5', fill: 'none', stroke: '#fff', 'stroke-width': 3.2, 'stroke-linecap': 'round', opacity: .95 }));
+}
+
+/** Estilos de las piezas del Camino de niveles que salen fuera de su pantalla (insignia de la barra superior, tarjeta
+ *  «Siguiente premio», rango nuevo en las recompensas). Llamadas repetidas no hacen nada. */
+export const useLevelsCss = () => useCss('/css/views/niveles.css');
+
+/**
+ * Insignia de rango EN GRANDE (barra superior, perfil, Camino de niveles, subida de rango): la misma de `RankBadge`
+ * (rank.js, la que va junto a los nombres), que dibuja `rankEl` (art/ranks.js), sin tamaño fijo por defecto.
+ * level: nivel del jugador (1-100) · o: { size = null (lo dimensiona tu CSS) | px | medida CSS, number = false (true: con el
+ *   número del nivel), animated = false, class }
+ * Devuelve un <svg>, o null si no hay nivel (los invitados no tienen rango) o si el dibujo fallara.
+ */
+export function RankMedal(level, o = {}) {
+  if (!rankFor(level)) return null;
+  try {
+    const el = RankBadge(level, { ...o, size: o.size === undefined ? null : o.size });
+    return el instanceof Element ? el : null;
+  } catch (e) { console.warn('[arte] rankEl', e); return null; }
 }
 
 /**

@@ -1,0 +1,43 @@
+/* TriviGalaxia · Arte — ESCALERA ESTELAR. Animaciones y estados de las piezas de /js/art/escalera.js (clases `tga-esc-*`).
+   La carga la pantalla del modo con useCss(LADDER_ART_CSS). Solo transform y opacity, como el resto del arte (docs/ESCALERA.md §4.13).
+   Las piezas también usan utilidades de /js/art/art.css (tga-twinkle, tga-blink, tga-float), que ya está enlazada en index.html.
+   Todo se para con «menos movimiento» (prefers-reduced-motion y la clase .reduce-motion) y con .tga-paused. */
+
+.tga-esc { display: block; overflow: visible; }
+
+/* comodín gastado: apagado y en gris (la pantalla, además, lo dice con texto) */
+.tga-esc-lifeline.is-used { opacity: .42; filter: grayscale(1); }
+
+/* resplandores (debajo de las plataformas, baliza de la estación, halo de la estrella) */
+.tga-esc-glow, .tga-esc-flame, .tga-esc-beat, .tga-esc-wave, .tga-esc-dot, .tga-esc-fig { transform-box: fill-box; transform-origin: 50% 50%; }
+.tga-esc-glow--on { animation: tga-esc-glow 2.2s ease-in-out infinite; }
+@keyframes tga-esc-glow { 0%, 100% { transform: scale(.86); opacity: .45; } 50% { transform: scale(1.1); opacity: .85; } }
+
+/* la nave: se mece y la llama parpadea */
+.tga-esc-anim.tga-esc-climber { animation: tga-esc-bob 2.4s ease-in-out infinite; }
+.tga-esc-flame { transform-origin: 50% 0; animation: tga-esc-flame .5s ease-in-out infinite alternate; }
+@keyframes tga-esc-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5%); } }
+@keyframes tga-esc-flame { from { transform: scale(.92, .72); } to { transform: scale(1.04, 1.12); } }
+
+/* la estrella de la cima late despacio cuando está encendida */
+.tga-esc-beat { animation: tga-esc-beat 2.6s ease-in-out infinite; }
+@keyframes tga-esc-beat { 0%, 100% { transform: scale(1) rotate(0deg); } 50% { transform: scale(1.05) rotate(2.5deg); } }
+
+/* habitantes: esperan balanceándose, piensan, agitan la paleta o saltan */
+.tga-esc-fig { transform-origin: 50% 100%; }
+.tga-esc-fig--anim.tga-esc-fig--idle, .tga-esc-fig--anim.tga-esc-fig--think, .tga-esc-fig--anim.tga-esc-fig--vote { animation: tga-esc-sway 3.4s ease-in-out infinite; }
+.tga-esc-fig--anim.tga-esc-fig--cheer { animation: tga-esc-hop .72s ease-in-out infinite; }
+.tga-esc-wave { transform-origin: 20% 100%; animation: tga-esc-wave .9s ease-in-out infinite alternate; }
+.tga-esc-dot { animation: tga-esc-dot 1.6s ease-in-out infinite; }
+.tga-esc-dot--b { animation-delay: -.5s; }
+.tga-esc-d1 { animation-delay: -.35s; } .tga-esc-d2 { animation-delay: -.8s; } .tga-esc-d3 { animation-delay: -1.3s; }
+.tga-esc-d4 { animation-delay: -.55s; } .tga-esc-d5 { animation-delay: -1.05s; }
+@keyframes tga-esc-sway { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+@keyframes tga-esc-hop { 0%, 100% { transform: translateY(0) scale(1.03, .97); } 45% { transform: translateY(-7%) scale(.98, 1.03); } }
+@keyframes tga-esc-wave { from { transform: rotate(-7deg); } to { transform: rotate(9deg); } }
+@keyframes tga-esc-dot { 0%, 100% { transform: scale(.7); opacity: .55; } 50% { transform: scale(1.1); opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tga-esc, .tga-esc * { animation: none !important; }
+}
+.reduce-motion .tga-esc, .reduce-motion .tga-esc * { animation: none !important; }

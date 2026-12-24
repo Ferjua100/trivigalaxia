@@ -180,6 +180,11 @@ button.currency:active, a.currency:active { transform: scale(.95); }
 /* seleccionada: se queda hundida, con contorno blanco que late mientras llega la corrección */
 .answer.is-selected .answer__face { transform: translateY(-2px); }
 .answer.is-selected { box-shadow: 0 0 0 4px #fff, 0 0 1.6rem rgba(255, 255, 255, .55); animation: tg-selected-pulse 1s var(--e-in-out) infinite; }
+/* marcada sin confirmar (AnswerGrid `mark`): contorno dorado quieto y las demás un poco apagadas; sigue pulsable para quitarla */
+.answer.is-marked .answer__face { transform: translateY(-3px); }
+.answer.is-marked { box-shadow: 0 0 0 4px #fff, 0 0 0 8px var(--accent), 0 0 1.4rem var(--accent-glow); z-index: 1; }
+.answers.has-mark .answer:not(.is-marked, .is-eliminated) { filter: saturate(.7) brightness(.86); }
+.answers.has-mark .answer:not(.is-marked, .is-eliminated):not(:disabled):hover { filter: saturate(.9) brightness(1); }
 /* correcta */
 .answer.is-correct { --a: var(--ok); --a-hi: var(--ok-hi); --a-lo: var(--ok-lo); box-shadow: 0 0 0 4px #fff, 0 0 2.2rem var(--ok-hi); animation: tg-answer-correct .7s var(--e-spring); z-index: 1; }
 .answer.is-correct .answer__mark { display: grid; background: var(--ok); animation: tg-pop-in var(--t-slow) var(--e-spring) .1s both; }
@@ -296,6 +301,16 @@ button.currency:active, a.currency:active { transform: scale(.95); }
 .league__text { display: flex; flex-direction: column; line-height: 1.15; }
 .league__name { font: 600 var(--fs-lg)/1.1 var(--font-display); color: var(--lc); filter: brightness(1.25); }
 .league__trophies { font: 600 var(--fs-sm)/1.2 var(--font-display); color: var(--text-dim); font-variant-numeric: tabular-nums; }
+
+/* ================================================================== */
+/* INSIGNIA DE RANGO JUNTO AL NOMBRE (ui/rank.js)                       */
+/* ================================================================== */
+/* .rank-pin — RankBadge(level, { pin: true }): la insignia prendida en la esquina de abajo a la derecha del avatar del
+   jugador. Va ahí, y no en la línea del nombre, para no desplazar ni recortar nunca un nombre largo y para verse siempre
+   (móvil, pizarra con 30 alumnos). Es hija de la CAJA del avatar, que tiene que ser `position: relative`. Nunca baja de
+   20 px, que es donde las insignias aún se distinguen por la silueta. */
+svg.rank-badge.rank-pin { position: absolute; right: -12%; bottom: -8%; width: max(20px, 1.25rem, 42%); height: max(20px, 1.25rem, 42%); margin: 0; filter: drop-shadow(0 1.5px 0 rgba(3, 5, 25, .45)); }
+.lboard__avatar { position: relative; }
 
 /* ================================================================== */
 /* CLASIFICACIÓN Y PODIO                                                */

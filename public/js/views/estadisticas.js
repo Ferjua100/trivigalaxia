@@ -16,7 +16,7 @@ import {
 } from '/js/ui/index.js';
 import { createMascot, planetEl, icon } from '/js/art/index.js';
 import { control } from '/js/core/control.js';
-import { loadPacks, failState, dayParts, fmtSeconds, MODE_ICONS } from '/js/views/perfil/social.js';
+import { loadPacks, failState, dayParts, fmtSeconds, modeIconEl } from '/js/views/perfil/social.js';
 
 const MAX_PLANETS = 5;        // planetas a la vista antes de «Ver todos»
 const pct = (n) => `${fmtNumber(n)} %`;
@@ -196,17 +196,17 @@ export default async function view(ctx) {
     const rest = (st.byMode ?? []).filter((m) => !(m.games > 0));
     const cards = played.map((m) => {
       const online = ['quick', 'private'].includes(m.mode);
-      return h('li.estad-mode', { aria: { label: `${m.name}: mejor puntuación ${m.bestScore}, récord de aciertos ${m.bestCorrect}, ${m.games} partidas` } },
-        h('span.estad-mode__icon', icon(MODE_ICONS[m.mode] ?? 'jugar', { size: null })),
+      return h('li.estad-mode', { aria: { label: `${m.name}: mejor puntuación ${m.bestScore}, ${m.mode === 'ladder' ? 'peldaño más alto' : 'récord de aciertos'} ${m.bestCorrect}, ${m.games} partidas` } },
+        h('span.estad-mode__icon', modeIconEl(m.mode, { size: null })),
         h('span.estad-mode__text', h('span.estad-mode__name', m.name),
           h('span.estad-mode__best.t-num', fmtNumber(m.bestScore), h('small', ' puntos')),
-          h('span.estad-mode__sub', `Récord de aciertos: ${fmtNumber(m.bestCorrect)}`),
+          h('span.estad-mode__sub', m.mode === 'ladder' ? `Peldaño más alto: ${fmtNumber(m.bestCorrect)}` : `Récord de aciertos: ${fmtNumber(m.bestCorrect)}`),
           h('span.estad-mode__sub', online ? `${plural(m.games, 'partida', 'partidas')} · ${plural(m.wins, 'victoria', 'victorias')}` : plural(m.games, 'partida', 'partidas'))));
     });
     return Panel({ title: 'Récords por modo', icon: 'trofeo', pad: 'sm', class: 'estad-panel estad-modes-panel' },
       cards.length ? h('ul.estad-modes', cards) : null,
       rest.length ? h('div.estad-rest', h('span.estad-rest__label', cards.length ? 'Aún por estrenar:' : 'Todos los modos están por estrenar:'),
-        h('ul.estad-rest__list', rest.map((m) => h('li', Chip({ icon: icon(MODE_ICONS[m.mode] ?? 'jugar', { size: 18 }), label: m.name }))))) : null);
+        h('ul.estad-rest__list', rest.map((m) => h('li', Chip({ icon: modeIconEl(m.mode, { size: 18 }), label: m.name }))))) : null);
   }
 
   load();

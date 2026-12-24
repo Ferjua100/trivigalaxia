@@ -350,3 +350,10 @@
 .tga-wheel-rotor { transform-origin: 0 0; will-change: transform; }
 .tga-medal-swing { transform-origin: 60px 62px; animation: tga-medal-swing 2.6s ease-in-out infinite alternate; }
 @keyframes tga-medal-swing { 0% { transform: rotate(-5deg); } 100% { transform: rotate(5deg); } }
+
+/* ═════════ Camino de niveles: avatares de nivel (avatars.js) ═════════ */
+/* branquias del ajolote: abanican desde donde nacen */
+.tga-gill { transform-box: fill-box; transform-origin: 0% 50%; animation: tga-gill 2.6s ease-in-out infinite; }
+@keyframes tga-gill { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(8deg); } }
+/* giros alrededor del centro del medallón: con marco el viewBox empieza en -15 y «50% 50%» dejaba el eje en (65, 65) */
+.tga-avatar .tga-spin-slow, .tga-frame .tga-spin-slow, .tga-avatar .tga-spin-mid, .tga-frame .tga-spin-mid { transform-origin: 50px 50px; }

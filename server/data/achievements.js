@@ -16,7 +16,7 @@
 // Un logro cuenta como CONSEGUIDO al alcanzar su primer nivel; de eso dependen los planetas y
 // cosméticos con desbloqueo 'achievement' (shared/catalog.js y el manifiesto), cuyos ids obligatorios
 // son: aciertos-500, rapido-50, combo-15, aventura-5-jefes, aventura-completa, planetas-10, racha-30-dias.
-import { ADVENTURE, LEAGUES } from '../../shared/constants.js';
+import { ADVENTURE, LADDER, LEAGUES } from '../../shared/constants.js';
 
 export { FAST_ANSWER_MS } from './missions.js';
 
@@ -111,6 +111,16 @@ export const ACHIEVEMENTS = Object.freeze([
   { id: 'contrarreloj-10', icon: '⏱️', category: 'modos', name: 'Contra el reloj', desc: (n) => `Acierta ${n} preguntas en un solo Contrarreloj.`,
     events: ['timeattack_end', 'game_end'], metric: (m) => Math.max(m.counter('best_correct:timeattack'), m.counter('ach:timeattack_best')),
     tiers: [tier(10, 80), tier(18, 200, 2), tier(25, 500, 5)] },
+  // Escalera estelar (docs/ESCALERA.md §4.10)
+  { id: 'escalera-peldanos', icon: '🪜', category: 'modos', name: 'Rumbo a las estrellas',
+    desc: (n) => (n >= LADDER.steps ? 'Llega a la cima de la Escalera estelar.' : `Sube ${n} peldaños en una partida de Escalera estelar.`),
+    events: ['ladder_end', 'game_end'], metric: (m) => Math.max(m.counter('best_correct:ladder'), m.counter('ach:ladder_best')),
+    tiers: [tier(5, 60), tier(10, 150, 1), tier(15, 400, 4)] },
+  { id: 'escalera-sin-comodines', icon: '⭐', category: 'modos', name: 'Por mis propios medios',
+    desc: () => 'Sube 10 peldaños de la Escalera estelar sin gastar ningún comodín.',
+    events: ['ladder_end'], metric: counter('ach:ladder_clean'), tiers: [tier(1, 200, 2)] },
+  { id: 'escalera-cimas', icon: '👑', category: 'modos', name: 'Vecino de la cima', desc: (n) => `Llega a la cima de la Escalera estelar ${veces(n)}.`,
+    events: ['ladder_end'], metric: counter('ach:ladder_tops'), tiers: [tier(2, 200, 2), tier(5, 400, 4), tier(15, 1000, 10)] },
   { id: 'reto-diario-1', icon: '📅', category: 'modos', name: 'Reto del día', desc: (n) => `Completa el reto diario ${veces(n)}.`,
     events: ['daily_done'], metric: counter('ach:daily_done'), tiers: [tier(1, 50), tier(7, 200, 2), tier(30, 600, 6)] },
   { id: 'reto-perfecto', icon: '🌞', category: 'modos', name: 'Día redondo', desc: () => 'Acierta todas las preguntas de un reto diario.',
@@ -152,7 +162,7 @@ export const ACHIEVEMENTS = Object.freeze([
     events: ['login_day'], metric: (m) => m.user.bestLoginStreak, tiers: [tier(30, 500, 5), tier(60, 800, 10), tier(100, 1500, 20)] },
   { id: 'nivel-5', icon: '🆙', category: 'constancia', name: 'Subiendo como un cohete', desc: (n) => `Llega al nivel ${n}.`,
     events: ['level_up'], metric: (m) => m.level, tiers: [tier(5, 100, 1), tier(15, 250, 3), tier(30, 600, 6)] },
-  { id: 'nivel-50', icon: '🌠', category: 'constancia', name: 'Leyenda del universo', desc: (n) => `Llega al nivel ${n}.`,
+  { id: 'nivel-50', icon: '🌠', category: 'constancia', name: 'Medio Camino', desc: (n) => `Llega al nivel ${n}.`,
     events: ['level_up'], metric: (m) => m.level, tiers: [tier(50, 1500, 15)] },
   { id: 'misiones-5', icon: '✅', category: 'constancia', name: 'Misión cumplida', desc: (n) => `Completa y recoge ${n} misiones.`,
     events: ['missions'], metric: counter('ach:missions'), tiers: [tier(5, 60), tier(30, 200, 2), tier(100, 500, 5)] },

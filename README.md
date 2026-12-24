@@ -6,12 +6,18 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
 
 - **Para jugar solo**: partida rápida, contrarreloj, supervivencia, campaña por niveles con jefes,
   reto diario y repaso de las preguntas falladas.
+- **Para tener ganas de seguir**: un **Camino de niveles** del 1 al 100 con un premio distinto en cada nivel (avatares,
+  marcos, temas, títulos, cofres, comodines…) que se ve entero desde el principio, y diez **rangos** con su insignia
+  (de Cadete a Leyenda) que se estrenan cada diez niveles. Cuenta igual lo que se juega solo, en batallas y en clase.
 - **Para jugar con otros**: batallas rápidas online de 2 a 4 jugadores, siempre contra personas (no hay
   bots: si no hay nadie buscando, se espera o se crea una sala para invitar a un amigo), salas privadas con código para la familia y los
   amigos, y **modo clase** para que el profe lance una partida a toda el aula. El modo clase es solo
   para profes: se activa en la cuenta del profe desde **Zona de adultos › Juego online › Cuenta de
   profe**, y entonces puede usar en clase los 24 planetas aunque no los tenga (los alumnos entran con
   el código, no necesitan nada y no ganan esos planetas por jugar).
+- **Escalera estelar**: un modo para jugar solo, con la mecánica de los concursos de la tele y el aspecto del juego. 15 preguntas
+  de cuatro respuestas, sin reloj y cada una con más premio; se marca una respuesta y se confirma, hay dos estaciones espaciales
+  seguras (peldaños 5 y 10), tres comodines propios (Mitad, El público y Llamada a Lumi) y se puede plantar cuando se quiera.
 - **24 planetas** y **14.292 preguntas**. En 23 planetas hay 400 de texto (9.200 en total), 100 de cada dificultad, y además 2.307 **con
   imagen** (unas 100 por planeta, más en las fáciles): dibujos, mapas, relojes, gráficos… Otro, el **Planeta Banderas**, tiene 400
   preguntas sobre las banderas del mundo, casi todas con imagen. Y en todos, 80 más (1.920) de **unir parejas, ordenar y escribir la
@@ -220,7 +226,9 @@ Los pasos exactos de cada plataforma están en [docs/DEPLOY.md §9.1](docs/DEPLO
   carpeta y en GitHub Desktop pulsa **Commit to main** y **Push origin**: se actualiza solo en unos
   minutos. En el VPS: `docker compose --profile https up -d --build`. Se puede
   hacer con gente jugando online: las salas se guardan y siguen donde estaban al volver (las clases, en pausa hasta que
-  el profe diga). Si el corte dura más de 15 minutos, terminan con lo jugado.
+  el profe diga). Si el corte dura más de 15 minutos, terminan con lo jugado. Las pestañas que se quedan abiertas siguen con lo
+  que estaban haciendo; al abrir otra pantalla ven «Hay una versión nueva del juego» y, con pulsar «Recargar», siguen en esa
+  pantalla con la versión nueva, sin perder nada.
 - **Un jugador ha perdido la contraseña y el código**: el profe la mira o le pone otra en **Zona de adultos ›
   Cuentas**; si no puede, `node tools/reset-password.mjs <apodo>`
   (en el mismo sitio que las copias).

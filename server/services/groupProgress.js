@@ -68,7 +68,7 @@ export default function createGroupProgressService(ctx) {
     const students = groups.members(groupId).map((member) => {
       const mine = byStudent.get(member.userId) ?? [];
       return {
-        userId: member.userId, username: member.username, alias: member.alias, avatar: member.avatar,
+        userId: member.userId, username: member.username, alias: member.alias, avatar: member.avatar, level: member.level,
         ...line(mine.reduce((n, r) => n + r.answers, 0), mine.reduce((n, r) => n + r.correct, 0)),
         homeworkDone: member.homework.done,
         homeworkTotal: member.homework.total,

@@ -32,7 +32,8 @@ export function walletReason(reason = '', packs = new Map()) {
   if (a === 'chest') return CHESTS[b]?.name ?? 'Cofre';
   if (a === 'mission') return 'Misión cumplida';
   if (a === 'missions_daily_bonus') return 'Misiones del día completas';
-  if (a.startsWith('level_')) return `Subida al nivel ${a.slice(6)}`;
+  // `level_<n>:camino`: lo que la cuenta recibió por un nivel que ya tenía, al llegar el Camino de niveles (docs/NIVELES.md §2.4)
+  if (a.startsWith('level_')) return b === 'camino' ? `Novedad del Camino · nivel ${a.slice(6)}` : `Subida al nivel ${a.slice(6)}`;
   if (a === 'achievement') return 'Logro conseguido';
   if (a === 'shop') {
     const name = b === 'pack' ? packs.get(c) : b === 'powerup' ? POWERUPS[c]?.name : b === 'chest' ? CHESTS[c]?.name : findItem?.(b, c)?.name;

@@ -10,6 +10,7 @@
 //   'daily_done'      { correct, total, score }
 //   'survival_end'    { correct }
 //   'timeattack_end'  { correct }
+//   'ladder_end'      { step, finalStep, outcome, top, cleanStep, lifelines }   Escalera estelar (docs/ESCALERA.md §4.8)
 //   'review_done'     { correct, cleared }
 //   'login_day'       { streak }
 //   'purchase'        { kind, id, currency, price }
@@ -21,7 +22,7 @@
 import { emptyRewards, mergeRewards } from './rewards.js';
 
 export const GAME_EVENTS = Object.freeze([
-  'answer', 'game_end', 'adventure_level', 'daily_done', 'survival_end', 'timeattack_end', 'review_done',
+  'answer', 'game_end', 'adventure_level', 'daily_done', 'survival_end', 'timeattack_end', 'ladder_end', 'review_done',
   'login_day', 'purchase', 'pack_owned', 'level_up', 'chest_opened', 'trophies', 'friend_added',
 ]);
 

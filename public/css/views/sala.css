@@ -498,3 +498,11 @@ body:has(.is-updating) .net-banner { display: none; }
   .sala-final__actions .btn[data-act='salir']:not(:only-child) .btn__face { padding-inline: 0; justify-content: center; }
   .sala-final__actions .btn[data-act='salir']:not(:only-child) .btn__icon { margin: 0; }
 }
+
+/* ------------------------------------------------------------------ */
+/* Insignias de rango (ui/rank.js)                                     */
+/* ------------------------------------------------------------------ */
+/* Van prendidas en la esquina del avatar (.rank-pin, game.css): aquí solo se prepara la caja de cada avatar. */
+.sala-seat__avatar, .sala-cd__avatar, .sala-class__mate-avatar, .sala-invite__avatar { position: relative; }
+.sala-invite__avatar { flex: none; display: grid; }
+.sala-rank--side .sala-rank__avatar > svg.rank-pin { right: -6%; bottom: -14%; }       /* tira estrecha: hacia abajo, que no pise los puntos de al lado */

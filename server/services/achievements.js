@@ -15,6 +15,7 @@ import { emptyRewards, mergeRewards } from './rewards.js';
 
 const PLANET_STARS = ADVENTURE.levelsPerPlanet * 3;
 const HARD_DIFFICULTY = 3; // «difícil» o más (Experto también cuenta)
+const LADDER_CLEAN_STEPS = 10; // logro «Por mis propios medios»: peldaños de la Escalera estelar sin gastar comodines
 
 /** Entrada de `rewards.achievements` al conseguir el nivel `tier` de un logro. */
 function unlockedView(def, tier) {
@@ -134,6 +135,12 @@ export default function createAchievementsService(ctx) {
     },
     survival_end: (userId, data) => activity.maxCounter(userId, 'ach:survival_best', Math.max(0, Math.floor(Number(data.correct) || 0))),
     timeattack_end: (userId, data) => activity.maxCounter(userId, 'ach:timeattack_best', Math.max(0, Math.floor(Number(data.correct) || 0))),
+    // Escalera estelar: el peldaño más alto, las cimas y haber subido 10 peldaños sin gastar ningún comodín.
+    ladder_end(userId, data) {
+      activity.maxCounter(userId, 'ach:ladder_best', Math.max(0, Math.floor(Number(data.step) || 0)));
+      if (data.top) activity.incrCounter(userId, 'ach:ladder_tops');
+      if (data.cleanStep >= LADDER_CLEAN_STEPS) activity.maxCounter(userId, 'ach:ladder_clean', 1);
+    },
     daily_done(userId, data) {
       activity.incrCounter(userId, 'ach:daily_done');
       if (data.total > 0 && data.correct >= data.total) activity.incrCounter(userId, 'ach:daily_perfect');

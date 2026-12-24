@@ -9,10 +9,11 @@
 
 import { h, useCss, fx } from '../core/dom.js';
 import { control, onControl } from '/js/core/control.js';
-import { CONTROL, SOLO_MODES, ONLINE_MODES, ADVENTURE, POWERUPS, POWERUP_LIMITS, ECONOMY, SCORING, ROOM, GROUPS, QUICK_PHRASES, DAILY_LOGIN_REWARDS } from '/shared/constants.js';
+import { CONTROL, SOLO_MODES, ONLINE_MODES, ADVENTURE, POWERUPS, POWERUP_LIMITS, ECONOMY, SCORING, ROOM, GROUPS, QUICK_PHRASES, DAILY_LOGIN_REWARDS, LADDER, LADDER_LIFELINES } from '/shared/constants.js';
 import { ScreenHeader, Panel, Button, Chip, DifficultyChip, RestingLine } from '../ui/index.js';
 import { icon, coinEl, gemEl, chestEl, lumiEl } from '../art/index.js';
 import { PruebaFormatos } from './ayuda/prueba.js';
+import { ladderIcon, lifelineIcon } from '/js/art/escalera.js';
 
 const POWERUP_ART = { fifty: '50-50', freeze: 'copo', double: 'x2', shield: 'escudo', skip: 'saltar' };
 const SECCIONES = [
@@ -40,13 +41,16 @@ const aviso = (ico, ...c) => h('p.ayuda-note', icon(ico, { size: 30 }), h('span'
 export default async function ayuda(ctx) {
   await useCss('/css/views/ayuda.css');
   const conSesion = ctx.session.authed;
+  // Los rangos del Camino de niveles (docs/NIVELES.md) salen de su tabla. Se carga aparte y con red de seguridad: una pestaña
+  // que se quedó abierta con la versión anterior del juego no puede leerla, y allí la ayuda sigue como estaba.
+  const RANGOS = (await import('/shared/levels.js').catch(() => null))?.RANKS ?? null;
   const ir = (ruta, query) => () => ctx.navigate(ruta, query ? { query } : undefined);
   const enlace = (label, ruta, ico, variant = 'secondary', query) => Button({ label, icon: ico, variant, onClick: ir(ruta, query) });
 
   const on = (modo) => control.modeOn(modo);
   /** Tarjetas de modos: solo los encendidos. `items` = [id, icono, nombre, texto]. */
   const modos = (...items) => { const list = items.filter(([id]) => on(id)); return list.length ? tarjetas(...list.map(([, ...t]) => tarjeta(...t))) : null; };
-  const apagados = () => ['adventure', 'timeattack', 'survival', 'daily', 'review'].filter((id) => !on(id)).map((id) => SOLO_MODES[id].name)
+  const apagados = () => ['adventure', 'timeattack', 'survival', 'ladder', 'daily', 'review'].filter((id) => !on(id)).map((id) => SOLO_MODES[id].name)
     .concat(on('quick') ? [] : ONLINE_MODES.quick.name, on('private') ? [] : 'Salas privadas', on('wheel') ? [] : 'Ruleta diaria');
 
   /* ================================================================ */
@@ -82,8 +86,24 @@ export default async function ayuda(ctx) {
         ['classic', 'rayo', SOLO_MODES.classic.name, `${SOLO_MODES.classic.questions} preguntas de los planetas que tú elijas.`],
         ['timeattack', 'cronometro', SOLO_MODES.timeattack.name, `${SOLO_MODES.timeattack.seconds} segundos para acertar todas las que puedas. Cada acierto te da tiempo extra. La partida dura, como mucho, ${SOLO_MODES.timeattack.maxSeconds / 60} minutos.`],
         ['survival', 'corazon', SOLO_MODES.survival.name, `Tienes ${SOLO_MODES.survival.lives} vidas y las preguntas son cada vez más difíciles. ¿Hasta dónde llegas?`],
+        ['ladder', ladderIcon({ size: null }), SOLO_MODES.ladder.name, `${LADDER.steps} preguntas sin reloj. Cada acierto sube un peldaño y el premio crece. Puedes plantarte y llevarte lo ganado, o seguir subiendo.`],
         ['daily', 'calendario', SOLO_MODES.daily.name, `Las mismas ${SOLO_MODES.daily.questions} preguntas para todo el mundo, una vez al día. Sin comodines.`],
         ['review', 'cerebro', SOLO_MODES.review.name, 'Vuelve a intentar las preguntas que fallaste. Si las aciertas dos veces, ¡superadas!']),
+      ...(on('ladder') ? [
+        titulo(`Cómo se sube la ${SOLO_MODES.ladder.name}`),
+        pasos(
+          [b('Lee con calma.'), ' Aquí no hay reloj. Las preguntas son de cuatro respuestas y, según subes, se van poniendo más difíciles.'],
+          [b('Marca y confirma.'), ' Toca una respuesta para marcarla (puedes cambiarla) y pulsa ', b('¡Confirmo!'), '. Con teclado: ', b('1, 2, 3 o 4'), ' y luego ', b('Intro'), '.'],
+          [b('Sube peldaños.'), ' Cada acierto vale más monedas que el anterior. El premio de cada peldaño está escrito en la escalera.'],
+          [b('Estaciones espaciales.'), ` Están en los peldaños ${LADDER.safeSteps.join(' y ')}. Si fallas, la partida termina: bajas a la última estación que pasaste y te llevas su premio.`],
+          [b('Plántate cuando quieras.'), ' Con ', b('Me planto'), ' terminas y te llevas el premio del último peldaño que has subido. Salir de la partida es lo mismo que plantarse.']),
+        p('Tienes ', b('tres comodines'), ', uno de cada en cada partida. Son gratis y solo valen aquí:'),
+        tarjetas(...LADDER.lifelines.map((id) => tarjeta(lifelineIcon(id, { size: null }), LADDER_LIFELINES[id].name, {
+          half: 'Quita dos respuestas que no son. Quedan dos en pie.',
+          crowd: 'Votan los habitantes de la galaxia y ves cuántos eligen cada respuesta. Son personajes del juego y a veces se equivocan, sobre todo en las difíciles.',
+          lumi: 'Lumi te cuenta lo que sabe. Si lo sabe, te dice cuál es. Si duda, te dice una que seguro que no es. Nunca te engaña.',
+        }[id]))),
+      ] : []),
       titulo('Con tu profe'),
       tarjetas(
         tarjeta('mochila', SOLO_MODES.homework.name, 'Preguntas que manda tu profe a la clase. Van sin reloj, así que piensa con calma. Si paras, se guardan y otro día sigues donde lo dejaste. Están en «Mis clases».')),
@@ -97,8 +117,10 @@ export default async function ayuda(ctx) {
     premios: () => [
       tarjetas(
         tarjeta(coinEl({ size: null }), 'Monedas', 'Las ganas en cada partida, con las misiones y con el regalo diario' + (on('wheel') ? ', y en la ruleta' : '') + '. Tu profe también puede darte de premio. Con ellas compras en la Tienda: planetas, paquetes de tu profe, avatares, marcos, temas, comodines y cofres.'),
-        tarjeta(gemEl({ size: null }), 'Gemas', `Son más difíciles de conseguir: te dan ${ECONOMY.levelUpGems} cada vez que subes de nivel, y también salen en logros y cofres. Sirven para planetas especiales y para el cofre de oro.`),
-        tarjeta('estrella', 'Experiencia y niveles', `Cada partida te da experiencia (XP). Al subir de nivel recibes monedas y una gema, ¡y cada ${ECONOMY.chestEveryLevels} niveles, un cofre!`),
+        tarjeta(gemEl({ size: null }), 'Gemas', 'Son más difíciles de conseguir: te dan alguna cada vez que subes de nivel, y también salen en logros y cofres. Sirven para planetas especiales y para el cofre de oro.'),
+        RANGOS
+          ? tarjeta('estrella', 'Niveles y rangos', `Cada partida te da experiencia (XP) y con ella subes de nivel. Cada nivel trae su premio: un avatar, un marco, comodines, un cofre… ¡Están todos en el Camino de niveles! Y cada 10 niveles subes de rango y estrenas insignia: empiezas de ${RANGOS[0].name} y puedes llegar a ${RANGOS[RANGOS.length - 1].name}.`)
+          : tarjeta('estrella', 'Experiencia y niveles', 'Cada partida te da experiencia (XP). Al subir de nivel recibes premios: monedas, gemas, cofres…'),
         tarjeta(chestEl('gold', { size: null }), 'Cofres', 'Hay cofres de madera, de plata y de oro. Dentro puede haber monedas, comodines, gemas y cosas para tu colección.'),
         tarjeta('fuego', 'Racha de días', `Entra a jugar cada día y recoge tu regalo: son ${DAILY_LOGIN_REWARDS.length} días seguidos de premios, cada vez mejores. Una vez al mes, si faltas un día, tu racha se salva sola.`),
         tarjeta('misiones', 'Misiones y logros', 'Cada día tienes misiones nuevas («Acierta 20 preguntas», «Juega en 3 planetas»…). Y los logros premian tus grandes hazañas.')),
@@ -112,7 +134,8 @@ export default async function ayuda(ctx) {
         [`Puedes usar como máximo `, b(`${POWERUP_LIMITS.perGame} por partida`), ` y ${POWERUP_LIMITS.perQuestion} por pregunta.`],
         ['Empiezas con algunos de regalo. Consigue más en la ', b('Tienda'), ', en los ', b('cofres'), ...(on('wheel') ? [' y en la ', b('ruleta diaria')] : []), '.'],
         ['El ', b('50/50'), ' solo vale cuando hay cuatro respuestas para elegir.'],
-        ['En el Reto diario, en los deberes y en el Modo clase no hay comodines: ¡ahí todos juegan igual!']),
+        ['En el Reto diario, en los deberes y en el Modo clase no hay comodines: ¡ahí todos juegan igual!'],
+        ...(on('ladder') ? [[`En la ${SOLO_MODES.ladder.name} no se usan estos: tiene los suyos (Mitad, El público y Llamada a Lumi), que son gratis.`]] : [])),
     ],
 
     online: () => [
@@ -137,6 +160,10 @@ export default async function ayuda(ctx) {
         p('¿No encuentras el código? Díselo a tu ', b('profe'), ' o a tu familia: desde la Zona de adultos pueden mirar la que te dieron o ponerte una nueva. La que elegiste tú no la puede ver nadie.'),
         h('div.ayuda-actions', conSesion ? null : enlace('Recuperar mi cuenta', '/recuperar', 'sala'))),
       pregunta('¿Y si también he perdido el código?', p('Si tu jugador sigue abierto en algún ordenador o tableta, una persona adulta puede crear un código nuevo en ', b('Ajustes › Zona de adultos'), '. Si no, pide a una persona adulta que hable con quien se encarga de esta instalación del juego (en el cole, la persona responsable de informática): puede ayudaros a recuperarla. Mientras tanto, también puedes crear un jugador nuevo.')),
+      !RANGOS ? null : pregunta('¿Qué es el Camino de niveles?', p('Es el viaje del nivel 1 al 100. En cada nivel te espera un premio distinto y allí puedes verlos todos, también los que aún no tienes. Se abre desde ', b('Inicio'), ', en «Siguiente premio», o tocando la insignia que hay junto a tu nombre.'),
+        p('Cada 10 niveles subes de ', b('rango'), `: ${RANGOS.map((r) => r.name).join(', ')}. Tu insignia sale junto a tu nombre.`),
+        p('Todas las partidas cuentan igual para subir: las que juegas por tu cuenta, las batallas y las de clase con tu profe. Si un premio es un avatar, un marco, un tema o un título, te lo pones tocando su nivel en el Camino.'),
+        h('div.ayuda-actions', conSesion ? enlace('Ver mi Camino', '/niveles', 'bandera', 'secondary', { volver: '/ayuda' }) : null)),
       pregunta('¿Cómo consigo más planetas?', p('Empiezas con 4 planetas gratis. Los demás se consiguen en la ', b('Tienda'), ' con monedas o gemas, o se abren solos al subir de nivel, ganar estrellas en la Campaña, mantener tu racha o conseguir logros.')),
       pregunta('¿Qué son los paquetes «De tu profe»?', p('Son preguntas que ha escrito un profe del juego. Si hay alguno, sale en la ', b('Tienda'), ', en «De tu profe», y se compra con monedas (¡algunos son gratis!). Cuando es tuyo, lo eliges al jugar, junto a tus planetas.'),
         p('Si pone ', b('«Descansando»'), ', tu profe lo ha apagado un tiempo. Sigue siendo tuyo.')),
@@ -155,7 +182,7 @@ export default async function ayuda(ctx) {
         h('div.ayuda-actions', enlace('Abrir Ajustes', '/ajustes', 'ajustes'))),
       pregunta('¿Cómo juego una partida con toda la clase?', p(`Tu profe te dará un código de sala de ${ROOM.codeLength} letras. En la portada pulsa `, b('«Tengo un código de sala»'), ', escríbelo ¡y a jugar! No hace falta tener cuenta.'),
         h('div.ayuda-actions', enlace('Tengo un código de sala', '/unirse', 'sala'))),
-      pregunta('¿Y si pone «Estamos actualizando el juego»?', p('Es que estamos poniendo una mejora. ', b('No cierres la página'), ': en un momento vuelve sola y sigues donde estabas, con tus puntos y lo que tuvieras a medias. En una clase, tu profe dirá cuándo se sigue.')),
+      pregunta('¿Y si pone «Estamos actualizando el juego»?', p('Es que estamos poniendo una mejora. ', b('No cierres la página'), ': en un momento vuelve sola y sigues donde estabas, con tus puntos y lo que tuvieras a medias. En una clase, tu profe dirá cuándo se sigue. Después, al abrir otra pantalla, puede que salga «Hay una versión nueva del juego»: pulsa ', b('«Recargar»'), ' y sigues con el juego nuevo, sin perder nada.')),
       pregunta('¿Cómo entro en la clase de mi profe?', p('Tu profe te dará un enlace o un ', b(`código de ${GROUPS.codeLength} letras y números`), '. Entra con tu jugador, abre ', b('«Mis clases»'), ' y escribe el código. Solo hace falta una vez.'),
         p(`¿Tu código tiene ${ROOM.codeLength}? Entonces es de una `, b('sala'), ' para jugar ahora mismo.'),
         h('div.ayuda-actions', conSesion ? enlace('Mis clases', '/mis-clases', 'clase') : null)),
@@ -201,7 +228,7 @@ export default async function ayuda(ctx) {
           p('Para decidir qué se usa en el juego en cada momento. Se abre desde Inicio o desde Mis clases con una ', b('cuenta de profe'), ':'),
           puntos(
             [b('Planetas'), ': se apagan los que no interesen y se vuelven a encender cuando se quiera. Siempre queda encendido al menos uno de los gratuitos.'],
-            [b('Modos de juego'), ': Contrarreloj, Supervivencia, Campaña, Reto diario, Repaso, Batalla rápida, Salas privadas y la ruleta. La Partida rápida, los deberes y el Modo clase están siempre.'],
+            [b('Modos de juego'), ': Contrarreloj, Supervivencia, Escalera estelar, Campaña, Reto diario, Repaso, Batalla rápida, Salas privadas y la ruleta. La Partida rápida, los deberes y el Modo clase están siempre.'],
             [b('Dificultades'), ': se pueden quitar Media, Difícil y Experto. Fácil está siempre.'],
             [b('Preguntas con sonido'), ': algunas preguntas llevan una voz, un animal o un instrumento. Si en el aula no hay altavoces ni auriculares, se apagan aquí y no sale ninguna, tampoco en la clase, los deberes nuevos ni los paquetes.'],
             [b('Paquetes en la tienda'), ': los que han puesto a la venta los profes, para apagarlos o encenderlos.']),
@@ -215,6 +242,7 @@ export default async function ayuda(ctx) {
             ['Puede elegir ', b('todos los planetas del juego'), ' (aunque su cuenta no los tenga) y los paquetes de los profes. Los alumnos los juegan en la clase, pero ', b('no los ganan'), ' para su cuenta.'],
             [`Hasta ${ONLINE_MODES.class.maxPlayers} alumnos se unen desde «Tengo un código de sala» con el código de ${ROOM.codeLength} letras, `, b('con su cuenta o como invitados'), ' con un nombre (sin registro). Los alumnos no necesitan cuenta de profe.'],
             ['Ritmo automático o manual, con opción de jugar por equipos.'],
+            ['Los alumnos con cuenta ganan ', b('la misma experiencia que en cualquier partida'), ' (así suben de nivel y de rango también en clase) y unas pocas monedas. Junto a su avatar sale su insignia de rango; si prefieres que no se vea en la pizarra, quítala en ', b('«Qué se proyecta»'), ' (el botón del ojo).'],
             ['Al terminar hay un ', b('informe por alumno y por pregunta'), ', descargable en CSV.'],
             [b('Si el juego se actualiza a media clase'), ', no se pierde: todos se quedan en su pantalla y vuelven solos, sin recargar. La partida os espera en pausa y la pizarra dice cuántos alumnos han vuelto; sigue cuando el profe pulsa ', b('«Seguir»'), '.']),
           h('div.ayuda-actions', conSesion ? enlace('Crear una clase', '/clase', 'clase') : null, conSesion ? enlace('Zona de adultos', '/adultos', 'adultos') : null)),

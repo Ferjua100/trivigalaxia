@@ -66,7 +66,7 @@ test('desbloqueos: un planeta entero de la Campaña con tres estrellas, jefe inc
   assert.deepEqual([map.totals.bossesBeaten, map.totals.planetsCompleted, map.totals.stars], [1, 1, 30]);
 });
 
-test('desbloqueos: reto diario perfecto, supervivencia y contrarreloj largos', async () => {
+test('desbloqueos: reto diario perfecto, supervivencia y contrarreloj largos, y la cima de la Escalera estelar', async () => {
   const daily = await journey.playSolo(dani, { mode: 'daily' });
   assert.equal(daily.summary.correct, 10);
   const earned = ids(daily.rewards.achievements);
@@ -77,6 +77,8 @@ test('desbloqueos: reto diario perfecto, supervivencia y contrarreloj largos', a
   const timeattack = await journey.playSolo(dani, { mode: 'timeattack', packIds: ['alfa', 'beta', 'nivel'], difficulty: 1 }, { stopAfter: 10 });
   assert.equal(timeattack.summary.correct, 10);
   assert.ok(ids(timeattack.rewards.achievements).includes('contrarreloj-10'));
+  const ladder = await journey.ladderGame(dani, ['alfa', 'beta', 'nivel']);
+  assert.deepEqual(ladder.rewards.achievements.filter((a) => a.id.startsWith('escalera-')).map((a) => `${a.id}:${a.tier}`), ['escalera-peldanos:1', 'escalera-peldanos:2', 'escalera-peldanos:3', 'escalera-sin-comodines:1']);
 });
 
 test('desbloqueos: subir de liga en Batalla rápida da el logro y el marco de esa liga', async () => {

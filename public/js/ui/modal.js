@@ -45,7 +45,8 @@ export function Modal(o = {}) {
   const dismissible = o.dismissible !== false;
   const titleId = `modal-t-${Math.random().toString(36).slice(2, 8)}`;
   const titleEl = o.title ? h('h2.modal__title', { id: titleId }, o.title) : null;
-  const body = h('div.modal__body', toNode(Array.isArray(o.content) ? () => { const f = document.createDocumentFragment(); o.content.forEach((c) => { const n = toNode(c); if (n) f.appendChild(n); }); return f; } : o.content));
+  const alerts = o.role === 'alertdialog';          // un aviso: el lector de pantalla lee también su texto, no solo el título
+  const body = h('div.modal__body', { id: `${titleId}-d` }, toNode(Array.isArray(o.content) ? () => { const f = document.createDocumentFragment(); o.content.forEach((c) => { const n = toNode(c); if (n) f.appendChild(n); }); return f; } : o.content));
   const actions = h('div.modal__actions', o.actions ?? null);
   if (!o.actions?.length) actions.hidden = true;
   let api;
@@ -55,7 +56,7 @@ export function Modal(o = {}) {
   const dialog = h('div', {
     class: ['modal', o.size && o.size !== 'md' ? `modal--${o.size}` : null, o.align === 'left' ? 'modal--left' : null, o.class],
     role: o.role ?? 'dialog', tabindex: '-1',
-    aria: { modal: 'true', labelledby: titleEl ? titleId : undefined, label: titleEl ? undefined : (o.ariaLabel ?? 'Diálogo') },
+    aria: { modal: 'true', labelledby: titleEl ? titleId : undefined, label: titleEl ? undefined : (o.ariaLabel ?? 'Diálogo'), describedby: alerts ? body.id : undefined },
   }, closeBtn, o.hero ? h('div.modal__hero', iconNode(o.hero)) : null, titleEl, body, actions);
   const backdrop = h('div.modal-backdrop', dialog);
 
@@ -143,14 +144,16 @@ export const anyModalOpen = () => stack.length > 0;
 
 /**
  * Diálogo de confirmación. Resuelve true (confirmar) o false (cancelar / Escape / clic fuera).
- * o: { title, message (cadena o nodo), confirmLabel='Sí', cancelLabel='No', danger=false, hero, icon, size='sm' }
+ * o: { title, message (cadena o nodo), confirmLabel='Sí', cancelLabel='No', danger=false, hero, icon, size='sm',
+ *      focus ('cancel': el foco nace en cancelar sin pintar el aviso de peligro, para lo que no se puede deshacer) }
  */
 export function confirmDialog(o = {}) {
   return new Promise((resolve) => {
     let m;
+    const safe = o.danger || o.focus === 'cancel';          // el foco nace en «cancelar»: un Intro de más no confirma
     const cancel = Button({ label: o.cancelLabel ?? 'No', variant: 'ghost', sound: false, onClick: () => m.close(false) });
-    const ok = Button({ label: o.confirmLabel ?? 'Sí', variant: o.danger ? 'danger' : 'primary', sound: 'click', onClick: () => m.close(true), attrs: o.danger ? {} : { 'data-autofocus': '' } });
-    if (o.danger) cancel.setAttribute('data-autofocus', '');
+    const ok = Button({ label: o.confirmLabel ?? 'Sí', variant: o.danger ? 'danger' : 'primary', sound: 'click', onClick: () => m.close(true), attrs: safe ? {} : { 'data-autofocus': '' } });
+    if (safe) cancel.setAttribute('data-autofocus', '');
     m = Modal({
       title: o.title ?? '¿Seguro?', hero: o.hero ?? o.icon, size: o.size ?? 'sm', role: 'alertdialog',
       content: typeof o.message === 'string' ? h('p', o.message) : o.message,

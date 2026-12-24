@@ -120,7 +120,7 @@ su servidor aislado).
 | `ctx.now()` | hora del servidor en ms. **Úsala siempre en vez de `Date.now()`** (los tests mueven el reloj) |
 | `ctx.setClock(fn)` | cambia el reloj (solo tests) |
 | `ctx.limiter` | limitador de frecuencia (§9) |
-| `ctx.registry` | `addMeNotice(key, fn)`, `onClose(fn)` (§4.3, §4.4) |
+| `ctx.registry` | `addMeNotice(key, fn)`, `onClose(fn)`, `onLastClose(fn)` (§4.3, §4.4) |
 | `ctx.loader` | `errors`: módulos que fallaron al cargar (§4.5) |
 | `ctx.services` | todos los servicios, por nombre (`ctx.services.wallet`...) |
 | `ctx.auth` | `requireAuth`, `optionalAuth`, `requireAdmin`, `checkOrigin`, `sessions`, `passwords`, contraseña/código, `adultPassword`, `visiblePasswords` (§8) |
@@ -201,6 +201,9 @@ Si creas temporizadores, salas, etc., registra su limpieza (puede ser `async`). 
 orden inverso al cerrar el servidor; sin esto los tests no terminan. Los `setInterval` de larga
 duración llevan además `.unref()`.
 
+`onLastClose(fn)` es para lo que tiene que pasar al final del todo: ya no hay WebSockets ni HTTP, pero la base de datos sigue
+abierta (la usa `services/games.js` para apartar las Escaleras a medias, docs/ESCALERA.md §4.9).
+
 ### 4.5 Qué pasa si un módulo falla al cargar
 
 Fuera de producción (`STRICT_LOAD=false`), un módulo **no central** que falle al importarse o al
@@ -231,6 +234,7 @@ de nombre, dentro de una transacción. Rangos de numeración para no chocar:
 | partidas individuales | 200–299 |
 | tiempo real | 300–399 |
 | extras | 400–499 |
+| Camino de niveles | 500–599 |
 
 ## 5. Convenciones obligatorias
 
@@ -264,7 +268,7 @@ Siempre con **todas** las claves (`emptyRewards()`):
 
 ```js
 { coins: 0, gems: 0, xp: 0,
-  levelUps: [ { level: 2, rewards: { coins: 50, gems: 1, chests: [], items: [], packs: [] } } ],
+  levelUps: [ { level: 2, rewards: { coins: 50, gems: 1, powerups: {}, chests: [], items: [ { kind: 'frame', id: 'fugaz' } ], packs: [] } } ],
   powerups: { fifty: 1 },          // id → cantidad
   chests: ['wood'],                // TIPOS de cofre, uno por cofre ganado
   items: [ { kind: 'avatar', id: 'robo' } ],
@@ -317,6 +321,7 @@ const result = ctx.tx(() => {
 | `daily_done` | `{ correct, total, score }` | partidas individuales |
 | `survival_end` | `{ correct }` | partidas individuales |
 | `timeattack_end` | `{ correct }` | partidas individuales |
+| `ladder_end` | `{ step, finalStep, outcome, top, cleanStep, lifelines }` | partidas individuales (Escalera estelar, `docs/ESCALERA.md` §4.8) |
 | `review_done` | `{ correct, cleared }` | partidas individuales |
 | `purchase` | `{ kind, id, currency, price }` | tienda |
 | `chest_opened` | `{ chestId }` | inventario/cofres |
@@ -402,10 +407,22 @@ También exporta `SETTINGS_SCHEMA`, `CLIENT_FLAGS`, `defaultSettings()` y `check
 
 ### `progression` — XP, niveles, trofeos y desbloqueos
 
-- `addXp(id, n)` → `Rewards` (normalmente se usa a través de `rewards.grant({ xp })`). Por cada
-  nivel: `ECONOMY.levelUpCoins`, `ECONOMY.levelUpGems`, cofre de madera cada
-  `ECONOMY.chestEveryLevels`, cosméticos del catálogo con `obtain: level` y planetas con
-  `unlock: level` de ese nivel. Emite `level_up`.
+Lo que da cada nivel lo dice **una sola tabla**, `shared/levels.js` (`docs/NIVELES.md` §4): el servidor paga con
+`levelReward(n, { packs })` y el cliente dibuja la misma tabla. `users.levels_paid` guarda hasta qué nivel está pagada la
+cuenta; se lee y se escribe en la misma transacción que el pago, y por eso repetir no paga dos veces.
+
+- `addXp(id, n)` → `Rewards` (normalmente se usa a través de `rewards.grant({ xp })`). Primero pone la cuenta al día
+  (`settleLevels`) y después, por cada nivel nuevo, concede `levelBundle(nivel)` con el motivo `level_<n>`, emite `level_up` y
+  sube `levels_paid`. Cada entrada de `levelUps` lleva lo de ese nivel: `{ coins, gems, powerups, chests, items, packs }`.
+- `settleLevels(id)` → la novedad guardada, o `null` si la cuenta ya estaba al día (lo normal: una lectura y nada más).
+  Es el ajuste de las cuentas de antes del Camino de niveles (`levels_paid = 0`) y de las que vuelven de una temporada en la
+  versión anterior: por cada nivel sin pagar, la diferencia (`levelCatchUp(n)`, motivo `level_<n>:camino`) si la curva de antes
+  ya lo daba, o el premio entero con su `level_up` si lo regala la curva nueva. Lo llaman `auth/middleware.js` al entrar
+  (antes de `checkUnlocks` y de lo del día nuevo), `addXp` y `checkUnlocks`.
+- `levelNews(id)` → `{ fromLevel, toLevel, rewards, at }` o `null` (`users.level_news`; sale en `GET /api/me` como
+  `notices.levelNews`). `markLevelNewsSeen(id)` la borra (`POST /api/me/level-news/seen`).
+- `unlockLevel(id, level)` → el nivel que vale para los desbloqueos automáticos: mientras se pagan varios niveles de golpe,
+  el que se está pagando (lo usan `checkUnlocks` y `packs.checkAutoUnlocks`, para que cada cosa salga en su nivel).
 - `addTrophies(id, delta)` → `{ trophies, delta, league, leagueChanged, rewards }` (no baja de 0;
   `delta` devuelto = cambio real; `rewards` incluye lo desbloqueado por liga).
 - `checkUnlocks(id)` → `Rewards` con lo recién concedido (idempotente).
@@ -706,7 +723,7 @@ están creadas para el área indicada, que es quien define cómo se usan.
 
 | Tabla | Clave | Contenido | Quién la gestiona |
 |---|---|---|---|
-| `users` | `id` | apodo (`username`) y apodo normalizado único (`username_norm`), `password_hash`, `recovery_hash`, `grade`, `coins`, `gems`, `xp`, `trophies`, `best_trophies`, `equipped_avatar/frame/theme/title`, `settings` (JSON), `flags` (JSON), `online_permission`, `adult_pin_hash` (sin uso desde la migración `420_adult_password`, que la dejó a `NULL`), `break_minutes`, `login_streak`, `best_login_streak`, `last_login_day`, `streak_shield_month` (`'YYYY-MM'` en que gastó el protector), `is_teacher` (0/1, cuenta de profe: solo ella crea clases; migración `410_teacher_accounts`; nace a 1 al registrarse con la contraseña de adultos, o se cambia desde la zona de adultos), `created_at`, `updated_at`, `last_seen_at` | base (`users`, `wallet`, `progression`, `inventory.equip`) |
+| `users` | `id` | apodo (`username`) y apodo normalizado único (`username_norm`), `password_hash`, `recovery_hash`, `grade`, `coins`, `gems`, `xp`, `trophies`, `best_trophies`, `equipped_avatar/frame/theme/title`, `settings` (JSON), `flags` (JSON), `online_permission`, `adult_pin_hash` (sin uso desde la migración `420_adult_password`, que la dejó a `NULL`), `break_minutes`, `login_streak`, `best_login_streak`, `last_login_day`, `streak_shield_month` (`'YYYY-MM'` en que gastó el protector), `is_teacher` (0/1, cuenta de profe: solo ella crea clases; migración `410_teacher_accounts`; nace a 1 al registrarse con la contraseña de adultos, o se cambia desde la zona de adultos), `levels_paid` (nivel hasta el que la cuenta está pagada con la tabla del Camino de niveles; `0` = cuenta de antes, sin ajustar; las nuevas nacen con `1`) y `level_news` (JSON de la novedad del Camino pendiente de enseñar, o `NULL`), las dos de la migración `500_level_track`, `created_at`, `updated_at`, `last_seen_at` | base (`users`, `wallet`, `progression`, `inventory.equip`) |
 | `sessions` | `token_hash` | `user_id`, `created_at`, `last_used_at`, `expires_at` | base (`auth/sessions`) |
 | `user_kv` | `(user_id, key)` | `value` JSON, `updated_at`. Datos pequeños de cualquier área | base (`users.getData/setData`) |
 | `user_counters` | `(user_id, key)` | `value` entero. Contadores acumulados | base (`activity.incrCounter/maxCounter`) |
@@ -831,7 +848,7 @@ fuera de la tienda.
 
 | Tabla | Clave | Contenido |
 |---|---|---|
-| `app_kv` | `key` | clave/valor global del servidor (`value` JSON, `updated_at`). `adults:password` = contraseña de adultos de la instalación (`{ hash, source: env|zone|tool, updatedAt }`, hash scrypt; ver API §17). `teacher:control` = interruptores del profe (`{ packsOff, modesOff, difficultiesOff, updatedAt, updatedBy, unlocksDay }`; los ids que ya no existen se ignoran). `backup:last` = última copia de seguridad que se descargó entera (`{ at, bytes }`). `daily:questions` = preguntas fijadas del reto del día (`{ day, ids }`, solo el día en curso). La antigua `adults:master-pin` la borra la migración `420_adult_password` |
+| `app_kv` | `key` | clave/valor global del servidor (`value` JSON, `updated_at`). `adults:password` = contraseña de adultos de la instalación (`{ hash, source: env|zone|tool, updatedAt }`, hash scrypt; ver API §17). `teacher:control` = interruptores del profe (`{ packsOff, modesOff, difficultiesOff, updatedAt, updatedBy, unlocksDay }`; los ids que ya no existen se ignoran). `backup:last` = última copia de seguridad que se descargó entera (`{ at, bytes }`). `daily:questions` = preguntas fijadas del reto del día (`{ day, ids }`, solo el día en curso). `solo:parked` = Escaleras a medias apartadas al apagar el servidor (`{ [userId]: estado }`; al arrancar vuelven a `solo_games`, docs/ESCALERA.md §4.9). La antigua `adults:master-pin` la borra la migración `420_adult_password` |
 | `schema_migrations` | `name` | migraciones aplicadas |
 
 ## 12. Tests
@@ -952,6 +969,8 @@ Cómo interpretan los eventos las misiones y los logros (por si emites alguno):
 - `adventure_level`: las misiones cuentan niveles con `passed` y suman las `stars` de cada nivel superado (repetir un nivel también cuenta); los logros de Campaña no usan los datos del evento: leen `adventure_progress`, que debe estar escrita **antes** de emitir.
 - `review_done`: `cleared` es un **número** (preguntas que han salido de la lista de repaso).
 - `survival_end` / `timeattack_end`: `correct` de esa partida (se guarda el máximo).
+- `ladder_end`: `step` = peldaños superados en esa Escalera estelar (la misión y el logro guardan el máximo), `top` = llegó a la
+  cima (el logro las cuenta) y `cleanStep` = peldaños superados antes de gastar el primer comodín (con 10 o más, el logro «sin comodines»).
 
 ---
 

@@ -59,7 +59,7 @@ Lo mínimo para montar cada pantalla. Todas las llamadas son `fetch` al mismo or
   `429 rate_limited` → esperar `details.retryAfterSeconds`; `403 adult_required` → pedir la contraseña de adultos.
 - **Premios**: toda acción que da algo devuelve `rewards` (§0.2) y `wallet` (§0.3). Con `wallet` se
   refresca el marcador de monedas/gemas/nivel **sin otra petición**. Orden recomendado para animar
-  `rewards`: monedas/XP → `levelUps` (cada uno con **su propio** premio dentro: monedas, gemas,
+  `rewards`: monedas/XP → `levelUps` (cada uno con **su propio** premio dentro: monedas, gemas, comodines,
   cofres, objetos y planetas que **no** están sumados en los totales de arriba) → `achievements` →
   `missions` → `packs` / `items` / `chests` / `powerups`.
 - **Identificadores**: en REST un jugador es `{ id, username, level, equipped, trophies, league }`
@@ -108,6 +108,7 @@ Lo mínimo para montar cada pantalla. Todas las llamadas son `fetch` al mismo or
 | `review` | Repaso | §12.1 |
 | `soloGame` | «Continuar partida» | §10 |
 | `homeworkPending` | Deberes sin hacer | §21 |
+| `levelNews` | «¡Novedad! El Camino de niveles» (no es un globo: se enseña una vez) | §3 |
 
 Vuelve a pedir `GET /api/me` al regresar a la pantalla principal (es barata). `user.permissions`
 `control` dice lo que el profe tiene apagado (§22): no lo enseñes como disponible. `user.permissions`
@@ -134,6 +135,7 @@ del descanso (`breakMinutes`; 0 = nunca; el aviso lo pinta el cliente).
 4. Comodines: `POST /api/games/current/powerup` `{ seq, powerup }` (§10.6).
 5. Fin: cuando la respuesta trae `finished: true` llegan `summary`, `rewards` y `wallet`.
    Contrarreloj y Supervivencia se pueden cerrar antes con `POST /current/finish` (cobrando).
+   La **Escalera estelar** (`mode: "ladder"`) se juega distinto (sin reloj, confirmar, plantarse, comodines propios): §10.9.
 6. Al recargar la página: `GET /api/games/current`; si `game` no es `null`, reanuda según `game.phase`.
 
 ### E. Campaña (§11)
@@ -291,8 +293,8 @@ Toda acción que da premios devuelve un objeto `rewards` con **siempre** estas c
 
 ```json
 {"coins":10,"gems":0,"xp":260,
- "levelUps":[{"level":2,"rewards":{"coins":50,"gems":1,"chests":[],"items":[],"packs":["nivel"]}},
-             {"level":3,"rewards":{"coins":50,"gems":1,"chests":[],"items":[{"kind":"title","id":"curioso"}],"packs":[]}}],
+ "levelUps":[{"level":2,"rewards":{"coins":50,"gems":1,"powerups":{},"chests":[],"items":[{"kind":"frame","id":"fugaz"}],"packs":[]}},
+             {"level":3,"rewards":{"coins":50,"gems":1,"powerups":{},"chests":[],"items":[{"kind":"title","id":"curioso"}],"packs":[]}}],
  "powerups":{"fifty":1},
  "chests":["wood"],
  "items":[],
@@ -304,7 +306,7 @@ Toda acción que da premios devuelve un objeto `rewards` con **siempre** estas c
 | Clave | Significado |
 |---|---|
 | `coins`, `gems`, `xp` | cantidades ganadas directamente |
-| `levelUps` | una entrada por nivel subido, con el premio **de ese nivel** (`coins`, `gems`, `chests`, `items`, `packs`). No está sumado en los totales de arriba: se anima aparte |
+| `levelUps` | una entrada por nivel subido, con el premio **de ese nivel** (`coins`, `gems`, `powerups`, `chests`, `items`, `packs`: siempre las seis claves). Es justo lo que dice la tabla del Camino de niveles (`levelReward(level, { packs })` de `shared/levels.js`, `docs/NIVELES.md` §4.9), menos los objetos y planetas que ya tuviera. No está sumado en los totales de arriba: se anima aparte. Lo que salte de rebote (el logro «Nuevo mundo» por el planeta del nivel, con sus monedas) va en los totales y en `achievements`, no aquí. El rango no viaja: es `rankUpAt(level)` |
 | `powerups` | comodines ganados `{ id: cantidad }` (ids de `POWERUPS`) |
 | `chests` | **tipos** de cofre ganados (`wood`/`silver`/`gold`), uno por cofre; quedan pendientes de abrir |
 | `items` | cosméticos nuevos `{ kind: 'avatar'\|'frame'\|'theme'\|'title', id }` |
@@ -319,7 +321,7 @@ Las respuestas con `rewards` van acompañadas de `wallet`, los saldos y el nivel
 actualizados** (incluye lo de `levelUps`), para refrescar el marcador sin otra petición:
 
 ```json
-{"coins":260,"gems":7,"xp":260,"level":3,"xpInLevel":10,"xpToNext":200,"trophies":0}
+{"coins":260,"gems":7,"xp":260,"level":3,"xpInLevel":100,"xpToNext":140,"trophies":0}
 ```
 
 ### 0.4 Imágenes de una pregunta
@@ -512,7 +514,7 @@ comprobarla en los **mismos límites** que la entrada a la zona de adultos desde
 Respuesta `200`:
 
 ```json
-{"user":{"id":1,"username":"Luna_7","grade":3,"coins":150,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0,"bestTrophies":0,"league":"bronce","equipped":{"avatar":"michi","frame":"basico","theme":"galaxia","title":"novato"},"streak":{"current":1,"best":1,"lastDay":"2026-12-20","shieldAvailable":true},"stars":0,"ownedPacks":["mates","lengua","naturaleza","cultura"],"powerups":{"fifty":2,"freeze":2,"double":0,"shield":1,"skip":0},"settings":{"sound":true,"music":true,"sfxVolume":80,"musicVolume":50,"voice":false,"reduceMotion":false,"dyslexiaFont":false,"highContrast":false,"largeText":false,"difficulty":"auto","lastMode":null,"lastPacks":[]},"flags":{},"permissions":{"online":"all","breakMinutes":45},"isAdmin":false,"createdAt":"2026-12-20T15:30:12.362Z"},
+{"user":{"id":1,"username":"Luna_7","grade":3,"coins":150,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":60,"trophies":0,"bestTrophies":0,"league":"bronce","equipped":{"avatar":"michi","frame":"basico","theme":"galaxia","title":"novato"},"streak":{"current":1,"best":1,"lastDay":"2026-12-20","shieldAvailable":true},"stars":0,"ownedPacks":["mates","lengua","naturaleza","cultura"],"powerups":{"fifty":2,"freeze":2,"double":0,"shield":1,"skip":0},"settings":{"sound":true,"music":true,"sfxVolume":80,"musicVolume":50,"voice":false,"reduceMotion":false,"dyslexiaFont":false,"highContrast":false,"largeText":false,"difficulty":"auto","lastMode":null,"lastPacks":[]},"flags":{},"permissions":{"online":"all","breakMinutes":45},"isAdmin":false,"createdAt":"2026-12-20T15:30:12.362Z"},
  "newDay":{"streak":1,"previousStreak":0,"shieldUsed":false,"streakLost":false,"rewards":{"coins":0,"gems":0,"xp":0,"levelUps":[],"powerups":{},"chests":[],"items":[],"packs":[],"achievements":[],"missions":[]}},
  "recoveryCode":"PERLA-MAR-4653"}
 ```
@@ -620,8 +622,8 @@ Sin el parámetro (o con otro valor) todo sigue igual: `401 unauthorized`. Solo 
 `GET`; el resto de `/api/me/*` exige sesión siempre.
 
 ```json
-{"user":{"id":1,"username":"Luna_7","grade":3,"coins":150,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0,"bestTrophies":0,"league":"bronce","equipped":{"avatar":"michi","frame":"basico","theme":"galaxia","title":"novato"},"streak":{"current":1,"best":1,"lastDay":"2026-12-20","shieldAvailable":true},"stars":0,"ownedPacks":["mates","lengua","naturaleza","cultura"],"powerups":{"fifty":2,"freeze":2,"double":0,"shield":1,"skip":0},"settings":{"sound":true,"music":true,"sfxVolume":80,"musicVolume":50,"voice":false,"reduceMotion":false,"dyslexiaFont":false,"highContrast":false,"largeText":false,"difficulty":"auto","lastMode":null,"lastPacks":[]},"flags":{},"permissions":{"online":"all","breakMinutes":45},"isAdmin":false,"isTeacher":false,"createdAt":"2026-12-20T17:27:34.245Z"},
- "notices":{"achievements":0,"dailyReward":true,"wheel":true,"friendRequests":0,"missions":0,"soloGame":null,"dailyChallenge":true,"review":0,"chests":0,"homeworkPending":0,"gifts":[]},
+{"user":{"id":1,"username":"Luna_7","grade":3,"coins":150,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":60,"trophies":0,"bestTrophies":0,"league":"bronce","equipped":{"avatar":"michi","frame":"basico","theme":"galaxia","title":"novato"},"streak":{"current":1,"best":1,"lastDay":"2026-12-20","shieldAvailable":true},"stars":0,"ownedPacks":["mates","lengua","naturaleza","cultura"],"powerups":{"fifty":2,"freeze":2,"double":0,"shield":1,"skip":0},"settings":{"sound":true,"music":true,"sfxVolume":80,"musicVolume":50,"voice":false,"reduceMotion":false,"dyslexiaFont":false,"highContrast":false,"largeText":false,"difficulty":"auto","lastMode":null,"lastPacks":[]},"flags":{},"permissions":{"online":"all","breakMinutes":45},"isAdmin":false,"isTeacher":false,"createdAt":"2026-12-20T17:27:34.245Z"},
+ "notices":{"achievements":0,"dailyReward":true,"wheel":true,"friendRequests":0,"missions":0,"soloGame":null,"dailyChallenge":true,"review":0,"chests":0,"homeworkPending":0,"gifts":[],"levelNews":null},
  "control":{"packsOff":[],"modesOff":[],"difficultiesOff":[],"soundsOff":false},
  "newDay":null,
  "day":"2026-12-20","week":"2026-W51","nextDayInMs":19945722,"serverTime":"2026-12-20T17:27:34.278Z"}
@@ -633,7 +635,7 @@ Sin el parámetro (o con otro valor) todo sigue igual: `401 unauthorized`. Solo 
 |---|---|
 | `id`, `username`, `grade` | identidad y curso (1–6) |
 | `coins`, `gems` | saldos |
-| `xp`, `level`, `xpInLevel`, `xpToNext` | XP total, nivel, XP dentro del nivel actual y XP que pide el nivel actual para pasar al siguiente (barra = `xpInLevel / xpToNext`; en el nivel máximo `xpToNext` es 0) |
+| `xp`, `level`, `xpInLevel`, `xpToNext` | XP total, nivel, XP dentro del nivel actual y XP que pide el nivel actual para pasar al siguiente (barra = `xpInLevel / xpToNext`; en el nivel máximo `xpToNext` es 0). La curva es la del Camino de niveles: `xpToNext(n) = min(1500, 60 + 40·(n − 1))` (`shared/constants.js`); lo que falta para el siguiente premio es `xpToNext − xpInLevel`. El **rango** no se envía en ninguna respuesta: es `rankFor(level)` de `shared/levels.js` |
 | `trophies`, `bestTrophies`, `league` | trofeos online, máximo histórico e id de liga (`LEAGUES` en `shared/constants.js`) |
 | `equipped` | `{ avatar, frame, theme, title }` (ids de `shared/catalog.js`) |
 | `streak` | racha de días: `current`, `best`, `lastDay`, `shieldAvailable` (queda el protector de este mes) |
@@ -647,7 +649,7 @@ Sin el parámetro (o con otro valor) todo sigue igual: `401 unauthorized`. Solo 
 | `isTeacher` | **cuenta de profe** (decisión del dueño, SPEC §5 y §10): solo ella crea clases del modo clase y en ellas puede elegir cualquier planeta del juego. Se activa y desactiva **solo** en la zona de adultos (`PATCH /api/adults/teacher`, §17.2); `PATCH /api/me/settings` no la cambia (`{"isTeacher":true}` → `400 validation` «El ajuste «isTeacher» no existe.», como cualquier ajuste que no existe). Cuentas nuevas: `false` |
 | `createdAt` | fecha de alta |
 
-`notices`: avisos/contadores para los globos de la pantalla principal. Vienen **siempre las once
+`notices`: avisos/contadores para los globos de la pantalla principal. Vienen **siempre las doce
 claves**:
 
 | Clave | Tipo | Significado | Se apaga con |
@@ -663,6 +665,7 @@ claves**:
 | `review` | número | preguntas falladas pendientes de repaso | acertarlas dos veces seguidas en Repaso (§12.1) |
 | `homeworkPending` | número | deberes de sus clases que aún no ha terminado (sin contar los cerrados ni los que vencieron antes de entrar) | terminarlos (§21.3) |
 | `gifts` | lista | monedas de premio de su profe que aún no ha visto, de la más antigua a la más nueva (hasta 50): `[{ "id": 1, "coins": 50, "reason": "trabajo" }]`; `reason` es un id de `CONTROL.giftReasons` | `POST /api/me/gifts/seen` |
+| `levelNews` | `null` u objeto | la novedad del Camino de niveles que aún no ha visto: lo que recibió su cuenta al llegar el Camino (ver abajo) | `POST /api/me/level-news/seen` |
 
 Si el cálculo de un aviso fallara en el servidor, esa clave valdría `null` (trátalo como «sin aviso»).
 
@@ -754,6 +757,39 @@ Errores:
 
 `400 validation` (`field`: `currentPassword` o `newPassword`), `429 rate_limited`.
 
+### El Camino de niveles y las cuentas que ya jugaban: `notices.levelNews`
+
+Cada nivel se paga con la tabla de `shared/levels.js` (`docs/NIVELES.md` §4). Una cuenta de **antes** del Camino recibe, **una sola
+vez**, lo que la tabla nueva da de más por los niveles que ya tiene: la diferencia (`levelCatchUp(n)`) por cada nivel que le pagó la
+versión anterior, y el premio entero (con sus logros de nivel) por los niveles que gana con la curva nueva. Lo que ya posee no se
+repite. Se hace solo, en el servidor, en su **primera petición con sesión** (también al entrar con `POST /api/auth/login`, y antes
+de sumar la experiencia de una partida si aún no había pasado por aquí), en una transacción: la respuesta de esa misma petición
+ya trae los saldos nuevos. No hay que pedir nada.
+
+`notices.levelNews` lo cuenta hasta que el jugador lo ve (caso real de una cuenta con 4000 XP):
+
+```json
+{"fromLevel":12,"toLevel":14,"rewards":{"coins":350,"gems":5,"powerups":{"double":1,"skip":1,"fifty":2},"chests":["silver"],"items":[{"kind":"frame","id":"fugaz"},{"kind":"title","id":"trotaplanetas"}],"packs":[]},"at":"2026-12-23T10:00:00.000Z"}
+```
+
+| Campo | Significado |
+|---|---|
+| `fromLevel` | el nivel que tenía con la curva de antes |
+| `toLevel` | el de ahora (igual o mayor) |
+| `rewards` | lo que recibió **de verdad** en el ajuste, siempre con las seis claves (`coins`, `gems`, `powerups`, `chests` como tipos, `items`, `packs`). Los objetos que ya tenía no salen. No incluye lo que den los logros que salten por los niveles nuevos (esos se ven en Logros, `notices.achievements`) |
+| `at` | cuándo se hizo |
+
+- Una cuenta de antes que no tenía nada que cobrar (nivel 1) recibe la novedad igual, con `rewards` vacío: sirve para presentarle el Camino.
+- Las cuentas creadas con esta versión nunca la tienen (`null`).
+- Si el juego vuelve una temporada a la versión anterior y regresa (`docs/DEPLOY.md` §9.2), lo que el jugador cobre al regresar llega
+  también aquí; entonces `fromLevel` es el nivel hasta el que ya estaba pagado. Si aún no había visto la anterior, se juntan en una.
+- Los movimientos del monedero de este ajuste llevan el motivo `level_<n>:camino` (los de subir un nivel jugando, `level_<n>`).
+
+### `POST /api/me/level-news/seen`
+
+El jugador ya ha visto la novedad del Camino: se borra y `notices.levelNews` pasa a `null` en todos sus dispositivos. Sin cuerpo →
+`{"ok":true}`. Repetirlo no falla. Lo recibido ya era suyo: esto solo apaga el aviso. `401 unauthorized` sin sesión.
+
 ### `POST /api/me/gifts/seen`
 
 El alumno ya ha visto esos premios de su profe (`notices.gifts`, o el aviso `gift_new` del WebSocket): no vuelven a salir en ningún
@@ -815,6 +851,8 @@ apagados). `trial`: «prueba del día»
 los que ya compró; `owned` = lo puede usar sin comprarlo, `off` = lo tiene pero está apagado (enséñalo en gris). Con las preguntas con sonido apagadas (§22), el que sin ellas no llega a 5
 preguntas se trata igual: `off` para quien lo tiene y fuera de la lista y de la tienda para los demás (comprarlo da `403 locked`, `sounds_off`). A un profe le salen los suyos
 que ya se pueden jugar y los de todos los profes que están o han estado en la tienda, siempre con `owned: true`. `mine` = lo ha hecho él.
+Cada uno lleva además **`ladderCount`**: cuántas de sus preguntas valen para la Escalera estelar (de cuatro opciones, sin sonido y de
+una dificultad que el profe tenga encendida; hacen falta 15 entre todo lo elegido, §10.9).
 
 **Sin sesión** devuelve solo metadatos: en cada planeta `owned: false`, `unlockProgress: null`,
 `adventure: null`; y `teacherPacks: []`, `totals: null`, `trial: null`.
@@ -858,7 +896,7 @@ Catálogo completo para el jugador, con el estado de cada artículo.
   {"id":"wood","name":"Cofre de madera","icon":"📦","loot":["40-120 monedas","1 comodín (30 %)"],"state":"locked","price":null,"maxQty":0,"canAfford":false,"howTo":"Se gana con las misiones diarias, al subir de nivel y en la ruleta."},
   {"id":"silver","name":"Cofre de plata","icon":"🎁","loot":["120-300 monedas","1-2 comodines","1-3 gemas (20 %)","Objeto común o raro (15 %)"],"state":"buyable","price":{"currency":"coins","amount":300},"maxQty":5,"canAfford":false,"howTo":"Se compra por 300 monedas."},
   {"id":"gold","name":"Cofre de oro","icon":"👑","loot":["300-600 monedas","2-3 comodines","3-8 gemas","Objeto legendario (8 %)","Objeto raro o épico (40 %)","¡Un planeta nuevo! (4 %)"],"state":"buyable","price":{"currency":"gems","amount":15},"maxQty":5,"canAfford":false,"howTo":"Se compra por 15 gemas."}],
- "wallet":{"coins":150,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0}}
+ "wallet":{"coins":150,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":60,"trophies":0}}
 ```
 
 (El ejemplo está recortado: `packs` trae **todos** los planetas, `items.frame|theme|title` todos
@@ -868,7 +906,7 @@ los cosméticos de `shared/catalog.js` en su orden, y `powerups` los cinco comod
 |---|---|
 | `packs[]` | misma forma que `GET /api/packs` (§4) más `state`, `price`, `canAfford`, `howTo`. Los apagados por el profe (§22) solo salen si ya son suyos, con `off: true`; nunca son la oferta del día ni salen en cofres |
 | `teacherPacks[]` | paquetes de profe: la misma forma que en `GET /api/packs` (§4) más `state` (`owned` o `buyable`) y `canAfford`. **Aquí `price` es un número** de monedas (0 = gratis). Un alumno ve los encendidos y los suyos. Nunca son la oferta del día ni salen en cofres |
-| `items.<kind>[]` | entrada del catálogo (`kind`, `id`, `name`, `rarity`, `obtain`) más `owned`, `equipped`, `state`, `price`, `canAfford`, `howTo`; los de nivel llevan además `progress: { current, target }` |
+| `items.<kind>[]` | entrada del catálogo (`kind`, `id`, `name`, `rarity`, `obtain`) más `owned`, `equipped`, `state`, `price`, `canAfford`, `howTo`; los de nivel llevan además `progress: { current, target }`. Los cosméticos del Camino de niveles (`obtain: { type: "level", value: N }`, 55 con los nuevos) salen como los demás de nivel: `state: "locked"` hasta que se consiguen, `price: null`, `howTo` «Se consigue al llegar al nivel N.» y `progress` con el nivel del jugador; `obtain.value` es el nivel al que lleva el Camino (`#/niveles?nivel=N`). No se venden, no son la oferta del día y no salen en cofres |
 | `state` | `"owned"` (ya es suyo) · `"buyable"` (se vende por monedas o gemas) · `"locked"` (no se vende: se consigue como dice `howTo`) |
 | `price` | `null` si no es comprable. En planetas y cosméticos: `{ currency: "coins"\|"gems", amount, base, onOffer }` (`amount` = lo que cuesta **hoy**, `base` = precio normal, `onOffer` = es la oferta del día). En comodines y cofres: `{ currency, amount }` por unidad |
 | `canAfford` | es comprable y el saldo actual llega para una unidad |
@@ -890,7 +928,7 @@ solo 1 para planetas y cosméticos. El precio lo pone el servidor (con la oferta
 ```json
 {"purchase":{"id":6,"kind":"powerup","itemId":"fifty","qty":2,"currency":"coins","price":120,"basePrice":120,"offer":false},
  "rewards":{"coins":30,"gems":0,"xp":0,"levelUps":[],"powerups":{"fifty":2},"chests":[],"items":[],"packs":[],"achievements":[{"id":"primera-compra","name":"De compras","icon":"🛒","tier":1,"tierName":"unico","description":"Compra algo en la tienda.","reward":{"coins":30,"gems":0}}],"missions":[]},
- "wallet":{"coins":60,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0}}
+ "wallet":{"coins":60,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":60,"trophies":0}}
 ```
 
 Comprar un planeta (`{"kind":"pack","id":"animales"}`):
@@ -898,7 +936,7 @@ Comprar un planeta (`{"kind":"pack","id":"animales"}`):
 ```json
 {"purchase":{"id":7,"kind":"pack","itemId":"animales","qty":1,"currency":"coins","price":500,"basePrice":500,"offer":false},
  "rewards":{"coins":60,"gems":0,"xp":0,"levelUps":[],"powerups":{},"chests":[],"items":[],"packs":["animales"],"achievements":[{"id":"primer-planeta","name":"Nuevo mundo","icon":"🪐","tier":1,"tierName":"unico","description":"Consigue un planeta nuevo.","reward":{"coins":60,"gems":0}}],"missions":[]},
- "wallet":{"coins":2730,"gems":45,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0}}
+ "wallet":{"coins":2730,"gems":45,"xp":0,"level":1,"xpInLevel":0,"xpToNext":60,"trophies":0}}
 ```
 
 Comprar un paquete de profe (`{"kind":"pack","id":"custom:2"}`): `purchase` tiene la misma forma, con `itemId: "custom:2"`. No sale en
@@ -917,6 +955,7 @@ Errores (reales):
 {"error":{"code":"validation","message":"«cantidad» debe ser entre 1 y 10.","details":{"field":"qty"}}}
 {"error":{"code":"already_owned","message":"¡Ese planeta ya es tuyo!"}}
 {"error":{"code":"locked","message":"Ese planeta no se vende. Se consigue al llegar al nivel 8."}}
+{"error":{"code":"locked","message":"Eso no se vende. Se consigue al llegar al nivel 15."}}
 {"error":{"code":"not_found","message":"Ese planeta no existe."}}
 ```
 
@@ -984,7 +1023,7 @@ Abre un cofre del jugador (`:id` = `chests[].id`). Sin cuerpo. El contenido lo s
              {"type":"powerup","id":"double","qty":2},
              {"type":"item","kind":"theme","id":"atardecer","name":"Atardecer","rarity":"comun","duplicate":false,"coins":0}],
  "rewards":{"coins":294,"gems":0,"xp":0,"levelUps":[],"powerups":{"double":2},"chests":[],"items":[{"kind":"theme","id":"atardecer"}],"packs":[],"achievements":[{"id":"cofres-1","name":"Abrecofres","icon":"📦","tier":1,"tierName":"bronce","description":"Abre 1 cofre.","reward":{"coins":30,"gems":0}}],"missions":[]},
- "wallet":{"coins":2274,"gems":30,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0}}
+ "wallet":{"coins":2274,"gems":30,"xp":0,"level":1,"xpInLevel":0,"xpToNext":60,"trophies":0}}
 ```
 
 Un cofre de oro en el que el objeto ha salido **repetido** (se convierte en monedas):
@@ -994,7 +1033,7 @@ Un cofre de oro en el que el objeto ha salido **repetido** (se convierte en mone
  "contents":[{"type":"coins","amount":537},{"type":"powerup","id":"double","qty":2},{"type":"powerup","id":"skip","qty":1},{"type":"gems","amount":5},
              {"type":"item","kind":"avatar","id":"galaxia","name":"Galaxia","rarity":"legendario","duplicate":true,"coins":600}],
  "rewards":{"coins":1137,"gems":5,"xp":0,"levelUps":[],"powerups":{"double":2,"skip":1},"chests":[],"items":[],"packs":[],"achievements":[],"missions":[]},
- "wallet":{"coins":3128,"gems":597,"xp":110,"level":2,"xpInLevel":10,"xpToNext":150,"trophies":0}}
+ "wallet":{"coins":3128,"gems":597,"xp":110,"level":2,"xpInLevel":50,"xpToNext":100,"trophies":0}}
 ```
 
 `contents` es la lista para **animar la apertura**, en el orden en que debe aparecer:
@@ -1084,7 +1123,7 @@ Reclama la recompensa de hoy. Sin cuerpo (cualquier cuerpo se ignora: el día lo
 {"day":"2026-12-20","cycleDay":1,"streak":1,
  "reward":{"day":1,"coins":50,"gems":0,"powerup":null,"chest":null},
  "rewards":{"coins":50,"gems":0,"xp":0,"levelUps":[],"powerups":{},"chests":[],"items":[],"packs":[],"achievements":[],"missions":[]},
- "wallet":{"coins":110,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0}}
+ "wallet":{"coins":110,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":60,"trophies":0}}
 ```
 
 `reward` es la casilla del calendario reclamada; `rewards` lo realmente entregado (puede traer
@@ -1104,7 +1143,7 @@ Gira la ruleta. Sin cuerpo. El servidor decide el sector; el cliente anima hasta
 {"day":"2026-12-20","index":0,
  "sector":{"index":0,"kind":"coins","amount":40,"label":"40 monedas","icon":"🪙"},
  "rewards":{"coins":60,"gems":0,"xp":0,"levelUps":[],"powerups":{},"chests":[],"items":[],"packs":[],"achievements":[{"id":"ruleta-1","name":"Girando, girando","icon":"🎡","tier":1,"tierName":"bronce","description":"Gira la ruleta diaria 1 vez.","reward":{"coins":20,"gems":0}}],"missions":[]},
- "wallet":{"coins":170,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0}}
+ "wallet":{"coins":170,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":60,"trophies":0}}
 ```
 
 (En el ejemplo `rewards.coins` es 60: 40 del sector + 20 del logro de la primera tirada.)
@@ -1168,7 +1207,7 @@ Reclama una misión completada (`:id` = `missions[].id`). Sin cuerpo.
 {"mission":{"id":"d-partidas-3","period":"daily","slot":2,"icon":"🎮","name":"Juega 3 partidas","progress":3,"target":3,"completed":true,"claimed":true,"claimable":false,"reward":{"coins":40,"xp":30,"gems":0},"completedAt":"2026-12-20T16:13:49.762Z"},
  "bonus":false,
  "rewards":{"coins":40,"gems":0,"xp":30,"levelUps":[],"powerups":{},"chests":[],"items":[],"packs":[],"achievements":[],"missions":[]},
- "wallet":{"coins":3393,"gems":40,"xp":380,"level":3,"xpInLevel":130,"xpToNext":200,"trophies":0}}
+ "wallet":{"coins":3393,"gems":40,"xp":380,"level":4,"xpInLevel":80,"xpToNext":180,"trophies":0}}
 ```
 
 `bonus` es `true` cuando con esta reclamación se han completado las 3 diarias: entonces
@@ -1195,8 +1234,8 @@ ninguna responde `200` con `claimed: []` y `rewards` a cero.
    {"id":"d-combo-8","period":"daily","slot":1,"icon":"🌩️","name":"Consigue un combo de 8 aciertos seguidos","progress":8,"target":8,"completed":true,"claimed":true,"claimable":false,"reward":{"coins":60,"xp":40,"gems":0},"completedAt":"2026-12-20T16:17:12.056Z"},
    {"id":"d-contrarreloj-8","period":"daily","slot":2,"icon":"⏱️","name":"Acierta 8 preguntas en un Contrarreloj","progress":8,"target":8,"completed":true,"claimed":true,"claimable":false,"reward":{"coins":50,"xp":40,"gems":0},"completedAt":"2026-12-20T16:17:12.056Z"}],
  "bonus":true,
- "rewards":{"coins":200,"gems":0,"xp":110,"levelUps":[{"level":2,"rewards":{"coins":50,"gems":1,"chests":[],"items":[],"packs":[]}}],"powerups":{},"chests":["wood"],"items":[],"packs":[],"achievements":[{"id":"dia-completo-1","name":"Día completo","icon":"🗓️","tier":1,"tierName":"bronce","description":"Completa las 3 misiones diarias en un día.","reward":{"coins":50,"gems":0}}],"missions":[]},
- "wallet":{"coins":400,"gems":6,"xp":110,"level":2,"xpInLevel":10,"xpToNext":150,"trophies":0}}
+ "rewards":{"coins":200,"gems":0,"xp":110,"levelUps":[{"level":2,"rewards":{"coins":50,"gems":1,"powerups":{},"chests":[],"items":[{"kind":"frame","id":"fugaz"}],"packs":[]}}],"powerups":{},"chests":["wood"],"items":[],"packs":[],"achievements":[{"id":"dia-completo-1","name":"Día completo","icon":"🗓️","tier":1,"tierName":"bronce","description":"Completa las 3 misiones diarias en un día.","reward":{"coins":50,"gems":0}}],"missions":[]},
+ "wallet":{"coins":400,"gems":6,"xp":110,"level":2,"xpInLevel":50,"xpToNext":100,"trophies":0}}
 ```
 
 (En el ejemplo: 150 monedas de las tres misiones + 50 del logro «Día completo» = `rewards.coins`
@@ -1206,7 +1245,7 @@ ninguna responde `200` con `claimed: []` y `rewards` a cero.
 
 <!-- área: economía/meta -->
 
-Todas requieren sesión. Hay 50 logros en 8 categorías; muchos tienen tres niveles (bronce, plata,
+Todas requieren sesión. Hay 53 logros en 8 categorías; muchos tienen tres niveles (bronce, plata,
 oro). El servidor los concede **solo y al momento** (jugando, comprando, entrando cada día...) y
 **paga su recompensa automáticamente**: no hay que reclamar nada. Cada logro conseguido llega en
 `rewards.achievements[]` de la respuesta que lo provocó:
@@ -1218,8 +1257,8 @@ oro). El servidor los concede **solo y al momento** (jugando, comprando, entrand
 - `tier` (1–3) y `tierName`: `"bronce"`, `"plata"`, `"oro"`, o `"unico"` en los logros de un solo
   nivel. Si de golpe se consiguen varios niveles del mismo logro, llega una entrada por nivel.
 - `reward` es informativo: esas monedas y gemas **ya están sumadas** en `rewards.coins` /
-  `rewards.gems` (o en `levelUps[].rewards` si el logro saltó dentro de una subida de nivel) y en
-  `wallet`.
+  `rewards.gems` (también si el logro saltó dentro de una subida de nivel: `levelUps[].rewards` lleva solo
+  el premio del nivel) y en `wallet`.
 - Lo que el logro desbloquee (títulos, marcos, planetas...) llega en `rewards.items` /
   `rewards.packs` de la misma respuesta.
 
@@ -1283,8 +1322,9 @@ Código: `server/services/games.js` (+ `soloEngine.js`, `powerups.js`, `adaptive
 | `POST /api/games/current/next` | pedir la siguiente pregunta (arranca su reloj) |
 | `POST /api/games/current/answer` | responder a la pregunta en curso |
 | `POST /api/games/current/powerup` | usar un comodín |
-| `POST /api/games/current/finish` | terminar cobrando (solo contrarreloj y supervivencia) |
-| `POST /api/games/current/abandon` | abandonar (sin premios; los deberes, §21.3, se quedan a medias) |
+| `POST /api/games/current/lifeline` | Escalera estelar: gastar uno de sus tres comodines (§10.9) |
+| `POST /api/games/current/finish` | terminar cobrando (contrarreloj y supervivencia; en la Escalera estelar, plantarse) |
+| `POST /api/games/current/abandon` | abandonar (sin premios; los deberes, §21.3, se quedan a medias; en la Escalera estelar, con algún peldaño, es plantarse) |
 | `GET /api/games/last` | resumen de la última partida que **contó** (no las abandonadas) |
 | `GET /api/games/records` | récords personales por modo |
 | `GET /api/games/overview` | todo lo necesario para la pantalla «Jugar» en una sola petición |
@@ -1295,8 +1335,8 @@ Relacionadas: mapa de la Campaña (§11), repaso y reto diario (§12).
 
 - **Una partida por jugador.** Crear otra con una en marcha da `409 game_in_progress`
   (`details.gameId`, `details.mode`): hay que terminarla o abandonarla. Una partida sin actividad
-  durante 15 minutos se cierra sola como abandonada (`game.expiresInMs` dice cuánto le queda). La
-  partida sobrevive a un reinicio del servidor.
+  durante 15 minutos se cierra sola como abandonada (`game.expiresInMs` dice cuánto le queda; en la
+  Escalera estelar son 30 minutos y se cierra como plantada, §10.9). La partida sobrevive a un reinicio del servidor.
 - **Fases** (`game.phase`):
 
   ```
@@ -1346,7 +1386,7 @@ cada una (`result`, `summary`, `rewards`, `wallet`, `powerup`, `effect`, `abando
 | Clave | Significado |
 |---|---|
 | `id` | identificador de la partida |
-| `mode` | `classic` · `timeattack` · `survival` · `adventure` · `daily` · `review` · `homework` |
+| `mode` | `classic` · `timeattack` · `survival` · `ladder` (Escalera estelar, §10.9) · `adventure` · `daily` · `review` · `homework` |
 | `phase` | `ready` · `question` · `feedback` · `finished` |
 | `packIds` | planetas (y paquetes de profe, `custom:<n>`) de los que salen las preguntas |
 | `teacherPacks` | nombre y aspecto de los paquetes de profe de esta partida `[{ id, name, emoji, colors, style }]` (`[]` si no hay): el alumno puede estar jugando uno que no tiene (deberes) o que ya se ha borrado |
@@ -1356,7 +1396,7 @@ cada una (`result`, `summary`, `rewards`, `wallet`, `powerup`, `effect`, `abando
 | `total` | nº de preguntas de la partida; `null` en contrarreloj y supervivencia (sin fin) |
 | `lives`, `maxLives` | vidas (supervivencia y jefe); `null` en el resto |
 | `clock` | solo contrarreloj: `{ totalMs, remainingMs, running, bonusMs, penaltyMs, maxMs, roomMs }`; `null` en el resto. `maxMs` = lo más que puede durar la partida (180000); `roomMs` = lo que aún se puede alargar el reloj (`0` = ha llegado al tope: ya no se suman segundos) |
-| `powerups.allowed` | `false` en el reto diario y en los deberes |
+| `powerups.allowed` | `false` en el reto diario, en los deberes y en la Escalera estelar (tiene sus propios comodines) |
 | `powerups.used` | comodines usados en la partida, en orden |
 | `powerups.remainingInGame` | cuántos más se pueden usar (máx. `POWERUP_LIMITS.perGame` = 3) |
 | `powerups.usedOnQuestion` | ya se ha usado uno en la pregunta en juego (máx. 1 por pregunta) |
@@ -1365,7 +1405,8 @@ cada una (`result`, `summary`, `rewards`, `wallet`, `powerup`, `effect`, `abando
 | `trial` | `true` si es la «prueba del día» de un planeta bloqueado |
 | `dailyDay` | día de juego del reto diario; `null` en el resto |
 | `homework` | datos de los deberes (§21.3); `null` en el resto |
-| `canFinish` | se puede llamar a `finish` (contrarreloj y supervivencia) |
+| `canFinish` | se puede llamar a `finish` (contrarreloj y supervivencia; en la Escalera estelar, igual que `ladder.canWalk`) |
+| `ladder` | **solo viene en la Escalera estelar**: por dónde va y qué se juega (§10.9) |
 | `startedAt`, `expiresInMs` | cuándo se creó y cuánto falta para que caduque por inactividad |
 
 **`question`** (pregunta en juego; `null` si no hay):
@@ -1387,7 +1428,8 @@ cada una (`result`, `summary`, `rewards`, `wallet`, `powerup`, `effect`, `abando
 | `leadMs` | lo que falta para que el reloj empiece a correr (el sonido que queda por oír y 1,5 s); `0` sin sonido o si ya corre |
 | `canSkipSound` | se puede usar «Ahora no puedo oír» en esta pregunta (`no-sound`, más abajo): lleva sonido, no se ha usado en esta partida y el escudo no se ha gastado ya en ella. En los deberes, solo si el sonido ya no existe (`sound.src` es `null`) |
 | `timeLimitMs`, `remainingMs` | tiempo total y restante, sin contar `leadMs`: mientras `leadMs` no llega a 0, `remainingMs` no baja; ambos `null` en contrarreloj (solo cuenta `game.clock`) y en los deberes (sin prisas) |
-| `eliminated` | índices de `options` quitados por el 50/50 o por un fallo con escudo |
+| `eliminated` | índices de `options` quitados por el 50/50 o por un fallo con escudo (en la Escalera estelar, por «Mitad» o por Lumi) |
+| `lifelines` | **solo viene en la Escalera estelar**: lo que han enseñado sus comodines en esta pregunta, en orden (§10.9) |
 | `powerup` | comodín usado en esta pregunta, o `null` |
 | `double` | esta pregunta vale el doble |
 | `shield` | escudo puesto y sin gastar |
@@ -1520,8 +1562,12 @@ abandona, no se puede repetir ese día.
 
 ### `GET /api/games/current`
 
-Partida en curso, con el mismo formato que al crear, para reanudar tras recargar la página. Llámala con `?formats=1&sounds=1`
-(o `sounds=0`; sin eso, `409 client_outdated` si la partida puede llevar preguntas de unir, ordenar o escribir, o con sonido, §0.5 y §0.6). En
+Partida en curso, con el mismo formato que al crear, para reanudar tras recargar la página. Llámala con `?formats=1&sounds=1&views=4`
+(o `sounds=0`; sin `formats` y `sounds`, `409 client_outdated` si la partida puede llevar preguntas de unir, ordenar o escribir, o con
+sonido, §0.5 y §0.6). **`views`** es la versión de las pantallas de quien pregunta (`VIEWS_VERSION` de `shared/version.js`): sin ella, o
+con una anterior a la que pide el modo (`MODE_RULES.<modo>.views`; hoy solo la Escalera estelar, 4), también `409 client_outdated`:
+una pestaña que se quedó abierta con una versión anterior no sabe jugarla, y con ese error ya enseña «Hay una versión nueva del
+juego». Los demás modos no la piden. En
 fase `feedback` trae además el último `result` y `lastQuestion`, la pregunta ya corregida tal como
 se mostró (`number`, `id`, `packId`, `d`, `t`, `q`, `options`, `image`, `optionImages` y `sound` en el mismo orden), para repintar la
 corrección entera aunque se reanude desde otro dispositivo; en las demás fases los dos son `null`.
@@ -1634,6 +1680,7 @@ Un error **no** cuenta como respuesta: la pregunta sigue en juego y su reloj sig
 | `classic` | 10 | por pregunta | se contestan las 10 | dificultad `auto` adaptativa |
 | `timeattack` | sin fin (máx. 200) | **60 s globales** (`game.clock`), sin límite por pregunta | el reloj llega a 0, `finish` o la respuesta 200 | +2 s por acierto, −3 s por fallo; **como mucho, 3 minutos** |
 | `survival` | sin fin (máx. 200) | por pregunta | se pierden las 3 vidas, `finish` o la respuesta 200 | la dificultad sube un escalón cada 5 aciertos |
+| `ladder` | 15, solo de cuatro opciones y sin sonido | **sin tiempo** | un fallo, `finish` (plantarse) o la cima | premio por peldaño, estaciones en el 5 y el 10, tres comodines propios (§10.9) |
 | `adventure` | 8 (jefe: 12) | por pregunta | se contestan todas (jefe: o se pierden las 3 vidas) | estrellas, ver §11 |
 | `daily` | 10 | por pregunta | se contestan las 10 | iguales para todos, sin comodines, una vez al día (§12) |
 | `review` | hasta 10 | por pregunta | se contestan todas | preguntas que el jugador falló (§12) |
@@ -1690,11 +1737,12 @@ Lo que da la propia partida va desglosado en `summary.earnings`:
 | `starCoins` | Campaña: `ECONOMY.coinsPerStar` (10) por cada estrella **nueva** del nivel |
 | `bossCoins`, `bossGems` | 100 monedas y 3 gemas la **primera** vez que se vence al jefe de un planeta |
 | `dailyCoins` | 60 al completar el reto diario |
+| `ladderCoins` | **solo viene en `ladder`**: el premio del peldaño con el que se cobra (`ladderCoins(table, finalStep)`, §10.9). En ese modo `answerCoins` y `perfectCoins` son siempre `0` |
 | `homeworkCoins` | **solo viene en `homework`**: `GROUPS.homeworkCoins` (30) al terminar unos deberes por primera vez (§21.3) |
 | `answerXp` | por acierto: `ECONOMY.xpPerCorrect` × multiplicador (10 / 15 / 20) |
 | `completionXp` | `ECONOMY.xpGameCompleted` (20) si se contestaron al menos 5 preguntas, **solo en las 20 primeras partidas individuales que cuentan cada día** (de la 21.ª en adelante, `0`; vuelve al día siguiente). La XP por acierto no tiene tope |
 
-`answerCoins` + `perfectCoins` están sujetas al tope diario de monedas por partidas
+`answerCoins` + `perfectCoins` (+ `ladderCoins`) están sujetas al tope diario de monedas por partidas
 (`ECONOMY.dailyGameCoinCap`; si recorta, `rewards.coinsCapped = true`). Las de estrellas, jefe y
 reto diario no. El objeto **`rewards`** (§0.2) es el total realmente recibido: incluye lo anterior
 y además lo que hayan dado logros, misiones y subidas de nivel durante la partida, por eso
@@ -1718,8 +1766,8 @@ recortado a 2 de 10 para que quepa):
      {"number":3,"id":"mates-2-010","packId":"mates","d":2,"t":"truefalse","q":"6 × 6 son 32.","options":null,"answer":null,"correct":false,"timedOut":true,"correctAnswer":false,"explanation":"6 × 6 = 36. Puedes comprobarlo sumando seis veces el 6.","ms":6,"points":0,"powerup":"freeze","secondChance":false}
    ],
    "finishedAt":"2026-12-20T16:09:11.291Z"},
- "rewards":{"coins":95,"gems":0,"xp":130,"levelUps":[{"level":2,"rewards":{"coins":50,"gems":1,"chests":[],"items":[],"packs":[]}}],"powerups":{},"chests":[],"items":[],"packs":[],"achievements":[{"id":"primer-acierto","name":"Primer acierto","icon":"🌱","tier":1,"tierName":"unico","description":"Acierta tu primera pregunta.","reward":{"coins":20,"gems":0}},{"id":"combo-5","name":"En racha","icon":"⚡","tier":1,"tierName":"unico","description":"Acierta 5 preguntas seguidas.","reward":{"coins":40,"gems":0}}],"missions":[]},
- "wallet":{"coins":295,"gems":6,"xp":130,"level":2,"xpInLevel":30,"xpToNext":150,"trophies":0},
+ "rewards":{"coins":95,"gems":0,"xp":130,"levelUps":[{"level":2,"rewards":{"coins":50,"gems":1,"powerups":{},"chests":[],"items":[{"kind":"frame","id":"fugaz"}],"packs":[]}}],"powerups":{},"chests":[],"items":[],"packs":[],"achievements":[{"id":"primer-acierto","name":"Primer acierto","icon":"🌱","tier":1,"tierName":"unico","description":"Acierta tu primera pregunta.","reward":{"coins":20,"gems":0}},{"id":"combo-5","name":"En racha","icon":"⚡","tier":1,"tierName":"unico","description":"Acierta 5 preguntas seguidas.","reward":{"coins":40,"gems":0}}],"missions":[]},
+ "wallet":{"coins":295,"gems":6,"xp":130,"level":2,"xpInLevel":70,"xpToNext":100,"trophies":0},
  "serverTime":"2026-12-20T16:09:11.294Z"}
 ```
 
@@ -1746,6 +1794,7 @@ recortado a 2 de 10 para que quepa):
 | `adventure` | solo en la Campaña, ver §11 |
 | `daily` | solo reto diario: `{ day, rank, players }` (puesto en la clasificación del día) |
 | `review` | solo repaso: `{ cleared, remaining }` (preguntas que han salido de la lista y cuántas quedan) |
+| `ladder` | **solo viene en la Escalera estelar**: `{ table, step, finalStep, outcome, top, coins, lifelinesUsed, expired }` (§10.9) |
 | `homework` | solo deberes: el intento entero (§21.3); `null` en el resto. `counted` es `true` también al repetirlos, aunque no den premio |
 | `records` | `{ bestScore, bestCorrect, newBestScore, newBestCorrect }`: mejores marcas del jugador **en ese modo** tras la partida y si se acaban de batir; `null` si la partida no cuenta y en los deberes |
 | `earnings` | desglose de §10.4 |
@@ -1759,19 +1808,20 @@ orden en que se le enseñaron), `image`, `optionImages` (§0.4), `sound` y, si l
 
 ### `POST /api/games/current/finish`
 
-Sin cuerpo (o `{"gameId":"g_…"}`, opcional, §10.1). Termina **cobrando lo ganado**. Solo en `timeattack` y `survival`
-(`game.canFinish`). Devuelve el fin de partida (sin `result`):
+Sin cuerpo (o `{"gameId":"g_…"}`, opcional, §10.1). Termina **cobrando lo ganado**. Solo en `timeattack`, `survival` y
+`ladder` (`game.canFinish`; en la Escalera estelar es «Me planto» y hace falta algún peldaño superado, §10.9). Devuelve el fin de partida (sin `result`):
 
 ```json
 {"game":{"id":"g_a6c31c9b10b19d1069","mode":"timeattack","phase":"finished","packIds":["mates"],"difficulty":1,"currentDifficulty":1,"answered":8,"total":null,"correct":7,"wrong":1,"score":1200,"streak":6,"maxStreak":6,"lives":null,"maxLives":null,"clock":{"totalMs":60000,"remainingMs":70970,"running":false,"bonusMs":2000,"penaltyMs":3000,"maxMs":180000,"roomMs":109000},"powerups":{"allowed":true,"used":[],"remainingInGame":3,"usedOnQuestion":false,"inventory":{"fifty":1,"freeze":1,"double":0,"shield":0,"skip":0}},"adventure":null,"trial":false,"dailyDay":null,"canFinish":true,"startedAt":"2026-12-20T16:09:11.350Z","expiresInMs":899996},
  "question":null,"finished":true,
  "summary":{"gameId":"g_a6c31c9b10b19d1069","mode":"timeattack","packIds":["mates"],"difficulty":1,"finalDifficulty":1,"trial":false,"abandoned":false,"counted":true,"answered":8,"total":null,"correct":7,"wrong":1,"accuracy":88,"score":1200,"maxStreak":6,"avgMs":3,"durationMs":32,"perfect":false,"lives":null,"maxLives":null,"outOfQuestions":false,"maxTime":false,"powerupsUsed":[],"stars":null,"adventure":null,"daily":null,"review":null,"records":{"bestScore":1200,"bestCorrect":7,"newBestScore":true,"newBestCorrect":true},"earnings":{"answerCoins":21,"perfectCoins":0,"starCoins":0,"bossCoins":0,"bossGems":0,"dailyCoins":0,"answerXp":70,"completionXp":20},"answers":["…8 entradas…"],"finishedAt":"2026-12-20T16:09:11.382Z"},
  "rewards":{"coins":21,"gems":0,"xp":90,"levelUps":[],"powerups":{},"chests":[],"items":[],"packs":[],"achievements":[],"missions":[]},
- "wallet":{"coins":631,"gems":8,"xp":340,"level":3,"xpInLevel":90,"xpToNext":200,"trophies":0},
+ "wallet":{"coins":631,"gems":8,"xp":340,"level":4,"xpInLevel":40,"xpToNext":180,"trophies":0},
  "serverTime":"2026-12-20T16:09:11.383Z"}
 ```
 
-Errores: `404 not_found` (`reason: "no_game"`) y, en los demás modos,
+Errores: `404 not_found` (`reason: "no_game"`); en la Escalera estelar sin ningún peldaño, `409 conflict` (`reason: "cannot_finish"`,
+«Todavía no has subido ningún peldaño.»); y, en los demás modos,
 
 ```json
 {"error":{"code":"conflict","message":"Esta partida hay que jugarla hasta el final. Si quieres dejarla, tendrás que abandonarla.","details":{"reason":"cannot_finish"}}}
@@ -1779,7 +1829,11 @@ Errores: `404 not_found` (`reason: "no_game"`) y, en los demás modos,
 
 ### `POST /api/games/current/abandon`
 
-Sin cuerpo (o `{"gameId":"g_…"}`, opcional, §10.1). Deja la partida **sin premios** (`earnings` a cero, `summary.abandoned: true`,
+Sin cuerpo (o `{"gameId":"g_…"}`, opcional, §10.1; las pantallas lo mandan siempre, y con él una pantalla atrasada recibe
+`not_current` en vez de dejar la partida nueva). Con una **Escalera estelar** en marcha hace falta además `"views"`: la versión de
+las pantallas de quien lo pide (`VIEWS_VERSION`, como en `GET /current?views=`); sin ella, o con una menor que 4, contesta 409
+`client_outdated` y no toca nada (una pestaña anterior avisaría de que «se pierde lo que llevabas» y aquí dejarla es plantarse y
+cobrar). Deja la partida **sin premios** (`earnings` a cero, `summary.abandoned: true`,
 `counted: false`, `records: null`): no cuenta como partida jugada ni para récords. Los fallos ya
 quedaron guardados para el repaso al contestar, y `summary.answers` sirve para repasarlos. Si un
 logro o una misión se consiguió *durante* la partida, sigue apareciendo en `rewards`.
@@ -1789,9 +1843,12 @@ logro o una misión se consiguió *durante* la partida, sigue apareciendo en `re
  "question":null,"finished":true,"abandoned":true,
  "summary":{"gameId":"g_04f98164ee7881f698","mode":"classic","packIds":["dinosaurios"],"difficulty":2,"finalDifficulty":2,"trial":true,"abandoned":true,"counted":false,"answered":1,"total":10,"correct":0,"wrong":1,"accuracy":0,"score":0,"maxStreak":0,"avgMs":2,"durationMs":8,"perfect":false,"lives":null,"maxLives":null,"powerupsUsed":[],"stars":null,"adventure":null,"daily":null,"review":null,"records":null,"earnings":{"answerCoins":0,"perfectCoins":0,"starCoins":0,"bossCoins":0,"bossGems":0,"dailyCoins":0,"answerXp":0,"completionXp":0},"answers":[{"number":1,"id":"dinosaurios-2-017","packId":"dinosaurios","d":2,"t":"multiple","q":"¿En qué material aparecen atrapados insectos de la época de los dinosaurios?","options":["En mármol","En cuarzo","En granito","En ámbar"],"answer":0,"correct":false,"timedOut":false,"correctAnswer":3,"explanation":"El ámbar es resina de árbol endurecida. Los insectos se quedaban pegados y se han conservado enteros.","ms":2,"points":0,"powerup":null,"secondChance":false}],"finishedAt":"2026-12-20T16:09:11.644Z"},
  "rewards":{"coins":0,"gems":0,"xp":0,"levelUps":[],"powerups":{},"chests":[],"items":[],"packs":[],"achievements":[],"missions":[]},
- "wallet":{"coins":1297,"gems":13,"xp":895,"level":5,"xpInLevel":195,"xpToNext":300,"trophies":0},
+ "wallet":{"coins":1297,"gems":13,"xp":895,"level":6,"xpInLevel":195,"xpToNext":260,"trophies":0},
  "serverTime":"2026-12-20T16:09:11.644Z"}
 ```
+
+**Escalera estelar**: con algún peldaño superado, abandonar es **plantarse** (`abandoned: false`, `summary.ladder.outcome: "left"`,
+se cobra el último peldaño superado; §10.9). Sin ninguno, es el abandono de siempre. Caducar hace lo mismo.
 
 Los comodines gastados no se devuelven. Abandonar el reto diario o la prueba del día los da por
 jugados. Una partida que caduca por inactividad se trata igual que un abandono (salvo una
@@ -1813,7 +1870,8 @@ Errores: `404 not_found` (`reason: "no_game"`).
 
 Se usa con una pregunta en juego (fase `question`). Límites (`POWERUP_LIMITS`): 3 por partida y
 1 por pregunta. Se descuenta del inventario en el momento; no se devuelve si luego se falla o se
-abandona. En el reto diario y en los deberes no hay comodines.
+abandona. En el reto diario y en los deberes no hay comodines; en la Escalera estelar tampoco valen estos
+(`409 conflict`, `reason: "not_allowed"`, «En la Escalera estelar se juega con sus tres comodines.»): tiene los suyos (§10.9).
 
 | Comodín | `effect` | Qué pasa |
 |---|---|---|
@@ -1958,7 +2016,7 @@ Todo lo que necesita la pantalla «Jugar», en una petición:
 
 | Clave | Significado |
 |---|---|
-| `current` | `null`, o `{ id, mode, phase }` de la partida en marcha (para ofrecer «Continuar»; los detalles, con `GET /current`) |
+| `current` | `null`, o `{ id, mode, phase }` de la partida en marcha (para ofrecer «Continuar»; los detalles, con `GET /current`). En una Escalera estelar lleva además `ladder: { step, coins }`: peldaños superados y su premio, que es lo que se cobra si se deja (§10.9) |
 | `daily` | estado del reto diario (igual que `GET /api/daily-challenge`, §12) |
 | `review` | `pending`: preguntas falladas pendientes de repasar; `off`: el profe ha apagado el Repaso |
 | `trial` | prueba del día: `available` y, si ya se usó hoy, con qué planeta (`usedPackId`) |
@@ -1983,6 +2041,160 @@ Esta área aporta tres claves a `notices` (tabla completa en §3): `soloGame` (`
 4. Si `finished` → pantalla de resultados con `summary`, `rewards`, `wallet`. Si no → cuando toque,
    `POST /current/next` y vuelta al paso 2.
 5. Al cargar la página: `GET /current`; si `game` no es `null`, reanuda según `game.phase`.
+
+### 10.9 Escalera estelar (`mode: "ladder"`)
+
+Contrato completo y motivos en `docs/ESCALERA.md`. Código: `server/services/solo/ladder.js` (reglas puras de la escalera y de los
+comodines), `soloEngine.js`, `games.js`. Lo compartido con el cliente está en `shared/constants.js`: `LADDER` (15 peldaños,
+estaciones en el 5 y el 10, monedas y puntos de cada peldaño), `LADDER_LIFELINES` y las funciones `ladderCoins`, `ladderPoints`,
+`ladderSafeStep`, `ladderTier` y `ladderDifficulties`.
+
+**Cómo se juega**
+
+- **15 preguntas, solo de cuatro opciones (`t: "multiple"`) y sin sonido**, con o sin imágenes. Sin reloj: `timeLimitMs` y
+  `remainingMs` son `null`. No se repite ninguna dentro de la partida.
+- **Cada acierto sube un peldaño.** **Un fallo termina la partida** y deja el premio de la última estación pasada (peldaños 5 y
+  10; nada si no se había pasado ninguna). **Plantarse** (`finish`) termina con el premio del último peldaño superado. El peldaño
+  15 es la cima y termina sola.
+- **La «tabla»** de premios de la partida es su dificultad de salida, 1-4 (la elegida o, con `auto`, la del curso):
+  `LADDER.coins[table]`. Las preguntas 1-5 son de esa dificultad, las 6-10 de una más y las 11-15 de dos más, sin pasar de Experto
+  (con `auto`, sin pasar del tope del curso: Experto solo en 5.º-6.º), y cada una pasada por las dificultades que el profe tenga
+  encendidas. El plan entero viaja en `game.ladder.plan`.
+- **Fases**: las de siempre. Tras un acierto la partida queda en `feedback` (se elige entre `next` y `finish`): `advance` no cuenta.
+- **Confirmar es contestar**: marcar una respuesta es cosa del cliente; `POST /current/answer` la confirma y no se puede deshacer.
+  `answer: null` da `400 validation` (`field: "answer"`, «Elige una respuesta antes de confirmar.»): aquí no hay reloj que se agote.
+- **Caduca a los 30 minutos** sin actividad (los demás modos, a los 15).
+
+**Crear**: `POST /api/games` con `{ "mode": "ladder", "packIds": [...], "difficulty"?, "hold"? }`, como una Partida rápida (planetas
+propios y encendidos, paquetes de profe que pueda jugar; sin `trial`). Errores propios:
+
+- `409 conflict`, `reason: "ladder_few_questions"`, `details: { needed: 15, available: n }`: entre lo elegido no hay 15 preguntas de
+  cuatro opciones y sin sonido que se puedan servir («Para la Escalera estelar hacen falta 15 preguntas de cuatro respuestas, y
+  aquí solo hay 7. Añade otro planeta.»; con `0`, «…y aquí no hay ninguna.»). No se crea ni se guarda nada. Los planetas del juego
+  tienen de sobra: pasa con paquetes de profe (`teacherPacks[].ladderCount` de `GET /api/packs` avisa antes) o con un planeta
+  pequeño de solo imágenes cuando el profe ha apagado dificultades.
+- Con **solo paquetes de profe**, la tabla baja a la más alta que sus preguntas sostienen (la mayor dificultad `d` ≤ la de salida
+  con al menos 15 preguntas servibles de dificultad ≥ `d`). Si baja, la respuesta `200` lleva
+  `"notice": { "code": "ladder_lowered", "message": "Con este paquete la escalera sale de nivel Fácil: no tiene bastantes preguntas más difíciles." }`
+  («Con estos paquetes… no tienen…» si son varios) y `game.ladder.table` y `plan` ya son los nuevos (`game.difficulty` sigue
+  siendo la elegida).
+
+**`game.ladder`** (lista blanca; ejemplo real, recién creada con `auto` en 4.º):
+
+```json
+{"table":2,"step":0,"question":1,"coins":0,"nextCoins":3,"safeStep":0,"safeCoins":0,"canWalk":false,"lifelines":{"half":true,"crowd":true,"lumi":true},"carried":[],"plan":[2,2,2,2,2,3,3,3,3,3,3,3,3,3,3],"outcome":null,"coinsLeftToday":1500}
+```
+
+| Clave | Significado |
+|---|---|
+| `table` | tabla de premios, 1-4 (los 15 números: `LADDER.coins[table]`) |
+| `step` | peldaños superados (el más alto alcanzado, aunque después se caiga) |
+| `question` | nº de la pregunta en juego o de la que toca (`step + 1`); `null` cuando ha terminado |
+| `coins` | premio del peldaño `step`: lo que se lleva si se planta ahora |
+| `nextCoins` | premio del peldaño que se está jugando; `null` cuando ha terminado |
+| `safeStep`, `safeCoins` | última estación pasada (0, 5 o 10) y lo que se lleva si falla |
+| `canWalk` | se puede plantar: `step ≥ 1` y fase `question` o `feedback` (= `game.canFinish`) |
+| `lifelines` | `{ half, crowd, lumi }`: `true` = sin gastar |
+| `carried` | los que ya venían gastados al empezar (`["lumi"]`): se gastaron hoy en una Escalera que se dejó sin subir ningún peldaño (`docs/ESCALERA.md` §4.9). `[]` casi siempre |
+| `plan` | dificultad (1-4) de cada una de las 15 preguntas |
+| `outcome` | `null` mientras se juega; al terminar, `top` (cima), `walked` (se plantó), `left` (salió o caducó) o `fell` (falló) |
+| `coinsLeftToday` | monedas que aún caben hoy en el tope diario de partidas (para no prometer de más) |
+
+`game.score` son los puntos del peldaño actual (`ladderPoints(table, step)`), `game.total` es 15, y `clock`, `lives` son `null`.
+
+**`question`** lleva lo de siempre (con `sound: null`, `leadMs: 0`, `powerup: null`) y además **`lifelines`**: lo que han enseñado
+los comodines **en esta pregunta**, en orden, para repintarlo igual al recargar. `eliminated` son las posiciones tachadas, las haya
+quitado «Mitad» o Lumi: confirmar una tachada da `400 validation`. Al reanudar en `feedback`, **`lastQuestion`** lleva también
+`eliminated` (las que se tacharon en la pregunta ya corregida; `[]` si ninguna). Ejemplo real tras usar «Mitad»:
+
+```json
+{"seq":3,"number":3,"id":"lengua-2-061","packId":"lengua","d":2,"t":"multiple","q":"¿Cuál es un sinónimo de «delgado»?","options":["alto","gordo","débil","flaco"],"image":null,"optionImages":null,"sound":null,"leadMs":0,"timeLimitMs":null,"remainingMs":null,"eliminated":[1,2],"powerup":null,"double":false,"shield":false,"secondChance":false,"canSkipSound":false,"lifelines":[{"id":"half","removed":[1,2]}]}
+```
+
+**Comodines: `POST /api/games/current/lifeline`**
+
+```json
+{"lifeline":"half","seq":3}
+```
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| `lifeline` | texto | `half`, `crowd` o `lumi` (`LADDER.lifelines`) |
+| `seq` | entero, **obligatorio** | el de la pregunta en juego |
+| `gameId` | texto, opcional | como en las demás jugadas (§10.1) |
+
+Uno de cada por partida (los que se gastan en una Escalera que se deja sin subir ningún peldaño siguen gastados en la siguiente, hasta
+que una cuente como jugada o cambie el día: `game.ladder.carried`), gratis (no son los de `POWERUPS` ni tocan el inventario). Se pueden gastar varios en la misma pregunta, en
+cualquier orden. Todo lo decide el servidor, por la dificultad de la pregunta (`question.d`), y las respuestas se nombran siempre por
+su **posición** (0-3), nunca por su texto. Respuesta `200`: `{ game, question, finished: false, lifeline, effect, serverTime }`, con
+`effect` = la entrada recién añadida a `question.lifelines`:
+
+| Comodín | `effect` | Qué hace |
+|---|---|---|
+| `half` («Mitad») | `{"id":"half","removed":[1,2]}` | tacha incorrectas hasta dejar dos en pie, la buena y una mala (dos; una sola si Lumi ya había descartado otra). `removed` = las que quita este comodín |
+| `crowd` («El público») | `{"id":"crowd","votes":[46,12,37,5]}` | cuatro enteros que suman 100; las tachadas, `0`. Es un público de ficción («los habitantes de la galaxia»). **La buena está siempre entre las dos más votadas**, sin empates arriba; acierta más en Fácil que en Experto. Cuando se equivoca gana por poco, y acertando también puede ganar por poco: una votación igualada no dice cuál de las dos es (`docs/ESCALERA.md` §4.5). Si Lumi ya ha dicho cuál es en esa pregunta, no la contradice. No tacha nada |
+| `lumi` («Llamada a Lumi») | `{"id":"lumi","kind":"sure","option":3,"line":2}` | **nunca dice nada falso**. `kind: "sure"`: `option` es la buena (la pantalla la resalta; no tacha las demás). `kind: "discard"`: `option` es una incorrecta, que queda tachada. `kind: "unsure"` (`option: null`): solo con dos en pie, cuando no la sabe. `line` (0-3): qué variante de frase decir, para que sea la misma al recargar |
+
+Con el público ya a la vista, ni «Mitad» ni Lumi tachan después a la incorrecta más votada (sería decir la respuesta).
+
+Errores: `400 validation` (`field: "lifeline"` o `"seq"`) · `404 not_found` (`no_game`) · `409 conflict` con `reason`:
+`not_allowed` (la partida no es una Escalera estelar) · `no_question` (no hay pregunta en juego) · `not_current` (ese `seq` o ese
+`gameId` ya no son los actuales; lleva `seq`) · `lifeline_used` («Ese comodín ya lo has gastado en esta partida.»). Ninguno gasta nada.
+
+**Confirmar: `POST /api/games/current/answer`** `{ seq, answer: 0-3, gameId? }`. `result` es el de todos los modos; `points` es lo
+que sube la puntuación (`0` al fallar). Ejemplo real de un acierto (de la respuesta, `result` y lo que cambia en `game`):
+
+```json
+{"result":{"seq":1,"number":1,"questionId":"naturaleza-2-040","answer":3,"correct":true,"share":1,"near":false,"timedOut":false,"retry":false,"correctAnswer":3,"explanation":"La patata es un tubérculo: un tallo subterráneo que guarda alimento. Sus «ojos» son yemas que pueden brotar.","points":150,"ms":33,"streak":1,"lifeLost":false,"clockDeltaMs":null,"difficultyChange":0,"secondChance":false,"clearedFromReview":false},
+ "game":{"phase":"feedback","score":150,"ladder":{"table":2,"step":1,"question":2,"coins":3,"nextCoins":7,"safeStep":0,"safeCoins":0,"canWalk":true,"lifelines":{"half":true,"crowd":true,"lumi":true},"plan":[2,2,2,2,2,3,3,3,3,3,3,3,3,3,3],"outcome":null,"coinsLeftToday":1500}},
+ "question":null,"finished":false}
+```
+
+Un fallo, o el acierto número 15, llegan con `finished: true`, `summary`, `rewards` y `wallet`.
+
+**Plantarse (`finish`), salir (`abandon`) y caducar**
+
+| Jugada | Con `step ≥ 1` | Con `step = 0` |
+|---|---|---|
+| `finish` | termina con `outcome: "walked"` y cobra el peldaño `step` | `409 conflict`, `reason: "cannot_finish"` |
+| `abandon` | lo mismo que `finish`, con `outcome: "left"` y `abandoned: false` | abandono de siempre (`abandoned: true`, sin premio, no cuenta) |
+| 30 minutos sin actividad | como `abandon`, con `summary.ladder.expired: true`; el final queda en `GET /api/games/last` | se cierra sin contar |
+
+Si al terminar así había una pregunta a la vista sin contestar, queda apuntada como vista: no vuelve en la partida siguiente.
+
+**Fin de partida.** `summary` es el de siempre (`total: 15`; `correct` = peldaños superados; `score` = puntos del peldaño con el que
+se cobra) y además:
+
+```json
+{"table":3,"step":9,"finalStep":9,"outcome":"walked","top":false,"coins":70,"lifelinesUsed":["half","crowd"],"expired":false}
+```
+
+| Clave | Significado |
+|---|---|
+| `step` | peldaño más alto superado (es también el récord del modo: `records.bestCorrect`, `GET /api/games/records` → `modes.ladder`) |
+| `finalStep` | peldaño con el que cobra: `step` al plantarse o hacer cima; la estación (0, 5 o 10) al caer |
+| `outcome`, `top` | cómo terminó (`null` si se abandonó sin ningún peldaño) y si fue la cima |
+| `coins` | premio de la tabla para `finalStep`. Lo cobrado de verdad está en `rewards` (el tope diario puede recortarlo: `rewards.coinsCapped`) |
+| `lifelinesUsed` | comodines gastados, en orden |
+| `expired` | la cerró el servidor por llevar media hora parada |
+
+- **Monedas**: `earnings.ladderCoins` = `ladderCoins(table, finalStep)`; sustituyen a las monedas por acierto y no hay bonus de
+  partida perfecta. Pasan por el tope diario. **XP**: la de siempre (`answerXp` por cada acierto según su dificultad, `completionXp`
+  con 5 respuestas o más).
+- **Puntos**: `ladderPoints(table, finalStep)` = `LADDER.points[finalStep − 1]` × el multiplicador de la tabla (la cima de Experto
+  son 10 000). A la clasificación semanal va `min(score, 10 000)`.
+- **Cuenta como una partida más**: `perfect` con la regla general (sin fallos y 8 respuestas o más), la fallada entra en el Repaso,
+  todas las respuestas van a las estadísticas y `game_history.meta.ladder` guarda `{ table, step, finalStep, outcome, lifelines }`.
+- **Evento** `ladder_end` `{ step, finalStep, outcome, top, cleanStep, lifelines }` (`cleanStep` = peldaños superados antes de gastar
+  el primer comodín; `lifelines` = cuántos gastó). Mueve la misión diaria `d-escalera-5` y los logros `escalera-peldanos` (5, 10 y
+  15 peldaños), `escalera-sin-comodines` (10 peldaños sin gastar ninguno) y `escalera-cimas` (2, 5 y 15 cimas).
+
+**Recargar y doble envío.** `GET /api/games/current?views=4` (sin `views`, `409 client_outdated`: ver `GET /api/games/current`, §10.2) devuelve la misma pregunta, en el mismo orden, con las mismas tachadas, los
+mismos comodines gastados y lo mismo que enseñaron. Confirmar dos veces da `409 already_answered` (o `404 no_game` si la partida
+terminó); el mismo comodín dos veces, `409 lifeline_used`; plantarse dos veces, `404 no_game`. Nada se cobra ni se gasta dos veces.
+
+**El profe** lo apaga como los demás modos (`ladder` en `CONTROL.switchableModes`, §22): crear da `403 locked` (`mode_off`), lo
+empezado se termina y su misión no se reparte.
 
 ## 11. Campaña (`/api/adventure`)
 
@@ -2095,8 +2307,8 @@ progreso guardado. Nivel 1 superado con 8 de 8 (real, sin `game`, `result` ni `a
   "daily":null,"review":null,"records":{"bestScore":1500,"bestCorrect":8,"newBestScore":true,"newBestCorrect":true},
   "earnings":{"answerCoins":24,"perfectCoins":25,"starCoins":30,"bossCoins":0,"bossGems":0,"dailyCoins":0,"answerXp":80,"completionXp":20},
   "finishedAt":"2026-12-20T16:09:11.481Z"},
- "rewards":{"coins":119,"gems":0,"xp":100,"levelUps":[{"level":4,"rewards":{"coins":50,"gems":1,"chests":[],"items":[],"packs":[]}}],"powerups":{},"chests":[],"items":[],"packs":[],"achievements":[{"id":"primer-nivel","name":"¡Despegamos!","icon":"🚩","tier":1,"tierName":"unico","description":"Supera tu primer nivel de la Campaña.","reward":{"coins":40,"gems":0}}],"missions":[{"id":"d-partidas-5","period":"daily","slot":0,"icon":"🕹️","name":"Juega 5 partidas","progress":5,"target":5,"completed":true,"claimed":false,"claimable":true,"reward":{"coins":60,"xp":40,"gems":0},"completedAt":"2026-12-20T16:09:11.484Z"}]},
- "wallet":{"coins":825,"gems":9,"xp":540,"level":4,"xpInLevel":90,"xpToNext":250,"trophies":0}}
+ "rewards":{"coins":119,"gems":0,"xp":100,"levelUps":[{"level":5,"rewards":{"coins":50,"gems":1,"powerups":{},"chests":["wood"],"items":[{"kind":"avatar","id":"dino"}],"packs":[]}}],"powerups":{},"chests":[],"items":[],"packs":[],"achievements":[{"id":"primer-nivel","name":"¡Despegamos!","icon":"🚩","tier":1,"tierName":"unico","description":"Supera tu primer nivel de la Campaña.","reward":{"coins":40,"gems":0}}],"missions":[{"id":"d-partidas-5","period":"daily","slot":0,"icon":"🕹️","name":"Juega 5 partidas","progress":5,"target":5,"completed":true,"claimed":false,"claimable":true,"reward":{"coins":60,"xp":40,"gems":0},"completedAt":"2026-12-20T16:09:11.484Z"}]},
+ "wallet":{"coins":825,"gems":9,"xp":540,"level":5,"xpInLevel":60,"xpToNext":220,"trophies":0}}
 ```
 
 Primera victoria contra el jefe (11 de 12, un fallo → 2★; solo las partes propias):
@@ -2442,7 +2654,7 @@ Acepta la solicitud que me envió `:userId`. Sin cuerpo.
 {"status":"accepted",
  "user":{"id":3,"username":"Lunamocyy","level":3,"equipped":{"avatar":"lumi","frame":"cielo","theme":"galaxia","title":"novato"},"trophies":0,"league":"bronce","online":false,"since":"2026-12-20T16:13:49.817Z"},
  "rewards":{"coins":50,"gems":0,"xp":0,"levelUps":[],"powerups":{},"chests":[],"items":[],"packs":[],"achievements":[{"id":"primer-amigo","name":"Primer amigo","icon":"🤝","tier":1,"tierName":"unico","description":"Añade a tu primer amigo.","reward":{"coins":50,"gems":0}}],"missions":[]},
- "wallet":{"coins":200,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":100,"trophies":0}}
+ "wallet":{"coins":200,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":60,"trophies":0}}
 ```
 
 `rewards` trae los logros de amistad de quien acepta (el otro jugador recibe los suyos y los verá
@@ -3965,8 +4177,8 @@ A quien se le acaba de caer la conexión se le espera 6 s; pasado ese rato deja 
 #### 20.2.5 Final de partida: `room.results` y `you.outcome`
 
 ```json
-"results": {"ended":"completed","questionsPlayed":5,"questionsTotal":5,"durationMs":64567,"ranking":[{"playerId":"p1","place":1,"name":"AnaCometa","userId":1,"isGuest":false,"team":null,"score":225,"correctCount":1,"answeredCount":5,"correctPct":20,"avgMs":3,"maxStreak":1,"left":false,"trophiesDelta":null},{"playerId":"p2","place":2,"name":"BetoRayo","userId":2,"isGuest":false,"team":null,"score":225,"correctCount":1,"answeredCount":5,"correctPct":20,"avgMs":4,"maxStreak":1,"left":false,"trophiesDelta":null},{"playerId":"p3","place":3,"name":"CaroLuna","userId":3,"isGuest":false,"team":null,"score":225,"correctCount":1,"answeredCount":4,"correctPct":20,"avgMs":5,"maxStreak":1,"left":false,"trophiesDelta":null}],"teams":null,"podium":["p1","p2","p3"],"winnerTeam":null}
-"outcome": {"place":1,"won":true,"rewards":{"coins":185,"gems":0,"xp":35,"levelUps":[],"powerups":{},"chests":[],"items":[],"packs":[],"achievements":[{"id":"primer-acierto","name":"Primer acierto","icon":"🌱","tier":1,"tierName":"unico","description":"Acierta tu primera pregunta.","reward":{"coins":20,"gems":0}},{"id":"primera-batalla","name":"Primera batalla","icon":"⚔️","tier":1,"tierName":"unico","description":"Juega tu primera batalla online.","reward":{"coins":50,"gems":0}},{"id":"victorias-online-1","name":"Campeón online","icon":"🏅","tier":1,"tierName":"bronce","description":"Gana 1 batalla online.","reward":{"coins":60,"gems":0}}],"missions":[]},"wallet":{"coins":385,"gems":5,"xp":35,"level":1,"xpInLevel":35,"xpToNext":100,"trophies":0},"trophies":null}
+"results": {"ended":"completed","questionsPlayed":5,"questionsTotal":5,"durationMs":64567,"ranking":[{"playerId":"p1","place":1,"name":"AnaCometa","userId":1,"isGuest":false,"level":1,"team":null,"score":225,"correctCount":1,"answeredCount":5,"correctPct":20,"avgMs":3,"maxStreak":1,"left":false,"trophiesDelta":null},{"playerId":"p2","place":2,"name":"BetoRayo","userId":2,"isGuest":false,"level":1,"team":null,"score":225,"correctCount":1,"answeredCount":5,"correctPct":20,"avgMs":4,"maxStreak":1,"left":false,"trophiesDelta":null},{"playerId":"p3","place":3,"name":"CaroLuna","userId":3,"isGuest":false,"level":1,"team":null,"score":225,"correctCount":1,"answeredCount":4,"correctPct":20,"avgMs":5,"maxStreak":1,"left":false,"trophiesDelta":null}],"teams":null,"podium":["p1","p2","p3"],"winnerTeam":null}
+"outcome": {"place":1,"won":true,"rewards":{"coins":185,"gems":0,"xp":35,"levelUps":[],"powerups":{},"chests":[],"items":[],"packs":[],"achievements":[{"id":"primer-acierto","name":"Primer acierto","icon":"🌱","tier":1,"tierName":"unico","description":"Acierta tu primera pregunta.","reward":{"coins":20,"gems":0}},{"id":"primera-batalla","name":"Primera batalla","icon":"⚔️","tier":1,"tierName":"unico","description":"Juega tu primera batalla online.","reward":{"coins":50,"gems":0}},{"id":"victorias-online-1","name":"Campeón online","icon":"🏅","tier":1,"tierName":"bronce","description":"Gana 1 batalla online.","reward":{"coins":60,"gems":0}}],"missions":[]},"wallet":{"coins":385,"gems":5,"xp":35,"level":1,"xpInLevel":35,"xpToNext":60,"trophies":0},"trophies":null}
 ```
 
 | Campo de `results` | Significado |
@@ -3974,7 +4186,7 @@ A quien se le acaba de caer la conexión se le espera 6 s; pasado ese rato deja 
 | `ended` | `completed` · `opponents_left` (los rivales se fueron) · `ended_by_host` (clase: `host_end`) · `host_left` (clase: el profesor se fue o no volvió) |
 | `questionsPlayed`, `questionsTotal` | preguntas puntuadas (las saltadas no cuentan) y previstas |
 | `durationMs` | duración de la partida |
-| `ranking[]` | clasificación final: `playerId, place, name, userId, isGuest, team, score, correctCount, answeredCount, correctPct, avgMs, maxStreak, left, trophiesDelta` (`trophiesDelta` solo en batalla rápida y solo para personas). Orden: puntos, aciertos, menos tiempo total; quien abandonó va al final |
+| `ranking[]` | clasificación final: `playerId, place, name, userId, isGuest, level, team, score, correctCount, answeredCount, correctPct, avgMs, maxStreak, left, trophiesDelta` (`trophiesDelta` solo en batalla rápida y solo para personas). `level`: el nivel del jugador **al acabar** (si ha subido con esta partida, ya el nuevo; `null` en los invitados), para su insignia de rango; el podio (`podium`) son ids de `players[]`, que llevan el mismo `level`. Una sala recuperada de antes de esta versión puede no traerlo: sin insignia. En el historial (`GET /api/online/history`) no se guarda. Orden: puntos, aciertos, menos tiempo total; quien abandonó va al final |
 | `teams`, `winnerTeam` | clasificación por equipos (o `null`) y el id del equipo ganador |
 | `podium` | ids de los tres primeros que no abandonaron |
 
@@ -3989,7 +4201,8 @@ A quien se le acaba de caer la conexión se le espera 6 s; pasado ese rato deja 
 `coinsPerCorrect × mult` y `xpPerCorrect × mult` (mult de la dificultad de la pregunta); por jugar
 (haber contestado al menos la mitad de las preguntas) `coinsOnlinePlay` y `xpGameCompleted`; por
 ganar `coinsOnlineWin`; partida perfecta (≥ 8 preguntas, todas bien) `coinsPerfectGame`. En **modo
-clase** la recompensa es pequeña: `coinsOnlinePlay` + 1 moneda y 5 XP por acierto (+ `xpGameCompleted`),
+clase** la recompensa en monedas es pequeña (`coinsOnlinePlay` + 1 moneda por acierto) y la experiencia, la de cualquier
+partida (10 XP por acierto + `xpGameCompleted`),
 solo para alumnos con cuenta; los invitados no reciben nada. Cada respuesta y la partida quedan
 registradas en las estadísticas generales (`mode` = `quick`/`private`/`class`, `online: true`) y
 disparan los eventos `answer` y `game_end` (logros, misiones).
@@ -4267,7 +4480,7 @@ Al terminar, el profesor recibe `you.reportId` y puede consultar el informe por 
 Resultados con equipos:
 
 ```json
-"results": {"ended":"ended_by_host","questionsPlayed":3,"questionsTotal":5,"durationMs":4316,"ranking":[{"playerId":"p2","place":1,"name":"Marcos","userId":null,"isGuest":true,"team":2,"score":225,"correctCount":1,"answeredCount":1,"correctPct":33.3,"avgMs":1,"maxStreak":1,"left":false,"trophiesDelta":null},{"playerId":"p1","place":2,"name":"Lucía","userId":null,"isGuest":true,"team":1,"score":225,"correctCount":1,"answeredCount":3,"correctPct":33.3,"avgMs":1,"maxStreak":1,"left":false,"trophiesDelta":null},{"playerId":"p3","place":3,"name":"NoaEstrella","userId":5,"isGuest":false,"team":1,"score":0,"correctCount":0,"answeredCount":2,"correctPct":0,"avgMs":1,"maxStreak":0,"left":false,"trophiesDelta":null}],"teams":[{"id":1,"name":"Equipo Cometa","color":"#4CC9F0","members":2,"score":113,"correctCount":1,"place":2},{"id":2,"name":"Equipo Nebulosa","color":"#F72585","members":1,"score":225,"correctCount":1,"place":1}],"podium":["p2","p1","p3"],"winnerTeam":2}
+"results": {"ended":"ended_by_host","questionsPlayed":3,"questionsTotal":5,"durationMs":4316,"ranking":[{"playerId":"p2","place":1,"name":"Marcos","userId":null,"isGuest":true,"level":null,"team":2,"score":225,"correctCount":1,"answeredCount":1,"correctPct":33.3,"avgMs":1,"maxStreak":1,"left":false,"trophiesDelta":null},{"playerId":"p1","place":2,"name":"Lucía","userId":null,"isGuest":true,"level":null,"team":1,"score":225,"correctCount":1,"answeredCount":3,"correctPct":33.3,"avgMs":1,"maxStreak":1,"left":false,"trophiesDelta":null},{"playerId":"p3","place":3,"name":"NoaEstrella","userId":5,"isGuest":false,"level":1,"team":1,"score":0,"correctCount":0,"answeredCount":2,"correctPct":0,"avgMs":1,"maxStreak":0,"left":false,"trophiesDelta":null}],"teams":[{"id":1,"name":"Equipo Cometa","color":"#4CC9F0","members":2,"score":113,"correctCount":1,"place":2},{"id":2,"name":"Equipo Nebulosa","color":"#F72585","members":1,"score":225,"correctCount":1,"place":1}],"podium":["p2","p1","p3"],"winnerTeam":2}
 "you": {"role":"host","id":"host","isHost":true,"reportId":1}
 ```
 
@@ -4644,9 +4857,9 @@ título de sus clases y las partidas de clase en las que no jugó nadie con cuen
       "avgScore": 150
     },
     "players": [
-      {"place":1,"name":"Marcos","isGuest":true,"userId":null,"team":2,"score":225,"correct":1,"answered":1,"total":3,"correctPct":33.3,"avgMs":1,"left":false},
-      {"place":2,"name":"Lucía","isGuest":true,"userId":null,"team":1,"score":225,"correct":1,"answered":3,"total":3,"correctPct":33.3,"avgMs":1,"left":false},
-      {"place":3,"name":"NoaEstrella","isGuest":false,"userId":5,"team":1,"score":0,"correct":0,"answered":2,"total":3,"correctPct":0,"avgMs":1,"left":false}
+      {"place":1,"name":"Marcos","isGuest":true,"userId":null,"level":null,"team":2,"score":225,"correct":1,"answered":1,"total":3,"correctPct":33.3,"avgMs":1,"left":false},
+      {"place":2,"name":"Lucía","isGuest":true,"userId":null,"level":null,"team":1,"score":225,"correct":1,"answered":3,"total":3,"correctPct":33.3,"avgMs":1,"left":false},
+      {"place":3,"name":"NoaEstrella","isGuest":false,"userId":5,"level":1,"team":1,"score":0,"correct":0,"answered":2,"total":3,"correctPct":0,"avgMs":1,"left":false}
     ],
     "questions": [
       {"index":0,"id":"mates-2-019","packId":"mates","d":2,"t":"multiple","q":"¿Cuánto es 9 × 9?","options":["89","72","81","99"],"correctAnswer":2,"answers":3,"correct":1,"noAnswer":0,"correctPct":33.3,"distribution":[2,0,1,0],"avgMs":1,"skipped":false},
@@ -4662,9 +4875,10 @@ título de sus clases y las partidas de clase en las que no jugó nadie con cuen
 }
 ```
 
-- `players[]` (por alumno): `place, name, isGuest, userId, team, score, correct` (aciertos),
+- `players[]` (por alumno): `place, name, isGuest, userId, level, team, score, correct` (aciertos),
   `answered` (respondidas), `total` (preguntas jugadas), `correctPct`, `avgMs` (tiempo medio de
-  respuesta), `left`.
+  respuesta), `left`. `level` es el nivel del alumno **al acabar la clase** (`null` en los invitados), para su
+  insignia de rango; los informes guardados antes del Camino de niveles no lo llevan: sin insignia. No sale en el CSV.
 - `questions[]` (por pregunta): texto, `options`, `image` y `optionImages` (§0.4) tal como se mostraron, `sound` y, si lleva, `say` (§0.6; en el CSV, detrás del
   enunciado: `Escucha al animal. ¿Cómo se llama en inglés? (se oye: «Una vaca que muge»)`), `correctAnswer` (índice,
   booleano o lo de abajo), `answers`, `correct`, `noAnswer`, `correctPct`, `distribution` (array por opción, o
@@ -4968,8 +5182,10 @@ Al alumno nunca le llegan el código, su «nombre en clase» ni nada de sus comp
 // GET /api/groups/1/progress?days=7
 {"days":7,"from":"2026-12-15","totals":{"answers":5,"correct":5,"accuracy":100,"activeStudents":1,"memberCount":1},
  "topics":[{"packId":"mates","name":"Planeta Númerix","subject":"Matemáticas","custom":false,"answers":5,"correct":5,"accuracy":100,"students":1,"enough":true}],
- "students":[{"userId":2,"username":"Cometa7","alias":"Ana 4","avatar":"lumi","answers":5,"correct":5,"accuracy":100,"homeworkDone":1,"homeworkTotal":1,"topics":{"mates":{"answers":5,"correct":5,"accuracy":100}}}]}
+ "students":[{"userId":2,"username":"Cometa7","alias":"Ana 4","avatar":"lumi","level":1,"answers":5,"correct":5,"accuracy":100,"homeworkDone":1,"homeworkTotal":1,"topics":{"mates":{"answers":5,"correct":5,"accuracy":100}}}]}
 ```
+
+`students[].level` es el nivel del alumno ahora (el mismo que en `members[].level` de `GET /api/groups/:id`), para su insignia de rango; no sale en el CSV.
 
 Cuenta todo lo que juega el alumno en cualquier modo, **desde el día en que entró en la clase** (ese día incluido). Los paquetes
 de profe entran como un tema más: `{ packId: "custom:2", name, subject: "", custom: true, emoji, colors, style, … }` (los planetas llevan `custom: false`); en el

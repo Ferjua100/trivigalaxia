@@ -1,4 +1,4 @@
-// TriviGalaxia — #/jugar/:mode · PREPARAR PARTIDA (classic, timeattack, survival)
+// TriviGalaxia — #/jugar/:mode · PREPARAR PARTIDA (classic, timeattack, survival, ladder)
 //
 // Elegir planetas (multiselección, recordando la última), ver los que faltan y cómo conseguirlos (con la
 // «prueba del día»), elegir dificultad, ver comodines y reglas, y ¡Despegar! → startGame() de core/launch.js.
@@ -11,14 +11,19 @@
 //     .prep__layout
 //       .prep__main    reglas · Panel «Elige tus planetas» (tuyos + «De tu profe» + por conseguir). ?paquete=custom:7 lo trae elegido
 //       .prep__side    Panel «Dificultad» · Panel «Tus comodines» · .prep__launch (¡Despegar!)
+//
+// Escalera estelar (`ladder`, docs/ESCALERA.md §4.12): tres líneas de cómo se juega, la dificultad es la de salida («empieza en… y
+// sube cada 5 preguntas», sin reloj, premio de la cima), y en vez del inventario salen sus tres comodines, que son gratis.
+// Un paquete de profe solo vale con 15 preguntas de cuatro respuestas (`ladderCount`): se avisa antes de despegar.
 
 import { h, mount, useCss, fx, animate } from '/js/core/dom.js';
 import { ScreenHeader, Panel, Button, PlayButton, Chip, Skeleton, EmptyState, RestingState, RestingTag, RESTING_PACK, openModal, confirmDialog, toast, artIcon } from '/js/ui/index.js';
 import { planetEl, rocketEl, icon } from '/js/art/index.js';
 import { startGame } from '/js/core/launch.js';
 import { control, onControl, onPacksChanged } from '/js/core/control.js';
-import { SOLO_MODES } from '/shared/constants.js';
-import { MODES, PREPARABLE_MODES, modeArt, recordLine, unlockInfo, UnlockBlock, DifficultyPicker, PowerupStrip, difficultyInfo, normDifficulty, errorState, softGet, shortName, pl, asPacks, topicWord } from '/js/views/modos/comun.js';
+import { lifelineIcon } from '/js/art/escalera.js';
+import { SOLO_MODES, LADDER, LADDER_LIFELINES } from '/shared/constants.js';
+import { MODES, PREPARABLE_MODES, modeArt, recordLine, recordIcon, unlockInfo, UnlockBlock, DifficultyPicker, PowerupStrip, difficultyInfo, normDifficulty, errorState, softGet, shortName, pl, asPacks, topicWord } from '/js/views/modos/comun.js';
 
 const OTROS = { adventure: '/aventura', daily: '/reto-diario', review: '/repaso' };
 
@@ -32,6 +37,7 @@ export default async function view(ctx) {
     return h('section.view--center', EmptyState({ kind: 'resultados', title: 'Ese modo de juego no existe', text: 'Vuelve a la lista de modos y elige otro.', action: Button({ label: 'Ver los modos', icon: 'jugar', href: '#/jugar', attrs: { 'data-autofocus': '' } }) }));
   }
   const mode = MODES[modeId];
+  const escalera = modeId === 'ladder';
   ctx.setTitle(mode.name);
   const from = `/jugar/${modeId}`;
 
@@ -48,7 +54,7 @@ export default async function view(ctx) {
   const header = ScreenHeader({ title: mode.name, icon: modeArt(modeId), back: '/jugar', subtitle: 'Prepara tu partida', actions: [recordChip] });
   const rules = h('div.prep-rules', { role: 'note', aria: { label: 'Reglas del modo' } },
     h('span.prep-rules__icon', { aria: { hidden: 'true' } }, icon('info', { size: null })),
-    h('div.prep-rules__text', h('p', mode.rules[0]), h('p', mode.rules[1])));
+    h('div.prep-rules__text', mode.rules.map((line) => h('p', line))));
 
   /* ---------- planetas ---------- */
   const count = Chip({ label: '' }); count.classList.add('prep__count'); count.setAttribute('role', 'status');
@@ -84,7 +90,9 @@ export default async function view(ctx) {
     syncCount(true);
   }
 
-  const subOf = (p) => (p.custom ? `${p.questionCount} ${pl(p.questionCount, 'pregunta', 'preguntas')}` : p.subject);
+  // en la Escalera solo valen las de cuatro respuestas: de un paquete de profe se dice cuántas tiene de esas
+  const usable = (p) => (escalera ? p.ladderCount ?? p.questionCount : p.questionCount);
+  const subOf = (p) => (!p.custom ? p.subject : escalera ? `${usable(p)} de 4 respuestas` : `${p.questionCount} ${pl(p.questionCount, 'pregunta', 'preguntas')}`);
   function ownedTile(p) {
     const t = h('button.prep-planet', { type: 'button', aria: { pressed: 'false', label: `${p.name}. ${subOf(p)}` }, dataset: { id: p.id, focusKey: `prep-${p.id}` },
       'on:click': () => { setTile(p.id, !selected.has(p.id), { sound: true }); syncCount(true); } },
@@ -165,9 +173,11 @@ export default async function view(ctx) {
   /** Una partida solo de paquetes no repite preguntas: si hay pocas, mejor saberlo antes. */
   function paintNote() {
     const elegidos = deProfe.filter((p) => selected.has(p.id));
-    const total = elegidos.reduce((x, p) => x + p.questionCount, 0);
+    const total = elegidos.reduce((x, p) => x + usable(p), 0);
     const solo = elegidos.length > 0 && elegidos.length === selected.size;
-    const text = !solo ? '' : modeId !== 'classic' ? `La partida termina cuando contestes ${total === 1 ? 'su pregunta' : `sus ${total} preguntas`}. Para jugar más rato, añade un planeta.`
+    const text = !solo ? '' : escalera ? (total >= LADDER.minQuestions ? ''
+      : `Para la Escalera estelar hacen falta ${LADDER.minQuestions} preguntas de cuatro respuestas, y aquí ${total ? `solo hay ${total}` : 'no hay ninguna'}. Añade un planeta.`)
+      : modeId !== 'classic' ? `La partida termina cuando contestes ${total === 1 ? 'su pregunta' : `sus ${total} preguntas`}. Para jugar más rato, añade un planeta.`
       : total < SOLO_MODES.classic.questions ? `Esta partida tendrá ${total} preguntas. Si quieres más, añade un planeta.` : '';
     customNote.hidden = !text;
     customNote.replaceChildren(...(text ? [artIcon('info'), h('span', text)] : []));
@@ -208,7 +218,15 @@ export default async function view(ctx) {
   const diffSlot = h('div');
   const diffPanel = Panel({ title: 'Dificultad', icon: 'cerebro', pad: 'sm', class: 'prep-panel' }, diffSlot);
   const puSlot = h('div');
-  const puPanel = Panel({ title: 'Tus comodines', icon: 'rayo', pad: 'sm', class: 'prep-panel', actions: Button({ label: 'Más', icon: 'tienda', size: 'sm', variant: 'ghost', href: '#/tienda', ariaLabel: 'Conseguir más comodines en la tienda' }) }, puSlot);
+  const puPanel = escalera
+    ? Panel({ title: 'Comodines de la escalera', icon: 'rayo', pad: 'sm', class: 'prep-panel' }, puSlot)
+    : Panel({ title: 'Tus comodines', icon: 'rayo', pad: 'sm', class: 'prep-panel', actions: Button({ label: 'Más', icon: 'tienda', size: 'sm', variant: 'ghost', href: '#/tienda', ariaLabel: 'Conseguir más comodines en la tienda' }) }, puSlot);
+  /** Los tres comodines de la Escalera estelar: uno de cada por partida, gratis (los del inventario no se usan en este modo). */
+  const lifelineStrip = () => h('div.jgc-pus.prep-aids',
+    h('ul.prep-aids__list', { aria: { label: 'Comodines de la Escalera estelar' } }, LADDER.lifelines.map((id) => h('li.prep-aid',
+      h('span.prep-aid__icon', { aria: { hidden: 'true' } }, lifelineIcon(id, { size: null })),
+      h('span.prep-aid__text', h('b', LADDER_LIFELINES[id].name), h('span', LADDER_LIFELINES[id].desc))))),
+    h('p.jgc-pus__note', 'Uno de cada en cada partida. Son gratis: aquí no se gastan tus comodines.'));
   const errorLine = h('p.prep__error', { role: 'alert' }); errorLine.hidden = true;
   const launch = PlayButton({ label: '¡Despegar!', sub: '', icon: rocketEl({ size: null, animated: true }), block: true, attrs: { 'data-autofocus': '' }, onClick: despegar });
   // hucha de monedas por partidas llena (GET /api/games/overview → coinsLeftToday): mejor saberlo antes de jugar
@@ -240,9 +258,9 @@ export default async function view(ctx) {
   function paintSide() {
     const picker = DifficultyPicker({ value: difficulty, grade: ctx.session.me?.grade, mode: modeId, onChange: (v) => { difficulty = v; paintLaunch(); } });
     diffSlot.replaceChildren(picker);
-    puSlot.replaceChildren(PowerupStrip(ov?.powerups ?? ctx.session.me?.powerups ?? {}));
+    puSlot.replaceChildren(escalera ? lifelineStrip() : PowerupStrip(ov?.powerups ?? ctx.session.me?.powerups ?? {}));
     const line = recordLine(modeId, ov?.records?.modes?.[modeId]);
-    recordChip.replaceChildren(Chip({ icon: line ? 'trofeo' : 'estrella', label: line ?? 'Aún sin récord' }));
+    recordChip.replaceChildren(Chip({ icon: line ? recordIcon(modeId, ov?.records?.modes?.[modeId]) : 'estrella', label: line ?? 'Aún sin récord' }));
   }
 
   /* ---------- carga ---------- */

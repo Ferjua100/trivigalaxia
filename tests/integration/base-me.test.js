@@ -19,7 +19,7 @@ test('GET /api/me devuelve todo lo que necesita la pantalla principal', async (t
   ]);
   assert.deepEqual(
     { id: user.id, username: user.username, grade: user.grade, coins: user.coins, gems: user.gems, xp: user.xp, level: user.level, xpInLevel: user.xpInLevel, xpToNext: user.xpToNext, trophies: user.trophies, league: user.league },
-    { id, username, grade: 5, coins: ECONOMY.startCoins, gems: ECONOMY.startGems, xp: 0, level: 1, xpInLevel: 0, xpToNext: 100, trophies: 0, league: 'bronce' },
+    { id, username, grade: 5, coins: ECONOMY.startCoins, gems: ECONOMY.startGems, xp: 0, level: 1, xpInLevel: 0, xpToNext: 60, trophies: 0, league: 'bronce' },
   );
   assert.deepEqual(user.equipped, { avatar: 'zip', frame: 'basico', theme: 'galaxia', title: 'novato' });
   assert.deepEqual(user.streak, { current: 1, best: 1, lastDay: '2026-12-20', shieldAvailable: true });
@@ -27,7 +27,7 @@ test('GET /api/me devuelve todo lo que necesita la pantalla principal', async (t
   assert.equal(user.isTeacher, false, 'una cuenta nueva no es de profe');
   assert.equal(user.settings.difficulty, 'auto');
   assert.deepEqual(user.flags, {});
-  assert.deepEqual(res.body.notices, { chests: 0 });
+  assert.deepEqual(res.body.notices, { chests: 0, levelNews: null }, 'una cuenta nueva nace con el Camino: no hay novedad que contarle');
   assert.equal(res.body.newDay, null, 'el día ya se contó al registrarse');
   assert.equal(res.body.day, '2026-12-20');
   assert.equal(res.body.week, '2026-W51');
@@ -48,7 +48,7 @@ test('GET /api/me refleja monedas, nivel, cofres y estrellas al momento', async 
   const { user, notices } = (await client.get('/api/me')).body;
   assert.equal(user.coins, ECONOMY.startCoins + 25 + 2 * ECONOMY.levelUpCoins);
   assert.equal(user.gems, ECONOMY.startGems + 2 * ECONOMY.levelUpGems);
-  assert.deepEqual([user.level, user.xpInLevel, user.xpToNext], [3, 0, 200]);
+  assert.deepEqual([user.level, user.xpInLevel, user.xpToNext], [3, 90, 140], '250 XP: 60 + 100 para el nivel 3 y sobran 90');
   assert.deepEqual([user.trophies, user.bestTrophies, user.league], [230, 230, 'plata']);
   assert.equal(user.stars, 2);
   assert.equal(user.powerups.skip, 1);
@@ -68,7 +68,7 @@ test('avisos de /api/me: cada área aporta los suyos con ctx.registry.addMeNotic
   assert.throws(() => srv.ctx.registry.addMeNotice('', () => 1), TypeError);
   const res = await client.get('/api/me');
   assert.equal(res.status, 200, 'un aviso roto no tumba /api/me');
-  assert.deepEqual(res.body.notices, { chests: 0, dailyReward: true, missions: 3, roto: null, vacio: null });
+  assert.deepEqual(res.body.notices, { chests: 0, levelNews: null, dailyReward: true, missions: 3, roto: null, vacio: null });
 });
 
 test('primer /api/me de un día nuevo: newDay con la racha y lo desbloqueado', async (t) => {

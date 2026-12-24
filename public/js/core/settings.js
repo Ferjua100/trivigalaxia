@@ -12,12 +12,10 @@
 
 import { prefs } from './store.js';
 import { audio } from '../audio/engine.js';
-import { SOUNDS_VERSION } from '/shared/sounds.js';
 
 export const SETTING_KEYS = ['sfxVolume', 'musicVolume', 'sfxOn', 'musicOn', 'voice', 'questionSounds', 'reduceMotion', 'dyslexia', 'highContrast', 'largeText'];
 
-/** Lo que se declara al servidor junto a `formats`: 1 = sabe poner las preguntas con sonido y las quiere; 0 = sabe, pero no las quiere (API.md §0.6). */
-export const soundsWanted = () => (prefs.get('questionSounds') === false ? 0 : SOUNDS_VERSION);
+export { soundsWanted } from './sounds-wanted.js';   // vive en su archivo: lo piden vistas que una pestaña de la versión anterior descarga frescas
 
 const root = document.documentElement;
 const mqReduce = window.matchMedia?.('(prefers-reduced-motion: reduce)');

@@ -22,6 +22,7 @@ const POR_LOGRO = {
   // modos
   'supervivencia-10': 'corazon', 'contrarreloj-10': 'cronometro', 'reto-diario-1': 'calendario', 'reto-perfecto': 'calendario',
   'repaso-1': 'cerebro', 'repaso-limpio-10': 'recargar',
+  'escalera-peldanos': 'flecha-arriba', 'escalera-sin-comodines': 'estrella', 'escalera-cimas': 'corona',
   // online
   'primera-batalla': 'online', 'batallas-10': 'escudo', 'victorias-online-1': 'trofeo',
   'liga-plata': 'ranking', 'liga-oro': 'ranking', 'liga-platino': 'ranking', 'liga-diamante': 'gema', 'liga-leyenda': 'corona',

@@ -13,6 +13,7 @@ import {
 } from '/js/ui/index.js';
 import { SoundLine } from '/js/ui/listen.js';
 import { lumiEl } from '/js/art/index.js';
+import { RankBadge } from '/js/ui/rank.js';
 import { fmtDateTime, pct, secs, duration, reportTitle, optionMark, DIFF_NAME, PACE_NAME } from './comun.js';
 import { questionLines, verdictBadge } from './lineas.js';
 import { answerText, isNewFormat } from '/shared/formats.js';
@@ -109,6 +110,7 @@ export function ReportBody(report, o = {}) {
       h('span.clase-rep__p-who',
         h('b.clase-rep__p-name', p.name),
         h('span.clase-rep__p-tags',
+          RankBadge(p.level),       // insignia de rango, en la línea de las etiquetas (aquí no hay avatar); los informes de antes del Camino no traen `level`: sin ella
           h('span.clase-rep__tag', p.isGuest ? 'Invitado' : 'Con cuenta'),
           team ? h('span.clase-rep__tag.clase-rep__tag--team', team.name) : null,
           p.left ? h('span.clase-rep__tag.clase-rep__tag--left', 'Se fue antes') : null,

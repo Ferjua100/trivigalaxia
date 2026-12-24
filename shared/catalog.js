@@ -43,6 +43,25 @@ export const AVATARS = [
   { id: 'galaxia',   name: 'Galaxia',     species: 'alien',   colors: ['#3A0CA3', '#7209B7', '#4CC9F0'], extra: 'estrellas', rarity: 'legendario', obtain: chest },
   { id: 'rey',       name: 'Rey Sabio',   species: 'buho',    colors: ['#FFD700', '#B8860B', '#FFFFFF'], extra: 'corona',   rarity: 'legendario', obtain: { type: 'league', value: 'leyenda' } },
   { id: 'campeon',   name: 'Campeón',     species: 'astronauta', colors: ['#FFD700', '#FF9F1C', '#2EC4B6'], extra: 'capa',  rarity: 'legendario', obtain: { type: 'achievement', value: 'aventura-completa' } },
+  // Camino de niveles (docs/NIVELES.md): solo se consiguen subiendo de nivel. Los de los niveles 30, 40… 100 son el
+  // avatar de su rango; el resto cae a mitad de cada tramo. El nivel de cada uno lo usa también shared/levels.js.
+  { id: 'toby',      name: 'Toby',        species: 'perro',   colors: ['#E8B27A', '#A8683A', '#FFFFFF'], extra: 'casco',    rarity: 'raro',  obtain: level(15) },
+  { id: 'capi',      name: 'Capi',        species: 'capibara', colors: ['#C9955C', '#8A5A33', '#FF9F1C'], extra: 'mandarina', rarity: 'raro', obtain: level(25) },
+  { id: 'polar',     name: 'Polar',       species: 'estrella', colors: ['#FFE066', '#F4A300', '#3A86FF'], extra: 'bufanda', rarity: 'epico', obtain: level(30) },
+  { id: 'lolo',      name: 'Lolo',        species: 'ajolote', colors: ['#FFB3D1', '#FF6FA5', '#7CF5C4'], extra: 'ninguno',  rarity: 'epico', obtain: level(35) },
+  { id: 'vega',      name: 'Capitana Vega', species: 'zorro', colors: ['#F4F7FF', '#9DB4D6', '#E63946'], extra: 'gorra',    rarity: 'epico', obtain: level(40) },
+  { id: 'tibu',      name: 'Tibu',        species: 'tiburon', colors: ['#7FB7E6', '#2F6DA8', '#FFFFFF'], extra: 'gafas-sol', rarity: 'epico', obtain: level(45) },
+  { id: 'koko',      name: 'Comandante Koa', species: 'koala', colors: ['#B8C0CC', '#6B7280', '#4CC9F0'], extra: 'auriculares', rarity: 'epico', obtain: level(50) },
+  { id: 'croac',     name: 'Príncipe Croac', species: 'rana', colors: ['#8BD450', '#3E8E41', '#FFD166'], extra: 'corona',   rarity: 'epico', obtain: level(55) },
+  { id: 'tinta',     name: 'Almirante Tinta', species: 'pulpo', colors: ['#7B6CF6', '#3A0CA3', '#FFD166'], extra: 'bicornio', rarity: 'legendario', obtain: level(60) },
+  { id: 'turbo',     name: 'Turbo',       species: 'pinguino', colors: ['#2B2D42', '#EF476F', '#FFD166'], extra: 'propulsor', rarity: 'epico', obtain: level(65) },
+  { id: 'lunar',     name: 'Lunar',       species: 'lobo',    colors: ['#DDE7F5', '#8FA3BF', '#4CC9F0'], extra: 'capa',     rarity: 'legendario', obtain: level(70) },
+  { id: 'narvi',     name: 'Narvi',       species: 'narval',  colors: ['#A9D6F5', '#5B8FD9', '#FFE066'], extra: 'estrellas', rarity: 'epico', obtain: level(75) },
+  { id: 'nova',      name: 'Nova',        species: 'estrella', colors: ['#E0FBFC', '#7BDFF2', '#F72585'], extra: 'llamas',  rarity: 'legendario', obtain: level(80) },
+  { id: 'nebula',    name: 'Saturnina',   species: 'gato',    colors: ['#3A1C71', '#F72585', '#4CC9F0'], extra: 'anillo',   rarity: 'epico', obtain: level(85) },
+  { id: 'dorado',    name: 'Drago Dorado', species: 'dragon', colors: ['#FFD700', '#B8860B', '#EF476F'], extra: 'corona',   rarity: 'legendario', obtain: level(90) },
+  { id: 'aurora',    name: 'Iris',        species: 'unicornio', colors: ['#B8F2E6', '#5E60CE', '#FF9ECD'], extra: 'alas',   rarity: 'legendario', obtain: level(95) },
+  { id: 'superlumi', name: 'Superlumi',   species: 'alien',   colors: ['#FFFFFF', '#B388FF', '#FFD166'], extra: 'aura',     rarity: 'legendario', obtain: level(100) },
 ];
 
 // Marcos alrededor del avatar. style lo interpreta el cliente (CSS/SVG).
@@ -59,6 +78,17 @@ export const FRAMES = [
   { id: 'oro',       name: 'Oro puro',      style: 'laurel',   colors: ['#FFD700', '#B8860B'],      rarity: 'legendario', obtain: { type: 'league', value: 'oro' } },
   { id: 'diamante',  name: 'Diamante',      style: 'crystals', colors: ['#A29BFE', '#E0FBFC'],      rarity: 'legendario', obtain: { type: 'league', value: 'diamante' } },
   { id: 'cosmico',   name: 'Cósmico',       style: 'orbit',    colors: ['#7209B7', '#4CC9F0', '#FFD166'], rarity: 'legendario', obtain: chest },
+  // Camino de niveles (docs/NIVELES.md): solo subiendo de nivel.
+  { id: 'fugaz',     name: 'Fugaz',         style: 'comet',    colors: ['#7BDFF2', '#3A86FF', '#FFD166'], rarity: 'comun', obtain: level(2) },
+  { id: 'huellas',   name: 'Huellitas',     style: 'paws',     colors: ['#FFB86B', '#8D6748', '#FFFFFF'], rarity: 'raro',  obtain: level(17) },
+  { id: 'engranajes', name: 'Engranajes',   style: 'gears',    colors: ['#ADB5BD', '#495057', '#4CC9F0'], rarity: 'raro',  obtain: level(22) },
+  { id: 'esmeralda', name: 'Esmeralda',     style: 'crystals', colors: ['#80ED99', '#2D6A4F'],      rarity: 'raro',  obtain: level(37) },
+  { id: 'pixel',     name: 'Píxel',         style: 'pixels',   colors: ['#80ED99', '#F72585', '#FFD166', '#4CC9F0'], rarity: 'epico', obtain: level(42) },
+  { id: 'primavera', name: 'Primavera',     style: 'flowers',  colors: ['#FF9ECD', '#FFE66D', '#80ED99'], rarity: 'epico', obtain: level(57) },
+  { id: 'planetario', name: 'Planetario',   style: 'orbit',    colors: ['#FF7B54', '#FFD166', '#4CC9F0'], rarity: 'epico', obtain: level(62) },
+  { id: 'boreal',    name: 'Luces del norte', style: 'neon',     colors: ['#7CF5C4', '#B388FF'],      rarity: 'epico', obtain: level(77) },
+  { id: 'fuegoazul', name: 'Fuego azul',    style: 'flames',   colors: ['#7BDFF2', '#4361EE'],      rarity: 'epico', obtain: level(82) },
+  { id: 'vialactea', name: 'Vía Láctea',    style: 'galaxy',   colors: ['#3A0CA3', '#F72585', '#FFD166'], rarity: 'legendario', obtain: level(97) },
 ];
 
 // Temas: cambian el fondo espacial y los colores de acento de toda la interfaz.
@@ -73,17 +103,40 @@ export const THEMES = [
   { id: 'volcan',    name: 'Volcán',         colors: ['#1A0505', '#4A0E0E', '#D00000', '#FF7B00', '#FFEA00'], rarity: 'epico', obtain: gems(35) },
   { id: 'hielo',     name: 'Planeta helado', colors: ['#0A1E33', '#1D4E79', '#90E0EF', '#CAF0F8', '#FFFFFF'], rarity: 'epico', obtain: gems(35) },
   { id: 'arcoiris',  name: 'Arcoíris',       colors: ['#1B1040', '#3A1C71', '#D76D77', '#FFAF7B', '#7CF5C4'], rarity: 'legendario', obtain: chest },
+  // Camino de niveles (docs/NIVELES.md): solo subiendo de nivel.
+  { id: 'marte',     name: 'Desierto de Marte', colors: ['#2A0F0A', '#6B2A1A', '#E76F51', '#F4A261', '#FFE8A3'], rarity: 'raro',  obtain: level(27) },
+  { id: 'medianoche', name: 'Medianoche',    colors: ['#05060F', '#141A3A', '#3A4A9F', '#8FA3FF', '#FFE66D'], rarity: 'raro',  obtain: level(32) },
+  { id: 'menta',     name: 'Menta',          colors: ['#06231F', '#0F4C43', '#2EC4B6', '#CBF3F0', '#FF9F1C'], rarity: 'raro',  obtain: level(47) },
+  { id: 'nebulosa',  name: 'Nebulosa rosa',  colors: ['#1A0B2E', '#4A1766', '#C2409F', '#FF8FC7', '#7CF5C4'], rarity: 'epico', obtain: level(52) },
+  { id: 'tormenta',  name: 'Rayos y truenos', colors: ['#0A1118', '#1F2D3A', '#4A6FA5', '#FFE066', '#F8F9FA'], rarity: 'epico', obtain: level(67) },
+  { id: 'arrecife',  name: 'Arrecife de coral', colors: ['#061A2B', '#0B4F6C', '#FF6F61', '#FFB5A7', '#7CF5C4'], rarity: 'epico', obtain: level(72) },
+  { id: 'tesoro',    name: 'Isla del tesoro', colors: ['#1F1503', '#5C3D0A', '#D4A017', '#FFE08A', '#FFFFFF'], rarity: 'epico', obtain: level(87) },
+  { id: 'bigbang',   name: 'Big Bang',       colors: ['#07031A', '#2A0E5C', '#F72585', '#4CC9F0', '#FFD166'], rarity: 'legendario', obtain: level(92) },
 ];
 
 // Títulos que aparecen bajo el nombre del jugador.
+// Los rangos (shared/levels.js: Cadete, Explorador, Piloto…) también se ven junto al nombre: un título solo nombra un
+// rango si se da en un nivel de ese rango o más alto (docs/NIVELES.md §5). Por eso cambiaron de nombre, sin cambiar de
+// id ni de nivel, novato («Explorador novato»), piloto («Piloto estelar»), capitan («Capitán galáctico»),
+// comandante («Comandante cósmico») y leyenda («Leyenda del universo»).
 export const TITLES = [
-  { id: 'novato',      name: 'Explorador novato',     rarity: 'comun', obtain: free },
+  { id: 'novato',      name: 'Aprendiz espacial',     rarity: 'comun', obtain: free },
   { id: 'curioso',     name: 'Mente curiosa',         rarity: 'comun', obtain: level(3) },
   { id: 'cadete',      name: 'Cadete espacial',       rarity: 'comun', obtain: level(6) },
-  { id: 'piloto',      name: 'Piloto estelar',        rarity: 'raro',  obtain: level(12) },
-  { id: 'capitan',     name: 'Capitán galáctico',     rarity: 'raro',  obtain: level(20) },
-  { id: 'comandante',  name: 'Comandante cósmico',    rarity: 'epico', obtain: level(35) },
-  { id: 'leyenda',     name: 'Leyenda del universo',  rarity: 'legendario', obtain: level(50) },
+  { id: 'piloto',      name: 'Explorador estelar',    rarity: 'raro',  obtain: level(12) },
+  { id: 'capitan',     name: 'Piloto galáctico',      rarity: 'raro',  obtain: level(20) },
+  { id: 'comandante',  name: 'Navegante cósmico',     rarity: 'epico', obtain: level(35) },
+  { id: 'leyenda',     name: 'Comandante del universo', rarity: 'legendario', obtain: level(50) },
+  // Camino de niveles (docs/NIVELES.md): uno por tramo, en los niveles acabados en 4.
+  { id: 'trotaplanetas', name: 'Trotaplanetas',       rarity: 'raro',  obtain: level(14) },
+  { id: 'saltalunas',  name: 'Saltalunas',            rarity: 'raro',  obtain: level(24) },
+  { id: 'estrellafugaz', name: 'Cazacometas',          rarity: 'raro',  obtain: level(34) },
+  { id: 'turboneuronas', name: 'Turboneuronas',       rarity: 'epico', obtain: level(44) },
+  { id: 'enciclopedia', name: 'Enciclopedia con patas', rarity: 'epico', obtain: level(54) },
+  { id: 'lumbrera',    name: 'Lumbrera cósmica',      rarity: 'epico', obtain: level(64) },
+  { id: 'crack',       name: 'As de la galaxia',      rarity: 'epico', obtain: level(74) },
+  { id: 'supermente',  name: 'Supermente',            rarity: 'legendario', obtain: level(84) },
+  { id: 'leyendaviva', name: 'Leyenda viva',          rarity: 'legendario', obtain: level(94) },
   { id: 'cerebrito',   name: 'Cerebrito',             rarity: 'raro',  obtain: { type: 'achievement', value: 'aciertos-500' } },
   { id: 'rayo',        name: 'Más rápido que la luz', rarity: 'raro',  obtain: { type: 'achievement', value: 'rapido-50' } },
   { id: 'imparable',   name: 'Imparable',             rarity: 'epico', obtain: { type: 'achievement', value: 'combo-15' } },

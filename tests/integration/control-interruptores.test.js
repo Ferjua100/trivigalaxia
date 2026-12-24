@@ -402,7 +402,7 @@ test('misiones: sin abrir la pantalla, el recambio empieza a contar desde la sig
 
 test('misiones: a un alumno nuevo no se le reparten imposibles', async (t) => {
   const { srv, set } = await setup(t);
-  await set({ modes: { daily: false, adventure: false, survival: false, timeattack: false, review: false, quick: false, private: false } });
+  await set({ modes: { daily: false, adventure: false, survival: false, timeattack: false, ladder: false, review: false, quick: false, private: false } });
   for (let i = 0; i < 12; i++) {
     const { client } = await srv.registerUser();
     const { daily, weekly } = await ok(client.get('/api/missions'));

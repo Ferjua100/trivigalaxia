@@ -17,18 +17,23 @@
 // La secuencia va por pasos (monedas → gemas → XP con barra → subidas de nivel a pantalla completa → logros →
 // misiones → comodines → cofres → objetos → planetas). Se avanza con clic, Intro o Espacio; «Saltar» la cierra.
 // Resuelve cuando el jugador termina. NO modifica store.me: tras ella, refresca el jugador desde el servidor.
+// Cada subida de nivel enseña lo que da ese nivel (monedas, gemas, comodines, cofres, objetos, planeta), el rango que se
+// estrena si toca («¡Nuevo rango: Explorador!», docs/NIVELES.md) y, en la última, el siguiente premio del Camino.
+//
+//   PrizeArt(premio, { size: 96, animated })   dibujo de un premio del Camino (los de levelPrizes/nextPrize de /shared/levels.js)
 
 import { h, animate, countUp, fmtNumber, fmtSigned, wait, reducedMotion, toNode } from '../core/dom.js';
 import { keys } from '../core/keys.js';
 import { sfx } from '../audio/sfx.js';
 import { particles } from '../fx/particles.js';
 import { flash } from '../fx/screen.js';
-import { levelFromXp, POWERUPS, CHESTS } from '/shared/constants.js';
+import { levelFromXp, POWERUPS, CHESTS, MAX_LEVEL } from '/shared/constants.js';
 import { findItem, RARITIES } from '/shared/catalog.js';
+import { rankUpAt, nextPrize, levelPrizes } from '/shared/levels.js';
 import { glyph, iconNode } from './glyphs.js';
 import { Button } from './button.js';
 import { Currency } from './currency.js';
-import { XpBar, levelBadgeSvg } from './progress.js';
+import { XpBar, levelBadgeSvg, RankMedal, useLevelsCss } from './progress.js';
 import { RarityTag, Badge } from './status.js';
 import { safeArt } from '../core/art.js';
 
@@ -81,6 +86,20 @@ export function RewardCard(o = {}) {
     o.sub ? h('div.reward-card__sub', o.sub) : null);
 }
 
+/**
+ * Dibujo de un PREMIO del Camino de niveles: recibe un premio de `levelPrizes` / `nextPrize` (/shared/levels.js):
+ * { type: 'avatar'|'frame'|'theme'|'title'|'coins'|'gems'|'powerups'|'chest'|'planet', ... } y lo dibuja `prizeEl` (art/ranks.js):
+ * siempre un <svg> cuadrado. Si fallara al dibujar, queda el icono del regalo.
+ * o: { size = 96 (px | cadena CSS | null = lo decide el CSS), animated = false,
+ *      title (texto accesible; sin él es decorativo: ponlo solo si el nombre del premio no está escrito al lado) }
+ */
+export function PrizeArt(prize, o = {}) {
+  if (!prize) return null;
+  const size = o.size === undefined ? 96 : o.size;
+  // ojo: sin `title`, prizeEl pondría el texto del premio; '' lo deja decorativo y el lector no lo dice dos veces
+  return safeArt('prizeEl', prize, { size, animated: !!o.animated, title: o.title || '' }) ?? safeArt('icon', 'regalo', { size });
+}
+
 /** Cofre dibujado con CSS (marcador hasta que llegue el arte). id: 'wood' | 'silver' | 'gold' */
 export function ChestPlaceholder(id = 'wood') {
   return h('div', { class: ['chest-ph', `chest-ph--${id}`], aria: { hidden: 'true' } }, h('div.chest-ph__lid'), h('div.chest-ph__base'), h('div.chest-ph__lock'));
@@ -115,7 +134,8 @@ function buildSteps(r, o) {
   // las da por azar (ruleta, cofres) puede pasar su propio texto en opts.gemsKicker
   if (r.gems > 0) steps.push({ kind: 'currency', currency: 'gem', amount: r.gems, kicker: o.gemsKicker ?? '¡Gemas para ti!', unit: r.gems === 1 ? 'gema' : 'gemas' });
   if (r.xp > 0) steps.push({ kind: 'xp', amount: r.xp });
-  for (const lu of r.levelUps ?? []) steps.push({ kind: 'level', level: lu.level, rewards: lu.rewards ?? {} });
+  const ups = r.levelUps ?? [];
+  ups.forEach((lu, k) => steps.push({ kind: 'level', level: lu.level, rewards: lu.rewards ?? {}, last: k === ups.length - 1 }));
   const ach = r.achievements ?? [];
   for (let i = 0; i < ach.length; i += 3) {
     const group = ach.slice(i, i + 3);
@@ -159,6 +179,7 @@ function buildSteps(r, o) {
 /**
  * Presenta `rewards` por pasos animados a pantalla completa. Devuelve Promise<boolean> (false si no había nada).
  * opts: { before: { xp, coins, gems }, render: { item, pack, chest, achievement, powerup, mascot }, packName(id),
+ *         packs (lista de GET /api/packs, opcional: con ella «siguiente premio» nombra el planeta de nivel),
  *         title ('¡Recompensas!'), finalLabel ('¡Genial!'), skippable=true, onStep(step, i, total),
  *         gemsKicker ('¡Gemas para ti!': rótulo del paso de gemas; p. ej. '¡Qué suerte!' en ruleta y cofres),
  *         signal (AbortSignal: al abortarse la secuencia se cierra al momento, sin sonidos, y la promesa resuelve true) }
@@ -166,6 +187,7 @@ function buildSteps(r, o) {
 export function showRewards(rewards, opts = {}) {
   if (rewardsEmpty(rewards)) return Promise.resolve(false);
   const steps = buildSteps(rewards, opts);
+  if (steps.some((st) => st.kind === 'level')) useLevelsCss();
   const before = { xp: 0, coins: 0, gems: 0, ...(opts.before ?? {}) };
 
   return new Promise((resolve) => {
@@ -232,6 +254,7 @@ export function showRewards(rewards, opts = {}) {
       el.classList.toggle('has-rays', st.kind === 'level' || st.kind === 'item' || !!st.burst);
       if (stage.childNodes.length && !reducedMotion()) await animate(stage, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.9)' }], { duration: 140, easing: 'in' }).finished;
       stage.replaceChildren();
+      stage.classList.remove('rewards__stage--prize');
       animate(stage, [{ opacity: 1, transform: 'none' }], { duration: 1 });
       try { await RUN[st.kind](st); } catch (e) { if (e?.name !== 'AbortError') console.error('[rewards]', e); }
       if (done) return;
@@ -274,29 +297,68 @@ export function showRewards(rewards, opts = {}) {
           onLevelUp: async () => { sfx.play('combo', { level: 6 }); particles.starBurst(bar.badgeEl, { count: 10, color: '#B58CFF' }); await pause(380); },
         });
         const info = levelFromXp(before.xp + st.amount);
-        if (info.xpToNext > 0) stage.append(h('div.rewards__text', `Te faltan ${fmtNumber(info.xpToNext - info.xpInLevel)} XP para el nivel ${info.level + 1}`));
+        const coming = info.xpToNext > 0 ? nextPrize(info.level) : null;
+        if (info.xpToNext > 0) stage.append(h('div.rewards__text', `Te faltan ${fmtNumber(info.xpToNext - info.xpInLevel)} de experiencia para el nivel ${info.level + 1}${coming ? `: ${coming.text}` : ''}`));
         await pause(350);
       },
       async level(st) {
         const lr = st.rewards ?? {};
-        const badge = h('div.levelup', h('div.levelup__burst'), (() => { const s = levelBadgeSvg(); s.setAttribute('class', 'levelup__badge'); return s; })(), h('span.levelup__num', String(st.level)), h('span.levelup__ribbon', '¡Nivel nuevo!'));
+        // rango nuevo (niveles 10, 20… 90): la insignia del rango ocupa el sitio de la roseta y lo dice el rótulo
+        const rank = rankUpAt(st.level);
+        const rankArt = rank ? RankMedal(st.level, { size: null, animated: true }) : null;       // sin número: el rótulo lo taparía, y el nivel lo dice el texto
+        if (rankArt) rankArt.classList.add('levelup__badge');
+        const badge = rankArt
+          ? h('div.levelup.levelup--rank', h('div.levelup__burst'), rankArt, h('span.levelup__ribbon', '¡Rango nuevo!'))
+          : h('div.levelup', h('div.levelup__burst'), (() => { const s = levelBadgeSvg(); s.setAttribute('class', 'levelup__badge'); return s; })(), h('span.levelup__num', String(st.level)), h('span.levelup__ribbon', '¡Nivel nuevo!'));
         const mascot = withDefaults(opts.render).mascot();
+        // El premio principal del nivel (docs/NIVELES.md §2.1), en grande: es lo que el niño venía persiguiendo en el Camino.
+        // Solo si de verdad lo ha recibido ahora (un cosmético que ya tenía o un planeta apagado no vienen en `rewards`);
+        // las bolsas de monedas y de gemas ya se ven en sus contadores.
+        const main = levelPrizes(st.level, { packs: opts.packs })?.main ?? null;
+        const got = !main ? false
+          : ['avatar', 'frame', 'theme', 'title'].includes(main.type) ? (lr.items ?? []).some((it) => it.kind === main.kind && it.id === main.id)
+            : main.type === 'planet' ? !!main.packId && (lr.packs ?? []).includes(main.packId)
+              : main.type === 'chest' ? (lr.chests ?? []).includes(main.chest)
+                : main.type === 'powerups' ? Object.keys(main.powerups ?? {}).every((id) => (lr.powerups?.[id] ?? 0) >= main.powerups[id]) : false;
+        const hero = got
+          ? h('div.rewards__prize', h('span.rewards__prize-art', { aria: { hidden: 'true' } }, PrizeArt(main, { size: null, animated: true })),
+            h('span', h('small', 'Tu premio'), h('b', main.text)))
+          : null;
+        const isHero = { item: (it) => got && it.kind === main.kind && it.id === main.id, pack: (id) => got && main.type === 'planet' && id === main.packId };
+        let heroChest = got && main.type === 'chest' ? main.chest : null;          // un solo cofre va en grande; si el nivel diera dos iguales, el otro sigue en su pastilla
         const chips = [];
         if (lr.coins > 0) chips.push(Currency({ kind: 'coin', value: lr.coins, size: 'md' }));
         if (lr.gems > 0) chips.push(Currency({ kind: 'gem', value: lr.gems, size: 'md' }));
-        for (const [id, n] of Object.entries(lr.powerups ?? (lr.powerup ? { [lr.powerup]: 1 } : {}))) if (n > 0) chips.push(h('span.chip', iconNode(POWERUPS[id] ? id : 'regalo'), `${POWERUPS[id]?.name ?? id} ×${n}`));
-        for (const id of lr.chests ?? (lr.chest ? [lr.chest] : [])) chips.push(h('span.chip', iconNode(CHEST_ICONS[id] ?? 'cofre'), CHESTS[id]?.name ?? 'Cofre'));
-        for (const it of lr.items ?? []) { const def = findItem(it.kind, it.id); chips.push(h('span.chip.chip--accent', `${KIND_NAMES[it.kind] ?? 'Objeto'}: ${def?.name ?? it.id}`)); }
-        for (const id of lr.packs ?? []) chips.push(h('span.chip.chip--accent', iconNode('planeta'), opts.packName?.(id) ?? 'Planeta nuevo'));
+        for (const [id, n] of Object.entries(got && main.type === 'powerups' ? {} : lr.powerups ?? (lr.powerup ? { [lr.powerup]: 1 } : {}))) if (n > 0) chips.push(h('span.chip', iconNode(POWERUPS[id] ? id : 'regalo'), `${POWERUPS[id]?.name ?? id} ×${n}`));
+        for (const id of lr.chests ?? (lr.chest ? [lr.chest] : [])) if (id === heroChest) heroChest = null; else chips.push(h('span.chip', iconNode(CHEST_ICONS[id] ?? 'cofre'), CHESTS[id]?.name ?? 'Cofre'));
+        for (const it of lr.items ?? []) {
+          if (isHero.item(it)) continue;
+          const def = findItem(it.kind, it.id);
+          const art = it.kind === 'avatar' || it.kind === 'frame' ? PrizeArt({ type: it.kind, kind: it.kind, id: it.id }, { size: null }) : null;
+          chips.push(h('span.chip.chip--accent', art, `${KIND_NAMES[it.kind] ?? 'Objeto'}: ${def?.name ?? it.id}`));
+        }
+        for (const id of lr.packs ?? []) if (!isHero.pack(id)) chips.push(h('span.chip.chip--accent', iconNode('planeta'), opts.packName?.(id) ?? 'Planeta nuevo'));
         const row = chips.length ? h('div.row.row--wrap.row--center', { style: { gap: '1rem 1.2rem', marginTop: '.6rem' } }, chips) : null;
-        const title = h('div.rewards__title', `¡Has subido al nivel ${st.level}!`);
+        const top = st.level >= MAX_LEVEL;                     // el final del Camino no es un nivel más
+        const title = h('div.rewards__title', rank ? `¡Nuevo rango: ${rank.name}!` : top ? `¡Nivel ${st.level}: fin del Camino!` : `¡Has subido al nivel ${st.level}!`);
+        const sub = rank ? h('div.rewards__text', `Has subido al nivel ${st.level}. ¡Estrenas insignia!`) : top ? h('div.rewards__text', '¡Lo has conseguido todo, Leyenda de la galaxia!') : null;
+        if (hero) { badge.classList.add('levelup--with-prize'); stage.classList.add('rewards__stage--prize'); }
+        // el siguiente premio del Camino, solo en la última subida (si se suben varios niveles de golpe)
+        const coming = st.last ? nextPrize(st.level, { packs: opts.packs }) : null;
+        const next = coming
+          ? h('div.rewards__next', h('span.rewards__next-art', { aria: { hidden: 'true' } }, PrizeArt(coming, { size: null })),
+            h('span', h('small', `Siguiente premio · nivel ${coming.level}`), h('b', coming.text)))
+          : null;
         // ojo: Element.append convierte null en el texto «null»; solo se añaden los nodos que existen
-        stage.append(...[mascot ? h('div.rewards__mascot', { aria: { hidden: 'true' } }, toNode(mascot)) : null, badge, title, row].filter(Boolean));
+        stage.append(...[mascot ? h('div.rewards__mascot', { aria: { hidden: 'true' } }, toNode(mascot)) : null, badge, title, sub, hero, row, next].filter(Boolean));
         sfx.play('levelUp');
         flash({ color: '#fff', opacity: 0.55, duration: 500 });
         animate(badge, [{ opacity: 0, transform: 'scale(.1) rotate(-200deg)' }, { opacity: 1, transform: 'scale(1.18) rotate(8deg)', offset: 0.6 }, { opacity: 1, transform: 'none' }], { duration: 820, easing: 'out' });
         animate(title, [{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 420, easing: 'spring', fill: 'backwards' });
-        if (row) pop(row, 700);
+        if (sub) animate(sub, [{ opacity: 0 }, { opacity: 1 }], { duration: 320, delay: 560, fill: 'backwards' });
+        if (hero) { animate(hero, [{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1.08)', offset: 0.7 }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 620, easing: 'out', fill: 'backwards' }); setTimeout(() => { if (!done && hero.isConnected) particles.starBurst(hero.firstChild, { count: 10, power: 0.8 }); }, 900); }
+        if (row) pop(row, hero ? 900 : 700);
+        if (next) animate(next, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: hero ? 1200 : 1000, easing: 'out', fill: 'backwards' });
         setTimeout(() => { if (!done) { particles.confetti({ count: 120 }); particles.fireworks({ bursts: 4 }); } }, 380);
         await pause(1300);
         if (lr.coins > 0) coinsC.collect(row?.firstChild ?? badge, lr.coins);

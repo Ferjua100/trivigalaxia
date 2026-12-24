@@ -13,6 +13,7 @@ import { h, uid, fmtOrdinal } from '/js/core/dom.js';
 import { GROUPS, GRADES } from '/shared/constants.js';
 import { Button, EmptyState, Segmented, TextField, glyph, toast } from '/js/ui/index.js';
 import { avatarEl, icon, planetEl } from '/js/art/index.js';
+import { RankBadge } from '/js/ui/rank.js';
 import { asPacks } from '/js/views/modos/comun.js';
 import { CopyButton } from '/js/views/sala/comun.js';
 
@@ -79,7 +80,8 @@ export function ClassEmblem(group, { size } = {}) {
     group.grade ? `${group.grade}.º` : icon('clase', { size: null, mono: true }));
 }
 
-export const StudentAvatar = (student) => h('span.mcp-avatar', avatarEl(student.avatar, { size: null }));
+/** Avatar de un alumno, con su insignia de rango prendida en la esquina si la respuesta trae su `level` (lista de alumnos y ficha). */
+export const StudentAvatar = (student) => h('span.mcp-avatar', avatarEl(student.avatar, { size: null }), RankBadge(student.level, { pin: true }));
 
 /** Nombre del alumno: el «nombre en clase» manda y el apodo queda debajo. */
 export const StudentName = (student) => h('span.mcp-who',

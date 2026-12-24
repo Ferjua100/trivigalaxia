@@ -11,7 +11,8 @@
 // Lo propio de «Unir» y «Ordenar» está en paquetes/tarjetas.js, y lo de «Escribir», en paquetes/escribir.js.
 
 import { h, fx, listText } from '/js/core/dom.js';
-import { Button, Segmented, DifficultyIcon, IconButton, ListenButton, PictureThumb, Switch } from '/js/ui/index.js';
+import { Button, Segmented, DifficultyIcon, IconButton, PictureThumb, Switch } from '/js/ui/index.js';
+import { ListenButton } from '/js/ui/listen.js';   // de su archivo y no de ui/index.js: ver docs/CLIENT.md §4.10 quater
 import { glyph, ANSWER_SHAPES, ANSWER_SHAPE_NAMES } from '/js/ui/glyphs.js';
 import { icon } from '/js/art/index.js';
 import { DIFFICULTIES } from '/shared/constants.js';
@@ -19,7 +20,8 @@ import { FORMAT_NAMES, FORMAT_LIMITS } from '/shared/formats.js';
 import { SOUND_LIMITS } from '/shared/sounds.js';
 import { control, onControl } from '/js/core/control.js';
 import { listen } from '/js/core/listen.js';
-import { CountedField, CountedArea, cleanText, fieldLabel, secondsText } from './comun.js';
+import { CountedField, CountedArea, cleanText, fieldLabel } from './comun.js';
+import * as comun from './comun.js';   // con * y no por su nombre: una pestaña de la versión anterior puede tener en memoria el archivo de antes (docs/CLIENT.md §4.10 quater)
 import { openImagePicker, pickCardImages } from './selector.js';
 import { imageFrom } from './foto.js';
 import { openSoundPicker } from './sonidos.js';
@@ -115,7 +117,7 @@ export function QuestionForm(ctx, { limits, onChange, onSave, onDiscard, onBack 
     const change = (label, variant) => Button({ label, icon: 'sonido-on', variant, size: 'sm', class: snd ? null : 'pqe-img__add', ariaLabel: snd ? 'Cambiar el sonido de la pregunta' : undefined, title: snd ? undefined : 'Graba tu voz, sube un archivo o elige un sonido del juego', attrs: { 'data-pqe': 'sonido' }, onClick: () => { pickSound(); } });
     if (!snd) { sndHost.replaceChildren(change('Poner un sonido', 'ghost')); return; }
     sndHost.replaceChildren(
-      h('div.pqe-snd__play', ListenButton({ src: snd.src, name: 'el sonido de la pregunta', size: 'lg' }), h('span', snd.src ? secondsText(snd.ms / 1000) : 'Ya no está')),
+      h('div.pqe-snd__play', ListenButton({ src: snd.src, name: 'el sonido de la pregunta', size: 'lg' }), h('span', snd.src ? comun.secondsText(snd.ms / 1000) : 'Ya no está')),
       h('div.pqe-img__side', sayField, h('div.pqe-img__actions', change('Cambiar', 'ghost'),
         Button({ label: 'Quitar', icon: 'borrar', variant: 'ghost', size: 'sm', ariaLabel: 'Quitar el sonido de la pregunta', attrs: { 'data-pqe': 'sonido-quitar' }, onClick: () => { listen.stop(); draft.snd = null; draft.say = ''; sayField.value = ''; clearError('snd'); paintSound(); changed(); sndHost.querySelector('button').focus(); } }))));
     sayField.refresh();

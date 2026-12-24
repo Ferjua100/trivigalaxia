@@ -101,3 +101,6 @@
   html.large-text .amigos .screen-head, html.dyslexia .amigos .screen-head { grid-template-columns: auto minmax(0, 1fr); row-gap: .5rem; }
   html.large-text .amigos .screen-head__actions, html.dyslexia .amigos .screen-head__actions { grid-column: 1 / -1; }
 }
+
+/* insignia de rango: prendida en la esquina del avatar (.rank-pin, game.css) */
+.amigos-card__avatar, .amigos-row__avatar { position: relative; }

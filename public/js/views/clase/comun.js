@@ -60,7 +60,7 @@ const CFG_KEY = 'tg:clase:config:v1';
 export function loadLastConfig() { try { return JSON.parse(localStorage.getItem(CFG_KEY) ?? 'null') ?? {}; } catch { return {}; } }
 export function saveLastConfig(cfg) { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch { /* modo privado */ } }
 
-/** Preferencias de proyección: { rank: 'top5' | 'all' | 'hidden' } */
+/** Preferencias de proyección: { rank: 'top5' | 'all' | 'hidden', who: boolean, badges: boolean (insignias de rango; por defecto, sí) } */
 const VIEW_KEY = 'tg:clase:proyeccion:v1';
 export function loadViewPrefs() { try { return { rank: 'top5', ...(JSON.parse(localStorage.getItem(VIEW_KEY) ?? 'null') ?? {}) }; } catch { return { rank: 'top5' }; } }
 export function saveViewPrefs(p) { try { localStorage.setItem(VIEW_KEY, JSON.stringify(p)); } catch { /* */ } }

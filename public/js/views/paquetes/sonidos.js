@@ -8,14 +8,16 @@
 import { h, fx } from '/js/core/dom.js';
 import { audio } from '/js/audio/engine.js';
 import { listen } from '/js/core/listen.js';
-import { Button, ListenButton, Segmented, Slider, openModal } from '/js/ui/index.js';
+import { Button, Segmented, Slider, openModal } from '/js/ui/index.js';
+import { ListenButton } from '/js/ui/listen.js';   // de su archivo y no de ui/index.js: ver docs/CLIENT.md §4.10 quater
 import { glyph } from '/js/ui/glyphs.js';
 import { icon } from '/js/art/index.js';
-import { LibraryPane } from './selector.js';
-import { loadSounds } from './biblioteca.js';
+import * as selector from './selector.js';   // con * y no por su nombre: una pestaña de la versión anterior puede tener en memoria el archivo de antes (docs/CLIENT.md §4.10 quater)
+import * as biblioteca from './biblioteca.js';
 import { Wave } from './onda.js';
 import { MAX_SECONDS, RATE, SoundError, canRecord, micPermission, openMic, peaks, polish, readSound, soundFrom, uploadSound, wavOf } from './sonido.js';
-import { isAbort, errorText, secondsText } from './comun.js';
+import { isAbort, errorText } from './comun.js';
+import * as comun from './comun.js';
 
 const COUNTDOWN = 3;
 const PROGRESS_MS = 60;                      // cada cuánto se añade una barra a la onda mientras se graba
@@ -114,7 +116,7 @@ function Stage(ctx, { signal, onPick, cls }) {
       if (url) URL.revokeObjectURL(url);
       url = URL.createObjectURL(wavOf(clip));
       hear.setSrc(url);
-      length.textContent = long ? `Se oirán ${secondsText(clip.length / RATE)} de los ${clock(seconds)} que dura el archivo` : secondsText(clip.length / RATE);
+      length.textContent = long ? `Se oirán ${comun.secondsText(clip.length / RATE)} de los ${clock(seconds)} que dura el archivo` : comun.secondsText(clip.length / RATE);
       if (long) wave.range = [from / seconds, (from + MAX_SECONDS) / seconds]; else wave.set(peaks(clip, 120));
     }
     if (long) wave.set(peaks(samples, 240));
@@ -286,7 +288,7 @@ function FilePane(ctx, { signal, onPick }) {
 /* ================================================================== */
 
 const SOUNDS = {
-  load: loadSounds, one: 'sonido', many: 'sonidos', title: 'Sonidos', placeholder: 'Busca: vaca, trompeta, lluvia…', other: { label: 'Grabarlo', icon: 'microfono' },
+  load: biblioteca.loadSounds, one: 'sonido', many: 'sonidos', title: 'Sonidos', placeholder: 'Busca: vaca, trompeta, lluvia…', other: { label: 'Grabarlo', icon: 'microfono' },
 };
 
 /** Tocar un sonido lo hace sonar y lo deja elegido; «Usar» lo pone. */
@@ -294,13 +296,13 @@ function SoundLibrary(ctx, { onPick, toRecord }) {
   let chosen = null;
   const name = h('span.pqs__chosen', { role: 'status' });
   const use = Button({ label: 'Usar este sonido', icon: 'check', variant: 'primary', disabled: true, attrs: { 'data-pqs': 'usar' }, onClick: () => onPick({ ref: chosen.ref, src: chosen.src, ms: chosen.ms, name: chosen.name }) });
-  const pane = LibraryPane(ctx, { kind: SOUNDS, toOther: toRecord, item: (it) => {
+  const pane = selector.LibraryPane(ctx, { kind: SOUNDS, toOther: toRecord, item: (it) => {
     const card = h('button.pqi__item.pqs__item', { type: 'button', tabindex: '-1', dataset: { ref: it.ref }, aria: { pressed: String(chosen?.ref === it.ref) }, 'on:click': () => {
       if (listen.is(it.ref)) { listen.stop(); return; }
       chosen = it;
       paint();
       use.setDisabled(false);
-      name.replaceChildren(h('b', it.name), ` · ${secondsText(it.ms / 1000)}`);
+      name.replaceChildren(h('b', it.name), ` · ${comun.secondsText(it.ms / 1000)}`);
       listen.play(it.src, { key: it.ref }).then((how) => { if (how === 'broken') name.replaceChildren('No hemos podido oír ese sonido.'); });
     } }, h('span.pqs__item-art', icon('sonido-on', { size: null })), h('span.pqi__item-name', it.name));
     return card;

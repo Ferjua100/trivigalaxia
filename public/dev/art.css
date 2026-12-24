@@ -41,6 +41,11 @@ main { padding: 8px 18px 80px; }
 .gal-icon { width: 150px; }
 .gal-icon .gal-row { gap: 6px; align-items: center; min-height: 52px; }
 
+/* Escalera estelar: la columna de peldaños apilada */
+.gal-esc-stack { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.gal-esc-cell { position: relative; display: flex; }
+.gal-esc-ship { position: absolute; right: 100%; top: 50%; transform: translateY(-50%); margin-right: 4px; display: flex; }
+
 /* adaptación a pantallas estrechas: nada desborda; las piezas grandes se encogen manteniendo proporción */
 .gal-panel { overflow-x: auto; }
 .gal-item { max-width: 100%; }

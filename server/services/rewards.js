@@ -1,6 +1,6 @@
 // Recompensas: aplicar un lote en una transacción y devolver el objeto `rewards` UNIFORME (SPEC §7)
 // que el cliente anima. Forma (siempre con todas las claves):
-//   { coins, gems, xp, levelUps: [{ level, rewards: { coins, gems, chests, items, packs } }],
+//   { coins, gems, xp, levelUps: [{ level, rewards: { coins, gems, powerups, chests, items, packs } }],
 //     powerups: { id: n }, chests: [tipo], items: [{ kind, id }], packs: [id],
 //     achievements: [{ id, name, icon, tier }], missions: [{ id, ... }] }
 // Notas:
@@ -16,7 +16,7 @@ import { findItem } from '../../shared/catalog.js';
  * @property {number} coins
  * @property {number} gems
  * @property {number} xp
- * @property {Array<{ level: number, rewards: { coins: number, gems: number, chests: string[], items: Array<{kind: string, id: string}>, packs: string[] } }>} levelUps
+ * @property {Array<{ level: number, rewards: { coins: number, gems: number, powerups: Record<string, number>, chests: string[], items: Array<{kind: string, id: string}>, packs: string[] } }>} levelUps
  * @property {Record<string, number>} powerups
  * @property {string[]} chests
  * @property {Array<{ kind: string, id: string }>} items

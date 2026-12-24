@@ -514,3 +514,7 @@
 .mcp-gifts__coin > svg { display: block; width: 100%; height: auto; }
 .mcp-gifts__more { margin-top: .5rem; }
 .high-contrast .mcp-gift__one[aria-pressed='true'] { background: #000; box-shadow: inset 0 0 0 3px #FFD23F; }
+
+/* insignia de rango del alumno: prendida en la esquina de su avatar (.rank-pin, game.css) */
+.mcp-avatar { position: relative; }
+.screen-head__icon .mcp-avatar > svg.rank-pin { right: 0; bottom: 0; }       /* en la cabecera de la ficha la caja recorta: se queda dentro */

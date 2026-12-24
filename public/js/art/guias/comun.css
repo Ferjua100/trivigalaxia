@@ -1,0 +1,36 @@
+/* TriviGalaxia · Arte — lo común a los guías (docs/GUIAS.md). Se carga sola, con el primero que se dibuja, después de ../art.css.
+   Un guía lleva las clases .tg-lumi (hereda poses, animaciones, «menos movimiento» y bocadillo) y .tg-guia .tg-guia--<id>.
+   Lo suyo va en <id>.css, siempre con  .tg-lumi.tg-guia--<id>[data-mood="…"] .pieza  para que gane a lo heredado. */
+
+/* articulaciones propias: la pose se mueve con el mismo muelle que las de Lumi */
+.tg-guia .gu-pose { transition: transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.tg-guia .gu-fijo { transition: opacity 0.16s ease-out; }
+
+/* en('happy cheer', …) y salvo('sleep', …) de base.js */
+.tg-lumi.tg-guia[data-mood="idle"] .gu-en-idle,
+.tg-lumi.tg-guia[data-mood="happy"] .gu-en-happy,
+.tg-lumi.tg-guia[data-mood="cheer"] .gu-en-cheer,
+.tg-lumi.tg-guia[data-mood="think"] .gu-en-think,
+.tg-lumi.tg-guia[data-mood="sad-soft"] .gu-en-sad-soft,
+.tg-lumi.tg-guia[data-mood="surprised"] .gu-en-surprised,
+.tg-lumi.tg-guia[data-mood="wave"] .gu-en-wave,
+.tg-lumi.tg-guia[data-mood="sleep"] .gu-en-sleep,
+.tg-lumi.tg-guia[data-mood="celebrate"] .gu-en-celebrate,
+.tg-lumi.tg-guia[data-mood="point"] .gu-en-point { opacity: 1; }
+.tg-lumi.tg-guia[data-mood="idle"] .gu-no-idle,
+.tg-lumi.tg-guia[data-mood="happy"] .gu-no-happy,
+.tg-lumi.tg-guia[data-mood="cheer"] .gu-no-cheer,
+.tg-lumi.tg-guia[data-mood="think"] .gu-no-think,
+.tg-lumi.tg-guia[data-mood="sad-soft"] .gu-no-sad-soft,
+.tg-lumi.tg-guia[data-mood="surprised"] .gu-no-surprised,
+.tg-lumi.tg-guia[data-mood="wave"] .gu-no-wave,
+.tg-lumi.tg-guia[data-mood="sleep"] .gu-no-sleep,
+.tg-lumi.tg-guia[data-mood="celebrate"] .gu-no-celebrate,
+.tg-lumi.tg-guia[data-mood="point"] .gu-no-point { opacity: 0; }
+
+/* con gorro, pensar es mirar de lado y no hacia arriba: el ala taparía los ojos */
+.tg-lumi.tg-guia.gu-con-gorro[data-mood="think"] .lm-look.lm-look { transform: translate(3px, 1px); }
+
+/* silueta de un guía que aún no se tiene: el mismo dibujo, en sombra y quieto. Vale para cualquiera, Lumi incluida */
+.tg-lumi.gu-silueta :is(.lm-aura, .lm-shadow, .lm-trail, .lm-fx) { display: none; }
+.tg-lumi.gu-silueta .lm-pose { filter: brightness(0) invert(0.36) sepia(1) saturate(2.6) hue-rotate(196deg); }

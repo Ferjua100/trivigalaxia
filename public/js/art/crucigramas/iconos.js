@@ -55,13 +55,15 @@ export const mapIconEl = (id, { size = '1em', title } = {}) => dibujo(EMBLEMAS, 
 export const helpIconEl = (kind, { size = '1em', title } = {}) => dibujo(AYUDAS, kind, size, title, 'cru-ayuda-dibujo');
 
 /* Gorros. El lienzo de Lumi es de 240 × 260; la cabeza acaba en y = 58 y a la altura de y = 96 mide unas 84 de ancho. */
+// Lo que no va en la cabeza lleva nombre (data-pieza): a cada guía se le coloca en su sitio (art/guias/gorros.js).
+const pieza = (nombre, kids) => g({ 'data-pieza': nombre }, kids);
 const GORROS = {
   barrio: (k) => [P('M74 100Q66 62 120 58T168 96Q120 82 74 100Z', k.v('#3F6FC4'), k.o('#3F6FC4', 4)), P('M74 100Q50 100 44 112Q70 118 104 92Z', k.v('#2F5AA8'), k.o('#2F5AA8', 4)), C(120, 59, 5, '#FFC23C')],
-  campamento: (k) => [E(120, 94, 72, 15, k.v('#C9A05A'), k.o('#8E6A34', 4)), P('M80 92Q82 52 104 56Q120 64 136 56Q158 52 160 92Q120 104 80 92Z', k.v('#D9B46C'), k.o('#8E6A34', 4)), P('M80 88Q120 102 160 88V94Q120 108 80 94Z', '#C2453F'), P('M96 196Q120 214 144 196L132 206L128 226L120 212L112 226L108 206Z', k.v('#E2513F'), k.o('#A8342C', 3.5))],
+  campamento: (k) => [E(120, 94, 72, 15, k.v('#C9A05A'), k.o('#8E6A34', 4)), P('M80 92Q82 52 104 56Q120 64 136 56Q158 52 160 92Q120 104 80 92Z', k.v('#D9B46C'), k.o('#8E6A34', 4)), P('M80 88Q120 102 160 88V94Q120 108 80 94Z', '#C2453F'), pieza('panuelo', P('M96 196Q120 214 144 196L132 206L128 226L120 212L112 226L108 206Z', k.v('#E2513F'), k.o('#A8342C', 3.5)))],
   atracciones: (k) => [P('M84 98L112 30L148 92Q116 108 84 98Z', k.v('#F0568F'), k.o('#A82058', 4)), P('M92 78L122 52M88 96L138 72M104 50L112 40', null, stroke('#FFE27A', 6)), C(112, 30, 9, '#FFFFFF', k.o('#46B9D6', 3))],
   pirata: (k) => [P('M58 98Q62 58 92 62Q120 34 148 62Q178 58 182 98Q120 74 58 98Z', k.v('#3A3552'), k.o('#1E1A30', 4)), P('M60 95Q120 71 180 95', null, stroke('#FFC93C', 5)), P(starD(120, 68, 12, 5.6), '#FFFFFF')],
-  abuela: (k) => [C(120, 54, 19, k.r('#D9D3E6'), k.o('#8E86A8', 4)), P('M82 96Q84 60 120 60T158 96Q140 72 120 74T82 96Z', k.v('#E9E4F2'), k.o('#8E86A8', 4)), C(98, 142, 23, 'none', stroke('#C2822A', 5)), C(142, 142, 23, 'none', stroke('#C2822A', 5)), P('M119 140Q120 137 121 140', null, stroke('#C2822A', 5))],
-  hotel: (k) => [P('M88 94L92 60H148L152 94Q120 104 88 94Z', k.v('#C2333F'), k.o('#8E1F2E', 4)), P('M88 88Q120 100 152 88V95Q120 107 88 95Z', '#FFC93C', k.o('#C2822A', 2)), E(120, 60, 28, 7, k.v('#D9545E'), k.o('#8E1F2E', 3.5)), P('M88 96Q96 158 118 170', null, stroke('#FFC93C', 3.5))],
+  abuela: (k) => [C(120, 54, 19, k.r('#D9D3E6'), k.o('#8E86A8', 4)), P('M82 96Q84 60 120 60T158 96Q140 72 120 74T82 96Z', k.v('#E9E4F2'), k.o('#8E86A8', 4)), pieza('gafas', [C(98, 142, 23, 'none', stroke('#C2822A', 5)), C(142, 142, 23, 'none', stroke('#C2822A', 5)), P('M119 140Q120 137 121 140', null, stroke('#C2822A', 5))])],
+  hotel: (k) => [P('M88 94L92 60H148L152 94Q120 104 88 94Z', k.v('#C2333F'), k.o('#8E1F2E', 4)), P('M88 88Q120 100 152 88V95Q120 107 88 95Z', '#FFC93C', k.o('#C2822A', 2)), E(120, 60, 28, 7, k.v('#D9545E'), k.o('#8E1F2E', 3.5)), pieza('correa', P('M88 96Q96 158 118 170', null, stroke('#FFC93C', 3.5)))],
   teatro: (k) => [E(120, 94, 60, 12, k.v('#2B2360'), k.o('#120C38', 4)), P('M88 92L84 34H156L152 92Q120 102 88 92Z', k.v('#3E3488'), k.o('#120C38', 4)), P('M87 78Q120 88 153 78V90Q120 100 87.5 90Z', '#D9447E'), E(120, 34, 36, 8, k.v('#5A4FB0'), k.o('#120C38', 3.5))],
   detectives: (k) => [P('M82 96Q82 58 120 58T158 96Q120 84 82 96Z', k.v('#A8764A'), k.o('#6B4326', 4)), P('M82 96Q52 98 48 110Q76 114 106 90ZM158 96Q188 98 192 110Q164 114 134 90Z', k.v('#8E5E3A'), k.o('#6B4326', 4)), P('M96 64L112 88M144 64L128 88M88 80Q120 68 152 80', null, stroke('#D9B08A', 3, { opacity: 0.8 })), C(120, 58, 6, '#6B4326')],
   puerto: (k) => [P('M80 78Q78 52 120 50T160 78Q120 66 80 78Z', k.v('#FFFFFF'), k.o('#8FA3B8', 4)), P('M82 78Q120 64 158 78L156 96Q120 84 84 96Z', k.v('#2F5A8E'), k.o('#1B3A60', 4)), P('M120 70V86M113 74H127M112 80Q114 88 120 88T128 80', null, stroke('#FFD166', 3)), P('M157 94L176 104M157 94L172 118', null, stroke('#2F5A8E', 6))],
@@ -69,14 +71,16 @@ const GORROS = {
   jugueteria: (k) => [P('M82 96L76 52L100 74L120 44L140 74L164 52L158 96Q120 84 82 96Z', k.v('#FFC93C'), k.o('#C2822A', 4)), C(76, 52, 6, '#F0566F', k.o('#A82038', 2.5)), C(120, 44, 6, '#46B9D6', k.o('#1F7F9C', 2.5)), C(164, 52, 6, '#7CCB5E', k.o('#4E9A3A', 2.5)), C(120, 76, 5, '#F0566F')],
   robots: (k) => [P('M78 104Q76 56 120 56T162 104Q120 88 78 104Z', k.v('#E9883F'), k.o('#A8561C', 4)), P('M120 57V80', null, stroke('#A8561C', 4)), C(94, 86, 4, '#FFF0D2', stroke('#A8561C', 2)), C(146, 86, 4, '#FFF0D2', stroke('#A8561C', 2)), C(104, 74, 15, '#8FF0DC', k.o('#5E6E84', 5)), C(138, 74, 15, '#8FF0DC', k.o('#5E6E84', 5)), P('M96 70Q100 64 106 65M130 70Q134 64 140 65', null, stroke('#FFFFFF', 3))],
 };
+/** El gorro de un mapa en las coordenadas de Lumi: <g>, o null si el mapa no existe. `d` = defs() del dibujo que lo lleva puesto. */
+export function gorroEl(id, d) {
+  if (!GORROS[id]) return null;
+  const caja = g({ class: 'cru-gorro' }), put = (n) => { if (Array.isArray(n)) n.forEach(put); else if (n) caja.append(n); };
+  put(GORROS[id](kit(d)));
+  return caja;
+}
 /** Lumi con el gorro de un mapa (o sin él si el mapa no existe). Opciones de lumiEl(). */
 export function lumiMapEl(id, opts = {}) {
-  const svg = lumiEl(opts), sitio = svg.querySelector('.lm-move');
-  if (GORROS[id] && sitio) {
-    const d = defs(); svg.prepend(d.el);
-    const caja = g({ class: 'cru-gorro' }), put = (n) => { if (Array.isArray(n)) n.forEach(put); else if (n) caja.append(n); };
-    put(GORROS[id](kit(d)));
-    sitio.append(caja);
-  }
+  const svg = lumiEl(opts), sitio = svg.querySelector('.lm-move'), d = defs(), caja = sitio && gorroEl(id, d);
+  if (caja) { svg.prepend(d.el); sitio.append(caja); }
   return svg;
 }

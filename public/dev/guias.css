@@ -1,0 +1,19 @@
+/* Láminas de los guías (solo desarrollo). */
+@font-face { font-family: 'Fredoka'; src: url('/fonts/fredoka-latin-wght-normal.woff2') format('woff2-variations'); font-weight: 300 700; }
+@font-face { font-family: 'Nunito'; src: url('/fonts/nunito-latin-wght-normal.woff2') format('woff2-variations'); font-weight: 200 1000; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #0B1030; color: #EEF2FF; font: 600 13px Nunito, system-ui, sans-serif; }
+h1, h2 { font: 600 22px Fredoka, system-ui, sans-serif; margin: 0; } h2 { font-size: 17px; flex-basis: 100%; }
+.g-barra { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 10px 16px; }
+.g-barra a, .g-vivo button { font: 700 13px Nunito, sans-serif; color: #EEF2FF; background: #1B1F5E; border: 2px solid #3A43A8; border-radius: 999px; padding: 4px 12px; text-decoration: none; cursor: pointer; }
+.g-barra a[aria-current], .g-vivo button[aria-pressed="true"] { background: #7CF5C4; color: #0B1030; border-color: #fff; }
+.g-lamina { display: flex; flex-wrap: wrap; gap: 14px 12px; align-items: flex-end; padding: 16px; }
+.g-lamina--oscuro { background: linear-gradient(160deg, #1B1F5E, #0B1030); }
+.g-lamina--claro { background: linear-gradient(160deg, #FFFBEF, #E4ECFF); color: #232A5C; }
+.g-lamina figure { margin: 0; display: grid; justify-items: center; gap: 4px; }
+.g-lamina--grande figure { padding: 18px 14px 0; }
+.g-lamina .es-lumi { outline: 3px dashed #EF476F; outline-offset: 2px; }
+.g-vivo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .g-vivo > div:first-child { padding: 50px 220px 10px 40px; }
+.g-vivo__botones { display: flex; flex-wrap: wrap; gap: 6px; max-width: 30rem; }
+.g-frases { align-items: flex-start; } .g-frases div { display: grid; gap: 6px; width: 200px; }
+.g-frases span { background: #fff; border: 2px solid #232B63; border-radius: 14px; padding: 6px 10px; } .g-frases .es-mal { color: #C2183F; border-color: #C2183F; }

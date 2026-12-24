@@ -116,15 +116,16 @@ export function lumiEl({ size = 120, mood = 'idle', animated = false, title } = 
 
 /**
  * Mascota viva con estados y bocadillo.
- * @param {{size?:number, mood?:string, title?:string, bubble?:'right'|'left'|'top', flip?:boolean}} o
+ * `draw` dibuja al personaje: Lumi o, desde guias/index.js, otro guía. Tiene que devolver un <svg> con los mismos estados.
+ * @param {{size?:number, mood?:string, title?:string, bubble?:'right'|'left'|'top', flip?:boolean, draw?:typeof lumiEl}} o
  * @returns {{el:HTMLElement, svg:SVGElement, readonly mood:string, setMood(mood:string, revertMs?:number):void,
  *            say(text:string, ms?:number):Promise<void>, hush():void, setFlip(on:boolean):void, destroy():void}}
  */
-export function createMascot({ size = 200, mood = 'idle', title = 'Lumi', bubble = 'right', flip = false } = {}) {
+export function createMascot({ size = 200, mood = 'idle', title = 'Lumi', bubble = 'right', flip = false, draw = lumiEl } = {}) {
   const wrap = document.createElement('div');
   wrap.className = `tg-lumi-wrap tg-lumi-wrap--${bubble}`;
   wrap.style.width = typeof size === 'number' ? `${size}px` : size;
-  const svg = lumiEl({ size: null, mood, animated: true, title });
+  const svg = draw({ size: null, mood, animated: true, title });
   const say = document.createElement('div');
   say.className = 'tg-lumi-say';
   say.setAttribute('role', 'status');

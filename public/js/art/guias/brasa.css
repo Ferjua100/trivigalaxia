@@ -1,0 +1,119 @@
+/* Brasa, la dragona (brasa.js). Poses: todo lo hace deprisa y con ganas; las orejas y las alas cuentan cómo está. */
+.tg-lumi.tg-guia--brasa .lm-armL-pose, .tg-lumi.tg-guia--brasa .lm-armL { transform-origin: 75px 169px; }
+.tg-lumi.tg-guia--brasa .lm-armR-pose, .tg-lumi.tg-guia--brasa .lm-armR { transform-origin: 165px 169px; }
+.tg-guia--brasa .gu-cabeza-pose, .tg-guia--brasa .gu-cabeza { transform-origin: 120px 156px; }
+.tg-guia--brasa .br-orejaL-pose, .tg-guia--brasa .br-orejaL { transform-origin: 62px 96px; }
+.tg-guia--brasa .br-orejaR-pose, .tg-guia--brasa .br-orejaR { transform-origin: 178px 96px; }
+.tg-guia--brasa .br-alaL-pose, .tg-guia--brasa .br-alaL { transform-origin: 86px 172px; }
+.tg-guia--brasa .br-alaR-pose, .tg-guia--brasa .br-alaR { transform-origin: 154px 172px; }
+.tg-guia--brasa .br-cola-pose, .tg-guia--brasa .br-cola { transform-origin: 152px 208px; }
+.tg-guia--brasa .br-tupe-pose, .tg-guia--brasa .br-tupe { transform-origin: 120px 58px; }
+.tg-lumi.tg-guia--brasa .lm-eyes { transform-origin: 120px 102px; }
+.tg-guia--brasa :is(.br-humo, .br-brota, .br-estornudo) { transform-box: fill-box; transform-origin: 50% 100%; }
+.tg-guia--brasa .br-orejaL-pose { transform: rotate(9deg); }
+.tg-guia--brasa .br-orejaR-pose { transform: rotate(-9deg); }
+/* con gorro, el tupé se queda dentro */
+.tg-guia--brasa.gu-con-gorro .br-tupe-pose { opacity: 0; }
+
+/* reposo: bate las alitas de dos en dos y mueve la cola */
+.tg-guia--brasa .lm-move { animation-duration: 3s; }
+.tg-guia--brasa .gu-cabeza { animation: br-cabeza 5.2s ease-in-out infinite; }
+@keyframes br-cabeza { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2.5deg); } }
+.tg-guia--brasa .br-alaL { animation: br-alaL 2.6s ease-in-out infinite; }
+.tg-guia--brasa .br-alaR { animation: br-alaR 2.6s ease-in-out infinite; }
+@keyframes br-alaL { 0%, 52%, 76%, 100% { transform: rotate(0deg); } 64%, 88% { transform: rotate(-17deg); } }
+@keyframes br-alaR { 0%, 52%, 76%, 100% { transform: rotate(0deg); } 64%, 88% { transform: rotate(17deg); } }
+.tg-guia--brasa .br-cola { animation: br-cola 2.8s ease-in-out infinite; }
+@keyframes br-cola { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(8deg); } }
+.tg-guia--brasa .br-orejaL { animation: br-orejaL 4.3s ease-in-out infinite; }
+.tg-guia--brasa .br-orejaR { animation: br-orejaR 4.3s ease-in-out infinite; }
+@keyframes br-orejaL { 0%, 78%, 90%, 100% { transform: rotate(0deg); } 84%, 95% { transform: rotate(9deg); } }
+@keyframes br-orejaR { 0%, 78%, 90%, 100% { transform: rotate(0deg); } 84%, 95% { transform: rotate(-9deg); } }
+.tg-guia--brasa .br-tupe { animation: br-tupe 1.7s ease-in-out infinite; }
+@keyframes br-tupe { 0%, 100% { transform: rotate(-3deg) scaleY(1); } 50% { transform: rotate(4deg) scaleY(1.07); } }
+
+/* contenta y dando ánimos: alas arriba, orejas de punta y chispas en los cuernos */
+.tg-lumi.tg-guia--brasa[data-mood="happy"] .lm-armL-pose { transform: rotate(70deg) scale(1.14); }
+.tg-lumi.tg-guia--brasa[data-mood="happy"] .lm-armR-pose { transform: rotate(-70deg) scale(1.14); }
+.tg-guia--brasa .br-altoL { transform-origin: 75px 172px; animation: br-altoL 0.46s ease-in-out infinite alternate; }
+.tg-guia--brasa .br-altoR { transform-origin: 165px 172px; animation: br-altoR 0.46s ease-in-out infinite alternate; }
+@keyframes br-altoL { 0% { transform: rotate(-7deg); } 100% { transform: rotate(6deg); } }
+@keyframes br-altoR { 0% { transform: rotate(7deg); } 100% { transform: rotate(-6deg); } }
+.tg-lumi.tg-guia--brasa:is([data-mood="happy"], [data-mood="cheer"], [data-mood="celebrate"]) .br-orejaL-pose { transform: rotate(16deg); }
+.tg-lumi.tg-guia--brasa:is([data-mood="happy"], [data-mood="cheer"], [data-mood="celebrate"]) .br-orejaR-pose { transform: rotate(-16deg); }
+.tg-lumi.tg-guia--brasa:is([data-mood="happy"], [data-mood="cheer"], [data-mood="celebrate"]) .br-alaL { animation: br-aletaL 0.34s ease-in-out infinite alternate; }
+.tg-lumi.tg-guia--brasa:is([data-mood="happy"], [data-mood="cheer"], [data-mood="celebrate"]) .br-alaR { animation: br-aletaR 0.34s ease-in-out infinite alternate; }
+@keyframes br-aletaL { 0% { transform: rotate(-16deg); } 100% { transform: rotate(16deg); } }
+@keyframes br-aletaR { 0% { transform: rotate(16deg); } 100% { transform: rotate(-16deg); } }
+.tg-lumi.tg-guia--brasa:is([data-mood="happy"], [data-mood="cheer"], [data-mood="celebrate"]) .br-cola { animation-duration: 0.8s; }
+.tg-lumi.tg-guia--brasa:is([data-mood="happy"], [data-mood="cheer"], [data-mood="celebrate"]) .br-tupe { animation-duration: 0.5s; }
+.tg-guia--brasa .br-brota { animation: br-brota 0.95s cubic-bezier(0.2, 0.7, 0.3, 1) infinite; }
+@keyframes br-brota { 0% { transform: translateY(20px) scale(0.3); opacity: 0; } 30% { opacity: 1; } 65% { transform: translateY(0) scale(1); opacity: 1; } 100% { transform: translateY(-14px) scale(1.12); opacity: 0; } }
+
+/* piensa: mano en la barbilla y una oreja levantada */
+.tg-lumi.tg-guia--brasa[data-mood="think"] .lm-pose { transform: none; }
+.tg-lumi.tg-guia--brasa[data-mood="think"] .gu-cabeza-pose { transform: rotate(7deg); }
+.tg-lumi.tg-guia--brasa[data-mood="think"] .gu-cabeza { animation: none; }
+.tg-lumi.tg-guia--brasa[data-mood="think"] .lm-look { transform: translate(4px, -5px); }
+.tg-lumi.tg-guia--brasa[data-mood="think"] .lm-armR-pose { transform: translate(-4px, 8px) rotate(150deg) scale(1.08); }
+.tg-lumi.tg-guia--brasa[data-mood="think"] .lm-armR { animation: br-golpecito 1.4s ease-in-out infinite; }
+@keyframes br-golpecito { 0%, 50%, 100% { transform: rotate(0deg); } 25%, 75% { transform: rotate(5deg); } }
+.tg-lumi.tg-guia--brasa[data-mood="think"] .br-orejaR-pose { transform: rotate(-26deg); }
+.tg-lumi.tg-guia--brasa[data-mood="think"] .br-orejaL-pose { transform: rotate(-20deg); }
+
+/* ánimo: se le escapa un humillo, y ya está pidiendo la revancha con el puño */
+.tg-lumi.tg-guia--brasa[data-mood="sad-soft"] .lm-pose { transform: translateY(2px); }
+.tg-lumi.tg-guia--brasa[data-mood="sad-soft"] .gu-cabeza-pose { transform: translateY(3px) rotate(-7deg); }
+.tg-lumi.tg-guia--brasa[data-mood="sad-soft"] .gu-cabeza { animation: none; }
+.tg-lumi.tg-guia--brasa[data-mood="sad-soft"] .br-orejaL-pose { transform: rotate(-46deg); }
+.tg-lumi.tg-guia--brasa[data-mood="sad-soft"] .br-orejaR-pose { transform: rotate(46deg); }
+.tg-lumi.tg-guia--brasa[data-mood="sad-soft"] .br-alaL-pose { transform: rotate(-26deg); }
+.tg-lumi.tg-guia--brasa[data-mood="sad-soft"] .br-alaR-pose { transform: rotate(26deg); }
+.tg-lumi.tg-guia--brasa[data-mood="sad-soft"] .br-tupe-pose { transform: rotate(16deg) scale(0.92, 0.72); }
+.tg-lumi.tg-guia--brasa[data-mood="sad-soft"] .lm-armR-pose { transform: translate(3px, 0) rotate(-84deg) scale(1.1); }
+.tg-lumi.tg-guia--brasa[data-mood="sad-soft"] .br-cola-pose { transform: rotate(4deg); }
+.tg-guia--brasa .br-humo { animation: br-humo 2.6s ease-in-out infinite; }
+@keyframes br-humo { 0% { transform: translate(-10px, 12px) scale(0.5); opacity: 0; } 30%, 70% { opacity: 1; } 55% { transform: translate(0, 0) scale(1); } 100% { transform: translate(6px, -14px) scale(1.15); opacity: 0; } }
+
+/* asombro: estornudo de chispas, y las manos corriendo a tapar la boca */
+.tg-lumi.tg-guia--brasa[data-mood="surprised"] .gu-cabeza { animation: none; }
+.tg-lumi.tg-guia--brasa[data-mood="surprised"] .br-orejaL-pose { transform: rotate(30deg) scale(1.08); }
+.tg-lumi.tg-guia--brasa[data-mood="surprised"] .br-orejaR-pose { transform: rotate(-30deg) scale(1.08); }
+.tg-lumi.tg-guia--brasa[data-mood="surprised"] .br-alaL-pose { transform: translate(-4px, 12px) rotate(-8deg); }
+.tg-lumi.tg-guia--brasa[data-mood="surprised"] .br-alaR-pose { transform: translate(4px, 12px) rotate(8deg); }
+.tg-lumi.tg-guia--brasa[data-mood="surprised"] .br-tupe-pose { transform: scale(1.06, 1.25); }
+.tg-lumi.tg-guia--brasa[data-mood="surprised"] .lm-m-smile { opacity: 0; }
+.tg-guia--brasa .br-estornudo { transform-origin: 50% 50%; }
+.tg-lumi.tg-guia--brasa[data-mood="surprised"] .br-estornudo { animation: br-estornudo 1.6s cubic-bezier(0.1, 0.8, 0.3, 1) infinite; }
+@keyframes br-estornudo { 0% { transform: scale(0.3, 0.6); opacity: 0; } 18% { opacity: 1; } 60% { transform: scale(1.04); opacity: 1; } 100% { transform: translateY(12px) scale(1.16, 1.05); opacity: 0; } }
+
+.tg-lumi.tg-guia--brasa[data-mood="wave"] .gu-cabeza-pose { transform: rotate(-6deg); }
+.tg-lumi.tg-guia--brasa[data-mood="wave"] .br-orejaR-pose { transform: rotate(-20deg); }
+
+/* duerme sentada, tapada con las alas; las orejas caen y sale un humillo al respirar */
+.tg-lumi.tg-guia--brasa[data-mood="sleep"] .lm-pose { transform: none; }
+.tg-lumi.tg-guia--brasa[data-mood="sleep"] .gu-cabeza-pose { transform: translate(-2px, 12px) rotate(7deg); }
+.tg-lumi.tg-guia--brasa[data-mood="sleep"] .gu-cabeza { animation: none; }
+.tg-lumi.tg-guia--brasa[data-mood="sleep"] .br-orejaL-pose { transform: rotate(-58deg); }
+.tg-lumi.tg-guia--brasa[data-mood="sleep"] .br-orejaR-pose { transform: rotate(58deg); }
+.tg-lumi.tg-guia--brasa[data-mood="sleep"] .br-tupe-pose { transform: scale(1, 0.8); }
+.tg-lumi.tg-guia--brasa[data-mood="sleep"] .br-tupe { animation-duration: 4.4s; }
+
+/* celebra: despega dando bandazos, porque las alas son pequeñas para tanta fiesta */
+.tg-lumi.tg-guia--brasa[data-mood="celebrate"] .br-alaL-pose { transform: translate(-6px, 0) scale(1.12); }
+.tg-lumi.tg-guia--brasa[data-mood="celebrate"] .br-alaR-pose { transform: translate(6px, 0) scale(1.12); }
+.tg-lumi.tg-guia--brasa[data-mood="celebrate"] .lm-move { transform-origin: 120px 212px; animation: br-despega 1.9s ease-in-out infinite; }
+@keyframes br-despega { 0%, 100% { transform: translateY(3px) scale(1.07, 0.92); } 16% { transform: translateY(-14px) scale(0.96, 1.05); } 36% { transform: translate(-9px, -30px) rotate(-8deg); } 56% { transform: translate(9px, -36px) rotate(8deg); } 74% { transform: translate(-4px, -24px) rotate(-5deg); } 90% { transform: translateY(0) scale(1); } }
+.tg-lumi.tg-guia--brasa[data-mood="celebrate"] .lm-shadow { animation: br-sombra 1.9s ease-in-out infinite; }
+@keyframes br-sombra { 0%, 92%, 100% { transform: scaleX(1.04); opacity: 0.24; } 36%, 60% { transform: scaleX(0.62); opacity: 0.1; } }
+
+/* señala con el brazo estirado */
+.tg-lumi.tg-guia--brasa[data-mood="point"] .lm-pose { transform: none; }
+.tg-lumi.tg-guia--brasa[data-mood="point"] .gu-cabeza-pose { transform: rotate(5deg); }
+.tg-lumi.tg-guia--brasa[data-mood="point"] .gu-cabeza { animation: none; }
+.tg-lumi.tg-guia--brasa[data-mood="point"] .lm-armL-pose { transform: rotate(-4deg); }
+.tg-lumi.tg-guia--brasa[data-mood="point"] .br-cola-pose { transform: translateX(-64px) scaleX(-1); }        /* la cola, al otro lado: que se vea la mano */
+.tg-lumi.tg-guia--brasa[data-mood="point"] .br-alaR-pose { transform: translateY(-2px) rotate(-22deg) scale(0.94); }
+.tg-guia--brasa .br-senala { animation: lm-point 0.7s ease-in-out infinite alternate; }
+/* en silueta, solo lo que dice «dragona»: cuernos, alas y la cola de corazón */
+.tg-guia--brasa.gu-silueta :is(.lm-starglow, .br-orejaL-pose, .br-orejaR-pose, .br-tupe-pose, .br-brota) { display: none; }

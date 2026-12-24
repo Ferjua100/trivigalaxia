@@ -1,0 +1,108 @@
+/* Tuerca, el robot (tuerca.js). Hace equilibrios sobre su rueda; la cabeza va en un muelle y la antena dice lo que siente. */
+.tg-lumi.tg-guia--tuerca[data-mood] :is(.lm-armL-pose, .lm-armR-pose) { transform: none; }        /* los brazos se dibujan ya en su postura */
+.tg-lumi.tg-guia--tuerca .lm-armL { transform-origin: 80px 172px; }
+.tg-lumi.tg-guia--tuerca .lm-armR { transform-origin: 160px 172px; }
+.tg-guia--tuerca :is(.gu-cabeza-pose, .gu-cabeza) { transform-origin: 120px 156px; }
+.tg-guia--tuerca :is(.tu-muelle-pose, .tu-muelle) { transform-origin: 120px 166px; }
+.tg-guia--tuerca :is(.tu-ant-sitio, .tu-ant-pose, .tu-ant) { transform-origin: 78px 62px; }
+.tg-guia--tuerca .tu-rueda { transform-origin: 120px 218px; }
+.tg-guia--tuerca .tu-orejaR { transform-origin: 194px 106px; }
+.tg-guia--tuerca .tu-aprieta { transform-origin: 196px 108px; }
+.tg-guia--tuerca :is(.tu-luz, .tu-rayos) { transform-origin: 58px 25px; }
+.tg-guia--tuerca .tu-amor { transform-origin: 120px 183px; }
+.tg-lumi.tg-guia--tuerca .lm-eyes { transform-origin: 120px 106px; }
+
+/* reposo: se balancea sobre la rueda como quien va en monociclo, y la cabeza lo compensa */
+.tg-guia--tuerca .lm-move { transform-origin: 120px 232px; animation: tu-equilibrio 3.6s ease-in-out infinite; }
+@keyframes tu-equilibrio { 0%, 100% { transform: translateX(-4px) rotate(-3deg); } 50% { transform: translateX(4px) rotate(3deg); } }
+.tg-guia--tuerca .tu-rueda { animation: tu-rueda 3.6s ease-in-out infinite; }
+@keyframes tu-rueda { 0%, 100% { transform: rotate(-26deg); } 50% { transform: rotate(26deg); } }
+.tg-guia--tuerca .gu-cabeza { animation: tu-compensa 3.6s ease-in-out infinite; }
+@keyframes tu-compensa { 0%, 100% { transform: rotate(4deg); } 50% { transform: rotate(-4deg); } }
+.tg-guia--tuerca .tu-ant { animation: tu-ant 1.8s ease-in-out infinite; }
+@keyframes tu-ant { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(6deg); } }
+.tg-guia--tuerca .tu-luz { animation: tu-luz 0.9s ease-in-out infinite alternate; }
+@keyframes tu-luz { 0% { transform: scale(0.8); } 100% { transform: scale(1.12); } }
+.tg-lumi.tg-guia--tuerca .lm-shadow { animation: none; }
+
+/* contento y dando ánimos: bota sobre la rueda y le tintinea el muelle */
+.tg-lumi.tg-guia--tuerca:is([data-mood="happy"], [data-mood="cheer"]) .lm-move { animation: tu-bota 0.7s cubic-bezier(0.33, 0, 0.3, 1) infinite; }
+@keyframes tu-bota { 0%, 100% { transform: translateY(2px) scale(1.03, 0.97); } 50% { transform: translateY(-10px) scale(0.99, 1.02); } }
+.tg-lumi.tg-guia--tuerca:is([data-mood="happy"], [data-mood="cheer"]) .gu-cabeza { animation: tu-bamboleo 0.7s ease-in-out -0.12s infinite; }
+@keyframes tu-bamboleo { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(-3px); } }
+.tg-lumi.tg-guia--tuerca:is([data-mood="happy"], [data-mood="cheer"], [data-mood="celebrate"]) .tu-rueda { animation: tu-rueda 0.9s ease-in-out infinite; }
+.tg-lumi.tg-guia--tuerca[data-mood="happy"] .gu-cabeza-pose { transform: rotate(-3deg); }
+.tg-lumi.tg-guia--tuerca:is([data-mood="cheer"], [data-mood="celebrate"]) :is(.lm-armL, .lm-armR) { animation: tu-agita 0.34s ease-in-out infinite alternate; }
+@keyframes tu-agita { 0% { transform: rotate(-4deg); } 100% { transform: rotate(4deg); } }
+.tg-guia--tuerca .tu-amor { animation: tu-late 0.7s ease-in-out infinite; }
+@keyframes tu-late { 0%, 100% { transform: scale(0.88); } 40% { transform: scale(1.1); } }
+
+/* piensa: se aprieta la tuerca de la oreja hasta que se le enciende la antena */
+.tg-lumi.tg-guia--tuerca[data-mood="think"] .lm-pose { transform: none; }
+.tg-lumi.tg-guia--tuerca[data-mood="think"] .lm-look { transform: translate(-2px, -3px); }
+.tg-lumi.tg-guia--tuerca[data-mood="think"] :is(.gu-cabeza, .lm-move, .lm-armR) { animation: none; }
+.tg-lumi.tg-guia--tuerca[data-mood="think"] .tu-ant-pose { transform: rotate(10deg) scale(1.06); }
+.tg-lumi.tg-guia--tuerca[data-mood="think"] .tu-ant { animation: none; }
+.tg-lumi.tg-guia--tuerca[data-mood="think"] .tu-aprieta { animation: tu-aprieta 1.8s ease-in-out infinite; }
+.tg-lumi.tg-guia--tuerca[data-mood="think"] .tu-orejaR { animation: tu-gira 1.8s ease-in-out infinite; }
+@keyframes tu-aprieta { 0%, 100% { transform: rotate(7deg); } 45%, 60% { transform: rotate(-7deg); } }
+@keyframes tu-gira { 0% { transform: rotate(0deg); } 45%, 100% { transform: rotate(-60deg); } }
+.tg-lumi.tg-guia--tuerca[data-mood="think"] .tu-rayos { animation: tu-rayos 1.8s ease-in-out infinite; }
+@keyframes tu-rayos { 0%, 30% { transform: scale(0.7); opacity: 0; } 50%, 80% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.1); opacity: 0; } }
+.tg-lumi.tg-guia--tuerca[data-mood="think"] .tu-rueda { animation: none; }
+
+/* ánimo: ladea la cabeza, baja la antena y enseña la llave: esto lo arreglamos */
+.tg-lumi.tg-guia--tuerca[data-mood="sad-soft"] .lm-pose { transform: rotate(-2deg); }
+.tg-lumi.tg-guia--tuerca[data-mood="sad-soft"] .gu-cabeza-pose { transform: translateY(3px) rotate(-7deg); }
+.tg-lumi.tg-guia--tuerca[data-mood="sad-soft"] .gu-cabeza { animation: none; }
+.tg-lumi.tg-guia--tuerca[data-mood="sad-soft"] .tu-ant-pose { transform: rotate(-44deg); }
+.tg-lumi.tg-guia--tuerca[data-mood="sad-soft"] .lm-armR { animation: tu-anima 1.3s ease-in-out infinite; }
+@keyframes tu-anima { 0%, 100% { transform: rotate(0deg); } 30% { transform: rotate(-7deg); } 55% { transform: rotate(2deg); } }
+
+/* susto: la cabeza sale disparada en su muelle */
+.tg-lumi.tg-guia--tuerca[data-mood="surprised"] .gu-cabeza-pose { transform: translateY(-21px) rotate(4deg); }
+.tg-lumi.tg-guia--tuerca[data-mood="surprised"] .tu-muelle-pose { transform: scaleY(1.75); }
+.tg-lumi.tg-guia--tuerca[data-mood="surprised"] .gu-cabeza { animation: tu-boing 0.9s ease-out 1 both; }
+@keyframes tu-boing { 0% { transform: translateY(18px); } 25% { transform: translateY(-9px) rotate(-3deg); } 45% { transform: translateY(5px) rotate(2deg); } 65% { transform: translateY(-3px); } 100% { transform: translateY(0); } }
+.tg-lumi.tg-guia--tuerca[data-mood="surprised"] .lm-move { animation: none; }
+.tg-lumi.tg-guia--tuerca[data-mood="surprised"] .tu-ant-pose { transform: rotate(20deg); }
+.tg-lumi.tg-guia--tuerca[data-mood="surprised"] .lm-eyes { transform: scale(1.1); }
+.tg-lumi.tg-guia--tuerca[data-mood="surprised"] .tu-luz { animation-duration: 0.28s; }
+
+.tg-lumi.tg-guia--tuerca[data-mood="wave"] .gu-cabeza-pose { transform: rotate(-6deg); }
+.tg-lumi.tg-guia--tuerca[data-mood="wave"] .lm-armR { animation: tu-saluda 0.42s ease-in-out infinite alternate; }
+@keyframes tu-saluda { 0% { transform: rotate(-7deg); } 100% { transform: rotate(9deg); } }
+
+/* duerme: el muelle se recoge, la antena se dobla y queda la luz de reposo, como un aparato enchufado */
+.tg-lumi.tg-guia--tuerca[data-mood="sleep"] .lm-pose { transform: rotate(3deg); }
+.tg-lumi.tg-guia--tuerca[data-mood="sleep"] .gu-cabeza-pose { transform: translate(-3px, 13px) rotate(-8deg); }
+.tg-lumi.tg-guia--tuerca[data-mood="sleep"] :is(.gu-cabeza, .tu-ant, .tu-rueda) { animation: none; }
+.tg-lumi.tg-guia--tuerca[data-mood="sleep"] .tu-ant-pose { transform: rotate(-66deg); }
+.tg-lumi.tg-guia--tuerca[data-mood="sleep"] :is(.tu-reposo, .tu-carga) { animation: tu-reposo 2.6s ease-in-out infinite; }
+@keyframes tu-reposo { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+
+/* celebra: patina a un lado y a otro con la llave en alto y la cabeza dando brincos en el muelle */
+.tg-lumi.tg-guia--tuerca[data-mood="celebrate"] .lm-pose { transform: rotate(-5deg); }
+.tg-lumi.tg-guia--tuerca[data-mood="celebrate"] .gu-cabeza-pose { transform: translateY(-14px) rotate(9deg); }
+.tg-lumi.tg-guia--tuerca[data-mood="celebrate"] .tu-muelle-pose { transform: scaleY(1.5); }
+.tg-lumi.tg-guia--tuerca[data-mood="celebrate"] .lm-move { transform-origin: 120px 232px; animation: tu-patina 1.9s ease-in-out infinite; }
+@keyframes tu-patina { 0%, 100% { transform: translateX(-16px) rotate(9deg); } 25%, 75% { transform: translateX(0) translateY(-5px) rotate(4deg); } 50% { transform: translateX(16px) rotate(-3deg); } }
+.tg-lumi.tg-guia--tuerca[data-mood="celebrate"] .gu-cabeza { animation: tu-brinca 0.475s ease-in-out infinite alternate; }
+@keyframes tu-brinca { 0% { transform: translateY(3px) rotate(-3deg); } 100% { transform: translateY(-4px) rotate(2deg); } }
+.tg-lumi.tg-guia--tuerca[data-mood="celebrate"] .lm-shadow { animation: tu-sombra 1.9s ease-in-out infinite; }
+@keyframes tu-sombra { 0%, 100% { transform: translateX(-16px); } 50% { transform: translateX(16px); } }
+
+/* señala: mira hacia allí y hasta la antena se inclina */
+.tg-lumi.tg-guia--tuerca[data-mood="point"] .lm-pose { transform: rotate(3deg); }
+.tg-lumi.tg-guia--tuerca[data-mood="point"] .gu-cabeza-pose { transform: rotate(3deg); }
+.tg-lumi.tg-guia--tuerca[data-mood="point"] .gu-cabeza { animation: none; }
+.tg-lumi.tg-guia--tuerca[data-mood="point"] .lm-look { transform: translate(5px, 0); }
+.tg-lumi.tg-guia--tuerca[data-mood="point"] .tu-ant-pose { transform: rotate(34deg); }
+
+/* en silueta no hay luces */
+.tg-guia--tuerca.gu-silueta .tu-luz { display: none; }
+
+/* con gorro: guarda el tapón y aparta la antena hacia la esquina */
+.tg-guia--tuerca.gu-gorro-campamento .tu-amor { display: none; }        /* el corazón, bajo el pañuelo, parecía una lengua */
+.tg-guia--tuerca.gu-con-gorro .tu-tapon { display: none; }
+.tg-guia--tuerca.gu-con-gorro .tu-ant-sitio { transform: translate(-13px, 10px) rotate(-22deg); }

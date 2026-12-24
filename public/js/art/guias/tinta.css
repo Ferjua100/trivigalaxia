@@ -1,0 +1,116 @@
+/* Tinta, el pulpo (tinta.js). Ocho brazos en cuatro articulaciones (altos lm-arm, bajos ti-bajo) más los pies: cada par va a su aire. */
+.tg-lumi.tg-guia--tinta .lm-armL-pose, .tg-lumi.tg-guia--tinta .lm-armL { transform-origin: 84px 162px; }
+.tg-lumi.tg-guia--tinta .lm-armR-pose, .tg-lumi.tg-guia--tinta .lm-armR { transform-origin: 156px 162px; }
+.tg-guia--tinta .ti-bajoL-pose, .tg-guia--tinta .ti-bajoL { transform-origin: 90px 186px; }
+.tg-guia--tinta .ti-bajoR-pose, .tg-guia--tinta .ti-bajoR { transform-origin: 150px 186px; }
+.tg-guia--tinta .ti-abaL-pose, .tg-guia--tinta .ti-abaL { transform-origin: 104px 128px; }
+.tg-guia--tinta .ti-abaR-pose, .tg-guia--tinta .ti-abaR { transform-origin: 136px 128px; }
+.tg-guia--tinta .gu-cabeza-pose, .tg-guia--tinta .gu-cabeza { transform-origin: 120px 160px; }
+.tg-guia--tinta .ti-rizo-pose, .tg-guia--tinta .ti-rizo { transform-origin: 120px 54px; }
+.tg-guia--tinta .ti-lapiz-pose, .tg-guia--tinta .ti-lapiz { transform-origin: 0 0; }
+.tg-guia--tinta .ti-sien { transform-origin: 160px 164px; }
+.tg-guia--tinta .ti-escribe { transform-origin: 156px 180px; }
+.tg-lumi.tg-guia--tinta .lm-eyes { transform-origin: 120px 116px; }
+.tg-lumi.tg-guia--tinta .lm-m-o { transform-origin: 120px 149px; }
+/* el rizo va debajo del gorro, y las pecas también */
+.tg-guia--tinta.gu-con-gorro .ti-rizo-pose, .tg-guia--tinta.gu-con-gorro .ti-pecas { opacity: 0; }
+
+/* reposo: se mece, y los brazos de abajo no paran de escribir */
+.tg-guia--tinta .gu-cabeza { animation: ti-cabeza 5.2s ease-in-out infinite; }
+@keyframes ti-cabeza { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+.tg-guia--tinta .ti-rizo { animation: ti-rizo 2.6s ease-in-out infinite; }
+@keyframes ti-rizo { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg) scaleY(1.05); } }
+.tg-guia--tinta .ti-bajoL { animation: ti-escribeL 1.5s linear infinite; }
+.tg-guia--tinta .ti-bajoR { animation: ti-escribeR 1.8s linear infinite; }
+@keyframes ti-escribeL { 0%, 100% { transform: translate(0, 0); } 15% { transform: translate(-2px, -3px); } 30% { transform: translate(1px, 0); } 50% { transform: translate(4px, -3px); } 65% { transform: translate(6px, 0); } 82% { transform: translate(3px, -5px); } }
+@keyframes ti-escribeR { 0%, 100% { transform: translate(0, 0); } 15% { transform: translate(2px, -3px); } 30% { transform: translate(-1px, 0); } 50% { transform: translate(-4px, -3px); } 65% { transform: translate(-6px, 0); } 82% { transform: translate(-3px, -5px); } }
+
+/* contento: los de arriba, a los lados; los de abajo se separan del suelo */
+.tg-lumi.tg-guia--tinta[data-mood="happy"] .lm-armL-pose { transform: rotate(22deg) scale(1.04); }
+.tg-lumi.tg-guia--tinta[data-mood="happy"] .lm-armR-pose { transform: rotate(-22deg) scale(1.04); }
+.tg-lumi.tg-guia--tinta[data-mood="happy"] .ti-bajoL-pose { transform: rotate(12deg); }
+.tg-lumi.tg-guia--tinta[data-mood="happy"] .ti-bajoR-pose { transform: rotate(-12deg); }
+.tg-lumi.tg-guia--tinta[data-mood="happy"] .ti-rizo-pose { transform: scaleY(1.12); }
+
+/* ¡bravo!: los cuatro lápices arriba, dibujando en el aire */
+.tg-lumi.tg-guia--tinta[data-mood="cheer"] .lm-armL-pose { transform: translate(-14px, -14px) rotate(28deg) scale(1.28); }
+.tg-lumi.tg-guia--tinta[data-mood="cheer"] .lm-armR-pose { transform: translate(14px, -14px) rotate(-28deg) scale(1.28); }
+.tg-lumi.tg-guia--tinta[data-mood="cheer"] :is(.lm-armL, .lm-armR) .ti-lapiz-pose { transform: rotate(-26deg); }
+.tg-lumi.tg-guia--tinta[data-mood="cheer"] .ti-bajoL-pose { transform: translate(-6px, -4px) rotate(22deg) scale(1.2); }
+.tg-lumi.tg-guia--tinta[data-mood="cheer"] .ti-bajoR-pose { transform: translate(6px, -4px) rotate(-22deg) scale(1.2); }
+.tg-lumi.tg-guia--tinta[data-mood="cheer"] .ti-bajoL .ti-lapiz-pose, .tg-lumi.tg-guia--tinta[data-mood="cheer"] .ti-bajoR .ti-lapiz-pose { transform: rotate(84deg); }
+.tg-lumi.tg-guia--tinta[data-mood="cheer"] .ti-rizo-pose { transform: scaleY(1.2); }
+
+/* piensa: la cabeza ladeada hacia el lápiz de la sien, sin dejar de escribir */
+.tg-lumi.tg-guia--tinta[data-mood="think"] .lm-pose { transform: none; }
+.tg-lumi.tg-guia--tinta[data-mood="think"] .gu-cabeza-pose { transform: rotate(7deg); }
+.tg-lumi.tg-guia--tinta[data-mood="think"] .gu-cabeza { animation: none; }
+.tg-lumi.tg-guia--tinta[data-mood="think"] .lm-look { transform: translate(4px, -5px); }
+.tg-lumi.tg-guia--tinta[data-mood="think"] .lm-armL-pose { transform: none; }
+.tg-lumi.tg-guia--tinta[data-mood="think"] .ti-rizo-pose { transform: rotate(-16deg); }
+.tg-lumi.tg-guia--tinta[data-mood="think"] .ti-sien { animation: ti-toca 2.4s ease-in-out infinite; }
+@keyframes ti-toca { 0%, 50%, 64%, 78%, 100% { transform: rotate(0deg); } 57%, 71% { transform: rotate(4deg); } }
+.tg-lumi.tg-guia--tinta[data-mood="think"] .ti-escribe { animation: ti-escribeR 1.1s linear infinite; }
+
+/* ánimo: ofrece el lápiz por la goma: se borra y se vuelve a probar */
+.tg-lumi.tg-guia--tinta[data-mood="sad-soft"] .lm-pose { transform: translateY(2px); }
+.tg-lumi.tg-guia--tinta[data-mood="sad-soft"] .gu-cabeza-pose { transform: translateY(5px) rotate(-10deg); }
+.tg-lumi.tg-guia--tinta[data-mood="sad-soft"] .lm-armR-pose { transform: translate(8px, -4px) rotate(-22deg) scale(1.32); }
+.tg-lumi.tg-guia--tinta[data-mood="sad-soft"] .lm-armR .ti-lapiz-pose { transform: rotate(180deg); }
+.tg-lumi.tg-guia--tinta[data-mood="sad-soft"] .lm-armL-pose { transform: rotate(-10deg); }
+.tg-lumi.tg-guia--tinta[data-mood="sad-soft"] .ti-rizo-pose { transform: rotate(22deg) scaleY(0.88); }
+
+/* asombro: se le escapan los lápices y suelta un borrón */
+.tg-lumi.tg-guia--tinta[data-mood="surprised"] .lm-armL-pose { transform: rotate(16deg); }
+.tg-lumi.tg-guia--tinta[data-mood="surprised"] .lm-armR-pose { transform: rotate(-16deg); }
+.tg-lumi.tg-guia--tinta[data-mood="surprised"] :is(.lm-armL, .lm-armR) .ti-lapiz-pose { transform: translate(-6px, -42px) rotate(-32deg); }
+.tg-lumi.tg-guia--tinta[data-mood="surprised"] .gu-cabeza-pose { transform: translateY(-6px); }
+.tg-lumi.tg-guia--tinta[data-mood="surprised"] .gu-cabeza { animation: none; }
+.tg-lumi.tg-guia--tinta[data-mood="surprised"] .lm-eyes { transform: scale(1.1); }
+.tg-lumi.tg-guia--tinta[data-mood="surprised"] .ti-rizo-pose { transform: rotate(-8deg) scaleY(1.32); }
+.tg-guia--tinta .ti-borron { transform-origin: 120px 232px; }
+.tg-lumi.tg-guia--tinta[data-mood="surprised"] .ti-borron { animation: ti-borron 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 1 both; }
+@keyframes ti-borron { 0% { transform: scale(0.3, 0.1); } 100% { transform: scale(1, 1); } }
+
+/* saluda con los dos brazos de un lado, y sin lápices */
+.tg-lumi.tg-guia--tinta[data-mood="wave"] .lm-armR-pose { transform: translate(16px, -12px) rotate(-26deg) scale(1.4); }
+.tg-lumi.tg-guia--tinta[data-mood="wave"] .ti-bajoR-pose { transform: translate(4px, -6px) rotate(-16deg) scale(1.3); }
+.tg-lumi.tg-guia--tinta[data-mood="wave"] .lm-armL-pose { transform: none; }
+.tg-lumi.tg-guia--tinta[data-mood="wave"] .lm-armR { animation: ti-olaR 0.9s ease-in-out infinite; }
+.tg-lumi.tg-guia--tinta[data-mood="wave"] .ti-bajoR { animation: ti-olaR 0.9s ease-in-out -0.25s infinite; }
+@keyframes ti-olaR { 0%, 100% { transform: rotate(10deg); } 50% { transform: rotate(-12deg); } }
+.tg-lumi.tg-guia--tinta[data-mood="wave"] .gu-cabeza-pose { transform: rotate(-5deg); }
+
+/* duerme abrazado a un lápiz, con los brazos por el suelo */
+.tg-lumi.tg-guia--tinta[data-mood="sleep"] .lm-pose { transform: translateY(5px); }
+.tg-lumi.tg-guia--tinta[data-mood="sleep"] .gu-cabeza-pose { transform: translate(-2px, 11px) rotate(-8deg); }
+.tg-lumi.tg-guia--tinta[data-mood="sleep"] .gu-cabeza { animation: none; }
+.tg-lumi.tg-guia--tinta[data-mood="sleep"] .lm-armL-pose { transform: translateY(8px) rotate(-32deg); }
+.tg-lumi.tg-guia--tinta[data-mood="sleep"] .lm-armR-pose { transform: translateY(8px) rotate(32deg); }
+.tg-lumi.tg-guia--tinta[data-mood="sleep"] .ti-rizo-pose { transform: rotate(-22deg) scaleY(0.86); }
+.tg-lumi.tg-guia--tinta[data-mood="sleep"] .ti-rizo { animation-duration: 5s; }
+
+/* celebra: seis lápices al aire, bailando de lado a lado sobre dos patas */
+.tg-lumi.tg-guia--tinta[data-mood="celebrate"] .lm-armL-pose { transform: rotate(18deg) scale(1.18); }
+.tg-lumi.tg-guia--tinta[data-mood="celebrate"] .lm-armR-pose { transform: rotate(-18deg) scale(1.18); }
+.tg-lumi.tg-guia--tinta[data-mood="celebrate"] .ti-bajoL-pose { transform: rotate(8deg) scale(1.16); }
+.tg-lumi.tg-guia--tinta[data-mood="celebrate"] .ti-bajoR-pose { transform: rotate(-8deg) scale(1.16); }
+.tg-lumi.tg-guia--tinta[data-mood="celebrate"] :is(.ti-bajoL, .ti-bajoR) .ti-lapiz-pose { transform: rotate(100deg); }
+.tg-lumi.tg-guia--tinta[data-mood="celebrate"] :is(.lm-armL, .ti-bajoR, .ti-abaL) { animation: ti-baila 0.62s ease-in-out infinite alternate; }
+.tg-lumi.tg-guia--tinta[data-mood="celebrate"] :is(.lm-armR, .ti-bajoL, .ti-abaR) { animation: ti-baila 0.62s ease-in-out -0.62s infinite alternate; }
+@keyframes ti-baila { 0% { transform: rotate(-9deg); } 100% { transform: rotate(9deg); } }
+.tg-lumi.tg-guia--tinta[data-mood="celebrate"] .lm-move { transform-origin: 120px 224px; animation: ti-fiesta 1.24s ease-in-out infinite; }
+@keyframes ti-fiesta { 0%, 100% { transform: rotate(-7deg); } 25%, 75% { transform: translateY(-16px) scale(0.98, 1.03); } 50% { transform: rotate(7deg); } }
+.tg-lumi.tg-guia--tinta[data-mood="celebrate"] .lm-shadow { animation: ti-sombra 0.62s ease-in-out infinite; }
+@keyframes ti-sombra { 0%, 100% { transform: scaleX(1); opacity: 0.24; } 50% { transform: scaleX(0.8); opacity: 0.12; } }
+
+.tg-guia--tinta .ti-abaL-pose { transform: rotate(-10deg) scale(1.1); }
+.tg-guia--tinta .ti-abaR-pose { transform: rotate(10deg) scale(1.1); }        /* abiertos: pegados a la cabeza parecían cuernos */
+
+/* señala con la punta del lápiz */
+.tg-lumi.tg-guia--tinta[data-mood="point"] .lm-armR-pose { transform: rotate(-4deg) scale(1); }
+.tg-lumi.tg-guia--tinta[data-mood="point"] .lm-armR .ti-lapiz-pose { transform: translate(-5px, 2px) rotate(-72deg) scale(.95); }
+.tg-lumi.tg-guia--tinta[data-mood="point"] .lm-armL-pose { transform: none; }
+.tg-lumi.tg-guia--tinta[data-mood="point"] .gu-cabeza-pose { transform: rotate(3deg); }
+.tg-lumi.tg-guia--tinta[data-mood="point"] .gu-cabeza { animation: none; }
+.tg-lumi.tg-guia--tinta[data-mood="point"] .lm-look { transform: translate(6px, 0); }

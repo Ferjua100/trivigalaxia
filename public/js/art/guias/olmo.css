@@ -1,0 +1,92 @@
+/* Olmo, el búho (olmo.js). Poses: tranquilo hasta para celebrar; lo que se mueve es la cabeza, y las gafas siempre vuelven a su sitio. */
+.tg-lumi.tg-guia--olmo .lm-armL-pose, .tg-lumi.tg-guia--olmo .lm-armL { transform-origin: 73px 142px; }
+.tg-lumi.tg-guia--olmo .lm-armR-pose, .tg-lumi.tg-guia--olmo .lm-armR { transform-origin: 167px 142px; }
+.tg-guia--olmo .gu-cabeza-pose, .tg-guia--olmo .gu-cabeza { transform-origin: 120px 150px; }
+.tg-guia--olmo .ol-hojaL-pose, .tg-guia--olmo .ol-hojaL { transform-origin: 75px 75px; }
+.tg-guia--olmo .ol-hojaR-pose, .tg-guia--olmo .ol-hojaR { transform-origin: 165px 75px; }
+.tg-guia--olmo .ol-gafas-pose, .tg-guia--olmo .ol-gafas { transform-origin: 120px 114px; }
+.tg-lumi.tg-guia--olmo .lm-eyes { transform-origin: 120px 114px; }
+
+/* reposo: apenas flota; de vez en cuando gira la cabeza a un lado y a otro, como un búho */
+.tg-guia--olmo .lm-move { animation-duration: 4.6s; }
+.tg-guia--olmo .gu-cabeza { animation: ol-cabeza 9s ease-in-out infinite; }
+@keyframes ol-cabeza { 0%, 34%, 58%, 80%, 100% { transform: rotate(0deg); } 40%, 52% { transform: rotate(-15deg); } 64%, 75% { transform: rotate(13deg); } }
+.tg-guia--olmo .ol-hojaL { animation: ol-hojaL 3.8s ease-in-out infinite; }
+.tg-guia--olmo .ol-hojaR { animation: ol-hojaR 3.8s ease-in-out -0.7s infinite; }
+@keyframes ol-hojaL { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(5deg); } }
+@keyframes ol-hojaR { 0%, 100% { transform: rotate(3deg); } 50% { transform: rotate(-5deg); } }
+
+/* contento y dando ánimos: aletea */
+.tg-lumi.tg-guia--olmo[data-mood="happy"] .lm-armL-pose { transform: rotate(82deg) scale(1.14); }
+.tg-lumi.tg-guia--olmo[data-mood="happy"] .lm-armR-pose { transform: rotate(-82deg) scale(1.14); }
+.tg-lumi.tg-guia--olmo[data-mood="cheer"] .lm-armL-pose { transform: rotate(134deg) scale(1.2); }
+.tg-lumi.tg-guia--olmo[data-mood="cheer"] .lm-armR-pose { transform: rotate(-134deg) scale(1.2); }
+.tg-lumi.tg-guia--olmo:is([data-mood="happy"], [data-mood="cheer"], [data-mood="celebrate"]) .gu-cabeza { animation: ol-asiente 1.05s ease-in-out infinite; }
+@keyframes ol-asiente { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+.tg-lumi.tg-guia--olmo:is([data-mood="happy"], [data-mood="cheer"], [data-mood="celebrate"]) .ol-hojaL-pose { transform: rotate(6deg); }
+.tg-lumi.tg-guia--olmo:is([data-mood="happy"], [data-mood="cheer"], [data-mood="celebrate"]) .ol-hojaR-pose { transform: rotate(-6deg); }
+
+/* piensa: ladea la cabeza y se coloca las gafas con la punta del ala */
+.tg-lumi.tg-guia--olmo[data-mood="think"] .lm-pose { transform: none; }
+.tg-lumi.tg-guia--olmo[data-mood="think"] .gu-cabeza-pose { transform: rotate(-13deg); }
+.tg-lumi.tg-guia--olmo[data-mood="think"] .gu-cabeza { animation: none; }
+.tg-lumi.tg-guia--olmo[data-mood="think"] .lm-look { transform: translate(3px, -3px); }
+.tg-lumi.tg-guia--olmo[data-mood="think"] .lm-armR-pose { transform: translate(13px, 4px) rotate(-166deg) scale(0.92); }
+.tg-lumi.tg-guia--olmo[data-mood="think"] .lm-armL-pose { transform: rotate(-4deg); }
+.tg-lumi.tg-guia--olmo[data-mood="think"] .lm-armR { animation: ol-toque 3.2s ease-in-out infinite; }
+.tg-lumi.tg-guia--olmo[data-mood="think"] .ol-gafas { animation: ol-coloca 3.2s ease-in-out infinite; }
+.tg-lumi.tg-guia--olmo[data-mood="think"] .ol-hojaR-pose { transform: rotate(12deg); }
+@keyframes ol-toque { 0%, 56%, 100% { transform: rotate(0deg); } 66%, 74% { transform: translateY(-5px) rotate(-5deg); } 70% { transform: translateY(-2px) rotate(-1deg); } }
+@keyframes ol-coloca { 0%, 40% { transform: translateY(0); } 58% { transform: translateY(5px); } 66%, 74% { transform: translateY(-3px); } 82%, 100% { transform: translateY(0); } }
+
+/* ánimo: inclina la cabeza y ofrece una hoja */
+.tg-lumi.tg-guia--olmo[data-mood="sad-soft"] .lm-pose { transform: translateY(2px) rotate(-2deg); }
+.tg-lumi.tg-guia--olmo[data-mood="sad-soft"] .gu-cabeza-pose { transform: translateY(3px) rotate(-8deg); }
+.tg-lumi.tg-guia--olmo[data-mood="sad-soft"] .gu-cabeza { animation-duration: 12s; animation-name: none; }
+.tg-lumi.tg-guia--olmo[data-mood="sad-soft"] .lm-armR-pose { transform: rotate(-80deg) scale(1.16); }
+.tg-lumi.tg-guia--olmo[data-mood="sad-soft"] .ol-hojaL-pose { transform: rotate(-26deg); }
+.tg-lumi.tg-guia--olmo[data-mood="sad-soft"] .ol-hojaR-pose { transform: rotate(26deg); }
+
+/* asombro: las hojas de punta y las gafas por los aires */
+.tg-lumi.tg-guia--olmo[data-mood="surprised"] .lm-armL-pose { transform: rotate(58deg); }
+.tg-lumi.tg-guia--olmo[data-mood="surprised"] .lm-armR-pose { transform: rotate(-58deg); }
+.tg-lumi.tg-guia--olmo[data-mood="surprised"] .gu-cabeza-pose { transform: translateY(-5px); }
+.tg-lumi.tg-guia--olmo[data-mood="surprised"] .gu-cabeza { animation: none; }
+.tg-lumi.tg-guia--olmo[data-mood="surprised"] .ol-gafas-pose { transform: translate(1px, -5px) rotate(-7deg); }
+.tg-lumi.tg-guia--olmo[data-mood="surprised"] .ol-hojaL-pose { transform: rotate(20deg) scale(1.08); }
+.tg-lumi.tg-guia--olmo[data-mood="surprised"] .ol-hojaR-pose { transform: rotate(-20deg) scale(1.08); }
+
+.tg-lumi.tg-guia--olmo[data-mood="wave"] .lm-armR-pose { transform: rotate(-120deg) scale(1.28); }
+.tg-lumi.tg-guia--olmo[data-mood="wave"] .gu-cabeza-pose { transform: rotate(-5deg); }
+
+/* duerme: la cabeza hundida entre las alas y las gafas subidas a la frente. Con gorro no caben y se las deja puestas */
+.tg-lumi.tg-guia--olmo[data-mood="sleep"] .lm-pose { transform: translateY(2px); }
+.tg-lumi.tg-guia--olmo[data-mood="sleep"] .gu-cabeza-pose { transform: translate(-3px, 15px) rotate(-9deg); }
+.tg-lumi.tg-guia--olmo[data-mood="sleep"] .gu-cabeza { animation: none; }
+.tg-lumi.tg-guia--olmo[data-mood="sleep"] .ol-gafas-pose { transform: translate(-1px, -45px) rotate(-4deg) scale(0.84); }
+.tg-lumi.tg-guia--olmo.gu-con-gorro[data-mood="sleep"] .ol-gafas-pose { transform: translate(0, -5px) rotate(3deg); }
+.tg-lumi.tg-guia--olmo[data-mood="sleep"] .ol-hojaL-pose { transform: rotate(-42deg); }
+.tg-lumi.tg-guia--olmo[data-mood="sleep"] .ol-hojaR-pose { transform: rotate(42deg); }
+.tg-lumi.tg-guia--olmo[data-mood="sleep"] :is(.ol-hojaL, .ol-hojaR) { animation-duration: 6.4s; }
+.tg-lumi.tg-guia--olmo[data-mood="sleep"] .lm-armL-pose { transform: rotate(-9deg); }
+.tg-lumi.tg-guia--olmo[data-mood="sleep"] .lm-armR-pose { transform: rotate(9deg); }
+
+/* celebra: levanta el vuelo entre hojas, sin volteretas (se le caerían las gafas) */
+.tg-lumi.tg-guia--olmo[data-mood="celebrate"] .lm-armL-pose { transform: rotate(120deg) scale(1.24); }
+.tg-lumi.tg-guia--olmo[data-mood="celebrate"] .lm-armR-pose { transform: rotate(-120deg) scale(1.24); }
+.tg-lumi.tg-guia--olmo[data-mood="celebrate"] .lm-armL { animation: ol-aletaL 0.38s ease-in-out infinite alternate; }
+.tg-lumi.tg-guia--olmo[data-mood="celebrate"] .lm-armR { animation: ol-aletaR 0.38s ease-in-out infinite alternate; }
+@keyframes ol-aletaL { 0% { transform: rotate(-34deg); } 100% { transform: rotate(16deg); } }
+@keyframes ol-aletaR { 0% { transform: rotate(34deg); } 100% { transform: rotate(-16deg); } }
+.tg-lumi.tg-guia--olmo[data-mood="celebrate"] .lm-move { transform-origin: 120px 212px; animation: ol-vuela 1.9s ease-in-out infinite; }
+@keyframes ol-vuela { 0%, 100% { transform: translateY(2px) scale(1.04, 0.96); } 14% { transform: translateY(-6px) scale(0.98, 1.03); } 50% { transform: translateY(-30px) rotate(3deg); } 80% { transform: translateY(-8px) rotate(-2deg); } }
+.tg-lumi.tg-guia--olmo[data-mood="celebrate"] .lm-shadow { animation: lm-shadow-hop 1.9s ease-in-out infinite; }
+
+/* señala con el ala y mira hacia allí */
+.tg-guia--olmo .ol-senala { animation: lm-point 0.9s ease-in-out infinite alternate; }
+.tg-lumi.tg-guia--olmo[data-mood="point"] .lm-armL-pose { transform: rotate(-4deg); }
+.tg-lumi.tg-guia--olmo[data-mood="point"] .gu-cabeza-pose { transform: rotate(5deg); }
+.tg-lumi.tg-guia--olmo[data-mood="point"] .gu-cabeza { animation: none; }
+.tg-lumi.tg-guia--olmo[data-mood="point"] .lm-look { transform: translate(4px, 0); }
+.tg-guia--olmo .ol-brillo { transform-box: fill-box; transform-origin: 50% 50%; }
+.tg-lumi.tg-guia--olmo[data-mood="surprised"] .lm-eyes { transform: scale(1.06); }

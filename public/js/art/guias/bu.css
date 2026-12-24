@@ -1,0 +1,87 @@
+/* Bu, el fantasma (bu.js). Flota y ondea; en cuanto hay un susto, manos a los ojos. Al celebrar se le olvida el miedo. */
+.tg-lumi.tg-guia--bu[data-mood] :is(.lm-armL-pose, .lm-armR-pose) { transform: none; }        /* los brazos se dibujan ya en su postura */
+.tg-lumi.tg-guia--bu .lm-armL { transform-origin: 80px 160px; }
+.tg-lumi.tg-guia--bu .lm-armR { transform-origin: 160px 160px; }
+.tg-guia--bu :is(.gu-cabeza-pose, .gu-cabeza) { transform-origin: 120px 150px; }
+.tg-guia--bu :is(.bu-mechon-pose, .bu-mechon) { transform-origin: 95px 52px; }        /* por donde nace: no se despega */
+.tg-guia--bu :is(.bu-sabana-pose, .bu-sabana) { transform-origin: 120px 52px; }
+.tg-guia--bu .bu-farol { transform-origin: 0px 0px; }
+.tg-guia--bu .bu-luz { transform-origin: 0px 24px; }
+.tg-lumi.tg-guia--bu .lm-eyes { transform-origin: 120px 107px; }
+
+/* reposo: la tela ondea, el mechón se le mueve solo y las manos no paran quietas */
+.tg-guia--bu .bu-sabana { animation: bu-ondea 3.4s ease-in-out -0.5s infinite; }
+@keyframes bu-ondea { 0%, 100% { transform: skewX(-1.6deg) scaleY(0.99); } 50% { transform: skewX(1.6deg) scaleY(1.015); } }
+.tg-guia--bu .bu-mechon { animation: bu-mechon 2.6s ease-in-out infinite; }
+@keyframes bu-mechon { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(5deg); } }
+.tg-lumi.tg-guia--bu[data-mood="idle"] .lm-armL { animation: bu-dedosL 1.7s ease-in-out infinite; }
+.tg-lumi.tg-guia--bu[data-mood="idle"] .lm-armR { animation: bu-dedosR 1.7s ease-in-out infinite; }
+@keyframes bu-dedosL { 0%, 100% { transform: translate(-2px, 0); } 50% { transform: translate(1px, 1.5px); } }
+@keyframes bu-dedosR { 0%, 100% { transform: translate(2px, 0); } 50% { transform: translate(-1px, -1.5px); } }
+.tg-lumi.tg-guia--bu[data-mood="idle"] .lm-look { animation: bu-mira 7s ease-in-out infinite; }
+@keyframes bu-mira { 0%, 40%, 62%, 100% { transform: translate(0, 0); } 45%, 57% { transform: translate(-6px, 0); } 67%, 80% { transform: translate(6px, 0); } }
+.tg-guia--bu .bu-luz { animation: bu-luz 1.6s ease-in-out infinite alternate; }
+@keyframes bu-luz { 0% { transform: scale(0.86); } 100% { transform: scale(1.1); } }
+.tg-guia--bu .bu-farol { animation: bu-farol 2.4s ease-in-out infinite; }
+@keyframes bu-farol { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+
+.tg-lumi.tg-guia--bu[data-mood="happy"] :is(.lm-armL, .lm-armR) { animation: bu-palmas 0.95s ease-in-out infinite; }
+@keyframes bu-palmas { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+
+/* piensa: el mechón se le pone de interrogación */
+.tg-lumi.tg-guia--bu[data-mood="think"] .lm-pose { transform: rotate(-3deg); }
+.tg-lumi.tg-guia--bu[data-mood="think"] .lm-look { transform: translate(4px, -4px); }
+.tg-lumi.tg-guia--bu[data-mood="think"] .bu-rizo { opacity: 0; }
+
+/* ánimo: acerca su farolillo */
+.tg-lumi.tg-guia--bu[data-mood="sad-soft"] .lm-pose { transform: rotate(-6deg); }
+.tg-lumi.tg-guia--bu[data-mood="sad-soft"] .bu-mechon-pose { transform: rotate(9deg); }
+.tg-lumi.tg-guia--bu[data-mood="sad-soft"] .lm-armR { animation: none; }
+
+/* susto: se encoge, tiembla, se tapa un ojo con cada mano y enseguida baja una para espiar */
+.tg-lumi.tg-guia--bu[data-mood="surprised"] .lm-pose { transform: translateY(2px) scale(1.03, 0.95); }
+.tg-lumi.tg-guia--bu[data-mood="surprised"] .bu-mechon-pose { transform: rotate(-3deg) scale(0.96, 1.4); }
+.tg-lumi.tg-guia--bu[data-mood="surprised"] .lm-look { transform: translate(2px, 0); }
+.tg-lumi.tg-guia--bu[data-mood="surprised"] .lm-eyes { transform: scale(1.04); }
+.tg-lumi.tg-guia--bu[data-mood="surprised"] .lm-move { animation: bu-tiembla 0.18s linear infinite alternate; }
+@keyframes bu-tiembla { 0% { transform: translateX(-1.3px); } 100% { transform: translateX(1.3px); } }
+.tg-lumi.tg-guia--bu[data-mood="surprised"] .lm-armL { animation: bu-espia 2.8s ease-in-out infinite; }
+.tg-lumi.tg-guia--bu[data-mood="surprised"] .lm-armR { animation: none; }
+@keyframes bu-espia { 0%, 40%, 100% { transform: translate(0, 0); } 55%, 80% { transform: translate(-10px, 24px); } }
+
+.tg-lumi.tg-guia--bu[data-mood="wave"] .lm-armR { animation: bu-saluda 0.42s ease-in-out infinite alternate; }
+@keyframes bu-saluda { 0% { transform: rotate(-9deg); } 100% { transform: rotate(9deg); } }
+.tg-lumi.tg-guia--bu[data-mood="wave"] .lm-armL { animation: none; }
+
+/* duerme: la sábana se desinfla en el suelo, con el mechón por delante y la luz encendida, por si acaso */
+.tg-lumi.tg-guia--bu[data-mood="sleep"] .lm-pose { transform: translateY(4px); }
+.tg-lumi.tg-guia--bu[data-mood="sleep"] .gu-cabeza-pose { transform: translateY(40px); }
+.tg-lumi.tg-guia--bu[data-mood="sleep"] .bu-mechon-pose { transform: rotate(12deg) scale(1, 0.92); }
+.tg-lumi.tg-guia--bu[data-mood="sleep"] .bu-mechon { animation-duration: 5s; }
+.tg-lumi.tg-guia--bu[data-mood="sleep"] .bu-sabana { animation: none; }
+.tg-lumi.tg-guia--bu[data-mood="sleep"] .bu-lazo { opacity: 0; }
+
+/* fiesta: vuela en ochos y no se acuerda del miedo */
+.tg-lumi.tg-guia--bu[data-mood="celebrate"] .lm-pose { transform: translate(2px, -4px) rotate(8deg); }
+.tg-lumi.tg-guia--bu[data-mood="celebrate"] .gu-cabeza-pose { transform: translate(4px, 0); }
+.tg-lumi.tg-guia--bu[data-mood="celebrate"] .bu-mechon-pose { transform: rotate(-6deg) scale(1.04, 1.16); }
+.tg-lumi.tg-guia--bu[data-mood="celebrate"] .bu-mechon { animation-duration: 0.6s; }
+.tg-lumi.tg-guia--bu[data-mood="celebrate"] .bu-sabana { animation-duration: 0.95s; }
+.tg-lumi.tg-guia--bu[data-mood="celebrate"] :is(.lm-armL, .lm-armR) { animation: bu-saluda 0.4s ease-in-out infinite alternate; }
+.tg-lumi.tg-guia--bu[data-mood="celebrate"] .lm-move { transform-origin: 120px 140px; animation: bu-vuela 1.9s ease-in-out infinite; }
+@keyframes bu-vuela { 0%, 100% { transform: translate(0, 0) rotate(-4deg); } 25% { transform: translate(14px, -16px) rotate(6deg); } 50% { transform: translate(0, -5px) rotate(0deg); } 75% { transform: translate(-14px, -18px) rotate(-10deg); } }
+.tg-lumi.tg-guia--bu[data-mood="celebrate"] .lm-shadow { animation: lm-shadow 1.9s ease-in-out infinite; }
+
+/* señala y lo cuenta en voz baja, con la otra mano junto a la boca */
+.tg-lumi.tg-guia--bu[data-mood="point"] .lm-pose { transform: rotate(3deg); }
+.tg-lumi.tg-guia--bu[data-mood="point"] .lm-look { transform: translate(4px, 0); }
+.tg-lumi.tg-guia--bu[data-mood="point"] .lm-armL { animation: none; }
+.tg-lumi.tg-guia--bu[data-mood="point"] .bu-mechon-pose { transform: rotate(8deg); }
+
+/* con gorro, el mechón asoma por detrás de la cabeza; con el pañuelo del campamento, sin lazo */
+.tg-guia--bu .bu-atras { display: none; }
+.tg-guia--bu.gu-con-gorro .bu-atras { display: inline; }
+.tg-guia--bu.gu-con-gorro .bu-mechon-pose { display: none; }
+.tg-guia--bu .bu-atras .bu-mechon { transform-origin: 150px 62px; }
+.tg-guia--bu.gu-gorro-campamento .bu-lazo { display: none; }
+.tg-lumi.tg-guia--bu[data-mood="sleep"] .gu-cuello { transform: translateY(38px); }        /* dormido, el pañuelo baja con la cabeza: si no, le tapa la boca */

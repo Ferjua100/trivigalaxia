@@ -1,0 +1,113 @@
+/* Cometa, el gato (cometa.js). Poses: hace lo justo y con los ojos medio cerrados; la que trabaja es la cola. */
+.tg-lumi.tg-guia--cometa .lm-armL-pose, .tg-lumi.tg-guia--cometa .lm-armL { transform-origin: 76px 171px; }
+.tg-lumi.tg-guia--cometa .lm-armR-pose, .tg-lumi.tg-guia--cometa .lm-armR { transform-origin: 164px 171px; }
+.tg-guia--cometa .gu-cabeza-pose, .tg-guia--cometa .gu-cabeza { transform-origin: 120px 156px; }
+.tg-guia--cometa .co-orejaL-pose, .tg-guia--cometa .co-orejaL { transform-origin: 82px 82px; }
+.tg-guia--cometa .co-orejaR-pose, .tg-guia--cometa .co-orejaR { transform-origin: 158px 82px; }
+.tg-guia--cometa .co-cola-pose, .tg-guia--cometa .co-cola { transform-origin: 158px 208px; }
+.tg-guia--cometa .co-puas { transform-origin: 158px 208px; }
+.tg-guia--cometa .co-piernaL-pose, .tg-guia--cometa .co-piernaL { transform-origin: 98px 204px; }
+.tg-guia--cometa .co-piernaR-pose, .tg-guia--cometa .co-piernaR { transform-origin: 142px 204px; }
+.tg-lumi.tg-guia--cometa .lm-eyes { transform-origin: 120px 109px; }
+.tg-guia--cometa .co-bostezo { transform-origin: 120px 124px; }
+
+/* con gorro, el lucero asomaría a medias */
+.tg-guia--cometa.gu-con-gorro .co-lucero { opacity: 0; }
+
+/* reposo: flota despacio y, de tanto en tanto, bosteza con toda la cara */
+.tg-guia--cometa .lm-move { animation-duration: 5.4s; }
+.tg-guia--cometa .lm-shadow { animation-duration: 5.4s; }
+.tg-guia--cometa .co-cola { animation: co-cola 4.2s ease-in-out infinite; }
+@keyframes co-cola { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(7deg); } }
+.tg-guia--cometa .co-orejaR { animation: co-oreja 6s ease-in-out infinite; }
+@keyframes co-oreja { 0%, 62%, 72%, 100% { transform: rotate(0deg); } 65%, 69% { transform: rotate(11deg); } 67% { transform: rotate(0deg); } }
+.tg-lumi.tg-guia--cometa[data-mood="idle"] .gu-cabeza { animation: co-cabecea 9s ease-in-out infinite; }
+.tg-lumi.tg-guia--cometa[data-mood="idle"] .co-bostezo { animation: co-bostezo 9s ease-in-out infinite; }
+.tg-lumi.tg-guia--cometa[data-mood="idle"] :is(.lm-eyes-open, .co-boca) { animation: co-tapa 9s linear infinite; }
+@keyframes co-cabecea { 0%, 50%, 82%, 100% { transform: rotate(0deg); } 58%, 72% { transform: translateY(-3px) rotate(-7deg); } }
+@keyframes co-bostezo { 0%, 53%, 80%, 100% { transform: scale(1, 0.3); opacity: 0; } 54.5% { opacity: 1; } 61%, 71% { transform: scale(1); opacity: 1; } 78.5% { transform: scale(1, 0.4); opacity: 1; } }
+@keyframes co-tapa { 0%, 53.5%, 79.5%, 100% { opacity: 1; } 54.5%, 78.5% { opacity: 0; } }
+
+/* contento, sin exagerar; con los ánimos se estira de las orejas a la punta de los pies */
+.tg-lumi.tg-guia--cometa[data-mood="happy"] .lm-armL-pose { transform: translate(-3px, 0) rotate(72deg) scale(1.16); }
+.tg-lumi.tg-guia--cometa[data-mood="happy"] .lm-armR-pose { transform: translate(3px, 0) rotate(-72deg) scale(1.16); }
+.tg-lumi.tg-guia--cometa[data-mood="happy"] .lm-move { animation-duration: 1.15s; }
+.tg-lumi.tg-guia--cometa[data-mood="happy"] .lm-shadow { animation-duration: 1.15s; }
+.tg-lumi.tg-guia--cometa[data-mood="happy"] .gu-cabeza-pose { transform: rotate(-4deg); }
+.tg-lumi.tg-guia--cometa:is([data-mood="happy"], [data-mood="cheer"], [data-mood="celebrate"]) .co-cola { animation-duration: 1.1s; }
+.tg-lumi.tg-guia--cometa[data-mood="cheer"] .lm-pose { transform: translateY(-1px) scale(0.97, 1.06); }
+.tg-lumi.tg-guia--cometa[data-mood="cheer"] .gu-cabeza-pose { transform: translateY(-3px) rotate(5deg); }
+.tg-lumi.tg-guia--cometa[data-mood="cheer"] .lm-armL-pose { transform: translate(-8px, -4px) rotate(110deg) scale(1.4); }
+.tg-lumi.tg-guia--cometa[data-mood="cheer"] .lm-armR-pose { transform: translate(8px, -4px) rotate(-110deg) scale(1.4); }
+.tg-lumi.tg-guia--cometa[data-mood="cheer"] .co-cola-pose { transform: rotate(6deg) scale(1, 1.08); }
+.tg-lumi.tg-guia--cometa[data-mood="cheer"] .lm-move { animation: co-estira 1.5s ease-in-out infinite; }
+@keyframes co-estira { 0%, 100% { transform: translateY(2px) scale(1.04, 0.95); } 40%, 62% { transform: translateY(-3px) scale(0.96, 1.07); } 50% { transform: translateY(-4px) scale(0.955, 1.08) rotate(1deg); } }
+.tg-lumi.tg-guia--cometa[data-mood="cheer"] :is(.lm-armL, .lm-armR) { animation-duration: 0.5s; }
+
+/* piensa con la cola hecha interrogación */
+.tg-lumi.tg-guia--cometa[data-mood="think"] .lm-pose { transform: none; }
+.tg-lumi.tg-guia--cometa[data-mood="think"] .gu-cabeza-pose { transform: rotate(-8deg); }
+.tg-lumi.tg-guia--cometa[data-mood="think"] .gu-cabeza { animation: none; }
+.tg-lumi.tg-guia--cometa[data-mood="think"] .lm-look { transform: translate(3px, -2px); }
+.tg-lumi.tg-guia--cometa[data-mood="think"] .lm-armR-pose { transform: translate(-4px, 1px) rotate(154deg) scale(1.1); }
+.tg-lumi.tg-guia--cometa[data-mood="think"] .co-orejaL-pose { transform: rotate(-18deg); }
+
+/* ánimo: se encoge de hombros con las almohadillas hacia arriba y las orejas a los lados */
+.tg-lumi.tg-guia--cometa[data-mood="sad-soft"] .lm-pose { transform: translateY(2px); }
+.tg-lumi.tg-guia--cometa[data-mood="sad-soft"] .gu-cabeza-pose { transform: translateY(4px) rotate(8deg); }
+.tg-lumi.tg-guia--cometa[data-mood="sad-soft"] .gu-cabeza { animation: none; }
+.tg-lumi.tg-guia--cometa[data-mood="sad-soft"] .co-orejaL-pose { transform: translate(-6px, 4px) rotate(-42deg); }
+.tg-lumi.tg-guia--cometa[data-mood="sad-soft"] .co-orejaR-pose { transform: translate(6px, 4px) rotate(42deg); }
+.tg-lumi.tg-guia--cometa[data-mood="sad-soft"] .lm-armL-pose { transform: translate(-2px, 1px) rotate(66deg) scale(1.12); }
+.tg-lumi.tg-guia--cometa[data-mood="sad-soft"] .lm-armR-pose { transform: translate(2px, 1px) rotate(-66deg) scale(1.12); }
+.tg-lumi.tg-guia--cometa[data-mood="sad-soft"] .lm-armL { animation: co-hombrosL 2.6s ease-in-out infinite; }
+.tg-lumi.tg-guia--cometa[data-mood="sad-soft"] .lm-armR { animation: co-hombrosR 2.6s ease-in-out infinite; }
+@keyframes co-hombrosL { 0%, 60%, 100% { transform: rotate(0deg); } 30% { transform: translateY(-4px) rotate(12deg); } }
+@keyframes co-hombrosR { 0%, 60%, 100% { transform: rotate(0deg); } 30% { transform: translateY(-4px) rotate(-12deg); } }
+.tg-lumi.tg-guia--cometa[data-mood="sad-soft"] .co-cola-pose { transform: rotate(18deg) scale(1, 0.88); }
+
+/* asombro: por fin abre los ojos del todo; patas tiesas y la cola como un cepillo */
+.tg-lumi.tg-guia--cometa[data-mood="surprised"] .gu-cabeza-pose { transform: translateY(-5px); }
+.tg-lumi.tg-guia--cometa[data-mood="surprised"] .gu-cabeza { animation: none; }
+.tg-lumi.tg-guia--cometa[data-mood="surprised"] .co-orejaL-pose { transform: rotate(8deg) scale(1, 1.12); }
+.tg-lumi.tg-guia--cometa[data-mood="surprised"] .co-orejaR-pose { transform: rotate(-8deg) scale(1, 1.12); }
+.tg-lumi.tg-guia--cometa[data-mood="surprised"] .lm-armL-pose { transform: rotate(24deg) scale(1.12); }
+.tg-lumi.tg-guia--cometa[data-mood="surprised"] .lm-armR-pose { transform: rotate(-24deg) scale(1.12); }
+.tg-lumi.tg-guia--cometa[data-mood="surprised"] .co-piernaL-pose { transform: rotate(16deg); }
+.tg-lumi.tg-guia--cometa[data-mood="surprised"] .co-piernaR-pose { transform: rotate(-16deg); }
+.tg-lumi.tg-guia--cometa[data-mood="surprised"] .co-puas { animation: co-puas 0.22s ease-in-out 5 alternate; }
+@keyframes co-puas { 0% { transform: rotate(-2deg); } 100% { transform: rotate(3deg) scale(1.04); } }
+
+.tg-lumi.tg-guia--cometa[data-mood="wave"] .lm-armR-pose { transform: translate(8px, -4px) rotate(-100deg) scale(1.42); }
+.tg-lumi.tg-guia--cometa[data-mood="wave"] .lm-armR { animation-duration: 0.7s; }
+.tg-lumi.tg-guia--cometa[data-mood="wave"] .gu-cabeza-pose { transform: rotate(-7deg); }
+.tg-lumi.tg-guia--cometa[data-mood="wave"] .co-cola-pose { transform: rotate(9deg); }
+
+/* duerme hecho un ovillo, con la barbilla en la cola */
+.tg-lumi.tg-guia--cometa[data-mood="sleep"] .lm-pose { transform: none; }
+.tg-lumi.tg-guia--cometa[data-mood="sleep"] .gu-cabeza-pose { transform: translate(-15px, 45px) rotate(-7deg); }
+.tg-lumi.tg-guia--cometa[data-mood="sleep"] .gu-cabeza { animation: none; }
+.tg-lumi.tg-guia--cometa[data-mood="sleep"] .co-orejaL-pose { transform: rotate(-20deg); }
+.tg-lumi.tg-guia--cometa[data-mood="sleep"] .co-orejaR-pose { transform: rotate(20deg); }
+.tg-lumi.tg-guia--cometa[data-mood="sleep"] .lm-shadow { transform: scaleX(1.7); }
+
+/* celebra sin gravedad: una voltereta lentísima, patas al aire */
+.tg-lumi.tg-guia--cometa[data-mood="celebrate"] .lm-pose { transform: translateY(-8px) rotate(-13deg); }
+.tg-lumi.tg-guia--cometa[data-mood="celebrate"] .lm-armL-pose { transform: translate(-8px, -4px) rotate(78deg) scale(1.36); }
+.tg-lumi.tg-guia--cometa[data-mood="celebrate"] .lm-armR-pose { transform: translate(8px, -4px) rotate(-104deg) scale(1.36); }
+.tg-lumi.tg-guia--cometa[data-mood="celebrate"] .co-piernaL-pose { transform: rotate(34deg); }
+.tg-lumi.tg-guia--cometa[data-mood="celebrate"] .co-piernaR-pose { transform: rotate(-26deg); }
+.tg-lumi.tg-guia--cometa[data-mood="celebrate"] .co-cola-pose { transform: rotate(12deg); }
+.tg-lumi.tg-guia--cometa[data-mood="celebrate"] .lm-move { transform-origin: 120px 140px; animation: co-ingravido 5s linear infinite; }
+@keyframes co-ingravido { 0% { transform: translateY(0) rotate(0deg); } 25% { transform: translateY(-14px) rotate(90deg); } 50% { transform: translateY(-20px) rotate(180deg); } 75% { transform: translateY(-14px) rotate(270deg); } 100% { transform: translateY(0) rotate(360deg); } }
+.tg-lumi.tg-guia--cometa[data-mood="celebrate"] .lm-shadow { animation: co-sombra 5s ease-in-out infinite; }
+@keyframes co-sombra { 0%, 100% { transform: scaleX(0.9); opacity: 0.18; } 50% { transform: scaleX(0.6); opacity: 0.09; } }
+
+/* señala; la cola se quita de en medio */
+.tg-lumi.tg-guia--cometa[data-mood="point"] .lm-pose { transform: none; }
+.tg-lumi.tg-guia--cometa[data-mood="point"] .gu-cabeza-pose { transform: rotate(5deg); }
+.tg-lumi.tg-guia--cometa[data-mood="point"] .gu-cabeza { animation: none; }
+.tg-lumi.tg-guia--cometa[data-mood="point"] .lm-armL-pose { transform: rotate(-4deg); }
+.tg-lumi.tg-guia--cometa[data-mood="point"] .co-cola-pose { transform: translateX(-72px) scaleX(-1); }        /* la cola, al otro lado: que se vea la mano */
+.tg-lumi.tg-guia--cometa:is([data-mood="wave"], [data-mood="point"], [data-mood="sad-soft"]) .co-parpados { transform: translateY(-4px); }        /* cuando habla contigo, más despierto */
+.tg-guia--cometa .co-senala { animation: lm-point 0.9s ease-in-out infinite alternate; }

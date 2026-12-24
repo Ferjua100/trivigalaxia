@@ -2,9 +2,8 @@
 
 Contrato de las temporadas. Lo decidido por el dueño (un maestro de primaria) está en §1; lo demás lo irá fijando el diseño.
 
-> **Aviso.** Esta rama solo prepara el contenido del primer planeta de temporada. El sistema de temporadas (puntos, camino,
-> fechas, meta de clase y el desbloqueo «por temporada») se construye después, sobre el Camino de niveles
-> (`docs/NIVELES.md`). Hasta entonces el planeta **no se publica**: su `unlock` del manifiesto es provisional.
+> El contenido del Planeta Fiesta está cerrado (§2). El sistema de temporadas se construye en la rama `temporadas`, sobre el
+> Camino de niveles (`docs/NIVELES.md`) y con la Escalera estelar ya publicada. No se publica hasta que el dueño lo diga.
 
 ## 1. Decidido por el dueño
 
@@ -67,4 +66,44 @@ Contrato de las temporadas. Lo decidido por el dueño (un maestro de primaria) e
   escuche los 20 antes de la temporada. El rótulo «23 planetas» de la portada (`public/js/views/portada.js`) y las menciones a
   «23 planetas» de `docs/API.md`, `docs/CLASES.md`, `docs/CONTROL.md` y `docs/IMAGENES.md` §7 se cambian al publicar.
 
-## 3. Diseño del sistema (pendiente)
+## 3. Encargo del sistema (fijado antes del diseño)
+
+1. **Calendario.** Las temporadas son datos (`shared/seasons.js` o equivalente): id, nombre, tema, planeta, primer y último día
+   (días de juego de Europe/Madrid), premios. **Carnaval: del lunes 25 de enero al domingo 28 de febrero de 2027** (5 semanas; el
+   martes de Carnaval es el 9 de febrero). Solo se declaran temporadas terminadas; las que falten (Primavera, Fin de curso,
+   Halloween, Navidad) se añadirán con una entrada de datos, un planeta y sus premios, sin tocar el motor. Entre temporadas no hay
+   huecos raros: se ve la siguiente si está declarada («Empieza en 12 días») o nada.
+2. **Puntos.** Se ganan con cualquier partida que ya dé experiencia (solo, online, clase, deberes, Escalera, Campaña, Repaso) y con
+   las misiones del día. Los concede el servidor, una sola vez por partida. Cuenta el esfuerzo, no solo el acierto. Tope diario
+   suave para que nadie termine en dos tardes ni haga falta jugar a diario.
+3. **Camino de 20 escalones.** Alcanzable con unos 15 minutos, tres o cuatro días por semana, en las 5 semanas: se comprueba
+   con una simulación (también para quien juega poco y para quien falta una semana). El planeta, en el escalón 10. Los premios
+   exclusivos (avatar, marco, título, tema de fondo) repartidos, y monedas, gemas, comodines y cofres entre medias. Los premios
+   se cobran solos al llegar, como en el Camino de niveles, y se ven todos de antemano.
+4. **Probar el planeta.** Mientras dura la temporada cualquiera juega una muestra del planeta aunque no lo tenga (el diseño decide
+   cómo, sin que nadie lo confunda con tenerlo). Quien lo gana lo conserva para siempre, con su progreso. Después de la temporada,
+   vuelve a la tienda por monedas en una fecha declarada en los datos.
+5. **Final.** Al acabar: resumen de lo conseguido una vez, insignia de recuerdo en el perfil para quien participó (con tres
+   aspectos según hasta dónde llegó, sin que ninguno sea un reproche). Los puntos no se convierten ni se pierden premios ganados.
+   Una partida empezada antes de medianoche del último día y acabada después cuenta (el diseño fija el margen).
+6. **Meta de clase.** Por cada clase de «Mis clases»: aciertos sumados entre todos durante la temporada, con una meta proporcional
+   al número de alumnos, premio igual para todos al llegar y aviso en Inicio, en «Mis clases» y en la pizarra. Ni el alumno ni la
+   pizarra ven quién aporta más o menos. El profe sí puede ver, en su lista de siempre, por qué escalón va cada alumno, para animar
+   a quien se haya quedado atrás. Hay que cerrar los casos raros: alumno en dos clases, que entra o sale a mitad, clase de uno.
+7. **Panel del profe.** Interruptor «Temporadas» para todo el juego (como los demás): apagado, no se ve ni se gana nada y al
+   encenderlo sigue todo donde estaba. El planeta se apaga aparte, como los otros. Si el planeta está apagado, su escalón se
+   concede igual y aparece cuando el profe lo encienda.
+8. **Pantallas.** Una pantalla de temporada con aspecto propio (Carnaval: confeti, farolillos, máscaras), entrada en Inicio con la
+   cuenta atrás, avance al acabar cada partida sin alargar la pantalla de resultados, insignia en el perfil. Legible para un niño de
+   6 años, en móvil, tableta y ordenador, con «menos movimiento» respetado.
+9. **No se hace.** Nada de dinero ni pase de pago. Ninguna clasificación de temporada. Nada que meta prisa de mala manera (ni «¡última
+   oportunidad!» ni avisos de pérdida). No se reinicia ni se quita nada.
+10. **Actualización.** Se publica antes de que empiece la temporada: hasta el 25 de enero solo se ve «Empieza en N días». El planeta
+    no se compra ni se regala antes. Las cuentas que ya existen no pierden ni ganan nada al actualizar. Volver a la versión publicada
+    no debe romper nada.
+
+## 4. Diseño (lo rellena el diseño y se mantiene al día)
+
+> Punto de partida (24-dic-2026): unión con la publicada hecha. Fallan dos tests que hay que mirar al diseñar los precios y el desbloqueo
+> del planeta: «compra: sin monedas no, seis clics…» y «economía: razonable frente a los precios de la tienda» (y DEP-1, solo bajo /tmp).
+> En pausa: el dueño ha pedido hacer antes los crucigramas. La temporada empieza el 25 de enero.

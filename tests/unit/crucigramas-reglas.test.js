@@ -39,6 +39,8 @@ test('identificadores', () => {
   assert.equal(mapPuzzleId('pirata', 7), 'pirata-07');
   assert.deepEqual(parsePuzzleId('pirata-07'), { kind: 'map', map: 'pirata', n: 7, zone: 2 });
   assert.deepEqual(parsePuzzleId('d-2027-01-15'), { kind: 'daily', day: '2027-01-15' });
+  for (const id of [1, 9, 10, 12, 99, 100, 123456]) assert.deepEqual(parsePuzzleId(`m-${id}`), { kind: 'message', id }, `m-${id}`);   // los de dos cifras no son un nivel de mapa
+  for (const no of ['m-', 'm-0', 'm-01', 'm-1a']) assert.equal(parsePuzzleId(no), null, no);
   assert.deepEqual(parsePuzzleId('o-2-031'), { kind: 'online', level: 2, n: 31 });
   for (const bad of ['pirata-00', 'pirata-21', 'luna-01', 'd-2027-1-5', 'o-4-001', '', null, undefined, 7, '__proto__-01']) assert.equal(parsePuzzleId(bad), null, String(bad));
 });

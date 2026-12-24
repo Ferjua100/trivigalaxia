@@ -4,6 +4,8 @@ import { h, mount, fx, plural } from '/js/core/dom.js';
 import { GROUPS } from '/shared/constants.js';
 import { Button, Card, ScreenHeader, Skeleton, Stage, openModal, toast } from '/js/ui/index.js';
 import { icon, lumiEl } from '/js/art/index.js';
+import { roomClient as rc } from '/js/online/room-client.js';
+import { porRevisar } from './avisos.js';
 import { ClassEmblem, actionFailed, classForm, failBox, gradeText } from './profe-comun.js';
 
 const STEPS = [
@@ -14,7 +16,7 @@ const STEPS = [
 ];
 
 export function GroupsView(ctx) {
-  let groups = [];
+  let groups = [], alerts = {};                                  // alerts: mensajes por revisar y quién espera el visto bueno, por clase (docs/CRUCIGRAMAS.md §12.4)
   const newBtn = Button({ label: 'Nueva clase', icon: 'anadir', dataset: { act: 'nueva' }, onClick: () => createDialog() });
   const header = ScreenHeader({
     title: 'Mis clases', icon: 'clase', back: '/inicio', subtitle: 'Tus grupos, sus deberes y cómo van.',
@@ -31,7 +33,7 @@ export function GroupsView(ctx) {
   async function load() {
     mount(body, loading());
     try {
-      ({ groups } = await ctx.api.get('/groups', { signal: ctx.signal }));
+      ({ groups, messageAlerts: alerts = {} } = await ctx.api.get('/groups', { signal: ctx.signal }));
       paint();
     } catch (e) {
       if (e.name === 'AbortError') return;
@@ -51,11 +53,12 @@ export function GroupsView(ctx) {
   }
 
   function groupCard(g) {
-    const card = Card({ href: `#/mis-clases/${g.id}`, pad: 'none', class: 'mcp-group', style: { '--clase': g.color }, ariaLabel: `${g.name}, ${gradeText(g.grade)}. ${plural(g.memberCount, 'alumno', 'alumnos')}, ${g.homeworkOpen} deberes abiertos` },
+    const card = Card({ href: `#/mis-clases/${g.id}`, pad: 'none', class: 'mcp-group', style: { '--clase': g.color }, ariaLabel: `${g.name}, ${gradeText(g.grade)}. ${plural(g.memberCount, 'alumno', 'alumnos')}, ${g.homeworkOpen} deberes abiertos${alerts[g.id] ? `. ${porRevisar(alerts[g.id])}` : ''}` },
       h('span.mcp-group__top', ClassEmblem(g, { size: 'lg' }), h('span.mcp-group__titles', h('b.mcp-group__name', g.name), h('span.mcp-group__grade', gradeText(g.grade)))),
       h('span.mcp-group__facts',
         fact('amigos', g.memberCount, g.memberCount === 1 ? 'alumno' : 'alumnos'),
         fact('misiones', g.homeworkOpen, 'deberes abiertos')),
+      alerts[g.id] ? h('span.mcp-group__alert', icon('info', { size: 22 }), porRevisar(alerts[g.id])) : null,
       h('span.mcp-group__code', icon(g.joinOpen ? 'sala' : 'candado', { size: 18 }), g.joinOpen ? h('span', 'Código ', h('b', g.code)) : 'Entrada cerrada'));
     card.setAttribute('data-focus-key', `clase-${g.id}`);
     return card;
@@ -97,6 +100,11 @@ export function GroupsView(ctx) {
   }
 
   load();
+  ctx.onCleanup(rc.on('class_waiting', async () => {              // ha entrado alguien, y espera el visto bueno
+    const fresh = groups.length && await ctx.api.get('/groups', { signal: ctx.signal, retries: 0 }).catch(() => null);
+    if (fresh) { ({ groups, messageAlerts: alerts = {} } = fresh); paint(); }
+  }));
+  ctx.onCleanup(rc.on('cw_message_alert', ({ groupId, kind }) => { const a = alerts[groupId] ?? { n: 0, help: 0 }; alerts = { ...alerts, [groupId]: { ...a, n: a.n + 1, help: a.help + (kind === 'help' ? 1 : 0) } }; if (groups.length) paint(); }));
   ctx.keys({ Escape: () => ctx.back('/inicio') });
   fx.stagger([header], { step: 60 });
   return { el };

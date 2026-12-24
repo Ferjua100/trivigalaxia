@@ -68,7 +68,7 @@ const VER = {
   postal: () => { main.className = 'dev-postales'; main.append(postalPara(), sendCardArt({ map: 'jardin', title: 'El jardín secreto · Nivel 4', friend: { name: 'Nora', avatar: 'buho' }, side: 'from', state: 'started', note: 'Lo tienes a medias. Caduca en 3 días', actions: [boton('Seguir')] }),
     sendCardArt({ map: 'robots', title: 'El de hoy, 15 de enero', friend: { name: 'Hugo', avatar: 'robot' }, side: 'to', state: 'done', mine: { stars: 3, helps: 0 }, theirs: { stars: 2, helps: 4 }, gesture: '¡Qué difícil!' }), sendCardArt({ map: 'hotel', title: 'El Gran Hotel · Nivel 12', friend: { name: 'Maximiliano', avatar: 'dragon' }, side: 'to', state: 'pending', note: 'Aún no lo ha abierto' })); },
 };
-const postalPara = () => sendCardArt({ map: 'pirata', title: 'La isla pirata · Nivel 7', friend: { name: 'Nora', avatar: 'buho' }, side: 'from', state: 'new', note: 'Caduca en 7 días', rows: [5, 7, 5, 5, 8, 7, 6], actions: [boton('¡A jugar!')] });
+const postalPara = () => sendCardArt({ map: 'pirata', title: 'La isla pirata · Nivel 7', friend: { name: 'Nora', avatar: 'buho' }, side: 'from', state: 'new', note: 'Caduca en 7 días', rows: [5, 7, 5, 5, 8, 7, 6], at: [1, 3, 0, 4, 5, 2, 3], actions: [boton('¡A jugar!')] });
 
 const ver = q.get('ver');
 if (VER[ver]) await VER[ver]();

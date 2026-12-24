@@ -109,6 +109,7 @@ Lo mínimo para montar cada pantalla. Todas las llamadas son `fetch` al mismo or
 | `review` | Repaso | §12.1 |
 | `soloGame` | «Continuar partida» | §10 |
 | `homeworkPending` | Deberes sin hacer | §21 |
+| `messageAlerts` | Mis clases, para el profe: `{ n, help, waiting }`, quejas y peticiones de ayuda sin ver, cuántas son de ayuda y cuántos alumnos esperan el visto bueno (`docs/CRUCIGRAMAS.md` §12.4) | §21 |
 | `levelNews` | «¡Novedad! El Camino de niveles» (no es un globo: se enseña una vez) | §3 |
 
 Vuelve a pedir `GET /api/me` al regresar a la pantalla principal (es barata). `user.permissions`
@@ -450,7 +451,8 @@ enseña («Responsable de los datos: … Contacto: …»); si faltan, enseña un
 
 Apodo: 3–16 caracteres, letras (con tildes y ñ), números y `_`; sin palabras malsonantes ni burlas
 (el filtro de nombres es más estricto que el de los textos: lee disfraces como «Kbron» o «Kulo» y veta
-insultos de patio como «gordo», «asqueroso» o «pringado», también pegados a un nombre); único sin
+insultos de patio como «gordo», «asqueroso» o «pringado», también pegados a un nombre) y sin frases que harían daño, darían un susto o darían un teléfono, como «TeOdioVera» o
+«MandameFotosYa» (`server/lib/names.js`; solo al crear la cuenta, no en las que ya existen); único sin
 distinguir mayúsculas ni tildes. Contraseña: 6–64 caracteres. Sin correo electrónico. Los apodos de
 `ADMIN_USERS` (§18) que todavía no tienen cuenta están reservados: salen como `taken` y el registro da `409`.
 
@@ -625,7 +627,7 @@ Sin el parámetro (o con otro valor) todo sigue igual: `401 unauthorized`. Solo 
 ```json
 {"user":{"id":1,"username":"Luna_7","grade":3,"coins":150,"gems":5,"xp":0,"level":1,"xpInLevel":0,"xpToNext":60,"trophies":0,"bestTrophies":0,"league":"bronce","equipped":{"avatar":"michi","frame":"basico","theme":"galaxia","title":"novato"},"streak":{"current":1,"best":1,"lastDay":"2026-12-20","shieldAvailable":true},"stars":0,"ownedPacks":["mates","lengua","naturaleza","cultura"],"powerups":{"fifty":2,"freeze":2,"double":0,"shield":1,"skip":0},"settings":{"sound":true,"music":true,"sfxVolume":80,"musicVolume":50,"voice":false,"reduceMotion":false,"dyslexiaFont":false,"highContrast":false,"largeText":false,"difficulty":"auto","lastMode":null,"lastPacks":[]},"flags":{},"permissions":{"online":"all","breakMinutes":45},"isAdmin":false,"isTeacher":false,"createdAt":"2026-12-20T17:27:34.245Z"},
  "notices":{"achievements":0,"dailyReward":true,"wheel":true,"friendRequests":0,"missions":0,"soloGame":null,"dailyChallenge":true,"review":0,"chests":0,"homeworkPending":0,"gifts":[],"levelNews":null},
- "control":{"packsOff":[],"modesOff":[],"difficultiesOff":[],"soundsOff":false},
+ "control":{"packsOff":[],"modesOff":[],"difficultiesOff":[],"soundsOff":false,"messagesOn":false},
  "newDay":null,
  "day":"2026-12-20","week":"2026-W51","nextDayInMs":19945722,"serverTime":"2026-12-20T17:27:34.278Z"}
 ```
@@ -5073,13 +5075,14 @@ deberes de otro profe «no existen» (`404 not_found`). Hacer cambios tiene un l
 
 | Método y ruta | Quién | Para qué |
 |---|---|---|
-| `GET /api/groups` | profe | sus clases y los límites (`GROUPS` de `shared/constants.js`) |
+| `GET /api/groups` | profe | sus clases, los límites (`GROUPS` de `shared/constants.js`) y `messageAlerts`: `{ [groupId]: { n, help, waiting } }`, los mensajes sin ver, cuántos parecen pedir ayuda y cuántos alumnos esperan el visto bueno |
 | `POST /api/groups` | profe | crear `{ name, grade?, color? }` |
 | `GET /api/groups/:id` | profe | la clase, sus alumnos y sus deberes |
 | `PATCH /api/groups/:id` | profe | `{ name?, grade?, color?, joinOpen? }` |
 | `POST /api/groups/:id/code` | profe | código nuevo (el anterior deja de valer) |
 | `DELETE /api/groups/:id` | profe | borrar la clase con sus deberes e intentos |
 | `PATCH` · `DELETE /api/groups/:id/members/:userId` | profe | `{ alias }` («nombre en clase») · quitar de la clase |
+| `POST /api/groups/:id/approvals` · `GET /api/groups/waiting` | profe | `{ userIds }`: el visto bueno para escribir mensajes con sus palabras · quién lo espera en sus clases (docs/CRUCIGRAMAS.md §12.4) |
 | `GET /api/groups/:id/members/:userId?days=` | profe | ficha de un alumno |
 | `GET /api/groups/:id/progress?days=7\|30\|all` (y `/progress/csv`) | profe | seguimiento (por defecto, 30 días) |
 | `POST /api/groups/homework/preview` | profe | proponer preguntas (no guarda nada) |
@@ -5100,9 +5103,9 @@ Hacer los deberes es una partida individual del modo `homework` (§21.3).
 // GET /api/groups/join/LDPAPG   (alumno; vale en minúsculas y con espacios o guiones)
 {"group":{"name":"3.º B","color":"#4F8CFF","teacher":"ProfeLuna","grade":3},"alreadyMember":false}
 // POST /api/groups/join  {"code":"LDPAPG"}
-{"group":{"id":1,"name":"3.º B","color":"#4F8CFF","teacher":"ProfeLuna","grade":3,"joinedAt":"2026-12-21T21:29:03.227Z"}}
+{"group":{"id":1,"name":"3.º B","color":"#4F8CFF","teacher":"ProfeLuna","grade":3,"joinedAt":"2026-12-21T21:29:03.227Z","waiting":false}}
 // GET /api/groups/1 → { group, members, homework }; uno de `members`:
-{"userId":2,"username":"Cometa7","alias":"Ana 4","avatar":"lumi","frame":"basico","grade":3,"level":1,"joinedAt":"2026-12-21T21:29:03.227Z","lastPlayedDay":"2026-12-21","week":{"answers":5,"correct":5,"accuracy":100},"homework":{"done":1,"total":1}}
+{"userId":2,"username":"Cometa7","alias":"Ana 4","avatar":"lumi","frame":"basico","grade":3,"level":1,"joinedAt":"2026-12-21T21:29:03.227Z","approved":false,"lastPlayedDay":"2026-12-21","week":{"answers":5,"correct":5,"accuracy":100},"homework":{"done":1,"total":1}}
 ```
 
 Al alumno nunca le llegan el código, su «nombre en clase» ni nada de sus compañeros.
@@ -5365,13 +5368,16 @@ Todas requieren sesión. Sin crucigramas en el servidor, todas responden `404 no
 | Método y ruta | Cuerpo | Responde |
 |---|---|---|
 | `GET /` | | `{ allowed, received, sent, leftToday }`. `allowed: false`: un adulto ha apagado el juego online |
-| `POST /` | `{ play, to }` | `{ send, leftToday }` |
+| `POST /` | `{ play, to }` | `{ send, leftToday }`. Cada `send` lleva `rows` y `at` (medidas del tablero, para la miniatura) |
 | `POST /:id/gesture` | `{ i }` (0 a 5) | `{ send }` |
 | `POST /seen` | | `{ news }` |
 | `DELETE /:id` | | descarta uno recibido |
 
 `409 conflict` con `reason`: `not_finished`, `not_friends`, `friend_unavailable`, `already_played`, `already_sent`, `inbox_full`, `gesture_sent`. `429 rate_limited` con `sends_day` (10 al día) o `sends_friend` (3 al mismo).
 `403 online_off` si quien envía no puede jugar online. El resultado de quien envió no se ve hasta terminar el suyo. Ejemplos: docs/CRUCIGRAMAS.md §6.7 y §10.
+
+**Mensajes secretos** (`/api/crosswords/messages` y, para el profe, `/api/groups/:id/messages`): un envío más, con el texto en la columna secreta. Rutas, motivos de rechazo y
+avisos en vivo, en `docs/CRUCIGRAMAS.md` §12. A quien lo recibe, el texto solo le llega cuando lo ha resuelto.
 
 ### 23.2 Crucigramas en línea (WebSocket)
 

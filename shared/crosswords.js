@@ -37,10 +37,13 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 export const mapPuzzleId = (map, n) => `${map}-${String(n).padStart(2, '0')}`;
 export const dailyPuzzleId = (day) => `d-${day}`;
 /**
- * Qué crucigrama es: { kind: 'map', map, n, zone } · { kind: 'daily', day } · { kind: 'online', level, n } · null si no se reconoce.
+ * Qué crucigrama es: { kind: 'map', map, n, zone } · { kind: 'daily', day } · { kind: 'online', level, n } · { kind: 'message', id } (un
+ * mensaje secreto, §12) · null si no se reconoce.
  */
 export function parsePuzzleId(id) {
   const text = typeof id === 'string' ? id : '';
+  const message = /^m-([1-9]\d{0,14})$/.exec(text);       // antes que los mapas: 'm-10' también tiene esa forma
+  if (message) return { kind: 'message', id: Number(message[1]) };
   const map = /^([a-z]+)-(\d{2})$/.exec(text);
   if (map) {
     const n = Number(map[2]);
@@ -64,6 +67,11 @@ export const boardText = (text) => String(text ?? '').normalize('NFC').toUpperCa
 /** Solo las letras del tablero, para lo que se teclea o se pega: «  ca-ña 2» → «CAÑA». */
 export const onlyLetters = (text) => [...boardText(text)].filter((c) => LETTER_SET.has(c)).join('');
 export const isLetter = (c) => LETTER_SET.has(c);
+/** Las letras de una palabra ya resuelta tal como se escriben, con sus tildes («JAMÓN» → J A M Ó N); null si no son las de esas casillas. */
+export function writtenLetters(word, cells) {
+  const letters = [...String(word ?? '').normalize('NFC').toUpperCase()].filter((c) => LETTER_SET.has(boardText(c)));
+  return letters.length === cells.length && letters.every((c, i) => boardText(c) === cells[i]) ? letters : null;
+}
 
 /**
  * Compara lo escrito con la respuesta, letra a letra. Las malas se borran; las buenas se quedan.

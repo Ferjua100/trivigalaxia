@@ -316,6 +316,76 @@ describe('caídas y abandonos', () => {
     assert.equal(srv.services.presence.statusOf(leo.id), 'playing');
   });
 
+  it('quien termina el primero y se va conserva el puesto, la victoria y el premio, y se entera', async () => {
+    const [ana, leo] = await players(2);
+    const code = await openRoom(ana, [leo]);
+    await startGame(ana, [leo]);
+    const solution = srv.solution(code), total = solution.rows.length;
+    await solve(leo, solution, [0, 1]);
+    await solve(ana, solution);
+    await ask(ana.ws, 'cw_room_leave');
+    assert.equal((await waitRoom(leo.ws, (room) => room.players[0].left)).room.phase, 'playing', 'los demás siguen');
+    await solve(leo, solution, [2]);
+    const { room } = await finished(leo);                      // se le acaba la última llamada
+    assert.deepEqual(room.result.ranking.map((line) => [line.playerId, line.place, line.rows, line.won, line.left]), [['p1', 1, total, true, true], ['p2', 2, 3, false, false]]);
+    assert.equal(srv.earned(ana), CROSSWORD_PRIZES.onlinePlay + CROSSWORD_PRIZES.onlineWin);
+    assert.equal(srv.services.activity.getCounter(ana.id, 'cw:wins'), 1);
+    assert.equal(srv.services.activity.getCounter(leo.id, 'cw:wins'), 0);
+    const told = await ana.ws.waitFor('cw_race_over');
+    assert.deepEqual([told.code, told.place, told.won], [code, 1, true]);
+    assert.ok(told.coins >= srv.earned(ana));
+    assert.ok(!leo.ws.messages.some((msg) => msg.t === 'cw_race_over'), 'quien está en la sala ya ve el resultado');
+  });
+
+  it('y si a quien ha terminado se le corta la conexión, también; quien se va a medias queda el último, aunque lleve más filas', async () => {
+    const [ana, leo, noa] = await players(3);
+    const code = await openRoom(ana, [leo, noa]);
+    await startGame(ana, [leo, noa]);
+    const solution = srv.solution(code);
+    await solve(noa, solution, [0, 1, 2]);
+    await ask(noa.ws, 'cw_room_leave');
+    const { reconnectGraceMs } = srv.rooms.timings;
+    try {
+      srv.rooms.setTimings({ reconnectGraceMs: 60 });
+      await solve(ana, solution);
+      await ana.ws.close();
+      await waitRoom(leo.ws, (room) => room.players[0].left);  // ha pasado el margen y ha perdido el sitio
+      await solve(leo, solution, [0]);
+      const { room } = await finished(leo);
+      assert.deepEqual(room.result.ranking.map((line) => [line.playerId, line.won, line.left]), [['p1', true, true], ['p2', false, false], ['p3', false, true]]);
+      assert.equal(srv.earned(ana), CROSSWORD_PRIZES.onlinePlay + CROSSWORD_PRIZES.onlineWin);
+    } finally { srv.rooms.setTimings({ reconnectGraceMs }); }
+  });
+
+  it('en una rápida, igual: el segundo termina después y queda segundo', async () => {
+    const [ana, leo] = await players(2, { grade: 4 });
+    await ask(ana.ws, 'cw_queue_join'); await ask(leo.ws, 'cw_queue_join');
+    const { room: { code } } = await waitPhase(ana.ws, 'playing');
+    const solution = srv.solution(code);
+    await solve(ana, solution);
+    await ask(ana.ws, 'cw_room_leave');
+    await solve(leo, solution);
+    const { room } = await finished(leo);
+    assert.deepEqual([room.result.ended, ...room.result.ranking.map((line) => line.won)], ['finished', true, false]);
+    assert.equal(srv.earned(ana), CROSSWORD_PRIZES.onlinePlay + CROSSWORD_PRIZES.onlineWin);
+    assert.equal(srv.earned(leo), CROSSWORD_PRIZES.onlinePlay);
+  });
+
+  it('contra alguien que no juega no hay victoria: ni se paga ni se cuenta, solo la participación', async () => {
+    for (const rows of [[], [0]]) {
+      const [ana, leo] = await players(2);
+      const code = await openRoom(ana, [leo]);
+      await startGame(ana, [leo]);
+      await solve(leo, srv.solution(code), rows);
+      await solve(ana, srv.solution(code));
+      const { room } = await finished(ana);
+      assert.deepEqual(room.result.ranking.map((line) => [line.playerId, line.place, line.won]), [['p1', 1, false], ['p2', 2, false]]);
+      assert.equal(srv.earned(ana), CROSSWORD_PRIZES.onlinePlay);
+      assert.equal(srv.services.activity.getCounter(ana.id, 'cw:wins'), 0);
+      assert.equal(srv.services.activity.getCounter(ana.id, 'cw:online'), 1);
+    }
+  });
+
   it('en una sala con código, quien se fue sin querer puede volver a su tablero mientras se juega', async () => {
     const [ana, leo] = await players(2);
     const code = await openRoom(ana, [leo]);
@@ -343,6 +413,7 @@ describe('caídas y abandonos', () => {
     const [ana, leo] = await players(2);
     const code = await openRoom(ana, [leo]);
     await startGame(ana, [leo]);
+    await solve(leo, srv.solution(code), [0, 1]);
     await solve(ana, srv.solution(code));
     await Promise.all([ana.ws.close(), leo.ws.close()]);
     await sleep(700);

@@ -84,7 +84,7 @@ Fechas ISO; días `AAAA-MM-DD`. `accuracy` y los `…Pct` son enteros 0-100, o n
 
 | Ruta | Cuerpo / respuesta |
 |---|---|
-| `GET /api/groups` | `{ groups: [Group], limits: GROUPS }` |
+| `GET /api/groups` | `{ groups: [Group], limits: GROUPS, messageAlerts: { [groupId]: { n, help, waiting } } }` (avisos de mensajes sin ver, cuántos parecen pedir ayuda y cuántos alumnos esperan el visto bueno; las rutas de «Mensajes», en `docs/CRUCIGRAMAS.md` §12.4) |
 | `POST /api/groups` | `{ name, grade?, color? }` → `{ group: Group }` |
 | `GET /api/groups/:id` | `{ group: Group, members: [Member], homework: [HomeworkRow] }` |
 | `PATCH /api/groups/:id` | `{ name?, grade?, color?, joinOpen? }` → `{ group }` |
@@ -92,6 +92,8 @@ Fechas ISO; días `AAAA-MM-DD`. `accuracy` y los `…Pct` son enteros 0-100, o n
 | `DELETE /api/groups/:id` | `{ ok: true }` |
 | `PATCH /api/groups/:id/members/:userId` | `{ alias }` → `{ member }` |
 | `DELETE /api/groups/:id/members/:userId` | `{ ok: true }` |
+| `POST /api/groups/:id/approvals` | `{ userIds }` → `{ approved: [userId], waiting }`: el visto bueno para escribir mensajes con sus palabras (`docs/CRUCIGRAMAS.md` §12.1). Nada más de la clase lo necesita |
+| `GET /api/groups/waiting` | `{ groups: [{ id, name, color, grade, joinOpen, students }] }`: quién lo espera en cada clase |
 | `GET /api/groups/:id/progress?days=7\|30\|all` | `Progress` |
 | `GET /api/groups/:id/progress/csv?days=` | CSV (mismo formato y defensas que classReports: «;», BOM, sin fórmulas) |
 | `GET /api/groups/:id/members/:userId?days=` | `StudentDetail` |
@@ -103,7 +105,7 @@ Fechas ISO; días `AAAA-MM-DD`. `accuracy` y los `…Pct` son enteros 0-100, o n
 | `GET /api/groups/homework/:id/csv` | CSV de resultados |
 
 - `Group { id, name, grade, color, code, joinOpen, memberCount, homeworkOpen, createdAt }`
-- `Member { userId, username, alias, avatar, frame, grade, level, joinedAt, lastPlayedDay, week: { answers, correct, accuracy }, homework: { done, total } }`
+- `Member { userId, username, alias, avatar, frame, grade, level, joinedAt, approved, lastPlayedDay, week: { answers, correct, accuracy }, homework: { done, total } }`
 - `homeworkOpen` = deberes sin cerrar y dentro de plazo. `week` = los últimos 7 días (hoy incluido).
 - `HomeworkRow { id, groupId, title, packIds, packs: [{ id, name, emoji?, colors?, style?, custom }], difficulty, questionCount, dueDay, repeatable, closed, overdue, createdAt, memberCount, doneCount, openCount, avgBestPct }`
 - `PreviewQuestion { id, packId, packName, d, t, q, o|null, a, x }` (solo para el profe; en múltiple la correcta es `o[a]`)
@@ -118,7 +120,7 @@ Fechas ISO; días `AAAA-MM-DD`. `accuracy` y los `…Pct` son enteros 0-100, o n
 
 | Ruta | |
 |---|---|
-| `GET /api/groups/mine` | `{ groups: [{ id, name, color, teacher, joinedAt }], homework: [StudentHomework], pending }` |
+| `GET /api/groups/mine` | `{ groups: [{ id, name, color, teacher, joinedAt, waiting }], homework: [StudentHomework], pending }` (`waiting`: espera el visto bueno, y los mensajes escritos están encendidos) |
 | `GET /api/groups/join/:code` | vista previa `{ group: { name, color, teacher, grade }, alreadyMember }` |
 | `POST /api/groups/join` | `{ code }` → `{ group }` |
 | `DELETE /api/groups/mine/:id` | salirse → `{ ok: true }` |

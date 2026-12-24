@@ -14,6 +14,7 @@ import { h, animate, reducedMotion, wait, useCss } from '../core/dom.js';
 import { sfx } from '../audio/sfx.js';
 import { cruSfx } from '../audio/crucigramas.js';
 import { CRU_MAPS_CSS, applyMapPalette } from '../art/crucigramas/mapas.js';
+import { wordCount } from '../art/crucigramas/hojas.js';
 import { CRU_BOARD_CSS, boardArt, clueArt, keyboardArt, stageEl } from '../art/crucigramas/tablero.js';
 import { lumiMapEl } from '../art/crucigramas/iconos.js';
 import { openPicture } from './picture.js';
@@ -37,10 +38,11 @@ export function keyRow(view, row = 0) {
 /**
  * @param {object} ctx el de la vista (keys, on, timeout, tts, signal)
  * @param {{ view: object, onWord: (row: number, word: string) => Promise, onSecret?: (word: string) => Promise, onSelect?: (row: number) => void,
- *   onSecretMode?: (on: boolean) => void, onOtherClue?: (row: number) => void, onDraft?: (drafts: object) => void, drafts?: object, players?: object,
+ *   onSecretMode?: (on: boolean) => void, onOtherClue?: (row: number) => void, onDraft?: (drafts: object) => void, leadIn?: () => string|null, drafts?: object, players?: object,
  *   readOnly?: boolean, map?: string, zone?: number, header?: Node, helps?: Node, secretPrize?: () => number }} o
  *   view: el `board` de §6.4 · map y zone: paleta y fondo · header y helps: lo que cada pantalla pone en esos huecos · players: { p1: { name, color } }
  *   onOtherClue: si está, la pista de reto ofrece «Otra pista» (con `clues: 'hard'` en setClues) · drafts/onDraft: para guardar lo tecleado
+ *   leadIn(): lo que hay que leer en voz alta antes de la próxima pista (la frase del tutorial), o null
  */
 export function CrosswordBoard(ctx, o) {
   let view = o.view, players = o.players ?? null, bloqueado = false, soloVer = !!o.readOnly, dificil = false, vivo = true;
@@ -55,7 +57,7 @@ export function CrosswordBoard(ctx, o) {
   const offs = [];
 
   /* ───────── piezas ───────── */
-  const art = boardArt(view, { row: 0, cell: 0, drafts, players, onPick: tocar });
+  const art = boardArt(view, { row: 0, cell: 0, drafts, players, onPick: tocar, onSheet: irHoja });
   const clue = clueArt({ row: 0, len: view.rows[0].len, clue: view.rows[0].clue, map: o.map, onListen: () => escuchar(true) });
   const kb = keyboardArt({ onKey: tecla });
   const aviso = h('div.sr-only', { role: 'status', aria: { live: 'polite', atomic: 'true' } });
@@ -101,12 +103,16 @@ export function CrosswordBoard(ctx, o) {
   const enTablero = () => { const a = document.activeElement; return !a || a === document.body || a.id === 'view' || el === a || art.tray.contains(a); };
   /** ¿El foco está en un botón de fuera del tablero? Entonces Intro, espacio y tabulador son suyos. */
   const enBoton = () => !enTablero() && document.activeElement.matches?.('button, a, input, select, textarea, [role="button"]');
+  /** Escribir es del tablero: si el foco se había quedado en un botón, vuelve a la casilla y el Intro que venga detrás comprueba la palabra. */
+  const alTablero = (fn) => () => { if (enBoton()) { document.activeElement.blur(); enfocar(); } return fn(); };
   const enfocar = () => { if (enTablero() && !soloVer) (secreta ? art.cellEl(secreta.i, view.col - fila(secreta.i).start) : art.cellEl(sel.row, sel.cell))?.focus({ preventScroll: true }); };
 
   /* ───────── pintar ───────── */
+  let hojaVista = 0;                    // la que se mira cuando no se escribe
   function pintar() {
     const mezcla = secreta ? view.rows.map((r, i) => { const d = [...(drafts[i] ?? Array(r.len).fill(null))]; d[view.col - r.start] = secreta.cells[i]; return d; }) : drafts;
-    art.update(view, { row: secreta || soloVer ? -1 : sel.row, cell: secreta || soloVer ? -1 : sel.cell, drafts: mezcla, players });
+    art.update(view, { row: secreta || soloVer ? -1 : sel.row, cell: secreta || soloVer ? -1 : sel.cell, drafts: mezcla, players, sheet: secreta ? art.sheetOf(secreta.i) : hojaVista });
+    hojaVista = art.sheet;
     art.tray.classList.toggle('es-adivinando', !!secreta);
     view.rows.forEach((r, i) => {
       const f = art.cellEl(i, 0).parentElement, estado = enCurso.get(i);
@@ -132,19 +138,30 @@ export function CrosswordBoard(ctx, o) {
     ficha.replaceChildren(...chapas);
   }
   function escuchar(force) {
-    const r = fila(sel.row);
-    ctx.tts?.speak(r.done ? `${(r.word ?? '').toLowerCase()}. ${r.fact ?? r.clue}` : `${r.clue}. ${letras(r.len)}.`, { force, onEnd: pausa?.voz });
+    const r = fila(sel.row), antes = !force && !r.done && ctx.tts?.enabled ? o.leadIn?.() : null;
+    ctx.tts?.speak(r.done ? `${(r.word ?? '').toLowerCase()}. ${r.fact ?? r.clue}` : `${antes ? `${antes} ` : ''}${r.clue}. ${letras(r.len)}.`, { force, onEnd: pausa?.voz });
   }
 
   /* ───────── elegir fila ───────── */
   function elegir(row, cell = null, { hablar = true } = {}) {
     pararPausa();
-    const otra = row !== sel.row;
+    const otra = row !== sel.row, antes = art.sheet;
     sel = { row, cell: cell ?? Math.max(0, vacia(row)) };
     if (secreta) cerrarSecreta(false);
     pintar(); pintarPista(); enfocar();
     if (otra) { callar(); o.onSelect?.(row); if (hablar) escuchar(false); }
+    if (art.sheet !== antes) decir(`Hoja ${art.sheet + 1} de ${art.sheets.length}`);
   }
+  /** Otra hoja del mensaje: a la primera fila que le falte. Mirando se puede pasear por todas; escribiendo, el cursor va detrás. */
+  function irHoja(i) {
+    if (i === art.sheet || bloqueado) return;
+    const { from, to } = art.sheets[i], suyas = view.rows.map((_, r) => r).slice(from, to);
+    cruSfx.play('pagina');
+    if (soloVer) { hojaVista = i; pintar(); return; }
+    if (secreta) { const falta = suyas.find((r) => !view.secret.letters[r] && !secreta.cells[r]) ?? suyas.find((r) => !view.secret.letters[r]); if (falta != null) secreta.i = falta; pintar(); enfocar(); return; }
+    elegir(suyas.find((r) => !fila(r).done) ?? from);
+  }
+  const otraHoja = (paso) => () => { const i = art.sheet + paso; if (art.sheets[i]) irHoja(i); };
   function tocar(row, cell) {
     if (bloqueado) return;
     if (secreta && view.rows[row].start + cell === view.col && !view.secret.letters[row]) { secreta.i = row; pintar(); enfocar(); return; }
@@ -302,6 +319,8 @@ export function CrosswordBoard(ctx, o) {
       });
       if (nuevas.length) { decir(nuevas.map((i) => `${quienHizo(i)}: ${fila(i).word}.`).join(' ')); callar(); }
       if (!nuevas.includes(sel.row)) pintarPista();
+      // la Llave puede destapar una letra de otra hoja: se va a verla
+      if (destapadas.length && !adivinada && !secreta && !nuevas.length && !soloVer && destapadas.every(([i]) => art.sheetOf(i) !== art.sheet)) elegir(destapadas[0][0], null, { hablar: false });
       for (const [i, c] of destapadas) brillar(art.cellEl(i, c));
       if (destapadas.length && !adivinada) decir(destapadas.map(([i, c]) => `Fila ${i + 1}, letra ${c + 1}: ${fila(i).cells[c]}.`).join(' '));
       if (nuevas.includes(sel.row)) { pausar(sel.row); if (cola.length) trabajos.push(wait(260).then(() => { if (vivo && cola.length) seguir(); })); enfocar(); }
@@ -309,7 +328,7 @@ export function CrosswordBoard(ctx, o) {
     }
     if (outcome?.type === 'secret') {
       if (outcome.status === 'wrong' && secreta) falloSecreta();
-      else if (outcome.status === 'spent') { cerrarSecreta(); avisar('No quedan intentos. ¡La sacarás con las filas!'); }
+      else if (outcome.status === 'spent') { cerrarSecreta(); avisar(`No quedan intentos. ${SACARAS}`); }
     }
     // con una letra recién destapada puede quedar completa una fila a medio escribir
     view.rows.forEach((x, i) => { if (!x.done && !enCurso.has(i) && drafts[i]?.some(Boolean) && llena(i)) mandar(i); });
@@ -325,29 +344,31 @@ export function CrosswordBoard(ctx, o) {
   /* ───────── la palabra secreta ───────── */
   function hacerAdivina() {
     const cabeza = h('p.cru-pista__fila'), texto = h('p.cru-pista__texto');
-    const probar = Button({ label: '¡Es esta!', size: 'sm', variant: 'primary', sound: false, onClick: () => { probarSecreta(); } });
+    const probar = Button({ label: view.sheets ? '¡Es esto!' : '¡Es esta!', size: 'sm', variant: 'primary', sound: false, onClick: () => { probarSecreta(); } });
     const volver = Button({ label: 'Volver', size: 'sm', variant: 'ghost', class: 'cru-adivina__volver', sound: 'back', onClick: () => { cerrarSecreta(); } });
     const caja = h('section.cru-pista.cru-adivina', { hidden: true, aria: { label: 'Adivinar la palabra secreta' } },
       h('div.cru-pista__lumi', { aria: { hidden: 'true' } }, lumiMapEl(o.map, { size: null, mood: 'think', animated: false })),
       h('div.cru-pista__papel', h('div.cru-pista__cuerpo', cabeza, texto, h('div.cru-adivina__botones', volver, probar))));
     const poner = () => {
-      const { len, triesLeft } = view.secret, premio = o.secretPrize?.() ?? 0;
-      cabeza.replaceChildren(h('b', 'Palabra secreta'), ` · ${letras(len)}`);
-      texto.textContent = `Escríbela en la columna dorada. ${triesLeft === 1 ? 'Te queda 1 intento' : `Te quedan ${triesLeft} intentos`}${premio ? ` y ganas ${premio} monedas` : ''}.`;
+      const { len, triesLeft } = view.secret, premio = o.secretPrize?.() ?? 0, n = wordCount(view);
+      cabeza.replaceChildren(h('b', view.sheets ? 'El mensaje secreto' : 'Palabra secreta'), ` · ${view.sheets ? `${n} ${n === 1 ? 'palabra' : 'palabras'}` : letras(len)}`);
+      texto.textContent = `${view.sheets ? 'Escríbelo' : 'Escríbela'} en la columna dorada. ${triesLeft === 1 ? 'Te queda 1 intento' : `Te quedan ${triesLeft} intentos`}${premio ? ` y ganas ${premio} monedas` : ''}.`;
       probar.setDisabled(!secreta?.cells.every((l, i) => l || view.secret.letters[i]));
     };
     return { el: caja, poner, abrir() { poner(); caja.hidden = false; clue.el.hidden = true; }, cerrar() { caja.hidden = true; clue.el.hidden = false; } };
   }
+  const SACARAS = view.sheets ? '¡Lo sacarás con las filas!' : '¡La sacarás con las filas!';
   const huecoSecreta = (desde = 0) => { const n = view.rows.length; for (let k = 0; k < n; k++) { const i = (desde + k) % n; if (!view.secret.letters[i] && !secreta.cells[i]) return i; } return -1; };
   /** Abre el intento de la secreta: se escribe de arriba abajo en la columna dorada. */
   function askSecret() {
     if (secreta || bloqueado || soloVer || view.secret.known || !o.onSecret) return false;
-    if (view.secret.triesLeft <= 0) { avisar('No quedan intentos. ¡La sacarás con las filas!'); return false; }
+    if (view.secret.triesLeft <= 0) { avisar(`No quedan intentos. ${SACARAS}`); return false; }
     pararPausa(); callar(); cola.length = 0;
     secreta = { cells: view.rows.map(() => null), i: 0, mirando: false };
     secreta.i = Math.max(0, huecoSecreta());
+    if (el.contains(document.activeElement)) document.activeElement.blur();       // ahora se escribe: el foco no se queda en «¡Ya la sé!»
     sfx.play('select'); adivina.abrir(); pintar(); enfocar(); o.onSecretMode?.(true);
-    decir(`Palabra secreta de ${letras(view.secret.len)}. Escríbela y pulsa Intro. Te quedan ${view.secret.triesLeft} intentos.`);
+    decir(`${view.sheets ? `Mensaje secreto de ${letras(view.secret.len)}. Escríbelo` : `Palabra secreta de ${letras(view.secret.len)}. Escríbela`} y pulsa Intro. Te quedan ${view.secret.triesLeft} intentos.`);
     return true;
   }
   function cerrarSecreta(repinta = true) {
@@ -383,13 +404,12 @@ export function CrosswordBoard(ctx, o) {
     cruSfx.play('casi');
     const quedan = view.secret.triesLeft;
     view.rows.forEach((r, i) => { const f = art.cellEl(i, view.col - r.start).querySelector('.cru-ficha--puesta'); if (f) f.className = 'cru-ficha cru-ficha--mal'; });
-    const col = art.tray.querySelector('.cru-columna');
-    if (!reducedMotion()) animate(col, [0, -6, 6, -5, 4, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 420, fill: 'none' });
-    decir(`No es esa. ${quedan ? `Te quedan ${quedan} intentos` : 'No quedan intentos'}`);
+    if (!reducedMotion()) for (const col of art.tray.querySelectorAll('.cru-columna')) animate(col, [0, -6, 6, -5, 4, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 420, fill: 'none' });
+    decir(`No es ${view.sheets ? 'eso' : 'esa'}. ${quedan ? `Te quedan ${quedan} intentos` : 'No quedan intentos'}`);
     const mia = secreta;
     setTimeout(() => {
       if (!vivo || secreta !== mia) return;
-      if (!quedan) { cerrarSecreta(); avisar('No era esa. ¡La sacarás con las filas!', { voz: false }); return; }
+      if (!quedan) { cerrarSecreta(); avisar(`No era ${view.sheets ? 'eso' : 'esa'}. ${SACARAS}`, { voz: false }); return; }
       view.rows.forEach((r, i) => { art.cellEl(i, view.col - r.start).dataset.v = ''; });
       secreta.cells.fill(null); secreta.i = Math.max(0, huecoSecreta()); pintar(); adivina.poner(); enfocar();
     }, reducedMotion() ? 700 : 850);
@@ -408,14 +428,15 @@ export function CrosswordBoard(ctx, o) {
   }));
   for (const t of ['pointerup', 'pointercancel', 'blur']) offs.push(escucha(window, t, soltar));
   offs.push(escucha(kb.el, 'click', (e) => { const b = e.target.closest('.cru-tecla'); if (b && e.isTrusted && armadas.delete(b) && e.detail > 0) { e.stopPropagation(); e.preventDefault(); } }, true));
-  offs.push(escucha(kb.el, 'mousedown', (e) => e.preventDefault()));       // el foco se queda en la casilla
+  // Con el ratón o el dedo el foco se queda en la casilla: si no, Intro y espacio repetirían la última ayuda. Con el tabulador se llega igual.
+  offs.push(escucha(el, 'mousedown', (e) => { if (e.target.closest('button, [role="button"]') && !art.tray.contains(e.target)) e.preventDefault(); }));
   kb.el.querySelector('[aria-label="Borrar"]')?.classList.add('es-borrar');
 
   const mapa = {};
-  for (const l of [...LETTERS, ...'ÁÀÂÄÉÈÊËÍÌÎÏÓÒÔÖÚÙÛÜ']) mapa[l.toLowerCase()] = () => letra(onlyLetters(l));
-  Object.assign(mapa, { Enter: intro, Tab: () => tabula(1), 'shift+Tab': () => tabula(-1), Home: () => { if (!secreta) { sel.cell = 0; pintar(); enfocar(); } }, End: () => { if (!secreta) { sel.cell = fila(sel.row).len - 1; pintar(); enfocar(); } },
+  for (const l of [...LETTERS, ...'ÁÀÂÄÉÈÊËÍÌÎÏÓÒÔÖÚÙÛÜ']) mapa[l.toLowerCase()] = alTablero(() => letra(onlyLetters(l)));
+  Object.assign(mapa, { PageDown: otraHoja(1), PageUp: otraHoja(-1), Enter: intro, Tab: () => tabula(1), 'shift+Tab': () => tabula(-1), Home: () => { if (!secreta) { sel.cell = 0; pintar(); enfocar(); } }, End: () => { if (!secreta) { sel.cell = fila(sel.row).len - 1; pintar(); enfocar(); } },
     ' ': () => { if (enBoton()) return false; sfx.play('click'); escuchar(true); return undefined; } });
-  offs.push(ctx.keys(mapa), ctx.keys({ Backspace: borrar, Delete: borrar, ArrowLeft: () => mover(-1, 0), ArrowRight: () => mover(1, 0), ArrowUp: () => mover(0, -1), ArrowDown: () => mover(0, 1) }, { repeat: true }));
+  offs.push(ctx.keys(mapa), ctx.keys({ Backspace: alTablero(borrar), Delete: alTablero(borrar), ArrowLeft: alTablero(() => mover(-1, 0)), ArrowRight: alTablero(() => mover(1, 0)), ArrowUp: alTablero(() => mover(0, -1)), ArrowDown: alTablero(() => mover(0, 1)) }, { repeat: true }));
 
   /* ───────── arranque ───────── */
   function primera() {
@@ -459,11 +480,11 @@ export function CrosswordBoard(ctx, o) {
     say: decir,
     /** Cambia lo que hay en el hueco de las ayudas (al acabar, por ejemplo). */
     setHelps(node) { hueco.replaceChildren(node ?? ''); },
-    /** Solo mirar: sin cursor ni teclado, con todas las palabras puestas. */
-    reveal(words = []) {
+    /** Solo mirar: sin cursor ni teclado, con todas las palabras puestas (y la secreta con sus tildes, si se da). */
+    reveal(words = [], secret = null) {
       pararPausa(); soloVer = true; el.classList.add('es-solo-ver');
       const cells = (r, i) => (words[i] ? [...onlyLetters(words[i])] : r.cells);
-      view = { ...view, rows: view.rows.map((r, i) => (r.done || !words[i] ? r : { ...r, cells: cells(r, i), done: true, by: 'lumi', word: words[i] })), secret: { ...view.secret, known: view.secret.known || words.length > 0 } };
+      view = { ...view, rows: view.rows.map((r, i) => (r.done || !words[i] ? r : { ...r, cells: cells(r, i), done: true, by: 'lumi', word: words[i] })), secret: { ...view.secret, known: view.secret.known || words.length > 0, word: view.secret.word ?? secret } };
       pintar(); pintarPista();
     },
     destroy() { if (!vivo) return; vivo = false; pararPausa(); soltar(); clearTimeout(notaT); for (const { t } of esperas.values()) clearTimeout(t); for (const off of offs) off?.(); },

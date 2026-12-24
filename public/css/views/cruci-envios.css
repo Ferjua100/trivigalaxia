@@ -24,10 +24,23 @@
 /* ---------- elegir amigo ---------- */
 .cruc-enviar { min-height: 9rem; }
 .cruc-enviar__que { margin: 0 0 .7rem; font: 600 var(--fs-md)/1.2 var(--font-display); color: #FFE9A0; text-align: center; }
+.cruc-enviar__mini { display: block; height: 4.6rem; margin: 0 0 .8rem; } .cruc-enviar__mini[hidden] { display: none; } .cruc-enviar__mini svg { display: block; height: 100%; width: auto; margin: 0 auto; }
 .cruc-enviar__lista { list-style: none; margin: 0; padding: .2rem; display: grid; gap: .45rem; max-height: min(22rem, 45vh); overflow: auto; overscroll-behavior: contain; }
 .cruc-enviar__fila { display: flex; align-items: center; gap: .7rem; min-height: 3.6rem; padding: .35rem .6rem; border-radius: 1rem; background: rgba(255, 255, 255, .1); text-align: left; }
 .cruc-enviar__avatar { flex: none; position: relative; width: 2.9rem; height: 2.9rem; } .cruc-enviar__avatar > :first-child { width: 100%; height: 100%; }
 .cruc-enviar__quien { flex: 1; min-width: 0; display: grid; } .cruc-enviar__quien b { font: 600 var(--fs-md)/1.15 var(--font-display); overflow-wrap: anywhere; } .cruc-enviar__quien small { font: 700 var(--fs-xs)/1.2 var(--font-body); color: #FFD9A8; }
 .cruc-enviar__hecho { font: 600 var(--fs-md)/1 var(--font-display); color: #7CF5C4; padding-inline: .6rem; }
 .cruc-enviar__pie { margin: .7rem 0 0; font: 700 var(--fs-sm)/1.3 var(--font-body); text-align: center; }
+.cruc-enviar__mensaje { appearance: none; border: 0; width: 100%; min-height: 3.4rem; margin-top: .8rem; padding: .5rem .9rem; display: flex; align-items: center; gap: .8rem; border-radius: 1rem; text-align: left; cursor: pointer; background: linear-gradient(180deg, #FFE792, #F2AE1D); color: #3F2400; box-shadow: inset 0 2px 0 #fff, 0 .22rem 0 #9A5F00; } .cruc-enviar__mensaje:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.cruc-enviar__mensaje svg { display: block; width: 2.4rem; height: 2.4rem; } .cruc-enviar__mensaje b { display: block; font: 600 var(--fs-md)/1.15 var(--font-display); } .cruc-enviar__mensaje small { font: 700 var(--fs-xs)/1.25 var(--font-body); }
+/* mensajes secretos en la bandeja */
+.cruc-envios__escribir { flex: none; } .cruc-envios__dicho { margin: 0 0 .3rem; padding: .5rem .7rem; border-radius: .7rem; background: #FFE9A8; font: 600 var(--fs-lg)/1.2 var(--font-display); overflow-wrap: anywhere; text-wrap: balance; }
+.cruc-envios__queja { flex-basis: 100%; appearance: none; border: 0; background: none; min-height: max(2.75rem, 44px); padding: 0 .5rem; color: #7A3420; font: 700 var(--fs-sm)/1.2 var(--font-body); text-decoration: underline; text-underline-offset: .2em; cursor: pointer; } .cruc-envios__queja:focus-visible { outline: 3px solid #3B2412; outline-offset: -2px; border-radius: .6rem; }
 @media (max-width: 47.99rem) { .cruc-envios .cruc-cabeza > :not(:first-child):not(.btn) { display: none; } }
+/* de quién no le llega nada, tras una queja */
+.cruc-envios__callados { margin-top: 1.4rem; max-width: 44rem; padding: 0; } .cruc-envios__callados summary { display: list-item; list-style-position: inside; min-height: 44px; padding: .75rem 1.1rem; font: 700 var(--fs-md)/1.3 var(--font-body); cursor: pointer; }
+.cruc-envios__callados summary:focus-visible { outline: 3px solid #1F4FBF; outline-offset: -3px; border-radius: 1rem; }
+.cruc-envios__callados p { margin: 0; padding: 0 1.1rem .7rem; font: 600 var(--fs-md)/1.35 var(--font-body); }
+.cruc-envios__callados ul { list-style: none; margin: 0; padding: 0 1.1rem 1rem; display: grid; gap: .7rem; } .cruc-envios__callados li { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
+.cruc-envios__callados li > span { flex: 1 1 11rem; min-width: 0; display: grid; } .cruc-envios__callados b { font: 600 var(--fs-md)/1.2 var(--font-display); overflow-wrap: anywhere; } .cruc-envios__callados small { font: 700 var(--fs-sm)/1.3 var(--font-body); color: #7A5330; }
+.cruc-envios__callados .btn { --btn-h: max(2.75rem, 44px); }

@@ -35,7 +35,8 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
   las usan en clase y en deberes, y pueden ponerlas en la tienda para que los alumnos las consigan con monedas.
   Pueden ser de cuatro respuestas, verdadero o falso, unir, ordenar o escribir, llevar imagen (un dibujo del juego o una foto del profe)
   y llevar sonido (uno del juego, la voz del profe o un archivo suyo).
-- **Seguro para menores**: sin correo electrónico ni datos personales, sin chat libre, sin
+- **Seguro para menores**: sin correo electrónico ni datos personales, sin chat libre (los
+  mensajes escritos por los alumnos dentro de un crucigrama vienen apagados: docs/CRUCIGRAMAS.md §12), sin
   publicidad, sin dinero real y sin enlaces externos. Con zona de adultos protegida por una
   contraseña de adultos (una para toda la instalación, que pone y cambia quien la gestiona) para
   decidir si se puede jugar online, poner avisos de descanso, ver el progreso, descargar los datos,

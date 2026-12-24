@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CROSSWORDS, CROSSWORD_MAP_IDS, boardText } from '../../shared/crosswords.js';
 import { BUILD, assign, buildPuzzles, checkPuzzles, stringify } from '../../tools/crosswords/build.mjs';
-import { checkBank, readBanks, sameFamily, saidIn, says } from '../../tools/crosswords/bank.mjs';
+import { checkBank, isOfTheme, readBanks, sameFamily, saidIn, says } from '../../tools/crosswords/bank.mjs';
 import { TEST_BUILD, loadCrosswords, makeBanks, testBanks, testPuzzles, writeCrosswords } from '../fixtures/crosswords.js';
 
 const content = fileURLToPath(new URL('../../content/', import.meta.url));
@@ -92,6 +92,31 @@ test('los bancos de verdad están completos y lo montado es lo que sale de ellos
   const text = readFileSync(file, 'utf8');
   assert.deepEqual(checkPuzzles(banks, JSON.parse(text)).errors, []);
   assert.ok(text === stringify(buildPuzzles(banks, BUILD)), 'los bancos han cambiado: node tools/crosswords/build.mjs');
+});
+
+test('en las dos primeras zonas se nota el tema: al menos tres palabras del mapa en cada crucigrama', (t) => {
+  const { banks, missing } = readBanks(join(content, 'crosswords'));
+  if (missing.length) { t.skip('aún no están en content/crosswords'); return; }
+  const puzzles = JSON.parse(readFileSync(join(content, 'crosswords.puzzles.json'), 'utf8'));
+  const themed = (map, puzzle) => puzzle.r.filter(([w]) => isOfTheme(map, w)).length;
+  for (const [map, list] of Object.entries(puzzles.maps)) {
+    list.slice(0, 2 * CROSSWORDS.perZone).forEach((puzzle, i) => assert.ok(themed(map, puzzle) >= 3, `${map} ${i + 1}: ${puzzle.r.map(([w]) => w).join(' ')}`));
+  }
+
+  // si se cuela uno sin tema, la comprobación lo dice
+  const broken = structuredClone(puzzles), first = broken.maps.barrio[0], used = new Set(broken.maps.barrio.flatMap((puzzle) => puzzle.r.map(([w]) => w)));
+  first.r = first.r.map(([w, at], i) => {
+    const letter = boardText(w)[at], other = banks.barrio.words.find((q) => !isOfTheme('barrio', q.w) && !used.has(q.w) && boardText(q.w).includes(letter));
+    if (!other || i === 0) return [w, at];
+    used.add(other.w);
+    return [other.w, boardText(other.w).indexOf(letter)];
+  });
+  assert.match(checkPuzzles(banks, broken).errors.join('\n'), /son del tema \(hacen falta 3\)/);
+  // y una palabra de la lista que ya no está en el banco, también
+  const bank = structuredClone(banks.barrio), gone = bank.words.findIndex((q) => isOfTheme('barrio', q.w));
+  bank.words[gone].w = 'ZZZZZ';
+  assert.match(checkBank(bank, 'barrio').errors.join('\n'), /temas\.json nombra/);
+  assert.ok(isOfTheme('teatro', 'Telón') === isOfTheme('teatro', 'TELON') && !isOfTheme('nada', 'TELÓN'));
 });
 
 test('no van juntas una palabra y la que la nombra en su pista o en su curiosidad', () => {

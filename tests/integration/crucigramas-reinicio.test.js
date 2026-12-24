@@ -112,12 +112,28 @@ describe('actualizar el juego con salas abiertas', () => {
     const [ana, leo] = await game.players(2);
     const code = await openRoom(ana, [leo]);
     await startGame(ana, [leo]);
+    await solve(leo, game.srv.solution(code), [0, 1]);
     await solve(ana, game.srv.solution(code), rest(game.srv.solution(code), 1));
     await game.restart({ timings: { restartWaitMs: 60, reconnectGraceMs: 150 } });
     await sleep(400);
     assert.equal(game.srv.rooms.rooms.size, 0);
     assert.equal(game.srv.earned(ana), CROSSWORD_PRIZES.onlinePlay + CROSSWORD_PRIZES.onlineWin);
     assert.equal(game.srv.earned(leo), 0);
+  });
+
+  it('quien ya había terminado y no vuelve conserva la victoria', async (t) => {
+    const game = await restartable(t);
+    const [ana, leo] = await game.players(2);
+    const code = await openRoom(ana, [leo]);
+    await startGame(ana, [leo]);
+    const solution = game.srv.solution(code);
+    await solve(leo, solution, [0, 1]);
+    await solve(ana, solution);
+    await game.restart({ timings: { restartWaitMs: 60, reconnectGraceMs: 100 } });
+    await game.back(leo);
+    const { room } = await waitPhase(leo.ws, 'finished');
+    assert.deepEqual(room.result.ranking.map((line) => [line.playerId, line.won]), [['p1', true], ['p2', false]]);
+    assert.equal(game.srv.earned(ana), CROSSWORD_PRIZES.onlinePlay + CROSSWORD_PRIZES.onlineWin);
   });
 
   it('dos reinicios seguidos sin que vuelva nadie: no se pierde ni se paga', async (t) => {

@@ -21,7 +21,7 @@ Los números del juego viven en `shared/constants.js` y el catálogo cosmético 
 2. **Para niños**: textos cortos, botones grandes, mucho refuerzo positivo, nunca humillar por fallar
    (un fallo enseña: siempre se muestra la explicación). Español de España. Tuteo.
 3. **Seguro para menores**: sin email, sin datos personales, sin chat libre (solo emojis y frases
-   predefinidas), sin dinero real, sin publicidad, sin enlaces externos. Filtro de nombres malsonantes.
+   predefinidas; los mensajes secretos de los crucigramas, con sus límites, en docs/CRUCIGRAMAS.md §12), sin dinero real, sin publicidad, sin enlaces externos. Filtro de nombres malsonantes.
 4. **El servidor manda**: el cliente nunca recibe la respuesta correcta antes de contestar; puntos,
    monedas y tiempo se calculan en el servidor.
 5. **Accesible**: lectura en voz alta (SpeechSynthesis), teclado (1-4, Enter), colores + formas en las
@@ -193,7 +193,7 @@ quién acertó, puntos, explicación) → clasificación parcial → siguiente �
 Reconexión: si un jugador se cae tiene `ROOM.reconnectGraceMs` para volver a su sitio (misma sesión).
 Si el anfitrión se va de una sala privada, el mando pasa a otro jugador; en modo clase la sala se pausa
 y se cierra si el profesor no vuelve. Emotes y frases predefinidas (`EMOTES`, `QUICK_PHRASES`) con límite
-de frecuencia. El anfitrión puede expulsar. Nada de texto libre entre jugadores.
+de frecuencia. El anfitrión puede expulsar. Nada de texto libre en las salas.
 
 Control parental `onlinePermission`: `all` (todo), `private-only` (solo salas con código), `off`.
 
@@ -239,7 +239,7 @@ Control parental `onlinePermission`: `all` (todo), `private-only` (solo salas co
 - **Clasificaciones**: global por XP, semanal por puntos (se reinicia el lunes), trofeos (liga), reto diario,
   y «solo mis amigos». Siempre se muestra tu posición.
 - **Amigos**: se añaden por apodo (solicitud → aceptar). Ver su perfil, nivel, liga; invitarlos a tu sala
-  (les llega aviso en tiempo real si están conectados). Sin mensajes.
+  (les llega aviso en tiempo real si están conectados). Mensajes secretos dentro de un crucigrama: docs/CRUCIGRAMAS.md §12.
 - **Estadísticas** personales: % de acierto por planeta y por dificultad, tiempo medio, mejores rachas,
   evolución de los últimos 14 días.
 - Tope diario de monedas por partidas (`dailyGameCoinCap`) y aviso amable de descanso cada X minutos (configurable por los adultos).

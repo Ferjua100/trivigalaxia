@@ -25,7 +25,7 @@ export const GAMES = Object.freeze([
   { id: 'trivia', name: 'Trivial', home: '/inicio', online: '/online', mode: null, notice: null, nav: NAV_ITEMS },
   { id: 'crosswords', name: 'Crucigramas', home: '/crucigramas', online: '/crucigramas/online', mode: 'crosswords', notice: 'crosswords', nav: Object.freeze([
     { id: 'inicio', label: 'Inicio', href: '#/crucigramas', icon: 'casa' },
-    { id: 'mapas', label: 'Mapas', href: '#/crucigramas/mapas', icon: 'aventura' },
+    { id: 'mapas', label: 'Mapas', href: '#/crucigramas/mapas', icon: 'mapa' },
     { id: 'diario', label: 'Diario', href: '#/crucigramas/diario', icon: 'calendario' },
     { id: 'online', label: 'Online', href: '#/crucigramas/online', icon: 'online' },
     { id: 'tienda', label: 'Tienda', href: '#/tienda', icon: 'tienda' },

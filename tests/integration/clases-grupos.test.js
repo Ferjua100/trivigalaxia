@@ -16,7 +16,7 @@ test('una cuenta de profe crea, cambia y borra sus clases; el código sirve para
   const srv = await start(t);
   const profe = await newTeacher(srv);
   const empty = await ok(profe.client.get('/api/groups'));
-  assert.deepEqual(empty, { groups: [], limits: GROUPS });
+  assert.deepEqual(empty, { groups: [], limits: GROUPS, messageAlerts: {} });
 
   const group = await newGroup(profe, { name: '  3.º   B ', grade: 3 });
   assert.deepEqual(Object.keys(group).sort(), ['code', 'color', 'createdAt', 'grade', 'homeworkOpen', 'id', 'joinOpen', 'memberCount', 'name']);
@@ -95,7 +95,7 @@ test('unirse: vista previa, código con espacios y minúsculas, motivos de cada 
   assert.equal((await fails(student.client.post('/api/groups/join', { code: group.code }), 409, 'conflict')).details.reason, 'already_member');
 
   const inGroup = await mine(student);
-  assert.deepEqual(Object.keys(inGroup.groups[0]).sort(), ['color', 'id', 'joinedAt', 'name', 'teacher']);
+  assert.deepEqual(Object.keys(inGroup.groups[0]).sort(), ['color', 'id', 'joinedAt', 'name', 'teacher', 'waiting']);
   assert.equal(JSON.stringify(inGroup).includes(group.code), false, 'al alumno no se le enseña el código');
 
   assert.equal((await fails(student.client.get('/api/groups/join/ABCDE'), 400, 'validation')).details.field, 'code');
@@ -169,7 +169,7 @@ test('alumnos: «nombre en clase» solo para el profe, orden de lista y quitar a
   const leo = await newStudent(srv, group);
   const { member } = await ok(profe.client.patch(`/api/groups/${group.id}/members/${leo.id}`, { alias: ' Ándres  4 ' }));
   assert.equal(member.alias, 'Ándres 4');
-  assert.deepEqual(Object.keys(member).sort(), ['alias', 'avatar', 'frame', 'grade', 'homework', 'joinedAt', 'lastPlayedDay', 'level', 'userId', 'username', 'week']);
+  assert.deepEqual(Object.keys(member).sort(), ['alias', 'approved', 'avatar', 'frame', 'grade', 'homework', 'joinedAt', 'lastPlayedDay', 'level', 'userId', 'username', 'week']);
   await ok(profe.client.patch(`/api/groups/${group.id}/members/${ana.id}`, { alias: 'Zoe' }));
   const { members } = await ok(profe.client.get(`/api/groups/${group.id}`));
   assert.deepEqual(members.map((m) => m.alias), ['Ándres 4', 'Zoe']);

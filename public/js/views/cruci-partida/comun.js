@@ -7,9 +7,8 @@
 //   fallo(ctx, error, reintentar)              pantalla de error, o de «descansando» si el profe los ha apagado
 
 import { h, useCss } from '/js/core/dom.js';
-import { Button, RestingState } from '/js/ui/index.js';
+import { Button, EmptyState, RestingState } from '/js/ui/index.js';
 import { offReason } from '/js/core/control.js';
-import { errorState } from '/js/views/modos/comun.js';
 import { CRU_MAPS_CSS, mapInfo } from '/js/art/crucigramas/mapas.js';
 import { CRU_ATLAS_CSS } from '/js/art/crucigramas/atlas.js';
 import { CRU_BOARD_CSS } from '/js/art/crucigramas/tablero.js';
@@ -43,10 +42,13 @@ export * from './textos.js';
 /** Fichas pequeñas con lo que trae un lote: icono y cantidad. */
 export const lotChips = (lot) => h('span.cruc-lote', { role: 'img', aria: { label: lotText(lot) } }, HELP_IDS.filter((k) => lot?.[k]).map((k) => h('span.cruc-lote__una', helpIconEl(k, { size: null }), h('b', `×${lot[k]}`))));
 
+/** Apodo de quien ha enviado el crucigrama, o null si ya no está. */
+export const quienManda = (v) => (v.sent?.from ? v.sent.from.username ?? v.sent.from.name ?? v.sent.from : null);
 /** Título y línea pequeña de una jugada, a partir de su PlayView (o de { play, map, n, kind }). */
 export function playTitle(v) {
   const info = mapInfo(v.map), where = parsePuzzleId(v.puzzle ?? v.play);
   if (v.kind === 'daily' || where?.kind === 'daily') return { title: 'El de cada día', sub: diaTexto(v.day ?? where.day) };
+  if (v.message) return { title: quienManda(v) ? `Un mensaje de ${quienManda(v)}` : 'Un mensaje secreto', sub: v.board?.done || v.message.text ? '¡Descubierto!' : 'Descubre qué te quiere decir' };
   if (v.kind === 'sent') return { title: v.sent?.from ? `De ${v.sent.from.username ?? v.sent.from.name ?? v.sent.from}` : 'De un amigo', sub: info?.name ?? '' };
   const n = v.n ?? where?.n;
   return { title: info?.name ?? 'Crucigrama', sub: `Nivel ${n}${info ? ` · ${info.zones[Math.ceil(n / CROSSWORDS.perZone) - 1]}` : ''}` };
@@ -60,5 +62,11 @@ export const pantalla = (cls, ...children) => h('section.view--wide.cruc', { cla
 
 export function fallo(ctx, error, retry) {
   if (offReason(error)) return RestingState(ctx, { title: 'Los crucigramas están descansando', actions: Button({ label: 'Ir al inicio', icon: 'casa', href: '#/inicio', attrs: { 'data-autofocus': '' } }) });
-  return errorState(ctx, error, retry);
+  // como el de modos/comun.js, pero aquí: importarlo de allí bajaba 29 KB del Trivial para no usarlos
+  const sinRed = error?.isNetwork, nuestro = error?.status >= 500 || error?.status == null;
+  return EmptyState({
+    kind: sinRed ? 'conexion' : 'error', size: 180, title: sinRed ? 'No hay conexión' : 'Algo no ha salido bien',
+    text: sinRed ? 'Comprueba tu conexión y vuelve a intentarlo.' : nuestro ? 'No es culpa tuya. Vuelve a intentarlo en un momento.' : ctx.api.messageOf?.(error) ?? 'Vuelve a intentarlo en un momento.',
+    action: Button({ label: 'Reintentar', icon: 'recargar', onClick: retry, attrs: { 'data-autofocus': '' } }),
+  });
 }

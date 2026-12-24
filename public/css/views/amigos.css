@@ -45,6 +45,10 @@
 .amigos-card__go > svg { width: 100%; height: 100%; }
 .amigos-card__actions { display: flex; align-items: center; gap: .4rem; }
 .amigos-card__actions > .btn:not(.btn--icon) { flex: 1 1 0; min-width: 0; }
+/* con «Mensaje» son cuatro: el perfil se queda en su dibujo (también se abre tocando el nombre) y los otros dos, si no caben, bajan */
+.amigos-card__actions:has(> [data-act='mensaje']) { flex-wrap: wrap; } .amigos-card__actions:has(> [data-act='mensaje']) > .btn:not(.btn--icon) { flex: 1 1 auto; --btn-px: .7rem; }
+@container (max-width: 26rem) { .amigos-card__actions:has(> [data-act='mensaje']) > .btn:is([data-act='retar'], [data-act='mensaje']) .btn__icon { display: none; } }
+.amigos-card__actions:has(> [data-act='mensaje']) > .btn[data-act='perfil'] { flex: none; min-width: var(--tap); } .amigos-card__actions:has(> [data-act='mensaje']) > .btn[data-act='perfil'] .btn__label { display: none; }
 /* tarjeta estrecha (letra grande, pantallas intermedias): «Perfil» se queda en su icono (ya tiene aria-label)
    para que «Retar» se lea entero; nunca etiquetas cortadas */
 .amigos-card { container-type: inline-size; }

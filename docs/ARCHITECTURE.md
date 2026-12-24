@@ -773,7 +773,7 @@ Las clasificaciones de nivel y trofeos salen de `users` (índices `idx_users_xp`
 | Tabla | Clave | Contenido | Quién |
 |---|---|---|---|
 | `friends` | `(user_a, user_b)` con `user_a < user_b` | una fila por pareja: `requested_by`, `status` (`pending`/`accepted`/`hidden`: solicitud silenciada, solo la ve quien la envió), `created_at`, `accepted_at`. Para saber si son amigos filtra siempre por `status = 'accepted'` | amigos |
-| `friend_blocks` | `(user_id, other_id)` | migración `100_friend_blocks`: `user_id` silencia las solicitudes de `other_id`; `kind` `rejected` (30 días desde `created_at`) o `blocked` (para siempre; además no le sale en la búsqueda). La exportación de datos solo incluye las filas propias (`user_id`) | amigos |
+| `friend_blocks` | `(user_id, other_id)` | migración `100_friend_blocks`: `user_id` silencia las solicitudes de `other_id`; `kind` `rejected` (30 días desde `created_at`; también al dejar de ser amigos con una queja de un mensaje, `docs/CRUCIGRAMAS.md` §12.1) o `blocked` (para siempre; además no le sale en la búsqueda). La exportación de datos solo incluye las filas propias (`user_id`) | amigos |
 
 ### Paquetes de profe
 
@@ -845,13 +845,17 @@ fuera de la tienda.
 | `class_reports` | `id` | informes del modo clase: `host_user_id`, `room_code`, `title`, `pack_ids` JSON, `player_count`, `question_count`, `report` JSON, `created_at` | tiempo real |
 | `saved_rooms` | `id` | salas (`kind` `room`) y cola (`queue`) entre un apagado ordenado y el arranque siguiente: `version`, `saved_at`, `state` JSON (con soluciones y nombres). Vacía con el juego encendido. Migración `480_saved_rooms` | tiempo real |
 
-### Crucigramas (migraciones `510_crosswords` y `520_teacher_helps`, `docs/CRUCIGRAMAS.md` §6.3)
+### Crucigramas (migraciones `510_crosswords`, `520_teacher_helps` y `530_crossword_messages`, `docs/CRUCIGRAMAS.md` §6.3 y §12.6)
 
 | Tabla | Clave | Contenido | Quién |
 |---|---|---|---|
 | `crossword_plays` | `(user_id, play)` | cada crucigrama de un jugador: tablero a medias (`state`), estrellas, lo ya cobrado y su último final (`result`) | `crosswords` |
 | `crossword_sends` | `id` | los que se envían los amigos: quién, a quién, cuál, los dos resultados y los gestos | `crosswordSends` |
 | `crossword_helps` | `(user_id, kind)` | ayudas guardadas | `crosswordHelps` |
+| `crossword_messages` | `id` | mensajes secretos enviados y parados, 60 días. Un disparador borra con cada uno su envío y su jugada | `crosswordMessages` |
+| `crossword_message_groups` | `(group_id, message_id)` | en qué clases estaban los dos al escribirlo: qué profe lo ve | `crosswordMessages` |
+| `crossword_message_stops` | `(user_id, group_id)` | alumnos a los que un profe ha parado los mensajes | `messageReviews` |
+| `crossword_message_quiet` | `(user_id, other_id)` | quién se ha quejado de quién: mientras dure, a `user_id` no le llega nada de `other_id` | `crosswordMessages` |
 | `crossword_help_log` | `(user_id, source, ref)` | de dónde ha salido cada ayuda (no paga dos veces y lleva los topes) | `crosswordHelps` |
 | `teacher_help_gifts` | `id` | ayudas que da el profe | `teacherHelps` |
 | `crossword_saved_rooms` | `id` | salas de crucigramas entre un apagado ordenado y el arranque siguiente. Vacía con el juego encendido | tiempo real |

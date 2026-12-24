@@ -108,6 +108,30 @@ test('peticiones manipuladas: 400 con su campo, y el tablero no cambia', async (
   await solo.fails(leo.client.get(solo.url('barrio-01')), 404, 'not_found');
 });
 
+test('si se pierde la respuesta de la última palabra (o se terminó en otra pestaña), repetirla trae el final', async (t) => {
+  const solo = await startSolo(t);
+  const ana = await solo.registerUser();
+  const { finished, board } = await solo.finish(ana, 'barrio-01');
+  const last = board.rows.length - 1, { coins } = await solo.see(ana, 'barrio-01');
+  const seen = [await solo.word(ana, 'barrio-01', last), await solo.help(ana, 'barrio-01', { kind: 'letter', row: 0, seen: 0 }), await solo.secret(ana, 'barrio-01')];
+  for (const again of seen) {
+    assert.deepEqual([again.finished, again.board.done, again.coins], [null, true, coins], 'no se cobra dos veces');
+    assert.deepEqual(again.last, finished, 'con todo lo que hace falta para enseñar el final');
+  }
+});
+
+test('«a medias» es con algo hecho: abrir uno y salir no lo es', async (t) => {
+  const solo = await startSolo(t);
+  const ana = await solo.registerUser(), home = () => solo.ok(ana.client.get('/api/crosswords')), first = async () => (await solo.ok(ana.client.get('/api/crosswords/maps/barrio'))).levels[0].started;
+  await solo.open(ana, 'barrio-01');
+  assert.deepEqual([(await home()).resume, await first()], [null, false]);
+  await solo.word(ana, 'barrio-01', 0, wrong(solo.solution('barrio-01').rows[0]));
+  assert.deepEqual([(await home()).resume.play, await first()], ['barrio-01', true], 'un intento ya cuenta');
+  await solo.finish(ana, 'barrio-01');
+  await solo.open(ana, 'barrio-01', { again: true });
+  assert.equal((await home()).resume, null, 'empezar otra vez uno ya hecho, sin escribir nada, tampoco');
+});
+
 test('continuar en otro ordenador: lo escrito en uno sale en el otro, y el resumen lo ofrece', async (t) => {
   const solo = await startSolo(t);
   const ana = await solo.registerUser();

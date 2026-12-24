@@ -136,6 +136,7 @@ export default async function ayuda(ctx) {
         tarjeta('aventura', 'Mapas', `${CROSSWORD_MAPS.length} lugares con ${CROSSWORDS.perMap} crucigramas cada uno: ${CROSSWORD_MAPS[0].name.toLowerCase()}, ${CROSSWORD_MAPS[3].name.toLowerCase()}, ${CROSSWORD_MAPS[7].name.toLowerCase()}… Empiezas con ${CROSSWORDS.mapsOpen} abiertos y los demás se abren jugando.`),
         tarjeta('calendario', 'El crucigrama del día', `El mismo para todo el mundo. Cada ${CROSSWORDS.dailyStreakEvery} días seguidos ganas un cofre. ¿Te has saltado uno? Está en el calendario.`),
         tarjeta('compartir', 'Enviar a un amigo', `Al terminar un crucigrama se lo puedes mandar a un amigo. Tiene ${CROSSWORDS.sendDays} días para hacerlo y luego veis cómo os ha salido a los dos.`),
+        tarjeta('editar', 'Mensajes secretos', 'Elige un mensaje para un amigo y viaja escondido en la columna dorada de un crucigrama. No lo ve hasta que lo resuelve. Con gente de tu clase, si tu profe lo enciende y os da el visto bueno, también puedes escribir el tuyo: tu profe puede leerlo. ¿Te llega uno que no te gusta? Pulsa «Esto no me ha gustado» y no te llegará nada más de esa persona.'),
         on('crosswords-online') ? tarjeta('online', 'Online', 'Carreras, a ver quién lo termina antes, y crucigramas a dúo, entre dos y en el mismo tablero. Cada uno, desde su ordenador o su tableta.') : null),
       titulo('Las ayudas'),
       p('No son gratis ni se pagan durante la partida: ', b('se ganan jugando'), ' y se guardan hasta que las necesites. Hay cuatro:'),
@@ -179,11 +180,11 @@ export default async function ayuda(ctx) {
     online: () => [
       p('En TriviGalaxia puedes jugar con otras personas ', b('sin riesgos'), '. Así lo cuidamos:'),
       tarjetas(
-        tarjeta('escudo', 'Sin chat libre', `Nadie puede escribirte mensajes. Solo hay emojis y frases ya preparadas, como «${QUICK_PHRASES[1]}» o «${QUICK_PHRASES[2]}».`),
+        tarjeta('escudo', 'Sin chat libre', `En las partidas nadie puede escribirte. Solo hay emojis y frases ya preparadas, como «${QUICK_PHRASES[1]}» o «${QUICK_PHRASES[2]}».`),
         tarjeta('perfil', 'Apodos, no nombres', 'Nadie sabe quién eres de verdad: los demás ven tu apodo, tu avatar y cómo vas en el juego (nivel, liga, logros…); tu racha y tus aciertos, solo tus amigos. Nunca tu nombre ni dónde vives. Los apodos feos no se pueden usar.'),
         tarjeta('sala', 'Salas con código', `A una sala privada solo entra quien tiene su código de ${ROOM.codeLength} letras. Quien crea la sala puede echar a quien se porte mal.`),
         tarjeta('online', 'Siempre personas', 'En la Batalla rápida juegas contra otros jugadores de verdad, de 2 a 4. Nunca hay robots.'),
-        tarjeta('amigos', 'Amigos con permiso', 'Para ser amigos hay que pedirlo por apodo y que la otra persona acepte. Los amigos no se pueden mandar mensajes.'),
+        tarjeta('amigos', 'Amigos con permiso', 'Para ser amigos hay que pedirlo por apodo y que la otra persona acepte. Quien no es tu amigo no te puede mandar nada.'),
         tarjeta('adultos', 'Tu familia decide', 'En la Zona de adultos se puede dejar solo las salas con código o apagar el juego online del todo.')),
       titulo('Tres consejos de explorador'),
       puntos(
@@ -264,7 +265,7 @@ export default async function ayuda(ctx) {
             [b('«Nombre en clase»'), ': el profe puede apuntar uno para reconocer a cada alumno. Solo lo ve él. Mejor el nombre de pila o el número de lista, ', b('sin apellidos'), '.'],
             crucigramas ? [b('Ayudas de crucigramas'), `: también puede dar de ${CONTROL.helpMin} a ${CONTROL.helpMax} ayudas para los crucigramas, con un tope de ${CONTROL.helpPerStudentPerDay} al día por alumno.`] : null,
             [b('Monedas de premio'), `: el profe puede dar de ${CONTROL.giftMin} a ${CONTROL.giftMax} monedas a uno, a varios o a toda la clase, con su motivo. Cada alumno puede recibir hasta ${CONTROL.giftPerStudentPerDay.toLocaleString('es-ES', { useGrouping: 'always' })} al día.`]),
-          aviso('ojo', b('Para las familias: '), 'antes de entrar en una clase, el juego explica qué verá el profe. El profe no ve los amigos ni la contraseña que haya elegido el alumno (la que le ponga él, sí), y ningún alumno ve los resultados de otro. Se puede salir cuando se quiera desde ', b('Mis clases'), ', y el profe deja de ver sus datos.'),
+          aviso('ojo', b('Para las familias: '), 'antes de entrar en una clase, el juego explica qué verá el profe. El profe no ve la lista de amigos ni la contraseña que haya elegido el alumno (la que le ponga él, sí), y ningún alumno ve los resultados de otro. Se puede salir cuando se quiera desde ', b('Mis clases'), ', y el profe deja de ver sus datos.'),
           h('div.ayuda-actions', conSesion ? enlace('Mis clases', '/mis-clases', 'clase') : null, enlace('Privacidad', '/privacidad', 'escudo'))),
         h('article.ayuda-adult__card', h('h3', icon('ajustes', { size: 30 }), 'Panel del profe'),
           p('Para decidir qué se usa en el juego en cada momento. Se abre desde Inicio o desde Mis clases con una ', b('cuenta de profe'), ':'),
@@ -272,6 +273,7 @@ export default async function ayuda(ctx) {
             [b('Planetas'), ': se apagan los que no interesen y se vuelven a encender cuando se quiera. Siempre queda encendido al menos uno de los gratuitos.'],
             [b('Modos de juego'), ': Contrarreloj, Supervivencia, Escalera estelar, Campaña, Reto diario, Repaso, Batalla rápida, Salas privadas y la ruleta. La Partida rápida, los deberes y el Modo clase están siempre.'],
             [b('Crucigramas'), ': se puede apagar el juego entero, y entonces al entrar se va directo al Trivial, o solo sus partidas online.'],
+            crucigramas ? [b('Mensajes escritos por los alumnos'), ': viene apagado. Al encenderlo, los amigos de una misma clase pueden mandarse mensajes cortos con sus palabras, y sus profes pueden leerlos. Cada alumno necesita antes ', b('el visto bueno de su profe'), ': se da en Mis clases, uno a uno o a todos, y quien entra después también lo espera. Todo lo demás de la clase funciona sin él.'] : null,
             [b('Dificultades'), ': se pueden quitar Media, Difícil y Experto. Fácil está siempre.'],
             [b('Preguntas con sonido'), ': algunas preguntas llevan una voz, un animal o un instrumento. Si en el aula no hay altavoces ni auriculares, se apagan aquí y no sale ninguna, tampoco en la clase, los deberes nuevos ni los paquetes.'],
             [b('Paquetes en la tienda'), ': los que han puesto a la venta los profes, para apagarlos o encenderlos.']),
@@ -282,7 +284,8 @@ export default async function ayuda(ctx) {
           puntos(
             ['Cada palabra tiene ', b('dos pistas'), ': una fácil y otra de reto. Sale la del curso del alumno y se puede cambiar en ', b('Ajustes › Juego'), '.'],
             ['Las palabras no son preguntas del Trivial y no necesitan tener ningún planeta.'],
-            ['Los envíos entre amigos no llevan texto: solo el crucigrama, cómo le ha salido a cada uno y un gesto ya preparado. Quien tiene el juego online desactivado no envía ni recibe.'],
+            [b('Mensajes secretos'), ': un amigo puede mandar a otro un mensaje preparado, escondido en un crucigrama. Con sus propias palabras (24 letras como mucho) solo pueden escribirse ', b('amigos de la misma clase, con el visto bueno del profe a los dos y si lo enciende'), ' en el Panel del profe; viene apagado. Los preparados de cariño, solo entre compañeros de clase. El filtro frena lo más directo, pero no todo: el profe puede leerlos en Mis clases. Si alguien pulsa «Esto no me ha gustado», no le llega nada más de esa persona hasta que el profe lo revise, y quien lo mandó no lo sabe.'],
+            ['Los crucigramas ya hechos que se envían los amigos no llevan texto: solo el crucigrama, cómo le ha salido a cada uno y un gesto ya preparado. Quien tiene el juego online desactivado no envía ni recibe.'],
             ['Los deberes se ven en cuanto se entra, también antes de elegir juego.']),
           h('div.ayuda-actions', conSesion ? enlace('Ver los crucigramas', '/crucigramas', 'crucigrama') : null)),
         h('article.ayuda-adult__card', h('h3', icon('clase', { size: 30 }), 'Modo clase'),

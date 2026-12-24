@@ -78,15 +78,17 @@ export function assertIntegrity(db) {
 /**
  * ¿Es una base de TriviGalaxia que este programa sabe usar? Lanza CopyError si no lo es o si la hizo una versión más nueva
  * (tiene migraciones que aquí no existen). Una más antigua vale: se pone al día sola al arrancar.
+ * @param {{ newerIsFine?: boolean }} [opts] para copiar la base con la que ya se está jugando: tras volver a una versión anterior del
+ *   juego es «más nueva», y una copia hace más falta que nunca
  * @returns {{ users: number }}
  */
-export function assertUsable(db) {
+export function assertUsable(db, { newerIsFine = false } = {}) {
   const tables = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").pluck().all());
   // Otros programas también tienen una tabla con este nombre (y otras columnas): cuenta que esté nuestra primera migración.
   const applied = tables.has('schema_migrations') ? db.prepare('SELECT * FROM schema_migrations').all().map((row) => row.name) : [];
   const known = new Set(migrationNames());
   if (!tables.has('users') || !applied.includes([...known][0])) throw new CopyError('not_trivigalaxia', 'no es una base de datos de TriviGalaxia');
-  if (applied.some((name) => !known.has(name))) throw new CopyError('newer', 'es de una versión del juego más nueva que esta: actualiza antes el juego');
+  if (!newerIsFine && applied.some((name) => !known.has(name))) throw new CopyError('newer', 'es de una versión del juego más nueva que esta: actualiza antes el juego');
   return { users: db.prepare('SELECT COUNT(*) FROM users').pluck().get() };
 }
 
@@ -136,7 +138,7 @@ export function makeCleanCopy({ source, target, dir, freeSpace }) {
       emptySessions(copy);
       emptySavedRooms(copy);
       assertIntegrity(copy);
-      return { users: assertUsable(copy).users, bytes: statSync(target).size };
+      return { users: assertUsable(copy, { newerIsFine: true }).users, bytes: statSync(target).size };
     } finally {
       copy.close();
     }

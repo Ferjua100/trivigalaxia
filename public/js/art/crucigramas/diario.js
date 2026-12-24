@@ -70,15 +70,23 @@ export function streakArt({ current = 0, best = 0, nextChestIn = 0, every = 7 })
     h('div.cru-racha__pasos', { aria: { hidden: 'true' } }, Array.from({ length: every }, (_, i) => h('span', { class: { 'es-hecho': i < hecho, 'es-cofre': i === every - 1 } }, i === every - 1 ? icon('cofre-plata', { size: null }) : ''))));
 }
 
+/** Un crucigrama en miniatura. @param {number[]} rows largo de cada fila @param {number[]} at casilla de cada fila que cae en la columna secreta */
+export function miniCrosswordEl(rows, at) {
+  const s = root('0 0 90 60', { cls: 'cru-carta__mini' }), a = 90 / 11, b = Math.min(a, 60 / rows.length), col = Math.max(...at);
+  const x = (90 - a * Math.max(...rows.map((n, i) => col - at[i] + n))) / 2;       // centrado
+  rows.forEach((n, i) => { for (let c = 0; c < n; c++) s.append(R(x + (col - at[i] + c) * a + 0.6, i * b + 0.6, a - 1.2, b - 1.2, 1.6, c === at[i] ? '#FFCB2E' : '#FFFFFF', stroke(c === at[i] ? '#9A5A00' : '#8E6A44', 0.9))); });
+  return s;
+}
+
 /**
  * Postal de un crucigrama enviado.
  * @param {{ map: string, title: string, friend: { name: string, avatar: string }, side?: 'to'|'from', state?: 'new'|'pending'|'started'|'done'|'expired',
- *           mine?: { stars, helps }|null, theirs?: { stars, helps }|null, gesture?: string|null, note?: string, rows?: number[], actions?: Node[] }} o
- *   side: 'to' se envía a… · 'from' lo envía… · rows: largo de cada fila, para el crucigrama en miniatura · note: línea pequeña (caduca, quedan…)
+ *           mine?: { stars, helps }|null, theirs?: { stars, helps }|null, gesture?: string|null, note?: string, rows?: number[], at?: number[], actions?: Node[] }} o
+ *   secret: es un mensaje secreto; { text } si ya se puede leer (y entonces sale en lugar del crucigrama en miniatura), sin comparar resultados
+ *   side: 'to' se envía a… · 'from' lo envía… · rows y at: el crucigrama en miniatura (miniCrosswordEl) · note: línea pequeña (caduca, quedan…)
  */
-export function sendCardArt({ map, title, friend, side = 'to', state = 'pending', mine = null, theirs = null, gesture = null, note = '', rows = [5, 6, 4, 7, 5], actions = [] }) {
+export function sendCardArt({ map, title, friend, side = 'to', state = 'pending', mine = null, theirs = null, gesture = null, note = '', rows = [5, 6, 4, 7, 5], at = [2, 3, 1, 4, 0], secret = null, actions = [] }) {
   const foto = h('div.cru-carta__foto'); mapStampEl(map).then((s) => foto.prepend(s)).catch(() => {});
-  const mini = () => { const s = root('0 0 90 60', { cls: 'cru-carta__mini' }), q = rng(map + title), a = 90 / 11, b = Math.min(a, 60 / rows.length); rows.forEach((n, i) => { const x0 = Math.min(5, q.i(Math.max(0, n - 6), Math.min(5, n - 1))); for (let c = 0; c < n; c++) s.append(R((5 - x0 + c) * a + 0.6, i * b + 0.6, a - 1.2, b - 1.2, 1.6, c === x0 ? '#FFCB2E' : '#FFFFFF', stroke(c === x0 ? '#9A5A00' : '#8E6A44', 0.9))); }); return s; };
   const marca = (quien, r) => h('div.cru-carta__marca', h('b', quien), r ? h('span.cru-carta__estrellas', { role: 'img', aria: { label: `${r.stars} de 3 estrellas` } }, [1, 2, 3].map((i) => estrella(i <= r.stars))) : h('span.cru-carta__espera', '· · ·'), h('small', r ? (r.helps ? `${r.helps} ${r.helps === 1 ? 'ayuda' : 'ayudas'}` : 'Sin ayudas') : 'Aún no'));
   const el = h('article.cru-carta', { class: `es-${state}` },
     foto,
@@ -86,7 +94,7 @@ export function sendCardArt({ map, title, friend, side = 'to', state = 'pending'
       h('div.cru-carta__sellos', { aria: { hidden: 'true' } }, h('span.cru-carta__sello', lumiMapEl(map, { size: null, mood: 'happy' })), state === 'pending' && side === 'to' ? null : postmarkEl(state === 'done' ? 'HECHO' : state === 'expired' ? 'CADUCADO' : 'CORREO', { color: '#2F4A8E' })),
       h('p.cru-carta__de', side === 'to' ? 'Para' : 'De parte de'), h('p.cru-carta__amigo', { class: { 'es-largo': friend.name.length > 8 } }, h('span.cru-carta__avatar', avatarEl(friend.avatar, { size: null })), h('b', friend.name)),
       h('p.cru-carta__titulo', title),
-      state === 'done' ? h('div.cru-carta__marcas', marca('Tú', mine), marca(friend.name, theirs)) : mini(),
+      secret ? (secret.text ? h('p.cru-carta__dicho', `«${secret.text}»`) : miniCrosswordEl(rows, at)) : state === 'done' ? h('div.cru-carta__marcas', marca('Tú', mine), marca(friend.name, theirs)) : miniCrosswordEl(rows, at),
       gesture ? h('p.cru-carta__gesto', gesture) : null, note ? h('p.cru-carta__nota', note) : null),
     actions.length ? h('div.cru-carta__acciones', actions) : null);
   applyMapPalette(el, map);

@@ -17,7 +17,7 @@ import { parseArgs } from 'node:util';
 import { createRng } from '../../server/lib/rng.js';
 import { addDays, dayDiff, weekdayOf } from '../../server/lib/dates.js';
 import { CROSSWORDS, CROSSWORD_MAP_IDS, boardLayout, boardText, mapPuzzleId, dailyPuzzleId } from '../../shared/crosswords.js';
-import { readBanks, checkBank, sameFamily, saidIn, says } from './bank.mjs';
+import { readBanks, checkBank, isOfTheme, sameFamily, saidIn, says } from './bank.mjs';
 
 export const PUZZLES_VERSION = 1;
 const SEED = 'crucigramas:1';
@@ -33,11 +33,12 @@ export const BUILD = Object.freeze({
 /**
  * Las cuatro zonas de un mapa. `secret`: letras de la secreta de sus cinco crucigramas (es decir, filas) · `words` y `max`: letras
  * de sus palabras, las que se buscan y el tope · `z`: lo que cuesta de más una palabra de cada edad (NEVER = no sale) · `mix`: la edad
- * que se busca en cada fila, por turno: así las palabras difíciles entran poco a poco y no todas de golpe en la última zona.
+ * que se busca en cada fila, por turno: así las palabras difíciles entran poco a poco y no todas de golpe en la última zona ·
+ * `themed`: palabras de cada crucigrama que tienen que ser del tema del mapa (isOfTheme); en las otras dos zonas ya lo son casi todas.
  */
 const ZONES = Object.freeze([
-  { secret: [4, 4, 5, 5, 5], words: [3, 6], max: 7, z: [0, 2, NEVER], mix: [1], secretZ: 1 },
-  { secret: [5, 5, 6, 6, 6], words: [4, 7], max: 8, z: [0, 0, 20], mix: [1, 1, 2, 1], secretZ: 1 },
+  { secret: [4, 4, 5, 5, 5], words: [3, 6], max: 7, z: [0, 2, NEVER], mix: [1], secretZ: 1, themed: 3 },
+  { secret: [5, 5, 6, 6, 6], words: [4, 7], max: 8, z: [0, 0, 20], mix: [1, 1, 2, 1], secretZ: 1, themed: 3 },
   { secret: [6, 6, 7, 7, 7], words: [4, 9], max: 10, z: [0, 0, 0], mix: [2, 1, 2, 3, 2, 2], secretZ: 2 },
   { secret: [7, 7, 8, 8, 9], words: [5, 10], max: 10, z: [0, 0, 0], mix: [3, 2, 3, 2, 3, 1, 3], secretZ: 3 },
 ]);
@@ -80,7 +81,7 @@ export function assign(cost) {
   return out;
 }
 
-const entryOf = (map) => (q) => ({ map, w: q.w, key: boardText(q.w), z: q.z, img: Boolean(q.img), said: saidIn(q) });
+const entryOf = (map) => (q) => ({ map, w: q.w, key: boardText(q.w), z: q.z, img: Boolean(q.img), theme: isOfTheme(map, q.w), said: saidIn(q) });
 /** ¿No pueden ir en el mismo tablero? Son de la misma familia, o la pista de una dice la otra. */
 const spoil = (a, b) => sameFamily(a.key, b.key) || says(a.said, b.key) || says(b.said, a.key);
 /** Sitios de la palabra donde esa letra puede caer en la columna secreta sin que el tablero se salga. */
@@ -97,13 +98,14 @@ function rowCost(word, letter, rule, turn = 0) {
 
 /**
  * Rellena a la vez las filas de uno o varios crucigramas: ninguna palabra dos veces y ninguna que destripe a otra del mismo tablero.
- * @param {Array<{ secret: string, rule: object, extra?: (word: object) => number }>} boards @returns {Array<Array<object>> | null}
+ * @param {Array<{ secret: string, rule: object, extra?: (word: object) => number, themed?: Set<number> }>} boards themed: filas que tienen que
+ *   llevar una palabra del tema @returns {Array<Array<object>> | null}
  */
 function fill(boards, words, rng) {
-  const rows = boards.flatMap((board, b) => [...board.secret].map((letter) => ({ b, letter, ...board })));
+  const rows = boards.flatMap((board, b) => [...board.secret].map((letter, r) => ({ b, letter, ...board, themed: board.themed?.has(r) ?? false })));
   const cost = rows.map((row, i) => words.map((word) => {
     const base = rowCost(word, row.letter, row.rule, i);
-    if (base >= NEVER || sameFamily(word.key, row.secret) || says(word.said, row.secret)) return NEVER;
+    if (base >= NEVER || (row.themed && !word.theme) || sameFamily(word.key, row.secret) || says(word.said, row.secret)) return NEVER;
     return base + (row.extra?.(word) ?? 0) + rng() * 2;
   }));
   for (let round = 0; round < 60; round += 1) {
@@ -125,10 +127,16 @@ function fill(boards, words, rng) {
 /** Como se guarda: secreta, mapa y filas [palabra, letra que cae en la columna, mapa si es otro]. */
 const pack = (secret, rows) => ({ m: secret.map, s: secret.w, r: rows.map((row) => (row.map === secret.map ? [row.w, row.at] : [row.w, row.at, row.map])) });
 
+/** Las `n` filas de ese crucigrama que llevarán una palabra del tema: las de las letras que más palabras del tema tienen. */
+function themedRows(secret, rule, words) {
+  const fit = [...secret].map((letter, r) => [r, words.filter((w) => w.theme && rowCost(w, letter, rule) < NEVER).length]);
+  return new Set(fit.sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, rule.themed).map(([r]) => r));
+}
+
 /** @param {Map<string, number>} seen veces que ha salido cada palabra en los mapas anteriores: mejor que no se repitan las de siempre */
 function buildMap(id, bank, seen) {
   const rng = createRng(`${SEED}:mapa:${id}`);
-  const words = bank.words.map(entryOf(id));
+  const words = bank.words.map(entryOf(id)), hasTheme = words.some((word) => word.theme);      // los bancos de prueba no tienen
   const slots = ZONES.flatMap((zone, i) => zone.secret.map((length) => ({ zone, i, length })));
   const banned = new Set();
   for (let round = 0; round < 40; round += 1) {
@@ -137,7 +145,10 @@ function buildMap(id, bank, seen) {
     const pickedFor = assign(slots.map((slot) => pool.map((s) => 10 * Math.abs(s.key.length - slot.length) + 3 * Math.abs(s.z - slot.zone.secretZ) + rng() * 2)));
     // de menos a más: dentro del mapa, las secretas van por longitud; a igual longitud, por edad
     const secrets = pickedFor.map((j) => pool[j]).sort((a, b) => a.key.length - b.key.length || a.z - b.z || (a.key < b.key ? -1 : 1));
-    const boards = secrets.map((s, k) => ({ secret: s.key, rule: slots[k].zone, extra: (word) => (slots[k].i === 0 && word.img ? -1.5 : 0) + 3 * (seen.get(word.key) ?? 0) }));
+    const boards = secrets.map((s, k) => {
+      const { zone, i } = slots[k], themed = hasTheme && zone.themed ? themedRows(s.key, zone, words) : null;
+      return { secret: s.key, rule: zone, themed, extra: (word) => (i === 0 && word.img ? -1.5 : 0) - (themed && word.theme ? 2 : 0) + 3 * (seen.get(word.key) ?? 0) };
+    });
     const rows = fill(boards, words, rng);
     if (rows) {
       for (const word of rows.flat()) seen.set(word.key, (seen.get(word.key) ?? 0) + 1);
@@ -244,6 +255,7 @@ export function buildPuzzles(banks, options = {}) {
 export function checkPuzzles(banks, puzzles, { dailyGap = BUILD.dailyGap, full = true } = {}) {
   const errors = [], E = (id, m) => errors.push(`${id}: ${m}`);
   const known = new Map(Object.entries(banks).map(([id, bank]) => [id, { words: new Map(bank.words.map((q) => [q.w, q])), secrets: new Map(bank.secrets.map((s) => [s.w, s])) }]));
+  const hasTheme = (map) => banks[map]?.words.some((q) => isOfTheme(map, q.w)) ?? false;
   const board = (id, p, rule) => {
     const secret = boardText(p.s), home = known.get(p.m);
     if (!home?.secrets.has(p.s) && !home?.words.has(p.s)) E(id, `la secreta «${p.s}» no está en el banco «${p.m}»`);
@@ -257,9 +269,11 @@ export function checkPuzzles(banks, puzzles, { dailyGap = BUILD.dailyGap, full =
       if (key === secret || sameFamily(key, secret) || says(said, secret)) E(id, `«${w}» destripa la secreta`);
       if (q && rule.z[q.z - 1] >= NEVER) E(id, `«${w}» es de z ${q.z}`);
       if (key.length > rule.max) E(id, `«${w}» tiene ${key.length} letras`);
-      return { key, at, z: q?.z ?? 0, len: key.length, map, said };
+      return { key, at, z: q?.z ?? 0, len: key.length, map, theme: isOfTheme(map, w), said };
     });
     rows.forEach((row, i) => { const other = rows.find((r, o) => o < i && spoil(r, row)); if (other) E(id, `«${row.key}» y «${other.key}» se destripan: misma familia, o la pista de una dice la otra`); });
+    const themed = rows.filter((row) => row.theme).length;
+    if (rule.themed && themed < rule.themed && hasTheme(p.m)) E(id, `solo ${themed} de sus palabras son del tema (hacen falta ${rule.themed})`);
     if (boardLayout(rows).cols > CROSSWORDS.maxCols) E(id, `ocupa ${boardLayout(rows).cols} columnas`);
     return rows;
   };
@@ -314,7 +328,7 @@ export function checkPuzzles(banks, puzzles, { dailyGap = BUILD.dailyGap, full =
   const inMaps = Object.values(puzzles.maps).flat().flatMap((p) => p.r.map(([w]) => boardText(w)));
   const other = puzzles.daily.list.reduce((n, p) => n + p.r.filter((row) => row[2]).length, 0);
   return { errors, info: {
-    mapas: Object.keys(puzzles.maps).length, palabrasDeMapas: new Set(inMaps).size, zonas: zones.map(summary),
+    mapas: Object.keys(puzzles.maps).length, palabrasDeMapas: new Set(inMaps).size, zonas: zones.map((rows, i) => ({ ...summary(rows), ...(ZONES[i].themed && { delTema: `${Math.round((100 * rows.filter((r) => r.theme).length) / Math.max(1, rows.length))}%` }) })),
     diario: { dias: puzzles.daily.list.length, hasta: puzzles.daily.list.length ? addDays(puzzles.daily.start, puzzles.daily.list.length - 1) : null, ...summary(daily), palabras: new Set(daily.map((r) => r.key)).size, deOtroMapa: `${Math.round((100 * other) / Math.max(1, daily.length))}%` },
     enLinea: Object.fromEntries(Object.entries(online).map(([level, rows]) => [level, { crucigramas: puzzles.online[level].length, ...summary(rows) }])),
   } };

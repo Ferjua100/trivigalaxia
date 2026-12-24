@@ -165,10 +165,21 @@ export default function createFriendsService(ctx) {
     return { status: 'accepted', user: { ...publicOf(otherId), online: isOnline(otherId), since: toIso(now) }, rewards, wallet: ctx.services.users.getWallet(userId) };
   }
 
-  /** ¿Tiene `userId` silenciado a `otherId`? (bloqueado, o le rechazó una solicitud hace menos de REJECT_MUTE_MS) */
+  /** ¿Tiene `userId` silenciado a `otherId`? (bloqueado, le rechazó una solicitud hace menos de REJECT_MUTE_MS, o se quejó de un mensaje suyo y su profe aún no lo ha visto) */
   function hasMuted(userId, otherId) {
+    if (ctx.services.crosswordMessages?.isQuiet(otherId, userId)) return true;
     const mute = sql.mute.get(userId, otherId);
     return Boolean(mute && (mute.kind === 'blocked' || ctx.now() - mute.createdAt < REJECT_MUTE_MS));
+  }
+
+  /**
+   * Se acaba la amistad de estos dos. Si uno se había quejado de un mensaje del otro, la queja puede acabar con ella: sus solicitudes quedan
+   * silenciadas como tras un rechazo, la quite quien la quite. Se llama antes de borrar la fila.
+   */
+  function muteAfterReport(a, b) {
+    for (const [me, other] of [[a, b], [b, a]]) {
+      if (ctx.services.crosswordMessages?.isQuiet(other, me)) sql.setMute.run({ me, other, kind: 'rejected', now: ctx.now() });
+    }
   }
 
   const hasBlocked = (userId, otherId) => sql.mute.get(userId, otherId)?.kind === 'blocked';
@@ -275,6 +286,7 @@ export default function createFriendsService(ctx) {
     ctx.tx(() => {
       if (otherId === userId) throw errors.validation('No puedes bloquearte a ti mismo.', { field: 'userId' });
       if (!ctx.services.users.getById(otherId)) throw errors.notFound('No encontramos a ese jugador.');
+      muteAfterReport(userId, otherId);
       sql.remove.run(...pairOf(userId, otherId));
       sql.setMute.run({ me: userId, other: otherId, kind: 'blocked', now: ctx.now() });
     });
@@ -299,6 +311,7 @@ export default function createFriendsService(ctx) {
   function remove(userId, otherId) {
     ctx.tx(() => {
       if (pairRow(userId, otherId)?.status !== 'accepted') throw errors.notFound('Ese jugador no está en tu lista de amigos.');
+      muteAfterReport(userId, otherId);
       sql.remove.run(...pairOf(userId, otherId));
     });
     notify('removed', userId, otherId);

@@ -60,7 +60,7 @@ const SONIDOS = {
   casi: (G, t) => { madera(G, t, 262, 0.2); madera(G, t + 0.12, 220, 0.18); },
   secreta: (G, t, { n = 6 }) => {
     aire(G, t, { g: 0.05, a: 0.5, d: 0.6, f: 500, hasta: 5200, q: 0.7, eco: 0.4 });
-    for (let i = 0; i < n; i++) lamina(G, t + 0.62 + i * 0.11, nota(i + 1), 0.15, 0.4, 0.35);
+    for (let i = 0; i < n; i++) lamina(G, t + 0.62 + i * 0.11, nota((i % 10) + 1), 0.15, 0.4, 0.35);   // un mensaje tiene hasta 24: la escalera vuelve a empezar
     const fin = t + 0.95 + n * 0.11;
     for (const f of ['C4', 'G4', 'C5', 'E5', 'G5']) tono(G, fin, hz(f), { g: 0.075, d: 1.3, a: 0.012, type: 'triangle', eco: 0.5 });
     tono(G, fin, 140, { g: 0.26, d: 0.2, hasta: 55 });

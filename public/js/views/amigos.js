@@ -1,7 +1,8 @@
 // TriviGalaxia — AMIGOS · #/amigos  (docs/API.md §14)
 //
 // Tu lista de amigos (avatar, nivel, liga y si están conectados), las solicitudes que te llegan y las que has
-// enviado, y un buscador por apodo. Seguro por diseño: sin chat, sin texto libre y sin datos personales.
+// enviado, y un buscador por apodo. Seguro por diseño: sin chat y sin datos personales. «Mensaje» lleva a
+// los mensajes secretos de los crucigramas (docs/CRUCIGRAMAS.md §12): a quién se le puede escribir qué lo decide el servidor.
 //
 //   .amigos
 //     ScreenHeader  (acción: «Añadir amigo» → lleva al buscador)
@@ -19,6 +20,7 @@ import {
 } from '/js/ui/index.js';
 import { icon, createMascot } from '/js/art/index.js';
 import { control, onControl } from '/js/core/control.js';
+import { gameAvailable } from '/js/core/games.js';
 import { ACCOUNT } from '/shared/constants.js';
 import { leagueName, playerAvatar, failState, friendActions } from '/js/views/perfil/social.js';
 import { RankBadge } from '/js/ui/rank.js';
@@ -47,7 +49,7 @@ export default async function view(ctx) {
   const search = buildSearch();
   const safety = h('aside.amigos-safe', { aria: { label: 'Consejo de seguridad' } },
     h('span.amigos-safe__icon', { aria: { hidden: 'true' } }, icon('escudo', { size: null })),
-    h('p', h('strong', 'Añade solo a amigos que conozcas de verdad.'), ' Aquí no hay chat y nadie ve tus datos.'));
+    h('p', h('strong', 'Añade solo a amigos que conozcas de verdad.'), ' Nadie ve tus datos, y quien no es tu amigo no te puede escribir.'));
   const grid = h('div.amigos__grid',
     h('div.amigos__main', inBox, listBox),
     h('div.amigos__side', search.el, safety, outBox));
@@ -129,6 +131,7 @@ export default async function view(ctx) {
         h('span.amigos-card__go', { aria: { hidden: 'true' } }, icon('flecha-derecha', { size: null }))),
       h('div.amigos-card__actions',
         !control.modeOn('private') ? null : Button({ label: 'Retar', icon: 'rayo', size: 'sm', variant: on ? 'primary' : 'secondary', ariaLabel: `Retar a ${f.username}`, dataset: { act: 'retar' }, onClick: () => ctx.navigate('/online', { query: { retar: f.username } }) }),
+        !gameAvailable('crosswords') ? null : Button({ label: 'Mensaje', icon: 'editar', size: 'sm', variant: 'secondary', ariaLabel: `Mandar un mensaje secreto a ${f.username}`, dataset: { act: 'mensaje' }, onClick: () => ctx.navigate('/crucigramas/mensaje', { query: { para: f.id } }) }),
         Button({ label: 'Perfil', icon: 'perfil', size: 'sm', variant: 'ghost', ariaLabel: `Ver el perfil de ${f.username}`, dataset: { act: 'perfil' }, onClick: () => ctx.navigate(`/perfil/${encodeURIComponent(f.username)}`) }),
         IconButton({ icon: 'borrar', label: `Eliminar a ${f.username} de tus amigos`, size: 'sm', dataset: { act: 'eliminar' }, onClick: () => removeFriend(f) })));
   }

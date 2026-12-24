@@ -26,8 +26,11 @@ export function createInvites(hub) {
 
   const pendingOf = (predicate) => [...invites.values()].filter(predicate);
 
+  /** Se quejó de un mensaje de quien le invita (docs/CRUCIGRAMAS.md §12.1): no le llega, y quien invita ve lo mismo que si no le contestaran. */
+  const isQuiet = (invite) => Boolean(ctx.services.crosswordMessages?.isQuiet(invite.fromUserId, invite.toUserId));
+
   /** Invitaciones vivas que ha recibido un jugador (para el mensaje `session`). */
-  const pendingFor = (userId) => pendingOf((invite) => invite.toUserId === userId && hub.rooms.has(invite.code)).map(view);
+  const pendingFor = (userId) => pendingOf((invite) => invite.toUserId === userId && hub.rooms.has(invite.code) && !isQuiet(invite)).map(view);
 
   function assertCanInvite(room, inviter, toUserId) {
     const { users, presence } = ctx.services;
@@ -56,7 +59,7 @@ export function createInvites(hub) {
     const invite = { id: randomBytes(8).toString('hex'), code: room.code, fromUserId: member.userId, toUserId, expiresAt: ctx.now() + hub.timings.inviteTtlMs, timer: null };
     invite.timer = hub.later(hub.timings.inviteTtlMs, () => invites.delete(invite.id));
     invites.set(invite.id, invite);
-    ctx.gateway.sendToUser(toUserId, { t: 'invite', now: ctx.now(), invite: view(invite) });
+    if (!isQuiet(invite)) ctx.gateway.sendToUser(toUserId, { t: 'invite', now: ctx.now(), invite: view(invite) });
     return { id: invite.id, userId: toUserId, expiresAt: invite.expiresAt };
   }
 

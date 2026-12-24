@@ -130,5 +130,6 @@ export function boardView(puzzle, board, { clues, image }) {
       hidden: board.secret.known ? 0 : hiddenSecret(puzzle, board), word: board.secret.known ? puzzle.secret.w : null, phrase: board.secret.known ? puzzle.secret.t : null,
     },
     helps: board.helps, told: board.told, stars: boardStars(board), done: boardDone(board),
+    ...(puzzle.sheets ? { sheets: puzzle.sheets } : {}),      // mensajes secretos (§12.3): qué filas se enseñan a la vez
   };
 }

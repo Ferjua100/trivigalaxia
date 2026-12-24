@@ -38,7 +38,7 @@ export default async function view(ctx) {
     let titulo, texto, boton, sigue;
     if (aMedias) {
       const { rowsDone, rows, kind, n } = aMedias;
-      titulo = kind === 'daily' ? 'El de cada día' : kind === 'sent' ? 'El que te ha enviado un amigo' : info.name;
+      titulo = kind === 'daily' ? 'El de cada día' : kind === 'sent' ? (aMedias.message ? 'Un mensaje secreto para ti' : 'El que te ha enviado un amigo') : info.name;
       texto = `${kind === 'map' ? `Nivel ${n} · ` : ''}${rowsDone} de ${rows} filas hechas`;
       boton = '¡Seguir!'; sigue = () => jugar(aMedias.play);
     } else if (toca) {
@@ -89,7 +89,7 @@ export default async function view(ctx) {
   function puertas() {
     const { sends, online } = datos;
     return h('div.cruc-puertas',
-      puerta({ icon: 'amigos', title: 'De tus amigos', text: sends ? (sends === 1 ? 'Tienes uno nuevo' : `Tienes ${sends} nuevos`) : 'Envía uno y a ver quién lo saca mejor', to: '/crucigramas/envios', badge: sends }),
+      puerta({ icon: 'amigos', title: 'De tus amigos', text: sends ? (sends === 1 ? 'Tienes uno nuevo' : `Tienes ${sends} nuevos`) : 'Envíales un crucigrama o un mensaje secreto', to: '/crucigramas/envios', badge: sends }),
       puerta({ icon: 'online', title: 'Online', text: online.on ? (online.canRooms ? 'Carreras y crucigramas a dúo' : 'Pide permiso a tu familia para jugar') : 'Tu profe lo ha apagado por ahora', to: '/crucigramas/online', off: !online.on }));
   }
   function tira() {

@@ -48,7 +48,7 @@
   {"w":"COLEGIO","z":1,"e":"Sitio con clases y recreo. También se llama escuela","h":"Lo encuentras lleno de mochilas por la mañana y vacío en agosto"},
   {"w":"PEINE","z":1,"e":"Plano y con púas: el peluquero te hace la raya con él","h":"Se abre camino entre tus rizos, y a veces da tirones","img":"dibujo:peine"},
   {"w":"TIJERAS","z":1,"e":"Con ellas recortas un dibujo siguiendo la línea","h":"Hacen chas, chas alrededor de tu oreja, y adiós melena","x":"Hay tijeras especiales para las personas zurdas.","img":"dibujo:tijeras"},
-  {"w":"ZAPATO","z":1,"e":"Va en el pie; si se te desata, te puedes caer","h":"Tiene lengüeta y no habla; pisa la calle y no tiene pies","x":"Hace siglos, el derecho y el izquierdo a veces se hacían iguales.","img":"dibujo:zapato"},
+  {"w":"ZAPATO","z":1,"e":"Va en el pie; si se te desata, te puedes caer","h":"Tiene lengüeta y no habla; pisa la calle y no tiene pies","x":"Hace siglos, el derecho y el izquierdo a veces se hacían iguales.","img":"dibujo:zapato-de-cordones"},
   {"w":"PIZZA","z":1,"e":"Masa plana y redonda: encima le pones jamón o piña","h":"Redonda en el horno, cuadrada en su caja y triangular en tu mano","img":"dibujo:porcion-de-pizza"},
   {"w":"HELADO","z":1,"e":"Bola fría y dulce de fresa, vainilla o chocolate","h":"Si no lo lames deprisa, te baja por la mano hasta el codo","img":"dibujo:helado-de-cucurucho"},
   {"w":"PAPELERA","z":2,"e":"Allí encestas la piel del plátano, en el parque o en clase","h":"Está en la acera con la boca abierta, y come lo que no va al suelo"},

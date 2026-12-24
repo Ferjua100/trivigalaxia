@@ -208,20 +208,23 @@ button.topbar__player:active { transform: translateY(1px) scale(.98); }
 .mainnav__badge { position: absolute; top: .1rem; left: calc(50% + .45rem); }
 @media (min-width: 1024px) {
   #chrome-nav .mainnav {
-    flex-direction: column; justify-content: flex-start; height: 100%; gap: .35rem;
-    padding: calc(var(--safe-t) + var(--sp-4)) .5rem var(--sp-4);
+    /* todo a la vista sin deslizar, también con la letra grande en un portátil bajito: lo que encoge son los huecos y los dibujos, no el texto */
+    flex-direction: column; justify-content: flex-start; height: 100%; gap: min(.35rem, .5vh);
+    padding: calc(var(--safe-t) + min(var(--sp-4), 1.6vh)) .5rem min(var(--sp-4), 1.6vh);
     border-top: 0; border-right: 2px solid var(--line);
     box-shadow: 8px 0 24px rgba(3, 5, 25, .35);
     overflow-y: auto; scrollbar-width: none;
   }
-  #chrome-nav .mainnav__item { flex: none; max-width: none; padding: .55rem .2rem; font-size: var(--fs-xs); gap: .25rem; }
-  #chrome-nav .mainnav__icon { width: 2.3rem; height: 2.3rem; font-size: 1.8rem; }
+  #chrome-nav .mainnav__item { flex: none; max-width: none; padding: min(.55rem, .8vh) .2rem; font-size: var(--fs-xs); gap: min(.25rem, .4vh); }
+  #chrome-nav .mainnav__icon { width: min(2.3rem, 4.6vh); height: min(2.3rem, 4.6vh); font-size: min(1.8rem, 3.6vh); }
   #chrome-nav .mainnav__item.is-active { background: rgba(255, 255, 255, .08); }
   #chrome-nav .mainnav__item.is-active .mainnav__icon { transform: scale(1.16); }
   #chrome-nav .mainnav__item.is-active::after { bottom: auto; left: -.5rem; top: 50%; width: .3rem; height: 1.6rem; margin: -.8rem 0 0; }
-  #chrome-nav .mainnav__brand { display: grid; place-items: center; margin-bottom: var(--sp-3); min-height: 3rem; }
-  #chrome-nav .mainnav__foot { margin-top: auto; display: flex; flex-direction: column; gap: .35rem; }
+  #chrome-nav .mainnav__brand { display: grid; place-items: center; margin-bottom: min(var(--sp-3), 1vh); min-height: min(3rem, 6vh); } #chrome-nav .mainnav__brand svg { max-height: 11vh; }
+  #chrome-nav .mainnav__foot { margin-top: auto; display: flex; flex-direction: column; gap: min(.35rem, .5vh); }
+  #chrome-nav .mainnav__games { padding-block: min(.55rem, .7vh) min(.5rem, .7vh); gap: min(.25rem, .4vh); } #chrome-nav .mainnav__games-icon { width: min(1.9rem, 3.8vh); height: min(1.9rem, 3.8vh); }
 }
+@media (min-width: 1024px) and (max-height: 640px) { #chrome-nav .mainnav__brand { display: none; } }
 .mainnav__brand, .mainnav__foot { display: none; }
 
 /* ---------- «Cambiar de juego» (solo si hay más de uno: ui/chrome.js) ----------

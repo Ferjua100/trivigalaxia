@@ -77,6 +77,8 @@ export function createHub(ctx) {
     for (const member of activePlayers(room)) hub.send(member.conn, snapshotFor(ctx, room, member, shared));
   };
   hub.broadcast = (room, msg) => { for (const member of activePlayers(room)) hub.send(member.conn, msg); };
+  /** Un gesto o una frase: no le sale a quien se ha quejado de un mensaje suyo (docs/CRUCIGRAMAS.md §12.1). Quien lo manda no lo nota. */
+  hub.broadcastFrom = (room, from, msg) => { for (const member of activePlayers(room)) if (!ctx.services.crosswordMessages?.isQuiet(from, member.userId)) hub.send(member.conn, msg); };
 
   // ───────── permisos ─────────
 
@@ -246,7 +248,8 @@ export function createHub(ctx) {
   };
 
   /**
-   * Deja la sala. En espera se borra su ficha; con partida, se queda marcada como `left` (sale en la clasificación, no gana).
+   * Deja la sala. En espera se borra su ficha; con partida, se queda marcada como `left`: sale en la clasificación, y solo gana si
+   * ya había terminado.
    * @param {'left'|'timeout'|'kicked'|'not_allowed'} reason
    */
   hub.leave = (room, member, reason = 'left') => {

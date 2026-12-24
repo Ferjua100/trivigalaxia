@@ -10,7 +10,7 @@ import { activePlayers, boardFor, boardOf, doneRows, helpsLeft, isOpen, isPlayin
 
 const RECENT = 20;             // crucigramas que no se repiten, por sala y por jugador
 const RECENT_KEY = 'cw:recent';
-/** Filas que tiene que llevar quien se va para que ganarle cuente (si no, dos cuentas compinchadas ganarían sin jugar). */
+/** Filas que tiene que llevar algún rival para que ganarle cuente, se haya ido o no (si no, dos cuentas compinchadas ganarían sin jugar). */
 const RIVAL_ROWS = 2;
 /** Parte de las filas que hay que acertar para cobrar la participación. */
 const SHARE = Object.freeze({ race: 1 / 2, duo: 1 / 4 });
@@ -197,17 +197,20 @@ export function createEngine(hub) {
     const active = activePlayers(room);
     if (!active.length) { finish(room, 'time'); return true; }      // se han ido todos: cada uno cobra lo que llevara
     if (room.mode === 'race') {
-      const gone = [...room.players.values()].filter((player) => player.left);
+      const all = [...room.players.values()], gone = all.filter((player) => player.left);
       // Se ha quedado solo: si alguno de los que se fueron había jugado de verdad, puede terminar y gana; si no, no hubo carrera.
       if (active.length === 1 && active[0].finishedAt === null && !gone.some((player) => doneRows(player.board) >= RIVAL_ROWS)) { finish(room, 'abandoned'); return true; }
-      if (room.phase === 'playing' && active.every((player) => player.finishedAt !== null || !counts(player)) && active.some((player) => player.finishedAt !== null)) { finish(room, 'finished'); return true; }
+      if (room.phase === 'playing' && active.every((player) => player.finishedAt !== null || !counts(player)) && all.some((player) => player.finishedAt !== null)) { finish(room, 'finished'); return true; }
     }
     return false;
   }
 
-  /** Orden: los que han terminado, por hora; después, por filas y, a igualdad, quien llegó antes a ellas; al final, los que se fueron. */
+  /** ¿Se ha ido a medias? Quien ya había terminado conserva su puesto y su premio aunque se vaya o se le corte la conexión. */
+  const quit = (player) => player.left && player.finishedAt === null;
+
+  /** Orden: los que han terminado, por hora; después, por filas y, a igualdad, quien llegó antes a ellas; al final, los que se fueron a medias. */
   function ranking(room) {
-    return [...room.players.values()].map((player) => ({ player, rows: doneRows(boardOf(room, player)) })).sort((a, b) => Number(a.player.left) - Number(b.player.left)
+    return [...room.players.values()].map((player) => ({ player, rows: doneRows(boardOf(room, player)) })).sort((a, b) => Number(quit(a.player)) - Number(quit(b.player))
       || (a.player.finishedAt ?? Infinity) - (b.player.finishedAt ?? Infinity) || b.rows - a.rows
       || (a.player.rowAt ?? Infinity) - (b.player.rowAt ?? Infinity) || a.player.number - b.player.number);
   }
@@ -221,8 +224,9 @@ export function createEngine(hub) {
     const lines = order.map(({ player, rows }, i) => {
       const own = ownRows(boardOf(room, player), player.id);
       const took = ended !== 'abandoned' && own >= Math.ceil(total * SHARE[room.mode]);
-      const done = room.mode === 'duo' && ended === 'finished';
-      return { player, own, took, line: { playerId: player.id, place: room.mode === 'duo' ? 1 : i + 1, rows, own, finishedAt: player.finishedAt, won: !player.left && took && (done || (room.mode === 'race' && i === 0)), left: player.left } };
+      // a dúo se gana juntos al completar el tablero; en la carrera, el primero, si algún rival ha jugado de verdad
+      const wins = room.mode === 'duo' ? ended === 'finished' : i === 0 && order.some((other) => other.player !== player && other.rows >= RIVAL_ROWS);
+      return { player, own, took, line: { playerId: player.id, place: room.mode === 'duo' ? 1 : i + 1, rows, own, finishedAt: player.finishedAt, won: !quit(player) && took && wins, left: player.left } };
     });
     room.match.result = { ended, ranking: lines.map(({ line }) => line) };
     room.phase = 'finished';
@@ -231,7 +235,10 @@ export function createEngine(hub) {
     for (const { player, own, took, line } of lines) {
       player.ready = false;
       if (!player.left) ctx.services.presence?.setPlaying(player.userId, null);     // quien se fue puede estar ya en otra
-      if (player.userId !== null) player.prize = safeSettle(room, player, { own, took, ...line });
+      if (player.userId === null) continue;
+      player.prize = safeSettle(room, player, { own, took, ...line });
+      // terminó y se fue sin esperar a los demás: ya no ve el resultado, así que se le dice
+      if (player.left && line.finishedAt !== null) ctx.gateway.sendToUser(player.userId, { t: 'cw_race_over', code: room.code, place: line.place, won: line.won, coins: player.prize?.rewards.coins ?? 0 });
     }
     hub.broadcastRoom(room);
     linger(room, hub.timings[room.quick ? 'quickLingerMs' : 'finishedLingerMs']);

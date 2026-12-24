@@ -21,7 +21,7 @@ const TOO_MANY_CODES = 'Has probado muchos códigos. Espera unos minutos y píde
 const conflict = (reason, message, details = {}) => errors.conflict(message, { reason, ...details });
 
 /**
- * @param {{ db: import('better-sqlite3').Database, tx: Function, now: () => number, limiter: any, services: any }} ctx
+ * @param {{ db: import('better-sqlite3').Database, tx: Function, now: () => number, limiter: any, gateway: any, services: any }} ctx
  */
 export default function createGroupsService(ctx) {
   const { db } = ctx;
@@ -41,7 +41,7 @@ export default function createGroupsService(ctx) {
     remove: db.prepare('DELETE FROM class_groups WHERE id = ? AND teacher_id = ?'),
 
     // La semana sale del índice (user_id, day): barata aunque haya años de respuestas guardadas.
-    members: db.prepare(`SELECT m.user_id AS userId, m.alias, m.joined_at AS joinedAt, m.joined_day AS joinedDay,
+    members: db.prepare(`SELECT m.user_id AS userId, m.alias, m.joined_at AS joinedAt, m.joined_day AS joinedDay, m.message_ok_at AS messageOkAt,
         u.username, u.equipped_avatar AS avatar, u.equipped_frame AS frame, u.grade, u.xp,
         (SELECT MAX(s.day) FROM answer_stats s WHERE s.user_id = m.user_id AND s.day >= m.joined_day) AS lastAnswerDay,
         (SELECT MAX(gh.day) FROM game_history gh WHERE gh.user_id = m.user_id AND gh.day >= m.joined_day) AS lastGameDay,
@@ -54,14 +54,17 @@ export default function createGroupsService(ctx) {
     homeworkByMember: db.prepare(`SELECT userId, COUNT(*) AS total, SUM(done) AS done FROM (${ASSIGNED_SQL}) GROUP BY userId`),
     memberIds: db.prepare('SELECT user_id AS id FROM class_group_members WHERE group_id = ?'),
     setAlias: db.prepare('UPDATE class_group_members SET alias = ? WHERE group_id = ? AND user_id = ?'),
+    approve: db.prepare('UPDATE class_group_members SET message_ok_at = ? WHERE group_id = ? AND user_id = ? AND message_ok_at IS NULL'),
+    waiting: db.prepare(`SELECT g.id AS groupId, m.user_id AS userId, m.alias, m.joined_at AS joinedAt FROM class_groups g
+      JOIN class_group_members m ON m.group_id = g.id AND m.message_ok_at IS NULL WHERE g.teacher_id = ?`),
     removeMember: db.prepare('DELETE FROM class_group_members WHERE group_id = ? AND user_id = ?'),
     addMember: db.prepare('INSERT INTO class_group_members (group_id, user_id, joined_at, joined_day) VALUES (?, ?, ?, ?)'),
 
-    byCode: db.prepare(`SELECT g.id, g.name, g.color, g.grade, g.join_open AS joinOpen, t.username AS teacher,
+    byCode: db.prepare(`SELECT g.id, g.teacher_id AS teacherId, g.name, g.color, g.grade, g.join_open AS joinOpen, t.username AS teacher,
         (SELECT COUNT(*) FROM class_group_members m WHERE m.group_id = g.id) AS memberCount,
         EXISTS (SELECT 1 FROM class_group_members m WHERE m.group_id = g.id AND m.user_id = @userId) AS isMember
       FROM class_groups g JOIN users t ON t.id = g.teacher_id AND t.is_teacher = 1 WHERE g.code = @code`),
-    ofStudent: db.prepare(`SELECT g.id, g.name, g.color, t.username AS teacher, m.joined_at AS joinedAt
+    ofStudent: db.prepare(`SELECT g.id, g.name, g.color, t.username AS teacher, m.joined_at AS joinedAt, m.message_ok_at AS messageOkAt
       FROM class_group_members m JOIN class_groups g ON g.id = m.group_id JOIN users t ON t.id = g.teacher_id AND t.is_teacher = 1
       WHERE m.user_id = ? ORDER BY m.joined_at, g.id`),
   };
@@ -134,6 +137,7 @@ export default function createGroupsService(ctx) {
   /** Borra el grupo con sus deberes e intentos (en cascada). Lo ganado por los alumnos se conserva. */
   function remove(teacherId, groupId) {
     if (!sql.remove.run(groupId, teacherId).changes) throw errors.notFound('No encontramos esa clase.');
+    classmatesGone();
   }
 
   // ───────────────────────── alumnos (profe) ─────────────────────────
@@ -150,6 +154,7 @@ export default function createGroupsService(ctx) {
       grade: row.grade,
       level: levelFromXp(row.xp).level,
       joinedAt: toIso(row.joinedAt),
+      approved: row.messageOkAt !== null,
       lastPlayedDay: [row.lastAnswerDay, row.lastGameDay].filter(Boolean).sort().at(-1) ?? null,
       week: { answers: row.answers, correct: row.correct, accuracy: percent(row.correct, row.answers) },
       homework: { done: homework.get(row.userId)?.done ?? 0, total: homework.get(row.userId)?.total ?? 0 },
@@ -181,6 +186,43 @@ export default function createGroupsService(ctx) {
   function removeMember(teacherId, groupId, userId) {
     requireOwned(teacherId, groupId);
     if (!sql.removeMember.run(groupId, userId).changes) throw errors.notFound('Ese alumno no está en esta clase.');
+    classmatesGone();
+  }
+
+  // ───────────────────────── visto bueno (docs/CRUCIGRAMAS.md §12.1) ─────────────────────────
+  // Quien entra con el código está en la clase para todo, menos para escribir y recibir mensajes con sus palabras: eso, cuando el profe lo
+  // reconoce. Va en su fila de la clase, así que salir y volver a entrar lo pierde.
+
+  /** Alguien ha dejado de compartir clase: los mensajes sin abrir que solo valen entre compañeros se retiran. */
+  const classmatesGone = () => ctx.services.crosswordMessages?.takeBackApart();
+  const messagesOn = () => ctx.services.control.isMessagesOn();
+
+  /**
+   * Da el visto bueno a esos alumnos. Se mandan los que el profe ha visto en su lista, nunca «todos»: si alguien entra mientras lo piensa, no se
+   * cuela. A quien ya no esté se le pasa por alto. @returns {{ approved: number[], waiting: number }} los nuevos, y cuántos quedan sin él
+   */
+  function approve(teacherId, groupId, input) {
+    const ids = [...new Set(v.array(input, 'alumnos', { field: 'userIds', min: 1, max: GROUPS.maxMembers, of: (id) => v.id(id, 'alumno', { field: 'userIds' }) }))];
+    const { name } = requireOwned(teacherId, groupId);
+    const approved = ctx.tx(() => ids.filter((id) => sql.approve.run(ctx.now(), groupId, id).changes));
+    if (messagesOn() && approved.length) {
+      for (const id of approved) ctx.gateway.sendToUser(id, { t: 'class_approved', groupId, groupName: name });
+      // Sus amigos de la clase pueden tener abierta la pantalla de escribirles: que se ponga al día, sin ningún aviso.
+      const friends = new Set(approved.flatMap((id) => ctx.services.presence.friendIds(id)));
+      for (const { id } of sql.memberIds.all(groupId)) if (friends.has(id) && !approved.includes(id)) ctx.gateway.sendToUser(id, { t: 'class_friend_approved', groupId });
+    }
+    return { approved, waiting: sql.waiting.all(teacherId).filter((row) => row.groupId === groupId).length };
+  }
+
+  /** Quién espera el visto bueno en cada clase de ese profe, solo las que tienen a alguien: para verlo al encender los mensajes. */
+  function waiting(teacherId) {
+    const rows = Map.groupBy(sql.waiting.all(teacherId), (row) => row.groupId);
+    return list(teacherId).filter(({ id }) => rows.has(id)).map(({ id, name, color, grade, joinOpen }) => ({
+      id, name, color, grade, joinOpen, students: rows.get(id).map(({ userId, alias, joinedAt }) => {
+        const { username, level, equipped } = ctx.services.users.toPublic(ctx.services.users.getById(userId));
+        return { userId, username, alias, avatar: equipped.avatar, level, joinedAt: toIso(joinedAt) };
+      }).sort(byName),
+    }));
   }
 
   // ───────────────────────── entrar y salir (alumno) ─────────────────────────
@@ -221,25 +263,29 @@ export default function createGroupsService(ctx) {
   }
 
   function join(user, code, ip) {
-    return ctx.tx(() => {
+    const { teacherId, ...group } = ctx.tx(() => {
       const row = findByCode(user, code, ip);
       if (row.isMember) throw conflict('already_member', '¡Ya estás en esta clase!');
       const now = ctx.now();
       sql.addMember.run(row.id, user.id, now, gameDay(now));
-      return { id: row.id, ...visibleOf(row), joinedAt: toIso(now) };
+      return { teacherId: row.teacherId, id: row.id, ...visibleOf(row), joinedAt: toIso(now), waiting: messagesOn() };
     });
+    if (messagesOn()) ctx.gateway.sendToUser(teacherId, { t: 'class_waiting', groupId: group.id });
+    return group;
   }
 
   /** Salirse. Sus intentos de deberes se conservan por si vuelve, pero el profe deja de verlos. */
   function leave(userId, groupId) {
     if (!sql.removeMember.run(groupId, userId).changes) throw errors.notFound('No estás en esa clase.');
+    classmatesGone();
   }
 
-  const ofStudent = (userId) => sql.ofStudent.all(userId).map((row) => ({ ...row, joinedAt: toIso(row.joinedAt) }));
+  /** `waiting`: aún no tiene el visto bueno para escribir con sus palabras. Con los mensajes apagados no se le dice nada: no hay qué esperar. */
+  const ofStudent = (userId) => sql.ofStudent.all(userId).map(({ messageOkAt, ...row }) => ({ ...row, joinedAt: toIso(row.joinedAt), waiting: messageOkAt === null && messagesOn() }));
 
   return {
     list, create, update, renewCode, remove, requireOwned,
-    members, requireMember, setAlias, removeMember,
+    members, requireMember, setAlias, removeMember, approve, waiting,
     memberIds: (groupId) => sql.memberIds.all(groupId).map((row) => row.id),
     previewJoin, join, leave, ofStudent,
   };

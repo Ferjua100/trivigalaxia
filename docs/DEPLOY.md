@@ -598,6 +598,27 @@ cuenta esto:
   cualquier cosa en el Panel del profe, al actualizar de nuevo **vuelve a estar encendida**. Mira si sigue como la tenías.
 - Como siempre, una copia de seguridad hecha con la versión nueva no se puede restaurar en la anterior.
 
+**Crucigramas y mensajes secretos** (docs/CRUCIGRAMAS.md). Antes de actualizar, descarga una copia de seguridad desde el panel. Al
+actualizar a la versión que los trae no hay que hacer nada más ni se toca nada de lo que ya había. Ten en cuenta esto:
+
+- Al entrar, todo el mundo ve «¿A qué jugamos hoy?», con el Trivial y Crucigramas. **Crucigramas nace encendido**, también para jugar
+  con otros y para enviarse mensajes preparados entre amigos. Si no lo quieres todavía, apágalo en el Panel del profe.
+- **«Mensajes escritos por los alumnos» nace apagado.** Antes de encenderlo, mira en Mis clases que en cada clase estén solo tus
+  alumnos y cierra la entrada.
+- Quien tuviera el juego abierto sigue con lo suyo; al cambiar de pantalla ve «Hay una versión nueva del juego» y solo tiene que recargar.
+
+Si vuelves a una versión anterior a la de los crucigramas, se puede jugar a todo lo demás y no se pierde nada, pero allí:
+
+- **La copia de seguridad del panel no funciona**: dice «No se ha podido hacer la copia», y repetir no sirve. Descarga una **antes de volver
+  atrás**. Con la versión anterior ya puesta sí funciona `node tools/backup-db.mjs`, en el servidor. (Desde esta versión en adelante,
+  la copia del panel también sale tras volver atrás.)
+- Los crucigramas, las ayudas, los envíos y los mensajes no se ven, pero esperan guardados: al actualizar de nuevo siguen ahí.
+- **Los interruptores del Panel del profe**: si allí cambias cualquier cosa, al actualizar de nuevo los de los crucigramas vuelven
+  encendidos y el de los mensajes escritos, apagado. Mira si siguen como los tenías.
+- Si allí se cambia un ajuste de un alumno (la letra grande, por ejemplo), «Pistas de los crucigramas» vuelve a lo de fábrica.
+- Quien tuviera abierto «¿A qué jugamos hoy?» verá «Planeta no encontrado», con un botón para ir al inicio.
+- Como siempre, una copia de seguridad hecha con la versión nueva no se puede restaurar en la anterior.
+
 Durante la actualización el juego se corta alrededor de un minuto. **Las preguntas con reloj siguen contando durante el corte**:
 a quien tenga a la vista una pregunta de una partida con tiempo (Partida rápida, Supervivencia, Campaña…) se le puede acabar el
 tiempo de esa pregunta mientras el juego está apagado, y la Contrarreloj gasta su minuto igual. La partida no se pierde, pero esa

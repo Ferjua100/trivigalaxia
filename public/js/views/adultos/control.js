@@ -114,13 +114,14 @@ export function JuegoOnline(ctx, z) {
 
     const safety = Panel({ pad: 'md', title: 'Así es el juego online', icon: 'escudo', class: 'adultos-safety' },
       Facts([
-        { icon: 'cruz', title: 'Sin chat libre', text: 'Nadie puede escribir mensajes. Solo se pueden enviar estos emoticonos y frases ya preparadas:',
+        { icon: 'cruz', title: 'Sin chat libre', text: 'En las partidas nadie puede escribir. Solo se pueden enviar estos emoticonos y frases ya preparadas:',
           extra: h('div.adultos-chips',
             h('span.adultos-emotes', { aria: { label: 'Emoticonos permitidos' } }, EMOTES.map((e) => h('span.adultos-emote', e))),
             QUICK_PHRASES.map((p) => h('span.adultos-phrase', p))) },
         { icon: 'perfil', title: 'Apodos filtrados, sin datos personales', text: 'Los apodos pasan un filtro de palabras malsonantes. El juego no pide nombre real, correo, teléfono ni fotos.' },
         { icon: 'online', title: 'Solo personas, sin bots', text: 'En la Batalla rápida todos los rivales son otros jugadores (de 2 a 4). Si no hay nadie buscando, espera o puede crear una sala privada con código.' },
-        { icon: 'amigos', title: 'Amigos con permiso', text: 'Se añaden por apodo y la otra persona tiene que aceptar. No hay mensajes. El perfil de juego (apodo, avatar, nivel, liga y logros) lo puede ver cualquier jugador; la racha, las estadísticas de partidas, el número de amigos y si está conectado, solo sus amigos. Quien tiene el online desactivado no aparece en las búsquedas.' },
+        { icon: 'amigos', title: 'Amigos con permiso', text: 'Se añaden por apodo y la otra persona tiene que aceptar. El perfil de juego (apodo, avatar, nivel, liga y logros) lo puede ver cualquier jugador; la racha, las estadísticas de partidas, el número de amigos y si está conectado, solo sus amigos. Quien tiene el online desactivado no aparece en las búsquedas.' },
+        { icon: 'editar', title: 'Mensajes secretos, con límites', text: 'En los crucigramas, un amigo puede mandarle un mensaje ya preparado. Con sus propias palabras solo se escriben amigos de la misma clase, con el visto bueno del profe a los dos y si lo ha encendido: viene apagado. Los de cariño, solo entre compañeros de clase. El filtro no lo para todo; el profe puede leerlos. Con «Esto no me ha gustado» deja de llegarle todo lo de esa persona. Con el juego online desactivado no se envían ni se reciben.' },
         { icon: 'sala', title: 'Invitaciones solo de amigos', text: 'Un amigo conectado puede invitarle a su sala: le llega un aviso que puede aceptar o ignorar.' },
         { icon: 'clase', title: 'Modo clase', text: 'El profe (con la «Cuenta de profe» activada) proyecta las preguntas y el alumnado solo responde. Se puede entrar como invitado con un nombre (también filtrado).' },
       ]));

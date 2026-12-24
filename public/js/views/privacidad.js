@@ -2,7 +2,7 @@
 //
 // Política de privacidad en lenguaje claro para familias, fiel a lo que el juego hace de verdad (docs/SPEC.md §4 y §10):
 // sin correo ni nombre real al registrarse, solo apodo y progreso, una cookie de sesión, sin publicidad ni rastreadores, sin
-// chat libre, y cómo descargar o borrar la cuenta desde la Zona de adultos. «Clases y deberes» sigue docs/CLASES.md §1 y §3: si
+// chat libre (los mensajes secretos, docs/CRUCIGRAMAS.md §12.7), y cómo descargar o borrar la cuenta desde la Zona de adultos. «Clases y deberes» sigue docs/CLASES.md §1 y §3: si
 // cambia lo que se guarda o lo que ve el profe, hay que cambiarlo también aquí.
 // Responsable y contacto salen de la configuración del servidor (GET /healthz → privacy); si faltan, solo la cuenta
 // administradora ve una nota que le pide revisarla y configurarlos.
@@ -25,7 +25,7 @@ export default async function privacidad(ctx) {
   const resumen = h('ul.privacidad-summary', { aria: { label: 'Resumen' } },
     [['perfil', 'Solo un apodo', 'Para jugar no se pide correo, nombre real ni teléfono. Basta un apodo inventado.'],
       ['escudo', 'Sin anuncios ni rastreadores', 'No hay publicidad, ni analítica de terceros, ni compras con dinero real.'],
-      ['online', 'Sin chat libre', 'Entre jugadores solo hay emojis y frases ya preparadas.'],
+      ['online', 'Sin chat libre', 'Entre jugadores, emojis, frases y mensajes preparados. Escribir con sus palabras, solo en la misma clase, con el visto bueno del profe y si lo enciende.'],
       ['adultos', 'La familia decide', 'Desde la Zona de adultos se pueden descargar o borrar todos los datos.']]
       .map(([ico, t, d]) => h('li.privacidad-summary__item', h('span.privacidad-summary__icon', icon(ico, { size: null })), h('b', t), h('span', d))));
 
@@ -65,6 +65,7 @@ export default async function privacidad(ctx) {
         [b('Lo que pasa en las partidas'), ': puntuaciones, aciertos y fallos por planeta y dificultad, las preguntas falladas (para el Repaso), misiones, logros y racha de días. De «El Gran Viaje», además, el mapa y los emblemas conseguidos.'],
         [b('Las partidas online a medias'), ', solo si el juego se actualiza mientras se juega: la sala se guarda unos minutos, con los apodos y por dónde iba cada uno, para poder seguirla al volver. Después se borra, y no va en las copias de seguridad.'],
         [b('Los crucigramas'), ': cuáles ha hecho y cómo le han salido, las letras que lleva en los que tiene a medias, y los que ha enviado o recibido de un amigo. Los enviados se borran solos unos días después de terminar o caducar.'],
+        [b('Los mensajes secretos'), ' (un crucigrama que esconde un mensaje corto): quién lo manda, a quién, qué dice y cuándo. También los que el juego no ha dejado enviar, si a alguien no le ha gustado alguno y a qué alumnos les ha parado los mensajes su profe. ', b('Se borran solos a los 60 días'), ', o antes si se borra la cuenta de cualquiera de los dos. De quién no quiere recibir nada, tras «Esto no me ha gustado», se guarda hasta que lo revisa su profe, lo cambia quien se quejó o dejan de ser amigos; entonces, durante un mes, tampoco le llegan sus solicitudes.'],
         [b('La lista de amigos'), ' (sus apodos), que vale para los dos juegos.'],
         [b('Los paquetes de los profes'), ': las preguntas que escribe cada profe y, de cada alumno, cuáles ha comprado, cuándo y por cuántas monedas. Quien compra un paquete ve el apodo del profe que lo hizo; el profe solo ve cuántos alumnos lo tienen.'],
         [b('Las fotos que un profe sube a sus preguntas'), ': solo la imagen, en pequeño. Antes de guardarla se le quitan los datos que añade el móvil, como el lugar y la fecha. La ven quienes juegan el paquete y cualquiera que tenga el enlace de la imagen; por eso se pide a los profes ', b('no subir fotos en las que se reconozca a alumnos'), '. Se borra sola cuando ya no se usa en ninguna pregunta, deber ni informe.'],
@@ -81,15 +82,16 @@ export default async function privacidad(ctx) {
         ['Su apodo, avatar, curso y nivel, el día que entró en la clase y el ', b('último día que ha jugado'), ' desde entonces.'],
         [b('Cómo le va'), ': cuántas preguntas contesta y acierta por tema, dificultad y semana, y las preguntas que más falla. Sale de todas sus partidas de preguntas, no solo de los deberes (los crucigramas no se le enseñan), y cuenta ', b('desde el día en que entra en la clase'), ' (ese día entero incluido). Lo de antes no se le enseña, con una excepción: si vuelve a fallar una pregunta que ya había fallado, el número de fallos de esa pregunta es el total.'],
         [b('Sus deberes'), ': si los ha hecho, está a medias o no ha empezado, sus notas, cuántas veces los ha intentado, cuándo los terminó y si fue fuera de plazo.'],
-        [b('Los premios'), ' que ha dado en esa clase.']),
-      p(b('Qué no ve'), ': la contraseña que haya elegido el alumno (la que le ponga el propio profe desde la Zona de adultos sí), el código de recuperación, los amigos ni los ajustes. Los compañeros de clase no ven quién más está en ella ni los resultados de nadie.'),
+        [b('Los premios'), ' que ha dado en esa clase.'],
+        [b('Los mensajes secretos'), ' entre alumnos de su clase: los enviados, los que el juego ha parado y los que alguien ha marcado con «Esto no me ha gustado». Puede borrarlos y parar los mensajes de un alumno; eso sigue valiendo aunque el alumno se salga de la clase. Si un mensaje parece pedir ayuda, no se envía y le sale un aviso, aunque fuera para alguien de otra clase (en ese caso no se le dice para quién).']),
+      p(b('Qué no ve'), ': la contraseña que haya elegido el alumno (la que le ponga el propio profe desde la Zona de adultos sí), el código de recuperación, la lista de amigos ni los ajustes. Los compañeros de clase no ven quién más está en ella ni los resultados de nadie.'),
       p(b('Qué se guarda'), ' por estar en una clase:'),
       lista(
-        ['La clase y la fecha de entrada.'],
+        ['La clase, la fecha de entrada y cuándo le dio su profe el visto bueno para escribir mensajes.'],
         ['De cada intento de los deberes: el orden de las preguntas, la respuesta a cada una, si acertó y cuánto tardó, la nota, y cuándo empezó y terminó.'],
         [b('El «nombre en clase»'), `, si el profe lo escribe: un texto de hasta ${GROUPS.aliasMax} letras para reconocer a su alumno. `, b('Puede ser un dato personal'), ', por ejemplo el nombre de pila. No se le pide al niño o la niña, dentro del juego solo lo ve ese profe, y al escribirlo se le recomienda no poner apellidos.'],
         ['De los profes: sus clases (nombre, curso, color y código) y los deberes que mandan, con sus preguntas. Del Panel del profe, qué está apagado en el juego y qué profe hizo el último cambio (solo lo ven los profes).']),
-      p(b('Al salir de la clase'), ', o si el profe quita al alumno, el profe deja de ver sus datos en el juego en ese momento, y se borran la fecha de entrada y el «nombre en clase». Las respuestas de los deberes se conservan, sin que el profe las vea, por si el alumno vuelve a entrar. Se borran cuando el profe borra esos deberes o la clase, o cuando se borra la cuenta del alumno o la del profe.'),
+      p(b('Al salir de la clase'), ', o si el profe quita al alumno, el profe deja de ver sus datos en el juego en ese momento, y se borran la fecha de entrada, el visto bueno y el «nombre en clase». Las respuestas de los deberes se conservan, sin que el profe las vea, por si el alumno vuelve a entrar. Se borran cuando el profe borra esos deberes o la clase, o cuando se borra la cuenta del alumno o la del profe. Los mensajes que ya se habían escrito con compañeros de esa clase los sigue viendo mientras quede en ella uno de los dos o haya algún aviso sin revisar, hasta que se borran a los 60 días. Si borra la clase, deja de verlos.'),
       p('El profe puede ', b('descargar los resultados'), ' en un archivo (CSV). Esa copia queda en su ordenador, fuera del juego, y es responsabilidad suya cuidarla y borrarla.')),
 
     bloque('escudo', 'Qué no se guarda ni se pide',
@@ -112,9 +114,10 @@ export default async function privacidad(ctx) {
     bloque('online', 'Al jugar con otras personas',
       lista(
         ['Cualquier jugador puede ver el ', b('perfil de juego'), ': apodo, avatar, título, nivel, liga y trofeos, logros, estrellas y planetas. ', b('Solo sus amigos'), ' ven además la racha de días, el número de amigos, el mes en que empezó a jugar, las estadísticas de sus partidas (partidas jugadas, porcentaje de aciertos, récords y crucigramas hechos) y si está conectado. Nadie ve ahí un nombre real, salvo que se haya usado como apodo.'],
-        [b('No hay chat libre'), ': solo emojis y frases ya preparadas, con límite de frecuencia.'],
-        ['Los amigos se añaden por apodo y ', b('hace falta aceptar la solicitud'), '. No pueden enviarse mensajes.'],
-        ['Entre amigos se pueden mandar ', b('crucigramas'), ', sin ningún texto: el otro ve quién se lo envía y, cuando los dos lo han terminado, cómo le ha salido a cada uno (estrellas y ayudas) y un gesto ya preparado, si lo hay.'],
+        [b('No hay chat libre'), ': en las salas solo hay emojis y frases ya preparadas, con límite de frecuencia.'],
+        ['Los amigos se añaden por apodo y ', b('hace falta aceptar la solicitud'), '.'],
+        [b('Mensajes secretos'), ': a un amigo se le puede mandar un mensaje preparado. Escribir con sus propias palabras (24 letras como mucho) solo se puede ', b('entre amigos que están en la misma clase, con el visto bueno de su profe a los dos y si lo ha encendido'), '; viene apagado. Los mensajes de cariño, solo entre compañeros de clase. Un filtro frena muchos mensajes que hacen daño o dan datos personales, ', b('pero no todos'), ': por eso el profe puede leerlos, y quien recibe uno puede pulsar «Esto no me ha gustado»: deja de llegarle todo lo de esa persona.'],
+        ['Entre amigos se pueden mandar ', b('crucigramas ya hechos'), ', sin ningún texto: el otro ve quién se lo envía y, cuando los dos lo han terminado, cómo le ha salido a cada uno (estrellas y ayudas) y un gesto ya preparado, si lo hay.'],
         ['En el ', b('Modo clase'), ', los alumnos pueden entrar como invitados con un nombre, sin crear cuenta. El informe final (el nombre con el que jugó cada alumno y sus aciertos) se guarda en la cuenta del profesor que creó la clase.'],
         ['Desde la Zona de adultos se puede limitar el juego online a ', b('solo salas con código'), ' o desactivarlo.'])),
 
@@ -128,14 +131,14 @@ export default async function privacidad(ctx) {
         [b('Borrar la cuenta para siempre'), ': se pide la contraseña y se elimina el perfil, el progreso, los amigos, los paquetes de los profes que tenga, los premios recibidos, las estadísticas y sus respuestas de los deberes. Si es una cuenta de profe, también sus clases, con los deberes y los resultados de sus alumnos, y los paquetes que haya creado, con sus fotos y sus sonidos (quien los compró recupera sus monedas). El apodo queda libre, y en las partidas antiguas de otros jugadores aparece como «Jugador eliminado».'],
         ['Cambiar la contraseña, crear un código de recuperación nuevo y ver las estadísticas de aprendizaje.'],
         ['En ', b('Cuentas'), ', la persona adulta que gestiona el juego puede ver todas las cuentas de alumno (apodo, curso, nivel, fecha de alta y última partida), ', b('poner una contraseña nueva'), ', ver las que se hayan puesto desde ahí, imprimir tarjetas con el usuario y la contraseña, y ', b('borrar las que ya no se usan'), ', con el mismo borrado completo.']),
-      p('Un profe también puede descargar una ', b('copia de seguridad de todo el juego'), ', con los datos de todas las cuentas, por si el servidor se estropea. Lleva las contraseñas cifradas y no lleva las sesiones abiertas. Ese archivo queda en su ordenador, fuera del juego: es responsabilidad suya guardarlo en un sitio privado y borrarlo cuando ya no haga falta. ', b('Si se borra una cuenta, sigue estando en las copias que se hicieron antes'), '.'),
+      p('Un profe también puede descargar una ', b('copia de seguridad de todo el juego'), ', con los datos de todas las cuentas, por si el servidor se estropea. Lleva las contraseñas cifradas y no lleva las sesiones abiertas. Ese archivo queda en su ordenador, fuera del juego: es responsabilidad suya guardarlo en un sitio privado y borrarlo cuando ya no haga falta. ', b('Si se borra una cuenta o un mensaje, sigue estando en las copias que se hicieron antes'), '.'),
       p('Los datos se conservan mientras exista la cuenta. Si se ha perdido el acceso (sin contraseña y sin código de recuperación), un profe o la persona responsable de esta instalación puede poner una contraseña nueva.'),
       h('div.privacidad-actions',
         conSesion ? Button({ label: 'Ir a la Zona de adultos', icon: 'adultos', variant: 'secondary', onClick: () => ctx.navigate('/adultos') }) : null,
         Button({ label: 'Ayuda para familias', icon: 'ayuda', variant: 'secondary', onClick: () => ctx.navigate('/ayuda', { query: { seccion: 'familias' } }) }))),
 
     bloque('corazon', 'Niños y niñas',
-      p('TriviGalaxia está pensado para primaria (6 a 12 años). Por eso al niño o la niña solo se le pide un apodo y el curso, y no hay mensajes libres. Aun así, recomendamos que ', b('una persona adulta acompañe la creación del jugador'), ', guarde el código de recuperación y revise la Zona de adultos.')),
+      p('TriviGalaxia está pensado para primaria (6 a 12 años). Por eso al niño o la niña solo se le pide un apodo y el curso, y los mensajes escritos por los alumnos vienen apagados. Aun así, recomendamos que ', b('una persona adulta acompañe la creación del jugador'), ', guarde el código de recuperación y revise la Zona de adultos.')),
   ];
 
   const cabecera = ScreenHeader({ title: 'Privacidad', icon: 'escudo', subtitle: 'Explicada en claro, para familias y profesorado.', back: volver });

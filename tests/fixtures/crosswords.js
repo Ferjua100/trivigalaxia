@@ -5,7 +5,7 @@
 //   const s = solutionOf(loadCrosswords(srv.config.CONTENT_DIR).get('pirata-01'));   // { secret: 'BALOMI', rows: ['TOBALU', …] }
 //
 // Los diarios empiezan el 2026-01-01 y son 30: después se repiten (así cualquier día de los tests tiene el suyo).
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createRng } from '../../server/lib/rng.js';
 import { CROSSWORD_MAP_IDS } from '../../shared/crosswords.js';
@@ -47,6 +47,8 @@ export function writeCrosswords(dir) {
   const { banks, puzzles } = build();
   mkdirSync(join(dir, 'crosswords'), { recursive: true });
   for (const [id, bank] of Object.entries(banks)) writeFileSync(join(dir, 'crosswords', `${id}.json`), JSON.stringify(bank));
+  // los de los mensajes secretos son los de verdad: el banco extra (con K, Q, W, X e Y, que en los inventados no hay) y los preparados
+  for (const file of ['extra.json', 'mensajes.json']) copyFileSync(new URL(`../../content/crosswords/${file}`, import.meta.url), join(dir, 'crosswords', file));
   writeFileSync(join(dir, 'crosswords.puzzles.json'), stringify(puzzles));
   if (!existsSync(join(dir, 'images.json'))) writeFileSync(join(dir, 'images.json'), JSON.stringify(TEST_IMAGES));
   return dir;

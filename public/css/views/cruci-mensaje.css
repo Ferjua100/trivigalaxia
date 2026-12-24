@@ -1,0 +1,71 @@
+/* TriviGalaxia — #/crucigramas/mensaje: escribir un mensaje secreto; y sus dos ventanas tranquilas (online/cruci-message.js). */
+.cruc-mensaje { width: 100%; max-width: 68rem; margin-inline: auto; align-content: start; }
+.cruc-mensaje__cabeza { justify-content: flex-start; } .cruc-mensaje__cabeza h1 { flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; outline: none; }
+.cruc-mensaje__pasos { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem 1rem; } .cruc-mensaje__pasos:empty { display: none; }
+.cruc-mensaje__pasos li { display: flex; align-items: center; gap: .4rem; font: 700 var(--fs-sm)/1.1 var(--font-body); color: #CFE9E4; }
+.cruc-mensaje__pasos b { display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: rgba(0, 0, 0, .34); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .4); font: 600 var(--fs-sm)/1 var(--font-display); }
+.cruc-mensaje__pasos .es-hecho b { background: #1F6F4A; } .cruc-mensaje__pasos .es-este { color: #fff; } .cruc-mensaje__pasos .es-este b { background: #FFD23F; color: #4A2A00; box-shadow: none; }
+.cruc-mensaje__cuerpo { min-width: 0; }
+.cruc-mensaje__que { margin: 0 0 .8rem; font: 700 var(--fs-md)/1.35 var(--font-body); color: #E4F5F1; } .cruc-mensaje__der > .cruc-mensaje__que { margin: 0; text-align: center; }
+
+.cruc-mensaje__nota { display: flex; align-items: center; gap: .8rem; max-width: 44rem; padding: .7rem 1.1rem .7rem .7rem; background: #E2F4EE; } .cruc-mensaje__nota[hidden] { display: none; }
+.cruc-mensaje__nota p { margin: 0; font: 700 var(--fs-md)/1.35 var(--font-body); } .cruc-mensaje__lumi { flex: none; } .cruc-mensaje__lumi > svg { display: block; width: 3.2rem; height: auto; }
+
+.cruc-mensaje__amigos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .8rem; }
+.cruc-mensaje__amigo { appearance: none; border: 0; width: 100%; min-height: 4.4rem; display: flex; align-items: center; gap: .8rem; padding: .5rem 1rem .5rem .6rem; text-align: left; cursor: pointer; }
+.cruc-mensaje__amigo b { display: block; font: 600 var(--fs-lg)/1.1 var(--font-display); overflow-wrap: anywhere; } .cruc-mensaje__amigo small { font: 700 var(--fs-sm)/1.2 var(--font-body); color: #7A5330; }
+.cruc-mensaje__amigo:hover:not(:disabled) { background: #FFFDF3; } .cruc-mensaje__amigo:active:not(:disabled) { transform: translateY(.15rem); } .cruc-mensaje__amigo:disabled { opacity: .72; cursor: default; }
+.cruc-mensaje__cara { flex: none; width: 3.2rem; height: 3.2rem; } .cruc-mensaje__cara > * { display: block; width: 100%; height: 100%; }
+.cruc-mensaje :is(.cruc-mensaje__amigo, .cruc-mensaje__fondo):focus-visible { outline: 4px solid #FFD23F; outline-offset: 3px; }
+
+/* ---------- qué le dices ---------- */
+.cruc-mensaje__dos { display: grid; gap: 1.1rem; align-items: start; }
+.cruc-mensaje__porque { margin: 0; font: 700 var(--fs-md)/1.35 var(--font-body); color: #E4F5F1; }
+.cruc-mensaje .cruc-papel h2 { margin: 0; font: 600 var(--fs-xl)/1.1 var(--font-display); color: #A3321F; } .cruc-mensaje .cruc-papel h2 span { color: #3B2412; }
+.cruc-mensaje__escribir, .cruc-mensaje__preparados { min-width: 0; padding: 1rem 1.1rem 1.2rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+.cruc-mensaje__aviso { margin: 0; padding: .55rem .8rem; border-radius: .8rem; background: #FFE9A8; font: 600 var(--fs-sm)/1.35 var(--font-body); } .cruc-mensaje__aviso b { font-weight: 800; }
+.cruc-mensaje__linea { display: flex; gap: .5rem; align-items: center; }
+.cruc-mensaje__campo { flex: 1; min-width: 0; height: 3.4rem; padding: 0 .9rem; border: 3px solid #C99A4E; border-radius: .9rem; background: #fff; color: #3B2412; font: 600 max(1.25rem, 16px)/1 var(--font-display); text-transform: uppercase; }
+.cruc-mensaje__campo::placeholder { color: #7D6650; text-transform: none; } .cruc-mensaje__campo:focus-visible { outline: 3px solid #1F4FBF; outline-offset: 2px; }
+.cruc-mensaje__oir { flex: none; width: 3rem; height: 3rem; display: grid; place-items: center; border: 0; border-radius: 50%; background: #1F6F78; color: #fff; cursor: pointer; box-shadow: 0 .2rem 0 #0F444B; } .cruc-mensaje__oir:focus-visible { outline: 3px solid #1F4FBF; outline-offset: 2px; }
+.cruc-mensaje__casillas { --celda: 2.1rem; --cru-tono: #B8472F; display: flex; flex-wrap: wrap; gap: .35rem .7rem; min-height: 2.1rem; }
+.cruc-mensaje__casillas > span { display: flex; flex-wrap: wrap; gap: .16rem; }
+.cruc-mensaje__casillas i { display: grid; place-items: center; width: 1.82rem; height: 1.82rem; border-radius: 22%; background: rgba(120, 80, 30, .1); box-shadow: inset 0 0 0 2px #D9B981; font: 600 1.2rem/1 var(--font-display); font-style: normal; }
+.cruc-mensaje__casillas i.es-de-mas { background: #E7DDF2; box-shadow: inset 0 0 0 2px #7A5AA8; color: #4B2E78; }
+.cruc-mensaje__quedan { margin: 0; font: 700 var(--fs-md)/1.25 var(--font-body); } .cruc-mensaje__quedan.es-de-mas { color: #4B2E78; }
+.cruc-mensaje__grupos { display: flex; flex-wrap: wrap; gap: .4rem; }
+.cruc-mensaje__grupo { appearance: none; border: 0; min-height: max(2.75rem, 44px); padding: .3rem .9rem; border-radius: 99px; cursor: pointer; background: #F1DFB9; color: #5A3512; font: 600 var(--fs-sm)/1.1 var(--font-display); } .cruc-mensaje__grupo[aria-pressed='true'] { background: #1F6F78; color: #fff; }
+.cruc-mensaje__frases { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: .5rem; }
+.cruc-mensaje__frase { appearance: none; min-height: 3.1rem; padding: .5rem .9rem; border: 0; border-radius: .9rem; cursor: pointer; text-align: left; background: #fff; color: #3B2412; box-shadow: inset 0 0 0 2px #E0C48E, 0 .16rem 0 #CDA871; font: 600 var(--fs-md)/1.2 var(--font-display); } .cruc-mensaje__frase:hover { background: #FFF3C9; } .cruc-mensaje__frase:active { transform: translateY(.12rem); box-shadow: inset 0 0 0 2px #E0C48E; }
+.cruc-mensaje__grupo:focus-visible, .cruc-mensaje__frase:focus-visible { outline: 3px solid #1F4FBF; outline-offset: 2px; }
+
+/* ---------- verlo ---------- */
+.cruc-mensaje__ver { display: grid; gap: 1rem; } .cruc-mensaje__izq { min-width: 0; } .cruc-mensaje__der { min-width: 0; display: grid; gap: .9rem; align-content: start; }
+.cruc-mensaje__tablero { display: grid; height: clamp(17rem, 58vh, 28rem); padding: .3rem; border-radius: 1.4rem; background: linear-gradient(180deg, var(--cru-fondo2), var(--cru-fondo)); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .22); transition: background .2s; }
+.cruc-mensaje__pista { margin: .6rem 0 0; min-height: 2.7em; padding-inline: .4rem; font: 600 var(--fs-md)/1.35 var(--font-body); text-align: center; text-wrap: balance; }
+.cruc-mensaje__resumen { padding: .8rem 1.1rem 1rem; display: grid; gap: .5rem; justify-items: start; } .cruc-mensaje__resumen p { margin: 0; font: 600 var(--fs-md)/1.3 var(--font-body); }
+p.cruc-mensaje__dicho { margin: 0; font: 600 var(--fs-xl)/1.15 var(--font-display); overflow-wrap: anywhere; text-wrap: balance; }
+.cruc-mensaje__fondos { display: flex; flex-wrap: wrap; gap: .55rem; padding: .2rem; max-height: 9.6rem; overflow: auto; }
+.cruc-mensaje__fondo { appearance: none; position: relative; width: 3.3rem; height: 4.1rem; padding: 0; border: 0; border-radius: .55rem; background: #1B5C63; cursor: pointer; } .cruc-mensaje__fondo > span { display: block; height: 100%; border-radius: inherit; overflow: hidden; } .cruc-mensaje__fondo svg { display: block; width: 100%; height: 100%; }
+.cruc-mensaje__fondo[aria-checked='true'] { box-shadow: 0 0 0 4px #A3321F; } .cruc-mensaje__fondo[aria-checked='true']::after { content: '✓'; position: absolute; right: -.3rem; top: -.3rem; display: grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: #A3321F; color: #fff; font: 700 .9rem/1 var(--font-body); }
+.cruc-mensaje .cruc-mensaje__fondo:focus-visible { outline-color: #1F4FBF; outline-offset: 5px; }
+
+.cruc-mensaje__espera, .cruc-mensaje__hecho { display: grid; justify-items: center; gap: .9rem; text-align: center; padding: 2rem 1.2rem; } .cruc-mensaje__espera > span > svg { display: block; width: 8rem; height: auto; } .cruc-mensaje__espera p { margin: 0; font: 600 var(--fs-xl)/1.2 var(--font-display); }
+.cruc-mensaje__hecho { max-width: 36rem; margin-inline: auto; } .cruc-mensaje__hecho p:not(.cruc-mensaje__dicho) { margin: 0; font: 700 var(--fs-lg)/1.35 var(--font-body); }
+.cruc-mensaje__sobre { position: relative; display: block; } .cruc-mensaje__sobre > svg:first-child { display: block; width: 7.5rem; height: auto; } .cruc-mensaje__sobre .cru-matasellos { position: absolute; right: -2.6rem; bottom: -.6rem; left: auto; top: auto; width: 5.4rem; transform: rotate(-10deg); }
+.cruc-mensaje__botones { display: flex; flex-wrap: wrap; justify-content: center; gap: .7rem; }
+
+@media (min-width: 60rem) {
+  .cruc-mensaje__dos:not(.es-solo) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+  .cruc-mensaje__ver { grid-template-columns: minmax(0, 1.25fr) minmax(19rem, 1fr); }
+  .cruc-mensaje__tablero { height: min(62vh, 34rem); }
+}
+@media (max-width: 30rem) { .cruc-mensaje__casillas { --celda: 1.75rem; } .cruc-mensaje__casillas i { width: 1.47rem; height: 1.47rem; font-size: 1rem; } .cruc-mensaje__pasos li:not(.es-este) span { display: none; } }
+/* el botón de enviar, siempre a mano */
+@media (max-width: 59.99rem) { .cruc-mensaje__enviar { position: sticky; bottom: calc(var(--nav-h, 0px) + .5rem); z-index: 2; } }
+
+/* ---------- ventanas tranquilas ---------- */
+.cruc-calma { background: #F3FAF7; color: #173A3A; } .cruc-calma .modal__title { color: #173A3A; text-shadow: none; }
+.cruc-calma .modal__body { display: grid; gap: .8rem; text-align: left; font: 600 var(--fs-lg)/1.5 var(--font-body); color: #173A3A; } .cruc-calma .modal__body p { margin: 0; }
+.cruc-calma__lumi > svg { display: block; width: 6rem; height: auto; }
+.cruc-calma__oir { appearance: none; justify-self: start; min-height: max(2.75rem, 44px); display: inline-flex; align-items: center; gap: .5rem; padding: .3rem 1rem; border: 0; border-radius: 99px; background: #D3EAE3; color: #173A3A; font: 700 var(--fs-md)/1 var(--font-body); cursor: pointer; } .cruc-calma__oir:focus-visible { outline: 3px solid #1F4FBF; outline-offset: 2px; }

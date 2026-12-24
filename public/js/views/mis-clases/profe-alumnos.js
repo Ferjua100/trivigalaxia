@@ -1,12 +1,14 @@
 // TriviGalaxia — MIS CLASES · PROFE · pestaña «Alumnos»: tabla (tarjetas en el móvil) con el «nombre en clase» editable en el
-// sitio, última vez, semana y deberes; ficha y quitar. Datos: S.members (GET /api/groups/:id). Debajo, los últimos premios.
+// sitio, última vez, semana y deberes; ficha y quitar. Datos: S.members (GET /api/groups/:id). Arriba, quién espera el visto bueno para
+// escribir mensajes; debajo, los últimos premios.
 
 import { h, mount, fx, plural } from '/js/core/dom.js';
 import { GROUPS } from '/shared/constants.js';
-import { Button, EmptyState, IconButton, Segmented, confirmDialog, glyph, toast } from '/js/ui/index.js';
+import { Button, EmptyState, IconButton, Segmented, glyph, toast } from '/js/ui/index.js';
 import { icon } from '/js/art/index.js';
 import { printerIcon } from '/js/views/registro/codigo.js';
 import { GiftHistory } from './profe-premios.js';
+import { removeStudent } from './profe-visto-bueno.js';
 import { Note, PctPill, StudentAvatar, actionFailed, lastSeen, nameOf } from './profe-comun.js';
 
 const collator = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
@@ -18,8 +20,9 @@ const SORTS = {
   homework: { label: 'Deben más', compare: (a, b) => missing(b) - missing(a) || byName(a, b) },
 };
 
-export function StudentsTab({ ctx, id, S, membersChanged }) {
+export function StudentsTab({ ctx, id, S, membersChanged, WaitingList }) {
   const el = h('div.mcp-tab'), gifts = GiftHistory(ctx, id);
+  const waiting = WaitingList();
   gifts.load();
   let sort = 'name';
   const body = h('tbody', { role: 'rowgroup' });
@@ -82,14 +85,7 @@ export function StudentsTab({ ctx, id, S, membersChanged }) {
   }
 
   async function remove(member, tr) {
-    const ok = await confirmDialog({
-      title: `¿Quitar a ${nameOf(member)}?`, danger: true, confirmLabel: 'Quitar', cancelLabel: 'Cancelar',
-      message: 'Dejarás de ver sus datos y no tendrá los deberes de esta clase. Su cuenta y lo que ha ganado no cambian. Si tiene el código, puede volver a entrar.',
-    });
-    if (!ok) return;
-    try {
-      await ctx.api.del(`/groups/${id}/members/${member.userId}`);
-    } catch (e) { if (e.status !== 404) { actionFailed(ctx, e); return; } }
+    try { if (!await removeStudent(ctx, id, member)) return; } catch (e) { actionFailed(ctx, e); return; }
     S.members = S.members.filter((m) => m !== member);
     toast.success(`${nameOf(member)} ya no está en la clase.`, { icon: 'amigos', id: 'mcp-quitar' });
     await fx.popOut(tr);
@@ -101,12 +97,13 @@ export function StudentsTab({ ctx, id, S, membersChanged }) {
   const paintRows = () => mount(body, [...S.members].sort(SORTS[sort].compare).map(row));
 
   function refresh() {
+    waiting.refresh();
     if (!S.members.length) {
       mount(el, EmptyState({ kind: 'amigos', size: 170, title: 'Aún no ha entrado nadie', text: 'Enseña el código de arriba. En cuanto se una alguien, aparecerá aquí.' }), gifts.el);
       return;
     }
     const head = ['Alumno', 'Nombre en clase', 'Última vez', 'Esta semana', 'Deberes', ''].map((text) => h('th', { scope: 'col', role: 'columnheader' }, text || h('span.sr-only', 'Acciones')));
-    mount(el,
+    mount(el, waiting.el,
       h('div.mcp-tools',
         Note('escudo', h('b', '«Nombre en clase»: '), 'solo lo ves tú. Pon el nombre de pila o el número de lista, sin apellidos.'),
         Button({ label: 'Usuarios y contraseñas', icon: printerIcon(), variant: 'secondary', size: 'sm', href: `#/adultos?seccion=cuentas&clase=${id}`, title: 'Verlos o imprimir tarjetas, en la Zona de adultos', dataset: { act: 'claves' } }),
@@ -115,5 +112,7 @@ export function StudentsTab({ ctx, id, S, membersChanged }) {
       gifts.el);
     paintRows();
   }
-  return { el, refresh, gifts };
+  /** ¿Está escribiendo un nombre? Repintar la tabla se lo quitaría de las manos. */
+  const typing = () => body.contains(document.activeElement) && document.activeElement.matches('input');
+  return { el, gifts, refresh, refreshWaiting: () => waiting.refresh(), refreshSoft: () => (typing() ? waiting.refresh() : refresh()) };
 }

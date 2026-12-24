@@ -104,7 +104,7 @@
   {"w":"FAROL","z":2,"e":"Luz antigua que alumbra la calle o el jardín","h":"Luna pequeña que alguien enciende cada noche junto a la verja"},
   {"w":"SEMBRAR","z":2,"e":"Echar semillas a puñados por el campo","h":"Hacerlo con vientos, dice el refrán, trae tempestades"},
   {"w":"COSECHA","z":2,"e":"Todo lo que se recoge del huerto cuando está maduro","h":"Premio que te da el huerto después de meses de trabajo"},
-  {"w":"CAPULLO","z":2,"e":"Flor que todavía no se ha abierto","h":"Una rosa dormida, o la cama del gusano de seda"},
+  {"w":"COLIBRÍ","z":2,"e":"Pajarito que bebe de las flores sin dejar de volar","h":"El más pequeño de los pájaros: aletea tan deprisa que no se le ven las alas","x":"Es el único pájaro que sabe volar hacia atrás."},
   {"w":"CORTEZA","z":2,"e":"Abrigo duro y áspero del árbol","h":"En ella graban corazones los enamorados, y al árbol no le gusta","x":"El corcho sale de la de un árbol: el alcornoque."},
   {"w":"HÚMEDO","z":2,"e":"Un poco mojado, como el suelo tras regar","h":"Ni seco ni mojado del todo: así le gusta el suelo al musgo"},
   {"w":"GERANIO","z":2,"e":"Con sus flores rojas adorna ventanas y patios","h":"Adorna las rejas del sur y aguanta el sol de agosto sin quejarse"},

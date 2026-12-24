@@ -269,6 +269,11 @@ function fillEveryTable(srv, user, friend) {
   // Crucigramas: uno a medias y otro enviado (a un tercero, para no tocar las filas del amigo).
   run("INSERT INTO crossword_plays (user_id, play, puzzle, state, created_at, updated_at) VALUES (?, 'pirata-01', 'pirata-01', '{}', ?, ?)", user.id, now, now);
   run("INSERT INTO crossword_sends (from_user, to_user, puzzle, day, from_result, created_at, expires_at) VALUES (?, ?, 'pirata-01', ?, '{}', ?, ?)", user.id, blocked.id, day, now, now + 1);
+  // Mensajes secretos: uno enviado, con las clases que compartían, y los mensajes parados por un profe. Borrar la cuenta de cualquiera de los dos lo borra.
+  const message = Number(run("INSERT INTO crossword_messages (from_user, to_user, status, own, text, created_at) VALUES (?, ?, 'sent', 1, 'HOLA', ?)", user.id, blocked.id, now).lastInsertRowid);
+  run('INSERT INTO crossword_message_groups (group_id, message_id) VALUES (?, ?)', friendGroup, message);
+  run('INSERT INTO crossword_message_stops (user_id, group_id, created_at) VALUES (?, ?, ?)', user.id, friendGroup, now);
+  run('INSERT INTO crossword_message_quiet (user_id, other_id, created_at) VALUES (?, ?, ?)', user.id, blocked.id, now);
   // Ayudas guardadas, y de dónde han salido.
   run("INSERT INTO crossword_helps (user_id, kind, qty) VALUES (?, 'letter', 2)", user.id);
   run("INSERT INTO crossword_help_log (user_id, source, ref, day, lot, created_at) VALUES (?, 'daily', 'd-1', ?, '{\"letter\":1}', ?)", user.id, day, now);
@@ -306,7 +311,7 @@ test('exportar: todos los datos del usuario en JSON, sin secretos', async (t) =>
 
   // Todas las tablas con datos suyos están en el archivo...
   const expected = Object.entries(rowsPerTable(srv.db, user.id)).filter(([table, n]) => n > 0 && table !== 'users').map(([table]) => table);
-  assert.deepEqual(Object.keys(body.tables).sort(), [...expected, 'custom_questions', 'homework'].sort());
+  assert.deepEqual(Object.keys(body.tables).sort(), [...expected, 'crossword_message_groups', 'custom_questions', 'homework'].sort());
   assert.ok(expected.length >= 22, `tablas con datos: ${expected.length}`);
   assert.deepEqual(body.tables.custom_packs.map((p) => p.id), [pack.id]);
   assert.equal(body.tables.custom_questions[0].q, 'Esta pregunta desaparecerá.');

@@ -882,6 +882,7 @@
 {"ref":"dibujo:sacapuntas","src":"/img/q/51ff2308d694.svg","name":"Sacapuntas","tags":["colegio","estuche","lápiz","afilar"],"cat":"Ciencia y colegio"},
 {"ref":"dibujo:falda","src":"/img/q/6dca25115890.svg","name":"Falda","tags":["prenda","vestir"],"cat":"Ropa"},
 {"ref":"dibujo:jersey","src":"/img/q/8c869b7c6b76.svg","name":"Jersey","tags":["prenda","invierno","abrigo","lana"],"cat":"Ropa"},
+{"ref":"dibujo:zapato-de-cordones","src":"/img/q/11f8d76ea089.svg","name":"Zapato de cordones","tags":["calzado","vestir","suela","tacón"],"cat":"Ropa"},
 {"ref":"bandera:al","src":"/img/q/6de44c25594f.svg","name":"Bandera de Albania","tags":["bandera","país","europa"],"cat":"Banderas"},
 {"ref":"bandera:de","src":"/img/q/d65850c4dd56.svg","name":"Bandera de Alemania","tags":["bandera","país","europa"],"cat":"Banderas"},
 {"ref":"bandera:ad","src":"/img/q/d6f1cc7d7617.svg","name":"Bandera de Andorra","tags":["bandera","país","europa"],"cat":"Banderas"},

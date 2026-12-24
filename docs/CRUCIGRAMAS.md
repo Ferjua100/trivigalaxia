@@ -134,11 +134,14 @@ node tools/crosswords/build.mjs --bancos <carpeta> --salida <archivo> [--de-prue
 
 | Zona | Letras de la secreta (= filas) | Letras de las palabras | Edad de las palabras (`z`), con los bancos de verdad |
 |---|---|---|---|
-| 1 | 4-5 | 3-6 (7 máx.) | 100 % z 1. Nunca z 3 |
-| 2 | 5-6 | 4-7 (8 máx.) | 73 % z 1, 27 % z 2 |
+| 1 | 4-5 | 3-6 (7 máx.) | 99 % z 1. Nunca z 3 |
+| 2 | 5-6 | 4-7 (8 máx.) | 64 % z 1, 36 % z 2 |
 | 3 | 6-7 | 4-9 | 16 / 67 / 17 % |
 | 4 | 7-9 | 5-10 | 15 / 28 / 57 % |
 
+- **Que se note el tema**: en las zonas 1 y 2, al menos **3 palabras de cada crucigrama son del tema del mapa** (`themed` en `ZONES`); salen unas 3,5 en la zona 1 y 4,5 en la 2.
+  El banco no dice cuáles lo son, porque necesita también palabras corrientes (GATO, LUZ, QUESO) para todas las letras: están en `tools/crosswords/temas.json`, una lista por mapa
+  escogida a mano (las que se ven a la primera que son de allí). Al quitar, añadir o cambiar una palabra del banco se revisa esa lista: `checkBank` avisa si nombra una que ya no está. En las zonas 3 y 4 no hace falta.
 - **Diario**: 400 días desde el 2026-12-01 (hasta el 2028-01-04); al acabarse, la lista vuelve a empezar sola. De lunes a domingo, 5·5·6·6·6·7·8 filas (si
   no hay secreta de esa medida, la más parecida). Cada día es de un mapa, por turnos. Ninguna palabra vuelve antes de 60 días ni se repite ninguna secreta.
 - **En línea**: 60 por nivel (1.º-2.º, 3.º-4.º, 5.º-6.º), sin repetir secreta en toda la reserva.
@@ -148,7 +151,7 @@ node tools/crosswords/build.mjs --bancos <carpeta> --salida <archivo> [--de-prue
 - **Un tablero no se destripa solo**: no van juntas dos palabras de la misma familia (PINTOR y PINTURA) ni una cuya pista o curiosidad diga otra del tablero o la secreta (la pista «donde metes
   una carta» no va con CARTA).
 - **Qué se comprueba** (`checkBank` y `checkPuzzles`, que no se fían de quien montó): formato de §4, dibujos que existen, letras en su sitio, medidas,
-  repetidas, familias, edades por zona, orden de menos a más, distancia entre diarios, y que el archivo es lo que sale de los bancos. Lo pasan
+  repetidas, familias, edades y palabras del tema por zona, orden de menos a más, distancia entre diarios, y que el archivo es lo que sale de los bancos. Lo pasan
   `node tools/validate-packs.mjs` (sin ids) y `tests/unit/crucigramas-montaje.test.js`; sin ningún banco en `content/crosswords/`, se lo saltan.
 - **Si cambia el banco con el juego publicado**: cada crucigrama lleva una huella (`rev`). Lo terminado sigue terminado; lo que estuviera a medias de uno
   que ha cambiado se empieza de nuevo (`renewed: true`). Se intenta no tocar `w` ni `z` después de publicar.
@@ -187,12 +190,15 @@ Migración `510_crosswords` (solo añade tablas; comentadas columna a columna en
 - El `state` es el `Board` de `lib/crosswordBoard.js`: solo lo destapado, sin solución. Antes de usarlo, `boardFits(puzzle, board)`.
 - **Contadores** (`user_counters`, con `activity.incrCounter/maxCounter`), siempre con prefijo `cw:`: `cw:done` (de mapa, por primera vez), `cw:stars`, `cw:maps`, `cw:secrets`, `cw:clean`
   (terminados sin ninguna ayuda), `cw:daily_best` (mejor racha), `cw:online`, `cw:wins`, `cw:duo`, `cw:sent_done` (enviados que el amigo ha terminado).
+  **Un mismo crucigrama cuenta una sola vez**, se termine por donde se termine (en su mapa, de un amigo o como diario), para la barra de ayudas, `cw:secrets`, `cw:clean` y el `cw:sent_done` de quien lo envió.
+  `cw:done` son los del mapa: enviado no suma, y hecho antes de un amigo sí suma al hacerlo en su mapa.
 - **No se usa** `activity.recordAnswer`, `recordGame`, `game_history`, `answer_stats` ni la clasificación semanal: son del Trivial y del informe del profe.
 - **Borrar una cuenta**: todo cae con `ON DELETE CASCADE`; un envío desaparece también para el otro. La descarga de datos lee el esquema sola y ya las incluye.
   `releaseLiveState` (`accountData.js`) tiene que llamar además a `ctx.services.crosswordRooms?.forgetUser(id)`.
 - **Copias**: las dos primeras tablas van; `crossword_saved_rooms` se vacía (`emptySavedRooms`, hecho).
 - **Volver a la versión publicada**: probado con una base con jugadas, envíos, logro, contador, ajuste e interruptores nuevos. Arranca, entra, sirve misiones y logros, borra
-  cuentas sin dejar restos, y al volver aquí sigue todo. Solo se pierde lo que esa versión no conoce al guardar **el panel** (los dos interruptores vuelven a encendidos).
+  cuentas sin dejar restos, y al volver aquí sigue todo. Solo se pierde lo que esa versión no conoce al guardar **el panel** (los dos interruptores vuelven a encendidos) y **los ajustes de una
+  cuenta** (si allí se cambia cualquiera, «Pistas de los crucigramas» vuelve a lo de fábrica). La copia del panel no sale allí: docs/DEPLOY.md §9.2.
 
 ### 6.4 API HTTP (`/api/crosswords`)
 
@@ -218,7 +224,7 @@ Con sesión. Errores con el formato de siempre. Sin contenido en el servidor, to
             { "id": "hotel", "order": 6, "open": false, "missing": 1, "done": 0, "stars": 0, "zones": [] } ],
   "sends": 2, "online": { "on": true, "canRooms": true, "canQuick": true } }
 ```
-`status`: `todo` | `started` | `done`. `missing`: crucigramas que faltan para abrir ese mapa. `resume`: lo último a medias, o `null`. `sends`: envíos por ver o por jugar.
+`status`: `todo` | `started` | `done`; `started` solo si hay algo escrito, un fallo o una ayuda gastada: abrirlo y salir no lo deja a medias. `missing`: crucigramas que faltan para abrir ese mapa. `resume`: lo último a medias, o `null`. `sends`: envíos por ver o por jugar.
 
 `GET /maps/pirata` → `{ "map": { …como arriba… }, "levels": [ { "play": "pirata-01", "n": 1, "zone": 1, "rows": 5, "open": true, "stars": 3, "started": false }, …20 ] }`. **Sin** la secreta, ni terminada: los niveles no la llevan.
 
@@ -358,6 +364,8 @@ permisos, el formato de los códigos, los tiempos, la presencia y los gestos (`E
 - **Crucigrama**: al azar del nivel de la sala, sin repetir los últimos 20 de la sala ni los últimos 20 de cada jugador (`users.getData(id, 'cw:recent')`). Nivel de la rápida: el menor de los dos cursos.
 - **Desconexión**: 45 s (`reconnectGraceMs`) con el sitio y el tablero guardados; la carrera no se para. Después, `left`. Si solo queda uno, puede terminar.
 - **Abandono**: salir a media carrera cuenta como participar solo si llegaba al mínimo; no gana. Si el rival se va, quien queda gana **si** el rival llegó a 2 filas; si no, la partida acaba como `abandoned` y paga la XP de sus filas.
+- **Quien ya ha terminado** conserva su puesto, su victoria y su premio aunque se vaya o se quede sin conexión antes de que acaben los demás (`cw_race_over`, §10).
+- **Ganar cuenta si algún rival ha sacado al menos 2 filas**, se haya ido o no. Si no, `won` es `false`: ni `onlineWin` ni `cw:wins`; el premio por participar, sí.
 - **Premio** (al acabar, una vez por jugador, en `ctx.tx`): XP `onlineRowXp` por fila propia; con al menos la mitad de las filas (a dúo, un cuarto), además `onlinePlay` monedas y 20 XP; ganar la carrera, `onlineWin`.
   Todo con `gameCoins: true`. Sin trofeos ni ligas. Emite `crossword_online` y suma `cw:online`, `cw:wins`, `cw:duo`.
 - **Permisos**: `off` → nada; `private-only` → salas sí, buscar rival no. Usa `services.online.freshUser(conn)` y `assertAllowed(user, 'room' | 'quick')`. Al cambiar en caliente, como en el Trivial (`permissionChanged`).
@@ -442,7 +450,7 @@ Los de 6 siguen yendo a `#/mis-clases/unirse`. `room_join` con un código de cru
   `code` `conflict` (409) y el motivo en `details.reason`:
   `not_friends`, `not_finished`, `friend_unavailable` y, con 403 `online_off`, si el que no puede es quien envía. En `friend_unavailable` su online está en `off`, y el mensaje no dice por qué.
 - **Amigo borrado**: el envío desaparece (CASCADE). **Amigo quitado o bloqueado**: cada lectura mira `friends.areFriends`: lo pendiente deja de salir y no se puede abrir; lo terminado se ve sin gestos. No hace falta avisar a nadie ni saber cuál de las dos cosas pasó.
-- **Limpieza**: al leer la lista, como mucho una vez al día por servidor: fuera lo caducado o terminado hace 14 días, con su `s-…`.
+- **Limpieza**: al leer la lista, como mucho una vez al día por servidor: fuera lo caducado o terminado hace 14 días, con su `s-…` si quedó a medias. Una terminada se queda: dice que ese crucigrama ya está hecho.
 - **Avisos por WebSocket** (`gateway.sendToUser`): `cw_send_new`, `cw_send_done`, `cw_send_gesture`, con `{ id, from }`. Una pestaña anterior los ignora.
 
 **Entre servicios** (`ctx.services.crosswordSends`; si no está cargado, el juego en solitario funciona igual: `?.`):
@@ -599,7 +607,7 @@ Lo de aquí concreta §6.9; donde no se dice nada, vale §6.9.
 
 **Archivos.** `ui/cruci-board.js` + `css/cruci-board.css` (el tablero, para la partida y la sala), `audio/crucigramas.js` (sonidos sintetizados),
 `views/cruci-{inicio,mapas,mapa,diario,partida}.js` con sus hojas, y `views/cruci-partida/`: `comun.js` (hojas, datos recordados, títulos),
-`textos.js` (sin página: lo prueba `tests/unit/crucigramas-pantallas.test.js`), `ayudas.js` (ventana «Cómo conseguir más» y tiendecita), `tutorial.js`, `final.js`.
+`textos.js` (sin página: lo prueba `tests/unit/crucigramas-pantallas.test.js`), `ayudas.js` (ventana «Cómo conseguir más» y tiendecita), `tutorial.js`, `final.js` y `mapa-completo.js`.
 
 **`CrosswordBoard(ctx, o)`**, además de lo de §6.9:
 - Antes de crearlo, `await useBoardCss()`. `b.el` es `.cru-partida` y necesita un contenedor con alto.
@@ -619,7 +627,15 @@ texto: el teclado del móvil no se abre.
 
 **Ayudas.** Se descuentan a la vista al tocarlas y vuelven si no salen. Las peticiones de una partida van de una en una y en orden.
 
-**Final.** «Siguiente» (o «Otro mapa» al completar uno), «Volver al mapa», «Enviar a un amigo», «Ver el tablero» y, en uno ya hecho, «Jugar otra vez».
+**Final.** «Siguiente», «Volver al mapa» (lleva al mapa aunque se entrara con «¡Jugar!» desde el inicio), «Enviar a un amigo» (siempre a la vista, sin deslizar), «Ver el tablero» y, en uno ya hecho, «Jugar otra vez». Tras el diario, solo «Volver» (decisión del dueño, 24-dic); tras uno enviado por un amigo, «Seguir en <mapa>». Las ayudas ganadas van juntas
+en una tarjeta; subir de nivel y los logros se enseñan después, o al pulsar un botón antes de irse.
+
+- **Mapa entero**: «¡A por el sello!» lleva a `verMapaCompleto`: el matasellos cae sobre el sello y el mapa siguiente se enciende. Con «menos movimiento», ya puesto. No se puede uno ir del final sin verlo.
+- **Si se pierde la respuesta de la última palabra** o se termina en otra pestaña, el servidor contesta `status: 'done'` con `finished: null` y `last`: `finalDe(r)` (`textos.js`) saca de ahí el final. Un tablero lleno nunca se queda sin él.
+- **Foco**: pulsar un botón con el ratón o el dedo no le deja el foco, así Intro y espacio no lo repiten; con el tabulador sí se llega y se pulsa. Escribir una letra devuelve el foco a la casilla.
+- **Tildes**: `writtenLetters(word, cells)` (`shared/crosswords.js`). La tilde que es solo de una de las dos palabras que se cruzan sale en otro color.
+- **Tutorial**: cada frase tiene altavoz; con la lectura automática se lee antes que la pista (`leadIn` del tablero).
+- **Racha**: su ventana espera a que el primer crucigrama esté hecho (`primeraVez`), y su botón cobra allí mismo, sin salir de Crucigramas.
 
 **Apagado por el profe.** El que estaba empezado se puede terminar; uno hecho se puede ver. Al acabar solo quedan «Volver» (al Trivial) y «Ver el tablero».
 
@@ -644,10 +660,11 @@ Lo de aquí concreta §6.6 y §6.7; donde no se dice nada, valen ellos.
 - `cw_board` y `cw_progress` llevan `endsAt` y `lastCallAt`: el primero que acaba acorta el reloj de todos.
 - `cw_invite_result` `{ inviteId, userId, username, accepted }` a quien invitó. `cw_queue` con `left`: `left`, `replaced`, `not_allowed` o `mode_off`.
 - `cw_room_left`, además: `timeout` y `replaced` (el sitio se ha abierto en otra pestaña). No hay `host_left`: el mando pasa a otro.
+- `cw_race_over` `{ code, place, won, coins }`: al acabar la carrera, solo a quien la terminó y se fue antes de ver el resultado. Sale como aviso en cualquier pantalla.
 - Errores, además: `not_ready` (`players`), `no_help`, `banned`, `friend_offline`, `friend_unavailable`, `client_outdated`. `already_in_room` lleva `{ code, game }`; sin `game`, es una sala del Trivial.
 
 **Envíos**
-- Cada `Send` lleva también `rows` (el largo de las filas, para la miniatura) y `canGesture`. `GET /` añade `allowed`: `false` si un adulto ha apagado el online.
+- Cada `Send` lleva también `rows` y `at` (el largo de cada fila y la casilla por la que la cruza la columna de la secreta, para la miniatura; ni una letra) y `canGesture`. `GET /` añade `allowed`: `false` si un adulto ha apagado el online.
 - `POST /seen` → `{ news }`; `DELETE /:id` → `{ deleted: true }`. `gesture_sent` si ya se había contestado. El tope diario se cuenta en `users.getData(id, 'cw:sends')`: borrar un envío no devuelve el hueco.
 - `cw_send_done` lleva `helps` si quien envió gana una ayuda por ello.
 
@@ -731,7 +748,7 @@ Colocación propuesta, ya hecha para móvil, móvil tumbado, tableta y ordenador
 ### Diario y postales (`diario.js`)
 - `calendarArt(data, { onOpen(day), onMonth(month) })`: la respuesta de `GET /daily`. Un dibujo por estación y mes (`monthArtEl`). Dorado = hecho en su día; verde = hecho más tarde; punto naranja = a medias.
 - `streakArt({ current, best, nextChestIn, every })`.
-- `sendCardArt({ map, title, friend: { name, avatar }, side, state, mine, theirs, gesture, note, rows, actions })`: `side` `from` (de parte de) o `to` (para); `state` como `status` de §6.7; `rows` son los largos de las filas, para el crucigrama en miniatura (**la API de envíos no los da**: sin ellos sale uno de adorno).
+- `sendCardArt({ map, title, friend: { name, avatar }, side, state, mine, theirs, gesture, note, rows, at, actions })`: `side` `from` (de parte de) o `to` (para); `state` como `status` de §6.7; `rows` y `at` son los de cada envío, para el crucigrama en miniatura (sin ellos sale uno de adorno). `miniCrosswordEl(rows, at)` da solo la miniatura; la usa la ventana de enviar.
 
 ### Portal (`portal.js`)
 `portalArt(games, { title, hello, onOpen(id) })`, con `games`: `{ id, name, line, pending: [{ icon, text }], last, soon, action }`. Con uno o dos, tarjetas grandes; con tres, tres columnas; con cuatro, dos por dos (en el móvil, con el dibujo al lado).
@@ -746,3 +763,228 @@ Un juego nuevo = su escena en `ESCENAS`; mientras no la tenga, o con `soon`, sal
 ### La muestra
 `/dev/crucigramas.html?ver=` `portal` (`&n=3`) · `atlas` · `mapa` (`&id=puerto&hechos=14`) · `tablero` (`&id=…&filas=4…9&fila=…&dibujo=1`) · `secreta` · `diario` (`&mes=1…12`) · `postal` · `estampas` · `iconos`. Con `&letra=grande`, `&contraste=alto` o `&quieto=1`.
 En el tablero, desde la consola: `muestra.bien()`, `muestra.mal()`, `muestra.ayuda()` y `muestra.secreta()`.
+
+## 12. Mensajes secretos (24-dic, decisión del dueño)
+
+Un niño elige a un amigo, escribe un mensaje (o toca uno preparado) y el servidor monta un crucigrama con ese mensaje en la columna dorada. El amigo recibe «Un mensaje de Nora», lo resuelve y
+lo descubre. Es **un envío más** (§6.7): misma bandeja, mismos topes, misma caducidad, mismos gestos y misma forma de jugarlo (`s-<id>`). Enviar un crucigrama ya hecho sigue igual.
+Servidor: `services/crosswordMessages.js` (escribir, enviar, quejarse), `services/messageReviews.js` (lo del profe), `routes/crosswordMessages.js`, `lib/messageFilter.js` (qué para y qué no: su cabecera), `lib/messagePuzzle.js`, migración 530.
+
+### 12.1 Quién puede mandar qué
+
+| | Mensaje **preparado** | Con **sus palabras** |
+|---|---|---|
+| A quién | cualquier amigo aceptado al que ya se le pueda enviar un crucigrama. Los de «Cariño» y «Siempre contigo», solo si además **comparten clase** | solo si, además, **los dos están ahora en una misma clase** de «Mis clases», y **los dos con el visto bueno** de su profe en ella |
+| Cuentas de profe | sí, como cualquier amigo (menos los de cariño: un profe no es compañero de nadie) | nunca, ni para escribir ni para recibir |
+| Interruptor | `crosswords` | `crosswords` **y** «Mensajes escritos por los alumnos» (`messagesOn`, **apagado de fábrica**) |
+| Filtro | no hace falta: el texto es nuestro | `checkMessage(texto, { previous })`, con los 3 últimos que le mandó a ese amigo |
+| Si el profe ha parado sus mensajes | no | no |
+| Pausa de 15 min (5 parados en una hora) | sí puede | no |
+| Con una queja suya sin revisar de esa persona | lo envía como siempre, pero **no le llega** | lo mismo |
+
+- **El visto bueno a los nuevos.** Cualquiera que tenga el código puede entrar en una clase. Por eso quien entra (o vuelve a entrar) no escribe con sus palabras, ni las recibe por esa clase, hasta que su profe dice que lo conoce: `class_group_members.message_ok_at`. Todo lo demás de la clase
+  (deberes, clase en directo, jugar, mensajes preparados, también los de cariño) funciona desde el primer momento. Con dos clases en común, basta con que los dos lo tengan en la **misma**. Pedir ayuda no lo necesita: le llega al profe igual.
+  **Quien ya estaba en una clase antes de actualizar queda pendiente**: el juego no sabe quién es de verdad alumno, y así nadie que se colara antes hereda el permiso. No molesta, porque los mensajes vienen apagados; al encenderlos se abre la lista de todos y se les da de un toque, quitando la marca a quien no se conozca.
+  Se aprueba a los que el profe ha visto en pantalla, uno a uno por su id, y nunca «a todos los que haya»: si alguien entra mientras lo mira, sigue esperando.
+- **Una queja lo para todo.** Desde «Esto no me ha gustado» no le llega nada de esa persona: ni mensajes (tampoco preparados), ni crucigramas ya hechos, ni gestos, ni invitaciones a una sala (tampoco del Trivial), ni una solicitud de amistad nueva. Si aun así coinciden en una sala («Buscar rival» junta a cualquiera), no le salen sus gestos ni sus frases (`hub.broadcastFrom`); y si esa persona termina algo que quien se quejó le había mandado antes, el resultado queda en la lista, sin aviso ni novedad. Se lleva también lo que esa persona le hubiera mandado y no hubiera terminado.
+  Lo guarda `crossword_message_quiet`, aparte del mensaje, y lo consulta `crosswordMessages.isQuiet(de, a)`. Lo retenido no se entrega nunca.
+  - Si hay un profe que la tenga, vale **hasta que la han visto los profes de todas las clases que la tienen** («Ya lo he visto», o borrar el mensaje), aunque dejen de ser amigos y vuelvan a serlo.
+  - Si no lo hay (no comparten clase, o la han borrado, o el mensaje ha caducado), vale **hasta que quien se quejó la quite** o dejen de ser amigos. Se le dice en ese momento, con un botón «Quitar de amigos»; luego está en «De tus amigos» («No te llega nada de…»). Si más tarde comparten clase y esa persona le manda otra cosa, la queja pasa a tener profe.
+  - **Dejar de ser amigos no le abre otra puerta**: la quite quien la quite (o la bloquee), si había una queja sus solicitudes quedan silenciadas 30 días, como tras un rechazo (`friend_blocks`, `rejected`): a quien molestó le sale pendiente y a quien se quejó no le llega. Se acaba antes si es quien se quejó quien pide la amistad.
+- **La queja no se nota.** A quien molestó no le cambia nada: sigue viendo la casilla, monta, envía, gasta sus envíos del día y su lista dice «enviado». Lo que escribe se guarda retenido (`held: 'report'`), sin avisar a quien se quejó, y lo lee el profe. Si se le
+  cerrase la casilla solo con esa persona, sabría quién ha sido. Por lo mismo, «ya se lo has enviado» y «tiene muchos esperando» cuentan lo suyo aunque no haya llegado, su gesto le sale como dado y su invitación, como sin contestar. Lo retenido de otros no cuenta para nadie más.
+- **Cariño, solo entre compañeros.** `soloClase` en `content/crosswords/mensajes.json`: `true` en el grupo «Cariño», y `["Siempre contigo"]` en «Amistad». Con un profe que responde de los dos; no hace falta el visto bueno. A los demás amigos no se les enseñan, y el servidor los rechaza (`class_only`), al montar y al enviar.
+- **Si dejan de compartir clase** (alguno sale, lo quitan, se borra la clase o el profe deja de serlo), lo enviado y **sin terminar** que solo valía entre compañeros se retira de la bandeja de quien lo recibió (`held: 'class'`): los de cariño y también los escritos con sus palabras. Quien lo mandó lo sigue viendo enviado, y no vuelve
+  aunque vuelvan a ser compañeros. Se mira otra vez al arrancar, por si alguien salió mientras corría la versión publicada.
+- **La parada vale aunque el alumno se salga de la clase**, y retiene lo que tuviera sin abrir en las bandejas, preparados incluidos (`held: 'stop'`). Solo la quita el profe de esa clase (o el borrado de la clase).
+- Un **apodo** tampoco sirve de mensaje: al registrarse y al entrar como invitado, `lib/names.js` lo parte por mayúsculas y cifras y lo pasa por `checkMessage` («MandameFotosYa», «TeOdioVera»), y no admite seis cifras seguidas que puedan ser un teléfono: las fechas («Leo241214»), dos años juntos («Eva20142016») y los números redondos («Max100000») sí. Una sola palabra que también es un nombre («Socorro», «Cabezon») vale. Las cuentas que ya existían no se tocan.
+  Todo en minúsculas y pegado («vensolaalparque») se le escapa.
+
+- **Todo se comprueba al montar y otra vez al enviar.** El cliente no decide nada: manda un texto. Si es (sin mirar tildes, signos ni mayúsculas, y con N o Ñ) uno de los preparados, es preparado; si no, son sus palabras.
+- 6 palabras y 24 letras como mucho. Hojas de hasta 10 filas. Pistas del nivel de quien lo recibe.
+- **Topes**: los de los envíos y **compartidos** con ellos (10 al día, 3 al mismo amigo, 20 esperando en su bandeja, caduca a los 7 días).
+- Al amigo no se le dice nada del mensaje antes de tiempo: ni el texto en la bandeja, ni en el aviso, ni en la partida. Un mensaje **no se puede reenviar** a otra persona.
+- **Premios**: los de un envío (los 3 primeros del día). Solo esos 3, y solo si tienen 4 filas o más, cuentan para la barra de ayudas, las misiones y los logros: si no, dos cuentas podrían fabricarse crucigramas sin fin.
+
+### 12.2 API para quien juega (`/api/crosswords/messages`)
+
+**`GET /`** → todo lo que necesita la pantalla de escribir:
+```json
+{ "allowed": true, "canSend": true, "stopped": false, "leftToday": 8, "pausedUntil": null,
+  "limits": { "letters": 24, "words": 6, "wordLetters": 14, "minLetters": 2 },
+  "note": "Tu profe puede leer los mensajes.",
+  "maps": ["barrio", "campamento", "atracciones"],
+  "groups": [ { "id": "cumple", "name": "Cumpleaños", "messages": ["Feliz cumpleaños", "Que cumplas muchos más"] } ],
+  "friends": [ { "friend": { …público… }, "own": true, "why": null, "classmate": true, "leftToday": 3 },
+               { "friend": { …público… }, "own": false, "why": "friend", "classmate": false, "leftToday": 3 } ],
+  "classOnly": ["Te quiero", "Siempre contigo"] }
+```
+- `classOnly`: los de `groups` que solo valen para quien tiene `classmate: true`; a los demás **no se les enseñan**. Sin ningún compañero entre sus amigos, `classOnly` va vacío y esos mensajes no vienen ni en `groups`.
+- `own`: si a esa persona se le puede escribir con sus palabras. `why` cuando no: `off` (no está encendido) · `friend` («A esta persona solo le puedes mandar mensajes preparados.») · `waiting` («Cuando tu profe te dé el visto bueno podrás escribir con tus palabras.») · `waiting_friend`
+  (él lo tiene, pero no los dos en la misma clase: «Cuando tu profe os dé el visto bueno a los dos, podréis escribiros con vuestras palabras.») · `paused`.
+  `friend`: no comparten clase o alguno es una cuenta de profe. **Que esa persona se haya quejado no cambia nada aquí**: ni `own`, ni `why`, ni `leftToday`.
+- `friends` trae solo a quien se le puede enviar algo. `allowed: false` = tiene el juego online apagado (lista vacía). `canSend: false` = no le queda ninguno hoy, o `stopped`.
+- `stopped: true` = su profe ha parado sus mensajes: «Tu profe ha parado tus mensajes por ahora. Habla con tu profe.» Los crucigramas ya hechos sí los puede enviar.
+- **`note` se enseña siempre junto a donde se escribe, antes de escribir.** Regla general, para poner debajo: «Con tus palabras solo puedes escribir a quien está en tu clase.»
+- La pantalla **no corta** el texto a 24 letras, y **lo que no cabe también se manda a `/preview`** (el botón solo se apaga con menos de dos letras): «mi padre me pega todos los días» no cabe, y tiene que llegar. Contesta `message_help` o `message_format`. (El servidor admite hasta 400 caracteres: busca en todos una petición de ayuda, y lo demás, en los 120 primeros. Una petición de ayuda se guarda entera.)
+
+**`POST /preview`** `{ "to": 42, "text": "Feliz cumpleaños", "map"?: "pirata" }` → monta uno y lo guarda para enviarlo:
+```json
+{ "token": "3f0c…", "expiresAt": "2027-01-15T16:32:00.000Z", "to": { …público… }, "text": "FELIZ CUMPLEAÑOS", "own": false, "map": "pirata", "leftToday": 8,
+  "board": { …board de §6.4, entero y resuelto…, "sheets": [ … ] } }
+```
+- `board` es la solución: quien lo manda ya la sabe. Se pinta con el mismo tablero, en `readOnly`. `board.rows[i].clue` es la pista que leerá su amigo.
+- **«Cambiar palabras»** = la misma petición otra vez: salen otras. La vista previa anterior deja de valer (**una por jugador**). La ficha dura 30 minutos y se pierde si el servidor se reinicia.
+- `map`: el fondo, uno de `maps`; sin él, el de la vista previa anterior o el primero. Las palabras se buscan antes en ese mapa.
+
+**`POST /`** `{ "token": "3f0c…", "map"?: "puerto" }` → `{ "send": Send, "leftToday": 7 }`. Envía **ese** tablero, no uno que mande el cliente. `map` cambia solo el fondo, sin tocar las palabras: así se puede elegir al
+final. Repetirla con la misma ficha (se perdió la respuesta) no envía dos veces: devuelve el mismo `send`.
+
+**`POST /:id/report`** (`id`, el del envío; «Esto no me ha gustado») → `{ "reported": true, "toTeacher": true, "friend": { "id": 7, "username": "Nora" }, "message": "…" }`. `friend`, para ofrecer «Quitar de amigos» (`DELETE /api/friends/:id`) ahí mismo; `null` si ya no lo son. Solo quien lo ha recibido, terminado o sin terminar, y aunque esté todo apagado. Desaparece de su bandeja y
+no se puede volver a abrir. Quien lo mandó **no se entera**: su lista sigue igual. `message` es lo que hay que enseñar:
+- `toTeacher: true` → «Lo hemos quitado y se lo hemos dicho a tu profe. A quien lo mandó no le diremos nada. Hasta que tu profe lo mire, no te llegará nada más de esa persona. Si la quitas de tus amigos, tampoco te llegarán sus solicitudes en un mes.»
+- `toTeacher: false` (no comparten clase) → «Lo hemos quitado. Si te ha hecho sentir mal, cuéntaselo a una persona mayor. Desde ahora no te llegará nada de esa persona, hasta que lo cambies en «De tus amigos» o dejéis de ser amigos. No lo sabrá. Si la quitas de tus amigos, tampoco te llegarán sus solicitudes en un mes.»
+
+**`DELETE /quiet/:userId`** → `{ "quiet": [ … ] }`. Quien se quejó vuelve a querer recibir lo de esa persona; solo si no lo tiene que mirar un profe (si no, 409 `teacher_looks`).
+
+**Errores**. `message` es siempre el texto para el niño, ya listo:
+
+| HTTP · `code` | `details` | Qué hacer |
+|---|---|---|
+| 400 `message_format` | `{ reason: 'empty' \| 'short' \| 'long' \| 'words' \| 'word_long' \| 'characters' \| 'rare' \| 'build' }` | se arregla cambiando el texto: aviso junto al campo |
+| 400 `message_stopped` | `{ pausedUntil: null \| fecha }` | el filtro no lo deja pasar. No se dice qué ha saltado |
+| 400 `message_help` | `{ toTeacher: true \| false }` | **parece que pide ayuda**. Ventana tranquila, sin color ni sonido de error, que **no se cierra sola**. Botón: «Vale» |
+| 409 `conflict` | `{ reason: 'own_off' }` | «Ahora no se puede escribir con tus palabras. Elige un mensaje preparado.» |
+| 409 `conflict` | `{ reason: 'own_friend' }` | «A esta persona solo le puedes mandar mensajes preparados.» |
+| 409 `conflict` | `{ reason: 'own_waiting' }` | falta el visto bueno del profe: «Cuando tu profe te dé el visto bueno podrás escribir con tus palabras. Mientras, elige un mensaje preparado.» |
+| 409 `conflict` | `{ reason: 'class_only' }` | «Ese mensaje es solo para gente de tu clase. Elige otro.» |
+| 429 `rate_limited` | `{ reason: 'paused', pausedUntil, retryAfterSeconds }` | «Vamos a parar un poco. Podrás escribir con tus palabras dentro de 15 minutos.» |
+| 403 `locked` | `{ reason: 'messages_stopped' }` | «Tu profe ha parado tus mensajes por ahora. Habla con tu profe.» |
+| 403 `locked` | `{ reason: 'map' }` | ese fondo no lo tiene abierto |
+| 409 `conflict` | `{ reason: 'preview_gone' }` | la vista previa ha caducado o hay otra más nueva: volver a montarla |
+| los de §6.7 | `not_friends`, `friend_unavailable`, `inbox_full`, `sends_day`, `sends_friend`, `online_off`, `mode_off` | igual que en los envíos |
+
+El texto de `message_help`: «Gracias por contarlo. No has hecho nada malo. Este mensaje no se ha enviado. **Tu profe también lo verá cuando entre en el juego. No esperes:** cuéntaselo hoy a una persona mayor que te cuide bien, en casa, en el cole o donde sea.
+Si no te ayuda, díselo a otra. *Si estás en peligro ahora, llama al 112.* Si no era eso, escribe otro mensaje.» Sin la parte en negrita si `toTeacher` es `false`; la cursiva, solo si es urgente. No cuenta para la pausa.
+`toTeacher` es verdad si quien escribe está en alguna clase, aunque el amigo no sea de ella (entonces al profe no se le dice para quién era). Pasadas 20 peticiones en un día ya no se guardan más, y es `false`.
+
+### 12.3 Lo que cambia en lo que ya había
+
+- **`GET /api/crosswords/sends`** lleva `"quiet": [{ "id": 7, "username": "Nora", "byTeacher": true }]`: de qué amigos no le llega nada a quien pregunta, porque se quejó. `byTeacher`: lo está mirando su profe y no se puede quitar. De quién se ha quejado cada cual lo sabe solo esa persona.
+- **`Send`** (§6.7): en un mensaje, `"kind": "message"`, `n` y `day` a `null`, `puzzle` `m-<n>`, y `"message": { "text": null }`. `text` es el mensaje si `mine`, o si `status` es `done`; antes, **siempre `null`**. `results.from` es siempre `null`: quien lo manda no lo ha jugado. En los demás envíos, `message` es `null`.
+- **`PlayView`** (§6.4): `kind` sigue siendo `sent`; llega además `"message": { "text": null, "canReply": true, "canReport": true }` (`null` en lo que no es un mensaje). `text`, cuando `board.secret.known`. «Contestar» abre la pantalla de escribir con `sent.from` elegido.
+  `finished.sent[0].result` es `null`.
+- **`board.sheets`** (solo en mensajes): `[{ "from": 0, "to": 5, "cut": false, "words": [ { "from": 0, "len": 5 } ] }]`. Todas las filas van seguidas en `board.rows`; cada hoja dice cuáles se enseñan a la vez (`to` no entra). Entre las palabras de una
+  hoja se deja un hueco. `cut: true`: la hoja empieza a mitad de palabra (sigue la última de la hoja anterior, sin espacio). `board.secret.letters` va fila a fila, de todas las hojas.
+- **Adivinar el mensaje**: `POST /plays/:play/secret` admite hasta 40 caracteres. Vale con espacios y tildes o sin ellos.
+- **`GET /` → `resume`** y las notas de siempre no cambian; `resume.message` es `true` si lo que está a medias es un mensaje.
+
+### 12.4 API para el profe
+
+En «Mis clases» → la clase → «Mensajes». Todo con cuenta de profe y clase **suya** (si no, 404).
+
+| Método y ruta | Qué hace |
+|---|---|
+| `GET /api/groups/:id/messages` | avisos y parejas de la clase |
+| `GET /api/groups/:id/messages/:a/:b?before=<id>` | la conversación de dos alumnos, de 50 en 50 desde lo último |
+| `POST /api/groups/:id/messages/:messageId/reviewed` | «Ya lo he visto»: quita el aviso en las clases de **ese** profe (otro profe que también lo tenga lo sigue viendo) y, si era una queja y ya lo han visto todos, vuelven a llegar los mensajes |
+| `DELETE /api/groups/:id/messages/:messageId` | lo borra del todo, también de la bandeja de los dos. Si es un aviso que otro profe tiene sin ver (`others`), solo sale de las clases de **ese** profe: el otro lo sigue teniendo y la queja sigue en pie |
+| `POST /api/groups/:id/approvals` `{ "userIds": [7, 9] }` | el visto bueno a esos alumnos → `{ "approved": [7, 9], "waiting": 0 }` (`approved`, los nuevos; quien ya no esté se pasa por alto) |
+| `GET /api/groups/waiting` | quién lo espera en todas sus clases, también con los mensajes apagados → `{ "groups": [{ id, name, color, grade, joinOpen, students: [{ userId, username, alias, avatar, level, joinedAt }] }] }` |
+| `PUT /api/groups/:id/members/:userId/messages` `{ "stopped": true }` | para (o deja otra vez) **todos** los mensajes de ese alumno, también los preparados. Vale para quien está en la clase, para quien ya salió y escribió en ella y para quien ya estuviera parado |
+
+```json
+{ "on": true, "keepDays": 60, "pending": 2,
+  "people": [ { "userId": 7, "username": "NoaCometa", "alias": "Noa G.", "avatar": "lumi", "frame": "basico", "inClass": true, "joinedAt": "…", "stopped": false } ],
+  "alerts": [ { …Mensaje… } ],
+  "pairs": [ { "a": 7, "b": 9, "sent": 5, "stopped": 2, "reports": 1, "pending": 1, "lastAt": "2027-01-15T16:02:00.000Z" } ] }
+```
+```json
+{ "people": [ … ], "more": false, "messages": [
+  { "id": 31, "from": 7, "to": 9, "status": "sent", "own": true, "text": "ERES GENIAL", "kind": null, "label": null, "urgent": false, "reported": false, "pending": false, "solved": true, "held": null, "others": false, "createdAt": "…" },
+  { "id": 32, "from": 7, "to": 9, "status": "stopped", "own": true, "text": "eres feo", "kind": "hurtful", "label": "Puede hacer daño", "urgent": false, "reported": false, "pending": false, "solved": false, "held": null, "createdAt": "…" } ] }
+```
+- Los cambios contestan `{ "message": Mensaje, "pending": n }` (visto), `{ "deleted": true, "others": false, "pending": n }` (`others`: sigue ahí para otro profe) y `{ "userId": 7, "stopped": true }`; `pending`, los avisos que le quedan a esa clase. Una conversación sin
+  ningún mensaje es un 404: al borrar el último, vuelve a la lista.
+- `alerts`: lo que está sin ver (quejas y posibles peticiones de ayuda), primero lo urgente, luego las otras peticiones de ayuda y al final las quejas. `messages`, de lo más antiguo a lo más nuevo; `more` = hay anteriores (`before` = el `id` del primero).
+- `others`: es una queja o una petición de ayuda que el profe de otra clase todavía no ha visto. Se dice antes de borrarlo. No dice quién es.
+- `held`: enviado pero no entregado, por una queja (`report`), porque el profe paró a ese alumno (`stop`) o porque dejaron de compartir clase (`class`); `null` en lo demás. `to: null`: una petición de ayuda que iba para alguien que no es de esta clase; sale en `alerts`, no en ninguna conversación.
+- `people` trae también a los parados que ya no están en la clase, para poder quitarles la parada. Quién espera el visto bueno sale de `Member.approved` (`GET /api/groups/:id`).
+- `kind` de lo parado y su `label`: `help` «Puede que pida ayuda» (`urgent: true` si dice que se quiere hacer daño o que se lo hacen) · `rude` «Palabrota» · `hurtful` «Puede hacer daño» · `comfort` «Repite un insulto para consolar o pedir perdón» · `threat` «Amenaza» ·
+  `unsafe` «Cita, foto, secreto u otra cosa peligrosa» · `personal` «Datos personales».
+- **Qué ve**: los mensajes que se escribieron cuando los dos estaban en esa clase, preparados incluidos, mientras quede en ella alguno de los dos o el aviso siga sin ver (`inClass: false` marca a quien ya no está). Así nadie borra el rastro saliéndose. Lo de otras clases o de amigos de fuera, nunca.
+- **Avisos**: `GET /api/groups` lleva `"messageAlerts": { "12": { "n": 2, "help": 1, "waiting": 3 } }` (por clase; solo las que tienen; `help`, cuántos parecen pedir ayuda; `waiting`, alumnos que esperan el visto bueno, que no cuentan en `n` y es siempre 0 con los mensajes apagados), `GET /api/me` → `notices.messageAlerts` `{ n, help, waiting }` (el total; ceros si no es profe) y, en vivo, `cw_message_alert`. Con `help` se dice primero
+  «Puede que alguien pida ayuda» (`mis-clases/avisos.js`).
+- **Recomendado en pantalla**, al encenderlo y en la pestaña: «El filtro no entiende lo que lee: se le escapan muchos mensajes que hacen daño. Lee las conversaciones de vez en cuando.» Y con una petición de ayuda: «Puede ser una broma o puede ser de verdad. Habla con
+  tranquilidad con quien lo ha escrito y sigue el protocolo de tu centro.»
+- **Panel del profe**: `GET /api/teacher/control` lleva `"messages": false`; `PATCH` `{ "messages": true }`. En `control` (`/api/me` y `control_changed`), `messagesOn`. Va al revés que los demás: nace **apagado** y solo lo enciende un `true` guardado. La versión publicada no
+  conoce esa clave: si alguien toca su panel allí, al volver está apagado. Texto: «Mensajes escritos por los alumnos» · «Deja que dos alumnos de la misma clase, si son amigos, se escriban mensajes cortos con sus palabras dentro de un crucigrama. Tú puedes leerlos en Mis clases. Los mensajes preparados funcionan siempre.» Al encenderlo, si alguien espera el visto bueno, se abre la lista; mientras quede alguien, sale una línea debajo del interruptor.
+
+### 12.5 Avisos en vivo
+
+| `t` | A quién | Datos |
+|---|---|---|
+| `cw_send_new` | quien lo recibe | `{ id, from, kind: 'message' }` («Un mensaje de Nora»). Sin texto. En los demás envíos no lleva `kind` |
+| `cw_send_done`, `cw_send_gesture` | como en §6.7 | tras una queja, a quien se quejó no le llega ninguno de los dos de esa persona |
+| `class_waiting` | el profe de la clase | `{ groupId }`. Ha entrado alguien y espera el visto bueno. Solo con los mensajes encendidos; no enseña ningún aviso encima, solo pone los números al día |
+| `class_approved` | el alumno | `{ groupId, groupName }`. Su profe le ha dado el visto bueno. Solo con los mensajes encendidos |
+| `class_friend_approved` | sus amigos de esa clase que ya lo tenían | `{ groupId }`. No enseña nada: quien tenga abierta la pantalla de escribirle la pone al día sin perder lo escrito |
+| `cw_message_alert` | cada profe de una clase compartida | `{ groupId, kind: 'report' \| 'help', urgent }`. Sin nombres ni texto |
+
+### 12.6 Datos (migración 530)
+
+| Tabla | Qué guarda |
+|---|---|
+| `crossword_messages` | cada mensaje enviado o parado: de quién, a quién, texto, motivo, tablero con sus pistas, queja, si lo han visto todos sus profes, si solo vale entre compañeros (`classmates`) y si se ha retenido (`held`) |
+| `crossword_message_groups` | en qué clases estaban al escribirlo: lo que decide qué profe lo ve. `both = 0`: solo quien lo escribió (petición de ayuda a alguien de fuera). `reviewed_at`: el «visto» de esa clase |
+| `crossword_message_stops` | alumnos a los que un profe ha parado los mensajes, por clase. Salir de la clase no lo quita |
+| `crossword_message_quiet` | quién se ha quejado de quién y cuándo. No se borra con el mensaje, sino cuando lo ve el profe, la quita quien se quejó, dejan de ser amigos o se borra una de las dos cuentas |
+| `class_group_members.message_ok_at` | cuándo le dio su profe el visto bueno; `NULL`, lo espera. Se va con la fila al salir de la clase |
+| `crossword_sends.gesture_held` | gestos que no se le enseñan a quien iban, por una queja: 1, el de quien lo mandó; 2, el de quien lo recibió |
+| `crossword_sends.to_hidden` | no sale en la bandeja de quien lo recibe: se quejó o está retenido |
+
+- Un envío de mensaje es una fila de `crossword_sends` con `puzzle` `m-<id>` y su jugada es `s-<id>`. `crosswordContent.get('m-…')` abre el tablero guardado, así que **sobrevive a cambios de los bancos**.
+- **Se borra** a los **60 días**, lo enviado y lo parado (al arrancar y cada 6 horas), y al borrar la cuenta de cualquiera de los dos. Un disparador de la base borra con cada mensaje su envío y la jugada, que lleva el texto: funciona aunque la cuenta se borre desde la versión publicada.
+- La vista previa vive en memoria: lo que no se envía no se guarda. Lo parado por no caber, tampoco.
+- **Volver a la versión publicada**: probado con una base con mensajes resueltos, sin resolver y un alumno parado. Arranca, entra, y borrar allí la cuenta de quien mandó uno se lleva el mensaje, el envío y la jugada
+  del otro. Allí nadie ve el visto bueno ni las quejas: quien entra en una clase queda pendiente (la columna nueva admite `NULL`) y quien sale lo pierde, igual que aquí. Una queja no frena nada mientras corre la publicada, que tampoco tiene mensajes ni crucigramas que frenar.
+  Al volver aquí siguen los demás, el alumno sigue parado y el interruptor está apagado si allí alguien ha tocado su panel. Allí, mientras tanto, la descarga de datos (zona de adultos) trae también los mensajes recibidos y, en la de quien molestó, **quién se ha quejado de esa persona y cuándo**: mientras corra la publicada no se entregan descargas.
+- La descarga de datos de una cuenta lleva lo que ha escrito, el visto bueno de sus clases y de quién se ha quejado, no quién se ha quejado de ella, ni lo que no ha llegado, ni lo que otros le han escrito.
+
+### 12.7 Privacidad (lo que dice `views/privacidad.js`)
+
+- **Resumen**, tercera tarjeta: «Sin chat libre» → «Entre jugadores, emojis, frases y mensajes preparados. Escribir con sus palabras, solo en la misma clase, con el visto bueno del profe y si lo enciende.»
+- **Qué se guarda**, punto nuevo tras «Los crucigramas»: «**Los mensajes secretos** (un crucigrama que esconde un mensaje corto): quién lo manda, a quién, qué dice y cuándo. También los que el juego no ha dejado enviar, si a alguien no le ha gustado alguno y a qué alumnos les ha parado los mensajes su profe. **Se borran solos a los 60 días**, o antes si se
+  borra la cuenta de cualquiera de los dos. De quién no quiere recibir nada, tras «Esto no me ha gustado», se guarda hasta que lo revisa su profe, lo cambia quien se quejó o dejan de ser amigos; entonces, durante un mes, tampoco le llegan sus solicitudes.»
+- **Clases y deberes**, en «Qué ve el profe»: «**Los mensajes secretos** entre alumnos de su clase: los enviados, los que el juego ha parado y los que alguien ha marcado con «Esto no me ha gustado». Puede borrarlos y parar los mensajes de un alumno; eso sigue valiendo aunque el alumno se salga de la clase. Si un mensaje parece pedir ayuda, no se envía y le sale un aviso, aunque fuera para alguien de otra clase (en ese caso no se le dice para quién).» En «Al salir de la clase», añadir: «Los mensajes que ya se habían escrito
+  con compañeros de esa clase los sigue viendo mientras quede en ella uno de los dos o haya algún aviso sin revisar, hasta que se borran a los 60 días. Si borra la clase, deja de verlos.» En «Qué no ve», «los amigos» pasa a «la lista de amigos».
+- **Al jugar con otras personas**: «No pueden enviarse mensajes» → «**Mensajes secretos**: a un amigo se le puede mandar un mensaje preparado. Escribir con sus propias palabras (24 letras como mucho) solo se puede **entre amigos que están en la misma clase, con el visto bueno de su profe a los dos y si lo ha encendido**; viene apagado. Los mensajes de cariño, solo entre compañeros de clase. Un filtro frena muchos mensajes que hacen daño o dan datos personales, **pero no todos**: por eso
+  el profe puede leerlos, y quien recibe uno puede pulsar «Esto no me ha gustado»: deja de llegarle todo lo de esa persona.» El punto de crucigramas entre amigos, «sin ningún texto», vale solo para los ya hechos.
+- **Copias de seguridad**: «Si se borra una cuenta o un mensaje, sigue estando en las copias que se hicieron antes.»
+- **Niños y niñas**: «y no hay mensajes libres» → «y los mensajes escritos por los alumnos vienen apagados».
+
+### 12.8 Pantallas: cómo han quedado
+
+**Escribir**, `#/crucigramas/mensaje` (`?para=<id>` salta la elección): `views/cruci-mensaje.js`, en tres pasos (a quién · qué le dices · míralo y envíalo).
+- Se llega desde «Enviar a un amigo» («Mejor, un mensaje secreto»), desde Amigos («Mensaje»), desde la bandeja («Escribir un mensaje» y «Contestar») y desde el final de un mensaje.
+- `cruci-mensaje/cuentas.js` cuenta palabras y letras mientras se escribe: lo que sobra sale en morado y se dice cuánto; nunca se corta lo escrito, y lo que sobra no apaga el botón (`sends`). Decide el servidor.
+- Si con ese amigo no se puede escribir, no hay casilla ni botón: una frase (`why` → texto) y los preparados. Si el profe lo enciende, lo apaga o le da el visto bueno con la pantalla abierta, se vuelve a preguntar.
+- Quien espera el visto bueno lo lee también en `#/mis-clases`, bajo el nombre de su clase, y al dárselo le sale un aviso. Con los mensajes apagados no se le dice nada: no hay qué esperar.
+- Un rechazo sale arriba, en una nota verde con el texto del servidor, y lo escrito se queda. El de ayuda (`reason: 'help'`) abre una ventana propia (`online/cruci-message.js`, `openCare`) que solo se cierra con «Vale» y se puede escuchar.
+
+**Jugar**: el tablero reparte las filas en hojas (`art/crucigramas/hojas.js` y `tablero.js`), con pestañas debajo que llevan ✓ al completarse.
+- Se cambia de hoja tocando la pestaña o con RePág y AvPág. Sola, al acertar la última fila que faltaba, al bajar con el teclado, al destapar con la Llave una casilla de otra hoja y al escribir en «¡Ya la sé!».
+- Entre palabras del mensaje queda media casilla y cada una tiene su columna dorada. Si una palabra sigue en la otra hoja, acaba en «…».
+- Final: `messageLines` elige los renglones con los que las letras salen más grandes, sin partir palabras. «Contestar» es el botón principal; «Esto no me ha gustado» está bajo la postal, también al adivinarlo antes de tiempo y en la bandeja.
+  Mientras alguien se queja no salta ninguna celebración encima.
+
+**Visto bueno**: `mis-clases/profe-visto-bueno.js`. El mismo recuadro en «Alumnos» y en «Mensajes»: uno a uno, «A todos» (lista con los apodos, todos marcados) y «Quitar de la clase». Con los mensajes apagados queda plegado y sin número, diciendo que no corre prisa. La misma lista, con todas las clases, se abre al encender el interruptor en el Panel.
+«Ver quiénes son», en el Panel, la abre de otra manera (`marked: false`): **nadie marcado**, «Marcar a todos» y «Quitar de la clase» en cada fila, porque quien queda puede ser justo a quien el profe acaba de quitarle la marca. Quien espera en una clase y ya puede escribir por otra lee con quién le falta, no que no puede.
+
+**Algo retirado a medias** (dejaron de compartir clase, lo borró un profe, ya no son amigos): el 404 de una partida recibida abre una ventana tranquila («Este mensaje ya no está. No has hecho nada malo.») y vuelve a la bandeja.
+
+**Profe**: `mis-clases/profe-mensajes.js`, pestaña «Mensajes» de la clase (`?ver=mensajes`). Avisos sin ver: franja en la clase, cinta en su tarjeta de Mis clases, texto en Inicio, número en el menú y aviso en vivo; si alguno parece pedir ayuda, lo dice delante. Al borrar una clase con avisos sin ver, la confirmación lo recuerda.
+En una conversación, «Ver anteriores», «Ya lo he visto» y «Borrar» no mueven lo que se está leyendo ni pierden las páginas ya cargadas, y el foco pasa al mensaje de al lado. «Verlo» baja hasta lo que está sin ver. Al parar a un alumno con la entrada de la clase abierta, se recuerda cerrarla: con el código podría volver con otra cuenta.
+El interruptor está en el Panel del profe → Crucigramas y no cuenta en «Todo está encendido».
+
+**El id de un mensaje** se mira antes que el de un mapa en `parsePuzzleId`: 'm-10' tiene la misma forma que 'pirata-10', y del 10 al 99 no se podían abrir.

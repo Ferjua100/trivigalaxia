@@ -20,6 +20,8 @@ const SENT_PLAY = /^s-([1-9]\d{0,14})$/;
 const ME = 'me';
 const SENT_PAID_KEY = 'cw:sent_paid';      // user_kv: { day, n } envíos de amigos que han pagado hoy
 const RESUME_LOOK = 12;                    // jugadas a medias que se miran para ofrecer «Seguir»
+// «A medias» es que hay algo hecho (una fila, un intento o una ayuda): abrir uno y salir no cuenta.
+const WRITTEN = `(state GLOB '*"by":"*' OR state GLOB '*"tries":[1-9]*' OR state GLOB '*"helps":[1-9]*')`;
 const ZONES = Array.from({ length: CROSSWORDS.zones }, (_, i) => i + 1);
 
 const gone = () => errors.notFound('Ese crucigrama no existe o ya no está.');
@@ -31,19 +33,20 @@ export default function createCrosswordsService(ctx) {
   const content = ctx.services.crosswordContent;
   const maps = CROSSWORD_MAPS.filter((map) => content.maps.includes(map.id));
   const COLUMNS = 'play, puzzle, state, stars, paid_stars AS paidStars, paid, on_time AS onTime, times_done AS timesDone, result, updated_at AS updatedAt';
+  const STARTED = `state IS NOT NULL AND (stars > 0 OR ${WRITTEN}) AS started`;
   const sql = {
-    get: db.prepare(`SELECT ${COLUMNS} FROM crossword_plays WHERE user_id = ? AND play = ?`),
+    get: db.prepare(`SELECT ${COLUMNS}, ${STARTED} FROM crossword_plays WHERE user_id = ? AND play = ?`),
     insert: db.prepare('INSERT INTO crossword_plays (user_id, play, puzzle, state, created_at, updated_at) VALUES (@userId, @play, @puzzle, @state, @now, @now)'),
     state: db.prepare('UPDATE crossword_plays SET state = ?, updated_at = ? WHERE user_id = ? AND play = ?'),
     finish: db.prepare(`UPDATE crossword_plays SET state = NULL, stars = @stars, paid = @paid, paid_stars = @paidStars, on_time = @onTime, times_done = times_done + 1,
       done_day = COALESCE(done_day, @day), updated_at = @now WHERE user_id = @userId AND play = @play`),
     result: db.prepare('UPDATE crossword_plays SET result = ? WHERE user_id = ? AND play = ?'),
-    levels: db.prepare("SELECT play, stars, state IS NOT NULL AS started FROM crossword_plays WHERE user_id = ? AND play GLOB '[a-z][a-z]*-[0-9][0-9]'"),
-    dailies: db.prepare("SELECT play, stars, on_time AS onTime, state IS NOT NULL AS started FROM crossword_plays WHERE user_id = ? AND play BETWEEN ? AND ?"),
+    levels: db.prepare(`SELECT play, stars, ${STARTED} FROM crossword_plays WHERE user_id = ? AND play GLOB '[a-z][a-z]*-[0-9][0-9]'`),
+    dailies: db.prepare(`SELECT play, stars, on_time AS onTime, ${STARTED} FROM crossword_plays WHERE user_id = ? AND play BETWEEN ? AND ?`),
     onTime: db.prepare("SELECT substr(play, 3) FROM crossword_plays WHERE user_id = ? AND play BETWEEN 'd-0' AND 'd-9~' AND on_time = 1 ORDER BY play DESC").pluck(),
     doneElsewhere: db.prepare('SELECT 1 FROM crossword_plays WHERE user_id = ? AND puzzle = ? AND play <> ? AND stars > 0'),
     donePuzzle: db.prepare('SELECT 1 FROM crossword_plays WHERE user_id = ? AND puzzle = ? AND stars > 0'),
-    started: db.prepare(`SELECT ${COLUMNS} FROM crossword_plays WHERE user_id = ? AND state IS NOT NULL ORDER BY updated_at DESC LIMIT ${RESUME_LOOK}`),
+    started: db.prepare(`SELECT ${COLUMNS} FROM crossword_plays WHERE user_id = ? AND state IS NOT NULL AND ${WRITTEN} ORDER BY updated_at DESC LIMIT ${RESUME_LOOK}`),
   };
 
   const today = () => gameDay(ctx.now());
@@ -110,7 +113,7 @@ export default function createCrosswordsService(ctx) {
     return { current, best: Math.max(current, ctx.services.activity.getCounter(userId, 'cw:daily_best')) };
   }
 
-  const statusOf = (row) => (!row ? 'todo' : row.state !== null && !row.stars ? 'started' : 'done');
+  const statusOf = (row) => (row?.stars ? 'done' : row?.started ? 'started' : 'todo');
 
   /** El de hoy: { play, day, map, status, stars, streak, nextChestIn }; null si ese día no hay ninguno. */
   function dailyView(userId) {
@@ -131,7 +134,7 @@ export default function createCrosswordsService(ctx) {
       const sent = SENT_PLAY.exec(row.play);
       if (sent && !ctx.services.crosswordSends?.forPlay(userId, Number(sent[1]))) continue;
       return {
-        play: row.play, kind: sent ? 'sent' : where.kind, map: puzzle.map, n: puzzle.n, day: where.day ?? null,
+        play: row.play, kind: sent ? 'sent' : where.kind, message: where.kind === 'message', map: puzzle.map, n: puzzle.n, day: where.day ?? null,
         rowsDone: board.rows.filter((r) => r.by !== null).length, rows: puzzle.rows.length,
       };
     }
@@ -199,7 +202,7 @@ export default function createCrosswordsService(ctx) {
   // ───────────────────────── jugadas ─────────────────────────
 
   /**
-   * De qué crucigrama es una jugada: { play, puzzle, kind: 'map'|'daily'|'sent', where, send }. Un diario enviado se juega en su
+   * De qué crucigrama es una jugada: { play, puzzle, kind: 'map'|'daily'|'sent', where, send, message: su envío, si es un mensaje secreto }. Un diario enviado se juega en su
    * 'd-…'. Lanza 'not_found' si no existe, o si es de un envío que ya no se puede jugar (salvo para ver uno terminado).
    */
   function locate(userId, play) {
@@ -213,10 +216,11 @@ export default function createCrosswordsService(ctx) {
       id = send?.puzzle ?? row.puzzle;
     }
     const where = parsePuzzleId(id);
-    const puzzle = where && where.kind !== 'online' ? content.get(id) : null;
+    const message = where?.kind === 'message';              // un mensaje secreto solo se abre por su envío, nunca por su 'm-…'
+    const puzzle = where && where.kind !== 'online' && (!message || sent) ? content.get(id) : null;
     if (!puzzle) throw gone();
-    const kind = sent && where.kind === 'map' ? 'sent' : where.kind;
-    return { play: kind === 'sent' ? play : id, puzzle, kind, where, send };
+    const kind = sent && (where.kind === 'map' || message) ? 'sent' : where.kind;
+    return { play: kind === 'sent' ? play : id, puzzle, kind, where, send, message: message ? Number(sent[1]) : null };
   }
 
   /** Un tablero entero, para enseñar uno terminado cuyo crucigrama ha cambiado después. */
@@ -249,6 +253,7 @@ export default function createCrosswordsService(ctx) {
       play: at.play, puzzle: puzzle.id, kind, map: puzzle.map, zone: puzzle.zone, n: puzzle.n, day: at.where.day ?? null, clues: level, renewed,
       board: shown, bag: crosswordHelps.bag(userId), secretPrize: kind === 'sent' || row.paid ? 0 : secretPrize(shown.secret.hidden), coins: user.coins,
       best: { stars: row.stars, timesDone: row.timesDone }, sent: at.send && { id: at.send.id, from: at.send.from },
+      message: at.message ? ctx.services.crosswordMessages.playInfo(user, at.message, at.send?.from, shown) : null,
       last: last && { ...last, wallet: users.getWallet(userId) },
     };
   }
@@ -355,8 +360,11 @@ export default function createCrosswordsService(ctx) {
     const { rewards, activity, events, users, crosswordHelps, crosswordSends } = ctx.services;
     const { puzzle, kind, play } = at;
     const day = today(), rows = puzzle.rows.length, own = ownRows(board, ME), stars = boardStars(board), guessed = board.secret.by !== null;
-    const known = kind === 'sent' && Boolean(sql.doneElsewhere.get(userId, puzzle.id, play));   // uno enviado que ya había hecho en su mapa
-    const first = row.timesDone === 0 && !known;
+    const known = Boolean(sql.doneElsewhere.get(userId, puzzle.id, play));   // ya lo había hecho por otra vía: en su mapa o de un amigo
+    // Un mensaje es un crucigrama nuevo cada vez: para que dos cuentas no puedan fabricarse sin fin, a la barra, las misiones y los
+    // logros solo les cuentan los que caben en el tope de envíos que pagan, y si tienen el tamaño de uno de verdad.
+    const counts = puzzle.kind !== 'message' || (sentPaidToday(userId) < CROSSWORDS.sentPaidPerDay && rows >= CROSSWORDS.secretMin);
+    const first = row.timesDone === 0 && !known && counts;
     const isToday = kind === 'daily' && at.where.day === day;
     const onTime = isToday && row.timesDone === 0;
     const newStars = kind === 'sent' ? 0 : Math.max(0, stars - row.stars);
@@ -399,14 +407,15 @@ export default function createCrosswordsService(ctx) {
         extra.daily = { onTime, streak, chest };
       }
 
-      // Contadores (logros) y ayudas de este final. Van antes del evento, que es quien los mira.
+      // Contadores (logros) y ayudas de este final. Van antes del evento, que es quien los mira. El mismo crucigrama cuenta una vez,
+      // venga por donde venga; `cw:done` va aparte porque son los de los mapas, y ahí uno enviado no suma.
       if (first) {
         crosswordHelps.grant(userId, 'welcome', 'welcome');     // el primero que termina, sea cual sea: una vez por cuenta
         crosswordHelps.advanceBar(userId);
-        if (kind === 'map') activity.incrCounter(userId, 'cw:done');
         if (guessed) activity.incrCounter(userId, 'cw:secrets');
         if (board.helps + board.told === 0) activity.incrCounter(userId, 'cw:clean');
       }
+      if (kind === 'map' && row.timesDone === 0) activity.incrCounter(userId, 'cw:done');
       if (kind === 'map' && newStars) activity.incrCounter(userId, 'cw:stars', newStars);
       if (extra.mapDone) activity.incrCounter(userId, 'cw:maps');
       if (onTime) activity.maxCounter(userId, 'cw:daily_best', streak);
@@ -417,7 +426,7 @@ export default function createCrosswordsService(ctx) {
         zoneDone: extra.zoneDone, mapDone: extra.mapDone,
       }));
       const result = { stars, helps: board.helps, told: board.told, guessed };
-      const sent = safely('avisar a los amigos', [], () => crosswordSends?.onDone(userId, { play, puzzle: puzzle.id, result }) ?? []);
+      const sent = safely('avisar a los amigos', [], () => crosswordSends?.onDone(userId, { play, puzzle: puzzle.id, result, first }) ?? []);
       return { got, parts, extra, sent };
     });
 
@@ -478,6 +487,12 @@ export default function createCrosswordsService(ctx) {
     };
   }
 
+  /** Los mapas que tiene abiertos, en su orden: los fondos que puede elegir para un mensaje secreto. */
+  function openMaps(userId) {
+    const { done } = progressOf(userId);
+    return maps.filter(({ order }) => mapOpen(order, done)).map((map) => map.id);
+  }
+
   const dailyStatus = (userId) => dailyView(userId)?.status ?? null;
 
   ctx.registry.addMeNotice('crosswords', (user) => {
@@ -485,5 +500,5 @@ export default function createCrosswordsService(ctx) {
     return { daily: dailyStatus(user.id), streak: streakOf(user.id).current, sends: ctx.services.crosswordSends?.countNews(user.id) ?? 0 };
   });
 
-  return { summary, mapLevels, calendar, open, get, word, help, secret, lastResult, isDone, nearest, records, dailyStatus, assertReady, assertOn };
+  return { summary, mapLevels, calendar, open, get, word, help, secret, lastResult, isDone, nearest, records, dailyStatus, openMaps, assertReady, assertOn };
 }

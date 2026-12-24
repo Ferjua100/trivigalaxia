@@ -5,6 +5,8 @@ import { h, animate, reducedMotion, wait } from '../../core/dom.js';
 import { root, P, defs, starD, stroke, spark } from '../core.js';
 import { mapInfo, mapSceneEl, mapStampEl, applyMapPalette } from './mapas.js';
 import { helpIconEl, lumiMapEl } from './iconos.js';
+import { onlyLetters, writtenLetters } from '/shared/crosswords.js';
+import { messageLines, sheetsOf } from './hojas.js';
 
 export const CRU_BOARD_CSS = '/js/art/crucigramas/tablero.css';
 
@@ -28,9 +30,12 @@ export function stageEl(map, { zone = 1 } = {}) {
 
 /**
  * Una ficha suelta. estado: 'puesta' (tecleada) | 'pista' (destapada con ayuda) | 'bien' | 'lumi' (la dijo Lumi) | 'mal' | 'secreta' (dorada)
+ * tilde: { letra, de: 'fila' | 'secreta' } cuando en esa casilla solo una de las dos palabras lleva tilde: se pinta de otro color, para que se vea
+ * que es de la otra.
  */
-export function tileEl(letter, estado = 'puesta', { size } = {}) {
-  return h('span', { class: ['cru-ficha', `cru-ficha--${estado}`], style: size ? { '--celda': size } : null }, h('span.cru-ficha__letra', letter));
+export function tileEl(letter, estado = 'puesta', { size, tilde } = {}) {
+  return h('span', { class: ['cru-ficha', `cru-ficha--${estado}`], style: size ? { '--celda': size } : null },
+    h('span.cru-ficha__letra', { class: tilde ? `es-tilde-${tilde.de}` : null, dataset: tilde ? { tilde: tilde.letra } : {} }, letter));
 }
 
 /**
@@ -38,27 +43,59 @@ export function tileEl(letter, estado = 'puesta', { size } = {}) {
  * @param {object} board
  * @param {{ row?: number, cell?: number, drafts?: Record<number, string[]>, onPick?: (row, cell) => void, players?: object }} [o]
  *   drafts: lo tecleado y aún sin comprobar, por fila (casillas vacías: null)
- * @returns {{ el, tray, update(board, o?), cellEl(row, cell), rightRow(row): Promise, wrongRow(row, cells?): Promise, secretRects(): DOMRect[] }}
+ *   onSheet(i): han tocado otra hoja. Un mensaje largo va en varias (`board.sheets`): se ve una, la de la fila elegida o la que diga `sheet`,
+ *   con un hueco entre las palabras del mensaje. Sin onSheet, la cambia él solo.
+ * @returns {{ el, tray, sheet, update(board, o?), cellEl(row, cell), sheetOf(row), rightRow(row): Promise, wrongRow(row, cells?): Promise, secretRects(): (DOMRect|null)[] }}
  */
 export function boardArt(board, o = {}) {
   let estado = { row: -1, cell: -1, drafts: {}, ...o };
   const tray = h('div.cru-bandeja', { role: 'group', aria: { label: 'Tablero' } });
   const el = h('div.cru-tablero', tray);
-  let filas = [];
+  let filas = [], hojas = [], hoja = 0, pestanas = [];
+  const paginas = h('div.cru-hojas', { role: 'group', aria: { label: 'Hojas del crucigrama' } });
+  const hojaDe = (row) => Math.max(0, hojas.findIndex((x) => row >= x.from && row < x.to));
 
   function construir() {
-    tray.style.setProperty('--cols', board.cols); tray.style.setProperty('--filas', board.rows.length);
-    const columna = h('div.cru-columna', { style: { gridColumn: board.col + 1 }, aria: { hidden: 'true' } }, estrella('cru-columna__remate'));
+    hojas = sheetsOf(board); hoja = Math.min(hoja, hojas.length - 1);
     filas = board.rows.map((r, i) => {
       const celdas = r.cells.map((_, c) => h('button.cru-celda', { type: 'button', class: { 'es-secreta': r.start + c === board.col }, 'on:click': () => o.onPick?.(i, c) }));
-      return { el: h('div.cru-fila', { role: 'group', style: { gridRow: i + 1, gridColumn: `${r.start + 1} / span ${r.len}`, '--len': r.len } }, celdas), celdas };
+      return { el: h('div.cru-fila', { role: 'group', style: { '--len': r.len } }, celdas), celdas };
     });
-    tray.replaceChildren(columna, ...filas.map((f) => f.el));
+    pestanas = hojas.map((_, i) => h('button.cru-hojas__una', { type: 'button', 'on:click': () => { if (o.onSheet) o.onSheet(i); else { estado = { ...estado, row: -1, sheet: i }; pintar(); } } }, h('span', String(i + 1))));
+    paginas.replaceChildren(h('span.cru-hojas__texto', { aria: { hidden: 'true' } }, 'Hoja'), ...pestanas);
+    el.classList.toggle('con-hojas', hojas.length > 1);
+    if (hojas.length > 1) el.append(paginas); else paginas.remove();
+    colocar();
+  }
+  /** Pone en la bandeja las filas de la hoja que toca: cada palabra del mensaje con su trozo de columna y un hueco hasta la siguiente. */
+  function colocar() {
+    const { from, to, words, cut } = hojas[hoja], suyas = board.rows.slice(from, to);
+    const izq = Math.min(...suyas.map((r) => r.start)), cols = Math.max(...suyas.map((r) => r.start + r.len)) - izq;
+    const alturas = [], trozos = [];
+    for (const [k, w] of words.entries()) {
+      if (k) alturas.push('calc(var(--celda) * .5)');
+      const primera = alturas.length + 1;
+      for (let i = w.from; i < w.from + w.len; i++) { alturas.push('var(--celda)'); Object.assign(filas[i].el.style, { gridRow: String(alturas.length), gridColumn: `${board.rows[i].start - izq + 1} / span ${board.rows[i].len}` }); }
+      trozos.push(h('div.cru-columna', { style: { gridColumn: board.col - izq + 1, gridRow: `${primera} / ${alturas.length + 1}` }, aria: { hidden: 'true' } }, k ? null : cut ? h('span.cru-columna__sigue', '…') : estrella('cru-columna__remate')));
+    }
+    tray.style.setProperty('--cols', cols); tray.style.setProperty('--filas', to - from + (words.length - 1) * 0.5); tray.style.gridTemplateRows = alturas.join(' ');
+    tray.replaceChildren(...trozos, ...filas.slice(from, to).map((f) => f.el));
   }
 
   function pintar() {
+    const toca = estado.row >= 0 ? hojaDe(estado.row) : Math.min(hojas.length - 1, estado.sheet ?? hoja);
+    if (toca !== hoja) { hoja = toca; colocar(); }
+    pestanas.forEach((b, i) => {
+      const hecha = board.rows.slice(hojas[i].from, hojas[i].to).every((r) => r.done);
+      b.classList.toggle('es-hecha', hecha); b.classList.toggle('es-esta', i === hoja);
+      b.setAttribute('aria-label', `Hoja ${i + 1} de ${hojas.length}${hecha ? ', hecha' : ''}`);
+      if (i === hoja) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+    });
     tray.classList.toggle('es-descubierta', Boolean(board.secret?.known));
+    // se escribe sin tildes; las palabras ya resueltas se leen con las suyas
+    const doradas = board.secret?.known ? writtenLetters(board.secret.word, onlyLetters(board.secret.word).split('')) : null;
     board.rows.forEach((r, i) => {
+      const escrita = r.done ? writtenLetters(r.word, r.cells) : null;
       const { el: fila, celdas } = filas[i], elegida = i === estado.row, borrador = estado.drafts?.[i] ?? [];
       fila.className = `cru-fila${r.done ? ` es-hecha es-de-${r.by ?? 'me'}` : ''}${elegida ? ' es-elegida' : ''}`;
       const dueno = r.done && estado.players?.[r.by];
@@ -68,16 +105,17 @@ export function boardArt(board, o = {}) {
         const secreta = r.start + c === board.col, fija = r.cells[c], letra = fija ?? borrador[c] ?? null;
         const tipo = !letra ? null : r.done ? (secreta ? 'secreta' : r.by === 'lumi' ? 'lumi' : 'bien') : fija ? (secreta && board.secret?.known ? 'secreta' : 'pista') : 'puesta';
         celda.classList.toggle('es-cursor', elegida && c === estado.cell && !r.done);
-        const clave = `${letra ?? ''}|${tipo ?? ''}`;
+        const { ver, tilde } = conTilde(letra, fija ? escrita?.[c] : null, fija && secreta ? doradas?.[i] : null);
+        const clave = `${ver ?? ''}|${tipo ?? ''}|${tilde ? tilde.letra + tilde.de : ''}`;
         if (celda.dataset.v !== clave) {
           celda.dataset.v = clave;
-          celda.replaceChildren(letra ? tileEl(letra, tipo) : secreta ? estrella('cru-celda__marca', '#FFE9A8', '#B4780A') : '');
+          celda.replaceChildren(letra ? tileEl(ver, tipo, { tilde }) : secreta ? estrella('cru-celda__marca', '#FFE9A8', '#B4780A') : '');
         }
-        celda.setAttribute('aria-label', `Fila ${i + 1}, letra ${c + 1} de ${r.len}${secreta ? ', de la palabra secreta' : ''}: ${letra ? `${letra}${tipo === 'pista' ? ', destapada' : ''}` : 'vacía'}`);
+        celda.setAttribute('aria-label', `Fila ${i + 1}, letra ${c + 1} de ${r.len}${secreta ? ', de la palabra secreta' : ''}: ${letra ? `${ver}${tipo === 'pista' ? ', destapada' : ''}` : 'vacía'}`);
         celda.tabIndex = elegida ? 0 : -1;
       });
     });
-    if (estado.row < 0 && filas[0]) filas[0].celdas[0].tabIndex = 0;
+    if (estado.row < 0) filas[hojas[hoja].from].celdas[0].tabIndex = 0;
   }
   construir(); pintar();
 
@@ -86,11 +124,15 @@ export function boardArt(board, o = {}) {
     update(next, extra = {}) {
       const otro = next && (next.rows.length !== board.rows.length || next.cols !== board.cols || next.rows.some((r, i) => r.len !== board.rows[i].len || r.start !== board.rows[i].start));
       if (next) board = next;
-      estado = { ...estado, ...extra };
+      if (otro) hoja = 0;
+      estado = { ...estado, sheet: undefined, ...extra };
       if (otro) construir();
       pintar();
     },
     cellEl: (row, cell) => filas[row]?.celdas[cell] ?? null,
+    sheetOf: hojaDe,
+    get sheet() { return hoja; },
+    get sheets() { return hojas; },
     /** Fila acertada: las fichas saltan una tras otra y suelta unas chispas. Llamar después de update(). */
     async rightRow(row) {
       const f = filas[row]; if (!f) return;
@@ -109,9 +151,15 @@ export function boardArt(board, o = {}) {
       await wait(reducedMotion() ? 700 : 820);
       f.celdas.forEach((celda) => { if (celda.querySelector('.cru-ficha--mal')) celda.dataset.v = ''; });
     },
-    /** Dónde está cada casilla de la columna secreta: de ahí salen volando las letras del descubrimiento. */
-    secretRects: () => board.rows.map((r, i) => filas[i].celdas[board.col - r.start]?.getBoundingClientRect()).filter(Boolean),
+    /** Dónde está cada casilla de la columna secreta: de ahí salen volando las letras del descubrimiento (null: está en otra hoja). */
+    secretRects: () => board.rows.map((r, i) => { const x = filas[i].celdas[board.col - r.start]?.getBoundingClientRect(); return x?.width ? x : null; }),
   };
+}
+
+/** Cómo se ve la letra de una casilla que comparten su fila y la secreta: con tilde si la llevan las dos (o la única que se sabe). */
+function conTilde(letra, enFila, enSecreta) {
+  if (!enFila || !enSecreta || enFila === enSecreta) return { ver: enFila ?? enSecreta ?? letra };
+  return { ver: letra, tilde: enFila !== letra ? { letra: enFila, de: 'fila' } : { letra: enSecreta, de: 'secreta' } };
 }
 
 function chispas(sobre, n) {
@@ -127,7 +175,8 @@ function chispas(sobre, n) {
 
 /* ───────── pista, ayudas y teclado ───────── */
 
-const altavoz = () => { const s = root('0 0 32 32', { cls: 'cru-pista__altavoz' }), t = { stroke: 'currentColor', 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }; s.append(P('M5 12H10L17 6V26L10 20H5Z', 'currentColor', t), P('M21.5 11.5Q25 16 21.5 20.5M25.5 7.5Q31.5 16 25.5 24.5', null, t)); return s; };
+/** Dibujo del altavoz, para los botones de escuchar. */
+export const speakerEl = () => { const s = root('0 0 32 32', { cls: 'cru-pista__altavoz' }), t = { stroke: 'currentColor', 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }; s.append(P('M5 12H10L17 6V26L10 20H5Z', 'currentColor', t), P('M21.5 11.5Q25 16 21.5 20.5M25.5 7.5Q31.5 16 25.5 24.5', null, t)); return s; };
 
 /**
  * La tarjeta de la pista, dicha por Lumi. update() la cambia sin rehacerla.
@@ -135,7 +184,7 @@ const altavoz = () => { const s = root('0 0 32 32', { cls: 'cru-pista__altavoz' 
  */
 export function clueArt(o) {
   const texto = h('p.cru-pista__texto'), cabeza = h('p.cru-pista__fila'), marco = h('div.cru-pista__marco');
-  const oir = h('button.cru-pista__oir', { type: 'button', aria: { label: 'Escuchar la pista' }, 'on:click': () => o.onListen?.() }, altavoz());
+  const oir = h('button.cru-pista__oir', { type: 'button', aria: { label: 'Escuchar la pista' }, 'on:click': () => o.onListen?.() }, speakerEl());
   const lumi = h('div.cru-pista__lumi', { aria: { hidden: 'true' } }, lumiMapEl(o.map, { size: null, mood: 'idle', animated: false }));
   const el = h('section.cru-pista', { aria: { live: 'polite' } }, lumi, h('div.cru-pista__papel', h('div.cru-pista__cuerpo', cabeza, texto), marco, oir));
   const update = (n) => {
@@ -224,23 +273,38 @@ export function keyboardArt({ removed = [], onKey } = {}) {
 
 /**
  * El gran momento: las letras doradas salen de la columna y forman la palabra, con rayos, estrellas, Lumi y la postal del mapa con su frase.
- * @param {{ word: string, phrase: string, map: string, stars?: number|null, title?: string, from?: DOMRect[], actions?: Node[] }} o
+ * Con un mensaje (varias palabras) las parte en renglones para que se lean en grande en cualquier pantalla.
+ * @param {{ word: string, phrase: string, map: string, stars?: number|null, title?: string, place?: string, from?: (DOMRect|null)[], actions?: Node[] }} o
+ *   place: lo de encima de la frase en la postal (si no, el nombre del mapa)
  * @returns {{ el: HTMLElement, play(): Promise<void> }}   el cubre su contenedor; play() se llama con el nodo ya en la página
  */
-export function secretRevealArt({ word, phrase, map, stars = null, title = '¡La palabra secreta!', from = [], actions = [] }) {
+export function secretRevealArt({ word, phrase, map, stars = null, title = '¡La palabra secreta!', place = null, from = [], actions = [] }) {
   const d = defs(), rayos = root('-500 -500 1000 1000', { cls: 'cru-secreta__rayos' });
   const luz = d.rad([[0, '#FFF6CF', 0.95], [0.3, '#FFD96B', 0.6], [0.7, '#FFC23C', 0.2], [1, '#FFC23C', 0]], 0, 0, 500, true);
   rayos.append(d.el, P(Array.from({ length: 16 }, (_, i) => { const a = i * Math.PI / 8, b = a + Math.PI / 17; return `M0 0L${(Math.cos(a) * 500).toFixed(0)} ${(Math.sin(a) * 500).toFixed(0)}L${(Math.cos(b) * 500).toFixed(0)} ${(Math.sin(b) * 500).toFixed(0)}Z`; }).join(''), luz));
-  const letras = [...word].map((l, i) => { const t = tileEl(l, 'secreta'); t.style.setProperty('--i', i - (word.length - 1) / 2); return t; });
+  const palabras = word.split(/\s+/).filter(Boolean), letras = [];
+  const grupos = palabras.map((w) => h('span.cru-secreta__trozo', [...w].map((l) => { const t = tileEl(l, 'secreta'); letras.push(t); return t; })));
+  const dicho = h('div.cru-secreta__palabra', { aria: { hidden: 'true' } });
+  /** Renglones: los que dejen las letras más grandes en esta pantalla. En arco, solo si es uno. */
+  function renglones() {
+    const { lines, letters } = messageLines(palabras, { width: Math.min(innerWidth, 960), height: innerHeight * 0.32 }), clave = lines.join();
+    if (dicho.dataset.lineas === clave) return;
+    dicho.dataset.lineas = clave; dicho.style.setProperty('--n', letters); dicho.style.setProperty('--lineas', lines.length);
+    let k = 0; const medio = (letras.length - 1) / 2;
+    dicho.replaceChildren(rayos, ...lines.map((n) => h('span.cru-secreta__linea', grupos.slice(k, k += n))));
+    letras.forEach((t, i) => t.style.setProperty('--i', lines.length > 1 ? 0 : (i - medio) * Math.min(1, 9 / letras.length)));
+  }
+  renglones();
   const foto = h('div.cru-postal__foto'); mapStampEl(map).then((s) => foto.append(s)).catch(() => {});
   const est = stars == null ? null : h('div.cru-secreta__estrellas', { role: 'img', aria: { label: `${stars} de 3 estrellas` } }, [1, 2, 3].map((n) => estrella(`cru-secreta__estrella${n <= stars ? ' es-ganada' : ''}`, n <= stars ? '#FFD23F' : '#FFFFFF33', n <= stars ? '#A8660A' : '#FFFFFF88')));
   const confeti = h('div.cru-secreta__confeti', { aria: { hidden: 'true' } }, Array.from({ length: 22 }, (_, i) => h('i', { style: { left: `${(i * 47) % 100}%`, '--c': ['#FFD23F', '#FF6B8A', '#5AD1F0', '#7CF5C4', '#FFFFFF'][i % 5], animationDelay: `${(i * 0.31) % 2.4}s`, animationDuration: `${2.6 + (i % 5) * 0.35}s` } })));
   const lumi = h('div.cru-secreta__lumi', { aria: { hidden: 'true' } }, lumiMapEl(map, { size: null, mood: 'celebrate', animated: true }));
-  const caja = h('div.cru-postal', foto, h('div.cru-postal__texto', h('p.cru-postal__lugar', mapInfo(map)?.name ?? 'Crucigrama'), h('p.cru-postal__frase', phrase)));
+  const caja = h('div.cru-postal', foto, h('div.cru-postal__texto', h('p.cru-postal__lugar', place ?? mapInfo(map)?.name ?? 'Crucigrama'), h('p.cru-postal__frase', phrase)));
   const cartel = h('h2.cru-secreta__titulo', title);
   const el = h('div.cru-secreta', { role: 'group', aria: { label: `${title} ${word}. ${phrase}` } }, confeti,
-    h('div.cru-secreta__centro', cartel, h('div.cru-secreta__palabra', { style: { '--n': word.length }, aria: { hidden: 'true' } }, rayos, letras), est, h('div.cru-secreta__abajo', lumi, caja), h('div.cru-secreta__acciones', actions)));
+    h('div.cru-secreta__centro', cartel, dicho, est, h('div.cru-secreta__abajo', lumi, caja), h('div.cru-secreta__acciones', actions)));
   applyMapPalette(el, map);
+  if (palabras.length > 1) new ResizeObserver(renglones).observe(el);      // al girar la pantalla puede tocar otro reparto
   return {
     el,
     async play() {

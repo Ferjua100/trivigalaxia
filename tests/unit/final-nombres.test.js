@@ -50,3 +50,14 @@ test('MUL-3: en los textos de preguntas siguen valiendo las palabras normales', 
     assert.equal(findProfanity(text), null, text);
   }
 });
+
+test('un apodo no sirve para mandar un mensaje a un niño: ni amenazas, ni citas, ni fotos, ni teléfonos', () => {
+  for (const name of ['MandameFotosYa', 'VenSolaAlParque', 'TeOdioVera876', 'TeVoyAPegar', 'NadieTeQuiere', 'EresHorrible', 'Tel612345678', '612_345_678', 'DimeDondeVives', 'tevoyapegar', 'M4ndameF0tos']) {
+    assert.equal(checkUsername(name).reason, 'bad_word', name);
+  }
+  assert.equal(codeOf(() => parseGuestName('Ven sola al baño')), 'bad_name');
+  for (const name of ['CometaVeloz', 'Lucia_2014', 'MiGatoLuna', 'TeQuieroMama', 'LocoPorElFutbol', 'AgenteSecreto7', 'MariaDe6', 'RealMadrid7', 'AnaG_4B', 'Calvo', 'Mora', 'NoSeQuePoner', 'Leo12345']) {
+    assert.equal(checkUsername(name).ok, true, name);
+  }
+  for (const name of ['Marco Calvo', 'Ana Mora', 'Equipo 3']) assert.equal(parseGuestName(name), name);
+});

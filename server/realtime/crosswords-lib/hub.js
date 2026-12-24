@@ -245,7 +245,8 @@ export function createHub(ctx) {
   };
 
   /**
-   * Deja la sala. En espera se borra su ficha; con partida, se queda marcada como `left` (sale en la clasificación, no gana).
+   * Deja la sala. En espera se borra su ficha; con partida, se queda marcada como `left`: sale en la clasificación, y solo gana si
+   * ya había terminado.
    * @param {'left'|'timeout'|'kicked'|'not_allowed'} reason
    */
   hub.leave = (room, member, reason = 'left') => {

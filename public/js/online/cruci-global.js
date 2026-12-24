@@ -4,6 +4,9 @@
 //    partida: se guarda y, si al terminar sigue viva, sale entonces.
 // 2. CRUCIGRAMAS ENVIADOS (`cw_send_new`, `cw_send_done`, `cw_send_gesture`): un aviso corto con botón a la bandeja y el globo del menú
 //    al día. En mitad de una partida también esperan; si llegan varios, sale uno solo.
+//    Un mensaje secreto llega igual, sin su texto: «Un mensaje de Nora».
+// 3. LA CARRERA QUE DEJASTE TERMINADA (`cw_race_over`): quien acabó y se fue sin esperar a los demás se entera de cómo quedó.
+// 4. PARA EL PROFE (`cw_message_alert`): hay una queja o una posible petición de ayuda en los mensajes de una de sus clases. Sin nombres.
 import { h, useCss, animate, wait } from '/js/core/dom.js';
 import { router } from '/js/core/router.js';
 import { session } from '/js/core/session.js';
@@ -95,7 +98,7 @@ function onInvite(inv) {
 
 /* ---------- crucigramas enviados ---------- */
 const TEXT = {
-  new: (name) => `${name} te ha enviado un crucigrama.`,
+  new: (name, m) => (m.kind === 'message' ? `Un mensaje de ${name}. ¡Descúbrelo en su crucigrama!` : `${name} te ha enviado un crucigrama.`),
   done: (name, m) => `¡${name} ha terminado tu crucigrama!${m.helps ? ' Has ganado una ayuda.' : ''}`,
   gesture: (name, m) => `${name} te dice: «${SEND_GESTURES[m.i] ?? '¡Muy bien!'}»`,
 };
@@ -116,6 +119,21 @@ function tellNews() {
   });
 }
 
+/* ---------- la carrera que dejó terminada ---------- */
+function onRaceOver({ place, won, coins }) {
+  if (!session.authed) return;
+  session.refresh();               // lo que ha cobrado
+  toast(`${won ? '¡Has ganado la carrera!' : `La carrera ha terminado: has quedado en el puesto ${place}.`}${coins ? ` +${coins} monedas` : ''}`, { type: 'success', icon: 'trofeo', id: 'cruci-carrera', sound: 'notify', duration: 7000 });
+}
+
+/* ---------- avisos para el profe ---------- */
+function onAlert({ groupId, kind, urgent }) {
+  if (!session.authed || !session.me?.isTeacher) return;
+  session.refresh();               // notices.messageAlerts
+  if (router.current?.name === 'mis-clases' && String(router.current.params?.id) === String(groupId)) return;      // la propia pestaña lo enseña
+  toast(kind === 'help' ? 'Puede que un alumno de una de tus clases pida ayuda.' : 'Hay un mensaje de una de tus clases por revisar.', { type: 'info', icon: 'clase', id: 'cruci-profe', sound: urgent ? 'notify' : false, duration: 12_000, action: { label: 'Verlo', onClick: () => router.navigate(`/mis-clases/${groupId}`, { query: { ver: 'mensajes' } }) } });
+}
+
 export function initCrosswordGlobal() {
   if (started) return;
   started = true;
@@ -123,6 +141,8 @@ export function initCrosswordGlobal() {
   rc.on('cw_send_new', (m) => onNews('new', m));
   rc.on('cw_send_done', (m) => onNews('done', m));
   rc.on('cw_send_gesture', (m) => onNews('gesture', m));
+  rc.on('cw_race_over', onRaceOver);
+  rc.on('cw_message_alert', onAlert);
   // un adulto (o su profe) lo ha apagado: las invitaciones que quedaran ya no valen
   cr.on('session', (m) => { if (!m.canRooms || !m.on) { waiting.clear(); closeCard('off'); } });
   store.subscribe('me', (me) => { if (!me) { waiting.clear(); news = []; closeCard('logout'); } });

@@ -79,6 +79,7 @@ export const ROUTES = [
   ['/crucigramas/diario',      'cruci-diario', { title: 'Crucigrama del día', chrome: 'hub', nav: 'diario', game: 'crosswords' }],
   ['/crucigramas/jugar/:play', 'cruci-partida', { title: 'Crucigrama', music: 'juego', game: 'crosswords' }],
   ['/crucigramas/envios',      'cruci-envios', { title: 'Crucigramas de amigos', chrome: 'hub', nav: 'online', game: 'crosswords' }],
+  ['/crucigramas/mensaje',     'cruci-mensaje', { title: 'Mensaje secreto', chrome: 'hub', nav: 'online', game: 'crosswords' }],
   ['/crucigramas/online',      'cruci-online', { title: 'Crucigramas online', chrome: 'hub', nav: 'online', game: 'crosswords' }],
   ['/crucigramas/online/cola', 'cruci-cola',   { title: 'Buscando rival', music: 'juego', game: 'crosswords' }],
   ['/crucigramas/sala/:code',  'cruci-sala',   { title: 'Sala de crucigramas', music: false, game: 'crosswords' }],

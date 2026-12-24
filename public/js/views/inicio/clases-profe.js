@@ -9,9 +9,11 @@ import { store } from '/js/core/store.js';
 import { icon } from '/js/art/index.js';
 import { sfx } from '/js/audio/sfx.js';
 import { glyph } from '/js/ui/glyphs.js';
+import { porRevisar, sumarAvisos } from '../mis-clases/avisos.js';
 
 /** «3 clases · 30 alumnos · 2 deberes abiertos» */
-function summary(groups) {
+function summary(groups, alerts) {
+  if (alerts.n) return porRevisar(alerts);             // una queja o alguien que pide ayuda: va por delante
   if (!groups.length) return 'Crea tu clase, manda deberes y mira cómo van';
   const sum = (key) => groups.reduce((n, g) => n + g[key], 0);
   const open = sum('homeworkOpen');
@@ -44,7 +46,9 @@ export function TeacherStrip(ctx) {
     tile('mis-clases', 'clase', 'Mis clases', '#/mis-clases', classes),
     tile('panel', 'ajustes', 'Panel del profe', '#/panel', panel));
   async function load() {
-    if (visible) classes.textContent = summary((await ctx.api.get('/groups', { signal: ctx.signal })).groups);
+    if (!visible) return;
+    const { groups, messageAlerts = {} } = await ctx.api.get('/groups', { signal: ctx.signal });
+    classes.textContent = summary(groups, sumarAvisos(Object.values(messageAlerts)));
   }
   return { el, load, visible, paint() { panel.textContent = offSummary(); } };
 }

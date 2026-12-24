@@ -12,7 +12,8 @@ const REQUEST_ID = /^[\w-]{8,64}$/;
 /** `?pistas=easy|hard` cambia la pista de esa respuesta sin tocar Ajustes; cualquier otra cosa se ignora. */
 const cluesOf = (req) => (['easy', 'hard'].includes(req.query.pistas) ? req.query.pistas : undefined);
 const playOf = (value) => v.string(value, 'crucigrama', { min: 1, max: 40, field: 'play' });
-const textOf = (body) => v.string(body.word, 'palabra', { min: 1, max: 24, field: 'word' });
+/** Una palabra, o el mensaje secreto entero, con sus espacios. */
+const textOf = (body, max = 24) => v.string(body.word, 'palabra', { min: 1, max, field: 'word' });
 
 export default function register(ctx) {
   const router = Router();
@@ -57,7 +58,7 @@ export default function register(ctx) {
     res.json(crosswords.help(req.user, playOf(req.params.play), { kind, row, cell, seen }, cluesOf(req)));
   });
   router.post('/plays/:play/secret', limit('secret'), (req, res) => {
-    res.json(crosswords.secret(req.user, playOf(req.params.play), { word: textOf(v.object(req.body)) }, cluesOf(req)));
+    res.json(crosswords.secret(req.user, playOf(req.params.play), { word: textOf(v.object(req.body), 40) }, cluesOf(req)));
   });
 
   return { path: '/crosswords', router };

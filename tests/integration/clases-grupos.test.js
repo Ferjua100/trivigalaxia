@@ -16,7 +16,7 @@ test('una cuenta de profe crea, cambia y borra sus clases; el código sirve para
   const srv = await start(t);
   const profe = await newTeacher(srv);
   const empty = await ok(profe.client.get('/api/groups'));
-  assert.deepEqual(empty, { groups: [], limits: GROUPS });
+  assert.deepEqual(empty, { groups: [], limits: GROUPS, messageAlerts: {} });
 
   const group = await newGroup(profe, { name: '  3.º   B ', grade: 3 });
   assert.deepEqual(Object.keys(group).sort(), ['code', 'color', 'createdAt', 'grade', 'homeworkOpen', 'id', 'joinOpen', 'memberCount', 'name']);

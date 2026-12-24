@@ -3,6 +3,7 @@
 import { h, mount, plural } from '/js/core/dom.js';
 import { Button, Panel, Switch, confirmDialog, toast } from '/js/ui/index.js';
 import { icon } from '/js/art/index.js';
+import { porRevisar } from './avisos.js';
 import { actionFailed, classForm } from './profe-comun.js';
 
 export function SettingsTab({ ctx, id, S, patchGroup, groupChanged }) {
@@ -33,9 +34,10 @@ export function SettingsTab({ ctx, id, S, patchGroup, groupChanged }) {
 
   async function remove() {
     const lost = [S.members.length ? plural(S.members.length, 'alumno', 'alumnos') : null, S.homework.length ? `${S.homework.length} deberes con sus resultados` : null].filter(Boolean).join(' y ');
+    const avisos = porRevisar(S.alerts);
     const ok = await confirmDialog({
       title: `¿Borrar «${S.group.name}»?`, danger: true, confirmLabel: 'Borrar la clase', cancelLabel: 'Cancelar',
-      message: `${lost ? `Tiene ${lost}. ` : ''}Se borrará para siempre. Las cuentas de los alumnos y lo que han ganado no cambian. Si quieres guardar los datos, descarga antes los CSV.`,
+      message: `${avisos ? `${avisos}. Míralo antes en «Mensajes»: si borras la clase, ya no podrás verlo. ` : ''}${lost ? `Tiene ${lost}. ` : ''}Se borrará para siempre. Las cuentas de los alumnos y lo que han ganado no cambian. Si quieres guardar los datos, descarga antes los CSV.`,
     });
     if (!ok) return;
     try {

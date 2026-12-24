@@ -10,6 +10,13 @@ export const BANK_LIMITS = Object.freeze({
 });
 const WORD = /^[A-ZÁÉÍÓÚÜÑ]+$/;
 
+/**
+ * Palabras de cada mapa que se ven a la primera que son de allí, z 1 y 2 (temas.json, escogidas a mano). El banco no lo dice: tiene
+ * también las corrientes, que hacen falta para que salgan todas las letras. Sirve para que en las dos primeras zonas se note el tema.
+ */
+const THEMES = Object.fromEntries(Object.entries(JSON.parse(readFileSync(new URL('./temas.json', import.meta.url), 'utf8'))).map(([id, list]) => [id, new Set(list.map(boardText))]));
+export const isOfTheme = (map, w) => THEMES[map]?.has(boardText(w)) ?? false;
+
 /** ¿Se destapan la una a la otra? Misma raíz («PINTOR» y «PINTURA») o una dentro del principio de la otra. */
 export function sameFamily(a, b) {
   const [short, long] = [boardText(a), boardText(b)].sort((p, q) => p.length - q.length);
@@ -83,6 +90,7 @@ export function checkBank(bank, id, hasImage = () => true, { full = true } = {})
   }
   for (const entry of bank.secrets) if (word(entry, CROSSWORDS.secretMin, CROSSWORDS.secretMax, ['w', 'z', 't'])) text(entry, 't', BANK_LIMITS.t);
   if (full) {
+    for (const key of THEMES[id] ?? []) if (!seen.has(key)) E(`temas.json nombra «${key}», que no está en el banco`);
     if (bank.words.length < BANK_LIMITS.words) E(`tiene ${bank.words.length} palabras (hacen falta ${BANK_LIMITS.words})`);
     if (bank.secrets.length < BANK_LIMITS.secrets) E(`tiene ${bank.secrets.length} palabras secretas (hacen falta ${BANK_LIMITS.secrets})`);
     for (const [list, min] of [[BANK_LIMITS.common, BANK_LIMITS.commonMin], [BANK_LIMITS.rare, BANK_LIMITS.rareMin]]) {

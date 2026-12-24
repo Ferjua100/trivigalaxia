@@ -1,10 +1,12 @@
 // TriviGalaxia — DE TUS AMIGOS · #/crucigramas/envios : los crucigramas que te han enviado y los que has enviado tú.
 // Datos: GET /api/crosswords/sends. Cada envío es una postal: se juega, y al terminarlo se ven los dos resultados y se contesta con un
-// gesto. Sin texto libre. Lo que llega mientras se mira (uno nuevo, un resultado, un gesto) sale solo.
+// gesto. Los mensajes secretos (§12) van en la misma bandeja: su texto no se ve hasta resolverlos, se contestan con otro y se puede decir
+// que no han gustado. Lo que llega mientras se mira (uno nuevo, un resultado, un gesto) sale solo.
 import { h, mount, fx } from '/js/core/dom.js';
 import { Button, EmptyState, IconButton, Segmented, Skeleton, confirmDialog, toast } from '/js/ui/index.js';
 import { onControl } from '/js/core/control.js';
 import { roomClient as rc } from '/js/online/room-client.js';
+import { openReport } from '/js/online/cruci-message.js';
 import { sendCardArt } from '/js/art/crucigramas/diario.js';
 import { helpIconEl, lumiMapEl } from '/js/art/crucigramas/iconos.js';
 import { SEND_GESTURES } from '/shared/crosswords.js';
@@ -12,7 +14,7 @@ import { cruCss, diaTexto, fallo, pantalla, playTitle } from './cruci-partida/co
 
 const DAY = 86_400_000;
 const mark = (r) => (r ? { stars: r.stars, helps: r.helps + r.told } : null);
-const title = (s) => (s.kind === 'daily' ? `El del ${diaTexto(s.day)}` : s.kind === 'map' ? `${playTitle({ play: s.puzzle, map: s.map, n: s.n, kind: 'map' }).title} · Nivel ${s.n}` : 'Crucigrama');
+const title = (s) => (s.kind === 'message' ? (s.mine ? 'Mensaje secreto' : `Un mensaje de ${s.friend.username}`) : s.kind === 'daily' ? `El del ${diaTexto(s.day)}` : s.kind === 'map' ? `${playTitle({ play: s.puzzle, map: s.map, n: s.n, kind: 'map' }).title} · Nivel ${s.n}` : 'Crucigrama');
 function left(expiresAt) {
   const days = Math.ceil((Date.parse(expiresAt) - rc.serverNow()) / DAY);
   return days <= 1 ? 'Último día' : `Quedan ${days} días`;
@@ -25,6 +27,8 @@ export default async function view(ctx) {
   const bodyEl = h('div.cruc-envios__cuerpo');
   const leftEl = h('p.cruc-envios__quedan');
   const tabs = h('div.cruc-envios__pestanas');
+  const escribir = Button({ label: 'Escribir un mensaje', icon: 'editar', class: 'cruc-envios__escribir', dataset: { act: 'mensaje' }, onClick: () => ctx.navigate('/crucigramas/mensaje') });
+  escribir.hidden = true;
   let picker = null;
 
   /* ---------- una postal ---------- */
@@ -33,16 +37,19 @@ export default async function view(ctx) {
     const [my, their] = mine ? [s.results.from, s.results.to] : [s.results.to, s.results.from];
     const [myGesture, theirGesture] = mine ? [s.gestures.from, s.gestures.to] : [s.gestures.to, s.gestures.from];
     const open = !mine && (s.status === 'pending' || s.status === 'started');
-    const note = s.status === 'done' ? (myGesture != null ? `Le has dicho: «${SEND_GESTURES[myGesture]}»` : '')
+    const secreto = s.kind === 'message', escribible = secreto && !mine && s.status === 'done' && data.leftToday > 0;
+    const note = s.status === 'done' ? (secreto && mine && myGesture == null && theirGesture == null ? '¡Lo ha descubierto!' : myGesture != null ? `Le has dicho: «${SEND_GESTURES[myGesture]}»` : '')
       : s.status === 'expired' ? 'Se acabó el tiempo' : mine ? `${s.status === 'started' ? 'Lo está haciendo' : 'Aún no lo ha empezado'} · ${left(s.expiresAt)}` : left(s.expiresAt);
     const actions = answering === s.id ? [gestures(s)] : [
       open ? Button({ label: s.status === 'started' ? 'Seguir' : '¡Jugar!', icon: 'jugar', dataset: { act: 'jugar' }, onClick: () => ctx.navigate(`/crucigramas/jugar/${s.play}`) }) : null,
-      s.canGesture ? Button({ label: 'Contestar', icon: 'corazon', size: 'sm', dataset: { act: 'contestar' }, onClick: () => { answering = s.id; paint(); el.querySelector(`[data-envio="${s.id}"] .cruc-gesto`)?.focus({ preventScroll: true }); } }) : null,
+      escribible ? Button({ label: 'Contestar', icon: 'editar', size: 'sm', dataset: { act: 'escribir' }, onClick: () => ctx.navigate('/crucigramas/mensaje', { query: { para: s.friend.id } }) }) : null,
+      s.canGesture ? Button({ label: escribible ? 'Un gesto' : 'Contestar', icon: 'corazon', variant: escribible ? 'secondary' : 'primary', size: 'sm', dataset: { act: 'contestar' }, onClick: () => { answering = s.id; paint(); el.querySelector(`[data-envio="${s.id}"] .cruc-gesto`)?.focus({ preventScroll: true }); } }) : null,
       mine ? null : IconButton({ icon: 'borrar', label: `Quitar el de ${them}`, size: 'sm', round: true, variant: 'ghost', class: 'cruc-envios__quitar', dataset: { act: 'quitar' }, onClick: () => discard(s) }),
+      secreto && !mine ? h('button.cruc-envios__queja', { type: 'button', dataset: { act: 'queja' }, 'on:click': async () => { ctx.sfx.play('click'); if (await openReport(ctx, { id: s.id, name: them })) load(); } }, 'Esto no me ha gustado') : null,
     ].filter(Boolean);
     const art = sendCardArt({
       map: s.map ?? 'barrio', title: title(s), friend: { name: them, avatar: s.friend.equipped?.avatar ?? 'lumi' }, side: mine ? 'to' : 'from', state: open && s.status === 'pending' ? 'new' : s.status,
-      mine: mark(my), theirs: mark(their), gesture: theirGesture != null ? SEND_GESTURES[theirGesture] : null, note, rows: s.rows.length ? s.rows : undefined, actions,
+      mine: mark(my), theirs: mark(their), gesture: theirGesture != null ? SEND_GESTURES[theirGesture] : null, note, ...(s.rows.length && { rows: s.rows, at: s.at }), secret: secreto ? { text: s.message?.text ?? null } : null, actions,
     });
     return h('li.cruc-envios__uno', { class: { 'es-nuevo': s.news }, dataset: { envio: s.id } }, art, s.news ? h('span.cruc-envios__nuevo', '¡Nuevo!') : null);
   }
@@ -74,11 +81,11 @@ export default async function view(ctx) {
   /* ---------- pintar ---------- */
   function paint() {
     if (!data.allowed) {
-      tabs.hidden = true; leftEl.hidden = true;
+      tabs.hidden = true; leftEl.hidden = true; escribir.hidden = true;
       mount(bodyEl, EmptyState({ art: 'adultos', title: 'Jugar con otros está apagado', text: 'Pide a un adulto que lo active en la Zona de adultos.', action: Button({ label: 'Volver', variant: 'secondary', sound: 'back', onClick: () => ctx.back('/crucigramas') }) }));
       return;
     }
-    tabs.hidden = false; leftEl.hidden = false;
+    tabs.hidden = false; leftEl.hidden = false; escribir.hidden = !data.leftToday;
     const toPlay = data.received.filter((s) => s.status === 'pending' || s.status === 'started').length;
     const key = `${toPlay}`;
     if (picker?.key !== key) {
@@ -90,7 +97,7 @@ export default async function view(ctx) {
     if (!list.length) {
       mount(bodyEl, h('div.cruc-envios__vacio.cruc-papel', h('span.cruc-envios__lumi', { aria: { hidden: 'true' } }, lumiMapEl('barrio', { size: null, mood: 'wave', animated: true })),
         h('div', h('h2', side === 'received' ? 'Todavía no te han enviado ninguno' : 'Todavía no has enviado ninguno'),
-          h('p', 'Termina un crucigrama y pulsa «Enviar a un amigo». Cuando lo acabe, veréis quién lo ha sacado mejor y ganaréis una ayuda.')),
+          h('p', 'Escribe un mensaje secreto, o termina un crucigrama y pulsa «Enviar a un amigo»: cuando lo acabe, veréis quién lo ha sacado mejor y ganaréis una ayuda.')),
         Button({ label: 'Ir a los mapas', icon: 'aventura', onClick: () => ctx.navigate('/crucigramas/mapas') })));
       return;
     }
@@ -109,13 +116,13 @@ export default async function view(ctx) {
       if ([...data.received, ...data.sent].some((s) => s.news)) ctx.api.post('/crosswords/sends/seen', {}).then(() => ctx.session.refresh()).catch(() => {});
     } catch (e) {
       if (e?.name === 'AbortError' || ctx.signal.aborted) return;
-      tabs.hidden = true; leftEl.hidden = true;
+      tabs.hidden = true; leftEl.hidden = true; escribir.hidden = true;
       mount(bodyEl, fallo(ctx, e, () => { mount(bodyEl, Skeleton({ width: '100%', height: '16rem', radius: '1.2rem' })); load(); }));
     }
   }
 
   mount(el,
-    h('header.cruc-cabeza', h('div', h('h1', 'De tus amigos'), h('p', 'Enviaos crucigramas y a ver quién los saca mejor')), h('span.cruc-envios__dibujo', { aria: { hidden: 'true' } }, helpIconEl('send', { size: null }))),
+    h('header.cruc-cabeza', h('div', h('h1', 'De tus amigos'), h('p', 'Enviaos crucigramas y mensajes secretos')), escribir, h('span.cruc-envios__dibujo', { aria: { hidden: 'true' } }, helpIconEl('send', { size: null }))),
     h('div.cruc-envios__barra', tabs, leftEl), bodyEl);
   tabs.hidden = true;
   mount(bodyEl, Skeleton({ width: '100%', height: '16rem', radius: '1.2rem' }));

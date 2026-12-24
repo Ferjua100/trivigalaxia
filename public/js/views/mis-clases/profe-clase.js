@@ -1,30 +1,33 @@
 // TriviGalaxia — MIS CLASES · PROFE · #/mis-clases/:id: una clase.
 //
-//   ?ver=deberes | alumnos | seguimiento | ajustes    pestaña (se guarda en la dirección)
+//   ?ver=deberes | alumnos | seguimiento | mensajes | ajustes    pestaña (se guarda en la dirección)
 //   ?alumno=<id>                                      ficha de un alumno (mis-clases/profe-ficha.js)
 //
 // Sin alumnos todavía, lo principal es cómo se unen (JoinCard en grande) y la pantalla mira sola si entra alguien.
 
 import { h, mount, fx, plural } from '/js/core/dom.js';
 import { Button, Chip, EmptyState, ProgressBar, ScreenHeader, Skeleton, SkeletonRows, Tabs } from '/js/ui/index.js';
+import { icon } from '/js/art/index.js';
 import { DIFFICULTIES } from '/shared/constants.js';
 import { ClassEmblem, PackStack, actionFailed, dayText, failBox, gradeText, pct } from './profe-comun.js';
+import { porRevisar } from './avisos.js';
 import { JoinCard } from './profe-codigo.js';
 import { StudentsTab } from './profe-alumnos.js';
 import { ProgressTab } from './profe-seguimiento.js';
 import { SettingsTab } from './profe-ajustes.js';
+import { MessagesTab } from './profe-mensajes.js';
 import { StudentView } from './profe-ficha.js';
 import { openGiftDialog } from './profe-premios.js';
 import { gameAvailable } from '/js/core/games.js';
 
-const TABS = ['deberes', 'alumnos', 'seguimiento', 'ajustes'];
+const TABS = ['deberes', 'alumnos', 'seguimiento', 'mensajes', 'ajustes'];
 const WATCH_MS = 8000;                        // cada cuánto se mira si ha entrado alguien (solo cuando se está esperando)
 
 export function GroupView(ctx) {
   if (ctx.query.alumno) return StudentView(ctx);
   const id = ctx.params.id;
   /** La clase tal como la manda GET /api/groups/:id. */
-  const S = { group: null, members: [], homework: [] };
+  const S = { group: null, members: [], homework: [], alerts: { n: 0, help: 0 } };
   const newUrl = `#/mis-clases/${id}/deberes/nuevo`;
 
   const header = ScreenHeader({ title: 'Clase', icon: 'clase', back: '/mis-clases', backLabel: 'Volver a mis clases' });
@@ -38,7 +41,8 @@ export function GroupView(ctx) {
   header.querySelector('.screen-head__actions').append(actions);
   const joinHost = h('div.mcp-join-host', Skeleton({ variant: 'card', height: '6rem' }));
   const tabsHost = h('div.mcp-tabs-host', SkeletonRows({ rows: 4 }));
-  const el = h('section.view--wide.mcp.mcp-class', header, joinHost, tabsHost);
+  const alertHost = h('div.mcp-msg-alerta', { hidden: true, role: 'status' });       // quejas y peticiones de ayuda sin ver: nada más entrar
+  const el = h('section.view--wide.mcp.mcp-class', header, alertHost, joinHost, tabsHost);
   let tabs = null;
 
   /* ---------- cuántos hay: para ver cómo van entrando ---------- */
@@ -89,7 +93,19 @@ export function GroupView(ctx) {
   const giveCoins = () => openGiftDialog(ctx, { groupId: id, members: S.members, onGiven: () => students.gifts.load(), onGone: () => load() });
 
   const env = { ctx, id, S, patchGroup, groupChanged, newUrl, membersChanged: () => { paintHead(); if (!S.members.length) paintJoin(); }, reload: load };
-  const homework = HomeworkTab(env), students = StudentsTab(env), progress = ProgressTab(env), settings = SettingsTab(env);
+  const homework = HomeworkTab(env), students = StudentsTab(env), progress = ProgressTab(env), settings = SettingsTab(env), messages = MessagesTab(env, { onPending: paintAlerts });
+  function paintAlerts(a = S.alerts) {                                 // { n, help }: lo que hay sin ver en «Mensajes»; lo mira también la pestaña de ajustes
+    S.alerts = a;
+    const { n } = a;
+    tabs?.setBadge('mensajes', n ? h('span.chip.mcp-tabcount.is-warn', String(n)) : null);
+    alertHost.hidden = !n || tabs?.value === 'mensajes';
+    if (n) mount(alertHost, icon('info', { size: 26 }), h('b', porRevisar(a)), Button({ label: 'Verlo', size: 'sm', dataset: { act: 'ver-mensajes' }, onClick: () => { tabs.select('mensajes'); tabChanged('mensajes'); } }));
+  }
+  function tabChanged(tab) {
+    history.replaceState(history.state, '', `#/mis-clases/${id}${tab === 'deberes' ? '' : `?ver=${tab}`}`);
+    if (tab === 'mensajes') messages.open();
+    paintAlerts();
+  }
 
   function paint() {
     const first = !tabs;
@@ -100,14 +116,15 @@ export function GroupView(ctx) {
           { id: 'deberes', label: 'Deberes', icon: 'misiones', content: homework.el },
           { id: 'alumnos', label: 'Alumnos', icon: 'amigos', content: students.el },
           { id: 'seguimiento', label: 'Seguimiento', icon: 'ranking', content: () => { progress.load(); return progress.el; } },
+          { id: 'mensajes', label: 'Mensajes', icon: 'editar', content: messages.el },
           { id: 'ajustes', label: 'Ajustes', icon: 'ajustes', content: settings.el },
         ],
-        onChange: (tab) => history.replaceState(history.state, '', `#/mis-clases/${id}${tab === 'deberes' ? '' : `?ver=${tab}`}`),
+        onChange: tabChanged,
       });
       mount(tabsHost, tabs);
     }
     paintHead(); paintJoin();
-    homework.refresh(); students.refresh(); settings.refresh();
+    homework.refresh(); students.refresh(); settings.refresh(); messages.load();
     if (first) fx.stagger([joinHost, tabsHost], { step: 60 });
   }
 

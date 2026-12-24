@@ -13,7 +13,7 @@ import { v } from '../lib/validate.js';
 import { highestAllowed } from './adaptive.js';
 import { AUTO_UNLOCK_TYPES } from './packs.js';
 
-/** app_kv: { packsOff, modesOff, difficultiesOff, soundsOff, updatedAt, updatedBy, unlocksDay }. */
+/** app_kv: { packsOff, modesOff, difficultiesOff, soundsOff, messagesOn, updatedAt, updatedBy, unlocksDay }. */
 export const CONTROL_KEY = 'teacher:control';
 
 const OFF_MESSAGES = Object.freeze({
@@ -54,6 +54,9 @@ export default function createControlService(ctx) {
       modesOff: new Set(CONTROL.switchableModes.filter((id) => listOf(saved.modesOff).includes(id))),
       difficultiesOff: new Set(CONTROL.switchableDifficulties.filter((d) => listOf(saved.difficultiesOff).includes(d))),
       soundsOff: saved.soundsOff === true,
+      // El único que nace apagado (docs/CRUCIGRAMAS.md §12): sin un `true` guardado, los alumnos no se escriben con sus palabras. Por eso va al
+      // revés que los demás: una base de antes, o que haya pasado por una versión que no lo conoce, vuelve apagado y nunca encendido.
+      messagesOn: saved.messagesOn === true,
       updatedAt: Number.isInteger(saved.updatedAt) ? saved.updatedAt : null,
       updatedBy: Number.isInteger(saved.updatedBy) ? saved.updatedBy : null,
       unlocksDay: typeof saved.unlocksDay === 'string' ? saved.unlocksDay : null,
@@ -75,7 +78,7 @@ export default function createControlService(ctx) {
   // ───────────────────────── consultas ─────────────────────────
 
   /** Lo que ve todo el mundo (GET /api/me → control y el mensaje control_changed). */
-  const view = () => ({ packsOff: [...state.packsOff], modesOff: [...state.modesOff], difficultiesOff: [...state.difficultiesOff], soundsOff: state.soundsOff });
+  const view = () => ({ packsOff: [...state.packsOff], modesOff: [...state.modesOff], difficultiesOff: [...state.difficultiesOff], soundsOff: state.soundsOff, messagesOn: state.messagesOn });
 
   /** ¿Hay algo apagado? Para ahorrarse comprobaciones caras cuando no. */
   const anyOff = () => state.packsOff.size + state.modesOff.size + state.difficultiesOff.size > 0 || state.soundsOff;
@@ -86,6 +89,9 @@ export default function createControlService(ctx) {
   const isDifficultyOn = (d) => !state.difficultiesOff.has(d);
   /** ¿Pueden salir preguntas con sonido? Vale para todo: planetas, paquetes de profe, salas, clases, repaso y deberes nuevos. */
   const isSoundsOn = () => !state.soundsOff;
+
+  /** ¿Pueden escribirse los alumnos con sus palabras? Quién y a quién lo decide services/crosswordMessages.js. */
+  const isMessagesOn = () => state.messagesOn;
 
   /** Error para cuando, sin las de sonido, no queda nada que jugar. */
   const soundsOffError = ({ teacher = false } = {}) => offError('sounds_off', {}, teacher);
@@ -138,6 +144,7 @@ export default function createControlService(ctx) {
       modes: CONTROL.switchableModes.map((id) => ({ id, on: isModeOn(id) })),
       difficulties: DIFFICULTY_IDS.map((d) => ({ d, on: isDifficultyOn(d), locked: !CONTROL.switchableDifficulties.includes(d) })),
       sounds: isSoundsOn(),
+      messages: isMessagesOn(),
       storePacks: ctx.services.customPacks?.storePacks(viewerId) ?? [],
       updatedAt: toIso(state.updatedAt),
       updatedBy: state.updatedBy === null ? null : users.getById(state.updatedBy)?.username ?? null,
@@ -166,6 +173,7 @@ export default function createControlService(ctx) {
         return d;
       }),
       sounds: v.boolean(body.sounds, 'Preguntas con sonido', { field: 'sounds', default: isSoundsOn() }),
+      messages: v.boolean(body.messages, 'Mensajes escritos por los alumnos', { field: 'messages', default: isMessagesOn() }),
     };
   }
 
@@ -179,7 +187,7 @@ export default function createControlService(ctx) {
   /**
    * Cambia los interruptores que vengan en `input` (los demás se quedan como estén: dos profes a la vez no se pisan).
    * Todo o nada. Avisa a todos solo si algo ha cambiado de verdad.
-   * @param {number} teacherId  @param {{ packs?: object, modes?: object, difficulties?: object, sounds?: boolean }} input
+   * @param {number} teacherId  @param {{ packs?: object, modes?: object, difficulties?: object, sounds?: boolean, messages?: boolean }} input
    * @returns {boolean} si ha cambiado algo
    */
   function update(teacherId, input) {
@@ -188,7 +196,8 @@ export default function createControlService(ctx) {
     const modesOff = applySwitches(state.modesOff, patch.modes);
     const difficultiesOff = applySwitches(state.difficultiesOff, patch.difficulties);
     const soundsOff = !patch.sounds;
-    if (packsOff === state.packsOff && modesOff === state.modesOff && difficultiesOff === state.difficultiesOff && soundsOff === state.soundsOff) return false;
+    if (packsOff === state.packsOff && modesOff === state.modesOff && difficultiesOff === state.difficultiesOff && soundsOff === state.soundsOff
+      && patch.messages === state.messagesOn) return false;
     if (packsOff !== state.packsOff && freeIds.length && freeIds.every((id) => packsOff.has(id))) {
       throw errors.conflict('Tiene que quedar encendido al menos un planeta gratis.', { reason: 'last_free_pack' });
     }
@@ -203,6 +212,7 @@ export default function createControlService(ctx) {
       modesOff: sorted(CONTROL.switchableModes, modesOff),
       difficultiesOff: sorted(CONTROL.switchableDifficulties, difficultiesOff),
       soundsOff,
+      messagesOn: patch.messages,
       updatedAt: now,
       updatedBy: teacherId,
       unlocksDay: backOn ? gameDay(now) : state.unlocksDay,
@@ -241,7 +251,7 @@ export default function createControlService(ctx) {
   }
 
   return {
-    view, anyOff, isPackOn, isModeOn, isDifficultyOn, isSoundsOn, soundsOffError, assertPackOn, assertMode, assertDifficulty,
+    view, anyOff, isPackOn, isModeOn, isDifficultyOn, isSoundsOn, isMessagesOn, soundsOffError, assertPackOn, assertMode, assertDifficulty,
     difficultyLimit, effectiveDifficulty, activePacks, activeFreeIds, isPackVisible, unlocksPending,
     panel, update, onChange, applyChange, announce,
     /** Cambia con cada modificación del panel (para no repetir comprobaciones ya hechas). */

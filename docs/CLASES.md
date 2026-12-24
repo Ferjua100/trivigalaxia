@@ -84,7 +84,7 @@ Fechas ISO; días `AAAA-MM-DD`. `accuracy` y los `…Pct` son enteros 0-100, o n
 
 | Ruta | Cuerpo / respuesta |
 |---|---|
-| `GET /api/groups` | `{ groups: [Group], limits: GROUPS }` |
+| `GET /api/groups` | `{ groups: [Group], limits: GROUPS, messageAlerts: { [groupId]: { n, help } } }` (avisos de mensajes sin ver y cuántos parecen pedir ayuda; las rutas de «Mensajes», en `docs/CRUCIGRAMAS.md` §12.4) |
 | `POST /api/groups` | `{ name, grade?, color? }` → `{ group: Group }` |
 | `GET /api/groups/:id` | `{ group: Group, members: [Member], homework: [HomeworkRow] }` |
 | `PATCH /api/groups/:id` | `{ name?, grade?, color?, joinOpen? }` → `{ group }` |

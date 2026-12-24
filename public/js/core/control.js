@@ -2,13 +2,14 @@
 //
 // El servidor manda (403 `locked` con su motivo); esto solo sirve para no enseñar lo que no se puede usar.
 // El estado llega en GET /api/me → control y al momento por WebSocket (`control_changed`, online/global.js), y vive en
-// `store.meta.control` = { packsOff: [id], modesOff: [id], difficultiesOff: [d], soundsOff: bool }.
+// `store.meta.control` = { packsOff: [id], modesOff: [id], difficultiesOff: [d], soundsOff: bool, messagesOn: bool }.
 //
 //   import { control, onControl, offReason } from '/js/core/control.js';
 //   control.modeOn('survival')      ¿se puede jugar? (classic, homework y class siempre)
 //   control.packOn('mates')         ¿está encendido ese planeta?
 //   control.difficultyOn(3)         ¿se puede elegir? ('auto' siempre)
 //   control.soundsOn()              ¿pueden salir preguntas con sonido? (docs/SONIDO.md §3)
+//   control.messagesOn()            ¿pueden escribirse mensajes con sus palabras? Nace apagado: solo vale un `true` (docs/CRUCIGRAMAS.md §12)
 //   control.effective(4)            la encendida más alta que no la supere (como hace el servidor); 'auto' se queda igual
 //   control.maxDifficulty()         la más alta encendida
 //   onControl(ctx, () => repintar())   avisa cuando cambia DE VERDAD, agrupando varios clics seguidos; se quita sola con la vista
@@ -18,16 +19,17 @@
 import { store } from './store.js';
 import { DIFFICULTY_IDS } from '/shared/constants.js';
 
-const NONE = Object.freeze({ packsOff: [], modesOff: [], difficultiesOff: [], soundsOff: false });
+const NONE = Object.freeze({ packsOff: [], modesOff: [], difficultiesOff: [], soundsOff: false, messagesOn: false });
 const read = () => store.get('meta')?.control ?? NONE;
 const has = (key, id) => (read()[key] ?? []).includes(id);
-const signature = (c = read()) => JSON.stringify([c.packsOff, c.modesOff, c.difficultiesOff, !!c.soundsOff]);
+const signature = (c = read()) => JSON.stringify([c.packsOff, c.modesOff, c.difficultiesOff, !!c.soundsOff, c.messagesOn === true]);
 
 export const control = {
   modeOn: (mode) => !has('modesOff', mode),
   packOn: (id) => !has('packsOff', id),
   difficultyOn: (d) => !has('difficultiesOff', d),
   soundsOn: () => !read().soundsOff,
+  messagesOn: () => read().messagesOn === true,
   /** Dificultades que se pueden elegir (sin «Automática»). Fácil siempre está. */
   difficulties: () => DIFFICULTY_IDS.filter(control.difficultyOn),
   maxDifficulty: () => control.difficulties().at(-1),

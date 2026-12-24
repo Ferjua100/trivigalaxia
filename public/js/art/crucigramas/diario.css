@@ -62,7 +62,11 @@
 .cru-carta__amigo b { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 .cru-carta__amigo.es-largo { font-size: var(--fs-sm); }
 .cru-carta__avatar { flex: none; width: 2.7rem; height: 2.7rem; }
-@media (max-width: 23.5rem) { .cru-carta__amigo { font-size: var(--fs-md); gap: .3rem; } .cru-carta__avatar { width: 2.1rem; height: 2.1rem; } }   /* móvil pequeño: un nombre corto no se parte */
+/* en el móvil, el nombre va debajo de su dibujo y del sello, a todo lo ancho: uno corto no se parte */
+@media (max-width: 30rem) {
+  .cru-carta__amigo { flex-direction: column; align-items: flex-start; gap: .25rem; margin-right: 0; } .cru-carta__amigo b { max-width: 100%; }
+  .cru-carta__sellos { width: 3.7rem; } .cru-carta__sello > svg { height: 3rem; } .cru-carta__sellos .cru-matasellos { top: 1.1rem; width: 4.2rem; }
+}
 .cru-carta__avatar > svg { display: block; width: 100%; height: 100%; }
 .cru-carta__titulo { margin: 0 0 .45rem; padding-top: .45rem; border-top: 2px solid #E3CDA2; font: 600 var(--fs-md)/1.15 var(--font-display); color: #9A3A22; }
 .cru-carta__mini { display: block; width: min(100%, 9.5rem); height: auto; }
@@ -71,6 +75,7 @@
 .cru-carta__marca b { font: 600 var(--fs-md)/1.05 var(--font-display); max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .cru-carta__marca small { font-size: inherit; color: #6A4626; }
 .cru-carta__estrellas { display: flex; } .cru-carta__estrellas svg { width: 1.45rem; height: 1.45rem; }
+.cru-carta__dicho { margin: 0; padding: .5rem .7rem .55rem; border-radius: .7rem; background: linear-gradient(180deg, #FFF0B8, #FFDF80); font: 600 var(--fs-lg)/1.18 var(--font-display); color: #4A2A00; overflow-wrap: anywhere; text-wrap: balance; }
 .cru-carta__espera { font: 700 1.4rem/1 var(--font-display); }
 .cru-carta__gesto { position: relative; margin: .55rem 0 0; display: table; padding: .35rem .8rem .4rem; border-radius: 1rem 1rem 1rem .2rem; background: #1F6F78; color: #fff; font: 600 var(--fs-md)/1.1 var(--font-display); }
 .cru-carta__nota { margin: .45rem 0 0; font: 700 var(--fs-xs)/1.2 var(--font-body); color: #7A5330; }

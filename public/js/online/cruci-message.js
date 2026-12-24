@@ -1,0 +1,49 @@
+// TriviGalaxia — MENSAJES SECRETOS (docs/CRUCIGRAMAS.md §12): las dos ventanas que salen en varias pantallas.
+//
+//   if (await openReport(ctx, { id, name })) …      «Esto no me ha gustado»: pregunta, lo quita y dice qué pasa ahora. true si se ha quitado
+//   await openCare(ctx, message)                    lo escrito parece una petición de ayuda: con calma, y sin cerrarse sola
+//
+// Quien mandó el mensaje no se entera de una queja: aquí no se le nombra como si fuera a saberlo.
+import { h, useCss } from '/js/core/dom.js';
+import { Button, confirmDialog, openModal, toast } from '/js/ui/index.js';
+import { lumiMapEl } from '/js/art/crucigramas/iconos.js';
+import { speakerEl } from '/js/art/crucigramas/tablero.js';
+
+const hoja = () => useCss('/css/views/cruci-mensaje.css');
+const lumi = () => h('span.cruc-calma__lumi', { aria: { hidden: 'true' } }, lumiMapEl('jardin', { size: null, mood: 'idle', animated: false }));
+const frases = (texto) => texto.match(/[^.!?]+[.!?]+|\S[^.!?]*$/g)?.map((t) => t.trim()) ?? [texto];
+/** Párrafos cortos, para leer sin prisa. Dos frases breves van juntas: así el botón también se ve en una pantalla baja. */
+const parrafos = (lista) => lista.reduce((out, t) => { const junto = out.length ? `${out.at(-1)} ${t}` : t; if (out.length && junto.length <= 75) out[out.length - 1] = junto; else out.push(t); return out; }, []);
+
+/** Ventana tranquila, con un solo botón. Ni se cierra tocando fuera ni con el tiempo. */
+async function calma(ctx, { title, lines }) {
+  await hoja();
+  const oir = !ctx.tts?.supported ? null : h('button.cruc-calma__oir', { type: 'button', 'on:click': () => ctx.tts.speak([title, ...lines].join(' '), { force: true }) }, speakerEl(), 'Escuchar');
+  const m = openModal({
+    title, size: 'sm', class: 'modal--cruci cruc-calma', role: 'alertdialog', dismissible: false, sound: false, hero: lumi(),
+    content: [...parrafos(lines).map((t) => h('p', t)), oir], actions: [Button({ label: 'Vale', block: true, sound: false, attrs: { 'data-autofocus': '' }, onClick: () => m.close() })],
+  });
+  if (ctx.tts?.enabled) ctx.tts.speak([title, ...lines].join(' '));
+  await m.closed;
+  ctx.tts?.cancel?.();
+}
+
+export function openCare(ctx, message) {
+  const [title, ...lines] = frases(message);
+  return calma(ctx, { title: title.replace(/\.$/, ''), lines });
+}
+
+export async function openReport(ctx, { id, name }) {
+  if (!await confirmDialog({ title: '¿No te ha gustado?', message: `Quitamos el mensaje${name ? ` de ${name}` : ''} y ya no lo verás más. A quien lo mandó no le diremos nada.`, confirmLabel: 'Quitarlo', cancelLabel: 'Dejarlo' })) return false;
+  try {
+    const r = await ctx.api.post(`/crosswords/messages/${id}/report`, {});
+    ctx.session.refresh();
+    await calma(ctx, { title: 'Gracias por decirlo', lines: frases(r.message) });
+    return true;
+  } catch (e) {
+    if (e?.name === 'AbortError') return false;
+    if (e?.status === 404) return true;                 // ya no estaba
+    toast(e?.isNetwork ? 'No hay conexión. Prueba otra vez en un momento.' : e.message, { type: 'error', id: 'cruci-queja' });
+    return false;
+  }
+}

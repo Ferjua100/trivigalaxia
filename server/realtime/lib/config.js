@@ -3,7 +3,8 @@
 import { DIFFICULTIES, DIFFICULTY_AUTO, DIFFICULTY_IDS, ONLINE_MODES, ROOM } from '../../../shared/constants.js';
 import { AppError, errors } from '../../lib/errors.js';
 import { v } from '../../lib/validate.js';
-import { containsProfanity, nameHasProfanity } from '../../lib/profanity.js';
+import { isBadName } from '../../lib/names.js';
+import { containsProfanity } from '../../lib/profanity.js';
 
 export const ONLINE_RULES = Object.freeze({
   powerups: Object.freeze(['fifty', 'double', 'freeze']), // los únicos comodines del juego online (efecto personal)
@@ -168,7 +169,7 @@ const plainLatin = (name) => /^[a-z0-9ñ ]+$/.test(name.toLowerCase().replace(/�
 export function parseGuestName(value) {
   const name = v.string(value, 'nombre', { field: 'name', min: ONLINE_RULES.guestNameMin, max: ONLINE_RULES.guestNameMax }).replace(/\s+/g, ' ').normalize('NFC');
   if (!ONLINE_RULES.guestNameRegex.test(name) || !plainLatin(name)) throw rtError('bad_name', 'El nombre solo puede tener letras, números y espacios.', 400, { field: 'name' });
-  if (nameHasProfanity(name)) throw rtError('bad_name', 'Ese nombre no vale. ¡Elige otro más simpático!', 400, { field: 'name' });
+  if (isBadName(name)) throw rtError('bad_name', 'Ese nombre no vale. ¡Elige otro más simpático!', 400, { field: 'name' });
   return name;
 }
 

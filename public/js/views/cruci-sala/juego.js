@@ -43,12 +43,12 @@ export function GameScreen({ ctx, exit }) {
         r.el = h('li.cruc-corredor', { style: { '--quien': colorOf(p) }, dataset: { id: p.id } }, r.face, h('span.cruc-corredor__texto', h('b', p.id === snap.you.id ? 'Tú' : p.name), r.dots), r.n);
         runners.set(p.id, r); track.append(r.el);
       }
-      const n = ownRows(p), left = p.left || !p.connected;
+      const n = ownRows(p), left = !(p.finishedAt && !duo) && (p.left || !p.connected);      // quien ha terminado ya no hace falta
       if (r.dots.children.length !== total()) mount(r.dots, Array.from({ length: total() }, () => h('i')));
       [...r.dots.children].forEach((d, i) => d.classList.toggle('es-hecho', i < n));
       r.n.textContent = p.finishedAt && !duo ? '¡Ya!' : String(n);
       r.el.classList.toggle('es-fuera', left); r.el.classList.toggle('es-meta', !!p.finishedAt && !duo);
-      r.el.setAttribute('aria-label', `${p.id === snap.you.id ? 'Tú' : p.name}: ${n} de ${total()} filas${p.left ? ', se ha ido' : !p.connected ? ', reconectando' : ''}`);
+      r.el.setAttribute('aria-label', `${p.id === snap.you.id ? 'Tú' : p.name}: ${n} de ${total()} filas${!left ? '' : p.left ? ', se ha ido' : ', reconectando'}`);
       if (n > r.rows && !reducedMotion()) animate(r.face, [{ transform: 'none' }, { transform: 'translateY(-22%) scale(1.12)' }, { transform: 'none' }], { duration: 380 });
       r.rows = n;
     }

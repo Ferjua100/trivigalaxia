@@ -4,9 +4,11 @@
 //   const n = await openSendDialog(ctx, { play: 'pirata-07' });     cuántos se han enviado (0 si se cierra sin más)
 //
 // `play` es una jugada terminada: el nivel de un mapa, un diario o uno recibido. El servidor dice si se puede y por qué no.
+// Desde aquí también se va a escribir un mensaje secreto (#/crucigramas/mensaje).
 import { h, mount, useCss } from '/js/core/dom.js';
 import { Button, EmptyState, SkeletonRows, openModal, toast } from '/js/ui/index.js';
 import { helpIconEl } from '/js/art/crucigramas/iconos.js';
+import { miniCrosswordEl } from '/js/art/crucigramas/diario.js';
 import { avatarEl } from '/js/art/index.js';
 import { RankBadge } from '/js/ui/rank.js';
 import { playName } from '/js/views/cruci-partida/comun.js';
@@ -26,9 +28,10 @@ function name(play) {
 export async function openSendDialog(ctx, { play }) {
   await Promise.all([useCss('/css/views/cruci-comun.css'), useCss('/css/views/cruci-envios.css')]);
   const body = h('div.cruc-enviar', SkeletonRows({ rows: 3 }));
+  const mini = h('span.cruc-enviar__mini', { aria: { hidden: 'true' } });         // el que se envía, sin letras
   const m = openModal({
     title: 'Enviar a un amigo', size: 'sm', class: 'modal--cruci', hero: h('span.cruc-ayudas__hero', helpIconEl('send', { size: null })),
-    content: h('div', h('p.cruc-enviar__que', name(play)), body), actions: [Button({ label: 'Cerrar', variant: 'ghost', block: true, onClick: () => m.close() })],
+    content: h('div', h('p.cruc-enviar__que', name(play)), mini, body), actions: [Button({ label: 'Cerrar', variant: 'ghost', block: true, onClick: () => m.close() })],
   });
   let friends = [], left = 0, sent = 0;
   const rows = new Map();                 // id → { state: 'sent' | 'no', text }
@@ -46,8 +49,10 @@ export async function openSendDialog(ctx, { play }) {
         h('span.cruc-enviar__quien', h('b', f.username), row?.state === 'no' ? h('small', row.text) : null),
         row?.state === 'sent' ? h('span.cruc-enviar__hecho', { role: 'status' }, '¡Enviado!')
           : Button({ label: 'Enviar', size: 'sm', disabled: !left || row?.state === 'no', ariaLabel: `Enviar a ${f.username}`, dataset: { act: 'enviar' }, onClick: () => send(f) }));
-    })), h('p.cruc-enviar__pie', { role: 'status' }, foot()));
+    })), h('p.cruc-enviar__pie', { role: 'status' }, foot()), left ? mensaje() : null);
   }
+  const mensaje = () => h('button.cruc-enviar__mensaje', { type: 'button', dataset: { act: 'mensaje' }, 'on:click': () => { ctx.sfx.play('click'); m.close(); ctx.navigate('/crucigramas/mensaje'); } },
+    h('span', { aria: { hidden: 'true' } }, helpIconEl('secret', { size: null })), h('span', h('b', 'Mejor, un mensaje secreto'), h('small', 'Va escondido en un crucigrama hecho para tu amigo')));
   async function send(f) {
     try {
       const res = await ctx.api.post('/crosswords/sends', { play, to: f.id });
@@ -73,6 +78,7 @@ export async function openSendDialog(ctx, { play }) {
       mount(body, EmptyState({ kind: 'conexion', size: 130, title: 'No se ha podido cargar', text: e?.isNetwork ? 'Comprueba la conexión y prueba otra vez.' : ctx.api.messageOf(e), action: Button({ label: 'Reintentar', icon: 'recargar', size: 'sm', onClick: () => { mount(body, SkeletonRows({ rows: 3 })); load(); } }) }));
     }
   }
+  ctx.api.get(`/crosswords/plays/${play}`, { signal: ctx.signal }).then(({ board }) => mount(mini, miniCrosswordEl(board.rows.map((r) => r.len), board.rows.map((r) => board.col - r.start)))).catch(() => { mini.hidden = true; });
   const drop = () => m.close();
   ctx.signal.addEventListener('abort', drop, { once: true });
   load();

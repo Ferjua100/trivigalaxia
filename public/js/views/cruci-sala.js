@@ -157,10 +157,10 @@ export default async function view(ctx) {
     const { room, you } = snap;
     if (room.phase !== 'finished') {
       const playing = PLAYING.includes(room.phase), mates = room.players.length > 1;
-      const q = room.quick ? { title: '¿Dejar la carrera?', message: 'Si sales ahora, ya no podrás volver a esta carrera.' }
+      const q = playing && room.players.find((p) => p.id === you.id)?.finishedAt ? { title: '¿Salir ya?', message: 'Ya has terminado: tu puesto no se pierde.', cancelLabel: 'Esperar', danger: false } : room.quick ? { title: '¿Dejar la carrera?', message: 'Si sales ahora, ya no podrás volver a esta carrera.' }
         : playing ? { title: '¿Salir de la partida?', message: 'Tus filas se guardan: puedes volver con el código mientras sigan jugando.' }
           : { title: '¿Salir de la sala?', message: you.isHost && mates ? 'Otro jugador pasará a mandar en la sala.' : 'Podrás volver con el código.' };
-      if (!await confirmDialog({ ...q, confirmLabel: 'Salir', cancelLabel: playing ? 'Seguir jugando' : 'Quedarme', danger: true })) return false;
+      if (!await confirmDialog({ confirmLabel: 'Salir', cancelLabel: playing ? 'Seguir jugando' : 'Quedarme', danger: true, ...q })) return false;
     }
     leaving = true;
     await cr.leaveRoom().catch(() => {});

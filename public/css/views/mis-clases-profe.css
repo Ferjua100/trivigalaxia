@@ -521,3 +521,29 @@
 /* insignia de rango del alumno: prendida en la esquina de su avatar (.rank-pin, game.css) */
 .mcp-avatar { position: relative; }
 .screen-head__icon .mcp-avatar > svg.rank-pin { right: 0; bottom: 0; }       /* en la cabecera de la ficha la caja recorta: se queda dentro */
+
+/* ---------- pestaña «Mensajes» (docs/CRUCIGRAMAS.md §12.4) ---------- */
+.mcp-msg-alerta { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .9rem; padding: .7rem 1rem; border-radius: var(--r-lg); background: #FFE39A; color: #3A2500; font: 700 var(--fs-md)/1.3 var(--font-body); } .mcp-msg-alerta[hidden] { display: none; } .mcp-msg-alerta b { flex: 1 1 12rem; }
+.mcp-tabcount.is-warn { background: #FFD23F; color: #3A2500; }
+.mcp-group__alert { display: flex; align-items: center; gap: .5rem; margin: 0 1.1rem .8rem; padding: .45rem .7rem; border-radius: var(--r-md); background: #FFE39A; color: #3A2500; font: 700 var(--fs-sm)/1.2 var(--font-body); }
+.mcp-msg__apagado { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.2rem; }
+.mcp-msg ul, .mcp-msg ol { list-style: none; margin: 0; padding: 0; }
+.mcp-msg__avisos { display: grid; gap: .8rem; }
+.mcp-msg__aviso { display: grid; gap: .6rem; padding: .9rem 1rem; border-radius: var(--r-lg); background: var(--surface); box-shadow: inset .35rem 0 0 #FFD23F, inset 0 0 0 1.5px var(--line); } .mcp-msg__aviso.es-urgente { box-shadow: inset .35rem 0 0 #FF8A5B, inset 0 0 0 2px #FF8A5B; }
+.mcp-msg__quien { display: flex; align-items: center; gap: .7rem; } .mcp-msg__quien b { display: block; font: 600 var(--fs-md)/1.2 var(--font-display); } .mcp-msg__quien span:not(.mcp-avatar, .mcp-avatar *) { color: var(--text-dim); font: 700 var(--fs-sm)/1.3 var(--font-body); }
+.mcp-msg__texto { margin: 0; font: 600 var(--fs-lg)/1.3 var(--font-body); overflow-wrap: anywhere; } .mcp-msg__guia { margin: 0; max-width: 46rem; font: 600 var(--fs-sm)/1.45 var(--font-body); color: var(--text-dim); }
+.mcp-msg__botones { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.mcp-msg__parejas { display: grid; gap: .5rem; } .mcp-msg__pareja { appearance: none; border: 0; width: 100%; min-height: 4rem; display: flex; align-items: center; gap: .8rem; padding: .5rem .9rem; border-radius: var(--r-lg); background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line); color: var(--text); text-align: left; cursor: pointer; } .mcp-msg__pareja:hover { background: var(--surface-hi, var(--surface)); box-shadow: inset 0 0 0 1.5px var(--line-strong); } .mcp-msg__pareja:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.mcp-msg__caras { flex: none; display: flex; } .mcp-msg__caras > * + * { margin-left: -.7rem; }
+.mcp-msg__dos { flex: 1; min-width: 0; display: grid; gap: .1rem; } .mcp-msg__dos b { font: 600 var(--fs-md)/1.2 var(--font-display); overflow-wrap: anywhere; } .mcp-msg__dos span, .mcp-msg__cuando, .mcp-msg__pie { color: var(--text-dim); font: 700 var(--fs-sm)/1.35 var(--font-body); } .mcp-msg__pie { margin: 0; max-width: 46rem; }
+.mcp-msg__parados { display: grid; gap: .5rem; } .mcp-msg__parados li { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .8rem; } .mcp-msg__parados .mcp-who { flex: 1 1 8rem; }
+.mcp-msg__cabeza { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.6rem; } .mcp-msg__lado { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .7rem; } .mcp-msg__lado small { color: var(--text-dim); font: 700 var(--fs-xs)/1.2 var(--font-body); }
+.mcp-msg__mas { align-self: center; }
+.mcp-msg__hilo { display: grid; gap: .7rem; max-width: 56rem; }
+.mcp-msg__uno { display: flex; align-items: center; gap: .6rem; } .mcp-msg__uno.es-del-otro { flex-direction: row-reverse; }
+.mcp-msg__globo { min-width: 0; max-width: min(34rem, 80%); padding: .6rem .9rem .65rem; border-radius: 1.1rem 1.1rem 1.1rem .3rem; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line-strong); } .es-del-otro > .mcp-msg__globo { border-radius: 1.1rem 1.1rem .3rem 1.1rem; background: color-mix(in srgb, var(--info) 22%, var(--surface)); }
+.mcp-msg__uno.es-parado > .mcp-msg__globo { background: none; box-shadow: none; outline: 2px dashed var(--line-strong); outline-offset: -2px; } .mcp-msg__uno.es-pendiente > .mcp-msg__globo { box-shadow: inset 0 0 0 2.5px #FFD23F; }
+.mcp-msg__de { display: block; margin-bottom: .1rem; color: var(--accent, #FFD23F); font: 600 var(--fs-sm)/1.2 var(--font-display); }
+.mcp-msg__estado { margin: .2rem 0 0; color: var(--text-dim); font: 700 var(--fs-xs)/1.35 var(--font-body); } .mcp-msg__estado b { color: var(--text); } .mcp-msg__queja { margin: .35rem 0 0; display: flex; align-items: center; gap: .35rem; font: 700 var(--fs-sm)/1.2 var(--font-body); } .mcp-msg__globo .mcp-msg__guia { margin-top: .4rem; }
+.mcp-msg__acciones { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+@media (max-width: 40rem) { .mcp-msg__uno, .mcp-msg__uno.es-del-otro { flex-wrap: wrap; } .mcp-msg__globo { max-width: 88%; } .mcp-msg__cuando { display: none; } }

@@ -142,6 +142,11 @@ nuevo('Sacapuntas', 'colegio, estuche, lápiz, afilar', [
 cat = 'Ropa';
 nuevo('Falda', 'prenda, vestir', [caja(30, 14, 40, 10, 3, '#4B21B0'), T('M30 24H70L90 84Q50 96 10 84Z', de('morado')), L('M40 26L30 88M50 26V91M60 26L70 88', '#4B21B0', 2.2, { opacity: 0.6 })]);
 nuevo('Jersey', 'prenda, invierno, abrigo, lana', [T('M34 12Q50 22 66 12L84 22L96 74L82 79L76 50V90H24V50L18 79L4 74L16 22Z', de('verde')), L('M36 14Q50 25 64 14', '#0F6B38', 5), T('M24 82H76V90H24Z', '#0F6B38'), T('M4 74L6 66L20 71L18 79ZM96 74L94 66L80 71L82 79Z', '#0F6B38'), L('M26 50L34 42L42 50L50 42L58 50L66 42L74 50', '#fff', 4), L('M26 60L34 52L42 60L50 52L58 60L66 52L74 60', '#FFD21F', 3)]);
+nuevo('Zapato de cordones', 'calzado, vestir, suela, tacón', [
+  T('M6 82H96Q97 90 90 90H40V86Q38 84 34 84V94Q34 96 32 96H9Q6 96 6 93Z', '#3B1E0B'), T('M5 76H95Q98 80 96 84H6Q4 80 5 76Z', '#FFE9C2'), T('M5 80.5H96', 'none', { stroke: '#E0B273', 'stroke-width': 1.4, 'stroke-dasharray': '3 2' }),
+  T('M8 26Q24 32 40 23L55 46Q64 56 80 58Q95 61 95 76H6Q3 50 8 26Z', de('azul')), T('M8 26Q24 32 40 23L43 28Q25 38 7.500 32Z', '#12337F'), T('M13 28Q11 18 18 17Q32 20 40 23Q25 32 13 28Z', '#0E2459'),
+  T('M95 76Q95 61 80 58Q71 57 69 76Z', '#12337F', { opacity: 0.55 }), T('M6 76Q4 56 7 40Q20 44 22 76Z', '#12337F', { opacity: 0.55 }), L('M69 75Q70 62 77 58', '#BFD4FF', 1.6, { 'stroke-dasharray': '2.4 2.4' }), L('M22 75Q20 48 8 41', '#BFD4FF', 1.6, { 'stroke-dasharray': '2.4 2.4' }),
+  T('M40 23L55 46Q60 52 66 54.5L56 66Q42 58 33 34Z', '#1D4FC4'), L('M36 36L48 31M41 45L53 40M47 54L59 48', '#fff', 4), L('M42 33Q26 12 21 21Q19 30 42 33Q46 13 55 15Q62 20 42 33', '#fff', 3.4), L('M13 58Q14 66 16 71', '#fff', 3, { opacity: 0.35 })]);
 
 export const propios = lista;
 

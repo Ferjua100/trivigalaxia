@@ -10,17 +10,21 @@ import { helpIconEl } from '/js/art/crucigramas/iconos.js';
 import { cruSfx } from '/js/audio/crucigramas.js';
 import { cruciRooms as cr } from '/js/online/cruci-client.js';
 import { EmoteTray, floatEmote } from '/js/views/sala/comun.js';
-import { especiales } from '/js/views/cruci-partida/final.js';
+import { antes, especiales } from '/js/views/cruci-partida/final.js';
 import { colorOf, face, rowsText } from './comun.js';
 
 const list = new Intl.ListFormat('es', { type: 'conjunction' });
 const ORDINAL = ['', '1.º', '2.º', '3.º', '4.º', '5.º', '6.º'];
+
+/** El primero en acabar una carrera en la que nadie más ha jugado: no cuenta como victoria. */
+const alone = (mine) => mine?.place === 1 && !mine.won && Boolean(mine.finishedAt);
 
 function titleOf(room, mine) {
   const { result, mode } = room;
   if (result.ended === 'abandoned') return 'Tu rival se ha ido';
   if (mode === 'duo') return result.ended === 'finished' ? '¡Lo habéis conseguido!' : '¡Se acabó el tiempo!';
   if (mine?.won) return '¡Has ganado la carrera!';
+  if (alone(mine)) return '¡Nadie ha acabado antes que tú!';
   return mine?.finishedAt ? `¡Has quedado en el puesto ${mine.place}!` : '¡Fin de la carrera!';
 }
 
@@ -37,8 +41,9 @@ export function FinalScreen({ ctx, exit, rival }, { from = [], fresh = false } =
     const p = player(r.playerId);
     if (!p) return null;
     const cara = h('span.cruc-puesto__cara', face(p)); faces.set(p.id, cara);
-    const detail = r.left ? 'Se ha ido' : duo ? rowsText(r.own) : r.finishedAt ? `Acabado en ${fmtTime(Math.max(1, Math.round((r.finishedAt - room.startsAt) / 1000)))}` : `${r.rows} de ${room.rows} filas`;
-    return h('li.cruc-puesto', { class: { 'es-mio': p.id === you.id, 'es-ganador': r.won, 'es-fuera': r.left }, style: { '--quien': colorOf(p) }, dataset: { id: p.id } },
+    const quit = r.left && !r.finishedAt;         // quien se fue con el suyo terminado conserva su puesto
+    const detail = quit ? 'Se ha ido' : duo ? rowsText(r.own) : r.finishedAt ? `Acabado en ${fmtTime(Math.max(1, Math.round((r.finishedAt - room.startsAt) / 1000)))}` : `${r.rows} de ${room.rows} filas`;
+    return h('li.cruc-puesto', { class: { 'es-mio': p.id === you.id, 'es-ganador': r.won, 'es-fuera': quit }, style: { '--quien': colorOf(p) }, dataset: { id: p.id } },
       duo ? null : h('b.cruc-puesto__n', ORDINAL[r.place]), cara, h('span.cruc-puesto__texto', h('b', p.id === you.id ? 'Tú' : p.name), h('small', detail)), r.won && !duo ? h('span.cruc-puesto__copa', { aria: { hidden: 'true' } }, iconNode('trofeo')) : null, h('span.cruc-puesto__otra', { hidden: true }, '¡Otra!'));
   };
   const ranking = h('ul.cruc-puestos', { class: duo ? 'es-duo' : null, aria: { label: duo ? 'Lo que ha sacado cada uno' : 'Clasificación' } }, result.ranking.map(place));
@@ -83,7 +88,7 @@ export function FinalScreen({ ctx, exit, rival }, { from = [], fresh = false } =
   /* ---------- la capa de la palabra ---------- */
   const tray = EmoteTray({ variant: 'bar', onEmote: (i) => cr.emote(i), onPhrase: (i) => cr.phrase(i) });
   const panel = h('div.cruc-final', ranking, prizes.length ? h('div.cruc-premios', prizes) : null,
-    result.ended === 'abandoned' ? h('p.cruc-final__nota', 'Esta carrera no cuenta, pero la experiencia de tus filas es tuya.') : null, status);
+    result.ended === 'abandoned' ? h('p.cruc-final__nota', 'Esta carrera no cuenta, pero la experiencia de tus filas es tuya.') : !duo && alone(mine) ? h('p.cruc-final__nota', 'Para ganar la carrera, alguien más tiene que sacar al menos dos filas.') : null, status);
   const extras = h('div.cruc-final__extras', tray, Button({ label: 'Ver el tablero', size: 'sm', variant: 'ghost', icon: 'zoom', dataset: { act: 'tablero' }, onClick: () => showBoard() }));
   const art = secretRevealArt({ word: result.secret ?? '', phrase: result.phrase ?? '', map: room.map, title: titleOf(room, mine), from, actions: [leave, search, again] });
   art.el.classList.add('cruc-con-final');
@@ -94,7 +99,7 @@ export function FinalScreen({ ctx, exit, rival }, { from = [], fresh = false } =
   function showBoard() {
     const close = Button({ label: 'Volver al resultado', icon: 'back', dataset: { act: 'resultado' }, onClick: () => { board.el.remove(); board.destroy(); board = null; art.el.inert = false; art.el.hidden = false; } });
     board = CrosswordBoard(ctx, { view: you.board, map: room.map, zone: 2, readOnly: true, helps: h('div.cruc-verfinal', close), players: duo ? Object.fromEntries(room.players.map((p) => [p.id, { name: p.name, color: colorOf(p) }])) : null });
-    board.reveal(result.words);
+    board.reveal(result.words, result.secret);
     art.el.hidden = true; art.el.inert = true;
     root.append(board.el);
     board.note('Toca una palabra para leer su pista', { ms: 5000 });
@@ -112,7 +117,7 @@ export function FinalScreen({ ctx, exit, rival }, { from = [], fresh = false } =
     prizes.forEach((p, i) => ctx.timeout(() => { if (!root.isConnected) return; p.rise(); if (p.classList.contains('es-ayuda')) cruSfx.play('ganada'); else if (p.classList.contains('es-monedas')) ctx.sfx.play('coin'); }, wait + i * 220));
     const extra = especiales(won ?? {});
     // subir de nivel, un logro… se enseña con la secuencia de siempre, cuando ya se ha visto quién ha ganado
-    art.play().then(() => { if (extra) ctx.timeout(() => { if (root.isConnected && cr.room?.phase === 'finished') { stop = new AbortController(); showRewards(extra, { signal: stop.signal, title: '¡Y además…!' }); } }, 1600); });
+    art.play().then(() => { if (extra) ctx.timeout(() => { if (root.isConnected && cr.room?.phase === 'finished') { stop = new AbortController(); showRewards(extra, { signal: stop.signal, title: '¡Y además…!', before: antes({ wallet: you.wallet ?? ctx.session.me }, extra) }); } }, 1600); });
   }
   let stop = null;
 

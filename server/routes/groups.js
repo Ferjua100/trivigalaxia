@@ -81,7 +81,7 @@ export default function register(ctx) {
   });
 
   router.get('/', (req, res) => {
-    res.json({ groups: groups().list(req.user.id), limits: GROUPS });
+    res.json({ groups: groups().list(req.user.id), limits: GROUPS, messageAlerts: ctx.services.messageReviews?.alertsByGroup(req.user.id) ?? {} });
   });
 
   router.post('/', (req, res) => {

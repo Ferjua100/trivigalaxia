@@ -33,8 +33,8 @@ describe('enviar, jugar y comparar', () => {
 
     const { received: [got] } = await box(leo);
     const { rows } = srv.services.crosswordContent.get('barrio-01');
-    assert.deepEqual({ play: got.play, puzzle: got.puzzle, map: got.map, kind: got.kind, n: got.n, day: got.day, rows: got.rows, status: got.status, mine: got.mine, results: got.results, news: got.news },
-      { play: `s-${id}`, puzzle: 'barrio-01', map: 'barrio', kind: 'map', n: 1, day: null, rows: rows.map((row) => row.key.length), status: 'pending', mine: false, results: { from: null, to: null }, news: true });
+    assert.deepEqual({ play: got.play, puzzle: got.puzzle, map: got.map, kind: got.kind, n: got.n, day: got.day, rows: got.rows, at: got.at, status: got.status, mine: got.mine, results: got.results, news: got.news },
+      { play: `s-${id}`, puzzle: 'barrio-01', map: 'barrio', kind: 'map', n: 1, day: null, rows: rows.map((row) => row.key.length), at: rows.map((row) => row.at), status: 'pending', mine: false, results: { from: null, to: null }, news: true });
     assert.equal(Date.parse(got.expiresAt) - Date.parse(got.createdAt), CROSSWORDS.sendDays * DAY);
     assert.equal((await leo.client.get('/api/me')).body.notices.crosswords.sends, 1);
 
@@ -80,6 +80,22 @@ describe('enviar, jugar y comparar', () => {
     assert.ok((await box(leo)).received.every((s) => s.status === 'done'));
     await finishPlay(srv, noa, 'barrio-01');
     assert.deepEqual(reason(await send(ana, play, leo)), [409, 'conflict', 'already_played']);
+  });
+
+  it('enviar otra vez el mismo al mismo amigo no hincha «Cartero de palabras», ni siquiera cuando el envío viejo ya se ha borrado', async () => {
+    const sent = () => srv.services.activity.getCounter(ana.id, 'cw:sent_done'), bar = () => srv.services.activity.getCounter(leo.id, 'cw:bar');
+    const again = async (play) => { const { id } = (await send(ana, play, leo)).body.send; await finishPlay(srv, leo, `s-${id}`); };
+    await finishPlay(srv, ana, 'barrio-01'); await finishPlay(srv, ana, 'barrio-02');
+    await again('barrio-01'); await again('barrio-01');
+    assert.deepEqual([sent(), bar()], [1, 1]);
+    try {
+      srv.advanceDays(20);
+      assert.equal((await box(ana)).sent.length, 0, 'los viejos se limpian');
+      await again('barrio-01');
+      assert.deepEqual([sent(), bar()], [1, 1]);
+      await again('barrio-02');
+      assert.deepEqual([sent(), bar()], [2, 2], 'otro distinto sí cuenta');
+    } finally { srv.advanceDays(-20); }
   });
 
   it('uno recibido se puede reenviar: va el mismo crucigrama', async () => {

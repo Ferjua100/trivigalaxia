@@ -12,23 +12,29 @@ import { h, mount, useCss, fmtNumber, animate, reducedMotion } from '/js/core/do
 import { Button, confirmDialog, iconNode, toast } from '/js/ui/index.js';
 import { icon } from '/js/art/index.js';
 import { helpsArt, stageEl } from '/js/art/crucigramas/tablero.js';
-import { applyMapPalette } from '/js/art/crucigramas/mapas.js';
+import { applyMapPalette, mapInfo } from '/js/art/crucigramas/mapas.js';
+import { CRU_ATLAS_CSS } from '/js/art/crucigramas/atlas.js';
 import { helpIconEl, mapIconEl } from '/js/art/crucigramas/iconos.js';
 import { CrosswordBoard, keyRow, useBoardCss } from '/js/ui/cruci-board.js';
 import { cruSfx } from '/js/audio/crucigramas.js';
 import { offReason } from '/js/core/control.js';
+import { router } from '/js/core/router.js';
 import { gameAvailable } from '/js/core/games.js';
-import { HELP_IDS, crosswordStars, parsePuzzleId } from '/shared/crosswords.js';
-import { apuntarBolsa, fallo, marcarHecho, olvidar, playTitle, siguienteDe } from './cruci-partida/comun.js';
+import { CROSSWORDS, HELP_IDS, crosswordStars, parsePuzzleId } from '/shared/crosswords.js';
+import { apuntarBolsa, fallo, finalDe, inicio, mapaActual, marcarHecho, olvidar, playTitle, quienManda, siguienteDe } from './cruci-partida/comun.js';
 import { openHelps } from './cruci-partida/ayudas.js';
+import { verMapaCompleto } from './cruci-partida/mapa-completo.js';
 import { esPrimera, tutorial } from './cruci-partida/tutorial.js';
 import { verFinal, verSecreta } from './cruci-partida/final.js';
 
 const SONIDO = { letter: 'linterna', column: 'llave', sweep: 'escoba', word: 'susurro' };
 const FALLOS = 3;            // fallos en una fila, sin ayudas, para que Lumi proponga otra pista
+/** La pantalla que hay detrás en el historial. «Siguiente» pasa de un crucigrama a otro sin moverla. */
+let detras = null;
 
 export default async function view(ctx) {
-  await Promise.all([useBoardCss(), useCss('/css/views/cruci-comun.css'), useCss('/css/views/cruci-partida.css')]);
+  if (router.current?.name !== 'cruci-partida') detras = router.current?.path ?? null;
+  await Promise.all([useBoardCss(), useCss(CRU_ATLAS_CSS), useCss('/css/views/cruci-comun.css'), useCss('/css/views/cruci-partida.css')]);
   const { play } = ctx.params, donde = parsePuzzleId(play);
   const root = h('section.view--full.cruc-juego');
   const clave = `tg:cruci:b:${ctx.session.me?.id}:${play}`;
@@ -36,7 +42,7 @@ export default async function view(ctx) {
   const base = `/crosswords/plays/${encodeURIComponent(play)}`;
   const salir = () => ctx.back(salida);
 
-  let v = null, b = null, guia = null, capa = null, ocupada = false;    // v: PlayView · b: tablero · capa: secreta o final
+  let v = null, b = null, guia = null, capa = null, ocupada = false, acabado = false;    // v: PlayView · b: tablero · capa: secreta o final
   const otras = {};                                                    // fila → { clue, image } cambiada con «Otra pista»
 
   ctx.onCleanup(() => ctx.tts?.cancel?.());
@@ -117,12 +123,14 @@ export default async function view(ctx) {
   const conOtras = (board) => ({ ...board, rows: board.rows.map((r) => (otras[r.i] && !r.done ? { ...r, ...otras[r.i] } : r)) });
 
   async function recibir(r) {
+    if (acabado) return;                              // ya se está enseñando el final: lo que llegue con retraso no lo repite
     const antes = v;
     v = r;
     apuntarBolsa(v.bag);
     pintarCabecera(); mano();
     const animado = b.update(conOtras(r.board), r.outcome);
-    if (r.finished) { terminar(r.finished, animado); return; }
+    const final = finalDe(r);
+    if (final !== undefined) { terminar(final, animado); return; }
     guia?.paso(v);
     if (r.outcome?.type === 'secret' && r.outcome.status === 'right') { await animado; ensenarSecreta(); return; }
     if (r.outcome?.type === 'word' && r.outcome.status === 'wrong') {
@@ -147,17 +155,39 @@ export default async function view(ctx) {
   function secreta() { if (ocupada || capa || !v || v.board.done) return; if (b.guessing) { b.closeSecret(); return; } if (b.askSecret()) guia?.callar(); }
   function ensenarSecreta() {
     ctx.sfx.play('correct', { combo: 3 });
-    capa = verSecreta(ctx, { root, board: b, view: v, onClose: () => { capa = null; b.start(); guia?.paso(v); } });
+    capa = verSecreta(ctx, { root, board: b, view: v, onReport: v.message?.canReport ? queja : null, onClose: () => { capa = null; b.start(); guia?.paso(v); } });
   }
   function borrarBorrador() { try { sessionStorage.removeItem(clave); } catch { /* modo privado */ } }
 
   async function terminar(finished, animado) {
-    b.setBusy(true); guia?.callar(); guia = null;
-    borrarBorrador(); olvidar(); if (finished.first || finished.newStars) marcarHecho(play);
+    acabado = true;
+    b.setBusy(true); if (b.guessing) b.closeSecret(); guia?.fin(); guia = null;
+    borrarBorrador(); olvidar(); if (finished?.first || finished?.newStars) marcarHecho(play);
     ctx.session.refresh();                       // monedas, nivel y avisos al día, sin esperar
-    await Promise.all([animado, new Promise((r) => { ctx.timeout(r, 650); })]);
+    await Promise.all([animado, new Promise((r) => { ctx.timeout(r, 650); }), ...(finished ? [mirarLoSiguiente(finished)] : [])]);
     if (ctx.signal.aborted) return;
-    ensenarFinal(finished, true);
+    faltaSello = !!finished?.mapDone;
+    if (finished) ensenarFinal(finished, true); else ensenarSinPremio();
+  }
+  /** Tras uno que no es de un mapa (o el último de uno), qué toca después. Si tarda o no se sabe, el final sale sin ello. */
+  let luego = null;                             // { maps, siguiente: id de mapa | null, seguir: { play, name } | null }
+  async function mirarLoSiguiente(finished) {
+    luego = null;
+    if (finished.next || !gameAvailable('crosswords')) return;
+    const pide = (async () => {
+      const d = await inicio(ctx, { fresh: true }), id = finished.openedMaps?.[0] ?? mapaActual({ ...d, resume: null }), suyo = d.maps.find((m) => m.id === id);
+      const quedan = suyo?.open && suyo.done < CROSSWORDS.perMap;
+      const nivel = !quedan || finished.mapDone ? null : siguienteDe((await ctx.api.get(`/crosswords/maps/${id}`, { signal: ctx.signal, retries: 0 })).levels);
+      luego = { maps: d.maps, siguiente: quedan ? id : null, seguir: nivel && { play: nivel.play, name: mapInfo(id).name } };
+    })().catch(() => { /* sin «Seguir en…» */ });
+    await Promise.race([pide, new Promise((r) => { ctx.timeout(r, 2500); })]);
+  }
+  /** El momento de completar un mapa: el sello, el que se enciende y a por él. */
+  let faltaSello = false;
+  function ensenarSello() {
+    faltaSello = false;
+    capa?.close();
+    verMapaCompleto(ctx, { root, view: v, maps: luego.maps, siguiente: luego.siguiente, album: () => ctx.navigate('/crucigramas/mapas', { replace: true }), ir: (id) => ctx.navigate(`/crucigramas/mapas/${id}`, { replace: true }) });
   }
   function ensenarFinal(finished, nuevo) {
     capa?.close();
@@ -165,18 +195,26 @@ export default async function view(ctx) {
     capa = verFinal(ctx, {
       root, board: b, view: v, finished, nuevo,
       acciones: {
-        volverTexto: sigue && donde?.kind === 'map' ? 'Volver al mapa' : 'Volver',
-        volver: salir,
-        mapas: !sigue ? null : () => ctx.navigate('/crucigramas/mapas', { replace: true }),
+        // «Volver al mapa» lleva al mapa también si se entró con «¡Jugar!» desde el inicio: ahí se ve avanzar
+        ...(sigue && donde?.kind === 'map' ? { volverTexto: 'Volver al mapa', volver: () => (detras === salida ? salir() : ctx.navigate(salida, { replace: true })) } : { volverTexto: 'Volver', volver: salir }),
+        sello: faltaSello && sigue && luego ? ensenarSello : null,
+        seguir: sigue ? luego?.seguir ?? null : null,
         siguiente: !sigue ? null : (id) => ctx.navigate(`/crucigramas/jugar/${id}`, { replace: true }),
         otra: !sigue ? null : () => { capa.close(); capa = null; abrir({ again: true }); },
         enviar: !sigue || v.kind === 'sent' ? null : enviar,
+        contestar: sigue && v.message?.canReply && v.sent?.from?.id ? () => ctx.navigate('/crucigramas/mensaje', { query: { para: v.sent.from.id } }) : null,
+        queja: v.message?.canReport ? queja : null,
         mirar: () => {
           capa = null; b.reveal(); b.setBusy(false); b.note('Toca una palabra para leer su curiosidad', { ms: 5000 });
           b.setHelps(h('div.cruc-verfinal', Button({ label: 'Ver el final', icon: 'back', onClick: () => ensenarFinal(finished, false) })));
         },
       },
     });
+  }
+  /** «Esto no me ha gustado»: el mensaje desaparece, así que se vuelve a la bandeja. */
+  async function queja() {
+    const { openReport } = await import('/js/online/cruci-message.js');
+    if (await openReport(ctx, { id: v.sent.id, name: quienManda(v) })) ctx.navigate('/crucigramas/envios', { replace: true });
   }
   async function enviar() {
     try {
@@ -190,7 +228,7 @@ export default async function view(ctx) {
     // mientras llega, el escenario de su mapa y Lumi buscando fichas: nunca una pantalla en blanco
     const espera = h('div.cru-partida.cruc-espera', donde?.map ? stageEl(donde.map, { zone: donde.zone ?? 1 }) : null, h('p.cruc-espera__texto', { role: 'status' }, 'Colocando las fichas…'));
     if (donde?.map) applyMapPalette(espera, donde.map);
-    b?.destroy(); b = null; capa = null; guia = null;
+    b?.destroy(); b = null; capa = null; guia?.fin(); guia = null; acabado = false;
     mount(root, espera);
     let r;
     try {
@@ -229,14 +267,14 @@ export default async function view(ctx) {
       onWord: async (row, word) => { recibir(await enFila(() => ctx.api.post(`${base}/word`, { row, word }, { signal: ctx.signal, silent429: true }))); },
       onSecret: async (word) => { await recibir(await enFila(() => ctx.api.post(`${base}/secret`, { word }, { signal: ctx.signal, silent429: true }))); },
       onSecretMode: (on) => { ayudas.el.querySelector('.cru-ayuda--secret')?.classList.toggle('es-puesta', on); },
-      onOtherClue: otraPista,
+      onOtherClue: otraPista, leadIn: () => guia?.porLeer(),
       onDraft: (d) => { try { if (Object.keys(d).length) sessionStorage.setItem(clave, JSON.stringify({ p: v.puzzle, d })); else sessionStorage.removeItem(clave); } catch { /* modo privado */ } },
     });
     if (!terminado) b.setClues(v.clues);
     mount(root, b.el);
     if (terminado) { v.last ? repasar() : ensenarSinPremio(); return; }
     if (v.renewed) { borrarBorrador(); b.note('Este crucigrama ha cambiado: empieza de nuevo', { ms: 6000 }); }
-    if (esPrimera(v)) { guia = tutorial({ board: b, helps: ayudas.el, el: b.el, map: v.map }); guia.paso(v); }
+    if (esPrimera(v)) { guia = tutorial(ctx, { board: b, helps: ayudas.el, el: b.el, map: v.map }); guia.paso(v); }
     entrar();
   }
   /** Las filas llegan una detrás de otra y se empieza a escribir ya, sin esperar a que acaben. */
@@ -253,6 +291,7 @@ export default async function view(ctx) {
     b.reveal(); b.setBusy(true);
     let next = null;
     if (donde?.kind === 'map') { try { const m = await ctx.api.get(`/crosswords/maps/${donde.map}`, { signal: ctx.signal, retries: 0 }); next = siguienteDe(m.levels, donde.n)?.play ?? null; } catch { /* sin «Siguiente» */ } }
+    await mirarLoSiguiente({ next });
     if (!ctx.signal.aborted) ensenarFinal({ ...v.last, next }, false);
   }
 

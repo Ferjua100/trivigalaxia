@@ -845,13 +845,16 @@ fuera de la tienda.
 | `class_reports` | `id` | informes del modo clase: `host_user_id`, `room_code`, `title`, `pack_ids` JSON, `player_count`, `question_count`, `report` JSON, `created_at` | tiempo real |
 | `saved_rooms` | `id` | salas (`kind` `room`) y cola (`queue`) entre un apagado ordenado y el arranque siguiente: `version`, `saved_at`, `state` JSON (con soluciones y nombres). Vacía con el juego encendido. Migración `480_saved_rooms` | tiempo real |
 
-### Crucigramas (migraciones `510_crosswords` y `520_teacher_helps`, `docs/CRUCIGRAMAS.md` §6.3)
+### Crucigramas (migraciones `510_crosswords`, `520_teacher_helps` y `530_crossword_messages`, `docs/CRUCIGRAMAS.md` §6.3 y §12.6)
 
 | Tabla | Clave | Contenido | Quién |
 |---|---|---|---|
 | `crossword_plays` | `(user_id, play)` | cada crucigrama de un jugador: tablero a medias (`state`), estrellas, lo ya cobrado y su último final (`result`) | `crosswords` |
 | `crossword_sends` | `id` | los que se envían los amigos: quién, a quién, cuál, los dos resultados y los gestos | `crosswordSends` |
 | `crossword_helps` | `(user_id, kind)` | ayudas guardadas | `crosswordHelps` |
+| `crossword_messages` | `id` | mensajes secretos enviados y parados, 60 días. Un disparador borra con cada uno su envío y su jugada | `crosswordMessages` |
+| `crossword_message_groups` | `(group_id, message_id)` | en qué clases estaban los dos al escribirlo: qué profe lo ve | `crosswordMessages` |
+| `crossword_message_stops` | `(user_id, group_id)` | alumnos a los que un profe ha parado los mensajes | `messageReviews` |
 | `crossword_help_log` | `(user_id, source, ref)` | de dónde ha salido cada ayuda (no paga dos veces y lleva los topes) | `crosswordHelps` |
 | `teacher_help_gifts` | `id` | ayudas que da el profe | `teacherHelps` |
 | `crossword_saved_rooms` | `id` | salas de crucigramas entre un apagado ordenado y el arranque siguiente. Vacía con el juego encendido | tiempo real |

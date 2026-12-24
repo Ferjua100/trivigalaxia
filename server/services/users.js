@@ -6,7 +6,8 @@ import { parseJson } from '../db/index.js';
 import { errors } from '../lib/errors.js';
 import { v } from '../lib/validate.js';
 import { computeStreak, gameDay, shieldAvailable, toIso } from '../lib/dates.js';
-import { nameHasProfanity, normalizeUsername } from '../lib/profanity.js';
+import { isBadName } from '../lib/names.js';
+import { normalizeUsername } from '../lib/profanity.js';
 import { CHOSEN_MODE_IDS } from './solo/rules.js';
 
 /**
@@ -37,14 +38,14 @@ export const defaultSettings = () => Object.fromEntries(Object.entries(SETTINGS_
 
 /**
  * Valida un apodo. Devuelve { ok: true, username, norm } o { ok: false, reason, message }.
- * reason: 'invalid' (formato) | 'bad_word' (malsonante).
+ * reason: 'invalid' (formato) | 'bad_word' (malsonante, o un mensaje en vez de un apodo).
  */
 export function checkUsername(input) {
   const username = typeof input === 'string' ? input.trim() : '';
   if (!ACCOUNT.usernameRegex.test(username)) {
     return { ok: false, reason: 'invalid', message: `El apodo debe tener entre ${ACCOUNT.usernameMin} y ${ACCOUNT.usernameMax} letras o números, sin espacios.` };
   }
-  if (nameHasProfanity(username)) return { ok: false, reason: 'bad_word', message: 'Ese apodo no vale. ¡Elige otro más simpático!' };
+  if (isBadName(username)) return { ok: false, reason: 'bad_word', message: 'Ese apodo no vale. ¡Elige otro más simpático!' };
   return { ok: true, username, norm: normalizeUsername(username) };
 }
 

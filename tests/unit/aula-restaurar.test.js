@@ -9,7 +9,7 @@ import { gzipSync } from 'node:zlib';
 import Database from 'better-sqlite3';
 import { ROOT_DIR } from '../../server/config.js';
 import { DB_FILENAME, RESTORE_FILENAME, openDatabase } from '../../server/db/index.js';
-import { RESERVE_BYTES, makeCleanCopy } from '../../server/lib/dbCopy.js';
+import { RESERVE_BYTES, assertUsable, makeCleanCopy } from '../../server/lib/dbCopy.js';
 import { backupDatabase } from '../../tools/backup-db.mjs';
 import { restoreDatabase } from '../../tools/restore-db.mjs';
 
@@ -156,6 +156,17 @@ test('restore-db por la terminal: dice lo que ha hecho, y sale con 1 si no ha po
   const good = run(file);
   assert.equal(good.status, 0, good.stderr);
   assert.match(good.stdout, /1 cuenta\b/);
+});
+
+test('la copia para llevarse también sale tras volver a una versión anterior; restaurar aquí una más nueva, no', async (t) => {
+  const source = join(await world(t, 'actual'), DB_FILENAME), dir = tempDir(t), target = join(dir, 'copia.db');
+  const db = new Database(source);
+  db.prepare("INSERT INTO schema_migrations (name, applied_at) VALUES ('990_del_futuro', 1)").run();
+  db.close();
+  assert.equal(makeCleanCopy({ source, target, dir }).users, 1);
+  const copy = new Database(target, { readonly: true });
+  t.after(() => copy.close());
+  assert.throws(() => assertUsable(copy), (err) => err.reason === 'newer');
 });
 
 test('la copia para llevarse: si no cabe, no se copia nada', async (t) => {

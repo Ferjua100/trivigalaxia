@@ -313,7 +313,7 @@ export default async function registro(ctx) {
     fichaMeta.replaceChildren(
       Chip({ icon: 'estrella', label: 'Nivel 1', variant: 'accent' }),
       state.grade ? Chip({ label: `${fmtOrdinal(state.grade)} de primaria` }) : null,
-      Chip({ label: findItem('title', DEFAULT_EQUIPPED.title)?.name ?? 'Explorador novato' }));
+      Chip({ label: findItem('title', DEFAULT_EQUIPPED.title)?.name ?? 'Aprendiz espacial' }));
   }
   const avatares = radioGrid({
     options: gratis.map((a) => ({ value: a.id, label: a.name, def: a })), value: state.avatar, label: 'Tu avatar', className: 'registro-avatar',

@@ -16,6 +16,7 @@ import {
 import { planetEl, createMascot, icon } from '/js/art/index.js';
 import { control, offReason, onControl, onPacksChanged } from '/js/core/control.js';
 import { EmoteTray, CopyButton, seatAvatar, seatSub, floatEmote } from './comun.js';
+import { RankBadge } from '/js/ui/rank.js';
 
 const DIFF_NAME = { auto: 'Automática', ...Object.fromEntries(DIFFICULTY_IDS.map((d) => [d, DIFFICULTIES[d].name])) };
 const shortPack = (name) => String(name ?? '').replace(/^Planeta\s+/i, '');
@@ -83,9 +84,10 @@ function PrivateLobby(env) {
     const firstPaint = !s.key;
     const wasReady = s.ready;
     s.key = key; s.ready = p.ready;
-    if (firstPaint || s.avatarKey !== `${p.equipped?.avatar}|${p.equipped?.frame}`) {
-      s.avatarKey = `${p.equipped?.avatar}|${p.equipped?.frame}`;
-      mount(s.avatar, seatAvatar(p, null, { animated: mine }));
+    if (firstPaint || s.avatarKey !== `${p.equipped?.avatar}|${p.equipped?.frame}|${p.level}`) {
+      s.avatarKey = `${p.equipped?.avatar}|${p.equipped?.frame}|${p.level}`;
+      // insignia de rango prendida en la esquina del avatar: ahí no le quita sitio al nombre (los invitados no tienen)
+      mount(s.avatar, seatAvatar(p, null, { animated: mine }), RankBadge(p.level, { pin: true }));
     }
     s.name.textContent = p.name;
     s.sub.textContent = p.connected === false ? 'Reconectando…' : seatSub(p);
@@ -188,7 +190,7 @@ function PrivateLobby(env) {
               } })
             : null;
           return h('li', { class: ['sala-invite__row', `is-${st}`] },
-            seatAvatar(f, 44), h('span.sala-invite__who', h('strong', f.username), h('span', { class: ['sala-invite__state', `is-${st}`] }, h('i', { aria: { hidden: 'true' } }), text)), btn);
+            h('span.sala-invite__avatar', seatAvatar(f, 44), RankBadge(f.level, { pin: true })), h('span.sala-invite__who', h('strong', f.username), h('span', { class: ['sala-invite__state', `is-${st}`] }, h('i', { aria: { hidden: 'true' } }), text)), btn);
         })));
     };
     const offPresence = rc.on('presence', paint);
@@ -459,7 +461,7 @@ function ClassLobby(env) {
     others.slice(0, MAX).forEach((p) => {
       let node = shown.get(p.id);
       if (!node) {
-        node = h('li.sala-class__mate', { dataset: { id: p.id } }, h('span.sala-class__mate-avatar', seatAvatar(p, 44)), h('span.sala-class__mate-name', p.name));
+        node = h('li.sala-class__mate', { dataset: { id: p.id } }, h('span.sala-class__mate-avatar', seatAvatar(p, 44), RankBadge(p.level, { pin: true })), h('span.sala-class__mate-name', p.name));
         shown.set(p.id, node); mates.insertBefore(node, mates.querySelector('.sala-class__more'));
         if (said) { ctx.sfx.play('join'); fx.popIn(node); }
       }

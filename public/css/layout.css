@@ -161,6 +161,15 @@ button.topbar__player:active { transform: translateY(1px) scale(.98); }
   .topbar__info { display: none; }
   .topbar__player { padding: .2rem; }
   .topbar__extra .hide-narrow { display: none; }
+  .topbar__player { flex: none; }      /* el avatar no se encoge: si no, la racha lo pisa y tapa el número de nivel */
+}
+/* móvil estrecho en el que no cabe todo (360 px con «texto grande», 320 px): se van los «+» de la cartera (tocar las monedas
+   sigue llevando a la tienda) y, en el más estrecho con texto grande, también la racha, que ya se ve en Inicio */
+@media (max-width: 400px) { html.large-text .topbar .currency__plus { display: none; } html.large-text .topbar .currency { padding-right: .6rem; } }
+@media (max-width: 440px) { html.large-text.dyslexia .topbar .currency__plus { display: none; } html.large-text.dyslexia .topbar .currency { padding-right: .6rem; } }
+@media (max-width: 340px) {
+  .topbar .currency__plus { display: none; } .topbar .currency { padding-right: .6rem; }
+  html.large-text .topbar__extra { display: none; }
 }
 
 /* ---------- navegación principal ----------

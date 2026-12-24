@@ -8,11 +8,13 @@
 //   session.patch({ coins: 320 });         // retoque local inmediato (optimista)
 //   await session.saveSettings();          // sube los ajustes locales a la cuenta (PATCH /api/me/settings)
 //   await session.logout();                // POST /api/auth/logout y vuelta a la portada
+//   session.levelNews                      // la novedad del Camino de niveles pendiente de enseñar (o null)
+//   session.levelNewsSeen();               // ya se ha enseñado: POST /api/me/level-news/seen y fuera de store.meta
 //
 // store.me    → el jugador tal cual lo da el servidor (docs/API.md, GET /api/me → user): { id, username, grade, coins, gems, xp,
 //               level, xpInLevel, xpToNext, trophies, bestTrophies, league, equipped: { avatar, frame, theme, title }, streak, stars,
 //               ownedPacks, powerups, settings, flags, permissions, isAdmin, isTeacher } o null (invitado).
-// store.meta  → lo demás que devuelve GET /api/me: { notices: { chests, ... }, newDay, day, week, nextDayInMs, serverTime,
+// store.meta  → lo demás que devuelve GET /api/me: { notices: { chests, ..., levelNews }, newDay, day, week, nextDayInMs, serverTime,
 //               control: { packsOff, modesOff, difficultiesOff } } (lo apagado por el profe; se lee con core/control.js)
 //
 // SIN SERVIDOR (desarrollo con tools/dev-static.mjs): session.devMock(true) guarda un jugador de mentira
@@ -123,6 +125,18 @@ export const session = {
     }
   },
   refresh() { return this.load(); },
+
+  /** Novedad del Camino de niveles que el servidor guarda hasta que se enseña (docs/NIVELES.md §2.4):
+   *  { fromLevel, toLevel, rewards, at } o null. */
+  get levelNews() { return (this.authed && store.get('meta')?.notices?.levelNews) || null; },
+  /** La novedad ya se ha enseñado: se quita del almacén al momento y se le dice al servidor. No lanza; si falla la red,
+   *  el servidor la conserva y volverá a salir en la próxima visita (repetir la llamada no hace daño). */
+  async levelNewsSeen() {
+    const meta = store.get('meta');
+    if (meta?.notices?.levelNews) store.set('meta', { ...meta, notices: { ...meta.notices, levelNews: null } });
+    if (!this.authed || this.me.mock) return false;
+    try { await api.post('/me/level-news/seen'); return true; } catch { return false; }
+  },
 
   /** Sube los ajustes locales a la cuenta. No lanza (si falla, se quedan en local). */
   async saveSettings(extra = {}) {

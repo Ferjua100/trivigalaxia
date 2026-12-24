@@ -41,6 +41,9 @@ const aviso = (ico, ...c) => h('p.ayuda-note', icon(ico, { size: 30 }), h('span'
 export default async function ayuda(ctx) {
   await useCss('/css/views/ayuda.css');
   const conSesion = ctx.session.authed;
+  // Los rangos del Camino de niveles (docs/NIVELES.md) salen de su tabla. Se carga aparte y con red de seguridad: una pestaña
+  // que se quedó abierta con la versión anterior del juego no puede leerla, y allí la ayuda sigue como estaba.
+  const RANGOS = (await import('/shared/levels.js').catch(() => null))?.RANKS ?? null;
   const ir = (ruta, query) => () => ctx.navigate(ruta, query ? { query } : undefined);
   const enlace = (label, ruta, ico, variant = 'secondary', query) => Button({ label, icon: ico, variant, onClick: ir(ruta, query) });
 
@@ -114,8 +117,10 @@ export default async function ayuda(ctx) {
     premios: () => [
       tarjetas(
         tarjeta(coinEl({ size: null }), 'Monedas', 'Las ganas en cada partida, con las misiones y con el regalo diario' + (on('wheel') ? ', y en la ruleta' : '') + '. Tu profe también puede darte de premio. Con ellas compras en la Tienda: planetas, paquetes de tu profe, avatares, marcos, temas, comodines y cofres.'),
-        tarjeta(gemEl({ size: null }), 'Gemas', `Son más difíciles de conseguir: te dan ${ECONOMY.levelUpGems} cada vez que subes de nivel, y también salen en logros y cofres. Sirven para planetas especiales y para el cofre de oro.`),
-        tarjeta('estrella', 'Experiencia y niveles', `Cada partida te da experiencia (XP). Al subir de nivel recibes monedas y una gema, ¡y cada ${ECONOMY.chestEveryLevels} niveles, un cofre!`),
+        tarjeta(gemEl({ size: null }), 'Gemas', 'Son más difíciles de conseguir: te dan alguna cada vez que subes de nivel, y también salen en logros y cofres. Sirven para planetas especiales y para el cofre de oro.'),
+        RANGOS
+          ? tarjeta('estrella', 'Niveles y rangos', `Cada partida te da experiencia (XP) y con ella subes de nivel. Cada nivel trae su premio: un avatar, un marco, comodines, un cofre… ¡Están todos en el Camino de niveles! Y cada 10 niveles subes de rango y estrenas insignia: empiezas de ${RANGOS[0].name} y puedes llegar a ${RANGOS[RANGOS.length - 1].name}.`)
+          : tarjeta('estrella', 'Experiencia y niveles', 'Cada partida te da experiencia (XP). Al subir de nivel recibes premios: monedas, gemas, cofres…'),
         tarjeta(chestEl('gold', { size: null }), 'Cofres', 'Hay cofres de madera, de plata y de oro. Dentro puede haber monedas, comodines, gemas y cosas para tu colección.'),
         tarjeta('fuego', 'Racha de días', `Entra a jugar cada día y recoge tu regalo: son ${DAILY_LOGIN_REWARDS.length} días seguidos de premios, cada vez mejores. Una vez al mes, si faltas un día, tu racha se salva sola.`),
         tarjeta('misiones', 'Misiones y logros', 'Cada día tienes misiones nuevas («Acierta 20 preguntas», «Juega en 3 planetas»…). Y los logros premian tus grandes hazañas.')),
@@ -155,6 +160,10 @@ export default async function ayuda(ctx) {
         p('¿No encuentras el código? Díselo a tu ', b('profe'), ' o a tu familia: desde la Zona de adultos pueden mirar la que te dieron o ponerte una nueva. La que elegiste tú no la puede ver nadie.'),
         h('div.ayuda-actions', conSesion ? null : enlace('Recuperar mi cuenta', '/recuperar', 'sala'))),
       pregunta('¿Y si también he perdido el código?', p('Si tu jugador sigue abierto en algún ordenador o tableta, una persona adulta puede crear un código nuevo en ', b('Ajustes › Zona de adultos'), '. Si no, pide a una persona adulta que hable con quien se encarga de esta instalación del juego (en el cole, la persona responsable de informática): puede ayudaros a recuperarla. Mientras tanto, también puedes crear un jugador nuevo.')),
+      !RANGOS ? null : pregunta('¿Qué es el Camino de niveles?', p('Es el viaje del nivel 1 al 100. En cada nivel te espera un premio distinto y allí puedes verlos todos, también los que aún no tienes. Se abre desde ', b('Inicio'), ', en «Siguiente premio», o tocando la insignia que hay junto a tu nombre.'),
+        p('Cada 10 niveles subes de ', b('rango'), `: ${RANGOS.map((r) => r.name).join(', ')}. Tu insignia sale junto a tu nombre.`),
+        p('Todas las partidas cuentan igual para subir: las que juegas por tu cuenta, las batallas y las de clase con tu profe. Si un premio es un avatar, un marco, un tema o un título, te lo pones tocando su nivel en el Camino.'),
+        h('div.ayuda-actions', conSesion ? enlace('Ver mi Camino', '/niveles', 'bandera', 'secondary', { volver: '/ayuda' }) : null)),
       pregunta('¿Cómo consigo más planetas?', p('Empiezas con 4 planetas gratis. Los demás se consiguen en la ', b('Tienda'), ' con monedas o gemas, o se abren solos al subir de nivel, ganar estrellas en la Campaña, mantener tu racha o conseguir logros.')),
       pregunta('¿Qué son los paquetes «De tu profe»?', p('Son preguntas que ha escrito un profe del juego. Si hay alguno, sale en la ', b('Tienda'), ', en «De tu profe», y se compra con monedas (¡algunos son gratis!). Cuando es tuyo, lo eliges al jugar, junto a tus planetas.'),
         p('Si pone ', b('«Descansando»'), ', tu profe lo ha apagado un tiempo. Sigue siendo tuyo.')),
@@ -173,7 +182,7 @@ export default async function ayuda(ctx) {
         h('div.ayuda-actions', enlace('Abrir Ajustes', '/ajustes', 'ajustes'))),
       pregunta('¿Cómo juego una partida con toda la clase?', p(`Tu profe te dará un código de sala de ${ROOM.codeLength} letras. En la portada pulsa `, b('«Tengo un código de sala»'), ', escríbelo ¡y a jugar! No hace falta tener cuenta.'),
         h('div.ayuda-actions', enlace('Tengo un código de sala', '/unirse', 'sala'))),
-      pregunta('¿Y si pone «Estamos actualizando el juego»?', p('Es que estamos poniendo una mejora. ', b('No cierres la página'), ': en un momento vuelve sola y sigues donde estabas, con tus puntos y lo que tuvieras a medias. En una clase, tu profe dirá cuándo se sigue.')),
+      pregunta('¿Y si pone «Estamos actualizando el juego»?', p('Es que estamos poniendo una mejora. ', b('No cierres la página'), ': en un momento vuelve sola y sigues donde estabas, con tus puntos y lo que tuvieras a medias. En una clase, tu profe dirá cuándo se sigue. Después, al abrir otra pantalla, puede que salga «Hay una versión nueva del juego»: pulsa ', b('«Recargar»'), ' y sigues con el juego nuevo, sin perder nada.')),
       pregunta('¿Cómo entro en la clase de mi profe?', p('Tu profe te dará un enlace o un ', b(`código de ${GROUPS.codeLength} letras y números`), '. Entra con tu jugador, abre ', b('«Mis clases»'), ' y escribe el código. Solo hace falta una vez.'),
         p(`¿Tu código tiene ${ROOM.codeLength}? Entonces es de una `, b('sala'), ' para jugar ahora mismo.'),
         h('div.ayuda-actions', conSesion ? enlace('Mis clases', '/mis-clases', 'clase') : null)),
@@ -233,6 +242,7 @@ export default async function ayuda(ctx) {
             ['Puede elegir ', b('todos los planetas del juego'), ' (aunque su cuenta no los tenga) y los paquetes de los profes. Los alumnos los juegan en la clase, pero ', b('no los ganan'), ' para su cuenta.'],
             [`Hasta ${ONLINE_MODES.class.maxPlayers} alumnos se unen desde «Tengo un código de sala» con el código de ${ROOM.codeLength} letras, `, b('con su cuenta o como invitados'), ' con un nombre (sin registro). Los alumnos no necesitan cuenta de profe.'],
             ['Ritmo automático o manual, con opción de jugar por equipos.'],
+            ['Los alumnos con cuenta ganan ', b('la misma experiencia que en cualquier partida'), ' (así suben de nivel y de rango también en clase) y unas pocas monedas. Junto a su avatar sale su insignia de rango; si prefieres que no se vea en la pizarra, quítala en ', b('«Qué se proyecta»'), ' (el botón del ojo).'],
             ['Al terminar hay un ', b('informe por alumno y por pregunta'), ', descargable en CSV.'],
             [b('Si el juego se actualiza a media clase'), ', no se pierde: todos se quedan en su pantalla y vuelven solos, sin recargar. La partida os espera en pausa y la pizarra dice cuántos alumnos han vuelto; sigue cuando el profe pulsa ', b('«Seguir»'), '.']),
           h('div.ayuda-actions', conSesion ? enlace('Crear una clase', '/clase', 'clase') : null, conSesion ? enlace('Zona de adultos', '/adultos', 'adultos') : null)),

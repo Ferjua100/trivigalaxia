@@ -2,7 +2,8 @@
 //
 // La pantalla más importante del juego. Sirve para los siete modos (classic, timeattack, survival, adventure —con
 // jefe en el nivel 10—, daily, review y homework). No recibe parámetros: toma la partida recién creada con takeLaunch()
-// (core/launch.js) o, si no hay, la que esté en curso con GET /api/games/current (reanudar tras recargar).
+// (core/launch.js) o, si no hay, la que esté en curso con GET /api/games/current (reanudar tras recargar). Si al recargar
+// la partida ya ha terminado (se recargó en la corrección de la última pregunta), va a #/resultados: ver endedMeanwhile().
 //
 // El servidor manda (docs/API.md §10): él lleva el tiempo, corrige y reparte los premios. Aquí solo se pinta.
 //
@@ -36,13 +37,13 @@ import {
 } from '/js/ui/index.js';
 import { artIcon } from '/js/ui/glyphs.js';
 import { createMascot, planetEl, lumiEl } from '/js/art/index.js';
-import { takeLaunch, setLastResult, wasResultSeen } from '/js/core/launch.js';
-import { soundsWanted } from '/js/core/settings.js';
+import { takeLaunch, setLastResult, recallLastResult } from '/js/core/launch.js';
+import { soundsWanted } from '/js/core/sounds-wanted.js';
 import { listen } from '/js/core/listen.js';
 import { introFor, cheer, explainTitle, sharePart, difficultyNotice, powerupBlock, fmtDelta, modeName, MODE_ICONS, bossName } from './partida/textos.js';
 import { BossPanel, bossIntro, bossOutro } from './partida/jefe.js';
 import { openPause } from './partida/pausa.js';
-import { loadMemo, peekMemo, saveMemo, clearMemo } from './partida/memoria.js';
+import { loadMemo, saveMemo, clearMemo, pendingMemo } from './partida/memoria.js';
 import { trackPlay } from './inicio/descanso.js';
 
 const PW_ICON = { fifty: '50-50', freeze: 'copo', double: 'x2', shield: 'escudo', skip: 'saltar' };
@@ -166,11 +167,14 @@ export default async function partida(ctx) {
     }
     if (signal.aborted) return;
     if (!state?.game) {
-      leaving = true;
-      // Recarga justo cuando la partida de esta pestaña acababa de cerrarse (la respuesta que la terminaba ya estaba enviada:
-      // un fallo o la cima de la Escalera, la última pregunta…): el final lo guarda el servidor. Se enseña, con sus premios.
-      if (await showEndOfMine()) return;
+      // Sin partida en el servidor: o no hay ninguna, o la de esta pestaña ya ha terminado y falta enseñar cómo ha ido.
+      let ended;
+      try { ended = await endedMeanwhile(); }
+      catch (e) { return aborted(e) ? undefined : showLoadError(); }
       if (signal.aborted) return;
+      leaving = true;
+      if (ended === 'saved') return ctx.navigate('/resultados', { replace: true });
+      if (ended) return goResults();
       toast('No tienes ninguna partida en marcha. ¡Elige una!', { type: 'info', id: 'partida' });
       ctx.navigate(ctx.query.desde || '/jugar', { replace: true });
       return;
@@ -181,20 +185,28 @@ export default async function partida(ctx) {
   }
 
   /**
-   * ¿La última partida terminada es la que esta pestaña tenía entre manos (su recuerdo sigue en sessionStorage)? Entonces va a
-   * sus resultados, como si la respuesta que la cerró hubiera llegado. Si ya se habían visto, no (se vería dos veces).
+   * Al cargar no hay partida en el servidor: ¿es porque la de esta pestaña acaba de terminar? El servidor la cierra al
+   * corregir la última pregunta (o al agotarse el reloj), antes de que el niño pulse «Ver resultados». Si recarga en ese
+   * momento, lo que toca es enseñarle sus resultados, no decirle que no tiene partida.
+   *   · 'server'  el final no llegó a esta pestaña (se recargó con la respuesta de camino): queda el recuerdo de la partida
+   *               y `GET /api/games/last` dice que es la última que contó. Se guarda el final como hace gameGone().
+   *   · 'saved'   el final llegó y está guardado (endGame), pero sus premios aún no se han enseñado.
+   * Los premios se enseñan una sola vez: #/resultados marca el final como visto y, desde entonces, aquí ya no hay nada.
    */
-  async function showEndOfMine() {
-    const mine = peekMemo();
-    if (!mine?.gameId || wasResultSeen(mine.gameId)) return false;
-    try {
-      const last = (await api.get('/games/last', { signal })).result;
-      if (last?.summary?.gameId !== mine.gameId || last.summary.counted === false) return false;
-      if (!ctx.query.desde && mine.from) { from = mine.from; body = mine.body ?? null; }
-      endGame({ game: null, ...last, wallet: null });
-      ctx.navigate('/resultados', { replace: true });
-      return true;
-    } catch { return false; }
+  async function endedMeanwhile() {
+    const pending = pendingMemo();
+    if (pending) {
+      const last = (await api.get('/games/last', { signal })).result ?? null;
+      clearMemo();                                           // esa partida ya no existe: su recuerdo no sirve para nada más
+      if (last?.summary?.gameId === pending.gameId) {
+        from = ctx.query.desde || pending.from || from; body = pending.body ?? null;
+        endGame({ game: null, ...last, wallet: null });
+        return 'server';
+      }
+    }
+    const saved = recallLastResult();
+    const meId = ctx.session.me?.id ?? null;
+    return saved && !saved.seen && saved.uid != null && saved.uid === meId ? 'saved' : null;
   }
 
   /** Escalera estelar: su pantalla de juego (views/escalera/) se queda con esta, con la partida y los planetas ya cargados. */

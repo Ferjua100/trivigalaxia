@@ -16,8 +16,8 @@ import { ladderIcon } from '/js/art/escalera.js';
 /* Textos                                                              */
 /* ------------------------------------------------------------------ */
 
-/** Nombre visible del título equipado («Explorador novato»). */
-export const titleName = (id) => findItem('title', id)?.name ?? 'Explorador novato';
+/** Nombre visible del título equipado («Aprendiz espacial»). */
+export const titleName = (id) => findItem('title', id)?.name ?? 'Aprendiz espacial';
 
 /** Definición de liga por id (cae en la primera si no existe). */
 export const leagueOf = (id) => LEAGUES.find((l) => l.id === id) ?? LEAGUES[0];

@@ -6,12 +6,14 @@
 // Es una miniatura fiel (ScaledGame): mismas piezas y mismos estilos, reducidas para caber. No es interactiva.
 
 import { h } from '/js/core/dom.js';
-import { QuestionCard, AnswerGrid, TrueFalse, FormatBoard, ListenButton, Segmented } from '/js/ui/index.js';
+import { QuestionCard, AnswerGrid, TrueFalse, FormatBoard, Segmented } from '/js/ui/index.js';
+import { ListenButton } from '/js/ui/listen.js';   // de su archivo y no de ui/index.js: ver docs/CLIENT.md §4.10 quater
 import { icon } from '/js/art/index.js';
 import { DIFFICULTIES } from '/shared/constants.js';
 import { isNewFormat, timeFactor } from '/shared/formats.js';
 import { drawable } from './jugable.js';
-import { packArt, ScaledGame, cleanText, secondsText } from './comun.js';
+import { packArt, ScaledGame, cleanText } from './comun.js';
+import * as comun from './comun.js';   // con * y no por su nombre: una pestaña de la versión anterior puede tener en memoria el archivo de antes (docs/CLIENT.md §4.10 quater)
 
 export function Preview(ctx, { pack }) {
   let face = 'pregunta', draft = null, raf = 0, current = pack;
@@ -80,7 +82,7 @@ export function Preview(ctx, { pack }) {
     sound.hidden = !snd || face === 'correccion';
     if ((snd?.src ?? null) !== src) { src = snd?.src ?? null; hear.setSrc(src); }
     if (!snd) return;
-    heard.replaceChildren(h('b', 'Suena solo al salir la pregunta'), ` (${secondsText(snd.ms / 1000)}). El tiempo empieza a contar después.`);
+    heard.replaceChildren(h('b', 'Suena solo al salir la pregunta'), ` (${comun.secondsText(snd.ms / 1000)}). El tiempo empieza a contar después.`);
   }
 
   el.update = (d) => { draft = d; cancelAnimationFrame(raf); raf = requestAnimationFrame(paint); return el; };

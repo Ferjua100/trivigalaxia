@@ -150,7 +150,7 @@ test('vistas: toMe, toPublic, getWallet e isAdmin', async (t) => {
   rewards.grant(user.id, { xp: 120, coins: 10 });
   const fresh = users.getById(user.id);
   const me = users.toMe(fresh);
-  assert.deepEqual([me.level, me.xpInLevel, me.xpToNext, me.xp], [2, 20, 150, 120]);
+  assert.deepEqual([me.level, me.xpInLevel, me.xpToNext, me.xp], [2, 60, 100, 120]);
   assert.equal(me.league, 'bronce');
   assert.deepEqual(me.ownedPacks, ['alfa', 'beta', 'nivel']);
   assert.deepEqual(me.permissions, { online: 'all', breakMinutes: 45 });
@@ -158,7 +158,7 @@ test('vistas: toMe, toPublic, getWallet e isAdmin', async (t) => {
   assert.match(me.createdAt, /^\d{4}-\d{2}-\d{2}T/);
   assert.ok(!('usernameNorm' in me));
   assert.deepEqual(users.toPublic(fresh), { id: user.id, username: 'Alumno', level: 2, equipped: fresh.equipped, trophies: 0, league: 'bronce' });
-  assert.deepEqual(users.getWallet(user.id), { coins: ECONOMY.startCoins + 10 + ECONOMY.levelUpCoins, gems: ECONOMY.startGems + ECONOMY.levelUpGems, xp: 120, level: 2, xpInLevel: 20, xpToNext: 150, trophies: 0 });
+  assert.deepEqual(users.getWallet(user.id), { coins: ECONOMY.startCoins + 10 + ECONOMY.levelUpCoins, gems: ECONOMY.startGems + ECONOMY.levelUpGems, xp: 120, level: 2, xpInLevel: 60, xpToNext: 100, trophies: 0 });
   assert.equal(users.isAdmin(admin), true);
   assert.equal(users.isAdmin(fresh), false);
   assert.equal(users.isAdmin(null), false);

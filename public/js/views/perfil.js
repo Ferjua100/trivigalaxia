@@ -3,6 +3,8 @@
 // Tarjeta de jugador (avatar con marco, título, nivel, liga, racha, estrellas de Campaña, planetas), mejores marcas
 // y logros destacados. Todo sale de `GET /api/profile/:username` (docs/API.md §15); en tu propio perfil la barra de
 // XP sale de `store.me`. Seguro por diseño: sin texto libre y sin datos personales.
+// Rango (docs/NIVELES.md): en tu perfil, la insignia con tu nivel, la barra y el siguiente premio llevan al Camino de
+// niveles; en el de otro jugador, su insignia va sobre el avatar y su rango junto al título.
 //
 //   .perfil                        rejilla de 2 columnas (≥ 1100 px) → 1 columna
 //     .perfil__main   Stage (tarjeta de jugador) · accesos (solo en tu perfil)
@@ -21,6 +23,8 @@ import {
 } from '/js/views/perfil/social.js';
 
 const lower = (s) => String(s ?? '').toLocaleLowerCase('es');
+// Piezas del Camino de niveles, con red de seguridad: una pestaña abierta con la versión anterior sigue sin ellas.
+const caminoReady = import('/js/views/niveles/comun.js').catch(() => null);
 
 /** Planeta decorativo «natal» de cada jugador: colores de su avatar y textura fija según su apodo. */
 function homePlanet(p) {
@@ -70,6 +74,7 @@ const ACCESOS = [
 
 export default async function view(ctx) {
   await useCss('/css/views/perfil.css');
+  const Camino = await caminoReady;
   const me = ctx.session.me;
   const username = ctx.params.username || me.username;
   let own = lower(username) === lower(me.username);
@@ -119,10 +124,15 @@ export default async function view(ctx) {
   /* ---------- tarjeta de jugador ---------- */
   function hero(p) {
     // en tu perfil el nivel ya lo enseña la barra de XP; en el de otro jugador, una insignia sobre el avatar
+    const theirs = own ? null : Camino?.profileRank(p.level) ?? null;        // rango de otro jugador (el tuyo va en la barra)
+    const medal = theirs?.badge() ?? null;
     const avatar = h('div.perfil-card__avatar', playerAvatar(p, null, { animated: true, title: `Avatar de ${p.username}` }),
-      own ? null : h('span.perfil-card__level', { title: `Nivel ${p.level}`, role: 'img', aria: { label: `Nivel ${p.level}` } }, levelBadgeSvg(), h('span', String(p.level))));
+      own ? null : medal
+        ? h('span.perfil-card__level', { title: `Nivel ${p.level} · ${theirs.rank.name}`, role: 'img', aria: { label: `Nivel ${p.level}, rango ${theirs.rank.name}` } }, medal)
+        : h('span.perfil-card__level', { title: `Nivel ${p.level}`, role: 'img', aria: { label: `Nivel ${p.level}` } }, levelBadgeSvg(), h('span', String(p.level))));
     const chips = h('div.perfil-card__chips',
       Chip({ icon: 'corona', label: titleName(p.equipped?.title), variant: 'accent' }),
+      theirs ? Chip({ icon: theirs.icon() ?? 'estrella', label: theirs.text }) : null,
       own ? null : onlineChip(p.online, 'perfil-presence'));
     const since = monthLabel(p.memberSince);
     // mes de alta, número de amigos, racha y marcas solo llegan entre amigos (el servidor manda null a los demás)
@@ -130,9 +140,9 @@ export default async function view(ctx) {
       since ? h('span', icon('aventura', { size: 18 }), ` Explorando desde ${since}`) : null,
       p.friends != null ? h('span', icon('amigos', { size: 18 }), ` ${plural(p.friends, 'amigo', 'amigos')}`) : null);
 
-    const nivel = own
-      ? XpBar({ level: me.level, xpInLevel: me.xpInLevel, xpToNext: me.xpToNext, size: 'md' })
-      : null;
+    const nivel = !own ? null
+      : Camino ? Camino.ProfileLevel(ctx, { back: '/perfil' })
+        : XpBar({ level: me.level, xpInLevel: me.xpInLevel, xpToNext: me.xpToNext, size: 'md' });
 
     const league = h('div.perfil-card__league',
       LeagueBadge({ league: p.league, trophies: p.trophies, size: '4.6rem', showName: true, animated: true }),

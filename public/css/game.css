@@ -303,6 +303,16 @@ button.currency:active, a.currency:active { transform: scale(.95); }
 .league__trophies { font: 600 var(--fs-sm)/1.2 var(--font-display); color: var(--text-dim); font-variant-numeric: tabular-nums; }
 
 /* ================================================================== */
+/* INSIGNIA DE RANGO JUNTO AL NOMBRE (ui/rank.js)                       */
+/* ================================================================== */
+/* .rank-pin — RankBadge(level, { pin: true }): la insignia prendida en la esquina de abajo a la derecha del avatar del
+   jugador. Va ahí, y no en la línea del nombre, para no desplazar ni recortar nunca un nombre largo y para verse siempre
+   (móvil, pizarra con 30 alumnos). Es hija de la CAJA del avatar, que tiene que ser `position: relative`. Nunca baja de
+   20 px, que es donde las insignias aún se distinguen por la silueta. */
+svg.rank-badge.rank-pin { position: absolute; right: -12%; bottom: -8%; width: max(20px, 1.25rem, 42%); height: max(20px, 1.25rem, 42%); margin: 0; filter: drop-shadow(0 1.5px 0 rgba(3, 5, 25, .45)); }
+.lboard__avatar { position: relative; }
+
+/* ================================================================== */
 /* CLASIFICACIÓN Y PODIO                                                */
 /* ================================================================== */
 .lboard { display: flex; flex-direction: column; gap: .45rem; padding: 0; list-style: none; width: 100%; }

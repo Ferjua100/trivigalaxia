@@ -162,7 +162,7 @@ export const ACHIEVEMENTS = Object.freeze([
     events: ['login_day'], metric: (m) => m.user.bestLoginStreak, tiers: [tier(30, 500, 5), tier(60, 800, 10), tier(100, 1500, 20)] },
   { id: 'nivel-5', icon: '🆙', category: 'constancia', name: 'Subiendo como un cohete', desc: (n) => `Llega al nivel ${n}.`,
     events: ['level_up'], metric: (m) => m.level, tiers: [tier(5, 100, 1), tier(15, 250, 3), tier(30, 600, 6)] },
-  { id: 'nivel-50', icon: '🌠', category: 'constancia', name: 'Leyenda del universo', desc: (n) => `Llega al nivel ${n}.`,
+  { id: 'nivel-50', icon: '🌠', category: 'constancia', name: 'Medio Camino', desc: (n) => `Llega al nivel ${n}.`,
     events: ['level_up'], metric: (m) => m.level, tiers: [tier(50, 1500, 15)] },
   { id: 'misiones-5', icon: '✅', category: 'constancia', name: 'Misión cumplida', desc: (n) => `Completa y recoge ${n} misiones.`,
     events: ['missions'], metric: counter('ach:missions'), tiers: [tier(5, 60), tier(30, 200, 2), tier(100, 500, 5)] },

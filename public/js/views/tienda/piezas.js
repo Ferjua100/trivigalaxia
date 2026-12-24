@@ -13,6 +13,11 @@ import { avatarEl, planetEl, chestEl, icon } from '/js/art/index.js';
 import { control } from '/js/core/control.js';
 import { findItem, THEMES } from '/shared/catalog.js';
 import { LEAGUES } from '/shared/constants.js';
+import { ROUTES } from '/js/core/routes.js';
+
+/** Ruta del Camino de niveles (docs/NIVELES.md), o null si esta pestaña no la tiene (se abrió con la versión anterior del
+ *  juego: allí lo de nivel sigue mandando a jugar). */
+export const RUTA_CAMINO = ROUTES.some(([ruta]) => ruta === '/niveles') ? '/niveles' : null;
 
 export const CSS_PIEZAS = '/css/views/tienda-piezas.css';
 
@@ -36,7 +41,7 @@ export function cofreHonesto(chest, packs = []) {
   const queda = packs.some((p) => ['coins', 'gems'].includes(p.unlock?.type) && !p.owned && !p.off);
   return {
     ...chest,
-    howTo: chest.id === 'wood' && !control.modeOn('wheel') ? 'Se gana con las misiones diarias y al subir de nivel.' : chest.howTo,
+    howTo: chest.id === 'wood' && !control.modeOn('wheel') ? 'Se gana con las misiones diarias y en el Camino de niveles.' : chest.howTo,
     loot: (chest.loot ?? []).filter((line) => queda || !/planeta/i.test(line)),
   };
 }
@@ -117,10 +122,15 @@ export function PlayerCard(o = {}) {
   return el;
 }
 
-/** Cómo se consigue algo que no se vende: etiqueta corta para tarjetas y destino donde se trabaja en ello. */
-export function comoSeConsigue(regla) {
+/** Cómo se consigue algo que no se vende: etiqueta corta para tarjetas y destino donde se trabaja en ello.
+ *  `volver`: la pantalla desde la que se pregunta ('/tienda', '/coleccion'); lo de nivel lleva a su sitio en el Camino de
+ *  niveles, y el botón de atrás de allí vuelve a esa pantalla. */
+export function comoSeConsigue(regla, volver = null) {
   switch (regla?.type) {
-    case 'level': return { corto: `Nivel ${regla.value}`, icono: 'flecha-arriba', ir: { label: '¡A jugar!', icon: 'jugar', to: '/jugar' } };
+    case 'level': return {
+      corto: `Nivel ${regla.value}`, icono: 'flecha-arriba',
+      ir: RUTA_CAMINO ? { label: 'Verlo en el Camino', icon: 'bandera', to: RUTA_CAMINO, query: { nivel: regla.value, ...(volver ? { volver } : {}) } } : { label: '¡A jugar!', icon: 'jugar', to: '/jugar' },
+    };
     case 'stars': return { corto: `${regla.value} estrellas`, icono: 'estrella', ir: { label: 'Ir a la Campaña', icon: 'aventura', to: '/aventura' } };
     case 'streak': return { corto: `${regla.value} días seguidos`, icono: 'fuego', ir: { label: 'Ver mi racha', icon: 'calendario', to: '/recompensa-diaria' } };
     case 'achievement': return { corto: 'Con un logro', icono: 'logros', ir: { label: 'Ver logros', icon: 'logros', to: '/logros' } };

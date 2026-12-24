@@ -24,8 +24,9 @@ test('migración 430: crea las tablas de las clases sin tocar los datos que hab�
   const dump = () => tables.map((name) => db.prepare(`SELECT * FROM "${name}"`).all());
   const before = dump();
 
-  assert.ok((await runMigrations(db, { migrations: all, log: silent })).includes(MIGRATION));
+  assert.ok((await runMigrations(db, { migrations: all.filter((m) => m.name <= MIGRATION), log: silent })).includes(MIGRATION));
   assert.deepEqual(dump(), before);
+  await runMigrations(db, { migrations: all, log: silent });   // las de después (la 500 añade dos columnas a users)
   for (const table of NEW_TABLES) assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n, 0);
   assert.doesNotThrow(() => db.exec(all.find((m) => m.name === MIGRATION).sql));
   assert.deepEqual(await runMigrations(db, { migrations: all, log: silent }), []);

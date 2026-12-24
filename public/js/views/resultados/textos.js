@@ -129,9 +129,16 @@ const coinsTxt = (n) => `+${fmtNumber(n)} ${n === 1 ? 'moneda' : 'monedas'}`;
 const gemsTxt = (n) => `+${fmtNumber(n)} ${n === 1 ? 'gema' : 'gemas'}`;
 const both = (c, g) => [c > 0 ? coinsTxt(c) : null, g > 0 ? gemsTxt(g) : null].filter(Boolean).join(' y ');
 
-/** Monedas y gemas de las subidas de nivel (no van sumadas en `rewards.coins`, docs/API.md §0.2). */
+/** Lo que dan las subidas de nivel (no va sumado en `rewards`, docs/API.md §0.2): monedas, gemas y, con el Camino de
+ *  niveles (docs/NIVELES.md), también comodines ({ id: n }) y cofres ([tipo]). */
 export function levelUpTotals(rw = {}) {
-  return (rw.levelUps ?? []).reduce((acc, x) => ({ coins: acc.coins + num(x.rewards?.coins), gems: acc.gems + num(x.rewards?.gems) }), { coins: 0, gems: 0 });
+  const out = { coins: 0, gems: 0, powerups: {}, chests: [] };
+  for (const x of rw.levelUps ?? []) {
+    out.coins += num(x.rewards?.coins); out.gems += num(x.rewards?.gems);
+    for (const [id, n] of Object.entries(x.rewards?.powerups ?? {})) if (n > 0) out.powerups[id] = (out.powerups[id] ?? 0) + n;
+    out.chests.push(...(x.rewards?.chests ?? []));
+  }
+  return out;
 }
 
 /**
@@ -140,9 +147,11 @@ export function levelUpTotals(rw = {}) {
  *   · si el tope diario recortó las monedas (`rewards.coinsCapped`), las de aciertos, partida perfecta y premio de la escalera salen tachadas
  *     (`struck`) y una línea dice cuántas han cabido de verdad en la hucha;
  *   · logros nuevos y subidas de nivel tienen su propia línea.
+ * opts.levelBase(nivel) → { coins, gems } que da ese nivel según la tabla del Camino (niveles/comun.js); sin ella se usa lo
+ * mínimo de cada nivel (ECONOMY).
  * Devuelve [{ label, value, struck?, note? }].
  */
-export function earningsLines(s, rw = {}) {
+export function earningsLines(s, rw = {}, { levelBase } = {}) {
   const e = s.earnings ?? {};
   const out = [];
   const gameCoins = num(e.answerCoins) + num(e.perfectCoins) + num(e.homeworkCoins) + num(e.ladderCoins);      // ladderCoins: el premio del peldaño (Escalera estelar)
@@ -152,7 +161,9 @@ export function earningsLines(s, rw = {}) {
   // `levelUps[].rewards` y no en `rewards.coins` (docs/API.md, logros): se separa para no contarlo dos veces.
   const lu = levelUpTotals(rw);
   const nLevels = rw.levelUps?.length ?? 0;
-  const luBase = { coins: Math.min(lu.coins, nLevels * ECONOMY.levelUpCoins), gems: Math.min(lu.gems, nLevels * ECONOMY.levelUpGems) };
+  // lo que da cada nivel lo dice la tabla del Camino (ya no son siempre 50 monedas y 1 gema)
+  const table = (rw.levelUps ?? []).reduce((acc, x) => { const b = levelBase?.(x.level) ?? { coins: ECONOMY.levelUpCoins, gems: ECONOMY.levelUpGems }; return { coins: acc.coins + b.coins, gems: acc.gems + b.gems }; }, { coins: 0, gems: 0 });
+  const luBase = { coins: Math.min(lu.coins, table.coins), gems: Math.min(lu.gems, table.gems) };
   const achInLevels = Math.min(ach.coins, lu.coins - luBase.coins);
   // lo que queda de `rewards.coins` tras quitar lo que no tiene tope: lo que de verdad entró por jugar (y, si sobra, otros premios)
   const rest = Number.isFinite(rw.coins) ? Math.max(0, rw.coins - fixed - (ach.coins - achInLevels)) : gameCoins;

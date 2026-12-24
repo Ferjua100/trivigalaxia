@@ -27,7 +27,7 @@ const section = (id, title, desc, build) => SECTIONS.push({ id, title, desc, bui
 const packs = async () => (await (await fetch('/content/packs.manifest.json')).json()).packs;
 
 // ───────── Avatares ─────────
-section('avatars', 'Avatares', '28 avatares de AVATARS (19 especies × colores × accesorio) a 256, 128, 64 y 32 px.', async (panel) => {
+section('avatars', 'Avatares', `${AVATARS.length} avatares de AVATARS (especie × colores × accesorio) a 256, 128, 64 y 32 px.`, async (panel) => {
   const { avatarEl } = await import('/js/art/avatars.js');
   let max = 0, sum = 0;
   for (const a of AVATARS) {
@@ -43,14 +43,14 @@ section('avatars48', 'Avatares a 48 px', '¿Se reconoce cada animal en pequeño?
   panel.append(brk());
   for (const a of AVATARS) panel.append(avatarEl(a, { size: 40, frame: 'basico' }));
 });
-section('frames', 'Marcos', '12 marcos de FRAMES (8 estilos) sueltos y con avatar.', async (panel) => {
+section('frames', 'Marcos', `${FRAMES.length} marcos de FRAMES sueltos y con avatar.`, async (panel) => {
   const { avatarEl, frameEl } = await import('/js/art/avatars.js');
   FRAMES.forEach((fr, i) => {
     const av = AVATARS[(i * 5 + 2) % AVATARS.length];
     panel.append(item([avatarEl(av, { size: 200, frame: fr, animated: anim }), frameEl(fr, { size: 112, animated: anim }), avatarEl(av, { size: 64, frame: fr }), avatarEl(av, { size: 36, frame: fr })], fr.name, `${fr.style} · ${fr.rarity}`));
   });
 });
-section('matrix', 'Avatares × marcos', 'Los 28 avatares sin marco y con cada uno de los 12 marcos.', async (panel) => {
+section('matrix', 'Avatares × marcos', `Los ${AVATARS.length} avatares sin marco y con cada uno de los ${FRAMES.length} marcos.`, async (panel) => {
   const { avatarEl } = await import('/js/art/avatars.js');
   const grid = h('div', { class: 'gal-grid-tight' });
   grid.style.gridTemplateColumns = `repeat(${FRAMES.length + 2}, auto)`;
@@ -198,6 +198,22 @@ section('escalera', 'Escalera estelar', 'Las piezas del modo (public/js/art/esca
   for (const st of [0, 3, 7, 12, 15]) row((s, a) => A.recordMedalEl({ size: s * 0.8, step: st, animated: a }), st ? `peldaño ${st}` : 'sin récord', A.recordTier(st));
   panel.append(brk(), label('Lumi (la de siempre) en la «Llamada a Lumi»: LADDER_LUMI'));
   for (const [k, t] of [['calling', 'pensando'], ['sure', 'segura'], ['discard', 'descarta una'], ['unsure', 'dudando'], ['fall', 'ánimo tras un fallo'], ['summit', 'la cima']]) panel.append(item([lumiEl({ size: 120, mood: A.LADDER_LUMI[k] }), lumiEl({ size: 48, mood: A.LADDER_LUMI[k] })], `${k} → '${A.LADDER_LUMI[k]}'`, t));
+});
+
+// ───────── Camino de niveles: insignias de rango y premios ─────────
+section('niveles', 'Camino de niveles', 'rankEl de los 10 rangos (120, 48, 32 y 20 px; con número) y prizeEl del premio principal de cada nivel (shared/levels.js).', async (panel) => {
+  const { rankEl, prizeEl } = await import('/js/art/ranks.js');
+  const { RANKS, LEVEL_TRACK, levelPrizes } = await import('/shared/levels.js');
+  const all = await packs().catch(() => undefined);      // sin el manifiesto (servidor del juego), el planeta de nivel sale con interrogación
+  panel.append(label('rankEl(nivel | id de rango, { level })'));
+  for (const r of RANKS) panel.append(item([rankEl(r.id, { size: 120, animated: anim }), rankEl(r.to, { size: 120, level: true, animated: anim }), rankEl(r.id, { size: 48 }), rankEl(r.from, { size: 32, level: true }), rankEl(r.id, { size: 20 })], r.name, `${r.from}-${r.to} · ${r.emblem}`));
+  panel.append(brk(), label('Las diez a 20 px, como van junto a un nombre'), h('div', { class: 'gal-row' }, RANKS.map((r) => rankEl(r.id, { size: 20 }))));
+  panel.append(brk(), label('prizeEl(levelPrizes(n, { packs }).main)'));
+  for (const e of LEVEL_TRACK) {
+    const main = levelPrizes(e.level, { packs: all }).main;
+    panel.append(item([prizeEl(main, { size: 96, animated: anim }), prizeEl(main, { size: 40 })], `${e.level} · ${main.text}`, e.rank ? `${main.type} · estrena ${e.rank}` : main.type));
+  }
+  panel.append(brk(), label('Planeta sin resolver (sin `packs`) y un premio desconocido'), item([prizeEl({ type: 'planet', text: 'Planeta nuevo' }, { size: 96 }), prizeEl({ type: 'otro' }, { size: 96 })], 'planet · regalo'));
 });
 
 // ───────── montaje ─────────

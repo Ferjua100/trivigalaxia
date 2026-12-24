@@ -9,8 +9,9 @@
 import { control, onControl } from '/js/core/control.js';
 import { h, mount, fx, countUp, fmtNumber, fmtOrdinal, fmtSigned, reducedMotion } from '/js/core/dom.js';
 import {
-  Button, Panel, Leaderboard, Podium, StatTile, ProgressBar, LeagueBadge, RewardChips, rewardsEmpty, alertDialog, toast, glyph, closeAllModals, PictureThumb, SoundLine, FormatAnswer, isNewFormat,
+  Button, Panel, Leaderboard, Podium, StatTile, ProgressBar, LeagueBadge, RewardChips, rewardsEmpty, alertDialog, toast, glyph, closeAllModals, PictureThumb, FormatAnswer, isNewFormat,
 } from '/js/ui/index.js';
+import { SoundLine } from '/js/ui/listen.js';   // de su archivo y no de ui/index.js: ver docs/CLIENT.md §4.10 quater
 import { createMascot, planetEl, trophyEl, icon } from '/js/art/index.js';
 import { EmoteTray, floatEmote, seatAvatar, answerBadge, openRewards } from './comun.js';
 import { breakDue, showBreak } from '/js/views/inicio/descanso.js';
@@ -61,7 +62,7 @@ export function FinalScreen(env) {
     const bits = [`${r.correctCount} de ${res.questionsPlayed} aciertos`];
     if (r.left) bits.unshift('Se fue antes de acabar');
     if (mode === 'quick' && r.trophiesDelta != null) bits.push(`${fmtSigned(r.trophiesDelta)} trofeos`);
-    return { id: r.playerId, rank: r.place, name: r.name, score: r.score, avatar: p ? seatAvatar(p, 44) : seatAvatar({ equipped: { avatar: 'lumi' } }, 44), sub: bits.join(' · '), isMe: r.playerId === you.id };
+    return { id: r.playerId, rank: r.place, name: r.name, score: r.score, avatar: p ? seatAvatar(p, 44) : seatAvatar({ equipped: { avatar: 'lumi' } }, 44), sub: bits.join(' · '), isMe: r.playerId === you.id, level: p?.level ?? r.level };       // level → insignia de rango (invitados: sin ella)
   });
   const many = entries.length > 12;
   const podEntries = n >= 3 ? podiumIds.map((id) => entries.find((e) => e.id === id)).filter(Boolean) : [];
@@ -122,6 +123,18 @@ export function FinalScreen(env) {
     side.append(Panel({ pad: 'sm', title: '¿Quieres tu propio jugador?', icon: 'perfil', class: 'sala-final__guest' },
       h('p', 'Con tu jugador ganas monedas, subes de nivel y guardas tus premios.'),
       Button({ label: 'Crear mi jugador', icon: 'anadir', size: 'sm', variant: 'secondary', onClick: () => env.go('/registro') })));
+  }
+
+  /* ---------- lo que falta para el siguiente premio del Camino de niveles (docs/NIVELES.md) ---------- */
+  // Solo jugadores con cuenta. La pieza se carga aparte: en una pestaña de la versión anterior no está y no pasa nada.
+  const leveled = out?.wallet?.level ? out.wallet : ctx.session.me;
+  if (!env.guest && leveled?.level) {
+    import('/js/views/niveles/comun.js').then((camino) => {
+      const line = destroyed ? null : camino.NextPrizeLine(leveled, { back: '/inicio' });
+      if (!line) return;
+      line.addEventListener('click', (ev) => { ev.preventDefault(); env.go('/niveles'); });
+      side.append(line);
+    }, () => {});
   }
 
   /* ---------- repaso ---------- */

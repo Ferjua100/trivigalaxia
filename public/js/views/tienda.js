@@ -24,8 +24,13 @@ import { createMascot, lumiEl, planetEl, chestEl, icon } from '/js/art/index.js'
 import {
   CSS_PIEZAS, SECCIONES, seccionDe, NOMBRE_TIPO, MONEDA, arteDe, cofreHonesto, ThemePreview, PlayerCard, comoSeConsigue, progresoLiga,
 } from '/js/views/tienda/piezas.js';
+import * as piezas from '/js/views/tienda/piezas.js';
 import { onPacksChanged } from '/js/core/control.js';
 import { insigniaLogro } from '/js/views/logros/iconos.js';
+
+/** Ruta del Camino de niveles. Se pide así, y no por su nombre, porque una pestaña abierta con la versión anterior puede
+ *  tener ya en memoria su piezas.js, que no la trae (docs/CLIENT.md §4.10 quater). */
+const RUTA_CAMINO = piezas.RUTA_CAMINO ?? null;
 
 const COSMETICOS = ['avatar', 'frame', 'theme', 'title'];
 const SECCION_PROFE = { id: 'profe', kind: 'custom', label: 'De tu profe' };
@@ -517,9 +522,9 @@ export default async function tienda(ctx) {
         return;
       }
       /* --- no se vende: cómo se consigue y cuánto te falta --- */
-      const como = comoSeConsigue(a.regla);
+      const como = comoSeConsigue(a.regla, '/tienda');
       const caja = h('div.tienda-detail__lock', h('span.tienda-detail__lock-icon', { aria: { hidden: 'true' } }, icon('candado', { size: null })),
-        h('div.tienda-detail__lock-text', h('p.tienda-detail__how', a.howTo ?? 'Se consigue jugando.')));
+        h('div.tienda-detail__lock-text', h('p.tienda-detail__how', a.regla?.type === 'level' && RUTA_CAMINO ? `Se consigue en el nivel ${a.regla.value} del Camino de niveles.` : a.howTo ?? 'Se consigue jugando.')));
       const texto = caja.lastChild;
       const barra = (p, etiqueta) => texto.append(ProgressBar({ value: p.target ? p.current / p.target : 0, color: 'accent', size: 'sm', label: etiqueta, animateIn: true, ariaLabel: `Tu progreso: ${etiqueta}` }));
       const p = a.regla?.type === 'achievement' ? null : progresoDe(a);
@@ -589,7 +594,7 @@ export default async function tienda(ctx) {
     const vias = m0.kind === 'gem'
       ? [
         via({ href: '#/recompensa-diaria', icon: 'calendario', title: 'Recompensa diaria', text: 'Entra cada día: hay gemas en el camino.' }),
-        via({ href: '#/jugar', icon: 'flecha-arriba', title: 'Sube de nivel', text: `Cada nivel nuevo te da ${plural(ECONOMY.levelUpGems, 'gema', 'gemas')}.` }),
+        via({ href: RUTA_CAMINO ? `#${RUTA_CAMINO}?volver=/tienda` : '#/jugar', icon: 'flecha-arriba', title: 'Sube de nivel', text: 'Cada nivel nuevo trae gemas y un premio. ¡Míralos en el Camino!' }),
         via({ href: '#/aventura', icon: 'aventura', title: 'Campaña', text: `Vence a un jefe por primera vez: ${plural(ECONOMY.gemsBossFirstWin, 'gema', 'gemas')}.` }),
       ]
       : [

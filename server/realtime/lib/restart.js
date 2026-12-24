@@ -10,7 +10,7 @@
 // Una sala recuperada lleva `room.restart` mientras se espera a la gente. Si estaba en juego vuelve en pausa
 // ('server_restarted'): la clase sigue cuando lo dice el profe; las demás, solas. En cada miembro, `restart` es 'away' (estaba
 // y no ha vuelto), 'back' (ha vuelto) o null (no estaba conectado al apagarse, o ha entrado después).
-import { DIFFICULTIES, ONLINE_MODES, ROOM } from '../../../shared/constants.js';
+import { DIFFICULTIES, ONLINE_MODES, ROOM, levelFromXp } from '../../../shared/constants.js';
 import { GAME_PHASES, activePlayers, isPlaying } from './views.js';
 
 /**
@@ -157,12 +157,17 @@ export function createRestart(hub) {
     return room;
   }
 
-  /** Lo que ha cambiado mientras no había nadie: cuentas borradas y niños (o profes) a los que ya no se deja jugar online. */
+  /**
+   * Lo que ha cambiado mientras no había nadie: cuentas borradas y niños (o profes) a los que ya no se deja jugar online.
+   * Y el nivel: el guardado es el de cuando entró en la sala, con la versión que se apagó. Si la actualización cambia la curva
+   * de niveles (Camino de niveles, docs/NIVELES.md), la insignia de rango saldría con el nivel de antes hasta acabar la partida.
+   */
   function applyChanges(room) {
     const { users } = ctx.services;
     for (const member of hub.membersOf(room)) {
       if (member.userId === null || room.closed) continue;
       const user = users.getById(member.userId);
+      if (user && Number.isInteger(member.level)) member.level = levelFromXp(user.xp).level;
       if (!user) hub.anonymize(member);
       if ((!user || user.onlinePermission === 'off') && !member.left) hub.leave(room, member, user ? 'not_allowed' : 'left');
     }

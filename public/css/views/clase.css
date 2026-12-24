@@ -244,6 +244,8 @@
 /* PROYECCIÓN · #/clase/:code                                           */
 /* ================================================================== */
 .clase-proj { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; overflow-x: clip; padding: 0 var(--gutter); }
+/* «Qué se proyecta» → sin insignias de rango: desaparecen de todas las pantallas de la pizarra (y nada se mueve: van prendidas al avatar) */
+.clase-proj--sin-insignias .rank-badge { display: none; }
 .clase-proj__host { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; min-width: 0; padding-bottom: var(--sp-3); }
 .clase-proj__host > * { flex: 1 1 auto; }
 .clase-proj__loading { display: grid; place-items: center; padding: var(--sp-6) 0; }
@@ -355,6 +357,13 @@ button.clase-bar__kids:focus-visible { outline: 3px solid var(--focus, var(--acc
 .clase-kid__sub { color: var(--text-dim); font: 700 var(--fs-2xs)/1.2 var(--font-body); }
 .clase-kid__kick.btn--round { flex: none; min-width: 2.75rem; min-height: 2.75rem; color: var(--text-dim); opacity: .6; transition: opacity var(--t-fast); }
 @media (hover: hover) { .clase-kid__kick.btn--round { opacity: 0; } .clase-kid:hover .clase-kid__kick, .clase-kid:focus-within .clase-kid__kick { opacity: 1; } }
+/* con ratón el botón de sacar solo aparece al pasar por encima: que no le quite sitio al nombre mientras no se ve (se cortaba
+   en «Vera_C…»). Va encima del final de la tarjeta, con fondo, y el nombre ocupa todo el ancho. En pantallas táctiles, como estaba. */
+@media (hover: hover) {
+  .clase-kid { position: relative; }
+  .clase-kid__who { padding-right: .2rem; }
+  .clase-kid__kick.btn--round { position: absolute; right: .2rem; top: 50%; margin-top: -1.375rem; background: var(--surface-solid); box-shadow: 0 0 0 1.5px var(--line); }
+}
 .clase-kid__kick.btn--round:hover { color: var(--bad-hi); }
 .clase-room.is-many .clase-kids { grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
 .clase-room.is-many .clase-kid__avatar { width: 2.3rem; height: 2.3rem; }
@@ -652,3 +661,11 @@ button.clase-bar__kids:focus-visible { outline: 3px solid var(--focus, var(--acc
 .high-contrast .clase-cd, .high-contrast .clase-pause { background: var(--bg-deep); }
 .reduce-motion .clase-ans__bar > i, .reduce-motion .clase-team__bar > i, .reduce-motion .clase-code__tile, .reduce-motion .clase-ans__count { animation: none; }
 @media (prefers-reduced-motion: reduce) { .clase-ans__bar > i, .clase-team__bar > i, .clase-code__tile, .clase-ans__count { animation: none; } }
+
+/* ------------------------------------------------------------------ */
+/* Insignias de rango (ui/rank.js)                                     */
+/* ------------------------------------------------------------------ */
+/* En la pizarra, discretas: prendidas en la esquina del avatar (.rank-pin, game.css), pequeñas y sin número.
+   El nombre de cada alumno no pierde sitio, tampoco con 30 en la sala. En el informe (sin avatares), junto a «Con cuenta». */
+.clase-kid__avatar, .clase-final__restavatar { position: relative; }
+.clase-rep__p-tags > .rank-badge { align-self: center; margin-block: -.3rem; }       /* más alta que las etiquetas: que no estire la fila */

@@ -5,6 +5,7 @@ import { h, animate, reducedMotion, fmtNumber, fmtSigned, countUp } from '/js/co
 import { EMOTES, QUICK_PHRASES, LEAGUES, ROOM } from '/shared/constants.js';
 import { findItem } from '/shared/catalog.js';
 import { Button, IconButton, glyph, ANSWER_SHAPES, showRewards } from '/js/ui/index.js';
+import { RankBadge } from '/js/ui/rank.js';
 import { avatarEl, icon } from '/js/art/index.js';
 import { sfx } from '/js/audio/sfx.js';
 
@@ -152,7 +153,8 @@ export function RankList(o = {}) {
     const size = o.variant === 'board' ? 44 : 38;
     const el = h('li.sala-rank__row', { dataset: { id: p.id } },
       placeEl,
-      h('span.sala-rank__avatar', seatAvatar(p, p.equipped?.frame && p.equipped.frame !== 'basico' ? Math.round(size * 1.3) : size)),
+      // insignia de rango: prendida en la esquina del avatar (no le quita sitio al nombre); los invitados no tienen
+      h('span.sala-rank__avatar', seatAvatar(p, p.equipped?.frame && p.equipped.frame !== 'basico' ? Math.round(size * 1.3) : size), RankBadge(p.level, { pin: true })),
       h('span.sala-rank__who', h('span.sala-rank__name', p.name ?? ''), p.id === o.meId ? h('span.chip.sala-rank__me', 'Tú') : null),
       markEl, gainEl, scoreEl);
     return { el, scoreEl, placeEl, markEl, gainEl, value: p.score ?? 0 };

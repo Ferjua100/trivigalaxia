@@ -109,3 +109,6 @@
 .modecard.online-mode--profe-off { --mc: #4B5584; --mc-hi: #6A73A4; --mc-lo: #333A66; --mc-ink: #fff; --mc-ts: rgba(3, 5, 25, .3); }
 .modecard.online-mode--profe-off .modecard__art { filter: grayscale(.85) brightness(.85) drop-shadow(0 .45rem .35rem rgba(3, 5, 25, .32)); opacity: .75; }
 .modecard.online-mode--profe-off .modecard__sub { opacity: 1; font-weight: 800; }
+
+/* insignia de rango de cada amigo: prendida en la esquina de su avatar (.rank-pin, game.css) */
+.online-row__avatar { position: relative; }

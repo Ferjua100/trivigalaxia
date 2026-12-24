@@ -5,13 +5,14 @@
 import { h } from '/js/core/dom.js';
 import { Button, openModal, toast } from '/js/ui/index.js';
 import { icon } from '/js/art/index.js';
-import { exportPack, hasImage, hasPhoto, hasRecording, isAbort, errorText } from './comun.js';
+import { exportPack, hasImage, hasPhoto, isAbort, errorText } from './comun.js';
+import * as comun from './comun.js';   // con * y no por su nombre: una pestaña de la versión anterior puede tener en memoria el archivo de antes (docs/CLIENT.md §4.10 quater)
 
 /** Qué se pierde al salir del juego: las fotos y lo grabado, en los dos formatos; en el CSV, también los dibujos y los sonidos del juego. */
 export function lostNotes(questions) {
   const count = (test) => questions.filter(test).length;
   const some = (n, one, many) => (n === 1 ? one : many.replace('N', String(n)));
-  const photos = count(hasPhoto), images = count(hasImage), recorded = count(hasRecording), sounds = count((q) => !!q.snd);
+  const photos = count(hasPhoto), images = count(hasImage), recorded = count(comun.hasRecording), sounds = count((q) => !!q.snd);
   const inside = [photos < images && 'Los dibujos', recorded < sounds && 'Los sonidos'].filter(Boolean).join(' y ').replace(' y Los', ' y los');
   const json = [
     inside ? `${inside} del juego van dentro.` : null,

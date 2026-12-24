@@ -21,14 +21,16 @@
 import { h, useCss, fx, fmtNumber, plural, wait } from '/js/core/dom.js';
 import {
   ScreenHeader, Stage, Panel, Button, IconButton, LinkButton, SpeechBubble, ModeCard, ProgressBar, Skeleton, EmptyState, StatTile,
-  QuestionCard, AnswerGrid, PictureThumb, OptionThumbs, SoundLine, FormatAnswer, openModal, alertDialog, toast,
+  QuestionCard, AnswerGrid, PictureThumb, OptionThumbs, FormatAnswer, openModal, alertDialog, toast,
 } from '/js/ui/index.js';
+import { SoundLine } from '/js/ui/listen.js';   // de su archivo y no de ui/index.js: ver docs/CLIENT.md §4.10 quater
 import { createMascot, icon, lumiEl, ufoEl } from '/js/art/index.js';
 import { packArt, StatusChip, DiffCounts, packStatus, CountedField, CountedArea, exportPack, readTextFile, ScaledGame, PALETTES, sameColors, MAX_FILE_BYTES, forgetMyPacks, isAbort, errorText } from './paquetes/comun.js';
 import { StoreStrip } from './paquetes/tienda.js';
 import { LookPicker } from './paquetes/aspecto.js';
 import { openExportDialog } from './paquetes/exportar.js';
-import { ReportList, soundsLostText, errorsByRow, previewRows, detectFormat } from './paquetes/importar.js';
+import { ReportList, errorsByRow, previewRows, detectFormat } from './paquetes/importar.js';
+import * as importar from './paquetes/importar.js';   // con * y no por su nombre: una pestaña de la versión anterior puede tener en memoria el archivo de antes (docs/CLIENT.md §4.10 quater)
 
 import { onControl, onPacksChanged } from '/js/core/control.js';
 import { CONTROL } from '/shared/constants.js';
@@ -441,7 +443,7 @@ export default async function paquetes(ctx) {
       if (node) { node.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); fx.popIn(node, { duration: 420 }); }
       sfx.play('achievement'); ctx.particles.confetti({ count: 60 }); lumi.setMood('celebrate', 2400);
       toast.success(`«${res.pack.name}» importado con ${plural(res.imported, 'pregunta', 'preguntas')}${res.invalid ? ` (${res.invalid} sin importar)` : ''}.`, { id: 'pq-importado', duration: 6000, action: { label: 'Abrir', onClick: () => ctx.navigate('/paquetes/:id', { params: { id: res.pack.id } }) } });
-      const lost = soundsLostText(res.soundsLost);
+      const lost = importar.soundsLostText(res.soundsLost);
       if (lost) alertDialog({ title: 'Faltan grabaciones', icon: 'sonido-off', message: lost, okLabel: 'Entendido' });
     } catch (e) {
       closeBusy();

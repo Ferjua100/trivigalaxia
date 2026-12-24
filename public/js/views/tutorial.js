@@ -243,7 +243,7 @@ export default async function tutorial(ctx) {
     const el = h('div.tutorial-prizes',
       fila('tutorial-prize--coin', coinEl({ size: null, animated: true }), 'Monedas', 'Las ganas en cada partida, con las misiones y con el regalo diario. Sirven para comprar en la Tienda: avatares, planetas, comodines…', [h('small', 'Ahora tienes'), monedas]),
       fila('tutorial-prize--gem', gemEl({ size: null, animated: true }), 'Gemas', 'Son más difíciles de conseguir: al subir de nivel, con logros y en los cofres. Sirven para cosas muy especiales.', [h('small', 'Ahora tienes'), gemas]),
-      fila('tutorial-prize--xp', chestEl('wood', { size: null }), 'Experiencia y cofres', 'Cada partida te da experiencia (XP) para subir de nivel. Cada nivel trae premios, ¡y cada 5 niveles, un cofre!', xp));
+      fila('tutorial-prize--xp', chestEl('wood', { size: null }), 'Experiencia y niveles', 'Cada partida te da experiencia (XP) para subir de nivel. Cada nivel trae un premio distinto, ¡y cada 10 niveles subes de rango!', xp));
     return {
       el,
       enter() {

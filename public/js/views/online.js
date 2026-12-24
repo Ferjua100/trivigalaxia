@@ -16,6 +16,7 @@ import { trophyEl, ufoEl, rocketEl, icon, lumiEl } from '/js/art/index.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 import { control, offReason, onControl } from '/js/core/control.js';
 import { MODE_NAME, MODE_ICON, PLAYING, seatAvatar, leagueName } from './sala/comun.js';
+import { RankBadge } from '/js/ui/rank.js';
 
 const ADULT_HINT = 'Pide a un adulto que lo active en la Zona de adultos.';
 
@@ -193,7 +194,7 @@ export default async function online(ctx) {
     mount(friendsBody, h('ul.online-rows', on.slice(0, 5).map((f) => {
       const st = stateOf(f);
       return h('li.online-row', { dataset: { user: f.username } },
-        h('span.online-row__avatar', seatAvatar(f, null)),
+        h('span.online-row__avatar', seatAvatar(f, null), RankBadge(f.level, { pin: true })),       // insignia de rango, prendida en el avatar
         h('span.online-row__who', h('strong', f.username), h('span', { class: ['online-row__state', `is-${st}`] }, h('i', { aria: { hidden: 'true' } }), st === 'playing' ? 'Jugando' : `Nivel ${f.level} · ${leagueName(f.league)}`)),
         st === 'online' && privateOn()
           ? Button({ label: 'Invitar', icon: 'anadir', size: 'sm', disabled: !canRooms, ariaLabel: `Invitar a ${f.username} a una sala`, dataset: { act: 'invitar' }, onClick: () => createRoom(f) })

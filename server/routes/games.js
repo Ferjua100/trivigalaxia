@@ -1,8 +1,8 @@
-// Partidas individuales: crear, reanudar, pedir pregunta, responder, comodines, terminar y abandonar.
+// Partidas individuales: crear, reanudar, pedir pregunta, responder, comodines, terminar (o plantarse) y abandonar.
 // Aquí solo se validan los TIPOS de lo que llega; las reglas están en services/games.js.
 // Los manejadores son síncronos a propósito: una jugada se aplica entera antes de atender la siguiente.
 import { Router } from 'express';
-import { ADVENTURE, DIFFICULTIES, DIFFICULTY_AUTO } from '../../shared/constants.js';
+import { ADVENTURE, DIFFICULTIES, DIFFICULTY_AUTO, LADDER } from '../../shared/constants.js';
 import { FORMAT_LIMITS, supportsFormats } from '../../shared/formats.js';
 import { knowsSounds, supportsSounds } from '../../shared/sounds.js';
 import { errors } from '../lib/errors.js';
@@ -17,6 +17,9 @@ const gameId = (body) => v.string(body.gameId, 'partida', { optional: true, min:
 
 /** Cuerpo opcional de next, finish y abandon: solo se mira `gameId` (cualquier otro cuerpo se ignora, como antes). */
 const parseGameRef = (raw) => ({ gameId: raw && typeof raw === 'object' && !Array.isArray(raw) ? gameId(raw) : undefined });
+
+/** `views`: versión de las pantallas del cliente (shared/version.js). Sin ella, es una pestaña anterior a los modos que la piden. */
+const viewsOf = (value) => (/^\d{1,6}$/.test(String(value ?? '')) ? Number(value) : 0);
 
 function parseCreate(raw) {
   const body = v.object(raw);
@@ -66,6 +69,16 @@ function parsePowerup(raw) {
   };
 }
 
+/** Comodín de la Escalera estelar (docs/ESCALERA.md §4.6). El `seq` es obligatorio: dice en qué pregunta se gasta. */
+function parseLifeline(raw) {
+  const body = v.object(raw);
+  return {
+    lifeline: v.oneOf(body.lifeline, 'comodín', LADDER.lifelines, { field: 'lifeline' }),
+    seq: v.int(body.seq, 'número de pregunta', { min: 1, field: 'seq' }),
+    gameId: gameId(body),
+  };
+}
+
 export default function register(ctx) {
   const router = Router();
   const games = () => ctx.services.games;
@@ -88,7 +101,7 @@ export default function register(ctx) {
   });
 
   router.get('/current', (req, res) => {
-    res.json(games().getCurrent(req.user.id, { formats: supportsFormats(req.query.formats), sounds: knowsSounds(req.query.sounds) }) ?? { game: null, question: null, finished: false, result: null, lastQuestion: null, serverTime: new Date(ctx.now()).toISOString() });
+    res.json(games().getCurrent(req.user.id, { formats: supportsFormats(req.query.formats), sounds: knowsSounds(req.query.sounds), views: viewsOf(req.query.views) }) ?? { game: null, question: null, finished: false, result: null, lastQuestion: null, serverTime: new Date(ctx.now()).toISOString() });
   });
 
   router.post('/current/next', (req, res) => {
@@ -103,6 +116,11 @@ export default function register(ctx) {
     res.json(games().usePowerup(req.user.id, parsePowerup(req.body)));
   });
 
+  // Escalera estelar: Mitad, El público o Llamada a Lumi.
+  router.post('/current/lifeline', (req, res) => {
+    res.json(games().useLifeline(req.user.id, parseLifeline(req.body)));
+  });
+
   // «Ahora no puedo oír»: cambia la pregunta por otra sin sonido.
   router.post('/current/no-sound', (req, res) => {
     const body = v.object(req.body);
@@ -114,7 +132,8 @@ export default function register(ctx) {
   });
 
   router.post('/current/abandon', (req, res) => {
-    res.json(games().abandon(req.user.id, parseGameRef(req.body)));
+    // `views` (en el cuerpo): una pestaña anterior no puede dejar una partida de un modo que no conoce (avisaría de otra cosa).
+    res.json(games().abandon(req.user.id, { ...parseGameRef(req.body), views: viewsOf(req.body?.views) }));
   });
 
   return { path: '/games', router };

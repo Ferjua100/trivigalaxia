@@ -317,6 +317,7 @@ const result = ctx.tx(() => {
 | `daily_done` | `{ correct, total, score }` | partidas individuales |
 | `survival_end` | `{ correct }` | partidas individuales |
 | `timeattack_end` | `{ correct }` | partidas individuales |
+| `ladder_end` | `{ step, finalStep, outcome, top, cleanStep, lifelines }` | partidas individuales (Escalera estelar, `docs/ESCALERA.md` §4.8) |
 | `review_done` | `{ correct, cleared }` | partidas individuales |
 | `purchase` | `{ kind, id, currency, price }` | tienda |
 | `chest_opened` | `{ chestId }` | inventario/cofres |
@@ -952,6 +953,8 @@ Cómo interpretan los eventos las misiones y los logros (por si emites alguno):
 - `adventure_level`: las misiones cuentan niveles con `passed` y suman las `stars` de cada nivel superado (repetir un nivel también cuenta); los logros de Campaña no usan los datos del evento: leen `adventure_progress`, que debe estar escrita **antes** de emitir.
 - `review_done`: `cleared` es un **número** (preguntas que han salido de la lista de repaso).
 - `survival_end` / `timeattack_end`: `correct` de esa partida (se guarda el máximo).
+- `ladder_end`: `step` = peldaños superados en esa Escalera estelar (la misión y el logro guardan el máximo), `top` = llegó a la
+  cima (el logro las cuenta) y `cleanStep` = peldaños superados antes de gastar el primer comodín (con 10 o más, el logro «sin comodines»).
 
 ---
 

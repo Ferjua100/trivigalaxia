@@ -36,7 +36,8 @@ export function RestingState(ctx, o = {}) {
 export function RestingLine(ctx, names) {
   if (!names.length) return null;
   return h('p.resting-line', { role: 'note' }, iconNode('pausa'), h('span', h('b', 'Descansando por ahora: '), `${list.format(names)}. `,
-    ctx.session.me?.isTeacher ? h('a', { href: '#/panel' }, 'Encender en el Panel del profe') : `Tu profe ${names.length > 1 ? 'los' : 'lo'} volverá a encender cuando quiera.`));
+    // sin «lo» ni «la»: los nombres son de los dos géneros (el Repaso, la Escalera estelar)
+    ctx.session.me?.isTeacher ? h('a', { href: '#/panel' }, 'Encender en el Panel del profe') : `${names.length > 1 ? 'Volverán' : 'Volverá'} cuando tu profe quiera.`));
 }
 
 export const RestingTag = () => h('span.resting-tag', iconNode('pausa'), h('span', 'Descansando'));

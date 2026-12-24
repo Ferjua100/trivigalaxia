@@ -146,3 +146,14 @@
   .prep-planet--locked .prep-planet__art { width: 4.2rem; height: 4.2rem; }
   .prep__launch .btn--play { --btn-h: 5.6rem; --btn-fs: var(--fs-3xl); }
 }
+
+/* Escalera estelar: sus tres comodines (en vez del inventario). Icono y nombre; la explicación sale si hay sitio. */
+.prep-aids__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+.prep-aid { display: flex; flex-direction: column; align-items: center; gap: .2rem; padding: .45rem .3rem .4rem; border-radius: var(--r-md); background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); text-align: center; }
+.prep-aid__icon { flex: none; width: 2.4rem; height: 2.4rem; display: grid; place-items: center; }
+.prep-aid__icon > svg { width: 100%; height: 100%; }
+.prep-aid__text { min-width: 0; display: grid; gap: .1rem; }
+.prep-aid__text b { font: 600 var(--fs-sm)/1.15 var(--font-display); color: var(--text); text-wrap: balance; }
+.prep-aid__text span { font: 700 var(--fs-2xs)/1.25 var(--font-body); color: var(--text-dim); text-wrap: balance; }
+@media (min-width: 68.75rem) and (max-height: 56rem) { .prep-aid__text span { display: none; } .prep-aid__icon { width: 2rem; height: 2rem; } .prep-aid { padding-block: .3rem; } }
+@media (max-width: 40rem) { .prep-aid__text span { display: none; } }

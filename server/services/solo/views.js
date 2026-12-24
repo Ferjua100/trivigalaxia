@@ -1,20 +1,26 @@
 // Vistas PÚBLICAS de una partida individual: lo único que puede ver el cliente. El estado interno
 // lleva las claves de corrección; aquí se decide, campo a campo, qué sale (lista blanca).
 // `questions` es siempre el servicio de preguntas: su face() da opciones, imágenes y tarjetas en el orden en que se sirvieron.
-import { POWERUP_LIMITS } from '../../../shared/constants.js';
+import { LADDER, POWERUP_LIMITS, ladderCoins, ladderSafeStep } from '../../../shared/constants.js';
 import { toIso } from '../../lib/dates.js';
+import { canWalk } from './ladder.js';
 import { MODE_RULES, PHASES, SOLO_RULES, clockRoomMs } from './rules.js';
 
 /**
  * Última pregunta ya corregida (fase 'feedback'), tal como se mostró: para repintar la corrección al
- * reanudar desde otro dispositivo. Sin tiempos ni comodines; la solución va en `result`.
+ * reanudar desde otro dispositivo. Sin tiempos ni comodines; la solución va en `result`. En la Escalera estelar lleva además
+ * `eliminated` (posiciones tachadas por «Mitad» o por Lumi).
  * @returns {object|null}
  */
 export function lastQuestionView(state, getQuestion, questions) {
   const entry = state.answers.at(-1);
   const q = entry ? getQuestion(entry.id) : null;
   if (!q) return null;
-  return { number: entry.index + 1, id: q.id, packId: q.packId, d: q.d, t: q.t, q: q.q, ...questions.face(q, entry.order, { solved: true }) };
+  return {
+    number: entry.index + 1, id: q.id, packId: q.packId, d: q.d, t: q.t, q: q.q, ...questions.face(q, entry.order, { solved: true }),
+    // Escalera estelar: las respuestas que tacharon sus comodines, para repintarla igual en otro dispositivo
+    ...(state.ladder && { eliminated: [...(entry.eliminated ?? [])] }),
+  };
 }
 
 /**
@@ -52,6 +58,36 @@ export function questionView(state, q, now, questions) {
     shield: cur.shield === 'armed',
     secondChance: cur.shield === 'used',
     canSkipSound: Boolean(face.sound) && canSkipSound(state, face.sound), // se ofrece «Ahora no puedo oír»
+    // Escalera estelar: lo que han enseñado sus comodines en esta pregunta, en orden (se repinta igual al recargar). Nunca
+    // lleva la solución, salvo cuando Lumi la dice ('sure'): eso es justo lo que regala el comodín.
+    ...(state.ladder && { lifelines: structuredClone(cur.shown ?? []) }),
+  };
+}
+
+/**
+ * Escalera estelar (docs/ESCALERA.md §4.7): por dónde va y qué se juega. Lista blanca: del estado interno no salen ni
+ * `used` ni `cleanStep` tal cual.
+ * @param {import('../soloEngine.js').SoloState} state
+ * @param {number|null} coinsLeftToday monedas que aún caben hoy en la hucha de las partidas
+ */
+export function ladderView(state, coinsLeftToday = null) {
+  const { table, step, used, outcome } = state.ladder;
+  const over = Boolean(outcome) || state.phase === PHASES.finished;
+  const question = over || step >= LADDER.steps ? null : step + 1;
+  const safeStep = ladderSafeStep(step);
+  return {
+    table,
+    step,
+    question,
+    coins: ladderCoins(table, step),
+    nextCoins: question === null ? null : ladderCoins(table, question),
+    safeStep,
+    safeCoins: ladderCoins(table, safeStep),
+    canWalk: canWalk(state) && (state.phase === PHASES.question || state.phase === PHASES.feedback),
+    lifelines: Object.fromEntries(LADDER.lifelines.map((id) => [id, !used.includes(id)])),
+    plan: [...(state.difficultyPlan ?? [])],
+    outcome,
+    coinsLeftToday,
   };
 }
 
@@ -67,8 +103,10 @@ function homeworkView({ homework }) {
  * @param {import('../soloEngine.js').SoloState} state
  * @param {number} now
  * @param {Record<string, number>} inventory comodines que le quedan al jugador
+ * @param {{ coinsLeftToday?: number|null }} [extra] lo que no está en el estado (Escalera estelar)
  */
-export function gameView(state, now, inventory) {
+export function gameView(state, now, inventory, extra = {}) {
+  const ladder = state.ladder ? ladderView(state, extra.coinsLeftToday ?? null) : null;
   const rules = MODE_RULES[state.mode];
   const clock = state.clock && {
     totalMs: state.clock.totalMs,
@@ -109,7 +147,8 @@ export function gameView(state, now, inventory) {
     homework: homeworkView(state),
     // Nombre y aspecto de los paquetes de profe de `packIds` (el alumno puede no tenerlos: deberes, clase, repaso).
     teacherPacks: state.teacherPacks ?? [],
-    canFinish: rules.earlyFinish,
+    canFinish: ladder ? ladder.canWalk : rules.earlyFinish,
+    ...(ladder && { ladder }),
     startedAt: toIso(state.createdAt),
     expiresInMs: Math.max(0, state.expiresAt - now),
   };

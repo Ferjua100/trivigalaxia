@@ -9,7 +9,16 @@ import { h, mount, fmtNumber, animate } from '/js/core/dom.js';
 import { Button, Segmented, EmptyState, DifficultyIcon, Chip, artIcon, ProgressBar, Price } from '/js/ui/index.js';
 import { icon, rocketEl, planetEl } from '/js/art/index.js';
 import { control } from '/js/core/control.js';
+import { ladderIcon, ladderCardEl, recordMedalEl } from '/js/art/escalera.js';
 import { DIFFICULTIES, DIFFICULTY_IDS, MAX_DIFFICULTY, SOLO_MODES, ADAPTIVE, autoMaxDifficulty, gradeToDifficulty, POWERUPS, POWERUP_LIMITS } from '/shared/constants.js';
+import * as SHARED from '/shared/constants.js';
+
+// Lo de la Escalera estelar se pide a /shared/constants.js con `import * as`, no por su nombre: este archivo lo usan piezas que
+// otras pantallas reparten con import() (mis-clases/…), y esas le llegan también a una pestaña abierta con la versión anterior,
+// que tiene en memoria un /shared/constants.js sin la Escalera. Pedido por su nombre, allí no se abriría nada de lo que cuelga
+// de este archivo (docs/CLIENT.md §4.10 quater). En esa pestaña la Escalera, sencillamente, no está en la lista de modos.
+const { LADDER = { steps: 15 }, ladderCoins = () => 0, ladderDifficulties = () => [] } = SHARED;
+import { RULES as LADDER_RULES, planText } from '/js/views/escalera/textos.js';
 
 /** Palabra en singular o plural SIN el número delante (el `plural` de dom.js lo incluye). */
 export const pl = (n, one, many) => (Math.abs(n) === 1 ? one : many);
@@ -35,18 +44,40 @@ export const MODES = {
     desc: `${SOLO_MODES.survival.lives} vidas. ¿Hasta dónde llegas?`,
     rules: [`Tienes ${SOLO_MODES.survival.lives} vidas y las preguntas no se acaban.`, 'Cada 5 aciertos se pone un poco más difícil. ¿Hasta dónde llegas?'],
   },
+  // Escalera estelar (docs/ESCALERA.md): sin reloj, marcar y confirmar, plantarse y tres comodines propios
+  ...(SOLO_MODES.ladder ? {
+    ladder: {
+      id: 'ladder', name: SOLO_MODES.ladder.name, tone: 'green', icon: 'flecha-arriba',
+      desc: `${LADDER.steps} peldaños. ¿Te plantas o sigues?`,
+      rules: LADDER_RULES,
+    },
+  } : {}),
 };
 export const PREPARABLE_MODES = Object.keys(MODES);
 
-/** Arte de un modo para ModeCard / cabeceras (nodo SVG sin tamaño: lo dimensiona el CSS). */
-export function modeArt(mode, { animated = false } = {}) {
+/**
+ * Arte de un modo para ModeCard / cabeceras (nodo SVG sin tamaño: lo dimensiona el CSS). `card`: la ilustración grande de la
+ * tarjeta de «Jugar», si el modo tiene una propia (la Escalera estelar); sin él, su icono.
+ */
+export function modeArt(mode, { animated = false, card = false } = {}) {
   if (mode === 'classic') return rocketEl({ size: null, animated });
+  if (mode === 'ladder') return card ? ladderCardEl({ size: null, animated }) : ladderIcon({ size: null });
   return icon(MODES[mode]?.icon ?? 'jugar', { size: null });
+}
+
+/**
+ * Icono para la línea de récord de un modo: en la Escalera estelar, su medalla (cambia de metal con las estaciones pasadas);
+ * en los demás, el trofeo de siempre (o la estrella si aún no hay récord). Devuelve un nodo o el nombre de un icono.
+ */
+export function recordIcon(mode, rec) {
+  if (mode === 'ladder' && rec?.games && rec.bestCorrect > 0) { const el = recordMedalEl({ size: null, step: rec.bestCorrect }); el.classList.add('icon-art'); return el; }
+  return rec?.games ? 'trofeo' : 'estrella';
 }
 
 /** Línea de récord de un modo a partir de `records.modes[modo]` (docs/API.md §10). `null` si aún no ha jugado. */
 export function recordLine(mode, rec) {
   if (!rec || !rec.games) return null;
+  if (mode === 'ladder') return rec.bestCorrect >= LADDER.steps ? 'Récord: ¡la cima!' : rec.bestCorrect > 0 ? `Récord: peldaño ${fmtNumber(rec.bestCorrect)}` : null;      // el récord es el peldaño más alto
   if (mode === 'timeattack' || mode === 'survival') return `Récord: ${fmtNumber(rec.bestCorrect)} ${pl(rec.bestCorrect, 'acierto', 'aciertos')}`;
   return `Récord: ${fmtNumber(rec.bestScore)} puntos`;
 }
@@ -167,11 +198,20 @@ const autoTop = (grade) => control.effective(autoMaxDifficulty(grade));
 
 /**
  * Explicación de una dificultad: { title, grades, text, time, mult }.
- * `mode` cambia la línea del tiempo (contrarreloj no tiene tiempo por pregunta).
+ * `mode` cambia la línea del tiempo (contrarreloj no tiene tiempo por pregunta). En la Escalera estelar (`ladder`) la dificultad es
+ * la de SALIDA: el texto cuenta cómo sube cada 5 preguntas, no hay reloj y, en vez de multiplicador, `top` = premio de la cima.
  */
 export function difficultyInfo(value, { grade = 3, mode = 'classic' } = {}) {
   const v = normDifficulty(value);
   const d = DIFFICULTIES[v === 'auto' ? control.effective(gradeToDifficulty(grade)) : v];
+  if (mode === 'ladder') {
+    // el mismo plan que hará el servidor: 15 dificultades, cada una bajada a la encendida más alta que no la supere
+    const plan = ladderDifficulties(v, grade).map((x) => control.effective(x));
+    return {
+      title: v === 'auto' ? 'Automática' : d.name, grades: v === 'auto' ? 'Sale de tu nivel' : v === 4 ? 'Más allá de 6.º' : `${d.grades} de primaria`,
+      text: planText(plan), time: 'Sin reloj', mult: null, top: ladderCoins(plan[0], LADDER.steps), plan,
+    };
+  }
   const perQuestion = mode !== 'timeattack';
   if (v === 'auto') {
     // segundos por pregunta: el menor y el mayor de todas las que puede poner
@@ -195,15 +235,18 @@ export function difficultyInfo(value, { grade = 3, mode = 'classic' } = {}) {
   };
 }
 
-/** Opciones para un `Segmented` de dificultad: solo las encendidas. `compact` quita la línea de cursos. */
-export function difficultyOptions({ compact = false } = {}) {
+/**
+ * Opciones para un `Segmented` de dificultad: solo las encendidas. `compact` quita la línea de cursos. En la Escalera estelar
+ * (`mode: 'ladder'`) la Automática no se adapta durante la partida: sale del nivel del curso.
+ */
+export function difficultyOptions({ compact = false, mode = 'classic' } = {}) {
   return [
     { value: 1, label: 'Fácil', icon: DifficultyIcon(1), sub: compact ? undefined : '1.º-2.º' },
     { value: 2, label: 'Media', icon: DifficultyIcon(2), sub: compact ? undefined : '3.º-4.º' },
     { value: 3, label: 'Difícil', icon: DifficultyIcon(3), sub: compact ? undefined : '5.º-6.º' },
     { value: 4, label: 'Experto', icon: DifficultyIcon(4), sub: compact ? undefined : 'Reto' },
     // «Auto» (no «Automática»): con Experto son cinco opciones y en el panel lateral de «preparar» no cabe la palabra larga.
-    { value: 'auto', label: 'Auto', icon: DifficultyIcon('auto'), sub: compact ? undefined : 'Se adapta' },
+    { value: 'auto', label: 'Auto', icon: DifficultyIcon('auto'), sub: compact ? undefined : mode === 'ladder' ? 'Tu nivel' : 'Se adapta' },
   ].filter((option) => control.difficultyOn(option.value));
 }
 
@@ -217,7 +260,7 @@ export function DifficultyPicker(o = {}) {
   let value = control.effective(normDifficulty(o.value));
   const seg = Segmented({
     label: o.label ?? 'Dificultad', value, fill: true, size: o.compact ? 'md' : 'lg', class: 'jgc-diff__seg',
-    options: difficultyOptions({ compact: o.compact }),
+    options: difficultyOptions({ compact: o.compact, mode: o.mode }),
     onChange: (v) => { value = v; paint(true); o.onChange?.(v); },
   });
   const text = h('p.jgc-diff__text');
@@ -228,7 +271,8 @@ export function DifficultyPicker(o = {}) {
     text.replaceChildren(h('b', `${d.title} · ${d.grades}. `), d.text);
     mount(chips,
       Chip({ icon: 'cronometro', label: d.time }),
-      d.mult && d.mult > 1 ? Chip({ icon: 'estrella', label: `Puntos y premios ×${String(d.mult).replace('.', ',')}`, variant: 'accent' }) : null);
+      d.mult && d.mult > 1 ? Chip({ icon: 'estrella', label: `Puntos y premios ×${String(d.mult).replace('.', ',')}`, variant: 'accent' }) : null,
+      d.top ? Chip({ icon: 'moneda', label: `Premio de la cima: ${fmtNumber(d.top)} monedas`, variant: 'accent' }) : null);
     if (pop) animate(info, [{ opacity: .4, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'out', fill: 'none' });
   }
   paint(false);

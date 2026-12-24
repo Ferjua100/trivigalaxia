@@ -65,18 +65,22 @@ export const tts = {
     if (!opts.force && !this.enabled) return false;
     const clean = String(text ?? '').replace(/\s+/g, ' ').trim();
     if (!clean) return false;
-    if (opts.interrupt !== false) synth.cancel();
-    if (!voice) voice = pickVoice();
-    const u = new SpeechSynthesisUtterance(clean);
-    u.lang = voice?.lang || 'es-ES';
-    if (voice) u.voice = voice;
-    u.rate = opts.rate ?? 0.92;
-    u.pitch = opts.pitch ?? 1.05;
-    u.volume = Math.min(1, Math.max(0, opts.volume ?? 1));
-    u.onstart = () => setSpeaking(true);
-    u.onend = () => { setSpeaking(synth.speaking && synth.pending); opts.onEnd?.(); };
-    u.onerror = () => setSpeaking(false);
-    try { synth.speak(u); } catch { return false; }
+    // Todo dentro del try: hay navegadores y voces que fallan al cancelar, al asignar la voz o al empezar. Leer es una ayuda:
+    // si falla, no se oye, pero quien llama sigue (una partida no se puede quedar parada por la voz).
+    try {
+      if (opts.interrupt !== false) synth.cancel();
+      if (!voice) voice = pickVoice();
+      const u = new SpeechSynthesisUtterance(clean);
+      u.lang = voice?.lang || 'es-ES';
+      if (voice) { try { u.voice = voice; } catch { voice = null; } }
+      u.rate = opts.rate ?? 0.92;
+      u.pitch = opts.pitch ?? 1.05;
+      u.volume = Math.min(1, Math.max(0, opts.volume ?? 1));
+      u.onstart = () => setSpeaking(true);
+      u.onend = () => { setSpeaking(synth.speaking && synth.pending); opts.onEnd?.(); };
+      u.onerror = () => setSpeaking(false);
+      synth.speak(u);
+    } catch { return false; }
     return true;
   },
 

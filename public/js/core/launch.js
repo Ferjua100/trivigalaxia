@@ -29,6 +29,7 @@ import { soundsWanted } from '/js/core/settings.js';
 import { askReload, isOutdated } from '/js/ui/update.js';
 import { ECONOMY } from '/shared/constants.js';
 import { FORMATS_VERSION } from '/shared/formats.js';
+import { VIEWS_VERSION } from '/shared/version.js';
 
 let pendingLaunch = null;   // { game, question, finished, serverTime, receivedAt, from, body }
 let lastResult = null;      // { game, summary, rewards, wallet, from, body }
@@ -60,7 +61,8 @@ export async function startGame(ctx, body, opts = {}) {
     return false;
   }
   pendingLaunch = { ...res, receivedAt: performance.now(), from: opts.from ?? ctx.path ?? '/jugar', body: payload };
-  if (res.notice) toast.info(res.notice.message, { id: 'sonidos', icon: 'sonido-off', duration: 7000 });       // sale más corta sin las de sonido
+  // sale más corta sin las de sonido, o la Escalera estelar sale de un nivel más bajo porque el paquete no tiene de más difíciles
+  if (res.notice) toast.info(res.notice.message, res.notice.code === 'ladder_lowered' ? { id: 'escalera', icon: 'info', duration: 7000 } : { id: 'sonidos', icon: 'sonido-off', duration: 7000 });
   return ctx.navigate('/partida', { replace: !!opts.replace });
 }
 
@@ -87,6 +89,17 @@ function inProgressText(pending) {
       confirmLabel: 'Continuar la prueba', icon: 'planeta',
     };
   }
+  if (pending?.mode === 'ladder') {
+    // En la Escalera estelar dejar la partida es plantarse (docs/ESCALERA.md §4.6): lo ganado no se pierde, pero ya no se sigue subiendo.
+    const step = pending.ladder?.step ?? 0;
+    return {
+      title: 'Tu Escalera estelar está a medias',
+      message: step > 0
+        ? `Vas por el peldaño ${step}. Si empiezas otra partida, te plantas ahí y te llevas lo que tienes ganado.`
+        : '¿Quieres continuarla? Si empiezas otra, esa se cierra sin premio.',
+      confirmLabel: 'Seguir subiendo', icon: 'jugar',
+    };
+  }
   return { title: 'Tienes una partida a medias', message: '¿Quieres continuarla? Si empiezas otra, la partida a medias se pierde.', confirmLabel: 'Continuarla', icon: 'jugar' };
 }
 
@@ -94,11 +107,14 @@ async function handleInProgress(ctx, payload, opts, details) {
   // ¿qué partida es? El 409 trae { gameId, mode }; GET /api/games/current dice además si es la prueba del día
   let pending = details && typeof details === 'object' ? { mode: details.mode } : null;
   if (payload.homeworkId && details?.homeworkId === payload.homeworkId) return resumeGame(ctx, opts);   // esos mismos deberes: a seguir, sin preguntar
-  try { const cur = await api.get('/games/current', { query: { formats: FORMATS_VERSION, sounds: soundsWanted() }, timeout: 6000, retries: 0 }); if (cur?.game) pending = cur.game; } catch { /* nos vale lo del 409 */ }
+  try { const cur = await api.get('/games/current', { query: { formats: FORMATS_VERSION, sounds: soundsWanted(), views: VIEWS_VERSION }, timeout: 6000, retries: 0 }); if (cur?.game) pending = cur.game; } catch { /* nos vale lo del 409 */ }
   const t = inProgressText(pending);
   const seguir = await confirmDialog({ ...t, cancelLabel: 'Empezar otra' });
   if (seguir) return resumeGame(ctx, opts);
-  try { await api.post('/games/current/abandon'); } catch (e) { if (!api.is(e, 'not_found')) { toast.error(api.messageOf(e)); return false; } }
+  // Se deja ESA partida (`gameId`), sabiendo lo que es dejarla en su modo (`views`). Si ya no es la que hay en marcha (otro
+  // dispositivo), no se toca: al crear la nueva saldrá el aviso de la que haya de verdad.
+  try { await api.post('/games/current/abandon', { gameId: pending?.id ?? details?.gameId, views: VIEWS_VERSION }); }
+  catch (e) { if (!api.is(e, 'not_found') && e.details?.reason !== 'not_current') { toast.error(api.messageOf(e)); return false; } }
   return startGame(ctx, payload, opts);
 }
 

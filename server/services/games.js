@@ -5,19 +5,21 @@
 // Reparto de responsabilidades:
 //   soloEngine.js   reglas puras sobre el estado (tiempo, puntos, vidas, reloj, dificultad)
 //   powerups.js     reglas de los comodines
+//   solo/ladder.js  Escalera estelar: la escalera y sus tres comodines (docs/ESCALERA.md)
 //   solo/views.js   lo que puede ver el cliente (nunca la respuesta antes de contestar)
 //   este archivo    validación de lo que pide el jugador, base de datos, eventos y premios
 //
 // Cada jugada se aplica sobre una COPIA del estado dentro de una transacción; solo si todo va bien
 // la copia sustituye a la partida en memoria. Así un fallo a medias no deja la partida y la base de
 // datos contando cosas distintas.
-import { DIFFICULTIES, DIFFICULTY_AUTO, ECONOMY, GROUPS } from '../../shared/constants.js';
+import { DIFFICULTIES, DIFFICULTY_AUTO, ECONOMY, GROUPS, LADDER, ladderCoins } from '../../shared/constants.js';
 import { isNewFormat } from '../../shared/formats.js';
 import { AppError, errors } from '../lib/errors.js';
 import { gameDay, toIso } from '../lib/dates.js';
-import { bossDifficulties, startingDifficulty } from './adaptive.js';
+import { bossDifficulties, highestAllowed, startingDifficulty } from './adaptive.js';
 import { applyPowerup, assertPowerupUsable } from './powerups.js';
 import { isEmptyRewards, mergeRewards } from './rewards.js';
+import { applyLifeline, canWalk, ladderPlan, settleLadder, sustainedTable } from './solo/ladder.js';
 import { CHOSEN_MODE_IDS, MODE_RULES, PHASES, SOLO_MODE_IDS, SOLO_RULES } from './solo/rules.js';
 import { createGameStore } from './solo/store.js';
 import { answersView, gameView, lastQuestionView, questionView, shareOf } from './solo/views.js';
@@ -91,13 +93,16 @@ export default function createGamesService(ctx) {
     return { draft, result };
   }
 
-  /** Cierra una partida caducada. Una contrarreloj jugada hasta agotar el reloj se cobra igualmente. */
+  /**
+   * Cierra una partida caducada. Una contrarreloj jugada hasta agotar el reloj se cobra igualmente, y una Escalera estelar
+   * con algún peldaño superado se cierra como plantada.
+   */
   function expire(state) {
     const playedToTheEnd = Boolean(state.clock) && state.answers.length > 0 && engine.clockExpired(state);
     try {
       play(state, (draft) => {
-        engine.end(draft);
-        return finalize(draft, { abandoned: !playedToTheEnd });
+        const walked = endNow(draft, 'left');
+        return finalize(draft, { abandoned: !playedToTheEnd && !walked, expired: true });
       });
     } catch (err) {
       ctx.log.error(`no se ha podido cerrar la partida caducada ${state.id}:`, err);
@@ -125,7 +130,7 @@ export default function createGamesService(ctx) {
     const now = ctx.now();
     const q = state.current ? engine.questionOf(state, state.current.id) : null;
     return {
-      game: gameView(state, now, inventory.getPowerups(state.userId)),
+      game: gameView(state, now, inventory.getPowerups(state.userId), state.ladder ? { coinsLeftToday: ctx.services.wallet.gameCoinsRemaining(state.userId) } : undefined),
       question: q ? questionView(state, q, now, questions) : null,
       finished: state.phase === PHASES.finished,
       ...extra,
@@ -241,6 +246,42 @@ export default function createGamesService(ctx) {
     return { state: { packIds: input.packIds, difficulty: chosenDifficulty(user, input) } };
   }
 
+  /**
+   * Escalera estelar (docs/ESCALERA.md §4.3): planetas y dificultad como en una Partida rápida, más el plan de los 15 peldaños.
+   * `prepare` comprueba, con la partida ya montada, que hay 15 preguntas que servir; y con solo paquetes de profe baja la tabla
+   * de premios a la que esos paquetes pueden sostener.
+   */
+  function ladderSetup(user, input) {
+    const { state } = ownPacksSetup(user, input);
+    const allowed = control.difficultyLimit();
+    const planFrom = (table = null) => ladderPlan({ difficulty: state.difficulty, grade: user.grade, allowed, table });
+    // Automática con su nivel de salida apagado: la tabla baja a la encendida más alta, y el plan es el de ESA tabla (el mismo
+    // que eligiéndola a mano). Si no, se jugarían preguntas más difíciles por el mismo premio.
+    const start = startingDifficulty(state.difficulty, user.grade);
+    const table = highestAllowed(start, allowed);
+    return {
+      state: { ...state, difficultyPlan: planFrom(table < start ? table : null) },
+      prepare(game) {
+        const servable = engine.servable(game);
+        if (servable.length < LADDER.minQuestions) throw ladderFewQuestions(servable.length);
+        if (!game.packIds.every(questions.isProviderPack)) return null;
+        const lower = highestAllowed(sustainedTable(game.ladder.table, servable), allowed);
+        if (lower >= game.ladder.table) return null;
+        Object.assign(game, { baseDifficulty: lower, level: lower, difficultyPlan: planFrom(lower) });
+        game.ladder.table = lower;
+        const [these, have] = game.packIds.length === 1 ? ['este paquete', 'tiene'] : ['estos paquetes', 'tienen'];
+        return { code: 'ladder_lowered', message: `Con ${these} la escalera sale de nivel ${DIFFICULTIES[lower].name}: no ${have} bastantes preguntas más difíciles.` };
+      },
+    };
+  }
+
+  /** Entre lo elegido no hay 15 preguntas de cuatro opciones y sin sonido: no se puede empezar la Escalera estelar. */
+  function ladderFewQuestions(available) {
+    const needed = LADDER.minQuestions;
+    const have = available === 0 ? 'no hay ninguna' : `solo hay ${available}`;
+    return errors.conflict(`Para la Escalera estelar hacen falta ${needed} preguntas de cuatro respuestas, y aquí ${have}. Añade otro planeta.`, { reason: 'ladder_few_questions', needed, available });
+  }
+
   function adventureSetup(user, input) {
     const { adventure } = ctx.services;
     const packId = input.packId ?? input.packIds?.[0];
@@ -293,7 +334,7 @@ export default function createGamesService(ctx) {
     return ctx.services.homework.gameSetup(user.id, input.homeworkId);
   }
 
-  const SETUPS = { classic: ownPacksSetup, timeattack: ownPacksSetup, survival: ownPacksSetup, adventure: adventureSetup, daily: dailySetup, review: reviewSetup, homework: homeworkSetup };
+  const SETUPS = { classic: ownPacksSetup, timeattack: ownPacksSetup, survival: ownPacksSetup, ladder: ladderSetup, adventure: adventureSetup, daily: dailySetup, review: reviewSetup, homework: homeworkSetup };
 
   /** «Se elige antes de cada partida y se recuerda»: guarda el modo, la dificultad y los planetas. */
   function rememberChoices(user, input, state) {
@@ -332,7 +373,7 @@ export default function createGamesService(ctx) {
    * Con sonido solo salen si el cliente lo pide (`sounds`) y no las han apagado ni el jugador ni el profe; unos deberes que las
    * llevan solo piden que sepa reproducirlas (`knowsSounds`).
    * Lanza 'game_in_progress' (409) si ya hay una, y los errores de cada modo (not_found, locked,
-   * conflict, validation). Lo que el profe tenga apagado se comprueba aquí: la partida acaba como empezó.
+   * conflict, validation; en la Escalera estelar, 'ladder_few_questions' si no hay 15 preguntas de cuatro opciones). Lo que el profe tenga apagado se comprueba aquí: la partida acaba como empezó.
    * Devuelve el estado y la primera pregunta (o ninguna con `hold`).
    * @param {object} user  User interno (req.user)
    */
@@ -349,6 +390,7 @@ export default function createGamesService(ctx) {
     const difficulties = setup.state.plan ? null : control.difficultyLimit(); // con preguntas ya elegidas no hay nada que limitar
     const state = engine.newState({ userId: user.id, grade: user.grade, mode: input.mode, difficulties, teacherPacks: teacherPacksOf(setup.state.packIds), formats: input.formats, sounds: input.sounds && user.settings.questionSounds !== false && control.isSoundsOn(), ...setup.state });
     if ((!input.formats && engine.needsFormats(state)) || (!input.knowsSounds && engine.needsSounds(state))) throw errors.clientOutdated();
+    const notice = setup.prepare?.(state) ?? null; // lo último que puede impedir la partida: aún no se ha gastado ni guardado nada
     ctx.tx(() => {
       setup.onCreate?.(state);
       if (input.hold ? !engine.hasQuestions(state) : !engine.serve(state)) throw noQuestions(state, input);
@@ -356,6 +398,7 @@ export default function createGamesService(ctx) {
       store.persist(state);
     });
     store.remember(state);
+    if (notice) return payload(state, { notice });
     return payload(state, input.knowsSounds && engine.shorterBySounds(state) ? { notice: soundsLeftOut(state.total) } : {});
   }
 
@@ -370,10 +413,12 @@ export default function createGamesService(ctx) {
    * @param {number} userId
    * @param {{ formats?: boolean, sounds?: boolean }} [opts] false = quien pregunta no sabe enseñar los formatos nuevos o reproducir sonidos
    */
-  function getCurrent(userId, { formats = true, sounds: canPlay = true } = {}) {
+  function getCurrent(userId, { formats = true, sounds: canPlay = true, views = Infinity } = {}) {
     const state = active(userId);
     if (!state) return null;
     if ((!formats && engine.needsFormats(state)) || (!canPlay && engine.needsSounds(state))) throw errors.clientOutdated();
+    // Un modo que las pantallas de ese cliente no conocen (la Escalera estelar en una pestaña anterior): que recargue.
+    if ((MODE_RULES[state.mode].views ?? 0) > views) throw errors.clientOutdated();
     const feedback = state.phase === PHASES.feedback;
     return payload(state, {
       result: feedback ? state.lastResult : null,
@@ -388,7 +433,10 @@ export default function createGamesService(ctx) {
   /** Datos mínimos de la partida en curso para otros servicios (sin vistas ni inventario). */
   function peek(userId) {
     const state = active(userId);
-    return state && { id: state.id, mode: state.mode, phase: state.phase, dailyDay: state.dailyDay, adventure: state.adventure, ...homeworkIdOf(state) };
+    return state && {
+      id: state.id, mode: state.mode, phase: state.phase, dailyDay: state.dailyDay, adventure: state.adventure, ...homeworkIdOf(state),
+      ...(state.ladder && { ladder: { step: state.ladder.step, coins: ladderCoins(state.ladder.table, state.ladder.step) } }),
+    };
   }
 
   /**
@@ -408,6 +456,8 @@ export default function createGamesService(ctx) {
    * @param {{ seq: number, answer: number|boolean|Array<number|null>|string|null, advance?: boolean, gameId?: string }} input
    *        seq = el de la pregunta servida; answer null = se acabó el tiempo;
    *        advance = servir ya la siguiente pregunta en la misma respuesta; gameId = id de la partida (opcional)
+   * En la Escalera estelar contestar es CONFIRMAR: no se puede deshacer, sin respuesta es un 400 (no hay reloj que se
+   * agote) y `advance` no cuenta (tras cada acierto se elige entre seguir y plantarse).
    */
   function answer(userId, { seq, answer: given, advance = false, gameId }) {
     const state = requireActive(userId, gameId);
@@ -423,8 +473,11 @@ export default function createGamesService(ctx) {
       if (outcome.type === 'retry') return { result: retryResult(outcome, draft, seq) };
 
       const { question: q, entry } = outcome;
+      // Escalera estelar: no hay reloj y se puede pensar lo que haga falta. Para que un rato largo no dispare el «tiempo medio»
+      // de las estadísticas, cada respuesta entra, como mucho, con el tiempo que tendría esa pregunta en una partida con reloj.
+      const statMs = draft.ladder ? Math.min(entry.ms, engine.normalMs(q)) : entry.ms;
       const recorded = activity.recordAnswer({
-        userId, questionId: q.id, packId: q.packId, difficulty: q.d, correct: entry.correct, ms: entry.ms,
+        userId, questionId: q.id, packId: q.packId, difficulty: q.d, correct: entry.correct, ms: statMs,
         streak: entry.correct ? draft.streak : 0, mode: draft.mode, online: false,
         practice: Boolean(draft.homework) && !draft.homework.rewarded, // repetir deberes: sin misiones ni logros
       });
@@ -435,7 +488,7 @@ export default function createGamesService(ctx) {
       draft.lastResult = answered;
       if (draft.phase === PHASES.finished) return { result: answered, ...finalize(draft) };
       // En contrarreloj el reloj no para: la siguiente pregunta sale siempre en la misma respuesta.
-      if ((advance || draft.clock) && !engine.serve(draft)) return { result: answered, ...finalize(draft) };
+      if (((advance && !draft.ladder) || draft.clock) && !engine.serve(draft)) return { result: answered, ...finalize(draft) };
       return { result: answered };
     });
     return payload(draft, result);
@@ -459,6 +512,24 @@ export default function createGamesService(ctx) {
       return applyPowerup(draft, powerup, { questions, engine, replacement });
     });
     return payload(draft, { powerup, effect });
+  }
+
+  /**
+   * Escalera estelar: gasta uno de sus tres comodines en la pregunta en curso (docs/ESCALERA.md §4.5). Son gratis y uno de
+   * cada por partida; se pueden juntar varios en la misma pregunta. Qué quita o qué enseña cada uno lo decide el servidor.
+   * @param {number} userId
+   * @param {{ lifeline: 'half'|'crowd'|'lumi', seq: number, gameId?: string }} input
+   */
+  function useLifeline(userId, { lifeline, seq, gameId }) {
+    const state = requireActive(userId, gameId);
+    if (!state.ladder) throw errors.conflict('Ese comodín solo vale en la Escalera estelar.', { reason: 'not_allowed' });
+    if (state.phase !== PHASES.question) throw errors.conflict('Ahora no hay ninguna pregunta en la que usar el comodín.', { reason: 'no_question' });
+    if (seq !== state.current.seq) throw errors.conflict('Esa pregunta ya no es la actual.', { reason: 'not_current', seq: state.current.seq });
+    if (state.ladder.used.includes(lifeline)) throw errors.conflict('Ese comodín ya lo has gastado en esta partida.', { reason: 'lifeline_used' });
+    const q = engine.questionOf(state, state.current.id);
+    if (!q) throw errors.conflict('Esa pregunta ya no está disponible.');
+    const { draft, result: effect } = play(state, (draft) => applyLifeline(draft, lifeline, q));
+    return payload(draft, { lifeline, effect: structuredClone(effect) });
   }
 
   /** Nombre y aspecto de los paquetes de profe de unas preguntas que entran con la partida empezada. */
@@ -519,27 +590,60 @@ export default function createGamesService(ctx) {
     }
   }
 
-  /** Termina antes de tiempo cobrando lo ganado (solo modos sin fin: contrarreloj y supervivencia). */
+  /**
+   * Termina la partida ahora mismo. En la Escalera estelar, con algún peldaño superado, eso es plantarse (`outcome`:
+   * 'walked' si lo ha pedido, 'left' si ha salido o ha caducado): cobra el último peldaño superado.
+   * @returns {boolean} si ha sido plantarse
+   */
+  function endNow(draft, outcome) {
+    const pending = draft.ladder ? draft.current?.id ?? null : null;
+    const walked = engine.walkAway(draft, outcome);
+    if (!walked) engine.end(draft);
+    if (pending) markSeen(draft, pending); // la pregunta que tenía a la vista no vuelve en la partida siguiente
+    return walked;
+  }
+
+  /** Apunta como vista una pregunta que se ha enseñado y no se ha contestado (las contestadas las apunta activity.recordAnswer). */
+  function markSeen(state, questionId) {
+    const q = engine.questionOf(state, questionId);
+    if (!q) return;
+    // Como en activity.recordAnswer: de un paquete de profe que ya no existe (o de una pregunta que ya ha quitado) no queda rastro.
+    const kept = questions.isProviderPack(q.packId) ? Boolean(ctx.services.customPacks?.isTracked(q.packId) && questions.getQuestion(questionId)) : true;
+    if (kept) questions.markSeen(state.userId, [questionId]);
+  }
+
+  /**
+   * Termina antes de tiempo cobrando lo ganado (contrarreloj y supervivencia). En la Escalera estelar es «Me planto»: hace
+   * falta haber superado algún peldaño.
+   */
   function finish(userId, { gameId } = {}) {
     const state = requireActive(userId, gameId);
     if (!MODE_RULES[state.mode].earlyFinish) {
       throw errors.conflict('Esta partida hay que jugarla hasta el final. Si quieres dejarla, tendrás que abandonarla.', { reason: 'cannot_finish' });
     }
+    if (state.ladder && !canWalk(state)) throw errors.conflict('Todavía no has subido ningún peldaño.', { reason: 'cannot_finish' });
     const { draft, result } = play(state, (draft) => {
-      engine.end(draft);
+      endNow(draft, 'walked');
       return finalize(draft);
     });
     return payload(draft, result);
   }
 
-  /** Abandona la partida: sin premios, salvo los aciertos de unos deberes a medias (los fallos ya quedaron guardados al contestar). */
-  function abandon(userId, { gameId } = {}) {
+  /**
+   * Abandona la partida: sin premios, salvo los aciertos de unos deberes a medias (los fallos ya quedaron guardados al contestar).
+   * En la Escalera estelar, con algún peldaño superado, salir es plantarse (`abandoned: false`): nunca deja peor ni mejor.
+   * `views`: versión de las pantallas de quien lo pide (las llamadas internas no la dan y pasan siempre).
+   */
+  function abandon(userId, { gameId, views = Infinity } = {}) {
     const state = requireActive(userId, gameId);
+    // Una pestaña anterior no conoce el modo y su aviso dice «se pierde lo que llevabas»; aquí salir es plantarse y cobrar.
+    // No toca nada: que recargue (como al pedir la partida en curso).
+    if ((MODE_RULES[state.mode].views ?? 0) > views) throw errors.clientOutdated();
     const { draft, result } = play(state, (draft) => {
-      engine.end(draft);
-      return finalize(draft, { abandoned: true });
+      const abandoned = !endNow(draft, 'left');
+      return { abandoned, ...finalize(draft, { abandoned }) };
     });
-    return payload(draft, { abandoned: true, ...result });
+    return payload(draft, result);
   }
 
   // ───────────────────────── fin de partida ─────────────────────────
@@ -556,6 +660,7 @@ export default function createGamesService(ctx) {
     }
     if (state.mode === 'review') coins = stats.correct * SOLO_RULES.reviewCoinsPerCorrect;
     if (state.mode === 'daily') coins = 0; // el reto paga una cantidad fija al completarlo
+    if (state.ladder) coins = 0;           // la Escalera estelar paga el premio de su peldaño (earnings.ladderCoins)
     return {
       answerCoins: coins,
       perfectCoins: stats.perfect && MODE_RULES[state.mode].perfectBonus ? ECONOMY.coinsPerfectGame : 0,
@@ -600,6 +705,10 @@ export default function createGamesService(ctx) {
       return { rewards: mergeRewards(granted, fromEvent), summary: { daily: { day: state.dailyDay, ...place } } };
     },
     survival: (state, stats) => ({ rewards: events.emit('survival_end', state.userId, { correct: stats.correct }), summary: {} }),
+    ladder({ userId, ladder }) {
+      const { step, finalStep, outcome, cleanStep, used } = ladder;
+      return { rewards: events.emit('ladder_end', userId, { step, finalStep, outcome, top: outcome === 'top', cleanStep, lifelines: used.length }), summary: {} };
+    },
     timeattack: (state, stats) => ({ rewards: events.emit('timeattack_end', state.userId, { correct: stats.correct }), summary: {} }),
     review(state, stats) {
       const fromEvent = events.emit('review_done', state.userId, { correct: stats.correct, cleared: state.cleared });
@@ -652,23 +761,28 @@ export default function createGamesService(ctx) {
    * y resumen. Una partida abandonada o sin ninguna respuesta no da premios ni cuenta como jugada.
    * @returns {{ summary: object, rewards: object, wallet: object }}
    */
-  function finalize(state, { abandoned = false } = {}) {
-    const { userId, mode } = state;
+  function finalize(state, { abandoned = false, expired = false } = {}) {
+    const { userId, mode, ladder } = state;
     const now = ctx.now();
+    // Escalera estelar sin cerrar y sin abandonar: no quedaba pregunta que servir. Termina como plantada.
+    if (ladder && !ladder.outcome && !abandoned) settleLadder(state, 'walked');
     const stats = engine.stats(state);
     const counted = !abandoned && stats.answered > 0;
     // Lo que los oyentes ya dieron durante la partida (logros, misiones) existe aunque se abandone.
     let total = mergeRewards(state.earned);
-    const earnings = { answerCoins: 0, perfectCoins: 0, starCoins: 0, bossCoins: 0, bossGems: 0, dailyCoins: 0, answerXp: 0, completionXp: 0 };
+    const earnings = { answerCoins: 0, perfectCoins: 0, starCoins: 0, bossCoins: 0, bossGems: 0, dailyCoins: 0, answerXp: 0, completionXp: 0, ...(ladder && { ladderCoins: 0 }) };
     const parts = { stars: null, adventure: null, daily: null, review: null, homework: null, records: null };
+    // Peldaño con el que cobra (0 si no cobra nada) y premio de la tabla para ese peldaño.
+    const ladderEnd = ladder && { finalStep: ladder.finalStep ?? 0, coins: ladderCoins(ladder.table, ladder.finalStep ?? 0) };
 
     if (state.homework) {
       const settled = settleHomework(state, stats, earnings);
       total = mergeRewards(total, settled.rewards);
       parts.homework = settled.summary;
     } else if (counted) {
-      Object.assign(earnings, baseEarnings(state, stats));
-      total = mergeRewards(total, rewards.grant(userId, { coins: earnings.answerCoins + earnings.perfectCoins, xp: earnings.answerXp + earnings.completionXp }, { reason: `game:${mode}`, gameCoins: true }));
+      Object.assign(earnings, baseEarnings(state, stats), ladderEnd && { ladderCoins: ladderEnd.coins });
+      const gameCoins = earnings.answerCoins + earnings.perfectCoins + (earnings.ladderCoins ?? 0);
+      total = mergeRewards(total, rewards.grant(userId, { coins: gameCoins, xp: earnings.answerXp + earnings.completionXp }, { reason: `game:${mode}`, gameCoins: true }));
       const ending = ENDINGS[mode]?.(state, stats, earnings);
       if (ending) {
         total = mergeRewards(total, ending.rewards);
@@ -680,7 +794,10 @@ export default function createGamesService(ctx) {
         correct: stats.correct, total: stats.answered, score: stats.score, maxStreak: stats.maxStreak, perfect: stats.perfect,
         weeklyPoints: Math.min(stats.score, SOLO_RULES.maxWeeklyPointsPerGame),
         coins: total.coins, xp: total.xp, durationMs: stats.durationMs,
-        meta: { gameId: state.id, trial: state.trial, adventure: state.adventure, stars: parts.stars, dailyDay: state.dailyDay, lives: state.lives },
+        meta: {
+          gameId: state.id, trial: state.trial, adventure: state.adventure, stars: parts.stars, dailyDay: state.dailyDay, lives: state.lives,
+          ...(ladder && { ladder: { table: ladder.table, step: ladder.step, finalStep: ladderEnd.finalStep, outcome: ladder.outcome, lifelines: [...ladder.used] } }),
+        },
       });
       total = mergeRewards(total, game.rewards);
       parts.records = {
@@ -691,6 +808,13 @@ export default function createGamesService(ctx) {
       };
     }
     if (stats.durationMs > 0) sql.addPlayMs.run(userId, gameDay(now), stats.durationMs);
+    if (ladder) {
+      // step = peldaño más alto superado · finalStep = con el que cobra · coins = premio de la tabla (lo cobrado de verdad va en rewards)
+      parts.ladder = {
+        table: ladder.table, step: ladder.step, finalStep: ladderEnd.finalStep, outcome: ladder.outcome, top: ladder.outcome === 'top',
+        coins: ladderEnd.coins, lifelinesUsed: [...ladder.used], expired,
+      };
+    }
 
     const summary = {
       gameId: state.id,
@@ -757,7 +881,8 @@ export default function createGamesService(ctx) {
     const current = peek(user.id);
     const usedPackId = packs.trialPackToday(user.id);
     return {
-      current: current && { id: current.id, mode: current.mode, phase: current.phase },
+      // En una Escalera estelar va además por dónde sube: dejarla es plantarse, y la pantalla dice con qué peldaño y qué premio.
+      current: current && { id: current.id, mode: current.mode, phase: current.phase, ...(current.ladder && { ladder: current.ladder }) },
       daily: ctx.services.dailyChallenge.status(user.id),
       review: { pending: ctx.services.review.pending(user.id).length, off: !control.isModeOn('review') },
       trial: { available: usedPackId === null, usedPackId },
@@ -798,7 +923,7 @@ export default function createGamesService(ctx) {
   }
 
   return {
-    create, getCurrent, peek, next, answer, usePowerup, skipSound, finish, abandon, keepPackQuestions, lastResult, records, overview, sweep, init,
+    create, getCurrent, peek, next, answer, usePowerup, useLifeline, skipSound, finish, abandon, keepPackQuestions, lastResult, records, overview, sweep, init,
     /** Nº de partidas individuales en curso (para estadísticas del servidor). */
     activeCount: () => store.size(),
     MODES: SOLO_MODE_IDS,

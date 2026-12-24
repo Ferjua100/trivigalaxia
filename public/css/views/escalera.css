@@ -1,0 +1,424 @@
+/* TriviGalaxia — ESCALERA ESTELAR (modo `ladder`): la partida (views/escalera/juego.js) y su bloque de resultados.
+   Todo va prefijado con «esc-». La composición base es la de cualquier partida (GameLayout / GameHud, hub.css y partida.css);
+   aquí solo está lo propio: la escalera, su barra plegada, Lumi presentando, el público, los comodines y «¡Confirmo!».
+   Ancho y apaisado (portátil, pizarra): la escalera entera a la derecha. Móvil y tableta de pie: plegada en una barra. */
+
+.esc [hidden], .esc-ladder [hidden] { display: none !important; }
+
+/* ------------------------------------------------------------------ */
+/* Cabecera                                                            */
+/* ------------------------------------------------------------------ */
+.esc-title span { display: inline-flex; align-items: center; gap: .35rem; }
+.esc-title span > svg { width: 1.25em; height: 1.25em; flex: none; }
+.esc-title strong { font-size: var(--fs-sm); color: var(--text-dim); font-family: var(--font-body); font-weight: 700; }
+.esc-purse .score__icon > svg { width: 100%; height: 100%; }
+.esc-hud .qprog { max-width: 22rem; }
+
+/* ------------------------------------------------------------------ */
+/* Composición                                                         */
+/* ------------------------------------------------------------------ */
+.esc .gplay__stage { padding-top: clamp(1rem, .5rem + 1.6vh, 2rem); gap: clamp(1rem, .4rem + 1.6vw, 2.2rem); }
+.esc .gplay__col { gap: clamp(.6rem, .25rem + 1.3vh, 1.25rem); }
+.esc .gplay__bottom { gap: .7rem 1rem; min-height: 4.6rem; }
+.esc-top { display: flex; flex-direction: column; gap: clamp(.5rem, .25rem + 1vh, .9rem); min-width: 0; }
+.esc-side { display: none; }
+
+/* Con imagen: el público cede sitio encogiendo los dibujos, y en pantallas anchas y bajas (tarjeta a la izquierda y respuestas a la
+   derecha, picture.css) cada pieza propia del modo tiene su fila. */
+.partida.has-crowd .esc.has-qimg .qcard__pic { --qpic: 6rem; }
+.partida.has-crowd .esc.has-oimg .answer--img { --opic: 3rem; }
+@media (min-width: 56rem) and (max-height: 56rem) {
+  .esc.gplay.has-qimg .gplay__col { grid-template-rows: auto minmax(0, 1fr) auto auto; row-gap: .6rem; }
+  .esc.gplay.has-qimg .gplay__col > .esc-top { grid-row: 1; }
+  .esc.gplay.has-qimg .gplay__col > .qcard { grid-row: 2; grid-column: 1; }
+  .esc.gplay.has-qimg .gplay__col > .partida-answers { grid-row: 2; grid-column: 2; }
+  .esc.gplay.has-qimg .gplay__col > .esc-crowd { grid-row: 3; }
+  .esc.gplay.has-qimg .gplay__col > .gplay__bottom { grid-row: 4; }
+}
+
+@media (min-width: 64rem) and (orientation: landscape) {
+  .esc .gplay__stage { align-items: stretch; padding-bottom: var(--sp-4); }
+  .esc .gplay__col { max-width: 60rem; justify-content: center; }
+  .esc-bar { display: none !important; }
+  .esc-side {
+    display: flex; flex-direction: column; gap: .5rem; flex: none; width: clamp(14.5rem, 19vw, 21rem); align-self: stretch;
+    position: sticky; top: .8rem; max-height: calc(100vh - 6.6rem); max-height: calc(100dvh - 6.6rem); min-height: 26rem;
+    padding: .7rem .7rem .75rem; border-radius: var(--r-xl); background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line), var(--sh-2), var(--sh-inset-hi);
+  }
+}
+.esc-side__title { display: flex; align-items: center; justify-content: center; gap: .4rem; margin: 0; font: 600 var(--fs-md)/1.1 var(--font-display); color: var(--text); }
+.esc-side__title > svg { width: 1.5rem; height: 1.5rem; flex: none; }
+
+/* ------------------------------------------------------------------ */
+/* La escalera                                                         */
+/* ------------------------------------------------------------------ */
+.esc-ladder { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: .45rem; }
+.esc-ladder__rail { position: relative; flex: 1 1 auto; min-height: 0; padding-left: 2.5rem; }
+.esc-ladder__rail::before {          /* el carril por el que sube la nave */
+  content: ''; position: absolute; left: 1.08rem; top: .5rem; bottom: .5rem; width: .2rem; border-radius: 1rem;
+  background: repeating-linear-gradient(180deg, var(--line-strong) 0 .45rem, transparent .45rem .8rem);
+}
+.esc-rungs { height: 100%; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(16, minmax(0, 1fr)); gap: clamp(.14rem, .45vh, .3rem); }
+.esc-rung {
+  position: relative; min-height: 0; display: flex; align-items: center; gap: .4rem; padding: 0 .55rem 0 .3rem; border-radius: var(--r-md);
+  background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); color: var(--text-dim);
+  font: 600 clamp(.8rem, 2vh, 1.15rem)/1 var(--font-display); transition: background var(--t-med), color var(--t-med), box-shadow var(--t-med);
+}
+.esc-rung::before {                  /* el peldaño se engancha al carril */
+  content: ''; position: absolute; right: 100%; top: 50%; width: 1.05rem; height: .16rem; margin-top: -.08rem; background: var(--line-strong); border-radius: 1rem;
+}
+.esc-rung__n { flex: none; width: 1.55em; height: 1.55em; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, .1); color: var(--text); font-size: .92em; }
+.esc-rung__art { flex: none; display: grid; place-items: center; width: 2.3em; height: 1.55em; }
+.esc-rung--summit .esc-rung__art { width: 1.7em; height: 1.7em; }
+.esc-rung__art > svg { width: 100%; height: 100%; }
+.esc-rung__tag { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 .78em/1 var(--font-body); letter-spacing: .02em; }
+/* estaciones y cima llevan rótulo: su dibujo y sus huecos ceden lo justo para que «Estación» y «La cima» se lean enteros */
+.esc-rung--station, .esc-rung--summit { gap: .28rem; padding-right: .45rem; }
+.esc-rung--station .esc-rung__art { width: 1.95em; }
+.esc-rung--station .esc-rung__tag, .esc-rung--summit .esc-rung__tag { letter-spacing: 0; }
+.esc-rung__prize { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: .22rem; color: var(--text); }
+.esc-rung__coin { width: 1.05em; height: 1.05em; display: grid; }
+.esc-rung__coin > svg { width: 100%; height: 100%; }
+.esc-rung__mark { position: absolute; right: -.3em; top: -.28em; z-index: 1; width: 1.05em; height: 1.05em; display: none; place-items: center; border-radius: 50%; background: var(--ok); color: #06301C; box-shadow: 0 0 0 1.5px var(--bg-deep); }
+.esc-rung__mark > svg { width: 72%; height: 72%; }
+/* estaciones y cima: se distinguen por su dibujo y su rótulo, no solo por el borde */
+.esc-rung--station { box-shadow: inset 0 0 0 2px var(--info); color: var(--text); }
+.esc-rung--summit { box-shadow: inset 0 0 0 2px var(--accent); color: var(--text); }
+/* superado */
+.esc-rung[data-state='done'] { background: rgba(111, 233, 166, .17); box-shadow: inset 0 0 0 1.5px var(--ok); color: var(--text); }
+.esc-rung[data-state='done'] .esc-rung__mark { display: grid; }
+.esc-rung--station[data-state='done'] { box-shadow: inset 0 0 0 2px var(--ok), 0 0 .7rem rgba(111, 233, 166, .45); }
+/* el de ahora */
+.esc-rung[data-state='now'] {
+  background: linear-gradient(180deg, var(--accent-hi), var(--accent)); color: var(--accent-ink); z-index: 1;
+  box-shadow: 0 0 0 2px #fff, 0 0 1.1rem var(--accent-glow);
+}
+.esc-rung[data-state='now'] .esc-rung__prize, .esc-rung[data-state='now'] .esc-rung__n { color: var(--accent-ink); }
+.esc-rung[data-state='now'] .esc-rung__n { background: rgba(255, 255, 255, .45); }
+/* se llegó, pero se cayó: no se cobran */
+.esc-rung[data-state='lost'] { opacity: .6; }
+.esc-rung[data-state='lost'] .esc-rung__prize { text-decoration: line-through; }
+.esc-rung[data-state='missed'] { box-shadow: inset 0 0 0 2px var(--bad); }
+.esc-rung--base { background: none; box-shadow: inset 0 0 0 1.5px var(--line); border-style: dashed; justify-content: center; opacity: .8; }
+.esc-rung--base .esc-rung__tag { flex: none; }
+
+.esc-ship { position: absolute; left: .12rem; top: 0; width: 2.1rem; aspect-ratio: 48 / 56; translate: 0 calc(var(--esc-y, 0px) - 50%); z-index: 2; pointer-events: none; filter: drop-shadow(0 .2rem .35rem rgba(3, 5, 25, .6)); }
+.esc-ship > svg { width: 100%; height: 100%; }
+
+.esc-ladder__safe {
+  flex: none; margin: 0; padding: .42rem .6rem; border-radius: var(--r-md); text-align: center; text-wrap: balance;
+  background: var(--surface-sunk); color: var(--text-dim); font: 700 var(--fs-xs)/1.25 var(--font-body);
+}
+.esc-ladder__safe.is-safe { color: var(--text); box-shadow: inset 0 0 0 1.5px var(--info); }
+
+/* durante el suspense late el peldaño que se está jugando */
+.partida.is-suspense .esc-rung[data-state='now'] { animation: esc-now .7s var(--e-in-out) infinite alternate; }
+@keyframes esc-now { from { transform: scale(1); } to { transform: scale(1.045); } }
+
+/* ---------- plegada en una barra (móvil y tableta de pie) ---------- */
+.esc-bar {
+  display: flex; align-items: center; gap: .55rem; width: 100%; min-height: var(--tap); padding: .3rem .65rem .3rem .45rem; border: 0; border-radius: var(--r-lg); cursor: pointer;
+  background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line-strong), var(--sh-1); color: var(--text); font: 700 var(--fs-sm)/1.15 var(--font-body); text-align: left;
+}
+.esc-bar:hover { background: var(--surface-2); }
+.esc-bar__ship { flex: none; width: 1.7rem; height: 2rem; }
+.esc-bar__ship > svg { width: 100%; height: 100%; }
+.esc-bar__parts { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .5rem; }
+.esc-bar__part { white-space: nowrap; color: var(--text-dim); }
+.esc-bar__part b { font: 600 1.12em/1 var(--font-display); color: var(--text); }
+.esc-bar__part + .esc-bar__part::before { content: '·'; margin-right: .5rem; color: var(--text-mute); }
+.esc-bar__part[data-key='now'] b { color: var(--accent-hi); }
+.esc-bar__more { flex: none; width: 1.3rem; height: 1.3rem; color: var(--text-dim); }
+.esc-bar__more > svg { width: 100%; height: 100%; }
+
+/* la escalera entera abierta desde la barra */
+.esc-sheet .modal__body { display: flex; }
+.esc-sheet .esc-ladder { width: 100%; height: min(34rem, 100vh - 15rem); height: min(34rem, 100dvh - 15rem); min-height: 19rem; text-align: left; }
+.esc-sheet .esc-rung { font-size: clamp(.8rem, 2.1vh, 1.05rem); }
+
+/* ------------------------------------------------------------------ */
+/* Lumi presenta                                                       */
+/* ------------------------------------------------------------------ */
+.esc-host { display: flex; align-items: center; gap: .55rem; min-height: 3.5rem; }
+.esc-host__lumi { flex: none; width: 3.5rem; display: grid; }
+.esc-host__lumi .tg-lumi-wrap { width: 100%; }
+.esc-host__lumi .tg-lumi-say { display: none !important; }
+.esc-host__say {
+  position: relative; margin: 0; display: flex; align-items: center; gap: .5rem; min-width: 0; padding: .5rem .9rem; border-radius: 1.15rem 1.15rem 1.15rem .35rem;
+  background: #fff; color: var(--ink); font: 700 var(--fs-md)/1.25 var(--font-body); box-shadow: 0 .22rem 0 var(--paper-3), var(--sh-1);
+}
+.esc-host.is-quiet .esc-host__say { visibility: hidden; }
+.esc-host__icon { display: none; flex: none; width: 1.7rem; height: 1.7rem; }
+.esc-host__icon > svg { width: 100%; height: 100%; }
+/* su respuesta a la llamada: se queda fija y se distingue de una frase suelta por la antena y el marco */
+.esc-host__say.is-call { background: #FFF6D6; color: #3A2B00; box-shadow: 0 0 0 3px var(--accent), 0 .22rem 0 3px var(--accent-lo), var(--sh-2); }
+.esc-host__say.is-call .esc-host__icon, .esc-host__say.is-ringing .esc-host__icon { display: grid; }
+.esc-host__say.is-ringing .esc-host__icon { animation: esc-ring .28s var(--e-in-out) infinite alternate; }
+@keyframes esc-ring { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }
+
+/* ------------------------------------------------------------------ */
+/* El público                                                          */
+/* ------------------------------------------------------------------ */
+.esc-crowd {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: .4rem 1.1rem; padding: .55rem .9rem .5rem; border-radius: var(--r-xl);
+  background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line), var(--sh-1), var(--sh-inset-hi);
+}
+.esc-crowd__people { display: grid; grid-template-columns: repeat(3, 2.25rem); gap: .1rem .3rem; align-self: center; }
+.esc-crowd__one { display: grid; }
+.esc-crowd__one > svg { width: 100%; height: auto; }
+.esc-crowd__main { display: grid; gap: .3rem; min-width: 0; }
+.esc-crowd__cap { margin: 0; font: 800 var(--fs-xs)/1.2 var(--font-body); color: var(--text-dim); text-align: center; }
+.esc-crowd__bars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(.4rem, 2vw, 1.4rem); align-items: end; }
+.esc-vote { --c: var(--ans-a); --c-hi: var(--ans-a-hi); display: grid; grid-template-rows: auto clamp(2.6rem, 7vh, 4.6rem) auto; justify-items: center; gap: .2rem; min-width: 0; }
+.esc-vote[data-i='1'] { --c: var(--ans-b); --c-hi: var(--ans-b-hi); }
+.esc-vote[data-i='2'] { --c: var(--ans-c); --c-hi: var(--ans-c-hi); }
+.esc-vote[data-i='3'] { --c: var(--ans-d); --c-hi: var(--ans-d-hi); }
+.esc-vote__pct { min-height: 1em; font: 600 var(--fs-md)/1 var(--font-display); color: var(--text); white-space: nowrap; }
+.esc-vote.is-top .esc-vote__pct { font-size: var(--fs-lg); color: var(--accent-hi); }
+.esc-vote__track { position: relative; width: 100%; max-width: 5.5rem; height: 100%; overflow: hidden; border-radius: .55rem .55rem .2rem .2rem; background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); }
+.esc-vote__fill { position: absolute; inset: 0; transform-origin: 50% 100%; transform: scaleY(var(--v, 0)); background: linear-gradient(180deg, var(--c-hi), var(--c)); border-radius: .4rem .4rem 0 0; }
+.esc-vote__who { display: inline-flex; align-items: center; gap: .28rem; font: 600 var(--fs-sm)/1 var(--font-display); color: var(--text); }
+.esc-vote__shape { width: 1.3rem; height: 1.3rem; display: grid; place-items: center; border-radius: .35rem; background: var(--c); }
+.esc-vote__shape > svg { width: 68%; height: 68%; }
+.esc-vote.is-out { opacity: .38; }
+.esc-vote.is-out .esc-vote__who { text-decoration: line-through; }
+
+/* ------------------------------------------------------------------ */
+/* Comodines, «¡Confirmo!» y «Me planto»                               */
+/* ------------------------------------------------------------------ */
+.esc-aids { flex: none; }
+.esc .esc-aid { width: 5.1rem; cursor: pointer; }
+.esc .esc-aid .powerup__icon > svg { width: 2.2rem; height: 2.2rem; }
+.esc .esc-aid .powerup__name { text-wrap: balance; text-align: center; }
+.esc .esc-aid:disabled { cursor: default; }
+.esc .esc-aid:disabled:not(.is-spent) { filter: saturate(.6) brightness(.85); opacity: .8; }
+.esc .esc-aid.is-spent .powerup__name { text-decoration: line-through; }
+.esc-confirm { min-width: min(100%, 15rem); }
+.esc-confirm:disabled { filter: saturate(.25) brightness(.8); opacity: .75; }
+.esc-confirm.is-ready { animation: esc-ready 1.1s var(--e-in-out) infinite; }
+@keyframes esc-ready { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+.esc .gplay__bottom > .esc-walk { min-width: 0; }
+
+/* El altavoz asoma por debajo de la tarjeta: va por encima de lo que tenga debajo (el aro de la respuesta marcada, el público),
+   y el rótulo del público empieza más abajo que él, para que no lo tape. */
+.esc .qcard { z-index: 2; }
+.partida .esc .esc-crowd { padding-top: 1rem; }
+/* partir palabras, solo las largas: «res-balan» o «siem-pre» cuestan de leer en 1.º y 2.º */
+.esc .answer__text { hyphenate-limit-chars: 10 4 4; -webkit-hyphenate-limit-before: 4; -webkit-hyphenate-limit-after: 4; }
+
+/* la respuesta que Lumi ha dicho que es: se resalta, pero no se marca por el niño */
+.esc .answer.esc-hinted { box-shadow: 0 0 0 4px #fff, 0 0 0 8px var(--info), 0 0 1.4rem var(--info); }
+.esc .answer.esc-hinted.is-marked { box-shadow: 0 0 0 4px #fff, 0 0 0 8px var(--accent), 0 0 1.4rem var(--accent-glow); }
+.esc .answer.esc-hinted::after {
+  content: 'Lumi dice que es esta'; position: absolute; top: -.75rem; right: .8rem; z-index: 2; padding: .18rem .6rem; border-radius: var(--r-pill);
+  background: var(--info); color: #06263A; font: 800 var(--fs-2xs)/1.2 var(--font-body); box-shadow: var(--sh-1);
+}
+/* suspense: todo quieto menos la elegida */
+.partida.is-suspense .esc .answer.is-disabled { filter: saturate(.3) brightness(.62); }
+.partida.is-suspense .esc .qcard { filter: brightness(.94); }
+
+/* aviso de «Me planto» */
+.esc-walkmsg { display: grid; gap: .35rem; }
+.esc-walkmsg p { margin: 0; }
+.esc-walkmsg__big { font: 600 var(--fs-xl)/1.2 var(--font-display); color: var(--accent-hi); text-wrap: balance; }
+
+/* ------------------------------------------------------------------ */
+/* Portátil bajo (1366×768): todo a la vista, también con el público   */
+/* ------------------------------------------------------------------ */
+@media (min-width: 64rem) and (max-height: 52rem) {
+  .esc .qcard { padding-block: .9rem 1.05rem; gap: .4rem; }
+  .esc .qcard__text { min-height: 1.6em; font-size: clamp(1.2rem, .9rem + 1vw, 1.7rem); }
+  .esc .answer__face { min-height: 3.9rem; }
+  .esc-host { min-height: 3rem; }
+  .esc-host__lumi { width: 3rem; }
+  .esc-host__say { padding-block: .4rem; font-size: var(--fs-sm); }
+  .esc .gplay__bottom { min-height: 4.2rem; }
+  .esc .esc-aid { padding-block: .3rem; }
+  .esc .pwbar { padding-block: .5rem .4rem; }
+  .partida.has-crowd .esc .qcard__top { display: none; }
+  .partida.has-crowd .esc .gplay__col { gap: .5rem; }
+  .partida.has-crowd .esc .qcard { padding-block: .7rem .85rem; }
+  .esc-crowd { padding-block: .4rem .35rem; }
+  .esc-vote { grid-template-rows: auto 3rem auto; }
+  .esc-crowd__people { grid-template-columns: repeat(3, 2.1rem); }
+}
+
+/* ------------------------------------------------------------------ */
+/* Tableta de pie                                                      */
+/* ------------------------------------------------------------------ */
+@media (min-width: 40.01rem) and (orientation: portrait), (min-width: 40.01rem) and (max-width: 63.99rem) {
+  .esc .gplay__col { max-width: 46rem; }
+  .esc .pwbar__label { display: none; }          /* así comodines, «¡Confirmo!» y «Me planto» caben en una fila */
+  .esc .gplay__bottom { gap: .7rem; }
+  .esc .gplay__bottom > .esc-confirm { min-width: 12rem; }
+  .esc .esc-aid { width: 4.8rem; }
+  .esc-bar { font-size: var(--fs-md); padding-block: .5rem; }
+  .esc-host__lumi { width: 4.2rem; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Móvil                                                               */
+/* ------------------------------------------------------------------ */
+@media (max-width: 40rem) {
+  .esc .gplay__stage { padding-top: .75rem; }
+  .esc .gplay__col { gap: .6rem; }
+  .esc-host { min-height: 2.9rem; gap: .4rem; }
+  .esc-host__lumi { width: 2.7rem; }
+  .esc-host__say { padding: .4rem .7rem; font-size: var(--fs-sm); }
+  .esc .qcard { padding: .8rem .9rem 1.8rem; gap: .4rem; }      /* abajo, sitio para el altavoz: no roza la última línea aunque llegue al borde */
+  .esc .qcard__text { font-size: clamp(1.1rem, .95rem + 1vw, 1.35rem); }
+  .esc .answers { gap: .5rem; }
+  .esc .answer__face { min-height: 3.3rem; }
+  .esc .gplay__bottom { gap: .55rem .5rem; min-height: 0; }
+  .esc .pwbar { padding: .45rem .4rem .35rem; gap: .3rem; }
+  .esc .pwbar__label { display: none; }
+  .esc .esc-aid { width: 3.55rem; padding: .3rem .1rem; }
+  .esc .esc-aid .powerup__icon > svg { width: 1.8rem; height: 1.8rem; }
+  .esc .esc-aid .powerup__name { font-size: .62rem; }
+  /* comodines y «Me planto» en una fila; «¡Confirmo!», debajo, a todo lo ancho */
+  .esc .gplay__bottom > .esc-walk { --btn-h: 3rem; --btn-px: .8rem; --btn-fs: var(--fs-md); flex: 0 1 auto; }
+  .esc .gplay__bottom > .esc-confirm { order: 3; width: 100%; --btn-h: 3.4rem; }
+  .esc .partida-answers { margin-top: .35rem; }
+  /* tras acertar: «Siguiente pregunta» y «Me planto» juntos y a mano */
+  .partida.is-next .esc .gplay__bottom { flex-wrap: nowrap; gap: .5rem; }
+  .partida.is-next .esc .gplay__bottom > .esc-next { flex: 1 1 auto; width: auto; min-width: 0; max-width: none; --btn-px: .9rem; --btn-fs: var(--fs-lg); --btn-h: 3.4rem; }
+  .partida.is-next .esc .gplay__bottom > .esc-walk { flex: none; width: auto; }
+  .partida.is-next .esc .gplay__bottom > .esc-next:only-of-type, .partida.is-next .esc .gplay__bottom > .esc-walk[hidden] ~ * { max-width: 22rem; }
+  .esc-crowd { grid-template-columns: minmax(0, 1fr); padding: .45rem .6rem .4rem; gap: .25rem; }
+  .esc-crowd__people { grid-template-columns: repeat(6, 1.5rem); justify-content: center; order: 2; display: none; }
+  .esc-vote { grid-template-rows: auto 2.3rem auto; }
+  /* con el público a la vista, su rótulo ya dice lo mismo que Lumi: su bocadillo cede el sitio (salvo que tenga su llamada) */
+  .partida.has-crowd .esc-host:not(:has(.is-call)) { display: none; }
+  .partida.has-crowd .esc .qcard__top { display: none; }
+  .esc .answer.esc-hinted::after { top: -.55rem; }
+  /* el altavoz, a la izquierda: a la derecha asoma la insignia ✓/✗ de la primera respuesta y se pisaban */
+  .esc .qcard__speak { right: auto; left: .7rem; }
+  /* con imagen en la pregunta: las etiquetas ceden el sitio (el premio ya está en la barra) y el dibujo se recoge un poco */
+  .esc.has-qimg .qcard__top { display: none; }
+  .esc.has-qimg .qcard__pic { --qpic: 7rem; margin-top: .25rem; }      /* el margen: la lupa asoma por arriba y rozaba el enunciado */
+}
+
+/* ------------------------------------------------------------------ */
+/* Si no cabe, la pantalla se recoge por pasos (juego.js → data-fit)   */
+/* ------------------------------------------------------------------ */
+/* La pantalla mide si la pregunta entera, con «¡Confirmo!», cabe en la ventana; si no, sube `data-fit` de 1 a 3.
+   1 · ceden los adornos: las etiquetas de la tarjeta (el premio ya está en la escalera o en la barra) y, con el público a la
+       vista, el bocadillo de Lumi (el rótulo del público dice lo mismo), salvo que tenga su respuesta a la llamada. */
+.esc[data-fit] .qcard__top { display: none; }
+.partida.has-crowd .esc[data-fit] .esc-host:not(:has(.is-call)) { display: none; }
+.esc[data-fit] .gplay__stage { padding-top: .7rem; padding-bottom: .5rem; }
+.esc[data-fit] .gplay__col { gap: .55rem; row-gap: .55rem; }
+.esc[data-fit] .gplay__bottom { min-height: 0; }
+.esc[data-fit] .esc-top { gap: .45rem; }
+.esc[data-fit] .esc-host { min-height: 0; }
+.esc[data-fit] .qcard { padding-block: .75rem .95rem; gap: .4rem; }
+.esc[data-fit] .qcard__text { min-height: 0; }
+.esc[data-fit] .partida-answers { margin-top: 0; }
+/* 2 · el público pasa a dos filas de barras tumbadas, colocadas como las respuestas (1 y 2 arriba, 3 y 4 abajo), y las
+       respuestas y los dibujos se aprietan un poco. */
+.esc:is([data-fit='2'], [data-fit='3']) .esc-crowd { align-items: center; gap: .2rem .9rem; padding-bottom: .45rem; }
+.esc:is([data-fit='2'], [data-fit='3']) .esc-crowd__people { grid-template-columns: repeat(3, 1.5rem); }
+.esc:is([data-fit='2'], [data-fit='3']) .esc-crowd__main { gap: .25rem; }
+.esc:is([data-fit='2'], [data-fit='3']) .esc-crowd__bars { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem clamp(.7rem, 2vw, 1.6rem); align-items: center; }
+.esc:is([data-fit='2'], [data-fit='3']) .esc-vote { grid-template-rows: none; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; justify-items: stretch; gap: .4rem; }
+.esc:is([data-fit='2'], [data-fit='3']) .esc-vote__who { order: 1; }
+.esc:is([data-fit='2'], [data-fit='3']) .esc-vote__track { order: 2; max-width: none; height: .95rem; border-radius: .5rem; }
+.esc:is([data-fit='2'], [data-fit='3']) .esc-vote__fill { --axis: x; transform-origin: 0 50%; transform: scaleX(var(--v, 0)); border-radius: 0 .4rem .4rem 0; }
+.esc:is([data-fit='2'], [data-fit='3']) .esc-vote__pct { order: 3; min-width: 3.1em; text-align: right; font-size: var(--fs-md); }
+.esc:is([data-fit='2'], [data-fit='3']) .esc-vote.is-top .esc-vote__pct { font-size: var(--fs-md); }
+.esc:is([data-fit='2'], [data-fit='3']) .answers { gap: .45rem .8rem; }
+.esc:is([data-fit='2'], [data-fit='3']) .answers:not(.answers--img) .answer__face { min-height: 3.2rem; padding-block: .25rem; }
+.esc:is([data-fit='2'], [data-fit='3']) .qcard { padding-block: .6rem .8rem; }
+.esc:is([data-fit='2'], [data-fit='3']).has-qimg .qcard__pic { --qpic: 5rem; }
+.esc:is([data-fit='2'], [data-fit='3']).has-oimg .answer--img { --opic: 3rem; }
+.esc:is([data-fit='2'], [data-fit='3']) .esc-host__lumi { width: 2.5rem; }
+.esc:is([data-fit='2'], [data-fit='3']) .esc-host__say { padding-block: .3rem; font-size: var(--fs-sm); }
+.esc:is([data-fit='2'], [data-fit='3']) .pwbar { padding-block: .35rem .3rem; }
+.esc:is([data-fit='2'], [data-fit='3']) .esc-aid { padding-block: .2rem; }
+/* 3 · lo último: los botones de abajo, más bajos, y la letra un punto menor (nunca por debajo de lo que se lee bien). */
+.esc[data-fit='3'] .gplay__stage { padding-top: .45rem; padding-bottom: .35rem; }
+.esc[data-fit='3'] .gplay__col { gap: .4rem; row-gap: .4rem; }
+.esc[data-fit='3'] .pwbar__label { display: none; }
+.esc[data-fit='3'] .esc-aid .powerup__icon > svg { width: 1.7rem; height: 1.7rem; }
+.esc[data-fit='3'] .esc-confirm { --btn-h: 3rem; }
+.esc[data-fit='3'] .gplay__bottom > .esc-walk { --btn-h: 2.75rem; }
+.esc[data-fit='3'] .gplay__bottom { gap: .5rem .7rem; }
+.esc[data-fit='3'] .esc-crowd__cap { font-size: var(--fs-2xs); }
+.esc[data-fit='3'] .answers:not(.answers--img) .answer__face { min-height: 2.9rem; }
+.esc[data-fit='3'] .qcard { padding-block: .5rem .7rem; }
+@media (max-width: 40rem) {      /* móvil: por recogida que esté la tarjeta, el altavoz no pisa la última línea del enunciado */
+  .esc.esc[data-fit] .qcard { padding-bottom: 1.7rem; }
+}
+@media (min-width: 40.01rem) {
+  /* al corregir, la insignia ✓/✗ de la respuesta de la derecha asoma justo debajo del altavoz y quedaba medio tapada: el altavoz se aparta */
+  .partida.is-next .esc .qcard__speak { right: 3rem; }
+}
+@media (min-width: 56rem) and (max-height: 56rem) {     /* con la imagen al lado, las respuestas no están debajo del altavoz: se queda en su sitio */
+  .partida.is-next .esc.has-qimg .qcard__speak { right: .8rem; }
+}
+@media (min-width: 40.01rem) {
+  .esc[data-fit='3'] .qcard__text { font-size: clamp(1.1rem, .85rem + .85vw, 1.55rem); }
+  .esc[data-fit='3'] .answer__text { font-size: clamp(1.05rem, .9rem + .55vw, 1.4rem); }
+  .esc[data-fit='3'].has-qimg .qcard__pic { --qpic: 4rem; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Resultados: el bloque del modo (views/resultados/escalera.js)       */
+/* ------------------------------------------------------------------ */
+.esc-result {
+  display: grid; gap: .7rem; width: 100%; max-width: 40rem; margin-inline: auto; padding: .85rem 1rem .9rem; border-radius: var(--r-xl); text-align: left;
+  background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line), var(--sh-1), var(--sh-inset-hi);
+}
+.esc-result__head { display: flex; align-items: center; gap: .7rem; }
+.esc-result__art { flex: none; width: 3.6rem; height: 3.6rem; display: grid; place-items: center; }
+.esc-result__art > svg { width: 100%; height: 100%; }
+.esc-result__what { display: grid; gap: .1rem; min-width: 0; }
+.esc-result__what b { font: 600 var(--fs-lg)/1.15 var(--font-display); color: var(--text); text-wrap: balance; }
+.esc-result__what span { font: 700 var(--fs-sm)/1.3 var(--font-body); color: var(--text-dim); }
+.esc-result__facts { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+.esc-result__facts > li { display: contents; }
+.esc-result__aids { display: inline-flex; align-items: center; gap: .3rem; }
+.esc-result__aids > svg { width: 1.5rem; height: 1.5rem; }
+.esc-mini__cells { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: clamp(.12rem, .5vw, .3rem); margin: 0; padding: 0; list-style: none; }
+.esc-mini__cell {
+  aspect-ratio: 1; display: grid; place-items: center; border-radius: .4rem; background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line);
+  color: var(--text-dim); font: 600 clamp(.8rem, 1.6vw, .85rem)/1 var(--font-display); letter-spacing: -.03em; font-variant-numeric: tabular-nums;
+}
+@media (max-width: 40rem) {      /* móvil: la tira ocupa todo el ancho del bloque, con casillas más anchas que altas no hace falta */
+  .esc-result { padding-inline: .6rem; }
+  .esc-mini__cells { gap: .12rem; }
+  .esc-mini__cell { border-radius: .3rem; }
+}
+.esc-mini__cell > svg { width: 92%; height: 92%; }
+.esc-mini__cell.is-station { box-shadow: inset 0 0 0 1.5px var(--info); }
+.esc-mini__cell.is-summit { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.esc-mini__cell[data-state='done'] { background: rgba(111, 233, 166, .2); box-shadow: inset 0 0 0 1.5px var(--ok); color: var(--text); }
+.esc-mini__cell[data-state='lost'] { opacity: .65; text-decoration: line-through; }
+.esc-mini__cell[data-state='missed'] { box-shadow: inset 0 0 0 2px var(--bad); }
+.esc-mini__cell.is-final { box-shadow: 0 0 0 2px #fff, 0 0 .7rem var(--accent-glow); background: linear-gradient(180deg, var(--accent-hi), var(--accent)); color: var(--accent-ink); }
+
+/* ------------------------------------------------------------------ */
+/* Accesibilidad                                                       */
+/* ------------------------------------------------------------------ */
+.reduce-motion .esc-confirm.is-ready, .reduce-motion .esc-host__say.is-ringing .esc-host__icon, .reduce-motion .partida.is-suspense .esc-rung[data-state='now'] { animation: none; }
+@media (prefers-reduced-motion: reduce) { .esc-confirm.is-ready, .esc-host__say.is-ringing .esc-host__icon, .partida.is-suspense .esc-rung[data-state='now'] { animation: none; } }
+.high-contrast .esc-rung, .high-contrast .esc-bar, .high-contrast .esc-crowd, .high-contrast .esc-side, .high-contrast .esc-result { box-shadow: inset 0 0 0 2px #fff; }
+.high-contrast .esc-rung[data-state='now'] { box-shadow: 0 0 0 3px #fff; }
+html.large-text .esc-rung__tag { display: none; }
+html.large-text .esc-rung[data-state='now'] .esc-rung__tag { display: block; }
+@media (min-width: 64rem) and (max-height: 52rem) {
+  html.large-text .esc .qcard__top, html.large-text .esc-title strong { display: none; }
+  html.large-text .esc-host__say { font-size: var(--fs-xs); }
+  html.large-text .esc .answer__face { min-height: 3.4rem; }
+  /* con el público a la vista: su rótulo ya dice lo que diría Lumi, y las barras se recogen para que «¡Confirmo!» siga a mano */
+  html.large-text .partida.has-crowd .esc-host:not(:has(.is-call)) { display: none; }
+  html.large-text .esc-vote { grid-template-rows: auto 2rem auto; }
+  html.large-text .esc-crowd { padding-block: .35rem .3rem; }
+  html.large-text .esc-crowd__people { grid-template-columns: repeat(3, 1.6rem); }
+  html.large-text .esc .gplay__bottom { min-height: 0; }
+  html.large-text .esc .pwbar__label { display: none; }
+  html.large-text .esc .gplay__bottom { flex-wrap: nowrap; gap: .6rem; }
+  html.large-text .esc .esc-aid { width: 4.4rem; }
+  html.large-text .esc-confirm { min-width: 0; --btn-px: 1.1rem; }
+  html.large-text .esc .gplay__bottom > .esc-walk { --btn-px: .8rem; white-space: nowrap; }
+}

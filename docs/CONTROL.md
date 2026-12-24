@@ -13,7 +13,7 @@ El servidor manda: el cliente oculta, pero cada regla se comprueba al empezar pa
 - El profe apaga y enciende cualquiera de los 23 planetas cuando quiera. **Al menos un planeta GRATIS tiene que quedar encendido**
   (409 `conflict`, `reason: 'last_free_pack'`): una cuenta nueva siempre tiene algo que jugar y el reto diario sale de ellos.
 - **Apagar no quita nada**: quien lo tenía lo conserva con sus estrellas y su progreso, y todo vuelve igual al encenderlo.
-- Apagado, para todos (también para el profe): no sale en Partida rápida, Contrarreloj, Supervivencia, Campaña, prueba del día,
+- Apagado, para todos (también para el profe): no sale en Partida rápida, Contrarreloj, Supervivencia, Escalera estelar, Campaña, prueba del día,
   salas privadas, batalla rápida, modo clase ni al preparar deberes; no se vende, no es oferta del día, no sale en cofres ni
   otros premios; sus preguntas no salen en Repaso (siguen guardadas y vuelven al encenderlo).
 - Desbloqueos automáticos (nivel, estrellas, racha, logro): no se conceden mientras está apagado; al encenderlo, quien cumpla el
@@ -27,11 +27,12 @@ El servidor manda: el cliente oculta, pero cada regla se comprueba al empezar pa
   un cambio del panel se nota en el reto al día siguiente.
 
 ### 1.2 Interruptores de modos y dificultades
-- Modos que se apagan: `timeattack`, `survival`, `adventure`, `daily`, `review`, `quick`, `private`, `wheel` (ruleta). Partida
+- Modos que se apagan: `timeattack`, `survival`, `ladder` (Escalera estelar, `docs/ESCALERA.md`), `adventure`, `daily`, `review`, `quick`, `private`, `wheel` (ruleta). Partida
   rápida (`classic`), deberes y modo clase no se pueden apagar. Vale para todos, también para el profe.
 - Dificultades que se apagan: 2, 3 y 4 (Media, Difícil, Experto). **Fácil siempre está encendida.** Una dificultad apagada no se
   puede elegir en ningún sitio (tampoco clase ni deberes nuevos). Donde la pone el juego (Automática, Supervivencia, niveles y
-  jefes de Campaña, batalla rápida, reto diario, completar preguntas) se usa la **encendida más alta que no la supere**. Los paquetes de
+  jefes de Campaña, batalla rápida, reto diario, completar preguntas, los tres tramos de la Escalera estelar) se usa la **encendida
+  más alta que no la supere** (en la Escalera, además, la tabla de premios es la de esa dificultad: `docs/ESCALERA.md` §4.3). Los paquetes de
   profe son la excepción: si uno solo tiene preguntas de dificultades apagadas, se usan esas antes que dejar la partida vacía.
   - Si el alumno tenía guardada en Ajustes una dificultad que se apaga, no se borra: mientras tanto juega la encendida más alta que no la supere.
   - Con una dificultad apagada en medio, la Automática no se la salta gratis: de Media a Experto (con Difícil apagada) hacen falta los
@@ -67,7 +68,9 @@ El servidor manda: el cliente oculta, pero cada regla se comprueba al empezar pa
 - Otro profe puede apagarlo o encenderlo desde el panel, y usarlo en clase, deberes y salas si está encendido, pero no editarlo,
   ver sus respuestas fuera de una vista previa de deberes, ni cambiar su precio. No hace falta comprarlo si eres profe
   (409 `already_owned`). Ponerlo en la tienda la primera vez es cosa de su autor: hasta entonces los demás profes no lo ven.
-- Un paquete comprado se juega en Partida rápida, Contrarreloj, Supervivencia, Repaso y salas privadas (mezclable con planetas). No
+- Un paquete comprado se juega en Partida rápida, Contrarreloj, Supervivencia, Repaso y salas privadas (mezclable con planetas), y en
+  la Escalera estelar si entre todo lo elegido hay 15 preguntas de cuatro opciones (`ladderCount` de cada paquete; solo con
+  paquetes, la tabla de premios puede bajar: `docs/ESCALERA.md` §4.3). No
   tiene Campaña, ni sale en batalla rápida, reto diario, oferta del día, cofres ni prueba del día. Si no hay bastantes preguntas de
   la dificultad pedida se completa con las otras del paquete; si aun así faltan, la partida es más corta. En una partida solo de paquetes
   cada pregunta sale una vez: Contrarreloj y Supervivencia terminan al acabarse las preguntas.

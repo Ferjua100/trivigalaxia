@@ -64,6 +64,7 @@ export const SOLO_MODES = {
   classic:  { id: 'classic',  name: 'Partida rápida', icon: '⚡', questions: 10, desc: '10 preguntas de los planetas que elijas.' },
   timeattack: { id: 'timeattack', name: 'Contrarreloj', icon: '⏱️', seconds: 60, maxSeconds: 180, desc: '60 segundos. ¡Acierta todas las que puedas!' },
   survival: { id: 'survival', name: 'Supervivencia', icon: '❤️', lives: 3, desc: '3 vidas. Cada vez más difícil. ¿Hasta dónde llegas?' },
+  ladder:   { id: 'ladder',   name: 'Escalera estelar', icon: '🪜', questions: 15, desc: '15 preguntas, cada una con más premio. ¿Te plantas o sigues subiendo?' },
   adventure: { id: 'adventure', name: 'Campaña', icon: '🪐', desc: 'Conquista los 10 niveles de cada planeta y vence al jefe.' },
   daily:    { id: 'daily',    name: 'Reto diario', icon: '📅', questions: 10, desc: 'Las mismas 10 preguntas para todos. Una vez al día.' },
   review:   { id: 'review',   name: 'Repaso', icon: '🧠', questions: 10, desc: 'Vuelve a intentar las preguntas que fallaste.' },
@@ -74,6 +75,58 @@ export const ONLINE_MODES = {
   private: { id: 'private', name: 'Sala privada', icon: '🔑', minPlayers: 2, maxPlayers: 8 },
   class:   { id: 'class',   name: 'Modo clase', icon: '🏫', minPlayers: 1, maxPlayers: 40 },
 };
+
+// ---------- Escalera estelar (id interno: ladder; contrato en docs/ESCALERA.md) ----------
+// 15 preguntas de cuatro opciones, sin reloj. Cada acierto sube un peldaño; un fallo termina la partida y deja el premio de la
+// última estación pasada; plantarse deja el del último peldaño superado. Tres comodines propios, uno de cada por partida.
+// La «tabla» de una partida es su dificultad de salida (1-4): la elegida, o la del curso con la Automática.
+export const LADDER = Object.freeze({
+  steps: 15,                // peldaños = preguntas
+  safeSteps: Object.freeze([5, 10]),   // «estaciones espaciales»: al fallar se cae a la última que se pasó
+  tierSize: 5,              // cada 5 preguntas la dificultad sube un nivel (ladderDifficulties)
+  minQuestions: 15,         // preguntas de cuatro opciones y sin sonido que hacen falta entre lo elegido
+  lifelines: Object.freeze(['half', 'crowd', 'lumi']),
+  // Espera entre confirmar y ver si es correcta, según el tramo (preguntas 1-5, 6-10 y 11-15). Con «menos movimiento», ninguna.
+  suspenseMs: Object.freeze([1800, 2400, 3200]),
+  // Monedas de cada peldaño, por tabla. Estación 1 = lo que dan 5 aciertos de una Partida rápida de esa dificultad;
+  // estación 2 = una Partida rápida perfecta (10 aciertos + bonus); la cima = tres veces eso, que es el tope (decisión del dueño).
+  coins: Object.freeze({
+    1: Object.freeze([2, 4, 7, 10, 15, 20, 26, 34, 44, 55, 70, 88, 110, 135, 165]),
+    2: Object.freeze([3, 7, 12, 18, 25, 32, 40, 50, 62, 75, 95, 120, 150, 185, 225]),
+    3: Object.freeze([4, 9, 15, 22, 30, 38, 47, 58, 70, 85, 108, 136, 170, 210, 255]),
+    4: Object.freeze([5, 12, 20, 29, 40, 51, 63, 76, 90, 105, 133, 168, 210, 260, 315]),
+  }),
+  // Puntos de cada peldaño (× mult de la tabla): los del peldaño con el que se termina son la puntuación de la partida.
+  // La cima de Experto son 10 000: justo lo más que una partida suma a la clasificación semanal.
+  points: Object.freeze([100, 200, 300, 400, 500, 650, 800, 1000, 1250, 1500, 1800, 2200, 2700, 3300, 4000]),
+});
+/** Los tres comodines de la Escalera estelar (no son los de POWERUPS: no se compran ni se guardan). */
+export const LADDER_LIFELINES = Object.freeze({
+  half:  Object.freeze({ id: 'half',  name: 'Mitad', desc: 'Quita dos respuestas que no son.' }),
+  crowd: Object.freeze({ id: 'crowd', name: 'El público', desc: 'Votan los habitantes de la galaxia. ¡A veces se equivocan!' }),
+  lumi:  Object.freeze({ id: 'lumi',  name: 'Llamada a Lumi', desc: 'Lumi te cuenta lo que sabe. Nunca te engaña.' }),
+});
+/** Tramo (0, 1 o 2) de la pregunta n.º `question` (1-15). */
+export const ladderTier = (question) => Math.max(0, Math.min(2, Math.floor((question - 1) / LADDER.tierSize)));
+/** Monedas del peldaño `step` (0-15) en la tabla `table` (1-4). Con 0 peldaños, nada. */
+export const ladderCoins = (table, step) => (step > 0 ? LADDER.coins[table]?.[Math.min(step, LADDER.steps) - 1] ?? 0 : 0);
+/** Puntos del peldaño `step` (0-15) en la tabla `table` (1-4). */
+export const ladderPoints = (table, step) => (step > 0 ? Math.round(LADDER.points[Math.min(step, LADDER.steps) - 1] * (DIFFICULTIES[table]?.mult ?? 1)) : 0);
+/** Última estación pasada con `step` peldaños superados: 0, 5 o 10 (con los 15, la cima no hace falta: ya no se puede caer). */
+export const ladderSafeStep = (step) => LADDER.safeSteps.filter((safe) => safe <= step).at(-1) ?? 0;
+/**
+ * Dificultad de cada una de las 15 preguntas: 1-5 a la de salida, 6-10 un nivel más y 11-15 dos más. Elegida a mano sube hasta
+ * Experto; con la Automática sale de la del curso y no pasa de su tope (Experto solo en 5.º y 6.º). El servidor pasa después cada
+ * una por las dificultades que el profe tenga encendidas (la encendida más alta que no la supere).
+ * @param {1|2|3|4|'auto'} difficulty  @param {number} grade curso (1-6)
+ * @returns {number[]}
+ */
+export function ladderDifficulties(difficulty, grade) {
+  const auto = difficulty === DIFFICULTY_AUTO;
+  const base = auto ? gradeToDifficulty(grade) : difficulty;
+  const top = auto ? autoMaxDifficulty(grade) : MAX_DIFFICULTY;
+  return Array.from({ length: LADDER.steps }, (_, i) => Math.min(top, base + Math.floor(i / LADDER.tierSize)));
+}
 
 // ---------- Campaña (id interno: adventure) ----------
 export const ADVENTURE = {
@@ -191,7 +244,7 @@ export const ROOM = {
 
 // ---------- Panel del profe (docs/CONTROL.md) ----------
 export const CONTROL = {
-  switchableModes: ['timeattack', 'survival', 'adventure', 'daily', 'review', 'quick', 'private', 'wheel'],
+  switchableModes: ['timeattack', 'survival', 'ladder', 'adventure', 'daily', 'review', 'quick', 'private', 'wheel'],
   switchableDifficulties: [2, 3, 4],   // Fácil siempre está encendida
   packPriceMax: 5000,
   packPriceDefault: 500,

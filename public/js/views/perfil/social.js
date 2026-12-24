@@ -9,7 +9,8 @@ import { h } from '/js/core/dom.js';
 import { LEAGUES } from '/shared/constants.js';
 import { findItem } from '/shared/catalog.js';
 import { Button, EmptyState, toast, showRewards, rewardsEmpty } from '/js/ui/index.js';
-import { avatarEl, hasIcon } from '/js/art/index.js';
+import { avatarEl, hasIcon, icon } from '/js/art/index.js';
+import { ladderIcon } from '/js/art/escalera.js';
 
 /* ------------------------------------------------------------------ */
 /* Textos                                                              */
@@ -93,7 +94,7 @@ const ACH_ICONS = {
   'racha-3-dias': 'fuego', 'racha-7-dias': 'fuego', 'racha-30-dias': 'fuego', 'nivel-5': 'aventura', 'nivel-50': 'corona',
   'misiones-5': 'misiones', 'dia-completo-1': 'misiones', 'recompensas-7': 'regalo', 'primer-amigo': 'amigos', 'amigos-5': 'amigos',
 };
-const ACH_PREFIX = [['liga-', 'trofeo'], ['racha-', 'fuego'], ['combo-', 'rayo'], ['aventura-', 'aventura'], ['niveles-', 'aventura'], ['amigo', 'amigos'], ['reto-', 'calendario'], ['repaso-', 'cerebro']];
+const ACH_PREFIX = [['liga-', 'trofeo'], ['racha-', 'fuego'], ['combo-', 'rayo'], ['aventura-', 'aventura'], ['niveles-', 'aventura'], ['amigo', 'amigos'], ['reto-', 'calendario'], ['repaso-', 'cerebro'], ['escalera-', 'flecha-arriba']];
 // La pantalla de Logros tiene su propia tabla de iconos: si está, se usa esa para que un logro se vea igual en
 // todas partes; la de aquí queda de respaldo.
 let logros = null;
@@ -114,9 +115,11 @@ export const achievementTier = (a) => (['bronce', 'plata', 'oro'].includes(a?.ti
 
 // Icono del arte para cada modo de juego (los `icon` de constants.js son emojis de referencia).
 export const MODE_ICONS = {
-  classic: 'rayo', timeattack: 'cronometro', survival: 'corazon', adventure: 'aventura', daily: 'calendario', review: 'cerebro',
+  classic: 'rayo', timeattack: 'cronometro', survival: 'corazon', ladder: 'flecha-arriba', adventure: 'aventura', daily: 'calendario', review: 'cerebro',
   quick: 'online', private: 'sala', class: 'clase',
 };
+/** El dibujo de un modo: el suyo propio si lo tiene (la Escalera estelar) o su icono de siempre. `opts` = los de `icon()`. */
+export const modeIconEl = (mode, opts = {}) => (mode === 'ladder' ? ladderIcon(opts) : icon(MODE_ICONS[mode] ?? 'jugar', opts));
 
 /* ------------------------------------------------------------------ */
 /* Datos                                                               */

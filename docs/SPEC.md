@@ -153,7 +153,7 @@ trampa. Icono y color propios (cuatro barras violetas). Reglas:
   difícil» cuenta los aciertos de Difícil y de Experto.
 
 **Interruptores del profe** (decisión del dueño; `docs/CONTROL.md`): una cuenta de profe puede apagar y encender, para todo el juego,
-cualquier planeta (siempre queda al menos uno gratis), los modos Contrarreloj, Supervivencia, Campaña, Reto diario, Repaso, Batalla
+cualquier planeta (siempre queda al menos uno gratis), los modos Contrarreloj, Supervivencia, Escalera estelar, Campaña, Reto diario, Repaso, Batalla
 rápida, Sala privada y la ruleta, y las dificultades Media, Difícil y Experto. Partida rápida, deberes, modo clase y Fácil no se
 apagan. Apagar no quita nada a nadie: lo conseguido se conserva y vuelve igual al encenderlo, y lo que ya está en marcha se termina.
 
@@ -163,17 +163,18 @@ apagan. Apagar no quita nada a nadie: lo conseguido se conserva y vuelve igual a
 | **Partida rápida** `classic` | 10 preguntas de los planetas elegidos (propios). |
 | **Contrarreloj** `timeattack` | 60 s para empezar; cada acierto +2 s, cada fallo −3 s. Como mucho, 3 minutos desde que arranca el reloj, comodines incluidos (`maxSeconds`). Sin tiempo por pregunta. |
 | **Supervivencia** `survival` | 3 vidas, sin fin; la dificultad sube cada 5 aciertos. Récord personal. |
+| **Escalera estelar** `ladder` | 15 preguntas de cuatro opciones, sin reloj, cada una con más premio (`LADDER`). Se confirma cada respuesta; un fallo termina la partida y deja el premio de la última estación pasada (peldaños 5 y 10); se puede plantar y cobrar el último peldaño superado. Tres comodines propios, uno de cada por partida y gratis: Mitad, El público y Llamada a Lumi. Récord: el peldaño más alto. Contrato en `docs/ESCALERA.md`. |
 | **Campaña** `adventure` | Mapa galáctico. Cada planeta propio tiene 10 niveles (8 preguntas; el 10 es un **jefe** con 12 preguntas y 3 vidas). 0-3 estrellas por nivel. Nivel N+1 se abre al superar N con ≥ 1★. Se guarda la mejor marca de cada nivel. |
 | **Reto diario** `daily` | 10 preguntas iguales para todos (semilla = fecha UTC; se fijan la primera vez que se piden ese día), mezcla de planetas gratuitos encendidos, una vez al día, clasificación diaria. Sin comodines. |
 | **Repaso** `review` | 10 preguntas que el jugador falló anteriormente (se guardan los fallos; al acertarlas 2 veces salen de la lista). Da XP pero pocas monedas. |
 | **Deberes** `homework` | Los manda un profe a su clase (§9 bis). Sin tiempo ni comodines; se pueden dejar a medias. No se eligen en «Jugar» ni tienen récord. |
 
 Selección de preguntas: aleatoria, evitando las vistas recientemente por ese usuario (historial corto).
-Una sola partida individual activa por usuario; expira por inactividad. Abandonar = se pierden las recompensas pendientes de esa partida (pero se guardan los fallos para el repaso). Los deberes son la excepción: se quedan a medias, con lo acertado ya cobrado.
+Una sola partida individual activa por usuario; expira por inactividad. Abandonar = se pierden las recompensas pendientes de esa partida (pero se guardan los fallos para el repaso). Los deberes son la excepción: se quedan a medias, con lo acertado ya cobrado. Y la Escalera estelar: con algún peldaño superado, salir o caducar es plantarse (se cobra ese peldaño).
 
 ### Comodines (`POWERUPS`)
 50/50, Congelar, Doble, Escudo, Saltar. Se compran con monedas o salen en cofres/recompensas. Máximo 3
-por partida y 1 por pregunta. No disponibles en reto diario ni en modo clase; en salas privadas los decide el anfitrión.
+por partida y 1 por pregunta. No disponibles en reto diario ni en modo clase (ni en la Escalera estelar, que tiene los suyos); en salas privadas los decide el anfitrión.
 
 ### Online (WebSocket)
 | Modo | Reglas |
@@ -271,7 +272,8 @@ corrige el desfase de reloj (mensaje de sincronización).
 limitaciones de formato que los oficiales, filtro de palabras). Editor en el cliente, importar/exportar JSON y CSV. Reglas completas en
 `docs/CONTROL.md` §1.3.
 - **En la tienda**: con 10 preguntas o más, el profe le pone precio en monedas (0 = gratis, máximo 5000) y lo activa. Los alumnos lo compran una
-  vez y lo juegan en Partida rápida, Contrarreloj, Supervivencia, Repaso y salas privadas. Apagado, ni se ve ni se juega; vuelve al encenderlo.
+  vez y lo juegan en Partida rápida, Contrarreloj, Supervivencia, Repaso y salas privadas, y en la Escalera estelar si hay 15 preguntas
+  de cuatro opciones entre lo elegido (`docs/ESCALERA.md` §4.3). Apagado, ni se ve ni se juega; vuelve al encenderlo.
 - Su autor lo usa siempre (clase, deberes y sus partidas); los demás profes, si está encendido, sin comprarlo y sin poder editarlo.
 - No es un planeta: sin Campaña, ni Batalla rápida, ni reto diario, ni cofres, ni logros de planetas. Sí cuenta en las respuestas del alumno.
 - Al borrarlo (o al borrar la cuenta de su autor) se devuelve a cada alumno lo que pagó.

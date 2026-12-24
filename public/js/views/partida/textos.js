@@ -2,6 +2,7 @@
 
 import { DIFFICULTIES, SOLO_MODES, ADVENTURE } from '/shared/constants.js';
 import { fmtNumber, pick } from '/js/core/dom.js';
+import { ladderIcon } from '/js/art/escalera.js';
 
 /** Nombre del modo de cara al jugador («Campaña», nunca «Aventura»). */
 export const modeName = (mode) => SOLO_MODES[mode]?.name ?? 'Partida';
@@ -16,7 +17,14 @@ export function fmtDelta(ms) {
 }
 
 /** Icono del arte para cada modo. */
-export const MODE_ICONS = { classic: 'rayo', timeattack: 'cronometro', survival: 'corazon', adventure: 'aventura', daily: 'calendario', review: 'cerebro', homework: 'mochila' };
+export const MODE_ICONS = { classic: 'rayo', timeattack: 'cronometro', survival: 'corazon', ladder: 'flecha-arriba', adventure: 'aventura', daily: 'calendario', review: 'cerebro', homework: 'mochila' };
+
+/**
+ * Icono de un modo como nodo, para un Chip o una cabecera: el dibujo propio del modo si lo tiene (la Escalera estelar), o el
+ * nombre del icono de siempre (que `Chip`, `Button` y `artIcon` ya saben pintar).
+ */
+export const modeIcon = (mode) => (mode === 'ladder' ? withClass(ladderIcon({ size: null }), 'icon-art') : (MODE_ICONS[mode] ?? 'jugar'));
+const withClass = (el, cls) => { el.classList.add(cls); return el; };
 
 /** «Planeta Númerix» → «Númerix». */
 export const shortPlanet = (pack) => String(pack?.name ?? '').replace(/^Planeta\s+/i, '') || 'la galaxia';

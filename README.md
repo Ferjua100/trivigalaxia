@@ -12,6 +12,9 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
   para profes: se activa en la cuenta del profe desde **Zona de adultos › Juego online › Cuenta de
   profe**, y entonces puede usar en clase los 23 planetas aunque no los tenga (los alumnos entran con
   el código, no necesitan nada y no ganan esos planetas por jugar).
+- **Escalera estelar**: un modo para jugar solo, con la mecánica de los concursos de la tele y el aspecto del juego. 15 preguntas
+  de cuatro respuestas, sin reloj y cada una con más premio; se marca una respuesta y se confirma, hay dos estaciones espaciales
+  seguras (peldaños 5 y 10), tres comodines propios (Mitad, El público y Llamada a Lumi) y se puede plantar cuando se quiera.
 - **23 planetas** y **13.692 preguntas**. En 22 planetas hay 400 de texto (8.800 en total), 100 de cada dificultad, y además 2.207 **con
   imagen** (unas 100 por planeta, más en las fáciles): dibujos, mapas, relojes, gráficos… El 23, el **Planeta Banderas**, tiene 400
   preguntas sobre las banderas del mundo, casi todas con imagen. Y en todos, 80 más (1.840) de **unir parejas, ordenar y escribir la

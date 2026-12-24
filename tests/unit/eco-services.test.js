@@ -47,6 +47,7 @@ const EVENT_PAYLOADS = {
   daily_done: () => ({ correct: 8, total: 10, score: 1500 }),
   survival_end: () => ({ correct: 40 }),
   timeattack_end: () => ({ correct: 40 }),
+  ladder_end: () => ({ step: 15, finalStep: 15, outcome: 'top', top: true, cleanStep: 15, lifelines: 0 }),
   review_done: () => ({ correct: 10, cleared: 5 }),
 };
 

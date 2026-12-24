@@ -109,6 +109,7 @@ public/
         audio/             engine, sfx, music
         fx/                starfield, particles, screen (index.js los reexporta)
         views/             UNA PANTALLA POR ARCHIVO · dev-kit.js, dev-maqueta-inicio.js, dev-maqueta-partida.js (referencias)
+                           y sus piezas en subcarpetas (partida/, resultados/, escalera/ = la Escalera estelar, §10.2…)
         art/               arte SVG por código (§9) + art.css
   dev/                     galería de arte (art.html, art.js, art.css)
 tools/dev-static.mjs       servidor estático de desarrollo (el único)
@@ -462,7 +463,7 @@ Otras reglas del router:
 | `/ruleta`, `/recompensa-diaria`, `/misiones` | `ruleta.js`, `recompensa-diaria.js`, `misiones.js` | hub |
 | `/paquetes`, `/paquetes/:id` | `paquetes.js`, `paquete-editor.js` | hub / pantalla completa. Solo los profes crean y editan (`canEdit` de `GET /api/custom-packs`). Cada tarjeta lleva «En la tienda» (`StoreStrip` de `paquetes/tienda.js`: interruptor, precio, cuántos lo tienen o qué falta) y `openStoreDialog` para el precio. Borrar uno vendido avisa de cuántos recuperan sus monedas. Un alumno ve los suyos de antes en solo lectura: preguntas, descargar y borrar. **Imágenes** (docs/IMAGENES.md §5 y §8, css `paquete-imagen.css`): `openImagePicker` de `paquetes/selector.js` elige un dibujo (`paquetes/biblioteca.js`: carga y buscador) o una foto (`paquetes/foto.js`: la endereza, la reduce a 1000 px y 150 KB y la sube). **Sonidos** (docs/SONIDO.md §5, css `paquete-sonido.css`): `openSoundPicker` de `paquetes/sonidos.js` graba la voz, abre un archivo o elige un sonido del juego; `paquetes/sonido.js` tiene lo que no se ve (micrófono, recorte, volumen y conversión a WAV) y `paquetes/onda.js` dibuja la onda |
 | `/repaso`, `/reto-diario` | `repaso.js`, `reto-diario.js` | hub |
-| `/partida` | `partida.js` | pantalla completa, `music: false`, hiperespacio |
+| `/partida` | `partida.js` | pantalla completa, `music: false`, hiperespacio. Si la partida es una Escalera estelar, la juega `escalera/juego.js` (§10.2) |
 | `/resultados` | `resultados.js` | `music: false` |
 | `/online/cola` | `cola.js` | música `'juego'`. Batalla rápida **solo entre personas, sin bots** (decisión del dueño): radar con huecos que se encienden según `queue.waiting`, cronómetro de espera (`queue.since`) y «Cancelar». Buscando solo (`startsAt: null`) dice que solo estás tú y ofrece «Mientras tanto puedes invitar a un amigo a una sala privada» con el botón **Crear sala privada** (`rc.createRoom('private')` → `/sala/:code`; el servidor la saca de la cola). Con 2 o más: «¡Sois N buscando batalla!» y barra con cuenta atrás hasta `queue.startsAt`. No hay aviso de robots ni marcas de bot en la sala. Si el juego se actualiza, lo dice y sigue buscando sin perder el turno (§4.10 ter) |
 | `/sala/:code` | `sala.js` | cualquiera, `music: false`. Si el juego se actualiza, nadie sale de la pantalla (§4.10 ter) |
@@ -780,6 +781,11 @@ grid.setOptions(q.options, { images: q.optionImages });    // también AnswerGri
   acierto/fallo/tiempo; por defecto **no** suena para que la vista elija `sfx.play('correct', { combo })`), `eliminate([i, j])` (50/50),
   `lock()`, `unlock()`; propiedades `buttons`, `chosen`.
   Las teclas **1-4** funcionan solas mientras la rejilla está en pantalla (`keys: false` las desactiva).
+  **Elegir y confirmar** (`mark: true`, lo usa la Escalera estelar): tocar una respuesta la **marca** (estado `marked`: contorno
+  dorado, sigue pulsable), tocar otra la cambia y tocar la misma la quita; no se llama a `onSelect`, sino a `onMark(i | null)`.
+  `mark(i | null)` la pone o la quita sin sonar ni avisar (recarga de la página), `marked` dice cuál es y `commit()` la convierte en
+  la elegida (bloquea el resto, como un `onSelect` de siempre) y devuelve su índice. `eliminate()` de una marcada la desmarca y avisa.
+  `markSound` = efecto al marcar (`'select'`). Sin `mark`, la rejilla se comporta exactamente igual que antes.
   `layout: 'shapes'` = solo color + forma (mando del modo clase).
 - `AnswerButton({ index: 0..3, text, onSelect, keyHint, state, shape })` suelto; `setState(estado)`, `state`.
   Estados (`ANSWER_STATES`): `'idle'`, `'selected'`, `'correct'`, `'wrong'`, `'dim'`, `'eliminated'`, `'disabled'`.
@@ -1351,6 +1357,29 @@ Regla de animación: una clase de animación nunca va en un nodo que tenga atrib
 
 Utilidades de `art.css` reutilizables dentro de tus propios SVG: `tga-twinkle` (destello), `tga-float`, `tga-bob`, `tga-beat`, `tga-pulse`, `tga-pulse-soft`, `tga-wob`, `tga-pop`, `tga-spin-slow|mid|self`, retardos `tga-d1…tga-d5`, `tga-paused`.
 
+### 9.8 bis Escalera estelar — `escalera.js` + `escalera.css`
+
+No sale por `art/index.js`: se importa directamente, y sus animaciones (clases `tga-esc-*`) van en su propia hoja.
+
+```js
+import { ladderIcon, ladderCardEl, rungEl, stationEl, summitEl, climberEl, lifelineIcon, citizenEl, crowdEl, recordMedalEl,
+         recordTier, CITIZENS, LADDER_SFX, LADDER_LUMI, LADDER_ART_CSS } from '/js/art/escalera.js';
+await useCss(LADDER_ART_CSS);
+```
+
+| Pieza | Qué es | Dónde se usa |
+|---|---|---|
+| `ladderIcon({ size })` | icono del modo (48×48) | cabeceras, chips, Ayuda, Panel del profe |
+| `ladderCardEl({ size, animated })` | ilustración de la tarjeta (200×200) | «Jugar»: `modeArt('ladder', { card: true })` |
+| `rungEl({ lit, current })` · `stationEl({ lit })` · `summitEl({ lit })` | peldaño, estación (5 y 10) y cima (15); 96 de ancho los tres | `LadderPanel` y `LadderMini`. **`lit` y `current` cambian el dibujo**: se vuelve a pedir la pieza, no basta con una clase |
+| `climberEl({ animated })` | la nave que marca por dónde vas | escalera, barra plegada, resultados |
+| `lifelineIcon(id, { used })` | `half`, `crowd`, `lumi` | botones de los comodines, preparar, Ayuda, resultados |
+| `citizenEl(i, { mood })` · `crowdEl({ mood, moods })` | los seis habitantes de la galaxia, sueltos o en su grada | `CrowdPanel` usa `citizenEl` (`crowdEl` queda disponible) |
+| `recordMedalEl({ step })` · `recordTier(step)` | medalla del récord: bronce 1-4, plata 5-9, oro 10-14, cima 15 | `recordIcon('ladder', rec)` de `modos/comun.js`: tarjeta de «Jugar», preparar y resultados |
+| `LADDER_SFX` · `LADDER_LUMI` | efecto de `sfx.js` y gesto de Lumi de cada momento | `escalera/juego.js` |
+
+Contrato completo: `docs/ESCALERA.md` §4.13. Galería: `/dev/art.html?only=escalera`.
+
 ### 9.9 Tamaños recomendados
 
 | Pieza | Dónde | Tamaño |
@@ -1417,6 +1446,89 @@ Dos maquetas completas marcan el nivel y la estructura. **Ábrelas y léelas** (
      (con el foco puesto; `Enter` avanza).
 - Atenúa el fondo durante la partida: `ctx.fx.starfield.setIntensity(.55)` (y vuelve a `1` en `onCleanup`).
 - Pausa / salida siempre con `confirmDialog` (y `ctx.setLeaveGuard` en partidas reales). `Escape` = pausa.
+
+#### Escalera estelar (modo `ladder`) — `js/views/escalera/` + `css/views/escalera.css`
+
+Contrato del modo en `docs/ESCALERA.md` (§4.12 las pantallas). No tiene ruta: entra por `#/partida`, y `partida.js`, en cuanto sabe
+que la partida es una Escalera, entrega la pantalla (su nodo raíz, la partida y los planetas ya cargados) a
+`ladderGame(ctx, { root, state, packs, from, body, whenShown })` de `views/escalera/juego.js`. Los módulos van en subcarpeta porque
+el servidor solo sirve `/js/views/<archivo>.js` con `?v=` (los de las subcarpetas se importan sin él).
+
+```
+[⏸ 7/15 ▬▬▬▬▬▬▭▭▭…]     ESCALERA ESTELAR · sin reloj        [🪙 32 llevas]      ← GameHud (sin anillo)
+ (Lumi) «Si aciertas esta, llegas a una estación espacial.»                     ┌─ Escalera estelar ─┐
+ ┌──────────────── QuestionCard ────────────────┐                               │ 15 ★ La cima   225 │
+ │ [planeta] [dificultad] [Peldaño 7: 40 monedas]│                               │ …                  │
+ │          ¿Enunciado de la pregunta?       (🔊) │                               │ 10 ⛭ Estación   75 │
+ └────────────────────────────────────────────────┘                             │ 7  ahora        40 │ ← el que se juega
+ [ el público: 4 barras con número y forma ]   (solo si se ha usado)            │ 6 🚀            32 ✓│ ← la nave, en el último superado
+ [▲ respuesta 1 ] [◆ respuesta 2 ]   ← AnswerGrid({ mark: true })               │ 5  ⛭ Estación   25 ✓│
+ [● respuesta 3 ] [■ respuesta 4 ]                                              │ …   Salida         │
+ [Mitad][El público][Llamada a Lumi]  [¡Confirmo!]  [Me planto]                 │ Te llevas seguro 25│
+                                                                                └────────────────────┘
+```
+
+| Archivo | Qué es |
+|---|---|
+| `escalera/juego.js` | la partida: fases `intro → question (sin marcar \| marcada) → sending (suspense) → feedback → ended`; red con reintentos, `resync` con lo que diga el servidor, pausa, plantarse y guarda de salida (salir con algún peldaño es plantarse y lleva a resultados) |
+| `escalera/escalera.js` | `LadderPanel(game.ladder)` (15 peldaños, estaciones, cima y la nave; `update`, `set`, `climbTo(n)`, `fallTo(n)`), `LadderBar({ onOpen })` (plegada: «Peldaño 6 · llevas 32 · ahora 40 · estación 25») y `LadderMini` (para resultados) |
+| `escalera/publico.js` | `CrowdPanel()`: `show(votes, { eliminated, animate, sfx })`, `clear()`. Cada barra lleva el número y la forma de su botón, y el dato va escrito para lectores de pantalla («La 2, rombo: 61 de cada 100») |
+| `escalera/pausa.js` | `openLadderPause(ctx, { ladder, canWalk })` → `'resume' \| 'walk' \| 'leave'` |
+| `escalera/textos.js` | todas las frases (Lumi, comodines, avisos de plantarse y de salir, barra, reglas de «preparar») |
+| `resultados/escalera.js` | `LadderResult(summary)` (el bloque del modo), `describeLadder(summary)` y `ladderResultCss()` |
+
+- **Elegir y confirmar**: marcar es solo del cliente (se recuerda en `sessionStorage` junto al `seq`, en la memoria de
+  `partida/memoria.js`); `«¡Confirmo!»` hace `grid.commit()` y `POST …/answer`. El suspense son `LADDER.suspenseMs[tramo]` contados
+  desde el toque (con «menos movimiento», ninguno); mientras, la pantalla lleva `.is-suspense`.
+- **Comodines** (`POST …/lifeline`): tres botones `.esc-aid` con `lifelineIcon` (gastado = apagado, nombre tachado y «Ya gastado.»
+  en su `aria-label`). Lo que enseñaron se repinta al recargar desde `question.lifelines`: «Mitad» tacha (`grid.eliminate`), «El
+  público» es el `CrowdPanel`, y la respuesta de Lumi se queda fija en su bocadillo (`.is-call`) hasta confirmar; si dice cuál es,
+  el botón se resalta (`.esc-hinted`, «Lumi dice que es esta») pero no se marca.
+- **Dónde va la escalera**: a la derecha con `(min-width: 64rem) and (orientation: landscape)`; en el resto, plegada en la barra,
+  que abre la escalera entera en un modal (`.esc-sheet`). `game.ladder.coinsLeftToday` recorta lo que se promete («hoy no caben
+  más en tu hucha»).
+- **Teclado**: 1-4 marcan (la misma otra vez, la quita; el foco pasa a «¡Confirmo!»), Intro o Espacio confirman y pasan a la
+  siguiente (sobre la respuesta marcada, la confirman), Esc o P abren la pausa. Lectura en voz alta: la pregunta y solo las
+  respuestas en pie, el público («de cada 100»), lo que dice Lumi, y los avisos de plantarse y de salir. Tras gastar un comodín con
+  el teclado, el foco pasa a la primera respuesta en pie.
+- **Partida a medias**: «Dejarla» en `modos.js` dice el peldaño y el premio con `overview.current.ladder` (`{ step, coins }`) y el
+  mismo texto que el aviso de salir (`leaveDialog`); si había algún peldaño, enseña los resultados. Al reanudar ya corregida en otro
+  dispositivo, las tachadas salen de `lastQuestion.eliminated`.
+- **La partida en curso se pide con la versión de las pantallas**: `GET /games/current` lleva `views: VIEWS_VERSION` (`partida.js`,
+  `escalera/juego.js` y `core/launch.js`). Sin ella, con una Escalera a medias el servidor contesta `client_outdated`: así una pestaña
+  anterior que ya tenía la pantalla de partida en memoria enseña «Hay una versión nueva del juego» en vez de pintarla mal.
+- **Todas las jugadas llevan `gameId`** (`call` en `partida.js` y en `escalera/juego.js`; «Dejarla» de `modos.js` y «Empezar otra» de
+  `core/launch.js`), y `abandon` lleva además `views: VIEWS_VERSION`. Con `not_current` la pantalla se pone al día (`resync`); si la
+  partida en marcha es otra, pasa a ella con un aviso.
+- **Que quepa** (`fit()` en `escalera/juego.js`): mide `scrollHeight` frente al alto de la ventana y sube `data-fit` (1-3) en `.esc`
+  hasta que la pregunta entera cabe; los estilos de cada paso están en `escalera.css` («Si no cabe, la pantalla se recoge por
+  pasos»). En el paso 2 el público pasa a barras tumbadas en dos filas (`--axis: x` le dice a `publico.js` en qué eje animarlas).
+  En móviles pequeños, al marcar una respuesta la página baja hasta «¡Confirmo!» (`revealConfirm`). **No se mide mientras la
+  pantalla está entrando** (`shown`): su animación de entrada la hace medir unos píxeles de más y, al recargar con la pregunta a la
+  vista, la dejaba recogida del todo sin hacer falta; se mide al terminar (`onShow` → `fitSoon(true)`).
+- **Lo nuevo de `/shared/constants.js` se pide con `import * as`** en `modos/comun.js` y `escalera/textos.js` (con valores de
+  relleno si falta): esos dos archivos cuelgan de piezas que otras pantallas reparten con `import()` (`mis-clases/…`,
+  `adultos/info.js`), y esas piezas llegan nuevas a una pestaña abierta con la versión anterior, que tiene en memoria un
+  `constants.js` sin la Escalera. Pedido por su nombre, allí no se abrían. Las pantallas del modo (`escalera/juego.js` y demás) sí
+  lo piden por su nombre: solo se llega a ellas desde pantallas con versión.
+- **Avisos**: al salir con «atrás», el guardián de salida cierra antes cualquier otro aviso abierto (`closeAllModals`: el de «Me
+  planto», la escalera entera, la pausa), para que no queden dos apilados.
+- **Altavoz de la tarjeta** (`escalera.css`): en móvil va a la izquierda; en pantallas anchas, al corregir (`.partida.is-next`) se
+  aparta a `right: 3rem` para no tapar la insignia ✓/✗ de la respuesta de la derecha (con la imagen al lado se queda en su sitio).
+- **Lo que hay a la vista** (`nowQ`, `viewL()`): cabecera, escalera y barra pintan la pregunta sin corregir que hay en pantalla; al
+  leer la corrección de la N siguen en N aunque `game.ladder.question` ya sea N + 1. `barParts` / `barLabel` (`textos.js`) tienen
+  tres formas: pregunta a la vista, leyendo la corrección («siguiente») y al terminar («te llevas»).
+- **Recarga con la partida recién cerrada**: `partida.js` (`showEndOfMine`) compara el recuerdo de la pestaña (`peekMemo`) con
+  `GET /games/last` y enseña esos resultados. **Conexión cortada al gastar un comodín**: `lifelineAfterCut` pregunta al servidor y
+  enseña el efecto si se gastó. **Al volver a la pestaña**: `softSync`, que no pisa una jugada hecha entretanto (`moves`).
+  **«Atrás» en el suspense**: el aviso de salir espera a la corrección (`leaveAsked`).
+- **Lo que cabe hoy en la hucha**: la respuesta que cierra la partida trae `coinsLeftToday` con el premio ya descontado; para decir
+  «te llevas X» al caer o al plantarse se usa el valor de antes de esa jugada.
+- **Otras pantallas**: tarjeta en `modos.js` (ilustración `modeArt('ladder', { card: true })`; récord = peldaño más alto,
+  `recordLine('ladder')` con su medalla, `recordIcon('ladder', rec)`), `preparar.js` (`MODES.ladder` con
+  tres reglas, `difficultyInfo(…, { mode: 'ladder' })` = «empieza en… y sube cada 5 preguntas», sin reloj y premio de la cima, los
+  tres comodines en vez del inventario, aviso con `teacherPacks[].ladderCount`), Ayuda, Panel del profe y Estadísticas
+  («Peldaño más alto»). Icono del modo como nodo: `modeIcon('ladder')` (`partida/textos.js`) o `modeIconEl` (`perfil/social.js`).
 
 ### 10.3 Medidas y mínimos
 

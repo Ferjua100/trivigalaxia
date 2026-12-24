@@ -41,7 +41,7 @@ const DAY_KEY = 'tg:inicio:dia';          // último día de juego celebrado en 
 const PENDING_KEY = 'tg:inicio:dia-pendiente';   // aviso de día nuevo que llegó del servidor pero aún no se ha enseñado
 const withArticle = (name) => (/^planeta\b/i.test(name ?? '') ? `el ${name}` : (name ?? 'ese planeta'));
 /** «Tienes ___ a medias»: con su artículo, para que concuerde con cada modo. */
-const HALF_DONE = { classic: 'una partida rápida', timeattack: 'un contrarreloj', survival: 'una partida de supervivencia', adventure: 'un nivel de la Campaña', daily: 'el reto diario', review: 'un repaso', homework: 'unos deberes' };
+const HALF_DONE = { classic: 'una partida rápida', timeattack: 'un contrarreloj', survival: 'una partida de supervivencia', ladder: 'una Escalera estelar', adventure: 'un nivel de la Campaña', daily: 'el reto diario', review: 'un repaso', homework: 'unos deberes' };
 const QUICK_SUB = 'Partida rápida\u00a0· 10\u00a0preguntas';
 
 const readJson = (key) => { try { return JSON.parse(localStorage.getItem(key) ?? 'null'); } catch { return null; } };

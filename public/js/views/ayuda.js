@@ -9,10 +9,11 @@
 
 import { h, useCss, fx } from '../core/dom.js';
 import { control, onControl } from '/js/core/control.js';
-import { CONTROL, SOLO_MODES, ONLINE_MODES, ADVENTURE, POWERUPS, POWERUP_LIMITS, ECONOMY, SCORING, ROOM, GROUPS, QUICK_PHRASES, DAILY_LOGIN_REWARDS } from '/shared/constants.js';
+import { CONTROL, SOLO_MODES, ONLINE_MODES, ADVENTURE, POWERUPS, POWERUP_LIMITS, ECONOMY, SCORING, ROOM, GROUPS, QUICK_PHRASES, DAILY_LOGIN_REWARDS, LADDER, LADDER_LIFELINES } from '/shared/constants.js';
 import { ScreenHeader, Panel, Button, Chip, DifficultyChip, RestingLine } from '../ui/index.js';
 import { icon, coinEl, gemEl, chestEl, lumiEl } from '../art/index.js';
 import { PruebaFormatos } from './ayuda/prueba.js';
+import { ladderIcon, lifelineIcon } from '/js/art/escalera.js';
 
 const POWERUP_ART = { fifty: '50-50', freeze: 'copo', double: 'x2', shield: 'escudo', skip: 'saltar' };
 const SECCIONES = [
@@ -46,7 +47,7 @@ export default async function ayuda(ctx) {
   const on = (modo) => control.modeOn(modo);
   /** Tarjetas de modos: solo los encendidos. `items` = [id, icono, nombre, texto]. */
   const modos = (...items) => { const list = items.filter(([id]) => on(id)); return list.length ? tarjetas(...list.map(([, ...t]) => tarjeta(...t))) : null; };
-  const apagados = () => ['adventure', 'timeattack', 'survival', 'daily', 'review'].filter((id) => !on(id)).map((id) => SOLO_MODES[id].name)
+  const apagados = () => ['adventure', 'timeattack', 'survival', 'ladder', 'daily', 'review'].filter((id) => !on(id)).map((id) => SOLO_MODES[id].name)
     .concat(on('quick') ? [] : ONLINE_MODES.quick.name, on('private') ? [] : 'Salas privadas', on('wheel') ? [] : 'Ruleta diaria');
 
   /* ================================================================ */
@@ -82,8 +83,24 @@ export default async function ayuda(ctx) {
         ['classic', 'rayo', SOLO_MODES.classic.name, `${SOLO_MODES.classic.questions} preguntas de los planetas que tú elijas.`],
         ['timeattack', 'cronometro', SOLO_MODES.timeattack.name, `${SOLO_MODES.timeattack.seconds} segundos para acertar todas las que puedas. Cada acierto te da tiempo extra. La partida dura, como mucho, ${SOLO_MODES.timeattack.maxSeconds / 60} minutos.`],
         ['survival', 'corazon', SOLO_MODES.survival.name, `Tienes ${SOLO_MODES.survival.lives} vidas y las preguntas son cada vez más difíciles. ¿Hasta dónde llegas?`],
+        ['ladder', ladderIcon({ size: null }), SOLO_MODES.ladder.name, `${LADDER.steps} preguntas sin reloj. Cada acierto sube un peldaño y el premio crece. Puedes plantarte y llevarte lo ganado, o seguir subiendo.`],
         ['daily', 'calendario', SOLO_MODES.daily.name, `Las mismas ${SOLO_MODES.daily.questions} preguntas para todo el mundo, una vez al día. Sin comodines.`],
         ['review', 'cerebro', SOLO_MODES.review.name, 'Vuelve a intentar las preguntas que fallaste. Si las aciertas dos veces, ¡superadas!']),
+      ...(on('ladder') ? [
+        titulo(`Cómo se sube la ${SOLO_MODES.ladder.name}`),
+        pasos(
+          [b('Lee con calma.'), ' Aquí no hay reloj. Las preguntas son de cuatro respuestas y, según subes, se van poniendo más difíciles.'],
+          [b('Marca y confirma.'), ' Toca una respuesta para marcarla (puedes cambiarla) y pulsa ', b('¡Confirmo!'), '. Con teclado: ', b('1, 2, 3 o 4'), ' y luego ', b('Intro'), '.'],
+          [b('Sube peldaños.'), ' Cada acierto vale más monedas que el anterior. El premio de cada peldaño está escrito en la escalera.'],
+          [b('Estaciones espaciales.'), ` Están en los peldaños ${LADDER.safeSteps.join(' y ')}. Si fallas, la partida termina: bajas a la última estación que pasaste y te llevas su premio.`],
+          [b('Plántate cuando quieras.'), ' Con ', b('Me planto'), ' terminas y te llevas el premio del último peldaño que has subido. Salir de la partida es lo mismo que plantarse.']),
+        p('Tienes ', b('tres comodines'), ', uno de cada en cada partida. Son gratis y solo valen aquí:'),
+        tarjetas(...LADDER.lifelines.map((id) => tarjeta(lifelineIcon(id, { size: null }), LADDER_LIFELINES[id].name, {
+          half: 'Quita dos respuestas que no son. Quedan dos en pie.',
+          crowd: 'Votan los habitantes de la galaxia y ves cuántos eligen cada respuesta. Son personajes del juego y a veces se equivocan, sobre todo en las difíciles.',
+          lumi: 'Lumi te cuenta lo que sabe. Si lo sabe, te dice cuál es. Si duda, te dice una que seguro que no es. Nunca te engaña.',
+        }[id]))),
+      ] : []),
       titulo('Con tu profe'),
       tarjetas(
         tarjeta('mochila', SOLO_MODES.homework.name, 'Preguntas que manda tu profe a la clase. Van sin reloj, así que piensa con calma. Si paras, se guardan y otro día sigues donde lo dejaste. Están en «Mis clases».')),
@@ -112,7 +129,8 @@ export default async function ayuda(ctx) {
         [`Puedes usar como máximo `, b(`${POWERUP_LIMITS.perGame} por partida`), ` y ${POWERUP_LIMITS.perQuestion} por pregunta.`],
         ['Empiezas con algunos de regalo. Consigue más en la ', b('Tienda'), ', en los ', b('cofres'), ...(on('wheel') ? [' y en la ', b('ruleta diaria')] : []), '.'],
         ['El ', b('50/50'), ' solo vale cuando hay cuatro respuestas para elegir.'],
-        ['En el Reto diario, en los deberes y en el Modo clase no hay comodines: ¡ahí todos juegan igual!']),
+        ['En el Reto diario, en los deberes y en el Modo clase no hay comodines: ¡ahí todos juegan igual!'],
+        ...(on('ladder') ? [[`En la ${SOLO_MODES.ladder.name} no se usan estos: tiene los suyos (Mitad, El público y Llamada a Lumi), que son gratis.`]] : [])),
     ],
 
     online: () => [
@@ -201,7 +219,7 @@ export default async function ayuda(ctx) {
           p('Para decidir qué se usa en el juego en cada momento. Se abre desde Inicio o desde Mis clases con una ', b('cuenta de profe'), ':'),
           puntos(
             [b('Planetas'), ': se apagan los que no interesen y se vuelven a encender cuando se quiera. Siempre queda encendido al menos uno de los gratuitos.'],
-            [b('Modos de juego'), ': Contrarreloj, Supervivencia, Campaña, Reto diario, Repaso, Batalla rápida, Salas privadas y la ruleta. La Partida rápida, los deberes y el Modo clase están siempre.'],
+            [b('Modos de juego'), ': Contrarreloj, Supervivencia, Escalera estelar, Campaña, Reto diario, Repaso, Batalla rápida, Salas privadas y la ruleta. La Partida rápida, los deberes y el Modo clase están siempre.'],
             [b('Dificultades'), ': se pueden quitar Media, Difícil y Experto. Fácil está siempre.'],
             [b('Preguntas con sonido'), ': algunas preguntas llevan una voz, un animal o un instrumento. Si en el aula no hay altavoces ni auriculares, se apagan aquí y no sale ninguna, tampoco en la clase, los deberes nuevos ni los paquetes.'],
             [b('Paquetes en la tienda'), ': los que han puesto a la venta los profes, para apagarlos o encenderlos.']),

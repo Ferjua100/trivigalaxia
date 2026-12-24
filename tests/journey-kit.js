@@ -402,6 +402,55 @@ export function createJourney(env) {
     return { timeattack, survival };
   }
 
+  /**
+   * Escalera estelar (docs/ESCALERA.md) hasta la cima: sin reloj, confirmando cada respuesta y pidiendo la siguiente. Los diez
+   * primeros peldaños, sin comodines; después gasta los tres, uno por pregunta.
+   */
+  async function ladderGame(player, packIds, { difficulty = 1 } = {}) {
+    let body = expectOk(await player.client.post('/api/games', { mode: 'ladder', packIds, difficulty }), 'crear la escalera');
+    keep('game:create:ladder', body);
+    assert.deepEqual([body.game.mode, body.game.total, body.game.ladder.step, body.game.ladder.canWalk, body.game.powerups.allowed], ['ladder', 15, 0, false, false]);
+    const lifelines = { 11: 'half', 12: 'crowd', 13: 'lumi' };
+    for (let step = 1; step <= 15; step++) {
+      let { question } = body;
+      assert.deepEqual(keysOf(question), [...SOLO_QUESTION_KEYS, 'lifelines'].sort());
+      assert.deepEqual([question.t, question.options.length, question.timeLimitMs, question.remainingMs, question.sound], ['multiple', 4, null, null, null]);
+      const right = oracle(question);
+      if (lifelines[step]) {
+        const used = expectOk(await player.client.post('/api/games/current/lifeline', { lifeline: lifelines[step], seq: question.seq }), `usar el comodín ${lifelines[step]}`);
+        keep(`game:lifeline:${lifelines[step]}`, used);
+        const { effect } = used;
+        assert.deepEqual([used.lifeline, used.game.ladder.lifelines[effect.id], used.question.lifelines], [lifelines[step], false, [effect]]);
+        if (effect.id === 'half') assert.ok(effect.removed.length === 2 && !effect.removed.includes(right), '«Mitad» quita dos que no son');
+        if (effect.id === 'crowd') assert.ok(effect.votes.reduce((sum, n) => sum + n, 0) === 100 && [...effect.votes].sort((a, b) => b - a).slice(0, 2).includes(effect.votes[right]), 'la buena, entre las dos más votadas');
+        if (effect.id === 'lumi') assert.ok(effect.kind === 'sure' ? effect.option === right : effect.option !== right, 'Lumi no dice nada falso');
+        question = used.question;
+        assert.ok(!question.eliminated.includes(right));
+      }
+      assert.ok(!JSON.stringify(body.game).includes('correctAnswer'), 'el estado no lleva soluciones');
+      body = expectOk(await player.client.post('/api/games/current/answer', { seq: question.seq, answer: right }), 'confirmar la respuesta');
+      keep('game:answer:ladder', body);
+      assert.deepEqual([body.result.correct, body.game.ladder.step, body.question], [true, step, null]);
+      if (step < 15) {
+        assert.deepEqual([body.finished, body.game.phase, body.game.ladder.canWalk], [false, 'feedback', true]);
+        body = expectOk(await player.client.post('/api/games/current/next'), 'pedir la siguiente pregunta');
+      }
+    }
+    keep('game:end:ladder', body);
+    const { summary } = body;
+    assert.deepEqual([body.finished, summary.ladder.outcome, summary.ladder.finalStep, summary.correct, summary.total], [true, 'top', 15, 15, 15]);
+    assert.deepEqual(summary.ladder.lifelinesUsed, ['half', 'crowd', 'lumi']);
+    assert.deepEqual([summary.earnings.ladderCoins, summary.earnings.answerCoins, summary.earnings.perfectCoins], [summary.ladder.coins, 0, 0]);
+    expectRewards(body.rewards);
+    expectWallet(body.wallet);
+    const ids = body.rewards.achievements.map((a) => a.id);
+    for (const id of ['escalera-peldanos', 'escalera-sin-comodines']) assert.ok(ids.includes(id), `la primera cima da el logro ${id}`);
+    assert.equal(expectOk(await player.client.get('/api/games/current')).game, null, 'al terminar ya no hay partida en curso');
+    const records = expectOk(await player.client.get('/api/games/records'));
+    assert.equal(records.records.modes.ladder.bestCorrect, 15);
+    return body;
+  }
+
   // ───────────────────────── WebSocket ─────────────────────────
 
   async function connect(player) {
@@ -841,7 +890,7 @@ export function createJourney(env) {
 
   return {
     trace, register, me, sessionRoundTrip, packs, playSolo, classicGame, missionsAndAchievements, claimMissions, earnCoins,
-    shop, chest, dailyRewardAndWheel, adventureLevelOne, dailyChallenge, review, endlessModes,
+    shop, chest, dailyRewardAndWheel, adventureLevelOne, dailyChallenge, review, endlessModes, ladderGame,
     connect, connectGuest, playOnline, friends, leaderboards, privateRoom, quickBattle, classRoom,
     customPack, customOracle, adults, deleteAccount,
   };
@@ -881,6 +930,7 @@ export async function runFullJourney(env) {
   await step('reto diario', () => journey.dailyChallenge(ana));
   await step('repaso', () => journey.review(ana, free.slice(0, 1)));
   await step('contrarreloj y supervivencia', () => journey.endlessModes(ana, free));
+  await step('escalera estelar', () => journey.ladderGame(ana, free));
   await step('reclamar misiones', () => journey.claimMissions(ana));
 
   const beto = await step('segunda cuenta', () => journey.register('Beto', { grade: 4, avatar: 'bolt' }));

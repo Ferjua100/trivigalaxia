@@ -134,6 +134,7 @@ del descanso (`breakMinutes`; 0 = nunca; el aviso lo pinta el cliente).
 4. Comodines: `POST /api/games/current/powerup` `{ seq, powerup }` (§10.6).
 5. Fin: cuando la respuesta trae `finished: true` llegan `summary`, `rewards` y `wallet`.
    Contrarreloj y Supervivencia se pueden cerrar antes con `POST /current/finish` (cobrando).
+   La **Escalera estelar** (`mode: "ladder"`) se juega distinto (sin reloj, confirmar, plantarse, comodines propios): §10.9.
 6. Al recargar la página: `GET /api/games/current`; si `game` no es `null`, reanuda según `game.phase`.
 
 ### E. Campaña (§11)
@@ -815,6 +816,8 @@ apagados). `trial`: «prueba del día»
 los que ya compró; `owned` = lo puede usar sin comprarlo, `off` = lo tiene pero está apagado (enséñalo en gris). Con las preguntas con sonido apagadas (§22), el que sin ellas no llega a 5
 preguntas se trata igual: `off` para quien lo tiene y fuera de la lista y de la tienda para los demás (comprarlo da `403 locked`, `sounds_off`). A un profe le salen los suyos
 que ya se pueden jugar y los de todos los profes que están o han estado en la tienda, siempre con `owned: true`. `mine` = lo ha hecho él.
+Cada uno lleva además **`ladderCount`**: cuántas de sus preguntas valen para la Escalera estelar (de cuatro opciones, sin sonido y de
+una dificultad que el profe tenga encendida; hacen falta 15 entre todo lo elegido, §10.9).
 
 **Sin sesión** devuelve solo metadatos: en cada planeta `owned: false`, `unlockProgress: null`,
 `adventure: null`; y `teacherPacks: []`, `totals: null`, `trial: null`.
@@ -1206,7 +1209,7 @@ ninguna responde `200` con `claimed: []` y `rewards` a cero.
 
 <!-- área: economía/meta -->
 
-Todas requieren sesión. Hay 50 logros en 8 categorías; muchos tienen tres niveles (bronce, plata,
+Todas requieren sesión. Hay 53 logros en 8 categorías; muchos tienen tres niveles (bronce, plata,
 oro). El servidor los concede **solo y al momento** (jugando, comprando, entrando cada día...) y
 **paga su recompensa automáticamente**: no hay que reclamar nada. Cada logro conseguido llega en
 `rewards.achievements[]` de la respuesta que lo provocó:
@@ -1283,8 +1286,9 @@ Código: `server/services/games.js` (+ `soloEngine.js`, `powerups.js`, `adaptive
 | `POST /api/games/current/next` | pedir la siguiente pregunta (arranca su reloj) |
 | `POST /api/games/current/answer` | responder a la pregunta en curso |
 | `POST /api/games/current/powerup` | usar un comodín |
-| `POST /api/games/current/finish` | terminar cobrando (solo contrarreloj y supervivencia) |
-| `POST /api/games/current/abandon` | abandonar (sin premios; los deberes, §21.3, se quedan a medias) |
+| `POST /api/games/current/lifeline` | Escalera estelar: gastar uno de sus tres comodines (§10.9) |
+| `POST /api/games/current/finish` | terminar cobrando (contrarreloj y supervivencia; en la Escalera estelar, plantarse) |
+| `POST /api/games/current/abandon` | abandonar (sin premios; los deberes, §21.3, se quedan a medias; en la Escalera estelar, con algún peldaño, es plantarse) |
 | `GET /api/games/last` | resumen de la última partida que **contó** (no las abandonadas) |
 | `GET /api/games/records` | récords personales por modo |
 | `GET /api/games/overview` | todo lo necesario para la pantalla «Jugar» en una sola petición |
@@ -1295,8 +1299,8 @@ Relacionadas: mapa de la Campaña (§11), repaso y reto diario (§12).
 
 - **Una partida por jugador.** Crear otra con una en marcha da `409 game_in_progress`
   (`details.gameId`, `details.mode`): hay que terminarla o abandonarla. Una partida sin actividad
-  durante 15 minutos se cierra sola como abandonada (`game.expiresInMs` dice cuánto le queda). La
-  partida sobrevive a un reinicio del servidor.
+  durante 15 minutos se cierra sola como abandonada (`game.expiresInMs` dice cuánto le queda; en la
+  Escalera estelar son 30 minutos y se cierra como plantada, §10.9). La partida sobrevive a un reinicio del servidor.
 - **Fases** (`game.phase`):
 
   ```
@@ -1346,7 +1350,7 @@ cada una (`result`, `summary`, `rewards`, `wallet`, `powerup`, `effect`, `abando
 | Clave | Significado |
 |---|---|
 | `id` | identificador de la partida |
-| `mode` | `classic` · `timeattack` · `survival` · `adventure` · `daily` · `review` · `homework` |
+| `mode` | `classic` · `timeattack` · `survival` · `ladder` (Escalera estelar, §10.9) · `adventure` · `daily` · `review` · `homework` |
 | `phase` | `ready` · `question` · `feedback` · `finished` |
 | `packIds` | planetas (y paquetes de profe, `custom:<n>`) de los que salen las preguntas |
 | `teacherPacks` | nombre y aspecto de los paquetes de profe de esta partida `[{ id, name, emoji, colors, style }]` (`[]` si no hay): el alumno puede estar jugando uno que no tiene (deberes) o que ya se ha borrado |
@@ -1356,7 +1360,7 @@ cada una (`result`, `summary`, `rewards`, `wallet`, `powerup`, `effect`, `abando
 | `total` | nº de preguntas de la partida; `null` en contrarreloj y supervivencia (sin fin) |
 | `lives`, `maxLives` | vidas (supervivencia y jefe); `null` en el resto |
 | `clock` | solo contrarreloj: `{ totalMs, remainingMs, running, bonusMs, penaltyMs, maxMs, roomMs }`; `null` en el resto. `maxMs` = lo más que puede durar la partida (180000); `roomMs` = lo que aún se puede alargar el reloj (`0` = ha llegado al tope: ya no se suman segundos) |
-| `powerups.allowed` | `false` en el reto diario y en los deberes |
+| `powerups.allowed` | `false` en el reto diario, en los deberes y en la Escalera estelar (tiene sus propios comodines) |
 | `powerups.used` | comodines usados en la partida, en orden |
 | `powerups.remainingInGame` | cuántos más se pueden usar (máx. `POWERUP_LIMITS.perGame` = 3) |
 | `powerups.usedOnQuestion` | ya se ha usado uno en la pregunta en juego (máx. 1 por pregunta) |
@@ -1365,7 +1369,8 @@ cada una (`result`, `summary`, `rewards`, `wallet`, `powerup`, `effect`, `abando
 | `trial` | `true` si es la «prueba del día» de un planeta bloqueado |
 | `dailyDay` | día de juego del reto diario; `null` en el resto |
 | `homework` | datos de los deberes (§21.3); `null` en el resto |
-| `canFinish` | se puede llamar a `finish` (contrarreloj y supervivencia) |
+| `canFinish` | se puede llamar a `finish` (contrarreloj y supervivencia; en la Escalera estelar, igual que `ladder.canWalk`) |
+| `ladder` | **solo viene en la Escalera estelar**: por dónde va y qué se juega (§10.9) |
 | `startedAt`, `expiresInMs` | cuándo se creó y cuánto falta para que caduque por inactividad |
 
 **`question`** (pregunta en juego; `null` si no hay):
@@ -1387,7 +1392,8 @@ cada una (`result`, `summary`, `rewards`, `wallet`, `powerup`, `effect`, `abando
 | `leadMs` | lo que falta para que el reloj empiece a correr (el sonido que queda por oír y 1,5 s); `0` sin sonido o si ya corre |
 | `canSkipSound` | se puede usar «Ahora no puedo oír» en esta pregunta (`no-sound`, más abajo): lleva sonido, no se ha usado en esta partida y el escudo no se ha gastado ya en ella. En los deberes, solo si el sonido ya no existe (`sound.src` es `null`) |
 | `timeLimitMs`, `remainingMs` | tiempo total y restante, sin contar `leadMs`: mientras `leadMs` no llega a 0, `remainingMs` no baja; ambos `null` en contrarreloj (solo cuenta `game.clock`) y en los deberes (sin prisas) |
-| `eliminated` | índices de `options` quitados por el 50/50 o por un fallo con escudo |
+| `eliminated` | índices de `options` quitados por el 50/50 o por un fallo con escudo (en la Escalera estelar, por «Mitad» o por Lumi) |
+| `lifelines` | **solo viene en la Escalera estelar**: lo que han enseñado sus comodines en esta pregunta, en orden (§10.9) |
 | `powerup` | comodín usado en esta pregunta, o `null` |
 | `double` | esta pregunta vale el doble |
 | `shield` | escudo puesto y sin gastar |
@@ -1520,8 +1526,12 @@ abandona, no se puede repetir ese día.
 
 ### `GET /api/games/current`
 
-Partida en curso, con el mismo formato que al crear, para reanudar tras recargar la página. Llámala con `?formats=1&sounds=1`
-(o `sounds=0`; sin eso, `409 client_outdated` si la partida puede llevar preguntas de unir, ordenar o escribir, o con sonido, §0.5 y §0.6). En
+Partida en curso, con el mismo formato que al crear, para reanudar tras recargar la página. Llámala con `?formats=1&sounds=1&views=4`
+(o `sounds=0`; sin `formats` y `sounds`, `409 client_outdated` si la partida puede llevar preguntas de unir, ordenar o escribir, o con
+sonido, §0.5 y §0.6). **`views`** es la versión de las pantallas de quien pregunta (`VIEWS_VERSION` de `shared/version.js`): sin ella, o
+con una anterior a la que pide el modo (`MODE_RULES.<modo>.views`; hoy solo la Escalera estelar, 4), también `409 client_outdated`:
+una pestaña que se quedó abierta con una versión anterior no sabe jugarla, y con ese error ya enseña «Hay una versión nueva del
+juego». Los demás modos no la piden. En
 fase `feedback` trae además el último `result` y `lastQuestion`, la pregunta ya corregida tal como
 se mostró (`number`, `id`, `packId`, `d`, `t`, `q`, `options`, `image`, `optionImages` y `sound` en el mismo orden), para repintar la
 corrección entera aunque se reanude desde otro dispositivo; en las demás fases los dos son `null`.
@@ -1634,6 +1644,7 @@ Un error **no** cuenta como respuesta: la pregunta sigue en juego y su reloj sig
 | `classic` | 10 | por pregunta | se contestan las 10 | dificultad `auto` adaptativa |
 | `timeattack` | sin fin (máx. 200) | **60 s globales** (`game.clock`), sin límite por pregunta | el reloj llega a 0, `finish` o la respuesta 200 | +2 s por acierto, −3 s por fallo; **como mucho, 3 minutos** |
 | `survival` | sin fin (máx. 200) | por pregunta | se pierden las 3 vidas, `finish` o la respuesta 200 | la dificultad sube un escalón cada 5 aciertos |
+| `ladder` | 15, solo de cuatro opciones y sin sonido | **sin tiempo** | un fallo, `finish` (plantarse) o la cima | premio por peldaño, estaciones en el 5 y el 10, tres comodines propios (§10.9) |
 | `adventure` | 8 (jefe: 12) | por pregunta | se contestan todas (jefe: o se pierden las 3 vidas) | estrellas, ver §11 |
 | `daily` | 10 | por pregunta | se contestan las 10 | iguales para todos, sin comodines, una vez al día (§12) |
 | `review` | hasta 10 | por pregunta | se contestan todas | preguntas que el jugador falló (§12) |
@@ -1690,11 +1701,12 @@ Lo que da la propia partida va desglosado en `summary.earnings`:
 | `starCoins` | Campaña: `ECONOMY.coinsPerStar` (10) por cada estrella **nueva** del nivel |
 | `bossCoins`, `bossGems` | 100 monedas y 3 gemas la **primera** vez que se vence al jefe de un planeta |
 | `dailyCoins` | 60 al completar el reto diario |
+| `ladderCoins` | **solo viene en `ladder`**: el premio del peldaño con el que se cobra (`ladderCoins(table, finalStep)`, §10.9). En ese modo `answerCoins` y `perfectCoins` son siempre `0` |
 | `homeworkCoins` | **solo viene en `homework`**: `GROUPS.homeworkCoins` (30) al terminar unos deberes por primera vez (§21.3) |
 | `answerXp` | por acierto: `ECONOMY.xpPerCorrect` × multiplicador (10 / 15 / 20) |
 | `completionXp` | `ECONOMY.xpGameCompleted` (20) si se contestaron al menos 5 preguntas, **solo en las 20 primeras partidas individuales que cuentan cada día** (de la 21.ª en adelante, `0`; vuelve al día siguiente). La XP por acierto no tiene tope |
 
-`answerCoins` + `perfectCoins` están sujetas al tope diario de monedas por partidas
+`answerCoins` + `perfectCoins` (+ `ladderCoins`) están sujetas al tope diario de monedas por partidas
 (`ECONOMY.dailyGameCoinCap`; si recorta, `rewards.coinsCapped = true`). Las de estrellas, jefe y
 reto diario no. El objeto **`rewards`** (§0.2) es el total realmente recibido: incluye lo anterior
 y además lo que hayan dado logros, misiones y subidas de nivel durante la partida, por eso
@@ -1746,6 +1758,7 @@ recortado a 2 de 10 para que quepa):
 | `adventure` | solo en la Campaña, ver §11 |
 | `daily` | solo reto diario: `{ day, rank, players }` (puesto en la clasificación del día) |
 | `review` | solo repaso: `{ cleared, remaining }` (preguntas que han salido de la lista y cuántas quedan) |
+| `ladder` | **solo viene en la Escalera estelar**: `{ table, step, finalStep, outcome, top, coins, lifelinesUsed, expired }` (§10.9) |
 | `homework` | solo deberes: el intento entero (§21.3); `null` en el resto. `counted` es `true` también al repetirlos, aunque no den premio |
 | `records` | `{ bestScore, bestCorrect, newBestScore, newBestCorrect }`: mejores marcas del jugador **en ese modo** tras la partida y si se acaban de batir; `null` si la partida no cuenta y en los deberes |
 | `earnings` | desglose de §10.4 |
@@ -1759,8 +1772,8 @@ orden en que se le enseñaron), `image`, `optionImages` (§0.4), `sound` y, si l
 
 ### `POST /api/games/current/finish`
 
-Sin cuerpo (o `{"gameId":"g_…"}`, opcional, §10.1). Termina **cobrando lo ganado**. Solo en `timeattack` y `survival`
-(`game.canFinish`). Devuelve el fin de partida (sin `result`):
+Sin cuerpo (o `{"gameId":"g_…"}`, opcional, §10.1). Termina **cobrando lo ganado**. Solo en `timeattack`, `survival` y
+`ladder` (`game.canFinish`; en la Escalera estelar es «Me planto» y hace falta algún peldaño superado, §10.9). Devuelve el fin de partida (sin `result`):
 
 ```json
 {"game":{"id":"g_a6c31c9b10b19d1069","mode":"timeattack","phase":"finished","packIds":["mates"],"difficulty":1,"currentDifficulty":1,"answered":8,"total":null,"correct":7,"wrong":1,"score":1200,"streak":6,"maxStreak":6,"lives":null,"maxLives":null,"clock":{"totalMs":60000,"remainingMs":70970,"running":false,"bonusMs":2000,"penaltyMs":3000,"maxMs":180000,"roomMs":109000},"powerups":{"allowed":true,"used":[],"remainingInGame":3,"usedOnQuestion":false,"inventory":{"fifty":1,"freeze":1,"double":0,"shield":0,"skip":0}},"adventure":null,"trial":false,"dailyDay":null,"canFinish":true,"startedAt":"2026-12-20T16:09:11.350Z","expiresInMs":899996},
@@ -1771,7 +1784,8 @@ Sin cuerpo (o `{"gameId":"g_…"}`, opcional, §10.1). Termina **cobrando lo gan
  "serverTime":"2026-12-20T16:09:11.383Z"}
 ```
 
-Errores: `404 not_found` (`reason: "no_game"`) y, en los demás modos,
+Errores: `404 not_found` (`reason: "no_game"`); en la Escalera estelar sin ningún peldaño, `409 conflict` (`reason: "cannot_finish"`,
+«Todavía no has subido ningún peldaño.»); y, en los demás modos,
 
 ```json
 {"error":{"code":"conflict","message":"Esta partida hay que jugarla hasta el final. Si quieres dejarla, tendrás que abandonarla.","details":{"reason":"cannot_finish"}}}
@@ -1779,7 +1793,11 @@ Errores: `404 not_found` (`reason: "no_game"`) y, en los demás modos,
 
 ### `POST /api/games/current/abandon`
 
-Sin cuerpo (o `{"gameId":"g_…"}`, opcional, §10.1). Deja la partida **sin premios** (`earnings` a cero, `summary.abandoned: true`,
+Sin cuerpo (o `{"gameId":"g_…"}`, opcional, §10.1; las pantallas lo mandan siempre, y con él una pantalla atrasada recibe
+`not_current` en vez de dejar la partida nueva). Con una **Escalera estelar** en marcha hace falta además `"views"`: la versión de
+las pantallas de quien lo pide (`VIEWS_VERSION`, como en `GET /current?views=`); sin ella, o con una menor que 4, contesta 409
+`client_outdated` y no toca nada (una pestaña anterior avisaría de que «se pierde lo que llevabas» y aquí dejarla es plantarse y
+cobrar). Deja la partida **sin premios** (`earnings` a cero, `summary.abandoned: true`,
 `counted: false`, `records: null`): no cuenta como partida jugada ni para récords. Los fallos ya
 quedaron guardados para el repaso al contestar, y `summary.answers` sirve para repasarlos. Si un
 logro o una misión se consiguió *durante* la partida, sigue apareciendo en `rewards`.
@@ -1792,6 +1810,9 @@ logro o una misión se consiguió *durante* la partida, sigue apareciendo en `re
  "wallet":{"coins":1297,"gems":13,"xp":895,"level":5,"xpInLevel":195,"xpToNext":300,"trophies":0},
  "serverTime":"2026-12-20T16:09:11.644Z"}
 ```
+
+**Escalera estelar**: con algún peldaño superado, abandonar es **plantarse** (`abandoned: false`, `summary.ladder.outcome: "left"`,
+se cobra el último peldaño superado; §10.9). Sin ninguno, es el abandono de siempre. Caducar hace lo mismo.
 
 Los comodines gastados no se devuelven. Abandonar el reto diario o la prueba del día los da por
 jugados. Una partida que caduca por inactividad se trata igual que un abandono (salvo una
@@ -1813,7 +1834,8 @@ Errores: `404 not_found` (`reason: "no_game"`).
 
 Se usa con una pregunta en juego (fase `question`). Límites (`POWERUP_LIMITS`): 3 por partida y
 1 por pregunta. Se descuenta del inventario en el momento; no se devuelve si luego se falla o se
-abandona. En el reto diario y en los deberes no hay comodines.
+abandona. En el reto diario y en los deberes no hay comodines; en la Escalera estelar tampoco valen estos
+(`409 conflict`, `reason: "not_allowed"`, «En la Escalera estelar se juega con sus tres comodines.»): tiene los suyos (§10.9).
 
 | Comodín | `effect` | Qué pasa |
 |---|---|---|
@@ -1958,7 +1980,7 @@ Todo lo que necesita la pantalla «Jugar», en una petición:
 
 | Clave | Significado |
 |---|---|
-| `current` | `null`, o `{ id, mode, phase }` de la partida en marcha (para ofrecer «Continuar»; los detalles, con `GET /current`) |
+| `current` | `null`, o `{ id, mode, phase }` de la partida en marcha (para ofrecer «Continuar»; los detalles, con `GET /current`). En una Escalera estelar lleva además `ladder: { step, coins }`: peldaños superados y su premio, que es lo que se cobra si se deja (§10.9) |
 | `daily` | estado del reto diario (igual que `GET /api/daily-challenge`, §12) |
 | `review` | `pending`: preguntas falladas pendientes de repasar; `off`: el profe ha apagado el Repaso |
 | `trial` | prueba del día: `available` y, si ya se usó hoy, con qué planeta (`usedPackId`) |
@@ -1983,6 +2005,158 @@ Esta área aporta tres claves a `notices` (tabla completa en §3): `soloGame` (`
 4. Si `finished` → pantalla de resultados con `summary`, `rewards`, `wallet`. Si no → cuando toque,
    `POST /current/next` y vuelta al paso 2.
 5. Al cargar la página: `GET /current`; si `game` no es `null`, reanuda según `game.phase`.
+
+### 10.9 Escalera estelar (`mode: "ladder"`)
+
+Contrato completo y motivos en `docs/ESCALERA.md`. Código: `server/services/solo/ladder.js` (reglas puras de la escalera y de los
+comodines), `soloEngine.js`, `games.js`. Lo compartido con el cliente está en `shared/constants.js`: `LADDER` (15 peldaños,
+estaciones en el 5 y el 10, monedas y puntos de cada peldaño), `LADDER_LIFELINES` y las funciones `ladderCoins`, `ladderPoints`,
+`ladderSafeStep`, `ladderTier` y `ladderDifficulties`.
+
+**Cómo se juega**
+
+- **15 preguntas, solo de cuatro opciones (`t: "multiple"`) y sin sonido**, con o sin imágenes. Sin reloj: `timeLimitMs` y
+  `remainingMs` son `null`. No se repite ninguna dentro de la partida.
+- **Cada acierto sube un peldaño.** **Un fallo termina la partida** y deja el premio de la última estación pasada (peldaños 5 y
+  10; nada si no se había pasado ninguna). **Plantarse** (`finish`) termina con el premio del último peldaño superado. El peldaño
+  15 es la cima y termina sola.
+- **La «tabla»** de premios de la partida es su dificultad de salida, 1-4 (la elegida o, con `auto`, la del curso):
+  `LADDER.coins[table]`. Las preguntas 1-5 son de esa dificultad, las 6-10 de una más y las 11-15 de dos más, sin pasar de Experto
+  (con `auto`, sin pasar del tope del curso: Experto solo en 5.º-6.º), y cada una pasada por las dificultades que el profe tenga
+  encendidas. El plan entero viaja en `game.ladder.plan`.
+- **Fases**: las de siempre. Tras un acierto la partida queda en `feedback` (se elige entre `next` y `finish`): `advance` no cuenta.
+- **Confirmar es contestar**: marcar una respuesta es cosa del cliente; `POST /current/answer` la confirma y no se puede deshacer.
+  `answer: null` da `400 validation` (`field: "answer"`, «Elige una respuesta antes de confirmar.»): aquí no hay reloj que se agote.
+- **Caduca a los 30 minutos** sin actividad (los demás modos, a los 15).
+
+**Crear**: `POST /api/games` con `{ "mode": "ladder", "packIds": [...], "difficulty"?, "hold"? }`, como una Partida rápida (planetas
+propios y encendidos, paquetes de profe que pueda jugar; sin `trial`). Errores propios:
+
+- `409 conflict`, `reason: "ladder_few_questions"`, `details: { needed: 15, available: n }`: entre lo elegido no hay 15 preguntas de
+  cuatro opciones y sin sonido que se puedan servir («Para la Escalera estelar hacen falta 15 preguntas de cuatro respuestas, y
+  aquí solo hay 7. Añade otro planeta.»; con `0`, «…y aquí no hay ninguna.»). No se crea ni se guarda nada. Los planetas del juego
+  tienen de sobra: pasa con paquetes de profe (`teacherPacks[].ladderCount` de `GET /api/packs` avisa antes) o con un planeta
+  pequeño de solo imágenes cuando el profe ha apagado dificultades.
+- Con **solo paquetes de profe**, la tabla baja a la más alta que sus preguntas sostienen (la mayor dificultad `d` ≤ la de salida
+  con al menos 15 preguntas servibles de dificultad ≥ `d`). Si baja, la respuesta `200` lleva
+  `"notice": { "code": "ladder_lowered", "message": "Con este paquete la escalera sale de nivel Fácil: no tiene bastantes preguntas más difíciles." }`
+  («Con estos paquetes… no tienen…» si son varios) y `game.ladder.table` y `plan` ya son los nuevos (`game.difficulty` sigue
+  siendo la elegida).
+
+**`game.ladder`** (lista blanca; ejemplo real, recién creada con `auto` en 4.º):
+
+```json
+{"table":2,"step":0,"question":1,"coins":0,"nextCoins":3,"safeStep":0,"safeCoins":0,"canWalk":false,"lifelines":{"half":true,"crowd":true,"lumi":true},"plan":[2,2,2,2,2,3,3,3,3,3,3,3,3,3,3],"outcome":null,"coinsLeftToday":1500}
+```
+
+| Clave | Significado |
+|---|---|
+| `table` | tabla de premios, 1-4 (los 15 números: `LADDER.coins[table]`) |
+| `step` | peldaños superados (el más alto alcanzado, aunque después se caiga) |
+| `question` | nº de la pregunta en juego o de la que toca (`step + 1`); `null` cuando ha terminado |
+| `coins` | premio del peldaño `step`: lo que se lleva si se planta ahora |
+| `nextCoins` | premio del peldaño que se está jugando; `null` cuando ha terminado |
+| `safeStep`, `safeCoins` | última estación pasada (0, 5 o 10) y lo que se lleva si falla |
+| `canWalk` | se puede plantar: `step ≥ 1` y fase `question` o `feedback` (= `game.canFinish`) |
+| `lifelines` | `{ half, crowd, lumi }`: `true` = sin gastar |
+| `plan` | dificultad (1-4) de cada una de las 15 preguntas |
+| `outcome` | `null` mientras se juega; al terminar, `top` (cima), `walked` (se plantó), `left` (salió o caducó) o `fell` (falló) |
+| `coinsLeftToday` | monedas que aún caben hoy en el tope diario de partidas (para no prometer de más) |
+
+`game.score` son los puntos del peldaño actual (`ladderPoints(table, step)`), `game.total` es 15, y `clock`, `lives` son `null`.
+
+**`question`** lleva lo de siempre (con `sound: null`, `leadMs: 0`, `powerup: null`) y además **`lifelines`**: lo que han enseñado
+los comodines **en esta pregunta**, en orden, para repintarlo igual al recargar. `eliminated` son las posiciones tachadas, las haya
+quitado «Mitad» o Lumi: confirmar una tachada da `400 validation`. Al reanudar en `feedback`, **`lastQuestion`** lleva también
+`eliminated` (las que se tacharon en la pregunta ya corregida; `[]` si ninguna). Ejemplo real tras usar «Mitad»:
+
+```json
+{"seq":3,"number":3,"id":"lengua-2-061","packId":"lengua","d":2,"t":"multiple","q":"¿Cuál es un sinónimo de «delgado»?","options":["alto","gordo","débil","flaco"],"image":null,"optionImages":null,"sound":null,"leadMs":0,"timeLimitMs":null,"remainingMs":null,"eliminated":[1,2],"powerup":null,"double":false,"shield":false,"secondChance":false,"canSkipSound":false,"lifelines":[{"id":"half","removed":[1,2]}]}
+```
+
+**Comodines: `POST /api/games/current/lifeline`**
+
+```json
+{"lifeline":"half","seq":3}
+```
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| `lifeline` | texto | `half`, `crowd` o `lumi` (`LADDER.lifelines`) |
+| `seq` | entero, **obligatorio** | el de la pregunta en juego |
+| `gameId` | texto, opcional | como en las demás jugadas (§10.1) |
+
+Uno de cada por partida, gratis (no son los de `POWERUPS` ni tocan el inventario). Se pueden gastar varios en la misma pregunta, en
+cualquier orden. Todo lo decide el servidor, por la dificultad de la pregunta (`question.d`), y las respuestas se nombran siempre por
+su **posición** (0-3), nunca por su texto. Respuesta `200`: `{ game, question, finished: false, lifeline, effect, serverTime }`, con
+`effect` = la entrada recién añadida a `question.lifelines`:
+
+| Comodín | `effect` | Qué hace |
+|---|---|---|
+| `half` («Mitad») | `{"id":"half","removed":[1,2]}` | tacha incorrectas hasta dejar dos en pie, la buena y una mala (dos; una sola si Lumi ya había descartado otra). `removed` = las que quita este comodín |
+| `crowd` («El público») | `{"id":"crowd","votes":[46,12,37,5]}` | cuatro enteros que suman 100; las tachadas, `0`. Es un público de ficción («los habitantes de la galaxia»). **La buena está siempre entre las dos más votadas**, sin empates arriba; acierta más en Fácil que en Experto. Cuando se equivoca gana por poco, y acertando también puede ganar por poco: una votación igualada no dice cuál de las dos es (`docs/ESCALERA.md` §4.5). Si Lumi ya ha dicho cuál es en esa pregunta, no la contradice. No tacha nada |
+| `lumi` («Llamada a Lumi») | `{"id":"lumi","kind":"sure","option":3,"line":2}` | **nunca dice nada falso**. `kind: "sure"`: `option` es la buena (la pantalla la resalta; no tacha las demás). `kind: "discard"`: `option` es una incorrecta, que queda tachada. `kind: "unsure"` (`option: null`): solo con dos en pie, cuando no la sabe. `line` (0-3): qué variante de frase decir, para que sea la misma al recargar |
+
+Con el público ya a la vista, ni «Mitad» ni Lumi tachan después a la incorrecta más votada (sería decir la respuesta).
+
+Errores: `400 validation` (`field: "lifeline"` o `"seq"`) · `404 not_found` (`no_game`) · `409 conflict` con `reason`:
+`not_allowed` (la partida no es una Escalera estelar) · `no_question` (no hay pregunta en juego) · `not_current` (ese `seq` o ese
+`gameId` ya no son los actuales; lleva `seq`) · `lifeline_used` («Ese comodín ya lo has gastado en esta partida.»). Ninguno gasta nada.
+
+**Confirmar: `POST /api/games/current/answer`** `{ seq, answer: 0-3, gameId? }`. `result` es el de todos los modos; `points` es lo
+que sube la puntuación (`0` al fallar). Ejemplo real de un acierto (de la respuesta, `result` y lo que cambia en `game`):
+
+```json
+{"result":{"seq":1,"number":1,"questionId":"naturaleza-2-040","answer":3,"correct":true,"share":1,"near":false,"timedOut":false,"retry":false,"correctAnswer":3,"explanation":"La patata es un tubérculo: un tallo subterráneo que guarda alimento. Sus «ojos» son yemas que pueden brotar.","points":150,"ms":33,"streak":1,"lifeLost":false,"clockDeltaMs":null,"difficultyChange":0,"secondChance":false,"clearedFromReview":false},
+ "game":{"phase":"feedback","score":150,"ladder":{"table":2,"step":1,"question":2,"coins":3,"nextCoins":7,"safeStep":0,"safeCoins":0,"canWalk":true,"lifelines":{"half":true,"crowd":true,"lumi":true},"plan":[2,2,2,2,2,3,3,3,3,3,3,3,3,3,3],"outcome":null,"coinsLeftToday":1500}},
+ "question":null,"finished":false}
+```
+
+Un fallo, o el acierto número 15, llegan con `finished: true`, `summary`, `rewards` y `wallet`.
+
+**Plantarse (`finish`), salir (`abandon`) y caducar**
+
+| Jugada | Con `step ≥ 1` | Con `step = 0` |
+|---|---|---|
+| `finish` | termina con `outcome: "walked"` y cobra el peldaño `step` | `409 conflict`, `reason: "cannot_finish"` |
+| `abandon` | lo mismo que `finish`, con `outcome: "left"` y `abandoned: false` | abandono de siempre (`abandoned: true`, sin premio, no cuenta) |
+| 30 minutos sin actividad | como `abandon`, con `summary.ladder.expired: true`; el final queda en `GET /api/games/last` | se cierra sin contar |
+
+Si al terminar así había una pregunta a la vista sin contestar, queda apuntada como vista: no vuelve en la partida siguiente.
+
+**Fin de partida.** `summary` es el de siempre (`total: 15`; `correct` = peldaños superados; `score` = puntos del peldaño con el que
+se cobra) y además:
+
+```json
+{"table":3,"step":9,"finalStep":9,"outcome":"walked","top":false,"coins":70,"lifelinesUsed":["half","crowd"],"expired":false}
+```
+
+| Clave | Significado |
+|---|---|
+| `step` | peldaño más alto superado (es también el récord del modo: `records.bestCorrect`, `GET /api/games/records` → `modes.ladder`) |
+| `finalStep` | peldaño con el que cobra: `step` al plantarse o hacer cima; la estación (0, 5 o 10) al caer |
+| `outcome`, `top` | cómo terminó (`null` si se abandonó sin ningún peldaño) y si fue la cima |
+| `coins` | premio de la tabla para `finalStep`. Lo cobrado de verdad está en `rewards` (el tope diario puede recortarlo: `rewards.coinsCapped`) |
+| `lifelinesUsed` | comodines gastados, en orden |
+| `expired` | la cerró el servidor por llevar media hora parada |
+
+- **Monedas**: `earnings.ladderCoins` = `ladderCoins(table, finalStep)`; sustituyen a las monedas por acierto y no hay bonus de
+  partida perfecta. Pasan por el tope diario. **XP**: la de siempre (`answerXp` por cada acierto según su dificultad, `completionXp`
+  con 5 respuestas o más).
+- **Puntos**: `ladderPoints(table, finalStep)` = `LADDER.points[finalStep − 1]` × el multiplicador de la tabla (la cima de Experto
+  son 10 000). A la clasificación semanal va `min(score, 10 000)`.
+- **Cuenta como una partida más**: `perfect` con la regla general (sin fallos y 8 respuestas o más), la fallada entra en el Repaso,
+  todas las respuestas van a las estadísticas y `game_history.meta.ladder` guarda `{ table, step, finalStep, outcome, lifelines }`.
+- **Evento** `ladder_end` `{ step, finalStep, outcome, top, cleanStep, lifelines }` (`cleanStep` = peldaños superados antes de gastar
+  el primer comodín; `lifelines` = cuántos gastó). Mueve la misión diaria `d-escalera-5` y los logros `escalera-peldanos` (5, 10 y
+  15 peldaños), `escalera-sin-comodines` (10 peldaños sin gastar ninguno) y `escalera-cimas` (2, 5 y 15 cimas).
+
+**Recargar y doble envío.** `GET /api/games/current?views=4` (sin `views`, `409 client_outdated`: ver `GET /api/games/current`, §10.2) devuelve la misma pregunta, en el mismo orden, con las mismas tachadas, los
+mismos comodines gastados y lo mismo que enseñaron. Confirmar dos veces da `409 already_answered` (o `404 no_game` si la partida
+terminó); el mismo comodín dos veces, `409 lifeline_used`; plantarse dos veces, `404 no_game`. Nada se cobra ni se gasta dos veces.
+
+**El profe** lo apaga como los demás modos (`ladder` en `CONTROL.switchableModes`, §22): crear da `403 locked` (`mode_off`), lo
+empezado se termina y su misión no se reparte.
 
 ## 11. Campaña (`/api/adventure`)
 

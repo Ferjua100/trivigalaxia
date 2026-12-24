@@ -14,7 +14,8 @@ import { errors } from '../lib/errors.js';
 import { createRng } from '../lib/rng.js';
 import { adaptiveStep, createAdaptive, highestAllowed, maxDifficulty, startingDifficulty, survivalDifficulty } from './adaptive.js';
 import { formatCap, isSpecial } from './questions.js';
-import { MODE_RULES, PHASES, SOLO_RULES } from './solo/rules.js';
+import { canWalk, ladderAnswer, newLadder, settleLadder } from './solo/ladder.js';
+import { MODE_RULES, PHASES, SOLO_RULES, inactivityMsOf } from './solo/rules.js';
 
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const MIX_WINDOW = 10; // en cada tramo de 10 preguntas, formatCap(10) de formato nuevo y soundCap(10) con sonido como mucho
@@ -54,6 +55,10 @@ const normalMs = (q) => DIFFICULTIES[q.d].seconds * 1000 * timeFactor(q.t);
  * @property {object|null} current           pregunta en curso (con su clave)
  * @property {object[]} answers              registro de respuestas para el resumen
  * @property {boolean} [outOfQuestions]      ha terminado porque no quedaban preguntas (paquetes de profe)
+ * @property {{ table: number, step: number, used: string[], cleanStep: number, outcome: string|null, finalStep: number|null }} [ladder]
+ *                                           Escalera estelar (docs/ESCALERA.md §4.4): tabla de premios, peldaños superados,
+ *                                           comodines gastados y cómo ha terminado. La pregunta en curso lleva además
+ *                                           `current.shown`: lo que han enseñado los comodines en ella
  */
 
 /** @param {{ now: () => number, services: any }} ctx */
@@ -115,8 +120,8 @@ export function createSoloEngine(ctx) {
       frozen: setup.frozen ?? null,
       pools: null,
       teacherPacks: setup.teacherPacks ?? [],
-      formats: Boolean(setup.formats) && !rules.clockMs, // en contrarreloj no salen: son lentas
-      sounds: Boolean(setup.sounds) && !rules.clockMs && !setup.dailyDay && !setup.adventure?.boss,
+      formats: Boolean(setup.formats) && !rules.clockMs && !rules.only, // en contrarreloj no salen: son lentas
+      sounds: Boolean(setup.sounds) && !rules.clockMs && !rules.only && !setup.dailyDay && !setup.adventure?.boss,
       phase: PHASES.ready,
       index: 0,
       seq: 0,
@@ -135,8 +140,9 @@ export function createSoloEngine(ctx) {
       lastResult: null,  // resultado de la última respuesta (para reanudar en la fase 'feedback')
       createdAt: now,
       updatedAt: now,
-      expiresAt: now + SOLO_RULES.inactivityMs,
+      expiresAt: now + inactivityMsOf(setup.mode),
     };
+    if (setup.mode === 'ladder') state.ladder = newLadder(base);
     fitTotal(state);
     return state;
   }
@@ -164,7 +170,7 @@ export function createSoloEngine(ctx) {
 
   const pick = (state, difficulty, count, excludeIds, formats = Boolean(state.formats), withSound = Boolean(state.sounds)) => questions.pickQuestions({
     userId: state.userId, packIds: state.packIds, difficulty, count, excludeIds, fill: true, fillMax: fillMaxOf(state), fillOnly: state.difficulties ?? null,
-    running: true, pools: state.pools ?? null, formats, sounds: withSound,
+    running: true, pools: state.pools ?? null, formats, sounds: withSound, type: MODE_RULES[state.mode].only,
   });
 
   /**
@@ -197,8 +203,15 @@ export function createSoloEngine(ctx) {
   /** ¿Lleva, o puede llevar, preguntas con sonido? */
   const needsSounds = (state) => (state.plan ? state.plan.some((id) => sounds.has(questionOf(state, id))) : Boolean(state.sounds));
 
+  /**
+   * Escalera estelar: las preguntas que esta partida puede llegar a servir (las de las dificultades de su plan y, detrás,
+   * aquellas con las que se completaría), sin contar las ya usadas.
+   */
+  const servable = (state) => pick(state, [...new Set(state.difficultyPlan ?? [state.level])], Number.MAX_SAFE_INTEGER, state.usedIds);
+
   /** Si a los paquetes elegidos no les quedan tantas preguntas como pide el modo, la partida es más corta. */
   function fitTotal(state) {
+    if (state.ladder) return; // siempre son 15: quien crea la partida comprueba que las hay
     if (state.total === null || state.plan || !onlyProviderPacks(state)) return;
     const served = state.index + (state.current ? 1 : 0);
     state.total = served + pick(state, state.level, Math.max(0, state.total - served), state.usedIds).length;
@@ -228,7 +241,7 @@ export function createSoloEngine(ctx) {
     const difficulty = state.difficultyPlan?.[state.index] ?? state.level;
     const fresh = pickOne(state, difficulty);
     if (fresh || !state.usedIds.length) return fresh;
-    if (onlyProviderPacks(state)) return null; // cada pregunta sale una sola vez
+    if (onlyProviderPacks(state) || state.ladder) return null; // cada pregunta sale una sola vez
     // Se han agotado todas las preguntas de los planetas elegidos (partidas sin fin): vuelta a empezar.
     state.usedIds = [];
     return pickOne(state, difficulty);
@@ -252,11 +265,13 @@ export function createSoloEngine(ctx) {
       limitMs,
       deadlineAt: limitMs === null ? null : startsAt + limitMs,
       eliminated: [],
+      ...(state.ladder && { shown: [] }), // lo que enseñan los comodines de la Escalera en esta pregunta
       powerup: inherited.powerup ?? null,
       double: inherited.double ?? false,
       shield: inherited.shield ?? null,   // null | 'armed' | 'used'
     };
     state.usedIds.push(q.id);
+    if (state.ladder) state.level = state.difficultyPlan?.[state.index] ?? state.level; // la dificultad del peldaño que se juega
     state.phase = PHASES.question;
     state.lastResult = null;
     if (state.clock && state.clock.endsAt === null) {
@@ -329,6 +344,7 @@ export function createSoloEngine(ctx) {
   }
 
   function isOver(state) {
+    if (state.ladder?.outcome) return true; // Escalera estelar: ha caído, se ha plantado o ha hecho cima
     if (state.total !== null && state.index >= state.total) return true;
     if (state.total === null && state.index >= SOLO_RULES.maxEndlessAnswers) return true; // modos sin fin: tope
     if (state.lives !== null && state.lives <= 0) return true;
@@ -371,12 +387,14 @@ export function createSoloEngine(ctx) {
    *   { type: 'retry', answer, timedOut, eliminated } falló con el escudo puesto: segunda oportunidad
    *   { type: 'answered', question, entry, explanation, lifeLost, clockDeltaMs, difficultyChange }
    * Lanza 'validation' si la respuesta no tiene el tipo correcto o es una opción eliminada.
+   * En la Escalera estelar no hay reloj y la respuesta se confirma: sin respuesta, 'validation' (no puede hacer caer a nadie).
    */
   function answer(state, answer) {
     const cur = state.current;
     const q = questionOf(state, cur.id);
     if (!q) throw errors.conflict('Esa pregunta ya no está disponible.');
     const hasAnswer = answer !== null && answer !== undefined;
+    if (state.ladder && !hasAnswer) throw errors.validation('Elige una respuesta antes de confirmar.', { field: 'answer' });
     if (hasAnswer && !questions.isValidAnswer(cur.key, answer)) throw errors.validation('Esa respuesta no es válida.', { field: 'answer' });
     if (hasAnswer && cur.eliminated.includes(answer)) throw errors.validation('Esa opción está eliminada. ¡Elige otra!', { field: 'answer' });
 
@@ -401,8 +419,13 @@ export function createSoloEngine(ctx) {
       const remaining = cur.deadlineAt === null ? limit - ms : cur.deadlineAt - now;
       state.streak += 1;
       state.correct += 1;
-      points = pointsForAnswer({ difficulty: q.d, remainingRatio: clamp01(remaining / limit), streak: state.streak, doublePoints: cur.double });
-      state.score += points;
+      // En la Escalera la puntuación es la del peldaño, no una suma por rapidez y racha.
+      points = state.ladder ? ladderAnswer(state, true) : pointsForAnswer({ difficulty: q.d, remainingRatio: clamp01(remaining / limit), streak: state.streak, doublePoints: cur.double });
+      if (!state.ladder) state.score += points;
+    } else if (state.ladder) {
+      points = ladderAnswer(state, false);
+      state.streak = 0;
+      state.wrong += 1;
     } else {
       if (check.share > 0) points = partialPoints({ difficulty: q.d, share: check.share, doublePoints: cur.double });
       state.score += points;
@@ -426,6 +449,7 @@ export function createSoloEngine(ctx) {
       index: state.index, id: q.id, packId: q.packId, d: q.d, t: q.t, order: cur.key.order,
       answer: given, correct: check.correct, share: check.share, near: check.near, timedOut, correctAnswer: check.correctAnswer,
       ms, points, powerup: cur.powerup, secondChance: cur.shield === 'used', ...(sounds.has(q) && { snd: true }),
+      ...(state.ladder && cur.eliminated.length && { eliminated: [...cur.eliminated] }), // Escalera: las que tacharon sus comodines
     };
     state.answers.push(entry);
     state.index += 1;
@@ -490,6 +514,17 @@ export function createSoloEngine(ctx) {
     return refund;
   }
 
+  /**
+   * Escalera estelar: plantarse ('walked') o dejar la partida ('left') con algún peldaño superado. Termina la partida con el
+   * premio del último peldaño superado. Devuelve false, sin tocar nada, si aún no hay ninguno.
+   */
+  function walkAway(state, outcome) {
+    if (!state.ladder || !canWalk(state)) return false;
+    settleLadder(state, outcome);
+    end(state);
+    return true;
+  }
+
   /** Termina la partida ahora mismo (terminar antes de tiempo, abandono, reloj agotado). */
   function end(state) {
     state.phase = PHASES.finished;
@@ -499,7 +534,7 @@ export function createSoloEngine(ctx) {
   /** Renueva la caducidad por inactividad. */
   function touch(state) {
     state.updatedAt = ctx.now();
-    state.expiresAt = state.updatedAt + SOLO_RULES.inactivityMs;
+    state.expiresAt = state.updatedAt + inactivityMsOf(state.mode);
   }
 
   /** Números finales de la partida. */
@@ -522,5 +557,5 @@ export function createSoloEngine(ctx) {
     };
   }
 
-  return { newState, questionOf, hasQuestions, shorterBySounds, needsFormats, needsSounds, serve, answer, replaceCurrent, plannedSounds, withoutSounds, end, touch, stats, isOver, clockExpired, questionExpired, extendClock, maxTimeReached, capOldClock };
+  return { newState, questionOf, normalMs, hasQuestions, shorterBySounds, needsFormats, needsSounds, serve, answer, replaceCurrent, plannedSounds, withoutSounds, end, walkAway, servable, touch, stats, isOver, clockExpired, questionExpired, extendClock, maxTimeReached, capOldClock };
 }

@@ -7,24 +7,26 @@
 //   .modos
 //     ScreenHeader
 //     .modos__resume          banda «partida a medias» (solo si la hay)
-//     .modos__grid            7 ModeCard + casilla de Lumi con un consejo (los modos apagados por el profe no salen)
+//     .modos__grid            8 ModeCard + casilla de Lumi con un consejo (los modos apagados por el profe no salen)
 //     .modos__resting         qué modos están descansando (solo si hay alguno)
 
 import { h, useCss, fx, fmtNumber, fmtOrdinal } from '/js/core/dom.js';
 import { ScreenHeader, ModeCard, Panel, Button, LinkButton, SpeechBubble, RestingLine, confirmDialog, toast, artIcon } from '/js/ui/index.js';
 import { createMascot, icon } from '/js/art/index.js';
-import { resumeGame } from '/js/core/launch.js';
+import { resumeGame, setLastResult } from '/js/core/launch.js';
 import { control, onControl } from '/js/core/control.js';
 import { countMyPacks } from '/js/views/paquetes/comun.js';
 import { MAX_DIFFICULTY, SOLO_MODES, autoMaxDifficulty } from '/shared/constants.js';
-import { MODES, modeArt, recordLine, planetArt, softGet, pl } from '/js/views/modos/comun.js';
+import { VIEWS_VERSION } from '/shared/version.js';
+import { MODES, modeArt, recordLine, recordIcon, planetArt, softGet, pl } from '/js/views/modos/comun.js';
+import { leaveDialog } from '/js/views/escalera/textos.js';
 
 export default async function view(ctx) {
   await Promise.all([useCss('/css/views/modos-comun.css'), useCss('/css/views/modos.css')]);
   const me = ctx.session.me ?? {};
 
   /* ---------- piezas de tarjeta ---------- */
-  const pill = (iconName, text) => h('span.modos-pill', iconName ? artIcon(iconName) : null, h('span', text));
+  const pill = (iconName, text) => h('span.modos-pill', iconName instanceof Element ? iconName : iconName ? artIcon(iconName) : null, h('span', text));
   const loadingPill = () => h('span.modos-pill.modos-pill--loading', { aria: { hidden: 'true' } }, h('span.skeleton.skeleton--text'));
   const subOf = (desc, extra) => [h('span.modos-card__desc', desc), extra ?? null];
 
@@ -45,6 +47,7 @@ export default async function view(ctx) {
     classic: card('classic', { title: MODES.classic.name, desc: MODES.classic.desc, tone: MODES.classic.tone, art: modeArt('classic', { animated: true }), size: 'lg', href: '#/jugar/classic', attrs: {} }),
     timeattack: card('timeattack', { title: MODES.timeattack.name, desc: MODES.timeattack.desc, tone: MODES.timeattack.tone, art: modeArt('timeattack'), size: 'lg', href: '#/jugar/timeattack' }),
     survival: card('survival', { title: MODES.survival.name, desc: MODES.survival.desc, tone: MODES.survival.tone, art: modeArt('survival'), size: 'lg', href: '#/jugar/survival' }),
+    ladder: card('ladder', { title: MODES.ladder.name, desc: MODES.ladder.desc, tone: MODES.ladder.tone, art: modeArt('ladder', { card: true, animated: true }), size: 'lg', href: '#/jugar/ladder' }),
     adventure: card('adventure', { title: 'Campaña', desc: 'Conquista los planetas del mapa', tone: 'violet', art: icon('planeta', { size: null }), size: 'lg', href: '#/aventura', progress: 0 }),
     daily: card('daily', { title: 'Reto diario', desc: 'Las mismas 10 preguntas para todos', tone: 'orange', art: icon('calendario', { size: null }), href: '#/reto-diario' }),
     review: card('review', { title: 'Repaso', desc: 'Vuelve a intentar las que fallaste', tone: 'teal', art: icon('cerebro', { size: null }), href: '#/repaso' }),
@@ -71,7 +74,7 @@ export default async function view(ctx) {
 
   /* ---------- banda «partida a medias» ---------- */
   const resume = h('div.modos__resume'); resume.hidden = true;
-  function paintResume(current) {
+  function paintResume(current, coinsLeftToday) {
     const was = resume.hidden;
     if (!current) { resume.hidden = true; resume.replaceChildren(); return; }
     const nombre = SOLO_MODES[current.mode]?.name ?? 'Partida', deberes = current.mode === 'homework';
@@ -79,9 +82,24 @@ export default async function view(ctx) {
     const dejar = LinkButton({
       label: deberes ? 'Dejarlos para luego' : 'Dejarla',
       onClick: async () => {
-        const si = deberes || await confirmDialog({ title: '¿Dejar la partida a medias?', message: current.mode === 'daily' ? 'Es tu reto de hoy: si lo dejas, hoy ya no podrás repetirlo. Mañana habrá uno nuevo.' : 'Se pierde lo que llevabas en esa partida. Lo demás sigue igual.', confirmLabel: 'Sí, dejarla', cancelLabel: 'No, la sigo', icon: 'jugar', danger: true });
+        // En la Escalera estelar dejar la partida es plantarse: lo ganado no se pierde (docs/ESCALERA.md §4.9)
+        const escalera = current.mode === 'ladder';
+        const si = deberes || await confirmDialog({ title: '¿Dejar la partida a medias?', message: current.mode === 'daily' ? 'Es tu reto de hoy: si lo dejas, hoy ya no podrás repetirlo. Mañana habrá uno nuevo.' : escalera ? leaveDialog({ ...current.ladder, coinsLeftToday }).message.replace('Si sales ahora', 'Si la dejas') : 'Se pierde lo que llevabas en esa partida. Lo demás sigue igual.', confirmLabel: 'Sí, dejarla', cancelLabel: 'No, la sigo', icon: 'jugar', danger: !escalera || !(current.ladder?.step > 0) });   // con algún peldaño no se pierde nada: es plantarse
         if (!si) return;
-        try { await ctx.api.post('/games/current/abandon'); } catch (e) { if (e.name === 'AbortError') return; if (!ctx.api.is(e, 'not_found')) { toast.error(ctx.api.messageOf(e)); return; } }
+        let res = null;
+        // `gameId`: se deja ESA partida (si en otro dispositivo ya hay otra, no se toca: se vuelve a mirar). `views`: quien deja una
+        // Escalera sabe que es plantarse (una pestaña anterior avisaría de que «se pierde» y recibe en su lugar el aviso de recargar).
+        try { res = await ctx.api.post('/games/current/abandon', { gameId: current.id, views: VIEWS_VERSION }); }
+        catch (e) {
+          if (e.name === 'AbortError') return;
+          if (e.details?.reason === 'not_current') { load(); return; }
+          if (!ctx.api.is(e, 'not_found')) { toast.error(ctx.api.messageOf(e)); return; }
+        }
+        if (escalera && res?.finished && res.summary && !res.abandoned) {       // se ha plantado: que vea lo que se lleva
+          setLastResult({ game: res.game, summary: res.summary, rewards: res.rewards, wallet: res.wallet ?? null, from: '/jugar', body: null, uid: ctx.session.me?.id ?? null });
+          ctx.navigate('/resultados');
+          return;
+        }
         toast(deberes ? 'Deberes guardados. Sigue cuando quieras en «Mis clases».' : 'Partida cerrada. ¡A por otra!', { type: 'info', icon: 'jugar', id: 'modos-resume' });
         ctx.session.refresh();
         load();
@@ -109,9 +127,9 @@ export default async function view(ctx) {
   /* ---------- datos ---------- */
   function paint(ov, packs) {
     const rec = ov.records?.modes ?? {};
-    for (const id of ['classic', 'timeattack', 'survival']) {
+    for (const id of ['classic', 'timeattack', 'survival', 'ladder']) {
       const line = recordLine(id, rec[id]);
-      cards[id].fill(MODES[id].desc, pill(line ? 'trofeo' : 'estrella', line ?? '¡Estrena tu récord!'), `${MODES[id].name}. ${MODES[id].desc}. ${line ?? 'Aún sin récord'}.`);
+      cards[id].fill(MODES[id].desc, pill(line ? recordIcon(id, rec[id]) : 'estrella', line ?? '¡Estrena tu récord!'), `${MODES[id].name}. ${MODES[id].desc}. ${line ?? 'Aún sin récord'}.`);
     }
 
     // Campaña: estrellas totales y planeta de portada
@@ -160,6 +178,8 @@ export default async function view(ctx) {
     if (pend > 0 && control.modeOn('review')) tips.push({ text: `Tienes ${fmtNumber(pend)} ${pl(pend, 'pregunta', 'preguntas')} para repasar. ¡Repasar te hace más fuerte!`, mood: 'think' });
     const sv = rec.survival;
     if (sv?.games && control.modeOn('survival')) tips.push({ text: `Tu récord en Supervivencia es ${fmtNumber(sv.bestCorrect)}. ¿Lo superas?`, mood: 'happy' });
+    const ld = rec.ladder;
+    if (control.modeOn('ladder')) tips.push(ld?.games ? { text: ld.bestCorrect >= 15 ? '¡Ya has llegado a la cima de la Escalera estelar! ¿Repetimos?' : `En la Escalera estelar llegaste al peldaño ${fmtNumber(ld.bestCorrect)}. ¿Subes más?`, mood: 'happy' } : { text: 'En la Escalera estelar no hay reloj: piensa, confirma y sube peldaños.', mood: 'point' });
     if (ov.trial?.available && (packs?.packs ?? []).some((p) => !p.owned && !p.off)) tips.push({ text: 'Hoy puedes probar gratis un planeta que no tienes, en Partida rápida.', mood: 'point' });
     // Experto (dificultad 4): se lo sugiere a quien ya juega en Difícil o, con la Automática, ya está en 5.º-6.º
     const prefDiff = ctx.session.me?.settings?.difficulty;
@@ -169,7 +189,7 @@ export default async function view(ctx) {
     tips.push({ text: `¿A qué jugamos hoy, ${ctx.session.me?.username ?? 'astronauta'}?`, mood: 'wave' });
     tipI = -1; nextTip();
 
-    paintResume(ov.current);
+    paintResume(ov.current, ov.coinsLeftToday);
   }
 
   let loadN = 0;
@@ -191,7 +211,7 @@ export default async function view(ctx) {
   load();
 
   const grid = h('div.modos__grid', { role: 'group', aria: { label: 'Modos de juego' } },
-    lumiTile, cards.classic, cards.timeattack, cards.survival, cards.adventure, cards.daily, cards.review, cards.packs);
+    lumiTile, cards.classic, cards.timeattack, cards.survival, cards.ladder, cards.adventure, cards.daily, cards.review, cards.packs);
 
   /* ---------- lo que el profe ha apagado no sale (docs/CONTROL.md) ---------- */
   const resting = h('div.modos__resting');

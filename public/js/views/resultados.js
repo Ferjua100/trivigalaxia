@@ -20,7 +20,9 @@ import { artIcon, glyph } from '/js/ui/glyphs.js';
 import { lumiEl, bossEl, planetEl, rocketEl } from '/js/art/index.js';
 import { takeLastResult, recallLastResult, markResultSeen, replayBody, startGame } from '/js/core/launch.js';
 import { control, onControl } from '/js/core/control.js';
-import { modeName, MODE_ICONS, bossName, shortPlanet } from './partida/textos.js';
+import { LADDER } from '/shared/constants.js';
+import { modeName, modeIcon as iconOfMode, bossName, shortPlanet } from './partida/textos.js';
+import { LadderResult, ladderResultCss } from './resultados/escalera.js';
 import { describe, missionIcon, fmtSeconds, earningsLines, levelUpTotals } from './resultados/textos.js';
 import { topicWord } from './modos/comun.js';
 import { loadMine } from './mis-clases/alumno-comun.js';
@@ -77,6 +79,7 @@ export default async function resultados(ctx) {
       for (const p of await packsReq) packs[p.id] = p;
       for (const p of R?.summary?.teacherPacks ?? []) packs[p.id] ??= { ...p, custom: true };
       if (R?.summary?.homework) await loadHomeworkPacks(R.summary);
+      if (R?.summary?.ladder) await ladderResultCss();                      // Escalera estelar: los estilos de su bloque
       await refreshing;
     } catch (e) {
       if (aborted(e)) return;
@@ -134,7 +137,7 @@ export default async function resultados(ctx) {
 
     /* ---------- cabecera ---------- */
     // el mismo dibujo que en «Jugar»: la partida rápida es el cohete
-    const modeIcon = s.mode === 'classic' ? rocketEl({ size: null, animated: false }) : (MODE_ICONS[s.mode] ?? 'jugar');
+    const modeIcon = s.mode === 'classic' ? rocketEl({ size: null, animated: false }) : iconOfMode(s.mode);
     if (modeIcon instanceof Element) modeIcon.classList.add('icon-art');
     const modeChip = Chip({ icon: modeIcon, label: modeName(s.mode), class: 'resultados__mode' });
     const where = a
@@ -169,13 +172,16 @@ export default async function resultados(ctx) {
       StatTile({ icon: 'check', value: s.total ? `${s.correct} / ${s.total}` : String(s.correct), label: 'Aciertos', tone: 'ok' }),
       StatTile({ icon: 'rayo', value: `${s.accuracy ?? 0} %`, label: 'Precisión', tone: 'info' }),
       StatTile({ icon: 'fuego', value: s.maxStreak ?? 0, label: 'Mejor racha', tone: 'accent' }),
-      StatTile({ icon: 'cronometro', value: s.answered ? fmtSeconds(s.avgMs) : '—', label: 'Tiempo medio', tone: 'xp' })]);
+      // Escalera estelar: no hay reloj («piensa con calma»), así que no se mide el tiempo; en su lugar, los comodines gastados
+      s.ladder ? StatTile({ icon: 'ayuda', value: `${(s.ladder.lifelinesUsed ?? []).length} / ${LADDER.lifelines.length}`, label: 'Comodines', tone: 'xp' })
+        : StatTile({ icon: 'cronometro', value: s.answered ? fmtSeconds(s.avgMs) : '—', label: 'Tiempo medio', tone: 'xp' })]);
     const hero = h('div.resultados__hero',
       art,
       h('p.resultados__kicker', D.kicker),
       h('h1.resultados__title', D.title),
       stars,
       h('p.resultados__text', D.text),
+      s.ladder ? LadderResult(s) : null,                                    // Escalera estelar: su bloque (peldaño, qué pasó, récord)
       h('div.resultados__scorebox', score, record),
       stats);
 

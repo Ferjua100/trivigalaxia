@@ -1,5 +1,5 @@
 // Galería de arte de TriviGalaxia (solo desarrollo): TODAS las piezas de public/js/art/.
-// Parámetros: ?only=avatars,planets  ?bg=dark|light  ?anim=0  ?sizes=256,128,64,32
+// Parámetros: ?only=avatars,planets  ?bg=dark|light  ?anim=0  ?sizes=256,128,64,32   (Escalera estelar: ?only=escalera, por defecto a 240, 96, 48 y 24)
 import { AVATARS, FRAMES } from '/shared/catalog.js';
 import { LEAGUES, CHESTS } from '/shared/constants.js';
 
@@ -150,6 +150,54 @@ section('scenes', 'Escenas', 'Cohete, ovni, podio, estados vacíos, trofeos de l
   for (const t of ['bronce', 'plata', 'oro']) panel.append(item([S.medalEl(t, { size: 140, animated: anim }), S.medalEl(t, { size: 48 }), S.medalEl(t, { size: 24 })], `medalEl('${t}')`));
   panel.append(brk());
   for (const [e, t] of [['🎯', 'bronce'], ['⚡', 'plata'], ['🧠', 'oro'], ['🔥', null], ['🪐', 'oro']]) panel.append(item([S.badgeEl(e, t, { size: 140 }), S.badgeEl(e, t, { size: 64 }), S.badgeEl(e, t, { size: 64, locked: true })], `badgeEl('${e}', ${t ? `'${t}'` : 'null'})`));
+});
+
+// ───────── Escalera estelar ─────────
+section('escalera', 'Escalera estelar', 'Las piezas del modo (public/js/art/escalera.js) a 240, 96, 48 y 24 px: icono y tarjeta, peldaño, estación, cima, nave, comodines, público y medalla del récord.', async (panel) => {
+  const A = await import('/js/art/escalera.js');
+  const { lumiEl } = await import('/js/art/mascot.js');
+  const SZ = q.get('sizes') ? SIZES : [240, 96, 48, 24];
+  const row = (make, caption, sub) => panel.append(item(SZ.map((s, i) => make(s, i === 0 && anim)), caption, sub));
+  panel.append(label('El modo'));
+  row((s) => A.ladderIcon({ size: s }), 'ladderIcon', 'icono del modo');
+  row((s, a) => A.ladderCardEl({ size: s, animated: a }), 'ladderCardEl', 'ilustración de la tarjeta');
+  panel.append(brk(), label('La escalera'));
+  row((s) => A.rungEl({ size: s }), 'rungEl', 'peldaño por subir');
+  row((s, a) => A.rungEl({ size: s, lit: true, animated: a }), 'rungEl({ lit })', 'peldaño superado');
+  row((s, a) => A.rungEl({ size: s, current: true, animated: a }), 'rungEl({ current })', 'el que se juega');
+  panel.append(brk());
+  row((s) => A.stationEl({ size: s }), 'stationEl', 'estación por alcanzar');
+  row((s, a) => A.stationEl({ size: s, lit: true, animated: a }), 'stationEl({ lit })', 'estación alcanzada');
+  panel.append(brk());
+  row((s) => A.summitEl({ size: s }), 'summitEl', 'la cima, dormida');
+  row((s, a) => A.summitEl({ size: s, lit: true, animated: a }), 'summitEl({ lit })', 'la cima, alcanzada');
+  row((s, a) => A.climberEl({ size: s, animated: a }), 'climberEl', 'la nave que sube');
+  panel.append(brk(), label('Así se apilan (mismo size = misma columna)'));
+  const stack = (sz, step) => {
+    const col = h('div', { class: 'gal-esc-stack' });
+    for (let n = 15; n >= 1; n--) {
+      const lit = n <= step, cur = n === step + 1;
+      const cell = h('div', { class: 'gal-esc-cell' }, [n === 15 ? A.summitEl({ size: sz, lit }) : n % 5 === 0 ? A.stationEl({ size: sz, lit }) : A.rungEl({ size: sz, lit, current: cur })]);
+      if (cur) cell.append(h('span', { class: 'gal-esc-ship' }, A.climberEl({ size: sz * 0.5, animated: anim })));
+      col.append(cell);
+    }
+    return col;
+  };
+  panel.append(item(stack(64, 6), 'peldaño 6 superado, size 64'), item(stack(40, 11), 'peldaño 11, size 40'), item(stack(28, 15), 'cima, size 28'));
+  panel.append(brk(), label('Comodines'));
+  for (const id of A.LIFELINE_ICONS) row((s) => A.lifelineIcon(id, { size: s }), `lifelineIcon('${id}')`, { half: 'Mitad', crowd: 'El público', lumi: 'Llamada a Lumi' }[id]);
+  panel.append(brk());
+  for (const id of A.LIFELINE_ICONS) panel.append(item([96, 48, 24].map((s) => A.lifelineIcon(id, { size: s, used: true })), `'${id}' gastado`));
+  panel.append(brk(), label('El público: habitantes de la galaxia'));
+  for (const m of A.CITIZEN_MOODS) row((s, a) => A.crowdEl({ size: s, mood: m, animated: a }), `crowdEl({ mood: '${m}' })`);
+  panel.append(brk());
+  for (let i = 0; i < A.CITIZENS; i++) panel.append(item(A.CITIZEN_MOODS.map((m) => A.citizenEl(i, { size: 96, mood: m, animated: anim })), `citizenEl(${i})`, A.CITIZEN_MOODS.join(' · ')));
+  panel.append(brk());
+  for (const s of [48, 24]) panel.append(item(Array.from({ length: A.CITIZENS }, (_, i) => A.citizenEl(i, { size: s, mood: A.CITIZEN_MOODS[i % 4] })), `los seis a ${s} px`));
+  panel.append(brk(), label('Medalla del récord (recordMedalEl({ step }))'));
+  for (const st of [0, 3, 7, 12, 15]) row((s, a) => A.recordMedalEl({ size: s * 0.8, step: st, animated: a }), st ? `peldaño ${st}` : 'sin récord', A.recordTier(st));
+  panel.append(brk(), label('Lumi (la de siempre) en la «Llamada a Lumi»: LADDER_LUMI'));
+  for (const [k, t] of [['calling', 'pensando'], ['sure', 'segura'], ['discard', 'descarta una'], ['unsure', 'dudando'], ['fall', 'ánimo tras un fallo'], ['summit', 'la cima']]) panel.append(item([lumiEl({ size: 120, mood: A.LADDER_LUMI[k] }), lumiEl({ size: 48, mood: A.LADDER_LUMI[k] })], `${k} → '${A.LADDER_LUMI[k]}'`, t));
 });
 
 // ───────── montaje ─────────

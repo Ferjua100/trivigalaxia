@@ -21,11 +21,13 @@ import { icon, lumiEl, planetEl } from '/js/art/index.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 import { shortName } from '/js/views/modos/comun.js';
 import { DIFFICULTIES, ONLINE_MODES, SOLO_MODES } from '/shared/constants.js';
+import { ladderIcon } from '/js/art/escalera.js';
 
 /** Cada modo, con una frase de qué es y otra de qué pasa mientras está apagado. */
 const MODES = {
   timeattack: { name: SOLO_MODES.timeattack.name, icon: 'cronometro', on: `${SOLO_MODES.timeattack.seconds} segundos para acertar todas las que puedan. Los aciertos suman tiempo. La partida dura, como mucho, ${SOLO_MODES.timeattack.maxSeconds / 60} minutos.`, off: 'No sale en «Jugar».' },
   survival: { name: SOLO_MODES.survival.name, icon: 'corazon', on: `${SOLO_MODES.survival.lives} vidas y preguntas cada vez más difíciles.`, off: 'No sale en «Jugar».' },
+  ladder: { name: SOLO_MODES.ladder.name, art: () => ladderIcon({ size: null }), on: `${SOLO_MODES.ladder.questions} preguntas de cuatro respuestas, sin reloj y cada una con más premio. Pueden plantarse o seguir subiendo, con tres comodines.`, off: 'No sale en «Jugar». Nadie pierde su récord.' },
   adventure: { name: 'Campaña', icon: 'aventura', on: 'El mapa de planetas, con niveles y jefes.', off: 'El mapa está cerrado. Nadie pierde sus estrellas.' },
   daily: { name: SOLO_MODES.daily.name, icon: 'calendario', on: `Las mismas ${SOLO_MODES.daily.questions} preguntas para todos, una vez al día.`, off: 'No hay reto. Los resultados de otros días se guardan.' },
   review: { name: SOLO_MODES.review.name, icon: 'cerebro', on: 'Vuelven a salir las preguntas que ha fallado cada uno.', off: 'Los fallos se siguen guardando para cuando lo enciendas.' },
@@ -160,7 +162,7 @@ export default async function panelProfe(ctx) {
   function modeRow(m) {
     const meta = MODES[m.id];
     if (!meta) return null;
-    const r = row({ key: m.id, art: icon(meta.icon, { size: null }), name: meta.name, on: m.on, text: (on) => (on ? meta.on : meta.off), onChange: (on) => save('modes', { [m.id]: on }) });
+    const r = row({ key: m.id, art: meta.art ? meta.art() : icon(meta.icon, { size: null }), name: meta.name, on: m.on, text: (on) => (on ? meta.on : meta.off), onChange: (on) => save('modes', { [m.id]: on }) });
     modes.set(m.id, r);
     return h('li', r.el);
   }

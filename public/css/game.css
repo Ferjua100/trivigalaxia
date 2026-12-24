@@ -180,6 +180,11 @@ button.currency:active, a.currency:active { transform: scale(.95); }
 /* seleccionada: se queda hundida, con contorno blanco que late mientras llega la corrección */
 .answer.is-selected .answer__face { transform: translateY(-2px); }
 .answer.is-selected { box-shadow: 0 0 0 4px #fff, 0 0 1.6rem rgba(255, 255, 255, .55); animation: tg-selected-pulse 1s var(--e-in-out) infinite; }
+/* marcada sin confirmar (AnswerGrid `mark`): contorno dorado quieto y las demás un poco apagadas; sigue pulsable para quitarla */
+.answer.is-marked .answer__face { transform: translateY(-3px); }
+.answer.is-marked { box-shadow: 0 0 0 4px #fff, 0 0 0 8px var(--accent), 0 0 1.4rem var(--accent-glow); z-index: 1; }
+.answers.has-mark .answer:not(.is-marked, .is-eliminated) { filter: saturate(.7) brightness(.86); }
+.answers.has-mark .answer:not(.is-marked, .is-eliminated):not(:disabled):hover { filter: saturate(.9) brightness(1); }
 /* correcta */
 .answer.is-correct { --a: var(--ok); --a-hi: var(--ok-hi); --a-lo: var(--ok-lo); box-shadow: 0 0 0 4px #fff, 0 0 2.2rem var(--ok-hi); animation: tg-answer-correct .7s var(--e-spring); z-index: 1; }
 .answer.is-correct .answer__mark { display: grid; background: var(--ok); animation: tg-pop-in var(--t-slow) var(--e-spring) .1s both; }

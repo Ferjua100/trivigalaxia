@@ -157,3 +157,14 @@
 .prep-aid__text span { font: 700 var(--fs-2xs)/1.25 var(--font-body); color: var(--text-dim); text-wrap: balance; }
 @media (min-width: 68.75rem) and (max-height: 56rem) { .prep-aid__text span { display: none; } .prep-aid__icon { width: 2rem; height: 2rem; } .prep-aid { padding-block: .3rem; } }
 @media (max-width: 40rem) { .prep-aid__text span { display: none; } }
+/* tableta girada (1180×820): con los tres comodines el lateral es más alto y «¡Despegar!» quedaba bajo la pantalla. Cede la nota
+   (lo de arriba ya dice que hay tres comodines) y todo se aprieta un poco, como en el portátil. */
+@media (min-width: 68.75rem) and (max-height: 56rem) {
+  .prep-aids .jgc-pus__note { display: none; }
+  .prep__side:has(.prep-aids) { gap: .5rem; }
+  .prep__side:has(.prep-aids) .panel { --panel-pad: .65rem; }
+  .prep__side:has(.prep-aids) .prep-panel > .panel__head { margin-bottom: .35rem; }
+  .prep__side:has(.prep-aids) .jgc-diff { gap: .45rem; }
+  .prep__side:has(.prep-aids) .jgc-diff__info { min-height: 0; padding: .45rem .7rem; gap: .35rem; }
+  .prep__side:has(.prep-aids) .prep__launch .btn--play { --btn-h: 4rem; --btn-fs: var(--fs-xl); }
+}

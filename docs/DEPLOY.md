@@ -576,7 +576,33 @@ Si vuelves a una versión anterior a la del Camino de niveles, se puede jugar y 
   solo lo que le falte (la diferencia por los niveles que le pagó la versión anterior y el premio entero de los demás), y se le cuenta.
 - Como siempre, una copia de seguridad hecha con la versión nueva no se puede restaurar en la anterior.
 
-Durante la actualización el juego se corta alrededor de un minuto. Las partidas online en curso no se pierden: se guardan al
+**Escalera estelar** (docs/ESCALERA.md). Al actualizar a la versión que la trae no hay que hacer nada: aparece como un modo más
+en «Jugar», con su interruptor en el Panel del profe, y no cambia nada de lo que ya había.
+
+Si vuelves a una versión anterior a la de la Escalera estelar, se puede jugar a todo lo demás y no se pierde nada, pero ten en
+cuenta esto:
+
+- **Las Escaleras que estén a medias se quedan guardadas aparte** y esperan: la versión anterior no las ve. El niño no verá
+  «Tienes una partida a medias», puede jugar a lo demás y, cuando actualices de nuevo, su Escalera sigue donde estaba (misma
+  pregunta, mismos comodines). Si para entonces lleva más de media hora parada, se cierra sola como plantada y **cobra el premio
+  de su peldaño**. Esto funciona cuando el juego se apaga de la forma normal (un despliegue, `Ctrl + C`, `docker compose`…).
+- **Si el juego se apagó de golpe** (un apagón, un fallo del servidor) y justo después vuelves a la versión anterior, eso no ha
+  podido hacerse: allí, cada Escalera a medias da error al abrirla, no deja empezar otra partida hasta que el niño pulsa
+  «Dejarla» (sale un aviso de error, pero la cierra) y se pierde **sin premio**. Para evitarlo, arranca una vez la versión nueva
+  y apágala de la forma normal antes de volver atrás.
+- **Un niño con la Escalera abierta en su pestaña** mientras cambias de versión verá, al contestar, «La partida se ha cerrado».
+  No pierde nada: su Escalera está guardada como se ha dicho arriba, pero no puede seguirla hasta que actualices de nuevo.
+  Mejor volver atrás en un rato sin niños jugando.
+- El modo no existe allí: no sale en «Jugar». Sus logros y su récord no se ven, pero no se pierden.
+- **El interruptor del Panel del profe**: si tenías la Escalera estelar apagada y, con la versión anterior puesta, cambias
+  cualquier cosa en el Panel del profe, al actualizar de nuevo **vuelve a estar encendida**. Mira si sigue como la tenías.
+- Como siempre, una copia de seguridad hecha con la versión nueva no se puede restaurar en la anterior.
+
+Durante la actualización el juego se corta alrededor de un minuto. **Las preguntas con reloj siguen contando durante el corte**:
+a quien tenga a la vista una pregunta de una partida con tiempo (Partida rápida, Supervivencia, Campaña…) se le puede acabar el
+tiempo de esa pregunta mientras el juego está apagado, y la Contrarreloj gasta su minuto igual. La partida no se pierde, pero esa
+pregunta cuenta como no contestada (en Supervivencia, una vida). Por eso conviene actualizar cuando no haya niños jugando. La
+Escalera estelar no tiene reloj: sigue tal cual. Las partidas online en curso no se pierden: se guardan al
 apagarse y siguen al volver, sin recargar la página (una clase vuelve en pausa y sigue cuando lo dice el profe). Solo terminan, con lo
 jugado hasta ahí, si el corte dura más de 15 minutos. Con un apagón o un fallo del servidor sí se pierden.
 

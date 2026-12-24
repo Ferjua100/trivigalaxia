@@ -75,7 +75,8 @@ const WEEKLY = [
   weekly('w-perfectas-3', 'perfecta', '💯', 'Termina 3 partidas sin ningún fallo', { coins: 250, xp: 120, gems: 3 }, perfectGames(3)),
   weekly('w-planetas-4', 'explorar', '🪐', 'Juega en 4 planetas distintos', { coins: 200, xp: 100, gems: 2 }, distinctPacks(4)),
   weekly('w-dias-4', 'constancia', '🗓️', 'Juega al menos una partida 4 días distintos', { coins: 250, xp: 120, gems: 3 },
-    { kind: 'distinct', target: 4, days: 4, events: { game_end: (d, info) => info.day } }),
+    // como «Juega N partidas»: una Escalera estelar cuenta desde el primer peldaño (caer en la primera es un solo toque)
+    { kind: 'distinct', target: 4, days: 4, events: { game_end: (d, info) => (d.mode !== 'ladder' || d.correct > 0) && info.day } }),
   weekly('w-reto-3', 'reto', '📅', 'Completa el reto diario 3 días', { coins: 200, xp: 100, gems: 2 },
     { kind: 'count', target: 3, days: 3, requires: { modes: ['daily'] }, events: { daily_done: () => 1 } }),
   weekly('w-campana-8', 'campana', '🚩', 'Supera 8 niveles de la Campaña', { coins: 250, xp: 120, gems: 3 }, adventureLevels(8)),

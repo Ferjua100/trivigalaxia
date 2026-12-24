@@ -109,5 +109,6 @@ export async function closeContext(ctx) {
   // Las áreas primero (las salas avisan con room_closed por los WebSockets aún abiertos) y luego el corte.
   await ctx.registry.runClosers();
   await ctx.gateway.close();
+  await ctx.registry.runLastClosers();
   if (ctx.db.open) ctx.db.close();
 }

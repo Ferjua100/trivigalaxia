@@ -567,8 +567,8 @@ algo que no tenía, ni se abre («Esta pantalla se ha mareado», y «Reintentar�
 
 Hay **un solo mecanismo** para evitarlo, el de la versión de las pantallas:
 
-- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'3'`) y `core/routes.js` pide cada pantalla con ella:
-  `/js/views/<archivo>.js?v=3`.
+- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'4'`) y `core/routes.js` pide cada pantalla con ella:
+  `/js/views/<archivo>.js?v=4`.
 - El servidor (`mountStatic` en `server/index.js`) solo sirve `/js/views/<archivo>.js` a quien la pide con la versión de ahora. A
   quien la pide con otra, o sin ninguna, le contesta con un módulo de dos líneas que pinta `NewVersion()` (`ui/update.js`, §6):
   **«Hay una versión nueva del juego · Recarga la página para seguir jugando. No pierdes nada.»** y el botón **«Recargar»**. Ese
@@ -581,7 +581,7 @@ Hay **un solo mecanismo** para evitarlo, el de la versión de las pantallas:
   salen los resultados y sus premios.
 - Las pantallas que la pestaña ya tenía cargadas (una partida o una clase en marcha) **no** se tocan: siguen con su versión hasta
   que se sale de ellas, y el servidor las sigue entendiendo (`formats` y `sounds`, API.md §0.5 y §0.6).
-- Vale igual al volver a una versión anterior: las pestañas de la nueva piden `?v=3` y el servidor antiguo les da el mismo aviso.
+- Vale igual al volver a una versión anterior: las pestañas de la nueva piden `?v=4` y el servidor antiguo les da el mismo aviso.
 
 **Cuándo subir `VIEWS_VERSION`**: cuando una pantalla (`public/js/views/`) use algo que antes no existía en los módulos comunes
 (`core/`, `ui/`, `art/`, `shared/`…), sea un archivo nuevo o un nombre nuevo. Solo hay que cambiar el número de `shared/version.js`:
@@ -773,7 +773,8 @@ await alertDialog({ title: '¡Planeta desbloqueado!', message: '...', hero: plan
 - `Modal(o)` (sin abrir) / `openModal(o)`: `o = { title, content, actions, hero, size: 'sm'|'md'|'lg'|'xl', align: 'center'|'left',
   dismissible = true, closeButton, onClose(resultado), sound, class, role }` → `{ el, open(), close(resultado), closed, isOpen, body,
   setTitle(t), setActions(nodos) }`.
-- `confirmDialog({ title, message, confirmLabel = 'Sí', cancelLabel = 'No', danger, hero, icon, size = 'sm' })` → `Promise<boolean>`.
+- `confirmDialog({ title, message, confirmLabel = 'Sí', cancelLabel = 'No', danger, hero, icon, size = 'sm', focus })` → `Promise<boolean>`.
+  `focus: 'cancel'`: el foco nace en «cancelar» sin pintar el aviso de peligro (con `danger` ya nace ahí), para lo que no se deshace.
 - `alertDialog({ title, message, okLabel = '¡Vale!', hero, icon, size = 'sm', variant })` → promesa.
 - `closeAllModals()`, `anyModalOpen()`.
 - Al abrirse, el foco va a lo marcado con `data-autofocus` (`TextField({ autofocus: true })`) o, si no hay, al primer botón del pie. Si quien lo abre ya lo
@@ -1664,8 +1665,18 @@ el servidor solo sirve `/js/views/<archivo>.js` con `?v=` (los de las subcarpeta
 - **Lo que hay a la vista** (`nowQ`, `viewL()`): cabecera, escalera y barra pintan la pregunta sin corregir que hay en pantalla; al
   leer la corrección de la N siguen en N aunque `game.ladder.question` ya sea N + 1. `barParts` / `barLabel` (`textos.js`) tienen
   tres formas: pregunta a la vista, leyendo la corrección («siguiente») y al terminar («te llevas»).
-- **Recarga con la partida recién cerrada**: `partida.js` (`showEndOfMine`) compara el recuerdo de la pestaña (`peekMemo`) con
-  `GET /games/last` y enseña esos resultados. **Conexión cortada al gastar un comodín**: `lifelineAfterCut` pregunta al servidor y
+- **Recarga con la partida recién cerrada**: `partida.js` (`endedMeanwhile`) compara el recuerdo de la pestaña (`pendingMemo`) con
+  `GET /games/last` y enseña esos resultados, salvo que esa pestaña ya los haya enseñado (`wasResultSeen`: se dejó desde «Jugar»,
+  que borra el recuerdo con `clearMemo`). `gameGone` (aquí y en la Escalera) no borra el recuerdo hasta saber cómo acabó la partida.
+- **Toques seguidos en el mismo sitio** (`onTapDown` / `onTapClick` / `settle` en `escalera/juego.js`): lo que acaba de aparecer o
+  de moverse bajo el dedo («Siguiente pregunta» donde estaba «¡Confirmo!», las respuestas de la pregunta nueva) no atiende toques
+  durante 350 ms (si solo se ha movido, porque la página baja sola, únicamente los repetidos en el mismo sitio), ni los de una racha
+  de tres o más toques en el mismo punto (con menos de 1,2 s entre uno y otro) que empezó antes del cambio («Siguiente pregunta» acaba
+  cediendo a los 2,5 s, para que no parezca rota). Solo toques y clics (`event.detail > 0`); el teclado no pasa por ahí.
+- **Foco**: marcar con una tecla lleva el foco a «¡Confirmo!» también si estaba en otra respuesta; al quitar la marca vuelve a esa
+  respuesta; al pasar de pregunta va al enunciado; tras un comodín, a la primera respuesta que sigue en pie. Los avisos de
+  plantarse y de salir nacen con el foco en «Sigo jugando» (`confirmDialog({ focus: 'cancel' })`, opción nueva de `ui/modal.js`).
+- **Conexión cortada al gastar un comodín**: `lifelineAfterCut` pregunta al servidor y
   enseña el efecto si se gastó. **Al volver a la pestaña**: `softSync`, que no pisa una jugada hecha entretanto (`moves`).
   **«Atrás» en el suspense**: el aviso de salir espera a la corrección (`leaveAsked`).
 - **Lo que cabe hoy en la hucha**: la respuesta que cierra la partida trae `coinsLeftToday` con el premio ya descontado; para decir

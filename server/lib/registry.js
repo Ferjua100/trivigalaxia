@@ -7,6 +7,17 @@ export function createRegistry(log) {
   /** @type {Map<string, (user: object) => any>} */
   const meNotices = new Map();
   const closers = [];
+  const lastClosers = [];
+  /** Las ejecuta en orden inverso al de registro. El fallo de una no impide las demás. */
+  async function run(list) {
+    for (const fn of list.splice(0).reverse()) {
+      try {
+        await fn();
+      } catch (err) {
+        log.error('fallo al cerrar:', err);
+      }
+    }
+  }
 
   return {
     /**
@@ -39,14 +50,12 @@ export function createRegistry(log) {
       closers.push(fn);
     },
 
-    async runClosers() {
-      for (const fn of closers.splice(0).reverse()) {
-        try {
-          await fn();
-        } catch (err) {
-          log.error('fallo al cerrar:', err);
-        }
-      }
+    /** Lo último del cierre: ya no hay WebSockets ni HTTP (nadie puede jugar), y la base de datos sigue abierta. */
+    onLastClose(fn) {
+      lastClosers.push(fn);
     },
+
+    runClosers: () => run(closers),
+    runLastClosers: () => run(lastClosers),
   };
 }

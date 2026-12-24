@@ -14,6 +14,7 @@ import { h, useCss, fx, fmtNumber, fmtOrdinal } from '/js/core/dom.js';
 import { ScreenHeader, ModeCard, Panel, Button, LinkButton, SpeechBubble, RestingLine, confirmDialog, toast, artIcon } from '/js/ui/index.js';
 import { createMascot, icon } from '/js/art/index.js';
 import { resumeGame, setLastResult } from '/js/core/launch.js';
+import { clearMemo } from '/js/views/partida/memoria.js';
 import { control, onControl } from '/js/core/control.js';
 import { countMyPacks } from '/js/views/paquetes/comun.js';
 import { MAX_DIFFICULTY, SOLO_MODES, autoMaxDifficulty } from '/shared/constants.js';
@@ -84,7 +85,7 @@ export default async function view(ctx) {
       onClick: async () => {
         // En la Escalera estelar dejar la partida es plantarse: lo ganado no se pierde (docs/ESCALERA.md §4.9)
         const escalera = current.mode === 'ladder';
-        const si = deberes || await confirmDialog({ title: '¿Dejar la partida a medias?', message: current.mode === 'daily' ? 'Es tu reto de hoy: si lo dejas, hoy ya no podrás repetirlo. Mañana habrá uno nuevo.' : escalera ? leaveDialog({ ...current.ladder, coinsLeftToday }).message.replace('Si sales ahora', 'Si la dejas') : 'Se pierde lo que llevabas en esa partida. Lo demás sigue igual.', confirmLabel: 'Sí, dejarla', cancelLabel: 'No, la sigo', icon: 'jugar', danger: !escalera || !(current.ladder?.step > 0) });   // con algún peldaño no se pierde nada: es plantarse
+        const si = deberes || await confirmDialog({ title: '¿Dejar la partida a medias?', message: current.mode === 'daily' ? 'Es tu reto de hoy: si lo dejas, hoy ya no podrás repetirlo. Mañana habrá uno nuevo.' : escalera ? leaveDialog({ ...current.ladder, coinsLeftToday }).message.replace('Si sales ahora', 'Si la dejas') : 'Se pierde lo que llevabas en esa partida. Lo demás sigue igual.', confirmLabel: 'Sí, dejarla', cancelLabel: 'No, la sigo', icon: 'jugar', focus: 'cancel', danger: !escalera || !(current.ladder?.step > 0) });   // con algún peldaño no se pierde nada: es plantarse
         if (!si) return;
         let res = null;
         // `gameId`: se deja ESA partida (si en otro dispositivo ya hay otra, no se toca: se vuelve a mirar). `views`: quien deja una
@@ -95,6 +96,7 @@ export default async function view(ctx) {
           if (e.details?.reason === 'not_current') { load(); return; }
           if (!ctx.api.is(e, 'not_found')) { toast.error(ctx.api.messageOf(e)); return; }
         }
+        clearMemo();        // esa partida ya está cerrada: el recuerdo que esta pestaña guardara de ella no sirve (y #/partida no repite su final)
         if (escalera && res?.finished && res.summary && !res.abandoned) {       // se ha plantado: que vea lo que se lleva
           setLastResult({ game: res.game, summary: res.summary, rewards: res.rewards, wallet: res.wallet ?? null, from: '/jugar', body: null, uid: ctx.session.me?.id ?? null });
           ctx.navigate('/resultados');

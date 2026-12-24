@@ -135,6 +135,12 @@
 .esc-sheet .modal__body { display: flex; }
 .esc-sheet .esc-ladder { width: 100%; height: min(34rem, 100vh - 15rem); height: min(34rem, 100dvh - 15rem); min-height: 19rem; text-align: left; }
 .esc-sheet .esc-rung { font-size: clamp(.8rem, 2.1vh, 1.05rem); }
+/* ventanas bajas (móvil apaisado): la escalera no cabe entera; se desplaza dentro del aviso y «Seguir jugando» queda a la vista */
+@media (max-height: 30rem) {
+  .esc-sheet .modal__body { max-height: calc(100vh - 13.4rem); max-height: calc(100dvh - 13.4rem); min-height: 6rem; padding-right: .7rem; overflow-y: auto; overscroll-behavior: contain; }
+  .esc-sheet .esc-ladder { height: 21rem; min-height: 21rem; }
+  .esc-sheet .esc-rung { font-size: .82rem; }
+}
 
 /* ------------------------------------------------------------------ */
 /* Lumi presenta                                                       */
@@ -199,6 +205,9 @@
 @keyframes esc-ready { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
 .esc .gplay__bottom > .esc-walk { min-width: 0; }
 
+/* al pasar de pregunta con el teclado el foco va al enunciado (para que el siguiente Tab sean las respuestas): no es un botón, sin aro */
+.esc .qcard__text:focus { outline: none; }
+
 /* El altavoz asoma por debajo de la tarjeta: va por encima de lo que tenga debajo (el aro de la respuesta marcada, el público),
    y el rótulo del público empieza más abajo que él, para que no lo tape. */
 .esc .qcard { z-index: 2; }
@@ -213,6 +222,8 @@
   content: 'Lumi dice que es esta'; position: absolute; top: -.75rem; right: .8rem; z-index: 2; padding: .18rem .6rem; border-radius: var(--r-pill);
   background: var(--info); color: #06263A; font: 800 var(--fs-2xs)/1.2 var(--font-body); box-shadow: var(--sh-1);
 }
+/* la etiqueta monta sobre el borde de arriba: la respuesta le deja sitio, para que no tape su primera línea si ocupa dos o tres */
+.esc .answer.esc-hinted:not(.answer--img) .answer__face { padding-top: .8rem; }
 /* suspense: todo quieto menos la elegida */
 .partida.is-suspense .esc .answer.is-disabled { filter: saturate(.3) brightness(.62); }
 .partida.is-suspense .esc .qcard { filter: brightness(.94); }
@@ -341,10 +352,10 @@
 .esc[data-fit='3'] .pwbar__label { display: none; }
 .esc[data-fit='3'] .esc-aid .powerup__icon > svg { width: 1.7rem; height: 1.7rem; }
 .esc[data-fit='3'] .esc-confirm { --btn-h: 3rem; }
-.esc[data-fit='3'] .gplay__bottom > .esc-walk { --btn-h: 2.75rem; }
+.esc[data-fit='3'] .gplay__bottom > .esc-walk { --btn-h: max(2.75rem, 44px); }      /* nunca por debajo de lo que se toca bien con el dedo */
 .esc[data-fit='3'] .gplay__bottom { gap: .5rem .7rem; }
 .esc[data-fit='3'] .esc-crowd__cap { font-size: var(--fs-2xs); }
-.esc[data-fit='3'] .answers:not(.answers--img) .answer__face { min-height: 2.9rem; }
+.esc[data-fit='3'] .answers:not(.answers--img) .answer__face { min-height: max(2.9rem, 44px); }
 .esc[data-fit='3'] .qcard { padding-block: .5rem .7rem; }
 @media (max-width: 40rem) {      /* móvil: por recogida que esté la tarjeta, el altavoz no pisa la última línea del enunciado */
   .esc.esc[data-fit] .qcard { padding-bottom: 1.7rem; }
@@ -385,9 +396,22 @@
   color: var(--text-dim); font: 600 clamp(.8rem, 1.6vw, .85rem)/1 var(--font-display); letter-spacing: -.03em; font-variant-numeric: tabular-nums;
 }
 @media (max-width: 40rem) {      /* móvil: la tira ocupa todo el ancho del bloque, con casillas más anchas que altas no hace falta */
-  .esc-result { padding-inline: .6rem; }
+  .esc-result { padding-inline: .6rem; gap: .5rem; padding-block: .65rem .7rem; }
   .esc-mini__cells { gap: .12rem; }
   .esc-mini__cell { border-radius: .3rem; }
+  /* y el bloque se recoge para que «Jugar otra vez» asome en la primera pantalla: su cabecera repite lo que ya dice el título
+     de arriba, y los comodines gastados están en la ficha «Comodines» de abajo */
+  .esc-result__head, .esc-result__facts > li:has(.esc-result__aids) { display: none; }
+  .resultados:has(.esc-result) .resultados__art { width: 5.6rem; height: 5.6rem; }
+}
+/* con misiones por recoger los botones van bajo la tarjeta, que con este bloque no cabía: en 1920×1080 basta con un Lumi algo más
+   pequeño; en el portátil (1366×768) el bloque se recoge como en el móvil. */
+@media (min-width: 56.01rem) and (max-height: 68rem) { .resultados__main--many:has(.esc-result) .resultados__art { width: 6.6rem; height: 6.6rem; } }
+@media (min-width: 56.01rem) and (max-height: 50rem) {
+  .resultados__main--many .esc-result { gap: .45rem; padding-block: .55rem .6rem; }
+  .resultados__main--many .esc-result__head, .resultados__main--many .esc-result__facts > li:has(.esc-result__aids) { display: none; }
+  .resultados__main--many:has(.esc-result) .resultados__art { width: 4.6rem; height: 4.6rem; }
+  .resultados__main--many:has(.esc-result) .resultados__lead { gap: .6rem; align-self: start; }      /* arriba: centrada, una columna de premios larga la bajaba */
 }
 .esc-mini__cell > svg { width: 92%; height: 92%; }
 .esc-mini__cell.is-station { box-shadow: inset 0 0 0 1.5px var(--info); }

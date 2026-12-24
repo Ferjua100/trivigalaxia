@@ -15,7 +15,7 @@ export const CURRENT = `/api/games/current?views=${VIEWS_VERSION}`;
 export const LEAVE = Object.freeze({ views: Number(VIEWS_VERSION) });
 
 /** Lo ÚNICO que lleva `game.ladder` (lista blanca de §4.7: `used` y `cleanStep` se quedan dentro). */
-export const LADDER_VIEW_KEYS = Object.freeze(['table', 'step', 'question', 'coins', 'nextCoins', 'safeStep', 'safeCoins', 'canWalk', 'lifelines', 'plan', 'outcome', 'coinsLeftToday'].sort());
+export const LADDER_VIEW_KEYS = Object.freeze(['table', 'step', 'question', 'coins', 'nextCoins', 'safeStep', 'safeCoins', 'canWalk', 'lifelines', 'carried', 'plan', 'outcome', 'coinsLeftToday'].sort());
 /** Lo único que puede enseñar cada comodín. */
 export const LIFELINE_KEYS = Object.freeze({ half: ['id', 'removed'], crowd: ['id', 'votes'], lumi: ['id', 'kind', 'option', 'line'] });
 

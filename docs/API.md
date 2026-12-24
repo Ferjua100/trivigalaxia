@@ -2082,7 +2082,7 @@ propios y encendidos, paquetes de profe que pueda jugar; sin `trial`). Errores p
 **`game.ladder`** (lista blanca; ejemplo real, recién creada con `auto` en 4.º):
 
 ```json
-{"table":2,"step":0,"question":1,"coins":0,"nextCoins":3,"safeStep":0,"safeCoins":0,"canWalk":false,"lifelines":{"half":true,"crowd":true,"lumi":true},"plan":[2,2,2,2,2,3,3,3,3,3,3,3,3,3,3],"outcome":null,"coinsLeftToday":1500}
+{"table":2,"step":0,"question":1,"coins":0,"nextCoins":3,"safeStep":0,"safeCoins":0,"canWalk":false,"lifelines":{"half":true,"crowd":true,"lumi":true},"carried":[],"plan":[2,2,2,2,2,3,3,3,3,3,3,3,3,3,3],"outcome":null,"coinsLeftToday":1500}
 ```
 
 | Clave | Significado |
@@ -2095,6 +2095,7 @@ propios y encendidos, paquetes de profe que pueda jugar; sin `trial`). Errores p
 | `safeStep`, `safeCoins` | última estación pasada (0, 5 o 10) y lo que se lleva si falla |
 | `canWalk` | se puede plantar: `step ≥ 1` y fase `question` o `feedback` (= `game.canFinish`) |
 | `lifelines` | `{ half, crowd, lumi }`: `true` = sin gastar |
+| `carried` | los que ya venían gastados al empezar (`["lumi"]`): se gastaron hoy en una Escalera que se dejó sin subir ningún peldaño (`docs/ESCALERA.md` §4.9). `[]` casi siempre |
 | `plan` | dificultad (1-4) de cada una de las 15 preguntas |
 | `outcome` | `null` mientras se juega; al terminar, `top` (cima), `walked` (se plantó), `left` (salió o caducó) o `fell` (falló) |
 | `coinsLeftToday` | monedas que aún caben hoy en el tope diario de partidas (para no prometer de más) |
@@ -2122,7 +2123,8 @@ quitado «Mitad» o Lumi: confirmar una tachada da `400 validation`. Al reanudar
 | `seq` | entero, **obligatorio** | el de la pregunta en juego |
 | `gameId` | texto, opcional | como en las demás jugadas (§10.1) |
 
-Uno de cada por partida, gratis (no son los de `POWERUPS` ni tocan el inventario). Se pueden gastar varios en la misma pregunta, en
+Uno de cada por partida (los que se gastan en una Escalera que se deja sin subir ningún peldaño siguen gastados en la siguiente, hasta
+que una cuente como jugada o cambie el día: `game.ladder.carried`), gratis (no son los de `POWERUPS` ni tocan el inventario). Se pueden gastar varios en la misma pregunta, en
 cualquier orden. Todo lo decide el servidor, por la dificultad de la pregunta (`question.d`), y las respuestas se nombran siempre por
 su **posición** (0-3), nunca por su texto. Respuesta `200`: `{ game, question, finished: false, lifeline, effect, serverTime }`, con
 `effect` = la entrada recién añadida a `question.lifelines`:

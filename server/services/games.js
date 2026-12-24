@@ -15,6 +15,7 @@
 import { DIFFICULTIES, DIFFICULTY_AUTO, ECONOMY, GROUPS, LADDER, ladderCoins } from '../../shared/constants.js';
 import { isNewFormat } from '../../shared/formats.js';
 import { AppError, errors } from '../lib/errors.js';
+import { parseJson } from '../db/index.js';
 import { gameDay, toIso } from '../lib/dates.js';
 import { bossDifficulties, highestAllowed, startingDifficulty } from './adaptive.js';
 import { applyPowerup, assertPowerupUsable } from './powerups.js';
@@ -26,6 +27,8 @@ import { answersView, gameView, lastQuestionView, questionView, shareOf } from '
 import { createSoloEngine } from './soloEngine.js';
 
 const LAST_RESULT_KEY = 'solo:last'; // user_kv: resultado de la última partida terminada
+const LADDER_SPENT_KEY = 'ladder:spent'; // user_kv: { day, used } comodines gastados en una Escalera que se dejó sin subir ningún peldaño
+const PARKED_KEY = 'solo:parked'; // app_kv: { [userId]: estado } partidas de modos nuevos apartadas mientras el servidor está apagado
 const MAX_REMEMBERED_PACKS = 30;     // tope del ajuste lastPacks (services/users.js)
 
 /**
@@ -43,8 +46,18 @@ export default function createGamesService(ctx) {
       ON CONFLICT (user_id, day) DO UPDATE SET play_ms = play_ms + excluded.play_ms`),
     // Partidas individuales que ya contaron hoy (tope de completionXp; recordGame las apunta todas).
     soloGamesToday: ctx.db.prepare('SELECT COUNT(*) AS n FROM game_history WHERE user_id = ? AND day = ? AND online = 0'),
+    // Partidas apartadas al apagar (ver parkNewModes).
+    kvGet: ctx.db.prepare('SELECT value FROM app_kv WHERE key = ?'),
+    kvSet: ctx.db.prepare('INSERT INTO app_kv (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at'),
+    kvDelete: ctx.db.prepare('DELETE FROM app_kv WHERE key = ?'),
+    hasGame: ctx.db.prepare('SELECT 1 FROM solo_games WHERE user_id = ?'),
+    hasUser: ctx.db.prepare('SELECT 1 FROM users WHERE id = ?'),
+    knownGame: ctx.db.prepare(`SELECT 1 FROM solo_games WHERE user_id = @userId AND game_id = @id
+      UNION ALL SELECT 1 FROM game_history WHERE user_id = @userId AND mode = @mode AND json_extract(meta, '$.gameId') = @id LIMIT 1`),
   };
   let sweepTimer = null;
+  let open = false; // el servidor ya atiende (serving())
+  let parkedLeft = 0; // partidas apartadas que aún no se han podido devolver (su jugador tiene otra en marcha)
 
   // ───────────────────────── partida activa ─────────────────────────
 
@@ -113,6 +126,9 @@ export default function createGamesService(ctx) {
 
   /** Barre las partidas caducadas (lo llama un temporizador; también se puede llamar a mano). */
   function sweep() {
+    if (parkedLeft) {
+      try { unparkNewModes({ settle: true }); } catch (err) { ctx.log.error('no se han podido devolver las partidas apartadas (siguen apartadas):', err); }
+    }
     const now = ctx.now();
     let closed = 0;
     for (const state of store.values()) {
@@ -264,6 +280,7 @@ export default function createGamesService(ctx) {
       prepare(game) {
         const servable = engine.servable(game);
         if (servable.length < LADDER.minQuestions) throw ladderFewQuestions(servable.length);
+        carrySpentLifelines(game);
         if (!game.packIds.every(questions.isProviderPack)) return null;
         const lower = highestAllowed(sustainedTable(game.ladder.table, servable), allowed);
         if (lower >= game.ladder.table) return null;
@@ -273,6 +290,29 @@ export default function createGamesService(ctx) {
         return { code: 'ladder_lowered', message: `Con ${these} la escalera sale de nivel ${DIFFICULTIES[lower].name}: no ${have} bastantes preguntas más difíciles.` };
       },
     };
+  }
+
+  /**
+   * Comodines gastados HOY en una Escalera que se dejó (o caducó) sin subir ningún peldaño: en la siguiente siguen gastados
+   * (docs/ESCALERA.md §4.9). Si no, «empezar, gastar la Llamada a Lumi, salir y empezar otra» enseñaba respuestas gratis y sin
+   * dejar rastro, una pregunta tras otra. Vuelven los tres en cuanto una Escalera cuenta como jugada, o al día siguiente.
+   */
+  function spentLifelines(userId) {
+    const spent = users.getData(userId, LADDER_SPENT_KEY, null);
+    if (!spent || spent.day !== gameDay(ctx.now()) || !Array.isArray(spent.used)) return [];
+    return LADDER.lifelines.filter((id) => spent.used.includes(id));
+  }
+  function carrySpentLifelines(game) {
+    const spent = spentLifelines(game.userId);
+    if (!spent.length) return;
+    game.ladder.used = [...spent];
+    game.ladder.carried = [...spent]; // para que la pantalla lo explique al empezar
+  }
+  /** Al cerrar una Escalera (dentro de la transacción): apunta los comodines que se quedan gastados, o los devuelve. */
+  function settleSpentLifelines(state, counted, now) {
+    const { userId, ladder } = state;
+    if (counted) users.deleteData(userId, LADDER_SPENT_KEY);
+    else if (ladder.used.length) users.setData(userId, LADDER_SPENT_KEY, { day: gameDay(now), used: [...ladder.used] });
   }
 
   /** Entre lo elegido no hay 15 preguntas de cuatro opciones y sin sonido: no se puede empezar la Escalera estelar. */
@@ -809,6 +849,7 @@ export default function createGamesService(ctx) {
     }
     if (stats.durationMs > 0) sql.addPlayMs.run(userId, gameDay(now), stats.durationMs);
     if (ladder) {
+      settleSpentLifelines(state, counted, now);
       // step = peldaño más alto superado · finalStep = con el que cobra · coins = premio de la tabla (lo cobrado de verdad va en rewards)
       parts.ladder = {
         table: ladder.table, step: ladder.step, finalStep: ladderEnd.finalStep, outcome: ladder.outcome, top: ladder.outcome === 'top',
@@ -895,7 +936,93 @@ export default function createGamesService(ctx) {
 
   // ───────────────────────── ciclo de vida ─────────────────────────
 
+  /** Un modo que una versión anterior del juego no conoce: los que piden versión de pantallas (hoy, la Escalera estelar). */
+  const isNewMode = (state) => Boolean(MODE_RULES[state.mode]?.views);
+
+  /**
+   * Al apagarse el servidor, las partidas a medias de los modos nuevos se APARTAN: salen de solo_games y esperan en app_kv
+   * hasta el siguiente arranque, que las devuelve (unparkNewModes). Es para la vuelta atrás (docs/DEPLOY.md §9.2): la versión
+   * anterior carga todo lo que hay en solo_games y, con una Escalera estelar, que no conoce, daba error al pedirla, no dejaba
+   * empezar otra partida y la borraba sin premio al dejarla o al caducar. Apartada, ni la ve ni la toca: el niño puede jugar a
+   * lo demás y, al actualizar de nuevo, su Escalera sigue donde estaba (o se cierra como plantada, cobrando, si ya ha caducado).
+   * En un reinicio normal no se nota: se aparta al apagar y vuelve al arrancar. Si el servidor se cae sin apagarse, las
+   * partidas se quedan en solo_games, como siempre. Y solo aparta el que ha llegado a atender: uno lanzado por error con el
+   * puerto ya ocupado se cierra sin haber servido a nadie, y esas partidas las está llevando el otro.
+   */
+  function parkNewModes() {
+    const games = open ? store.values().filter(isNewMode) : [];
+    if (!games.length) return 0;
+    ctx.tx(() => {
+      const parked = parseJson(sql.kvGet.get(PARKED_KEY)?.value, null) ?? {};
+      for (const state of games) {
+        const old = parked[state.userId];
+        if (old && old.id !== state.id && !isStale(old)) settleParked(old);      // aún esperaba otra suya: se cierra (y cobra) para no perderla
+        parked[state.userId] = state;
+        store.erase(state.userId);
+      }
+      sql.kvSet.run(PARKED_KEY, JSON.stringify(parked), ctx.now());
+    });
+    for (const state of games) store.forget(state.userId);
+    return games.length;
+  }
+
+  /**
+   * Una apartada que ya no vale: esa misma partida está en marcha o ya se cobró. Solo pasa si dos servidores han estado
+   * encendidos a la vez sobre los mismos datos (el nuevo la cargó y el viejo la apartó al apagarse): devolverla la cobraría dos veces.
+   */
+  const isStale = ({ userId, id, mode }) => Boolean(sql.knownGame.get({ userId, id, mode }));
+
+  /**
+   * Devuelve a solo_games las partidas apartadas. Si su jugador tiene otra partida en marcha (la empezó con la versión
+   * anterior), la apartada espera; y si para entonces ha caducado, con `settle` se cierra aquí como cualquier caducada (una
+   * Escalera con algún peldaño, plantada y cobrando). Las de cuentas que ya no existen se descartan.
+   * @returns {object[]} las devueltas (ya guardadas en solo_games; falta recordarlas en memoria)
+   */
+  function unparkNewModes({ settle = false } = {}) {
+    const raw = sql.kvGet.get(PARKED_KEY)?.value;
+    if (!raw) { parkedLeft = 0; return []; }
+    const back = [];
+    ctx.tx(() => {
+      const now = ctx.now();
+      const waiting = {};
+      for (const state of Object.values(parseJson(raw, null) ?? {})) {
+        if (!state || typeof state.id !== 'string' || !sql.hasUser.get(state.userId) || isStale(state)) continue;
+        if (!MODE_RULES[state.mode]) waiting[state.userId] = state;      // de un modo que esta versión aún no trae: que siga esperando
+        else if (!sql.hasGame.get(state.userId)) {
+          store.persist(state);
+          back.push(state);
+        } else if (settle && state.expiresAt <= now) {
+          settleParked(state);
+        } else waiting[state.userId] = state;
+      }
+      parkedLeft = Object.keys(waiting).length;
+      if (parkedLeft) sql.kvSet.run(PARKED_KEY, JSON.stringify(waiting), now);
+      else sql.kvDelete.run(PARKED_KEY);
+    });
+    if (settle) for (const state of back) store.remember(state);
+    return back;
+  }
+
+  /** Cierra una apartada que ha caducado esperando. Si no se puede, se descarta (como en expire): no estorba a las demás. */
+  function settleParked(state) {
+    try {
+      ctx.tx(() => {
+        const draft = structuredClone(state);
+        const walked = endNow(draft, 'left');
+        finalize(draft, { abandoned: !walked, expired: true });
+      });
+    } catch (err) {
+      ctx.log.error(`no se ha podido cerrar la partida apartada ${state.id}:`, err);
+    }
+  }
+
   function init() {
+    try {
+      const back = unparkNewModes(); // antes de cargar: store.load() las recoge con las demás
+      if (back.length) ctx.log.info(`partidas apartadas al apagar que vuelven: ${back.length}`);
+    } catch (err) {
+      ctx.log.error('no se han podido devolver las partidas apartadas al apagar (siguen apartadas):', err);
+    }
     const restored = store.load();
     if (restored) ctx.log.info(`partidas individuales recuperadas: ${restored}`);
     for (const state of store.values()) if (engine.capOldClock(state)) store.persist(state); // de antes del tope de Contrarreloj
@@ -904,6 +1031,8 @@ export default function createGamesService(ctx) {
     }, SOLO_RULES.cleanupEveryMs);
     sweepTimer.unref();
     ctx.registry.onClose(() => clearInterval(sweepTimer));
+    // Al final del todo, con el juego ya sin atender a nadie: antes, quien contestara en ese instante oiría que su partida no existe.
+    ctx.registry.onLastClose(parkNewModes);
     // Avisos para la pantalla principal: partida a medias, reto diario disponible y fallos por repasar.
     addNotice('soloGame', (user) => {
       const current = peek(user.id);
@@ -924,6 +1053,8 @@ export default function createGamesService(ctx) {
 
   return {
     create, getCurrent, peek, next, answer, usePowerup, useLifeline, skipSound, finish, abandon, keepPackQuestions, lastResult, records, overview, sweep, init,
+    /** El servidor ya escucha (lo llama index.js): al apagarse sí le toca apartar las partidas de los modos nuevos. */
+    serving() { open = true; },
     /** Nº de partidas individuales en curso (para estadísticas del servidor). */
     activeCount: () => store.size(),
     MODES: SOLO_MODE_IDS,

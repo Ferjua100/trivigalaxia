@@ -84,6 +84,7 @@ export default function createCustomPacksService(ctx) {
     countSounds: db.prepare('SELECT COUNT(*) AS n FROM custom_questions WHERE pack_id = ? AND snd IS NOT NULL'),
     // Las que valen para la Escalera estelar (docs/ESCALERA.md §4.3): de cuatro opciones y sin sonido.
     countLadder: db.prepare("SELECT d, COUNT(*) AS n FROM custom_questions WHERE pack_id = ? AND t = 'multiple' AND snd IS NULL GROUP BY d"),
+    levelsOf: db.prepare('SELECT DISTINCT d FROM custom_questions WHERE pack_id = ?'),
     lastPosition: db.prepare('SELECT COALESCE(MAX(position), 0) AS n FROM custom_questions WHERE pack_id = ?'),
     insertQuestion: db.prepare(`INSERT INTO custom_questions (pack_id, position, d, t, q, o, a, x, img, alt, oi, extra, snd, say, created_at, updated_at)
       VALUES (@packId, @position, @d, @t, @q, @o, @a, @x, @img, @alt, @oi, @extra, @snd, @say, @now, @now)`),
@@ -384,11 +385,16 @@ export default function createCustomPacksService(ctx) {
    * Paquetes de profe que ve un jugador junto a los planetas. Alumno: los encendidos y los que ya tiene (`off` si están
    * apagados, o si con los sonidos apagados se quedan sin preguntas: esos tampoco se venden). Profe: los suyos que ya se pueden jugar y los que están o han estado en la tienda; no le hace falta comprarlos.
    * `ladderCount`: cuántas de sus preguntas valen para la Escalera estelar (hacen falta 15 entre todo lo elegido): las de cuatro
-   * opciones, sin sonido y de una dificultad que el profe tenga encendida, que son las que el motor puede servir.
+   * opciones, sin sonido y de una dificultad que el profe tenga encendida, que son las que el motor puede servir. Si el paquete
+   * no tiene NINGUNA pregunta de una dificultad encendida, cuentan todas: es la excepción de questions.pickQuestions para los
+   * paquetes de profe (mejor lo que haya que una partida vacía), y sin ella «preparar» decía «no hay ninguna» y la partida empezaba.
    */
   function teacherPacks(user) {
     const levels = ctx.services.control.difficultyLimit();
-    const ladderCount = (packId) => sql.countLadder.all(packId).reduce((sum, row) => sum + (!levels || levels.includes(row.d) ? row.n : 0), 0);
+    const ladderCount = (packId) => {
+      const on = levels && sql.levelsOf.all(packId).some((row) => levels.includes(row.d)) ? levels : null;
+      return sql.countLadder.all(packId).reduce((sum, row) => sum + (!on || on.includes(row.d) ? row.n : 0), 0);
+    };
     const rows = new Map(sql.published.all().map((row) => [row.id, row]));
     for (const row of user.isTeacher ? sql.listPacks.all(user.id) : sql.bought.all(user.id)) rows.set(row.id, row);
     const list = [];

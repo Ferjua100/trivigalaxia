@@ -29,7 +29,7 @@ import { artIcon } from '/js/ui/glyphs.js';
 import { createMascot, planetEl, lumiEl, coinEl } from '/js/art/index.js';
 import { ladderIcon, lifelineIcon, LADDER_SFX, LADDER_LUMI, LADDER_ART_CSS } from '/js/art/escalera.js';
 import { setLastResult } from '/js/core/launch.js';
-import { soundsWanted } from '/js/core/settings.js';
+import { soundsWanted } from '/js/core/sounds-wanted.js';
 import { FORMATS_VERSION } from '/shared/formats.js';
 import { VIEWS_VERSION } from '/shared/version.js';
 import { explainTitle } from '/js/views/partida/textos.js';
@@ -39,7 +39,7 @@ import { CrowdPanel } from './publico.js';
 import { openLadderPause } from './pausa.js';
 import {
   say, presentLine, rightLine, callText, crowdText, lifelineInfo, walkDialog, leaveDialog, fallText, takeHome, coinsText, optionName,
-  isStation, isSummit, payable,
+  isStation, isSummit, payable, carriedLine, standingLine, stationKeep,
 } from './textos.js';
 
 const FALLBACK_PACK = { id: 'galaxia', name: 'TriviGalaxia', colors: ['#8B5CF6', '#4361EE', '#FFD166'], style: 'spots' };
@@ -76,6 +76,51 @@ export async function ladderGame(ctx, o) {
   let moves = 0;                // jugadas hechas en esta pantalla: una puesta al día pedida antes de la última ya no vale
   let leaveAsked = false;       // quiso salir durante el suspense: se le pregunta cuando se vea qué ha pasado
 
+  /* ------------------------------------------------------------------ */
+  /* Toques seguidos en el mismo sitio                                   */
+  /* ------------------------------------------------------------------ */
+  // Un niño impaciente sigue tocando donde estaba «¡Confirmo!» mientras la pantalla cambia debajo de su dedo: ahí sale después
+  // «Siguiente pregunta» (o «Me planto»), luego una respuesta de la pregunta nueva y, al marcarla, otra vez «¡Confirmo!». Sin
+  // esto confirmaba una respuesta que no había elegido. Dos reglas, solo para toques y clics (el teclado no pasa por aquí):
+  //   · lo que acaba de aparecer no atiende toques durante un instante (`settle`); si solo se ha movido (la página baja sola para
+  //     enseñar «¡Confirmo!»), no atiende los que se repiten en el mismo sitio: quien va a buscarlo donde está ahora, sí puede;
+  //   · una racha de toques seguidos en el mismo sitio (tres o más) que empezó ANTES de ese cambio no vale: hay que levantar el
+  //     dedo algo más de un segundo (`gap`; no menos: hay quien toca de dos en dos, con una pausa corta) o tocar en otro sitio.
+  //     Cuentan también los toques sobre botones apagados: la racha no se corta en el suspense. Dos toques no son racha: con
+  //     «menos movimiento» no hay espera, y confirmar y pasar a la siguiente pueden ir seguidos en el mismo punto. «Siguiente
+  //     pregunta» acaba cediendo (`free`): a quien no deja de tocar le parecería que el botón está roto. Es lo único: en la
+  //     pregunta nueva la misma racha sigue sin marcar ni confirmar nada.
+  const TAPS = { settle: 350, gap: 1200, near: 30, run: 3, free: 2500 };
+  const changedAt = { answers: 0, bottom: 0 };      // cuándo cambió por última vez lo que hay en cada zona
+  let movedAt = 0;                                  // cuándo se movieron por última vez los botones de abajo (sin cambiar)
+  let lastTap = { at: -1e9, x: 0, y: 0, since: -1e9, n: 0 };      // último toque, cuándo empezó su racha y cuántos lleva
+  /** Lo de esas zonas acaba de aparecer. */
+  function settle(...zones) { for (const z of zones) changedAt[z] = performance.now(); }
+  /** Los botones de abajo se han movido (o terminan de moverse dentro de `inMs`: la página bajando o subiendo sola). */
+  function moved(inMs = reducedMotion() ? 0 : 250) { movedAt = Math.max(movedAt, performance.now() + inMs); }
+  function onTapDown(e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const p = e.touches?.[0] ?? e;
+    const now = performance.now();
+    const again = now - lastTap.at < TAPS.gap && Math.hypot(p.clientX - lastTap.x, p.clientY - lastTap.y) < TAPS.near;
+    if (again && now - lastTap.at < 40) return;                 // el mismo toque, que llega dos veces (pointerdown y touchstart)
+    lastTap = { at: now, x: p.clientX, y: p.clientY, since: again ? lastTap.since : now, n: again ? lastTap.n + 1 : 1 };
+  }
+  function onTapClick(e) {
+    if (e.detail === 0) return;                                  // Intro o Espacio sobre el botón: no es un toque
+    const el = e.target instanceof Element ? e.target : null;
+    const zone = el?.closest('.answer') ? 'answers' : el?.closest('.esc-aid, .esc-confirm, .esc-next, .esc-walk') ? 'bottom' : null;
+    if (!zone || !root.contains(el)) return;
+    const now = performance.now();
+    const since = now - changedAt[zone];
+    const shifted = zone === 'bottom' && lastTap.n > 1 && now - movedAt < TAPS.settle;
+    const run = lastTap.n >= TAPS.run && lastTap.since <= Math.max(changedAt[zone], zone === 'bottom' ? movedAt : 0) && !(since > TAPS.free && el.closest('.esc-next'));
+    if (since < TAPS.settle || shifted || run) { e.stopPropagation(); e.preventDefault(); }
+  }
+  ctx.on(window, 'pointerdown', onTapDown, true);
+  ctx.on(window, 'touchstart', onTapDown, { capture: true, passive: true });
+  ctx.on(root, 'click', onTapClick, true);
+
   const aborted = (e) => e?.name === 'AbortError' || signal.aborted;
   const pack = (id) => packs[id] ?? { ...FALLBACK_PACK, id: id ?? FALLBACK_PACK.id };
   /** game.ladder con lo que falte deducido (así la pantalla se pinta aunque llegue a medias). */
@@ -91,6 +136,7 @@ export async function ladderGame(ctx, o) {
       safeCoins: l.safeCoins ?? ladderCoins(table, safeStep),
       canWalk: l.canWalk ?? (step >= 1 && ['question', 'feedback'].includes(g?.phase)),
       lifelines: { half: true, crowd: true, lumi: true, ...(l.lifelines ?? {}) },
+      carried: l.carried ?? [],                // comodines que ya venían gastados de una escalera dejada hoy sin subir ningún peldaño
       plan: l.plan ?? null, outcome: l.outcome ?? null,
       // con qué peldaño se cobra: al caer, la última estación; plantándose, saliendo o en la cima, el último superado
       finalStep: l.finalStep ?? (l.outcome === 'fell' ? safeStep : l.outcome ? step : null),
@@ -373,6 +419,9 @@ export async function ladderGame(ctx, o) {
       if (signal.aborted || Q !== q || !ui) return;
     }
     phase = 'question'; busy = false; llBusy = false;
+    // Respuestas y botones nuevos bajo el dedo: un instante sin atender toques. (Las respuestas, solo aquí, que aún no hay
+    // ninguna marcada: con una marcada, un toque sin atender dejaría puesta la de antes sin que el niño lo notara.)
+    if (!same) settle('answers', 'bottom');
     ui.grid.setOptions(Q.options ?? [], { animate: !same, images: Q.optionImages });
     for (const i of Q.eliminated ?? []) ui.grid.buttons[i]?.setState('eliminated');
     if (memo.mark && !(Q.eliminated ?? []).includes(memo.mark.i)) ui.grid.mark(memo.mark.i);
@@ -380,12 +429,18 @@ export async function ladderGame(ctx, o) {
     syncLadder();
     paintShown(Q.lifelines ?? []);
     let line = null;
+    // comodines que ya venían gastados (los gastó hoy en una escalera que dejó sin subir ningún peldaño, §4.9): Lumi lo explica
+    const carried = nowQ === 1 ? (L.carried ?? []) : [];
     if (!pinned && !same) {
-      line = presentLine(nowQ, { resumed: resumed && ((L.step ?? 0) > 0 || (Q.lifelines ?? []).length > 0) });
+      line = carried.length ? carriedLine(carried)
+        : presentLine(nowQ, { resumed: resumed && ((L.step ?? 0) > 0 || (Q.lifelines ?? []).length > 0) });
       hostSay(line, { mood: LADDER_LUMI.ask, moodMs: 0 });      // moodMs 0: vuelve a ser su gesto de base (el del suspense era «pensando»)
     }
     syncControls();
     fit({ reset: !same });
+    // quien juega con el teclado venía de «Siguiente pregunta», que ya no está: el foco pasa al enunciado (el siguiente Tab, las
+    // respuestas). No a una respuesta: Intro sobre ella la marcaría, y con otro Intro quedaría confirmada sin haberla leído.
+    if (!same && !first && [null, document.body, ui.nextBtn].includes(document.activeElement)) ui.card.textEl?.focus?.({ preventScroll: true });
     // Lumi también se oye cuando avisa de algo: el comienzo, una estación o la cima a un acierto
     if (!same) speak(false, line && (nowQ === 1 || isStation(nowQ) || isSummit(nowQ)) ? line : null);
   }
@@ -393,7 +448,7 @@ export async function ladderGame(ctx, o) {
   /** Repinta lo que los comodines ya enseñaron en esta pregunta (recarga, o vuelta de otra pestaña). Sin animaciones ni sonidos. */
   function paintShown(list) {
     ui.crowd.clear();
-    for (const b of ui.grid.buttons) b.classList.remove('esc-hinted');
+    unhint();
     for (const e of list) {
       if (e.id === 'crowd') ui.crowd.show(e.votes ?? [], { eliminated: Q.eliminated ?? [] });
       else if (e.id === 'lumi') showCall(e, { animate: false });
@@ -404,8 +459,22 @@ export async function ladderGame(ctx, o) {
   function showCall(effect, { animate: anim = true } = {}) {
     const text = callText(effect);
     hostSay(text, { call: true, mood: LADDER_LUMI[effect.kind] ?? LADDER_LUMI.discard, moodMs: anim ? 2600 : 0 });
-    if (effect.kind === 'sure' && Number.isInteger(effect.option)) ui.grid.buttons[effect.option]?.classList.add('esc-hinted');
+    const hinted = effect.kind === 'sure' && Number.isInteger(effect.option) ? ui.grid.buttons[effect.option] : null;
+    if (hinted && !hinted.classList.contains('esc-hinted')) {
+      hinted.classList.add('esc-hinted');
+      // la etiqueta «Lumi dice que es esta» es un adorno del CSS: quien usa lector de pantalla la oye en el nombre del botón
+      hinted.setAttribute('aria-label', `${hinted.getAttribute('aria-label') ?? ''}${HINTED}`);
+    }
     return text;
+  }
+  const HINTED = '. Lumi dice que es esta';
+  function unhint() {
+    for (const b of ui.grid.buttons) {
+      if (!b.classList.contains('esc-hinted')) continue;
+      b.classList.remove('esc-hinted');
+      const name = b.getAttribute('aria-label') ?? '';
+      if (name.endsWith(HINTED)) b.setAttribute('aria-label', name.slice(0, -HINTED.length));
+    }
   }
 
   function hushAll() { try { ctx.tts.cancel(); } catch { /* sin voz */ } }
@@ -427,20 +496,48 @@ export async function ladderGame(ctx, o) {
   /** Se ha marcado, cambiado o quitado una respuesta (aún no compromete a nada). */
   function onMark(i) {
     if (!Q) return;
+    const before = memo.mark?.i ?? null;
+    const focused = document.activeElement;
     memo.mark = i === null ? null : { seq: Q.seq, id: Q.id, i };
     saveMemo(memo);
     syncControls();
-    // marcada con su tecla (el foco estaba en otra parte): el foco va a «¡Confirmo!», así Intro confirma y no pulsa otro botón
-    if (i !== null && !ui.grid.contains(document.activeElement)) ui.confirmBtn.focus({ preventScroll: true });
+    // Marcada con su tecla: el foco va a «¡Confirmo!», así Intro confirma ESA y no pulsa otro botón. También si el foco estaba en
+    // OTRA respuesta (se tocó o se llegó a ella con Tab, o lo dejó ahí un comodín): Intro la «pulsaba», la marca saltaba a ella y
+    // un segundo Intro la confirmaba. Si el foco ya está en la que se marca (se ha tocado o pulsado ella), no se mueve.
+    if (i !== null && focused !== ui.grid.buttons[i]) ui.confirmBtn.focus({ preventScroll: true });
+    // Quitada (con su tecla): «¡Confirmo!» se apaga y el foco, si estaba en él, se perdía; vuelve a la respuesta que se ha quitado
+    else if (i === null && (focused === ui.confirmBtn || [null, document.body].includes(document.activeElement))) {
+      const out = Q.eliminated ?? [];                          // si la ha tachado un comodín, a la primera que siga en pie
+      const standing = (k) => !!ui.grid.buttons[k] && !ui.grid.buttons[k].disabled && !out.includes(k);
+      (standing(before) ? ui.grid.buttons[before] : ui.grid.buttons.find((x, k) => standing(k)))?.focus({ preventScroll: true });
+    }
     hostSay(say(i === null ? 'unmarked' : 'marked'), { mood: i === null ? LADDER_LUMI.ask : LADDER_LUMI.marked, moodMs: 1600 });
-    if (i !== null) revealConfirm();
+    if (i !== null) {
+      revealConfirm();
+      tellMarked();
+    }
+  }
+  /**
+   * Quien aún no lee oye la pregunta y las respuestas, toca una… y tiene que saber que falta un paso. La primera vez de cada
+   * partida se dice entero, detrás de lo que se esté leyendo (sin cortarlo); después, corto y solo si la voz está callada.
+   */
+  function tellMarked() {
+    let on = false, talking = false;
+    try { on = !!ctx.tts.enabled; talking = !!ctx.tts.speaking; } catch { /* sin voz */ }
+    if (!on) return;
+    if (!memo.toldMark) { memo.toldMark = true; saveMemo(memo); tell('Marcada. Puedes cambiarla. Para contestar, pulsa el botón Confirmo.', { interrupt: false }); }
+    else if (!talking) tell('Marcada. Pulsa Confirmo.', { interrupt: false });
   }
   /** Falta un paso: si «¡Confirmo!» no cabe en la ventana (móviles pequeños), la página baja lo justo para que se vea entero. */
   function revealConfirm() {
     requestAnimationFrame(() => {
       if (!ui || ui.confirmBtn.hidden || phase !== 'question') return;
       const over = ui.confirmBtn.getBoundingClientRect().bottom + 10 - window.innerHeight;
-      if (over > 0) window.scrollBy({ top: over, behavior: reducedMotion() ? 'auto' : 'smooth' });
+      if (over <= 0) return;
+      // la página baja y deja «¡Confirmo!» (y lo de su fila) donde estaba el dedo: no atiende toques hasta que termina de moverse.
+      // Las respuestas sí: con una ya marcada, un toque que no se atendiera dejaría marcada la de antes sin que el niño lo notara.
+      moved();
+      window.scrollBy({ top: over, behavior: reducedMotion() ? 'auto' : 'smooth' });
     });
   }
 
@@ -499,7 +596,7 @@ export async function ladderGame(ctx, o) {
     memo.mark = null;
     const given = r.answer ?? chosen;
     ui.grid.reveal({ correct: r.correctAnswer, chosen: given, texts: r.texts });
-    for (const b of ui.grid.buttons) b.classList.remove('esc-hinted');
+    unhint();
     pinned = false;
     const calm = reducedMotion();
     if (res.finished) endGame(res);                       // el final ya está a salvo antes de enseñar nada más
@@ -530,7 +627,8 @@ export async function ladderGame(ctx, o) {
       showVerdict(false, { text: '¡Casi!', at: ui.card, duration: 1150 });
       root.classList.add('is-fallen');
       ui.progress.mark(Math.min(LADDER.steps - 1, before.step), false);
-      hostSay(`${say(before.step > 0 ? 'fall' : 'fallFirst')} ${fallText({ ...L, safeStep: safe, safeCoins: ladderCoins(L.table, safe), coinsLeftToday: room }, before.step)}`, { force: true, mood: LADDER_LUMI.fall, moodMs: 0 });
+      // «has llegado muy alto» solo si de verdad ha pasado una estación; con uno a cuatro peldaños (y cero monedas) sonaba hueco
+      hostSay(`${say(before.step >= LADDER.safeSteps[0] ? 'fall' : before.step > 0 ? 'fallLow' : 'fallFirst')} ${fallText({ ...L, safeStep: safe, safeCoins: ladderCoins(L.table, safe), coinsLeftToday: room }, before.step)}`, { force: true, mood: LADDER_LUMI.fall, moodMs: 0 });
       syncLadder({ move: false });
       await Promise.all([ui.ladder.fallTo(safe), sheet?.ladder?.fallTo(safe)]);
       if (signal.aborted) return;
@@ -549,6 +647,7 @@ export async function ladderGame(ctx, o) {
 
   function showNext(finished) {
     ui.nextBtn.setLabel(finished ? 'Ver resultados' : 'Siguiente pregunta');
+    settle('bottom');                                       // sale donde estaba «¡Confirmo!»: los toques repetidos de antes no lo pulsan
     syncControls();
     if (!reducedMotion()) fx.popIn(ui.nextBtn, { duration: 380 });
     ui.nextBtn.focus({ preventScroll: true });
@@ -556,9 +655,19 @@ export async function ladderGame(ctx, o) {
       const bottom = ui?.nextBtn.parentElement;
       if (!bottom || ui.nextBtn.hidden) return;
       root.classList.toggle('is-long', document.documentElement.scrollHeight > window.innerHeight + 8);
-      if (getComputedStyle(bottom).position === 'sticky') return;
+      const smooth = reducedMotion() ? 'auto' : 'smooth';
+      if (getComputedStyle(bottom).position === 'sticky') {
+        // Pantallas bajas (la barra de abajo va pegada): al fallar, que la respuesta buena se vea entera por encima de la barra.
+        // Si no, el niño veía su ✗ y «¡Casi! Mira:», pero no cuál era.
+        const good = ui.grid.buttons.find((b) => b.state === 'correct');
+        if (!good || L.outcome !== 'fell') return;
+        const r = good.getBoundingClientRect(), top = Math.max(0, ui.hud?.getBoundingClientRect().bottom ?? 0), floor = bottom.getBoundingClientRect().top - 10;
+        const move = r.bottom > floor ? r.bottom - floor : r.top < top + 6 ? r.top - top - 6 : 0;
+        if (move) { moved(); window.scrollBy({ top: move, behavior: smooth }); }
+        return;
+      }
       const over = ui.nextBtn.getBoundingClientRect().bottom + 12 - window.innerHeight;
-      if (over > 0) window.scrollBy({ top: over, behavior: reducedMotion() ? 'auto' : 'smooth' });
+      if (over > 0) { moved(); window.scrollBy({ top: over, behavior: smooth }); }
     });
   }
 
@@ -586,7 +695,8 @@ export async function ladderGame(ctx, o) {
       ui.answers.hidden = true; ui.grid.lock();
       if (r?.explanation) ui.card.showExplanation(r.explanation, { correct: r.correct, title: r.correct ? 'La última la acertaste' : 'Sobre la última pregunta' });
     }
-    hostSay(`¡Seguimos donde lo dejaste! Vas por el peldaño ${L.step}.`, { force: true, mood: 'happy' });
+    // en una estación (o tras recargar durante el suspense al llegar a ella) se dice lo que importa: ese premio ya es suyo
+    hostSay(`¡Seguimos donde lo dejaste! Vas por el peldaño ${L.step}.${isStation(L.step) ? ` ${stationKeep(L)}` : ''}`, { force: true, mood: 'happy' });
     showNext(false);
   }
 
@@ -634,8 +744,10 @@ export async function ladderGame(ctx, o) {
         sfx.play(LADDER_SFX.half);
         ui.grid.unlock();
         ui.grid.eliminate(gone);
-        hostSay(say(gone.length === 1 ? 'halfOne' : 'half'), { mood: 'surprised', moodMs: 1600 });
-        tell(`Quedan en pie ${[0, 1, 2, 3].filter((i) => !(Q.eliminated ?? []).includes(i)).map(optionName).join(' y ')}.`);
+        // cuáles quedan, también escrito: el bocadillo es lo que oye un lector de pantalla (la voz del juego puede estar apagada)
+        const standing = standingLine([0, 1, 2, 3].filter((i) => !(Q.eliminated ?? []).includes(i)));
+        hostSay(`${say(gone.length === 1 ? 'halfOne' : 'half')} ${standing}`, { mood: 'surprised', moodMs: 1600 });
+        tell(standing);
       } else if (id === 'crowd') {
         root.classList.add('has-crowd');
         hostSay(say('crowd'), { mood: 'point', moodMs: 2400 });
@@ -657,9 +769,11 @@ export async function ladderGame(ctx, o) {
         ui.grid.unlock();
         if (effect.kind === 'discard' && Number.isInteger(effect.option)) ui.grid.eliminate([effect.option]);
         tell(text);
+        revealCall();
       }
     } catch (e) { if (aborted(e)) return; }
     llBusy = false;
+    moved(0);                                               // el público o la llamada han podido mover los botones de abajo
     // lo que se tacha puede llevarse por delante la marcada: grid ya la ha quitado y avisado (onMark)
     syncControls();
     // el botón del comodín se ha apagado: quien juega con el teclado sigue en las respuestas, no al principio de la página
@@ -667,8 +781,18 @@ export async function ladderGame(ctx, o) {
   }
   /** Lleva el foco a donde se sigue jugando: a «¡Confirmo!» si hay una marcada; si no, a la primera respuesta en pie. */
   function focusAnswers() {
-    const target = ui.grid.marked !== null ? ui.confirmBtn : ui.grid.buttons.find((x) => !x.disabled);
+    // las recién tachadas aún no están apagadas (se tachan una a una, con su animación): se saltan por su posición
+    const out = Q?.eliminated ?? [];
+    const target = ui.grid.marked !== null ? ui.confirmBtn : ui.grid.buttons.find((x, i) => !x.disabled && !out.includes(i));
     target?.focus({ preventScroll: true });
+  }
+  /** Lo que contesta Lumi sale en su bocadillo, arriba: donde ha habido que bajar para tocar el comodín, la página sube a enseñarlo. */
+  function revealCall() {
+    requestAnimationFrame(() => {
+      if (!ui || phase !== 'question') return;
+      const r = ui.hostSayEl.getBoundingClientRect(), top = Math.max(0, ui.hud?.getBoundingClientRect().bottom ?? 0);
+      if (r.height && r.top < top + 4) { moved(); window.scrollBy({ top: r.top - top - 8, behavior: reducedMotion() ? 'auto' : 'smooth' }); }
+    });
   }
   /**
    * Se cortó la conexión al gastar un comodín. Se pide el estado (con los reintentos y el aviso de siempre): si el servidor lo
@@ -763,11 +887,13 @@ export async function ladderGame(ctx, o) {
 
   /** La partida ya no está en el servidor: terminó (fallo, cima, o la cerró por llevar media hora parada) y la respuesta se perdió. */
   async function gameGone() {
-    phase = 'ended'; leaving = true; clearMemo();
+    phase = 'ended'; leaving = true;
+    // el recuerdo se borra cuando ya se sabe cómo acabó (endGame): si se recarga mientras llega, partida.js aún sabe qué partida era
     try {
       const last = await api.get('/games/last', { signal });
       if (last?.result?.summary?.gameId === G.id) { endGame({ game: G, ...last.result, wallet: null }); return goResults(); }
     } catch (e) { if (aborted(e)) return; }
+    clearMemo();
     await alertDialog({
       title: 'La partida se ha cerrado',
       message: L.step > 0
@@ -800,8 +926,10 @@ export async function ladderGame(ctx, o) {
       onClose: () => { sheet = null; },
     });
     sheet = { close: () => m.close(), ladder };
-    requestAnimationFrame(() => ladder.place());
-    ctx.timeout(() => ladder.place(), 480);          // el modal entra con rebote: la nave se recoloca al acabar
+    // en ventanas bajas la escalera se desplaza dentro del aviso: que empiece por donde va el niño
+    const reveal = () => { ladder.place(); ladder.querySelector('[data-state="now"]')?.scrollIntoView?.({ block: 'center', behavior: 'instant' }); };
+    requestAnimationFrame(reveal);
+    ctx.timeout(reveal, 480);                        // el modal entra con rebote: la nave se recoloca al acabar
   }
 
   /* ------------------------------------------------------------------ */
@@ -811,8 +939,9 @@ export async function ladderGame(ctx, o) {
     if (phase === 'ended' || busy || llBusy || !L.canWalk) return;
     const d = walkDialog(L);
     tell(`${d.title} ${d.message}`);                    // quien aún no lee oye qué se lleva antes de decidir
+    // el foco nace en «Sigo jugando»: plantarse no se puede deshacer, y con «Sí, me planto» delante dos Intro seguidos plantaban
     const ok = await confirmDialog({
-      title: d.title, confirmLabel: d.confirmLabel, cancelLabel: d.cancelLabel,
+      title: d.title, confirmLabel: d.confirmLabel, cancelLabel: d.cancelLabel, focus: 'cancel',
       message: h('div.esc-walkmsg', h('p.esc-walkmsg__big', d.lead), h('p', d.ask)),
       hero: coinEl({ size: 84, animated: true }),
     });
@@ -868,7 +997,7 @@ export async function ladderGame(ctx, o) {
   function leaveAsk() {
     const d = leaveDialog(L);
     tell(`${d.title} ${d.message}`);
-    return confirmDialog({ ...d, hero: lumiEl({ size: 100, mood: L.step > 0 ? 'happy' : 'sad-soft', animated: true }) }).finally(hushAll);
+    return confirmDialog({ ...d, focus: 'cancel', hero: lumiEl({ size: 100, mood: L.step > 0 ? 'happy' : 'sad-soft', animated: true }) }).finally(hushAll);
   }
 
   /** Salir desde el menú: es plantarse (o, sin ningún peldaño, cerrar sin premio). */

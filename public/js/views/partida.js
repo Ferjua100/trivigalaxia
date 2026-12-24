@@ -37,7 +37,7 @@ import {
 } from '/js/ui/index.js';
 import { artIcon } from '/js/ui/glyphs.js';
 import { createMascot, planetEl, lumiEl } from '/js/art/index.js';
-import { takeLaunch, setLastResult, recallLastResult } from '/js/core/launch.js';
+import { takeLaunch, setLastResult, recallLastResult, wasResultSeen } from '/js/core/launch.js';
 import { soundsWanted } from '/js/core/sounds-wanted.js';
 import { listen } from '/js/core/listen.js';
 import { introFor, cheer, explainTitle, sharePart, difficultyNotice, powerupBlock, fmtDelta, modeName, MODE_ICONS, bossName } from './partida/textos.js';
@@ -198,7 +198,8 @@ export default async function partida(ctx) {
     if (pending) {
       const last = (await api.get('/games/last', { signal })).result ?? null;
       clearMemo();                                           // esa partida ya no existe: su recuerdo no sirve para nada más
-      if (last?.summary?.gameId === pending.gameId) {
+      // …salvo que esta pestaña ya los haya enseñado (se dejó desde «Jugar», que la cierra y enseña sus resultados): no se repiten
+      if (last?.summary?.gameId === pending.gameId && !wasResultSeen(pending.gameId)) {
         from = ctx.query.desde || pending.from || from; body = pending.body ?? null;
         endGame({ game: null, ...last, wallet: null });
         return 'server';
@@ -626,11 +627,14 @@ export default async function partida(ctx) {
 
   /** La partida ya no existe en el servidor: o terminó (y la respuesta se perdió) o caducó por inactividad. */
   async function gameGone() {
-    phase = 'ended'; leaving = true; ui?.ring.stop(); clearMemo();
+    phase = 'ended'; leaving = true; ui?.ring.stop();
+    // El recuerdo de la partida se borra cuando ya se sabe cómo acabó (endGame lo hace al guardar el final): si se recarga
+    // mientras llega esa respuesta, al volver aún se sabe qué partida era y se enseñan sus resultados (endedMeanwhile).
     try {
       const last = await api.get('/games/last', { signal });
       if (last?.result?.summary?.gameId === G.id) { endGame({ game: G, ...last.result, wallet: null }); return goResults(); }
     } catch (e) { if (aborted(e)) return; }
+    clearMemo();
     await alertDialog({
       ...(isHw() ? { title: 'Tus deberes están guardados', message: 'Llevabas un buen rato sin contestar y los hemos guardado. Sigue por donde ibas cuando quieras.' }
         : { title: 'La partida se ha cerrado', message: 'Llevaba mucho rato parada y se ha guardado sola. No pasa nada: ¡empieza otra cuando quieras!' }),

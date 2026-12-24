@@ -71,7 +71,7 @@ export function questionView(state, q, now, questions) {
  * @param {number|null} coinsLeftToday monedas que aún caben hoy en la hucha de las partidas
  */
 export function ladderView(state, coinsLeftToday = null) {
-  const { table, step, used, outcome } = state.ladder;
+  const { table, step, used, outcome, carried } = state.ladder;
   const over = Boolean(outcome) || state.phase === PHASES.finished;
   const question = over || step >= LADDER.steps ? null : step + 1;
   const safeStep = ladderSafeStep(step);
@@ -85,6 +85,8 @@ export function ladderView(state, coinsLeftToday = null) {
     safeCoins: ladderCoins(table, safeStep),
     canWalk: canWalk(state) && (state.phase === PHASES.question || state.phase === PHASES.feedback),
     lifelines: Object.fromEntries(LADDER.lifelines.map((id) => [id, !used.includes(id)])),
+    // los que ya venían gastados de una Escalera dejada hoy sin subir ningún peldaño (§4.9): la pantalla lo explica al empezar
+    carried: [...(carried ?? [])],
     plan: [...(state.difficultyPlan ?? [])],
     outcome,
     coinsLeftToday,

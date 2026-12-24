@@ -182,7 +182,9 @@ tope por partida. A la clasificación semanal va `min(puntos, tope)`, como en lo
   pasar con paquetes del profe.
 - **Paquetes del profe** (`custom:…`, sin Experto, con las preguntas que el profe haya querido): se pueden mezclar con planetas. Para
   avisar antes, `GET /api/packs` añade a cada `teacherPacks[]` **`ladderCount`**: sus preguntas de cuatro opciones, sin sonido y de
-  una dificultad que el profe tenga encendida (las que el motor puede servir: es el mismo número que dirá el 409 al empezar).
+  una dificultad que el profe tenga encendida (las que el motor puede servir: es el mismo número que dirá el 409 al empezar). Si el
+  paquete no tiene **ninguna** pregunta de una dificultad encendida, cuentan todas: es la excepción de siempre de los paquetes de
+  profe al servir (mejor lo que haya que una partida vacía), y sin ella «preparar» decía «no hay ninguna» y la partida empezaba (§10.4).
   - Si lo elegido son **solo paquetes del profe**, la tabla **baja** a la más alta que el paquete puede sostener: la mayor `d ≤ salida`
     con al menos 15 preguntas servibles de dificultad `≥ d`. Así nadie elige «Experto» con un paquete de preguntas fáciles para cobrar
     la tabla de Experto. Si baja, la respuesta de crear lleva `notice: { code: 'ladder_lowered', message: 'Con estos paquetes la escalera
@@ -205,6 +207,7 @@ state.ladder = {
   table: 2,        // 1-4: tabla de premios
   step: 0,         // peldaños superados (= state.correct)
   used: [],        // comodines gastados en la partida: 'half' | 'crowd' | 'lumi'
+  carried: [],     // (solo si los hay) los que ya venían gastados de una Escalera dejada hoy sin subir ningún peldaño (§4.9)
   cleanStep: 0,    // peldaños superados antes de gastar el primer comodín (logro «sin comodines»)
   outcome: null,   // al terminar: 'top' | 'walked' | 'left' | 'fell'
   finalStep: null, // peldaño con cuyo premio termina
@@ -353,6 +356,7 @@ game.ladder = {
   safeCoins: 25,         // …y lo que se lleva si falla
   canWalk: true,         // se puede plantar: step ≥ 1 y fase 'question' o 'feedback'
   lifelines: { half: true, crowd: false, lumi: true },   // true = sin gastar
+  carried: [],           // los que ya venían gastados al empezar (§4.9): la pantalla lo explica en la primera pregunta
   plan: [2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4],   // dificultad de cada pregunta
   outcome: null,         // 'top' | 'walked' | 'left' | 'fell' al terminar
   coinsLeftToday: 1440,  // monedas que aún caben hoy en la hucha de las partidas (para no prometer de más)
@@ -381,7 +385,9 @@ En `finalize` (dentro de la transacción de la jugada):
 - `counted` = hay alguna respuesta y no es un abandono con `step = 0`. Caer en la primera pregunta cuenta como partida jugada (sin
   monedas), igual que una rápida con todo fallado: entra en el historial, las estadísticas y el Repaso. **Para las misiones de «Juega
   N partidas»**, en cambio, una Escalera cuenta **desde el primer peldaño subido** (`game_end` con `correct ≥ 1`): caer en la primera
-  es un solo toque, y veinte toques completaban «Juega 20 partidas» (§9). Los demás modos no cambian.
+  es un solo toque, y veinte toques completaban «Juega 20 partidas» (§9). Lo mismo vale para la semanal «Juega al menos una
+  partida 4 días distintos» (`w-dias-4`, §10.4). Los demás modos no cambian. El logro «Jugón» (partidas jugadas) sí cuenta las
+  caídas en la primera, como cuenta una Supervivencia de un solo toque: no se ha tocado.
 - **Tiempo de respuesta en las estadísticas**: aquí no hay reloj, así que a `answer_stats` (el «tiempo medio» de Estadísticas) cada
   respuesta entra, como mucho, con el tiempo que tendría esa pregunta en una partida con reloj (25, 20, 15 o 20 s según su
   dificultad). Pensar diez minutos una pregunta no dispara la media. La pantalla de resultados no enseña «Tiempo medio» en este modo.
@@ -417,8 +423,9 @@ summary.ladder = { table, step, finalStep, outcome, top, coins, lifelinesUsed: [
 - **Recargar durante el suspense**: el servidor ya corrigió al recibir la confirmación. Al volver, la partida está en `feedback` (se
   repinta el acierto con `result` y `lastQuestion`, sin repetir el suspense) o ya no existe (fallo o cima: el final está en
   `GET /api/games/last`, que la pantalla reconoce por `summary.gameId`). `partida.js`, al cargar sin partida en marcha, mira si la
-  última terminada es la que esa pestaña tenía entre manos (su recuerdo de `sessionStorage`, `peekMemo`) y, si lo es, enseña sus
-  resultados con la secuencia de premios, en vez de «No tienes ninguna partida en marcha».
+  última terminada es la que esa pestaña tenía entre manos (su recuerdo de `sessionStorage`, `pendingMemo`) y, si lo es, enseña sus
+  resultados con la secuencia de premios, en vez de «No tienes ninguna partida en marcha» (`endedMeanwhile`). Una sola vez: si esa
+  pestaña ya los enseñó (`wasResultSeen`), no se repiten.
 - **«Atrás» durante el suspense**: la respuesta ya está confirmada y lo que se lleva depende de lo que salga, así que no se pregunta
   nada con los datos de antes. La pantalla espera a la corrección: si la partida ha terminado (fallo o cima), se ve y queda «Ver
   resultados»; si sigue, entonces sale el aviso de salir, con el peldaño y el premio de verdad.
@@ -450,7 +457,15 @@ summary.ladder = { table, step, finalStep, outcome, top, coins, lifelinesUsed: [
   otro se cobra contra la hucha del día nuevo (comprobado al cerrar, §10).
 - **Cambiar la pregunta gratis no se puede**: no hay «Saltar», ni «Ahora no puedo oír» (no hay sonidos), ni comodines de inventario. La
   única manera de ver otra pregunta es contestar esta. Dejar la partida en la primera pregunta y empezar otra sí da una primera
-  pregunta distinta, pero ahí no hay nada ganado ni nada que proteger.
+  pregunta distinta, y ahí no hay nada ganado; pero **los comodines gastados no vuelven por salir**: los que se gasten en una
+  Escalera que se deja (o caduca) sin subir ningún peldaño siguen gastados en la siguiente (`user_kv` `'ladder:spent'` =
+  `{ day, used }`; la partida nueva nace con ellos en `ladder.used` y en `ladder.carried`). Se acumulan de una a otra y vuelven los
+  tres cuando una Escalera **cuenta como jugada** (se sube algún peldaño o se cae en la primera, que deja rastro en historial,
+  estadísticas y Repaso) o al cambiar el día de juego. Antes, «¡Despegar! → Llamada a Lumi (y Mitad) → Salir → ¡Despegar!» era un
+  oráculo de respuestas gratis y sin rastro: un paquete de profe de 15 preguntas se sacaba entero en menos de 60 vueltas (§10.4).
+  La pantalla lo cuenta: el aviso de salir sin peldaños dice «Los comodines que has gastado seguirán gastados en tu próxima escalera
+  de hoy», y la escalera siguiente empieza con Lumi diciendo cuáles faltan y por qué. Una partida con comodines que venían gastados
+  no da el logro «sin gastar ningún comodín» (`cleanStep` se queda en 0).
 - **Dos y tres comodines en la misma pregunta**: §4.5. En cualquier orden, lo más que se consigue es dejar dos respuestas en pie (o que
   Lumi diga cuál es); el público solo vota a las que quedan y no contradice a una Lumi segura.
 - **Cuatro imágenes de respuesta**: todo va por posición. «Mitad» tacha botones; las barras del público llevan el número y la forma de
@@ -460,7 +475,18 @@ summary.ladder = { table, step, finalStep, outcome, top, coins, lifelinesUsed: [
   20 monedas: hoy no caben más en tu hucha» si es el caso, y la pantalla de preparar ya avisa con la hucha llena.
 - **Automática y techo por curso**: §4.3 (la tabla es la del curso; 3.º-4.º no ven Experto).
 - **El profe apaga el modo con una partida en marcha**: se termina, como en los demás modos (lo apagado se comprueba al crear).
-- **Reinicio del servidor**: la partida se recupera de `solo_games` con sus comodines gastados y lo que enseñaron.
+- **Reinicio del servidor**: la partida se recupera con sus comodines gastados y lo que enseñaron. **Al apagarse** de forma
+  ordenada, el servidor **aparta** las partidas de los modos que piden versión de pantallas (`MODE_RULES[modo].views`: hoy, la
+  Escalera): salen de `solo_games` y esperan en `app_kv` `'solo:parked'` (`parkNewModes` en `services/games.js`); **al arrancar
+  vuelven** a `solo_games` antes de cargar (`unparkNewModes`). En un reinicio normal no se nota: se hace al final del todo
+  (`registry.onLastClose`, sin HTTP ni WebSockets), y la limpieza de fotos y sonidos del arranque mira también las apartadas.
+  Sirve para la **vuelta atrás**: la
+  versión anterior carga todo `solo_games` y, con una Escalera (que no conoce), daba error 500 al pedirla, no dejaba empezar otra
+  partida y la borraba sin premio al dejarla o al caducar; apartada, ni la ve ni la toca. Si al volver su jugador tiene otra
+  partida en marcha (la empezó con la versión anterior), la Escalera sigue apartada: vuelve en el primer barrido en que quede
+  libre y, si para entonces ha caducado, se cierra ahí como plantada y cobra. Las de cuentas borradas se descartan; también una
+  copia de una partida que ya está en marcha o ya se cobró (dos servidores encendidos a la vez sobre los mismos datos), para no
+  pagarla dos veces. Las de un modo que esta versión no conozca siguen esperando. Si el servidor se cae sin apagarse, las partidas se quedan en `solo_games`, como antes (docs/DEPLOY.md §9.2).
 - **Una pestaña con la versión anterior**: no conoce el modo. Al pedir cualquier pantalla recibe «Hay una versión nueva del juego»
   (§4.14). Si ya tenía en memoria la pantalla de partida y el jugador ha empezado una Escalera en otro dispositivo, la pintaría como
   una partida con reloj (y mandaría respuestas vacías sin parar): por eso `GET /api/games/current` lleva `views` (la versión de las
@@ -716,6 +742,10 @@ un chip a 300 px en la pizarra), con y sin animación.
 18. **El tiempo de pensar no dispara el «tiempo medio»** de las estadísticas (§4.8): cada respuesta de la Escalera entra, como
     mucho, con el tiempo de una partida con reloj.
 19. **Una pestaña con la versión anterior no puede dejar una Escalera a medias** (§4.9): se le pide recargar.
+20. **Los comodines gastados no vuelven por salir sin subir ningún peldaño** (§4.9): siguen gastados en la Escalera siguiente, hasta
+    que una cuente como jugada o cambie el día. §2 dice «tres comodines por partida» y también que no se pueda «ver una pregunta y
+    cambiarla gratis»; las dos cosas chocaban aquí y se ha seguido la segunda. La otra salida era que dejar una Escalera sin peldaños,
+    con algún comodín gastado, contara como caer en la primera.
 
 ## 7. Lo comprobado al diseñar
 
@@ -837,7 +867,7 @@ niveles** mientras esté puesta (364 diferencias en lo que ven las cuentas: nive
 publicada reparte de golpe los premios de nivel atrasados. **Lo que se publique tiene que ser la unión de las dos**, y el ensayo
 que cuenta es el de la unión.
 
-**La unión** (`pruebas/cerrar/union.sh`, en una copia aparte: ni el repositorio ni lo publicado se tocan) da cuatro conflictos y
+**La unión** (aquí, de prueba, con `pruebas/cerrar/union.sh`; después se hizo de verdad con esta misma receta, §10.4) da cuatro conflictos y
 todos tienen arreglo claro:
 
 | Archivo | Qué se hace |
@@ -864,7 +894,8 @@ de la unión da 1056 tests y solo falla DEP-1.
   ruta falla por las partidas de Escalera del historial, y se puede jugar a lo demás. **Una Escalera a medias no se puede
   seguir ahí**: `GET /api/games/current` da un error 500 y la pantalla dice «No hemos podido cargar la partida»; el niño no puede
   empezar otra hasta que la deja («Dejarla» da un error, pero la cierra) o hasta que caduca a los 30 minutos. En los dos casos
-  **se cierra sin premio**: pierde las monedas del peldaño que llevaba. Nada más se rompe y el servidor no se cae.
+  **se cierra sin premio**: pierde las monedas del peldaño que llevaba. Nada más se rompe y el servidor no se cae. (Arreglado
+  después: al apagarse, el servidor aparta las Escaleras a medias y la versión anterior ya no las ve, §4.9 y §10.4.)
 - **Otra vez la versión nueva**: la Escalera a medias que nadie tocó sigue en su peldaño, con la misma pregunta, las mismas
   tachadas y el comodín gastado; se acierta, se planta y se cobra.
 
@@ -876,8 +907,6 @@ de la unión da 1056 tests y solo falla DEP-1.
   móvil, una tableta o la pizarra, ni el teclado en pantalla, ni las zonas seguras de iPhone.
 - **Sonido y voz al oído**: la lectura en voz alta se ha comprobado mirando qué se manda leer, no oyéndola; tampoco se han oído
   los efectos (el redoble del suspense, §6.11). Ningún lector de pantalla.
-- **La unión de verdad**: la de aquí es de prueba. Cuando se haga en el repositorio hay que volver a pasar la batería y jugar una
-  escalera. Las pantallas del Camino de niveles (subir de nivel al terminar una Escalera) solo se han visto de pasada en el ensayo.
 - **Límites de frecuencia de producción** (las pruebas van con ellos apagados), muchos jugadores a la vez y los modos online o el
   modo clase a la vez que una Escalera.
 - **Alto contraste, letra para dislexia y el zoom del navegador**; tamaños de ventana intermedios.
@@ -885,3 +914,99 @@ de la unión da 1056 tests y solo falla DEP-1.
 - **Editar o borrar un paquete del profe con la Escalera en marcha** en la pantalla (lo cubren los tests del servidor).
 - **Tiempos reales** de suspense y animaciones en un ordenador lento de clase.
 - **Si los dibujos de las respuestas se reconocen por su archivo**: sus direcciones son códigos sin nombre; no se han abierto los SVG.
+
+### 10.4 La unión de verdad, revisada
+
+La unión con la versión publicada (Camino de niveles) se hizo con la receta de §10.2 y la probaron cinco comprobadores (código,
+ensayo de actualización, ordenador, móvil y trampas). **Actualizar sale limpio**: los datos, las sesiones, las partidas a medias, las
+clases en marcha y los deberes siguen igual, y lo único que cambia es lo que la Escalera añade. De lo que encontraron se ha corregido:
+
+**Graves**
+
+- **Teclado**: con el foco en una respuesta, marcar otra con su número y pulsar Intro confirmaba la que tenía el foco. Ahora, al
+  marcar con una tecla, el foco va siempre a «¡Confirmo!».
+- **Toques seguidos** (móvil apaisado, 360×640 y 390×844): seguir tocando donde estaba «¡Confirmo!» pasaba de pregunta, marcaba lo que
+  cayera bajo el dedo y lo confirmaba; o abría «¿Te plantas aquí?», o gastaba un comodín. Lo que acaba de aparecer bajo el dedo no
+  atiende toques un instante, y una racha en el mismo sitio que venía de antes no vale (docs/CLIENT.md, «Toques seguidos»). La
+  primera versión del arreglo daba la racha por acabada a los 0,7 s, y tocando de dos en dos o a ritmo irregular se seguía
+  perdiendo la partida (2 de 9 rachas en apaisado); ahora espera 1,2 s (§10.5).
+- **Oráculo de respuestas gratis**: salir sin ningún peldaño devolvía los tres comodines en la partida siguiente. Ya no (§4.9 y §6.20).
+- **Vuelta atrás a la versión publicada**: una Escalera a medias daba error, no dejaba empezar otra partida y se perdía sin premio.
+  Ahora el servidor las aparta al apagarse y las devuelve al arrancar (§4.9). Comprobado con las dos versiones de verdad sobre los
+  mismos datos. Lo que hay que saber para volver atrás está en docs/DEPLOY.md §9.2.
+
+**Medios y leves**
+
+- Resultados a 1366×768 y 1920×1080 con misiones completadas: «Jugar otra vez» se ve sin desplazar. «Otro modo» e «Inicio», casi
+  siempre: con una sola misión y muchos premios quedan a medias bajo el borde (§10.5). En 820×1180 los tres siguen más abajo.
+- «Preparar» a 1180×820: «¡Despegar!» cabe entero.
+- Lectura en voz alta: al marcar se oye que falta confirmar.
+- Al fallar en pantallas bajas, la página se coloca para que se vea la respuesta buena; al llamar a Lumi, para que se vea lo que dice.
+- Foco: no se pierde al quitar la marca ni tras «Mitad»; los avisos de plantarse y de salir nacen en «Sigo jugando», y el lector de
+  pantalla lee también su texto (`aria-describedby`, en todos los avisos del juego).
+- Frases: quien cae antes de la primera estación ya no oye «has llegado muy alto»; al volver sobre una estación, Lumi dice que ese
+  premio ya es suyo; tras «Mitad», el bocadillo dice cuáles quedan.
+- La celebración no se repite al volver a `#/partida` tras dejar la Escalera desde «Jugar», y recargar mientras llega la última
+  partida ya no deja sin resultados (también en los demás modos).
+- `ladderCount` dice lo mismo que el servidor cuando todo el paquete es de una dificultad apagada (§4.3); la misión de los cuatro
+  días cuenta la Escalera desde el primer peldaño (§4.8).
+- Botones de 44 px como mínimo, etiqueta «Lumi dice que es esta» sin tapar la respuesta, escalera abierta en móvil apaisado y dibujo
+  de la tarjeta de «Jugar».
+
+**Lo que se ha dejado como estaba** (pasa también en la versión publicada, o pide una decisión)
+
+- **El reloj de las partidas con tiempo sigue corriendo mientras el servidor está apagado** (todos los modos con reloj; la Escalera
+  no tiene). Conviene actualizar sin niños jugando (docs/DEPLOY.md §9.2).
+- En 360×640, en móvil apaisado y con texto grande, las preguntas largas no caben sin desplazar, igual que en la Partida rápida; en
+  390×844, solo la de imagen más larga con el público y Lumi a la vez. El altavoz monta 5 px sobre la primera respuesta en móvil.
+- Lector de pantalla, piezas comunes: una respuesta tachada solo se anuncia como desactivada, y al corregir no se dice cuál era la
+  buena (lo dice la explicación).
+- El logro «Jugón» cuenta las caídas en la primera, como cuenta una Supervivencia de un toque.
+- «Camino de niveles» se llama también el panel de los niveles de cada planeta en la Campaña.
+
+### 10.5 Cierre de la unión: estado final
+
+Última revisión, con ojos nuevos, sobre lo que se publica. Guiones y registros en `pruebas/union-cierre/` (fuera del repositorio).
+
+**Cifras**
+
+- **Batería** (en cuatro grupos): 1066 tests, 1064 bien, 0 fallos y 2 saltados. Los saltados son los dos de DEP-1, que piden que otro
+  usuario del sistema llegue a la carpeta temporal; lo que prueban es igual que en la versión publicada. Validador: 81 de 81
+  archivos y 13 692 preguntas.
+- **Ensayo de actualización** desde la versión publicada: 156 comprobaciones, todas bien. Once cuentas, una clase en directo, una sala
+  privada y siete partidas a medias; corte de 2 s y otro de 76 s. Nada perdido ni pagado dos veces; las 40 tablas, iguales que en una
+  versión publicada reiniciada a la vez con los mismos datos. Incluye la vuelta atrás y el regreso.
+- **Fallos graves**, con guiones propios: vuelta atrás y oráculo, 37 de 37; teclado, 16 de 16; 27 rachas de toques en tres tamaños de
+  móvil sin perder una partida, abrir «Me planto» ni gastar un comodín. Quien toca deprisa pero una sola vez (7 tandas de 6 preguntas) no
+  pierde ningún toque.
+- **Partidas enteras en pantalla**: en 1366×768, cima, caída en la 8.ª y «Me planto» en la 7.ª; en 390×844, caída en la 12.ª; y dos
+  Partidas rápidas. En cada pregunta, lo que se ve coincide con el servidor; cero errores de consola.
+
+**Lo que encontró esta revisión, ya arreglado**
+
+- Los toques de dos en dos o a ritmo irregular (arriba, en §10.4).
+- **Dos servidores a la vez sobre los mismos datos**: si el nuevo arranca antes de que el viejo se apague, el viejo apartaba una copia
+  atrasada, y esa Escalera, ya cobrada en el nuevo, volvía en el reinicio siguiente y se podía cobrar otra vez. Ahora esa copia se
+  descarta (§4.9; test en `escalera-union.test.js`).
+
+**Si hubiera que volver a la versión anterior** (pasos y avisos en docs/DEPLOY.md §9.2): se puede. Con un apagado normal, las
+Escaleras a medias esperan guardadas y siguen donde estaban al actualizar de nuevo; si entretanto han caducado, se cobran una vez. Lo
+demás se juega igual. No protege de un apagón seguido de la vuelta atrás: allí esas Escaleras dan error y se pierden sin premio. Si la
+profe tenía la Escalera apagada y toca algún interruptor en la versión anterior, al regresar aparece encendida.
+
+**Lo que queda sin corregir** (todo leve, además de lo de §10.4)
+
+- Resultados con muchos premios y una sola misión completada: a 1366×768, «Otro modo» e «Inicio» pueden quedar 40 px bajo el borde, y
+  a 1920×1080, 6 px. En 390×844, «Jugar otra vez» puede asomar solo en parte (le faltan 15 px). «Preparar» enseña los tres comodines
+  aunque alguno venga gastado (Lumi lo explica en la primera pregunta).
+
+**Lo que decide el dueño**
+
+- La regla de los comodines que no vuelven al salir sin peldaños (§6.20).
+- Los premios de los logros en la primera cima: con una cuenta nueva, de 1605 monedas, 225 son de la escalera, 1280 de logros (también
+  los generales, como los de racha) y 100 de subir de nivel. Solo pasa la primera vez.
+- Si «Jugón» debe contar las caídas en la primera, el nombre repetido «Camino de niveles» y el reloj durante los cortes (§10.4).
+
+**Lo que sigue sin probarse**: lo de §10.3 (niños, dedos de verdad, Safari y Firefox, sonido y lectores de pantalla), y además el
+despliegue en el servidor de verdad (todo ha sido en un ordenador de pruebas) y restaurar una copia de seguridad hecha con
+Escaleras apartadas.

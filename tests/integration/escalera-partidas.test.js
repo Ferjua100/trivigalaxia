@@ -35,7 +35,7 @@ test('partida completa hasta la cima: pelda√±os, premios de la tabla, puntos, r√
   assert.equal(started.game.phase, 'question');
   assert.deepEqual(started.game.ladder, {
     table, step: 0, question: 1, coins: 0, nextCoins: 3, safeStep: 0, safeCoins: 0, canWalk: false,
-    lifelines: { half: true, crowd: true, lumi: true }, plan: [2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4], outcome: null, coinsLeftToday: ECONOMY.dailyGameCoinCap,
+    lifelines: { half: true, crowd: true, lumi: true }, carried: [], plan: [2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4], outcome: null, coinsLeftToday: ECONOMY.dailyGameCoinCap,
   });
 
   let body = started;

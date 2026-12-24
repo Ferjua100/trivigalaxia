@@ -66,6 +66,7 @@ const LINES = {
   station: ['¡Estación espacial! Este premio ya es tuyo, pase lo que pase.', '¡Has llegado a la estación! Aquí tu premio está a salvo.'],
   summit: ['¡LA CIMA! ¡Has subido toda la Escalera estelar!', '¡Lo has conseguido! ¡Estás en lo más alto!'],
   fall: ['¡Ay! Esta era difícil. ¡Menuda subida has hecho!', 'No pasa nada: has llegado muy alto.', 'Casi. Fallar también enseña.'],
+  fallLow: ['Esta era difícil. ¡La próxima vez, más alto!', 'Casi. Fallar también enseña.', 'No pasa nada. Otra partida y a subir.'],
   fallFirst: ['Esta era difícil. ¡La próxima vez, más alto!', 'No pasa nada. Otra partida y a subir.'],
   walk: ['¡Bien pensado! Te llevas tu premio.', 'Saber parar también es de sabios.', '¡Buen viaje! Premio guardado.'],
   half: ['¡Fuera dos! Quedan dos en pie.', 'Dos menos. ¿Cuál de las dos será?'],
@@ -85,6 +86,24 @@ export function presentLine(question, { resumed = false } = {}) {
   if (isSummit(question)) return say('toSummit');
   if (isStation(question)) return say('toStation');
   return say(`tier${Math.max(0, Math.min(2, Math.floor((question - 1) / LADDER.tierSize)))}`);
+}
+
+/** «Estás en una estación espacial: este premio ya es tuyo.» (al volver a la partida sobre una estación). */
+export const stationKeep = (L) => `Estás en una estación espacial: ${(L?.coins ?? 0) > 0 ? `${coinsText(L.coins)} ya son tuyas` : 'este premio ya es tuyo'}, pase lo que pase.`;
+
+/** «Quedan en pie la 1 y la 4.» */
+export const standingLine = (positions = []) => `Quedan en pie ${positions.map(optionName).join(' y ')}.`;
+
+/**
+ * Empieza con comodines ya gastados: los gastó hoy en una escalera que dejó sin subir ningún peldaño (docs/ESCALERA.md §4.9).
+ * `ids` = game.ladder.carried.
+ */
+export function carriedLine(ids = []) {
+  const names = ids.map((id) => `«${LADDER_LIFELINES[id]?.name ?? id}»`);
+  const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} y ${names.at(-1)}` : names[0];
+  return names.length > 1
+    ? `Empiezas sin ${list}: los gastaste en la escalera que dejaste antes. Vuelven cuando termines una.`
+    : `Empiezas sin ${list}: lo gastaste en la escalera que dejaste antes. Vuelve cuando termines una.`;
 }
 
 /** Lo que dice Lumi al acertar según a dónde se llega. */
@@ -194,7 +213,9 @@ export function leaveDialog(L, { title = '¿Salir de la partida?' } = {}) {
   if ((L?.step ?? 0) > 0) {
     return { title, message: `Si sales ahora, te plantas en el peldaño ${L.step}. ${takeHome(L.coins ?? 0, L.coinsLeftToday)}`, confirmLabel: 'Salir y plantarme', cancelLabel: 'Sigo jugando', danger: false };
   }
-  return { title, message: 'Si sales ahora, la partida se cierra sin premio.', confirmLabel: 'Salir', cancelLabel: 'Sigo jugando', danger: true };
+  // sin peldaños no hay premio; y los comodines que haya gastado no vuelven por salir y empezar otra (§4.9)
+  const spent = Object.values(L?.lifelines ?? {}).some((left) => left === false);
+  return { title, message: `Si sales ahora, la partida se cierra sin premio.${spent ? ' Los comodines que has gastado seguirán gastados en tu próxima escalera de hoy.' : ''}`, confirmLabel: 'Salir', cancelLabel: 'Sigo jugando', danger: true };
 }
 
 /** Lo que se dice al caer: a dónde y con qué. */

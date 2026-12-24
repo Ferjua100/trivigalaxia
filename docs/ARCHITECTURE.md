@@ -120,7 +120,7 @@ su servidor aislado).
 | `ctx.now()` | hora del servidor en ms. **Úsala siempre en vez de `Date.now()`** (los tests mueven el reloj) |
 | `ctx.setClock(fn)` | cambia el reloj (solo tests) |
 | `ctx.limiter` | limitador de frecuencia (§9) |
-| `ctx.registry` | `addMeNotice(key, fn)`, `onClose(fn)` (§4.3, §4.4) |
+| `ctx.registry` | `addMeNotice(key, fn)`, `onClose(fn)`, `onLastClose(fn)` (§4.3, §4.4) |
 | `ctx.loader` | `errors`: módulos que fallaron al cargar (§4.5) |
 | `ctx.services` | todos los servicios, por nombre (`ctx.services.wallet`...) |
 | `ctx.auth` | `requireAuth`, `optionalAuth`, `requireAdmin`, `checkOrigin`, `sessions`, `passwords`, contraseña/código, `adultPassword`, `visiblePasswords` (§8) |
@@ -200,6 +200,9 @@ rompe. La base registra `chests` (nº de cofres sin abrir). Claves duplicadas �
 Si creas temporizadores, salas, etc., registra su limpieza (puede ser `async`). Se ejecutan en
 orden inverso al cerrar el servidor; sin esto los tests no terminan. Los `setInterval` de larga
 duración llevan además `.unref()`.
+
+`onLastClose(fn)` es para lo que tiene que pasar al final del todo: ya no hay WebSockets ni HTTP, pero la base de datos sigue
+abierta (la usa `services/games.js` para apartar las Escaleras a medias, docs/ESCALERA.md §4.9).
 
 ### 4.5 Qué pasa si un módulo falla al cargar
 
@@ -845,7 +848,7 @@ fuera de la tienda.
 
 | Tabla | Clave | Contenido |
 |---|---|---|
-| `app_kv` | `key` | clave/valor global del servidor (`value` JSON, `updated_at`). `adults:password` = contraseña de adultos de la instalación (`{ hash, source: env|zone|tool, updatedAt }`, hash scrypt; ver API §17). `teacher:control` = interruptores del profe (`{ packsOff, modesOff, difficultiesOff, updatedAt, updatedBy, unlocksDay }`; los ids que ya no existen se ignoran). `backup:last` = última copia de seguridad que se descargó entera (`{ at, bytes }`). `daily:questions` = preguntas fijadas del reto del día (`{ day, ids }`, solo el día en curso). La antigua `adults:master-pin` la borra la migración `420_adult_password` |
+| `app_kv` | `key` | clave/valor global del servidor (`value` JSON, `updated_at`). `adults:password` = contraseña de adultos de la instalación (`{ hash, source: env|zone|tool, updatedAt }`, hash scrypt; ver API §17). `teacher:control` = interruptores del profe (`{ packsOff, modesOff, difficultiesOff, updatedAt, updatedBy, unlocksDay }`; los ids que ya no existen se ignoran). `backup:last` = última copia de seguridad que se descargó entera (`{ at, bytes }`). `daily:questions` = preguntas fijadas del reto del día (`{ day, ids }`, solo el día en curso). `solo:parked` = Escaleras a medias apartadas al apagar el servidor (`{ [userId]: estado }`; al arrancar vuelven a `solo_games`, docs/ESCALERA.md §4.9). La antigua `adults:master-pin` la borra la migración `420_adult_password` |
 | `schema_migrations` | `name` | migraciones aplicadas |
 
 ## 12. Tests

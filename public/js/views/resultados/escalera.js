@@ -74,7 +74,7 @@ export function LadderResult(s) {
     Chip({ icon: coinEl({ size: null }), label: final > 0 ? `Premio del peldaño ${final}: ${coinsText(l.coins ?? 0)}` : 'Sin premio de monedas', variant: final > 0 ? 'accent' : null }),
     newBest ? Chip({ icon: medal(best, true), label: best >= LADDER.steps ? '¡Récord nuevo: la cima!' : `¡Récord nuevo: peldaño ${fmtNumber(best)}!`, variant: 'ok' })
       : best > 0 ? Chip({ icon: medal(best), label: best >= LADDER.steps ? 'Tu récord: la cima' : `Tu récord: peldaño ${fmtNumber(best)}` }) : null,
-    h('span.chip.esc-result__aids', { aria: { label: used.length ? `Comodines gastados: ${used.map((id) => LADDER_LIFELINES[id]?.name ?? id).join(', ')}` : 'No gastaste ningún comodín' } },
+    h('span.chip.esc-result__aids', { role: 'img', aria: { label: used.length ? `Comodines gastados: ${used.map((id) => LADDER_LIFELINES[id]?.name ?? id).join(', ')}` : 'No gastaste ningún comodín' } },
       used.length ? [...used.map((id) => lifelineIcon(id, { size: null })), h('span', { aria: { hidden: 'true' } }, used.length === 1 ? '1 comodín' : `${used.length} comodines`)] : h('span', { aria: { hidden: 'true' } }, 'Sin comodines')),
     l.table ? DifficultyChip(l.table) : null,
   ].filter(Boolean);

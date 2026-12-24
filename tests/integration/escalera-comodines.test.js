@@ -46,7 +46,7 @@ test('Mitad: quita dos incorrectas, que ya no se pueden elegir, y deja la buena 
 });
 
 test('El público: cuatro porcentajes que suman 100 con la buena entre las dos más votadas; no tacha nada', async (t) => {
-  const { client } = await ladderSetup(t);
+  const { srv, client, id } = await ladderSetup(t);
   let top = 0;
   const rounds = 24;
   for (let round = 0; round < rounds; round++) {
@@ -58,12 +58,13 @@ test('El público: cuatro porcentajes que suman 100 con la buena entre las dos m
     assert.deepEqual(game.ladder.lifelines, { ...ALL_UNUSED, crowd: false });
     if (effect.votes.indexOf(Math.max(...effect.votes)) === correctAnswerFor(question)) top += 1;
     await abandon(client);
+    srv.services.users.deleteData(id, 'ladder:spent'); // dejarla así no devuelve los comodines (escalera-union.test.js): aquí, a mano
   }
   assert.ok(top >= rounds * 0.7, `en Fácil acierta casi siempre (${top} de ${rounds})`);
 });
 
 test('Llamada a Lumi: o dice la buena, o descarta una mala (que queda tachada), y nunca dice nada falso', async (t) => {
-  const { client } = await ladderSetup(t);
+  const { srv, client, id } = await ladderSetup(t);
   const kinds = new Set();
   for (let round = 0; round < 30; round++) {
     const started = await startLadder(client, { difficulty: 4 });
@@ -82,6 +83,7 @@ test('Llamada a Lumi: o dice la buena, o descarta una mala (que queda tachada), 
       await fails(sendAnswer(client, question, { answer: effect.option }), 400, 'validation');
     }
     await abandon(client);
+    srv.services.users.deleteData(id, 'ladder:spent'); // dejarla así no devuelve los comodines (escalera-union.test.js): aquí, a mano
   }
   assert.deepEqual([...kinds].sort(), ['discard', 'sure'], 'en Experto unas veces la sabe y otras no');
 });

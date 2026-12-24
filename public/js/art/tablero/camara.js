@@ -9,7 +9,7 @@ import { f } from '../core.js';
  * grande», una cuarta parte más), y las etiquetas de las fichas crecen si su letra se fuera a quedar pequeña.
  * @param {{zoom?:number, minCell?:number, onChange?:(on:boolean)=>void, onMove?:()=>void}} o
  *   zoom: zum mínimo al acercar · onChange: al acercar o alejar · onMove: cada vez que cambia el encuadre
- * @returns {{ on:boolean, set(on), toggle(), follow(cellId), fit(cellIds), fits(cellIds), sees(cellId), where(cellId), refresh(), destroy() }}
+ * @returns {{ on:boolean, set(on), toggle(), follow(cellId), fit(cellIds), fits(cellIds), view(), sees(cellId), where(cellId), refresh(), destroy() }}
  */
 export function boardCamera(stage, board, { zoom = 1.6, minCell = 46, onChange = null, onMove = null } = {}) {
   const L = board.spec, cam = { on: false, x: 0.5, y: 0.5, z: zoom }, ac = new AbortController(), o = { signal: ac.signal };
@@ -48,6 +48,11 @@ export function boardCamera(stage, board, { zoom = 1.6, minCell = 46, onChange =
     const a = around(ids, pad);
     cam.z = Math.max(1, Math.min(base(), a.z)); cam.x = a.x; cam.y = a.y; apply();
     return cam;
+  };
+  /** Qué trozo del mapa se ve en el visor, en unidades del mapa, y cuántos píxeles mide una: { x0, y0, x1, y1, unit } (para colocar carteles que quepan y se lean). */
+  cam.view = () => {
+    const { sw, sh, bw } = size(), unit = bw / L.W * (cam.on ? cam.z : 1), x0 = cam.on ? Math.max(0, -cam.tx / unit) : 0, y0 = cam.on ? Math.max(0, -cam.ty / unit) : 0;
+    return { x0, y0, x1: cam.on ? Math.min(L.W, (sw - cam.tx) / unit) : L.W, y1: cam.on ? Math.min(L.H, (sh - cam.ty) / unit) : L.H, unit };
   };
   /** ¿Caben a la vez en el visor sin alejar casi el mapa? (si no, mejor dejar la cámara quieta que marear) */
   cam.fits = (ids, { pad = 40 } = {}) => around(ids, pad).z >= base() * 0.72;

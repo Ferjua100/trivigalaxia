@@ -5,7 +5,9 @@
 // Qué es un mapa y qué tiene que cumplir: docs/TABLERO-MAPAS.md («Interfaz de un mapa»).
 //
 //   tripPacks(packs)                    los planetas de UNA partida: colores asegurados y una silueta de sello distinta cada uno
-//   reachable(spec, from, steps, opts)  a dónde se llega con el dado → [{ id, path }] (vale para cualquier mapa que cumpla el contrato)
+//   reachable(spec, from, steps, opts)  a dónde se llega con el dado → [{ id, path }] (vale para cualquier mapa que cumpla el contrato);
+//                                       con { emblems }, también las estaciones que faltan y quedan de paso: ahí se puede parar
+//   turnStart(spec, id, player)         cómo empieza un turno: tirar, volver a intentar una estación fallada o la pregunta final
 //   landing(spec, id, player)           qué pasa al caer en una casilla (preguntar, emblema, tirar otra vez, saltar, elegir planeta, ganar)
 //   heading(spec, from, path)           hacia qué estación lleva un camino
 //   twinHints(spec, from, options)      cómo distinguir dos destinos que se llaman igual («Hacia Cronos», «Por el puente», «A la izquierda»)
@@ -62,8 +64,10 @@ export const ribbonSize = (str, size, mark) => ({ w: str.length * size * 0.57 + 
 export const bodyR = (pack, size) => size * (pack.style === 'rings' ? 0.27 : 0.33);
 
 // ═════════════════════════ Moverse por el mapa ═════════════════════════
-/** Los destinos que puede dar, como mucho, una tirada: es lo que enseña con holgura la tarjeta de turno (lo comprueba checkSpec). */
-export const MAX_OPTIONS = 4;
+/** Los destinos que puede dar, como mucho, una tirada, contando las paradas: seis letras (A-F) y seis botones caben en todas las pantallas (lo comprueba checkSpec). */
+export const MAX_OPTIONS = 6;
+/** De ellos, los de llegada EXACTA, sin contar paradas: como mucho cuatro. Es lo que limita cuántos caminos se cruzan en un mapa. */
+export const MAX_EXACT = 4;
 /**
  * Por dónde se puede seguir desde una casilla viniendo de `prev` (−1: el turno empieza en ella). Lo normal es «por
  * cualquiera de sus enlaces menos el de vuelta». Si la casilla lleva `through` y dice algo de `prev`, quien PASA por
@@ -77,16 +81,32 @@ export function exits(cells, id, prev = -1) {
 }
 /**
  * Casillas a las que se llega con `steps` pasos exactos sin volver sobre tus pasos. A las pasarelas solo se entra con
- * todos los emblemas (canEnterArms), y a la Gran Estrella se llega aunque sobren pasos. Es la MISMA regla en todos los
- * mapas: lo que un mapa tenga de particular lo dicen sus casillas (`next`, `through`), no otra función.
- * @returns {Array<{id:number, path:number[]}>}
+ * todos los emblemas, y a la Gran Estrella se llega aunque sobren pasos. Es la MISMA regla en todos los mapas: lo que un
+ * mapa tenga de particular lo dicen sus casillas (`next`, `through`), no otra función.
+ *
+ * PARARSE EN UNA ESTACIÓN (decisión del dueño). Con `emblems` (los ids de los emblemas de quien juega), además de los
+ * destinos exactos salen las estaciones que le FALTAN y por las que pasaría: puede parar en ellas aunque sobren pasos.
+ * Es opcional: los destinos exactos siguen todos ahí, con el mismo camino, y las paradas van detrás. Los casos raros:
+ *   · dos caminos a la misma estación → un solo destino, por el camino más corto
+ *   · se llega justo por un camino y de paso por otro → un solo destino: el de la llegada justa
+ *   · pasa por dos estaciones que le faltan → se ofrecen las dos (parar en la primera acaba el movimiento)
+ *   · la estación en la que empieza el turno → no es una parada: de ahí se sale (volver a intentarlo es turnStart())
+ *   · una estación cuyo emblema ya tiene → solo con los pasos justos, como cualquier casilla
+ *   · con todos los emblemas → no hay paradas; se abren las pasarelas
+ * @param {{canEnterArms?:boolean, emblems?:string[]|null}} o
+ *   emblems: los emblemas de quien juega; sin esta opción no hay paradas · canEnterArms: ¿puede entrar en el tramo
+ *   final? Si no se dice, lo dicen los emblemas (sin ninguno de los dos, no)
+ * @returns {Array<{id:number, path:number[], emblem?:string, stop?:true}>}
+ *   Solo con `emblems` → emblem: el emblema que se juega ahí (una estación que le falta) · stop: se para antes de gastar el dado
  */
-export function reachable(spec, from, steps, { canEnterArms = false } = {}) {
-  const out = new Map(), { cells } = spec;
+export function reachable(spec, from, steps, { emblems = null, canEnterArms = !!emblems && hasAllEmblems(spec, emblems) } = {}) {
+  const out = new Map(), stops = new Map(), { cells } = spec;
+  const missing = (c) => !!emblems && c.kind === 'station' && !emblems.includes(c.pack.id);
   const walk = (id, prev, left, path) => {
     if (left === 0) { if (!out.has(id)) out.set(id, path); return; }
     const c = cells[id];
     if (c.star) return;
+    if (id !== from && missing(c) && !(stops.get(id)?.length <= path.length)) stops.set(id, path);
     for (const n of exits(cells, id, prev)) {
       const nc = cells[n];
       if ((nc.arm != null || nc.star) && !canEnterArms && c.arm == null) continue;
@@ -95,7 +115,28 @@ export function reachable(spec, from, steps, { canEnterArms = false } = {}) {
     }
   };
   walk(from, -1, steps, []);
-  return [...out].map(([id, path]) => ({ id, path }));
+  const option = ([id, path]) => (missing(cells[id]) ? { id, path, emblem: cells[id].pack.id } : { id, path });
+  return [...[...out].map(option), ...[...stops].filter(([id]) => !out.has(id)).map((s) => ({ ...option(s), stop: true }))];
+}
+/** ¿Tiene ya un emblema de cada planeta de la partida? (se abren las puertas doradas). */
+export const hasAllEmblems = (spec, emblems) => spec.packs.every((p) => emblems.includes(p.id));
+/**
+ * Cómo EMPIEZA un turno, sin pantalla (como landing(), que dice cómo acaba): qué puede hacer quien juega desde la casilla
+ * en la que está. Quien falló en una estación que le falta no pierde nada: se quedó ahí y ahora elige entre volver a
+ * intentarlo (OTRA pregunta del mismo planeta, sin tirar) o tirar el dado e irse. Vale tantas veces como falle, una por turno.
+ *
+ * No hace falta recordar que falló: a una estación solo se llega jugando su pregunta, así que empezar el turno en una que
+ * todavía le falta es haberla fallado (o no haber contestado). Por eso sobrevive tal cual a una reconexión o a un reinicio,
+ * y por eso la salida de un mapa no puede ser una estación (checkSpec).
+ * @param {{cells:Array}} spec   @param {number} id  la casilla en la que está   @param {{emblems:string[]}} player
+ * @returns {{ roll:boolean, retry:object|null, final:boolean }}
+ *   roll: puede tirar el dado · retry: el planeta que puede volver a intentar (lo que se juega lo dice landing(spec, id, player)) · final: está en la Gran
+ *   Estrella: ni tira ni elige, repite la pregunta final
+ */
+export function turnStart(spec, id, player) {
+  const c = spec.cells[id];
+  if (c.star) return { roll: false, retry: null, final: true };
+  return { roll: true, retry: c.kind === 'station' && !player.emblems.includes(c.pack.id) ? c.pack : null, final: false };
 }
 /**
  * Qué pasa al CAER en una casilla: la resolución del turno, sin pantalla (la demo y las simulaciones la usan tal cual;
@@ -247,12 +288,22 @@ export const placeOn = (L, x, y) => (L.vertical ? [y * L.W / 1080, x] : [x, y]);
 /** Lo que ocupa una ficha puesta en una casilla (la cúpula, por encima de su centro): para no poner detrás la cara de un planeta ni un cartel. */
 export const tokenBox = (c, k = 1) => ({ x0: c.x - 47 * k, y0: c.y - 108 * k, x1: c.x + 47 * k, y1: c.y });
 
+/** Una casilla normal y una tirada con las que se pasa de largo por una estación (sin que ninguna quede justa), para enseñar la parada. */
+function passing(spec) {
+  for (const d of [4, 5, 3, 6, 2]) for (const c of spec.cells) {
+    if (c.kind !== 'planet' || c.arm != null) continue;
+    const opts = reachable(spec, c.id, d, { emblems: [] });
+    if (opts.filter((o) => o.stop).length === 1 && opts.every((o) => o.stop || !o.emblem)) return [c.id, d];
+  }
+  return null;
+}
 /**
  * Casillas de muestra de un mapa, para la página de desarrollo, las capturas y las pruebas automáticas. Lo que el mapa
  * no dé en `spec.samples` se deduce de sus casillas.
- * @returns {{ mid:number[], ask:number, worm:[number,number]|null, comet:[number,number]|null, lumi:[number,number]|null }}
+ * @returns {{ mid:number[], ask:number, worm:[number,number]|null, comet:[number,number]|null, lumi:[number,number]|null, stop:[number,number]|null }}
  *   mid: dónde está cada uno de los seis jugadores «a media partida» (dos comparten casilla) · ask: una casilla normal
  *   worm, comet, lumi: [desde, hasta], a UN paso: desde `desde`, con un 1, se cae en esa casilla especial
+ *   stop: [desde, tirada]: sin emblemas, con esa tirada se pasa por una estación y se puede parar en ella
  */
 export function sampleSpots(spec) {
   const cells = spec.cells, road = cells.filter((c) => !c.star && c.arm == null), given = spec.samples ?? {};
@@ -262,6 +313,7 @@ export function sampleSpots(spec) {
     mid: given.mid ?? [0.02, 0.12, 0.42, 0.12, 0.6, 0.82].map(at),
     ask: given.ask ?? (road.find((c) => c.kind === 'planet' && c.id !== spec.start) ?? road[0]).id,
     worm: given.worm ?? step('worm'), comet: given.comet ?? step('comet'), lumi: given.lumi ?? step('lumi'),
+    stop: given.stop ?? passing(spec),
   };
 }
 
@@ -301,6 +353,7 @@ export function checkSpec(spec) {
   const stars = cells.filter((c) => c.star);
   if (stars.length !== 1 || spec.star !== stars[0]?.id) say('Tiene que haber UNA Gran Estrella y `star` ser su id.');
   if (!ok(spec.start) || cells[spec.start].star || cells[spec.start].arm != null) say('`start` (la salida) tiene que ser una casilla del camino.');
+  else if (cells[spec.start].kind === 'station') say('La salida no puede ser una estación: empezar un turno en una que falta significa haberla fallado (turnStart).');
   if (!Array.isArray(spec.gates) || !spec.gates.length) say('Falta `gates`: las casillas donde nace el tramo final.');
   else for (const gid of spec.gates) if (!ok(gid) || cells[gid].arm != null || !cells[gid].next.some((n) => cells[n].arm != null || cells[n].star)) say(`La puerta ${gid} no es una casilla del camino pegada al tramo final.`);
   for (const c of cells) {
@@ -320,13 +373,16 @@ export function checkSpec(spec) {
   if (cells.filter((c) => c.kind === 'station').length !== sts.length) say('Hay casillas de estación que no están en `stations`.');
   for (const p of packs) if (!cells.some((c) => c.kind === 'planet' && c.arm == null && c.pack?.id === p.id)) say(`Ninguna casilla normal pregunta de ${p.name}.`);
   for (const kind of ['comet', 'worm', 'lumi']) if (!cells.some((c) => c.kind === kind)) say(`Al mapa le falta una casilla especial: ${kind}.`);
-  // todas las tiradas desde todas las casillas, con y sin emblemas: siempre hay a dónde ir, nadie pasa dos veces por el mismo sitio y los destinos caben en la tarjeta
-  if (!bad.length) for (const canEnterArms of [false, true]) for (const c of cells) {
-    if (c.star || (c.arm != null && !canEnterArms)) continue;
+  // todas las tiradas desde todas las casillas: siempre hay a dónde ir, nadie pasa dos veces por el mismo sitio y los destinos caben en la tarjeta.
+  // Basta con los dos extremos: sin ningún emblema (todas las estaciones son paradas: el peor caso, a medias salen esas mismas o menos) y con todos (se abre el tramo final)
+  if (!bad.length) for (const emblems of [[], packs.map((p) => p.id)]) for (const c of cells) {
+    const all = !!emblems.length;
+    if (c.star || (c.arm != null && !all)) continue;
     for (let d = 1; d <= 6; d++) {
-      const opts = reachable(spec, c.id, d, { canEnterArms }), where = `Desde la casilla ${c.id} con un ${d}${canEnterArms ? ' y todos los emblemas' : ''}`;
-      if (!opts.length) say(`${where} no se puede mover.`);
-      if (opts.length > MAX_OPTIONS) say(`${where} hay ${opts.length} destinos (como mucho, ${MAX_OPTIONS}).`);
+      const opts = reachable(spec, c.id, d, { emblems }), exact = opts.filter((o) => !o.stop).length, where = `Desde la casilla ${c.id} con un ${d}${all ? ' y todos los emblemas' : ''}`;
+      if (!exact) say(`${where} no se puede mover.`);
+      if (exact > MAX_EXACT) say(`${where} hay ${exact} destinos de llegada exacta (como mucho, ${MAX_EXACT}).`);
+      if (opts.length > MAX_OPTIONS) say(`${where} hay ${opts.length} destinos contando las paradas (como mucho, ${MAX_OPTIONS}).`);
       if (opts.some((o) => new Set([c.id, ...o.path]).size !== o.path.length + 1)) say(`${where} hay un camino que pasa dos veces por la misma casilla.`);
     }
   }
@@ -337,8 +393,16 @@ export function checkSpec(spec) {
   for (const key of ['worm', 'comet', 'lumi']) if (sm[key] && !reachable(spec, sm[key][0], 1).some((o) => o.id === sm[key][1])) say(`La muestra «${key}» no está a un paso.`);
   return bad;
 }
-/** Los destinos que puede dar una tirada en este mapa: { max, all } (sin emblemas y con todos). Para la página de los mapas. */
+/**
+ * Cuántos destinos da una tirada en este mapa, mirando todas las casillas y las seis caras del dado.
+ * @returns {{ exact:number, max:number, all:number, share:number[] }}
+ *   exact: lo más que da sin emblemas y sin contar paradas · max: lo mismo contando las paradas (sin ningún emblema, que es
+ *   el peor caso) · all: con todos los emblemas · share[n]: qué parte de las tiradas sin emblemas da n destinos (0…1)
+ */
 export function optionStats(spec) {
-  const top = (canEnterArms) => Math.max(...spec.cells.filter((c) => !c.star && (canEnterArms || c.arm == null)).flatMap((c) => [1, 2, 3, 4, 5, 6].map((d) => reachable(spec, c.id, d, { canEnterArms }).length)));
-  return { max: top(false), all: top(true) };
+  const every = spec.packs.map((p) => p.id);
+  const count = (emblems, stops) => spec.cells.filter((c) => !c.star && (emblems.length || c.arm == null)).flatMap((c) => [1, 2, 3, 4, 5, 6].map((d) => reachable(spec, c.id, d, { emblems }).filter((o) => stops || !o.stop).length));
+  const none = count([], true), share = Array(MAX_OPTIONS + 1).fill(0);
+  for (const n of none) share[n] = (share[n] ?? 0) + 1 / none.length;
+  return { exact: Math.max(...count([], false)), max: Math.max(...none), all: Math.max(...count(every, true)), share };
 }

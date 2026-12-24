@@ -2,24 +2,26 @@
 // boardEl() monta los tres lienzos, le pide al MAPA que pinte su fondo, su camino y sus casillas (paint()) y pone encima
 // todo lo que no cambia de un mapa a otro: las pistas de destino con letras, el dado, las fichas y sus etiquetas, los
 // efectos y los movimientos. Del mapa solo lee su `spec` (docs/TABLERO-MAPAS.md, «Interfaz de un mapa»).
-import { g, P, C, f, stroke, root, defs, spark, starD } from '../core.js';
+import { el, g, P, C, R as box, f, stroke, root, defs, uid, spark, starD } from '../core.js';
 import { planetEl } from '../planets.js';
 import { TAU, RAD, NIGHT, tr, nest, text, smooth, circleD, wait, calm, h, kit } from './base.js';
-import { WORM_COLORS, tripPacks, cellName, twinHints, boxAt, boxHit, outside, bodyR } from './reglas.js';
+import { WORM_COLORS, tripPacks, cellName, twinHints, boxAt, boxHit, circleHit, outside, bodyR, textW } from './reglas.js';
 import { diceNodes, tokenNodes, tagNodes } from './piezas.js';
 import { mapOf } from './mapas/index.js';
 
 // ═════════════════════════ El tablero ═════════════════════════
-const LETTERS = 'ABCDEF';
+const LETTERS = 'ABCDEF', FLAG = '¡Emblema!';
 const ringHit = (x, y, r, ox, oy, or) => Math.max(0, r + or - Math.hypot(x - ox, y - oy));
 /**
  * Pistas de una tirada. options = reachable(), en el orden en que se ofrecen (la primera es la «A»). Devuelve { under, over }:
  *   under (va bajo las fichas): un velo que apaga el mapa menos los destinos, y la ruta dorada de puntos hasta cada uno
  *   over  (va sobre las fichas): en cada destino, halo dorado, aro blanco grueso y una chapa con su letra (A, B, C…)
- *         que lo señala desde el lado más despejado: nunca encima de la cinta de un planeta ni de la ficha que juega
+ *         que lo señala desde el lado más despejado: nunca encima de la cinta de un planeta ni de la ficha que juega.
+ *         Donde se juega un emblema (la opción lleva `emblem`), la chapa lleva además un cartel que lo dice: «★ ¡Emblema!»
  * @param {{K?:object, avoid?:Array<{x0,y0,x1,y1}>}} o  K: caja de pinturas del lienzo · avoid: cajas que las chapas no deben tapar
+ *   flag: tamaño mínimo de la letra del cartel «¡Emblema!», en unidades del mapa · view: el trozo de mapa que se ve ({ x0, y0, x1, y1 }): el cartel no se sale de él
  */
-export function hintNodes(spec, from, options, { K = null, avoid = [] } = {}) {
+export function hintNodes(spec, from, options, { K = null, avoid = [], flag: flagMin = 0, view = null } = {}) {
   const twins = twinHints(spec, from, options);      // dos destinos que se llaman igual no pueden sonar igual
   const under = [], over = [], k = spec.k, many = options.length > 1, cs = options.map((o) => spec.cells[o.id]);
   // el foco de cada destino: un agujero en el velo, sin pisar el del vecino
@@ -31,13 +33,18 @@ export function hintNodes(spec, from, options, { K = null, avoid = [] } = {}) {
   const mates = cs.filter((c) => c.kind === 'worm').map((c) => spec.cells[c.mate]).filter((m) => cs.every((c, i) => Math.hypot(c.x - m.x, c.y - m.y) > hole[i] + m.r + 12 * k));
   for (const m of mates) veil += circleD(m.x, m.y, m.r + 9 * k);
   under.push(P(veil, '#03041A', { 'fill-rule': 'evenodd', class: 'tb-veil' }));
+  // los rastros no pisan el dibujo de ningún destino: con las paradas, el camino hacia uno puede atravesar otro
+  const clip = uid(), trails = g({ 'clip-path': `url(#${clip})` });
+  under.push(el('clipPath', { id: clip }, [P(`M0 0H${spec.W}V${spec.H}H0Z${cs.map((c, i) => circleD(c.x, c.y, hole[i] + 5 * k)).join('')}`, null, { 'clip-rule': 'evenodd' })]), trails);
+  // si se para a mitad del camino hacia otro destino, su rastro ya está pintado
+  const drawn = (o) => options.some((x) => x !== o && x.path.length > o.path.length && o.path.every((id, n) => x.path[n] === id));
   options.forEach((o, i) => {
     const pts = [from, ...o.path].map((id) => [spec.cells[id].x, spec.cells[id].y]), end = pts.at(-1), prev = pts.at(-2);
     // el rastro acaba en el aro del destino: no pisa su dibujo (ni la cara de la Gran Estrella)
     const len = Math.hypot(end[0] - prev[0], end[1] - prev[1]) || 1, t = Math.max(0.2, 1 - (hole[i] + 8 * k) / len);
     pts[pts.length - 1] = [prev[0] + (end[0] - prev[0]) * t, prev[1] + (end[1] - prev[1]) * t];
     const dd = smooth(pts);
-    under.push(P(dd, null, stroke('#FFE066', 26, { opacity: 0.2 })), P(dd, null, stroke('#4A2E00', 15, { 'stroke-dasharray': '0.1 22' })), P(dd, null, stroke('#FFE066', 10, { 'stroke-dasharray': '0.1 22', class: 'tb-march' })));
+    if (!drawn(o)) trails.append(P(dd, null, stroke('#FFE066', 26, { opacity: 0.2 })), P(dd, null, stroke('#4A2E00', 15, { 'stroke-dasharray': '0.1 22' })), P(dd, null, stroke('#FFE066', 10, { 'stroke-dasharray': '0.1 22', class: 'tb-march' })));
     const c = spec.cells[o.id];
     if (c.kind === 'worm') {   // el remolino enseña a dónde lleva
       const m = spec.cells[c.mate];
@@ -45,11 +52,13 @@ export function hintNodes(spec, from, options, { K = null, avoid = [] } = {}) {
     }
   });
   const pins = [], { x: tx, y: ty, r: trayR } = spec.tray;
+  const V = view ?? { x0: 0, y0: 0, x1: spec.W, y1: spec.H };
+  const flagFs = Math.min(60 * k, Math.max(25 * k * (spec.vertical ? 1.14 : 1), flagMin)), flagW = textW(FLAG, flagFs) * 0.94 + flagFs * 2.1, flagH = flagFs * 1.62;      // el cartel «★ ¡Emblema!», que sale de la chapa hacia un lado
   options.forEach((o, i) => {
     const c = cs[i], R = hole[i], pr = 25 * k, dist = R + pr + 17 * k, prev = spec.cells[o.path[o.path.length - 2] ?? from];
     // la chapa prueba ocho lados y se queda con el que menos tapa
     let best = null;
-    for (const [n, deg] of [0, 180, 270, 90, 315, 45, 225, 135].entries()) {
+    for (const [n, deg] of [0, 180, 270, 90, 315, 45, 225, 135].entries()) for (const [side, fit] of o.emblem ? [[1, 1], [-1, 1], [1, 0.84], [-1, 0.84]] : [[0, 1]]) {      // el cartel, a un lado o a otro; si no cabe sin tapar nada, algo menor
       const x = c.x + Math.sin(deg * RAD) * dist, y = c.y - Math.cos(deg * RAD) * dist, b = boxAt(x, y, pr * 2 + 8, pr * 2 + 8);
       let cost = n * 0.7 + outside(boxAt(x, y, pr * 2 + 26 * k, pr * 2 + 26 * k), spec, 6) * 40;
       for (const st of spec.stations) cost += boxHit(b, st.label.box) * 0.05 + ringHit(x, y, pr, st.planet.x, st.planet.y, bodyR(st.pack, st.planet.size) * 0.8) * 0.25;
@@ -58,11 +67,21 @@ export function hintNodes(spec, from, options, { K = null, avoid = [] } = {}) {
       for (const p of pins) cost += ringHit(x, y, pr + 6, p.x, p.y, pr) * 3;
       for (const o2 of spec.cells) if (o2 !== c) cost += ringHit(x, y, pr, o2.x, o2.y, o2.r) * (o2 === prev ? 0.9 : o2.star ? 0.5 : 0.22);
       cost += ringHit(x, y, pr, tx, ty, trayR) * 0.5;
-      if (!best || cost < best.cost) best = { x, y, deg, cost };
+      for (const p of pins) if (p.flag) cost += circleHit(p.flag, x, y, pr + 6) * 3;
+      const flag = side ? boxAt(x + side * (pr * 0.4 + flagW * fit / 2), y, flagW * fit, flagH * fit) : null;
+      if (flag) {      // el cartel tampoco tapa destinos, letras, rótulos ni la ficha que juega
+        cost += (Math.max(0, V.x0 + 8 - flag.x0) + Math.max(0, V.y0 + 8 - flag.y0) + Math.max(0, flag.x1 - V.x1 + 8) + Math.max(0, flag.y1 - V.y1 + 8)) * 8 + (side < 0 ? 0.5 : 0) + (fit < 1 ? 6 : 0) + circleHit(flag, tx, ty, trayR) * 0.5;
+        cs.forEach((o2, j) => { cost += circleHit(flag, o2.x, o2.y, hole[j] + 11 * k) * 4; });
+        for (const st of spec.stations) cost += boxHit(flag, st.label.box) * 0.03 + circleHit(flag, st.planet.x, st.planet.y, bodyR(st.pack, st.planet.size) * 0.8) * 0.25;
+        for (const a of avoid) cost += boxHit(flag, a) * 0.02;
+        for (const p of pins) cost += circleHit(flag, p.x, p.y, pr + 4) * 3 + (p.flag ? boxHit(flag, p.flag) * 0.05 : 0);
+        for (const o2 of spec.cells) if (o2 !== c) cost += circleHit(flag, o2.x, o2.y, o2.r) * 0.12;
+      }
+      if (!best || cost < best.cost) best = { x, y, deg, cost, side, fit, flag };
     }
     pins.push(best);
     const steps = `${o.path.length} ${o.path.length === 1 ? 'paso' : 'pasos'}`, halo = K?.memo(`halo${Math.round(R)}`, () => K.d.rad([[0, '#FFD23F', 0], [f(R / (R + 40 * k) - 0.03), '#FFD23F', 0], [f(R / (R + 40 * k)), '#FFE680', 0.95], [1, '#FFB020', 0]], 0.5, 0.5, 0.5));
-    over.push(g({ transform: tr(c.x, c.y), class: 'tb-target', 'data-target': o.id, role: 'button', tabindex: 0, 'aria-label': `${many ? `Opción ${LETTERS[i]}: ` : ''}ir a ${cellName(c)}${twins[o.id] ? `, ${twins[o.id]}` : ''} (${steps})` }, [
+    over.push(g({ transform: tr(c.x, c.y), class: 'tb-target', 'data-target': o.id, role: 'button', tabindex: 0, 'aria-label': `${many ? `Opción ${LETTERS[i]}: ` : ''}ir a ${cellName(c)}${twins[o.id] ? `, ${twins[o.id]}` : ''}${o.emblem ? `. ¡Emblema!${o.stop ? ' Te queda de paso y puedes parar' : ''}` : ''} (${steps})` }, [
       halo ? C(0, 0, R + 40 * k, halo) : null,
       C(0, 0, R + 17 * k, null, stroke('#FFE066', 5, { class: 'tb-ping' })),
       C(0, 0, R, null, stroke('#2A1A00', 16, { opacity: 0.75 })),
@@ -72,6 +91,11 @@ export function hintNodes(spec, from, options, { K = null, avoid = [] } = {}) {
       g({ transform: `rotate(${best.deg})`, class: 'tb-pin' }, [g({ class: 'tb-bounce' }, [
         P(`M${f(-17 * k)} ${f(-dist + pr * 0.4)}L0 ${f(-R - 4)}L${f(17 * k)} ${f(-dist + pr * 0.4)}Z`, '#FFD23F', stroke('#3B2500', 3.4)),
         g({ transform: `translate(0 ${f(-dist)}) rotate(${-best.deg})` }, [
+          best.side ? g({ class: 'tb-flag', transform: tr(best.side * (pr * 0.4 + flagW * best.fit / 2), 0, best.fit) }, [
+            box(-flagW / 2, -flagH / 2, flagW, flagH, flagH / 2, '#3B2500', stroke('#FFD23F', 3.4)),
+            P(starD(best.side * pr * 0.3 - flagW * 0.36, 0, flagFs * 0.5, flagFs * 0.23, 5), '#FFD23F'),
+            text(best.side * pr * 0.3 + flagFs * 0.52, flagFs * 0.35, FLAG, flagFs, '#FFF6CF'),
+          ]) : null,
           C(0, 2.5 * k, pr, '#3B2500', { opacity: 0.55 }), C(0, 0, pr, '#FFD23F', stroke('#3B2500', 3.4)), C(0, 0, pr - 5.5 * k, '#FFFBE0'),
           many ? text(0, pr * 0.37, LETTERS[i], pr * 1.12, '#4A2E00', { 'font-weight': 700 }) : P(starD(0, 0, pr * 0.62, pr * 0.28, 5), '#E08A00', stroke('#7A4B00', 1.6)),
         ]),
@@ -272,11 +296,13 @@ export function boardEl(spec, { title = null } = {}) {
     setTurn(i) { turn = i; tokens.forEach((t, j) => { t.classList.toggle('is-turn', j === i); tags[j].node.classList.toggle('is-turn', j === i); }); arrange(); return el0; },
     /**
      * Ilumina las casillas a las que se puede ir (el resto del mapa se apaga) y avisa con pick(id) cuando se elige una
-     * (clic, toque o Intro). Las opciones llevan letra en el orden recibido: la primera es la «A».
+     * (clic, toque o Intro). Las opciones llevan letra en el orden recibido: la primera es la «A»; donde se juega un
+     * emblema (`emblem`, lo pone reachable()), el cartel «¡Emblema!». flag: su letra mínima, en unidades del mapa, y view: lo que se ve
+     * del mapa (cam.view()), para las pantallas pequeñas.
      */
-    setLit(from, options, pick) {
+    setLit(from, options, pick, { flag = 0, view = null } = {}) {
       onPick = pick; choosing = true; arrange();
-      const hn = hintNodes(L, from, options, { K: top.K, avoid: turn >= 0 && spots[turn] ? [domeBox(spots[turn]), tagBoxes[turn]] : [] });
+      const hn = hintNodes(L, from, options, { K: top.K, flag, view, avoid: turn >= 0 && spots[turn] ? [domeBox(spots[turn]), tagBoxes[turn]] : [] });
       layers.hints.replaceChildren(...hn.under); layers.targets.replaceChildren(...hn.over);
       top.s.classList.add('is-choosing'); el0.classList.add('is-choosing');
       return el0;
@@ -341,12 +367,12 @@ export function boardEl(spec, { title = null } = {}) {
       await cm.animate([{ transform: 'translateX(-760px)', opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.8 }, { transform: 'translateX(760px)', opacity: 0 }], { duration: 900, easing: 'cubic-bezier(.4,0,.6,1)' }).finished.catch(() => {});
       w.remove();
     },
-    /** Deja el dado en la bandeja con un valor (y su medalla) o, con null, listo para tirar (la bandeja se vuelve botón). */
-    setDice(n) {
+    /** Deja el dado en la bandeja con un valor (y su medalla; sin ella si nadie ha tirado) o, con null, listo para tirar (la bandeja se vuelve botón). */
+    setDice(n, { medal = true } = {}) {
       const ready = n == null;
       trayBtn.classList.toggle('is-ready', ready); trayBtn.setAttribute('aria-disabled', String(!ready)); trayBtn.setAttribute('tabindex', ready ? 0 : -1);
       dieWrap.classList.toggle('is-ready', ready);
-      if (ready) die.node.classList.remove('has-medal'); else die.set(n);
+      if (ready) die.node.classList.remove('has-medal'); else die.set(n, { medal });
       return el0;
     },
     /**

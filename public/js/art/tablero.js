@@ -25,7 +25,8 @@
 //     boardLayout({ mapa, vertical, planets }) casillas, enlaces, puertas y salida del mapa, en apaisado o de pie
 //     tripPacks(packs)                        los planetas de UNA partida: colores asegurados y una silueta de sello distinta cada uno
 //     boardSpec(layout, packs)                reparte estaciones, planetas y casillas especiales y coloca los rótulos (3, 4 o 6 planetas)
-//     reachable(spec, from, steps, opts)      casillas a las que se llega con el dado → [{ id, path }]
+//     reachable(spec, from, steps, opts)      casillas a las que se llega con el dado → [{ id, path }]; con { emblems }, también las paradas en estaciones que faltan
+//     turnStart(spec, id, player)             cómo empieza un turno: tirar, volver a intentar la estación fallada o la pregunta final
 //     landing(spec, id, player)               qué pasa al caer en una casilla: de qué se pregunta, emblema, tirar otra vez, salto, final
 //     heading(spec, from, path)               hacia qué estación lleva un camino · twinHints(spec, from, options): cómo distinguir dos destinos iguales
 //     checkSpec(spec)                         qué incumple un mapa · optionStats(spec): cuántos destinos da una tirada (tope, MAX_OPTIONS) · sampleSpots(spec)
@@ -63,7 +64,7 @@
 // Limpieza: board.destroy(), camera.destroy() y releaseSheet() no dejan oyentes, temporizadores ni nodos detrás.
 // Respeta «menos movimiento» (.reduce-motion / prefers-reduced-motion), alto contraste (.high-contrast) y «texto grande».
 export { MAPS, DEFAULT_MAP, isMap, mapInfo, loadMap, mapThumbEl, dataOf, mapWords, boardLayout, boardSpec, reachable } from './tablero/mapas/index.js';
-export { tripPacks, landing, heading, twinHints, sampleSpots, checkSpec, optionStats, MAX_OPTIONS, cellName, shortName, tagName, CELL_KINDS, WORM_COLORS, WORM_NAMES, SEAL_NAMES, PLAYER_STYLES } from './tablero/reglas.js';
+export { tripPacks, turnStart, landing, hasAllEmblems, heading, twinHints, sampleSpots, checkSpec, optionStats, MAX_OPTIONS, MAX_EXACT, cellName, shortName, tagName, CELL_KINDS, WORM_COLORS, WORM_NAMES, SEAL_NAMES, PLAYER_STYLES } from './tablero/reglas.js';
 export { boardEl, hintNodes, cellIconEl } from './tablero/nucleo.js';
 export { avatarUse, tokenNodes, tokenEl, diceNodes, diceEl, emblemNodes, emblemEl, shapeMark, shapeEl, greatStarEl, releaseSheet } from './tablero/piezas.js';
 export { passportEl, modalLayer, emblemCeremony, victoryCeremony, questionIntro, planetChooser, boardBanner } from './tablero/momentos.js';

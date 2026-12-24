@@ -4,7 +4,7 @@
 // apaisado y de pie, cuántos destinos puede dar una tirada y cuánto pesa (nodos del tablero y de la miniatura). Quien hace un mapa la mira antes de darlo por bueno.
 // Deja el resultado en globalThis.__tableroMapas para las pruebas automáticas.
 //   ?contraste=1 · ?calma=1 · ?grande=1
-import { MAPS, loadMap, mapInfo, mapThumbEl, boardLayout, boardSpec, boardEl, checkSpec, optionStats, MAX_OPTIONS, tripPacks, releaseSheet } from '/js/art/tablero.js';
+import { MAPS, loadMap, mapInfo, mapThumbEl, boardLayout, boardSpec, boardEl, checkSpec, optionStats, MAX_OPTIONS, MAX_EXACT, tripPacks, releaseSheet } from '/js/art/tablero.js';
 
 const h = (tag, props, kids) => {
   const e = document.createElement(tag);
@@ -28,7 +28,7 @@ async function mount(host) {
   const packsFor = (n) => tripPacks(DEMO_PACKS[n].map((id, i) => all.find((p) => p.id === id) ?? { id, name: `Planeta ${i + 1}` }));
   const report = {}, cards = [];
   for (const m of MAPS) {
-    const out = { cargado: false, nombre: m.name, problemas: [], destinos: 0, nodos: {}, miniatura: 0 };
+    const out = { cargado: false, nombre: m.name, problemas: [], destinos: 0, exactos: 0, nodos: {}, miniatura: 0 };
     report[m.id] = out;
     let thumb = null;
     try {
@@ -41,7 +41,7 @@ async function mount(host) {
         try {
           const spec = boardSpec(boardLayout({ mapa: m.id, vertical, planets: n }), packsFor(n));
           for (const p of checkSpec(spec)) out.problemas.push(`${where}: ${p}`);
-          out.destinos = Math.max(out.destinos, optionStats(spec).all);
+          const o = optionStats(spec); out.destinos = Math.max(out.destinos, o.max, o.all); out.exactos = Math.max(out.exactos, o.exact, o.all);
           const board = boardEl(spec);
           out.nodos[`${n}${vertical ? 'v' : 'h'}`] = board.querySelectorAll('*').length + 1;
           board.destroy();
@@ -56,7 +56,7 @@ async function mount(host) {
         h('p', { class: 'tb-mapcard__blurb', text: info.blurb }),
         h('p', { class: `tb-mapcard__check ${out.problemas.length ? 'is-bad' : 'is-ok'}`, role: 'status', text: out.problemas.length ? `Contrato: ${out.problemas.length} ${out.problemas.length === 1 ? 'fallo' : 'fallos'}` : 'Contrato: correcto' }),
         out.problemas.length ? h('ul', { class: 'tb-mapcard__bad' }, out.problemas.slice(0, 12).map((p) => h('li', { text: p }))) : null,
-        h('p', { class: 'tb-mapcard__meta', text: `Una tirada: hasta ${out.destinos} destinos (tope: ${MAX_OPTIONS})` }),
+        h('p', { class: 'tb-mapcard__meta', text: `Una tirada: hasta ${out.exactos} destinos justos (tope: ${MAX_EXACT}) y hasta ${out.destinos} contando las paradas en estaciones (tope: ${MAX_OPTIONS})` }),
         h('p', { class: 'tb-mapcard__meta', text: `Tablero: hasta ${heavy} nodos${heavy > NODES_MAX ? ` (¡demasiados! El tope es ${NODES_MAX})` : ''} · miniatura: ${out.miniatura} nodos` }),
         h('a', { class: 'tb-mapcard__go', href: `/dev/tablero.html?mapa=${m.id}`, text: `Jugar en ${info.name}` }),
       ]),

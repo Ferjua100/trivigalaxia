@@ -24,8 +24,10 @@ entre ellos o los jugadores voten mapa»**.
 | Casillas en total | 43 | 37 | 35 |
 | Final | 2 puertas y 2 pasarelas de 5 | 1 puerta y 1 rampa de 4 | 1 puerta y 1 rampa de 3 |
 | Lo suyo | Las dos entradas a la Gran Estrella | «Puente de luz»: pasas a la otra órbita; solo va hacia un lado | «Cruce»: si empiezas en él, eliges camino; si pasas, sigues recto |
-| Destinos por tirada (sin emblemas · con todos) | 2 · 3 como mucho | 3 · 4 como mucho | 2 (4 desde el cruce) · 4 como mucho |
-| Duración con 4 jugadores, reglas de hoy (3 · 4 · 6 emblemas) | 110 · 138 · 178 turnos (55 · 67 · 86 min) | 105 · 122 · 173 turnos (52 · 61 · 85 min) | 107 · 132 · 177 turnos (53 · 63 · 85 min) |
+| Destinos justos por tirada (sin emblemas · con todos) | 2 · 3 como mucho | 3 · 4 como mucho | 2 (4 desde el cruce) · 4 como mucho |
+| Contando las paradas, con 3 · 4 · 6 emblemas por ganar | 4 · 4 · 5 como mucho | 5 · 6 · 6 como mucho | 5 · 4 · 6 como mucho |
+| Tiradas con 5 o 6 destinos (sin ningún emblema, 3 · 4 · 6) | 0 · 0 · 2 % | 6 · 10 · 17 % | 2 · 0 · 6 % |
+| Duración con 4 jugadores (3 · 4 · 6 emblemas) | 59 · 68 · 82 turnos (28 · 32 · 38 min) | 47 · 60 · 83 turnos (23 · 29 · 40 min) | 54 · 62 · 80 turnos (26 · 29 · 38 min) |
 | Nodos de la pantalla a 1366×768, 6 planetas (4 · 6 jugadores) | 3.606 · 3.918 | 3.286 · 3.598 | 3.158 · 3.470 |
 | Animaciones en reposo (toda la pantalla, 4 jugadores) | 32 | 31 | 42 |
 
@@ -48,7 +50,7 @@ descripción y el artículo se escriben **una sola vez**, en los datos del mapa.
 | Archivo | Qué es | ¿Lo toca quien hace un mapa? |
 |---|---|---|
 | `public/js/art/tablero.js` | Fachada: la API de siempre en un solo import (reexporta todo). | No |
-| `public/js/art/tablero/reglas.js` | Datos y reglas **comunes**, puros y sin imports: `tripPacks`, `reachable`, `landing` (qué pasa al caer), `heading`, `twinHints` (cómo distinguir dos destinos iguales), `cellName`, `sampleSpots`, `checkSpec`, `optionStats`, `MAX_OPTIONS`; para hacer un mapa: `cloneCells`, `dealPlanets`, `sampleCurve`, `labelSpot`, `placeOn`; encajes (`boxAt`, `boxHit`, `circleHit`, `outside`, `ribbonSize`, `bodyR`, `textW`, `tokenBox`), `WORM_COLORS`, `WORM_NAMES`, `PLAYER_STYLES`. | No (se importa) |
+| `public/js/art/tablero/reglas.js` | Datos y reglas **comunes**, puros y sin imports: `tripPacks`, `reachable` (a dónde se llega y dónde se puede parar), `turnStart` (cómo empieza un turno), `landing` (qué pasa al caer), `hasAllEmblems`, `heading`, `twinHints` (cómo distinguir dos destinos iguales), `cellName`, `sampleSpots`, `checkSpec`, `optionStats`, `MAX_OPTIONS`, `MAX_EXACT`; para hacer un mapa: `cloneCells`, `dealPlanets`, `sampleCurve`, `labelSpot`, `placeOn`; encajes (`boxAt`, `boxHit`, `circleHit`, `outside`, `ribbonSize`, `bodyR`, `textW`, `tokenBox`), `WORM_COLORS`, `WORM_NAMES`, `PLAYER_STYLES`. | No (se importa) |
 | `public/js/art/tablero/base.js` | Caja de herramientas de dibujo: `tr`, `nest`, `text`, `outlined`, `italic`, `poly`, `smooth`, `rockD`, `circleD`, `kit`, `h`, `wait`, `calm` y las constantes `TAU`, `RAD`, `FONT`, `FONT_BODY`, `INK`, `NIGHT`, `GOLD`, `GOLD_INK`. | No (se importa) |
 | `public/js/art/tablero/piezas.js` | Piezas **comunes**: hoja de símbolos (`usePlanet`, `useLumi`), emblemas y siluetas de sello (`emblemNodes`, `sealD`, `sealMark`, `SEAL_OF`), fichas, dado, `ribbon`, la Gran Estrella (`greatStar`) y mobiliario opcional (`gateNodes`, `gateSign`, `trayNodes`, `startFlag`, `wormMark`, `stationPlanet`). Y lo que pinta igual cualquier mapa: `cellsNode` y `wormsNode` (montan las casillas con los cinco dibujos del mapa), `gateNode` (la puerta con su cartel), `sharedIcon` y `THUMB_TONES`. | No (se importa) |
 | `public/js/art/tablero/nucleo.js` | `boardEl()` (tres lienzos, pistas de destino con letras, dado, fichas, etiquetas, efectos, movimientos), `hintNodes`, `cellIconEl`. | No |
@@ -155,16 +157,33 @@ layout sirve para muchas partidas a la vez); y ni `layout()` ni `spec()` tocan e
 **Lo que viaja por la red** el día del motor es solo `{ mapa, ids de los planetas }`: el servidor y cada pantalla rehacen el
 mismo `spec` (cada una con su `vertical`; ids y enlaces son iguales).
 
-**Cómo de abierto puede ser.** Una tirada da como mucho **4 destinos** (`MAX_OPTIONS`) desde cualquier casilla, con y sin
-emblemas; ninguna deja a la ficha sin sitio, y ningún camino de 6 pasos pasa dos veces por la misma casilla (nada de anillos de 6
+**Cómo de abierto puede ser.** Desde cualquier casilla, una tirada da como mucho **4 destinos de llegada justa** (`MAX_EXACT`) y **6 contando las
+paradas** en estaciones (`MAX_OPTIONS`). Se mira en los dos extremos: **sin ningún emblema** (todas las estaciones son paradas: es el peor caso; a
+medias salen esas mismas o menos) y **con todos** (se abre el tramo final). La **salida no puede ser una estación**. Ninguna tirada deja a la ficha sin sitio, y ningún camino de 6 pasos pasa dos veces por la misma casilla (nada de anillos de 6
 o menos). Si un mapa da más, se cierra con `through` u `oneway`. Lo recorre entero `checkSpec()`.
 
-**`reachable(spec, from, steps, { canEnterArms })`** → `[{ id, path }]`: a dónde llego con N pasos. La regla común
+**`reachable(spec, from, steps, { emblems, canEnterArms })`** → `[{ id, path, emblem?, stop? }]`: a dónde llego con N pasos. La regla común
 (`reachable` de `reglas.js`) vale para cualquier mapa que cumpla lo de arriba: pasos exactos, sin volver sobre tus pasos,
 siguiendo `through` al pasar, al tramo final solo con todos los emblemas, y a la Gran Estrella se llega aunque sobren pasos.
-Los tres mapas la usan tal cual; `checkSpec()` valida con ella.
+Los tres mapas la usan tal cual; `checkSpec()` valida con ella. Con `emblems` (los de quien juega) salen además, detrás, las **paradas**: las
+estaciones que le faltan y quedan de paso (`stop: true`). `emblem` dice qué emblema se juega en ese destino, sea parada o llegada justa. Sin `emblems` no
+hay paradas y todo es como antes. `canEnterArms` se deduce de los emblemas si no se dice. **Los casos raros:**
 
-**`landing(spec, id, { emblems })`** (en `reglas.js`) dice qué pasa al **caer**, sin pantalla: `{ ask, pack, emblem, again, jump }`.
+| Caso | Qué pasa |
+|---|---|
+| Dos caminos a la misma estación | Un solo destino, por el camino más corto. (No se da en ninguno de los tres mapas.) |
+| Se llega justo por un camino y de paso por otro | Un solo destino: el de la llegada justa, con su camino de siempre. |
+| Se pasa por dos estaciones que faltan | Se ofrecen las dos. Parar en la primera acaba el movimiento: los pasos que sobran se pierden. |
+| La estación en la que empieza el turno | No es una parada: de ahí se sale. Volver a intentarlo es otra cosa (`turnStart`). |
+| Una estación cuyo emblema ya se tiene | Solo con los pasos justos, como cualquier casilla. |
+| Con todos los emblemas | No hay paradas; se abre el tramo final. |
+| Un cometa | Da otra tirada y en ella también se puede parar. |
+
+**`turnStart(spec, id, player)`** (en `reglas.js`) dice cómo **empieza** el turno, sin pantalla: `{ roll, retry, final }`. `retry` lleva el planeta si está
+en una estación que le falta: solo puede ser que la falló (o no contestó) en su turno anterior, así que **no hay que guardar nada aparte** y vale tras una
+reconexión. En la Gran Estrella, `final` (ni tira ni elige). Lo que se gana al acertar lo sigue diciendo `landing()`.
+
+**`landing(spec, id, { emblems })`** (también en `reglas.js`) dice qué pasa al **caer**, sin pantalla: `{ ask, pack, emblem, again, jump }`.
 La usan la demo y las simulaciones, y el día del motor, el servidor.
 
 **`checkSpec(spec)`** (en `reglas.js`) comprueba todo esto y devuelve la lista de fallos. La página
@@ -364,64 +383,51 @@ Las marcadas **(provisional)** se han fijado para que la demo funcione: **las de
 - Los votos de los demás se simulan: cada uno tarda lo suyo (entre 1,3 y 9,5 s), uno de cada cuatro cambia de idea y
   alguno no llega a votar. `globalThis.__tableroEleccion` deja la escena a mano para las pruebas.
 
-## Cuánto dura una partida (medido; **lo decide el dueño**)
+## Cuánto dura una partida (medido)
 
-Al dueño se le dijeron unos **15, 25 y 40 minutos** para 3, 4 y 6 emblemas. Con las reglas de hoy sale **más del doble**. No se ha
-cambiado ninguna regla: aquí están las cuentas de varias opciones sencillas.
+**Las reglas del juego** (decisión del dueño, 24-dic-2026): se puede **parar** en una estación que te falta aunque el dado saque de más, y quien
+**falla** en ella puede **volver a intentarlo** en su siguiente turno, con otra pregunta y sin tirar. Se prometen unos **30, 35 y 45 minutos** con 4 jugadores
+para 3, 4 y 6 emblemas; con las dos reglas sale algo menos.
 
-**Cómo está medido.** Simulación sin navegador con los datos y las reglas de verdad (`boardSpec`, `reachable`, `landing`), miles de
-partidas por casilla de la tabla, media de los tres mapas (entre ellos se llevan poco: ver abajo). 4 jugadores, 70 % de aciertos
-y un jugador «de primaria»: la mitad de las veces elige lo que más le conviene y la otra mitad, al azar. **Turno** = cada vez que
-le toca a alguien. **Minutos**: 12 s por tirada (dado, elegir, mover) y 18 s por pregunta; es una estimación, no un cronómetro
-con niños.
+**Cómo está medido.** Simulación sin navegador con los datos y las reglas de verdad (`boardSpec`, `turnStart`, `reachable`, `landing`), 3.000
+partidas por mapa y caso, media de los tres mapas. 4 jugadores, 70 % de aciertos y un jugador «de primaria»: la mitad de las veces hace lo que más le
+conviene y la otra mitad, algo al azar (así, vuelve a intentarlo tres de cada cuatro veces). **Turno** = cada vez que le toca a alguien. **Minutos**: 12 s
+por tirada (dado, elegir, mover) y 18 s por pregunta; volver a intentarlo son solo los 18 s. Es una estimación, no un cronómetro con niños.
 
-| Regla (4 jugadores) | 3 emblemas | 4 emblemas | 6 emblemas |
+| 4 jugadores | 3 emblemas | 4 emblemas | 6 emblemas |
 |---|---|---|---|
-| **Hoy** | 108 turnos · 54 min | 131 turnos · 64 min | 176 turnos · 85 min |
-| Acertar da otra tirada (una por turno) | 68 turnos · 54 min | 82 turnos · 64 min | 109 turnos · 85 min |
-| Acertar da otra tirada (hasta dos por turno) | 56 turnos · 54 min | 67 turnos · 63 min | 89 turnos · 85 min |
-| Tres cometas más | 96 turnos · 51 min | 115 turnos · 59 min | 157 turnos · 81 min |
-| El emblema, también desde las casillas vecinas a la estación | 59 turnos · 29 min | 73 turnos · 35 min | 89 turnos · 43 min |
-| **Pararse en una estación que te falta sin tirada justa** | 57 turnos · 28 min | 69 turnos · 34 min | 90 turnos · 44 min |
-| Las dos anteriores a la vez | 50 turnos · 25 min | 60 turnos · 29 min | 74 turnos · 36 min |
-| Pararse sin tirada justa + otra tirada al acertar (una) | 37 turnos · 29 min | 44 turnos · 34 min | 56 turnos · 44 min |
+| Antes (llegada justa, sin reintento) | 107 turnos · 53 min | 131 turnos · 64 min | 176 turnos · 85 min |
+| Solo pudiendo pararse | 58 turnos · 29 min | 68 turnos · 33 min | 90 turnos · 44 min |
+| **El juego: pararse y volver a intentarlo** | **53 turnos · 26 min** | **63 turnos · 30 min** | **82 turnos · 39 min** |
+| … una de cada diez partidas pasa de | 34 min | 39 min | 49 min |
+| … si nadie vuelve a intentarlo nunca | 29 min | 33 min | 44 min |
+| … si todos van a por el emblema en cuanto lo ven (9 de cada 10 veces) | 22 min | 25 min | 32 min |
+| … jugando siempre lo mejor | 17 min | 20 min | 26 min |
+| … todo al azar | 61 min | 67 min | 82 min |
+| … con un 50 % de aciertos | 29 min | 35 min | 45 min |
+| … con un 90 % de aciertos | 24 min | 27 min | 35 min |
 
-Lo que enseña la tabla:
+- **Pararse** es lo que deja la partida en la mitad: lo que la alargaba era caer justo en la estación. **Volver a intentarlo** quita otro 10 % y, sobre todo,
+  ayuda a quien más falla: con un 50 % de aciertos ahorra un 20 %.
+- En una partida de 4 jugadores a 6 emblemas se usa la parada unas 16 veces y el reintento, unas 7.
+- Los minutos prometidos quedan **por encima** de la media: hay margen para clases que van despacio.
 
-- **Lo que alarga la partida es caer justo en la estación.** Quitar eso la deja en la mitad. Es la misma regla que ya tiene la Gran
-  Estrella («se llega aunque sobren pasos») y se explica en una frase: *«si pasas por una estación que te falta, puedes parar»*.
-- **Dar otra tirada no acorta la partida**: hay menos turnos, pero cada uno dura más y el total de tiradas y preguntas es el
-  mismo. Encima, los demás esperan más rato. **Más cometas** casi no se nota.
-- Con **2 jugadores**, la mitad larga (hoy 35, 40 y 51 min; parándose, 17, 20 y 25). Con **6**, un tercio más (hoy 70, 84 y
-  116 min; parándose, 39, 46 y 61).
-- Con un 50 % de aciertos la partida se alarga un 30 %; con un 90 %, se acorta un 20 %. Una de cada diez partidas dura un 35-45 %
-  más que la media.
-
-**Recomendación.** Adoptar **«pararse en una estación que te falta sin tirada justa»** y prometer **30, 35 y 45 minutos** con 4
-jugadores. Si se quiere acercar más a lo prometido (25, 30 y 35), sumarle el emblema desde las casillas vecinas, aunque es una regla
-más que explicar. Los 15 minutos con 3 emblemas y 4 jugadores no salen con ninguna: harían falta un mapa más corto, jugar todos
-a la vez o un tope de tiempo con desempate por emblemas. Aviso para cuando se haga: con esa regla el solar y el juguete dan 5 o 6
-destinos en unas pocas tiradas (un 3-8 % en el solar, un 1-3 % en el juguete); la tarjeta de turno ya admite seis, pero habría que
-subir `MAX_OPTIONS` o recortar.
-
-**Por mapa** (3.000 partidas por caso, el mismo jugador «de primaria» y un 70 % de aciertos; minutos de media):
+**Por mapa** (minutos de media, con las reglas del juego):
 
 | | 2 jugadores (3 · 4 · 6 emblemas) | 4 jugadores | 6 jugadores |
 |---|---|---|---|
-| Hoy · estelar | 35 · 41 · 51 | 55 · 67 · 86 | 73 · 90 · 117 |
-| Hoy · solar | 34 · 38 · 52 | 52 · 61 · 85 | 67 · 80 · 116 |
-| Hoy · juguete | 34 · 40 · 52 | 53 · 63 · 85 | 69 · 84 · 115 |
-| Pudiendo pararse · estelar | 19 · 21 · 25 | 31 · 36 · 44 | 43 · 49 · 60 |
-| Pudiendo pararse · solar | 16 · 20 · 26 | 25 · 32 · 45 | 34 · 44 · 62 |
-| Pudiendo pararse · juguete | 18 · 20 · 25 | 29 · 33 · 43 | 39 · 44 · 59 |
+| Estelar | 17 · 19 · 22 | 28 · 32 · 38 | 40 · 44 · 54 |
+| Solar | 14 · 17 · 23 | 23 · 29 · 40 | 31 · 40 · 55 |
+| Juguete | 16 · 17 · 22 | 26 · 29 · 38 | 35 · 40 · 52 |
 
-**Los tres mapas duran parecido** con las reglas de hoy: en 33 casos (3 maneras de jugar, 2, 4 y 6 jugadores, 3, 4 y 6
-emblemas, y 50 y 90 % de aciertos) el solar se aleja del estelar un −4 % de media (de −18 % a +12 %) y el juguete, un −3 % (de
-−10 % a +3 %).
+**Los tres mapas duran parecido**, salvo el solar a 3 emblemas, que es de un 18 a un 23 % más corto que el estelar.
 
-**Ventaja de salir primero.** Gana quien acierta antes la pregunta final, sin completar la ronda: con 6 jugadores el primero gana
-del orden del 17-19 % de las veces y el último, del 15-16 % (lo justo es 16,7 %). Es pequeña; si se quiere quitar, se completa la ronda y
-se desempata por puntos. **Sin decidir.**
+**Ventaja de salir primero.** Gana quien acierta antes la pregunta final, sin completar la ronda. Con 4 jugadores el primero gana un 27 % de las veces y el
+último, un 23 % (lo justo: 25 %); con 6, un 19 % y un 15 % (lo justo: 16,7 %). Es pequeña; si se quiere quitar, se completa la ronda y se
+desempata por puntos. **Sin decidir.**
+
+**Lo que se miró y no se hizo** (con las reglas de antes): dar otra tirada al acertar no acorta la partida (menos turnos, pero más largos); tres cometas más casi no
+se notan; y ganar el emblema también desde las casillas vecinas la dejaba parecida a poder pararse, con una regla más que explicar.
 
 ## El mapa «juguete»: Circuito de juguete
 
@@ -441,9 +447,9 @@ Hecho (datos, aspecto, estilos y miniatura). Archivos: `public/js/art/tablero/ma
   Cometas: 12 y 19. Lumi: 5 y 26. De pie es el mismo mapa transpuesto (un ocho derecho, con la Gran Estrella arriba).
 - **El cruce.** Quien **pasa** por la plataforma giratoria sigue recto, de un lazo al otro, como un tren; quien **empieza** su
   turno en ella elige entre sus cuatro caminos. No es una regla aparte: la casilla lleva `through` y lo entiende la regla común.
-  Así casi siempre hay dos destinos, como en el mapa estelar, y cuatro solo desde el cruce. La ayuda del mapa lo explica
+  Así casi siempre hay dos destinos justos, como en el mapa estelar, y cuatro solo desde el cruce; las paradas en estaciones suman (seis como mucho). La ayuda del mapa lo explica
   (`legend`, con el icono `'hub'`).
-- **Duración.** Ver «Cuánto dura una partida»: prácticamente la del estelar.
+- **Duración.** Ver «Cuánto dura una partida»: entre igual y un 12 % menos que el estelar.
 - **Al empezar**, 4 o más fichas se colocan en dos filas hacia el lazo del dado (`crowd`), para no tapar la Gran Estrella.
 - **Túneles.** Exporta `tunnelD()`: el arco entre dos peonzas salta por fuera del circuito, más alto cuanto más lejos.
 - **Peso.** Tablero recién pintado, sin fichas: de 1.256 a 1.347 nodos; miniatura, 31. En reposo, unas 36 animaciones
@@ -466,14 +472,14 @@ profundidad».
   (32-35), y la Gran Estrella (36). **Una sola puerta dorada**, delante de la órbita pequeña (25). Salida: la 0, al fondo.
   Estaciones: 3, 7, 13 y 17 en la órbita grande y 22 y 27 en la pequeña. Remolinos: 9 ↔ 24 (rayo) y 19 ↔ 20 (corazón), que saltan de
   órbita. Cometas: 1, 11 y 29. Lumi: 5 y 15.
-- **Los puentes** desembocan «hacia delante» (`through`), así que una tirada da uno, dos o tres destinos y, con todos los emblemas, cuatro
+- **Los puentes** desembocan «hacia delante» (`through`), así que una tirada da uno, dos o tres destinos justos (hasta seis contando las paradas) y, con todos los emblemas, cuatro
   como mucho. La ayuda del mapa los explica (`legend`, icono `'bridge'`).
 - **Dos destinos con el mismo nombre** se distinguen por lo que se ve: «Órbita grande», «Órbita pequeña», «Por el puente».
 - **De pie** es el mismo mapa en vertical: ids, enlaces y tipos no cambian. El dado descansa junto a la Gran Estrella, para que en el
   móvil quepan a la vez la ficha y el dado.
 - **Profundidad sin casillas pequeñas.** Las órbitas son elipses y las casillas crecen de atrás adelante, pero ninguna baja del
   tamaño del mapa estelar (40). Al elegir el sitio de cada planeta se cuenta con la cúpula de una ficha encima de su estación.
-- **Duración.** Ver «Cuánto dura una partida»: un 4 % menos que el estelar de media.
+- **Duración.** Ver «Cuánto dura una partida»: como el estelar a 6 emblemas; un 10 % menos a 4 y un 20 % menos a 3.
 - **Túneles.** Exporta `tunnelD()`: una espiral sobre el plano de una órbita a la otra.
 - **Peso.** Tablero recién pintado, sin fichas: de 1.451 a 1.588 nodos; miniatura, 36. Pantalla entera a 1366×768 con 6 planetas:
   3.286 nodos (3.598 con 6 jugadores). En reposo, 25 animaciones en el tablero, solo `transform` y `opacity`, ninguna en el lienzo
@@ -486,7 +492,7 @@ profundidad».
 2. **El aspecto**, `mapas/carnaval.js`: `paint()`, `icon()`, `thumb()` y `palette`, con las piezas comunes de `piezas.js`.
 3. **La hoja de estilos**, `/css/tablero-carnaval.css`, toda bajo `.tb-mapa-carnaval` o `tb-carnaval-*`.
 4. **Dos líneas**: en `ALL` (`mapas/datos.js`) y en `LOADERS` (`mapas/index.js`). La elección de mapa lo recoge sola.
-5. **Comprobar**: `/dev/tablero-mapas.html` dice «Contrato: correcto» (como mucho 4 destinos por tirada, nada de quedarse sin sitio);
+5. **Comprobar**: `/dev/tablero-mapas.html` dice «Contrato: correcto» (como mucho 4 destinos justos por tirada y 6 contando paradas, nada de quedarse sin sitio);
    una partida entera; las seis pantallas; «menos movimiento», alto contraste y texto grande; y la simulación de duración: que no
    se aleje más de un 15-20 % del estelar.
 
@@ -497,7 +503,8 @@ llegan a ser más de cinco, separar las miniaturas en un módulo ligero: hoy, pa
 
 ## Lo que tiene que confirmar el dueño
 
-- **Duración**: si se adopta «puedes pararte en una estación que te falta» y qué minutos se prometen (recomendado: 30, 35 y 45).
+- **Duración**: las dos reglas nuevas ya están puestas (parar y volver a intentarlo). Los 30, 35 y 45 minutos prometidos salen por encima de lo medido (26, 30 y 39):
+  ¿se dejan, con margen, o se ajustan cuando jueguen niños de verdad?
 - **Salir primero** da una pequeña ventaja: ¿se completa la ronda?
 - **Elección de mapa**, lo marcado como *(provisional)* en «Las reglas fijadas»: 15 y 25 segundos, los 2 segundos finales, que el
   voto se cambie pero no se retire, sorteo como manera propuesta, totales a la vista en la pizarra, quién pulsa «¡Empezar el viaje!» y
@@ -512,7 +519,7 @@ llegan a ser más de cinco, separar las miniaturas en un módulo ligero: hoy, pa
 
 - **Mudar a `shared/`** los archivos puros: `reglas.js`, `mapas/datos.js`, los tres `<id>-datos.js` y `eleccion-reglas.js`. Ya se cargan
   en Node tal cual.
-- **El servidor manda**: tira el dado, calcula los destinos con `reachable()`, acepta uno, mueve y dice qué toca con `landing()`; cuenta los
+- **El servidor manda**: mira cómo empieza el turno con `turnStart()`, tira el dado, calcula los destinos con `reachable()` y los emblemas del jugador, acepta uno, mueve y dice qué toca con `landing()`; cuenta los
   votos con `resolveVote()` y sortea con `resolveChoice()`. Por la red viajan el id del mapa y los de los planetas; cada pantalla rehace el
   tablero con su `vertical`.
 - **Votación en red**: mandar `setVote` / `setCounts` a cada pantalla, un reloj común (que mande el servidor) y qué hacer con quien

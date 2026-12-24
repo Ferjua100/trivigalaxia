@@ -22,12 +22,17 @@ seis colores de categoría, ni su nombre o tipografía.
 - **Tira el dado** (de 6 caras) y se iluminan las casillas a las que puede ir; elige una.
 - **Cada casilla es de un planeta** y hace una pregunta suya. En las **estaciones** (una por planeta de la partida), si aciertas,
   ganas el **emblema** de ese planeta, que se guarda en tu **pasaporte**.
+- **Pararse en una estación** (24-dic-2026): si pasas por una estación cuyo emblema **te falta**, **puedes parar** en ella aunque
+  el dado saque de más. Es opcional: también puedes seguir hasta el destino justo. En una estación cuyo emblema ya tienes no se para antes.
+- **Volver a intentarlo** (24-dic-2026): quien **falla** en una estación que le falta no pierde nada: se queda ahí y en su
+  **siguiente turno** elige entre volver a intentarlo con **otra** pregunta del mismo planeta, sin tirar, o tirar el dado e irse. Vale
+  tantas veces como falle, una por turno. En las casillas normales no hay reintento; en la Gran Estrella se repite la pregunta final.
 - **Gana** quien reúne los emblemas y llega a la **Gran Estrella**, en el centro, donde contesta la pregunta final.
 - **Casillas especiales**: cometa (tiras otra vez), agujero de gusano (atajo entre zonas del tablero), Lumi (eliges el planeta).
 - **Nadie espera sin hacer nada**: mientras uno juega su turno, los demás contestan la misma pregunta en su pantalla y suman un
   poco.
 - **Cada uno recibe preguntas de su curso.**
-- **Partidas a 3, 4 o 6 emblemas** (unos 15, 25 o 40 minutos). Los planetas los elige quien crea la sala, entre los que hay.
+- **Partidas a 3, 4 o 6 emblemas** (se prometen unos 30, 35 y 45 minutos con 4 jugadores; medido por simulación: 26, 30 y 39). Los planetas los elige quien crea la sala, entre los que hay.
 - **Dónde**: salas privadas (2-6), en clase por mesas (cada mesa, una ficha en la pizarra) y en un solo ordenador pasándose el
   turno.
 - Sin bots, sin chat, premios de partida online, interruptor del profe, y sobrevive a una actualización como las demás salas.
@@ -71,7 +76,7 @@ docs/TABLERO-MAPAS.md («Interfaz de un mapa»). Nada de esto toca el juego publ
 | Archivo | Qué es |
 |---|---|
 | `public/js/art/tablero.js` | **Fachada**: la API de siempre en un solo import (reexporta lo de abajo). Sin dependencias fuera de `public/js/art/`. |
-| `public/js/art/tablero/reglas.js` | Datos y reglas **comunes**, puros y sin imports: planetas de la partida, «a dónde llego con N pasos», nombres, encajes y la comprobación del contrato de un mapa. |
+| `public/js/art/tablero/reglas.js` | Datos y reglas **comunes**, puros y sin imports: planetas de la partida, «a dónde llego con N pasos» y dónde me puedo parar, cómo empieza un turno, qué pasa al caer, nombres, encajes y la comprobación del contrato de un mapa. |
 | `public/js/art/tablero/base.js` | Caja de herramientas de dibujo (atajos SVG, curvas, la caja de pinturas de cada lienzo). |
 | `public/js/art/tablero/piezas.js` | Piezas comunes: hoja de símbolos, emblemas, fichas, dado, cintas, Gran Estrella y mobiliario (puertas, bandeja, banderín). |
 | `public/js/art/tablero/nucleo.js` | `boardEl()`: los tres lienzos, las pistas de destino, los movimientos y `cellIconEl()`. |
@@ -94,7 +99,7 @@ Se ve con `node tools/dev-static.mjs 5080` en `/dev/tablero.html`. Sin parámetr
 («¿En qué mapa jugáis?»: sorteo, votación o un mapa concreto; `?eleccion=sorteo|voto|fijo`, `?clase=1`, `?empate=1`…:
 docs/TABLERO-MAPAS.md, «Elegir mapa»). Parámetros: `?mapa=estelar|solar|juguete` (salta la elección y va directo a ese
 mapa), `?planetas=3|4|6`, `?jugadores=2..6`, `?estado=inicio|mitad|final`, `?ids=mates,lengua,…`,
-`?demo=dado|mover|pregunta|emblema|atajo|cometa|lumi|puerta|victoria`, `?nombres=…`, `?semilla=7` (azar repetible),
+`?demo=dado|mover|pregunta|emblema|parada|reintento|atajo|cometa|lumi|puerta|victoria`, `?nombres=…`, `?semilla=7` (azar repetible),
 `?limpio=1`, `?contraste=1`, `?calma=1`, `?grande=1`.
 
 ### 4.1 Qué exporta la fachada (`public/js/art/tablero.js`)
@@ -116,10 +121,14 @@ datos de cada mapa) para que mande el servidor.
   distinta para cada uno** (`seal`). Hay que usar siempre esta lista (o `spec.packs`) en tablero, pasaportes y ceremonias.
 - `boardSpec(layout, packs)` → reparte estaciones, planetas y casillas especiales para 3, 4 o 6 planetas cualesquiera, y decide
   dónde va el rótulo de cada estación (el sitio que menos pisa casillas, rótulos y bordes).
-- `reachable(spec, from, steps, { canEnterArms })` → `[{ id, path }]`: a dónde se llega con el dado, según el mapa del `spec`.
+- `reachable(spec, from, steps, { emblems })` → `[{ id, path, emblem?, stop? }]`: a dónde puede ir quien tiene esos emblemas: los
+  destinos justos y, detrás, las estaciones que le faltan y quedan de paso (`stop: true`). `emblem` marca donde se juega un emblema. Con
+  todos los emblemas entra en el tramo final. Sin `emblems` no hay paradas (`{ canEnterArms }` abre el tramo final a mano).
+- `turnStart(spec, id, player)` → cómo empieza un turno: `{ roll, retry, final }`. `retry` es el planeta que puede volver a intentar (está
+  en una estación que le falta: la falló). `hasAllEmblems(spec, emblems)`.
 - `landing(spec, id, player)` → qué pasa al caer en una casilla: `{ ask, pack, emblem, again, jump }`.
 - `heading(spec, from, path)` (hacia qué estación lleva un camino), `twinHints(spec, from, options)` (cómo distinguir dos destinos que se
-  llaman igual), `optionStats(spec)` y `MAX_OPTIONS` (cuántos destinos da una tirada, y el tope: 4), `sampleSpots(spec)` (casillas de muestra para demos y
+  llaman igual), `optionStats(spec)` y `MAX_OPTIONS` (cuántos destinos da una tirada, y el tope: 6 contando paradas; `MAX_EXACT`: 4 de llegada justa), `sampleSpots(spec)` (casillas de muestra para demos y
   capturas) y `checkSpec(spec)` (comprueba que un mapa cumple el contrato de datos).
 - `cellName(cell)`, `shortName(pack)`, `tagName(player)` y las constantes `CELL_KINDS`, `WORM_COLORS`, `WORM_NAMES`,
   `SEAL_NAMES`, `PLAYER_STYLES`. Las del mapa estelar (`START_ID`, `STAR_ID`, `GATE_TOP`, `GATE_BOTTOM`, `LOOP_N`, `ARM_N`,
@@ -128,7 +137,7 @@ datos de cada mapa) para que mande el servidor.
 **Piezas.**
 
 - `boardEl(spec)` → el tablero (un `<div>` con tres lienzos SVG) y sus métodos:
-  `setTokens(players)`, `setTurn(i)`, `setLit(from, options, onPick)`, `setHot(id)`, `clearLit()`, `setDice(n|null)`, `roll(n)`,
+  `setTokens(players)`, `setTurn(i)`, `setLit(from, options, onPick, { flag, view })`, `setHot(id)`, `clearLit()`, `setDice(n|null)`, `roll(n)`,
   `move(i, path)`, `warp(i)`, `comet(i)`, `setGates(open)`, `setLiveStation(packId)`, `setOwned(packIds)`, `starArrive(i)`, `burst(cellId)`,
   `pointOf(cellId)`, `pause(on)`, `place()`, `destroy()` y el aviso `onRoll` (pulsar el dado del mapa).
 - `tokenEl(player)` / `tokenNodes`, `diceEl()` / `diceNodes`, `emblemEl(pack, { earned, ribbons })` / `emblemNodes`,
@@ -143,7 +152,7 @@ datos de cada mapa) para que mande el servidor.
 ### 4.2 Cómo se usa
 
 ```js
-import { loadMap, boardLayout, boardSpec, boardEl, boardCamera, passportEl, reachable, landing, releaseSheet } from '/js/art/tablero.js';
+import { loadMap, boardLayout, boardSpec, boardEl, boardCamera, passportEl, reachable, turnStart, landing, releaseSheet } from '/js/art/tablero.js';
 
 await loadMap(mapa);                               // 'estelar' | 'solar' | 'juguete': el que haya salido del sorteo o de la votación
 const spec = boardSpec(boardLayout({ mapa, vertical: esMovil, planets: packs.length }), packs);   // packs: 3, 4 o 6 del manifiesto
@@ -152,9 +161,10 @@ mapa.replaceChildren(board);                       // mapa: una caja con el anch
 board.setTokens(players).setTurn(0);               // players: [{ name, avatar, color, shape, cell, emblems, points }]
 const pases = players.map((p) => passportEl(p, spec.packs));
 
+const empieza = turnStart(spec, players[0].cell, players[0]);     // ¿tirar?, ¿volver a intentar la estación que falló?, ¿pregunta final?
 board.setDice(null);                               // el dado espera; board.onRoll avisa si lo pulsan en el mapa
 await board.roll(4);                               // tirada y número gigante
-const opciones = reachable(spec, players[0].cell, 4, { canEnterArms: tieneTodos });
+const opciones = reachable(spec, players[0].cell, 4, { emblems: players[0].emblems });      // con las paradas en las estaciones que le faltan
 board.setLit(players[0].cell, opciones, (id) => elegir(id));    // apaga el mapa, ilumina los destinos y les pone letra (A, B…)
 board.clearLit(); await board.move(0, opciones[0].path);         // casilla a casilla
 players[0].cell = opciones[0].id;                  // la posición la fija quien manda, no el tablero
@@ -192,13 +202,20 @@ acabar cada movimiento, y `board.place()` coloca las fichas donde digan los juga
 - **El dado se lee.** Al caer sale el número gigante un instante y se recoge en una medalla; en la tarjeta de turno queda una
   ficha con el número, del color del jugador, **en el mismo sitio donde estaba el botón de tirar**. Los destinos salen debajo y
   tardan medio segundo en aceptar el toque: un niño impaciente no elige sin querer.
+- **El emblema a tiro se ve como la buena opción.** Donde se juega un emblema, el botón va en dorado, con borde más grueso, el primero de la
+  lista y con el cartel «★ ¡Emblema!»; la chapa de esa casilla en el mapa lleva el mismo cartel, que busca sitio sin tapar otros destinos y no baja
+  de 11 px en ningún móvil. Se lee: no depende del color. Una estación que ya tienes va en blanco («Ya la tienes»). Si te queda de paso,
+  Lumi lo dice («Pasas por la estación Cronos: ¡puedes parar!») y el lector de pantalla también.
+- **Volver a intentarlo, sin castigo.** Al fallar, el rótulo de la pregunta pasa a «No pierdes nada · ¡Tendrás otra oportunidad!» (en el
+  móvil apaisado no cabe y lo dice la tarjeta de turno). En su siguiente turno, dos botones a todo lo ancho: «Volver a intentarlo» (dorado, con su
+  cartel) y «Tirar el dado» (también vale tocar el dado del mapa). Con teclado, el foco cae en el primero.
 - **Fichas y nombres no se pisan.** Las etiquetas van en una capa propia: cada una prueba ocho sitios y se queda con el que
   menos tapa fichas, otras etiquetas, carteles de puerta y cintas. Los nombres largos se cortan a 10 letras con «…» y el ancho
   se mide con la fuente ya cargada. Las cintas de los planetas van por encima de las fichas.
 - **Puertas doradas.** Cerradas: reja y cartel con candado y número de emblemas, fuera del camino. Abiertas: hojas abatidas,
   umbral de luz que late, galones, las pasarelas iluminadas y un cartel «¡Entra!».
-- **La tarjeta de turno no cambia de alto** entre fases (alto fijo, con sitio para dos filas de destinos en los mapas que dan más de dos, y una ficha de estado donde no hay nada que elegir): los
-  pasaportes y el mapa no saltan.
+- **La tarjeta de turno no cambia de alto** entre fases (alto fijo, con sitio para dos filas de destinos, y una ficha de estado donde no hay nada que elegir): los
+  pasaportes y el mapa no saltan. Solo con cinco o seis destinos (de un 2 % a un 17 % de las tiradas) gana una fila; mientras se elige, los pasaportes se quedan en una línea.
 - **Cinco disposiciones.** Ordenador y pizarra (mapa y columna); tableta de pie (mapa arriba); móvil de pie (mapa transpuesto
   con cámara); pantallas anchas y bajas (dos columnas compactas) y móvil apaisado (lo mismo, con cámara). La cámara calcula el
   zum para que una casilla mida al menos 46 px, encuadra a la vez la ficha y todos sus destinos, se arrastra, se pellizca y
@@ -223,9 +240,12 @@ acabar cada movimiento, y `board.place()` coloca las fichas donde digan los juga
 - **La vista real** (`public/js/views/`, id `board`) con el guion de `public/dev/tablero.js`: salas, turnos por red, que los
   demás contesten a la vez en su pantalla, preguntas de cada curso, premios, interruptor del profe y reconexión. La vista debe
   llamar a `destroy()` y `releaseSheet()` al salir, como hace la demo.
-- **Duración.** Medida por simulación en los tres mapas: con las reglas de hoy, una partida de 4 jugadores dura **más del doble** de lo
-  prometido en §2. Opciones, números y recomendación en docs/TABLERO-MAPAS.md, «Cuánto dura una partida». **Lo decide el dueño.** La lista
-  completa de lo que tiene que confirmar y de lo que falta para el motor está al final de ese documento.
+- **Turno.** Al empezar, `turnStart()`; al tirar, `reachable()` con los emblemas del jugador; al caer, `landing()`. El servidor **no necesita guardar
+  que alguien falló**: se deduce de dónde está su ficha. Sí tiene que dar **otra** pregunta del planeta (no repetir las ya hechas en la partida) y
+  contar como fallada la que se queda sin contestar.
+- **Duración.** Medida por simulación con las reglas del juego: 26, 30 y 39 minutos con 4 jugadores (3, 4 y 6 emblemas); falta contrastarla con niños
+  de verdad. Números en docs/TABLERO-MAPAS.md, «Cuánto dura una partida». La lista completa de lo que tiene que confirmar el dueño y de
+  lo que falta para el motor está al final de ese documento.
 - **Planetas sin banco de preguntas de texto** (hoy, Banderas): no ofrecerlos al crear la sala o darles su formato de imagen.
 - **Varios mapas** (docs/TABLERO-MAPAS.md): el sistema ya está hecho (registro, carga perezosa, interfaz de un mapa y los
   mapas `solar` y `juguete`) y también la **elección de mapa** (pieza de crear sala, votación con su variante de clase,

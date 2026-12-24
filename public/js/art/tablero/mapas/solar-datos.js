@@ -12,7 +12,7 @@
 //   32 … 35   la rampa dorada (tramo final)              36   la Gran Estrella
 //
 // Los puentes van en un solo sentido y desembocan «hacia delante» (como el carril de una autopista: lo dice el `through`
-// de la casilla de llegada). Así una tirada da dos o tres destinos, y cuatro como mucho con todos los emblemas.
+// de la casilla de llegada). Así una tirada da dos o tres destinos justos (y cuatro como mucho con todos los emblemas); las paradas en estaciones suman hasta seis.
 //
 // La forma está ajustada para que una partida dure parecido a la del mapa estelar. Simulado sin navegador, con miles de
 // partidas (3, 4 y 6 planetas; 2, 4 y 6 jugadores): las cifras, en docs/TABLERO-MAPAS.md.

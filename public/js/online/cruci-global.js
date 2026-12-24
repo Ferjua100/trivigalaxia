@@ -134,6 +134,17 @@ function onAlert({ groupId, kind, urgent }) {
   toast(kind === 'help' ? 'Puede que un alumno de una de tus clases pida ayuda.' : 'Hay un mensaje de una de tus clases por revisar.', { type: 'info', icon: 'clase', id: 'cruci-profe', sound: urgent ? 'notify' : false, duration: 12_000, action: { label: 'Verlo', onClick: () => router.navigate(`/mis-clases/${groupId}`, { query: { ver: 'mensajes' } }) } });
 }
 
+function onWaiting() { if (session.authed && session.me?.isTeacher) session.refresh(); }      // un alumno nuevo espera: el número del menú, sin interrumpir
+
+/* ---------- su profe le ha dado el visto bueno ---------- */
+let approved = false;
+function tellApproved() {
+  if (!approved || busyPlaying() || !session.authed) return;
+  approved = false;
+  toast('¡Tu profe te ha dado el visto bueno! Ya puedes escribir con tus palabras.', { type: 'success', icon: 'clase', id: 'cruci-visto', sound: 'notify', duration: 8000,
+    ...(router.current?.name !== 'cruci-mensaje' && { action: { label: 'Escribir', onClick: () => router.navigate('/crucigramas/mensaje') } }) });
+}
+
 export function initCrosswordGlobal() {
   if (started) return;
   started = true;
@@ -143,10 +154,12 @@ export function initCrosswordGlobal() {
   rc.on('cw_send_gesture', (m) => onNews('gesture', m));
   rc.on('cw_race_over', onRaceOver);
   rc.on('cw_message_alert', onAlert);
+  rc.on('class_waiting', onWaiting);
+  rc.on('class_approved', () => { approved = true; tellApproved(); });
   // un adulto (o su profe) lo ha apagado: las invitaciones que quedaran ya no valen
   cr.on('session', (m) => { if (!m.canRooms || !m.on) { waiting.clear(); closeCard('off'); } });
-  store.subscribe('me', (me) => { if (!me) { waiting.clear(); news = []; closeCard('logout'); } });
-  router.onChange(() => { if (busyPlaying() || router.current?.name === 'cruci-envios') closeNews?.(); wait(700).then(() => { pump(); tellNews(); }); });
+  store.subscribe('me', (me) => { if (!me) { waiting.clear(); news = []; approved = false; closeCard('logout'); } });
+  router.onChange(() => { if (busyPlaying() || router.current?.name === 'cruci-envios') closeNews?.(); wait(700).then(() => { pump(); tellNews(); tellApproved(); }); });
   // si la conexión ya estaba abierta cuando se cargó este archivo, lo que se dijera antes no se oyó
   if (rc.connected) cr.connect().catch(() => {});
 }

@@ -77,6 +77,8 @@ export function createHub(ctx) {
     for (const member of activePlayers(room)) hub.send(member.conn, snapshotFor(ctx, room, member, shared));
   };
   hub.broadcast = (room, msg) => { for (const member of activePlayers(room)) hub.send(member.conn, msg); };
+  /** Un gesto o una frase: no le sale a quien se ha quejado de un mensaje suyo (docs/CRUCIGRAMAS.md §12.1). Quien lo manda no lo nota. */
+  hub.broadcastFrom = (room, from, msg) => { for (const member of activePlayers(room)) if (!ctx.services.crosswordMessages?.isQuiet(from, member.userId)) hub.send(member.conn, msg); };
 
   // ───────── permisos ─────────
 

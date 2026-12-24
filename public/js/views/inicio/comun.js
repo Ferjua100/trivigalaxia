@@ -113,7 +113,7 @@ export function installNavBadges() {
     if (!store.get('me') || !chrome.visible) return;
     const n = store.get('meta')?.notices ?? {};
     try {
-      const profe = store.get('me').isTeacher ? Number(n.messageAlerts?.n) || 0 : 0;       // mensajes de sus clases por revisar
+      const profe = store.get('me').isTeacher ? (Number(n.messageAlerts?.n) || 0) + (Number(n.messageAlerts?.waiting) || 0) : 0;       // mensajes de sus clases por revisar, y alumnos que esperan su visto bueno
       chrome.nav.setBadge('perfil', Number(n.achievements) || 0);
       if (currentGame().id === 'crosswords') {
         // en su inicio están los envíos y «Tus premios»; a los amigos se va desde el perfil; el del día tiene su pestaña

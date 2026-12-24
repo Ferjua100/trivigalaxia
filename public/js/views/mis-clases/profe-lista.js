@@ -16,7 +16,7 @@ const STEPS = [
 ];
 
 export function GroupsView(ctx) {
-  let groups = [], alerts = {};                                  // alerts: mensajes por revisar, por clase (docs/CRUCIGRAMAS.md §12.4)
+  let groups = [], alerts = {};                                  // alerts: mensajes por revisar y quién espera el visto bueno, por clase (docs/CRUCIGRAMAS.md §12.4)
   const newBtn = Button({ label: 'Nueva clase', icon: 'anadir', dataset: { act: 'nueva' }, onClick: () => createDialog() });
   const header = ScreenHeader({
     title: 'Mis clases', icon: 'clase', back: '/inicio', subtitle: 'Tus grupos, sus deberes y cómo van.',
@@ -100,7 +100,11 @@ export function GroupsView(ctx) {
   }
 
   load();
-  ctx.onCleanup(rc.on('cw_message_alert', ({ groupId, kind }) => { const a = alerts[groupId] ?? { n: 0, help: 0 }; alerts = { ...alerts, [groupId]: { n: a.n + 1, help: a.help + (kind === 'help' ? 1 : 0) } }; if (groups.length) paint(); }));
+  ctx.onCleanup(rc.on('class_waiting', async () => {              // ha entrado alguien, y espera el visto bueno
+    const fresh = groups.length && await ctx.api.get('/groups', { signal: ctx.signal, retries: 0 }).catch(() => null);
+    if (fresh) { ({ groups, messageAlerts: alerts = {} } = fresh); paint(); }
+  }));
+  ctx.onCleanup(rc.on('cw_message_alert', ({ groupId, kind }) => { const a = alerts[groupId] ?? { n: 0, help: 0 }; alerts = { ...alerts, [groupId]: { ...a, n: a.n + 1, help: a.help + (kind === 'help' ? 1 : 0) } }; if (groups.length) paint(); }));
   ctx.keys({ Escape: () => ctx.back('/inicio') });
   fx.stagger([header], { step: 60 });
   return { el };

@@ -1,12 +1,12 @@
 // TriviGalaxia — DE TUS AMIGOS · #/crucigramas/envios : los crucigramas que te han enviado y los que has enviado tú.
 // Datos: GET /api/crosswords/sends. Cada envío es una postal: se juega, y al terminarlo se ven los dos resultados y se contesta con un
 // gesto. Los mensajes secretos (§12) van en la misma bandeja: su texto no se ve hasta resolverlos, se contestan con otro y se puede decir
-// que no han gustado. Lo que llega mientras se mira (uno nuevo, un resultado, un gesto) sale solo.
-import { h, mount, fx } from '/js/core/dom.js';
+// que no han gustado; desde entonces no llega nada de esa persona, y abajo se ve de quién y se puede cambiar. Lo que llega mientras se mira (uno nuevo, un resultado, un gesto) sale solo.
+import { h, mount, fx, plural } from '/js/core/dom.js';
 import { Button, EmptyState, IconButton, Segmented, Skeleton, confirmDialog, toast } from '/js/ui/index.js';
 import { onControl } from '/js/core/control.js';
 import { roomClient as rc } from '/js/online/room-client.js';
-import { openReport } from '/js/online/cruci-message.js';
+import { openReport, unfriend } from '/js/online/cruci-message.js';
 import { sendCardArt } from '/js/art/crucigramas/diario.js';
 import { helpIconEl, lumiMapEl } from '/js/art/crucigramas/iconos.js';
 import { SEND_GESTURES } from '/shared/crosswords.js';
@@ -72,9 +72,27 @@ export default async function view(ctx) {
 
   async function discard(s) {
     if (s.status !== 'done' && s.status !== 'expired' && !await confirmDialog({ title: '¿Quitar este crucigrama?', message: `Ya no podrás hacerlo. ${s.friend.username} no se entera.`, confirmLabel: 'Quitar', cancelLabel: 'Dejarlo' })) return;
-    try { await ctx.api.delete(`/crosswords/sends/${s.id}`); data.received = data.received.filter((x) => x.id !== s.id); ctx.session.refresh(); paint(); } catch (e) {
+    try { await ctx.api.del(`/crosswords/sends/${s.id}`); data.received = data.received.filter((x) => x.id !== s.id); ctx.session.refresh(); paint(); } catch (e) {
       if (e?.name === 'AbortError') return;
       if (e?.status === 404) load(); else toast(e?.isNetwork ? 'No hay conexión. Prueba otra vez en un momento.' : e.message, { type: 'error', id: 'cruci-quitar' });
+    }
+  }
+
+  /* ---------- de quién no le llega nada ---------- */
+  let quietOpen = false;
+  function quietBox() {
+    if (side !== 'received' || !data.quiet?.length) return null;
+    const box = h('details.cruc-envios__callados.cruc-papel', { open: quietOpen, 'on:toggle': () => { quietOpen = box.open; } },
+      h('summary', `No te llega nada de ${plural(data.quiet.length, 'persona', 'personas')}`),
+      h('p', 'Dijiste que un mensaje suyo no te había gustado. A quien lo mandó no se lo hemos dicho.'),
+      h('ul', data.quiet.map((q) => h('li', h('span', h('b', q.username), h('small', q.byTeacher ? 'Hasta que tu profe lo mire.' : 'Hasta que tú lo cambies o dejéis de ser amigos.')),
+        q.byTeacher ? null : Button({ label: 'Volver a recibir', size: 'sm', variant: 'secondary', ariaLabel: `Volver a recibir lo de ${q.username}`, dataset: { act: 'recibir' }, onClick: () => again(q) }),
+        Button({ label: 'Quitar de amigos', size: 'sm', variant: 'secondary', ariaLabel: `Quitar a ${q.username} de tus amigos`, dataset: { act: 'quitar-amigo' }, onClick: async () => { if (await unfriend(ctx, q)) load(); } })))));
+    return box;
+  }
+  async function again(q) {
+    try { data.quiet = (await ctx.api.del(`/crosswords/messages/quiet/${q.id}`)).quiet; toast(`Te volverá a llegar lo que te mande ${q.username}.`, { type: 'success', id: 'cruci-callado' }); paint(); } catch (e) {
+      if (e?.name !== 'AbortError') toast(e?.isNetwork ? 'No hay conexión. Prueba otra vez en un momento.' : e.message, { type: 'error', id: 'cruci-callado' });
     }
   }
 
@@ -98,10 +116,10 @@ export default async function view(ctx) {
       mount(bodyEl, h('div.cruc-envios__vacio.cruc-papel', h('span.cruc-envios__lumi', { aria: { hidden: 'true' } }, lumiMapEl('barrio', { size: null, mood: 'wave', animated: true })),
         h('div', h('h2', side === 'received' ? 'Todavía no te han enviado ninguno' : 'Todavía no has enviado ninguno'),
           h('p', 'Escribe un mensaje secreto, o termina un crucigrama y pulsa «Enviar a un amigo»: cuando lo acabe, veréis quién lo ha sacado mejor y ganaréis una ayuda.')),
-        Button({ label: 'Ir a los mapas', icon: 'aventura', onClick: () => ctx.navigate('/crucigramas/mapas') })));
+        Button({ label: 'Ir a los mapas', icon: 'aventura', onClick: () => ctx.navigate('/crucigramas/mapas') })), quietBox());
       return;
     }
-    mount(bodyEl, h('ul.cruc-envios__lista', list.map(card)));
+    mount(bodyEl, h('ul.cruc-envios__lista', list.map(card)), quietBox());
   }
 
   async function load() {

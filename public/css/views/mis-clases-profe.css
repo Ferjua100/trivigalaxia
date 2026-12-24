@@ -527,6 +527,8 @@
 .mcp-tabcount.is-warn { background: #FFD23F; color: #3A2500; }
 .mcp-group__alert { display: flex; align-items: center; gap: .5rem; margin: 0 1.1rem .8rem; padding: .45rem .7rem; border-radius: var(--r-md); background: #FFE39A; color: #3A2500; font: 700 var(--fs-sm)/1.2 var(--font-body); }
 .mcp-msg__apagado { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.2rem; }
+/* al saltar aquí, que no quede debajo de la barra de arriba */
+.mcp-msg, .mcp-msg [data-pendiente], .mcp-msg .visto-caja { scroll-margin-top: calc(var(--safe-t) + var(--topbar-h) + 1rem); } .mcp-msg [data-pendiente]:focus { outline: none; } .mcp-msg [data-pendiente]:focus-visible { outline: 3px solid var(--focus); outline-offset: 6px; border-radius: var(--r-md); }
 .mcp-msg ul, .mcp-msg ol { list-style: none; margin: 0; padding: 0; }
 .mcp-msg__avisos { display: grid; gap: .8rem; }
 .mcp-msg__aviso { display: grid; gap: .6rem; padding: .9rem 1rem; border-radius: var(--r-lg); background: var(--surface); box-shadow: inset .35rem 0 0 #FFD23F, inset 0 0 0 1.5px var(--line); } .mcp-msg__aviso.es-urgente { box-shadow: inset .35rem 0 0 #FF8A5B, inset 0 0 0 2px #FF8A5B; }

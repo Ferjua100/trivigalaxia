@@ -227,14 +227,14 @@ test('un insulto repartido en varios mensajes: se miran los tres últimos a esa 
   // montado antes de que saliera la primera parte: al enviarlo se vuelve a pasar el filtro, con lo que ya ha recibido
   const eva = await srv.player();
   srv.befriend(ana, eva);
-  srv.db.prepare("INSERT INTO class_group_members (group_id, user_id, joined_at, joined_day) SELECT id, ?, 1, '2020-01-01' FROM class_groups").run(eva.id);
+  srv.db.prepare("INSERT INTO class_group_members (group_id, user_id, joined_at, joined_day, message_ok_at) SELECT id, ?, 1, '2020-01-01', 1 FROM class_groups").run(eva.id);
   const held = await preview(ana, eva, 'cuatro ocho');
   srv.db.prepare("INSERT INTO crossword_messages (from_user, to_user, status, own, text, created_at) VALUES (?, ?, 'sent', 1, 'SEIS UNO DOS', 1)").run(ana.id, eva.id);
   await refuses(trySend(ana, held.token), 400, 'message_stopped');
   // los preparados de en medio no hacen olvidar lo escrito
   const luis = await srv.player();
   srv.befriend(ana, luis);
-  srv.db.prepare("INSERT INTO class_group_members (group_id, user_id, joined_at, joined_day) SELECT id, ?, 1, '2020-01-01' FROM class_groups").run(luis.id);
+  srv.db.prepare("INSERT INTO class_group_members (group_id, user_id, joined_at, joined_day, message_ok_at) SELECT id, ?, 1, '2020-01-01', 1 FROM class_groups").run(luis.id);
   const add = srv.db.prepare("INSERT INTO crossword_messages (from_user, to_user, status, own, text, created_at) VALUES (?, ?, 'sent', ?, ?, 1)");
   for (const [own, text] of [[1, 'ERES UNA'], [0, 'TE QUIERO'], [0, 'TE QUIERO'], [0, 'TE QUIERO']]) add.run(ana.id, luis.id, own, text);
   await refuses(tryPreview(ana, luis, 'vaca'), 400, 'message_stopped');
@@ -293,7 +293,7 @@ test('premios: los de un envío, con su tope; no se fabrican entre dos cuentas, 
   srv.befriend(eva, leo);
   srv.befriend(ana, eva);
   const paid = [];
-  for (const [from, text] of [[ana, 'eres muy valiente'], [ana, 'Feliz cumpleaños'], [ana, 'eres genial'], [eva, 'Feliz cumpleaños'], [eva, 'Te quiero']]) {
+  for (const [from, text] of [[ana, 'eres muy valiente'], [ana, 'Feliz cumpleaños'], [ana, 'eres genial'], [eva, 'Feliz cumpleaños'], [eva, 'Mil gracias']]) {
     const { finished } = await solve(srv, leo, await write(from, leo, text));
     paid.push(finished.parts.sent);
   }

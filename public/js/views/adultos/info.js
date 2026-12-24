@@ -169,7 +169,7 @@ export function Privacidad(ctx) {
         h('li', h('b', 'Progreso'), ': nivel, monedas, planetas, Campaña, logros y estadísticas de aciertos.'),
         h('li', h('b', 'Ajustes'), ' de sonido, accesibilidad y de esta zona.'),
         h('li', h('b', 'Amigos'), ', los paquetes de los profes que tenga y los premios de monedas que le dé su profe.'),
-        h('li', h('b', 'Mensajes secretos'), ' de los crucigramas, durante 60 días. El profe puede leer los que se mandan los alumnos de su clase.'),
+        h('li', h('b', 'Mensajes secretos'), ' de los crucigramas, durante 60 días, y de quién no quiere recibir nada. El profe puede leer los que se mandan los alumnos de su clase.'),
         h('li', h('b', 'Clases y deberes'), ', si entra en la clase de su profe: lo que contesta y el «nombre en clase» que el profe le ponga. Su profe ve sus aciertos desde ese día.')));
     const never = Panel({ pad: 'md', title: 'Lo que nunca se le pide', icon: 'cruz', class: 'adultos-priv' },
       h('ul.adultos-checklist.is-no',

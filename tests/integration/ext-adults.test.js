@@ -273,6 +273,7 @@ function fillEveryTable(srv, user, friend) {
   const message = Number(run("INSERT INTO crossword_messages (from_user, to_user, status, own, text, created_at) VALUES (?, ?, 'sent', 1, 'HOLA', ?)", user.id, blocked.id, now).lastInsertRowid);
   run('INSERT INTO crossword_message_groups (group_id, message_id) VALUES (?, ?)', friendGroup, message);
   run('INSERT INTO crossword_message_stops (user_id, group_id, created_at) VALUES (?, ?, ?)', user.id, friendGroup, now);
+  run('INSERT INTO crossword_message_quiet (user_id, other_id, created_at) VALUES (?, ?, ?)', user.id, blocked.id, now);
   // Ayudas guardadas, y de dónde han salido.
   run("INSERT INTO crossword_helps (user_id, kind, qty) VALUES (?, 'letter', 2)", user.id);
   run("INSERT INTO crossword_help_log (user_id, source, ref, day, lot, created_at) VALUES (?, 'daily', 'd-1', ?, '{\"letter\":1}', ?)", user.id, day, now);

@@ -15,6 +15,7 @@
 import { h, fx, plural } from '/js/core/dom.js';
 import { Button, Chip, DifficultyChip, EmptyState, ProgressBar, ScreenHeader, Section, Skeleton, SkeletonRows, SpeechBubble, Stage, confirmDialog, toast } from '/js/ui/index.js';
 import { createMascot, icon, lumiEl } from '/js/art/index.js';
+import { control } from '/js/core/control.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 import { GROUPS } from '/shared/constants.js';
 import { installNavBadges, loadError } from '/js/views/inicio/comun.js';
@@ -85,17 +86,19 @@ export function StudentView(ctx) {
   }
 
   /* ---------- clases ---------- */
-  function GroupRow(g) {
+  /** Lo que falta para escribir con sus palabras. Si ya puede por otra clase, se dice con quién le falta: si no, parecería que no puede con nadie. */
+  const espera = (g, otra) => (otra ? `Con la gente de esta clase podrás escribir con tus palabras cuando ${g.teacher} te dé el visto bueno.` : 'Cuando tu profe te dé el visto bueno podrás escribir con tus palabras.');
+  function GroupRow(g, _, all) {
     return h('li.mis-clases-group', { style: { '--clase': g.color } },
       h('span.mis-clases-group__mark', { aria: { hidden: 'true' } }, icon('clase', { size: null })),
-      h('span.mis-clases-group__text', h('b', g.name), h('span', `Con ${g.teacher}`)),
+      h('span.mis-clases-group__text', h('b', g.name), h('span', `Con ${g.teacher}`), g.waiting ? h('span.mis-clases-group__espera', espera(g, all.some((x) => !x.waiting))) : null),
       Button({ label: 'Salir', size: 'sm', variant: 'ghost', ariaLabel: `Salir de la clase ${g.name}`, attrs: { 'data-focus-key': `salir-${g.id}` }, onClick: () => leave(g) }));
   }
 
   async function leave(g) {
     const ok = await confirmDialog({
       title: `¿Salir de ${g.name}?`, icon: 'salir',
-      message: `Dejarás de ver sus deberes y ${g.teacher} ya no verá cómo vas. Si cambias de idea, necesitarás otra vez el código.`,
+      message: `Dejarás de ver sus deberes y ${g.teacher} ya no verá cómo vas. Si cambias de idea, necesitarás otra vez el código${control.messagesOn() ? ' y, para escribir con tus palabras, el visto bueno de tu profe' : ''}.`,
       confirmLabel: 'Salir de la clase', cancelLabel: 'Quedarme', danger: true,
     });
     if (!ok) return;
@@ -177,7 +180,7 @@ export function StudentView(ctx) {
     }
   }
 
-  ctx.onCleanup(rc.on('homework_new', () => load()));
+  for (const t of ['homework_new', 'class_approved']) ctx.onCleanup(rc.on(t, () => load()));
   ctx.on(document, 'visibilitychange', () => { if (!document.hidden) load(); });
   if (data) paint();
   fx.enter(body, 'fadeIn', { duration: 260 });

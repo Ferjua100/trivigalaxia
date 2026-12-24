@@ -8,10 +8,13 @@ import { fails, ok } from './solo-kit.js';
 export { fails, ok };
 export const API = '/api/crosswords/messages';
 
-/** Servidor con una clase: { srv, profe, clase, ana, leo }. Ana y Leo son amigos y compañeros, y los mensajes están encendidos (`on`). */
+/** La base del último servidor de setup(): los tests de un archivo van de uno en uno. */
+let db = null;
+/** Servidor con una clase: { srv, profe, clase, ana, leo }. Ana y Leo son amigos y compañeros con el visto bueno, y los mensajes están encendidos (`on`). */
 export async function setup(t, { on = true, ...opts } = {}) {
   const srv = await startCruciServer(opts);
   t.after(() => srv.close());
+  db = srv.db;
   const profe = await srv.connect(await newTeacher(srv));
   const clase = await newGroup(profe);
   const ana = await srv.player(), leo = await srv.player();
@@ -20,7 +23,12 @@ export async function setup(t, { on = true, ...opts } = {}) {
   if (on) await turn(profe, true);
   return { srv, profe, clase, ana, leo };
 }
-export const join = (who, clase) => ok(who.client.post('/api/groups/join', { code: clase.code }));
+/** Entra en la clase y, salvo con `approved: false`, con el visto bueno del profe ya dado. */
+export async function join(who, clase, { approved = true } = {}) {
+  await ok(who.client.post('/api/groups/join', { code: clase.code }));
+  if (approved) db.prepare('UPDATE class_group_members SET message_ok_at = 1 WHERE group_id = ? AND user_id = ?').run(clase.id, who.id);
+}
+export const approve = (profe, clase, ...who) => ok(profe.client.post(`/api/groups/${clase.id}/approvals`, { userIds: who.map((w) => w.id) }));
 export const turn = (profe, on) => ok(profe.client.patch('/api/teacher/control', { messages: on }));
 
 export const options = (who) => ok(who.client.get(API));

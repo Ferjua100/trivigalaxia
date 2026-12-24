@@ -34,7 +34,7 @@ export function SettingsTab({ ctx, id, S, patchGroup, groupChanged }) {
 
   async function remove() {
     const lost = [S.members.length ? plural(S.members.length, 'alumno', 'alumnos') : null, S.homework.length ? `${S.homework.length} deberes con sus resultados` : null].filter(Boolean).join(' y ');
-    const avisos = porRevisar(S.alerts);
+    const avisos = porRevisar({ ...S.alerts, waiting: 0 });
     const ok = await confirmDialog({
       title: `¿Borrar «${S.group.name}»?`, danger: true, confirmLabel: 'Borrar la clase', cancelLabel: 'Cancelar',
       message: `${avisos ? `${avisos}. Míralo antes en «Mensajes»: si borras la clase, ya no podrás verlo. ` : ''}${lost ? `Tiene ${lost}. ` : ''}Se borrará para siempre. Las cuentas de los alumnos y lo que han ganado no cambian. Si quieres guardar los datos, descarga antes los CSV.`,

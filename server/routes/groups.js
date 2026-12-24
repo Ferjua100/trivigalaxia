@@ -1,6 +1,6 @@
 // «Mis clases» (docs/CLASES.md): grupos del profe, deberes y seguimiento, y la parte del alumno.
 // La lógica está en services/groups.js, homework.js y groupProgress.js.
-// OJO con el orden: 'mine', 'join' y 'homework' van ANTES de '/:id'.
+// OJO con el orden: 'mine', 'join', 'homework' y 'waiting' van ANTES de '/:id'.
 import { Router } from 'express';
 import { GROUPS } from '../../shared/constants.js';
 import { v } from '../lib/validate.js';
@@ -83,6 +83,10 @@ export default function register(ctx) {
   router.get('/', (req, res) => {
     res.json({ groups: groups().list(req.user.id), limits: GROUPS, messageAlerts: ctx.services.messageReviews?.alertsByGroup(req.user.id) ?? {} });
   });
+
+  router.get('/waiting', (req, res) => { res.json({ groups: groups().waiting(req.user.id) }); });
+
+  router.post('/:id/approvals', (req, res) => { res.json(groups().approve(req.user.id, groupId(req), v.object(req.body).userIds)); });
 
   router.post('/', (req, res) => {
     res.json({ group: groups().create(req.user.id, v.object(req.body)) });

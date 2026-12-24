@@ -166,7 +166,7 @@ export default function register(ctx) {
     const i = v.int(msg.i, 'emote', { field: 'i', min: 0, max: EMOTE_KINDS[kind].length - 1 });
     if (!room.config.emotes) throw rtError('emotes_off', 'En esta sala no se pueden enviar emotes.', 403);
     limit(conn, 'emote', '¡Cuántos emotes! Espera un momento.');
-    hub.broadcast(room, { t: 'emote', playerId: member.id, kind, i });
+    hub.broadcastFrom(room, member.userId, { t: 'emote', playerId: member.id, kind, i });
   }, { guests: true });
 
   // ───────── controles del profesor (modo clase) ─────────

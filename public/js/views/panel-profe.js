@@ -22,6 +22,7 @@ import { roomClient as rc } from '/js/online/room-client.js';
 import { shortName } from '/js/views/modos/comun.js';
 import { DIFFICULTIES, ONLINE_MODES, SOLO_MODES } from '/shared/constants.js';
 import { ladderIcon } from '/js/art/escalera.js';
+import { approveDialog, loadWaiting } from '/js/views/mis-clases/profe-visto-bueno.js';
 
 /** Cada modo, con una frase de qué es y otra de qué pasa mientras está apagado. */
 const MODES = {
@@ -103,7 +104,7 @@ export default async function panelProfe(ctx) {
     sending = queued; queued = {};
     setStatus('saving');
     let failed = null;
-    const { sounds, messages, ...changes } = sending;
+    const { sounds, messages, ...changes } = sending, before = data.messages === true;
     try { data = await ctx.api.patch('/teacher/control', { ...changes, ...(sounds && { sounds: sounds.on }), ...(messages && { messages: messages.on }) }); } catch (e) { failed = e; }
     sentAt = Date.now();
     sending = null;
@@ -119,6 +120,7 @@ export default async function panelProfe(ctx) {
     if (Object.keys(queued).length) { paintSwitches(); flush(); return; }
     setStatus('saved');
     paintSwitches();
+    if (!!messages && before !== (data.messages === true)) lookWaiting({ ask: true });
   }
   async function lostTeacher(error) {
     if (error?.code !== 'teacher_required') return false;
@@ -209,10 +211,28 @@ export default async function panelProfe(ctx) {
   function messagesRow() {
     messageRow = row({
       key: 'mensajes', art: icon('editar', { size: null }), name: 'Mensajes escritos por los alumnos', on: data.messages === true,
-      text: (on) => (on ? 'Dos alumnos de la misma clase, si son amigos, se escriben mensajes cortos con sus palabras dentro de un crucigrama.' : 'Solo se mandan mensajes preparados. Al encenderlo, dos alumnos de la misma clase, si son amigos, podrán escribirse con sus palabras.'),
+      text: (on) => (on ? 'Dos alumnos de la misma clase, si son amigos y tienen el visto bueno de su profe, se escriben mensajes cortos con sus palabras dentro de un crucigrama.' : 'Solo se mandan mensajes preparados. Al encenderlo, dos alumnos de la misma clase, si son amigos y tienen el visto bueno de su profe, podrán escribirse con sus palabras.'),
       onChange: (on) => save('messages', { on }),
     });
-    return h('li', messageRow.el);
+    return h('li', messageRow.el, waitingHost);
+  }
+  /* Quién espera el visto bueno, debajo del interruptor. Solo con los mensajes encendidos, que es cuando sirve de algo. */
+  const waitingHost = h('div.pnl-espera', { hidden: true, role: 'status' });
+  let waitingFor = null;                                    // los de la última vez que se miró; null: apagados, o aún no se ha mirado
+  async function lookWaiting({ ask = false } = {}) {
+    if (data.messages !== true || !messageRow) { waitingFor = null; waitingHost.hidden = true; return; }
+    try { waitingFor = (await loadWaiting(ctx)).groups; } catch (e) { if (e.name !== 'AbortError') lostTeacher(e); return; }
+    if (data.messages !== true) return;
+    const n = new Set(waitingFor.flatMap((g) => g.students.map((s) => s.userId))).size;
+    waitingHost.hidden = !n;
+    if (n) mount(waitingHost, h('b', n === 1 ? '1 alumno espera tu visto bueno' : `${n} alumnos esperan tu visto bueno`), Button({ label: 'Ver quiénes son', size: 'sm', icon: 'amigos', variant: 'secondary', dataset: { act: 'espera' }, onClick: () => openWaiting() }));
+    if (n && ask) openWaiting({ marked: true, lead: 'Ya están encendidos. Falta tu visto bueno: hasta que se lo des, tus alumnos solo mandan mensajes preparados.' });
+  }
+  /** Al encenderlos salen todos marcados; al volver a mirar, nadie: quien queda puede ser justo quien el profe no conocía. */
+  async function openWaiting({ marked = false, lead = null } = {}) {
+    await approveDialog(ctx, waitingFor, { later: 'Ahora no', lead, marked });
+    ctx.session.refresh();
+    if (!ctx.signal.aborted) lookWaiting();
   }
 
   /** Lo que diga el servidor, salvo lo que se acaba de pulsar y aún va de camino. */
@@ -318,12 +338,12 @@ export default async function panelProfe(ctx) {
     // Sin crucigramas en este servidor (aún no están montados) no se enseñan interruptores de algo que no existe.
     const cross = ctx.store.get('meta')?.notices?.crosswords ? Panel({ pad: 'sm', title: 'Crucigramas', icon: 'crucigrama', class: 'pnl-crosswords' },
       h('ul.pnl-rows', data.modes.filter((m) => CROSSWORDS.includes(m.id)).map(modeRow), messagesRow()),
-      note(h('b', 'Sobre los mensajes: '), 'el filtro frena lo más directo, pero se le escapan muchos que hacen daño. Puedes leerlos en Mis clases, en la pestaña «Mensajes» de cada clase. Antes de encenderlos, mira que en tus clases solo estén tus alumnos y cierra la entrada: cualquiera con el código puede entrar.'),
+      note(h('b', 'Sobre los mensajes: '), 'el filtro frena lo más directo, pero se le escapan muchos que hacen daño. Puedes leerlos en Mis clases, en la pestaña «Mensajes» de cada clase. Quien entra en una clase no escribe con sus palabras hasta que su profe le da el visto bueno; los que ya estaban también lo necesitan. Todo lo demás de la clase funciona sin él.'),
       note('Quien tenga un crucigrama abierto cuando lo apagues puede terminarlo.')) : null;
     if (cross) paintCrosswords(data.modes.find((m) => m.id === CROSSWORDS[0])?.on !== false);
     const store = Panel({ pad: 'sm', title: 'Paquetes en la tienda', icon: 'tienda', class: 'pnl-store' }, shopHost);
     mount(body, h('div.pnl__grid', h('div.pnl__main', planets, cross), h('div.pnl__side', sounds, play, levels), store));
-    paintShop(); paintAll(); paintBar();
+    paintShop(); paintAll(); paintBar(); lookWaiting();
     fx.stagger([planets, sounds, play, levels, cross, store].filter(Boolean), { step: 60 });
   }
   async function load() {
@@ -343,7 +363,7 @@ export default async function panelProfe(ctx) {
       const next = await ctx.api.get('/teacher/control', { signal: ctx.signal });
       if (sending) return;                                  // ya vendrá con la respuesta
       data = next;
-      paintSwitches(); paintShop();
+      paintSwitches(); paintShop(); lookWaiting();
     } catch (e) { if (e.name !== 'AbortError') lostTeacher(e); }
   }
   let timer = 0;
@@ -354,6 +374,7 @@ export default async function panelProfe(ctx) {
     clearTimeout(timer); timer = setTimeout(reload, 300);
   }));
   ctx.onCleanup(() => clearTimeout(timer));
+  ctx.onCleanup(rc.on('class_waiting', () => { if (data) lookWaiting(); }));
 
   load();
   ctx.keys({ Escape: () => ctx.back('/inicio') });

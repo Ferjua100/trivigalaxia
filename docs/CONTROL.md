@@ -150,7 +150,8 @@ mucho», comportamiento «Buen comportamiento», ayuda «Ayudar a los demás», 
 ## 3. Datos
 
 - `app_kv` clave `teacher:control` = JSON `{ packsOff: [id], modesOff: [id], difficultiesOff: [d], soundsOff: bool, messagesOn: bool, updatedAt, updatedBy (userId), unlocksDay }`.
-  `messagesOn` («Mensajes escritos por los alumnos», `docs/CRUCIGRAMAS.md` §12) es el único que nace **apagado**: solo lo enciende un `true` guardado.
+  `messagesOn` («Mensajes escritos por los alumnos», `docs/CRUCIGRAMAS.md` §12) es el único que nace **apagado**: solo lo enciende un `true` guardado. Encenderlo no basta para escribir: cada alumno necesita además el visto bueno de su profe
+  en la clase. Al encenderlo se abre la lista de quienes lo esperan.
   En memoria al arrancar (sin `soundsOff`, de una versión anterior, están encendidas); ids desconocidos se ignoran (los de planetas se conservan guardados, por si el planeta vuelve; si no quedara ningún gratis
   encendido, se encienden todos los gratis). `unlocksDay`: último día en que se encendió un planeta de los que se consiguen jugando. `app_kv` `daily:questions` = `{ day, ids }` del reto (solo el día en curso).
 - Migración `440_teacher_control.js` (solo añade): `custom_packs.store_price INTEGER`, `custom_packs.store_on INTEGER NOT NULL DEFAULT 0`,

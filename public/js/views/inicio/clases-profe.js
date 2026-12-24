@@ -13,7 +13,7 @@ import { porRevisar, sumarAvisos } from '../mis-clases/avisos.js';
 
 /** «3 clases · 30 alumnos · 2 deberes abiertos» */
 function summary(groups, alerts) {
-  if (alerts.n) return porRevisar(alerts);             // una queja o alguien que pide ayuda: va por delante
+  if (alerts.n || alerts.waiting) return porRevisar(alerts);             // una queja, alguien que pide ayuda o que espera el visto bueno: va por delante
   if (!groups.length) return 'Crea tu clase, manda deberes y mira cómo van';
   const sum = (key) => groups.reduce((n, g) => n + g[key], 0);
   const open = sum('homeworkOpen');

@@ -10,7 +10,7 @@ import { useCss } from '/js/core/dom.js';
 
 export default async function misClases(ctx) {
   const teacher = Boolean(ctx.session.me?.isTeacher);
-  await useCss(teacher ? '/css/views/mis-clases-profe.css' : '/css/views/mis-clases.css');
+  await Promise.all((teacher ? ['mis-clases-profe', 'visto-bueno'] : ['mis-clases']).map((name) => useCss(`/css/views/${name}.css`)));
   if (ctx.path?.startsWith('/mis-clases/unirse')) return (await import('./mis-clases/unirse.js')).JoinView(ctx);
   if (!teacher) return (await import('./mis-clases/alumno.js')).StudentView(ctx);
   if (ctx.params.hid) return (await import('./mis-clases/profe-informe.js')).HomeworkReportView(ctx);

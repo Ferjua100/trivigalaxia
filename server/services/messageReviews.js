@@ -25,8 +25,12 @@ export default function createMessageReviewsService(ctx) {
   const PENDING = "(l.reviewed_at IS NULL AND (m.reported_at IS NOT NULL OR COALESCE(m.reason, '') = 'help'))";
   const VISIBLE = `crossword_message_groups l JOIN crossword_messages m ON m.id = l.message_id
     AND (${PENDING} OR EXISTS (SELECT 1 FROM class_group_members c WHERE c.group_id = l.group_id AND c.user_id IN (m.from_user, m.to_user)))`;
+  // ¿Es un aviso que el profe de alguna otra clase aún no ha visto? Va con las clases de ese mensaje, no con las de quien mira.
+  const OTHERS = `EXISTS (SELECT 1 FROM crossword_message_groups o JOIN class_groups og ON og.id = o.group_id JOIN users ot ON ot.id = og.teacher_id AND ot.is_teacher = 1
+    WHERE o.message_id = m.id AND o.reviewed_at IS NULL AND (m.reported_at IS NOT NULL OR COALESCE(m.reason, '') = 'help')
+      AND og.teacher_id <> (SELECT teacher_id FROM class_groups WHERE id = l.group_id))`;
   const COLUMNS = `m.id, m.from_user AS "from", CASE WHEN l.both THEN m.to_user END AS "to", m.status, m.own, m.text, m.reason, m.level, m.held, m.solved_at AS solvedAt, m.reported_at AS reportedAt,
-    ${PENDING} AS pending, m.created_at AS createdAt`;
+    ${PENDING} AS pending, ${OTHERS} AS others, m.created_at AS createdAt`;
   const sql = {
     alerts: db.prepare(`SELECT ${COLUMNS} FROM ${VISIBLE} WHERE l.group_id = ? AND ${PENDING}
       ORDER BY CASE WHEN m.level = 'alta' THEN 0 WHEN m.reason = 'help' THEN 1 ELSE 2 END, m.id DESC`),
@@ -44,7 +48,10 @@ export default function createMessageReviewsService(ctx) {
       AND group_id IN (SELECT id FROM class_groups WHERE teacher_id = @teacherId)`),
     allSeen: db.prepare(`UPDATE crossword_messages SET reviewed_at = @now WHERE id = @id
       AND NOT EXISTS (SELECT 1 FROM crossword_message_groups WHERE message_id = @id AND reviewed_at IS NULL)`),
-    remove: db.prepare('DELETE FROM crossword_messages WHERE id = ?'),
+    remove: db.prepare('DELETE FROM crossword_messages WHERE id = ? RETURNING from_user AS "from", to_user AS "to", reported_at AS reportedAt'),
+    unlink: db.prepare('DELETE FROM crossword_message_groups WHERE message_id = ? AND group_id IN (SELECT id FROM class_groups WHERE teacher_id = ?)'),
+    pairOf: db.prepare('SELECT from_user AS "from", to_user AS "to" FROM crossword_messages WHERE id = ?'),
+    waiting: db.prepare(`SELECT g.id, COUNT(*) AS n FROM class_groups g JOIN class_group_members c ON c.group_id = g.id AND c.message_ok_at IS NULL WHERE g.teacher_id = ? GROUP BY g.id`),
     stop: db.prepare('INSERT OR IGNORE INTO crossword_message_stops (user_id, group_id, created_at) VALUES (?, ?, ?)'),
     resume: db.prepare('DELETE FROM crossword_message_stops WHERE user_id = ? AND group_id = ?'),
     alertsByGroup: db.prepare(`SELECT g.id, COUNT(*) AS n, SUM(COALESCE(m.reason, '') = 'help') AS help FROM class_groups g CROSS JOIN ${VISIBLE} WHERE l.group_id = g.id AND g.teacher_id = ? AND ${PENDING} GROUP BY g.id`),
@@ -62,7 +69,7 @@ export default function createMessageReviewsService(ctx) {
 
   const toMessage = (row) => ({
     id: row.id, from: row.from, to: row.to, status: row.status, own: Boolean(row.own), text: row.text, kind: row.reason, label: row.reason && (LABELS[row.reason] ?? 'No se ha dejado enviar'),
-    urgent: row.level === 'alta', reported: row.reportedAt !== null, pending: Boolean(row.pending), solved: row.solvedAt !== null, held: row.held, createdAt: toIso(row.createdAt),
+    urgent: row.level === 'alta', reported: row.reportedAt !== null, pending: Boolean(row.pending), others: Boolean(row.others), solved: row.solvedAt !== null, held: row.held, createdAt: toIso(row.createdAt),
   });
 
   /** Los alumnos de la clase y, aunque ya no estén en ella, los que tienen los mensajes parados (para poder quitárselo) y los de `others`. */
@@ -102,21 +109,33 @@ export default function createMessageReviewsService(ctx) {
     return row;
   }
 
-  /** «Ya lo he visto». Si era una queja y ya la han visto todos los profes que la tenían, lo que escriba vuelve a llegarle a esa persona. */
+  /** «Ya lo he visto». Si era una queja y ya la han visto todos los profes que la tenían, lo que le mande vuelve a llegarle a esa persona. */
   function review(teacherId, groupId, messageId) {
     return ctx.tx(() => {
       const row = requireMessage(teacherId, groupId, messageId), now = ctx.now();
-      if (row.pending) { sql.review.run({ now, id: messageId, teacherId }); sql.allSeen.run({ now, id: messageId }); }
+      if (row.pending) {
+        sql.review.run({ now, id: messageId, teacherId });
+        const { from, to } = sql.pairOf.get(messageId);
+        if (sql.allSeen.run({ now, id: messageId }).changes && row.reportedAt !== null) ctx.services.crosswordMessages.reportSeen(from, to);
+      }
       return { message: toMessage({ ...row, pending: 0 }), pending: sql.alerts.all(groupId).length };
     });
   }
 
-  /** Lo borra del todo: con él se van su envío y la jugada (disparador de la migración 530). */
+  /**
+   * Lo borra del todo: con él se van su envío y la jugada (disparador de la migración 530). Si llevaba una queja, cuenta como vista.
+   * Si es un aviso que otro profe todavía no ha visto (`others`), solo sale de las clases de quien lo borra: el otro lo sigue teniendo, la queja
+   * sigue en pie y quien lo mandó no nota nada.
+   */
   function remove(teacherId, groupId, messageId) {
     return ctx.tx(() => {
-      requireMessage(teacherId, groupId, messageId);
-      sql.remove.run(messageId);
-      return { deleted: true, pending: sql.alerts.all(groupId).length };
+      const { others } = requireMessage(teacherId, groupId, messageId);
+      if (others) sql.unlink.run(messageId, teacherId);
+      else {
+        const gone = sql.remove.get(messageId);
+        if (gone.reportedAt !== null) ctx.services.crosswordMessages.reportSeen(gone.from, gone.to);
+      }
+      return { deleted: true, others: Boolean(others), pending: sql.alerts.all(groupId).length };
     });
   }
 
@@ -129,15 +148,24 @@ export default function createMessageReviewsService(ctx) {
       open(teacherId, groupId);
       const known = sql.members.all(groupId).some((member) => member.userId === userId) || sql.stops.all(groupId).includes(userId) || sql.wrote.get({ groupId, userId });
       if (!known) throw errors.notFound('Ese alumno no está en la clase.');
-      if (stopped) { sql.stop.run(userId, groupId, ctx.now()); ctx.services.crosswordMessages.withhold(userId, null, { why: 'stop', own: false }); } else sql.resume.run(userId, groupId);
+      if (stopped) { sql.stop.run(userId, groupId, ctx.now()); ctx.services.crosswordMessages.withhold(userId, null, 'stop'); } else sql.resume.run(userId, groupId);
       return { userId, stopped };
     });
   }
 
-  /** Avisos sin ver de cada clase del profe: { [groupId]: { n, help } }, solo las que tienen. `help`: cuántos son peticiones de ayuda. */
-  const alertsByGroup = (teacherId) => Object.fromEntries(sql.alertsByGroup.all(teacherId).map(({ id, n, help }) => [id, { n, help }]));
+  /** Alumnos sin el visto bueno, por clase: { id, n }. Con los mensajes apagados no hay prisa, y no se avisa de ninguno. */
+  const waitingByGroup = (teacherId) => (ctx.services.control.isMessagesOn() ? sql.waiting.all(teacherId) : []);
+  /**
+   * Avisos de cada clase del profe: { [groupId]: { n, help, waiting } }, solo las que tienen alguno. `n`: mensajes sin ver; `help`, cuántos son
+   * peticiones de ayuda; `waiting`, alumnos que esperan su visto bueno.
+   */
+  function alertsByGroup(teacherId) {
+    const out = Object.fromEntries(sql.alertsByGroup.all(teacherId).map(({ id, n, help }) => [id, { n, help, waiting: 0 }]));
+    for (const { id, n } of waitingByGroup(teacherId)) out[id] = { n: 0, help: 0, ...out[id], waiting: n };
+    return out;
+  }
 
-  ctx.registry.addMeNotice('messageAlerts', (user) => (user.isTeacher ? sql.alertsOf.get(user.id) : { n: 0, help: 0 }));
+  ctx.registry.addMeNotice('messageAlerts', (user) => (user.isTeacher ? { ...sql.alertsOf.get(user.id), waiting: waitingByGroup(user.id).reduce((sum, { n }) => sum + n, 0) } : { n: 0, help: 0, waiting: 0 }));
 
   return { overview, conversation, review, remove, setStopped, alertsByGroup };
 }

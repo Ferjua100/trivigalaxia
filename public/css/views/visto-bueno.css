@@ -1,0 +1,30 @@
+/* TriviGalaxia — el visto bueno del profe (js/views/mis-clases/profe-visto-bueno.js): el recuadro de la clase y la lista para darlo a varios. */
+.visto-caja { display: grid; gap: .8rem; padding: 1rem 1.1rem; border-radius: var(--r-lg); background: var(--surface); box-shadow: inset .35rem 0 0 #FFD23F, inset 0 0 0 1.5px var(--line); }
+.visto-caja[hidden] { display: none; }
+.visto-caja:focus { outline: none; } .visto-caja:focus-visible { box-shadow: var(--focus-ring); }
+.visto-caja.es-tranquilo { padding: 0; box-shadow: inset 0 0 0 1.5px var(--line); }
+.visto-caja p, .visto p { margin: 0; max-width: 48rem; font: 600 var(--fs-md)/1.4 var(--font-body); }
+.visto { display: grid; gap: .8rem; }
+.visto-caja summary { display: list-item; list-style-position: inside; min-height: 44px; padding: .75rem 1rem; border-radius: var(--r-lg); color: var(--text-dim); font: 700 var(--fs-sm)/1.4 var(--font-body); cursor: pointer; }
+.visto-caja summary:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.visto-caja details > .visto { padding: .2rem 1rem 1rem; justify-items: start; } .visto-caja details .visto__lista { width: 100%; }
+.visto__cabeza { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; }
+.visto__cabeza h2 { display: flex; align-items: center; gap: .5rem; margin: 0; font: 600 var(--fs-lg)/1.2 var(--font-display); }
+.visto__n { padding: .05rem .55rem; border-radius: var(--r-pill); background: #FFD23F; color: #3A2500; font-size: var(--fs-sm); }
+.visto-caja .visto__nota, .visto .visto__nota { display: flex; align-items: flex-start; gap: .5rem; color: var(--text-dim); font: 700 var(--fs-sm)/1.4 var(--font-body); } .visto__nota > svg { flex: none; }
+.visto__lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .5rem; }
+.visto-caja .visto__lista { grid-template-columns: minmax(0, 1fr); }
+.visto__uno { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; padding: .5rem .7rem; border-radius: var(--r-md); background: var(--surface-sunk); }
+.visto__cara { flex: none; display: grid; width: 2.6rem; height: 2.6rem; } .visto__cara > svg { width: 100%; height: 100%; }
+.visto__quien { flex: 1 1 8rem; min-width: 0; display: grid; gap: .1rem; text-align: left; }
+.visto__quien b { font: 600 var(--fs-md)/1.2 var(--font-display); overflow-wrap: anywhere; } .visto__quien span { color: var(--text-dim); font: 700 var(--fs-xs)/1.3 var(--font-body); overflow-wrap: anywhere; }
+.visto__botones { display: flex; flex-wrap: wrap; gap: .4rem; } .visto-caja .btn { --btn-h: max(2.75rem, 44px); }
+.visto__clase { margin: 0 0 .4rem; font: 600 var(--fs-lg)/1.2 var(--font-display); }
+.visto__marca { position: relative; display: flex; align-items: center; gap: .6rem; min-height: max(3.4rem, 44px); padding: .35rem .7rem; border-radius: var(--r-md); background: var(--surface-sunk); cursor: pointer; }
+.visto__marca input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.visto__lista.es-de-uno { grid-template-columns: minmax(0, 1fr); } .es-de-uno > li { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; } .es-de-uno .visto__marca { flex: 1 1 14rem; } .visto .btn { --btn-h: max(2.75rem, 44px); justify-self: start; }
+.visto__caja { flex: none; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: .45rem; background: var(--surface-solid); box-shadow: inset 0 0 0 2px var(--line-strong); }
+.visto__caja > svg { width: 1rem; height: 1rem; opacity: 0; }
+.visto__marca input:checked + .visto__caja { background: var(--ok); color: var(--ok-ink); box-shadow: none; } .visto__marca input:checked + .visto__caja > svg { opacity: 1; }
+.visto__marca:has(input:focus-visible) { box-shadow: var(--focus-ring); }
+@media (max-width: 34rem) { .visto__uno .visto__botones { flex: 1 1 100%; } .visto__uno .visto__botones > .btn { flex: 1 1 auto; } }

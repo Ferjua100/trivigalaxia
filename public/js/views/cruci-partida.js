@@ -116,7 +116,7 @@ export default async function view(ctx) {
   let cadena = Promise.resolve();
   function enFila(pedir, reintentos = 0) {
     const intento = async () => { for (let i = 0; ; i++) { try { return await pedir(); } catch (e) { if (!e?.isNetwork || i >= reintentos || ctx.signal.aborted) throw e; await new Promise((r) => setTimeout(r, 600)); } } };
-    const turno = cadena.then(intento, intento);
+    const turno = cadena.then(intento, intento).catch((e) => { if (!retirado(e)) throw e; yaNoEsta(); throw new DOMException('Ya no está', 'AbortError'); });
     cadena = turno.catch(() => {});
     return turno;
   }
@@ -148,7 +148,7 @@ export default async function view(ctx) {
       otras[row] = { clue, image };                       // con su dibujo, si lo tiene
       cruSfx.play('pagina'); b.refresh(conOtras(v.board));
       if (ctx.tts?.enabled) ctx.tts.speak(otras[row].clue);
-    } catch (e) { if (e?.name !== 'AbortError') b.note('Ahora no se puede. Prueba en un momento', { tono: 'espera' }); }
+    } catch (e) { if (retirado(e)) yaNoEsta(); else if (e?.name !== 'AbortError') b.note('Ahora no se puede. Prueba en un momento', { tono: 'espera' }); }
   }
 
   /* ───────── la secreta y el final ───────── */
@@ -223,6 +223,20 @@ export default async function view(ctx) {
     } catch (e) { console.warn('[crucigramas] enviar', e); toast('Ahora no se puede enviar. Prueba otra vez en un momento.', { type: 'error' }); }
   }
 
+  /** Lo han retirado mientras lo hacía (ya no comparten clase, lo ha borrado su profe, ya no son amigos): se dice con calma y se vuelve a la bandeja. */
+  let ido = false;
+  const retirado = (e) => e?.status === 404 && play.startsWith('s-');
+  async function yaNoEsta() {
+    if (ido) return;
+    ido = true; b?.setBusy(true); if (b?.guessing) b.closeSecret();
+    if (v) borrarBorrador();
+    olvidar();
+    const { openGone } = await import('/js/online/cruci-message.js');
+    if (ctx.signal.aborted) return;
+    await openGone(ctx, { message: Boolean(v?.message) });
+    if (!ctx.signal.aborted) ctx.navigate(salida, { replace: true });
+  }
+
   /* ───────── abrir ───────── */
   async function abrir({ again = false } = {}) {
     // mientras llega, el escenario de su mapa y Lumi buscando fichas: nunca una pantalla en blanco
@@ -246,6 +260,7 @@ export default async function view(ctx) {
 
   function cerrado(e) {
     const motivo = e?.details?.reason;
+    if (retirado(e)) { yaNoEsta(); return; }
     if (e?.code === 'locked' && !offReason(e)) {
       const texto = { map: 'Este mapa todavía está cerrado', zone: 'Esta zona todavía está cerrada', not_yet: 'Este día todavía no ha llegado' }[motivo] ?? e.message;
       toast(texto, { type: 'info' }); ctx.navigate(motivo === 'map' ? '/crucigramas/mapas' : salida, { replace: true }); return;

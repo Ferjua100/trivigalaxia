@@ -134,6 +134,6 @@ export default function register(ctx) {
     const kind = v.oneOf(msg.kind ?? 'emote', 'tipo', Object.keys(EMOTE_KINDS), { field: 'kind' });
     const i = v.int(msg.i, 'gesto', { field: 'i', min: 0, max: EMOTE_KINDS[kind].length - 1 });
     limit(conn, 'emote', '¡Cuántos gestos! Espera un momento.');
-    hub.broadcast(room, { t: 'cw_emote', playerId: member.id, kind, i });
+    hub.broadcastFrom(room, member.userId, { t: 'cw_emote', playerId: member.id, kind, i });
   });
 }

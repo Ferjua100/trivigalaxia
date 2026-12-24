@@ -1,4 +1,4 @@
-// Mensajes secretos (docs/CRUCIGRAMAS.md §12): escribir, vista previa, enviar y «Esto no me ha gustado», y lo que ve el profe en «Mis clases».
+// Mensajes secretos (docs/CRUCIGRAMAS.md §12): escribir, vista previa, enviar, «Esto no me ha gustado» y volver a recibir de alguien, y lo que ve el profe en «Mis clases».
 // Lógica en services/crosswordMessages.js y services/messageReviews.js. Se monta antes que routes/crosswords.js y routes/groups.js (orden alfabético).
 import { Router } from 'express';
 import { v } from '../lib/validate.js';
@@ -9,7 +9,7 @@ const PREVIEWS = { windowMs: 60_000, max: 30 };
 const SENDS = { windowMs: 60_000, max: 10 };
 const REPORTS = { windowMs: 60_000, max: 20 };
 const TEACHER_WRITES = { windowMs: 60_000, max: 120 };
-const TEXT_MAX = 400;      // lo que se admite; el filtro lee los primeros 120 y avisa de lo que no quepa
+const TEXT_MAX = 400;      // lo que se admite; el filtro busca en todo si pide ayuda, y lo demás, en los primeros 120
 
 /** @param {any} ctx */
 export default function register(ctx) {
@@ -37,6 +37,11 @@ export default function register(ctx) {
   player.post('/:id/report', (req, res) => {
     ctx.limiter.consume('message-report', req.user.id, REPORTS);
     res.json(messages().report(req.user, v.id(req.params.id, 'envío', { field: 'id' })));
+  });
+
+  player.delete('/quiet/:userId', (req, res) => {
+    ctx.limiter.consume('message-report', req.user.id, REPORTS);
+    res.json(messages().endQuiet(req.user, v.id(req.params.userId, 'amigo', { field: 'userId' })));
   });
 
   // ───────── profe ─────────

@@ -111,3 +111,6 @@
 .mis-clases-preview__see li::marker { color: var(--clase, var(--accent)); }
 .mis-clases-preview__see p { display: flex; align-items: flex-start; gap: .45rem; margin: 0; }
 .mis-clases-preview__see svg { flex: none; }
+
+/* a quién le falta el visto bueno para escribir mensajes */
+.mis-clases-group__text .mis-clases-group__espera { margin-top: .15rem; font-size: var(--fs-sm); }

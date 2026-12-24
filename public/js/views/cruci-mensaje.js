@@ -19,6 +19,12 @@ import { contar, dentroDe } from './cruci-mensaje/cuentas.js';
 const PASOS = ['¿Para quién?', '¿Qué le dices?', 'Míralo y envíalo'];
 const REGLA = 'Con tus palabras solo puedes escribir a quien está en tu clase.';
 const porNombre = (a, b) => a.friend.username.localeCompare(b.friend.username, 'es', { sensitivity: 'base' });
+/** Por qué ahora no puede escribirle con sus palabras: se dice lo que falta, nunca como un castigo. */
+const PORQUE = {
+  friend: 'A esta persona solo le puedes mandar mensajes preparados. ¡Elige el que más te guste!',
+  waiting: 'Cuando tu profe te dé el visto bueno podrás escribir con tus palabras. Mientras, elige uno de estos.',
+  waiting_friend: 'Cuando tu profe os dé el visto bueno a los dos, podréis escribiros con vuestras palabras. Mientras, elige uno de estos.',
+};
 const envios = (n) => (n === 1 ? 'Hoy te queda 1 envío' : `Hoy te quedan ${n} envíos`);
 /** Fallos que son de ese amigo: se vuelve a elegir a quién. */
 const DEL_AMIGO = ['not_friends', 'friend_unavailable', 'inbox_full', 'sends_friend'];
@@ -28,7 +34,7 @@ export default async function view(ctx) {
   const el = pantalla('cruc-mensaje');
   const cuerpo = h('div.cruc-mensaje__cuerpo'), titulo = h('h1', { tabindex: '-1' }), pasos = h('ol.cruc-mensaje__pasos', { aria: { label: 'Pasos' } });
   const nota = h('div.cruc-mensaje__nota.cruc-papel', { hidden: true, role: 'status' });
-  let datos = null, paso = 0, para = null, texto = '', grupo = null, vista = null, fondo = null, ocupado = false;     // para: { friend, own, why } · vista: lo que contesta /preview
+  let datos = null, paso = 0, para = null, texto = '', grupo = null, vista = null, fondo = null, ocupado = false;     // para: { friend, own, why, classmate } · vista: lo que contesta /preview
 
   const atras = () => { if (ocupado) return; ctx.sfx.play('back'); if (paso === 2) ir(1); else if (paso === 1 && datos.friends.length > 1) ir(0); else ctx.back('/crucigramas/envios'); };
 
@@ -62,14 +68,16 @@ export default async function view(ctx) {
   /* ───────── 2 · qué le dices ───────── */
   function que() {
     const preparados = h('div.cruc-mensaje__frases'), pestanas = h('div.cruc-mensaje__grupos', { role: 'group', aria: { label: 'Tipos de mensaje' } });
-    grupo ??= datos.groups[0]?.id;
+    // los de cariño, solo para gente de su clase: a los demás ni se le enseñan
+    const grupos = para.classmate ? datos.groups : datos.groups.map((g) => ({ ...g, messages: g.messages.filter((m) => !datos.classOnly.includes(m)) })).filter((g) => g.messages.length);
+    if (!grupos.some((g) => g.id === grupo)) grupo = grupos[0]?.id;
     const pintar = () => {
-      mount(pestanas, datos.groups.map((g) => h('button.cruc-mensaje__grupo', { type: 'button', aria: { pressed: g.id === grupo ? 'true' : 'false' }, 'on:click': () => { ctx.sfx.play('click'); grupo = g.id; pintar(); pestanas.querySelector('[aria-pressed="true"]').focus({ preventScroll: true }); } }, g.name)));
-      mount(preparados, (datos.groups.find((g) => g.id === grupo)?.messages ?? []).map((m) => h('button.cruc-mensaje__frase', { type: 'button', 'on:click': () => { ctx.sfx.play('click'); montar(m); } }, m)));
+      mount(pestanas, grupos.map((g) => h('button.cruc-mensaje__grupo', { type: 'button', aria: { pressed: g.id === grupo ? 'true' : 'false' }, 'on:click': () => { ctx.sfx.play('click'); grupo = g.id; pintar(); pestanas.querySelector('[aria-pressed="true"]').focus({ preventScroll: true }); } }, g.name)));
+      mount(preparados, (grupos.find((g) => g.id === grupo)?.messages ?? []).map((m) => h('button.cruc-mensaje__frase', { type: 'button', 'on:click': () => { ctx.sfx.play('click'); montar(m); } }, m)));
     };
     pintar();
     return h('div.cruc-mensaje__dos', { class: { 'es-solo': !para.own } },
-      para.own ? escribir() : h('p.cruc-mensaje__porque', para.why === 'paused' && datos.pausedUntil ? `Podrás escribir con tus palabras ${dentroDe(datos.pausedUntil, rc.serverNow())}. Mientras, elige uno de estos.` : para.why === 'friend' ? 'A esta persona solo le puedes mandar mensajes preparados. ¡Elige el que más te guste!' : 'Elige el mensaje que más te guste.'),
+      para.own ? escribir() : h('p.cruc-mensaje__porque', para.why === 'paused' && datos.pausedUntil ? `Podrás escribir con tus palabras ${dentroDe(datos.pausedUntil, rc.serverNow())}. Mientras, elige uno de estos.` : PORQUE[para.why] ?? 'Elige el mensaje que más te guste.'),
       h('section.cruc-papel.cruc-mensaje__preparados', { aria: { label: 'Mensajes preparados' } }, h('h2', para.own ? 'O elige uno preparado' : 'Elige un mensaje'), pestanas, preparados));
   }
   function escribir() {
@@ -218,7 +226,16 @@ export default async function view(ctx) {
   titulo.textContent = 'Mensaje secreto'; hueso(); cargar({ inicio: true });
   ctx.keys({ Escape: atras });
   ctx.onCleanup(() => ctx.tts?.cancel?.());
-  // el profe enciende o apaga algo mientras se escribe: lo escrito no se pierde
-  onControl(ctx, async () => { if (!datos || ocupado || paso > 1) return; if (!await pedir()) return; if (parado()) cerrado(); else ir(para ? paso : 0); });
+  // el profe enciende o apaga algo, o le da el visto bueno, mientras se escribe: lo escrito no se pierde
+  const alDia = async () => { if (!datos || ocupado || paso > 1) return; if (!await pedir()) return; if (parado()) cerrado(); else ir(para ? paso : 0); };
+  onControl(ctx, alDia);
+  ctx.onCleanup(rc.on('class_approved', alDia));
+  // se lo ha dado a un amigo suyo: solo se vuelve a pintar si cambia algo de lo que tiene delante
+  ctx.onCleanup(rc.on('class_friend_approved', async () => {
+    if (!datos || ocupado || paso !== 1) { if (datos && !ocupado && paso === 0) await pedir(); return; }
+    const { friend, why } = para;
+    if (!await pedir() || ocupado || paso !== 1) return;
+    if (!para || parado()) alDia(); else if (para.friend.id === friend.id && para.why !== why) ir(1);
+  }));
   return el;
 }

@@ -109,7 +109,7 @@ Lo mínimo para montar cada pantalla. Todas las llamadas son `fetch` al mismo or
 | `review` | Repaso | §12.1 |
 | `soloGame` | «Continuar partida» | §10 |
 | `homeworkPending` | Deberes sin hacer | §21 |
-| `messageAlerts` | Mis clases, para el profe: `{ n, help }`, quejas y peticiones de ayuda sin ver, y cuántas son de ayuda (`docs/CRUCIGRAMAS.md` §12.4) | §21 |
+| `messageAlerts` | Mis clases, para el profe: `{ n, help, waiting }`, quejas y peticiones de ayuda sin ver, cuántas son de ayuda y cuántos alumnos esperan el visto bueno (`docs/CRUCIGRAMAS.md` §12.4) | §21 |
 | `levelNews` | «¡Novedad! El Camino de niveles» (no es un globo: se enseña una vez) | §3 |
 
 Vuelve a pedir `GET /api/me` al regresar a la pantalla principal (es barata). `user.permissions`
@@ -5075,13 +5075,14 @@ deberes de otro profe «no existen» (`404 not_found`). Hacer cambios tiene un l
 
 | Método y ruta | Quién | Para qué |
 |---|---|---|
-| `GET /api/groups` | profe | sus clases, los límites (`GROUPS` de `shared/constants.js`) y `messageAlerts`: `{ [groupId]: { n, help } }`, los mensajes sin ver y cuántos parecen pedir ayuda |
+| `GET /api/groups` | profe | sus clases, los límites (`GROUPS` de `shared/constants.js`) y `messageAlerts`: `{ [groupId]: { n, help, waiting } }`, los mensajes sin ver, cuántos parecen pedir ayuda y cuántos alumnos esperan el visto bueno |
 | `POST /api/groups` | profe | crear `{ name, grade?, color? }` |
 | `GET /api/groups/:id` | profe | la clase, sus alumnos y sus deberes |
 | `PATCH /api/groups/:id` | profe | `{ name?, grade?, color?, joinOpen? }` |
 | `POST /api/groups/:id/code` | profe | código nuevo (el anterior deja de valer) |
 | `DELETE /api/groups/:id` | profe | borrar la clase con sus deberes e intentos |
 | `PATCH` · `DELETE /api/groups/:id/members/:userId` | profe | `{ alias }` («nombre en clase») · quitar de la clase |
+| `POST /api/groups/:id/approvals` · `GET /api/groups/waiting` | profe | `{ userIds }`: el visto bueno para escribir mensajes con sus palabras · quién lo espera en sus clases (docs/CRUCIGRAMAS.md §12.4) |
 | `GET /api/groups/:id/members/:userId?days=` | profe | ficha de un alumno |
 | `GET /api/groups/:id/progress?days=7\|30\|all` (y `/progress/csv`) | profe | seguimiento (por defecto, 30 días) |
 | `POST /api/groups/homework/preview` | profe | proponer preguntas (no guarda nada) |
@@ -5102,9 +5103,9 @@ Hacer los deberes es una partida individual del modo `homework` (§21.3).
 // GET /api/groups/join/LDPAPG   (alumno; vale en minúsculas y con espacios o guiones)
 {"group":{"name":"3.º B","color":"#4F8CFF","teacher":"ProfeLuna","grade":3},"alreadyMember":false}
 // POST /api/groups/join  {"code":"LDPAPG"}
-{"group":{"id":1,"name":"3.º B","color":"#4F8CFF","teacher":"ProfeLuna","grade":3,"joinedAt":"2026-12-21T21:29:03.227Z"}}
+{"group":{"id":1,"name":"3.º B","color":"#4F8CFF","teacher":"ProfeLuna","grade":3,"joinedAt":"2026-12-21T21:29:03.227Z","waiting":false}}
 // GET /api/groups/1 → { group, members, homework }; uno de `members`:
-{"userId":2,"username":"Cometa7","alias":"Ana 4","avatar":"lumi","frame":"basico","grade":3,"level":1,"joinedAt":"2026-12-21T21:29:03.227Z","lastPlayedDay":"2026-12-21","week":{"answers":5,"correct":5,"accuracy":100},"homework":{"done":1,"total":1}}
+{"userId":2,"username":"Cometa7","alias":"Ana 4","avatar":"lumi","frame":"basico","grade":3,"level":1,"joinedAt":"2026-12-21T21:29:03.227Z","approved":false,"lastPlayedDay":"2026-12-21","week":{"answers":5,"correct":5,"accuracy":100},"homework":{"done":1,"total":1}}
 ```
 
 Al alumno nunca le llegan el código, su «nombre en clase» ni nada de sus compañeros.

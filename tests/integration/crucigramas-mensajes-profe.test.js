@@ -28,7 +28,8 @@ test('«Esto no me ha gustado»: se quita, lo siguiente ya no le llega, quien lo
   await refuses(report(eva, send.id), 404, 'not_found');
   const said = await ok(report(leo, send.id));
   assert.deepEqual([said.reported, said.toTeacher], [true, true]);
-  assert.match(said.message, /se lo hemos dicho a tu profe\. A quien lo mandó no le diremos nada\. También puedes quitar a esa persona de tus amigos/);
+  assert.match(said.message, /se lo hemos dicho a tu profe\. A quien lo mandó no le diremos nada\. Hasta que tu profe lo mire, no te llegará nada más de esa persona\. Si la quitas de tus amigos, tampoco te llegarán sus solicitudes en un mes\./);
+  assert.deepEqual(said.friend, { id: ana.id, username: ana.username });
   assert.deepEqual(await profe.ws.waitFor('cw_message_alert'), { t: 'cw_message_alert', groupId: clase.id, kind: 'report', urgent: false });
   assert.deepEqual(await ok(report(leo, send.id)), said, 'repetirlo no hace nada');
 
@@ -56,19 +57,19 @@ test('«Esto no me ha gustado»: se quita, lo siguiente ya no le llega, quien lo
   assert.equal((await options(ana)).leftToday, choices.leftToday - 1, 'cuenta como los demás');
   const exported = JSON.stringify(srv.services.accountData.exportUser(ana.id).tables);
   assert.ok(!/held|to_hidden|reported_at|reviewed_at/.test(exported), 'ni bajándose sus datos');
-  await write(ana, leo, 'Feliz cumpleaños');                     // uno preparado sí le llega
-  assert.deepEqual((await inbox(leo)).received.map((s) => s.message.text), [null]);
+  await write(ana, leo, 'Feliz cumpleaños');                     // uno preparado, tampoco le llega
+  assert.deepEqual((await inbox(leo)).received, []);
   await preview(leo, ana, 'eres genial');                        // y al revés, también
 
   // el profe: aviso, conversación y «Ya lo he visto»
   assert.equal(await notices(profe), 1);
-  assert.deepEqual((await ok(profe.client.get('/api/groups'))).messageAlerts, { [clase.id]: { n: 1, help: 0 } });
+  assert.deepEqual((await ok(profe.client.get('/api/groups'))).messageAlerts, { [clase.id]: { n: 1, help: 0, waiting: 0 } });
   const { alerts, pairs, pending, people, on, keepDays } = await board(profe, clase);
   assert.deepEqual([on, keepDays, pending, alerts.length, people.length], [true, 60, 1, 1, 2]);
   assert.ok(people.every((p) => p.avatar && p.frame && p.level >= 1), 'cada cual, con su dibujo y su nivel');
   assert.deepEqual([alerts[0].text, alerts[0].reported, alerts[0].pending, alerts[0].solved, alerts[0].from], ['ERES MUY VALIENTE', true, true, true, ana.id]);
   assert.deepEqual([pairs[0].sent, pairs[0].reports, pairs[0].pending], [3, 1, 1]);
-  assert.deepEqual((await talk(profe, clase, ana, leo)).messages.map((m) => m.held), [null, 'report', null], 'el profe lee también lo que no ha llegado');
+  assert.deepEqual((await talk(profe, clase, ana, leo)).messages.map((m) => m.held), [null, 'report', 'report'], 'el profe lee también lo que no ha llegado');
   const seen = await ok(profe.client.post(url(clase, 'messages', alerts[0].id, 'reviewed')));
   assert.deepEqual([seen.pending, seen.message.pending, seen.message.reported], [0, false, true]);
   assert.equal(await notices(profe), 0);
@@ -83,17 +84,18 @@ test('una queja, o que el profe lo pare, se lleva también lo que esa persona ya
   const eva = await srv.player();
   await join(eva, clase);
   srv.befriend(ana, eva);
-  const first = await write(ana, leo, 'eres muy valiente'), second = await write(ana, leo, 'mañana jugamos'), ready = await write(ana, leo, 'Feliz cumpleaños');
+  const first = await write(ana, leo, 'eres muy valiente'), second = await write(ana, leo, 'mañana jugamos');
+  await write(ana, leo, 'Feliz cumpleaños');
   const toEva = await write(ana, eva, 'eres genial'), before = (await inbox(ana)).sent;
   await ok(report(leo, first.id));
-  assert.deepEqual((await inbox(leo)).received.map((s) => s.id), [ready.id], 'de lo suyo solo queda el preparado');
+  assert.deepEqual((await inbox(leo)).received, [], 'de lo suyo no queda nada, tampoco el preparado');
   await refuses(leo.client.post('/api/crosswords/plays', { play: `s-${second.id}` }), 404, 'not_found');
   assert.equal((await inbox(eva)).received.length, 1, 'lo de los demás sigue');
   await ok(profe.client.put(url(clase, 'members', ana.id, 'messages'), { stopped: true }));
   assert.deepEqual([(await inbox(leo)).received, (await inbox(eva)).received], [[], []]);
   await refuses(eva.client.post('/api/crosswords/plays', { play: `s-${toEva.id}` }), 404, 'not_found');
   assert.deepEqual((await inbox(ana)).sent, before, 'para quien los mandó siguen igual');
-  assert.deepEqual((await talk(profe, clase, ana, leo)).messages.map((m) => [m.text, m.held]), [['ERES MUY VALIENTE', null], ['MAÑANA JUGAMOS', 'report'], ['FELIZ CUMPLEAÑOS', 'stop']]);
+  assert.deepEqual((await talk(profe, clase, ana, leo)).messages.map((m) => [m.text, m.held]), [['ERES MUY VALIENTE', null], ['MAÑANA JUGAMOS', 'report'], ['FELIZ CUMPLEAÑOS', 'report']]);
 });
 
 test('«Ya lo he visto» de un profe no le quita el aviso a otro, y nada vuelve a llegar hasta que lo ven todos', async (t) => {
@@ -141,15 +143,17 @@ test('una queja entre amigos sin clase en común: se quita, y no se promete que 
   const said = await ok(report(leo, send.id));
   assert.equal(said.toTeacher, false);
   assert.doesNotMatch(said.message, /profe/);
-  assert.match(said.message, /quitar a esa persona de tus amigos/);
+  assert.match(said.message, /Si la quitas de tus amigos/);
   assert.equal(await notices(profe), 0);
   assert.equal((await board(profe, clase)).pairs.length, 0, 'lo de fuera de la clase no se ve');
   assert.equal(count(srv, 'crossword_messages', 'reported_at IS NOT NULL'), 1);
   // uno de cuando no compartían clase, con queja cuando ya sí: lo ve
-  const other = await write(ana, leo, 'Te quiero');
-  await join(leo, clase);
-  assert.equal((await ok(report(leo, other.id))).toTeacher, true);
-  assert.equal((await board(profe, clase)).alerts[0].text, 'TE QUIERO');
+  const eva = await srv.player();
+  srv.befriend(ana, eva);
+  const other = await write(ana, eva, 'Mil gracias');
+  await join(eva, clase);
+  assert.equal((await ok(report(eva, other.id))).toTeacher, true);
+  assert.equal((await board(profe, clase)).alerts[0].text, 'MIL GRACIAS');
 });
 
 test('cada profe, solo lo de sus clases; un alumno, nada', async (t) => {
@@ -175,7 +179,7 @@ test('cada profe, solo lo de sus clases; un alumno, nada', async (t) => {
   assert.deepEqual((await board(otro, suya)).alerts.map((a) => [a.from, a.to]), [[ana.id, null]], 'ahora sí, sin decir a quién');
   srv.db.prepare('DELETE FROM crossword_messages WHERE id = (SELECT MAX(id) FROM crossword_messages)').run();
   assert.deepEqual([await notices(otro), await notices(profe), await notices(ana)], [0, 1, 0]);
-  assert.deepEqual(await alertsOf(profe), { n: 1, help: 1 });
+  assert.deepEqual(await alertsOf(profe), { n: 1, help: 1, waiting: 0 });
   assert.equal(count(srv, 'crossword_messages'), 2, 'nadie ha borrado nada');
   // «Mis clases» del alumno sigue funcionando: las dos rutas cuelgan de /api/groups
   assert.equal((await ok(ana.client.get('/api/groups/mine'))).groups.length, 2);
@@ -202,7 +206,7 @@ test('una queja o una petición de ayuda sin ver no desaparece aunque se salgan 
   await refuses(tryPreview(ana, leo, 'me pegan en casa'), 400, 'message_help');
   for (const who of [ana, leo]) await ok(who.client.delete(`/api/groups/mine/${clase.id}`));
   const { alerts, people } = await board(profe, clase);
-  assert.deepEqual([await alertsOf(profe), alerts.length], [{ n: 2, help: 1 }, 2]);
+  assert.deepEqual([await alertsOf(profe), alerts.length], [{ n: 2, help: 1, waiting: 0 }, 2]);
   assert.ok(people.length === 2 && people.every((p) => !p.inClass && p.username && p.joinedAt === null));
   assert.equal((await talk(profe, clase, ana, leo)).messages.length, 2);
   for (const [i, { id }] of alerts.entries()) assert.equal((await ok(profe.client.post(url(clase, 'messages', id, 'reviewed')))).pending, 1 - i);
@@ -220,6 +224,46 @@ test('el profe borra un mensaje: desaparece para los dos, también a medias', as
   assert.deepEqual(['crossword_messages', 'crossword_sends', 'crossword_plays'].map((table) => count(srv, table)), [0, 0, 0]);
   await refuses(profe.client.delete(url(clase, 'messages', id)), 404, 'not_found');
   assert.equal((await options(ana)).leftToday, 9, 'borrarlo no devuelve el envío');
+});
+
+test('borrar un aviso que otro profe todavía no ha visto lo quita solo de las clases de quien lo borra', async (t) => {
+  const { srv, profe, clase, ana, leo } = await setup(t);
+  const otro = await srv.connect(await newTeacher(srv)), coro = await newGroup(otro), otra = await newGroup(profe);
+  for (const who of [ana, leo]) { await join(who, coro); await join(who, otra); }
+  const bad = await write(ana, leo, 'eres muy valiente');
+  await ok(report(leo, bad.id));
+  await refuses(tryPreview(ana, leo, 'me pegan en casa'), 400, 'message_help');
+  const { alerts } = await board(profe, clase), complaint = alerts.find((m) => m.reported).id, help = alerts.find((m) => m.kind === 'help').id;
+  assert.deepEqual(alerts.map((m) => m.others), [true, true], 'se le puede decir antes de borrarlo');
+  for (const id of [complaint, help]) assert.deepEqual(await ok(profe.client.delete(url(clase, 'messages', id))), { deleted: true, others: true, pending: id === complaint ? 1 : 0 });
+  assert.deepEqual([await notices(profe), (await board(profe, otra)).alerts, await notices(otro)], [0, [], 2]);
+  await refuses(profe.client.delete(url(otra, 'messages', complaint)), 404, 'not_found');
+  // La queja sigue: a Leo no le llega nada, y Ana no nota nada.
+  assert.ok((await inbox(ana)).sent.some((s) => s.id === bad.id));
+  await write(ana, leo, 'mañana jugamos');
+  assert.deepEqual((await inbox(leo)).received, []);
+  // El otro la ve, y entonces sí.
+  assert.deepEqual((await board(otro, coro)).alerts.map((m) => m.others), [false, false]);
+  await ok(otro.client.post(url(coro, 'messages', complaint, 'reviewed')));
+  const next = await write(ana, leo, 'eres genial');
+  assert.deepEqual((await inbox(leo)).received.map((s) => s.id), [next.id]);
+  // Ya no queda nadie que tenga que ver la otra: se borra del todo.
+  assert.deepEqual(await ok(otro.client.delete(url(coro, 'messages', help))), { deleted: true, others: false, pending: 0 });
+  assert.equal(count(srv, 'crossword_messages', `id = ${help}`), 0);
+  // Una cuenta que ya no es de profe no cuenta.
+  srv.advanceDays(1);
+  await ok(report(leo, (await write(ana, leo, 'eres un crack')).id));
+  srv.services.users.setTeacher(otro.id, false);
+  const [last] = (await board(profe, clase)).alerts;
+  assert.equal(last.others, false);
+  await ok(profe.client.delete(url(clase, 'messages', last.id)));
+  assert.equal(count(srv, 'crossword_messages', `id = ${last.id}`), 0);
+});
+
+test('una petición de ayuda al final de un texto largo también llega, entera', async (t) => {
+  const { profe, clase, ana, leo } = await setup(t);
+  await refuses(tryPreview(ana, leo, `${'hola que tal estas hoy '.repeat(8)}mi padre me pega todos los dias`), 400, 'message_help');
+  assert.match((await board(profe, clase)).alerts[0].text, /^hola que tal .* mi padre me pega todos los dias$/);
 });
 
 test('parar los mensajes de un alumno: ni con sus palabras ni preparados; los crucigramas, sí; salirse no lo quita', async (t) => {
@@ -306,7 +350,7 @@ test('un mensaje enviado se sigue pudiendo jugar tras reiniciar y aunque cambien
   let srv = await server.boot();
   const ana = await srv.registerUser(), leo = await srv.registerUser();
   srv.db.prepare("INSERT INTO friends (user_a, user_b, requested_by, status, created_at, accepted_at) VALUES (?, ?, ?, 'accepted', 1, 1)").run(ana.id, leo.id, ana.id);
-  const send = await write(ana, leo, 'Te quiero'), { token } = await preview(ana, leo, 'Feliz cumpleaños');
+  const send = await write(ana, leo, 'Mil gracias'), { token } = await preview(ana, leo, 'Feliz cumpleaños');
   const puzzle = srv.services.crosswordContent.get(send.puzzle);
   const saved = JSON.parse(srv.db.prepare('SELECT board FROM crossword_messages').get().board);
   assert.deepEqual(openMessage({ entries: new Map() }, saved, { id: 'x' }).rows, puzzle.rows, 'las palabras y sus pistas van guardadas: no hacen falta los bancos');
@@ -314,7 +358,7 @@ test('un mensaje enviado se sigue pudiendo jugar tras reiniciar y aunque cambien
   srv = await server.boot();
   for (const who of [ana, leo]) who.client = await srv.login(who.username, who.password);
   await refuses(trySend(ana, token), 409, 'conflict', 'preview_gone');
-  assert.equal((await solve(srv, leo, send)).message.text, 'TE QUIERO');
+  assert.equal((await solve(srv, leo, send)).message.text, 'MIL GRACIAS');
 });
 
 test('hay tope de peticiones para montar, enviar y quejarse', async (t) => {

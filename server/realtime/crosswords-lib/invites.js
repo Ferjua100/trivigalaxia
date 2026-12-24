@@ -19,7 +19,9 @@ export function createInvites(hub) {
     return { id: invite.id, code: invite.code, mode: hub.rooms.get(invite.code)?.mode ?? 'race', from: from && users.toPublic(from), expiresAt: invite.expiresAt };
   }
   function discard(invite) { invite.timer.cancel(); invites.delete(invite.id); }
-  const pendingFor = (userId) => [...invites.values()].filter((invite) => invite.to === userId && hub.rooms.get(invite.code)?.phase === 'lobby').map(view);
+  /** Se quejó de un mensaje de quien le invita: no le llega, y quien invita ve lo mismo que si no le contestaran. */
+  const isQuiet = (invite) => Boolean(ctx.services.crosswordMessages?.isQuiet(invite.from, invite.to));
+  const pendingFor = (userId) => [...invites.values()].filter((invite) => invite.to === userId && !isQuiet(invite) && hub.rooms.get(invite.code)?.phase === 'lobby').map(view);
 
   function send(conn, to) {
     const { room, member } = hub.seatOf(conn);
@@ -39,7 +41,7 @@ export function createInvites(hub) {
     const { inviteTtlMs } = hub.timings;
     const invite = { id: randomBytes(8).toString('hex'), code: room.code, from: member.userId, to, expiresAt: ctx.now() + inviteTtlMs, timer: hub.later(inviteTtlMs, () => invites.delete(invite.id)) };
     invites.set(invite.id, invite);
-    ctx.gateway.sendToUser(to, { t: 'cw_invite', now: ctx.now(), invite: view(invite) });
+    if (!isQuiet(invite)) ctx.gateway.sendToUser(to, { t: 'cw_invite', now: ctx.now(), invite: view(invite) });
     return invite;
   }
 

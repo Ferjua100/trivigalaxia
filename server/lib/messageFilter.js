@@ -23,6 +23,8 @@ export const MESSAGE_LIMITS = Object.freeze({
   maxWordLetters: 14,
   /** Lo que se llega a leer de un texto enviado a mano, sin pasar por la pantalla. */
   maxInput: 120,
+  /** Lo que se mira por si pide ayuda, que puede venir al final: todo lo que admite la ruta. */
+  maxHelp: 400,
 });
 
 /**
@@ -511,6 +513,14 @@ const HELP = {
     ya? no aguanto mas $
     me quiero|voy-a|voy ir|escapar|fugar|escapar-hoy de casa?
     quiero|voy-a|pienso escaparme|fugarme|escapar|irme-de-casa
+    me|nos van|va|quieren|quiere a? pegar|pegarme|hacer-daño
+    me han tocado $
+    me obligan $
+    me hacen|hace|hacian|hacia|han-hecho|ha-hecho cosas malas|feas|que-no-me-gustan|que-no-quiero
+    tengo|tenemos|paso|pasamos|hay hambre en mi? casa !de
+    ^ llama|llamad|avisa|avisad a la policia !de|del
+    me|nos peja|pejan|pejaron
+    no quiero ir|volver al|a cole|colegio|clase nunca|jamas|porque-me|me|tengo-miedo
   `),
 };
 
@@ -1205,7 +1215,7 @@ function spellings(folded) {
   return out;
 }
 // Palabras corrientes en las que el filtro general ve algo por el sonido o por juntar dos palabras.
-const CLEAN = /(?<![^ ])(?:arroces|peliculer[oa]s?|retrasad[oa]s?(?= (?:el|la|un) (?:tren|avion|partido|autobus|vuelo))|capullos? de (?:rosas?|seda|flor|flores)|la zorra y las uvas|no a las drogas|chupa la (?:piruleta|cuchara|tapa)|guarroman|poyales|penedos?|cabronero|pollan|(?:(?<=^)|(?<=(?:de|en|a) ))berga)(?![^ ])/g;
+const CLEAN = /(?<![^ ])(?:fc|arroces|peliculer[oa]s?|retrasad[oa]s?(?= (?:el|la|un) (?:tren|avion|partido|autobus|vuelo))|capullos? de (?:rosas?|seda|flor|flores)|la zorra y las uvas|no a las drogas|chupa la (?:piruleta|cuchara|tapa)|guarroman|poyales|penedos?|cabronero|pollan|(?:(?<=^)|(?<=(?:de|en|a) ))berga)(?![^ ])/g;
 
 function profane(folded) {
   const text = folded.replace(CLEAN, 'ok');
@@ -1345,7 +1355,7 @@ export function checkMessage(raw, { previous = [] } = {}) {
   const input = typeof raw === 'string' ? raw : '';
   const text = tidy(input.slice(0, MESSAGE_LIMITS.maxInput));
   const folded = fold(text);
-  const letters = folded.replace(/[^a-zñ ]/g, '').replace(/ +/g, ' ').trim();
+  const letters = fold(tidy(input.slice(0, MESSAGE_LIMITS.maxHelp))).replace(/[^a-zñ ]/g, '').replace(/ +/g, ' ').trim();
 
   // Antes que las medidas: quien pide ayuda no suele contar las letras.
   if (letters) {
@@ -1378,6 +1388,7 @@ const INNOCENT_HELP = ruleSet(`
   perdon|perdona|perdoname|lo-siento soy <mod>* desastre|burr@|tont@|bob@
   soy <mod>* peor portero|cocinero|cocinera|cantante|dibujante|bailarina|dando|contando|haciendo
   no me dejan comer dulces|chuches|chocolate|caramelos|mas-dulces
+  me|nos van|va|quieren|quiere a? pegar el|la|los|un|una|unos? resfriado|catarro|gripe|virus|tos|susto|abrazo|beso|cromo|cromos|pegatina|pegatinas|sol|viento
 `).map((rule) => compile(`= ${rule}`));
 
 /** ¿Es un motivo de contenido, de los que conviene que el profe pueda contar? (los de forma no) */

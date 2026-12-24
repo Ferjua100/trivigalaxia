@@ -208,7 +208,7 @@ describe('amigos y permisos', () => {
     const refused = await send(ana, 'barrio-02', leo);
     assert.deepEqual(reason(refused), [409, 'conflict', 'friend_unavailable']);
     assert.ok(!/adulto|permiso|desactivad/i.test(refused.body.error.message));
-    assert.deepEqual(await box(leo), { allowed: false, received: [], sent: [], leftToday: 0 });
+    assert.deepEqual(await box(leo), { allowed: false, received: [], sent: [], leftToday: 0, quiet: [] });
     assert.equal(srv.services.crosswordSends.countNews(leo.id), 0);
     permission(ana, 'off');
     assert.equal(reason(await send(ana, 'barrio-02', leo))[1], 'online_off');

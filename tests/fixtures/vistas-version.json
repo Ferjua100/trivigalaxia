@@ -62,7 +62,7 @@
     "/js/fx/starfield.js": ["starfield"],
     "/js/online/cruci-client.js": ["cruciRooms"],
     "/js/online/cruci-global.js": ["initCrosswordGlobal"],
-    "/js/online/cruci-message.js": ["openCare","openReport"],
+    "/js/online/cruci-message.js": ["openCare","openGone","openReport","unfriend"],
     "/js/online/cruci-send.js": ["openSendDialog"],
     "/js/online/gifts.js": ["giftArrived","initGifts"],
     "/js/online/global.js": ["busyPlaying","initOnlineGlobal"],

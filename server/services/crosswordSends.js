@@ -20,21 +20,25 @@ const ID_FROM = Date.UTC(2026, 0, 1);
 export default function createCrosswordSendsService(ctx) {
   const { db } = ctx;
   const COLUMNS = `s.id, s.from_user AS fromUser, s.to_user AS toUser, s.puzzle, s.from_result AS fromResult, s.to_result AS toResult, s.from_gesture AS fromGesture,
-    s.to_gesture AS toGesture, s.from_seen AS fromSeen, s.to_seen AS toSeen, s.created_at AS createdAt, s.expires_at AS expiresAt, s.to_hidden AS toHidden`;
+    s.to_gesture AS toGesture, s.from_seen AS fromSeen, s.to_seen AS toSeen, s.created_at AS createdAt, s.expires_at AS expiresAt, s.to_hidden AS toHidden, s.gesture_held AS gestureHeld`;
   const sql = {
     get: db.prepare(`SELECT ${COLUMNS} FROM crossword_sends s WHERE s.id = ?`),
+    openDaily: db.prepare(`SELECT ${COLUMNS} FROM crossword_sends s WHERE s.to_user = ? AND s.puzzle = ? AND s.to_result IS NULL AND s.expires_at > ?`),
     received: db.prepare(`SELECT ${COLUMNS} FROM crossword_sends s WHERE s.to_user = ? AND s.to_hidden = 0 ORDER BY s.created_at DESC, s.id DESC LIMIT ${LIST_MAX}`),
     sent: db.prepare(`SELECT ${COLUMNS} FROM crossword_sends s WHERE s.from_user = ? ORDER BY s.created_at DESC, s.id DESC LIMIT ${LIST_MAX}`),
     open: db.prepare(`SELECT ${COLUMNS} FROM crossword_sends s WHERE s.to_user = ? AND s.to_result IS NULL AND s.to_hidden = 0 AND s.expires_at > ?`),
+    // Lo que `from` cree que `to` tiene sin terminar: lo que le llegó y lo que no, que para quien lo mandó es igual.
+    openFrom: db.prepare(`SELECT ${COLUMNS} FROM crossword_sends s WHERE s.to_user = @to AND s.from_user = @from AND s.to_result IS NULL AND s.expires_at > @now`),
     insert: db.prepare(`INSERT INTO crossword_sends (id, from_user, to_user, puzzle, day, from_result, created_at, expires_at)
       VALUES (@id, @from, @to, @puzzle, @day, @result, @now, @expires)`),
-    done: db.prepare('UPDATE crossword_sends SET to_result = ?, finished_at = ?, from_seen = 0, to_seen = 1 WHERE id = ? AND to_result IS NULL'),
-    fromGesture: db.prepare('UPDATE crossword_sends SET from_gesture = ?, to_seen = 0 WHERE id = ? AND from_gesture IS NULL'),
-    toGesture: db.prepare('UPDATE crossword_sends SET to_gesture = ?, from_seen = 0 WHERE id = ? AND to_gesture IS NULL'),
+    done: db.prepare('UPDATE crossword_sends SET to_result = @result, finished_at = @now, from_seen = @quiet, to_seen = 1 WHERE id = @id AND to_result IS NULL'),
+    fromGesture: db.prepare('UPDATE crossword_sends SET from_gesture = @i, to_seen = CASE WHEN @quiet THEN to_seen ELSE 0 END WHERE id = @id AND from_gesture IS NULL'),
+    toGesture: db.prepare('UPDATE crossword_sends SET to_gesture = @i, from_seen = CASE WHEN @quiet THEN from_seen ELSE 0 END WHERE id = @id AND to_gesture IS NULL'),
     seenFrom: db.prepare('UPDATE crossword_sends SET from_seen = 1 WHERE from_user = ? AND from_seen = 0'),
     seenTo: db.prepare('UPDATE crossword_sends SET to_seen = 1 WHERE to_user = ? AND to_seen = 0'),
     remove: db.prepare('DELETE FROM crossword_sends WHERE id = ?'),
     hide: db.prepare('UPDATE crossword_sends SET to_hidden = 1 WHERE id = ?'),
+    holdGesture: db.prepare('UPDATE crossword_sends SET gesture_held = gesture_held | ? WHERE id = ?'),
     removeFinished: db.prepare('DELETE FROM crossword_plays WHERE user_id = ? AND play = ? AND state IS NULL'),
     removeUnfinished: db.prepare('DELETE FROM crossword_plays WHERE user_id = ? AND play = ? AND stars = 0'),
     play: db.prepare('SELECT state IS NOT NULL AS started FROM crossword_plays WHERE user_id = ? AND play = ?'),
@@ -46,6 +50,8 @@ export default function createCrosswordSendsService(ctx) {
   const users = () => ctx.services.users;
   const areFriends = (a, b) => ctx.services.presence.areFriends(a, b);
   const blocked = (user) => user?.onlinePermission === 'off';
+  /** ¿`to` se ha quejado de `from`? Entonces no le llega nada suyo, y `from` lo ve todo como siempre (docs/CRUCIGRAMAS.md §12.1). */
+  const quiet = (from, to) => Boolean(ctx.services.crosswordMessages?.isQuiet(from, to));
   /** Un diario enviado se juega en su propia jugada, la del calendario. */
   const playOf = (send) => (parsePuzzleId(send.puzzle)?.kind === 'daily' ? send.puzzle : `s-${send.id}`);
   const expired = (send) => send.toResult === null && send.expiresAt <= ctx.now();
@@ -82,7 +88,7 @@ export default function createCrosswordSendsService(ctx) {
       // lo que hizo quien lo envió no se enseña hasta terminarlo: así no presiona
       results: { from: mine || done ? parseJson(send.fromResult) : null, to: parseJson(send.toResult) },
       message: where.kind === 'message' ? { text: mine || done ? puzzle?.secret.w ?? null : null } : null,
-      gestures: friends ? { from: send.fromGesture, to: send.toGesture } : { from: null, to: null },
+      gestures: friends ? { from: mine || !(send.gestureHeld & 1) ? send.fromGesture : null, to: !mine || !(send.gestureHeld & 2) ? send.toGesture : null } : { from: null, to: null },
       canGesture: done && friends && (mine ? send.fromGesture : send.toGesture) === null,
       news: !(mine ? send.fromSeen : send.toSeen), createdAt: toIso(send.createdAt), expiresAt: toIso(send.expiresAt),
     };
@@ -114,9 +120,9 @@ export default function createCrosswordSendsService(ctx) {
   function list(user) {
     assertOn();
     cleanUp();
-    if (blocked(user)) return { allowed: false, received: [], sent: [], leftToday: 0 };
+    if (blocked(user)) return { allowed: false, received: [], sent: [], leftToday: 0, quiet: [] };
     const views = (rows) => rows.map((send) => view(send, user.id)).filter(Boolean);
-    return { allowed: true, received: views(sql.received.all(user.id)), sent: views(sql.sent.all(user.id)), leftToday: leftToday(user.id) };
+    return { allowed: true, received: views(sql.received.all(user.id)), sent: views(sql.sent.all(user.id)), leftToday: leftToday(user.id), quiet: ctx.services.crosswordMessages?.quietList(user.id) ?? [] };
   }
 
   /** Lanza si `user` no puede enviarle nada a `friend` (User o null): apagado, sin permiso, o no son amigos. */
@@ -126,13 +132,14 @@ export default function createCrosswordSendsService(ctx) {
     if (!friend || !areFriends(user.id, friend.id)) throw conflict('not_friends', 'Solo puedes enviárselo a tus amigos.');
     if (blocked(friend)) throw conflict('friend_unavailable', 'Ahora no se le puede enviar. Prueba con otro amigo.');
   }
-  const waitingFor = (userId) => sql.open.all(userId, ctx.now()).filter((other) => areFriends(other.fromUser, userId));
+  /** Lo que tiene por hacer `userId`, contado como lo ve `fromId`: lo suyo cuenta aunque no le haya llegado. Si no, los avisos de «ya se lo has enviado» y «tiene muchos» le dirían que hay una queja. */
+  const waitingFor = (userId, fromId) => [...sql.open.all(userId, ctx.now()).filter((other) => other.fromUser !== fromId && areFriends(other.fromUser, userId)), ...sql.openFrom.all({ to: userId, from: fromId, now: ctx.now() })];
   const leftForFriend = (userId, friendId) => Math.max(0, CROSSWORDS.sendsPerFriendPerDay - (sentToday(userId).to[friendId] ?? 0));
   /** Lanza si hoy ya no caben más, suyos o en la bandeja de su amigo. */
   function assertRoom(user, friend) {
     if (!leftToday(user.id)) throw errors.rateLimited(`Hoy ya has enviado ${CROSSWORDS.sendsPerDay}. ¡Mañana más!`, { reason: 'sends_day' });
     if (!leftForFriend(user.id, friend.id)) throw errors.rateLimited(`Hoy ya le has enviado ${CROSSWORDS.sendsPerFriendPerDay}. Mañana le puedes enviar más.`, { reason: 'sends_friend' });
-    if (waitingFor(friend.id).length >= CROSSWORDS.sendsPending) throw conflict('inbox_full', `${friend.username} tiene muchos crucigramas esperando. Deja que haga alguno.`);
+    if (waitingFor(friend.id, user.id).length >= CROSSWORDS.sendsPending) throw conflict('inbox_full', `${friend.username} tiene muchos crucigramas esperando. Deja que haga alguno.`);
   }
 
   /**
@@ -169,8 +176,8 @@ export default function createCrosswordSendsService(ctx) {
     const { puzzle, ...mark } = result;
     const row = ctx.tx(() => {
       if (where.kind === 'daily' && ctx.services.crosswords.isDone(toId, puzzle)) throw conflict('already_played', `${friend.username} ya ha hecho ese crucigrama del día.`);
-      if (waitingFor(toId).some((other) => other.fromUser === user.id && other.puzzle === puzzle)) throw conflict('already_sent', 'Ya se lo has enviado y aún no lo ha terminado.');
-      return place(user, friend, { puzzle, mark });
+      if (waitingFor(toId, user.id).some((other) => other.fromUser === user.id && other.puzzle === puzzle)) throw conflict('already_sent', 'Ya se lo has enviado y aún no lo ha terminado.');
+      return place(user, friend, { puzzle, mark, hidden: quiet(user.id, toId) });
     });
     return announce(user, row);
   }
@@ -188,8 +195,9 @@ export default function createCrosswordSendsService(ctx) {
     const row = own(user, id), mine = row.fromUser === user.id, other = mine ? row.toUser : row.fromUser;
     if (row.toResult === null) throw conflict('not_finished', 'Espera a que lo termine.');
     if (!areFriends(user.id, other)) throw conflict('not_friends', 'Ya no sois amigos.');
-    if (!(mine ? sql.fromGesture : sql.toGesture).run(i, id).changes) throw conflict('gesture_sent', 'Ya le has contestado.');
-    if (!(mine && row.toHidden)) ctx.gateway.sendToUser(other, { t: 'cw_send_gesture', id, from: users().toPublic(user), i });
+    const held = quiet(user.id, other) || (mine && Boolean(row.toHidden));
+    if (!(mine ? sql.fromGesture : sql.toGesture).run({ i, id, quiet: held ? 1 : 0 }).changes) throw conflict('gesture_sent', 'Ya le has contestado.');
+    if (held) sql.holdGesture.run(mine ? 1 : 2, id); else ctx.gateway.sendToUser(other, { t: 'cw_send_gesture', id, from: users().toPublic(user), i });
     return { send: view(sql.get.get(id), user.id) };
   }
 
@@ -227,18 +235,21 @@ export default function createCrosswordSendsService(ctx) {
    * @returns {Array<{ id: number, from: object, result: object }>} con lo que hizo quien se lo envió
    */
   function onDone(userId, { play, puzzle, result, first = true }) {
-    const sent = /^s-(\d+)$/.exec(play);
-    const answered = (sent ? [sql.get.get(Number(sent[1]))] : sql.open.all(userId, ctx.now()).filter((row) => row.puzzle === puzzle && parsePuzzleId(puzzle)?.kind === 'daily'))
+    const sent = /^s-(\d+)$/.exec(play), daily = !sent && parsePuzzleId(puzzle)?.kind === 'daily';
+    const answered = (sent ? [sql.get.get(Number(sent[1]))] : daily ? sql.openDaily.all(userId, puzzle, ctx.now()) : [])
       .filter((row) => row && row.toUser === userId && row.toResult === null && !expired(row) && areFriends(row.fromUser, userId));
     const out = [];
     for (const row of answered) {
-      sql.done.run(JSON.stringify(result), ctx.now(), row.id);
+      // Si quien lo mandó se ha quejado de quien lo termina, el resultado se queda en su lista, sin aviso ni novedad con su nombre.
+      const silent = quiet(userId, row.fromUser);
+      sql.done.run({ result: JSON.stringify(result), now: ctx.now(), quiet: silent ? 1 : 0, id: row.id });
       if (messageOf(row)) ctx.services.crosswordMessages?.markSolved(messageOf(row));
       if (first) ctx.services.activity.incrCounter(row.fromUser, 'cw:sent_done');   // uno que su amigo ya había hecho no cuenta otra vez
-      ctx.services.crosswordHelps?.grant(userId, 'sent', row.id);
+      if (!row.toHidden) ctx.services.crosswordHelps?.grant(userId, 'sent', row.id);
       const lot = ctx.services.crosswordHelps?.grant(row.fromUser, 'sent', row.id) ?? null;
-      setImmediate(() => tellDone(row, lot));
-      out.push({ id: row.id, from: users().toPublic(users().getById(row.fromUser)), result: parseJson(row.fromResult) });
+      if (!silent) setImmediate(() => tellDone(row, lot));
+      // El del día que no le llegó también lo ha hecho, por su cuenta: quien lo mandó lo ve terminado, como siempre, y aquí no se le nombra.
+      if (!row.toHidden) out.push({ id: row.id, from: users().toPublic(users().getById(row.fromUser)), result: parseJson(row.fromResult) });
     }
     return out;
   }
@@ -278,10 +289,12 @@ export default function createCrosswordSendsService(ctx) {
     sql.hide.run(row.id);
     sql.removeFinished.run(row.toUser, `s-${row.id}`);
   }
+  /** Una queja se lleva todo lo de `from` que `to` no haya terminado, también los crucigramas ya hechos. */
+  const hideWaiting = (from, to) => { for (const row of sql.openFrom.all({ from, to, now: ctx.now() })) if (!row.toHidden) hide(row); };
   const viewOf = (user, id) => view(own(user, id), user.id);
 
   return {
     list, send, gesture, markSeen, discard, forPlay, onDone, countNews, gestures: SEND_GESTURES.length,
-    assertOn, assertReach, assertRoom, place, announce, leftToday, leftForFriend, receivedMessage, canReport, hide, viewOf,
+    assertOn, assertReach, assertRoom, place, announce, leftToday, leftForFriend, receivedMessage, canReport, hide, hideWaiting, viewOf,
   };
 }

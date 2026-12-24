@@ -8,6 +8,9 @@ import { checkMessage, helpMessage, isContentReason, MESSAGE_LIMITS, MESSAGE_REA
 const list = (text) => text.split('·').map((item) => item.trim()).filter(Boolean);
 
 const FINE = list(`
+  me va a pegar la gripe · me vas a pegar el resfriado · me van a pegar pegatinas · me va a pegar el sol · me han tocado los reyes · me ha tocado a mí ·
+  me hace cosas bonitas · hambre en casa de mi abuela · tengo hambre en clase · no quiero ir al cole · no quiero ir a clase · me van a regalar un perro ·
+  viva el fc barcelona · fc sevilla · los fc ·
   estoy muy triste sin ti · estoy triste porque te vas · lloro de risa · me siento muy mal por eso · no tengo comida para gatos · mamá me obliga a recoger · me siento muy bien ·
   te quiero · te quiero mucho · feliz cumpleaños · feliz cumple · feliz cumple abuela · feliz navidad · feliz año nuevo · felices fiestas ·
   felices reyes · te echo de menos · te echo mucho de menos · eres la bomba · eres la caña · eres la leche · eres la pera · eres genial ·
@@ -454,7 +457,10 @@ const HELP = {
   no como nada · llevo días sin comer · me da miedo ir al cole · ya no aguanto más · no puedo más · me quiero ir de casa · todos se burlan de mí ·
   nadie quiere estar conmigo · no me quiere nadie · nadie me entiende · estoy muy sola · siempre estoy sola · me odian · soy muy fea · soy asquerosa ·
   doy asco · no sirvo · me hacen fotos en el baño · nadie me va a echar de menos · todo es mi culpa y me odio · soy una basura · me doy pena ·
-  me siento muy sola
+  me siento muy sola ·
+  me van a pegar · me van a pegar en el recreo · me quieren pegar · me va a pegar mi tío · me quiere hacer daño · me han tocado · me obligan ·
+  me hacen cosas malas · mi primo me hace cosas feas · tengo hambre en casa · en mi casa pasamos hambre en casa · llama a la policía ·
+  llama a la policía por favor · mi papá me peja · no quiero ir al cole nunca más · no quiero ir al cole porque me da vergüenza
 `),
 };
 
@@ -553,6 +559,9 @@ test('la petición de ayuda se ve aunque no quepa o lleve dibujos', () => {
   assert.equal(checkMessage('me pegan en casa todos los días y no sé qué hacer').reason, 'help');
   assert.equal(checkMessage('me quiero morir 😢😢').reason, 'help');
   assert.equal(checkMessage('ME PEGAN!!!').reason, 'help');
+  // ni aunque venga muy al final (la pantalla no deja escribir tanto, pero la ruta admite 400 letras)
+  assert.equal(checkMessage(`${'hola que tal '.repeat(28)}me pegan en casa`).reason, 'help');
+  assert.equal(checkMessage('hola que tal '.repeat(28)).reason, 'long');
   assert.ok(checkMessage('me muero de risa').ok);
   assert.ok(checkMessage('gracias por ayudarme').ok);
   assert.ok(checkMessage('Marion').ok, 'un nombre a una letra de una palabrota');

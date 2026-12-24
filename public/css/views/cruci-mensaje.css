@@ -34,7 +34,7 @@
 .cruc-mensaje__casillas i.es-de-mas { background: #E7DDF2; box-shadow: inset 0 0 0 2px #7A5AA8; color: #4B2E78; }
 .cruc-mensaje__quedan { margin: 0; font: 700 var(--fs-md)/1.25 var(--font-body); } .cruc-mensaje__quedan.es-de-mas { color: #4B2E78; }
 .cruc-mensaje__grupos { display: flex; flex-wrap: wrap; gap: .4rem; }
-.cruc-mensaje__grupo { appearance: none; border: 0; min-height: 2.75rem; padding: .3rem .9rem; border-radius: 99px; cursor: pointer; background: #F1DFB9; color: #5A3512; font: 600 var(--fs-sm)/1.1 var(--font-display); } .cruc-mensaje__grupo[aria-pressed='true'] { background: #1F6F78; color: #fff; }
+.cruc-mensaje__grupo { appearance: none; border: 0; min-height: max(2.75rem, 44px); padding: .3rem .9rem; border-radius: 99px; cursor: pointer; background: #F1DFB9; color: #5A3512; font: 600 var(--fs-sm)/1.1 var(--font-display); } .cruc-mensaje__grupo[aria-pressed='true'] { background: #1F6F78; color: #fff; }
 .cruc-mensaje__frases { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: .5rem; }
 .cruc-mensaje__frase { appearance: none; min-height: 3.1rem; padding: .5rem .9rem; border: 0; border-radius: .9rem; cursor: pointer; text-align: left; background: #fff; color: #3B2412; box-shadow: inset 0 0 0 2px #E0C48E, 0 .16rem 0 #CDA871; font: 600 var(--fs-md)/1.2 var(--font-display); } .cruc-mensaje__frase:hover { background: #FFF3C9; } .cruc-mensaje__frase:active { transform: translateY(.12rem); box-shadow: inset 0 0 0 2px #E0C48E; }
 .cruc-mensaje__grupo:focus-visible, .cruc-mensaje__frase:focus-visible { outline: 3px solid #1F4FBF; outline-offset: 2px; }
@@ -68,4 +68,4 @@ p.cruc-mensaje__dicho { margin: 0; font: 600 var(--fs-xl)/1.15 var(--font-displa
 .cruc-calma { background: #F3FAF7; color: #173A3A; } .cruc-calma .modal__title { color: #173A3A; text-shadow: none; }
 .cruc-calma .modal__body { display: grid; gap: .8rem; text-align: left; font: 600 var(--fs-lg)/1.5 var(--font-body); color: #173A3A; } .cruc-calma .modal__body p { margin: 0; }
 .cruc-calma__lumi > svg { display: block; width: 6rem; height: auto; }
-.cruc-calma__oir { appearance: none; justify-self: start; min-height: 2.75rem; display: inline-flex; align-items: center; gap: .5rem; padding: .3rem 1rem; border: 0; border-radius: 99px; background: #D3EAE3; color: #173A3A; font: 700 var(--fs-md)/1 var(--font-body); cursor: pointer; } .cruc-calma__oir:focus-visible { outline: 3px solid #1F4FBF; outline-offset: 2px; }
+.cruc-calma__oir { appearance: none; justify-self: start; min-height: max(2.75rem, 44px); display: inline-flex; align-items: center; gap: .5rem; padding: .3rem 1rem; border: 0; border-radius: 99px; background: #D3EAE3; color: #173A3A; font: 700 var(--fs-md)/1 var(--font-body); cursor: pointer; } .cruc-calma__oir:focus-visible { outline: 3px solid #1F4FBF; outline-offset: 2px; }

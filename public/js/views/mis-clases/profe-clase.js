@@ -16,9 +16,12 @@ import { StudentsTab } from './profe-alumnos.js';
 import { ProgressTab } from './profe-seguimiento.js';
 import { SettingsTab } from './profe-ajustes.js';
 import { MessagesTab } from './profe-mensajes.js';
+import { WaitingBox, waitingOf } from './profe-visto-bueno.js';
 import { StudentView } from './profe-ficha.js';
 import { openGiftDialog } from './profe-premios.js';
 import { gameAvailable } from '/js/core/games.js';
+import { control, onControl } from '/js/core/control.js';
+import { roomClient as rc } from '/js/online/room-client.js';
 
 const TABS = ['deberes', 'alumnos', 'seguimiento', 'mensajes', 'ajustes'];
 const WATCH_MS = 8000;                        // cada cuánto se mira si ha entrado alguien (solo cuando se está esperando)
@@ -27,7 +30,7 @@ export function GroupView(ctx) {
   if (ctx.query.alumno) return StudentView(ctx);
   const id = ctx.params.id;
   /** La clase tal como la manda GET /api/groups/:id. */
-  const S = { group: null, members: [], homework: [], alerts: { n: 0, help: 0 } };
+  const S = { group: null, members: [], homework: [], alerts: { n: 0, help: 0, waiting: 0 } };
   const newUrl = `#/mis-clases/${id}/deberes/nuevo`;
 
   const header = ScreenHeader({ title: 'Clase', icon: 'clase', back: '/mis-clases', backLabel: 'Volver a mis clases' });
@@ -59,8 +62,20 @@ export function GroupView(ctx) {
     Object.assign(S, fresh);
     for (const fn of [...watchers]) fn(S.members.length);
     if (wasEmpty) paintJoin();
-    paintHead(); students.refresh(); homework.refresh();
+    paintHead(); students.refresh(); messages.refreshWaiting(); homework.refresh(); paintAlerts();
   }, WATCH_MS);
+  /** Ha entrado alguien con los mensajes escritos encendidos: espera el visto bueno. */
+  ctx.onCleanup(rc.on('class_waiting', async (m) => {
+    if (String(m.groupId) !== String(id) || !S.group) return;
+    const fresh = await ctx.api.get(`/groups/${id}`, { signal: ctx.signal, retries: 0 }).catch(() => null);
+    if (!fresh) return;
+    const wasEmpty = !S.members.length;
+    Object.assign(S, fresh);
+    for (const fn of [...watchers]) fn(S.members.length);
+    if (wasEmpty) paintJoin();
+    paintHead(); students.refreshSoft(); messages.refreshWaiting(); paintAlerts();
+  }));
+  onControl(ctx, () => { if (tabs) { students.refreshWaiting(); messages.load(); } });
 
   /* ---------- pintar ---------- */
   function paintHead() {
@@ -92,18 +107,26 @@ export function GroupView(ctx) {
 
   const giveCoins = () => openGiftDialog(ctx, { groupId: id, members: S.members, onGiven: () => students.gifts.load(), onGone: () => load() });
 
-  const env = { ctx, id, S, patchGroup, groupChanged, newUrl, membersChanged: () => { paintHead(); if (!S.members.length) paintJoin(); }, reload: load };
+  function membersChanged() { paintHead(); if (!S.members.length) paintJoin(); students.refreshWaiting(); messages.refreshWaiting(); paintAlerts(); ctx.session.refresh(); }
+  /** El recuadro del visto bueno: sale en «Alumnos» y en «Mensajes», y lo que se hace en uno se ve en el otro. */
+  const WaitingList = () => WaitingBox(ctx, {
+    group: () => S.group, members: () => S.members, failed: (e) => { actionFailed(ctx, e); if (e?.status === 404) load(); },
+    approved: (ids) => { for (const m of S.members) if (ids.includes(m.userId)) m.approved = true; membersChanged(); },
+    removed: (gone) => { S.members = S.members.filter((m) => m.userId !== gone.userId); students.refresh(); membersChanged(); },
+  });
+
+  const env = { ctx, id, S, patchGroup, groupChanged, newUrl, membersChanged, WaitingList, reload: load };
   const homework = HomeworkTab(env), students = StudentsTab(env), progress = ProgressTab(env), settings = SettingsTab(env), messages = MessagesTab(env, { onPending: paintAlerts });
   function paintAlerts(a = S.alerts) {                                 // { n, help }: lo que hay sin ver en «Mensajes»; lo mira también la pestaña de ajustes
-    S.alerts = a;
-    const { n } = a;
+    const waiting = control.messagesOn() ? waitingOf(S.members).length : 0, n = a.n + waiting;       // apagados, sin meter prisa
+    S.alerts = { ...a, waiting };
     tabs?.setBadge('mensajes', n ? h('span.chip.mcp-tabcount.is-warn', String(n)) : null);
-    alertHost.hidden = !n || tabs?.value === 'mensajes';
-    if (n) mount(alertHost, icon('info', { size: 26 }), h('b', porRevisar(a)), Button({ label: 'Verlo', size: 'sm', dataset: { act: 'ver-mensajes' }, onClick: () => { tabs.select('mensajes'); tabChanged('mensajes'); } }));
+    alertHost.hidden = !n || tabs?.value === 'mensajes' || (!a.n && tabs?.value === 'alumnos');       // ya lo tiene delante
+    if (n) mount(alertHost, icon('info', { size: 26 }), h('b', porRevisar(S.alerts)), Button({ label: 'Verlo', size: 'sm', dataset: { act: 'ver-mensajes' }, onClick: () => { tabs.select('mensajes'); tabChanged('mensajes', { toPending: true }); } }));
   }
-  function tabChanged(tab) {
+  function tabChanged(tab, { toPending = false } = {}) {
     history.replaceState(history.state, '', `#/mis-clases/${id}${tab === 'deberes' ? '' : `?ver=${tab}`}`);
-    if (tab === 'mensajes') messages.open();
+    if (tab === 'mensajes') { if (toPending) messages.openPending(); else messages.open(); }
     paintAlerts();
   }
 
@@ -124,7 +147,7 @@ export function GroupView(ctx) {
       mount(tabsHost, tabs);
     }
     paintHead(); paintJoin();
-    homework.refresh(); students.refresh(); settings.refresh(); messages.load();
+    homework.refresh(); students.refresh(); settings.refresh(); messages.load(); paintAlerts();
     if (first) fx.stagger([joinHost, tabsHost], { step: 60 });
   }
 

@@ -10,14 +10,14 @@ const DELETED_PLAYER = 'Jugador eliminado';
 const SECRET_COLUMN = /_hash$/;
 const HIDDEN_COLUMNS = { solo_games: ['state'], adult_set_passwords: ['sealed', 'key_id'],
   // de un mensaje secreto, lo escrito; no el tablero ni si alguien se ha quejado o no le ha llegado: quien lo mandó no tiene que enterarse por aquí
-  crossword_messages: ['board', 'reported_at', 'reviewed_at', 'held'], crossword_message_groups: ['reviewed_at'], crossword_sends: ['to_hidden'] };
+  crossword_messages: ['board', 'reported_at', 'reviewed_at', 'held'], crossword_message_groups: ['reviewed_at'], crossword_sends: ['to_hidden', 'gesture_held'] };
 // Columnas que ni se leen: las fotos (o los sonidos) pueden ser 40 MB y en el JSON no se podrían ver. En su lugar va su dirección.
 const EXPORT_AS = { custom_images: { data: "'/img/foto/' || id AS url" }, custom_sounds: { data: "'/snd/audio/' || id AS url" } };
 // Tablas en las que solo se exportan las filas de las que el jugador es dueño (no las que otros tienen
 // sobre él): en friend_blocks, a quién ha rechazado o bloqueado él, no quién le ha bloqueado a él.
-// En crossword_messages, los mensajes que ha escrito, no los que le han escrito a él.
+// En crossword_messages, los mensajes que ha escrito, no los que le han escrito a él. En crossword_message_quiet, de quién se ha quejado él, no quién de él.
 // En teacher_gifts y teacher_help_gifts, los premios que ha recibido, no los que ha dado a sus alumnos.
-const OWNER_COLUMN = { friend_blocks: 'user_id', teacher_gifts: 'user_id', teacher_help_gifts: 'user_id', crossword_messages: 'from_user' };
+const OWNER_COLUMN = { friend_blocks: 'user_id', teacher_gifts: 'user_id', teacher_help_gifts: 'user_id', crossword_messages: 'from_user', crossword_message_quiet: 'user_id' };
 // Tablas con documentos JSON de varios jugadores donde puede quedar el apodo de la cuenta borrada.
 // `byMatch`: solo puede aparecer en las partidas que jugó o dirigió (las de orphanMatchIds), así que no
 // hace falta recorrer la tabla entera (crece sin límite y el borrado bloquea el servidor mientras dura).
@@ -208,6 +208,7 @@ export default function createAccountDataService(ctx) {
     });
     if (deleted) {
       ctx.services.adults?.forgetUser(userId);
+      ctx.services.crosswordMessages?.takeBackApart();      // con una cuenta de profe se van sus clases
       for (const conn of [...ctx.gateway.connectionsOfUser(userId)]) conn.close(ctx.gateway.CLOSE_CODES.KICKED, 'account_deleted');
       if (soldPacks) ctx.services.control.announce();
     }

@@ -296,6 +296,7 @@ export default function createUsersService(ctx) {
   function setTeacher(userId, enabled) {
     if (typeof enabled !== 'boolean') throw errors.validation('«cuenta de profe» tiene que ser sí o no.', { field: 'enabled' });
     if (!sql.setTeacher.run(enabled ? 1 : 0, ctx.now(), userId).changes) throw errors.notFound('No encontramos a ese jugador.');
+    ctx.services.crosswordMessages?.takeBackApart();      // sus clases dejan de contar: lo que solo vale entre compañeros
     return enabled;
   }
 

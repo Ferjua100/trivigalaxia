@@ -169,11 +169,11 @@ export default async function view(ctx) {
     faltaSello = !!finished?.mapDone;
     if (finished) ensenarFinal(finished, true); else ensenarSinPremio();
   }
-  /** Tras uno que no es de un mapa (o el último de uno), qué toca después. Si tarda o no se sabe, el final sale sin ello. */
+  /** Tras uno enviado (o el último de un mapa), qué toca después. Si tarda o no se sabe, el final sale sin ello. Tras el diario no se ofrece nada: se vuelve. */
   let luego = null;                             // { maps, siguiente: id de mapa | null, seguir: { play, name } | null }
   async function mirarLoSiguiente(finished) {
     luego = null;
-    if (finished.next || !gameAvailable('crosswords')) return;
+    if (finished.next || v.kind === 'daily' || !gameAvailable('crosswords')) return;
     const pide = (async () => {
       const d = await inicio(ctx, { fresh: true }), id = finished.openedMaps?.[0] ?? mapaActual({ ...d, resume: null }), suyo = d.maps.find((m) => m.id === id);
       const quedan = suyo?.open && suyo.done < CROSSWORDS.perMap;

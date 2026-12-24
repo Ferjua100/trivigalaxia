@@ -627,7 +627,7 @@ texto: el teclado del móvil no se abre.
 
 **Ayudas.** Se descuentan a la vista al tocarlas y vuelven si no salen. Las peticiones de una partida van de una en una y en orden.
 
-**Final.** «Siguiente», «Volver al mapa» (lleva al mapa aunque se entrara con «¡Jugar!» desde el inicio), «Enviar a un amigo» (siempre a la vista, sin deslizar), «Ver el tablero» y, en uno ya hecho, «Jugar otra vez». Tras el diario, «Seguir en <mapa>». Las ayudas ganadas van juntas
+**Final.** «Siguiente», «Volver al mapa» (lleva al mapa aunque se entrara con «¡Jugar!» desde el inicio), «Enviar a un amigo» (siempre a la vista, sin deslizar), «Ver el tablero» y, en uno ya hecho, «Jugar otra vez». Tras el diario, solo «Volver» (decisión del dueño, 24-dic); tras uno enviado por un amigo, «Seguir en <mapa>». Las ayudas ganadas van juntas
 en una tarjeta; subir de nivel y los logros se enseñan después, o al pulsar un botón antes de irse.
 
 - **Mapa entero**: «¡A por el sello!» lleva a `verMapaCompleto`: el matasellos cae sobre el sello y el mapa siguiente se enciende. Con «menos movimiento», ya puesto. No se puede uno ir del final sin verlo.

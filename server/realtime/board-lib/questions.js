@@ -1,0 +1,108 @@
+// «El Gran Viaje» en línea · LAS PREGUNTAS DEL TABLERO: las del turno, la final y las de la ballena (docs/TABLERO-ONLINE.md §3.3).
+// Las de los minijuegos son de minis/material.js.
+//
+//   levelOf(member)                   la dificultad con la que juega: la suya, si el profe la tiene encendida
+//   levels()                          las que se pueden elegir
+//   usablePacks(userId)               los planetas que puede elegir quien crea la sala: suyos, encendidos y con preguntas bastantes
+//   assertPacks(userId, ids, { kept }) lanza `locked` o `packs_short` si alguno no vale. `kept`: los que ya estaban en la sala (valen aunque quien manda ahora no los tenga)
+//   forTurn(room, packId)             una por NIVEL del mismo planeta: quien tiene el de quien juega contesta exactamente la suya → Map id de jugador → { q, key, question }
+//   forWhale(room, members)           a cada uno la suya, de cualquier planeta de la partida y distinta de las de los demás de su nivel mientras haya
+//   ms(served)                        lo que se tiene para contestar: la más larga de las servidas
+//   check({ q, key }, answer) · reveal({ q, key })
+// Ninguna se repite en la partida mientras queden (`game.asked`, que comparte con los minijuegos). Sonido, solo si lo quieren todos los de la sala.
+import { BOARD_CONFIG, BOARD_ERRORS, answerMs } from '../../../shared/tablero/online.js';
+import { AppError, errors } from '../../lib/errors.js';
+import { rtError } from '../lib/config.js';
+import { activePlayers } from './views.js';
+
+const MAX_DIFFICULTY = Math.max(...BOARD_CONFIG.difficulties);
+
+export function createQuestions(hub) {
+  const { ctx } = hub;
+  const { control, packs, questions, customPacks } = ctx.services;
+  /** planeta → ¿tiene bastantes en cada nivel? Sin contar las de sonido, que pueden no salir. Se olvida si el profe cambia algo (hub.controlChanged). */
+  const enough = new Map();
+
+  const levels = () => BOARD_CONFIG.difficulties.filter((d) => control.isDifficultyOn(d));
+  const levelOf = (member) => Math.min(MAX_DIFFICULTY, control.effectiveDifficulty(member.difficulty));
+
+  function hasEnough(packId) {
+    if (!enough.has(packId)) {
+      enough.set(packId, BOARD_CONFIG.difficulties.every((difficulty) => questions.pickQuestions({
+        packIds: [packId], difficulty, count: BOARD_CONFIG.minQuestions, avoidSeen: false, formats: true, mix: false, running: true,
+      }).length >= BOARD_CONFIG.minQuestions));
+    }
+    return enough.get(packId);
+  }
+  /** Los de los profes se pueden cambiar: se cuentan cada vez. */
+  const customEnough = (packId, userId) => questions.pickQuestions({
+    userId, packIds: [packId], difficulty: 'any', count: BOARD_CONFIG.minQuestions, avoidSeen: false, formats: true, sounds: control.isSoundsOn(), mix: false,
+  }).length >= BOARD_CONFIG.minQuestions;
+
+  function usablePacks(userId) {
+    const own = control.activePacks().filter((pack) => packs.owns(userId, pack.id) && hasEnough(pack.id)).map((pack) => pack.id);
+    const custom = (customPacks?.listPlayable(userId) ?? []).filter(Boolean).map((pack) => pack.id).filter((id) => usableCustom(userId, id, false) === null);
+    return [...own, ...custom];
+  }
+  /** null si vale; si no, el error. */
+  function usableCustom(userId, packId, kept) {
+    try {
+      if (kept ? !customPacks.isRoomPack(packId, userId) : !customPacks.requirePlayable(userId, packId)) return 'short';
+      return customEnough(packId, userId) ? null : 'short';
+    } catch (err) {
+      if (!(err instanceof AppError)) throw err;
+      if (err.code === 'locked' && err.details?.reason !== 'pack_off') return errors.locked(err.message, { field: 'packs', ...err.details });
+      return kept || err.code !== 'not_found' ? 'short' : errors.validation('Ese paquete propio no existe o no es tuyo.', { field: 'packs' });
+    }
+  }
+  function assertPacks(userId, ids, { kept = [] } = {}) {
+    const short = [];
+    for (const id of ids) {
+      const stays = kept.includes(id);
+      if (questions.isProviderPack(id)) {
+        const problem = usableCustom(userId, id, stays);
+        if (problem === 'short') short.push(id); else if (problem) throw problem;
+        continue;
+      }
+      if (!packs.get(id)) throw errors.validation('Uno de los planetas elegidos no existe.', { field: 'packs' });
+      if (!stays && !packs.owns(userId, id)) throw errors.locked('Solo puedes elegir planetas que ya sean tuyos.', { field: 'packs' });
+      if (!control.isPackOn(id) || !hasEnough(id)) short.push(id);
+    }
+    if (short.length) throw rtError(BOARD_ERRORS.packsShort, short.length === 1 ? 'Hoy un planeta no se puede usar. Elige otro.' : 'Hoy hay planetas que no se pueden usar. Elige otros.', 409, { packIds: short });
+  }
+
+  /** ¿Pueden salir preguntas con sonido? Solo si las quieren y las saben reproducir todos los que siguen (las capacidades son de su última conexión). */
+  const soundsOk = (room) => control.isSoundsOn() && activePlayers(room).every((member) => member.sounds && ctx.services.users.getById(member.userId)?.settings.questionSounds !== false);
+
+  /** Una pregunta de ese nivel. Si ya no quedan sin repetir, se repite: mejor eso que quedarse sin turno. */
+  function pickOne(room, { packIds, level, userId }) {
+    const { game } = room, base = { userId, packIds, count: 1, fillMax: MAX_DIFFICULTY, fillOnly: control.difficultyLimit(), difficulty: level, formats: true, sounds: soundsOk(room), running: true };
+    const [q] = [{ excludeIds: game.asked }, { excludeIds: game.asked, fill: true }, { fill: true }, { fill: true, packIds: game.packs }, { fill: true, packIds: game.packs, sounds: true, fillMax: Infinity, fillOnly: null }]
+      .reduce((found, extra) => (found.length ? found : questions.pickQuestions({ ...base, ...extra })), []);
+    if (!q) throw errors.internal('No quedan preguntas para seguir.');
+    if (!game.asked.includes(q.id)) game.asked.push(q.id);
+    const { question, key } = questions.toPublicQuestion(q);
+    return { q, key, question };
+  }
+
+  function forTurn(room, packId) {
+    const byLevel = new Map(), out = new Map(), turn = room.players.get(room.game.players[room.game.turn].id);
+    // El primero, quien juega: la pregunta de su nivel se elige con SU historial.
+    for (const member of [turn, ...activePlayers(room).filter((m) => m !== turn)]) {
+      const level = levelOf(member);
+      if (!byLevel.has(level)) byLevel.set(level, pickOne(room, { packIds: [packId], level, userId: member.userId }));
+      out.set(member.id, byLevel.get(level));
+    }
+    return out;
+  }
+  const forWhale = (room, members) => new Map(members.map((member) => [member.id, pickOne(room, { packIds: room.game.packs, level: levelOf(member), userId: member.userId })]));
+
+  /** El tiempo es para todos el mismo: el de la que más pide. Con sonido, además, lo que tarda en oírse. */
+  const ms = (served) => Math.round(Math.max(...[...served.values()].map(({ q }) => answerMs(Math.min(MAX_DIFFICULTY, q.d), q.t) + ctx.services.sounds.leadMs(q))) * hub.timings.secondMs / 1000);
+
+  return {
+    levels, levelOf, forget: () => enough.clear(), usablePacks, assertPacks, forTurn, forWhale, ms,
+    check: ({ q, key }, answer) => questions.checkAnswer(q, key, answer),
+    reveal: ({ q, key }) => questions.reveal(q, key),
+  };
+}

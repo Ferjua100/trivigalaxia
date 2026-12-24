@@ -53,6 +53,7 @@
 .online-mode > .modecard--lg .modecard__art { width: 7rem; height: 7rem; top: -2rem; right: .5rem; }   /* la copa es alta: que no pise el título */
 @media (min-width: 44rem) {
   .online-modes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .online-modes[data-n='4'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .online-modes[data-n='2'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }     /* con modos apagados por el profe */
   .online-modes[data-n='1'] { grid-template-columns: minmax(0, 1fr); }
 }

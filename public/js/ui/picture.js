@@ -85,11 +85,16 @@ export function OptionThumbs(o = {}) {
   }));
 }
 
+let onShow = null;      // la que está ampliada ahora
+/** Cierra la imagen ampliada, si hay alguna: la partida ha seguido y taparía lo nuevo. */
+export const closePicture = () => onShow?.close();
+
 /** Abre la imagen en grande. o: { onClose }. Devuelve el modal (m.close() lo cierra). */
 export function openPicture(img, o = {}) {
   const alt = String(img?.alt ?? '').trim() || NO_ALT;
-  const m = Modal({ ariaLabel: `Imagen ampliada: ${alt}`, size: 'xl', class: 'modal--picture', content: Picture(img, { alt }), onClose: o.onClose });
+  const m = Modal({ ariaLabel: `Imagen ampliada: ${alt}`, size: 'xl', class: 'modal--picture', content: Picture(img, { alt }), onClose: (...a) => { if (onShow === m) onShow = null; o.onClose?.(...a); } });
   m.body.addEventListener('click', () => m.close());      // tocarla otra vez también la cierra
+  onShow = m;
   return m.open();
 }
 

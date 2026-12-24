@@ -4,7 +4,7 @@
 // pasarelas doradas en espiral que llevan a la Gran Estrella, remolinos que hacen de atajo y bichos por los rincones.
 //
 // Un mapa es DATOS + ASPECTO (docs/TABLERO-MAPAS.md, «Interfaz de un mapa»). Este módulo exporta la interfaz completa:
-//   DATOS (./estelar-datos.js: puros, sin DOM y sin más import que ../reglas.js; el día del motor se mudan a shared/)
+//   DATOS (./estelar-datos.js: puros, sin DOM y sin más import que ../reglas.js; están en shared/tablero/)
 //     id · name · blurb
 //     layout({ vertical, planets })   casillas, enlaces, puertas, salida, bandeja del dado (apaisado 1500×1080 o de pie 1040×1500)
 //     spec(layout, packs)             reparte estaciones, planetas y casillas especiales y coloca los rótulos (3, 4 o 6 planetas)
@@ -292,14 +292,14 @@ function decor(K, L) {
   const clear = (x, y, r) => L.cells.every((c) => Math.hypot(c.x - x, c.y - y) > c.r + r) && L.stations.every((st) => Math.hypot(st.planet.x - x, st.planet.y - y) > bodyR(st.pack, st.planet.size) + r * 0.7 && !boxHit(boxAt(x, y, r * 2, r * 2), st.label.box)) && taken.every((t) => !boxHit(boxAt(x, y, r * 2, r * 2), t));
   fixed.push(co('gato', 470, 30, 0.6, ['El Gato', 46, 92]), co('corona', 990, 26, 0.56, ['La Corona', 46, 92]), co('pez', 450, 1002, 0.6, ['El Pez', 49, 80]), co('carro', 990, 1004, 0.56, ['El Carro', 56, 84]));
   // los personajes grandes: en su rincón o, si hay parajes sin planeta (partidas a 3 y 4), allí y a lo grande, con su nombre
-  const spares = [...(L.spares ?? [])];
+  const spares = [...(L.spares ?? [])]; let home = null;      // home: el rincón de la ballena, de donde sale a buscar a la gente (../sorpresas/ballena.js)
   LANDMARKS.forEach((lm, i) => {
     const sp = spares.length && (lm.home == null || i < 3 || spares.length > 1) ? spares.shift() : null;
     if (sp) {
       const spot = landmarkSpot(L, lm, sp, taken);
-      live.push(g({ transform: tr(spot.x, spot.y, spot.s * k), class: 'tb-landmark' }, [lm.bob ? g({ class: lm.bob }, lm.make(K)) : lm.make(K)]));
+      live.push(g({ transform: tr(spot.x, spot.y, spot.s * k), class: 'tb-landmark' }, [lm.bob ? g({ class: lm.bob }, lm.make(K)) : lm.make(K)])); if (!i) home = { node: live.at(-1), x: spot.x, y: spot.y, s: spot.s * k };
       live.push(outlined(spot.label.x, spot.label.y, lm.name, 19 * k, '#E4E8FF', '#141A5C', 5, { 'font-family': FONT_BODY, 'font-style': 'italic', 'font-weight': 800 }));
-    } else if (lm.home) { const [hx, hy] = place(lm.home[0], lm.home[1]); if (clear(hx, hy, 52 * lm.home[2] * k)) live.push(at(lm.home[0], lm.home[1], lm.make(K), lm.home[2], lm.bob)); }
+    } else if (lm.home) { const [hx, hy] = place(lm.home[0], lm.home[1]); if (clear(hx, hy, 52 * lm.home[2] * k)) { live.push(at(lm.home[0], lm.home[1], lm.make(K), lm.home[2], lm.bob)); if (!i) home = { node: live.at(-1), x: hx, y: hy, s: lm.home[2] * k }; } }
   });
   { // la luna dormilona y el rótulo de su nebulosa: donde no haya casillas
     const [nx, ny] = place(904, 792);
@@ -323,7 +323,7 @@ function decor(K, L) {
   live.push(g({ class: 'tb-shoot' }, [P('M0 0L-70 26', null, stroke(shoot, 3)), spark(0, 0, 6, '#FFFFFF')]));
   // un cohete pequeño cruza el mapa de vez en cuando
   live.push(g({ class: 'tb-fly' }, [g({ transform: `${tr(...place(430, 930))} rotate(62)` }, [nest(rocketEl({ size: null, animated: false }), -24, -29, 48, 57.6)])]));
-  return { fixed, live };
+  return { fixed, live, home };
 }
 
 // ═════════════════════════ Sendero y pasarelas (lienzo fijo) ═════════════════════════
@@ -415,12 +415,13 @@ const DRAW = { planet: planetCell, station: padCell, worm: wormCell, comet: come
  * Pinta el mapa de una partida. El tablero (../nucleo.js) pone encima lo común: pistas, dado, fichas, etiquetas y efectos.
  * @param {object} L  spec()
  * @param {{fixed:object, live:object, top:object}} K  la caja de pinturas (kit) de cada lienzo
- * @returns {{fixed:Array, live:Array, names:Array}}
+ * @param {{surprise?:boolean}} [o]  con la sorpresa encendida, devuelve también `loose.home`: el dibujo pequeño de la ballena y su sitio (null si no cabe)
+ * @returns {{fixed:Array, live:Array, names:Array, loose:{home:object|null}|null}}
  *   fixed: lienzo FIJO (cielo, sendero, bandeja, casillas): se pinta una vez y no se anima nunca
  *   live:  lienzo VIVO (puertas, planetas de las estaciones, banderín, Gran Estrella, bichos, remolinos): lo poco que se mueve
  *   names: rótulos de las estaciones; van en el lienzo de JUEGO, por encima de las fichas
  */
-export function paint(L, { fixed: KF, live: KL, top: KT }) {
+export function paint(L, { fixed: KF, live: KL, top: KT }, { surprise = false } = {}) {
   const k = L.k, tray = L.tray;
   const dec = decor(KF, L), scenes = L.stations.map((st) => stationScene(KF, KL, st, L, KT)), sun = greatStar(KL, { ribbonSize: 21 * k });
   const fixed = [
@@ -446,7 +447,7 @@ export function paint(L, { fixed: KF, live: KL, top: KT }) {
     g({ class: 'tb-l-decor' }, dec.live),
     wormsNode(KL, L, DRAW),
   ];
-  return { fixed, live, names: scenes.map((s) => s.label) };
+  return { fixed, live, names: scenes.map((s) => s.label), loose: surprise ? { home: dec.home } : null };
 }
 
 /**

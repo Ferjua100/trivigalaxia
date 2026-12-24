@@ -85,6 +85,7 @@ export default function createImagesService(ctx) {
       "SELECT state FROM solo_games WHERE instr(state, 'foto:') > 0",
       "SELECT value FROM app_kv WHERE key = 'solo:parked' AND instr(value, 'foto:') > 0", // apartadas al apagar: aquí aún no han vuelto (services/games.js)
       "SELECT state FROM saved_rooms WHERE instr(state, 'foto:') > 0", // al arrancar se limpia antes de recuperar las salas (AULA §4)
+      "SELECT state FROM board_saved_rooms WHERE instr(state, 'foto:') > 0",
     ].map((query) => db.prepare(query).pluck()),
   };
 
@@ -268,6 +269,7 @@ export default function createImagesService(ctx) {
     const unused = new Set(sql.olderThan.all(ctx.now() - PHOTO_GRACE_MS));
     const keep = (text) => { for (const [, id] of text.matchAll(PHOTO_IN_TEXT)) unused.delete(id); };
     if (unused.size) keep(JSON.stringify(ctx.services.online?.questionsInPlay?.() ?? []));
+    if (unused.size) keep(JSON.stringify(ctx.services.boardRooms?.questionsInPlay?.() ?? []));
     for (const query of sql.uses) {
       if (!unused.size) return 0;
       for (const text of query.iterate()) keep(text);

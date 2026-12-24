@@ -59,6 +59,7 @@ async function mount(host) {
         h('p', { class: 'tb-mapcard__meta', text: `Una tirada: hasta ${out.exactos} destinos justos (tope: ${MAX_EXACT}) y hasta ${out.destinos} contando las paradas en estaciones (tope: ${MAX_OPTIONS})` }),
         h('p', { class: 'tb-mapcard__meta', text: `Tablero: hasta ${heavy} nodos${heavy > NODES_MAX ? ` (¡demasiados! El tope es ${NODES_MAX})` : ''} · miniatura: ${out.miniatura} nodos` }),
         h('a', { class: 'tb-mapcard__go', href: `/dev/tablero.html?mapa=${m.id}`, text: `Jugar en ${info.name}` }),
+        ['estelar', 'solar', 'juguete'].includes(m.id) ? h('a', { class: 'tb-mapcard__go', href: `/dev/tablero-sorpresas.html?mapa=${m.id}`, text: 'Ver su sorpresa' }) : null,
       ]),
     ]));
   }

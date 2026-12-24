@@ -91,7 +91,7 @@ export function createHub(ctx) {
   function newCode() {
     for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt++) {
       const code = Array.from({ length: ROOM.codeLength }, () => ROOM.codeAlphabet[randomInt(ROOM.codeAlphabet.length)]).join('');
-      if (!hub.rooms.has(code) && !online()?.rooms.has(code) && !containsProfanity(code)) return code;
+      if (!hub.rooms.has(code) && !online()?.rooms.has(code) && !ctx.services.boardRooms?.rooms.has(code) && !containsProfanity(code)) return code;
     }
     throw errors.internal('Ahora mismo no se pueden crear más salas. Inténtalo dentro de un momento.');
   }
@@ -169,11 +169,12 @@ export function createHub(ctx) {
     }
     if (!keepQueue) hub.queue.leave(key);
   };
-  /** Antes de sentarse: suelta lo que tenga en cualquiera de los dos juegos. */
+  /** Antes de sentarse: suelta lo que tenga en cualquiera de los tres hubs. */
   hub.releaseSeat = (key, opts) => {
     hub.releaseOwn(key, opts);
     online()?.matchmaking.leave(key, 'left');
     online()?.releaseOwn(key);
+    ctx.services.boardRooms?.releaseOwn(key);
   };
 
   hub.createRoom = (conn, { mode, level }) => {

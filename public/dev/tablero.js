@@ -1,6 +1,6 @@
 // TriviGalaxia · «El Gran Viaje» · DEMO JUGABLE del tablero (public/dev/tablero.html), sin servidor.
 // Una persona lleva a todos los jugadores por turnos: tira el dado, elige casilla, contesta una pregunta de ejemplo del
-// planeta, gana emblemas en las estaciones (si pasa por una que le falta, puede parar; si falla, en su siguiente turno
+// planeta, gana emblemas en las estaciones (a las que se llega con el número justo; si falla, en su siguiente turno
 // puede volver a intentarlo), usa cometas, remolinos y casillas de Lumi, y llega a la Gran Estrella.
 // Aquí vive solo el «pegamento» de la partida de prueba; todo el arte y los movimientos están en /js/art/tablero.js.
 // mountDemo() devuelve la función que lo desmonta todo (oyentes, cámara, tablero y hoja de símbolos): la vista real
@@ -18,12 +18,13 @@
 //   ?planetas=3|4|6     ?jugadores=2..6     ?estado=inicio|mitad|final (cómo empieza la partida)
 //   ?ids=mates,lengua,animales   juega con esos planetas del manifiesto (3, 4 o 6 ids)
 //   ?demo=dado|mover|pregunta|emblema|parada|reintento|atajo|cometa|lumi|puerta|victoria     escenas sueltas (para capturas)
-//                       parada: una tirada que pasa por una estación que falta · reintento: el turno que empieza donde se falló
+//   ?rapida=1           partida rápida: se puede parar en una estación que falta y queda de paso (la opción de la sala)
+//                       parada (con ?rapida=1): una tirada que pasa por una estación que falta · reintento: el turno que empieza donde se falló
 //   ?nombres=Ana,Maximiliano…  cambia los nombres · ?tira=5 fija la tirada de ?demo=dado
 //   ?limpio=1 quita los trucos de prueba · ?pausa=1 deja quieta la escena de ?demo · ?contraste=1 · ?calma=1 · ?grande=1
 //   ?semilla=7 fija el azar de la demo (dado y preguntas), para capturas y pruebas repetibles; sin ella, azar de verdad
 import {
-  loadMap, isMap, DEFAULT_MAP, boardLayout, boardSpec, boardEl, reachable, turnStart, landing, hasAllEmblems, twinHints, optionStats, sampleSpots, cellName, shortName, dataOf, mapWords, cellIconEl, diceEl, passportEl, shapeEl, avatarUse, tripPacks, releaseSheet, modalLayer,
+  loadMap, isMap, DEFAULT_MAP, boardLayout, boardSpec, boardEl, reachable, luckyNumbers, turnStart, landing, hasAllEmblems, twinHints, optionStats, sampleSpots, cellName, shortName, dataOf, mapWords, cellIconEl, diceEl, passportEl, shapeEl, avatarUse, tripPacks, releaseSheet, modalLayer,
   PLAYER_STYLES, WORM_COLORS, WORM_NAMES,
   emblemCeremony, victoryCeremony, questionIntro, planetChooser, boardBanner, boardCamera,
 } from '/js/art/tablero.js';
@@ -102,7 +103,7 @@ export async function mountDemo(host) {
   await loadMap(mapa);                                  // el módulo del mapa y su hoja de estilos (el estelar ya viene cargado)
   const data = await loading;
   const packs = tripPacks(data.packs), bank = data.bank;     // con sus colores asegurados y su silueta de sello repartida
-  const estado = q.get('estado') ?? (q.get('demo') ? 'mitad' : 'inicio'), demo = q.get('demo'), hold = q.get('pausa') === '1', clean = q.get('limpio') === '1';
+  const estado = q.get('estado') ?? (q.get('demo') ? 'mitad' : 'inicio'), demo = q.get('demo'), hold = q.get('pausa') === '1', clean = q.get('limpio') === '1', rapida = q.get('rapida') === '1';
   // lo que no depende de la disposición (apaisado o de pie): la salida, la Gran Estrella, las puertas y las casillas de muestra
   const plan = boardSpec(boardLayout({ mapa, planets: packs.length }), packs), START = plan.start, STAR = plan.star, GATE = plan.gates[0], spots = sampleSpots(plan);
   const words = mapWords(plan), oneGate = plan.gates.length === 1;       // cómo llama este mapa a su tramo final y cuántas puertas tiene
@@ -144,7 +145,7 @@ export async function mountDemo(host) {
   /** Lo que se explica: las casillas de siempre y lo propio del mapa (su `legend`: el cruce giratorio, el puente de luz…). */
   const legendItems = (own = true) => [
     ['planet', { pack: packs[2 % packs.length] }, 'Casilla', 'pregunta de ese planeta'],
-    ['station', { pack: packs[0] }, 'Estación', 'si te falta su emblema, puedes parar al pasar'],
+    ['station', { pack: packs[0] }, 'Estación', rapida ? 'si te falta su emblema, puedes parar al pasar' : 'clava el número y juégate su emblema'],
     ['comet', {}, 'Cometa', 'tiras otra vez'],
     ['worm', { pair: 'a' }, 'Remolino', 'atajo hasta su pareja'],
     ['lumi', {}, 'Lumi', 'eliges tú el planeta'],
@@ -185,7 +186,7 @@ export async function mountDemo(host) {
     h('h2', { class: 'tb-help__t', text: '¿Qué es cada casilla?' }),
     legendEl('tb-legend--big'),
     h('p', { class: 'tb-help__p', text: `Tira el dado y elige una de las casillas iluminadas. Reúne un emblema de cada planeta, cruza ${oneGate ? 'la' : 'una'} puerta dorada y acierta la pregunta final en la Gran Estrella.` }),
-    h('p', { class: 'tb-help__p' }, [h('b', { text: 'Si pasas por una estación que te falta, puedes parar' }), ' y jugarte su emblema. Si fallas, no pierdes nada: en tu próximo turno puedes volver a intentarlo o tirar el dado.']),
+    h('p', { class: 'tb-help__p' }, [h('b', { text: rapida ? 'Si pasas por una estación que te falta, puedes parar' : 'A una estación se llega con el número justo' }), `${rapida ? ' y jugarte su emblema' : ': si la clavas, te juegas su emblema'}. Si fallas, no pierdes nada: en tu próximo turno puedes volver a intentarlo o tirar el dado.`]),
   ], '¡Entendido!');
   /** En el móvil los pasaportes van encogidos: al tocarlos se abren todos enteros. */
   const openPasses = () => sheet('tb-sheet', 'Pasaportes de todos', [
@@ -301,14 +302,21 @@ export async function mountDemo(host) {
       hint(`¡Otra oportunidad, ${p.name}! Vuelve a intentarlo o sigue el viaje.`, 'cheer');
     } else {
       st.phase = 'tirar'; paintTurn(); board.setDice(null);
-      say(hasAll(p) ? (oneGate ? '¡Puerta dorada abierta!' : '¡Puertas doradas abiertas!') : 'Pulsa para tirar.');
-      announce(`Le toca a ${p.name}. Pulsa para tirar.`);
+      const wish = hasAll(p) ? '' : wishText(p);      // «Con un 4, ¡Cronos!»: qué número le hace falta, antes de tirar
+      say(hasAll(p) ? (oneGate ? '¡Puerta dorada abierta!' : '¡Puertas doradas abiertas!') : wish || 'Pulsa para tirar.');
+      announce(`Le toca a ${p.name}. ${wish ? `${wish} ` : ''}Pulsa para tirar.`);
       setSlot(button('Tirar el dado', () => roll(), 'btn--primary tb-turn__btn'));
       setActs(hereTile());
-      hint(hasAll(p) ? `${p.name}, cruza ${oneGate ? 'la' : 'una'} puerta dorada y sube a la Gran Estrella.` : `¡Suerte, ${p.name}! Tira el dado.`, 'wave');
+      hint(hasAll(p) ? `${p.name}, cruza ${oneGate ? 'la' : 'una'} puerta dorada y sube a la Gran Estrella.` : wish ? `¡Suerte, ${p.name}! ${wish}` : `¡Suerte, ${p.name}! Tira el dado.`, wish ? 'cheer' : 'wave');
     }
     follow(p.cell); syncMe();
   }
+  /** Los números que clavan una estación que le falta, los dos más cercanos: «Con un 2, Vital. Con un 5, Cronos.» */
+  const wishText = (p) => {
+    const [a, b] = luckyNumbers(spec, p.cell, p.emblems), nm = (x) => shortName(x.pack);
+    if (!b) return a ? `Con un ${a.n}, ¡${nm(a)}!` : '';
+    return a.n === b.n ? `¡Con un ${a.n}, ${nm(a)} ${/^h?[oó]/i.test(nm(b)) ? 'u' : 'o'} ${nm(b)}!` : `Con un ${a.n}, ${nm(a)}. Con un ${b.n}, ${nm(b)}.`;
+  };
   /** El nombre corto que cabe en un botón: del remolino, solo su marca (el largo va en la etiqueta para lectores de pantalla). */
   const shortOf = (c) => (c.star ? 'Gran Estrella' : c.kind === 'worm' ? { a: 'Rayo', b: 'Corazón', c: 'Luna' }[c.pair] : nameOf(c));
   const upper = (t) => t[0].toUpperCase() + t.slice(1);
@@ -338,11 +346,13 @@ export async function mountDemo(host) {
   }
   function showOptions() {
     const p = me();
-    st.options = reachable(spec, p.cell, st.dice, { emblems: p.emblems });      // los destinos justos y las estaciones que le faltan y quedan de paso
+    st.options = reachable(spec, p.cell, st.dice, { emblems: p.emblems, stops: rapida });      // los destinos justos (en la partida rápida, también las estaciones que le faltan y quedan de paso)
     // las más interesantes primero: Gran Estrella, estaciones que faltan, tramo final, cometa, Lumi y preguntas; los remolinos, al final (no llevan pregunta)
     const rank = (o) => { const c = spec.cells[o.id]; return c.star ? 0 : o.emblem ? 1 : c.arm != null ? 2 : c.kind === 'comet' ? 3 : c.kind === 'lumi' ? 4 : c.kind === 'worm' ? 6 : 5; };
     st.options.sort((a, b) => rank(a) - rank(b) || (a.emblem ? a.path.length - b.path.length : 0));      // si hay varios emblemas, primero el más cercano
-    say(`¡Un ${st.dice}! ¿A dónde vas?`);
+    const sts = st.options.filter((o) => o.emblem), nm = (o) => shortName(spec.cells[o.id].pack), stops = sts.filter((o) => o.stop);
+    // en el móvil no sale Lumi: que se puede parar lo dice también la tarjeta
+    say(`¡Un ${st.dice}! ${stops.length > 1 ? '¡Puedes parar antes!' : stops.length ? `Puedes parar en ${nm(stops[0])}.` : '¿A dónde vas?'}`);
     const twins = twinHints(spec, p.cell, st.options);
     // un niño impaciente sigue pulsando donde estaba «Tirar el dado»: los destinos tardan medio segundo en aceptar el toque
     const dests = h('div', { class: `tb-dests tb-dests--${Math.min(6, st.options.length)} is-locked` }, st.options.map((o, i, all) => destButton(o, i, all, twins)));
@@ -354,9 +364,8 @@ export async function mountDemo(host) {
     const view = cam.view();
     board.setLit(p.cell, st.options, (id) => choose(id), { view, flag: 13.2 * (document.documentElement.classList.contains('large-text') ? 1.2 : 1) / (view.unit || 1) });
     syncMe();
-    const sts = st.options.filter((o) => o.emblem), nm = (o) => shortName(spec.cells[o.id].pack);
     const star = st.options.some((o) => spec.cells[o.id].star);
-    hint(star ? '¡La Gran Estrella está a tiro!' : sts.length > 2 ? `¡${sts.length === 3 ? 'Tres' : 'Muchos'} emblemas a tiro! Elige uno.` : sts.length > 1 ? `¡Dos emblemas a tiro! ¿${nm(sts[0])} o ${nm(sts[1])}?` : sts[0]?.stop ? `Pasas por la estación ${nm(sts[0])}: ¡puedes parar!` : sts.length ? `¡Con un ${st.dice} llegas a la estación ${nm(sts[0])}!` : 'Elige una casilla iluminada: en el mapa o con los botones.', star || sts.length ? 'cheer' : 'point');
+    hint(star ? '¡La Gran Estrella está a tiro!' : sts.length > 2 ? `¡${sts.length === 3 ? 'Tres' : 'Muchos'} emblemas a tiro! Elige uno.` : sts.length > 1 ? `¡Dos emblemas a tiro! ¿${nm(sts[0])} ${/^h?[oó]/i.test(nm(sts[1])) ? 'u' : 'o'} ${nm(sts[1])}?` : sts[0]?.stop ? `Pasas por la estación ${nm(sts[0])}: ¡puedes parar!` : sts.length ? `¡Lo has clavado! Con un ${st.dice} llegas a la estación ${nm(sts[0])}.` : 'Elige una casilla iluminada: en el mapa o con los botones.', star || sts.length ? 'cheer' : 'point');
   }
   async function roll(forced) {
     if (st.busy || st.phase !== 'tirar') return;
@@ -428,6 +437,7 @@ export async function mountDemo(host) {
       return endTurn();
     }
     if (c.kind === 'station') {
+      if (what.emblem && !rapida) { play('powerup'); await boardBanner(stage, { text: '¡Justo! Te juegas el emblema', icon: iconOf(c), color: '#FFD166', ms: 1300 }); if (!alive) return; }
       await playStation(i, c, !what.emblem);
       return endTurn();
     }
@@ -558,7 +568,7 @@ export async function mountDemo(host) {
   }
 
   /** Una tirada que pasa de largo por una estación que falta: se puede parar o seguir. */
-  function stopScene() { if (!spots.stop) return; const [from, n] = spots.stop; me().emblems = []; me().cell = from; board.place({ instant: true }); startTurn(); return roll(n); }
+  function stopScene() { if (!rapida || !spots.stop) return; const [from, n] = spots.stop; me().emblems = []; me().cell = from; board.place({ instant: true }); startTurn(); return roll(n); }
 
   // ───── trucos de prueba ─────
   if (!clean) {
@@ -570,7 +580,7 @@ export async function mountDemo(host) {
       h('div', { class: 'tb-dev__row' }, [
         dev('Sacar un 6', () => { if (st.phase === 'tirar') roll(6); }),
         dev('Ir a una estación', () => { const s = spec.stations.find((x) => !me().emblems.includes(x.pack.id)) ?? spec.stations[0]; jump(spec.cells[s.id].next[0]); if (st.phase === 'tirar') roll(1); }),
-        dev('Pasar por una estación', () => { if (st.phase === 'tirar' && !st.busy) stopScene(); }),
+        !rapida ? null : dev('Pasar por una estación', () => { if (st.phase === 'tirar' && !st.busy) stopScene(); }),
         dev('Volver a intentar una estación', () => { const s = spec.stations.find((x) => !me().emblems.includes(x.pack.id)); if (s) jump(s.id); }),
         dev('Ir a un remolino', () => { const w = spec.cells.find((c) => c.kind === 'worm'); jump(w.next[0]); roll(1); }),
         dev('Ir a un cometa', () => { const w = spec.cells.find((c) => c.kind === 'comet'); jump(w.next[1]); roll(1); }),

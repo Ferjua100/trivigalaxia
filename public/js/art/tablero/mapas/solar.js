@@ -16,7 +16,7 @@ import { g, P, C, E, R, f, stroke, root, defs, tint, shade, ink, mix, lum, rng, 
 import { rocketEl } from '../../scenes.js';
 import { TAU, RAD, FONT_BODY, GOLD_INK, tr, nest, outlined, smooth, rockD, circleD } from '../base.js';
 import { WORM_COLORS, shortName, textW, boxAt, boxHit, circleHit, outside, bodyR } from '../reglas.js';
-import { usePlanet, useLumi, SEAL_OF, sealD, sealMark, emblemNodes, ribbon, wormMark, startFlag, trayNodes, greatStar, starRibbon, stationPlanet, cellsNode, wormsNode, gateNode, sharedIcon, THUMB_TONES } from '../piezas.js';
+import { usePlanet, useLumi, SEAL_OF, sealD, sealMark, emblemNodes, ribbon, wormMark, startFlag, trayNodes, greatStar, starRibbon, stationPlanet, cellArt, cellsNode, wormsNode, gateNode, sharedIcon, THUMB_TONES } from '../piezas.js';
 
 import { name, layout, nearOf } from './solar-datos.js';
 
@@ -40,11 +40,15 @@ const ellD = (x, y, rx, ry) => `M${f(x - rx)} ${f(y)}a${f(rx)} ${f(ry)} 0 1 0 ${
  * dejar la estela pintada en el suelo.
  */
 export function tunnelD(L, A, B) {
+  return smooth(tunnelPts(L, A, B, 22));
+}
+/** Los puntos de esa espiral, en N tramos. */
+function tunnelPts(L, A, B, N) {
   const eA = A.orbit === 1 ? 1 : 0, eB = B.orbit === 1 ? 1 : 0, tA = angleOf(L, A);
   let dt = angleOf(L, B) - tA; while (dt > Math.PI) dt -= TAU; while (dt < -Math.PI) dt += TAU;
-  const pts = [], N = 22;
+  const pts = [];
   for (let i = 0; i <= N; i++) { const u = i / N, s = u * u * (3 - 2 * u); pts.push(onPlane(L, eA + (eB - eA) * s - (eA === eB ? 0.25 * Math.sin(Math.PI * u) : 0), tA + dt * u)); }
-  return smooth(pts);
+  return pts;
 }
 
 // ═════════════════════════ Plataformas (las casillas) ═════════════════════════
@@ -175,7 +179,7 @@ function sky(K, L) {
 const clampN = (v, a, b) => Math.min(b, Math.max(a, v));
 
 /** El disco del sistema: la luz de la Gran Estrella sobre el plano, el cinturón de asteroides entre las órbitas y las estelas de los remolinos. */
-function plane(K, L) {
+function plane(K, L, trails = true) {
   const o = L.orbit, d = K.d, k = L.k, rnd = rng('plano-sistema-solar'), out = [], [ax, ay] = axes(L, -0.42);
   out.push(E(o.x, o.y, ax, ay, d.rad([[0, '#FFC21A', 0.36], [0.17, '#FF9F1C', 0.2], [0.4, '#8F78FF', 0.2], [0.74, '#5B4DE6', 0.12], [1, '#5B4DE6', 0]], 0.5, f(0.5 - (o.y - L.cy) / (2 * ay)), 0.5)));
   // los rayos largos de la Gran Estrella sobre el plano (quietos)
@@ -189,12 +193,51 @@ function plane(K, L) {
   for (let i = 0; i < 150; i++) { const [x, y] = onPlane(L, 0.5 + rnd.r(-1, 1) * rnd.r(0.02, 0.17), rnd.r(0, TAU)); if (i % 5) small += `M${f(x)} ${f(y)}h0`; else big += `M${f(x)} ${f(y)}h0`; }
   out.push(P(small, null, { stroke: '#C9D2FF', 'stroke-width': 2.2 * k, 'stroke-linecap': 'round', opacity: 0.5 }), P(big, null, { stroke: '#FFE2B0', 'stroke-width': 4.2 * k, 'stroke-linecap': 'round', opacity: 0.55 }));
   // la estela de cada pareja de remolinos que salta de órbita, en espiral por el suelo
-  for (const c of L.cells) {
-    if (c.kind !== 'worm' || c.orbit !== 0 || L.cells[c.mate].orbit !== 1) continue;
-    const dd = tunnelD(L, c, L.cells[c.mate]), col = WORM_COLORS[c.pair][0];
-    out.push(P(dd, null, stroke(col, 20 * k, { opacity: 0.1 })), P(dd, null, stroke(col, 4.6 * k, { opacity: 0.6, 'stroke-dasharray': `0.1 ${f(15 * k)}` })));
-  }
+  if (trails) for (const [c, m] of crossings(L)) out.push(trailNodes(k, WORM_COLORS[c.pair][0]).map((p) => { p.setAttribute('d', tunnelD(L, c, m)); return p; }));
   return out;
+}
+/** Las parejas de remolinos que saltan de una órbita a la otra: [la de la grande, la de la pequeña]. */
+const crossings = (L) => L.cells.filter((c) => c.kind === 'worm' && c.orbit === 0 && L.cells[c.mate].orbit === 1).map((c) => [c, L.cells[c.mate]]);
+/** La estela de una pareja, sin su camino. */
+const trailNodes = (k, col) => [P(null, null, stroke(col, 20 * k, { opacity: 0.1 })), P(null, null, stroke(col, 4.6 * k, { opacity: 0.6, 'stroke-dasharray': `0.1 ${f(15 * k)}` }))];
+/**
+ * Con la sorpresa encendida, la órbita pequeña gira (../sorpresas/orbita.js): sus casillas y las estelas que llevan a ella
+ * salen del lienzo fijo y van sueltas en el vivo. Cada plataforma se dibuja centrada en (0,0), al tamaño de su sitio de salida.
+ * @returns {{ under:object, cells:object, over:object, plats:Array<{home:number, nodes:object[]}>, docks:object[], trails:{ node:object, draw(spec):void } }}
+ *   under · cells · over: los grupos que van en el lienzo vivo · plats: las que giran (`nodes`: la plataforma y, si es un remolino, lo que da vueltas) · docks: los muelles, quietos
+ */
+function looseRing(K, L) {
+  const o = L.orbit, k = L.k, mine = L.cells.filter((c) => c.orbit === 1), docks = [], plats = [], over = g({ class: 'tb-solar-ring__over' });
+  for (const c of mine) {
+    const node = g({ class: `tb-cell tb-cell--${c.kind}`, 'data-cell': c.id }, cellArt(K, c, DRAW));
+    if (c.kind === 'station') { node.setAttribute('transform', tr(c.x, c.y)); docks.push(node); continue; }
+    const nodes = [node];
+    if (c.kind === 'worm') { const w = wormCell(K, c.pair, c.r), top = g(null, [w.live, w.badge]); over.append(top); nodes.push(top); }
+    for (const n of nodes) n.style.transform = `translate(${f(c.x)}px, ${f(c.y)}px)`;
+    plats.push({ home: c.id, nodes });
+  }
+  // las estelas van por el suelo: solo se ven en el hueco entre las dos órbitas, sin pisar puentes ni casillas (en el lienzo fijo ya las tapan los carriles)
+  const w = 58 * k, inside = (x, y, i, e) => ((x - o.x) / (o[i][0] + e)) ** 2 + ((y - o.y) / (o[i][1] + e)) ** 2 < 1;
+  const bridges = L.bridges.map((b) => bridgeOf(L, b)), solid = L.cells.filter((c) => c.orbit != null || c.bridge);
+  const seen = (x, y) => inside(x, y, 'out', -w) && !inside(x, y, 'inn', w) && solid.every((c) => Math.hypot(c.x - x, c.y - y) > c.r + 10 * k)
+    && bridges.every((B) => { const c = Math.cos(B.ang * RAD), s = Math.sin(B.ang * RAD), dx = x - B.A.x, dy = y - B.A.y, u = dx * c + dy * s; return u < -B.hw || u > B.len + B.hw || Math.abs(dy * c - dx * s) > B.hw * 1.12; });
+  const pairs = crossings(L).map(([c]) => ({ id: c.id, lines: trailNodes(k, WORM_COLORS[c.pair][0]) })), trails = g({ class: 'tb-solar-trails' }, pairs.map((p) => p.lines));
+  const draw = (spec) => {
+    for (const p of pairs) {
+      const c = spec.cells[p.id], pts = tunnelPts(spec, c, spec.cells[c.mate], 160);
+      let on = false, band = '', dots = '', way = 0;
+      pts.forEach(([x, y], i) => {
+        if (i) way += Math.hypot(x - pts[i - 1][0], y - pts[i - 1][1]);
+        if (!seen(x, y)) { on = false; return; }
+        band += `${on ? 'L' : 'M'}${f(x)} ${f(y)}`; on = true;
+        if (way >= 15 * k) { dots += `M${f(x)} ${f(y)}h0`; way = 0; }
+      });
+      p.lines[0].setAttribute('d', band); p.lines[1].setAttribute('d', dots); p.lines[1].removeAttribute('stroke-dasharray');
+    }
+  };
+  draw(L);
+  const cells = g({ class: 'tb-solar-ring' }, [...plats.flatMap((p) => p.nodes[0]), ...docks]);
+  return { under: trails, cells, over, plats, docks, trails: { node: trails, draw } };
 }
 
 /** El camino que sube por la rampa dorada, de la puerta a la Gran Estrella (una curva suave). */
@@ -356,11 +399,15 @@ const LANDMARKS = [
 function landmarkSpot(L, lm, sp, taken) {
   const k = L.k, c = sp.cell, dx = sp.x - c.x, dy = sp.y - c.y, m = Math.hypot(dx, dy) || 1, ux = dx / m, uy = dy / m, fs = 19 * k, lw = textW(lm.name, fs) * 1.04 + 16;
   let best = null;
-  for (const s of [lm.s, lm.s * 0.88, lm.s * 0.76, lm.s * 0.66]) for (const more of [0, 18, 36, 58, -14]) {
-    const x = c.x + ux * (m + more * k), y = c.y + uy * (m + more * k), [bx0, by0, bx1, by1] = lm.box.map((v) => v * s * k), art = { x0: x + bx0, y0: y + by0, x1: x + bx1, y1: y + by1 };
+  // de pie, los huecos están en las esquinas: también se prueba más arriba o más abajo, y se esquivan los puentes
+  const corner = L.vertical ? [0, 40, 80, 120, 160, 200] : [0], away = Math.sign(sp.y - L.H / 2) || 1, rails = L.vertical ? L.bridges.map((b) => bridgeOf(L, b)).flatMap((B) => Array.from({ length: 9 }, (_, i) => { const u = B.len * i / 8; return [B.A.x + u * Math.cos(B.ang * RAD), B.A.y + u * Math.sin(B.ang * RAD), B.hw + 8 * k]; })) : [], sizes = [1, 0.88, 0.76, 0.66]; if (L.vertical) sizes.push(0.56);
+  for (const s of sizes.map((q) => lm.s * q)) for (const more of [0, 18, 36, 58, -14]) for (const lift of corner) {
+    const x = c.x + ux * (m + more * k), y = c.y + uy * (m + more * k) + away * lift * k, [bx0, by0, bx1, by1] = lm.box.map((v) => v * s * k), art = { x0: x + bx0, y0: y + by0, x1: x + bx1, y1: y + by1 };
     for (const below of [true, false]) {
       const ly = below ? art.y1 + fs * 0.95 : art.y0 - fs * 0.5, lb = boxAt((art.x0 + art.x1) / 2, ly - fs * 0.32, lw, fs * 1.25);
       let cost = (lm.s - s) * 90 + Math.abs(more) * 0.12 + (below ? 0 : 3) + (outside(art, L, 14) + outside(lb, L, 14)) * 40;
+      for (const q of rails) cost += (circleHit(art, ...q) + circleHit(lb, ...q)) * 6;
+      if (lift) cost += lift * 0.05;
       for (const o of L.cells) cost += (circleHit(art, o.x, o.y, (o.star ? 112 * L.sun : o.r) + 8 * k) + circleHit(lb, o.x, o.y, (o.star ? 112 * L.sun : o.r) + 6 * k)) * 12;
       cost += (circleHit(art, L.tray.x, L.tray.y, L.tray.r + 8 * k) + circleHit(lb, L.tray.x, L.tray.y, L.tray.r + 8 * k)) * 12;
       for (const st of L.stations) cost += (circleHit(art, st.planet.x, st.planet.y, bodyR(st.pack, st.planet.size) + 8) + circleHit(lb, st.planet.x, st.planet.y, bodyR(st.pack, st.planet.size))) * 10 + (boxHit(art, st.label.box) + boxHit(lb, st.label.box)) * 0.3;
@@ -408,37 +455,40 @@ const DRAW = { planet: planetCell, station: padCell, worm: wormCell, comet: come
  * Pinta el mapa de una partida. El tablero (../nucleo.js) pone encima lo común: pistas, dado, fichas, etiquetas y efectos.
  * @param {object} L  spec()
  * @param {{fixed:object, live:object, top:object}} K  la caja de pinturas (kit) de cada lienzo
- * @returns {{fixed:Array, live:Array, names:Array}}
+ * @param {{surprise?:boolean}} [o]  con la sorpresa encendida, la órbita pequeña va suelta en el lienzo vivo (`loose`: looseRing())
+ * @returns {{fixed:Array, live:Array, names:Array, loose:object|null}}
  *   fixed: lienzo FIJO (espacio, plano, carriles, bandeja y plataformas): se pinta una vez y no se anima nunca
  *   live:  lienzo VIVO (puerta, planetas de las estaciones, banderín, Gran Estrella, adornos, remolinos): lo poco que se mueve
  *   names: rótulos de las estaciones; van en el lienzo de JUEGO, por encima de las fichas
  */
-export function paint(L, { fixed: KF, live: KL, top: KT }) {
+export function paint(L, { fixed: KF, live: KL, top: KT }, { surprise = false } = {}) {
   const k = L.k, tray = L.tray, byDepth = (p, q) => p.y - q.y;
   const scenes = L.stations.map((st, n) => stationScene(KF, KL, st, L, KT, n)), dec = decor(KF, KL, L), sun = greatStar(KL, { name: false });
+  const ring = surprise ? looseRing(KL, L) : null, apart = ring && ((c) => c.orbit === 1);
   const fixed = [
     g({ class: 'tb-l-sky' }, sky(KF, L)),
-    g({ class: 'tb-l-galaxy' }, plane(KF, L)),
+    g({ class: 'tb-l-galaxy' }, plane(KF, L, !ring)),
     g({ class: 'tb-l-decor' }, dec.fixed),
     g({ class: 'tb-l-halos' }, [scenes.map((s) => s.fixed), g({ transform: tr(L.cx, L.cy, L.sun) }, greatStar(KF, { name: false }).halo)]),
     lanes(KF, L),
     g({ transform: tr(tray.x, tray.y) }, trayNodes(KF, tray.r)),
     // de atrás adelante: la plataforma de delante tapa a la de detrás
-    cellsNode(KF, L, DRAW, byDepth),
+    cellsNode(KF, L, DRAW, byDepth, apart),
   ];
   const door = L.door, gate = gateNode(KL, L, door, rampD(L, [door.x, door.y]), door.hw);
   const start = L.cells[L.start];
   // primero lo quieto y después lo que se mueve: así el navegador no tiene que partir el lienzo en decenas de capas
   const live = [
+    ring?.under, ring?.cells,
     g({ class: 'tb-l-gates' }, [gate]),
     g({ class: 'tb-solar-arrows' }, L.bridges.map((b) => bridgeArrows(L, bridgeOf(L, b)))),
     g({ transform: tr(start.x, start.y) }, [startFlag(KL, start.r, L.vertical ? { side: 1, lift: 0.5 } : { side: 1, lift: 0.62 })]),
     [...scenes].sort(byDepth).map((s) => s.live),
     g({ transform: tr(L.cx, L.cy), class: 'tb-sun' }, [g({ transform: `scale(${L.sun})` }, [sun.rays, sun.body, starRibbon(KL, 21 * k, { y: 1.1 })])]),
     g({ class: 'tb-l-decor' }, dec.live),
-    wormsNode(KL, L, DRAW),
+    wormsNode(KL, L, DRAW, apart), ring?.over,
   ];
-  return { fixed, live, names: scenes.map((s) => s.label) };
+  return { fixed, live, names: scenes.map((s) => s.label), loose: ring };
 }
 
 /**

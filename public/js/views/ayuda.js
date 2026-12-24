@@ -58,7 +58,7 @@ export default async function ayuda(ctx) {
   /** Tarjetas de modos: solo los encendidos. `items` = [id, icono, nombre, texto]. */
   const modos = (...items) => { const list = items.filter(([id]) => on(id)); return list.length ? tarjetas(...list.map(([, ...t]) => tarjeta(...t))) : null; };
   const apagados = () => ['adventure', 'timeattack', 'survival', 'ladder', 'daily', 'review'].filter((id) => !on(id)).map((id) => SOLO_MODES[id].name)
-    .concat(on('quick') ? [] : ONLINE_MODES.quick.name, on('private') ? [] : 'Salas privadas', on('wheel') ? [] : 'Ruleta diaria', on('crosswords') ? [] : 'Crucigramas');
+    .concat(on('quick') ? [] : ONLINE_MODES.quick.name, on('private') ? [] : 'Salas privadas', on('board') ? [] : 'El Gran Viaje', on('wheel') ? [] : 'Ruleta diaria', on('crosswords') ? [] : 'Crucigramas');
 
   /* ================================================================ */
   /* Contenido de cada sección (perezoso)                              */
@@ -119,6 +119,7 @@ export default async function ayuda(ctx) {
       modos(
         ['quick', 'online', ONLINE_MODES.quick.name, `Jugáis de ${ONLINE_MODES.quick.minPlayers} a ${ONLINE_MODES.quick.maxPlayers} jugadores (tú incluido) a ${ONLINE_MODES.quick.questions} preguntas. Si ganas, consigues trofeos y subes de liga.`],
         ['private', 'sala', ONLINE_MODES.private.name, `Crea una sala y comparte su código de ${ROOM.codeLength} letras con tu familia o tus amigos (hasta ${ONLINE_MODES.private.maxPlayers} jugadores).`],
+        ['board', 'ruleta', 'El Gran Viaje', 'Un tablero con dado para 2 a 6 personas. A la estación de cada planeta se llega con el número justo del dado: allí se gana su emblema. Con todos, ¡a por la Gran Estrella! Cuando no te toca, también contestas. Fallar nunca te quita nada, y cada tres aciertos en las demás casillas dan un truco para el dado.'],
         ['class', 'clase', ONLINE_MODES.class.name, `Para jugar toda la clase a la vez (hasta ${ONLINE_MODES.class.maxPlayers}) con la pantalla del profe. Lo crea tu profe; tú entras con «Tengo un código de sala».`]),
     ],
 

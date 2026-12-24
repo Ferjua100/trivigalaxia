@@ -196,7 +196,7 @@ html.large-text .tb { --ts: 1.13; }
 }
 .tb-dest {
   background: #FFFFFF; box-shadow: inset 0 -.28em 0 #CCD1F4, 0 0 0 2px #B4BBEA, 0 .2em .5em rgba(29, 23, 71, .18);
-  transition: transform .12s, box-shadow .12s; animation: tb-lift .3s var(--e-out, ease-out) both;
+  transition: transform .12s, box-shadow .12s; animation: tb-lift .3s var(--e-out, ease-out) backwards;      /* sin «both»: al acabar, algún navegador dejaba el botón pintado más abajo de su sitio */
 }
 .tb-dest:hover, .tb-dest:focus-visible { transform: translateY(-2px); box-shadow: inset 0 -.28em 0 #FFD166, 0 0 0 3px #E39A00, 0 .3em .7em rgba(29, 23, 71, .25); }
 .tb-dest:active { transform: translateY(1px); }
@@ -625,7 +625,7 @@ html.large-text .tb { --ts: 1.13; }
   .tb-passes .tb-pass__count, .tb-passes .tb-pass--compact .tb-pass__count { font-size: 1.35em; }
   .tb-passes .tb-pass__page, .tb-passes .tb-pass--compact .tb-pass__page { padding: .16em .25em; gap: .08em; }
   .tb-passes .tb-slot, .tb-passes .tb-pass--compact .tb-slot { max-width: 1.75em; }
-  .tb-passes .tb-pass__flag, .tb-passes .tb-pass--compact .tb-pass__flag { position: absolute; left: auto; right: 2.9em; top: -.55em; font-size: max(11px, .76em); padding: .05em .5em .1em; }
+  .tb-passes .tb-pass__flag, .tb-passes .tb-pass--compact .tb-pass__flag { position: absolute; left: 2.7em; right: auto; top: -.55em; font-size: max(11px, .76em); padding: .05em .5em .1em; }
   /* 5 y 6 jugadores: tres columnas, ficha de dos líneas (avatar, nombre y cuenta; debajo, la tira de sellos) */
   .tb--many .tb-passes { grid-template-columns: 1fr 1fr 1fr; }
   .tb--many .tb-passes .tb-pass { gap: .2em .3em; padding: .25em .3em .3em .85em; }
@@ -635,7 +635,7 @@ html.large-text .tb { --ts: 1.13; }
   .tb--many .tb-passes .tb-pass__count { font-size: 1.2em; }
   .tb--many .tb-passes .tb-pass__count span { display: none; }
   .tb--many .tb-passes .tb-pass__page { padding: .12em .15em; gap: .04em; }
-  .tb--many .tb-passes .tb-pass__flag { right: 1.6em; }
+  .tb--many .tb-passes .tb-pass__flag { left: 1.7em; }
   .tb__stage { overflow: hidden; border-radius: 1rem; background: #0A0C30; box-shadow: 0 0 0 1px rgba(140, 151, 245, .35); touch-action: none; }
   .tb__stage.is-zoom { cursor: grab; }
   .tb-board { border-radius: 1rem; transform-origin: 0 0; transition: transform .38s cubic-bezier(.3, .6, .35, 1); }
@@ -803,3 +803,46 @@ html.large-text .tb { --ts: 1.13; }
 html.large-text .tb-page--maps { font-size: 113%; }
 .high-contrast .tb-mapcard { background: #000; border-color: #FFFFFF; box-shadow: none; }
 .high-contrast .tb-mapcard__blurb, .high-contrast .tb-mapcard__meta, .high-contrast .tb-maps__s { color: #FFFFFF; }
+
+/* ---------- El objeto guardado y «Descansando», en el pasaporte (en línea; docs/TABLERO-ONLINE.md §8.4) ---------- */
+.tb-pass__item { position: relative; width: 100%; max-width: 2.3em; line-height: 0; align-self: center; margin-left: .35em; }
+.tb-pass__item::before { content: ''; position: absolute; left: -.38em; top: 8%; bottom: 8%; width: 2px; border-radius: 2px; background: rgba(255, 255, 255, .28); }
+.tb-pass__item svg { width: 100%; height: auto; }
+.tb-pass__bag { display: none; position: absolute; left: -.5em; top: -.35em; width: 1.3em; height: 1.3em; border-radius: .4em; background: #FFFFFF; box-shadow: 0 0 0 2px #1D1747; line-height: 0; }
+.tb-pass__bag svg { width: 100%; height: 100%; }
+@media (min-width: 641px) and (max-height: 699px), (max-width: 640px) and (max-height: 700px) { .tb-pass__bag:not(:empty) { display: block; } }
+.tb-pass--compact .tb-pass__item { display: none; } .tb-pass--compact .tb-pass__bag:not(:empty) { display: block; }
+@media (max-width: 640px) { .tb--many .tb-pass__item { display: none; } .tb--many .tb-pass__bag:not(:empty) { display: block; } }
+.tb-pass.is-away .tb-pass__av > .tga-avatar { opacity: .45; }
+.tb-pass.is-away .tb-pass__av::after { content: 'z z'; position: absolute; inset: 0; display: grid; place-items: center; font: 700 .95em/1 var(--font-display); color: #FFFFFF; text-shadow: 0 0 .25em #03051C, 0 .06em 0 #03051C; }
+.tb-pass.is-away.esta-fuera .tb-pass__av { opacity: 1; } .tb-pass.is-away[data-estado='Descansando'] .tb-pass__meta { display: none; }   /* en la partida ya lo dice la sala */
+.high-contrast .tb-pass__item::before { background: #FFFFFF; }
+
+/* ---------- Las estrellitas del premio, bajo la cuenta de emblemas (en línea; REGLAS §1 quáter) ---------- */
+.tb-pass:has(.tb-pass__hits) .tb-pass__count { align-self: start; }
+.tb-pass__hits { grid-area: count; align-self: end; justify-self: center; display: flex; gap: .06em; margin-bottom: -.12em; line-height: 0; }
+.tb-pass__hits { margin-top: 1.7em; }
+.tb-pass--compact .tb-pass__hits { margin: 1.5em 0 -.3em; font-size: .8em; }
+.tb-pass__hits .tb-hit { flex: none; }
+.tb-hit { width: max(11px, .82em); color: rgba(255, 255, 255, .16); }
+.tb-hit svg { display: block; width: 100%; height: auto; overflow: visible; }
+.tb-hit path { stroke: #B9C0F5; }
+.tb-hit.is-on { color: #FFD23F; } .tb-hit.is-on path { stroke: #7A4B00; }
+.tb-hit.is-new { animation: tb-bump .55s var(--e-spring, ease-out) both; }
+.tb-pass__hits.is-party .tb-hit { animation: tb-hitparty .5s ease-in-out 3; } .tb-pass__hits.is-party .tb-hit:nth-child(2) { animation-delay: .1s; } .tb-pass__hits.is-party .tb-hit:nth-child(3) { animation-delay: .2s; }
+@keyframes tb-hitparty { 50% { transform: translateY(-.35em) scale(1.35) rotate(18deg); } }
+.tb-fly-star { width: 3.4rem; height: 3.4rem; color: #FFD23F; filter: drop-shadow(0 0 .5rem #FFD23F); }
+.high-contrast .tb-hit path { stroke: #FFFFFF; } .high-contrast .tb-hit.is-on path { stroke: #000; }
+
+/* ---------- El número que hace falta, junto a su casilla (en línea; REGLAS §1 ter) ---------- */
+.tb-l-wish { pointer-events: none; transition: opacity .2s; }
+.tb-board.is-choosing .tb-l-wish { opacity: 0; }
+.tb-wish__pop, .tb-wish__beat { transform-box: view-box; transform-origin: 0 0; }
+.tb-wish__pop { animation: tb-wishpop .5s var(--e-spring, ease-out) both; transition: opacity .25s; }
+.tb-wish__beat { animation: tb-wishbeat 1.3s ease-in-out infinite; }
+.tb-wish.is-hit .tb-wish__beat { animation: tb-wishhit .6s ease-in-out 2; }
+.tb-wish.is-out .tb-wish__pop { opacity: .28; } .tb-wish.is-out .tb-wish__beat { animation: none; }
+@keyframes tb-wishpop { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes tb-wishbeat { 50% { transform: scale(1.09); } }
+@keyframes tb-wishhit { 30% { transform: scale(1.7) rotate(-7deg); } 65% { transform: scale(1.55) rotate(7deg); } }
+.high-contrast .tb-wish__face { stroke: #000; stroke-width: 6; }

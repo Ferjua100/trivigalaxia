@@ -1,0 +1,41 @@
+/* TriviGalaxia · «El Gran Viaje» · las tres sorpresas sobre el tablero (art/tablero/sorpresas/). Clases tb-sor-….
+   La enlaza mountSurprise(). Los vuelos son animaciones de JavaScript (Web Animations); aquí, solo lo que late en su sitio.
+   Todo con transform y opacity, sin filtros, y nada dentro del lienzo fijo. */
+
+/* ───── lo común ───── */
+.tb-l-marks, .tb-l-ride, .tb-l-air { pointer-events: none; }
+.tb-token.is-up { transition: none; }
+.tb-token.is-up .tb-tk__turn { opacity: 0; transition: none; }
+.tb-token.is-up .tb-tk__shadow { opacity: 0; }
+.tb-sor-ghost__token { opacity: .72; }
+.tb-sor-ghost { animation: tb-sor-ghost 1.6s ease-in-out infinite; }
+@keyframes tb-sor-ghost { 0%, 100% { opacity: 1; } 50% { opacity: .72; } }
+
+/* ───── solar: la flecha de la órbita ───── */
+.tb-sor-spin__chev { animation: tb-march 1.3s ease-in-out infinite; }
+.tb-solar-trails { transition: opacity .25s; }
+.tb-board.is-orbit .tb-solar-trails { opacity: 0; }
+
+.reduce-motion .tb-sor-ghost, .reduce-motion .tb-sor-spin__chev { animation: none; }
+@media (prefers-reduced-motion: reduce) { .tb-sor-ghost, .tb-sor-spin__chev { animation: none; } }
+
+/* ───── juguete: el tren, sus marcas, el billete y la palanca ───── */
+.tb-sor-lever__arm, .tb-sor-pointer > *, .tb-sor-ticket { transform-box: view-box; transform-origin: 0 0; }
+.tb-sor-lever__lamp { opacity: .3; }
+.is-izquierda .tb-sor-lever__lamp--izquierda, .is-derecha .tb-sor-lever__lamp--derecha { opacity: 1; }
+.tb-sor-ticket { animation: tb-bob 1.9s ease-in-out infinite; }
+.tb-sor-pointer { animation: tb-sor-ghost 1.3s ease-in-out infinite; }
+.reduce-motion .tb-sor-ticket, .reduce-motion .tb-sor-pointer { animation: none; }
+@media (prefers-reduced-motion: reduce) { .tb-sor-ticket, .tb-sor-pointer { animation: none; } }
+
+/* ───── estelar: la ballena ───── */
+.tb-sor-whale__sway { transform-box: view-box; transform-origin: 0 0; }
+.tb-sor-whale__tail { transform-box: view-box; transform-origin: -150px 24px; animation: tb-sor-tail .9s ease-in-out infinite alternate; }
+.tb-sor-whale__fin { transform-box: view-box; transform-origin: 18px 0; animation: tb-sor-fin 1.1s ease-in-out infinite alternate; }
+.tb-sor-whale__lids { animation: tb-sor-lids 2.6s step-end infinite; }
+.tb-sor-call { transform-box: view-box; transform-origin: 0 0; animation: tb-bob 1.9s ease-in-out infinite; }
+.is-awake > g { animation: tb-bob .8s ease-in-out infinite; }
+.is-gone { opacity: 0; }
+@keyframes tb-sor-tail { from { transform: rotate(-9deg); } to { transform: rotate(11deg); } }
+@keyframes tb-sor-fin { from { transform: rotate(-8deg); } to { transform: rotate(16deg); } }
+@keyframes tb-sor-lids { 0% { opacity: 0; } 92% { opacity: 1; } 98% { opacity: 0; } }

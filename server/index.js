@@ -224,12 +224,14 @@ export async function createServer(options = {}) {
   function listen(port = ctx.config.PORT, host = ctx.config.HOST) {
     ctx.services.online?.recover();
     ctx.services.crosswordRooms?.recover();
+    ctx.services.boardRooms?.recover();
     return new Promise((resolve, reject) => {
       server.once('error', reject);
       server.listen(port, host, () => {
         server.off('error', reject);
         ctx.services.online?.serving();
         ctx.services.crosswordRooms?.serving();
+        ctx.services.boardRooms?.serving();
         ctx.services.games?.serving();
         const actualPort = server.address().port;
         resolve({ port: actualPort, url: `http://${host === '0.0.0.0' || host === '::' ? '127.0.0.1' : host}:${actualPort}` });

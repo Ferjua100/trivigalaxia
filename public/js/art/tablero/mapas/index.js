@@ -34,7 +34,7 @@ register('estelar', estelar);
  * Enlaza una hoja de estilos (si no lo está ya) y espera a que cargue, para no pintar el mapa a medio vestir.
  * El <link> se queda puesto al salir del modo, como el resto del CSS de la app: todo lo suyo va bajo .tb-mapa-<id>.
  */
-function linkCss(href) {
+export function linkCss(href) {
   if (!href || typeof document === 'undefined') return Promise.resolve();
   const abs = new URL(href, document.baseURI).href;
   if ([...document.querySelectorAll('link[rel~="stylesheet"]')].some((l) => l.href === abs)) return Promise.resolve();

@@ -250,7 +250,8 @@ export const ROOM = {
 // ---------- Panel del profe (docs/CONTROL.md) ----------
 export const CONTROL = {
   switchableModes: ['timeattack', 'survival', 'ladder', 'adventure', 'daily', 'review', 'quick', 'private', 'wheel',
-    'crosswords', 'crosswords-online'],   // el juego entero de crucigramas, y solo sus partidas en línea (docs/CRUCIGRAMAS.md §6.7)
+    'crosswords', 'crosswords-online',   // el juego entero de crucigramas, y solo sus partidas en línea (docs/CRUCIGRAMAS.md §6.7)
+    'board'],                            // «El Gran Viaje», el tablero en línea del Trivial (docs/TABLERO-ONLINE.md §6)
   switchableDifficulties: [2, 3, 4],   // Fácil siempre está encendida
   packPriceMax: 5000,
   packPriceDefault: 500,

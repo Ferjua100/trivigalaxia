@@ -2,7 +2,7 @@
 import Database from 'better-sqlite3';
 import { existsSync, mkdirSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { assertIntegrity, assertUsable, assertWholePages, emptySavedRooms } from '../lib/dbCopy.js';
+import { assertIntegrity, assertUsable, assertWholePages, emptySavedRooms, fullRoomTables } from '../lib/dbCopy.js';
 import { runMigrations } from './migrate.js';
 
 export const DB_FILENAME = 'trivigalaxia.db';
@@ -20,7 +20,7 @@ function dropSavedRooms(file) {
   try {
     const look = new Database(file, { readonly: true, fileMustExist: true });
     let any;
-    try { any = look.prepare('SELECT 1 FROM saved_rooms LIMIT 1').get(); } finally { look.close(); }
+    try { any = fullRoomTables(look).length > 0; } finally { look.close(); }
     if (!any) return;
     const db = new Database(file, { fileMustExist: true });
     try { emptySavedRooms(db); } finally { db.close(); }

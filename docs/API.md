@@ -5377,3 +5377,25 @@ Todas requieren sesión. Sin crucigramas en el servidor, todas responden `404 no
 
 Mensajes `cw_…` por el mismo `/ws` (§20), solo con cuenta. Tablas y ejemplos: docs/CRUCIGRAMAS.md §6.6; lo concretado después, §10. `GET /api/online/rooms/:code?juegos=1` encuentra salas de los dos juegos y añade
 `game: "trivia" | "crosswords"`; sin `?juegos=1`, una de crucigramas responde `409 client_outdated`.
+
+## 24. «El Gran Viaje» (`/api/board` y WebSocket)
+
+El contrato entero, con cada mensaje y cada campo, está en docs/TABLERO-ONLINE.md; ejemplos de todos, en `public/dev/viaje-ejemplos.js`. Aquí, lo mínimo.
+
+### `GET /api/board/options`
+
+Lo que hace falta para la pantalla de crear sala. Con cuenta. Responde `{ packs, difficulty, difficulties, emblems }`: planetas que puede elegir (suyos, encendidos y con preguntas bastantes; misma forma que `room.packs`), su dificultad en este juego,
+las que se pueden elegir (sin Experto) y los emblemas que se le proponen.
+
+| Error | Cuándo |
+|---|---|
+| `403 online_off` | un adulto ha apagado el juego online de esta cuenta |
+| `403 locked` `{ reason: "mode_off", mode: "board" }` | el profe ha apagado «El Gran Viaje» |
+
+### Por WebSocket
+
+Mensajes `bd_…` por el mismo `/ws` (§20), solo con cuenta y con la conexión abierta con `board=1`; sin eso, `client_outdated`. Todos los del cliente llevan `rid`, que vuelve en la respuesta; los de partida, además, `seq`: con uno viejo, `stale` y no pasa nada.
+`bd_room_create` sin `config.packs` sortea los planetas entre los que puede usar quien crea la sala. Errores propios: `stale`, `not_your_turn` y `packs_short` (`details.packIds`). Los demás, los de las otras salas.
+
+**En otras respuestas**: `GET /api/online/rooms/:code?juegos=1&tablero=1` encuentra también estas salas (`game: "board"`); sin `tablero=1`, una de ellas responde `409 client_outdated`. `already_in_room` lleva `details.game`. En `GET /api/stats`, el modo `board`;
+en los logros, `gran-viaje`, `buscaemblemas` y `tres-mapas`; en el Panel del profe, el interruptor `modes.board`.

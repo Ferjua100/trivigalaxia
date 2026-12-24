@@ -17,7 +17,8 @@ const ringHit = (x, y, r, ox, oy, or) => Math.max(0, r + or - Math.hypot(x - ox,
  *   under (va bajo las fichas): un velo que apaga el mapa menos los destinos, y la ruta dorada de puntos hasta cada uno
  *   over  (va sobre las fichas): en cada destino, halo dorado, aro blanco grueso y una chapa con su letra (A, B, C…)
  *         que lo señala desde el lado más despejado: nunca encima de la cinta de un planeta ni de la ficha que juega.
- *         Donde se juega un emblema (la opción lleva `emblem`), la chapa lleva además un cartel que lo dice: «★ ¡Emblema!»
+ *         Donde se juega un emblema (la opción lleva `emblem`), la chapa lleva además un cartel que lo dice: «★ ¡Emblema!».
+ *         Si no cabe sin pisar otro destino u otro cartel, o sin salirse de lo que se ve, se queda en la estrella: «★»
  * @param {{K?:object, avoid?:Array<{x0,y0,x1,y1}>}} o  K: caja de pinturas del lienzo · avoid: cajas que las chapas no deben tapar
  *   flag: tamaño mínimo de la letra del cartel «¡Emblema!», en unidades del mapa · view: el trozo de mapa que se ve ({ x0, y0, x1, y1 }): el cartel no se sale de él
  */
@@ -53,12 +54,13 @@ export function hintNodes(spec, from, options, { K = null, avoid = [], flag: fla
   });
   const pins = [], { x: tx, y: ty, r: trayR } = spec.tray;
   const V = view ?? { x0: 0, y0: 0, x1: spec.W, y1: spec.H };
-  const flagFs = Math.min(60 * k, Math.max(25 * k * (spec.vertical ? 1.14 : 1), flagMin)), flagW = textW(FLAG, flagFs) * 0.94 + flagFs * 2.1, flagH = flagFs * 1.62;      // el cartel «★ ¡Emblema!», que sale de la chapa hacia un lado
+  const pr = 25 * k;
+  const flagFs = Math.min(60 * k, Math.max(25 * k * (spec.vertical ? 1.14 : 1), flagMin)), flagW = textW(FLAG, flagFs) * 0.94 + flagFs * 2.1, flagH = flagFs * 1.62, starW = flagFs * 1.4 + pr;      // el cartel «★ ¡Emblema!», que sale de la chapa hacia un lado (y su ancho si solo cabe la estrella)
   options.forEach((o, i) => {
-    const c = cs[i], R = hole[i], pr = 25 * k, dist = R + pr + 17 * k, prev = spec.cells[o.path[o.path.length - 2] ?? from];
+    const c = cs[i], R = hole[i], dist = R + pr + 17 * k, prev = spec.cells[o.path[o.path.length - 2] ?? from];
     // la chapa prueba ocho lados y se queda con el que menos tapa
     let best = null;
-    for (const [n, deg] of [0, 180, 270, 90, 315, 45, 225, 135].entries()) for (const [side, fit] of o.emblem ? [[1, 1], [-1, 1], [1, 0.84], [-1, 0.84]] : [[0, 1]]) {      // el cartel, a un lado o a otro; si no cabe sin tapar nada, algo menor
+    for (const [n, deg] of [0, 180, 270, 90, 315, 45, 225, 135].entries()) for (const [side, fit] of o.emblem ? [[1, 1], [-1, 1], [1, 0.84], [-1, 0.84], [1, 0], [-1, 0]] : [[0, 1]]) {      // el cartel, a un lado o a otro; si no cabe sin tapar nada, algo menor, y si tampoco (fit 0), solo la estrella
       const x = c.x + Math.sin(deg * RAD) * dist, y = c.y - Math.cos(deg * RAD) * dist, b = boxAt(x, y, pr * 2 + 8, pr * 2 + 8);
       let cost = n * 0.7 + outside(boxAt(x, y, pr * 2 + 26 * k, pr * 2 + 26 * k), spec, 6) * 40;
       for (const st of spec.stations) cost += boxHit(b, st.label.box) * 0.05 + ringHit(x, y, pr, st.planet.x, st.planet.y, bodyR(st.pack, st.planet.size) * 0.8) * 0.25;
@@ -68,16 +70,18 @@ export function hintNodes(spec, from, options, { K = null, avoid = [], flag: fla
       for (const o2 of spec.cells) if (o2 !== c) cost += ringHit(x, y, pr, o2.x, o2.y, o2.r) * (o2 === prev ? 0.9 : o2.star ? 0.5 : 0.22);
       cost += ringHit(x, y, pr, tx, ty, trayR) * 0.5;
       for (const p of pins) if (p.flag) cost += circleHit(p.flag, x, y, pr + 6) * 3;
-      const flag = side ? boxAt(x + side * (pr * 0.4 + flagW * fit / 2), y, flagW * fit, flagH * fit) : null;
+      const fw = fit ? flagW * fit : starW, flag = side ? boxAt(x + side * (pr * 0.4 + fw / 2), y, fw, flagH * (fit || 1)) : null;
+      // lo que no puede pasar: quedar ilegible (menos de unos 11 px), salirse de lo que se ve o pisar otro destino, otra letra u otro cartel
+      if (flag && ((fit && flagFs * fit < flagMin * 0.7) || flag.x0 < V.x0 + 2 || flag.y0 < V.y0 + 2 || flag.x1 > V.x1 - 2 || flag.y1 > V.y1 - 2 || cs.some((o2, j) => j !== i && circleHit(flag, o2.x, o2.y, hole[j])) || pins.some((p) => circleHit(flag, p.x, p.y, pr) || (p.flag && (boxHit(flag, p.flag) || circleHit(p.flag, x, y, pr)))))) cost += 150;
       if (flag) {      // el cartel tampoco tapa destinos, letras, rótulos ni la ficha que juega
-        cost += (Math.max(0, V.x0 + 8 - flag.x0) + Math.max(0, V.y0 + 8 - flag.y0) + Math.max(0, flag.x1 - V.x1 + 8) + Math.max(0, flag.y1 - V.y1 + 8)) * 8 + (side < 0 ? 0.5 : 0) + (fit < 1 ? 6 : 0) + circleHit(flag, tx, ty, trayR) * 0.5;
+        cost += (Math.max(0, V.x0 + 8 - flag.x0) + Math.max(0, V.y0 + 8 - flag.y0) + Math.max(0, flag.x1 - V.x1 + 8) + Math.max(0, flag.y1 - V.y1 + 8)) * 8 + (side < 0 ? 0.5 : 0) + (fit ? (fit < 1 ? 6 : 0) : 120) + circleHit(flag, tx, ty, trayR) * 0.5;
         cs.forEach((o2, j) => { cost += circleHit(flag, o2.x, o2.y, hole[j] + 11 * k) * 4; });
         for (const st of spec.stations) cost += boxHit(flag, st.label.box) * 0.03 + circleHit(flag, st.planet.x, st.planet.y, bodyR(st.pack, st.planet.size) * 0.8) * 0.25;
         for (const a of avoid) cost += boxHit(flag, a) * 0.02;
         for (const p of pins) cost += circleHit(flag, p.x, p.y, pr + 4) * 3 + (p.flag ? boxHit(flag, p.flag) * 0.05 : 0);
         for (const o2 of spec.cells) if (o2 !== c) cost += circleHit(flag, o2.x, o2.y, o2.r) * 0.12;
       }
-      if (!best || cost < best.cost) best = { x, y, deg, cost, side, fit, flag };
+      if (!best || cost < best.cost) best = { x, y, deg, cost, side, fit, fw, flag };
     }
     pins.push(best);
     const steps = `${o.path.length} ${o.path.length === 1 ? 'paso' : 'pasos'}`, halo = K?.memo(`halo${Math.round(R)}`, () => K.d.rad([[0, '#FFD23F', 0], [f(R / (R + 40 * k) - 0.03), '#FFD23F', 0], [f(R / (R + 40 * k)), '#FFE680', 0.95], [1, '#FFB020', 0]], 0.5, 0.5, 0.5));
@@ -91,10 +95,13 @@ export function hintNodes(spec, from, options, { K = null, avoid = [], flag: fla
       g({ transform: `rotate(${best.deg})`, class: 'tb-pin' }, [g({ class: 'tb-bounce' }, [
         P(`M${f(-17 * k)} ${f(-dist + pr * 0.4)}L0 ${f(-R - 4)}L${f(17 * k)} ${f(-dist + pr * 0.4)}Z`, '#FFD23F', stroke('#3B2500', 3.4)),
         g({ transform: `translate(0 ${f(-dist)}) rotate(${-best.deg})` }, [
-          best.side ? g({ class: 'tb-flag', transform: tr(best.side * (pr * 0.4 + flagW * best.fit / 2), 0, best.fit) }, [
+          best.side ? g({ class: 'tb-flag', transform: tr(best.side * (pr * 0.4 + best.fw / 2), 0, best.fit || 1) }, best.fit ? [
             box(-flagW / 2, -flagH / 2, flagW, flagH, flagH / 2, '#3B2500', stroke('#FFD23F', 3.4)),
             P(starD(best.side * pr * 0.3 - flagW * 0.36, 0, flagFs * 0.5, flagFs * 0.23, 5), '#FFD23F'),
             text(best.side * pr * 0.3 + flagFs * 0.52, flagFs * 0.35, FLAG, flagFs, '#FFF6CF'),
+          ] : [
+            box(-starW / 2, -flagH / 2, starW, flagH, flagH / 2, '#3B2500', stroke('#FFD23F', 3.4)),
+            P(starD(best.side * pr * 0.3, 0, flagFs * 0.62, flagFs * 0.28, 5), '#FFD23F'),
           ]) : null,
           C(0, 2.5 * k, pr, '#3B2500', { opacity: 0.55 }), C(0, 0, pr, '#FFD23F', stroke('#3B2500', 3.4)), C(0, 0, pr - 5.5 * k, '#FFFBE0'),
           many ? text(0, pr * 0.37, LETTERS[i], pr * 1.12, '#4A2E00', { 'font-weight': 700 }) : P(starD(0, 0, pr * 0.62, pr * 0.28, 5), '#E08A00', stroke('#7A4B00', 1.6)),
@@ -103,6 +110,35 @@ export function hintNodes(spec, from, options, { K = null, avoid = [], flag: fla
     ]));
   });
   return { under, over };
+}
+/**
+ * El número que hace falta, junto a su casilla y ANTES de tirar: una cara de dado dorada con la cifra (o «4+», si vale ese y los que siguen).
+ * Prueba los sitios de alrededor y se queda con el que menos tapa: ni planetas, ni rótulos, ni casillas, ni fichas.
+ * @param {Array<{ id:number, faces:string[], all:number[] }>} list   @param {Array} avoid  cajas de fichas y etiquetas   @param {number} s  lo que crece (cámara, mapa de pie)
+ */
+export function wishNodes(spec, list, avoid, s = 1) {
+  const k = spec.k * s, H = 62 * k, done = [];
+  return list.map(({ id, faces, all }) => {
+    const c = spec.cells[id], wide = faces.map((t) => H * (t.length > 1 ? 1.35 : 1)), W = wide.reduce((a, b) => a + b, 0) + (faces.length - 1) * 5 * k;
+    let best = null;
+    for (let n = 0; n < 16; n++) for (const far of [0, 0.5]) {
+      const a = n / 16 * TAU, reach = Math.abs(Math.cos(a)) * W / 2 + Math.abs(Math.sin(a)) * H / 2, d = c.r + (c.star ? 26 : 13) * spec.k + reach + far * H, x = c.x + Math.cos(a) * d, y = c.y + Math.sin(a) * d, b = boxAt(x, y, W + 6 * k, H + 10 * k);
+      let cost = far * 9 + outside(b, spec, 4) * 40 + (Math.sin(a) > 0 ? 1.5 : 0);
+      for (const st of spec.stations) cost += boxHit(b, st.label.box) * 0.05 + circleHit(b, st.planet.x, st.planet.y, bodyR(st.pack, st.planet.size) * 0.86) * 0.6;
+      for (const o of spec.cells) cost += circleHit(b, o.x, o.y, o.r) * (o === c ? 2 : 0.35);
+      for (const o of avoid) cost += boxHit(b, o) * 0.02;
+      for (const o of [...done, ...(spec.signs ?? []).map((g0) => boxAt(g0.x, g0.y, g0.w, g0.h))]) cost += boxHit(b, o) * 0.05;
+      cost += circleHit(b, spec.tray.x, spec.tray.y, spec.tray.r) * 0.6;
+      if (!best || cost < best.cost) best = { x, y, b, cost };
+    }
+    done.push(best.b);
+    const { x, y } = best, deg = Math.atan2(c.y - y, c.x - x) / RAD, tip = Math.hypot(c.x - x, c.y - y) - c.r - 3 * spec.k;
+    let at = -W / 2;
+    return g({ class: 'tb-wish', transform: tr(x, y), 'data-wish': all.join(' '), 'data-cell': id }, [g({ class: 'tb-wish__pop' }, [g({ class: 'tb-wish__beat' }, [
+      g({ transform: `rotate(${f(deg)})` }, [P(`M0 ${f(-13 * k)}L${f(Math.max(tip, H * 0.62))} 0L0 ${f(13 * k)}Z`, '#FFD23F', stroke('#3B2500', 3.6 * k))]),
+      ...faces.map((t, i) => { const w = wide[i], x0 = at; at += w + 5 * k; return g(null, [box(x0, -H / 2 + 5 * k, w, H, 15 * k, '#7A4B00'), box(x0, -H / 2, w, H, 15 * k, '#FFD23F', { ...stroke('#3B2500', 3.6 * k), class: 'tb-wish__face' }), box(x0 + 5 * k, -H / 2 + 5 * k, w - 10 * k, H - 10 * k, 11 * k, '#FFFBE0'), text(x0 + w / 2, H * 0.27, t, H * 0.74, '#3B2500', { 'font-weight': 700 })]); }),
+    ])])]);
+  });
 }
 /** Arco del túnel entre dos remolinos (se comba hacia fuera del mapa). Un mapa puede dar el suyo exportando tunnelD(spec, A, B). */
 function tunnelD(L, A, B) {
@@ -124,14 +160,17 @@ const tunnelOf = (spec, A, B) => mapOf(spec).tunnelD?.(spec, A, B) ?? tunnelD(sp
  * servidor: quien lleva la partida fija player.cell al acabar y, si el resultado no era el esperado, llama a place().
  *
  * @param {object} spec   boardSpec() (el mapa de spec.mapa tiene que estar cargado: loadMap())
- * @param {{title?:string}} o
+ * @param {{title?:string, surprise?:boolean}} o   surprise: con la sorpresa del mapa encendida (./sorpresas/): lo que ella mueve no se pinta en el
+ *   lienzo fijo, sino aparte y suelto (`board.loose`, lo que devuelva el mapa en paint())
  * @returns {HTMLDivElement & {
- *   spec, setTokens(players), place(o?), setTurn(i), setTagScale(n), setLit(from, options, onPick), clearLit(),
+ *   spec, setSpec(spec), setTokens(players), place(o?), setTurn(i), setTagScale(n), setLit(from, options, onPick), clearLit(), setWish(list), hitWish(...n),
  *   move(i, path), warp(i), comet(i), roll(n), setDice(n|null), setGates(open), setLiveStation(packId|null), setOwned(packIds),
- *   starArrive(i), burst(cellId, colors?), pointOf(cellId), pause(on), destroy(), onRoll }}
+ *   starArrive(i), burst(cellId, colors?), pointOf(cellId), pause(on), destroy(), onRoll,
+ *   loose, paints, tokenAt(i), spotsAt(cells), lift(i, host), land(cells) }}   (lo de esta línea es para las sorpresas)
  */
-export function boardEl(spec, { title = null } = {}) {
-  const L = spec, look = mapOf(L), vb = `0 0 ${L.W} ${L.H}`, k = L.k;
+export function boardEl(spec, { title = null, surprise = false } = {}) {
+  let L = spec;                                                     // setSpec() lo cambia por otro con los mismos sitios
+  const look = mapOf(L), vb = `0 0 ${L.W} ${L.H}`, k = L.k;
   title ??= `Tablero de El Gran Viaje: ${look.name}`;
   const canvas = (cls, t) => { const d = defs(), s = root(vb, { title: t, cls }); s.appendChild(d.el); return { s, K: kit(d) }; };
   const bg = canvas('tb-board__bg', title), live = canvas('tb-board__live'), top = canvas('tb-board__top');
@@ -144,21 +183,21 @@ export function boardEl(spec, { title = null } = {}) {
   let dead = false, spinTimer = 0;
 
   // ───── lienzo fijo y lienzo vivo: los pinta el mapa ─────
-  const art = look.paint(L, { fixed: bg.K, live: live.K, top: top.K });
+  const art = look.paint(L, { fixed: bg.K, live: live.K, top: top.K }, { surprise });
   bg.s.appendChild(g(null, art.fixed));
   live.s.appendChild(g(null, art.live));
 
   // ───── lienzo de juego ─────
-  const layers = { under: g({ class: 'tb-l-under' }), hints: g({ class: 'tb-l-hints' }), tokens: g({ class: 'tb-l-tokens' }), tags: g({ class: 'tb-l-tags' }), names: g({ class: 'tb-l-names' }, art.names), targets: g({ class: 'tb-l-targets' }), fx: g({ class: 'tb-l-fx' }) };
+  const layers = { marks: g({ class: 'tb-l-marks' }), under: g({ class: 'tb-l-under' }), hints: g({ class: 'tb-l-hints' }), ride: g({ class: 'tb-l-ride' }), tokens: g({ class: 'tb-l-tokens' }), tags: g({ class: 'tb-l-tags' }), names: g({ class: 'tb-l-names' }, art.names), wish: g({ class: 'tb-l-wish', 'aria-hidden': 'true' }), targets: g({ class: 'tb-l-targets' }), air: g({ class: 'tb-l-air' }), fx: g({ class: 'tb-l-fx' }) };      // marks, ride y air: lo de la sorpresa (en el suelo, entre las fichas y por encima de todo)
   const die = diceNodes(top.K), dieWrap = g({ transform: tr(tray.x, tray.y - 6 * k, 1.02 * (L.tray.s ?? k)), class: 'tb-l-dice' }, [g({ class: 'tb-dice__fly' }, [die.node])]);
   const trayBtn = g({ transform: tr(tray.x, tray.y), class: 'tb-tray', role: 'button', tabindex: -1, 'aria-label': 'Tirar el dado', 'aria-disabled': 'true' }, [
     C(0, 0, tray.r + 16, null, stroke('#FFE066', 5, { class: 'tb-ping tb-tray__ping' })),
     C(0, 0, tray.r + 6, '#FFFFFF', { opacity: 0.001 }),
   ]);
-  top.s.appendChild(g(null, [layers.under, layers.hints, trayBtn, dieWrap, layers.tokens, layers.names, layers.tags, layers.targets, layers.fx]));
+  top.s.appendChild(g(null, [layers.marks, layers.under, layers.hints, trayBtn, dieWrap, layers.ride, layers.tokens, layers.names, layers.wish, layers.tags, layers.targets, layers.air, layers.fx]));
   die.set(1, { medal: false });
 
-  let players = [], tokens = [], tags = [], turn = -1, onPick = null, moving = -1, spots = [], tagBoxes = [], choosing = false, at = [], big = 1;      // at: la casilla en la que se VE cada ficha · big: lo que crecen las etiquetas
+  let players = [], tokens = [], tags = [], turn = -1, onPick = null, moving = -1, spots = [], tagBoxes = [], choosing = false, at = [], tagAt = [], up = new Set(), big = 1, wish = [];      // at: la casilla en la que se VE cada ficha · big: lo que crecen las etiquetas · up: las que van subidas en la sorpresa
   const TS = L.tokenScale ?? (L.vertical ? 1.14 : 1);                // las fichas, algo mayores en el mapa de pie (o lo que diga el mapa)
   // quien tiene el turno va grande y delante; las demás, más pequeñas (y encogen un poco más cuantas más comparten casilla)
   const SC_TURN = [1.22, 1.12, 1.06, 1, 0.96, 0.92], SC_REST = [0.84, 0.8, 0.76, 0.72, 0.68, 0.66];
@@ -170,9 +209,9 @@ export function boardEl(spec, { title = null } = {}) {
    * Sitio de cada ficha: sola, en el centro de su casilla; si la comparte, en fila (la del turno, mayor). Un mapa con la
    * salida apretada puede pedir dos filas cuando son cuatro o más: `crowd: { rows: 2, dx?, dy? }` (hacia dónde se corre el grupo).
    */
-  function tokenSpots() {
+  function tokenSpots(at, up) {
     const out = [], groups = new Map();
-    players.forEach((_, i) => { if (i !== moving) (groups.get(at[i]) ?? groups.set(at[i], []).get(at[i])).push(i); });
+    players.forEach((_, i) => { if (i !== moving && !up.has(i)) (groups.get(at[i]) ?? groups.set(at[i], []).get(at[i])).push(i); });
     for (const [cell, list] of groups) {
       const c = L.cells[cell], n = list.length, ti = list.indexOf(turn);
       if (n === 1) { out[list[0]] = { x: c.x, y: c.y, sc: TS * (ti === 0 ? SC_TURN : SC_REST)[0] }; continue; }
@@ -199,6 +238,7 @@ export function boardEl(spec, { title = null } = {}) {
       let x = Math.min(L.W - total - 8, Math.max(8, c.x - total / 2));
       list.forEach((i, j) => { out[i] = { x: x + wd[j] / 2, y: c.y + (n > 2 && Math.abs(j - (n - 1) / 2) < 0.6 ? 9 : 0) * sc[j], sc: sc[j] }; x += wd[j]; });
     }
+    for (const i of up) { const c = L.cells[at[i]]; out[i] = { x: c.x, y: c.y, sc: TS * SC_REST[0], hush: true, back: true }; }
     if (moving >= 0) { const c = L.cells[at[moving]]; out[moving] = { x: c.x, y: c.y, sc: TS * (moving === turn ? SC_TURN[0] : SC_REST[0]) }; }
     return out;
   }
@@ -234,11 +274,11 @@ export function boardEl(spec, { title = null } = {}) {
   /** Recoloca lo que se ve, sin preguntar a la partida. */
   function arrange({ instant = false } = {}) {
     if (!tokens.length) return;
-    spots = tokenSpots(); const T = tagSpots(spots); tagBoxes = T.map((t) => t.box);
-    tokens.forEach((t, i) => { t.classList.toggle('is-instant', instant); tags[i].node.classList.toggle('is-instant', instant); tags[i].node.classList.toggle('is-hush', !!spots[i].hush); setT(t, spots[i].x, spots[i].y, spots[i].sc); setT(tags[i].node, T[i].x, T[i].y, T[i].sc); nameToken(i); });
+    spots = tokenSpots(at, up); const T = tagSpots(spots); tagBoxes = T.map((t) => t.box); tagAt = T;
+    tokens.forEach((t, i) => { t.classList.toggle('is-instant', instant); tags[i].node.classList.toggle('is-instant', instant); tags[i].node.classList.toggle('is-hush', !!spots[i].hush); if (!up.has(i)) setT(t, spots[i].x, spots[i].y, spots[i].sc); setT(tags[i].node, T[i].x, T[i].y, T[i].sc); nameToken(i); });
     if (instant) { void top.s.getBoundingClientRect(); tokens.forEach((t, i) => { t.classList.remove('is-instant'); tags[i].node.classList.remove('is-instant'); }); }
     // de atrás adelante: las de más abajo tapan a las de arriba, y la del turno queda encima
-    const order = players.map((_, i) => i).sort((a, b) => (a === turn || a === moving) - (b === turn || b === moving) || !!spots[b].back - !!spots[a].back || spots[a].y - spots[b].y || a - b);
+    const order = players.map((_, i) => i).filter((i) => !up.has(i)).sort((a, b) => (a === turn || a === moving) - (b === turn || b === moving) || !!spots[b].back - !!spots[a].back || spots[a].y - spots[b].y || a - b);
     if (order.some((i, n) => layers.tokens.children[n] !== tokens[i])) order.forEach((i) => { layers.tokens.appendChild(tokens[i]); layers.tags.appendChild(tags[i].node); });
   }
   /** Durante un viaje solo se recoloca la ficha que se mueve (y su etiqueta, debajo). */
@@ -278,9 +318,11 @@ export function boardEl(spec, { title = null } = {}) {
     spec, layers, tray,
     /** Callback del dado del tablero: se llama al pulsar la bandeja cuando está activa (setDice(null)). */
     onRoll: null,
+    /** Cajas del mapa que los números que hacen falta no deben tapar (la palanca del tren): las pone la sorpresa. */
+    avoid: [],
     /** Crea las fichas. players: [{ name, avatar, color, shape, cell }] (el tablero lee `cell`; no lo escribe). */
     setTokens(list) {
-      players = list; at = players.map((p) => p.cell);
+      players = list; at = players.map((p) => p.cell); up.clear();
       tokens = players.map((p, i) => g({ class: 'tb-token', 'data-player': i, role: 'img' }, [tokenNodes(top.K, p, { label: false })]));
       tags = players.map((p, i) => { const t = tagNodes(p); t.node = g({ class: 'tb-tag', 'data-player': i, 'aria-hidden': 'true' }, [t.node]); return t; });
       layers.tokens.replaceChildren(...tokens); layers.tags.replaceChildren(...tags.map((t) => t.node));
@@ -290,8 +332,23 @@ export function boardEl(spec, { title = null } = {}) {
       return el0;
     },
     place,
+    // ───── para las sorpresas (./sorpresas/): mueven ellas las fichas y el tablero sabe dónde quedan ─────
+    /** Lo que el mapa ha dejado suelto para su sorpresa (null si está apagada). */
+    loose: art.loose ?? null,
+    /** Las cajas de pinturas de los lienzos que se mueven. */
+    paints: { live: live.K, top: top.K },
+    /** El mismo mapa con otras cosas en las casillas (specAt(): los sitios y los enlaces no cambian): pistas, nombres y movimientos usan este. */
+    setSpec(next) { if (next !== L) { L = el0.spec = next; if (tokens.length) players.forEach((_, i) => nameToken(i)); } return el0; },
+    /** Una ficha: { player, node, tag, hop, cell, spot: { x, y, sc } } (su nodo, su etiqueta, lo que salta, la casilla en la que se ve y su sitio en el mapa; tagSpot, el de la etiqueta). */
+    tokenAt: (i) => (off(i) ? null : { player: players[i], node: tokens[i], tag: tags[i].node, hop: parts(i).hop, cell: at[i], spot: spots[i], tagSpot: tagAt[i] }),
+    /** Dónde quedarían todas las fichas si estuvieran en esas casillas (una por jugador): [{ x, y, sc }]. No mueve nada. */
+    spotsAt: (cells) => tokenSpots(cells, new Set()),
+    /** La ficha i deja su casilla y se cuelga de `host` (un grupo del lienzo de juego): va subida hasta que se llame a land(). */
+    lift(i, host) { if (off(i)) return el0; up.add(i); tags[i].node.classList.add('is-hush'); tokens[i].classList.add('is-up'); host.appendChild(tokens[i]); return el0; },
+    /** Baja a las que van subidas y deja cada ficha en su casilla de `cells` (una por jugador), sin preguntar a la partida. */
+    land(cells) { if (dead) return el0; up.clear(); at = players.map((_, i) => cells[i] ?? at[i]); tokens.forEach((t) => t.classList.remove('is-up')); arrange({ instant: true }); return el0; },
     /** Agranda las etiquetas con los nombres (1 = lo normal): la cámara lo ajusta para que su letra no baje de un tamaño legible. */
-    setTagScale(n) { if (Math.abs(n - big) > 0.02) { big = n; arrange({ instant: true }); } return el0; },
+    setTagScale(n) { if (Math.abs(n - big) > 0.02) { big = n; arrange({ instant: true }); if (wish.length) el0.setWish(wish); } return el0; },
     /** Marca de quién es el turno (su ficha crece, se enciende su peana de luz y pasa delante). */
     setTurn(i) { turn = i; tokens.forEach((t, j) => { t.classList.toggle('is-turn', j === i); tags[j].node.classList.toggle('is-turn', j === i); }); arrange(); return el0; },
     /**
@@ -306,6 +363,18 @@ export function boardEl(spec, { title = null } = {}) {
       layers.hints.replaceChildren(...hn.under); layers.targets.replaceChildren(...hn.over);
       top.s.classList.add('is-choosing'); el0.classList.add('is-choosing');
       return el0;
+    },
+    /** El número que hace falta en cada sitio al que apetece llegar, junto a su casilla (wishNodes()). Vacía, se quitan. */
+    setWish(list = []) {
+      wish = list;
+      layers.wish.replaceChildren(...(list.length ? wishNodes(L, list, players.flatMap((_, i) => (spots[i] ? [domeBox(spots[i]), tagBoxes[i]] : [])).concat(el0.avoid).filter(Boolean), Math.min(1.5, TS * Math.max(1, big))) : []));
+      return el0;
+    },
+    /** Ha salido el dado: se encienden los que se han clavado y los demás se apagan. Devuelve las casillas clavadas. */
+    hitWish(...numbers) {
+      const hit = [];
+      layers.wish.querySelectorAll('.tb-wish').forEach((w) => { const on = numbers.some((n) => w.dataset.wish.split(' ').includes(String(n))); w.classList.toggle('is-hit', on); w.classList.toggle('is-out', !on); if (on) hit.push(+w.dataset.cell); });
+      return hit;
     },
     clearLit() { onPick = null; layers.hints.replaceChildren(); layers.targets.replaceChildren(); top.s.classList.remove('is-choosing'); el0.classList.remove('is-choosing'); if (choosing) { choosing = false; arrange(); } return el0; },
     /** Resalta el destino `id` (o ninguno): el botón de fuera y la casilla del mapa se encienden a la vez. */
@@ -442,7 +511,7 @@ export function boardEl(spec, { title = null } = {}) {
       clearInterval(spinTimer); ac.abort();
       el0.getAnimations?.({ subtree: true }).forEach((a) => a.cancel());
       el0.replaceChildren(); el0.remove();
-      players = []; tokens = []; tags = []; at = [];
+      players = []; tokens = []; tags = []; at = []; up.clear();
     },
   });
   const pick = (ev) => { const t = ev.target.closest?.('[data-target]'); if (t && onPick) { onPick(+t.dataset.target); return true; } return false; };

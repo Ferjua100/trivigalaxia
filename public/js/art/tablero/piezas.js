@@ -410,14 +410,15 @@ export function greatStarEl({ size = 160, animated = true, name = false, title =
 // ═════════════════════════ Lo que pintan igual todos los mapas ═════════════════════════
 // Un mapa aporta sus cinco dibujos de casilla, `draw`: { planet(K, pack, r, { gold }), station(K, pack, r), worm(K, pair, r) →
 // { base, live, badge }, comet(K, r), lumi(K, r) }, y su decorado; montarlos en su sitio y con sus clases es de aquí.
-/** Las casillas del lienzo FIJO (todas menos la Gran Estrella). `order`: para pintarlas de atrás adelante. */
-export function cellsNode(K, L, draw, order = null) {
-  const list = L.cells.filter((c) => !c.star); if (order) list.sort(order);
-  return g({ class: 'tb-l-cells' }, list.map((c) => g({ transform: tr(c.x, c.y), class: `tb-cell tb-cell--${c.kind}`, 'data-cell': c.id },
-    c.kind === 'station' ? draw.station(K, c.pack, c.r) : c.kind === 'worm' ? draw.worm(K, c.pair, c.r).base : c.kind === 'comet' ? draw.comet(K, c.r) : c.kind === 'lumi' ? draw.lumi(K, c.r) : draw.planet(K, c.pack, c.r, { gold: c.arm != null }))));
+/** El dibujo de una casilla, centrado en (0,0). */
+export const cellArt = (K, c, draw) => (c.kind === 'station' ? draw.station(K, c.pack, c.r) : c.kind === 'worm' ? draw.worm(K, c.pair, c.r).base : c.kind === 'comet' ? draw.comet(K, c.r) : c.kind === 'lumi' ? draw.lumi(K, c.r) : draw.planet(K, c.pack, c.r, { gold: c.arm != null }));
+/** Las casillas del lienzo FIJO (todas menos la Gran Estrella). `order`: para pintarlas de atrás adelante · `skip(c)`: las que el mapa pinta aparte. */
+export function cellsNode(K, L, draw, order = null, skip = null) {
+  const list = L.cells.filter((c) => !c.star && !skip?.(c)); if (order) list.sort(order);
+  return g({ class: 'tb-l-cells' }, list.map((c) => g({ transform: tr(c.x, c.y), class: `tb-cell tb-cell--${c.kind}`, 'data-cell': c.id }, cellArt(K, c, draw))));
 }
 /** Los remolinos del lienzo VIVO: lo que gira y su marca. */
-export const wormsNode = (K, L, draw) => L.cells.filter((c) => c.kind === 'worm').map((c) => { const w = draw.worm(K, c.pair, c.r); return g({ transform: tr(c.x, c.y) }, [w.live, w.badge]); });
+export const wormsNode = (K, L, draw, skip = null) => L.cells.filter((c) => c.kind === 'worm' && !skip?.(c)).map((c) => { const w = draw.worm(K, c.pair, c.r); return g({ transform: tr(c.x, c.y) }, [w.live, w.badge]); });
 /**
  * Una puerta dorada con su cartel, en el lienzo VIVO (board.setGates() la abre).
  * @param {{x,y,ang,sign:{x,y}}} door  dónde va y hacia dónde mira   @param {string} way  el camino que se ilumina al abrirse (path)   @param {number} hw  medio ancho

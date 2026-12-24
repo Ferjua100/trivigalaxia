@@ -1,13 +1,14 @@
 // TriviGalaxia · «El Gran Viaje» · PASAPORTE Y MOMENTOS, comunes a todos los mapas (capas HTML sobre la pantalla).
 // El pasaporte de cada jugador, el paso a la pregunta, ganar un emblema, la casilla de Lumi, la victoria, los carteles
 // breves y la capa modal que usan todos. Nada de esto sabe qué mapa se está jugando.
-import { g, P, C, f, stroke, root, defs, tint } from '../core.js';
+import { g, P, C, f, stroke, root, defs, tint, starD } from '../core.js';
 import { planetEl } from '../planets.js';
 import { avatarEl } from '../avatars.js';
 import { lumiEl } from '../mascot.js';
 import { TAU, RAD, GOLD, GOLD_INK, wait, calm, h } from './base.js';
 import { tripPacks, shortName } from './reglas.js';
 import { avatarUse, emblemEl, shapeEl, greatStarEl } from './piezas.js';
+import { itemEl, itemSlotEl } from '../viaje/objetos.js';
 
 // ═════════════════════════ Pasaporte ═════════════════════════
 const btn = (label, onclick, cls = 'btn--primary') => h('button', { type: 'button', class: `btn ${cls}`, onclick }, [h('span', { class: 'btn__face' }, [h('span', { class: 'btn__label', text: label })])]);
@@ -15,28 +16,36 @@ const btn = (label, onclick, cls = 'btn--primary') => h('button', { type: 'butto
  * Pasaporte de un jugador: una libreta con su lomo de color, su foto (el avatar, con la chapa de su forma), curso y puntos,
  * el marcador grande «2/6» y la página de sellos, con un hueco por planeta de la partida.
  * @param {{name:string, avatar:string|object, color:string, shape:string, emblems:string[], grade?:string, points?:number}} player
+ *   Si juega con objetos: `hits` (0 a 3), las estrellitas del premio, bajo la cuenta; `item` (id o null) pone su hueco tras los sellos, y una chapa en la foto cuando la página no cabe. `away`: «Descansando».
  * @param {Array} packs  los planetas de la partida
  * @param {{compact?:boolean}} o  compact: una sola fila (para 5 y 6 jugadores o pantallas pequeñas)
- * @returns {HTMLElement & { refresh(), setTurn(on), slotOf(packId), stamp(packId) }}
+ * @returns {HTMLElement & { refresh(), setTurn(on), slotOf(packId), stamp(packId), hitAt(i), star(i), party() }}
  * En pantallas pequeñas el CSS lo encoge solo: libreta mini, ficha de dos líneas (5 y 6 jugadores) o chapa de avatar y cuenta.
  */
+const HITS = 3, hitStar = () => { const s = root('-12 -12 24 24', { size: null, cls: 'tb-hit__s' }); s.append(P(starD(0, 0.6, 10.6, 5.2), 'currentColor', stroke('#3B2500', 2.4))); return s; };
 export function passportEl(player, packs, { compact = false } = {}) {
   packs = tripPacks(packs);
   const name = String(player.name ?? '').trim() || '?';
   const meta = h('span', { class: 'tb-pass__meta' }), count = h('b', { class: 'tb-pass__num' });
   const slots = packs.map((pk) => h('span', { class: 'tb-slot', 'data-pack': pk.id }));
+  const bag = player.item === undefined ? [] : [h('span', { class: 'tb-pass__item' }), h('span', { class: 'tb-pass__bag', 'aria-hidden': 'true' })];
+  // las estrellitas del premio: solo si en la partida hay objetos (player.hits definido)
+  const hits = player.hits === undefined ? null : h('span', { class: 'tb-pass__hits', role: 'img' }, Array.from({ length: HITS }, () => h('i', { class: 'tb-hit' }, [hitStar()])));
   const card = h('article', { class: `tb-pass${compact ? ' tb-pass--compact' : ''}`, 'aria-label': `Pasaporte de ${name}` }, [
-    h('span', { class: 'tb-pass__av' }, [avatarUse(player.avatar, { title: name }), shapeEl(player, { size: null })]),
+    h('span', { class: 'tb-pass__av' }, [avatarUse(player.avatar, { title: name }), shapeEl(player, { size: null }), bag[1]].filter(Boolean)),
     h('div', { class: 'tb-pass__id' }, [h('b', { class: 'tb-pass__name', text: name }), meta, h('span', { class: 'tb-pass__flag', text: 'Le toca' })]),
-    h('span', { class: 'tb-pass__count' }, [count, h('span', { text: `/${packs.length}` })]),
-    h('div', { class: 'tb-pass__page' }, slots),
-  ]);
+    h('span', { class: 'tb-pass__count' }, [count, h('span', { text: `/${packs.length}` })]), hits,
+    h('div', { class: 'tb-pass__page' }, [...slots, bag[0]].filter(Boolean)),
+  ].filter(Boolean));
   card.style.setProperty('--pc', player.color);
   const paint = (slot, pk) => { const has = player.emblems.includes(pk.id); if (slot.dataset.has !== String(has)) { slot.dataset.has = has; slot.replaceChildren(emblemEl(pk, { size: null, earned: has })); } };
   card.refresh = () => {
     slots.forEach((s, i) => paint(s, packs[i]));
     count.textContent = player.emblems.length;
-    meta.textContent = [compact && player.points != null ? null : player.grade, player.points != null ? `${player.points} puntos` : null].filter(Boolean).join(' · ');
+    if (bag.length && bag[0].dataset.item !== String(player.item)) { bag[0].dataset.item = player.item; bag[0].replaceChildren(player.item ? itemEl(player.item) : itemSlotEl({ title: 'Sin objeto' })); bag[1].replaceChildren(...(player.item ? [itemEl(player.item, { title: null })] : [])); }
+    if (hits) { hits.setAttribute('aria-label', `${player.hits} de ${HITS} estrellitas para un truco del dado`); [...hits.children].forEach((e, i) => e.classList.toggle('is-on', i < player.hits)); }
+    card.classList.toggle('is-away', !!player.away);
+    meta.textContent = player.away ? 'Descansando' : [compact && player.points != null ? null : player.grade, player.points != null ? `${player.points} puntos` : null].filter(Boolean).join(' · ');
     card.querySelector('.tb-pass__count').setAttribute('aria-label', `${player.emblems.length} de ${packs.length} emblemas`);
     card.classList.toggle('is-full', player.emblems.length >= packs.length);
     return card;
@@ -50,7 +59,23 @@ export function passportEl(player, packs, { compact = false } = {}) {
     for (const e of [s, cnt]) if (e) { e.classList.remove('is-stamped'); void e.offsetWidth; e.classList.add('is-stamped'); }
     return card;
   };
+  /** Las estrellitas: dónde está la número `i` (para que la que vuela caiga en ella), cómo se enciende y la fiesta de las tres. */
+  card.hitAt = (i) => hits?.children[i] ?? null;
+  card.star = (i) => { const e = card.hitAt(i); if (e) { e.classList.remove('is-new'); void e.offsetWidth; e.classList.add('is-new'); } return card; };
+  card.party = () => { if (hits) { hits.classList.remove('is-party'); void hits.offsetWidth; hits.classList.add('is-party'); } return card; };
   return card.refresh();
+}
+
+/** Una estrellita que vuela desde un punto de la ventana hasta `target`. Con «menos movimiento» (o sin sitio al que ir) no vuela nada. */
+export async function flyStar(host, from, target, ms = 460) {
+  const b = target?.getBoundingClientRect();
+  if (calm() || !b?.width) return;
+  const e = h('span', { class: 'tb-fly-emblem tb-fly-star', 'aria-hidden': 'true' }, [hitStar()]);
+  Object.assign(e.style, { left: `${from.x}px`, top: `${from.y}px` });
+  host.append(e);
+  const x = b.left + b.width / 2 - from.x, y = b.top + b.height / 2 - from.y;
+  await e.animate([{ transform: 'translate(-50%, -50%) scale(.3)', opacity: 0 }, { transform: 'translate(-50%, -140%) scale(1.25) rotate(-20deg)', opacity: 1, offset: 0.35 }, { transform: `translate(calc(${x}px - 50%), calc(${y}px - 50%)) scale(.4) rotate(200deg)`, opacity: 1 }], { duration: ms, easing: 'cubic-bezier(.4,.1,.5,1)' }).finished.catch(() => {});
+  e.remove();
 }
 
 // ═════════════════════════ Ceremonias y momentos (capas HTML sobre la pantalla) ═════════════════════════
@@ -140,40 +165,50 @@ export async function emblemCeremony(host, { pack, player, packs, target = null,
 }
 
 /**
- * Ganar la partida: la Gran Estrella a lo grande, el ganador delante con su corona, todos sus emblemas en fila y la
- * clasificación de los demás. Devuelve la capa (con .close()).
+ * Fin de la partida: la Gran Estrella a lo grande, quien gana (uno o varios, con la misma corona) delante, y todos los viajeros con sus
+ * emblemas y su mención. Nadie lleva puesto. Devuelve la capa (con .close()).
  * @param {HTMLElement} host
- * @param {{winner, players:Array, packs:Array, onAgain?:Function, onExit?:Function}} o
+ * @param {{winner?:object, winners?:Array, players:Array, packs:Array, title?:string, mentions?:Map<object,string>, extra?:Node|null, buttons?:Node[], onAgain?:Function, onExit?:Function}} o
+ *   winners: vacía si no gana nadie · title: sustituye a «¡X ha conquistado la Gran Estrella!» · mentions: jugador → frase (con ellas salen
+ *   todos; sin ellas, los que no han ganado) · extra: lo que va antes de los botones (premios) · buttons: en vez de los dos de siempre
  */
-export function victoryCeremony(host, { winner, players, packs, onAgain, onExit }) {
+export function victoryCeremony(host, { winner, winners = winner ? [winner] : [], players, packs, title = null, mentions = null, extra = null, buttons = null, onAgain, onExit }) {
   packs = tripPacks(packs);
-  const rest = players.filter((p) => p !== winner).sort((a, b) => b.emblems.length - a.emblems.length || (b.points ?? 0) - (a.points ?? 0));
-  const crown = root('-40 -30 80 52', { cls: 'tb-vic__crown' }), cd = defs();
-  crown.appendChild(cd.el);
-  crown.appendChild(g(null, [P('M-34 18L-38 -18L-17 -2L0 -26L17 -2L38 -18L34 18Z', cd.lin([[0, GOLD[0]], [0.5, GOLD[1]], [1, GOLD[2]]]), stroke(GOLD_INK, 3.4)), P('M-30 10H30', null, stroke('#FFFBE0', 3, { opacity: 0.8 })), C(0, 4, 4.6, '#FF5B8A', stroke(GOLD_INK, 1.6)), C(-18, 6, 3.4, '#35C8F5', stroke(GOLD_INK, 1.4)), C(18, 6, 3.4, '#3DDC84', stroke(GOLD_INK, 1.4)), C(0, -26, 4, '#FFFBE0', stroke(GOLD_INK, 1.6)), C(-38, -18, 3.4, '#FFFBE0', stroke(GOLD_INK, 1.4)), C(38, -18, 3.4, '#FFFBE0', stroke(GOLD_INK, 1.4))]));
-  const over = h('div', { class: 'tb-vic', role: 'dialog', 'aria-label': `${winner.name} ha ganado El Gran Viaje` }, [
+  const many = winners.length > 1, names = new Intl.ListFormat('es').format(winners.map((p) => p.name)), rows = mentions ? players : players.filter((p) => !winners.includes(p));
+  const won = winners.length ? packs.filter((pk) => winners.every((w) => w.emblems.includes(pk.id))) : [];
+  const crownEl = () => {
+    const crown = root('-40 -30 80 52', { cls: 'tb-vic__crown' }), cd = defs();
+    crown.appendChild(cd.el);
+    crown.appendChild(g(null, [P('M-34 18L-38 -18L-17 -2L0 -26L17 -2L38 -18L34 18Z', cd.lin([[0, GOLD[0]], [0.5, GOLD[1]], [1, GOLD[2]]]), stroke(GOLD_INK, 3.4)), P('M-30 10H30', null, stroke('#FFFBE0', 3, { opacity: 0.8 })), C(0, 4, 4.6, '#FF5B8A', stroke(GOLD_INK, 1.6)), C(-18, 6, 3.4, '#35C8F5', stroke(GOLD_INK, 1.4)), C(18, 6, 3.4, '#3DDC84', stroke(GOLD_INK, 1.4)), C(0, -26, 4, '#FFFBE0', stroke(GOLD_INK, 1.6)), C(-38, -18, 3.4, '#FFFBE0', stroke(GOLD_INK, 1.4)), C(38, -18, 3.4, '#FFFBE0', stroke(GOLD_INK, 1.4))]));
+    return crown;
+  };
+  const heroEl = (p) => { const e = h('div', { class: 'tb-vic__winner' }, [crownEl(), h('span', { class: 'tb-vic__av' }, [avatarEl(p.avatar, { size: null, animated: !many, title: p.name }), shapeEl(p, { size: null })])]); e.style.setProperty('--pc', p.color); return e; };
+  const said = title ?? (winners.length ? `¡${names} ${many ? 'han' : 'ha'} conquistado la Gran Estrella!` : '¡Fin del viaje!');
+  const over = h('div', { class: `tb-vic${many ? ` tb-vic--varios tb-vic--${winners.length}` : ''}${mentions ? ' tb-vic--menciones' : ''}`, role: 'dialog', 'aria-label': said }, [
     h('div', { class: 'tb-vic__veil' }),
-    h('div', { class: 'tb-vic__sky' }, confetti(46, ['#FFE066', '#FFFFFF', '#FF7AD9', '#35E6D2', '#B58CFF', winner.color], 'tb-rain')),
+    h('div', { class: 'tb-vic__sky' }, confetti(46, ['#FFE066', '#FFFFFF', '#FF7AD9', '#35E6D2', '#B58CFF', winners[0]?.color ?? '#7BE7F7'], 'tb-rain')),
     h('div', { class: 'tb-vic__box' }, [
       h('p', { class: 'tb-vic__kick', text: '¡Fin del Gran Viaje!' }),
       h('div', { class: 'tb-vic__hero' }, [
         raysEl('#FFD23F', 'tb-vic__rays'),
         h('div', { class: 'tb-vic__star' }, [greatStarEl({ size: null, animated: true })]),
-        h('div', { class: 'tb-vic__winner' }, [crown, h('span', { class: 'tb-vic__av' }, [avatarEl(winner.avatar, { size: null, animated: true, title: winner.name }), shapeEl(winner, { size: null })])]),
+        many ? h('div', { class: 'tb-vic__winners' }, winners.map(heroEl)) : winners.length ? heroEl(winners[0]) : null,
       ]),
-      h('h2', { class: 'tb-vic__title' }, ['¡', h('b', { text: winner.name }), ' ha conquistado la Gran Estrella!']),
-      h('div', { class: 'tb-vic__emblems', 'aria-label': `Sus ${packs.length} emblemas` }, packs.map((pk, i) => { const e = h('span', { class: 'tb-vic__emblem' }, [emblemEl(pk, { size: null, ribbons: true })]); e.style.setProperty('--i', i); return e; })),
-      rest.length ? h('ol', { class: 'tb-vic__rest', 'aria-label': 'Los demás viajeros' }, rest.map((p, i) => {
-        const li = h('li', { class: 'tb-vic__row' }, [h('span', { class: 'tb-vic__pos', text: `${i + 2}.º` }), h('span', { class: 'tb-vic__rav' }, [avatarUse(p.avatar)]), h('b', { text: p.name }), h('span', { class: 'tb-vic__n', text: `${p.emblems.length}/${packs.length}` })]);
+      h('h2', { class: 'tb-vic__title' }, title || !winners.length ? [said] : ['¡', h('b', { text: names }), ` ${many ? 'han' : 'ha'} conquistado la Gran Estrella!`]),
+      won.length ? h('div', { class: 'tb-vic__emblems', role: 'img', 'aria-label': `Sus emblemas: ${won.map(shortName).join(', ')}` }, won.map((pk, i) => { const e = h('span', { class: 'tb-vic__emblem' }, [emblemEl(pk, { size: null, ribbons: true })]); e.style.setProperty('--i', i); return e; })) : null,
+      rows.length ? h('ul', { class: 'tb-vic__rest', 'aria-label': mentions ? 'Quienes han viajado' : 'Los demás viajeros' }, rows.map((p) => {
+        const n = h('span', { class: 'tb-vic__n', text: `${p.emblems.length}/${packs.length}` }), li = h('li', { class: 'tb-vic__row' }, [h('span', { class: 'tb-vic__rav' }, [avatarUse(p.avatar)]), h('span', { class: 'tb-vic__who' }, [h('b', { text: p.name }), mentions?.get(p) ? h('small', { text: mentions.get(p) }) : null]), n]);
+        n.setAttribute('role', 'img'); n.setAttribute('aria-label', `${p.emblems.length} de ${packs.length} emblemas`);
         li.style.setProperty('--pc', p.color);
         return li;
       })) : null,
-      h('div', { class: 'tb-vic__btns' }, [onAgain ? btn('Jugar otra vez', () => onAgain(), 'btn--primary btn--lg') : null, onExit ? btn('Salir', () => onExit(), 'btn--secondary btn--lg') : null]),
+      extra ? h('div', { class: 'tb-vic__extra' }, [extra]) : null,
+      h('div', { class: 'tb-vic__btns' }, buttons ?? [onAgain ? btn('Jugar otra vez', () => onAgain(), 'btn--primary btn--lg') : null, onExit ? btn('Salir', () => onExit(), 'btn--secondary btn--lg') : null]),
     ]),
   ]);
-  over.style.setProperty('--pc', winner.color);
+  over.style.setProperty('--pc', winners[0]?.color ?? '#7BE7F7');
   host.appendChild(over);
-  const release = modalLayer(host, over, { focus: over.querySelector('.btn') ?? over.querySelector('.tb-vic__title') });
+  const release = modalLayer(host, over, { focus: over.querySelector('.tb-vic__btns > .btn:not([hidden])') ?? over.querySelector('.tb-vic__title') });
   over.close = () => { over.remove(); release(); };
   return over;
 }

@@ -379,8 +379,8 @@ const LANDMARKS = [
   { make: (K) => tower(K), name: 'La Torre de Cubos', box: [-30, -94, 30, 64], bob: null },
 ];
 
-/** Decoración: { fixed: va al lienzo fijo, live: lo que se mueve, en el lienzo vivo }. */
-function decor(KF, KL, L) {
+/** Decoración: { fixed: va al lienzo fijo, live: lo que se mueve, en el lienzo vivo }. `train`: la locomotora está en la vía y deja su sitio a los cubos. */
+function decor(KF, KL, L, train = false) {
   const { k, tray, vertical } = L, fixed = [], live = [], taken = [];
   const star = L.cells[L.star];
   const boxOf = (x, y, b, s) => ({ x0: x + b[0] * s, y0: y + b[1] * s, x1: x + b[2] * s, y1: y + b[3] * s });
@@ -413,7 +413,7 @@ function decor(KF, KL, L) {
   // en los huecos junto a la rampa: la locomotora y la peonza
   {
     for (const [i, [x0, y0]] of L.pockets.entries()) {
-      const toy = i === 0 ? { nodes: () => loco(KL), box: [-60, -74, 62, 48], s: 1.12 } : { nodes: () => spinTop(KL), box: [-48, -52, 48, 52], s: 1.05 };
+      const toy = i === 0 && train ? { nodes: () => blocks(KL), box: [-52, -16, 44, 40], s: 1.2 } : i === 0 ? { nodes: () => loco(KL), box: [-60, -74, 62, 48], s: 1.12 } : { nodes: () => spinTop(KL), box: [-48, -52, 48, 52], s: 1.05 };
       fit: for (const s of [toy.s, toy.s * 0.88, toy.s * 0.76, toy.s * 0.64]) for (const [dx, dy] of [[0, 0], [18, 0], [0, 14], [18, 14], [-14, 0], [0, -14], [30, 8], [40, 0], [54, 0], [54, 14], [66, 6]]) {
         const [ox, oy] = off(dx * k, dy * k * (i ? 1 : -1)), x = x0 + ox, y = y0 + oy, b = boxOf(x, y, toy.box, s * k);
         if (!clearBox(b, 0)) continue;
@@ -491,14 +491,15 @@ const DRAW = { planet: planetCell, station: padCell, worm: wormCell, comet: come
  * Pinta el mapa de una partida. El tablero (../nucleo.js) pone encima lo común: pistas, dado, fichas, etiquetas y efectos.
  * @param {object} L  spec()
  * @param {{fixed:object, live:object, top:object}} K  la caja de pinturas (kit) de cada lienzo
- * @returns {{fixed:Array, live:Array, names:Array}}
+ * @param {{surprise?:boolean}} [o]  con la sorpresa encendida, la locomotora no se pinta en su rincón: va suelta (`loose.loco`) y la lleva ../sorpresas/tren.js
+ * @returns {{fixed:Array, live:Array, names:Array, loose:{loco:Array}|null}}
  *   fixed: lienzo FIJO (mesa, raíles, cuenco del dado, casillas): se pinta una vez y no se anima nunca
  *   live:  lienzo VIVO (puerta, planetas de las estaciones, Gran Estrella, juguetes, coronas dentadas, peonzas)
  *   names: rótulos de las estaciones; van en el lienzo de JUEGO, por encima de las fichas
  */
-export function paint(L, { fixed: KF, live: KL, top: KT }) {
+export function paint(L, { fixed: KF, live: KL, top: KT }, { surprise = false } = {}) {
   const k = L.k, tray = L.tray, star = L.cells[L.star];
-  const dec = decor(KF, KL, L), scenes = L.stations.map((st) => stationScene(KF, KL, st, L, KT));
+  const dec = decor(KF, KL, L, surprise), scenes = L.stations.map((st) => stationScene(KF, KL, st, L, KT));
   const fixed = [
     g({ class: 'tb-l-sky' }, table(KF, L)),
     g({ class: 'tb-l-halos' }, [scenes.map((s) => s.fixed), g({ transform: tr(star.x, star.y) }, greatStar(KF, { name: false }).halo)]),
@@ -525,7 +526,7 @@ export function paint(L, { fixed: KF, live: KL, top: KT }) {
     scenes.map((s) => s.gear),
     wormsNode(KL, L, DRAW),
   ];
-  return { fixed, live, names: scenes.map((s) => s.label) };
+  return { fixed, live, names: scenes.map((s) => s.label), loose: surprise ? { loco: loco(KT) } : null };
 }
 
 /**

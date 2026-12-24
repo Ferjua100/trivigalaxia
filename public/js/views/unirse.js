@@ -20,6 +20,7 @@ import { artIcon } from '/js/ui/glyphs.js';
 import { icon } from '/js/art/index.js';
 import { AuthScene } from '/js/views/registro/escena.js';
 import { roomClient as rc } from '/js/online/room-client.js';
+import { roomTarget } from '/js/online/room-path.js';
 
 const NAME_KEY = 'tg:online:guest-name';
 const MODE = {
@@ -28,6 +29,7 @@ const MODE = {
   quick: { name: 'Batalla rápida', icon: 'online' },
   race: { name: 'Carrera de crucigramas', icon: 'sala' },
   duo: { name: 'Crucigrama a dúo', icon: 'sala' },
+  board: { name: 'El Gran Viaje', icon: 'ruleta' },
 };
 const letters = (s) => [...String(s ?? '').toUpperCase()].filter((c) => ROOM.codeAlphabet.includes(c)).join('');
 const cleanCode = (s) => letters(s).slice(0, ROOM.codeLength);
@@ -158,13 +160,13 @@ export default async function unirse(ctx) {
     const mine = ++checking;
     setStep('checking');
     try {
-      const res = await ctx.api.get(`/online/rooms/${encodeURIComponent(c)}?juegos=1`, { signal: ctx.signal, retries: 1, silent401: true });
+      const res = await ctx.api.get(`/online/rooms/${encodeURIComponent(c)}?juegos=1&tablero=1`, { signal: ctx.signal, retries: 1, silent401: true });
       if (mine !== checking) return;
       room = res.room;
       paintRoom(room);
       code.setOk('¡Sala encontrada!');
       ctx.sfx.play('unlock');
-      if (room.game === 'crosswords') return crosswords(room);
+      if (room.game === 'crosswords' || room.game === 'board') return otherGame(room);
       // ¿ya tengo asiento en esa sala? (invitado que recarga, o jugador que vuelve): directo
       if (await seatedAlready(room.code)) return go(room.code);
       // Clase cerrada por el profe: el alumno invitado que se cayó y perdió su identidad recupera su sitio
@@ -197,12 +199,13 @@ export default async function unirse(ctx) {
     }
   }
 
-  /** Una sala de crucigramas (docs/CRUCIGRAMAS.md §6.6): siempre con cuenta, y entra su propia pantalla (que vale también para volver al sitio). */
-  function crosswords(r) {
+  /** Una sala de Crucigramas o de «El Gran Viaje»: siempre con cuenta, y entra su propia pantalla (que vale también para volver al sitio). */
+  function otherGame(r) {
     if (!authed()) { setStep('account'); return undefined; }
     entering = true;
-    scene.say('¡A por ese crucigrama!', 'celebrate', 0);
-    return ctx.navigate('/crucigramas/sala/:code', { params: { code: r.code }, replace: true });
+    scene.say(r.game === 'board' ? '¡Buen viaje!' : '¡A por ese crucigrama!', 'celebrate', 0);
+    const [path, to] = roomTarget(r);
+    return ctx.navigate(path, { ...to, replace: true });
   }
 
   async function seatedAlready(roomCode) {
@@ -257,7 +260,7 @@ export default async function unirse(ctx) {
       if (e.code === 'already_in_room' && e.details?.code) {
         setStep('blocked');
         showAlert('Ya estás jugando en otra sala. Termina esa partida antes de entrar en esta.');
-        links.append(LinkButton({ label: 'Volver a mi partida', onClick: () => ctx.navigate('/sala/:code', { params: { code: e.details.code } }) }));
+        links.append(LinkButton({ label: 'Volver a mi partida', onClick: () => ctx.navigate(...roomTarget(e.details)) }));
         return;
       }
       if (isOutdated(e)) { setStep('blocked'); showAlert(e.message); askReload(); return; }              // pestaña de antes de los formatos nuevos

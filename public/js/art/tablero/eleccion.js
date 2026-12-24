@@ -4,7 +4,7 @@
 // trae las piezas de ese momento, que valen para cualquier número de mapas del registro (MAPS) y usan la miniatura
 // que da cada mapa (mapThumbEl). No sabe nada de redes ni de salas: quien lo use (la demo de public/dev/ hoy, la
 // vista real mañana) le dice quién ha votado qué y cuándo se acaba. Las cuentas (recuento, empates, sorteo) están en
-// ./eleccion-reglas.js, puras y sin DOM, para que el día del motor las haga el servidor.
+// ./eleccion-reglas.js, puras y sin DOM (en shared/tablero/: las hace el servidor).
 // Cómo se usa y qué reglas hay fijadas: docs/TABLERO-MAPAS.md, «Elegir mapa».
 //
 //   loadMaps(ids?)                    carga los mapas (módulo, estilos y miniatura) → [{ id, name, blurb, article }]

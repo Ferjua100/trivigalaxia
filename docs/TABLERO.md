@@ -22,8 +22,10 @@ seis colores de categoría, ni su nombre o tipografía.
 - **Tira el dado** (de 6 caras) y se iluminan las casillas a las que puede ir; elige una.
 - **Cada casilla es de un planeta** y hace una pregunta suya. En las **estaciones** (una por planeta de la partida), si aciertas,
   ganas el **emblema** de ese planeta, que se guarda en tu **pasaporte**.
-- **Pararse en una estación** (24-dic-2026): si pasas por una estación cuyo emblema **te falta**, **puedes parar** en ella aunque
-  el dado saque de más. Es opcional: también puedes seguir hasta el destino justo. En una estación cuyo emblema ya tienes no se para antes.
+- **A una estación se llega con el número justo** (24-dic-2026, después de probar la demo: pudiendo pararse siempre, «no tiene gracia»). Antes de
+  tirar se dice qué número hace falta: «Con un 4, ¡Cronos!» (`luckyNumbers()`), y al clavarlo, «¡Justo!».
+- **Partida rápida** (opción de la sala, **apagada** de serie; en la demo, `?rapida=1`): si pasas por una estación cuyo emblema **te falta**, **puedes
+  parar** en ella aunque el dado saque de más (`reachable(…, { stops: true })`). Lo que sigue en este documento sobre paradas vale solo para ella.
 - **Volver a intentarlo** (24-dic-2026): quien **falla** en una estación que le falta no pierde nada: se queda ahí y en su
   **siguiente turno** elige entre volver a intentarlo con **otra** pregunta del mismo planeta, sin tirar, o tirar el dado e irse. Vale
   tantas veces como falle, una por turno. En las casillas normales no hay reintento; en la Gran Estrella se repite la pregunta final.
@@ -111,8 +113,8 @@ mapa), `?planetas=3|4|6`, `?jugadores=2..6`, `?estado=inicio|mitad|final`, `?ids
   cargado siempre. `mapInfo(id)`, `isMap(id)` y `mapThumbEl(id, { size })` (la miniatura para la pantalla de elegir mapa).
   `dataOf(mapa)` (los datos puros de un mapa, con su `legend` si la trae) y `mapWords(mapa)` («Pasarela» o «Rampa»).
 
-**Geometría (funciones puras, sin DOM: el mapa como datos).** El día del motor se mudan a `shared/` (`reglas.js` y los
-datos de cada mapa) para que mande el servidor.
+**Geometría (funciones puras, sin DOM: el mapa como datos).** Viven en `shared/tablero/` (`reglas.js`, `mapas/` y `eleccion-reglas.js`),
+para que mande el servidor; en `public/js/art/tablero/` queda una reexportación de cada archivo (docs/TABLERO-ONLINE.md §2.2).
 
 - `boardLayout({ mapa, vertical, planets })` → las casillas del mapa (`cells`, con sus enlaces), la salida (`start`), la Gran
   Estrella (`star`), las puertas (`gates`) y la bandeja del dado (`tray`). Apaisado 1500×1080 o de pie 1040×1500. El mapa
@@ -121,11 +123,11 @@ datos de cada mapa) para que mande el servidor.
   distinta para cada uno** (`seal`). Hay que usar siempre esta lista (o `spec.packs`) en tablero, pasaportes y ceremonias.
 - `boardSpec(layout, packs)` → reparte estaciones, planetas y casillas especiales para 3, 4 o 6 planetas cualesquiera, y decide
   dónde va el rótulo de cada estación (el sitio que menos pisa casillas, rótulos y bordes).
-- `reachable(spec, from, steps, { emblems })` → `[{ id, path, emblem?, stop? }]`: a dónde puede ir quien tiene esos emblemas: los
-  destinos justos y, detrás, las estaciones que le faltan y quedan de paso (`stop: true`). `emblem` marca donde se juega un emblema. Con
+- `reachable(spec, from, steps, { emblems, stops })` → `[{ id, path, emblem?, stop? }]`: a dónde puede ir quien tiene esos emblemas: los
+  destinos justos y, solo con `stops: true` (la partida rápida), detrás, las estaciones que le faltan y quedan de paso (`stop: true`). `emblem` marca donde se juega un emblema. Con
   todos los emblemas entra en el tramo final. Sin `emblems` no hay paradas (`{ canEnterArms }` abre el tramo final a mano).
-- `turnStart(spec, id, player)` → cómo empieza un turno: `{ roll, retry, final }`. `retry` es el planeta que puede volver a intentar (está
-  en una estación que le falta: la falló). `hasAllEmblems(spec, emblems)`.
+- `turnStart(spec, id, player)` → cómo empieza un turno: `{ roll, retry, final }`. `retry` es el planeta cuyo emblema puede jugar sin tirar (está
+  en una estación que le falta: la falló, o le trajo la sorpresa del mapa). `hasAllEmblems(spec, emblems)`.
 - `landing(spec, id, player)` → qué pasa al caer en una casilla: `{ ask, pack, emblem, again, jump }`.
 - `heading(spec, from, path)` (hacia qué estación lleva un camino), `twinHints(spec, from, options)` (cómo distinguir dos destinos que se
   llaman igual), `optionStats(spec)` y `MAX_OPTIONS` (cuántos destinos da una tirada, y el tope: 6 contando paradas; `MAX_EXACT`: 4 de llegada justa), `sampleSpots(spec)` (casillas de muestra para demos y
@@ -140,6 +142,7 @@ datos de cada mapa) para que mande el servidor.
   `setTokens(players)`, `setTurn(i)`, `setLit(from, options, onPick, { flag, view })`, `setHot(id)`, `clearLit()`, `setDice(n|null)`, `roll(n)`,
   `move(i, path)`, `warp(i)`, `comet(i)`, `setGates(open)`, `setLiveStation(packId)`, `setOwned(packIds)`, `starArrive(i)`, `burst(cellId)`,
   `pointOf(cellId)`, `pause(on)`, `place()`, `destroy()` y el aviso `onRoll` (pulsar el dado del mapa).
+  Con `boardEl(spec, { surprise: true })` deja sueltas las piezas que mueve la sorpresa del mapa (docs/TABLERO-ONLINE.md §8.5 y §13).
 - `tokenEl(player)` / `tokenNodes`, `diceEl()` / `diceNodes`, `emblemEl(pack, { earned, ribbons })` / `emblemNodes`,
   `passportEl(player, packs, { compact })` (con `refresh()`, `setTurn()`, `slotOf()`, `stamp()`),
   `cellIconEl(kind, { pack, pair, n, mapa })` (con el aspecto del mapa), `greatStarEl()`, `shapeEl(player)`, `shapeMark()`,
@@ -203,9 +206,12 @@ acabar cada movimiento, y `board.place()` coloca las fichas donde digan los juga
   ficha con el número, del color del jugador, **en el mismo sitio donde estaba el botón de tirar**. Los destinos salen debajo y
   tardan medio segundo en aceptar el toque: un niño impaciente no elige sin querer.
 - **El emblema a tiro se ve como la buena opción.** Donde se juega un emblema, el botón va en dorado, con borde más grueso, el primero de la
-  lista y con el cartel «★ ¡Emblema!»; la chapa de esa casilla en el mapa lleva el mismo cartel, que busca sitio sin tapar otros destinos y no baja
-  de 11 px en ningún móvil. Se lee: no depende del color. Una estación que ya tienes va en blanco («Ya la tienes»). Si te queda de paso,
-  Lumi lo dice («Pasas por la estación Cronos: ¡puedes parar!») y el lector de pantalla también.
+  lista y con el cartel «★ ¡Emblema!»; la chapa de esa casilla en el mapa lleva el mismo cartel, que busca sitio sin pisar otros destinos, otras letras ni otros carteles y sin
+  salirse de lo que se ve; donde no cabe (sobre todo en móviles de 360 px con texto grande), se queda en la estrella «★» junto a la letra, y el botón lo dice entero. No depende del color.
+  Una estación que ya tienes va en blanco («Ya la tienes»).
+- **Que se puede parar se dice en el momento, en todas las pantallas.** La tarjeta de turno: «¡Un 3! Puedes parar en Cronos.», o «¡Un 6! ¡Puedes parar antes!»
+  si quedan de paso varias estaciones que faltan; si no hay parada, «¿A dónde vas?». Además, en ordenador y tableta, Lumi («Pasas por la estación Cronos: ¡puedes
+  parar!»), y siempre el lector de pantalla.
 - **Volver a intentarlo, sin castigo.** Al fallar, el rótulo de la pregunta pasa a «No pierdes nada · ¡Tendrás otra oportunidad!» (en el
   móvil apaisado no cabe y lo dice la tarjeta de turno). En su siguiente turno, dos botones a todo lo ancho: «Volver a intentarlo» (dorado, con su
   cartel) y «Tirar el dado» (también vale tocar el dado del mapa). Con teclado, el foco cae en el primero.
@@ -233,10 +239,9 @@ acabar cada movimiento, y `board.place()` coloca las fichas donde digan los juga
 
 ### 4.4 Lo que queda para cuando se construya el motor online
 
-- **Mudar la geometría a `shared/`**: `public/js/art/tablero/reglas.js` (no importa nada) y el módulo de datos de cada
-  mapa (`mapas/<id>-datos.js`, que solo importa de `reglas.js`) con su lista (`mapas/datos.js`), para que el servidor sea quien diga a dónde se
-  puede ir (`reachable`) y qué pasa al caer (`landing`);
-  el arte seguirá importándolos de ahí. Hoy ya son funciones puras que se cargan en Node sin navegador.
+El contrato del motor está en **docs/TABLERO-ONLINE.md**; si algo de aquí no coincide, manda aquel.
+
+- **Mudar la geometría a `shared/`**: hecho.
 - **La vista real** (`public/js/views/`, id `board`) con el guion de `public/dev/tablero.js`: salas, turnos por red, que los
   demás contesten a la vez en su pantalla, preguntas de cada curso, premios, interruptor del profe y reconexión. La vista debe
   llamar a `destroy()` y `releaseSheet()` al salir, como hace la demo.
@@ -250,7 +255,7 @@ acabar cada movimiento, y `board.place()` coloca las fichas donde digan los juga
 - **Varios mapas** (docs/TABLERO-MAPAS.md): el sistema ya está hecho (registro, carga perezosa, interfaz de un mapa y los
   mapas `solar` y `juguete`) y también la **elección de mapa** (pieza de crear sala, votación con su variante de clase,
   sorteo y presentación: `tablero/eleccion.js`). Para el motor quedan: que el recuento y el sorteo los haga el servidor
-  (`eleccion-reglas.js` se muda a `shared/`), repartir los votos por la red y confirmar con el dueño las reglas marcadas
+  (`shared/tablero/eleccion-reglas.js`), repartir los votos por la red y confirmar con el dueño las reglas marcadas
   como provisionales en docs/TABLERO-MAPAS.md.
 - **Sonidos propios** del modo (la demo reutiliza los del juego) y los textos de Lumi definitivos.
 - **Dentro de la app** las capas fijas (`#fx-canvas`, `#fx-layer`) ya existen; la demo las declara en su HTML para que el

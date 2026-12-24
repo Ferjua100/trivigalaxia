@@ -13,18 +13,19 @@ import { f } from '../core.js';
  */
 export function boardCamera(stage, board, { zoom = 1.6, minCell = 46, onChange = null, onMove = null } = {}) {
   const L = board.spec, cam = { on: false, x: 0.5, y: 0.5, z: zoom }, ac = new AbortController(), o = { signal: ac.signal };
-  const size = () => ({ sw: stage.clientWidth, sh: stage.clientHeight, bw: board.offsetWidth, bh: board.offsetHeight });
+  // ox, oy: dónde pone la página el mapa sin acercar. Centrado; si es mayor que el visor, empieza en el borde
+  const size = () => { const sw = stage.clientWidth, sh = stage.clientHeight, bw = board.offsetWidth, bh = board.offsetHeight; return { sw, sh, bw, bh, ox: Math.max(0, (sw - bw) / 2), oy: Math.max(0, (sh - bh) / 2) }; };
   /** Zum de trabajo: el que deja la casilla en `minCell` píxeles (nunca menos que `zoom`). */
   const large = () => document.documentElement.classList.contains('large-text');
   const base = () => { const { bw } = size(); return Math.max(zoom, minCell * (large() ? 1.26 : 1) / Math.max(1, 2 * L.r.cell * bw / L.W)); };
   /** La letra de las etiquetas de las fichas (20 unidades del mapa) no baja de 10,5 píxeles (15 con «texto grande»): si el mapa se ve pequeño, crecen ellas. */
   const tags = (bw) => { if (bw) board.setTagScale(Math.min(1.7, Math.max(1, (large() ? 15 : 10.5) / (20.2 * (board.spec.tokenScale ?? (L.vertical ? 1.14 : 1)) * bw * (cam.on ? base() : 1) / L.W)))); };
   const apply = (instant = false) => {
-    const { sw, sh, bw, bh } = size();
+    const { sw, sh, bw, bh, ox, oy } = size();
     tags(bw);
     board.classList.toggle('is-instant', instant);
     if (!cam.on) { board.style.transform = ''; onMove?.(); return; }
-    const w = bw * cam.z, hh = bh * cam.z, ox = (sw - bw) / 2, oy = (sh - bh) / 2;
+    const w = bw * cam.z, hh = bh * cam.z;
     const clamp = (v, lo, hi) => (lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v)));       // si el mapa es menor que el visor, se centra
     const tx = clamp(sw / 2 - cam.x * w, sw - w, 0) - ox, ty = clamp(sh / 2 - cam.y * hh, sh - hh, 0) - oy;
     board.style.transform = `translate(${f(tx)}px, ${f(ty)}px) scale(${f(cam.z * 1000) / 1000})`;
@@ -58,7 +59,7 @@ export function boardCamera(stage, board, { zoom = 1.6, minCell = 46, onChange =
   cam.fits = (ids, { pad = 40 } = {}) => around(ids, pad).z >= base() * 0.72;
   /** Dónde cae una casilla en el visor, en píxeles de `stage`, y si se ve entera: { x, y, visible }. */
   cam.where = (cellId) => {
-    const c = L.cells[cellId], { sw, sh, bw, bh } = size(), u = bw / L.W * (cam.on ? cam.z : 1), x = (cam.on ? cam.tx : (sw - bw) / 2) + c.x * u, y = (cam.on ? cam.ty : (sh - bh) / 2) + c.y * u, m = c.r * u * 0.7;
+    const c = L.cells[cellId], { sw, sh, bw, ox, oy } = size(), u = bw / L.W * (cam.on ? cam.z : 1), x = (cam.on ? cam.tx : ox) + c.x * u, y = (cam.on ? cam.ty : oy) + c.y * u, m = c.r * u * 0.7;
     return { x, y, visible: !cam.on || (x > m && x < sw - m && y > m && y < sh - m) };
   };
   /** ¿Se ve ahora mismo esa casilla en el visor? (para ofrecer un botón «Mi ficha» o una flecha en el borde cuando no) */

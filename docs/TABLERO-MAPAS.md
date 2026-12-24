@@ -58,12 +58,13 @@ descripción y el artículo se escriben **una sola vez**, en los datos del mapa.
 | `public/js/art/tablero/mapas/datos.js` | **Los datos de todos los mapas**, puros (se carga en Node: es lo que usará el servidor): `MAPS` (lista ordenada `{ id, name, blurb, article }`), `dataOf`, `mapWords`, `isMap` y el reparto `boardLayout` / `boardSpec` / `reachable`. | Una línea en `ALL` |
 | `public/js/art/tablero/mapas/index.js` | **Registro del aspecto**: `loadMap(id)` (carga perezosa del módulo y de su CSS), `mapInfo`, `mapOf`, `mapThumbEl`. Reexporta `datos.js`. | Una línea en `LOADERS` |
 | `public/js/art/tablero/mapas/estelar-datos.js` · `estelar.js` | El mapa estelar: sus datos y su aspecto. **Modelo** para los demás. | No (se puede leer e importar) |
-| `public/js/art/tablero/mapas/<id>-datos.js` | **Los datos de tu mapa**: puros, sin DOM y sin más import que `../reglas.js` (se cargan en Node tal cual; el día del motor se mudan a `shared/`). | **Sí** |
+| `public/js/art/tablero/mapas/<id>-datos.js` | **Los datos de tu mapa**: puros, sin DOM y sin más import que `../reglas.js` (se cargan en Node tal cual). El archivo de verdad va en `shared/tablero/mapas/`; aquí, su `export *`. | **Sí** |
 | `public/js/art/tablero/mapas/<id>.js` | **El aspecto de tu mapa.** Reexporta sus datos (`export * from './<id>-datos.js'`): es el módulo que carga el registro. | **Sí** |
 | `public/css/tablero-<id>.css` | **Los estilos propios de tu mapa** (la enlaza `loadMap`, después de `tablero.css`). | **Sí** |
 | `public/css/tablero.css` | Estilos comunes y los del mapa estelar. | No |
 | `public/dev/tablero.html` + `tablero.js` | Demo jugable: `?mapa=estelar\|solar\|juguete` va directo a ese mapa, `?semilla=N` fija el azar. Sin `?mapa=`, antes va la elección de mapa (ver «Elegir mapa»). | No |
-| `public/dev/tablero-mapas.html` + `tablero-mapas.js` | Los mapas uno al lado de otro: miniatura a 160 px, **comprobación del contrato** (`checkSpec` con 3, 4 y 6 planetas, apaisado y de pie) y nodos. Deja el resultado en `globalThis.__tableroMapas`. | No |
+| `public/dev/tablero-mapas.html` + `tablero-mapas.js` | Los mapas uno al lado de otro: miniatura a 160 px, enlace a su sorpresa, **comprobación del contrato** (`checkSpec` con 3, 4 y 6 planetas, apaisado y de pie) y nodos. Deja el resultado en `globalThis.__tableroMapas`. | No |
+| `public/dev/tablero-sorpresas.html` + `tablero-sorpresas.js` | Las tres sorpresas con un botón para verlas, saltarlas y pararlas: `?mapa=`, `?planetas=3\|4\|6`, `?jugadores=2..6`, `?pie=1`, `?calma=1`, `?casillas=`, `?giro=0-7`, `?tren=`… | No |
 
 Si a un mapa le falta algo de lo común (otra marca de remolino, un gancho nuevo), **no se parchea el núcleo desde el mapa**:
 se pide. Así dos mapas se pueden hacer a la vez sin pisarse.
@@ -72,7 +73,7 @@ se pide. Así dos mapas se pueden hacer a la vez sin pisarse.
 
 ```js
 // ── mapas/solar-datos.js ── DATOS: funciones PURAS, sin DOM; solo importa de '../reglas.js'
-//    (el día del motor se muda a shared/ y manda el servidor; hoy ya se puede cargar en Node)
+//    (el de verdad está en shared/tablero/mapas/, que manda el servidor; aquí queda su reexportación)
 export const id = 'solar';                      // fijo: el del registro
 export const name = 'Sistema solar';            // nombre visible (español, para niños)
 export const article = 'el';                    // 'el' | 'la' | 'los' | 'las': para las frases («¡Viajáis por el Sistema solar!»)
@@ -162,7 +163,7 @@ paradas** en estaciones (`MAX_OPTIONS`). Se mira en los dos extremos: **sin ning
 medias salen esas mismas o menos) y **con todos** (se abre el tramo final). La **salida no puede ser una estación**. Ninguna tirada deja a la ficha sin sitio, y ningún camino de 6 pasos pasa dos veces por la misma casilla (nada de anillos de 6
 o menos). Si un mapa da más, se cierra con `through` u `oneway`. Lo recorre entero `checkSpec()`.
 
-**`reachable(spec, from, steps, { emblems, canEnterArms })`** → `[{ id, path, emblem?, stop? }]`: a dónde llego con N pasos. La regla común
+**`reachable(spec, from, steps, { emblems, stops, canEnterArms })`** (las paradas, solo con `stops: true`) → `[{ id, path, emblem?, stop? }]`: a dónde llego con N pasos. La regla común
 (`reachable` de `reglas.js`) vale para cualquier mapa que cumpla lo de arriba: pasos exactos, sin volver sobre tus pasos,
 siguiendo `through` al pasar, al tramo final solo con todos los emblemas, y a la Gran Estrella se llega aunque sobren pasos.
 Los tres mapas la usan tal cual; `checkSpec()` valida con ella. Con `emblems` (los de quien juega) salen además, detrás, las **paradas**: las
@@ -180,8 +181,8 @@ hay paradas y todo es como antes. `canEnterArms` se deduce de los emblemas si no
 | Un cometa | Da otra tirada y en ella también se puede parar. |
 
 **`turnStart(spec, id, player)`** (en `reglas.js`) dice cómo **empieza** el turno, sin pantalla: `{ roll, retry, final }`. `retry` lleva el planeta si está
-en una estación que le falta: solo puede ser que la falló (o no contestó) en su turno anterior, así que **no hay que guardar nada aparte** y vale tras una
-reconexión. En la Gran Estrella, `final` (ni tira ni elige). Lo que se gana al acertar lo sigue diciendo `landing()`.
+en una estación que le falta: la falló (o no contestó) en su turno anterior, o le trajo la sorpresa del mapa. La regla es la misma, así que **no hay que guardar nada
+aparte** y vale tras una reconexión; solo cambia el texto (`player.brought`). En la Gran Estrella, `final` (ni tira ni elige). Lo que se gana al acertar lo sigue diciendo `landing()`.
 
 **`landing(spec, id, { emblems })`** (también en `reglas.js`) dice qué pasa al **caer**, sin pantalla: `{ ask, pack, emblem, again, jump }`.
 La usan la demo y las simulaciones, y el día del motor, el servidor.
@@ -191,7 +192,9 @@ La usan la demo y las simulaciones, y el día del motor, el servidor.
 
 ### Aspecto: lo que pinta el mapa
 
-**`paint(spec, K)`** → `{ fixed, live, names }`. `K = { fixed, live, top }` son las cajas de pinturas (`kit`) de los tres
+**`paint(spec, K, { surprise })`** → `{ fixed, live, names, loose }`. Con `surprise: true` (la sorpresa del mapa encendida) lo que se va a mover no
+se pinta en el lienzo fijo y se devuelve suelto en `loose`: el anillo de plataformas del solar, la locomotora del juguete, el rincón de la ballena.
+Lo mueve `art/tablero/sorpresas/`. Sin ella, `loose` es `null` y el dibujo es el de siempre. `K = { fixed, live, top }` son las cajas de pinturas (`kit`) de los tres
 lienzos: degradados sin repetir (`K.fixed.glow(color)`, `.vert()`, `.gold()`, `.cap()`, `.side()`, `.memo(clave, crear)`…).
 
 | Devuelve | Va a | Qué lleva |
@@ -275,7 +278,7 @@ están hechas (arte y demo; el motor online vendrá después) y valen para cualq
 
 | Archivo | Qué es |
 |---|---|
-| `public/js/art/tablero/eleccion-reglas.js` | Las **cuentas**, puras, sin DOM y sin imports (se cargan en Node): recuento, empates, sorteo y los saltos de la luz. El día del motor se mudan a `shared/` con `reglas.js`: el recuento y el sorteo los hace el **servidor**. |
+| `public/js/art/tablero/eleccion-reglas.js` | Las **cuentas**, puras, sin DOM y sin imports (se cargan en Node): recuento, empates, sorteo y los saltos de la luz. Están en `shared/tablero/` con `reglas.js`: el recuento y el sorteo los hace el **servidor**. |
 | `public/js/art/tablero/eleccion.js` | Las **piezas** (capas HTML): la de crear sala, la votación, el sorteo y la presentación. Reexporta las reglas. No se reexporta desde la fachada `tablero.js`: se importa de aquí. |
 | `public/css/tablero-eleccion.css` | Sus estilos (clases `tb-el-*`). Se enlaza después de `tablero.css`. |
 | `public/dev/tablero-eleccion.js` | El pegamento de la **demo**: la pantalla de crear sala de mentira, los votos simulados y los trucos de prueba. Sirve de guion para la vista real. |
@@ -385,7 +388,11 @@ Las marcadas **(provisional)** se han fijado para que la demo funcione: **las de
 
 ## Cuánto dura una partida (medido)
 
-**Las reglas del juego** (decisión del dueño, 24-dic-2026): se puede **parar** en una estación que te falta aunque el dado saque de más, y quien
+> **CAMBIADO el 24-dic-2026 por la tarde**, después de que el dueño probara la demo: a una estación se llega con el número **justo**. Pararse queda
+> como «partida rápida», una opción de la sala apagada de serie. Con las sorpresas, los objetos y las dos preguntas del juego online, clavar el número da
+> 27, 33 y 42 minutos con 4 jugadores (3, 4 y 6 emblemas); con partida rápida, 23, 27 y 35. Lo que sigue se midió antes, sin nada de eso.
+
+**Las reglas de la partida rápida** (24-dic-2026): se puede **parar** en una estación que te falta aunque el dado saque de más, y quien
 **falla** en ella puede **volver a intentarlo** en su siguiente turno, con otra pregunta y sin tirar. Se prometen unos **30, 35 y 45 minutos** con 4 jugadores
 para 3, 4 y 6 emblemas; con las dos reglas sale algo menos.
 
@@ -398,7 +405,7 @@ por tirada (dado, elegir, mover) y 18 s por pregunta; volver a intentarlo son so
 |---|---|---|---|
 | Antes (llegada justa, sin reintento) | 107 turnos · 53 min | 131 turnos · 64 min | 176 turnos · 85 min |
 | Solo pudiendo pararse | 58 turnos · 29 min | 68 turnos · 33 min | 90 turnos · 44 min |
-| **El juego: pararse y volver a intentarlo** | **53 turnos · 26 min** | **63 turnos · 30 min** | **82 turnos · 39 min** |
+| **Partida rápida: pararse y volver a intentarlo** | **53 turnos · 26 min** | **63 turnos · 30 min** | **82 turnos · 39 min** |
 | … una de cada diez partidas pasa de | 34 min | 39 min | 49 min |
 | … si nadie vuelve a intentarlo nunca | 29 min | 33 min | 44 min |
 | … si todos van a por el emblema en cuanto lo ven (9 de cada 10 veces) | 22 min | 25 min | 32 min |
@@ -470,7 +477,7 @@ profundidad».
 - **Forma.** 37 casillas: la **órbita grande** (ids 0-19), la **órbita pequeña** (20-29), dos **puentes de un solo sentido** de una
   casilla, uno que entra (30: de la 6 a la 23) y otro que sale (31: de la 28 a la 16), la **rampa dorada**, que sube en espiral
   (32-35), y la Gran Estrella (36). **Una sola puerta dorada**, delante de la órbita pequeña (25). Salida: la 0, al fondo.
-  Estaciones: 3, 7, 13 y 17 en la órbita grande y 22 y 27 en la pequeña. Remolinos: 9 ↔ 24 (rayo) y 19 ↔ 20 (corazón), que saltan de
+  Estaciones, con 6 planetas: 3, 7, 13 y 17 en la órbita grande y 22 y 27 en la pequeña; con 4 planetas, las casillas 3, 13, 22 y 27; con 3, las 13, 22 y 27 (siempre las dos de la pequeña, para que el giro sirva). Remolinos: 9 ↔ 24 (rayo) y 19 ↔ 20 (corazón), que saltan de
   órbita. Cometas: 1, 11 y 29. Lumi: 5 y 15.
 - **Los puentes** desembocan «hacia delante» (`through`), así que una tirada da uno, dos o tres destinos justos (hasta seis contando las paradas) y, con todos los emblemas, cuatro
   como mucho. La ayuda del mapa los explica (`legend`, icono `'bridge'`).
@@ -487,7 +494,7 @@ profundidad».
 
 ## Cómo añadir un mapa de temporada (Carnaval, Navidad…)
 
-1. **Los datos**, `mapas/carnaval-datos.js`: copia la forma de uno que ya exista (`estelar-datos.js` es el más sencillo) y cambia las
+1. **Los datos**, `shared/tablero/mapas/carnaval-datos.js` (y su `export *` en `public/js/art/tablero/mapas/`): copia la forma de uno que ya exista (`estelar-datos.js` es el más sencillo) y cambia las
    casillas. Con `id`, `name`, `article` y `blurb` propios. Solo importa de `../reglas.js`.
 2. **El aspecto**, `mapas/carnaval.js`: `paint()`, `icon()`, `thumb()` y `palette`, con las piezas comunes de `piezas.js`.
 3. **La hoja de estilos**, `/css/tablero-carnaval.css`, toda bajo `.tb-mapa-carnaval` o `tb-carnaval-*`.
@@ -517,8 +524,7 @@ llegan a ser más de cinco, separar las miniaturas en un módulo ligero: hoy, pa
 
 ## Lo que queda para el motor online
 
-- **Mudar a `shared/`** los archivos puros: `reglas.js`, `mapas/datos.js`, los tres `<id>-datos.js` y `eleccion-reglas.js`. Ya se cargan
-  en Node tal cual.
+- **Mudar a `shared/`** los archivos puros: hecho. El contrato del motor es docs/TABLERO-ONLINE.md y manda sobre esta lista.
 - **El servidor manda**: mira cómo empieza el turno con `turnStart()`, tira el dado, calcula los destinos con `reachable()` y los emblemas del jugador, acepta uno, mueve y dice qué toca con `landing()`; cuenta los
   votos con `resolveVote()` y sortea con `resolveChoice()`. Por la red viajan el id del mapa y los de los planetas; cada pantalla rehace el
   tablero con su `vertical`.

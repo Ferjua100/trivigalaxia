@@ -81,9 +81,10 @@ export default function register(ctx) {
     // `?juegos=1`: el cliente sabe que hay salas de más de un juego. Una pestaña anterior no: se le pide que recargue.
     const both = req.query.juegos === '1';
     const crossword = info ? null : ctx.services.crosswordRooms?.roomInfo(code) ?? null;
-    if (!info && !crossword) throw errors.notFound('No hay ninguna sala con ese código. Revisa que esté bien escrito.');
-    if (crossword && !both) throw errors.clientOutdated();
-    res.json({ room: crossword ?? (both ? { ...info, game: 'trivia' } : info) });
+    const board = info || crossword ? null : ctx.services.boardRooms?.roomInfo(code) ?? null;
+    if (!info && !crossword && !board) throw errors.notFound('No hay ninguna sala con ese código. Revisa que esté bien escrito.');
+    if ((crossword && !both) || (board && req.query.tablero !== '1')) throw errors.clientOutdated(); // `?tablero=1`: además, «El Gran Viaje»
+    res.json({ room: board ?? crossword ?? (both ? { ...info, game: 'trivia' } : info) });
   });
 
   router.get('/history', ctx.auth.requireAuth, (req, res) => {

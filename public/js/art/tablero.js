@@ -7,7 +7,7 @@
 // lado de otro, en public/dev/tablero-mapas.html. Cómo se usa, por qué es así y qué queda para el motor: docs/TABLERO.md §4.
 //
 //   Dónde vive cada cosa (public/js/art/tablero/)
-//     reglas.js          DATOS y reglas comunes, puras y sin imports (el día del motor se mudan a shared/)
+//     reglas.js          DATOS y reglas comunes, puras y sin imports (están en shared/tablero/, con los datos de los mapas)
 //     base.js            caja de herramientas de dibujo        piezas.js     fichas, dado, emblemas, Gran Estrella, mobiliario
 //     nucleo.js          boardEl(): los tres lienzos, las pistas y los movimientos     camara.js     cámara del móvil
 //     momentos.js        pasaporte, ceremonias, carteles y capas modales
@@ -21,11 +21,11 @@
 //     mapInfo(id) · isMap(id) · mapThumbEl(id) ficha de un mapa · ¿existe? · su miniatura para la pantalla de elegir mapa
 //     dataOf(ref) · mapWords(ref)             los datos puros de un mapa (con su `legend`, si la trae) · sus palabras («Pasarela» o «Rampa»)
 //
-//   GEOMETRÍA (funciones puras, sin DOM: el mapa como DATOS; el día del motor se mudan a shared/ para que el servidor mande)
+//   GEOMETRÍA (funciones puras, sin DOM: el mapa como DATOS; están en shared/tablero/, y manda el servidor)
 //     boardLayout({ mapa, vertical, planets }) casillas, enlaces, puertas y salida del mapa, en apaisado o de pie
 //     tripPacks(packs)                        los planetas de UNA partida: colores asegurados y una silueta de sello distinta cada uno
 //     boardSpec(layout, packs)                reparte estaciones, planetas y casillas especiales y coloca los rótulos (3, 4 o 6 planetas)
-//     reachable(spec, from, steps, opts)      casillas a las que se llega con el dado → [{ id, path }]; con { emblems }, también las paradas en estaciones que faltan
+//     reachable(spec, from, steps, opts)      casillas a las que se llega con el dado → [{ id, path }]; con { emblems, stops: true }, también las paradas en estaciones que faltan
 //     turnStart(spec, id, player)             cómo empieza un turno: tirar, volver a intentar la estación fallada o la pregunta final
 //     landing(spec, id, player)               qué pasa al caer en una casilla: de qué se pregunta, emblema, tirar otra vez, salto, final
 //     heading(spec, from, path)               hacia qué estación lleva un camino · twinHints(spec, from, options): cómo distinguir dos destinos iguales
@@ -64,10 +64,10 @@
 // Limpieza: board.destroy(), camera.destroy() y releaseSheet() no dejan oyentes, temporizadores ni nodos detrás.
 // Respeta «menos movimiento» (.reduce-motion / prefers-reduced-motion), alto contraste (.high-contrast) y «texto grande».
 export { MAPS, DEFAULT_MAP, isMap, mapInfo, loadMap, mapThumbEl, dataOf, mapWords, boardLayout, boardSpec, reachable } from './tablero/mapas/index.js';
-export { tripPacks, turnStart, landing, hasAllEmblems, heading, twinHints, sampleSpots, checkSpec, optionStats, MAX_OPTIONS, MAX_EXACT, cellName, shortName, tagName, CELL_KINDS, WORM_COLORS, WORM_NAMES, SEAL_NAMES, PLAYER_STYLES } from './tablero/reglas.js';
+export { tripPacks, turnStart, landing, luckyNumbers, hasAllEmblems, heading, twinHints, sampleSpots, checkSpec, optionStats, MAX_OPTIONS, MAX_EXACT, cellName, shortName, tagName, CELL_KINDS, WORM_COLORS, WORM_NAMES, SEAL_NAMES, PLAYER_STYLES } from './tablero/reglas.js';
 export { boardEl, hintNodes, cellIconEl } from './tablero/nucleo.js';
 export { avatarUse, tokenNodes, tokenEl, diceNodes, diceEl, emblemNodes, emblemEl, shapeMark, shapeEl, greatStarEl, releaseSheet } from './tablero/piezas.js';
-export { passportEl, modalLayer, emblemCeremony, victoryCeremony, questionIntro, planetChooser, boardBanner } from './tablero/momentos.js';
+export { passportEl, flyStar, modalLayer, emblemCeremony, victoryCeremony, questionIntro, planetChooser, boardBanner } from './tablero/momentos.js';
 export { boardCamera } from './tablero/camara.js';
 // Constantes del MAPA ESTELAR, que se exportaban antes de que hubiera varios mapas. El código nuevo no las usa: lee del
 // spec la salida (spec.start), la Gran Estrella (spec.star) y las puertas (spec.gates), que valen para cualquier mapa.

@@ -379,8 +379,15 @@ export default function createQuestionsService(ctx) {
     });
   }
 
+  /** Cuándo vio cada pregunta alguna de estas personas por última vez: para una que van a leer varias a la vez. @param {number[]} userIds @returns {Map<string, number>} */
+  function lastSeen(userIds) {
+    const latest = new Map();
+    for (const userId of userIds) for (const { id, seenAt } of sql.seen.all(userId)) if (seenAt > (latest.get(id) ?? 0)) latest.set(id, seenAt);
+    return latest;
+  }
+
   return {
-    pickQuestions, toPublicQuestion, publicQuestion, face, checkAnswer, isValidAnswer, originalAnswer, reveal, fiftyFifty, getQuestion, markSeen, registerProvider,
+    lastSeen, pickQuestions, toPublicQuestion, publicQuestion, face, checkAnswer, isValidAnswer, originalAnswer, reveal, fiftyFifty, getQuestion, markSeen, registerProvider,
     /** ¿El id es de un paquete de proveedor (p. ej. 'custom:12')? */
     isProviderPack: (packId) => providerOf(packId) !== null,
     SEEN_LIMIT,

@@ -14,6 +14,7 @@
 
 import { h, useCss, fx, wait, fmtNumber, plural, animate, reducedMotion } from '/js/core/dom.js';
 import { Panel, Button, LinkButton, ScreenHeader, SpeechBubble, Skeleton, RewardCard, openModal, showRewards, rewardsEmpty } from '/js/ui/index.js';
+import { HelpArt } from '/js/ui/help-prize.js';
 import { createMascot, chestEl, icon, coinEl, gemEl, avatarEl, frameEl, planetEl, emptyStateEl } from '/js/art/index.js';
 import { control, onControl } from '/js/core/control.js';
 import { POWERUPS } from '/shared/constants.js';
@@ -37,6 +38,7 @@ function mergeRewards(a, b) {
   for (const k of ['levelUps', 'chests', 'items', 'packs', 'achievements', 'missions']) out[k] = [...(a[k] ?? []), ...(b?.[k] ?? [])];
   out.powerups = { ...(a.powerups ?? {}) };
   for (const [id, n] of Object.entries(b?.powerups ?? {})) out.powerups[id] = (out.powerups[id] ?? 0) + n;
+  if (a.helps || b?.helps) { out.helps = { ...a.helps }; for (const [id, n] of Object.entries(b?.helps ?? {})) out.helps[id] = (out.helps[id] ?? 0) + n; }
   return out;
 }
 
@@ -48,6 +50,7 @@ function addSeen(seen, contents) {
     else if (c.type === 'powerup') seen.powerups[c.id] = (seen.powerups[c.id] ?? 0) + (c.qty ?? 1);
     else if (c.type === 'item') { if (c.duplicate) seen.coins += c.coins ?? 0; else seen.items.push(`${c.kind}:${c.id}`); }
     else if (c.type === 'pack') seen.packs.push(c.id);
+    else if (c.type === 'help') { seen.helps ??= {}; seen.helps[c.id] = (seen.helps[c.id] ?? 0) + (c.qty ?? 1); }
   }
   return seen;
 }
@@ -61,6 +64,7 @@ function notSeenYet(total, seen) {
   const items = [...seen.items];
   out.items = (total.items ?? []).filter((it) => { const i = items.indexOf(`${it.kind}:${it.id}`); if (i < 0) return true; items.splice(i, 1); return false; });
   out.packs = (total.packs ?? []).filter((id) => !seen.packs.includes(id));
+  if (total.helps) { out.helps = {}; for (const [id, n] of Object.entries(total.helps)) { const left = n - (seen.helps?.[id] ?? 0); if (left > 0) out.helps[id] = left; } }
   return out;
 }
 
@@ -202,12 +206,13 @@ export default async function cofres(ctx) {
       const art = p ? planetEl({ id: p.id, colors: p.colors, style: p.style }, { size: null, animated: true, face: true }) : icon('planeta', { size: null });
       return { node: RewardCard({ art, title: c.name ?? p?.name ?? 'Planeta', rarity: 'legendario', showRarity: false, isNew: true, sub: '¡Planeta nuevo!', size: 'sm', class: 'cof-card--new cof-card--pack' }), sound: 'levelUp', power: 2, big: true };
     }
+    if (c.type === 'help') return { node: RewardCard({ art: HelpArt(c.id, { size: '100%' }), amount: `×${c.qty ?? 1}`, title: c.name, sub: 'Para crucigramas', size: 'sm' }), sound: 'pop', power: 0.8 };
     return { node: RewardCard({ art: 'regalo', title: 'Sorpresa', size: 'sm' }), sound: 'pop', power: 0.8 };
   }
   const lootLabel = (c) => (c.type === 'coins' ? plural(c.amount, 'moneda', 'monedas') : c.type === 'gems' ? plural(c.amount, 'gema', 'gemas')
     : c.type === 'powerup' ? `${c.qty ?? 1} × comodín ${POWERUPS[c.id]?.name ?? ''}`
       : c.type === 'item' ? (c.duplicate ? `${c.name} repetido: ${plural(c.coins ?? 0, 'moneda', 'monedas')} a cambio` : `${KIND_NAMES[c.kind] ?? 'Objeto'} nuevo: ${c.name}`)
-        : c.type === 'pack' ? `¡Planeta nuevo: ${c.name}!` : 'Sorpresa');
+        : c.type === 'pack' ? `¡Planeta nuevo: ${c.name}!` : c.type === 'help' ? `${c.qty ?? 1} × ${c.name}, para los crucigramas` : 'Sorpresa');
 
   /* ================================================================ */
   /* Sesión de apertura (uno o varios cofres seguidos)                  */

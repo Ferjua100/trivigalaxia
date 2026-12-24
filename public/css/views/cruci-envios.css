@@ -1,0 +1,33 @@
+/* TriviGalaxia — #/crucigramas/envios (la bandeja) y la ventana de elegir amigo (online/cruci-send.js). La postal es de art/crucigramas/diario.css. */
+.cruc-envios__dibujo > svg { display: block; width: 4.2rem; height: 4.2rem; }
+.cruc-envios__barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1.2rem; }
+.cruc-envios__barra [hidden], .cruc-envios__barra > [hidden] { display: none; }
+.cruc-envios__pestanas { flex: 1 1 18rem; max-width: 28rem; }
+.cruc-envios__quedan { margin: 0; font: 700 var(--fs-sm)/1.25 var(--font-body); color: #CFE9E4; }
+.cruc-envios__lista { list-style: none; margin: 0; padding: .3rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(23rem, 100%), 1fr)); gap: 1.2rem; align-items: start; }
+.cruc-envios__uno { position: relative; min-width: 0; }
+.cruc-envios__uno.es-nuevo > .cru-carta { outline: 4px solid #FFD23F; outline-offset: 2px; }
+.cruc-envios__nuevo { position: absolute; left: -.2rem; top: -.65rem; z-index: 2; padding: .28rem .8rem .34rem; border-radius: 99px; background: #E2374F; color: #fff; font: 600 var(--fs-sm)/1.1 var(--font-display); box-shadow: 0 .15rem .4rem rgba(0, 0, 0, .4); }
+.cruc-envios .cru-carta__acciones { min-height: 2.75rem; align-items: center; }
+.cruc-envios__quitar { --btn-ink: #7A3420; color: #7A3420; }
+.cruc-envios__gestos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; width: 100%; }
+.cruc-envios__gestos .cruc-gesto { appearance: none; border: 0; min-height: 2.75rem; padding: .35rem .7rem .45rem; border-radius: 1rem; cursor: pointer; background: #1F6F78; color: #fff; font: 600 var(--fs-md)/1.1 var(--font-display); box-shadow: 0 .2rem 0 #124A51; }
+.cruc-envios__gestos .cruc-gesto:active { transform: translateY(.15rem); box-shadow: none; }
+.cruc-envios__gestos .cruc-gesto:disabled { opacity: .55; cursor: default; }
+.cruc-envios__gestos .cruc-gesto:focus-visible { outline: 3px solid #3B2412; outline-offset: 2px; }
+.cruc-envios__vacio { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .8rem 1.2rem; max-width: 44rem; padding: 1.2rem 1.4rem; }
+.cruc-envios__vacio h2 { margin: 0; font: 600 var(--fs-xl)/1.1 var(--font-display); } .cruc-envios__vacio p { margin: .35rem 0 0; font: 600 var(--fs-md)/1.35 var(--font-body); }
+.cruc-envios__vacio > .btn { grid-column: 1 / -1; justify-self: center; }
+.cruc-envios__lumi > svg { display: block; width: 7rem; height: 7rem; }
+@media (max-width: 30rem) { .cruc-envios__lumi > svg { width: 5rem; height: 5rem; } .cruc-envios__vacio { padding: 1rem; } }
+
+/* ---------- elegir amigo ---------- */
+.cruc-enviar { min-height: 9rem; }
+.cruc-enviar__que { margin: 0 0 .7rem; font: 600 var(--fs-md)/1.2 var(--font-display); color: #FFE9A0; text-align: center; }
+.cruc-enviar__lista { list-style: none; margin: 0; padding: .2rem; display: grid; gap: .45rem; max-height: min(22rem, 45vh); overflow: auto; overscroll-behavior: contain; }
+.cruc-enviar__fila { display: flex; align-items: center; gap: .7rem; min-height: 3.6rem; padding: .35rem .6rem; border-radius: 1rem; background: rgba(255, 255, 255, .1); text-align: left; }
+.cruc-enviar__avatar { flex: none; position: relative; width: 2.9rem; height: 2.9rem; } .cruc-enviar__avatar > :first-child { width: 100%; height: 100%; }
+.cruc-enviar__quien { flex: 1; min-width: 0; display: grid; } .cruc-enviar__quien b { font: 600 var(--fs-md)/1.15 var(--font-display); overflow-wrap: anywhere; } .cruc-enviar__quien small { font: 700 var(--fs-xs)/1.2 var(--font-body); color: #FFD9A8; }
+.cruc-enviar__hecho { font: 600 var(--fs-md)/1 var(--font-display); color: #7CF5C4; padding-inline: .6rem; }
+.cruc-enviar__pie { margin: .7rem 0 0; font: 700 var(--fs-sm)/1.3 var(--font-body); text-align: center; }
+@media (max-width: 47.99rem) { .cruc-envios .cruc-cabeza > :not(:first-child):not(.btn) { display: none; } }

@@ -101,6 +101,8 @@ export const session = {
       const res = await api.get('/me', { silent401: true, retries: 1, ...opts, query: { optional: 1 } });
       unknown = false;
       const { user, ...meta } = res ?? {};
+      // el aviso de día nuevo solo viene una vez (al entrar o en la primera petición del día): si nadie lo ha enseñado, se conserva
+      if (user && !meta.newDay && this.me?.id === user.id) meta.newDay = store.get('meta')?.newDay ?? null;
       store.set('meta', meta);
       // serverTime llega como fecha ISO: primera estimación del reloj del servidor (el WS la afina con ping/pong)
       const srv = typeof meta.serverTime === 'number' ? meta.serverTime : Date.parse(meta.serverTime);

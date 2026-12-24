@@ -49,6 +49,7 @@ const EVENT_PAYLOADS = {
   timeattack_end: () => ({ correct: 40 }),
   ladder_end: () => ({ step: 15, finalStep: 15, outcome: 'top', top: true, cleanStep: 15, lifelines: 0 }),
   review_done: () => ({ correct: 10, cleared: 5 }),
+  crossword_done: () => ({ kind: 'daily', map: 'pirata', zone: null, n: null, stars: 3, newStars: 3, helps: 0, told: 0, guessed: true, rows: 6, own: 6, first: true, onTime: true, streak: 1, zoneDone: false, mapDone: false }),
 };
 
 /** Emite los eventos que hacen avanzar una misión hasta completarla. Devuelve las misiones completadas que vieron los emisores. */
@@ -61,7 +62,7 @@ function completeMission(env, userId, missionId) {
   for (let i = 0; i < 300; i++) {
     for (const type of Object.keys(def.events)) completed.push(...env.services.events.emit(type, userId, EVENT_PAYLOADS[type](i)).missions);
     if (completed.some((m) => m.id === missionId)) return completed;
-    if (missionId === 'w-dias-4') env.advanceDays(1);
+    if (['w-dias-4', 'w-cruci-diario-4'].includes(missionId)) env.advanceDays(1);
   }
   throw new Error(`la misión ${missionId} no se completa`);
 }
@@ -685,7 +686,7 @@ test('logros: la lista trae todos con su progreso, reconoce lo ya hecho y marca 
   const empty = env.services.achievements.list(user.id);
   assert.equal(empty.achievements.length, ACHIEVEMENTS.length);
   assert.deepEqual(empty.summary, { total: ACHIEVEMENTS.length, unlocked: 0, completed: 0, tiersTotal: ACHIEVEMENTS.reduce((s, a) => s + a.tiers.length, 0), tiersUnlocked: 0, new: 0 });
-  assert.equal(empty.categories.length, 8);
+  assert.equal(empty.categories.length, 9);
   for (const a of empty.achievements) {
     const def = ACHIEVEMENTS_BY_ID.get(a.id);
     assert.deepEqual([a.tier, a.completed, a.isNew, a.unlockedAt, a.tierName], [0, false, false, null, null], a.id);

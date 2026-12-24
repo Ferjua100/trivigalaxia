@@ -3,7 +3,8 @@
 // Enseña el código de recuperación recién creado (tras #/registro o #/recuperar): grande, con «Copiar», «Descargar»
 // e «Imprimir», y la casilla «Lo he guardado» obligatoria para continuar.
 // El código llega por `pendingCode` (sessionStorage de esta pestaña): así una recarga accidental no lo pierde.
-// Al continuar se borra y se va a /tutorial (primera vez) o a `volver` / /inicio. Si `volver` es «unirse», manda él.
+// Al continuar se borra y se va a `volver` (su clase, una sala…) o, sin él, a elegir juego. El tutorial del Trivial sale al
+// elegirlo la primera vez (views/juegos/pendiente.js).
 
 import { h, useCss, fx } from '../core/dom.js';
 import { Button, confirmDialog } from '../ui/index.js';
@@ -16,12 +17,10 @@ export default async function registroCodigo(ctx) {
   await useCss('/css/views/registro.css');
   const me = ctx.session.me;
   const pendiente = pendingCode.for(me?.username);
-  // quien se registra para entrar en su clase o en una sala va directo allí: el tutorial puede esperar
-  const aUnirse = /^\/(mis-clases\/)?unirse(\/|$)/.test(pendiente?.volver ?? '');
-  const destino = () => (!aUnirse && pendiente?.origin === 'registro' && !ctx.session.me?.flags?.tutorialDone ? '/tutorial' : (pendiente?.volver ?? '/inicio'));
+  const destino = () => pendiente?.volver ?? '/juegos';
 
   // sin código que enseñar (ya guardado, otra pestaña…): no hay nada que hacer aquí
-  if (!pendiente) { ctx.navigate('/inicio', { replace: true }); return h('div'); }
+  if (!pendiente) { ctx.navigate('/juegos', { replace: true }); return h('div'); }
 
   const esRegistro = pendiente.origin === 'registro';
   let saliendo = false;

@@ -16,6 +16,8 @@ import {
 } from '/js/ui/index.js';
 import { badgeEl, createMascot } from '/js/art/index.js';
 import { control } from '/js/core/control.js';
+import { gameAvailable, playPath } from '/js/core/games.js';
+import { HelpArt, helpEntries, helpName } from '/js/ui/help-prize.js';
 import { iconoLogro, iconoCategoria, nivelLogro } from '/js/views/logros/iconos.js';
 
 const NIVELES = [
@@ -37,10 +39,11 @@ const DESTINO = {
   coleccion: { label: 'Ir a la tienda', icon: 'tienda', to: '/tienda' },
   constancia: { label: 'Ver misiones', icon: 'misiones', to: '/misiones' },
   social: { label: 'Ver amigos', icon: 'amigos', to: '/amigos' },
+  crucigramas: { label: 'Ir a Crucigramas', icon: 'crucigrama', to: '/crucigramas' },
 };
 
 // si el profe ha apagado la Campaña o el juego online, sus logros siguen contando pero el botón lleva a jugar a otra cosa
-const apagado = { campana: () => !control.modeOn('adventure'), online: () => !control.modeOn('quick') && !control.modeOn('private') };
+const apagado = { crucigramas: () => !gameAvailable('crosswords'), campana: () => !control.modeOn('adventure'), online: () => !control.modeOn('quick') && !control.modeOn('private') };
 const destino = (id) => (apagado[id]?.() ? DESTINO.modos : DESTINO[id]);
 
 const haceCuanto = (iso) => {
@@ -155,7 +158,7 @@ export default async function logros(ctx) {
     if (!hechos.length) {
       return h('section.logros-recent.logros-recent--empty', { aria: { label: 'Conseguidos hace poco' } },
         h('p.logros-recent__none', artIcon('estrella'), h('span', 'Aún no tienes ninguno. ¡Juega una partida y caerá el primero!')),
-        Button({ label: '¡A jugar!', icon: 'jugar', size: 'sm', href: '#/jugar' }));
+        Button({ label: '¡A jugar!', icon: 'jugar', size: 'sm', href: playPath() }));
     }
     return h('section.logros-recent', { aria: { label: 'Conseguidos hace poco' } },
       h('h2.logros-recent__title', artIcon('estrella'), h('span', 'Conseguidos hace poco')),
@@ -231,10 +234,12 @@ export default async function logros(ctx) {
     : null);
 
   const premio = (r, o = {}) => {
-    if (!r || (!r.coins && !r.gems)) return null;
+    const helps = helpEntries(r?.helps);
+    if (!r || (!r.coins && !r.gems && !helps.length)) return null;
     return h('span', { class: ['logros-prize', o.class] },
       r.coins ? Price({ kind: 'coin', amount: r.coins }) : null,
-      r.gems ? Price({ kind: 'gem', amount: r.gems }) : null);
+      r.gems ? Price({ kind: 'gem', amount: r.gems }) : null,
+      helps.map(([kind, n]) => h('span.logros-help', { title: helpName(kind) }, HelpArt(kind, { size: '1.6em' }), h('span', { aria: { hidden: 'true' } }, `×${n}`), h('span.sr-only', `${n} ${helpName(kind)}`))));
   };
 
   function tarjeta(a) {

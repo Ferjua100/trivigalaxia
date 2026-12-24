@@ -118,9 +118,11 @@ test('completar preguntas no usa dificultades apagadas, salvo en paquetes propio
 });
 
 test('misiones: requisitos por modo, imposibles y recambios', () => {
-  const profile = { online: true, packs: 8, wrong: 50 };
+  const profile = { online: true, packs: 8, wrong: 50, crosswords: 3 };
   const allOff = ['timeattack', 'survival', 'adventure', 'daily', 'review', 'quick', 'private'];
-  const byMode = { daily: ['d-reto-diario', 'w-reto-3'], adventure: ['d-campana-2', 'd-estrellas-5', 'w-campana-8', 'w-estrellas-15'], survival: ['d-supervivencia-10', 'w-supervivencia-15'], timeattack: ['d-contrarreloj-8'], review: ['d-repaso-1'], quick: ['d-online-1'], private: [], wheel: [] };
+  const byMode = { daily: ['d-reto-diario', 'w-reto-3'], adventure: ['d-campana-2', 'd-estrellas-5', 'w-campana-8', 'w-estrellas-15'], survival: ['d-supervivencia-10', 'w-supervivencia-15'], timeattack: ['d-contrarreloj-8'], review: ['d-repaso-1'], quick: ['d-online-1'], private: [], wheel: [],
+    crosswords: MISSIONS.filter((m) => m.id.includes('-cruci-')).map((m) => m.id) };
+  assert.equal(byMode.crosswords.length, 8);
   for (const [mode, ids] of Object.entries(byMode)) {
     assert.deepEqual(MISSIONS.filter((m) => !isEligible(m, { ...profile, modesOff: [mode] })).map((m) => m.id), ids, mode);
   }

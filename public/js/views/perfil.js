@@ -17,6 +17,7 @@ import {
 } from '/js/ui/index.js';
 import { badgeEl, icon, createMascot, planetEl, PLANET_STYLES } from '/js/art/index.js';
 import { control } from '/js/core/control.js';
+import { crosswordTiles } from './perfil/crucigramas.js';
 import { findItem } from '/shared/catalog.js';
 import {
   titleName, leagueName, monthLabel, playerAvatar, achievementIcon, achievementTier, achievementIconsReady, failState, friendActions, onlineChip,
@@ -249,9 +250,11 @@ export default async function view(ctx) {
       StatTile({ icon: 'online', value: s.onlineWins ?? 0, label: 'Victorias online', tone: 'info' }),
       StatTile({ icon: 'trofeo', value: p.bestTrophies ?? 0, label: 'Récord de trofeos', tone: 'accent' }),
     ];
+    const cross = crosswordTiles(p.crosswords);
     const panel = Panel({ title: 'Mejores marcas', icon: 'ranking', pad: 'sm', class: 'perfil-marks', actions: own ? LinkButton({ label: 'Ver todo', href: '#/estadisticas' }) : null },
       h('div.perfil-marks__grid', tiles),
-      played ? null : h('p.perfil-note', own ? '¡Juega tu primera partida para estrenar tus marcas!' : 'Todavía no ha jugado ninguna partida.'));
+      cross ? h('h3.perfil-marks__game', icon('crucigrama', { size: 22 }), h('span', 'Crucigramas')) : null, cross ? h('div.perfil-marks__grid', cross) : null,
+      played || cross ? null : h('p.perfil-note', own ? '¡Juega tu primera partida para estrenar tus marcas!' : 'Todavía no ha jugado ninguna partida.'));
     panel._tiles = tiles;
     return panel;
   }

@@ -38,6 +38,7 @@ en qué orden en cada pantalla. El resto del documento es la referencia de cada 
 | 20.2 | [Juego online](#202-presencia-salas-emparejamiento-y-partida-online) | 20.2.1 ideas clave · 20.2.2 `session` · 20.2.3 instantánea `room` · 20.2.4 estados · 20.2.5 final de partida · 20.2.6 Batalla rápida · 20.2.7 sala privada · 20.2.8 modo clase · 20.2.9 contestar y emotes · 20.2.10 presencia · 20.2.11 salir y reconectar · 20.2.12 **referencia de todos los mensajes** · 20.2.13 errores · 20.2.14 REST `/api/online` · 20.2.15 REST `/api/class-reports` · 20.2.16 tiempos · 20.2.17 guía del cliente online |
 | 21 | [Mis clases](#21-mis-clases-apigroups) | `/api/groups`: clases del profe, código y alumnos, deberes (`homework`), seguimiento (`progress`), y `mine` / `join` del alumno; aviso WS `homework_new` |
 | 22 | [Panel del profe](#22-panel-del-profe-apiteacher) | `/api/teacher/control`: encender y apagar planetas, modos, dificultades y preguntas con sonido en todo el juego; `store-packs` (paquetes en la tienda) y `gifts` (monedas de premio); `control` en `/api/me`; avisos WS `control_changed` y `gift_new` |
+| 23 | [Crucigramas](#23-crucigramas-apicrosswords) | `/api/crosswords`: resumen, mapas, `daily`, jugadas (`plays`: `word`, `help`, `secret`) y ayudas (`helps`, `helps/buy`) |
 
 Nombres que cambian entre la interfaz y la API: el modo de mapa se llama **«Campaña»** de cara al
 jugador y `adventure` en la API; la **«Partida rápida»** es el modo `classic`; la **«Batalla
@@ -170,7 +171,7 @@ apartado D. El resumen trae `summary.stars` y `summary.adventure` (`passed`, `ne
   `POST /api/missions/:id/claim` o `POST /api/missions/claim-all`. Al reclamar las 3 diarias llega
   un cofre de madera (`bonus: true`). Las misiones que se completan jugando llegan además en
   `rewards.missions` de la partida, para avisar en el momento.
-- `GET /api/achievements` (50 logros con niveles y progreso; `isNew` en los recién conseguidos)
+- `GET /api/achievements` (63 logros con niveles y progreso; `isNew` en los recién conseguidos)
   → `POST /api/achievements/seen` al cerrar la pantalla. Los logros se **pagan solos** al
   conseguirlos: llegan en `rewards.achievements` de la acción que los provoca.
 
@@ -665,7 +666,9 @@ claves**:
 | `review` | número | preguntas falladas pendientes de repaso | acertarlas dos veces seguidas en Repaso (§12.1) |
 | `homeworkPending` | número | deberes de sus clases que aún no ha terminado (sin contar los cerrados ni los que vencieron antes de entrar) | terminarlos (§21.3) |
 | `gifts` | lista | monedas de premio de su profe que aún no ha visto, de la más antigua a la más nueva (hasta 50): `[{ "id": 1, "coins": 50, "reason": "trabajo" }]`; `reason` es un id de `CONTROL.giftReasons` | `POST /api/me/gifts/seen` |
+| `helpGifts` | lista | lo mismo con ayudas de crucigramas: `[{ "id": 4, "help": "column", "amount": 3, "reason": "trabajo" }]` | `POST /api/me/gifts/seen` con `helpIds` |
 | `levelNews` | `null` u objeto | la novedad del Camino de niveles que aún no ha visto: lo que recibió su cuenta al llegar el Camino (ver abajo) | `POST /api/me/level-news/seen` |
+| `crosswords` | `null` u objeto | `null` si el servidor no tiene crucigramas; si los tiene, `{ "daily": "todo", "streak": 4, "sends": 2 }` (`daily`: `todo`, `started`, `done` o `null`) | jugar el del día y mirar los envíos (§23) |
 
 Si el cálculo de un aviso fallara en el servidor, esa clave valdría `null` (trátalo como «sin aviso»).
 
@@ -709,6 +712,7 @@ Cuerpo (todas las claves opcionales):
 | `difficulty` | `1`, `2`, `3`, `4` (Experto) o `"auto"` | `"auto"` (dificultad preferida) |
 | `lastMode` | id de modo individual (`classic`, `timeattack`, `survival`, `adventure`, `daily`, `review`) o `null` | `null` |
 | `lastPacks` | array de ids de planeta (máx. 30, sin repetir) | `[]` |
+| `crosswordClues` | `"auto"` (según el curso), `"easy"` o `"hard"` | `"auto"` (pistas de los crucigramas, §23) |
 
 ```json
 // PATCH /api/me/settings  {"music":false,"sfxVolume":60,"difficulty":2,"lastPacks":["mates","lengua"]}
@@ -732,7 +736,7 @@ Cuerpo: `{"grade":4}` (entero 1–6). Respuesta: `{"grade":4}`. Error: `400 vali
 ### `POST /api/me/flags`
 
 Guarda una marca booleana de «ya visto». Claves admitidas: `tutorialDone`, `adventureIntroSeen`,
-`onlineIntroSeen`, `shopIntroSeen`, `classIntroSeen`, `reviewIntroSeen`, `customPacksIntroSeen`.
+`onlineIntroSeen`, `shopIntroSeen`, `classIntroSeen`, `reviewIntroSeen`, `customPacksIntroSeen`, `crosswordsIntroSeen`.
 
 ```json
 // POST /api/me/flags  {"key":"tutorialDone","value":true}
@@ -792,10 +796,11 @@ El jugador ya ha visto la novedad del Camino: se borra y `notices.levelNews` pas
 
 ### `POST /api/me/gifts/seen`
 
-El alumno ya ha visto esos premios de su profe (`notices.gifts`, o el aviso `gift_new` del WebSocket): no vuelven a salir en ningún
+El alumno ya ha visto esos premios de su profe (`notices.gifts` y `notices.helpGifts`, o los avisos `gift_new` y `help_gift_new` del WebSocket): no vuelven a salir en ningún
 dispositivo. Las monedas las tiene desde que se las dieron; esto solo apaga el aviso.
 
-Cuerpo: `{"ids":[1,2]}` (hasta 100, sin repetir) → `{"ok":true}`. Los que no son suyos o no existen se ignoran. `400 validation` (`field: "ids"`).
+Cuerpo: `{"ids":[1,2]}` (hasta 100, sin repetir) → `{"ok":true}`. Las ayudas de crucigramas van en `helpIds`, con las mismas
+reglas: `{"ids":[1],"helpIds":[4]}`, o solo `helpIds`. Los que no son suyos o no existen se ignoran. `400 validation` (`field: "ids"` o `"helpIds"`).
 
 ---
 
@@ -1245,7 +1250,7 @@ ninguna responde `200` con `claimed: []` y `rewards` a cero.
 
 <!-- área: economía/meta -->
 
-Todas requieren sesión. Hay 53 logros en 8 categorías; muchos tienen tres niveles (bronce, plata,
+Todas requieren sesión. Hay 63 logros en 9 categorías; muchos tienen tres niveles (bronce, plata,
 oro). El servidor los concede **solo y al momento** (jugando, comprando, entrando cada día...) y
 **paga su recompensa automáticamente**: no hay que reclamar nada. Cada logro conseguido llega en
 `rewards.achievements[]` de la respuesta que lo provocó:
@@ -4661,6 +4666,7 @@ los demás.
 | `invite_result` | `inviteId, userId, username, accepted` | han contestado a tu invitación |
 | `control_changed` | `control: { packsOff, modesOff, difficultiesOff, soundsOff }` | un profe ha encendido o apagado algo, también un paquete de la tienda (§22); a todos los conectados |
 | `gift_new` | `id`, `coins`, `reason` | su profe le acaba de dar monedas (§22): ya las tiene. Celebra el premio cuando no moleste y márcalo con `POST /api/me/gifts/seen` |
+| `help_gift_new` | `id`, `help`, `amount`, `reason` | su profe le acaba de dar ayudas de crucigramas (§22): ya las tiene. Igual que el anterior, y se marca con `helpIds` |
 | `homework_new` | `homeworkId, title, groupName` | tu profe acaba de mandar deberes a una clase tuya (§21.2) |
 | `error` | `code, message, re, rid?, details?` | algo que pediste no se puede (§20.1) |
 
@@ -5271,6 +5277,10 @@ Monedas de premio para alumnos de una clase **suya** (docs/CONTROL.md §1.4).
 {"given":2,"coins":50,"total":100}
 ```
 
+**Ayudas de crucigramas** (docs/CONTROL.md §1.4 bis): lo mismo con `help` (`letter`, `column`, `sweep` o `word`) y `amount` (1 a 5) en vez de `coins`; responde
+`{"given":2,"help":"column","amount":3,"total":6}`. Las dos cosas a la vez, `400 validation`. Tope propio: 5 ayudas por alumno y día (`409 conflict`, `gift_limit`).
+Con los crucigramas apagados, `403 locked`; sin crucigramas en el servidor, `404 not_found`. Llega como `{"t":"help_gift_new","id":4,"help":"column","amount":3,"reason":"trabajo"}`.
+
 `given` alumnos, `coins` a cada uno, `total` la suma. **Todos o ninguno.** No da XP, no gasta el tope diario de monedas por jugar ni mueve misiones o logros.
 A quien está conectado le llega `{"t":"gift_new","id":1,"coins":50,"reason":"trabajo"}`; si no, lo ve al entrar (`notices.gifts`, §3).
 
@@ -5288,7 +5298,7 @@ Los últimos 30 envíos de una clase suya, del más nuevo al más antiguo:
 {"gifts":[{"id":1,"coins":50,"reason":"trabajo","day":"2026-12-22","createdAt":"2026-12-22T19:42:46.278Z","count":1,"students":[{"userId":5,"username":"Luna_7","alias":null}]}]}
 ```
 
-`count`: a cuántos se dio; `students`: solo los que siguen en la clase.
+`count`: a cuántos se dio; `students`: solo los que siguen en la clase. Además, `helps`: los últimos 30 envíos de ayudas de crucigramas, igual pero con `help` y `amount` en vez de `coins`.
 
 ### Lo que nota el resto del juego
 
@@ -5311,3 +5321,59 @@ Los últimos 30 envíos de una clase suya, del más nuevo al más antiguo:
 - **Preguntas con sonido apagadas** (`soundsOff: true`): dejan de salir en todo lo que empiece desde entonces (planetas y paquetes de profe, repaso, salas, clase y deberes
   nuevos), y vuelven al encenderlas. Lo empezado y los deberes mandados se terminan con ellas. `GET /api/review` deja de contarlas en `pending` mientras tanto (y a
   quien las tenga apagadas en Ajustes, siempre). Un paquete que sin ellas no llega a 5 preguntas sale de las salas en espera y no se puede elegir (`reason: "sounds_off"`, §16).
+
+---
+## 23. Crucigramas (`/api/crosswords`)
+
+Todas requieren sesión. Sin crucigramas en el servidor, todas responden `404 not_found`. Las formas completas, con ejemplos, están en docs/CRUCIGRAMAS.md
+§6.4 (jugadas), §6.12 (ayudas), §6.7 (envíos, `/api/crosswords/sends`) y §7 (lo que se ha concretado después). Aquí, el resumen.
+
+| Método y ruta | Cuerpo | Responde |
+|---|---|---|
+| `GET /` | | `{ clues, done, stars, daily, resume, maps, bag, bar, sends, online }` |
+| `GET /maps/:map` | | `{ map, levels }` (20 niveles) |
+| `GET /daily?month=2027-01` | | `{ today, month, prev, next, streak, days }` |
+| `POST /plays` | `{ play, again? }` | la jugada (se crea si no la hay) |
+| `GET /plays/:play` | | la jugada; `404` si no la ha empezado |
+| `POST /plays/:play/word` | `{ row, word }` | la jugada, `outcome` y `finished` |
+| `POST /plays/:play/help` | `{ kind, row, cell?, seen }` | ídem |
+| `POST /plays/:play/secret` | `{ word }` | ídem |
+| `GET /helps` | | `{ bag, bar, buyLeft, ways }` |
+| `POST /helps/buy` | `{ kind, requestId }` | `{ bag, buyLeft, rewards, wallet }` |
+
+- `play`: `pirata-07` (mapa), `d-2027-01-15` (diario) o `s-123` (enviado por un amigo). `kind` de ayuda: `letter`, `column`, `sweep`, `word`.
+- **La solución no viaja**: solo se ve lo ya destapado.
+- **Todo se puede repetir**: lo ya hecho responde `done` o `known`; una ayuda con un `seen` que no es el de ahora responde `stale` y no gasta; una compra con el mismo `requestId` (8 a 64 letras, números, `-` o `_`) no cobra otra vez.
+- `finished` llega una sola vez, en la respuesta que termina el crucigrama. Si se pierde, la jugada lo trae en `last`.
+- `ways`: `[{ "source": "bar", "lot": { "letter": 1 }, "left": 2, "done": false }]`, de la más cercana a la más lejana; las que ya no dan más hasta otro día (`done: true`), detrás; la tienda, la última. `left`: cuánto falta, o `null` si no se cuenta. `lot: null`: al azar o depende.
+  `source`: `welcome`, `bar`, `daily`, `streak`, `secret`, `map` (con `map`), `mission` (con `id` y `name`), `online`, `sent`, `achievement`, `chest`, `teacher`, `shop`.
+
+| Error | Cuándo |
+|---|---|
+| `403 locked` `{ reason: "mode_off", mode: "crosswords" }` | el profe los ha apagado: al abrir, en los resúmenes y al comprar. Lo empezado se puede terminar |
+| `403 locked` `{ reason: "map" \| "zone", missing }` | faltan crucigramas para abrirlo |
+| `403 locked` `{ reason: "not_yet" }` | un diario o un mes que aún no ha llegado |
+| `400 no_help` `{ kind }` | no le queda ninguna de esa clase |
+| `400 not_enough_coins` · `409 conflict` `{ reason: "buy_limit" \| "bag_full" }` | al comprar: sin monedas, 5 al día, o 99 guardadas |
+| `429 rate_limited` | por minuto y jugador: 60 al abrir, 90 palabras, 40 ayudas o compras, 10 secretas |
+
+**En otras respuestas**: `Rewards.helps` (`{ "column": 1 }`) solo aparece si una misión, un logro o un cofre da ayudas; `reward.helps` en la tarjeta de esas misiones y logros; `contents` de un cofre puede traer
+`{ "type": "help", "id": "letter", "qty": 1, "name": "Linterna" }`. `GET /api/stats` lleva `crosswords`: `{ done, stars, maps, secrets, clean, dailyStreak, bestDailyStreak, online, wins }`, o `null`; `GET /api/profile/:username`, lo mismo si es amigo o uno mismo, y si no, `null`.
+
+### 23.1 Envíos (`/api/crosswords/sends`)
+
+| Método y ruta | Cuerpo | Responde |
+|---|---|---|
+| `GET /` | | `{ allowed, received, sent, leftToday }`. `allowed: false`: un adulto ha apagado el juego online |
+| `POST /` | `{ play, to }` | `{ send, leftToday }` |
+| `POST /:id/gesture` | `{ i }` (0 a 5) | `{ send }` |
+| `POST /seen` | | `{ news }` |
+| `DELETE /:id` | | descarta uno recibido |
+
+`409 conflict` con `reason`: `not_finished`, `not_friends`, `friend_unavailable`, `already_played`, `already_sent`, `inbox_full`, `gesture_sent`. `429 rate_limited` con `sends_day` (10 al día) o `sends_friend` (3 al mismo).
+`403 online_off` si quien envía no puede jugar online. El resultado de quien envió no se ve hasta terminar el suyo. Ejemplos: docs/CRUCIGRAMAS.md §6.7 y §10.
+
+### 23.2 Crucigramas en línea (WebSocket)
+
+Mensajes `cw_…` por el mismo `/ws` (§20), solo con cuenta. Tablas y ejemplos: docs/CRUCIGRAMAS.md §6.6; lo concretado después, §10. `GET /api/online/rooms/:code?juegos=1` encuentra salas de los dos juegos y añade
+`game: "trivia" | "crosswords"`; sin `?juegos=1`, una de crucigramas responde `409 client_outdated`.

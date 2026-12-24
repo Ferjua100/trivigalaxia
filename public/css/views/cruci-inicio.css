@@ -1,0 +1,54 @@
+/* TriviGalaxia — #/crucigramas: el inicio. */
+.cruc-inicio__rejilla, .cruc-inicio__centro, .cruc-inicio__lado { display: grid; gap: var(--sp-4); align-content: start; min-width: 0; }
+/* en el móvil, una sola columna con el de hoy justo después de seguir jugando */
+@media (max-width: 61.99rem) { .cruc-inicio__centro, .cruc-inicio__lado { display: contents; } .cruc-hero { order: 1; } .cruc-dia { order: 2; } .cruc-bolsa { order: 3; } .cruc-puertas { order: 4; } .cruc-tira { order: 5; } }
+@media (min-width: 62rem) { .cruc-inicio__rejilla { grid-template-columns: minmax(0, 1.75fr) minmax(19rem, 1fr); gap: var(--sp-5); } }
+
+/* seguir jugando */
+.cruc-hero { position: relative; isolation: isolate; overflow: hidden; border-radius: 1.8rem; min-height: clamp(16.5rem, 42vh, 23rem); display: flex; align-items: flex-end; background: var(--cru-fondo); box-shadow: 0 0 0 .3rem #FFF6E0, 0 .65rem 0 #CDA871, 0 1.6rem 2.6rem rgba(0, 0, 0, .35); margin: .3rem .3rem .5rem; }
+.cruc-hero__escena { position: absolute; inset: 0; z-index: -1; }
+.cruc-hero__escena > svg { position: absolute; left: 0; top: 0; height: 100%; width: auto; min-width: 100%; aspect-ratio: 2400 / 1240; }
+.cruc-hero__escena::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 12%, color-mix(in srgb, var(--cru-fondo) 72%, transparent) 52%, color-mix(in srgb, var(--cru-fondo) 95%, transparent) 84%); }
+.high-contrast .cruc-hero__escena > svg { display: none; }
+.cruc-hero__cuerpo { width: 100%; display: grid; gap: .35rem; padding: 1rem clamp(1rem, 2.6vw, 1.8rem) clamp(1rem, 2.4vw, 1.5rem); }
+.cruc-hero__antes { margin: 0; justify-self: start; padding: .22rem .8rem .28rem; border-radius: 99px; background: #A3321F; font: 600 var(--fs-sm)/1.2 var(--font-display); }
+.cruc-hero__titulo { margin: 0; display: flex; align-items: center; gap: .55rem; font: 600 var(--fs-2xl)/1.05 var(--font-display); text-shadow: 0 .06em .2em rgba(0, 0, 0, .55); } .cruc-hero__titulo > svg { flex: none; width: 1.35em; height: 1.35em; }
+.cruc-hero__texto { margin: 0; max-width: 34rem; font: 700 var(--fs-md)/1.3 var(--font-body); color: #FFF3D8; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+.cruc-hero__avance { display: flex; align-items: center; gap: .6rem; max-width: 24rem; font: 600 var(--fs-md)/1 var(--font-display); } .cruc-hero__avance i { flex: 1; height: .75rem; border-radius: 99px; background: linear-gradient(90deg, #FFD23F calc(var(--v) * 100%), rgba(0, 0, 0, .45) 0); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .3); }
+.cruc-hero__botones { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; margin-top: .45rem; }
+.cruc-hero__lumi { position: absolute; right: clamp(.4rem, 3vw, 2rem); bottom: clamp(3.8rem, 9vh, 5rem); width: clamp(6rem, 17vw, 10rem); } .cruc-hero__lumi > svg { display: block; width: 100%; height: auto; overflow: visible; }
+@media (max-width: 40rem) { .cruc-hero__lumi { top: 1rem; bottom: auto; width: 6.6rem; } }
+
+/* el de cada día */
+.cruc-dia { display: grid; grid-template-columns: 5.4rem minmax(0, 1fr); gap: .5rem .9rem; align-items: center; padding: .8rem; }
+.cruc-dia__dibujo { position: relative; align-self: stretch; min-height: 5.8rem; border-radius: 1rem; overflow: hidden; box-shadow: 0 0 0 .18rem #fff, 0 .2rem .5rem rgba(80, 40, 0, .3); }
+.cruc-dia__dibujo > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cruc-dia__num { position: absolute; left: 50%; top: .4rem; transform: translateX(-50%); min-width: 2.7rem; padding: .3rem .5rem .36rem; text-align: center; border-radius: .7rem; background: #A3321F; color: #fff; font: 600 1.6rem/1 var(--font-display); box-shadow: 0 .16rem 0 #6B1C10; }
+.cruc-dia__cuerpo { min-width: 0; } .cruc-dia h2 { margin: 0; font: 600 var(--fs-xl)/1.1 var(--font-display); color: #A3321F; } .cruc-dia p { margin: .15rem 0 0; font: 700 var(--fs-sm)/1.3 var(--font-body); }
+.cruc-dia__racha { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .3rem; } .cruc-dia__racha svg { width: 1.3em; height: 1.3em; }
+.cruc-dia__botones { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; } .cruc-dia__botones .btn:first-child { flex: 1 1 8rem; }
+
+/* ayudas guardadas */
+.cruc-bolsa { display: grid; gap: .8rem; justify-items: stretch; padding: .9rem; border-radius: 1.4rem; background: rgba(0, 0, 0, .26); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .14); }
+.cruc-bolsa__fila { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
+.cruc-bolsa__una { position: relative; display: grid; justify-items: center; gap: .25rem; } .cruc-bolsa__una > svg { width: 2.8rem; height: 2.8rem; } .cruc-bolsa__una small { font: 700 var(--fs-xs)/1.1 var(--font-body); }
+.cruc-bolsa__una b { position: absolute; top: -.2rem; right: calc(50% - 2rem); min-width: 1.4rem; padding: .16rem .32rem; text-align: center; border-radius: 99px; background: #FFF6E0; color: #3B2412; font: 700 .85rem/1.05 var(--font-body); }
+.cruc-bolsa__una.es-cero > svg { opacity: .45; } .cruc-bolsa > .btn { justify-self: center; }
+
+/* puertas */
+.cruc-puertas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); gap: var(--sp-3); }
+.cruc-puerta { appearance: none; border: 0; position: relative; display: flex; align-items: center; gap: .8rem; min-height: 4.6rem; padding: .6rem 1rem .75rem .7rem; border-radius: 1.3rem; text-align: left; cursor: pointer; color: #fff; background: linear-gradient(180deg, #2E8189, #1F636B); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .3), 0 .3rem 0 #0F3C43, 0 .8rem 1.2rem rgba(0, 0, 0, .25); transition: transform .15s; }
+.cruc-puerta:hover { transform: translateY(-.15rem); } .cruc-puerta:active { transform: translateY(.15rem); } .cruc-puerta:focus-visible, .cruc-tira__mapa:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.cruc-puerta__icono { flex: none; width: 3rem; height: 3rem; font-size: 2.8rem; display: grid; place-items: center; } .cruc-puerta__icono svg { width: 100%; height: 100%; }
+.cruc-puerta__texto { min-width: 0; display: grid; gap: .1rem; } .cruc-puerta b { font: 600 var(--fs-lg)/1.1 var(--font-display); } .cruc-puerta small { font: 700 var(--fs-sm)/1.2 var(--font-body); color: #DDF1ED; }
+.cruc-puerta__aviso { position: absolute; right: -.3rem; top: -.4rem; min-width: 1.7rem; padding: .3rem .45rem; text-align: center; border-radius: 99px; background: #E2374F; font: 700 .95rem/1.1 var(--font-body); box-shadow: 0 0 0 .16rem #FFF6E0; } .cruc-puerta.es-apagada { filter: saturate(.35); opacity: .8; }
+
+/* mapas */
+.cruc-tira { display: grid; gap: .7rem; min-width: 0; } .cruc-tira h2 { margin: 0; font: 600 var(--fs-xl)/1.1 var(--font-display); }
+.cruc-tira__lista { list-style: none; margin: 0 calc(var(--gutter) * -1); padding: .4rem var(--gutter) .8rem; display: flex; gap: .8rem; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; } .cruc-tira__lista::-webkit-scrollbar { display: none; }
+.cruc-tira__lista > li { flex: none; width: 7.6rem; scroll-snap-align: center; }
+.cruc-tira__mapa { appearance: none; border: 0; width: 100%; height: 100%; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; gap: .25rem; padding: .4rem .4rem .55rem; border-radius: 1rem; background: #FFF6E0; color: #3B2412; cursor: pointer; box-shadow: 0 .28rem 0 #CDA871, 0 .6rem 1rem rgba(0, 0, 0, .28); transition: transform .15s; } .cruc-tira__mapa:hover { transform: translateY(-.2rem); }
+.cruc-tira__foto { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: .7rem; overflow: hidden; background: var(--cru-bandeja); } .cruc-tira__foto > svg:first-child { width: 100%; height: 100%; } .cruc-tira__foto > svg + * { position: absolute; width: 2.4rem; height: 2.4rem; }
+.cruc-tira__mapa b { display: grid; place-items: center; font: 600 var(--fs-sm)/1.1 var(--font-display); text-wrap: balance; } .cruc-tira__mapa small { font: 700 var(--fs-xs)/1.1 var(--font-body); color: #7A5330; }
+.cruc-tira__mapa.es-cerrado { background: #D8E2DD; box-shadow: 0 .28rem 0 #8CA39E; } .cruc-tira__mapa.es-cerrado .cruc-tira__foto > svg:first-child { opacity: .35; }
+@media (min-width: 62rem) { .cruc-tira__lista { margin-inline: 0; padding-inline: .1rem; } }

@@ -37,59 +37,24 @@ import {
 } from './inicio/comun.js';
 import { trackPlay, breakDue, showBreak } from './inicio/descanso.js';
 import { showNewDay } from './inicio/nuevo-dia.js';
+import { markNewDay, peekNewDay } from './inicio/dia-pendiente.js';
 import { HomeworkStrip } from './inicio/deberes.js';
 import { TeacherStrip } from './inicio/clases-profe.js';
+import { HALF_DONE } from './juegos/pendiente.js';
 
 // Las piezas del Camino de niveles se cargan aparte y con red de seguridad: una pestaña que se quedó abierta con la versión
 // anterior del juego no las puede usar (su catálogo no casa con la tabla de niveles) y sigue funcionando sin ellas.
 const caminoReady = import('/js/views/niveles/comun.js').catch(() => null);
 
-const DAY_KEY = 'tg:inicio:dia';          // último día de juego celebrado en este dispositivo, por jugador
-const PENDING_KEY = 'tg:inicio:dia-pendiente';   // aviso de día nuevo que llegó del servidor pero aún no se ha enseñado
 const withArticle = (name) => (/^planeta\b/i.test(name ?? '') ? `el ${name}` : (name ?? 'ese planeta'));
-/** «Tienes ___ a medias»: con su artículo, para que concuerde con cada modo. */
-const HALF_DONE = { classic: 'una partida rápida', timeattack: 'un contrarreloj', survival: 'una partida de supervivencia', ladder: 'una Escalera estelar', adventure: 'un nivel de la Campaña', daily: 'el reto diario', review: 'un repaso', homework: 'unos deberes' };
 const QUICK_SUB = 'Partida rápida\u00a0· 10\u00a0preguntas';
-
-const readJson = (key) => { try { return JSON.parse(localStorage.getItem(key) ?? 'null'); } catch { return null; } };
-const writeJson = (key, v) => { try { if (v == null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(v)); } catch { /* modo privado */ } };
-
-/**
- * Aviso de día nuevo que toca enseñar: el de GET /api/me (o el que dejó el login) o, si se perdió, uno mínimo
- * reconstruido una vez al día. NO lo da por visto: el aviso del servidor se guarda como pendiente (localStorage) hasta
- * que la celebración se enseña de verdad (markNewDay), así no se pierde si el niño sale de inicio antes de verla.
- * @returns {{ nd: object, day: string, celebrated?: boolean } | null}
- */
-function peekNewDay(ctx, me) {
-  const meta = ctx.store.get('meta') ?? {};
-  const day = meta.day ?? me.streak?.lastDay ?? null;
-  const fresh = meta.newDay ?? ctx.store.get('newDay') ?? null;
-  if (meta.newDay) ctx.store.set('meta', { ...meta, newDay: null });
-  if (ctx.store.get('newDay')) ctx.store.set('newDay', null);
-  if (fresh && day) writeJson(PENDING_KEY, { uid: me.id, day, nd: fresh });
-  const pending = readJson(PENDING_KEY);
-  if (pending && pending.uid === me.id && pending.day === day && pending.nd) return pending;
-  if (pending && (pending.uid !== me.id || pending.day !== day)) { if (pending.uid === me.id) writeJson(PENDING_KEY, null); }
-  const seen = readJson(DAY_KEY) ?? {};
-  // el aviso se consumió en otra petición (p. ej. al entrar): se celebra la racha igualmente, una vez al día
-  if (day && seen[me.id] !== day && me.streak?.lastDay === day) {
-    return { day, nd: { streak: me.streak.current ?? 1, previousStreak: undefined, shieldUsed: false, streakLost: false, rewards: null, rebuilt: true } };
-  }
-  return null;
-}
-/** La celebración ya se ha visto: `rewardsLeft` = premios de la racha que aún faltan por enseñar (o null). */
-function markNewDay(me, entry, rewardsLeft = null) {
-  const seen = readJson(DAY_KEY) ?? {};
-  writeJson(DAY_KEY, { ...seen, [me.id]: entry.day });
-  writeJson(PENDING_KEY, rewardsLeft ? { uid: me.id, day: entry.day, nd: { ...entry.nd, rewards: rewardsLeft }, celebrated: true } : null);
-}
 
 export default async function inicio(ctx) {
   await useCss('/css/views/inicio.css');
   const Camino = await caminoReady;
   const { api, session, sfx } = ctx;
   const me0 = session.me;
-  const newDay = peekNewDay(ctx, me0);
+  const newDay = peekNewDay(ctx.store, me0);
   // mientras quede por celebrar el día nuevo (o por contar la novedad del Camino), los premios del profe esperan su turno (online/gifts.js)
   ctx.store.set('greeting', !!newDay || !!(Camino && session.levelNews));
   ctx.onCleanup(() => ctx.store.set('greeting', false));

@@ -1,6 +1,6 @@
 // REST auxiliar del juego online (el juego en sí va por WebSocket, docs/API.md §20.2):
 //   GET /api/online                  resumen para la pantalla «Online» (permisos, trofeos, sala en curso)
-//   GET /api/online/rooms/:code      ¿existe esa sala? (pantalla «unirse»; también para invitados)
+//   GET /api/online/rooms/:code      ¿existe esa sala? (pantalla «unirse»; también para invitados). Con ?juegos=1, también las de crucigramas
 //   GET /api/online/history          historial de partidas online del jugador
 //   GET /api/online/presence         estado de mis amigos (offline / online / playing)
 import { Router } from 'express';
@@ -76,9 +76,14 @@ export default function register(ctx) {
   });
 
   router.get('/rooms/:code', ctx.limiter.middleware({ name: 'online-room-check', windowMs: 60_000, max: 60, by: 'ip', message: 'Has probado muchos códigos seguidos. Espera un poquito.' }), (req, res) => {
-    const info = hub()?.roomInfo(parseRoomCode(req.params.code)) ?? null;
-    if (!info) throw errors.notFound('No hay ninguna sala con ese código. Revisa que esté bien escrito.');
-    res.json({ room: info });
+    const code = parseRoomCode(req.params.code);
+    const info = hub()?.roomInfo(code) ?? null;
+    // `?juegos=1`: el cliente sabe que hay salas de más de un juego. Una pestaña anterior no: se le pide que recargue.
+    const both = req.query.juegos === '1';
+    const crossword = info ? null : ctx.services.crosswordRooms?.roomInfo(code) ?? null;
+    if (!info && !crossword) throw errors.notFound('No hay ninguna sala con ese código. Revisa que esté bien escrito.');
+    if (crossword && !both) throw errors.clientOutdated();
+    res.json({ room: crossword ?? (both ? { ...info, game: 'trivia' } : info) });
   });
 
   router.get('/history', ctx.auth.requireAuth, (req, res) => {

@@ -13,6 +13,7 @@ import { applyTheme } from './core/theme.js';
 import { router } from './core/router.js';
 import { registerRoutes } from './core/routes.js';
 import { session } from './core/session.js';
+import { backPath, blockedPath, blockedText, entryPath, forgetGame, noticesReady, setGame } from './core/games.js';
 import { placeholderView, notFoundView, errorView } from './core/fallback.js';
 import { audio } from './audio/engine.js';
 import { sfx } from './audio/sfx.js';
@@ -47,7 +48,16 @@ registerRoutes(router);
 router.configure({
   isAuthed: () => session.authed,
   guestHome: '/',
-  userHome: '/inicio',
+  userHome: entryPath,          // con la sesión puesta y sin dirección concreta: a elegir juego (docs/CRUCIGRAMAS.md §6.8)
+  fallback: backPath,
+  // un juego apagado por el profe (o que este servidor no tiene) no se abre: aviso y al inicio del Trivial
+  async detour(route) {
+    if (!blockedPath(route)) return null;
+    if (!noticesReady()) await session.refresh();   // recién entrado aún no se sabe qué juegos hay
+    const to = blockedPath(route);
+    if (to) toast(blockedText(route.game), { type: 'info', id: 'juego-apagado', duration: 6000 });
+    return to;
+  },
   defaultTransition: 'pop',
   placeholder: () => placeholderView,
   notFound: () => notFoundView,
@@ -93,6 +103,7 @@ document.body.appendChild(announcer);
 
 router.onChange((info) => {
   closeAllModals();
+  if (session.authed) setGame(info.route.game);   // antes que el menú, que es el de ese juego
   chrome.apply(info.route);
   document.documentElement.dataset.route = info.name ?? '';
   applyMusic(info.route.music);
@@ -113,8 +124,19 @@ window.addEventListener('tg:unauthorized', () => {
 store.subscribe('me', (me, prev) => {
   if (!!me === !!prev || !router.current) return;
   const auth = router.current.route?.auth;
-  if ((auth === 'user' && !me) || (auth === 'guest' && me)) router.navigate(me ? '/inicio' : '/', { replace: true });
+  // recién entrado, los avisos aún no han llegado: `#/juegos` los pide y, si solo hay un juego, sigue hasta su inicio
+  if ((auth === 'user' && !me) || (auth === 'guest' && me)) router.navigate(me ? (noticesReady() ? entryPath() : '/juegos') : '/', { replace: true });
   else chrome.apply(router.current.route);
+});
+
+// el profe apaga un juego con alguien dentro: aviso y al inicio del Trivial. Lo que está en marcha se termina (core/games.js)
+store.subscribe('me', (me) => { if (!me) forgetGame(); });
+store.subscribe('meta', () => {
+  const route = router.current?.route;
+  const to = session.authed && noticesReady() ? blockedPath(route) : null;
+  if (!to) return;
+  toast(blockedText(route.game), { type: 'info', id: 'juego-apagado', duration: 6000 });
+  router.navigate(to, { replace: true });
 });
 
 // rato de juego para el aviso de descanso (SPEC §6 y §10): empieza a contar en cuanto hay sesión (arranque, entrar o

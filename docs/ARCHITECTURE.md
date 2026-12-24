@@ -36,6 +36,7 @@ shared/               constantes, catálogo, formats.js (reglas de unir, ordenar
 content/              packs.manifest.json + packs/<id>.json + image-questions/<id>.json + images.json (docs/IMAGENES.md)
                       + format-questions/<id>.json (docs/FORMATOS.md)
                       + sound-questions/<id>.json y sounds.json (docs/SONIDO.md)
+                      + crosswords/<mapa>.json y crosswords.puzzles.json (docs/CRUCIGRAMAS.md §4 y §6.1): llevan las soluciones
 tests/                helpers.js, fixtures/, unit/, integration/
 ```
 
@@ -844,6 +845,17 @@ fuera de la tienda.
 | `class_reports` | `id` | informes del modo clase: `host_user_id`, `room_code`, `title`, `pack_ids` JSON, `player_count`, `question_count`, `report` JSON, `created_at` | tiempo real |
 | `saved_rooms` | `id` | salas (`kind` `room`) y cola (`queue`) entre un apagado ordenado y el arranque siguiente: `version`, `saved_at`, `state` JSON (con soluciones y nombres). Vacía con el juego encendido. Migración `480_saved_rooms` | tiempo real |
 
+### Crucigramas (migraciones `510_crosswords` y `520_teacher_helps`, `docs/CRUCIGRAMAS.md` §6.3)
+
+| Tabla | Clave | Contenido | Quién |
+|---|---|---|---|
+| `crossword_plays` | `(user_id, play)` | cada crucigrama de un jugador: tablero a medias (`state`), estrellas, lo ya cobrado y su último final (`result`) | `crosswords` |
+| `crossword_sends` | `id` | los que se envían los amigos: quién, a quién, cuál, los dos resultados y los gestos | `crosswordSends` |
+| `crossword_helps` | `(user_id, kind)` | ayudas guardadas | `crosswordHelps` |
+| `crossword_help_log` | `(user_id, source, ref)` | de dónde ha salido cada ayuda (no paga dos veces y lleva los topes) | `crosswordHelps` |
+| `teacher_help_gifts` | `id` | ayudas que da el profe | `teacherHelps` |
+| `crossword_saved_rooms` | `id` | salas de crucigramas entre un apagado ordenado y el arranque siguiente. Vacía con el juego encendido | tiempo real |
+
 ### Varios
 
 | Tabla | Clave | Contenido |
@@ -936,6 +948,9 @@ enunciado termina en «es verdadera.» o «es falsa.». Con una pregunta **públ
 Para otro contenido: `startTestServer({ packs: [{ id: 'uno', unlock: { type: 'free' } }, ...] })`.
 Cada definición admite además `questions` (array propio), `missing: true` (en el manifiesto pero
 sin archivo), `raw: '...'` (contenido literal, para JSON roto) y `manifest: {...}`.
+
+**Crucigramas** (`tests/fixtures/crosswords.js`): `startTestServer({ crosswords: true })` monta doce mapas con palabras inventadas; sin esa opción el
+servidor arranca sin crucigramas. `solutionOf(...)` da las respuestas. Hay utilidades en `tests/cruci-solo-kit.js` (en solitario) y `tests/cruci-kit.js` (salas y envíos).
 
 **Preguntas con imagen** (`tests/imagenes-kit.js`): `startImageServer(t)` arranca con el planeta `dibujos` (`imageOnly: true`: 400 preguntas, todas con
 imagen) y una biblioteca de prueba (`figura:0`…`figura:59`); `makeImageQuestions(id)` las genera para otro planeta (`imageQuestions: [...]`) y

@@ -7,6 +7,7 @@
 //        alguna pregunta con "snd" o algún id desde el 301 → con sonido;
 //        si no, alguna con "t" match, order o write, o algún id desde el 201 → de formatos nuevos;
 //        si no, alguna con "img" u "oi" → de imagen; si no, de texto
+// Sin ids comprueba además los crucigramas: los bancos de content/crosswords y lo montado con ellos (docs/CRUCIGRAMAS.md §6.1).
 // Sale con código 1 si hay errores (con --strict, también si hay avisos).
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -15,6 +16,8 @@ import { parseArgs } from 'node:util';
 import { DIFFICULTY_IDS } from '../shared/constants.js';
 import { FORMAT_KEYS, FORMAT_LIMITS, FORMAT_NAMES, formatErrors, isNewFormat, normalizeWritten, redundantAlternatives } from '../shared/formats.js';
 import { SOUND_LIMITS } from '../shared/sounds.js';
+import { checkBank, readBanks } from './crosswords/bank.mjs';
+import { buildPuzzles, checkPuzzles, stringify } from './crosswords/build.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const manifest = JSON.parse(readFileSync(join(root, 'content/packs.manifest.json'), 'utf8'));
@@ -403,6 +406,31 @@ export function kindOfPack(pack) {
   return questions.some((q) => 'img' in q || 'oi' in q) ? 'pictures' : 'text';
 }
 
+/** Los bancos de crucigramas y lo montado con ellos. Sin ningún banco no hay nada que comprobar. @returns {number} archivos con errores */
+function checkCrosswords(hasImage) {
+  const { banks, missing } = readBanks(join(root, 'content/crosswords'));
+  const ids = Object.keys(banks);
+  if (!ids.length) return 0;
+  let bad = 0;
+  const say = (name, text, errors, warnings = []) => {
+    if (errors.length) bad++;
+    console.log(`${errors.length ? '✗' : '✓'} ${name}: ${text}, ${errors.length} errores, ${warnings.length} avisos`);
+    errors.forEach((e) => console.log(`    ERROR ${e}`));
+    warnings.forEach((w) => console.log(`    aviso ${w}`));
+  };
+  console.log('');
+  for (const id of ids) { const { errors, warnings } = checkBank(banks[id], id, hasImage); say(`crucigramas ${id}`, `${banks[id].words?.length ?? 0} palabras`, errors, warnings); }
+  if (missing.length) { say('crucigramas', `faltan bancos: ${missing.join(', ')}`, ['los mapas son doce']); return bad; }
+  if (bad) return bad;
+  const file = join(root, 'content/crosswords.puzzles.json');
+  const text = existsSync(file) ? readFileSync(file, 'utf8') : null;
+  if (!text) { say('crucigramas montados', 'no están', ['móntalos con node tools/crosswords/build.mjs']); return bad; }
+  const errors = checkPuzzles(banks, JSON.parse(text)).errors;
+  if (!errors.length && text !== stringify(buildPuzzles(banks))) errors.push('no es lo que sale de los bancos: vuelve a montar con node tools/crosswords/build.mjs');
+  say('crucigramas montados', `${Math.round(text.length / 1024)} KB`, errors);
+  return bad;
+}
+
 async function main() {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: { strict: { type: 'boolean' }, file: { type: 'string', multiple: true } } });
   const hasImage = await imageChecker();
@@ -436,6 +464,7 @@ async function main() {
     warnings.forEach((w) => console.log(`    aviso ${w}`));
   }
   console.log(`\n${seen - bad}/${seen} archivos correctos, ${total} preguntas`);
+  if (!values.file && !positionals.length) bad += checkCrosswords(hasImage);
   process.exit(bad ? 1 : 0);
 }
 

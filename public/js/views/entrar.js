@@ -77,7 +77,7 @@ export default async function entrar(ctx) {
       ctx.sfx.play('unlock');
       escena.say(`¡Hola, ${res.user.username}! ¡Despegamos!`, 'celebrate', 0);
       ctx.session.setMe(res.user);
-      const destino = pendingCode.for(res.user.username) ? '/codigo-secreto' : (volver ?? '/inicio');
+      const destino = pendingCode.for(res.user.username) ? '/codigo-secreto' : (volver ?? '/juegos');
       await ctx.navigate(destino, { replace: true, transition: 'zoom' });
     } catch (e) {
       enviando = false;

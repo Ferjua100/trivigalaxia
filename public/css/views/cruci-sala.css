@@ -1,0 +1,106 @@
+/* TriviGalaxia — #/crucigramas/sala : la espera, lo que rodea al tablero cuando se juega en compañía y el resultado.
+   El tablero es de css/cruci-board.css y el final comparte piezas con css/views/cruci-partida.css. */
+.cruc-sala { --cruc-papel: #FFF6E0; --cruc-tinta: #3B2412; --cruc-teja: #A3321F; --cruc-oro: #FFD23F; position: relative; display: flex; flex-direction: column; min-height: 100dvh; background: #0E3540; }
+.cruc-sala__sitio { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.cruc-sala__sitio > .cruc-juego { position: relative; flex: 1; display: flex; flex-direction: column; height: 100dvh; max-height: 100dvh; overflow: hidden; }
+/* los avisos, arriba: abajo están los botones de la sala y, jugando, el teclado. En la partida van bajo los corredores, donde no hay nada que tocar */
+html[data-route='cruci-sala'] #toast-root { top: calc(var(--safe-t, 0px) + .6rem); bottom: auto; }
+html[data-route='cruci-sala']:has(.cru-teclado) #toast-root { top: calc(var(--safe-t, 0px) + 6.6rem); }
+@media (max-height: 30rem), (min-width: 64rem) { html[data-route='cruci-sala']:has(.cru-teclado) #toast-root { top: calc(var(--safe-t, 0px) + 3.9rem); } }
+html[data-route='cruci-sala'] .net-banner { display: none; }   /* el corte lo dice ya la propia sala, con lo que falta para perder el sitio */
+.cruc-aviso { flex: 1; display: grid; align-content: center; justify-items: center; gap: .8rem; padding: var(--gutter); text-align: center; }
+.cruc-aviso h1 { margin: 0; display: grid; justify-items: center; gap: .5rem; font: 600 var(--fs-2xl)/1.1 var(--font-display); } .cruc-aviso > p:not(.cruc-espera__texto) { margin: 0; max-width: 30rem; font: 700 var(--fs-lg)/1.35 var(--font-body); }
+.cruc-aviso__botones { display: flex; flex-wrap: wrap; justify-content: center; gap: .7rem; margin-top: .5rem; }
+
+/* ---------- la espera ---------- */
+.cruc-sala-espera { flex: 1; display: flex; flex-direction: column; gap: var(--sp-3); width: 100%; max-width: 80rem; margin-inline: auto; padding: calc(.6rem + var(--safe-t, 0px)) var(--gutter) 0; }
+.cruc-sala-espera__arriba { display: flex; align-items: center; gap: .8rem; } .cruc-sala-espera__arriba h1 { margin: 0; font: 600 var(--fs-xl)/1.1 var(--font-display); }
+.cruc-sala-espera__rejilla { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); align-content: start; }
+@media (min-width: 60rem) { .cruc-sala-espera__rejilla { grid-template: auto 1fr / minmax(0, 1.25fr) minmax(20rem, 1fr); } .cruc-gente { grid-column: 1; } .cruc-ajustes { grid-column: 2; grid-row: 1 / 3; } }
+.cruc-espera-codigo { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.3rem 1.1rem; }
+.cruc-espera-codigo > div { min-width: 0; } .cruc-espera-codigo__que { margin: 0 0 .5rem; font: 600 var(--fs-md)/1 var(--font-display); color: #9A3A22; }
+.cruc-letras { display: flex; gap: .4rem; } .cruc-letras span { display: grid; place-items: center; width: clamp(2.7rem, 12vw, 3.9rem); height: clamp(3rem, 13vw, 4.2rem); border-radius: .8rem; background: linear-gradient(180deg, #FFE79A, #F2B63A); color: #3F2400; font: 600 clamp(1.9rem, 8vw, 2.8rem)/1 var(--font-display); box-shadow: inset 0 2px 0 #fff, 0 .24rem 0 #A8660A; }
+.cruc-espera-codigo__botones { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .9rem; } .cruc-espera-codigo__nota { margin: .6rem 0 0; font: 700 var(--fs-sm)/1.3 var(--font-body); color: #6A4626; }
+.cruc-espera-codigo__lumi { flex: none; width: 9rem; } .cruc-espera-codigo__lumi > svg { display: block; width: 100%; height: auto; }
+@media (max-width: 40rem) { .cruc-espera-codigo__lumi { display: none; } .cruc-espera-codigo { justify-content: center; text-align: center; } .cruc-letras, .cruc-espera-codigo__botones { justify-content: center; } }
+.cruc-gente__titulo { display: flex; align-items: center; gap: .7rem; margin-bottom: .6rem; } .cruc-gente__titulo .btn { margin-left: auto; } .cruc-gente h2, .cruc-ajustes h2 { margin: 0; font: 600 var(--fs-lg)/1.1 var(--font-display); } .cruc-gente__titulo [hidden] { display: none; }
+.cruc-gente .cru-chapa { font-size: var(--fs-sm); background: rgba(0, 0, 0, .34); }
+.cruc-sitios { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(8.4rem, 1fr)); gap: .7rem; }
+.cruc-sitio { position: relative; min-width: 0; display: grid; justify-items: center; align-content: start; gap: .15rem; padding: .8rem .5rem .75rem; border-radius: 1.2rem; background: rgba(0, 0, 0, .28); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .14); text-align: center; }
+.cruc-sitio.es-listo { box-shadow: inset 0 0 0 3px #7CF5C4; } .cruc-sitio.es-ausente { opacity: .6; }
+.cruc-sitio__cara { position: relative; width: 4rem; height: 4rem; display: grid; place-items: center; border-radius: 50%; } .cruc-sitio__cara > svg { width: 100%; height: 100%; }
+.cruc-sitio b { max-width: 100%; overflow-wrap: anywhere; font: 600 var(--fs-md)/1.15 var(--font-display); } .cruc-sitio small { font: 700 var(--fs-xs)/1.2 var(--font-body); color: #DDF1ED; } .cruc-sitio.es-listo small { color: #A9FBD9; }
+.cruc-sitio__tu { position: absolute; left: .5rem; top: .5rem; padding: .18rem .55rem .22rem; border-radius: 99px; background: var(--quien, #1F6F78); font: 700 var(--fs-xs)/1.1 var(--font-body); box-shadow: 0 0 0 2px rgba(255, 255, 255, .5); }
+.cruc-sitio__sacar { position: absolute; right: .15rem; top: .15rem; }
+.cruc-sitio.es-libre { border: 2px dashed rgba(255, 255, 255, .32); background: none; box-shadow: none; color: #BFD8D3; } .cruc-sitio.es-libre .cruc-sitio__cara { font-size: 1.8rem; background: rgba(255, 255, 255, .08); }
+.cruc-ajustes { display: grid; gap: .6rem; align-content: start; } .cruc-ajuste { display: grid; gap: .8rem; padding: 1rem 1.1rem; border-radius: 1.3rem; background: rgba(0, 0, 0, .26); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .12); }
+.cruc-ajuste__uno { display: grid; gap: .35rem; font: 700 var(--fs-sm)/1.2 var(--font-body); } .cruc-ajuste__que { margin: 0; font: 700 var(--fs-md)/1.35 var(--font-body); }
+.cruc-pie { position: sticky; bottom: 0; z-index: 3; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .5rem .9rem; margin-inline: calc(var(--gutter) * -1); padding: .7rem var(--gutter) calc(.8rem + var(--safe-b, 0px)); background: linear-gradient(180deg, transparent, #0C2E38 30%); }
+.cruc-pie__aviso { margin: 0; text-align: right; font: 700 var(--fs-md)/1.2 var(--font-body); }
+@media (max-width: 63.99rem) { .cruc-pie { grid-template-columns: auto minmax(0, 1fr); } .cruc-pie__aviso { grid-column: 1 / -1; grid-row: 1; text-align: center; } .cruc-pie__boton > .btn { width: 100%; } }
+.cruc :is(.sala-tray__emote, .sala-tray__phrase), .cruc-juego :is(.sala-tray__emote, .sala-tray__phrase) { flex: none; }
+
+/* ---------- jugando ---------- */
+.cruc-cab-sala { min-width: 0; gap: .5rem; }
+.cruc-corredores { flex: 1; min-width: 0; list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; gap: .4rem; }
+.cruc-corredor { position: relative; flex: 1 1 0; min-width: 0; max-width: 15rem; display: flex; align-items: center; gap: .4rem; padding: .22rem .55rem .22rem .22rem; border-radius: 99px; background: var(--quien); color: #fff; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .45), 0 .15rem .35rem rgba(0, 0, 0, .35); transition: opacity .2s; }
+.cruc-corredor__cara { flex: none; width: 2.3rem; height: 2.3rem; border-radius: 50%; background: rgba(255, 255, 255, .9); display: grid; place-items: center; } .cruc-corredor__cara > svg { width: 100%; height: 100%; }
+.cruc-corredor__texto { flex: 1; min-width: 0; display: grid; gap: .16rem; } .cruc-corredor b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 var(--fs-sm)/1.1 var(--font-display); }
+.cruc-corredor__puntos { display: flex; gap: 2px; } .cruc-corredor__puntos i { flex: 1; height: .42rem; border-radius: 2px; background: rgba(0, 0, 0, .32); } .cruc-corredor__puntos i.es-hecho { background: #FFE27A; }
+.cruc-corredor small { flex: none; font: 600 var(--fs-md)/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.cruc-corredor.es-meta { box-shadow: inset 0 0 0 3px #FFD23F, 0 .15rem .35rem rgba(0, 0, 0, .35); } .cruc-corredor.es-fuera { opacity: .5; }
+.cruc-reloj { flex: none; font-variant-numeric: tabular-nums; } .cruc-reloj b { display: inline-block; min-width: 4ch; contain: content; text-align: center; } .cruc-reloj > svg { width: 1.3rem; height: 1.3rem; } .cruc-reloj.es-poco { background: #C2263F; }
+.cruc-cab-sala .sala-tray { flex: none; } .cruc-cab-sala .sala-tray__toggle { width: 2.85rem; height: 2.85rem; }
+.cruc-cab-sala .sala-tray--compact .sala-tray__body { z-index: 9; top: calc(100% + .5rem); bottom: auto; right: 0; width: min(26rem, calc(100vw - 1.4rem)); transform-origin: 95% 0; } .cruc-cab-sala .sala-tray--compact .sala-tray__emotes { flex-wrap: wrap; justify-content: center; }
+.cru-partida > .cruc-cab-sala { z-index: 4; }
+@media (max-width: 47.99rem) and (max-aspect-ratio: 5/4) {
+  .cruc-cab-sala { flex-wrap: wrap; } .cruc-corredores { order: 5; flex: 1 0 100%; } .cruc-cab-sala .cruc-reloj { margin-left: auto; }
+  .cruc-corredores:not([data-n='1'], [data-n='2'], [data-n='3']) .cruc-corredor { flex-direction: column; gap: .15rem; padding: .3rem .25rem .35rem; border-radius: 1rem; }
+  .cruc-corredores:not([data-n='1'], [data-n='2'], [data-n='3']) :is(.cruc-corredor small, .cruc-corredor b) { display: none; } .cruc-corredores:not([data-n='1'], [data-n='2'], [data-n='3']) .cruc-corredor__texto { width: 100%; flex: none; }
+  .cruc-corredores[data-n='3'] .cruc-corredor small { display: none; }
+}
+@media (min-width: 48rem) { .cruc-corredores:is([data-n='5'], [data-n='6']) .cruc-corredor small { display: none; } }
+@media (max-width: 60rem) and (min-aspect-ratio: 5/4) { .cruc-corredores:not([data-n='1'], [data-n='2']) .cruc-corredor b { display: none; } }
+
+/* las ayudas de la partida: cuántas quedan, delante */
+.cruc-bolsa-sala { display: grid; justify-items: center; gap: .3rem; color: #fff; font: 700 .72rem/1.05 var(--font-body); text-shadow: 0 1px 3px rgba(0, 0, 0, .7); min-width: 0; }
+.cruc-bolsa-sala__cara { position: relative; width: min(100%, 4rem); height: 3.1rem; display: grid; place-items: center; border-radius: 1rem; border: 2px dashed rgba(255, 255, 255, .5); } .cruc-bolsa-sala__cara svg { width: 2rem; height: 2rem; }
+.cruc-bolsa-sala__cara b { position: absolute; right: -.35rem; top: -.5rem; min-width: 1.6rem; padding: .2rem .3rem; border-radius: 99px; background: #FFF6E0; color: #3B2412; font: 700 1rem/1.1 var(--font-body); text-align: center; text-shadow: none; box-shadow: 0 .1rem .25rem rgba(0, 0, 0, .4); }
+.cruc-bolsa-sala.es-vacia { opacity: .6; }
+.cru-ayuda.es-puesta .cru-ayuda__cara { box-shadow: 0 0 0 3px #fff, 0 0 1.2rem rgba(255, 224, 120, .8); }
+@media (min-width: 60rem) and (min-aspect-ratio: 5/4) { .cruc-bolsa-sala { font-size: .84rem; } .cruc-bolsa-sala__cara { width: 100%; height: 3.7rem; } .cruc-bolsa-sala__cara svg { width: 2.4rem; height: 2.4rem; } }
+@media (min-width: 40rem) and (min-height: 56rem) and (max-aspect-ratio: 5/4) { .cruc-bolsa-sala { font-size: 1rem; } .cruc-bolsa-sala__cara { width: 100%; height: 4.4rem; } }
+@media (max-height: 43rem) { .cruc-bolsa-sala > span:last-child { display: none; } .cruc-bolsa-sala__cara { height: 2.7rem; } }
+
+/* cuenta atrás */
+.cruc-salida { flex: 1; display: grid; place-items: center; } .cruc-salida__centro { grid-area: 1 / 1 / -1 / -1; display: grid; justify-items: center; gap: .9rem; text-align: center; } .cruc-salida__centro[hidden] { display: none; }
+.cruc-salida__lugar { margin: 0; padding: .4rem 1.2rem; border-radius: 99px; background: rgba(0, 0, 0, .42); font: 600 var(--fs-lg)/1.2 var(--font-display); }
+.cruc-salida__caras { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: .8rem; max-width: 34rem; } .cruc-salida__caras li { display: grid; justify-items: center; gap: .3rem; } .cruc-salida__caras span { width: 4.4rem; height: 4.4rem; padding: .2rem; border-radius: 50%; background: var(--quien); } .cruc-salida__caras svg { width: 100%; height: 100%; } .cruc-salida__caras b { font: 600 var(--fs-md)/1.1 var(--font-display); text-shadow: 0 1px 4px #000; }
+.cruc-salida__n { min-height: 1em; font: 600 clamp(5rem, 24vmin, 10rem)/1 var(--font-display); color: #FFE27A; text-shadow: 0 .06em 0 #7A4300, 0 .1em .3em rgba(0, 0, 0, .6); }
+.cruc-salida__que { margin: 0; font: 600 var(--fs-xl)/1.1 var(--font-display); text-shadow: 0 1px 6px #000; }
+
+/* he terminado y sigo mirando */
+.cruc-meta { position: absolute; z-index: 5; left: 50%; bottom: calc(1.2rem + var(--safe-b, 0px)); transform: translateX(-50%); width: min(30rem, calc(100% - 1.6rem)); padding: 1rem 1.3rem 1.1rem; border-radius: 1.4rem; background: linear-gradient(180deg, #FFE792, #F2AE1D); color: #3F2400; text-align: center; box-shadow: inset 0 2px 0 #fff, 0 .3rem 0 #9A5F00, 0 1rem 2rem rgba(0, 0, 0, .45); }
+.cruc-meta[hidden] { display: none; } .cruc-meta__titulo { font: 600 var(--fs-xl)/1.1 var(--font-display); } .cruc-meta p { margin: .25rem 0 0; font: 700 var(--fs-md)/1.3 var(--font-body); } .cruc-meta p b { font-variant-numeric: tabular-nums; }
+@media (min-width: 36rem) and (min-aspect-ratio: 5/4) { .cruc-meta { left: auto; right: 1.4rem; transform: none; width: min(31rem, 44%); } }
+.cruc-pausa { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; padding: 1rem; background: rgba(6, 26, 32, .66); } .cruc-pausa[hidden] { display: none; }
+.cruc-pausa__caja { display: flex; align-items: center; gap: 1rem; max-width: 32rem; padding: 1rem 1.4rem; } .cruc-pausa__caja b { font: 600 var(--fs-xl)/1.1 var(--font-display); } .cruc-pausa__caja p { margin: .3rem 0 0; font: 700 var(--fs-md)/1.3 var(--font-body); }
+
+/* ---------- el resultado ---------- */
+.cruc-puestos { list-style: none; margin: 0; padding: 0; width: min(100%, 30rem); display: grid; gap: .4rem; } .cruc-puestos.es-duo { grid-template-columns: 1fr 1fr; }
+.cruc-puesto { min-width: 0; display: flex; align-items: center; gap: .6rem; padding: .3rem .8rem .3rem .5rem; border-radius: 1rem; background: rgba(0, 0, 0, .36); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .16); text-align: left; }
+.cruc-puesto.es-mio { background: #FFF6E0; color: #3B2412; } .cruc-puesto.es-ganador { box-shadow: inset 0 0 0 3px #FFD23F; } .cruc-puesto.es-fuera { opacity: .6; }
+.cruc-puesto__n { flex: none; min-width: 2.1rem; font: 600 var(--fs-lg)/1 var(--font-display); text-align: center; } .cruc-puesto__cara { flex: none; width: 2.6rem; height: 2.6rem; padding: .12rem; border-radius: 50%; background: var(--quien); } .cruc-puesto__cara > svg { width: 100%; height: 100%; }
+.cruc-puesto__texto { flex: 1; min-width: 0; display: grid; } .cruc-puesto__texto b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 var(--fs-md)/1.15 var(--font-display); } .cruc-puesto__texto small { font: 700 var(--fs-xs)/1.2 var(--font-body); }
+.cruc-puesto__copa { flex: none; font-size: 1.7rem; } .cruc-puesto__otra { flex: none; padding: .2rem .6rem .25rem; border-radius: 99px; background: #1F6F78; color: #fff; font: 600 var(--fs-sm)/1.1 var(--font-display); } .cruc-puesto__otra[hidden] { display: none; }
+.cruc-sala-final [hidden] { display: none; }
+.cruc-sala-final > .cru-partida { flex: 1; min-height: 0; }
+.high-contrast .cruc-puesto, .high-contrast .cruc-sitio, .high-contrast .cruc-ajuste { background: #000; } .high-contrast .cruc-puesto.es-mio { background: #fff; color: #000; }
+/* móvil tumbado: los botones no caben en media pantalla. Se quedan abajo a todo lo ancho, y los emoticonos se guardan en su botón */
+@media (max-height: 32rem) and (min-aspect-ratio: 5/4) {
+  .cruc-sala-final .cruc-con-final .cru-secreta__acciones { grid-column: 1 / -1; grid-row: 7; } .cruc-sala-final .cruc-con-final .cru-secreta__acciones::before { display: block; }
+  .cruc-sala-final .cruc-con-final .cru-secreta__acciones .btn--lg { font-size: var(--fs-md); min-height: 2.9rem; }
+  .cruc-sala-final .cruc-final__extras { grid-row: 6; grid-column: 1 / -1; }
+  .cruc-sala-final .sala-tray--bar > .sala-tray__emotes { display: none; } .cruc-sala-final .sala-tray--bar .sala-tray__body .sala-tray__emotes { display: flex; }
+  .cruc-sala-final .cruc-puestos { gap: .25rem; } .cruc-sala-final .cruc-final { gap: .4rem; }
+}

@@ -6,6 +6,7 @@
 
 import { h, fmtNumber, plural } from '/js/core/dom.js';
 import { store } from '/js/core/store.js';
+import { currentGame } from '/js/core/games.js';
 import { chrome } from '/js/ui/chrome.js';
 import { Button, EmptyState, toast } from '/js/ui/index.js';
 import { POWERUPS, CHESTS } from '/shared/constants.js';
@@ -23,6 +24,8 @@ const MISSION_ICONS = [
   ['aciertos', 'check'], ['partidas', 'jugar'], ['puntos', 'estrella'], ['combo', 'fuego'], ['rapidas', 'rayo'],
   ['perfecta', 'corona'], ['planetas', 'planeta'], ['reto', 'calendario'], ['campana', 'bandera'], ['estrellas', 'estrella'],
   ['supervivencia', 'corazon'], ['contrarreloj', 'cronometro'], ['escalera', 'flecha-arriba'], ['repaso', 'cerebro'], ['online', 'online'], ['dias', 'calendario'],
+  // crucigramas
+  ['hechos', 'crucigrama'], ['filas', 'editar'], ['secreta', 'candado-abierto'], ['diario', 'calendario'],
 ];
 /** Icono del arte para una misión (por su id: `d-combo-5`, `w-online-3`...). */
 export function missionIcon(mission) {
@@ -87,7 +90,7 @@ export function applyWallet(ctx, wallet) {
 export function isBigReward(r) {
   if (!r) return false;
   return r.gems > 0 || r.levelUps?.length > 0 || r.chests?.length > 0 || r.items?.length > 0 || r.packs?.length > 0 || r.achievements?.length > 0
-    || Object.values(r.powerups ?? {}).some((n) => n > 0);
+    || Object.values(r.powerups ?? {}).some((n) => n > 0) || Object.values(r.helps ?? {}).some((n) => n > 0);
 }
 
 /** Frase corta con lo que da un día del calendario: «100 monedas + 50/50». */
@@ -111,6 +114,13 @@ export function installNavBadges() {
     const n = store.get('meta')?.notices ?? {};
     try {
       chrome.nav.setBadge('perfil', Number(n.achievements) || 0);
+      if (currentGame().id === 'crosswords') {
+        // en su inicio están los envíos y «Tus premios»; a los amigos se va desde el perfil; el del día tiene su pestaña
+        chrome.nav.setBadge('inicio', (Number(n.missions) || 0) + (Number(n.chests) || 0) + (n.dailyReward ? 1 : 0) + (Number(n.crosswords?.sends) || 0));
+        chrome.nav.setBadge('diario', n.crosswords?.daily && n.crosswords.daily !== 'done' ? 1 : 0);
+        chrome.nav.setBadge('perfil', (Number(n.achievements) || 0) + (Number(n.friendRequests) || 0));
+        return;
+      }
       chrome.nav.setBadge('online', Number(n.friendRequests) || 0);
       chrome.nav.setBadge('inicio', (Number(n.missions) || 0) + (Number(n.chests) || 0) + (n.dailyReward ? 1 : 0) + (n.wheel ? 1 : 0) + (store.get('me').isTeacher ? 0 : Number(n.homeworkPending) || 0));
     } catch { /* el cromo aún no está */ }

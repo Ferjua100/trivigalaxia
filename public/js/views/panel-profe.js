@@ -9,7 +9,7 @@
 //     .pnl-bar                 resumen («Apagado: 2 planetas»), último cambio y estado del guardado (se queda arriba al bajar)
 //     .pnl__grid
 //       Planetas               buscador, «Encender todos» y un interruptor por planeta
-//       Preguntas con sonido · Modos de juego · Dificultades
+//       Preguntas con sonido · Modos de juego · Dificultades · Crucigramas (si este servidor los tiene)
 //     Paquetes en la tienda    los de todos los profes
 //
 // Datos: GET y PATCH /api/teacher/control · PATCH /api/teacher/store-packs/:id
@@ -33,8 +33,12 @@ const MODES = {
   review: { name: SOLO_MODES.review.name, icon: 'cerebro', on: 'Vuelven a salir las preguntas que ha fallado cada uno.', off: 'Los fallos se siguen guardando para cuando lo enciendas.' },
   quick: { name: ONLINE_MODES.quick.name, icon: 'online', on: 'Partidas online contra quien esté buscando rival.', off: 'Nadie puede buscar rival. El Modo clase sigue igual.' },
   private: { name: 'Salas privadas', icon: 'sala', on: 'Salas con código para jugar con amigos.', off: 'No se pueden crear salas. El Modo clase sigue igual.' },
+  crosswords: { name: 'Crucigramas', icon: 'crucigrama', on: 'El otro juego: doce mapas, el crucigrama del día y envíos entre amigos.', off: 'Al entrar se va directo al Trivial. Nadie pierde sus estrellas, sus ayudas ni lo que tenga a medias.' },
+  'crosswords-online': { name: 'Crucigramas online', icon: 'online', on: 'Carreras y crucigramas a dúo, en salas con código o buscando rival.', off: 'No se puede jugar en línea a los crucigramas. Lo demás sigue igual.' },
   wheel: { name: 'Ruleta diaria', icon: 'ruleta', on: 'Una tirada gratis al día, con premio.', off: 'No hay tirada. La racha de días no se pierde.' },
 };
+/** Los que tienen su propio recuadro. El segundo no sirve de nada con el primero apagado. */
+const CROSSWORDS = ['crosswords', 'crosswords-online'];
 const GRADES = { 1: '1.º y 2.º', 2: '3.º y 4.º', 3: '5.º y 6.º', 4: 'Para retarse, más allá de 6.º' };
 const LAST_FREE = 'Tiene que quedar encendido al menos un planeta gratis: es con lo que empieza a jugar cada alumno nuevo. Enciende otro gratis y ya podrás apagar este.';
 
@@ -162,9 +166,18 @@ export default async function panelProfe(ctx) {
   function modeRow(m) {
     const meta = MODES[m.id];
     if (!meta) return null;
-    const r = row({ key: m.id, art: meta.art ? meta.art() : icon(meta.icon, { size: null }), name: meta.name, on: m.on, text: (on) => (on ? meta.on : meta.off), onChange: (on) => save('modes', { [m.id]: on }) });
+    const r = row({ key: m.id, art: meta.art ? meta.art() : icon(meta.icon, { size: null }), name: meta.name, on: m.on, text: (on) => (on ? meta.on : meta.off), onChange: (on) => { save('modes', { [m.id]: on }); if (m.id === CROSSWORDS[0]) paintCrosswords(on); } });
     modes.set(m.id, r);
     return h('li', r.el);
+  }
+  /** Apagado el juego entero, «Crucigramas online» conserva su posición, pero no se puede tocar. */
+  function paintCrosswords(on) {
+    const r = modes.get(CROSSWORDS[1]);
+    if (!r) return;
+    r.el.classList.toggle('is-idle', !on);
+    r.el.disabled = !on;
+    r.set(r.el.checked);
+    if (!on) r.el.querySelector('.switch__sub').replaceChildren('Con los Crucigramas apagados no hay partidas en línea.');
   }
   function difficultyRow({ d, on, locked }) {
     const name = DIFFICULTIES[d].name;
@@ -195,6 +208,8 @@ export default async function panelProfe(ctx) {
   function paintSwitches() {
     for (const p of data.packs) packs.get(p.id)?.set(isOn('packs', p.id, p.on));
     for (const m of data.modes) modes.get(m.id)?.set(isOn('modes', m.id, m.on));
+    const main = data.modes.find((m) => m.id === CROSSWORDS[0]);
+    if (main) paintCrosswords(isOn('modes', main.id, main.on));
     for (const { d, on } of data.difficulties) difficulties.get(d)?.set(isOn('difficulties', d, on));
     const sounds = isOn('sounds', 'on', data.sounds);
     soundRow?.set(sounds); soundNote(sounds);
@@ -283,15 +298,19 @@ export default async function panelProfe(ctx) {
       note(h('b', 'Apagar no quita nada. '), 'Quien tenga el planeta lo verá descansando y, al encenderlo, volverá con todas sus estrellas.'),
       search, packList, nothing);
     const play = Panel({ pad: 'sm', title: 'Modos de juego', icon: 'jugar', class: 'pnl-modes' },
-      h('ul.pnl-rows', data.modes.map(modeRow)), note('La Partida rápida, los deberes y el Modo clase están siempre encendidos.'));
+      h('ul.pnl-rows', data.modes.filter((m) => !CROSSWORDS.includes(m.id)).map(modeRow)), note('La Partida rápida, los deberes y el Modo clase están siempre encendidos.'));
     const levels = Panel({ pad: 'sm', title: 'Dificultades', icon: 'cerebro', class: 'pnl-levels' },
       h('ul.pnl-rows', data.difficulties.map(difficultyRow)), note('Donde la elige el juego (la Automática, los jefes…) se usa la más alta que esté encendida.'));
     const sounds = Panel({ pad: 'sm', title: 'Sonido', icon: 'sonido-on', class: 'pnl-sounds' }, soundsPanel(), note(soundHint));
     soundNote(data.sounds);
+    // Sin crucigramas en este servidor (aún no están montados) no se enseñan interruptores de algo que no existe.
+    const cross = ctx.store.get('meta')?.notices?.crosswords ? Panel({ pad: 'sm', title: 'Crucigramas', icon: 'crucigrama', class: 'pnl-crosswords' },
+      h('ul.pnl-rows', data.modes.filter((m) => CROSSWORDS.includes(m.id)).map(modeRow)), note('Quien tenga un crucigrama abierto cuando lo apagues puede terminarlo.')) : null;
+    if (cross) paintCrosswords(data.modes.find((m) => m.id === CROSSWORDS[0])?.on !== false);
     const store = Panel({ pad: 'sm', title: 'Paquetes en la tienda', icon: 'tienda', class: 'pnl-store' }, shopHost);
-    mount(body, h('div.pnl__grid', planets, h('div.pnl__side', sounds, play, levels), store));
+    mount(body, h('div.pnl__grid', h('div.pnl__main', planets, cross), h('div.pnl__side', sounds, play, levels), store));
     paintShop(); paintAll(); paintBar();
-    fx.stagger([planets, sounds, play, levels, store], { step: 60 });
+    fx.stagger([planets, sounds, play, levels, cross, store].filter(Boolean), { step: 60 });
   }
   async function load() {
     try {

@@ -96,7 +96,7 @@ export default async function recuperar(ctx) {
       rememberNewDay(ctx, res);
       ctx.sfx.play('unlock');
       ctx.session.setMe(res.user);
-      await ctx.navigate(res.recoveryCode ? '/codigo-secreto' : (volver ?? '/inicio'), { replace: true, transition: 'slide' });
+      await ctx.navigate(res.recoveryCode ? '/codigo-secreto' : (volver ?? '/juegos'), { replace: true, transition: 'slide' });
     } catch (e) {
       enviando = false;
       if (e.name === 'AbortError') return;

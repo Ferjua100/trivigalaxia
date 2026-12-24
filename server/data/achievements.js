@@ -3,7 +3,8 @@
 //
 // Cada logro:
 //   id, icon (emoji), name, category, desc(n) → texto con el objetivo n,
-//   tiers: [{ target, reward: { coins, gems } }]  1 nivel (logro único) o 3 (bronce, plata, oro)
+//   tiers: [{ target, reward: { coins, gems } }]  1 nivel (logro único) o 3 (bronce, plata, oro); los de crucigramas llevan
+//           además reward.helps en el último: una ayuda para la partida (docs/CRUCIGRAMAS.md §6.12)
 //   events: eventos que pueden hacerlo avanzar (del bus de juego o avisos internos de la economía:
 //           'wheel', 'daily_rewards', 'missions', 'mission_sets')
 //   metric(m): valor ACTUAL del jugador, calculado desde el estado guardado (contadores, tablas).
@@ -25,6 +26,7 @@ export const ACHIEVEMENT_CATEGORIES = Object.freeze([
   { id: 'habilidad', name: 'Habilidad', icon: '⚡' },
   { id: 'campana', name: 'Campaña', icon: '🪐' },
   { id: 'modos', name: 'Modos de juego', icon: '🎲' },
+  { id: 'crucigramas', name: 'Crucigramas', icon: '🧩' },
   { id: 'online', name: 'Batallas online', icon: '⚔️' },
   { id: 'coleccion', name: 'Colección', icon: '🎒' },
   { id: 'constancia', name: 'Constancia', icon: '🔥' },
@@ -44,6 +46,26 @@ const PLANET_STARS = ADVENTURE.levelsPerPlanet * 3;
 const ANSWER = ['answer'];
 const GAME = ['game_end'];
 const ADVENTURE_EVENTS = ['adventure_level'];
+
+// Crucigramas (docs/CRUCIGRAMAS.md §6.5): se miden con los contadores 'cw:…'. El último nivel de cada uno da un Susurro de Lumi.
+const CROSSWORD_EVENTS = ['crossword_done'];
+const cruci = (id, icon, name, key, tiers, desc, events = CROSSWORD_EVENTS) => ({
+  id: `cruci-${id}`, icon, category: 'crucigramas', name, desc, events, metric: counter(`cw:${key}`),
+  tiers: tiers.map((t, i) => (i === tiers.length - 1 ? { ...t, reward: { ...t.reward, helps: { word: 1 } } } : t)),
+});
+const crucigramas = (n) => (n === 1 ? '1 crucigrama' : `${n} crucigramas`);
+const crosswordAchievements = [
+  cruci('primero', '🌱', 'Primera palabra secreta', 'done', [tier(1, 20)], () => 'Termina tu primer crucigrama de un mapa.'),
+  cruci('hechos', '🧩', 'Coleccionista de palabras', 'done', [tier(10, 60), tier(60, 200, 2), tier(200, 500, 6)], (n) => `Termina ${crucigramas(n)} de los mapas.`),
+  cruci('estrellas', '🌟', 'Cielo de letras', 'stars', [tier(30, 60), tier(180, 200, 2), tier(600, 500, 6)], (n) => `Reúne ${n} estrellas en los mapas de crucigramas.`),
+  cruci('mapas', '🗺️', 'Trotamapas', 'maps', [tier(1, 100, 1), tier(4, 250, 3), tier(12, 800, 10)], (n) => `Completa ${n === 1 ? '1 mapa entero' : `${n} mapas enteros`} de crucigramas.`),
+  cruci('secretas', '🔮', 'Adivina, adivinanza', 'secrets', [tier(5, 50), tier(25, 150, 1), tier(100, 400, 4)], (n) => `Adivina ${n} palabras secretas antes de tiempo.`),
+  cruci('sin-ayuda', '💪', 'Yo solo', 'clean', [tier(5, 50), tier(30, 150, 1), tier(100, 400, 4)], (n) => `Termina ${crucigramas(n)} sin usar ninguna ayuda.`),
+  cruci('diario', '📅', 'Cita diaria', 'daily_best', [tier(3, 50), tier(7, 150, 1), tier(30, 500, 6)], (n) => `Haz el crucigrama del día ${dias(n)} seguidos.`),
+  cruci('online', '⚔️', 'Letras en compañía', 'online', [tier(1, 30), tier(10, 120, 1), tier(50, 300, 3)], (n) => `Juega ${n === 1 ? '1 partida' : `${n} partidas`} de crucigramas online.`, ['crossword_online']),
+  cruci('duo', '🤝', 'Mano a mano', 'duo', [tier(5, 80)], (n) => `Completa ${crucigramas(n)} a dúo con un amigo.`, ['crossword_online']),
+  cruci('enviar', '✉️', 'Cartero de palabras', 'sent_done', [tier(1, 30), tier(10, 120, 1), tier(40, 300, 3)], (n) => `Consigue que tus amigos terminen ${crucigramas(n)} de los que les envías.`, ['crossword_sent', 'crossword_done']),
+];
 
 const leagueAchievements = LEAGUES.filter((league) => league.min > 0).map((league, i) => ({
   id: `liga-${league.id}`,
@@ -129,6 +151,9 @@ export const ACHIEVEMENTS = Object.freeze([
     events: ['review_done'], metric: counter('ach:reviews'), tiers: [tier(1, 40), tier(10, 150, 1), tier(30, 400, 4)] },
   { id: 'repaso-limpio-10', icon: '🧹', category: 'modos', name: 'Fallos superados', desc: (n) => `Supera en el Repaso ${n} preguntas que habías fallado.`,
     events: ['review_done'], metric: counter('ach:review_cleared'), tiers: [tier(10, 80), tier(50, 200, 2), tier(150, 500, 5)] },
+
+  // ── Crucigramas ──
+  ...crosswordAchievements,
 
   // ── Batallas online ──
   { id: 'primera-batalla', icon: '⚔️', category: 'online', name: 'Primera batalla', desc: () => 'Juega tu primera batalla online.',

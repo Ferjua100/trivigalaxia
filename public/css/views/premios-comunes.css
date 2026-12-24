@@ -1,0 +1,16 @@
+/* TriviGalaxia — «Tus premios» en el inicio de los otros juegos (js/views/inicio/premios.js) */
+.premios-comunes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .55rem; order: 3; }
+.premios-comunes__puerta {
+  position: relative; display: grid; justify-items: center; align-content: center; gap: .3rem; min-height: 5rem; padding: .6rem .2rem .55rem; border-radius: 1.2rem;
+  background: rgba(0, 0, 0, .26); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .14); color: #fff; text-align: center; text-decoration: none;
+  font: 600 var(--fs-sm)/1.1 var(--font-display); transition: transform var(--t-fast) var(--e-back), background var(--t-fast);
+}
+.premios-comunes__puerta:hover { transform: translateY(-3px); background: rgba(0, 0, 0, .38); }
+.premios-comunes__puerta:active { transform: translateY(1px) scale(.98); }
+.premios-comunes__puerta.es-listo { box-shadow: inset 0 0 0 2.5px #FFC93C; }
+.premios-comunes__icono { width: 2.3rem; height: 2.3rem; }
+.premios-comunes__icono > svg { display: block; width: 100%; height: 100%; }
+.premios-comunes__aviso { position: absolute; top: -.4rem; right: -.2rem; min-width: 1.6rem; padding: .28rem .4rem .3rem; border-radius: 99px; background: var(--bad); color: #fff; font: 600 var(--fs-xs)/1 var(--font-display); box-shadow: 0 0 0 2.5px #12333B; }
+.premios-comunes__aviso[hidden] { display: none; }
+:is(html.large-text, html.dyslexia) .premios-comunes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.high-contrast .premios-comunes__puerta { background: #000; box-shadow: inset 0 0 0 3px #fff; }

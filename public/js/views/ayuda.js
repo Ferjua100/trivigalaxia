@@ -1,7 +1,7 @@
 // TriviGalaxia — AYUDA · #/ayuda (con o sin sesión)
 //
-// Navegable por secciones (`?seccion=como|modos|premios|comodines|online|faq|familias`):
-// cómo se juega, los modos (con «Campaña»), monedas y gemas, comodines, juego online seguro, preguntas frecuentes
+// Navegable por secciones (`?seccion=como|modos|crucigramas|premios|comodines|online|faq|familias`):
+// cómo se juega, los modos (con «Campaña»), los crucigramas (si se pueden jugar), monedas y gemas, comodines, juego online seguro, preguntas frecuentes
 // y un apartado para familias y profesorado (control parental, «Mis clases» y deberes, modo clase, paquetes de los profes, instalar como
 // aplicación).
 // Los números salen de shared/constants.js para que la ayuda no se quede vieja si cambian las reglas. Lo que el profe ha
@@ -14,11 +14,15 @@ import { ScreenHeader, Panel, Button, Chip, DifficultyChip, RestingLine } from '
 import { icon, coinEl, gemEl, chestEl, lumiEl } from '../art/index.js';
 import { PruebaFormatos } from './ayuda/prueba.js';
 import { ladderIcon, lifelineIcon } from '/js/art/escalera.js';
+import { gameAvailable } from '/js/core/games.js';
+import { HelpArt } from '/js/ui/help-prize.js';
+import { CROSSWORDS, CROSSWORD_MAPS, HELPS, HELP_RULES, HELP_SOURCES } from '/shared/crosswords.js';
 
 const POWERUP_ART = { fifty: '50-50', freeze: 'copo', double: 'x2', shield: 'escudo', skip: 'saltar' };
-const SECCIONES = [
+const TODAS = [
   { id: 'como', label: 'Cómo se juega', icon: 'jugar' },
   { id: 'modos', label: 'Modos de juego', icon: 'aventura' },
+  { id: 'crucigramas', label: 'Crucigramas', icon: 'crucigrama' },
   { id: 'premios', label: 'Monedas y gemas', icon: 'moneda' },
   { id: 'comodines', label: 'Comodines', icon: '50-50' },
   { id: 'online', label: 'Online seguro', icon: 'online' },
@@ -34,13 +38,16 @@ const tarjeta = (ico, nombre, texto, extra) => h('li.ayuda-card', h('span.ayuda-
   h('div.ayuda-card__text', h('b', nombre), h('span', texto), extra ?? null));
 const tarjetas = (...items) => h('ul.ayuda-cards', ...items);
 const pasos = (...items) => h('ol.ayuda-steps', items.map((it, i) => h('li', h('span.ayuda-steps__n', { aria: { hidden: 'true' } }, String(i + 1)), h('span', ...[].concat(it)))));
-const puntos = (...items) => h('ul.ayuda-list', items.map((it) => h('li', ...[].concat(it))));
+const puntos = (...items) => h('ul.ayuda-list', items.filter(Boolean).map((it) => h('li', ...[].concat(it))));
 const pregunta = (q, ...a) => h('details.ayuda-faq', h('summary', h('span', q)), h('div.ayuda-faq__a', ...a));
 const aviso = (ico, ...c) => h('p.ayuda-note', icon(ico, { size: 30 }), h('span', ...c));
 
 export default async function ayuda(ctx) {
   await useCss('/css/views/ayuda.css');
   const conSesion = ctx.session.authed;
+  // Sin sesión no se sabe si este servidor tiene crucigramas: se cuentan igual, que es lo normal.
+  const crucigramas = conSesion ? gameAvailable('crosswords') : control.modeOn('crosswords');
+  const SECCIONES = TODAS.filter((s) => s.id !== 'crucigramas' || crucigramas);
   // Los rangos del Camino de niveles (docs/NIVELES.md) salen de su tabla. Se carga aparte y con red de seguridad: una pestaña
   // que se quedó abierta con la versión anterior del juego no puede leerla, y allí la ayuda sigue como estaba.
   const RANGOS = (await import('/shared/levels.js').catch(() => null))?.RANKS ?? null;
@@ -51,14 +58,15 @@ export default async function ayuda(ctx) {
   /** Tarjetas de modos: solo los encendidos. `items` = [id, icono, nombre, texto]. */
   const modos = (...items) => { const list = items.filter(([id]) => on(id)); return list.length ? tarjetas(...list.map(([, ...t]) => tarjeta(...t))) : null; };
   const apagados = () => ['adventure', 'timeattack', 'survival', 'ladder', 'daily', 'review'].filter((id) => !on(id)).map((id) => SOLO_MODES[id].name)
-    .concat(on('quick') ? [] : ONLINE_MODES.quick.name, on('private') ? [] : 'Salas privadas', on('wheel') ? [] : 'Ruleta diaria');
+    .concat(on('quick') ? [] : ONLINE_MODES.quick.name, on('private') ? [] : 'Salas privadas', on('wheel') ? [] : 'Ruleta diaria', on('crosswords') ? [] : 'Crucigramas');
 
   /* ================================================================ */
   /* Contenido de cada sección (perezoso)                              */
   /* ================================================================ */
   const CONTENIDO = {
     como: () => [
-      p('Jugar es muy fácil. En cada partida te salen preguntas y tú eliges la respuesta:'),
+      !crucigramas ? null : aviso('juegos', 'Aquí hay ', b('dos juegos'), ': el Trivial y los ', b('Crucigramas'), '. Se elige al entrar y se cambia cuando quieras con ', b('«Cambiar de juego»'), '. Tus monedas, tu nivel, tus amigos y tus misiones son los mismos en los dos.'),
+      p('Jugar al Trivial es muy fácil. En cada partida te salen preguntas y tú eliges la respuesta:'),
       pasos(
         [b('Lee la pregunta.'), ' Si quieres que Lumi te la lea, pulsa el altavoz. Si lleva un dibujo, tócalo para verlo más grande.'],
         [b('Toca la respuesta'), ' que creas correcta antes de que se acabe el tiempo. Con teclado, pulsa ', b('1, 2, 3 o 4'), '.'],
@@ -114,12 +122,41 @@ export default async function ayuda(ctx) {
         ['class', 'clase', ONLINE_MODES.class.name, `Para jugar toda la clase a la vez (hasta ${ONLINE_MODES.class.maxPlayers}) con la pantalla del profe. Lo crea tu profe; tú entras con «Tengo un código de sala».`]),
     ],
 
+    crucigramas: () => [
+      p('Un crucigrama es un tablero de palabras. Lee la pista, escribe la palabra y, cuando las tengas todas, en la columna dorada aparecerá una ', b('palabra secreta'), '.'),
+      pasos(
+        [b('Toca una fila'), ' y lee su pista. Con el altavoz, Lumi te la lee.'],
+        [b('Escribe la palabra'), ' con las teclas de la pantalla o con el teclado. No hacen falta tildes, pero la ', b('ñ'), ' sí cuenta.'],
+        [b('Si no es, no pasa nada.'), ' Las letras que estén en su sitio se quedan y solo se borran las otras.'],
+        [b('¿Ya la sabes?'), ` Puedes adivinar la palabra secreta antes de terminar, para ganar más monedas. Tienes ${CROSSWORDS.secretTries} intentos.`],
+        [b('Puedes salir cuando quieras:'), ' lo que lleves se guarda y otro día sigues.']),
+      titulo('Qué hay'),
+      tarjetas(
+        tarjeta('aventura', 'Mapas', `${CROSSWORD_MAPS.length} lugares con ${CROSSWORDS.perMap} crucigramas cada uno: ${CROSSWORD_MAPS[0].name.toLowerCase()}, ${CROSSWORD_MAPS[3].name.toLowerCase()}, ${CROSSWORD_MAPS[7].name.toLowerCase()}… Empiezas con ${CROSSWORDS.mapsOpen} abiertos y los demás se abren jugando.`),
+        tarjeta('calendario', 'El crucigrama del día', `El mismo para todo el mundo. Cada ${CROSSWORDS.dailyStreakEvery} días seguidos ganas un cofre. ¿Te has saltado uno? Está en el calendario.`),
+        tarjeta('compartir', 'Enviar a un amigo', `Al terminar un crucigrama se lo puedes mandar a un amigo. Tiene ${CROSSWORDS.sendDays} días para hacerlo y luego veis cómo os ha salido a los dos.`),
+        on('crosswords-online') ? tarjeta('online', 'Online', 'Carreras, a ver quién lo termina antes, y crucigramas a dúo, entre dos y en el mismo tablero. Cada uno, desde su ordenador o su tableta.') : null),
+      titulo('Las ayudas'),
+      p('No son gratis ni se pagan durante la partida: ', b('se ganan jugando'), ' y se guardan hasta que las necesites. Hay cuatro:'),
+      tarjetas(...Object.values(HELPS).map((a) => tarjeta(HelpArt(a.id, { size: '100%' }), a.name, {
+        letter: 'Destapa la casilla que elijas.', column: 'Destapa una letra de la palabra secreta.',
+        sweep: `Quita del teclado ${HELP_RULES.sweepLetters} letras que no están en la palabra.`, word: 'Lumi te dice la palabra entera. Es la más difícil de conseguir.',
+      }[a.id]))),
+      puntos(
+        [`Cada `, b(`${HELP_SOURCES.bar.every} crucigramas`), ' que terminas ganas una.'],
+        ['También las dan el crucigrama del día, completar un mapa, alguna misión, los cofres y los amigos que terminan lo que les envías.'],
+        ['Tu profe te puede regalar alguna. Y cada día puedes comprar unas pocas con tus monedas, en «Cómo conseguir más».'],
+        ['¿No te queda ninguna? ', b('«Otra pista»'), ' no cuesta nada: te la explica de otra manera.'],
+        [`Con ${HELP_RULES.stars3} ayudas o menos, y sin Susurro, consigues las 3 estrellas.`]),
+      h('div.ayuda-actions', conSesion ? enlace('Ir a Crucigramas', '/crucigramas', 'crucigrama', 'primary') : enlace('Crear jugador', '/registro', 'aventura', 'primary')),
+    ],
+
     premios: () => [
       tarjetas(
-        tarjeta(coinEl({ size: null }), 'Monedas', 'Las ganas en cada partida, con las misiones y con el regalo diario' + (on('wheel') ? ', y en la ruleta' : '') + '. Tu profe también puede darte de premio. Con ellas compras en la Tienda: planetas, paquetes de tu profe, avatares, marcos, temas, comodines y cofres.'),
+        tarjeta(coinEl({ size: null }), 'Monedas', 'Las ganas en cada partida, con las misiones y con el regalo diario' + (on('wheel') ? ', y en la ruleta' : '') + '. Tu profe también puede darte de premio. Son las mismas en todos los juegos. Con ellas compras en la Tienda: planetas, paquetes de tu profe, avatares, marcos, temas, comodines y cofres.'),
         tarjeta(gemEl({ size: null }), 'Gemas', 'Son más difíciles de conseguir: te dan alguna cada vez que subes de nivel, y también salen en logros y cofres. Sirven para planetas especiales y para el cofre de oro.'),
         RANGOS
-          ? tarjeta('estrella', 'Niveles y rangos', `Cada partida te da experiencia (XP) y con ella subes de nivel. Cada nivel trae su premio: un avatar, un marco, comodines, un cofre… ¡Están todos en el Camino de niveles! Y cada 10 niveles subes de rango y estrenas insignia: empiezas de ${RANGOS[0].name} y puedes llegar a ${RANGOS[RANGOS.length - 1].name}.`)
+          ? tarjeta('estrella', 'Niveles y rangos', `Cada partida${crucigramas ? ' y cada crucigrama' : ''} te da experiencia (XP) y con ella subes de nivel. Cada nivel trae su premio: un avatar, un marco, comodines, un cofre… ¡Están todos en el Camino de niveles! Y cada 10 niveles subes de rango y estrenas insignia: empiezas de ${RANGOS[0].name} y puedes llegar a ${RANGOS[RANGOS.length - 1].name}.`)
           : tarjeta('estrella', 'Experiencia y niveles', 'Cada partida te da experiencia (XP). Al subir de nivel recibes premios: monedas, gemas, cofres…'),
         tarjeta(chestEl('gold', { size: null }), 'Cofres', 'Hay cofres de madera, de plata y de oro. Dentro puede haber monedas, comodines, gemas y cosas para tu colección.'),
         tarjeta('fuego', 'Racha de días', `Entra a jugar cada día y recoge tu regalo: son ${DAILY_LOGIN_REWARDS.length} días seguidos de premios, cada vez mejores. Una vez al mes, si faltas un día, tu racha se salva sola.`),
@@ -165,9 +202,12 @@ export default async function ayuda(ctx) {
         p('Todas las partidas cuentan igual para subir: las que juegas por tu cuenta, las batallas y las de clase con tu profe. Si un premio es un avatar, un marco, un tema o un título, te lo pones tocando su nivel en el Camino.'),
         h('div.ayuda-actions', conSesion ? enlace('Ver mi Camino', '/niveles', 'bandera', 'secondary', { volver: '/ayuda' }) : null)),
       pregunta('¿Cómo consigo más planetas?', p('Empiezas con 4 planetas gratis. Los demás se consiguen en la ', b('Tienda'), ' con monedas o gemas, o se abren solos al subir de nivel, ganar estrellas en la Campaña, mantener tu racha o conseguir logros.')),
+      !crucigramas ? null : pregunta('¿Cómo cambio de juego?', p('Pulsa ', b('«Cambiar de juego»'), ': en el ordenador está al final del menú; en el móvil y la tableta, arriba, en el botón de los cuatro cuadrados de colores. Lo que tengas a medias se queda guardado.')),
+      !crucigramas ? null : pregunta('¿Por qué se me ha abierto otro mapa de crucigramas?', p(`Cada ${CROSSWORDS.donePerMap} crucigramas de los mapas que terminas se abre un mapa nuevo. Y dentro de un mapa, con ${CROSSWORDS.donePerZone} hechos de una zona ya puedes pasar a la siguiente. Se abren jugando: no se compran.`)),
+      !crucigramas ? null : pregunta('No me sale una palabra. ¿Qué hago?', p('Déjala para luego y prueba con otra: cada palabra acertada destapa una letra de la secreta. También puedes pulsar ', b('«Otra pista»'), ', que es gratis, o gastar una ayuda.')),
       pregunta('¿Qué son los paquetes «De tu profe»?', p('Son preguntas que ha escrito un profe del juego. Si hay alguno, sale en la ', b('Tienda'), ', en «De tu profe», y se compra con monedas (¡algunos son gratis!). Cuando es tuyo, lo eliges al jugar, junto a tus planetas.'),
         p('Si pone ', b('«Descansando»'), ', tu profe lo ha apagado un tiempo. Sigue siendo tuyo.')),
-      pregunta('¿Por qué hay un planeta o un modo «descansando»?', p('Porque tu profe lo ha apagado por ahora para todo el juego, por ejemplo para trabajar otros temas. ', b('No has perdido nada'), ': tus planetas, tus estrellas y tus preguntas de Repaso están guardados y volverán igual cuando lo encienda.')),
+      pregunta('¿Por qué hay un planeta o un modo «descansando»?', p('Porque tu profe lo ha apagado por ahora para todo el mundo, por ejemplo para trabajar otros temas. ', b('No has perdido nada'), ': tus planetas, tus estrellas y tus preguntas de Repaso están guardados y volverán igual cuando lo encienda.')),
       !on('quick') ? null : pregunta('¿Por qué tarda en empezar la Batalla rápida?', p('Solo se juega contra personas, así que hay que esperar a que alguien más busque batalla. Cuando ya sois dos, se esperan unos segundos por si llega alguien más y ¡empieza! ', ...(on('private') ? ['Mientras esperas, puedes crear una ', b('sala privada'), ' e invitar a un amigo.'] : []))),
       pregunta('¿Por qué hoy ya no gano más monedas?', p(`Hay un tope de monedas al día por jugar partidas (${ECONOMY.dailyGameCoinCap.toLocaleString('es-ES')}). Mañana vuelves a ganar. Las misiones y los regalos siguen dando premios.`)),
       pregunta('¿Por qué me dice que descanse?', p('Después de un buen rato jugando, Lumi te recuerda que descanses: estirar las piernas y beber agua también es de exploradores. Las personas adultas pueden cambiar ese aviso en la Zona de adultos.')),
@@ -219,8 +259,9 @@ export default async function ayuda(ctx) {
             [`El profe crea la clase en `, b('Mis clases'), ` y reparte su código de ${GROUPS.codeLength} letras y números, un enlace o un QR. Caben hasta ${GROUPS.maxMembers} alumnos, `, b('cada uno con su cuenta'), '. Puede cambiar el código o cerrar la entrada.'],
             [b('Deberes'), ': elige planetas del juego o paquetes de los profes, dificultad, número de preguntas y fecha. Ve las preguntas antes de mandarlas. Los alumnos los hacen sin reloj ni comodines, y pueden dejarlos a medias.'],
             [b('Resultados'), ': quién los ha hecho, su primera nota y la mejor, y qué ha contestado la clase en cada pregunta. Se descargan en CSV.'],
-            [b('Seguimiento'), ': aciertos por tema, dificultad y semana, y las preguntas que más falla cada alumno. Cuenta todo lo que juega en TriviGalaxia ', b('desde el día en que entra en la clase'), ', nunca lo de antes.'],
+            [b('Seguimiento'), ': aciertos por tema, dificultad y semana, y las preguntas que más falla cada alumno. Cuenta todo lo que juega en TriviGalaxia ', b('desde el día en que entra en la clase'), ', nunca lo de antes. Los crucigramas no salen aquí.'],
             [b('«Nombre en clase»'), ': el profe puede apuntar uno para reconocer a cada alumno. Solo lo ve él. Mejor el nombre de pila o el número de lista, ', b('sin apellidos'), '.'],
+            crucigramas ? [b('Ayudas de crucigramas'), `: también puede dar de ${CONTROL.helpMin} a ${CONTROL.helpMax} ayudas para los crucigramas, con un tope de ${CONTROL.helpPerStudentPerDay} al día por alumno.`] : null,
             [b('Monedas de premio'), `: el profe puede dar de ${CONTROL.giftMin} a ${CONTROL.giftMax} monedas a uno, a varios o a toda la clase, con su motivo. Cada alumno puede recibir hasta ${CONTROL.giftPerStudentPerDay.toLocaleString('es-ES', { useGrouping: 'always' })} al día.`]),
           aviso('ojo', b('Para las familias: '), 'antes de entrar en una clase, el juego explica qué verá el profe. El profe no ve los amigos ni la contraseña que haya elegido el alumno (la que le ponga él, sí), y ningún alumno ve los resultados de otro. Se puede salir cuando se quiera desde ', b('Mis clases'), ', y el profe deja de ver sus datos.'),
           h('div.ayuda-actions', conSesion ? enlace('Mis clases', '/mis-clases', 'clase') : null, enlace('Privacidad', '/privacidad', 'escudo'))),
@@ -229,11 +270,20 @@ export default async function ayuda(ctx) {
           puntos(
             [b('Planetas'), ': se apagan los que no interesen y se vuelven a encender cuando se quiera. Siempre queda encendido al menos uno de los gratuitos.'],
             [b('Modos de juego'), ': Contrarreloj, Supervivencia, Escalera estelar, Campaña, Reto diario, Repaso, Batalla rápida, Salas privadas y la ruleta. La Partida rápida, los deberes y el Modo clase están siempre.'],
+            [b('Crucigramas'), ': se puede apagar el juego entero, y entonces al entrar se va directo al Trivial, o solo sus partidas online.'],
             [b('Dificultades'), ': se pueden quitar Media, Difícil y Experto. Fácil está siempre.'],
             [b('Preguntas con sonido'), ': algunas preguntas llevan una voz, un animal o un instrumento. Si en el aula no hay altavoces ni auriculares, se apagan aquí y no sale ninguna, tampoco en la clase, los deberes nuevos ni los paquetes.'],
             [b('Paquetes en la tienda'), ': los que han puesto a la venta los profes, para apagarlos o encenderlos.']),
           aviso('info', b('Vale para todo el juego: '), 'afecta a todos los alumnos y también a los profes, y lo comparten todas las cuentas de profe. ', b('Apagar no borra nada'), ': cada alumno conserva sus planetas, sus estrellas y su progreso. Las partidas y los deberes ya empezados se pueden terminar.'),
           h('div.ayuda-actions', ctx.session.me?.isTeacher ? enlace('Panel del profe', '/panel', 'ajustes') : null)),
+        !crucigramas ? null : h('article.ayuda-adult__card', h('h3', icon('crucigrama', { size: 30 }), 'Crucigramas'),
+          p('Un segundo juego, con la misma cuenta, para trabajar ', b('vocabulario y ortografía'), '. Se elige al entrar.'),
+          puntos(
+            ['Cada palabra tiene ', b('dos pistas'), ': una fácil y otra de reto. Sale la del curso del alumno y se puede cambiar en ', b('Ajustes › Juego'), '.'],
+            ['Las palabras no son preguntas del Trivial y no necesitan tener ningún planeta.'],
+            ['Los envíos entre amigos no llevan texto: solo el crucigrama, cómo le ha salido a cada uno y un gesto ya preparado. Quien tiene el juego online desactivado no envía ni recibe.'],
+            ['Los deberes se ven en cuanto se entra, también antes de elegir juego.']),
+          h('div.ayuda-actions', conSesion ? enlace('Ver los crucigramas', '/crucigramas', 'crucigrama') : null)),
         h('article.ayuda-adult__card', h('h3', icon('clase', { size: 30 }), 'Modo clase'),
           p('Pensado para el aula con pizarra digital o proyector. ', b('Solo lo usan los profes'), ':'),
           puntos(

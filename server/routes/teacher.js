@@ -1,6 +1,7 @@
 // Panel del profe (docs/CONTROL.md): interruptores del juego (services/control.js), paquetes de los profes en la tienda
-// (services/customPacks.js) y monedas de premio (services/teacherGifts.js).
+// (services/customPacks.js) y premios: monedas (services/teacherGifts.js) y ayudas de crucigramas (services/teacherHelps.js).
 import { Router } from 'express';
+import { errors } from '../lib/errors.js';
 import { v } from '../lib/validate.js';
 import { assertTeacher } from '../services/groups/common.js';
 
@@ -35,11 +36,17 @@ export default function register(ctx) {
   });
 
   router.get('/gifts', (req, res) => {
-    res.json({ gifts: ctx.services.teacherGifts.list(req.user.id, v.id(req.query.groupId, 'clase', { field: 'groupId' })) });
+    const groupId = v.id(req.query.groupId, 'clase', { field: 'groupId' });
+    // En dos listas: una pestaña con la versión anterior solo sabe pintar las monedas.
+    res.json({ gifts: ctx.services.teacherGifts.list(req.user.id, groupId), helps: ctx.services.teacherHelps.list(req.user.id, groupId) });
   });
 
+  // Con `help`, ayudas de crucigramas; sin él, monedas. Nunca las dos cosas en un envío.
   router.post('/gifts', (req, res) => {
-    res.json(ctx.services.teacherGifts.send(req.user.id, req.body));
+    const { teacherGifts, teacherHelps } = ctx.services;
+    const body = v.object(req.body);
+    if (body.help !== undefined && body.coins !== undefined) throw errors.validation('Elige monedas o ayudas, no las dos cosas.', { field: 'help' });
+    res.json((body.help === undefined ? teacherGifts : teacherHelps).send(req.user.id, body));
   });
 
   return { path: '/teacher', router };

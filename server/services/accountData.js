@@ -13,8 +13,8 @@ const HIDDEN_COLUMNS = { solo_games: ['state'], adult_set_passwords: ['sealed', 
 const EXPORT_AS = { custom_images: { data: "'/img/foto/' || id AS url" }, custom_sounds: { data: "'/snd/audio/' || id AS url" } };
 // Tablas en las que solo se exportan las filas de las que el jugador es dueño (no las que otros tienen
 // sobre él): en friend_blocks, a quién ha rechazado o bloqueado él, no quién le ha bloqueado a él.
-// En teacher_gifts, los premios que ha recibido, no los que ha dado a sus alumnos.
-const OWNER_COLUMN = { friend_blocks: 'user_id', teacher_gifts: 'user_id' };
+// En teacher_gifts y teacher_help_gifts, los premios que ha recibido, no los que ha dado a sus alumnos.
+const OWNER_COLUMN = { friend_blocks: 'user_id', teacher_gifts: 'user_id', teacher_help_gifts: 'user_id' };
 // Tablas con documentos JSON de varios jugadores donde puede quedar el apodo de la cuenta borrada.
 // `byMatch`: solo puede aparecer en las partidas que jugó o dirigió (las de orphanMatchIds), así que no
 // hace falta recorrer la tabla entera (crece sin límite y el borrado bloquea el servidor mientras dura).
@@ -173,6 +173,7 @@ export default function createAccountDataService(ctx) {
   function releaseLiveState(userId) {
     try {
       ctx.services.online?.forgetUser?.(userId);
+      ctx.services.crosswordRooms?.forgetUser(userId);
       if (ctx.services.games?.peek?.(userId)) ctx.services.games.abandon(userId);
     } catch (err) {
       ctx.log.error(`no se ha podido soltar lo que el jugador ${userId} tenía en marcha antes de borrarlo:`, err);

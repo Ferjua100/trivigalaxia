@@ -1,0 +1,10 @@
+/* TriviGalaxia — #/crucigramas/diario. El calendario y la racha están en /js/art/crucigramas/diario.css. */
+.cruc-diario__rejilla { display: grid; gap: var(--sp-5); min-width: 0; } .cruc-diario__mes { min-width: 0; transition: opacity .15s; } .cruc-diario__mes.es-cargando { opacity: .6; }
+.cruc-diario__lado { display: grid; gap: var(--sp-4); align-content: start; }
+.cruc-hoy { display: grid; grid-template-columns: 5.2rem minmax(0, 1fr); gap: .7rem .9rem; align-items: center; padding: .9rem 1rem 1.1rem; } .cruc-hoy .btn { grid-column: 1 / -1; }
+.cruc-hoy__lumi > svg { display: block; width: 100%; height: auto; overflow: visible; }
+.cruc-hoy h2 { margin: 0; font: 600 var(--fs-xl)/1.1 var(--font-display); color: #A3321F; } .cruc-hoy p { margin: .2rem 0 0; font: 700 var(--fs-md)/1.25 var(--font-body); }
+.cruc-hoy__premio { display: flex; align-items: center; gap: .35rem; } .cruc-hoy__premio .glyph { width: 1.4em; height: 1.4em; }
+.cruc-diario__nota { margin: 0; font: 700 var(--fs-sm)/1.35 var(--font-body); color: #CFE9E4; }
+@media (max-width: 61.99rem) { .cruc-diario__lado { order: -1; } }      /* en el móvil, el de hoy antes que el calendario */
+@media (min-width: 62rem) { .cruc-diario__rejilla { grid-template-columns: minmax(0, 1.45fr) minmax(19rem, 1fr); } .cruc-diario__lado { padding-top: 1rem; } }

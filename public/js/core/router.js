@@ -19,7 +19,8 @@
 //   direction 'forward' | 'back' | 'replace'
 //   navigate(to, opts)   ir a otra ruta: navigate('/tienda'), navigate('/planeta/:id', { params: { id } }),
 //                        opts: { replace, transition: 'pop'|'fade'|'slide'|'hyperspace'|'none', query, params }
-//   back(fallback='/')   volver (o ir a `fallback` si no hay historial dentro de la app)
+//   back(fallback='/')   volver (o ir a `fallback` si no hay historial dentro de la app). '/inicio' es «el inicio del juego en el que
+//                        se está»: ver cfg.fallback
 //   store, api, ws       los singletons del núcleo
 //   signal               AbortSignal que se aborta al salir (pásalo a api.get/animate/wait)
 //   onCleanup(fn)        registra limpieza
@@ -100,7 +101,9 @@ export function createRouter() {
   const cfg = {
     isAuthed: () => !!store.get('me'),
     guestHome: '/',          // adónde va quien no tiene sesión y pide una ruta protegida
-    userHome: '/inicio',     // adónde va quien ya tiene sesión y pide una ruta «solo invitados»
+    userHome: '/inicio',     // adónde va quien ya tiene sesión y pide una ruta «solo invitados»: una ruta o una función que la dé
+    fallback: null,          // (ruta) => ruta: adónde lleva de verdad back(ruta) cuando no hay historial (core/games.js)
+    detour: null,            // (opts, path) => ruta|null (o promesa): esta pantalla no se puede abrir ahora; se va a esa otra
     notFound: null,          // loader de la vista 404
     placeholder: null,       // loader de la vista «en construcción» (módulo sin export default; solo si el archivo de verdad no existe)
     errorView: null,         // (error, ctx) => vista  (error.isNetwork → pantalla «Sin conexión» con reintento)
@@ -271,7 +274,13 @@ export function createRouter() {
       return router.navigate(cfg.guestHome, { replace: true, query: path !== '/' ? { volver: path } : undefined });
     }
     if (opts.auth === 'guest' && authed) {
-      return router.navigate(cfg.userHome, { replace: true });
+      return router.navigate(typeof cfg.userHome === 'function' ? cfg.userHome() : cfg.userHome, { replace: true });
+    }
+    if (cfg.detour && authed && !notFound) {
+      let other = null;
+      try { other = await cfg.detour({ name: route.name, ...opts }, path); } catch { /* se abre y que conteste el servidor */ }
+      if (token !== navToken) return;
+      if (other && other !== path) return router.navigate(other, { replace: true });
     }
 
     const info = {
@@ -468,7 +477,7 @@ export function createRouter() {
     /** Vuelve atrás; si la app se abrió directamente en esta pantalla, va a `fallback`. */
     back(fallback = '/', opts = {}) {
       if (curKey > firstKey) { pendingTransition = opts.transition ?? null; history.back(); }
-      else router.navigate(fallback, { replace: true, ...opts });
+      else router.navigate(cfg.fallback?.(fallback) ?? fallback, { replace: true, ...opts });
     },
     /** Vuelve a montar la vista actual (p. ej. tras iniciar sesión o cambiar de idioma). */
     reload(opts = {}) { return render('replace', opts.transition ?? 'fade'); },

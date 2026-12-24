@@ -107,6 +107,7 @@ export default function createAchievementsService(ctx) {
       if (!metrics.user) return emptyRewards();
       const unlocked = [];
       const bundle = { coins: 0, gems: 0 };
+      let helps = null;      // de los logros de crucigramas
       for (const def of pending) {
         const have = state.get(def.id)?.tier ?? 0;
         const value = valueOf(def, metrics);
@@ -116,13 +117,16 @@ export default function createAchievementsService(ctx) {
         for (let tier = have + 1; tier <= reached; tier++) {
           bundle.coins += def.tiers[tier - 1].reward.coins ?? 0;
           bundle.gems += def.tiers[tier - 1].reward.gems ?? 0;
+          const lot = def.tiers[tier - 1].reward.helps;
+          const given = lot && ctx.services.crosswordHelps?.grant(userId, 'achievement', `${def.id}:${tier}`, lot);
+          if (given) helps = mergeRewards(helps && { helps }, { helps: given }).helps;
           unlocked.push(unlockedView(def, tier));
         }
       }
       if (!unlocked.length) return emptyRewards();
       const granted = rewards.grant(userId, bundle, { reason: 'achievement' });
       // Planetas y cosméticos que dependen de un logro (y, en cadena, los logros que eso provoque).
-      return mergeRewards({ achievements: unlocked }, granted, progression.checkUnlocks(userId));
+      return mergeRewards({ achievements: unlocked }, helps && { helps }, granted, progression.checkUnlocks(userId));
     });
   }
 

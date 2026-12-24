@@ -94,6 +94,7 @@
 .logros-card__done svg { width: 1.1em; height: 1.1em; }
 .logros-card__foot { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 1.5rem; flex-wrap: wrap; }
 .logros-card__prize { display: inline-flex; align-items: center; gap: .4rem; margin-left: auto; font: 800 var(--fs-xs)/1.2 var(--font-body); color: var(--text-dim); }
+.logros-help { display: inline-flex; align-items: center; gap: .15rem; font-weight: 800; }
 .logros-prize { display: inline-flex; align-items: center; gap: .55rem; font-size: var(--fs-sm); color: var(--text); }
 .logros-card.is-locked .logros-card__name { color: var(--text); }
 .logros-card.is-done.panel { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }

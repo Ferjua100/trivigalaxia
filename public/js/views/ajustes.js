@@ -8,6 +8,7 @@
 
 import { h, mount, useCss, fx, fmtOrdinal } from '../core/dom.js';
 import { control, onControl } from '/js/core/control.js';
+import { gameAvailable } from '/js/core/games.js';
 import { ACCOUNT, GRADES, DIFFICULTIES, gradeToDifficulty, GAME_NAME } from '/shared/constants.js';
 import {
   ScreenHeader, Panel, Button, IconButton, LinkButton, tooltip, Slider, Switch, Segmented, SettingRow, TextField, DifficultyIcon, DifficultyChip,
@@ -176,10 +177,27 @@ export default async function ajustes(ctx) {
     const cursoInfo = h('p.ajustes-note', { role: 'status' });
     const pintaCurso = () => { cursoInfo.replaceChildren(h('span', `${fmtOrdinal(cursoActual)} de primaria (${EDADES[cursoActual]}). `), DifficultyChip(gradeToDifficulty(cursoActual))); };
     pintaCurso();
+    /** Pistas de los crucigramas: las del curso o las que prefiera. En un crucigrama ya empezado siguen siendo las que tenía. */
+    const pistas = () => {
+      const texto = { auto: 'Las pistas van con tu curso: fáciles de 1.º a 3.º y de reto de 4.º a 6.º.', easy: 'Pistas cortas y claras, para cualquier curso.', hard: 'Pistas para pensar un poco más.' };
+      const info = h('p.ajustes-note', { role: 'status' });
+      const valor = session.me?.settings?.crosswordClues ?? 'auto';
+      const pinta = (v) => info.replaceChildren(h('span', texto[v] ?? texto.auto));
+      pinta(valor);
+      return h('div.ajustes-game__item.ajustes-game__item--ancho', SettingRow({
+        icon: 'crucigrama', label: 'Pistas de los crucigramas', sub: 'Para los crucigramas que empieces', stack: true,
+        control: Segmented({
+          label: 'Pistas de los crucigramas', fill: true, value: valor,
+          options: [{ value: 'auto', label: 'Las de mi curso' }, { value: 'easy', label: 'Fáciles' }, { value: 'hard', label: 'De reto' }],
+          onChange: (v) => { pinta(v); guardar({ crosswordClues: v }); },
+        }),
+      }), info);
+    };
     pJuego = Panel({ variant: 'glass', title: 'Juego', icon: 'jugar', class: 'ajustes-panel ajustes-panel--wide' },
       h('div.ajustes-game',
         h('div.ajustes-game__item', SettingRow({ icon: 'cerebro', label: 'Dificultad preferida', sub: 'Para tus partidas en solitario', control: dif, stack: true }), difInfo),
-        h('div.ajustes-game__item', SettingRow({ icon: 'clase', label: 'Tu curso', sub: 'Ajusta el nivel de las preguntas', control: curso, stack: true }), cursoInfo)));
+        h('div.ajustes-game__item', SettingRow({ icon: 'clase', label: 'Tu curso', sub: 'Ajusta el nivel de las preguntas', control: curso, stack: true }), cursoInfo),
+        gameAvailable('crosswords') ? pistas() : null));
   }
 
   /* ================================================================ */

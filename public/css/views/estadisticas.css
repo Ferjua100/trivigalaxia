@@ -110,6 +110,10 @@
 .estad-legend__rest { background: var(--info); }
 
 /* ---------- récords por modo ---------- */
+/* crucigramas: las mismas casillas que el resumen */
+.estad-cross__tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.2rem, 1fr)); gap: .5rem; margin-top: .6rem; }
+.estad-cross__tiles .stat { background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); padding: .55rem .7rem; gap: .5rem; }
+.estad-cross__more { text-align: center; }
 .estad-modes { list-style: none; padding: 0; margin: .6rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: .5rem; }
 .estad-mode { display: flex; align-items: center; gap: .7rem; min-width: 0; padding: .55rem .8rem .55rem .6rem; border-radius: var(--r-lg); background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); }
 .estad-mode__icon { flex: none; width: 2.6rem; height: 2.6rem; display: grid; filter: drop-shadow(0 3px 0 rgba(3, 5, 25, .3)); }

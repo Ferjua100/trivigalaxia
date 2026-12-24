@@ -2,7 +2,7 @@
 //
 // Toda acción del servidor que da premios devuelve el objeto `rewards` uniforme (SPEC §7):
 //   { coins, gems, xp, levelUps: [{ level, rewards }], powerups: { id: n }, chests: [id], items: [{ kind, id }],
-//     packs: [id], achievements: [{ id, name, icon, tier }], missions: [{ id, name?, title?, ... }] }
+//     packs: [id], achievements: [{ id, name, icon, tier }], missions: [{ id, name?, title?, ... }], helps: { letter: n } }
 //
 //   import { showRewards, rewardsEmpty, RewardCard, RewardChips } from '/js/ui/index.js';
 //   await showRewards(res.rewards, {
@@ -36,6 +36,7 @@ import { Currency } from './currency.js';
 import { XpBar, levelBadgeSvg, RankMedal, useLevelsCss } from './progress.js';
 import { RarityTag, Badge } from './status.js';
 import { safeArt } from '../core/art.js';
+import { HelpArt, helpDesc, helpEntries, helpName } from './help-prize.js';
 
 // Arte por defecto: si /js/art está cargado (la app lo carga al arrancar) se usa solo; `opts.render` lo sustituye
 // pieza a pieza, y si una función devuelve null/undefined se cae aquí y, en último caso, al emoji o marcador.
@@ -69,7 +70,7 @@ const TIER_NAMES = { bronce: 'Bronce', plata: 'Plata', oro: 'Oro', bronze: 'Bron
 export function rewardsEmpty(r) {
   if (!r) return true;
   return !(r.coins > 0 || r.gems > 0 || r.xp > 0 || r.levelUps?.length || r.chests?.length || r.items?.length || r.packs?.length
-    || r.achievements?.length || r.missions?.length || (r.powerups && Object.values(r.powerups).some((n) => n > 0)));
+    || r.achievements?.length || r.missions?.length || (r.powerups && Object.values(r.powerups).some((n) => n > 0)) || helpEntries(r.helps).length);
 }
 
 /**
@@ -116,6 +117,7 @@ export function RewardChips(rewards = {}, o = {}) {
   if (rewards.gems > 0) out.push(Currency({ kind: 'gem', value: rewards.gems, size }));
   if (rewards.xp > 0) out.push(Currency({ kind: 'xp', value: rewards.xp, size, label: 'Experiencia' }));
   for (const [id, n] of Object.entries(rewards.powerups ?? {})) if (n > 0) out.push(h('span.chip', iconNode(POWERUPS[id] ? id : 'regalo'), `${POWERUPS[id]?.name ?? id} ×${n}`));
+  for (const [kind, n] of helpEntries(rewards.helps)) out.push(h('span.chip', HelpArt(kind, { size: '1.4em' }), `${helpName(kind)} ×${n}`));
   for (const id of rewards.chests ?? []) out.push(h('span.chip', iconNode(CHEST_ICONS[id] ?? 'cofre'), CHESTS[id]?.name ?? 'Cofre'));
   return h('div.rchips', { class: [size === 'sm' ? 'rchips--sm' : null, o.class] }, out);
 }
@@ -152,6 +154,11 @@ function buildSteps(r, o) {
   if (pw.length) {
     steps.push(cardsStep('Para tus partidas', pw.length === 1 ? 'Comodín nuevo' : 'Comodines nuevos',
       pw.map(([id, n]) => RewardCard({ art: R.powerup?.(id) ?? POWERUPS[id]?.icon ?? 'regalo', amount: `×${n}`, title: POWERUPS[id]?.name ?? id, sub: POWERUPS[id]?.desc, size: pw.length > 2 ? 'sm' : 'md' })), { sound: 'powerup' }));
+  }
+  const helps = helpEntries(r.helps);
+  if (helps.length) {
+    steps.push(cardsStep('Para tus crucigramas', helps.length === 1 && helps[0][1] === 1 ? 'Ayuda nueva' : 'Ayudas nuevas',
+      helps.map(([kind, n]) => RewardCard({ art: HelpArt(kind), amount: `×${n}`, title: helpName(kind), sub: helpDesc(kind), size: helps.length > 2 ? 'sm' : 'md' })), { sound: 'powerup' }));
   }
   const chests = r.chests ?? [];
   if (chests.length) {

@@ -11,8 +11,8 @@ const NAME = '500_level_track';
 test('migración 500: añade levels_paid (0) y level_news (NULL) sin tocar nada de lo que había, y repetirla no hace nada', async () => {
   const db = new Database(':memory:');
   db.pragma('foreign_keys = ON');
-  const all = await loadMigrations();
-  assert.equal(all.at(-1).name, NAME, 'es la última migración');
+  const all = (await loadMigrations()).filter((m) => m.name <= NAME);     // las de después tienen sus propios tests
+  assert.equal(all.at(-1).name, NAME);
   await runMigrations(db, { migrations: all.filter((m) => m.name < NAME), log: silent });
   const insert = db.prepare(`INSERT INTO users (username, username_norm, password_hash, recovery_hash, grade, coins, gems, xp, equipped_avatar, equipped_frame, equipped_theme, equipped_title, created_at, updated_at, last_seen_at)
     VALUES (?, ?, 'x', 'x', 3, ?, ?, ?, 'lumi', 'basico', 'galaxia', 'novato', 1, 2, 3)`);

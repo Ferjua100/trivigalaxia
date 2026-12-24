@@ -76,6 +76,7 @@ function rollItem(table, rng) {
  *   contents: { type: 'coins', amount } | { type: 'gems', amount } | { type: 'powerup', id, qty }
  *           | { type: 'item', kind, id, name, rarity, duplicate, coins } (coins > 0 solo si duplicate)
  *           | { type: 'pack', id }
+ *   (services/chests.js añade detrás { type: 'help', id, qty, name } a quien juega a los crucigramas)
  */
 export function rollChest(type, rng, { ownsItem = () => false, lockedPackIds = [] } = {}) {
   const table = CHEST_LOOT[type];

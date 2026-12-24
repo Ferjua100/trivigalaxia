@@ -4,6 +4,7 @@
 // Cada misión:
 //   id, period ('daily' | 'weekly'), group (para no repetir tema en el mismo reparto), icon, name,
 //   target, reward (lote para rewards.grant: { coins, xp, gems }),
+//   helps (opcional): ayudas de crucigramas que da además al recogerla, { column: 1 }
 //   kind:   'count'    suma lo que devuelve el manejador
 //           'max'      se queda con el valor más alto visto (récord en una partida, combo...)
 //           'distinct' cuenta claves distintas (planetas, días); el manejador devuelve una clave o varias
@@ -13,6 +14,7 @@
 //                        { packs: n }      solo si el jugador tiene al menos n planetas
 //                        { wrong: n }      solo si tiene al menos n preguntas pendientes de repaso
 //                        { modes: [...] }  solo si el profe tiene encendido alguno de esos modos (services/control.js)
+//                        { crosswords: true } solo a quien juega a los crucigramas (docs/CRUCIGRAMAS.md §6.5)
 //   days (opcional)      días distintos de juego que hacen falta: no sirve de recambio si ya no quedan bastantes
 import { createRng } from '../lib/rng.js';
 
@@ -33,6 +35,9 @@ const distinctPacks = (target, extra) => ({ kind: 'distinct', target, requires: 
 const points = (target, extra) => ({ kind: 'count', target, events: { game_end: (d) => d.score }, ...extra });
 const adventureLevels = (target, extra) => ({ kind: 'count', target, requires: { modes: ['adventure'] }, events: { adventure_level: (d) => d.passed }, ...extra });
 const adventureStars = (target, extra) => ({ kind: 'count', target, requires: { modes: ['adventure'] }, events: { adventure_level: (d) => (d.passed ? d.stars : 0) }, ...extra });
+
+const crosswords = (events, target, extra) => ({ kind: 'count', target, requires: { crosswords: true }, events: { crossword_done: events }, ...extra });
+const ownWords = (d) => (d.first ? d.own : 0); // repetir uno ya hecho no cuenta
 
 const daily = (id, group, icon, name, reward, spec) => ({ id, period: 'daily', group, icon, name, reward, ...spec });
 const weekly = (id, group, icon, name, reward, spec) => ({ id, period: 'weekly', group, icon, name, reward, ...spec });
@@ -63,6 +68,12 @@ const DAILY = [
     { kind: 'count', target: 1, requires: { wrong: 10, modes: ['review'] }, events: { review_done: () => 1 } }),
   daily('d-online-1', 'online', '⚔️', 'Juega 1 batalla online', { coins: 50, xp: 40 },
     { kind: 'count', target: 1, requires: { online: true, modes: ['quick'] }, events: { game_end: (d) => d.online && d.mode === 'quick' } }),
+  // Crucigramas. Van al final y solo entran en el reparto de quien juega a ellos: a los demás no les cambia nada.
+  daily('d-cruci-hechos-2', 'cruci-hacer', '🧩', 'Termina 2 crucigramas', { coins: 50, xp: 40 }, crosswords((d) => d.first, 2)),
+  daily('d-cruci-estrellas-5', 'cruci-hacer', '⭐', 'Gana 5 estrellas en crucigramas', { coins: 50, xp: 40 }, crosswords((d) => d.newStars, 5)),
+  daily('d-cruci-filas-12', 'cruci-palabras', '✏️', 'Acierta 12 palabras de crucigrama', { coins: 40, xp: 30 }, crosswords(ownWords, 12)),
+  daily('d-cruci-diario', 'cruci-reto', '📅', 'Completa el crucigrama del día', { coins: 50, xp: 30 }, crosswords((d) => d.onTime, 1)),
+  daily('d-cruci-secreta-1', 'cruci-reto', '🔮', 'Adivina una palabra secreta antes de tiempo', { coins: 50, xp: 40 }, crosswords((d) => d.guessed && d.first, 1)),
 ];
 
 /** Misiones semanales: un objetivo para toda la semana (de lunes a domingo). */
@@ -85,6 +96,10 @@ const WEEKLY = [
     { kind: 'max', target: 15, requires: { modes: ['survival'] }, events: { survival_end: (d) => d.correct } }),
   weekly('w-online-3', 'online', '🏅', 'Gana 3 batallas online', { coins: 250, xp: 120, gems: 3 },
     { kind: 'count', target: 3, requires: { online: true, modes: ['quick', 'private'] }, events: { game_end: (d) => d.online && d.won } }),
+  weekly('w-cruci-hechos-10', 'cruci-hacer', '🧩', 'Termina 10 crucigramas', { coins: 200, xp: 100, gems: 2 }, crosswords((d) => d.first, 10, { helps: { column: 1 } })),
+  weekly('w-cruci-filas-60', 'cruci-palabras', '✏️', 'Acierta 60 palabras de crucigrama', { coins: 200, xp: 100, gems: 2 }, crosswords(ownWords, 60)),
+  weekly('w-cruci-diario-4', 'cruci-reto', '📅', 'Completa el crucigrama del día 4 días', { coins: 250, xp: 120, gems: 3 },
+    { kind: 'distinct', target: 4, days: 4, requires: { crosswords: true }, events: { crossword_done: (d, info) => d.onTime && info.day } }),
 ];
 
 export const MISSIONS = Object.freeze([...DAILY, ...WEEKLY].map((mission) => Object.freeze(mission)));
@@ -93,10 +108,13 @@ export const missionsOf = (period) => MISSIONS.filter((mission) => mission.perio
 /** Eventos del bus que mueven alguna misión. */
 export const MISSION_EVENTS = Object.freeze([...new Set(MISSIONS.flatMap((mission) => Object.keys(mission.events)))]);
 
-/** ¿Puede tocarle esta misión a un jugador con ese perfil { online, packs, wrong, modesOff? }? */
+export const isCrossword = (mission) => Boolean(mission?.requires?.crosswords);
+
+/** ¿Puede tocarle esta misión a un jugador con ese perfil { online, packs, wrong, modesOff?, crosswords? }? */
 export function isEligible(mission, profile) {
   const req = mission.requires;
   if (!req) return true;
+  if (req.crosswords && (!profile.crosswords || profile.modesOff?.includes('crosswords'))) return false;
   if (req.online && !profile.online) return false;
   if (req.packs && profile.packs < req.packs) return false;
   if (req.wrong && profile.wrong < req.wrong) return false;
@@ -113,6 +131,7 @@ export function isEligible(mission, profile) {
  */
 export function isPossible(mission, seen, { modesOff, packIds, wrong }) {
   const { modes, packs, wrong: needsWrong } = mission.requires ?? {};
+  if (isCrossword(mission) && modesOff.includes('crosswords')) return false;
   if (modes?.every((mode) => modesOff.includes(mode))) return false;
   if (needsWrong && wrong === 0) return false;
   return !packs || new Set([...seen, ...packIds]).size >= mission.target;
@@ -120,7 +139,7 @@ export function isPossible(mission, seen, { modesOff, packIds, wrong }) {
 
 /**
  * Misión de recambio para una que se ha vuelto imposible: determinista, distinta de las que ya tiene y, si se puede,
- * de otro tema. null si no hay ninguna.
+ * de otro tema. null si no hay ninguna. De crucigramas, nunca más de las que le tocan (profile.crosswords).
  * @param {'daily'|'weekly'} period
  * @param {string} seed
  * @param {object} profile
@@ -128,21 +147,33 @@ export function isPossible(mission, seen, { modesOff, packIds, wrong }) {
  */
 export function pickReplacement(period, seed, profile, { takenIds, canUse }) {
   const groups = new Set(takenIds.map((id) => MISSIONS_BY_ID.get(id)?.group));
-  const candidates = createRng(seed).shuffle(missionsOf(period).filter((mission) => !takenIds.includes(mission.id) && isEligible(mission, profile) && canUse(mission)));
+  const crosswordsFull = takenIds.filter((id) => isCrossword(MISSIONS_BY_ID.get(id))).length >= (profile.crosswords ?? 0);
+  const candidates = createRng(seed).shuffle(missionsOf(period).filter((mission) => !takenIds.includes(mission.id)
+    && !(isCrossword(mission) && crosswordsFull) && isEligible(mission, profile) && canUse(mission)));
   return candidates.find((mission) => !groups.has(mission.group)) ?? candidates[0] ?? null;
 }
 
 /**
  * Reparto determinista: misma semilla (usuario + día o semana) → mismas misiones.
  * Se procura que las elegidas sean de grupos distintos para que el día sea variado.
+ * `profile.crosswords` (0 a 3): cuántas son de crucigramas. Se eligen aparte: el resto sale igual que si no existieran.
  * @param {'daily'|'weekly'} period
  * @param {string} seed
- * @param {{ online: boolean, packs: number, wrong: number }} profile
+ * @param {{ online: boolean, packs: number, wrong: number, crosswords?: number }} profile
  * @param {number} [count]
  * @returns {object[]} definiciones elegidas, en orden de hueco (slot)
  */
 export function pickMissions(period, seed, profile, count = MISSIONS_PER_PERIOD) {
-  const shuffled = createRng(seed).shuffle(missionsOf(period).filter((mission) => isEligible(mission, profile)));
+  const usual = pickFrom(missionsOf(period).filter((mission) => !isCrossword(mission) && isEligible(mission, profile)), createRng(seed), count);
+  if (!profile.crosswords) return usual;
+  const rng = createRng(`${seed}:crucigramas`);
+  const own = pickFrom(missionsOf(period).filter((mission) => isCrossword(mission) && isEligible(mission, profile)), rng, Math.min(count, profile.crosswords));
+  const slots = rng.sample(usual.map((_, slot) => slot), own.length); // en qué huecos van
+  return usual.map((mission, slot) => (slots.includes(slot) ? own[slots.indexOf(slot)] : mission));
+}
+
+function pickFrom(missions, rng, count) {
+  const shuffled = rng.shuffle(missions);
   const picked = [];
   const groups = new Set();
   for (const mission of shuffled) {

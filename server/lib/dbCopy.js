@@ -102,10 +102,11 @@ export function emptySessions(db) {
  * @returns {boolean} si había algo
  */
 export function emptySavedRooms(db) {
-  if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'saved_rooms'").get()) return false;
-  if (!db.prepare('SELECT 1 FROM saved_rooms LIMIT 1').get()) return false;
+  const full = ['saved_rooms', 'crossword_saved_rooms'].filter((table) => db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(table)
+    && db.prepare(`SELECT 1 FROM ${table} LIMIT 1`).get());
+  if (!full.length) return false;
   db.pragma('secure_delete = ON');
-  db.prepare('DELETE FROM saved_rooms').run();
+  for (const table of full) db.prepare(`DELETE FROM ${table}`).run();
   return true;
 }
 

@@ -104,7 +104,7 @@ public/
         kit.css            SOLO para #/dev/kit (lo carga y lo quita esa vista)
         views/             CSS PROPIO DE CADA PANTALLA: views/<vista>.css, cargado con useCss() (§3.5)
   js/   app.js             arranque
-        core/              dom, store, theme, settings, keys, tts, api, ws, router, routes, session, control, art, fallback
+        core/              dom, store, theme, settings, keys, tts, api, ws, router, routes, session, control, games (los juegos que hay), art, fallback
                            listen (oír un sonido), sounds-wanted, launch
         ui/                componentes (index.js los reexporta todos) + chrome.js
         audio/             engine, sfx, music
@@ -455,7 +455,9 @@ Otras reglas del router:
 | `/` | `portada.js` | solo invitados |
 | `/registro`, `/entrar`, `/recuperar` | `registro.js`, `entrar.js`, `recuperar.js` | solo invitados. El asistente de `/registro` tiene 6 pasos: **¿Quién?** («Alumno o alumna» / «Profe: es una cuenta de profe»; con «Profe» aparece el campo «Contraseña de adultos del juego» y se envía `teacher: true` + `adultPassword` en `POST /api/auth/register`; si `GET /api/auth/register-options` dice `teacher.available: false`, se explica que falta configurarla y solo se puede seguir como alumno), Apodo, Contraseña, Curso (para profes, «¿Con qué curso trabajas?»), Avatar y Código. Los errores con `details.field` `adultPassword`/`teacher` (o `adult_password_locked`) vuelven al primer paso. La contraseña de adultos nunca se guarda en el borrador (sessionStorage) |
 | `/unirse`, `/unirse/:code` | `unirse.js` | cualquiera |
-| `/inicio` | `inicio.js` | hub |
+| `/juegos` | `juegos.js` | pantalla completa, sin menú: «¿A qué jugamos hoy?» (§4.10 quinquies) |
+| `/crucigramas/…` | `cruci-*.js` | el otro juego: docs/CRUCIGRAMAS.md §6.9 |
+| `/inicio` | `inicio.js` | hub, el del Trivial |
 | `/jugar`, `/jugar/:mode` | `modos.js`, `preparar.js` | hub. «Mis paquetes» solo sale a los profes; un alumno con paquetes de antes tiene un enlace al pie. En `preparar.js`, el apartado «De tu profe» (`teacherPacks` de `GET /api/packs`) va junto a los planetas y se elige igual; `?paquete=custom:<id>` lo trae ya elegido (desde la tienda) |
 | `/aventura`, `/planeta/:id` | `aventura.js`, `planeta.js` | hub; planeta entra con hiperespacio |
 | `/online`, `/clasificaciones`, `/amigos` | `online.js`, `clasificaciones.js`, `amigos.js` | hub. En `/online` la tarjeta **Modo clase** depende de la cuenta de profe (`GET /api/online` → `isTeacher`): sin ella sale **apagada y sin candado** (clase `.online-mode--profe-off`, «Para profes: se activa en la Zona de adultos»; no debe parecer un premio) y lleva a `/clase`, que lo explica. «¿Te han dado un código?» es para todos |
@@ -567,8 +569,8 @@ algo que no tenía, ni se abre («Esta pantalla se ha mareado», y «Reintentar�
 
 Hay **un solo mecanismo** para evitarlo, el de la versión de las pantallas:
 
-- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'4'`) y `core/routes.js` pide cada pantalla con ella:
-  `/js/views/<archivo>.js?v=4`.
+- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'5'`: crucigramas y elección de juego) y `core/routes.js` pide cada pantalla con ella:
+  `/js/views/<archivo>.js?v=5`.
 - El servidor (`mountStatic` en `server/index.js`) solo sirve `/js/views/<archivo>.js` a quien la pide con la versión de ahora. A
   quien la pide con otra, o sin ninguna, le contesta con un módulo de dos líneas que pinta `NewVersion()` (`ui/update.js`, §6):
   **«Hay una versión nueva del juego · Recarga la página para seguir jugando. No pierdes nada.»** y el botón **«Recargar»**. Ese
@@ -581,7 +583,7 @@ Hay **un solo mecanismo** para evitarlo, el de la versión de las pantallas:
   salen los resultados y sus premios.
 - Las pantallas que la pestaña ya tenía cargadas (una partida o una clase en marcha) **no** se tocan: siguen con su versión hasta
   que se sale de ellas, y el servidor las sigue entendiendo (`formats` y `sounds`, API.md §0.5 y §0.6).
-- Vale igual al volver a una versión anterior: las pestañas de la nueva piden `?v=4` y el servidor antiguo les da el mismo aviso.
+- Vale igual al volver a una versión anterior: las pestañas de la nueva piden `?v=5` y el servidor antiguo les da el mismo aviso.
 
 **Cuándo subir `VIEWS_VERSION`**: cuando una pantalla (`public/js/views/`) use algo que antes no existía en los módulos comunes
 (`core/`, `ui/`, `art/`, `shared/`…), sea un archivo nuevo o un nombre nuevo. Solo hay que cambiar el número de `shared/version.js`:
@@ -632,6 +634,19 @@ En el resto de vistas quedan precauciones de cuando esto se resolvía de otra ma
 retirado al juntar con la versión publicada): `soundsWanted` en `/js/core/sounds-wanted.js` en vez de en `settings.js`, los
 `import * as comun` de `paquetes/`, `RUTA_CAMINO`, los `import('/shared/levels.js').catch(…)` de Inicio y Ayuda. Con el filtro ya no
 hacen falta, porque una pestaña anterior no llega a descargar esas vistas, pero son correctas y se han dejado.
+
+### 4.10 quinquies `games.js` — los juegos de la aplicación
+
+Dos juegos (Trivial y Crucigramas) con la misma cuenta. El registro es `GAMES`; el contrato, docs/CRUCIGRAMAS.md §6.8.
+
+- **De quién es una ruta**: `game: 'trivia' | 'crosswords'` en `routes.js`. Sin `game` es compartida (tienda, perfil, logros, amigos, ajustes…) y se queda el menú del juego en el que se estaba.
+- **En una pantalla compartida no escribas `#/inicio` ni `#/jugar`**: «atrás» con `ctx.back('/inicio')` o `ctx.back('/online')`, que ya van al juego de ahora (`backPath`), y «¡A jugar!» con `playPath()`.
+- **Al entrar** se va a `entryPath()`: `#/juegos`, o directo al único juego que haya. Una dirección concreta, un código o `?volver=` nunca pasan por ahí.
+- **Un juego apagado o sin contenido** no se abre: el router pregunta a `blockedPath()` (opción `detour`) y va al inicio del Trivial con un aviso. Lo que está en marcha se termina.
+- **`#/juegos`** lleva encima de las tarjetas lo que no puede costar un toque más: la partida a medias, los deberes y los accesos del profe; en la cabecera, «Tengo un código» y Ajustes. Lo pendiente de cada tarjeta, `views/juegos/pendiente.js`.
+- **La celebración del nuevo día** no sale al elegir juego: se guarda (`views/inicio/dia-pendiente.js`) y sale en el primer inicio que se abra, el de cualquiera de los dos (`views/inicio/saludo.js`).
+- **Lo común en el inicio de otro juego**: `CommonPrizes(ctx)` (`views/inicio/premios.js`): premio de hoy, misiones, cofres y logros, con sus avisos.
+- **Ayudas de crucigramas como premio** (cofres, misiones, regalos del profe): `ui/help-prize.js` tiene el dibujo, el nombre y lo que hace cada una.
 
 ### 4.11 `art.js` y `fallback.js`
 

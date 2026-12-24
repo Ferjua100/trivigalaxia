@@ -1,0 +1,50 @@
+/* TriviGalaxia — ¿A qué jugamos hoy? (js/views/juegos.js). Las tarjetas y el cielo son de /js/art/crucigramas/portal.css; aquí, lo
+   que las rodea: cabecera con el código y los ajustes, y las tiras de la partida a medias, los deberes y el profe. */
+.view.juegos { position: relative; flex: 1 1 auto; display: flex; flex-direction: column; min-height: 100%; max-width: none; padding: 0; }
+.juegos .cru-portal { flex: 1 1 auto; min-height: 100dvh; padding-top: calc(var(--safe-t) + 4.4rem); padding-bottom: calc(var(--safe-b) + clamp(1rem, 3vh, 2rem) + .9rem); grid-template-rows: auto minmax(0, 1fr); }
+.juegos .cru-portal:has(.juegos__strips:not([hidden])) { grid-template-rows: auto auto minmax(0, 1fr); }
+.juegos__top {
+  position: absolute; z-index: 2; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3);
+  padding: calc(var(--safe-t) + .7rem) var(--gutter) 0;
+}
+.juegos__logo { width: clamp(7.5rem, 26vw, 12rem); flex: 0 1 auto; min-width: 0; line-height: 0; }
+.juegos__logo > svg { display: block; width: 100%; height: auto; }
+.juegos__actions { display: flex; align-items: center; gap: var(--sp-2); flex: none; }
+
+.juegos__strips { display: grid; gap: .7rem; width: 100%; max-width: 84rem; margin: 0 auto; }
+.juegos__strips[hidden] { display: none; }
+.juegos__strips .inicio-hw, .juegos__strips .inicio-profe { margin: 0; }
+/* sobre el cielo del portal, fondo propio: se lee igual con cualquier tema */
+.juegos__strips .inicio-hw { background: #23306B; color: #fff; }
+.juegos__strips .inicio-hw__text span { color: #D3DBFF; }
+.juegos__strips .inicio-hw.has-work { background: linear-gradient(90deg, #5A4A22, #3B3A5C); }
+.juegos__half { width: 100%; border: 0; font: inherit; text-align: left; cursor: pointer; }
+.juegos__strips .inicio-hw:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+
+@media (min-width: 52rem) {
+  /* dos tiras (la partida a medias y los deberes), una al lado de la otra */
+  .juegos__strips:has(> .juegos__half:not([hidden])):has(> a.inicio-hw:not([hidden]), > .inicio-profe:not([hidden])) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 51.99rem) {
+  .juegos__strips { max-width: 38rem; }
+  .juegos .cru-portal { gap: .8rem; padding-top: calc(var(--safe-t) + 4rem); }
+  .juegos .cru-portal__hola { display: none; }
+  .juegos .cru-portal[data-n='2'] .cru-juego { min-height: 15.5rem; }
+}
+@media (max-width: 26rem) { .juegos__settings .btn__label { display: none; } .juegos__logo { width: 6.6rem; } }
+/* portátil del colegio y móvil tumbado: las dos tarjetas enteras, sin desplazarse */
+@media (min-width: 52rem) and (max-height: 50rem) {
+  .juegos .cru-portal { padding-top: calc(var(--safe-t) + .7rem); gap: .8rem; }
+  .juegos .cru-portal__cabecera { padding-inline: 14rem; min-height: 3.2rem; }
+  .juegos .cru-portal__titulo { font-size: clamp(1.7rem, 2.6vw, 2.5rem); }
+  .juegos .cru-juego { min-height: 14rem; }
+}
+.high-contrast .juegos .cru-portal { background: #000; }
+.high-contrast .juegos__strips .inicio-hw { background: #000; box-shadow: inset 0 0 0 3px #fff; }
+/* móvil tumbado: el título, en el hueco entre el nombre del juego y los botones */
+@media (min-width: 40rem) and (max-height: 30rem) {
+  .juegos .cru-portal__hola { display: none; }
+  .juegos .cru-portal__cabecera { padding-inline: 11rem 18rem; min-height: 2.8rem; }
+  .juegos .cru-portal__titulo { font-size: 1.35rem; padding-top: .35rem; }
+  .juegos__logo { width: 8.5rem; }
+}

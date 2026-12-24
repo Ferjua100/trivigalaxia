@@ -1,0 +1,187 @@
+/* TriviGalaxia · Arte — CRUCIGRAMAS: la partida. Los colores del mapa llegan en las variables --cru-* (applyMapPalette).
+   Solo se animan transform y opacity. Quien coloca las piezas en la pantalla es su dueño: aquí .cru-partida es la colocación propuesta. */
+:root { --cru-fondo: #0E3540; --cru-fondo2: #1B5C63; --cru-bandeja: #24707A; --cru-tono: #B8472F; --cru-toque: #FFD166; --cru-crema: #FFF6E0; --cru-tinta: #3B2412; --cru-oro: #FFD23F; }
+
+/* ---------- escenario ---------- */
+.cru-escenario { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(180deg, var(--cru-fondo2), var(--cru-fondo)); contain: strict; container-type: size; }
+/* la ilustración llena siempre el hueco: se centra en la zona que se juega, sin pasarse de los bordes */
+.cru-escenario .cru-escena { position: absolute; top: 0; left: 50%; height: 100%; width: auto; min-width: 100%; aspect-ratio: 2400 / 1240; transform: translateX(clamp(50cqw - 100%, -12.5% * (2 * var(--zona) - 1), -50cqw)); }
+@media (min-aspect-ratio: 2400/1240) { .cru-escenario .cru-escena { width: 100%; height: auto; transform: translateX(-50%); } }
+.cru-escenario::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--cru-fondo) 72%, transparent), color-mix(in srgb, var(--cru-fondo) 88%, transparent)); }
+.high-contrast .cru-escenario .cru-escena { display: none; }
+
+/* ---------- colocación propuesta ---------- */
+.cru-partida { position: relative; isolation: isolate; display: grid; grid-template: auto minmax(0, 1fr) auto auto auto / minmax(0, 1fr); gap: .5rem; height: 100%; padding: .4rem .5rem calc(.5rem + var(--safe-b, 0px)); color: #fff; }
+.cru-partida > .cru-escenario { z-index: -1; }
+.cru-cabecera { display: flex; align-items: center; gap: .5rem; min-height: 3rem; padding-inline: .1rem; }
+.cru-cabecera__titulo { flex: 1; min-width: 0; display: flex; align-items: center; gap: .5rem; font: 600 var(--fs-md)/1.15 var(--font-display); }
+.cru-cabecera__titulo > svg { width: 2.1rem; height: 2.1rem; flex: none; }
+.cru-cabecera__titulo small { display: block; font: 700 var(--fs-xs)/1.2 var(--font-body); color: var(--cru-toque); }
+.cru-chapa { display: inline-flex; align-items: center; gap: .3rem; padding: .3rem .65rem; border-radius: 99px; background: color-mix(in srgb, var(--cru-fondo) 78%, #000); font: 600 var(--fs-md)/1.2 var(--font-display); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .2); }
+@media (min-width: 36rem) and (min-aspect-ratio: 5/4) {
+  .cru-partida { grid-template: auto minmax(0, 1fr) auto auto auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); gap: .5rem .8rem; padding: .3rem .8rem .5rem; }
+  .cru-partida > .cru-cabecera { grid-column: 1 / -1; }
+  .cru-partida > .cru-tablero { grid-column: 1; grid-row: 2 / -1; }
+  .cru-partida > .cru-pista { grid-area: 3 / 2; } .cru-partida > .cru-ayudas { grid-area: 4 / 2; } .cru-partida > .cru-teclado { grid-area: 5 / 2; }
+}
+@media (min-width: 60rem) and (min-aspect-ratio: 5/4) { .cru-partida { grid-template-columns: minmax(0, 1fr) min(31rem, 46%); gap: 1rem 1.6rem; padding: .7rem 1.6rem 1.2rem; } }
+
+/* ---------- tablero ---------- */
+.cru-tablero { container-type: size; display: grid; place-items: center; min-height: 10rem; min-width: 0; }
+.cru-bandeja {
+  --hueco: .16rem; --margen: clamp(.45rem, 2.2cqw, 1.1rem);
+  --celda: min(calc((100cqw - 2 * var(--margen)) / var(--cols)), calc((100cqh - 2 * var(--margen) - 1.1rem) / var(--filas)), 4.6rem);
+  position: relative; display: grid; grid-template: repeat(var(--filas), var(--celda)) / repeat(var(--cols), var(--celda)); padding: calc(var(--margen) + .55rem) var(--margen);
+  border-radius: 1.5rem; background: linear-gradient(180deg, color-mix(in srgb, var(--cru-bandeja) 88%, #fff), var(--cru-bandeja) 30%, color-mix(in srgb, var(--cru-bandeja) 82%, #000));
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, .32), inset 0 0 0 3px rgba(0, 0, 0, .14), 0 .45rem 0 color-mix(in srgb, var(--cru-bandeja) 52%, #000), 0 1rem 1.8rem rgba(0, 0, 0, .4);
+  user-select: none;
+}
+.cru-columna { grid-row: 1 / -1; position: relative; margin: -.5rem calc(var(--hueco) * -.6); border-radius: 1rem; background: linear-gradient(90deg, #C98A12, #FFE08A 45%, #E0A21E); box-shadow: 0 0 0 3px #8A5506, 0 0 1.4rem .2rem rgba(255, 210, 90, .5), inset 0 2px 0 rgba(255, 255, 255, .7); }
+.cru-columna__remate { position: absolute; top: -1rem; left: 50%; width: 1.7rem; height: 1.7rem; margin-left: -.85rem; }
+.cru-fila { position: relative; display: grid; grid-template-columns: repeat(var(--len), var(--celda)); border-radius: .8rem; }
+.cru-celda { position: relative; appearance: none; border: 0; background: none; padding: 0; margin: 0; width: var(--celda); height: var(--celda); display: grid; place-items: center; cursor: pointer; color: inherit; -webkit-tap-highlight-color: transparent; }
+.cru-celda::before { content: ''; position: absolute; inset: var(--hueco); border-radius: 22%; background: color-mix(in srgb, var(--cru-fondo) 74%, transparent); box-shadow: inset 0 .16rem .22rem rgba(0, 0, 0, .45), 0 1px 0 rgba(255, 255, 255, .3); }
+.cru-celda.es-secreta::before { background: #8E5A0A; box-shadow: inset 0 .16rem .22rem rgba(60, 30, 0, .6), 0 1px 0 rgba(255, 255, 255, .6); }
+.cru-celda__marca { position: relative; width: 52%; height: 52%; }
+.cru-celda:focus-visible { outline: 3px solid #fff; outline-offset: -2px; z-index: 3; }
+/* fila elegida: se enciende en papel claro, con un marco alrededor */
+.cru-fila.es-elegida::before { content: ''; position: absolute; inset: calc(var(--hueco) * -1.1); border-radius: .85rem; background: color-mix(in srgb, var(--cru-toque) 34%, transparent); box-shadow: 0 0 0 3px var(--cru-toque), 0 0 1rem rgba(255, 240, 180, .35); }
+.cru-fila.es-elegida:not(.es-hecha) .cru-celda::before { background: #FFF9EA; box-shadow: inset 0 .14rem .16rem rgba(90, 60, 20, .35); }
+.cru-fila.es-elegida:not(.es-hecha) .cru-celda.es-secreta::before { background: #FFE38F; }
+.cru-fila.es-elegida .cru-celda__marca { opacity: .9; }
+.cru-celda.es-cursor::after { content: ''; position: absolute; inset: .02rem; border-radius: 24%; border: 3px solid #C2334B; animation: cru-late 1.1s ease-in-out infinite; }
+@keyframes cru-late { 50% { transform: scale(.9); opacity: .55; } }
+
+/* ---------- fichas ---------- */
+.cru-ficha { --f1: #FFFFFF; --f2: #FFF1D3; --canto: #C29A5C; --letra: var(--cru-tinta); position: relative; display: grid; place-items: center; box-sizing: border-box; width: calc(var(--celda) - .28rem); height: calc(var(--celda) - .28rem); border-radius: 22%; background: linear-gradient(180deg, var(--f1), var(--f2)); color: var(--letra);
+  box-shadow: inset 0 .1rem 0 rgba(255, 255, 255, .75), inset 0 calc(var(--celda) * -.085) 0 var(--canto), 0 .12rem .22rem rgba(0, 0, 0, .4); font: 600 calc(var(--celda) * .6)/1 var(--font-display); }
+.cru-ficha__letra { transform: translateY(-6%); }
+.cru-ficha--bien { --f1: color-mix(in srgb, var(--cru-tono) 90%, #fff); --f2: var(--cru-tono); --canto: color-mix(in srgb, var(--cru-tono) 62%, #000); --letra: #fff; box-shadow: inset 0 .1rem 0 rgba(255, 255, 255, .4), inset 0 calc(var(--celda) * -.085) 0 var(--canto), 0 .12rem .22rem rgba(0, 0, 0, .4); }
+.cru-ficha--secreta { --f1: #FFF0A8; --f2: #FFCB2E; --canto: #B87606; --letra: #4A2A00; }
+.cru-ficha--lumi { --f1: #D8FFEE; --f2: #8FEBC8; --canto: #2A8F78; --letra: #0E4238; }
+/* destapada con ayuda: ficha azulada con una esquina doblada, para que no se confunda con una tecleada */
+.cru-ficha--pista { --f1: #F2FBFF; --f2: #C9E9F7; --canto: #5C9DB8; --letra: #123A52; }
+.cru-ficha--pista::after { content: ''; position: absolute; top: 0; right: 0; width: 34%; height: 34%; border-radius: 0 60% 0 40%; background: linear-gradient(45deg, #2E7FA3 50%, #FFFFFF00 52%); }
+.cru-ficha--mal { --f1: #FF9AA6; --f2: #E2374F; --canto: #8E0F28; --letra: #fff; }
+.cru-ficha--mal::after { content: ''; position: absolute; inset: 46% 12% auto; height: .16rem; border-radius: 9px; background: #fff; transform: rotate(-32deg); }
+.cru-celda > .cru-ficha { animation: cru-pone .16s ease-out; }
+@keyframes cru-pone { from { transform: scale(1.22); } }
+.cru-bandeja.es-descubierta .cru-columna { box-shadow: 0 0 0 3px #8A5506, 0 0 2rem .55rem rgba(255, 224, 120, .8), inset 0 2px 0 #fff; }
+.cru-chispas { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+.cru-chispas__una { position: absolute; top: 40%; width: 1.5rem; height: 1.5rem; }
+
+/* ---------- pista ---------- */
+.cru-pista { position: relative; display: flex; align-items: flex-end; min-width: 0; }
+.cru-pista__lumi { flex: none; width: 4.1rem; margin: 0 -.35rem -.3rem -.2rem; z-index: 1; }
+.cru-pista__lumi > svg { display: block; width: 100%; height: auto; overflow: visible; }
+.cru-pista__papel { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; gap: .55rem; min-height: 5.6rem; padding: .55rem .6rem .55rem .95rem; border-radius: 1.1rem; background: var(--cru-crema); color: var(--cru-tinta); box-shadow: inset 0 2px 0 #fff, 0 .28rem 0 #CDA871, 0 .7rem 1.2rem rgba(0, 0, 0, .3); }
+.cru-pista__papel::before { content: ''; position: absolute; left: -.5rem; bottom: 1.3rem; border: .6rem solid transparent; border-left: 0; border-right-color: var(--cru-crema); }
+.cru-pista__cuerpo { flex: 1; min-width: 0; }
+.cru-pista__fila { margin: 0 0 .1rem; font: 700 var(--fs-xs)/1.2 var(--font-body); color: #7A5330; }
+.cru-pista__fila b { font: 600 1.1em/1 var(--font-display); color: #A3321F; }
+.cru-pista__texto { margin: 0; font: 600 clamp(1rem, calc(1.28rem - var(--letras) * .0032rem), 1.2rem)/1.22 var(--font-display); text-wrap: pretty; overflow-wrap: anywhere; }
+.cru-pista__marco:empty { display: none; }
+.cru-pista__marco { flex: none; width: 5rem; height: 4.6rem; border-radius: .7rem; background: #fff; padding: .25rem; box-shadow: 0 0 0 2px #E3C596, 0 .16rem .4rem rgba(80, 40, 0, .22); transform: rotate(1.5deg); }
+.cru-pista__marco img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.cru-pista__oir { flex: none; width: 2.9rem; height: 2.9rem; display: grid; place-items: center; border: 0; border-radius: 50%; background: #1F6F78; color: #fff; box-shadow: 0 .2rem 0 #0F444B; cursor: pointer; }
+
+.cru-pista__altavoz { width: 1.7rem; height: 1.7rem; }
+.cru-pista__oir:active { transform: translateY(.14rem); box-shadow: 0 .06rem 0 #0F444B; }
+
+/* ---------- ayudas ---------- */
+.cru-ayudas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .35rem; }
+.cru-ayuda { appearance: none; border: 0; background: none; padding: 0; color: #fff; cursor: pointer; display: grid; justify-items: center; gap: .3rem; font: 700 .72rem/1.05 var(--font-body); min-width: 0; }
+.cru-ayuda__cara { position: relative; display: grid; place-items: center; width: min(100%, 4rem); height: 3.1rem; border-radius: 1rem; background: linear-gradient(180deg, color-mix(in srgb, var(--cru-bandeja) 78%, #fff), var(--cru-bandeja)); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .4), 0 .25rem 0 color-mix(in srgb, var(--cru-bandeja) 50%, #000), 0 .45rem .7rem rgba(0, 0, 0, .3); }
+.cru-ayuda__cara > svg { width: 2.2rem; height: 2.2rem; }
+.cru-ayuda--secret .cru-ayuda__cara { background: linear-gradient(180deg, #FFE792, #F2AE1D); box-shadow: inset 0 2px 0 #fff, 0 .25rem 0 #9A5F00, 0 .45rem .7rem rgba(0, 0, 0, .3); }
+.cru-ayuda__quedan { position: absolute; right: -.35rem; top: -.45rem; min-width: 1.45rem; height: 1.45rem; padding-inline: .3rem; display: grid; place-items: center; border-radius: 99px; background: var(--cru-crema); color: var(--cru-tinta); font: 700 .86rem/1 var(--font-body); box-shadow: 0 .1rem .25rem rgba(0, 0, 0, .4); }
+.cru-ayuda__quedan.es-cero { background: #FFD23F; }
+.cru-ayuda.es-vacia .cru-ayuda__cara > svg { opacity: .5; }
+.cru-ayuda__vuela { position: absolute; inset: 0; display: grid; place-items: center; z-index: 9; pointer-events: none; } .cru-ayuda__vuela svg { width: 2.6rem; height: 2.6rem; }
+.cru-ayuda__nombre { text-align: center; text-shadow: 0 1px 3px rgba(0, 0, 0, .7); }
+.cru-ayuda:active .cru-ayuda__cara { transform: translateY(.16rem); }
+.cru-ayuda:disabled { cursor: default; }
+.cru-ayuda:disabled .cru-ayuda__cara { opacity: .45; }
+.cru-ayuda:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radius: 1rem; }
+
+/* ---------- teclado ---------- */
+.cru-teclado { display: grid; gap: .4rem; touch-action: manipulation; }
+.cru-teclado__fila { display: flex; justify-content: center; gap: .26rem; }
+.cru-tecla { appearance: none; flex: 1 1 0; min-width: 0; max-width: 3.3rem; height: 2.95rem; padding: 0; border: 0; border-radius: .6rem; cursor: pointer; display: grid; place-items: center; color: #22303A; font: 600 1.35rem/1 var(--font-display); background: linear-gradient(180deg, #FFFFFF, #E4EDF2); box-shadow: inset 0 1px 0 #fff, 0 .2rem 0 #8FA6B3, 0 .34rem .5rem rgba(0, 0, 0, .28); -webkit-tap-highlight-color: transparent; }
+.cru-tecla--ancha { flex-grow: 1.55; max-width: 5rem; color: #fff; background: linear-gradient(180deg, color-mix(in srgb, var(--cru-bandeja) 80%, #fff), var(--cru-bandeja)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 .2rem 0 color-mix(in srgb, var(--cru-bandeja) 48%, #000), 0 .34rem .5rem rgba(0, 0, 0, .28); }
+.cru-tecla__dibujo { width: 1.7rem; height: 1.3rem; }
+.cru-tecla:active { transform: translateY(.14rem); }
+.cru-tecla.es-quitada { background: none; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .22); color: rgba(255, 255, 255, .5); cursor: default; }
+.cru-tecla.es-quitada > span { transform: scale(.72); text-decoration: line-through; }
+@media (min-width: 60rem) and (min-aspect-ratio: 5/4) {
+  .cru-pista__lumi { width: 7rem; margin-right: -.2rem; }
+  .cru-pista__papel { min-height: 8.6rem; padding: .9rem .9rem .9rem 1.2rem; }
+  .cru-pista__texto { font-size: clamp(1.15rem, calc(1.6rem - var(--letras) * .005rem), 1.45rem); }
+  .cru-pista__fila { font-size: var(--fs-sm); }
+  .cru-pista__marco { width: 6.6rem; height: 6.2rem; }
+  .cru-ayudas { gap: .6rem; } .cru-ayuda { font-size: .84rem; } .cru-ayuda__cara { width: 100%; height: 3.7rem; } .cru-ayuda__cara > svg { width: 2.6rem; height: 2.6rem; }
+  .cru-tecla { height: 3.35rem; font-size: 1.5rem; }
+}
+@media (max-height: 43rem) { .cru-ayuda__nombre { display: none; } .cru-partida { gap: .4rem; } .cru-pista__papel { min-height: 4.8rem; } .cru-tecla { height: 2.6rem; } .cru-ayuda__cara { height: 2.7rem; } }
+/* con la letra grande la columna se queda estrecha: Lumi y el dibujo encogen antes que la pista */
+.cru-pista { container-type: inline-size; }
+@container (max-width: 25.9rem) { .cru-pista__lumi { width: 4.1rem; } .cru-pista__papel { min-height: 5.6rem; padding: .55rem .6rem .55rem .95rem; } .cru-pista__marco { width: 4.8rem; height: 4.4rem; } .cru-pista__texto { font-size: clamp(1rem, calc(1.28rem - var(--letras) * .0032rem), 1.2rem); } }
+@container (max-width: 21.5rem) { .cru-pista__lumi { width: 3.1rem; } .cru-pista__marco { width: 4rem; height: 3.8rem; } }
+
+/* móvil tumbado: todo más bajo, a dos columnas */
+@media (max-height: 30rem) and (min-aspect-ratio: 5/4) { .cru-partida { gap: .3rem .8rem; } .cru-cabecera { min-height: 2.75rem; } .cru-tablero { min-height: 0; } .cru-pista__lumi { width: 3.2rem; } .cru-pista__papel { min-height: 4rem; padding-block: .35rem; } .cru-pista__marco { width: 4rem; height: 3.6rem; } .cru-tecla { height: 2.5rem; } .cru-teclado { gap: .3rem; } }
+/* tableta de pie: sobra alto, así que pista, ayudas y teclas crecen */
+@media (min-width: 40rem) and (min-height: 56rem) and (max-aspect-ratio: 5/4) {
+  .cru-partida { gap: .9rem; padding: .7rem 1.4rem 1.4rem; }
+  .cru-pista__lumi { width: 7.4rem; } .cru-pista__papel { min-height: 8rem; padding: .9rem 1.1rem .9rem 1.4rem; } .cru-pista__fila { font-size: var(--fs-md); }
+  .cru-pista__texto { font-size: 1.55rem; } .cru-pista__marco { width: 7.4rem; height: 6.6rem; } .cru-pista__oir { width: 3.6rem; height: 3.6rem; }
+  .cru-ayudas { gap: 1rem; } .cru-ayuda { font-size: 1rem; } .cru-ayuda__cara { width: 100%; height: 4.4rem; } .cru-ayuda__cara > svg { width: 3.1rem; height: 3.1rem; }
+  .cru-teclado { gap: .55rem; } .cru-teclado__fila { gap: .4rem; } .cru-tecla { height: 4rem; max-width: 4.4rem; font-size: 1.8rem; } .cru-tecla--ancha { max-width: 6.6rem; }
+}
+.high-contrast .cru-bandeja { background: #0A0A12; box-shadow: 0 0 0 3px #fff; }
+.high-contrast .cru-celda::before { background: #000; box-shadow: inset 0 0 0 2px #fff; }
+.high-contrast .cru-celda.es-secreta::before { box-shadow: inset 0 0 0 3px #FFD23F; }
+.high-contrast .cru-ficha { box-shadow: 0 0 0 2px #000; }
+
+/* ---------- la palabra secreta ---------- */
+.cru-secreta { position: absolute; inset: 0; z-index: 5; overflow: hidden auto; display: grid; color: #fff; background: radial-gradient(90% 70% at 50% 38%, color-mix(in srgb, var(--cru-fondo2) 90%, transparent), color-mix(in srgb, var(--cru-fondo) 97%, transparent)); }
+.cru-secreta__centro { margin: auto; width: min(100%, 60rem); padding: 1rem; display: grid; justify-items: center; gap: clamp(.8rem, 2.6vh, 1.6rem); position: relative; }
+.cru-secreta__titulo { margin: 0; font: 600 clamp(1.7rem, 1.2rem + 2.4vw, 3rem)/1.1 var(--font-display); color: var(--cru-toque); text-align: center; text-shadow: 0 .08em 0 rgba(0, 0, 0, .4); }
+.cru-secreta__palabra { --celda: min(calc((100vw - 2rem) / var(--n) * .98), 6rem, 17vh); position: relative; display: flex; justify-content: center; gap: .15rem; padding-block: 1.6rem 1rem; }
+.cru-secreta__palabra .cru-ficha { translate: 0 calc(var(--i) * var(--i) * .16rem); rotate: calc(var(--i) * 1.6deg); }
+.cru-secreta__rayos { position: absolute; max-width: none; left: 50%; top: 50%; width: min(150vw, 60rem); height: min(150vw, 60rem); margin: max(-75vw, -30rem) 0 0 max(-75vw, -30rem); animation: cru-rayos 40s linear infinite; pointer-events: none; }
+@keyframes cru-rayos { to { transform: rotate(360deg); } }
+.cru-secreta__estrellas { position: relative; display: flex; gap: .4rem; }
+.cru-secreta__estrella { width: 3.2rem; height: 3.2rem; }
+.cru-secreta__estrella:nth-child(2) { width: 4.1rem; height: 4.1rem; margin-top: -.7rem; }
+.cru-secreta__abajo { position: relative; display: flex; align-items: flex-end; justify-content: center; width: 100%; }
+.cru-secreta__lumi { flex: none; width: clamp(6.4rem, 17vw, 11rem); margin-right: -.7rem; z-index: 1; }
+.cru-secreta__lumi > svg { display: block; width: 100%; height: auto; overflow: visible; }
+.cru-postal { display: flex; width: fit-content; align-items: center; gap: .9rem; min-width: 0; max-width: 30rem; padding: .7rem .9rem .7rem .7rem; border-radius: .8rem; background: var(--cru-crema); color: var(--cru-tinta); box-shadow: inset 0 0 0 .3rem #fff, 0 .3rem 0 #CDA871, 0 1rem 1.8rem rgba(0, 0, 0, .4); rotate: 1.2deg; }
+.cru-postal__foto { flex: none; width: clamp(5rem, 15vw, 7.6rem); aspect-ratio: 30 / 38; border-radius: .4rem; overflow: hidden; box-shadow: 0 0 0 .22rem #fff, 0 .2rem .5rem rgba(80, 40, 0, .35); }
+.cru-postal__foto > svg { display: block; width: 100%; height: 100%; }
+.cru-postal__lugar { margin: 0 0 .2rem; font: 700 var(--fs-sm)/1.2 var(--font-body); color: #9A3A22; }
+.cru-postal__frase { margin: 0; font: 600 clamp(1.1rem, .95rem + .8vw, 1.5rem)/1.25 var(--font-display); text-wrap: balance; }
+.cru-secreta__acciones { display: flex; flex-wrap: wrap; justify-content: center; gap: .7rem; position: relative; }
+.cru-secreta__acciones:empty { display: none; }
+.cru-secreta__confeti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.cru-secreta__confeti i { position: absolute; top: -1.5rem; width: .6rem; height: .95rem; border-radius: .15rem; background: var(--c); animation: cru-confeti 3s linear infinite backwards; }
+@keyframes cru-confeti { from { transform: translateY(0) rotate(0); opacity: 1; } to { transform: translateY(105vh) rotate(640deg); opacity: .8; } }
+.reduce-motion .cru-secreta__confeti { display: none; }
+@media (max-width: 30rem) { .cru-postal { gap: .6rem; padding: .5rem .6rem .5rem .5rem; } }
+
+/* Cada cosa que se mueve, en su propia capa: así no obliga a repintar la ilustración que tiene debajo. */
+.cru-escenario, .cru-pista__lumi, .cru-secreta, .cru-secreta__lumi, .cru-secreta__rayos, .cru-secreta__confeti i, .cru-celda.es-cursor::after { will-change: transform; }
+/* Lumi junto a la pista: se mece entera (una capa); su animación de dentro obligaría a redibujarla en cada fotograma */
+.cru-pista__lumi > svg { animation: cru-mecida 3.6s ease-in-out infinite alternate; transform-origin: 50% 100%; will-change: transform; }
+@keyframes cru-mecida { from { transform: rotate(-3deg) scale(1.02, .98); } to { transform: rotate(3deg) translateY(-3%) scale(.98, 1.02); } }
+/* durante el vuelo de las letras, y detrás de la palabra secreta, todo lo demás se para */
+.cru-secreta.es-vuelo :is(.cru-secreta__lumi, .cru-secreta__confeti) *, .cru-secreta.es-vuelo .cru-secreta__rayos, .cru-partida:has(.cru-secreta, ~ .cru-secreta) :is(.cru-escenario, .cru-pista__lumi) * { animation-play-state: paused !important; }
+/* ---------- la barra que da ayudas ---------- */
+.cru-barra { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .3rem .6rem; color: #fff; font: 700 var(--fs-md)/1.2 var(--font-body); }
+.cru-barra__casillas { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .3rem; }
+.cru-barra__casillas i { height: 1rem; border-radius: .35rem; background: rgba(0, 0, 0, .38); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .28); }
+.cru-barra__casillas i.es-hecha { background: linear-gradient(180deg, #FFE792, #F2AE1D); box-shadow: inset 0 2px 0 #fff, 0 .12rem 0 #9A5F00; }
+.cru-barra__premio { grid-row: 1 / 3; grid-column: 2; display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border-radius: 1rem; background: rgba(255, 255, 255, .16); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .35); }
+.cru-barra__premio svg { width: 2.4rem; height: 2.4rem; }
+@media (max-height: 30rem) { .cru-secreta__centro { gap: .3rem; padding-block: .4rem; } .cru-secreta__titulo { font-size: 1.5rem; } .cru-secreta__palabra { padding-block: 1.1rem .4rem; } .cru-secreta__estrella { width: 2rem; height: 2rem; } .cru-secreta__estrella:nth-child(2) { width: 2.5rem; height: 2.5rem; margin-top: -.3rem; } .cru-secreta__lumi { width: 5rem; } .cru-postal__foto { width: 3.6rem; } }

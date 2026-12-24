@@ -102,6 +102,7 @@ export default function createStatsService(ctx) {
       byDifficulty: difficultyStats(user.id),
       byMode: modeStats(user.id),
       days: recentDays(user.id),
+      crosswords: ctx.services.crosswords?.records(user.id) ?? null, // null si este servidor no tiene crucigramas
     };
   }
 

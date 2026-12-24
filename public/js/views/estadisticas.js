@@ -5,6 +5,7 @@
 //     Stage (.estad-hero)      Lumi + bocadillo + «punto fuerte» / «para repasar»  |  6 StatTile (resumen)
 //     .estad-charts            Panel «Por planeta» (barras) · Panel «Por dificultad» (anillos) · Panel «Últimos 14 días» (columnas)
 //     Panel «Récords por modo» rejilla de tarjetas
+//     Panel «Crucigramas»      sus números, si hay crucigramas (perfil/crucigramas.js)
 //
 // Gráficos hechos con SVG/CSS del sistema (sin bibliotecas), con el valor escrito y texto alternativo. Los mensajes
 // de Lumi solo ANIMAN: aquí no se calcula ningún premio ni ninguna puntuación (todo viene del servidor).
@@ -16,6 +17,8 @@ import {
 } from '/js/ui/index.js';
 import { createMascot, planetEl, icon } from '/js/art/index.js';
 import { control } from '/js/core/control.js';
+import { playPath } from '/js/core/games.js';
+import { crosswordTiles } from '/js/views/perfil/crucigramas.js';
 import { loadPacks, failState, dayParts, fmtSeconds, modeIconEl } from '/js/views/perfil/social.js';
 
 const MAX_PLANETS = 5;        // planetas a la vista antes de «Ver todos»
@@ -55,20 +58,26 @@ export default async function view(ctx) {
   function paint(st, packs) {
     lumi?.destroy(); lumi = null;
     const t = st.totals ?? {};
+    const cross = crosswordTiles(st.crosswords);
+    const crossEl = cross && Panel({ title: 'Crucigramas', icon: 'crucigrama', pad: 'sm', class: 'estad-panel estad-cross' }, h('div.estad-cross__tiles', { role: 'group', aria: { label: 'Tus crucigramas' } }, cross));
+    if (!(t.answers > 0) && crossEl) {                      // solo ha jugado a los crucigramas
+      body.replaceChildren(h('div.estad__stack', crossEl, h('p.estad-note.estad-cross__more', 'Cuando juegues al Trivial, aquí verás también cómo vas en cada planeta.')));
+      return;
+    }
     if (!(t.answers > 0)) {
       body.replaceChildren(EmptyState({
         kind: 'resultados', size: 200,
         title: 'Aún no hay nada que contar',
         text: 'Juega tu primera partida y aquí verás cómo vas aprendiendo, planeta a planeta.',
-        action: Button({ label: '¡Jugar ahora!', icon: 'jugar', size: 'lg', shine: true, attrs: { 'data-autofocus': '' }, onClick: () => ctx.navigate('/jugar') }),
+        action: Button({ label: '¡Jugar ahora!', icon: 'jugar', size: 'lg', shine: true, attrs: { 'data-autofocus': '' }, onClick: () => ctx.navigate(playPath().slice(1)) }),
       }));
       return;
     }
     const heroEl = hero(st, packs);
     const planetsEl = byPack(st, packs), diffEl = byDifficulty(st), daysEl = byDay(st);
     const modesEl = byMode(st);
-    body.replaceChildren(h('div.estad__stack', heroEl, h('div.estad-charts', planetsEl, diffEl, daysEl), modesEl));
-    fx.stagger([heroEl, planetsEl, diffEl, daysEl, modesEl], { step: 70 });
+    body.replaceChildren(h('div.estad__stack', heroEl, h('div.estad-charts', planetsEl, diffEl, daysEl), modesEl, crossEl));
+    fx.stagger([heroEl, planetsEl, diffEl, daysEl, modesEl, crossEl].filter(Boolean), { step: 70 });
   }
 
   /* ---------- resumen + Lumi ---------- */

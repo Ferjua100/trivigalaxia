@@ -412,13 +412,13 @@ test('perfil público: datos visibles, relación conmigo y nada sensible', async
   const res = await ana.client.get('/api/profile/luiscometa');
   assert.equal(res.status, 200);
   const { profile } = res.body;
-  assert.deepEqual(Object.keys(profile).sort(), ['achievements', 'bestLeague', 'bestTrophies', 'equipped', 'friends', 'id', 'league', 'level', 'memberSince', 'online',
+  assert.deepEqual(Object.keys(profile).sort(), ['achievements', 'bestLeague', 'bestTrophies', 'crosswords', 'equipped', 'friends', 'id', 'league', 'level', 'memberSince', 'online',
     'packsOwned', 'packsTotal', 'relation', 'stars', 'stats', 'streak', 'trophies', 'username']);
   assert.deepEqual([profile.id, profile.username, profile.relation, profile.online, profile.friends], [luis.id, 'LuisCometa', 'none', null, null]);
   assert.deepEqual([profile.trophies, profile.league, profile.bestTrophies, profile.bestLeague], [160, 'bronce', 260, 'plata']);
   assert.deepEqual([profile.stars, profile.packsOwned, profile.packsTotal], [0, 2, 8]);
   // Quien no es amigo no ve lo más personal: racha, estadísticas, número de amigos ni mes de alta.
-  assert.deepEqual([profile.memberSince, profile.streak, profile.stats], [null, null, null]);
+  assert.deepEqual([profile.memberSince, profile.streak, profile.stats, profile.crosswords], [null, null, null, null]);
   assert.ok(profile.achievements.unlocked >= 1 && profile.achievements.total >= 45);
   assert.ok(profile.achievements.featured.length >= 1 && profile.achievements.featured.length <= 6);
   assert.deepEqual(Object.keys(profile.achievements.featured[0]).sort(), ['icon', 'id', 'maxTier', 'name', 'tier', 'tierName']);
@@ -473,7 +473,7 @@ test('estadísticas: totales, por planeta, por dificultad, por modo y por día; 
   activity.recordGame({ userId: id, mode: 'quick', online: true, packIds: ['alfa'], difficulty: 3, correct: 5, total: 5, score: 800, maxStreak: 5, place: 1, players: 3, won: true });
 
   const stats = (await client.get('/api/stats')).body;
-  assert.deepEqual(Object.keys(stats).sort(), ['bestPack', 'byDifficulty', 'byMode', 'byPack', 'days', 'records', 'totals', 'weakestPack']);
+  assert.deepEqual(Object.keys(stats).sort(), ['bestPack', 'byDifficulty', 'byMode', 'byPack', 'crosswords', 'days', 'records', 'totals', 'weakestPack']);
   assert.deepEqual(stats.totals, { games: 3, answers: 25, correct: 18, accuracy: 72, bestStreak: 9, perfectGames: 1, onlineGames: 1, onlineWins: 1, avgMs: 3880, daysPlayed: 2 });
   assert.deepEqual([stats.records.bestStreak, stats.records.loginStreak, stats.records.stars], [9, 2, 0]);
 

@@ -366,7 +366,7 @@ export default async function tutorial(ctx) {
     if (terminando) return;
     terminando = true;
     vista(paso).leave?.();
-    if (celebrar) { ctx.sfx.play('win'); ctx.particles.confetti({ count: 90 }); escena.say(yaHecho ? '¡Repaso terminado! Ya lo sabes todo.' : '¡Ya lo sabes todo! ¡A conquistar la galaxia!', 'celebrate', 0); }
+    if (celebrar) { ctx.sfx.play('win'); ctx.particles.confetti({ count: 90 }); escena.say(yaHecho ? '¡Repaso terminado! Ya lo sabes todo.' : '¡Ya sabes jugar al Trivial! ¡A conquistar la galaxia!', 'celebrate', 0); }
     if (!yaHecho) {
       try {
         const res = await ctx.api.post('/me/flags', { key: 'tutorialDone', value: true });

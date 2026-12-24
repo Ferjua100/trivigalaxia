@@ -143,7 +143,7 @@ export function createHub(ctx) {
     for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt++) {
       let code = '';
       for (let i = 0; i < ROOM.codeLength; i++) code += ROOM.codeAlphabet[randomInt(ROOM.codeAlphabet.length)];
-      if (!hub.rooms.has(code) && !containsProfanity(code)) return code;
+      if (!hub.rooms.has(code) && !ctx.services.crosswordRooms?.rooms.has(code) && !containsProfanity(code)) return code;
     }
     throw errors.internal('Ahora mismo no se pueden crear más salas. Inténtalo dentro de un momento.');
   }
@@ -282,13 +282,19 @@ export function createHub(ctx) {
   };
 
   /** Si el asiento es de otra sala que ya no está en juego, se abandona sola; si está jugando, error. */
-  hub.releaseSeat = (key, exceptRoom = null) => {
+  hub.releaseOwn = (key, exceptRoom = null) => {
     const seat = hub.seats.get(key);
     if (!seat || seat.room === exceptRoom) return;
     if (isPlaying(seat.room)) {
       throw rtError('already_in_room', 'Ya estás en una partida. Termínala o sal de ella antes de entrar en otra.', 409, { code: seat.room.code });
     }
     hub.leave(seat.room, seat.member, 'left');
+  };
+
+  /** Lo mismo en los dos juegos: nadie se sienta aquí mientras juega un crucigrama en línea (docs/CRUCIGRAMAS.md §6.6), ni al revés. */
+  hub.releaseSeat = (key, exceptRoom = null) => {
+    ctx.services.crosswordRooms?.releaseOwn(key);
+    hub.releaseOwn(key, exceptRoom);
   };
 
   /** Crea una sala privada o de clase y sienta (o pone al mando) a quien la crea. */
@@ -522,6 +528,7 @@ export function createHub(ctx) {
     const seat = hub.seats.get(key);
     if (seat && user.onlinePermission === 'off') hub.leave(seat.room, seat.member, 'not_allowed');
     for (const conn of ctx.gateway.connectionsOfUser(userId)) conn.send(hub.sessionFor(conn));
+    ctx.services.crosswordRooms?.permissionChanged(userId);
   };
 
   /**

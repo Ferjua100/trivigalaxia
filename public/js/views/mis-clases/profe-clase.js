@@ -15,6 +15,7 @@ import { ProgressTab } from './profe-seguimiento.js';
 import { SettingsTab } from './profe-ajustes.js';
 import { StudentView } from './profe-ficha.js';
 import { openGiftDialog } from './profe-premios.js';
+import { gameAvailable } from '/js/core/games.js';
 
 const TABS = ['deberes', 'alumnos', 'seguimiento', 'ajustes'];
 const WATCH_MS = 8000;                        // cada cuánto se mira si ha entrado alguien (solo cuando se está esperando)
@@ -28,7 +29,7 @@ export function GroupView(ctx) {
 
   const header = ScreenHeader({ title: 'Clase', icon: 'clase', back: '/mis-clases', backLabel: 'Volver a mis clases' });
   const sendBtn = Button({ label: 'Mandar deberes', icon: 'misiones', href: newUrl, dataset: { act: 'mandar' } });
-  const giftBtn = Button({ label: 'Dar monedas', icon: 'moneda', variant: 'secondary', dataset: { act: 'monedas' }, onClick: () => giveCoins() });
+  const giftBtn = Button({ ...(gameAvailable('crosswords') ? { label: 'Dar un premio', icon: 'regalo' } : { label: 'Dar monedas', icon: 'moneda' }), variant: 'secondary', dataset: { act: 'monedas' }, onClick: () => giveCoins() });
   const actions = h('div.mcp-actions',
     giftBtn,
     Button({ label: 'Partida en directo', icon: 'jugar', variant: 'secondary', dataset: { act: 'directo' }, onClick: () => ctx.navigate('/clase', { query: { nombre: S.group.name } }) }),

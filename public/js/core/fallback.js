@@ -5,6 +5,7 @@ import { h } from './dom.js';
 import { ws } from './ws.js';
 import { loadArt, safeArt } from './art.js';
 import { session } from './session.js';
+import { gameHome } from './games.js';
 import { Button } from '../ui/button.js';
 import { Panel } from '../ui/panel.js';
 import { Placeholder } from '../ui/layout.js';
@@ -27,7 +28,7 @@ function scene({ art, kicker, title, text, actions, extra }) {
       h('div.fallback__actions', actions)));
 }
 
-const home = () => (session.authed ? '/inicio' : '/');
+const home = () => (session.authed ? gameHome() : '/');
 
 /** Ruta registrada cuya vista aún no existe. */
 export async function placeholderView(ctx) {

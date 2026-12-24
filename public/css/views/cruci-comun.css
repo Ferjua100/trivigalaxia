@@ -1,0 +1,46 @@
+/* TriviGalaxia — lo común a las pantallas de crucigramas: el fondo verde petróleo del álbum de Lumi, las tarjetas de papel y las ayudas. */
+.cruc { --cruc-papel: #FFF6E0; --cruc-tinta: #3B2412; --cruc-teja: #A3321F; --cruc-oro: #FFD23F; color: #fff; position: relative; isolation: isolate; gap: var(--sp-4); }
+/* fondo propio a toda la pantalla: líneas de mapa muy suaves sobre verde petróleo */
+.cruc::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(60rem 34rem at 82% -8%, rgba(255, 209, 102, .2), transparent 62%), radial-gradient(52rem 34rem at 6% 104%, rgba(74, 188, 178, .28), transparent 65%),
+    repeating-radial-gradient(circle at 18% 22%, transparent 0 44px, rgba(255, 255, 255, .035) 44px 46px), repeating-radial-gradient(circle at 88% 78%, transparent 0 58px, rgba(255, 255, 255, .03) 58px 60px), linear-gradient(170deg, #1B5C63, #0E3540 62%, #0A2831); }
+.high-contrast .cruc::before { background: #04161B; }
+
+.cruc-cabeza { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; }
+.cruc-cabeza h1 { margin: 0; font: 600 var(--fs-2xl)/1.05 var(--font-display); }
+.cruc-cabeza p { margin: .15rem 0 0; font: 700 var(--fs-md)/1.25 var(--font-body); color: #CFE9E4; }
+.cruc-cabeza__cifras { display: flex; flex-wrap: wrap; gap: .5rem; }
+.cruc .cru-chapa .glyph, .cruc-juego .cru-chapa .glyph { width: 1.25em; height: 1.25em; }
+
+/* tarjeta de papel */
+.cruc-papel { position: relative; border-radius: 1.4rem; background: var(--cruc-papel); color: var(--cruc-tinta); box-shadow: inset 0 2px 0 #fff, 0 .32rem 0 #CDA871, 0 .9rem 1.6rem rgba(0, 0, 0, .3); }
+.high-contrast .cruc-papel { outline: 3px solid #000; }
+.cruc-cargando { display: grid; gap: var(--sp-4); }
+
+/* lote de ayudas: dibujo y cantidad */
+.cruc-lote { display: inline-flex; flex-wrap: wrap; gap: .3rem; }
+.cruc-lote__una { display: inline-flex; align-items: center; gap: .15rem; font: 600 var(--fs-md)/1 var(--font-display); }
+.cruc-lote__una > svg { width: 1.9rem; height: 1.9rem; }
+
+/* ---------- ventana de ayudas ---------- */
+.modal--cruci .cruc-ayudas { display: grid; gap: .8rem; text-align: left; }
+.cruc-ayudas__hero > svg { width: 5.4rem; height: 5.4rem; filter: drop-shadow(0 .4rem .6rem rgba(0, 0, 0, .4)); }
+.cruc-ayudas__barra { padding: .8rem .9rem; border-radius: 1.1rem; background: linear-gradient(180deg, #24707A, #164A52); }
+.cruc-ayudas__titulo { margin: .3rem 0 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2rem .8rem; font: 600 var(--fs-lg)/1.1 var(--font-display); }
+.cruc-ayudas__titulo small { font: 700 var(--fs-sm)/1.2 var(--font-body); opacity: .85; }
+.cruc-ayudas__mas { justify-self: center; }
+.cruc-ayudas__aviso { margin: 0; padding: .6rem .9rem; border-radius: .9rem; background: #8E1F3A; color: #fff; font-weight: 700; }
+.cruc-formas, .cruc-tienda { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+.cruc-forma__cuerpo { appearance: none; border: 0; width: 100%; min-height: 3rem; display: flex; align-items: center; gap: .7rem; padding: .4rem .7rem; border-radius: 1rem; text-align: left; background: rgba(255, 255, 255, .1); color: inherit; font: 700 var(--fs-md)/1.2 var(--font-body); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .16); }
+button.cruc-forma__cuerpo { cursor: pointer; } button.cruc-forma__cuerpo:hover { background: rgba(255, 255, 255, .18); }
+button.cruc-forma__cuerpo:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.cruc-forma__icono { flex: none; font-size: 1.7rem; display: grid; place-items: center; width: 2rem; height: 2rem; } .cruc-forma__icono svg { width: 100%; height: 100%; }
+.cruc-forma__texto { flex: 1; min-width: 0; }
+.cruc-forma.es-hecha .cruc-forma__cuerpo { opacity: .72; box-shadow: none; }
+.cruc-forma__hecho { color: #7CF5C4; font-size: 1.4rem; }
+.cruc-tienda { grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); }
+.cruc-tienda__una { display: flex; align-items: center; gap: .6rem; padding: .5rem .6rem; border-radius: 1rem; background: rgba(0, 0, 0, .22); }
+.cruc-tienda__una.es-la-que-falta { box-shadow: inset 0 0 0 3px #FFD23F; }
+.cruc-tienda__icono { flex: none; position: relative; } .cruc-tienda__icono > svg { display: block; width: 2.7rem; height: 2.7rem; }
+.cruc-tienda__icono b { position: absolute; right: -.35rem; bottom: -.25rem; padding: .1rem .35rem; border-radius: 99px; background: #FFF6E0; color: #3B2412; font: 700 .78rem/1.1 var(--font-body); }
+.cruc-tienda__texto { flex: 1; min-width: 0; display: grid; } .cruc-tienda__texto b { font: 600 var(--fs-md)/1.1 var(--font-display); } .cruc-tienda__texto small { font: 600 var(--fs-xs)/1.2 var(--font-body); opacity: .88; }

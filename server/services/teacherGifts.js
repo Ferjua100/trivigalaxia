@@ -29,7 +29,8 @@ export default function createTeacherGiftsService(ctx) {
     markSeen: db.prepare('UPDATE teacher_gifts SET seen = 1 WHERE id = ? AND user_id = ? AND seen = 0'),
   };
 
-  function parseGift(input) {
+  /** Lo común a cualquier premio de clase (monedas o ayudas): para quién, por qué y el identificador del envío. */
+  function parseCommon(input) {
     const body = v.object(input);
     const requestId = v.string(body.requestId, 'identificador del envío', { field: 'requestId', min: 1, max: 64 });
     if (!REQUEST_ID.test(requestId)) throw errors.validation('El identificador del envío no es válido.', { field: 'requestId' });
@@ -37,11 +38,11 @@ export default function createTeacherGiftsService(ctx) {
       groupId: v.id(body.groupId, 'clase', { field: 'groupId' }),
       userIds: body.userIds === 'all' ? 'all'
         : v.array(body.userIds, 'alumnos', { field: 'userIds', min: 1, max: GROUPS.maxMembers, unique: true, of: (id, name) => v.id(id, name, { field: 'userIds' }) }),
-      coins: v.int(body.coins, 'monedas', { field: 'coins', min: CONTROL.giftMin, max: CONTROL.giftMax }),
       reason: v.oneOf(body.reason, 'motivo', CONTROL.giftReasons.map((reason) => reason.id), { field: 'reason' }),
       requestId,
     };
   }
+  const parseGift = (input) => ({ ...parseCommon(input), coins: v.int(input.coins, 'monedas', { field: 'coins', min: CONTROL.giftMin, max: CONTROL.giftMax }) });
 
   /** A quién va el premio: todos tienen que estar en la clase ahora mismo. */
   function receiversOf(groupId, userIds) {
@@ -112,5 +113,5 @@ export default function createTeacherGiftsService(ctx) {
     ctx.registry.addMeNotice('gifts', (user) => sql.unseen.all(user.id));
   }
 
-  return { send, list, markSeen, init, NOTICES_MAX };
+  return { send, list, markSeen, init, parseCommon, receiversOf, NOTICES_MAX };
 }

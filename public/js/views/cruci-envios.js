@@ -1,0 +1,127 @@
+// TriviGalaxia — DE TUS AMIGOS · #/crucigramas/envios : los crucigramas que te han enviado y los que has enviado tú.
+// Datos: GET /api/crosswords/sends. Cada envío es una postal: se juega, y al terminarlo se ven los dos resultados y se contesta con un
+// gesto. Sin texto libre. Lo que llega mientras se mira (uno nuevo, un resultado, un gesto) sale solo.
+import { h, mount, fx } from '/js/core/dom.js';
+import { Button, EmptyState, IconButton, Segmented, Skeleton, confirmDialog, toast } from '/js/ui/index.js';
+import { onControl } from '/js/core/control.js';
+import { roomClient as rc } from '/js/online/room-client.js';
+import { sendCardArt } from '/js/art/crucigramas/diario.js';
+import { helpIconEl, lumiMapEl } from '/js/art/crucigramas/iconos.js';
+import { SEND_GESTURES } from '/shared/crosswords.js';
+import { cruCss, diaTexto, fallo, pantalla, playTitle } from './cruci-partida/comun.js';
+
+const DAY = 86_400_000;
+const mark = (r) => (r ? { stars: r.stars, helps: r.helps + r.told } : null);
+const title = (s) => (s.kind === 'daily' ? `El del ${diaTexto(s.day)}` : s.kind === 'map' ? `${playTitle({ play: s.puzzle, map: s.map, n: s.n, kind: 'map' }).title} · Nivel ${s.n}` : 'Crucigrama');
+function left(expiresAt) {
+  const days = Math.ceil((Date.parse(expiresAt) - rc.serverNow()) / DAY);
+  return days <= 1 ? 'Último día' : `Quedan ${days} días`;
+}
+
+export default async function view(ctx) {
+  await cruCss('envios');
+  const el = pantalla('cruc-envios');
+  let data = null, side = 'received', answering = null, painted = false;      // answering: id del envío con los gestos abiertos
+  const bodyEl = h('div.cruc-envios__cuerpo');
+  const leftEl = h('p.cruc-envios__quedan');
+  const tabs = h('div.cruc-envios__pestanas');
+  let picker = null;
+
+  /* ---------- una postal ---------- */
+  function card(s) {
+    const mine = s.mine, them = s.friend.username;
+    const [my, their] = mine ? [s.results.from, s.results.to] : [s.results.to, s.results.from];
+    const [myGesture, theirGesture] = mine ? [s.gestures.from, s.gestures.to] : [s.gestures.to, s.gestures.from];
+    const open = !mine && (s.status === 'pending' || s.status === 'started');
+    const note = s.status === 'done' ? (myGesture != null ? `Le has dicho: «${SEND_GESTURES[myGesture]}»` : '')
+      : s.status === 'expired' ? 'Se acabó el tiempo' : mine ? `${s.status === 'started' ? 'Lo está haciendo' : 'Aún no lo ha empezado'} · ${left(s.expiresAt)}` : left(s.expiresAt);
+    const actions = answering === s.id ? [gestures(s)] : [
+      open ? Button({ label: s.status === 'started' ? 'Seguir' : '¡Jugar!', icon: 'jugar', dataset: { act: 'jugar' }, onClick: () => ctx.navigate(`/crucigramas/jugar/${s.play}`) }) : null,
+      s.canGesture ? Button({ label: 'Contestar', icon: 'corazon', size: 'sm', dataset: { act: 'contestar' }, onClick: () => { answering = s.id; paint(); el.querySelector(`[data-envio="${s.id}"] .cruc-gesto`)?.focus({ preventScroll: true }); } }) : null,
+      mine ? null : IconButton({ icon: 'borrar', label: `Quitar el de ${them}`, size: 'sm', round: true, variant: 'ghost', class: 'cruc-envios__quitar', dataset: { act: 'quitar' }, onClick: () => discard(s) }),
+    ].filter(Boolean);
+    const art = sendCardArt({
+      map: s.map ?? 'barrio', title: title(s), friend: { name: them, avatar: s.friend.equipped?.avatar ?? 'lumi' }, side: mine ? 'to' : 'from', state: open && s.status === 'pending' ? 'new' : s.status,
+      mine: mark(my), theirs: mark(their), gesture: theirGesture != null ? SEND_GESTURES[theirGesture] : null, note, rows: s.rows.length ? s.rows : undefined, actions,
+    });
+    return h('li.cruc-envios__uno', { class: { 'es-nuevo': s.news }, dataset: { envio: s.id } }, art, s.news ? h('span.cruc-envios__nuevo', '¡Nuevo!') : null);
+  }
+  function gestures(s) {
+    return h('div.cruc-envios__gestos', { role: 'group', aria: { label: `Contesta a ${s.friend.username}` } }, SEND_GESTURES.map((g, i) => h('button.cruc-gesto', { type: 'button', 'on:click': async (e) => {
+      const all = [...e.currentTarget.parentElement.children];
+      ctx.sfx.play('pop');
+      for (const b of all) b.disabled = true;
+      try {
+        const { send } = await ctx.api.post(`/crosswords/sends/${s.id}/gesture`, { i });
+        replace(send); answering = null; paint();
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+        toast(err?.isNetwork ? 'No hay conexión. Prueba otra vez en un momento.' : err.message, { type: 'error', id: 'cruci-gesto' });
+        answering = null; load();
+      }
+    } }, g)));
+  }
+  const replace = (send) => { for (const k of ['received', 'sent']) data[k] = data[k].map((x) => (x.id === send.id ? send : x)); };
+
+  async function discard(s) {
+    if (s.status !== 'done' && s.status !== 'expired' && !await confirmDialog({ title: '¿Quitar este crucigrama?', message: `Ya no podrás hacerlo. ${s.friend.username} no se entera.`, confirmLabel: 'Quitar', cancelLabel: 'Dejarlo' })) return;
+    try { await ctx.api.delete(`/crosswords/sends/${s.id}`); data.received = data.received.filter((x) => x.id !== s.id); ctx.session.refresh(); paint(); } catch (e) {
+      if (e?.name === 'AbortError') return;
+      if (e?.status === 404) load(); else toast(e?.isNetwork ? 'No hay conexión. Prueba otra vez en un momento.' : e.message, { type: 'error', id: 'cruci-quitar' });
+    }
+  }
+
+  /* ---------- pintar ---------- */
+  function paint() {
+    if (!data.allowed) {
+      tabs.hidden = true; leftEl.hidden = true;
+      mount(bodyEl, EmptyState({ art: 'adultos', title: 'Jugar con otros está apagado', text: 'Pide a un adulto que lo active en la Zona de adultos.', action: Button({ label: 'Volver', variant: 'secondary', sound: 'back', onClick: () => ctx.back('/crucigramas') }) }));
+      return;
+    }
+    tabs.hidden = false; leftEl.hidden = false;
+    const toPlay = data.received.filter((s) => s.status === 'pending' || s.status === 'started').length;
+    const key = `${toPlay}`;
+    if (picker?.key !== key) {
+      picker = { key, el: Segmented({ options: [{ value: 'received', label: toPlay ? `Para ti (${toPlay})` : 'Para ti' }, { value: 'sent', label: 'Enviados' }], value: side, label: 'Qué crucigramas ver', fill: true, onChange: (v) => { side = v; answering = null; paint(); } }) };
+      mount(tabs, picker.el);
+    }
+    leftEl.textContent = data.leftToday ? `Hoy te ${data.leftToday === 1 ? 'queda 1 envío' : `quedan ${data.leftToday} envíos`}` : 'Hoy ya has enviado todos los que puedes';
+    const list = data[side];
+    if (!list.length) {
+      mount(bodyEl, h('div.cruc-envios__vacio.cruc-papel', h('span.cruc-envios__lumi', { aria: { hidden: 'true' } }, lumiMapEl('barrio', { size: null, mood: 'wave', animated: true })),
+        h('div', h('h2', side === 'received' ? 'Todavía no te han enviado ninguno' : 'Todavía no has enviado ninguno'),
+          h('p', 'Termina un crucigrama y pulsa «Enviar a un amigo». Cuando lo acabe, veréis quién lo ha sacado mejor y ganaréis una ayuda.')),
+        Button({ label: 'Ir a los mapas', icon: 'aventura', onClick: () => ctx.navigate('/crucigramas/mapas') })));
+      return;
+    }
+    mount(bodyEl, h('ul.cruc-envios__lista', list.map(card)));
+  }
+
+  async function load() {
+    try {
+      const next = await ctx.api.get('/crosswords/sends', { signal: ctx.signal });
+      if (ctx.signal.aborted) return;
+      data = next;
+      // entra por donde hay novedades
+      if (!painted && !data.received.some((s) => s.news || s.status === 'pending' || s.status === 'started') && data.sent.some((s) => s.news)) side = 'sent';
+      paint();
+      if (!painted) { painted = true; fx.stagger([...bodyEl.querySelectorAll('.cruc-envios__uno')].slice(0, 6), { step: 60 }); }
+      if ([...data.received, ...data.sent].some((s) => s.news)) ctx.api.post('/crosswords/sends/seen', {}).then(() => ctx.session.refresh()).catch(() => {});
+    } catch (e) {
+      if (e?.name === 'AbortError' || ctx.signal.aborted) return;
+      tabs.hidden = true; leftEl.hidden = true;
+      mount(bodyEl, fallo(ctx, e, () => { mount(bodyEl, Skeleton({ width: '100%', height: '16rem', radius: '1.2rem' })); load(); }));
+    }
+  }
+
+  mount(el,
+    h('header.cruc-cabeza', h('div', h('h1', 'De tus amigos'), h('p', 'Enviaos crucigramas y a ver quién los saca mejor')), h('span.cruc-envios__dibujo', { aria: { hidden: 'true' } }, helpIconEl('send', { size: null }))),
+    h('div.cruc-envios__barra', tabs, leftEl), bodyEl);
+  tabs.hidden = true;
+  mount(bodyEl, Skeleton({ width: '100%', height: '16rem', radius: '1.2rem' }));
+  load();
+  for (const t of ['cw_send_new', 'cw_send_done', 'cw_send_gesture', 'friends_update', 'permission']) ctx.onCleanup(rc.on(t, () => load()));
+  ctx.on(document, 'visibilitychange', () => { if (data && !document.hidden) load(); });
+  onControl(ctx, () => load());
+  return el;
+}

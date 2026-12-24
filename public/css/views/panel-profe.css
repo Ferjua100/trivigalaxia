@@ -14,7 +14,8 @@
 
 /* rejilla general */
 .pnl__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); align-items: start; }
-.pnl__side { display: grid; gap: var(--sp-4); min-width: 0; }
+.pnl__side, .pnl__main { display: grid; gap: var(--sp-4); min-width: 0; }
+@media (min-width: 44rem) { .pnl-crosswords .pnl-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; } }
 @media (min-width: 68.75rem) {
   .pnl__grid { grid-template-columns: minmax(0, 1.72fr) minmax(19rem, 1fr); }
   .pnl-store { grid-column: 1 / -1; }
@@ -65,3 +66,6 @@
 /* Ayudas de lectura: la letra para dislexia y la grande ocupan más; las tarjetas se ensanchan para no partir palabras. */
 .dyslexia .pnl-packs { grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
 :is(.large-text, .dyslexia) .pnl-planets .panel__head { flex-wrap: wrap; }
+
+/* «Crucigramas online» con el juego entero apagado: se ve, pero no se toca */
+.pnl-switch.is-idle { opacity: .6; cursor: default; }

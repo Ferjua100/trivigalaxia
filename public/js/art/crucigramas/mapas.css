@@ -1,0 +1,80 @@
+/* TriviGalaxia · Arte — CRUCIGRAMAS: escenas de los mapas (/js/art/crucigramas/mapas.js). La carga la pantalla con useCss(CRU_MAPS_CSS).
+   Solo se mueven figuras sueltas, con transform y opacity. Todo se para con «menos movimiento» y con .tga-paused. */
+.cru-escena { position: relative; width: 100%; aspect-ratio: 2400 / 1240; overflow: hidden; contain: strict; user-select: none; -webkit-user-select: none; pointer-events: none; }
+.cru-lamina, .cru-figura { position: absolute; max-width: none; }
+.cru-lamina { inset: 0; width: 100%; height: 100%; }
+.cru-figura { overflow: visible; transform-origin: 50% 50%; will-change: transform; }
+.cru-estampa { width: 100%; height: 100%; }
+
+.cru-mece { animation: cru-mece 4.6s ease-in-out infinite; }
+@keyframes cru-mece { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3.5deg); } }
+.cru-flota { animation: cru-flota 5s ease-in-out infinite; }
+@keyframes cru-flota { 0%, 100% { transform: translateY(3%) rotate(-1deg); } 50% { transform: translateY(-4%) rotate(1.2deg); } }
+.cru-ondea { animation: cru-ondea 2.6s ease-in-out infinite; }
+@keyframes cru-ondea { 0%, 100% { transform: skewY(-4deg) scaleX(1); } 50% { transform: skewY(5deg) scaleX(.93); } }
+.cru-cruza { animation: cru-cruza 90s linear infinite; }
+@keyframes cru-cruza { from { transform: translateX(var(--de, 0)); } to { transform: translateX(var(--a, 1000%)); } }
+.cru-chorro { animation: cru-chorro 1.1s ease-in-out infinite alternate; }
+@keyframes cru-chorro { from { transform: scale(.96, .93); } to { transform: scale(1.03, 1.05); } }
+.cru-humo { animation: cru-humo 4.5s ease-out infinite; }
+@keyframes cru-humo { 0% { transform: translateY(16%) scale(.8); opacity: 0; } 25% { opacity: 1; } 100% { transform: translate(8%, -34%) scale(1.25); opacity: 0; } }
+.cru-llama { animation: cru-llama .7s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+@keyframes cru-llama { from { transform: scale(1.03, .93) skewX(-2deg); } to { transform: scale(.96, 1.07) skewX(3deg); } }
+.cru-gira { animation: cru-gira 60s linear infinite; }
+@keyframes cru-gira { to { transform: rotate(var(--vuelta, 360deg)); } }
+.cru-luz { animation: cru-luz 3.2s ease-in-out infinite; }
+@keyframes cru-luz { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
+.cru-salta { animation: cru-salta 2.8s cubic-bezier(.3, 0, .5, 1) infinite; transform-origin: 50% 100%; }
+@keyframes cru-salta { 0%, 62%, 100% { transform: none; } 70% { transform: scale(1.05, .92); } 82% { transform: translateY(-12%) scale(.97, 1.04); } 93% { transform: scale(1.04, .94); } }
+.cru-pasea { animation: cru-pasea 16s linear infinite; }
+@keyframes cru-pasea { 0% { transform: translateX(0); } 46% { transform: translateX(var(--a, 100%)); } 50% { transform: translateX(var(--a, 100%)) scaleX(-1); } 96% { transform: translateX(0) scaleX(-1); } 100% { transform: translateX(0); } }
+.cru-cae { animation: cru-cae 11s linear infinite; }
+@keyframes cru-cae { 0% { transform: translate(0, 0) rotate(0); opacity: 0; } 8% { opacity: 1; } 90% { opacity: 1; } 100% { transform: translate(var(--dx, 200%), var(--dy, 900%)) rotate(300deg); opacity: 0; } }
+.cru-barre { animation: cru-barre 9s ease-in-out infinite; }
+@keyframes cru-barre { 0%, 100% { transform: rotate(var(--de, -12deg)); } 50% { transform: rotate(var(--a, 14deg)); } }
+
+.tga-paused .cru-figura { animation-play-state: paused; }
+
+
+
+/* atracciones: la noria gira y cada cabina se mantiene derecha; el vagón sube la cuesta; los caballitos trotan */
+.cru-noria { animation: cru-noria 80s linear infinite; }
+@keyframes cru-noria { from { transform: rotate(var(--g)) translateX(var(--r)) rotate(calc(var(--g) * -1)); } to { transform: rotate(calc(var(--g) + 360deg)) translateX(var(--r)) rotate(calc(var(--g) * -1 - 360deg)); } }
+.cru-sube { animation: cru-sube 6s ease-in-out infinite; }
+@keyframes cru-sube { 0%, 100% { transform: translate(-1.5%, 5%); } 50% { transform: translate(1.5%, -2%); } }
+.cru-trota { animation: cru-trota 3s ease-in-out infinite; }
+@keyframes cru-trota { 0%, 100% { transform: translateY(5%); } 50% { transform: translateY(-6%); } }
+/* campamento: estrella fugaz */
+.cru-fugaz { opacity: 0; animation: cru-fugaz 9s linear infinite; }
+@keyframes cru-fugaz { 0%, 82% { transform: translate(-60%, 60%); opacity: 0; } 86% { opacity: 1; } 96%, 100% { transform: translate(120%, -120%); opacity: 0; } }
+
+/* menos movimiento: todo quieto. Las cabinas de la noria conservan su sitio en la rueda. */
+@media (prefers-reduced-motion: reduce) { .cru-figura { animation: none !important; will-change: auto; } .cru-noria { transform: rotate(var(--g)) translateX(var(--r)) rotate(calc(var(--g) * -1)); } }
+.reduce-motion .cru-figura { animation: none !important; will-change: auto; }
+.reduce-motion .cru-noria { transform: rotate(var(--g)) translateX(var(--r)) rotate(calc(var(--g) * -1)); }
+
+/* pirata: el galeón cabecea despacio */
+.cru-mareja { animation: cru-mareja 7s ease-in-out infinite; }
+@keyframes cru-mareja { 0%, 100% { transform: translateY(0) rotate(-1.1deg); } 50% { transform: translateY(1.4%) rotate(1.3deg); } }
+
+/* hotel: el ascensor sube y baja un poco dentro de su jaula */
+.cru-ascensor { animation: cru-ascensor 9s ease-in-out infinite; }
+@keyframes cru-ascensor { 0%, 18%, 100% { transform: translateY(11%); } 50%, 68% { transform: translateY(-14%); } }
+
+/* puerto: bruma que va y viene. jardín: gotas de la regadera y mariposas */
+.cru-bruma { animation: cru-bruma 26s ease-in-out infinite; }
+@keyframes cru-bruma { 0%, 100% { transform: translateX(-4%); opacity: .8; } 50% { transform: translateX(40%); opacity: .45; } }
+.cru-gotas { animation: cru-gotas 1.5s linear infinite; }
+@keyframes cru-gotas { 0% { transform: translateY(-14%); opacity: 0; } 20%, 75% { opacity: 1; } 100% { transform: translateY(16%); opacity: 0; } }
+.cru-aletea { animation: cru-aletea 3.6s ease-in-out infinite; }
+@keyframes cru-aletea { 0%, 100% { transform: translate(0, 0) scaleX(1); } 12% { transform: translate(6%, -10%) scaleX(.5); } 25% { transform: translate(16%, -22%) scaleX(1); } 37% { transform: translate(22%, -14%) scaleX(.5); } 50% { transform: translate(26%, 2%) scaleX(1); } 62% { transform: translate(18%, 10%) scaleX(.5); } 75% { transform: translate(8%, 12%) scaleX(1); } 88% { transform: translate(2%, 6%) scaleX(.5); } }
+
+/* juguetería: peonzas y tren. robots: chispas y ondas */
+.cru-baila { animation: cru-baila 2.2s ease-in-out infinite; }
+@keyframes cru-baila { 0%, 100% { transform: translateX(-6%) rotate(-9deg); } 50% { transform: translateX(6%) rotate(9deg); } }
+.cru-traquetea { animation: cru-traquetea .9s ease-in-out infinite; }
+@keyframes cru-traquetea { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.6%); } }
+.cru-chispa { animation: cru-chispa 2.2s linear infinite; }
+@keyframes cru-chispa { 0%, 60%, 74%, 100% { opacity: 0; } 62%, 70% { opacity: 1; } 66% { opacity: .3; } }
+.cru-onda { animation: cru-onda 2.6s ease-out infinite; }
+@keyframes cru-onda { 0% { transform: scale(.3); opacity: 0; } 25% { opacity: .9; } 100% { transform: scale(1.15); opacity: 0; } }

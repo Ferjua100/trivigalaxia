@@ -11,6 +11,9 @@ Los números del juego viven en `shared/constants.js` y el catálogo cosmético 
 > **Nombre del modo:** de cara al jugador el modo de mapa galáctico se llama **«Campaña»** (nunca «Aventura»).
 > El identificador interno sigue siendo `adventure` y los ids de logros `aventura-*` no cambian (no se muestran).
 
+> **Dos juegos, una cuenta:** desde diciembre de 2026 la aplicación tiene dentro el Trivial (todo lo que describe este documento) y los **Crucigramas** (docs/CRUCIGRAMAS.md).
+> Al entrar se elige en «¿A qué jugamos hoy?». Monedas, nivel, amigos, logros, misiones, tienda y perfil son los mismos.
+
 ## 1. Principios
 
 1. **Calidad de juego comercial**: cada pantalla animada, con sonido, respuesta inmediata a cada clic,

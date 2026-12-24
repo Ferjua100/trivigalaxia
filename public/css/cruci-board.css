@@ -1,0 +1,57 @@
+/* TriviGalaxia — el tablero de crucigramas en juego (/js/ui/cruci-board.js). El dibujo está en /js/art/crucigramas/tablero.css;
+   aquí, lo que pone la jugada: comprobando, sin red, la mirada del compañero, avisos y el intento de la palabra secreta. */
+
+/* fila comprobándose: las fichas hacen la ola (se nota que «está en ello» aunque la red vaya lenta) */
+.cru-fila.es-mirando .cru-ficha { animation: cru-ola .7s ease-in-out infinite; }
+.cru-fila.es-mirando .cru-celda:nth-child(2n) .cru-ficha { animation-delay: .1s; } .cru-fila.es-mirando .cru-celda:nth-child(3n) .cru-ficha { animation-delay: .2s; }
+@keyframes cru-ola { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-13%); } }
+/* sin red: la palabra se queda puesta, esperando */
+.cru-fila.es-esperando::after { content: ''; position: absolute; inset: -.16rem; border-radius: .9rem; border: 3px dashed #FFD23F; pointer-events: none; }
+.cru-fila.es-esperando .cru-ficha { opacity: .85; }
+
+/* letra recién destapada */
+.cru-brillo { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; z-index: 4; background: radial-gradient(circle, rgba(255, 255, 255, .95), rgba(255, 224, 120, .65) 42%, transparent 70%); }
+
+/* a dúo: fila que está mirando el compañero */
+.cru-mirada { position: absolute; right: -.2rem; bottom: calc(100% - .75rem); z-index: 3; max-width: 7rem; padding: .12rem .5rem .16rem; border-radius: 99px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--quien, #FFD23F); color: #1B1030; font: 700 .74rem/1.2 var(--font-body); box-shadow: 0 .1rem .3rem rgba(0, 0, 0, .4); pointer-events: none; }
+.cru-fila:has(> .cru-mirada)::after { content: ''; position: absolute; inset: calc(var(--hueco) * -.6); border-radius: .85rem; border: 2px dashed #FFFFFFB0; pointer-events: none; }
+
+/* foco del teclado en una casilla: el cursor rojo ya dice dónde se escribe */
+.cru-celda.es-cursor:focus-visible { outline-color: #C2334B; outline-width: 2px; outline-offset: 0; }
+.cru-tecla:focus-visible, .cru-pista__oir:focus-visible, .cru-chapita:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* ---------- avisos y chapas sobre la pista ---------- */
+.cru-pista__papel { transition: box-shadow .2s; }
+.cru-nota { position: absolute; left: .8rem; top: -1.25rem; z-index: 3; margin: 0; max-width: calc(100% - 1.2rem); padding: .3rem .85rem .36rem; border-radius: 99px; background: #1F6F78; color: #fff; font: 600 var(--fs-sm)/1.2 var(--font-display); box-shadow: 0 0 0 .14rem var(--cru-crema), 0 .25rem .5rem rgba(0, 0, 0, .35); pointer-events: none; }
+.cru-nota.es-casi { background: #A3321F; } .cru-nota.es-mal { background: #8E1F3A; } .cru-nota.es-espera { background: #6B4A00; border-radius: 1rem; }
+.cru-pista__fichas { position: absolute; right: .7rem; top: -1.1rem; z-index: 2; display: flex; gap: .4rem; }
+.cru-chapita { position: relative; appearance: none; border: 0; padding: .34rem .85rem .4rem; border-radius: 99px; cursor: pointer; background: #FFD23F; color: #4A2A00; font: 600 var(--fs-sm)/1.15 var(--font-display); box-shadow: 0 0 0 .14rem var(--cru-crema), 0 .25rem .5rem rgba(0, 0, 0, .35); }
+.cru-chapita::after { content: ''; position: absolute; inset: -.5rem -.3rem; }      /* zona de toque de 44 px */
+.cru-chapita > span { position: relative; }
+.cru-chapita:active { transform: translateY(.1rem); }
+/* «Seguir» se va llenando: cuando se llena, pasa solo a la fila siguiente */
+.cru-chapita.es-seguir { overflow: clip; overflow-clip-margin: .6rem; background: #FFE9A0; }
+.cru-chapita.es-seguir::before { content: ''; position: absolute; inset: 0; border-radius: 99px; background: #FFC21F; transform-origin: 0 50%; clip-path: inset(0 100% 0 0 round 99px); animation: cru-llena var(--ms, 4s) linear forwards; }
+@keyframes cru-llena { to { clip-path: inset(0 0 0 0 round 99px); } }
+.cru-pista.con-dibujo .cru-pista__marco { cursor: zoom-in; }
+
+/* ---------- adivinar la secreta ---------- */
+.cru-bandeja.es-adivinando .cru-fila { opacity: 1; }
+.cru-bandeja.es-adivinando .cru-celda:not(.es-secreta) { opacity: .38; }
+.cru-bandeja.es-adivinando .cru-columna { box-shadow: 0 0 0 4px #FFF3B8, 0 0 0 7px #8A5506, 0 0 2rem .5rem rgba(255, 224, 120, .75); }
+.cru-bandeja.es-adivinando .cru-celda.es-secreta::before { background: #FFF1B8; }
+.cru-bandeja.es-mirando-secreta .cru-celda.es-secreta .cru-ficha { animation: cru-ola .7s ease-in-out infinite; }
+.cru-columna { cursor: pointer; }
+.cru-adivina .cru-pista__papel { background: #FFF0B8; box-shadow: inset 0 2px 0 #fff, 0 .28rem 0 #C98A12, 0 .7rem 1.2rem rgba(0, 0, 0, .3); }
+.cru-adivina .cru-pista__papel::before { border-right-color: #FFF0B8; }
+.cru-adivina { --letras: 60; } .cru-adivina .cru-pista__texto { font-size: clamp(1rem, .95rem + .2vw, 1.2rem); }
+.cru-adivina__botones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin-top: .45rem; }
+.cru-adivina__volver { --btn-ink: #6B3A10; box-shadow: none; } .cru-adivina__volver .btn__face { color: #6B3A10; background: #FFF9E6; box-shadow: inset 0 0 0 2px #C98A12; }
+
+/* ---------- huecos y estados ---------- */
+.cru-cabecera.es-vacia { min-height: 0; } .cru-hueco { min-width: 0; } .cru-hueco:empty { display: none; }
+@media (min-width: 36rem) and (min-aspect-ratio: 5/4) { .cru-partida > .cru-hueco { grid-area: 4 / 2; } }
+.cru-partida.es-solo-ver > .cru-teclado { visibility: hidden; }
+.cru-partida.es-bloqueado > :is(.cru-teclado, .cru-hueco) { pointer-events: none; }
+.high-contrast .cru-fila.es-elegida::before { box-shadow: 0 0 0 4px #FFD23F; background: none; }
+.high-contrast .cru-nota, .high-contrast .cru-chapita { box-shadow: 0 0 0 2px #000, 0 0 0 4px #fff; }

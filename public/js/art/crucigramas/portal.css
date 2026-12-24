@@ -1,0 +1,65 @@
+/* TriviGalaxia · Arte — el portal «¿A qué jugamos hoy?». Las escenas se mueven poco: solo transform. */
+.cru-portal { position: relative; isolation: isolate; min-height: 100%; display: grid; grid-template-rows: auto 1fr; gap: clamp(.8rem, 2.4vh, 1.6rem); padding: clamp(.8rem, 2.4vh, 2rem) var(--gutter) calc(clamp(1rem, 3vh, 2rem) + .9rem); color: #fff; overflow: hidden; }
+.cru-portal__cielo { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.cru-portal__cabecera { text-align: center; }
+.cru-portal__hola { margin: 0 0 .1rem; font: 700 var(--fs-md)/1.2 var(--font-body); color: #CFE9F2; }
+.cru-portal__titulo { margin: 0; font: 600 clamp(1.9rem, 1.3rem + 2.6vw, 3.5rem)/1.06 var(--font-display); text-shadow: 0 .07em 0 rgba(3, 5, 25, .5); text-wrap: balance; }
+.cru-portal__juegos { list-style: none; margin: .3rem auto 0; padding: 0; width: 100%; display: grid; gap: clamp(.9rem, 2.2vw, 1.8rem); }
+.cru-portal__hueco { display: grid; min-width: 0; min-height: 0; }
+
+.cru-juego { --borde: #8F78FF; --canto: #2A1A7A; --pie: #2B1F78; --boton: #FFD23F; appearance: none; position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 18rem; padding: 0; border: 0; border-radius: 2rem; overflow: hidden; color: #fff; background: var(--pie); text-align: left; cursor: pointer; box-shadow: 0 0 0 .3rem var(--borde), 0 .75rem 0 .3rem var(--canto), 0 1.6rem 2.4rem rgba(0, 0, 0, .4); transition: transform .2s var(--e-out, ease-out); -webkit-tap-highlight-color: transparent; }
+.cru-juego--crosswords { --borde: #FFC25C; --canto: #7A3A10; --pie: #124650; }
+.cru-juego.es-pronto { --borde: #7E8BB8; --canto: #2A3358; --pie: #2C3660; --boton: #C9D2EE; cursor: default; }
+.cru-juego:not(:disabled):hover { transform: translateY(-.35rem); }
+.cru-juego:not(:disabled):active { transform: translateY(.3rem); }
+.cru-juego:focus-visible { outline: 5px solid #fff; outline-offset: .5rem; border-radius: 2rem; }
+.cru-juego__escena { position: relative; display: block; min-height: 0; overflow: hidden; container-type: size; }
+.cru-juego__lamina { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* las piezas sueltas se miden con el hueco: cubren lo mismo que la lámina (640 × 460, recortada) */
+.cru-juego__pieza { --u: max(calc(100cqw / 640), calc(100cqh / 460)); position: absolute; left: calc(50cqw + (var(--x) - 320) * var(--u)); top: calc(50cqh + (var(--y) - 230) * var(--u)); width: calc(var(--w) * var(--u)); transform-origin: 50% 100%; }
+.cru-juego__pieza > svg { display: block; width: 100%; height: auto; overflow: visible; }
+.cru-juego--trivia .es-planeta-1 { --x: 36; --y: 40; --w: 150; animation: cru-flota-suave 7s ease-in-out infinite; }
+.cru-juego--trivia .es-planeta-2 { --x: 512; --y: 128; --w: 96; animation: cru-flota-suave 6s -2s ease-in-out infinite; }
+.cru-juego--trivia .es-cohete { --x: 400; --y: 34; --w: 104; animation: cru-vuela 8s ease-in-out infinite; }
+.cru-juego--trivia .es-duda { --x: 226; --y: 46; --w: 128; animation: cru-late-suave 4s ease-in-out infinite; }
+.cru-juego--trivia .es-lumi { --x: 242; --y: 176; --w: 172; }
+.cru-juego--crosswords .es-noria { --x: 58; --y: 182; --w: 138; transform-origin: 50% 50%; animation: cru-rueda 30s linear infinite; }
+.cru-juego--crosswords .es-robot { --x: 540; --y: 214; --w: 82; animation: cru-saluda 2.8s ease-in-out infinite; }
+.cru-juego--crosswords .es-fichas { --x: 150; --y: 62; --w: 290; animation: cru-late-suave 5s ease-in-out infinite; }
+.cru-juego--crosswords .es-lumi { --x: 312; --y: 254; --w: 140; }
+@keyframes cru-flota-suave { 50% { transform: translateY(-6%) rotate(3deg); } }
+@keyframes cru-vuela { 50% { transform: translate(8%, -10%) rotate(5deg); } }
+@keyframes cru-late-suave { 50% { transform: translateY(-2%) scale(1.02); } }
+@keyframes cru-rueda { to { transform: rotate(360deg); } }
+@keyframes cru-saluda { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(4deg); } }
+.cru-juego__pie { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .3rem 1rem; padding: .95rem 1.2rem 1.15rem; background: var(--pie); box-shadow: 0 -.3rem 0 var(--borde); }
+.cru-juego__nombre { font: 600 clamp(1.6rem, 1.2rem + 1.5vw, 2.5rem)/1 var(--font-display); }
+.cru-juego__linea { grid-column: 1; font: 700 var(--fs-md)/1.25 var(--font-body); color: #E9EDFF; }
+.cru-juego__avisos { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .25rem; }
+.cru-juego__aviso { display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .75rem .3rem .45rem; border-radius: 99px; background: rgba(0, 0, 0, .32); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .22); font: 700 var(--fs-sm)/1.15 var(--font-body); }
+.cru-juego__jugar { grid-column: 2; grid-row: 1 / span 2; padding: .7rem 1.3rem .8rem; border-radius: 1.1rem; background: linear-gradient(180deg, color-mix(in srgb, var(--boton) 60%, #fff), var(--boton)); color: #3B2500; font: 600 var(--fs-lg)/1 var(--font-display); white-space: nowrap; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .8), 0 .28rem 0 color-mix(in srgb, var(--boton) 55%, #000); }
+.cru-juego__ultimo { position: absolute; left: 1.1rem; top: -1.15rem; padding: .36rem .85rem .4rem; border-radius: 99px; background: #fff; color: #1D1747; font: 600 var(--fs-sm)/1 var(--font-display); box-shadow: 0 .2rem 0 rgba(0, 0, 0, .3); }
+
+@media (min-width: 52rem) {
+  .cru-portal[data-n='1'] .cru-portal__juegos { max-width: 44rem; }
+  .cru-portal[data-n='2'] .cru-portal__juegos { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 84rem; }
+  .cru-portal[data-n='3'] .cru-portal__juegos { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 96rem; }
+  .cru-portal[data-n='4'] .cru-portal__juegos { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 84rem; }
+  .cru-portal[data-n='3'] .cru-juego__pie { grid-template-columns: 1fr; } .cru-portal[data-n='3'] .cru-juego__jugar { grid-column: 1; grid-row: auto; justify-self: start; margin-top: .35rem; }
+}
+@media (max-width: 51.99rem) { .cru-juego { min-height: 17.5rem; } .cru-portal__juegos { max-width: 38rem; } .cru-juego__pie { padding: .8rem 1rem .95rem; } }
+/* con cuatro (y con tres en el móvil), tarjetas bajas con el dibujo al lado */
+.cru-portal[data-n='4'] .cru-juego { min-height: 9.6rem; grid-template: 1fr / 44% 1fr; }
+.cru-portal[data-n='4'] .cru-juego__pie { grid-template-columns: 1fr; align-content: center; box-shadow: -.3rem 0 0 var(--borde); padding: .7rem .9rem .8rem; }
+.cru-portal[data-n='4'] .cru-juego__jugar { grid-column: 1; grid-row: auto; justify-self: start; margin-top: .3rem; }
+.cru-portal[data-n='4'] .cru-juego__ultimo { position: static; justify-self: start; box-shadow: none; }
+@media (max-width: 51.99rem) {
+  .cru-portal[data-n='3'] .cru-juego { min-height: 9.6rem; grid-template: 1fr / 44% 1fr; }
+  .cru-portal[data-n='3'] .cru-juego__pie { grid-template-columns: 1fr; align-content: center; box-shadow: -.3rem 0 0 var(--borde); padding: .7rem .9rem .8rem; }
+  .cru-portal:is([data-n='3'], [data-n='4']) .cru-juego__jugar { grid-column: 1; grid-row: auto; justify-self: start; padding: .45rem .9rem .55rem; margin-top: .3rem; font-size: var(--fs-md); }
+  .cru-portal:is([data-n='3'], [data-n='4']) :is(.cru-juego__linea, .cru-juego__ultimo) { display: none; }
+}
+.high-contrast .cru-juego { background: #000; } .high-contrast .cru-juego__pie { background: #000; } .high-contrast .cru-portal__cielo { display: none; }
+.cru-juego__pieza { will-change: transform; }
+/* este Lumi se mece entero (una capa): dos animados por dentro a la vez pesan en un ordenador modesto */
+.cru-juego--crosswords .es-lumi { animation: cru-saluda 3.4s ease-in-out infinite; transform-origin: 50% 100%; }

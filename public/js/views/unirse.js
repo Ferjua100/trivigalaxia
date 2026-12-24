@@ -26,6 +26,8 @@ const MODE = {
   class: { name: 'Modo clase', icon: 'clase' },
   private: { name: 'Sala privada', icon: 'sala' },
   quick: { name: 'Batalla rápida', icon: 'online' },
+  race: { name: 'Carrera de crucigramas', icon: 'sala' },
+  duo: { name: 'Crucigrama a dúo', icon: 'sala' },
 };
 const letters = (s) => [...String(s ?? '').toUpperCase()].filter((c) => ROOM.codeAlphabet.includes(c)).join('');
 const cleanCode = (s) => letters(s).slice(0, ROOM.codeLength);
@@ -156,12 +158,13 @@ export default async function unirse(ctx) {
     const mine = ++checking;
     setStep('checking');
     try {
-      const res = await ctx.api.get(`/online/rooms/${encodeURIComponent(c)}`, { signal: ctx.signal, retries: 1, silent401: true });
+      const res = await ctx.api.get(`/online/rooms/${encodeURIComponent(c)}?juegos=1`, { signal: ctx.signal, retries: 1, silent401: true });
       if (mine !== checking) return;
       room = res.room;
       paintRoom(room);
       code.setOk('¡Sala encontrada!');
       ctx.sfx.play('unlock');
+      if (room.game === 'crosswords') return crosswords(room);
       // ¿ya tengo asiento en esa sala? (invitado que recarga, o jugador que vuelve): directo
       if (await seatedAlready(room.code)) return go(room.code);
       // Clase cerrada por el profe: el alumno invitado que se cayó y perdió su identidad recupera su sitio
@@ -192,6 +195,14 @@ export default async function unirse(ctx) {
         scene.say('¡Vaya! No he podido mirar ese código. Probamos otra vez.', 'sad-soft', 2400);
       }
     }
+  }
+
+  /** Una sala de crucigramas (docs/CRUCIGRAMAS.md §6.6): siempre con cuenta, y entra su propia pantalla (que vale también para volver al sitio). */
+  function crosswords(r) {
+    if (!authed()) { setStep('account'); return undefined; }
+    entering = true;
+    scene.say('¡A por ese crucigrama!', 'celebrate', 0);
+    return ctx.navigate('/crucigramas/sala/:code', { params: { code: r.code }, replace: true });
   }
 
   async function seatedAlready(roomCode) {

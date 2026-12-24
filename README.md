@@ -18,6 +18,11 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
 - **Escalera estelar**: un modo para jugar solo, con la mecánica de los concursos de la tele y el aspecto del juego. 15 preguntas
   de cuatro respuestas, sin reloj y cada una con más premio; se marca una respuesta y se confirma, hay dos estaciones espaciales
   seguras (peldaños 5 y 10), tres comodines propios (Mitad, El público y Llamada a Lumi) y se puede plantar cuando se quiera.
+- **Crucigramas, un segundo juego con la misma cuenta**: al entrar se elige a qué jugar. Se escriben las palabras de cada pista y una columna
+  dorada descubre la palabra secreta. Hay **12 mapas con 20 crucigramas cada uno** (240), **uno nuevo cada día** con su racha y su calendario,
+  carreras online de 2 a 6 y tableros **a dúo**, y se le puede **enviar uno a un amigo** para comparar cómo os ha salido. Las pistas se adaptan
+  al curso (y se pueden cambiar), las ayudas se ganan jugando y no hay reloj ni vidas. Monedas, nivel, logros, misiones y amigos son los mismos.
+  El profe puede apagar el juego entero o solo su parte online desde su panel.
 - **23 planetas** y **13.692 preguntas**. En 22 planetas hay 400 de texto (8.800 en total), 100 de cada dificultad, y además 2.207 **con
   imagen** (unas 100 por planeta, más en las fáciles): dibujos, mapas, relojes, gráficos… El 23, el **Planeta Banderas**, tiene 400
   preguntas sobre las banderas del mundo, casi todas con imagen. Y en todos, 80 más (1.840) de **unir parejas, ordenar y escribir la
@@ -275,6 +280,7 @@ server/
   data/             misiones, logros, botín de los cofres
 shared/             constantes y catálogo que comparten servidor y cliente (servidos en /shared)
 content/            packs.manifest.json + packs/, image-questions/ y format-questions/ (un <id>.json por planeta): las preguntas
+                    crosswords/ (palabras y pistas, un <id>.json por mapa) y crosswords.puzzles.json (los crucigramas ya montados)
 public/             el cliente: index.html, css/, js/, fuentes, iconos, service worker
 tools/              validador de planetas, copias de seguridad, restablecer contraseñas, estadísticas
 tests/              unit/, integration/ y utilidades de test
@@ -290,6 +296,7 @@ Documentación:
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | cómo está organizado el servidor y cómo ampliarlo |
 | [docs/API.md](docs/API.md) | la API REST y el protocolo WebSocket, con ejemplos reales |
 | [docs/CLIENT.md](docs/CLIENT.md) | cómo está organizado el cliente web |
+| [docs/CRUCIGRAMAS.md](docs/CRUCIGRAMAS.md) | los crucigramas: reglas, bancos de palabras, montaje, premios, online y envíos |
 | [docs/DEPLOY.md](docs/DEPLOY.md) | puesta en marcha, copias de seguridad y mantenimiento |
 
 ## Tests
@@ -310,6 +317,7 @@ arranca su propio servidor en un puerto libre con una base de datos temporal y p
 | Comando | Para qué |
 |---|---|
 | `npm run validate:packs` | comprobar los planetas de preguntas (`node tools/validate-packs.mjs [id ...]`) |
+| `node tools/crosswords/build.mjs` | volver a montar los crucigramas tras cambiar un banco de `content/crosswords/` (`--comprobar`: mirar si hace falta; `--ver pirata-07`: pintarlo con su solución) |
 | `node tools/backup-db.mjs` | copia de seguridad de la base de datos, también con el juego encendido |
 | `node tools/restore-db.mjs <archivo>` | restaurar una copia con el juego parado (`--al-reiniciar`: dejarla preparada con el juego encendido) |
 | `node tools/reset-password.mjs <apodo>` | poner una contraseña nueva a una cuenta |

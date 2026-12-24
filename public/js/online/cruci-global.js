@@ -1,0 +1,132 @@
+// TriviGalaxia — avisos GLOBALES de los crucigramas entre amigos. Lo carga una vez online/global.js.
+//
+// 1. INVITACIONES a una sala de crucigramas: la misma tarjeta que las de preguntas, con su cuenta atrás. Nunca en mitad de una
+//    partida: se guarda y, si al terminar sigue viva, sale entonces.
+// 2. CRUCIGRAMAS ENVIADOS (`cw_send_new`, `cw_send_done`, `cw_send_gesture`): un aviso corto con botón a la bandeja y el globo del menú
+//    al día. En mitad de una partida también esperan; si llegan varios, sale uno solo.
+import { h, useCss, animate, wait } from '/js/core/dom.js';
+import { router } from '/js/core/router.js';
+import { session } from '/js/core/session.js';
+import { store } from '/js/core/store.js';
+import { sfx } from '/js/audio/sfx.js';
+import { toast } from '/js/ui/toast.js';
+import { Button } from '/js/ui/button.js';
+import { avatarEl } from '/js/art/index.js';
+import { SEND_GESTURES } from '/shared/crosswords.js';
+import { roomClient as rc } from './room-client.js';
+import { cruciRooms as cr } from './cruci-client.js';
+import { busyPlaying } from './global.js';
+
+const MODE_TEXT = { race: 'Carrera de crucigramas', duo: 'Crucigrama a dúo' };
+
+let started = false;
+const seen = new Set();          // invitaciones ya enseñadas o descartadas
+const waiting = new Map();       // id → invitación por enseñar
+let card = null;                 // { id, el, timer }
+let poll = 0;
+let news = [];                   // avisos de envíos por contar
+let closeNews = null;
+
+/* ---------- invitaciones ---------- */
+function closeCard(answer) {
+  if (!card) return;
+  const c = card; card = null;
+  clearInterval(c.timer);
+  animate(c.el, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-14px) scale(.96)' }], { duration: 180, easing: 'in' }).finished.then(() => c.el.remove());
+  if (answer === 'no') cr.replyInvite(c.id, false);
+  setTimeout(pump, 250);
+}
+
+async function accept(inv) {
+  try {
+    const snap = await cr.replyInvite(inv.id, true);
+    closeCard('yes');
+    sfx.play('join');
+    await router.navigate('/crucigramas/sala/:code', { params: { code: snap.room.code } });
+  } catch (e) {
+    closeCard('error');
+    toast.error(e?.code === 'invite_expired' || e?.code === 'room_not_found' ? 'Esa invitación ya no vale. ¡Pídele otra a tu amigo!' : (e?.message ?? 'No se ha podido entrar en la sala.'), { id: 'invitacion' });
+  }
+}
+
+async function show(inv) {
+  await useCss('/css/views/online-global.css');
+  if (card || !waiting.has(inv.id) || document.querySelector('.onglobal-invite')) return;      // si hay una de las otras a la vista, espera su turno
+  waiting.delete(inv.id);
+  const name = inv.from?.username ?? 'Un amigo', total = Math.max(1000, cr.remaining(inv.expiresAt));
+  const left = h('b.onglobal-invite__left', String(Math.ceil(total / 1000)));
+  const bar = h('i');
+  const el = h('aside.onglobal-invite', { role: 'alertdialog', aria: { label: `Invitación de ${name}` } },
+    h('span.onglobal-invite__avatar', avatarEl(inv.from?.equipped?.avatar ?? 'lumi', { size: 56, frame: inv.from?.equipped?.frame ?? null })),
+    h('div.onglobal-invite__text', h('strong', `¡${name} te invita a jugar!`), h('span', `${MODE_TEXT[inv.mode] ?? 'Crucigrama'} · caduca en `, left, ' s')),
+    h('div.onglobal-invite__actions',
+      Button({ label: 'Unirme', icon: 'jugar', size: 'sm', sound: 'clickBig', dataset: { act: 'unirme' }, onClick: () => accept(inv) }),
+      Button({ label: 'Ahora no', size: 'sm', variant: 'ghost', dataset: { act: 'ahora-no' }, onClick: () => closeCard('no') })),
+    h('span.onglobal-invite__bar', { aria: { hidden: 'true' } }, bar));
+  document.body.appendChild(el);
+  sfx.play('notify');
+  animate(el, [{ opacity: 0, transform: 'translateY(-26px) scale(.92)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'spring' });
+  const tick = () => {
+    const ms = cr.remaining(inv.expiresAt);
+    left.textContent = String(Math.ceil(ms / 1000));
+    bar.style.transform = `scaleX(${Math.max(0, Math.min(1, ms / total)).toFixed(3)})`;
+    if (ms <= 0 && card?.id === inv.id) closeCard('expired');
+  };
+  card = { id: inv.id, el, timer: setInterval(tick, 250) };
+  tick();
+}
+
+function pump() {
+  const now = cr.serverNow();
+  for (const [id, inv] of waiting) if (inv.expiresAt <= now + 1500) waiting.delete(id);
+  if (!waiting.size) { clearInterval(poll); poll = 0; return; }
+  poll ||= setInterval(pump, 1500);
+  if (card || busyPlaying() || !session.authed) return;
+  show(waiting.values().next().value);
+}
+
+function onInvite(inv) {
+  if (!inv?.id || seen.has(inv.id) || cr.room?.code === inv.code) return;
+  seen.add(inv.id);
+  if (seen.size > 200) seen.delete(seen.values().next().value);
+  waiting.set(inv.id, inv);
+  pump();
+}
+
+/* ---------- crucigramas enviados ---------- */
+const TEXT = {
+  new: (name) => `${name} te ha enviado un crucigrama.`,
+  done: (name, m) => `¡${name} ha terminado tu crucigrama!${m.helps ? ' Has ganado una ayuda.' : ''}`,
+  gesture: (name, m) => `${name} te dice: «${SEND_GESTURES[m.i] ?? '¡Muy bien!'}»`,
+};
+function onNews(kind, m) {
+  if (!session.authed) return;
+  session.refresh();               // notices.crosswords.sends: el globo del menú
+  news.push(TEXT[kind](m.from?.username ?? 'Un amigo', m));
+  tellNews();
+}
+function tellNews() {
+  if (!news.length || busyPlaying() || !session.authed) return;
+  // con la bandeja delante, la propia pantalla lo enseña
+  if (router.current?.name === 'cruci-envios') { news = []; return; }
+  const list = news; news = [];
+  closeNews = toast(list.length === 1 ? list[0] : `Tienes ${list.length} novedades en «De tus amigos».`, {
+    type: 'info', icon: 'amigos', id: 'cruci-envios', sound: 'notify', duration: 8000,
+    action: { label: 'Verlo', onClick: () => router.navigate('/crucigramas/envios') },
+  });
+}
+
+export function initCrosswordGlobal() {
+  if (started) return;
+  started = true;
+  cr.on('invite', onInvite);
+  rc.on('cw_send_new', (m) => onNews('new', m));
+  rc.on('cw_send_done', (m) => onNews('done', m));
+  rc.on('cw_send_gesture', (m) => onNews('gesture', m));
+  // un adulto (o su profe) lo ha apagado: las invitaciones que quedaran ya no valen
+  cr.on('session', (m) => { if (!m.canRooms || !m.on) { waiting.clear(); closeCard('off'); } });
+  store.subscribe('me', (me) => { if (!me) { waiting.clear(); news = []; closeCard('logout'); } });
+  router.onChange(() => { if (busyPlaying() || router.current?.name === 'cruci-envios') closeNews?.(); wait(700).then(() => { pump(); tellNews(); }); });
+  // si la conexión ya estaba abierta cuando se cargó este archivo, lo que se dijera antes no se oyó
+  if (rc.connected) cr.connect().catch(() => {});
+}

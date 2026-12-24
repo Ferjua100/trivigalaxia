@@ -7,6 +7,7 @@ import { Button, Chip, DifficultyChip, EmptyState, Panel, PictureThumb, Progress
 import { SoundLine } from '/js/ui/listen.js';
 import { PctPill, StudentAvatar, barColor, dayLong, dayOf, dayText, failBox, gradeText, lastSeen, loadPlanets, nameOf, pct, planetArt, today } from './profe-comun.js';
 import { openGiftDialog } from './profe-premios.js';
+import { gameAvailable } from '/js/core/games.js';
 import { PERIOD_TEXT, PeriodPicker, TopicBars } from './profe-seguimiento.js';
 
 const STATUS = { pending: { icon: 'reloj', label: 'Sin empezar' }, started: { icon: 'pausa', label: 'A medias' }, done: { icon: 'check', label: 'Hecho', variant: 'ok' } };
@@ -45,7 +46,7 @@ export function StudentView(ctx) {
     ctx.setTitle(nameOf(member));
     header.querySelector('.screen-head__actions').replaceChildren(h('div.mcp-actions',
       Button({ label: 'Contraseña', icon: 'candado', variant: 'secondary', href: `#/adultos?seccion=cuentas&alumno=${encodeURIComponent(member.username)}`, title: 'Verla o poner otra, en la Zona de adultos', dataset: { act: 'clave' } }),
-      Button({ label: 'Dar monedas', icon: 'moneda', dataset: { act: 'monedas' }, onClick: () => openGiftDialog(ctx, { groupId: id, members: [member], onGone: () => { painted = false; load(); } }) })));
+      Button({ ...(gameAvailable('crosswords') ? { label: 'Dar un premio', icon: 'regalo' } : { label: 'Dar monedas', icon: 'moneda' }), dataset: { act: 'monedas' }, onClick: () => openGiftDialog(ctx, { groupId: id, members: [member], onGone: () => { painted = false; load(); } }) })));
     const tiles = h('div.mcp-tiles',
       StatTile({ icon: 'calendario', value: lastSeen(member.lastPlayedDay), label: 'última vez que jugó', tone: 'info' }),
       StatTile({ icon: 'jugar', value: member.week.answers, label: 'respuestas en 7 días', tone: 'accent' }),

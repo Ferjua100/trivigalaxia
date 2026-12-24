@@ -1,0 +1,489 @@
+// Crucigramas en solitario (docs/CRUCIGRAMAS.md §6.4 y §6.5): mapas, niveles, diario, jugadas y lo que paga terminar uno.
+//
+// Una «jugada» (`play`) es el tablero de un jugador: 'pirata-07', 'd-2027-01-15' o 's-123' (uno que le envía un amigo). Se guarda
+// en cada comprobación, en la misma transacción que cobra; por eso seguir en otro ordenador es abrir la misma jugada. Todas las
+// peticiones valen para repetirlas: sobre algo ya hecho no pasa nada y se devuelve la vista al día.
+// La solución está en crosswordContent y nunca sale de aquí: lo que ve el jugador es siempre boardView().
+import {
+  CROSSWORDS, CROSSWORD_MAPS, CROSSWORD_PRIZES, HELP_SOURCES, clueLevel, crosswordPrize, dailyPuzzleId, doneToOpenMap, earnsPrize, mapOpen, mapPuzzleId, parsePuzzleId,
+  secretPrize, zoneOf, zoneOpen,
+} from '../../shared/crosswords.js';
+import { parseJson } from '../db/index.js';
+import { boardDone, boardFits, boardStars, boardView, helpBlocked, newBoard, ownRows, trySecret, tryWord, useHelp } from '../lib/crosswordBoard.js';
+import { addDays, gameDay, monthOf } from '../lib/dates.js';
+import { errors } from '../lib/errors.js';
+import { createRng } from '../lib/rng.js';
+import { v } from '../lib/validate.js';
+import { emptyRewards, mergeRewards } from './rewards.js';
+
+const SENT_PLAY = /^s-([1-9]\d{0,14})$/;
+const ME = 'me';
+const SENT_PAID_KEY = 'cw:sent_paid';      // user_kv: { day, n } envíos de amigos que han pagado hoy
+const RESUME_LOOK = 12;                    // jugadas a medias que se miran para ofrecer «Seguir»
+const ZONES = Array.from({ length: CROSSWORDS.zones }, (_, i) => i + 1);
+
+const gone = () => errors.notFound('Ese crucigrama no existe o ya no está.');
+const left = (n) => (n === 1 ? 'Te falta 1 crucigrama' : `Te faltan ${n} crucigramas`);
+
+/** @param {{ db: import('better-sqlite3').Database, tx: Function, now: () => number, log: any, registry: any, services: any }} ctx */
+export default function createCrosswordsService(ctx) {
+  const { db } = ctx;
+  const content = ctx.services.crosswordContent;
+  const maps = CROSSWORD_MAPS.filter((map) => content.maps.includes(map.id));
+  const COLUMNS = 'play, puzzle, state, stars, paid_stars AS paidStars, paid, on_time AS onTime, times_done AS timesDone, result, updated_at AS updatedAt';
+  const sql = {
+    get: db.prepare(`SELECT ${COLUMNS} FROM crossword_plays WHERE user_id = ? AND play = ?`),
+    insert: db.prepare('INSERT INTO crossword_plays (user_id, play, puzzle, state, created_at, updated_at) VALUES (@userId, @play, @puzzle, @state, @now, @now)'),
+    state: db.prepare('UPDATE crossword_plays SET state = ?, updated_at = ? WHERE user_id = ? AND play = ?'),
+    finish: db.prepare(`UPDATE crossword_plays SET state = NULL, stars = @stars, paid = @paid, paid_stars = @paidStars, on_time = @onTime, times_done = times_done + 1,
+      done_day = COALESCE(done_day, @day), updated_at = @now WHERE user_id = @userId AND play = @play`),
+    result: db.prepare('UPDATE crossword_plays SET result = ? WHERE user_id = ? AND play = ?'),
+    levels: db.prepare("SELECT play, stars, state IS NOT NULL AS started FROM crossword_plays WHERE user_id = ? AND play GLOB '[a-z][a-z]*-[0-9][0-9]'"),
+    dailies: db.prepare("SELECT play, stars, on_time AS onTime, state IS NOT NULL AS started FROM crossword_plays WHERE user_id = ? AND play BETWEEN ? AND ?"),
+    onTime: db.prepare("SELECT substr(play, 3) FROM crossword_plays WHERE user_id = ? AND play BETWEEN 'd-0' AND 'd-9~' AND on_time = 1 ORDER BY play DESC").pluck(),
+    doneElsewhere: db.prepare('SELECT 1 FROM crossword_plays WHERE user_id = ? AND puzzle = ? AND play <> ? AND stars > 0'),
+    donePuzzle: db.prepare('SELECT 1 FROM crossword_plays WHERE user_id = ? AND puzzle = ? AND stars > 0'),
+    started: db.prepare(`SELECT ${COLUMNS} FROM crossword_plays WHERE user_id = ? AND state IS NOT NULL ORDER BY updated_at DESC LIMIT ${RESUME_LOOK}`),
+  };
+
+  const today = () => gameDay(ctx.now());
+  const imageOf = (ref) => { const { image } = ctx.services.images.fields({ img: ref, alt: 'Dibujo de la pista' }); return image?.src ? image : null; };
+
+  // ───────────────────────── lo que lleva hecho ─────────────────────────
+
+  /** Sus mapas: { done, stars, maps: Map(id → { levels: Map(n → { stars, started }), zones: [n×4], done, stars }) }. */
+  function progressOf(userId) {
+    const byMap = new Map(CROSSWORD_MAPS.map((map) => [map.id, { levels: new Map(), zones: ZONES.map(() => 0), done: 0, stars: 0 }]));
+    const out = { done: 0, stars: 0, maps: byMap };
+    for (const row of sql.levels.all(userId)) {
+      const where = parsePuzzleId(row.play);
+      if (!where) continue;
+      const map = byMap.get(where.map);
+      map.levels.set(where.n, { stars: row.stars, started: Boolean(row.started) });
+      if (!row.stars) continue;
+      map.zones[where.zone - 1] += 1;
+      map.done += 1; map.stars += row.stars;
+      out.done += 1; out.stars += row.stars;
+    }
+    return out;
+  }
+
+  function mapView({ id, order }, progress) {
+    const { done, stars, zones } = progress.maps.get(id);
+    const open = mapOpen(order, progress.done);
+    return {
+      id, order, open, missing: Math.max(0, doneToOpenMap(order) - progress.done), done, stars,
+      zones: open ? ZONES.map((zone) => ({ zone, open: zoneOpen(zone, zones), done: zones[zone - 1] })) : [],
+    };
+  }
+
+  /** Lanza 'locked' si ese crucigrama de mapa o diario aún no está abierto para el jugador. */
+  function assertOpen(userId, where) {
+    if (where.kind === 'daily') {
+      if (where.day > today()) throw errors.locked('Ese crucigrama todavía no ha llegado. ¡Vuelve ese día!', { reason: 'not_yet' });
+      return;
+    }
+    const progress = progressOf(userId);
+    const { order } = CROSSWORD_MAPS.find((map) => map.id === where.map);
+    const missing = doneToOpenMap(order) - progress.done;
+    if (missing > 0) throw errors.locked(`${left(missing)} para abrir este mapa.`, { reason: 'map', missing });
+    const { zones } = progress.maps.get(where.map);
+    if (zoneOpen(where.zone, zones)) return;
+    const lacking = zones.slice(0, where.zone - 1).reduce((sum, n) => sum + Math.max(0, CROSSWORDS.donePerZone - n), 0);
+    throw errors.locked(`${left(lacking)} para abrir esta zona.`, { reason: 'zone', missing: lacking });
+  }
+
+  /** El siguiente abierto y sin terminar de ese mapa, después de `n` (y si no queda, desde el principio); null si no hay. */
+  function nextLevel(map, n, { levels, zones }) {
+    const order = Array.from({ length: CROSSWORDS.perMap }, (_, i) => ((n + i) % CROSSWORDS.perMap) + 1);
+    const next = order.find((level) => !levels.get(level)?.stars && zoneOpen(zoneOf(level), zones));
+    return next ? mapPuzzleId(map, next) : null;
+  }
+
+  /** Racha del diario: días seguidos hechos en su día, hasta hoy (o hasta ayer, si el de hoy está por hacer). */
+  function streakOf(userId) {
+    const days = sql.onTime.all(userId);
+    let day = today();
+    if (days[0] !== day) day = addDays(day, -1);
+    let current = 0;
+    while (days[current] === day) { current += 1; day = addDays(day, -1); }
+    return { current, best: Math.max(current, ctx.services.activity.getCounter(userId, 'cw:daily_best')) };
+  }
+
+  const statusOf = (row) => (!row ? 'todo' : row.state !== null && !row.stars ? 'started' : 'done');
+
+  /** El de hoy: { play, day, map, status, stars, streak, nextChestIn }; null si ese día no hay ninguno. */
+  function dailyView(userId) {
+    const day = today();
+    const puzzle = content.get(dailyPuzzleId(day));
+    if (!puzzle) return null;
+    const row = sql.get.get(userId, puzzle.id);
+    const streak = streakOf(userId);
+    return { play: puzzle.id, day, map: puzzle.map, status: statusOf(row), stars: row?.stars ?? 0, streak, nextChestIn: CROSSWORDS.dailyStreakEvery - (streak.current % CROSSWORDS.dailyStreakEvery) };
+  }
+
+  /** Lo último que dejó a medias y todavía puede seguir; null si nada. */
+  function resumeView(userId) {
+    for (const row of sql.started.all(userId)) {
+      const where = parsePuzzleId(row.puzzle), puzzle = content.get(row.puzzle);
+      const board = parseJson(row.state);
+      if (!puzzle || !boardFits(puzzle, board)) continue;
+      const sent = SENT_PLAY.exec(row.play);
+      if (sent && !ctx.services.crosswordSends?.forPlay(userId, Number(sent[1]))) continue;
+      return {
+        play: row.play, kind: sent ? 'sent' : where.kind, map: puzzle.map, n: puzzle.n, day: where.day ?? null,
+        rowsDone: board.rows.filter((r) => r.by !== null).length, rows: puzzle.rows.length,
+      };
+    }
+    return null;
+  }
+
+  // ───────────────────────── resúmenes ─────────────────────────
+
+  function assertReady() {
+    if (!content.available) throw errors.notFound('Los crucigramas no están disponibles.');
+  }
+  function assertOn() {
+    assertReady();
+    ctx.services.control.assertMode('crosswords');
+  }
+
+  /** GET /api/crosswords: el inicio de Crucigramas y sus mapas. */
+  function summary(user) {
+    assertOn();
+    const { control, crosswordHelps, crosswordSends } = ctx.services;
+    const progress = progressOf(user.id);
+    return {
+      clues: clueLevel(user.grade, user.settings.crosswordClues), done: progress.done, stars: progress.stars,
+      daily: dailyView(user.id), resume: resumeView(user.id), maps: maps.map((map) => mapView(map, progress)),
+      bag: crosswordHelps.bag(user.id), bar: crosswordHelps.bar(user.id), sends: crosswordSends?.countNews(user.id) ?? 0,
+      online: { on: control.isModeOn('crosswords-online'), canRooms: user.onlinePermission !== 'off', canQuick: user.onlinePermission === 'all' },
+    };
+  }
+
+  /** GET /api/crosswords/maps/:map. */
+  function mapLevels(user, id) {
+    assertOn();
+    const map = maps.find((m) => m.id === id);
+    if (!map) throw errors.notFound('Ese mapa no existe.');
+    const progress = progressOf(user.id);
+    const view = mapView(map, progress);
+    const { levels } = progress.maps.get(id);
+    return {
+      map: view,
+      levels: Array.from({ length: CROSSWORDS.perMap }, (_, i) => {
+        const n = i + 1, zone = zoneOf(n), level = levels.get(n);
+        return { play: mapPuzzleId(id, n), n, zone, rows: content.get(mapPuzzleId(id, n)).rows.length, open: view.open && view.zones[zone - 1].open, stars: level?.stars ?? 0, started: level?.started ?? false };
+      }),
+    };
+  }
+
+  /** GET /api/crosswords/daily: el calendario de un mes, solo hasta hoy. */
+  function calendar(user, month) {
+    assertOn();
+    const day = today(), thisMonth = monthOf(day), { start } = content.daily, shown = month ?? thisMonth;
+    if (shown > thisMonth) throw errors.locked('Ese mes todavía no ha llegado.', { reason: 'not_yet' });
+    if (shown < monthOf(start) && shown !== thisMonth) throw errors.notFound('Ese mes no hay crucigramas.');
+    const rows = new Map(sql.dailies.all(user.id, `d-${shown}-01`, `d-${shown}-31`).map((row) => [row.play, row]));
+    const days = [];
+    for (let d = `${shown}-01`; monthOf(d) === shown && d <= day; d = addDays(d, 1)) {
+      const puzzle = content.get(dailyPuzzleId(d));
+      if (!puzzle) continue;
+      const row = rows.get(puzzle.id);
+      days.push({ day: d, play: puzzle.id, map: puzzle.map, stars: row?.stars ?? 0, onTime: Boolean(row?.onTime), started: Boolean(row?.started) });
+    }
+    const prev = monthOf(addDays(`${shown}-01`, -1)), next = monthOf(addDays(`${shown}-28`, 7));
+    return { today: day, month: shown, prev: prev >= monthOf(start) ? prev : null, next: next <= thisMonth ? next : null, streak: streakOf(user.id), days };
+  }
+
+  // ───────────────────────── jugadas ─────────────────────────
+
+  /**
+   * De qué crucigrama es una jugada: { play, puzzle, kind: 'map'|'daily'|'sent', where, send }. Un diario enviado se juega en su
+   * 'd-…'. Lanza 'not_found' si no existe, o si es de un envío que ya no se puede jugar (salvo para ver uno terminado).
+   */
+  function locate(userId, play) {
+    assertReady();
+    const sent = SENT_PLAY.exec(play);
+    let send = null, id = play;
+    if (sent) {
+      send = ctx.services.crosswordSends?.forPlay(userId, Number(sent[1])) ?? null;
+      const row = send ? null : sql.get.get(userId, play);
+      if (!send && !(row && row.state === null)) throw gone();
+      id = send?.puzzle ?? row.puzzle;
+    }
+    const where = parsePuzzleId(id);
+    const puzzle = where && where.kind !== 'online' ? content.get(id) : null;
+    if (!puzzle) throw gone();
+    const kind = sent && where.kind === 'map' ? 'sent' : where.kind;
+    return { play: kind === 'sent' ? play : id, puzzle, kind, where, send };
+  }
+
+  /** Un tablero entero, para enseñar uno terminado cuyo crucigrama ha cambiado después. */
+  const solved = (puzzle, finished) => ({
+    ...newBoard(puzzle), rows: puzzle.rows.map((row) => ({ cells: row.key, by: ME, tries: 0, removed: null })), helps: finished?.helps ?? 0, told: finished?.told ?? 0,
+    secret: { known: true, by: finished?.guessed ? ME : null, hidden: 0, tries: 0 },
+  });
+
+  /** Lo guardado de una jugada: { board, over, last, renewed }. over = terminada y sin empezar otra vez; renewed = lo que había ya no sirve. */
+  function load(row, puzzle) {
+    if (row.state === null) {
+      const saved = parseJson(row.result);
+      return { board: boardFits(puzzle, saved?.board) ? saved.board : solved(puzzle, saved?.finished), over: true, last: saved?.finished ?? null, renewed: false };
+    }
+    const board = parseJson(row.state);
+    const fits = boardFits(puzzle, board);
+    return { board: fits ? board : newBoard(puzzle), over: false, last: null, renewed: !fits };
+  }
+
+  const save = (userId, play, board) => sql.state.run(JSON.stringify(board), ctx.now(), userId, play);
+
+  /** PlayView (§6.4). `clues`: 'easy' | 'hard' para cambiar la pista solo en esta respuesta. */
+  function view(userId, at, row, { board, last, renewed }, clues) {
+    const { users, crosswordHelps } = ctx.services;
+    const user = users.getById(userId);
+    const { puzzle, kind } = at;
+    const level = clues ?? clueLevel(user.grade, user.settings.crosswordClues);
+    const shown = boardView(puzzle, board, { clues: level, image: imageOf });
+    return {
+      play: at.play, puzzle: puzzle.id, kind, map: puzzle.map, zone: puzzle.zone, n: puzzle.n, day: at.where.day ?? null, clues: level, renewed,
+      board: shown, bag: crosswordHelps.bag(userId), secretPrize: kind === 'sent' || row.paid ? 0 : secretPrize(shown.secret.hidden), coins: user.coins,
+      best: { stars: row.stars, timesDone: row.timesDone }, sent: at.send && { id: at.send.id, from: at.send.from },
+      last: last && { ...last, wallet: users.getWallet(userId) },
+    };
+  }
+
+  /** POST /api/crosswords/plays: crea la jugada o devuelve la que hay; con `again`, una terminada empieza de nuevo y conserva la marca. */
+  function open(user, play, { again = false, clues } = {}) {
+    assertOn();
+    return ctx.tx(() => {
+      // Un día que aún no ha llegado (o un nivel cerrado) dice por qué, antes de mirar si existe.
+      const asked = parsePuzzleId(play);
+      if (asked?.kind === 'daily' && !sql.get.get(user.id, play)) assertOpen(user.id, asked);
+      const at = locate(user.id, play);
+      let row = sql.get.get(user.id, at.play);
+      let renewed = false;
+      if (!row) {
+        if (at.kind !== 'sent') assertOpen(user.id, at.where);
+        sql.insert.run({ userId: user.id, play: at.play, puzzle: at.puzzle.id, state: JSON.stringify(newBoard(at.puzzle)), now: ctx.now() });
+      } else if (row.state === null) {
+        if (again && (at.kind !== 'sent' || at.send)) save(user.id, at.play, newBoard(at.puzzle));
+      } else {
+        const saved = load(row, at.puzzle);
+        renewed = saved.renewed;
+        if (renewed) save(user.id, at.play, saved.board);
+      }
+      row = sql.get.get(user.id, at.play);
+      return view(user.id, at, row, { ...load(row, at.puzzle), renewed }, clues);
+    });
+  }
+
+  /** GET /api/crosswords/plays/:play: la misma vista, sin crear ni guardar nada. */
+  function get(user, play, { clues } = {}) {
+    const at = locate(user.id, play);
+    const row = sql.get.get(user.id, at.play);
+    if (!row) throw gone();
+    return view(user.id, at, row, load(row, at.puzzle), clues);
+  }
+
+  /**
+   * Una acción sobre el tablero, entera en una transacción: `run(puzzle, board)` lo cambia y dice { status, cell?, changed }.
+   * Si con ella se termina, se cobra ahí mismo. Sobre una jugada ya terminada no hace nada y devuelve su final.
+   */
+  function act(user, play, { type, row: r = null, over, renewed: skipped }, clues, run) {
+    return ctx.tx(() => {
+      const at = locate(user.id, play);
+      let row = sql.get.get(user.id, at.play);
+      if (!row) throw gone();
+      if (r !== null) v.int(r, 'fila', { min: 0, max: at.puzzle.rows.length - 1, field: 'row' });
+      let saved = load(row, at.puzzle);
+      let done = { status: over };
+      let finished = null;
+      if (saved.renewed) {
+        save(user.id, at.play, saved.board);
+        done = { status: skipped };        // lo que mandaba era para el tablero de antes
+      } else if (!saved.over) {
+        done = run(at.puzzle, saved.board);
+        if (done.changed && boardDone(saved.board)) finished = finish(user.id, at, row, saved.board);
+        else if (done.changed) save(user.id, at.play, saved.board);
+        row = sql.get.get(user.id, at.play);
+        if (finished) saved = load(row, at.puzzle);
+      }
+      return { ...view(user.id, at, row, saved, clues), outcome: { type, status: done.status, row: r, cell: done.cell ?? null }, finished: finished && { ...finished, wallet: ctx.services.users.getWallet(user.id) } };
+    });
+  }
+
+  /** Una fila escrita entera. */
+  const word = (user, play, { row, word: text }, clues) => act(user, play, { type: 'word', row, over: 'done', renewed: 'length' }, clues, (puzzle, board) => {
+    const { status } = tryWord(puzzle, board, row, text, ME);
+    return { status, changed: status === 'right' || status === 'wrong' };
+  });
+
+  /** Una ayuda de las guardadas. `seen` = ayudas gastadas que veía el cliente en este tablero: si ya no es eso, no se gasta otra. */
+  const help = (user, play, { kind, row, cell, seen }, clues) => act(user, play, { type: 'help', row, over: 'done', renewed: 'stale' }, clues, (puzzle, board) => {
+    if (cell !== undefined) v.int(cell, 'casilla', { min: 0, max: puzzle.rows[row].key.length - 1, field: 'cell' });
+    if (seen !== board.helps + board.told) return { status: 'stale' };
+    const blocked = helpBlocked(puzzle, board, kind, row);
+    if (blocked) return { status: blocked };
+    ctx.services.crosswordHelps.spend(user.id, kind);
+    return { status: 'used', changed: true, ...useHelp(puzzle, board, kind, row, { cell, rng: createRng() }) };
+  });
+
+  /** Un intento de adivinar la palabra secreta. */
+  const secret = (user, play, { word: text }, clues) => act(user, play, { type: 'secret', over: 'known', renewed: 'length' }, clues, (puzzle, board) => {
+    const { status } = trySecret(puzzle, board, text, ME);
+    return { status, changed: status === 'right' || status === 'wrong' };
+  });
+
+  // ───────────────────────── terminar ─────────────────────────
+
+  /** Algo de otro servicio que no puede impedir que el crucigrama termine: si falla, se deshace solo lo suyo. */
+  function safely(what, fallback, fn) {
+    try {
+      return db.transaction(fn)();
+    } catch (err) {
+      ctx.log.error(`crucigramas: ${what} ha fallado:`, err);
+      return fallback;
+    }
+  }
+
+  /** ¿Queda pago hoy por los que envían los amigos? */
+  const sentPaidToday = (userId) => { const paid = ctx.services.users.getData(userId, SENT_PAID_KEY); return paid?.day === today() ? paid.n : 0; };
+
+  /** Cierra la jugada: marca, premios, contadores, ayudas, misiones, logros y avisos a los amigos. Va dentro de la transacción de act(). */
+  function finish(userId, at, row, board) {
+    const { rewards, activity, events, users, crosswordHelps, crosswordSends } = ctx.services;
+    const { puzzle, kind, play } = at;
+    const day = today(), rows = puzzle.rows.length, own = ownRows(board, ME), stars = boardStars(board), guessed = board.secret.by !== null;
+    const known = kind === 'sent' && Boolean(sql.doneElsewhere.get(userId, puzzle.id, play));   // uno enviado que ya había hecho en su mapa
+    const first = row.timesDone === 0 && !known;
+    const isToday = kind === 'daily' && at.where.day === day;
+    const onTime = isToday && row.timesDone === 0;
+    const newStars = kind === 'sent' ? 0 : Math.max(0, stars - row.stars);
+    const before = kind === 'map' ? progressOf(userId) : null;
+    const earned = earnsPrize({ rows, own });
+
+    const prize = crosswordPrize({
+      kind, tier: puzzle.tier, rows, own, stars, paidStars: row.paidStars, paid: Boolean(row.paid), secretHidden: guessed ? board.secret.hidden : 0,
+      onTime: isToday, sentPaid: !known && sentPaidToday(userId) < CROSSWORDS.sentPaidPerDay,
+    });
+    sql.finish.run({ userId, play, stars: Math.max(row.stars, stars), paid: row.paid || earned ? 1 : 0, paidStars: prize.paidStars, onTime: row.onTime || onTime ? 1 : 0, day, now: ctx.now() });
+    if (prize.parts.sent) users.setData(userId, SENT_PAID_KEY, { day, n: sentPaidToday(userId) + 1 });
+
+    // Todo lo que da ayudas va aquí dentro, para poder enseñarlas juntas al final (también las de logros y envíos).
+    const { value: out, won } = crosswordHelps.collect(userId, () => {
+      let got = mergeRewards(
+        rewards.grant(userId, { coins: prize.gameCoins, xp: prize.xp }, { reason: 'crossword', gameCoins: true }),
+        prize.bonusCoins ? rewards.grant(userId, { coins: prize.bonusCoins }, { reason: 'crossword_daily' }) : null,
+      );
+      const parts = { ...prize.parts, zone: 0, map: 0 };
+      const extra = { zoneDone: false, mapDone: false, openedZone: null, openedMaps: [], daily: null, next: null };
+
+      if (row.timesDone === 0 && kind === 'map') Object.assign(extra, afterMapLevel(puzzle, before, progressOf(userId)));
+      if (kind === 'map') extra.next = nextLevel(puzzle.map, puzzle.n, progressOf(userId).maps.get(puzzle.map));
+      if (extra.zoneDone) {
+        parts.zone = CROSSWORD_PRIZES.zoneCoins;
+        got = mergeRewards(got, rewards.grant(userId, { coins: parts.zone }, { reason: 'crossword_zone' }));
+      }
+      if (extra.mapDone) {
+        parts.map = CROSSWORD_PRIZES.mapCoins;
+        got = mergeRewards(got, rewards.grant(userId, { coins: parts.map, gems: CROSSWORD_PRIZES.mapGems, chests: [CROSSWORD_PRIZES.mapChest] }, { reason: 'crossword_map' }));
+        crosswordHelps.grant(userId, 'map', puzzle.map);
+      }
+      const streak = kind === 'daily' ? streakOf(userId).current : 0;
+      if (kind === 'daily') {
+        const chest = onTime && streak % CROSSWORDS.dailyStreakEvery === 0 ? CROSSWORD_PRIZES.dailyChest : null;
+        if (chest) got = mergeRewards(got, rewards.grant(userId, { chests: [chest] }, { reason: 'crossword_streak' }));
+        if (chest) crosswordHelps.grant(userId, 'streak', play);
+        if (onTime) crosswordHelps.grant(userId, 'daily', play);
+        extra.daily = { onTime, streak, chest };
+      }
+
+      // Contadores (logros) y ayudas de este final. Van antes del evento, que es quien los mira.
+      if (first) {
+        crosswordHelps.grant(userId, 'welcome', 'welcome');     // el primero que termina, sea cual sea: una vez por cuenta
+        crosswordHelps.advanceBar(userId);
+        if (kind === 'map') activity.incrCounter(userId, 'cw:done');
+        if (guessed) activity.incrCounter(userId, 'cw:secrets');
+        if (board.helps + board.told === 0) activity.incrCounter(userId, 'cw:clean');
+      }
+      if (kind === 'map' && newStars) activity.incrCounter(userId, 'cw:stars', newStars);
+      if (extra.mapDone) activity.incrCounter(userId, 'cw:maps');
+      if (onTime) activity.maxCounter(userId, 'cw:daily_best', streak);
+      if (kind !== 'sent' && !row.paid && earned && guessed && board.secret.hidden >= HELP_SOURCES.secret.minHidden) crosswordHelps.grant(userId, 'secret', play);
+
+      got = mergeRewards(got, events.emit('crossword_done', userId, {
+        kind, map: puzzle.map, zone: puzzle.zone, n: puzzle.n, stars, newStars, helps: board.helps, told: board.told, guessed, rows, own, first, onTime, streak,
+        zoneDone: extra.zoneDone, mapDone: extra.mapDone,
+      }));
+      const result = { stars, helps: board.helps, told: board.told, guessed };
+      const sent = safely('avisar a los amigos', [], () => crosswordSends?.onDone(userId, { play, puzzle: puzzle.id, result }) ?? []);
+      return { got, parts, extra, sent };
+    });
+
+    const { helps: shownInHelpsWon, ...given } = out.got;      // las ayudas van en helpsWon, con su fuente
+    const finished = {
+      stars, newStars, rows, own, helps: board.helps, told: board.told, guessed, first, parts: out.parts, coinsCapped: Boolean(given.coinsCapped),
+      helpsWon: won, bar: crosswordHelps.bar(userId), zoneDone: out.extra.zoneDone, mapDone: out.extra.mapDone, openedZone: out.extra.openedZone, openedMaps: out.extra.openedMaps,
+      daily: out.extra.daily, sent: out.sent.length ? out.sent : null, next: out.extra.next, rewards: given,
+    };
+    sql.result.run(JSON.stringify({ board, finished }), userId, play);
+    return finished;
+  }
+
+  /** Lo que abre y completa un nivel terminado por primera vez, comparando el progreso de antes y el de ahora. */
+  function afterMapLevel(puzzle, before, now) {
+    const was = before.maps.get(puzzle.map).zones, zones = now.maps.get(puzzle.map).zones;
+    return {
+      zoneDone: zones[puzzle.zone - 1] === CROSSWORDS.perZone,
+      mapDone: now.maps.get(puzzle.map).done === CROSSWORDS.perMap,
+      openedZone: ZONES.find((zone) => zoneOpen(zone, zones) && !zoneOpen(zone, was)) ?? null,
+      openedMaps: maps.filter(({ order }) => mapOpen(order, now.done) && !mapOpen(order, before.done)).map((map) => map.id),
+    };
+  }
+
+  // ───────────────────────── para otros servicios ─────────────────────────
+
+  /** Último final de una jugada: { puzzle, stars, helps, told, guessed }; null si nunca la ha terminado. Lo usan los envíos. */
+  function lastResult(userId, play) {
+    const row = sql.get.get(userId, play);
+    const finished = row?.stars ? parseJson(row.result)?.finished : null;
+    return finished ? { puzzle: row.puzzle, stars: finished.stars, helps: finished.helps, told: finished.told, guessed: finished.guessed } : null;
+  }
+
+  /** ¿Ha terminado ya ese crucigrama, en su mapa, en su día o porque se lo enviaron? */
+  const isDone = (userId, puzzle) => Boolean(sql.donePuzzle.get(userId, puzzle));
+
+  /** Lo más cerca que tiene de cada premio (para «Cómo conseguir más», services/crosswordHelps.js). */
+  function nearest(userId) {
+    const progress = progressOf(userId);
+    let best = null;
+    for (const map of maps) {
+      if (!mapOpen(map.order, progress.done)) continue;
+      const mapLeft = CROSSWORDS.perMap - progress.maps.get(map.id).done;
+      if (mapLeft && (!best || mapLeft < best.left)) best = { map: map.id, left: mapLeft };
+    }
+    const daily = dailyView(userId);
+    return { map: best, daily: daily !== null, streakLeft: daily?.nextChestIn ?? null };
+  }
+
+  /** Marcas para las estadísticas y el perfil; null si no hay crucigramas en este servidor. */
+  function records(userId) {
+    if (!content.available) return null;
+    const counters = ctx.services.activity.getCounters(userId);
+    const { done, stars } = progressOf(userId);
+    return {
+      done, stars, maps: counters['cw:maps'] ?? 0, secrets: counters['cw:secrets'] ?? 0, clean: counters['cw:clean'] ?? 0, dailyStreak: streakOf(userId).current,
+      bestDailyStreak: counters['cw:daily_best'] ?? 0, online: counters['cw:online'] ?? 0, wins: counters['cw:wins'] ?? 0,
+    };
+  }
+
+  const dailyStatus = (userId) => dailyView(userId)?.status ?? null;
+
+  ctx.registry.addMeNotice('crosswords', (user) => {
+    if (!content.available) return null;
+    return { daily: dailyStatus(user.id), streak: streakOf(user.id).current, sends: ctx.services.crosswordSends?.countNews(user.id) ?? 0 };
+  });
+
+  return { summary, mapLevels, calendar, open, get, word, help, secret, lastResult, isDone, nearest, records, dailyStatus, assertReady, assertOn };
+}

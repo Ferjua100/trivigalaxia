@@ -3,7 +3,7 @@
 // Si el profe apaga algo (services/control.js), las que ya no se pueden terminar se cambian por otras.
 import { parseJson } from '../db/index.js';
 import { errors } from '../lib/errors.js';
-import { gameDay, isoWeek, msUntilNextGameDay, toIso, weekdayOf } from '../lib/dates.js';
+import { addDays, gameDay, isoWeek, msUntilNextGameDay, toIso, weekdayOf } from '../lib/dates.js';
 import { DAILY_BONUS_CHEST, MISSIONS_BY_ID, MISSION_EVENTS, applyProgress, isPossible, pickMissions, pickReplacement } from '../data/missions.js';
 import { mergeRewards } from './rewards.js';
 
@@ -23,6 +23,8 @@ export default function createMissionsService(ctx) {
     progress: db.prepare('UPDATE missions_state SET progress = ?, completed_at = ?, data = ? WHERE user_id = ? AND period = ? AND period_key = ? AND mission_id = ?'),
     replace: db.prepare(`UPDATE missions_state SET mission_id = ?, target = ?, progress = 0, data = NULL
       WHERE user_id = ? AND period = ? AND period_key = ? AND mission_id = ? AND completed_at IS NULL`),
+    crosswords: db.prepare('SELECT 1 FROM crossword_plays WHERE user_id = ? AND updated_at >= ? AND stars > 0 LIMIT 1'),
+    trivia: db.prepare('SELECT 1 FROM game_history WHERE user_id = ? AND day >= ? LIMIT 1'),
     soloMode: db.prepare('SELECT mode FROM solo_games WHERE user_id = ?'),
     claim: db.prepare(`UPDATE missions_state SET claimed_at = ? WHERE user_id = ? AND period = ? AND period_key = ? AND mission_id = ?
       AND completed_at IS NOT NULL AND claimed_at IS NULL`),
@@ -36,11 +38,23 @@ export default function createMissionsService(ctx) {
     return { day, daily: day, weekly: isoWeek(day) };
   }
 
+  /**
+   * Cuántas de las tres misiones son de crucigramas: 0 si no ha terminado ninguno en la última semana (o están apagados),
+   * 1 si juega a los dos juegos y 3 si en esa semana solo ha jugado a los crucigramas.
+   */
+  function crosswordShare(userId) {
+    const { control, crosswordContent } = ctx.services;
+    if (!crosswordContent?.available || !control.isModeOn('crosswords')) return 0;
+    const now = ctx.now();
+    if (!sql.crosswords.get(userId, now - 7 * DAY_MS)) return 0;
+    return sql.trivia.get(userId, addDays(gameDay(now), -6)) ? 1 : 3;
+  }
+
   /** Datos del jugador que deciden qué misiones le pueden tocar. */
   function profileOf(user) {
     const { packs, control, review } = ctx.services;
     const packIds = packs.ownedIds(user.id).filter(control.isPackOn);
-    return { online: user.onlinePermission === 'all', packs: packIds.length, packIds, wrong: review.count(user.id), modesOff: control.view().modesOff };
+    return { online: user.onlinePermission === 'all', packs: packIds.length, packIds, wrong: review.count(user.id), modesOff: control.view().modesOff, crosswords: crosswordShare(user.id) };
   }
 
   // ───────── misiones que se vuelven imposibles ─────────
@@ -63,7 +77,7 @@ export default function createMissionsService(ctx) {
    * tocan (ni su premio), y una misión se queda como está si no hay otra que dar. Volver a encender no las devuelve.
    */
   function replaceImpossible(userId, rows, keys) {
-    const { control, dailyChallenge, users } = ctx.services;
+    const { control, dailyChallenge, crosswords, users } = ctx.services;
     const user = users.getById(userId);
     if (!user) return rows;
     const version = `${control.version()}:${keys.day}`;
@@ -73,7 +87,8 @@ export default function createMissionsService(ctx) {
     if (impossible.length === pendingRows.length) checked.set(userId, version); // si está jugando una, se vuelve a mirar luego
     if (!impossible.length) return rows;
     const daysLeft = 7 - weekdayOf(keys.day); // sin contar hoy: quizá hoy ya ha hecho el reto
-    const canUse = (mission) => (mission.days ?? 0) <= daysLeft && (mission.id !== 'd-reto-diario' || dailyChallenge.status(userId).canPlay);
+    const canUse = (mission) => (mission.days ?? 0) <= daysLeft && (mission.id !== 'd-reto-diario' || dailyChallenge.status(userId).canPlay)
+      && (mission.id !== 'd-cruci-diario' || !['done', null].includes(crosswords.dailyStatus(userId)));
     ctx.tx(() => {
       const taken = { daily: [], weekly: [] };
       for (const row of rows) taken[row.period].push(row.id);
@@ -119,7 +134,7 @@ export default function createMissionsService(ctx) {
       completed: row.completedAt !== null,
       claimed: row.claimedAt !== null,
       claimable: row.completedAt !== null && row.claimedAt === null,
-      reward: { coins: def.reward.coins ?? 0, xp: def.reward.xp ?? 0, gems: def.reward.gems ?? 0 },
+      reward: { coins: def.reward.coins ?? 0, xp: def.reward.xp ?? 0, gems: def.reward.gems ?? 0, ...(def.helps && { helps: def.helps }) },
       completedAt: toIso(row.completedAt),
     };
   }
@@ -190,12 +205,13 @@ export default function createMissionsService(ctx) {
 
   /** Recoge el premio de una fila ya comprobada. Devuelve { mission, bonus, rewards }. */
   function claimRow(userId, row, keys) {
-    const { rewards, achievements } = ctx.services;
+    const { rewards, achievements, crosswordHelps } = ctx.services;
     const def = MISSIONS_BY_ID.get(row.id);
     const now = ctx.now();
     if (!sql.claim.run(now, userId, row.period, row.periodKey, row.id).changes) throw errors.conflict('Ya has recogido ese premio.');
     let out = rewards.grant(userId, def.reward, { reason: `mission:${row.id}` });
-    out = mergeRewards(out, achievements?.track(userId, 'missions'));
+    const helps = def.helps && crosswordHelps?.grant(userId, 'mission', `${row.periodKey}:${row.id}`, def.helps);
+    out = mergeRewards(out, helps && { helps }, achievements?.track(userId, 'missions'));
     let bonus = false;
     if (row.period === 'daily') {
       const daily = sql.rows.all(userId, keys.daily, keys.weekly).filter((r) => r.period === 'daily');
@@ -248,7 +264,10 @@ export default function createMissionsService(ctx) {
     return sql.countClaimable.get(userId, keys.daily, keys.weekly).n;
   }
 
+  /** Las misiones de ahora que dan ayudas de crucigramas, tal como las ve el jugador (services/crosswordHelps.js). */
+  const withHelps = (userId) => activeRows(userId).filter((row) => MISSIONS_BY_ID.get(row.id)?.helps).map(view);
+
   ctx.registry.addMeNotice('missions', (user) => countClaimable(user.id));
 
-  return { list, claim, claimAll, countClaimable };
+  return { list, claim, claimAll, countClaimable, withHelps };
 }

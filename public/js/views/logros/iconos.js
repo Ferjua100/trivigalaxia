@@ -34,11 +34,14 @@ const POR_LOGRO = {
   'misiones-5': 'misiones', 'dia-completo-1': 'misiones', 'recompensas-7': 'regalo',
   // amigos
   'primer-amigo': 'amigos', 'amigos-5': 'amigos',
+  // crucigramas
+  'cruci-primero': 'crucigrama', 'cruci-hechos': 'editar', 'cruci-estrellas': 'estrella', 'cruci-mapas': 'aventura', 'cruci-secretas': 'candado-abierto',
+  'cruci-sin-ayuda': 'corona', 'cruci-diario': 'calendario', 'cruci-online': 'online', 'cruci-duo': 'amigos', 'cruci-enviar': 'compartir',
 };
 
 const POR_CATEGORIA = {
   aciertos: 'cerebro', habilidad: 'rayo', campana: 'aventura', modos: 'jugar', online: 'online',
-  coleccion: 'mochila', constancia: 'fuego', social: 'amigos',
+  coleccion: 'mochila', constancia: 'fuego', social: 'amigos', crucigramas: 'crucigrama',
 };
 
 /** Nombre del icono del arte para un logro. */

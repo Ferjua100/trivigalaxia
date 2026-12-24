@@ -12,11 +12,13 @@
 // Junto al jugador va la insignia de su rango con el nivel: es la entrada al Camino de niveles (#/niveles, docs/NIVELES.md).
 // En el móvil no cabe: allí el número de nivel del avatar toma el color del rango.
 // En las vistas también llega como ctx.chrome.
+// El menú es el del juego en el que se está (core/games.js): se monta uno por juego y se cambia al pasar de uno a otro. Con más
+// de un juego, «Cambiar de juego» está siempre a la vista: al pie del menú en el ordenador y arriba en el móvil y la tableta.
 
 import { h } from '../core/dom.js';
 import { store } from '../core/store.js';
 import { art, loadArt, safeArt } from '../core/art.js';
-import { NAV_ITEMS } from '../core/routes.js';
+import { GAMES, availableGames, currentGame } from '../core/games.js';
 import { control } from '../core/control.js';
 import { TopBar, MainNav } from './layout.js';
 import { IconButton } from './button.js';
@@ -26,7 +28,9 @@ import { sfx } from '../audio/sfx.js';
 import { rankFor } from '/shared/levels.js';
 
 let built = false;
-let topbar = null, nav = null, extraSlot = null;
+let topbar = null, nav = null, extraSlot = null, side = null;
+let switcher = null;                  // «Cambiar de juego» de la barra de arriba (móvil y tableta)
+const navs = new Map();               // id de juego → su menú
 let lastAvatarKey = '';
 let rankLink = null, lastRankLevel = null;
 let navigateFn = (to) => { location.hash = to; };
@@ -67,7 +71,7 @@ function build() {
   if (built) return;
   built = true;
   const top = document.getElementById('chrome-top');
-  const side = document.getElementById('chrome-nav');
+  side = document.getElementById('chrome-nav');
   extraSlot = h('span.row', { style: { gap: 'var(--sp-2)' } });
   topbar = TopBar({
     name: '', level: 1, xpRatio: 0, coins: 0, gems: 0,
@@ -76,25 +80,49 @@ function build() {
     onGems: () => navigateFn('/tienda'),
     extra: [extraSlot],
   });
-  const settingsBtn = IconButton({ icon: safeArt('icon', 'ajustes', { size: null }) ?? 'gear', label: 'Ajustes', size: 'sm', round: true, onClick: () => navigateFn('/ajustes') });
-  tooltip(settingsBtn, 'Ajustes');
-  const logo = safeArt('logoEl', { size: null, variant: 'stacked' });
-  if (logo) { logo.style.width = '100%'; logo.style.height = 'auto'; }
-  nav = MainNav({
-    items: NAV_ITEMS.map((it) => ({ id: it.id, label: it.label, href: it.href, icon: navIcon(it) })),
-    brand: logo ? h('a', { href: '#/inicio', aria: { label: 'TriviGalaxia: inicio' } }, logo) : null,
-    foot: [settingsBtn],
-  });
+  switcher = IconButton({ icon: safeArt('icon', 'juegos', { size: null }) ?? 'menu', label: 'Cambiar de juego', size: 'sm', round: true, class: 'topbar__games', sound: 'nav', attrs: { 'data-focus-key': 'cambiar-de-juego' }, onClick: () => navigateFn('/juegos') });
   useLevelsCss();
   rankLink = h('a.topbar__rank', { href: '#/niveles', 'on:click': () => sfx.play('click') });
   tooltip(rankLink, 'Tu rango: mira el Camino de niveles');
-  topbar.playerEl.after(rankLink);
+  topbar.playerEl.after(rankLink, switcher);
   topbar.classList.add('topbar--rank');
   top?.replaceChildren(topbar);
-  side?.replaceChildren(nav);
+  showNav();
   store.subscribe('me', paint, { immediate: true });
   // el profe puede apagar la Campaña (docs/CONTROL.md): su sitio del menú se quita mientras tanto
-  store.subscribe('meta', () => nav.setHidden('aventura', !control.modeOn('adventure')), { immediate: true });
+  store.subscribe('meta', () => { navFor('trivia').setHidden('aventura', !control.modeOn('adventure')); showNav(); }, { immediate: true });
+}
+
+/** El menú de un juego (se monta la primera vez que hace falta). */
+function navFor(id) {
+  if (navs.has(id)) return navs.get(id);
+  const game = GAMES.find((g) => g.id === id);
+  const settingsBtn = IconButton({ icon: safeArt('icon', 'ajustes', { size: null }) ?? 'gear', label: 'Ajustes', size: 'sm', round: true, onClick: () => navigateFn('/ajustes') });
+  tooltip(settingsBtn, 'Ajustes');
+  const change = h('a.mainnav__games', { href: '#/juegos', 'data-focus-key': 'cambiar-de-juego-menu', 'on:click': () => sfx.play('nav') },
+    h('span.mainnav__games-icon', { aria: { hidden: 'true' } }, safeArt('icon', 'juegos', { size: null })), h('span', 'Cambiar de juego'));
+  const logo = safeArt('logoEl', { size: null, variant: 'stacked' });
+  if (logo) { logo.style.width = '100%'; logo.style.height = 'auto'; }
+  const el = MainNav({
+    items: game.nav.map((it) => ({ id: it.id, label: it.label, href: it.href, icon: navIcon(it) })),
+    brand: logo ? h('a', { href: `#${game.home}`, aria: { label: `${game.name}: inicio` } }, logo) : null,
+    foot: [change, settingsBtn], label: `Menú de ${game.name}`,
+  });
+  el.changeGame = change;
+  navs.set(id, el);
+  return el;
+}
+
+let activeId = null;
+/** Pone el menú del juego de ahora y enseña «Cambiar de juego» solo si hay entre qué elegir. */
+function showNav() {
+  const next = navFor(currentGame().id);
+  if (next !== nav) { nav = next; side?.replaceChildren(nav); }
+  nav.setActive(activeId);
+  const several = availableGames().length > 1;
+  nav.changeGame.hidden = !several;
+  switcher.hidden = !several;
+  topbar.classList.toggle('topbar--games', several);
 }
 
 export const chrome = {
@@ -110,7 +138,7 @@ export const chrome = {
     const hub = route.chrome === 'hub' && !!store.get('me');
     if (hub) build();
     document.documentElement.dataset.chrome = hub ? 'hub' : 'none';
-    if (hub) nav.setActive(route.nav ?? null);
+    if (hub) { activeId = route.nav ?? null; showNav(); }
   },
   get visible() { return document.documentElement.dataset.chrome === 'hub'; },
   get topbar() { build(); return topbar; },

@@ -27,7 +27,7 @@ El servidor manda: el cliente oculta, pero cada regla se comprueba al empezar pa
   un cambio del panel se nota en el reto al día siguiente.
 
 ### 1.2 Interruptores de modos y dificultades
-- Modos que se apagan: `timeattack`, `survival`, `ladder` (Escalera estelar, `docs/ESCALERA.md`), `adventure`, `daily`, `review`, `quick`, `private`, `wheel` (ruleta). Partida
+- Modos que se apagan: `timeattack`, `survival`, `ladder` (Escalera estelar, `docs/ESCALERA.md`), `adventure`, `daily`, `review`, `quick`, `private`, `wheel` (ruleta), `crosswords` (el juego de crucigramas entero) y `crosswords-online` (solo sus partidas online). Partida
   rápida (`classic`), deberes y modo clase no se pueden apagar. Vale para todos, también para el profe.
 - Dificultades que se apagan: 2, 3 y 4 (Media, Difícil, Experto). **Fácil siempre está encendida.** Una dificultad apagada no se
   puede elegir en ningún sitio (tampoco clase ni deberes nuevos). Donde la pone el juego (Automática, Supervivencia, niveles y
@@ -104,6 +104,13 @@ El servidor manda: el cliente oculta, pero cada regla se comprueba al empezar pa
   `gift_new`, en partida espera al final); si no, al entrar (`notices.gifts`). Se ve una sola vez, en cualquier dispositivo.
 - El profe ve los últimos premios de la clase (quién, cuánto, motivo, día). De quien se ha ido de la clase solo queda el número (`count`).
 
+### 1.4 bis Ayudas de crucigramas como premio
+- El mismo cuadro («Dar un premio») deja elegir **Monedas** o **Ayudas de crucigramas** (linterna, llave, escoba o susurro; docs/CRUCIGRAMAS.md §6.12): de
+  `CONTROL.helpMin` a `CONTROL.helpMax` por envío, con los mismos motivos, a los mismos alumnos y con el mismo `requestId`.
+- Tope propio por alumno y día, sumando todos los profes: `CONTROL.helpPerStudentPerDay`. No gasta el de monedas. Todos o ninguno.
+- Con los crucigramas apagados o sin contenido no se ofrecen: el cuadro es el de siempre («Dar monedas»), y la API responde 403 o 404.
+- El alumno lo celebra igual (WS `help_gift_new`; al entrar, `notices.helpGifts`), junto con las monedas que tenga pendientes.
+
 ### 1.5 Contraseña nueva para un alumno
 - **Qué se puede ver y qué no** (decisión del dueño: «que el profe pueda ver el usuario y la contraseña de cada alumno por si se le olvida»):
   - La que pone un adulto desde Cuentas (escrita, propuesta o creada en bloque) se puede **volver a ver**.
@@ -131,6 +138,9 @@ El servidor manda: el cliente oculta, pero cada regla se comprueba al empezar pa
 - Límites de frecuencia propios cada 10 minutos: 60 para poner una, 120 para verlas y 20 para crearlas en bloque. La contraseña no se escribe en
   logs, errores, direcciones ni eventos, y solo la devuelve la ruta de verla (`no-store`).
 
+- **Crucigramas** (docs/CRUCIGRAMAS.md §6.8): en el panel van en su propio apartado. Apagado el juego, el interruptor de su online queda en gris y sin efecto. Al alumno que esté dentro
+  se le avisa y va al inicio del Trivial (lo que tenga en marcha lo termina), y deja de salir la pantalla de elegir juego: con un solo juego se entra directo a él.
+
 ## 2. Constantes (`shared/constants.js` → `CONTROL`)
 
 `switchableModes [...], switchableDifficulties [2,3,4], packPriceMax 5000, packPriceDefault 500, storeMinQuestions 10, giftMax 500,
@@ -156,6 +166,8 @@ mucho», comportamiento «Buen comportamiento», ayuda «Ayudar a los demás», 
   ponerle otra. Protege la base copiada por separado, no a quien tenga la carpeta de datos entera; y las propuestas
   tienen pocas combinaciones (unas 138.000): quien tenga la base puede sacarlas probando contra el hash. Todo en `server/auth/visiblePasswords.js`.
 
+- Migración `520_teacher_helps.js` (solo añade): tabla `teacher_help_gifts`, gemela de `teacher_gifts` con `help` y `amount` en vez de `coins`.
+
 ## 4. API
 
 Errores con la forma habitual. Todo `/api/teacher` exige sesión y cuenta de profe.
@@ -170,7 +182,8 @@ Errores con la forma habitual. Todo `/api/teacher` exige sesión y cuenta de pro
 - `StorePack { id, packId: 'custom:N', name, description, emoji, colors, style, questionCount, questionCounts, price, on, owners, author, mine }`
 - `POST /api/teacher/gifts` `{ groupId, userIds: [..] | 'all', coins, reason, requestId }` → `{ given: n, coins, total }`
 - `GET /api/teacher/gifts?groupId=` → `{ gifts: [{ id, coins, reason, day, createdAt, count, students: [{ userId, username, alias }] }] }` (últimos 30, agrupados por envío)
-- `POST /api/me/gifts/seen` `{ ids }` → `{ ok }` (del alumno)
+- Con ayudas: el mismo `POST` con `{ help, amount }` en vez de `coins` → `{ given, help, amount, total }`; `GET` lleva además `helps: [{ id, help, amount, … }]`, en otra lista para que las pestañas anteriores sigan pintando las monedas
+- `POST /api/me/gifts/seen` `{ ids?, helpIds? }` → `{ ok }` (del alumno)
 - `POST /api/adults/accounts/:id/password` `{ newPassword }` (con `X-Adult-Token`) → `{ ok: true, username, visible }`. `GET /api/adults/accounts` marca con
   `protected: true` las que no lo admiten (la propia y las de administración; las de profe no salen) y lleva `password: 'visible' | 'own' | 'unreadable' | null` y `alias`; filtro `groupId`.
 - `POST /api/adults/accounts/passwords/view` `{ userIds }` → `{ accounts: [{ id, username, alias, password }], unavailable: [{ id, reason }] }`
@@ -206,7 +219,7 @@ Errores con la forma habitual. Todo `/api/teacher` exige sesión y cuenta de pro
   En Contrarreloj y Supervivencia solo con paquetes, al acabarse las preguntas los resultados dicen «¡Las has contestado todas!».
 - **Mis paquetes** (profe): precio, interruptor «En la tienda», cuántos alumnos lo tienen y qué falta para poder ponerlo. Para alumnos sin paquetes
   antiguos, todos los accesos a «Mis paquetes» desaparecen.
-- **Mis clases**: «Dar monedas» en la clase y en la ficha; «Últimos premios» en la pestaña Alumnos. Si se corta la conexión al dar monedas, la
+- **Mis clases**: «Dar un premio» («Dar monedas» si no hay crucigramas) en la clase y en la ficha; «Últimos premios» en la pestaña Alumnos. Si se corta la conexión al dar monedas, la
   elección se queda quieta y «Reintentar» manda el mismo `requestId`. El alumno ve juntos los premios que tenga pendientes, y nunca encima de una
   partida, una sala o los resultados. **Cuentas**: ver y poner contraseñas, filtro por clase y tarjetas de acceso (§1.5; `adultos/cuentas.js`, `clave.js` y `tarjetas.js`).
   La hoja se imprime desde una copia colgada de `<body>` que se quita al cerrarla; en la página no queda ninguna contraseña.

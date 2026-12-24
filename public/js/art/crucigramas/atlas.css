@@ -1,0 +1,90 @@
+/* TriviGalaxia · Arte — CRUCIGRAMAS: el atlas de los doce mapas y el camino de cada mapa. Solo se animan transform y opacity. */
+
+/* ---------- hoja del álbum ---------- */
+.cru-album { position: relative; border-radius: 1.6rem; padding: clamp(.7rem, 1.6vw, 1.4rem); background: #1B5C63; background-image: linear-gradient(160deg, #2A7C80, #15474F); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .3), 0 .4rem 0 #0C2F36, 0 1.2rem 2rem rgba(0, 0, 0, .35); }
+.cru-atlas { list-style: none; margin: 0; padding: clamp(.9rem, 2vw, 1.6rem) clamp(.7rem, 2vw, 1.6rem) clamp(1.1rem, 2vw, 1.7rem); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.3rem .9rem; border-radius: 1rem; color: #3B2412;
+  background: radial-gradient(circle at 1px 1px, rgba(160, 120, 60, .28) 1.2px, transparent 1.6px) 0 0 / 22px 22px, linear-gradient(180deg, #FFF9EC, #F6E7C6); box-shadow: inset 0 0 0 2px #E0C594, inset 0 0 2.4rem rgba(170, 120, 50, .25); }
+.cru-atlas__hueco { min-width: 0; display: grid; }
+@media (min-width: 46rem) { .cru-atlas { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem 1.1rem; } }
+@media (min-width: 68rem) { .cru-atlas { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.35rem 1.15rem; } .cru-atlas__hueco:nth-child(6n + 3) { margin-right: .35rem; } }
+
+/* ---------- sello ---------- */
+.cru-sello { appearance: none; border: 0; background: none; padding: 0; margin: 0; position: relative; color: inherit; cursor: pointer; rotate: var(--giro, 0deg); transition: transform .18s var(--e-out, ease-out); text-align: center; -webkit-tap-highlight-color: transparent; }
+.cru-sello:hover { transform: translateY(-.3rem) scale(1.025); }
+.cru-sello:active { transform: scale(.97); }
+.cru-sello:focus-visible { outline: 4px solid #1F4FBF; outline-offset: 5px; border-radius: .5rem; }
+/* borde dentado: papel blanco con mordiscos redondos en los cuatro lados */
+.cru-sello__papel { --d: .56rem; position: relative; display: grid; gap: .3rem; padding: .72rem .72rem .75rem; background: #fff;
+  -webkit-mask: radial-gradient(circle at 50% 50%, #0000 .17rem, #000 .19rem) calc(var(--d) / -2) calc(var(--d) / -2) / var(--d) var(--d) round, linear-gradient(#000 0 0) 50% / calc(100% - var(--d)) calc(100% - var(--d)) no-repeat;
+  mask: radial-gradient(circle at 50% 50%, #0000 .17rem, #000 .19rem) calc(var(--d) / -2) calc(var(--d) / -2) / var(--d) var(--d) round, linear-gradient(#000 0 0) 50% / calc(100% - var(--d)) calc(100% - var(--d)) no-repeat; }
+.cru-sello::before { content: ''; position: absolute; inset: .35rem .1rem -.25rem .1rem; background: rgba(90, 55, 15, .28); border-radius: .4rem; transform: translateY(.1rem); }
+.cru-sello__foto { position: relative; display: block; aspect-ratio: 30 / 30; border-radius: .25rem; overflow: hidden; background: var(--cru-bandeja, #24707A); }
+.cru-sello__foto > svg { display: block; width: 100%; height: 100%; }
+.cru-sello__nombre { font: 600 clamp(.98rem, .85rem + .35vw, 1.16rem)/1.08 var(--font-display); color: #3B2412; min-height: 2.16em; display: grid; place-items: center; text-wrap: balance; }
+.cru-sello__cuenta { display: flex; align-items: center; justify-content: center; gap: .45rem; min-height: 1.4em; font: 700 .82rem/1.1 var(--font-body); color: #6A4626; }
+.cru-sello__barra { flex: 1; min-width: 1.2rem; height: .5rem; border-radius: 9px; background: linear-gradient(90deg, var(--cru-tono) calc(var(--v) * 100%), #E9D9B8 0); }
+.cru-sello__estrellas { display: inline-flex; align-items: center; gap: .1rem; }
+.cru-sello__estrella { width: 1.15em; height: 1.15em; }
+.cru-sello.es-completo .cru-sello__papel { background: #FFF3C9; }
+.cru-matasellos { position: absolute; right: -.4rem; top: -.5rem; width: 58%; height: auto; transform: rotate(-14deg); pointer-events: none; }
+.cru-sello .cru-matasellos { background: radial-gradient(circle at 33% 50%, rgba(255, 250, 235, .93) 0 31%, transparent 32%); }
+.cru-sello.es-actual .cru-sello__papel { background: #FFD23F; }
+.cru-sello.es-actual .cru-sello__nombre, .cru-sello.es-actual .cru-sello__cuenta { color: #3B2412; }
+.cru-sello.es-actual .cru-sello__barra { background: linear-gradient(90deg, var(--cru-tono) calc(var(--v) * 100%), #FFF3C9 0); }
+.cru-sello__aqui { position: absolute; left: 50%; top: -.75rem; transform: translateX(-50%); white-space: nowrap; padding: .3rem .75rem; border-radius: 99px; background: #A3321F; color: #fff; font: 600 .95rem/1 var(--font-display); box-shadow: 0 .16rem 0 #6B1C10; }
+.cru-sello__lumi { position: absolute; right: -.95rem; bottom: 4.5rem; width: 40%; pointer-events: none; }
+.cru-sello__lumi > svg { display: block; width: 100%; height: auto; overflow: visible; }
+/* por abrir: solo la marca que deja el sello en el papel */
+.cru-sello.es-cerrado::before { display: none; }
+.cru-sello.es-cerrado .cru-sello__papel { -webkit-mask: none; mask: none; background: none; border-radius: .5rem; outline: 3px dashed #C4A46C; outline-offset: -.3rem; }
+.cru-sello.es-cerrado .cru-sello__foto { background: #EADBB9; }
+.cru-sello.es-cerrado .cru-sello__foto > svg { opacity: .26; }
+.cru-sello__candado { position: absolute; inset: 0; display: grid; place-items: center; }
+.cru-sello__candado > svg { box-sizing: content-box; padding: .5rem; border-radius: 50%; background: #FFF9EC; box-shadow: 0 0 0 2px #C4A46C; }
+
+/* ---------- un mapa por dentro ---------- */
+.cru-mapa { position: relative; width: 100%; height: 100%; overflow: auto hidden; background: var(--cru-fondo); scrollbar-width: none; overscroll-behavior-x: contain; }
+.cru-mapa::-webkit-scrollbar { display: none; }
+.cru-mapa__lienzo { position: relative; height: 100%; aspect-ratio: 2400 / 1240; min-width: 100%; overflow: clip; container-type: inline-size; }
+@media (min-aspect-ratio: 5/4) { .cru-mapa { overflow: hidden auto; } .cru-mapa__lienzo { width: 100%; height: auto; min-height: 100%; } }
+.cru-mapa__lienzo > .cru-escena { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cru-mapa__velo { position: absolute; top: 0; bottom: 0; right: 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--cru-fondo) 58%, transparent) min(9rem, 6cqw)); }
+.cru-letrero { position: absolute; top: 0; transform: translateX(-50%); pointer-events: none; }
+.cru-letrero::before { content: ''; position: absolute; top: 0; left: 18%; right: 18%; height: .9rem; border-inline: 3px solid #6B4326; }
+.cru-letrero__tabla { position: relative; margin-top: .75rem; display: flex; align-items: center; gap: .5rem; padding: .34rem .5rem .38rem .85rem; border-radius: .6rem; white-space: nowrap; background: linear-gradient(180deg, #F6D9A8, #E0B273); color: #40240E; font: 600 clamp(.86rem, 1.32cqw, 1.2rem)/1.1 var(--font-display); box-shadow: inset 0 0 0 2px #8E5A2E, inset 0 .2rem 0 rgba(255, 255, 255, .55), 0 .2rem .5rem rgba(0, 0, 0, .35); }
+.cru-letrero__cuenta { padding: .16rem .5rem; border-radius: 99px; background: #FFF9EC; font-size: .86em; }
+.cru-letrero.es-cerrado .cru-letrero__tabla { background: linear-gradient(180deg, #C3C8DA, #9FA7C0); color: #1F2540; box-shadow: inset 0 0 0 2px #59617E, 0 .2rem .5rem rgba(0, 0, 0, .35); }
+.cru-niveles { list-style: none; margin: 0; padding: 0; }
+.cru-nivel { --t: clamp(2.75rem, 4.1cqw, 4.6rem); --cru-nodo-1: color-mix(in srgb, var(--cru-tono) 78%, #fff); --cru-nodo-2: var(--cru-tono); appearance: none; border: 0; padding: 0; background: none; position: absolute; width: var(--t); height: var(--t); margin: calc(var(--t) / -2) 0 0 calc(var(--t) / -2); display: grid; place-items: center; cursor: pointer; color: #fff; font: 600 calc(var(--t) * .42)/1 var(--font-display); transition: transform .16s var(--e-out, ease-out); -webkit-tap-highlight-color: transparent; }
+.cru-nivel:hover { transform: translateY(-4%) scale(1.06); }
+.cru-nivel:active { transform: scale(.94); }
+.cru-nivel:focus-visible { outline: 4px solid #fff; outline-offset: 2px; border-radius: 50%; }
+.cru-nivel__medalla { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.cru-nivel__n { position: relative; margin-top: -8%; display: grid; place-items: center; }
+.cru-nivel.es-hecho .cru-nivel__n { margin-top: -20%; }
+.cru-nivel.es-abierto, .cru-nivel.es-actual { color: #4A2A00; }
+.cru-nivel.es-remate { --t: clamp(3.1rem, 4.7cqw, 5.2rem); }
+.cru-nivel.es-actual { --t: clamp(3.2rem, 5cqw, 5.6rem); z-index: 2; }
+.cru-nivel.es-cerrado { cursor: default; color: #fff; }
+.cru-nivel.a-medias::after { content: ''; position: absolute; right: 2%; top: 2%; width: 26%; height: 26%; border-radius: 50%; background: #FF8A1F; border: 3px solid #fff; }
+.cru-nivel__estrellas { position: absolute; left: 50%; bottom: -14%; transform: translateX(-50%); display: flex; align-items: flex-end; width: 104%; }
+.cru-nivel__estrella { flex: 1; min-width: 0; height: auto; display: block; }
+.cru-nivel__estrella:nth-child(2) { transform: translateY(18%); }
+.cru-nivel__onda { position: absolute; inset: -6%; border-radius: 50%; border: .28rem solid #FFE27A; animation: cru-onda-nivel 1.8s ease-out infinite; }
+@keyframes cru-onda-nivel { from { transform: scale(.85); opacity: 1; } to { transform: scale(1.55); opacity: 0; } }
+.cru-nivel__lumi { position: absolute; bottom: 74%; left: 50%; width: 150%; transform: translateX(-50%); pointer-events: none; }
+.cru-nivel__lumi > svg { display: block; width: 100%; height: auto; overflow: visible; }
+.cru-nivel.da-un-bote { animation: cru-bote .6s var(--e-out, ease-out); }
+@keyframes cru-bote { 0% { transform: scale(.6); } 45% { transform: scale(1.25); } 70% { transform: scale(.95); } 100% { transform: none; } }
+.high-contrast .cru-nivel__n { text-shadow: none; }
+.high-contrast .cru-letrero__tabla { background: #000; color: #fff; box-shadow: 0 0 0 2px #fff; } .high-contrast .cru-letrero__cuenta { color: #000; }
+
+/* ---------- rótulo ---------- */
+.cru-rotulo { display: flex; align-items: center; gap: .7rem; min-width: 0; color: #fff; }
+.cru-rotulo > svg { flex: none; width: 3rem; height: 3rem; }
+.cru-rotulo__nombre { margin: 0; font: 600 var(--fs-xl)/1.08 var(--font-display); }
+.cru-rotulo__cuenta { margin: .1rem 0 0; display: flex; flex-wrap: wrap; gap: .2rem .8rem; font: 700 var(--fs-sm)/1.2 var(--font-body); color: #F4EBD8; }
+.cru-rotulo__cuenta span { display: inline-flex; align-items: center; gap: .2rem; }
+
+/* Lumi, en su propia capa: al moverse no obliga a repintar la ilustración de debajo. */
+.cru-sello__lumi, .cru-nivel__lumi, .cru-nivel__onda { will-change: transform; }

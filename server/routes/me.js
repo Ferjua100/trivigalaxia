@@ -65,10 +65,14 @@ export default function register(ctx) {
     res.json({ flags: users.setFlag(req.user.id, key, value) });
   });
 
-  // Monedas de premio de su profe que ya ha visto (llegan en notices.gifts y por WebSocket, gift_new).
+  // Premios de su profe que ya ha visto: monedas (`ids`, de notices.gifts) y ayudas de crucigramas (`helpIds`, de notices.helpGifts).
   router.post('/gifts/seen', (req, res) => {
-    const { teacherGifts } = ctx.services;
-    const ids = v.array(v.object(req.body).ids, 'avisos', { field: 'ids', max: teacherGifts.NOTICES_MAX * 2, unique: true, of: (id, name) => v.id(id, name, { field: 'ids' }) });
+    const { teacherGifts, teacherHelps } = ctx.services;
+    const body = v.object(req.body);
+    const list = (field) => v.array(body[field], 'avisos', { field, max: teacherGifts.NOTICES_MAX * 2, unique: true, of: (id, name) => v.id(id, name, { field }) });
+    const helpIds = body.helpIds === undefined ? [] : list('helpIds');
+    const ids = body.ids === undefined && helpIds.length ? [] : list('ids');
+    teacherHelps.markSeen(req.user.id, helpIds);
     res.json(teacherGifts.markSeen(req.user.id, ids));
   });
 

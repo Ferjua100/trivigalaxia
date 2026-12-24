@@ -1,0 +1,13 @@
+/* Solo para la muestra: coloca las piezas como lo harían sus pantallas. */
+html, body { height: 100%; margin: 0; } body { background: #0F3A42; color: #fff; }
+.dev-pantalla { position: relative; height: 100dvh; overflow: auto; }
+.dev-mapa { display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
+.dev-barra { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .6rem var(--gutter); } .dev-barra h1 { margin: 0; font: 600 var(--fs-xl)/1.1 var(--font-display); }
+.dev-album { padding: 0 clamp(.6rem, 2vw, 1.6rem) 1.6rem; max-width: 84rem; margin: auto; }
+.dev-album .dev-barra, .dev-diario .dev-barra { padding-inline: 0; }
+.dev-diario { padding: 0 clamp(.6rem, 2vw, 1.6rem) 2rem; max-width: 72rem; margin: auto; } .dev-diario__lados { display: grid; gap: 1.6rem; } .dev-diario aside { display: grid; gap: 1.2rem; align-content: start; }
+@media (min-width: 60rem) { .dev-diario__lados { grid-template-columns: 1.45fr 1fr; } .dev-diario aside { padding-top: 1rem; } }
+.dev-postales { display: grid; gap: 1.4rem; padding: 1.2rem; grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr)); }
+.dev-estampas { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 10px; padding: 10px; }
+.dev-iconos { padding: 1rem; } .dev-iconos > div { display: flex; flex-wrap: wrap; gap: .8rem 1.2rem; margin-bottom: 1.2rem; } .dev-iconos figure { margin: 0; display: grid; justify-items: center; gap: .3rem; font-size: .8rem; }
+.dev-indice { padding: 1.5rem; } .dev-indice nav { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; } .dev-indice a { padding: .6rem 1rem; border-radius: .8rem; background: #1F6F78; color: #fff; }

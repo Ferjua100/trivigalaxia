@@ -16,7 +16,8 @@
 //    repinta sola (onControl). «Campaña» desaparece del menú mientras está apagada (ui/chrome.js). El mismo aviso sirve para
 //    los paquetes de la tienda: quien los enseña los vuelve a pedir (onPacksChanged).
 // 6. PREGUNTAS CON SONIDO: al encenderlas en Ajustes, el WebSocket se abre otra vez para decirlo (se dice al conectar).
-// 7. MONEDAS DE PREMIO (`gift_new` y notices.gifts): la celebración está en online/gifts.js.
+// 7. PREMIOS DEL PROFE (`gift_new`, `help_gift_new` y notices.gifts / helpGifts): la celebración está en online/gifts.js.
+// 8. CRUCIGRAMAS: sus avisos los lleva online/cruci-global.js. Aquí, el saludo del día nuevo para quien entra por ese juego.
 
 import { h, useCss, animate, wait } from '/js/core/dom.js';
 import { store } from '/js/core/store.js';
@@ -46,7 +47,7 @@ let pollTimer = 0;
 /** ¿El jugador está en mitad de una partida? (ahí no se interrumpe) */
 export function busyPlaying() {
   const name = router.current?.name;
-  if (name === 'partida' || name === 'tutorial') return true;
+  if (name === 'partida' || name === 'tutorial' || name === 'cruci-partida' || name === 'cruci-sala') return true;
   const phase = rc.room?.phase;
   return (name === 'sala' || name === 'clase') && PLAYING.includes(phase);
 }
@@ -192,6 +193,7 @@ export function initOnlineGlobal() {
   rc.on('invite', onInvite);
   rc.on('homework_new', onHomework);
   rc.on('gift_new', giftArrived);
+  rc.on('help_gift_new', giftArrived);
   rc.on('control_changed', onControlChanged);
   // al volver de un corte de red pudo perderse algún aviso
   rc.on('status', (status, prev) => { if (status === 'open' && prev === 'reconnecting' && session.authed) { session.refresh(); packsChanged(); } });
@@ -202,4 +204,7 @@ export function initOnlineGlobal() {
   rc.on('room', (snap) => { if (card && snap?.room && PLAYING.includes(snap.room.phase) && busyPlaying()) { const c = card; waiting.set(c.id, rc.invites.find((i) => i.id === c.id) ?? { id: c.id, expiresAt: 0 }); closeCard('busy'); } });
   router.onChange(() => { if (router.current?.path === '/mis-clases' || busyPlaying()) closeHomework?.(); wait(600).then(() => { pump(); tellHomework(); tellSounds(); }); });
   settings.subscribe((all, changed) => { if ('questionSounds' in changed) tellSounds(); });
+  // En pestañas con la versión anterior estos archivos no llegan a pedirse nunca: no conocen las pantallas de crucigramas.
+  router.onChange(() => { if (router.current?.name === 'cruci-inicio') wait(700).then(() => import('/js/views/inicio/saludo.js')).then((m) => m.greetDay('cruci-inicio')).catch(() => {}); });
+  import('./cruci-global.js').then((m) => m.initCrosswordGlobal()).catch(() => {});
 }

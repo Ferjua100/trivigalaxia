@@ -1,6 +1,7 @@
 // Cofres: abrir uno pendiente (botín con el RNG del servidor) y vistas para tienda e inventario.
 // Guardar/borrar los cofres pendientes es de services/inventory.js; las tablas de botín, de data/loot.js.
 import { CHESTS } from '../../shared/constants.js';
+import { HELPS } from '../../shared/crosswords.js';
 import { createRng } from '../lib/rng.js';
 import { toIso } from '../lib/dates.js';
 import { describeLoot, rollChest } from '../data/loot.js';
@@ -46,7 +47,7 @@ export default function createChestsService(ctx) {
    *          contents: ver data/loot.js rollChest. Lanza 'not_found' si el cofre no es suyo (o ya se abrió).
    */
   function open(userId, chestId, { rng = createRng() } = {}) {
-    const { inventory, rewards, events, users } = ctx.services;
+    const { inventory, rewards, events, users, crosswordHelps } = ctx.services;
     return ctx.tx(() => {
       const chest = inventory.removeChest(userId, chestId);
       const { bundle, contents } = rollChest(chest.type, rng, {
@@ -54,11 +55,14 @@ export default function createChestsService(ctx) {
         lockedPackIds: lockedPaidPackIds(userId),
       });
       const granted = rewards.grant(userId, bundle, { reason: `chest:${chest.type}` });
+      // A quien juega a los crucigramas, además alguna ayuda (docs/CRUCIGRAMAS.md §6.12). Se sortea al final: lo de siempre no cambia.
+      const helps = crosswordHelps?.fromChest(userId, chest, rng);
+      for (const [id, qty] of Object.entries(helps ?? {})) contents.push({ type: 'help', id, qty, name: HELPS[id].name });
       const fromEvent = events.emit('chest_opened', userId, { chestId: chest.type, type: chest.type });
       return {
         chest: { id: chest.id, type: chest.type, name: CHESTS[chest.type].name, icon: CHESTS[chest.type].icon },
         contents: contents.map(describeContent),
-        rewards: mergeRewards(granted, fromEvent),
+        rewards: mergeRewards(granted, helps && { helps }, fromEvent),
         wallet: users.getWallet(userId),
       };
     });

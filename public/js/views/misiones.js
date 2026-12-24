@@ -20,6 +20,7 @@ import { Stage, Button, LinkButton, ScreenHeader, SpeechBubble, Tabs, Badge, Mis
 import { glyph } from '/js/ui/glyphs.js';
 import { createMascot, chestEl, icon } from '/js/art/index.js';
 import { onControl } from '/js/core/control.js';
+import { playPath } from '/js/core/games.js';
 import { missionIcon, pl, fmtLeft, Countdown, snapshot, applyWallet, isBigReward, installNavBadges, loadError, actionError, chestName } from './inicio/comun.js';
 
 const TAB_KEY = 'tg:misiones:pestana';
@@ -138,7 +139,7 @@ export default async function misiones(ctx) {
           h('li', icon('jugar', { size: 20 }), h('span', 'Se completan solas mientras juegas.')),
           h('li', icon('regalo', { size: 20 }), h('span', 'Cuando una esté lista, pulsa ', h('b', 'Recoger'), ' para llevarte el premio.')),
           h('li.mis-how__warn', icon('reloj', { size: 20 }), h('span', 'Los premios que no recojas ', h('b', 'se pierden'), ' cuando cambian las misiones: las diarias, cada noche; las semanales, cada lunes.'))));
-      const play = Button({ label: '¡A jugar!', sub: 'Las misiones avanzan jugando', icon: 'jugar', size: 'lg', block: true, href: '#/jugar', class: 'mis-play', attrs: { 'data-focus-key': 'mis-jugar' } });
+      const play = Button({ label: '¡A jugar!', sub: 'Las misiones avanzan jugando', icon: 'jugar', size: 'lg', block: true, href: playPath(), class: 'mis-play', attrs: { 'data-focus-key': 'mis-jugar' } });
       const side = h('div.mis__side', Stage({ class: 'mis-lumi', aria: { label: 'Lumi' } }, h('div.mis-lumi__art', lumi.el), bubble), how, play);
       body.replaceChildren(h('div.mis__grid', h('div.mis__main', tabs), side));
     }

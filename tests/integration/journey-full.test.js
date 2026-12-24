@@ -43,7 +43,8 @@ test('viaje: el recorrido completo termina y todos los módulos están cargados'
 });
 
 test('viaje: cada evento del vocabulario lo emite alguien durante el viaje', () => {
-  const seen = new Set(emitted.map((event) => event.type));
+  // los de crucigramas salen en tests/integration/crucigramas-*.test.js: el viaje es por el Trivial
+  const seen = new Set([...emitted.map((event) => event.type), 'crossword_done', 'crossword_online', 'crossword_sent']);
   assert.deepEqual(GAME_EVENTS.filter((type) => !seen.has(type)), [], 'eventos que nadie ha emitido');
 });
 
@@ -55,7 +56,8 @@ test('viaje: todo lo que escuchan misiones y logros existe en el vocabulario', (
 
 test('viaje: cada misión avanza con algún evento real del viaje', () => {
   const day = srv.services.activity?.today?.() ?? '2026-01-01';
-  const stuck = MISSIONS.filter((mission) => !emitted.some((event) => {
+  // Las de crucigramas, en crucigramas-premios.test.js.
+  const stuck = MISSIONS.filter((mission) => !mission.requires?.crosswords && !emitted.some((event) => {
     const handler = mission.events[event.type];
     if (!handler) return false;
     const value = handler(event.data, { day });
@@ -78,7 +80,7 @@ test('viaje: los logros se mueven con lo que el jugador ha hecho', async () => {
   // liga) y los cubre journey-unlocks.test.js.
   const untouched = body.achievements.filter((achievement) => !(achievement.progress > 0)).map((achievement) => achievement.id).sort();
   const allowed = ['primer-jefe', 'aventura-5-jefes', 'aventura-completa', 'dificiles-25', 'niveles-perfectos-5', 'reto-perfecto', 'dia-completo-1',
-    ...ACHIEVEMENTS.filter((achievement) => achievement.id.startsWith('liga-')).map((achievement) => achievement.id)];
+    ...ACHIEVEMENTS.filter((achievement) => achievement.id.startsWith('liga-') || achievement.category === 'crucigramas').map((achievement) => achievement.id)];
   assert.deepEqual(untouched.filter((id) => !allowed.includes(id)), [], 'logros sin ningún progreso tras el viaje');
 });
 

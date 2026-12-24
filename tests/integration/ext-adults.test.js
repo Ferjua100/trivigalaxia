@@ -266,6 +266,13 @@ function fillEveryTable(srv, user, friend) {
   // Panel del profe: un paquete comprado y unas monedas de premio.
   run('INSERT INTO owned_custom_packs (user_id, pack_id, price_paid, acquired_at) VALUES (?, ?, 100, ?)', user.id, pack.id, now);
   run("INSERT INTO teacher_gifts (user_id, coins, reason, request_id, day, created_at) VALUES (?, 50, 'trabajo', 'r1', ?, ?)", user.id, day, now);
+  // Crucigramas: uno a medias y otro enviado (a un tercero, para no tocar las filas del amigo).
+  run("INSERT INTO crossword_plays (user_id, play, puzzle, state, created_at, updated_at) VALUES (?, 'pirata-01', 'pirata-01', '{}', ?, ?)", user.id, now, now);
+  run("INSERT INTO crossword_sends (from_user, to_user, puzzle, day, from_result, created_at, expires_at) VALUES (?, ?, 'pirata-01', ?, '{}', ?, ?)", user.id, blocked.id, day, now, now + 1);
+  // Ayudas guardadas, y de dónde han salido.
+  run("INSERT INTO crossword_helps (user_id, kind, qty) VALUES (?, 'letter', 2)", user.id);
+  run("INSERT INTO crossword_help_log (user_id, source, ref, day, lot, created_at) VALUES (?, 'daily', 'd-1', ?, '{\"letter\":1}', ?)", user.id, day, now);
+  run("INSERT INTO teacher_help_gifts (user_id, help, amount, reason, request_id, day, created_at) VALUES (?, 'letter', 1, 'trabajo', 'r1', ?, ?)", user.id, day, now);
   return { pack, shared, alone, ownReport, friendReport };
 }
 

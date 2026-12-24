@@ -249,7 +249,8 @@ export const ROOM = {
 
 // ---------- Panel del profe (docs/CONTROL.md) ----------
 export const CONTROL = {
-  switchableModes: ['timeattack', 'survival', 'ladder', 'adventure', 'daily', 'review', 'quick', 'private', 'wheel'],
+  switchableModes: ['timeattack', 'survival', 'ladder', 'adventure', 'daily', 'review', 'quick', 'private', 'wheel',
+    'crosswords', 'crosswords-online'],   // el juego entero de crucigramas, y solo sus partidas en línea (docs/CRUCIGRAMAS.md §6.7)
   switchableDifficulties: [2, 3, 4],   // Fácil siempre está encendida
   packPriceMax: 5000,
   packPriceDefault: 500,
@@ -257,6 +258,9 @@ export const CONTROL = {
   giftMin: 5,
   giftMax: 500,
   giftPerStudentPerDay: 1000,
+  helpMin: 1,                          // ayudas de crucigramas de premio: de una sola clase, y con su propio tope
+  helpMax: 5,
+  helpPerStudentPerDay: 5,
   giftReasons: [
     { id: 'trabajo', label: 'Buen trabajo' },
     { id: 'esfuerzo', label: 'Mucho esfuerzo' },

@@ -27,6 +27,7 @@ import { h, animate, reducedMotion } from '../core/dom.js';
 import { sfx } from '../audio/sfx.js';
 import { particles } from '../fx/particles.js';
 import { DIFFICULTIES } from '/shared/constants.js';
+import { juntas } from './juntas.js';
 import { glyph, iconNode, ANSWER_SHAPES, ANSWER_SHAPE_NAMES } from './glyphs.js';
 import { safeArt } from '../core/art.js';
 import { Picture, closePicture, openPicture, glide } from './picture.js';
@@ -67,7 +68,7 @@ const answerLabel = (i, t) => `${i + 1}, ${ANSWER_SHAPE_NAMES[i] ?? ''}: ${t ?? 
  */
 export function AnswerButton(o = {}) {
   const i = o.index ?? 0;
-  const text = h('span.answer__text', o.text ?? '');
+  const text = h('span.answer__text', juntas(o.text));
   const mark = h('span.answer__mark', { aria: { hidden: 'true' } });
   const el = h('button.answer', {
     type: 'button', dataset: { i: String(i) }, class: [o.image ? 'answer--img' : null, o.class],
@@ -91,7 +92,7 @@ export function AnswerButton(o = {}) {
     else mark.replaceChildren();
     return el;
   };
-  el.setText = (t) => { text.textContent = t ?? ''; el.setAttribute('aria-label', answerLabel(i, t)); return el; };
+  el.setText = (t) => { text.textContent = juntas(t); el.setAttribute('aria-label', answerLabel(i, t)); return el; };
   Object.defineProperty(el, 'state', { get: () => state });
   el.addEventListener('click', () => { if (state === 'idle' || state === 'marked') o.onSelect?.(i); });
   el.addEventListener('pointerenter', (ev) => { if (ev.pointerType === 'mouse' && (state === 'idle' || state === 'marked')) sfx.play('hover'); });
@@ -328,7 +329,7 @@ export function QuestionCard(o = {}) {
       ...(q.number != null ? [h('span.qcard__count', { aria: { label: `Pregunta ${q.number}${q.total ? ` de ${q.total}` : ''}` } }, h('b', String(q.number)), q.total ? ` / ${q.total}` : '')] : []),
     );
     top.hidden = !top.childNodes.length;
-    text.textContent = q.text ?? '';
+    text.textContent = juntas(q.text);
   }
   // aparte de `paint`: quien llama hace sonar la pregunta sin esperar a la animación del texto
   function setSound(q) {
@@ -360,7 +361,7 @@ export function QuestionCard(o = {}) {
     else if (!msg) t = t.replace(/\s*(Mira|Fíjate):$/, '').replace(/:$/, '.');
     explain.className = `qcard__explain${correct === true ? ' is-ok' : correct === false ? ' is-bad' : ''}`;
     const mood = correct === true ? 'cheer' : correct === false ? 'sad-soft' : 'point';
-    explain.replaceChildren(h('span.qcard__explain-icon', { aria: { hidden: 'true' } }, safeArt('guideEl', { guide: o.guide, size: 54, mood, animated: true }) ?? iconNode(correct === true ? 'check' : 'info')), h('div', h('b', t), msg ?? '', say ? h('span.qcard__say', msg || correct !== null ? 'Se oía: ' : null, h('strong', `«${say}»`)) : null));
+    explain.replaceChildren(h('span.qcard__explain-icon', { aria: { hidden: 'true' } }, safeArt('guideEl', { guide: o.guide, size: 54, mood, animated: true }) ?? iconNode(correct === true ? 'check' : 'info')), h('div', h('b', t), juntas(msg), say ? h('span.qcard__say', msg || correct !== null ? 'Se oía: ' : null, h('strong', `«${say}»`)) : null));
     el.closeZoom();
     // al aparecer la explicación las imágenes ceden sitio: se deslizan a su nuevo tamaño
     const screen = el.closest('.has-media');

@@ -10,7 +10,7 @@
 .pl-hero .stage__body { display: flex; flex-direction: column; gap: .55rem; padding-right: clamp(7rem, 30%, 15rem); min-height: 11.5rem; }
 .pl-hero__planet { position: absolute; right: -2.2rem; top: 50%; width: clamp(11rem, 34%, 17rem); aspect-ratio: 1; transform: translateY(-50%); filter: drop-shadow(0 1rem 2rem rgba(3, 5, 25, .55)); }
 .pl-hero__planet > svg { width: 100%; height: 100%; }
-.pl-hero .pl-hero__planet--aro { right: -.2rem; }      /* Brújula: su aro redondo se nota cortado; los demás asoman por el borde a propósito */
+.pl-hero .pl-hero__planet--aro { right: -.2rem; }      /* Brújula y Tictac: su aro redondo se nota cortado; los demás asoman por el borde a propósito */
 .pl-hero__top { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
 .pl-hero__top .btn { margin-left: -.35rem; }
 .pl-hero__title { font: 700 var(--fs-2xl)/1.05 var(--font-display); text-shadow: var(--text-shadow); text-wrap: balance; }

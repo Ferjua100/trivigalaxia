@@ -454,7 +454,7 @@ Para llegar al 100 hacen falta 121 860 XP (antes, 252 450): unas 870 partidas en
 Con la XP que ya tienen, las cuentas de hoy suben: del 5 al 6, del 10 al 11, del 20 al 22, del 30 al 34, del 50 al 61.
 
 El Camino entero reparte 9875 monedas (antes 4950), 199 gemas (antes 99), 78 comodines (antes ninguno) y 29 cofres
-(10 de madera, 9 de plata y 10 de oro; antes 20 de madera). Todos los planetas de monedas juntos cuestan 10 200; ningún
+(10 de madera, 9 de plata y 10 de oro; antes 20 de madera). Todos los planetas de monedas juntos cuestan 11 200; ningún
 nivel, salvo el 100, da en mano más monedas que el planeta más barato (500), ni tantas gemas como cuesta un cofre de oro (15).
 
 **Contando lo que llevan dentro los cofres.** Esas cifras son lo que el nivel da en mano. Un revisor abrió 100 000 cofres de

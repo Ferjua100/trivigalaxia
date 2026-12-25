@@ -4,7 +4,7 @@
 // dueño). Si la cuenta no es de profe se enseña una pantalla amable que lo explica (TeacherGate): botón a la Zona de
 // adultos, «Tengo un código» (los alumnos no necesitan nada) y «Volver»; y, si ya tenía informes, siguen ahí.
 //
-//   «Nueva clase»: contenido (los 24 planetas del juego — GET /api/online → classPacks, tenga o no cada uno, sin
+//   «Nueva clase»: contenido (los 26 planetas del juego — GET /api/online → classPacks, tenga o no cada uno, sin
 //                  candados — + paquetes propios jugables, con buscador y «Elegir todos»), nombre, preguntas, segundos,
 //                  dificultad, ritmo y equipos (opciones de GET /api/online → options) → room_create { mode: 'class' }
 //                  y a #/clase/:code. Se recuerda la última configuración en este navegador.

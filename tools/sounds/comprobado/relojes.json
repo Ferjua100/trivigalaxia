@@ -1,0 +1,122 @@
+{
+ "voz-es:relojes-dos-en-punto": {
+  "f": "c3af824797c0b0ce73ef.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Son las dos en punto»"
+ },
+ "musica:relojes-cuco-3": {
+  "f": "301e629479afabd7477d.mp3",
+  "estado": "bien",
+  "nota": "6 de 6 notas en su sitio"
+ },
+ "musica:relojes-campanadas-6": {
+  "f": "fb7c858765230f204340.mp3",
+  "estado": "bien",
+  "nota": "6 de 6 notas en su sitio"
+ },
+ "voz-es:relojes-seis-y-media": {
+  "f": "b4cb1807afff403c03d8.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Son las 6 y media»"
+ },
+ "voz-es:relojes-fiesta": {
+  "f": "60a75208a3592de22503.mp3",
+  "estado": "bien",
+  "nota": "se entiende «El teatro es a las 5, el pintacar es a las 4, los globos a las 6.»"
+ },
+ "voz-es:relojes-cuentacuentos": {
+  "f": "7b889e26aebaa7a6b16f.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Ahora son las tres, el cuenta cuentos empieza dentro de dos horas.»"
+ },
+ "voz-es:relojes-cinco-menos-diez": {
+  "f": "6bb49a6d01b4d43ed98e.mp3",
+  "estado": "bien",
+  "nota": "se entiende «son las 5 menos 10»"
+ },
+ "voz-es:relojes-cine": {
+  "f": "4570343150ca1732492b.mp3",
+  "estado": "bien",
+  "nota": "se entiende «El dragón a las 5 y 4, la isla a las 7 menos 4, los robots a las 8 y media.»"
+ },
+ "voz-es:relojes-autobus-playa": {
+  "f": "bf6c5fb04812bef57bb2.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Atención, el autobús de la playa sale a las 11 y cuarto.»"
+ },
+ "musica:relojes-campanadas-9": {
+  "f": "4f94cb5c69c8c4da4970.mp3",
+  "estado": "bien",
+  "nota": "9 de 9 notas en su sitio"
+ },
+ "ritmo:relojes-pitidos-5": {
+  "f": "98224689376a6e7cb7d3.mp3",
+  "estado": "bien",
+  "nota": "5 golpes, a su tiempo"
+ },
+ "voz-es:relojes-canarias": {
+  "f": "d4deb260053ea0328073.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Son las nueve de la noche, una hora menos en canarias.»"
+ },
+ "voz-es:relojes-veinte-cuarenta-y-cinco": {
+  "f": "8d50f119410e26f8996a.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Son las 20 45»"
+ },
+ "voz-es:relojes-tren-retraso": {
+  "f": "8da0ac552a7f8e801f3c.mp3",
+  "estado": "bien",
+  "nota": "se entiende «El tren de las 15, 40 saldrá con 25 minutos de retraso.»"
+ },
+ "voz-es:relojes-trenes": {
+  "f": "0369227a040cc46f8b8e.mp3",
+  "estado": "bien",
+  "nota": "se entiende «El tren de Vigo sale a las 5 y 20, el Decadis a las 6 menos cuarto, el Deleón a las 5 y 10.»"
+ },
+ "musica:relojes-dos-cuartos-cinco": {
+  "f": "cf73195199cbb9f64d94.mp3",
+  "estado": "bien",
+  "nota": "7 de 7 notas en su sitio"
+ },
+ "voz-es:relojes-vueltas": {
+  "f": "6c8e684fa7b521aaf638.mp3",
+  "estado": "bien",
+  "nota": "se entiende «La primera vuelta, un minuto y 20 segundos, la segunda, un minuto y 50 segundos.»"
+ },
+ "voz-es:relojes-ensayo": {
+  "f": "7167282103411376a8aa.mp3",
+  "estado": "bien",
+  "nota": "se entiende «El ensayo empieza a las 11 y 10 y termina a las 12 menos 20.»"
+ },
+ "voz-es:relojes-viaje-noche": {
+  "f": "b4f0fcc307dcc4fdd42e.mp3",
+  "estado": "bien",
+  "nota": "se entiende «El tren nocturno sale a las 23,40 y tarda 3 horas y media.»"
+ },
+ "musica:relojes-una-campanada": {
+  "f": "362fcba84f8474eeb3e0.mp3",
+  "estado": "bien",
+  "nota": "1 de 1 notas en su sitio"
+ },
+ "voz-es:relojes-prima": {
+  "f": "0059fa783a92e937642a.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Aquí son las 10 de la noche, en la ciudad de mi prima son 8 horas más.»"
+ },
+ "voz-es:relojes-adelanta": {
+  "f": "fa072997c41aabb33cb9.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Mi reloj va 5 minutos adelantado, ahora marca las 12 y 2.»"
+ },
+ "musica:relojes-cuco-8": {
+  "f": "323bcfd79648adfdfca3.mp3",
+  "estado": "bien",
+  "nota": "16 de 16 notas en su sitio"
+ },
+ "voz-es:relojes-carrera": {
+  "f": "82aaaac90544a7bc687b.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Marina 10,2 segundos Bruno 9,9 Julia 10,05 Omar 9,85»"
+ }
+}

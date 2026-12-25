@@ -1,6 +1,6 @@
 // «El Gran Viaje» en línea · MINIJUEGO «A todo motor» (juntos). Encargo B. Interfaz: ./index.js · Vistas y jugadas exactas: docs/TABLERO-ONLINE.md §8.2
 //   30 s. Se escribe un número o una palabra: 1 pregunta en Fácil, 2 en los demás. Con una letra mal («¡Casi!») se puede corregir una vez.
-//   Bien: la media de todos llega a MINIS.motor.goal. Conectado sin tocar nada cuenta cero. En Fácil, preguntas de los 24 planetas.
+//   Bien: la media de todos llega a MINIS.motor.goal. Conectado sin tocar nada cuenta cero. En Fácil, preguntas de los 26 planetas.
 //   Jugadas: { card, answer: 'texto' }
 // Lo que escribe cada uno no se enseña a nadie más: `shared` solo lleva cuántos motores hay encendidos.
 import { FORMAT_LIMITS, isWrittenNear, isWrittenRight } from '../../../../shared/formats.js';

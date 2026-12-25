@@ -56,6 +56,13 @@
 .tga-spin-self { animation: tga-spin 9s linear infinite; }
 @keyframes tga-spin { to { transform: rotate(360deg); } }
 
+/* agujas de reloj: giran sobre el (0, 0) de su grupo, la corta doce veces más despacio */
+.tga-hand-m, .tga-hand-h { transform-box: view-box; transform-origin: 0 0; animation: tga-spin 48s linear infinite; }
+.tga-hand-h { animation-duration: 576s; }
+/* moneda que baja un poco en la ranura y vuelve a asomar */
+.tga-dip { animation: tga-dip 3.6s ease-in-out infinite; }
+@keyframes tga-dip { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(9px); } }
+
 .tga-float { animation: tga-float 4.2s ease-in-out infinite; }
 @keyframes tga-float { 0%, 100% { transform: translateY(1.5%); } 50% { transform: translateY(-1.5%); } }
 

@@ -141,7 +141,7 @@ apaisado y 1,07 de pie): el núcleo la usa para el tamaño de las pistas, el dad
 | `pack` | El planeta, en `'planet'` y `'station'` (uno de los de la partida). |
 | `pair`, `mate` | En `'worm'`: la pareja (`'a'`, `'b'` o `'c'`: color, marca y nombre son comunes, ver `WORM_COLORS`, `WORM_NAMES`, `wormMark`) y el id del remolino por el que se sale. |
 
-**`spec(layout, packs)`** reparte la partida. `packs` son 3, 4 o 6 planetas **cualesquiera** de los 24, ya pasados por
+**`spec(layout, packs)`** reparte la partida. `packs` son 3, 4 o 6 planetas **cualesquiera** de los 26, ya pasados por
 `tripPacks()` (cada uno con `id`, `name`, `style`, tres `colors` y su `seal`). Devuelve `{ ...layout, packs, stations, … }`:
 
 | Campo | Qué es |
@@ -252,7 +252,7 @@ contraste, «texto grande») y la limpieza al salir (`board.destroy()`, `camera.
   ninguna en el lienzo fijo.
 - Cinco disposiciones: 1366×768, 1920×1080, 820×1180, 390×844 y 360×640, y 844×390.
 - Sin errores de consola, tampoco con `node tools/dev-static.mjs <puerto> --strict-csp`.
-- Vale para 3, 4 o 6 planetas cualesquiera de los 24 (nombres largos, estilos repetidos, planetas sin colores).
+- Vale para 3, 4 o 6 planetas cualesquiera de los 26 (nombres largos, estilos repetidos, planetas sin colores).
 - Nada del aspecto de ningún juego de mesa comercial (ni rueda con radios, ni porciones que se encajan, ni sus colores).
 - Los otros mapas no cambian: sus capturas de referencia siguen saliendo idénticas.
 

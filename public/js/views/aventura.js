@@ -1,6 +1,6 @@
 // TriviGalaxia — #/aventura · CAMPAÑA: MAPA GALÁCTICO
 //
-// Los 24 planetas unidos por una ruta: cada uno con su arte, sus estrellas (x/30), su jefe (vencido o no) y, si no
+// Los 26 planetas unidos por una ruta: cada uno con su arte, sus estrellas (x/30), su jefe (vencido o no) y, si no
 // es tuyo, el candado con el motivo. Se destaca el siguiente destino recomendado. El mapa se recorre arrastrando
 // (ratón), con el dedo (scroll nativo), con la rueda, con las flechas del teclado o con los botones de los lados.
 // Datos: GET /api/adventure (+ GET /api/packs para saber cómo se consigue cada planeta).

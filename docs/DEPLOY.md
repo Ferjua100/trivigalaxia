@@ -658,6 +658,11 @@ Si vuelves a una versión anterior a la del Planeta Brújula (la de los mapas), 
 - Una partida suelta parada en un mapa no se puede seguir: hay que abandonarla.
 - El Planeta Brújula no sale en la tienda, pero sigue siendo de quien lo compró: al actualizar de nuevo vuelve a tenerlo.
 
+**Planetas Tictac y Hucha.** Al actualizar no hay que hacer nada: aparecen solos, a 500 monedas, y nadie pierde nivel, estrellas ni logros.
+Si vuelves a la versión de antes, dejan de salir y siguen siendo de quien los compró. Una partida suelta parada en una pregunta suya hay que
+abandonarla, y vale lo dicho arriba para las salas de El Gran Viaje que los lleven. Los deberes ya puestos con sus preguntas se pueden seguir
+haciendo, pero sin sus dibujos ni sus sonidos hasta que actualices otra vez.
+
 Durante la actualización el juego se corta alrededor de un minuto. **Las preguntas con reloj siguen contando durante el corte**:
 a quien tenga a la vista una pregunta de una partida con tiempo (Partida rápida, Supervivencia, Campaña…) se le puede acabar el
 tiempo de esa pregunta mientras el juego está apagado, y la Contrarreloj gasta su minuto igual. La partida no se pierde, pero esa

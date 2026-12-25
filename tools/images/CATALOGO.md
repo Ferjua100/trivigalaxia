@@ -42,6 +42,134 @@ Para ver una: `node tools/images/build.mjs --ref <referencia> --png <ruta.png>`.
 
 `piramide-alimentos:entero` Pirámide de los alimentos · `piramide-alimentos:dulces` dulces y bollería · `piramide-alimentos:carne-lacteos` lácteos, carne, pescado, huevos y legumbres · `piramide-alimentos:frutas-verduras` frutas y verduras · `piramide-alimentos:cereales` cereales, pan, pasta, arroz y patatas
 
+## etiqueta
+
+Un producto con su etiqueta: `etiqueta:pelota=4.50`. Precios: `3` («3 €»), `4.50` («4,50 €»), `80c` («80 cént.»), `_` («?»). Detrás: `:antes=6` (precio viejo tachado), `:menos=20` (chapa «−20 %»), `:kg` («el kilo»). Productos: pan, leche, manzana, pera, platano, naranja, tomate, zanahoria, patata, huevo, queso, yogur, zumo, agua, helado, galleta, bocadillo, chocolate, caramelo, tarta, cereales, aceite, lapiz, boli, goma, cuaderno, libro, regla, tijeras, pegamento, pinturas, mochila, pelota, cometa, peonza, coche, oso, puzle, dado, globo, cromo, comic, patinete, bici, camiseta, gorra, calcetines, zapatillas, gafas, paraguas, planta, flor, taza, vela, jabon, entrada, billete, regalo.
+
+8 en la lista:
+
+`etiqueta:pelota=4.50` Pelota con su precio · `etiqueta:pan=80c` Pan con su precio · `etiqueta:cometa=12` Cometa con su precio · `etiqueta:mochila=_` Mochila con su precio · `etiqueta:camiseta=9:antes=12` Camiseta con su precio · `etiqueta:zapatillas=30:menos=20` Zapatillas con su precio · `etiqueta:manzana=1.80:kg` Manzana con su precio · `etiqueta:bici=_:antes=120:menos=25` Bici con su precio
+
+## escaparate
+
+Una tienda con 2 a 6 productos y sus precios: `escaparate:pelota=4.50,cometa=7,libro=9.95,puzle=12` (con `_`, un precio por descubrir; `3xlapiz=1` pinta tres lápices juntos y el precio es el del grupo). Los mismos productos que `etiqueta:`.
+
+4 en la lista:
+
+`escaparate:pelota=4.50,cometa=7,libro=9.95` Escaparate con precios · `escaparate:pan=1,leche=80c,queso=3,manzana=50c` Escaparate con precios · `escaparate:lapiz=60c,goma=40c,cuaderno=2,regla=1,mochila=20` Escaparate con precios · `escaparate:helado=2,zumo=1,agua=1,bocadillo=3,galleta=50c,platano=30c` Escaparate con precios
+
+## carta
+
+Pizarra de precios, solo con letras: `carta:titulo:cosa=precio,cosa=precio` (de 2 a 6): `carta:bar:bocadillo=3.50,zumo=1.80`. El título y las cosas son palabras (`_` es un espacio): `carta:zoo:nino=6,adulto=10.50`. Precio `_`: interrogación.
+
+4 en la lista:
+
+`carta:bar:bocadillo=3.50,zumo=1.80,agua=1.20` Lista de precios · `carta:zoo:nino=6,adulto=10.50,familia=28` Lista de precios · `carta:feria:noria=2.50,tiovivo=2,coches=3,castillo=_` Lista de precios · `carta:heladeria:una_bola=1.70,dos_bolas=2.60,granizado=2` Lista de precios
+
+## tique
+
+Tique de compra: `tique:pan=1.20,3xyogur=0.60,leche=0.95` (de 1 a 6 líneas; el precio es el de UNA unidad y en el tique sale lo que cuestan todas; con `:unidad` se escribe también «3 × 0,60»). Vale cualquier palabra, no solo las que tienen dibujo. El total se suma solo; `:total=_` lo tapa y `:total=no` lo quita. `:entrega=5` añade lo entregado y el cambio (`:cambio=_` lo tapa). Un precio `_` se tapa si se escribe el total (`pan=_,leche=0.95:total=2.15`). Un total que no cuadra da error, salvo con `:mal` (para buscar el fallo).
+
+7 en la lista:
+
+`tique:pan=1.20,leche=0.95` Tique de compra · `tique:pan=1.20,3xyogur=0.60,leche=0.95:total=_` Tique de compra · `tique:libro=7.50,lapiz=0.80:entrega=10` Tique de compra · `tique:libro=7.50,lapiz=0.80:entrega=10:cambio=_` Tique de compra · `tique:4xzumo=0.50,queso=3.25:unidad` Tique de compra · `tique:pan=_,leche=0.95:total=2.15` Tique de compra · `tique:pan=1.20,queso=3:total=5.20:mal` Tique de compra
+
+## lista-compra
+
+Papel con la lista: `lista-compra:pan,2xleche,6xhuevo` (de 2 a 6 cosas con dibujo; las de `etiqueta:`). Con precios (`pan=1.20,leche=0.95`; el precio es el de cada uno: «2 cuadernos, a 1,50 €») y, al final, `:tengo=5` («Tengo 5 €») o `:hecho=pan+leche` (ya marcadas).
+
+4 en la lista:
+
+`lista-compra:pan,2xleche,6xhuevo` Lista de la compra · `lista-compra:pan=1.20,leche=0.95,queso=3.50` Lista de la compra · `lista-compra:manzana,yogur,zumo,pan:hecho=manzana+pan` Lista de la compra · `lista-compra:2xcuaderno=1.50,goma=60c,regla=1:tengo=5` Lista de la compra
+
+## dinero-en
+
+Dinero en un sitio: `dinero-en:<sitio>:2e+50c+3x10c`. Sitios (y piezas que caben): monedero (12), bandeja (10), bolsillo (8), suelto (15), cerdito (12), bote (14). `suelto` las pinta giradas y desordenadas, para tener que buscarlas. Piezas: `1c` a `50c`, `1e`, `2e`, `5e`… `200e`, unidas con `+` y con `3x` delante para repetir.
+
+14 en la lista:
+
+`dinero-en:monedero:2e+1e+50c` Monedero abierto · `dinero-en:monedero:10e+5e+2e+20c` Monedero abierto · `dinero-en:monedero:1e+50c+2x20c+10c+3x5c` Monedero abierto · `dinero-en:bandeja:50c+20c+10c` Bandeja del cambio · `dinero-en:bandeja:5e+2e+50c+5c` Bandeja del cambio · `dinero-en:bolsillo:1e+20c+20c` Dinero que sale de un bolsillo · `dinero-en:bolsillo:5e+2e+10c` Dinero que sale de un bolsillo · `dinero-en:suelto:3x20c+2x10c+50c+5c` Monedas y billetes sueltos · `dinero-en:suelto:2e+2e+1e+50c+50c+20c` Monedas y billetes sueltos · `dinero-en:suelto:20e+10e+5e+2e` Monedas y billetes sueltos · `dinero-en:cerdito:2e+1e+1e+50c+20c` Hucha transparente · `dinero-en:cerdito:5e+2e+2e+1e` Hucha transparente · `dinero-en:bote:4x1e+3x50c+2x20c` Bote de cristal con dinero · `dinero-en:bote:10e+10e+5e` Bote de cristal con dinero
+
+## pilas
+
+Montones ordenados para contar: `pilas:10e=2,1e=5,20c=3` (de 1 a 4 montones; hasta 10 monedas o 6 billetes en cada uno). Las monedas se ven de canto, una a una, y debajo pone de cuánto son.
+
+4 en la lista:
+
+`pilas:1e=5,50c=4` Montones de monedas y billetes · `pilas:10e=2,1e=5,20c=3` Montones de monedas y billetes · `pilas:2e=10` Montones de monedas y billetes · `pilas:5e=3,2e=4,1e=1,50c=6` Montones de monedas y billetes
+
+## pago
+
+Lo que se compra y con qué se paga: `pago:pelota=4.50:5e+2e` (hasta 6 piezas). Los mismos productos y precios que `etiqueta:`. Si el dinero no llega, vale (para preguntar cuánto falta).
+
+4 en la lista:
+
+`pago:pelota=4.50:5e` Un producto y el dinero para pagarlo · `pago:libro=12:10e+5e` Un producto y el dinero para pagarlo · `pago:helado=2.20:1e+1e+50c` Un producto y el dinero para pagarlo · `pago:mochila=18:10e+5e` Un producto y el dinero para pagarlo
+
+## cajero
+
+Un cajero automático con lo que pone en la pantalla: `cajero:saldo=85,sacar=20` (de 1 a 3 líneas palabra=euros; `_` es una interrogación). Con `:20e+10e` al final, los billetes que salen (hasta 4).
+
+4 en la lista:
+
+`cajero:saldo=85` Cajero automático · `cajero:saldo=85,sacar=20,queda=_` Cajero automático · `cajero:sacar=70:50e+20e` Cajero automático · `cajero:sacar=_:20e+20e+10e` Cajero automático
+
+## oferta
+
+Cartel de oferta: `oferta:2x1:yogur=1.20`, `oferta:3x2:zumo=2` (precio de uno), `oferta:20:zapatillas=40` («−20 %» y el precio de antes), `oferta:mitad:cuaderno=3` («La 2 a mitad de precio»: la segunda unidad), `oferta:lote-3:calcetines=5` («3 por 5 €»).
+
+5 en la lista:
+
+`oferta:2x1:yogur=1.20` Cartel de oferta · `oferta:3x2:zumo=2` Cartel de oferta · `oferta:20:zapatillas=40` Cartel de oferta · `oferta:mitad:cuaderno=3` Cartel de oferta · `oferta:lote-3:calcetines=5` Cartel de oferta
+
+## comparar
+
+Dos o tres paquetes de lo mismo (o de cosas distintas) con su precio y una letra: `comparar:6xhuevo=1.80,12xhuevo=3` (hasta 12 en cada uno). Para «¿Cuál sale mejor?».
+
+3 en la lista:
+
+`comparar:6xhuevo=1.80,12xhuevo=3` Paquetes para comparar · `comparar:2xyogur=1,4xyogur=1.80,8xyogur=3.20` Paquetes para comparar · `comparar:1xcuaderno=2,3xcuaderno=5` Paquetes para comparar
+
+## trueque
+
+Un cambio sin dinero: `trueque:3xmanzana:1xpan` (hasta 6 cosas a cada lado; con las de `etiqueta:`). `trueque:2xhuevo:_` deja el otro lado por descubrir.
+
+3 en la lista:
+
+`trueque:3xmanzana:1xpan` Un trueque · `trueque:1xqueso:4xpera` Un trueque · `trueque:2xhuevo:_` Un trueque
+
+## ahorro
+
+Gráfica de lo que hay en la hucha cada semana: `ahorro:5,10,15,20:meta=40` (de 2 a 8 cantidades en euros, hasta 200; `_` es una barra por descubrir). Detrás: `:meta=40` (raya roja), `:para=patinete` (lo que se quiere comprar, con dibujo) y `:mes` o `:dia` en vez de semana. La escala se elige sola.
+
+4 en la lista:
+
+`ahorro:5,10,15,20:meta=40` Gráfica de ahorro · `ahorro:3,6,9,12,_` Gráfica de ahorro · `ahorro:10,20,25,40:mes:meta=50:para=patinete` Gráfica de ahorro · `ahorro:2,4,3,7,9:dia` Gráfica de ahorro
+
+## presupuesto
+
+Cuentas de un plan: `presupuesto:fiesta=50:globo=8,tarta=15,regalo=12` (título y dinero que hay; de 2 a 5 gastos con dibujo o con palabras). La última línea dice lo que queda, calculado solo; `:queda=_` lo tapa y `:queda=no` lo quita. Si se gasta más de lo que hay, solo vale con `:queda=_` o `:queda=no`.
+
+3 en la lista:
+
+`presupuesto:fiesta=50:globo=8,tarta=15,regalo=12` Presupuesto · `presupuesto:excursion=30:autobus=12,entrada=6,bocadillo=4:queda=_` Presupuesto · `presupuesto:huerto=20:planta=9,pala=7.50,semillas=2:queda=no` Presupuesto
+
+## bascula
+
+La báscula de la frutería: `bascula:manzana=1.80:2` (producto, precio del kilo y kilos: 1, 1.5, 0.5…). El importe se calcula solo; con `:_` detrás, se tapa.
+
+3 en la lista:
+
+`bascula:manzana=1.80:2` Báscula con el precio del kilo · `bascula:naranja=1.20:1.5:_` Báscula con el precio del kilo · `bascula:queso=12:0.5` Báscula con el precio del kilo
+
+## dinero-antiguo
+
+Con qué se ha pagado en otros tiempos: `dinero-antiguo:<cual>`. Hay: concha, sal, cacao, plata, buho, agujero, peseta, duro, veinticinco, oro. `agujero` es una moneda china; `plata`, un denario romano; `buho`, de la antigua Atenas. Dibujos sencillos, no copias. En el `alt`, lo que se ve («Una moneda con un búho»), sin decir de dónde es si se pregunta.
+
+10 en la lista:
+
+`dinero-antiguo:concha` Conchas · `dinero-antiguo:sal` Sal · `dinero-antiguo:cacao` Granos de cacao · `dinero-antiguo:plata` Moneda antigua de plata · `dinero-antiguo:buho` Moneda griega antigua · `dinero-antiguo:agujero` Moneda con un agujero cuadrado · `dinero-antiguo:peseta` Una moneda de peseta · `dinero-antiguo:duro` Una moneda de cinco pesetas · `dinero-antiguo:veinticinco` Una moneda de 25 pesetas · `dinero-antiguo:oro` Una moneda de oro
+
 ## castillo
 
 `castillo:<parte>` con una flecha, `castillo:<parte>+<parte>…` (2 a 5) con flechas A, B, C… en ese orden, o `castillo:entero` sin flechas. Partes: torre, almenas, puente-levadizo, foso, muralla, torre-homenaje, saetera, bandera, puerta.
@@ -419,6 +547,30 @@ Fase de la Luna vista desde España: `luna:<fase>`. Fases: nueva, creciente, cua
 
 `fraccion:1/2` 1/2 · `fraccion:1/3` 1/3 · `fraccion:2/3` 2/3 · `fraccion:1/4` 1/4 · `fraccion:2/4` 2/4 · `fraccion:3/4` 3/4 · `fraccion:1/5` 1/5 · `fraccion:2/5` 2/5 · `fraccion:3/5` 3/5 · `fraccion:4/5` 4/5 · `fraccion:1/6` 1/6 · `fraccion:5/6` 5/6 · `fraccion:3/8` 3/8 · `fraccion:5/8` 5/8 · `fraccion:7/8` 7/8 · `fraccion:7/10` 7/10 · `fraccion:5/4` 5/4 · `fraccion:3/2` 3/2 · `fraccion:7/3` 7/3 · `fraccion:4/4` 4/4 · `fraccion:1/2:barra` 1/2 · `fraccion:1/3:barra` 1/3 · `fraccion:2/3:barra` 2/3 · `fraccion:3/4:barra` 3/4 · `fraccion:2/5:barra` 2/5 · `fraccion:5/6:barra` 5/6 · `fraccion:3/7:barra` 3/7 · `fraccion:5/8:barra` 5/8 · `fraccion:7/10:barra` 7/10 · `fraccion:9/6:barra` 9/6 · `fraccion:1/2:conjunto` 1/2 · `fraccion:2/3:conjunto` 2/3 · `fraccion:3/5:conjunto` 3/5 · `fraccion:5/8:conjunto` 5/8 · `fraccion:4/10:conjunto` 4/10 · `fraccion:2/4:cuadricula` 2/4 · `fraccion:4/9:cuadricula` 4/9 · `fraccion:7/12:cuadricula` 7/12 · `fraccion:25/100:cuadricula` 25/100 · `fraccion:35/100:cuadricula` 35/100 · `fraccion:50/100:cuadricula` 50/100 · `fraccion:1/2:mal-partida` 1/2 · `fraccion:1/3:mal-partida` 1/3 · `fraccion:2/4:mal-partida` 2/4
 
+## horario
+
+Una tabla: `horario:<tipo>:fila=casilla+casilla,fila=casilla+casilla` (de 2 a 6 filas y de 1 a 5 casillas). Tipos: cole, bus, tren, cine, piscina, barco, museo, carrera, tele, excursion. Una casilla es una hora (`9:05`), un número (`12.4` sale «12,4»), una palabra, `_` (una interrogación) o `-` (vacía). Con `+cab` detrás del tipo, la primera fila es la cabecera: `horario:cole+cab:hora=lunes+martes,9:00=mates+lengua`. Con `_` en la esquina de la cabecera, se queda en blanco. Para que se lea en un móvil: pocas filas y palabras cortas (si se pasa de ancho, da error). `_` dentro de una palabra es un espacio; las tildes corrientes se ponen solas y, si falta alguna, se escribe con «/» detrás de la letra: `camio/n` (camión), `pin/a` (piña).
+
+11 en la lista:
+
+`horario:bus:plaza=9:05+9:35+10:05,mercado=9:12+9:42+10:12,playa=9:25+9:55+10:25` Horario del autobús · `horario:cole+cab:hora=lunes+martes+jueves,9:00=mates+lengua+ingles,9:45=lengua+mates+musica,10:30=recreo+recreo+recreo` Horario del cole · `horario:cine:el_dragon=16:15+18:40,la_isla=17:00+19:20,robots=16:30+_` Sesiones de cine · `horario:cine+cab:pelicula=empieza+acaba,el_dragon=16:15+17:55,la_isla=17:00+18:35` Sesiones de cine · `horario:tren+cab:_=sale+llega,tren_a=8:10+9:45,tren_b=8:40+10:00` Horario del tren · `horario:carrera:leo=12.4,ines=11.95,omar=12.05` Tiempos de la carrera · `horario:piscina+cab:_=abre+cierra,manana=10:00+13:30,tarde=16:00+20:30` Horario de la piscina · `horario:excursion:9:15=salida,10:30=granja,13:00=comida,16:45=vuelta` Plan de la excursión · `horario:barco:ida=9:00+12:30,vuelta=11:15+_` Horario del barco · `horario:tele:17:30=dibujos,18:15=concurso,19:00=noticias` Programas de la tele · `horario:museo+cab:dia=abre+cierra,martes=9:30+14:00,sabado=10:00+20:00` Horario del museo
+
+## hoja-dia
+
+`hoja-dia:12:junio` u `hoja-dia:12:junio:viernes`: la hoja de un día de un calendario de pared. `_` en el número o en el día de la semana pone una interrogación.
+
+4 en la lista:
+
+`hoja-dia:12:junio` Hoja de calendario de un día · `hoja-dia:31:diciembre:jueves` Hoja de calendario de un día · `hoja-dia:1:marzo:_` Hoja de calendario de un día · `hoja-dia:_:octubre:lunes` Hoja de calendario de un día
+
+## hoja-mes
+
+`hoja-mes:MES:DIAS:EMPIEZA[:MARCAS]`: el mes entero con su nombre (o `_`), de 28 a 31 días, empezando en l, m, x, j, v, s o d. Marcas con `+`: días (`12+15`), un tramo pintado (`8-14`) y días tapados con interrogación (`x20`). Pesa la cuarta parte que `calendario:`.
+
+5 en la lista:
+
+`hoja-mes:junio:30:l` Hoja de calendario de un mes · `hoja-mes:febrero:28:x:14` Hoja de calendario de un mes · `hoja-mes:mayo:31:v:4-10` Hoja de calendario de un mes · `hoja-mes:octubre:31:j:9+23` Hoja de calendario de un mes · `hoja-mes:_:30:d:x18` Hoja de calendario de un mes
+
 ## mapa-espana
 
 Mapa de España con lo que se pide en rosa y Canarias en su recuadro:
@@ -684,6 +836,78 @@ Los mapas y planos de Planeta Brújula (docs/MAPAS.md §4). `plano:<mapa>` y det
 12 en la lista:
 
 `reloj-digital:7:00` Reloj digital: 7:00 · `reloj-digital:8:15` Reloj digital: 8:15 · `reloj-digital:9:30` Reloj digital: 9:30 · `reloj-digital:10:45` Reloj digital: 10:45 · `reloj-digital:12:00` Reloj digital: 12:00 · `reloj-digital:13:00` Reloj digital: 13:00 · `reloj-digital:15:30` Reloj digital: 15:30 · `reloj-digital:17:45` Reloj digital: 17:45 · `reloj-digital:20:15` Reloj digital: 20:15 · `reloj-digital:21:05` Reloj digital: 21:05 · `reloj-digital:0:00` Reloj digital: 0:00 · `reloj-digital:23:59` Reloj digital: 23:59
+
+## reloj-en
+
+`reloj-en:<caja>:H:MM` (de 1:00 a 12:59) y, si hace falta, `:opciones` unidas con `+`. Cajas: pared, cocina, pulsera, estacion, despertador, torre, bolsillo, cuco, pendulo. Opciones: romanos, rayas (sin números), cuatro (solo 12, 3, 6 y 9), vacio (ni números ni rayas), sin-corta o sin-larga (falta una aguja), sin-agujas, negras (las dos agujas del mismo color), seg=20 (segundero), tapa=3 o tapa=3-7 (números tapados con «?»), y el color de la caja (rojo, azul, verde, morado, naranja, rosa, amarillo, gris, marron). Ej.: `reloj-en:pulsera:8:20:romanos+rosa`, `reloj-en:pared:4:45:rayas+negras`. La aguja corta (roja) avanza con los minutos, como en un reloj de verdad.
+
+26 en la lista:
+
+`reloj-en:pared:3:00` Reloj de pared · `reloj-en:pared:4:45` Reloj de pared · `reloj-en:pared:8:20:rayas` Reloj de pared · `reloj-en:pared:6:30:cuatro+azul` Reloj de pared · `reloj-en:pared:7:10:romanos+rojo` Reloj de pared · `reloj-en:pared:2:35:vacio+verde` Reloj de pared · `reloj-en:pared:9:40:negras+rayas+morado` Reloj de pared · `reloj-en:pared:5:00:sin-corta` Reloj de pared · `reloj-en:pared:10:00:sin-larga` Reloj de pared · `reloj-en:pared:12:00:tapa=4` Reloj de pared · `reloj-en:pared:12:00:sin-agujas+tapa=3-8` Reloj de pared · `reloj-en:pared:1:15:seg=40+naranja` Reloj de pared · `reloj-en:cocina:1:30` Reloj de cocina · `reloj-en:cocina:11:50:rayas+naranja` Reloj de cocina · `reloj-en:pulsera:8:20` Reloj de pulsera · `reloj-en:pulsera:12:55:romanos+rosa` Reloj de pulsera · `reloj-en:estacion:9:05` Reloj de estación · `reloj-en:estacion:7:42:rayas` Reloj de estación · `reloj-en:despertador:7:30` Despertador · `reloj-en:despertador:6:45:verde` Despertador · `reloj-en:torre:12:00:romanos` Reloj de torre · `reloj-en:torre:5:15` Reloj de torre · `reloj-en:bolsillo:10:10:romanos` Reloj de bolsillo · `reloj-en:cuco:4:00` Reloj de cuco · `reloj-en:cuco:8:30:romanos` Reloj de cuco · `reloj-en:pendulo:2:50` Reloj de péndulo
+
+## digital-en
+
+`digital-en:<aparato>:HH:MM` de 0:00 a 23:59 (`07:05` pinta el cero de delante; `_` tapa una cifra: `15:_5`). Aparatos: mesilla, movil, horno, coche, pulsera, parada. Con `:sol`, `:luna`, `:am` o `:pm` al final sale esa señal (en mesilla, movil y pulsera), y con `:seg=SS`, los segundos (en mesilla, pulsera y parada).
+
+15 en la lista:
+
+`digital-en:mesilla:7:15` Reloj digital de mesilla · `digital-en:mesilla:21:40:luna` Reloj digital de mesilla · `digital-en:mesilla:8:05:am` Reloj digital de mesilla · `digital-en:movil:16:30` Hora en un móvil · `digital-en:movil:9:41:sol` Hora en un móvil · `digital-en:movil:1_:20` Hora en un móvil · `digital-en:horno:12:45` Reloj del microondas · `digital-en:horno:20:05` Reloj del microondas · `digital-en:coche:18:10` Reloj del coche · `digital-en:pulsera:10:08` Reloj digital de pulsera · `digital-en:pulsera:6:50:pm` Reloj digital de pulsera · `digital-en:pulsera:14:59:seg=58` Reloj digital de pulsera · `digital-en:parada:23:55` Panel de la estación · `digital-en:parada:0:10` Panel de la estación · `digital-en:parada:15:_5` Panel de la estación
+
+## relojes
+
+De 2 a 4 relojes en fila (4 van de dos en dos): `relojes:H:MM=rotulo,H:MM=rotulo`. Con `d` delante, digital (`d15:30`); `_` es un reloj por descubrir. Delante pueden ir opciones: `relojes:flecha:9:15=empieza,10:00=acaba` (con una flecha entre los dos primeros), y las de `reloj-en` (`flecha+rayas:`). El rótulo es opcional; `_` es un espacio y las tildes corrientes se ponen solas. Ej.: `relojes:d15:00=madrid,d14:00=canarias`, `relojes:flecha:4:30=sale,_=llega`.
+
+9 en la lista:
+
+`relojes:flecha:9:15=empieza,10:00=acaba` Relojes · `relojes:flecha:4:30=sale,_=llega` Relojes · `relojes:flecha+rayas:7:50=antes,8:25=despues` Relojes · `relojes:d15:00=madrid,d14:00=canarias` Relojes · `relojes:12:00=madrid,11:00=lisboa,6:00=nueva_york` Relojes · `relojes:3:00=a,3:15=b,3:30=c,3:45=d` Relojes · `relojes:flecha:d17:40=entra,d18:25=sale` Relojes · `relojes:6:30,d18:30` Relojes · `relojes:d21:00=madrid,_=canarias` Relojes
+
+## cronometro
+
+`cronometro:M:SS` y, si hace falta, décimas o centésimas: `cronometro:0:12.4`, `cronometro:1:05.38`; `cronometro:agujas:37` es uno de aguja que da la vuelta en 60 segundos.
+
+7 en la lista:
+
+`cronometro:0:09` Cronómetro · `cronometro:0:12.4` Cronómetro · `cronometro:1:05` Cronómetro · `cronometro:1:05.38` Cronómetro · `cronometro:12:40` Cronómetro · `cronometro:agujas:15` Cronómetro · `cronometro:agujas:37` Cronómetro
+
+## temporizador
+
+`temporizador:MIN` (de 1 a 60): de cocina, de aguja; la parte roja es lo que falta para que suene. `temporizador:pantalla:M:SS`, digital, con cuenta atrás.
+
+6 en la lista:
+
+`temporizador:10` Temporizador · `temporizador:25` Temporizador · `temporizador:45` Temporizador · `temporizador:60` Temporizador · `temporizador:pantalla:4:30` Temporizador · `temporizador:pantalla:15:00` Temporizador
+
+## linea-dia
+
+El día entero, de 0 a 24 horas, con la noche oscura, el sol y la luna: `linea-dia:8:00=a,14:00=b,21:30=c` (hasta 4 marcas; el rótulo, una letra o una palabra corta; `linea-dia:17:00=_` pone una interrogación). Con `doce:` delante, las horas van de 12 en 12 (`linea-dia:doce:9:00=a`).
+
+6 en la lista:
+
+`linea-dia:8:00=a,14:00=b,21:30=c` El día, de 0 a 24 horas · `linea-dia:7:30=desayuno,14:00=comida,21:00=cena` El día, de 0 a 24 horas · `linea-dia:17:00=_` El día, de 0 a 24 horas · `linea-dia:doce:10:00=a,22:00=b` El día, de 0 a 24 horas · `linea-dia:0:00=a,12:00=b` El día, de 0 a 24 horas · `linea-dia:3:00=a,9:00=b,15:00=c,20:00=d` El día, de 0 a 24 horas
+
+## franja
+
+Un trozo del día con lo que dura cada cosa: `franja:16..19:16:30-17:15=partido,17:45-18:30=merienda` (de 1 a 6 horas; rayas cada cuarto de hora, o cada 10 minutos con `franja:10m:9..11:…`; hasta 4 bloques). Rótulo de una letra o una palabra; si no cabe en su bloque, da error.
+
+4 en la lista:
+
+`franja:16..19:16:30-17:15=a,17:45-18:30=b` Un trozo del día · `franja:9..12:9:00-10:30=mates,10:45-11:30=recreo` Un trozo del día · `franja:10m:10..11:10:10-10:40=ducha` Un trozo del día · `franja:17..21:17:00-18:30=cine,19:00-20:15=cena` Un trozo del día
+
+## saltos
+
+La recta de los saltos, para sumar tiempo o dinero: `saltos:9:40:20m+1h+15m` (minutos `m`, horas `h`, segundos `s`) o `saltos:3.60e:40c+1e+5e` (del precio a lo que se paga). De 1 a 4 saltos; acaba en «?». Con `:todo` se escriben todos los números; con `:atras`, los saltos van hacia atrás (se resta).
+
+5 en la lista:
+
+`saltos:9:40:20m+1h` Recta de saltos · `saltos:9:40:20m+1h+15m:todo` Recta de saltos · `saltos:11:10:10m+30m:atras` Recta de saltos · `saltos:3.60e:40c+1e` Recta de saltos · `saltos:3.60e:40c+1e+5e:todo` Recta de saltos
+
+## reloj-antiguo
+
+Relojes de antes: `sol` (hora de 7 a 17 (`sol:10`, `sol:15`)); `arena` (la arena que queda arriba (`arena:3/4`, `arena:0/4`)); `agua` (rayas a las que llega el agua del cuenco de abajo y rayas que tiene (`agua:3/6`)); `vela` (marcas que quedan y marcas que tenía (`vela:4/6`)). En el de sol, la sombra cae a la izquierda por la mañana y a la derecha por la tarde. El de cuco y el de péndulo están en `reloj-en`.
+
+10 en la lista:
+
+`reloj-antiguo:sol:9` Reloj de sol · `reloj-antiguo:sol:12` Reloj de sol · `reloj-antiguo:sol:16` Reloj de sol · `reloj-antiguo:arena:4/4` Reloj de arena · `reloj-antiguo:arena:3/4` Reloj de arena · `reloj-antiguo:arena:1/4` Reloj de arena · `reloj-antiguo:agua:3/6` Reloj de agua · `reloj-antiguo:agua:5/5` Reloj de agua · `reloj-antiguo:vela:6/6` Vela con marcas · `reloj-antiguo:vela:4/6` Vela con marcas
 
 ## senal
 

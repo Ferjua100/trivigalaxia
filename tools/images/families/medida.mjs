@@ -103,8 +103,8 @@ const balanza = {
 };
 
 // ---------- Dinero ----------
-const MONEDAS = { '1c': [1, 34], '2c': [2, 38], '5c': [5, 43], '10c': [10, 40], '20c': [20, 45], '50c': [50, 49], '1e': [100, 47], '2e': [200, 52] };
-const BILLETES = { '5e': [500, '#C7CCD6', '#7D8598'], '10e': [1000, '#F6A6A0', '#C2483F'], '20e': [2000, '#A5CCF5', '#2F6FBF'], '50e': [5000, '#FAC78C', '#D07A1E'], '100e': [10000, '#B3DFA6', '#458B3A'], '200e': [20000, '#F6E08A', '#B8921A'] };
+export const MONEDAS = { '1c': [1, 34], '2c': [2, 38], '5c': [5, 43], '10c': [10, 40], '20c': [20, 45], '50c': [50, 49], '1e': [100, 47], '2e': [200, 52] };
+export const BILLETES = { '5e': [500, '#C7CCD6', '#7D8598'], '10e': [1000, '#F6A6A0', '#C2483F'], '20e': [2000, '#A5CCF5', '#2F6FBF'], '50e': [5000, '#FAC78C', '#D07A1E'], '100e': [10000, '#B3DFA6', '#458B3A'], '200e': [20000, '#F6E08A', '#B8921A'] };
 /** Total en céntimos de '2e+50c+3x10c'. */
 export function dineroDe(params) {
   return String(params).split('+').flatMap((x) => { const m = /^(?:(\d{1,2})x)?(\d+[ce])$/.exec(x); const v = m && (MONEDAS[m[2]] ?? BILLETES[m[2]]); if (!v || Number(m[1] ?? 1) < 1) fallo('dinero', params, `«${x}» no es una moneda ni un billete; hay ${lista(MONEDAS)}, ${lista(BILLETES)}`); return Array(Number(m[1] ?? 1)).fill([m[2], v[0]]); });

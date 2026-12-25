@@ -1,5 +1,5 @@
 // «El Gran Viaje» en línea · MINIJUEGO «Estrellas dormidas» (cada uno). Encargo B. Interfaz: ./index.js · Vistas y jugadas exactas: docs/TABLERO-ONLINE.md §8.2
-//   6-10 s para mirar y 20 para unir. 3 parejas en Fácil, 4 en los demás. Bien: todas, con un fallo como mucho. Con 5 fallos acaba.
+//   Para mirar, 3 s por pareja (9 o 12 s) y hasta 14 si hay mucho que leer; para unir, 20. 3 parejas en Fácil, 4 en los demás. Bien: todas, con un fallo como mucho. Con 5 fallos acaba.
 //   Jugadas: { l, r }
 import { MINI, MINIS } from '../../../../shared/tablero/online.js';
 import { NOTHING, badPlay, dealQuestions, fieldsOf, isIndex, picturesOf, range, serveOne, touchedOf } from './comun.js';
@@ -8,6 +8,8 @@ import { lookSeconds, pairsFor } from './filtros.js';
 export const id = 'estrellas';
 const RULES = MINIS.estrellas;
 const PLAYING = 1;          // el tramo de unir; en el de mirar no vale ninguna jugada
+/** Lo que se tarda en leerlas todas y un poco más, para quedarse con ellas. */
+const REMEMBER = 1.4;
 
 /** La pregunta con solo `count` de sus parejas: las que menos hay que leer, que son las que el filtro ha medido. */
 export function cut(q, count) {
@@ -24,7 +26,7 @@ export function create(material, players) {
   let look = RULES.lookMs[0];
   const who = Object.fromEntries(players.map((p) => {
     const q = cut(dealt.get(p.id)[0], pairsFor(dealt.get(p.id)[0], p.difficulty)), served = serveOne(material, q);
-    look = Math.max(look, Math.ceil(lookSeconds(q, p.difficulty)) * 1000);
+    look = Math.max(look, q.l.length * RULES.lookPairMs, Math.ceil(lookSeconds(q, p.difficulty) * REMEMBER) * 1000);
     return [p.id, { ...served, pairs: [], last: null, misses: 0, touched: false, pictures: picturesOf([served.question]) }];
   }));
   return { id, parts: [{ id: 'mirar', ms: Math.min(look, RULES.lookMs[1]) }, { id: 'jugar', ms: RULES.playMs }], part: 0, quietMs: Math.min(look, RULES.lookMs[1]) + MINI.quietMs, who };

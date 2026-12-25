@@ -281,7 +281,7 @@ test('Luces falsas en Fácil: una ronda larga, 2 de 3, y se perdona la buena una
 test('Estrellas dormidas: mirando no se puede tocar; 3 parejas en Fácil; un fallo como mucho; a los cinco, se acaba', () => {
   const run = start('estrellas', people(1, 2)), wrongFor = (pid, l) => range(run.state.who[pid].right.length).find((r) => r !== run.state.who[pid].right[l] && !run.own(pid).pairs.some((pair) => pair[1] === r));
   assert.deepEqual(run.state.parts.map((p) => p.id), ['mirar', 'jugar']);
-  assert.ok(run.state.parts[0].ms >= 6_000 && run.state.parts[0].ms <= 10_000);
+  assert.ok(run.state.parts[0].ms >= 12_000 && run.state.parts[0].ms <= 14_000, 'tres segundos por pareja: manda quien tiene cuatro');
   assert.equal(run.play('p1', { l: 0, r: 0 }), null);
   assert.deepEqual([run.own('p1').left.length, run.own('p2').left.length, run.own('p1').done], [3, 4, false]);
   assert.ok(!run.own('p1').left.some((card) => card.text === 'Dd'), 'se quita la pareja que más hay que leer');

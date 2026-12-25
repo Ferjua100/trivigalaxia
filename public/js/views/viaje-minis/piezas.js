@@ -39,8 +39,9 @@ export function Prompt({ kick = null, zoom = true } = {}) {
   const el = h('article.vm-q', { aria: { label: 'Pregunta' } }, kicker, h('div.vm-q__body', pic, text), speaker(read, 'Leer la pregunta en voz alta'));
   kicker.hidden = true;
   el.set = (next, { animate: anim = true } = {}) => {
-    const same = q?.id && q.id === next.id;
-    q = typeof next === 'string' ? { q: next } : next;
+    // en «Todos en fila» la pregunta viene sin id mientras se juega: entonces manda el texto. La misma no se vuelve a pintar ni a animar
+    const now = typeof next === 'string' ? { q: next } : next, same = !!q && (q.id || now.id ? q.id === now.id : q.q === now.q && q.image?.src === now.image?.src);
+    q = now;
     if (same) return el;
     viewer?.close(); viewer = null;
     text.textContent = q.q ?? '';

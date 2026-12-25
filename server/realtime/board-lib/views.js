@@ -8,6 +8,7 @@
 //   activePlayers(room)               los que siguen en la sala · isPlaying(room): hay una partida en marcha (también eligiendo mapa o en pausa)
 import { BOARD_MODE, S2C } from '../../../shared/tablero/online.js';
 import { whaleStops } from '../../../shared/tablero/mecanicas.js';
+import { hasAllEmblems } from '../../../shared/tablero/reglas.js';
 import { describePacks } from '../lib/config.js';
 import { liveSpec, specFor } from './round.js';
 
@@ -35,7 +36,7 @@ export function createViews(hub) {
   }
   const roomView = (room) => ({
     code: room.code, game: BOARD_MODE.id, phase: room.phase, hostId: [...room.players.values()].find((player) => player.key === room.hostKey)?.id ?? null, maxPlayers: BOARD_MODE.maxPlayers,
-    config: room.config, packs: room.packsInfo, players: [...room.players.values()].map(playerView), map: mapView(room), restart: restartView(room),
+    config: room.config, clockAuto: room.clockAuto, packs: room.packsInfo, players: [...room.players.values()].map(playerView), map: mapView(room), restart: restartView(room),
     closesAt: room.phase === 'lobby' ? room.activityAt + hub.timings.lobbyIdleMs : room.phase === 'finished' ? room.closesAt : null,
   });
 
@@ -50,7 +51,7 @@ export function createViews(hub) {
       case 'turno': return { retry: now.retry, brought: now.brought, final: false };
       case 'numero': return { item: 'dados', numbers: now.numbers };
       case 'destino': return { roll: now.roll, n: now.n, comet: now.comet, item: now.used, options: now.options.map(({ id, path }) => ({ id, path })) };
-      case 'palanca': return { lever: trip.train.lever };
+      case 'palanca': return { lever: trip.train.lever, sides: now.sides };
       case 'planeta': return { packs: now.packs };
       default: return null;
     }
@@ -114,8 +115,8 @@ export function createViews(hub) {
     const { whale, phase } = game;
     if (!whale || !phase.startsWith('ballena-')) return null;
     const pawn = game.players.find((p) => p.id === id), chosen = Object.hasOwn(whale.choices, id), mine = game.question.served[id];
-    if (!whale.can.includes(id)) return { step: 'puntos', stops: null, choice: null };
-    if (whale.right.includes(id) && !chosen) return { step: 'elige', stops: whaleStops(liveSpec({ game, spec: specFor(game) }), pawn), choice: null };
+    if (!whale.can.includes(id) && hasAllEmblems(specFor(game), pawn.emblems)) return { step: 'puntos', stops: null, choice: null };
+    if (whale.can.includes(id) && whale.right.includes(id) && !chosen) return { step: 'elige', stops: whaleStops(liveSpec({ game, spec: specFor(game) }), pawn), choice: null };
     return { step: !chosen && mine && !mine.closed ? 'pregunta' : 'espera', stops: null, choice: whale.choices[id] ?? null };
   }
 
@@ -124,8 +125,8 @@ export function createViews(hub) {
     const { game } = room, index = game?.players.findIndex((p) => p.id === member.id) ?? -1;
     if (index < 0) return you;
     return {
-      ...you, index, question: ownQuestion(game, member.id), whale: ownWhale(room, member.id), mini: miniOwnView(room, member.id),
-      ...(room.phase === 'finished' && { rewards: member.prize?.rewards ?? null, wallet: member.prize?.wallet ?? null, paid: member.prize?.paid ?? { game: false, win: false } }),
+      ...you, index, guess: game.guesses?.[member.id] ?? null, question: ownQuestion(game, member.id), whale: ownWhale(room, member.id), mini: miniOwnView(room, member.id),
+      ...(room.phase === 'finished' && { rewards: member.prize?.rewards ?? null, wallet: member.prize?.wallet ?? null, paid: member.prize?.paid ?? { game: false, win: false, why: null } }),
     };
   }
 

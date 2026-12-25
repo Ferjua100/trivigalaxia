@@ -66,8 +66,8 @@ export function mount(stage, env) {
   async function show(last) {
     if (last.ok) { paint(); sfx.play('correct', { combo: own.pairs.length }); pill.say(own.pairs.length === own.left.length ? '¡Todas despiertas!' : '¡Pareja!', 'bien', 1800); for (const x of [stars.l[last.l], stars.r[last.r]]) { fx.bump(x.b); if (!reducedMotion()) particles.sparks(x.art, { color: '#FFE98A', count: 8 }); } return; }
     const mine = flash = { l: last.l, r: last.r };
-    set('l', last.l, 'awake', 'no'); set('r', last.r, 'awake', 'no'); sfx.play('pop'); pill.say('No van juntas: fíjate y a dormir.', 'info', 1800);
-    await wait(1300);
+    set('l', last.l, 'awake', 'no'); set('r', last.r, 'awake', 'no'); sfx.play('pop'); pill.say('No van juntas: fíjate y a dormir.', 'info', 2200);
+    await wait(1900);
     if (dead || flash !== mine) return;
     flash = null; paint();
   }

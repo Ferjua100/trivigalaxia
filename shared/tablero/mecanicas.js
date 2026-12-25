@@ -12,7 +12,7 @@
 //   startTrip · agenda                          empezar y saber qué toca al acabar cada ronda
 //   whaleStops · whaleRide                      estelar: la ballena
 //   specAt · orbitCarry · spinOrbit             solar: la órbita que gira
-//   trainAhead · trainForecast · moveTrain · crossesSwitch · setLever      juguete: el tren
+//   trainAhead · trainForecast · moveTrain · crossesSwitch · setLever · leverSides      juguete: el tren
 //   ITEMS · dealItems · itemNumbers             los objetos
 //   lightStar · starGift                        las estrellitas: acertar en las casillas normales también da un objeto
 //   triesLeft · winners · tableRight · tableChoice      dos intentos, quién gana y cómo decide una mesa
@@ -174,6 +174,29 @@ export function trainForecast(spec, train, player, outs, cell = player.cell) {
 export const crossesSwitch = (path) => path.includes(HUB);
 /** La palanca, puesta hacia un lazo. Cualquier otra cosa la deja como está. */
 export const setLever = (train, lever) => (LEVERS.includes(lever) ? { ...train, lever } : train);
+/**
+ * A quién se llevaría el tren con la palanca a cada lado, desde ahora y hasta que a cada cual le toque jugar otra vez (después ya no
+ * estará en la misma casilla) y si nadie la mueve antes. Con ello se dice en los dos botones; si sale lo mismo, no hay nada que elegir.
+ * @param {number} turn  quién juega, ya en la casilla a la que ha llegado   @param {{ done?:number[], last?:boolean }} [o]  quien ya no juega esta ronda · si es la última
+ * @returns {{ izquierda:Array<{player:number, to:number}>, derecha:Array<{player:number, to:number}> }}
+ */
+export function leverSides(spec, trip, players, turn, { done = [], last = false } = {}) {
+  const plays = (i) => !players[i].away && !done.includes(i), order = players.map((_, i) => i).filter((i) => i >= turn && plays(i)).map((i) => ({ i, round: trip.round }));
+  if (!last) order.push(...players.map((_, i) => i).filter((i) => i < turn && plays(i)).map((i) => ({ i, round: trip.round + 1 })));
+  const side = (lever) => {
+    let train = setLever(trip.train, lever), now = players;
+    const taken = [];
+    order.forEach(({ round }, at) => {
+      if (round < 2) return;                                   // en la primera ronda aún no sale
+      const moved = order.slice(1, at + 1).map(({ i }) => i), ride = moveTrain(spec, train, now.map((p, i) => (moved.includes(i) ? { ...p, away: true } : p)));
+      train = ride.train;
+      now = now.map((p, i) => { const m = ride.moves.find((x) => x.player === i); return m ? { ...p, cell: m.to } : p; });
+      taken.push(...ride.moves.map(({ player, to }) => ({ player, to })));
+    });
+    return taken;
+  };
+  return Object.fromEntries(LEVERS.map((lever) => [lever, side(lever)]));
+}
 
 // ═════════════════════════ Los objetos ═════════════════════════
 /** Los objetos. when: 'antes' o 'despues' de tirar · weight: cuántas veces sale de cada 12. */

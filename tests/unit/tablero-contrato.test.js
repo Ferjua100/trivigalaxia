@@ -44,7 +44,7 @@ test('cada fase dice qué mensajes valen, y los que no llevan reloj lo calculan'
 });
 
 test('la configuración: se propone, se cambia por trozos y se dice qué falla', () => {
-  assert.deepEqual([proposedEmblems(1), proposedEmblems(2), proposedEmblems(3)], [3, 4, 4]);
+  assert.deepEqual([proposedEmblems(), defaultConfig().emblems], [3, 3], 'tres, para todos: con cuatro se hace largo');
   const base = defaultConfig(1);
   assert.equal(mergeConfig(base).problem.message, 'Elige 3 planetas.');
   const full = mergeConfig(base, { packs: ['a', 'b', 'c'] });
@@ -64,9 +64,12 @@ test('lo que se dice que dura: cambia con los emblemas, con lo que hay en la par
   const base = online.defaultConfig(2);
   assert.equal(base.quick, false, 'apagada de serie');
   const min = (patch) => online.BOARD_CONFIG.emblems.map((n) => online.minutesOf({ ...base, ...patch }, n));
-  assert.deepEqual(min({}), [27, 33, 42]);
-  assert.deepEqual(min({ quick: true }), [23, 27, 35]);
-  assert.deepEqual(min({ surprise: false, minis: false }), [43, 53, 66]);
+  assert.deepEqual(min({}), [35, 45, 60]);
+  assert.deepEqual(min({ quick: true }), [30, 35, 45]);
+  assert.deepEqual(min({ surprise: false, minis: false }), [50, 65, 80]);
+  assert.deepEqual(min({ clock: 30 }), [30, 30, 30], 'con reloj, lo que diga el reloj');
+  assert.deepEqual([2, 3, 4, 5, 6].map((people) => online.minutesOf(base, 3, people)), [25, 30, 35, 45, 50]);
+  assert.deepEqual([online.minutesOf(base, 3, 1), online.minutesOf({ ...base, clock: online.CROWD.clock }, 3, 6)], [25, 30], 'con una sola persona en la sala, como si fueran dos');
   for (const surprise of [true, false]) for (const minis of [true, false]) for (const [i, n] of min({ surprise, minis, quick: true }).entries()) assert.ok(n <= min({ surprise, minis })[i]);
   assert.equal(online.mergeConfig(base, { quick: true }).config.quick, true);
   assert.ok(online.mergeConfig(base, { quick: 'sí' }).problem);
@@ -75,6 +78,9 @@ test('lo que se dice que dura: cambia con los emblemas, con lo que hay en la par
 test('lo que se anima: cada suceso tiene su tiempo, y hay un tope', () => {
   const sample = { mueve: { path: [1, 2] }, tren: { path: [1, 2, 3], moves: [] }, giro: { moves: [] }, ballena: { moves: [] } };
   for (const t of EVENT_TYPES) assert.ok(eventMs({ t, ...sample[t] }) > 0, t);
+  // la primera vez de cada sorpresa da tiempo a ver qué es, aunque no viaje nadie
+  for (const t of Object.keys(ANIM.first)) assert.equal(eventMs({ t, ...sample[t], first: true }), eventMs({ t, ...sample[t] }) + ANIM.first[t], t);
+  for (const t of ['tren', 'giro']) assert.ok(eventMs({ t, ...sample[t], first: true }) >= 3000, t);
   assert.throws(() => eventMs({ t: 'max' }), TypeError);
   assert.throws(() => eventMs({ t: 'nada' }), TypeError);
   assert.equal(animMs([]), 0);

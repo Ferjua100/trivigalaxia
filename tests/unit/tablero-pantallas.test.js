@@ -121,8 +121,9 @@ test('el número que hace falta se dice igual que lo calcula el servidor, y si n
 test('las hojas de estilo que se piden existen, y nada pesa más de lo acordado', () => {
   for (const file of PANTALLAS) for (const [, css] of read(file).matchAll(/['"](\/css\/[\w/-]+\.css)['"]/g)) assert.ok(existsSync(at(`public${css}`)), `${file}: ${css}`);
   const total = SALA.reduce((n, f) => n + statSync(at(f)).size, 0);
-  assert.ok(total < 125 * 1024, `viaje-sala/ pesa ${total}`);
-  for (const css of ['viaje', 'viaje-sala']) assert.ok(statSync(at(`public/css/views/${css}.css`)).size < 24 * 1024, css);
+  // sube de 125 a 140 por lo que pidieron las dos pruebas del juego: dibujos y frases de las sorpresas, palanca con caras, avisos de la sala y el ritmo
+  assert.ok(total < 140 * 1024, `viaje-sala/ pesa ${total}`);
+  for (const css of ['viaje', 'viaje-sala', 'viaje-metas', 'viaje-pregunta', 'viaje-tallas']) assert.ok(statSync(at(`public/css/views/${css}.css`)).size < 24 * 1024, css);
   const arranque = ['public/js/online/board-global.js', 'shared/tablero/version.js'].reduce((n, f) => n + statSync(at(f)).size, 0);
   assert.ok(arranque < 5.2 * 1024, `al arrancar: ${arranque}`);
   assert.doesNotMatch(read('public/js/online/board-global.js'), /^import .*(viaje|board-client|tablero\/online)/m, 'lo demás se carga al entrar');
@@ -135,4 +136,45 @@ test('los textos no dan por hecho niño o niña ni riñen', () => {
   }
   assert.equal(BOARD_MODE.name, 'El Gran Viaje');
   assert.ok(MENTIONS.length > 6);
+});
+
+test('nada de la partida se despide con animate(): deja el estilo puesto y lo que se vuelve a usar se queda invisible', () => {
+  // así falló el panel de la pregunta: desde la segunda salía con opacidad 0. Las despedidas van con una clase que show() quita
+  const arte = readdirSync(at('public/js/art/tablero'), { recursive: true }).filter((f) => f.endsWith('.js')).map((f) => `public/js/art/tablero/${f}`);
+  for (const file of [...PANTALLAS, ...arte]) {
+    const code = read(file).replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, '');
+    for (const m of code.matchAll(/(?<![.\w])animate\([^;]*?\]/g)) assert.doesNotMatch(m[0], /opacity: 0(?![.\d])[^{}]*\}\s*\]$/, `${file}: ${m[0]}`);
+    assert.doesNotMatch(code, /\b(fadeOut|popOut)\(/, file);
+  }
+});
+
+test('el ritmo: solo es lento lo que va lento de verdad, y 30 por segundo justos no lo son', async () => {
+  const { isSlow } = await import('../../public/js/views/viaje-sala/ritmo.js'), de = (ms, n) => Array(n).fill(ms);
+  assert.equal(isSlow(de(16.7, 60)), false); assert.equal(isSlow(de(33.4, 30)), false);
+  assert.equal(isSlow([...de(16.7, 50), 160]), false, 'un tirón suelto no cuenta');
+  assert.equal(isSlow(de(45, 23)), true); assert.equal(isSlow([...de(16.7, 24), ...de(75, 8)]), true, 'a tirones');
+  assert.equal(isSlow(de(100, 2)), false, 'con tan poco no se sabe');
+});
+
+test('viaje-tallas.css es siempre la última: solo la pide la sala, y al final', () => {
+  // si la pidiera también la pantalla de crear, a quien crea la sala le quedaría por debajo de las demás (pasó: no se veía en la página de muestra)
+  const quien = PANTALLAS.filter((f) => read(f).includes('/css/views/viaje-tallas.css')); assert.deepEqual(quien, ['public/js/views/viaje-sala.js']);
+  assert.match(read('public/js/views/viaje-sala.js'), /'\/css\/views\/viaje-tallas\.css'\]\.map/);
+});
+
+test('el truco que salva la tirada se dice corto en el botón y entero para quien lo escucha', async () => {
+  const { itemShot } = await import('../../public/js/views/viaje-sala/aviso.js');
+  const a = (n, x) => (k) => (k === n ? [x] : [{ name: 'Lumi', emblem: false }]), numerix = { name: 'Estación Númerix', short: 'Númerix', emblem: true };
+  const carta = itemShot({ item: 'carta', phase: 'turno', reach: a(5, numerix) });
+  assert.deepEqual(carta, { id: 'carta', n: 5, text: '¡Con Dado a la carta llegas justo a Númerix!', short: '¡Justo a Númerix!' });
+  assert.equal(itemShot({ item: 'empujon', phase: 'destino', roll: 3, reach: a(4, numerix), exact: false }).short, '¡Llegas a Númerix!');
+  assert.equal(itemShot({ item: 'empujon', phase: 'destino', roll: 4, reach: a(4, numerix) }), null, 'si ya llega, no se gasta');
+  assert.equal(itemShot({ item: 'carta', phase: 'turno', reach: a(2, { name: 'Gran Estrella', short: 'Gran Estrella', emblem: true, star: true }) }).short, '¡Llegas a la Gran Estrella!');
+});
+
+test('si se acaba por el reloj, el final dice por qué; si alguien ha llegado, no hace falta', async () => {
+  const { whyOver } = await import('../../public/js/views/viaje-sala/aviso.js');
+  assert.match(whyOver({ reason: 'reloj', winners: ['p1', 'p2'] }), /tiempo.*Ganan quienes tienen más emblemas/);
+  assert.match(whyOver({ reason: 'reloj', winners: ['p1'] }), /Gana quien tiene más emblemas/);
+  for (const reason of ['estrella', 'solo']) assert.equal(whyOver({ reason, winners: ['p1'] }), null);
 });

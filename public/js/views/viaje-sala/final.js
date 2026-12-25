@@ -4,7 +4,8 @@
 import { h, mount, useCss } from '/js/core/dom.js';
 import { Button, RewardChips } from '/js/ui/index.js';
 import { releaseSheet, victoryCeremony } from '/js/art/tablero.js';
-import { BOARD_PRIZES, MENTIONS } from '/shared/tablero/online.js';
+import { MENTIONS, UNPAID } from '/shared/tablero/online.js';
+import { whyOver } from './aviso.js';
 import { EmoteBar, enterError, listOf, styled } from './comun.js';
 
 const textOf = (id) => (MENTIONS.find((m) => m.id === id) ?? MENTIONS.at(-1)).text;
@@ -26,7 +27,7 @@ export function FinalScreen(env) {
 
   /* ---------- premios ---------- */
   const { rewards, paid } = you, prizes = h('div.via-premios');
-  const note = final.reason === 'solo' ? 'No ha ganado nadie, pero lo que has acertado es tuyo.' : iWon && paid?.game && !paid.win ? `Hoy ya has cobrado tus ${BOARD_PRIZES.paidWinsPerDay === 3 ? 'tres' : BOARD_PRIZES.paidWinsPerDay} victorias. ¡Seguid jugando por gusto!` : paid && !paid.game ? 'Ha sido un viaje cortito: los premios son por las preguntas que has contestado.' : '';
+  const note = final.reason === 'solo' ? 'No ha ganado nadie, pero lo que has acertado es tuyo.' : UNPAID[paid?.why] ?? '';          // por qué no se ha cobrado algo lo dice el servidor
   mount(prizes, rewards && (rewards.coins || rewards.gems || rewards.xp) ? h('div.via-premios__fila', h('span', 'Te llevas'), RewardChips(rewards)) : null, note ? h('p.via-premios__nota', note) : null);
 
   /* ---------- botones ---------- */
@@ -44,7 +45,7 @@ export function FinalScreen(env) {
   const el = h('div.via-final');
   Promise.all(['/css/tablero.css', '/css/views/sala.css'].map((c) => useCss(c))).then(() => {
     if (dead) return;
-    layer = victoryCeremony(el, { winners, players: people, packs: game.packs.map((id) => room.packs.find((p) => p.id === id)).filter(Boolean), title: headline(final, people, you.id), mentions, extra: h('div.via-final__extra', prizes, status), buttons: [emotes.el, again, leave] });
+    layer = victoryCeremony(el, { winners, players: people, packs: game.packs.map((id) => room.packs.find((p) => p.id === id)).filter(Boolean), title: headline(final, people, you.id), sub: whyOver(final), mentions, extra: h('div.via-final__extra', prizes, status), buttons: [emotes.el, again, leave] });
     layer.classList.add('via-vic');
   });
   ctx.session.refresh?.();

@@ -21,7 +21,7 @@ const RETRY = { network: 700, rate_limited: 1200 };
 const keyOf = (game) => `${game.id}/${game.trip?.round ?? 0}/${game.mini?.id}`;
 
 export async function mountMini(host, env) {
-  await Promise.all(['viaje-minis', 'viaje-minis-juegos', 'viaje-minis-teatro'].map((n) => useCss(`/css/views/${n}.css`)));
+  await Promise.all(['viaje-minis', 'viaje-minis-juegos', 'viaje-minis-teatro', 'viaje-minis-tallas'].map((n) => useCss(`/css/views/${n}.css`)));
   let dead = false, key = null, last = null, piece = null, mod = null, sent = 0, queue = Promise.resolve(), part = null, paused = false;
 
   /**

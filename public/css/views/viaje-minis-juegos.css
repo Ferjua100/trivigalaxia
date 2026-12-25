@@ -1,6 +1,6 @@
 /* TriviGalaxia · «El Gran Viaje» · LOS SEIS MINIJUEGOS, uno tras otro. El marco y los objetos, en viaje-minis.css; los teatrillos de la
    explicación y los finales, en viaje-minis-teatro.css. Encargo D. Todo se mide con el hueco (cqw, cqh); solo se animan transform y opacity. */
-.vm-g { position: absolute; inset: 0; display: grid; gap: clamp(.4rem, 1.6cqh, 1rem); min-height: 0; }
+.vm-g { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(.4rem, 1.6cqh, 1rem); min-height: 0; }
 .vm svg:not(.tg-lumi, .tga-avatar) :is(g, path) { transform-box: fill-box; } .vm .tg-lumi.tg-lumi *, .vm .tga-avatar.tga-avatar * { transform-box: view-box; }
 .vm-dots { display: flex; gap: .45rem; justify-content: center; }
 .vm-dots i { width: .8rem; height: .8rem; border-radius: 50%; box-shadow: inset 0 0 0 2px #FFF; } .vm-dots .is-past { background: #FFD23F; } .vm-dots .is-now { background: #FFF; transform: scale(1.25); }
@@ -21,7 +21,7 @@ html:not(.reduce-motion) .vm-sky.is-full .vm-sky__fig { animation: vm-flota 2.6s
 .vm-sky__star.is-on .vm-sky__on { opacity: 1; transform: none; }
 .vm-sky__fill { transform: scaleX(var(--luz, 0)); transform-origin: 0 50%; transition: transform .7s var(--e-out); }
 .vm-sky__cloth { transform-origin: 0 50%; } html:not(.reduce-motion) .vm-sky.is-full .vm-sky__cloth { animation: vm-tic .8s ease-in-out infinite; }
-.vm-play { display: grid; gap: clamp(.6rem, 2cqh, 1.1rem); min-height: 0; min-width: 0; }
+.vm-play { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(.6rem, 2cqh, 1.1rem); min-height: 0; min-width: 0; }
 .vm-deck { position: relative; width: min(100%, 46rem); margin-inline: auto; }
 .vm-deck::before, .vm-deck::after { content: ''; position: absolute; inset: .5rem .5rem -.7rem; border-radius: 1.4rem; background: #C5CAF5; transform: rotate(-1.4deg); }
 .vm-deck::after { transform: rotate(1.2deg); background: #DADEFB; }
@@ -29,7 +29,7 @@ html:not(.reduce-motion) .vm-sky.is-full .vm-sky__fig { animation: vm-flota 2.6s
 .vm-g--cielo .vm-q__body { min-height: clamp(3.4rem, 11cqh, 6.4rem); }
 .vm-q--ghost { position: absolute !important; inset: 0; z-index: 3 !important; pointer-events: none; }
 .vm-seal { position: absolute; inset: 0; margin: auto; width: 4.4rem; height: 4.4rem; padding: .8rem; border-radius: 50%; display: grid; place-items: center; background: #E4E7FF; color: #3A2FA8; box-shadow: 0 0 0 .3rem #FFF; } .vm-seal svg { width: 100%; height: 100%; } .vm-seal.is-ok { background: #FFD23F; color: #7A4B00; }
-.vm-tfs { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; width: min(100%, 40rem); margin-inline: auto; }
+.vm-tfs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; width: min(100%, 40rem); margin-inline: auto; }
 .vm-tf { all: unset; box-sizing: border-box; min-height: clamp(3.4rem, 10cqh, 5rem); display: flex; align-items: center; justify-content: center; gap: .6rem; border-radius: 1.4rem; font: 700 clamp(1.25rem, 1rem + 1.2cqw, 1.9rem)/1 var(--font-display); color: #FFF; cursor: pointer; background: linear-gradient(180deg, var(--b1), var(--b2)); box-shadow: inset 0 .15rem 0 rgba(255, 255, 255, .4), 0 .4rem 0 var(--b3), 0 .9rem 1.2rem rgba(3, 5, 25, .4); transition: transform .12s var(--e-back); }
 .vm-tf--si { --b1: #0E8F4C; --b2: #0B7A40; --b3: #064A27; } .vm-tf--no { --b1: #D8345C; --b2: #B92148; --b3: #74102B; }
 .vm-tf svg { width: 1.7rem; height: 1.7rem; }
@@ -77,15 +77,15 @@ html:not(.reduce-motion) .vm-ship.is-hop .vm-ship__fly { animation: vm-brinca 2.
 [data-mapa='juguete'] .vm-wagon::before { background: #7A4A20; }
 [data-mapa='juguete'] .vm-wagon::after { bottom: -1.5rem; height: 1.5rem; left: 10%; right: 10%; border-radius: 0; background: radial-gradient(circle at .75rem 50%, #7A4B00 .22rem, #FFD23F .24rem .56rem, #7A4B00 .58rem .74rem, transparent .76rem), radial-gradient(circle at calc(100% - .75rem) 50%, #7A4B00 .22rem, #FFD23F .24rem .56rem, #7A4B00 .58rem .74rem, transparent .76rem); }
 .vm-wagon__n { display: flex; align-items: center; gap: .4rem; font: 700 1.1rem/1.5 var(--font-display); color: #FFF; padding-inline: .2rem; min-width: 0; } [data-mapa='juguete'] .vm-wagon__n { color: #3F2208; }
-.vm-wagon__n i { font: 600 .88rem/1.1 var(--font-display); font-style: normal; overflow: hidden; text-overflow: ellipsis; }
+.vm-wagon__n i { font: 600 1rem/1.1 var(--font-display); font-style: normal; overflow: hidden; text-overflow: ellipsis; }
 .vm-wagon__hit { all: unset; box-sizing: border-box; width: 100%; height: 100%; border-radius: .8rem; background: rgba(6, 9, 34, .34); box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .35); cursor: pointer; } .vm-wagon__hit:focus-visible { box-shadow: var(--focus-ring); }
 .is-target .vm-wagon__hit, .is-over .vm-wagon__hit { background: rgba(255, 226, 122, .4); box-shadow: inset 0 0 0 4px #FFE27A; }
 html:not(.reduce-motion) .is-target .vm-wagon__hit { animation: vm-late 1s ease-in-out infinite; }
-.vm-wagon__ask { all: unset; box-sizing: border-box; position: absolute; inset: 1.8rem 0 0; margin: auto; width: 2.9rem; height: 2.9rem; border-radius: 50%; display: grid; place-items: center; background: #FFF; color: #3A2FA8; font: 700 1.5rem/1 var(--font-display); cursor: pointer; box-shadow: 0 .2rem 0 #9AA3E8; } .vm-wagon__ask:focus-visible { box-shadow: var(--focus-ring); }
+.vm-wagon__ask { all: unset; box-sizing: border-box; position: absolute; inset: -.5rem -.4rem auto auto; width: 2.9rem; height: 2.9rem; border-radius: 50%; display: grid; place-items: center; background: #FFF; color: #3A2FA8; font: 700 1.5rem/1 var(--font-display); cursor: pointer; box-shadow: 0 .2rem 0 #9AA3E8; } .vm-wagon__ask:focus-visible { box-shadow: var(--focus-ring); }
 .vm-wagon.is-asked { z-index: 2; } .vm-wagon.is-asked .vm-wagon__hit { box-shadow: inset 0 0 0 4px #FFD23F; }
 .vm-wagon__say { position: absolute; left: 50%; bottom: calc(100% + .3rem); transform: translateX(-50%); white-space: nowrap; padding: .25rem .8rem; border-radius: 1rem; background: var(--accent); color: var(--accent-ink); font: 700 1rem/1.3 var(--font-display); }
-.vm-tile { all: unset; box-sizing: border-box; position: relative; min-width: 0; min-height: 2.9rem; height: 100%; display: grid; place-items: center; padding: .3rem .5rem; border-radius: .8rem; background: var(--paper); color: var(--ink); font: 600 clamp(.92rem, .62rem + .95cqw, 1.35rem)/1.12 var(--font-display); box-shadow: 0 .25rem 0 #B9BFEF; touch-action: none; user-select: none; }
-.vm-tile .is-long { font-size: .88em; }
+.vm-tile { all: unset; box-sizing: border-box; position: relative; min-width: 0; min-height: 2.9rem; height: 100%; display: grid; place-items: center; padding: .3rem .5rem; border-radius: .8rem; background: var(--paper); color: var(--ink); font: 600 clamp(1.06rem, .72rem + .95cqw, 1.45rem)/1.12 var(--font-display); box-shadow: 0 .25rem 0 #B9BFEF; touch-action: none; user-select: none; }
+.vm-tile .is-long { font-size: max(1rem, .9em); }
 button.vm-tile { cursor: grab; } button.vm-tile:focus-visible { box-shadow: var(--focus-ring); }
 .vm-tile.is-held { box-shadow: 0 0 0 4px #FFD23F, 0 .6rem 1rem rgba(3, 5, 25, .5); transform: translateY(-4px) rotate(-1.5deg); }
 .vm-tile.is-fixed { background: #DFF9EA; } .vm-tile__ok { position: absolute; right: -.3rem; top: -.5rem; width: 1.6rem; height: 1.6rem; padding: .3rem; border-radius: 50%; background: var(--ok-lo); color: #FFF; } .vm-tile__ok svg { width: 100%; height: 100%; display: block; }
@@ -110,12 +110,12 @@ html:not(.reduce-motion) .is-right .vm-rail { animation: vm-sale 2.2s cubic-bezi
   .vm-convoy { grid-template-columns: minmax(0, 1fr); width: 100%; gap: .75rem; }
   .vm-wagon { grid-template: minmax(0, 1fr) / auto minmax(0, 1fr); align-items: center; gap: .6rem; height: clamp(3.3rem, 8.4cqh, 5rem); padding: .35rem .5rem; border-radius: 1.1rem; }
   .vm-wagon::before { right: auto; left: 1.4rem; bottom: 100%; width: .5rem; height: .8rem; } .vm-wagon::after { display: none; }
-  .vm-wagon__n { flex-direction: column; align-items: flex-start; gap: 0; width: 4.4rem; line-height: 1.1; } .vm-wagon__n i { font-size: .82rem; white-space: normal; }
-  .vm-wagon__ask { inset: 0 .5rem 0 auto; margin: auto 0; } .vm-wagon__say { bottom: auto; top: 50%; left: 5.6rem; transform: translateY(-50%); }
+  .vm-wagon__n { flex-direction: column; align-items: flex-start; gap: 0; width: 5rem; line-height: 1.1; } .vm-wagon__n i { font-size: 1.04rem; white-space: normal; }
+  .vm-wagon__ask { inset: 0 .5rem 0 auto; margin: auto 0; } .vm-wagon__say { bottom: auto; top: 50%; left: 6.2rem; transform: translateY(-50%); }
   .vm-tray { padding: .7rem .6rem; gap: .6rem; } .vm-tray .vm-tile { height: clamp(3.4rem, 9cqh, 5rem); }
   .has-pics .vm-wagon { height: clamp(3.6rem, 10.5cqh, 9rem); } .has-pics .vm-tug-box { display: none; } .has-pics .vm-tray .vm-tile { height: clamp(4rem, 11cqh, 9rem); } .vm-rail { width: min(100%, 40rem); margin-inline: auto; }
 }
-@container vm (orientation: portrait) and (max-height: 44rem) { .vm-tug-box { display: none; } .vm-convoy { gap: .45rem; } .vm-wagon, .has-pics .vm-wagon { height: clamp(2.9rem, 9cqh, 3.7rem); padding-block: .2rem; } .vm-tile { min-height: 2.5rem; } .vm-tray { min-height: 0; padding: .55rem; } .vm-tray .vm-tile, .has-pics .vm-tray .vm-tile { height: 3.2rem; } }
+@container vm (orientation: portrait) and (max-height: 44rem) { .vm-tug-box { display: none; } .vm-convoy { gap: .45rem; } .vm-wagon:first-child::before { display: none; } .vm-wagon, .has-pics .vm-wagon { height: clamp(2.75rem, 8.2cqh, 3.7rem); padding-block: .2rem; } .vm-tile { min-height: 2.5rem; } .vm-tray { min-height: 0; padding: .55rem; } .vm-tray .vm-tile, .has-pics .vm-tray .vm-tile { height: 3.2rem; } }
 @container vm (max-height: 30rem) and (min-width: 40rem) {
   .vm-g--fila { grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr) auto; column-gap: .7rem; } .vm-g--fila > .vm-q { grid-column: 1 / -1; grid-row: 1; } .vm-g--fila > .vm-rail { grid-column: 1 / -1; grid-row: 2; } .vm-g--fila > .vm-pill { grid-column: 1; grid-row: 2; align-self: end; z-index: 3; } .vm-tray { grid-column: 1; grid-row: 3; min-height: 0; padding: .55rem .6rem; } .vm-ready { grid-column: 2; grid-row: 3; flex-direction: column; gap: .3rem; } .vm-ready__who > span { width: 1.8rem; height: 1.8rem; }
   .vm-tray .vm-tile { height: 3rem; } .vm-wagon { height: clamp(5.4rem, 30cqh, 8rem); }

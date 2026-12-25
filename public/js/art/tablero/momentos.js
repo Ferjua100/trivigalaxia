@@ -172,7 +172,7 @@ export async function emblemCeremony(host, { pack, player, packs, target = null,
  *   winners: vacía si no gana nadie · title: sustituye a «¡X ha conquistado la Gran Estrella!» · mentions: jugador → frase (con ellas salen
  *   todos; sin ellas, los que no han ganado) · extra: lo que va antes de los botones (premios) · buttons: en vez de los dos de siempre
  */
-export function victoryCeremony(host, { winner, winners = winner ? [winner] : [], players, packs, title = null, mentions = null, extra = null, buttons = null, onAgain, onExit }) {
+export function victoryCeremony(host, { winner, winners = winner ? [winner] : [], players, packs, title = null, sub = null, mentions = null, extra = null, buttons = null, onAgain, onExit }) {
   packs = tripPacks(packs);
   const many = winners.length > 1, names = new Intl.ListFormat('es').format(winners.map((p) => p.name)), rows = mentions ? players : players.filter((p) => !winners.includes(p));
   const won = winners.length ? packs.filter((pk) => winners.every((w) => w.emblems.includes(pk.id))) : [];
@@ -195,6 +195,7 @@ export function victoryCeremony(host, { winner, winners = winner ? [winner] : []
         many ? h('div', { class: 'tb-vic__winners' }, winners.map(heroEl)) : winners.length ? heroEl(winners[0]) : null,
       ]),
       h('h2', { class: 'tb-vic__title' }, title || !winners.length ? [said] : ['¡', h('b', { text: names }), ` ${many ? 'han' : 'ha'} conquistado la Gran Estrella!`]),
+      sub ? h('p', { class: 'tb-vic__sub', text: sub }) : null,
       won.length ? h('div', { class: 'tb-vic__emblems', role: 'img', 'aria-label': `Sus emblemas: ${won.map(shortName).join(', ')}` }, won.map((pk, i) => { const e = h('span', { class: 'tb-vic__emblem' }, [emblemEl(pk, { size: null, ribbons: true })]); e.style.setProperty('--i', i); return e; })) : null,
       rows.length ? h('ul', { class: 'tb-vic__rest', 'aria-label': mentions ? 'Quienes han viajado' : 'Los demás viajeros' }, rows.map((p) => {
         const n = h('span', { class: 'tb-vic__n', text: `${p.emblems.length}/${packs.length}` }), li = h('li', { class: 'tb-vic__row' }, [h('span', { class: 'tb-vic__rav' }, [avatarUse(p.avatar)]), h('span', { class: 'tb-vic__who' }, [h('b', { text: p.name }), mentions?.get(p) ? h('small', { text: mentions.get(p) }) : null]), n]);

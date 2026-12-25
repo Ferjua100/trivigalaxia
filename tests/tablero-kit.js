@@ -177,7 +177,7 @@ function holdPhase(srv, phase) {
   hub.holding = true;
 }
 /** Una partida jugada por robots hasta llegar a esa fase, donde se paran. `go()` los suelta para que la acaben; con `mute`, no hacen nada más. */
-export async function reach(srv, people, phase, { emblems = 3, mapa = phase.startsWith('ballena') ? 'estelar' : 'juguete', right = 0.45 } = {}) {
+export async function reach(srv, people, phase, { emblems = 3, mapa = phase.startsWith('ballena') ? 'estelar' : 'juguete', right = phase === 'palanca' ? 0.02 : 0.45 } = {}) {      // la palanca solo se pregunta si cambia algo: sin acertar casi nada, la partida no se acaba antes de que salga
   const { hub } = srv, before = hub.timings;
   if (phase === 'mini-juega') hub.minis = fakeMinis({ parts: [{ id: 'jugar', ms: 300_000 }, { id: 'jugar', ms: 300_000 }] });
   else hub.minis = fakeMinis();
@@ -227,10 +227,10 @@ export function fakeMinis({ ids = ['cielo', 'luces'], parts = [{ id: 'jugar', ms
 // ───────── el inspector ─────────
 
 const keys = (o) => Object.keys(o).sort().join();
-const NOW_KEYS = { turno: 'brought,final,retry', numero: 'item,numbers', destino: 'comet,item,n,options,roll', palanca: 'lever', planeta: 'packs' };
+const NOW_KEYS = { turno: 'brought,final,retry', numero: 'item,numbers', destino: 'comet,item,n,options,roll', palanca: 'lever,sides', planeta: 'packs' };
 const EVENT_KEYS = {
-  ronda: 'agenda,n,t', anuncio: 't,what', turno: 'player,t', salta: 'player,t', objeto: 'item,player,t', dado: 'n,player,second?,t', mueve: 'path,player,t', remolino: 'from,player,t,to',
-  cometa: 'player,t', estrella: 'player,t', palanca: 'lever,player,t', pregunta: 'packId,player,t,why', emblema: 'packId,player,t', tren: 'moves,passed,path,t,train', giro: 'moves,next,offset,spin,t',
+  ronda: 'agenda,n,t', anuncio: 'first?,t,what', turno: 'player,t', salta: 'player,t', objeto: 'item,player,t', dado: 'guessed?,n,player,second?,t', mueve: 'path,player,t', remolino: 'first?,from,player,t,to',
+  cometa: 'first?,player,t', estrella: 'player,t', palanca: 'lever,player,t', pregunta: 'packId,player,t,why', emblema: 'packId,player,t', tren: 'first?,moves,passed,path,t,train', giro: 'first?,moves,next,offset,spin,t',
   ballena: 'moves,t', mini: 'id,t', premio: 'items,t', justo: 'cells,n,player,t', estrellita: 'hits,player,t', regalo: 'item,player,t', baja: 'player,t', fin: 't',
 };
 const QUESTION = 'answered,closing,kind,packId,tries,try,why';
@@ -250,10 +250,11 @@ export function inspect(msg) {
     return;
   }
   if (msg.t === 'bd_answered') { assert.equal(keys(msg), 'answered,closing,endsAt,seq,t'); return; }
+  if (msg.t === 'bd_guess') { assert.equal(keys(msg), 'n,rid,t'); return; }
   if (msg.t === 'bd_taken') { assert.equal(keys(msg), 'answer,rid,seq,t'); return; }
   if (msg.t !== 'bd_room') return;
   const { room, game, you } = msg;
-  assert.equal(keys(room), 'closesAt,code,config,game,hostId,map,maxPlayers,packs,phase,players,restart', at);
+  assert.equal(keys(room), 'clockAuto,closesAt,code,config,game,hostId,map,maxPlayers,packs,phase,players,restart', at);
   for (const player of room.players) assert.equal(keys(player), 'avatar,connected,frame,id,level,name,userId', at);
   if (room.map) {
     assert.equal(keys(room.map), 'among,endsAt,hops,how,stage,votes,winner', at);
@@ -262,13 +263,15 @@ export function inspect(msg) {
   const base = 'difficulties,difficulty,id,invited,isHost';
   if (!game) { assert.equal(keys(you), base, at); assert.doesNotMatch(text, /Explicación|correctAnswer/); return; }
   assert.equal(keys(game), 'agenda,clockEndsAt,endsAt,events,final,id,lastRound,mapa,mini,ms,now,packs,phase,players,question,quick,seq,trip,turn,whale', at);
-  assert.equal(keys(you), room.phase === 'finished' ? 'difficulties,difficulty,id,index,invited,isHost,mini,paid,question,rewards,wallet,whale' : 'difficulties,difficulty,id,index,invited,isHost,mini,question,whale', at);
+  assert.equal(keys(you), room.phase === 'finished' ? 'difficulties,difficulty,guess,id,index,invited,isHost,mini,paid,question,rewards,wallet,whale' : 'difficulties,difficulty,guess,id,index,invited,isHost,mini,question,whale', at);
+  if (you.paid) assert.equal(keys(you.paid), 'game,why,win', at);
   for (const player of game.players) assert.equal(keys(player), 'away,brought,cell,emblems,gone,hits,id,item,points', at);
   if (game.now) assert.equal(keys(game.now), NOW_KEYS[game.phase], at);
   for (const option of game.now?.options ?? []) assert.equal(keys(option), 'id,path');
   for (const event of game.events) {
     assert.ok(EVENT_TYPES.includes(event.t), event.t);
-    assert.ok(EVENT_KEYS[event.t].replace(',second?', '') === keys(event) || EVENT_KEYS[event.t].replace('second?', 'second') === keys(event), `${event.t}: ${keys(event)}`);
+    const fields = EVENT_KEYS[event.t].split(',');
+    assert.ok(fields.every((key) => key.endsWith('?') || key in event) && Object.keys(event).every((key) => fields.includes(key) || fields.includes(`${key}?`)), `${event.t}: ${keys(event)}`);
     for (const move of event.moves ?? []) assert.ok(!game.players[move.player].gone, 'nadie que se ha ido se mueve');
   }
   if (game.question) {

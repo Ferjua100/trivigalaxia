@@ -13,6 +13,7 @@ import { itemUsed } from '/js/views/viaje-minis/objetos.js';
 import { ANIM, MINIS, eventMs } from '/shared/tablero/online.js';
 import { ITEMS, RULES } from '/shared/tablero/mecanicas.js';
 import { itemEl } from '/js/art/viaje/objetos.js';
+import { orbitPic, trainPic, whalePic } from './dibujos.js';
 
 export const MECHANIC = { ballena: 'la ballena', orbita: 'el giro de la órbita', tren: 'el tren' };
 const WHY = { casilla: 'Casilla de planeta', lumi: 'Casilla de Lumi', emblema: 'Estación: ¡se juega el emblema!', final: 'Gran Estrella', ballena: 'La ballena' };
@@ -38,26 +39,40 @@ export function createPlayer(v) {
   const carried = (e) => { for (const m of e.moves) v.pawns[m.player].cell = m.to; };
   settle.tren = settle.giro = settle.ballena = carried;
 
-  const surprise = async (e, ms, text, icon) => {
-    v.whole(true);
-    const run = v.surprise.play(e, { ms: ms - 150 });
+  /**
+   * Lo que mueve el mapa entre turno y turno. Se cuenta con una frase y un dibujo, en la tarjeta y encima del mapa, y no empieza hasta que se ha ido
+   * lo que lo tapaba (la pregunta); la primera vez de la partida, además, espera a que dé tiempo a leerlo. En el móvil la cámara va con el tren.
+   */
+  const surprise = async (e, ms, title, text, icon, { along = null, usual = ms } = {}) => {
+    const mine = epoch, lead = Math.min(ms * 0.45, Math.max(v.askLeft(), e.first ? Math.min(1100, ms - usual) : 0)), left = ms - lead - 150;
+    v.turnCard.between(title, text, icon()); v.say(text);
+    v.banner({ text, icon: icon(), ms: Math.max(700, Math.min(2600, ms - 300)), top: true });
+    if (along && v.cam.on) v.follow(along[0]); else v.whole(true);
+    if (lead) await wait(lead);
+    if (mine !== epoch) return;
+    if (along && v.cam.on) ride(along, left, e.moves.length, () => mine === epoch);
+    const run = v.surprise.play(e, { ms: left });
     carried(e);                       // el tablero vuelve a mirar dónde está cada ficha cuando acaba
-    v.say(text);
-    if (icon) v.banner({ text, icon, ms: 1500, top: true });
     await run;
     v.whole(false);
   };
-  const riders = (e, one, many) => { const up = e.moves.filter((m) => m.moved !== false && m.from !== m.to).map((m) => who(m.player)); return up.length ? `${v.names(up)} ${up.length > 1 ? many : one}` : ''; };
+  /** La cámara, de casilla en casilla con el tren. */
+  async function ride(path, ms, stops, on) {
+    const T = ANIM.tren, all = T.sale + path.length * T.paso + (stops ? T.sube + T.baja : 0), step = ms * T.paso / all;
+    await wait(ms * T.sale / all);
+    for (const id of path) { if (!on()) return; v.follow(id); await wait(step); }
+  }
+  const riders = (e) => e.moves.filter((m) => m.moved !== false && m.from !== m.to), jumps = (n) => (n === 1 ? '1 casilla' : `${n} casillas`);
 
   /** Cómo se ve cada uno. */
   const show = {
     async ronda(e) {
-      settle.ronda(e); v.turnCard.between(`Ronda ${e.n}`); sound('reveal');
-      const soon = e.agenda === 'ballena' ? '¡Al acabar esta ronda viene la ballena!' : e.agenda === 'mini' ? '¡Al acabar esta ronda hay minijuego!' : '';
+      const soon = e.agenda === 'ballena' ? 'Al acabar, ¡viene la ballena!' : e.agenda === 'mini' ? 'Al acabar, ¡minijuego!' : '';
+      settle.ronda(e); sound('reveal'); v.turnCard.between(`Ronda ${e.n}`, soon || '¡Seguimos el viaje!', e.agenda === 'ballena' ? whalePic() : v.icon(soon ? 'lumi' : 'star', { size: null }));
       v.say(`Ronda ${e.n}. ${soon}`);
       await v.banner({ text: soon ? `Ronda ${e.n} · ${soon}` : `Ronda ${e.n}`, ms: 1350 });
     },
-    async anuncio() { v.turnCard.between('¡Viene la ballena!'); sound('hyperspace'); v.say('¡Viene la ballena!'); v.tip('ballena'); await v.banner({ text: '¡Viene la ballena!', color: '#7BE7F7', ms: 1150 }); },
+    async anuncio() { v.turnCard.between('¡Viene la ballena!', 'Si aciertas, te lleva a una estación', whalePic()); sound('hyperspace'); v.say('¡Viene la ballena!'); v.tip('ballena'); await v.banner({ text: '¡Viene la ballena!', color: '#7BE7F7', ms: 1150 }); },
     async turno(e) { v.setTurn(e.player); await wait(ANIM.turno - 60); },
     async salta(e) { v.say(`${who(e.player)} está descansando.`); await v.banner({ text: `${who(e.player)} está descansando`, ms: 950 }); },
     async objeto(e) {
@@ -78,6 +93,7 @@ export function createPlayer(v) {
         v.turnCard.die([e.n, e.second]);
         v.banner({ text: `Un ${e.n} y un ${e.second}`, icon: diceEl({ size: null, value: e.second }), ms: 900 });
       } else { v.say(`${who(e.player)} saca un ${e.n}.`); v.turnCard.die([e.n]); }
+      if (e.guessed?.includes(v.index)) { sound('correct'); v.say(`Un ${e.n}. ¡Lo has adivinado!`); v.turnCard.guessed(); v.board.burst(v.pawns[v.index].cell, ['#5CE1FF', '#FFFFFF', '#FFD23F']); }
     },
     /** Ha clavado el número: un momento de fiesta antes de elegir. */
     async justo(e) {
@@ -132,10 +148,18 @@ export function createPlayer(v) {
       settle.emblema(e); v.passes[e.player]?.stamp(pack.id); sound('star', { index: 2 });
       if (v.hasAll(p)) { v.board.setGates(true); if (e.player === v.index) v.tip('puerta'); }
     },
-    async tren(e, ms) { v.turnCard.between('Pasa el tren'); v.tip('tren'); sound('whoosh'); const up = riders(e, 'sube al tren', 'suben al tren'); await surprise(e, ms, up ? `¡${up}!` : 'Pasa el tren.'); },
-    async giro(e, ms) { v.turnCard.between('La órbita gira'); v.tip('orbita'); sound('hyperspace'); const up = riders(e, 'viaja con la órbita', 'viajan con la órbita'); await surprise(e, ms, up ? `¡La órbita gira! ${up}.` : '¡La órbita gira!'); },
-    async ballena(e, ms) { sound('hyperspace'); const up = riders(e, 'viaja en la ballena', 'viajan en la ballena'); await surprise(e, ms, up ? `¡${up}!` : 'La ballena pasa y saluda.'); },
-    async mini(e) { v.turnCard.between('¡Minijuego!'); sound('countdown', { n: 0 }); v.say(`¡Minijuego! ${MINIS[e.id]?.name ?? ''}`); await v.banner({ text: `¡Minijuego! ${MINIS[e.id]?.name ?? ''}`, color: '#FF7AD9', ms: 720 }); },
+    async tren(e, ms) {
+      const up = riders(e);
+      v.tip('tren', e.path); sound('whoosh');
+      await surprise(e, ms, 'Pasa el tren', up.length ? v.takes(up) : `Avanza ${jumps(e.path.length)}. ¡Nadie a bordo!`, trainPic, { along: e.path, usual: eventMs({ ...e, first: false }) });
+    },
+    async giro(e, ms) {
+      const up = riders(e);
+      v.tip('orbita'); sound('hyperspace');
+      await surprise(e, ms, 'La órbita gira', up.length ? v.takes(up.map((m) => ({ ...m, to: m.station ? m.to : null }))) : `Gira ${e.spin === 1 ? '1 puesto' : `${e.spin} puestos`}. ¡Nadie viaja!`, orbitPic, { usual: eventMs({ ...e, first: false }) });
+    },
+    async ballena(e, ms) { sound('hyperspace'); const up = riders(e); await surprise(e, ms, 'La ballena', up.length ? v.takes(up) : 'La ballena pasa y saluda.', whalePic); },
+    async mini(e) { v.turnCard.between('¡Minijuego!', MINIS[e.id]?.name ?? '', v.icon('lumi', { size: null })); sound('countdown', { n: 0 }); v.say(`¡Minijuego! ${MINIS[e.id]?.name ?? ''}`); await v.banner({ text: `¡Minijuego! ${MINIS[e.id]?.name ?? ''}`, color: '#FF7AD9', ms: 720 }); },
     /** Un acierto en una casilla corriente: la estrellita vuela de la ficha al pasaporte. */
     async estrellita(e) {
       const pass = v.passes[e.player], me = e.player === v.index;

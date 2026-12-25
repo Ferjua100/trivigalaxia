@@ -27,7 +27,7 @@ export function mount(stage, env) {
   const readyWho = h('span.vm-ready__who'), go = Button({ label: '¡Listos!', variant: 'success', class: 'vm-ready__go', onClick: ready }), foot = h('div.vm-ready', readyWho, go);
   const el = h('div.vm-g.vm-g--fila', card, h('div.vm-rail', tug, convoy), pill, tray, foot);
   stage.append(el);
-  let own = null, held = null, paused = false, dead = false, group = '', asked = null, wasTry = null, drag = null, spots = [];
+  let own = null, held = null, paused = false, dead = false, group = '', asked = null, wasTry = null, drag = null, spots = [], made = new Map();
 
   const q = () => own.question, can = (c) => own.mine.includes(c) || own.free.includes(c), stop = () => paused || !own || own.done || own.right;
   const name = (c) => q().items[c].text || `dibujo ${c + 1}`;
@@ -74,29 +74,35 @@ export function mount(stage, env) {
       window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end);
       const d = drag; if (!d) return;
       d.ghost?.remove(); node.classList.remove('is-lifted'); spots[d.over]?.classList.remove('is-over');
-      if (d.moved && !dead) { const i = ev.type === 'pointerup' ? at(ev) : -1; if (i >= 0) put(i, d.c); else if (own.slots.includes(d.c) && ev.type === 'pointerup') take(d.c); }
+      if (d.moved && !dead) { const i = ev.type === 'pointerup' ? at(ev) : -1; if (i >= 0) put(i, d.c); else if (own.slots.includes(d.c) && ev.type === 'pointerup') take(d.c); paint(); }
       setTimeout(() => { if (drag === d) drag = null; }, 0);
     };
     window.addEventListener('pointermove', move, { passive: false }); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
   }
 
+  /** Una pieza solo se rehace si cambia algo suyo: así, cuando mueve alguien, lo demás ni parpadea ni pierde el foco. */
+  function keep(key, sig, make) { const was = made.get(key), text = JSON.stringify(sig); if (was?.text === text) return was.node; const node = make(); made.set(key, { text, node }); return node; }
+  const settle = (box, nodes) => { if (nodes.length !== box.children.length || nodes.some((n, i) => box.children[i] !== n)) box.replaceChildren(...nodes); };
+  const sigOf = (c) => (c === null ? null : [c, can(c), own.free.includes(c), held === c, [...own.mine, ...own.free].indexOf(c)]);
+
   function paint() {
     if (dead) return;
     const ends = q().ends ?? [], focus = document.activeElement?.closest?.('.vm-tile, .vm-wagon__hit')?.dataset, n = own.slots.length;
     el.style.setProperty('--n', n);
-    spots = own.slots.map((c, i) => h('li', { class: ['vm-wagon', { 'is-full': c !== null, 'is-fixed': own.fixed[i], 'is-asked': own.asking === i, 'is-target': held !== null && !own.fixed[i] }], 'on:click': (e) => { if (held !== null && !e.target.closest('.vm-tile, .vm-wagon__ask')) put(i); } },
+    spots = own.slots.map((c, i) => keep(`v${i}`, [sigOf(c), own.fixed[i], own.asking === i, c === null || own.fixed[i] ? held : held !== null, stop()], () => h('li', { class: ['vm-wagon', { 'is-full': c !== null, 'is-fixed': own.fixed[i], 'is-asked': own.asking === i, 'is-target': held !== null && !own.fixed[i] }], 'on:click': (e) => { if (held !== null && !e.target.closest('.vm-tile, .vm-wagon__ask')) put(i); } },
       h('b.vm-wagon__n', String(i + 1), i === 0 && ends[0] ? h('i', ends[0]) : i === n - 1 && ends[1] ? h('i', ends[1]) : null),
       c !== null ? tile(c, i, true) : h('button.vm-wagon__hit', { type: 'button', dataset: { slot: String(i) }, aria: { label: held !== null ? `Poner aquí ${name(held)}, vagón ${i + 1}` : `Vagón ${i + 1}, vacío` }, 'on:click': (e) => { e.stopPropagation(); if (held !== null) put(i); else fx.wiggle(tray); } }),
       c === null && held === null && !stop() ? h('button.vm-wagon__ask', { type: 'button', title: '¿Quién tiene esta?', aria: { label: `Preguntar quién tiene la del vagón ${i + 1}` }, 'on:click': (e) => { e.stopPropagation(); ask(i); } }, '?') : null,
-      own.asking === i ? h('span.vm-wagon__say', '¿Quién la tiene?') : null));
-    convoy.replaceChildren(...spots);
+      own.asking === i ? h('span.vm-wagon__say', '¿Quién la tiene?') : null)));
+    settle(convoy, spots);
     const rest = [...own.mine, ...own.free].filter((c, i, a) => a.indexOf(c) === i && !own.slots.includes(c));
-    tray.replaceChildren(...(rest.length ? rest.map((c) => tile(c, null, false)) : [h('p.vm-tray__none', own.slots.includes(null) ? 'Ya has puesto lo tuyo. ¡Ayuda a los demás!' : '¿Está todo en orden? ¡Pulsad «Listos»!')]));
+    const open = own.slots.includes(null);
+    settle(tray, rest.length ? rest.map((c) => keep(`t${c}`, sigOf(c), () => tile(c, null, false))) : [keep('nada', open, () => h('p.vm-tray__none', open ? 'Ya has puesto lo tuyo. ¡Ayuda a los demás!' : '¿Está todo en orden? ¡Pulsad «Listos»!'))]);
     const people = crewOf(env, own.group);
-    readyWho.replaceChildren(...people.map((p) => h('span', { class: { 'is-ok': own.ready.includes(p.id) } }, avatarUse(p.avatar), own.ready.includes(p.id) ? glyph('check') : null, h('span.sr-only', `${p.name}${own.ready.includes(p.id) ? ', a punto' : ''}`))));
+    settle(readyWho, people.map((p) => keep(`p${p.id}`, [p, own.ready.includes(p.id)], () => h('span', { class: { 'is-ok': own.ready.includes(p.id) } }, avatarUse(p.avatar), own.ready.includes(p.id) ? glyph('check') : null, h('span.sr-only', `${p.name}${own.ready.includes(p.id) ? ', a punto' : ''}`)))));
     const me = own.ready.includes(env.you.id), ok = !own.slots.includes(null);
     go.disabled = !ok || stop(); go.classList.toggle('is-pressed', me); go.querySelector('.btn__label').textContent = me ? 'Esperando…' : '¡Listos!'; foot.classList.toggle('is-hot', ok && !me);
-    if (focus) (focus.c !== undefined ? el.querySelector(`button.vm-tile[data-c="${focus.c}"]`) : el.querySelector(`.vm-wagon__hit[data-slot="${focus.slot}"]`))?.focus({ preventScroll: true });
+    if (focus && !el.contains(document.activeElement)) (focus.c !== undefined ? el.querySelector(`button.vm-tile[data-c="${focus.c}"]`) : el.querySelector(`.vm-wagon__hit[data-slot="${focus.slot}"]`))?.focus({ preventScroll: true });
   }
   listenKeys(el, (key) => {
     if (stop()) return false;

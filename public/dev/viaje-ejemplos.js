@@ -9,7 +9,7 @@ const PACKS = [['espacio', 'Planeta Cosmos', 'Espacio', '🌌', 'rings'], ['anim
 const config = { map: { modo: 'voto', mapa: null }, emblems: 3, packs: ['espacio', 'animales', 'historia'], surprise: true, minis: true, clock: 30, quick: false };
 const seat = (id, userId, name, avatar, more = {}) => ({ id, userId, name, avatar, frame: null, level: 7, connected: true, ...more });
 const players = [seat('p1', 11, 'Nora', 'michi'), seat('p2', 12, 'Leo', 'rayo'), seat('p3', 13, 'Hugo', 'kira')];
-const room = (phase, more = {}) => ({ code: 'KM7RT', game: 'board', phase, hostId: 'p1', maxPlayers: 6, config, packs: PACKS, players, map: null, restart: null, closesAt: null, ...more });
+const room = (phase, more = {}) => ({ code: 'KM7RT', game: 'board', phase, hostId: 'p1', maxPlayers: 6, config, packs: PACKS, players, map: null, restart: null, closesAt: null, clockAuto: false, ...more });
 const lobbyYou = { id: 'p1', isHost: true, difficulty: 2, difficulties: [1, 2, 3], invited: [] };
 
 const stats = [['p1', 28, ['espacio'], 'empujon', 50, 2], ['p2', 9, [], null, 20, 1], ['p3', 22, ['historia'], 'carta', 40, 3]];
@@ -19,7 +19,7 @@ const game = (phase, more = {}) => ({
   id: 'g1', seq: 41, mapa: 'juguete', packs: ['historia', 'espacio', 'animales'], quick: false, trip: TRIP, agenda: null, clockEndsAt: NOW + 1_500_000, lastRound: false,
   phase, ms: 15_000, endsAt: NOW + 15_000, turn: 0, players: pawns(), now: null, question: null, whale: null, mini: null, final: null, events: [], ...more,
 });
-const you = (more = {}) => ({ ...lobbyYou, index: 0, question: null, whale: null, mini: null, ...more });
+const you = (more = {}) => ({ ...lobbyYou, index: 0, guess: null, question: null, whale: null, mini: null, ...more });
 const msg = (r, g = null, y = lobbyYou, rid) => ({ t: 'bd_room', ...(rid && { rid }), now: NOW, room: r, game: g, you: y });
 const play = (g, y = {}) => msg(room('playing'), g, you(y));
 
@@ -46,7 +46,7 @@ export const EXAMPLES = {
   destino: play(game('destino', { now: { roll: 3, n: 3, comet: false, item: null, options: [{ id: 0, path: [29, 30, 0] }, { id: 25, path: [27, 26, 25] }] }, events: [{ t: 'dado', player: 0, n: 3 }] })),
   justo: play(game('destino', { now: { roll: 1, n: 1, comet: false, item: null, options: [{ id: 29, path: [29] }, { id: 27, path: [27] }] }, events: [{ t: 'dado', player: 0, n: 1 }, { t: 'justo', player: 0, n: 1, cells: [29] }] })),
   estrellitas: play(game('turno', { seq: 46, turn: 1, now: { retry: null, brought: false, final: false }, players: pawns({ p1: { item: 'dados', hits: 0 }, p2: { hits: 1 } }), events: [{ t: 'estrellita', player: 0, hits: 3 }, { t: 'regalo', player: 0, item: 'dados' }, { t: 'turno', player: 1 }] })),
-  palanca: play(game('palanca', { ms: 5_000, now: { lever: 'izquierda' }, players: pawns({ p1: { cell: 0 } }), events: [{ t: 'mueve', player: 0, path: [29, 30, 0] }] })),
+  palanca: play(game('palanca', { ms: 10_000, now: { lever: 'izquierda', sides: { izquierda: [{ player: 1, to: 21 }, { player: 0, to: 21 }, { player: 2, to: 29 }], derecha: [{ player: 1, to: 6 }] } }, players: pawns({ p1: { cell: 0 } }), events: [{ t: 'mueve', player: 0, path: [29, 30, 0] }] })),
   planeta: play(game('planeta', { ms: 10_000, now: { packs: ['historia', 'espacio', 'animales'] } })),
   pregunta: play(game('pregunta', { ms: 20_000, endsAt: NOW + 20_000, question: asked, players: pawns({ p1: { cell: 29 } }), events: [{ t: 'mueve', player: 0, path: [29] }, { t: 'pregunta', player: 0, packId: 'animales', why: 'emblema' }] }), { question: { q: animal, answer: null, taken: false, solution: null, correct: null, before: null } }),
   solucion: play(game('solucion', { ms: 6_000, seq: 42, players: pawns({ p1: { cell: 29 } }), question: { ...asked, answered: ['p1', 'p2', 'p3'], closing: true, right: false, next: 'segunda' } }), { question: { q: animal, answer: 0, taken: true, solution: lechuza, correct: false, before: null } }),
@@ -70,9 +70,10 @@ export const EXAMPLES = {
   'mini-solucion': play(game('mini-solucion', { turn: null, ms: 8_000, mini: mini('luces', { stage: 'solucion', part: null, partEndsAt: null }) }), { mini: { n: 3, own: null, solution: [{ question: animal, reveal: lechuza, mine: [0, 3] }], well: true, cards: null, card: null } }),
   'mini-objeto': play(game('mini-objeto', { turn: null, ms: 5_000, mini: mini('luces', { stage: 'objeto', part: null, partEndsAt: null }) }), { mini: { n: 3, own: null, solution: null, well: true, cards: ['empujon', 'dados', 'carta'], card: null } }),
 
-  fin: msg(room('finished', { closesAt: NOW + 600_000 }), game('fin', { ms: 0, endsAt: null, turn: null, final: { reason: 'estrella', winners: ['p1', 'p3'], mentions: { p1: 'tren', p2: 'vecinos', p3: 'casillas' } }, events: [{ t: 'fin' }] }), you({ rewards: { coins: 62, gems: 0, xp: 135, levelUps: [], powerups: {}, chests: [], items: [], packs: [], achievements: [], missions: [] }, wallet: { coins: 812, gems: 14 }, paid: { game: true, win: true } })),
+  fin: msg(room('finished', { closesAt: NOW + 600_000 }), game('fin', { ms: 0, endsAt: null, turn: null, final: { reason: 'estrella', winners: ['p1', 'p3'], mentions: { p1: 'tren', p2: 'vecinos', p3: 'casillas' } }, events: [{ t: 'fin' }] }), you({ rewards: { coins: 62, gems: 0, xp: 135, levelUps: [], powerups: {}, chests: [], items: [], packs: [], achievements: [], missions: [] }, wallet: { coins: 812, gems: 14 }, paid: { game: true, win: true, why: null } })),
 
   contestado: { t: 'bd_answered', seq: 41, answered: ['p1', 'p2'], closing: true, endsAt: NOW + 5_000 },
+  'numero-pensado': { t: 'bd_guess', rid: 'v33', n: 4 },
   recibido: { t: 'bd_taken', rid: 'v17', seq: 41, answer: 0 },
   'mini-vista': { t: 'bd_mini', rid: 'v21', seq: 80, now: NOW, mini: mini('luces', { parts: [{ id: 'jugar', ms: 14_000 }, { id: 'jugar', ms: 14_000 }], partEndsAt: NOW + 9_000, done: ['p2'] }), you: { n: 2, own: { round: 0, rounds: 2, question: animal, off: [0, 3], good: null, forgiven: null, stopped: false, kept: [], done: false } } },
   gesto: { t: 'bd_emote', playerId: 'p2', kind: 'phrase', i: 2 },
@@ -90,5 +91,5 @@ export const C2S_EXAMPLES = [
   { t: 'bd_kick', rid: 'v10', playerId: 'p3' }, { t: 'bd_start', rid: 'v11' }, { t: 'bd_vote', rid: 'v12', mapa: 'solar' }, { t: 'bd_skip', rid: 'v13' }, { t: 'bd_again', rid: 'v14' }, { t: 'bd_emote', rid: 'v15', kind: 'emote', i: 3 },
   { t: 'bd_roll', rid: 'v20', seq: 41 }, { t: 'bd_retry', rid: 'v21', seq: 41 }, { t: 'bd_item', rid: 'v22', seq: 41, id: 'carta', n: 4 }, { t: 'bd_number', rid: 'v23', seq: 41, n: 5 }, { t: 'bd_go', rid: 'v24', seq: 41, to: 17 },
   { t: 'bd_lever', rid: 'v25', seq: 41, lever: 'derecha' }, { t: 'bd_planet', rid: 'v26', seq: 41, packId: 'historia' }, { t: 'bd_answer', rid: 'v27', seq: 41, answer: 1 }, { t: 'bd_next', rid: 'v28', seq: 42 },
-  { t: 'bd_station', rid: 'v29', seq: 50, cell: 4 }, { t: 'bd_play', rid: 'v30', seq: 80, n: 3, play: { do: 'off', i: 0 } }, { t: 'bd_card', rid: 'v31', seq: 82, id: 'dados' }, { t: 'bd_here', rid: 'v32', seq: 90 },
+  { t: 'bd_station', rid: 'v29', seq: 50, cell: 4 }, { t: 'bd_play', rid: 'v30', seq: 80, n: 3, play: { do: 'off', i: 0 } }, { t: 'bd_card', rid: 'v31', seq: 82, id: 'dados' }, { t: 'bd_here', rid: 'v32', seq: 90 }, { t: 'bd_guess', rid: 'v33', n: 4 },
 ];

@@ -6,7 +6,10 @@
 //     far    si no hay nada a tiro, a cuántos saltos queda lo más cercano
 //   stepsTo(spec, from, player) → { steps, pack, star } | null       lo más cercano desde una casilla
 //   sayNumbers(goal)            «un 4», «un 3 o un 6», «un 4 o más»
+//   itemShot({ item, phase, roll, reach, goals, exact }) → { id, n?, text, short } | null     el truco que salva la tirada (viaje-minis/objetos.js)
+//   whyOver(final)              por qué se ha acabado, si no lo dice ya el título
 import { exits, hasAllEmblems, luckyNumbers, reachable } from '/shared/tablero/reglas.js';
+import { ITEMS, itemNumbers } from '/shared/tablero/mecanicas.js';
 
 /** De casilla en casilla hacia delante: lo primero que le hace falta (una estación o, con todo, la Gran Estrella). */
 export function stepsTo(spec, from, { emblems }) {
@@ -41,3 +44,17 @@ export function goalsFrom(spec, player, { quick = false } = {}) {
 }
 
 export const sayNumbers = ({ all, plus }) => (plus ? (all[0] === 1 ? 'cualquier número' : `un ${all[0]} o más`) : all.map((n) => `un ${n}`).join(' o '));
+
+/** En qué fase se usa cada truco. */
+export const ITEM_WHEN = { dados: 'turno', carta: 'turno', empujon: 'destino' };
+export function itemShot({ item, phase, roll, reach, goals = [], exact = true }) {
+  const spots = (n) => (reach?.(n) ?? []).filter(Boolean);
+  if (!item || phase !== ITEM_WHEN[item]) return null;
+  if (item === 'dados') return goals.length ? { id: item, text: '¡Con Dos dados tienes dos oportunidades!', short: '¡Dos oportunidades!' } : null;
+  if (item === 'empujon' && spots(roll).some((x) => x.emblem)) return null;      // ya llega sin gastarlo
+  for (const n of itemNumbers(item, roll)) { const spot = spots(n).find((x) => x.emblem); if (!spot) continue; const just = exact && !spot.star, where = spot.star ? 'la Gran Estrella' : spot.short ?? spot.name; return { id: item, n, text: `¡Con ${ITEMS[item].name} llegas ${just ? 'justo ' : ''}a ${where}!`, short: `¡${just ? 'Justo' : 'Llegas'} a ${where}!` }; }
+  return null;
+}
+
+/** Por qué se ha acabado, si nadie ha llegado a la Gran Estrella: el reloj. */
+export const whyOver = ({ reason, winners }) => (reason !== 'reloj' ? null : winners.length > 1 ? '¡Se acabó el tiempo! Ganan quienes tienen más emblemas.' : winners.length ? '¡Se acabó el tiempo! Gana quien tiene más emblemas.' : '¡Se acabó el tiempo!');

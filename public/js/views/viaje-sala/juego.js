@@ -24,6 +24,7 @@ import { TurnCard } from './turno.js';
 import { QuestionPanel } from './pregunta.js';
 import { goalsFrom, sayNumbers } from './aviso.js';
 import { WhalePanel } from './ballena.js';
+import { Rhythm } from './ritmo.js';
 
 const ASK = new Set(['pregunta', 'solucion', 'ballena-pregunta', 'ballena-segunda']);
 /** Lo que se explica la primera vez que pasa en la partida, y solo entonces (REGLAS §2). */
@@ -51,7 +52,7 @@ export function GameScreen(env, { fresh = false } = {}) {
   const { ctx, br } = env, life = new AbortController(), on = { signal: life.signal };
   const mqPhone = matchMedia('(max-width: 640px)'), mqLow = matchMedia('(min-width: 641px) and (max-height: 520px)');
   const first = br.snapshot, g0 = first.game;
-  let dead = false, built = false, latest = first, painted = null, running = false, behind = 0, rebuild = false, wasZoomed = null, goals = [], mini = null, miniHost = null, miniLoading = null;
+  let dead = false, built = false, latest = first, painted = null, running = false, behind = 0, rebuild = false, wasZoomed = null, goals = [], mini = null, miniHost = null, miniLoading = null, miniAgain = 0;
 
   const nameOf = (id) => br.room?.players.find((p) => p.id === id) ?? first.room.players.find((p) => p.id === id) ?? {};
   /** Lo que guarda cada uno. Sin minijuegos no hay objetos, y su hueco no sale en el pasaporte. */
@@ -68,7 +69,7 @@ export function GameScreen(env, { fresh = false } = {}) {
   const meBtn = h('button.tb-tool.tb-tool--me', { type: 'button', aria: { label: 'Volver a la ficha que juega' }, 'on:click': () => v.frame(goals.length ? goals : undefined) }, meAv);
   const helpBtn = h('button.tb-tool.tb-tool--help', { type: 'button', aria: { label: '¿Qué es cada casilla?' }, 'on:click': () => openHelp() }, h('span.tb-tool__ico', { aria: { hidden: 'true' } }, '?'), h('span.tb-tool__txt', 'Ayuda'));
   const emotes = EmoteBar(env, { anchor: (id) => v.passes[pawns.findIndex((p) => p.id === id)] ?? null });
-  const head = h('header.tb-head.via-cabecera', exitBtn, h('div.via-ronda', round, notice, timeText), h('div.tb-head__tools', meBtn, zoomBtn, helpBtn, emotes.el));
+  const head = h('header.tb-head.via-cabecera', exitBtn, h('div.via-ronda', round, timeText, notice), h('div.tb-head__tools', meBtn, zoomBtn, helpBtn, emotes.el));
   const passBox = h('section.tb-passes', { aria: { label: 'Pasaportes' }, class: { 'tb-passes--many': pawns.length > 4 } });
   const away = h('div.via-descansa', { role: 'status', hidden: true }, h('b', 'Estás descansando'), h('span', 'La partida sigue. ¡Vuelve cuando quieras!'), Button({ label: '¡Ya estoy!', size: 'md', dataset: { act: 'ya-estoy' }, onClick: () => br.act('here').catch(() => {}) }));
   let app = null, side = null;
@@ -84,9 +85,17 @@ export function GameScreen(env, { fresh = false } = {}) {
     packOf: (id) => v.packs.find((p) => p.id === id) ?? null,
     hasAll: (p) => hasAllEmblems(v.plan, p.emblems),
     names: (list) => listOf(list),
+    /** A quién lleva el mapa y a dónde: [{ player, to }] → «¡Te lleva a Vital! Y a Leo a Cronos». Sin `to`, solo a quién. Vacío si a nadie. */
+    takes(rides) {
+      const me = rides.find((m) => m.player === v.index), to = (m) => { const c = m.to == null ? null : v.spec().cells[m.to]; return c?.pack ? ` a ${shortName(c.pack)}` : ''; }, by = new Map();
+      for (const m of rides) if (m !== me) by.set(to(m), [...(by.get(to(m)) ?? []), pawns[m.player].name]);
+      const rest = [...by].map(([where, who]) => `${listOf(who)}${where}`);
+      return [me ? `¡Te lleva${to(me)}!` : '', rest.length ? `${me ? 'Y' : 'Se lleva'} a ${listOf(rest)}` : ''].filter(Boolean).join(' ');
+    },
+    askLeft: () => question.leaving,
     /** De pie, los lazos del ocho están arriba y abajo. */
     leverName: (lever) => (base?.vertical ? { izquierda: 'Arriba', derecha: 'Abajo' } : { izquierda: 'Izquierda', derecha: 'Derecha' })[lever],
-    leverIcon: (side_) => { try { return v.leverEl(side_, { size: null, vertical: base?.vertical }); } catch { return h('span.via-flecha', side_ === 'izquierda' ? '←' : '→'); } },
+    leverIcon: (side_) => { try { return v.leverEl(side_, { size: null, vertical: base?.vertical }); } catch { return h('span.via-flecha', (base?.vertical ? ['↑', '↓'] : ['←', '→'])[side_ === 'izquierda' ? 0 : 1]); } },
     say(text) { if (live.textContent !== text) live.textContent = text; },
     banner: (o) => boardBanner(stage, o),
     follow(id) { if (v.cam?.on) v.cam.follow(id); },
@@ -104,7 +113,7 @@ export function GameScreen(env, { fresh = false } = {}) {
       v.board.setWish(near);
       if (near.length && v.cam?.on) { const both = [p.cell, near[0].id]; if (v.cam.fits(both)) v.cam.fit(both); }      // con el mapa acercado, que se vea a dónde se quiere llegar
     },
-    setRound(n, agenda) { v.round = n; v.agenda = agenda; paintHead(); },
+    setRound(n, agenda) { v.round = n; v.agenda = agenda; paintHead(); if (agenda === 'mini') loadMinis().catch(() => {}); },      // se pide antes de que haga falta: con mala wifi, da tiempo
     setTurn(i, { quiet = false } = {}) {
       v.turn = i ?? -1;
       const p = pawns[v.turn];
@@ -134,7 +143,8 @@ export function GameScreen(env, { fresh = false } = {}) {
   let seen; try { seen = new Set(JSON.parse(sessionStorage.getItem(seenKey) ?? '[]')); } catch { seen = new Set(); }
   let tipTimer = 0;
   const tipLumi = createMascot({ size: 64, mood: 'point' }), tipText = h('p'), tipEl = h('button.via-aviso', { type: 'button', hidden: true, 'on:click': () => nextTip() }, h('span.via-aviso__lumi', { aria: { hidden: 'true' } }, tipLumi.el), tipText, h('span.via-aviso__ok', { aria: { hidden: 'true' } }, uiIcon('cruz', { size: 18 })));
-  function tip(id) { const text = learn(id); if (text) { queue.push(text); if (tipEl.hidden) nextTip(); } }
+  /** `on`: casillas donde pasa lo que se explica. Si están en la parte de abajo del mapa, el aviso sale arriba para no taparlo. */
+  function tip(id, on = []) { const text = learn(id); if (text) { queue.push({ text, high: on.some((c) => base.cells[c].y > base.H * 0.5) }); if (tipEl.hidden) nextTip(); } }
   /** El texto, si es la primera vez que pasa; desde entonces, nada. */
   function learn(id) {
     if (seen.has(id) || !TIPS[id]) return '';
@@ -143,10 +153,10 @@ export function GameScreen(env, { fresh = false } = {}) {
   }
   function nextTip() {
     clearTimeout(tipTimer);
-    const text = question.open ? null : queue.shift();          // con una pregunta delante no se tapa nada: esperan a que se cierre
+    const { text, high = false } = (question.open ? null : queue.shift()) ?? {};          // con una pregunta delante no se tapa nada: esperan a que se cierre
     tipEl.hidden = !text;
     if (!text) return;
-    tipText.textContent = text; tipEl.setAttribute('aria-label', `${text} Cerrar`);
+    tipEl.classList.toggle('es-alto', high); tipText.textContent = text; tipEl.setAttribute('aria-label', `${text} Cerrar`);
     if (!reducedMotion()) tipEl.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
     tipTimer = setTimeout(nextTip, Math.max(5200, text.length * 85));
   }
@@ -196,13 +206,14 @@ export function GameScreen(env, { fresh = false } = {}) {
   }
 
   /* ---------- tablero ---------- */
-  let boards = 0;
+  let boards = 0, slow = false;
   async function buildBoard() {
     const mine = ++boards, { game, you } = latest, mechanic = game.trip.mechanic, zoomed = v.cam?.on;
-    v.surprise?.destroy(); v.surprise = null; v.cam?.destroy(); v.board?.destroy();
+    v.surprise?.destroy(); v.cam?.destroy(); v.board?.destroy();
     base = boardSpec(boardLayout({ mapa: g0.mapa, vertical: mqPhone.matches, planets: v.packs.length }), v.packs);
+    v.surprise = still(base);            // mientras se monta la de verdad: al girar el móvil puede llegar una jugada justo ahora
     v.board = boardEl(base, { surprise: !!mechanic });
-    mount(map, v.board); app.classList.toggle('tb--v', !!base.vertical);
+    v.board.classList.toggle('is-tranquilo', slow); mount(map, v.board); app.classList.toggle('tb--v', !!base.vertical);
     v.board.setTokens(pawns); markGone();
     v.cam = boardCamera(stage, v.board, { zoom: 1.6, minCell: 46, onChange: (z) => { zoomBtn.setAttribute('aria-pressed', String(z)); zoomBtn.setAttribute('aria-label', z ? 'Ver todo el mapa' : 'Acercar el mapa'); zoomTxt.textContent = z ? 'Ver todo' : 'Acercar'; }, onMove: () => syncMe() });
     if (zoomed ?? (base.vertical || mqLow.matches)) v.cam.set(true);
@@ -211,7 +222,8 @@ export function GameScreen(env, { fresh = false } = {}) {
     v.surprise = s; rebuild = false; player.mend(); pauseBoard(); v.turnCard.redo(); syncPassBox();
   }
   const markGone = () => { pawns.forEach((p, i) => { if (!p.gone) return; v.board?.querySelectorAll(`[data-player="${i}"]`).forEach((n) => { n.style.display = 'none'; }); v.passes[i]?.classList.add('se-ha-ido'); }); };
-  const pauseBoard = () => { const yes = document.hidden || question.open || !!mini || !!pauseEl; v.board?.pause(yes); v.surprise?.pause(yes); mini?.pause?.(!!pauseEl); };
+  const resting = () => document.hidden || question.open || !!mini || !!pauseEl;
+  const pauseBoard = () => { const yes = resting(); v.board?.pause(yes); v.surprise?.pause(yes); mini?.pause?.(!!pauseEl); };
   function syncMe() { if (!v.cam || !base) return; const p = pawns[v.turn]; meBtn.classList.toggle('is-on', !!p && v.cam.on && !running && !v.cam.sees(p.cell)); syncEdges(); }
   /** Si un destino queda fuera del visor, una flecha con su letra lo señala en el borde. */
   function syncEdges() {
@@ -250,27 +262,31 @@ export function GameScreen(env, { fresh = false } = {}) {
   }
 
   /* ---------- lo de cada fase ---------- */
+  const loadMinis = () => import('/js/views/viaje-minis/index.js'), inMini = () => !dead && br.game && latest.game.phase.startsWith('mini-') && !!latest.game.mini;
   async function openMini(game, you) {
     if (mini) { mini.update(game, you); return; }
     if (miniLoading) return;
+    clearTimeout(miniAgain); miniHost?.remove();          // si la otra vez no se pudo cargar, su cartel sigue ahí
     miniHost = h('div.via-mini', { role: 'region', aria: { label: MINIS[game.mini.id]?.name ?? 'Minijuego' } });
     layer.append(miniHost); stage.inert = side.inert = true;
     const host = miniHost;
     try {
-      miniLoading = import('/js/views/viaje-minis/index.js').then((m) => m.mountMini(host, { ctx, br, players: game.players, you, calm: reducedMotion(), spec: v.spec(), exit: env.exit }));
+      miniLoading = loadMinis().then((m) => m.mountMini(host, { ctx, br, players: game.players, you, calm: reducedMotion(), spec: v.spec(), exit: env.exit }));
       const made = await miniLoading;
       miniLoading = null;
-      if (dead || host !== miniHost) { made.destroy(); return; }
+      if (dead || host !== miniHost) { made.destroy(); if (!miniHost && !running && inMini()) openMini(latest.game, latest.you); return; }
       mini = made; pauseBoard();
       if (latest.game.mini) mini.update(latest.game, latest.you);
     } catch (e) {
       miniLoading = null; console.error('[El Gran Viaje] minijuego', e);
       if (host === miniHost) mount(host, h('p.via-cargando', { role: 'status' }, '¡Minijuego en marcha! Volvemos al tablero enseguida.'));
+      miniAgain = setTimeout(() => { if (host === miniHost && inMini()) openMini(latest.game, latest.you); }, 1500);      // ha fallado la red: se prueba otra vez
     }
   }
-  function closeMini() { if (!miniHost) return; mini?.destroy(); mini = null; miniHost.remove(); miniHost = null; stage.inert = side.inert = false; pauseBoard(); }
+  function closeMini() { clearTimeout(miniAgain); if (!miniHost) return; mini?.destroy(); mini = null; miniHost.remove(); miniHost = null; stage.inert = side.inert = false; pauseBoard(); }
 
   function openPhase(snap) {
+    if (!br.game) return;
     const { game, you } = snap, { phase } = game;
     const asks = ASK.has(phase) && you.question && !(phase === 'ballena-segunda' && you.whale?.step !== 'pregunta'), chooses = phase === 'ballena-elige' || (phase === 'ballena-segunda' && !asks);
     if (phase.startsWith('mini-') && game.mini) { question.close(); whale.clear(); openMini(game, you); } else closeMini();
@@ -278,7 +294,7 @@ export function GameScreen(env, { fresh = false } = {}) {
     if (asks) { whale.clear(); question.update(game, you); } else question.close();
     if (chooses) { question.close(); v.turnCard.el.hidden = true; whale.update(game, you); } else { whale.clear(); if (pawns[v.turn]) v.turnCard.el.hidden = false; }
     if (['turno', 'numero'].includes(phase) && !game.now?.final) { v.wish(game.turn); if (phase === 'numero') v.board.hitWish(...game.now.numbers); } else v.wish();
-    if (!asks && !chooses) v.turnCard.update(game, you); else v.turnCard.idle(ASK.has(phase) ? '¡A contestar!' : null);
+    if (!asks && !chooses) v.turnCard.update(game, you); else if (phase === 'pregunta' || phase === 'solucion') v.turnCard.asking(game); else v.turnCard.idle(null);
     pauseBoard();
   }
   /** Antes de animar se quita lo que tapa el tablero. La pregunta se queda entre una fase y otra si no hay nada que enseñar. */
@@ -294,7 +310,7 @@ export function GameScreen(env, { fresh = false } = {}) {
   /* ---------- la cola ---------- */
   const isNew = ({ game }) => !painted || game.id !== painted.id || game.seq > painted.seq || (latest.room.restart && game.seq !== painted.seq);
   async function pump() {
-    if (!built || dead) return;
+    if (!built || dead || !br.game) return;                 // quien acaba de salir de la sala ya no tiene partida que pintar
     if (running) {
       // ya hay algo más nuevo: un respiro para acabar el gesto, y a lo último
       if (isNew(latest)) behind ||= setTimeout(() => player.stop(), 350);
@@ -303,7 +319,7 @@ export function GameScreen(env, { fresh = false } = {}) {
     if (!isNew(latest)) { light(latest); return; }
     running = true;
     try {
-      while (!dead && isNew(latest)) {
+      while (!dead && br.game && isNew(latest)) {
         const snap = latest, { game } = snap, start = !painted;
         painted = { id: game.id, seq: game.seq };
         clearTimeout(behind); behind = 0;
@@ -311,14 +327,14 @@ export function GameScreen(env, { fresh = false } = {}) {
         const now = document.hidden || !!snap.room.restart || (start && !fresh);
         if (start) { pawns.forEach((p) => { if (fresh) Object.assign(p, { cell: v.plan.start, emblems: [], points: 0 }); }); v.board.place({ instant: true }); }
         await player.play(game.events, { late: Math.max(0, ws.serverNow() - snap.now), now });
-        if (dead) return;
+        if (dead || !br.game) return;
         if (player.torn || rebuild) await buildBoard();
-        if (dead) return;
+        if (dead || !br.game) return;
         if (isNew(latest)) { settleTo(latest); continue; }
         sync(latest); openPhase(latest);
       }
     } finally { running = false; syncMe(); }
-    if (!dead && isNew(latest)) pump();
+    if (!dead && br.game && isNew(latest)) pump();
   }
   /** Hay otra detrás: las fichas parten de donde las deja esta, sin abrir nada. */
   const settleTo = ({ game }) => { v.round = game.trip.round; };
@@ -353,23 +369,26 @@ export function GameScreen(env, { fresh = false } = {}) {
   async function build() {
     await Promise.all(['/css/tablero.css', '/css/tablero-sorpresas.css', '/css/views/sala.css'].map((c) => useCss(c)));
     await loadMap(g0.mapa);
-    if (g0.trip.mechanic === 'tren') import('/js/art/tablero/sorpresas/tren.js').then((m) => { v.leverEl = m.leverEl; }, () => {});
+    if (g0.trip.mechanic === 'tren') await import('/js/art/tablero/sorpresas/tren.js').then((m) => { v.leverEl = m.leverEl; }, () => {});
     if (dead) return;
     v.packs = tripPacks(g0.packs.map((id) => first.room.packs.find((p) => p.id === id)).filter(Boolean));
     v.plan = boardSpec(boardLayout({ mapa: g0.mapa, planets: v.packs.length }), v.packs); v.words = mapWords(v.plan);
     side = h('aside.tb__side', head, v.turnCard.el, whale.el, passBox);
-    app = h('div.tb.via-tb', { dataset: { mapa: g0.mapa }, class: { 'tb--many': pawns.length > 4, 'tb--cruces': optionStats(v.plan).max > 2 } }, stage, side, layer, live, tipEl, away);
+    app = h('div.tb.via-tb', { dataset: { mapa: g0.mapa }, class: { 'tb--many': pawns.length > 4, 'tb--cruces': optionStats(v.plan).max > 2 } }, stage, side, layer, live, away);
+    stage.append(tipEl);                   // en el mapa y abajo del todo: no tapa ni la cabecera, ni los pasaportes, ni la tarjeta
     mount(el, app);
     v.passes = pawns.map((p) => passportEl(p, v.packs, { compact: pawns.length > 4 })); v.passes[g0.players.findIndex((p) => p.id === latest.you.id)]?.append(h('span.via-tu', 'Tú')); mount(passBox, v.passes);
     v.round = g0.trip.round; v.agenda = g0.agenda; v.turn = -1;
     await buildBoard();
     if (dead) return;
     built = true;
+    // lento de forma sostenida: se paran los adornos del mapa, nada más
+    if (!reducedMotion()) { const pace = Rhythm({ resting: () => !v.board || resting(), onSlow: () => { slow = true; v.board?.classList.add('is-tranquilo'); } }); on.signal.addEventListener('abort', () => pace.stop(), { once: true }); }
     await pump();
   }
   addEventListener('keydown', () => { v.keys = true; }, on); addEventListener('pointerdown', () => { v.keys = false; }, on);
   document.addEventListener('visibilitychange', () => { if (document.hidden) player.stop(); pauseBoard(); }, on);
-  const remake = () => { if (!built) return; if (running) { rebuild = true; return; } buildBoard().then(() => { if (!dead && !running) { sync(latest); v.turnCard.redo(); openPhase(latest); } }); };
+  const remake = () => { if (!built) return; if (running) { rebuild = true; return; } buildBoard().then(() => { if (!dead && !running && br.game) { sync(latest); v.turnCard.redo(); openPhase(latest); } }); };
   mqPhone.addEventListener('change', remake, on);
   let resizeTimer = 0; const reframe = () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (!dead && built && !running) { v.cam?.refresh(); v.frame(goals.length ? goals : undefined); syncMe(); } }, 160); };
   addEventListener('resize', reframe, on);
@@ -398,7 +417,7 @@ export function GameScreen(env, { fresh = false } = {}) {
     /** Escape: cierra lo que haya abierto encima. */
     back() { if (closeSheet) { closeSheet(); return true; } if (!tipEl.hidden) { nextTip(); return true; } return false; },
     destroy() {
-      dead = true; life.abort(); offs.forEach((off) => off()); player.stop(); clearTimeout(behind); clearTimeout(tipTimer); clearTimeout(resizeTimer); clearInterval(pauseTimer);
+      dead = true; life.abort(); offs.forEach((off) => off()); player.stop(); clearTimeout(behind); clearTimeout(tipTimer); clearTimeout(resizeTimer); clearTimeout(miniAgain); clearInterval(pauseTimer);
       closeSheet?.(); question.destroy(); whale.destroy(); v.turnCard.destroy(); emotes.destroy(); mini?.destroy(); tipLumi.destroy?.();
       v.surprise?.destroy(); v.cam?.destroy(); v.board?.destroy(); releaseSheet();
       document.querySelectorAll('.tb-fly-emblem').forEach((n) => n.remove());

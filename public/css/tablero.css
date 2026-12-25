@@ -374,7 +374,7 @@ html.large-text .tb { --ts: 1.13; }
 @keyframes tb-fade { from { opacity: 0; } }
 @keyframes tb-fadeout { to { opacity: 0; } }
 /* la de los destinos, solo con transform: verlos no puede depender de que una animación de opacidad llegue a pintarse */
-@keyframes tb-lift { from { transform: translateY(1.2em); } }
+@keyframes tb-lift { from { transform: scale(.94); } }      /* sin bajar: si el navegador se queda en el primer fotograma, no tapa lo de debajo */
 @keyframes tb-rise { from { transform: translateY(1.2em); opacity: 0; } }
 @keyframes tb-pop { 0% { transform: scale(.2); opacity: 0; } 60% { opacity: 1; } 100% { transform: none; } }
 .tb-rays { position: absolute; left: 50%; top: 50%; width: 260%; height: 260%; max-width: none; margin: -130% 0 0 -130%; pointer-events: none; }

@@ -4,57 +4,27 @@
 //   MiniFrame(host, env) → { el, stage, update(game, you), demo(módulo), watch(mini), pause(on), left(), destroy() }
 //        stage      donde se monta el minijuego            demo(m)    el módulo ya ha llegado: se pone su teatrillo
 //        watch()    aquí hoy no se juega (se descansa o se ha entrado tarde): se mira      left()   ms que quedan de este tramo
-//   SolutionList(soluciones) → nodo     las preguntas de `you.mini.solution` con su respuesta buena y la tuya. Igual en los seis
+//   La frase del final, lo de cada cual y las respuestas buenas: cierre.js
 //
 // Cada juego puede exportar `finale({ mapa, well, crew, calm, shared })`: el dibujo de cómo ha acabado la cosa, que sale con la solución.
-import { h, fx, animate, reducedMotion, listText, centerOf } from '/js/core/dom.js';
+import { h, fx, animate, reducedMotion, centerOf } from '/js/core/dom.js';
 import { tts } from '/js/core/tts.js';
 import { sfx } from '/js/audio/sfx.js';
+import { Button } from '/js/ui/button.js';
 import { glyph } from '/js/ui/glyphs.js';
 import { TimeBar } from '/js/ui/timers.js';
-import { PictureThumb, preloadPictures } from '/js/ui/picture.js';
-import { withTexts } from '/js/ui/formats.js';
+import { preloadPictures } from '/js/ui/picture.js';
 import { particles } from '/js/fx/particles.js';
 import { lumiEl } from '/js/art/mascot.js';
 import { avatarUse } from '/js/art/tablero/piezas.js';
 import { sceneEl } from '/js/art/viaje/escenas.js';
 import { miniIconEl } from '/js/art/viaje/minis.js';
-import { answerText } from '/shared/formats.js';
 import { MINIS } from '/shared/tablero/online.js';
+import { SolutionList, closing } from './cierre.js';
 import { ItemPick } from './objetos.js';
 import { crewOf, mapaOf, speaker } from './piezas.js';
 
 const PARTS = { mirar: 'A mirar', jugar: 'Tiempo' };
-const cardText = (c) => (typeof c === 'string' ? c : c?.text ?? ''), cardPic = (c) => (typeof c === 'string' ? null : c?.image ?? null);
-const chip = (c) => h('span.vm-sol__chip', cardPic(c) ? PictureThumb(cardPic(c), { size: 'xs', alt: cardText(c) }) : null, cardText(c) ? h('span', cardText(c)) : null);
-
-/** La respuesta buena, dibujada según el formato: la fila en orden, las parejas o la opción con su imagen. */
-function goodAnswer(q, right) {
-  if (q.t === 'order' && Array.isArray(right)) return h('ol.vm-sol__row', right.map((i) => h('li', chip(q.items?.[i]))));
-  if (q.t === 'match' && Array.isArray(right)) return h('ul.vm-sol__pairs', (q.left ?? []).map((l, i) => h('li', chip(l), h('i', { aria: { hidden: 'true' } }, '='), chip(q.right?.[right[i]]))));
-  const pic = q.optionImages?.[right];
-  return h('p.vm-sol__ok', glyph('check'), pic ? PictureThumb(pic, { size: 'sm', alt: q.options?.[right] ?? '', decorative: !!q.options?.[right] }) : null, h('b', h('span.sr-only', 'La respuesta es: '), answerText(q, right)));
-}
-/** Lo que se hizo, sin nota ni color: es para acordarse, no para señalar. */
-function myAnswer(q, mine) {
-  if (mine === null || mine === undefined || q.t === 'order' || q.t === 'match') return null;
-  const text = Array.isArray(mine) ? listText(mine.map((i) => q.options?.[i]).filter(Boolean)) : answerText(q, mine);
-  return text ? h('p.vm-sol__mine', Array.isArray(mine) ? 'Has apagado: ' : 'Has dicho: ', h('span', text)) : null;
-}
-export function SolutionList(solution) {
-  return h('ol', { class: ['vm-sol', solution.length > 2 ? 'is-many' : null] }, solution.map(({ question, reveal = {}, mine }) => {
-    const q = withTexts(question, reveal.texts) ?? question;
-    return h('li.vm-sol__item', q.image ? PictureThumb(q.image, { size: 'md', zoom: true }) : null,
-      h('div.vm-sol__txt', h('p.vm-sol__q', q.q), goodAnswer(q, reveal.correctAnswer), myAnswer(q, mine), reveal.explanation ? h('p.vm-sol__why', reveal.explanation) : null));
-  }));
-}
-
-const headline = (mini, well) => {
-  const all = MINIS[mini.id].together;
-  if (well === true) return all ? '¡Lo habéis conseguido!' : '¡Conseguido!';
-  if (well === false) return all ? '¡Qué buen intento! La próxima, seguro.' : '¡Buen intento! Así era:';
-  return 'Así era:';
-};
 
 export function MiniFrame(host, env) {
   const mapa = mapaOf(env), calm = () => env.calm || reducedMotion();
@@ -64,7 +34,7 @@ export function MiniFrame(host, env) {
   const el = h('section.vm', { dataset: { mapa }, aria: { label: 'Minijuego' } }, back,
     h('div.vm-in', h('header.vm-top', icon, title, h('div.vm-top__time', barName, bar), who), stage, panel), live);
   host.replaceChildren(el);
-  let key = null, clock = null, now = null, demoSlot = null, pick = null, paused = false, frozen = 0, dead = false, looking = false, small = null;
+  let key = null, clock = null, now = null, demoSlot = null, pick = null, paused = false, frozen = 0, dead = false, looking = false, small = null, foot = null, seen = { own: null, hits: new Map() };
 
   /* ---------- el fondo se pinta para la forma del hueco y solo se repite si cambia de verdad ---------- */
   let ratio = 0, redraw = 0;
@@ -119,16 +89,31 @@ export function MiniFrame(host, env) {
   }
 
   /* ---------- solución ---------- */
+  /** Lo que queda para leer y «Seguir»: quien ya ha leído lo dice, y cuando están todos no se espera al reloj. */
+  function ReadFoot(mini) {
+    const count = TimeBar({ warnAt: 0, sound: false, showNumber: false, icon: false, label: 'Tiempo para leer' }), wait = h('p.vm-end__wait', { role: 'status' });
+    small = count;
+    let sent = false;
+    const go = Button({ label: 'Seguir', variant: 'success', class: 'vm-end__go', onClick: () => { if (sent || paused) return; sent = true; set(now); env.br.act('next').catch(() => { sent = false; if (!dead && now?.stage === 'solucion') set(now); }); } });
+    function set(m) {
+      const ok = sent || m.done?.includes(env.you.id), had = go.contains(document.activeElement);
+      go.hidden = ok; wait.textContent = ok ? 'Esperando a los demás…' : '';
+      if (ok && had) panel.querySelector('h1')?.focus({ preventScroll: true });
+    }
+    set(mini);
+    return { el: h('div.vm-end__foot', count, go, wait), set };
+  }
   function solve(game, you) {
-    const { mini } = game, m = you.mini ?? {}, rests = mini.resting?.includes(you.id), text = rests ? 'La próxima vez, ¡a jugar!' : headline(mini, m.well);
+    const { mini } = game, m = you.mini ?? {}, rests = mini.resting?.includes(you.id), { title: text, line } = rests ? { title: 'La próxima vez, ¡a jugar!', line: null } : closing(mini, m, seen);
+    foot = rests ? null : ReadFoot(mini);
     const hero = h('div.vm-end__hero', { aria: { hidden: 'true' } }), many = m.solution?.length ?? 0;
-    panel.replaceChildren(h('div', { class: ['vm-end', m.well ? 'is-well' : null] }, hero, h('div.vm-end__paper', h('h1.vm-end__title', { tabindex: '-1' }, text), many ? h('div.vm-end__scroll', { tabindex: '0', role: 'region', aria: { label: 'Soluciones' } }, SolutionList(m.solution)) : null)));
+    panel.replaceChildren(h('div', { class: ['vm-end', m.well ? 'is-well' : null] }, hero, h('div.vm-end__paper', h('div.vm-end__head', h('h1.vm-end__title', { tabindex: '-1' }, text), line ? h('p.vm-end__mine', line) : null), many ? h('div.vm-end__scroll', { tabindex: '0', role: 'region', aria: { label: 'Soluciones' } }, SolutionList(m.solution)) : null, foot?.el)));
     const shared = mini.shared ?? {};
     env.load(mini.id)?.then((mod) => { if (!dead && now?.stage === 'solucion') hero.replaceChildren(mod.finale?.({ mapa, well: m.well, crew: crewOf(env), calm: calm(), shared }) ?? lumiEl({ size: null, mood: m.well ? 'celebrate' : 'happy', animated: !calm() })); }, () => {});
     const paper = panel.querySelector('.vm-end__paper');
     animate(paper, [{ opacity: 0, transform: 'translateY(40px) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 460, easing: 'spring', fill: 'backwards' });
     panel.querySelector('h1').focus({ preventScroll: true });
-    say(text);
+    say(`${text} ${line ?? ''}`);
     sfx.play(m.well ? 'win' : 'reveal');
     if (m.well && !calm()) setTimeout(() => { if (!dead && hero.isConnected) { const at = centerOf(hero); particles.confetti({ x: at.x, y: at.y, count: 60, spread: 80 }); } }, 260);
   }
@@ -161,9 +146,9 @@ export function MiniFrame(host, env) {
       paintWho(mini);
       if (k !== key) {
         const first = key?.split('/').slice(0, 3).join('/') !== k.split('/').slice(0, 3).join('/');
-        key = k; clock = null; small = null; pick?.destroy(); pick = null; looking = false; tts.cancel();
+        key = k; clock = null; small = null; foot = null; pick?.destroy(); pick = null; looking = false; tts.cancel();
         el.dataset.stage = mini.stage; el.dataset.mini = mini.id;
-        if (first) { icon.replaceChildren(miniIconEl(mini.id)); title.textContent = M.name; }
+        if (first) { seen = { own: null, hits: new Map() }; icon.replaceChildren(miniIconEl(mini.id)); title.textContent = M.name; }
         panel.hidden = mini.stage === 'juega'; stage.hidden = !panel.hidden;
         if (mini.stage === 'explica') explain(game);
         else if (mini.stage === 'solucion') solve(game, you);
@@ -172,10 +157,12 @@ export function MiniFrame(host, env) {
         if (mini.stage !== 'juega') bar.stop();
       }
       if (mini.stage === 'juega') {
+        const { own } = you.mini ?? {}; if (own) { seen.own = own; if (own.last && 'card' in own.last) seen.hits.set(own.last.card, own.last.correct); }
         const part = mini.parts?.[mini.part ?? 0] ?? { id: 'jugar', ms: game.ms };
         barName.textContent = PARTS[part.id] ?? 'Tiempo';
         setClock(bar, `${mini.part}`, part.ms, mini.partEndsAt ?? game.endsAt);
       } else if (small) setClock(small, mini.stage, game.ms, game.endsAt);
+      if (mini.stage === 'solucion') foot?.set(mini);
       if (mini.stage === 'objeto' && you.mini?.card) pick?.taken(you.mini.card);
     },
     demo(mod) {

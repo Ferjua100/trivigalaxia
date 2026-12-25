@@ -1,7 +1,7 @@
 // TriviGalaxia · «El Gran Viaje» · MINIJUEGO «Caza el cometa» (cada uno): pasan cuatro cometas con su respuesta a cuestas.
 // Contrato: docs/TABLERO-ONLINE.md §8.2. Encargo D.
 //   Teclas 1 a 4: el cometa que ya ha salido con ese número. Se puede cazar volando o cuando ya se han parado en fila: la puntería no cuenta.
-//   El botón ES lo que vuela. Con menos movimiento, cada uno aparece en su sitio a su hora. Quien no es se ríe y se va; nadie se ríe de ti.
+//   El botón ES lo que vuela, cada uno por su carril: dos arriba y dos abajo en lo apaisado; cuatro, uno debajo de otro, en lo alto. Con menos movimiento, cada uno aparece en su sitio a su hora. Quien no es se ríe y se va; nadie se ríe de ti.
 import { h, animate, reducedMotion, fx } from '/js/core/dom.js';
 import { sfx } from '/js/audio/sfx.js';
 import { listenKeys } from '/js/ui/trivia.js';
@@ -16,7 +16,8 @@ export const finale = ({ mapa, well }) => h('div.vm-trio', [1, 0, 3].map((i, k) 
 
 export function mount(stage, env) {
   const mapa = mapaOf(env), card = Prompt(), pill = Pill(), lane = h('div.vm-lane', { role: 'group', aria: { label: 'Cometas' } }), nets = h('p.vm-nets');
-  const el = h('div.vm-g.vm-g--caza', card, lane, pill, nets);
+  const el = h('div.vm-g.vm-g--caza', card, lane, pill);
+  card.append(nets);
   stage.append(el);
   let own = null, round = -1, comets = [], timers = [], flights = [], busy = false, paused = false, dead = false, ms = 15_000, soon = 0;
   const elapsed = () => ms - env.left();
@@ -32,19 +33,20 @@ export function mount(stage, env) {
     busy = false; if (dead) return;
     net.remove(); c.b.classList.remove('is-wait'); if (!ok) c.fly?.play();
   }
-  /** Sale por un lado, da una vuelta por el cielo y se para en su sitio de la fila. */
+  /** Sale por un lado, da un paseo por su carril y se para en medio. */
   function launch(i, late = 0) {
     const c = comets[i]; if (!c || c.out) return;
     c.out = true; c.b.disabled = false; c.b.classList.add('is-out');
     c.b.setAttribute('aria-label', `${i + 1}: ${c.text || `dibujo ${i + 1}`}`);
     if (!late) sfx.play('whoosh');
     if (reducedMotion() || late > FLY) { if (!late) fx.fadeIn(c.b); return; }
-    const L = lane.getBoundingClientRect(), b = c.b.getBoundingClientRect(), side = i % 2 ? 1 : -1;
-    const x = (u) => L.left + L.width * u - b.left - b.width / 2, y = (u) => L.top + L.height * u - b.top - b.height / 2, from = side < 0 ? -0.2 : 1.2, far = side < 0 ? 0.78 : 0.22;
-    const step = (px, py, r, offset, k = 1) => ({ transform: `translate(${px}px, ${py}px) rotate(${r * -side}deg) scale(${k})`, offset });
+    // Cada cual por SU carril: entra por el lado de fuera, llega casi al otro borde y vuelve al medio, sin salirse. Nunca tapa la pregunta ni a otro.
+    const T = c.track.getBoundingClientRect(), b = c.b.getBoundingClientRect(), edge = lane.getBoundingClientRect().left - env.layer.getBoundingClientRect().left, side = i % 2 ? 1 : -1;
+    const far = Math.max(0, (T.width - b.width) / 2), lift = Math.max(0, (T.height - b.height) / 2), out = (T.width + b.width) / 2 + edge + 24;
+    const ease = (t) => t * t * (3 - 2 * t), x = (t) => (t < 0.5 ? out + (-far - out) * (1 - (1 - t / 0.5) ** 2) : -far * (1 - ease((t - 0.5) / 0.5)));
     c.b.style.setProperty('--dir', side < 0 ? '-1' : '1');
     c.b.classList.add('is-flying');
-    c.fly = animate(c.b, [step(x(from), y(0.16), 10, 0, 0.9), step(x(0.5), y(0.1), 3, 0.3, 1.04), step(x(far), y(L.height > L.width ? 0.24 : 0.42), -8, 0.55, 1.08), step(x(far) * 0.35, -b.height * 0.34, -4, 0.8, 1.04), { transform: 'none', offset: 1 }], { duration: FLY, easing: 'linear', fill: 'none' });
+    c.fly = animate(c.b, Array.from({ length: 21 }, (_, k) => { const t = k / 20; return { transform: `translate(${(side * x(t)).toFixed(1)}px, ${(Math.sin(t * Math.PI * 3) * lift * (1 - t)).toFixed(1)}px)` }; }), { duration: FLY, easing: 'linear', fill: 'none' });
     if (late) c.fly.currentTime = late;
     flights.push(c.fly);
     c.fly.finished.then(() => { c.b.classList.remove('is-flying'); if (!dead && c.state === 'pillo') fx.bump(c.b); }, () => {});
@@ -58,9 +60,9 @@ export function mount(stage, env) {
   function build(q) {
     comets = q.options.map((text, i) => {
       const art = cometEl(mapa, i), b = h('button.vm-comet-box', { type: 'button', disabled: true, aria: { label: `Cometa ${i + 1}, aún no ha salido` }, 'on:click': () => hunt(i) }, h('span.vm-tail', { aria: { hidden: 'true' } }), art, h('span.vm-plate', Content({ text, image: q.optionImages?.[i] ?? null }), h('kbd.kbd.kbd--auto', { aria: { hidden: 'true' } }, String(i + 1))));
-      return { b, art, text, out: false, fly: null, state: 'pillo' };
+      return { b, art, text, track: h('div.vm-track', b), out: false, fly: null, state: 'pillo' };
     });
-    lane.classList.toggle('has-pics', !!q.optionImages); lane.replaceChildren(...comets.map((c) => c.b));
+    lane.classList.toggle('has-pics', !!q.optionImages); lane.replaceChildren(...comets.map((c) => c.track));
   }
   function paint(quiet) {
     comets.forEach((c, i) => {

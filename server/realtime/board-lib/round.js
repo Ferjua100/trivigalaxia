@@ -10,11 +10,12 @@
 //   endRound(ctxGame, rnd, { timeUp })   { game, events, next:'fin'|'ballena'|'mini'|'ronda' }     en este orden: ¿se acaba? · la órbita gira o viene la ballena · minijuego · otra ronda
 //   beginRound(ctxGame)              { game, events }     la ronda siguiente, con lo que habrá al acabarla
 //   whaleTrip(ctxGame, rides)        { game, events }     rides: { [id]: { right, choice } }
-//   finalOf(game, { solo, timeUp })  { reason, winners:[ids] }
+//   finalOf(game, { solo, timeUp })  { reason, winners:[ids] }     solo: se han ido los demás; si alguien había llegado ya, gana igual
+//   told(game, events)               { game, events }     los mismos sucesos, con `first` la primera vez que sale cada sorpresa y con quién ha adivinado el dado
 //   mentions(game, stats)            { [id de jugador]: id de MENTIONS }: una verdadera para cada uno, distinta mientras las haya
 // `ctxGame`: { game, spec } con spec = specFor(game).
 import { agenda, moveTrain, specAt, spinOrbit, startTrip, whaleRide, winners } from '../../../shared/tablero/mecanicas.js';
-import { MENTIONS } from '../../../shared/tablero/online.js';
+import { ANIM, MENTIONS } from '../../../shared/tablero/online.js';
 import { boardLayout, boardSpec } from '../../../shared/tablero/mapas/datos.js';
 
 const specs = new Map();
@@ -48,7 +49,7 @@ export function newGame({ id, config, mapa, packs, players }, rnd) {
   return {
     id, seq: 0, mapa, packs: order, quick: config.quick === true, trip, agenda: agenda(spec, trip, pawns), clockEndsAt: null, lastRound: false,
     phase: 'turno', ms: 0, endsAt: null, events: [], turn: null, players: pawns,
-    now: null, question: null, whale: null, mini: null, done: [], asked: [], miniPlayed: [], miniSeen: [], forgiven: [], final: null,
+    now: null, question: null, whale: null, mini: null, done: [], asked: [], miniPlayed: [], miniSeen: [], forgiven: [], shown: [], guesses: {}, final: null,
   };
 }
 
@@ -104,10 +105,23 @@ export function whaleTrip({ game, spec }, rides) {
   return { game: place(game, spec, moves.filter((m) => m.moved)), events: [{ t: 'ballena', moves }] };
 }
 
+export function told(game, events) {
+  let { shown = [], guesses = {} } = game;
+  const out = events.map((event) => {
+    if (event.t in ANIM.first && !shown.includes(event.t)) { shown = [...shown, event.t]; return { ...event, first: true }; }
+    if (event.t !== 'dado' || !Object.keys(guesses).length) return event;
+    const roller = game.players[event.player].id, hit = game.players.flatMap((p, i) => (p.id !== roller && !p.gone && [event.n, event.second].includes(guesses[p.id]) ? [i] : []));
+    guesses = guesses[roller] ? { [roller]: guesses[roller] } : {};      // quien ha tirado guarda la suya para la siguiente tirada de los demás
+    return hit.length ? { ...event, guessed: hit } : event;              // quién no ha acertado no se dice
+  });
+  return { game: { ...game, shown, guesses }, events: out };
+}
+
 export function finalOf(game, { solo = false, timeUp = false } = {}) {
-  if (solo) return { reason: 'solo', winners: [] };
-  const list = winners(seen(game), game.done.filter((i) => !game.players[i].gone), timeUp);
-  return { reason: game.done.length ? 'estrella' : 'reloj', winners: list.map((i) => game.players[i].id) };
+  const done = game.done.filter((i) => !game.players[i].gone);
+  if (solo && !done.length) return { reason: 'solo', winners: [] };
+  const list = winners(seen(game), done, timeUp);
+  return { reason: done.length ? 'estrella' : 'reloj', winners: list.map((i) => game.players[i].id) };
 }
 
 /** Las menciones raras van primero, y nadie se queda sin una suya si se puede arreglar cambiando la de otro (emparejamiento, no «el primero que llega»). */

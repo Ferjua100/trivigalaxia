@@ -129,6 +129,7 @@ const handlers = {
     if (m.you) snapshot.you.mini = { ...snapshot.you.mini, ...m.you };
     emit('mini', m);
   },
+  bd_guess(m) { if (snapshot?.game) snapshot.you.guess = m.n; },
   bd_emote(m) { emit('emote', m); },
   bd_invite(m) { invites.set(m.invite.id, m.invite); emit('invite', m.invite); },
   bd_invite_result(m) {
@@ -214,6 +215,8 @@ export const boardRooms = {
     if (!accept) { ws.send(C2S.inviteReply, { inviteId, accept: false }, { queue: false }); return Promise.resolve(null); }
     return request(C2S.inviteReply, { inviteId, accept: true });
   },
+  /** «¿Qué número saldrá?»: sin `seq`, vale en cualquier momento de la partida. */
+  guess: (n) => request(C2S.guess, { n }),
   emote: (kind, i) => ws.send(C2S.emote, { kind, i }, { queue: false }),
 
   /** Una jugada. Si la partida ya iba por otro sitio (`stale`), no es un fallo: null, y se pinta lo que llegue. */

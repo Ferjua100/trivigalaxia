@@ -67,7 +67,7 @@ export function LobbyScreen(env) {
     try {
       const [options, maps] = await Promise.all([ctx.api.get('/board/options', { signal: ctx.signal }), loadMaps()]);
       if (dead || !br.you?.isHost) return;
-      settings = Settings({ ctx, maps, options, config: br.room.config, onChange: (patch) => br.config(patch).catch((e) => { fail(e); if (br.room) settings?.set(br.room.config); }) });
+      settings = Settings({ ctx, maps, options, config: br.room.config, people: Math.max(2, br.room.players.length), onChange: (patch) => br.config(patch).catch((e) => { fail(e); if (br.room) settings?.set(br.room.config); }) });
       box = openModal({ title: 'La partida', size: 'lg', class: 'via-modal', content: settings.el, actions: [Button({ label: '¡Así está bien!', size: 'lg', block: true, dataset: { act: 'hecho' }, onClick: () => box?.close() })] });
       box.closed.then(() => { box = null; settings = null; });
     } catch (e) { if (e?.name !== 'AbortError') fail(e); } finally { edit.setDisabled(false); }
@@ -111,8 +111,8 @@ export function LobbyScreen(env) {
   let names = '';
   function update(snap) {
     if (!snap) return;
-    paintSeats(snap); paintLevel(snap); paintFoot(snap); summary.set(snap.room.config, snap.room.packs);
-    if (box && !snap.you.isHost) box.close(); else settings?.set(snap.room.config);
+    paintSeats(snap); paintLevel(snap); paintFoot(snap); summary.set(snap.room, snap.you.isHost);
+    if (box && !snap.you.isHost) box.close(); else settings?.set(snap.room.config, Math.max(2, snap.room.players.length));
     names = listText(snap.room.players.map((p) => p.name)); list.setAttribute('aria-label', `Quién está en la sala: ${names}`);
   }
   const offInvite = br.on('invite_result', (m) => toast(m.accepted ? `¡${m.username} viene a jugar!` : `${m.username} ahora no puede. ¡Otra vez será!`, { type: m.accepted ? 'success' : 'info', id: `inv-${m.userId}` }));

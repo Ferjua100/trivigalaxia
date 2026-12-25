@@ -4,6 +4,7 @@
 //   station(room, member, cell)     la estación elegida, o null («Me quedo»)
 //   ride(room)               el viaje, y a la ronda siguiente
 //   checkOver(room)          ¿ya no se espera a nadie?
+//   join(room, member)       ha vuelto quien descansaba: si le falta alguna estación, también puede viajar
 // room.game.whale: { can: [ids que pueden viajar], right: [ids que han acertado], choices: { [id]: casilla | null } }
 import { whaleStops } from '../../../shared/tablero/mecanicas.js';
 import { BOARD_POINTS } from '../../../shared/tablero/online.js';
@@ -63,6 +64,11 @@ export function createWhale({ hub, ctxGame, memberOf, pawnOf, isIn, waitedFor, e
     newRound(room, events);
   }
 
+  function join(room, member) {
+    const { whale, phase } = room.game;
+    if (whale && phase.startsWith('ballena-') && !whale.can.includes(member.id) && stopsOf(room, member).length) whale.can.push(member.id);
+  }
+
   function checkOver(room) {
     const waiting = choosers(room).some((id) => waitedFor(room, memberOf(room, id)));
     if (room.game.phase === 'ballena-elige') { if (waiting) return false; ride(room); return true; }
@@ -71,5 +77,5 @@ export function createWhale({ hub, ctxGame, memberOf, pawnOf, isIn, waitedFor, e
     return true;
   }
 
-  return { begin, close, station, ride, checkOver };
+  return { begin, close, station, ride, checkOver, join };
 }

@@ -30,7 +30,7 @@ const MAP_IDS = MAPS.map((map) => map.id);
 /** Fases en las que solo elige quien juega: si se le cae la conexión, el reloj le espera. */
 const CHOICES = new Set(['turno', 'numero', 'destino', 'palanca', 'planeta']);
 const ANSWERS = new Set(['pregunta', 'ballena-pregunta', 'ballena-segunda']);
-export const newStats = () => ({ whaleRides: 0, trainRides: 0, orbitRides: 0, worms: 0, comets: 0, itemsUsed: 0, secondRight: 0, othersRight: 0, steps: 0, answered: 0, asked: 0, right: 0, streak: 0, maxStreak: 0 });
+export const newStats = () => ({ whaleRides: 0, trainRides: 0, orbitRides: 0, worms: 0, comets: 0, itemsUsed: 0, secondRight: 0, othersRight: 0, guesses: 0, steps: 0, answered: 0, asked: 0, right: 0, streak: 0, maxStreak: 0 });
 
 export function createGame(hub) {
   const { ctx } = hub;
@@ -58,7 +58,8 @@ export function createGame(hub) {
   }
   /** Empieza una fase: lo que ha pasado (`events`), lo que dura y su reloj. Manda la instantánea. */
   function enter(room, phase, { ms = hub.timings[`${phase}Ms`], events = [], stop = false } = {}) {
-    const { game } = room, all = [...room.pending.splice(0), ...events];
+    const { game, events: all } = R.told(room.game, [...room.pending.splice(0), ...events]);
+    room.game = game;
     noteEvents(room, all);
     const lead = Math.min(hub.timings.animMaxMs, animMs(all)) * hub.timings.animScale;
     Object.assign(game, { phase, ms: Math.round(ms), seq: game.seq + 1, events: all, endsAt: Math.round(ctx.now() + lead + ms) });
@@ -78,23 +79,37 @@ export function createGame(hub) {
       if (event.t === 'remolino') add(event.player, 'worms');
       if (event.t === 'cometa') add(event.player, 'comets');
       if (event.t === 'objeto') add(event.player, 'itemsUsed');
+      for (const index of event.guessed ?? []) add(index, 'guesses');
       const ride = { tren: 'trainRides', giro: 'orbitRides', ballena: 'whaleRides' }[event.t];
       if (ride) for (const move of event.moves) if (event.t === 'tren' || move.moved) add(move.player, ride);
     }
   }
-  /** A quien juega y no está se le espera: el reloj se para (endsAt null) hasta que vuelva o se le acabe el tiempo para volver (memberAway). */
+  /**
+   * A quien juega y no está se le espera: el reloj se para (endsAt null) hasta que vuelva o se le acabe el tiempo para volver (memberAway).
+   * Ese tiempo es para todo el turno (`room.waitedMs`): caerse y volver una y otra vez no lo alarga.
+   */
   function holdForActor(room) {
     const actor = actorOf(room), { game } = room;
     if (room.phase !== 'playing' || !CHOICES.has(game.phase) || !actor || actor.connected || room.held) return;
-    room.held = { leftMs: Math.max(0, (game.endsAt ?? ctx.now()) - ctx.now()) };
+    const wait = hub.timings.reconnectGraceMs - room.waitedMs;
+    if (wait <= 0) return;                                                         // ya se le ha esperado bastante: sigue el reloj
+    room.held = { leftMs: Math.max(0, (game.endsAt ?? ctx.now()) - ctx.now()), since: ctx.now() };
     game.endsAt = null;
     room.timer?.cancel();
+    room.timer = hub.later(wait + 1, () => { release(room); hub.broadcastRoom(room); }, room);
+  }
+  /** Deja de esperar. @returns {number} lo que le quedaba a su fase */
+  function unhold(room, at = ctx.now()) {
+    const { leftMs, since } = room.held;
+    room.waitedMs += Math.max(0, at - since);
+    room.held = null;
+    return leftMs;
   }
   function release(room) {
     if (!room.held) return;
-    room.game.endsAt = ctx.now() + room.held.leftMs;
-    arm(room, room.held.leftMs);
-    room.held = null;
+    const leftMs = unhold(room);
+    room.game.endsAt = ctx.now() + leftMs;
+    arm(room, leftMs);
   }
 
   function startClock(room) {
@@ -111,7 +126,7 @@ export function createGame(hub) {
   /** Para los relojes: no queda nadie, o descansan todos, o el servidor se apaga. */
   function freeze(room, at = ctx.now()) {
     if (room.halted) return;
-    if (room.held) { room.game.endsAt = at + room.held.leftMs; room.held = null; }
+    if (room.held) room.game.endsAt = at + unhold(room, at);
     room.halted = { at };
     room.timer?.cancel();
     room.clockTimer?.cancel();
@@ -212,10 +227,11 @@ export function createGame(hub) {
     if (room.phase !== 'map' || room.map.stage !== 'show') throw rtError('wrong_phase', 'Ahora no se puede pasar.');
     takeOff(room);
   }
-  /** Vuelve a la espera sin partida: se han ido mientras se elegía el mapa. */
+  /** Vuelve a la espera sin partida: se han ido mientras se elegía el mapa. Con el modo ya apagado no se podría despegar: se cierra. */
   function backToLobby(room) {
     room.timer?.cancel();
-    Object.assign(room, { phase: 'lobby', map: null, game: null, halted: null, activityAt: ctx.now() });
+    if (!hub.isOn()) { hub.closeRoom(room, 'mode_off'); return; }
+    Object.assign(room, { phase: 'lobby', map: null, game: null, halted: null, pausedFrom: null, restart: null, activityAt: ctx.now() });
     for (const member of activePlayers(room)) ctx.services.presence?.setPlaying(member.userId, null);
   }
 
@@ -246,7 +262,7 @@ export function createGame(hub) {
     if (isIn(pawn) && actor.connected) actor.idle = room.game.now?.touched ? 0 : actor.idle + 1;
     const train = R.endTurn(ctxGame(room));                                       // sale también por el turno en el que empieza a descansar
     room.game = { ...train.game, now: null, question: null };
-    if (actor.idle >= BOARD_TIMES.idleTurns) room.game.players[room.game.turn].away = true;
+    if (!pawn.gone && actor.idle >= BOARD_TIMES.idleTurns) room.game.players[room.game.turn].away = true;
     return nextTurn(room, [...events, ...train.events]);
   }
   /** A quien le toque. Quien descansa se salta; si descansan todos, la partida se para hasta que alguien toque algo. */
@@ -255,6 +271,7 @@ export function createGame(hub) {
     if (next.nobody) return waitForAnyone(room, all);
     if (next.roundOver) return endRound(room, all);
     room.game.turn = next.turn;
+    room.waitedMs = 0;
     const begun = T.beginTurn(ctxGame(room), rnd);
     return follow(room, { ...begun, events: [...all, { t: 'turno', player: next.turn }, ...begun.events] });
   }
@@ -323,7 +340,7 @@ export function createGame(hub) {
   /** Se ha acabado el tiempo. A quien juega y se le acaba de caer la conexión se le esperan unos segundos más. */
   function questionTimeUp(room) {
     const actor = actorOf(room), wait = actor.connected || actor.left || room.game.question.served[actor.id].taken ? 0 : actor.disconnectedAt + hub.timings.disconnectHoldMs - ctx.now();
-    if (wait > 0 && isIn(pawnOf(room, actor))) return arm(room, wait + 1);
+    if (wait > 0 && isIn(pawnOf(room, actor)) && !room.game.question.waited) { room.game.question.waited = true; return arm(room, wait + 1); }     // una vez por pregunta
     return closeQuestion(room);
   }
   /** Corrige las que estén abiertas, da los puntos y las apunta. @returns {string[]} quién ha acertado */
@@ -342,6 +359,11 @@ export function createGame(hub) {
     return right;
   }
   function closeQuestion(room) {
+    correct(room);
+    enter(room, 'solucion');
+  }
+  /** Corrige la pregunta del turno y apunta si ha acertado quien juega. */
+  function correct(room) {
     const { game } = room, { question } = game, actor = actorOf(room);
     const right = mark(room, (id) => (id === actor.id ? BOARD_POINTS.turn : BOARD_POINTS.others));
     for (const id of right) if (id !== actor.id) memberOf(room, id).stats.othersRight += 1;
@@ -349,13 +371,23 @@ export function createGame(hub) {
     if (question.right && question.try > 1) actor.stats.secondRight += 1;
     question.closing = true;
     question.next = T.hasSecond(game.now, question.right, stillPlays(room)) ? 'segunda' : null;
-    enter(room, 'solucion');
   }
   /** Para la segunda pregunta: que siga aquí y haya tocado algo en el turno. */
   const stillPlays = (room) => Boolean(room.game.now.touched) && isIn(room.game.players[room.game.turn]);
   function afterSolution(room) {
     const { right, next } = room.game.question;
-    follow(room, T.afterAnswer(ctxGame(room), room.game.now, right, { touched: next === 'segunda' && isIn(room.game.players[room.game.turn]), rnd }));
+    if (room.game.players[room.game.turn].gone) return endTurn(room, []);                      // se ha ido mientras se veía la solución: lo que había acertado ya no cuenta
+    return follow(room, T.afterAnswer(ctxGame(room), room.game.now, right, { touched: next === 'segunda' && isIn(room.game.players[room.game.turn]), rnd }));
+  }
+
+  /** Se van los demás en mitad de una pregunta o viendo su solución: lo que ya había contestado quien se queda cuenta, y lo que había acertado en su turno (un emblema, la pregunta final) es suyo. */
+  function keepRight(room) {
+    const { game } = room, pawn = game.players[game.turn];
+    if (game.phase === 'pregunta') correct(room); else if (ANSWERS.has(game.phase)) mark(room, () => BOARD_POINTS.whale);
+    if (!['pregunta', 'solucion'].includes(game.phase) || !isIn(pawn) || !game.question.right) return [];
+    const after = T.afterAnswer(ctxGame(room), game.now, true, { rnd });
+    room.game = after.game;
+    return after.events;
   }
 
   /** ¿Ya no se espera a nadie en esta fase? Entonces se sigue. @returns {boolean} */
@@ -386,6 +418,7 @@ export function createGame(hub) {
   function act(room, member, action, msg) {
     if (room.phase !== 'playing') throw rtError('wrong_phase', room.phase === 'paused' ? 'La partida está en pausa. Seguimos enseguida.' : 'Ahora no se está jugando.');
     if (action === 'here') { if (!wake(room, member)) hub.broadcastRoom(room); return undefined; }
+    if (action === 'guess') return guess(room, member, msg.n);
     const stale = () => { if (msg.seq !== room.game.seq) throw rtError(BOARD_ERRORS.stale, 'La partida ya ha seguido.'); };
     stale();
     const { does, who } = GAME_PHASES[room.game.phase];
@@ -398,9 +431,21 @@ export function createGame(hub) {
     if (action === 'station') return whale.station(room, member, msg.cell);
     if (action === 'play') return mini.play(room, member, msg);
     if (action === 'card') return mini.card(room, member, msg.id);
-    if (action === 'next') return afterSolution(room);
+    if (action === 'next') return room.game.phase === 'mini-solucion' ? mini.ready(room, member) : afterSolution(room);
     const result = moves[action](room, msg);                                      // si no se puede, lanza sin haber tocado nada
     return follow(room, { ...result, now: { ...result.now, touched: true } });
+  }
+
+  /**
+   * «¿Qué número saldrá?»: para quien espera. Vale en cualquier momento de la partida, se puede cambiar y se mira en la próxima tirada de
+   * otra persona (round.js, told). Ni puntos ni premios, y solo se cuenta quién acierta.
+   */
+  function guess(room, member, n) {
+    const asleep = pawnOf(room, member).away;
+    room.game.guesses = { ...room.game.guesses, [member.id]: n };
+    room.activityAt = ctx.now();
+    hub.send(member.conn, { t: S2C.guess, n });
+    if (!wake(room, member) && asleep) hub.broadcastRoom(room);
   }
 
   /** Quien descansaba vuelve a jugar. @returns {boolean} si ya se ha avisado a todos */
@@ -409,6 +454,7 @@ export function createGame(hub) {
     const pawn = pawnOf(room, member);
     if (!pawn.away) return false;
     pawn.away = false;
+    whale.join(room, member);
     return resume(room);
   }
   /** Si la partida estaba parada y ya hay alguien, sigue. @returns {boolean} si se ha mandado una instantánea */
@@ -461,15 +507,16 @@ export function createGame(hub) {
     if (room.phase !== 'playing' && !(room.phase === 'paused' && room.game)) return false;
     pawnOf(room, member).away = false;
     member.idle = 0;
+    whale.join(room, member);
     if (room.halted) return resume(room);                                         // en pausa no hace nada: sigue cuando diga restart.js
     if (actorOf(room) === member) release(room);
     return false;
   }
   /** Se ha ido del todo (el hub ya le ha quitado el asiento). @returns {boolean} si se ha mandado una instantánea */
   function memberLeft(room, member) {
-    if (room.phase === 'map') {
+    if (room.phase === 'map' || (room.phase === 'paused' && room.pausedFrom === 'map')) {
       if (activePlayers(room).length < BOARD_MODE.minPlayers) backToLobby(room); else { delete room.map.votes[member.id]; hurryVote(room); }
-      return false;
+      return room.closed;
     }
     if (room.phase !== 'playing' && room.phase !== 'paused') return false;
     const { game } = room, index = game.players.findIndex((p) => p.id === member.id), pawn = game.players[index];
@@ -480,9 +527,9 @@ export function createGame(hub) {
     hub.prizes.leaving(room, member);
     mini.forget(room, member);
     if (!activePlayers(room).length) return false;                                // la cierra el hub
-    if (game.players.filter((p) => !p.gone).length < BOARD_MODE.minPlayers) { finish(room, [], { solo: true }); return true; }
+    if (game.players.filter((p) => !p.gone).length < BOARD_MODE.minPlayers) { finish(room, keepRight(room), { solo: true }); return true; }
     if (room.phase === 'paused' || room.halted) return false;
-    room.held = game.turn === index ? null : room.held;
+    if (game.turn === index) room.held = null;
     if (skipActor(room)) return true;
     if (game.phase === 'pregunta' && game.turn === index) hurryOthers(room);
     if (!game.players.some(isIn)) { freeze(room); return false; }
@@ -496,7 +543,8 @@ export function createGame(hub) {
     mini.stop(room);
     room.timer?.cancel();
     room.clockTimer?.cancel();
-    const { game } = room, all = [...room.pending.splice(0), ...events, { t: 'fin' }];
+    const { game, events: all } = R.told(room.game, [...room.pending.splice(0), ...events, { t: 'fin' }]);
+    room.game = game;
     noteEvents(room, all);
     game.final = { ...R.finalOf(game, { solo, timeUp: game.timeUp }), mentions: R.mentions(game, Object.fromEntries([...room.players.values()].map((member) => [member.id, member.stats]))) };
     Object.assign(game, { phase: 'fin', ms: 0, endsAt: null, turn: null, seq: game.seq + 1, events: all, now: null, question: null, whale: null, mini: null });
@@ -520,6 +568,7 @@ export function createGame(hub) {
     room.timer?.cancel();
     for (const member of [...room.players.values()]) if (member.left) room.players.delete(member.id); else Object.assign(member, { stats: newStats(), prize: null, idle: 0 });
     Object.assign(room, { phase: 'lobby', map: null, game: null, closesAt: null, activityAt: ctx.now() });
+    hub.pace(room);
     hub.broadcastRoom(room);
   }
 

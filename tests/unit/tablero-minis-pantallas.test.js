@@ -8,7 +8,7 @@ import { ITEMS } from '../../shared/tablero/mecanicas.js';
 
 const at = (path) => new URL(`../../${path}`, import.meta.url), read = (path) => readFileSync(at(path), 'utf8'), size = (path) => statSync(at(path)).size;
 const list = (dir) => readdirSync(at(dir)).filter((f) => f.endsWith('.js')).map((f) => `${dir}/${f}`);
-const VISTAS = list('public/js/views/viaje-minis'), DIBUJOS = list('public/js/art/viaje'), CSS = ['viaje-minis', 'viaje-minis-juegos', 'viaje-minis-teatro'].map((n) => `public/css/views/${n}.css`);
+const VISTAS = list('public/js/views/viaje-minis'), DIBUJOS = list('public/js/art/viaje'), CSS = ['viaje-minis', 'viaje-minis-juegos', 'viaje-minis-teatro', 'viaje-minis-tallas'].map((n) => `public/css/views/${n}.css`);
 const sinNotas = (code) => code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
 
 test('hay una pantalla por minijuego y todas tienen la misma interfaz', () => {

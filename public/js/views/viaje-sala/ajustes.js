@@ -1,9 +1,9 @@
 // TriviGalaxia · «El Gran Viaje» · AJUSTES de la partida: los mismos al crear la sala y en la espera (docs/TABLERO-ONLINE.md §10.2).
 //
-//   Settings({ ctx, maps, options, config, onChange }) → { el, value, set(config), destroy() }
+//   Settings({ ctx, maps, options, config, people, onChange }) → { el, value, set(config, people), destroy() }      people: cuántos sois (para lo que dura)
 //     maps: loadMaps() · options: GET /api/board/options · onChange(parche, configuración entera)   ya validada con mergeConfig()
 //   proposal(options)            una configuración lista para jugar: los planetas, sacados al azar
-//   Summary(room)                lo elegido, a la vista de todos → { el, set(config, packs) }
+//   Summary()                    lo elegido y lo que dura, a la vista de todos → { el, set({ config, packs, players, clockAuto }, isHost) }
 import { h, mount } from '/js/core/dom.js';
 import { Button, Segmented, Switch } from '/js/ui/index.js';
 import { icon, planetEl } from '/js/art/index.js';
@@ -28,7 +28,15 @@ export function proposal(options) {
   return { ...base, emblems, packs: fillPacks(options.packs, [], emblems) };
 }
 
-export function Settings({ ctx, maps, options, config, onChange }) {
+/** «unos 35 min»: medido por el ordenador, así que se dice por encima. */
+const lasts = (cfg, emblems, people) => `${minutesOf(cfg, emblems, people)} min`;
+/** Por qué no se pueden elegir tantos emblemas (null: se puede). */
+export function whyNot(options) {
+  const n = BOARD_CONFIG.emblems.find((x) => x > options.packs.length);
+  return n ? `Para ${n} emblemas hacen falta ${n} planetas. Ahora tienes ${options.packs.length}.` : null;
+}
+
+export function Settings({ ctx, maps, options, config, people = 4, onChange }) {
   let cfg = config, changing = null;          // changing: el planeta que se está cambiando
   const packOf = (id) => options.packs.find((p) => p.id === id);
   function change(patch) {
@@ -38,9 +46,9 @@ export function Settings({ ctx, maps, options, config, onChange }) {
   }
 
   const mapEl = mapChoiceEl({ maps, modo: cfg.map.modo, mapa: cfg.map.mapa, onChange: ({ modo, mapa }) => { if (modo !== 'fijo' || mapa) change({ map: { modo, mapa: modo === 'fijo' ? mapa : null } }); } });
-  const emblems = Segmented({ options: BOARD_CONFIG.emblems.map((n) => ({ value: n, label: String(n), sub: `${minutesOf(cfg, n)} min`, disabled: !sizes(options).includes(n) })), value: cfg.emblems, label: 'Cuántos emblemas', fill: true, onChange: (n) => { changing = null; change({ emblems: n, packs: fillPacks(options.packs, cfg.packs, n) }); } });
+  const emblems = Segmented({ options: BOARD_CONFIG.emblems.map((n) => ({ value: n, label: String(n), sub: lasts(cfg, n, people), disabled: !sizes(options).includes(n) })), value: cfg.emblems, label: 'Cuántos emblemas', fill: true, onChange: (n) => { changing = null; change({ emblems: n, packs: fillPacks(options.packs, cfg.packs, n) }); } });
   const extras = Segmented({ options: Object.entries(EXTRAS).map(([value, [label]]) => ({ value, label })), value: extrasOf(cfg), label: 'Qué hay en la partida', fill: true, onChange: (v) => change({ surprise: v === 'todo', minis: v === 'todo' }) });
-  const extrasText = h('p.via-nota');
+  const extrasText = h('p.via-nota'), time = h('p.via-nota');
   const clock = Segmented({ options: BOARD_CONFIG.clocks.map((n) => ({ value: n, label: n ? `${n} min` : 'Sin reloj' })), value: cfg.clock, label: 'Reloj de la partida', fill: true, onChange: (n) => change({ clock: n }) });
   const surprise = Switch({ checked: cfg.surprise, label: 'La sorpresa del mapa', sub: 'Un tren, un cielo que gira o una ballena', onChange: (on) => change({ surprise: on }) });
   const minis = Switch({ checked: cfg.minis, label: 'Minijuegos y objetos', sub: 'Juegos rápidos para todos entre ronda y ronda', onChange: (on) => change({ minis: on }) });
@@ -71,16 +79,18 @@ export function Settings({ ctx, maps, options, config, onChange }) {
     const x = extrasOf(cfg);
     if (extras.value !== x) extras.setValue(x);
     // lo que dura depende de lo que hay en la partida (REGLAS §1 ter): se vuelve a escribir en cada botón
-    emblems.querySelectorAll('.segmented__sub').forEach((e, i) => { e.textContent = `${minutesOf(cfg, BOARD_CONFIG.emblems[i])} min`; });
+    emblems.querySelectorAll('.segmented__opt').forEach((b, i) => { const n = BOARD_CONFIG.emblems[i], text = lasts(cfg, n, people); b.querySelector('.segmented__sub').textContent = text; b.setAttribute('aria-label', `${n} emblemas, unos ${text}`); });
+    time.textContent = `Tantos emblemas, tantos planetas. El tiempo es más o menos, con ${people} jugando.`;
     extrasText.textContent = `${x ? EXTRAS[x][1] : mixed(cfg)}${x === 'tablero' && !cfg.quick ? ' ¿Hay poco tiempo? Prueba la partida rápida, en «Más opciones».' : ''}`;
     if (surprise.checked !== cfg.surprise) surprise.setChecked(cfg.surprise);
     if (minis.checked !== cfg.minis) minis.setChecked(cfg.minis);
     if (quick.checked !== cfg.quick) quick.setChecked(cfg.quick);
     paintPacks();
   }
+  const no = whyNot(options);
   const block = (title, kids, cls = '') => h(`section.via-ajuste${cls}`, h('h2', title), kids);
   const el = h('div.via-ajustes', h('div.via-ajuste.via-ajuste--mapa', mapEl),
-    block('¿Cuántos emblemas?', [emblems, h('p.via-nota', 'Tantos emblemas, tantos planetas. El tiempo es más o menos, entre cuatro.')]),
+    block('¿Cuántos emblemas?', [emblems, no ? h('p.via-nota.via-porque', icon('candado', { size: 18 }), h('span', no)) : null, time]),
     h('section.via-ajuste.via-ajuste--planetas', h('div.via-ajuste__cabeza', h('h2', 'Planetas del viaje'), random), chosen, others),
     block('¿Qué hay en la partida?', [extras, extrasText]),
     h('details.via-ajuste.via-mas', h('summary', 'Más opciones'), h('div.via-mas__in', h('h3', 'Reloj de la partida'), clock, h('p.via-nota', 'Cuando se acaba, se termina la ronda y gana quien más emblemas tenga.'), quick, surprise, minis)));
@@ -88,19 +98,19 @@ export function Settings({ ctx, maps, options, config, onChange }) {
   return {
     el,
     get value() { return cfg; },
-    set(next) { if (JSON.stringify(next) === JSON.stringify(cfg)) return; if (!next.packs.includes(changing)) changing = null; cfg = next; paint(); },
+    set(next, many = people) { if (many === people && JSON.stringify(next) === JSON.stringify(cfg)) return; people = many; if (!next.packs.includes(changing)) changing = null; cfg = next; paint(); },
   };
 }
 
 const chip = (iconName, text) => h('li', icon(iconName, { size: 20 }), h('span', text));
 /** Lo elegido, sin poder tocarlo. */
 export function Summary() {
-  const planets = h('ul.via-lista-planetas', { aria: { label: 'Planetas elegidos' } }), chips = h('ul.via-datos'), el = h('div.via-resumen', planets, chips);
+  const planets = h('ul.via-lista-planetas', { aria: { label: 'Planetas elegidos' } }), chips = h('ul.via-datos'), note = h('p.via-nota', { hidden: true }), el = h('div.via-resumen', planets, chips, note);
   let key = '';
   return {
     el,
-    set(cfg, packs) {
-      const k = JSON.stringify([cfg, packs.map((p) => p.id)]);
+    set({ config: cfg, packs, players, clockAuto }, isHost) {
+      const people = Math.max(2, players.length), k = JSON.stringify([cfg, packs.map((p) => p.id), people, clockAuto, isHost]);
       if (k === key) return;
       key = k;
       mount(planets, packs.map((p) => h('li', planetEl(p, { size: null, face: false, animated: false }), h('b', p.name))));
@@ -110,7 +120,9 @@ export function Summary() {
         chip('medalla', `${cfg.emblems} emblemas para ganar`),
         chip('estrella', x ? EXTRAS[x][0] : mixed(cfg).replace(/\.$/, '')),
         cfg.quick ? chip('rayo', 'Partida rápida: puedes parar al pasar') : null,
-        chip('reloj', cfg.clock ? `Reloj de ${cfg.clock} minutos` : 'Sin reloj'));
+        chip('reloj', `Dura unos ${lasts(cfg, cfg.emblems, people)}${cfg.clock ? `, con reloj de ${cfg.clock}` : ''}`));
+      note.hidden = !clockAuto;
+      note.textContent = clockAuto ? `Sois ${players.length}: hay un reloj de ${cfg.clock} min para que no se haga largo.${isHost ? ' Lo puedes quitar en «Cambiar».' : ''}` : '';
     },
   };
 }

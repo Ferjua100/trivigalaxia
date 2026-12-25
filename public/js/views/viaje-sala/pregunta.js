@@ -4,7 +4,7 @@
 //     update()   en `pregunta`, `solucion`, `ballena-pregunta` y `ballena-segunda` (quien falló): pinta la de `you.question`. Lo demás, close()
 //
 // Cada cual ve la suya: con su dificultad y su formato. De los demás solo se sabe si han contestado. La respuesta buena llega con la solución.
-import { h, mount, fx, animate, reducedMotion, wait } from '/js/core/dom.js';
+import { h, mount, fx, reducedMotion, wait } from '/js/core/dom.js';
 import { AnswerGrid, Button, FormatBoard, NewVersion, QuestionCard, TimerRing, TrueFalse, isNewFormat, knowsQuestion, showVerdict } from '/js/ui/index.js';
 import { avatarEl, icon, planetEl } from '/js/art/index.js';
 import { shortName } from '/js/art/tablero.js';
@@ -13,9 +13,11 @@ import { explainTitle } from '/js/views/partida/textos.js';
 import { BOARD_POINTS } from '/shared/tablero/online.js';
 import { enterError, faceOf } from './comun.js';
 
+const OUT = 260;                   // lo que tarda en irse el panel (.via-q.is-out)
+
 export function QuestionPanel(env, v) {
   const { ctx, br } = env;
-  let q = null, key = '', kind = 'multiple', sent = null, restoring = false, timeUp = false, revealed = false, lost = false, clockKey = '', turn = 0, dead = false, open = false;
+  let q = null, key = '', kind = 'multiple', sent = null, restoring = false, timeUp = false, revealed = false, lost = false, clockKey = '', turn = 0, dead = false, open = false, goodbye = 0, closed = 0;
 
   const ring = TimerRing({ size: '4.4rem', warnAt: 5, sound: true, onEnd: onTimeEnd });
   const card = QuestionCard({ text: '', onSpeak: () => { if (q) { listen.stop(); speak({ force: true }); } } });
@@ -25,7 +27,13 @@ export function QuestionPanel(env, v) {
   const faces = h('ul.via-contestan', { aria: { label: 'Quién ha contestado' } }), status = h('p.via-estado', { role: 'status', aria: { live: 'polite' } });
   const next = h('div.tb-q__next.via-seguir'), before = h('p.via-antes', { hidden: true });
   const exit = h('button.via-volver.via-q__salir', { type: 'button', aria: { label: 'Salir de la partida' }, 'on:click': () => { ctx.sfx.play('back'); env.exit(); } }, icon('atras', { size: 24 }));
-  const col = h('div.tb-q__col', h('div.via-q__alto', exit, who, ring), before, card, h('div.via-respuestas', grid, tf, fmt), h('div.via-q__pie', fmt.actions, status, faces), next);
+  // se desplaza solo lo de en medio: arriba quién juega y el reloj, abajo los botones, y nada queda debajo de nada
+  const body = h('div.via-q__cuerpo', before, card, h('div.via-respuestas', grid, tf, fmt));
+  const col = h('div.tb-q__col', h('div.via-q__alto', exit, who, ring), body, h('div.via-q__abajo', h('div.via-q__pie', fmt.actions, status, faces), next));
+  /** Si queda algo por debajo (letra grande, pantalla baja), se dice: con una flecha, que se quita al bajar. */
+  const more = () => body.classList.toggle('hay-mas', body.scrollHeight - body.scrollTop - body.clientHeight > 32);
+  body.addEventListener('scroll', more, { passive: true });
+  const watch = 'ResizeObserver' in window ? new ResizeObserver(more) : null; for (const n of [body, ...body.children]) watch?.observe(n);
   const el = h('div.tb-q.via-q', { role: 'region', aria: { label: 'Pregunta' } }, h('div.tb-q__veil'), col);
 
   /* ---------- voz y sonido ---------- */
@@ -79,11 +87,11 @@ export function QuestionPanel(env, v) {
   }
 
   /* ---------- quién y cómo va ---------- */
-  function paintWho({ question: x }) {
-    const pack = v.packOf(x.packId ?? q.packId), p = v.pawns[br.game.turn], me = p && br.game.turn === v.index, whale = x.kind === 'whale';
+  function paintWho({ question: x, turn: whose }) {
+    const pack = v.packOf(x.packId ?? q.packId), p = v.pawns[whose], me = p && whose === v.index, whale = x.kind === 'whale';
     el.style.setProperty('--c0', pack?.colors[0] ?? '#7BE7F7'); el.style.setProperty('--pc', p?.color ?? '#7BE7F7');
     mount(planet, pack ? planetEl(pack, { size: null, face: true, animated: false }) : null);
-    small.textContent = whale ? (x.try > 1 ? 'La ballena · ¡otra oportunidad!' : 'Si aciertas, viajas en la ballena') : x.try > 1 ? 'Segunda pregunta' : x.why === 'final' ? 'Gran Estrella · pregunta final' : x.why === 'emblema' ? `Por el emblema de ${pack ? shortName(pack) : ''}` : x.why === 'lumi' ? 'Casilla de Lumi' : 'Casilla de planeta';
+    small.textContent = whale ? (x.try > 1 ? 'La ballena · otra oportunidad' : 'Si aciertas, viajas en la ballena') : x.try > 1 ? 'Segunda pregunta' : x.why === 'final' ? 'Gran Estrella · pregunta final' : x.why === 'emblema' ? `Emblema de ${pack ? shortName(pack) : ''}` : x.why === 'lumi' ? 'Casilla de Lumi' : pack ? `Pregunta de ${shortName(pack)}` : 'Pregunta';
     mount(title, whale ? '¡Contestáis todos!' : me ? [face(p), '¡Contestas tú!'] : [face(p), h('span', `Juega ${p?.name ?? ''}`)]);
     who.classList.toggle('es-mio', !!me);
     mount(prize, !whale && x.why === 'emblema' && pack ? v.icon('station', { pack, size: null }) : x.why === 'final' ? v.icon('star', { size: null }) : null);
@@ -142,12 +150,14 @@ export function QuestionPanel(env, v) {
 
   function show() {
     if (open) return;
-    open = true; el.classList.remove('is-out'); v.app.append(el); v.cover(true);
+    open = true; clearTimeout(goodbye); el.classList.remove('is-out'); v.app.append(el); v.cover(true);
     ctx.sfx.play('pop');
   }
   return {
     el,
     get open() { return open; },
+    /** Lo que le queda para acabar de irse, en ms: lo que venga detrás no se ve hasta entonces. */
+    get leaving() { return el.isConnected && !open ? Math.max(0, OUT - (performance.now() - closed)) : 0; },
     update(game, you) {
       const mine = you.question;
       if (!mine?.q) { this.close(); return; }
@@ -159,18 +169,18 @@ export function QuestionPanel(env, v) {
         before.hidden = !mine.before; mount(before, mine.before ? [h('b', 'La de antes: '), mine.before] : null);
         const pack = v.packOf(q.packId);
         card.hideExplanation?.();
-        card.setQuestion({ text: q.q, image: q.image, category: pack?.name ?? null, categoryIcon: pack ? planetEl(pack, { size: 30, animated: false }) : null, difficulty: null, sound: q.sound, soundTyping: q.t === 'write', soundId: k }, { animate: true });
+        card.setQuestion({ text: q.q, image: q.image, category: pack?.name ?? null, categoryIcon: pack ? planetEl(pack, { size: 30, animated: false }) : null, difficulty: null, sound: q.sound, soundTyping: q.t === 'write', soundId: k }, { animate: false });          // sin fundido: se vería un instante el enunciado de antes
         for (const [c, on] of [['has-qimg', q.image], ['has-oimg', q.optionImages], ['has-format', isNewFormat(q.t)]]) el.classList.toggle(c, !!on);
-        setAnswers(); show(); col.scrollTop = 0;
+        setAnswers(); show(); body.scrollTop = 0;
         if (v.keys) { const t = card.querySelector('.qcard__text'); t?.setAttribute('tabindex', '-1'); t?.focus({ preventScroll: true }); }
-        if (!mine.solution && !br.room.restart) present();
+        if (!mine.solution && !br.room?.restart) present();
       }
       paintWho(game); paintFaces(game);
       if (mine.taken && chosen() == null) restore(mine.answer);
       if (mine.solution) { if (!revealed) reveal(game, you, !fresh); } else {
         // tras una caída o una actualización el servidor puede no tener lo que contesté: se manda otra vez
-        if (!mine.taken && chosen() != null && (lost || br.room.restart)) { lost = true; if (!br.room.restart && br.left(game.endsAt) > 0) submit(chosen()); }
-        paintStatus(); if (br.room.restart) lock(); else if (chosen() == null && !timeUp) { grid.unlock(); tf.unlock(); fmt.unlock(); }
+        if (!mine.taken && chosen() != null && (lost || br.room?.restart)) { lost = true; if (!br.room?.restart && br.left(game.endsAt) > 0) submit(chosen()); }
+        paintStatus(); if (br.room?.restart) lock(); else if (chosen() == null && !timeUp) { grid.unlock(); tf.unlock(); fmt.unlock(); }
       }
       syncClock(game);
     },
@@ -181,10 +191,13 @@ export function QuestionPanel(env, v) {
       if (!open) return;
       open = false; key = ''; hush(); ring.stop(); card.closeZoom();
       v.cover(false);
+      clearTimeout(goodbye);
       if (now || reducedMotion()) { el.remove(); return; }
+      // el panel se usa otra vez en la pregunta siguiente: la despedida es solo una clase (tb-fadeout), que show() quita. Con animate() se quedaba
+      // en opacidad 0 para siempre (fill «both») y desde la segunda pregunta no se veía nada
       el.classList.add('is-out');
-      animate(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'in' }).finished.then(() => { if (!open) el.remove(); }, () => {});
+      closed = performance.now(); goodbye = setTimeout(() => { if (!open) el.remove(); }, OUT);
     },
-    destroy() { dead = true; hush(); ring.stop(); open = false; el.remove(); },
+    destroy() { dead = true; watch?.disconnect(); clearTimeout(goodbye); hush(); ring.stop(); open = false; el.remove(); },
   };
 }

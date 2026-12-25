@@ -104,8 +104,10 @@ export function createRestart(hub) {
         for (const player of activePlayers(room)) {
           if (hub.seats.has(player.key)) throw new Error('asiento repetido');
           hub.seats.set(player.key, { room, member: player });
-          if (isPlaying(room)) ctx.services.presence?.setPlaying(player.userId, { mode: BOARD_MODE.id, code: room.code });
+          if (isPlaying(room) && !hub.sitsElsewhere(player.key)) ctx.services.presence?.setPlaying(player.userId, { mode: BOARD_MODE.id, code: room.code });
         }
+        // con una versión anterior de por medio, alguien ha podido empezar otra cosa: allí está jugando, y aquí deja su sitio
+        for (const player of activePlayers(room)) if (hub.sitsElsewhere(player.key)) hub.leave(room, player, 'left');
         for (const player of [...room.players.values()]) {      // cuentas borradas, o a las que ya no se deja jugar en línea
           const user = player.userId === null ? null : ctx.services.users.getById(player.userId);
           if (!user) hub.anonymize(player);

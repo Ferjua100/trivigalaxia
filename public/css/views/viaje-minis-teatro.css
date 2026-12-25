@@ -1,26 +1,8 @@
-/* TriviGalaxia · «El Gran Viaje» · MINIJUEGOS: el último (6 · Caza el cometa), los teatrillos que enseñan a jugar en la explicación (vm-demo) y el dibujo de cómo ha acabado
-   (finale). Encargo D. Bucles de transform y opacity; con menos movimiento se quedan quietos en su mejor momento. */
-/* ---------- 6 · Caza el cometa ---------- */
-.vm-g--caza { grid-template-rows: auto minmax(0, 1fr) auto auto; }
-.vm-lane { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(.5rem, 1.6cqw, 1.4rem); align-items: end; min-height: 0; width: min(100%, 76rem); margin-inline: auto; }
-.vm-comet-box { all: unset; box-sizing: border-box; position: relative; min-width: 0; display: grid; justify-items: center; cursor: pointer; border-radius: 1.4rem; -webkit-tap-highlight-color: transparent; }
-.vm-lane .vm-comet-box:not(.is-out) { visibility: hidden; } .vm-comet-box:disabled { cursor: default; } .vm-comet-box:focus-visible .vm-plate { box-shadow: var(--focus-ring); }
-.vm-comet { width: min(100%, 14rem); height: auto; overflow: visible; position: relative; z-index: 1; }
-.vm-comet-box .vm-plate { width: 100%; box-sizing: border-box; min-height: clamp(3rem, 11cqh, 5.2rem); margin-top: -.55rem; } .has-pics .vm-comet-box .vm-plate { height: clamp(4.6rem, 21cqh, 9.5rem); } .has-pics .vm-comet { width: min(80%, 9rem); }
-.vm-tail { position: absolute; z-index: 0; left: 50%; top: 8%; width: 120%; height: 42%; opacity: 0; transition: opacity .4s; background: linear-gradient(90deg, rgba(255, 255, 255, .9), rgba(123, 231, 247, .5) 35%, rgba(123, 231, 247, 0)); clip-path: polygon(0 0, 100% 34%, 72% 50%, 100% 66%, 0 100%); }
-.vm-comet-box { --dir: 1; } .vm-tail { transform-origin: 0 50%; transform: scaleX(var(--dir)); } .is-flying .vm-tail { opacity: 1; }
-.vm-lane .vm-comet-box { isolation: isolate; } .vm-lane .vm-comet-box.is-flying { z-index: 3; }   /* se toca el que pasa por delante */
-.vm-comet__hair { transform-origin: 50% 100%; } html:not(.reduce-motion) .vm-lane .vm-comet__hair { animation: vm-tic 1.1s ease-in-out infinite; } .vm-comet__key { transform-origin: 0 50%; }
-.vm-net { position: absolute; z-index: 3; inset: -12% 0 auto; margin: auto; width: min(100%, 10rem); height: auto; pointer-events: none; }
-.vm-comet-box.is-caught .vm-plate { background: #DFF9EA; box-shadow: 0 .3rem 0 #5CC78E, 0 0 0 4px #6FE9A6; }
-.vm-lane .vm-comet-box.is-miss { opacity: .45; } .vm-comet-box.is-miss .vm-plate { background: #C9CDEA; } .vm-comet-box { transition: opacity .8s .5s; }
-.vm-nets { margin: 0 auto; display: flex; align-items: center; gap: .5rem; padding: .15rem 1.1rem .15rem .5rem; border-radius: 1.4rem; background: rgba(9, 12, 48, .8); font: 600 1.05rem/1.2 var(--font-display); } .vm-nets .vm-net { position: static; width: 2.4rem; }
-@container vm (orientation: portrait) { .vm-lane { grid-template-columns: 1fr 1fr; align-content: end; gap: .8rem .7rem; } .vm-comet { width: min(78%, 21cqh); } .has-pics .vm-comet { width: min(60%, 15cqh); } .has-pics .vm-comet-box .vm-plate { height: clamp(4.4rem, 15cqh, 11rem); } }
-@container vm (max-height: 30rem) { .vm-comet { width: auto; height: 24cqh; } .has-pics .vm-comet { width: auto; height: 18cqh; } .vm-comet-box .vm-plate { min-height: 2.8rem; margin-top: -.2rem; } .has-pics .vm-comet-box .vm-plate { height: 20cqh; } .vm-nets { position: absolute; right: 0; top: 0; display: none; } .vm-g--caza { grid-template-rows: auto minmax(0, 1fr) auto; gap: .3rem; } }
-.vm-comet-box .vm-cont--pic { inset: .8rem .6rem .35rem; }
-
+/* TriviGalaxia · «El Gran Viaje» · MINIJUEGOS: los teatrillos que enseñan a jugar en la explicación (vm-demo) y el dibujo de cómo ha acabado
+   (finale). Encargo D. Bucles de transform y opacity; con menos movimiento se quedan quietos en su mejor momento.
+   «Caza el cometa» y los tamaños de tableta y de pantalla grande, en viaje-minis-tallas.css. */
 /* ---------- los finales ---------- */
-.vm-trio { display: flex; align-items: end; justify-content: center; width: 100%; } .vm-trio > * { flex: 0 1 34%; cursor: default; } .vm-trio > :nth-child(2) { flex-basis: 44%; margin-inline: -3%; z-index: 1; transform: translateY(6%); } .vm-trio svg { height: auto; width: 100%; }
+.vm-trio { display: flex; align-items: end; justify-content: center; width: min(100%, 165cqh); } .vm .vm-trio > * { flex: 0 1 34%; cursor: default; } .vm .vm-trio > :nth-child(2) { flex-basis: 44%; margin-inline: -3%; z-index: 1; transform: translateY(6%); } .vm-trio svg { height: auto; width: 100%; }
 html:not(.reduce-motion) .is-well .vm-trio > * > svg { animation: vm-flota 1.3s ease-in-out infinite; } html:not(.reduce-motion) .is-well .vm-trio > :nth-child(2) > svg { animation-delay: -.6s; }
 .vm-convoy--end { --n: 3; grid-template-columns: 1.5fr repeat(3, 1fr); align-items: end; width: 100%; } .vm-convoy--end .vm-tug { width: 100%; } .vm-convoy--end .vm-wagon { height: 5.4rem; place-items: center; grid-template: 1fr / 1fr; } .vm-convoy--end .vm-wagon svg { width: 2.4rem; height: 2.4rem; color: #FFD23F; }
 html:not(.reduce-motion) .vm-convoy--end.is-off { animation: vm-tic 1.4s ease-in-out infinite; } html:not(.reduce-motion) .vm-convoy--end.is-off .vm-wheel { animation: vm-rueda .6s linear infinite; }
@@ -45,7 +27,7 @@ html:not(.reduce-motion) .vm-demo__hand { animation: vm-d-toca 3.6s ease-in-out 
 .vm-demo__w1 { left: 35%; } .vm-demo__w2 { left: 56%; } .vm-demo__w3 { left: 77%; } .vm-demo--fila .vm-demo__hand { left: 66%; bottom: 20%; }
 @keyframes vm-d-cambia { 0%, 34% { transform: translate(0, -90%) rotate(-8deg); } 56%, 100% { transform: none; } } @keyframes vm-d-lleva { 0% { transform: translate(60%, -40%); } 20%, 34% { transform: translate(0, -110%); } 56% { transform: none; } 76%, 100% { transform: translate(70%, 40%); } }
 html:not(.reduce-motion) .vm-demo__w2 { animation: vm-d-cambia 3.6s var(--e-out) infinite; } html:not(.reduce-motion) .vm-demo--fila .vm-demo__hand { animation: vm-d-lleva 3.6s ease-in-out infinite; }
-.vm-demo--luces { display: grid; grid-template-columns: repeat(3, 1fr); align-content: center; padding-inline: 4%; } .vm-demo--luces .vm-lampbox { position: relative; } .vm-demo--luces .vm-lamp { height: 58cqh; } .vm-demo--luces b { padding: .2em .7em; border-radius: .7em; background: #FFF; color: var(--ink); white-space: nowrap; z-index: 1; margin-top: -.4em; }
+.vm-demo--luces { display: grid; grid-template-columns: repeat(3, 1fr); align-content: center; padding-inline: 4%; } .vm-demo--luces .vm-lampbox { position: relative; } .vm-demo--luces .vm-lamp { height: 58cqh; } .vm-demo--luces b { font-size: min(1em, 5.2cqw); padding: .2em .55em; border-radius: .7em; background: #FFF; color: var(--ink); white-space: nowrap; z-index: 1; margin-top: -.4em; }
 .vm-demo__off { position: absolute; inset: 0 0 auto; } .vm-demo--luces .vm-demo__hand { left: 18%; bottom: 14%; }
 @keyframes vm-d-apaga { 0%, 38% { opacity: 0; } 42%, 100% { opacity: 1; } } @keyframes vm-d-dos { 0% { transform: translate(-50%, 50%); } 26%, 38% { transform: none; } 34% { transform: scale(.86); } 60%, 78% { transform: translate(62cqw, 0); } 70% { transform: translate(62cqw, 0) scale(.86); } 100% { transform: translate(62cqw, 60%); } } @keyframes vm-d-apaga2 { 0%, 70% { opacity: 0; } 74%, 100% { opacity: 1; } }
 html:not(.reduce-motion) .vm-demo__l0 .vm-demo__off { animation: vm-d-apaga 4.4s steps(1) infinite; } html:not(.reduce-motion) .vm-demo__l2 .vm-demo__off { animation: vm-d-apaga2 4.4s steps(1) infinite; } html:not(.reduce-motion) .vm-demo--luces .vm-demo__hand { animation: vm-d-dos 4.4s ease-in-out infinite; }
@@ -53,15 +35,8 @@ html:not(.reduce-motion) .vm-demo__l0 .vm-demo__off { animation: vm-d-apaga 4.4s
 .vm-demo--estrellas .vm-star__cap { opacity: 1; } .vm-demo__e1 .vm-star__cap, .vm-demo__e1 .vm-star__zz, .vm-demo__e4 .vm-star__cap, .vm-demo__e4 .vm-star__zz { opacity: 0 !important; }
 .vm-demo__e2 .vm-plate::after, .vm-demo__e3 .vm-plate::after { content: 'zzz'; position: absolute; color: #6A70B8; } .vm-demo__e1 .vm-plate, .vm-demo__e4 .vm-plate { background: #DFF9EA; box-shadow: 0 0 0 3px #6FE9A6; }
 .vm-demo--estrellas .vm-demo__hand { left: calc(50% + 3rem); bottom: 0; }
-.vm-demo--caza .vm-comet-box { position: absolute; width: min(29%, 12rem); top: 27%; } .vm-demo--caza .vm-comet { width: auto; max-width: 100%; height: 40cqh; } .vm-demo--caza .vm-plate { margin-top: -.15rem; } .vm-demo--caza .vm-plate { min-height: 1.9em; } .vm-demo__k0 { left: 5%; } .vm-demo__k1 { left: 50%; translate: -50% 0; } .vm-demo__k2 { right: 5%; }
+.vm-demo--caza .vm-comet-box { position: absolute; width: min(29%, 12rem); top: 27%; } .vm-demo--caza .vm-comet { width: auto; max-width: 100%; height: 40cqh; } .vm-demo--caza .vm-plate { margin-top: 3cqh; min-height: 1.9em; } .vm-demo__k0 { left: 5%; } .vm-demo__k1 { left: 50%; translate: -50% 0; } .vm-demo__k2 { right: 5%; }
 .vm-demo__q { position: absolute; top: 5%; left: 50%; transform: translateX(-50%); margin: 0; padding: .25em .9em; border-radius: .8em; background: #FFF; color: var(--ink); white-space: nowrap; } .vm-demo--caza .vm-demo__hand { left: 54%; bottom: -2%; }
 .vm-demo__net { position: absolute; left: 50%; top: 24%; width: min(24%, 8rem); margin-left: max(-12%, -4rem); z-index: 4; } .vm-demo__net .vm-net { position: static; width: 100%; }
 @keyframes vm-d-pasa { 0% { transform: translate(-60cqw, -20cqh) rotate(-12deg); } 30%, 100% { transform: none; } } @keyframes vm-d-red { 0%, 38% { opacity: 0; transform: translate(40%, -50%) rotate(30deg); } 46%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 html:not(.reduce-motion) .vm-demo__k0 { animation: vm-d-pasa 4s var(--e-out) infinite; } html:not(.reduce-motion) .vm-demo__k1 { animation: vm-d-pasa 4s var(--e-out) .15s infinite backwards; } html:not(.reduce-motion) .vm-demo__k2 { animation: vm-d-pasa 4s var(--e-out) .3s infinite backwards; } html:not(.reduce-motion) .vm-demo__net { animation: vm-d-red 4s var(--e-out) infinite; }
-
-/* ---------- pantallas muy grandes: el ordenador de la clase o el proyector se miran de lejos ---------- */
-@container vm (min-width: 100rem) and (min-height: 54rem) {
-  .vm-ex { zoom: 1.4; } .vm-end__paper, .vo-cards { zoom: 1.3; } .vm-end { width: min(100%, 100rem); }
-  .vm-q, .vm-top, .vm-g--motor .vm-play > :not(.vm-q), .vm-kept, .vm-nets, .vm-wait { zoom: 1.22; }
-  .vm-plate .vm-cont, .vm-tile .vm-cont, .vm-tray__none { font-size: 1.3em; }
-}

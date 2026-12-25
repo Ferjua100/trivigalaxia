@@ -13,7 +13,7 @@
 // Todo vive en memoria. Lo que se añada a una sala o a un jugador tiene que caber en un JSON o tratarse en restart.js.
 import { randomInt } from 'node:crypto';
 import { ROOM, levelFromXp } from '../../../shared/constants.js';
-import { BOARD_MODE, S2C, boardDifficulty, defaultConfig, mergeConfig } from '../../../shared/tablero/online.js';
+import { BOARD_MODE, CROWD, S2C, boardDifficulty, defaultConfig, mergeConfig } from '../../../shared/tablero/online.js';
 import { errors } from '../../lib/errors.js';
 import { containsProfanity } from '../../lib/profanity.js';
 import { createRng } from '../../lib/rng.js';
@@ -112,7 +112,9 @@ export function createHub(ctx) {
     code, config, hostKey, phase: 'lobby', players: new Map(), nextNumber: 1, banned: new Set(), packsInfo: [], map: null, game: null, games: 0, pending: [],
     timers: new Set(), timer: null, clockTimer: null, beat: null, miniNews: null, activityAt: ctx.now(), closesAt: null, closed: false,
     // solo mientras está parada (nadie conectado, todos descansando, una actualización) o se espera a quien juega: game.js
-    halted: null, held: null, pausedFrom: null,
+    halted: null, held: null, waitedMs: 0, pausedFrom: null,
+    // el reloj que propone el servidor cuando son muchos (hub.pace)
+    paceChosen: false, clockAuto: false,
     // solo en las recuperadas tras una actualización (restart.js)
     restart: null, seatsUntil: 0, savedAt: null,
   });
@@ -131,6 +133,8 @@ export function createHub(ctx) {
   }
 
   hub.seatOfKey = (key) => hub.seats.get(key) ?? null;
+  /** ¿Tiene sitio en una sala de otro juego? Aquí solo puede pasar al recuperar salas (restart.js). */
+  hub.sitsElsewhere = (key) => Boolean(online()?.seatOfKey(key) || ctx.services.crosswordRooms?.seatOfKey(key));
   /** Asiento que controla ESTA conexión. Lanza si no tiene. */
   hub.seatOf = (conn) => {
     const seat = hub.seats.get(conn.key);
@@ -152,6 +156,17 @@ export function createHub(ctx) {
     const next = activePlayers(room).find((player) => player.connected && player.key !== room.hostKey);
     if (next) room.hostKey = next.key;
   }
+
+  /**
+   * Con cinco o seis se hace largo (CROWD): en la espera se pone solo un reloj, a la vista, y se quita si vuelven a ser menos o si se enciende la
+   * partida rápida, que ya acorta. En cuanto quien manda toca el reloj, manda lo suyo.
+   */
+  hub.pace = (room) => {
+    if (room.phase !== 'lobby' || room.paceChosen) return;
+    const clock = !room.config.quick && activePlayers(room).length >= CROWD.people ? CROWD.clock : 0;
+    room.clockAuto = clock > 0;
+    if (room.config.clock !== clock) room.config = { ...room.config, clock };
+  };
 
   /** Enlaza una conexión a un asiento. Si lo tenía otra pestaña, esa deja de jugar. @returns {boolean} si ya se ha avisado a todos */
   hub.bind = (room, member, conn) => {
@@ -196,7 +211,7 @@ export function createHub(ctx) {
     if (problem) throw errors.validation(problem.message, { field: problem.field });
     hub.questions.assertPacks(user.id, config.packs);
     hub.releaseSeat(conn.key);
-    const room = hub.blankRoom({ code: newCode(), config, hostKey: conn.key });
+    const room = Object.assign(hub.blankRoom({ code: newCode(), config, hostKey: conn.key }), { paceChosen: config.clock > 0 });
     hub.rooms.set(room.code, room);
     const member = addPlayer(room, user, conn.key);
     hub.refreshPacks(room);
@@ -219,7 +234,9 @@ export function createHub(ctx) {
       if (activePlayers(room).length >= BOARD_MODE.maxPlayers) throw rtError('room_full', 'La sala está llena.', 409);
     }
     hub.releaseSeat(conn.key, { except: room });
-    if (!hub.bind(room, mine ?? addPlayer(room, user, conn.key), conn)) hub.broadcastRoom(room);
+    const seat = mine ?? addPlayer(room, user, conn.key);
+    hub.pace(room);
+    if (!hub.bind(room, seat, conn)) hub.broadcastRoom(room);
     return room;
   };
 
@@ -238,6 +255,8 @@ export function createHub(ctx) {
     if (problem) throw errors.validation(problem.message, { field: problem.field });
     if (patch?.packs !== undefined) hub.questions.assertPacks(member.userId, config.packs, { kept: room.config.packs });
     Object.assign(room, { config, activityAt: ctx.now() });
+    if (patch?.clock !== undefined) Object.assign(room, { paceChosen: true, clockAuto: false });
+    hub.pace(room);
     hub.refreshPacks(room);
     hub.broadcastRoom(room);
   };
@@ -258,12 +277,14 @@ export function createHub(ctx) {
     const { conn } = member;
     Object.assign(member, { graceTimer: null, conn: null, connected: false, left: true });
     hub.send(conn, { t: S2C.left, code: room.code, reason });
-    ctx.services.presence?.setPlaying(member.userId, null);
+    if (!hub.sitsElsewhere(member.key)) ctx.services.presence?.setPlaying(member.userId, null);
     if (hub.seats.get(member.key)?.room === room) hub.seats.delete(member.key);
     if (hostMissing(room)) transferHost(room);
     const told = hub.game.memberLeft(room, member);
-    if (['lobby', 'map'].includes(room.phase)) room.players.delete(member.id);
+    if (room.closed) return;
+    if (['lobby', 'map'].includes(room.phase) || !room.game) room.players.delete(member.id);
     if (!activePlayers(room).length) { hub.closeRoom(room, 'closed'); return; }
+    hub.pace(room);
     if (!told && !hub.restart.returned(room)) hub.broadcastRoom(room);       // quizá era el único al que se esperaba
   };
 

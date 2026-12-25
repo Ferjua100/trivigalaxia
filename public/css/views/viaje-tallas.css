@@ -1,0 +1,130 @@
+/* TriviGalaxia · «El Gran Viaje» · TALLAS de la sala y la partida: la letra mínima, la sala llena en el móvil, la tableta de pie y el modo tranquilo.
+   La pide viaje-sala.js, la última. Nada que haya que leer baja de 13 px; lo que hace falta para jugar, de 16 en el móvil. */
+
+/* ───── letra mínima ───── */
+.via-tb.tb .tb-dest small, .via-tb.tb .tb-now small, .via-tb.tb :is(.tb-dests--3, .tb-dests--4, .tb-dests--5, .tb-dests--6) .tb-dest small { font: 700 max(13px, .8em)/1.15 var(--font-body); letter-spacing: 0; text-transform: none; color: #4A4770; }
+.via-tb.tb .tb-turn .tb-dest small.tb-dest__flag { font-size: max(13px, .8em); color: #FFF6CF; }
+.via-tb.tb .tb-turn .tb-dest small.via-luego { font-size: max(13px, .8em); color: #4326C4; }
+.via-tb.tb .tb-dest b, .via-tb.tb .tb-now b { font-size: max(16px, 1.12em); }
+.via-tb.tb .tb-turn__msg { font-size: max(15px, 1em); }
+.via-tb.tb .tb-pass__meta, .via-tb.tb .tb-pass--compact .tb-pass__meta, .tb-pass[data-estado]:not([data-estado='']) .tb-pass__id::after { font-size: max(13px, .66em); }
+.via-tb.tb .tb-passes .tb-pass .tb-pass__flag, .via-tb.tb .tb-passes .tb-pass--compact .tb-pass__flag { font-size: max(13px, .72em); letter-spacing: 0; text-transform: none; }
+.via-tu, .via-tb.tb .via-ronda__aviso { font-size: max(13px, .78em); }
+.via-sitio small, .via-sitio__tu, .via-lista-planetas b { font-size: max(13px, var(--fs-xs)); }
+.via-q .kbd { font-size: 13px; }
+.via-ronda { gap: 0 .5em; } .via-ronda__aviso { white-space: nowrap; }
+.high-contrast .via-tb.tb .tb-dest small, .high-contrast .via-tb.tb .tb-now small { color: #1D1747; }
+
+/* los carteles largos («¡Te lleva a Vital! Y a Leo a Cronos») van en dos líneas en vez de salirse */
+.via-tb.tb .tb-banner { width: max-content; max-width: 97%; border-radius: 1.5em; line-height: 1.12; white-space: normal; text-align: center; text-wrap: balance; } .via-tb.tb .tb-banner__ico { flex: none; }
+
+/* ───── botones de la tarjeta ───── */
+.via-turno .via-tirar .btn__label { font-size: max(19px, 1.3em); }
+.via-turno .tb-dests { min-height: 100%; }
+/* la palanca: cada lado, con las caras de quienes suben y a dónde van */
+.via-turno .tb-turn__acts:has(.via-palanca) { height: auto; }
+.via-turno .via-palanca .tb-choice { min-height: max(52px, 3.6em); padding-block: .3em .55em; }
+.via-turno .via-palanca .tb-choice small { color: var(--ink); font-size: max(14px, .9em); }
+.via-palanca .tb-dest__txt { gap: .25em .7em; }
+.via-palanca .es-ahora b::after { content: 'así está'; margin-inline-start: .5em; padding: .1em .55em .14em; border-radius: 99px; background: #DDE1FB; font: 700 max(13px, .62em)/1 var(--font-body); vertical-align: .14em; }
+.via-suben { display: flex; flex-wrap: wrap; gap: .25em .8em; }
+.via-sube { display: inline-flex; align-items: center; gap: .2em; }
+.via-sube i, .via-sube em { font-style: normal; } .via-sube em { font-weight: 800; }
+.via-sube__cara { width: 1.75em; border-radius: 50%; box-shadow: 0 0 0 2px var(--pc); line-height: 0; } .via-sube__cara + .via-sube__cara { margin-inline-start: -.35em; }
+.via-sube__cara svg { width: 100%; height: auto; }
+.via-ballena__ico { width: 1.7em; line-height: 0; } .via-ballena__ico svg { width: 100%; height: auto; overflow: visible; }
+
+/* ───── la espera ───── */
+@media (min-width: 641px) {
+  /* tu dificultad, debajo de la gente: sobraba sitio, y abajo la tapaba el pie */
+  .via-espera__rejilla { grid-template: 'codigo gente' auto 'partida gente' auto 'partida nivel' auto / minmax(0, 1fr) minmax(0, 1.1fr); }
+}
+@media (min-width: 641px) and (max-height: 820px) {
+  .via-espera { gap: .6rem; padding-top: .6rem; } .via-espera__rejilla { gap: .6rem; } .via-espera .via-panel { padding-block: .7rem; }
+  .via-espera .via-lista-planetas li { width: 5.2rem; } .via-espera .via-lista-planetas svg { width: 2.8rem; height: 2.8rem; } .via-espera .via-sitio { padding-top: .55rem; }
+  .via-espera .via-partida { gap: .5rem; }
+}
+
+/* ───── cinco o seis en el móvil: cara, nombre entero y «1/3». Las estrellitas y los sellos salen al tocar los pasaportes ───── */
+@media (max-width: 640px) {
+  .via-tb.tb.tb--many .tb-passes { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row; gap: .3em; }
+  .via-tb.tb.tb--many .tb-passes .tb-pass { grid-template: 'av id' auto 'av count' auto / auto minmax(0, 1fr); align-items: center; gap: 0 .45em; min-height: 46px; padding: .22em .35em .22em .8em; }
+  .via-tb.tb.tb--many .tb-passes .tb-pass__av { width: 1.9em; }
+  .via-tb.tb.tb--many .tb-passes .tb-pass__id { display: flex; min-height: 0; }
+  .via-tb.tb.tb--many .tb-passes .tb-pass__name { font-size: max(14px, .95em); }
+  .via-tb.tb.tb--many .tb-passes .tb-pass__count { justify-self: start; align-self: start; font-size: max(15px, 1.05em); }
+  .via-tb.tb.tb--many .tb-passes .tb-pass__count span { display: inline; font-size: .85em; }
+  .via-tb.tb.tb--many .tb-passes :is(.tb-pass__page, .tb-pass__hits, .tb-pass__flag, .tb-pass__meta) { display: none; }
+  .via-tb.tb.tb--many .tb-pass[data-estado]:not([data-estado='']) .tb-pass__id::after { display: none; }
+}
+@media (max-width: 380px) {
+  .via-tb.tb .tb-tool--zoom { padding: 0; border-radius: 50%; } .via-tb.tb .tb-tool--zoom .tb-tool__txt { display: none; }
+  .via-tb.tb.tb--many .tb-passes .tb-pass { gap: 0 .3em; padding-inline: .7em .15em; } .via-tb.tb.tb--many .tb-passes .tb-pass__av { width: 1.7em; }
+}
+/* de dos a cuatro en un móvil bajo: caben el nombre y la cuenta, sin estrellitas que se salgan */
+@media (max-width: 640px) and (max-height: 700px) {
+  .via-tb.tb:not(.tb--many) .tb-passes .tb-pass { grid-template: 'av id' auto 'av count' auto / auto minmax(0, 1fr); justify-content: start; gap: 0 .45em; min-height: 46px; }
+  .via-tb.tb:not(.tb--many) .tb-passes .tb-pass__id { display: flex; min-height: 0; }
+  .via-tb.tb:not(.tb--many) .tb-passes .tb-pass__name { font-size: max(14px, .95em); }
+  .via-tb.tb:not(.tb--many) .tb-passes .tb-pass__count { justify-self: start; font-size: max(15px, 1.05em); }
+  .via-tb.tb:not(.tb--many) .tb-passes .tb-pass__count span { font-size: .87em; }
+  .via-tb.tb:not(.tb--many) .tb-passes :is(.tb-pass__hits, .tb-pass__flag) { display: none; }
+  .via-tb.tb:not(.tb--many) .tb-passes:has(> :nth-child(4)) .tb-pass { gap: 0 .3em; padding-inline: .65em .2em; }
+  .via-tb.tb.tb--many .tb-passes .tb-pass { min-height: 40px; padding-block: .1em; }
+}
+
+@media (max-width: 640px) { .large-text .via-tb.tb.tb--many .tb-passes .tb-pass__name { font-size: 14px; letter-spacing: -.02em; } }
+/* cinco o seis con letra grande en una pantalla baja: de dos en dos, para que quepan todos */
+@media (min-width: 1001px) and (max-height: 900px) {
+  .large-text .via-tb.tb.tb--many .tb-passes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35em; }
+  .large-text .via-tb.tb.tb--many .tb-passes .tb-pass { grid-template: 'av id' auto 'av count' auto / auto minmax(0, 1fr); align-items: center; gap: 0 .45em; min-height: 46px; padding: .25em .35em .25em .8em; }
+  .large-text .via-tb.tb.tb--many .tb-passes .tb-pass__count { justify-self: start; } .large-text .via-tb.tb.tb--many .tb-passes .tb-pass__count span { display: inline; font-size: .85em; }
+  .large-text .via-tb.tb.tb--many .tb-passes :is(.tb-pass__page, .tb-pass__hits, .tb-pass__flag, .tb-pass__meta) { display: none; }
+}
+/* móvil tumbado: letra mínima y, con cinco o seis, las dos filas de pasaportes enteras (cara y «1/3») */
+@media (min-width: 641px) and (max-height: 520px) {
+  .via-tb.tb .tb__side:has(.tb-pass:nth-child(3)) .tb-passes { grid-template-columns: repeat(3, minmax(0, 1fr)); } .via-tb.tb .tb__side:has(.tb-pass:nth-child(3)) .tb-passes :is(.tb-pass__id, .tb-pass__flag) { display: none; }
+  .via-tb.tb .tb-passes .tb-pass__name { font-size: 13px; } .via-tb.tb .tb-passes .tb-pass__count span { font-size: .9em; } .via-tb.tb .tb-passes .tb-pass__count { font-size: 15px; } .via-tb.tb .via-reloj__n, .via-tb.tb .tb-dest__key { font-size: 13px; }
+  .via-tb.tb.tb--many .tb-passes .tb-pass { min-height: 27px; padding-block: 0; } .via-tb.tb.tb--many .tb-passes .tb-pass__hits { display: none; }
+  .via-tb.tb.tb--many .tb-passes .tb-pass__count { align-self: center; grid-row: 1 / -1; }
+}
+
+/* con cinco o seis: el truco, en su hueco junto a los emblemas (en el móvil, junto a la cuenta), y «Tú», en el borde; las caras quedan limpias */
+.via-tb.tb .tb-passes .via-tu { top: -.8em; }
+@media (min-width: 641px) and (min-height: 700px) {
+  .via-tb.tb .tb-passes .tb-pass--compact .tb-pass__item { display: block; } .via-tb.tb .tb-passes .tb-pass--compact .tb-pass__bag { display: none; }
+  .via-tb.tb .tb-passes .tb-pass--compact .tb-pass__hits { margin: 1.35em 0 0; }
+}
+@media (max-width: 640px) and (max-height: 700px) { .via-tb.tb .tb-passes .tb-pass__bag { left: calc(100% + 2.5em); top: auto; bottom: -.2em; width: 1.4em; height: 1.4em; } .via-tb.tb:not(.tb--many) .tb-passes:has(> :nth-child(4)) .tb-pass__bag { left: calc(100% + 1.85em); width: 1.15em; height: 1.15em; } }
+@media (max-width: 640px) { .via-tb.tb.tb--many .tb-passes .tb-pass__bag { left: calc(100% + 2.5em); top: auto; bottom: -.2em; width: 1.4em; height: 1.4em; } }
+
+/* elegir planeta: la asignatura también se lee */
+.via-tb.tb .tb-pick__opt > span:last-child { font-size: max(13px, .8em); line-height: 1.15; text-wrap: balance; }
+
+/* tableta de pie con cuatro: uno debajo de otro, en el hueco de al lado de la tarjeta, que crece y encoge sin empujarlos fuera */
+@media (max-width: 1000px) and (min-width: 641px) and (min-height: 900px) {
+  .via-tb.tb:not(.tb--many) .tb__side:has(.tb-pass:nth-child(4)) { grid-template: 'head turn' auto 'passes turn' minmax(0, 1fr) / minmax(0, .9fr) minmax(0, 1.1fr); align-content: start; }
+  .via-tb.tb:not(.tb--many) .tb__side:has(.tb-pass:nth-child(4)) .tb-turn { grid-row: 1 / 3; align-self: start; }
+  .via-tb.tb:not(.tb--many) .tb__side:has(.tb-pass:nth-child(4)) .tb-passes { grid-template-columns: minmax(0, 1fr); align-content: start; }
+}
+@media (max-width: 1000px) and (min-width: 641px) and (min-height: 900px) and (max-height: 1100px) { .via-tb.tb:not(.tb--many) .tb__side:has(.tb-pass:nth-child(4)) .tb-passes { font-size: .88em; gap: .3em; } }
+
+/* sacar a alguien: el botón sigue midiendo 44 px, pero no le tapa la cara */
+.via-espera .via-sitio__sacar { top: -.5rem; right: -.5rem; background: none; box-shadow: none; border-color: transparent; opacity: 1; } .via-espera .via-sitio__sacar svg { width: 1rem; height: 1rem; padding: .2rem; box-sizing: content-box; border-radius: 50%; background: #3A1330; }
+
+/* ───── tableta de pie: hay sitio de sobra, así que todo más grande ───── */
+@media (max-width: 1000px) and (min-width: 641px) and (min-height: 900px) {
+  .via-tb.tb { font-size: clamp(15px * var(--ts), min(2.1vw, 1.5dvh) * var(--ts), 22px * var(--ts)); }
+  .via-tb.tb .tb__side { align-content: center; gap: .9em .8em; }
+  .via-tb.tb .tb-turn { padding-block: .8em 1em; }
+  .via-espera__rejilla { grid-template: 'codigo nivel' auto 'gente gente' auto 'partida partida' auto / minmax(0, 1.1fr) minmax(0, 1fr); align-content: safe center; gap: 1.1rem; }
+  .via-espera .via-dificultad { align-content: center; } .via-espera .via-sitios { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .via-espera .via-lista-planetas svg { width: 4.4rem; height: 4.4rem; } .via-espera .via-lista-planetas li { width: 7rem; } .via-espera .via-lista-planetas b { font-size: var(--fs-sm); }
+  .via-pie { flex-wrap: wrap; justify-content: space-between; } .via-pie__aviso { order: -1; flex: 1 1 100%; text-align: center; font-size: var(--fs-lg); } .via-pie > :last-child { margin-inline-start: auto; }
+}
+@media (max-width: 1000px) and (min-width: 780px) and (min-height: 1150px) { .via-espera .via-panel { zoom: 1.12; } }
+
+/* ───── modo tranquilo: el aparato va lento de forma sostenida (ritmo.js) y se paran los adornos. No se quita nada de la vista:
+   se quedan en su sitio, quietos, y sigue moviéndose lo que dice algo (a quién le toca, el dado, los números, la puerta, las sorpresas) ───── */
+.via-tb.tb .tb-board.is-tranquilo :is(.tb-spin, .tb-bob, .tb-zz, .tb-fly, .tb-shoot, .tb-tk__float, .tb-juguete-wobble, .tb-solar-moon, .tb-solar-arrow, .tb-beat:not(.tb-gate__enter), [class*='tga-']) { animation: none; }
+.via-tb.tb .tb-board.is-tranquilo .tb-solar-arrow { opacity: 1; }

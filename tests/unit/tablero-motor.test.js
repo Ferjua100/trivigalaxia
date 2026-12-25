@@ -6,6 +6,7 @@ import { EXAMPLES } from '../../public/dev/viaje-ejemplos.js';
 import * as R from '../../server/realtime/board-lib/round.js';
 import * as T from '../../server/realtime/board-lib/turn.js';
 import { BOARD_TIMINGS, mergeTimings } from '../../server/realtime/board-lib/timings.js';
+import { leverSides } from '../../shared/tablero/mecanicas.js';
 import { MAPS } from '../../shared/tablero/mapas/datos.js';
 import { MENTIONS } from '../../shared/tablero/online.js';
 import { luckyNumbers, reachable } from '../../shared/tablero/reglas.js';
@@ -68,6 +69,44 @@ describe('el turno', () => {
         const after = T.go(ctxOf({ ...game, trip: { ...game.trip, train: null } }), comet.now, comet.c.id, rnd), throws = after.events.filter((e) => e.t === 'dado');
         assert.ok(throws.length >= 1 && throws[0].n >= 2, mapa);
       }
+    }
+  });
+  it('la palanca solo se pregunta si a cada lado pasa algo distinto', () => {
+    const { game, rnd } = newGame({ mapa: 'juguete' }), at = (train, cells) => ({ ...game, trip: { ...game.trip, round: 3, train }, players: game.players.map((p, i) => ({ ...p, cell: cells[i] })) });
+    const cross = (g) => T.go(ctxOf(g), { retry: null, used: null, options: [{ id: 1, path: [0, 1] }] }, 1, rnd), seen = new Set();
+    for (let train = 0; train <= 30; train++) for (let other = 1; other <= 30; other++) {
+      const g = at({ at: train, lever: 'derecha' }, [30, other, 30]), after = cross(g), sides = leverSides(R.specFor(g), g.trip, [{ ...g.players[0], cell: 1 }, ...g.players.slice(1)], 0);
+      const same = JSON.stringify(sides.izquierda) === JSON.stringify(sides.derecha);
+      assert.equal(after.phase === 'palanca', !same, `tren en ${train}, otra ficha en ${other}`);
+      if (after.phase === 'palanca') { assert.deepEqual(after.now.sides, sides); assert.equal(T.lever(ctxOf(after.game), after.now, null, rnd).now.sides, null); }
+      seen.add(after.phase);
+    }
+    assert.ok(seen.has('palanca') && seen.size > 1);
+  });
+  it('lo que se elige solo no aleja nunca de la Gran Estrella con todos los emblemas', () => {
+    for (const [mapa, cell, want] of [['juguete', 32, 33], ['estelar', 40, 41]]) {          // los dos casos que salieron en las pruebas
+      const { game } = newGame({ mapa }), at = put(game, 0, { cell, emblems: PACKS.slice(0, 3) });
+      assert.equal(T.bestOption(ctxOf(at), { n: 1 }), want, mapa);
+    }
+    for (const { id: mapa } of MAPS) for (const emblems of [3, 4, 6]) {
+      const { game } = newGame({ mapa, emblems }), spec = R.specFor(game), all = PACKS.slice(0, emblems);
+      for (const { id: cell, kind, star } of spec.cells) for (let n = 1; n <= 6; n++) {
+        if (star || kind === 'worm') continue;
+        const ctxGame = ctxOf(put(game, 0, { cell, emblems: all })), found = T.options(ctxGame, { n }), best = T.bestOption(ctxGame, { n });
+        const left = (id) => T.stepsLeft(spec, spec.cells[id].kind === 'worm' ? spec.cells[id].mate : id, { emblems: all });
+        assert.ok(found.every((option) => left(best) <= left(option.id)), `${mapa}, ${emblems}: desde ${cell} con un ${n} va a ${best}`);
+        if (spec.cells[cell].arm != null) assert.ok(left(best) < left(cell), 'en el tramo final, siempre hacia la estrella');
+      }
+    }
+  });
+  it('«justo» lleva las casillas de las estaciones que se clavan, y no sale con la Gran Estrella ni en la partida rápida', () => {
+    for (const quick of [false, true]) {
+      const { game } = newGame({ mapa: 'estelar', quick }), spec = R.specFor(game);
+      const from = spec.cells.find((c) => c.kind !== 'station' && c.arm == null && reachable(spec, c.id, 1, { emblems: [] }).some((o) => o.emblem)), lucky = T.roll(ctxOf(put(game, 0, { cell: from.id })), { retry: null, used: null }, () => 0);
+      const nailed = reachable(spec, from.id, 1, { emblems: [] }).filter((o) => o.emblem).map((o) => o.id);
+      assert.deepEqual(lucky.events.filter((e) => e.t === 'justo'), quick ? [] : [{ t: 'justo', player: 0, n: 1, cells: nailed }]);
+      const last = spec.cells.find((c) => !c.star && c.arm != null && reachable(spec, c.id, 1, { emblems: PACKS.slice(0, 3) }).some((o) => o.id === spec.star));
+      assert.ok(!T.roll(ctxOf(put(game, 0, { cell: last.id, emblems: PACKS.slice(0, 3) })), { retry: null, used: null }, () => 0).events.some((e) => e.t === 'justo'));
     }
   });
   it('nada de lo que recibe cambia: devuelve copias', () => {

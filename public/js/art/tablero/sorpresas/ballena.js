@@ -51,6 +51,9 @@ export function mount(board, o) {
   const { base } = o, k = base.k, K = board.paints.top, s = scene(), home = board.loose?.home ?? null, air = board.layers.air;
   const { players } = o, SIZE = 0.98 * k, den = home ? { x: home.x, y: home.y, s: home.s * 0.29 } : { x: -40 * k, y: base.H * 0.3, s: 0.3 * k };      // den: su rincón, y el tamaño con el que calza con el dibujo pequeño
   const stops = base.vertical ? [[0.42, 0.34], [0.52, 0.6]] : [[0.36, 0.44], [0.6, 0.56]], [A, B] = stops.map(([x, y]) => ({ x: base.W * x, y: base.H * y })), out = { x: base.W + 330 * k, y: base.H * 0.2 };
+  // «¡Ya voy!» va por debajo de los números que hacen falta, y ellos le buscan otro sitio: lo que importa para jugar es el número
+  const side = den.x < base.W / 2 ? 0.36 : -0.36, says = { x: home ? den.x : 70 * k, y: den.y - (home ? 190 * den.s + (base.vertical ? 36 * k : 0) : 60 * k) }, wide = 160 * k, mid = says.x + side * wide / 2;
+  board.avoid = [{ x0: mid - wide / 2, y0: says.y - 68 * k, x1: mid + wide / 2, y1: says.y }];
   let call = null, extras = [], seen = players;
   const extra = (host, node) => { extras.push(node); host.appendChild(node); return node; };
   const tidy = () => { extras.forEach((n) => n.remove()); extras = []; home?.node.classList.remove('is-gone'); };
@@ -64,10 +67,10 @@ export function mount(board, o) {
   function peek(on) {
     call?.remove(); call = null; home?.node.classList.toggle('is-awake', on);
     if (!on) return;
-    const right = den.x < base.W / 2, w = home ? null : whale(K);
+    const w = home ? null : whale(K);
     if (w) w.node.style.transform = pose({ x: 40 * k, y: den.y }, 0.4 * k);      // en este mapa no cabe su rincón: asoma por el borde
-    call = g({ class: 'tb-sor-call' }, [w?.node, g({ transform: tr(home ? den.x : 70 * k, den.y - (home ? 190 * den.s : 60 * k), k) }, [bubble('¡Ya voy!', { size: 27, side: right ? 0.36 : -0.36 })])]);
-    air.appendChild(call);
+    call = g({ class: 'tb-sor-call' }, [w?.node, g({ transform: tr(says.x, says.y, k) }, [bubble('¡Ya voy!', { size: 27, side })])]);
+    board.layers.names.appendChild(call);
   }
   function drops(at, n = 16) {
     const cols = ['#BFEBFF', '#7FD0FF', '#FFFFFF', '#FFE27A'];
@@ -152,7 +155,7 @@ export function mount(board, o) {
     },
     finish: () => s.finish(),
     pause: (on) => s.pause(on),
-    destroy() { s.finish(); tidy(); peek(false); },
+    destroy() { board.avoid = []; s.finish(); tidy(); peek(false); },
   };
   return api;
 }

@@ -2,7 +2,7 @@
 // sus piezas (`kit`). Las reglas de cada juego están en minis/ y son puras; aquí no se sabe de ninguna.
 //   begin(room, events)      sortea uno que se pueda jugar y lo explica; si no hay ninguno, a la ronda siguiente
 //   expire(room)             se ha acabado el tiempo de su fase o del tramo
-//   play(room, member, { n, play }) · card(room, member, id)
+//   play(room, member, { n, play }) · card(room, member, id) · ready(room, member): «Seguir», al ver las soluciones
 //   checkOver(room)          ¿ya no se espera a nadie?
 //   go(room) · stop(room)    enciende y apaga lo que late mientras se juega (el segundero y el aviso junto)
 //   forget(room, member)     se ha ido
@@ -12,9 +12,12 @@ import { dealItems } from '../../../shared/tablero/mecanicas.js';
 import { MINIS } from '../../../shared/tablero/online.js';
 import { errors } from '../../lib/errors.js';
 import { rtError } from '../lib/config.js';
+import { READING } from './minis/filtros.js';
 import { activePlayers } from './views.js';
 
 const JOIN_MS = 250;                                   // los avisos para todos se juntan: uno en este rato como mucho
+const SOLUTION_S = 4;                                  // ver las soluciones: esto y lo que se tarde en leer las explicaciones
+const lettersOf = ({ reveal }) => String(reveal?.explanation ?? '').length;
 
 export function createMini({ hub, rnd, memberOf, pawnOf, isIn, waitedFor, enter, arm, newRound }) {
   const { ctx } = hub;
@@ -152,6 +155,12 @@ export function createMini({ hub, rnd, memberOf, pawnOf, isIn, waitedFor, enter,
       if (here.length) nextPart(room); else judge(room);
       return room.game.phase !== 'mini-juega';                                    // de tramo a tramo no se manda la instantánea entera
     }
+    if (phase === 'mini-solucion') {
+      const here = activePlayers(room).filter((member) => mini.playing.includes(member.id) && waitedFor(room, member));
+      if (!here.length || here.some((member) => !mini.done.includes(member.id))) return false;
+      deal(room);
+      return true;
+    }
     if (phase !== 'mini-objeto') return false;
     const choosing = Object.keys(mini.cards).filter((id) => mini.cards[id].length > 1);
     if (!choosing.length || choosing.some((id) => !mini.picks[id] && !memberOf(room, id).left && waitedFor(room, memberOf(room, id)))) return false;
@@ -173,8 +182,15 @@ export function createMini({ hub, rnd, memberOf, pawnOf, isIn, waitedFor, enter,
       if (userId !== null) ctx.services.questions.markSeen(userId, [...new Set(list.map(({ question }) => question.id))]);
     }
     const played = mini.playing.filter((id) => touched.includes(id));
-    Object.assign(mini, { stage: 'solucion', part: null, partEndsAt: null, well: Object.fromEntries(played.map((id) => [id, Boolean(well[id])])), state: null, preload: null });
-    enter(room, 'mini-solucion');
+    Object.assign(mini, { stage: 'solucion', part: null, partEndsAt: null, done: [], well: Object.fromEntries(played.map((id) => [id, Boolean(well[id])])), state: null, preload: null });
+    const reading = Object.entries(mini.solutions).map(([id, list]) => SOLUTION_S + list.reduce((s, one) => s + lettersOf(one) / READING[hub.questions.levelOf(memberOf(room, id))], 0));
+    enter(room, 'mini-solucion', { ms: Math.max(hub.timings['mini-solucionMs'], Math.min(hub.timings.solutionMaxMs, scaled(1000 * Math.max(0, ...reading)))) });
+  }
+  /** Ya ha leído las suyas: con todos, se sigue sin esperar al reloj. Mientras, `done` dice quién está. */
+  function ready(room, member) {
+    const { mini } = room.game;
+    if (!mini.done.includes(member.id)) mini.done.push(member.id);
+    if (!checkOver(room)) hub.broadcastRoom(room);
   }
   function deal(room) {
     const { mini, players } = room.game, here = (id) => { const member = memberOf(room, id); return !member.left && member.connected && isIn(pawnOf(room, member)); };
@@ -216,5 +232,5 @@ export function createMini({ hub, rnd, memberOf, pawnOf, isIn, waitedFor, enter,
     if (mini?.state && mini.stage === 'juega') tellAll(room);
   }
 
-  return { begin, expire, play, card, checkOver, go, stop, forget };
+  return { begin, expire, play, card, ready, checkOver, go, stop, forget };
 }

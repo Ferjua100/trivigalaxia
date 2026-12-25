@@ -9,7 +9,7 @@
 //   retry(ctxGame, now)                        juega el emblema de su estación sin tirar
 //   takeNumber(ctxGame, now, n, rnd)           con cuál de los dos dados se queda · push(ctxGame, now, n, rnd): el Empujón
 //   options(ctxGame, now)                      lo que da reachable() para now.n, con los emblemas de quien juega
-//   bestOption(ctxGame, now)                   a dónde va si se le acaba el tiempo: emblema > puerta o estrella > más cerca de una estación que falta > la primera
+//   bestOption(ctxGame, now)                   a dónde va si se le acaba el tiempo: emblema > lo más cerca de la Gran Estrella (con todos) o de una estación que falta
 //   bestNumber(ctxGame, now)                   lo mismo para el número
 //   go(ctxGame, now, to, rnd)                  mueve y, si pasa por el cruce, pregunta por la palanca; si no, resuelve la casilla
 //   lever(ctxGame, now, side, rnd)             pone la palanca (null: como está) y resuelve la casilla
@@ -17,11 +17,11 @@
 //   afterAnswer(ctxGame, now, right, { touched, rnd })   emblema, segunda pregunta, final, estrellita o se acaba el turno (phase null)
 //
 // `ctxGame`: { game, spec } con spec = specFor(game), el mapa SIN girar. Juega siempre game.players[game.turn].
-// `now` (lo que se manda de él lo elige views.js): { retry, brought, final, used, second, numbers, roll, n, comet, options, path, ask: { packId, why, emblem, try, tries } }
-import { crossesSwitch, itemNumbers, lightStar, RULES, setLever, starGift, triesLeft } from '../../../shared/tablero/mecanicas.js';
+// `now` (lo que se manda de él lo elige views.js): { retry, brought, final, used, second, numbers, roll, n, comet, options, sides, ask: { packId, why, emblem, try, tries } }
+import { crossesSwitch, itemNumbers, leverSides, lightStar, LEVERS, RULES, setLever, starGift, triesLeft } from '../../../shared/tablero/mecanicas.js';
 import { exits, hasAllEmblems, landing, reachable, turnStart } from '../../../shared/tablero/reglas.js';
 import { rtError } from '../lib/config.js';
-import { liveSpec } from './round.js';
+import { liveSpec, seen } from './round.js';
 
 const die = (rnd, from = 1) => from + Math.min(6 - from, Math.floor(rnd() * (7 - from)));
 const pick = (list, rnd) => list[Math.min(list.length - 1, Math.floor(rnd() * list.length))];
@@ -101,23 +101,28 @@ function arrive(ctxGame, now, rnd, events) {
   return go(ctxGame, next, found[0].id, rnd, events);
 }
 
-/** Pasos que hay desde cada casilla hasta la más cercana de `goals`, sin entrar en el tramo final. */
-function stepsTo(spec, from, goals) {
-  const seen = new Set([from]);
-  for (let ring = [from], steps = 0; ring.length; steps++) {
-    if (ring.some((id) => goals.has(id))) return steps;
-    ring = ring.flatMap((id) => exits(spec.cells, id)).filter((id) => !seen.has(id) && spec.cells[id].arm == null && !spec.cells[id].star && seen.add(id));
+/** Pasos que hay desde una casilla hasta la más cercana de lo que busca: con todos los emblemas, la Gran Estrella; si no, una estación que le falte (y no se entra en el tramo final). */
+export function stepsLeft(spec, from, { emblems }) {
+  const all = hasAllEmblems(spec, emblems), wanted = (c) => (all ? c.star : c.kind === 'station' && !emblems.includes(c.pack.id));
+  if (wanted(spec.cells[from])) return 0;
+  const seenLinks = new Set();
+  for (let ring = [[from, -1]], steps = 1; ring.length; steps++) {
+    const next = [];
+    for (const [id, prev] of ring) for (const to of exits(spec.cells, id, prev)) {
+      const c = spec.cells[to], link = `${id}>${to}`;
+      if (seenLinks.has(link) || (!all && (c.star || c.arm != null))) continue;
+      if (wanted(c)) return steps;
+      seenLinks.add(link);
+      next.push([to, id]);
+    }
+    ring = next;
   }
   return Infinity;
 }
 /** Lo bueno que es un destino: más, mejor. */
 function worth(spec, player, option) {
   const c = spec.cells[option.id];
-  if (option.emblem) return 1000;
-  if (c.star || c.arm != null) return 900 + (c.star ? 50 : 0);
-  const all = hasAllEmblems(spec, player.emblems), goals = new Set(all ? spec.gates : spec.cells.filter((x) => x.kind === 'station' && !player.emblems.includes(x.pack.id)).map((x) => x.id));
-  if (all && goals.has(c.id)) return 900;
-  return 500 - Math.min(400, stepsTo(spec, c.kind === 'worm' ? c.mate : c.id, goals));
+  return option.emblem ? 1000 : 500 - Math.min(400, stepsLeft(spec, c.kind === 'worm' ? c.mate : c.id, player));
 }
 function bestOf(ctxGame, now) {
   const spec = liveSpec(ctxGame), player = me(ctxGame);
@@ -130,12 +135,16 @@ export function go(ctxGame, now, to, rnd, events = []) {
   const { game, spec } = ctxGame, option = now.options?.find((x) => x.id === to);
   if (!option) throw refuse('Ahí no puedes llegar con esa tirada.');
   const next = { game: withMe(game, { cell: to, brought: false }), spec }, moved = [...events, { t: 'mueve', player: game.turn, path: option.path }];
-  if (game.trip.train && crossesSwitch(option.path)) return { game: next.game, now: { ...now, options: null }, phase: 'palanca', events: moved };
+  if (game.trip.train && crossesSwitch(option.path)) {
+    const sides = leverSides(spec, game.trip, seen(next.game), game.turn, { done: game.done, last: game.lastRound });
+    const [left, right] = LEVERS.map((side) => sides[side].map(({ player, to }) => `${player}>${to}`).sort().join());
+    if (left !== right) return { game: next.game, now: { ...now, options: null, sides }, phase: 'palanca', events: moved };
+  }                                                                            // da lo mismo cómo esté: no se pregunta
   return settle(next, { ...now, options: null }, rnd, moved);
 }
 export function lever({ game, spec }, now, side, rnd) {
   const train = side === null ? game.trip.train : setLever(game.trip.train, side), changed = train.lever !== game.trip.train.lever;
-  return settle({ game: changed ? { ...game, trip: { ...game.trip, train } } : game, spec }, now, rnd, changed ? [{ t: 'palanca', player: game.turn, lever: train.lever }] : []);
+  return settle({ game: changed ? { ...game, trip: { ...game.trip, train } } : game, spec }, { ...now, sides: null }, rnd, changed ? [{ t: 'palanca', player: game.turn, lever: train.lever }] : []);
 }
 /** Lo que pasa en la casilla en la que ha caído. */
 function settle(ctxGame, now, rnd, events) {

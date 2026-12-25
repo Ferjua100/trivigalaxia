@@ -111,7 +111,7 @@ describe('la Gran Estrella', () => {
     await rig(srv, code, (game) => { for (const i of [1, 2]) Object.assign(game.players[i], { cell: star, emblems: [...game.packs] }); });
     const step = async (plan) => { const { seq } = last(people[0]).game; await answerAll(people, plan); await settled(people, seq); };
     await toQuestion(people);
-    await step(() => false);
+    if (last(people[0]).game.question.why !== 'final') await step(() => false);      // si cae en un remolino, la primera pregunta ya es la final
     while (last(people[0]).game.question?.why !== 'final') {
       await stepOnce(people);
     }

@@ -67,7 +67,7 @@ export function mount(board, o) {
   const leverNode = g({ transform: `translate(${f(spot.x)} ${f(spot.y)})${base.vertical ? ' rotate(90)' : ''} scale(${f((base.vertical ? 1.1 : 1.3) * k * 100) / 100})` }, [stick.node]);
   board.layers.marks.append(marks, pointer, leverNode, chip);
   board.avoid = [base.vertical ? { x0: spot.x - 45 * k, y0: spot.y - 75 * k, x1: spot.x + 75 * k, y1: spot.y + 75 * k } : { x0: spot.x - 75 * k, y0: spot.y - 80 * k, x1: spot.x + 75 * k, y1: spot.y + 40 * k }];      // lo que no debe tapar el número que hace falta
-  let who = null;
+  let who = null, real = null;          // real: cómo está la palanca de verdad mientras alguien mira cómo quedaría
   function setWho(i) {
     who = i; chip.replaceChildren();
     const p = i == null ? null : board.tokenAt(i)?.player; if (!p) return;
@@ -175,12 +175,14 @@ export function mount(board, o) {
   const api = {
     spec: () => base,
     update(next) {
-      s.finish(); tidy(); ghosted.hide();
+      s.finish(); tidy(); ghosted.hide(); real = null;
       ({ trip = trip, players = players, last = false } = next ?? {});
       const moved = trip.train.at !== train.at; round = trip.round; train = { ...trip.train };
       if (moved) { route = rail.route([train.at]); setWho(null); }
       park(); setLeverTo(train.lever); announce(players.map((p) => p.cell));
     },
+    /** Quien decide mira un lado (o ninguno): la palanca, la flecha y las marcas de la vía enseñan por dónde iría. */
+    aim(side) { if (s.busy) return; real ??= train.lever; setLeverTo(side ?? real); announce(); if (side == null) real = null; },
     preview(cell) {
       const me = players[o.you], c = cell == null || !me ? null : base.cells[cell], at = c?.kind === 'worm' ? c.mate : cell;      // el remolino salta antes de que salga el tren
       const on = players.map((p, i) => i).filter((i) => !players[i].away && !players[i].gone), outs = round < 2 ? on.filter((i) => i < o.you).length : last ? on.filter((i) => i >= o.you).length : on.length;      // cuántas veces sale antes de su próximo turno (en la última ronda, las que quedan)
@@ -194,6 +196,7 @@ export function mount(board, o) {
     play(event, { ms }) {
       if (event.t !== 'tren' && event.t !== 'palanca') return Promise.resolve();
       s.finish(); tidy(); ghosted.hide();
+      if (real) { setLeverTo(real); real = null; }
       if (!still(o)) return event.t === 'tren' ? ride(event, ms) : pull(event, ms);
       if (event.t === 'palanca') { setLeverTo(event.lever); setWho(event.player); announce(); return Promise.resolve(); }
       const after = cellsNow().map((c, i) => event.moves.find((m) => m.player === i)?.to ?? c);

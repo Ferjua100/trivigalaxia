@@ -1,0 +1,62 @@
+/* TriviGalaxia · «El Gran Viaje» · MINIJUEGOS: 6 · Caza el cometa y, al final, los TAMAÑOS: tableta y pantallas grandes. Encargo D. Va la última.
+   Todo se mide con el hueco; solo se animan transform y opacity. */
+/* ---------- 6 · Caza el cometa: un carril por cometa. Dos arriba y dos abajo en lo apaisado; cuatro, uno bajo otro, en lo alto ---------- */
+.vm-g--caza { grid-template-rows: auto minmax(0, 1fr) auto; }
+.vm-g--caza .vm-q { margin-top: .75rem; }
+.vm-lane { display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); gap: clamp(.5rem, 1.6cqh, 1rem) clamp(.6rem, 2cqw, 2rem); min-height: 0; width: min(100%, 84rem); margin-inline: auto; }
+.vm-track { position: relative; min-width: 0; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
+.vm-track::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: .35rem; margin-top: -.18rem; opacity: .34; background: radial-gradient(circle, #FFF 0 .15rem, transparent .17rem) 0 50% / 1.5rem 100% repeat-x; }
+button.vm-comet-box { all: unset; box-sizing: border-box; position: relative; min-width: 0; display: grid; justify-items: center; --dir: 1; cursor: pointer; border-radius: 1.4rem; -webkit-tap-highlight-color: transparent; transition: opacity .8s .5s; }
+:where(.vm-comet-box) { position: relative; min-width: 0; display: grid; justify-items: center; }   /* el de la explicación y el del final */
+.vm-comet { width: min(100%, 14rem); height: auto; overflow: visible; position: relative; z-index: 1; }
+:where(.vm-comet-box) .vm-plate { width: 100%; box-sizing: border-box; min-height: clamp(3rem, 11cqh, 5.2rem); margin-top: -.55rem; }
+.vm-lane .vm-comet-box { grid-template-rows: minmax(0, 1fr) auto; width: min(62%, 25rem); height: min(100%, 18rem); padding-top: .5rem; isolation: isolate; }
+.vm-lane .vm-comet { width: 100%; height: 100%; min-height: 0; }
+.vm-lane .vm-plate { z-index: 2; min-height: clamp(2.75rem, 7.4cqh, 5rem); padding-block: .2rem; margin-top: -.3rem; font-size: clamp(1.25rem, .9rem + 1.2cqw, 1.7rem); }
+.vm-lane.has-pics .vm-comet-box { grid-template: minmax(0, 1fr) / minmax(0, .68fr) minmax(0, 1.1fr); align-items: center; width: min(78%, 32rem); height: min(100%, 15rem); padding-block: .3rem; }
+.vm-lane.has-pics .vm-plate { height: 100%; margin: 0 0 0 -.6rem; } .vm-lane.has-pics .vm-tail { left: 26%; width: 60%; top: 26%; } .vm-lane .vm-cont--pic { inset: .4rem .7rem; }
+.vm-lane .vm-comet-box:not(.is-out) { visibility: hidden; } .vm-comet-box:disabled { cursor: default; } .vm-comet-box:focus-visible .vm-plate { box-shadow: var(--focus-ring); }
+.vm-tail { position: absolute; z-index: 0; left: 50%; top: 14%; width: 74%; height: 46%; opacity: 0; pointer-events: none; transition: opacity .4s; transform-origin: 0 50%; transform: scaleX(var(--dir)); background: linear-gradient(90deg, rgba(255, 255, 255, .9), rgba(123, 231, 247, .5) 35%, rgba(123, 231, 247, 0)); clip-path: polygon(0 0, 100% 34%, 72% 50%, 100% 66%, 0 100%); }
+.is-flying .vm-tail { opacity: 1; }
+.vm-comet__hair { transform-origin: 50% 100%; } html:not(.reduce-motion) .vm-lane .vm-comet__hair { animation: vm-tic 1.1s ease-in-out infinite; } .vm-comet__key { transform-origin: 0 50%; }
+.vm-net { position: absolute; z-index: 3; inset: 0 0 auto; margin: auto; width: min(100%, 10rem); height: 80%; pointer-events: none; }
+.vm-lane .vm-comet-box.is-caught .vm-plate { background: #DFF9EA; box-shadow: 0 .3rem 0 #5CC78E, 0 0 0 4px #6FE9A6; }
+.vm-lane .vm-comet-box.is-miss { opacity: .45; } .vm-comet-box.is-miss .vm-plate { background: #C9CDEA; }
+/* las redes que quedan van en la tarjeta, a la altura de «Caza 1 de 2»: abajo hacen falta los carriles */
+.vm-nets { position: absolute; right: 1.1rem; top: -.95rem; margin: 0; display: flex; align-items: center; gap: .3rem; padding: 0 .8rem 0 .35rem; min-height: 1.75rem; border-radius: 1.4rem; background: #1B1D66; box-shadow: 0 0 0 2px #FFF; color: #FFF; font: 600 1rem/1.2 var(--font-display); } .vm-nets .vm-net { position: static; width: 1.6rem; height: auto; }
+@container vm (orientation: portrait) {
+  .vm-lane { grid-template: repeat(4, minmax(0, 1fr)) / minmax(0, 1fr); gap: clamp(.35rem, 1cqh, 1rem); }
+  .vm-lane .vm-comet-box { width: min(66%, 27rem); height: min(100%, 15rem); padding-top: .3rem; } .vm-lane.has-pics .vm-comet-box { width: min(82%, 34rem); height: min(100%, 15rem); }
+}
+@container vm (max-height: 38rem) { .vm-g--caza { gap: .35rem; } .vm-g--caza .vm-pill { min-height: 1.8rem; padding-block: .15rem; } .vm-lane .vm-plate { min-height: 2.75rem; } }
+/* en lo bajo, la tarjeta al lado del cometa: así caben las dos cosas grandes */
+@container vm (max-height: 27rem) and (orientation: landscape) { .vm-lane .vm-comet-box, .vm-lane.has-pics .vm-comet-box { grid-template: minmax(0, 1fr) / minmax(0, .7fr) minmax(0, 1.2fr); align-items: center; width: min(86%, 27rem); padding-block: .1rem; } .vm-lane .vm-plate { margin: 0 0 0 -.5rem; } .vm-lane .vm-tail { left: 22%; width: 60%; top: 26%; } }
+
+/* ---------- móvil: el dibujo encima del texto (al lado no cabían ni dos palabras), el nombre entero y las caritas a la vista ---------- */
+@container vm (orientation: portrait) and (max-width: 480px) {
+  .vm-g--cielo .vm-q.has-pic { padding: .6rem 1rem; } .vm-g--cielo .vm-q.has-pic .vm-q__body { flex-direction: column; gap: .4rem; } .vm-g--cielo .vm-q__pic { height: clamp(4.4rem, 14cqh, 8rem); max-width: 56cqw; } .vm-g--cielo .vm-q.has-pic .vm-speak { top: .5rem; right: .5rem; translate: none; }
+  .vm-top__name { font-size: min(1.2rem, 4.9cqw); white-space: normal; }
+  .vm-tf { gap: .4rem; font-size: min(1.45rem, 6cqw); } .vm-tf .kbd { display: none; } .dyslexia .vm-g--motor input::placeholder { font-size: min(1em, 6cqw); letter-spacing: 0; }
+  .vm-wagon__n i { font-size: min(1.04rem, 4.1cqw); letter-spacing: 0; }
+  .vm-wagon__n:has(i) { font-size: 1rem; line-height: 1; } .vm-wagon__n:has(i) i { font-size: max(13px, min(.9rem, 3.7cqw)); line-height: 1; }
+  .vm-sleep .vm-plate { margin-top: -.4rem; min-height: clamp(2.5rem, 6cqh, 3.4rem); }
+}
+
+/* ---------- tableta de pie: hay sitio de sobra, así que todo crece ---------- */
+@container vm (orientation: portrait) and (min-width: 600px) and (min-height: 820px) {
+  .vm-top { zoom: 1.15; } .vm-q, .vm-pill, .vm-ready, .vm-foot, .vm-wait { zoom: 1.28; }
+  .vm-ex { zoom: 1.24; } .vm-prize { zoom: 1.4; } .vm-end__paper { zoom: 1.32; } .vm-ex__demo { height: 26cqh; }
+  .vm-plate .vm-cont, .vm-lane .vm-plate .vm-cont { font-size: 1.32em; } .vm-tile { font-size: 1.5rem; } .vm-tray__none { font-size: 1.6rem; }
+  .vm-g--fila { align-content: center; } .vm-rail { width: min(100%, 48rem); } .vm-tug { width: 15rem; } .vm-convoy { gap: 1.1rem; } .vm-wagon { height: clamp(4.6rem, 8.6cqh, 7rem); } .has-pics .vm-wagon { height: 11cqh; } .vm-wagon__n { font-size: 1.5rem; width: 6.6rem; } .vm-wagon__n i { font-size: 1.15rem; } .vm-wagon__say { left: 7.6rem; font-size: 1.3rem; } .vm-tray .vm-tile { height: 7rem; flex-basis: 19rem; }
+  .vm-tf { min-height: 6.4rem; font-size: 2.2rem; } .vm-tfs { width: min(100%, 46rem); }
+  .vm-lamp { height: 23cqh; } .vm-lampbox .vm-plate { min-height: 6.4rem; } .vm-sleep .vm-plate { min-height: 4.6rem; width: min(100%, 20rem); }
+  .vm-g--motor .fmt { zoom: 1.22; } .vm-dots { zoom: 1.4; }
+}
+
+/* ---------- pantallas muy grandes: el ordenador de la clase o el proyector se miran de lejos ---------- */
+@container vm (orientation: landscape) and (min-width: 1600px) and (min-height: 850px) {
+  .vm-ex { zoom: 1.4; } .vm-end__paper, .vo-cards { zoom: 1.3; } .vm-end { width: min(100%, 100rem); }
+  .vm-q, .vm-top, .vm-g--motor .vm-play > :not(.vm-q), .vm-kept, .vm-wait, .vm-pill, .vm-tfs, .vm-ready, .vm-dots { zoom: 1.22; }
+  .vm-plate .vm-cont, .vm-tile .vm-cont, .vm-tray__none { font-size: 1.36em; } .vm-wagon__n { font-size: 1.5rem; } .vm-wagon__n i { font-size: 1.2rem; }
+  .vm-nap, .vm-lamps, .vm-lane { width: min(100%, 100rem); } .vm-sleep .vm-plate { width: min(100%, 19rem); } .vm-lampbox .vm-plate { min-height: 6.2rem; }
+}

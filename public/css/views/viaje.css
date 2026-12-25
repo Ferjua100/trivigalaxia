@@ -66,3 +66,9 @@
   .via-ajuste .segmented__opt { padding-inline: .4rem; }
 }
 .high-contrast .via-ajuste, .high-contrast .via-planeta, .high-contrast .via-otro { border-color: #FFFFFF; }
+
+/* letra mínima y por qué no se puede elegir algo (aquí, y no en viaje-tallas.css, que solo la pide la sala y tiene que ser la última) */
+.via-planeta small, .via-planeta__cambiar { font-size: max(13px, var(--fs-xs)); }
+.via-ajuste .segmented__sub { font-size: max(13px, var(--fs-2xs)); }
+:is(.via-crear, .via-modal, .via-mapa) :is(.tb-el-card__blurb, .tb-el-way__sub) { font-size: max(13px, .84em); }
+.via-porque { display: flex; align-items: center; gap: .4rem; color: var(--accent-hi); } .via-porque svg { flex: none; }

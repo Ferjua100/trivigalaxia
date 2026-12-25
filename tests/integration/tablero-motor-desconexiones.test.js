@@ -63,7 +63,7 @@ describe('se va del todo en cada fase', () => {
       // El segundo que se va deja a uno solo: se acaba, sin ganadores.
       await ok(rest[1], 'bd_room_leave');
       const end = await until(rest[0], (msg) => msg.room.phase === 'finished');
-      assert.deepEqual([end.game.final.reason, end.game.final.winners, end.you.paid], ['solo', [], { game: false, win: false }]);
+      assert.deepEqual([end.game.final.reason, end.game.final.winners, end.you.paid], ['solo', [], { game: false, win: false, why: 'corta' }]);
       assert.equal(eventsOf(rest[0]).filter((event) => event.t === 'baja').length, 2);
       inspectAll(people);
       assert.deepEqual(srv.warnings, []);

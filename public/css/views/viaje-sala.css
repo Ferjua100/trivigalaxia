@@ -78,7 +78,6 @@
 .via-turno.es-mio { box-shadow: 0 0 0 .2em var(--accent), var(--sh-2); }
 .via-turno.es-mio .tb-turn__who b { padding: .02em .45em .06em; border-radius: 99px; background: var(--accent); color: var(--accent-ink); }
 .via-turno.es-enviado .tb-turn__slot, .via-turno.es-enviado .tb-turn__acts, .via-turno.es-enviado .via-turno__extra { opacity: .6; pointer-events: none; }
-.via-turno .via-tirar { --btn-h: 2.9em; --btn-fs: 1.15em; --btn-px: 1.1em; font-size: 1em; }
 .via-turno[data-phase='entre'] .tb-turn__avatar { display: none; }
 .via-turno__extra:empty { display: none; }
 .via-turno__extra { grid-column: 1 / -1; display: flex; flex-direction: column; gap: .35em; }
@@ -86,13 +85,14 @@
 .via-turno .tb-turn__acts:has(.vo-two) { height: auto; }
 .via-turno .tb-turn__acts:has(.tb-dests--2, .tb-dests--3, .tb-dests--4, .tb-dests--5, .tb-dests--6) { height: auto; min-height: var(--acts); }      /* «Luego, a…» añade una línea: la tarjeta crece y el objeto baja, nunca encima */
 .via-turno .tb-dests { height: auto; grid-auto-rows: minmax(var(--row), auto); }
+.via-turno .vo-two .vo-num:not(.is-star, .is-on) { box-shadow: 0 0 0 2px #B4BBEA, inset 0 -.28em 0 #CCD1F4; }      /* la tarjeta es blanca: sin borde no parecían botones */
 .via-turno .vo-two { color: var(--ink); gap: .4rem; } .via-turno .vo-two__q { display: none; }
 .via-turno .vo-two .vo-num { padding: .4rem .3rem; } .via-turno .vo-two .vo-num > svg { width: clamp(2.6rem, 9vmin, 3.8rem); }
 .via-pista { margin: 0; color: var(--ink); font: 700 max(12px, .82em)/1.25 var(--font-body); }
 .via-turno .es-ahora { border-color: var(--accent); }
 .tb-turn .tb-dest small.via-luego { color: #4326C4; letter-spacing: 0; text-transform: none; }
 .via-flecha { display: grid; place-items: center; width: 100%; aspect-ratio: 1; font-size: 1.8em; }
-.via-reloj { grid-column: 1 / -1; display: flex; align-items: center; gap: .5em; }
+.via-reloj { grid-column: 1 / -1; display: flex; align-items: center; gap: .5em; min-height: 1.35em; }      /* fija: al crecer el número en los últimos segundos no se mueve nada */
 .via-reloj[hidden], .via-turno[hidden] { display: none; }
 .via-reloj__barra { flex: 1; height: .5em; border-radius: 999px; background: rgba(29, 23, 71, .16); overflow: hidden; }
 .via-reloj__barra i { display: block; width: 100%; height: 100%; border-radius: inherit; background: var(--neb-1); transform-origin: 0 50%; }
@@ -110,47 +110,13 @@
 .via-aviso p { flex: 1; margin: 0; font: 700 max(14px, .98em)/1.3 var(--font-body); }
 .via-aviso__lumi { flex: none; width: 3.4em; line-height: 0; } .via-aviso__lumi > * { width: 100% !important; height: auto; }
 .via-aviso__ok { flex: none; opacity: .8; }
+.via-aviso.es-alto { bottom: auto; top: 4.6em; }      /* bajo el cartel: lo que se mueve va por la parte de abajo */
 .via-aviso:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .via-descansa { position: absolute; left: 50%; top: .7em; z-index: 34; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .3em .9em; width: max-content; max-width: calc(100% - 1.4em); padding: .6em 1.1em; border: 2px solid var(--accent); border-radius: 1.2em; background: #0B0E33; box-shadow: var(--sh-3); }
 .via-descansa b { font: 700 1.15em/1.1 var(--font-display); }
 .via-descansa span { font-weight: 700; }
 .via-pausa { position: absolute; background: rgba(8, 9, 40, .93); }
 
-/* ───── la pregunta ───── */
-.via-q { container-type: size; }
-.via-q .qcard { flex: none; max-height: none; }
-.via-q.has-qimg .qcard__pic { --qpic: clamp(6rem, calc(100cqh - 31rem), 17rem); }
-.via-q.has-qimg .qcard__pic, .via-q.has-qimg .qcard.is-explained .qcard__pic { flex: none; height: var(--qpic); min-height: 0; }
-.via-q.has-qimg .qcard.is-explained .qcard__pic { --qpic: clamp(5rem, calc(100cqh - 38rem), 12rem); }
-.via-q.has-oimg .answer--img { --opic: clamp(3.6rem, calc(50cqh - 17rem), 8rem); }
-.via-q .qcard__text { min-height: 1.3em; }
-@container (max-height: 56rem) { .via-q.is-explained .answer.is-dim { display: none; } }      /* con la explicación delante, solo la buena y la tuya */
-.via-q.is-explained .answers:not(:has(.is-wrong)) { grid-template-columns: minmax(0, 1fr); }
-@media (max-width: 40rem) { .via-q .qcard:not(.is-explained) { padding-bottom: 1.65rem; } }
-@container (max-height: 56rem) {
-  .via-q.has-format .qcard__top { display: none; }
-  .via-q.has-format { --card-min: max(2.8rem, 44px); --card-gap: .45rem; }
-  .via-q.has-format .tb-q__col { gap: .55rem; } .via-q.has-format .fmt { gap: .5rem; }
-  .via-q.has-format .qcard { padding-block: .7rem; }
-}
-/* «Comprobar», siempre a la vista */
-.via-q.has-format:not(.is-explained) .via-q__pie { position: sticky; bottom: 0; z-index: 2; padding: .3rem 0 .2rem; background: linear-gradient(180deg, transparent, rgba(8, 9, 40, .92) 30%); }
-.via-q__alto { display: flex; align-items: center; justify-content: center; gap: .6rem; min-height: 4.4rem; }
-.via-q__alto .tb-q__who { flex: 0 1 auto; min-width: 0; }
-.via-q__alto .tb-q__txt { min-width: 0; }
-.via-q__alto .tb-q__txt b { min-width: 0; } .via-q__alto .tb-q__txt b > span:last-child:not(.tb-q__av) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.via-q__alto .tb-q__who.es-mio { border-color: var(--accent); }
-.via-q__salir { display: none; }
-.via-respuestas { flex: none; min-width: 0; }
-.via-q__pie { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem 1rem; }
-.via-estado { margin: 0; min-height: 1.3em; font: 600 var(--fs-md)/1.3 var(--font-display); text-align: center; }
-.via-estado.es-enviada { color: var(--accent-hi); }
-.via-contestan { display: flex; gap: .55rem; margin: 0; padding: .2rem; list-style: none; }
-.via-contestan li { position: relative; width: 2rem; font-size: .72rem; opacity: .6; }
-.via-contestan li.ha-contestado { opacity: 1; }
-.via-contestan i { position: absolute; left: -.5em; top: -.5em; display: grid; place-items: center; width: 1.7em; height: 1.7em; border-radius: 50%; background: var(--ok); line-height: 0; }
-.tb-q.is-explained .via-contestan { display: none; }
-@media (max-width: 1000px) { .via-q__salir { display: grid; } }
 /* tableta de pie: la tarjeta de turno lleva además el reloj y el objeto, así que el mapa cede un poco; con dos o tres personas, los pasaportes caben a su lado */
 @media (max-width: 1000px) and (min-width: 641px) and (min-height: 700px) {
   .via-tb .tb__map { width: max(12em, min(100%, (100dvh - 33em) * 1.389)); }
@@ -161,8 +127,6 @@
   .via-tb .tb__side:not(:has(.tb-pass:nth-child(4))) .tb-passes { grid-template-columns: minmax(0, 1fr); align-content: start; }
 }
 @media (max-width: 640px) {
-  .via-q__alto { gap: .35rem; min-height: 3.6rem; justify-content: space-between; }
-  .via-q__alto .timer { --size: 3.4rem; }
   .via-ronda b { font-size: 1.1em; }
   .via-volver { width: max(44px, 2.75rem); height: max(44px, 2.75rem); }
   .via-espera { padding-top: .5rem; gap: .6rem; }
@@ -171,17 +135,14 @@
   .via-pie { flex-wrap: wrap; gap: .5rem .8rem; }
   .via-pie__aviso { flex: 1 1 10rem; text-align: center; font-size: var(--fs-sm); }
   .via-pie__boton { flex: 1 1 100%; } .via-pie__boton .btn { width: 100%; }
-  .via-aviso { bottom: auto; top: .5em; z-index: 45; }
+  .via-aviso { bottom: .5em; min-height: 3em; padding-block: .3em; }
 }
 @media (min-width: 641px) and (max-height: 520px) {
   .via-espera { padding-block: .4rem; gap: .4rem; } .via-codigo__lumi { display: none; }
-  .via-q__alto { min-height: 3rem; }
   .via-ronda__aviso { font-size: 11px; }
 }
 
 .via-turno .vo-btn:not(.is-ready) { background: rgba(22, 19, 63, .07); color: #4A4770; box-shadow: inset 0 0 0 2px rgba(22, 19, 63, .28); }      /* la tarjeta es clara */
-
-.via-seguir { -webkit-mask: linear-gradient(90deg, transparent, #000 2rem calc(100% - 2rem), transparent); mask: linear-gradient(90deg, transparent, #000 2rem calc(100% - 2rem), transparent); }      /* la banda de detrás del botón se apaga por los lados */
 
 /* cuál es el mío: con seis pasaportes parecidos hace falta */
 .via-tb .tb-pass { position: relative; }
@@ -205,6 +166,11 @@
 /* los botones no se van con el desplazamiento: una banda opaca abajo, y lo demás pasa por detrás */
 .via-vic .tb-vic__btns { position: sticky; bottom: 0; z-index: 3; align-self: stretch; justify-content: center; margin: 0; padding: .8rem 0 .7rem; background: linear-gradient(transparent, #0B0B30 .8rem); }
 .via-vic .tb-vic__btns { align-items: center; }
+.tb-vic__sub { margin: 0; font: 700 clamp(.95rem, 2.6cqh, 1.35rem)/1.25 var(--font-body); color: #FFE9A8; }
+/* donde casi siempre cabe todo no hace falta banda (se notaba un rectángulo más oscuro) */
+@container (min-width: 641px) and (min-height: 700px) { .via-vic .tb-vic__btns { background: none; } }
+/* en el móvil, lo primero lo tuyo: el premio, y luego quién ha viajado */
+@container (max-width: 640px) { .via-vic .tb-vic__rest { order: 1; } .via-vic .tb-vic__btns { order: 2; } }
 .via-vic .sala-tray__body { top: auto; bottom: calc(100% + .5rem); left: 0; right: auto; transform-origin: 0 100%; }
 @container (max-height: 800px) { .via-vic .tb-vic__hero { width: min(21cqh, 40cqw); margin-bottom: 6cqh; } .via-vic .tb-vic__box { padding-top: 3cqh; } }
 /* móvil apaisado: la fiesta a la izquierda; quién ha viajado, los premios y los botones, a la derecha */

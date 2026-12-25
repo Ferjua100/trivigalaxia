@@ -38,9 +38,10 @@ const PLAYS = Object.freeze({
   play: (msg) => ({ n: v.int(msg.n, 'jugada', { field: 'n', min: 1, max: 10_000 }), play: msg.play }),
   card: (msg) => ({ id: oneOf(msg.id, 'objeto', 'id', Object.keys(ITEMS)) }),
   here: () => ({}),
+  guess: (msg) => ({ n: v.int(msg.n, 'número', { field: 'n', min: 1, max: 6 }) }),
 });
 /** Con qué se contesta a cada uno. Los demás, con la instantánea. */
-const REPLIES = Object.freeze({ answer: S2C.taken, play: S2C.mini, card: S2C.mini });
+const REPLIES = Object.freeze({ answer: S2C.taken, play: S2C.mini, card: S2C.mini, guess: S2C.guess });
 
 export default function register(ctx) {
   const { gateway } = ctx;
@@ -132,7 +133,7 @@ export default function register(ctx) {
     on(C2S[action], REPLIES[action] ?? S2C.room, (conn, msg) => {
       const { room, member } = hub.seatOf(conn);
       limit(conn, action === 'play' ? 'play' : 'act', TOO_FAST);
-      const seq = action === 'here' ? 0 : v.int(msg.seq, 'movimiento', { field: 'seq', min: 0, max: 1_000_000_000 });
+      const seq = ['here', 'guess'].includes(action) ? 0 : v.int(msg.seq, 'movimiento', { field: 'seq', min: 0, max: 1_000_000_000 });
       hub.game.act(room, member, action, { ...read(msg), seq });
     });
   }

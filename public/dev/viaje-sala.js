@@ -1,9 +1,9 @@
 // «El Gran Viaje» en línea · MUESTRA de la sala y la partida, con los mensajes de viaje-ejemplos.js y sin servidor.
 //   (sin parámetros) el índice · ?ver=<ejemplo> una fase: espera, mapa-voto, turno, numero, destino, palanca, planeta, pregunta, solucion, ballena-segunda, fin…
 //   ?ver=crear la pantalla de crear sala · ?ver=guion varios mensajes seguidos en el circuito, con sus animaciones · ?ver=pausa · ?ver=descansando
-//   &tipo=escribir|ordenar|unir|verdadero|larga (con ver=pregunta o solucion) · &soy=p2 la ve otra persona (sin sus preguntas) · &animado=1 también anima el primero
+//   &tipo=escribir|ordenar|ordenar5|unir|verdadero|larga (con ver=pregunta o solucion) · &soy=p2 la ve otra persona (sin sus preguntas) · &animado=1 también anima el primero
 //   &donde=<casilla> quien juega está ahí y le toca tirar (para mirar los números que hacen falta) · &objeto=dados|empujon|carta · &rapida=1 · &sin=1 sin emblemas
-//   &seis=1 la sala llena · &ganan=0|2|3… (con ver=fin) cuánta gente gana
+//   &planetas=4 (con ver=crear) una cuenta con pocos planetas · &seis=1 la sala llena, &cuatro=1 cuatro · &todos=1 quien juega tiene todos los emblemas · &reloj=1 (con ver=fin) acaba por el reloj · &ganan=0|2|3… (con ver=fin) cuánta gente gana
 // Ajustes para mirar: &letra=grande · &contraste=alto · &quieto=1. window.muestra: { br, enviar(mensaje), pantalla }.
 import { h, mount } from '/js/core/dom.js';
 import { sfx } from '/js/audio/sfx.js';
@@ -29,6 +29,7 @@ const br = {
   on(t, fn) { if (!on.has(t)) on.set(t, new Set()); on.get(t).add(fn); return () => on.get(t).delete(fn); },
   left: (ms) => Math.max(0, ms - Date.now()), toLocal: (ms) => ms, serverNow: () => Date.now(),
   act: async (accion, datos = {}) => { log.push([accion, datos]); if (accion === 'answer') { Object.assign(br.you.question, { taken: true, answer: datos.answer }); br.game.question.answered = [...br.game.question.answered, br.you.id]; emit('answered', {}); } document.dispatchEvent(new CustomEvent('jugada', { detail: { accion, datos } })); return {}; },
+  guess: async (n) => { log.push(['guess', n]); br.you.guess = n; },
   emote: (kind, i) => emit('emote', { playerId: br.you.id, kind, i }),
 };
 for (const k of ['config', 'difficulty', 'start', 'vote', 'skip', 'again', 'kick', 'invite', 'leave']) br[k] = async (...a) => { log.push([k, ...a]); return br.snapshot; };
@@ -36,7 +37,7 @@ const nada = () => {}, ctx = {
   signal: new AbortController().signal, session: { me: { username: 'Nora' }, authed: true, refresh: nada }, sfx, tts: { speakQuestion: nada, speakFormat: nada, cancel: nada }, music: { play: nada }, fx: { shake: nada },
   api: { get: async (ruta) => (ruta === '/friends' ? { friends: [] } : { packs: await planetas(), difficulty: 2, difficulties: [1, 2, 3], emblems: 4 }) }, navigate: nada, interval: (fn, ms) => setInterval(fn, ms), timeout: (fn, ms) => setTimeout(fn, ms), setTitle: nada,
 };
-const planetas = async () => (await (await fetch('/content/packs.manifest.json')).json()).packs;
+const planetas = async () => (await (await fetch('/content/packs.manifest.json')).json()).packs.slice(0, Number(q.get('planetas') ?? 99));
 const env = { ctx, code: 'KM7RT', br, go: nada, exit: () => log.push(['salir']) };
 
 let pantalla = null, clase = null;
@@ -55,16 +56,17 @@ const conTiempo = (m, seq, ms) => { const c = structuredClone(m); c.game.seq = s
 /** &tipo=…: la misma fase con otro formato de pregunta. */
 const TIPOS = {
   escribir: { ...EXAMPLES['mini-motor'].you.mini.own.question }, ordenar: { ...EXAMPLES['mini-fila'].you.mini.own.question },
+  ordenar5: { ...EXAMPLES['mini-fila'].you.mini.own.question, id: 'x4', q: 'Escucha y ordena los instrumentos de la orquesta: del que suena más agudo al que suena más grave', items: ['El violín, el más pequeño', 'La viola', 'El violonchelo', 'El contrabajo, enorme', 'El flautín, con sonido de pájaro'].map((text) => ({ text, image: null })), sound: { src: '/dev/nada.mp3', kind: 'clip' } },
   unir: { id: 'x1', packId: 'fauna', d: 2, t: 'match', q: 'Une cada ave con lo que hace con su pico', options: null, image: null, optionImages: null, left: EXAMPLES['mini-estrellas'].you.mini.own.left, right: EXAMPLES['mini-estrellas'].you.mini.own.right, sound: null },
   verdadero: { id: 'x2', packId: 'fauna', d: 2, t: 'truefalse', q: '¿Los murciélagos son aves?', options: null, image: null, optionImages: null, sound: null },
   larga: { id: 'x3', packId: 'fauna', d: 3, t: 'multiple', q: '¿Qué nombre reciben los animales que comen plantas y también otros animales, como el oso pardo o el jabalí?', options: ['Omnívoros, porque comen de todo', 'Herbívoros, porque comen hierba', 'Carnívoros, porque comen carne', 'Insectívoros, porque comen insectos'], image: null, optionImages: null, sound: null },
 };
-const RESPUESTAS = { escribir: 'denominador', ordenar: [2, 3, 0, 1], unir: [0, 3, 1, 2], verdadero: false, larga: 0 };
+const RESPUESTAS = { escribir: 'denominador', ordenar: [2, 3, 0, 1], ordenar5: [4, 0, 1, 2, 3], unir: [0, 3, 1, 2], verdadero: false, larga: 0 };
 
 const E = EXAMPLES, ver = q.get('ver');
 if (ver === 'crear') {
   const [options, maps] = await Promise.all([ctx.api.get('/board/options'), loadMaps()]);
-  const s = Settings({ ctx, maps, options, config: proposal(options) });
+  const s = Settings({ ctx, maps, options, config: proposal(options), onChange: () => {} });
   mount(main, h('section.via-crear', h('h1', 'El Gran Viaje'), s.el)); pantalla = s;
 } else if (ver === 'guion') {
   const { animMs } = await import('/shared/tablero/online.js');
@@ -82,7 +84,10 @@ else if (ver === 'descansando') { const m = structuredClone(E.turno); m.game.pla
   if (q.has('donde')) { const p = m.game.players[m.game.turn]; p.cell = Number(q.get('donde')); m.game.now = { ...m.game.now, retry: null, brought: false }; if (q.has('sin')) p.emblems = []; }
   if (q.has('objeto')) m.game.players[m.game.turn].item = q.get('objeto');
   if (q.has('rapida')) m.game.quick = true;
-  if (q.has('seis')) for (const [i, n] of ['Vega', 'Izan', 'Martina'].entries()) {        // la sala llena
+  if (q.has('seis')) m.room.clockAuto = true;
+  if (q.has('todos')) m.game.players[m.game.turn].emblems = [...m.game.packs];
+  if (q.has('reloj') && m.game?.final) m.game.final.reason = 'reloj';
+  if (q.has('seis') || q.has('cuatro')) for (const [i, n] of ['Vega', 'Izan', 'Martina'].slice(0, q.has('seis') ? 3 : 1).entries()) {        // la sala llena, o cuatro
     const id = `p${m.room.players.length + 1}`; m.room.players.push({ ...m.room.players[1], id, name: n });
     m.game?.players.push({ ...structuredClone(m.game.players[1]), id, cell: 4 + i * 7 }); if (m.game?.final) m.game.final.mentions[id] = 'cometas';
   }

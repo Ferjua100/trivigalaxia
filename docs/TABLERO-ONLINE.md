@@ -135,7 +135,7 @@ De la partida (`game.phase`). «Se acaba» es lo que pasa si nadie hace nada:
 | `turno` | 15 s | quien juega | `bd_roll` · `bd_retry` · `bd_item` (`dados`, `carta`) | juega el emblema si puede; si no, tira |
 | `numero` | 10 s | quien juega | `bd_number` | el número con mejor destino |
 | `destino` | 15 s | quien juega | `bd_go` · `bd_item` (`empujon`) | el mejor destino (`bestOption()`) |
-| `palanca` | 5 s | quien juega | `bd_lever` | se queda como está |
+| `palanca` (solo si cambia algo) | 10 s | quien juega | `bd_lever` | se queda como está |
 | `planeta` | 10 s | quien juega | `bd_planet` | el de un emblema que le falte, o uno al azar |
 | `pregunta` | `answerMs(dificultad, formato)`: la más larga de las servidas | todos | `bd_answer` | cuenta como no contestada |
 | `solucion` | 6 s | quien juega | `bd_next` | sigue |
@@ -144,7 +144,7 @@ De la partida (`game.phase`). «Se acaba» es lo que pasa si nadie hace nada:
 | `ballena-elige` | 12 s | quien falte por elegir | `bd_station` | se queda |
 | `mini-explica` | 6 s; 9 la primera vez que sale ese juego | | | empieza |
 | `mini-juega` | la suma de sus tramos (§8) | todos | `bd_play` | se juzga lo que haya |
-| `mini-solucion` | 8 s | | | |
+| `mini-solucion` | de 8 a 15 s, lo que pida leerlas | todos | `bd_next` | |
 | `mini-objeto` | 5 s | quien pueda elegir | `bd_card` | la primera carta |
 | `fin` | | | | la sala pasa a `finished` |
 
@@ -155,7 +155,7 @@ De la partida (`game.phase`). «Se acaba» es lo que pasa si nadie hace nada:
 - **Destinos**: `reachable(spec, casilla, n, { emblems, stops: game.quick })`. Sin `stops`, solo los de llegada exacta (y la Gran Estrella, aunque sobren pasos). La pantalla calcula lo mismo con la misma función.
 - **Estrellitas** (`lightStar()` y `starGift()` de `mecanicas.js`): se enciende una al acertar la primera pregunta del turno en una casilla que no es una estación que falta, ni la Gran Estrella. Con la tercera, `dealItems({ well: false })` da un objeto; si el hueco está ocupado, las tres se quedan encendidas y el objeto llega al empezar el primer turno con el hueco libre.
 - **Lumi**: `planeta` y luego `pregunta`; no da emblema.
-- **La palanca** (tren, y `crossesSwitch(path)`) va nada más llegar y antes de la pregunta.
+- **La palanca** (tren, y `crossesSwitch(path)`) va nada más llegar y antes de la pregunta, y solo si con cada lado pasa algo distinto (`leverSides()`).
 - **Objetos**: uno por turno. `dados` abre `numero`; `carta` (con su `n`) y `empujon` (con su `n`) van en un solo mensaje, porque la pantalla ya
   enseña antes a dónde lleva cada número con `itemNumbers()` y `reachable()`. El Empujón vale también tras un cometa.
 - **Nadie sabe si ha acertado** hasta `solucion`. Cuando contesta quien juega, a los demás les quedan 5 s (`closing: true`). Si contestan todos los conectados, se cierra ya. Vale lo que llegue hasta 500 ms después.
@@ -182,14 +182,14 @@ primera pregunta final acertada. Quien ya la ha acertado no vuelve a jugar en es
 
 | Qué pasa | Qué se hace |
 |---|---|
-| Se cae la conexión | Se le guarda el sitio y **se le esperan 45 s** (`reconnectGraceMs`). Si es su turno en `turno`, `numero`, `destino`, `palanca` o `planeta`, el reloj espera hasta entonces; en una pregunta sigue corriendo, pero para darlo por no contestado se esperan 6 s más |
+| Se cae la conexión | Se le guarda el sitio y **se le esperan 45 s** (`reconnectGraceMs`). Si es su turno en `turno`, `numero`, `destino`, `palanca` o `planeta`, el reloj espera, 45 s **en todo el turno**; en una pregunta sigue corriendo, pero para darlo por no contestado se esperan 6 s más |
 | Pasan los 45 s | `away: true`: su ficha se queda, su turno se salta (suceso `salta`), el tren no sale por él y no cuenta para nada |
 | Vuelve | Sigue donde estaba con el tiempo que quede. En un minijuego recupera el suyo |
 | Dos turnos seguidos sin tocar nada **[S]** | Como si no estuviera: «Descansando». Vuelve con «¡Ya estoy!» (`bd_here`) o haciendo cualquier cosa. Contestar en el turno de otro también cuenta |
 | Se va (`bd_room_leave`) | `gone: true`: se quita su ficha. No puede volver. Cobra lo que ya llevaba (§9) |
 | Lo expulsan (`bd_kick`) | Lo mismo, y no puede volver a entrar. Solo quien manda, en la espera, en `finished` y jugando con quien esté desconectado o descansando **[S]** |
 | Se va quien manda | Manda el siguiente conectado |
-| Queda una sola persona | `fin` con `reason: 'solo'`: no gana nadie |
+| Queda una sola persona | `fin`. Si ya había llegado a la Gran Estrella, gana (`'estrella'`); si no, `reason: 'solo'`: no gana nadie |
 | No queda nadie conectado | La partida se para (sin gastar reloj) y a los 45 s se cierra la sala |
 | Quien manda apaga el permiso, o lo hace un adulto | `leave` con `not_allowed` |
 
@@ -236,7 +236,7 @@ La instantánea **entera**, con lo suyo. Se manda al entrar, al volver y cada ve
 - **`hits`**: las estrellitas encendidas, de 0 a 3. Con «Solo el tablero» se queda en 0 y no se dibujan.
 - **`room.map`** solo en la fase `map`: `{ stage, endsAt, votes: { p2: 'solar' }, among, winner, how, hops }`. Hasta que acaba `vote`, `winner`, `how` y `hops` son `null`. `how`: 'sorteo' · 'voto' · 'empate' · 'nadie' · 'fijo' (los de `mapReveal()`).
 - **`room.restart`**: `{ back, expected, resumesAt }` en `paused`.
-- **`you.invited`**: `userId` de a quién ha invitado y aún no ha contestado. En `finished`, `you` lleva además `rewards`, `wallet` y `paid: { game, win }`, y `game.final`, `{ reason, winners: [id], mentions: { id: mención } }`.
+- **`you.invited`**: `userId` de a quién ha invitado y aún no ha contestado. En `finished`, `you` lleva además `rewards`, `wallet` y `paid: { game, win, why }`, y `game.final`, `{ reason, winners: [id], mentions: { id: mención } }`.
 
 **`game.now`**, según la fase (si no, `null`):
 
@@ -245,7 +245,7 @@ La instantánea **entera**, con lo suyo. Se manda al entrar, al volver y cada ve
 | `turno` | `{ retry: packId\|null, brought, final: false }`: `brought` cambia «Volver a intentarlo» por «¡A por el emblema!» |
 | `numero` | `{ item: 'dados', numbers: [2, 5] }` |
 | `destino` | `{ roll, n, comet, item, options: [{ id, path }] }`: `roll`, lo que salió; `n`, con lo que mueve; `item`, el usado en este turno |
-| `palanca` · `planeta` | `{ lever }`: cómo está ahora · `{ packs: [ids] }`: los que puede elegir |
+| `palanca` · `planeta` | `{ lever, sides }`: cómo está ahora y a quién recogería a cada lado (§13) · `{ packs: [ids] }`: los que puede elegir |
 
 **La pregunta.** `game.question`, igual para todos: `{ kind: 'turn'|'whale', why: 'casilla'|'lumi'|'emblema'|'final'|'ballena', packId, try, tries, answered: [ids], closing }`; en `solucion`, además
 `right` (si ha acertado quien juega) y `next: 'segunda'|null`. **`you.question`**, la de cada uno:
@@ -289,7 +289,8 @@ Mensajes ligeros, para no repetir la instantánea:
 | `bd_item` | `seq`, `id`, `n` (no en `dados`) | `bd_room` | `turno`: `dados`, `carta` (1-6) · `destino`: `empujon` (uno de `itemNumbers()`) |
 | `bd_number` · `bd_go` · `bd_lever` · `bd_planet` | `seq` y `n` · `to` (id de casilla) · `lever` ('izquierda' o 'derecha') · `packId` | `bd_room` | su fase |
 | `bd_answer` | `seq`, `answer` (como en las demás salas) | `bd_taken` | una vez; repetirla devuelve el mismo acuse |
-| `bd_next` | `seq` | `bd_room` | quien juega, en `solucion` |
+| `bd_next` | `seq` | `bd_room` | quien juega, en `solucion` · cada uno, en `mini-solucion` |
+| `bd_guess` | `n`: 1-6 | `bd_guess` | «¿Qué número saldrá?»: jugando, en cualquier fase (§13) |
 | `bd_station` | `seq`, `cell`: casilla, o `null` = «Me quedo» | `bd_room` | con `you.whale.step === 'elige'`; no se puede cambiar |
 | `bd_play` · `bd_card` | `seq`, `n`, `play` · `seq`, `id` | `bd_mini` | §8 |
 | `bd_here` | `seq` (no se mira) | `bd_room` | «¡Ya estoy!» |
@@ -321,8 +322,8 @@ reproduce **en ese orden y en ese tiempo** (`eventMs()`), y al acabar pone las f
 | `ronda` | `n`, `agenda` | «Ronda 3» y, si toca, «¡Al acabar esta ronda viene la ballena!» |
 | `anuncio` | `what: 'ballena'` | va a empezar algo de todos |
 | `turno` · `salta` | `player` | «¡Te toca!» o de quién es · «Leo está descansando» |
-| `objeto` · `dado` | `player`, `item` · `player`, `n`, `second?` | `board.roll(n)`; con `second`, los dos dados |
-| `justo` | `player`, `n`, `star` | ha salido un número que lleva a una estación que falta (o a la Gran Estrella): «¡Justo, un 4!» |
+| `objeto` · `dado` | `player`, `item` · `player`, `n`, `second?`, `guessed?` | `board.roll(n)`; con `second`, los dos dados. `guessed`: quiénes lo han adivinado (§13) |
+| `justo` | `player`, `n`, `cells` | ha salido el número que clava una estación que falta: «¡Justo, un 4!». `cells`: sus casillas. Con la Gran Estrella no sale (se llega aunque sobren pasos) |
 | `mueve` | `player`, `path` | `board.move()` |
 | `remolino` | `player`, `from`, `to` | `board.warp()` |
 | `cometa` · `estrella` · `palanca` | `player` (y `lever`) | `board.comet()` · `board.starArrive()` · la palanca |
@@ -389,7 +390,7 @@ En todos, `own.done`: ya no puede hacer más en este tramo. Los ejemplos complet
 - **`cielo`**: cada uno, de 2 a 5 frases, las que dé tiempo a leer. `light`: la media de los conectados; quien no ha tocado nada cuenta la mitad (en `motor`, cero). Al final se junta: `well` igual para todos.
 - **`fila`**: grupos de 2 y 3 si son 5, de 3 y 3 si son 6. La pregunta, con más tarjetas que gente. `put` en un hueco ocupado: si las dos son tuyas se cambian; si no, no pasa nada. Listos cuando han pulsado **todos** los del grupo que no están quietos (§13, B); mover algo los quita. `wrong`: «Algo no encaja», las buenas quedan en `fixed`. No se dice quién ha puesto cada tarjeta. `free`: las de quien lleva 8 s sin tocar o se ha caído.
 - **`luces`**: dos tramos de 14 s; en Fácil, **una** ronda que dura los dos (si todos están en Fácil, un solo tramo de 28 s). `good`: ha apagado la buena y esa ronda no cuenta. `forgiven`: en Fácil, la primera de la partida (`game.forgiven`) se perdona.
-- **`estrellas`**: tramos `mirar` (6-10 s, el que más necesite) y `jugar`. Las caras viajan siempre: la pantalla las tapa. Al volver de una pausa o de una caída las enseña otros 3 s y quedan 10 al menos.
+- **`estrellas`**: tramos `mirar` (9-14 s, el que más necesite) y `jugar`. Las caras viajan siempre: la pantalla las tapa. Al volver de una pausa o de una caída las enseña otros 3 s y quedan 10 al menos.
 - **`caza`**: el cometa `i` sale a los `firstMs + i × everyMs`; antes no vale. Al final quedan quietos.
 
 ### 8.3 Pantallas de los minijuegos (D)
@@ -427,7 +428,7 @@ La partida (C) solo hace tres cosas, en `viaje-sala/juego.js`: `mountMini(host, 
 - **Historial**: `activity.recordGame({ mode: 'board', online: true, weeklyPoints: 0, place: null, won: pagada, meta: { mapa, emblems, code } })`. Ni trofeos, ni ligas, ni clasificación semanal. No se escribe en `online_matches`.
 - **Logros**, tres, en `online`: «El Gran Viaje» (terminar 1, 10 y 40; contador `games:board`), «Buscaemblemas» (10, 50 y 200; `board:emblems`) y «Los tres mapas» (terminar en los tres; `board:maps`, que sube la primera vez en cada uno). Solo con partidas que pagan.
 - **Misiones**: ninguna nueva **[S]**: no se puede cumplir a solas. Las de contestar preguntas y ganar en línea avanzan jugando.
-- **Menciones** (`MENTIONS`): a cada uno, una verdadera y distinta, de la más rara a la más corriente; si no queda ninguna, «Ha hecho el viaje entero». Contadores en `stats`: `whaleRides · trainRides · orbitRides · worms · comets · itemsUsed · secondRight · othersRight · steps · answered · asked · right · streak · maxStreak`. Un empate vale para varios, pero solo se le da a uno.
+- **Menciones** (`MENTIONS`): a cada uno, una verdadera y distinta, de la más rara a la más corriente; si no queda ninguna, «Ha hecho el viaje entero». Contadores en `stats`: `whaleRides · trainRides · orbitRides · worms · comets · itemsUsed · guesses · secondRight · othersRight · steps · answered · asked · right · streak · maxStreak`. Un empate vale para varios, pero solo se le da a uno.
 
 ## 10. Pantallas
 
@@ -439,7 +440,7 @@ La partida (C) solo hace tres cosas, en `viaje-sala/juego.js`: `mountMini(host, 
 
 `GET /api/board/options` (A; con sesión) → `{ packs: [{ id, name, subject, emoji, colors, style, custom }], difficulty, difficulties, emblems }`: planetas que valen, dificultad de su curso, las encendidas y los emblemas que se proponen. 403 `locked` (`mode_off`) u `online_off`.
 
-De arriba abajo: **mapa** (`mapChoiceEl()`, sorteo de entrada) · **emblemas** 3, 4 o 6 con lo que dura más o menos entre cuatro (`minutesOf(config, emblems)`: 27, 33 y 42 min; con partida rápida, 23, 27 y 35; solo el tablero, 43, 53 y 66) · **planetas**: la pantalla se abre con tantos como emblemas, sacados al azar; botón «Al azar» y cambio uno a uno; al cambiar los emblemas se quitan o se añaden al azar · **«Con todo» / «Solo el tablero»** ·
+De arriba abajo: **mapa** (`mapChoiceEl()`, sorteo de entrada) · **emblemas** 3, 4 o 6 con lo que dura más o menos entre cuatro (`minutesOf(config, emblems)`: 35, 45 y 60 min; con partida rápida, 30, 35 y 45; solo el tablero, 50, 65 y 80; con reloj, no más que el reloj) · **planetas**: la pantalla se abre con tantos como emblemas, sacados al azar; botón «Al azar» y cambio uno a uno; al cambiar los emblemas se quitan o se añaden al azar · **«Con todo» / «Solo el tablero»** ·
 «Más opciones»: reloj, partida rápida, y sorpresa y minijuegos por separado · «¡Crear sala!». Se puede empezar sin tocar nada. La valida `mergeConfig()`. Los mismos ajustes, en la espera, para quien manda.
 
 ### 10.3 La sala
@@ -459,7 +460,7 @@ De 360×640 a 1920×1080, de pie y apaisado; botones de 44 px o más; todo con t
 
 - La app al arrancar solo trae de más `shared/tablero/version.js` y `online/board-global.js` (5 KB como mucho). Todo lo demás, al entrar en `#/online/viaje…`.
 - El mapa elegido se carga con `loadMap()` en la fase `map`, durante la presentación; para votar se cargan los tres (miniaturas). La sorpresa, al montar el tablero. Cada minijuego, en su explicación.
-- Topes por archivo, sin comprimir: un minijuego 14 KB, `marco.js` 16, una sorpresa 20, el total de `viaje-sala/` 125 (§13), cada CSS 24.
+- Topes por archivo, sin comprimir: un minijuego 14 KB, `marco.js` 16, una sorpresa 20, el total de `viaje-sala/` 140 (§13), cada CSS 24.
 - `bd_room`, menos de 6 KB; `bd_mini`, menos de 3. En reposo, no más animaciones que la demo de hoy (unas 30). Solo `transform` y `opacity`; con la pestaña oculta o la pregunta encima, el tablero en pausa.
 - Al salir: `surprise.destroy()`, `camera.destroy()`, `board.destroy()` y `releaseSheet()`; ni un oyente ni un temporizador detrás.
 
@@ -552,5 +553,79 @@ Lo que se ha cambiado o concretado después de escribir este documento. Lo de aq
 - **Al contestar** pone «Enviando tu respuesta…» hasta el acuse (`bd_taken`), y después «¡Respuesta enviada!».
 - **Peso**: `viaje-sala/` llega a 125 KB sin comprimir; lo nuevo de estilos va en `css/views/viaje-metas.css`.
 - **`ONLINE_TIME_SCALE`** (acelerar los relojes en un servidor de pruebas) no se mira con `NODE_ENV=production`, y nunca lo puede pedir un cliente.
-- **Medido con el servidor** (robots a ritmo supuesto de niño, 4 personas, 24 partidas por caso; minijuegos simulados), a 3, 4 y 6 emblemas: con todo, 30, 37 y 53 min (se anuncian 27, 33 y 42); «Solo el tablero», 43, 52 y 67 (se anuncian 43, 53 y 66). Son supuestos, no niños.
+- **Medido con el servidor** (robots a ritmo supuesto de niño, 4 personas, 24 partidas por caso; minijuegos simulados), a 3, 4 y 6 emblemas: con todo, 30, 37 y 53 min; «Solo el tablero», 43, 52 y 67. Son supuestos, no niños. Vuelto a medir el 25-dic (abajo): lo que se anuncia sale de ahí.
 - **Al tirar**, la tarjeta deja encendido el número que se ha clavado también mientras se elige destino.
+
+### 25-dic · Servidor y reglas, después de las dos pruebas (A)
+
+Lo que cambia en los mensajes, para las pantallas. Los ejemplos de `viaje-ejemplos.js` y el inspector de los tests ya lo llevan.
+
+| Mensaje | Qué cambia | Para qué |
+|---|---|---|
+| `now` en `palanca` | `{ lever, sides: { izquierda: [{ player, to }], derecha: [...] } }` · **10 s** | a quién recogería el tren con la palanca a cada lado y en qué estación lo dejaría, hasta que a cada cual le toque jugar otra vez. En el botón: «Se lleva a Leo a Cronos», «Te lleva a Vital», «No recoge a nadie» |
+| fase `palanca` | **solo la hay si los dos lados dan algo distinto**. Si da lo mismo, no se pregunta y se sigue | no elegir sin sentido |
+| sucesos `anuncio`, `tren`, `giro`, `remolino`, `cometa` | `first: true` la primera vez que salen en la partida, y entonces duran más: `eventMs()` ya suma `ANIM.first` | que dé tiempo a verlo y a leer el cartel. Con `first`, el tren y el giro vacíos duran 3 s o más: esperar a que se vaya la pregunta, enseñar el cartel y después moverlo |
+| suceso `dado` | `guessed: [índices]`, solo si alguien ha adivinado el número | «¡Leo lo ha adivinado!». Quien no acierta no se dice |
+| `bd_guess { n }` → `bd_guess { rid, n }` | **nuevo**, sin `seq`. `you.guess`: el que tiene puesto, o `null` | «¿Qué número saldrá?», para quien espera (abajo) |
+| fase `mini-solucion` | `bd_next` de **todos** (no solo de quien juega). `mini.done` dice quién ha pulsado ya. Dura de 8 a 15 s, según lo que haya que leer | un botón «Seguir»: cuando lo han pulsado todos los que juegan, se sigue |
+| `you.paid` | `{ game, win, why }`: `why` es `null` o una clave de `UNPAID` (`shared/tablero/online.js`), que trae ya la frase | no decir «ya has cobrado tus tres victorias» cuando no es eso |
+| `you.whale.step` | `'puntos'` solo con todos los emblemas de verdad. Quien descansaba y vuelve entra en `whale.can` | «¡Ya tienes todos los emblemas!» ya no sale a quien no los tiene |
+| `room.clockAuto` | `true` si el reloj lo ha puesto el servidor porque sois cinco o seis | «Sois 5: ponemos un reloj de 30 min para que no se haga largo. Lo puedes quitar» |
+| `minutesOf(config, emblemas, personas = 4)` | tercer dato, cuántos sois; con reloj, lo que dura con él. Redondeado a 5 | en la espera, «unos 35 min» con los que hay |
+
+- **«¿Qué número saldrá?»** (`bd_guess`, de 1 a 6): se puede poner y cambiar en cualquier momento de la partida, también mientras otra persona elige, contesta o lee la solución. Se mira en **la próxima tirada de otra persona** (con «Dos dados» vale cualquiera de los dos) y se borra. No da puntos ni premios ni cambia nada: solo la mención «Quien más números ha adivinado». Lo que ha puesto cada cual no lo ve nadie. Cuenta como «estoy aquí» y despierta a quien descansaba.
+- **Se va quien ha acertado la pregunta final mientras se ve la solución**: su acierto ya no cuenta y la partida sigue con el turno siguiente.
+- **Se van los demás**: quien ya había llegado a la Gran Estrella gana (`reason: 'estrella'`), también si se van mientras se ve la solución de la pregunta que acaba de acertar o cuando ya la ha contestado bien. Cobra la victoria si alguno de los que se han ido había jugado de verdad (`BOARD_PRIZES`). `reason: 'solo'` queda para cuando no había llegado nadie.
+- **Modo apagado mientras se elegía el mapa**: si se queda una sola persona, la sala se cierra con `mode_off` en vez de volver a una espera de la que no se puede despegar. En una sala recuperada tras una actualización a la que aún le faltaba el mapa, salir ya no falla.
+- **Los 45 s de espera a quien juega son para todo el turno** (`room.waitedMs`), no para cada caída: gastados, el reloj sigue aunque no esté. En una pregunta, los 6 s de más se dan una vez.
+- **Lo que se elige solo** cuando se acaba el tiempo acerca siempre: con todos los emblemas, a la Gran Estrella (también dentro del tramo final, donde a veces iba hacia atrás).
+- **El suceso `justo`** es `{ player, n, cells }`: las casillas de las estaciones que se han clavado. No sale para la Gran Estrella, a la que se llega aunque sobren pasos, ni en la partida rápida.
+- **«Estrellas dormidas»**: para mirar, 3 s por pareja (9 s con tres, 12 con cuatro) y hasta 14 si hay mucho que leer.
+- **Se proponen 3 emblemas** a todo el mundo (antes, 4 de Media en adelante).
+- **Un reloj cuando sois cinco o seis** (`CROWD`): al llegar la quinta persona a la espera se pone solo el de 30 min (`room.clockAuto: true`, y `config.clock` cambia de verdad) y se quita si volvéis a ser menos. También se quita al encender la partida rápida, que ya acorta, y vuelve si se apaga. En cuanto quien manda toca el reloj, manda lo suyo y no se vuelve a proponer. La partida rápida viene apagada: el número justo es la regla.
+- **Lo que dura** (`MINUTES`, lo que redondea `minutesOf()`): el servidor de verdad con el reloj adelantado y jugadores de mentira a un ritmo **supuesto**; 90 partidas por casilla, los tres mapas por igual. Minutos de media a 3 · 4 · 6 emblemas:
+
+  | Jugadores | Con todo | Con todo, partida rápida | Solo el tablero |
+  |---|---|---|---|
+  | 2 | 23 · 29 · 36 | 19 · 22 · 28 | 29 · 35 · 45 |
+  | 3 | 30 · 36 · 49 | 24 · 28 · 37 | 39 · 50 · 63 |
+  | 4 | 36 · 45 · 61 | 30 · 36 · 46 | 48 · 64 · 78 |
+  | 5 | 44 · 54 · 74 | 35 · 42 · 57 | 62 · 75 · 99 |
+  | 6 | 49 · 61 · 81 | 40 · 50 · 66 | 69 · 87 · 118 |
+
+  Una de cada diez pasa en un tercio de la media. Con 3 emblemas y cinco o seis personas, según lo que se ponga de serie (entre paréntesis, cuántas acaban en la Gran Estrella; las demás, por emblemas):
+
+  | | 5 jugadores | 6 jugadores |
+  |---|---|---|
+  | Sin nada | 43-44 min (todas) | 47-49 min (todas) |
+  | **Reloj de 30** (lo elegido) | 31 min (17-23 %) | 32 min (6-8 %) |
+  | Reloj de 40 | 38 min (59 %) | 41 min (32 %) |
+  | Partida rápida | 35 min (todas) | 40 min (todas) |
+  | Partida rápida y reloj de 40 | 34 min (88 %) | 39 min (68 %) |
+
+  Con el reloj de 30, en más de la mitad ganan varios juntos. Es lo más corto sin tocar el número justo; si se prefiere que casi siempre se llegue a la estrella, basta con cambiar `CROWD`.
+- **Volver a la versión publicada**: si allí se toca cualquier interruptor del Panel, el del tablero se olvida y al avanzar otra vez aparece encendido. Hay que mirarlo después de avanzar.
+
+### 25-dic · Sala, turno, tablero y pregunta, después de las dos pruebas (C)
+
+- **El panel de la pregunta se quedaba invisible** desde la segunda: se despedía con `animate()`, que deja puesto el último estilo (`fill: 'both'`), y el elemento se vuelve a usar. **Regla**: en la partida, lo que se reutiliza se va con una clase (`is-out`) que `show()` quita. La vigilan `tests/unit/tablero-pantallas.test.js` (código) y `tests/integration/tablero-navegador.test.js` (cuatro preguntas seguidas en un navegador; sin Playwright se salta).
+- **La tarjeta**: antes de tirar, las metas son texto y el botón grande es «Tirar el dado»; después de tirar ya no salen. Una casilla corriente es «Pregunta de Fauna» y una estación «Estación Fauna». Dos dados, en fila. La palanca enseña las caras de quienes suben y a qué estación van, y el lado que se mira se enciende en el mapa (`surprise.aim(lado)`).
+- **Sorpresas**: esperan a que se vaya la pregunta, dicen en una frase con dibujo a quién llevan y a dónde (`dibujos.js`) y en el móvil la cámara va con ellas. El cartel va arriba del mapa y el consejo de Lumi, abajo, salvo que lo que explica pase por la mitad de abajo (el tren): entonces va bajo el cartel.
+- **La sala** dice lo que dura con los que sois, que hay un reloj puesto solo (`room.clockAuto`) y por qué no se pueden elegir 6 emblemas.
+- **Dos hojas nuevas**, las últimas en cargar: `viaje-pregunta.css` y `viaje-tallas.css` (letra mínima de 13 px, cinco o seis en el móvil, tableta de pie, móvil tumbado).
+- **Ritmo** (`ritmo.js`): con la pregunta encima no se mueve nada del mapa (`pauseBoard()`). Si el aparato va lento en tres miradas seguidas (un segundo de cada cinco; menos de 27 fotogramas, o uno de cada seis con más de 50 ms), el tablero lleva `.is-tranquilo`: se paran los adornos y sigue moviéndose lo que dice algo (a quién le toca, el dado, los números, la puerta, las sorpresas).
+- `viaje-sala/` pasa de 125 a 140 KB como máximo en la prueba de tamaño.
+
+### 25-dic · Cierre, después de la segunda ronda de pruebas (D)
+
+- **Los minijuegos se cargan sobre la marcha, y la red puede fallar justo ahí.** `juego.js` los pide al anunciarse («Luego: minijuego»); si aun así no llegan, sale «¡Minijuego en marcha!» y se vuelve a probar a los 1,5 s y en cada fase, siempre en la misma capa. Antes quedaba una capa vieja tapando el tablero.
+- **Girar el móvil**: mientras se rehace el tablero, `v.surprise` es una pieza que no hace nada, nunca `null`.
+- **Los botones de destino entran creciendo, sin bajar** (`tb-lift`): si el navegador se queda en el primer fotograma, no pisan la barra del tiempo.
+- **«¡Ya voy!»** (ballena) va por debajo de los números y de los destinos, y los números le buscan otro sitio (`board.avoid`). Al elegir destino no se ve.
+- **Quien espera** puede decir el número también mientras otra persona elige destino, palanca o planeta (se mira en la próxima tirada; no sale a quien tira después) y ve a dónde puede ir quien elige.
+- **El truco que salva la tirada** se dice en dos líneas cortas («Con Empujón / ¡Justo a Cronos!»); la frase entera va en su `aria-label`. `itemShot()` está en `aviso.js`. En los números para elegir, «Estación Cronos» no es lo mismo que «Cronos», y con todos los emblemas se dice lo que falta: «A 3 de la Gran Estrella».
+- **Final por el reloj**: `whyOver()` añade «¡Se acabó el tiempo! Ganan quienes tienen más emblemas.». En el móvil, el premio va antes de la lista.
+- **Con cinco o seis**, el truco va en su hueco junto a los emblemas (en el móvil, junto a la cuenta) y no encima de la cara. En tableta de pie, cuatro pasaportes van uno debajo de otro, al lado de la tarjeta.
+- **Pregunta larga o con letra grande**: si queda algo por debajo, sale «↓ Hay más» (`.hay-mas`).
+- **Volver a la versión publicada y avanzar otra vez** en menos de 15 minutos: quien tenía partida de tablero y ha empezado otra cosa sigue en la nueva, y su sitio del tablero queda libre (`hub.sitsElsewhere()`).
+- **Pruebas**: `tests/integration/tablero-navegador.test.js` tiene ahora cuatro (pregunta visible, red cortada en el minijuego, giro del móvil, barra del tiempo). Piden Playwright con `PLAYWRIGHT_DIR`; sin él se saltan.

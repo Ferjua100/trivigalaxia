@@ -3,11 +3,12 @@
 // Pregunta y segunda pregunta son de pregunta.js; el viaje, de art/tablero/sorpresas/ballena.js.
 import { h, mount } from '/js/core/dom.js';
 import { shortName } from '/js/art/tablero.js';
+import { whalePic } from './dibujos.js';
 import { Clock, enterError } from './comun.js';
 
 export function WhalePanel(env, v) {
   const { ctx, br } = env, title = h('p.tb-turn__who', h('b', 'La ballena')), msg = h('p.tb-turn__msg'), acts = h('div.tb-turn__acts');
-  const clock = Clock({ label: 'Tiempo para elegir' }), el = h('section.tb-turn.via-turno.via-ballena', { aria: { label: 'La ballena' }, hidden: true, style: { '--pc': '#7BE7F7' } }, h('div.tb-turn__row', h('span.via-ballena__ico', { aria: { hidden: 'true' } }, '🐋'), title), msg, acts, clock.el);
+  const clock = Clock({ label: 'Tiempo para elegir' }), el = h('section.tb-turn.via-turno.via-ballena', { aria: { label: 'La ballena' }, hidden: true, style: { '--pc': '#7BE7F7' } }, h('div.tb-turn__row', h('span.via-ballena__ico', { aria: { hidden: 'true' } }, whalePic()), title), msg, acts, clock.el);
   let key = '', sent = false, unlock = 0;
   const lit = () => { v.board?.clearLit(); v.setGoals([]); };
   async function pick(cell) {

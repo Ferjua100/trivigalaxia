@@ -33,6 +33,7 @@
 .tb-sor-whale__tail { transform-box: view-box; transform-origin: -150px 24px; animation: tb-sor-tail .9s ease-in-out infinite alternate; }
 .tb-sor-whale__fin { transform-box: view-box; transform-origin: 18px 0; animation: tb-sor-fin 1.1s ease-in-out infinite alternate; }
 .tb-sor-whale__lids { animation: tb-sor-lids 2.6s step-end infinite; }
+.tb-board.is-choosing .tb-sor-call { visibility: hidden; }      /* al elegir destino, solo los destinos */
 .tb-sor-call { transform-box: view-box; transform-origin: 0 0; animation: tb-bob 1.9s ease-in-out infinite; }
 .is-awake > g { animation: tb-bob .8s ease-in-out infinite; }
 .is-gone { opacity: 0; }

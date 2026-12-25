@@ -29,7 +29,7 @@ const SCREENS = {
 const KIND = { lobby: 'lobby', map: 'map', playing: 'game', paused: 'game', finished: 'final' };
 
 export default async function view(ctx) {
-  await Promise.all(['/css/tablero-eleccion.css', '/css/views/viaje.css', '/css/views/viaje-sala.css', '/css/views/viaje-metas.css', '/css/views/sala.css'].map((c) => useCss(c)));
+  await Promise.all(['/css/tablero-eleccion.css', '/css/views/viaje.css', '/css/views/viaje-sala.css', '/css/views/viaje-metas.css', '/css/views/viaje-pregunta.css', '/css/views/sala.css', '/css/views/viaje-tallas.css'].map((c) => useCss(c)));
   const code = cleanCode(ctx.params.code);
   const banner = h('div.sala-banner', { role: 'status', hidden: true }), host = h('div.via-sala__sitio');
   const root = h('section.view--full.via-sala', banner, host);

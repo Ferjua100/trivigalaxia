@@ -298,7 +298,7 @@ describe('premios', () => {
         await nearEnd(people, code, how);
         if (how.answered) await rig(srv, code, (game, room) => { for (const member of room.players.values()) member.stats.asked = 40; });
         await finishMatch(people, ana);
-        assert.deepEqual(last(ana).you.paid, { game: false, win: false }, JSON.stringify(how));
+        assert.deepEqual(last(ana).you.paid, { game: false, win: false, why: how.answered ? 'pocas' : 'corta' }, JSON.stringify(how));
         assert.equal(srv.db.prepare("SELECT COUNT(*) AS n FROM game_history WHERE user_id = ? AND mode = 'board'").get(ana.id).n, 0);
       }
     } finally { await srv.close(); srv = own; }

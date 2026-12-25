@@ -3,11 +3,12 @@
 //
 //   ItemButton(o) → { el, update({ item, phase, roll, numbers, used }), close(), destroy() }
 //        el botón del objeto guardado y, al tocarlo, elegir número. Vale en `turno` (dados, carta) y en `destino` (empujon)
-//        o.reach(n) → [{ id, path, name, emblem }]   a dónde lleva ese número (lo calcula la tarjeta de turno con reachable())
+//        o.reach(n) → [{ id, path, name, short, emblem, star, far }]   a dónde lleva ese número (lo calcula la tarjeta de turno con reachable()).
+//                                                    name: «Estación Númerix» · short: «Númerix» · far: con todos los emblemas, lo que queda hasta la Gran Estrella
 //        o.onPreview(n|null)                         enseñarlo en el tablero sin gastar nada
 //        o.onUse({ id, n? })                         confirmar → br.act('item', …). `n` no va en 'dados'
 //   TwoDice({ numbers, reach, onPreview, onPick(n) }) → { el, destroy() }       fase `numero`: los dos dados y cuál te quedas
-//   itemShot({ item, phase, roll, reach, goals, exact }) → { id, n?, text }|null  el truco que ahora mismo salva la tirada: «¡Con Empujón llegas justo a Cronos!»
+//   itemShot({ item, phase, roll, reach, goals, exact }) → { id, n?, text, short }|null  el truco que ahora mismo salva la tirada: «¡Con Empujón llegas justo a Cronos!» · «¡Justo a Cronos!»
 //        goals: nombres de lo que ya está a tiro (para «Dos dados») · exact: hay que clavar el número (no, en la partida rápida)
 //   ItemPick({ cards, have, onPick(id) }) → { el, taken(id), destroy() }        con cuál te quedas (fase `mini-objeto`)
 //   itemUsed(host, { id, player, me, ms }) → Promise                            el suceso `objeto`: quién lo usa y qué hace, por encima de todo
@@ -20,13 +21,17 @@ import { listenKeys } from '/js/ui/trivia.js';
 import { itemEl, dieFaceEl } from '/js/art/viaje/objetos.js';
 import { avatarUse } from '/js/art/tablero/piezas.js';
 import { ITEMS, itemNumbers } from '/shared/tablero/mecanicas.js';
+import { ITEM_WHEN as WHEN, itemShot } from '/js/views/viaje-sala/aviso.js';
 
 const css = () => useCss('/css/views/viaje-minis.css');
-const WHEN = { dados: 'turno', carta: 'turno', empujon: 'destino' };
+export { itemShot };
 const WAITS = { dados: 'Se usa antes de tirar', carta: 'Se usa antes de tirar', empujon: 'Se usa después de tirar' };
 const spots = (reach, n) => (reach?.(n) ?? []).filter(Boolean);
 /** «Cronos», «Cronos o Fauna», «Cronos, Fauna y 2 más»: lo mejor va primero, que es lo que se lee. */
 function whereTo(list) {
+  if (list.some((x) => x.star)) return 'Gran Estrella';
+  const far = list.some((x) => x.emblem) ? null : list.filter((x) => x.far).sort((a, b) => a.far - b.far)[0]?.far;
+  if (far) return `A ${far} de la Gran Estrella`;          // con todos los emblemas, lo que cuenta es lo que falta para llegar
   const names = [...new Set([...list].sort((a, b) => Number(!!b.emblem) - Number(!!a.emblem)).map((x) => x.name).filter(Boolean))];
   return names.length < 3 ? names.join(' o ') : `${names[0]}, ${names[1]} y ${names.length - 2} más`;
 }
@@ -117,14 +122,6 @@ export function TwoDice({ numbers, reach, onPreview, onPick }) {
   cards.forEach((c, i) => animate(c, [{ opacity: 0, transform: `translate(${i ? 40 : -40}px, -60px) rotate(${i ? 160 : -160}deg)` }, { opacity: 1, transform: 'translateY(0) rotate(0) scale(1.08, .9)', offset: 0.72 }, { opacity: 1, transform: 'none' }], { duration: 620, delay: i * 90, easing: 'out', fill: 'backwards' }));
   listenKeys(el, (key) => { const n = Number(key); if (!numbers.includes(n)) return false; pick(n); return true; });
   return { el, destroy() { if (!done) onPreview?.(null); el.remove(); } };
-}
-
-export function itemShot({ item, phase, roll, reach, goals = [], exact = true }) {
-  if (!item || phase !== WHEN[item]) return null;
-  if (item === 'dados') return goals.length ? { id: item, text: '¡Dos dados: dos oportunidades de clavarlo!' } : null;
-  if (item === 'empujon' && spots(reach, roll).some((x) => x.emblem)) return null;      // ya llega sin gastarlo
-  for (const n of itemNumbers(item, roll)) { const spot = spots(reach, n).find((x) => x.emblem); if (spot) return { id: item, n, text: `¡Con ${ITEMS[item].name} llegas ${exact ? 'justo ' : ''}a ${spot.name}!` }; }
-  return null;
 }
 
 export function ItemPick({ cards, have = null, onPick }) {

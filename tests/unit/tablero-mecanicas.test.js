@@ -150,6 +150,35 @@ test('tren: la previsión acierta si nadie toca la palanca, y también si la toc
     }
   }
 });
+test('palanca: a cada lado dice a quién se lleva de verdad el tren si nadie la mueve ni nadie se mueve', () => {
+  const rnd = seeded(9);
+  let different = 0;
+  for (const n of SIZES) {
+    const spec = specOf('juguete', n), sets = subsets(spec);
+    for (let k = 0; k < 400; k++) {
+      const players = frozen(Array.from({ length: 2 + k % 5 }, () => P(Math.floor(rnd() * 31), sets[Math.floor(rnd() * sets.length)]))), turn = Math.floor(rnd() * players.length);
+      const trip = frozen({ round: 2, train: { at: Math.floor(rnd() * 31), lever: M.LEVERS[k % 2] } }), sides = M.leverSides(spec, trip, players, turn);
+      assert.deepEqual(Object.keys(sides).sort(), [...M.LEVERS].sort());
+      for (const lever of M.LEVERS) {
+        // a mano: tras el turno `turn` y los que faltan hasta que vuelva a jugar; a quien ya le ha tocado no se le cuenta, porque se habrá movido
+        let train = { ...trip.train, lever }, now = players.map((p) => ({ ...p }));
+        const taken = [];
+        for (let k2 = 0; k2 < players.length; k2++) {
+          if (k2) now[(turn + k2) % players.length] = { ...now[(turn + k2) % players.length], away: true };
+          const ride = M.moveTrain(spec, train, now);
+          train = ride.train;
+          for (const { player, to } of ride.moves) { taken.push({ player, to }); now[player] = { ...now[player], cell: to }; }
+        }
+        assert.deepEqual(sides[lever], taken);
+        for (const { player, to } of taken) assert.ok(!players[player].emblems.includes(stationOf(spec, to)), 'solo a estaciones que le faltan');
+      }
+      if (JSON.stringify(sides.izquierda) !== JSON.stringify(sides.derecha)) different += 1;
+    }
+    const alone = [P(5), P(20)], trip = { round: 1, train: { at: 0, lever: 'derecha' } };
+    assert.deepEqual(M.leverSides(spec, trip, alone, 1, { last: true }), { izquierda: [], derecha: [] }, 'en la primera ronda no sale, y si es la última no hay más');
+  }
+  assert.ok(different > 100 && different < 1100, 'a veces cambia y a veces da igual');
+});
 test('quien se ha ido no sube ni a la ballena ni al tren', () => {
   const e = specOf('estelar', 3), j = specOf('juguete', 3);
   assert.deepEqual(M.whaleStops(e, P(0, [], { away: true })), []);

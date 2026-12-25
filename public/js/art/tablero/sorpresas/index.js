@@ -10,6 +10,7 @@
 //   surprise.update({ trip, players, agenda, last })     pone lo quieto como dice el servidor (plataformas, tren, marcas, billetes, palanca, aviso de la
 //                                        ballena); si algo se está moviendo, lo corta · last: es la última ronda (la órbita ya no girará; el tren sigue hasta el final)
 //   surprise.preview(cell|null)          a dónde llevará la sorpresa a quien mira si acaba el turno ahí → { cell, text, sure } | null; dibuja la ficha transparente
+//   surprise.aim?.(lado|null)            solo el tren: enseña en el mapa cómo quedaría la palanca hacia ese lado; null, como está
 //   surprise.play(event, { ms })         → Promise, que se cumple antes de `ms`. `event`: 'tren' | 'giro' | 'ballena' | 'palanca' de game.events. Mueve también
 //                                        las fichas y las deja en su `to`, sin mirar player.cell (board.place() después no cambia nada si coincide)
 //   surprise.tell(event)                 lo que ha pasado, en una frase: para el cartel de «menos movimiento» y el lector de pantalla

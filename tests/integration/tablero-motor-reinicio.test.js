@@ -5,6 +5,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
+import Database from 'better-sqlite3';
 import { GAME_PHASES, MINIS } from '../../shared/tablero/online.js';
 import { configOf, eventsOf, fails, fakeMinis, phaseIs, REAL_CONTENT, FAST, inspectAll, last, ok, openRoom, reach, robot, sleep, SLOW, startBoardServer, startMatch, until } from '../tablero-kit.js';
 
@@ -66,6 +67,27 @@ describe('apagar y encender el servidor en cada fase', () => {
       assert.deepEqual(game.srv.warnings, []);
     });
   }
+});
+
+describe('volver a la versión de antes y otra vez a esta', () => {
+  it('quien mientras tanto ha empezado otra cosa sigue allí, y aquí deja su sitio', { timeout: 60_000 }, async (t) => {
+    const game = await restartable(t), people = await game.srv.players(3), [ana, leo, mia] = people, code = await startMatch(ana, [leo, mia]);
+    const file = join(game.root, 'data', 'trivigalaxia.db'), open = (fn) => { const db = new Database(file); try { return fn(db); } finally { db.close(); } };
+    await game.srv.stop();
+    const saved = open((db) => { const rows = db.prepare('SELECT version, saved_at, state FROM board_saved_rooms').all(); db.exec('DELETE FROM board_saved_rooms'); return rows; });
+    assert.equal(saved.length, 1);
+    await game.boot(); await game.back([leo]);
+    const other = await ok(leo, 'cw_room_create', { mode: 'race', level: 2 });
+    await game.srv.stop();
+    open((db) => { for (const row of saved) db.prepare('INSERT INTO board_saved_rooms (version, saved_at, state) VALUES (?, ?, ?)').run(row.version, row.saved_at, row.state); });
+    await game.boot({ timings: { ...FAST, restartWaitMs: 5000, reconnectGraceMs: 5000 } }); await game.back(people);
+    const now = await until(ana, (msg) => msg.room.phase === 'playing');
+    assert.equal(now.room.code, code);
+    const { hub, services } = game.srv, key = [...hub.rooms.get(code).players.values()].find((p) => p.left)?.key;
+    assert.ok(key, 'uno se ha ido'); assert.equal(hub.seats.has(key), false);
+    assert.equal(services.crosswordRooms.seatOfKey(key)?.room.code, other.room.code);
+    assert.equal(now.game.players.filter((p) => p.gone).length, 1);
+  });
 });
 
 describe('los minijuegos de verdad, a medias', () => {

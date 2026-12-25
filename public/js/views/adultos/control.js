@@ -203,7 +203,7 @@ function FriendsPanel(ctx) {
     const pend = (data.counts?.incoming ?? 0) + (data.counts?.outgoing ?? 0);
     count.textContent = friends.length ? plural(friends.length, 'amigo', 'amigos') : '';
     if (!friends.length) {
-      list.replaceChildren(EmptyState({ kind: 'amigos', size: 140, title: 'Sin amigos todavía', text: pend ? `${plural(pend, 'solicitud pendiente', 'solicitudes pendientes')} de aceptar.` : 'Cuando añada amigos por su apodo, aparecerán aquí.' }));
+      list.replaceChildren(EmptyState({ guide: 'lumi', kind: 'amigos', size: 140, title: 'Sin amigos todavía', text: pend ? `${plural(pend, 'solicitud pendiente', 'solicitudes pendientes')} de aceptar.` : 'Cuando añada amigos por su apodo, aparecerán aquí.' }));
       return;
     }
     const rows = friends.map((f) => {

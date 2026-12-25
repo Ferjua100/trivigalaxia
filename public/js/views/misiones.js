@@ -18,7 +18,8 @@
 import { h, useCss, fx, fmtNumber, plural, animate, reducedMotion } from '/js/core/dom.js';
 import { Stage, Button, LinkButton, ScreenHeader, SpeechBubble, Tabs, Badge, MissionRow, SkeletonRows, Skeleton, EmptyState, showRewards } from '/js/ui/index.js';
 import { glyph } from '/js/ui/glyphs.js';
-import { createMascot, chestEl, icon } from '/js/art/index.js';
+import { createGuide, chestEl, icon, currentGuide, guideInfo } from '/js/art/index.js';
+import { line } from '/js/art/guias/frases/index.js';
 import { onControl } from '/js/core/control.js';
 import { playPath } from '/js/core/games.js';
 import { missionIcon, pl, fmtLeft, Countdown, snapshot, applyWallet, isBigReward, installNavBadges, loadError, actionError, chestName } from './inicio/comun.js';
@@ -34,7 +35,7 @@ export default async function misiones(ctx) {
   let shown = false;
   let busyAll = false;
   let tabs = null;
-  const lumi = createMascot({ size: '100%', mood: 'wave' });
+  const lumi = createGuide({ size: '100%', mood: 'wave' });
   ctx.onCleanup(() => lumi.destroy());
   const bubble = SpeechBubble({ text: '¡Vamos a por las misiones de hoy!', tail: 'left' });
 
@@ -112,7 +113,7 @@ export default async function misiones(ctx) {
     const all = totalClaimable();
     if (all > 0) { lumi.setMood('cheer', 2600); return all === 1 ? '¡Tienes un premio listo! Recógelo antes de que cambien las misiones.' : `¡Tienes ${all} premios listos! Recógelos antes de que cambien las misiones.`; }
     const daily = M?.daily?.missions ?? [];
-    if (daily.length && daily.every((m) => m.claimed)) { lumi.setMood('celebrate', 2600); return '¡Has hecho todas las misiones de hoy! Mañana te traigo otras nuevas.'; }
+    if (daily.length && daily.every((m) => m.claimed)) { lumi.setMood('celebrate', 2600); return `${line('win')} ¡Has hecho todas las misiones de hoy! Mañana te traigo otras nuevas.`.trim(); }
     const near = [...daily, ...(M?.weekly?.missions ?? [])].filter((m) => !m.completed && m.progress > 0).sort((a, b) => b.progress / b.target - a.progress / a.target)[0];
     if (near) { const left = near.target - near.progress; lumi.setMood('point', 2600); return `¡Ya casi! Te ${left === 1 ? 'falta 1' : `faltan ${fmtNumber(left)}`} para «${near.name}».`; }
     lumi.setMood('happy', 2600);
@@ -140,7 +141,7 @@ export default async function misiones(ctx) {
           h('li', icon('regalo', { size: 20 }), h('span', 'Cuando una esté lista, pulsa ', h('b', 'Recoger'), ' para llevarte el premio.')),
           h('li.mis-how__warn', icon('reloj', { size: 20 }), h('span', 'Los premios que no recojas ', h('b', 'se pierden'), ' cuando cambian las misiones: las diarias, cada noche; las semanales, cada lunes.'))));
       const play = Button({ label: '¡A jugar!', sub: 'Las misiones avanzan jugando', icon: 'jugar', size: 'lg', block: true, href: playPath(), class: 'mis-play', attrs: { 'data-focus-key': 'mis-jugar' } });
-      const side = h('div.mis__side', Stage({ class: 'mis-lumi', aria: { label: 'Lumi' } }, h('div.mis-lumi__art', lumi.el), bubble), how, play);
+      const side = h('div.mis__side', Stage({ class: 'mis-lumi', aria: { label: guideInfo(currentGuide()).name } }, h('div.mis-lumi__art', lumi.el), bubble), how, play);
       body.replaceChildren(h('div.mis__grid', h('div.mis__main', tabs), side));
     }
     paintMeta();

@@ -200,7 +200,7 @@ function HomeworkTab({ S, id, newUrl }) {
   function refresh() {
     if (!S.homework.length) {
       mount(el, EmptyState({
-        kind: 'misiones', size: 170, title: 'Todavía no hay deberes',
+        guide: 'lumi', kind: 'misiones', size: 170, title: 'Todavía no hay deberes',
         text: S.members.length ? 'Elige los temas, mira las preguntas y mándalos: son dos pasos.' : 'Puedes dejarlos preparados: quien entre en la clase antes de la fecha también los tendrá.',
         action: Button({ label: 'Mandar deberes', icon: 'misiones', variant: S.members.length ? 'primary' : 'secondary', href: newUrl }),
       }));

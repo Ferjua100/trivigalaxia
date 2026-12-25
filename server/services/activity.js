@@ -150,6 +150,7 @@ export default function createActivityService(ctx) {
    * @param {number} [g.xp=0]           XP otorgada (informativo)
    * @param {number} [g.durationMs=0]
    * @param {object|null} [g.meta]      JSON libre (nivel de aventura, código de sala...)
+   * @param {boolean} [g.expired=false] la ha cerrado el servidor por caducada: va en el evento, no se guarda
    * @param {number} [g.weeklyPoints]   puntos para la clasificación semanal (por defecto = score)
    * @returns {{ gameId: number|null, weeklyPoints: number, rewards: import('./rewards.js').Rewards }}
    */
@@ -183,7 +184,7 @@ export default function createActivityService(ctx) {
       maxCounter(g.userId, `best_score:${g.mode}`, score);
       maxCounter(g.userId, `best_correct:${g.mode}`, correct);
       const rewards = ctx.services.events.emit('game_end', g.userId, {
-        mode: g.mode, online, packIds: g.packIds, difficulty: g.difficulty, correct, total, perfect, score, maxStreak, place, players, won,
+        mode: g.mode, online, packIds: g.packIds, difficulty: g.difficulty, correct, total, perfect, score, maxStreak, place, players, won, ...(g.expired && { expired: true }),
       });
       return { gameId, weeklyPoints, rewards };
     });

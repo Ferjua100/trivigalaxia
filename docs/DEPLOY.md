@@ -576,6 +576,11 @@ Si vuelves a una versión anterior a la del Camino de niveles, se puede jugar y 
   solo lo que le falte (la diferencia por los niveles que le pagó la versión anterior y el premio entero de los demás), y se le cuenta.
 - Como siempre, una copia de seguridad hecha con la versión nueva no se puede restaurar en la anterior.
 
+**Guías** (docs/GUIAS.md). Al actualizar a la versión que los trae no hay que hacer nada: cada cuenta recibe, la primera vez que entra, los
+que ya tuviera ganados. Si vuelves a una versión anterior a la de los guías, se juega igual y todo el mundo ve a Lumi. No se pierde nada:
+los que cada cuenta tenía, el elegido y la compra de Tuerca esperan guardados, y al actualizar de nuevo se da lo que se haya ganado
+entretanto (menos Suspiro: lo jugado en Halloween con la versión anterior no cuenta).
+
 **Escalera estelar** (docs/ESCALERA.md). Al actualizar a la versión que la trae no hay que hacer nada: aparece como un modo más
 en «Jugar», con su interruptor en el Panel del profe, y no cambia nada de lo que ya había.
 

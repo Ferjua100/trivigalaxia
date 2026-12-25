@@ -15,7 +15,7 @@ export const helpsLeft = (room, player) => Math.max(0, CROSSWORD_ONLINE.helps[ro
 function playerView(room, player) {
   const board = boardOf(room, player);
   return {
-    id: player.id, userId: player.userId, name: player.name, avatar: player.avatar, frame: player.frame, level: player.level,
+    id: player.id, userId: player.userId, name: player.name, avatar: player.avatar, frame: player.frame, guide: player.guide ?? null, level: player.level,
     ready: player.ready, connected: player.connected, left: player.left,
     rows: doneRows(board), secret: Boolean(board?.secret.known), finishedAt: player.finishedAt,
     focus: room.mode === 'duo' && room.phase === 'playing' && player.connected ? player.focus : null,

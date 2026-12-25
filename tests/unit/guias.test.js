@@ -10,7 +10,7 @@ registerHooks({ resolve: (name, context, next) => next(/^\/(shared|js)\//.test(n
 const nada = () => new Proxy(function nada() {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => '' : nada()), apply: () => nada(), set: () => true });
 for (const k of ['document', 'window', 'matchMedia']) globalThis[k] ??= nada();
 const { GUIDES } = await import('../../public/js/art/guias/index.js');
-const { MOMENTS } = await import('../../public/js/art/guias/frases/index.js');
+const { line, loadLines, MOMENTS } = await import('../../public/js/art/guias/frases/index.js');
 
 const DIR = new URL('../../public/js/art/guias/', import.meta.url);
 const ruta = (f) => new URL(f, DIR), lee = (f) => readFileSync(ruta(f), 'utf8');
@@ -52,3 +52,30 @@ for (const id of guias) {
     }
   });
 }
+
+test('las frases salen como de una baraja: ninguna se repite hasta que han salido todas, ni al volver a empezar', async () => {
+  for (const [guide, deLumi] of [['olmo', ''], ['lumi', ['a', 'b', 'c', 'd']]]) {
+    const n = guide === 'lumi' ? deLumi.length : (await loadLines(guide)).correct.length;
+    const todas = Array.from({ length: n * 30 }, () => line('correct', deLumi, { guide }));
+    for (let i = 0; i < todas.length; i++) assert.notEqual(todas[i], todas[i + 1], guide);
+    assert.equal(new Set(todas.slice(0, n)).size, n, guide);
+    // tras cada vuelta entera, la siguiente vuelve a traerlas casi todas: la última que salió se queda fuera una vez
+    assert.ok(todas.slice(n, 2 * n - 1).every((t, i, vuelta) => vuelta.indexOf(t) === i), guide);
+  }
+  assert.equal(line('correct', 'una sola', { guide: 'lumi' }), 'una sola');
+});
+
+test('en los crucigramas nadie promete lo que no hay: las filas no se cruzan, y las ayudas tienen su nombre', async () => {
+  for (const id of guias) {
+    const { clue, stuck } = (await import(ruta(`frases/${id}.js`))).default;
+    for (const t of [...clue, ...stuck]) assert.doesNotMatch(t, /cruza|vecina|otras letras|\b(llave|linterna|escoba|susurro)\b/i, `${id}: ${t}`);
+  }
+});
+
+test('los premios que esperan no siempre son una caja', async () => {      // también salen en el premio de cada día, que son monedas
+  for (const id of guias) for (const t of (await import(ruta(`frases/${id}.js`))).default.reward) assert.doesNotMatch(t, /\b(caja\? |una caja|ábrelo|lo abro)\b/i, `${id}: ${t}`);
+});
+
+test('cada guía que se consigue dice por qué, y sin dar por hecho quién lo lee', () => {
+  for (const { id, won } of GUIDES) if (id !== 'lumi') assert.match(won, /^(Por|De) .{8,40}[^.]$/, id);
+});

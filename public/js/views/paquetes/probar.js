@@ -44,7 +44,7 @@ export function createTrial(ctx, { pack, questions, count = 5, onExit }) {
   ring.parentNode?.append(doneMark);                                   // al terminar ocupa el hueco del temporizador
 
   const cardData = (q) => ({ text: q.q, image: q.image, category: pack.name, categoryIcon: packArt(pack, { size: 30 }), difficulty: q.d, sound: q.sound, soundTimed: () => ring.waitMs, soundTyping: q.t === 'write', soundId: q.id });
-  const card = QuestionCard({ text: '', onSpeak: () => { card.sound.stop(); const q = cur(); if (q && isNewFormat(q.t)) ctx.tts.speakFormat(q, { force: true }); else if (q) ctx.tts.speakQuestion(q.q, q.options ?? ['Verdadero', 'Falso'], { force: true, pictures: !!q.optionImages }); } });
+  const card = QuestionCard({ guide: 'lumi', text: '', onSpeak: () => { card.sound.stop(); const q = cur(); if (q && isNewFormat(q.t)) ctx.tts.speakFormat(q, { force: true }); else if (q) ctx.tts.speakQuestion(q.q, q.options ?? ['Verdadero', 'Falso'], { force: true, pictures: !!q.optionImages }); } });
   const actions = h('div.pq-trial__actions');
   const answersHost = h('div.pq-trial__answers.partida-answers');              // la misma clase que en la partida: mismo reparto con imágenes (css/picture.css)
   const next = Button({ label: 'Siguiente', iconRight: 'next', size: 'lg', shine: true, onClick: () => advance() });

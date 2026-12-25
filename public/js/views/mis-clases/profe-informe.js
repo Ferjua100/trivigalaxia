@@ -110,7 +110,7 @@ export async function HomeworkReportView(ctx) {
   }
   const paintStudents = () => mount(studentList, [...results].sort(SORTS[sort].compare).map(resultRow));
   function studentsTab() {
-    if (!results.length) return EmptyState({ kind: 'amigos', size: 170, title: 'Aún no le tocan a nadie', text: 'Quien entre en la clase antes de la fecha de entrega los tendrá.', action: Button({ label: 'Ver el código de la clase', icon: 'sala', variant: 'secondary', href: `#${classUrl}` }) });
+    if (!results.length) return EmptyState({ guide: 'lumi', kind: 'amigos', size: 170, title: 'Aún no le tocan a nadie', text: 'Quien entre en la clase antes de la fecha de entrega los tendrá.', action: Button({ label: 'Ver el código de la clase', icon: 'sala', variant: 'secondary', href: `#${classUrl}` }) });
     paintStudents();
     return h('div.mcp-tab', h('div.mcp-tools', h('p.mcp-note', icon('info', { size: 20 }), h('span', 'Si repiten, cuenta la mejor nota.')), Segmented({ size: 'sm', label: 'Orden de los alumnos', value: sort, options: Object.entries(SORTS).map(([value, s]) => ({ value, label: s.label })), onChange: (v) => { sort = v; paintStudents(); } })), studentList);
   }

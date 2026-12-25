@@ -48,9 +48,10 @@
 .inicio-hero__title { grid-area: title; font: 700 var(--fs-2xl)/1.05 var(--font-display); text-shadow: 0 .06em 0 rgba(3, 5, 25, .4); min-width: 0; overflow-wrap: anywhere; }
 .inicio-hero__title > span { white-space: nowrap; }
 .inicio-hero__title--long > span { font-size: .8em; } .inicio-hero__title--xlong > span { font-size: .62em; }
-.inicio-hero__lumi { grid-area: lumi; width: 6.6rem; align-self: end; }
+.inicio-hero__lumi { position: relative; grid-area: lumi; width: 6.6rem; align-self: end; }
 .inicio-hero__lumi .tg-lumi-wrap { margin: -.5rem 0 -.6rem -.6rem; }
 .inicio-hero__lumi svg { width: 7.4rem; height: auto; }
+@media (max-width: 43.99rem) { .inicio-hero__lumi .tg-guia { width: 7.1rem; } }      /* más anchos que Lumi: que el bocadillo no les tape la cara */
 .inicio-hero__bubble { grid-area: bubble; min-width: 0; min-height: 5.4rem; display: flex; align-items: center; }
 .inicio-hero__bubble .bubble { max-width: 22rem; font-size: var(--fs-md); transform-origin: 0 50%; }
 .inicio-say { display: flex; flex-direction: column; align-items: flex-start; gap: .3rem; }
@@ -301,6 +302,7 @@
   .inicio-hero .stage__body { min-height: 21rem; gap: var(--sp-3) var(--sp-5); padding: 2.2rem 2.4rem; }
   .inicio-hero__lumi { width: 14.5rem; }
   .inicio-hero__lumi svg { width: 15.4rem; }
+  .inicio-hero__lumi .gu-cambiar { right: auto; width: 170px; }      /* el dibujo mide lo mismo en todas las pantallas */
   .inicio-hero__title { padding-right: 14rem; }
   .inicio-hero__bubble { padding-right: 14rem; min-height: 7.6rem; }
   .inicio-hero__bubble .bubble { max-width: 27rem; font-size: var(--fs-lg); }

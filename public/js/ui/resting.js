@@ -23,7 +23,7 @@ export function RestingState(ctx, o = {}) {
   const teacher = !!ctx.session.me?.isTeacher;
   const lo = /^La /.test(o.title ?? '') ? 'la' : 'lo', apagado = lo === 'la' ? 'apagada' : 'apagado';
   return EmptyState({
-    class: ['resting', o.class], art: safeArt('lumiEl', { size: o.size ?? 170, mood: 'sleep', animated: true }) ?? 'pausa',
+    class: ['resting', o.class], art: safeArt('guideEl', { size: o.size ?? 170, mood: 'sleep', animated: true }) ?? 'pausa',
     title: o.title ?? 'Esto está descansando',
     text: teacher ? `Está ${apagado} para todo el juego. Puedes volver a encender${lo} en el Panel del profe.` : (o.text ?? `Tu profe ${lo} ha apagado por ahora. No has perdido nada: volverá igual que estaba.`),
     action: h('div.resting__actions',

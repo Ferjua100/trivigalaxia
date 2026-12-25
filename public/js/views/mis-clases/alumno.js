@@ -14,7 +14,8 @@
 
 import { h, fx, plural } from '/js/core/dom.js';
 import { Button, Chip, DifficultyChip, EmptyState, ProgressBar, ScreenHeader, Section, Skeleton, SkeletonRows, SpeechBubble, Stage, confirmDialog, toast } from '/js/ui/index.js';
-import { createMascot, icon, lumiEl } from '/js/art/index.js';
+import { icon } from '/js/art/index.js';
+import { createGuide, guideEl } from '/js/art/guias/index.js';
 import { control } from '/js/core/control.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 import { GROUPS } from '/shared/constants.js';
@@ -36,7 +37,7 @@ export function StudentView(ctx) {
   let data = cachedMine(ctx);
   let painted = '';             // última respuesta pintada: si llega igual, no se toca la pantalla
 
-  const lumi = createMascot({ size: '100%', mood: 'wave' });
+  const lumi = createGuide({ size: '100%', mood: 'wave' });
   ctx.onCleanup(() => lumi.destroy());
   const bubble = SpeechBubble({ text: '¡Hola! Aquí están los deberes de tu clase.', tail: 'left' });
   const body = h('div.mis-clases__body', data ? null : skeleton());
@@ -128,7 +129,7 @@ export function StudentView(ctx) {
   function noClass() {
     return h('div.mis-clases-none',
       EmptyState({
-        art: lumiEl({ size: 150, mood: 'point' }), title: '¿Tu clase usa TriviGalaxia?',
+        art: guideEl({ size: 150, mood: 'point' }), title: '¿Tu clase usa TriviGalaxia?',
         text: `Tu profe te dará un código de ${GROUPS.codeLength} letras y números. Al escribirlo entras en su clase y aquí verás tus deberes.`,
         action: Button({ label: 'Tengo un código', icon: 'clase', size: 'lg', shine: true, attrs: { 'data-focus-key': 'unirme' }, onClick: () => ctx.navigate(JOIN) }),
       }));

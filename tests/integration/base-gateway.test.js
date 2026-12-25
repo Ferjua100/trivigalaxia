@@ -11,7 +11,7 @@ test('autenticación por cookie: hello con el perfil público', async (t) => {
   const { client, id, username } = await srv.registerUser();
   const ws = await srv.connectWs({ client });
   const hello = await ws.waitFor('hello');
-  assert.deepEqual(hello.user, { id, username, level: 1, equipped: { avatar: 'lumi', frame: 'basico', theme: 'galaxia', title: 'novato' }, trophies: 0, league: 'bronce' });
+  assert.deepEqual(hello.user, { id, username, level: 1, equipped: { avatar: 'lumi', frame: 'basico', theme: 'galaxia', title: 'novato', guide: 'lumi' }, trophies: 0, league: 'bronce' });
   assert.equal(hello.guest, null);
   assert.equal(typeof hello.serverTime, 'number');
   assert.match(hello.connId, /^c\d+_[a-f0-9]{8}$/);

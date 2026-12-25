@@ -12,7 +12,7 @@
 
 import { h, useCss, fx, fmtNumber, fmtOrdinal } from '/js/core/dom.js';
 import { ScreenHeader, ModeCard, Panel, Button, LinkButton, SpeechBubble, RestingLine, confirmDialog, toast, artIcon } from '/js/ui/index.js';
-import { createMascot, icon } from '/js/art/index.js';
+import { createGuide, icon } from '/js/art/index.js';
 import { resumeGame, setLastResult } from '/js/core/launch.js';
 import { clearMemo } from '/js/views/partida/memoria.js';
 import { control, onControl } from '/js/core/control.js';
@@ -58,7 +58,7 @@ export default async function view(ctx) {
   cards.packs.fill(cards.packs.desc, pill('tienda', 'Para clase, deberes y tienda'));
 
   /* ---------- Lumi con un consejo ---------- */
-  const lumi = createMascot({ size: 118, mood: 'wave' });
+  const lumi = createGuide({ size: 118, mood: 'wave' });
   ctx.onCleanup(() => lumi.destroy());
   const bubble = SpeechBubble({ text: `¡Hola, ${me.username ?? 'astronauta'}! ¿A qué jugamos hoy?`, tail: 'left' });
   const lumiTile = h('div.modos-lumi', h('div.modos-lumi__art', lumi.el), h('div.modos-lumi__bubble', bubble));

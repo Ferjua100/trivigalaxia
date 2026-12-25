@@ -91,7 +91,7 @@ export function StudentView(ctx) {
   }
 
   function hardestList(items, planets) {
-    if (!items.length) return EmptyState({ kind: 'resultados', size: 110, title: 'Nada que repasar', text: 'No tiene preguntas falladas pendientes.' });
+    if (!items.length) return EmptyState({ guide: 'lumi', kind: 'resultados', size: 110, title: 'Nada que repasar', text: 'No tiene preguntas falladas pendientes.' });
     return h('ol.mcp-lines', items.map((q) => h('li.mcp-line',
       planetArt(planets, q.packId),
       q.image || q.optionImages ? PictureThumb(q.image ?? q.optionImages[q.a], { alt: q.image ? undefined : q.answer, size: 'xs', zoom: true }) : null,

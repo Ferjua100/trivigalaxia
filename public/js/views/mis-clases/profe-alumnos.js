@@ -99,7 +99,7 @@ export function StudentsTab({ ctx, id, S, membersChanged, WaitingList }) {
   function refresh() {
     waiting.refresh();
     if (!S.members.length) {
-      mount(el, EmptyState({ kind: 'amigos', size: 170, title: 'Aún no ha entrado nadie', text: 'Enseña el código de arriba. En cuanto se una alguien, aparecerá aquí.' }), gifts.el);
+      mount(el, EmptyState({ guide: 'lumi', kind: 'amigos', size: 170, title: 'Aún no ha entrado nadie', text: 'Enseña el código de arriba. En cuanto se una alguien, aparecerá aquí.' }), gifts.el);
       return;
     }
     const head = ['Alumno', 'Nombre en clase', 'Última vez', 'Esta semana', 'Deberes', ''].map((text) => h('th', { scope: 'col', role: 'columnheader' }, text || h('span.sr-only', 'Acciones')));

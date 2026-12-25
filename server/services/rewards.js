@@ -8,6 +8,7 @@
 //   - Los totales de primer nivel NO incluyen lo que va dentro de levelUps[].rewards (el cliente lo
 //     anima aparte); para los saldos finales usa services.users.getWallet(userId).
 //   - `helps` (ayudas de los crucigramas: { letter: 1 }) aparece solo si las hay: las dan logros, misiones y cofres.
+//   - `guides` (guías conseguidos: ['olmo'], docs/GUIAS.md) aparece solo si los hay. Los da services/guides.js, no un lote.
 //   - `coinsCapped: true` aparece solo si el tope diario de monedas por partidas recortó el premio.
 import { CHESTS, POWERUPS } from '../../shared/constants.js';
 import { findItem } from '../../shared/catalog.js';
@@ -25,6 +26,7 @@ import { findItem } from '../../shared/catalog.js';
  * @property {Array<{ id: string, name: string, icon: string, tier: number }>} achievements
  * @property {Array<{ id: string }>} missions
  * @property {Record<string, number>} [helps]
+ * @property {string[]} [guides]
  * @property {boolean} [coinsCapped]
  */
 
@@ -69,6 +71,7 @@ export function mergeRewards(...parts) {
     for (const a of list(part.achievements)) if (!out.achievements.some((x) => x.id === a.id && x.tier === a.tier)) out.achievements.push(a);
     for (const m of list(part.missions)) if (!out.missions.some((x) => x.id === m.id)) out.missions.push(m);
     for (const [kind, qty] of Object.entries(part.helps ?? {})) out.helps = { ...out.helps, [kind]: (out.helps?.[kind] ?? 0) + num(qty) };
+    for (const id of list(part.guides)) if (!out.guides?.includes(id)) out.guides = [...(out.guides ?? []), id];
     if (part.coinsCapped) out.coinsCapped = true;
   }
   out.levelUps.sort((a, b) => a.level - b.level);
@@ -78,7 +81,7 @@ export function mergeRewards(...parts) {
 /** ¿El objeto rewards no trae nada? */
 export function isEmptyRewards(r) {
   return !r || (!r.coins && !r.gems && !r.xp && !r.levelUps?.length && !Object.keys(r.powerups ?? {}).length
-    && !r.chests?.length && !r.items?.length && !r.packs?.length && !r.achievements?.length && !r.missions?.length && !r.helps);
+    && !r.chests?.length && !r.items?.length && !r.packs?.length && !r.achievements?.length && !r.missions?.length && !r.helps && !r.guides?.length);
 }
 
 function assertBundle(bundle) {

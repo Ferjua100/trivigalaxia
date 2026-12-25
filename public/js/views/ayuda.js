@@ -202,6 +202,8 @@ export default async function ayuda(ctx) {
         p('Cada 10 niveles subes de ', b('rango'), `: ${RANGOS.map((r) => r.name).join(', ')}. Tu insignia sale junto a tu nombre.`),
         p('Todas las partidas cuentan igual para subir: las que juegas por tu cuenta, las batallas y las de clase con tu profe. Si un premio es un avatar, un marco, un tema o un título, te lo pones tocando su nivel en el Camino.'),
         h('div.ayuda-actions', conSesion ? enlace('Ver mi Camino', '/niveles', 'bandera', 'secondary', { volver: '/ayuda' }) : null)),
+      pregunta('¿Puede acompañarme alguien que no sea Lumi?', p('¡Sí! Hay seis guías más: una dragona, un búho, un pulpo… Uno está en la ', b('Tienda'), ' y los demás se consiguen jugando. Se juega igual con todos: cambian el dibujo y lo que te dicen.'),
+        h('div.ayuda-actions', conSesion ? enlace('Ver los guías', '/guias', 'amigos', 'secondary') : null)),
       pregunta('¿Cómo consigo más planetas?', p('Empiezas con 4 planetas gratis. Los demás se consiguen en la ', b('Tienda'), ' con monedas o gemas, o se abren solos al subir de nivel, ganar estrellas en la Campaña, mantener tu racha o conseguir logros.')),
       !crucigramas ? null : pregunta('¿Cómo cambio de juego?', p('Pulsa ', b('«Cambiar de juego»'), ': en el ordenador está al final del menú; en el móvil y la tableta, arriba, en el botón de los cuatro cuadrados de colores. Lo que tengas a medias se queda guardado.')),
       !crucigramas ? null : pregunta('¿Por qué se me ha abierto otro mapa de crucigramas?', p(`Cada ${CROSSWORDS.donePerMap} crucigramas de los mapas que terminas se abre un mapa nuevo. Y dentro de un mapa, con ${CROSSWORDS.donePerZone} hechos de una zona ya puedes pasar a la siguiente. Se abren jugando: no se compran.`)),

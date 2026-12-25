@@ -5,7 +5,8 @@ import { root, P, C, R, g, defs, starD, stroke, rng, f } from '../core.js';
 import { icon } from '../icons.js';
 import { avatarEl } from '../avatars.js';
 import { mapInfo, mapStampEl, applyMapPalette } from './mapas.js';
-import { mapIconEl, lumiMapEl } from './iconos.js';
+import { mapIconEl } from './iconos.js';
+import { guideMapEl } from '../guias/gorros.js';
 import { postmarkEl } from './atlas.js';
 import { kit } from './kit.js';
 
@@ -80,10 +81,10 @@ export function miniCrosswordEl(rows, at) {
 
 /**
  * Postal de un crucigrama enviado.
- * @param {{ map: string, title: string, friend: { name: string, avatar: string }, side?: 'to'|'from', state?: 'new'|'pending'|'started'|'done'|'expired',
+ * @param {{ map: string, title: string, friend: { name: string, avatar: string, guide?: string }, side?: 'to'|'from', state?: 'new'|'pending'|'started'|'done'|'expired',
  *           mine?: { stars, helps }|null, theirs?: { stars, helps }|null, gesture?: string|null, note?: string, rows?: number[], at?: number[], actions?: Node[] }} o
  *   secret: es un mensaje secreto; { text } si ya se puede leer (y entonces sale en lugar del crucigrama en miniatura), sin comparar resultados
- *   side: 'to' se envía a… · 'from' lo envía… · rows y at: el crucigrama en miniatura (miniCrosswordEl) · note: línea pequeña (caduca, quedan…)
+ *   side: 'to' se envía a… · 'from' lo envía… (en el sello, con el gorro del mapa, el guía de quien lo envía) · rows y at: el crucigrama en miniatura (miniCrosswordEl) · note: línea pequeña (caduca, quedan…)
  */
 export function sendCardArt({ map, title, friend, side = 'to', state = 'pending', mine = null, theirs = null, gesture = null, note = '', rows = [5, 6, 4, 7, 5], at = [2, 3, 1, 4, 0], secret = null, actions = [] }) {
   const foto = h('div.cru-carta__foto'); mapStampEl(map).then((s) => foto.prepend(s)).catch(() => {});
@@ -91,7 +92,7 @@ export function sendCardArt({ map, title, friend, side = 'to', state = 'pending'
   const el = h('article.cru-carta', { class: `es-${state}` },
     foto,
     h('div.cru-carta__lado',
-      h('div.cru-carta__sellos', { aria: { hidden: 'true' } }, h('span.cru-carta__sello', lumiMapEl(map, { size: null, mood: 'happy' })), state === 'pending' && side === 'to' ? null : postmarkEl(state === 'done' ? 'HECHO' : state === 'expired' ? 'CADUCADO' : 'CORREO', { color: '#2F4A8E' })),
+      h('div.cru-carta__sellos', { aria: { hidden: 'true' } }, h('span.cru-carta__sello', guideMapEl(map, { guide: side === 'from' ? friend.guide ?? 'lumi' : undefined, size: null, mood: 'happy' })), state === 'pending' && side === 'to' ? null : postmarkEl(state === 'done' ? 'HECHO' : state === 'expired' ? 'CADUCADO' : 'CORREO', { color: '#2F4A8E' })),
       h('p.cru-carta__de', side === 'to' ? 'Para' : 'De parte de'), h('p.cru-carta__amigo', { class: { 'es-largo': friend.name.length > 8 } }, h('span.cru-carta__avatar', avatarEl(friend.avatar, { size: null })), h('b', friend.name)),
       h('p.cru-carta__titulo', title),
       secret ? (secret.text ? h('p.cru-carta__dicho', `«${secret.text}»`) : miniCrosswordEl(rows, at)) : state === 'done' ? h('div.cru-carta__marcas', marca('Tú', mine), marca(friend.name, theirs)) : miniCrosswordEl(rows, at),

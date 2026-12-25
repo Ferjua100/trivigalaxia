@@ -89,6 +89,7 @@
 .partida .gplay__side .tg-lumi-say { left: 0; translate: 0 0; max-width: 11.5rem; text-align: left; transform-origin: 35% 100%; font-size: 16px; }
 .partida .gplay__side .tg-lumi-say::after { left: 4.4rem; }
 @media (max-width: 96rem) { .partida .gplay__side .tg-lumi-say { max-width: 9.4rem; font-size: 15px; padding: 8px 12px 9px; } }
+@media (max-width: 40rem) { .partida .partida-chip-boss { display: none; } }      /* ahí se asoma el guía, y encima ya está el jefe */
 
 /* ------------------------------------------------------------------ */
 /* Respuestas                                                          */

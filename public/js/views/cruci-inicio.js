@@ -16,7 +16,10 @@ import { Button, Skeleton, iconNode } from '/js/ui/index.js';
 import { onControl } from '/js/core/control.js';
 import { applyMapPalette, mapInfo, mapSceneEl, mapStampEl } from '/js/art/crucigramas/mapas.js';
 import { helpBarArt } from '/js/art/crucigramas/tablero.js';
-import { helpIconEl, lumiMapEl, mapIconEl } from '/js/art/crucigramas/iconos.js';
+import { helpIconEl, mapIconEl } from '/js/art/crucigramas/iconos.js';
+import { guideMapEl } from '/js/art/guias/gorros.js';
+import { GuideSwitch } from '/js/ui/guides.js';
+import { line } from '/js/art/guias/frases/index.js';
 import { monthArtEl } from '/js/art/crucigramas/diario.js';
 import { CROSSWORDS, HELP_IDS } from '/shared/crosswords.js';
 import { cruCss, diaTexto, fallo, helpName, inicio, inicioGuardado, mapaActual, pantalla, siguienteDe } from './cruci-partida/comun.js';
@@ -48,9 +51,9 @@ export default async function view(ctx) {
     const escena = h('div.cruc-hero__escena', { aria: { hidden: 'true' } });
     mapSceneEl(map, { animated: false }).then((s) => escena.append(s)).catch(() => {});
     const node = h('section.cruc-hero', { aria: { label: 'Seguir jugando' } }, escena,
-      h('div.cruc-hero__lumi', { aria: { hidden: 'true' } }, lumiMapEl(map, { size: null, mood: 'wave', animated: true })),
+      h('div.cruc-hero__lumi', { aria: { hidden: 'true' } }, guideMapEl(map, { size: null, mood: 'wave', animated: true })), GuideSwitch({ class: 'cruc-hero__cambiar' }),
       h('div.cruc-hero__cuerpo',
-        h('p.cruc-hero__antes', nuevo ? '¡Hola! Soy Lumi. ¿Jugamos?' : aMedias ? 'Lo dejaste a medias' : 'Te toca'),
+        h('p.cruc-hero__antes', nuevo ? line('hello', '¡Hola! Soy Lumi. ¿Jugamos?') : aMedias ? 'Lo dejaste a medias' : 'Te toca'),
         h('h1.cruc-hero__titulo', mapIconEl(map, { size: null }), titulo), h('p.cruc-hero__texto', texto),
         !nuevo && suyo && (!aMedias || aMedias.kind === 'map') ? h('div.cruc-hero__avance', { role: 'img', aria: { label: `${suyo.done} de ${CROSSWORDS.perMap} de este mapa` } }, h('i', { style: { '--v': suyo.done / CROSSWORDS.perMap } }), h('b', `${suyo.done}/${CROSSWORDS.perMap}`)) : null,
         h('div.cruc-hero__botones', Button({ label: boton, size: 'lg', class: 'cruc-hero__jugar', attrs: { 'data-autofocus': '', 'data-focus-key': 'seguir' }, onClick: sigue }),

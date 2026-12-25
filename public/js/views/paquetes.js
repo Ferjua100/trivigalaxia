@@ -192,7 +192,7 @@ export default async function paquetes(ctx) {
   /** Estado vacío: Lumi, un ejemplo de pregunta tal como se verá, ideas para empezar y el botón grande. */
   function emptyStage() {
     const mini = ScaledGame({ label: `Ejemplo de pregunta: ${EJEMPLO.text}`, width: '46rem' },
-      QuestionCard({ text: EJEMPLO.text, category: 'Tu paquete', categoryIcon: packArt({ packId: 'custom:ejemplo', colors: PALETTES[1].colors, style: 'continents' }, { size: 30 }), difficulty: 2 }),
+      QuestionCard({ guide: 'lumi', text: EJEMPLO.text, category: 'Tu paquete', categoryIcon: packArt({ packId: 'custom:ejemplo', colors: PALETTES[1].colors, style: 'continents' }, { size: 30 }), difficulty: 2 }),
       AnswerGrid({ options: EJEMPLO.options, keys: false, sound: false, animateIn: false, keyHint: false }));
     ctx.onCleanup(() => mini.destroy());
     const big = Button({ label: 'Crear mi primer paquete', icon: 'anadir', size: 'lg', shine: true, sound: 'clickBig', class: 'pq-empty__cta', onClick: () => create(), attrs: { 'data-autofocus': '', 'data-focus-key': 'pq-primero' } });

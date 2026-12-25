@@ -11,7 +11,8 @@
 import { h } from '/js/core/dom.js';
 import { openModal, anyModalOpen, Button } from '/js/ui/index.js';
 import { guardModal } from './comun.js';
-import { lumiEl } from '/js/art/index.js';
+import { guideEl } from '/js/art/guias/index.js';
+import { GuideSays } from '/js/ui/guides.js';
 
 const KEY = 'tg:descanso:v1';
 const IDLE_RESET_MS = 15 * 60_000;
@@ -69,9 +70,10 @@ export async function showBreak(ctx) {
     let m;
     m = openModal({
       title: '¿Hacemos un descanso?',
-      hero: lumiEl({ size: 132, mood: 'sleep', animated: true }),
+      hero: guideEl({ size: 132, mood: 'sleep', animated: true }),
       size: 'sm', closeButton: false, role: 'alertdialog', class: 'inicio-break',
       content: [
+        GuideSays('rest'),
         h('p', h('strong', `¡Llevas ${mins} minutos jugando!`), ' Tu cerebro ha trabajado un montón.'),
         h('p', 'Levántate, estira las piernas y bebe un poco de agua. La galaxia te espera aquí mismo.'),
       ],

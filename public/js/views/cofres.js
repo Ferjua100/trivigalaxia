@@ -15,7 +15,8 @@
 import { h, useCss, fx, wait, fmtNumber, plural, animate, reducedMotion } from '/js/core/dom.js';
 import { Panel, Button, LinkButton, ScreenHeader, SpeechBubble, Skeleton, RewardCard, openModal, showRewards, rewardsEmpty } from '/js/ui/index.js';
 import { HelpArt } from '/js/ui/help-prize.js';
-import { createMascot, chestEl, icon, coinEl, gemEl, avatarEl, frameEl, planetEl, emptyStateEl } from '/js/art/index.js';
+import { createGuide, chestEl, icon, coinEl, gemEl, avatarEl, frameEl, planetEl, emptyStateEl } from '/js/art/index.js';
+import { line } from '/js/art/guias/frases/index.js';
 import { control, onControl } from '/js/core/control.js';
 import { POWERUPS } from '/shared/constants.js';
 import { findItem } from '/shared/catalog.js';
@@ -77,7 +78,7 @@ export default async function cofres(ctx) {
   let shop = null;           // GET /api/shop (puede faltar: solo aporta textos y planetas)
   let shown = false;
   let opening = false;       // hay una sesión de apertura en marcha
-  const lumi = createMascot({ size: '100%', mood: 'idle' });
+  const lumi = createGuide({ size: '100%', mood: 'idle' });
   ctx.onCleanup(() => lumi.destroy());
   const bubble = SpeechBubble({ text: '¡A ver qué hay dentro!', tail: 'left' });
 
@@ -152,7 +153,7 @@ export default async function cofres(ctx) {
     const total = chests.length;
     if (total > 0) {
       const gold = byType('gold').length;
-      bubble.setText(total === 1 ? '¡Tienes un cofre sin abrir! ¿Qué habrá dentro?'
+      bubble.setText(total === 1 ? `¡Tienes un cofre sin abrir! ${line('reward', '¿Qué habrá dentro?')}`
         : gold ? `¡Tienes ${total} cofres! El de oro esconde los mejores premios…` : `¡Tienes ${total} cofres sin abrir! ¿Cuál abrimos primero?`);
       if (!shown) bubble.classList.remove('anim-pop-in');
       lumi.setMood('surprised', 2600);

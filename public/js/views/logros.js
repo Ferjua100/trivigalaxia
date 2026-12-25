@@ -14,7 +14,7 @@ import {
   ScreenHeader, Stage, Tabs, Card, Button, Price, Chip, Badge, Skeleton, EmptyState, ProgressBar, SpeechBubble,
   openModal, artIcon,
 } from '/js/ui/index.js';
-import { badgeEl, createMascot } from '/js/art/index.js';
+import { badgeEl, createGuide } from '/js/art/index.js';
 import { control } from '/js/core/control.js';
 import { gameAvailable, playPath } from '/js/core/games.js';
 import { HelpArt, helpEntries, helpName } from '/js/ui/help-prize.js';
@@ -67,7 +67,7 @@ export default async function logros(ctx) {
   let tabs = null;
   const tarjetas = new Map();
 
-  const lumi = createMascot({ size: 112, mood: 'happy' });
+  const lumi = createGuide({ size: 112, mood: 'happy' });
   ctx.onCleanup(() => lumi.destroy());
 
   const resumen = h('div.logros__hero');

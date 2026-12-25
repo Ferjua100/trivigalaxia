@@ -2,6 +2,7 @@
 // Las pantallas lo importan desde ./comun.js.
 
 import { CROSSWORDS, HELP_IDS } from '/shared/crosswords.js';
+import { guideName } from '/js/art/guias/index.js';
 
 /** Nivel recién terminado, para que dé un bote al volver a su mapa. */
 const HECHO = 'tg:cruci:hecho';
@@ -33,7 +34,7 @@ export const HELP_TEXT = {
   letter: { one: 'Linterna', many: 'Linternas', gen: 'una', does: 'Destapa una letra' },
   column: { one: 'Llave', many: 'Llaves', gen: 'una', does: 'Destapa una letra de la palabra secreta' },
   sweep: { one: 'Escoba', many: 'Escobas', gen: 'una', does: 'Quita del teclado letras que no están' },
-  word: { one: 'Susurro', many: 'Susurros', gen: 'un', does: 'Lumi te dice una palabra' },
+  word: { one: 'Susurro', many: 'Susurros', gen: 'un', get does() { return `${guideName()} te dice una palabra`; } },
 };
 export const helpName = (kind, n = 1) => (n === 1 ? HELP_TEXT[kind].one : HELP_TEXT[kind].many);
 const une = new Intl.ListFormat('es', { type: 'conjunction' });

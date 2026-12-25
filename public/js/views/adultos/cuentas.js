@@ -216,7 +216,7 @@ export function Cuentas(ctx, z) {
     const accounts = data?.accounts ?? [];
     if (!accounts.length) {
       list.replaceChildren(EmptyState({
-        kind: 'amigos', size: 150, class: 'adultos-cuentas__empty',
+        guide: 'lumi', kind: 'amigos', size: 150, class: 'adultos-cuentas__empty',
         title: isFiltered() ? 'Ninguna cuenta coincide' : 'Todavía no hay cuentas de alumno',
         text: isFiltered() ? `Prueba con otra parte del usuario${teacher ? ' o del nombre en clase, con otra clase' : ''} o con otro curso.` : 'Cuando los alumnos creen su jugador, aparecerán aquí.',
       }));

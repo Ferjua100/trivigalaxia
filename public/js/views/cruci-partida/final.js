@@ -11,6 +11,9 @@ import { Button, iconNode, showRewards, toast } from '/js/ui/index.js';
 import { secretRevealArt, helpBarArt } from '/js/art/crucigramas/tablero.js';
 import { mapInfo, mapStampEl } from '/js/art/crucigramas/mapas.js';
 import { cruSfx } from '/js/audio/crucigramas.js';
+import { guideName } from '/js/art/guias/index.js';
+import { GuideSays } from '/js/ui/guides.js';
+import { guideNews } from '/js/online/guide-news.js';
 import { CROSSWORDS, SEND_GESTURES } from '/shared/crosswords.js';
 import { ayudasGanadas, enMapa, lotChips, playTitle, quienManda } from './comun.js';
 
@@ -124,10 +127,12 @@ export function verFinal(ctx, { root, board, view, finished: f, nuevo, acciones 
   ].filter(Boolean) : [];
   // subir de nivel, un logro… se enseña solo, cuando ha dado tiempo a leer lo demás; y si se pulsa antes un botón, delante de irse
   let pendiente = nuevo ? especiales(f.rewards) : null, quejando = false;      // a quien se está quejando no le salta encima un logro
+  let guia = nuevo && !acciones.sello && f.rewards.guides?.length ? f.rewards : null;          // si toca sello, el guía espera a después del sello
   async function ensenarEspeciales() {
-    const x = pendiente; pendiente = null;
-    if (!x) return;
-    await showRewards(x, { signal: ctx.signal, title: '¡Y además…!', before: antes(f, x) });
+    const x = pendiente, g = guia; pendiente = guia = null;
+    if (!x && !g) return;
+    if (x) await showRewards(x, { signal: ctx.signal, title: '¡Y además…!', before: antes(f, x) });
+    if (g && !ctx.signal.aborted) await guideNews(g);
     if (art.el.isConnected) (siguiente ?? volver).focus({ preventScroll: true });
   }
   const conPremios = (fn) => async () => { await ensenarEspeciales(); if (!ctx.signal.aborted && art.el.isConnected) fn(); };
@@ -139,9 +144,10 @@ export function verFinal(ctx, { root, board, view, finished: f, nuevo, acciones 
   const abierto = nuevo ? cintas(f, view) : [];
   const enviar = acciones.enviar ? Button({ label: 'Enviar a un amigo', size: 'sm', variant: 'info', icon: 'amigos', class: 'cruc-final__enviar', onClick: () => acciones.enviar() }) : null;
   const panel = h('div.cruc-final',
+    nuevo ? GuideSays(f.stars === 3 || f.mapDone ? 'win' : 'end') : null,
     h('p.cruc-final__linea', detalles(f, view).map((t) => h('span', t))),
     premios.length ? h('div.cruc-premios', premios) : null,
-    nuevo && !paga ? h('p.cruc-final__nota', f.own * 2 < f.rows ? 'Lumi te ha dicho muchas filas: esta vez no hay monedas.' : view.message || (f.first && f.sent?.length) ? `Esta vez no hay monedas: las dan los ${CROSSWORDS.sentPaidPerDay} primeros envíos de cada día.` : 'Ya lo habías terminado. ¡Con más estrellas ganas más monedas!') : null,
+    nuevo && !paga ? h('p.cruc-final__nota', f.own * 2 < f.rows ? `${guideName()} te ha dicho muchas filas: esta vez no hay monedas.` : view.message || (f.first && f.sent?.length) ? `Esta vez no hay monedas: las dan los ${CROSSWORDS.sentPaidPerDay} primeros envíos de cada día.` : 'Ya lo habías terminado. ¡Con más estrellas ganas más monedas!') : null,
     nuevo && f.coinsCapped ? h('p.cruc-final__nota', 'Hoy ya has ganado muchísimas monedas. ¡Mañana, más!') : null,
     abierto, amigos(ctx, f, !!view.message),
     // la barra de ayudas solo cuando hay sitio para leerla; recién cobrada, ya se ve arriba lo que ha dado

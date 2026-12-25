@@ -17,6 +17,7 @@
 //    los paquetes de la tienda: quien los enseña los vuelve a pedir (onPacksChanged).
 // 6. PREGUNTAS CON SONIDO: al encenderlas en Ajustes, el WebSocket se abre otra vez para decirlo (se dice al conectar).
 // 7. PREMIOS DEL PROFE (`gift_new`, `help_gift_new` y notices.gifts / helpGifts): la celebración está en online/gifts.js.
+//    Los guías nuevos (notices.guides), en online/guide-news.js.
 // 8. CRUCIGRAMAS: sus avisos los lleva online/cruci-global.js. Aquí, el saludo del día nuevo para quien entra por ese juego.
 
 import { h, useCss, animate, wait } from '/js/core/dom.js';
@@ -34,6 +35,7 @@ import { avatarEl } from '/js/art/index.js';
 import { installNavBadges } from '/js/views/inicio/comun.js';
 import { roomClient as rc } from './room-client.js';
 import { giftArrived, initGifts } from './gifts.js';
+import { initGuideNews } from './guide-news.js';
 
 const PLAYING = ['countdown', 'question', 'reveal', 'scoreboard'];
 const MODE_TEXT = { private: 'Sala privada', class: 'Modo clase', quick: 'Batalla rápida' };
@@ -185,6 +187,7 @@ export function initOnlineGlobal() {
   started = true;
   installNavBadges();
   initGifts();
+  initGuideNews();
   // socket abierto toda la visita mientras haya sesión real
   store.subscribe('me', (me, prev) => {
     if (me && !me.mock && (!prev || prev.id !== me.id || rc.status === 'idle' || rc.status === 'closed')) rc.connect().catch(() => {});

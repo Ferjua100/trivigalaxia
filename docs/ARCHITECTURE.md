@@ -313,7 +313,7 @@ const result = ctx.tx(() => {
 | Evento | `data` | Quién lo emite |
 |---|---|---|
 | `answer` | `{ packId, difficulty, correct, ms, streak, mode, online }` | **base**: `activity.recordAnswer` |
-| `game_end` | `{ mode, online, packIds, difficulty, correct, total, perfect, score, maxStreak, place, players, won }` | **base**: `activity.recordGame` |
+| `game_end` | `{ mode, online, packIds, difficulty, correct, total, perfect, score, maxStreak, place, players, won, expired? }` (`expired`: la ha cerrado el servidor por caducada) | **base**: `activity.recordGame` |
 | `login_day` | `{ streak }` | **base**: `users.registerLoginDay` (primera petición autenticada de cada día) |
 | `pack_owned` | `{ packId, totalOwned }` | **base**: `rewards.grant` al conceder un planeta nuevo |
 | `level_up` | `{ level }` | **base**: `progression.addXp`, una vez por nivel |
@@ -735,10 +735,11 @@ están creadas para el área indicada, que es quien define cómo se usan.
 |---|---|---|---|
 | `owned_packs` | `(user_id, pack_id)` | `source`, `acquired_at`. Los planetas `free` no tienen fila | base (`packs`, vía `rewards.grant`) |
 | `owned_items` | `(user_id, kind, item_id)` | cosméticos; `source`, `acquired_at` | base (`inventory`) |
+| `owned_guides` | `(user_id, guide_id)` | los guías que tiene (Lumi no se guarda): `source`, `acquired_at`, `seen_at` (nulo = sin celebrar). El elegido, en `users.equipped_guide`. Migración `550_guides` | `guides` |
 | `powerups` | `(user_id, powerup_id)` | `qty` ≥ 0 | base (`inventory`) |
 | `chests` | `id` | cofres **sin abrir**: `user_id`, `chest_type`, `source`, `created_at` (al abrirlo se borra) | base (`inventory`) |
 | `wallet_log` | `id` | cada movimiento: `currency`, `delta`, `balance_after`, `reason`, `created_at` | base (`wallet`) |
-| `purchases` | `id` | auditoría de compras: `kind` (pack/avatar/frame/theme/title/powerup/chest), `item_id`, `qty`, `currency`, `price` (total), `meta` JSON, `created_at` | tienda |
+| `purchases` | `id` | auditoría de compras: `kind` (pack/avatar/frame/theme/title/powerup/chest/guide), `item_id`, `qty`, `currency`, `price` (total), `meta` JSON, `created_at` | tienda |
 
 ### Progreso de juego
 

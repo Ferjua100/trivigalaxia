@@ -18,6 +18,8 @@ const {
   ladderCoins = () => 0, ladderSafeStep = () => 0,
 } = SHARED;
 import { ANSWER_SHAPE_NAMES } from '/js/ui/glyphs.js';
+import { currentGuide } from '/js/art/guias/index.js';
+import { line } from '/js/art/guias/frases/index.js';
 
 /** «1 moneda», «44 monedas». */
 export const coinsText = (n) => `${fmtNumber(n)} ${n === 1 ? 'moneda' : 'monedas'}`;
@@ -76,8 +78,13 @@ const LINES = {
   lifelineGone: ['Ese comodín ya lo has gastado.'],
 };
 
-/** Una frase de Lumi para ese momento. */
-export const say = (kind) => pick(LINES[kind] ?? LINES.tier0);
+/** Solo ánimo: con otro guía salen de sus frases. Las demás explican algo, o van delante de lo que pasa con el premio, y son iguales para todos (docs/GUIAS.md §3). */
+const SUYAS = { suspense: 'suspense', right: 'correct' };
+/** Una frase para ese momento. */
+export function say(kind) {
+  if (kind === 'calling' && currentGuide() !== 'lumi') return LINES.calling[1];      // quien llama no es Lumi: «¡si soy yo!» no vale
+  return SUYAS[kind] ? line(SUYAS[kind], LINES[kind]) : pick(LINES[kind] ?? LINES.tier0);
+}
 
 /** Con qué frase presenta Lumi la pregunta n.º `question` (1-15). */
 export function presentLine(question, { resumed = false } = {}) {

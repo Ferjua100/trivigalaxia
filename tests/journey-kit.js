@@ -13,7 +13,7 @@ export const REWARD_KEYS = ['achievements', 'chests', 'coins', 'gems', 'items', 
 export const WALLET_KEYS = ['coins', 'gems', 'level', 'trophies', 'xp', 'xpInLevel', 'xpToNext'];
 export const SOLO_QUESTION_KEYS = ['canSkipSound', 'd', 'double', 'eliminated', 'id', 'image', 'leadMs', 'number', 'optionImages', 'options', 'packId', 'powerup', 'q', 'remainingMs', 'secondChance', 'seq', 'shield', 'sound', 't', 'timeLimitMs'];
 export const ONLINE_QUESTION_KEYS = ['d', 'id', 'image', 'optionImages', 'options', 'packId', 'q', 'sound', 't'];
-export const NOTICE_KEYS = ['achievements', 'chests', 'crosswords', 'dailyChallenge', 'dailyReward', 'friendRequests', 'gifts', 'helpGifts', 'homeworkPending', 'levelNews', 'messageAlerts', 'missions', 'review', 'soloGame', 'wheel'];
+export const NOTICE_KEYS = ['achievements', 'chests', 'crosswords', 'dailyChallenge', 'dailyReward', 'friendRequests', 'gifts', 'guides', 'helpGifts', 'homeworkPending', 'levelNews', 'messageAlerts', 'missions', 'review', 'soloGame', 'wheel'];
 export const PUBLIC_PROFILE_KEYS = ['equipped', 'id', 'league', 'level', 'trophies', 'username'];
 
 const keysOf = (object) => Object.keys(object).sort();
@@ -43,10 +43,10 @@ export function expectOk(res, what = 'la petición') {
   return res.body;
 }
 
-/** El objeto `rewards` lleva siempre todas sus claves (SPEC §7). */
+/** El objeto `rewards` lleva siempre todas sus claves (SPEC §7); coinsCapped y guides, solo si toca. */
 export function expectRewards(rewards) {
   assert.ok(rewards && typeof rewards === 'object', 'falta rewards');
-  assert.deepEqual(keysOf(rewards).filter((key) => key !== 'coinsCapped'), REWARD_KEYS);
+  assert.deepEqual(keysOf(rewards).filter((key) => key !== 'coinsCapped' && key !== 'guides'), REWARD_KEYS);
   for (const key of ['coins', 'gems', 'xp']) assert.ok(Number.isInteger(rewards[key]) && rewards[key] >= 0, `rewards.${key}`);
   for (const key of ['levelUps', 'chests', 'items', 'packs', 'achievements', 'missions']) assert.ok(Array.isArray(rewards[key]), `rewards.${key}`);
   for (const a of rewards.achievements) assert.ok(a.id && a.name && a.icon && a.tier >= 1, 'logro con id, name, icon y tier');

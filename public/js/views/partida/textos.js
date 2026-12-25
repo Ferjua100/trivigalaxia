@@ -3,6 +3,7 @@
 import { DIFFICULTIES, SOLO_MODES, ADVENTURE } from '/shared/constants.js';
 import { fmtNumber, pick } from '/js/core/dom.js';
 import { ladderIcon } from '/js/art/escalera.js';
+import { line } from '/js/art/guias/frases/index.js';
 
 /** Nombre del modo de cara al jugador («Campaña», nunca «Aventura»). */
 export const modeName = (mode) => SOLO_MODES[mode]?.name ?? 'Partida';
@@ -53,7 +54,7 @@ export function introFor(game, pack) {
   }
 }
 
-/** Frases de ánimo de Lumi. */
+/** Frases de ánimo de Lumi. Con otro guía salen las suyas (docs/GUIAS.md §9). */
 export const CHEERS = {
   start: ['¡Vamos allá!', '¡A por todas!', '¡Tú puedes!'],
   correct: ['¡Así se hace!', '¡Qué bien!', '¡Lo sabías!', '¡Toma ya!'],
@@ -63,7 +64,7 @@ export const CHEERS = {
   shield: ['¡El escudo te ha salvado!', '¡Otra oportunidad!'],
   lastLife: ['¡Última vida! Con calma.', 'Respira hondo. ¡Tú puedes!'],
 };
-export const cheer = (kind) => pick(CHEERS[kind] ?? CHEERS.start);
+export const cheer = (kind) => line(kind, CHEERS[kind] ?? CHEERS.start);
 
 /** «2 de 4 parejas» cuando al unir u ordenar está bien una parte (si no, null). `q`: la pregunta contestada. */
 export function sharePart(q, result) {

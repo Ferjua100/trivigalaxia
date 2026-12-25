@@ -8,7 +8,7 @@ import { icon } from '/js/art/index.js';
 import { control, offReason, onControl } from '/js/core/control.js';
 import { cruSfx } from '/js/audio/crucigramas.js';
 import { cruciRooms as cr } from '/js/online/cruci-client.js';
-import { lumiMapEl } from '/js/art/crucigramas/iconos.js';
+import { guideMapEl } from '/js/art/guias/gorros.js';
 import { tileEl } from '/js/art/crucigramas/tablero.js';
 import { cruCss } from './cruci-partida/comun.js';
 import { ADULT, enterError, face, myLevel, setClock } from './cruci-sala/comun.js';
@@ -36,7 +36,7 @@ export default async function view(ctx) {
   const actions = h('div.cruc-cola__acciones'), alone = h('div.cruc-cola__sala', h('p', '¿Prefieres jugar con un amigo?'), Button({ label: 'Crear una sala', size: 'sm', variant: 'info', dataset: { act: 'sala' }, onClick: () => privateRoom() }));
   const rival = h('span.cruc-cola__cara.es-rival', h('span.cruc-cola__hueco', '?'));
   const root = h('section.view--full.cruc.cruc-cola', h('header.cruc-cola__arriba', h('button.cru-mes__flecha.cruc-cab__volver', { type: 'button', aria: { label: 'Dejar de buscar' }, 'on:click': () => { ctx.sfx.play('back'); quit(); } }, icon('atras', { size: null }))),
-    h('div.cruc-cola__centro', h('div.cruc-cola__caras', { aria: { hidden: 'true' } }, h('span.cruc-cola__cara', face({ avatar: me.equipped?.avatar, frame: me.equipped?.frame })), word, rival), title, sub, waitEl, tipEl, actions, alone), h('span.cruc-cola__lumi', { aria: { hidden: 'true' } }, lumiMapEl('detectives', { size: null, mood: 'think', animated: true })));
+    h('div.cruc-cola__centro', h('div.cruc-cola__caras', { aria: { hidden: 'true' } }, h('span.cruc-cola__cara', face({ avatar: me.equipped?.avatar, frame: me.equipped?.frame })), word, rival), title, sub, waitEl, tipEl, actions, alone), h('span.cruc-cola__lumi', { aria: { hidden: 'true' } }, guideMapEl('detectives', { size: null, mood: 'think', animated: true })));
   const cancel = () => Button({ label: 'Cancelar', variant: 'ghost', size: 'lg', dataset: { act: 'cancelar' }, onClick: () => quit() });
   const back = () => Button({ label: 'Volver', variant: 'ghost', size: 'lg', sound: 'back', onClick: () => quit() });
   const again = (label = 'Buscar otra vez') => Button({ label, icon: 'recargar', size: 'lg', dataset: { act: 'reintentar' }, onClick: () => join() });

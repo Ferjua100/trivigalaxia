@@ -120,7 +120,7 @@ export function ProjectorView(ctx) {
   }
   function loading(title = 'Abriendo la clase…') {
     dropScreen(); kind = 'loading'; retryOnOpen = false;
-    mount(host, h('div.clase-proj__loading', LoadingScreen({ title, inline: true })));
+    mount(host, h('div.clase-proj__loading', LoadingScreen({ title, inline: true, guide: 'lumi' })));
   }
   function notice({ mood = 'think', title, text, actions = [], iconName = null }) {
     dropScreen(); kind = 'notice'; retryOnOpen = false;

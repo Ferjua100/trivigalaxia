@@ -39,6 +39,7 @@ en qué orden en cada pantalla. El resto del documento es la referencia de cada 
 | 21 | [Mis clases](#21-mis-clases-apigroups) | `/api/groups`: clases del profe, código y alumnos, deberes (`homework`), seguimiento (`progress`), y `mine` / `join` del alumno; aviso WS `homework_new` |
 | 22 | [Panel del profe](#22-panel-del-profe-apiteacher) | `/api/teacher/control`: encender y apagar planetas, modos, dificultades y preguntas con sonido en todo el juego; `store-packs` (paquetes en la tienda) y `gifts` (monedas de premio); `control` en `/api/me`; avisos WS `control_changed` y `gift_new` |
 | 23 | [Crucigramas](#23-crucigramas-apicrosswords) | `/api/crosswords`: resumen, mapas, `daily`, jugadas (`plays`: `word`, `help`, `secret`) y ayudas (`helps`, `helps/buy`) |
+| 24 | [Guías](#24-guías-apiguides) | `GET /api/guides`, `choose`, `seen`; se compran por `/api/shop/buy` |
 
 Nombres que cambian entre la interfaz y la API: el modo de mapa se llama **«Campaña»** de cara al
 jugador y `adventure` en la API; la **«Partida rápida»** es el modo `classic`; la **«Batalla
@@ -315,6 +316,7 @@ Toda acción que da premios devuelve un objeto `rewards` con **siempre** estas c
 | `packs` | ids de planetas recién conseguidos |
 | `achievements` | logros conseguidos `{ id, name, icon, tier }` (ver §9) |
 | `missions` | misiones completadas `{ id, ... }` (ver §8) |
+| `guides` | solo aparece si ha conseguido alguno: `["olmo"]` (§24). Una respuesta guardada puede repetirlo: lo que falta por celebrar lo dice `notices.guides` |
 | `coinsCapped` | solo aparece (`true`) si el tope diario de monedas por partidas recortó el premio |
 
 ### 0.3 El objeto `wallet`
@@ -640,7 +642,7 @@ Sin el parámetro (o con otro valor) todo sigue igual: `401 unauthorized`. Solo 
 | `coins`, `gems` | saldos |
 | `xp`, `level`, `xpInLevel`, `xpToNext` | XP total, nivel, XP dentro del nivel actual y XP que pide el nivel actual para pasar al siguiente (barra = `xpInLevel / xpToNext`; en el nivel máximo `xpToNext` es 0). La curva es la del Camino de niveles: `xpToNext(n) = min(1500, 60 + 40·(n − 1))` (`shared/constants.js`); lo que falta para el siguiente premio es `xpToNext − xpInLevel`. El **rango** no se envía en ninguna respuesta: es `rankFor(level)` de `shared/levels.js` |
 | `trophies`, `bestTrophies`, `league` | trofeos online, máximo histórico e id de liga (`LEAGUES` en `shared/constants.js`) |
-| `equipped` | `{ avatar, frame, theme, title }` (ids de `shared/catalog.js`) |
+| `equipped` | `{ avatar, frame, theme, title, guide }` (ids de `shared/catalog.js`; `guide`, de `shared/guides.js`, §24). Una pestaña de antes de los guías ignora `guide` |
 | `streak` | racha de días: `current`, `best`, `lastDay`, `shieldAvailable` (queda el protector de este mes) |
 | `stars` | estrellas de Campaña totales |
 | `ownedPacks` | ids de los planetas que tiene (incluye los gratuitos) |
@@ -652,7 +654,7 @@ Sin el parámetro (o con otro valor) todo sigue igual: `401 unauthorized`. Solo 
 | `isTeacher` | **cuenta de profe** (decisión del dueño, SPEC §5 y §10): solo ella crea clases del modo clase y en ellas puede elegir cualquier planeta del juego. Se activa y desactiva **solo** en la zona de adultos (`PATCH /api/adults/teacher`, §17.2); `PATCH /api/me/settings` no la cambia (`{"isTeacher":true}` → `400 validation` «El ajuste «isTeacher» no existe.», como cualquier ajuste que no existe). Cuentas nuevas: `false` |
 | `createdAt` | fecha de alta |
 
-`notices`: avisos/contadores para los globos de la pantalla principal. Vienen **siempre las doce
+`notices`: avisos/contadores para los globos de la pantalla principal. Vienen **siempre las mismas
 claves**:
 
 | Clave | Tipo | Significado | Se apaga con |
@@ -671,6 +673,7 @@ claves**:
 | `helpGifts` | lista | lo mismo con ayudas de crucigramas: `[{ "id": 4, "help": "column", "amount": 3, "reason": "trabajo" }]` | `POST /api/me/gifts/seen` con `helpIds` |
 | `levelNews` | `null` u objeto | la novedad del Camino de niveles que aún no ha visto: lo que recibió su cuenta al llegar el Camino (ver abajo) | `POST /api/me/level-news/seen` |
 | `crosswords` | `null` u objeto | `null` si el servidor no tiene crucigramas; si los tiene, `{ "daily": "todo", "streak": 4, "sends": 2 }` (`daily`: `todo`, `started`, `done` o `null`) | jugar el del día y mirar los envíos (§23) |
+| `guides` | `null` u objeto | guías conseguidos que aún no se le han celebrado, todos juntos: `{ "ids": ["cometa", "olmo"], "before": true }` (§24) | `POST /api/guides/seen` |
 
 Si el cálculo de un aviso fallara en el servidor, esa clave valdría `null` (trátalo como «sin aviso»).
 
@@ -914,6 +917,7 @@ los cosméticos de `shared/catalog.js` en su orden, y `powerups` los cinco comod
 | `packs[]` | misma forma que `GET /api/packs` (§4) más `state`, `price`, `canAfford`, `howTo`. Los apagados por el profe (§22) solo salen si ya son suyos, con `off: true`; nunca son la oferta del día ni salen en cofres |
 | `teacherPacks[]` | paquetes de profe: la misma forma que en `GET /api/packs` (§4) más `state` (`owned` o `buyable`) y `canAfford`. **Aquí `price` es un número** de monedas (0 = gratis). Un alumno ve los encendidos y los suyos. Nunca son la oferta del día ni salen en cofres |
 | `items.<kind>[]` | entrada del catálogo (`kind`, `id`, `name`, `rarity`, `obtain`) más `owned`, `equipped`, `state`, `price`, `canAfford`, `howTo`; los de nivel llevan además `progress: { current, target }`. Los cosméticos del Camino de niveles (`obtain: { type: "level", value: N }`, 55 con los nuevos) salen como los demás de nivel: `state: "locked"` hasta que se consiguen, `price: null`, `howTo` «Se consigue al llegar al nivel N.» y `progress` con el nivel del jugador; `obtain.value` es el nivel al que lleva el Camino (`#/niveles?nivel=N`). No se venden, no son la oferta del día y no salen en cofres |
+| `guides[]` | los guías que se venden (Tuerca), con la forma de `GET /api/guides` (§24). Nunca en la oferta del día ni en cofres |
 | `state` | `"owned"` (ya es suyo) · `"buyable"` (se vende por monedas o gemas) · `"locked"` (no se vende: se consigue como dice `howTo`) |
 | `price` | `null` si no es comprable. En planetas y cosméticos: `{ currency: "coins"\|"gems", amount, base, onOffer }` (`amount` = lo que cuesta **hoy**, `base` = precio normal, `onOffer` = es la oferta del día). En comodines y cofres: `{ currency, amount }` por unidad |
 | `canAfford` | es comprable y el saldo actual llega para una unidad |
@@ -924,9 +928,9 @@ los cosméticos de `shared/catalog.js` en su orden, y `powerups` los cinco comod
 
 ### `POST /api/shop/buy`
 
-Cuerpo: `{ "kind": "pack"|"avatar"|"frame"|"theme"|"title"|"powerup"|"chest", "id": "<id>", "qty": 1 }`.
+Cuerpo: `{ "kind": "pack"|"avatar"|"frame"|"theme"|"title"|"powerup"|"chest"|"guide", "id": "<id>", "qty": 1 }`.
 `qty` es opcional (por defecto 1): entero 1–10 para comodines, 1–5 para cofres (`silver`, `gold`) y
-solo 1 para planetas y cosméticos. El precio lo pone el servidor (con la oferta del día si toca).
+solo 1 para planetas, cosméticos y guías. El precio lo pone el servidor (con la oferta del día si toca).
 
 ```json
 {"kind":"powerup","id":"fifty","qty":2}
@@ -4065,7 +4069,7 @@ Ejemplo completo: sala privada recién creada (lo que recibe quien la crea).
 | `id` | id en la sala (`"p1"`, `"p2"`…); estable durante toda la sala, también tras reconectar |
 | `userId` | id de cuenta; `null` para invitados (y para la ficha de una cuenta borrada a media partida) |
 | `name` | apodo o nombre de invitado |
-| `equipped` | `{ avatar, frame, title }` (los invitados llevan un avatar gratuito fijo según su nombre) |
+| `equipped` | `{ avatar, frame, title, guide }` (los invitados llevan un avatar gratuito fijo según su nombre, y ningún `guide`; tampoco lo trae una sala guardada por la versión anterior) |
 | `level`, `league` | nivel y liga (id); `null` para invitados |
 | `isGuest`, `isHost` | marcas |
 | `connected` | `false` si se le ha caído la conexión y aún puede volver |
@@ -5383,3 +5387,45 @@ avisos en vivo, en `docs/CRUCIGRAMAS.md` §12. A quien lo recibe, el texto solo 
 
 Mensajes `cw_…` por el mismo `/ws` (§20), solo con cuenta. Tablas y ejemplos: docs/CRUCIGRAMAS.md §6.6; lo concretado después, §10. `GET /api/online/rooms/:code?juegos=1` encuentra salas de los dos juegos y añade
 `game: "trivia" | "crosswords"`; sin `?juegos=1`, una de crucigramas responde `409 client_outdated`.
+
+## 24. Guías (`/api/guides`)
+
+Los personajes que pueden salir en lugar de Lumi (`docs/GUIAS.md`). Todas requieren sesión: los invitados van siempre con Lumi.
+
+### `GET /api/guides`
+
+```json
+{"chosen":"olmo","pending":{"ids":["cometa"],"before":false},
+ "guides":[
+  {"id":"lumi","name":"Lumi","owned":true,"obtain":{"type":"free"},"hint":"Te acompaña desde el principio"},
+  {"id":"cometa","name":"Cometa","owned":true,"obtain":{"type":"level","value":10},"hint":"Se despierta cuando llegas al nivel 10"},
+  {"id":"tuerca","name":"Tuerca","owned":false,"obtain":{"type":"coins","price":900},"hint":"Espera en la tienda: 900 monedas","progress":{"current":350,"target":900,"text":"350 de 900 monedas"},"price":{"currency":"coins","amount":900},"canAfford":false},
+  {"id":"tinta","name":"Tinta","owned":false,"obtain":{"type":"dailyStreak","value":7,"total":20},"hint":"Haz el crucigrama del día 7 días seguidos, o 20 días en total","progress":{"current":12,"target":20,"text":"3 de 7 seguidos · 12 de 20 en total"},"blocked":{"reason":"crosswords_off","message":"Ahora no se puede: tu profe ha apagado los crucigramas."}},
+  {"id":"suspiro","name":"Suspiro","owned":false,"obtain":{"type":"season"},"hint":"Llega en Halloween","open":false}]}
+```
+
+(Recortado: vienen los siete, en el orden de la pantalla.)
+
+| Campo | Significado |
+|---|---|
+| `chosen` | el que le acompaña; lo mismo que `user.equipped.guide` |
+| `pending` | lo mismo que `notices.guides` (§3): los que aún no se le han celebrado, o `null`. `before`: alguno ya lo tenía ganado antes de entrar («te estaba esperando») |
+| `hint` | la pista de la silueta. La de Suspiro cambia mientras está abierta su temporada |
+| `progress` | solo en los que faltan (Suspiro no tiene): `current` de `target` para la barra, y `text` ya escrito. En Tinta, la barra es la del camino que lleva más adelantado |
+| `price`, `canAfford` | solo Tuerca |
+| `open` | solo Suspiro: ¿es ahora su temporada? Lo dice el servidor, con la hora de Madrid |
+| `blocked` | solo si ahora no se puede conseguir por algo que ha apagado el profe: `crosswords_off`, `adventure_off` o `packs_off`, con su frase |
+
+### `POST /api/guides/choose`
+
+`{ "id": "olmo" }` → `{ "equipped": { "avatar": "…", "frame": "…", "theme": "…", "title": "…", "guide": "olmo" } }`. Elegirlo lo da también por celebrado.
+Errores: 403 `locked` si no lo tiene (con su pista) · 404 `not_found` si no existe.
+
+### `POST /api/guides/seen`
+
+`{ "ids": ["cometa", "olmo"] }` cuando se le han celebrado → `{ "pending": null }` (o lo que quede). Repetirlo, o decir uno que no tiene, no hace nada.
+
+### Comprar a Tuerca
+
+`POST /api/shop/buy` `{ "kind": "guide", "id": "tuerca" }` (§5): trae `rewards.guides: ["tuerca"]`. 409 `already_owned` si ya lo tiene (no se
+cobra) · 403 `locked` si ese guía no se vende · 400 `not_enough_coins`.

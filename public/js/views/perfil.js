@@ -15,7 +15,7 @@ import {
   ScreenHeader, Stage, Panel, Card, Button, LinkButton, XpBar, StatTile, Chip, EmptyState, Skeleton, SkeletonRows,
   LeagueBadge, Badge, confirmDialog, tooltip, levelBadgeSvg,
 } from '/js/ui/index.js';
-import { badgeEl, icon, createMascot, planetEl, PLANET_STYLES } from '/js/art/index.js';
+import { badgeEl, icon, createGuide, guideEl, planetEl, PLANET_STYLES } from '/js/art/index.js';
 import { control } from '/js/core/control.js';
 import { crosswordTiles } from './perfil/crucigramas.js';
 import { findItem } from '/shared/catalog.js';
@@ -67,6 +67,7 @@ function fitToWidth(el, signal) {
 
 const ACCESOS = [
   { id: 'coleccion', label: 'Colección', sub: 'Avatares, marcos y temas', icon: 'mochila', to: '/coleccion' },
+  { id: 'guias', label: 'Guías', sub: 'Quién te acompaña', to: '/guias' },
   { id: 'logros', label: 'Logros', sub: 'Tus insignias', icon: 'logros', to: '/logros' },
   { id: 'estadisticas', label: 'Estadísticas', sub: 'Cómo vas aprendiendo', icon: 'cerebro', to: '/estadisticas' },
   { id: 'amigos', label: 'Amigos', sub: 'Tu pandilla espacial', icon: 'amigos', to: '/amigos' },
@@ -287,13 +288,13 @@ export default async function view(ctx) {
     const pending = { amigos: notices.friendRequests ?? 0, logros: notices.achievements ?? 0 };
     const cards = ACCESOS.map((a) => Card({ pad: 'sm', class: 'perfil-link', href: `#${a.to}`, ariaLabel: `${a.label}: ${a.sub}${pending[a.id] ? ` (${pending[a.id]} por ver)` : ''}` },
       pending[a.id] ? Badge({ count: pending[a.id], class: 'perfil-link__badge' }) : null,
-      h('span.perfil-link__icon', icon(a.icon, { size: null })),
+      h('span.perfil-link__icon', a.id === 'guias' ? guideEl({ size: null, mood: 'happy' }) : icon(a.icon, { size: null })),
       h('span.perfil-link__text', h('span.perfil-link__label', a.label), h('span.perfil-link__sub', a.sub))));
     const salir = Button({
       label: 'Cerrar sesión', icon: 'salir', variant: 'ghost', class: 'perfil-logout',
       onClick: async () => {
         lumi?.destroy();
-        lumi = createMascot({ size: 120, mood: 'wave' });
+        lumi = createGuide({ size: 120, mood: 'wave' });
         const ok = await confirmDialog({ title: '¿Cerrar sesión?', message: 'Tu progreso está guardado. Para volver a entrar necesitarás tu apodo y tu contraseña.', confirmLabel: 'Cerrar sesión', cancelLabel: 'Seguir jugando', hero: lumi.el });
         if (!ok) return;
         await ctx.session.logout();

@@ -262,6 +262,8 @@ export function createEngine(hub) {
         const lot = crosswordHelps?.grant(player.userId, 'online', `${room.code}:${room.match.startsAt}`);
         if (lot) helpsWon.push({ source: 'online', lot });
         rewards = mergeRewards(rewards, events.emit('crossword_online', player.userId, { mode: room.mode, quick: room.quick, won: won && race, place, players: room.players.size, rows, own }));
+      } else if (own && !player.left && room.match.result.ended !== 'abandoned') {      // la ha terminado, aunque no llegue para premio: vale para Suspiro
+        rewards = mergeRewards(rewards, { guides: ctx.services.guides?.settle(player.userId, { finished: true }) });
       }
       return { rewards, wallet: users.getWallet(player.userId), helpsWon };
     });

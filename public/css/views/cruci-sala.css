@@ -30,6 +30,7 @@ html[data-route='cruci-sala'] .net-banner { display: none; }   /* el corte lo di
 .cruc-sitio.es-listo { box-shadow: inset 0 0 0 3px #7CF5C4; } .cruc-sitio.es-ausente { opacity: .6; }
 .cruc-sitio__cara { position: relative; width: 4rem; height: 4rem; display: grid; place-items: center; border-radius: 50%; } .cruc-sitio__cara > svg { width: 100%; height: 100%; }
 .cruc-sitio b { max-width: 100%; overflow-wrap: anywhere; font: 600 var(--fs-md)/1.15 var(--font-display); } .cruc-sitio small { font: 700 var(--fs-xs)/1.2 var(--font-body); color: #DDF1ED; } .cruc-sitio.es-listo small { color: #A9FBD9; }
+.cruc-sitio__guia { position: absolute; right: calc(100% - .35rem); bottom: -.25rem; } .cruc-sitio__cara:has(> .cruc-sitio__guia) { margin-left: 2.2rem; }
 .cruc-sitio__tu { position: absolute; left: .5rem; top: .5rem; padding: .18rem .55rem .22rem; border-radius: 99px; background: var(--quien, #1F6F78); font: 700 var(--fs-xs)/1.1 var(--font-body); box-shadow: 0 0 0 2px rgba(255, 255, 255, .5); }
 .cruc-sitio__sacar { position: absolute; right: .15rem; top: .15rem; }
 .cruc-sitio.es-libre { border: 2px dashed rgba(255, 255, 255, .32); background: none; box-shadow: none; color: #BFD8D3; } .cruc-sitio.es-libre .cruc-sitio__cara { font-size: 1.8rem; background: rgba(255, 255, 255, .08); }

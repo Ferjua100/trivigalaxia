@@ -17,6 +17,7 @@ import { CRU_ATLAS_CSS } from '/js/art/crucigramas/atlas.js';
 import { helpIconEl, mapIconEl } from '/js/art/crucigramas/iconos.js';
 import { CrosswordBoard, keyRow, useBoardCss } from '/js/ui/cruci-board.js';
 import { cruSfx } from '/js/audio/crucigramas.js';
+import { currentGuide, guideEl, guideName } from '/js/art/guias/index.js';
 import { offReason } from '/js/core/control.js';
 import { router } from '/js/core/router.js';
 import { gameAvailable } from '/js/core/games.js';
@@ -86,11 +87,12 @@ export default async function view(ctx) {
     if (kind === 'sweep' && fila.removed.length) { b.note('En esta fila ya has pasado la Escoba'); return; }
     if (kind === 'word') {
       ocupada = true;
-      const si = await confirmDialog({ title: '¿Que te la diga Lumi?', message: 'Lumi escribe la palabra entera. Esa fila no da monedas y pierdes una estrella.', confirmLabel: '¡Sí, dímela!', cancelLabel: 'Lo intento yo', hero: h('span.cruc-ayudas__hero', helpIconEl('word', { size: null })) });
+      const si = await confirmDialog({ title: `¿Que te la diga ${guideName()}?`, message: `${guideName()} escribe la palabra entera. Esa fila no da monedas y pierdes una estrella.`, confirmLabel: '¡Sí, dímela!', cancelLabel: 'Lo intento yo', hero: currentGuide() === 'lumi' ? h('span.cruc-ayudas__hero', helpIconEl('word', { size: null })) : guideEl({ size: 110, mood: 'happy', animated: true }) });
       ocupada = false;
       if (!si || ctx.signal.aborted) return;
     }
     ocupada = true;
+    if (kind === 'word') b.comment('word');
     cruSfx.play(SONIDO[kind]);
     mano({ [kind]: v.bag[kind] - 1 });                       // se gasta a la vista ya; si no sale, vuelve
     const cuerpo = { kind, row, seen: v.board.helps + v.board.told };

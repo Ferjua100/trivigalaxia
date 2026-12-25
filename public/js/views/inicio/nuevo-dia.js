@@ -9,7 +9,8 @@
 
 import { h, animate, countUp, plural, reducedMotion, wait } from '/js/core/dom.js';
 import { openModal, Button, Chip } from '/js/ui/index.js';
-import { lumiEl, icon } from '/js/art/index.js';
+import { icon } from '/js/art/index.js';
+import { guideEl } from '/js/art/guias/index.js';
 import { dayRewardText, pl, guardModal } from './comun.js';
 
 function texts(nd) {
@@ -59,7 +60,7 @@ export async function showNewDay(ctx, nd, o = {}) {
 
   m = openModal({
     title: T.title, class: 'inicio-nd', size: 'sm', sound: false,
-    hero: lumiEl({ size: 128, mood: T.mood, animated: true }),
+    hero: guideEl({ size: 128, mood: T.mood, animated: true }),
     content: [counter, trail, chips.length ? h('div.row.row--wrap.row--center', chips) : null, h('p', T.text), prize],
     actions,
   });

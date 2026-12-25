@@ -214,7 +214,7 @@ export function classExit(ctx, classUrl) {
 export function failBox(ctx, error, retry, { gone = 'Esta clase ya no está', goneText = 'Puede que se haya borrado.' } = {}) {
   lostTeacher(ctx, error);
   if (error.status === 404 || error.code === 'validation') {
-    return EmptyState({ kind: 'resultados', title: gone, text: goneText, action: Button({ label: 'Ir a mis clases', icon: 'clase', onClick: () => ctx.navigate('/mis-clases', { replace: true }) }) });
+    return EmptyState({ guide: 'lumi', kind: 'resultados', title: gone, text: goneText, action: Button({ label: 'Ir a mis clases', icon: 'clase', onClick: () => ctx.navigate('/mis-clases', { replace: true }) }) });
   }
   return EmptyState({
     kind: 'conexion', title: 'No hemos podido cargar esto', text: error.isNetwork ? 'Comprueba la conexión a internet y vuelve a probar.' : ctx.api.messageOf(error),

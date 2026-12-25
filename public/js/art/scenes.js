@@ -10,7 +10,7 @@
 //   badgeEl(emoji, tier, { size, locked, title })             insignia de logro
 // Todas devuelven un <svg> escalable. Las animaciones necesitan /js/art/art.css.
 import { el, g, P, C, E, R, f, stroke, root, defs, use, tint, shade, ink, mix, rng, starD, spark, polar } from './core.js';
-import { lumiEl } from './mascot.js';
+import { guideEl } from './guias/index.js';
 import { icon, hasIcon } from './icons.js';
 import { chestEl } from './chest.js';
 import { LEAGUES } from '/shared/constants.js';
@@ -216,11 +216,12 @@ const EMPTY = {
 };
 const QMARK = 'M-5 -7Q-5 -14 0.500 -14Q7 -14 7 -8Q7 -3.500 0.500 -1V2M0.500 9V9.500';
 /**
- * Ilustración para pantallas sin contenido: Lumi en una ventana al espacio con un objeto alusivo.
+ * Ilustración para pantallas sin contenido: el guía elegido (o `guide`) en una ventana al espacio con un objeto alusivo. Si algo va mal
+ * ('conexion', 'error'), siempre Lumi.
  * @param {string} kind  uno de EMPTY_KINDS ('amigos', 'misiones', 'conexion', 'resultados', 'coleccion', 'ranking', 'error', 'generico') o alias.
  * @param {{size?:number|string|null, animated?:boolean, title?:string}} o   size = ancho (proporción 13:10).
  */
-export function emptyStateEl(kind = 'generico', { size = 220, animated = false, title } = {}) {
+export function emptyStateEl(kind = 'generico', { size = 220, animated = false, title, guide } = {}) {
   const k = EMPTY[kind] ? kind : EMPTY_ALIAS[kind] ?? 'generico';
   const K = EMPTY[k];
   const d = defs();
@@ -273,7 +274,7 @@ export function emptyStateEl(kind = 'generico', { size = 220, animated = false, 
     ]),
     P(BLOB, null, stroke('#8E7FF5', 3.4)),
     prop,
-    nest(lumiEl({ size: null, mood: K.mood, animated }), 32, 30, 130, 141),
+    nest(guideEl({ guide: k === 'conexion' || k === 'error' ? 'lumi' : guide, size: null, mood: K.mood, animated }), 32, 30, 130, 141),
   ]));
   return s;
 }

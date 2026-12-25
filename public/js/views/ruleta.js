@@ -17,7 +17,8 @@
 
 import { h, useCss, fx, wait, animate, reducedMotion } from '/js/core/dom.js';
 import { Stage, Panel, Button, ScreenHeader, SpeechBubble, Chip, Skeleton, RestingState, showRewards } from '/js/ui/index.js';
-import { createMascot, wheelEl, icon } from '/js/art/index.js';
+import { createGuide, wheelEl, icon } from '/js/art/index.js';
+import { line } from '/js/art/guias/frases/index.js';
 import { onControl } from '/js/core/control.js';
 import { POWERUPS } from '/shared/constants.js';
 import { fmtClock, Countdown, snapshot, applyWallet, installNavBadges, loadError, actionError, CHEST_ICON } from './inicio/comun.js';
@@ -51,7 +52,7 @@ export default async function ruleta(ctx) {
   let pending = null;        // respuesta del giro aún sin aplicar (por si se sale a mitad)
   let spinBtn = null;
 
-  const lumi = createMascot({ size: '100%', mood: 'idle' });
+  const lumi = createGuide({ size: '100%', mood: 'idle' });
   ctx.onCleanup(() => { lumi.destroy(); cancelAnimationFrame(raf); if (pending) applyWallet(ctx, pending.wallet); });
 
   const head = ScreenHeader({ title: 'Ruleta diaria', icon: 'ruleta', back: '/inicio' });
@@ -244,7 +245,7 @@ export default async function ruleta(ctx) {
       if (!reducedMotion()) animate(banner, [{ transform: 'translate(-50%, -50%) scale(.3)', opacity: 0 }, { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 }], { duration: 460, easing: 'spring' });
       ctx.particles.starBurst(wheelBox, { count: 20 });
       ctx.particles.confetti({ at: wheelBox, count: 70 });
-      bubble.setText(`¡Toma ya! Te ha tocado: ${sectorText(res.sector).toLowerCase()}.`);
+      bubble.setText(`${line('win', '¡Toma ya!')} Te ha tocado: ${sectorText(res.sector).toLowerCase()}.`);
       await wait(reducedMotion() ? 500 : 1300, ctx.signal).catch(() => {});
       if (ctx.signal.aborted) return;
       await showRewards(res.rewards, { before, title: 'Premio de la ruleta', gemsKicker: '¡Qué suerte!' });   // aquí las gemas sí son de la suerte

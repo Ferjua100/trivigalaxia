@@ -5,7 +5,7 @@ import { Button, Skeleton, iconNode } from '/js/ui/index.js';
 import { onControl } from '/js/core/control.js';
 import { calendarArt, streakArt } from '/js/art/crucigramas/diario.js';
 import { mapInfo } from '/js/art/crucigramas/mapas.js';
-import { lumiMapEl } from '/js/art/crucigramas/iconos.js';
+import { guideMapEl } from '/js/art/guias/gorros.js';
 import { cruSfx } from '/js/audio/crucigramas.js';
 import { CROSSWORDS, CROSSWORD_PRIZES } from '/shared/crosswords.js';
 import { cruCss, fallo, pantalla } from './cruci-partida/comun.js';
@@ -30,7 +30,7 @@ export default async function view(ctx) {
     const de = hoy.days.find((d) => d.day === hoy.today), every = CROSSWORDS.dailyStreakEvery;
     const texto = !de ? 'Hoy no hay crucigrama' : de.stars ? '¡El de hoy ya está hecho! Mañana, otro.' : de.started ? 'Lo tienes a medias. ¡Acábalo hoy!' : `Hoy toca «${mapInfo(de.map).name}»`;
     mount(lado,
-      h('section.cruc-hoy.cruc-papel', h('span.cruc-hoy__lumi', { aria: { hidden: 'true' } }, lumiMapEl(de?.map ?? 'barrio', { size: null, mood: de?.stars ? 'celebrate' : 'wave', animated: true })),
+      h('section.cruc-hoy.cruc-papel', h('span.cruc-hoy__lumi', { aria: { hidden: 'true' } }, guideMapEl(de?.map ?? 'barrio', { size: null, mood: de?.stars ? 'celebrate' : 'wave', animated: true })),
         h('div', h('h2', 'El de hoy'), h('p', texto), de && !de.stars ? h('p.cruc-hoy__premio', iconNode('coin'), `+${CROSSWORD_PRIZES.dailyCoins} monedas si lo haces hoy`) : null),
         de && !de.stars ? Button({ label: de.started ? '¡Seguir!' : '¡Jugar!', size: 'lg', block: true, attrs: { 'data-autofocus': '' }, onClick: () => ctx.navigate(`/crucigramas/jugar/${de.play}`) }) : null),
       tiraRacha(hoy.streak, every, !!de?.stars),

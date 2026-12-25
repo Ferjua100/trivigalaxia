@@ -1,6 +1,7 @@
 // TriviGalaxia — Sala de crucigramas · el resultado: la palabra secreta, cómo ha quedado cada uno, lo ganado y la revancha.
 //   FinalScreen(env, { from, fresh }) → { el, update(snap | null), onEmote(m), destroy() }
 //   from: dónde estaban las letras doradas (para que vuelen) · fresh: acaba de terminar aquí (con premios que suben); si no, solo se enseña
+import { guideNews } from '/js/online/guide-news.js';
 import { h, mount, animate, countUp, fmtNumber, fmtTime, reducedMotion } from '/js/core/dom.js';
 import { Button, iconNode, showRewards, toast } from '/js/ui/index.js';
 import { offReason } from '/js/core/control.js';
@@ -117,7 +118,7 @@ export function FinalScreen({ ctx, exit, rival }, { from = [], fresh = false } =
     prizes.forEach((p, i) => ctx.timeout(() => { if (!root.isConnected) return; p.rise(); if (p.classList.contains('es-ayuda')) cruSfx.play('ganada'); else if (p.classList.contains('es-monedas')) ctx.sfx.play('coin'); }, wait + i * 220));
     const extra = especiales(won ?? {});
     // subir de nivel, un logro… se enseña con la secuencia de siempre, cuando ya se ha visto quién ha ganado
-    art.play().then(() => { if (extra) ctx.timeout(() => { if (root.isConnected && cr.room?.phase === 'finished') { stop = new AbortController(); showRewards(extra, { signal: stop.signal, title: '¡Y además…!', before: antes({ wallet: you.wallet ?? ctx.session.me }, extra) }); } }, 1600); });
+    art.play().then(() => { if (extra || won?.guides?.length) ctx.timeout(async () => { if (root.isConnected && cr.room?.phase === 'finished') { stop = new AbortController(); const mio = stop.signal; if (extra) await showRewards(extra, { signal: stop.signal, title: '¡Y además…!', before: antes({ wallet: you.wallet ?? ctx.session.me }, extra) }); if (!mio.aborted && root.isConnected) guideNews(won); } }, 1600); });
   }
   let stop = null;
 

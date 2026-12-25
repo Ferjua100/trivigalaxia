@@ -58,7 +58,7 @@ export default async function paqueteEditor(ctx) {
   }
   function problem(kind, title, text, action) {
     ctx.setLeaveGuard(null);
-    root.replaceChildren(h('div.pqe-problem', EmptyState({ kind, title, text, action })));
+    root.replaceChildren(h('div.pqe-problem', EmptyState({ guide: 'lumi', kind, title, text, action })));
   }
   const backToList = () => Button({ label: 'Volver a mis paquetes', icon: 'back', href: '#/paquetes' });
 

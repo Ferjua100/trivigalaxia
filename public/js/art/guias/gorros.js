@@ -12,7 +12,7 @@
 // El gorro se cuelga del hueco sitioGorro() del dibujo y el pañuelo, de sitioCuello(). El <svg> lleva además las clases
 // `gu-con-gorro` y `gu-gorro-<mapa>`, por si hay que apartar una oreja o un tupé (en <id>.css).
 import { defs, g, P, C, stroke } from '../core.js';
-import { gorroEl } from '../crucigramas/iconos.js';
+import * as iconos from '../crucigramas/iconos.js';       // entero: en una pestaña de la versión anterior no trae gorroEl
 import { guideEl } from './index.js';
 
 const ANCLA = { gorro: [120, 96], gafas: [120, 142], panuelo: [120, 203], correa: [88, 96] };   // en el dibujo de Lumi
@@ -27,7 +27,7 @@ const par = (e = 1) => (Array.isArray(e) ? e : [e, e]);
 const pon = (n, [ax, ay], { x, y, giro = 0, escala = 1 }) => n.setAttribute('transform', `translate(${x} ${y}) rotate(${giro}) scale(${par(escala).join(' ')}) translate(${-ax} ${-ay})`);
 
 function viste(map, svg, guide) {
-  const d = defs(), caja = gorroEl(map, d);
+  const d = defs(), caja = iconos.gorroEl(map, d);
   if (!caja) return;
   svg.prepend(d.el);
   const G = guide?.gorro;
@@ -45,4 +45,4 @@ function viste(map, svg, guide) {
   sitio.append(caja);
   svg.classList.add('gu-con-gorro', `gu-gorro-${map}`);
 }
-export const guideMapEl = (map, opts = {}) => guideEl({ ...opts, dress: (svg, guide) => viste(map, svg, guide) });
+export const guideMapEl = (map, opts = {}) => (!iconos.gorroEl ? iconos.lumiMapEl(map, opts) : guideEl({ ...opts, dress: (svg, guide) => viste(map, svg, guide) }));

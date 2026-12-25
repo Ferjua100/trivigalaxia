@@ -333,3 +333,25 @@
   padding: .22rem .8rem; border-radius: var(--r-pill); background: linear-gradient(180deg, #FFB45C, var(--fire)); color: #3B1300;
   font: 700 var(--fs-lg)/1.2 var(--font-display); box-shadow: 0 .2rem 0 #B85600, 0 0 0 3px var(--v-out), 0 .6rem 1.2rem rgba(3, 5, 25, .45); transform: rotate(3deg);
 }
+
+/* ---------- guías (docs/GUIAS.md): lo que sale en cualquier pantalla (/js/ui/guides.js) ---------- */
+.gu-dice { margin: 0; padding: .55rem .95rem .6rem; font: 700 var(--fs-md)/1.3 var(--font-body); text-wrap: balance; } .gu-dice::after { display: none; }
+.gu-junto { display: block; width: 2.75rem; pointer-events: none; } .gu-junto > svg { display: block; width: 100%; height: auto; }
+/* toca al que te acompaña para cambiarlo: el enlace cubre el dibujo y la chapa dice para qué */
+.gu-cambiar { position: absolute; inset: 0; z-index: 2; display: grid; align-items: end; justify-items: center; border-radius: 1.4rem; text-decoration: none; }
+.gu-cambiar > span { display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .65rem .25rem; border-radius: 99px; background: #1B1645; color: #fff; font: 700 var(--fs-xs)/1.2 var(--font-body); box-shadow: 0 0 0 2px rgba(255, 255, 255, .55); transition: transform var(--t-fast, .15s); }
+.gu-cambiar svg { width: 1.15em !important; height: 1.15em !important; }
+.gu-cambiar:hover > span { transform: scale(1.07); } .gu-cambiar:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* en una partida, sin sitio al lado, se asoma por la esquina de la tarjeta de la pregunta; ahí sobra el dibujito de la explicación */
+.qcard > .gu-posado { position: absolute; z-index: 4; right: .7rem; bottom: calc(100% - 2.1rem); width: 4.2rem !important; pointer-events: none; }
+.qcard > .gu-posado .tg-lumi-say { left: auto; right: 92%; bottom: auto; top: 1.95rem; translate: none; max-width: min(17rem, 58vw); padding: 7px 12px 8px; font-size: 15px; text-align: left; transform-origin: 100% 60%; }
+.qcard > .gu-posado .tg-lumi-say::after { left: auto; right: -8.5px; bottom: auto; top: 9px; transform: rotate(-45deg); }
+@media (min-width: 40.01rem) and (min-height: 45rem) { .qcard > .gu-posado { width: 5.6rem !important; bottom: calc(100% - 2.5rem); } .qcard > .gu-posado .tg-lumi-say { top: 2.9rem; } }
+.qcard:has(> .gu-posado) .qcard__explain-icon { display: none; }
+.partida-play--boss .qcard > .gu-posado { width: 3.6rem !important; bottom: calc(100% - 2.9rem); } .partida-play--boss .qcard > .gu-posado .tg-lumi-say { top: 1.05rem; }      /* encima está la energía del jefe */
+@media (min-width: 40.01rem) { :is(.has-qimg, .has-format) > .gplay__stage .qcard > .gu-posado { width: 4rem !important; bottom: calc(100% - 3.5rem); } :is(.has-qimg, .has-format) > .gplay__stage .qcard > .gu-posado .tg-lumi-say { top: .9rem; } }      /* con dos columnas, la esquina cae bajo el reloj */
+/* donde el enunciado sube hasta la esquina no hay hueco: ahí sale, como siempre, junto a la explicación */
+.gplay:is(.is-keyboard, .is-snug) .gu-posado { display: none; } .gplay.is-snug .qcard .qcard__explain-icon.qcard__explain-icon { display: grid; }
+@media (max-height: 30rem) { .gplay .gu-posado { display: none; } .gplay .qcard .qcard__explain-icon.qcard__explain-icon { display: grid; } }
+@media (max-width: 40rem) { .has-format .gu-posado { display: none; } .has-format .qcard .qcard__explain-icon.qcard__explain-icon { display: grid; } }
+.toast__icon:has(> .gu-junto) { width: 2.75rem; height: 2.75rem; background: none; box-shadow: none; }

@@ -13,7 +13,7 @@
 
 import { h, mount, useCss, fx, countUp, fmtNumber, fmtDuration, fmtOrdinal } from '/js/core/dom.js';
 import { ScreenHeader, Stage, Panel, Button, PlayButton, LinkButton, Chip, Segmented, Skeleton, SkeletonRows, EmptyState, Leaderboard, StatTile, RestingState, confirmDialog, artIcon } from '/js/ui/index.js';
-import { avatarEl, createMascot, icon, trophyEl, medalEl, coinEl } from '/js/art/index.js';
+import { avatarEl, createGuide, icon, trophyEl, medalEl, coinEl } from '/js/art/index.js';
 import { startGame, resumeGame } from '/js/core/launch.js';
 import { control, onControl } from '/js/core/control.js';
 import { errorState, fmtClock, pl } from '/js/views/modos/comun.js';
@@ -112,7 +112,7 @@ export default async function view(ctx) {
 
   function heroLumi(kind, d) {
     lumi?.destroy();
-    lumi = createMascot({ size: 150, mood: kind === 'missed' ? 'sad-soft' : 'sleep' });
+    lumi = createGuide({ size: 150, mood: kind === 'missed' ? 'sad-soft' : 'sleep' });
     if (kind === 'missed') ctx.timeout(() => lumi?.setMood('wave'), 2400);
     const t = kind === 'missed'
       ? ['Hoy no', 'El reto de hoy se quedó a medias', control.modeOn('daily') ? 'No pasa nada: a todos nos pasa. Mañana tienes un reto nuevo esperándote.' : 'No pasa nada: a todos nos pasa.']

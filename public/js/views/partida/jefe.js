@@ -9,7 +9,7 @@
 
 import { h, animate, wait, reducedMotion, fmtNumber } from '/js/core/dom.js';
 import { Button, ProgressBar, SpeechBubble, Chip } from '/js/ui/index.js';
-import { bossEl, lumiEl } from '/js/art/index.js';
+import { bossEl, guideEl } from '/js/art/index.js';
 import { bossName, shortPlanet } from './textos.js';
 
 const moodFor = (energy) => (energy <= 0 ? 'vencido' : energy <= 0.5 ? 'danado' : 'desafiante');
@@ -121,8 +121,8 @@ export function bossOutro(ctx, { host, pack, won, summary }) {
     const total = summary?.total ?? 12, correct = summary?.correct ?? 0;
     const first = !!summary?.adventure?.firstClear;
     const art = won
-      ? h('div.partida-scene__duo', bossEl(pack, { size: null, mood: 'vencido', animated: true }), h('span.partida-scene__lumi', lumiEl({ size: null, mood: 'celebrate', animated: true })))
-      : h('div.partida-scene__duo', bossEl(pack, { size: null, mood: correct >= total / 2 ? 'danado' : 'desafiante', animated: true }), h('span.partida-scene__lumi', lumiEl({ size: null, mood: 'cheer', animated: true })));
+      ? h('div.partida-scene__duo', bossEl(pack, { size: null, mood: 'vencido', animated: true }), h('span.partida-scene__lumi', guideEl({ size: null, mood: 'celebrate', animated: true })))
+      : h('div.partida-scene__duo', bossEl(pack, { size: null, mood: correct >= total / 2 ? 'danado' : 'desafiante', animated: true }), h('span.partida-scene__lumi', guideEl({ size: null, mood: 'cheer', animated: true })));
     const sc = scene(ctx, host, {
       kind: won ? 'win' : 'lose',
       art,

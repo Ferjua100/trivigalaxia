@@ -4,7 +4,9 @@
 import { h, animate, reducedMotion, wait } from '../../core/dom.js';
 import { root, P, defs, starD, stroke, spark } from '../core.js';
 import { mapInfo, mapSceneEl, mapStampEl, applyMapPalette } from './mapas.js';
-import { helpIconEl, lumiMapEl } from './iconos.js';
+import { helpIconEl } from './iconos.js';
+import { guideName } from '../guias/index.js';
+import { guideMapEl } from '../guias/gorros.js';
 import { onlyLetters, writtenLetters } from '/shared/crosswords.js';
 import { messageLines, sheetsOf } from './hojas.js';
 
@@ -185,7 +187,7 @@ export const speakerEl = () => { const s = root('0 0 32 32', { cls: 'cru-pista__
 export function clueArt(o) {
   const texto = h('p.cru-pista__texto'), cabeza = h('p.cru-pista__fila'), marco = h('div.cru-pista__marco');
   const oir = h('button.cru-pista__oir', { type: 'button', aria: { label: 'Escuchar la pista' }, 'on:click': () => o.onListen?.() }, speakerEl());
-  const lumi = h('div.cru-pista__lumi', { aria: { hidden: 'true' } }, lumiMapEl(o.map, { size: null, mood: 'idle', animated: false }));
+  const lumi = h('div.cru-pista__lumi', { aria: { hidden: 'true' } }, guideMapEl(o.map, { size: null, mood: 'idle', animated: false }));
   const el = h('section.cru-pista', { aria: { live: 'polite' } }, lumi, h('div.cru-pista__papel', h('div.cru-pista__cuerpo', cabeza, texto), marco, oir));
   const update = (n) => {
     o = { ...o, ...n };
@@ -202,7 +204,7 @@ export function clueArt(o) {
 }
 
 const AYUDAS = [
-  { kind: 'letter', name: 'Linterna', que: 'destapa una letra' }, { kind: 'column', name: 'Llave', que: 'destapa una letra de la palabra secreta' }, { kind: 'sweep', name: 'Escoba', que: 'quita del teclado letras que no están' }, { kind: 'word', name: 'Susurro', que: 'Lumi te dice la palabra' }, { kind: 'secret', name: '¡Ya la sé!', que: 'adivina la palabra secreta' },
+  { kind: 'letter', name: 'Linterna', que: 'destapa una letra' }, { kind: 'column', name: 'Llave', que: 'destapa una letra de la palabra secreta' }, { kind: 'sweep', name: 'Escoba', que: 'quita del teclado letras que no están' }, { kind: 'word', name: 'Susurro', get que() { return `${guideName()} te dice la palabra`; } }, { kind: 'secret', name: '¡Ya la sé!', que: 'adivina la palabra secreta' },
 ];
 /**
  * Fila de ayudas y, en dorado, el botón de adivinar la secreta. Cada una enseña cuántas quedan; con 0 no se apaga (enseña «+»): quien la usa
@@ -298,7 +300,7 @@ export function secretRevealArt({ word, phrase, map, stars = null, title = '¡La
   const foto = h('div.cru-postal__foto'); mapStampEl(map).then((s) => foto.append(s)).catch(() => {});
   const est = stars == null ? null : h('div.cru-secreta__estrellas', { role: 'img', aria: { label: `${stars} de 3 estrellas` } }, [1, 2, 3].map((n) => estrella(`cru-secreta__estrella${n <= stars ? ' es-ganada' : ''}`, n <= stars ? '#FFD23F' : '#FFFFFF33', n <= stars ? '#A8660A' : '#FFFFFF88')));
   const confeti = h('div.cru-secreta__confeti', { aria: { hidden: 'true' } }, Array.from({ length: 22 }, (_, i) => h('i', { style: { left: `${(i * 47) % 100}%`, '--c': ['#FFD23F', '#FF6B8A', '#5AD1F0', '#7CF5C4', '#FFFFFF'][i % 5], animationDelay: `${(i * 0.31) % 2.4}s`, animationDuration: `${2.6 + (i % 5) * 0.35}s` } })));
-  const lumi = h('div.cru-secreta__lumi', { aria: { hidden: 'true' } }, lumiMapEl(map, { size: null, mood: 'celebrate', animated: true }));
+  const lumi = h('div.cru-secreta__lumi', { aria: { hidden: 'true' } }, guideMapEl(map, { size: null, mood: 'celebrate', animated: true }));
   const caja = h('div.cru-postal', foto, h('div.cru-postal__texto', h('p.cru-postal__lugar', place ?? mapInfo(map)?.name ?? 'Crucigrama'), h('p.cru-postal__frase', phrase)));
   const cartel = h('h2.cru-secreta__titulo', title);
   const el = h('div.cru-secreta', { role: 'group', aria: { label: `${title} ${word}. ${phrase}` } }, confeti,

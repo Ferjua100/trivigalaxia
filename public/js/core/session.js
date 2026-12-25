@@ -25,6 +25,8 @@ import { api } from './api.js';
 import { ws } from './ws.js';
 import { settings } from './settings.js';
 import { applyTheme } from './theme.js';
+import { setGuide } from '../art/guias/index.js';
+import { loadLines } from '../art/guias/frases/index.js';
 import { levelFromXp } from '/shared/constants.js';
 import { DEFAULT_EQUIPPED } from '/shared/catalog.js';
 
@@ -53,6 +55,7 @@ let lastSettingsJson = null;
 function applyMe(me) {
   const theme = me?.equipped?.theme ?? 'galaxia';
   if (theme !== lastTheme) { lastTheme = theme; applyTheme(theme); }
+  setGuide(me?.equipped?.guide); loadLines();        // sin sesión (tabletas compartidas) o con un servidor que no los conoce, Lumi
   if (me?.settings && Object.keys(me.settings).length) {
     const json = JSON.stringify(me.settings);
     if (json !== lastSettingsJson) { lastSettingsJson = json; settings.fromServer(me.settings); }

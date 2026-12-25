@@ -5,7 +5,8 @@ import { h, reducedMotion } from '../../core/dom.js';
 import { root, P, C, g, defs, starD, stroke, f } from '../core.js';
 import { icon } from '../icons.js';
 import { MAP_SIZE, mapInfo, mapSceneEl, mapStampEl, applyMapPalette } from './mapas.js';
-import { mapIconEl, lumiMapEl } from './iconos.js';
+import { mapIconEl } from './iconos.js';
+import { guideMapEl } from '../guias/gorros.js';
 
 export const CRU_ATLAS_CSS = '/js/art/crucigramas/atlas.css';
 const POR_ZONA = MAP_SIZE.levels / MAP_SIZE.zones;
@@ -45,7 +46,7 @@ export function atlasArt(maps, { current = null, onOpen } = {}) {
     const boton = h('button.cru-sello', { type: 'button', class: `es-${estado}`, style: { '--giro': `${[-1.6, 1.2, -0.7, 1.7, -1.2, 0.8][i % 6]}deg` },
       aria: { label: `${info.name}. ${completo ? 'Completo' : m.open ? `${m.done} de ${MAP_SIZE.levels} hechos` : `Cerrado: ${m.missing === 1 ? 'te falta 1 crucigrama' : `te faltan ${m.missing} crucigramas`}`}${m.open ? `, ${m.stars ?? 0} estrellas` : ''}` }, 'on:click': () => onOpen?.(m.id) },
       h('span.cru-sello__papel', foto, h('span.cru-sello__nombre', info.name), pie), completo ? postmarkEl('COMPLETO') : null,
-      aqui ? [h('span.cru-sello__aqui', 'Sigue aquí'), h('span.cru-sello__lumi', { aria: { hidden: 'true' } }, lumiMapEl(m.id, { size: null, mood: 'wave', animated: true }))] : null);
+      aqui ? [h('span.cru-sello__aqui', 'Sigue aquí'), h('span.cru-sello__lumi', { aria: { hidden: 'true' } }, guideMapEl(m.id, { size: null, mood: 'wave', animated: true }))] : null);
     applyMapPalette(boton, m.id);
     el.append(h('li.cru-atlas__hueco', boton));
   });
@@ -91,7 +92,7 @@ export function mapArt({ map, levels, zones = [], onOpen, animated = true }) {
       aria: { label: `Nivel ${l.n}, ${l.stars ? `${l.stars} de 3 estrellas` : !l.open ? 'cerrado' : l.started ? 'a medias' : 'por hacer'}`, disabled: l.open ? null : 'true' }, 'on:click': () => onOpen?.(l.n) },
       estado === 'actual' ? h('span.cru-nivel__onda') : null, medalla(estado, remate), h('span.cru-nivel__n', l.open || l.stars ? String(l.n) : icon('candado', { size: '1em' })),
       l.stars ? h('span.cru-nivel__estrellas', [1, 2, 3].map((n) => estrellita('cru-nivel__estrella', n <= l.stars))) : null,
-      estado === 'actual' ? h('span.cru-nivel__lumi', { aria: { hidden: 'true' } }, lumiMapEl(map, { size: null, mood: 'happy', animated: true })) : null);
+      estado === 'actual' ? h('span.cru-nivel__lumi', { aria: { hidden: 'true' } }, guideMapEl(map, { size: null, mood: 'happy', animated: true })) : null);
     lista.append(h('li', b));
     return b;
   });

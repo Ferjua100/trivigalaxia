@@ -28,7 +28,8 @@ import {
   StatTile, Skeleton, SkeletonRows, toast, tooltip, showRewards, anyModalOpen, rewardsEmpty,
 } from '/js/ui/index.js';
 import { glyph } from '/js/ui/glyphs.js';
-import { createMascot, planetEl, rocketEl, trophyEl, ufoEl, icon } from '/js/art/index.js';
+import { createGuide, planetEl, rocketEl, trophyEl, ufoEl, icon } from '/js/art/index.js';
+import { GuideSwitch } from '/js/ui/guides.js';
 import { SOLO_MODES, LEAGUES, leagueFor } from '/shared/constants.js';
 import { startGame, resumeGame } from '/js/core/launch.js';
 import { control, onControl } from '/js/core/control.js';
@@ -79,7 +80,7 @@ export default async function inicio(ctx) {
   /* ================================================================ */
   /* Héroe                                                              */
   /* ================================================================ */
-  const lumi = createMascot({ size: 176, mood: 'wave' });
+  const lumi = createGuide({ size: 176, mood: 'wave' });
   ctx.onCleanup(() => lumi.destroy());
 
   const bubble = SpeechBubble({ text: `¡Qué bien verte, ${me0.username}!`, tail: 'left' });
@@ -256,7 +257,7 @@ export default async function inicio(ctx) {
 
   const nameLen = [...(me0.username ?? '')].length;
   const hero = Stage({ class: 'inicio-hero', aria: { label: 'Bienvenida' }, backdrop: [planetSlot] },
-    h('div.inicio-hero__lumi', lumi.el),
+    h('div.inicio-hero__lumi', lumi.el, GuideSwitch()),
     h('h1.inicio-hero__title', { class: { 'inicio-hero__title--long': nameLen > 8 && nameLen <= 12, 'inicio-hero__title--xlong': nameLen > 12 } }, '¡Hola, ', h('span.t-accent', `${me0.username}!`)),
     bubbleBox,
     h('div.inicio-hero__cta', { class: { 'niv-home-host': !!nextPrize } }, h('div.inicio-hero__play', jugar, pick), nextPrize ? h('div.niv-home', nextPrize, destino) : destino));

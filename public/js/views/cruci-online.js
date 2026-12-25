@@ -8,7 +8,8 @@ import { store } from '/js/core/store.js';
 import { onControl } from '/js/core/control.js';
 import { RankBadge } from '/js/ui/rank.js';
 import { avatarEl, icon } from '/js/art/index.js';
-import { helpIconEl, lumiMapEl } from '/js/art/crucigramas/iconos.js';
+import { helpIconEl } from '/js/art/crucigramas/iconos.js';
+import { guideMapEl } from '/js/art/guias/gorros.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 import { cruciRooms as cr } from '/js/online/cruci-client.js';
 import { cruCss, pantalla } from './cruci-partida/comun.js';
@@ -78,7 +79,7 @@ export default async function view(ctx) {
   function paintFriends() {
     if (!friends) return;
     const rooms = s?.canRooms ?? true, on = friends.filter((f) => stateOf(f) !== 'offline').sort(byState);
-    const nobody = (mood, text, action) => h('div.cruc-online__nadie', h('span', { aria: { hidden: 'true' } }, lumiMapEl('campamento', { size: null, mood })), h('p', text), action);
+    const nobody = (mood, text, action) => h('div.cruc-online__nadie', h('span', { aria: { hidden: 'true' } }, guideMapEl('campamento', { size: null, mood })), h('p', text), action);
     mount(friendsEl, h('h2', 'Amigos conectados'),
       !friends.length ? nobody('wave', 'Con amigos es más divertido. ¡Añade a los tuyos!', Button({ label: 'Buscar amigos', icon: 'buscar', size: 'sm', onClick: () => go('/amigos') }))
         : !on.length ? nobody('sleep', 'Ahora no hay ninguno. Crea una sala y pásales el código, o envíales un crucigrama.', null)

@@ -833,7 +833,7 @@ export default function createGamesService(ctx) {
         userId, mode, online: false, packIds: state.packIds, difficulty: state.difficulty,
         correct: stats.correct, total: stats.answered, score: stats.score, maxStreak: stats.maxStreak, perfect: stats.perfect,
         weeklyPoints: Math.min(stats.score, SOLO_RULES.maxWeeklyPointsPerGame),
-        coins: total.coins, xp: total.xp, durationMs: stats.durationMs,
+        coins: total.coins, xp: total.xp, durationMs: stats.durationMs, expired,
         meta: {
           gameId: state.id, trial: state.trial, adventure: state.adventure, stars: parts.stars, dailyDay: state.dailyDay, lives: state.lives,
           ...(ladder && { ladder: { table: ladder.table, step: ladder.step, finalStep: ladderEnd.finalStep, outcome: ladder.outcome, lifelines: [...ladder.used] } }),

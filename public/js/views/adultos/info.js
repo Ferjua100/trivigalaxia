@@ -147,7 +147,7 @@ function MovesPanel(ctx, z, packNames) {
         ProgressBar({ value: Math.min(1, gameToday / cap), color: 'coin', size: 'sm', ariaLabel: 'Monedas de partidas hoy respecto al tope diario' })),
       rows.length ? h('ol.adultos-moves__list', rows.map((r) => h('li', { class: r.delta < 0 ? 'is-out' : 'is-in' },
         h('span.adultos-moves__what', h('b', walletReason(r.reason, packNames)), h('span', fmtDate(r.created_at, { time: true }))),
-        h('span.adultos-moves__amount.t-num', icon(r.currency === 'gems' ? 'gema' : 'moneda', { size: 20 }), fmtSigned(r.delta))))) : EmptyState({ kind: 'coleccion', size: 120, title: 'Sin movimientos', text: 'Todavía no hay movimientos de monedas.' }),
+        h('span.adultos-moves__amount.t-num', icon(r.currency === 'gems' ? 'gema' : 'moneda', { size: 20 }), fmtSigned(r.delta))))) : EmptyState({ guide: 'lumi', kind: 'coleccion', size: 120, title: 'Sin movimientos', text: 'Todavía no hay movimientos de monedas.' }),
       log.length > rows.length ? h('p.adultos-note', icon('info', { size: 18 }), h('span', `Se muestran los ${rows.length} últimos de ${fmtNumber(log.length)}. Todos están en la descarga de datos (sección «Cuenta»).`)) : null].filter(Boolean));
   }
   return el;

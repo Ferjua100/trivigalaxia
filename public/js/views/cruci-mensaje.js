@@ -11,7 +11,8 @@ import { roomClient as rc } from '/js/online/room-client.js';
 import { openCare } from '/js/online/cruci-message.js';
 import { boardArt, speakerEl, tileEl } from '/js/art/crucigramas/tablero.js';
 import { postmarkEl } from '/js/art/crucigramas/atlas.js';
-import { helpIconEl, lumiMapEl } from '/js/art/crucigramas/iconos.js';
+import { helpIconEl } from '/js/art/crucigramas/iconos.js';
+import { guideMapEl } from '/js/art/guias/gorros.js';
 import { applyMapPalette, mapInfo, mapStampEl } from '/js/art/crucigramas/mapas.js';
 import { cruCss, fallo, pantalla } from './cruci-partida/comun.js';
 import { contar, dentroDe } from './cruci-mensaje/cuentas.js';
@@ -53,7 +54,7 @@ export default async function view(ctx) {
   /** Lo que dice Lumi cuando algo no puede ser: sin rojo ni ruido. */
   function decir(t) {
     nota.hidden = !t;
-    if (t) mount(nota, h('span.cruc-mensaje__lumi', { aria: { hidden: 'true' } }, lumiMapEl('barrio', { size: null, mood: 'think', animated: false })), h('p', t));
+    if (t) mount(nota, h('span.cruc-mensaje__lumi', { aria: { hidden: 'true' } }, guideMapEl('barrio', { size: null, mood: 'think', animated: false })), h('p', t));
   }
 
   /* ───────── 1 · a quién ───────── */
@@ -135,7 +136,7 @@ export default async function view(ctx) {
   }
 
   /* ───────── hablar con el servidor ───────── */
-  const espera = (t) => mount(cuerpo, h('div.cruc-mensaje__espera', { role: 'status' }, h('span', { aria: { hidden: 'true' } }, lumiMapEl('barrio', { size: null, mood: 'think', animated: true })), h('p', t)));
+  const espera = (t) => mount(cuerpo, h('div.cruc-mensaje__espera', { role: 'status' }, h('span', { aria: { hidden: 'true' } }, guideMapEl('barrio', { size: null, mood: 'think', animated: true })), h('p', t)));
   async function montar(t, { otra = false, aviso = null } = {}) {
     if (ocupado) return;
     ocupado = true; decir(null); espera(otra ? 'Buscando otras palabras…' : 'Montando tu crucigrama…');
@@ -194,7 +195,7 @@ export default async function view(ctx) {
     mount(pasos); decir(null); titulo.textContent = 'Mensaje secreto';
     const volver = Button({ label: 'Volver', variant: 'secondary', sound: 'back', onClick: () => ctx.back('/crucigramas/envios') });
     mount(cuerpo, !datos.allowed ? EmptyState({ art: 'adultos', title: 'Jugar con otros está apagado', text: 'Pide a un adulto que lo active en la Zona de adultos.', action: volver })
-      : h('div.cruc-papel.cruc-mensaje__hecho', h('span.cruc-mensaje__sobre', { aria: { hidden: 'true' } }, lumiMapEl('barrio', { size: null, mood: 'idle', animated: true })),
+      : h('div.cruc-papel.cruc-mensaje__hecho', h('span.cruc-mensaje__sobre', { aria: { hidden: 'true' } }, guideMapEl('barrio', { size: null, mood: 'idle', animated: true })),
         h('p', datos.stopped ? 'Tu profe ha parado tus mensajes por ahora. Habla con tu profe.' : 'Hoy ya has enviado todos los que puedes. ¡Mañana, otra vez!'), volver));
   }
   async function pedir() {

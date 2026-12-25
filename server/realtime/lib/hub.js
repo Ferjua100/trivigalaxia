@@ -181,7 +181,7 @@ export function createHub(ctx) {
   function profileOf(user) {
     return {
       userId: user.id, name: user.username, grade: user.grade,
-      equipped: { avatar: user.equipped.avatar, frame: user.equipped.frame, title: user.equipped.title },
+      equipped: { avatar: user.equipped.avatar, frame: user.equipped.frame, title: user.equipped.title, guide: user.equipped.guide },
       level: levelFromXp(user.xp).level, league: leagueFor(user.trophies).id,
     };
   }

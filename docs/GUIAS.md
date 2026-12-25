@@ -6,9 +6,9 @@ ni más tiempo. Solo cambian el dibujo y la forma de animar.
 
 | Estado | Qué |
 |---|---|
-| **Hecho** | Armazón (`public/js/art/guias/`), Olmo con sus doce gorros y sus frases, láminas de desarrollo |
-| **Por hacer: dibujos y frases** | Tuerca, Brasa, Tinta, Cometa y Bu (§8, §9) |
-| **Por hacer: el juego** | §2 a §7: pantallas, servidor, tienda, premios. Nada de esto existe todavía; es lo que hay que construir |
+| **Hecho: dibujos y frases** | los seis, con sus gorros y sus láminas de desarrollo (§8, §9) |
+| **Hecho: el servidor** | §4, §5 y su parte de §7: `shared/guides.js`, `services/guides.js`, `routes/guides.js`, la compra de Tuerca, el guía en las salas y en los datos de la cuenta |
+| **Hecho: las pantallas** | §2, §3 y §6: `views/guias.js`, `online/guide-news.js`, `ui/guides.js` |
 
 ## 1. Los siete
 
@@ -17,13 +17,12 @@ ni más tiempo. Solo cambian el dibujo y la forma de animar.
 | `lumi` | Lumi | la de siempre | se tiene desde el principio | — |
 | `cometa` | Cometa | gato astronauta, dormilón y gracioso | llegar al nivel 10 | «Se despierta cuando llegas al nivel 10» |
 | `tuerca` | Tuerca | robot manitas que habla con «bips» | en la tienda, 900 monedas | «Espera en la tienda: 900 monedas» |
-| `tinta` | Tinta | pulpo que escribe con ocho lápices | 7 días seguidos con el crucigrama del día | «Haz el crucigrama del día 7 días seguidos» |
+| `tinta` | Tinta | pulpo que escribe con ocho lápices | 7 días seguidos con el crucigrama del día, o 20 en total | «Haz el crucigrama del día 7 días seguidos, o 20 días en total» |
 | `olmo` | Olmo | búho con gafas, tranquilo y sabiondo | completar 2 mapas de crucigramas | «Completa 2 mapas de crucigramas» |
-| `brasa` | Brasa | dragona pequeña que echa chispas | vencer a 5 jefes de la Campaña | «Vence a 5 jefes de la Campaña» |
-| `bu` | Bu | fantasma simpático y miedoso | jugar en la temporada de Halloween | «Llega en Halloween» |
+| `brasa` | Brasa | dragona pequeña que echa chispas | vencer a 3 jefes de la Campaña | «Vence a 3 jefes de la Campaña» |
+| `suspiro` | Suspiro | fantasma simpático y miedoso, que suspira por todo | terminar una partida del 24 de octubre al 8 de noviembre | «Llega en Halloween» |
 
-- El orden de la tabla es el de la pantalla de guías: de lo que antes se consigue a lo que más tarda. (`GUIDES`, en el módulo de
-  dibujo, los tiene en otro orden; el de la pantalla sale de `shared/guides.js`.)
+- El orden de la tabla es el de la pantalla de guías: de lo que antes se consigue a lo que más tarda. Sale de `shared/guides.js`.
 - **Nombres repetidos.** En el catálogo ya hay avatares llamados «Tuerca» (robot, 250 monedas), «Cometa» (alien, 40 gemas) y
   «Almirante Tinta» (pulpo, nivel 60), y sus ids son `tuerca`, `cometa` y `tinta`. Por eso los guías no van en `CATALOG` ni son un
   avatar, y todo texto que pueda confundir dice «guía»: «Guía Tuerca». En la tienda, el robot avatar y el robot guía no deben verse juntos sin esa palabra.
@@ -41,11 +40,15 @@ que acaba de llegar, o que tiene un problema, ve siempre la misma cara. Y lo que
 | Inicio | `views/inicio.js`, `views/inicio/descanso.js`, `views/inicio/nuevo-dia.js`, `views/modos.js`, `ui/progress.js` (la carga; con Lumi si aún no hay sesión) |
 | Partida | `views/partida.js` (acompañante, pausas y avisos de dejar la partida), `views/partida/jefe.js`, `views/partida/pausa.js`, `ui/trivia.js` (explicación), `views/resultados.js`, `views/reto-diario.js`, `views/repaso.js` |
 | Escalera | `views/escalera/juego.js` y `pausa.js`, menos la llamada (§2.3) |
-| Crucigramas | `ui/cruci-board.js` (adivinar la secreta), `art/crucigramas/tablero.js` (secreta), `atlas.js`, `portal.js`, `views/cruci-inicio.js`, `cruci-diario.js`, `cruci-envios.js`, `cruci-mensaje.js`, `cruci-online.js`, `cruci-cola.js`, `cruci-sala.js`, `cruci-sala/juego.js` |
-| Online, en su propia pantalla | `views/online.js`, `cola.js`, `sala.js`, `sala/lobby.js`, `sala/juego.js`, `sala/final.js`, `amigos.js`, `online/gifts.js` |
+| Crucigramas | `ui/cruci-board.js` (adivinar la secreta), `art/crucigramas/tablero.js` (secreta), `atlas.js`, `portal.js`, `views/cruci-inicio.js`, `cruci-diario.js`, `cruci-envios.js`, `cruci-mensaje.js`, `cruci-online.js`, `cruci-cola.js`, `cruci-sala/juego.js` |
+| Online, en su propia pantalla | `views/online.js`, `cola.js`, `sala/lobby.js`, `sala/juego.js`, `sala/final.js`, `amigos.js`, `online/gifts.js` |
 | Premios y perfil | `ui/rewards.js`, `ui/resting.js`, `views/recompensa-diaria.js`, `misiones.js`, `logros.js`, `estadisticas.js`, `cofres.js`, `ruleta.js`, `tienda.js`, `niveles/comun.js`, `perfil.js`, `mis-clases/alumno.js` |
 
 El gorro de cada mapa se lo pone el que salga (`guideMapEl`).
+
+**Jugando, se ve en cualquier pantalla.** En la partida y en la sala, desde 78rem de ancho está en su hueco lateral; con menos, se asoma por la esquina de arriba a la derecha
+de la tarjeta de la pregunta (`perchGuide`, `ui/guides.js`; medidas en `css/hub.css`, `.gu-posado`) y habla un momento después del «¡Muy bien!», para que se lean los dos. Entonces no se repite junto a la explicación.
+No se asoma con el teclado en pantalla, en pantallas de menos de 30rem de alto ni, en el móvil, en las preguntas de unir y ordenar: no hay sitio, y sale solo en la explicación. Con Lumi, igual.
 
 ### 2.2 El del amigo
 
@@ -53,7 +56,7 @@ El gorro de cada mapa se lo pone el que salga (`guideMapEl`).
 - **Online**: en la sala de espera, junto a cada avatar, el guía de esa persona a 40-48 px (`sala/lobby.js`, `cruci-sala/espera.js`); en el podio del móvil, el de quien queda en primer lugar celebra (`sala/final.js`). Durante el juego no: distrae y ocupa.
 - Siempre junto al avatar y al apodo, nunca en su lugar: dos amigos pueden llevar a Olmo.
 - El dibujo del amigo se pide al saber quién es (`loadGuide(id)`), con las figuras quietas (`animated: false`) si hay más de dos.
-- Invitados: sin guía a la vista (ver §6).
+- Invitados: sin guía a la vista (ver §6). En las salas, su ficha viene sin `guide`; igual que la de una sala guardada por la versión anterior. Sin valor, no se dibuja ninguno.
 
 ### 2.3 Siguen siendo Lumi, y por qué
 
@@ -63,6 +66,7 @@ El gorro de cada mapa se lo pone el que salga (`guideMapEl`).
 | `views/tutorial.js`, `views/cruci-partida/tutorial.js` | enseñan; sus textos y su gracia son de Lumi |
 | `views/ayuda.js`, `online/cruci-message.js` (mensaje de calma), avisos de quejas y bloqueos, permisos, privacidad, borrar la cuenta | ayuda de verdad: ni bromas ni «bips» |
 | `core/fallback.js`, `EmptyState` de error, sin conexión, versión nueva, cuenta cerrada | errores serios; además es lo único que está cargado seguro |
+| Avisos a pantalla completa de las salas (`views/sala.js`, `views/cruci-sala.js`): cerrada, llena, te han sacado, sin conexión | algo ha ido mal y hay que saber qué hacer |
 | `views/adultos*`, `panel-profe.js`, `views/paquetes*`, `mis-clases/profe-*`, `dev-*` | personas adultas |
 | `views/clase/*` (proyector, sala, podio, informe) | la pizarra es de toda la clase. El móvil o la tableta de cada cual sí lleva su guía |
 | Comodín **«Llamada a Lumi»** y su escena; ayuda **«Susurro»** y su icono (`helpIconEl('word')`); **álbum de Lumi**; regalo de bienvenida; avatar `lumi` | son nombres de cosas. Con otro guía al lado, la llamada queda mejor: se llama a Lumi y contesta Lumi |
@@ -80,66 +84,72 @@ Cuatro casos. En los datos, `by: 'lumi'` (quién ha resuelto una fila) es un ide
    `cruci-partida/final.js` «Lumi te ha dicho muchas filas…», `cruci-partida/textos.js` «Lumi te dice una palabra», `partida.js` «Si fallas, Lumi te explica…»,
    `repaso.js`, `cruci-inicio.js` «Soy Lumi» (con otro guía, su `hello`), `misiones.js` (texto para lectores de pantalla) y `art/crucigramas/tablero.js` (`AYUDAS`).
 3. **Texto con información** (reglas, premios, botones, lo que falta para algo): el mismo con todos los guías. Si está escrito como si hablara Lumi, se deja neutro. En `ajustes.js`, «la voz de Lumi» pasa a ser «la voz del juego».
-4. **Ánimos y celebraciones**: `line(momento, deLumi)` (§9). En la Escalera, `suspense`, `right`, `fall` y `fallLow` tienen frases que son solo de Lumi («Cruzo las antenas…»): con otro guía salen de `suspense`, `correct` y `wrong`. Los demás momentos de la Escalera explican algo y son iguales para todos.
+4. **Ánimos y celebraciones**: `line(momento, deLumi)` (§9). En la Escalera, `suspense` y `right` tienen frases que son solo de Lumi («Cruzo las antenas…»): con otro guía salen de `suspense` y `correct`. Los demás momentos de la Escalera, también las caídas, explican algo y son iguales para todos.
 
 Un texto guardado (mensajes, resultados) no lleva el nombre del guía: el nombre se pone al pintar.
 
 ## 4. Datos
 
-### 4.1 `shared/guides.js` (nuevo)
+### 4.1 `shared/guides.js`
 
-Lo que saben servidor y cliente; el dibujo no está aquí.
-
-```js
-export const GUIDES = [ { id: 'olmo', name: 'Olmo', about: 'Búho con gafas…', obtain: { type: 'maps', value: 2 }, hint: 'Completa 2 mapas de crucigramas' }, … ];
-export const DEFAULT_GUIDE = 'lumi';
-export const HALLOWEEN = { from: '10-24', to: '11-08' };        // días de juego, los dos incluidos
-```
-
-`obtain.type`: `free` · `coins` (`price`) · `level` · `maps` · `dailyStreak` · `bosses` · `season`.
+Lo que saben servidor y cliente: `GUIDES` (`{ id, name, obtain, hint, openHint?, won }`, en el orden de la pantalla), `DEFAULT_GUIDE`, `HALLOWEEN`, `isHalloween(día)`,
+`findGuide(id)` y `guideOrDefault(id)`. El módulo de dibujo reexporta `GUIDES`. `obtain.type`: `free` · `coins` (`price`) · `level` · `maps` · `dailyStreak` (`value` seguidos o `total`) · `bosses` · `season`.
+`won` es por qué se ha ganado («Por vencer a 3 jefes de la Campaña»): sale al celebrarlo.
+Las dos líneas de presentación (`about`) están con las frases (§9), no aquí.
 
 **No van en `CATALOG`** (`shared/catalog.js`), porque de ahí salen solas tres cosas que no queremos: todo lo que cuesta monedas puede caer en un
 cofre (`DROPPABLE_OBTAIN`), entra en la oferta del día con un 30 % menos, y al añadir un candidato cambia la oferta de hoy de todo el mundo.
 
 ### 4.2 Guardar
 
-- **Los que tiene**: `owned_items` con `kind = 'guide'`, `item_id = <id>` y `source` = `level` · `maps` · `dailyStreak` · `bosses` · `season` · `shop` (con `:antes` detrás si fue por lo que ya tenía hecho). Lumi no se guarda.
-- **El elegido**: columna `users.equipped_guide TEXT NOT NULL DEFAULT 'lumi'`, en una migración nueva (la última es la 530) escrita como la 500: comprueba si la columna ya está. Sin más índices ni tablas.
-- El logro «coleccionista» cuenta filas de `owned_items` (`services/achievements.js`, `itemCount`): añadir `AND kind <> 'guide'` para que siga contando lo mismo que ahora.
-- **Exportar y borrar**: `accountData.js` lee el esquema, así que la columna y las filas entran en la descarga y se borran con la cuenta. Añadir los nombres para leerlos en castellano y un test que lo compruebe.
+- **Los que tiene**: tabla propia `owned_guides` (`user_id`, `guide_id`, `source`, `acquired_at`, `seen_at`). Lumi no se guarda. `source` = `level` · `maps` · `dailyStreak` · `bosses` · `season` · `shop`, con
+  `:antes` detrás si ya lo tenía ganado al entrar. `seen_at` nulo = aún no se le ha celebrado. No van en `owned_items` para que ni esta versión ni una anterior los cuenten en el logro «Con mucho estilo» ni los listen como cosméticos.
+- **El elegido**: columna `users.equipped_guide TEXT NOT NULL DEFAULT 'lumi'`.
+- Las dos cosas, en la migración `550_guides`: repetible, y no depende de que lleguen otras antes o después (hay un test con una de número menor que llega tarde).
+- **Exportar y borrar**: `accountData.js` lee el esquema; la columna y las filas entran en la descarga y se borran con la cuenta.
 
 ### 4.3 Viajar
 
 - `users.equipped.guide` sale solo en `/api/me`, amigos, perfiles, clasificaciones y envíos (`toPublic` manda `equipped` entero).
-- **Hay que añadirlo a mano** en el Trivial online (`realtime/lib/hub.js`, `profileOf`, que elige campos) y en el online de crucigramas (`realtime/crosswords-lib/hub.js`, `addPlayer`).
-- Si lo guardado no existe o ya no es suyo, el servidor manda `'lumi'`. El cliente hace lo mismo con cualquier id que no conozca.
+- En las salas: Trivial y clase, `room.players[].equipped.guide`; crucigramas, `room.players[].guide`. Es el que llevaba al sentarse, como el avatar.
+- En los envíos, `send.friend.equipped.guide` es el del amigo; el de quien mira es el suyo (`mine` dice quién lo envió). Es el que lleva ahora, no el de aquel día.
+- Si lo guardado no se conoce (de una versión posterior), el servidor manda `'lumi'`. El cliente hace lo mismo con cualquier id que no conozca.
+- Quien mira desde una pestaña de la versión anterior recibe un campo de más y lo ignora: ve lo de siempre.
 
 ### 4.4 API
 
 | Ruta | Qué |
 |---|---|
-| `GET /api/guides` | `{ chosen, guides: [{ id, name, owned, hint, progress: { current, target }?, price?, canAfford?, open? }] }` |
+| `GET /api/guides` | `{ chosen, pending, guides: [{ id, name, owned, obtain, hint, progress?, price?, canAfford?, open?, blocked? }] }` |
 | `POST /api/guides/choose` `{ id }` | 200 `{ equipped }` · `locked` si no lo tiene · `not_found` si no existe |
-| `POST /api/shop/buy` con `kind: 'guide'` | Tuerca, por `services/shop.js`: cobro y entrega en la misma transacción, fila en `purchases`; si ya lo tiene, no se cobra. Fuera de las ofertas |
+| `POST /api/guides/seen` `{ ids }` | ya se le han celebrado → `{ pending }` |
+| `POST /api/shop/buy` `{ kind: 'guide', id: 'tuerca' }` | cobro y entrega en la misma transacción, fila en `purchases`; si ya lo tiene, `already_owned` y no se cobra. `GET /api/shop` lo trae en `guides`, aparte y sin oferta |
 
-`services/guides.js` tiene `ownedIds`, `grant`, `choose` y `settle(userId)`. En el lote de premios (`rewards`) viajan en una clave propia, `guides: ['olmo']`,
-que `mergeRewards` debe juntar sin repetir: una pestaña anterior no la conoce y no la pinta; dentro de `items` se encontraría con un `kind` que no sabe dibujar.
+Con ejemplos, en `docs/API.md` §24.
+
+`services/guides.js` tiene `settle`, `grant`, `owns`, `pending`, `markSeen` y `choose`. En el lote de premios (`rewards`) viajan en una clave propia, `guides: ['olmo']`,
+que `mergeRewards` junta sin repetir: una pestaña anterior no la conoce y no la pinta.
+
+**Qué se celebra lo dice siempre `pending`** (o `notices.guides` en `/api/me`, que es lo mismo), nunca `rewards.guides`: ese solo avisa de que hay algo nuevo que pedir. Los premios de una partida terminada se guardan
+y se pueden volver a ver al recargar; si se celebrara con ellos, saldría dos veces.
 
 ## 5. Conseguirlos
 
-`settle(userId)` compara lo que ya está guardado con cada condición y da lo que falte. Se puede repetir las veces que haga falta. Se llama al entrar (junto a
-`settleLevels`) y después de lo que puede cumplir una condición (subir de nivel, nivel de la Campaña, crucigrama terminado). **Así cuenta todo lo ya hecho**, sin mirar partidas antiguas:
+`settle(userId)` compara lo que ya está guardado con cada condición y da lo que falte. Se puede repetir las veces que haga falta. Se llama al entrar (al calcular `notices.guides` en `GET /api/me`, y en
+`GET /api/guides`) y con los eventos que pueden cumplir una condición (`level_up`, `adventure_level`, `game_end`, `crossword_done`, `crossword_online`): ahí el guía viaja con los premios de esa partida. **Así cuenta todo lo ya hecho**, sin mirar partidas antiguas:
 
 | Guía | De dónde sale | Lo ya hecho |
 |---|---|---|
 | Cometa | `levelFromXp(users.xp)` | sí |
-| Olmo | contador `cw:maps` | sí |
-| Tinta | contador `cw:daily_best` (mejor racha, no la de ahora) | sí. Los días atrasados no cuentan, como en el cofre de la racha |
+| Olmo | crucigramas con estrellas de cada mapa en `crossword_plays`: dos mapas con los 20 | sí |
+| Tinta | contador `cw:daily_best` (mejor racha, no la de ahora) o filas `on_time` de los diarios. Los atrasados no cuentan, como en el cofre de la racha | sí |
 | Brasa | niveles 10 con al menos una estrella en `adventure_progress` (la métrica `bosses` del logro) | sí |
 | Tuerca | compra | — |
-| Bu | terminar una partida, un crucigrama o una clase en la temporada | no hay nada anterior |
+| Suspiro | terminar una partida de cualquiera de los dos juegos (sola, en línea, en clase o de deberes) en la temporada | no: el juego empezó en diciembre de 2026, no hay ninguna anterior |
 
-Quien al publicar esto ya cumpla varias los recibe de una vez: una sola pantalla, «Estos guías te estaban esperando», no cinco seguidas.
+Si darlo fallara, ni la partida ni la entrada se estropean: se da la próxima vez que entre (Suspiro, al terminar otra partida).
+
+Quien al publicar esto ya cumpla varias los recibe de una vez: una sola pantalla, «Estos guías te estaban esperando» (`before: true`), no cinco seguidas.
 
 ### 5.1 ¿Cuesta lo justo? Cuentas
 
@@ -149,17 +159,17 @@ Datos medidos (`docs/NIVELES.md`, `shared/`, simulación de crucigramas): una pa
 |---|---|---|
 | **Cometa, nivel 10** | 1980 XP ≈ 14 partidas | jugando varios días, 1 o 2 semanas; **solo en clase, unas 21 semanas**: llega antes de fin de curso |
 | **Tuerca, 900** | ver abajo | menos de una semana si se juega a menudo; unas 4 si solo se entra en clase |
-| **Tinta, 7 seguidos** | 7 días sin fallar ninguno | quien lo hace 9 de cada 10 días, unos 8 días; 8 de cada 10, unas 2 semanas; 7 de cada 10, un mes; **la mitad de los días, unos 6 meses** |
+| **Tinta, 7 seguidos** | 7 días sin fallar ninguno | quien lo hace 9 de cada 10 días, unos 8 días; 8 de cada 10, unas 2 semanas; 7 de cada 10, un mes; la mitad de los días, los 20 en total llegan antes: 40 días |
 | **Olmo, 2 mapas** | 40 crucigramas, todos los de dos mapas | en 6.º, unos 10 días; en 3.º-4.º, 2 o 3 semanas; **en 1.º, un mes**, jugando a diario |
-| **Brasa, 5 jefes** | 50 niveles superados: 5 planetas enteros, 420 preguntas | con 4 niveles a la semana y sin repetir ninguno, **12 semanas** |
+| **Brasa, 3 jefes** | 30 niveles superados: 3 planetas enteros, y bastan los gratis | con 4 niveles a la semana y sin repetir ninguno, 7 u 8 semanas |
 
-**Lo que sale mal medido:**
+**Lo que decidió el dueño, y por qué cuadra con estas cuentas:**
 
-- **Brasa es, con diferencia, la más difícil.** A 25 segundos por pregunta, unas 3 horas de juego sin repetir nada. Además **solo hay 4 planetas gratis**: el quinto jefe obliga a conseguir otro planeta. Con **3 jefes** son 30 niveles, 7 u 8 semanas al mismo ritmo, y bastan los gratis. Propuesta: 3. Mientras el dueño no diga otra cosa, 5.
-- **Tinta castiga un solo olvido**, y quien no tiene pantalla el fin de semana no puede llegar nunca. Propuesta: 7 seguidos **o** 20 diarios hechos en su día en total: a quien lo hace la mitad de los días le lleva 40 días en vez de 6 meses. Mientras no se decida, solo 7 seguidos.
-- **Olmo es largo para 1.º** (el mapa entero incluye sus zonas difíciles), pero no está bloqueado: hay 3 mapas abiertos desde el principio. Se deja en 2 y la tarjeta enseña el progreso en crucigramas («23 de 40»), que se mueve cada día, y no en mapas («1 de 2»). Cuenta los dos mapas más avanzados.
-- **Cometa** necesitaba un número. El 5 cuesta 480 XP (3 o 4 partidas): demasiado fácil. El 15, 4480 XP: 47 semanas solo en clase, no cabe en un curso. **Nivel 10.** Ese nivel ya da un avatar y un cofre de plata: Cometa se celebra después, en su propia pantalla.
-- Si el profe apaga los crucigramas o la Campaña, Olmo, Tinta o Brasa no se pueden conseguir: la tarjeta lo dice («Ahora no se puede: tu cole tiene los crucigramas apagados»), sin candado de más.
+- **Brasa, 3 jefes** y no 5: con 5 era la más difícil con diferencia (12 semanas) y obligaba a conseguir un quinto planeta.
+- **Tinta, 7 seguidos o 20 en total** hechos en su día: solo con la racha, un olvido lo tiraba todo, y quien no tiene pantalla el fin de semana no podía llegar nunca.
+- **Olmo, 2 mapas.** La tarjeta enseña el progreso en crucigramas («23 de 40»), que se mueve cada día, y no en mapas. Cuenta los dos mapas más avanzados.
+- **Cometa, nivel 10.** El 5 cuesta 3 o 4 partidas: demasiado fácil. El 15, 47 semanas solo en clase: no cabe en un curso. Ese nivel ya da un avatar y un cofre de plata: Cometa se celebra después, en su propia pantalla.
+- **Tuerca, 900 monedas** (§5.2).
 
 ### 5.2 El precio de Tuerca
 
@@ -176,21 +186,30 @@ Monedas a la semana, contando el premio por entrar (50 a 300), la ruleta (59 de 
 **900 monedas.** Es más que cualquier avatar (el más caro, 700) y casi como el planeta más caro (1000), y aun así alcanzable en un mes para quien solo juega en clase. Es también el único que se consigue sin
 ser constante ni hacerlo bien: conviene que lo sea. A quien ya tiene monedas ahorradas le costará nada; está bien, para eso las guardó. No se vende por gemas ni con descuento.
 
-### 5.3 Bu y Halloween
+### 5.3 Suspiro y Halloween
 
 - Temporada: **del 24 de octubre al 8 de noviembre**, los dos incluidos, por día de juego de Madrid (`gameDay`). Son 16 días: siempre dos fines de semana enteros y al menos cinco días de colegio, aunque haya puente o fiesta esa semana. Se repite cada año.
 - Se consigue **terminando una partida, un crucigrama o una clase** esos días. No basta con entrar, para que tenga su momento; tampoco pide más, para que nadie lo pierda por poco. Una vez conseguido, **es para siempre**.
 - La fecha la decide el servidor (`ctx.now()`), nunca el reloj de la tableta. `open` en `GET /api/guides` dice si está abierto.
-- Texto: antes, «Llega en Halloween»; durante, «¡Ya está aquí! Termina una partida y se viene contigo»; después, «Vuelve en Halloween».
-- Bu es tímido, no terrorífico: sin sangre, sustos, tumbas ni gritos, tampoco en la celebración.
+- Cuenta la hora de terminar: una partida empezada el 8 de noviembre y acabada pasada la medianoche ya no llega. Dejarla a medias no vale, ni la que cierra el servidor por caducada (`expired` en `game_end`). En una carrera de crucigramas vale haber resuelto alguna fila y seguir ahí al final, aunque no dé para premio.
+- Texto: todo el año, «Llega en Halloween»; en temporada, «¡Ya está aquí! Termina una partida y se viene contigo».
+- Suspiro es tímido, no terrorífico: sin sangre, sustos, tumbas ni gritos, tampoco en la celebración.
+
+### 5.4 Lo que apaga el profe
+
+- **No quita nada**: quien ya tiene un guía lo conserva y lo puede elegir, y quien ya lo tenía ganado lo recibe al entrar aunque ahora esté apagado.
+- **Crucigramas apagados**: no se avanza hacia Olmo ni Tinta, y la racha se corta si se apagan varios días (quedan los 20 en total). **Campaña apagada**, o tan pocos planetas encendidos que entre los que le faltan y los ya vencidos no suman tres jefes: no se avanza hacia Brasa. La tarjeta lo dice (`blocked`): «Ahora no se puede: tu profe ha apagado los crucigramas.»
+- **La tienda no se puede apagar** en el Panel del profe, ni la partida rápida, los deberes o la clase: Tuerca, Cometa y Suspiro siempre se pueden conseguir.
+- Los permisos en línea de una cuenta no cambian nada de esto.
 
 ## 6. Pantallas
 
-- **Guías, dentro del Perfil** (`#/perfil/guias`). Arriba, el elegido a 200 px, vivo, con su `hello`. Debajo, las siete tarjetas: nombre, dibujo y, si no se tiene, **silueta**, pista y progreso («Nivel 7 de 10»). Tocar una que se tiene la elige al momento (dice `chosen`); tocar una silueta enseña la pista. En Tuerca, el precio y «Comprar», con su confirmación.
+- **Guías** (`#/guias`; bajo `/perfil/` sería el apodo de alguien). Se llega desde el Perfil y, en los dos juegos, tocando al guía del inicio (botón «Guías»); también desde la tienda. Arriba, el elegido a 200 px, vivo, con su `hello`. Debajo, las siete tarjetas: nombre, dibujo y, si no se tiene, **silueta**, pista y progreso («Nivel 7 de 10»). Tocar una que se tiene la elige al momento (dice `chosen`); tocar una silueta enseña la pista. En Tuerca, el precio y «Comprar», con su confirmación.
   Botones de verdad, `aria-pressed` en la elegida; la silueta se lee «Olmo. Todavía no lo tienes. Completa 2 mapas de crucigramas» (con Brasa, «no la tienes»).
-- **Silueta**: `guideEl({ guide, mood: 'idle' })` con la clase `gu-silueta`. Es el dibujo en sombra, quieto: vale para todos sin dibujar nada más. En `wave` se reconoce mejor a los que tienen brazos.
-- **Al conseguirlo**: pantalla propia, después de los premios normales y nunca en mitad de una partida. Silueta que se enciende, el guía en `celebrate`, su `unlocked` y dos botones: «Que me acompañe» y «Seguir con Lumi» (o con quien lleve). **No se cambia solo.** Con menos movimiento, sin destello.
-  Pendiente de ver hasta que se pulsa un botón: `notices.guides` en `/api/me`, con las filas de `owned_items` no vistas (marca `guidesSeen` en `flags`).
+- **Silueta**: `guideEl({ guide, mood: 'idle' })` con la clase `gu-silueta`. Es el dibujo en sombra, quieto; mientras no llega, el hueco vacío, nunca Lumi ni el personaje a color. Vale para todos sin dibujar nada más. En `wave` se reconoce mejor a los que tienen brazos.
+- **Al conseguirlo**: pantalla propia, después de los premios normales y nunca en mitad de una partida. Silueta que se enciende, el guía en `celebrate`, por qué (`won`), su `unlocked` y dos botones: «Llevarlo ahora» («Llevarla», con Brasa) y «Seguir con Lumi» (o con quien lleve). **No se cambia solo.** Con menos movimiento, sin destello.
+  Pendiente hasta que se pulsa un botón o Escape: `notices.guides` en `/api/me` (`{ ids, before }`). Tocar fuera no la cierra, y si la cierra un cambio de pantalla vuelve a salir en la siguiente pantalla tranquila.
+  Antes de enseñarla se pregunta al servidor, por si ya se ha visto en otra pestaña. El dibujo se espera 4 segundos; si no llega, se deja y se prueba 15 segundos después: nunca sale Lumi en su lugar ni se queda nada bloqueado. En la tienda, Tuerca va antes que los logros de la compra. Al cerrarla, `POST /api/guides/seen`; «Llevarlo ahora» es `choose`, que también da ese por visto. Si con los premios llega `rewards.guides`, se pide `GET /api/guides` y se celebra su `pending`.
 - **Invitados**: no tienen cuenta ni perfil; siempre Lumi, y en la sala no llevan guía junto al avatar.
 - **Al arrancar y al cerrar sesión**: `setGuide(me.equipped.guide)` en cuanto llega `/api/me` y cada vez que cambia; `setGuide('lumi')` al salir. En el colegio se comparten tabletas.
 - Los sitios nuevos no enseñan el dibujo antes de tiempo: el `<svg>` está vacío unos milisegundos y se rellena; con `setGuide` al arrancar, no se nota.
@@ -199,7 +218,7 @@ ser constante ni hacerlo bien: conviene que lo sea. A quien ya tiene monedas aho
 
 - **Pestaña abierta con la versión anterior**: ignora `equipped.guide` y `rewards.guides`; sigue con Lumi. Las pantallas nuevas usan módulos nuevos de `art/`, así que **hay que subir `VIEWS_VERSION`** (`shared/version.js`) y rehacer la foto de `tests/unit/aula-version-vistas.test.js`.
 - Mientras tanto no se rompe nada: `createMascot` acepta `draw`, y una pestaña con el `mascot.js` anterior no lo mira y dibuja a Lumi.
-- **Volver a la versión anterior del juego** con la base nueva: la columna sobra y no molesta (tiene valor por defecto, y las cuentas creadas allí nacen con Lumi); las filas `guide` de `owned_items` no salen en ninguna lista (`itemsByKind` y la tienda solo miran su catálogo), pero suman en el logro «coleccionista» de aquella versión: como mucho 6. Al regresar, todo sigue donde estaba y `settle` da lo que falte. Añadirlo a `docs/DEPLOY.md` §9.2.
+- **Volver a la versión anterior del juego** con la base nueva: la columna y la tabla sobran y no molestan (las cuentas creadas allí nacen con Lumi). Al regresar, todo sigue donde estaba y `settle` da lo que falte. Lo jugado allí en Halloween no cuenta para Suspiro. Está en `docs/DEPLOY.md` §9.2.
 - **El servidor va primero**: cliente nuevo con servidor anterior (un momento, al publicar) = `equipped.guide` sin valor = Lumi, y la pantalla de guías debe aguantar un 404 de `/api/guides`.
 
 ---
@@ -207,7 +226,7 @@ ser constante ni hacerlo bien: conviene que lo sea. A quien ya tiene monedas aho
 ## 8. Receta: dibujar un guía
 
 Dos archivos en `public/js/art/guias/`: `<id>.js` (dibujo) y `<id>.css` (poses). Nada más: `index.js` ya conoce los siete ids, los carga cuando hacen
-falta y pone a Lumi si algo falla (no llega, tarda más de 1,5 s o el dibujo da un error). **Copia `olmo.js` y `olmo.css` y cambia el personaje.**
+falta y pone a Lumi si algo falla (no llega, tarda más de 1,5 s o el dibujo da un error; si llega más tarde, ocupa su sitio; en una silueta se queda el hueco). Un archivo que falla se vuelve a pedir la próxima vez. **Copia `olmo.js` y `olmo.css` y cambia el personaje.**
 
 ```js
 import { … } from './base.js';                       // todo lo que necesitas está ahí; no importes nada más
@@ -293,7 +312,7 @@ Antes de darlo por bueno:
 | **Brasa** | cuernecitos, alas pequeñas, cola con llama en la punta… mejor chispas que llama | coral y mandarina, tripa crema | chispas al acertar; humo al fallar por poco; se tapa la boca tras un estornudo de chispas | cola con llama y cuerpo naranja recuerdan a un personaje muy conocido: que la cola acabe en hoja o corazón. Sin dientes |
 | **Tinta** | cabeza de bombilla y falda de ocho brazos rizados; tres o cuatro con lápiz | violeta y rosa; lápices de colores | escribe con varios a la vez; al pensar, un lápiz en la sien; al sorprenderse, un borrón | con ocho brazos, dos en `junta('lm-armL/R')` y el resto en otras dos o tres articulaciones. A 48 px, menos lápices y más gordos |
 | **Cometa** | orejas de gato, cola larga curvada, aro de casco al cuello | gris azulado o crema con traje claro y detalles naranjas | bosteza en `idle`; en `cheer`, estirón; en `sleep`, ovillo | el casco cerrado deja el gorro flotando: solo el aro al cuello, o el casco echado atrás. Las orejas, por fuera del ala o dobladas |
-| **Bu** | sábana con dos manitas y borde ondulado, **con un mechón o un lazo que solo tenga él** | blanco azulado y malva | se tapa los ojos y mira entre los dedos; se esconde bajo su borde; al celebrar olvida el miedo | una bola blanca que se tapa la cara es un personaje muy conocido: que sea alto, con ojos de la casa, sin lengua ni colmillos. En claro necesita contorno |
+| **Suspiro** | sábana alta con dos manitas y borde ondulado, **con mechón, lazo naranja y farolillo de calabaza** | blanco azulado y malva | se lleva las manos a los mofletes; alumbra con el farolillo; al celebrar olvida el miedo | una bola blanca que se tapa la cara es un personaje muy conocido: es alto, **no se tapa los ojos** ni en el dibujo ni en las frases, y no tiene lengua fuera ni colmillos. En claro necesita contorno |
 
 ## 9. Frases
 
@@ -313,9 +332,9 @@ lumi.say(line('correct', CHEERS.correct), 1800);      // la del guía; si es Lum
 | `stuck` | una fila se resiste | 6 |
 | `word` | justo antes de decir una palabra (la palabra la pone el juego) | 3 |
 | `secret` | adivinar la palabra secreta | 3 |
-| `win` | tres estrellas, victoria, mapa completo | 8 |
+| `win` | tres estrellas, victoria, mapa completo; ruleta y misiones del día hechas | 8 |
 | `end` | final normal, también si ha ido regular | 8 |
-| `reward` | cofres, misiones, premio del día | 3 |
+| `reward` | un premio que espera: cofre sin abrir, premio del día por recoger | 3 |
 | `rest` | descansos y pantallas dormidas | 6 |
 | `hello` `unlocked` `chosen` | pantalla de guías: se presenta, se consigue, se elige | 6 · 2 · 3 |
 
@@ -325,9 +344,14 @@ lumi.say(line('correct', CHEERS.correct), 1800);      // la del guía; si es Lum
 - Que se note quién habla sin ver el dibujo, pero que se entienda: un solo tic por frase, y al menos la mitad sin él. Los «bips» de Tuerca acompañan a palabras de verdad («¡Bip! ¡Eso es!»), no las sustituyen.
 - En `wrong`, `timeout` y `end`, ni burla, ni pena, ni prisa. Cometa bromea sobre sí, no sobre el fallo.
 - A quien juega, sin género: no «listo», «campeona», «solo», «atento», «bienvenido». Sin diminutivos de más ni jerga que caduque. Sin emojis.
-- `line()` no repite la última. Si se lee en voz alta, es el mismo texto con la voz de siempre.
+- **En los crucigramas las filas no se cruzan**: en `clue` y `stuck`, nada de letras cruzadas o vecinas ni de que otra fila dé letras. Tampoco nombres de ayudas (llave, linterna, escoba, susurro): suena a promesa.
+- `reward` vale igual para un cofre y para las monedas del premio de cada día: que no hable de abrir una caja.
+- `line()` las reparte como una baraja: ninguna se repite hasta que han salido todas. En los crucigramas, el guía comenta un acierto de cada dos. Si se lee en voz alta, es el mismo texto con la voz de siempre.
 
 ## 10. Qué comprueban las pruebas
 
-- `tests/unit/guias.test.js`: por cada guía que exista, `gorro` completo y `build`, sus dos archivos, estilos solo suyos, y frases con todos los momentos, cortas y sin dar por hecho el género.
-- Falta, con la siguiente tanda: `settle` (lo ya hecho, repetirlo, dos a la vez), compra doble, temporada en sus bordes (23 y 24 de octubre, 8 y 9 de noviembre, hora de Madrid), exportar y borrar, volver a la versión anterior, y que cada sitio de §2.3 siga pintando a Lumi con otro guía elegido.
+- `tests/unit/guias.test.js`: por cada guía que exista, `gorro` completo y `build`, sus dos archivos, estilos solo suyos, y frases con todos los momentos, cortas y sin dar por hecho el género; el reparto como una baraja, que los crucigramas no prometan letras cruzadas y que cada guía diga por qué se ha ganado.
+- `tests/unit/guias-migracion.test.js`: la migración (repetida, y con otra que llega tarde), la temporada y las condiciones.
+- `tests/integration/guias-servidor.test.js`: cada guía jugando, lo ya hecho, celebrarlo una vez, elegir, compra con saldo justo y desde tres pestañas a la vez, los bordes de la temporada en hora de Madrid, una Escalera a medias que caduca en Halloween, lo que apaga el profe, un fallo al darlos, amigos y envíos, exportar y borrar, copia de seguridad.
+- `tests/integration/guias-online.test.js`: el guía en las salas de los dos juegos y en clase, invitados, tras una actualización, y Suspiro.
+- `tests/unit/guias-pantallas.test.js`: que los sitios de §2.3 sigan pintando a Lumi, que los de §2.1 no la pinten a ella y que con Lumi no se pida el dibujo de ninguno; el guía en la partida y en la sala con pantallas pequeñas, y que una hoja de estilos que falla se vuelva a pedir.

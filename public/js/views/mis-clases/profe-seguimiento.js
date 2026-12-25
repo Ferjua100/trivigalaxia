@@ -50,7 +50,7 @@ export function ProgressTab({ ctx, id, S, newUrl }) {
   function paint({ totals, topics, students }, planets) {
     csv.hidden = !students.length;
     if (!totals.answers) {
-      mount(body, EmptyState({ kind: 'resultados', size: 170, title: S.members.length ? 'Nadie ha jugado en este periodo' : 'Aquí verás cómo van', text: S.members.length ? 'Prueba con más días, o mándales unos deberes para empezar.' : 'Cuando tus alumnos entren y jueguen, saldrán sus aciertos tema a tema.' }));
+      mount(body, EmptyState({ guide: 'lumi', kind: 'resultados', size: 170, title: S.members.length ? 'Nadie ha jugado en este periodo' : 'Aquí verás cómo van', text: S.members.length ? 'Prueba con más días, o mándales unos deberes para empezar.' : 'Cuando tus alumnos entren y jueguen, saldrán sus aciertos tema a tema.' }));
       return;
     }
     const tiles = h('div.mcp-tiles',

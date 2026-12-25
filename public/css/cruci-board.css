@@ -24,6 +24,11 @@
 .cru-pista__papel { transition: box-shadow .2s; }
 .cru-nota { position: absolute; left: .8rem; top: -1.25rem; z-index: 3; margin: 0; max-width: calc(100% - 1.2rem); padding: .3rem .85rem .36rem; border-radius: 99px; background: #1F6F78; color: #fff; font: 600 var(--fs-sm)/1.2 var(--font-display); box-shadow: 0 0 0 .14rem var(--cru-crema), 0 .25rem .5rem rgba(0, 0, 0, .35); pointer-events: none; }
 .cru-nota.es-casi { background: #A3321F; } .cru-nota.es-mal { background: #8E1F3A; } .cru-nota.es-espera { background: #6B4A00; border-radius: 1rem; }
+/* lo que comenta el guía elegido: un bocadillo suyo, hacia arriba y sin llegar a las chapas de la derecha */
+.cru-nota.es-guia { top: auto; bottom: calc(100% - .85rem); left: .2rem; max-width: calc(100% - 7.5rem); padding: .4rem .8rem .45rem; border-radius: 1rem; background: #fff; color: #2A1B4D; box-shadow: 0 0 0 .14rem var(--cru-crema), 0 .25rem .6rem rgba(0, 0, 0, .4); }
+.cru-pista__papel:has(.es-luego) .cru-nota.es-guia { bottom: calc(100% + 1.4rem); max-width: 100%; }      /* con dos chapas, por encima de ellas */
+@media (max-width: 30rem) { .cru-nota.es-guia { bottom: calc(100% - .25rem); } }      /* con dos líneas, que no tape el título de la tarjeta */
+.cru-nota.es-guia::after { content: ''; position: absolute; left: .5rem; bottom: -.4rem; width: .8rem; height: .8rem; background: inherit; transform: rotate(45deg) skew(12deg, 12deg); border-radius: .15rem; }
 .cru-pista__fichas { position: absolute; right: .7rem; top: -1.1rem; z-index: 2; display: flex; gap: .4rem; }
 .cru-chapita { position: relative; appearance: none; border: 0; padding: .34rem .85rem .4rem; border-radius: 99px; cursor: pointer; background: #FFD23F; color: #4A2A00; font: 600 var(--fs-sm)/1.15 var(--font-display); box-shadow: 0 0 0 .14rem var(--cru-crema), 0 .25rem .5rem rgba(0, 0, 0, .35); }
 .cru-chapita::after { content: ''; position: absolute; inset: -.5rem -.3rem; }      /* zona de toque de 44 px */

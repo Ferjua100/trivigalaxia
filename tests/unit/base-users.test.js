@@ -19,7 +19,7 @@ test('el alta entrega todo lo inicial de la SPEC §4', async (t) => {
   assert.equal(user.coins, ECONOMY.startCoins);
   assert.equal(user.gems, ECONOMY.startGems);
   assert.equal(user.xp, 0);
-  assert.deepEqual(user.equipped, { avatar: 'michi', frame: 'basico', theme: 'galaxia', title: 'novato' });
+  assert.deepEqual(user.equipped, { avatar: 'michi', frame: 'basico', theme: 'galaxia', title: 'novato', guide: 'lumi' });
   assert.deepEqual(user.settings, defaultSettings());
   assert.equal(user.onlinePermission, 'all');
   assert.equal(user.isTeacher, false);

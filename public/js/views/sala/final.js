@@ -12,8 +12,10 @@ import {
   Button, Panel, Leaderboard, Podium, StatTile, ProgressBar, LeagueBadge, RewardChips, rewardsEmpty, alertDialog, toast, glyph, closeAllModals, PictureThumb, FormatAnswer, isNewFormat,
 } from '/js/ui/index.js';
 import { SoundLine } from '/js/ui/listen.js';   // de su archivo y no de ui/index.js: ver docs/CLIENT.md §4.10 quater
-import { createMascot, planetEl, trophyEl, icon } from '/js/art/index.js';
+import { createGuide, planetEl, trophyEl, icon } from '/js/art/index.js';
 import { EmoteTray, floatEmote, seatAvatar, answerBadge, openRewards } from './comun.js';
+import { GuideBeside, GuideSays } from '/js/ui/guides.js';
+import { guideNews } from '/js/online/guide-news.js';
 import { breakDue, showBreak } from '/js/views/inicio/descanso.js';
 
 const optionText = (item, a) => (a == null ? null : typeof a === 'boolean' ? (a ? 'Verdadero' : 'Falso') : item.options?.[a] ?? null);
@@ -52,8 +54,8 @@ export function FinalScreen(env) {
   if (winTeam) sub = `${out?.won ? '¡Ha ganado tu equipo!' : `Ha ganado el ${winTeam.name}.`} ${sub}`;
   ctx.setTitle(title.replace(/[¡!]/g, ''));
 
-  const lumi = createMascot({ size: 128, mood: won || podium ? 'celebrate' : 'happy' });
-  const head = h('header.sala-final__head', h('div.sala-final__lumi', lumi.el), h('div.sala-final__titles', h('h1.sala-final__title', { tabindex: '-1', dataset: { autofocus: '' } }, title), h('p.sala-final__sub', sub)));
+  const lumi = createGuide({ size: 128, mood: won || podium ? 'celebrate' : 'happy' });
+  const head = h('header.sala-final__head', h('div.sala-final__lumi', lumi.el), h('div.sala-final__titles', h('h1.sala-final__title', { tabindex: '-1', dataset: { autofocus: '' } }, title), h('p.sala-final__sub', sub), GuideSays(won || podium ? 'win' : 'end')));
 
   /* ---------- clasificación ---------- */
   const byId = new Map(room.players.map((p) => [p.id, p]));
@@ -73,6 +75,11 @@ export function FinalScreen(env) {
     usePodium ? Podium({ entries: podEntries, class: podEntries.length === 2 ? 'sala-podium--two' : null }) : null,
     shown.length || !usePodium ? Leaderboard({ entries: shown, podium: false, me: many && !podEntries.some((e) => e.isMe) ? entries.find((e) => e.isMe) : undefined, scoreIcon: 'star', label: 'Clasificación final' }) : null);
   // quien se fue no lleva medalla en la lista: su fila va atenuada y con «Se fue antes de acabar»
+  // el guía de quien queda en primer lugar lo celebra con esa persona (docs/GUIAS.md §2.2)
+  for (const col of board.querySelectorAll(".podium__col[data-rank='1']")) {
+    const first = podEntries.filter((e) => e.rank === 1), suyo = first.length === 1 ? GuideBeside(byId.get(first[0].id)?.equipped?.guide, { mood: 'celebrate', class: 'sala-podium__guia' }) : null;
+    if (suyo) col.querySelector('.podium__avatar').append(suyo);
+  }
   const leftIds = new Set(res.ranking.filter((r) => r.left).map((r) => r.playerId));
   const sortedShown = [...shown].sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9));
   board.querySelectorAll('.lboard > .lboard__row').forEach((row, i) => {
@@ -264,6 +271,7 @@ export function FinalScreen(env) {
       if (destroyed) return;
       rewardsPending = false;
     }
+    if (firstTime && !env.guest) { await guideNews(out?.rewards); if (destroyed) return; }
     if (firstTime && tr?.leagueChanged) {
       const up = (tr.league.min ?? 0) > (tr.previousLeague?.min ?? 0);
       if (up) {

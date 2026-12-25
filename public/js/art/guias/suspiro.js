@@ -1,10 +1,10 @@
-// TriviGalaxia · Arte — Bu, el fantasma simpático y miedoso. Una sábana larga con un mechón que se le cae, un lazo naranja y su
+// TriviGalaxia · Arte — Suspiro, el fantasma simpático y miedoso. Una sábana larga con un mechón que se le cae, un lazo naranja y su
 // farolillo de calabaza, porque la oscuridad no le hace gracia. Receta: docs/GUIAS.md.
 import { g, P, C, E, f, stroke, spark, alt, en, salvo, junta, sitioGorro, sitioCuello, sombra, aura, tinta, ojo, estela, efectos, NOCHE, ORO, ROSA } from './base.js';
 
 const MANO = '#E4DCFF', BORDE_D = '#5B49B0', TELA = '#EDEBFF', TELA_D = '#B9AEEF', BORDE = '#6F5FBE', FORRO = '#8272CC', MALVA = '#A797E6', NARANJA = '#FF9A3D', NARANJA_L = '#FFC98A', NARANJA_B = '#A9480F', VERDE = '#5DAE62', VERDE_B = '#2C6B3D';
 
-// la sábana, según cómo esté Bu: de pie, dormido (se desinfla) y de fiesta (vuela con el bajo hacia un lado)
+// la sábana, según cómo esté Suspiro: de pie, dormido (se desinfla) y de fiesta (vuela con el bajo hacia un lado)
 const PIE = 'M120 46C152 46 171 69 172 102C173 137 177 166 190 197C194 208 185 219 174 216C166 214 161 208 155 208C147 208 146 224 134 225C123 226 122 211 114 211C106 211 104 226 92 225C81 224 80 209 72 210C66 211 62 219 54 216C45 213 47 205 51 196C64 166 67 137 68 102C69 69 88 46 120 46Z';
 const SUELO = 'M120 86C152 86 171 107 173 136C175 160 186 180 206 199C216 209 210 222 197 221C186 220 182 212 172 213C161 214 160 227 146 227C133 227 131 215 120 215C109 215 107 227 94 227C80 227 79 214 68 213C58 212 54 220 43 221C30 222 24 209 34 199C54 180 65 160 67 136C69 107 88 86 120 86Z';
 const VUELO = 'M124 46C156 46 174 69 174 102C174 133 170 158 160 180C152 197 160 205 153 213C145 221 137 209 128 212C118 216 117 230 103 230C91 230 91 217 81 218C70 220 69 234 53 232C41 230 37 218 27 219C15 220 13 206 24 201C54 188 70 156 71 102C71 69 92 46 124 46Z';
@@ -32,7 +32,7 @@ export default {
     const brazo = (dd, m, w = 15) => [P(dd, null, stroke(BORDE, w + 6)), P(m, null, stroke(BORDE, w + 4)), P(dd, null, stroke('#F3F1FF', w)), P(m, null, stroke('#F8F7FF', w - 2))];
     const abre = (x, y, giro, k = 1) => { const a = (gr, r) => { const t = (giro + gr - 90) * Math.PI / 180; return `M${x} ${y}L${f(x + Math.cos(t) * r * k)} ${f(y + Math.sin(t) * r * k)}`; }; return a(-42, 13) + a(0, 16) + a(42, 13); };
     const espejo = (kids) => g({ transform: 'translate(240 0) scale(-1 1)' }, kids);
-    // la mano abierta sobre la cara: un poco más malva que la sábana, para que se vea a 48 px. k = tamaño de la mano
+    // la mano abierta en la cara (en el moflete o junto a la boca, nunca sobre los ojos): un poco más malva que la sábana, para que se vea a 48 px. k = tamaño de la mano
     const tapa = (x, y, k = 1) => {
       const dedos = [[-14, -20], [1, -27], [15, -20]].map(([a, b]) => `M${x} ${y}L${f(x + a * k)} ${f(y + b * k)}`).join(''), manga = `M80 162Q66 146 ${x} ${y}`;
       return [P(dedos, null, stroke(BORDE_D, 18 * k + 1)), P(manga, null, stroke(BORDE_D, 21)), P(manga, null, stroke(MANO, 14.4)), P(dedos, null, stroke(MANO, 11.4 * k + 1)),
@@ -40,7 +40,7 @@ export default {
     };
 
     // farolillo de calabaza: su asa está en (0, 0) y cuelga
-    const luz = () => C(0, 24, 42, d.rad([[0, '#FFE98A', 0.9], [0.4, '#FFC65A', 0.36], [1, '#FFC65A', 0]], 0.5, 0.5, 0.5), { class: 'bu-luz' });
+    const luz = () => C(0, 24, 42, d.rad([[0, '#FFE98A', 0.9], [0.4, '#FFC65A', 0.36], [1, '#FFC65A', 0]], 0.5, 0.5, 0.5), { class: 'su-luz' });
     const farol = () => [
       P('M-11 14Q-11-1 0-1T11 14', null, stroke(NARANJA_B, 3)),
       P('M0 10C8 6 21 10 21 25C21 38 11 42 0 40C-11 42-21 38-21 25C-21 10-8 6 0 10Z', gLazo, stroke(NARANJA_B, 3)), P('M-9 11Q-15 25-8 39M9 11Q15 25 8 39', null, stroke('#D9601C', 2.2, { opacity: 0.7 })),
@@ -60,18 +60,18 @@ export default {
       g({ class: 'lm-pose' }, [g({ class: 'lm-move' }, [
         aura(d, '#C9BBFF', { op: 0.44 }),
         // con gorro, el mechón asoma por detrás de la cabeza
-        g({ class: 'bu-atras' }, [junta('gu-cabeza', [rizo('bu-mechon', 'M142 50C168 40 193 54 193 77C193 92 180 96 176 87C173 79 166 77 156 82Z', 'M181 62Q187 70 186 80')])]),
-        junta('bu-sabana', [
+        g({ class: 'su-atras' }, [junta('gu-cabeza', [rizo('su-mechon', 'M142 50C168 40 193 54 193 77C193 92 180 96 176 87C173 79 166 77 156 82Z', 'M181 62Q187 70 186 80')])]),
+        junta('su-sabana', [
           salvo('sleep celebrate', sabana(PIE, 'M84 176Q80 194 74 206M112 190Q113 200 114 209M152 180Q156 196 156 206', E(120, 203, 62, 10, FORRO, stroke(BORDE, 3)))),
           en('sleep', sabana(SUELO, 'M76 180Q70 198 68 210M120 196V213M164 180Q170 198 172 210', E(120, 206, 82, 10, FORRO, stroke(BORDE, 3)))),
           en('celebrate', sabana(VUELO, 'M92 176Q86 204 82 215M130 184Q126 200 128 209M66 194Q50 210 28 215', E(86, 209, 54, 9, FORRO, { ...stroke(BORDE, 3), transform: 'rotate(2 86 214)' }))),
         ]),
-        g({ class: 'bu-lazo' }, lazo()),
+        g({ class: 'su-lazo' }, lazo()),
         sitioCuello(),
         junta('gu-cabeza', [
-          junta('bu-mechon', [
-            rizo('bu-rizo', MECHON, 'M158 34Q166 40 165 48'),
-            en('think', [P(DUDA, null, stroke(BORDE, 17.500)), P(DUDA, null, stroke('#F6F4FF', 11)), C(121, 50, 7.5, '#F6F4FF', stroke(BORDE, 3.2))], { class: 'bu-duda' }),
+          junta('su-mechon', [
+            rizo('su-rizo', MECHON, 'M158 34Q166 40 165 48'),
+            en('think', [P(DUDA, null, stroke(BORDE, 17.500)), P(DUDA, null, stroke('#F6F4FF', 11)), C(121, 50, 7.5, '#F6F4FF', stroke(BORDE, 3.2))], { class: 'su-duda' }),
           ]),
           g({ class: 'lm-look' }, [
             g({ class: 'lm-cheeks', fill: ROSA, opacity: 0.6 }, [E(83, 128, 9.5, 6.2), E(157, 128, 9.5, 6.2)]),
@@ -95,7 +95,7 @@ export default {
         junta('lm-armL', [
           en('idle', brazo('M80 158C54 160 48 184 74 187Q88 189 100 187', 'M100 187H109')), en('happy', brazo('M78 160Q50 162 54 140', abre(54, 136, -14, 0.9))), en('cheer celebrate', brazo('M78 158Q40 142 40 108', abre(40, 102, -10))),
           en('think', brazo('M80 162Q78 192 116 192', 'M116 192H138')), en('wave sad-soft', brazo('M80 160Q72 184 100 184', 'M100 184L106 180')),
-          en('surprised', tapa(99, 116)), en('point', tapa(82, 152, 0.78)),
+          en('surprised', tapa(74, 146, 0.8)), en('point', tapa(82, 152, 0.78)),
         ]),
         en('sleep', [g({ transform: 'translate(121 180)' }, [luz(), farol()])]),
         en('sad-soft', [g({ transform: 'translate(212 121)' }, luz())]),
@@ -104,10 +104,10 @@ export default {
           en('think', brazo('M163 164Q170 190 150 182Q138 174 135 160', 'M135 160L132 146', 14)),
           en('sad-soft', brazo('M161 158Q190 152 204 126', 'M204 126L213 115')),
           en('wave', brazo('M162 158Q200 142 202 106', abre(202, 100, 12, 1.1))),
-          en('surprised', espejo(tapa(82, 154, 0.78))),
+          en('surprised', espejo(tapa(74, 146, 0.8))),
           en('point', [P('M162 160Q182 164 200 152', null, stroke(BORDE, 21)), P('M200 152L230 145', null, stroke(BORDE, 16)), C(203, 152, 13, BORDE), P('M162 160Q182 164 200 152', null, stroke('#F3F1FF', 15)), P('M200 152L230 145', null, stroke('#F8F7FF', 10)), C(203, 152, 10, '#F8F7FF'), P('M197 157Q203 161 209 156', null, stroke(BORDE, 2.6))]),
         ]),
-        en('sad-soft', [g({ transform: 'translate(212 121)' }, [g({ class: 'bu-farol' }, farol())])]),
+        en('sad-soft', [g({ transform: 'translate(212 121)' }, [g({ class: 'su-farol' }, farol())])]),
         en('sleep', [brazo('M70 182Q70 204 90 202', 'M90 202L94 200'), espejo(brazo('M70 182Q70 204 90 202', 'M90 202L94 200'))]),
       ])]),
       efectos({

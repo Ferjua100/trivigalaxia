@@ -91,7 +91,7 @@
 .perfil-link__text { min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
 .perfil-link__label { font: 600 var(--fs-md)/1.15 var(--font-display); }
 .perfil-link__sub { font: 700 var(--fs-xs)/1.25 var(--font-body); color: var(--text-dim); }
-.perfil-logout.btn { align-self: stretch; height: auto; min-height: 4.2rem; }
+.perfil-logout.btn { grid-column: 1 / -1; }      /* con los guías ya son seis accesos: salir va debajo, a lo ancho */
 @media (min-width: 44rem) {
   .perfil-links { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
@@ -99,8 +99,6 @@
   .perfil-links { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .perfil-link.panel { flex-direction: column; justify-content: center; text-align: center; gap: .35rem; min-height: 5.6rem; padding-inline: .4rem; }
   .perfil-link__sub { display: none; }
-  .perfil-logout.btn { min-height: 5.6rem; --btn-px: .5rem; }
-  .perfil-logout .btn__face { flex-direction: column; gap: .3rem; }
 }
 
 /* ---------- mejores marcas ---------- */
@@ -139,7 +137,7 @@
   .perfil-card__avatar { width: 13rem; }
   .perfil-big__icon { width: 3.2rem; height: 3.2rem; }
   .perfil-card__league, .perfil-big { padding: .9rem 1rem; }
-  .perfil-link.panel, .perfil-logout.btn { min-height: 7rem; }
+  .perfil-link.panel { min-height: 7rem; }
   .perfil-link__icon { width: 3.2rem; height: 3.2rem; }
   .perfil-badge > svg { width: 5.2rem; }
   .perfil-marks__grid .stat { padding: .75rem .8rem; }

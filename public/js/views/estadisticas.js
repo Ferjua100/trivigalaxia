@@ -15,7 +15,7 @@ import {
   ScreenHeader, Stage, Panel, Button, LinkButton, StatTile, ProgressBar, SpeechBubble, EmptyState, Skeleton, SkeletonRows,
   DifficultyChip, Chip, tooltip,
 } from '/js/ui/index.js';
-import { createMascot, planetEl, icon } from '/js/art/index.js';
+import { createGuide, planetEl, icon } from '/js/art/index.js';
 import { control } from '/js/core/control.js';
 import { playPath } from '/js/core/games.js';
 import { crosswordTiles } from '/js/views/perfil/crucigramas.js';
@@ -89,7 +89,7 @@ export default async function view(ctx) {
       : best ? `Tu punto fuerte es el ${best.name}. ¡Se te da genial!`
         : t.bestStreak >= 5 ? `Tu mejor racha son ${fmtNumber(t.bestStreak)} aciertos seguidos. ¿La superas hoy?`
           : '¡Buen comienzo! Cada partida te hace un poco más sabio.';
-    lumi = createMascot({ size: 132, mood: t.accuracy >= 80 ? 'cheer' : 'happy' });
+    lumi = createGuide({ size: 132, mood: t.accuracy >= 80 ? 'cheer' : 'happy' });
     const bubble = SpeechBubble({ text: frase, tail: 'left' });
 
     const insight = (kind, pack, text, action) => h('div', { class: ['estad-insight', `estad-insight--${kind}`] },

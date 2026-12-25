@@ -1,4 +1,4 @@
-// TriviGalaxia — TIENDA · #/tienda  (acepta ?seccion=planetas|profe|avatares|marcos|temas|titulos|comodines|cofres y ?articulo=<id>)
+// TriviGalaxia — TIENDA · #/tienda  (acepta ?seccion=planetas|profe|avatares|guias|marcos|temas|titulos|comodines|cofres y ?articulo=<id>)
 //
 //   ScreenHeader
 //   Stage «Oferta del día»      Lumi · arte con −30 % · nombre, cuenta atrás · precio y «¡La quiero!»
@@ -20,26 +20,29 @@ import {
   ScreenHeader, Stage, Tabs, Card, Button, LinkButton, Price, RarityTag, Chip, Skeleton, EmptyState, ProgressBar, Stepper,
   Modal, openModal, toast, showRewards, artIcon, SpeechBubble, RestingTag,
 } from '/js/ui/index.js';
-import { createMascot, lumiEl, planetEl, chestEl, icon } from '/js/art/index.js';
+import { createGuide, guideEl, planetEl, chestEl, icon } from '/js/art/index.js';
 import {
   CSS_PIEZAS, SECCIONES, seccionDe, NOMBRE_TIPO, MONEDA, arteDe, cofreHonesto, ThemePreview, PlayerCard, comoSeConsigue, progresoLiga,
 } from '/js/views/tienda/piezas.js';
 import * as piezas from '/js/views/tienda/piezas.js';
 import { onPacksChanged } from '/js/core/control.js';
 import { insigniaLogro } from '/js/views/logros/iconos.js';
+import { guideNews } from '/js/online/guide-news.js';
 
 /** Ruta del Camino de niveles. Se pide así, y no por su nombre, porque una pestaña abierta con la versión anterior puede
  *  tener ya en memoria su piezas.js, que no la trae (docs/CLIENT.md §4.10 quater). */
 const RUTA_CAMINO = piezas.RUTA_CAMINO ?? null;
 
 const COSMETICOS = ['avatar', 'frame', 'theme', 'title'];
+const SECCION_GUIAS = { id: 'guias', kind: 'guide', label: 'Guías' };      // docs/GUIAS.md: siempre «el guía Tuerca», que hay un avatar con ese nombre
 const SECCION_PROFE = { id: 'profe', kind: 'custom', label: 'De tu profe' };
-const ALIAS_SECCION = { custom: 'profe', pack: 'planetas', packs: 'planetas', avatar: 'avatares', frame: 'marcos', theme: 'temas', title: 'titulos', powerup: 'comodines', powerups: 'comodines', chest: 'cofres', chests: 'cofres' };
+const ALIAS_SECCION = { guide: 'guias', custom: 'profe', pack: 'planetas', packs: 'planetas', avatar: 'avatares', frame: 'marcos', theme: 'temas', title: 'titulos', powerup: 'comodines', powerups: 'comodines', chest: 'cofres', chests: 'cofres' };
 const TEXTO_TIPO = {
   avatar: 'Tu personaje en la barra de arriba, en las salas y en las clasificaciones.',
   frame: 'Un marco que rodea tu avatar allá donde vayas.',
   theme: 'Cambia el fondo del espacio y los colores de todo el juego.',
   title: 'Aparece bajo tu nombre en tu perfil y en las partidas online.',
+  guide: 'Te acompaña en lugar de Lumi en los dos juegos y te anima a su manera. Se juega igual con cualquiera.',
 };
 const GRUPOS = [
   { id: 'buyable', title: 'A la venta', icon: 'tienda' },
@@ -47,7 +50,8 @@ const GRUPOS = [
   { id: 'owned', title: 'Ya son tuyos', icon: 'check' },
 ];
 /** Un paquete de profe no se lleva puesto ni tiene Campaña: se juega eligiéndolo junto a los planetas. */
-const tipoDe = (a) => (a.kind === 'custom' ? 'De tu profe' : NOMBRE_TIPO[a.kind]);
+const tipoDe = (a) => (a.kind === 'custom' ? 'De tu profe' : a.kind === 'guide' ? 'Guía' : NOMBRE_TIPO[a.kind]);
+const dibujo = (kind, it, o = {}) => (kind === 'guide' ? guideEl({ guide: it.id, size: null, mood: 'wave', animated: !!o.animated }) : arteDe(kind, it, o));
 const totalPreguntas = (a) => a.raw.questionCount ?? Object.values(a.raw.questionCounts ?? {}).reduce((x, y) => x + y, 0);
 const reloj = (ms) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -66,14 +70,14 @@ export default async function tienda(ctx) {
   let enviando = false;            // la compra ya va camino del servidor: no se toca lo que hay en pantalla
   let detalle = null;              // el artículo abierto: { a, poner(nuevo), cerrar() }
   let enfoque = ctx.query.articulo ?? null;
-  let seccion = ALIAS_SECCION[ctx.query.seccion] ?? (ctx.query.seccion === 'profe' || SECCIONES.some((s) => s.id === ctx.query.seccion) ? ctx.query.seccion : 'planetas');
+  let seccion = ALIAS_SECCION[ctx.query.seccion] ?? (['profe', 'guias'].includes(ctx.query.seccion) || SECCIONES.some((s) => s.id === ctx.query.seccion) ? ctx.query.seccion : 'planetas');
   let logrosP = null;              // logros (para enseñar el progreso de lo que se consigue con un logro)
   let logrosLista = null;          // …ya cargados: así las tarjetas bloqueadas por logro también llevan su barrita
   let finOferta = 0, relojEl = null;
   let temaDePrueba = false;
   const tarjetas = new Map();      // 'kind:id' → nodo
 
-  const lumi = createMascot({ size: 118, mood: 'point', bubble: 'top' });
+  const lumi = createGuide({ size: 118, mood: 'point', bubble: 'top' });
   ctx.onCleanup(() => lumi.destroy());
   ctx.onCleanup(() => { if (temaDePrueba) applyTheme(ctx.session.me?.equipped?.theme ?? 'galaxia'); });
 
@@ -94,15 +98,16 @@ export default async function tienda(ctx) {
   const logros = () => (logrosP ??= ctx.api.get('/achievements', { signal: ctx.signal }).then((r) => r.achievements ?? []).catch(() => null));
 
   /** Pestañas que tocan: la de los profes, justo después de los planetas y solo si hay algo que enseñar. */
-  const secciones = () => (arts?.custom.length || me().isTeacher ? [SECCIONES[0], SECCION_PROFE, ...SECCIONES.slice(1)] : SECCIONES);
+  const secciones = () => [SECCIONES[0], ...(arts?.custom.length || me().isTeacher ? [SECCION_PROFE] : []), ...SECCIONES.slice(1, 2), ...(arts?.guide.length ? [SECCION_GUIAS] : []), ...SECCIONES.slice(2)];
 
   function normalizar(s) {
-    const por = { pack: [], custom: [], avatar: [], frame: [], theme: [], title: [], powerup: [], chest: [] };
+    const por = { pack: [], custom: [], avatar: [], frame: [], theme: [], title: [], powerup: [], chest: [], guide: [] };
     for (const p of s.packs ?? []) por.pack.push({ kind: 'pack', id: p.id, name: p.name, state: p.state, price: p.price, canAfford: p.canAfford, howTo: p.howTo, regla: p.unlock, raw: p });
     for (const p of s.teacherPacks ?? []) por.custom.push({ kind: 'custom', id: p.packId, name: p.name, state: p.state, price: { currency: 'coins', amount: p.price, base: p.price, onOffer: false }, canAfford: p.canAfford, raw: p });
     for (const k of COSMETICOS) {
       for (const it of s.items?.[k] ?? []) por[k].push({ kind: k, id: it.id, name: it.name, rarity: it.rarity, state: it.state, price: it.price, canAfford: it.canAfford, howTo: it.howTo, regla: it.obtain, equipped: it.equipped, raw: it });
     }
+    for (const g of s.guides ?? []) por.guide.push({ kind: 'guide', id: g.id, name: `Guía ${g.name}`, state: g.owned ? 'owned' : 'buyable', price: { ...g.price, base: g.price?.amount, onOffer: false }, canAfford: g.canAfford, equipped: me().equipped?.guide === g.id, raw: g });
     for (const p of s.powerups ?? []) por.powerup.push({ kind: 'powerup', id: p.id, name: p.name, state: p.maxQty > 0 ? 'buyable' : 'full', price: p.price, canAfford: p.canAfford, maxQty: p.maxQty, have: p.owned, desc: p.desc, multi: true, raw: p });
     for (const c of (s.chests ?? []).map((x) => cofreHonesto(x, s.packs))) por.chest.push({ kind: 'chest', id: c.id, name: c.name, state: c.state, price: c.price, canAfford: c.canAfford, maxQty: c.maxQty, howTo: c.howTo, loot: c.loot ?? [], multi: c.state === 'buyable', regla: null, raw: c });
     return por;
@@ -203,6 +208,7 @@ export default async function tienda(ctx) {
     if (s.kind === 'pack') return 'planeta';
     if (s.kind === 'custom') return 'mochila';
     if (s.kind === 'avatar') return 'perfil';
+    if (s.kind === 'guide') return 'amigos';
     if (s.kind === 'frame') return arteDe('frame', { id: 'arcoiris' }, { avatar: me().equipped?.avatar });
     if (s.kind === 'theme') return h('span.tienda-tabs__theme', { aria: { hidden: 'true' } });
     if (s.kind === 'title') return 'corona';
@@ -220,7 +226,7 @@ export default async function tienda(ctx) {
     const kindPref = secciones().find((s) => s.id === seccion)?.kind;
     const a = buscar(kindPref, id) ?? Object.keys(arts).map((k) => buscar(k, id)).find(Boolean);
     if (!a) return;
-    const sec = a.kind === 'custom' ? 'profe' : seccionDe(a.kind);
+    const sec = a.kind === 'custom' ? 'profe' : a.kind === 'guide' ? 'guias' : seccionDe(a.kind);
     if (tabs.value !== sec) { seccion = sec; tabs.select(sec); recordarSeccion(); }
     const card = tarjetas.get(`${a.kind}:${a.id}`);
     card?.scrollIntoView({ block: 'center', behavior: 'auto' });
@@ -299,7 +305,8 @@ export default async function tienda(ctx) {
           : h('p.tienda-sec__intro', artIcon('cofre-oro'), ' Cada cofre guarda monedas, comodines y, con suerte, objetos que no se venden.'),
         h('div.tienda-grid.tienda-grid--wide', lista.map(tarjeta)));
     }
-    const intro = s.kind === 'custom' ? h('p.tienda-sec__intro', artIcon('mochila'), ' Paquetes de preguntas que han hecho los profes. Cuando son tuyos, los eliges en Jugar junto a los planetas.') : null;
+    const intro = s.kind === 'guide' ? h('p.tienda-sec__intro', 'Te acompañan en lugar de Lumi. Los demás se consiguen jugando. ', h('a', { href: '#/guias' }, 'Ver todos los guías'))
+      : s.kind === 'custom' ? h('p.tienda-sec__intro', artIcon('mochila'), ' Paquetes de preguntas que han hecho los profes. Cuando son tuyos, los eliges en Jugar junto a los planetas.') : null;
     const grupos = GRUPOS.map((g) => ({ ...g, items: lista.filter((a) => a.state === g.id) })).filter((g) => g.items.length);
     return h('div.tienda-sec', intro, grupos.map((g) => h('section.tienda-group', { aria: { label: g.title } },
       h('h2.tienda-group__title', artIcon(g.icon), h('span', g.title), h('span.tienda-group__count', String(g.items.length))),
@@ -401,7 +408,7 @@ export default async function tienda(ctx) {
       ariaLabel: `${a.name}. ${tipoDe(a)}. ${estadoTexto(a)}`,
       onClick: () => abrir(a),
     },
-    h('span.tienda-card__art', arteDe(a.kind, a.raw, { avatar: me().equipped?.avatar })),
+    h('span.tienda-card__art', dibujo(a.kind, a.raw, { avatar: me().equipped?.avatar })),
     a.kind === 'title' ? null : h('span.tienda-card__name', a.name),
     sub,
     a.kind === 'powerup' ? h('span.tienda-card__have', `Tienes ${fmtNumber(a.have ?? 0)}`) : null,
@@ -430,6 +437,7 @@ export default async function tienda(ctx) {
         });
         return h('div.tienda-prev.tienda-prev--theme', ThemePreview(a.id), a.state === 'owned' && a.equipped ? null : probar);
       }
+      case 'guide': return h('div.tienda-prev.tienda-prev--icon', dibujo('guide', a.raw, { animated: true }));
       case 'powerup': return h('div.tienda-prev.tienda-prev--icon', icon(a.id, { size: null, title: a.name }));
       case 'chest': return h('div.tienda-prev.tienda-prev--icon', chestEl(a.id, { size: null, animated: true, title: a.name }));
       default: return h('div.tienda-prev');
@@ -483,6 +491,7 @@ export default async function tienda(ctx) {
       if (a.state === 'owned') {
         estado.replaceChildren(h('p.tienda-detail__ok', artIcon('check'), a.equipped ? ' ¡Lo llevas puesto!' : ' ¡Ya es tuyo!'));
         if (a.kind === 'custom') m.setActions([Button({ label: '¡A jugar!', icon: 'jugar', size: 'lg', attrs: { 'data-autofocus': '' }, onClick: () => { m.close(); jugarlo(a); } })]);
+        else if (a.kind === 'guide') m.setActions([Button({ label: 'Ver los guías', size: 'lg', onClick: () => { m.close(); ctx.navigate('/guias'); } })]);
         else if (a.kind === 'pack') m.setActions([Button({ label: 'Ir al planeta', icon: 'aventura', size: 'lg', onClick: () => { m.close(); ctx.navigate('/planeta/:id', { params: { id: a.id } }); } })]);
         else if (a.equipped) m.setActions([Button({ label: 'Ver mi colección', icon: 'mochila', variant: 'secondary', onClick: () => { m.close(); ctx.navigate('/coleccion', { query: { tipo: a.kind } }); } })]);
         else m.setActions([Button({ label: '¡Ponérmelo!', icon: 'check', size: 'lg', attrs: { 'data-autofocus': '' }, onClick: async () => { if (await equipar(a)) m.close(); } })]);
@@ -604,7 +613,7 @@ export default async function tienda(ctx) {
       ];
     return openModal({
       title: '¡Ya casi es tuyo!', size: 'md', class: 'tienda-modal tienda-earn',
-      hero: lumiEl({ size: 120, mood: 'cheer', animated: true }),
+      hero: guideEl({ size: 120, mood: 'cheer', animated: true }),
       content: [
         h('p', 'Te faltan ', h('strong', plural(cuanto, m0.uno, m0.varios)), ` para ${a.multi ? 'esta compra' : a.name}. Así puedes ganarlas:`),
         ProgressBar({ value: saldo(a.price.currency) / total, color: m0.kind === 'gem' ? 'info' : 'coin', label: `${fmtNumber(saldo(a.price.currency))} / ${fmtNumber(total)}`, animateIn: true, ariaLabel: 'Lo que ya tienes' }),
@@ -631,8 +640,8 @@ export default async function tienda(ctx) {
       });
       const no = Button({ label: 'Ahora no', variant: 'ghost', sound: false, onClick: () => m.close(false) });
       m = confirmando = openModal({
-        title: a.multi && qty > 1 ? `¿Comprar ${qty} × ${a.name}?` : `¿Comprar ${a.name}?`, size: 'sm', role: 'alertdialog', closeButton: false, class: 'tienda-modal tienda-confirm',
-        hero: h('span.tienda-confirm__art', { class: `tienda-confirm__art--${a.kind === 'custom' ? 'pack' : a.kind}` }, arteDe(a.kind, a.raw, { avatar: me().equipped?.avatar })),
+        title: a.multi && qty > 1 ? `¿Comprar ${qty} × ${a.name}?` : `¿Comprar ${a.kind === 'guide' ? `el guía ${a.raw.name}` : a.name}?`, size: 'sm', role: 'alertdialog', closeButton: false, class: 'tienda-modal tienda-confirm',
+        hero: h('span.tienda-confirm__art', { class: `tienda-confirm__art--${a.kind === 'custom' ? 'pack' : a.kind}` }, dibujo(a.kind, a.raw, { avatar: me().equipped?.avatar })),
         content: h('div.tienda-confirm__sum',
           h('div.tienda-confirm__row', h('span', 'Tienes'), Price({ kind: m0.kind, amount: tengo })),
           h('div.tienda-confirm__row', h('span', 'Cuesta'), Price({ kind: m0.kind, amount: total })),
@@ -685,6 +694,7 @@ export default async function tienda(ctx) {
     if (card?.isConnected) ctx.particles.starBurst(card.querySelector('.tienda-card__art') ?? card, { count: 12 });
     await wait(850, ctx.signal).catch(() => {});
     if (ctx.signal.aborted) return;
+    if (a.kind === 'guide') { await guideNews(res.rewards); if (ctx.signal.aborted) return; }      // primero el guía; lo que haya dado de más, después
     // 2. lo comprado (y los logros que haya dado), a pantalla completa. El planeta se celebra aparte, con su botón.
     const planetas = res.rewards?.packs ?? [];
     const resto = { ...res.rewards, packs: [] };
@@ -701,7 +711,7 @@ export default async function tienda(ctx) {
     else if (planetas.includes(a.id) || a.kind === 'pack') await planetaDesbloqueado(a);
     else if (COSMETICOS.includes(a.kind)) await estrenar(buscar(a.kind, a.id) ?? a);
     else if (a.kind === 'chest') toast.success(qty > 1 ? `¡${qty} cofres guardados! Ábrelos cuando quieras.` : '¡Cofre guardado! Ábrelo cuando quieras.', { duration: 7000, action: { label: 'Abrir', onClick: () => ctx.navigate('/cofres') } });
-    else toast.success('¡Listo! Úsalos en tu próxima partida.', { icon: a.id });
+    else if (a.kind !== 'guide') toast.success('¡Listo! Úsalos en tu próxima partida.', { icon: a.id });
   }
 
   async function paqueteConseguido(a) {

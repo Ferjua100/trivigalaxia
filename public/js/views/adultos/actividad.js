@@ -174,7 +174,7 @@ export function Actividad(ctx, z) {
     const kid = kidCard(learn);
     if (!(t.answers > 0)) {
       const empty = Panel({ pad: 'lg', class: 'adultos-empty' }, EmptyState({
-        kind: 'resultados', size: 190, title: 'Todavía no hay actividad',
+        guide: 'lumi', kind: 'resultados', size: 190, title: 'Todavía no hay actividad',
         text: 'Cuando juegue su primera partida, aquí verás cuánto juega, cómo acierta y qué asignaturas se le dan mejor.',
         action: Button({ label: 'Actualizar', icon: 'recargar', variant: 'secondary', onClick: el.load }),
       }));

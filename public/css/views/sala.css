@@ -506,3 +506,8 @@ body:has(.is-updating) .net-banner { display: none; }
 .sala-seat__avatar, .sala-cd__avatar, .sala-class__mate-avatar, .sala-invite__avatar { position: relative; }
 .sala-invite__avatar { flex: none; display: grid; }
 .sala-rank--side .sala-rank__avatar > svg.rank-pin { right: -6%; bottom: -14%; }       /* tira estrecha: hacia abajo, que no pise los puntos de al lado */
+
+/* el guía de cada cual, junto a su avatar (docs/GUIAS.md §2.2); a la izquierda: a la derecha están el rango y el botón de opciones */
+.sala-seat__guia { position: absolute; right: calc(100% - .35rem); bottom: -.25rem; } .sala-seat__avatar:has(> .sala-seat__guia) { margin-left: 2.2rem; }
+.sala-game .gplay__side .tg-lumi-say { left: 0; translate: 0 0; max-width: 9.4rem; padding: 8px 12px 9px; text-align: left; font-size: 15px; transform-origin: 35% 100%; } .sala-game .gplay__side .tg-lumi-say::after { left: 4rem; }      /* por encima de su dibujo, sin llegar a las respuestas */
+.sala-podium__guia { position: absolute; left: calc(100% - .5rem); bottom: -.2rem; width: clamp(2.75rem, 12vw, 4rem) !important; height: auto !important; }

@@ -13,6 +13,7 @@ import { session } from '/js/core/session.js';
 import { store } from '/js/core/store.js';
 import { sfx } from '/js/audio/sfx.js';
 import { toast } from '/js/ui/toast.js';
+import { GuideBeside } from '/js/ui/guides.js';
 import { Button } from '/js/ui/button.js';
 import { avatarEl } from '/js/art/index.js';
 import { SEND_GESTURES } from '/shared/crosswords.js';
@@ -105,7 +106,7 @@ const TEXT = {
 function onNews(kind, m) {
   if (!session.authed) return;
   session.refresh();               // notices.crosswords.sends: el globo del menú
-  news.push(TEXT[kind](m.from?.username ?? 'Un amigo', m));
+  news.push({ text: TEXT[kind](m.from?.username ?? 'Un amigo', m), guide: m.from?.equipped?.guide });
   tellNews();
 }
 function tellNews() {
@@ -113,8 +114,8 @@ function tellNews() {
   // con la bandeja delante, la propia pantalla lo enseña
   if (router.current?.name === 'cruci-envios') { news = []; return; }
   const list = news; news = [];
-  closeNews = toast(list.length === 1 ? list[0] : `Tienes ${list.length} novedades en «De tus amigos».`, {
-    type: 'info', icon: 'amigos', id: 'cruci-envios', sound: 'notify', duration: 8000,
+  closeNews = toast(list.length === 1 ? list[0].text : `Tienes ${list.length} novedades en «De tus amigos».`, {
+    type: 'info', icon: (list.length === 1 && GuideBeside(list[0].guide)) || 'amigos', id: 'cruci-envios', sound: 'notify', duration: 8000,
     action: { label: 'Verlo', onClick: () => router.navigate('/crucigramas/envios') },
   });
 }

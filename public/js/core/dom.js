@@ -396,7 +396,7 @@ export function useCss(href) {
     const link = document.createElement('link');
     link.rel = 'stylesheet'; link.href = href;
     link.addEventListener('load', () => res(link), { once: true });
-    link.addEventListener('error', () => res(link), { once: true });
+    link.addEventListener('error', () => { cssLoads.delete(href); link.remove(); res(link); }, { once: true });      // un corte: la próxima vez se vuelve a pedir
     document.head.appendChild(link);
   });
   cssLoads.set(href, p);

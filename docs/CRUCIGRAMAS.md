@@ -409,7 +409,7 @@ Los de 6 siguen yendo a `#/mis-clases/unirse`. `room_join` con un código de cru
 { "t": "cw_room", "now": 1768471200000,
   "room": { "code": "K7PQM", "game": "crosswords", "mode": "race", "quick": false, "level": 2, "phase": "playing", "hostId": "p1", "map": "puerto", "rows": 6,
             "startsAt": 1768471200000, "endsAt": 1768471680000, "lastCallAt": null,
-            "players": [ { "id": "p1", "userId": 7, "name": "Noa", "avatar": "lumi", "frame": "basico", "level": 12, "ready": true, "connected": true, "left": false, "rows": 3, "secret": false, "finishedAt": null } ],
+            "players": [ { "id": "p1", "userId": 7, "name": "Noa", "avatar": "lumi", "frame": "basico", "guide": "olmo", "level": 12, "ready": true, "connected": true, "left": false, "rows": 3, "secret": false, "finishedAt": null } ],
             "result": null },
   "you": { "id": "p1", "isHost": true, "clues": "hard", "board": { …board de §6.4… }, "helpsLeft": 2 } }
 { "t": "cw_board", "rid": "c12", "by": "p1", "outcome": { "type": "word", "status": "right", "row": 2, "cell": null }, "board": { … }, "helpsLeft": 2 }

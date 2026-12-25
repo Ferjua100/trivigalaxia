@@ -13,8 +13,9 @@ import {
   Button, IconButton, Panel, Stage, Segmented, Switch, DifficultyIcon, openModal, confirmDialog, toast,
   SkeletonRows, EmptyState, SpeechBubble, glyph,
 } from '/js/ui/index.js';
-import { planetEl, createMascot, icon } from '/js/art/index.js';
+import { planetEl, createGuide, icon } from '/js/art/index.js';
 import { control, offReason, onControl, onPacksChanged } from '/js/core/control.js';
+import { GuideBeside } from '/js/ui/guides.js';
 import { EmoteTray, CopyButton, seatAvatar, seatSub, floatEmote } from './comun.js';
 import { RankBadge } from '/js/ui/rank.js';
 
@@ -46,7 +47,7 @@ function PrivateLobby(env) {
 
   /* ---------- código ---------- */
   const link = `${location.origin}/#/unirse/${code}`;
-  const lumi = createMascot({ size: 104, mood: 'wave' });
+  const lumi = createGuide({ size: 104, mood: 'wave' });
   const tipBubble = SpeechBubble({ text: '', tail: 'bottom' });
   const hero = Stage({ tone: 'aurora', pad: 'md', class: 'sala-hero', aria: { label: 'Código de la sala' } },
     h('div.sala-hero__main',
@@ -87,7 +88,7 @@ function PrivateLobby(env) {
     if (firstPaint || s.avatarKey !== `${p.equipped?.avatar}|${p.equipped?.frame}|${p.level}`) {
       s.avatarKey = `${p.equipped?.avatar}|${p.equipped?.frame}|${p.level}`;
       // insignia de rango prendida en la esquina del avatar: ahí no le quita sitio al nombre (los invitados no tienen)
-      mount(s.avatar, seatAvatar(p, null, { animated: mine }), RankBadge(p.level, { pin: true }));
+      mount(s.avatar, seatAvatar(p, null, { animated: mine }), RankBadge(p.level, { pin: true }), GuideBeside(p.equipped?.guide, { class: 'sala-seat__guia' }));      // invitados: sin guía
     }
     s.name.textContent = p.name;
     s.sub.textContent = p.connected === false ? 'Reconectando…' : seatSub(p);
@@ -426,7 +427,7 @@ function PrivateLobby(env) {
 /* ================================================================== */
 function ClassLobby(env) {
   const { ctx, rc } = env;
-  const lumi = createMascot({ size: 170, mood: 'wave' });
+  const lumi = createGuide({ size: 170, mood: 'wave' });
   const title = h('h1.sala-class__title');
   const sub = h('p.sala-class__sub');
   const meBox = h('div.sala-class__me');

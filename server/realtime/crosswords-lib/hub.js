@@ -114,7 +114,7 @@ export function createHub(ctx) {
   function addPlayer(room, user, key) {
     const number = room.nextNumber++;
     const player = {
-      id: `p${number}`, number, key, userId: user.id, name: user.username, avatar: user.equipped.avatar, frame: user.equipped.frame, level: levelFromXp(user.xp).level,
+      id: `p${number}`, number, key, userId: user.id, name: user.username, avatar: user.equipped.avatar, frame: user.equipped.frame, guide: user.equipped.guide, level: levelFromXp(user.xp).level,
       clues: hub.engine.cluesOf(user), conn: null, connected: false, disconnectedAt: null, graceTimer: null, restart: null, ready: false, left: false,
       board: null, finishedAt: null, rowAt: null, focus: 0, prize: null,
     };

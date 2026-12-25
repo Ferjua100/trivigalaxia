@@ -44,7 +44,7 @@ test('tienda: el catálogo trae planetas, cosméticos, comodines y cofres con su
   const res = await client.get('/api/shop');
   assert.equal(res.status, 200);
   const shop = res.body;
-  assert.deepEqual(Object.keys(shop).sort(), ['chests', 'day', 'items', 'offer', 'packs', 'powerups', 'teacherPacks', 'wallet']);
+  assert.deepEqual(Object.keys(shop).sort(), ['chests', 'day', 'guides', 'items', 'offer', 'packs', 'powerups', 'teacherPacks', 'wallet']);
   assert.deepEqual(shop.wallet, { coins: 150, gems: 5, xp: 0, level: 1, xpInLevel: 0, xpToNext: 60, trophies: 0 });
 
   const pack = (id) => shop.packs.find((p) => p.id === id);

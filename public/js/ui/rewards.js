@@ -49,7 +49,7 @@ const DEFAULT_RENDER = {
     : null),
   chest: (id) => safeArt('chestEl', id, { size: 160, animated: true }),
   powerup: (id) => safeArt('icon', POWERUP_ICONS[id], { size: 72 }),
-  mascot: () => safeArt('lumiEl', { size: 120, mood: 'celebrate', animated: true }),
+  mascot: () => safeArt('guideEl', { size: 120, mood: 'celebrate', animated: true }),
   // logro: insignia metálica con su emoji/icono y nivel (bronce/plata/oro)
   achievement: (a) => safeArt('badgeEl', a.icon ?? 'logros', TIER_KEYS[a.tier] ?? null, { size: 132, animated: true }),
 };

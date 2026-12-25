@@ -2,6 +2,7 @@
 import { ACCOUNT, DIFFICULTY_AUTO, DIFFICULTY_IDS, ECONOMY, GRADES, ONLINE_PERMISSIONS, POWERUP_LIMITS, leagueFor, levelFromXp } from '../../shared/constants.js';
 import { CATALOG, DEFAULT_EQUIPPED, findItem } from '../../shared/catalog.js';
 import { CLUE_SETTINGS } from '../../shared/crosswords.js';
+import { guideOrDefault } from '../../shared/guides.js';
 import { parseJson } from '../db/index.js';
 import { errors } from '../lib/errors.js';
 import { v } from '../lib/validate.js';
@@ -60,7 +61,7 @@ export function checkUsername(input) {
  * @property {number} xp
  * @property {number} trophies
  * @property {number} bestTrophies
- * @property {{ avatar: string, frame: string, theme: string, title: string }} equipped
+ * @property {{ avatar: string, frame: string, theme: string, title: string, guide: string }} equipped  guide: services/guides.js
  * @property {object} settings         ajustes completos (con valores por defecto)
  * @property {Record<string, any>} flags
  * @property {'all'|'private-only'|'off'} onlinePermission
@@ -75,7 +76,7 @@ export function checkUsername(input) {
  */
 
 const USER_COLUMNS = `id, username, username_norm, grade, coins, gems, xp, trophies, best_trophies,
-  equipped_avatar, equipped_frame, equipped_theme, equipped_title, settings, flags, online_permission,
+  equipped_avatar, equipped_frame, equipped_theme, equipped_title, equipped_guide, settings, flags, online_permission,
   break_minutes, login_streak, best_login_streak, last_login_day,
   streak_shield_month, is_teacher, created_at, last_seen_at`;
 
@@ -105,7 +106,7 @@ function toUser(row) {
     xp: row.xp,
     trophies: row.trophies,
     bestTrophies: row.best_trophies,
-    equipped: { avatar: row.equipped_avatar, frame: row.equipped_frame, theme: row.equipped_theme, title: row.equipped_title },
+    equipped: { avatar: row.equipped_avatar, frame: row.equipped_frame, theme: row.equipped_theme, title: row.equipped_title, guide: guideOrDefault(row.equipped_guide) },
     settings: sanitizeSettings(parseJson(row.settings, {})),
     flags: parseJson(row.flags, {}),
     onlinePermission: row.online_permission,

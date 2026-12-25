@@ -3,11 +3,11 @@
 import { h } from '../../core/dom.js';
 import { root, P, C, E, R, g, defs, el as nodo, starD, stroke, spark, rng } from '../core.js';
 import { icon } from '../icons.js';
-import { lumiEl } from '../mascot.js';
+import { guideEl } from '../guias/index.js';
 import { planetEl } from '../planets.js';
 import { rocketEl } from '../scenes.js';
 import { kit } from './kit.js';
-import { lumiMapEl } from './iconos.js';
+import { guideMapEl } from '../guias/gorros.js';
 
 export const CRU_PORTAL_CSS = '/js/art/crucigramas/portal.css';
 const pon = (s, list) => { const put = (n) => { if (Array.isArray(n)) n.forEach(put); else if (n) s.append(n); }; put(list); return s; };
@@ -32,7 +32,7 @@ function escenaTrivial() {
   pon(s, [resp(88, 362, '#EE3F7F', 'M0-16L18 14H-18Z', -8), resp(186, 386, '#3F6DFF', 'M0-18L18 0L0 18L-18 0Z', 5), resp(452, 380, '#EE7A0E', 'M-16 0A16 16 0 1 0 16 0A16 16 0 1 0-16 0', -5), resp(552, 356, '#0FA391', 'M-15-15H15V15H-15Z', 8)]);
   const d2 = defs(), k2 = kit(d2), gran = root('0 0 200 240', {}); gran.append(d2.el);
   pon(gran, [P('M44 78Q44 22 102 22T160 76Q160 112 124 128Q118 132 118 152H80Q76 116 104 102Q122 92 122 76Q122 58 102 58T80 82Z', k2.v('#FFD23F'), k2.o('#C98A00', 10)), P('M58 70Q62 36 100 34', null, stroke('#FFFFFF', 9, { opacity: 0.8 })), C(99, 188, 23, k2.r('#FFD23F'), k2.o('#C98A00', 9)), C(91, 181, 6, '#FFFFFF', { opacity: 0.85 })]);
-  return [s, pieza('es-planeta-1', planetEl({ id: 'anillos', colors: ['#FFB454', '#E2563F', '#FFE7A8'], style: 'rings' }, { size: null, animated: false })), pieza('es-planeta-2', planetEl({ id: 'verde', colors: ['#58D3E8', '#2F7FD6', '#8BE07A'], style: 'continents' }, { size: null, animated: false })), pieza('es-cohete', rocketEl({ size: null })), pieza('es-duda', gran), pieza('es-lumi', lumiEl({ size: null, mood: 'cheer', animated: true }))];
+  return [s, pieza('es-planeta-1', planetEl({ id: 'anillos', colors: ['#FFB454', '#E2563F', '#FFE7A8'], style: 'rings' }, { size: null, animated: false })), pieza('es-planeta-2', planetEl({ id: 'verde', colors: ['#58D3E8', '#2F7FD6', '#8BE07A'], style: 'continents' }, { size: null, animated: false })), pieza('es-cohete', rocketEl({ size: null })), pieza('es-duda', gran), pieza('es-lumi', guideEl({ size: null, mood: 'cheer', animated: true }))];
 }
 
 function escenaCrucigramas() {
@@ -63,7 +63,7 @@ function escenaCrucigramas() {
   const L = 48, col = 2, filas = [['SOL', 2], ['LUNA', 1], ['MAR', 0], ['NIDO', 1]], tonos = ['#C2453F', '#2F66B8', '#2B7A4B', '#8C4BB8'];
   pon(t, [R(48 + (col) * L - 5, 6, L + 10, 224, 14, kt.v('#E0A21E'), kt.o('#A8660A', 5))]);
   filas.forEach(([w, i], y) => [...w].forEach((c, x) => { const X = 48 + (col - i + x) * L, Y = 18 + y * 51, oro = x === i, color = oro ? '#FFD23F' : tonos[y]; pon(t, [R(X + 2, Y + 5, L - 4, L - 4, 11, '#1B1030', { opacity: 0.35 }), R(X + 2, Y, L - 4, L - 4, 11, kt.v(color, 0.24, 0.16), kt.o(color, 3.5)), P(`M${X + 11} ${Y + 7}H${X + L - 13}`, null, stroke('#FFFFFF', 4, { opacity: 0.6 })), letra(c, X + L / 2, Y + 35, 33, oro ? '#4A2A00' : '#FFFFFF')]); }));
-  return [s, pieza('es-noria', noria), pieza('es-robot', robot), pieza('es-fichas', t), pieza('es-lumi', lumiMapEl('detectives', { size: null, mood: 'happy', animated: false }))];
+  return [s, pieza('es-noria', noria), pieza('es-robot', robot), pieza('es-fichas', t), pieza('es-lumi', guideMapEl('detectives', { size: null, mood: 'happy', animated: false }))];
 }
 
 function escenaPronto() {

@@ -18,7 +18,7 @@ import { h, useCss, fx, plural, reducedMotion } from '/js/core/dom.js';
 import {
   ScreenHeader, Panel, Button, IconButton, LinkButton, Chip, Badge, EmptyState, SkeletonRows, TextField, toast, confirmDialog,
 } from '/js/ui/index.js';
-import { icon, createMascot } from '/js/art/index.js';
+import { icon, createGuide } from '/js/art/index.js';
 import { control, onControl } from '/js/core/control.js';
 import { gameAvailable } from '/js/core/games.js';
 import { ACCOUNT } from '/shared/constants.js';
@@ -216,7 +216,7 @@ export default async function view(ctx) {
     ctx.onCleanup(() => { clearTimeout(timer); ctrl?.abort(); });
 
     function idle() {
-      if (!lumi) lumi = createMascot({ size: 84, mood: 'idle' });
+      if (!lumi) lumi = createGuide({ size: 84, mood: 'idle' });
       results.replaceChildren(h('div.amigos-search__idle', h('span.amigos-search__lumi', { aria: { hidden: 'true' } }, lumi.el),
         h('p', 'Pídele a tu amigo su apodo y escríbelo aquí. Con ', h('strong', '2 letras'), ' ya empiezo a buscar.')));
     }

@@ -17,7 +17,7 @@ import * as comun from './comun.js';   // con * y no por su nombre: una pestaña
 
 export function Preview(ctx, { pack }) {
   let face = 'pregunta', draft = null, raf = 0, current = pack;
-  const card = QuestionCard({ text: '' });
+  const card = QuestionCard({ guide: 'lumi', text: '' });
   const answersHost = h('div.pqe-prev__answers');
   const mini = ScaledGame({ label: 'Vista previa de la pregunta, tal como la verá el jugador', class: 'pqe-prev__mini', width: '44rem' }, card, answersHost);
   const faces = Segmented({

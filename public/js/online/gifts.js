@@ -15,7 +15,7 @@ import { sfx } from '/js/audio/sfx.js';
 import { particles } from '/js/fx/particles.js';
 import { anyModalOpen, openModal } from '/js/ui/modal.js';
 import { Button } from '/js/ui/button.js';
-import { coinEl, lumiEl } from '/js/art/index.js';
+import { coinEl, guideEl } from '/js/art/index.js';
 import { CONTROL } from '/shared/constants.js';
 
 // Los nombres y dibujos de las ayudas llegan aparte: quien solo juega al Trivial no los descarga.
@@ -72,7 +72,7 @@ async function celebrate(gifts) {
   const start = performance.now();
   const m = openModal({
     title: `¡Tu profe te ha dado ${what}!`, size: 'sm', class: 'onglobal-gift', sound: false,
-    hero: h('span.onglobal-gift__hero', { aria: { hidden: 'true' } }, lumiEl({ size: 128, mood: 'celebrate', animated: true }), h('span.onglobal-gift__coin', total ? coinEl({ size: null }) : helpIconEl(helps[0].help, { size: null }))),
+    hero: h('span.onglobal-gift__hero', { aria: { hidden: 'true' } }, guideEl({ size: 128, mood: 'celebrate', animated: true }), h('span.onglobal-gift__coin', total ? coinEl({ size: null }) : helpIconEl(helps[0].help, { size: null }))),
     content: [
       gifts.length === 1 ? h('p.onglobal-gift__why', label(gifts[0]))
         : h('ul.onglobal-gift__list', gifts.map((g) => h('li', h('b', g.help ? helpName(g) : `+${g.coins.toLocaleString('es-ES')}`), h('span', label(g))))),

@@ -18,7 +18,7 @@
 import { h, fmtNumber, plural } from '/js/core/dom.js';
 import { openModal, Button, ProgressBar, RankMedal, PrizeArt, Currency, useLevelsCss } from '/js/ui/index.js';
 import { iconNode, glyph } from '/js/ui/glyphs.js';
-import { lumiEl } from '/js/art/index.js';
+import { guideEl } from '/js/art/guias/index.js';
 import { nextPrize, rankFor, rankUpAt, trackEntry, PRIZE_TYPES } from '/shared/levels.js';
 import { MAX_LEVEL, CHESTS } from '/shared/constants.js';
 import { findItem } from '/shared/catalog.js';
@@ -247,7 +247,7 @@ export async function showLevelNews(ctx, news, o = {}) {
 
   const modal = openModal({
     title: '¡Novedad! El Camino de niveles', size: 'md', class: 'niv-news-modal',
-    hero: lumiEl({ size: 88, mood: 'celebrate', animated: true }),
+    hero: guideEl({ size: 88, mood: 'celebrate', animated: true }),
     content,
     actions: o.toCamino === false
       ? [Button({ label: '¡Genial!', size: 'lg', attrs: { 'data-autofocus': '' }, onClick: () => modal.close('ok') })]

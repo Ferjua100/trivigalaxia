@@ -16,7 +16,9 @@ import { cruSfx } from '../audio/crucigramas.js';
 import { CRU_MAPS_CSS, applyMapPalette } from '../art/crucigramas/mapas.js';
 import { wordCount } from '../art/crucigramas/hojas.js';
 import { CRU_BOARD_CSS, boardArt, clueArt, keyboardArt, stageEl } from '../art/crucigramas/tablero.js';
-import { lumiMapEl } from '../art/crucigramas/iconos.js';
+import { guideName } from '../art/guias/index.js';
+import { guideMapEl } from '../art/guias/gorros.js';
+import { line } from '../art/guias/frases/index.js';
 import { openPicture } from './picture.js';
 import { Button } from './button.js';
 import { LETTERS, isLetter, onlyLetters } from '/shared/crosswords.js';
@@ -99,6 +101,14 @@ export function CrosswordBoard(ctx, o) {
     if (voz) decir(texto);
   }
   const callar = () => { clearTimeout(notaT); nota.hidden = true; };
+  const dejarHablar = () => { if (!nota.classList.contains('es-guia')) callar(); };      // un aviso es de su fila; lo que dice el guía, no
+  /** El guía elegido comenta algo desde la tarjeta (Lumi, no: ahí nunca ha hablado). No tapa un aviso ni se lee en voz alta. */
+  function comentar(momento) {
+    const texto = nota.hidden || nota.classList.contains('es-guia') ? line(momento) : '';
+    if (!texto) return;
+    if (secreta) adivina.el.querySelector('.cru-pista__papel').append(nota);
+    avisar(texto, { tono: 'guia', ms: 2800, voz: false });
+  }
   const guardar = () => o.onDraft?.(Object.fromEntries(Object.entries(drafts).filter(([, d]) => d?.some(Boolean))));
   const enTablero = () => { const a = document.activeElement; return !a || a === document.body || a.id === 'view' || el === a || art.tray.contains(a); };
   /** ¿El foco está en un botón de fuera del tablero? Entonces Intro, espacio y tabulador son suyos. */
@@ -108,6 +118,7 @@ export function CrosswordBoard(ctx, o) {
   const enfocar = () => { if (enTablero() && !soloVer) (secreta ? art.cellEl(secreta.i, view.col - fila(secreta.i).start) : art.cellEl(sel.row, sel.cell))?.focus({ preventScroll: true }); };
 
   /* ───────── pintar ───────── */
+  let abiertas = 0, aciertos = 0;       // pistas abiertas y filas acertadas: el guía comenta algunas, no todas
   let hojaVista = 0;                    // la que se mira cuando no se escribe
   function pintar() {
     const mezcla = secreta ? view.rows.map((r, i) => { const d = [...(drafts[i] ?? Array(r.len).fill(null))]; d[view.col - r.start] = secreta.cells[i]; return d; }) : drafts;
@@ -149,7 +160,7 @@ export function CrosswordBoard(ctx, o) {
     sel = { row, cell: cell ?? Math.max(0, vacia(row)) };
     if (secreta) cerrarSecreta(false);
     pintar(); pintarPista(); enfocar();
-    if (otra) { callar(); o.onSelect?.(row); if (hablar) escuchar(false); }
+    if (otra) { dejarHablar(); o.onSelect?.(row); if (hablar) escuchar(false); }
     if (art.sheet !== antes) decir(`Hoja ${art.sheet + 1} de ${art.sheets.length}`);
   }
   /** Otra hoja del mensaje: a la primera fila que le falte. Mirando se puede pasear por todas; escribiendo, el cursor va detrás. */
@@ -165,8 +176,10 @@ export function CrosswordBoard(ctx, o) {
   function tocar(row, cell) {
     if (bloqueado) return;
     if (secreta && view.rows[row].start + cell === view.col && !view.secret.letters[row]) { secreta.i = row; pintar(); enfocar(); return; }
-    if (row !== sel.row) cruSfx.play('pagina');
+    const otra = row !== sel.row;
+    if (otra) cruSfx.play('pagina');
     elegir(row, cell);
+    if (otra && !fila(row).done && !(++abiertas % 3)) comentar('clue');
   }
   /** Fila hecha: se queda un momento para leer la palabra (y su curiosidad, si la trae) y pasa a la siguiente. */
   function pausar(row) {
@@ -317,7 +330,7 @@ export function CrosswordBoard(ctx, o) {
         if (fila(i).by !== 'lumi' || k) { if (!adivinada) cruSfx.play('fila', { n: fila(i).len }); }
         trabajos.push(art.rightRow(i));
       });
-      if (nuevas.length) { decir(nuevas.map((i) => `${quienHizo(i)}: ${fila(i).word}.`).join(' ')); callar(); }
+      if (nuevas.length) { decir(nuevas.map((i) => `${quienHizo(i)}: ${fila(i).word}.`).join(' ')); dejarHablar(); if (mia && !adivinada && !next.done && fila(r).by !== 'lumi' && aciertos++ % 2 === 0) comentar('correct'); }
       if (!nuevas.includes(sel.row)) pintarPista();
       // la Llave puede destapar una letra de otra hoja: se va a verla
       if (destapadas.length && !adivinada && !secreta && !nuevas.length && !soloVer && destapadas.every(([i]) => art.sheetOf(i) !== art.sheet)) elegir(destapadas[0][0], null, { hablar: false });
@@ -334,7 +347,7 @@ export function CrosswordBoard(ctx, o) {
     view.rows.forEach((x, i) => { if (!x.done && !enCurso.has(i) && drafts[i]?.some(Boolean) && llena(i)) mandar(i); });
     await Promise.all(trabajos);
   }
-  const quienHizo = (i) => { const { by } = fila(i); return players?.[by] ? players[by].name : by === 'lumi' ? 'La ha dicho Lumi' : '¡Bien!'; };
+  const quienHizo = (i) => { const { by } = fila(i); return players?.[by] ? players[by].name : by === 'lumi' ? `La ha dicho ${guideName()}` : '¡Bien!'; };
   function brillar(celda) {
     if (!celda || reducedMotion()) return;
     const luz = h('span.cru-brillo', { aria: { hidden: 'true' } }); celda.append(luz);
@@ -347,7 +360,7 @@ export function CrosswordBoard(ctx, o) {
     const probar = Button({ label: view.sheets ? '¡Es esto!' : '¡Es esta!', size: 'sm', variant: 'primary', sound: false, onClick: () => { probarSecreta(); } });
     const volver = Button({ label: 'Volver', size: 'sm', variant: 'ghost', class: 'cru-adivina__volver', sound: 'back', onClick: () => { cerrarSecreta(); } });
     const caja = h('section.cru-pista.cru-adivina', { hidden: true, aria: { label: 'Adivinar la palabra secreta' } },
-      h('div.cru-pista__lumi', { aria: { hidden: 'true' } }, lumiMapEl(o.map, { size: null, mood: 'think', animated: false })),
+      h('div.cru-pista__lumi', { aria: { hidden: 'true' } }, guideMapEl(o.map, { size: null, mood: 'think', animated: false })),
       h('div.cru-pista__papel', h('div.cru-pista__cuerpo', cabeza, texto, h('div.cru-adivina__botones', volver, probar))));
     const poner = () => {
       const { len, triesLeft } = view.secret, premio = o.secretPrize?.() ?? 0, n = wordCount(view);
@@ -355,7 +368,7 @@ export function CrosswordBoard(ctx, o) {
       texto.textContent = `${view.sheets ? 'Escríbelo' : 'Escríbela'} en la columna dorada. ${triesLeft === 1 ? 'Te queda 1 intento' : `Te quedan ${triesLeft} intentos`}${premio ? ` y ganas ${premio} monedas` : ''}.`;
       probar.setDisabled(!secreta?.cells.every((l, i) => l || view.secret.letters[i]));
     };
-    return { el: caja, poner, abrir() { poner(); caja.hidden = false; clue.el.hidden = true; }, cerrar() { caja.hidden = true; clue.el.hidden = false; } };
+    return { el: caja, poner, abrir() { poner(); caja.hidden = false; clue.el.hidden = true; }, cerrar() { caja.hidden = true; clue.el.hidden = false; papel.append(nota); } };
   }
   const SACARAS = view.sheets ? '¡Lo sacarás con las filas!' : '¡La sacarás con las filas!';
   const huecoSecreta = (desde = 0) => { const n = view.rows.length; for (let k = 0; k < n; k++) { const i = (desde + k) % n; if (!view.secret.letters[i] && !secreta.cells[i]) return i; } return -1; };
@@ -369,6 +382,7 @@ export function CrosswordBoard(ctx, o) {
     if (el.contains(document.activeElement)) document.activeElement.blur();       // ahora se escribe: el foco no se queda en «¡Ya la sé!»
     sfx.play('select'); adivina.abrir(); pintar(); enfocar(); o.onSecretMode?.(true);
     decir(`${view.sheets ? `Mensaje secreto de ${letras(view.secret.len)}. Escríbelo` : `Palabra secreta de ${letras(view.secret.len)}. Escríbela`} y pulsa Intro. Te quedan ${view.secret.triesLeft} intentos.`);
+    comentar('secret');
     return true;
   }
   function cerrarSecreta(repinta = true) {
@@ -464,17 +478,19 @@ export function CrosswordBoard(ctx, o) {
     get guessing() { return !!secreta; },
     select: (row) => elegir(row),
     /** Pone el foco en la casilla elegida y, con la voz encendida, lee la pista. Para onShow(). */
-    start() { try { (art.cellEl(sel.row, sel.cell))?.focus({ preventScroll: true }); } catch { /* */ } if (!soloVer) escuchar(false); },
+    start() { try { (art.cellEl(sel.row, sel.cell))?.focus({ preventScroll: true }); } catch { /* */ } if (!soloVer) { escuchar(false); if (!abiertas) { abiertas = 1; comentar('clue'); } } },
     setFocus(player, row) { if (row == null) miradas.delete(player); else miradas.set(player, row); pintar(); },
     setPlayers(next) { players = next; pintar(); },
     setBusy(on) { bloqueado = !!on; el.classList.toggle('es-bloqueado', bloqueado); if (on) pararPausa(); },
     /** 'easy' | 'hard': con 'hard' (y onOtherClue) se ofrece «Otra pista». */
     setClues(level) { dificil = level === 'hard'; pintarPista(); },
     /** Lumi echa una mano en una fila que se resiste: «Otra pista» o «Para luego». */
-    offer(row) { atascada.add(row); if (row === sel.row) { pintarPista({ mood: 'think' }); avisar('¿Otra pista, o la dejas para luego?'); } },
+    offer(row) { atascada.add(row); if (row === sel.row) { pintarPista({ mood: 'think' }); const suya = line('stuck'); avisar(suya || '¿Otra pista, o la dejas para luego?', { tono: suya ? 'guia' : 'info', ms: 4200 }); } },
     /** Repinta la pista con un texto nuevo para esa fila (lo cambia quien la usa, en su vista). */
     refresh(next) { view = next; pintar(); pintarPista(); },
     askSecret, closeSecret: () => cerrarSecreta(),
+    /** El guía elegido dice algo de ese momento ('word', 'clue'…, docs/GUIAS.md §9). Con Lumi, nada. */
+    comment: comentar,
     /** Aviso corto junto a la pista. tono: 'info' | 'casi' | 'mal' | 'espera'; ms 0 = hasta el siguiente. */
     note: avisar,
     say: decir,

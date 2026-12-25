@@ -127,7 +127,7 @@ export function PanelView(ctx) {
       : null;
     const nothing = !official.length && !own.length && !others.length;
     mount(packHost,
-      nothing ? EmptyState({ kind: 'resultados', size: 120, title: 'No hay nada con ese nombre', text: 'Prueba con otra palabra o borra la búsqueda.' }) : null,
+      nothing ? EmptyState({ guide: 'lumi', kind: 'resultados', size: 120, title: 'No hay nada con ese nombre', text: 'Prueba con otra palabra o borra la búsqueda.' }) : null,
       official.length ? section('Planetas del juego', official) : null,
       own.length || !query ? section('Tus paquetes', own, ownHint, own.length ? h('a.clase-packs__edit', { href: '#/paquetes' }, icon('editar', { size: 16 }), 'Editar mis paquetes') : null) : null,
       others.length ? section('Paquetes de otros profes', others) : null,
@@ -365,7 +365,7 @@ function ClassReports(ctx, o = {}) {
       const rows = res.reports.map(reportRow);
       repList.append(...rows);
       if (!repList.children.length) {
-        mount(repHost, EmptyState({ kind: 'resultados', title: 'Todavía no hay informes', text: 'Cuando termines tu primera clase, aquí tendrás los resultados de cada alumno y de cada pregunta.',
+        mount(repHost, EmptyState({ guide: 'lumi', kind: 'resultados', title: 'Todavía no hay informes', text: 'Cuando termines tu primera clase, aquí tendrás los resultados de cada alumno y de cada pregunta.',
           action: o.emptyAction ?? null }));
         return;
       }

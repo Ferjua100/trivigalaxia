@@ -462,6 +462,7 @@ Otras reglas del router:
 | `/aventura`, `/planeta/:id` | `aventura.js`, `planeta.js` | hub; planeta entra con hiperespacio |
 | `/online`, `/clasificaciones`, `/amigos` | `online.js`, `clasificaciones.js`, `amigos.js` | hub. En `/online` la tarjeta **Modo clase** depende de la cuenta de profe (`GET /api/online` → `isTeacher`): sin ella sale **apagada y sin candado** (clase `.online-mode--profe-off`, «Para profes: se activa en la Zona de adultos»; no debe parecer un premio) y lleva a `/clase`, que lo explica. «¿Te han dado un código?» es para todos |
 | `/tienda`, `/cofres` | `tienda.js`, `cofres.js` | hub. `/tienda?seccion=profe` abre «De tu profe»: los paquetes de `teacherPacks` (`GET /api/shop`). Un alumno no ve la sección si no hay ninguno; un profe ve cómo la ven sus alumnos, sin comprar. Se compran con la misma ventana y celebración que lo demás, y los gratis, sin preguntar. Se pone al día sola (`onPacksChanged`): si el precio cambia con la ventana abierta, se avisa y no se cobra el nuevo sin verlo |
+| `/guias` | `guias.js` | hub, dentro del Perfil: elegir quién acompaña (docs/GUIAS.md §6) |
 | `/coleccion`, `/logros`, `/perfil`, `/perfil/:username`, `/estadisticas` | `coleccion.js`, `logros.js`, `perfil.js`, `estadisticas.js` | hub |
 | `/niveles` | `niveles.js` | hub (marca «Perfil»). El Camino de niveles (§10.5). `?nivel=15` se coloca en ese nivel y abre su premio; `?volver=/tienda` es la ruta a la que vuelve su botón de atrás |
 | `/ruleta`, `/recompensa-diaria`, `/misiones` | `ruleta.js`, `recompensa-diaria.js`, `misiones.js` | hub |
@@ -1360,6 +1361,8 @@ bossEl(pack, { size: 220, mood: hp > 0.5 ? 'desafiante' : hp > 0 ? 'danado' : 'v
 ```
 
 ### 9.4 Lumi, la mascota — `mascot.js`
+
+**En una pantalla de juego no se usa a Lumi directamente**: `guideEl()` y `createGuide()` (mismas opciones, también en `art/index.js`) pintan al guía que haya elegido quien juega, y `guideMapEl()` le pone el gorro del mapa. `lumiEl`/`createMascot`, solo donde debe salir ella siempre: docs/GUIAS.md §2.3. En las pantallas de preguntas, `perchGuide(ctx, lumi, card, layout.side)` (`ui/guides.js`) lo asoma por la tarjeta cuando no cabe el hueco lateral.
 
 ```js
 createMascot({ size = 200, mood = 'idle', title = 'Lumi', bubble = 'right', flip = false })

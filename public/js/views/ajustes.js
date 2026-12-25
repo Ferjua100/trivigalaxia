@@ -96,7 +96,7 @@ export default async function ajustes(ctx) {
   });
   const probarVoz = IconButton({
     icon: 'altavoz-voz', label: 'Probar la voz', variant: 'secondary', round: true, size: 'sm',
-    onClick: () => { if (!ctx.tts.speak('¡Hola! Soy Lumi. Así te leeré las preguntas.', { force: true })) toast.info('Este dispositivo no tiene voz para leer en alto.', { id: 'voz' }); },
+    onClick: () => { if (!ctx.tts.speak('¡Hola! Así te leeré las preguntas.', { force: true })) toast.info('Este dispositivo no tiene voz para leer en alto.', { id: 'voz' }); },
   });
   tooltip(probarVoz, 'Probar la voz');
   const vozOk = ctx.tts.supported;
@@ -110,7 +110,7 @@ export default async function ajustes(ctx) {
   const pSonido = Panel({ variant: 'glass', title: 'Sonido', icon: 'sonido-on', class: 'ajustes-panel' },
     SettingRow({ icon: 'rayo', label: 'Efectos', sub: 'Clics, aciertos y premios', control: sEfectos, stack: true, class: 'ajustes-row--slider' }),
     SettingRow({ icon: 'musica-on', label: 'Música', sub: 'La melodía de fondo', control: sMusica, stack: true, class: 'ajustes-row--slider' }),
-    SettingRow({ icon: 'altavoz-voz', label: 'Leer en voz alta', sub: vozOk ? 'Lumi lee las preguntas' : 'Aquí no hay voz disponible', control: [probarVoz, swVoz] }),
+    SettingRow({ icon: 'altavoz-voz', label: 'Leer en voz alta', sub: vozOk ? 'La voz del juego lee las preguntas' : 'Aquí no hay voz disponible', control: [probarVoz, swVoz] }),
     filaOir);
 
   /* ================================================================ */

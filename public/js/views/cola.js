@@ -9,7 +9,7 @@
 
 import { h, mount, useCss, fx, fmtTime } from '/js/core/dom.js';
 import { Button, IconButton, ProgressBar, RESTING_MODE, toast } from '/js/ui/index.js';
-import { createMascot, planetEl, icon } from '/js/art/index.js';
+import { createGuide, planetEl, icon } from '/js/art/index.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 import { control, offReason, onControl } from '/js/core/control.js';
 import { PLAYING, UPDATING, seatAvatar } from './sala/comun.js';
@@ -54,7 +54,7 @@ export default async function cola(ctx) {
   const invite = h('div.cola-invite', h('p.cola-invite__text', icon('amigos', { size: 26 }), h('span', 'Mientras tanto puedes invitar a un amigo a una sala privada.')), inviteBtn);
   startBox.hidden = true; invite.hidden = true;
   const meter = h('div.cola-meter', h('div.cola-meter__top', icon('cronometro', { size: 22 }), h('span.cola-meter__label', 'Esperando'), clock), startBox, invite);
-  const lumi = createMascot({ size: 132, mood: 'think', bubble: 'right' });
+  const lumi = createGuide({ size: 132, mood: 'think', bubble: 'right' });
   const cancel = Button({ label: 'Cancelar', icon: 'cruz', variant: 'secondary', size: 'lg', dataset: { act: 'cancelar' }, onClick: () => quit() });
   const actions = h('div.cola-actions', cancel);
   const body = h('div.cola-body', radar, h('div.cola-info', title, sub, meter, actions));

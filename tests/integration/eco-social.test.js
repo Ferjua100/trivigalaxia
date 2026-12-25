@@ -61,7 +61,7 @@ test('amigos: solicitar, ver la solicitud, aceptar y aparecer en las dos listas'
     const friend = list.friends[0];
     assert.deepEqual(Object.keys(friend).sort(), [...PUBLIC_KEYS, 'online', 'since'].sort());
     assert.deepEqual([friend.id, friend.username, friend.level, friend.league, friend.online], [other.id, other.username, 1, 'bronce', false]);
-    assert.deepEqual(friend.equipped, { avatar: 'lumi', frame: 'basico', theme: 'galaxia', title: 'novato' });
+    assert.deepEqual(friend.equipped, { avatar: 'lumi', frame: 'basico', theme: 'galaxia', title: 'novato', guide: 'lumi' });
   }
   // La otra parte también recibe su logro (lo verá como novedad).
   assert.equal(srv.services.progression.hasAchievement(ana.id, 'primer-amigo'), true);
@@ -311,7 +311,7 @@ test('clasificaciones: XP, trofeos, semana y reto diario con top y mi posición'
   assert.deepEqual([xp.type, xp.scope, xp.period, xp.resetsInMs, xp.total, xp.unit], ['xp', 'global', null, null, 4, 'XP']);
   assert.deepEqual(xp.entries.map((e) => [e.rank, e.id, e.value, e.isMe]), [[1, b.id, 400, false], [2, c.id, 120, false], [3, a.id, 50, true], [4, d.id, 0, false]]);
   assert.deepEqual(Object.keys(xp.entries[0]).sort(), [...PUBLIC_KEYS, 'isMe', 'rank', 'value'].sort());
-  assert.deepEqual(xp.entries[0].equipped, { avatar: 'lumi', frame: 'basico', theme: 'galaxia', title: 'novato' });
+  assert.deepEqual(xp.entries[0].equipped, { avatar: 'lumi', frame: 'basico', theme: 'galaxia', title: 'novato', guide: 'lumi' });
   assert.ok(xp.entries[0].level >= 2, 'el nivel sale de la XP');
   assert.deepEqual([xp.me.rank, xp.me.id, xp.me.value, xp.me.isMe], [3, a.id, 50, true]);
 

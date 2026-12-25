@@ -10,7 +10,7 @@ import { ACHIEVEMENTS_BY_ID } from '../data/achievements.js';
 import { emptyRewards, mergeRewards } from './rewards.js';
 
 export const ITEM_KINDS = Object.freeze(Object.keys(CATALOG)); // avatar, frame, theme, title
-export const SHOP_KINDS = Object.freeze(['pack', ...ITEM_KINDS, 'powerup', 'chest']);
+export const SHOP_KINDS = Object.freeze(['pack', ...ITEM_KINDS, 'powerup', 'chest', 'guide']);
 export const OFFER_DISCOUNT_PERCENT = 30;
 export const MAX_POWERUP_QTY = 10;   // por compra
 export const MAX_CHEST_QTY = 5;      // por compra
@@ -182,6 +182,7 @@ export default function createShopService(ctx) {
       items,
       powerups: powerupsFor(user),
       chests: chestsFor(user),
+      guides: ctx.services.guides?.forSale(user) ?? [],     // los que se venden (docs/GUIAS.md); nunca en la oferta del día
       wallet: ctx.services.users.getWallet(user.id),
     };
   }
@@ -228,6 +229,12 @@ export default function createShopService(ctx) {
       if (qty > MAX_CHEST_QTY) throw errors.validation(`Puedes comprar como mucho ${MAX_CHEST_QTY} cofres de una vez.`, { field: 'qty' });
       return { price: { currency, amount: unit * qty, base: unit * qty, onOffer: false }, bundle: { chests: Array(qty).fill(id) } };
     }
+    if (kind === 'guide') {
+      single();
+      const { guides } = ctx.services;
+      const amount = guides.requireBuyable(userId, id);
+      return { price: { currency: 'coins', amount, base: amount, onOffer: false }, deliver: () => guides.grant(userId, id, 'shop'), extra: { guides: [id] } };
+    }
     throw errors.validation('No sabemos qué quieres comprar.', { field: 'kind' });
   }
 
@@ -246,7 +253,7 @@ export default function createShopService(ctx) {
       users.requireById(userId);
       const now = ctx.now();
       const offer = dailyOffer(gameDay(now));
-      const { price, bundle, deliver } = resolveOrder(userId, kind, id, qty, offer);
+      const { price, bundle, deliver, extra } = resolveOrder(userId, kind, id, qty, offer);
       wallet.spend(userId, price.currency, price.amount, `shop:${kind}:${id}`);
       deliver?.();
       const granted = bundle ? rewards.grant(userId, bundle, { reason: 'purchase' }) : emptyRewards();
@@ -255,7 +262,7 @@ export default function createShopService(ctx) {
       const fromEvent = events.emit('purchase', userId, { kind, id, currency: price.currency, price: price.amount, qty });
       return {
         purchase: { id: purchaseId, kind, itemId: id, qty, currency: price.currency, price: price.amount, basePrice: price.base, offer: price.onOffer },
-        rewards: mergeRewards(granted, fromEvent),
+        rewards: mergeRewards(granted, extra, fromEvent),
         wallet: users.getWallet(userId),
       };
     });

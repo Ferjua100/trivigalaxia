@@ -84,7 +84,7 @@ export async function NewHomeworkView(ctx) {
     const found = [official.filter(match), own.filter(match)];
     mount(packHost, found.flat().length || !query
       ? [section('Tus paquetes', found[1].filter(mio), null), section('Paquetes de otros profes', found[1].filter((p) => !mio(p)), null), section('Planetas del juego', found[0]), !query && makeOne ? section('Tus paquetes', [], makeOne) : null]
-      : EmptyState({ kind: 'resultados', size: 120, title: 'No hay nada con ese nombre', text: 'Prueba con otra palabra o borra la búsqueda.' }));
+      : EmptyState({ guide: 'lumi', kind: 'resultados', size: 120, title: 'No hay nada con ese nombre', text: 'Prueba con otra palabra o borra la búsqueda.' }));
     paintCount();
   }
 

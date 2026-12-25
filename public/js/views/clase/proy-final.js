@@ -54,7 +54,7 @@ export function FinalScreen(env) {
       Podium({ entries: entries.slice(0, 3), animate: true, rankNumber: false }),       // en la pizarra, la insignia de rango va discreta: sin número
       rest.length ? h('ol.clase-final__rest', { start: 4, aria: { label: 'Siguientes puestos' } }, rest.map((e) => h('li.clase-final__restrow',
         h('span.clase-final__restplace', String(e.rank)), h('span.clase-final__restavatar', e.avatar, RankBadge(e.level, { pin: true })), h('span.clase-final__restname', e.name), h('b.t-num', fmtNumber(e.score))))) : null)
-    : EmptyState({ kind: 'ranking', size: 150, title: 'Nadie llegó a jugar', text: 'Cuando entren alumnos, aquí saldrá el podio.' });
+    : EmptyState({ guide: 'lumi', kind: 'ranking', size: 150, title: 'Nadie llegó a jugar', text: 'Cuando entren alumnos, aquí saldrá el podio.' });
   const teams = res.teams?.length
     ? h('ol.clase-teams.clase-teams--final', [...res.teams].sort((a, b) => a.place - b.place).map((t) => {
       const max = Math.max(1, ...res.teams.map((x) => x.score));

@@ -12,7 +12,7 @@
 
 import { h, mount, useCss, fx, countUp, fmtNumber } from '/js/core/dom.js';
 import { ScreenHeader, Stage, Panel, Button, PlayButton, Chip, Skeleton, RestingState, artIcon } from '/js/ui/index.js';
-import { createMascot, icon } from '/js/art/index.js';
+import { createGuide, currentGuide, guideInfo, icon } from '/js/art/index.js';
 import { startGame } from '/js/core/launch.js';
 import { control, onControl } from '/js/core/control.js';
 import { planetArt, packById, shortName, errorState, softGet, pl, topicWord } from '/js/views/modos/comun.js';
@@ -47,14 +47,14 @@ export default async function view(ctx) {
     return h('section.rp-how', { aria: { label: 'Cómo funciona el repaso' } },
       h('h2.rp-how__title', artIcon('info'), '¿Cómo funciona?'),
       h('ol.rp-steps',
-        paso(1, 'cerebro', 'Lumi las guarda', 'Si una pregunta se te resiste en cualquier partida, se apunta aquí.'),
+        paso(1, 'cerebro', `${guideInfo(currentGuide()).name} las guarda`, 'Si una pregunta se te resiste en cualquier partida, se apunta aquí.'),
         paso(2, 'recargar', 'Las vuelves a intentar', 'En el repaso te salen otra vez, con su explicación.'),
         paso(3, 'check', `Acierta ${n} veces seguidas`, '¡Y la pregunta sale de la lista para siempre!')));
   }
 
   function hero(r) {
     lumi?.destroy();
-    lumi = createMascot({ size: 150, mood: 'think', bubble: 'top' });
+    lumi = createGuide({ size: 150, mood: 'think', bubble: 'top' });
     const num = h('span.rp-hero__num', '0');
     const planetas = r.byPack.length;
     const temas = topicWord(r.byPack.map((b) => b.packId));
@@ -93,12 +93,12 @@ export default async function view(ctx) {
 
   function empty(r) {
     lumi?.destroy();
-    lumi = createMascot({ size: 190, mood: 'celebrate' });
+    lumi = createGuide({ size: 190, mood: 'celebrate' });
     ctx.timeout(() => lumi?.setMood('happy'), 2600);
     const st = Stage({ class: 'rp-empty', tone: 'aurora', pad: 'lg' },
       h('div.rp-empty__lumi', lumi.el),
       h('h2.rp-empty__title', '¡No tienes nada que repasar!'),
-      h('p.rp-empty__text', 'Tu lista está limpia. Cuando una pregunta se te resista, Lumi la guardará aquí para que la practiques con calma.'),
+      h('p.rp-empty__text', `Tu lista está limpia. Cuando una pregunta se te resista, ${guideInfo(currentGuide()).name} la guardará aquí para que la practiques con calma.`),
       h('div.rp-empty__actions',
         Button({ label: '¡A jugar!', icon: 'jugar', size: 'lg', href: '#/jugar', attrs: { 'data-autofocus': '' } }),
         control.modeOn('adventure') ? Button({ label: 'Ir a la Campaña', icon: 'aventura', size: 'lg', variant: 'secondary', href: '#/aventura' }) : null));
@@ -130,7 +130,7 @@ export default async function view(ctx) {
   async function load({ silent = false } = {}) {
     const n = ++loadN;
     if (!control.modeOn('review')) {        // apagado por el profe: las preguntas siguen guardadas
-      mount(layout, h('div.rp__full', RestingState(ctx, { title: 'El Repaso está descansando', text: 'Tu profe lo ha apagado por ahora. Lumi sigue guardando tus preguntas para cuando vuelva.' })));
+      mount(layout, h('div.rp__full', RestingState(ctx, { title: 'El Repaso está descansando', text: `Tu profe lo ha apagado por ahora. ${guideInfo(currentGuide()).name} sigue guardando tus preguntas para cuando vuelva.` })));
       return;
     }
     if (!silent) skeleton();

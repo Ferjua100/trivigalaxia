@@ -26,7 +26,8 @@ import {
   confirmDialog, alertDialog, openModal, closeAllModals, toast, NewVersion, isOutdated, knowsQuestion, preloadPictures,
 } from '/js/ui/index.js';
 import { artIcon } from '/js/ui/glyphs.js';
-import { createMascot, planetEl, lumiEl, coinEl } from '/js/art/index.js';
+import { planetEl, coinEl, lumiEl } from '/js/art/index.js';
+import { createGuide, guideEl, currentGuide } from '/js/art/guias/index.js';
 import { ladderIcon, lifelineIcon, LADDER_SFX, LADDER_LUMI, LADDER_ART_CSS } from '/js/art/escalera.js';
 import { setLastResult } from '/js/core/launch.js';
 import { soundsWanted } from '/js/core/sounds-wanted.js';
@@ -215,12 +216,16 @@ export async function ladderGame(ctx, o) {
     const bar = LadderBar({ onOpen: openSheet });
 
     /* ---------- Lumi presenta ---------- */
-    const lumi = createMascot({ size: 62, mood: 'idle', bubble: 'right' });
+    const lumi = createGuide({ size: 62, mood: 'idle', bubble: 'right' });
     ctx.onCleanup(() => lumi.destroy());
     const hostIcon = h('span.esc-host__icon', { aria: { hidden: 'true' } }, lifelineIcon('lumi', { size: null }));
     const hostText = h('span.esc-host__text');
     const hostSayEl = h('p.esc-host__say', { role: 'status', aria: { live: 'polite' } }, hostIcon, hostText);
-    const hostEl = h('div.esc-host', h('span.esc-host__lumi', { aria: { hidden: 'true' } }, lumi.el), hostSayEl);
+    const hostArt = h('span.esc-host__lumi', { aria: { hidden: 'true' } }, lumi.el);
+    const hostEl = h('div.esc-host', hostArt, hostSayEl);
+    // a la «Llamada a Lumi» contesta Lumi, acompañe quien acompañe
+    const callLumi = lumiEl({ size: null, mood: LADDER_LUMI.calling, animated: true });
+    const showHost = (byLumi) => { const who = byLumi && currentGuide() !== 'lumi' ? callLumi : lumi.el; if (hostArt.firstChild !== who) hostArt.replaceChildren(who); };
 
     /* ---------- pregunta y respuestas (las de siempre) ---------- */
     const card = QuestionCard({ text: LADDER_NAME, chips: [], onSpeak: () => speak(true) });
@@ -254,7 +259,7 @@ export async function ladderGame(ctx, o) {
     layout.querySelector('.gplay__stage').append(side);
     root.replaceChildren(layout);
 
-    ui = { layout, hud, pauseBtn, progress, purse, ladder, side, bar, lumi, hostEl, hostSayEl, hostText, card, crowd, grid, answers, aid, aids, confirmBtn, nextBtn, walkBtn, net, netText, netBtn };
+    ui = { layout, hud, pauseBtn, progress, purse, ladder, side, bar, lumi, callLumi, showHost, hostEl, hostSayEl, hostText, card, crowd, grid, answers, aid, aids, confirmBtn, nextBtn, walkBtn, net, netText, netBtn };
     bar.update(viewL());
     syncControls();
 
@@ -277,13 +282,14 @@ export async function ladderGame(ctx, o) {
 
   /* ---------- lo que dice Lumi ---------- */
   /** Frase suelta de Lumi. Si en el bocadillo está su respuesta a la llamada, no se pisa (salvo con `force`). */
-  function hostSay(text, { force = false, call = false, mood = null, moodMs = 2200 } = {}) {
+  function hostSay(text, { force = false, call = false, byLumi = call, mood = null, moodMs = 2200 } = {}) {
     if (!ui || (pinned && !force && !call)) return;
     pinned = call;
     ui.hostSayEl.classList.toggle('is-call', call);
     ui.hostText.textContent = text ?? '';
     ui.hostEl.classList.toggle('is-quiet', !text);
-    if (mood) ui.lumi.setMood(mood, moodMs);
+    ui.showHost(byLumi);
+    if (mood) { ui.lumi.setMood(mood, moodMs); if (byLumi) ui.callLumi.setAttribute('data-mood', mood); }
     if (text && !reducedMotion()) animate(ui.hostSayEl, [{ opacity: .3, transform: 'translateX(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'out', fill: 'none' });
     fitSoon();                                           // una frase más larga puede ocupar otra línea
   }
@@ -758,7 +764,7 @@ export async function ladderGame(ctx, o) {
         ui.grid.unlock();
       } else {
         if (!reducedMotion()) {
-          hostSay(say('calling'), { force: true, mood: LADDER_LUMI.calling, moodMs: 0 });
+          hostSay(say('calling'), { force: true, byLumi: true, mood: LADDER_LUMI.calling, moodMs: 0 });
           ui.hostSayEl.classList.add('is-ringing');
           await wait(1100, signal);
           ui.hostSayEl.classList.remove('is-ringing');
@@ -899,7 +905,7 @@ export async function ladderGame(ctx, o) {
       message: L.step > 0
         ? 'Llevaba mucho rato parada y se ha guardado sola con lo que tenías ganado. ¡Empieza otra cuando quieras!'
         : 'Llevaba mucho rato parada y se ha cerrado sola. No pasa nada: ¡empieza otra cuando quieras!',
-      hero: lumiEl({ size: 110, mood: 'sleep', animated: true }), okLabel: 'Vale',
+      hero: guideEl({ size: 110, mood: 'sleep', animated: true }), okLabel: 'Vale',
     });
     ctx.session.refresh();
     ctx.navigate(from || '/jugar', { replace: true });
@@ -997,7 +1003,7 @@ export async function ladderGame(ctx, o) {
   function leaveAsk() {
     const d = leaveDialog(L);
     tell(`${d.title} ${d.message}`);
-    return confirmDialog({ ...d, focus: 'cancel', hero: lumiEl({ size: 100, mood: L.step > 0 ? 'happy' : 'sad-soft', animated: true }) }).finally(hushAll);
+    return confirmDialog({ ...d, focus: 'cancel', hero: guideEl({ size: 100, mood: L.step > 0 ? 'happy' : 'sad-soft', animated: true }) }).finally(hushAll);
   }
 
   /** Salir desde el menú: es plantarse (o, sin ningún peldaño, cerrar sin premio). */

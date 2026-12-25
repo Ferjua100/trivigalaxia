@@ -31,7 +31,7 @@ test('inventario: lista cosméticos, comodines y cofres del jugador', async (t) 
   srv.services.inventory.addChest(id, 'silver', 'test');
   const res = await client.get('/api/inventory');
   assert.equal(res.status, 200);
-  assert.deepEqual(res.body.equipped, { avatar: 'lumi', frame: 'basico', theme: 'galaxia', title: 'novato' });
+  assert.deepEqual(res.body.equipped, { avatar: 'lumi', frame: 'basico', theme: 'galaxia', title: 'novato', guide: 'lumi' });
   assert.deepEqual(res.body.powerups, { fifty: 2, freeze: 2, double: 0, shield: 1, skip: 0 });
   assert.deepEqual(res.body.chests.map((c) => [c.type, c.name, c.source]), [['wood', 'Cofre de madera', 'test'], ['silver', 'Cofre de plata', 'test']]);
   assert.ok(res.body.chests.every((c) => Number.isInteger(c.id) && c.icon && c.createdAt));
@@ -48,7 +48,7 @@ test('inventario: solo se equipa lo que se tiene', async (t) => {
   const { client, id } = await srv.registerUser();
   const ok = await client.post('/api/inventory/equip', { kind: 'avatar', id: 'bolt' });
   assert.equal(ok.status, 200);
-  assert.deepEqual(ok.body.equipped, { avatar: 'bolt', frame: 'basico', theme: 'galaxia', title: 'novato' });
+  assert.deepEqual(ok.body.equipped, { avatar: 'bolt', frame: 'basico', theme: 'galaxia', title: 'novato', guide: 'lumi' });
   assert.equal((await meOf(client)).user.equipped.avatar, 'bolt');
 
   const cheats = [
@@ -66,7 +66,7 @@ test('inventario: solo se equipa lo que se tiene', async (t) => {
     [{ kind: 'avatar', id: ['bolt'] }, [400, 'validation']],
   ];
   for (const [body, expected] of cheats) assert.deepEqual(errorOf(await client.post('/api/inventory/equip', body)), expected, JSON.stringify(body));
-  assert.deepEqual((await meOf(client)).user.equipped, { avatar: 'bolt', frame: 'basico', theme: 'galaxia', title: 'novato' });
+  assert.deepEqual((await meOf(client)).user.equipped, { avatar: 'bolt', frame: 'basico', theme: 'galaxia', title: 'novato', guide: 'lumi' });
 
   // Lo comprado sí se puede equipar... y solo por quien lo compró.
   srv.services.rewards.grant(id, { gems: 50 });

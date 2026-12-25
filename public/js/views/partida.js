@@ -36,7 +36,8 @@ import {
   FormatBoard, NewVersion, isNewFormat, isOutdated, knowsQuestion, preloadPictures,
 } from '/js/ui/index.js';
 import { artIcon } from '/js/ui/glyphs.js';
-import { createMascot, planetEl, lumiEl } from '/js/art/index.js';
+import { createGuide, planetEl, guideEl, currentGuide, guideInfo } from '/js/art/index.js';
+import { perchGuide } from '/js/ui/guides.js';
 import { takeLaunch, setLastResult, recallLastResult, wasResultSeen } from '/js/core/launch.js';
 import { soundsWanted } from '/js/core/sounds-wanted.js';
 import { listen } from '/js/core/listen.js';
@@ -49,7 +50,7 @@ import { trackPlay } from './inicio/descanso.js';
 const PW_ICON = { fifty: '50-50', freeze: 'copo', double: 'x2', shield: 'escudo', skip: 'saltar' };
 const WINDOW = 10;                 // pastillas de la tira de progreso en los modos sin fin
 const FALLBACK_PACK = { id: 'galaxia', name: 'TriviGalaxia', colors: ['#8B5CF6', '#4361EE', '#FFD166'], style: 'spots' };
-const LOADING_TIPS = ['Responde rápido para ganar más puntos.', 'Con 3 aciertos seguidos empieza la racha.', 'Las teclas 1, 2, 3 y 4 también responden.', 'Si fallas, Lumi te explica la respuesta.', 'Al unir y al ordenar, cada acierto te da puntos.'];
+const loadingTips = () => ['Responde rápido para ganar más puntos.', 'Con 3 aciertos seguidos empieza la racha.', 'Las teclas 1, 2, 3 y 4 también responden.', `Si fallas, ${guideInfo(currentGuide()).name} te explica la respuesta.`, 'Al unir y al ordenar, cada acierto te da puntos.'];
 
 export default async function partida(ctx) {
   await useCss('/css/views/partida.css');
@@ -145,7 +146,7 @@ export default async function partida(ctx) {
   /* ------------------------------------------------------------------ */
   /* Carga                                                               */
   /* ------------------------------------------------------------------ */
-  root.append(LoadingScreen({ inline: true, title: 'Preparando la partida…', tips: LOADING_TIPS }));
+  root.append(LoadingScreen({ inline: true, title: 'Preparando la partida…', tips: loadingTips() }));
 
   async function load() {
     phase = 'loading';
@@ -244,7 +245,7 @@ export default async function partida(ctx) {
         kind: 'conexion', title: 'No hemos podido cargar la partida',
         text: 'Parece que falla la conexión. Tu partida sigue guardada: inténtalo otra vez.',
         action: h('div.partida-fallo__actions',
-          Button({ label: 'Reintentar', icon: 'recargar', attrs: { 'data-autofocus': '' }, onClick: () => { root.replaceChildren(LoadingScreen({ inline: true, title: 'Preparando la partida…', tips: LOADING_TIPS })); return load(); } }),
+          Button({ label: 'Reintentar', icon: 'recargar', attrs: { 'data-autofocus': '' }, onClick: () => { root.replaceChildren(LoadingScreen({ inline: true, title: 'Preparando la partida…', tips: loadingTips() })); return load(); } }),
           Button({ label: 'Volver', variant: 'ghost', sound: 'back', onClick: () => { leaving = true; ctx.navigate('/jugar', { replace: true }); } })),
       })));
   }
@@ -324,12 +325,13 @@ export default async function partida(ctx) {
     net.hidden = true;
 
     /* ---------- Lumi y jefe ---------- */
-    const lumi = createMascot({ size: 170, mood: 'idle', bubble: 'top' });
+    const lumi = createGuide({ size: 170, mood: 'idle', bubble: 'top' });
     ctx.onCleanup(() => lumi.destroy());
     const boss = isBoss() ? BossPanel(p, { energy: bossEnergy() }) : null;
 
     const layout = GameLayout({ hud, main: [boss, card, answers], bottom: [fmt.actions, pwZone, nextBtn, net], side: lumi.el, class: ['partida-play', isBoss() ? 'partida-play--boss' : null, `partida-play--${G.mode}`] });
     layout.classList.remove('view--full');
+    perchGuide(ctx, lumi, card, layout.side);
     root.replaceChildren(layout);
 
     ui = { layout, hud, pauseBtn, tally, tallyNum, progress, ring, combo, hearts, score, card, grid, tf, fmt, answers, pw, pwWhy, bar, pips, pwZone, nextBtn, net, netText, netBtn, lumi, boss };
@@ -350,7 +352,7 @@ export default async function partida(ctx) {
   function modeChips(q) {
     const out = [];
     const a = G.adventure;
-    if (a) out.push(Chip({ icon: a.boss ? 'corona' : 'aventura', label: a.boss ? 'Jefe' : `Nivel ${a.level}` }));
+    if (a) out.push(Chip({ icon: a.boss ? 'corona' : 'aventura', label: a.boss ? 'Jefe' : `Nivel ${a.level}`, class: a.boss ? 'partida-chip-boss' : null }));
     else if (G.mode === 'daily') out.push(Chip({ icon: 'calendario', label: 'Reto diario' }));
     else if (isHw()) out.push(Chip({ icon: MODE_ICONS.homework, label: G.homework.title, class: 'partida-chip-hw' }));
     else if (G.mode === 'review') out.push(Chip({ icon: 'cerebro', label: 'Repaso' }));
@@ -638,7 +640,7 @@ export default async function partida(ctx) {
     await alertDialog({
       ...(isHw() ? { title: 'Tus deberes están guardados', message: 'Llevabas un buen rato sin contestar y los hemos guardado. Sigue por donde ibas cuando quieras.' }
         : { title: 'La partida se ha cerrado', message: 'Llevaba mucho rato parada y se ha guardado sola. No pasa nada: ¡empieza otra cuando quieras!' }),
-      hero: lumiEl({ size: 110, mood: 'sleep', animated: true }), okLabel: 'Vale',
+      hero: guideEl({ size: 110, mood: 'sleep', animated: true }), okLabel: 'Vale',
     });
     ctx.session.refresh();
     ctx.navigate(from || '/jugar', { replace: true });
@@ -681,6 +683,7 @@ export default async function partida(ctx) {
       showVerdict(true, { points: r.points, bonus, at: ui.card, duration: isTA() ? 600 : 1150 });
       ui.lumi.setMood(r.streak >= 5 ? 'celebrate' : 'cheer', 2200);
       if (r.streak === 5 || (r.streak > 5 && r.streak % 5 === 0)) ui.lumi.say(cheer('streak'), 1800);
+      else if (currentGuide() !== 'lumi') ui.lumi.say(cheer('correct'), 1800);      // Lumi solo salta; los demás guías también lo dicen, cada cual a su manera
       ui.score.add(r.points, { from: fromEl ?? ui.card }).then(() => ui?.score.set(G.score));
       if (ui.boss) { ui.boss.hit(bossEnergy()); ctx.particles.sparks(ui.boss.artEl, { count: 14, color: '#FFD23F' }); }
     } else {
@@ -956,11 +959,11 @@ export default async function partida(ctx) {
   const leaveDialog = (o) => confirmDialog(isHw()
     ? {
       title: '¿Lo dejamos para luego?', message: `Tus respuestas ya están guardadas. Cuando vuelvas, seguirás por la pregunta ${Math.min(fullTotal(), before() + G.answered + 1)} de ${fullTotal()}.`,
-      confirmLabel: 'Dejarlo para luego', cancelLabel: 'Seguir ahora', hero: lumiEl({ size: 100, mood: 'happy', animated: true }),
+      confirmLabel: 'Dejarlo para luego', cancelLabel: 'Seguir ahora', hero: guideEl({ size: 100, mood: 'happy', animated: true }),
     }
     : {
       title: o.title, message: abandonText() + (clockRunning() ? ' (El reloj sigue corriendo mientras lo piensas.)' : ''),
-      confirmLabel: o.confirmLabel, cancelLabel: 'Seguir jugando', danger: true, hero: lumiEl({ size: 100, mood: 'sad-soft', animated: true }),
+      confirmLabel: o.confirmLabel, cancelLabel: 'Seguir jugando', danger: true, hero: guideEl({ size: 100, mood: 'sad-soft', animated: true }),
     });
   const savedToast = () => toast('Deberes guardados. Sigue cuando quieras en «Mis clases».', { type: 'success', icon: MODE_ICONS.homework, id: 'partida' });
 

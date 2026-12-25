@@ -94,7 +94,7 @@ export function ReportBody(report, o = {}) {
   const paintQs = () => {
     const list = [...(r.questions ?? [])];
     if (qSort === 'hard') list.sort((a, b) => (a.skipped - b.skipped) || a.correctPct - b.correctPct || a.index - b.index);
-    mount(qList, list.length ? list.map(questionRow) : h('li', EmptyState({ kind: 'resultados', size: 140, title: 'Sin preguntas', text: 'No se llegó a jugar ninguna pregunta en esta clase.' })));
+    mount(qList, list.length ? list.map(questionRow) : h('li', EmptyState({ guide: 'lumi', kind: 'resultados', size: 140, title: 'Sin preguntas', text: 'No se llegó a jugar ninguna pregunta en esta clase.' })));
   };
   const qTools = h('div.clase-rep__tools', Segmented({ size: 'sm', label: 'Orden de las preguntas', value: qSort, options: [{ value: 'order', label: 'En orden' }, { value: 'hard', label: 'Más difíciles primero' }], onChange: (v) => { qSort = v; paintQs(); } }));
   paintQs();
@@ -126,7 +126,7 @@ export function ReportBody(report, o = {}) {
     const list = [...(r.players ?? [])];
     if (pSort === 'help') list.sort((a, b) => a.correctPct - b.correctPct || a.place - b.place);
     if (pSort === 'name') list.sort((a, b) => a.name.localeCompare(b.name, 'es'));
-    mount(pList, list.length ? list.map(studentRow) : h('li', EmptyState({ kind: 'amigos', size: 140, title: 'Sin alumnos', text: 'No entró ningún alumno en esta clase.' })));
+    mount(pList, list.length ? list.map(studentRow) : h('li', EmptyState({ guide: 'lumi', kind: 'amigos', size: 140, title: 'Sin alumnos', text: 'No entró ningún alumno en esta clase.' })));
   };
   const pTools = h('div.clase-rep__tools', Segmented({ size: 'sm', label: 'Orden de los alumnos', value: pSort, options: [{ value: 'place', label: 'Por puesto' }, { value: 'help', label: 'Menos aciertos primero' }, { value: 'name', label: 'Por nombre' }], onChange: (v) => { pSort = v; paintPs(); } }));
   paintPs();
@@ -197,7 +197,7 @@ export function ReportView(ctx) {
   function notFound() {
     header.setSubtitle('');
     actions.hidden = true;
-    mount(body, EmptyState({ kind: 'resultados', title: 'Este informe ya no está', text: 'Puede que se haya borrado. Tus otros informes siguen en «Mis informes».',
+    mount(body, EmptyState({ guide: 'lumi', kind: 'resultados', title: 'Este informe ya no está', text: 'Puede que se haya borrado. Tus otros informes siguen en «Mis informes».',
       action: Button({ label: 'Ir a mis informes', icon: 'clase', onClick: () => ctx.navigate('/clase', { query: { tab: 'informes' }, replace: true }) }) }));
   }
 

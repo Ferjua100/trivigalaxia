@@ -10,7 +10,7 @@
 
 import { h } from '/js/core/dom.js';
 import { Button, Switch, SettingRow, openModal } from '/js/ui/index.js';
-import { lumiEl } from '/js/art/index.js';
+import { guideEl } from '/js/art/index.js';
 import { artIcon } from '/js/ui/glyphs.js';
 
 export function openPause(ctx, { running, remaining, canFinish = false, timeattack = false, homework = false }) {
@@ -53,7 +53,7 @@ export function openPause(ctx, { running, remaining, canFinish = false, timeatta
 
   m = openModal({
     title: homework ? 'Deberes en pausa' : 'Partida en pausa',
-    hero: lumiEl({ size: 110, mood: 'think', animated: true }),
+    hero: guideEl({ size: 110, mood: 'think', animated: true }),
     size: 'sm',
     class: 'partida-pause',
     content: [clock, rows],

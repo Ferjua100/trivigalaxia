@@ -41,7 +41,7 @@ export function GameScreen(env) {
   const head = h('div.clase-game__head', h('p.clase-game__count', h('span.sr-only', 'Pregunta '), qNum, qTotal), packChip, dots);
 
   /* ---------- pregunta ---------- */
-  const card = QuestionCard({ text: '', projector: true, onSpeak: () => speak(true) });
+  const card = QuestionCard({ guide: 'lumi', text: '', projector: true, onSpeak: () => speak(true) });
   const grid = AnswerGrid({ options: [], keys: false, keyHint: false, sound: false, class: 'clase-answers' });
   const tf = TrueFalse({ keys: false, keyHint: false, sound: false, class: 'clase-answers' });
   const fmt = FormatBoard({ readOnly: true });          // tarjetas con letras y números, sin tocar

@@ -5,7 +5,7 @@
 //
 // Vocabulario (userId siempre es el primer argumento de emit, no va dentro de data):
 //   'answer'          { packId, difficulty, correct, ms, streak, mode, online }
-//   'game_end'        { mode, online, packIds, difficulty, correct, total, perfect, score, maxStreak, place, players, won }
+//   'game_end'        { mode, online, packIds, difficulty, correct, total, perfect, score, maxStreak, place, players, won, expired? }
 //   'adventure_level' { packId, level, stars, newStars, boss, passed, firstClear }
 //   'daily_done'      { correct, total, score }
 //   'survival_end'    { correct }

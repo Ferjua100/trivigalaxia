@@ -11,8 +11,10 @@ import {
   GameLayout, GameHud, QuestionProgress, ScoreCounter, PowerupBar, PowerupButton, showVerdict, QuestionCard, AnswerGrid, TrueFalse, preloadPictures,
   TimerRing, ComboMeter, Button, IconButton, toast, FormatBoard, NewVersion, isNewFormat, knowsQuestion, withTexts,
 } from '/js/ui/index.js';
-import { createMascot, planetEl, lumiEl, icon } from '/js/art/index.js';
+import { createGuide, planetEl, guideEl, icon } from '/js/art/index.js';
+import { perchGuide } from '/js/ui/guides.js';
 import { explainTitle, sharePart } from '/js/views/partida/textos.js';
+import { line } from '/js/art/guias/frases/index.js';      // Lumi, en el online, no dice nada: solo salta
 import { listen } from '/js/core/listen.js';
 import { RankList, PhaseBar, EmoteTray, UPDATING, backText, floatEmote, seatAvatar } from './comun.js';
 import { RankBadge } from '/js/ui/rank.js';
@@ -107,13 +109,14 @@ export function GameScreen(env) {
     pwBar = PowerupBar({ items: [...pwButtons.values()], class: 'sala-pw' });
   }
   const tray = rc.room?.config.emotes ? EmoteTray({ variant: 'compact', onEmote: (i) => rc.emote(i), onPhrase: (i) => rc.phrase(i) }) : null;
-  const lumi = createMascot({ size: 150, mood: 'idle', bubble: 'right' });
+  const lumi = createGuide({ size: 150, mood: 'idle', bubble: 'top' });
 
   const layout = GameLayout({
     hud, main: [rankBox, play, boardEl],
     bottom: [fmt.actions, pwBar, h('div.sala-statusbox', status, phaseBar), tray].filter(Boolean),
     side: lumi.el, class: 'sala sala-game is-waiting',
   });
+  perchGuide(ctx, lumi, card, layout.side);
 
   // La clasificación en vivo se coloca según el hueco REAL a la derecha de la columna de juego (en rem, así vale con
   // «texto grande» y con cualquier zoom): panel con nombres · columna mínima · tira encima de la pregunta.
@@ -214,7 +217,7 @@ export function GameScreen(env) {
       const title = h('h2.sala-pause__title'), text = h('p.sala-pause__text');
       const count = h('p.sala-pause__count', { aria: { hidden: 'true' } });
       const exit = Button({ label: 'Salir', icon: 'salir', variant: 'secondary', size: 'md', dataset: { act: 'salir-pausa' }, onClick: () => env.exit() });
-      const el = h('div.sala-pause', { role: 'status' }, lumiEl({ size: 150, mood: 'sleep', animated: true }), title, text, count, exit);
+      const el = h('div.sala-pause', { role: 'status' }, guideEl({ size: 150, mood: 'sleep', animated: true }), title, text, count, exit);
       pauseEl = { el, title, text, count, exit, resumesAt: null };
       pauseTimer = setInterval(tickPause, 250);
       layout.append(el);
@@ -500,19 +503,19 @@ export function GameScreen(env) {
         showVerdict(true, { points: mine.points, bonus: mine.double ? '¡Doble!' : mine.streak >= 3 ? `Racha ×${mine.streak}` : null, at: card });
         combo.set(mine.streak);
         score.add(mine.points, { from }).then(() => { if (!destroyed && rc.room) score.set(mePlayer(rc.room)?.score ?? score.value); });
-        lumi.setMood(mine.streak >= 5 ? 'celebrate' : 'cheer', 2200);
+        lumi.setMood(mine.streak >= 5 ? 'celebrate' : 'cheer', 2200); lumi.say(line(mine.streak >= 5 ? 'streak' : 'correct'), 1800);
       } else if (chosen == null) {
         if (!timeUpLocal) sfx.play('timeUp');
         showVerdict(null, { at: card });
         combo.set(0, { sound: false });
-        lumi.setMood('sad-soft', 2200);
+        lumi.setMood('sad-soft', 2200); lumi.say(line('timeout'), 2000);
       } else {
         sfx.play('wrong');
         ctx.fx.shake(card, { intensity: 5 });
         showVerdict(false, { at: card, ...(you.near ? { text: '¡Casi!' } : written ? { text: '¡La próxima sale!' } : part ? { text: '¡Casi!', points: mine.points || null, bonus: part } : null) });
         if (mine.points > 0) score.add(mine.points, { from }).then(() => { if (!destroyed && rc.room) score.set(mePlayer(rc.room)?.score ?? score.value); });   // parte bien
         combo.set(0, { sound: false });
-        lumi.setMood('sad-soft', 2200);
+        lumi.setMood('sad-soft', 2200); lumi.say(line('wrong'), 2000);
       }
       later(() => { if (revealedIndex === r.index && boardIndex !== r.index) explain(); }, 700);
     } else {

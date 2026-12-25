@@ -6,7 +6,7 @@
 // Si se corta la conexión, lo tecleado se queda puesto y sale solo al volver (lo hace el tablero).
 import { h, mount, animate, fmtTime, reducedMotion } from '/js/core/dom.js';
 import { iconNode } from '/js/ui/index.js';
-import { icon, createMascot } from '/js/art/index.js';
+import { icon, createGuide } from '/js/art/index.js';
 import { CrosswordBoard, keyRow } from '/js/ui/cruci-board.js';
 import { helpsArt, stageEl } from '/js/art/crucigramas/tablero.js';
 import { applyMapPalette, mapInfo } from '/js/art/crucigramas/mapas.js';
@@ -126,7 +126,7 @@ export function GameScreen({ ctx, exit }) {
     doneText.textContent = 'Los demás siguen con el suyo.';
   }
   // el juego se actualiza, o ya ha vuelto y faltan jugadores
-  const lumi = createMascot({ size: 120, mood: 'sleep' }), holdTitle = h('b'), holdText = h('p');
+  const lumi = createGuide({ size: 120, mood: 'sleep' }), holdTitle = h('b'), holdText = h('p');
   const pause = h('div.cruc-pausa', { role: 'status' }, h('div.cruc-pausa__caja.cruc-papel', lumi.el, h('div', holdTitle, holdText)));
   pause.hidden = true;
   function hold() {

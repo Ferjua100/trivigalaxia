@@ -220,6 +220,7 @@ function fillEveryTable(srv, user, friend) {
   services.activity.incrCounter(user.id, 'test:contador', 3);
   services.rewards.grant(user.id, { coins: 50, packs: ['gamma'], items: [{ kind: 'avatar', id: 'rayo' }], powerups: { skip: 1 } }, { reason: 'test' });
   services.inventory.addChest(user.id, 'wood', 'test');
+  services.guides.grant(user.id, 'olmo', 'maps');
   services.activity.recordAnswer({ userId: user.id, questionId: 'alfa-1-001', packId: 'alfa', difficulty: 1, correct: false, ms: 900, streak: 0, mode: 'classic', online: false });
   services.activity.recordGame({ userId: user.id, mode: 'classic', packIds: ['alfa'], difficulty: 1, correct: 7, total: 10, score: 800, maxStreak: 4 });
   run("INSERT INTO custom_images (id, user_id, type, w, h, bytes, created_at, data) VALUES (?, ?, 'image/jpeg', 40, 40, 4, ?, x'ffd8ffd9')", user.id.toString(16).padStart(32, '0'), user.id, now);

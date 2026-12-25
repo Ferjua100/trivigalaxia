@@ -82,7 +82,7 @@ export function MessagesTab({ ctx, id, S, WaitingList }, { onPending }) {
       espera.el,
       parados.length ? h('section.mcp-block', h('h2.mcp-block__title', 'Mensajes parados'), h('ul.mcp-msg__parados', parados.map((p) => h('li', StudentAvatar(p), StudentName(p), p.inClass ? null : h('small', 'Ya no está en la clase'), Button({ label: 'Dejar que escriba', size: 'sm', variant: 'secondary', ariaLabel: `Dejar que ${nameOf(p)} vuelva a mandar mensajes`, onClick: () => parar(p.userId, false) }))))) : null,
       pairs.length ? h('section.mcp-block', h('h2.mcp-block__title', 'Conversaciones', h('span.mcp-block__n', String(pairs.length))), h('ul.mcp-msg__parejas', pairs.map(pareja)))
-        : EmptyState({ kind: 'amigos', size: 150, title: 'Todavía no hay mensajes', text: 'Aquí verás los mensajes secretos que se manden los alumnos de esta clase dentro de un crucigrama.' }),
+        : EmptyState({ guide: 'lumi', kind: 'amigos', size: 150, title: 'Todavía no hay mensajes', text: 'Aquí verás los mensajes secretos que se manden los alumnos de esta clase dentro de un crucigrama.' }),
       h('p.mcp-msg__pie', `Los mensajes se guardan ${keepDays} días y después se borran solos. Solo ves los que se mandan entre sí los alumnos de esta clase.`)];
   }
   function pareja(p) {

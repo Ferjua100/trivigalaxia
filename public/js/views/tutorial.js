@@ -59,7 +59,7 @@ export default async function tutorial(ctx) {
     let abierta = true, resuelta = false, avisado = false;
     const ring = TimerRing({ size: '3.7rem', seconds: SEGUNDOS, warnAt: 5, onEnd: () => corregir(null) });
     ctx.onCleanup(() => ring.stop());
-    const card = QuestionCard({ text: P.text, category: COSMOS.name, categoryIcon: planetEl(COSMOS, { size: 30, animated: false }), difficulty: 1, onSpeak: () => ctx.tts.speakQuestion(P.text, P.options, { force: true }) });
+    const card = QuestionCard({ guide: 'lumi', text: P.text, category: COSMOS.name, categoryIcon: planetEl(COSMOS, { size: 30, animated: false }), difficulty: 1, onSpeak: () => ctx.tts.speakQuestion(P.text, P.options, { force: true }) });
     const grid = AnswerGrid({ options: P.options, onSelect: (i) => corregir(i) });
     const otra = Button({ label: 'Otra vez', icon: 'recargar', ariaLabel: 'Probar otra vez', variant: 'secondary', size: 'lg', class: 'tutorial-retry', onClick: reiniciar });
     otra.hidden = true;
@@ -176,7 +176,7 @@ export default async function tutorial(ctx) {
     const q = () => PREGUNTAS[n % PREGUNTAS.length];
     const ring = TimerRing({ size: '3.7rem', seconds: 20, warnAt: 0, sound: false, onEnd: () => ring.start(20000) });
     ctx.onCleanup(() => ring.stop());
-    const card = QuestionCard({ text: q().text, category: COSMOS.name, categoryIcon: planetEl(COSMOS, { size: 30, animated: false }), difficulty: 1 });
+    const card = QuestionCard({ guide: 'lumi', text: q().text, category: COSMOS.name, categoryIcon: planetEl(COSMOS, { size: 30, animated: false }), difficulty: 1 });
     const grid = AnswerGrid({ options: q().options, layout: 'compact', onSelect: (i) => corregir(i) });
     const botones = Object.fromEntries(Object.keys(POWERUPS).map((id) => [id, PowerupButton({ id, count: 1, onUse: usar })]));
     const bandeja = PowerupBar({ items: Object.values(botones), label: 'Comodines de prueba' });

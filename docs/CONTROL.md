@@ -48,6 +48,10 @@ El servidor manda: el cliente oculta, pero cada regla se comprueba al empezar pa
 - **Las misiones diarias** no piden cosas imposibles: no se reparten las que necesitan un modo, planeta o dificultad apagados, y si una sin
   terminar pasa a ser imposible se cambia por otra (sin perder premios ya ganados). La racha diaria no depende de la ruleta.
   Vale también para las semanales. La que está cumpliendo en la partida que tiene abierta no se le quita, y volver a encender no devuelve la cambiada.
+- **Los guías** (`docs/GUIAS.md` §5.4): apagar algo no le quita a nadie el que ya tiene, y se puede seguir eligiendo. Con los crucigramas apagados no se
+  avanza hacia Olmo ni Tinta; con la Campaña apagada (o con tan pocos planetas encendidos que no salen tres jefes), hacia Brasa. La tarjeta lo
+  dice: «Ahora no se puede: tu profe ha apagado los crucigramas.» Quien ya lo tenía ganado lo recibe igual al entrar. Cometa, Suspiro y Tuerca siempre
+  se pueden conseguir: la partida rápida, los deberes, la clase y la tienda no se apagan.
 
 - **Preguntas con sonido** (`docs/SONIDO.md`): un solo interruptor, encendido por defecto. Apagado, no salen en ningún modo ni a nadie: planetas, paquetes de
   profe, repaso (siguen guardadas), salas, batalla, clase y deberes nuevos; vuelven al encenderlo. Mismas reglas que los demás: aviso en vivo, lo empezado y los

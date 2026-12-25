@@ -8,7 +8,8 @@ import { onControl } from '/js/core/control.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 import { openReport, unfriend } from '/js/online/cruci-message.js';
 import { sendCardArt } from '/js/art/crucigramas/diario.js';
-import { helpIconEl, lumiMapEl } from '/js/art/crucigramas/iconos.js';
+import { helpIconEl } from '/js/art/crucigramas/iconos.js';
+import { guideMapEl } from '/js/art/guias/gorros.js';
 import { SEND_GESTURES } from '/shared/crosswords.js';
 import { cruCss, diaTexto, fallo, pantalla, playTitle } from './cruci-partida/comun.js';
 
@@ -48,7 +49,7 @@ export default async function view(ctx) {
       secreto && !mine ? h('button.cruc-envios__queja', { type: 'button', dataset: { act: 'queja' }, 'on:click': async () => { ctx.sfx.play('click'); if (await openReport(ctx, { id: s.id, name: them })) load(); } }, 'Esto no me ha gustado') : null,
     ].filter(Boolean);
     const art = sendCardArt({
-      map: s.map ?? 'barrio', title: title(s), friend: { name: them, avatar: s.friend.equipped?.avatar ?? 'lumi' }, side: mine ? 'to' : 'from', state: open && s.status === 'pending' ? 'new' : s.status,
+      map: s.map ?? 'barrio', title: title(s), friend: { name: them, avatar: s.friend.equipped?.avatar ?? 'lumi', guide: s.friend.equipped?.guide }, side: mine ? 'to' : 'from', state: open && s.status === 'pending' ? 'new' : s.status,
       mine: mark(my), theirs: mark(their), gesture: theirGesture != null ? SEND_GESTURES[theirGesture] : null, note, ...(s.rows.length && { rows: s.rows, at: s.at }), secret: secreto ? { text: s.message?.text ?? null } : null, actions,
     });
     return h('li.cruc-envios__uno', { class: { 'es-nuevo': s.news }, dataset: { envio: s.id } }, art, s.news ? h('span.cruc-envios__nuevo', '¡Nuevo!') : null);
@@ -113,7 +114,7 @@ export default async function view(ctx) {
     leftEl.textContent = data.leftToday ? `Hoy te ${data.leftToday === 1 ? 'queda 1 envío' : `quedan ${data.leftToday} envíos`}` : 'Hoy ya has enviado todos los que puedes';
     const list = data[side];
     if (!list.length) {
-      mount(bodyEl, h('div.cruc-envios__vacio.cruc-papel', h('span.cruc-envios__lumi', { aria: { hidden: 'true' } }, lumiMapEl('barrio', { size: null, mood: 'wave', animated: true })),
+      mount(bodyEl, h('div.cruc-envios__vacio.cruc-papel', h('span.cruc-envios__lumi', { aria: { hidden: 'true' } }, guideMapEl('barrio', { size: null, mood: 'wave', animated: true })),
         h('div', h('h2', side === 'received' ? 'Todavía no te han enviado ninguno' : 'Todavía no has enviado ninguno'),
           h('p', 'Escribe un mensaje secreto, o termina un crucigrama y pulsa «Enviar a un amigo»: cuando lo acabe, veréis quién lo ha sacado mejor y ganaréis una ayuda.')),
         Button({ label: 'Ir a los mapas', icon: 'aventura', onClick: () => ctx.navigate('/crucigramas/mapas') })), quietBox());

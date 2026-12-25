@@ -15,7 +15,8 @@
 import { h, useCss, fx, wait, fmtNumber, plural, animate, countUp, reducedMotion } from '/js/core/dom.js';
 import { Stage, Panel, Button, ScreenHeader, SpeechBubble, Chip, StatTile, Skeleton, showRewards } from '/js/ui/index.js';
 import { glyph } from '/js/ui/glyphs.js';
-import { createMascot, icon, chestEl } from '/js/art/index.js';
+import { createGuide, icon, chestEl } from '/js/art/index.js';
+import { line } from '/js/art/guias/frases/index.js';
 import { pl, fmtClock, Countdown, snapshot, applyWallet, dayRewardText, installNavBadges, loadError, actionError, powerupName, chestName } from './inicio/comun.js';
 
 /** «Día 3 · hoy» de la casilla de hoy ya recogida; en móvil solo se ve «hoy» (css: .rd-day__dayn) para que la ✓ no lo tape. */
@@ -29,7 +30,7 @@ export default async function recompensaDiaria(ctx) {
 
   let D = null;            // respuesta de GET /api/daily
   let busy = false;        // hay una recogida en marcha
-  const lumi = createMascot({ size: '100%', mood: 'wave' });
+  const lumi = createGuide({ size: '100%', mood: 'wave' });
   ctx.onCleanup(() => lumi.destroy());
 
   const head = ScreenHeader({ title: 'Recompensa diaria', icon: 'calendario', back: '/inicio' });
@@ -122,7 +123,7 @@ export default async function recompensaDiaria(ctx) {
   function sayFor(r, today, next) {
     if (r.available) {
       if (today?.chest) return `¡Día ${today.day}! Hoy te llevas el premio gordo: ${dayRewardText(today)}.`;
-      return `¡Hoy te toca premio! Recoge tus ${dayRewardText(today)}.`;
+      return `${line('reward', '¡Hoy te toca premio!')} Recoge tus ${dayRewardText(today)}.`;
     }
     if (r.cycleDay >= (r.calendar?.length ?? 7)) return '¡Semana completa! Mañana el calendario vuelve a empezar con más premios.';
     return `¡Premio recogido! Vuelve mañana a por el siguiente: ${dayRewardText(next)}.`;

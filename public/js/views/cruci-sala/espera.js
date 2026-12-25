@@ -5,8 +5,9 @@ import { Button, IconButton, Segmented, confirmDialog, iconNode, toast } from '/
 import { icon } from '/js/art/index.js';
 import { offReason } from '/js/core/control.js';
 import { cruciRooms as cr } from '/js/online/cruci-client.js';
-import { lumiMapEl } from '/js/art/crucigramas/iconos.js';
+import { guideMapEl } from '/js/art/guias/gorros.js';
 import { RankBadge } from '/js/ui/rank.js';
+import { GuideBeside } from '/js/ui/guides.js';
 import { CopyButton, EmoteTray, floatEmote } from '/js/views/sala/comun.js';
 import { CROSSWORD_ONLINE } from '/shared/crosswords.js';
 import { MODE, colorOf, face, openInvite } from './comun.js';
@@ -26,7 +27,7 @@ export function LobbyScreen({ ctx, code, exit }) {
         CopyButton({ label: 'Copiar código', text: code, variant: 'info', dataset: { act: 'copiar' }, onCopy: (ok) => copied(ok, '¡Código copiado! Pásaselo a tus amigos.') }),
         CopyButton({ label: 'Copiar enlace', icon: 'compartir', variant: 'info', text: `${location.origin}/#/unirse/${code}`, onCopy: (ok) => copied(ok, '¡Enlace copiado! Quien lo abra entrará en tu sala.') })),
       h('p.cruc-espera-codigo__nota', 'Desde otro ordenador o una tableta: «Tengo un código» y estas 5 letras.')),
-    h('span.cruc-espera-codigo__lumi', { aria: { hidden: 'true' } }, lumiMapEl('teatro', { size: null, mood: 'wave', animated: true })));
+    h('span.cruc-espera-codigo__lumi', { aria: { hidden: 'true' } }, guideMapEl('teatro', { size: null, mood: 'wave', animated: true })));
 
   /* ---------- jugadores ---------- */
   const seatList = h('ul.cruc-sitios', { aria: { label: 'Jugadores de la sala' } }), count = h('span.cru-chapa');
@@ -44,7 +45,7 @@ export function LobbyScreen({ ctx, code, exit }) {
         s.key = key; s.ready = p.ready;
         s.el.classList.toggle('es-listo', host || p.ready); s.el.classList.toggle('es-ausente', !p.connected);
         s.el.style.setProperty('--quien', colorOf(p));
-        mount(s.el, h('span.cruc-sitio__cara', face(p), RankBadge(p.level, { pin: true })), h('b', p.name), h('small', !p.connected ? 'Reconectando…' : host ? 'Manda en la sala' : p.ready ? '¡Listo!' : 'Preparándose…'),
+        mount(s.el, h('span.cruc-sitio__cara', face(p), RankBadge(p.level, { pin: true }), GuideBeside(p.guide, { class: 'cruc-sitio__guia' })), h('b', p.name), h('small', !p.connected ? 'Reconectando…' : host ? 'Manda en la sala' : p.ready ? '¡Listo!' : 'Preparándose…'),
           mine ? h('span.cruc-sitio__tu', 'Tú') : null,
           you.isHost && !mine ? IconButton({ icon: 'cruz', label: `Sacar a ${p.name}`, size: 'sm', round: true, variant: 'ghost', class: 'cruc-sitio__sacar', dataset: { act: 'sacar' }, onClick: () => kick(p) }) : null);
         if (ready) { ctx.sfx.play('pop'); bump(s.el); }

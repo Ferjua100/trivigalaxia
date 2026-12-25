@@ -8,7 +8,7 @@
 
 import { h } from '/js/core/dom.js';
 import { Button, Switch, SettingRow, openModal } from '/js/ui/index.js';
-import { lumiEl } from '/js/art/index.js';
+import { guideEl } from '/js/art/guias/index.js';
 import { ladderIcon } from '/js/art/escalera.js';
 import { takeHome } from './textos.js';
 
@@ -37,7 +37,7 @@ export function openLadderPause(ctx, { ladder, canWalk = false }) {
 
   m = openModal({
     title: 'Partida en pausa',
-    hero: lumiEl({ size: 110, mood: 'think', animated: true }),
+    hero: guideEl({ size: 110, mood: 'think', animated: true }),
     size: 'sm',
     class: 'partida-pause',
     content: [calm, rows],

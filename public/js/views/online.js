@@ -12,7 +12,7 @@
 
 import { h, mount, useCss, fx, countUp, fmtNumber, fmtOrdinal, fmtSigned } from '/js/core/dom.js';
 import { Button, LinkButton, Panel, Stage, ModeCard, ProgressBar, SkeletonRows, Skeleton, EmptyState, RestingLine, toast } from '/js/ui/index.js';
-import { trophyEl, ufoEl, rocketEl, icon, lumiEl } from '/js/art/index.js';
+import { trophyEl, ufoEl, rocketEl, icon, guideEl } from '/js/art/index.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 import { control, offReason, onControl } from '/js/core/control.js';
 import { MODE_NAME, MODE_ICON, PLAYING, seatAvatar, leagueName } from './sala/comun.js';
@@ -183,12 +183,12 @@ export default async function online(ctx) {
     if (!friends) return;
     const canRooms = data ? data.canRooms : true;
     if (!friends.length) {
-      mount(friendsBody, h('div.online-empty', lumiEl({ size: 64, mood: 'wave' }), h('p', 'Con amigos es más divertido. ¡Añade a los tuyos con su apodo!'), Button({ label: 'Buscar amigos', icon: 'buscar', size: 'sm', variant: 'secondary', onClick: () => ctx.navigate('/amigos') })));
+      mount(friendsBody, h('div.online-empty', guideEl({ size: 64, mood: 'wave' }), h('p', 'Con amigos es más divertido. ¡Añade a los tuyos con su apodo!'), Button({ label: 'Buscar amigos', icon: 'buscar', size: 'sm', variant: 'secondary', onClick: () => ctx.navigate('/amigos') })));
       return;
     }
     const on = friends.filter((f) => stateOf(f) !== 'offline').sort((a, b) => (stateOf(a) === 'playing') - (stateOf(b) === 'playing') || a.username.localeCompare(b.username, 'es'));
     if (!on.length) {
-      mount(friendsBody, h('div.online-empty', lumiEl({ size: 64, mood: 'sleep' }), h('p', `Ahora no hay ningún amigo conectado. Tienes ${friends.length === 1 ? '1 amigo' : `${friends.length} amigos`}.`)));
+      mount(friendsBody, h('div.online-empty', guideEl({ size: 64, mood: 'sleep' }), h('p', `Ahora no hay ningún amigo conectado. Tienes ${friends.length === 1 ? '1 amigo' : `${friends.length} amigos`}.`)));
       return;
     }
     mount(friendsBody, h('ul.online-rows', on.slice(0, 5).map((f) => {
@@ -234,7 +234,7 @@ export default async function online(ctx) {
       if (quiet && key === historyKey) return;      // repaso silencioso: solo repinta si hay novedades
       historyKey = key;
       if (!list.length) {
-        mount(historyBody, h('div.online-empty', lumiEl({ size: 64, mood: 'point' }), h('p', 'Aquí verás tus partidas online. ' + (control.modeOn('quick') ? '¡Estrena tu liga con una Batalla rápida!' : ''))));
+        mount(historyBody, h('div.online-empty', guideEl({ size: 64, mood: 'point' }), h('p', 'Aquí verás tus partidas online. ' + (control.modeOn('quick') ? '¡Estrena tu liga con una Batalla rápida!' : ''))));
         return;
       }
       mount(historyBody, h('ul.online-rows', list.slice(0, 5).map((m) => {

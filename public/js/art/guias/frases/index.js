@@ -12,7 +12,7 @@ export const MOMENTS = Object.freeze([
   'hello', 'unlocked', 'chosen',                                                      // en la pantalla de guías
 ]);
 
-const ready = new Map(), asked = new Map(), last = new Map();
+const ready = new Map(), asked = new Map(), decks = new Map();
 
 export function loadLines(id = currentGuide()) {
   if (id === 'lumi' || guideInfo(id).id !== id) return Promise.resolve({});
@@ -22,13 +22,15 @@ export function loadLines(id = currentGuide()) {
   return asked.get(id);
 }
 
-/** Una frase al azar que no sea la última que salió. `deLumi`: texto o lista de textos, lo de siempre. */
+/** Una frase al azar, como de una baraja: hasta que no han salido todas no se repite ninguna. `deLumi`: texto o lista de textos, lo de siempre. */
 export function line(moment, deLumi = '', { guide = currentGuide() } = {}) {
   const suyas = ready.get(guide)?.[moment];
   if (!suyas) loadLines(guide);                      // por si nadie las había pedido: servirán la próxima vez
   const lista = suyas?.length ? suyas : [].concat(deLumi);
-  const otras = lista.length > 1 ? lista.filter((t) => t !== last.get(moment)) : lista;
-  const t = otras[Math.floor(Math.random() * otras.length)] ?? '';
-  last.set(moment, t);
-  return t;
+  if (lista.length < 2) return lista[0] ?? '';
+  const key = lista.join('|'), deck = decks.get(key) ?? { left: [], last: null };
+  if (!deck.left.length) deck.left = lista.filter((t) => t !== deck.last);      // se baraja otra vez, sin empezar por la que acaba de salir
+  [deck.last] = deck.left.splice(Math.floor(Math.random() * deck.left.length), 1);
+  decks.set(key, deck);
+  return deck.last;
 }

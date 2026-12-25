@@ -19,7 +19,9 @@ import {
 } from '/js/ui/index.js';
 import { SoundLine } from '/js/ui/listen.js';   // de su archivo y no de ui/index.js: ver docs/CLIENT.md §4.10 quater
 import { artIcon, glyph } from '/js/ui/glyphs.js';
-import { lumiEl, bossEl, planetEl, rocketEl } from '/js/art/index.js';
+import { guideEl, bossEl, planetEl, rocketEl } from '/js/art/index.js';
+import { GuideSays } from '/js/ui/guides.js';
+import { guideNews } from '/js/online/guide-news.js';
 import { takeLastResult, recallLastResult, markResultSeen, replayBody, startGame } from '/js/core/launch.js';
 import { control, onControl } from '/js/core/control.js';
 import { LADDER } from '/shared/constants.js';
@@ -159,8 +161,8 @@ export default async function resultados(ctx) {
 
     /* ---------- héroe ---------- */
     const art = a?.boss
-      ? h('div.resultados__art.resultados__art--boss', { aria: { hidden: 'true' } }, bossEl(mainPack, { size: null, mood: D.bossMood, animated: true }), h('span.resultados__art-lumi', lumiEl({ size: null, mood: D.mood, animated: true })))
-      : h('div.resultados__art', { aria: { hidden: 'true' } }, lumiEl({ size: null, mood: D.mood, animated: true }));
+      ? h('div.resultados__art.resultados__art--boss', { aria: { hidden: 'true' } }, bossEl(mainPack, { size: null, mood: D.bossMood, animated: true }), h('span.resultados__art-lumi', guideEl({ size: null, mood: D.mood, animated: true })))
+      : h('div.resultados__art', { aria: { hidden: 'true' } }, guideEl({ size: null, mood: D.mood, animated: true }));
     const stars = s.mode === 'adventure' && !s.abandoned ? Stars({ max: 3, value: 0, size: 'clamp(2.6rem, 2rem + 2.4vw, 3.6rem)', arc: true, class: 'resultados__stars' }) : null;
     const scoreNum = h('span.resultados__score-num', '0');
     // En la Campaña el récord es el de ESE nivel (summary.adventure); en el resto, el del modo (summary.records).
@@ -191,6 +193,7 @@ export default async function resultados(ctx) {
       h('h1.resultados__title', D.title),
       stars,
       h('p.resultados__text', D.text),
+      dropped ? null : GuideSays(D.party >= 2 ? 'win' : 'end'),
       s.ladder ? LadderResult(s) : null,                                    // Escalera estelar: su bloque (peldaño, qué pasó, récord)
       h('div.resultados__scorebox', score, record),
       stats);
@@ -217,7 +220,7 @@ export default async function resultados(ctx) {
             l.struck ? h('b', h('s', l.value), h('span.sr-only', ' (no caben en la hucha de hoy)')) : h('b', l.value)))) : null,
           rw.coinsCapped ? h('p.resultados__note', artIcon('info'), 'Hoy ya has llenado la hucha de monedas por partidas. ¡Mañana más!') : null,
         ]
-        : h('p.resultados__noprize', lumiEl({ size: 56, mood: 'idle', animated: true }), h('span', D.noPrize)));
+        : h('p.resultados__noprize', guideEl({ size: 56, mood: 'idle', animated: true }), h('span', D.noPrize)));
 
     /* ---------- lo que falta para el siguiente premio del Camino de niveles ---------- */
     const levelPacks = Camino?.activePacks(Object.values(packs));
@@ -306,6 +309,7 @@ export default async function resultados(ctx) {
         if (record && !R.seen && rec.newBest) { ctx.particles.starBurst(record, { count: 14 }); ctx.sfx.play('achievement'); }
         if (dropped || rewardsEmpty(rw)) markResultSeen(s.gameId);
         if (showSequence) { sequenceBusy = true; await wait(calm ? 300 : 900, signal); await playRewards(true); }
+        if (!R.seen && !dropped && !signal.aborted) await guideNews(rw);
         sequenceBusy = false;
         await checkBreak();
       } catch (e) { sequenceBusy = false; if (!aborted(e)) console.warn('[resultados]', e); }
@@ -416,10 +420,10 @@ export default async function resultados(ctx) {
                 h('span.resultados__q-ans.is-bad', x.timedOut ? [glyph('clock'), 'Se acabó el tiempo'] : [glyph('cross'), pic(x, x.answer), h('span', h('span.resultados__q-tag', 'Tu respuesta: '), mine ?? '—')]),
                 h('span.resultados__q-ans.is-ok', glyph('check'), pic(x, x.correctAnswer), h('span', h('span.resultados__q-tag', 'La correcta: '), good ?? '')),
               ]),
-          x.explanation ? h('p.resultados__q-why', lumiEl({ size: 34, mood: x.correct ? 'cheer' : 'point', animated: false }), h('span', x.explanation)) : null));
+          x.explanation ? h('p.resultados__q-why', guideEl({ size: 34, mood: x.correct ? 'cheer' : 'point', animated: false }), h('span', x.explanation)) : null));
     };
     const list = (arr) => h('ol.resultados__qs', arr.map(item));
-    const allGood = h('div.resultados__allgood', lumiEl({ size: 90, mood: 'celebrate', animated: true }), h('p', '¡Ni un solo fallo! Aquí no hay nada que repasar.'));
+    const allGood = h('div.resultados__allgood', guideEl({ size: 90, mood: 'celebrate', animated: true }), h('p', '¡Ni un solo fallo! Aquí no hay nada que repasar.'));
     const tabs = Tabs({
       label: 'Qué preguntas ver', value: wrong.length ? 'falladas' : 'todas',
       tabs: [

@@ -48,6 +48,7 @@ export const ROUTES = [
   ['/amigos',           'amigos',           { title: 'Amigos', chrome: 'hub', nav: 'online' }],
   ['/perfil',           'perfil',           { title: 'Perfil', chrome: 'hub', nav: 'perfil' }],
   ['/perfil/:username', 'perfil',           { title: 'Perfil', chrome: 'hub', nav: 'perfil' }],
+  ['/guias',            'guias',            { title: 'Guías', chrome: 'hub', nav: 'perfil' }],      // docs/GUIAS.md; no va bajo /perfil/, donde sería el apodo de alguien
   ['/estadisticas',     'estadisticas',     { title: 'Estadísticas', chrome: 'hub', nav: 'perfil' }],
   ['/paquetes',         'paquetes',         { title: 'Mis paquetes', chrome: 'hub', nav: 'jugar', game: 'trivia' }],
   ['/paquetes/:id',     'paquete-editor',   { title: 'Editar paquete', game: 'trivia' }],

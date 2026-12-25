@@ -4,15 +4,16 @@
 //   HelpArt('letter', { size })    su dibujo. Se pide al usarlo: quien solo juega al Trivial no lo descarga
 //   helpEntries(rewards.helps)     [['letter', 2]]: solo las que hay
 import { h } from '../core/dom.js';
+import { guideName } from '../art/guias/index.js';
 import { HELPS } from '/shared/crosswords.js';
 
 export const helpName = (kind) => HELPS[kind]?.name ?? 'Ayuda';
 export const helpEntries = (helps) => Object.entries(helps ?? {}).filter(([kind, n]) => HELPS[kind] && n > 0);
 const DESC = {
   letter: 'Destapa la casilla que elijas.', column: 'Destapa una letra de la palabra secreta.',
-  sweep: 'Quita del teclado letras que no están.', word: 'Lumi te dice una palabra entera.',
+  sweep: 'Quita del teclado letras que no están.',
 };
-export const helpDesc = (kind) => DESC[kind] ?? '';
+export const helpDesc = (kind) => (kind === 'word' ? `${guideName()} te dice una palabra entera.` : DESC[kind] ?? '');
 
 /** o: { size = 72 (px o medida CSS), title (sin él es decorativo) } */
 export function HelpArt(kind, { size = 72, title } = {}) {

@@ -141,7 +141,7 @@ test('inventario: cosméticos, equipar, comodines y cofres', async (t) => {
   assert.throws(() => inventory.grantItem(user.id, 'sombrero', 'lumi'), hasCode('not_found'));
   assert.ok(inventory.itemsByKind(user.id).avatar.includes('fenix'));
   assert.deepEqual(Object.keys(inventory.itemsByKind(user.id)), ['avatar', 'frame', 'theme', 'title']);
-  assert.deepEqual(inventory.equip(user.id, 'avatar', 'fenix'), { avatar: 'fenix', frame: 'basico', theme: 'galaxia', title: 'novato' });
+  assert.deepEqual(inventory.equip(user.id, 'avatar', 'fenix'), { avatar: 'fenix', frame: 'basico', theme: 'galaxia', title: 'novato', guide: 'lumi' });
   assert.throws(() => inventory.equip(user.id, 'theme', 'volcan'), hasCode('locked'));
   assert.throws(() => inventory.equip(user.id, 'theme', 'nope'), hasCode('not_found'));
   assert.equal(users.getById(user.id).equipped.avatar, 'fenix');

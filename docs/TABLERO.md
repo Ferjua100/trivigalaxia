@@ -51,7 +51,7 @@ llevan el avatar real del jugador).
 
 Qué hay que diseñar:
 - **El tablero**: fondo (nebulosas, estrellas, profundidad), el camino y sus casillas, las estaciones de cada planeta, los
-  atajos, la Gran Estrella. Con vida: cosas que se mueven despacio. Tiene que valer para 3, 4 o 6 planetas cualesquiera de los 24.
+  atajos, la Gran Estrella. Con vida: cosas que se mueven despacio. Tiene que valer para 3, 4 o 6 planetas cualesquiera de los 26.
 - **Las fichas**: el avatar del jugador montado en algo (una nave, una cápsula, una peana…), distinguibles a golpe de vista
   entre 6 jugadores, también cuando dos comparten casilla y en una pizarra vista desde el fondo del aula.
 - **El dado**: grande, con su tirada animada y el resultado clarísimo.

@@ -121,7 +121,7 @@ test('migración 450: solo añade, no toca los datos que había, y repetirla no 
   db.close();
 });
 
-test('contenido oficial con imagen: los 22 planetas con preguntas de texto, sin errores, numeradas desde el 101 y sin banderas fuera de su planeta', () => {
+test('contenido oficial con imagen: los 24 planetas con preguntas de texto, sin errores, numeradas desde el 101 y sin banderas fuera de su planeta', () => {
   const content = fileURLToPath(new URL('../../content/', import.meta.url));
   const images = JSON.parse(readFileSync(join(content, 'images.json'), 'utf8'));
   const manifest = JSON.parse(readFileSync(join(content, 'packs.manifest.json'), 'utf8'));

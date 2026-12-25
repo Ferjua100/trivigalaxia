@@ -249,6 +249,51 @@ function chart(w, h, { limp = false } = {}) {
   ];
 }
 
+// ───────────────────────── Planeta Tictac ─────────────────────────
+// Un despertador hecho planeta: el globo es la esfera, con su aro, dos campanas, patitas y las agujas dando la vuelta despacio. Su guardián lleva las agujas de bigote y un reloj de arena en la mano.
+const withClock = (pack) => pack.id === 'relojes';
+/** Cifras a trazos (la fuente del juego no se puede dar por cargada dentro de un dibujo): 12, 3, 6 y 9, centradas en (0, 0) y de 12 de alto. */
+const CLOCK_DIGITS = [
+  [0, 'M-7-4L-4.5-6V6M0.5-3.4C1-7 7.4-7 7-3C6.7-0.6 2-2 0.6 6H7.4'], [90, 'M-3-5C1.5-8 4.6-1.6-0.4-0.4C5.6 0.4 3.4 8-3.4 5.2'],
+  [180, 'M2.6-6C-1.6-4-3.4-0.6-3.4 2.2A3.4 3.7 0 1 0 3.4 2.2A3.4 3.7 0 0 0-3.2 1.4'], [270, 'M-2.6 6C1.6 4 3.4 0.6 3.4-2.2A3.4 3.7 0 1 0-3.4-2.2A3.4 3.7 0 0 0 3.2-1.4'],
+];
+/** Aguja apuntando hacia arriba desde (0, 0), con la punta en flecha. */
+const clockHand = (long, w, color, edge) => P(`M${f(-w * 0.42)} ${f(w * 0.9)}L${f(-w * 0.5)} ${f(-long * 0.62)}H${f(-w)}L0 ${f(-long)}L${f(w)} ${f(-long * 0.62)}H${f(w * 0.5)}L${f(w * 0.42)} ${f(w * 0.9)}Z`, color, stroke(edge, 2));
+/** Campana de despertador apoyada en (0, 0), hacia arriba. */
+const alarmBell = (r, color, edge, w = 2.4) => [P(`M0 4V${f(-r * 0.4)}`, null, stroke(edge, r * 0.42)), P(`M${f(-r)} 0A${f(r)} ${f(r * 0.98)} 0 0 1 ${f(r)} 0Q0 ${f(r * 0.34)} ${f(-r)} 0Z`, color, stroke(edge, w)), P(`M${f(-r * 0.62)} ${f(-r * 0.22)}Q${f(-r * 0.5)} ${f(-r * 0.66)} ${f(-r * 0.1)} ${f(-r * 0.76)}`, null, stroke('#FFFFFF', r * 0.13, { opacity: 0.75 })), C(0, -r * 1.08, r * 0.2, color, stroke(edge, w * 0.8))];
+/** Reloj de arena de h de alto, centrado en (0, 0). `left` = parte de la arena que queda arriba. */
+function hourglass(h, { left = 0.6 } = {}) {
+  const y = h / 2, x = h * 0.3, wood = '#B9773B', edge = '#5C3A21', sand = '#FFC64D', bulb = (sg) => `M${f(-x * 0.78)} ${f(sg * (y - 5))}C${f(-x * 0.8)} ${f(sg * h * 0.2)} ${f(-2.6)} ${f(sg * h * 0.12)} -2 0H2C2.600 ${f(sg * h * 0.12)} ${f(x * 0.8)} ${f(sg * h * 0.2)} ${f(x * 0.78)} ${f(sg * (y - 5))}Z`;
+  const top = y - 8 - (y - 14) * (1 - left), w = x * 0.66 * (0.5 + left * 0.5), low = x * 0.68;
+  return [
+    P(bulb(-1), '#E8F7FF', stroke(edge, 2.2)), P(bulb(1), '#E8F7FF', stroke(edge, 2.2)),
+    left > 0 ? P(`M${f(-w)} ${f(-top)}Q${f(-w * 0.8)} ${f(-h * 0.14)} 0 -2Q${f(w * 0.8)} ${f(-h * 0.14)} ${f(w)} ${f(-top)}Z`, sand) : null,
+    P(`M0 0V${f(y - 8)}`, null, stroke(sand, 2)), P(`M${f(-low)} ${f(y - 6)}Q${f(-low * 0.5)} ${f(y - 8 - h * 0.16 * (1.3 - left))} 0 ${f(y - 9 - h * 0.2 * (1.3 - left))}Q${f(low * 0.5)} ${f(y - 8 - h * 0.16 * (1.3 - left))} ${f(low)} ${f(y - 6)}Z`, sand),
+    P(`M${f(-x * 0.48)} ${f(-y + 9)}Q${f(-x * 0.46)} ${f(-h * 0.24)} ${f(-x * 0.24)} ${f(-h * 0.15)}`, null, stroke('#FFFFFF', 2.4, { opacity: 0.9 })),
+    [-1, 1].map((sg) => [R(-x, sg > 0 ? y - 6 : -y, x * 2, 6.4, 3, wood, stroke(edge, 2.2)), P(`M${f(-x + 4)} ${f(sg > 0 ? y - 4 : -y + 2.2)}H${f(x * 0.4)}`, null, stroke('#FFFFFF', 1.6, { opacity: 0.45 }))]),
+  ];
+}
+
+// ───────────────────────── Planeta Hucha ─────────────────────────
+// Una hucha de barro pintada a mano: redonda, con orejas de osito, patas cortas, cenefa, ranura arriba y monedas en órbita. Las monedas llevan una estrella: son de la galaxia, no de un país.
+const withMoneybox = (pack) => pack.id === 'dinero';
+const COIN = '#FFCB3D';
+/** Moneda de radio r centrada en (0, 0). */
+const starCoin = (r, color = COIN) => [C(0, 0, r, color, stroke(ink(color, 0.45), Math.max(1.6, r * 0.13))), C(0, 0, r * 0.74, tint(color, 0.35), stroke(shade(color, 0.2), Math.max(1, r * 0.08))), P(starD(0, r * 0.03, r * 0.5, r * 0.24), shade(color, 0.28)), P(`M${f(-r * 0.6)} ${f(-r * 0.34)}A${f(r * 0.7)} ${f(r * 0.7)} 0 0 1 ${f(-r * 0.1)} ${f(-r * 0.68)}`, null, stroke('#FFFFFF', Math.max(1.2, r * 0.13), { opacity: 0.9 }))];
+/** Ranura con su borde y una moneda a medio entrar. w = ancho; `up` = cuánto asoma la moneda. */
+function coinSlot(w, { up = 0.72, coin = COIN, rim = COIN, cls = null } = {}) {
+  const r = w * 0.43, edge = ink(rim, 0.42), clip = `M${f(-w)} ${f(-w * 1.6)}H${f(w)}V0H${f(-w)}Z`;
+  return { r, clip, back: [R(-w / 2 - 5, -6.5, w + 10, 15, 7.5, rim, stroke(edge, 2.4)), R(-w / 2, -2.6, w, 7.4, 3.7, '#3A1633')], coin: g({ class: cls }, [g({ transform: `translate(0 ${f(r * (1 - 2 * up))})` }, starCoin(r, coin))]) };
+}
+/** Oreja redonda de barro centrada en (0, 0). */
+const clayEar = (r, color, inner, edge, w = 2.6) => [C(0, 0, r, color, stroke(edge, w)), C(0, r * 0.12, r * 0.56, inner)];
+/** La cenefa: una franja con picos y puntos, de x0 a x1 a la altura y. `step` tiene que dividir el ancho si se repite. */
+function clayBand(x0, x1, y, h, step, { band, line, dot }) {
+  let zig = '', dots = [];
+  for (let x = x0, i = 0; x < x1 - 0.1; x += step, i++) { zig += `${i ? 'L' : 'M'}${f(x)} ${f(y + h * 0.78)}L${f(x + step / 2)} ${f(y + h * 0.22)}`; dots.push(C(x + step, y + h * 0.42, h * 0.09, dot)); }
+  return [R(x0, y, x1 - x0, h, 0, band), P(`${zig}L${f(x1)} ${f(y + h * 0.78)}`, null, stroke(line, h * 0.13)), dots, P(`M${f(x0)} ${f(y)}H${f(x1)}M${f(x0)} ${f(y + h)}H${f(x1)}`, null, stroke(line, h * 0.08))];
+}
+
 // ───────────────────────── planeta ─────────────────────────
 function grey(c, amt = 0.78) { const [h, s, l] = hsl(c); return mix(fromHsl(h, s * (1 - amt), l * 0.62 + 0.06), '#2A3270', 0.42); }
 
@@ -262,8 +307,8 @@ export function planetEl(pack, { size = 160, locked = false, animated = true, fa
   const raw = pack.colors ?? ['#4CC9F0', '#4361EE', '#B5E48C'];
   const [c0, c1, c2] = (locked ? raw.map((c) => grey(c)) : raw).concat(['#FFFFFF', '#FFFFFF']).slice(0, 3);
   const rnd = rng(`planet:${pack.id ?? 'x'}`);
-  const hasRings = style === 'rings', flags = withFlags(pack), compass = withCompass(pack);
-  const rad = hasRings ? 54 : flags || compass ? 57 : 66, H = rad * 2, cx = 100, cy = flags ? 109 : 100;     // con banderas, más abajo: arriba va el mástil
+  const hasRings = style === 'rings', flags = withFlags(pack), compass = withCompass(pack), clock = withClock(pack), box = withMoneybox(pack);
+  const rad = hasRings ? 54 : flags || compass || box ? 57 : clock ? 60 : 66, H = rad * 2, cx = 100, cy = flags ? 109 : box ? 112 : clock ? 107 : 100;     // más abajo si arriba va algo: el mástil, las campanas o la moneda
   const tone = (c) => (locked ? grey(c) : c), flagCols = [c2, '#FFFFFF', '#2EC4B6', c1, '#FF9ECD'].map((c, i) => (i % 3 ? tone(c) : c));   // c1 y c2 ya vienen en gris
   const anim = animated && !locked;
   const d = defs();
@@ -274,7 +319,9 @@ export function planetEl(pack, { size = 160, locked = false, animated = true, fa
 
   // ── superficie ──
   const off = rnd.r(0, TILE - H);
-  const t = TEX[style]({ rnd, H, c0, c1, c2, d, R: rad, cols: flags ? [c1, c2, flagCols[2], tint(c0, 0.75), c1, c2] : null });
+  const own = clock ? [0.16, 0.42, 0.68].map((k, i) => P(bandD(H * k, H * (k + 0.15), 4, 2, i * 2, 5, 3, i), mix(c0, i % 2 ? c1 : c2, 0.16)))       // nubes suaves: encima van las cifras
+    : box ? [P(blobD(rnd, 40, H * 0.12, 26, 9) + blobD(rnd, 170, H * 0.16, 30, 8) + blobD(rnd, 96, H * 0.93, 34, 7), shade(c0, 0.16), { opacity: 0.5 }), clayBand(0, TILE, H * 0.64, H * 0.24, 33, { band: c1, line: tint(c0, 0.8), dot: c2 })] : null;
+  const t = own ? { tex: own } : TEX[style]({ rnd, H, c0, c1, c2, d, R: rad, cols: flags ? [c1, c2, flagCols[2], tint(c0, 0.75), c1, c2] : null });
   const layer = (nodes, cls) => {
     if (!nodes?.length) return null;
     if (!anim) return g({ transform: `translate(${f(cx - rad - off)} ${cy - rad})` }, nodes);
@@ -338,6 +385,30 @@ export function planetEl(pack, { size = 160, locked = false, animated = true, fa
 
   // ── adornos fijos por estilo (sobresalen de la silueta) ──
   const deco = [];
+  if (clock) {      // campanas, martillo y patas por detrás; aro, cifras y agujas por delante
+    const rim = c1, edge = ink(c1, 0.55), at = (a, long, kids) => { const [x, y] = polar(cx, cy, long, a); return g({ transform: `translate(${x} ${y}) rotate(${a + 90})` }, kids); };
+    deco.push({ behind: true, node: [
+      [56, 124].map((a) => at(a, rad + 6, [P('M0-8V14', null, stroke(edge, 12)), P('M0-8V13', null, stroke(tint(rim, 0.25), 7))])),
+      P(`M${cx - 15} ${cy - rad - 8}V${cy - rad - 21}Q${cx} ${cy - rad - 35} ${cx + 15} ${cy - rad - 21}V${cy - rad - 8}`, null, stroke(edge, 8)), P(`M${cx - 15} ${cy - rad - 8}V${cy - rad - 21}Q${cx} ${cy - rad - 35} ${cx + 15} ${cy - rad - 21}V${cy - rad - 8}`, null, stroke(tint(rim, 0.35), 3.8)),
+      g({ class: anim ? 'tga-wob' : null }, [P(`M${cx} ${cy - rad}V${cy - rad - 15}`, null, stroke(edge, 6)), R(cx - 8, cy - rad - 21, 16, 9, 4, tone('#FFFFFF'), stroke(edge, 2.2))]),
+      [-128, -52].map((a) => at(a, rad + 7, alarmBell(22, c2, ink(c2, 0.48), 2.6))),
+    ] });
+    const hand = (cls, turn, node) => g({ transform: `translate(${cx} ${cy}) rotate(${turn})` }, [g({ class: anim ? cls : null }, node)]);
+    deco.push({ node: [
+      C(cx, cy, rad - 3, null, stroke(edge, 15)), C(cx, cy, rad - 3, null, stroke(rim, 10.6)), P(`M${polar(cx, cy, rad - 0.6, 168).join(' ')}A${rad - 0.6} ${rad - 0.6} 0 0 1 ${polar(cx, cy, rad - 0.6, 285).join(' ')}`, null, stroke(tint(rim, 0.6), 2.4, { opacity: locked ? 0.3 : 0.9 })),
+      Array.from({ length: 12 }, (_, i) => (i % 3 ? C(...polar(cx, cy, rad - 17, i * 30 - 90), 2.2, edge) : null)),
+      CLOCK_DIGITS.map(([a, dd]) => { const [x, y] = polar(cx, cy, rad - 20.5, a - 90); return g({ transform: `translate(${x} ${y}) scale(1.08)` }, [P(dd, null, stroke(edge, 3))]); }),
+      hand('tga-hand-h', -54, clockHand(24, 5.4, c1, edge)), hand('tga-hand-m', 62, clockHand(37, 4.4, tone('#FF5A4F'), edge)), C(cx, cy, 5.4, c2, stroke(edge, 2.2)),
+    ] });
+  }
+  if (box) {        // orejas y patas por detrás y, arriba, la ranura con una moneda que entra
+    const edge = ink(c1, 0.5), gold = tone(COIN), slot = coinSlot(48, { coin: gold, rim: gold, cls: anim ? 'tga-dip' : null }), y = cy - rad * 0.72;
+    deco.push({ behind: true, node: [
+      [62, 118].map((a) => { const [x, y] = polar(cx, cy, rad + 1, a); return E(x, y, 11.5, 9.5, mix(c0, c1, 0.42), stroke(edge, 2.6)); }),
+      [-1, 1].map((sg) => { const [x, y] = polar(cx, cy, rad + 5, sg < 0 ? -143 : -37); return g({ transform: `translate(${x} ${y})` }, clayEar(16, mix(c0, c1, 0.12), mix(c0, c1, 0.62), edge)); }),
+    ] });
+    deco.push({ node: g({ transform: `translate(${cx} ${f(y)})` }, [slot.back, g({ 'clip-path': d.clip(P(slot.clip)) }, slot.coin), P('M-19 6.600H19', null, stroke(tint(gold, 0.6), 1.6))]) });
+  }
   if (style === 'crystals') {
     const angs = [rnd.r(-70, -40), rnd.r(-150, -120), rnd.r(15, 45), rnd.r(120, 160)];
     angs.forEach((a, i) => {
@@ -369,10 +440,10 @@ export function planetEl(pack, { size = 160, locked = false, animated = true, fa
 
   // ── lunas ──
   const moons = [];
-  const nMoons = locked || flags || compass ? 0 : hasRings ? (rnd() > 0.5 ? 1 : 0) : [0, 1, 1, 2, 0][rnd.i(0, 4)];
+  const nMoons = locked || flags || compass || clock ? 0 : box ? 2 : hasRings ? (rnd() > 0.5 ? 1 : 0) : [0, 1, 1, 2, 0][rnd.i(0, 4)];
   for (let i = 0; i < nMoons; i++) {
-    const mr = rnd.r(6.5, 9.5) - i * 2, mc = [tint(c2, 0.35), '#E8ECFF', tint(c1, 0.5)][rnd.i(0, 2)], rot = rnd.r(-26, 26) + i * 40;
-    const moon = () => g(null, [C(0, 0, mr, d.rad([[0, tint(mc, 0.5)], [0.6, mc], [1, shade(mc, 0.38)]]), stroke(ink(mc, 0.5), 1.8)), C(mr * 0.25, mr * 0.2, mr * 0.26, shade(mc, 0.25), { opacity: 0.6 }), C(-mr * 0.3, -mr * 0.1, mr * 0.16, shade(mc, 0.25), { opacity: 0.6 })]);
+    const mr = rnd.r(6.5, 9.5) - i * 2, mc = [tint(c2, 0.35), '#E8ECFF', tint(c1, 0.5)][rnd.i(0, 2)], rot = box ? 14 - i * 34 : rnd.r(-26, 26) + i * 40;
+    const moon = () => (box ? g(null, starCoin(12 - i * 2.5)) : g(null, [C(0, 0, mr, d.rad([[0, tint(mc, 0.5)], [0.6, mc], [1, shade(mc, 0.38)]]), stroke(ink(mc, 0.5), 1.8)), C(mr * 0.25, mr * 0.2, mr * 0.26, shade(mc, 0.25), { opacity: 0.6 }), C(-mr * 0.3, -mr * 0.1, mr * 0.16, shade(mc, 0.25), { opacity: 0.6 })]));
     if (anim) {
       const k = i ? 'b' : 'a';
       // los transform de atributo son la pose de reposo (sin animación / reducir movimiento)
@@ -387,7 +458,7 @@ export function planetEl(pack, { size = 160, locked = false, animated = true, fa
   // ── cara opcional ──
   let faceNode = null;
   if (face && !locked) {
-    const er = rad * 0.13, ey = cy + rad * 0.06, ex = rad * 0.3;
+    const er = rad * 0.13, ey = cy + rad * (box ? -0.09 : 0.06), ex = rad * 0.3;
     faceNode = g(null, [
       g({ fill: '#FF7FA5', opacity: 0.6 }, [E(cx - ex - er * 1.5, ey + er * 1.7, er * 1.05, er * 0.66), E(cx + ex + er * 1.5, ey + er * 1.7, er * 1.05, er * 0.66)]),
       g({ class: anim ? 'tga-blink' : null }, [[-1, 1].map((sg) => [E(cx + sg * ex, ey, er * 1.16, er * 1.3, '#FFFFFF'), eye(cx + sg * ex, ey + 0.4, er)])]),
@@ -406,7 +477,7 @@ export function planetEl(pack, { size = 160, locked = false, animated = true, fa
 }
 
 // ───────────────────────── jefes (guardianes) ─────────────────────────
-// Silueta por estilo + rasgos por semilla (cuernos, dientes, n.º de ojos) → 23 guardianes distintos (el de Banderas, además, con las suyas).
+// Silueta por estilo + rasgos por semilla (cuernos, dientes, n.º de ojos) → un guardián distinto por planeta (y los de Banderas, Brújula, Tictac y Hucha, además, con los suyos).
 const BODY = {
   rings: 'M100 52C140 52 160 82 160 114C160 148 136 170 100 170C64 170 40 148 40 114C40 82 60 52 100 52Z',
   stripes: 'M100 44C132 44 150 76 152 112C154 150 132 172 100 172C68 172 46 150 48 112C50 76 68 44 100 44Z',
@@ -424,7 +495,9 @@ const BODY = {
  */
 export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false, title } = {}) {
   const style = BODY[pack.style] ? pack.style : 'spots';
-  const [c0, c1, c2] = (pack.colors ?? ['#4CC9F0', '#4361EE', '#B5E48C']).concat(['#FFFFFF', '#FFFFFF']).slice(0, 3);
+  const flags = withFlags(pack), compass = withCompass(pack), clock = withClock(pack), box = withMoneybox(pack);
+  const own = (pack.colors ?? ['#4CC9F0', '#4361EE', '#B5E48C']).concat(['#FFFFFF', '#FFFFFF']).slice(0, 3);
+  const [c0, c1, c2] = clock ? [tint(own[1], 0.26), own[1], own[2]] : own;      // el de Tictac es la caja del reloj: el color claro de su planeta se queda para la esfera
   mood = { defiant: 'desafiante', hurt: 'danado', 'dañado': 'danado', defeated: 'vencido' }[mood] ?? mood;
   if (!BOSS_MOODS.includes(mood)) mood = 'desafiante';
   const rnd = rng(`boss:${pack.id ?? 'x'}`);
@@ -437,8 +510,8 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
   const pop = lum(c2) > 0.92 ? '#FFD166' : c2;
   const o = (w = 3) => stroke(I, w);
   const ko = mood === 'vencido', hurt = mood === 'danado';
-  const flags = withFlags(pack), compass = withCompass(pack), flagCols = [pop, '#FFFFFF', '#2EC4B6', c1, '#FF9ECD'];
-  const horn = rnd.i(0, 4), teeth = rnd.i(0, 2), cyclops = !flags && !compass && rnd() < 0.22, tail = !flags && !compass && rnd() > 0.5;
+  const flagCols = [pop, '#FFFFFF', '#2EC4B6', c1, '#FF9ECD'];
+  const horn = rnd.i(0, 4), teeth = rnd.i(0, 2), custom = flags || compass || clock || box, cyclops = !custom && rnd() < 0.22, tail = !custom && rnd() > 0.5;
   const clip = d.clip(P(BODY[style]));
   const bodyTop = { rings: 52, stripes: 44, continents: 54, spots: 50, gas: 46, craters: 52, crystals: 46, lava: 54, ice: 48 }[style];
 
@@ -459,6 +532,10 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
   } else if (compass) {     // cuernos de aguja: el rojo señala el norte; caídos si le va mal
     const point = (sg) => { const [a, b] = sg < 0 ? [tint(NEEDLE, 0.3), NEEDLE] : ['#FFFFFF', '#C9D3EA']; return g({ transform: `translate(${100 + sg * 33} 70) rotate(${sg * (ko ? 84 : hurt ? 56 : 26)})` }, [P('M0-44L-11 6H0Z', a), P('M0-44L11 6H0Z', b), P('M-11 6L0-44L11 6', null, o())]); };
     back.push(point(-1), point(1));
+  } else if (clock) {       // campanas de despertador en vez de cuernos: tiesas, torcidas o caídas
+    back.push([-1, 1].map((sg) => g({ transform: `translate(${100 + sg * 40} ${ko ? 58 : 54}) rotate(${sg * (ko ? 74 : hurt ? 50 : 28)})` }, [g({ class: animated && !ko ? 'tga-wob' : null }, alarmBell(20, pop, ink(pop, 0.46), 3))])));
+  } else if (box) {         // orejas de osito
+    back.push([-1, 1].map((sg) => g({ transform: `translate(${100 + sg * (ko ? 52 : 44)} ${ko ? 78 : hurt ? 70 : 63})` }, clayEar(17, G0, mix(c0, c1, 0.62), I, 3))));
   } else if (hornL) back.push(hornL(), g({ transform: 'matrix(-1 0 0 1 200 0)' }, hornL()));
   if (style === 'crystals') back.push([[-28, 70, 76], [0, 100, 50], [26, 130, 74], [-52, 52, 104], [50, 148, 102]].map(([rot, x, y], i) => g({ transform: `translate(${x} ${y}) rotate(${rot})` }, [
     P('M-9 6L-7-18L0-30L7-18L9 6Z', i % 2 ? tint(c0, 0.3) : pop, o(2.6)), P('M0-30L7-18L9 6H0Z', shade(i % 2 ? c0 : pop, 0.25), { opacity: 0.55 }), P('M-4-16V-4', null, stroke('#FFFFFF', 2, { opacity: 0.8 })),
@@ -477,6 +554,10 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
   const ownFlag = !flags || ko ? null : hurt
     ? g({ transform: 'translate(162 146) rotate(10)' }, limpFlag(96, pop, c1))
     : g({ transform: 'translate(163 112) rotate(9)' }, flag(92, -49, 32, { cloth: pop, mark: c1, wood: '#8A6A3A', pole: '#E2B26A', cls: animated ? 'tga-wave tga-wave--l' : null }));
+
+  // el reloj de arena del guardián de Tictac y la moneda grande que levanta el de Hucha
+  const ownGlass = !clock || ko ? null : hurt ? g({ transform: 'translate(174 112) rotate(38)' }, hourglass(48, { left: 0.12 })) : g({ transform: 'translate(170 60) rotate(10)' }, hourglass(54));
+  const ownCoin = !box || ko ? null : g({ transform: hurt ? 'translate(168 116) rotate(24)' : 'translate(170 62) rotate(10)' }, starCoin(hurt ? 17 : 21));
 
   const buckle = () => [C(0, 0, 17, BRASS, stroke(ink(BRASS, 0.5), 2.8)), C(0, 0, 12.6, '#FFFFFF', stroke(ink(BRASS, 0.5), 1.6)), g({ transform: `rotate(${ko ? 130 : hurt ? 70 : 0})` }, rose(11.4))];
 
@@ -500,10 +581,16 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
   else if (style === 'ice') belly.push(P('M30 60H170V84Q160 96 150 84Q140 98 128 84Q118 96 108 84Q98 98 88 84Q78 96 68 84Q58 98 48 84Q38 94 30 84Z', '#FFFFFF', { opacity: 0.85 }), g({ fill: '#FFFFFF', opacity: 0.8 }, [spark(60, 136, 5, false), spark(144, 150, 4, false)]));
   else if (style === 'crystals') belly.push(g({ opacity: 0.5 }, [P('M100 46L142 70L100 96Z', tint(c0, 0.5)), P('M100 46L58 70L100 96Z', mix(c0, c1, 0.35)), P('M42 108L58 70L100 96L70 150Z', tint(c0, 0.25)), P('M158 108L142 70L100 96L130 150Z', mix(c0, c1, 0.6)), P('M70 150L100 96L130 150L100 172Z', mix(c0, c1, 0.3))]));
   else belly.push(g({ fill: c1, opacity: 0.35 }, [P('M30 96Q100 84 170 96V106Q100 94 30 106Z', false)]));
-  belly.push(E(100, 142, 34, 26, bc, { opacity: style === 'crystals' ? 0.5 : 0.75 }));
+  if (clock) {      // la esfera ocupa toda la barriga, y la cara va dentro
+    const at = (i, long) => polar(100, 113, long, i * 30 - 90);
+    belly.length = 0;
+    belly.push(C(100, 113, 53, null, stroke(I, 7)), C(100, 113, 53, d.rad([[0, tint(own[0], 0.5)], [0.7, own[0]], [1, mix(own[0], c1, 0.28)]]), stroke(pop, 3.4)),
+      Array.from({ length: 12 }, (_, i) => P(`M${at(i, 48).join(' ')}L${at(i, i % 3 ? 45 : 40.5).join(' ')}`, null, stroke(I, i % 3 ? 2.4 : 4))));
+  } else if (box) belly.splice(0, belly.length, P(blobD(rnd, 66, 84, 16, 7) + blobD(rnd, 146, 104, 10, 12), shade(c0, 0.16), { opacity: 0.45 }), clayBand(37, 163, 140, 22, 18, { band: c1, line: tint(c0, 0.8), dot: pop }));
+  else belly.push(E(100, 142, 34, 26, bc, { opacity: style === 'crystals' ? 0.5 : 0.75 }));
 
   // ── cara ──
-  const ey = 104, ex = cyclops ? 0 : 23, er = cyclops ? 15 : 11.5;
+  const ey = clock ? 97 : 104, ex = cyclops ? 0 : 23, er = cyclops ? 15 : 11.5;
   const eyes = [];
   const sides = cyclops ? [0] : [-1, 1];
   for (const sg of sides) {
@@ -515,7 +602,7 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
   const brow = ko ? null : hurt
     ? P(cyclops ? 'M84 82Q100 76 116 84' : 'M64 88Q74 80 88 84M112 82Q124 78 136 86', null, stroke(I, 5))
     : P(cyclops ? 'M80 80L100 88L120 80' : 'M62 80L90 91M138 80L110 91', null, stroke(I, 6.5));
-  const my = 128;
+  const my = box ? 124 : clock ? (ko ? 137 : 131) : 128;
   let mouth;
   if (ko) mouth = [P(`M86 ${my}Q100 ${my - 8} 114 ${my}`, null, stroke(DK, 4)), P(`M100 ${my - 3}c-7 0-8 14 0 14s7-14 0-14Z`, '#FF7A9A', stroke(ink('#FF7A9A', 0.6), 2))];
   else if (hurt) mouth = [P(`M82 ${my + 2}q4.5-6 9 0t9 0t9 0t9 0`, null, stroke(DK, 4))];
@@ -526,7 +613,9 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
   }
   const faceG = g(null, [
     g({ fill: '#FF7FA5', opacity: 0.55 }, [E(62, 122, 10, 6.4), E(138, 122, 10, 6.4)]),
-    g({ class: animated && !ko ? 'tga-blink' : null }, eyes), brow, mouth,
+    g({ class: animated && !ko ? 'tga-blink' : null }, eyes), clock && brow ? g({ transform: 'translate(0 -7)' }, brow) : brow, mouth,
+    // el bigote son las dos agujas: hacia arriba si está contento y colgando (a las ocho y veinte) si le va mal
+    clock ? g({ transform: 'translate(100 117)' }, [clockHand(27, 5, c1, I), clockHand(37, 4.2, '#FF5A4F', I)].map((n, i) => g({ transform: `rotate(${(i ? 1 : -1) * (ko ? 122 : hurt ? 108 : 82)})` }, n)).concat(C(0, 0, 5, pop, stroke(I, 2.2)))) : null,
   ]);
 
   // ── corona y efectos de estado ──
@@ -538,6 +627,8 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
   const fx = [];
   if (ko) {
     if (compass) fx.push(g({ transform: 'translate(68 180) rotate(-8)' }, chart(50, 20)), g({ transform: 'translate(114 176) rotate(20) scale(.8)' }, buckle()));
+    if (clock) fx.push(g({ transform: 'translate(70 181) rotate(84)' }, hourglass(44, { left: 0 })));
+    if (box) fx.push([[60, 182, 9], [77, 185, 8], [118, 184, 9.5], [137, 181, 7.5]].map(([x, y, r]) => g({ transform: `translate(${x} ${y}) rotate(${x}) scale(1 .82)` }, starCoin(r))));
     if (flags) fx.push(bunting((t) => [44 + 98 * t, 164 + 46 * t * (1 - t) + 10 * t], 7, 14, flagCols, { edge: c1 }));
     fx.push(crown('translate(160 174) rotate(24) scale(0.9)'));
     fx.push(g({ transform: 'translate(29 150) rotate(-15)' }, [P('M0 0V-64', null, stroke('#6B4423', 6.5)), P('M0 0V-64', null, stroke('#C08A4E', 3)), P('M1-63Q10-70 18-63T34-61V-41Q26-45 18-41T1-41Z', '#FFFFFF', stroke('#8E9BD8', 2.6)), P('M6-56Q12-60 17-56', null, stroke('#DCE4FF', 2))]));
@@ -547,13 +638,13 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
     if (hurt) {
       fx.push(g({ transform: 'translate(132 84) rotate(-24)' }, [R(-14, -6, 28, 12, 6, '#FFD9B8', stroke('#B9805A', 2)), R(-5, -6, 10, 12, 0, '#FFF1E0'), g({ fill: '#B9805A' }, [C(-9.5, 0, 1.1), C(9.5, 0, 1.1)])]));
       fx.push(P('M36 76c-7 9-9 14-5 18s11 0 9-7Z', '#9BE3FF', stroke('#3A8CC4', 2.2)));
-      fx.push(g({ fill: '#FFFFFF', transform: flags || compass ? 'translate(-100 -28)' : null }, [spark(160, 60, 7, '#FFD166', { class: animated ? 'tga-twinkle' : null }), spark(172, 78, 4, false, { class: animated ? 'tga-twinkle tga-d2' : null })]));
-    } else fx.push(g({ fill: pop, ...stroke(I, 2) }, [P('M24 62l4 10l10 2l-9 5l1 10l-8-7l-10 3l5-9l-6-8l10 1Z'), flags || compass ? null : P('M172 58l3 7l7 1l-6 4l1 7l-6-5l-7 2l3-6l-4-6l7 1Z')]));
+      fx.push(g({ fill: '#FFFFFF', transform: custom ? 'translate(-100 -28)' : null }, [spark(160, 60, 7, '#FFD166', { class: animated ? 'tga-twinkle' : null }), spark(172, 78, 4, false, { class: animated ? 'tga-twinkle tga-d2' : null })]));
+    } else fx.push(g({ fill: pop, ...stroke(I, 2) }, [P('M24 62l4 10l10 2l-9 5l1 10l-8-7l-10 3l5-9l-6-8l10 1Z'), custom ? null : P('M172 58l3 7l7 1l-6 4l1 7l-6-5l-7 2l3-6l-4-6l7 1Z')]));
   }
 
   const whole = g({ class: animated ? (ko ? null : 'tga-float') : null, transform: ko ? 'rotate(-7 100 172) translate(0 4)' : null }, [
     back,
-    limb(armL), limb(armR), ownFlag ? [ownFlag, fist] : ownChart ? [ownChart, fist] : null, feet,
+    limb(armL), limb(armR), ownFlag ? [ownFlag, fist] : ownChart ? [ownChart, fist] : ownGlass ? [ownGlass, fist] : ownCoin ? [ownCoin, fist] : null, feet,
     P(BODY[style], G0, o(3.4)),
     g({ 'clip-path': clip }, [belly, compass ? graticule(100, 113, 62, '#FFFFFF', 2, 0.3) : null, E(74, 76, 22, 12, '#FFFFFF', { opacity: 0.32, transform: 'rotate(-30 74 76)' }), P(BODY[style], null, { stroke: shade(c1, 0.2), 'stroke-width': 12, opacity: 0.16, transform: 'translate(-5 -6)' })]),
     P(BODY[style], null, o(3.4)),
@@ -562,6 +653,8 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
     flags && !ko ? g({ 'clip-path': clip }, bunting((t) => [44 + 112 * t, 136 + 66 * t * (1 - t)], 8, 14, flagCols, { edge: c1 })) : null,
     // cinturón con una brújula de hebilla (al vencerlo, se le cae a los pies)
     compass && !ko ? [g({ 'clip-path': clip }, [P('M34 150Q100 172 166 150', null, stroke(ink('#8A5A2B', 0.4), 13)), P('M34 150Q100 172 166 150', null, stroke('#B9773B', 8.5))]), g({ transform: 'translate(100 158)' }, buckle())] : null,
+    // la ranura de la hucha, en la frente
+    box ? g({ transform: 'translate(100 71)' }, coinSlot(38).back) : null,
     faceG,
   ]);
   s.appendChild(g(null, [E(100, 184, 58, 7, '#0B1030', { opacity: 0.25 }), ko ? g(null, [whole]) : whole, fx]));

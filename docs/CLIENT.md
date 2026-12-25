@@ -898,6 +898,8 @@ grid.setOptions(q.options, { images: q.optionImages });    // también AnswerGri
   llámalo al contestar o al acabarse el tiempo (`showExplanation` ya lo hace). `projector: true` = texto enorme para el modo clase. La categoría sale como chip con su planeta; la dificultad, como chip con
   tres puntos (verde/ámbar/rojo; Experto, cuatro violetas); la explicación la «dice» Lumi (contenta si acertaste, de ánimo si no). Si la pantalla ya enseña
   el progreso con `QuestionProgress`, no pases `number`/`total`.
+- **Cifras con su signo**: el enunciado, las respuestas, las tarjetas y la explicación pasan por `juntas()` (`ui/juntas.js`), que cambia el espacio de «8,50 €», «20 %» o «13,4 s» por uno
+  que no se parte, solo al pintar. El texto que se compara, se manda o se lee en voz alta no cambia. Las respuestas solo parten con guion las palabras de 10 letras o más.
 - `DifficultyChip(1|2|3|4)` (chip «Fácil/Media/Difícil/Experto» con puntos) y `DifficultyIcon(1|2|3|4|'auto')` (barras tipo
   cobertura; `'auto'` = cerebro) para selectores: `Segmented({ options: [{ value: 1, label: 'Fácil', icon: DifficultyIcon(1) }, ...] })`.
   **Experto (4, decisión del dueño)**: color propio violeta (`--expert`, sobre papel `--expert-paper`) y una barra (o punto) más:
@@ -1166,7 +1168,7 @@ await ctx.session.refresh();
 | `StatTile({ icon, value, label, tone: 'accent'\|'ok'\|'info'\|'xp'\|'bad' })` | casilla de dato (perfil, resultados, estadísticas). `setValue(v)` |
 
 ```js
-ModeCard({ title: 'Campaña', sub: 'Planeta 3 de 24', tone: 'violet', art: planetEl(pack, { size: null, animated: false }), progress: 3 / 24, href: '#/aventura' })
+ModeCard({ title: 'Campaña', sub: 'Planeta 3 de 26', tone: 'violet', art: planetEl(pack, { size: null, animated: false }), progress: 3 / 26, href: '#/aventura' })
 MissionRow({ icon: 'fuego', title: 'Acierta 5 seguidas', value: 3, goal: 5, reward: { coins: 80 },
   onClaim: async (row, btn) => { const r = await ctx.api.post(`/missions/${id}/claim`); await ctx.chrome.topbar.coins.collect(btn, r.rewards.coins); await ctx.session.refresh(); } })
 ```

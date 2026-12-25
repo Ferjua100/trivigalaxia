@@ -10,6 +10,7 @@ import { FORMAT_NAMES } from '/shared/formats.js';
 import { glyph } from './glyphs.js';
 import { Button } from './button.js';
 import { Picture, openPictures } from './picture.js';
+import { juntas } from './juntas.js';
 
 /** Letras de las tarjetas (columna derecha al unir y todas al ordenar): se ven en la pizarra y son también su tecla. */
 export const CARD_LETTERS = ['A', 'B', 'C', 'D', 'E'];
@@ -26,7 +27,7 @@ const longest = (text) => Math.max(1, ...text.split(/[\s-]+/).map((w) => w.lengt
 
 /** Texto de una tarjeta. Apunta las letras de su palabra más larga: si no cabe entera, el CSS baja la letra hasta que quepa. */
 function setText(node, text) {
-  node.textContent = text;
+  node.textContent = juntas(text);
   node.style.setProperty('--long', longest(text));
   return node;
 }

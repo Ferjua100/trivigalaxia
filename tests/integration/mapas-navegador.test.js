@@ -87,7 +87,7 @@ test('en una sala, con un móvil: se ven las cuatro respuestas, el guía no pisa
   let antes = '';
   for (let i = 0; i < 5; i++) {
     antes = await (await page.waitForFunction((x) => { const e = [...document.querySelectorAll('.qcard__text')].find((el) => el.getClientRects().length); return e && e.textContent !== x && !document.querySelector('.qcard.is-explained') && e.textContent; }, antes, { timeout: 20_000 })).jsonValue();
-    const q = quiero.find((one) => one.q === antes);
+    const q = quiero.find((one) => one.q === antes.replaceAll('\u00a0', ' '));   // «300 km» se pinta sin partirse (ui/juntas.js)
     for (const [width, height] of [[360, 640], [390, 844]]) {
       await page.setViewportSize({ width, height }); await page.waitForTimeout(450);
       const v = await page.evaluate(() => {

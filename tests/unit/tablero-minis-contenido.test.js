@@ -1,4 +1,4 @@
-// «El Gran Viaje» en línea: el contenido DE VERDAD de los seis minijuegos. Se mira todo lo que puede salir (los 24 planetas, los tres niveles) y se
+// «El Gran Viaje» en línea: el contenido DE VERDAD de los seis minijuegos. Se mira todo lo que puede salir (los 26 planetas, los tres niveles) y se
 // busca lo que no se podría jugar: lo que no da tiempo a leer, lo que tiene dos respuestas buenas, las frases que no son verdad ni mentira claras.
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
@@ -30,8 +30,8 @@ const plain = (text) => text.trim().toLowerCase();
 const material = (options = {}) => createMaterial(ctx, { packIds, asked: [], userIds: [], rng: createRng(7), ...options });
 const people = (...levels) => levels.map((difficulty, i) => ({ id: `p${i + 1}`, difficulty, forgiven: false }));
 
-test('hay de sobra en los tres niveles, y de los 24 planetas salen casi todos', () => {
-  assert.equal(packIds.length, 24);
+test('hay de sobra en los tres niveles, y de los 26 planetas salen casi todos', () => {
+  assert.equal(packIds.length, 26);
   const least = { cielo: 300, motor: 98, fila: 65, luces: 190, estrellas: 85, caza: 130, cazaTexto: 200 };
   for (const mode of MODES) for (const level of LEVELS) {
     const list = servable(mode, level);
@@ -43,7 +43,7 @@ test('hay de sobra en los tres niveles, y de los 24 planetas salen casi todos', 
 test('«A todo motor» en Fácil: al menos 130 respuestas de un número o de 6 letras como mucho, de todos los planetas', () => {
   const list = servable('motor', 1);
   assert.ok(list.length >= 130, `${list.length}`);
-  assert.equal(new Set(list.map((q) => q.packId)).size, 24);
+  assert.equal(new Set(list.map((q) => q.packId)).size, 26);
   for (const q of list) assert.ok(String(q.a).replace(/\P{L}/gu, '').length <= FORMAT_LIMITS.easyLetters, q.id);
 });
 
@@ -152,14 +152,14 @@ test('de dónde salen: planetas de la partida, lo que nadie ha visto delante, y 
   assert.ok(!m.pick({ mode: 'cielo', difficulty: 2, count: 999 }).some((other) => other.id === q.id));
 });
 
-test('A todo motor en Fácil: de los 24 planetas, menos los que el profe ha apagado', (t) => {
+test('A todo motor en Fácil: de los 26 planetas, menos los que el profe ha apagado', (t) => {
   const from = (difficulty) => new Set(material({ packIds: ['mates'] }).pick({ mode: 'motor', difficulty, count: 999 }).map((q) => q.packId));
-  assert.equal(from(1).size, 24);
+  assert.equal(from(1).size, 26);
   assert.deepEqual([...from(2)], ['mates']);
   t.after(() => ctx.services.control.update(null, { packs: { lengua: true } }));
   ctx.services.control.update(null, { packs: { lengua: false } });
   assert.equal(from(1).has('lengua'), false);
-  assert.equal(from(1).size, 23);
+  assert.equal(from(1).size, 25);
 });
 
 test('paquetes propios: valen de cualquier nivel si no hay bastantes, y se sigue con ellos aunque se apaguen a media partida', () => {

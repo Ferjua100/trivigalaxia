@@ -2,7 +2,7 @@
 
 Referencia exacta de lo que el servidor ofrece al cliente: REST bajo `/api` y WebSocket en `/ws`.
 Los ejemplos JSON están copiados de respuestas reales de un servidor arrancado con el contenido
-real (24 planetas) y se han vuelto a contrastar con un recorrido completo de principio a fin
+real (26 planetas) y se han vuelto a contrastar con un recorrido completo de principio a fin
 (`tests/journey-kit.js`, el mismo que ejecutan los tests `tests/integration/journey-*.test.js`).
 
 **Empieza por la [Guía rápida para el cliente](#guía-rápida-para-el-cliente)**: dice qué llamar y
@@ -2276,7 +2276,7 @@ y todos los niveles cerrados) y los totales del jugador.
     {"level":10,"boss":true,"questions":12,"lives":3,"unlocked":false,"stars":0,"cleared":false,"bestScore":0,"bestCorrect":0,"attempts":0,"firstClearedAt":null}]},
   {"packId":"animales","name":"Planeta Fauna","subject":"Mundo animal","emoji":"🦁","colors":["#FFB86B","#E07A1F","#7CF5C4"],"style":"spots","owned":false,"off":false,"stars":0,"maxStars":30,"levelsCleared":0,"levelCount":10,"bossBeaten":false,"completed":false,"nextLevel":null,"levels":["… 10 niveles con unlocked:false …"]},
   "… un objeto por planeta, en el orden del manifiesto …"],
- "totals":{"planets":24,"ownedPlanets":4,"stars":3,"maxStars":720,"levelsCleared":1,"levelCount":240,"bossesBeaten":0,"planetsCompleted":0}}
+ "totals":{"planets":26,"ownedPlanets":4,"stars":3,"maxStars":780,"levelsCleared":1,"levelCount":260,"bossesBeaten":0,"planetsCompleted":0}}
 ```
 
 (En la respuesta real `levels` trae siempre los 10 niveles completos; aquí se han recortado.)
@@ -3492,7 +3492,7 @@ cliente lo ve en `user.permissions` al volver a pedir `GET /api/me`.
 #### `PATCH /api/adults/teacher`
 
 **Cuenta de profe** (decisión del dueño, SPEC §5 y §10). Solo una cuenta de profe puede crear clases del modo
-clase (§20.2.8), y en sus clases puede elegir **cualquier planeta del juego** (los 24, aunque esta cuenta no los
+clase (§20.2.8), y en sus clases puede elegir **cualquier planeta del juego** (los 26, aunque esta cuenta no los
 tenga) además de los paquetes de profe, y solo ella los crea (§16). Los alumnos no la necesitan (entran con el código) y no ganan esos
 planetas por jugar. Una cuenta nueva puede nacer como de profe al registrarse con la contraseña de adultos (§2);
 para **convertir una cuenta que ya existe**, este es el **único** sitio: exige sesión de jugador y sesión de adulto
@@ -4442,7 +4442,7 @@ informes ya guardados se conservan. Los **alumnos** no necesitan nada: entran co
 {"t":"error","code":"teacher_required","message":"El modo clase es para profes. Se activa en la Zona de adultos.","re":"room_create"}
 ```
 
-En `config.packIds` el profe puede poner **cualquier planeta del juego** (los 24, aunque su cuenta no los tenga;
+En `config.packIds` el profe puede poner **cualquier planeta del juego** (los 26, aunque su cuenta no los tenga;
 `GET /api/online` → `classPacks`, con `owned` para saber cuáles son suyos), sus paquetes y los encendidos de otros profes (`customPacks`). Los alumnos
 los juegan en la clase pero **no los ganan**: jugar una clase no da planetas a nadie (ni al profe); los premios de
 clase (monedas y XP pequeños, §20.2.5) no cambian. En sala privada y en Batalla rápida todo sigue igual (planetas

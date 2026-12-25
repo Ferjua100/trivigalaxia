@@ -13,7 +13,7 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
   bots: si no hay nadie buscando, se espera o se crea una sala para invitar a un amigo), salas privadas con código para la familia y los
   amigos, y **modo clase** para que el profe lance una partida a toda el aula. El modo clase es solo
   para profes: se activa en la cuenta del profe desde **Zona de adultos › Juego online › Cuenta de
-  profe**, y entonces puede usar en clase los 24 planetas aunque no los tenga (los alumnos entran con
+  profe**, y entonces puede usar en clase los 26 planetas aunque no los tenga (los alumnos entran con
   el código, no necesitan nada y no ganan esos planetas por jugar).
 - **Escalera estelar**: un modo para jugar solo, con la mecánica de los concursos de la tele y el aspecto del juego. 15 preguntas
   de cuatro respuestas, sin reloj y cada una con más premio; se marca una respuesta y se confirma, hay dos estaciones espaciales
@@ -23,15 +23,17 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
   carreras online de 2 a 6 y tableros **a dúo**, y se le puede **enviar uno a un amigo** para comparar cómo os ha salido. Las pistas se adaptan
   al curso (y se pueden cambiar), las ayudas se ganan jugando y no hay reloj ni vidas. Monedas, nivel, logros, misiones y amigos son los mismos.
   El profe puede apagar el juego entero o solo su parte online desde su panel.
-- **24 planetas** y **14.265 preguntas**. En 22 planetas hay 400 de texto (8.800 en total), 100 de cada dificultad, y además 2.207 **con
-  imagen** (unas 100 por planeta, más en las fáciles): dibujos, mapas, relojes, gráficos… El 23, el **Planeta Banderas**, tiene 400
-  preguntas sobre las banderas del mundo, casi todas con imagen. El 24, el **Planeta Brújula**, es de mapas y planos: 200 con dibujo y 200 en las que
-  se contesta **tocando el mapa**. Y en todos, 84 más (85 en Mates y 80 en Brújula; 2.013) de **unir parejas, ordenar y escribir la
-  respuesta**, que dan puntos por la parte acertada. En 13 planetas hay además 445 **con sonido** (voces en inglés, música, animales…);
-  el profe puede apagarlas y cada jugador, quitarlas en Ajustes. Dificultades: Fácil (1.º-2.º),
-  Media (3.º-4.º), Difícil (5.º-6.º) y **Experto** (para retarse, más allá de 6.º), además de la
-  dificultad Automática, que se adapta al jugador (y en 5.º y 6.º puede llegar hasta Experto). Todas con una
-  explicación que se enseña al contestar: fallar también enseña.
+- **26 planetas** y **15.673 preguntas**. En 24 planetas hay 400 de texto (9.600 en total), 100 de cada dificultad, y
+  además 2.607 **con imagen** (unas 100 por planeta, más en las fáciles, y 200 en Tictac y en Hucha): dibujos, mapas,
+  relojes, gráficos… El 23, el **Planeta Banderas**, tiene 400 preguntas sobre las banderas del mundo, casi todas con
+  imagen. El 24, el **Planeta Brújula**, es de mapas y planos: 200 con dibujo y 200 en las que se contesta **tocando
+  el mapa**. El 25 y el 26 son el **Planeta Tictac** (relojes, horas y horarios) y el **Planeta Hucha** (monedas,
+  precios, cambios y ahorro). Y en todos, 84 más (85 en Mates y 80 en Brújula, Tictac y Hucha; 2.173) de **unir
+  parejas, ordenar y escribir la respuesta**, que dan puntos por la parte acertada. En 15 planetas hay además 493
+  **con sonido** (voces en inglés, música, animales…); el profe puede apagarlas y cada jugador, quitarlas en Ajustes.
+  Dificultades: Fácil (1.º-2.º), Media (3.º-4.º), Difícil (5.º-6.º) y **Experto** (para retarse, más allá de 6.º),
+  además de la dificultad Automática, que se adapta al jugador (y en 5.º y 6.º puede llegar hasta Experto). Todas con
+  una explicación que se enseña al contestar: fallar también enseña.
 - **Paquetes de profe**: los profes escriben sus preguntas (o las importan de una hoja de cálculo),
   las usan en clase y en deberes, y pueden ponerlas en la tienda para que los alumnos las consigan con monedas.
   Pueden ser de cuatro respuestas, verdadero o falso, unir, ordenar o escribir, llevar imagen (un dibujo del juego o una foto del profe)
@@ -395,7 +397,7 @@ edad, una sola respuesta indiscutible y nada que pueda asustar u ofender a un ni
 Añade un elemento a la lista `packs`:
 
 ```json
-{ "id": "volcanes", "order": 25, "name": "Planeta Magmar", "subject": "Volcanes y terremotos",
+{ "id": "volcanes", "order": 27, "name": "Planeta Magmar", "subject": "Volcanes y terremotos",
   "description": "Volcanes, lava, terremotos y el interior de la Tierra.",
   "emoji": "🌋", "colors": ["#FF6B35", "#9D0208", "#FFBA08"], "style": "lava",
   "unlock": { "type": "coins", "price": 800 } }

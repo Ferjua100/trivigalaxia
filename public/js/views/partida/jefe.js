@@ -11,6 +11,7 @@ import { h, animate, wait, reducedMotion, fmtNumber } from '/js/core/dom.js';
 import { Button, ProgressBar, SpeechBubble, Chip } from '/js/ui/index.js';
 import { bossEl, guideEl } from '/js/art/index.js';
 import { bossName, shortPlanet } from './textos.js';
+import { bossLine } from './jefe-frases.js';
 
 const moodFor = (energy) => (energy <= 0 ? 'vencido' : energy <= 0.5 ? 'danado' : 'desafiante');
 
@@ -105,7 +106,7 @@ export function bossIntro(ctx, { host, pack, game }) {
       art: bossEl(pack, { size: null, mood: 'desafiante', animated: true }),
       kicker: `Nivel 10 · ${pack?.name ?? 'Campaña'}`,
       title: `¡${bossName(pack)}!`,
-      bubble: `¡Jo, jo, jo! Nadie conquista ${shortPlanet(pack)} sin superar mis ${total} preguntas.`,
+      bubble: bossLine(pack, 'intro', { total }) ?? `¡Jo, jo, jo! Nadie conquista ${shortPlanet(pack)} sin superar mis ${total} preguntas.`,
       chips: [Chip({ icon: 'ayuda', label: `${total} preguntas` }), Chip({ icon: 'corazon', label: `${lives} vidas` }), Chip({ icon: 'estrella', label: 'Cada vez más difíciles' })],
       button: { label: '¡A por él!', icon: 'rayo', onClick: async () => { await sc.close(); resolve(); } },
     });
@@ -129,8 +130,8 @@ export function bossOutro(ctx, { host, pack, won, summary }) {
       kicker: won ? (first ? '¡Planeta conquistado!' : '¡Otra vez campeón!') : 'El jefe ha resistido… por ahora',
       title: won ? `¡Has vencido al ${bossName(pack)}!` : '¡Casi lo tienes!',
       bubble: won
-        ? `¡Me rindo! ${shortPlanet(pack)} ya tiene quien lo cuide.`
-        : (correct > 0 ? `¡Uf! Me has dado ${fmtNumber(correct)} ${correct === 1 ? 'golpe' : 'golpes'}. ¡Otro intento y a lo mejor me ganas!` : '¡Ja! Vuelve cuando quieras, te espero.'),
+        ? (bossLine(pack, 'won') ?? `¡Me rindo! ${shortPlanet(pack)} ya tiene quien lo cuide.`)
+        : (correct > 0 ? `¡Uf! Me has dado ${fmtNumber(correct)} ${correct === 1 ? 'golpe' : 'golpes'}. ¡Otro intento y a lo mejor me ganas!` : (bossLine(pack, 'none') ?? '¡Ja! Vuelve cuando quieras, te espero.')),
       chips: won
         ? [Chip({ icon: 'check', label: `${correct} de ${total} aciertos`, variant: 'ok' }), Chip({ icon: 'corazon', label: `${summary?.lives ?? 0} ${summary?.lives === 1 ? 'vida' : 'vidas'} de sobra` })]
         : [Chip({ icon: 'check', label: `${correct} de ${total} aciertos` }), Chip({ icon: 'cerebro', label: 'Los fallos van a tu Repaso' })],

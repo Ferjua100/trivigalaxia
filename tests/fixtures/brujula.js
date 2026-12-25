@@ -23,6 +23,8 @@ export function contentWithBrujula(root) {
   const [before, after, pub] = ['antes', 'despues', 'public'].map((name) => join(root, name));
   for (const dir of [before, after]) cpSync(join(ROOT, 'content'), dir, { recursive: true });
   const manifest = read(after, 'packs.manifest.json');
+  manifest.packs = manifest.packs.filter((p) => p.order <= BRUJULA.order);     // los que vinieron después no cuentan aquí
+  writeFileSync(join(after, 'packs.manifest.json'), JSON.stringify(manifest));
   writeFileSync(join(before, 'packs.manifest.json'), JSON.stringify({ ...manifest, packs: manifest.packs.filter((p) => p.id !== BRUJULA.id) }));
   if (manifest.packs.some((p) => p.id === BRUJULA.id)) return { before: { CONTENT_DIR: before }, after: { CONTENT_DIR: after } };
 

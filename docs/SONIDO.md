@@ -17,7 +17,7 @@ escribir: un dictado es `write` + `snd`). Puede llevar además `img`. No cambian
   del profe y deberes. Nunca viaja antes de contestar.
 - Contenido oficial: `content/sound-questions/<planeta>.json` (`{ "id", "questions" }`, ids desde **301**). Que falte no es un error. `tools/validate-packs.mjs` lo valida.
 - **Cuántas**: ingles 100, arte-musica 80, lengua 60; animales, mates, geo-mundo (qué idioma es), logica (series de sonidos), cuerpo, naturaleza, cultura,
-  tecnologia, oceanos y ecologia, entre 10 y 25 cada uno, solo si el sonido es la gracia de la pregunta. Los demás planetas, ninguna obligada. Total: unas 400. Más en Fácil y Media.
+  tecnologia, oceanos y ecologia, entre 10 y 25 cada uno, solo si el sonido es la gracia de la pregunta; relojes y dinero, 24 cada uno (6 por dificultad). Los demás planetas, ninguna obligada. Total: unas 500. Más en Fácil y Media.
 - Sin oír el sonido, la pregunta no se puede contestar; oyéndolo, hay una sola respuesta. Nada que dependa del volumen, del estéreo o de unos altavoces buenos.
 
 ## 2. Los sonidos (`tools/sounds/`)

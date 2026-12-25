@@ -1,0 +1,117 @@
+{
+ "grabacion:dinero-monedas-5": {
+  "f": "1897db1545523aff11dd.mp3",
+  "estado": "bien",
+  "nota": "se oye Coin (dropping) 0.98, Sound effect 0.42, Breaking 0.10"
+ },
+ "voz-es:dinero-tres-euros": {
+  "f": "fb31da77d1ae6f026f36.mp3",
+  "estado": "bien",
+  "nota": "se entiende «El peluche cuesta 3 euros.»"
+ },
+ "voz-es:dinero-cincuenta-centimos": {
+  "f": "fdaf52991a4998bca9f5.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Me das una moneda de 50 céntimos.»"
+ },
+ "voz-es:dinero-helado": {
+  "f": "44eaf657c0aecd8807d5.mp3",
+  "estado": "bien",
+  "nota": "se entiende «El helado cuesta 2 euros.»"
+ },
+ "voz-es:dinero-melon-y-pina": {
+  "f": "f7fb0f53c174b55a6350.mp3",
+  "estado": "bien",
+  "nota": "se entiende «El melón cuesta 3 euros, la piña cuesta 2 euros.»"
+ },
+ "voz-es:dinero-jugueteria": {
+  "f": "b28192056866a50d3ae0.mp3",
+  "estado": "bien",
+  "nota": "se entiende «La pelota 6 euros, el cuento 9 euros, la cometa 3 euros.»"
+ },
+ "grabacion:dinero-monedas-6": {
+  "f": "fe95629a113112c7af54.mp3",
+  "estado": "bien",
+  "nota": "se oye Coin (dropping) 0.98, Sound effect 0.42, Breaking 0.10"
+ },
+ "voz-es:dinero-dos-con-cinco": {
+  "f": "53b9f6ad3c43146ead8d.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Son 2 euros con 5 centimos»"
+ },
+ "voz-es:dinero-bocadillo": {
+  "f": "17961351828345464351.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Un bocadillo cuesta 3€ con 50 centimos, pago con un billete de 5.»"
+ },
+ "voz-es:dinero-pan-y-huevos": {
+  "f": "05d7a263b78b99121085.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Dos barras de pan, a un euro cada una y una docena de huevos a 3 euros.»"
+ },
+ "voz-es:dinero-cajera": {
+  "f": "8d8ba05d90a3c844cac7.mp3",
+  "estado": "bien",
+  "nota": "se entiende «toma una de 50 centimos, 2 de 20 y 1 de 10»"
+ },
+ "voz-es:dinero-cafeteria": {
+  "f": "0a6e123ace3ba71c9bb9.mp3",
+  "estado": "bien",
+  "nota": "se entiende «El sumo cuesta un euro con 20 centimos, la manzana 60 centimos, la tostada 2 euros con 10 centimos.»"
+ },
+ "voz-es:dinero-patines": {
+  "f": "a35303df8c43d44c68c4.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Estos patines costaban 40 y 5 euros, ahora tienen un 20% de descuento.»"
+ },
+ "voz-es:dinero-temperas": {
+  "f": "98c33ca845fb5998b950.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Votes de pintura, te llevas tres y pagas dos, cada vote cuesta un euro con 20.»"
+ },
+ "voz-es:dinero-zumos": {
+  "f": "c185761f34757a1bcbc7.mp3",
+  "estado": "bien",
+  "nota": "se entiende «El paquete de cuatro sumos cuesta 2 euros, el de seis sumos 2 euros con 40.»"
+ },
+ "voz-es:dinero-cuadernos": {
+  "f": "e00fa2fdfc6ea4ce9b3e.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Quiero dos cuadernos de un euro con 75 cada uno, pago con 10 euros.»"
+ },
+ "voz-es:dinero-ahorro": {
+  "f": "736d29313845258307f2.mp3",
+  "estado": "bien",
+  "nota": "se entiende «La linterna cuesta 24 euros, ya tengo 9 y a 3 cada semana.»"
+ },
+ "grabacion:dinero-monedas-7": {
+  "f": "df7520fc0af993cbc831.mp3",
+  "estado": "bien",
+  "nota": "se oye Coin (dropping) 0.98, Sound effect 0.42, Breaking 0.10"
+ },
+ "voz-es:dinero-libro-doce": {
+  "f": "f2f6c1543d0e9519ca65.mp3",
+  "estado": "bien",
+  "nota": "se entiende «El libro cuesta 12 euros, pago con un billete de 20 y una moneda de 2.»"
+ },
+ "voz-es:dinero-dos-rebajas": {
+  "f": "3ad3ec94541cccf745a5.mp3",
+  "estado": "bien",
+  "nota": "se entiende «La lámpara costaba 50 euros, primero le quitan un 20% y al precio nuevo, otro 10%.»"
+ },
+ "voz-es:dinero-cuarto-y-mitad": {
+  "f": "33322f2c239e14328c43.mp3",
+  "estado": "bien",
+  "nota": "se entiende «Póngame cuarto y mitad de queso, por favor, el kilo cuesta 16 euros.»"
+ },
+ "voz-es:dinero-trueque": {
+  "f": "a6081a370437835ab8f9.mp3",
+  "estado": "bien",
+  "nota": "se entiende «por 2 cabras me dan 6 gallinas por 3 gallinas me dan 12 quesos»"
+ },
+ "voz-es:dinero-perlas": {
+  "f": "ac25b01746c7b0289ac3.mp3",
+  "estado": "bien",
+  "nota": "se entiende «En este mercado se paga con perlas, cuatro perlas valen un euro, el collar cuesta 10 perlas.»"
+ }
+}

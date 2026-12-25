@@ -50,6 +50,7 @@ export function newGame({ id, config, mapa, packs, players }, rnd) {
     id, seq: 0, mapa, packs: order, quick: config.quick === true, trip, agenda: agenda(spec, trip, pawns), clockEndsAt: null, lastRound: false,
     phase: 'turno', ms: 0, endsAt: null, events: [], turn: null, players: pawns,
     now: null, question: null, whale: null, mini: null, done: [], asked: [], miniPlayed: [], miniSeen: [], forgiven: [], shown: [], guesses: {}, final: null,
+    mapTypes: {},      // de qué tipo han sido las últimas de los planetas de mapas, por nivel: una de cada dos es de tocar (questions.js)
   };
 }
 

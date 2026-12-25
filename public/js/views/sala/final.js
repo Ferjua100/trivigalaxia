@@ -207,7 +207,7 @@ export function FinalScreen(env) {
         mount(actions, exit(), again);
         status.textContent = 'Tú decides: ¿otra partida con los mismos?';
       } else {
-        const host = r.players.find((p) => p.isHost)?.name ?? 'el anfitrión';
+        const host = r.players.find((p) => p.isHost)?.name ?? 'quien manda';
         mount(actions, exit());
         status.textContent = `Si ${host} pide la revancha, volvéis todos a la sala.`;
       }

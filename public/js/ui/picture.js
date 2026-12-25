@@ -16,7 +16,7 @@
 import { h, animate, reducedMotion } from '../core/dom.js';
 import { isMapSrc, preloadMaps } from '../core/maps.js';
 import { glyph, ANSWER_SHAPES, ANSWER_SHAPE_NAMES } from './glyphs.js';
-import { Modal } from './modal.js';
+import { closePicture, openViewer } from './viewer.js';
 
 const NO_ALT = 'Imagen de la pregunta';
 const RETRY_MS = 1200;
@@ -87,17 +87,14 @@ export function OptionThumbs(o = {}) {
   }));
 }
 
-let onShow = null;      // la que está ampliada ahora
-/** Cierra la imagen ampliada, si hay alguna: la partida ha seguido y taparía lo nuevo. */
-export const closePicture = () => onShow?.close();
+export { closePicture };
 
 /** Abre la imagen en grande. o: { onClose }. Devuelve el modal (m.close() lo cierra). */
 export function openPicture(img, o = {}) {
   const alt = String(img?.alt ?? '').trim() || NO_ALT;
-  const m = Modal({ ariaLabel: `Imagen ampliada: ${alt}`, size: 'xl', class: 'modal--picture', content: Picture(img, { alt }), onClose: (...a) => { if (onShow === m) onShow = null; o.onClose?.(...a); } });
+  const m = openViewer({ ariaLabel: `Imagen ampliada: ${alt}`, class: 'modal--picture', content: Picture(img, { alt }), onClose: o.onClose });
   m.body.addEventListener('click', () => m.close());      // tocarla otra vez también la cierra
-  onShow = m;
-  return m.open();
+  return m;
 }
 
 /**
@@ -106,8 +103,8 @@ export function openPicture(img, o = {}) {
  */
 export function openPictures(columns, o = {}) {
   const shown = columns.filter((list) => list.some((card) => card.image));
-  return Modal({ ariaLabel: 'Los dibujos, en grande', size: 'xl', class: 'modal--pictures', onClose: o.onClose,
-    content: h('div.bigpics', { dataset: { columns: String(shown.length) } }, shown.map((list) => h('div.bigpics__col', list.map((card) => (card.image ? Picture(card.image, { alt: card.text }) : h('p.bigpics__text', card.text)))))) }).open();
+  return openViewer({ ariaLabel: 'Los dibujos, en grande', class: 'modal--pictures', onClose: o.onClose,
+    content: h('div.bigpics', { dataset: { columns: String(shown.length) } }, shown.map((list) => h('div.bigpics__col', list.map((card) => (card.image ? Picture(card.image, { alt: card.text }) : h('p.bigpics__text', card.text)))))) });
 }
 
 /** Aplica `change` (que recoloca la pantalla) y desliza cada nodo desde donde estaba, en vez de dar un salto. */

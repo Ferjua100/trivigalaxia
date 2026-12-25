@@ -49,7 +49,8 @@ El gorro de cada mapa se lo pone el que salga (`guideMapEl`).
 
 **Jugando, se ve en cualquier pantalla.** En la partida y en la sala, desde 78rem de ancho está en su hueco lateral; con menos, se asoma por la esquina de arriba a la derecha
 de la tarjeta de la pregunta (`perchGuide`, `ui/guides.js`; medidas en `css/hub.css`, `.gu-posado`) y habla un momento después del «¡Muy bien!», para que se lean los dos. Entonces no se repite junto a la explicación.
-No se asoma con el teclado en pantalla, en pantallas de menos de 30rem de alto ni, en el móvil, en las preguntas de unir y ordenar: no hay sitio, y sale solo en la explicación. Con Lumi, igual.
+No se asoma con el teclado en pantalla, en pantallas de menos de 30rem de alto ni, en el móvil, en las preguntas de unir, ordenar, escribir y tocar el mapa: no hay sitio, y sale solo en la explicación. En un móvil bajo (hasta 47rem de alto) tampoco en las que llevan dibujo ni en las de respuestas largas: sin la fila de etiquetas, pisaría el enunciado. Con Lumi, igual.
+En Planeta Brújula, a 360×640, 390×844, 844×390 y 820×1180, no pisa el mapa, la lupa, el altavoz ni el texto: lo vigila `tests/integration/mapas-navegador.test.js` (pide Playwright).
 
 ### 2.2 El del amigo
 
@@ -357,4 +358,5 @@ lumi.say(line('correct', CHEERS.correct), 1800);      // la del guía; si es Lum
 - `tests/integration/guias-servidor.test.js`: cada guía jugando, lo ya hecho, celebrarlo una vez, elegir, compra con saldo justo y desde tres pestañas a la vez, los bordes de la temporada en hora de Madrid, una Escalera a medias que caduca en Halloween, lo que apaga el profe, un fallo al darlos, amigos y envíos, exportar y borrar, copia de seguridad.
 - `tests/integration/guias-online.test.js`: el guía en las salas de los dos juegos y en clase, invitados, tras una actualización, y Suspiro.
 - `tests/integration/tablero-guias.test.js`: lo mismo en El Gran Viaje: la ficha, la sala guardada con y sin guía, y Suspiro (con premio, sin él, quien se va, a quien sacan, quien no contesta, a solas y fuera de temporada). En `tablero-navegador.test.js`, que solo se baje el dibujo del elegido, y con Lumi ninguno.
+- `tests/integration/mapas-navegador.test.js`: con Lumi y con otro guía, que no tape nada en tocar, unir, ordenar y escribir, y que la corrección la explique el elegido, una sola vez.
 - `tests/unit/guias-pantallas.test.js`: que los sitios de §2.3 sigan pintando a Lumi, que los de §2.1 no la pinten a ella, que en el tablero Lumi se quede solo con su casilla y los avisos, y que con Lumi no se pida el dibujo de ninguno; el guía en la partida y en la sala con pantallas pequeñas, y que una hoja de estilos que falla se vuelva a pedir.

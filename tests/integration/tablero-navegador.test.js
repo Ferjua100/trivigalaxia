@@ -3,35 +3,7 @@
 //   PLAYWRIGHT_DIR=/carpeta/con/node_modules/ node --test tests/integration/tablero-navegador.test.js
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { createRequire } from 'node:module';
-import net from 'node:net';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const ROOT = fileURLToPath(new URL('../../', import.meta.url));
-let chromium = null;
-for (const dir of [process.env.PLAYWRIGHT_DIR && path.join(process.env.PLAYWRIGHT_DIR, '/'), ROOT]) try { chromium ??= dir && createRequire(dir)('playwright').chromium; } catch { /* no está aquí */ }
-
-const libre = () => new Promise((res, rej) => { const s = net.createServer(); s.on('error', rej); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => res(port)); }); });
-
-/** La página de muestra abierta en un ejemplo. `pon(id, seq, cambio)`: pone una fase, con su número de orden y sin nada que animar. */
-async function muestra(t, { width = 1366, height = 768, touch = false, before = null, extra = '' } = {}) {
-  const browser = await chromium.launch().catch(() => null); if (!browser) { t.skip('Playwright no tiene navegador'); return null; }
-  t.after(() => browser.close());
-  const port = await libre(), web = spawn(process.execPath, ['tools/dev-static.mjs', String(port)], { cwd: ROOT, stdio: 'ignore' });
-  t.after(() => web.kill());
-  const url = `http://localhost:${port}/dev/viaje-sala.html?ver=turno${extra}`;
-  for (let n = 0; n < 60; n++) { if (await fetch(url).then((r) => r.ok, () => false)) break; await new Promise((r) => setTimeout(r, 100)); }
-  const page = await browser.newPage({ viewport: { width, height }, hasTouch: touch, isMobile: touch }), fallos = [];
-  page.on('pageerror', (e) => fallos.push(e.message));
-  await before?.(page);
-  await page.goto(url); await page.waitForSelector('[data-act=tirar], .via-turno .tb-choice, .via-turno .tb-now', { timeout: 30_000 });
-
-  const pon = (id, seq) => page.evaluate(({ id, seq }) => { const { E, enviar } = window.muestra, m = structuredClone(E[id]); m.game.seq = seq; m.game.events = []; m.game.ms = 60_000; m.game.endsAt += 60_000; enviar(m); }, { id, seq });
-  return { page, fallos, pon };
-}
-const OPTS = { skip: !chromium && 'sin Playwright', timeout: 120_000 };
+import { OPTS, muestra } from '../navegador-kit.js';
 
 test('la pregunta y su solución se ven y están encima, una tras otra, también al volver enseguida', OPTS, async (t) => {
   const m = await muestra(t); if (!m) return;

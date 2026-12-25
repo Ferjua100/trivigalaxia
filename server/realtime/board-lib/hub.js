@@ -124,7 +124,7 @@ export function createHub(ctx) {
     const player = {
       id: `p${number}`, key, userId: user.id, name: user.username, avatar: user.equipped.avatar, frame: user.equipped.frame, guide: user.equipped.guide, level: levelFromXp(user.xp).level,
       difficulty: boardDifficulty(user.grade), conn: null, connected: false, disconnectedAt: null, graceTimer: null, restart: null, left: false,
-      board: 0, sounds: false, idle: 0, stats: newStats(), earned: { coins: 0, xp: 0, rewards: null }, prize: null, settled: false,
+      board: 0, formats: 1, sounds: false, idle: 0, stats: newStats(), earned: { coins: 0, xp: 0, rewards: null }, prize: null, settled: false,
     };
     room.players.set(player.id, player);
     hub.seats.set(key, { room, member: player });
@@ -173,7 +173,7 @@ export function createHub(ctx) {
     const previous = member.conn;
     if (previous && previous !== conn) previous.send({ t: S2C.left, code: room.code, reason: 'replaced' });
     member.graceTimer?.cancel();
-    Object.assign(member, { graceTimer: null, conn, connected: true, disconnectedAt: null, board: conn.board, sounds: conn.sounds });
+    Object.assign(member, { graceTimer: null, conn, connected: true, disconnectedAt: null, board: conn.board, formats: conn.formats, sounds: conn.sounds });
     room.activityAt = ctx.now();
     if (hostMissing(room)) room.hostKey = member.key;
     room.savedAt = null;

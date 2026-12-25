@@ -194,7 +194,7 @@
   .gplay.has-short:not(.is-board) .answers:not(.answers--img) .answer__shape { width: 2rem; }
   /* respuestas largas, una debajo de otra: sin bajar de 44 px */
   .gplay.has-qimg:not(.is-board, .has-format) .qcard:not(.is-explained) .qcard__pic { --qpic: 7.7rem; }
-  .gplay.has-qimg:not(.is-board) .answers:not(.answers--img, .truefalse) .answer__face { min-height: 2.8rem; }
+  .gplay.has-qimg:not(.is-board) .answers:not(.answers--img, .truefalse) .answer__face { min-height: max(2.8rem, 44px); }
   .gplay.has-qimg:not(.is-board, .has-format) .powerup__name { display: none; }
   .gplay.has-qimg:not(.is-board, .has-format) .qcard:not(.is-explained) { padding-block: 1.1rem 1.2rem; }
   /* cuatro dibujos: la forma va en la esquina de cada uno, y no en un renglón para ella sola */
@@ -207,6 +207,21 @@
   .gplay.has-qimg:not(.is-board, .has-format) .gplay__stage { padding-top: 1.4rem; }
   .gplay.has-qimg:not(.is-board, .has-format) .gplay__col { gap: .45rem; }
   .gplay.has-qimg:not(.is-board, .has-format) .gplay__bottom { min-height: 0; }
+}
+
+/* móvil, cuatro respuestas y solo texto (también con el marcador de una sala encima): menos aire, y se ven las cuatro sin desplazarse */
+@media (max-width: 40rem) and (max-height: 56rem) {
+  .gplay.has-text:not(.is-board) .gplay__stage { padding-top: 2rem; padding-bottom: var(--sp-2); }
+  .gplay.has-text:not(.is-board) :is(.gplay__col, .sala-play) { gap: .85rem; }
+  .gplay.has-text:not(.is-board) .qcard { padding: 1rem 1rem .9rem; } .gplay.has-text:not(.is-board) .qcard:not(.is-explained) { padding-bottom: 1.65rem; } .gplay.has-text:not(.is-board) .qcard__text { min-height: 0; }
+  .gplay.has-text:not(.is-board) .answers { gap: .4rem; } .gplay.has-text:not(.is-board) .answer__face { min-height: 3.4rem; padding-block: .3rem; }
+  .gplay.has-text:not(.is-board) .is-revealed .is-dim .answer__face { min-height: 2.5rem; }
+}
+@media (max-width: 40rem) and (max-height: 47rem) {
+  .gplay.has-text:not(.is-board) .gplay__stage { padding-top: 1.5rem; } .gplay.has-text:not(.is-board) :is(.gplay__col, .sala-play) { gap: .55rem; } .gplay.has-text:not(.is-board) .gplay__bottom { min-height: 0; }
+  .gplay.has-text:not(.is-board, .has-short) .qcard__top, .gplay.has-text:not(.is-board) .powerup__name { display: none; } .gplay.has-text:not(.is-board) .qcard__text { font-size: 1.25rem; line-height: 1.18; }
+  .gplay.has-text:not(.is-board) .answer__face { min-height: max(2.6rem, 44px); } .gplay.has-text:not(.is-board) .answer__shape { width: 2.1rem; } .gplay.has-text:not(.is-board) .answer__text { font-size: 1.12rem; line-height: 1.12; }
+  html:not(.large-text, .dyslexia) .gplay.has-text.has-short:not(.is-board) .answers:not(.is-revealed) .answer__face { min-height: 4.6rem; }
 }
 
 /* portátil con la barra del navegador a la vista (unos 650 px de alto): cada respuesta ocupa lo justo y sobra menos aire */

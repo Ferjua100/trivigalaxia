@@ -10,6 +10,7 @@
 .pl-hero .stage__body { display: flex; flex-direction: column; gap: .55rem; padding-right: clamp(7rem, 30%, 15rem); min-height: 11.5rem; }
 .pl-hero__planet { position: absolute; right: -2.2rem; top: 50%; width: clamp(11rem, 34%, 17rem); aspect-ratio: 1; transform: translateY(-50%); filter: drop-shadow(0 1rem 2rem rgba(3, 5, 25, .55)); }
 .pl-hero__planet > svg { width: 100%; height: 100%; }
+.pl-hero .pl-hero__planet--aro { right: -.2rem; }      /* Brújula: su aro redondo se nota cortado; los demás asoman por el borde a propósito */
 .pl-hero__top { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
 .pl-hero__top .btn { margin-left: -.35rem; }
 .pl-hero__title { font: 700 var(--fs-2xl)/1.05 var(--font-display); text-shadow: var(--text-shadow); text-wrap: balance; }
@@ -167,6 +168,7 @@
   .pl-lvl__stars .stars { --size: .92rem; }
   .pl-hero .stage__body { padding-right: clamp(5.5rem, 28%, 9rem); min-height: 0; }
   .pl-hero__planet { width: clamp(8.5rem, 40%, 12rem); right: -2.6rem; top: 3.9rem; transform: none; }
+  .pl-hero .pl-hero__planet--aro { width: clamp(7.4rem, 34%, 10rem); right: -.45rem; top: 3rem; }
   .pl-hero__stats { margin-right: calc(-1 * clamp(4rem, 22%, 7rem)); }
   .pl-hero__stats .stat { padding: .35rem .6rem .35rem .4rem; }
   .pl-hero__stats .stat__icon { width: 1.6rem; height: 1.6rem; }

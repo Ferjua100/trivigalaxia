@@ -29,7 +29,7 @@ import { particles } from '../fx/particles.js';
 import { DIFFICULTIES } from '/shared/constants.js';
 import { glyph, iconNode, ANSWER_SHAPES, ANSWER_SHAPE_NAMES } from './glyphs.js';
 import { safeArt } from '../core/art.js';
-import { Picture, openPicture, glide } from './picture.js';
+import { Picture, closePicture, openPicture, glide } from './picture.js';
 import { SoundBox } from './soundbox.js';
 
 const MAX_D = Math.max(...Object.keys(DIFFICULTIES).map(Number));
@@ -283,8 +283,8 @@ export function TrueFalse(o = {}) {
  *      onSpeak (muestra botón 🔊), slot (nodo decorativo arriba-izquierda: mascota), projector (texto enorme, modo clase), chips: [nodos] }
  *      guide ('lumi': quien acompaña a la explicación es Lumi y no el guía elegido; tutorial, clase proyectada y paquetes),
  *      sound ({ src, ms } | null: botón de escuchar), canSkipSound, soundTimed, soundRemote, soundTyping (ver ui/soundbox.js), onCannotHear (cambiar la pregunta por otra sin sonido),
- * Métodos: setQuestion({ ...lo mismo }, { animate=true }), showExplanation(texto, { correct: true|false|null, title, say (qué se oía) }), hideExplanation(), closeZoom() (cierra el visor
- * si está abierto: al acabarse el tiempo o llegar la corrección), textEl, sound (la pieza del sonido: auto(), stop())
+ * Métodos: setQuestion({ ...lo mismo }, { animate=true }), showExplanation(texto, { correct: true|false|null, title, say (qué se oía) }), hideExplanation(), closeZoom() (cierra lo que haya
+ * ampliado, sea su imagen, las tarjetas o un mapa: al acabarse el tiempo o llegar la corrección), textEl, sound (la pieza del sonido: auto(), stop())
  */
 export function QuestionCard(o = {}) {
   const top = h('div.qcard__top');
@@ -294,7 +294,7 @@ export function QuestionCard(o = {}) {
   const pic = h('div.qcard__pic');
   pic.hidden = true;
   const sound = SoundBox({ onCannotHear: o.onCannotHear });
-  let shownPic, viewer = null;
+  let shownPic;
   let speakBtn = null;
   const el = h('article', { class: ['qcard', 'on-paper', { 'qcard--center': o.align !== 'left', 'qcard--projector': o.projector }, o.class], aria: { label: 'Pregunta' } },
     o.slot ? h('div.qcard__slot', o.slot) : null, top, text, sound, pic, explain);
@@ -314,10 +314,10 @@ export function QuestionCard(o = {}) {
     const zoom = o.zoom !== false && !o.projector && img.src;
     if (!zoom) { pic.replaceChildren(h('div.qcard__frame', { style: ar }, Picture(img))); return; }
     const p = Picture(img);                          // el alt lo lee la imagen; el botón solo dice que se puede ampliar
-    pic.replaceChildren(h('button.qcard__frame.qcard__frame--zoom', { type: 'button', style: ar, title: 'Ampliar', 'on:click': () => { viewer = openPicture(img, { onClose: () => { viewer = null; } }); } },
+    pic.replaceChildren(h('button.qcard__frame.qcard__frame--zoom', { type: 'button', style: ar, title: 'Ampliar', 'on:click': () => openPicture(img) },
       p, h('span.sr-only', ' (ampliar)'), h('span.qcard__loupe', { aria: { hidden: 'true' } }, glyph('zoom'))));
   }
-  el.closeZoom = () => { viewer?.close(); return el; };
+  el.closeZoom = () => { closePicture(); return el; };      // también los dibujos de las tarjetas y un mapa en grande: taparían la corrección
   function paint(q) {
     paintPic(q.image ?? null);
     const d = DIFFICULTIES[q.difficulty];

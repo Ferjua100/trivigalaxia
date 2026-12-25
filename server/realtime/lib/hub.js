@@ -31,7 +31,7 @@ const MESSAGES = Object.freeze({
   onlineOff: 'El juego online está desactivado en tu cuenta. Si quieres jugar, pídeselo a un adulto.',
   privateOnly: 'En tu cuenta solo se puede jugar en salas con código.',
   notInRoom: 'No estás en ninguna sala.',
-  notHost: 'Solo el anfitrión puede hacer eso.',
+  notHost: 'Eso solo lo puede hacer quien manda en la sala.',
   restarting: 'El juego se está actualizando. Volvemos enseguida.',
 });
 
@@ -325,7 +325,7 @@ export function createHub(ctx) {
   };
 
   function assertJoinable(room, conn) {
-    if (room.banned.has(conn.key)) throw rtError('banned', 'El anfitrión te ha sacado de esta sala.', 403);
+    if (room.banned.has(conn.key)) throw rtError('banned', 'Quien manda en la sala te ha sacado.', 403);
     if (room.mode === 'quick') throw rtError('room_not_found', 'No hay ninguna sala con ese código.', 404);
     if (conn.isGuest && room.mode !== 'class') throw rtError('guests_not_allowed', 'Para entrar en esta sala necesitas tu cuenta.', 403);
     if (room.mode === 'private' && room.phase !== 'lobby') throw rtError('game_in_progress', 'Esa partida ya ha empezado.', 409);
@@ -382,10 +382,10 @@ export function createHub(ctx) {
       const guestName = conn.isGuest ? parseGuestName(name) : null;
       // Al invitado expulsado le basta una pestaña nueva (?guest=1) para tener otra identidad: por eso
       // también se veta su nombre en esta sala.
-      if (guestName && room.bannedNames.has(nameKey(guestName))) throw rtError('banned', 'El anfitrión te ha sacado de esta sala.', 403);
+      if (guestName && room.bannedNames.has(nameKey(guestName))) throw rtError('banned', 'Quien manda en la sala te ha sacado.', 403);
       member = guestName ? reclaimGuestSeat(room, conn, guestName) : null;
       if (!member) {
-        if (room.locked) throw rtError('room_locked', 'El anfitrión ha cerrado la sala: ya no puede entrar nadie más.', 403);
+        if (room.locked) throw rtError('room_locked', 'La sala está cerrada: ya no puede entrar nadie más.', 403);
         if (activePlayers(room).length >= ONLINE_MODES[room.mode].maxPlayers) throw rtError('room_full', 'La sala está llena.', 409);
         if (guestName && nameTaken(room, guestName)) throw rtError('name_taken', 'Ya hay alguien con ese nombre en la sala. Añade una inicial o un número.', 409, { field: 'name' });
         member = hub.addPlayer(room, { key: conn.key, user, guestName });

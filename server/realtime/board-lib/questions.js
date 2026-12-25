@@ -8,14 +8,20 @@
 //   forTurn(room, packId)             una por NIVEL del mismo planeta: quien tiene el de quien juega contesta exactamente la suya → Map id de jugador → { q, key, question }
 //   forWhale(room, members)           a cada uno la suya, de cualquier planeta de la partida y distinta de las de los demás de su nivel mientras haya
 //   ms(served)                        lo que se tiene para contestar: la más larga de las servidas
-//   check({ q, key }, answer) · reveal({ q, key })
+//   check({ q, key }, answer) · reveal({ q, key, answer })     `answer`: la suya; al tocar el mapa, la corrección dice también cómo se llama lo tocado
+//   refresh(game)                     tras una actualización: el mapa de las que estaban en juego, por si se ha vuelto a dibujar
 // Ninguna se repite en la partida mientras queden (`game.asked`, que comparte con los minijuegos). Sonido, solo si lo quieren todos los de la sala.
+// Tocar el mapa (docs/MAPAS.md §7), solo si las pestañas de todos los que siguen saben enseñarlo; en los planetas de mapas, una de cada dos.
+import { knowsFormat, savedFormats } from '../../../shared/formats.js';
+import { wantsTap } from '../../../shared/maps.js';
 import { BOARD_CONFIG, BOARD_ERRORS, answerMs } from '../../../shared/tablero/online.js';
 import { AppError, errors } from '../../lib/errors.js';
 import { rtError } from '../lib/config.js';
+import { isTap } from '../../services/maps.js';
 import { activePlayers } from './views.js';
 
 const MAX_DIFFICULTY = Math.max(...BOARD_CONFIG.difficulties);
+const RECENT = 9;                    // las últimas que cuentan para repartir las de tocar, como en una partida suelta
 
 export function createQuestions(hub) {
   const { ctx } = hub;
@@ -74,13 +80,21 @@ export function createQuestions(hub) {
   /** ¿Pueden salir preguntas con sonido? Solo si las quieren y las saben reproducir todos los que siguen (las capacidades son de su última conexión). */
   const soundsOk = (room) => control.isSoundsOn() && activePlayers(room).every((member) => member.sounds && ctx.services.users.getById(member.userId)?.settings.questionSounds !== false);
 
+  /**
+   * Qué formatos saben enseñar TODOS: manda la pestaña más antigua de los que siguen (la de su última conexión). Unir, ordenar y escribir los sabe
+   * cualquiera que tenga el tablero; en una sala guardada por una versión anterior no está el dato, y se cuenta como de las antiguas.
+   */
+  const formatsOf = (room) => Math.max(1, Math.min(...activePlayers(room).map((member) => savedFormats(member.formats ?? true))));
+
   /** Una pregunta de ese nivel. Si ya no quedan sin repetir, se repite: mejor eso que quedarse sin turno. */
   function pickOne(room, { packIds, level, userId }) {
-    const { game } = room, base = { userId, packIds, count: 1, fillMax: MAX_DIFFICULTY, fillOnly: control.difficultyLimit(), difficulty: level, formats: true, sounds: soundsOk(room), running: true };
+    const { game } = room, formats = formatsOf(room), onMaps = knowsFormat(formats, 'tap') && questions.isMapGame(packIds);
+    const recent = game.mapTypes?.[level] ?? [], base = { userId, packIds, count: 1, fillMax: MAX_DIFFICULTY, fillOnly: control.difficultyLimit(), difficulty: level, formats, sounds: soundsOk(room), running: true, ...(onMaps && { taps: wantsTap(recent) ? 1 : 0 }) };
     const [q] = [{ excludeIds: game.asked }, { excludeIds: game.asked, fill: true }, { fill: true }, { fill: true, packIds: game.packs }, { fill: true, packIds: game.packs, sounds: true, fillMax: Infinity, fillOnly: null }]
       .reduce((found, extra) => (found.length ? found : questions.pickQuestions({ ...base, ...extra })), []);
     if (!q) throw errors.internal('No quedan preguntas para seguir.');
     if (!game.asked.includes(q.id)) game.asked.push(q.id);
+    if (onMaps) game.mapTypes = { ...game.mapTypes, [level]: [...recent, q.t].slice(-RECENT) };
     const { question, key } = questions.toPublicQuestion(q);
     return { q, key, question };
   }
@@ -103,6 +117,7 @@ export function createQuestions(hub) {
   return {
     levels, levelOf, forget: () => enough.clear(), usablePacks, assertPacks, forTurn, forWhale, ms,
     check: ({ q, key }, answer) => questions.checkAnswer(q, key, answer),
-    reveal: ({ q, key }) => questions.reveal(q, key),
+    reveal: ({ q, key, answer = null }) => questions.reveal(q, key, { answers: [answer] }),
+    refresh: ({ question }) => { for (const mine of Object.values(question?.served ?? {})) if (isTap(mine.q)) mine.question = questions.publicQuestion(mine.q, mine.key.order); },
   };
 }

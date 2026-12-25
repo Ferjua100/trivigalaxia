@@ -18,7 +18,7 @@ import * as formats from '/shared/formats.js';
 import { DIRECTIONS, placeOf, sayZone, verdictText } from '/shared/maps.js';
 import { boardShell, nudge } from './formats-base.js';
 import { glyph } from './glyphs.js';
-import { Modal } from './modal.js';
+import { openViewer } from './viewer.js';
 import { listenKeys } from './trivia.js';
 import { between, closerLook, hasSmall, isInView, middleZone, placeTags, readTouch, viewAt, wholeView, zoomAround } from './map-view.js';
 
@@ -319,7 +319,7 @@ export function MapBoard(o = {}) {
     frame.addEventListener('pointercancel', (ev) => endPointer(ev, false));
     frame.addEventListener('pointerleave', () => { if (hot !== null && !fingers.size) { hot = null; frame.classList.remove('is-over'); paint(); } });
     frame.addEventListener('wheel', (ev) => {
-      const page = document.scrollingElement;
+      const page = el.closest('.via-q__cuerpo') ?? document.scrollingElement;      // lo que se desplaza: en el tablero, el panel de la pregunta
       if (!map || (view.zoom === 1 && (ev.deltaY > 0 || (!ev.ctrlKey && page.scrollHeight > page.clientHeight + 2)))) return;
       ev.preventDefault(); cancelAnimationFrame(moving);
       const at = spot(ev);
@@ -484,8 +484,8 @@ export function MapBoard(o = {}) {
   function bringIn(mark) {
     if (!mark.el.isConnected || o.readOnly) return;
     const foot = el.closest('.gplay')?.querySelector('.gplay__bottom'), edge = foot && getComputedStyle(foot).position === 'sticky' ? foot.getBoundingClientRect().top : window.innerHeight;
-    const over = mark.el.getBoundingClientRect().top + 34 - edge;
-    if (over > 0) window.scrollBy({ top: Math.ceil(over), behavior: reducedMotion() ? 'auto' : 'smooth' });
+    const panel = el.closest('.via-q__cuerpo'), over = mark.el.getBoundingClientRect().top + 34 - (panel ? panel.getBoundingClientRect().bottom - 30 : edge);
+    if (over > 0) (panel ?? window).scrollBy({ top: Math.ceil(over), behavior: reducedMotion() ? 'auto' : 'smooth' });
   }
   /** La frase con los nombres. Si no han llegado (la ficha de un alumno solo trae la respuesta), la nota de quien lo pinta. */
   const inWords = ({ correct, chosen, texts, note }) => (correct.some((n) => texts[n]) ? verdictText(texts, correct, chosen) : note ?? '');
@@ -545,7 +545,7 @@ export function MapBoard(o = {}) {
 function openMap(q, o) {
   const board = MapBoard({ readOnly: true, animateIn: false, question: q });
   board.reveal({ correct: o.correct ?? [], chosen: o.chosen ?? null, texts: o.names ?? {}, note: o.note, animate: false });
-  return Modal({ ariaLabel: q.q ?? 'Mapa', size: 'xl', class: 'modal--map', content: [q.q ? h('p.modal-map__q', q.q) : null, board] }).open();
+  return openViewer({ ariaLabel: q.q ?? 'Mapa', class: 'modal--map', content: [q.q ? h('p.modal-map__q', q.q) : null, board] });
 }
 
 /**

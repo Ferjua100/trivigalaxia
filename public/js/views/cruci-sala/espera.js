@@ -92,15 +92,15 @@ export function LobbyScreen({ ctx, code, exit }) {
     if (kind !== buttonKind) {
       buttonKind = kind;
       button = kind === 'host' ? Button({ label: '¡Empezar!', icon: 'jugar', size: 'lg', shine: true, sound: 'clickBig', dataset: { act: 'empezar' }, onClick: start })
-        : Button({ label: '¡Listo!', size: 'lg', dataset: { act: 'listo' }, onClick: () => cr.setReady(!cr.room.players.find((p) => p.id === cr.you.id)?.ready).catch((e) => toast(e.message, { type: 'error', id: 'cruci-sala' })) });
+        : Button({ label: '¡Ya estoy!', size: 'lg', dataset: { act: 'listo' }, onClick: () => cr.setReady(!cr.room.players.find((p) => p.id === cr.you.id)?.ready).catch((e) => toast(e.message, { type: 'error', id: 'cruci-sala' })) });
       mount(action, button);
     }
     if (kind === 'host') {
       button.setDisabled(here.length < 2 || late.length > 0);
-      hint.textContent = here.length < 2 ? 'Falta alguien más para empezar' : late.length ? `Esperando a ${list.format(late.map((p) => p.name))}` : '¡Estáis todos listos!';
+      hint.textContent = here.length < 2 ? 'Falta alguien más para empezar' : late.length ? `Esperando a ${list.format(late.map((p) => p.name))}` : '¡Ya estáis!';
     } else {
-      button.setLabel(me?.ready ? 'Esperad un poco' : '¡Estoy listo!');
-      hint.textContent = me?.ready ? `Empieza cuando quiera ${room.players.find((p) => p.id === room.hostId)?.name ?? 'quien manda'}` : 'Avisa cuando estés listo';
+      button.setLabel(me?.ready ? 'Esperad un poco' : '¡Ya estoy!');
+      hint.textContent = me?.ready ? `Empieza cuando quiera ${room.players.find((p) => p.id === room.hostId)?.name ?? 'quien manda'}` : 'Avisa cuando quieras empezar';
     }
   }
   async function start() {

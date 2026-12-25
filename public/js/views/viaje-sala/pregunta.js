@@ -31,7 +31,8 @@ export function QuestionPanel(env, v) {
   const body = h('div.via-q__cuerpo', before, card, h('div.via-respuestas', grid, tf, fmt));
   const col = h('div.tb-q__col', h('div.via-q__alto', exit, who, ring), body, h('div.via-q__abajo', h('div.via-q__pie', fmt.actions, status, faces), next));
   /** Si queda algo por debajo (letra grande, pantalla baja), se dice: con una flecha, que se quita al bajar. */
-  const more = () => body.classList.toggle('hay-mas', body.scrollHeight - body.scrollTop - body.clientHeight > 32);
+  const look = () => body.classList.toggle('hay-mas', body.scrollHeight - body.scrollTop - body.clientHeight > 32);
+  let again = 0; const more = () => { look(); clearTimeout(again); again = setTimeout(look, 700); };      // y otra vez con todo quieto: lo que entra dando un salto cuenta como más alto
   body.addEventListener('scroll', more, { passive: true });
   const watch = 'ResizeObserver' in window ? new ResizeObserver(more) : null; for (const n of [body, ...body.children]) watch?.observe(n);
   const el = h('div.tb-q.via-q', { role: 'region', aria: { label: 'Pregunta' } }, h('div.tb-q__veil'), col);
@@ -48,11 +49,12 @@ export function QuestionPanel(env, v) {
   }
 
   /* ---------- contestar ---------- */
+  /** Lo que he mandado (null: nada). `false`: he pasado, porque el mapa no baja (ui/map.js). */
   const chosen = () => (kind === 'format' ? sent : kind === 'truefalse' ? tf.chosen : grid.chosen);
   const lock = () => { grid.lock(); tf.lock(); fmt.lock(); };
   function restore(answer) {
-    if (answer == null) return;
-    if (kind === 'format') { sent = answer; fmt.setValue(answer); fmt.lock(); fmt.actions.classList.add('is-done'); } else if (kind === 'multiple') grid.select(answer);
+    if (answer == null && kind !== 'format') return;
+    if (kind === 'format') { sent = answer ?? false; if (sent) fmt.setValue(sent); fmt.lock(); fmt.actions.classList.add('is-done'); } else if (kind === 'multiple') grid.select(answer);
     else if (typeof answer === 'boolean' && tf.chosen === null) { restoring = true; try { tf.press(answer); } finally { restoring = false; } }
   }
   function setAnswers() {
@@ -65,9 +67,9 @@ export function QuestionPanel(env, v) {
     if (dead || !open || revealed) return;
     const was = key;
     hush(); lost = false;
-    if (kind === 'format') { sent = answer; fmt.lock(); fmt.actions.classList.add('is-done'); }
+    if (kind === 'format') { sent = answer ?? false; fmt.lock(); fmt.actions.classList.add('is-done'); }
     paintStatus();
-    try { await br.act('answer', { answer }); } catch (e) {
+    try { await br.act('answer', { answer: kind === 'format' ? answer || null : answer }); } catch (e) {
       if (dead || was !== key || revealed) return;
       if (e.isNetwork || e.code === 'timeout') { lost = true; paintStatus(); return; }          // se manda otra vez al volver
       enterError(ctx, e, env.go);
@@ -108,7 +110,7 @@ export function QuestionPanel(env, v) {
     const game = br.game, x = game?.question;
     if (!x || revealed) return;
     const mineTurn = game.turn === v.index && x.kind === 'turn', p = v.pawns[game.turn];
-    const text = lost ? 'Sin conexión: tu respuesta se mandará al volver.' : chosen() != null ? (timeUp && kind === 'format' ? '¡Tiempo! Cuenta lo que has hecho.' : br.you?.question?.taken ? '¡Respuesta enviada!' : 'Enviando tu respuesta…') : timeUp ? '¡Tiempo! Vamos a ver la respuesta…'
+    const text = lost ? 'Sin conexión: tu respuesta se mandará al volver.' : chosen() === false && kind === 'format' ? 'No pasa nada: seguimos enseguida.' : chosen() != null ? (timeUp && kind === 'format' ? '¡Tiempo! Cuenta lo que has hecho.' : br.you?.question?.taken ? '¡Respuesta enviada!' : 'Enviando tu respuesta…') : timeUp ? '¡Tiempo! Vamos a ver la respuesta…'
       : x.closing && !mineTurn ? `${x.kind === 'turn' && p ? `${p.name} ya ha contestado.` : 'Casi todos han contestado.'} ¡Date prisa!` : mineTurn ? (x.why === 'emblema' ? '¡Si aciertas, el emblema es tuyo!' : x.why === 'final' ? '¡Si aciertas, ganas el viaje!' : `Si aciertas, +${BOARD_POINTS.turn} puntos.`) : x.kind === 'whale' ? 'Piensa con calma.' : `Contesta tú también: +${BOARD_POINTS.others} puntos.`;
     if (status.textContent !== text) status.textContent = text;
     status.classList.toggle('es-enviada', chosen() != null);
@@ -132,7 +134,7 @@ export function QuestionPanel(env, v) {
     lock();
     const verdict = answer == null ? null : !!correct, points = x.kind === 'whale' ? BOARD_POINTS.whale : mineTurn ? BOARD_POINTS.turn : BOARD_POINTS.others;
     if (live) {
-      if (verdict) { ctx.sfx.play('correct', { combo: 1 }); showVerdict(true, { points, at: card }); } else { if (verdict === null) ctx.sfx.play('timeUp'); else ctx.sfx.play('wrong'); showVerdict(verdict, { at: card }); }
+      if (verdict) { ctx.sfx.play('correct', { combo: 1 }); showVerdict(true, { points, at: card }); } else { if (verdict === null) ctx.sfx.play('timeUp'); else ctx.sfx.play('wrong'); showVerdict(verdict, { at: card, ...(verdict === null ? you.question.taken && { text: '¡Seguimos!' } : ['write', 'tap'].includes(q.t) && { text: '¡La próxima sale!' }) }); }
     }
     const explain = () => { if (!dead && revealed) card.showExplanation(s.explanation || 'Mira cómo era.', { correct: verdict, say: s.say, title: verdict === false && kind === 'format' ? explainTitle({ correct: false, share: null, points: 0 }, q) ?? undefined : undefined }); el.classList.add('is-explained'); };
     if (live) wait(650).then(explain); else explain();
@@ -170,7 +172,9 @@ export function QuestionPanel(env, v) {
         const pack = v.packOf(q.packId);
         card.hideExplanation?.();
         card.setQuestion({ text: q.q, image: q.image, category: pack?.name ?? null, categoryIcon: pack ? planetEl(pack, { size: 30, animated: false }) : null, difficulty: null, sound: q.sound, soundTyping: q.t === 'write', soundId: k }, { animate: false });          // sin fundido: se vería un instante el enunciado de antes
-        for (const [c, on] of [['has-qimg', q.image], ['has-oimg', q.optionImages], ['has-format', isNewFormat(q.t)]]) el.classList.toggle(c, !!on);
+        const format = isNewFormat(q.t), cortas = q.image && !q.optionImages && q.options?.every((o) => String(o).length <= 22 && String(o).split(/\s+/).every((word) => word.length <= 11));      // como setMedia() (ui/hud.js)
+        for (const [c, on] of [['has-qimg', q.image], ['has-oimg', q.optionImages], ['has-format', format], ['has-cortas', cortas], ['va-al-lado', format ? q.t === 'write' && q.kind === 'number' : q.image]]) el.classList.toggle(c, !!on);
+        el.dataset.format = q.t;
         setAnswers(); show(); body.scrollTop = 0;
         if (v.keys) { const t = card.querySelector('.qcard__text'); t?.setAttribute('tabindex', '-1'); t?.focus({ preventScroll: true }); }
         if (!mine.solution && !br.room?.restart) present();
@@ -198,6 +202,6 @@ export function QuestionPanel(env, v) {
       el.classList.add('is-out');
       closed = performance.now(); goodbye = setTimeout(() => { if (!open) el.remove(); }, OUT);
     },
-    destroy() { dead = true; watch?.disconnect(); clearTimeout(goodbye); hush(); ring.stop(); open = false; el.remove(); },
+    destroy() { dead = true; watch?.disconnect(); clearTimeout(again); clearTimeout(goodbye); hush(); ring.stop(); open = false; el.remove(); },
   };
 }

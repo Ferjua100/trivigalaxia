@@ -232,7 +232,7 @@ En la vista previa del profe viajan `correct: [8]` y `names`.
 
 - **Acierto**: tocar una de las que valen. No hay acierto a medias ni «¡Casi!».
 - **Tiempo**: ×1,5. **Puntos**: los de siempre por dificultad, con su bono de rapidez. **50/50**: no vale, con su mensaje («no sirve para unir, ordenar, escribir o tocar»). **Escudo**: segunda oportunidad con el mapa sin nada elegido, sin decir qué se tocó mal.
-- **Modos**: todos los que ya admiten unir y ordenar. Ni en Contrarreloj ni en Escalera (solo tiene preguntas de elegir). El reto diario coge de los planetas gratis: Brújula no entra mientras se desbloquee con monedas, pero el servidor no lo impide.
+- **Modos**: todos los que ya admiten unir y ordenar. Ni en Contrarreloj ni en Escalera (solo tiene preguntas de elegir). En El Gran Viaje, sí, menos en sus minijuegos (docs/TABLERO-ONLINE.md §13). El reto diario coge de los planetas gratis: Brújula no entra mientras se desbloquee con monedas, pero el servidor no lo impide.
 - **Mezcla**: en una partida **solo de planetas de mapas** (todos los `packIds` con `maps`), la mitad son de tocar, pueden ir seguidas y no gastan el tope de los otros formatos, que sigue siendo del 30 %: `tapShare(n)` si se eligen de golpe y
   `wantsTap(últimos 9 tipos)` si se sirven de una en una. En las demás, tocar es un formato nuevo más dentro del 30 %. Si faltan de un tipo, se completa con lo que haya: una partida nunca se queda corta por esto.
 - **Repaso, estadísticas, Seguimiento, misiones y logros**: como cualquier pregunta. La falta que se guarda es la pregunta, no lo que se tocó.
@@ -254,6 +254,8 @@ En la vista previa del profe viajan `correct: [8]` y `names`.
 - **Caben sin desplazarse**, también con letra grande: 360×640, 390×844, 820×1180, 1366×650, 1366×768 y 1920×1080, con enunciado de 110 caracteres. En apaisado bajo, el enunciado a la izquierda y el mapa a la derecha.
 - **Pizarra**: el mapa a lo grande y sin poder tocarlo, sin decir quién ha contestado qué. Al corregir, la buena en verde con su nombre y, en cada zona tocada, un globo con cuántos la han tocado. Si la buena es pequeña, su nombre va al lado y no encima. **Mando**: el mapa entero, igual que en individual.
 - **Informes, repaso, resultados, fichas y Seguimiento**: miniatura del mapa con la buena marcada, `answerText()` y, para el profe, «14 en Aragón · 3 en Navarra · 1 sin contestar».
+- **Lo ampliado se cierra solo** cuando la pregunta se acaba: la imagen, la lupa de las tarjetas y el mapa se abren con `openViewer()` y los cierra `closePicture()` (`ui/viewer.js`).
+- **En la cabecera de su planeta**, el aro de Brújula cabe entero (`.pl-hero__planet--aro`, `css/views/planeta.css`): cortado se nota, y los anillos de los demás asoman por el borde a propósito.
 - La primera vez, una línea de ayuda: «Toca un sitio del mapa y pulsa Comprobar». Ayuda explica el formato, con uno de prueba.
 - El archivo se pide con `fetch` y se pinta en un SVG de la página. `under` y `over` son nuestros y están comprobados: pueden ir con `innerHTML` **dentro del SVG**; `say` y los nombres, siempre como texto.
 
@@ -262,7 +264,7 @@ En la vista previa del profe viajan `correct: [8]` y `names`.
 - El cliente declara `formats: 2`. `formatsLevel()` da 0, 1 o 2; **cada pregunta se mira con `knowsFormat(nivel, t)`**, no con un sí o un no. Con nivel 1 salen unir, ordenar y escribir, y no tocar. Lo ya fijado con una de tocar (deberes, partida a medias, sala que la lleva) da `client_outdated` o
   `players_outdated`, como hoy.
 - Las partidas guardadas con `formats: true` son de nivel 1 (`savedFormats()`): siguen y no sacan preguntas de tocar. Las nuevas guardan el número.
-- En una sala manda el nivel más bajo de quienes están. Si al planeta elegido no le quedan preguntas para ese nivel, `players_outdated` con los nombres.
+- En una sala, también en El Gran Viaje, manda el nivel más bajo de quienes están. Si al planeta elegido no le quedan preguntas para ese nivel, `players_outdated` con los nombres.
 - El cliente anterior, ante un `t` que no conoce, ya enseña «Hay una versión nueva del juego». `VIEWS_VERSION` sube. Lo que una pieza cargada con `import()` pida nuevo va en archivos nuevos (`/shared/maps.js`, `/js/ui/map.js`): los de siempre pueden estar en caché con la versión anterior.
 - **Paquetes de profe**: no se pueden crear preguntas de tocar. `validateQuestion` lo rechaza con «Las preguntas de tocar el mapa todavía no se pueden poner en un paquete propio.»; el importador de JSON y de CSV (`tocar`, `mapa`, `tocar el mapa`) da ese mismo mensaje en su fila, y el editor no
   lo ofrece. La lista de tipos permitidos es `TEACHER_FORMATS`.

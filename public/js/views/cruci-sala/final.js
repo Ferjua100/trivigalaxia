@@ -82,7 +82,7 @@ export function FinalScreen({ ctx, exit, rival }, { from = [], fresh = false } =
     if (over) status.textContent = 'Esta sala ya se ha cerrado.';
     else if (alone) status.textContent = now.quick ? 'Tu rival ya se ha ido.' : 'Se han ido los demás. Puedes esperar a que vuelvan con el código.';
     else if (now.quick) { again.setLabel(iAm ? 'Esperando…' : ready.length ? '¡Acepto la revancha!' : '¡Revancha!'); status.textContent = iAm ? `A ver si ${rest[0].name} quiere…` : ready.length ? `¡${rest[0].name} quiere la revancha!` : ''; } else if (me.isHost) status.textContent = ready.length ? `${list.format(ready.map((p) => p.name))} ${ready.length === 1 ? 'quiere' : 'quieren'} otra` : '';
-    else { again.setLabel(iAm ? '¡Apuntado!' : '¡Quiero otra!'); status.textContent = iAm ? `Empieza cuando quiera ${now.players.find((p) => p.id === now.hostId)?.name ?? 'quien manda'}` : ''; }
+    else { again.setLabel(iAm ? '¡Me apunto!' : '¡Quiero otra!'); status.textContent = iAm ? `Empieza cuando quiera ${now.players.find((p) => p.id === now.hostId)?.name ?? 'quien manda'}` : ''; }
     status.hidden = !status.textContent;
   }
 

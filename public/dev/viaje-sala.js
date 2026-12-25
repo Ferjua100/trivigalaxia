@@ -1,7 +1,9 @@
 // «El Gran Viaje» en línea · MUESTRA de la sala y la partida, con los mensajes de viaje-ejemplos.js y sin servidor.
 //   (sin parámetros) el índice · ?ver=<ejemplo> una fase: espera, mapa-voto, turno, numero, destino, palanca, planeta, pregunta, solucion, ballena-segunda, fin…
 //   ?ver=crear la pantalla de crear sala · ?ver=guion varios mensajes seguidos en el circuito, con sus animaciones · ?ver=pausa · ?ver=descansando
-//   &tipo=escribir|ordenar|ordenar5|unir|verdadero|larga (con ver=pregunta o solucion) · &soy=p2 la ve otra persona (sin sus preguntas) · &animado=1 también anima el primero
+//   &tipo=escribir|numero|ordenar|ordenar5|unir|caminos|verdadero|larga|corta|nueva (con ver=pregunta o solucion) · &soy=p2 la ve otra persona (sin sus preguntas) · &animado=1 también anima el primero
+//   &tipo=mapa&mapa=<las 12 cifras de public/maps/> tocar el mapa · &buena=<zona> y &tocada=<zona|nada> (con ver=solucion) · &texto=… el enunciado · &explica=… la explicación
+//   &dibujo=<fichero de /img/q>,<ancho>,<alto> pone ese dibujo en la pregunta de &tipo · &dibujos=<fichero>,<fichero>,<fichero>,<fichero> los de &tipo=caminos (aquí no se nombra ninguno)
 //   &donde=<casilla> quien juega está ahí y le toca tirar (para mirar los números que hacen falta) · &objeto=dados|empujon|carta · &rapida=1 · &sin=1 sin emblemas
 //   &planetas=4 (con ver=crear) una cuenta con pocos planetas · &seis=1 la sala llena, &cuatro=1 cuatro · &todos=1 quien juega tiene todos los emblemas · &reloj=1 (con ver=fin) acaba por el reloj · &ganan=0|2|3… (con ver=fin) cuánta gente gana
 //   &guia=olmo|brasa|… quién acompaña a quien mira (docs/GUIAS.md) · &guias=1 cada persona con el suyo
@@ -66,7 +68,18 @@ const TIPOS = {
   verdadero: { id: 'x2', packId: 'fauna', d: 2, t: 'truefalse', q: '¿Los murciélagos son aves?', options: null, image: null, optionImages: null, sound: null },
   larga: { id: 'x3', packId: 'fauna', d: 3, t: 'multiple', q: '¿Qué nombre reciben los animales que comen plantas y también otros animales, como el oso pardo o el jabalí?', options: ['Omnívoros, porque comen de todo', 'Herbívoros, porque comen hierba', 'Carnívoros, porque comen carne', 'Insectívoros, porque comen insectos'], image: null, optionImages: null, sound: null },
 };
-const RESPUESTAS = { escribir: 'denominador', ordenar: [2, 3, 0, 1], ordenar5: [4, 0, 1, 2, 3], unir: [0, 3, 1, 2], verdadero: false, larga: 0 };
+TIPOS.numero = { ...TIPOS.larga, id: 'x5', packId: 'mapas', t: 'write', kind: 'number', unit: 'minutos', maxLength: 12, options: null, q: 'Cada parada son 2 minutos y cada cambio de línea, 3. ¿Cuántos minutos se tarda de Faro a Jardín Botánico?' };
+TIPOS.caminos = { ...TIPOS.unir, id: 'x6', packId: 'mapas', q: 'La línea sale siempre del árbol. Une cada camino con sus dos rumbos.', left: [0, 1, 2, 3].map((i) => ({ text: `Camino ${i + 1}`, image: q.get('dibujos') ? { src: `/img/q/${q.get('dibujos').split(',')[i]}`, w: 640, h: 620, alt: '' } : null })), right: ['Norte y luego este', 'Este y luego sur', 'Sur y luego oeste', 'Oeste y luego norte'].map((text) => ({ text, image: null })) };
+TIPOS.nueva = { ...TIPOS.larga, id: 'x8', t: 'del-futuro' };      // de un tipo que esta versión no conoce
+TIPOS.corta = { ...TIPOS.larga, id: 'x7', packId: 'mapas', d: 1, q: 'Mira las islas en rosa fuerte. ¿Qué tiempo hace allí?', options: ['Hay niebla', 'Hay tormenta', 'Hace sol', 'Está nevando'] };
+if (q.has('dibujo') && TIPOS[q.get('tipo')]) { const [f, w, alto] = q.get('dibujo').split(','); TIPOS[q.get('tipo')].image = { src: `/img/q/${f}`, w: Number(w), h: Number(alto), alt: 'El dibujo de la pregunta' }; }
+const TOCADA = {}, RESPUESTAS = { numero: '16', caminos: [0, 1, 2, 3], corta: 1, escribir: 'denominador', ordenar: [2, 3, 0, 1], ordenar5: [4, 0, 1, 2, 3], unir: [0, 3, 1, 2], verdadero: false, larga: 0 };
+
+if (q.get('tipo') === 'mapa') {
+  const src = `/maps/${q.get('mapa')}.json`, { w, h: alto } = await (await fetch(src)).json(), tocada = q.get('tocada');
+  TIPOS.mapa = { id: `m${q.get('mapa')}`, packId: 'mapas', d: 2, t: 'tap', q: q.get('texto') ?? 'Toca Aragón en el mapa de las comunidades autónomas', options: null, image: null, optionImages: null, sound: null, map: { src, w, h: alto, pin: null } };
+  RESPUESTAS.mapa = Number(q.get('buena') ?? 8); TOCADA.mapa = tocada === 'nada' ? null : Number(tocada ?? RESPUESTAS.mapa);
+}
 
 const E = EXAMPLES, ver = q.get('ver');
 if (ver === 'crear') {
@@ -85,7 +98,7 @@ if (ver === 'crear') {
 } else if (ver === 'pausa') enviar({ ...E.pregunta, room: { ...E.pregunta.room, phase: 'paused', restart: { back: 2, expected: 3, resumesAt: BASE + 25_000 } } }, { vivo: false });
 else if (ver === 'descansando') { const m = structuredClone(E.turno); m.game.players[0].away = true; m.game.turn = 1; enviar(m, { vivo: false }); } else if (ver && E[ver]) {
   const m = structuredClone(E[ver]), tipo = q.get('tipo');
-  if (TIPOS[tipo]) { m.you.question.q = { ...m.you.question.q, sound: null, ...TIPOS[tipo] }; if (m.you.question.solution) Object.assign(m.you.question, { answer: RESPUESTAS[tipo], correct: true, solution: { ...m.you.question.solution, correctAnswer: RESPUESTAS[tipo] } }); }
+  if (TIPOS[tipo]) { m.you.question.q = { ...m.you.question.q, sound: null, ...TIPOS[tipo] }; if (m.you.question.solution) Object.assign(m.you.question, { answer: tipo in TOCADA ? TOCADA[tipo] : RESPUESTAS[tipo], correct: !(tipo in TOCADA) || TOCADA[tipo] === RESPUESTAS[tipo], solution: { ...m.you.question.solution, correctAnswer: tipo in TOCADA ? [RESPUESTAS[tipo]] : RESPUESTAS[tipo], ...(tipo in TOCADA && { texts: { [TOCADA[tipo]]: 'Navarra', [RESPUESTAS[tipo]]: 'Aragón' }, ...(q.has('explica') && { explanation: q.get('explica') }) }) } }); }
   if (q.has('donde')) { const p = m.game.players[m.game.turn]; p.cell = Number(q.get('donde')); m.game.now = { ...m.game.now, retry: null, brought: false }; if (q.has('sin')) p.emblems = []; }
   if (q.has('objeto')) m.game.players[m.game.turn].item = q.get('objeto');
   if (q.has('rapida')) m.game.quick = true;

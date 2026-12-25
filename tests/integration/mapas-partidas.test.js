@@ -105,7 +105,9 @@ test('pestaña con formats: 1: unir, ordenar y escribir sí, tocar nunca; donde 
   const { client, id } = await srv.registerUser();
   onlyFresh(srv, id, isTap);
   let cards = 0;
-  for (const packIds of [['alfa'], ['rumbo']]) {
+  // salen al azar: las dos partidas siempre y, si no ha salido ninguna, alguna más
+  for (let n = 0; n < 2 || (!cards && n < 20); n++) {
+    const packIds = n % 2 ? ['rumbo'] : ['alfa'];
     const { questions } = await playToEnd(client, (await startGame(client, { mode: 'classic', packIds, difficulty: 1, ...BEFORE })).question);
     assert.ok(questions.length === 10 && !questions.some(isTap));
     cards += questions.filter((q) => isNewFormat(q.t)).length;

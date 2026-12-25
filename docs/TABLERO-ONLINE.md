@@ -76,7 +76,7 @@ ya como esqueleto, con sus exportaciones y su interfaz en la cabecera. Si uno ne
 | D | `public/js/art/tablero/momentos.js` | **solo** `passportEl()`: el hueco del objeto (`player.item`) y «Descansando» (`player.away`), en `refresh()` |
 | D | `public/css/tablero.css` | al final, bajo un título propio, lo de ese hueco |
 
-`shared/version.js` va en `'7'` (`'6'` es la de los guías, que se publican antes) y su foto está rehecha. Si después una pantalla usa algo nuevo de lo común, se rehace la foto. No hay que tocar `core/games.js`: es un modo del Trivial.
+`shared/version.js`: `'6'` es la de los guías, `'7'` la de este modo y `'8'` la de Planeta Brújula, que es la que va puesta con todo junto. Su foto está rehecha. Si después una pantalla usa algo nuevo de lo común, se rehace la foto. No hay que tocar `core/games.js`: es un modo del Trivial.
 
 ### 2.2 La mudanza
 
@@ -158,7 +158,7 @@ De la partida (`game.phase`). «Se acaba» es lo que pasa si nadie hace nada:
 - **La palanca** (tren, y `crossesSwitch(path)`) va nada más llegar y antes de la pregunta, y solo si con cada lado pasa algo distinto (`leverSides()`).
 - **Objetos**: uno por turno. `dados` abre `numero`; `carta` (con su `n`) y `empujon` (con su `n`) van en un solo mensaje, porque la pantalla ya
   enseña antes a dónde lleva cada número con `itemNumbers()` y `reachable()`. El Empujón vale también tras un cometa.
-- **Nadie sabe si ha acertado** hasta `solucion`. Cuando contesta quien juega, a los demás les quedan 5 s (`closing: true`). Si contestan todos los conectados, se cierra ya. Vale lo que llegue hasta 500 ms después.
+- **Nadie sabe si ha acertado** hasta `solucion`. Cuando contesta quien juega, a los demás les quedan 5 s, o 9 s si a alguien que falta le ha tocado unir, ordenar, escribir, tocar el mapa o mirar un dibujo (`othersMs` y `othersHandsMs`; `closing: true`). Si contestan todos los conectados, se cierra ya. Vale lo que llegue hasta 500 ms después.
 - **Segunda pregunta**: del mismo planeta y distinta. No la hay si en todo el turno no se ha tocado nada **[S]**.
 - **El tren** sale después de cada turno desde la ronda 2, también en la última; no sale por un turno saltado.
 
@@ -174,9 +174,9 @@ primera pregunta final acertada. Quien ya la ha acertado no vuelve a jugar en es
   siempre por `control.effectiveDifficulty()`. Nunca Experto. La dificultad de los demás **no se enseña**.
 - **«La misma pregunta»**: una por dificultad y del mismo planeta. Quienes tienen la de quien juega contestan exactamente la suya. En la ballena y los
   minijuegos, a los de la misma dificultad les tocan distintas si hay bastantes.
-- Formatos: los cinco (este cliente los sabe todos). Sonidos: solo si los quieren **todos** los de la sala y el profe los tiene encendidos. Nada se repite en una partida mientras queden (`game.asked`).
-- **Qué planetas se ofrecen**: los de quien crea la sala, encendidos y con al menos `BOARD_CONFIG.minQuestions` por dificultad (los paquetes propios, en total). Los 23
-  de hoy tienen 100 o más en cada una, también sin formatos ni sonidos. Se mira al crear, al cambiar y al despegar: si el profe ha apagado uno, `packs_short` con `details.packIds`.
+- Formatos: unir, ordenar y escribir, siempre (este cliente los sabe todos); **tocar el mapa**, solo si las pestañas de todos los que juegan saben enseñarlo, y nunca en los minijuegos (§13). Sonidos: solo si los quieren **todos** los de la sala y el profe los tiene encendidos. Nada se repite en una partida mientras queden (`game.asked`).
+- **Qué planetas se ofrecen**: los de quien crea la sala, encendidos y con al menos `BOARD_CONFIG.minQuestions` por dificultad (los paquetes propios, en total). Los 24
+  de hoy pasan de sobra en cada una, también sin sonidos y sin contar las de tocar (Brújula, el que menos: 70 por dificultad). Se mira al crear, al cambiar y al despegar: si el profe ha apagado uno, `packs_short` con `details.packIds`.
 
 ### 3.4 Desconexión, abandono y quedarse solo
 
@@ -205,6 +205,7 @@ Salas quietas: se cierran a los 30 min en la espera y a los 10 al acabar (`close
 - **`now`**: el reloj del servidor. Todo plazo es una hora (`endsAt`), ya con el tiempo de las animaciones sumado.
 - **`?board=1`** en la dirección del WebSocket (`BOARD_CLIENT`) → `conn.board`. Con 0, `bd_*` contesta `client_outdated` y la conexión no se enlaza sola
   con su asiento. Cada minijuego dice desde qué versión existe (`since`): quien tenga una menor descansa esa vez (`mini.resting`) y recibe un objeto como los demás.
+- **`?formats=2`**, el de todas las salas (`conn.formats`, docs/MAPAS.md §9): se apunta en el sitio al sentarse y cada vez que alguien vuelve (`member.formats`).
 - Errores: `{ t:'error', rid, code, message, details? }`. Los de las otras salas (`not_in_room`, `not_host`, `wrong_phase`, `room_not_found`, `room_full`, `game_in_progress`, `banned`,
   `already_in_room` con `{ code, game }`, `rate_limited`, `validation`, `locked`, `online_off`…) y los de `BOARD_ERRORS`.
 - Topes: `BOARD_RATES`, más el contador por IP de códigos que no existen (`rt-join-miss`), que es común a los tres juegos.
@@ -288,7 +289,7 @@ Mensajes ligeros, para no repetir la instantánea:
 | `bd_roll` · `bd_retry` | `seq` | `bd_room` | `turno` |
 | `bd_item` | `seq`, `id`, `n` (no en `dados`) | `bd_room` | `turno`: `dados`, `carta` (1-6) · `destino`: `empujon` (uno de `itemNumbers()`) |
 | `bd_number` · `bd_go` · `bd_lever` · `bd_planet` | `seq` y `n` · `to` (id de casilla) · `lever` ('izquierda' o 'derecha') · `packId` | `bd_room` | su fase |
-| `bd_answer` | `seq`, `answer` (como en las demás salas) | `bd_taken` | una vez; repetirla devuelve el mismo acuse |
+| `bd_answer` | `seq`, `answer` (como en las demás salas; `null` = «Pasar», solo en las de tocar) | `bd_taken` | una vez; repetirla devuelve el mismo acuse |
 | `bd_next` | `seq` | `bd_room` | quien juega, en `solucion` · cada uno, en `mini-solucion` |
 | `bd_guess` | `n`: 1-6 | `bd_guess` | «¿Qué número saldrá?»: jugando, en cualquier fase (§13) |
 | `bd_station` | `seq`, `cell`: casilla, o `null` = «Me quedo» | `bd_room` | con `you.whale.step === 'elige'`; no se puede cambiar |
@@ -646,3 +647,29 @@ Los guías (docs/GUIAS.md) y este modo se hicieron por separado; aquí se juntan
 - **Medidas**: entre 1001 y 1365 px de ancho, «Ayuda» es solo el dibujo (pisaba «Luego: minijuego»). En un portátil bajo, tu guía y tus premios comparten línea en el final. En un móvil tumbado, el título va debajo de las caras de quienes ganan.
 - **Pruebas**: las de navegador que usan el servidor de verdad comparten `tests/navegador-kit.js`.
 - Muestras: `/dev/viaje-sala.html?ver=fin&guia=olmo&guias=1` y `/dev/viaje-minis.html?…&guia=brasa`.
+
+### 25-dic · Tocar el mapa y Planeta Brújula
+
+Las preguntas de tocar (docs/MAPAS.md) y este modo se hicieron por separado; aquí se juntan.
+
+- **Dónde salen**: en todas las del panel de siempre (casilla, estación, ballena y Gran Estrella). En los seis minijuegos, nunca: `material.js` pide lo suyo y no las conoce.
+- **Cuándo**: con la pestaña más antigua de quienes siguen jugando (`formatsOf()` en `board-lib/questions.js`, sobre `member.formats`). Si alguien vuelve con una de antes, dejan de salir desde la siguiente. Si vuelve a mitad de una, conserva su sitio
+  y su pantalla le pide recargar la página. Contar si un planeta da para jugar se hace sin ellas.
+- **Cuántas**: en un planeta de mapas, una de cada dos, contadas por dificultad (`game.mapTypes`, `wantsTap()`); así quien juega en Fácil y quien juega en Difícil tienen las dos cosas.
+- **Tiempo**: `answerMs(dificultad, 'tap')`, ×1,5 como en las demás salas. Si a uno le toca mapa y a otro no, vale la más larga.
+- **Lo que se sabe antes de tiempo**: el mapa y su chincheta, si la lleva. Ni nombres, ni cuántas zonas valen, ni qué ha tocado nadie. Con la solución, `texts` lleva la buena y **la que ha tocado quien lo mira**, no la de los demás.
+- **Si el mapa no baja**: «Probar otra vez» y luego «Pasar», que manda `answer: null`. No cuenta como fallo ni como contestada, no hay que esperar al reloj y, si tocaba segunda pregunta, sale. En las demás preguntas `null` sigue siendo `validation`, y también un mensaje sin `answer`, que no gasta el intento.
+- **Partida guardada**: al recuperarla se rehace la parte pública (`questions.refresh()`), porque la versión nueva puede traer el mapa con otro nombre de archivo. `SAVE_VERSION` no cambia: una guardada antes no tiene `mapTypes` ni `formats`, y vale igual.
+- **El panel** (`viaje-pregunta.css`, `.via-q[data-format='tap']`): el mapa se queda con todo el sitio que sobra. Desde 52rem de panel, y en un móvil tumbado, el enunciado va a la izquierda y el mapa a la derecha. En el móvil, al corregir, sobran los botones de acercar y la frase
+  «Has tocado…» se queda para el lector de pantalla: los nombres están en el mapa.
+- **Lo que se amplía se cierra solo**, también la lupa de las tarjetas (`openPictures()`): todo visor nuevo se abre con `openViewer()` de `ui/viewer.js`, que es lo que `closePicture()` sabe cerrar.
+- **Pruebas**: `tests/integration/tablero-mapas.test.js` (servidor) y `tablero-mapas-navegador.test.js` (pide Playwright). Muestra: `/dev/viaje-sala.html?ver=pregunta&tipo=mapa` (`&mapa=`, `&tocada=`, `&buena=`, `&texto=`, `&explica=`).
+
+**El panel con dibujos y con teclado** (`viaje-pregunta.css`; lo vigila la misma prueba de navegador):
+
+- **`va-al-lado`** (escribir un número, o cualquier pregunta de siempre con dibujo): desde 38rem de ancho si es bajo, y siempre desde 52rem, el enunciado y el dibujo van a la izquierda, y el teclado o las respuestas a la derecha. El dibujo se queda con el alto que sobra: el teclado se ve entero en todos los tamaños.
+- **`has-cortas`** (dibujo y respuestas cortas): en el móvil, las respuestas de dos en dos, y el dibujo pasa de unos 95 a unos 220 px a 360×640. Con letra grande siguen de una en una.
+- **Unir con planos**: las tarjetas con dibujo se reparten el alto libre. En pantallas pequeñas sigue haciendo falta la lupa.
+- El enunciado reserva sitio al altavoz, el velo del móvil es opaco y el aviso «Hay una versión nueva del juego» va en una tarjeta con fondo.
+- **Estrellas dormidas en Fácil** se juega con tres parejas: si la explicación nombra la que se ha quitado, no se enseña.
+- Muestra: `&tipo=numero`, `corta`, `caminos` o `nueva`, con `&dibujo=<archivo de /img/q>,<ancho>,<alto>` o, en `caminos`, `&dibujos=` y cuatro archivos.

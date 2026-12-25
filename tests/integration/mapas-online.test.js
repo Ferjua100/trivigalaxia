@@ -119,10 +119,14 @@ test('sala privada: 50/50 no se gasta, reconexión con su respuesta y sin la sol
   answer(beto.ws, b, true);
   await waitPhase(beto.ws, 'reveal', 0);
 
-  const quick = await online(t, null);
+  const quick = await online(t, null), asked = [], { questions } = quick.services, pick = questions.pickQuestions;
+  questions.pickQuestions = (options) => { asked.push(options.formats); return pick(options); };
   for (const [levels, expected] of [[[2, 2], true], [[2, 1], false]]) {
     let taps = 0;
-    for (let i = 0; i < (expected ? 6 : 3); i++) {
+    asked.length = 0;
+    // En una batalla rápida se mezclan los planetas del sorteo y puede no salir ninguna de tocar (algo más de la mitad de las veces con estos
+    // tres): se juegan las que haga falta hasta ver una. Lo que no depende del sorteo es el nivel que se pide.
+    for (let i = 0; expected ? !taps && i < 60 : i < 3; i++) {
       const pair = [];
       for (const formats of levels) pair.push(await quick.player({ formats }));
       pair.forEach((p) => p.ws.send({ t: 'queue_join' }));
@@ -132,6 +136,7 @@ test('sala privada: 50/50 no se gasta, reconexión con su respuesta y sin la sol
         taps += p.ws.messages.filter((msg) => msg.t === 'room' && msg.room.phase === 'question' && isTap(msg.room.round.question)).length;
       }
     }
+    assert.deepEqual([...new Set(asked)], [Math.min(...levels)], `manda la más antigua: pestañas ${levels}`);
     assert.equal(taps > 0, expected, `pestañas ${levels}`);
   }
 });

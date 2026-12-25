@@ -100,6 +100,7 @@ export function createRestart(hub) {
       if (row.version !== SAVE_VERSION || ctx.now() - row.savedAt > MAX_AGE_MS) throw new Error('es de hace demasiado o de otra versión');
       return ctx.tx(() => {
         room = unpack(state, row.savedAt);
+        if (room.game) hub.questions.refresh(room.game);
         hub.rooms.set(room.code, room);
         for (const player of activePlayers(room)) {
           if (hub.seats.has(player.key)) throw new Error('asiento repetido');

@@ -3,7 +3,7 @@
 //
 //   material.rnd()                                 azar de 0 a 1
 //   material.pick({ mode, difficulty, count })     → [q] distintas, hasta `count`     `mode`: el minijuego o 'cazaTexto' (filtros.js). De los planetas de la
-//                                                  partida (en «A todo motor» y Fácil, de los 23 encendidos). Nunca una de `asked`; delante, las que nadie ha visto
+//                                                  partida (en «A todo motor» y Fácil, de los 24 encendidos). Nunca una de `asked`; delante, las que nadie ha visto
 //   material.serve(q)                              → { question, key }     la reparte: queda apuntada en `asked` y ya no vuelve a salir en la partida
 //   material.reveal(q, key)                        → { correctAnswer, explanation, texts?, say? }
 //
@@ -27,6 +27,7 @@ export function createMaterial(ctx, { packIds, asked, userIds, rng = createRng()
     const packs = mode === 'motor' && difficulty === 1 ? [...new Set([...control.activePacks().map((pack) => pack.id), ...packIds])] : packIds;
     if (!packs.length || count < 1) return [];
     seen ??= questions.lastSeen(userIds);
+    // Tocar el mapa no es de ningún minijuego (TYPES): los formatos, los cinco de siempre.
     // `running`: si el profe apaga un paquete propio a media partida, esta sigue con él, como en los demás modos.
     const pool = questions.pickQuestions({ packIds: packs, count: ALL, type: TYPES[mode], formats: true, mix: false, running: true, avoidSeen: false, excludeIds: asked, seed: rng.int(1, 2 ** 31) });
     const own = (q) => questions.isProviderPack(q.packId);

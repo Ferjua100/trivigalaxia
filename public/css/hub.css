@@ -354,4 +354,5 @@
 .gplay:is(.is-keyboard, .is-snug) .gu-posado { display: none; } .gplay.is-snug .qcard .qcard__explain-icon.qcard__explain-icon { display: grid; }
 @media (max-height: 30rem) { .gplay .gu-posado { display: none; } .gplay .qcard .qcard__explain-icon.qcard__explain-icon { display: grid; } }
 @media (max-width: 40rem) { .has-format .gu-posado { display: none; } .has-format .qcard .qcard__explain-icon.qcard__explain-icon { display: grid; } }
+@media (max-width: 40rem) and (max-height: 47rem) { .gplay:is(.has-qimg, .has-text:not(.has-short)) .gu-posado { display: none; } .gplay:is(.has-qimg, .has-text:not(.has-short)) .qcard .qcard__explain-icon.qcard__explain-icon { display: grid; } }      /* sin la fila de etiquetas, pisaría el enunciado */
 .toast__icon:has(> .gu-junto) { width: 2.75rem; height: 2.75rem; background: none; box-shadow: none; }

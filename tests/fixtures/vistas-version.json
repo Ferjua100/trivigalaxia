@@ -154,6 +154,7 @@
     "/js/ui/toast.js": ["toast"],
     "/js/ui/trivia.js": ["ANSWER_STATES","AnswerButton","AnswerGrid","DifficultyChip","DifficultyIcon","QuestionCard","TrueFalse","listenKeys"],
     "/js/ui/update.js": ["NewVersion","askReload","isOutdated","reloadGame"],
+    "/js/ui/viewer.js": ["closePicture","openViewer"],
     "/js/ui/write.js": ["WriteBox"],
     "/shared/catalog.js": ["AVATARS","CATALOG","DEFAULT_EQUIPPED","FRAMES","RARITIES","THEMES","TITLES","findItem"],
     "/shared/constants.js": ["ACCOUNT","ADAPTIVE","ADVENTURE","CHESTS","CONTROL","DAILY_LOGIN_REWARDS","DIFFICULTIES","DIFFICULTY_AUTO","DIFFICULTY_IDS","ECONOMY","EMOTES","EXPERT_AUTO_MIN_GRADE","GAME_NAME","GRADES","GROUPS","LADDER","LADDER_LIFELINES","LEAGUES","LEVEL_XP","MASCOT_NAME","MAX_DIFFICULTY","MAX_GRADE_DIFFICULTY","MAX_LEVEL","ONLINE_MODES","ONLINE_PERMISSIONS","POWERUPS","POWERUP_LIMITS","QUICK_PHRASES","ROOM","SCORING","SOLO_MODES","TROPHY_DELTAS","autoMaxDifficulty","gradeToDifficulty","ladderCoins","ladderDifficulties","ladderPoints","ladderSafeStep","ladderTier","leagueFor","levelFromXp","partialPoints","pointsForAnswer","starsForLevel","xpToNext"],

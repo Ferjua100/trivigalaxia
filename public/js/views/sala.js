@@ -146,7 +146,7 @@ export default async function sala(ctx) {
       clearMemo(code);
       notice(mode === 'class'   // [equipo clase] en el modo clase quien saca es el profe
         ? { title: 'Has salido de la clase', text: 'Tu profe te ha sacado de la clase. Si crees que ha sido un error, díselo.', actions: [btnHome()] }
-        : { title: 'Has salido de la sala', text: 'El anfitrión te ha sacado de esta sala. ¡No pasa nada! Hay muchas más partidas esperándote.', actions: [btnHome()] });
+        : { title: 'Has salido de la sala', text: 'Quien manda en la sala te ha sacado. ¡No pasa nada! Hay muchas más partidas esperándote.', actions: [btnHome()] });
       return;
     }
     if (reason?.type === 'replaced') {
@@ -260,7 +260,7 @@ export default async function sala(ctx) {
       case 'room_locked':
         notice({ mood: 'think', iconName: 'candado', title: 'La entrada está cerrada', text: e.message ?? 'Ya no puede entrar nadie más en esta sala.', actions: [btnHome(), toJoin] }); break;
       case 'banned':
-        notice({ title: 'No puedes entrar en esta sala', text: 'El anfitrión te ha sacado de ella. ¡Hay muchas más partidas esperándote!', actions: [btnHome()] }); break;
+        notice({ title: 'No puedes entrar en esta sala', text: 'Quien manda en la sala te sacó antes. ¡Hay muchas más partidas esperándote!', actions: [btnHome()] }); break;
       case 'already_in_room': {
         const other = e.details?.code;
         notice({ mood: 'think', title: 'Ya estás en otra partida', text: 'Termínala (o sal de ella) antes de entrar en esta sala.',
@@ -375,7 +375,7 @@ export default async function sala(ctx) {
         ? { title: '¿Salir de la clase?', message: 'Podrás volver a entrar con el mismo código.', confirmLabel: 'Salir', cancelLabel: 'Quedarme' }
         : playing
           ? { title: '¿Salir de la partida?', message: 'Puedes volver con el código y seguir con tus puntos.', confirmLabel: 'Salir', cancelLabel: 'Seguir jugando' }
-          : { title: '¿Salir de la sala?', message: you.isHost && room.players.length > 1 ? 'Otro jugador pasará a ser el anfitrión.' : 'Podrás volver con el código.', confirmLabel: 'Salir', cancelLabel: 'Quedarme' };
+          : { title: '¿Salir de la sala?', message: you.isHost && room.players.length > 1 ? 'Otra persona pasará a mandar en la sala.' : 'Podrás volver con el código.', confirmLabel: 'Salir', cancelLabel: 'Quedarme' };
     if (rc.updating) {
       q.title = '¿Salir ahora?';
       q.message = `El juego se está actualizando y vuelve en un momento. ${room.mode === 'quick' ? 'Si sales, quedarás en el último puesto y perderás trofeos.' : 'Tu sitio está guardado.'}`;

@@ -18,7 +18,9 @@
 import { MAPS } from '../../../shared/tablero/mapas/datos.js';
 import { drawHops, resolveChoice, resolveVote } from '../../../shared/tablero/eleccion-reglas.js';
 import { BOARD_ERRORS, BOARD_MODE, BOARD_POINTS, BOARD_TIMES, C2S, GAME_PHASES, S2C, animMs, mergeConfig } from '../../../shared/tablero/online.js';
+import { isNewFormat } from '../../../shared/formats.js';
 import { errors } from '../../lib/errors.js';
+import { isTap } from '../../services/maps.js';
 import { rtError } from '../lib/config.js';
 import { createMini } from './mini.js';
 import * as R from './round.js';
@@ -319,7 +321,8 @@ export function createGame(hub) {
     const ack = () => hub.send(member.conn, { t: S2C.taken, seq: game.seq, answer: mine.answer });
     if (mine.taken) return ack();
     const result = hub.questions.check(mine, given);
-    if (!result.answered) throw errors.validation('Falta tu respuesta.', { field: 'answer' });
+    // «Pasar»: si su mapa no baja no puede contestar, y no hay por qué tener a todos esperando al reloj. No cuenta como contestada.
+    if (!result.answered && !(given === null && isTap(mine.q))) throw errors.validation('Falta tu respuesta.', { field: 'answer' });
     Object.assign(mine, { answer: result.answer, taken: true, correct: result.correct, ms: Math.max(0, Math.min(game.ms, ctx.now() - question.startsAt)) });
     question.answered.push(member.id);
     const actor = actorOf(room);
@@ -329,13 +332,14 @@ export function createGame(hub) {
     if (checkOver(room)) return undefined;
     return hub.broadcast(room, { t: S2C.answered, seq: game.seq, answered: [...question.answered], closing: question.closing, endsAt: game.endsAt });
   }
-  /** Quien juega ya ha contestado (o se ha ido): a los demás les quedan 5 segundos. */
+  /** Quien juega ya ha contestado (o se ha ido): a los demás les quedan 5 segundos, o 9 si a alguno le falta una que da más trabajo. */
   function hurryOthers(room) {
-    const { game } = room, soon = ctx.now() + hub.timings.othersMs;
+    const { game } = room, hands = unanswered(room).some(([, mine]) => isNewFormat(mine.q.t) || mine.question.image || mine.question.optionImages);
+    const ms = hands ? Math.max(hub.timings.othersMs, hub.timings.othersHandsMs) : hub.timings.othersMs, soon = ctx.now() + ms;
     game.question.closing = true;
     if (room.halted || game.endsAt <= soon) return;
     game.endsAt = Math.round(soon);
-    arm(room, hub.timings.othersMs + hub.timings.graceMs);
+    arm(room, ms + hub.timings.graceMs);
   }
   /** Se ha acabado el tiempo. A quien juega y se le acaba de caer la conexión se le esperan unos segundos más. */
   function questionTimeUp(room) {
@@ -351,7 +355,7 @@ export function createGame(hub) {
         if (mine.closed) continue;
         mine.closed = true;
         const member = memberOf(room, id);
-        if (!mine.taken || member.left) continue;
+        if (!mine.taken || mine.answer === null || member.left) continue;
         if (mine.correct) { right.push(id); pawnOf(room, member).points += points(id); }
         hub.prizes.answered(room, member, mine);
       }

@@ -2276,7 +2276,7 @@ y todos los niveles cerrados) y los totales del jugador.
     {"level":10,"boss":true,"questions":12,"lives":3,"unlocked":false,"stars":0,"cleared":false,"bestScore":0,"bestCorrect":0,"attempts":0,"firstClearedAt":null}]},
   {"packId":"animales","name":"Planeta Fauna","subject":"Mundo animal","emoji":"🦁","colors":["#FFB86B","#E07A1F","#7CF5C4"],"style":"spots","owned":false,"off":false,"stars":0,"maxStars":30,"levelsCleared":0,"levelCount":10,"bossBeaten":false,"completed":false,"nextLevel":null,"levels":["… 10 niveles con unlocked:false …"]},
   "… un objeto por planeta, en el orden del manifiesto …"],
- "totals":{"planets":23,"ownedPlanets":4,"stars":3,"maxStars":690,"levelsCleared":1,"levelCount":230,"bossesBeaten":0,"planetsCompleted":0}}
+ "totals":{"planets":24,"ownedPlanets":4,"stars":3,"maxStars":720,"levelsCleared":1,"levelCount":240,"bossesBeaten":0,"planetsCompleted":0}}
 ```
 
 (En la respuesta real `levels` trae siempre los 10 niveles completos; aquí se han recortado.)
@@ -2787,7 +2787,7 @@ planetas y logros) lo ve cualquiera.
 
 ```json
 {"profile":{"id":7,"username":"LuisCometa","level":3,"equipped":{…},"trophies":160,"league":"bronce","bestTrophies":260,"bestLeague":"plata",
-  "memberSince":null,"stars":0,"packsOwned":4,"packsTotal":23,"streak":null,"achievements":{…},"stats":null,
+  "memberSince":null,"stars":0,"packsOwned":4,"packsTotal":24,"streak":null,"achievements":{…},"stats":null,
   "relation":"none","friends":null,"online":null}}
 ```
 
@@ -2795,7 +2795,7 @@ Visto por un amigo:
 
 ```json
 {"profile":{"id":6,"username":"Orionmkgh","level":1,"equipped":{"avatar":"bolt","frame":"basico","theme":"galaxia","title":"novato"},"trophies":0,"league":"bronce",
-  "bestTrophies":0,"bestLeague":"bronce","memberSince":"2026-12","stars":0,"packsOwned":4,"packsTotal":23,
+  "bestTrophies":0,"bestLeague":"bronce","memberSince":"2026-12","stars":0,"packsOwned":4,"packsTotal":24,
   "streak":{"current":1,"best":1},
   "achievements":{"unlocked":1,"total":50,"featured":[{"id":"primer-amigo","name":"Primer amigo","icon":"🤝","tier":1,"tierName":"unico","maxTier":1}]},
   "stats":{"games":0,"answers":0,"correct":0,"accuracy":0,"bestStreak":0,"perfectGames":0,"onlineGames":0,"onlineWins":0},
@@ -4725,7 +4725,7 @@ Formato de §20.1. `message` está en español para niños: se puede mostrar tal
 {"t":"error","code":"paused","message":"La partida está en pausa.","re":"answer"}
 {"t":"error","code":"bad_name","message":"Ese nombre no vale. ¡Elige otro más simpático!","re":"room_join","details":{"field":"name"}}
 {"t":"error","code":"name_taken","message":"Ya hay alguien con ese nombre en la sala. Añade una inicial o un número.","re":"room_join","details":{"field":"name"}}
-{"t":"error","code":"banned","message":"El anfitrión te ha sacado de esta sala.","re":"room_join"}
+{"t":"error","code":"banned","message":"Quien manda en la sala te ha sacado.","re":"room_join"}
 {"t":"error","code":"room_not_found","message":"No hay ninguna sala con ese código. Revisa que esté bien escrito.","re":"room_join"}
 {"t":"error","code":"game_in_progress","message":"Ya saliste de esa batalla.","re":"room_join","details":{"mode":"quick"}}
 {"t":"error","code":"not_host","message":"Solo el anfitrión puede hacer eso.","re":"host_next"}

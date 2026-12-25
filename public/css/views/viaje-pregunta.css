@@ -67,6 +67,8 @@
   .via-q.has-format.is-explained .soundbox__btn { --btn-fs: .9rem; --btn-px: .6rem; min-width: 0; } .via-q.has-format.is-explained .soundbox__note { display: none; }
   .via-q.has-format.is-explained .qcard__text { font-size: 1.1rem; } .via-q.has-format.is-explained .qcard__explain { margin-top: .3rem; padding: .4rem .8rem; }
 }
+.via-q .newversion { min-height: 0; margin: auto; padding: 1.6rem 1.4rem; border-radius: 1.6rem; background: #0B0E33; border: 3px solid var(--accent); }      /* «Hay una versión nueva del juego»: con fondo, que debajo está el tablero */
+@container (max-width: 40rem) { .via-q .fmt-actions { max-width: 100%; } .via-q .fmt__check { flex: 0 1 auto; min-width: 0; } .large-text .via-q .fmt-actions:has(.fmt__zoom:not([hidden])) .fmt__check { --btn-fs: 1.05rem; --btn-px: .9rem; } }
 .via-q__cuerpo.hay-mas { -webkit-mask: linear-gradient(#000 calc(100% - 2.4rem), rgba(0, 0, 0, .12)); mask: linear-gradient(#000 calc(100% - 2.4rem), rgba(0, 0, 0, .12)); }      /* se desvanece por abajo y sale una flecha: hay más */
 .via-q__abajo { position: relative; } .via-q__cuerpo.hay-mas + .via-q__abajo::before { content: '↓ Hay más' / ''; position: absolute; z-index: 2; left: 50%; bottom: calc(100% + .1rem); transform: translateX(-50%); padding: .1rem .8rem .15rem; border-radius: 99px; background: #0B0E33; box-shadow: 0 0 0 2px var(--accent); color: var(--text); font: 700 max(13px, .85rem)/1.3 var(--font-body); pointer-events: none; }
 .via-q__abajo { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: inherit; }
@@ -78,7 +80,7 @@
 .via-contestan li.ha-contestado { opacity: 1; }
 .via-contestan i { position: absolute; left: -.5em; top: -.5em; display: grid; place-items: center; width: 1.7em; height: 1.7em; border-radius: 50%; background: var(--ok); line-height: 0; }
 .tb-q.is-explained .via-contestan { display: none; }
-@media (max-width: 1000px) { .via-q__salir { display: grid; } }
+@media (max-width: 1000px) { .via-q__salir { display: grid; } .via-q .tb-q__veil { background: #090A2A; } }      /* el panel tapa la pantalla entera: lo de detrás no se transparenta entre las letras */
 /* con la segunda pregunta de la ballena, cómo era la primera */
 .via-antes { flex: none; margin: 0 auto; max-width: 46rem; padding: .4rem .9rem; border-radius: .9rem; background: #0B0E33; border: 2px solid rgba(123, 231, 247, .6); color: var(--text); font: 600 var(--fs-sm)/1.35 var(--font-body); }
 .via-antes[hidden] { display: none; }
@@ -111,6 +113,83 @@
   .via-q__cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: .3rem .8rem; } .via-antes { grid-column: 1 / -1; }
   .via-q :is(.answers, .fmt:not(.has-pics) .fmt-order) { grid-template-columns: minmax(0, 1fr); gap: .3rem; }
   .via-q .answer__face { min-height: 2.8rem; } .via-q.has-qimg .qcard__pic, .via-q.has-qimg .qcard.is-explained .qcard__pic { --qpic: 6.5rem; } .via-q.has-qimg .qcard.is-explained .qcard__pic { --qpic: 3.4rem; }
-  .via-q .qcard__text { font-size: 1.1rem; } .via-q .qcard__explain { font-size: .95rem; } .via-q.has-format .fmt-ends { display: none; }
+  .via-q .qcard__text { font-size: 1.1rem; } .via-q:not([data-format='tap']) .qcard:not(.is-explained) .qcard__text { padding-inline: 1.2rem 2.8rem; } .via-q .qcard__explain { font-size: .95rem; } .via-q.has-format .fmt-ends { display: none; }
+  .via-q .fmt .fmt-card { padding-block: 0; font-size: .95rem; line-height: 1.05; } .via-q.has-format .tb-q__col { --card-gap: .3rem; }
   .via-q__abajo { flex-direction: row; gap: .2rem 1.2rem; } .via-q__pie { padding: 0; } .via-q .tb-q__next { min-height: 0; padding: 0 0 .2rem; } .via-estado { font-size: var(--fs-sm); }
+}
+/* un renglón que llena la tarjeta no se mete debajo del altavoz */
+@container (min-width: 38rem) and (min-height: 27.01rem) { .via-q:not([data-format='tap']) .qcard:not(.is-explained) .qcard__text { padding-inline: 2.2rem; } }
+/* con dibujo, o al escribir un número, la pregunta a la izquierda y lo que se pulsa a la derecha: el teclado entero a la vista, y el dibujo se queda
+   con el alto que dejan el enunciado y la explicación */
+@container ((min-width: 38rem) and (max-height: 56rem)) or (min-width: 52rem) {
+  .via-q.va-al-lado .tb-q__col { width: min(68rem, 100%); height: 100%; justify-content: center; }
+  .via-q.va-al-lado .via-q__cuerpo { flex: 1 1 auto; max-height: 46rem; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1.25fr) minmax(18.8rem, 1fr); align-items: safe center; gap: .5rem 1.2rem; padding-bottom: 1.3rem; }
+  .via-q.va-al-lado .via-antes { grid-column: 1 / -1; } .via-q.va-al-lado :is(.qcard, .via-respuestas) { grid-row: 2; }
+  .via-q.va-al-lado .qcard { max-height: 100%; } .via-q.va-al-lado .qcard > :not(.qcard__pic) { flex: none; }
+  .via-q.va-al-lado.has-qimg :is(.qcard, .qcard.is-explained) .qcard__pic { flex: 0 1 30rem; height: 30rem; min-height: 5rem; }
+  .via-q.va-al-lado :is(.answers:not(.answers--img), .truefalse) { grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+  .via-q.va-al-lado .truefalse .answer__face { flex-direction: row; min-height: 5rem; } .via-q.va-al-lado .answers:not(.answers--img) .answer__text { font-size: clamp(1.15rem, .9rem + .6vw, 1.6rem); }
+}
+@container (max-height: 27rem) and (min-width: 38rem) {      /* móvil apaisado */
+  .via-q.va-al-lado .via-q__cuerpo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .3rem .8rem; } .via-q.va-al-lado.has-qimg :is(.qcard, .qcard.is-explained) .qcard__pic { min-height: 3.4rem; }
+  .large-text .via-q.va-al-lado .fmt-field { min-height: 2.5rem; padding-block: .1rem; } .large-text .via-q.va-al-lado .fmt-write { gap: .4rem; }
+  .via-q.va-al-lado .truefalse .answer__face { min-height: 3.4rem; } .via-q.va-al-lado .via-q__cuerpo { padding-bottom: .3rem; } .via-q.va-al-lado.has-qimg .qcard { padding-bottom: .55rem; } .via-q.va-al-lado .qcard__speak { bottom: 0; }
+  .via-q:is(.via-q, .va-al-lado) .answers:not(.answers--img) { gap: .2rem; } .via-q:is(.via-q, .va-al-lado) .answers:not(.answers--img) .answer__face { min-height: 44px; padding-block: .15rem; } .via-q:is(.via-q, .va-al-lado) .answers:not(.answers--img) .answer__text { font-size: 1.05rem; line-height: 1.1; } .via-q .answers:not(.answers--img) .answer__shape { width: 2rem; }
+}
+/* el teclado en tres filas donde no sobra alto, como en las otras partidas */
+@container ((max-width: 40rem) and (max-height: 44rem)) or ((max-height: 27rem) and (min-width: 38rem)) {
+  .via-q .fmt-pad { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: .4rem .35rem; width: 100%; max-width: 26rem; }
+  .via-q .fmt-key.fmt-key { min-height: 44px; grid-area: auto / span 2; } .via-q .fmt-key.fmt-key:is(.fmt-key--fn, :nth-child(12)) { order: 1; grid-column: span 3; } .via-q .fmt-key.fmt-key:nth-child(4) { order: 2; grid-column: span 4; }
+  .via-q .fmt-write { gap: .5rem; } .via-q .fmt-field { min-height: 3rem; } .via-q .is-number.is-number:not(.is-revealed) .fmt-field__input { font-size: 1.8rem; } .via-q[data-format='write'] .fmt__hint { display: none; }
+}
+@container (max-width: 38rem) or ((max-width: 52rem) and (min-height: 56.01rem)) {      /* de pie: el dibujo, con lo que deja el teclado */
+  .via-q[data-format='write'].has-qimg .qcard:not(.is-explained) .qcard__pic { --qpic: clamp(5.6rem, calc(100cqh - 41rem), 26rem); }
+  .large-text .via-q.has-qimg .qcard:not(.is-explained) .qcard__pic { --qpic: clamp(4rem, calc(100cqh - 39rem), 26rem); } .large-text .via-q[data-format='write'].has-qimg .qcard:not(.is-explained) .qcard__pic { --qpic: clamp(4rem, calc(100cqh - 43rem), 26rem); }
+}
+@container (min-width: 38.01rem) and (max-width: 52rem) and (min-height: 56.01rem) { .via-q[data-format='write'].has-qimg .qcard:not(.is-explained) .qcard__pic { --qpic: calc(100cqh - 49rem); } .large-text .via-q[data-format='write'].has-qimg .qcard:not(.is-explained) .qcard__pic { --qpic: calc(100cqh - 56rem); } }
+/* móvil: las respuestas cortas de dos en dos, y el dibujo gana lo que dejan */
+@container (max-width: 38rem) {
+  :root:not(.large-text, .dyslexia) .via-q.has-cortas .answers { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; } .via-q.has-cortas .answer__face { gap: .5rem; padding-inline: .5rem; } .via-q.has-cortas .answer__shape { width: 2rem; }
+  :root:not(.large-text, .dyslexia) .via-q.has-cortas .qcard:not(.is-explained) .qcard__pic { --qpic: clamp(6rem, calc(100cqh - 28rem), 21rem); }
+}
+/* unir con dibujos: el alto que sobra es para las tarjetas, que hay que leerlas */
+.via-q { --resto: 26.5rem; } .large-text .via-q { --resto: 32rem; }
+@container (min-width: 52rem) and (min-height: 36rem) and (max-height: 50rem) { html:not(.large-text) .tb-q__col { --resto: 21.5rem; } }      /* con anchura, el enunciado y el pie ocupan menos renglones */
+.via-q[data-format='match']:has(.fmt-card--pic) .fmt-match { --card-min: clamp(3rem, calc((100cqh - var(--resto)) / var(--n, 4)), 8rem); }
+.via-q[data-format='match'].is-explained:has(.fmt-card--pic) .fmt-match { --card-min: clamp(3rem, calc((100cqh - 6.5rem - var(--resto)) / var(--n, 4)), 8rem); }
+@container (max-height: 27rem) { .via-q[data-format='match']:is(.via-q, .is-explained):has(.fmt-card--pic) .fmt-match { --card-min: 44px; } }
+@container (max-width: 40rem) { .via-q .fmt-match .fmt-card--pic { padding-block: 0; border-width: .22rem; } .via-q .fmt-match .fmt-card--pic.fmt-card--l { padding-inline: .2rem .95rem; } .via-q .fmt-match .fmt-card--pic.fmt-card--r { padding-inline: .95rem .2rem; } }
+/* tocar el mapa: el enunciado ocupa lo justo y lo demás es para el mapa, lo más grande que quepa (como en las otras partidas: maps.css) */
+.via-q[data-format='tap'] :is(.via-respuestas, .fmt-host, .fmt-slot, .fmt--tap):not([hidden]) { flex: 0 1 auto; display: flex; flex-direction: column; min-height: 0; }
+.via-q[data-format='tap'] .via-respuestas { padding-top: .7rem; } .via-q[data-format='tap'] .qcard.is-explained { padding-bottom: 1.2rem; } .via-q[data-format='tap'] .qcard:not(.is-explained) { padding-bottom: 1.8rem; }      /* el altavoz asoma por debajo de la tarjeta */
+.via-q[data-format='tap'] .tmap-box { --map-full: calc((100cqw - .7rem) / var(--map-ar)); flex: 0 1 auto; min-height: 0; grid-template-rows: minmax(min(var(--map-full), var(--map-least, 34cqh)), var(--map-full)) auto; }
+.via-q[data-format='tap'] .tmap__room { container-type: size; }
+.via-q[data-format='tap'] .tmap { width: min(100cqw, 100cqh * var(--map-ar)); aspect-ratio: auto; height: min(100cqh, 100cqw / var(--map-ar)); }
+@container (max-width: 40rem) {      /* con la corrección delante, los nombres ya están en el mapa: la frase la lee el lector de pantalla */
+  .via-q[data-format='tap'] .is-revealed { --map-least: 26cqh; }
+  .via-q[data-format='tap'] .is-revealed .tmap__tools { display: none; }
+  .via-q[data-format='tap'] .is-revealed .tmap__line { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); }
+}
+@container (max-width: 40rem) and (max-height: 44rem) {      /* móvil bajo con letra grande: el sitio es para la explicación y el mapa */
+  .large-text .via-q.is-explained[data-format='tap'] .qcard__explain-icon { display: none; } .large-text .via-q.is-explained[data-format='tap'] .via-estado { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); } .large-text .via-q.is-explained[data-format='tap'] .qcard__text { font-size: .95rem; }
+  .large-text .via-q.is-explained[data-format='tap'] .qcard { padding-block: .5rem .9rem; gap: .4rem; } .large-text .via-q.is-explained[data-format='tap'] .qcard__explain { font-size: .95rem; padding: .4rem .7rem; } .large-text .via-q.is-explained[data-format='tap'] .via-q__alto { min-height: 3rem; }
+}
+@container (min-width: 52rem) {      /* con anchura, el enunciado y la explicación a la izquierda y el mapa a la derecha, que así no cambia de tamaño al corregir */
+  .via-q[data-format='tap'] .tb-q__col { width: 100%; height: 100%; }
+  .via-q[data-format='tap'] .via-q__cuerpo { flex: 1 1 auto; display: grid; grid-template: auto minmax(0, 1fr) / minmax(15rem, 19rem) minmax(0, 1fr); gap: .5rem 1.2rem; }
+  .via-q[data-format='tap'] .qcard { align-self: center; padding: 1.1rem 1rem 1.7rem; }
+  .via-q[data-format='tap'] .via-antes { grid-column: 1 / -1; } .via-q[data-format='tap'] :is(.qcard, .via-respuestas) { grid-row: 2; } .via-q[data-format='tap'] .via-respuestas { padding-top: 0; }
+  .via-q[data-format='tap'] :is(.fmt-host, .fmt-slot, .fmt--tap, .tmap-box) { flex: 1 1 auto !important; } .via-q[data-format='tap'] .tmap-box { grid-template-rows: minmax(0, 1fr) auto; }
+}
+/* móvil apaisado: el mapa ocupa todo el alto, a la derecha; a la izquierda, lo demás */
+@container (max-height: 27rem) and (min-width: 38rem) {
+  .via-q[data-format='tap'] .tb-q__col { display: grid; height: 100%; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1.35fr); gap: .3rem .8rem; }
+  .via-q[data-format='tap'] .via-q__cuerpo { display: contents; } .via-q[data-format='tap'] :is(.via-q__alto, .qcard, .via-q__abajo, .via-antes) { grid-column: 1; min-width: 0; }
+  .via-q[data-format='tap'] .qcard { grid-row: 2; align-self: center; max-height: 100%; overflow: hidden auto; justify-content: safe center; padding: .6rem .8rem .7rem !important; } .via-q[data-format='tap'] .qcard > * { flex: none; } .via-q[data-format='tap'] .qcard__speak { bottom: .3rem; right: .4rem; } .via-q[data-format='tap'] .is-explained .qcard__speak { inset: .4rem .4rem auto auto; } .via-q[data-format='tap'] .qcard__text { font-size: 1.05rem; padding-inline: 0 2.4rem; }
+  .via-q[data-format='tap'] .via-antes { grid-row: 1; } .via-q[data-format='tap'] .via-respuestas { grid-column: 2; grid-row: 1 / -1; padding-top: .3rem; }
+  .via-q[data-format='tap'] .via-q__abajo { flex-direction: column !important; } .via-q[data-format='tap'] .via-q__pie { flex-direction: column; gap: .2rem; } .via-q[data-format='tap'] .via-contestan { display: none; }
+  .via-q[data-format='tap'] :is(.fmt-host, .fmt-slot, .fmt--tap, .tmap-box) { flex: 1 1 auto !important; } .via-q[data-format='tap'] .tmap-box { position: relative; grid-template-rows: minmax(0, 1fr); }
+  .large-text .via-q.is-explained[data-format='tap'] .via-estado { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); } .large-text .via-q.is-explained[data-format='tap'] .qcard__text { font-size: .9rem !important; }
+  .via-q[data-format='tap'] .tmap__line { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); }
+  .via-q[data-format='tap'] .tmap__tools { position: absolute; right: .4rem; bottom: .5rem; } .via-q[data-format='tap'] .tmap-box:not(:has(.is-zoomed)) > .tmap__tools { display: none; }
 }

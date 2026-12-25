@@ -130,7 +130,7 @@ test('RT-3: el invitado expulsado no vuelve con otra pestaña y su mismo nombre;
   assert.equal(await tryGuest(srv, code, 'Lucia'), 'room_locked');
   const nora = await srv.player();
   nora.ws.send({ t: 'room_join', code });
-  assert.equal((await waitError(nora.ws, 'room_locked')).message, 'El anfitrión ha cerrado la sala: ya no puede entrar nadie más.');
+  assert.equal((await waitError(nora.ws, 'room_locked')).message, 'La sala está cerrada: ya no puede entrar nadie más.');
   // Marta pierde la conexión (y su token): vuelve con su nombre y recupera su sitio.
   await marta.ws.close();
   assert.equal(await tryGuest(srv, code, 'Marta'), 'joined');

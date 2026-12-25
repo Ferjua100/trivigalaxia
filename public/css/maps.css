@@ -171,6 +171,7 @@
   .gplay.has-format[data-format='tap'] .gplay__col { gap: .6rem; }
   .gplay.has-format[data-format='tap'] .qcard { width: auto; align-self: stretch; margin-inline: .3rem; }
   .gplay.has-format[data-format='tap'] .tmap__room { min-height: min(calc((100vw - 1.3rem) / var(--map-ar)), 40vh); }
+  .gplay.sala-game.has-format[data-format='tap'] .fmt:not(.is-revealed) .tmap__room { min-height: min(calc((100vw - 1.3rem) / var(--map-ar)), max(34vh - 3.5rem, 100vh - 37rem)); }      /* encima lleva la tira de puntos: que quepan también los botones de acercar */
 }
 /* móviles bajos: el mapa se queda con el sitio de la ayuda; los botones salen encima del mapa solo cuando está acercado */
 @media (max-width: 40rem) and (max-height: 46rem) and (orientation: portrait) {
@@ -183,6 +184,7 @@
   .gplay.has-format[data-format='tap'] .partida-boss__name, .large-text .gplay.has-format[data-format='tap'] .partida-boss { display: none; }
   .gplay.has-format[data-format='tap'] .gplay__col { gap: .45rem; }
   .large-text .gplay.has-format[data-format='tap'] .qcard { padding-block: .7rem 1.7rem; }
+  .gplay.sala-game.has-format[data-format='tap'] .fmt:not(.is-revealed) .tmap__room { min-height: min(calc((100vw - 1.3rem) / var(--map-ar)), 34vh); }
   .large-text .gplay.sala-game.has-format[data-format='tap'] .tmap__room { min-height: min(calc((100vw - 1.3rem) / var(--map-ar)), 32vh); }
 }
 /* tumbado (ordenador, pizarra, tableta de lado): a la izquierda el enunciado y los botones; a la derecha, el mapa de arriba abajo */

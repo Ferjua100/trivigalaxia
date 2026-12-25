@@ -28,7 +28,7 @@ function isGood({ question: q, reveal = {}, mine }) {
 /** La respuesta buena, dibujada según el formato: la fila en orden, las parejas o la opción con su imagen. */
 function goodAnswer(q, right) {
   if (q.t === 'order' && Array.isArray(right)) return h('ol.vm-sol__row', right.map((i) => h('li', chip(q.items?.[i]))));
-  if (q.t === 'match' && Array.isArray(right)) return h('ul.vm-sol__pairs', (q.left ?? []).map((l, i) => h('li', chip(l), h('i', { aria: { hidden: 'true' } }, '='), chip(q.right?.[right[i]]))));
+  if (q.t === 'match' && Array.isArray(right)) return h('ul.vm-sol__pairs', (q.left ?? []).map((l, i) => h('li', chip(l), h('i', { aria: { hidden: 'true' } }), chip(q.right?.[right[i]]))));
   const pic = q.optionImages?.[right];
   return h('p.vm-sol__ok', glyph('check'), pic ? PictureThumb(pic, { size: 'sm', alt: q.options?.[right] ?? '', decorative: !!q.options?.[right] }) : null, h('b', h('span.sr-only', 'La respuesta es: '), answerText(q, right)));
 }

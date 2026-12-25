@@ -630,9 +630,16 @@ Si vuelves a una versión anterior a la de los crucigramas, se puede jugar a tod
 - Quien tuviera abierto «¿A qué jugamos hoy?» verá «Planeta no encontrado», con un botón para ir al inicio.
 - Como siempre, una copia de seguridad hecha con la versión nueva no se puede restaurar en la anterior.
 
+**Planeta Brújula** (docs/MAPAS.md). Al actualizar no hay que hacer nada: el planeta aparece solo. Quien tuviera el juego
+abierto sigue con lo suyo, sin preguntas de tocar el mapa hasta que recargue; en una sala, eso vale para todos mientras quede alguien sin recargar.
+
 Si vuelves a una versión anterior a la del Planeta Brújula (la de los mapas), se puede jugar a todo lo demás y no se pierde nada, pero allí:
 
 - **Vuelve atrás sin ninguna clase en marcha.** Una clase con preguntas de tocar el mapa se cierra y **pierde su informe**.
+- **Vuelve atrás sin ninguna partida de El Gran Viaje que lleve el Planeta Brújula.** Si la versión a la que vuelves ya trae El Gran Viaje,
+  la sala se recupera, pero ese planeta allí no existe: contestar en él da error, quien llega a él pierde el turno y su emblema no se puede
+  ganar. Si ya ha pasado, salid de la sala o actualiza pronto de nuevo: al volver, la partida se arregla sola. Si esa versión no trae
+  El Gran Viaje, vale lo dicho en su apartado.
 - **Los deberes con preguntas de tocar el mapa no se abren**: ni los alumnos pueden hacerlos ni tú ver el informe o su CSV (sale un error).
   Quien los tuviera a medias ve «Hay una versión nueva», y recargar no lo arregla. Al actualizar de nuevo siguen enteros, con lo que
   cada uno llevara hecho.

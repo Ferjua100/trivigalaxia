@@ -129,7 +129,7 @@
 .vm-sol__chip { display: inline-flex; align-items: center; gap: .35rem; padding: .2rem .6rem; border-radius: .7rem; background: #E2F8EC; color: #06402A; font: 600 .98rem/1.2 var(--font-display); }
 .vm-sol__pairs { list-style: none; margin: .4rem 0 0; padding: 0; display: grid; gap: .3rem; }
 .vm-sol__pairs li { display: flex; align-items: center; gap: .4rem; }
-.vm-sol__pairs i { font: 700 1.1rem/1 var(--font-display); color: var(--ok-lo); }
+.vm-sol__pairs i { flex: none; width: 1.3rem; height: .24rem; border-radius: 9px; background: var(--ok-lo); }      /* una raya que las une: «=» diría que son iguales, y a veces son contrarias */
 @container vm (orientation: portrait) {
   .vm-end { grid-template: minmax(0, .62fr) minmax(0, auto) / minmax(0, 1fr); gap: .6rem; align-content: center; }
   .vm-end__hero > svg, .vm-end__hero > .lumi, .vm-end__hero > .tga-lumi { max-height: 100cqh; }

@@ -98,7 +98,7 @@ function PrivateLobby(env) {
     s.el.classList.toggle('is-host', !!p.isHost);
     mount(s.tags,
       mine ? h('span.chip.sala-seat__you', 'Tú') : null,
-      p.isHost ? h('span.chip.chip--accent.sala-seat__host', icon('corona', { size: 18 }), 'Anfitrión') : null,
+      p.isHost ? h('span.chip.chip--accent.sala-seat__host', icon('corona', { size: 18 }), 'Manda en la sala') : null,
       !p.isHost && p.ready ? h('span.chip.chip--ok.sala-seat__ready', glyph('check'), '¡Listo!') : null,
       !p.isHost && !p.ready && !mine && p.connected !== false ? h('span.sala-seat__wait', 'Preparándose…') : null);
     if (!firstPaint && p.ready && !wasReady && !p.isHost) { sfx.play('pop'); fx.bump(s.el); }
@@ -329,7 +329,7 @@ function PrivateLobby(env) {
       editor.teamRow.hidden = !cfg.teams;
     } else {
       editor = null;
-      const hostName = s.room.players.find((p) => p.isHost)?.name ?? 'El anfitrión';
+      const hostName = s.room.players.find((p) => p.isHost)?.name ?? 'Quien manda';
       mount(configBody,
         h('ul.sala-summary',
           h('li.sala-summary__packs', h('span.sala-summary__label', 'Planetas'),
@@ -351,7 +351,7 @@ function PrivateLobby(env) {
   /* ---------- pie: emotes y botón principal ---------- */
   const tray = EmoteTray({ variant: 'bar', onEmote: (i) => rc.emote(i), onPhrase: (i) => rc.phrase(i) });
   const status = h('p.sala-foot__status', { role: 'status', aria: { live: 'polite' } });
-  const readyBtn = Button({ label: '¡Estoy listo!', icon: 'check', size: 'lg', variant: 'success', sound: 'clickBig', class: 'sala-foot__main', dataset: { act: 'listo' },
+  const readyBtn = Button({ label: '¡Ya estoy!', icon: 'check', size: 'lg', variant: 'success', sound: 'clickBig', class: 'sala-foot__main', dataset: { act: 'listo' },
     onClick: async () => { try { await rc.setReady(!rc.room?.players.find((p) => p.id === rc.you?.id)?.ready); } catch (e) { toast.error(e.message, { id: 'sala-error' }); } } });
   const startBtn = Button({ label: '¡Empezar!', icon: 'jugar', size: 'lg', shine: true, sound: 'clickBig', class: 'sala-foot__main', dataset: { act: 'empezar' }, onClick: start });
   const foot = h('footer.sala-foot', tray, h('div.sala-foot__go', status, readyBtn, startBtn));
@@ -378,16 +378,16 @@ function PrivateLobby(env) {
     if (you.isHost) {
       const enough = room.players.length >= room.minPlayers;
       startBtn.setDisabled(!enough);
-      status.textContent = !enough ? 'Esperando a que entre alguien…' : waiting ? `${waiting === 1 ? 'Falta 1 jugador' : `Faltan ${waiting} jugadores`} por estar listo${waiting === 1 ? '' : 's'}` : '¡Todos listos!';
-      tip = !enough ? '¡Pasa el código a tus amigos!' : waiting ? 'Cuando estén listos, ¡tú das la salida!' : '¡Todos listos! Dale a Empezar.';
+      status.textContent = !enough ? 'Esperando a que entre alguien…' : waiting ? `${waiting === 1 ? 'Falta 1' : `Faltan ${waiting}`} por decir «¡Ya estoy!»` : '¡Ya estáis!';
+      tip = !enough ? '¡Pasa el código a tus amigos!' : waiting ? 'Cuando digan «¡Ya estoy!», ¡tú das la salida!' : '¡Ya estáis! Dale a Empezar.';
     } else {
       const ready = !!me?.ready;
-      readyBtn.setLabel(ready ? '¡Listo! (cambiar)' : '¡Estoy listo!');
+      readyBtn.setLabel(ready ? '¡Ya estoy! (cambiar)' : '¡Ya estoy!');
       readyBtn.classList.toggle('is-on', ready);
       readyBtn.setAttribute('aria-pressed', String(ready));
-      const hostName = room.players.find((p) => p.isHost)?.name ?? 'El anfitrión';
-      status.textContent = ready ? `Esperando a que ${hostName} empiece…` : 'Pulsa cuando estés preparado';
-      tip = ready ? `¡Genial! ${hostName} empezará enseguida.` : '¿Preparado? ¡Dale a «Estoy listo»!';
+      const hostName = room.players.find((p) => p.isHost)?.name ?? 'Quien manda';
+      status.textContent = ready ? `Esperando a que ${hostName} empiece…` : 'Pulsa cuando quieras empezar';
+      tip = ready ? `¡Genial! ${hostName} empezará enseguida.` : '¿Empezamos? ¡Dale a «¡Ya estoy!»!';
     }
     if (tip !== lastTip) { lastTip = tip; tipBubble.setText(tip); }
   }
@@ -455,7 +455,7 @@ function ClassLobby(env) {
     sub.textContent = room.host?.connected === false ? 'Tu profe vuelve enseguida. ¡No te vayas!' : 'Mira la pizarra: tu profe empezará enseguida.';
     mount(teacher, icon('clase', { size: 22 }), h('span', room.config.title ? `«${room.config.title}»` : 'Clase', room.host?.name ? ` · ${room.host.name}` : ''));
     const others = room.players.filter((p) => p.id !== you.id);
-    matesCount.textContent = others.length ? `${others.length === 1 ? 'Ya ha entrado 1 compañero' : `Ya han entrado ${others.length} compañeros`}` : 'Eres el primero en llegar. ¡Bien!';
+    matesCount.textContent = others.length ? `${others.length === 1 ? 'Ya hay 1 más en la clase' : `Ya hay ${others.length} más en la clase`}` : 'Has llegado antes que nadie. ¡Bien!';
     const ids = new Set(others.map((p) => p.id));
     for (const [id, node] of shown) if (!ids.has(id)) { node.remove(); shown.delete(id); }
     const MAX = 23;

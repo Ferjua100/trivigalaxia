@@ -48,7 +48,7 @@ export default async function view(ctx) {
       : h('div.pl-hero__stats', Chip({ icon: 'candado', label: 'Aún no es tuyo' }), Chip({ icon: 'bandera', label: `${p.levelCount} niveles y un jefe` }));
     return Stage({
       class: 'pl-hero', tone: 'aurora', aria: { label: p.name },
-      backdrop: [h('span.pl-hero__planet', planetEl(meta(), { size: null, animated: p.owned && !p.off, locked: !p.owned && !p.off, face: p.owned && !p.off }))],
+      backdrop: [h('span.pl-hero__planet', { class: { 'pl-hero__planet--aro': p.packId === 'mapas' } }, planetEl(meta(), { size: null, animated: p.owned && !p.off, locked: !p.owned && !p.off, face: p.owned && !p.off }))],
     },
     h('div.pl-hero__top', BackButton({ onClick: volver, label: 'Volver al mapa' }), Chip({ label: p.subject, variant: 'info' }), p.completed ? Chip({ icon: 'check', label: '¡Completado!', variant: 'ok' }) : null),
     h('h1.pl-hero__title', p.name),

@@ -44,10 +44,11 @@ describe('la pregunta', () => {
     assert.deepEqual(Object.keys(taken).sort(), ['answer', 'rid', 'seq', 't']);
     const seen = await others[1].ws.waitFor('bd_answered');
     assert.deepEqual([seen.answered, seen.closing], [[idOf(others[0])], false]);
-    // Quien juega contesta: a los demás les quedan 5 segundos.
+    // Quien juega contesta: a los demás les quedan 5 segundos, o 9 si a alguno le falta una de tocar tarjetas, de escribir o con dibujo.
+    const left = others.slice(1).some((p) => { const { q } = last(p).you.question; return !['multiple', 'truefalse'].includes(q.t) || q.image || q.optionImages; }) ? 9000 : 5000;
     await reply(who, true);
     const hurry = await others[1].ws.waitFor('bd_answered', { where: (m) => m.closing });
-    assert.ok(hurry.endsAt - Date.now() <= 5000 && hurry.endsAt - Date.now() > 3500, 'cinco segundos');
+    assert.ok(hurry.endsAt - Date.now() <= left && hurry.endsAt - Date.now() > left - 1500, `quedan ${left / 1000} segundos`);
     inspectAll(people);
     const { seq } = last(who).game;
     await answerAll(others.slice(1), (p) => (p === others[1] ? false : true));

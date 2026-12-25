@@ -11,13 +11,17 @@ const PLAYING = 1;          // el tramo de unir; en el de mirar no vale ninguna 
 /** Lo que se tarda en leerlas todas y un poco más, para quedarse con ellas. */
 const REMEMBER = 1.4;
 
+/** ¿La explicación nombra algo de estas parejas? Por el principio de cada palabra: «Duro» también es «dura». */
+const names = (text, words) => words.some((word) => word.toLowerCase().split(/[^\p{L}\d]+/u).some((w) => (w.length > 3 ? text.toLowerCase().includes(w.slice(0, -1)) : w === word.toLowerCase() && text.toLowerCase().split(/[^\p{L}\d]+/u).includes(w))));
+
 /** La pregunta con solo `count` de sus parejas: las que menos hay que leer, que son las que el filtro ha medido. */
 export function cut(q, count) {
   if (q.l.length === count) return q;
   const size = (i) => (q.li ? 0 : q.l[i].length) + (q.ri ? 0 : q.r[i].length);
   const keep = range(q.l.length).sort((a, b) => size(a) - size(b)).slice(0, count);
   const only = (list) => keep.map((i) => list[i]);
-  return { ...q, l: only(q.l), r: only(q.r), ...(q.li && { li: only(q.li) }), ...(q.ri && { ri: only(q.ri) }) };
+  const out = range(q.l.length).filter((i) => !keep.includes(i)).flatMap((i) => [q.l[i], q.r[i]]);
+  return { ...q, x: names(q.x ?? '', out) ? '' : q.x, l: only(q.l), r: only(q.r), ...(q.li && { li: only(q.li) }), ...(q.ri && { ri: only(q.ri) }) };
 }
 
 export function create(material, players) {

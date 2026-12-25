@@ -21,6 +21,8 @@ import { createContext, closeContext } from '../server/lib/context.js';
 import { nameHasProfanity } from '../server/lib/profanity.js';
 import { writeCrosswords } from './fixtures/crosswords.js';
 import { writeSpecials } from './fixtures/crosswordSpecials.js';
+import { rightAnswer } from '../shared/formats.js';
+import { makeHandsQuestions } from './fixtures/hands.js';
 import { DEFAULT_TEST_PACKS, writeContentDir } from './fixtures/packs.js';
 
 export { DEFAULT_TEST_PACKS, writeContentDir, makeQuestions } from './fixtures/packs.js';
@@ -236,8 +238,13 @@ function tapAnswer({ q }) {
   return i % 5 === 4 ? 7 : (i % 9) + 1;
 }
 
+/** Poner el reloj y pagar: la buena no se puede sacar de lo que viaja; se busca en las de prueba (fixtures/hands.js, con `handsQuestions: true`). */
+const handsAnswer = ({ id, packId }) => rightAnswer(makeHandsQuestions(packId).find((q) => q.id === id));
+
 /** Respuesta CORRECTA de una pregunta pública de los paquetes de prueba, con la forma que manda el cliente. */
 export function correctAnswerFor(question) {
+  if (question.t === 'clock') return handsAnswer(question)[0];
+  if (question.t === 'pay') return handsAnswer(question);
   if (question.t === 'match') return question.left.map((card) => question.right.findIndex((other) => cardNumber(other) === cardNumber(card)));
   if (question.t === 'order') return question.items.map((_, i) => question.items.findIndex((card) => cardNumber(card) === i + 1));
   if (question.t === 'write') return question.q.match(/Escribe: (.+)$/)[1];
@@ -248,6 +255,8 @@ export function correctAnswerFor(question) {
 
 /** Una respuesta INCORRECTA de una pregunta pública de los paquetes de prueba. */
 export function wrongAnswerFor(question) {
+  if (question.t === 'clock') return (handsAnswer(question)[0] + question.hands.step) % (question.hands.face === 'digital24' ? 1440 : 720);
+  if (question.t === 'pay') return [question.hands.purse[0][0]]; // la pieza más grande sola no vale en ninguna de las de prueba
   if (question.t === 'match' || question.t === 'order') { // todas mal: cada una, en el sitio de la siguiente
     const right = correctAnswerFor(question);
     return [...right.slice(1), right[0]];

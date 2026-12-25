@@ -134,7 +134,7 @@ export function QuestionPanel(env, v) {
     lock();
     const verdict = answer == null ? null : !!correct, points = x.kind === 'whale' ? BOARD_POINTS.whale : mineTurn ? BOARD_POINTS.turn : BOARD_POINTS.others;
     if (live) {
-      if (verdict) { ctx.sfx.play('correct', { combo: 1 }); showVerdict(true, { points, at: card }); } else { if (verdict === null) ctx.sfx.play('timeUp'); else ctx.sfx.play('wrong'); showVerdict(verdict, { at: card, ...(verdict === null ? you.question.taken && { text: '¡Seguimos!' } : ['write', 'tap'].includes(q.t) && { text: '¡La próxima sale!' }) }); }
+      if (verdict) { ctx.sfx.play('correct', { combo: 1 }); showVerdict(true, { points, at: card }); } else { if (verdict === null) ctx.sfx.play('timeUp'); else ctx.sfx.play('wrong'); showVerdict(verdict, { at: card, ...(verdict === null ? you.question.taken && { text: '¡Seguimos!' } : ['write', 'tap', 'clock', 'pay'].includes(q.t) && { text: '¡La próxima sale!' }) }); }
     }
     const explain = () => { if (!dead && revealed) card.showExplanation(s.explanation || 'Mira cómo era.', { correct: verdict, say: s.say, title: verdict === false && kind === 'format' ? explainTitle({ correct: false, share: null, points: 0 }, q) ?? undefined : undefined }); el.classList.add('is-explained'); };
     if (live) wait(650).then(explain); else explain();

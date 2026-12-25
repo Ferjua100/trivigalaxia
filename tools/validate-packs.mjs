@@ -1,22 +1,25 @@
 #!/usr/bin/env node
 // Valida los paquetes de preguntas: los de texto (content/packs), los de imagen (content/image-questions,
 // docs/IMAGENES.md §2), los de formatos nuevos: unir, ordenar y escribir (content/format-questions, docs/FORMATOS.md §1), los
-// de sonido, de cualquier formato (content/sound-questions, docs/SONIDO.md §1) y los de tocar el mapa (content/map-questions,
-// docs/MAPAS.md §2).
+// de sonido, de cualquier formato (content/sound-questions, docs/SONIDO.md §1), los de tocar el mapa (content/map-questions,
+// docs/MAPAS.md §2) y los de contestar haciendo: poner el reloj y pagar (content/hands-questions, docs/HACER.md §2).
 //   node tools/validate-packs.mjs [id ...] [--strict]    sin ids, todos los del manifiesto
 //   node tools/validate-packs.mjs --file <ruta>          un borrador (se puede repetir); el tipo se ve por su contenido:
-//        alguna pregunta con "t" tap o con "map" → de tocar el mapa (vale aunque el mapa esté sin dibujar, si está en la lista cerrada);
+//        alguna pregunta con "t" clock o pay, o algún id desde el 501 → de contestar haciendo;
+//        si no, alguna con "t" tap o con "map" → de tocar el mapa (vale aunque el mapa esté sin dibujar, si está en la lista cerrada);
 //        si no, alguna con "snd" o algún id desde el 301 → con sonido;
 //        si no, alguna con "t" match, order o write, o algún id desde el 201 → de formatos nuevos;
 //        si no, alguna con "img" u "oi" → de imagen; si no, de texto
+// Un planeta puede tener su archivo de hands-questions antes de estar en el manifiesto: sin ids se comprueba igual, y el juego lo ignora.
 // Sin ids comprueba además los crucigramas: los bancos de content/crosswords y lo montado con ellos (docs/CRUCIGRAMAS.md §6.1).
 // Sale con código 1 si hay errores (con --strict, también si hay avisos).
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { DIFFICULTY_IDS } from '../shared/constants.js';
 import { FORMAT_KEYS, FORMAT_LIMITS, FORMAT_NAMES, TEACHER_FORMATS, formatErrors, isNewFormat, normalizeWritten, redundantAlternatives } from '../shared/formats.js';
+import { handsQuestionErrors, isHands, moneyText } from '../shared/hands.js';
 import { mapQuestionErrors } from '../shared/maps.js';
 import { SOUND_LIMITS } from '../shared/sounds.js';
 import { checkBank, readBanks } from './crosswords/bank.mjs';
@@ -38,6 +41,9 @@ export const SOUND_PACK = { firstNumber: 301, maxUses: 3 };
 // Tocar el mapa: en un planeta de mapas ("maps": true en el manifiesto), 50 por dificultad exactas y 50 de elegir con dibujo; en los demás, sin
 // mínimo. Ids desde el 401. Por dificultad, avisa si un mapa sale en más de `perMap` o si una zona es la respuesta más de `perZone` veces.
 export const MAP_PACK = { firstNumber: 401, perDifficulty: 50, perMap: 10, perZone: 2 };
+// Contestar haciendo: 25 por dificultad en los planetas `goalIn` (aviso si faltan); en los demás, sin mínimo. Ids desde el 501. Por dificultad, avisa si
+// una respuesta (o un monedero) sale más de `perAnswer` (o `perPurse`) veces.
+export const HANDS_PACK = { firstNumber: 501, goal: 25, goalIn: ['relojes', 'dinero'], perAnswer: 2, perPurse: 2 };
 /** Unir, ordenar y escribir: lo que va en content/format-questions y lo que puede llevar sonido. Tocar el mapa va en su propio archivo. */
 const isCardFormat = (t) => TEACHER_FORMATS.includes(t);
 const DIFFICULTY_LIST = DIFFICULTY_IDS.join(', ').replace(/, (\d+)$/, ' o $1'); // «1, 2, 3 o 4»
@@ -360,6 +366,7 @@ export function validateSoundPack(pack, id, hasImage, hasSound) {
     const at = `[${i}] ${qu?.id ?? '(sin id)'}`;
     if (!qu || typeof qu !== 'object') return E(`${at}: no es un objeto`);
     if (qu.t === 'tap') return E(`${at}: las de tocar el mapa van en content/map-questions, sin sonido`);
+    if (isHands(qu)) return E(`${at}: las de poner el reloj y pagar van en content/hands-questions, sin sonido`);
     const asNew = isNewFormat(qu.t) ? formatQuestionErrors(qu, id, hasImage, ['snd', 'say']) : null;
     const mine = [...(asNew?.errors ?? [...questionErrors(qu, id, ['img', 'alt', 'oi', 'snd', 'say']), ...pictureErrors(qu, hasImage, false)]), ...soundErrors(qu, hasSound)];
     if (Number(String(qu.id).slice(-3)) < SOUND_PACK.firstNumber) mine.push(`los ids de las preguntas con sonido empiezan en el ${SOUND_PACK.firstNumber}`);
@@ -427,6 +434,45 @@ export function validateMapPack(pack, id, mapOf, { maps = false } = {}) {
   return { errors, warnings, valid };
 }
 
+/**
+ * Preguntas de contestar haciendo de un planeta: poner el reloj y pagar con monedas (content/hands-questions/<id>.json, docs/HACER.md §2).
+ * @param {unknown} pack @param {string} id @param {(ref: string) => boolean} hasImage
+ * @returns {{ errors: string[], warnings: string[], valid: object[] }} como validateImagePack: el servidor juega con las `valid`
+ */
+export function validateHandsPack(pack, id, hasImage) {
+  const errors = [], warnings = [], valid = [];
+  const E = (m) => errors.push(m), W = (m) => warnings.push(m);
+  if (!pack || typeof pack !== 'object') return { errors: ['no es un objeto JSON'], warnings, valid };
+  if (pack.id !== id || !Array.isArray(pack.questions)) return { errors: [pack.id !== id ? `"id" debe ser "${id}" (es "${pack.id}")` : 'falta el array "questions"'], warnings, valid };
+  const seenIds = new Set(), seenQ = new Map();
+  pack.questions.forEach((qu, i) => {
+    const at = `[${i}] ${qu?.id ?? '(sin id)'}`;
+    if (!qu || typeof qu !== 'object') return E(`${at}: no es un objeto`);
+    if (!isHands(qu)) return E(`${at}: "t" debe ser "clock" o "pay"`);
+    const shape = formatErrors(qu).map(({ field, message }) => `"${field}": ${message}`), rules = shape.length ? { errors: [], warnings: [] } : handsQuestionErrors(qu);
+    const mine = [...baseErrors(qu, id, [...FORMAT_KEYS[qu.t], 'img', 'alt']), ...shape, ...rules.errors, ...pictureErrors(qu, hasImage, false)];
+    if (Number(String(qu.id).slice(-3)) < HANDS_PACK.firstNumber) mine.push(`los ids de contestar haciendo empiezan en el ${HANDS_PACK.firstNumber}`);
+    if (seenIds.has(qu.id)) mine.push('id repetido');
+    seenIds.add(qu.id);
+    // «Pon la hora que marca este reloj» se repite con razón: lo que no se puede repetir es el enunciado con el mismo dibujo y la misma respuesta.
+    const k = [norm(String(qu.q)), qu.img, qu.face, qu.a, qu.purse].join('|');
+    if (seenQ.has(k)) mine.push(`pregunta duplicada de ${seenQ.get(k)}`);
+    seenQ.set(k, qu.id);
+    mine.forEach((m) => E(`${at}: ${m}`));
+    if (mine.length) return undefined;
+    rules.warnings.forEach((m) => W(`${qu.id}: ${m}`));
+    valid.push(qu);
+    return undefined;
+  });
+  const tooMany = (list, key, most, what) => {
+    for (const d of DIFFICULTY_IDS) for (const [name, same] of Map.groupBy(list.filter((qu) => qu.d === d), key)) if (same.length > most) W(`dificultad ${d}: ${what} «${name}» sale en ${same.length} (como mucho, ${most})`);
+  };
+  tooMany(valid, (qu) => (qu.t === 'pay' ? moneyText(qu.a) : [...qu.a].sort().join(' o ')), HANDS_PACK.perAnswer, 'la respuesta');
+  tooMany(valid.filter((qu) => qu.t === 'pay'), (qu) => qu.purse, HANDS_PACK.perPurse, 'el monedero');
+  if (HANDS_PACK.goalIn.includes(id)) for (const [d, n] of Object.entries(tally(pack.questions).count)) if (n !== HANDS_PACK.goal) W(`dificultad ${d}: hay ${n} de contestar haciendo, se buscan ${HANDS_PACK.goal}`);
+  return { errors, warnings, valid };
+}
+
 /** La ficha de un mapa: la de content/maps.json o, si aún no está dibujado, la de la lista cerrada (tools/images/maps/claves.mjs). */
 async function mapFinder() {
   const file = join(root, 'content/maps.json');
@@ -468,10 +514,11 @@ function isImageOnly(pack, id) {
 /** ¿Es un planeta de mapas? Lo dice el manifiesto; el borrador de Brújula lo es aunque aún no esté ahí. */
 const isMapPlanet = (id) => manifest.packs.some((p) => p.id === id && p.maps === true) || id === 'mapas';
 
-/** Tipo de un borrador, por lo que lleva dentro (ver la cabecera). @returns {'maps'|'sounds'|'formats'|'pictures'|'text'} */
+/** Tipo de un borrador, por lo que lleva dentro (ver la cabecera). @returns {'hands'|'maps'|'sounds'|'formats'|'pictures'|'text'} */
 export function kindOfPack(pack) {
   const questions = Array.isArray(pack?.questions) ? pack.questions.filter((q) => q && typeof q === 'object') : [];
   const from = (number) => questions.some((q) => Number(/-(\d{3})$/.exec(q.id)?.[1]) >= number);
+  if (questions.some((q) => isHands(q)) || from(HANDS_PACK.firstNumber)) return 'hands';
   if (questions.some((q) => q.t === 'tap' || 'map' in q)) return 'maps';
   if (questions.some((q) => 'snd' in q) || from(SOUND_PACK.firstNumber)) return 'sounds';
   if (questions.some((q) => isNewFormat(q.t)) || from(FORMAT_PACK.firstNumber)) return 'formats';
@@ -517,24 +564,32 @@ async function main() {
   const hasImage = await imageChecker();
   const hasSound = soundChecker();
   const mapOf = await mapFinder();
+  const handsDir = join(root, 'content/hands-questions');
+  const handsOf = (id, note = '') => ({ id, name: `${id} (contestar haciendo)${note}`, file: join(handsDir, `${id}.json`), kind: 'hands' });
   const byId = (id) => (isImageOnly(null, id) ? [] : [{ id, name: id, file: join(root, 'content/packs', `${id}.json`), kind: 'text' }])
     .concat({ id, name: `${id} (con imagen)`, file: join(root, 'content/image-questions', `${id}.json`), kind: 'pictures' })
     .concat({ id, name: `${id} (unir, ordenar y escribir)`, file: join(root, 'content/format-questions', `${id}.json`), kind: 'formats' })
     .concat({ id, name: `${id} (con sonido)`, file: join(root, 'content/sound-questions', `${id}.json`), kind: 'sounds' })
-    .concat({ id, name: `${id} (tocar el mapa)`, file: join(root, 'content/map-questions', `${id}.json`), kind: 'maps' });
+    .concat({ id, name: `${id} (tocar el mapa)`, file: join(root, 'content/map-questions', `${id}.json`), kind: 'maps' })
+    .concat(handsOf(id));
   const validators = {
     text: validatePack,
     pictures: (pack, id) => validateImagePack(pack, id, hasImage, { imageOnly: isImageOnly(pack, id), maps: isMapPlanet(id) }),
     formats: (pack, id) => validateFormatPack(pack, id, hasImage, { maps: isMapPlanet(id) }),
     sounds: (pack, id) => validateSoundPack(pack, id, hasImage, hasSound),
     maps: (pack, id) => validateMapPack(pack, id, mapOf, { maps: isMapPlanet(id) }),
+    hands: (pack, id) => validateHandsPack(pack, id, hasImage),
   };
   const targets = values.file ? values.file.map((file) => ({ name: file, file })) : (positionals.length ? positionals : manifest.packs.map((p) => p.id)).flatMap(byId);
+  if (!values.file && !positionals.length && existsSync(handsDir)) { // las de un planeta que aún no está dado de alta
+    const listed = new Set(manifest.packs.map((p) => p.id));
+    for (const id of readdirSync(handsDir).filter((file) => file.endsWith('.json')).map((file) => file.slice(0, -5))) if (!listed.has(id)) targets.push(handsOf(id, ', planeta aún sin dar de alta'));
+  }
   let bad = 0, seen = 0, total = 0;
   for (const { name, file, id, kind } of targets) {
     if (!existsSync(file)) {
       if (!kind || kind === 'text' || (kind === 'pictures' && isImageOnly(null, id)) || (kind === 'maps' && isMapPlanet(id))) { console.log(`✗ ${name}: no existe ${file}`); bad++; seen++; }
-      continue; // que falte el de imágenes, el de formatos nuevos, el de sonidos o el de mapas no es un error
+      continue; // que falte el de imágenes, el de formatos nuevos, el de sonidos, el de mapas o el de contestar haciendo no es un error
     }
     seen++;
     let pack;

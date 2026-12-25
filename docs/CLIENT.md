@@ -99,6 +99,7 @@ public/
         hub.css            escenario, tarjetas de modo, misiones, recompensa diaria, HUD de partida, veredicto
         picture.css        preguntas con imagen: hueco de la imagen, miniaturas, visor, tarjeta y respuestas (docs/IMAGENES.md)
         maps.css           tocar el mapa: el marco, las zonas, sus marcas y las miniaturas (docs/MAPAS.md)
+        hands.css          poner el reloj y pagar: esfera, agujas, cifras, monedero, bandeja, miniaturas y su reparto en cada pantalla (docs/HACER.md)
         listen.css         botón de oír un sonido en listas, informes y editor (docs/SONIDO.md)
         soundbox.css       botón grande de escuchar en la tarjeta de la pregunta
         animations.css     @keyframes tg-*, clases .anim-*, capas de efectos, reglas de «reducir movimiento»
@@ -114,7 +115,7 @@ public/
         views/             UNA PANTALLA POR ARCHIVO · dev-kit.js, dev-maqueta-inicio.js, dev-maqueta-partida.js (referencias)
                            y sus piezas en subcarpetas (partida/, resultados/, escalera/ = la Escalera estelar, §10.2…)
         art/               arte SVG por código (§9) + art.css
-  dev/                     galería de arte (art.html, art.js, art.css)
+  dev/                     galería de arte (art.html, art.js, art.css) y muestras sin servidor: guías, tablero, crucigramas y poner el reloj y pagar (hacer.html)
 tools/dev-static.mjs       servidor estático de desarrollo (el único)
 tools/gen-art-icons.mjs    regenera public/icons/* desde el arte (con dev-static en marcha)
 ```
@@ -585,8 +586,8 @@ algo que no tenía, ni se abre («Esta pantalla se ha mareado», y «Reintentar�
 
 Hay **un solo mecanismo** para evitarlo, el de la versión de las pantallas:
 
-- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'9'`: guías, `'6'`; El Gran Viaje, `'7'`; tocar el mapa, docs/MAPAS.md, `'8'`; y gigantes y experto, docs/CRUCIGRAMAS.md §13) y `core/routes.js` pide cada pantalla con ella:
-  `/js/views/<archivo>.js?v=9`.
+- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'10'`: guías, `'6'`; El Gran Viaje, `'7'`; tocar el mapa, `'8'`; crucigramas gigantes y experto, `'9'`; y poner el reloj y pagar, docs/HACER.md) y `core/routes.js` pide cada pantalla con ella:
+  `/js/views/<archivo>.js?v=10`.
 - El servidor (`mountStatic` en `server/index.js`) solo sirve `/js/views/<archivo>.js` a quien la pide con la versión de ahora. A
   quien la pide con otra, o sin ninguna, le contesta con un módulo de dos líneas que pinta `NewVersion()` (`ui/update.js`, §6):
   **«Hay una versión nueva del juego · Recarga la página para seguir jugando. No pierdes nada.»** y el botón **«Recargar»**. Ese
@@ -979,7 +980,7 @@ cambiar de pantalla.
 Reglas y forma de los datos: `docs/FORMATOS.md` y `docs/API.md` §0.5. Se les da la pregunta **tal cual llega del servidor** y ellas saben qué pintar.
 
 ```js
-const fmt = FormatBoard({ onSelect: (respuesta) => enviar(respuesta), onChange: (respuesta) => {} });   // vale para los cuatro tipos
+const fmt = FormatBoard({ onSelect: (respuesta) => enviar(respuesta), onChange: (respuesta) => {} });   // vale para todos los formatos nuevos
 const w = isNewFormat(q.t) ? fmt : q.t === 'truefalse' ? tf : grid;      // cuál toca (las otras, hidden)
 if (!knowsQuestion(q)) return root.replaceChildren(NewVersion());        // tipo que esta versión no conoce: ni se enseña ni se gasta
 layout.setMedia(q);                        // pone has-format y data-format: las tarjetas se reparten el alto que haya
@@ -994,9 +995,9 @@ fmt.reveal({ correct: r.correctAnswer, chosen: r.answer, ok: r.correct, near: r.
 | `MatchBoard(o)`, `OrderBoard(o)`, `WriteBox(o)` | cada una suelta, con las mismas opciones y métodos (y `question` para empezar) |
 | `FormatAnswer(q, { correct, chosen, ok, size = 'xs' })` | la solución en pequeño para listas; con `chosen` (aunque sea `null`) marca ✓/✗ y lo que puso. Con preguntas internas `correct` sobra |
 | `withTexts(q, texts)` | la pregunta con los nombres de verdad de sus dibujos (`texts` de la corrección), para listas y resúmenes |
-| `knowsQuestion(q)`, `isNewFormat(t)` | ¿sabe esta versión enseñarla?, ¿es de unir, ordenar, escribir o tocar? |
+| `knowsQuestion(q)`, `isNewFormat(t)` | ¿sabe esta versión enseñarla?, ¿es de unir, ordenar, escribir, tocar, poner el reloj o pagar? |
 | `NewVersion({ text })`, `askReload()`, `isOutdated(err)`, `reloadGame()` (`update.js`) | aviso «Hay una versión nueva del juego» en pantalla o en ventana, y el 409 `client_outdated` |
-| `tts.speakFormat(q, { force })` | lee el enunciado y las tarjetas; de las que llevan dibujo no dice el nombre. En las de tocar, solo el enunciado |
+| `tts.speakFormat(q, { force })` | lee el enunciado y las tarjetas; de las que llevan dibujo no dice el nombre. En las de tocar, poner el reloj y pagar, solo el enunciado |
 
 - Métodos: `setQuestion(q, { animate, value })`, `value()`, `setValue(v)`, `check()` (como pulsar «Comprobar»), `reset()`, `lock()`, `unlock()`,
   `reveal({ correct, chosen, ok, near, texts, tallies, total, animate, sound })`. Propiedades: `complete`, `checkBtn`, `actions`.
@@ -1029,6 +1030,33 @@ withMap(nodo, q, { correct, names });                                           
 - **Tamaño**: `setMedia(q)` pone `--map-ar` (ancho entre alto) y `maps.css` reparte la pantalla: de pie, a lo ancho; tumbado, el enunciado a la izquierda y el mapa a la derecha, de arriba abajo. En otra pantalla, el alto máximo se pone con `--map-max`.
 - **Avisos**: `preloadPictures()` acepta también direcciones `/maps/….json`. Las piezas que se reparten con `import()` (clase, mis clases) piden `MapThumb` y `withMap` a `/js/ui/map.js`, nunca a `ui/index.js` (§4.10 quater); para ellas está `views/clase/dibujo.js`.
 - El mapa de «Pruébalo aquí» (Ayuda y `#/dev/kit`) es `views/ayuda/mapa.js` y no pide nada al servidor.
+
+#### Poner el reloj y pagar — `clock.js` y `pay.js` + `css/hands.css`
+
+Reglas, datos y frases: `docs/HACER.md`. Son la quinta y la sexta pieza de `FormatBoard` (`t: 'clock'` y `t: 'pay'`): la pantalla que ya usa `FormatBoard` y `FormatAnswer` solo tiene que pasar `texts` (la solución) y, en la pizarra, `votes` (el reparto entero, no `zones`). Muestra: `node tools/dev-static.mjs 4201` y `/dev/hacer.html` (las opciones, en la cabecera de `hacer.js`); en el tablero, `/dev/viaje-sala.html?ver=pregunta&tipo=reloj|digital|pagar`.
+
+```js
+const board = ClockBoard({ question: q, onSelect: (minutos) => enviar(minutos) });      // q.hands = { face, step, from, say }; minutos desde las 12
+const board = PayBoard({ question: q, onSelect: (piezas) => enviar(piezas) });          // q.hands = { purse: [[200, 2], …], total }; [200, 100, 20]
+board.reveal({ correct, chosen: 265, texts });                                          // texts = la solución que manda el servidor (solutionOf)
+board.reveal({ correct, chosen: null, texts, votes: rev.distribution });                // pizarra (readOnly): cuántos han puesto cada cosa
+HandsThumb(q, { answer: 320, size: 'sm', zoom: true });                                 // miniatura del reloj o de las monedas; con `zoom`, se abre en grande
+withHands(nodo, q, { correct });                                                        // el enunciado con la respuesta en pequeño al lado (listas del profe)
+```
+
+| Archivo | Qué hay |
+|---|---|
+| `clock.js`, `clock-face.js` | la pieza (agujas y digital) y sus dibujos. Las cuentas de girar, engranar e imantar son de `/shared/hands.js` |
+| `pay.js`, `coins.js`, `pay-fit.js` | la pieza, los dibujos de monedas, billetes y caja, y las cuentas de los tamaños (puras, con su prueba) |
+| `hands-parts.js` | la frase de la corrección (`sayVerdict`), el reparto (`TallyList`) y los botones que siguen si se dejan apretados (`holdable`) |
+| `hands-thumb.js` | `HandsThumb`, `withHands` y lo que pinta `FormatAnswer`. Lo que se reparte con `import()` lo pide aquí, nunca a `ui/index.js` (§4.10 quater) |
+
+- **Agujas**: se cogen en cualquier punto de su círculo; a las 12:00, arriba está la larga y más abajo la corta (`grabbedHand`). Un toque en la esfera lleva la elegida. La captura del puntero hace que valga soltar fuera; un segundo dedo no hace nada, y la página solo deja de desplazarse encima del reloj (`touch-action`). Las vueltas se cuentan: pasar de las 12 cambia la hora.
+- **Monedas**: tocar pone y quita; arrastrar es la otra manera (hasta 24 px es un toque: los dedos pequeños tiemblan). En el monedero ninguna baja de 44 px. En la bandeja van separadas; si falta sitio, las iguales se juntan en abanico y, si aun así no caben, encogen hasta 33.
+- **Teclado y lector**: agujas y cifras son `slider` y `spinbutton` (flechas, Re Pág, Av Pág e Inicio; las cifras también se escriben); los montones, botones (`Intro`, `+`, `-`, `Supr` y flechas). Con `say: 'place'` se dice dónde están las agujas, no la hora; con `total: false` no se dice ni se ve la suma. No hay que añadir avisos que lo digan.
+- **Corregir**: las agujas giran hasta la buena y se quedan en gris las que se habían puesto, siempre con ✓ y ✗. En el dinero, la suma, la frase y «Una forma buena», o la caja registradora si está bien. Sonidos: `clockTick`, `clockWind`, `chime`, `coinLift`, `coinDrop`, `coinBack`, `noteDrop` y `cashbox`. Con menos movimiento, todo aparece ya en su sitio.
+- **Tamaño**: `setMedia(q)` pone `is-hands` en el `.gplay`; el reloj y el monedero se quedan con el sitio que sobra (`cqw`/`cqh`). De pie, debajo del enunciado; tumbado, a la derecha. En un móvil bajo, los botones van en las esquinas de la esfera. La clase (`.clase-play`) y el tablero (`.via-q`) tienen sus reglas al final de `hands.css`. En otra pantalla, el máximo se pone con `--clk-max` y `--pay-h`.
+- `QuestionCard` ya no parte «3,40 €» en dos renglones.
 
 ### 6.10 Estado de partida y perfil — `status.js`
 

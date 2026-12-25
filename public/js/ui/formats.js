@@ -1,39 +1,45 @@
-// TriviGalaxia — UNIR, ORDENAR, ESCRIBIR Y TOCAR EL MAPA en cualquier pantalla (reglas en docs/FORMATOS.md, docs/MAPAS.md y /shared/formats.js).
+// TriviGalaxia — UNIR, ORDENAR, ESCRIBIR, TOCAR EL MAPA, PONER EL RELOJ Y PAGAR en cualquier pantalla (reglas en docs/FORMATOS.md, docs/MAPAS.md,
+// docs/HACER.md y /shared/formats.js).
 //
 //   import { FormatBoard, FormatAnswer, isNewFormat, knowsQuestion } from '/js/ui/index.js';
-//   const board = FormatBoard({ onSelect: (respuesta) => enviar(respuesta) });    // vale para los cuatro: cambia sola de pieza
-//   board.setQuestion(q);                         // q, tal cual la manda el servidor (t: 'match' | 'order' | 'write' | 'tap')
+//   const board = FormatBoard({ onSelect: (respuesta) => enviar(respuesta) });    // vale para todos: cambia sola de pieza
+//   board.setQuestion(q);                         // q, tal cual la manda el servidor (t: 'match' | 'order' | 'write' | 'tap' | 'clock' | 'pay')
 //   enviar(board.value());                        // al acabarse el tiempo: lo hecho hasta ahora (null si no hay nada)
 //   board.reveal({ correct: r.correctAnswer, chosen: r.answer, ok: r.correct, near: r.near, texts: r.texts });
 //
 //   FormatBoard({ readOnly: true })               // pizarra: letras y números en grande, sin tocar
 //   FormatAnswer(q, { correct, chosen })          // versión pequeña para listas e informes
 //
-// Las cuatro piezas (y FormatBoard, que las envuelve) tienen los mismos métodos:
+// Las seis piezas (y FormatBoard, que las envuelve) tienen los mismos métodos:
 //   setQuestion(q, { animate, value })  value()  setValue(v)  check()  reset()  lock()  unlock()  reveal({...})
 //   y las propiedades complete, checkBtn, actions (el nodo con «Comprobar»: se puede mover a otro sitio de la pantalla).
 
 import { h } from '../core/dom.js';
 import { answerText, isNewFormat, rightAnswer } from '/shared/formats.js';
+import { isHands, solutionOf } from '/shared/hands.js';
 import { CARD_LETTERS, cardsOf, okMark } from './formats-base.js';
 import { PictureThumb } from './picture.js';
 import { MatchBoard } from './match.js';
 import { OrderBoard } from './order.js';
 import { WriteBox } from './write.js';
 import { MapBoard, MapThumb, withMap } from './map.js';
+import { ClockBoard } from './clock.js';
+import { PayBoard } from './pay.js';
+import { HandsThumb, handsAnswer, withHands } from './hands-thumb.js';
 
-export { MatchBoard, OrderBoard, WriteBox, MapBoard, MapThumb, withMap, CARD_LETTERS, isNewFormat };
+export { MatchBoard, OrderBoard, WriteBox, MapBoard, MapThumb, withMap, ClockBoard, PayBoard, HandsThumb, withHands, CARD_LETTERS, isNewFormat };
 
-/** La pregunta con los nombres de los dibujos (o de los sitios del mapa) que el servidor solo dice al corregir (`texts` de la corrección; sin él, tal cual). */
+/** La pregunta con los nombres de los dibujos (o de los sitios del mapa, o la solución del reloj o del pago) que el servidor solo dice al corregir (`texts` de la corrección; sin él, tal cual). */
 export function withTexts(q, texts) {
   if (!texts) return q;
   if (q.t === 'tap') return { ...q, names: texts };
+  if (isHands(q)) return { ...q, solution: texts };
   const named = (cards, names) => cards.map((card, i) => ({ ...card, text: names[i] }));
   if (q.t === 'match') return { ...q, left: named(q.left, texts.left), right: named(q.right, texts.right) };
   return q.t === 'order' ? { ...q, items: named(q.items, texts) } : { ...q, options: texts };
 }
 
-const BOARDS = { match: MatchBoard, order: OrderBoard, write: WriteBox, tap: MapBoard };
+const BOARDS = { match: MatchBoard, order: OrderBoard, write: WriteBox, tap: MapBoard, clock: ClockBoard, pay: PayBoard };
 
 /** ¿Sabe esta versión del juego enseñar la pregunta? Si no, NewVersion() (update.js) sin gastarla. */
 export const knowsQuestion = (q) => ['multiple', 'truefalse'].includes(q?.t) || isNewFormat(q?.t);
@@ -77,6 +83,7 @@ const state = (ok) => h('span', { class: ['fmtans__mark', ok === null ? 'is-plai
  */
 export function FormatAnswer(q, o = {}) {
   if (q.t === 'tap') return tapAnswer(q, o);
+  if (isHands(q)) return handsAnswer(q.solution || q.texts || q.hands || q.a === undefined ? q : { ...q, solution: solutionOf(q) }, { ...o, correct: o.correct ?? q.correctAnswer });
   const correct = o.correct ?? (q.l || q.o || q.a !== undefined ? rightAnswer(q) : null);
   const judged = o.chosen !== undefined, chosen = o.chosen ?? null, size = o.size ?? 'xs';
   const cls = ['fmtans', `fmtans--${q.t}`, o.class];

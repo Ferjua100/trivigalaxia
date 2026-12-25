@@ -43,7 +43,7 @@ export async function startOnlineServer({ timings = {}, ...opts } = {}) {
   /**
    * Registra un jugador y le abre el WebSocket (ya ha recibido hello y ha pedido su sesión).
    * `teacher: true` lo hace cuenta de profe (como desde la zona de adultos): solo así puede crear clases.
-   * `formats: true` declara que sabe enseñar unir, ordenar y escribir (`2`, además tocar el mapa, como el cliente de ahora; sin ello, una pestaña antigua).
+   * `formats: true` declara que sabe enseñar unir, ordenar y escribir (`2`, además tocar el mapa; `3`, además poner el reloj y pagar, como el cliente de ahora; sin ello, una pestaña antigua).
    * `sounds`: 1 = quiere preguntas con sonido; 0 = sabe, pero no las quiere; sin ello, una pestaña antigua.
    */
   async function player({ teacher = false, formats = false, sounds, ...overrides } = {}) {
@@ -138,7 +138,7 @@ export async function playMatch(players, plan = () => true, from = 0) {
 }
 
 /** Campos públicos que solo llevan los formatos nuevos. */
-const OWN_FIELDS = { match: ['left', 'right'], order: ['items', 'ends'], write: ['kind', 'unit', 'maxLength'] };
+const OWN_FIELDS = { match: ['left', 'right'], order: ['items', 'ends'], write: ['kind', 'unit', 'maxLength'], clock: ['hands'], pay: ['hands'] };
 
 /**
  * Comprueba que, hasta la revelación de cada pregunta, ningún mensaje recibido contiene la solución,
@@ -150,14 +150,14 @@ export function assertNoLeaks(messages, myId = null) {
   for (const msg of messages) {
     if (msg.t !== 'room') continue;
     const { room, you } = msg;
-    const text = JSON.stringify(msg, (key, value) => (key === 'pin' && value ? { at: [value.x, value.y], look: value.look } : value)); // la chincheta sí lleva `x`
+    const text = JSON.stringify(msg, (key, value) => (key === 'pin' && value ? { at: [value.x, value.y], look: value.look } : key === 'hands' && value?.say ? { ...value, say: undefined } : value)); // la chincheta sí lleva `x`, y el reloj, `say`
     if (room.phase === 'lobby' || room.phase === 'countdown') {
       assert.equal(room.round, null, 'antes de la primera pregunta no hay ronda');
     }
     if (room.phase === 'question') {
       assert.equal(room.round.reveal, undefined, 'la revelación no viaja con la pregunta abierta');
       assert.ok(!text.includes('Explicación'), 'la explicación no viaja antes de la revelación');
-      assert.ok(!/"(correctAnswer|correct|share|key|a|x|l|r|ok|order|img|oi|li|ri|snd|say)":/.test(text), `la instantánea de pregunta no lleva claves de corrección: ${text.slice(0, 300)}`);
+      assert.ok(!/"(correctAnswer|correct|share|key|a|x|l|r|ok|order|img|oi|li|ri|snd|say|base|shift|cost|paid|pieces|same|fewest|solution)":/.test(text), `la instantánea de pregunta no lleva claves de corrección: ${text.slice(0, 300)}`);
       for (const p of room.players) {
         assert.deepEqual(Object.keys(p).filter((k) => /answer$|points|ms$/i.test(k) && k !== 'lastPoints'), [], 'los jugadores no llevan su respuesta');
       }

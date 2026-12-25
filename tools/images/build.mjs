@@ -92,7 +92,7 @@ async function fichero({ svg, w, h, decimales }) {
 /** Referencias usadas en las preguntas: Map ref → ids de las preguntas. */
 export function refsUsadas() {
   const usadas = new Map();
-  for (const carpeta of ['image-questions', 'format-questions', 'sound-questions', 'packs']) {
+  for (const carpeta of ['image-questions', 'format-questions', 'sound-questions', 'hands-questions', 'packs']) {
     const dir = path.join(RAIZ, 'content', carpeta);
     if (!existsSync(dir)) continue;
     for (const f of readdirSync(dir).filter((x) => x.endsWith('.json'))) {

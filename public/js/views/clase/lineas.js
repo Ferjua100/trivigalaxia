@@ -1,5 +1,5 @@
 // TriviGalaxia — una pregunta por dentro, en líneas: lo que se enseña al profe de cada una en los deberes, en los informes y en
-// los paquetes. Vale para todos los tipos (docs/FORMATOS.md §6 y docs/MAPAS.md).
+// los paquetes. Vale para todos los tipos (docs/FORMATOS.md §6, docs/MAPAS.md y docs/HACER.md §10).
 //
 //   questionLines(q, { size, hideWritten }) → { caption, lines: [{ mark, body, label, good, tag, n }] }
 //     q        con su solución: { t, o | options, a | correctAnswer, … } y, si es un informe, { distribution, answers, correct }
@@ -13,6 +13,7 @@
 import { h } from '/js/core/dom.js';
 import { glyph, PictureThumb } from '/js/ui/index.js';
 import { answerText } from '/shared/formats.js';
+import { handsText, isHands } from '/shared/hands.js';
 import { optionMark } from './comun.js';
 import { capital, zoneName, zonesOf } from './dibujo.js';
 
@@ -50,6 +51,11 @@ export function questionLines(q, { size = 'xs', hideWritten = false } = {}) {
     const line = (n, name, good, count = null) => ({ mark: verdictBadge(good, { size }), body: h('span.linea-zone', name), label: name, good, tag: good ? 'Correcta' : null, n: count });
     const zones = dist?.zones ?? [], missing = zonesOf(q).filter((n) => !zones.some((zone) => zone.n === n));
     return { caption: null, lines: [...missing.map((n) => line(n, zoneName(q, n), true, dist ? 0 : null)), ...zones.map((zone) => line(zone.n, zone.name ? capital(zone.name) : zoneName(q, zone.n), zone.right, zone.count))].sort((a, b) => b.good - a.good) };
+  }
+  if (isHands(q)) {                                          // la buena y, en un informe, las horas puestas o las cantidades pagadas
+    const line = (text, good, n = null) => ({ mark: verdictBadge(good, { size }), body: h('span.linea-zone', text), label: text, good, tag: good ? 'Correcta' : null, n });
+    const put = dist?.hands ?? [], shown = put.filter(({ right: ok }, i) => ok || i < 8), rest = put.reduce((sum, one) => sum + one.count, 0) - shown.reduce((sum, one) => sum + one.count, 0);
+    return { caption: null, lines: [...(put.some((one) => one.right) ? [] : [line(handsText(q, right), true, dist ? 0 : null)]), ...shown.map((one) => line(one.text, one.right, one.count)), ...(rest ? [line('Otras respuestas', false, rest)] : [])].sort((a, b) => b.good - a.good) };
   }
   const options = q.t === 'truefalse' ? [[true, 'Verdadero'], [false, 'Falso']] : (q.o ?? q.options ?? []).map((text, i) => [i, text]);
   return { caption: null, lines: options.map(([value, text]) => ({ mark: optionMark(q, value, { size }), body: text, label: text, good: value === right, tag: value === right ? 'Correcta' : null, n: votes(value) })) };

@@ -18,6 +18,7 @@ import { fmtDateTime, pct, secs, duration, reportTitle, optionMark, DIFF_NAME, P
 import { questionLines, verdictBadge } from './lineas.js';
 import { withPicture, zonesText } from './dibujo.js';
 import { answerText, isNewFormat } from '/shared/formats.js';
+import { handsText, isHands } from '/shared/hands.js';
 
 export const csvHref = (id, section = 'all') => `/api/class-reports/${encodeURIComponent(id)}/csv${section !== 'all' ? `?section=${section}` : ''}`;
 const HELP_BELOW = 50;          // por debajo de este % de aciertos se sugiere reforzar (solo resalta lo que dice el servidor)
@@ -81,7 +82,7 @@ export function ReportBody(report, o = {}) {
         q.skipped ? Chip({ label: 'Saltada', icon: 'saltar' }) : h('span.clase-rep__q-pct', { class: q.correctPct < HELP_BELOW ? 'is-low' : null }, pct(q.correctPct))),
       SoundLine(q, { class: 'clase-rep__q-sound' }),
       q.skipped ? null : h('div.clase-rep__q-body',
-        h('p.clase-rep__q-right', isNewFormat(q.t) || q.t === 'tap' ? verdictBadge(true, { size: 'sm' }) : optionMark(q, q.correctAnswer, { size: 'sm' }), h('span', h('b', 'Correcta: '), q.t === 'tap' ? zonesText(q) : answerText(q, q.correctAnswer))),
+        h('p.clase-rep__q-right', isNewFormat(q.t) || q.t === 'tap' || isHands(q) ? verdictBadge(true, { size: 'sm' }) : optionMark(q, q.correctAnswer, { size: 'sm' }), h('span', h('b', 'Correcta: '), q.t === 'tap' ? zonesText(q) : isHands(q) ? handsText(q, q.correctAnswer) : answerText(q, q.correctAnswer))),
         ProgressBar({ value: (q.correctPct ?? 0) / 100, color: q.correctPct < HELP_BELOW ? 'warn' : 'ok', size: 'sm', shine: false, ariaLabel: `Acierto: ${pct(q.correctPct)}` }),
         h('p.clase-rep__q-meta', `${q.correct} de ${q.answers + q.noAnswer} acertaron`, q.noAnswer ? ` · ${q.noAnswer} sin responder` : '', q.avgMs != null ? ` · ${secs(q.avgMs)} de media` : ''),
         caption ? h('p.clase-rep__dist-caption', caption) : null,

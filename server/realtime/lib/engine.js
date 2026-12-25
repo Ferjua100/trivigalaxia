@@ -237,7 +237,10 @@ export function createEngine(hub) {
     assertRoomModeOn(room);
     for (const player of [...room.players.values()]) {
       if (player.left) room.players.delete(player.id);
-      else Object.assign(player, freshStats(), { ready: false, team: null });
+      else {
+        const guide = ctx.services.guides?.worn(player.userId);      // por si lo ha cambiado al acabar
+        Object.assign(player, freshStats(), { ready: false, team: null }, guide && { equipped: { ...player.equipped, guide } });
+      }
     }
     room.match = null;
     room.results = null;

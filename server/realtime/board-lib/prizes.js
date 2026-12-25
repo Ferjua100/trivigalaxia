@@ -2,7 +2,7 @@
 //
 //   answered(room, member, { q, correct, ms })     activity.recordAnswer(): cada respuesta del tablero y de la ballena. Apunta lo que cobrará por ella
 //   settle(room)                      a todos los que siguen: lo de sus respuestas y, si se ha jugado de verdad, terminar y ganar. Deja member.prize
-//                                     (`paid.why`: por qué no se ha pagado algo, clave de UNPAID)
+//                                     (`paid.why`: por qué no se ha pagado algo, clave de UNPAID). Terminarla vale para Suspiro (docs/GUIAS.md §5.3) aunque no pague
 //   leaving(room, member)             a quien se va: solo lo de sus respuestas. Si ya había jugado de verdad, cuenta como rival de quien gane
 import { DIFFICULTIES, ECONOMY } from '../../../shared/constants.js';
 import { BOARD_MODE, BOARD_PRIZES } from '../../../shared/tablero/online.js';
@@ -49,7 +49,7 @@ export function createPrizes(hub) {
     activity.incrCounter(userId, key);
   }
 
-  function pay(room, member, { why, won, rival }) {
+  function pay(room, member, { why, won, rival, ended = false }) {
     const { userId, stats, earned } = member, { game } = room, finished = why === null;
     if (finished && won) why = !rival ? 'rival' : sql.wonToday.get(userId, gameDay(ctx.now()), BOARD_MODE.id).n >= BOARD_PRIZES.paidWinsPerDay ? 'tope' : null;
     const paid = { game: finished, win: won && why === null, why };
@@ -65,7 +65,7 @@ export function createPrizes(hub) {
         place: null, players: game.players.length, won: paid.win, coins: rewards.coins, xp: rewards.xp, durationMs: game.playedMs, meta: { mapa: game.mapa, emblems: emblems.length, code: room.code },
       });
       rewards = mergeRewards(rewards, result.rewards);
-    }
+    } else if (ended && stats.answered) rewards = mergeRewards(rewards, { guides: ctx.services.guides?.finished(userId) });      // con premio lo da ya 'game_end'
     return { rewards: mergeRewards(rewards, earned.rewards), wallet: users.getWallet(userId), paid };
   }
 
@@ -82,8 +82,9 @@ export function createPrizes(hub) {
   }
 
   function settle(room) {
+    const { final, players } = room.game, away = (member) => players.find((p) => p.id === member.id)?.away;
     const all = [...room.players.values()], played = all.filter((member) => (member.left ? member.played : missing(room, member) === null));
-    for (const member of all) if (!member.left) settleOne(room, member, { why: missing(room, member), won: room.game.final.winners.includes(member.id), rival: played.some((other) => other !== member) });
+    for (const member of all) if (!member.left) settleOne(room, member, { why: missing(room, member), won: final.winners.includes(member.id), ended: final.reason !== 'solo' && !away(member), rival: played.some((other) => other !== member) });
   }
   function leaving(room, member) {
     member.played = missing(room, member) === null;

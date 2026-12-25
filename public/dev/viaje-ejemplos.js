@@ -7,8 +7,8 @@ const NOW = 1_800_000_000_000;
 const PACKS = [['espacio', 'Planeta Cosmos', 'Espacio', '🌌', 'rings'], ['animales', 'Planeta Fauna', 'Animales', '🦁', 'spots'], ['historia', 'Planeta Cronos', 'Historia', '🏛️', 'craters']]
   .map(([id, name, subject, emoji, style], i) => ({ id, name, subject, emoji, colors: [['#7C5CFF', '#4B3BC4', '#FFD166'], ['#FF9F43', '#C96A12', '#FFE0A3'], ['#C98B5B', '#7A4A2B', '#F2D6A2']][i], style, custom: false }));
 const config = { map: { modo: 'voto', mapa: null }, emblems: 3, packs: ['espacio', 'animales', 'historia'], surprise: true, minis: true, clock: 30, quick: false };
-const seat = (id, userId, name, avatar, more = {}) => ({ id, userId, name, avatar, frame: null, level: 7, connected: true, ...more });
-const players = [seat('p1', 11, 'Nora', 'michi'), seat('p2', 12, 'Leo', 'rayo'), seat('p3', 13, 'Hugo', 'kira')];
+const seat = (id, userId, name, avatar, more = {}) => ({ id, userId, name, avatar, frame: null, guide: 'lumi', level: 7, connected: true, ...more });
+const players = [seat('p1', 11, 'Nora', 'michi'), seat('p2', 12, 'Leo', 'rayo', { guide: 'olmo' }), seat('p3', 13, 'Hugo', 'kira')];
 const room = (phase, more = {}) => ({ code: 'KM7RT', game: 'board', phase, hostId: 'p1', maxPlayers: 6, config, packs: PACKS, players, map: null, restart: null, closesAt: null, clockAuto: false, ...more });
 const lobbyYou = { id: 'p1', isHost: true, difficulty: 2, difficulties: [1, 2, 3], invited: [] };
 

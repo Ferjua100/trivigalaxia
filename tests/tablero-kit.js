@@ -255,7 +255,7 @@ export function inspect(msg) {
   if (msg.t !== 'bd_room') return;
   const { room, game, you } = msg;
   assert.equal(keys(room), 'clockAuto,closesAt,code,config,game,hostId,map,maxPlayers,packs,phase,players,restart', at);
-  for (const player of room.players) assert.equal(keys(player), 'avatar,connected,frame,id,level,name,userId', at);
+  for (const player of room.players) assert.equal(keys(player), 'avatar,connected,frame,guide,id,level,name,userId', at);
   if (room.map) {
     assert.equal(keys(room.map), 'among,endsAt,hops,how,stage,votes,winner', at);
     if (room.map.stage === 'vote') assert.deepEqual([room.map.winner, room.map.how, room.map.hops], [null, null, null], 'el mapa no se chiva mientras se vota');

@@ -8,6 +8,7 @@ import { Button, EmptyState, ProgressBar, ScreenHeader, Skeleton, Price, openMod
 import { la, buyGuide } from '/js/ui/guides.js';
 import { createGuide, currentGuide, guideEl, guideInfo } from '/js/art/guias/index.js';
 import { line, loadLines } from '/js/art/guias/frases/index.js';
+import { onControl } from '/js/core/control.js';
 import { chooseGuide, guideNews } from '/js/online/guide-news.js';
 import { GUIDES } from '/shared/guides.js';
 
@@ -66,7 +67,7 @@ export default async function guias(ctx) {
       h('span.guias-carta__texto',
         h('b.guias-carta__nombre', g.name), h('span.guias-carta__quien', short),
         g.owned ? h('span.guias-carta__estado', on ? [iconNode('check'), 'Te acompaña'] : 'Tocar para elegir')
-          : h('span.guias-carta__pista', g.hint, p ? h('span.guias-carta__avance', h('i', { style: { '--v': Math.min(1, p.current / p.target) } }), h('small', p.text)) : null))),
+          : h('span.guias-carta__pista', g.hint, g.blocked ? h('span.guias-carta__ahora', artIcon('info', { size: 18 }), h('span', g.blocked.message)) : p ? h('span.guias-carta__avance', h('i', { style: { '--v': Math.min(1, p.current / p.target) } }), h('small', p.text)) : null))),
       !g.owned && g.price ? Button({ label: g.canAfford ? 'Comprar' : 'Ganar monedas', size: 'sm', variant: g.canAfford ? 'primary' : 'secondary', class: 'guias-uno__comprar', ariaLabel: g.canAfford ? `Comprar el guía ${g.name} por ${fmtNumber(g.price.amount)} monedas` : null, iconRight: g.canAfford ? Price({ kind: 'coin', amount: g.price.amount }) : null, dataset: { act: 'comprar', focusKey: `comprar-${g.id}` }, onClick: () => (g.canAfford ? buy(g) : explain(g)) }) : null);
   }
   function paint() {
@@ -134,6 +135,7 @@ export default async function guias(ctx) {
   // si llega uno nuevo o se elige en su celebración, la pantalla lo cuenta sin recargar
   let before = currentGuide();
   ctx.onCleanup(ctx.store.subscribe('me', () => queueMicrotask(() => { if (data && !ctx.signal.aborted && currentGuide() !== before) { before = currentGuide(); paint(); } })));
+  onControl(ctx, load);          // el profe apaga o enciende algo con la pantalla abierta
   ctx.keys({ Escape: () => { if (!anyModalOpen()) ctx.back('/perfil'); } });
   load();
   return { el };

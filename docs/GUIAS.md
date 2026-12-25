@@ -42,6 +42,7 @@ que acaba de llegar, o que tiene un problema, ve siempre la misma cara. Y lo que
 | Escalera | `views/escalera/juego.js` y `pausa.js`, menos la llamada (§2.3) |
 | Crucigramas | `ui/cruci-board.js` (adivinar la secreta), `art/crucigramas/tablero.js` (secreta), `atlas.js`, `portal.js`, `views/cruci-inicio.js`, `cruci-diario.js`, `cruci-envios.js`, `cruci-mensaje.js`, `cruci-online.js`, `cruci-cola.js`, `cruci-sala/juego.js` |
 | Online, en su propia pantalla | `views/online.js`, `cola.js`, `sala/lobby.js`, `sala/juego.js`, `sala/final.js`, `amigos.js`, `online/gifts.js` |
+| El Gran Viaje | `views/viaje-sala/espera.js`, `juego.js` (consejos de la primera vez y pausa por actualización), `sucesos.js` (quien anuncia el minijuego; el emblema, con `win` si es de quien mira), `final.js`; `views/viaje-minis/marco.js` (explica, celebra, espera); `emblemCeremony()` de `art/tablero/momentos.js` |
 | Premios y perfil | `ui/rewards.js`, `ui/resting.js`, `views/recompensa-diaria.js`, `misiones.js`, `logros.js`, `estadisticas.js`, `cofres.js`, `ruleta.js`, `tienda.js`, `niveles/comun.js`, `perfil.js`, `mis-clases/alumno.js` |
 
 El gorro de cada mapa se lo pone el que salga (`guideMapEl`).
@@ -53,7 +54,7 @@ No se asoma con el teclado en pantalla, en pantallas de menos de 30rem de alto n
 ### 2.2 El del amigo
 
 - **Crucigramas enviados**: la postal y su sello (`art/crucigramas/diario.js`), la tarjeta en `cruci-envios.js` y la llegada del envío llevan el guía de **quien lo envía**, con el gorro del mapa.
-- **Online**: en la sala de espera, junto a cada avatar, el guía de esa persona a 40-48 px (`sala/lobby.js`, `cruci-sala/espera.js`); en el podio del móvil, el de quien queda en primer lugar celebra (`sala/final.js`). Durante el juego no: distrae y ocupa.
+- **Online**: en la sala de espera, junto a cada avatar, el guía de esa persona a 40-48 px (`sala/lobby.js`, `cruci-sala/espera.js`, `viaje-sala/espera.js`); en el podio del móvil, el de quien queda en primer lugar celebra (`sala/final.js`); en el final de El Gran Viaje, cada fila lleva el suyo (`viaje-sala/final.js`). Durante el juego no: distrae y ocupa. Tampoco en el pasaporte del tablero.
 - Siempre junto al avatar y al apodo, nunca en su lugar: dos amigos pueden llevar a Olmo.
 - El dibujo del amigo se pide al saber quién es (`loadGuide(id)`), con las figuras quietas (`animated: false`) si hay más de dos.
 - Invitados: sin guía a la vista (ver §6). En las salas, su ficha viene sin `guide`; igual que la de una sala guardada por la versión anterior. Sin valor, no se dibuja ninguno.
@@ -66,10 +67,10 @@ No se asoma con el teclado en pantalla, en pantallas de menos de 30rem de alto n
 | `views/tutorial.js`, `views/cruci-partida/tutorial.js` | enseñan; sus textos y su gracia son de Lumi |
 | `views/ayuda.js`, `online/cruci-message.js` (mensaje de calma), avisos de quejas y bloqueos, permisos, privacidad, borrar la cuenta | ayuda de verdad: ni bromas ni «bips» |
 | `core/fallback.js`, `EmptyState` de error, sin conexión, versión nueva, cuenta cerrada | errores serios; además es lo único que está cargado seguro |
-| Avisos a pantalla completa de las salas (`views/sala.js`, `views/cruci-sala.js`): cerrada, llena, te han sacado, sin conexión | algo ha ido mal y hay que saber qué hacer |
+| Avisos a pantalla completa de las salas (`views/sala.js`, `views/cruci-sala.js`, `views/viaje-sala.js`): cerrada, llena, te han sacado, sin conexión | algo ha ido mal y hay que saber qué hacer |
 | `views/adultos*`, `panel-profe.js`, `views/paquetes*`, `mis-clases/profe-*`, `dev-*` | personas adultas |
 | `views/clase/*` (proyector, sala, podio, informe) | la pizarra es de toda la clase. El móvil o la tableta de cada cual sí lleva su guía |
-| Comodín **«Llamada a Lumi»** y su escena; ayuda **«Susurro»** y su icono (`helpIconEl('word')`); **álbum de Lumi**; regalo de bienvenida; avatar `lumi` | son nombres de cosas. Con otro guía al lado, la llamada queda mejor: se llama a Lumi y contesta Lumi |
+| Comodín **«Llamada a Lumi»** y su escena; ayuda **«Susurro»** y su icono (`helpIconEl('word')`); **álbum de Lumi**; regalo de bienvenida; avatar `lumi`; la **casilla de Lumi** del tablero, con su dibujo y su pantalla (`planetChooser()`); quien pilota la nave en «A todo motor» (`art/viaje/motor.js`) | son nombres de cosas. Con otro guía al lado, la llamada queda mejor: se llama a Lumi y contesta Lumi |
 
 `EmptyState` y `emptyStateEl` se reparten: los vacíos normales («aún no tienes amigos») cambian; los de error, no. Hace falta
 una opción (`guide: 'lumi'`) que pasen las pantallas de error.
@@ -83,7 +84,7 @@ Cuatro casos. En los datos, `by: 'lumi'` (quién ha resuelto una fila) es un ide
    frases no necesitan género. Son: `ui/cruci-board.js` «La ha dicho Lumi», `cruci-partida.js` «¿Que te la diga Lumi?»,
    `cruci-partida/final.js` «Lumi te ha dicho muchas filas…», `cruci-partida/textos.js` «Lumi te dice una palabra», `partida.js` «Si fallas, Lumi te explica…»,
    `repaso.js`, `cruci-inicio.js` «Soy Lumi» (con otro guía, su `hello`), `misiones.js` (texto para lectores de pantalla) y `art/crucigramas/tablero.js` (`AYUDAS`).
-3. **Texto con información** (reglas, premios, botones, lo que falta para algo): el mismo con todos los guías. Si está escrito como si hablara Lumi, se deja neutro. En `ajustes.js`, «la voz de Lumi» pasa a ser «la voz del juego».
+3. **Texto con información** (reglas, premios, botones, lo que falta para algo): el mismo con todos los guías. Si está escrito como si hablara Lumi, se deja neutro. En El Gran Viaje, los consejos y las explicaciones de los minijuegos los dice el guía con las mismas palabras. En `ajustes.js`, «la voz de Lumi» pasa a ser «la voz del juego».
 4. **Ánimos y celebraciones**: `line(momento, deLumi)` (§9). En la Escalera, `suspense` y `right` tienen frases que son solo de Lumi («Cruzo las antenas…»): con otro guía salen de `suspense` y `correct`. Los demás momentos de la Escalera, también las caídas, explican algo y son iguales para todos.
 
 Un texto guardado (mensajes, resultados) no lleva el nombre del guía: el nombre se pone al pintar.
@@ -111,7 +112,7 @@ cofre (`DROPPABLE_OBTAIN`), entra en la oferta del día con un 30 % menos, y al 
 ### 4.3 Viajar
 
 - `users.equipped.guide` sale solo en `/api/me`, amigos, perfiles, clasificaciones y envíos (`toPublic` manda `equipped` entero).
-- En las salas: Trivial y clase, `room.players[].equipped.guide`; crucigramas, `room.players[].guide`. Es el que llevaba al sentarse, como el avatar.
+- En las salas: Trivial y clase, `room.players[].equipped.guide`; crucigramas y El Gran Viaje, `room.players[].guide` (`null` en una sala guardada sin él). Es el que llevaba al sentarse; al volver a la espera (`again`) se pone al día, por si lo ha cambiado en el final.
 - En los envíos, `send.friend.equipped.guide` es el del amigo; el de quien mira es el suyo (`mine` dice quién lo envió). Es el que lleva ahora, no el de aquel día.
 - Si lo guardado no se conoce (de una versión posterior), el servidor manda `'lumi'`. El cliente hace lo mismo con cualquier id que no conozca.
 - Quien mira desde una pestaña de la versión anterior recibe un campo de más y lo ignora: ve lo de siempre.
@@ -127,7 +128,7 @@ cofre (`DROPPABLE_OBTAIN`), entra en la oferta del día con un 30 % menos, y al 
 
 Con ejemplos, en `docs/API.md` §24.
 
-`services/guides.js` tiene `settle`, `grant`, `owns`, `pending`, `markSeen` y `choose`. En el lote de premios (`rewards`) viajan en una clave propia, `guides: ['olmo']`,
+`services/guides.js` tiene `settle`, `finished` (terminar en una sala sin premio; si falla, no estropea lo que se esté cobrando), `worn` (el que lleva ahora), `grant`, `owns`, `pending`, `markSeen` y `choose`. En el lote de premios (`rewards`) viajan en una clave propia, `guides: ['olmo']`,
 que `mergeRewards` junta sin repetir: una pestaña anterior no la conoce y no la pinta.
 
 **Qué se celebra lo dice siempre `pending`** (o `notices.guides` en `/api/me`, que es lo mismo), nunca `rewards.guides`: ese solo avisa de que hay algo nuevo que pedir. Los premios de una partida terminada se guardan
@@ -191,14 +192,14 @@ ser constante ni hacerlo bien: conviene que lo sea. A quien ya tiene monedas aho
 - Temporada: **del 24 de octubre al 8 de noviembre**, los dos incluidos, por día de juego de Madrid (`gameDay`). Son 16 días: siempre dos fines de semana enteros y al menos cinco días de colegio, aunque haya puente o fiesta esa semana. Se repite cada año.
 - Se consigue **terminando una partida, un crucigrama o una clase** esos días. No basta con entrar, para que tenga su momento; tampoco pide más, para que nadie lo pierda por poco. Una vez conseguido, **es para siempre**.
 - La fecha la decide el servidor (`ctx.now()`), nunca el reloj de la tableta. `open` en `GET /api/guides` dice si está abierto.
-- Cuenta la hora de terminar: una partida empezada el 8 de noviembre y acabada pasada la medianoche ya no llega. Dejarla a medias no vale, ni la que cierra el servidor por caducada (`expired` en `game_end`). En una carrera de crucigramas vale haber resuelto alguna fila y seguir ahí al final, aunque no dé para premio.
+- Cuenta la hora de terminar: una partida empezada el 8 de noviembre y acabada pasada la medianoche ya no llega. Dejarla a medias no vale, ni la que cierra el servidor por caducada (`expired` en `game_end`). En una carrera de crucigramas vale haber resuelto alguna fila y seguir ahí al final, aunque no dé para premio. En El Gran Viaje, igual: haber contestado alguna pregunta y estar al acabar (`board-lib/prizes.js`); si termina porque los demás se han ido, solo si da para premio.
 - Texto: todo el año, «Llega en Halloween»; en temporada, «¡Ya está aquí! Termina una partida y se viene contigo».
 - Suspiro es tímido, no terrorífico: sin sangre, sustos, tumbas ni gritos, tampoco en la celebración.
 
 ### 5.4 Lo que apaga el profe
 
 - **No quita nada**: quien ya tiene un guía lo conserva y lo puede elegir, y quien ya lo tenía ganado lo recibe al entrar aunque ahora esté apagado.
-- **Crucigramas apagados**: no se avanza hacia Olmo ni Tinta, y la racha se corta si se apagan varios días (quedan los 20 en total). **Campaña apagada**, o tan pocos planetas encendidos que entre los que le faltan y los ya vencidos no suman tres jefes: no se avanza hacia Brasa. La tarjeta lo dice (`blocked`): «Ahora no se puede: tu profe ha apagado los crucigramas.»
+- **Crucigramas apagados**: no se avanza hacia Olmo ni Tinta, y la racha se corta si se apagan varios días (quedan los 20 en total). **Campaña apagada**, o tan pocos planetas encendidos que entre los que le faltan y los ya vencidos no suman tres jefes: no se avanza hacia Brasa. La tarjeta lo dice (`blocked`), en lugar del progreso: «Ahora no se puede: tu profe ha apagado los crucigramas.» Si el profe lo cambia con la pantalla abierta, se actualiza sola.
 - **La tienda no se puede apagar** en el Panel del profe, ni la partida rápida, los deberes o la clase: Tuerca, Cometa y Suspiro siempre se pueden conseguir.
 - Los permisos en línea de una cuenta no cambian nada de esto.
 
@@ -207,8 +208,9 @@ ser constante ni hacerlo bien: conviene que lo sea. A quien ya tiene monedas aho
 - **Guías** (`#/guias`; bajo `/perfil/` sería el apodo de alguien). Se llega desde el Perfil y, en los dos juegos, tocando al guía del inicio (botón «Guías»); también desde la tienda. Arriba, el elegido a 200 px, vivo, con su `hello`. Debajo, las siete tarjetas: nombre, dibujo y, si no se tiene, **silueta**, pista y progreso («Nivel 7 de 10»). Tocar una que se tiene la elige al momento (dice `chosen`); tocar una silueta enseña la pista. En Tuerca, el precio y «Comprar», con su confirmación.
   Botones de verdad, `aria-pressed` en la elegida; la silueta se lee «Olmo. Todavía no lo tienes. Completa 2 mapas de crucigramas» (con Brasa, «no la tienes»).
 - **Silueta**: `guideEl({ guide, mood: 'idle' })` con la clase `gu-silueta`. Es el dibujo en sombra, quieto; mientras no llega, el hueco vacío, nunca Lumi ni el personaje a color. Vale para todos sin dibujar nada más. En `wave` se reconoce mejor a los que tienen brazos.
-- **Al conseguirlo**: pantalla propia, después de los premios normales y nunca en mitad de una partida. Silueta que se enciende, el guía en `celebrate`, por qué (`won`), su `unlocked` y dos botones: «Llevarlo ahora» («Llevarla», con Brasa) y «Seguir con Lumi» (o con quien lleve). **No se cambia solo.** Con menos movimiento, sin destello.
+- **Al conseguirlo**: pantalla propia, después de los premios normales y nunca en mitad de una partida (`NOT_HERE` en `online/guide-news.js`: ahí van todas las salas). Silueta que se enciende, el guía en `celebrate`, por qué (`won`), su `unlocked` y dos botones: «Llevarlo ahora» («Llevarla», con Brasa) y «Seguir con Lumi» (o con quien lleve). **No se cambia solo.** Con menos movimiento, sin destello.
   Pendiente hasta que se pulsa un botón o Escape: `notices.guides` en `/api/me` (`{ ids, before }`). Tocar fuera no la cierra, y si la cierra un cambio de pantalla vuelve a salir en la siguiente pantalla tranquila.
+  **En una sala**, el final llama a `guideNews(rewards, { signal })` y corta la señal en su `destroy()`: si quien manda pide otra con la ventana abierta, se quita sola y queda pendiente. Con «Llevarlo ahora», lo que decía el guía anterior en los resultados (`GuideSays`) lo dice el nuevo.
   Antes de enseñarla se pregunta al servidor, por si ya se ha visto en otra pestaña. El dibujo se espera 4 segundos; si no llega, se deja y se prueba 15 segundos después: nunca sale Lumi en su lugar ni se queda nada bloqueado. En la tienda, Tuerca va antes que los logros de la compra. Al cerrarla, `POST /api/guides/seen`; «Llevarlo ahora» es `choose`, que también da ese por visto. Si con los premios llega `rewards.guides`, se pide `GET /api/guides` y se celebra su `pending`.
 - **Invitados**: no tienen cuenta ni perfil; siempre Lumi, y en la sala no llevan guía junto al avatar.
 - **Al arrancar y al cerrar sesión**: `setGuide(me.equipped.guide)` en cuanto llega `/api/me` y cada vez que cambia; `setGuide('lumi')` al salir. En el colegio se comparten tabletas.
@@ -332,7 +334,7 @@ lumi.say(line('correct', CHEERS.correct), 1800);      // la del guía; si es Lum
 | `stuck` | una fila se resiste | 6 |
 | `word` | justo antes de decir una palabra (la palabra la pone el juego) | 3 |
 | `secret` | adivinar la palabra secreta | 3 |
-| `win` | tres estrellas, victoria, mapa completo; ruleta y misiones del día hechas | 8 |
+| `win` | tres estrellas, victoria, mapa completo, un emblema del tablero; ruleta y misiones del día hechas | 8 |
 | `end` | final normal, también si ha ido regular | 8 |
 | `reward` | un premio que espera: cofre sin abrir, premio del día por recoger | 3 |
 | `rest` | descansos y pantallas dormidas | 6 |
@@ -354,4 +356,5 @@ lumi.say(line('correct', CHEERS.correct), 1800);      // la del guía; si es Lum
 - `tests/unit/guias-migracion.test.js`: la migración (repetida, y con otra que llega tarde), la temporada y las condiciones.
 - `tests/integration/guias-servidor.test.js`: cada guía jugando, lo ya hecho, celebrarlo una vez, elegir, compra con saldo justo y desde tres pestañas a la vez, los bordes de la temporada en hora de Madrid, una Escalera a medias que caduca en Halloween, lo que apaga el profe, un fallo al darlos, amigos y envíos, exportar y borrar, copia de seguridad.
 - `tests/integration/guias-online.test.js`: el guía en las salas de los dos juegos y en clase, invitados, tras una actualización, y Suspiro.
-- `tests/unit/guias-pantallas.test.js`: que los sitios de §2.3 sigan pintando a Lumi, que los de §2.1 no la pinten a ella y que con Lumi no se pida el dibujo de ninguno; el guía en la partida y en la sala con pantallas pequeñas, y que una hoja de estilos que falla se vuelva a pedir.
+- `tests/integration/tablero-guias.test.js`: lo mismo en El Gran Viaje: la ficha, la sala guardada con y sin guía, y Suspiro (con premio, sin él, quien se va, a quien sacan, quien no contesta, a solas y fuera de temporada). En `tablero-navegador.test.js`, que solo se baje el dibujo del elegido, y con Lumi ninguno.
+- `tests/unit/guias-pantallas.test.js`: que los sitios de §2.3 sigan pintando a Lumi, que los de §2.1 no la pinten a ella, que en el tablero Lumi se quede solo con su casilla y los avisos, y que con Lumi no se pida el dibujo de ninguno; el guía en la partida y en la sala con pantallas pequeñas, y que una hoja de estilos que falla se vuelva a pedir.

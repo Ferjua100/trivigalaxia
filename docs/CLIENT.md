@@ -570,8 +570,8 @@ algo que no tenía, ni se abre («Esta pantalla se ha mareado», y «Reintentar�
 
 Hay **un solo mecanismo** para evitarlo, el de la versión de las pantallas:
 
-- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'5'`: crucigramas y elección de juego) y `core/routes.js` pide cada pantalla con ella:
-  `/js/views/<archivo>.js?v=5`.
+- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'7'`: guías, `'6'`, y El Gran Viaje) y `core/routes.js` pide cada pantalla con ella:
+  `/js/views/<archivo>.js?v=7`.
 - El servidor (`mountStatic` en `server/index.js`) solo sirve `/js/views/<archivo>.js` a quien la pide con la versión de ahora. A
   quien la pide con otra, o sin ninguna, le contesta con un módulo de dos líneas que pinta `NewVersion()` (`ui/update.js`, §6):
   **«Hay una versión nueva del juego · Recarga la página para seguir jugando. No pierdes nada.»** y el botón **«Recargar»**. Ese

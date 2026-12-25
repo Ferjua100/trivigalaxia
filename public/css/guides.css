@@ -30,6 +30,7 @@
 .es-elegido .guias-carta__estado { padding: .2rem .7rem .25rem; border-radius: 99px; background: var(--accent); color: var(--accent-ink, #3B2500); }
 .guias-carta__avance { display: grid; gap: .25rem; } .guias-carta__avance i { height: .6rem; border-radius: 99px; background: linear-gradient(90deg, var(--accent) calc(var(--v) * 100%), var(--surface-sunk) 0); box-shadow: inset 0 0 0 1px var(--line); }
 .guias-carta__avance small { color: var(--text-dim); font: 700 var(--fs-xs)/1.25 var(--font-body); }
+.guias-carta__ahora { display: flex; align-items: start; justify-content: center; gap: .35rem; color: var(--text-dim); font-size: var(--fs-xs); line-height: 1.3; text-align: left; } .guias-carta__ahora > :first-child { flex: none; width: 1.15em; height: auto; }
 .guias-uno__comprar { margin: 0 var(--sp-3) var(--sp-3); }
 .guias-fallo { grid-column: 1 / -1; }
 .guias-como .modal__hero > svg { width: 9rem; height: auto; }
@@ -65,5 +66,11 @@ button.guia-nuevo__uno:focus-visible { outline: 3px solid var(--focus, #fff); ou
 /* que los botones se vean sin bajar: tres en fila en un móvil, y más pequeños con el móvil tumbado */
 @media (max-width: 30rem) { .guia-nuevo__escena:not(.son-1, .son-2) button.guia-nuevo__uno { width: calc((100% - 2 * var(--sp-2)) / 3); padding-inline: .15rem; } }
 @media (max-height: 44rem) and (max-width: 30rem) { .guia-nuevo .son-4 button.guia-nuevo__uno { width: calc((100% - 3 * var(--sp-1)) / 4); } .guia-nuevo .son-4 { gap: var(--sp-1); } .guia-nuevo:has(.son-4, .son-5, .son-6) .guia-nuevo__que { display: none; } }      /* que se vean los dos botones sin bajar */
-@media (max-height: 30rem) { .guia-nuevo div.guia-nuevo__uno { width: 6.5rem; } .guia-nuevo button.guia-nuevo__uno { width: 5.5rem !important; } }
+/* móvil tumbado: todo más junto; con uno, el dibujo a la izquierda; con varios, en una fila */
+@media (max-height: 30rem) {
+  .guia-nuevo.modal { gap: .5rem; padding: .7rem 1rem .8rem; } .guia-nuevo .modal__title { font-size: var(--fs-lg); } .guia-nuevo .modal__actions { flex-wrap: nowrap; margin: 0; } .guia-nuevo .modal__actions .btn { --btn-h: 3.1rem; --btn-fs: var(--fs-md); }
+  .guia-nuevo .modal__body { gap: .4rem; } .guia-nuevo .modal__body:has(.son-1) { display: grid; grid-template-columns: min(9rem, 32vh) minmax(0, 1fr); align-content: center; gap: .35rem 1rem; } .guia-nuevo .son-1 { grid-row: 1 / 4; align-self: center; }
+  .guia-nuevo div.guia-nuevo__uno { width: 100%; padding: 0; } .guia-nuevo .guia-nuevo__escena:not(.son-1) { flex-wrap: nowrap; gap: .3rem; } .guia-nuevo button.guia-nuevo__uno { width: min(6rem, 24vh) !important; padding: .2rem .1rem .3rem; font-size: var(--fs-sm); }
+  .guia-nuevo .guia-nuevo__dice { justify-self: center; padding-block: .3rem .35rem; } .guia-nuevo__por, .guia-nuevo__dice, .guia-nuevo__que { font-size: var(--fs-sm) !important; } .guia-nuevo:not(:has(.son-1)) .guia-nuevo__que { display: none; }
+}
 @media (max-height: 42rem) and (max-width: 30rem) { .large-text .guia-nuevo div.guia-nuevo__uno { width: 6.5rem; } }      /* que «Llevarlo ahora» quepa sin bajar */

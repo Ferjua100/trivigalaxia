@@ -20,7 +20,7 @@ export function createViews(hub) {
 
   // ───────── la sala ─────────
 
-  const playerView = (player) => ({ id: player.id, userId: player.userId, name: player.name, avatar: player.avatar, frame: player.frame, level: player.level, connected: player.connected && !player.left });
+  const playerView = (player) => ({ id: player.id, userId: player.userId, name: player.name, avatar: player.avatar, frame: player.frame, guide: player.guide ?? null, level: player.level, connected: player.connected && !player.left });
   /** Los nombres de los planetas no cambian en plena partida: se miran al cambiar la configuración (room.packsInfo). */
   hub.refreshPacks = (room) => { room.packsInfo = describePacks(ctx, room.config.packs, [...room.players.values()].find((player) => player.key === room.hostKey)?.userId ?? null); };
 

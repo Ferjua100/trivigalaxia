@@ -29,8 +29,25 @@ test('donde se juega, el guía elegido y no Lumi a mano', () => {
   const juego = de('views/inicio', 'views/modos', 'views/partida', 'views/resultados', 'views/reto-diario', 'views/repaso', 'views/escalera/pausa', 'ui/trivia', 'ui/progress', 'ui/rewards', 'ui/resting',
     'ui/cruci-board', 'art/crucigramas/tablero', 'art/crucigramas/atlas', 'art/crucigramas/portal', 'views/cruci-inicio', 'views/cruci-diario', 'views/cruci-envios', 'views/cruci-mensaje', 'views/cruci-online', 'views/cruci-cola',
     'views/cruci-partida', 'views/cruci-sala/juego', 'views/cruci-sala/espera', 'views/cruci-sala/final', 'views/online', 'views/cola', 'views/sala/lobby', 'views/sala/juego', 'views/sala/final', 'views/amigos', 'online/gifts',
-    'views/recompensa-diaria', 'views/misiones', 'views/logros', 'views/estadisticas', 'views/cofres', 'views/ruleta', 'views/tienda', 'views/niveles/comun', 'views/perfil', 'views/mis-clases/alumno').filter((f) => f !== 'views/cruci-partida/tutorial.js');
+    'views/recompensa-diaria', 'views/misiones', 'views/logros', 'views/estadisticas', 'views/cofres', 'views/ruleta', 'views/tienda', 'views/niveles/comun', 'views/perfil', 'views/mis-clases/alumno',
+    'views/viaje', 'views/viaje-sala/espera', 'views/viaje-sala/juego', 'views/viaje-sala/sucesos', 'views/viaje-sala/final', 'views/viaje-minis').filter((f) => f !== 'views/cruci-partida/tutorial.js');
   for (const f of juego) assert.doesNotMatch(lee(f), LUMI, f);
+});
+
+test('El Gran Viaje: avisos de sala, casilla y objetos de Lumi; lo demás, del guía', () => {
+  for (const f of ['views/viaje-sala/espera.js', 'views/viaje-sala/juego.js', 'views/viaje-sala/sucesos.js', 'views/viaje-sala/final.js', 'views/viaje-minis/marco.js']) assert.match(lee(f), GUIA, f);
+  const sala = lee('views/viaje-sala.js');                                      // cerrada, llena, sin conexión: como views/sala.js
+  assert.match(sala, LUMI); assert.doesNotMatch(sala, GUIA);
+  const trozos = lee('art/tablero/momentos.js').split(/^export (?:async )?function /m).slice(1);
+  assert.deepEqual(trozos.filter((x) => /\blumiEl\(/.test(x)).map((x) => x.match(/^\w+/)[0]), ['planetChooser'], 'solo en su casilla');
+  assert.match(trozos.find((x) => x.startsWith('emblemCeremony')), /\bguideEl\(/);
+  for (const f of ['art/tablero.js', ...todos.filter((x) => x.startsWith('art/tablero/') && x !== 'art/tablero/momentos.js'), ...todos.filter((x) => x.startsWith('art/viaje/'))]) assert.doesNotMatch(lee(f), GUIA, f);
+});
+
+test('la llegada de un guía no tapa una partida en marcha', () => {
+  const sinTapar = (f) => new Set(lee(f).match(/NOT_HERE = new Set\(\[([^\]]*)\]/)[1].match(/'[^']+'/g));
+  for (const sala of ["'sala'", "'cruci-sala'", "'viaje-sala'"]) assert.ok(sinTapar('online/guide-news.js').has(sala), sala);
+  for (const sala of ['sala', 'cruci-sala', 'viaje-sala']) assert.match(lee(`views/${sala}/final.js`), /guideNews\([^;]*\{ signal: /, `${sala}: si empieza otra con la ventana abierta, se quita`);
 });
 
 test('con Lumi no se baja el dibujo ni las frases de nadie: solo se piden al vuelo', () => {

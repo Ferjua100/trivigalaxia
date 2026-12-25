@@ -32,6 +32,7 @@
 .via-sitios { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; margin: 0; padding: 0; list-style: none; }
 .via-sitio { position: relative; display: flex; flex-direction: column; align-items: center; gap: .3rem; min-width: 0; padding: .8rem .4rem .6rem; border: 2px solid color-mix(in srgb, var(--pc, #9AA2DB) 60%, transparent); border-radius: var(--r-md); background: var(--surface-2); text-align: center; }
 .via-sitio__cara { position: relative; width: clamp(3.2rem, 6vw, 4.6rem); }
+.via-sitio__guia { position: absolute; right: calc(100% - .35rem); bottom: -.25rem; } .via-sitio__cara:has(> .via-sitio__guia) { margin-left: 2.2rem; } .via-sitio:has(.via-sitio__guia) .via-sitio__tu { left: -.25rem; top: -.5rem; }
 .via-sitio b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font: 600 var(--fs-md)/1.15 var(--font-display); }
 .via-sitio small { color: var(--text-dim); font: 700 var(--fs-xs)/1.25 var(--font-body); }
 .via-sitio__tu { position: absolute; left: .4rem; top: .4rem; padding: .1rem .5rem; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font: 700 var(--fs-xs)/1.3 var(--font-display); }
@@ -67,6 +68,8 @@
 .via-ronda__aviso { padding: .15em .6em; border-radius: 999px; background: rgba(123, 231, 247, .2); border: 1.5px solid #7BE7F7; font: 700 max(11px, .74em)/1.25 var(--font-body); }
 .via-ronda__reloj { font: 700 1.05em/1 var(--font-display); color: var(--accent-hi); font-variant-numeric: tabular-nums; }
 .es-ultima .via-ronda b { color: var(--accent); }
+/* pantalla mediana con la columna al lado: «Ayuda», solo el dibujo; con el texto se metía encima de «Luego: minijuego» */
+@media (min-width: 1001px) and (max-width: 1365px) { .via-cabecera .tb-tool--help { padding: 0; border-radius: 50%; } .via-cabecera .tb-tool--help .tb-tool__txt { display: none; } .via-ronda__aviso { padding-inline: .35em; } }
 .via-cabecera .sala-tray { position: relative; }
 .via-cabecera .sala-tray__toggle { --btn-h: max(44px, 2.75rem); }
 .via-cabecera .sala-tray__body { position: absolute; right: 0; top: calc(100% + .4rem); bottom: auto; z-index: 60; width: min(20rem, 88vw); }
@@ -168,11 +171,11 @@
 .via-vic .tb-vic__btns { align-items: center; }
 .tb-vic__sub { margin: 0; font: 700 clamp(.95rem, 2.6cqh, 1.35rem)/1.25 var(--font-body); color: #FFE9A8; }
 /* donde casi siempre cabe todo no hace falta banda (se notaba un rectángulo más oscuro) */
-@container (min-width: 641px) and (min-height: 700px) { .via-vic .tb-vic__btns { background: none; } }
+@container (min-width: 641px) and (min-height: 700px) { .via-vic .tb-vic__box:not(:has(.tb-vic__rest > :nth-child(5))) .tb-vic__btns { background: none; } }
 /* en el móvil, lo primero lo tuyo: el premio, y luego quién ha viajado */
 @container (max-width: 640px) { .via-vic .tb-vic__rest { order: 1; } .via-vic .tb-vic__btns { order: 2; } }
 .via-vic .sala-tray__body { top: auto; bottom: calc(100% + .5rem); left: 0; right: auto; transform-origin: 0 100%; }
-@container (max-height: 800px) { .via-vic .tb-vic__hero { width: min(21cqh, 40cqw); margin-bottom: 6cqh; } .via-vic .tb-vic__box { padding-top: 3cqh; } }
+@container (max-height: 800px) { .via-vic .tb-vic__hero { width: min(21cqh, 40cqw); margin-bottom: 6cqh; } .via-vic .tb-vic__box { padding-top: 2cqh; padding-bottom: 0; } .via-vic .tb-vic__btns { padding: .6rem 0 .45rem; } }
 /* móvil apaisado: la fiesta a la izquierda; quién ha viajado, los premios y los botones, a la derecha */
 @container (max-height: 520px) and (min-width: 641px) {
   .via-vic .tb-vic__box { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows: auto auto auto auto minmax(0, 1fr); column-gap: 2cqw; justify-items: center; align-items: center; width: 96cqw; padding: 0; }
@@ -182,9 +185,13 @@
   .via-vic .tb-vic__row { min-height: 2.5rem; }
   .via-vic .tb-vic__extra { grid-row: 3 / 5; }
   .via-vic .tb-vic__btns { grid-row: 5; align-self: end; justify-self: stretch; }
-  .via-vic .tb-vic__hero { width: 34cqh; }
+  .via-vic .tb-vic__hero { width: 30cqh; margin-bottom: 10cqh; }      /* las caras de quienes ganan cuelgan: el título, debajo */
+  .via-vic .via-final__suyo { width: 2.1rem; } .via-vic .tb-vic__box:has(.tb-vic__rest > :nth-child(5)) .via-final__guia { display: none; }      /* cinco o seis en un móvil tumbado: antes los premios */
 }
 .via-final__extra { display: flex; flex-direction: column; align-items: center; gap: .5rem; }
+.via-final__guia { display: flex; align-items: center; gap: .7rem; } .via-final__guia > svg { flex: none; width: clamp(3.4rem, 10cqh, 5.5rem); height: auto; overflow: visible; }
+.via-final__suyo { flex: none; width: 2.5rem; margin-block: -.15rem; }
+@container (min-width: 1000px) and (max-height: 800px) { .via-final__extra { flex-flow: row wrap; justify-content: center; gap: .5rem 2rem; } .via-final__estado { flex: 1 0 100%; max-width: none; } }      /* portátil bajo: tu guía y tus premios, en la misma línea */
 .via-premios { display: flex; flex-direction: column; align-items: center; gap: .35rem; }
 .via-premios:empty { display: none; }
 .via-premios__fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .6rem; font: 600 var(--fs-md)/1.2 var(--font-display); }

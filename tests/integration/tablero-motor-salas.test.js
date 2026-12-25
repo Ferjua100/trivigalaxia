@@ -255,8 +255,10 @@ describe('premios', () => {
   }
   /** El primero tira y lo que caiga; gana quien diga `winner` contestando bien la final. */
   async function finishMatch(people, winner) {
-    for (const who of people) robot(srv, who, { right: 0, on: (m, me) => m.game?.phase === 'pregunta' && me === winner && (me.ws.send({ t: 'bd_answer', rid: 'w', seq: m.game.seq, answer: correctAnswerFor(m.you.question.q) }), true) });
-    return until(winner, (m) => m.room.phase === 'finished', { timeout: 20_000 });
+    const bots = people.map((who) => robot(srv, who, { right: 0, on: (m, me) => m.game?.phase === 'pregunta' && me === winner && (me.ws.send({ t: 'bd_answer', rid: 'w', seq: m.game.seq, answer: correctAnswerFor(m.you.question.q) }), true) }));
+    const end = await until(winner, (m) => m.room.phase === 'finished', { timeout: 20_000 });
+    for (const bot of bots) bot.stopped = true;      // que no jueguen la siguiente: tirarían antes de que nearEnd() ponga las fichas en su sitio
+    return end;
   }
   it('terminar y ganar pagan; la cuarta victoria del día, no; y todo queda en el historial', { timeout: 60_000 }, async () => {
     const own = srv; srv = await startBoardServer({ timings: { ...FAST, secondMs: 20, turnoMs: 3000 } });

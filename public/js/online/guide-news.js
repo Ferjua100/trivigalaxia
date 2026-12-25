@@ -2,7 +2,8 @@
 //
 // Los que faltan por celebrar viven en el servidor (`notices.guides` de GET /api/me = `pending` de GET /api/guides) hasta que se cierra
 // esta pantalla. Salen todos juntos, una sola vez, y nunca en mitad de una partida ni encima de otra cosa:
-//   · al terminar una partida, la pantalla final llama a guideNews(rewards) cuando ya ha enseñado los premios;
+//   · al terminar una partida, la pantalla final llama a guideNews(rewards) cuando ya ha enseñado los premios. En una sala, con su `signal`: si
+//     se pasa a otra cosa (la revancha), se quita sola y queda pendiente;
 //   · lo demás (lo ya ganado antes, otro dispositivo, una misión que sube de nivel) espera a una pantalla tranquila, como online/gifts.js.
 // Solo se dan por celebrados al pulsar un botón o Escape. Si la cierra un cambio de pantalla, o el dibujo no llega, sale en la siguiente
 // pantalla tranquila. No cambia de guía por su cuenta: eso se elige aquí o en #/guias.
@@ -21,7 +22,7 @@ import { currentGuide, guideEl, guideInfo, loadGuide } from '/js/art/guias/index
 import { line, loadLines } from '/js/art/guias/frases/index.js';
 import { findGuide } from '/shared/guides.js';
 
-const NOT_HERE = new Set(['partida', 'tutorial', 'resultados', 'sala', 'clase', 'cola', 'registro-codigo', 'adultos', 'cruci-partida', 'cruci-sala', 'cruci-cola']);
+const NOT_HERE = new Set(['partida', 'tutorial', 'resultados', 'sala', 'clase', 'cola', 'registro-codigo', 'adultos', 'cruci-partida', 'cruci-sala', 'cruci-cola', 'viaje-sala']);
 const POLL_MS = 1500;
 const ART_MS = 4000;              // lo que se espera al dibujo
 const RETRY_MS = 15000;           // si no llega, o no hay conexión, se vuelve a probar pasado este rato
@@ -35,9 +36,9 @@ const typing = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.ta
 const quiet = () => !anyModalOpen() && !document.querySelector('.rewards');
 const free = () => !document.hidden && !NOT_HERE.has(router.current?.name) && !store.get('greeting') && quiet() && !typing();
 
-/** Tras los premios de una partida o una compra: si traen un guía, lo celebra ahora. Resuelve al cerrarse. Nunca falla. */
-export async function guideNews(rewards) {
-  if (rewards?.guides?.length && session.authed) await celebrate(quiet);
+/** Tras los premios de una partida o una compra: si traen un guía, lo celebra ahora. Resuelve al cerrarse, también si se corta con `signal`. Nunca falla. */
+export async function guideNews(rewards, { signal } = {}) {
+  if (rewards?.guides?.length && session.authed && !signal?.aborted) await celebrate(() => !signal?.aborted && quiet(), signal);
 }
 /** Lo que falta por celebrar, preguntado al servidor: unos resultados guardados repiten el aviso al recargar, y otra pestaña puede haberlo celebrado ya. */
 async function ask() {
@@ -59,10 +60,16 @@ async function save() {
   try { await api.post('/guides/seen', { ids }); } catch (e) { if (e?.isNetwork || e?.status >= 500) unsaved.push(...ids); }
 }
 
+/** El dibujo cambia solo; lo que decía al lado el de antes (GuideSays) lo dice ahora el nuevo, a su manera. */
+const sayAgain = (id) => loadLines(id).then(() => {
+  if (currentGuide() !== id) return;
+  for (const p of document.querySelectorAll('.gu-dice[data-dice]')) { p.textContent = line(p.dataset.dice, p.dataset.lumi); p.hidden = !p.textContent; }
+});
+
 let sure = {}, asking = 0, turn = Promise.resolve();       // el último que ha confirmado el servidor · cambios sin contestar · van de uno en uno
 /** Elige un guía: cambia al momento y, si el servidor no lo acepta, vuelve al que tenía de verdad. → true si ha ido bien */
 export async function chooseGuide(id) {
-  const me = session.me, mine = () => session.me?.id === me.id, wear = (guide) => session.patch({ equipped: { ...session.me.equipped, guide } });
+  const me = session.me, mine = () => session.me?.id === me.id, wear = (guide) => { session.patch({ equipped: { ...session.me.equipped, guide } }); sayAgain(guide); };
   if (!asking || sure.who !== me.id) sure = { who: me.id, guide: me.equipped.guide };
   asking++;
   wear(id);
@@ -81,9 +88,9 @@ export async function chooseGuide(id) {
   } finally { asking--; }
 }
 
-const celebrate = (still) => (showing ??= show(still).catch(() => { notBefore = performance.now() + RETRY_MS; }).finally(() => { showing = null; }));      // sin conexión: saldrá después
+const celebrate = (still, signal) => (showing ??= show(still, signal).catch(() => { notBefore = performance.now() + RETRY_MS; }).finally(() => { showing = null; }));      // sin conexión: saldrá después
 
-async function show(still) {
+async function show(still, signal) {
   const { ids, before } = await ask();
   if (!ids.length) return;
   // sin el dibujo no hay celebración que valga: se espera un poco y, si no llega, se deja para otro rato
@@ -118,7 +125,9 @@ async function show(still) {
   });
   const esc = (e) => { if (e.key === 'Escape') m.close('seguir'); };      // en el documento: tras un toque fuera, el foco no está dentro
   document.addEventListener('keydown', esc, true);
-  m.closed.then(() => document.removeEventListener('keydown', esc, true));
+  const cut = () => m.close();
+  signal?.addEventListener('abort', cut);
+  m.closed.then(() => { document.removeEventListener('keydown', esc, true); signal?.removeEventListener('abort', cut); });
   pick(id);
   says.style.visibility = 'hidden';
   // la silueta se enciende. Con menos movimiento, sin destello ni confeti
@@ -136,7 +145,7 @@ async function show(still) {
     if (!calm) { particles.confetti({ count: 110 }); animate(says, [{ opacity: 0, transform: 'scale(.7)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 260, easing: 'back', fill: 'backwards' }); }
   }
   const result = await m.closed;
-  if (!result) return;                               // la ha cerrado un cambio de pantalla: sigue pendiente
+  if (!result) return;                               // la ha cerrado un cambio de pantalla o de la sala: sigue pendiente
   for (const x of ids) done.add(key(x));
   if (result === 'llevar') { sfx.play('achievement'); toast.success(line('chosen', `¡${guideInfo(id).name} va contigo!`), { id: 'guia' }); }
   unsaved.push(...ids);

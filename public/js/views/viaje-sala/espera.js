@@ -2,7 +2,8 @@
 //   LobbyScreen(env) → { el, update(snap), onEmote(m), destroy() }      env: { ctx, code, br, exit }
 import { h, mount, animate, reducedMotion, listText } from '/js/core/dom.js';
 import { Button, IconButton, Segmented, confirmDialog, iconNode, openModal, toast } from '/js/ui/index.js';
-import { icon, createMascot } from '/js/art/index.js';
+import { icon, createGuide } from '/js/art/index.js';
+import { GuideBeside } from '/js/ui/guides.js';
 import { RankBadge } from '/js/ui/rank.js';
 import { CopyButton } from '/js/views/sala/comun.js';
 import { loadMaps } from '/js/art/tablero/eleccion.js';
@@ -20,7 +21,7 @@ export function LobbyScreen(env) {
 
   /* ---------- código ---------- */
   const copied = (ok, text) => toast(ok ? text : `No se ha podido copiar. El código es ${code}.`, { type: ok ? 'success' : 'info', id: 'sala-copia', icon: ok ? 'copiar' : undefined });
-  const lumi = createMascot({ size: 92, mood: 'wave' });
+  const lumi = createGuide({ size: 92, mood: 'wave' });
   const codeBox = h('section.via-panel.via-codigo', { aria: { label: 'Código de la sala' } },
     h('div.via-codigo__texto', h('h2', 'Código de la sala'), h('div.via-letras', { role: 'img', aria: { label: `Código ${[...code].join(' ')}` } }, [...code].map((c) => h('span', c)))),
     h('span.via-codigo__lumi', { aria: { hidden: 'true' } }, lumi.el),
@@ -38,11 +39,11 @@ export function LobbyScreen(env) {
     for (const [id, s] of seats) if (!ids.has(id)) { s.el.remove(); seats.delete(id); ctx.sfx.play('leave'); }
     room.players.forEach((p, i) => {
       let s = seats.get(p.id);
-      const fresh = !s, host = p.id === room.hostId, mine = p.id === you.id, key = [i, p.connected, host, you.isHost, p.level, p.avatar, p.frame].join();
+      const fresh = !s, host = p.id === room.hostId, mine = p.id === you.id, key = [i, p.connected, host, you.isHost, p.level, p.avatar, p.frame, p.guide].join();
       if (!s) { s = { el: h('li.via-sitio', { dataset: { id: p.id } }) }; seats.set(p.id, s); }
       if (s.key !== key) {
         s.key = key; s.el.classList.toggle('es-ausente', !p.connected); s.el.style.setProperty('--pc', styled(p, i).color);
-        mount(s.el, h('span.via-sitio__cara', faceOf(p, { i }), RankBadge(p.level, { pin: true })), h('b', p.name), h('small', !p.connected ? 'Reconectando…' : host ? 'Manda en la sala' : '¡Ya está aquí!'),
+        mount(s.el, h('span.via-sitio__cara', faceOf(p, { i }), RankBadge(p.level, { pin: true }), GuideBeside(p.guide, { class: 'via-sitio__guia' })), h('b', p.name), h('small', !p.connected ? 'Reconectando…' : host ? 'Manda en la sala' : '¡Ya está aquí!'),
           mine ? h('span.via-sitio__tu', 'Tú') : null,
           you.isHost && !mine ? IconButton({ icon: 'cruz', label: `Sacar a ${p.name}`, size: 'sm', round: true, variant: 'ghost', class: 'via-sitio__sacar', dataset: { act: 'sacar' }, onClick: () => kick(p) }) : null);
       }

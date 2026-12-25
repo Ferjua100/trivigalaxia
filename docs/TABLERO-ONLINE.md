@@ -76,7 +76,7 @@ ya como esqueleto, con sus exportaciones y su interfaz en la cabecera. Si uno ne
 | D | `public/js/art/tablero/momentos.js` | **solo** `passportEl()`: el hueco del objeto (`player.item`) y «Descansando» (`player.away`), en `refresh()` |
 | D | `public/css/tablero.css` | al final, bajo un título propio, lo de ese hueco |
 
-`shared/version.js` va en `'6'` y su foto está rehecha (al unir los cinco encargos). Si después una pantalla usa algo nuevo de lo común, se rehace la foto. No hay que tocar `core/games.js`: es un modo del Trivial.
+`shared/version.js` va en `'7'` (`'6'` es la de los guías, que se publican antes) y su foto está rehecha. Si después una pantalla usa algo nuevo de lo común, se rehace la foto. No hay que tocar `core/games.js`: es un modo del Trivial.
 
 ### 2.2 La mudanza
 
@@ -102,7 +102,7 @@ o la casilla de Lumi: lo ajusta E en `landmarkSpot()` de `mapas/solar.js`.
 ### 3.1 Estado de la sala (servidor)
 
 `server/realtime/board-lib/hub.js` guarda por sala: `code`, `phase`, `hostKey`, `config`, `players` (Map por id), `banned`, `map`, `game`, `activityAt`.
-De cada persona: `id` ('p1'…), `key` ('u7'), `userId`, `name`, `avatar`, `frame`, `level` (el de su insignia), `difficulty`, `conn`, `connected`, `disconnectedAt`, `graceTimer`, `restart`, `left`, `idle` (turnos seguidos sin tocar nada) y `stats` (§9).
+De cada persona: `id` ('p1'…), `key` ('u7'), `userId`, `name`, `avatar`, `frame`, `guide` (el que llevaba al sentarse; docs/GUIAS.md §4.3), `level` (el de su insignia), `difficulty`, `conn`, `connected`, `disconnectedAt`, `graceTimer`, `restart`, `left`, `idle` (turnos seguidos sin tocar nada) y `stats` (§9).
 
 `room.game`, solo datos simples (se guarda tal cual, §7):
 
@@ -218,7 +218,7 @@ La instantánea **entera**, con lo suyo. Se manda al entrar, al volver y cada ve
   "room": { "code": "KM7RT", "game": "board", "phase": "playing", "hostId": "p1", "maxPlayers": 6,
     "config": { "map": { "modo": "voto", "mapa": null }, "emblems": 3, "packs": ["espacio","animales","historia"], "quick": false, "surprise": true, "minis": true, "clock": 30 },
     "packs": [{ "id": "espacio", "name": "Planeta Cosmos", "subject": "Espacio", "emoji": "🌌", "colors": ["#7C5CFF","#4B3BC4","#FFD166"], "style": "rings", "custom": false }],
-    "players": [{ "id": "p1", "userId": 11, "name": "Nora", "avatar": "michi", "frame": null, "level": 7, "connected": true }],
+    "players": [{ "id": "p1", "userId": 11, "name": "Nora", "avatar": "michi", "frame": null, "guide": "lumi", "level": 7, "connected": true }],
     "map": null, "restart": null, "closesAt": null },
   "game": { "id": "g1", "seq": 41, "mapa": "juguete", "quick": false, "packs": ["historia","espacio","animales"],
     "trip": { "round": 2, "mechanic": "tren", "minis": true, "train": { "at": 8, "lever": "izquierda" } }, "agenda": null, "clockEndsAt": 1800001500000, "lastRound": false,
@@ -397,7 +397,7 @@ En todos, `own.done`: ya no puede hacer más en este tramo. Los ejemplos complet
 
 La partida (C) solo hace tres cosas, en `viaje-sala/juego.js`: `mountMini(host, env)` al entrar en una fase `mini-…`, `update(game, you)` con cada mensaje y `destroy()` al salir. Interfaz: cabecera de `views/viaje-minis/index.js`.
 
-- **`marco.js`** pone la explicación (Lumi, `MINIS[id].text` y el `demo()` del juego), el reloj, quién ha terminado, la solución (igual en los seis) y elegir objeto.
+- **`marco.js`** pone la explicación (el guía de quien mira, `MINIS[id].text` y el `demo()` del juego), el reloj, quién ha terminado, la solución (igual en los seis) y elegir objeto.
 - **`<juego>.js`** exporta `id`, `demo(o)` y `mount(stage, env) → { update(mini, own), pause(on), destroy() }`. Manda con `env.send(play)`; el marco numera, y repite con la misma `n` si se cae la red.
 - Teclado, tamaños y lector de pantalla de cada uno, en la cabecera de su archivo. Donde se arrastra también vale tocar y tocar.
 
@@ -427,6 +427,7 @@ La partida (C) solo hace tres cosas, en `viaje-sala/juego.js`: `mountMini(host, 
   Se dice con calma, sin reñir: «Hoy ya has cobrado tus tres victorias. ¡Seguid jugando por gusto!».
 - **Historial**: `activity.recordGame({ mode: 'board', online: true, weeklyPoints: 0, place: null, won: pagada, meta: { mapa, emblems, code } })`. Ni trofeos, ni ligas, ni clasificación semanal. No se escribe en `online_matches`.
 - **Logros**, tres, en `online`: «El Gran Viaje» (terminar 1, 10 y 40; contador `games:board`), «Buscaemblemas» (10, 50 y 200; `board:emblems`) y «Los tres mapas» (terminar en los tres; `board:maps`, que sube la primera vez en cada uno). Solo con partidas que pagan.
+- **Guías**: terminar una partida cuenta para Suspiro en temporada (docs/GUIAS.md §5.3). Con premio lo hace `recordGame()`; sin él, `pay()`, si se ha contestado algo y se está al acabar. Irse, que te saquen o que se cierre por abandono, no. Llega en `you.rewards.guides` y se celebra después de ver quién ha ganado.
 - **Misiones**: ninguna nueva **[S]**: no se puede cumplir a solas. Las de contestar preguntas y ganar en línea avanzan jugando.
 - **Menciones** (`MENTIONS`): a cada uno, una verdadera y distinta, de la más rara a la más corriente; si no queda ninguna, «Ha hecho el viaje entero». Contadores en `stats`: `whaleRides · trainRides · orbitRides · worms · comets · itemsUsed · guesses · secondRight · othersRight · steps · answered · asked · right · streak · maxStreak`. Un empate vale para varios, pero solo se le da a uno.
 
@@ -448,7 +449,7 @@ De arriba abajo: **mapa** (`mapChoiceEl()`, sorteo de entrada) · **emblemas** 3
 - **Espera**: código grande, quién hay (2-6), **los planetas elegidos a la vista de todos**, tu dificultad (solo tú la ves), invitar, gestos y «¡Despegar!» (quien manda, con dos o más).
 - **Mapa**: `mapVote({ view: 'jugadores' })`, `mapDraw()` y `mapReveal()`, con lo que dice `room.map`.
 - **Partida**: `boardEl()`, `boardCamera()`, pasaportes, tarjeta de turno, pregunta encima (el tablero en pausa debajo), minijuego a pantalla completa. Siempre a la vista: de quién es el turno, ronda, reloj si lo hay, aviso de lo que viene, gestos y salir (con confirmación). Al ser tu turno, sonido corto y anuncio.
-- **Final**: quien gane, uno o varios; la mención de cada uno; tus premios; «Otra» (quien manda) y salir.
+- **Final**: quien gane, uno o varios; la mención de cada uno, con su guía al lado; lo que dice el tuyo; tus premios; «Otra» (quien manda) y salir.
 
 Los textos de excepciones (cometa, remolino, primera ballena…) son carteles cortos la primera vez que ocurren en la partida; no hay manual al empezar.
 
@@ -610,7 +611,7 @@ Lo que cambia en los mensajes, para las pantallas. Los ejemplos de `viaje-ejempl
 
 - **El panel de la pregunta se quedaba invisible** desde la segunda: se despedía con `animate()`, que deja puesto el último estilo (`fill: 'both'`), y el elemento se vuelve a usar. **Regla**: en la partida, lo que se reutiliza se va con una clase (`is-out`) que `show()` quita. La vigilan `tests/unit/tablero-pantallas.test.js` (código) y `tests/integration/tablero-navegador.test.js` (cuatro preguntas seguidas en un navegador; sin Playwright se salta).
 - **La tarjeta**: antes de tirar, las metas son texto y el botón grande es «Tirar el dado»; después de tirar ya no salen. Una casilla corriente es «Pregunta de Fauna» y una estación «Estación Fauna». Dos dados, en fila. La palanca enseña las caras de quienes suben y a qué estación van, y el lado que se mira se enciende en el mapa (`surprise.aim(lado)`).
-- **Sorpresas**: esperan a que se vaya la pregunta, dicen en una frase con dibujo a quién llevan y a dónde (`dibujos.js`) y en el móvil la cámara va con ellas. El cartel va arriba del mapa y el consejo de Lumi, abajo, salvo que lo que explica pase por la mitad de abajo (el tren): entonces va bajo el cartel.
+- **Sorpresas**: esperan a que se vaya la pregunta, dicen en una frase con dibujo a quién llevan y a dónde (`dibujos.js`) y en el móvil la cámara va con ellas. El cartel va arriba del mapa y el consejo del guía, abajo, salvo que lo que explica pase por la mitad de abajo (el tren): entonces va bajo el cartel.
 - **La sala** dice lo que dura con los que sois, que hay un reloj puesto solo (`room.clockAuto`) y por qué no se pueden elegir 6 emblemas.
 - **Dos hojas nuevas**, las últimas en cargar: `viaje-pregunta.css` y `viaje-tallas.css` (letra mínima de 13 px, cinco o seis en el móvil, tableta de pie, móvil tumbado).
 - **Ritmo** (`ritmo.js`): con la pregunta encima no se mueve nada del mapa (`pauseBoard()`). Si el aparato va lento en tres miradas seguidas (un segundo de cada cinco; menos de 27 fotogramas, o uno de cada seis con más de 50 ms), el tablero lleva `.is-tranquilo`: se paran los adornos y sigue moviéndose lo que dice algo (a quién le toca, el dado, los números, la puerta, las sorpresas).
@@ -629,3 +630,19 @@ Lo que cambia en los mensajes, para las pantallas. Los ejemplos de `viaje-ejempl
 - **Pregunta larga o con letra grande**: si queda algo por debajo, sale «↓ Hay más» (`.hay-mas`).
 - **Volver a la versión publicada y avanzar otra vez** en menos de 15 minutos: quien tenía partida de tablero y ha empezado otra cosa sigue en la nueva, y su sitio del tablero queda libre (`hub.sitsElsewhere()`).
 - **Pruebas**: `tests/integration/tablero-navegador.test.js` tiene ahora cuatro (pregunta visible, red cortada en el minijuego, giro del móvil, barra del tiempo). Piden Playwright con `PLAYWRIGHT_DIR`; sin él se saltan.
+
+### 25-dic · Los guías en el tablero
+
+Los guías (docs/GUIAS.md) y este modo se hicieron por separado; aquí se juntan.
+
+- **Acompaña el guía de quien mira**: espera, consejos, pausa, anuncio y explicación de los minijuegos, emblema y final. Con Lumi, todo igual que antes, salvo que ahora también sale en el final. **Siguen siendo de Lumi** su casilla y los avisos a pantalla completa (sala cerrada, llena, sin conexión).
+- **Los de los demás**, en la espera y en el final, nunca en el pasaporte: `players[].guide`. No hay que subir `SAVE_VERSION`: una sala guardada sin ese dato vuelve con `null` y no se dibuja ninguno.
+- `emblemCeremony({ say })`: lo que dice el guía. `victoryCeremony({ beside })`: lo que va junto a cada cara. En un móvil tumbado con cinco o seis, el guía propio no sale en el final: antes van los premios.
+- La llegada de un guía nuevo no puede tapar una partida del tablero en marcha (`NOT_HERE` de `online/guide-news.js`). Si sigue abierta cuando quien manda despega otra vez, se quita sola y sale más tarde (`guideNews(…, { signal })`).
+- El paraje del robot de juguete pasa a llamarse **«El Robot de Cuerda»**: Tuerca es ahora el nombre de un guía.
+- Si dar a Suspiro fallara, se cobra igual lo contestado (`guides.finished()`). Quien cambia de guía en el final sale con el nuevo al volver a la espera.
+- En «A todo motor» pilota siempre Lumi: es parte de la nave.
+- `takes()`: si más gente va al mismo sitio, «¡Te lleva a Curiosix, con Bruno y Carla!».
+- **Medidas**: entre 1001 y 1365 px de ancho, «Ayuda» es solo el dibujo (pisaba «Luego: minijuego»). En un portátil bajo, tu guía y tus premios comparten línea en el final. En un móvil tumbado, el título va debajo de las caras de quienes ganan.
+- **Pruebas**: las de navegador que usan el servidor de verdad comparten `tests/navegador-kit.js`.
+- Muestras: `/dev/viaje-sala.html?ver=fin&guia=olmo&guias=1` y `/dev/viaje-minis.html?…&guia=brasa`.

@@ -4,7 +4,8 @@
 import { g, P, C, f, stroke, root, defs, tint, starD } from '../core.js';
 import { planetEl } from '../planets.js';
 import { avatarEl } from '../avatars.js';
-import { lumiEl } from '../mascot.js';
+import { lumiEl } from '../mascot.js';           // solo en su casilla; en lo demás, el guía de quien mira (docs/GUIAS.md §2)
+import { guideEl } from '../guias/index.js';
 import { TAU, RAD, GOLD, GOLD_INK, wait, calm, h } from './base.js';
 import { tripPacks, shortName } from './reglas.js';
 import { avatarUse, emblemEl, shapeEl, greatStarEl } from './piezas.js';
@@ -118,10 +119,10 @@ function confetti(n, colors, cls = 'tb-conf') {
  * tira «Pasaporte de …» con el hueco que se ilumina. Al pulsar «¡Genial!» el sello vuela hasta `target` (su hueco del
  * pasaporte de la pantalla) y la promesa se cumple: ahí el llamante lo estampa con passport.stamp().
  * @param {HTMLElement} host  dónde se monta la capa (ocupa todo su hueco)
- * @param {{pack, player, packs, target?:Element|null, auto?:number, hold?:boolean}} o
+ * @param {{pack, player, packs, target?:Element|null, auto?:number, hold?:boolean, say?:string}} o   say: lo que dice el guía
  *   player.emblems todavía SIN el nuevo · auto: ms para cerrarse sola (0 = espera al botón) · hold: no se cierra (capturas)
  */
-export async function emblemCeremony(host, { pack, player, packs, target = null, auto = 0, hold = false }) {
+export async function emblemCeremony(host, { pack, player, packs, target = null, auto = 0, hold = false, say = '¡Bravo! ¡Uno más para tu pasaporte!' }) {
   packs = tripPacks(packs); pack = packs.find((x) => x.id === pack.id) ?? tripPacks([pack])[0];
   const [c0] = pack.colors, n = new Set([...player.emblems, pack.id]).size, pname = String(player.name ?? '').trim() || '?';
   const big = emblemEl(pack, { size: null, ribbons: true });
@@ -133,7 +134,7 @@ export async function emblemCeremony(host, { pack, player, packs, target = null,
   let done; const closed = new Promise((res) => { done = res; });
   const ok = btn('¡Genial!', () => done());
   ok.classList.add('tb-cer__ok', 'btn--lg');
-  const lumi = lumiEl({ size: null, mood: 'cheer', animated: true });
+  const guide = guideEl({ size: null, mood: 'cheer', animated: true });
   const over = h('div', { class: 'tb-cer', role: 'dialog', 'aria-label': `Emblema de ${shortName(pack)} conseguido` }, [
     h('div', { class: 'tb-cer__veil' }),
     h('div', { class: 'tb-cer__box' }, [
@@ -142,7 +143,7 @@ export async function emblemCeremony(host, { pack, player, packs, target = null,
       h('h2', { class: 'tb-cer__name', text: shortName(pack) }),
       strip, ok,
     ]),
-    h('div', { class: 'tb-cer__lumi' }, [h('p', { class: 'tb-cer__say', text: '¡Bravo! ¡Uno más para tu pasaporte!' }), lumi]),
+    h('div', { class: 'tb-cer__lumi' }, [h('p', { class: 'tb-cer__say', text: say }), guide]),
   ]);
   over.style.setProperty('--pc', player.color); over.style.setProperty('--c0', c0); over.style.setProperty('--c0-hi', tint(c0, 0.55));
   host.appendChild(over);
@@ -168,11 +169,11 @@ export async function emblemCeremony(host, { pack, player, packs, target = null,
  * Fin de la partida: la Gran Estrella a lo grande, quien gana (uno o varios, con la misma corona) delante, y todos los viajeros con sus
  * emblemas y su mención. Nadie lleva puesto. Devuelve la capa (con .close()).
  * @param {HTMLElement} host
- * @param {{winner?:object, winners?:Array, players:Array, packs:Array, title?:string, mentions?:Map<object,string>, extra?:Node|null, buttons?:Node[], onAgain?:Function, onExit?:Function}} o
+ * @param {{winner?:object, winners?:Array, players:Array, packs:Array, title?:string, mentions?:Map<object,string>, beside?:Function, extra?:Node|null, buttons?:Node[], onAgain?:Function, onExit?:Function}} o
  *   winners: vacía si no gana nadie · title: sustituye a «¡X ha conquistado la Gran Estrella!» · mentions: jugador → frase (con ellas salen
- *   todos; sin ellas, los que no han ganado) · extra: lo que va antes de los botones (premios) · buttons: en vez de los dos de siempre
+ *   todos; sin ellas, los que no han ganado) · beside(jugador): lo que va junto a su cara en la lista (su guía) · extra: lo que va antes de los botones (premios) · buttons: en vez de los dos de siempre
  */
-export function victoryCeremony(host, { winner, winners = winner ? [winner] : [], players, packs, title = null, sub = null, mentions = null, extra = null, buttons = null, onAgain, onExit }) {
+export function victoryCeremony(host, { winner, winners = winner ? [winner] : [], players, packs, title = null, sub = null, mentions = null, beside = null, extra = null, buttons = null, onAgain, onExit }) {
   packs = tripPacks(packs);
   const many = winners.length > 1, names = new Intl.ListFormat('es').format(winners.map((p) => p.name)), rows = mentions ? players : players.filter((p) => !winners.includes(p));
   const won = winners.length ? packs.filter((pk) => winners.every((w) => w.emblems.includes(pk.id))) : [];
@@ -198,7 +199,7 @@ export function victoryCeremony(host, { winner, winners = winner ? [winner] : []
       sub ? h('p', { class: 'tb-vic__sub', text: sub }) : null,
       won.length ? h('div', { class: 'tb-vic__emblems', role: 'img', 'aria-label': `Sus emblemas: ${won.map(shortName).join(', ')}` }, won.map((pk, i) => { const e = h('span', { class: 'tb-vic__emblem' }, [emblemEl(pk, { size: null, ribbons: true })]); e.style.setProperty('--i', i); return e; })) : null,
       rows.length ? h('ul', { class: 'tb-vic__rest', 'aria-label': mentions ? 'Quienes han viajado' : 'Los demás viajeros' }, rows.map((p) => {
-        const n = h('span', { class: 'tb-vic__n', text: `${p.emblems.length}/${packs.length}` }), li = h('li', { class: 'tb-vic__row' }, [h('span', { class: 'tb-vic__rav' }, [avatarUse(p.avatar)]), h('span', { class: 'tb-vic__who' }, [h('b', { text: p.name }), mentions?.get(p) ? h('small', { text: mentions.get(p) }) : null]), n]);
+        const n = h('span', { class: 'tb-vic__n', text: `${p.emblems.length}/${packs.length}` }), li = h('li', { class: 'tb-vic__row' }, [h('span', { class: 'tb-vic__rav' }, [avatarUse(p.avatar)]), beside?.(p) ?? null, h('span', { class: 'tb-vic__who' }, [h('b', { text: p.name }), mentions?.get(p) ? h('small', { text: mentions.get(p) }) : null]), n]);
         n.setAttribute('role', 'img'); n.setAttribute('aria-label', `${p.emblems.length} de ${packs.length} emblemas`);
         li.style.setProperty('--pc', p.color);
         return li;

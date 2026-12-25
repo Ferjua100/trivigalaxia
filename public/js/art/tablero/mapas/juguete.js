@@ -374,7 +374,7 @@ function springRocket() {
 }
 // box: la caja del dibujo en sus propias unidades [x0, y0, x1, y1]
 const LANDMARKS = [
-  { make: (K) => robot(K), name: 'El Robot Tuercas', box: [-56, -76, 60, 64], bob: 'tb-bob tb-bob--slow' },
+  { make: (K) => robot(K), name: 'El Robot de Cuerda', box: [-56, -76, 60, 64], bob: 'tb-bob tb-bob--slow' },
   { make: () => springRocket(), name: 'El Cohete Saltarín', box: [-44, -66, 44, 74], bob: null },
   { make: (K) => tower(K), name: 'La Torre de Cubos', box: [-30, -94, 30, 64], bob: null },
 ];

@@ -4,6 +4,7 @@
 //   &tipo=escribir|ordenar|ordenar5|unir|verdadero|larga (con ver=pregunta o solucion) · &soy=p2 la ve otra persona (sin sus preguntas) · &animado=1 también anima el primero
 //   &donde=<casilla> quien juega está ahí y le toca tirar (para mirar los números que hacen falta) · &objeto=dados|empujon|carta · &rapida=1 · &sin=1 sin emblemas
 //   &planetas=4 (con ver=crear) una cuenta con pocos planetas · &seis=1 la sala llena, &cuatro=1 cuatro · &todos=1 quien juega tiene todos los emblemas · &reloj=1 (con ver=fin) acaba por el reloj · &ganan=0|2|3… (con ver=fin) cuánta gente gana
+//   &guia=olmo|brasa|… quién acompaña a quien mira (docs/GUIAS.md) · &guias=1 cada persona con el suyo
 // Ajustes para mirar: &letra=grande · &contraste=alto · &quieto=1. window.muestra: { br, enviar(mensaje), pantalla }.
 import { h, mount } from '/js/core/dom.js';
 import { sfx } from '/js/audio/sfx.js';
@@ -14,10 +15,14 @@ import { GameScreen } from '/js/views/viaje-sala/juego.js';
 import { FinalScreen } from '/js/views/viaje-sala/final.js';
 import { Settings, proposal } from '/js/views/viaje-sala/ajustes.js';
 import { loadMaps } from '/js/art/tablero/eleccion.js';
+import { setGuide } from '/js/art/guias/index.js';
+import { loadLines } from '/js/art/guias/frases/index.js';
 
 const q = new URLSearchParams(location.search), main = document.getElementById('via-dev'), raiz = document.documentElement;
 raiz.classList.toggle('large-text', q.get('letra') === 'grande'); raiz.classList.toggle('high-contrast', q.get('contraste') === 'alto');
 raiz.classList.toggle('reduce-motion', q.has('quieto') || matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+await setGuide(q.get('guia') ?? 'lumi'); await loadLines();
 
 /** Los ejemplos llevan una hora fija: se corren a la de ahora. */
 const BASE = 1_800_000_000_000;
@@ -91,6 +96,7 @@ else if (ver === 'descansando') { const m = structuredClone(E.turno); m.game.pla
     const id = `p${m.room.players.length + 1}`; m.room.players.push({ ...m.room.players[1], id, name: n });
     m.game?.players.push({ ...structuredClone(m.game.players[1]), id, cell: 4 + i * 7 }); if (m.game?.final) m.game.final.mentions[id] = 'cometas';
   }
+  if (q.has('guias')) m.room.players.forEach((p, i) => { p.guide = i ? ['olmo', 'tinta', 'suspiro', 'tuerca', 'cometa'][i - 1] : q.get('guia') ?? 'lumi'; });
   if (q.has('ganan') && m.game?.final) m.game.final.winners = m.game.players.slice(0, Number(q.get('ganan'))).map((x) => x.id);
   enviar(m, { vivo: q.has('animado') });
 }

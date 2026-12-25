@@ -247,7 +247,7 @@ export default async function online(ctx) {
       if (quiet && key === historyKey) return;      // repaso silencioso: solo repinta si hay novedades
       historyKey = key;
       if (!list.length) {
-        mount(historyBody, h('div.online-empty', guideEl({ size: 64, mood: 'point' }), h('p', 'Aquí verás tus partidas online. ' + (control.modeOn('quick') ? '¡Estrena tu liga con una Batalla rápida!' : ''))));
+        mount(historyBody, h('div.online-empty', guideEl({ size: 64, mood: 'point' }), h('p', 'Aquí verás tus partidas online de Trivial. ' + (control.modeOn('quick') ? '¡Estrena tu liga con una Batalla rápida!' : ''))));
         return;
       }
       mount(historyBody, h('ul.online-rows', list.slice(0, 5).map((m) => {

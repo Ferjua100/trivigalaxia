@@ -198,7 +198,7 @@ export const MINI = freezeAll({
 });
 /**
  * El catálogo. `together`: lo juegan juntos (si no, cada uno) · `since`: el BOARD_CLIENT que lo trae · `ask`: el formato de sus preguntas.
- * Los textos son los de REGLAS §4: los dice Lumi en la explicación.
+ * Los textos son los de REGLAS §4: los dice el guía de quien mira, en la explicación.
  */
 export const MINIS = freezeAll({
   cielo:     { id: 'cielo', name: 'Encender el cielo', text: '¿Verdad o mentira? Cada acierto enciende una estrella.', together: true, since: 1, ask: 'truefalse', goal: 0.7, playMs: 24_000 },

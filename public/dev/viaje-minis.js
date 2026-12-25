@@ -1,7 +1,7 @@
 // Demo de los minijuegos y de los objetos de «El Gran Viaje», con preguntas de verdad (/content) y una sala de mentira que contesta como el
 // servidor. Se abre con `node tools/dev-static.mjs 4201` en /dev/viaje-minis.html. Solo para desarrollo: aquí la pantalla SÍ sabe las respuestas.
 //   ?juego=cielo|motor|fila|luces|estrellas|caza  &mapa=estelar|solar|juguete  &fase=explica|juega|solucion|objeto  &d=1-3  &n=2-6 (jugadores)
-//   &fotos=1 (preguntas con dibujo)  &semilla=…  &quieto=1 (el reloj no corre)  &calma=1  &grande=1  &contraste=1  &lectura=1  &barra=0
+//   &fotos=1 (preguntas con dibujo)  &semilla=…  &quieto=1 (el reloj no corre)  &calma=1  &grande=1  &contraste=1  &lectura=1  &barra=0  &guia=olmo|brasa|… (quién explica)
 //   ?ver=objetos | pasaportes | extras | turno      las piezas sueltas
 // window.sala: { game, you, right(), go(fase), tell() } para las pruebas con navegador.
 import { h } from '/js/core/dom.js';
@@ -14,11 +14,13 @@ import { PLAYER_STYLES } from '/js/art/tablero.js';
 import { MINIS } from '/shared/tablero/online.js';
 import { ITEMS } from '/shared/tablero/mecanicas.js';
 import { isWrittenRight, isWrittenNear } from '/shared/formats.js';
+import { setGuide } from '/js/art/guias/index.js';
 
 const P = new URLSearchParams(location.search), get = (k, d) => P.get(k) ?? d, on = (k) => P.get(k) === '1';
 const root = document.documentElement;
 for (const [k, c] of [['calma', 'reduce-motion'], ['grande', 'large-text'], ['contraste', 'high-contrast'], ['lectura', 'dyslexia']]) root.classList.toggle(c, on(k));
 const host = document.getElementById('demo');
+await setGuide(get('guia', 'lumi'));
 const hash = (t) => [...String(t)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 let seed = hash(get('semilla', '1')) || 1;
 const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };

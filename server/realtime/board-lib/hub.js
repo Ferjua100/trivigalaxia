@@ -122,7 +122,7 @@ export function createHub(ctx) {
   function addPlayer(room, user, key) {
     const number = room.nextNumber++;
     const player = {
-      id: `p${number}`, key, userId: user.id, name: user.username, avatar: user.equipped.avatar, frame: user.equipped.frame, level: levelFromXp(user.xp).level,
+      id: `p${number}`, key, userId: user.id, name: user.username, avatar: user.equipped.avatar, frame: user.equipped.frame, guide: user.equipped.guide, level: levelFromXp(user.xp).level,
       difficulty: boardDifficulty(user.grade), conn: null, connected: false, disconnectedAt: null, graceTimer: null, restart: null, left: false,
       board: 0, sounds: false, idle: 0, stats: newStats(), earned: { coins: 0, xp: 0, rewards: null }, prize: null, settled: false,
     };

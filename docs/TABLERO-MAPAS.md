@@ -445,8 +445,8 @@ Hecho (datos, aspecto, estilos y miniatura). Archivos: `public/js/art/tablero/ma
   en forma de **ocho**. Las casillas son botones de caramelo con la pegatina de su planeta (la silueta de su sello); las
   estaciones van encajadas en una corona dentada que gira; los remolinos son peonzas de aspas; los cometas van sobre un
   muelle; Lumi asoma de su caja sorpresa; el dado descansa en un cuenco junto a una maquinaria de cuerda (tres ruedas
-  que engranan y su llave). Con 3 y 4 planetas, los sitios que quedan libres son de juguetes con nombre (El Robot
-  Tuercas, El Cohete Saltarín, La Torre de Cubos).
+  que engranan y su llave). Con 3 y 4 planetas, los sitios que quedan libres son de juguetes con nombre (El Robot de
+  Cuerda, El Cohete Saltarín, La Torre de Cubos).
 - **Forma.** 35 casillas: el **cruce** (id 0, una plataforma giratoria: la salida), dos lazos de 15 (1-15 a la derecha,
   16-30 a la izquierda), una **rampa dorada** de 3 (31-33) y la Gran Estrella (34), que vive dentro del lazo de la
   izquierda. Hay **una sola puerta dorada**, en la punta de ese lazo (id 23). Estaciones: 21, 2, 6, 10, 29 y 25 (con 4
@@ -519,7 +519,7 @@ llegan a ser más de cinco, separar las miniaturas en un módulo ligero: hoy, pa
 - **En un solo ordenador**: ¿solo sorteo o elegir?
 - **Formas nuevas**: la del solar no es la de la dirección que vio (dos órbitas con puentes de un solo sentido y estaciones
   también dentro), y la regla del cruce del juguete.
-- **Nombres y textos**: «Circuito de juguete», «Puente de luz», «Cruce», las descripciones y los de los rincones (El Robot Tuercas,
+- **Nombres y textos**: «Circuito de juguete», «Puente de luz», «Cruce», las descripciones y los de los rincones (El Robot de Cuerda,
   La Estación Espacial…).
 
 ## Lo que queda para el motor online

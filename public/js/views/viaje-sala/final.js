@@ -1,8 +1,12 @@
 // TriviGalaxia · «El Gran Viaje» · FINAL: quien ha ganado (uno, varios o nadie), una mención para cada persona, tus premios y «¡Otra!».
 //   FinalScreen(env) → { el, update(snap | null), onEmote(m), destroy() }      null: la sala ya se ha cerrado; se siguen viendo los resultados
+// Tu guía lo comenta junto a los premios; el de cada persona va junto a su cara, en la lista (docs/GUIAS.md §2.2).
 // La escena es victoryCeremony() (art/tablero/momentos.js). No hay puestos.
 import { h, mount, useCss } from '/js/core/dom.js';
 import { Button, RewardChips } from '/js/ui/index.js';
+import { guideEl } from '/js/art/index.js';
+import { GuideBeside, GuideSays } from '/js/ui/guides.js';
+import { guideNews } from '/js/online/guide-news.js';
 import { releaseSheet, victoryCeremony } from '/js/art/tablero.js';
 import { MENTIONS, UNPAID } from '/shared/tablero/online.js';
 import { whyOver } from './aviso.js';
@@ -20,6 +24,7 @@ export function headline({ reason, winners }, players, meId) {
 
 export function FinalScreen(env) {
   const { ctx, br, exit } = env, { room, game, you } = br.snapshot, { final } = game;
+  const news = new AbortController();
   let over = false, busy = false, layer = null, dead = false, snap = br.snapshot;
   const people = game.players.map((p, i) => styled({ ...room.players.find((x) => x.id === p.id), ...p }, i)).filter((p) => !p.gone);
   const byId = (id) => people.find((p) => p.id === id), winners = final.winners.map(byId).filter(Boolean), iWon = final.winners.includes(you.id);
@@ -29,6 +34,10 @@ export function FinalScreen(env) {
   const { rewards, paid } = you, prizes = h('div.via-premios');
   const note = final.reason === 'solo' ? 'No ha ganado nadie, pero lo que has acertado es tuyo.' : UNPAID[paid?.why] ?? '';          // por qué no se ha cobrado algo lo dice el servidor
   mount(prizes, rewards && (rewards.coins || rewards.gems || rewards.xp) ? h('div.via-premios__fila', h('span', 'Te llevas'), RewardChips(rewards)) : null, note ? h('p.via-premios__nota', note) : null);
+
+  /* ---------- guías: el tuyo lo comenta; el de cada persona, junto a su cara ---------- */
+  const mine = h('div.via-final__guia', guideEl({ size: null, mood: iWon ? 'celebrate' : 'happy', animated: true, title: true }), iWon ? GuideSays('win', { lumi: '¡Viva! ¡Qué viaje tan redondo!' }) : GuideSays('end', { lumi: '¡Qué bien lo hemos pasado!' }));
+  const beside = (p) => GuideBeside(p.guide, { class: 'via-final__suyo', mood: final.winners.includes(p.id) ? 'cheer' : 'happy' });
 
   /* ---------- botones ---------- */
   const status = h('p.via-final__estado', { role: 'status' }), emotes = EmoteBar(env, { anchor: (id) => { const i = people.findIndex((p) => p.id === id); return layer?.querySelectorAll('.tb-vic__row')[i]?.querySelector('.tb-vic__rav'); } });
@@ -45,14 +54,16 @@ export function FinalScreen(env) {
   const el = h('div.via-final');
   Promise.all(['/css/tablero.css', '/css/views/sala.css'].map((c) => useCss(c))).then(() => {
     if (dead) return;
-    layer = victoryCeremony(el, { winners, players: people, packs: game.packs.map((id) => room.packs.find((p) => p.id === id)).filter(Boolean), title: headline(final, people, you.id), sub: whyOver(final), mentions, extra: h('div.via-final__extra', prizes, status), buttons: [emotes.el, again, leave] });
+    layer = victoryCeremony(el, { winners, players: people, packs: game.packs.map((id) => room.packs.find((p) => p.id === id)).filter(Boolean), title: headline(final, people, you.id), sub: whyOver(final), mentions, beside, extra: h('div.via-final__extra', mine, prizes, status), buttons: [emotes.el, again, leave] });
     layer.classList.add('via-vic');
   });
   ctx.session.refresh?.();
+  // si con la partida llega un guía nuevo, se celebra cuando ya se ha visto quién ha ganado; si despegan otra vez, se quita y sale más tarde
+  if (rewards?.guides?.length) ctx.timeout(() => guideNews(rewards, { signal: news.signal }), 2600);
   return {
     el,
     update(next) { if (next) { if (next.room.phase !== 'finished') return; snap = next; } else over = true; paint(); },
     onEmote: (m) => emotes.show(m),
-    destroy() { dead = true; emotes.destroy(); layer?.close(); releaseSheet(); },
+    destroy() { dead = true; news.abort(); emotes.destroy(); layer?.close(); releaseSheet(); },
   };
 }

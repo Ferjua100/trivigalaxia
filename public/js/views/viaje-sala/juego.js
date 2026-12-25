@@ -10,7 +10,7 @@
 //   spec(), icon(), iconOf(), nameOf(), shortOf(), packOf(), hasAll(), names(), say(), banner(), tip(), learn(), follow(), frame(), whole(), setGoals()… }
 import { h, mount, reducedMotion, useCss, wait } from '/js/core/dom.js';
 import { Button, toast, closePicture } from '/js/ui/index.js';
-import { icon as uiIcon, createMascot, lumiEl } from '/js/art/index.js';
+import { icon as uiIcon, createGuide, guideEl } from '/js/art/index.js';
 import {
   WORM_NAMES, avatarUse, boardBanner, boardCamera, boardEl, boardLayout, boardSpec, cellIconEl, cellName, dataOf, hasAllEmblems, loadMap, mapWords, modalLayer, optionStats, passportEl, releaseSheet, shortName, tripPacks,
 } from '/js/art/tablero.js';
@@ -85,12 +85,13 @@ export function GameScreen(env, { fresh = false } = {}) {
     packOf: (id) => v.packs.find((p) => p.id === id) ?? null,
     hasAll: (p) => hasAllEmblems(v.plan, p.emblems),
     names: (list) => listOf(list),
-    /** A quién lleva el mapa y a dónde: [{ player, to }] → «¡Te lleva a Vital! Y a Leo a Cronos». Sin `to`, solo a quién. Vacío si a nadie. */
+    /** A quién lleva el mapa y a dónde: [{ player, to }] → «¡Te lleva a Vital, con Leo! Y a Noa a Cronos». Sin `to`, solo a quién. Vacío si a nadie. */
     takes(rides) {
       const me = rides.find((m) => m.player === v.index), to = (m) => { const c = m.to == null ? null : v.spec().cells[m.to]; return c?.pack ? ` a ${shortName(c.pack)}` : ''; }, by = new Map();
       for (const m of rides) if (m !== me) by.set(to(m), [...(by.get(to(m)) ?? []), pawns[m.player].name]);
+      const same = me && to(me) ? by.get(to(me)) : null; if (same) by.delete(to(me));
       const rest = [...by].map(([where, who]) => `${listOf(who)}${where}`);
-      return [me ? `¡Te lleva${to(me)}!` : '', rest.length ? `${me ? 'Y' : 'Se lleva'} a ${listOf(rest)}` : ''].filter(Boolean).join(' ');
+      return [me ? `¡Te lleva${to(me)}${same ? `, con ${listOf(same)}` : ''}!` : '', rest.length ? `${me ? 'Y' : 'Se lleva'} a ${listOf(rest)}` : ''].filter(Boolean).join(' ');
     },
     askLeft: () => question.leaving,
     /** De pie, los lazos del ocho están arriba y abajo. */
@@ -142,7 +143,7 @@ export function GameScreen(env, { fresh = false } = {}) {
   const seenKey = `viaje:${g0.id}:${env.code}`, queue = [];
   let seen; try { seen = new Set(JSON.parse(sessionStorage.getItem(seenKey) ?? '[]')); } catch { seen = new Set(); }
   let tipTimer = 0;
-  const tipLumi = createMascot({ size: 64, mood: 'point' }), tipText = h('p'), tipEl = h('button.via-aviso', { type: 'button', hidden: true, 'on:click': () => nextTip() }, h('span.via-aviso__lumi', { aria: { hidden: 'true' } }, tipLumi.el), tipText, h('span.via-aviso__ok', { aria: { hidden: 'true' } }, uiIcon('cruz', { size: 18 })));
+  const tipLumi = createGuide({ size: 64, mood: 'point' }), tipText = h('p'), tipEl = h('button.via-aviso', { type: 'button', hidden: true, 'on:click': () => nextTip() }, h('span.via-aviso__lumi', { aria: { hidden: 'true' } }, tipLumi.el), tipText, h('span.via-aviso__ok', { aria: { hidden: 'true' } }, uiIcon('cruz', { size: 18 })));
   /** `on`: casillas donde pasa lo que se explica. Si están en la parte de abajo del mapa, el aviso sale arriba para no taparlo. */
   function tip(id, on = []) { const text = learn(id); if (text) { queue.push({ text, high: on.some((c) => base.cells[c].y > base.H * 0.5) }); if (tipEl.hidden) nextTip(); } }
   /** El texto, si es la primera vez que pasa; desde entonces, nada. */
@@ -354,7 +355,7 @@ export function GameScreen(env, { fresh = false } = {}) {
       return;
     }
     if (!pauseEl) {
-      pauseEl = h('div.sala-pause.via-pausa', { role: 'status' }, lumiEl({ size: 150, mood: 'sleep', animated: true }), h('h2.sala-pause__title'), h('p.sala-pause__text'), h('p.sala-pause__count', { aria: { hidden: 'true' } }), Button({ label: 'Salir', icon: 'salir', variant: 'secondary', dataset: { act: 'salir-pausa' }, onClick: () => env.exit() }));
+      pauseEl = h('div.sala-pause.via-pausa', { role: 'status' }, guideEl({ size: 150, mood: 'sleep', animated: true }), h('h2.sala-pause__title'), h('p.sala-pause__text'), h('p.sala-pause__count', { aria: { hidden: 'true' } }), Button({ label: 'Salir', icon: 'salir', variant: 'secondary', dataset: { act: 'salir-pausa' }, onClick: () => env.exit() }));
       el.append(pauseEl); app.inert = true; question.pause(true); pauseBoard();
       pauseTimer = setInterval(() => { if (pauseEl) paintPause(br.room); }, 500);
     }

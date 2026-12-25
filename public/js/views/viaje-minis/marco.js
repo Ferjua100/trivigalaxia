@@ -1,4 +1,4 @@
-// TriviGalaxia · «El Gran Viaje» · EL MARCO de los minijuegos: explicación (Lumi, la frase y un dibujo que se mueve), reloj, quién ha
+// TriviGalaxia · «El Gran Viaje» · EL MARCO de los minijuegos: explicación (el guía de quien mira, la frase y un dibujo que se mueve), reloj, quién ha
 // terminado, solución y elegir objeto. Contrato: docs/TABLERO-ONLINE.md §8.3. Encargo D.
 //
 //   MiniFrame(host, env) → { el, stage, update(game, you), demo(módulo), watch(mini), pause(on), left(), destroy() }
@@ -15,7 +15,7 @@ import { glyph } from '/js/ui/glyphs.js';
 import { TimeBar } from '/js/ui/timers.js';
 import { preloadPictures } from '/js/ui/picture.js';
 import { particles } from '/js/fx/particles.js';
-import { lumiEl } from '/js/art/mascot.js';
+import { guideEl } from '/js/art/guias/index.js';
 import { avatarUse } from '/js/art/tablero/piezas.js';
 import { sceneEl } from '/js/art/viaje/escenas.js';
 import { miniIconEl } from '/js/art/viaje/minis.js';
@@ -80,7 +80,7 @@ export function MiniFrame(host, env) {
     panel.replaceChildren(h('div.vm-ex',
       h('div.vm-ex__head', miniIconEl(mini.id), h('div', h('h1.vm-ex__name', { tabindex: '-1' }, M.name), h('p', { class: ['vm-ex__kind', M.together ? 'is-all' : null] }, glyph(M.together ? 'heart' : 'star'), M.together ? 'Se juega en equipo' : 'Cada cual con el suyo'))),
       demoSlot,
-      h('div.vm-ex__say', lumiEl({ size: null, mood: 'point', animated: !calm() }), h('div.vm-ex__bubble', h('p', M.text), speaker(() => tts.speak(`${M.name}. ${M.text}`, { force: true }), 'Escuchar la explicación'))), go));
+      h('div.vm-ex__say', guideEl({ size: null, mood: 'point', animated: !calm() }), h('div.vm-ex__bubble', h('p', M.text), speaker(() => tts.speak(`${M.name}. ${M.text}`, { force: true }), 'Escuchar la explicación'))), go));
     const card = panel.firstChild;
     animate(card, [{ opacity: 0, transform: 'translateY(34px) scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: 'spring', fill: 'backwards' });
     card.querySelector('h1').focus({ preventScroll: true });
@@ -109,7 +109,7 @@ export function MiniFrame(host, env) {
     const hero = h('div.vm-end__hero', { aria: { hidden: 'true' } }), many = m.solution?.length ?? 0;
     panel.replaceChildren(h('div', { class: ['vm-end', m.well ? 'is-well' : null] }, hero, h('div.vm-end__paper', h('div.vm-end__head', h('h1.vm-end__title', { tabindex: '-1' }, text), line ? h('p.vm-end__mine', line) : null), many ? h('div.vm-end__scroll', { tabindex: '0', role: 'region', aria: { label: 'Soluciones' } }, SolutionList(m.solution)) : null, foot?.el)));
     const shared = mini.shared ?? {};
-    env.load(mini.id)?.then((mod) => { if (!dead && now?.stage === 'solucion') hero.replaceChildren(mod.finale?.({ mapa, well: m.well, crew: crewOf(env), calm: calm(), shared }) ?? lumiEl({ size: null, mood: m.well ? 'celebrate' : 'happy', animated: !calm() })); }, () => {});
+    env.load(mini.id)?.then((mod) => { if (!dead && now?.stage === 'solucion') hero.replaceChildren(mod.finale?.({ mapa, well: m.well, crew: crewOf(env), calm: calm(), shared }) ?? guideEl({ size: null, mood: m.well ? 'celebrate' : 'happy', animated: !calm() })); }, () => {});
     const paper = panel.querySelector('.vm-end__paper');
     animate(paper, [{ opacity: 0, transform: 'translateY(40px) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 460, easing: 'spring', fill: 'backwards' });
     panel.querySelector('h1').focus({ preventScroll: true });
@@ -124,18 +124,18 @@ export function MiniFrame(host, env) {
     small = count;
     pick = cards.length ? ItemPick({ cards, have: me?.item ?? null, onPick: (id) => env.br.act('card', { id }).catch((e) => { pick?.untake?.(); if (!e?.isNetwork) say(e?.message ?? ''); }) }) : null;
     const text = !cards.length ? '¡Seguimos el viaje!' : cards.length === 1 ? '¡Esto es para ti!' : '¿Con cuál te quedas?';
-    panel.replaceChildren(h('div.vm-prize', h('h1.vm-prize__title', { tabindex: '-1' }, text), pick?.el ?? h('div.vm-prize__none', lumiEl({ size: null, mood: 'wave', animated: !calm() })), cards.length > 1 ? count : null));
+    panel.replaceChildren(h('div.vm-prize', h('h1.vm-prize__title', { tabindex: '-1' }, text), pick?.el ?? h('div.vm-prize__none', guideEl({ size: null, mood: 'wave', animated: !calm() })), cards.length > 1 ? count : null));
     panel.querySelector('h1').focus({ preventScroll: true });
     say(`${text}${cards.length > 1 ? ' Elige con las teclas 1 a 3.' : ''}`);
     sfx.play(cards.length ? 'unlock' : 'pop');
     if (m.card) pick?.taken(m.card, { quiet: true });
   }
 
-  /** Aquí no se juega: quien descansa ve el decorado y a Lumi, sin que nadie lo cuente como un fallo. */
+  /** Aquí no se juega: quien descansa ve el decorado y a su guía, sin que nadie lo cuente como un fallo. */
   function watch(mini) {
     if (looking) return; looking = true;
     const rest = mini.resting?.includes(env.you.id);
-    stage.replaceChildren(h('div.vm-watch', lumiEl({ size: null, mood: 'wave', animated: !calm() }), h('p', rest ? 'Este minijuego lo verás en la próxima partida. ¡Anima a los demás!' : 'Este ya ha empezado. ¡En el siguiente entras!')));
+    stage.replaceChildren(h('div.vm-watch', guideEl({ size: null, mood: 'wave', animated: !calm() }), h('p', rest ? 'Este minijuego lo verás en la próxima partida. ¡Anima a los demás!' : 'Este ya ha empezado. ¡En el siguiente entras!')));
   }
 
   return {

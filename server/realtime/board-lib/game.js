@@ -566,7 +566,7 @@ export function createGame(hub) {
     if (room.phase !== 'finished') throw rtError('wrong_phase', 'La partida todavía no ha terminado.');
     hub.assertOn();
     room.timer?.cancel();
-    for (const member of [...room.players.values()]) if (member.left) room.players.delete(member.id); else Object.assign(member, { stats: newStats(), prize: null, idle: 0 });
+    for (const member of [...room.players.values()]) if (member.left) room.players.delete(member.id); else Object.assign(member, { stats: newStats(), prize: null, idle: 0, guide: ctx.services.guides?.worn(member.userId) ?? member.guide });
     Object.assign(room, { phase: 'lobby', map: null, game: null, closesAt: null, activityAt: ctx.now() });
     hub.pace(room);
     hub.broadcastRoom(room);

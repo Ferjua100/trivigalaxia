@@ -581,6 +581,12 @@ que ya tuviera ganados. Si vuelves a una versión anterior a la de los guías, s
 los que cada cuenta tenía, el elegido y la compra de Tuerca esperan guardados, y al actualizar de nuevo se da lo que se haya ganado
 entretanto (menos Suspiro: lo jugado en Halloween con la versión anterior no cuenta).
 
+**El Gran Viaje** (docs/TABLERO-ONLINE.md). Al actualizar no hay que hacer nada: aparece en «Online», con su interruptor en el Panel del
+profe. Si vuelves a una versión anterior a la que lo trae, ese modo no está y todo lo demás sigue igual. Las salas que estuvieran a medias
+se pierden si pasan más de 15 minutos hasta actualizar de nuevo. Si lo tenías apagado y allí cambias algún interruptor, al volver mira
+si sigue apagado: esa versión no lo conoce y no lo guarda. Mejor volver atrás en un rato sin nadie jugando: quien estuviera en una partida ve
+«Estamos actualizando el juego» hasta que salga o actualices de nuevo.
+
 **Escalera estelar** (docs/ESCALERA.md). Al actualizar a la versión que la trae no hay que hacer nada: aparece como un modo más
 en «Jugar», con su interruptor en el Panel del profe, y no cambia nada de lo que ya había.
 

@@ -2,6 +2,8 @@
 // quien tira (services/chests.js, services/daily.js) pasa el RNG del servidor y aplica el resultado.
 import { CHESTS, POWERUPS } from '../../shared/constants.js';
 import { CATALOG, RARITIES } from '../../shared/catalog.js';
+import { HELPS } from '../../shared/crosswords.js';
+import { createRng } from '../lib/rng.js';
 
 /** Monedas que se dan cuando el cosmético que sale en un cofre ya lo tenías. */
 export const DUPLICATE_COINS = Object.freeze({ comun: 60, raro: 150, epico: 300, legendario: 600 });
@@ -141,29 +143,48 @@ export function describeLoot(type) {
 
 export const WHEEL = Object.freeze({ freeSpinsPerDay: 1 });
 
-const coinSector = (amount, weight, label = `${amount} monedas`) => ({ kind: 'coins', amount, label, icon: '🪙', weight, bundle: { coins: amount } });
-const powerupSector = (id, weight) => ({ kind: 'powerup', powerup: id, amount: 1, label: `Comodín ${POWERUPS[id].name}`, icon: POWERUPS[id].icon, weight, bundle: { powerups: { [id]: 1 } } });
+const coinSector = (amount, label = `${amount} monedas`) => ({ kind: 'coins', amount, label, icon: '🪙', bundle: { coins: amount } });
+const gemSector = (amount) => ({ kind: 'gems', amount, label: `${amount} gemas`, icon: '💎', bundle: { gems: amount } });
+const chestSector = (type) => ({ kind: 'chest', chest: type, amount: 1, label: CHESTS[type].name, icon: CHESTS[type].icon, bundle: { chests: [type] } });
+const powerupSector = (id, amount = 1) => ({
+  kind: 'powerup', powerup: id, amount, label: amount > 1 ? `${amount} comodines ${POWERUPS[id].name}` : `Comodín ${POWERUPS[id].name}`, icon: POWERUPS[id].icon, bundle: { powerups: { [id]: amount } },
+});
+const HELP_EMOJI = { letter: '🔦', column: '🗝️', sweep: '🧹', word: '💬' };
+/** Ayuda de los crucigramas. No va en `bundle`: la da services/crosswordHelps.js (`help` es su lote). */
+const helpSector = (kind) => ({ kind: 'help', help: kind, amount: 1, label: `${HELPS[kind].name} para crucigramas`, icon: HELP_EMOJI[kind], bundle: {} });
+
+const POWERUP_IDS = Object.keys(POWERUPS);
+/** Premio estrella: el sector dorado, distinto cada día. Dan la vuelta por orden, así que nunca se repite el de ayer. */
+const STARS = [
+  () => coinSector(300, '¡300 monedas!'), () => helpSector('word'), () => chestSector('silver'), () => coinSector(400, '¡400 monedas!'), () => gemSector(5), (rng, others) => powerupSector(rng.pick(others), 3),
+];
+const HELP_TURNS = ['letter', 'sweep', 'column'];           // el Susurro es la más rara: solo como premio estrella
+const turn = (list, n) => list[((n % list.length) + list.length) % list.length];
 
 /**
- * Los 8 sectores de la ruleta, en el orden en que se dibujan (sentido horario desde arriba).
+ * Los 8 sectores de un día, en el orden en que se dibujan (sentido horario desde arriba): los mismos para todo el mundo, y distintos
+ * de los de ayer. Siempre hay tres premios de monedas, dos comodines, una ayuda de crucigramas, gemas o cofre, y el premio estrella.
  * `weight` = probabilidad relativa (suman 100). El servidor elige el sector; el cliente solo gira hasta él.
+ * @param {string} day 'AAAA-MM-DD'  @param {{ helps?: boolean }} [o] helps: los crucigramas están encendidos (si no, un comodín más)
  */
-export const WHEEL_SECTORS = Object.freeze([
-  coinSector(40, 22),
-  powerupSector('skip', 13),
-  coinSector(80, 18),
-  { kind: 'gems', amount: 2, label: '2 gemas', icon: '💎', weight: 8, bundle: { gems: 2 } },
-  coinSector(150, 12),
-  powerupSector('fifty', 12),
-  { kind: 'chest', chest: 'wood', amount: 1, label: CHESTS.wood.name, icon: CHESTS.wood.icon, weight: 9, bundle: { chests: ['wood'] } },
-  coinSector(300, 6, '¡300 monedas!'),
-].map((sector, index) => Object.freeze({ index, ...sector })));
+export function wheelSectors(day, { helps = true } = {}) {
+  const rng = createRng(`ruleta:${day}`), n = Math.round(Date.parse(`${day}T00:00:00Z`) / 86_400_000);
+  // Tres seguidos de la rueda de comodines, que avanza dos cada día: los de hoy nunca son los dos de ayer.
+  const [one, two, three, ...others] = POWERUP_IDS.map((_, i) => turn(POWERUP_IDS, n * 2 + i));
+  const star = turn(STARS, n)(rng, others);
+  const at = (weight, sector) => ({ weight, ...sector });
+  const coins = [at(22, coinSector(rng.pick([30, 40, 50]))), at(18, coinSector(rng.pick([70, 80, 90]))), at(12, coinSector(rng.pick([120, 150, 180])))];
+  const big = { ...at(6, star.kind === 'help' && !helps ? coinSector(300, '¡300 monedas!') : star), star: true };
+  const things = [at(13, powerupSector(one)), at(12, powerupSector(two)), at(9, helps ? helpSector(turn(HELP_TURNS, n)) : powerupSector(three)), at(8, n % 2 ? gemSector(rng.pick([2, 3])) : chestSector('wood'))];
+  const even = rng.shuffle([...coins, big]), odd = rng.shuffle(things);
+  return even.flatMap((sector, i) => [sector, odd[i]]).map((sector, index) => ({ index, ...sector }));
+}
 
 /** Sector tal como lo ve el cliente (sin el peso ni el lote interno). */
 export function publicSector(sector) {
-  const { index, kind, amount, label, icon, powerup, chest } = sector;
-  return { index, kind, amount, label, icon, ...(powerup ? { powerup } : {}), ...(chest ? { chest } : {}) };
+  const { index, kind, amount, label, icon, powerup, chest, help, star } = sector;
+  return { index, kind, amount, label, icon, ...(powerup && { powerup }), ...(chest && { chest }), ...(help && { help }), ...(star && { star }) };
 }
 
 /** Elige el sector ganador con el RNG del servidor. */
-export const spinWheel = (rng) => rng.weighted(WHEEL_SECTORS, (sector) => sector.weight);
+export const spinWheel = (rng, sectors) => rng.weighted(sectors, (sector) => sector.weight);

@@ -2,11 +2,12 @@
 // La racha y el protector mensual los calcula la base al contar el día (users.registerLoginDay,
 // que emite 'login_day'); aquí solo se decide qué premio toca hoy y se entrega una vez.
 import { DAILY_LOGIN_REWARDS } from '../../shared/constants.js';
+import { HELPS } from '../../shared/crosswords.js';
 import { parseJson } from '../db/index.js';
 import { errors } from '../lib/errors.js';
 import { gameDay, msUntilNextGameDay, shieldAvailable } from '../lib/dates.js';
 import { createRng } from '../lib/rng.js';
-import { WHEEL, WHEEL_SECTORS, publicSector, spinWheel } from '../data/loot.js';
+import { WHEEL, publicSector, spinWheel, wheelSectors } from '../data/loot.js';
 import { mergeRewards } from './rewards.js';
 
 const CYCLE = DAILY_LOGIN_REWARDS.length;
@@ -58,7 +59,18 @@ export default function createDailyService(ctx) {
     };
   }
 
-  function wheelState(row) {
+  /** Los premios de la ruleta de un día. Con los crucigramas apagados no salen sus ayudas. */
+  const sectorsOf = (day) => wheelSectors(day, { helps: ctx.services.control.isModeOn('crosswords') });
+
+  /** Con el premio que ya ha tocado en su sitio, aunque desde entonces hayan cambiado los de ese día (el profe apaga los crucigramas). */
+  function shownSectors(day, last) {
+    const sectors = sectorsOf(day).map(publicSector);
+    if (last && sectors[last.index]?.label !== last.label) sectors[last.index] = { amount: Number(/\d+/.exec(last.label)?.[0] ?? 1), icon: '🎁', ...last };
+    return sectors;
+  }
+
+  function wheelState(row, day) {
+    const lastResult = parseJson(row.wheelResult, null);
     const spinsLeft = Math.max(0, WHEEL.freeSpinsPerDay - row.spins);
     const off = !ctx.services.control.isModeOn('wheel');
     return {
@@ -66,8 +78,8 @@ export default function createDailyService(ctx) {
       off,
       spinsLeft,
       spinsPerDay: WHEEL.freeSpinsPerDay,
-      sectors: WHEEL_SECTORS.map(publicSector),
-      lastResult: parseJson(row.wheelResult, null),
+      sectors: shownSectors(day, lastResult),
+      lastResult,
     };
   }
 
@@ -78,7 +90,7 @@ export default function createDailyService(ctx) {
   function state(user) {
     const day = today();
     const row = todayRow(user.id, day);
-    return { day, nextDayInMs: msUntilNextGameDay(ctx.now()), loginReward: loginRewardState(user, row, day), wheel: wheelState(row) };
+    return { day, nextDayInMs: msUntilNextGameDay(ctx.now()), loginReward: loginRewardState(user, row, day), wheel: wheelState(row, day) };
   }
 
   /**
@@ -115,16 +127,19 @@ export default function createDailyService(ctx) {
    *          Lanza 'conflict' si hoy ya no quedan tiradas y 'locked' si el profe ha apagado la ruleta.
    */
   function spin(userId, { rng = createRng() } = {}) {
-    const { users, rewards, achievements, control } = ctx.services;
+    const { users, rewards, achievements, control, crosswordHelps } = ctx.services;
     control.assertMode('wheel');
     return ctx.tx(() => {
       users.requireById(userId);
       const day = today();
-      const sector = spinWheel(rng);
-      const result = { index: sector.index, kind: sector.kind, label: sector.label };
+      const sector = spinWheel(rng, sectorsOf(day));
+      const result = publicSector(sector);
       sql.ensure.run(userId, day);
       if (!sql.spin.run(JSON.stringify(result), userId, day, WHEEL.freeSpinsPerDay).changes) throw errors.conflict('Hoy ya has girado la ruleta. ¡Mañana tienes otra tirada!');
-      const granted = rewards.grant(userId, sector.bundle, { reason: 'wheel' });
+      const helps = sector.help ? crosswordHelps.grant(userId, 'wheel', day, { [sector.help]: sector.amount }) : null;
+      // Si ya no le cabe ninguna más de esa clase, lo que vale en la tienda: una tirada nunca se queda en nada.
+      const bundle = sector.help && !helps ? { coins: HELPS[sector.help].price } : sector.bundle;
+      const granted = mergeRewards(rewards.grant(userId, bundle, { reason: 'wheel' }), helps && { helps });
       return {
         day,
         index: sector.index,
@@ -135,8 +150,15 @@ export default function createDailyService(ctx) {
     });
   }
 
+  /** Para «Cómo conseguir más ayudas» de los crucigramas: las que pueden tocar hoy, y si ya se ha girado. null con la ruleta apagada. */
+  function wheelHelps(userId) {
+    if (!ctx.services.control.isModeOn('wheel')) return null;
+    const helps = sectorsOf(today()).filter((sector) => sector.help);
+    return { lot: Object.fromEntries(helps.map((sector) => [sector.help, sector.amount])), done: todayRow(userId).spins >= WHEEL.freeSpinsPerDay };
+  }
+
   ctx.registry.addMeNotice('dailyReward', (user) => todayRow(user.id).rewardDay === 0);
   ctx.registry.addMeNotice('wheel', (user) => ctx.services.control.isModeOn('wheel') && todayRow(user.id).spins < WHEEL.freeSpinsPerDay);
 
-  return { state, claim, spin };
+  return { state, claim, spin, wheelHelps };
 }

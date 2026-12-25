@@ -2,10 +2,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ADVENTURE, DAILY_LOGIN_REWARDS, ECONOMY } from '../../shared/constants.js';
+import { HELPS } from '../../shared/crosswords.js';
 import { createTestContext } from '../helpers.js';
 import { createRng } from '../../server/lib/rng.js';
 import { gameDay, isoWeek, weekStart } from '../../server/lib/dates.js';
-import { DUPLICATE_COINS, WHEEL_SECTORS, droppableItems, rollChest, spinWheel } from '../../server/data/loot.js';
+import { DUPLICATE_COINS, droppableItems, rollChest, spinWheel, wheelSectors } from '../../server/data/loot.js';
 import { MISSIONS, MISSIONS_BY_ID, missionsOf } from '../../server/data/missions.js';
 import { ACHIEVEMENTS, ACHIEVEMENTS_BY_ID } from '../../server/data/achievements.js';
 
@@ -157,27 +158,59 @@ test('cofres: el de oro puede traer un planeta de pago que no tengas (y solo de 
 
 // ───────────────────────── ruleta ─────────────────────────
 
-test('ruleta: cada sector entrega exactamente su premio', async (t) => {
+test('ruleta: cada sector entrega exactamente su premio, el día que toque', async (t) => {
   const env = await setup(t);
-  for (const sector of WHEEL_SECTORS) {
-    const seed = findSeed((s) => spinWheel(createRng(s)).index === sector.index);
-    const user = env.createUser();
-    const before = { wallet: wallet(env, user.id), powerups: env.services.inventory.getPowerups(user.id), chests: env.services.inventory.countChests(user.id) };
-    const result = env.services.daily.spin(user.id, { rng: createRng(seed) });
-    assert.equal(result.index, sector.index);
-    assert.equal(result.sector.label, sector.label);
-    assert.equal(result.sector.weight, undefined, 'el peso no se enseña');
-    const achievementCoins = result.rewards.achievements.reduce((sum, a) => sum + a.reward.coins, 0);
-    assert.equal(result.rewards.coins, (sector.bundle.coins ?? 0) + achievementCoins, `sector ${sector.index}`);
-    assert.equal(result.rewards.gems, sector.bundle.gems ?? 0);
-    assert.equal(result.wallet.coins, before.wallet.coins + result.rewards.coins);
-    assert.equal(result.wallet.gems, before.wallet.gems + result.rewards.gems);
-    if (sector.kind === 'powerup') assert.equal(env.services.inventory.getPowerups(user.id)[sector.powerup], before.powerups[sector.powerup] + 1);
-    if (sector.kind === 'chest') {
-      assert.equal(env.services.inventory.countChests(user.id), before.chests + 1);
-      assert.deepEqual(result.rewards.chests, [sector.chest]);
+  for (let d = 0; d < 6; d++, env.advanceDays(1)) {       // seis días: los seis premios estrella
+    const sectors = wheelSectors(gameDay(env.ctx.now()));
+    for (const sector of sectors) {
+      const seed = findSeed((s) => spinWheel(createRng(s), sectors).index === sector.index);
+      const user = env.createUser();
+      const state = () => ({ wallet: wallet(env, user.id), powerups: env.services.inventory.getPowerups(user.id), chests: env.services.inventory.countChests(user.id), bag: env.services.crosswordHelps.bag(user.id) });
+      const before = state();
+      const result = env.services.daily.spin(user.id, { rng: createRng(seed) });
+      const after = state();
+      assert.equal(result.index, sector.index);
+      assert.equal(result.sector.label, sector.label);
+      assert.equal(result.sector.weight, undefined, 'el peso no se enseña');
+      const achievementCoins = result.rewards.achievements.reduce((sum, a) => sum + a.reward.coins, 0);
+      assert.equal(result.rewards.coins, (sector.bundle.coins ?? 0) + achievementCoins, `sector ${sector.label}`);
+      assert.equal(result.rewards.gems, sector.bundle.gems ?? 0);
+      assert.equal(result.wallet.coins, before.wallet.coins + result.rewards.coins);
+      assert.equal(result.wallet.gems, before.wallet.gems + result.rewards.gems);
+      if (sector.kind === 'powerup') assert.equal(after.powerups[sector.powerup], (before.powerups[sector.powerup] ?? 0) + sector.amount);
+      if (sector.kind === 'chest') assert.deepEqual([after.chests, result.rewards.chests], [before.chests + 1, [sector.chest]]);
+      assert.deepEqual(result.rewards.helps, sector.help ? { [sector.help]: 1 } : undefined);
+      assert.deepEqual(after.bag, { ...before.bag, ...(sector.help && { [sector.help]: before.bag[sector.help] + 1 }) });
+      const shown = env.services.daily.state(user).wheel;
+      assert.deepEqual([shown.lastResult, shown.sectors[sector.index]], [result.sector, result.sector]);
     }
   }
+});
+
+test('ruleta: ayudas de crucigramas con la bolsa llena, con los crucigramas apagados y con una tirada de la ruleta anterior', async (t) => {
+  const env = await setup(t);
+  const sectors = wheelSectors(gameDay(env.ctx.now())), help = sectors.find((s) => s.help && !s.star);
+  const seed = findSeed((s) => spinWheel(createRng(s), sectors).index === help.index);
+
+  // No le cabe ninguna más: recibe lo que vale en la tienda.
+  const full = env.createUser();
+  env.db.prepare('INSERT INTO crossword_helps (user_id, kind, qty) VALUES (?, ?, 99)').run(full.id, help.help);
+  const paid = env.services.daily.spin(full.id, { rng: createRng(seed) });
+  assert.equal(paid.rewards.helps, undefined);
+  assert.equal(paid.rewards.coins - paid.rewards.achievements.reduce((sum, a) => sum + a.reward.coins, 0), HELPS[help.help].price);
+
+  // Le toca una ayuda y el profe apaga después los crucigramas: se sigue viendo lo que le tocó, y a los demás ya no les sale ninguna.
+  const lucky = env.createUser(), other = env.createUser();
+  const won = env.services.daily.spin(lucky.id, { rng: createRng(seed) });
+  assert.deepEqual(won.rewards.helps, { [help.help]: 1 });
+  const { control } = env.services, isModeOn = control.isModeOn;
+  t.mock.method(control, 'isModeOn', (mode) => mode !== 'crosswords' && isModeOn(mode));
+  assert.deepEqual(env.services.daily.state(lucky).wheel.sectors[help.index], won.sector);
+  assert.ok(env.services.daily.state(other).wheel.sectors.every((s) => s.kind !== 'help'));
+
+  // Giró por la mañana con la versión anterior (que solo guardaba sector, clase y nombre) y entra después de actualizar.
+  env.db.prepare("UPDATE daily_state SET wheel_result = ? WHERE user_id = ?").run(JSON.stringify({ index: 4, kind: 'coins', label: '151 monedas' }), lucky.id);
+  assert.deepEqual(env.services.daily.state(lucky).wheel.sectors[4], { amount: 151, icon: '🎁', index: 4, kind: 'coins', label: '151 monedas' });
 });
 
 test('ruleta: una tirada al día', async (t) => {
@@ -753,7 +786,8 @@ test('logros: los destacados son los de nivel más alto y más recientes', async
 test('economía: lo que da el metajuego en un día normal permite un planeta barato cada 1-2 días', () => {
   // Sin contar partidas: recompensa diaria media + ruleta media + 3 misiones diarias + cofre de madera.
   const login = DAILY_LOGIN_REWARDS.reduce((sum, r) => sum + r.coins, 0) / DAILY_LOGIN_REWARDS.length;
-  const wheel = WHEEL_SECTORS.reduce((sum, s) => sum + (s.bundle.coins ?? 0) * s.weight, 0) / 100;
+  const days = Array.from({ length: 30 }, (_, i) => new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10));
+  const wheel = days.flatMap((day) => wheelSectors(day)).reduce((sum, s) => sum + (s.bundle.coins ?? 0) * s.weight, 0) / 100 / days.length;
   const dailies = missionsOf('daily');
   const missions = 3 * dailies.reduce((sum, m) => sum + m.reward.coins, 0) / dailies.length;
   const woodChest = 80;

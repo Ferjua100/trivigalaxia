@@ -35,7 +35,7 @@ test('partida completa hasta la cima: pelda√±os, premios de la tabla, puntos, r√
   assert.equal(started.game.phase, 'question');
   assert.deepEqual(started.game.ladder, {
     table, step: 0, question: 1, coins: 0, nextCoins: 3, safeStep: 0, safeCoins: 0, canWalk: false,
-    lifelines: { half: true, crowd: true, lumi: true }, carried: [], plan: [2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4], outcome: null, coinsLeftToday: ECONOMY.dailyGameCoinCap,
+    lifelines: { half: true, crowd: true, lumi: true }, carried: [], plan: Array(15).fill(2), outcome: null, coinsLeftToday: ECONOMY.dailyGameCoinCap,
   });
 
   let body = started;
@@ -69,7 +69,7 @@ test('partida completa hasta la cima: pelda√±os, premios de la tabla, puntos, r√
   assert.deepEqual([body.game.ladder.outcome, body.game.ladder.question, body.game.ladder.nextCoins, body.game.ladder.canWalk], ['top', null, null, false]);
   const { summary, rewards } = body;
   assert.deepEqual(summary.ladder, { table, step: 15, finalStep: 15, outcome: 'top', top: true, coins: 225, lifelinesUsed: [], expired: false });
-  assert.deepEqual(summary.earnings, { answerCoins: 0, perfectCoins: 0, starCoins: 0, bossCoins: 0, bossGems: 0, dailyCoins: 0, answerXp: 300, completionXp: ECONOMY.xpGameCompleted, ladderCoins: 225 });
+  assert.deepEqual(summary.earnings, { answerCoins: 0, perfectCoins: 0, starCoins: 0, bossCoins: 0, bossGems: 0, dailyCoins: 0, answerXp: 225, completionXp: ECONOMY.xpGameCompleted, ladderCoins: 225 });
   assert.deepEqual([summary.mode, summary.total, summary.answered, summary.correct, summary.wrong, summary.score], ['ladder', 15, 15, 15, 0, 6000]);
   assert.deepEqual([summary.abandoned, summary.counted, summary.perfect, summary.outOfQuestions], [false, true, true, false]);
   assert.deepEqual(summary.records, { bestScore: 6000, bestCorrect: 15, newBestScore: true, newBestCorrect: true });

@@ -1195,8 +1195,8 @@ Todas requieren sesión. La **racha de días** la cuenta la base en la primera p
 |---|---|
 | `available`, `spinsLeft`, `spinsPerDay` | queda tirada hoy (1 gratis al día; aviso `wheel` de `/api/me`) |
 | `off` | el profe ha apagado la ruleta (§22): `available` es `false` aunque quede tirada. La racha y la recompensa diaria siguen igual |
-| `sectors[]` | los 8 sectores **en el orden en que hay que dibujarlos** (sentido horario desde arriba, todos del mismo tamaño). `kind`: `coins`/`gems` (`amount`), `powerup` (campo `powerup` con el id) o `chest` (campo `chest` con el tipo). `label` e `icon` listos para pintar |
-| `lastResult` | `null` o la tirada de hoy: `{"index":4,"kind":"coins","label":"150 monedas"}` |
+| `sectors[]` | los 8 sectores **de hoy** (cambian cada día y son los mismos para todos: `wheelSectors` en `server/data/loot.js`) **en el orden en que hay que dibujarlos** (sentido horario desde arriba, todos del mismo tamaño). `kind`: `coins`/`gems` (`amount`), `powerup` (campo `powerup` con el id), `chest` (campo `chest` con el tipo) o `help` (ayuda de crucigramas; campo `help`: `letter`, `column`, `sweep` o `word`; llega en `rewards.helps`). `star: true` solo en el premio estrella. `label` e `icon` listos para pintar |
+| `lastResult` | `null` o el sector que ha tocado hoy, entero: `{"index":4,"kind":"coins","amount":150,"label":"150 monedas","icon":"🪙"}`. `sectors[index]` es siempre ese mismo |
 
 ### `POST /api/daily/claim`
 
@@ -2142,8 +2142,8 @@ estaciones en el 5 y el 10, monedas y puntos de cada peldaño), `LADDER_LIFELINE
   10; nada si no se había pasado ninguna). **Plantarse** (`finish`) termina con el premio del último peldaño superado. El peldaño
   15 es la cima y termina sola.
 - **La «tabla»** de premios de la partida es su dificultad de salida, 1-4 (la elegida o, con `auto`, la del curso):
-  `LADDER.coins[table]`. Las preguntas 1-5 son de esa dificultad, las 6-10 de una más y las 11-15 de dos más, sin pasar de Experto
-  (con `auto`, sin pasar del tope del curso: Experto solo en 5.º-6.º), y cada una pasada por las dificultades que el profe tenga
+  `LADDER.coins[table]`. Elegida a mano, las 15 preguntas son de esa dificultad. Con `auto` sube: 1-5 de la de salida, 6-10 de una
+  más y 11-15 de dos más (sin pasar del tope del curso: Experto solo en 5.º-6.º), y cada una pasada por las dificultades que el profe tenga
   encendidas. El plan entero viaja en `game.ladder.plan`.
 - **Fases**: las de siempre. Tras un acierto la partida queda en `feedback` (se elige entre `next` y `finish`): `advance` no cuenta.
 - **Confirmar es contestar**: marcar una respuesta es cosa del cliente; `POST /current/answer` la confirma y no se puede deshacer.
@@ -2160,7 +2160,7 @@ propios y encendidos, paquetes de profe que pueda jugar; sin `trial`). Errores p
   pequeño de solo imágenes cuando el profe ha apagado dificultades.
 - Con **solo paquetes de profe**, la tabla baja a la más alta que sus preguntas sostienen (la mayor dificultad `d` ≤ la de salida
   con al menos 15 preguntas servibles de dificultad ≥ `d`). Si baja, la respuesta `200` lleva
-  `"notice": { "code": "ladder_lowered", "message": "Con este paquete la escalera sale de nivel Fácil: no tiene bastantes preguntas más difíciles." }`
+  `"notice": { "code": "ladder_lowered", "message": "Con este paquete la escalera es de nivel Fácil: no tiene bastantes preguntas más difíciles." }`
   («Con estos paquetes… no tienen…» si son varios) y `game.ladder.table` y `plan` ya son los nuevos (`game.difficulty` sigue
   siendo la elegida).
 

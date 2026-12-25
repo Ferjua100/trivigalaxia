@@ -23,9 +23,9 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
   carreras online de 2 a 6 y tableros **a dúo**, y se le puede **enviar uno a un amigo** para comparar cómo os ha salido. Las pistas se adaptan
   al curso (y se pueden cambiar), las ayudas se ganan jugando y no hay reloj ni vidas. Monedas, nivel, logros, misiones y amigos son los mismos.
   El profe puede apagar el juego entero o solo su parte online desde su panel.
-- **23 planetas** y **13.692 preguntas**. En 22 planetas hay 400 de texto (8.800 en total), 100 de cada dificultad, y además 2.207 **con
+- **23 planetas** y **13.785 preguntas**. En 22 planetas hay 400 de texto (8.800 en total), 100 de cada dificultad, y además 2.207 **con
   imagen** (unas 100 por planeta, más en las fáciles): dibujos, mapas, relojes, gráficos… El 23, el **Planeta Banderas**, tiene 400
-  preguntas sobre las banderas del mundo, casi todas con imagen. Y en todos, 80 más (1.840) de **unir parejas, ordenar y escribir la
+  preguntas sobre las banderas del mundo, casi todas con imagen. Y en todos, 84 más (85 en Mates; 1.933) de **unir parejas, ordenar y escribir la
   respuesta**, que dan puntos por la parte acertada. En 13 planetas hay además 445 **con sonido** (voces en inglés, música, animales…);
   el profe puede apagarlas y cada jugador, quitarlas en Ajustes. Dificultades: Fácil (1.º-2.º),
   Media (3.º-4.º), Difícil (5.º-6.º) y **Experto** (para retarse, más allá de 6.º), además de la

@@ -860,6 +860,7 @@ fuera de la tienda.
 | `crossword_help_log` | `(user_id, source, ref)` | de dónde ha salido cada ayuda (no paga dos veces y lleva los topes) | `crosswordHelps` |
 | `teacher_help_gifts` | `id` | ayudas que da el profe | `teacherHelps` |
 | `crossword_saved_rooms` | `id` | salas de crucigramas entre un apagado ordenado y el arranque siguiente. Vacía con el juego encendido | tiempo real |
+| `board_saved_rooms` | `id` | salas de «El Gran Viaje» entre un apagado ordenado y el arranque siguiente (migración 540): `version`, `saved_at`, `state` JSON con las claves de las preguntas en juego. Vacía con el juego encendido; no va en las copias | tiempo real |
 
 ### Varios
 

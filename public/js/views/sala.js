@@ -18,6 +18,7 @@ import { Button, LoadingScreen, NewVersion, confirmDialog, toast } from '/js/ui/
 import { createMascot, icon } from '/js/art/index.js';
 import { control, offReason } from '/js/core/control.js';
 import { roomClient as rc } from '/js/online/room-client.js';
+import { roomTarget } from '/js/online/room-path.js';
 import { PLAYING, MODE_NAME, UPDATING, cleanCode, loadMemo, saveMemo, clearMemo } from './sala/comun.js';
 import { LobbyScreen } from './sala/lobby.js';
 import { GameScreen } from './sala/juego.js';
@@ -263,7 +264,7 @@ export default async function sala(ctx) {
       case 'already_in_room': {
         const other = e.details?.code;
         notice({ mood: 'think', title: 'Ya estás en otra partida', text: 'Termínala (o sal de ella) antes de entrar en esta sala.',
-          actions: [btnHome('Salir'), other ? Button({ label: 'Volver a mi partida', icon: 'jugar', size: 'lg', onClick: () => { leaving = true; return ctx.navigate('/sala/:code', { params: { code: other } }); } }) : null].filter(Boolean) });
+          actions: [btnHome('Salir'), other ? Button({ label: 'Volver a mi partida', icon: 'jugar', size: 'lg', onClick: () => { leaving = true; return ctx.navigate(...roomTarget(e.details)); } }) : null].filter(Boolean) });
         break;
       }
       case 'online_off': case 'online_private_only':

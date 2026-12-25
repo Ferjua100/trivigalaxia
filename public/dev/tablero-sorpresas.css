@@ -1,0 +1,12 @@
+/* TriviGalaxia · página de desarrollo de las sorpresas del tablero (/dev/tablero-sorpresas.html). No la usa el juego. */
+.ts { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: .5rem; padding: .5rem; }
+.ts--limpio { display: block; padding: 0; }
+.ts--limpio .ts__bar, .ts--limpio .ts__say { display: none; }
+.ts__bar { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.ts__bar button, .ts__bar a { min-height: 44px; padding: .3rem .9rem; border-radius: 999px; border: 2px solid var(--line-strong); background: rgba(11, 14, 51, .86); color: var(--text); font: 600 1rem/1.1 var(--font-display); text-decoration: none; display: inline-flex; align-items: center; }
+.ts__bar button.is-main { background: var(--accent); color: var(--accent-ink); border-color: var(--accent-hi); }
+.ts__bar [aria-pressed='true'], .ts__bar [aria-current] { outline: 3px solid #fff; }
+.ts__stage { position: relative; min-width: 0; min-height: 0; height: 100%; container-type: size; display: grid; place-items: center; }
+.ts__map { width: min(100cqw, 100cqh * var(--ts-ratio, 1.389)); }
+.ts__say { position: absolute; left: 50%; bottom: .4rem; transform: translateX(-50%); max-width: 92%; padding: .35rem 1rem; border-radius: 1rem; background: rgba(11, 14, 51, .92); border: 2px solid #FFD23F; color: #fff; font: 600 1.05rem/1.25 var(--font-display); text-align: center; }
+.ts__say:empty { display: none; }

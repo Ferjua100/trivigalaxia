@@ -18,7 +18,7 @@
 // 6. PREGUNTAS CON SONIDO: al encenderlas en Ajustes, el WebSocket se abre otra vez para decirlo (se dice al conectar).
 // 7. PREMIOS DEL PROFE (`gift_new`, `help_gift_new` y notices.gifts / helpGifts): la celebración está en online/gifts.js.
 //    Los guías nuevos (notices.guides), en online/guide-news.js.
-// 8. CRUCIGRAMAS: sus avisos los lleva online/cruci-global.js. Aquí, el saludo del día nuevo para quien entra por ese juego.
+// 8. CRUCIGRAMAS y «EL GRAN VIAJE»: sus avisos los llevan online/cruci-global.js y online/board-global.js. Aquí, el saludo del día nuevo para quien entra por ese juego.
 
 import { h, useCss, animate, wait } from '/js/core/dom.js';
 import { store } from '/js/core/store.js';
@@ -49,7 +49,7 @@ let pollTimer = 0;
 /** ¿El jugador está en mitad de una partida? (ahí no se interrumpe) */
 export function busyPlaying() {
   const name = router.current?.name;
-  if (name === 'partida' || name === 'tutorial' || name === 'cruci-partida' || name === 'cruci-sala') return true;
+  if (name === 'partida' || name === 'tutorial' || name === 'cruci-partida' || name === 'cruci-sala' || name === 'viaje-sala') return true;
   const phase = rc.room?.phase;
   return (name === 'sala' || name === 'clase') && PLAYING.includes(phase);
 }
@@ -210,4 +210,5 @@ export function initOnlineGlobal() {
   // En pestañas con la versión anterior estos archivos no llegan a pedirse nunca: no conocen las pantallas de crucigramas.
   router.onChange(() => { if (router.current?.name === 'cruci-inicio') wait(700).then(() => import('/js/views/inicio/saludo.js')).then((m) => m.greetDay('cruci-inicio')).catch(() => {}); });
   import('./cruci-global.js').then((m) => m.initCrosswordGlobal()).catch(() => {});
+  import('./board-global.js').then((m) => m.initBoardGlobal()).catch(() => {});
 }

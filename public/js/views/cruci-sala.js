@@ -13,6 +13,7 @@ import { offReason } from '/js/core/control.js';
 import { ws } from '/js/core/ws.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 import { cruciRooms as cr } from '/js/online/cruci-client.js';
+import { roomTarget } from '/js/online/room-path.js';
 import { ROOM } from '/shared/constants.js';
 import { useBoardCss } from '/js/ui/cruci-board.js';
 import { UPDATING, cleanCode } from '/js/views/sala/comun.js';
@@ -107,8 +108,8 @@ export default async function view(ctx) {
       case 'game_in_progress': notice({ mood: 'think', title: 'Ya han empezado', text: 'Cuando terminen podrás entrar.', actions: [home(), again()] }); break;
       case 'banned': notice({ title: 'No puedes entrar en esta sala', text: 'Quien manda te ha sacado de ella. ¡Hay más partidas!' }); break;
       case 'already_in_room': {
-        const to = e.details?.game === 'crosswords' ? '/crucigramas/sala/:code' : '/sala/:code', where = e.details?.code;
-        notice({ mood: 'think', title: 'Ya estás en otra partida', text: 'Termínala o sal de ella antes de entrar en esta.', actions: [home(), where ? Button({ label: 'Volver a mi partida', icon: 'jugar', size: 'lg', onClick: () => go(to, { params: { code: where } }) }) : null].filter(Boolean) }); break;
+        const where = e.details?.code;
+        notice({ mood: 'think', title: 'Ya estás en otra partida', text: 'Termínala o sal de ella antes de entrar en esta.', actions: [home(), where ? Button({ label: 'Volver a mi partida', icon: 'jugar', size: 'lg', onClick: () => go(...roomTarget(e.details)) }) : null].filter(Boolean) }); break;
       }
       case 'online_off': case 'online_private_only': notice({ iconName: 'adultos', title: 'Ahora no puedes jugar online', text: ADULT }); break;
       case 'server_restarting': notice({ mood: 'sleep', title: UPDATING.title, text: 'En un momento volvemos, y entrarás tú solo.', actions: [home('Salir')] }); retry = true; break;

@@ -162,6 +162,12 @@ export const ACHIEVEMENTS = Object.freeze([
     events: GAME, metric: counter('online_games'), tiers: [tier(10, 100, 1), tier(40, 250, 3), tier(120, 600, 6)] },
   { id: 'victorias-online-1', icon: '🏅', category: 'online', name: 'Campeón online', desc: (n) => `Gana ${n === 1 ? '1 batalla' : `${n} batallas`} online.`,
     events: GAME, metric: counter('online_wins'), tiers: [tier(1, 60), tier(10, 250, 3), tier(50, 700, 8)] },
+  { id: 'gran-viaje', icon: '🪐', category: 'online', name: 'El Gran Viaje', desc: (n) => `Termina ${n === 1 ? 'un Gran Viaje' : `${n} Grandes Viajes`}.`,
+    events: GAME, metric: counter('games:board'), tiers: [tier(1, 60), tier(10, 200, 2), tier(40, 500, 5)] },
+  { id: 'buscaemblemas', icon: '🏵️', category: 'online', name: 'Buscaemblemas', desc: (n) => `Gana ${n} emblemas en El Gran Viaje.`,
+    events: GAME, metric: counter('board:emblems'), tiers: [tier(10, 80), tier(50, 250, 3), tier(200, 600, 6)] },
+  { id: 'tres-mapas', icon: '🗺️', category: 'online', name: 'Los tres mapas', desc: () => 'Termina un Gran Viaje en cada uno de los tres mapas.',
+    events: GAME, metric: counter('board:maps'), tiers: [tier(3, 150, 2)] },
   ...leagueAchievements,
 
   // ── Colección ──

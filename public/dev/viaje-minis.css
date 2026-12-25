@@ -1,0 +1,11 @@
+/* Demo de los minijuegos: el hueco a pantalla completa y la barra para cambiar de escena. */
+.dm-page { margin: 0; height: 100dvh; overflow: hidden; background: #0B1030; color: #FFF; }
+#demo { position: fixed; inset: 0; }
+.dm-bar { position: fixed; z-index: 50; left: 0; bottom: 0; display: flex; flex-wrap: wrap; gap: .3rem; padding: .3rem; max-width: 100%; background: rgba(0, 0, 0, .7); font: 600 .8rem/1 sans-serif; }
+.dm-bar :is(select, button) { font: inherit; min-height: 2rem; }
+.dm-sheet { height: 100%; overflow: auto; box-sizing: border-box; padding: 1.4rem; display: grid; gap: 1.4rem; align-content: start; justify-items: center; background: linear-gradient(180deg, #14165A, #3C2A92); }
+.dm-sheet h2 { margin: 0; font: 700 1.3rem/1.2 var(--font-display); }
+.dm-row { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; align-items: start; width: 100%; }
+.dm-turn { width: min(100%, 21rem); padding: 1rem; border-radius: 1.5rem; background: rgba(9, 12, 48, .7); }
+.dm-item { width: 7rem; text-align: center; font: 600 1rem/1.2 var(--font-display); } .dm-item svg { width: 100%; height: auto; }
+.dm-pass { width: min(100%, 17rem); }

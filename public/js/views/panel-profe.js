@@ -36,6 +36,7 @@ const MODES = {
   private: { name: 'Salas privadas', icon: 'sala', on: 'Salas con código para jugar con amigos.', off: 'No se pueden crear salas. El Modo clase sigue igual.' },
   crosswords: { name: 'Crucigramas', icon: 'crucigrama', on: 'El otro juego: doce mapas, el crucigrama del día y envíos entre amigos.', off: 'Al entrar se va directo al Trivial. Nadie pierde sus estrellas, sus ayudas ni lo que tenga a medias.' },
   'crosswords-online': { name: 'Crucigramas online', icon: 'online', on: 'Carreras y crucigramas a dúo, en salas con código o buscando rival.', off: 'No se puede jugar en línea a los crucigramas. Lo demás sigue igual.' },
+  board: { name: 'El Gran Viaje', icon: 'online', on: 'Un tablero con dado y planetas para jugar entre 2 y 6, en salas con código.', off: 'No se pueden crear salas del tablero. Las que ya han empezado terminan.' },
   wheel: { name: 'Ruleta diaria', icon: 'ruleta', on: 'Una tirada gratis al día, con premio.', off: 'No hay tirada. La racha de días no se pierde.' },
 };
 /** Los que tienen su propio recuadro. El segundo no sirve de nada con el primero apagado. */

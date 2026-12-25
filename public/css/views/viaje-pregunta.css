@@ -1,0 +1,116 @@
+/* TriviGalaxia · «El Gran Viaje» · LA PREGUNTA encima del tablero (viaje-sala/pregunta.js). La pide viaje-sala.js. Las piezas son las de
+   siempre (game.css, picture.css, formats.css) y el panel, el de tablero.css. Arriba quién juega y el reloj; abajo los botones; lo de en medio
+   se desplaza solo si no cabe, así que los botones nunca tapan una tarjeta. */
+.via-q { container-type: size; }
+.via-q.is-out { pointer-events: none; }
+.via-q .tb-q__col { overflow: hidden; }
+.via-q__cuerpo { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; gap: inherit; margin-inline: -.35em; padding: .3em .35em .5em; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.via-q .tb-q__next { position: static; }
+.via-q .tb-q__next:not(:empty) { background: none; }
+.via-q .qcard { flex: none; max-height: none; }
+.via-q.has-qimg .qcard__pic { --qpic: clamp(6rem, calc(100cqh - 31rem), 17rem); }
+.via-q.has-qimg .qcard__pic, .via-q.has-qimg .qcard.is-explained .qcard__pic { flex: none; height: var(--qpic); min-height: 0; }
+.via-q.has-qimg .qcard.is-explained .qcard__pic { --qpic: clamp(5rem, calc(100cqh - 38rem), 12rem); }
+.via-q.has-oimg .answer--img { --opic: clamp(3.6rem, calc(50cqh - 17rem), 8rem); }
+.via-q .qcard__text { min-height: 1.3em; }
+.via-q .qcard__speak { --btn-h: max(2.75rem, 44px); }
+.via-q .chip--cat { font-size: max(13px, .8rem); }
+.via-q.is-explained .via-respuestas { padding: .35rem .7rem 0; }      /* las marcas ✓ y ✗ asoman por las esquinas */
+@container (max-height: 56rem) {      /* con la explicación delante, solo la buena y la tuya, y si es una sola, en medio */
+  .via-q.is-explained .answer.is-dim { display: none; }
+  .via-q.is-explained :is(.answers, .truefalse):not(:has(.is-wrong)) { grid-template-columns: minmax(0, 1fr); width: min(100%, 30rem); margin-inline: auto; }
+}
+@container (max-width: 40rem) {
+  .via-q .qcard:not(.is-explained) { padding-bottom: 1.65rem; }
+  .via-q.has-qimg .qcard:not(.is-explained) .qcard__pic { --qpic: clamp(6rem, calc(100cqh - 37rem), 17rem); }
+  .via-q.has-format .qcard:not(.is-explained) { padding-bottom: 1.5rem; }
+}
+@container (max-height: 56rem) {
+  .via-q.has-format .qcard__top { display: none; }
+  .via-q.has-format .tb-q__col { --card-min: max(2.8rem, 44px); --card-gap: .5rem; gap: .55rem; } .via-q.has-format .fmt { gap: .5rem; }
+  .via-q.has-format .qcard { padding-block: .7rem; }
+}
+/* ordenadores bajos (1366×768): ordenar va en dos columnas, y todo entra sin desplazar también con cinco tarjetas y texto grande */
+@container (max-height: 48rem) and (min-width: 38rem) {
+  .via-q.has-format .tb-q__col { width: min(54rem, 100%); }
+  .via-q .fmt:not(.has-pics) .fmt-orderbox { max-width: none; gap: .45rem; }
+  .via-q .fmt:not(.has-pics) .fmt-order { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem .7rem; }
+  .via-q .fmt:not(.has-pics) .fmt-card--o { padding-inline: 3.4rem 2.6rem; }
+  .via-q .fmt:not(.has-pics) .fmt-card--o:has(> .fmt-card__mine) { padding-right: 6.4rem; }
+  .via-q.has-format .qcard__text { font-size: clamp(1.15rem, .8rem + 1vw, 1.6rem); line-height: 1.2; }
+  .via-q.has-format .qcard { padding-block: .55rem; }
+  .via-q.has-format .via-q__alto { min-height: 3.8rem; }
+  .via-q.has-format .fmt-card { padding-block: .3rem; }
+  .via-q.has-format .timer { --size: 3.6rem; }
+  .via-q.has-format .soundbox { margin-block: 0; } .via-q.has-format .soundbox__btn { --btn-h: max(2.75rem, 44px); --btn-fs: 1.05rem; }
+  .via-q.has-format .fmt-ends { font-size: var(--fs-sm); }
+  .via-q.has-format .fmt__reset .btn__label { display: none; } .via-q.has-format .fmt__check { min-width: 11rem; --btn-h: 3.1rem; }
+  /* la solución: qué ha pasado y el botón, en la misma línea */
+  .via-q.is-explained .via-q__abajo:has(.via-seguir > *) { flex-direction: row; justify-content: center; gap: .3rem 1.6rem; } .via-q.is-explained .via-q__pie { padding: 0; } .via-q.is-explained .via-seguir { min-height: 0; padding: .1rem 0 .5rem; }
+}
+.via-q__alto { display: flex; align-items: center; justify-content: center; gap: .6rem; min-height: 4.4rem; flex: none; }
+.via-q__alto .tb-q__who { flex: 0 1 auto; min-width: 0; }
+.via-q__alto .tb-q__txt { min-width: 0; }
+.via-q__alto .tb-q__txt small { font-size: max(13px, .8em); letter-spacing: 0; text-transform: none; }
+.via-q__alto .tb-q__txt b { min-width: 0; white-space: nowrap; } .via-q__alto .tb-q__txt b > span:last-child:not(.tb-q__av) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.via-q__alto .tb-q__av { flex: none; }
+.via-q__alto .tb-q__who.es-mio { border-color: var(--accent); }
+.via-q__salir { display: none; }
+.via-respuestas { flex: none; min-width: 0; }
+/* más bajo aún (el mismo portátil con «texto grande»): fuera lo que no hace falta para contestar */
+@container (max-height: 40rem) and (min-width: 38rem) {
+  .via-q.has-format .via-q__alto { min-height: 3rem; } .via-q.has-format .timer { --size: 3rem; } .via-q.has-format .tb-q__who { font-size: .85em; }
+  .via-q.has-format .tb-q__col { gap: .35rem; } .via-q.has-format .fmt { gap: .35rem; } .via-q.has-format .fmt__hint { display: none; }
+  .via-q.has-format .via-estado { font-size: var(--fs-sm); } .via-q.has-format .via-q__pie { flex-wrap: nowrap; } .via-q.has-format .qcard__speak { bottom: -.8rem; }
+  .via-q.has-format.is-explained :is(.via-q__alto > :not(.via-q__salir), .fmt-ends) { display: none; } .via-q.has-format.is-explained .via-q__alto { min-height: 0; }
+  .via-q.has-format.is-explained .soundbox { position: absolute; left: .8rem; top: .5rem; width: 7.4rem; } .via-q.has-format.is-explained .qcard:has(.soundbox:not([hidden])) .qcard__text { padding-inline: 8.5rem; }
+  .via-q.has-format.is-explained .soundbox__btn { --btn-fs: .9rem; --btn-px: .6rem; min-width: 0; } .via-q.has-format.is-explained .soundbox__note { display: none; }
+  .via-q.has-format.is-explained .qcard__text { font-size: 1.1rem; } .via-q.has-format.is-explained .qcard__explain { margin-top: .3rem; padding: .4rem .8rem; }
+}
+.via-q__cuerpo.hay-mas { -webkit-mask: linear-gradient(#000 calc(100% - 2.4rem), rgba(0, 0, 0, .12)); mask: linear-gradient(#000 calc(100% - 2.4rem), rgba(0, 0, 0, .12)); }      /* se desvanece por abajo y sale una flecha: hay más */
+.via-q__abajo { position: relative; } .via-q__cuerpo.hay-mas + .via-q__abajo::before { content: '↓ Hay más' / ''; position: absolute; z-index: 2; left: 50%; bottom: calc(100% + .1rem); transform: translateX(-50%); padding: .1rem .8rem .15rem; border-radius: 99px; background: #0B0E33; box-shadow: 0 0 0 2px var(--accent); color: var(--text); font: 700 max(13px, .85rem)/1.3 var(--font-body); pointer-events: none; }
+.via-q__abajo { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: inherit; }
+.via-q__pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem 1rem; padding-bottom: .3rem; }
+.via-estado { margin: 0; min-height: 1.3em; font: 600 var(--fs-md)/1.3 var(--font-display); text-align: center; }
+.via-estado.es-enviada { color: var(--accent-hi); }
+.via-contestan { display: flex; gap: .55rem; margin: 0; padding: .2rem; list-style: none; }
+.via-contestan li { position: relative; width: 2rem; font-size: .72rem; opacity: .6; }
+.via-contestan li.ha-contestado { opacity: 1; }
+.via-contestan i { position: absolute; left: -.5em; top: -.5em; display: grid; place-items: center; width: 1.7em; height: 1.7em; border-radius: 50%; background: var(--ok); line-height: 0; }
+.tb-q.is-explained .via-contestan { display: none; }
+@media (max-width: 1000px) { .via-q__salir { display: grid; } }
+/* con la segunda pregunta de la ballena, cómo era la primera */
+.via-antes { flex: none; margin: 0 auto; max-width: 46rem; padding: .4rem .9rem; border-radius: .9rem; background: #0B0E33; border: 2px solid rgba(123, 231, 247, .6); color: var(--text); font: 600 var(--fs-sm)/1.35 var(--font-body); }
+.via-antes[hidden] { display: none; }
+@container (max-height: 40rem) { .via-antes { font-size: max(14px, .85rem); padding: .25rem .7rem; } }
+/* tableta de pie: hay sitio de sobra, así que todo más grande */
+@media (min-width: 641px) and (max-width: 1000px) and (min-height: 900px) {
+  .via-q .tb-q__col { width: min(50rem, 100%); font-size: 1.15em; gap: 1.4rem; }
+  .via-q .qcard__text { font-size: clamp(1.7rem, 4.2vw, 2.4rem); }
+  .via-q.has-qimg .qcard:not(.is-explained) .qcard__pic { --qpic: clamp(12rem, calc(100cqh - 44rem), 27rem); }
+  .via-q .answer__face { min-height: 5.6rem; } .via-q .answer__text { font-size: 1.5rem; }
+  .via-q.has-format { --card-min: 4.6rem; } .via-q .fmt-card { font-size: 1.35rem; }
+  .via-q .qcard__explain { font-size: 1.3rem; }
+  .via-contestan li { width: 2.8rem; font-size: 1rem; } .via-estado { font-size: var(--fs-lg); }
+}
+@media (max-width: 640px) {
+  .via-q__alto .tb-q__who { padding-inline-end: .7em; } .via-q__alto .tb-q__prize { width: 2.3em; }
+  .via-q__alto { gap: .35rem; min-height: 3.6rem; justify-content: space-between; }
+  .via-q__alto .timer { --size: 3.4rem; }
+}
+@media (min-width: 641px) and (max-height: 520px) { .via-q__alto { min-height: 3rem; } }
+@container (max-width: 40rem) and (max-height: 44rem) {      /* móvil bajo: que quepan las tarjetas */
+  .via-q.has-format .via-contestan, .via-q.has-format .fmt__hint { display: none; }
+  .via-q.has-format .soundbox__btn { --btn-h: max(2.75rem, 44px); --btn-fs: 1.05rem; } .via-q.has-format .soundbox__note { display: none; }
+  .via-q.has-format .qcard__text { font-size: 1.05rem; } .via-q.has-format .via-estado { font-size: var(--fs-sm); }
+  .via-q.has-format .tb-q__col { --card-gap: .35rem; }
+}
+/* móvil apaisado: la pregunta a la izquierda y las respuestas a la derecha */
+@container (max-height: 27rem) and (min-width: 38rem) {
+  .via-q .tb-q__col { width: 100%; gap: .3rem; }
+  .via-q__cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: .3rem .8rem; } .via-antes { grid-column: 1 / -1; }
+  .via-q :is(.answers, .fmt:not(.has-pics) .fmt-order) { grid-template-columns: minmax(0, 1fr); gap: .3rem; }
+  .via-q .answer__face { min-height: 2.8rem; } .via-q.has-qimg .qcard__pic, .via-q.has-qimg .qcard.is-explained .qcard__pic { --qpic: 6.5rem; } .via-q.has-qimg .qcard.is-explained .qcard__pic { --qpic: 3.4rem; }
+  .via-q .qcard__text { font-size: 1.1rem; } .via-q .qcard__explain { font-size: .95rem; } .via-q.has-format .fmt-ends { display: none; }
+  .via-q__abajo { flex-direction: row; gap: .2rem 1.2rem; } .via-q__pie { padding: 0; } .via-q .tb-q__next { min-height: 0; padding: 0 0 .2rem; } .via-estado { font-size: var(--fs-sm); }
+}

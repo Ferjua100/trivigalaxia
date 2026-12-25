@@ -98,14 +98,17 @@ export function emptySessions(db) {
   db.prepare('DELETE FROM sessions').run();
 }
 
+/** De qué tablas de salas guardadas (las del Trivial, las de los crucigramas y las del tablero) hay algo en esta base. */
+export const fullRoomTables = (db) => ['saved_rooms', 'crossword_saved_rooms', 'board_saved_rooms'].filter((table) => db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(table)
+  && db.prepare(`SELECT 1 FROM ${table} LIMIT 1`).get());
+
 /**
  * Quita las salas online guardadas al apagar el servidor (docs/AULA.md §4), igual de a fondo: llevan nombres de niños y no son
  * para ninguna copia, ni vuelven al restaurar una. Una base de antes de la migración 480 no tiene esa tabla.
  * @returns {boolean} si había algo
  */
 export function emptySavedRooms(db) {
-  const full = ['saved_rooms', 'crossword_saved_rooms'].filter((table) => db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(table)
-    && db.prepare(`SELECT 1 FROM ${table} LIMIT 1`).get());
+  const full = fullRoomTables(db);
   if (!full.length) return false;
   db.pragma('secure_delete = ON');
   for (const table of full) db.prepare(`DELETE FROM ${table}`).run();

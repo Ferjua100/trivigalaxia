@@ -11,6 +11,7 @@ import { tileEl } from '/js/art/crucigramas/tablero.js';
 import { offReason } from '/js/core/control.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 import { cruciRooms as cr } from '/js/online/cruci-client.js';
+import { roomTarget } from '/js/online/room-path.js';
 import { RankBadge } from '/js/ui/rank.js';
 import { CROSSWORD_ONLINE } from '/shared/crosswords.js';
 import { gradeToDifficulty } from '/shared/constants.js';
@@ -41,7 +42,7 @@ export function enterError(ctx, e, go) {
   const code = e?.details?.code;
   if (e?.code === 'already_in_room' && code) {
     toast('Ya tienes una partida en marcha. ¡Te llevo a ella!', { type: 'info', id: 'cruci-sala' });
-    go(e.details.game === 'crosswords' ? '/crucigramas/sala/:code' : '/sala/:code', { params: { code } });
+    go(...roomTarget(e.details));
   } else if (offReason(e)) { toast(e.message, { type: 'info', id: 'apagado', icon: 'pausa' }); ctx.session.refresh(); }
   else if (e?.code === 'online_off' || e?.code === 'online_private_only') toast(ADULT, { type: 'info', id: 'online-bloqueo', icon: 'adultos' });
   else toast(e?.isNetwork ? 'No hay conexión con el juego. Comprueba el wifi y prueba otra vez.' : (e?.message ?? 'Ahora no se puede. Prueba otra vez.'), { type: 'error', id: 'cruci-sala' });

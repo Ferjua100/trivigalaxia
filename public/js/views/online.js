@@ -12,9 +12,11 @@
 
 import { h, mount, useCss, fx, countUp, fmtNumber, fmtOrdinal, fmtSigned } from '/js/core/dom.js';
 import { Button, LinkButton, Panel, Stage, ModeCard, ProgressBar, SkeletonRows, Skeleton, EmptyState, RestingLine, toast } from '/js/ui/index.js';
-import { trophyEl, ufoEl, rocketEl, icon, guideEl } from '/js/art/index.js';
+import { trophyEl, ufoEl, rocketEl, planetEl, icon, guideEl } from '/js/art/index.js';
 import { roomClient as rc } from '/js/online/room-client.js';
+import { roomTarget } from '/js/online/room-path.js';
 import { control, offReason, onControl } from '/js/core/control.js';
+import { ws } from '/js/core/ws.js';
 import { MODE_NAME, MODE_ICON, PLAYING, seatAvatar, leagueName } from './sala/comun.js';
 import { RankBadge } from '/js/ui/rank.js';
 
@@ -45,8 +47,9 @@ export default async function online(ctx) {
   const hero = Stage({ tone: 'aurora', class: 'online-hero', aria: { label: 'Tu liga' }, backdrop: [h('span.online-hero__rocket', rocketEl({ size: null, animated: true }))] }, heroBody);
   const quick = h('div.online-mode');
   const priv = h('div.online-mode');
+  const viaje = h('div.online-mode');          // «El Gran Viaje» (docs/TABLERO-ONLINE.md)
   const klass = h('div.online-mode');
-  const modes = h('div.online-modes', { role: 'group', aria: { label: 'Modos de juego online' } }, quick, priv, klass);
+  const modes = h('div.online-modes', { role: 'group', aria: { label: 'Modos de juego online' } }, quick, priv, viaje, klass);
   const note = h('p.online-note'); note.hidden = true;
   const resting = h('div.online-resting');
   const joinBtn = Button({ label: 'Tengo un código', icon: 'sala', variant: 'secondary', dataset: { act: 'codigo' }, onClick: () => ctx.navigate('/unirse') });
@@ -70,10 +73,11 @@ export default async function online(ctx) {
   function paintModes() {
     quick.hidden = !control.modeOn('quick');
     priv.hidden = !privateOn();
-    modes.dataset.n = 3 - quick.hidden - priv.hidden;
-    mount(resting, RestingLine(ctx, [quick.hidden ? MODE_NAME.quick : null, priv.hidden ? 'Salas privadas' : null].filter(Boolean)));
+    viaje.hidden = !control.modeOn('board');
+    modes.dataset.n = 4 - quick.hidden - priv.hidden - viaje.hidden;
+    mount(resting, RestingLine(ctx, [quick.hidden ? MODE_NAME.quick : null, priv.hidden ? 'Salas privadas' : null, viaje.hidden ? 'El Gran Viaje' : null].filter(Boolean)));
     // sin nada más que elegir, a un alumno no se le enseña la tarjeta «Para profes»: lo suyo es el código
-    klass.hidden = quick.hidden && priv.hidden && !ctx.session.me?.isTeacher;
+    klass.hidden = quick.hidden && priv.hidden && viaje.hidden && !ctx.session.me?.isTeacher;
     modes.hidden = klass.hidden;
     paintJoin();
     const canQuick = data ? data.canQuick && data.available : true;
@@ -86,6 +90,10 @@ export default async function online(ctx) {
     mount(priv, ModeCard({
       title: 'Sala privada', sub: 'Crea una sala y juega con amigos', tone: 'blue', size: 'lg', art: ufoEl({ size: null, animated: true, beam: false }),
       locked: !canRooms, lockText: 'Pide permiso', onLocked: why, sound: 'clickBig', onClick: () => createRoom(),
+    }));
+    mount(viaje, ModeCard({
+      title: 'El Gran Viaje', sub: 'Un tablero con dado, de 2 a 6', badge: 'Nuevo', tone: 'orange', size: 'lg', art: planetEl({ id: 'viaje', colors: ['#FFD65C', '#FF8A1F', '#7BE7F7'], style: 'rings' }, { size: null, face: true, animated: false }),
+      locked: !canRooms, lockText: 'Pide permiso', onLocked: why, sound: 'clickBig', onClick: () => ctx.navigate('/online/viaje'),
     }));
     // Modo clase: solo para cuentas de profe (se activan en la Zona de adultos). Para las demás la tarjeta se ve
     // apagada y SIN candado (no es un premio que se consiga jugando): lleva a #/clase, que lo explica con calma.
@@ -122,7 +130,7 @@ export default async function online(ctx) {
       await ctx.navigate('/sala/:code', { params: { code: snap.room.code } });
       return snap;
     } catch (e) {
-      if (e.code === 'already_in_room' && e.details?.code) { toast.info('Ya tienes una partida en marcha. ¡Te llevo a ella!', { id: 'online-sala' }); await ctx.navigate('/sala/:code', { params: { code: e.details.code } }); }
+      if (e.code === 'already_in_room' && e.details?.code) { toast.info('Ya tienes una partida en marcha. ¡Te llevo a ella!', { id: 'online-sala' }); await ctx.navigate(...roomTarget(e.details)); }
       else if (offReason(e)) { toast.info(e.message, { id: 'apagado', icon: 'pausa' }); ctx.session.refresh(); }
       else if (e.code === 'online_off') { toast.info(ADULT_HINT, { id: 'online-bloqueo', icon: 'adultos' }); load(); }
       else toast.error(e.isNetwork ? 'No hay conexión con el juego. Comprueba el wifi y prueba otra vez.' : (e.message ?? 'No se ha podido crear la sala. Prueba otra vez.'), { id: 'online-sala' });
@@ -151,13 +159,18 @@ export default async function online(ctx) {
 
   /* ---------- banda «Volver a tu sala» ---------- */
   let bandKind = null;          // qué enseña la banda: 'room' | 'queue' | null
+  let trip = null;              // sala de «El Gran Viaje» a medias: la cuenta su propio hub
   function paintBand(room, inQueue) {
-    bandKind = room ? 'room' : inQueue ? 'queue' : null;
+    if (!room && !inQueue && trip) room = { ...trip, mode: 'board' };
+    bandKind = room ? (room.mode === 'board' ? 'board' : 'room') : inQueue ? 'queue' : null;
     if (!room && !inQueue) { band.hidden = true; return; }
     let text, sub, to, label = 'Volver';
     if (room) {
       const playing = PLAYING.includes(room.phase);
-      if (room.role === 'host' && room.mode === 'class') { text = 'Tu clase sigue abierta'; sub = `Código ${room.code}`; to = ['/clase/:code', { params: { code: room.code } }]; label = 'Volver a la clase'; }
+      if (room.mode === 'board') {
+        const going = !['lobby', 'finished'].includes(room.phase);
+        text = going ? '¡Tu viaje sigue en marcha!' : `Sigues en la sala ${room.code}`; sub = going ? 'Vuelve antes de que se acabe.' : 'Te están esperando.'; to = roomTarget({ code: room.code, game: 'board' }); label = 'Volver al viaje';
+      } else if (room.role === 'host' && room.mode === 'class') { text = 'Tu clase sigue abierta'; sub = `Código ${room.code}`; to = ['/clase/:code', { params: { code: room.code } }]; label = 'Volver a la clase'; }
       else {
         text = room.mode === 'quick' ? (playing ? '¡Tu batalla sigue en marcha!' : 'Tu última batalla') : playing ? '¡Tu partida sigue en marcha!' : `Sigues en ${room.mode === 'class' ? 'la clase' : 'la sala'} ${room.code}`;
         sub = playing ? 'Vuelve antes de que se acabe.' : room.phase === 'finished' ? 'Mira cómo ha quedado.' : 'Te están esperando.';
@@ -271,7 +284,8 @@ export default async function online(ctx) {
   load(); loadFriends(); loadHistory();
 
   // en vivo: presencia de amigos, sala a medias y control parental
-  rc.connect().then(() => rc.presenceGet()).catch(() => {});
+  rc.connect().then(() => { ws.send('bd_session_get', {}, { queue: false }); return rc.presenceGet(); }).catch(() => {});
+  ctx.onCleanup(rc.on('bd_session', (m) => { trip = m.room ?? null; if (data && (trip || bandKind === 'board')) paintBand(null, false); }));
   ctx.onCleanup(rc.on('presence', paintFriends));
   ctx.onCleanup(rc.on('session', (s) => { if (data) paintBand(s.room && s.room.role ? s.room : null, !!s.queue); }));
   ctx.onCleanup(rc.on('queue', (m) => { if (data && m.status !== 'waiting' && bandKind === 'queue') paintBand(null, false); }));
@@ -283,6 +297,6 @@ export default async function online(ctx) {
   ctx.interval(() => { if (data && !document.hidden) loadHistory(true); }, 20000);
   ctx.on(document, 'visibilitychange', () => { if (data && !document.hidden) loadHistory(true); });
 
-  fx.stagger([hero, quick, priv, klass, join, friendsPanel, historyPanel], { step: 60 });
+  fx.stagger([hero, quick, priv, viaje, klass, join, friendsPanel, historyPanel], { step: 60 });
   return { el: root };
 }

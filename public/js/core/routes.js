@@ -67,6 +67,8 @@ export const ROUTES = [
   ['/resultados',       'resultados',       { title: 'Resultados', music: false, game: 'trivia' }],
   ['/online/cola',      'cola',             { title: 'Buscando rival', music: 'juego', game: 'trivia' }],
   ['/sala/:code',       'sala',             { auth: 'any', known: true, title: 'Sala', music: false, game: 'trivia' }],
+  ['/online/viaje',       'viaje',          { title: 'El Gran Viaje', game: 'trivia' }],   // docs/TABLERO-ONLINE.md §10
+  ['/online/viaje/:code', 'viaje-sala',     { title: 'El Gran Viaje', music: false, game: 'trivia' }],
   ['/clase',            'clase',            { title: 'Modo clase', game: 'trivia' }],
   ['/clase/:code',      'clase',            { auth: 'any', known: true, title: 'Modo clase', music: false, game: 'trivia' }],
   ['/tutorial',         'tutorial',         { title: 'Tutorial', game: 'trivia' }],

@@ -43,7 +43,7 @@ const DESTINO = {
 };
 
 // si el profe ha apagado la Campaña o el juego online, sus logros siguen contando pero el botón lleva a jugar a otra cosa
-const apagado = { crucigramas: () => !gameAvailable('crosswords'), campana: () => !control.modeOn('adventure'), online: () => !control.modeOn('quick') && !control.modeOn('private') };
+const apagado = { crucigramas: () => !gameAvailable('crosswords'), campana: () => !control.modeOn('adventure'), online: () => !control.modeOn('quick') && !control.modeOn('private') && !control.modeOn('board') };
 const destino = (id) => (apagado[id]?.() ? DESTINO.modos : DESTINO[id]);
 
 const haceCuanto = (iso) => {

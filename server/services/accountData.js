@@ -177,6 +177,7 @@ export default function createAccountDataService(ctx) {
     try {
       ctx.services.online?.forgetUser?.(userId);
       ctx.services.crosswordRooms?.forgetUser(userId);
+      ctx.services.boardRooms?.forgetUser(userId);
       if (ctx.services.games?.peek?.(userId)) ctx.services.games.abandon(userId);
     } catch (err) {
       ctx.log.error(`no se ha podido soltar lo que el jugador ${userId} tenía en marcha antes de borrarlo:`, err);

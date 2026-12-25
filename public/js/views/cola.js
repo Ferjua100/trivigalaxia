@@ -11,6 +11,7 @@ import { h, mount, useCss, fx, fmtTime } from '/js/core/dom.js';
 import { Button, IconButton, ProgressBar, RESTING_MODE, toast } from '/js/ui/index.js';
 import { createGuide, planetEl, icon } from '/js/art/index.js';
 import { roomClient as rc } from '/js/online/room-client.js';
+import { roomTarget } from '/js/online/room-path.js';
 import { control, offReason, onControl } from '/js/core/control.js';
 import { PLAYING, UPDATING, seatAvatar } from './sala/comun.js';
 
@@ -151,7 +152,7 @@ export default async function cola(ctx) {
       startTips();
     } catch (e) {
       if (leaving) return;
-      if (e.code === 'already_in_room' && e.details?.code) { leaving = true; await ctx.navigate('/sala/:code', { params: { code: e.details.code }, replace: true }); return; }
+      if (e.code === 'already_in_room' && e.details?.code) { leaving = true; const [path, to] = roomTarget(e.details); await ctx.navigate(path, { ...to, replace: true }); return; }
       if (offReason(e)) { resting(); return; }
       if (e.code === 'online_off' || e.code === 'online_private_only') { locked(e.code === 'online_off' ? 'off' : 'private-only'); return; }
       if (e.code === 'rate_limited') { notice({ mood: 'surprised', head: '¡Vas muy deprisa!', text: 'Espera unos segundos y vuelve a buscar.', buttons: [goOnline(), retryBtn('Buscar otra vez')] }); return; }
@@ -179,7 +180,7 @@ export default async function cola(ctx) {
       const snap = await rc.createRoom('private');      // el servidor saca de la cola al crear la sala
       await ctx.navigate('/sala/:code', { params: { code: snap.room.code }, replace: true });
     } catch (e) {
-      if (e.code === 'already_in_room' && e.details?.code) { await ctx.navigate('/sala/:code', { params: { code: e.details.code }, replace: true }); return; }
+      if (e.code === 'already_in_room' && e.details?.code) { const [path, to] = roomTarget(e.details); await ctx.navigate(path, { ...to, replace: true }); return; }
       if (offReason(e)) toast.info(e.message, { id: 'apagado', icon: 'pausa' });
       else toast.error(e.isNetwork ? 'No hay conexión con el juego. Comprueba el wifi y prueba otra vez.' : (e.message ?? 'No se ha podido crear la sala. Prueba otra vez.'), { id: 'online-sala' });
       rc.queueLeave().catch(() => {});

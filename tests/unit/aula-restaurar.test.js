@@ -70,6 +70,7 @@ test('con el juego encendido no toca nada; con --al-reiniciar la deja preparada 
 
   assert.deepEqual(await restoreDatabase({ dataDir, file, later: true }), { users: 1, aside: null, pending: true });
   db.prepare("UPDATE app_kv SET value = 'sigue' WHERE key = 'marca'").run();     // el juego sigue funcionando
+  db.prepare("INSERT INTO board_saved_rooms (version, saved_at, state) VALUES (1, 1, '{\"name\":\"Nora\"}')").run(); // y se apagó con una sala del tablero a medias
   await assert.rejects(restoreDatabase({ dataDir, file, later: true }), /ya hay una copia preparada/);
   db.close();
 
@@ -77,6 +78,9 @@ test('con el juego encendido no toca nada; con --al-reiniciar la deja preparada 
   assert.deepEqual(look(join(dataDir, DB_FILENAME)), { mark: 'copia', sessions: 0 });
   const aside = readdirSync(dataDir).find((name) => name.startsWith('trivigalaxia-antes-de-restaurar-'));
   assert.equal(look(join(dataDir, aside)).mark, 'sigue');
+  const kept = new Database(join(dataDir, aside), { readonly: true });
+  assert.equal(kept.prepare('SELECT COUNT(*) FROM board_saved_rooms').pluck().get(), 0, 'la base apartada no se queda con nombres de salas a medias');
+  kept.close();
 });
 
 test('acepta .gz por su contenido y rechaza lo que no vale sin cambiar nada', async (t) => {

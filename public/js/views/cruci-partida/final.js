@@ -150,7 +150,8 @@ export function verFinal(ctx, { root, board, view, finished: f, nuevo, acciones 
   const panel = h('div.cruc-final',
     nuevo ? GuideSays(f.stars === 3 || f.mapDone ? 'win' : 'end') : null,
     h('p.cruc-final__linea', detalles(f, view).map((t) => h('span', t))),
-    nuevo && f.frame ? frameCard(ctx, view.map) : null,
+    // también al volver a mirarlo (recargó justo al terminar, por ejemplo) si aún no lo lleva puesto
+    f.frame && (nuevo || ctx.session.me?.equipped?.frame !== f.frame) ? frameCard(ctx, view.map, { onPut: () => { ctx.timeout(() => { if (art.el.isConnected && !quejando) ensenarEspeciales(); }, 1100); } }) : null,
     premios.length ? h('div.cruc-premios', premios) : null,
     nuevo && !paga ? h('p.cruc-final__nota', f.own * 2 < f.rows ? (gigante ? `${guideName()} te ha dicho muchas filas. Repítelo con menos Susurros y ganas el marco.` : `${guideName()} te ha dicho muchas filas: esta vez no hay monedas.`)
       : crown ? 'Esta corona ya la tenías.' : view.message || (f.first && f.sent?.length) ? `Esta vez no hay monedas: las dan los ${CROSSWORDS.sentPaidPerDay} primeros envíos de cada día.` : 'Ya lo habías terminado. ¡Con más estrellas ganas más monedas!') : null,
@@ -184,7 +185,8 @@ export function verFinal(ctx, { root, board, view, finished: f, nuevo, acciones 
     // por turnos: cuantas más hay, más se espera entre una y otra, para que dé tiempo a leerlas
     const turno = piezas.length > 5 ? 420 : piezas.length > 4 ? 300 : 140;
     piezas.forEach((n, i) => { if (!reducedMotion()) animate(n, [{ transform: 'translateY(18px) scale(.94)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 360, delay: espera + i * turno, easing: 'back', fill: 'backwards' }); });
-    ctx.timeout(() => { if (art.el.isConnected && !quejando) ensenarEspeciales(); }, espera + 1200 + piezas.length * (turno + 600));
+    // con un marco nuevo, primero el marco: lo demás espera a que se lo ponga o pulse un botón (y si no hace nada, a que lo haya mirado un buen rato)
+    ctx.timeout(() => { if (art.el.isConnected && !quejando) ensenarEspeciales(); }, (f.frame ? 20_000 : 0) + espera + 1200 + piezas.length * (turno + 600));
     premios.forEach((p, i) => ctx.timeout(() => { p.subir(); if (p.classList.contains('es-ayuda')) cruSfx.play('ganada'); else if (p.classList.contains('es-monedas')) ctx.sfx.play('coin'); }, espera + 160 + i * 230));
     if (f.stars === 3 && !crown) ctx.timeout(() => ctx.sfx.play('star', { index: 2 }), espera - 200 > 0 ? espera - 200 : 0);
   }

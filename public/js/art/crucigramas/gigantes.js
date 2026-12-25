@@ -82,7 +82,7 @@ export function giantSpotArt({ map, open, started = false, stars = 0, missing = 
     hecho: [h('span.cru-gigante__estrellas', [1, 2, 3].map((n) => estrella(n <= stars)))] }[state];
   const dicho = { cerrado: `cerrado. ${missing === 1 ? 'Te falta 1 crucigrama' : `Te faltan ${missing} crucigramas`} de este mapa para abrirlo`, nuevo: 'abierto y sin empezar', 'a-medias': 'a medias', hecho: `hecho, ${stars} de 3 estrellas${started ? '. Lo estás repitiendo' : ''}` }[state];
   const dibujo = h('span.cru-gigante__dibujo');
-  const el = h('button.cru-gigante', { type: 'button', class: [`es-${state}`, { 'con-aviso': started && open }], data: { map }, aria: { label: `El gigante de ${mapInfo(map).name}: ${GIANT_NAMES[map]}, ${dicho}` }, 'on:click': () => onOpen?.(state),
+  const el = h('button.cru-gigante', { type: 'button', class: [`es-${state}`, { 'con-aviso': started && open }], data: { map }, aria: { label: `El gigante ${`de ${mapInfo(map).name}`.replace(/^de El /, 'del ').replace(/^de La /, 'de la ')}: ${GIANT_NAMES[map]}, ${dicho}` }, 'on:click': () => onOpen?.(state),
     style: { left: pct(x + CAJA.x * s, W), top: pct(y + CAJA.y * s, H), width: pct(CAJA.w * s, W), height: pct(CAJA.h * s, H), '--cae': `${cae}%` } }, dibujo, h('span.cru-gigante__chapa', { aria: { hidden: 'true' } }, chapa));
   const svg = giantEl(map, state, { animated });
   dibujo.append(svg); if (state === 'cerrado') dibujo.append(h('span.cru-gigante__candado', icon('candado', { size: null })));

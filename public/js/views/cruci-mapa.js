@@ -12,7 +12,7 @@ import { applyMapPalette, mapInfo } from '/js/art/crucigramas/mapas.js';
 import { cruSfx } from '/js/audio/crucigramas.js';
 import { CROSSWORDS, parsePuzzleId } from '/shared/crosswords.js';
 import { cruCss, fallo, faltanCrucigramas, loQueToca, recienHecho } from './cruci-partida/comun.js';
-import { crownPic, expertLook, firstTime, openExtra, useExtraCss } from './cruci-partida/especiales.js';
+import { crownPic, expertLook, firstTime, goToGiant, openExtra, useExtraCss } from './cruci-partida/especiales.js';
 
 export default async function view(ctx) {
   await Promise.all([cruCss('mapa'), useExtraCss()]);
@@ -30,7 +30,7 @@ export default async function view(ctx) {
   ctx.keys({ Escape: volver });
 
   /* ───────── el gigante ───────── */
-  const gigante = ({ giant }) => giant && { ...giant, onOpen: () => { if (giant.open) { jugar(giant.play); return; } ctx.sfx.play('pop'); openExtra(ctx, { que: 'gigante', map, info: giant }); } };
+  const gigante = ({ giant }) => giant && { ...giant, onOpen: () => { if (giant.open) { goToGiant(ctx, { map, giant, go: () => jugar(giant.play) }); return; } ctx.sfx.play('pop'); openExtra(ctx, { que: 'gigante', map, info: giant }); } };
 
   /* ───────── Normal · Experto ───────── */
   function niveles({ expert }) {
@@ -69,9 +69,11 @@ export default async function view(ctx) {
     pieza = mapArt({ map, levels, zones: m.zones, onOpen: abrir, giant: grande, crown: experto ? crownPic : null });
     if (grande) pieza.giant.el.dataset.focusKey = 'gigante';
     const toca = loQueToca(todo, { experto });
-    const texto = toca && { nivel: `${toca.started ? 'Seguir' : 'Jugar'} el ${toca.n}`, gigante: toca.started ? 'Volver al gigante' : 'Jugar el gigante', corona: `${experto ? '' : 'Experto: '}${toca.started ? 'seguir' : 'jugar'} el ${toca.n}` }[toca.que];
+    // [entero, y más corto para el móvil tumbado]. Las coronas, desde el camino normal, se van a ganar al mapa de noche: allí se explica y se elige
+    const aCoronas = toca?.que === 'corona' && !experto, texto = toca && (toca.que === 'gigante' ? [toca.started ? 'Volver al gigante' : 'Jugar el gigante', 'Gigante'] : aCoronas ? ['Ganar coronas', 'Coronas'] : [`${toca.started ? 'Seguir' : 'Jugar'} el ${toca.n}`]);
+    const pulsar = () => { if (aCoronas) { cruSfx.play('pagina'); cambiar(true); } else if (toca.que === 'gigante') goToGiant(ctx, { map, giant: m.giant, go: () => ctx.navigate(`/crucigramas/jugar/${toca.play}`) }); else ctx.navigate(`/crucigramas/jugar/${toca.play}`); };
     mount(barra, flecha, mapTitleArt({ map, done: m.done, stars: m.stars, crowns: experto ? m.expert.crowns : null }), niveles(m),
-      toca ? Button({ label: texto[0].toUpperCase() + texto.slice(1), icon: 'jugar', class: 'cruc-mapa__jugar', attrs: { 'data-autofocus': '' }, onClick: () => { if (toca.que === 'corona') direccion(true); ctx.navigate(`/crucigramas/jugar/${toca.play}`); } }) : null);
+      toca ? Button({ label: texto[1] ? h('span', h('span.cruc-mapa__largo', texto[0]), h('span.cruc-mapa__corto', texto[1])) : texto[0], ariaLabel: texto[0], icon: aCoronas ? 'corona' : 'jugar', class: 'cruc-mapa__jugar', attrs: { 'data-autofocus': '' }, onClick: pulsar }) : null);
     barra.classList.toggle('con-niveles', !!m.expert);
     mount(cuerpo, pieza.el);
     colocar(() => {

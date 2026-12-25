@@ -28,6 +28,8 @@
 .cru-nota.es-guia { top: auto; bottom: calc(100% - .85rem); left: .2rem; max-width: calc(100% - 7.5rem); padding: .4rem .8rem .45rem; border-radius: 1rem; background: #fff; color: #2A1B4D; box-shadow: 0 0 0 .14rem var(--cru-crema), 0 .25rem .6rem rgba(0, 0, 0, .4); }
 .cru-pista__papel:has(.es-luego) .cru-nota.es-guia { bottom: calc(100% + 1.4rem); max-width: 100%; }      /* con dos chapas, por encima de ellas */
 @media (max-width: 30rem) { .cru-nota.es-guia { bottom: calc(100% - .25rem); } }      /* con dos líneas, que no tape el título de la tarjeta */
+/* con hojas, en vertical, las pestañas van justo encima de la tarjeta: el aviso baja un poco para no taparlas */
+@media not all and (min-width: 36rem) and (min-aspect-ratio: 5/4) { .con-hojas ~ .cru-pista .cru-nota:not(.es-guia) { top: -1.05rem; } .con-hojas ~ .cru-pista .cru-nota.es-guia { bottom: calc(100% - .6rem); } }
 .cru-nota.es-guia::after { content: ''; position: absolute; left: .5rem; bottom: -.4rem; width: .8rem; height: .8rem; background: inherit; transform: rotate(45deg) skew(12deg, 12deg); border-radius: .15rem; }
 .cru-pista__fichas { position: absolute; right: .7rem; top: -1.1rem; z-index: 2; display: flex; gap: .4rem; }
 .cru-chapita { position: relative; appearance: none; border: 0; padding: .34rem .85rem .4rem; border-radius: 99px; cursor: pointer; background: #FFD23F; color: #4A2A00; font: 600 var(--fs-sm)/1.15 var(--font-display); box-shadow: 0 0 0 .14rem var(--cru-crema), 0 .25rem .5rem rgba(0, 0, 0, .35); }
@@ -50,6 +52,12 @@
 .cru-adivina .cru-pista__papel { background: #FFF0B8; box-shadow: inset 0 2px 0 #fff, 0 .28rem 0 #C98A12, 0 .7rem 1.2rem rgba(0, 0, 0, .3); }
 .cru-adivina .cru-pista__papel::before { border-right-color: #FFF0B8; }
 .cru-adivina { --letras: 60; } .cru-adivina .cru-pista__texto { font-size: clamp(1rem, .95rem + .2vw, 1.2rem); }
+/* la frase entera, aunque sea de dos hojas: un renglón por casilla que falta */
+.cru-adivina__va { margin: .3rem 0 0; display: flex; flex-wrap: wrap; gap: .1rem .65em; font: 600 1rem/1.25 var(--font-display); color: #3B2412; } .cru-adivina__va[hidden] { display: none; }
+.cru-adivina__va > span { display: inline-flex; gap: .08em; } .cru-adivina__va i { font-style: normal; min-width: .78em; text-align: center; box-shadow: inset 0 -.12em 0 #C98A12; } .cru-adivina__va i.es-aqui { background: #FFD23F; box-shadow: inset 0 -.12em 0 #C2334B; border-radius: .15em .15em 0 0; }
+/* pantallas bajitas: mientras se adivina no hacen falta las ayudas, y sin ellas caben el tablero y las teclas */
+@media (max-height: 30rem) and (min-width: 36rem) { .cru-partida:has(.es-adivinando) .cru-ayudas { display: none; } .cru-adivina .cru-pista__texto { font-size: .88rem; } }
+@media (max-height: 44rem) and (max-aspect-ratio: 5/4) { .cru-partida:has(.con-hojas .es-adivinando) .cru-ayudas { display: none; } }
 .cru-adivina__botones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin-top: .45rem; }
 .cru-adivina__volver { --btn-ink: #6B3A10; box-shadow: none; } .cru-adivina__volver .btn__face { color: #6B3A10; background: #FFF9E6; box-shadow: inset 0 0 0 2px #C98A12; }
 

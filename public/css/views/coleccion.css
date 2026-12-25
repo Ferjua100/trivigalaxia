@@ -74,6 +74,8 @@
 .coleccion-card.is-missing .tienda-card__art > .tienda-title { filter: grayscale(1) brightness(.7); }
 .coleccion-card.is-missing .tienda-card__art::before { opacity: .12; }
 .coleccion-card.is-missing:hover .tienda-card__art > svg, .coleccion-card.is-missing:focus-visible .tienda-card__art > svg { filter: grayscale(.6) brightness(.6) drop-shadow(0 .3rem .25rem rgba(3, 5, 25, .4)); }
+/* los marcos de los gigantes no están en la tienda: sin algo de color, nadie sabría qué se gana */
+.coleccion-card.is-missing[data-obtain='giant'] .tienda-card__art > svg { filter: grayscale(.35) brightness(.72) drop-shadow(0 .3rem .25rem rgba(3, 5, 25, .4)); }
 .coleccion-card.is-missing .tienda-card__name { color: var(--text-dim); }
 .coleccion-card.is-missing .tag, .coleccion-card.is-missing .rarity { opacity: .75; }
 html.high-contrast .coleccion-card.is-missing.panel { background: var(--surface-solid); }

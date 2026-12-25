@@ -6,8 +6,8 @@ import { atlasArt } from '/js/art/crucigramas/atlas.js';
 import { mapInfo } from '/js/art/crucigramas/mapas.js';
 import { cruSfx } from '/js/audio/crucigramas.js';
 import { CROSSWORDS } from '/shared/crosswords.js';
-import { crownPic, sheetsPic, useExtraCss } from './cruci-partida/especiales.js';
-import { cruCss, fallo, inicio, inicioGuardado, mapaActual, pantalla } from './cruci-partida/comun.js';
+import { crownPic, giantPic, sheetsPic, useExtraCss } from './cruci-partida/especiales.js';
+import { cruCss, estadoGigante, fallo, inicio, inicioGuardado, mapaActual, pantalla } from './cruci-partida/comun.js';
 
 export default async function view(ctx) {
   await Promise.all([cruCss('mapas'), useExtraCss()]);
@@ -20,10 +20,11 @@ export default async function view(ctx) {
     ctx.sfx.play('error');
     toast(`${m.missing === 1 ? 'Te falta 1 crucigrama' : `Te faltan ${m.missing} crucigramas`} para abrir «${mapInfo(id).name}». Valen de cualquier mapa.`, { type: 'info', id: 'mapa-cerrado' });
   }
-  /** Lo de más de un mapa completo: su gigante, si lo ha terminado, y las coronas que lleva. */
+  /** Lo de más de un mapa completo: su gigante (terminado, o esperando) y las coronas que lleva. Con las veinte, el sello es de oro. */
   function extra({ id, giant, expert }) {
-    const coronas = expert?.crowns ?? 0, dicho = [giant?.stars ? `Gigante hecho, ${giant.stars} de 3 estrellas` : null, coronas ? `${coronas} ${coronas === 1 ? 'corona' : 'coronas'}` : null].filter(Boolean);
-    return dicho.length ? { label: dicho.join(', '), nodes: h('span.cruc-sello-extra', giant?.stars ? h('span.es-gigante', sheetsPic(id, true)) : null, coronas ? h('span', crownPic(true), String(coronas)) : null) } : null;
+    const coronas = expert?.crowns ?? 0, estado = estadoGigante(giant), espera = estado === 'nuevo' || estado === 'a-medias', gold = coronas >= CROSSWORDS.perMap;
+    const dicho = [giant?.stars ? `Gigante hecho, ${giant.stars} de 3 estrellas` : espera ? (estado === 'nuevo' ? 'Gigante abierto' : 'Gigante a medias') : null, coronas ? `${coronas} ${coronas === 1 ? 'corona' : 'coronas'}` : null].filter(Boolean);
+    return dicho.length ? { gold, label: dicho.join(', '), nodes: h('span.cruc-sello-extra', giant?.stars ? h('span.es-gigante', sheetsPic(id, true)) : espera ? h('span.es-gigante.es-espera', giantPic(id, estado)) : null, coronas ? h('span', crownPic(true), String(coronas)) : null) } : null;
   }
   function pintar() {
     const total = datos.maps.length * CROSSWORDS.perMap;

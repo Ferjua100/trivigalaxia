@@ -70,10 +70,43 @@ test('un gigante se sigue otro día por su hoja, y al terminarlo se ve la frase 
   }
   await page.getByText('¡Gigante terminado!').waitFor();
   await sinPremios(page);
-  await page.getByRole('button', { name: 'Ponérmelo' }).click();
-  await page.getByText('¡Puesto!').waitFor();
+  // si se recarga antes de tocarlo, el marco se sigue ofreciendo; con el teclado, el foco no se pierde y se anuncia
+  await page.reload();
+  await page.getByRole('button', { name: 'Ponérmelo' }).focus();
+  await page.keyboard.press('Enter');
+  await page.locator('.cruc-con-final [role="status"]', { hasText: '¡Puesto!' }).waitFor({ state: 'attached' });
+  assert.equal(await page.evaluate(() => document.activeElement.innerText), '¡Puesto!');
   assert.equal((await solo.ok(ana.client.get('/api/me'))).user.equipped.frame, 'gigante-barrio');
   assert.equal(await page.getByRole('button', { name: /Enviar a un amigo/ }).count(), 0);
+  // se vuelve al mapa, a verlo hecho
+  await sinPremios(page);
+  await page.getByRole('button', { name: 'Volver al mapa' }).click();
+  await page.locator('.cruc-mapa .cru-gigante').waitFor();
+  assert.match(page.url(), /mapas\/barrio$/);
+  assert.deepEqual(page.fallos, []);
+});
+
+test('letra grande en un móvil pequeño: el primer gigante enseña el marco, y ni el globo ni la frase tapan lo que se escribe', OPTS, async (t) => {
+  const { solo, ana, web } = await start(t);
+  await solo.ok(ana.client.patch('/api/me/settings', { largeText: true, reduceMotion: true }));
+  const page = await abrir(t, web, ana, MAPA, { width: 360, height: 640 }); if (!page) return;
+  await sinPremios(page);
+  await page.locator('.cru-gigante').click();
+  assert.match(await page.locator('.cruc-extra').innerText(), /Ganas este marco/);
+  await page.getByRole('button', { name: '¡A jugar!' }).click();
+  await page.locator('.cruc-guia--una').waitFor();
+  await page.waitForTimeout(500);
+  const tapadas = (cual) => page.evaluate((re) => [...document.querySelectorAll('.cru-fila button')].filter((e) => new RegExp(re).test(e.getAttribute('aria-label'))).filter((e) => {
+    const r = e.getBoundingClientRect(), encima = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !(encima === e || e.contains(encima));
+  }).length, cual);
+  assert.equal(await tapadas('^Fila 1,'), 0, 'la fila 1, a la vista con el globo');
+  await page.getByRole('button', { name: /Ya la sé/ }).click();
+  const letras = boardText(solo.solution('g-barrio').secret).replace(/ /g, '').length;
+  for (let i = 0; i < letras - 1; i++) await page.keyboard.press('A');
+  await page.waitForTimeout(400);
+  assert.equal(await tapadas(`^Fila ${letras},.*secreta`), 0, 'la casilla de la frase que toca, a la vista');
+  assert.equal((await page.locator('.cru-adivina__va').innerText()).replace(/\s/g, ''), 'A'.repeat(letras - 1), 'la frase entera, con lo de las dos hojas');
+  assert.ok(await page.evaluate(() => document.querySelector('.cru-teclado').getBoundingClientRect().bottom <= innerHeight), 'caben las teclas');
   assert.deepEqual(page.fallos, []);
 });
 
@@ -93,6 +126,9 @@ test('experto: se entra desde el mapa, sin ayudas ni con las teclas 1 a 5, y se 
   assert.match(await page.locator('.cruc-guia').innerText(), /no hay ayudas/);
   await page.keyboard.press('Escape');
   await page.locator('.cruc-mapa.es-experto').waitFor();
+  // el que está a medias es el que propone el mapa
+  await solo.open(ana, 'x-barrio-07'); await solo.word(ana, 'x-barrio-07', 0);
+  await page.reload(); await page.getByRole('button', { name: 'Seguir el 7' }).waitFor();
   await solo.finish(ana, 'x-barrio-01');
   await page.reload(); await page.locator('.cruc-mapa.es-experto').waitFor();
   await page.getByRole('button', { name: 'Nivel 1 en experto, corona ganada' }).waitFor();

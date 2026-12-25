@@ -77,7 +77,7 @@ export default async function view(ctx) {
   const vacia = () => HELP_IDS.every((k) => !v.bag[k]);
 
   function sinAyuda(kind) {
-    if (guia) { b.note('Lumi te dará tus primeras ayudas al terminar este'); cruSfx.play('casi'); return; }
+    if (guia) { b.note(`${guideName()} te dará tus primeras ayudas al terminar este`); cruSfx.play('casi'); return; }
     openHelps(ctx, { kind, onBag: (bag, k) => { v.bag = bag; v.coins = ctx.session.me?.coins ?? v.coins; pintarCabecera(); ayudas.update({ counts: { ...bag, [k]: bag[k] - 1 } }); ayudas.earn(k, bag[k], null); } });
   }
   async function ayudar(kind) {
@@ -92,7 +92,8 @@ export default async function view(ctx) {
     if (kind === 'sweep' && fila.removed.length) { b.note('En esta fila ya has pasado la Escoba'); return; }
     if (kind === 'word') {
       ocupada = true;
-      const si = await confirmDialog({ title: `¿Que te la diga ${guideName()}?`, message: `${guideName()} escribe la palabra entera. Esa fila no da monedas y pierdes una estrella.`, confirmLabel: '¡Sí, dímela!', cancelLabel: 'Lo intento yo', hero: currentGuide() === 'lumi' ? h('span.cruc-ayudas__hero', helpIconEl('word', { size: null })) : guideEl({ size: 110, mood: 'happy', animated: true }) });
+      const baja = crosswordStars({ ...v.board, told: v.board.told + 1 }, v.kind) < crosswordStars(v.board, v.kind);      // en un gigante, el segundo ya no quita ninguna
+      const si = await confirmDialog({ title: `¿Que te la diga ${guideName()}?`, message: `${guideName()} escribe la palabra entera. Esa fila no da monedas${baja ? ' y pierdes una estrella' : ''}.`, confirmLabel: '¡Sí, dímela!', cancelLabel: 'Lo intento yo', hero: currentGuide() === 'lumi' ? h('span.cruc-ayudas__hero', helpIconEl('word', { size: null })) : guideEl({ size: 110, mood: 'happy', animated: true }) });
       ocupada = false;
       if (!si || ctx.signal.aborted) return;
     }
@@ -180,11 +181,11 @@ export default async function view(ctx) {
     faltaSello = !!(finished?.mapDone || finished?.crown?.mapDone);
     if (finished) ensenarFinal(finished, true); else ensenarSinPremio();
   }
-  /** Tras uno enviado (o el último de un mapa), qué toca después. Si tarda o no se sabe, el final sale sin ello. Tras el diario no se ofrece nada: se vuelve. */
+  /** Tras uno enviado (o el último de un mapa), qué toca después. Si tarda o no se sabe, el final sale sin ello. Tras el diario o un gigante no se ofrece nada: se vuelve (y en su mapa se ve el gigante hecho). */
   let luego = null;                             // { maps, siguiente: id de mapa | null, seguir: { play, name } | null }
   async function mirarLoSiguiente(finished) {
     luego = null;
-    if (finished.next || v.kind === 'daily' || !gameAvailable('crosswords')) return;
+    if (finished.next || v.kind === 'daily' || gigante || !gameAvailable('crosswords')) return;
     const pide = (async () => {
       const d = await inicio(ctx, { fresh: true }), id = finished.openedMaps?.[0] ?? mapaActual({ ...d, resume: null }), suyo = d.maps.find((m) => m.id === id);
       const quedan = suyo?.open && suyo.done < CROSSWORDS.perMap;

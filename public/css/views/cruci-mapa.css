@@ -10,6 +10,14 @@
 @media (max-width: 40rem) { .cruc-mapa__jugar { width: max-content; position: fixed; z-index: 3; left: 50%; bottom: calc(var(--nav-h) + var(--safe-b) + .9rem); transform: translateX(-50%); } .cruc-mapa .cru-rotulo > svg { width: 2.4rem; height: 2.4rem; } }
 @media (max-height: 30rem) { .view.cruc-mapa { min-height: 14rem; } .cruc-mapa__barra { padding-block: .2rem .3rem; } }
 
+/* móvil tumbado: todo en un renglón, para que quede sitio al mapa */
+.cruc-mapa__corto { display: none; }
+@media (max-height: 30rem) and (min-width: 40.01rem) {
+  .cruc-mapa__barra { gap: .5rem; } .cruc-mapa__barra .cru-rotulo > svg { display: none; } .cruc-mapa__largo { display: none; } .cruc-mapa__corto { display: inline; }
+  .cruc-mapa__barra .cru-rotulo > div { min-width: 0; } .cruc-mapa__barra .cru-rotulo__nombre { font-size: var(--fs-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cruc-mapa__barra .cru-rotulo__cuenta { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; font-size: var(--fs-xs); }
+  .cruc-mapa__barra .cruc-niveles { padding: .1rem; } .cruc-mapa__barra .cruc-niveles__uno { padding: .1rem .75rem; min-height: 44px; font-size: var(--fs-sm); } .cruc-mapa__barra .cruc-niveles__dibujo { width: 1.3rem; }
+}
+
 /* con el botón Normal · Experto: en el móvil, en su propio renglón y a lo ancho (docs/CRUCIGRAMAS.md §13.9) */
 @media (max-width: 40rem) { .cruc-mapa__barra.con-niveles { flex-wrap: wrap; row-gap: .4rem; } .cruc-mapa__barra .cruc-niveles { flex: 1 0 100%; } }
 .cruc-mapa.es-experto .cruc-mapa__barra { box-shadow: 0 .2rem .7rem rgba(0, 0, 0, .5), inset 0 -.16rem 0 #FFD23F; }

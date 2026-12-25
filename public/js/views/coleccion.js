@@ -261,7 +261,7 @@ export default async function coleccion(ctx) {
     const estado = it.owned ? (llevas ? 'Lo llevas puesto.' : probando ? 'Lo estás probando.' : 'Es tuyo. Pulsa para probarlo.') : `No lo tienes. ${it.howTo ?? ''}`;
     const card = Card({
       pad: 'sm', class: ['tienda-card', `tienda-card--${it.kind}`, 'coleccion-card', it.owned ? 'is-owned' : 'is-missing', { 'is-trying': probando }],
-      dataset: { art: `${it.kind}:${it.id}`, rarity: it.rarity },
+      dataset: { art: `${it.kind}:${it.id}`, rarity: it.rarity, obtain: it.obtain?.type },
       ariaLabel: `${it.name}. ${NOMBRE_TIPO[it.kind]}. ${estado}`,
       onClick: () => (it.owned ? probar(it) : abrirFaltante(it)),
     },

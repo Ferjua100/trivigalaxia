@@ -97,7 +97,8 @@ export function boardArt(board, o = {}) {
     const desliza = tray.offsetHeight > rueda.clientHeight + 3;
     el.classList.toggle('se-desliza', desliza);
     if (!desliza) { enSitio = ''; return; }
-    const f = filas[estado.row >= 0 ? estado.row : hojas[hoja].from].el, clave = `${hoja}|${estado.row}|${rueda.clientHeight}|${tray.offsetHeight}`;
+    const mira = estado.row >= 0 ? estado.row : estado.look ?? hojas[hoja].from;      // al adivinar la secreta no hay fila elegida, pero sí una casilla
+    const f = filas[mira].el, clave = `${hoja}|${mira}|${rueda.clientHeight}|${tray.offsetHeight}`;
     if (clave === enSitio) return;                      // quien está mirando otra parte de la hoja no la pierde
     const otra = !enSitio || enSitio.split('|')[0] !== String(hoja); enSitio = clave;
     const arriba = f.offsetTop + tray.offsetTop, alto = f.offsetHeight, cerca = alto * 1.4;

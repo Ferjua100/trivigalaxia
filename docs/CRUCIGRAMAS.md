@@ -1144,12 +1144,12 @@ Lo que se ha concretado al programar el servidor:
 ### 13.9 Pantallas y estados
 
 **Mapa** (`#/crucigramas/mapas/:map`)
-- *El gigante*, al final del camino, tras el nivel 20. Cerrado: su silueta con candado y «El gigante de La isla pirata. Completa los 20 y se abre: te faltan 3». Abierto: destaca y lleva a jugar. A medias: «Seguir». Hecho: sus estrellas, y se puede repetir.
+- *El gigante*, al final del camino, tras el nivel 20. Cerrado: su silueta con candado y «El gigante de La isla pirata. Completa los 20 y se abre: te faltan 3». Abierto: destaca y lleva a jugar (la primera vez en ese aparato, pasando por la ventana que enseña el marco). A medias: «Seguir». Hecho: sus estrellas, y se puede repetir.
 - *Experto*: un conmutador «Normal · Experto». Cerrado, con candado; al tocarlo lo explica: «Los mismos 20 con pistas más difíciles y sin ayudas. Se abre al completar el mapa.» En experto cada nivel enseña corona o hueco de corona, y el título, «7 de 20 coronas».
-- El botón de abajo propone lo que toca: el siguiente normal; con el mapa hecho, el gigante si falta; después, la siguiente corona.
+- El botón de abajo propone lo que toca: el nivel a medias, o si no el siguiente normal; con el mapa hecho, el gigante si falta; después, «Ganar coronas», que pasa al mapa en experto y no entra a jugar sin avisar.
 - Al volver de un experto se vuelve al mapa en experto. Si el servidor manda `null`, no hay ni hueco ni candado.
 
-**Álbum de mapas**: el sello añade la marca del gigante hecho y «7 coronas». **Inicio**: «Seguir» con «El gigante de La isla pirata» o «Experto · Nivel 7».
+**Álbum de mapas**: el sello añade el gigante que espera (su dibujo) o la marca del hecho, y las coronas; con las veinte, papel dorado y matasellos «CORONADO». **Inicio**: «Seguir» con «El gigante de La isla pirata» o «Experto · Nivel 7».
 
 **Partida**
 - *Gigante*: cabecera con su nombre y las estrellas que quedan (`crosswordStars(v.board, v.kind)`). Dos hojas, con lo de §12.8; ayudas de siempre; «frase» en vez de «palabra secreta» o «mensaje».
@@ -1161,7 +1161,7 @@ Lo que se ha concretado al programar el servidor:
 - *Experto*: una corona grande y «7 de 20», y «Siguiente»; al llegar a 20, la celebración del mapa coronado.
 - *Mapa completo*: anuncia los dos que se abren, con un botón para el gigante. No empuja: «Volver al mapa» sigue estando.
 
-**Colección y tienda**: los doce marcos salen cerrados con «Completa el gigante de La isla pirata». Sin precio.
+**Colección y tienda**: los doce marcos salen cerrados con «Completa el gigante de la isla pirata». Sin precio. A diferencia de los demás, se ven con algo de color, y la chapa dice cuál es: «Gigante del barrio».
 
 ### 13.10 Qué archivos toca cada parte
 
@@ -1177,7 +1177,7 @@ Lo que se ha concretado al programar el servidor:
 
 - `cruci-partida/textos.js` es de «Mapa e inicio»: «Partida y final» pone sus textos en `comun.js`.
 - `node tools/crosswords/build.mjs` (que escribe `crosswords.giants.json`) lo ejecuta **quien une**, con los doce acabados. Quien escribe usa solo `revisar.mjs`.
-- `shop.js`: `howToGet` necesita `case 'giant'` («Completa el gigante de La isla pirata.»). El marco se entrega en la misma transacción que cobra, así que `progression.js` no tiene que reponerlo.
+- `shop.js`: `howToGet` necesita `case 'giant'` («Completa el gigante de la isla pirata.»). El marco se entrega en la misma transacción que cobra, así que `progression.js` no tiene que reponerlo.
 - **Foto de los módulos comunes**: `tests/fixtures/vistas-version.json` está hecha con la versión 9 y lo compartido de aquí. Si una pantalla pide después algo nuevo a `ui/`, `art/`, `core/` o `shared/`, `tests/unit/aula-version-vistas.test.js` lo dice: la versión ya no se sube más, y la foto la rehace **quien une**, al final. Lo que una pantalla reparte con `import()` sigue teniendo que enlazar en una pestaña con la versión publicada (docs/CLIENT.md §4.10 quater): lo nuevo, a un archivo nuevo o con `import * as`.
 - Para probar ya, sin esperar a los textos: `writeSpecials()` de `tests/fixtures/crosswordSpecials.js` en los tests, y una carpeta de contenido de muestra con `CONTENT_DIR` al arrancar.
 
@@ -1190,16 +1190,22 @@ Lo que se ha concretado al programar el servidor:
 
 **Mapa**
 - El modo va en la dirección: `#/crucigramas/mapas/pirata?nivel=experto`. Se cambia sin recargar la pantalla, y por eso volver de una partida, o recargar, deja en el mismo sitio. Con «Volver» se sale a los mapas, no al otro modo.
-- La explicación del experto sale sola la primera vez que se entra; cerrado, cada vez que se toca. La del gigante, solo mientras está cerrado.
+- La explicación del experto sale sola la primera vez que se entra; cerrado, cada vez que se toca. La del gigante, mientras está cerrado y la primera vez que se va a jugar uno en ese aparato, con «¡A jugar!»: si no, quien ya tenga el mapa hecho no sabría que gana un marco. Van por ahí el mapa y el inicio: `goToGiant(ctx, { map, giant, go })`.
+- En experto, el que está a medias va antes que los demás: ahí espera el guía, ahí se coloca el mapa y el botón dice «Seguir el 7» (`siguienteCorona()`).
+- Con el móvil tumbado (menos de 30rem de alto) la cabecera va en un renglón, con nombres cortos en los botones («Gigante», «Coronas»); el nombre completo sigue en `aria-label`.
 - Al terminar un gigante se vuelve a su mapa con él a la vista, y da un bote.
 
 **Partida**
 - Se abre por la primera fila que falta, y con ella su hoja: «¡A seguir! Te faltan 5 filas». Al acabar una hoja, «¡Hoja 1 terminada! Ya solo queda la otra». Las pestañas llevan la cuenta («Hoja 2 2/7»); con teclado, Re Pág y Av Pág. Los mensajes secretos de dos hojas también llevan la cuenta.
 - Casilla mínima de 22 px (`max(22px, 1.35rem)`): si no cabe, se desliza el tablero (`.cru-rueda.se-desliza`), con las pestañas fuera y la fila elegida siempre a la vista. Solo pasa con letra grande a 360 × 640 y 844 × 390.
+- `.cru-rueda` tiene que ser `position: relative`: `ajustar()` mide desde ella dónde está cada fila. Sin eso, con el globo de la primera vez puesto, la fila 1 quedaba tapada (letra grande, 360 × 640).
+- Al adivinar la frase, la tarjeta la enseña entera, con lo de las dos hojas y el hueco que toca (`.cru-adivina__va`); el tablero sigue a la casilla (`look` en `update()`), y en pantallas bajitas las ayudas se esconden mientras tanto para que quepan las teclas.
+- Con pestañas, los avisos bajan hacia la tarjeta de la pista, y tu guía no comenta mientras está el globo de la primera vez, que con el móvil tumbado va sobre la cabecera.
+- El Susurro avisa de que se pierde una estrella solo si de verdad se pierde con ese.
 - En experto no se montan la barra de ayudas ni «¡Ya la sé!», y las teclas 1 a 5 no hacen nada. Al tercer fallo se ofrece «Para luego», sin otra pista.
 
-**Final**: el marco nuevo sale en su tarjeta y no se repite en los premios. Las veinte coronas tienen su celebración (`verMapaCoronado`), con la corona grande de `experto.js`. Al completar un mapa se cuentan los dos que se abren, cada uno en su tarjeta, y «Volver al mapa» sigue estando.
+**Final**: el marco nuevo sale en su tarjeta y no se repite en los premios; los demás premios esperan a que lo toque (o 20 segundos más). Si se recarga la página antes, se vuelve a ofrecer. El botón grande de un gigante es siempre «Volver al mapa»: no propone otro. Las veinte coronas tienen su celebración (`verMapaCoronado`), con la corona grande de `experto.js`. Al completar un mapa se cuentan los dos que se abren, cada uno en su tarjeta, y «Volver al mapa» sigue estando.
 
 **Pestañas de la versión anterior**: lo que piden las piezas que se reparten con `import()` (el saludo del inicio llega hasta `comun.js`) va con `import * as textos`, como manda docs/CLIENT.md §4.10 quater.
 
-**Pruebas**: `tests/integration/crucigramas-especiales-navegador.test.js` (con Playwright): cerrados y su explicación, seguir por la segunda hoja hasta ponerse el marco, y el experto sin ayudas y de vuelta a su mapa.
+**Pruebas**: `tests/integration/crucigramas-especiales-navegador.test.js` (con Playwright): cerrados y su explicación, seguir por la segunda hoja hasta ponerse el marco (también tras recargar) y volver al mapa, el primer gigante con letra grande en un móvil pequeño, y el experto sin ayudas, con el que está a medias y de vuelta a su mapa.

@@ -32,8 +32,8 @@ export function postmarkEl(texto = 'COMPLETO', { size = null, color = '#A3321F' 
 /**
  * Los doce mapas en dos hojas de álbum.
  * @param {Array<{ id, open, missing, done, stars }>} maps   como `maps` de GET /api/crosswords
- * @param {{ current?: string|null, onOpen?: (id) => void, extra?: (m) => { nodes: Node[], label: string }|null }} [o]
- *   current: el mapa por el que va (lo señala Lumi) · extra: lo de más que lleva un sello completo (su gigante y sus coronas) y cómo se dice
+ * @param {{ current?: string|null, onOpen?: (id) => void, extra?: (m) => { nodes: Node[], label: string, gold?: boolean }|null }} [o]
+ *   current: el mapa por el que va (lo señala Lumi) · extra: lo de más que lleva un sello completo (su gigante y sus coronas) y cómo se dice; con `gold`, el sello es de oro
  */
 export function atlasArt(maps, { current = null, onOpen, extra } = {}) {
   const el = h('ol.cru-atlas');
@@ -46,9 +46,9 @@ export function atlasArt(maps, { current = null, onOpen, extra } = {}) {
     const pie = m.open
       ? h('span.cru-sello__cuenta', h('span.cru-sello__barra', { style: { '--v': m.done / MAP_SIZE.levels } }), h('b', `${m.done}/${MAP_SIZE.levels}`), h('span.cru-sello__estrellas', estrellita('cru-sello__estrella', true), String(m.stars ?? 0)))
       : h('span.cru-sello__cuenta', h('b', m.missing === 1 ? 'Te falta 1 crucigrama' : `Te faltan ${m.missing} crucigramas`));
-    const boton = h('button.cru-sello', { type: 'button', class: `es-${estado}`, style: { '--giro': `${[-1.6, 1.2, -0.7, 1.7, -1.2, 0.8][i % 6]}deg` },
+    const boton = h('button.cru-sello', { type: 'button', class: [`es-${estado}`, { 'es-coronado': mas?.gold }], style: { '--giro': `${[-1.6, 1.2, -0.7, 1.7, -1.2, 0.8][i % 6]}deg` },
       aria: { label: `${info.name}. ${completo ? 'Completo' : m.open ? `${m.done} de ${MAP_SIZE.levels} hechos` : `Cerrado: ${m.missing === 1 ? 'te falta 1 crucigrama' : `te faltan ${m.missing} crucigramas`}`}${m.open ? `, ${m.stars ?? 0} estrellas` : ''}${mas ? `. ${mas.label}` : ''}` }, 'on:click': () => onOpen?.(m.id) },
-      h('span.cru-sello__papel', foto, h('span.cru-sello__nombre', info.name), pie), completo ? postmarkEl('COMPLETO') : null, mas?.nodes ?? null,
+      h('span.cru-sello__papel', foto, h('span.cru-sello__nombre', info.name), pie), completo ? (mas?.gold ? postmarkEl('CORONADO', { color: '#8A5506' }) : postmarkEl('COMPLETO')) : null, mas?.nodes ?? null,
       aqui ? [h('span.cru-sello__aqui', 'Sigue aquí'), h('span.cru-sello__lumi', { aria: { hidden: 'true' } }, guideMapEl(m.id, { size: null, mood: 'wave', animated: true }))] : null);
     applyMapPalette(boton, m.id);
     el.append(h('li.cru-atlas__hueco', boton));
@@ -77,12 +77,12 @@ function medalla(estado, remate) {
  *   giant: `map.giant` de la API y qué hacer al tocarlo (docs/CRUCIGRAMAS.md §13.9): ./gigantes.js lo dibuja en su sitio. Se devuelve en `giant`
  *   crown: con ella el mapa es el del nivel experto: cada nivel es `{ play, crown, started }` de `level.expert` y lleva su corona, o el hueco, en vez de estrellas
  * @returns {{ el: HTMLElement, current: number|null, center(n?, smooth?): void, pop(n): void }}
- *   el es una ventana que se desliza a lo ancho cuando no cabe entero; center() lleva a un nivel (sin número, al siguiente)
+ *   el es una ventana que se desliza a lo ancho cuando no cabe entero; center() lleva a un nivel (sin número, al que dejó a medias o al siguiente)
  */
 export function mapArt({ map, levels: datosNiveles, zones = [], onOpen, animated = true, giant = null, crown = null }) {
   const info = mapInfo(map);
   const levels = crown ? datosNiveles.map((l) => ({ ...l, open: true, stars: l.expert?.crown ? 1 : 0, started: !!l.expert?.started })) : datosNiveles;
-  const siguiente = levels.find((l) => l.open && !l.stars) ?? null, actual = siguiente?.n ?? null;
+  const porHacer = levels.filter((l) => l.open && !l.stars), siguiente = porHacer.find((l) => l.started) ?? porHacer[0] ?? null, actual = siguiente?.n ?? null;
   const lienzo = h('div.cru-mapa__lienzo'), el = h('div.cru-mapa', { tabIndex: -1 }, lienzo);
   if (!crown) applyMapPalette(el, map);      // en experto, la paleta la pone la pantalla
   mapSceneEl(map, { animated }).then((escena) => lienzo.prepend(escena)).catch(() => {});

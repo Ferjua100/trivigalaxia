@@ -66,7 +66,7 @@
 
 /* ---------- álbum e inicio ---------- */
 .cruc-sello-extra { position: absolute; z-index: 2; left: -.4rem; top: -.45rem; display: flex; gap: .25rem; align-items: center; }
-.cruc-sello-extra > span { display: inline-flex; align-items: center; gap: .2rem; min-height: 1.9rem; padding: .15rem .5rem; border-radius: 99px; background: #43279C; color: #fff; font: 700 var(--fs-sm)/1 var(--font-body); box-shadow: 0 0 0 .14rem #FFD23F, 0 .16rem .4rem rgba(0, 0, 0, .35); } .cruc-sello-extra .cruc-corona { width: 1.35rem; } .cruc-sello-extra .cruc-gig { width: 1.5rem; } .cruc-sello-extra > .es-gigante { padding: .1rem .3rem; background: #FFF6E0; }
+.cruc-sello-extra > span { display: inline-flex; align-items: center; gap: .2rem; min-height: 1.9rem; padding: .15rem .5rem; border-radius: 99px; background: #43279C; color: #fff; font: 700 var(--fs-sm)/1 var(--font-body); box-shadow: 0 0 0 .14rem #FFD23F, 0 .16rem .4rem rgba(0, 0, 0, .35); } .cruc-sello-extra .cruc-corona { width: 1.35rem; } .cruc-sello-extra .cruc-gig { width: 1.5rem; } .cruc-sello-extra > .es-gigante { padding: .1rem .3rem; background: #FFF6E0; } .cruc-sello-extra > .es-espera .cruc-gig { width: 1.9rem; margin-top: -.5rem; }
 .cruc-marco.esta-puesto .btn { opacity: 1; filter: none; } .cruc-marco.esta-puesto .btn__face { background: #1F6F4A; color: #fff; }
 @media (min-width: 40rem) and (min-height: 40rem) { .cruc-marco__dibujo { width: 6.4rem; } }
 @media (max-height: 30rem) and (min-aspect-ratio: 5/4) { .cruc-coronado { grid-row: 1 / 4; grid-column: 1; width: 38vh; margin: calc(38vh * .96 - 2rem) 0 0 14vw; } }

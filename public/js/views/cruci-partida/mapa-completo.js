@@ -15,7 +15,7 @@ import { applyMapPalette, mapInfo, mapStampEl } from '/js/art/crucigramas/mapas.
 import { cruSfx } from '/js/audio/crucigramas.js';
 import { CROSSWORDS } from '/shared/crosswords.js';
 import { alMapa, deMapa } from './textos.js';
-import { crownPic, giantPic } from './especiales.js';
+import { crownPic, framePic } from './especiales.js';
 import { grandCrownEl } from '/js/art/crucigramas/experto.js';
 
 /** Una de las dos cosas que se abren: dibujo, nombre, para qué y, el gigante, su botón. */
@@ -30,7 +30,7 @@ export function verMapaCompleto(ctx, { root, view, maps, siguiente: siguienteMap
   const titulo = `¡Has completado «${info.name}»!`;
   const texto = `Ya tienes ${completos === 1 ? 'el primer sello' : completos >= maps.length ? 'todos los sellos' : `${completos} de los ${maps.length} sellos`} del álbum.${sigue ? ` Ahora te espera «${sigue.name}».` : ''}`;
   const lista = !extras ? null : h('ul.cruc-abren', { aria: { label: 'Se han abierto' } }, [
-    gigante ? abierto('es-gigante', giantPic(map, 'nuevo'), '¡Se abre el gigante!', 'Va en dos hojas y tiene premio', Button({ label: 'Jugar', size: 'sm', variant: 'info', attrs: { 'aria-label': 'Jugar el gigante', 'data-act': 'gigante' }, onClick: () => jugar(gigante) })) : null,
+    gigante ? abierto('es-gigante', framePic(ctx, map), '¡Se abre el gigante!', 'Termínalo y ganas este marco', Button({ label: 'Jugar', size: 'sm', variant: 'info', attrs: { 'aria-label': 'Jugar el gigante', 'data-act': 'gigante' }, onClick: () => jugar(gigante) })) : null,
     experto ? abierto('es-experto-abierto', crownPic(true), '¡Se abre el nivel experto!', 'Pistas más difíciles para ganar coronas') : null]);
   // con cosas nuevas en este mapa, nadie empuja a irse de él: se puede volver, o seguir al que viene
   const botones = extras ? [Button({ label: 'Volver al mapa', size: despues ? 'sm' : 'lg', variant: despues ? 'ghost' : 'primary', attrs: despues ? {} : { 'data-autofocus': '' }, onClick: () => mapa() }),

@@ -9,6 +9,7 @@
 //   frameCard(ctx, 'pirata')               el marco recién ganado, puesto en su avatar, con «Ponérmelo»
 //   firstTime(ctx, 'jugar-giant')          ¿es la primera vez en este aparato? (y desde ahora ya no)
 //   guideBubble(ctx, { el, map, text })    el guía dice una cosa al empezar, sin tapar nada, y se quita solo · .porLeer() · .fin()
+//   goToGiant(ctx, { map, giant, go })     entra en un gigante abierto; la primera vez, antes se cuenta qué es y el marco que da
 //   openExtra(ctx, { que, map, info, onPlay })   'gigante' | 'experto': qué es, cómo se abre y qué se gana, con dibujos y pocas palabras
 
 import { h, animate, reducedMotion, useCss } from '/js/core/dom.js';
@@ -63,18 +64,21 @@ export function expertLook(el, map) {
 /** Su avatar con el marco que da ese gigante. */
 export const framePic = (ctx, map, animated = false) => avatarEl(ctx.session.me?.equipped?.avatar ?? 'lumi', { size: null, frame: giantFrame(map), animated });
 
-/** El marco recién ganado: se ve ya puesto en su avatar y, con un toque, se lo pone de verdad. */
-export function frameCard(ctx, map) {
+/** El marco recién ganado: se ve ya puesto en su avatar y, con un toque, se lo pone de verdad (y se avisa con `onPut`). */
+export function frameCard(ctx, map, { onPut } = {}) {
   const id = giantFrame(map), nombre = FRAMES.find((x) => x.id === id)?.name ?? 'Marco nuevo';
+  const dicho = h('span.sr-only', { role: 'status' });
   const poner = Button({ label: 'Ponérmelo', size: 'md', class: 'cruc-marco__poner', onClick: async () => {
+    if (card.classList.contains('esta-puesto')) return;
     try {
       await ctx.api.post('/inventory/equip', { kind: 'frame', id });
       if (ctx.signal.aborted) return;
-      ctx.sfx.play('success'); poner.setLabel('¡Puesto!'); poner.setIcon('check'); poner.setDisabled(true); card.classList.add('esta-puesto');
-      ctx.session.refresh();
+      ctx.sfx.play('success'); poner.setLabel('¡Puesto!'); card.classList.add('esta-puesto');
+      poner.setAttribute('aria-disabled', 'true'); dicho.textContent = '¡Puesto!';      // sin apagarlo: perdería el foco
+      ctx.session.refresh(); onPut?.();
     } catch (e) { if (e?.name !== 'AbortError') toast(e?.isNetwork ? 'Sin conexión. También puedes ponértelo en tu perfil.' : 'Ahora no se puede. Lo tienes en tu perfil.', { type: 'error' }); }
   } });
-  const card = h('div.cruc-marco', h('span.cruc-marco__dibujo', { role: 'img', aria: { label: `${nombre}, en tu avatar` } }, framePic(ctx, map, true)), h('div.cruc-marco__texto', h('small', '¡Marco nuevo!'), h('b', nombre)), poner);
+  const card = h('div.cruc-marco', h('span.cruc-marco__dibujo', { role: 'img', aria: { label: `${nombre}, en tu avatar` } }, framePic(ctx, map, true)), h('div.cruc-marco__texto', h('small', '¡Marco nuevo!'), h('b', nombre)), poner, dicho);
   return card;
 }
 
@@ -106,6 +110,9 @@ const LINEAS = {
 };
 /** Tres dibujos con su frase corta: lo que hay que saber antes de abrir uno. */
 export const extraLines = (ctx, que, map) => h('ul.cruc-extra__lista', LINEAS[que](ctx, map).map(([dibujo, texto]) => h('li', h('span.cruc-extra__dibujo', { aria: { hidden: 'true' } }, dibujo), h('span', texto))));
+
+/** A jugar un gigante abierto. La primera vez en este aparato se cuenta antes qué es: a quien ya tenía el mapa hecho, nadie le había enseñado el marco. */
+export function goToGiant(ctx, { map, giant, go }) { if (!giant.started && !giant.stars && firstTime(ctx, 'gigante')) return openExtra(ctx, { que: 'gigante', map, info: giant, onPlay: go }); return go(); }
 
 /** @param {{ que: 'gigante'|'experto', map: string, info: { open, missing }, onPlay?: () => void, playLabel?: string }} o */
 export async function openExtra(ctx, { que, map, info, onPlay, playLabel = '¡A jugar!' }) {

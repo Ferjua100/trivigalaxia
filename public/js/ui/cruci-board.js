@@ -14,7 +14,7 @@ import { h, animate, reducedMotion, wait, useCss } from '../core/dom.js';
 import { sfx } from '../audio/sfx.js';
 import { cruSfx } from '../audio/crucigramas.js';
 import { CRU_MAPS_CSS, applyMapPalette } from '../art/crucigramas/mapas.js';
-import { wordCount } from '../art/crucigramas/hojas.js';
+import { sheetsOf, wordCount } from '../art/crucigramas/hojas.js';
 import { CRU_BOARD_CSS, boardArt, clueArt, keyboardArt, stageEl } from '../art/crucigramas/tablero.js';
 import { guideName } from '../art/guias/index.js';
 import { guideMapEl } from '../art/guias/gorros.js';
@@ -109,6 +109,7 @@ export function CrosswordBoard(ctx, o) {
   const dejarHablar = () => { if (!nota.classList.contains('es-guia')) callar(); };      // un aviso es de su fila; lo que dice el guía, no
   /** El guía elegido comenta algo desde la tarjeta (Lumi, no: ahí nunca ha hablado). No tapa un aviso ni se lee en voz alta. */
   function comentar(momento) {
+    if (el.querySelector('.cruc-guia--una')) return;      // ya está diciendo otra cosa: de una en una
     const texto = nota.hidden || nota.classList.contains('es-guia') ? line(momento) : '';
     if (!texto) return;
     if (secreta) adivina.el.querySelector('.cru-pista__papel').append(nota);
@@ -127,7 +128,7 @@ export function CrosswordBoard(ctx, o) {
   let hojaVista = 0;                    // la que se mira cuando no se escribe
   function pintar() {
     const mezcla = secreta ? view.rows.map((r, i) => { const d = [...(drafts[i] ?? Array(r.len).fill(null))]; d[view.col - r.start] = secreta.cells[i]; return d; }) : drafts;
-    art.update(view, { row: secreta || soloVer ? -1 : sel.row, cell: secreta || soloVer ? -1 : sel.cell, drafts: mezcla, players, sheet: secreta ? art.sheetOf(secreta.i) : hojaVista });
+    art.update(view, { row: secreta || soloVer ? -1 : sel.row, cell: secreta || soloVer ? -1 : sel.cell, drafts: mezcla, players, sheet: secreta ? art.sheetOf(secreta.i) : hojaVista, look: secreta?.i });
     hojaVista = art.sheet;
     art.tray.classList.toggle('es-adivinando', !!secreta);
     view.rows.forEach((r, i) => {
@@ -140,6 +141,7 @@ export function CrosswordBoard(ctx, o) {
       else { if (!tira) f.append(tira = h('span.cru-mirada', { aria: { hidden: 'true' } })); tira.textContent = p.name; tira.style.setProperty('--quien', p.color ?? '#FFD23F'); }
     });
     kb.update(secreta || fila(sel.row).done ? [] : fila(sel.row).removed);
+    if (secreta) adivina.poner();
   }
   function pintarPista({ mood } = {}) {
     const r = fila(sel.row);
@@ -361,19 +363,24 @@ export function CrosswordBoard(ctx, o) {
 
   /* ───────── la palabra secreta ───────── */
   function hacerAdivina() {
-    const cabeza = h('p.cru-pista__fila'), texto = h('p.cru-pista__texto');
+    const cabeza = h('p.cru-pista__fila'), texto = h('p.cru-pista__texto'), va = h('p.cru-adivina__va', { hidden: true, aria: { hidden: 'true' } });
     const probar = Button({ label: LA.probar, size: 'sm', variant: 'primary', sound: false, onClick: () => { probarSecreta(); } });
     const volver = Button({ label: 'Volver', size: 'sm', variant: 'ghost', class: 'cru-adivina__volver', sound: 'back', onClick: () => { cerrarSecreta(); } });
     const caja = h('section.cru-pista.cru-adivina', { hidden: true, aria: { label: `Adivinar ${LA.aqui}` } },
       h('div.cru-pista__lumi', { aria: { hidden: 'true' } }, guideMapEl(o.map, { size: null, mood: 'think', animated: false })),
-      h('div.cru-pista__papel', h('div.cru-pista__cuerpo', cabeza, texto, h('div.cru-adivina__botones', volver, probar))));
+      h('div.cru-pista__papel', h('div.cru-pista__cuerpo', cabeza, texto, va, h('div.cru-adivina__botones', volver, probar))));
     const poner = () => {
       const { len, triesLeft } = view.secret, premio = o.secretPrize?.() ?? 0, n = wordCount(view);
       cabeza.replaceChildren(h('b', LA.es), ` · ${view.sheets ? `${n} ${n === 1 ? 'palabra' : 'palabras'}` : letras(len)}`);
       texto.textContent = `${LA.escribe} en la columna dorada. ${triesLeft === 1 ? 'Te queda 1 intento' : `Te quedan ${triesLeft} intentos`}${premio ? ` y ganas ${premio} monedas` : ''}.`;
+      // en hojas solo se ve la mitad: aquí se lee entera, con lo que ya se sabe y lo que se va escribiendo
+      const hojas = sheetsOf(view), palabras = [];
+      if (hojas.length > 1) for (const [k, hoja] of hojas.entries()) for (const [j, w] of hoja.words.entries()) { const suyas = view.rows.slice(w.from, w.from + w.len).map((_, i) => w.from + i); if (!j && k && hoja.cut) palabras.at(-1).push(...suyas); else palabras.push(suyas); }
+      va.hidden = !palabras.length;
+      va.replaceChildren(...palabras.map((filas) => h('span', filas.map((i) => h('i', { class: { 'es-aqui': i === secreta?.i } }, view.secret.letters[i] ?? secreta?.cells[i] ?? '')))));
       probar.setDisabled(!secreta?.cells.every((l, i) => l || view.secret.letters[i]));
     };
-    return { el: caja, poner, abrir() { poner(); caja.hidden = false; clue.el.hidden = true; }, cerrar() { caja.hidden = true; clue.el.hidden = false; papel.append(nota); } };
+    return { el: caja, poner, abrir() { caja.hidden = false; clue.el.hidden = true; }, cerrar() { caja.hidden = true; clue.el.hidden = false; papel.append(nota); } };
   }
   const huecoSecreta = (desde = 0) => { const n = view.rows.length; for (let k = 0; k < n; k++) { const i = (desde + k) % n; if (!view.secret.letters[i] && !secreta.cells[i]) return i; } return -1; };
   /** Abre el intento de la secreta: se escribe de arriba abajo en la columna dorada. */
@@ -399,14 +406,14 @@ export function CrosswordBoard(ctx, o) {
     if (view.secret.letters[secreta.i]) secreta.i = Math.max(0, huecoSecreta(secreta.i));
     secreta.cells[secreta.i] = l; cruSfx.play('ficha', { i: secreta.i + 3 });
     const libre = huecoSecreta(secreta.i + 1); if (libre >= 0) secreta.i = libre;
-    pintar(); adivina.poner(); enfocar();
+    pintar(); enfocar();
   }
   function borrarSecreta() {
     if (secreta.mirando) return;
     let { i } = secreta;
     if (!secreta.cells[i]) { i -= 1; while (i >= 0 && !secreta.cells[i]) i--; if (i < 0) i = secreta.cells.findLastIndex(Boolean); if (i < 0) return; }
     secreta.cells[i] = null; secreta.i = i; cruSfx.play('borrar');
-    pintar(); adivina.poner(); enfocar();
+    pintar(); enfocar();
   }
   async function probarSecreta() {
     if (!secreta || secreta.mirando) return;
@@ -429,7 +436,7 @@ export function CrosswordBoard(ctx, o) {
       if (!vivo || secreta !== mia) return;
       if (!quedan) { cerrarSecreta(); avisar(`No era ${LA.no}. ${LA.sacas}`, { voz: false }); return; }
       view.rows.forEach((r, i) => { art.cellEl(i, view.col - r.start).dataset.v = ''; });
-      secreta.cells.fill(null); secreta.i = Math.max(0, huecoSecreta()); pintar(); adivina.poner(); enfocar();
+      secreta.cells.fill(null); secreta.i = Math.max(0, huecoSecreta()); pintar(); enfocar();
     }, reducedMotion() ? 700 : 850);
   }
 

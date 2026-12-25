@@ -45,6 +45,11 @@ html:is([data-route='cruci-partida'], [data-route='cruci-sala']) #toast-root .to
   .cru-partida.con-guia { grid-template-rows: auto auto auto auto auto minmax(0, 1fr); }
   .con-guia > .cruc-guia { position: relative; left: auto; top: auto; transform: none; grid-area: 2 / 2; max-width: 100%; padding: .25rem .9rem .3rem .4rem; border-radius: 1rem; } .con-guia .cruc-guia__texto { font-size: var(--fs-sm); line-height: 1.1; } .con-guia .cruc-guia__lumi { width: 2rem; }
 }
+/* el globo de un gigante o de un experto, con el móvil tumbado, va sobre la cabecera: en su renglón no cabrían las teclas */
+@media (max-height: 30rem) and (min-width: 36rem) and (min-aspect-ratio: 5/4) {
+  .cru-partida.con-guia:has(> .cruc-guia--una) { grid-template-rows: auto minmax(0, 1fr) auto auto auto minmax(0, 1fr); }
+  .con-guia > .cruc-guia.cruc-guia--una { position: absolute; grid-area: auto; left: calc(4rem + var(--safe-l)); top: calc(.35rem + var(--safe-t)); max-width: calc(100% - 5rem); }
+}
 .cruc-guia__texto { margin: 0; font: 600 var(--fs-md)/1.2 var(--font-display); text-wrap: balance; }
 .es-senal:not(.cru-columna) { position: relative; z-index: 2; }
 .es-senal::after { content: ''; position: absolute; inset: -.42rem; border-radius: 1.1rem; border: .22rem solid #FFD23F; pointer-events: none; animation: cruc-senal 1.1s ease-in-out infinite; }

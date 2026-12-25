@@ -9,7 +9,7 @@ import { howToGet } from '../../server/services/shop.js';
 
 test('cada marco dice con su mapa cómo se consigue', () => {
   const frames = CATALOG.frame.filter((item) => item.obtain.type === 'giant');
-  assert.deepEqual(frames.map((item) => howToGet(item.obtain)), CROSSWORD_MAPS.map(({ name }) => `Completa el gigante de ${name}.`));
+  assert.deepEqual(frames.map((item) => howToGet(item.obtain)), CROSSWORD_MAPS.map(({ name }) => `Completa el gigante ${name.replace(/^El /, 'del ').replace(/^La /, 'de la ')}.`));
 });
 
 test('logros: los dos nuevos caben en lo que hay, y ninguno de los de antes mira sus contadores', () => {

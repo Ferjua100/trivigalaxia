@@ -25,8 +25,8 @@ export const mapaActual = (data) => (data.resume?.kind === 'map' ? data.resume.m
 
 /** El mapa de una jugada, en el camino en el que se juega: el de un experto se abre en experto. null si no es de un mapa. */
 export const rutaMapa = (where) => (['map', 'giant', 'expert'].includes(where?.kind) ? `/crucigramas/mapas/${where.map}${where.kind === 'expert' ? '?nivel=experto' : ''}` : null);
-/** El primer nivel de experto sin corona después de `n`, dando la vuelta; null si las tiene todas (o si no está abierto). */
-export const siguienteCorona = (levels, n = 0) => [...levels.slice(n), ...levels.slice(0, n)].find((l) => l.expert && !l.expert.crown) ?? null;
+/** El nivel de experto que toca: el que dejó a medias o, si no, el primero sin corona después de `n`, dando la vuelta; null si las tiene todas (o si no está abierto). */
+export const siguienteCorona = (levels, n = 0) => { const faltan = [...levels.slice(n), ...levels.slice(0, n)].filter((l) => l.expert && !l.expert.crown); return faltan.find((l) => l.expert.started) ?? faltan[0] ?? null; };
 /** ¿Cómo está el gigante de un mapa? 'cerrado' | 'nuevo' (abierto y sin tocar) | 'a-medias' | 'hecho'; null si ese mapa no lo tiene. */
 export const estadoGigante = (giant) => (!giant ? null : !giant.open ? 'cerrado' : giant.stars ? 'hecho' : giant.started ? 'a-medias' : 'nuevo');
 /** Gigantes abiertos y sin terminar, los que están a medias primero. */
@@ -35,10 +35,10 @@ export const faltanFilas = (n) => (n === 1 ? 'Te falta 1 fila' : `Te faltan ${n}
 export const faltanCrucigramas = (n) => (n === 1 ? 'te falta 1' : `te faltan ${n}`);
 /**
  * Lo que propone el botón del mapa: { que: 'nivel' | 'gigante' | 'corona', play, n, started }, o null si no queda nada. En el camino normal, el
- * siguiente nivel; con los 20 hechos, el gigante si falta; y después, la siguiente corona.
+ * nivel que dejó a medias o el siguiente; con los 20 hechos, el gigante si falta; y después, las coronas. Tu guía espera en ese mismo nivel (mapArt).
  */
 export function loQueToca({ map, levels }, { experto = false } = {}) {
-  const nivel = experto ? null : siguienteDe(levels), corona = siguienteCorona(levels), estado = estadoGigante(map.giant);
+  const nivel = experto ? null : levels.find((l) => l.open && l.started && !l.stars) ?? siguienteDe(levels), corona = siguienteCorona(levels), estado = estadoGigante(map.giant);
   if (nivel) return { que: 'nivel', play: nivel.play, n: nivel.n, started: nivel.started };
   if (!experto && (estado === 'nuevo' || estado === 'a-medias')) return { que: 'gigante', play: map.giant.play, n: null, started: map.giant.started };
   return corona ? { que: 'corona', play: corona.expert.play, n: corona.n, started: corona.expert.started } : null;
@@ -67,7 +67,7 @@ export const lotText = (lot) => une.format(HELP_IDS.filter((k) => lot?.[k]).map(
 
 /** De dónde sale cada ayuda ganada: sola, y dentro de una lista. */
 const FUENTES = {
-  welcome: ['Regalo de Lumi, para cuando te atasques', 'regalo de Lumi'], bar: ['Por terminar 3'], daily: ['Por hacerlo en su día'], streak: ['Por tu racha'], secret: ['Por adivinar la secreta'], zone: ['Por completar la zona'], map: ['Por completar el mapa'],
+  get welcome() { return [`Regalo de ${guideName()}, para cuando te atasques`, `regalo de ${guideName()}`]; }, bar: ['Por terminar 3'], daily: ['Por hacerlo en su día'], streak: ['Por tu racha'], secret: ['Por adivinar la secreta'], zone: ['Por completar la zona'], map: ['Por completar el mapa'],
   sent: ['Por jugar con un amigo'], online: ['Por jugar online'], achievement: ['Por tu logro'], mission: ['Por tu misión'], chest: ['Del cofre'],
 };
 /** Todas las ayudas ganadas de una vez, juntas: { lot, why } («Por terminar 3 y por tu logro»); null si no hay. */

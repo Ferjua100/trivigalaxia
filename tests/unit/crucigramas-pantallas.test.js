@@ -139,6 +139,8 @@ const mapaCon = ({ hechos = 20, coronas = 0, giant = gigante(), expert = true, m
 
 test('el botón del mapa propone el nivel que sigue; con los veinte, el gigante, y después, la corona', () => {
   assert.deepEqual(c.loQueToca(mapaCon({ hechos: 17, giant: gigante({ open: false, missing: 3 }) })), { que: 'nivel', play: 'barrio-18', n: 18, started: false });
+  const conMedias = mapaCon({ hechos: 3, expert: false }); conMedias.levels[8].started = true;
+  assert.deepEqual(c.loQueToca(conMedias), { que: 'nivel', play: 'barrio-9', n: 9, started: true }, 'antes, el que está a medias');
   assert.deepEqual(c.loQueToca(mapaCon()), { que: 'gigante', play: 'g-barrio', n: null, started: false });
   assert.equal(c.loQueToca(mapaCon({ giant: gigante({ started: true }) })).started, true);
   assert.deepEqual(c.loQueToca(mapaCon({ giant: gigante({ stars: 2 }), coronas: 7, medias: 8 })), { que: 'corona', play: 'x-barrio-8', n: 8, started: true });
@@ -157,6 +159,7 @@ test('cómo está un gigante, y cuáles esperan: antes, los que están a medias'
 test('la siguiente corona da la vuelta, y sin experto no hay', () => {
   const { levels } = mapaCon({ coronas: 19 });
   assert.equal(c.siguienteCorona(levels, 20).n, 20); assert.equal(c.siguienteCorona(levels, 5).n, 20);
+  assert.equal(c.siguienteCorona(mapaCon({ coronas: 3, medias: 12 }).levels).n, 12, 'antes, la que está a medias');
   assert.equal(c.siguienteCorona(mapaCon({ coronas: 20 }).levels), null);
   assert.equal(c.siguienteCorona(mapaCon({ expert: false }).levels), null);
 });

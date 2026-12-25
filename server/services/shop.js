@@ -33,7 +33,7 @@ export function howToGet(obtain) {
     case 'achievement': return `Se consigue con el logro «${ACHIEVEMENTS_BY_ID.get(obtain.value)?.name ?? obtain.value}».`;
     case 'league': return `Se consigue al llegar a la liga ${LEAGUES.find((l) => l.id === obtain.value)?.name ?? obtain.value}.`;
     case 'chest': return 'Solo sale en los cofres. ¡Suerte!';
-    case 'giant': return `Completa el gigante de ${CROSSWORD_MAPS.find((map) => map.id === obtain.value)?.name ?? obtain.value}.`;
+    case 'giant': return `Completa el gigante de ${CROSSWORD_MAPS.find((map) => map.id === obtain.value)?.name ?? obtain.value}.`.replace(' de El ', ' del ').replace(' de La ', ' de la ');
     default: return 'Todavía no se puede conseguir.';
   }
 }

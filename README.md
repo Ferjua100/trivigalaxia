@@ -21,7 +21,9 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
 - **Crucigramas, un segundo juego con la misma cuenta**: al entrar se elige a qué jugar. Se escriben las palabras de cada pista y una columna
   dorada descubre la palabra secreta. Hay **12 mapas con 20 crucigramas cada uno** (240), **uno nuevo cada día** con su racha y su calendario,
   carreras online de 2 a 6 y tableros **a dúo**, y se le puede **enviar uno a un amigo** para comparar cómo os ha salido. Las pistas se adaptan
-  al curso (y se pueden cambiar), las ayudas se ganan jugando y no hay reloj ni vidas. Monedas, nivel, logros, misiones y amigos son los mismos.
+  al curso (y se pueden cambiar), las ayudas se ganan jugando y no hay reloj ni vidas. Al completar un mapa se abren su **crucigrama gigante**
+  (dos hojas, una frase en la columna y un marco de premio) y su **nivel experto** (las mismas palabras con pistas más difíciles, sin ayudas y
+  con una corona en cada uno). Monedas, nivel, logros, misiones y amigos son los mismos.
   El profe puede apagar el juego entero o solo su parte online desde su panel.
 - **24 planetas** y **14.265 preguntas**. En 22 planetas hay 400 de texto (8.800 en total), 100 de cada dificultad, y además 2.207 **con
   imagen** (unas 100 por planeta, más en las fáciles): dibujos, mapas, relojes, gráficos… El 23, el **Planeta Banderas**, tiene 400

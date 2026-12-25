@@ -307,7 +307,7 @@ test('marcos: cerrados hasta terminar su gigante; ni se compran ni salen en cofr
   const ana = await veteran(solo), leo = await solo.registerUser();
   const frame = async (who, id) => (await solo.ok(who.client.get('/api/shop'))).items.frame.find((i) => i.id === id);
   const locked = await frame(ana, 'gigante-barrio');
-  assert.deepEqual([locked.state, locked.owned, locked.price, locked.canAfford, locked.howTo], ['locked', false, null, false, 'Completa el gigante de El barrio.']);
+  assert.deepEqual([locked.state, locked.owned, locked.price, locked.canAfford, locked.howTo], ['locked', false, null, false, 'Completa el gigante del barrio.']);
   assert.equal(await frame(ana, 'gigante-robots'), undefined, 'el que todavía no se puede ganar no se enseña');
   solo.services.wallet.addCoins(ana.id, 100_000, 'prueba');
   await solo.fails(ana.client.post('/api/shop/buy', { kind: 'frame', id: 'gigante-barrio' }), 403, 'locked');

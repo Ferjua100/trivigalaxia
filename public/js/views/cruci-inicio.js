@@ -25,7 +25,7 @@ import { monthArtEl } from '/js/art/crucigramas/diario.js';
 import { CROSSWORDS, HELP_IDS } from '/shared/crosswords.js';
 import { cruCss, deMapa, diaTexto, estadoGigante, fallo, gigantesPorHacer, helpName, inicio, inicioGuardado, mapaActual, pantalla, siguienteDe } from './cruci-partida/comun.js';
 import { openHelps } from './cruci-partida/ayudas.js';
-import { crownPic, expertLook, giantPic, useExtraCss } from './cruci-partida/especiales.js';
+import { crownPic, expertLook, framePic, giantPic, goToGiant, useExtraCss } from './cruci-partida/especiales.js';
 import { CommonPrizes } from './inicio/premios.js';
 
 export default async function view(ctx) {
@@ -56,7 +56,7 @@ export default async function view(ctx) {
       titulo = info.name; texto = nuevo ? 'Escribe las palabras y descubre la que se esconde en la columna dorada' : `Nivel ${toca.n} · ${info.zones[toca.zone - 1]}`;
       boton = nuevo ? '¡Empezar!' : '¡Jugar!'; sigue = () => jugar(toca.play);
     } else if (extra?.gigante) {
-      titulo = `El gigante ${deMapa(info.name)}`; texto = 'Es enorme: va en dos hojas'; boton = extra.gigante.started ? '¡Seguir!' : '¡Jugar!'; sigue = () => jugar(extra.gigante.play);
+      titulo = `El gigante ${deMapa(info.name)}`; texto = extra.gigante.started ? 'Es enorme: va en dos hojas' : 'Es enorme, y ganas un marco para tu avatar'; boton = extra.gigante.started ? '¡Seguir!' : '¡Jugar!'; sigue = () => goToGiant(ctx, { map, giant: extra.gigante, go: () => jugar(extra.gigante.play) });
     } else if (extra) {
       titulo = info.name; texto = `Nivel experto · ${suyo.expert.crowns} de ${CROSSWORDS.perMap} coronas`; boton = 'Ver el mapa'; sigue = () => ctx.navigate(`/crucigramas/mapas/${map}?nivel=experto`);
     } else { titulo = info.name; texto = `${suyo?.done ?? 0} de ${CROSSWORDS.perMap} hechos`; boton = 'Ver el mapa'; sigue = () => ctx.navigate(`/crucigramas/mapas/${map}`); }
@@ -83,7 +83,8 @@ export default async function view(ctx) {
     const { giant } = m, nombre = mapInfo(m.id).name, mas = libres.length - 1;
     return h('section.cruc-aviso-gig', { aria: { label: 'Crucigrama gigante' } }, h('span.cruc-aviso-gig__dibujo', { aria: { hidden: 'true' } }, giantPic(m.id, estadoGigante(giant))),
       h('div.cruc-aviso-gig__texto', h('h2', giant.started ? 'Tu gigante te espera' : '¡Gigante abierto!'), h('p', `El gigante ${deMapa(nombre)}${mas ? ` y ${mas} más` : ''}`)),
-      Button({ label: giant.started ? 'Seguir' : 'Jugar', size: 'md', attrs: { 'data-focus-key': 'gigante' }, onClick: () => jugar(giant.play) }));
+      giant.stars ? null : h('span.cruc-aviso-gig__marco', { role: 'img', aria: { label: 'Ganas este marco' } }, framePic(ctx, m.id)),
+      Button({ label: giant.started ? 'Seguir' : 'Jugar', size: 'md', attrs: { 'data-focus-key': 'gigante' }, onClick: () => goToGiant(ctx, { map: m.id, giant, go: () => jugar(giant.play) }) }));
   }
 
   /* ───────── el de cada día ───────── */

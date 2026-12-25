@@ -21,6 +21,9 @@ export const RUTA_CAMINO = ROUTES.some(([ruta]) => ruta === '/niveles') ? '/nive
 
 export const CSS_PIEZAS = '/css/views/tienda-piezas.css';
 
+/** El mapa de cada crucigrama gigante, en corto: tiene que caber en la chapa de una tarjeta. */
+const DE_MAPA = { barrio: 'del barrio', campamento: 'del campamento', atracciones: 'del parque', pirata: 'de la isla', abuela: 'de la abuela', hotel: 'del hotel', teatro: 'del teatro', detectives: 'de detectives', puerto: 'del puerto', jardin: 'del jardín', jugueteria: 'de los juguetes', robots: 'de los robots' };
+
 /** Secciones de la tienda (en orden) y tipo de artículo de cada una. */
 export const SECCIONES = [
   { id: 'planetas', kind: 'pack', label: 'Planetas' },
@@ -135,7 +138,7 @@ export function comoSeConsigue(regla, volver = null) {
     case 'streak': return { corto: `${regla.value} días seguidos`, icono: 'fuego', ir: { label: 'Ver mi racha', icon: 'calendario', to: '/recompensa-diaria' } };
     case 'achievement': return { corto: 'Con un logro', icono: 'logros', ir: { label: 'Ver logros', icon: 'logros', to: '/logros' } };
     case 'league': return { corto: `Liga ${LEAGUES.find((l) => l.id === regla.value)?.name ?? ''}`.trim(), icono: 'trofeo', ir: { label: 'Jugar online', icon: 'online', to: '/online' } };
-    case 'giant': return { corto: 'Con un gigante', icono: 'escudo', ir: { label: 'Ver su mapa', icon: 'aventura', to: `/crucigramas/mapas/${regla.value}` } };
+    case 'giant': return { corto: `Gigante ${DE_MAPA[regla.value] ?? 'de un mapa'}`, icono: 'escudo', ir: { label: 'Ver su mapa', icon: 'aventura', to: `/crucigramas/mapas/${regla.value}` } };
     case 'chest': return { corto: 'En cofres', icono: 'cofre-oro', ir: { label: 'Ver cofres', icon: 'cofre-oro', to: '/tienda', query: { seccion: 'cofres' } } };
     default: return { corto: 'Se gana jugando', icono: 'jugar', ir: { label: 'Ver misiones', icon: 'misiones', to: '/misiones' } };
   }

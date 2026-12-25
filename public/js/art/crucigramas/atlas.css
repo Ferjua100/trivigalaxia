@@ -26,6 +26,8 @@
 .cru-sello__estrellas { display: inline-flex; align-items: center; gap: .1rem; }
 .cru-sello__estrella { width: 1.15em; height: 1.15em; }
 .cru-sello.es-completo .cru-sello__papel { background: #FFF3C9; }
+.cru-sello.es-coronado .cru-sello__papel { background: linear-gradient(135deg, #FFF0A8, #F2AE1D 42%, #FFE27A 58%, #D9981B); }
+.cru-sello.es-coronado :is(.cru-sello__nombre, .cru-sello__cuenta) { color: #3B2412; }
 .cru-matasellos { position: absolute; right: -.4rem; top: -.5rem; width: 58%; height: auto; transform: rotate(-14deg); pointer-events: none; }
 .cru-sello .cru-matasellos { background: radial-gradient(circle at 33% 50%, rgba(255, 250, 235, .93) 0 31%, transparent 32%); }
 .cru-sello.es-actual .cru-sello__papel { background: #FFD23F; }

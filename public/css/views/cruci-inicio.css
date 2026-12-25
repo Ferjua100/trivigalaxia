@@ -58,6 +58,7 @@
 /* ---------- un gigante esperando (docs/CRUCIGRAMAS.md §13.9) ---------- */
 .cruc-aviso-gig { display: flex; align-items: center; gap: .9rem; padding: .7rem 1.1rem .8rem .8rem; border-radius: 1.4rem; background: linear-gradient(180deg, #FFE792, #F2AE1D); color: #3F2400; box-shadow: inset 0 2px 0 #fff, 0 .3rem 0 #9A5F00; }
 .cruc-aviso-gig__dibujo { flex: none; width: clamp(4rem, 12vw, 5.4rem); margin-block: -.9rem -.2rem; } .cruc-aviso-gig__texto { flex: 1; min-width: 0; }
+.cruc-aviso-gig__marco { flex: none; width: 4.2rem; } .cruc-aviso-gig__marco > svg { display: block; width: 100%; height: auto; overflow: visible; } @media (max-width: 30rem) { .cruc-aviso-gig { gap: .6rem; padding-inline: .7rem; } .cruc-aviso-gig__dibujo { display: none; } }
 .cruc-aviso-gig h2 { margin: 0; font: 600 var(--fs-xl)/1.1 var(--font-display); } .cruc-aviso-gig p { margin: .15rem 0 0; font: 700 var(--fs-md)/1.2 var(--font-body); } .cruc-aviso-gig .btn { flex: none; }
 @media (max-width: 61.99rem) { .cruc-aviso-gig { order: 1; } }
 .cruc-tira__coronas { display: inline-flex; align-items: center; gap: .2rem; margin-left: .5rem; } .cruc-tira__coronas .cruc-corona { width: 1.25em; }

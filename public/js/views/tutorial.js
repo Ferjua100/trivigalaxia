@@ -11,6 +11,7 @@
 // Si ya estaba hecho (se repite desde Ayuda) no toca el servidor y vuelve a donde estaba.
 
 import { control } from '/js/core/control.js';
+import { OPEN_BY_TEACHER } from '/js/core/access.js';
 import { h, useCss, fx, animate, wait, fmtNumber } from '../core/dom.js';
 import { POWERUPS, SCORING, ADVENTURE, pointsForAnswer } from '/shared/constants.js';
 import {
@@ -269,7 +270,7 @@ export default async function tutorial(ctx) {
       ficha.replaceChildren(
         h('span.tutorial-planets__big', planetEl(pack, { size: null, animated: true, face: true })),
         h('div.tutorial-planets__text', h('b', pack.name), h('span.tutorial-planets__subject', pack.subject), h('span', pack.description),
-          Chip({ icon: pack.owned ? 'check' : ico, label: pack.owned ? '¡Ya es tuyo!' : texto, variant: pack.owned || pack.unlock?.type === 'free' ? 'ok' : undefined })));
+          Chip({ icon: pack.owned ? 'check' : ico, label: pack.byTeacher ? OPEN_BY_TEACHER : pack.owned ? '¡Ya es tuyo!' : texto, variant: pack.owned || pack.unlock?.type === 'free' ? 'ok' : undefined })));
       if (sonido) { ctx.sfx.play('select'); fx.popIn(ficha.firstChild, { duration: 320 }); }
     }
     async function cargar() {

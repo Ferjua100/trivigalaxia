@@ -50,10 +50,10 @@ export function createMatchmaking(hub) {
     return entry;
   }
 
-  /** Planetas con los que se juega: los gratuitos y los que poseen todos los jugadores, si están encendidos. */
+  /** Planetas con los que se juega: los gratuitos y los que tienen todos los jugadores (un profe, todos), si están encendidos. */
   function sharedPackIds(users) {
-    const { packs, control } = ctx.services;
-    const owned = users.map((user) => new Set(packs.ownedIds(user.id)));
+    const { access, control } = ctx.services;
+    const owned = users.map((user) => new Set(access.playableIds(user.id)));
     return control.activePacks().map((pack) => pack.id).filter((id) => owned.every((set) => set.has(id)));
   }
 

@@ -41,7 +41,7 @@ content/              packs.manifest.json + packs/<id>.json + image-questions/<i
 tests/                helpers.js, fixtures/, unit/, integration/
 ```
 
-Servicios centrales (base): `events`, `users`, `wallet`, `inventory`, `packs`, `images`, `sounds`, `control`, `questions`,
+Servicios centrales (base): `events`, `users`, `wallet`, `inventory`, `packs`, `access`, `images`, `sounds`, `control`, `questions`,
 `progression`, `rewards`, `activity`. Rutas de la base: `auth`, `me`, `packs`.
 
 ## 2. Arranque y configuración
@@ -516,6 +516,19 @@ cliente. La referencia y `say` (qué se oye) no salen de aquí antes de corregir
   `startsAt` (`servedAt` + margen); una partida empezada con la versión anterior no lo tiene y sigue contando desde `servedAt`.
 - En las salas, quién puede oírlas y qué se dice si no pueden salir está en `realtime/lib/roomSounds.js`. Cada conexión lleva `sounds` (las quiere) y
   `knowsSounds` (sabe reproducirlas).
+
+### `access` — lo que puede usar una cuenta (`docs/CONTROL.md` §1.6)
+**El único sitio que sabe que una cuenta de profe lo tiene todo abierto.** No guarda nada. Quien pregunte si algo se puede **usar** pregunta aquí; quien **cuente** lo que tiene
+alguien (logros, colección, perfil, cofres, desbloqueos) pregunta a `packs.owns`, `inventory.ownsItem` o `guides.owns`, que siguen diciendo solo lo ganado o comprado.
+
+| Método | Para qué |
+|---|---|
+| `opensAll(id\|user)` | ¿lo tiene todo abierto? (Campaña, crucigramas, guías) |
+| `canPlay(userId, packId)`, `playableIds(userId)` | planetas suyos o abiertos. Si están apagados lo dice `control` |
+| `canWear(userId, kind, itemId)` | cosméticos |
+| `field(key, own, all)`, `isOwn(view)` | el campo de una vista (`owned`, `open`, `unlocked`), con `byTeacher: true` si solo está abierto por ser profe; y contar solo lo suyo sobre esas vistas |
+| `assertWorthBuying(userId)` | 409 `already_owned` (`reason: 'by_teacher'`) antes de cobrar algo que ya puede usar |
+| `takeOff(userId)` | al dejar de ser profe: lo puesto que no es suyo pasa a lo de siempre (lo llama `users.setTeacher`) |
 
 ### `control` — interruptores del profe (`docs/CONTROL.md` §1.1 y §1.2)
 

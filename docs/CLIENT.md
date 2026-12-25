@@ -544,6 +544,19 @@ offReason(error)               // 'mode_off' | 'pack_off' | 'difficulty_off' | n
   una partida, una sala, los resultados, una ventana abierta, un texto a medio escribir ni la celebración del día nuevo (`store.greeting`).
 - Los `403` con motivo ya los explica `core/launch.js` al empezar partida (y refresca la sesión); en el resto, `offReason(e)` y el mensaje del servidor.
 
+### 4.10 sexies `access.js` — lo que está abierto por ser profe
+
+Reglas en docs/CONTROL.md §1.6. El servidor lo decide y lo marca con `byTeacher: true`; aquí no se pregunta nunca por `me.isTeacher` para abrir algo.
+
+```js
+import { OPEN_BY_TEACHER, isMine, playablePacks } from '/js/core/access.js';
+OPEN_BY_TEACHER          // 'Abierto por ser profe': siempre estas palabras
+isMine(x)                // owned y no byTeacher: para CONTAR («conseguidos», «te faltan»…)
+playablePacks(me)        // ids de los planetas que puede JUGAR (openPacks ?? ownedPacks)
+```
+
+- Para saber si algo se puede **usar** basta el campo de siempre (`owned`, `open`, `unlocked`): si lleva `byTeacher`, llega en `true`.
+
 ### 4.10 ter `online/room-client.js` — la sala, y qué hacer cuando el juego se actualiza
 
 `import { roomClient as rc } from '/js/online/room-client.js'`: el único cliente de salas (su cabecera lista estado, eventos y mensajes).

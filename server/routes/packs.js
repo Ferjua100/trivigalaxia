@@ -7,7 +7,7 @@ import { v } from '../lib/validate.js';
 
 export default function register(ctx) {
   const router = Router();
-  const { packs, control } = ctx.services;
+  const { packs, control, access } = ctx.services;
 
   /** Vista para visitantes sin sesión: solo metadatos públicos (los planetas apagados por el profe no salen). */
   const anonymousView = (pack) => ({ ...packs.toPublic(pack), owned: false, off: false, unlockProgress: null, adventure: null });
@@ -23,7 +23,7 @@ export default function register(ctx) {
       // Los totales de la colección no cambian por apagar un planeta.
       totals: {
         total: list.length,
-        owned: list.filter((p) => p.owned).length,
+        owned: list.filter(access.isOwn).length,
         stars: list.reduce((sum, p) => sum + p.adventure.stars, 0),
         maxStars: list.length * ADVENTURE.levelsPerPlanet * 3,
       },

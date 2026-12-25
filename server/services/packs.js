@@ -345,19 +345,21 @@ export default function createPacksService(ctx) {
   /**
    * Todos los planetas con el estado del usuario. `off`: apagado por el profe; qué se enseña de los apagados lo
    * decide quien llama (control.isPackVisible), porque los totales de la colección cuentan siempre todos.
+   * `byTeacher`: no es suyo, pero lo tiene abierto por ser profe (services/access.js).
    * @param {object} user User interno
    */
   function listForUser(user) {
     const context = unlockContext(user);
     const adventure = adventureSummary(user.id);
+    const { access } = ctx.services, all = access.opensAll(user);
     const maxStars = ADVENTURE.levelsPerPlanet * 3;
     return loaded.packs.map((pack) => {
       const progress = adventure.get(pack.id) ?? { stars: 0, levelsCleared: 0, maxLevel: 0 };
       return {
         ...toPublic(pack),
-        owned: context.owned.has(pack.id),
+        ...access.field('owned', context.owned.has(pack.id), all),
         off: !ctx.services.control.isPackOn(pack.id),
-        unlockProgress: unlockProgress(user, pack, context),
+        unlockProgress: { ...unlockProgress(user, pack, context), ...(all && { owned: true }) },
         adventure: {
           stars: progress.stars,
           maxStars,

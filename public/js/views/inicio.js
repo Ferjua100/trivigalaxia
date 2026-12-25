@@ -33,6 +33,7 @@ import { GuideSwitch } from '/js/ui/guides.js';
 import { SOLO_MODES, LEAGUES, leagueFor } from '/shared/constants.js';
 import { startGame, resumeGame } from '/js/core/launch.js';
 import { control, onControl } from '/js/core/control.js';
+import { playablePacks } from '/js/core/access.js';
 import {
   missionIcon, pl, Countdown, snapshot, applyWallet, isBigReward, dayRewardText, installNavBadges, loadErrorSmall, actionError, CHEST_ICON, chestName,
 } from './inicio/comun.js';
@@ -169,8 +170,8 @@ export default async function inicio(ctx) {
 
   /* ---------- ¡JUGAR! ---------- */
   function quickConfig() {
-    const u = me(), owned = new Set(u.ownedPacks ?? []);
-    const packIds = (u.settings?.lastPacks ?? []).filter((id) => owned.has(id) && control.packOn(id));
+    const u = me(), playable = new Set(playablePacks(u));
+    const packIds = (u.settings?.lastPacks ?? []).filter((id) => playable.has(id) && control.packOn(id));
     return packIds.length ? { mode: 'classic', packIds, difficulty: control.effective(u.settings?.difficulty ?? 'auto') } : null;
   }
   let launching = false;
@@ -295,7 +296,7 @@ export default async function inicio(ctx) {
     if (sig === modesSig) return;
     modesSig = sig;
     const t = S.adventure?.totals, dest = nextDestination();
-    const ownedLevels = (t?.ownedPlanets ?? u.ownedPacks?.length ?? 4) * 10;
+    const ownedLevels = (u.openPacks?.length ?? t?.ownedPlanets ?? u.ownedPacks?.length ?? 4) * 10;       // los que puede jugar
     const campana = ModeCard({
       title: 'Campaña', tone: 'violet', href: '#/aventura',
       sub: t ? `${fmtNumber(t.levelsCleared)} de ${fmtNumber(ownedLevels)} niveles` : plural(u.stars ?? 0, 'estrella', 'estrellas'),

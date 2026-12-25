@@ -138,6 +138,7 @@
 .tienda-detail__where { margin-top: .55rem; font: 700 var(--fs-sm)/1.35 var(--font-body); color: var(--text-dim); }
 .tienda-pill--short { background: var(--surface-sunk); box-shadow: inset 0 0 0 1.5px var(--line); }
 .tienda-pill--owned { background: var(--ok); color: var(--ok-ink); font-size: var(--fs-sm); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .35); }
+.tienda-pill--open { box-shadow: inset 0 0 0 1.5px var(--ok); font: 800 var(--fs-sm)/1.2 var(--font-body); color: var(--text); }
 .tienda-pill--lock { background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1.5px var(--line); font: 800 var(--fs-xs)/1.2 var(--font-body); color: var(--text); white-space: normal; text-align: center; text-wrap: balance; }
 .tienda-pill--lock > svg { flex: none; }
 .tienda-mini { display: block; width: 72%; height: .42rem; border-radius: 99px; overflow: hidden; background: var(--surface-sunk); box-shadow: inset 0 0 0 1px var(--line); }

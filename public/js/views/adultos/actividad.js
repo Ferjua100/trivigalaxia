@@ -157,7 +157,7 @@ export function Actividad(ctx, z) {
     const top = [...owned].sort((a, b) => b.stars - a.stars || b.levelsCleared - a.levelsCleared).slice(0, 4);
     return Panel({ pad: 'md', class: 'adultos-camp', title: 'Campaña', icon: 'aventura' },
       h('div.adultos-camp__sum',
-        h('div.adultos-camp__big', icon('estrella', { size: 38 }), h('span', h('b.t-num', fmtNumber(t.stars)), ` de ${fmtNumber(maxOwned)} estrellas posibles en sus ${owned.length} planetas`)),
+        h('div.adultos-camp__big', icon('estrella', { size: 38 }), h('span', h('b.t-num', fmtNumber(t.stars)), ` de ${fmtNumber(maxOwned)} estrellas posibles en ${owned.some((p) => p.byTeacher) ? 'los' : 'sus'} ${owned.length} planetas`)),
         ProgressBar({ value: t.stars / maxOwned, color: 'coin', size: 'md', ariaLabel: 'Estrellas de Campaña conseguidas' }),
         h('p.adultos-camp__facts',
           h('span', h('b.t-num', fmtNumber(t.levelsCleared)), ' niveles superados'), h('span', h('b.t-num', fmtNumber(t.bossesBeaten)), ' jefes vencidos'),

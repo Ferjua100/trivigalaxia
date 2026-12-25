@@ -145,6 +145,44 @@ El servidor manda: el cliente oculta, pero cada regla se comprueba al empezar pa
 - **Crucigramas** (docs/CRUCIGRAMAS.md §6.8): en el panel van en su propio apartado. Apagado el juego, el interruptor de su online queda en gris y sin efecto. Al alumno que esté dentro
   se le avisa y va al inicio del Trivial (lo que tenga en marcha lo termina), y deja de salir la pantalla de elegir juego: con un solo juego se entra directo a él.
 
+### 1.6 La cuenta de profe lo tiene todo abierto
+Decisión del dueño: «que la cuenta de profe tenga todo desbloqueado para enseñarlo».
+
+- **Qué se abre**: los 24 planetas y los que se añadan (los de la tienda y los que se ganan), todos los niveles y jefes de la Campaña, todos los mapas,
+  zonas, crucigramas, gigantes y el nivel experto de Crucigramas (y sus fondos en los crucigramas para amigos), los guías (también Suspiro, fuera de
+  temporada), los avatares, marcos, temas y títulos (también los de liga, logro, cofre y gigante). Los paquetes de otros profes en la tienda ya lo estaban (§1.3).
+- **Es un permiso que se calcula, no un regalo que se guarda.** No entra nada en su inventario ni se gastan monedas, y no suben el nivel, los logros, las
+  misiones, las estrellas, las coronas ni ningún contador. Vale también para las cuentas de profe que ya existían, sin migración.
+- **Abierto no es hecho ni es suyo.** Su progreso se ve como es. «Planetas conseguidos», la colección («6 / 28»), el perfil público, las estadísticas, los informes, la
+  exportación de datos, los cofres y las clasificaciones cuentan solo lo que ha ganado o comprado. Lo que se gane jugando (también en algo que solo tenía abierto) es
+  suyo de verdad, como para cualquiera: si con las estrellas de un planeta abierto llega a las que pide otro, ese otro se lo queda.
+- **No se le cobra lo que ya puede usar**: comprar un planeta, un cosmético o un guía da 409 `already_owned`, `reason: 'by_teacher'`, sin tocar las monedas. Los
+  cofres, los comodines, la ruleta y las ayudas de crucigramas siguen igual: son cosas que se gastan. La prueba del día no la necesita (409 `already_owned`) y no se la gasta.
+- **Apagado no es bloqueado**: lo que se apaga en el panel (§1.1 y §1.2) sigue apagado también para él. En la tienda, un planeta apagado que no es suyo de verdad no sale.
+- **El calendario no cambia**: el crucigrama del día de mañana sigue siendo mañana, para todos.
+- **Al activarla** (Zona de adultos) se abre todo en el momento. **Al desactivarla** vuelve a tener solo lo suyo: lo que llevara puesto sin ser suyo pasa a ser lo de
+  siempre (Lumi, marco básico, tema Galaxia, título de novato) y lo cerrado da 403 otra vez, también un crucigrama que hubiera empezado como profe. La partida o el
+  crucigrama que tenga en ese momento en pantalla se puede terminar (como en §1.1), y lo que hizo mientras tanto sigue hecho. Si vuelve a ser profe, encuentra a medias lo que dejó a medias.
+  Una sala que ya tuviera en espera se juega con los planetas que tenía puestos, pero no admite otros que no sean suyos. (Solo se le cambia lo puesto al mover el interruptor con esta
+  versión: si se vuelve a una anterior, se le quita allí y se actualiza de nuevo, basta con ponerlo y quitarlo otra vez.)
+- **Los alumnos no ganan nada.** En una sala privada, un tablero o la batalla rápida valen los planetas que puede jugar quien los pone, como siempre: los que lleve
+  un profe se juegan allí, y nadie se los queda. Ninguna respuesta de la API ni del socket cambia para ellos.
+
+**En el código** lo decide un solo sitio, `server/services/access.js`. Quien pregunte si algo se puede **usar** pregunta a `access` (`canPlay`, `playableIds`, `canWear`,
+`opensAll`); quien **cuente** lo que tiene alguien pregunta a `packs.owns`, `inventory.ownsItem`, `guides.owns` o a las estrellas, que no saben nada de esto. Algo nuevo que se
+desbloquee tiene que hacer lo mismo. Pruebas: `tests/integration/profe-abierto.test.js` y, en el navegador, `profe-abierto-navegador.test.js`.
+
+**En la API**, lo que solo está abierto por ser profe sale con el campo de siempre en `true` (`owned`, `open`, `unlocked`), para que lo abra también una pestaña de la versión
+anterior, y además con **`byTeacher: true`**. Ese campo no aparece si es suyo de verdad, ni nunca en la cuenta de un alumno. `GET /api/me` añade `openPacks` (los
+planetas que puede jugar) solo a los profes; `ownedPacks` sigue siendo lo suyo.
+
+**En las pantallas** se dice en pocos sitios, con las mismas palabras («Abierto por ser profe», `public/js/core/access.js`):
+- **Panel del profe**: una línea bajo el título. **Zona de adultos → Cuenta de profe**: qué abre el interruptor y qué pasa al quitarlo. **Ayuda**: un punto en la parte de profes.
+- **Tienda y colección**: un grupo propio, aparte de «Ya son tuyos» y «Los tienes», que cuentan solo lo suyo. En la tienda, pastilla «Abierto» en vez del precio, y en la ficha cómo lo
+  consigue un alumno. Sin botón de comprar, tampoco en la oferta del día. **Campaña**: bajo el camino de niveles, que puede entrar en cualquiera y cómo los abren sus alumnos.
+- En lo demás no hay carteles: ni candados ni «Te faltan…». Lo no hecho sigue con sus estrellas vacías y sus 0/20, y el botón de jugar propone lo primero sin hacer.
+- **No se celebra que se abra**: ni al entrar por primera vez, ni al activar la cuenta, ni al terminar un crucigrama. Lo que se gana de verdad (nivel, logros, estrellas, marcos) se celebra como siempre.
+
 ## 2. Constantes (`shared/constants.js` → `CONTROL`)
 
 `switchableModes [...], switchableDifficulties [2,3,4], packPriceMax 5000, packPriceDefault 500, storeMinQuestions 10, giftMax 500,

@@ -101,7 +101,7 @@ export default function createGuidesService(ctx) {
   function choose(userId, id) {
     const { name, hint } = requireGuide(id);
     return ctx.tx(() => {
-      if (!owns(userId, id)) throw errors.locked(`${name} todavía no está contigo. ${hint}.`);
+      if (!owns(userId, id) && !ctx.services.access.opensAll(userId)) throw errors.locked(`${name} todavía no está contigo. ${hint}.`);
       sql.choose.run(id, ctx.now(), userId);
       sql.see.run(ctx.now(), userId, id);
       return { equipped: ctx.services.users.getById(userId).equipped };
@@ -137,13 +137,14 @@ export default function createGuidesService(ctx) {
 
   function view(user, guide, mine) {
     const { id, name, obtain, hint, openHint } = guide;
-    const owned = id === DEFAULT_GUIDE || mine.has(id);
+    const { access } = ctx.services, all = access.opensAll(user);
+    const own = id === DEFAULT_GUIDE || mine.has(id), owned = own || all;
     const open = obtain.type === 'season' ? seasonOpen() : undefined;
     const blocked = owned ? null : blockedBy(user, obtain);
     return {
-      id, name, owned, obtain, hint: open ? openHint : hint,
+      id, name, ...access.field('owned', own, all), obtain, hint: open ? openHint : hint,
       ...(open !== undefined && { open }),
-      ...(!owned && PROGRESS[obtain.type] && { progress: PROGRESS[obtain.type](user, obtain) }),
+      ...(!own && PROGRESS[obtain.type] && { progress: PROGRESS[obtain.type](user, obtain) }),
       ...(obtain.type === 'coins' && { price: { currency: 'coins', amount: obtain.price }, canAfford: !owned && user.coins >= obtain.price }),
       ...(blocked && { blocked }),
     };

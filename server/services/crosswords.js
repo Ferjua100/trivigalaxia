@@ -57,10 +57,10 @@ export default function createCrosswordsService(ctx) {
 
   // ───────────────────────── lo que lleva hecho ─────────────────────────
 
-  /** Sus mapas: { done, stars, maps: Map(id → { levels: Map(n → { stars, started }), zones: [n×4], done, stars }) }. */
+  /** Sus mapas: { all, done, stars, maps: Map(id → { levels: Map(n → { stars, started }), zones: [n×4], done, stars }) }. `all`: lo tiene todo abierto (services/access.js). */
   function progressOf(userId) {
     const byMap = new Map(CROSSWORD_MAPS.map((map) => [map.id, { levels: new Map(), zones: ZONES.map(() => 0), done: 0, stars: 0 }]));
-    const out = { done: 0, stars: 0, maps: byMap };
+    const out = { all: ctx.services.access.opensAll(userId), done: 0, stars: 0, maps: byMap };
     for (const row of sql.levels.all(userId)) {
       const where = parsePuzzleId(row.play);
       if (!where) continue;
@@ -87,15 +87,15 @@ export default function createCrosswordsService(ctx) {
   const crownsIn = (levels) => [...levels.values()].filter(({ crown }) => crown).length;
 
   function mapView({ id, order }, progress, extras) {
-    const { done, stars, zones } = progress.maps.get(id);
-    const open = mapOpen(order, progress.done), missing = missingForExtras(done);
+    const { all } = progress, { done, stars, zones } = progress.maps.get(id), { field } = ctx.services.access;
+    const own = mapOpen(order, progress.done), lacking = missingForExtras(done), missing = all ? 0 : lacking;
     const { stars: giantStars = 0, started = false } = extras.giants.get(id) ?? {};
     return {
-      id, order, open, missing: Math.max(0, doneToOpenMap(order) - progress.done), done, stars,
-      zones: open ? ZONES.map((zone) => ({ zone, open: zoneOpen(zone, zones), done: zones[zone - 1] })) : [],
+      id, order, ...field('open', own, all), missing: all ? 0 : Math.max(0, doneToOpenMap(order) - progress.done), done, stars,
+      zones: own || all ? ZONES.map((zone) => ({ zone, ...field('open', own && zoneOpen(zone, zones), all), done: zones[zone - 1] })) : [],
       // null: ese mapa todavía no lo tiene escrito, y no se enseña ni cerrado
-      giant: content.hasGiant(id) ? { play: giantPuzzleId(id), open: missing === 0, started, stars: giantStars, missing } : null,
-      expert: content.hasExpert(id) ? { open: missing === 0, crowns: crownsIn(extras.experts.get(id)), missing } : null,
+      giant: content.hasGiant(id) ? { play: giantPuzzleId(id), ...field('open', lacking === 0, all), started, stars: giantStars, missing } : null,
+      expert: content.hasExpert(id) ? { ...field('open', lacking === 0, all), crowns: crownsIn(extras.experts.get(id)), missing } : null,
     };
   }
 
@@ -105,24 +105,30 @@ export default function createCrosswordsService(ctx) {
       if (where.day > today()) throw errors.locked('Ese crucigrama todavía no ha llegado. ¡Vuelve ese día!', { reason: 'not_yet' });
       return;
     }
-    const progress = progressOf(userId);
+    const closed = whyClosed(where, progressOf(userId));
+    if (closed) throw closed;
+  }
+
+  /** El error 'locked' de un crucigrama que se abre jugando (los del día, no), o null si con ese progreso está abierto. */
+  function whyClosed(where, progress) {
+    if (progress.all || where.kind === 'daily') return null;
     if (where.kind === 'giant' || where.kind === 'expert') {
       const missing = missingForExtras(progress.maps.get(where.map).done);
-      if (missing) throw errors.locked(`${left(missing)} para abrir ${where.kind === 'giant' ? 'el gigante' : 'el nivel experto'}.`, { reason: where.kind, missing });
-      return;
+      return missing ? errors.locked(`${left(missing)} para abrir ${where.kind === 'giant' ? 'el gigante' : 'el nivel experto'}.`, { reason: where.kind, missing }) : null;
     }
     const { order } = CROSSWORD_MAPS.find((map) => map.id === where.map);
     const missing = doneToOpenMap(order) - progress.done;
-    if (missing > 0) throw errors.locked(`${left(missing)} para abrir este mapa.`, { reason: 'map', missing });
+    if (missing > 0) return errors.locked(`${left(missing)} para abrir este mapa.`, { reason: 'map', missing });
     const { zones } = progress.maps.get(where.map);
-    if (zoneOpen(where.zone, zones)) return;
+    if (zoneOpen(where.zone, zones)) return null;
     const lacking = zones.slice(0, where.zone - 1).reduce((sum, n) => sum + Math.max(0, CROSSWORDS.donePerZone - n), 0);
-    throw errors.locked(`${left(lacking)} para abrir esta zona.`, { reason: 'zone', missing: lacking });
+    return errors.locked(`${left(lacking)} para abrir esta zona.`, { reason: 'zone', missing: lacking });
   }
 
   /** El siguiente abierto y sin terminar de ese mapa, después de `n` (y si no queda, desde el principio); null si no hay. */
-  function nextLevel(map, n, { levels, zones }) {
-    const next = after(n).find((level) => !levels.get(level)?.stars && zoneOpen(zoneOf(level), zones));
+  function nextLevel(map, n, { all, maps: byMap }) {
+    const { levels, zones } = byMap.get(map);
+    const next = after(n).find((level) => !levels.get(level)?.stars && (all || zoneOpen(zoneOf(level), zones)));
     return next ? mapPuzzleId(map, next) : null;
   }
   /** Los niveles de un mapa a partir del siguiente a `n`, dando la vuelta. */
@@ -156,13 +162,13 @@ export default function createCrosswordsService(ctx) {
   }
 
   /** Lo último que dejó a medias y todavía puede seguir; null si nada. */
-  function resumeView(userId) {
+  function resumeView(userId, progress) {
     for (const row of sql.started.all(userId)) {
       const where = parsePuzzleId(row.puzzle), puzzle = content.get(row.puzzle);
       const board = parseJson(row.state);
       if (!puzzle || !boardFits(puzzle, board)) continue;
       const sent = SENT_PLAY.exec(row.play);
-      if (sent && !ctx.services.crosswordSends?.forPlay(userId, Number(sent[1]))) continue;
+      if (sent ? !ctx.services.crosswordSends?.forPlay(userId, Number(sent[1])) : whyClosed(where, progress)) continue;
       return {
         play: row.play, kind: sent ? 'sent' : where.kind, message: where.kind === 'message', map: puzzle.map, n: puzzle.n, day: where.day ?? null,
         rowsDone: board.rows.filter((r) => r.by !== null).length, rows: puzzle.rows.length,
@@ -188,7 +194,7 @@ export default function createCrosswordsService(ctx) {
     const progress = progressOf(user.id), extras = extrasOf(user.id);
     return {
       clues: clueLevel(user.grade, user.settings.crosswordClues), done: progress.done, stars: progress.stars,
-      daily: dailyView(user.id), resume: resumeView(user.id), maps: maps.map((map) => mapView(map, progress, extras)),
+      daily: dailyView(user.id), resume: resumeView(user.id, progress), maps: maps.map((map) => mapView(map, progress, extras)),
       bag: crosswordHelps.bag(user.id), bar: crosswordHelps.bar(user.id), sends: crosswordSends?.countNews(user.id) ?? 0,
       online: { on: control.isModeOn('crosswords-online'), canRooms: user.onlinePermission !== 'off', canQuick: user.onlinePermission === 'all' },
     };
@@ -301,8 +307,9 @@ export default function createCrosswordsService(ctx) {
       const at = locate(user.id, play);
       let row = sql.get.get(user.id, at.play);
       let renewed = false;
+      // También con la jugada ya creada: quien ha dejado de ser profe vuelve a tener solo lo que ha abierto jugando.
+      if (at.kind !== 'sent' && !(row && at.kind === 'daily')) assertOpen(user.id, at.where);
       if (!row) {
-        if (at.kind !== 'sent') assertOpen(user.id, at.where);
         sql.insert.run({ userId: user.id, play: at.play, puzzle: at.puzzle.id, state: JSON.stringify(newBoard(at.puzzle)), now: ctx.now() });
       } else if (row.state === null) {
         if (again && (at.kind !== 'sent' || at.send)) save(user.id, at.play, newBoard(at.puzzle));
@@ -424,7 +431,7 @@ export default function createCrosswordsService(ctx) {
       const extra = { zoneDone: false, mapDone: false, openedZone: null, openedMaps: [], openedGiant: null, openedExpert: null, daily: null, crown: null, frame: null, next: null };
 
       if (row.timesDone === 0 && kind === 'map') Object.assign(extra, afterMapLevel(puzzle, before, progressOf(userId)));
-      if (kind === 'map') extra.next = nextLevel(puzzle.map, puzzle.n, progressOf(userId).maps.get(puzzle.map));
+      if (kind === 'map') extra.next = nextLevel(puzzle.map, puzzle.n, progressOf(userId));
       if (extra.zoneDone) {
         parts.zone = CROSSWORD_PRIZES.zoneCoins;
         got = mergeRewards(got, rewards.grant(userId, { coins: parts.zone }, { reason: 'crossword_zone' }));
@@ -497,6 +504,7 @@ export default function createCrosswordsService(ctx) {
   function afterMapLevel(puzzle, before, now) {
     const was = before.maps.get(puzzle.map).zones, zones = now.maps.get(puzzle.map).zones;
     const mapDone = now.maps.get(puzzle.map).done === CROSSWORDS.perMap;
+    if (now.all) return { zoneDone: zones[puzzle.zone - 1] === CROSSWORDS.perZone, mapDone };      // no se le abre nada: ya lo tenía abierto
     return {
       zoneDone: zones[puzzle.zone - 1] === CROSSWORDS.perZone,
       mapDone,
@@ -524,7 +532,7 @@ export default function createCrosswordsService(ctx) {
     const progress = progressOf(userId);
     let best = null;
     for (const map of maps) {
-      if (!mapOpen(map.order, progress.done)) continue;
+      if (!progress.all && !mapOpen(map.order, progress.done)) continue;
       const mapLeft = CROSSWORDS.perMap - progress.maps.get(map.id).done;
       if (mapLeft && (!best || mapLeft < best.left)) best = { map: map.id, left: mapLeft };
     }
@@ -544,10 +552,10 @@ export default function createCrosswordsService(ctx) {
     };
   }
 
-  /** Los mapas que tiene abiertos, en su orden: los fondos que puede elegir para un mensaje secreto. */
+  /** Los mapas que tiene abiertos (un profe, todos), en su orden: los fondos que puede elegir para un mensaje secreto. */
   function openMaps(userId) {
-    const { done } = progressOf(userId);
-    return maps.filter(({ order }) => mapOpen(order, done)).map((map) => map.id);
+    const { all, done } = progressOf(userId);
+    return maps.filter(({ order }) => all || mapOpen(order, done)).map((map) => map.id);
   }
 
   const dailyStatus = (userId) => dailyView(userId)?.status ?? null;

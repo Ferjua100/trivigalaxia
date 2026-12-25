@@ -11,6 +11,7 @@
 import { h, animate } from '/js/core/dom.js';
 import { avatarEl, planetEl, chestEl, icon } from '/js/art/index.js';
 import { control } from '/js/core/control.js';
+import { isMine } from '/js/core/access.js';
 import { findItem, THEMES } from '/shared/catalog.js';
 import { LEAGUES } from '/shared/constants.js';
 import { ROUTES } from '/js/core/routes.js';
@@ -38,10 +39,10 @@ export const seccionDe = (kind) => SECCIONES.find((s) => s.kind === kind)?.id ??
 
 /**
  * Un cofre de GET /api/shop sin prometer lo que hoy no puede salir: ni la ruleta si está apagada, ni un planeta si no queda
- * ninguno por conseguir (los tiene todos, o el profe ha apagado los que le faltan). `packs`: los de la misma respuesta.
+ * ninguno por conseguir (son suyos todos, o el profe ha apagado los que le faltan). `packs`: los de la misma respuesta.
  */
 export function cofreHonesto(chest, packs = []) {
-  const queda = packs.some((p) => ['coins', 'gems'].includes(p.unlock?.type) && !p.owned && !p.off);
+  const queda = packs.some((p) => ['coins', 'gems'].includes(p.unlock?.type) && !isMine(p) && !p.off);
   return {
     ...chest,
     howTo: chest.id === 'wood' && !control.modeOn('wheel') ? 'Se gana con las misiones diarias y en el Camino de niveles.' : chest.howTo,

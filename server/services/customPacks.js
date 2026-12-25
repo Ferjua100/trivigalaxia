@@ -201,7 +201,7 @@ export default function createCustomPacksService(ctx) {
   function accessOf(row, userId) {
     if (!row || userId === null || userId === undefined) return null;
     if (row.user_id === userId) return row.author_teacher ? 'ok' : 'old';
-    if (ctx.services.users.getById(userId)?.isTeacher) {
+    if (ctx.services.access.opensAll(userId)) {
       if (isOn(row)) return 'ok';
       return row.store_since !== null && row.author_teacher ? 'off' : null;
     }
@@ -415,7 +415,7 @@ export default function createCustomPacksService(ctx) {
     const row = rowOf(publicPackId);
     if (!row || (row.store_since === null && row.user_id !== userId)) throw errors.notFound('Ese paquete no está en la tienda.');
     if (row.user_id === userId) throw errors.alreadyOwned('¡Ese paquete lo has hecho tú!');
-    if (ctx.services.users.getById(userId)?.isTeacher) throw errors.alreadyOwned('A los profes no les hace falta comprar paquetes.');
+    if (ctx.services.access.opensAll(userId)) throw errors.alreadyOwned('A los profes no les hace falta comprar paquetes.');
     if (sql.owns.get(userId, row.id)) throw errors.alreadyOwned('¡Ese paquete ya es tuyo!');
     if (!isOn(row)) throw errors.locked(PACK_OFF, { reason: 'pack_off', packId: publicPackId });
     const pack = baseView(row);

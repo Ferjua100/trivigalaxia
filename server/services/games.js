@@ -35,7 +35,7 @@ const MAX_REMEMBERED_PACKS = 30;     // tope del ajuste lastPacks (services/user
  * @param {{ db: import('better-sqlite3').Database, tx: Function, now: () => number, log: any, registry: any, services: any }} ctx
  */
 export default function createGamesService(ctx) {
-  const { users, packs, control, questions, images, sounds, inventory, rewards, activity, events } = ctx.services;
+  const { users, packs, access, control, questions, images, sounds, inventory, rewards, activity, events } = ctx.services;
   const engine = createSoloEngine(ctx);
   const store = createGameStore(ctx);
   const sql = {
@@ -235,7 +235,7 @@ export default function createGamesService(ctx) {
     if (input.mode !== 'classic') throw errors.validation('La prueba del día solo vale para una partida rápida.', { field: 'trial' });
     if (input.packIds.length !== 1) throw errors.validation('La prueba del día es con un solo planeta.', { field: 'packIds' });
     const pack = requireActivePack(input.packIds[0]);
-    if (packs.owns(user.id, pack.id)) throw errors.alreadyOwned('¡Ese planeta ya es tuyo! No necesitas la prueba.', { packId: pack.id });
+    if (access.canPlay(user.id, pack.id)) throw errors.alreadyOwned('¡Ese planeta ya es tuyo! No necesitas la prueba.', { packId: pack.id });
     const usedMessage = 'Ya has usado la prueba de hoy. ¡Mañana podrás probar otro planeta!';
     if (packs.trialPackToday(user.id) !== null) throw errors.conflict(usedMessage, { reason: 'trial_used' });
     return {
@@ -257,7 +257,7 @@ export default function createGamesService(ctx) {
         continue;
       }
       requireActivePack(packId);
-      if (!packs.owns(user.id, packId)) throw errors.locked('Ese planeta todavía no es tuyo.', { packId });
+      if (!access.canPlay(user.id, packId)) throw errors.locked('Ese planeta todavía no es tuyo.', { packId });
     }
     return { state: { packIds: input.packIds, difficulty: chosenDifficulty(user, input) } };
   }
@@ -327,7 +327,7 @@ export default function createGamesService(ctx) {
     const packId = input.packId ?? input.packIds?.[0];
     if (!packId) throw errors.validation('Elige un planeta.', { field: 'packId' });
     requireActivePack(packId);
-    if (!packs.owns(user.id, packId)) throw errors.locked('Ese planeta todavía no es tuyo.', { packId });
+    if (!access.canPlay(user.id, packId)) throw errors.locked('Ese planeta todavía no es tuyo.', { packId });
     if (!adventure.isValidLevel(input.level)) throw errors.validation('Elige un nivel del planeta.', { field: 'level' });
     if (!adventure.isUnlocked(user.id, packId, input.level)) {
       throw errors.locked('Ese nivel todavía está cerrado. ¡Supera antes el anterior!', { packId, level: input.level });

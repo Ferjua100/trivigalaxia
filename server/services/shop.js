@@ -95,13 +95,14 @@ export default function createShopService(ctx) {
   function itemsFor(user, offer = dailyOffer()) {
     const owned = ctx.services.inventory.itemsByKind(user.id);
     const level = levelFromXp(user.xp).level;
+    const { access } = ctx.services, all = access.opensAll(user);
     const result = {};
     for (const kind of ITEM_KINDS) {
       const mine = new Set(owned[kind]);
       // el marco de un gigante que aún no está escrito no se puede ganar: no se enseña (docs/CRUCIGRAMAS.md §13)
       const shown = CATALOG[kind].filter(({ id, obtain }) => obtain.type !== 'giant' || mine.has(id) || ctx.services.crosswordContent.hasGiant(obtain.value));
       result[kind] = shown.map((item) => {
-        const has = mine.has(item.id);
+        const own = mine.has(item.id), has = own || all;
         const price = priceFor(kind, item.id, item.obtain, offer);
         return {
           kind,
@@ -109,7 +110,7 @@ export default function createShopService(ctx) {
           name: item.name,
           rarity: item.rarity,
           obtain: item.obtain,
-          owned: has,
+          ...access.field('owned', own, all),
           equipped: user.equipped[kind] === item.id,
           state: stateOf(has, item.obtain),
           price,
@@ -122,13 +123,13 @@ export default function createShopService(ctx) {
     return result;
   }
 
-  /** Los planetas apagados no se venden: solo salen los que el jugador ya tiene, con `off`. */
+  /** Los planetas apagados no se venden: solo salen los que el jugador ya tiene de verdad, con `off`. */
   function packsFor(user, offer) {
-    return ctx.services.packs.listForUser(user).filter((pack) => pack.owned || !pack.off).map((pack) => {
+    return ctx.services.packs.listForUser(user).filter((pack) => ctx.services.access.isOwn(pack) || !pack.off).map((pack) => {
       const price = priceFor('pack', pack.id, pack.unlock, offer);
-      const { id, order, name, subject, description, emoji, colors, style, unlock, questionCounts, owned, off, unlockProgress } = pack;
+      const { id, order, name, subject, description, emoji, colors, style, unlock, questionCounts, owned, byTeacher, off, unlockProgress } = pack;
       return {
-        id, order, name, subject, description, emoji, colors, style, unlock, questionCounts, owned, off, unlockProgress,
+        id, order, name, subject, description, emoji, colors, style, unlock, questionCounts, owned, ...(byTeacher && { byTeacher }), off, unlockProgress,
         state: stateOf(owned, unlock),
         price,
         canAfford: !owned && canAfford(user, price),
@@ -180,7 +181,7 @@ export default function createShopService(ctx) {
     const offered = offer && (offer.kind === 'pack' ? packs.find((p) => p.id === offer.id) : items[offer.kind].find((i) => i.id === offer.id));
     return {
       day: gameDay(now),
-      offer: offer ? { ...offer, owned: Boolean(offered?.owned), canAfford: !offered?.owned && user.coins >= offer.price, endsInMs: msUntilNextGameDay(now) } : null,
+      offer: offer ? { ...offer, owned: Boolean(offered?.owned), ...(offered?.byTeacher && { byTeacher: true }), canAfford: !offered?.owned && user.coins >= offer.price, endsInMs: msUntilNextGameDay(now) } : null,
       packs,
       teacherPacks: teacherPacksFor(user),
       items,
@@ -196,7 +197,7 @@ export default function createShopService(ctx) {
 
   /** Resuelve qué se compra: precio total, moneda y lote a entregar. Lanza los errores de negocio. */
   function resolveOrder(userId, kind, id, qty, offer) {
-    const { packs, inventory, control } = ctx.services;
+    const { access, packs, inventory, control } = ctx.services;
     const single = () => { if (qty !== 1) throw errors.validation('Eso solo se puede comprar de uno en uno.', { field: 'qty' }); };
     if (isTeacherPack(kind, id)) {
       single();
@@ -208,6 +209,7 @@ export default function createShopService(ctx) {
       const pack = packs.get(id);
       if (!pack) throw errors.notFound('Ese planeta no existe.');
       if (packs.owns(userId, id)) throw errors.alreadyOwned('¡Ese planeta ya es tuyo!');
+      access.assertWorthBuying(userId);
       control.assertPackOn(id);
       if (!isBuyable(pack.unlock)) throw errors.locked(`Ese planeta no se vende. ${howToGet(pack.unlock)}`);
       return { price: priceFor(kind, id, pack.unlock, offer), bundle: { packs: [id] } };
@@ -217,6 +219,7 @@ export default function createShopService(ctx) {
       const item = findItem(kind, id);
       if (!item) throw errors.notFound('Ese objeto no existe.');
       if (inventory.ownsItem(userId, kind, id)) throw errors.alreadyOwned('¡Eso ya lo tienes en tu colección!');
+      access.assertWorthBuying(userId);
       if (!isBuyable(item.obtain)) throw errors.locked(`Eso no se vende. ${howToGet(item.obtain)}`);
       return { price: priceFor(kind, id, item.obtain, offer), bundle: { items: [{ kind, id }] } };
     }
@@ -237,6 +240,7 @@ export default function createShopService(ctx) {
       single();
       const { guides } = ctx.services;
       const amount = guides.requireBuyable(userId, id);
+      access.assertWorthBuying(userId);
       return { price: { currency: 'coins', amount, base: amount, onOffer: false }, deliver: () => guides.grant(userId, id, 'shop'), extra: { guides: [id] } };
     }
     throw errors.validation('No sabemos qué quieres comprar.', { field: 'kind' });

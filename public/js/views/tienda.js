@@ -26,6 +26,7 @@ import {
 } from '/js/views/tienda/piezas.js';
 import * as piezas from '/js/views/tienda/piezas.js';
 import { onPacksChanged } from '/js/core/control.js';
+import { OPEN_BY_TEACHER } from '/js/core/access.js';
 import { insigniaLogro } from '/js/views/logros/iconos.js';
 import { guideNews } from '/js/online/guide-news.js';
 
@@ -47,8 +48,11 @@ const TEXTO_TIPO = {
 const GRUPOS = [
   { id: 'buyable', title: 'A la venta', icon: 'tienda' },
   { id: 'locked', title: 'Se consiguen jugando', icon: 'candado' },
+  { id: 'teacher', title: OPEN_BY_TEACHER, icon: 'candado-abierto' },
   { id: 'owned', title: 'Ya son tuyos', icon: 'check' },
 ];
+/** El grupo en el que sale: lo que un profe tiene abierto sin ser suyo va aparte. */
+const grupoDe = (a) => (a.raw?.byTeacher ? 'teacher' : a.state);
 /** Un paquete de profe no se lleva puesto ni tiene Campaña: se juega eligiéndolo junto a los planetas. */
 const tipoDe = (a) => (a.kind === 'custom' ? 'De tu profe' : a.kind === 'guide' ? 'Guía' : NOMBRE_TIPO[a.kind]);
 const dibujo = (kind, it, o = {}) => (kind === 'guide' ? guideEl({ guide: it.id, size: null, mood: 'wave', animated: !!o.animated }) : arteDe(kind, it, o));
@@ -254,12 +258,13 @@ export default async function tienda(ctx) {
       a ? arteDe(o.kind, a.raw, { avatar: me().equipped?.avatar, animated: true }) : icon('regalo', { size: null }),
       h('span.tienda-offer__burst', { aria: { hidden: 'true' } }, `−${o.discountPercent} %`));
     const cta = o.owned
-      ? h('div.tienda-offer__cta', Chip({ icon: 'check', label: '¡Ya es tuyo!', variant: 'ok' }), h('span.tienda-offer__hint', 'Mañana, oferta nueva'))
+      ? h('div.tienda-offer__cta', Chip({ icon: 'check', label: o.byTeacher ? OPEN_BY_TEACHER : '¡Ya es tuyo!', variant: 'ok' }), h('span.tienda-offer__hint', 'Mañana, oferta nueva'))
       : h('div.tienda-offer__cta',
         h('span.tienda-offer__price', Price({ kind: moneda.kind, amount: o.price, old: o.basePrice })),
         Button({ label: '¡La quiero!', size: 'lg', shine: true, class: 'tienda-offer__buy', onClick: abrirOferta }));
     const f = a ? falta(a) : 0;
-    const frase = o.owned ? '¡Esta ya la tienes! Mañana traigo otra oferta.'
+    const frase = o.byTeacher ? `Hoy tus alumnos lo tienen a ${plural(o.price, moneda.uno, moneda.varios)}. ¡Tú no lo necesitas!`
+      : o.owned ? '¡Esta ya la tienes! Mañana traigo otra oferta.'
       : f > 0 ? `¡Solo hoy! Te faltan ${plural(f, moneda.uno, moneda.varios)} para llevártelo.`
       : '¡Hoy te llega! Aprovecha, que mañana cambia.';
     lumi.setMood(o.owned ? 'happy' : 'point');
@@ -307,7 +312,7 @@ export default async function tienda(ctx) {
     }
     const intro = s.kind === 'guide' ? h('p.tienda-sec__intro', 'Te acompañan en lugar de Lumi. Los demás se consiguen jugando. ', h('a', { href: '#/guias' }, 'Ver todos los guías'))
       : s.kind === 'custom' ? h('p.tienda-sec__intro', artIcon('mochila'), ' Paquetes de preguntas que han hecho los profes. Cuando son tuyos, los eliges en Jugar junto a los planetas.') : null;
-    const grupos = GRUPOS.map((g) => ({ ...g, items: lista.filter((a) => a.state === g.id) })).filter((g) => g.items.length);
+    const grupos = GRUPOS.map((g) => ({ ...g, items: lista.filter((a) => grupoDe(a) === g.id) })).filter((g) => g.items.length);
     return h('div.tienda-sec', intro, grupos.map((g) => h('section.tienda-group', { aria: { label: g.title } },
       h('h2.tienda-group__title', artIcon(g.icon), h('span', g.title), h('span.tienda-group__count', String(g.items.length))),
       h('div.tienda-grid', g.items.map(tarjeta)))));
@@ -365,7 +370,7 @@ export default async function tienda(ctx) {
     if (a.kind === 'custom' && me().isTeacher) return a.raw.on ? `A la venta. ${a.price.amount ? `Cuesta ${plural(a.price.amount, 'moneda', 'monedas')}` : 'Es gratis'}.` : 'Fuera de la tienda.';
     if (a.raw?.off) return 'Es tuyo. Descansando: tu profe lo ha apagado por ahora.';
     if (a.price?.amount === 0 && a.state === 'buyable') return 'Es gratis.';
-    if (a.state === 'owned') return a.equipped ? 'Lo llevas puesto.' : 'Ya es tuyo.';
+    if (a.state === 'owned') return a.equipped ? 'Lo llevas puesto.' : a.raw?.byTeacher ? `${OPEN_BY_TEACHER}.` : 'Ya es tuyo.';
     if (a.price && (a.state === 'buyable')) {
       const m = MONEDA[a.price.currency];
       const f = falta(a);
@@ -378,6 +383,7 @@ export default async function tienda(ctx) {
   function pie(a) {
     if (a.kind === 'custom' && me().isTeacher) return h('span.tienda-card__foot', a.raw.on ? h('span.tienda-pill.tienda-pill--price', precio(a)) : h('span.tienda-pill.tienda-pill--lock', 'Sin vender'));
     if (a.raw?.off) return h('span.tienda-card__foot', RestingTag());
+    if (a.raw?.byTeacher && !a.equipped) return h('span.tienda-card__foot', h('span.tienda-pill.tienda-pill--open', 'Abierto'));
     if (a.state === 'owned') return h('span.tienda-card__foot', h('span.tienda-pill.tienda-pill--owned', artIcon('check', { mono: true }), a.equipped ? 'Puesto' : 'Tuyo'));
     if (a.state === 'full') return h('span.tienda-card__foot', h('span.tienda-pill.tienda-pill--lock', 'Al máximo'));
     if (a.state === 'buyable' && a.price) {
@@ -489,7 +495,9 @@ export default async function tienda(ctx) {
       }
       /* --- ya es tuyo --- */
       if (a.state === 'owned') {
-        estado.replaceChildren(h('p.tienda-detail__ok', artIcon('check'), a.equipped ? ' ¡Lo llevas puesto!' : ' ¡Ya es tuyo!'));
+        const deProfe = a.raw?.byTeacher, como = a.howTo ?? (a.price ? `Se compra en la tienda por ${plural(a.price.amount, m0.uno, m0.varios)}.` : '');
+        estado.replaceChildren(h('p.tienda-detail__ok', artIcon('check'), a.equipped ? ' ¡Lo llevas puesto!' : deProfe ? ` ${OPEN_BY_TEACHER}` : ' ¡Ya es tuyo!'),
+          deProfe && como ? h('p.tienda-detail__how', h('b', 'En la cuenta de un alumno: '), `${como[0].toLowerCase()}${como.slice(1)}`) : '');
         if (a.kind === 'custom') m.setActions([Button({ label: '¡A jugar!', icon: 'jugar', size: 'lg', attrs: { 'data-autofocus': '' }, onClick: () => { m.close(); jugarlo(a); } })]);
         else if (a.kind === 'guide') m.setActions([Button({ label: 'Ver los guías', size: 'lg', onClick: () => { m.close(); ctx.navigate('/guias'); } })]);
         else if (a.kind === 'pack') m.setActions([Button({ label: 'Ir al planeta', icon: 'aventura', size: 'lg', onClick: () => { m.close(); ctx.navigate('/planeta/:id', { params: { id: a.id } }); } })]);

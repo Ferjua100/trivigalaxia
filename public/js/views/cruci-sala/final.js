@@ -118,7 +118,7 @@ export function FinalScreen({ ctx, exit, rival }, { from = [], fresh = false } =
     prizes.forEach((p, i) => ctx.timeout(() => { if (!root.isConnected) return; p.rise(); if (p.classList.contains('es-ayuda')) cruSfx.play('ganada'); else if (p.classList.contains('es-monedas')) ctx.sfx.play('coin'); }, wait + i * 220));
     const extra = especiales(won ?? {});
     // subir de nivel, un logro… se enseña con la secuencia de siempre, cuando ya se ha visto quién ha ganado
-    art.play().then(() => { if (extra || won?.guides?.length) ctx.timeout(async () => { if (root.isConnected && cr.room?.phase === 'finished') { stop = new AbortController(); const mio = stop.signal; if (extra) await showRewards(extra, { signal: stop.signal, title: '¡Y además…!', before: antes({ wallet: you.wallet ?? ctx.session.me }, extra) }); if (!mio.aborted && root.isConnected) guideNews(won); } }, 1600); });
+    art.play().then(() => { if (extra || won?.guides?.length) ctx.timeout(async () => { if (root.isConnected && cr.room?.phase === 'finished') { stop = new AbortController(); const mio = stop.signal; if (extra) await showRewards(extra, { signal: stop.signal, title: '¡Y además…!', before: antes({ wallet: you.wallet ?? ctx.session.me }, extra) }); if (!mio.aborted && root.isConnected) guideNews(won, { signal: mio }); } }, 1600); });
   }
   let stop = null;
 

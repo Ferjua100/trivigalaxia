@@ -111,7 +111,7 @@ cofre (`DROPPABLE_OBTAIN`), entra en la oferta del día con un 30 % menos, y al 
 ### 4.3 Viajar
 
 - `users.equipped.guide` sale solo en `/api/me`, amigos, perfiles, clasificaciones y envíos (`toPublic` manda `equipped` entero).
-- En las salas: Trivial y clase, `room.players[].equipped.guide`; crucigramas, `room.players[].guide`. Es el que llevaba al sentarse, como el avatar.
+- En las salas: Trivial y clase, `room.players[].equipped.guide`; crucigramas, `room.players[].guide`. Es el que llevaba al sentarse; al volver a la espera (`again`) se pone al día, por si lo ha cambiado en el final.
 - En los envíos, `send.friend.equipped.guide` es el del amigo; el de quien mira es el suyo (`mine` dice quién lo envió). Es el que lleva ahora, no el de aquel día.
 - Si lo guardado no se conoce (de una versión posterior), el servidor manda `'lumi'`. El cliente hace lo mismo con cualquier id que no conozca.
 - Quien mira desde una pestaña de la versión anterior recibe un campo de más y lo ignora: ve lo de siempre.
@@ -127,7 +127,7 @@ cofre (`DROPPABLE_OBTAIN`), entra en la oferta del día con un 30 % menos, y al 
 
 Con ejemplos, en `docs/API.md` §24.
 
-`services/guides.js` tiene `settle`, `grant`, `owns`, `pending`, `markSeen` y `choose`. En el lote de premios (`rewards`) viajan en una clave propia, `guides: ['olmo']`,
+`services/guides.js` tiene `settle`, `finished` (terminar en una sala sin premio; si falla, no estropea lo que se esté cobrando), `worn` (el que lleva ahora), `grant`, `owns`, `pending`, `markSeen` y `choose`. En el lote de premios (`rewards`) viajan en una clave propia, `guides: ['olmo']`,
 que `mergeRewards` junta sin repetir: una pestaña anterior no la conoce y no la pinta.
 
 **Qué se celebra lo dice siempre `pending`** (o `notices.guides` en `/api/me`, que es lo mismo), nunca `rewards.guides`: ese solo avisa de que hay algo nuevo que pedir. Los premios de una partida terminada se guardan
@@ -198,7 +198,7 @@ ser constante ni hacerlo bien: conviene que lo sea. A quien ya tiene monedas aho
 ### 5.4 Lo que apaga el profe
 
 - **No quita nada**: quien ya tiene un guía lo conserva y lo puede elegir, y quien ya lo tenía ganado lo recibe al entrar aunque ahora esté apagado.
-- **Crucigramas apagados**: no se avanza hacia Olmo ni Tinta, y la racha se corta si se apagan varios días (quedan los 20 en total). **Campaña apagada**, o tan pocos planetas encendidos que entre los que le faltan y los ya vencidos no suman tres jefes: no se avanza hacia Brasa. La tarjeta lo dice (`blocked`): «Ahora no se puede: tu profe ha apagado los crucigramas.»
+- **Crucigramas apagados**: no se avanza hacia Olmo ni Tinta, y la racha se corta si se apagan varios días (quedan los 20 en total). **Campaña apagada**, o tan pocos planetas encendidos que entre los que le faltan y los ya vencidos no suman tres jefes: no se avanza hacia Brasa. La tarjeta lo dice (`blocked`), en lugar del progreso: «Ahora no se puede: tu profe ha apagado los crucigramas.» Si el profe lo cambia con la pantalla abierta, se actualiza sola.
 - **La tienda no se puede apagar** en el Panel del profe, ni la partida rápida, los deberes o la clase: Tuerca, Cometa y Suspiro siempre se pueden conseguir.
 - Los permisos en línea de una cuenta no cambian nada de esto.
 
@@ -209,6 +209,7 @@ ser constante ni hacerlo bien: conviene que lo sea. A quien ya tiene monedas aho
 - **Silueta**: `guideEl({ guide, mood: 'idle' })` con la clase `gu-silueta`. Es el dibujo en sombra, quieto; mientras no llega, el hueco vacío, nunca Lumi ni el personaje a color. Vale para todos sin dibujar nada más. En `wave` se reconoce mejor a los que tienen brazos.
 - **Al conseguirlo**: pantalla propia, después de los premios normales y nunca en mitad de una partida. Silueta que se enciende, el guía en `celebrate`, por qué (`won`), su `unlocked` y dos botones: «Llevarlo ahora» («Llevarla», con Brasa) y «Seguir con Lumi» (o con quien lleve). **No se cambia solo.** Con menos movimiento, sin destello.
   Pendiente hasta que se pulsa un botón o Escape: `notices.guides` en `/api/me` (`{ ids, before }`). Tocar fuera no la cierra, y si la cierra un cambio de pantalla vuelve a salir en la siguiente pantalla tranquila.
+  **En una sala**, el final llama a `guideNews(rewards, { signal })` y corta la señal en su `destroy()`: si quien manda pide otra con la ventana abierta, se quita sola y queda pendiente. Con «Llevarlo ahora», lo que decía el guía anterior en los resultados (`GuideSays`) lo dice el nuevo.
   Antes de enseñarla se pregunta al servidor, por si ya se ha visto en otra pestaña. El dibujo se espera 4 segundos; si no llega, se deja y se prueba 15 segundos después: nunca sale Lumi en su lugar ni se queda nada bloqueado. En la tienda, Tuerca va antes que los logros de la compra. Al cerrarla, `POST /api/guides/seen`; «Llevarlo ahora» es `choose`, que también da ese por visto. Si con los premios llega `rewards.guides`, se pide `GET /api/guides` y se celebra su `pending`.
 - **Invitados**: no tienen cuenta ni perfil; siempre Lumi, y en la sala no llevan guía junto al avatar.
 - **Al arrancar y al cerrar sesión**: `setGuide(me.equipped.guide)` en cuanto llega `/api/me` y cada vez que cambia; `setGuide('lumi')` al salir. En el colegio se comparten tabletas.

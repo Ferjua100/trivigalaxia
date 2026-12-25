@@ -90,3 +90,45 @@ test('tras una actualización del juego la sala vuelve con sus guías; una guard
   const old = await game.rejoin(ana, (r) => r.code === code);
   assert.equal(old.room.players[0].equipped.guide, undefined);
 });
+
+test('quien cambia de guía sale con el nuevo al volver a la espera, en los dos juegos', async (t) => {
+  const srv = await startOnlineServer();
+  t.after(() => srv.close());
+  const [ana, leo] = [await srv.player(), await srv.player()], code = await privateRoom(ana, [leo], { questionCount: 5 });
+  await readyAndStart(ana, [leo]);
+  wear(srv, leo, 'olmo');
+  const [end] = await playMatch([ana, leo]);
+  assert.deepEqual(end.room.players.map((p) => p.equipped.guide), ['lumi', 'lumi'], 'el resultado, con el que se ha jugado');
+  ana.ws.send({ t: 'room_again' });
+  assert.deepEqual((await waitRoom(ana.ws, (r) => r.phase === 'lobby' && r.players[1]?.equipped.guide !== 'lumi')).room.players.map((p) => p.equipped.guide), ['lumi', 'olmo']);
+  assert.ok(code);
+
+  const cruci = await startCruciServer(), live = [];
+  t.after(async () => { for (const who of live) await who.ws.close(); await cruci.stop(); });
+  const [noa, teo] = [await cruci.player(), await cruci.player()];
+  live.push(noa, teo);
+  const sala = await openRoom(noa, [teo], { mode: 'duo' });
+  await startGame(noa, [teo]);
+  wear(cruci, teo, 'tinta');
+  await solve(noa, cruci.solution(sala));
+  assert.deepEqual((await waitCruci(noa.ws, 'finished')).room.players.map((p) => p.guide), ['lumi', 'lumi']);
+  assert.deepEqual((await ask(noa.ws, 'cw_again')).room.players.map((p) => p.guide), ['lumi', 'tinta']);
+});
+
+test('crucigramas: si dar a Suspiro falla, la experiencia de lo escrito se cobra igual', async (t) => {
+  const srv = await startCruciServer(), live = [];
+  t.after(async () => { for (const who of live) await who.ws.close(); await srv.stop(); });
+  srv.setNow(HALLOWEEN);
+  const [ana, leo] = [await srv.player(), await srv.player()];
+  live.push(ana, leo);
+  const code = await openRoom(ana, [leo]);
+  await startGame(ana, [leo]);
+  srv.db.exec("CREATE TRIGGER falla BEFORE INSERT ON owned_guides BEGIN SELECT RAISE(ABORT, 'de prueba'); END");
+  const solution = srv.solution(code);
+  await solve(leo, solution, [0]);
+  await solve(ana, solution);
+  const { you } = await waitCruci(leo.ws, 'finished');
+  assert.ok(you.rewards.xp > 0, JSON.stringify(you.rewards));
+  assert.equal(you.rewards.guides, undefined);
+  assert.equal(srv.services.guides.owns(leo.id, 'suspiro'), false);
+});

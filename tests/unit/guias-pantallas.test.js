@@ -33,6 +33,10 @@ test('donde se juega, el guía elegido y no Lumi a mano', () => {
   for (const f of juego) assert.doesNotMatch(lee(f), LUMI, f);
 });
 
+test('la llegada de un guía no se queda encima de la partida siguiente', () => {
+  for (const sala of ['sala', 'cruci-sala']) assert.match(lee(`views/${sala}/final.js`), /guideNews\([^;]*\{ signal: /, `${sala}: si empieza otra con la ventana abierta, se quita`);
+});
+
 test('con Lumi no se baja el dibujo ni las frases de nadie: solo se piden al vuelo', () => {
   const uno = new RegExp(`from '[^']*/guias/(frases/)?(${GUIDES.map((g) => g.id).join('|')})\\.js'`);
   for (const f of todos) assert.doesNotMatch(lee(f), uno, f);

@@ -58,6 +58,21 @@ export default function createGuidesService(ctx) {
     });
   }
 
+  /**
+   * Ha terminado una partida en línea que no da para premio, y por eso no hay evento. Si fallara, se queda sin el guía y nada más: lo que
+   * esté cobrando quien llama, en la misma transacción, sigue adelante.
+   */
+  function finished(userId) {
+    try {
+      return settle(userId, { finished: true });
+    } catch (err) {
+      ctx.log.error(`guías: no se ha podido dar al jugador ${userId} el que acaba de ganar:`, err);
+      return [];
+    }
+  }
+  /** El que lleva ahora, para ponerlo al día en una sala. undefined si la cuenta ya no está. */
+  const worn = (userId) => (userId === null ? undefined : ctx.services.users.getById(userId)?.equipped.guide);
+
   /** Lo apunta como suyo. false si ya lo tenía. */
   const grant = (userId, id, source) => sql.add.run(userId, id, source, ctx.now()).changes > 0;
   const owns = (userId, id) => id === DEFAULT_GUIDE || sql.owned.all(userId).some((row) => row.id === id);
@@ -164,5 +179,5 @@ export default function createGuidesService(ctx) {
   // Al entrar: GET /api/me da lo ya ganado y dice lo que queda por celebrar.
   ctx.registry.addMeNotice('guides', (user) => { settle(user.id, { before: true }); return pending(user.id); });
 
-  return { settle, grant, owns, pending, markSeen, choose, list, forSale, requireBuyable };
+  return { settle, finished, worn, grant, owns, pending, markSeen, choose, list, forSale, requireBuyable };
 }

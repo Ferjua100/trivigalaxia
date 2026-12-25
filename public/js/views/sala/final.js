@@ -27,6 +27,7 @@ export function FinalScreen(env) {
   const sfx = ctx.sfx;
   let snap = rc.snapshot;
   let destroyed = false;
+  const news = new AbortController();      // la llegada de un guía nuevo: se quita si la sala pasa a otra partida
   let closed = false;                // la sala ya no existe (se ven los resultados guardados)
   const { room, you } = snap;
   const res = room.results ?? { ranking: [], questionsPlayed: 0, questionsTotal: 0 };
@@ -271,7 +272,7 @@ export function FinalScreen(env) {
       if (destroyed) return;
       rewardsPending = false;
     }
-    if (firstTime && !env.guest) { await guideNews(out?.rewards); if (destroyed) return; }
+    if (firstTime && !env.guest) { await guideNews(out?.rewards, { signal: news.signal }); if (destroyed) return; }
     if (firstTime && tr?.leagueChanged) {
       const up = (tr.league.min ?? 0) > (tr.previousLeague?.min ?? 0);
       if (up) {
@@ -301,6 +302,6 @@ export function FinalScreen(env) {
       if (msg.playerId !== you.id) sfx.play('emote');
       floatEmote(row, msg, p ? p.name : undefined);
     },
-    destroy() { destroyed = true; rewardsLeftover(); if (breakOpen) closeAllModals(); lumi.destroy(); tray.close?.(); },
+    destroy() { destroyed = true; news.abort(); rewardsLeftover(); if (breakOpen) closeAllModals(); lumi.destroy(); tray.close?.(); },
   };
 }

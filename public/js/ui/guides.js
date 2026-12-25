@@ -1,5 +1,6 @@
 // TriviGalaxia — piezas de los GUÍAS para cualquier pantalla (docs/GUIAS.md §2 y §6).
-//   GuideSays('win')                          bocadillo con lo que dice el guía elegido; null con Lumi (ahí no hablaba) o si aún no hay frases
+//   GuideSays('win', { lumi })                bocadillo con lo que dice el guía elegido; con Lumi, `lumi` o, sin él, null (ahí no hablaba). Si se elige
+//                                             otro con él a la vista, lo dice el nuevo (online/guide-news.js)
 //   GuideBeside(id, { animated, class })      el guía de otra persona, junto a su avatar; null sin `id` (invitados, salas antiguas)
 //   GuideSwitch({ class })                    enlace a la pantalla de guías, encima del dibujo del que acompaña
 //   perchGuide(ctx, vivo, card, side)         en una partida: a su lado si la pantalla es ancha y, si no, asomado a la tarjeta de la pregunta
@@ -19,8 +20,8 @@ import { iconNode } from './glyphs.js';
 export const la = (id) => (id === 'lumi' || id === 'brasa' ? 'la' : 'lo');
 
 export function GuideSays(moment, o = {}) {
-  const text = line(moment);
-  return text ? h('p.bubble.gu-dice', { class: o.class }, text) : null;
+  const text = line(moment, o.lumi);
+  return text ? h('p.bubble.gu-dice', { class: o.class, dataset: { dice: moment, lumi: o.lumi ?? '' } }, text) : null;
 }
 
 export function GuideBeside(id, o = {}) {

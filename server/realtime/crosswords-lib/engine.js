@@ -99,7 +99,7 @@ export function createEngine(hub) {
     if (room.phase !== 'finished') throw wrongPhase('La partida todavía no ha terminado.');
     hub.assertOn();
     room.timer?.cancel();
-    for (const player of [...room.players.values()]) if (player.left) room.players.delete(player.id);
+    for (const player of [...room.players.values()]) if (player.left) room.players.delete(player.id); else player.guide = ctx.services.guides?.worn(player.userId) ?? player.guide;
     Object.assign(room, { phase: 'lobby', match: null, timer: null, activityAt: ctx.now() });
     hub.broadcastRoom(room);
   }
@@ -263,7 +263,7 @@ export function createEngine(hub) {
         if (lot) helpsWon.push({ source: 'online', lot });
         rewards = mergeRewards(rewards, events.emit('crossword_online', player.userId, { mode: room.mode, quick: room.quick, won: won && race, place, players: room.players.size, rows, own }));
       } else if (own && !player.left && room.match.result.ended !== 'abandoned') {      // la ha terminado, aunque no llegue para premio: vale para Suspiro
-        rewards = mergeRewards(rewards, { guides: ctx.services.guides?.settle(player.userId, { finished: true }) });
+        rewards = mergeRewards(rewards, { guides: ctx.services.guides?.finished(player.userId) });
       }
       return { rewards, wallet: users.getWallet(player.userId), helpsWon };
     });

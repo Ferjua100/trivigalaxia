@@ -28,7 +28,7 @@ export const proposedEmblems = () => 3;
  * Con cuántas personas se propone ya puesto un reloj, y cuál: sin él, entre cinco o seis se va a tres cuartos de hora o más. Lo pone el
  * servidor en la espera (`room.clockAuto`) mientras quien manda no toque el reloj ni encienda la partida rápida; se ve y se puede quitar.
  */
-export const CROWD = freezeAll({ people: 5, clock: 30 });
+export const CROWD = freezeAll({ people: 5, clock: 40 });
 /** Dificultad de un curso para este juego: la suya, sin pasar de Difícil. */
 export const boardDifficulty = (grade) => Math.min(3, gradeToDifficulty(grade));
 

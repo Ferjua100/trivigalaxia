@@ -571,7 +571,7 @@ Lo que cambia en los mensajes, para las pantallas. Los ejemplos de `viaje-ejempl
 | fase `mini-solucion` | `bd_next` de **todos** (no solo de quien juega). `mini.done` dice quién ha pulsado ya. Dura de 8 a 15 s, según lo que haya que leer | un botón «Seguir»: cuando lo han pulsado todos los que juegan, se sigue |
 | `you.paid` | `{ game, win, why }`: `why` es `null` o una clave de `UNPAID` (`shared/tablero/online.js`), que trae ya la frase | no decir «ya has cobrado tus tres victorias» cuando no es eso |
 | `you.whale.step` | `'puntos'` solo con todos los emblemas de verdad. Quien descansaba y vuelve entra en `whale.can` | «¡Ya tienes todos los emblemas!» ya no sale a quien no los tiene |
-| `room.clockAuto` | `true` si el reloj lo ha puesto el servidor porque sois cinco o seis | «Sois 5: ponemos un reloj de 30 min para que no se haga largo. Lo puedes quitar» |
+| `room.clockAuto` | `true` si el reloj lo ha puesto el servidor porque sois cinco o seis | «Sois 5: ponemos un reloj de 40 min para que no se haga largo. Lo puedes quitar» |
 | `minutesOf(config, emblemas, personas = 4)` | tercer dato, cuántos sois; con reloj, lo que dura con él. Redondeado a 5 | en la espera, «unos 35 min» con los que hay |
 
 - **«¿Qué número saldrá?»** (`bd_guess`, de 1 a 6): se puede poner y cambiar en cualquier momento de la partida, también mientras otra persona elige, contesta o lee la solución. Se mira en **la próxima tirada de otra persona** (con «Dos dados» vale cualquiera de los dos) y se borra. No da puntos ni premios ni cambia nada: solo la mención «Quien más números ha adivinado». Lo que ha puesto cada cual no lo ve nadie. Cuenta como «estoy aquí» y despierta a quien descansaba.
@@ -583,7 +583,7 @@ Lo que cambia en los mensajes, para las pantallas. Los ejemplos de `viaje-ejempl
 - **El suceso `justo`** es `{ player, n, cells }`: las casillas de las estaciones que se han clavado. No sale para la Gran Estrella, a la que se llega aunque sobren pasos, ni en la partida rápida.
 - **«Estrellas dormidas»**: para mirar, 3 s por pareja (9 s con tres, 12 con cuatro) y hasta 14 si hay mucho que leer.
 - **Se proponen 3 emblemas** a todo el mundo (antes, 4 de Media en adelante).
-- **Un reloj cuando sois cinco o seis** (`CROWD`): al llegar la quinta persona a la espera se pone solo el de 30 min (`room.clockAuto: true`, y `config.clock` cambia de verdad) y se quita si volvéis a ser menos. También se quita al encender la partida rápida, que ya acorta, y vuelve si se apaga. En cuanto quien manda toca el reloj, manda lo suyo y no se vuelve a proponer. La partida rápida viene apagada: el número justo es la regla.
+- **Un reloj cuando sois cinco o seis** (`CROWD`): al llegar la quinta persona a la espera se pone solo el de 40 min (`room.clockAuto: true`, y `config.clock` cambia de verdad) y se quita si volvéis a ser menos. También se quita al encender la partida rápida, que ya acorta, y vuelve si se apaga. En cuanto quien manda toca el reloj, manda lo suyo y no se vuelve a proponer. La partida rápida viene apagada: el número justo es la regla.
 - **Lo que dura** (`MINUTES`, lo que redondea `minutesOf()`): el servidor de verdad con el reloj adelantado y jugadores de mentira a un ritmo **supuesto**; 90 partidas por casilla, los tres mapas por igual. Minutos de media a 3 · 4 · 6 emblemas:
 
   | Jugadores | Con todo | Con todo, partida rápida | Solo el tablero |
@@ -599,12 +599,12 @@ Lo que cambia en los mensajes, para las pantallas. Los ejemplos de `viaje-ejempl
   | | 5 jugadores | 6 jugadores |
   |---|---|---|
   | Sin nada | 43-44 min (todas) | 47-49 min (todas) |
-  | **Reloj de 30** (lo elegido) | 31 min (17-23 %) | 32 min (6-8 %) |
-  | Reloj de 40 | 38 min (59 %) | 41 min (32 %) |
+  | Reloj de 30 | 31 min (17-23 %) | 32 min (6-8 %) |
+  | **Reloj de 40** (lo elegido) | 38 min (59 %) | 41 min (32 %) |
   | Partida rápida | 35 min (todas) | 40 min (todas) |
   | Partida rápida y reloj de 40 | 34 min (88 %) | 39 min (68 %) |
 
-  Con el reloj de 30, en más de la mitad ganan varios juntos. Es lo más corto sin tocar el número justo; si se prefiere que casi siempre se llegue a la estrella, basta con cambiar `CROWD`.
+  Con el reloj de 30, en más de la mitad ganan varios juntos. Por eso se puso el de 40 (25-dic): se llega bastante más a la estrella por unos 7-9 minutos más.
 - **Volver a la versión publicada**: si allí se toca cualquier interruptor del Panel, el del tablero se olvida y al avanzar otra vez aparece encendido. Hay que mirarlo después de avanzar.
 
 ### 25-dic · Sala, turno, tablero y pregunta, después de las dos pruebas (C)

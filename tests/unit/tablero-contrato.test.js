@@ -69,7 +69,7 @@ test('lo que se dice que dura: cambia con los emblemas, con lo que hay en la par
   assert.deepEqual(min({ surprise: false, minis: false }), [50, 65, 80]);
   assert.deepEqual(min({ clock: 30 }), [30, 30, 30], 'con reloj, lo que diga el reloj');
   assert.deepEqual([2, 3, 4, 5, 6].map((people) => online.minutesOf(base, 3, people)), [25, 30, 35, 45, 50]);
-  assert.deepEqual([online.minutesOf(base, 3, 1), online.minutesOf({ ...base, clock: online.CROWD.clock }, 3, 6)], [25, 30], 'con una sola persona en la sala, como si fueran dos');
+  assert.deepEqual([online.minutesOf(base, 3, 1), online.minutesOf({ ...base, clock: online.CROWD.clock }, 3, 6)], [25, online.CROWD.clock], 'con una sola persona en la sala, como si fueran dos');
   for (const surprise of [true, false]) for (const minis of [true, false]) for (const [i, n] of min({ surprise, minis, quick: true }).entries()) assert.ok(n <= min({ surprise, minis })[i]);
   assert.equal(online.mergeConfig(base, { quick: true }).config.quick, true);
   assert.ok(online.mergeConfig(base, { quick: 'sí' }).problem);

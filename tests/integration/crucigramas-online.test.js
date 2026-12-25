@@ -52,6 +52,9 @@ describe('salas y carrera', () => {
     assert.equal(third.you.rewards.xp, 0);
     assert.equal(srv.services.activity.getCounter(ana.id, 'cw:wins'), 1);
     assert.equal(srv.services.activity.getCounter(leo.id, 'cw:online'), 0);
+    // Cuenta para los logros generales de jugar en línea, no solo para los de crucigramas; a quien no ha jugado bastante, no.
+    assert.deepEqual(['primera-batalla', 'victorias-online-1', 'cruci-online'].filter((id) => !you.rewards.achievements.some((one) => one.id === id)), []);
+    assert.deepEqual(second.you.rewards.achievements, []);
 
     // Otra: quien quiere se apunta; al volver a la espera sale ya listo. Y es otro crucigrama.
     leo.ws.drain();
@@ -205,6 +208,12 @@ describe('a dúo', () => {
       assert.equal(srv.earned(who), own.won ? CROSSWORD_PRIZES.onlinePlay : 0, 'a dúo no hay premio por ganar a nadie');
     }
     assert.equal(srv.services.activity.getCounter(leo.id, 'cw:duo'), 1);
+    const has = (id) => srv.services.achievements.list(leo.id).achievements.find((one) => one.id === id);
+    assert.equal(has('primera-batalla').completed, true);
+    assert.equal(has('victorias-online-1').tier, 0, 'a dúo no se gana a nadie');
+    // Suma con lo de Trivial, y lo jugado antes también vale.
+    srv.services.activity.incrCounter(leo.id, 'online_games', 6);
+    assert.equal(has('batallas-10').progress, 7);
   });
 
   it('si el otro se va, se puede terminar solo', async () => {

@@ -47,6 +47,12 @@ const ANSWER = ['answer'];
 const GAME = ['game_end'];
 const ADVENTURE_EVENTS = ['adventure_level'];
 
+// Logros de jugar en línea: valen las partidas de Trivial (y El Gran Viaje) y las de crucigramas en las que se ha jugado bastante.
+// A dúo no se gana a nadie: cuenta como jugada, y tiene su logro, «Mano a mano».
+const ONLINE = ['game_end', 'crossword_online'];
+const onlinePlayed = (m) => m.counter('online_games') + m.counter('cw:online');
+const onlineWon = (m) => m.counter('online_wins') + m.counter('cw:wins');
+
 // Crucigramas (docs/CRUCIGRAMAS.md §6.5): se miden con los contadores 'cw:…'. El último nivel de cada uno da un Susurro de Lumi.
 const CROSSWORD_EVENTS = ['crossword_done'];
 const cruci = (id, icon, name, key, tiers, desc, events = CROSSWORD_EVENTS) => ({
@@ -155,13 +161,13 @@ export const ACHIEVEMENTS = Object.freeze([
   // ── Crucigramas ──
   ...crosswordAchievements,
 
-  // ── Batallas online ──
-  { id: 'primera-batalla', icon: '⚔️', category: 'online', name: 'Primera batalla', desc: () => 'Juega tu primera batalla online.',
-    events: GAME, metric: counter('online_games'), tiers: [tier(1, 50)] },
-  { id: 'batallas-10', icon: '🛡️', category: 'online', name: 'Gladiador espacial', desc: (n) => `Juega ${n} batallas online.`,
-    events: GAME, metric: counter('online_games'), tiers: [tier(10, 100, 1), tier(40, 250, 3), tier(120, 600, 6)] },
-  { id: 'victorias-online-1', icon: '🏅', category: 'online', name: 'Campeón online', desc: (n) => `Gana ${n === 1 ? '1 batalla' : `${n} batallas`} online.`,
-    events: GAME, metric: counter('online_wins'), tiers: [tier(1, 60), tier(10, 250, 3), tier(50, 700, 8)] },
+  // ── Online ── (los tres primeros suman Trivial, El Gran Viaje y crucigramas: ONLINE, onlinePlayed y onlineWon)
+  { id: 'primera-batalla', icon: '⚔️', category: 'online', name: 'Primera batalla', desc: () => 'Juega tu primera partida online, de Trivial o de crucigramas.',
+    events: ONLINE, metric: onlinePlayed, tiers: [tier(1, 50)] },
+  { id: 'batallas-10', icon: '🛡️', category: 'online', name: 'Gladiador espacial', desc: (n) => `Juega ${n} partidas online, de Trivial o de crucigramas.`,
+    events: ONLINE, metric: onlinePlayed, tiers: [tier(10, 100, 1), tier(40, 250, 3), tier(120, 600, 6)] },
+  { id: 'victorias-online-1', icon: '🏅', category: 'online', name: 'Campeón online', desc: (n) => `Gana ${n === 1 ? '1 partida' : `${n} partidas`} online, de Trivial o de crucigramas.`,
+    events: ONLINE, metric: onlineWon, tiers: [tier(1, 60), tier(10, 250, 3), tier(50, 700, 8)] },
   { id: 'gran-viaje', icon: '🪐', category: 'online', name: 'El Gran Viaje', desc: (n) => `Termina ${n === 1 ? 'un Gran Viaje' : `${n} Grandes Viajes`}.`,
     events: GAME, metric: counter('games:board'), tiers: [tier(1, 60), tier(10, 200, 2), tier(40, 500, 5)] },
   { id: 'buscaemblemas', icon: '🏵️', category: 'online', name: 'Buscaemblemas', desc: (n) => `Gana ${n} emblemas en El Gran Viaje.`,

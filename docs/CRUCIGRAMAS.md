@@ -348,6 +348,9 @@ Si se apagan, `replaceImpossible` las cambia como a las demás.
 | `cruci-duo` | Mano a mano | 5 (`cw:duo`) | 80 |
 | `cruci-enviar` | Cartero de palabras | 1 / 10 / 40 (`cw:sent_done`) | 30 / 120 (1) / 300 (3) |
 
+**Y para los generales de online** (pedido del dueño): «Primera batalla» y «Gladiador espacial» miden `online_games` + `cw:online`, y «Campeón online», `online_wins` + `cw:wins`. A dúo cuenta como
+jugada, no como victoria. Lo jugado antes de este cambio también suma: se nota al acabar la siguiente partida. Los trofeos y las ligas siguen siendo solo de Trivial.
+
 ### 6.6 En línea
 
 **Un motor nuevo al lado del de preguntas**, no dentro: el de ahora (`realtime/lib/engine.js`) va por preguntas, rondas y revelaciones, y es el que usan las clases. Se comparten la pasarela, la identidad (`u<id>`), los

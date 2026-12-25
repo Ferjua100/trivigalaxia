@@ -60,7 +60,7 @@ test('el profe apaga la Escalera estelar: no se puede empezar, lo empezado termi
 
 // ───────────────────────── dificultad ─────────────────────────
 
-test('Automática: sale del nivel del curso y solo 5.º y 6.º llegan a Experto; elegida a mano sube hasta Experto', async (t) => {
+test('Automática: sale del nivel del curso y solo 5.º y 6.º llegan a Experto; elegida a mano no sube', async (t) => {
   const srv = await startTestServer();
   t.after(() => srv.close());
   for (const [grade, table, plan] of [[1, 1, [1, 2, 3]], [2, 1, [1, 2, 3]], [3, 2, [2, 3, 3]], [4, 2, [2, 3, 3]], [5, 3, [3, 4, 4]], [6, 3, [3, 4, 4]]]) {
@@ -70,7 +70,7 @@ test('Automática: sale del nivel del curso y solo 5.º y 6.º llegan a Experto;
     assert.equal(auto.game.ladder.nextCoins, LADDER.coins[table][0], 'la tabla de premios es la del curso');
     await ok(client.post('/api/games/current/abandon', LEAVE));
     const hard = await startLadder(client, { difficulty: 3 });
-    assert.deepEqual([hard.game.ladder.table, tiers(hard.game.ladder.plan)], [3, [3, 4, 4]]);
+    assert.deepEqual([hard.game.ladder.table, tiers(hard.game.ladder.plan)], [3, [3, 3, 3]]);
     await ok(client.post('/api/games/current/abandon', LEAVE));
     // Sin decir nada se juega con la que recuerda de otras veces.
     const remembered = await startLadder(client);
@@ -79,7 +79,17 @@ test('Automática: sale del nivel del curso y solo 5.º y 6.º llegan a Experto;
   }
 });
 
-test('la dificultad de cada pregunta es la de su tramo, de la primera a la última', async (t) => {
+test('elegida a mano, las 15 que salen son de ese nivel, también al repetir con un solo planeta', async (t) => {
+  const { client } = await ladderSetup(t, { grade: 6 });
+  for (const difficulty of [1, 2, 3, 4]) {
+    for (let time = 0; time < 2; time++) {   // la segunda vez ya no quedan bastantes sin ver: se repiten antes que cambiar de nivel
+      const top = await climb(client, await startLadder(client, { packIds: ['alfa'], difficulty }), 15);
+      assert.deepEqual([top.summary.ladder.outcome, top.summary.answers.map((a) => a.d).join('')], ['top', String(difficulty).repeat(15)]);
+    }
+  }
+});
+
+test('con la Automática, la dificultad de cada pregunta es la de su tramo, de la primera a la última', async (t) => {
   const { client } = await ladderSetup(t, { grade: 5 });
   const started = await startLadder(client, { difficulty: 'auto', packIds: ['alfa', 'beta'] });
   let body = started;
@@ -103,20 +113,20 @@ test('dificultades apagadas: la elegida tiene que estar encendida y cada tramo j
     return [started.game.ladder.table, tiers(started.game.ladder.plan)];
   };
   await set({ difficulties: { 4: false } });
-  assert.deepEqual(await planOf({ difficulty: 2 }), [2, [2, 3, 3]], 'sin Experto');
+  assert.deepEqual(await planOf({ difficulty: 2 }), [2, [2, 2, 2]], 'elegida a mano, siempre la misma');
   const error = await reasonOf(create(pupil, { packIds: ['alfa'], difficulty: 4 }), 403, 'locked', 'difficulty_off');
   assert.equal(error.details.difficulty, 4);
 
   await set({ difficulties: { 3: false, 4: true } });
-  assert.deepEqual(await planOf({ difficulty: 2 }), [2, [2, 2, 4]], 'sin Difícil: el tramo de en medio se queda abajo');
+  assert.deepEqual(await planOf({ difficulty: 2 }), [2, [2, 2, 2]]);
   assert.deepEqual(await planOf({ difficulty: 'auto' }), [2, [2, 2, 2]], 'la Automática de 3.º no ve Experto');
   await reasonOf(create(pupil, { packIds: ['alfa'], difficulty: 3 }), 403, 'locked', 'difficulty_off');
 
   // Recordaba Difícil y el profe la apaga: sin decir nada, juega la tabla de Media.
   await set({ difficulties: { 3: true } });
-  assert.deepEqual(await planOf({ difficulty: 3 }), [3, [3, 4, 4]]);
+  assert.deepEqual(await planOf({ difficulty: 3 }), [3, [3, 3, 3]]);
   await set({ difficulties: { 3: false } });
-  assert.deepEqual(await planOf({}), [2, [2, 2, 4]]);
+  assert.deepEqual(await planOf({}), [2, [2, 2, 2]]);
 
   await set({ difficulties: { 2: false, 3: false, 4: false } });
   assert.deepEqual(await planOf({ difficulty: 1 }), [1, [1, 1, 1]], 'solo Fácil');
@@ -238,15 +248,15 @@ test('paquetes de profe: cuántas preguntas valen, el mínimo de 15 y la tabla q
   const few = await reasonOf(create(pupil, { packIds: [short.packId], difficulty: 1 }), 409, 'conflict', 'ladder_few_questions');
   assert.deepEqual([few.details.needed, few.details.available], [15, 12]);
   const withPlanet = await startLadder(pupil.client, { packIds: [short.packId, 'alfa'], difficulty: 3 });
-  assert.deepEqual([withPlanet.notice, withPlanet.game.ladder.table, tiers(withPlanet.game.ladder.plan)], [undefined, 3, [3, 4, 4]]);
+  assert.deepEqual([withPlanet.notice, withPlanet.game.ladder.table, tiers(withPlanet.game.ladder.plan)], [undefined, 3, [3, 3, 3]]);
   assert.deepEqual(withPlanet.game.teacherPacks.map((look) => look.name), ['Corto']);
   await abandon(pupil);
 
   // Solo preguntas fáciles: se elija lo que se elija, la tabla es la de Fácil y se avisa.
   for (const difficulty of [4, 3, 2]) {
     const lowered = await startLadder(pupil.client, { packIds: [easy.packId], difficulty });
-    assert.deepEqual(lowered.notice, { code: 'ladder_lowered', message: 'Con este paquete la escalera sale de nivel Fácil: no tiene bastantes preguntas más difíciles.' });
-    assert.deepEqual([lowered.game.ladder.table, tiers(lowered.game.ladder.plan), lowered.game.ladder.nextCoins, lowered.game.difficulty], [1, [1, 2, 3], 2, difficulty]);
+    assert.deepEqual(lowered.notice, { code: 'ladder_lowered', message: 'Con este paquete la escalera es de nivel Fácil: no tiene bastantes preguntas más difíciles.' });
+    assert.deepEqual([lowered.game.ladder.table, tiers(lowered.game.ladder.plan), lowered.game.ladder.nextCoins, lowered.game.difficulty], [1, [1, 1, 1], 2, difficulty]);
     assert.equal((await ok(pupil.client.get(CURRENT))).game.ladder.table, 1, 'y así queda guardada');
     await abandon(pupil);
   }
@@ -259,14 +269,14 @@ test('paquetes de profe: cuántas preguntas valen, el mínimo de 15 y la tabla q
 
   // 20 de Media o más: sostiene la tabla de Media, no la de Difícil.
   const hard = await startLadder(pupil.client, { packIds: [medium.packId], difficulty: 3 });
-  assert.equal(hard.notice.message, 'Con este paquete la escalera sale de nivel Media: no tiene bastantes preguntas más difíciles.');
-  assert.deepEqual([hard.game.ladder.table, tiers(hard.game.ladder.plan)], [2, [2, 3, 4]]);
+  assert.equal(hard.notice.message, 'Con este paquete la escalera es de nivel Media: no tiene bastantes preguntas más difíciles.');
+  assert.deepEqual([hard.game.ladder.table, tiers(hard.game.ladder.plan)], [2, [2, 2, 2]]);
   await abandon(pupil);
   const own = await startLadder(pupil.client, { packIds: [medium.packId], difficulty: 'auto' });
   assert.deepEqual([own.notice, own.game.ladder.table, tiers(own.game.ladder.plan)], [undefined, 2, [2, 3, 3]]);
   await abandon(pupil);
   const two = await startLadder(pupil.client, { packIds: [easy.packId, medium.packId], difficulty: 4 });
-  assert.equal(two.notice.message, 'Con estos paquetes la escalera sale de nivel Media: no tienen bastantes preguntas más difíciles.');
+  assert.equal(two.notice.message, 'Con estos paquetes la escalera es de nivel Media: no tienen bastantes preguntas más difíciles.');
   assert.equal(two.game.ladder.table, 2);
 });
 

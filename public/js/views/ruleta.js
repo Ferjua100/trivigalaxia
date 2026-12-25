@@ -20,6 +20,7 @@ import { Stage, Panel, Button, ScreenHeader, SpeechBubble, Chip, Skeleton, Resti
 import { createGuide, wheelEl, icon } from '/js/art/index.js';
 import { line } from '/js/art/guias/frases/index.js';
 import { onControl } from '/js/core/control.js';
+import { HelpArt, helpName } from '/js/ui/help-prize.js';
 import { POWERUPS } from '/shared/constants.js';
 import { fmtClock, Countdown, snapshot, applyWallet, installNavBadges, loadError, actionError, CHEST_ICON } from './inicio/comun.js';
 
@@ -30,13 +31,19 @@ const MIN_TURNS = 3;       // vueltas mínimas de frenada
 const OVERSHOOT = 4.5;     // º que se pasa antes de rebotar
 const JITTER = 12;         // º de desvío dentro del sector (para que no caiga siempre en el centro)
 
+// el dorado es solo del premio estrella
+const STAR_COLOR = '#FFB703', COLORS = ['#FF5D73', '#4CC9F0', '#3DDC97', '#5E8BFF', '#8B5CF6', '#FF8FB1', '#7ED957', '#2BB3C0'];
 const sectorIcon = (s) => (s.kind === 'coins' ? 'moneda' : s.kind === 'gems' ? 'gema' : s.kind === 'powerup' ? (s.powerup ?? 'regalo') : s.kind === 'chest' ? (CHEST_ICON[s.chest] ?? 'cofre-madera') : 'regalo');
 function sectorShort(s) {
   if (s.kind === 'coins' || s.kind === 'gems') return String(s.amount);
   if (s.kind === 'chest') return 'Cofre';
+  if (s.kind === 'help') return helpName(s.help).split(' ')[0];
   const name = POWERUPS[s.powerup]?.name ?? '';
-  return name && name.length <= 6 ? name : `+${s.amount ?? 1}`;
+  return s.amount > 1 ? `×${s.amount}` : name && name.length <= 6 ? name : `+${s.amount ?? 1}`;
 }
+const prizeTag = (s) => [s.star && 'Premio estrella', s.kind === 'help' && (s.star ? 'crucigramas' : 'Para crucigramas')].filter(Boolean).join(' · ');
+/** El dibujo de un premio, al tamaño de su hueco. */
+const sectorArt = (s) => (s.kind === 'help' ? HelpArt(s.help, { size: '100%' }) : icon(sectorIcon(s), { size: null }));
 const sectorText = (s) => String(s?.label ?? '').replace(/^[¡!]+|[!]+$/g, '');
 
 export default async function ruleta(ctx) {
@@ -149,6 +156,20 @@ export default async function ruleta(ctx) {
   /* ================================================================ */
   /* Pintar                                                             */
   /* ================================================================ */
+  /** Las ayudas de los crucigramas tienen su propio dibujo, que se descarga aparte: se ponen en su sector al llegar. */
+  async function drawHelps(target, sectors) {
+    const helps = sectors.filter((s) => s.kind === 'help');
+    if (!helps.length) return;
+    const { helpIconEl } = await import('/js/art/crucigramas/iconos.js').catch(() => ({}));
+    const marks = [...target.rotor.children].slice(-sectors.length);
+    for (const s of helps) {
+      const art = helpIconEl?.(s.help, { size: null });
+      if (!art) continue;
+      for (const [name, value] of Object.entries({ x: -21, y: -90, width: 42, height: 42 })) art.setAttribute(name, value);
+      marks[s.index].append(art);
+    }
+  }
+
   const bubble = SpeechBubble({ text: '¡Gira la ruleta!', tail: 'left' });
   const action = h('div.rul-action', { aria: { live: 'polite' } });
   let prizeItems = [];
@@ -156,7 +177,8 @@ export default async function ruleta(ctx) {
   function paint() {
     const W = D.wheel, sectors = W.sectors ?? [];
     step = 360 / Math.max(1, sectors.length);
-    wheel = wheelEl(sectors.map((s) => ({ label: sectorShort(s), icon: sectorIcon(s) })), { size: null, animated: true, title: 'Ruleta de premios' });
+    wheel = wheelEl(sectors.map((s, i) => ({ label: sectorShort(s), icon: s.kind === 'help' ? null : sectorIcon(s), color: s.star ? STAR_COLOR : COLORS[i % COLORS.length] })), { size: null, animated: true, title: 'Ruleta de premios' });
+    drawHelps(wheel, sectors);
     wheelBox.replaceChildren(wheel);
     // si hoy ya se giró, la ruleta se queda enseñando lo que tocó
     const last = W.lastResult;
@@ -166,9 +188,9 @@ export default async function ruleta(ctx) {
 
     const stage = Stage({ class: 'rul-stage', aria: { label: 'Ruleta' } }, h('div.rul-glow', { aria: { hidden: 'true' } }), wheelBox, banner);
 
-    prizeItems = sectors.map((s) => h('li.rul-prize', { dataset: { kind: s.kind, index: s.index } },
-      h('span.rul-prize__icon', { aria: { hidden: 'true' } }, icon(sectorIcon(s), { size: null })), h('span.rul-prize__text', sectorText(s))));
-    const prizes = Panel({ title: '¿Qué puede tocar?', icon: 'regalo', pad: 'sm', class: 'rul-prizes' }, h('ul.rul-prizes__list', prizeItems));
+    prizeItems = sectors.map((s) => h('li.rul-prize', { dataset: { kind: s.kind, index: s.index, star: s.star ? '1' : null } },
+      h('span.rul-prize__icon', { aria: { hidden: 'true' } }, sectorArt(s)), h('span.rul-prize__text', prizeTag(s) && h('small', prizeTag(s)), s.kind === 'help' ? helpName(s.help) : sectorText(s))));
+    const prizes = Panel({ title: '¿Qué puede tocar hoy?', icon: 'regalo', pad: 'sm', class: 'rul-prizes' }, h('ul.rul-prizes__list', prizeItems));
 
     const talk = h('div.rul-talk', h('div.rul-talk__lumi', lumi.el), bubble);
     paintAction();
@@ -188,7 +210,7 @@ export default async function ruleta(ctx) {
         label: '¡Girar!', sub: W.spinsPerDay > 1 ? `Te quedan ${W.spinsLeft} tiradas` : 'Tu tirada gratis de hoy', icon: 'ruleta', size: 'xl', shine: true, sound: 'clickBig', class: 'rul-action__btn',
         attrs: { 'data-autofocus': '', 'data-focus-key': 'rul-girar' }, onClick: () => { spin(); },
       });
-      action.replaceChildren(spinBtn, h('p.rul-action__hint', 'Una tirada gratis cada día. ¡El premio es sorpresa!'));
+      action.replaceChildren(spinBtn, h('p.rul-action__hint', 'Una tirada gratis al día. ¡Mañana habrá otros premios!'));
       bubble.setText('¡Hoy tienes una tirada gratis! ¿Qué te tocará?');
       lumi.setMood('point', 2600);
       markPrize(-1, false);
@@ -199,10 +221,10 @@ export default async function ruleta(ctx) {
     const clock = Countdown(ctx, D.nextDayInMs, { format: fmtClock, class: 'rul-used__clock', onEnd: () => ctx.timeout(load, 1500) });
     action.replaceChildren(h('div.rul-used',
       sec ? h('div.rul-used__won',
-        h('span.rul-used__icon', { aria: { hidden: 'true' } }, icon(sectorIcon(sec), { size: null })),
+        h('span.rul-used__icon', { aria: { hidden: 'true' } }, sectorArt(sec)),
         h('span.rul-used__text', h('small', 'Hoy te ha tocado'), h('strong', sectorText(sec)))) : h('div.rul-used__won', h('span.rul-used__text', h('strong', 'Hoy ya has girado la ruleta'))),
       h('div.rul-used__next', { role: 'timer', aria: { label: 'Tiempo que falta para la siguiente tirada gratis' } }, h('span.rul-used__label', 'Siguiente tirada gratis en'), clock)));
-    bubble.setText('¡Mañana tendrás otra tirada gratis! Te espero aquí.');
+    bubble.setText('¡Mañana la ruleta tendrá premios nuevos! Te espero aquí.');
     if (sec) markPrize(sec.index);
   }
 
@@ -240,12 +262,12 @@ export default async function ruleta(ctx) {
       sfx.play('wheelStop');
       markPrize(res.index);
       lumi.setMood('celebrate', 3000);
-      banner.replaceChildren(h('span.rul-banner__icon', icon(sectorIcon(res.sector ?? {}), { size: null })), h('strong', `¡${sectorText(res.sector)}!`));
+      banner.replaceChildren(h('span.rul-banner__icon', sectorArt(res.sector ?? {})), h('strong', `¡${sectorText(res.sector)}!`));
       banner.hidden = false;
       if (!reducedMotion()) animate(banner, [{ transform: 'translate(-50%, -50%) scale(.3)', opacity: 0 }, { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 }], { duration: 460, easing: 'spring' });
       ctx.particles.starBurst(wheelBox, { count: 20 });
       ctx.particles.confetti({ at: wheelBox, count: 70 });
-      bubble.setText(`${line('win', '¡Toma ya!')} Te ha tocado: ${sectorText(res.sector).toLowerCase()}.`);
+      bubble.setText(`${line('win', '¡Toma ya!')} Te ha tocado: ${sectorText(res.sector).replace(/^./, (c) => c.toLowerCase())}.`);
       await wait(reducedMotion() ? 500 : 1300, ctx.signal).catch(() => {});
       if (ctx.signal.aborted) return;
       await showRewards(res.rewards, { before, title: 'Premio de la ruleta', gemsKicker: '¡Qué suerte!' });   // aquí las gemas sí son de la suerte

@@ -545,6 +545,7 @@ Reglas y números en `shared/crosswords.js`: `HELPS`, `HELP_RULES`, `HELP_SOURCE
 | `mission` | 1 Llave en `w-cruci-hechos-10`, además de su premio | al cobrarla | A |
 | `achievement` | 1 Susurro en el último nivel de cada logro de crucigramas | al cobrarlo | A |
 | `chest` | además de lo de siempre: plata 1, oro 2, al azar entre Linterna, Llave y Escoba | solo a quien haya terminado algún crucigrama, en el primer cofre de plata u oro de la semana; ni cambia ni quita lo que ya dan | A |
+| `wheel` | 1 del premio que toque: cada día una distinta (Linterna, Escoba o Llave; el Susurro, solo como premio estrella) | ruleta diaria: 9 % (y 6 % el día del Susurro). Con la bolsa llena, su precio en monedas | `services/daily.js` |
 | `teacher` | de 1 a 5 de una clase, a uno o a toda la clase | «Mis clases», junto a las monedas, con los mismos motivos, aviso y tope diario propio (5 por alumno) | D |
 | `shop` | 1, por `HELPS[k].price` monedas | 5 al día en total | A (ruta), C (ventana) |
 

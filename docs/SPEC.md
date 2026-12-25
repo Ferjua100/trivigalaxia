@@ -227,7 +227,9 @@ Control parental `onlinePermission`: `all` (todo), `private-only` (solo salas co
   siguen como estaban (`docs/CLIENT.md` §4.10 quater).
 - **Recompensa diaria** (`DAILY_LOGIN_REWARDS`): ciclo de 7 días con racha. Racha de días visible (🔥).
   Hay 1 «protector de racha» gratis al mes (si faltas un solo día, no se pierde).
-- **Ruleta diaria**: 1 tirada gratis al día (monedas, comodines, gemas, cofre).
+- **Ruleta diaria**: 1 tirada gratis al día. Los 8 premios **cambian cada día** y son los mismos para todos: tres de monedas, dos comodines, una ayuda
+  de crucigramas (si están encendidos; si no, otro comodín), gemas o cofre de madera, y el **premio estrella** (6 %, sector dorado), que va rotando: 300 o 400 monedas,
+  Susurro, cofre de plata, 5 gemas o 3 comodines.
 - **Misiones**: 3 diarias (rotan cada día por semilla usuario+fecha) y 3 semanales. Ejemplos: «Acierta 20
   preguntas», «Gana 1 batalla online», «Juega en 3 planetas distintos», «Consigue un combo de 5»,
   «Completa el reto diario», «Supera 2 niveles de campaña». Premio: monedas/XP/gemas. Completar las 3

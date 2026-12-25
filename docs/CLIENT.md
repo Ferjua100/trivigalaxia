@@ -1771,7 +1771,7 @@ el servidor solo sirve `/js/views/<archivo>.js` con `?v=` (los de las subcarpeta
   «te llevas X» al caer o al plantarse se usa el valor de antes de esa jugada.
 - **Otras pantallas**: tarjeta en `modos.js` (ilustración `modeArt('ladder', { card: true })`; récord = peldaño más alto,
   `recordLine('ladder')` con su medalla, `recordIcon('ladder', rec)`), `preparar.js` (`MODES.ladder` con
-  tres reglas, `difficultyInfo(…, { mode: 'ladder' })` = «empieza en… y sube cada 5 preguntas», sin reloj y premio de la cima, los
+  tres reglas, `difficultyInfo(…, { mode: 'ladder' })` = «Las 15 preguntas son de nivel…» (Automática: «empieza en… y sube cada 5 preguntas»), sin reloj y premio de la cima, los
   tres comodines en vez del inventario, aviso con `teacherPacks[].ladderCount`), Ayuda, Panel del profe y Estadísticas
   («Peldaño más alto»). Icono del modo como nodo: `modeIcon('ladder')` (`partida/textos.js`) o `modeIconEl` (`perfil/social.js`).
 

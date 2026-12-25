@@ -94,11 +94,11 @@ test('peldaños limpios: dejan de contar al gastar el primer comodín', () => {
 
 // ───────────────────────── el plan de dificultades ─────────────────────────
 
-test('plan por dificultad elegida: 1-5 a la de salida, 6-10 una más y 11-15 dos más, sin pasar de Experto y sea cual sea el curso', () => {
+test('plan por dificultad elegida: las 15 de ese nivel, sin subir y sea cual sea el curso', () => {
   for (const grade of GRADES) {
-    assert.deepEqual(tiers(ladderPlan({ difficulty: 1, grade })), [1, 2, 3]);
-    assert.deepEqual(tiers(ladderPlan({ difficulty: 2, grade })), [2, 3, 4]);
-    assert.deepEqual(tiers(ladderPlan({ difficulty: 3, grade })), [3, 4, 4]);
+    assert.deepEqual(tiers(ladderPlan({ difficulty: 1, grade })), [1, 1, 1]);
+    assert.deepEqual(tiers(ladderPlan({ difficulty: 2, grade })), [2, 2, 2]);
+    assert.deepEqual(tiers(ladderPlan({ difficulty: 3, grade })), [3, 3, 3]);
     assert.deepEqual(tiers(ladderPlan({ difficulty: 4, grade })), [4, 4, 4]);
   }
 });
@@ -113,8 +113,8 @@ test('plan con la Automática: sale del nivel del curso y solo 5.º y 6.º llega
 });
 
 test('plan con dificultades apagadas por el profe: cada tramo juega la encendida más alta que no supera la suya', () => {
-  assert.deepEqual(tiers(ladderPlan({ difficulty: 2, grade: 3, allowed: [1, 2, 3] })), [2, 3, 3], 'sin Experto');
-  assert.deepEqual(tiers(ladderPlan({ difficulty: 2, grade: 3, allowed: [1, 2, 4] })), [2, 2, 4], 'sin Difícil: el tramo de en medio se queda abajo');
+  assert.deepEqual(tiers(ladderPlan({ difficulty: 'auto', grade: 5, allowed: [1, 2, 3] })), [3, 3, 3], 'sin Experto');
+  assert.deepEqual(tiers(ladderPlan({ difficulty: 'auto', grade: 3, allowed: [1, 2, 4] })), [2, 2, 2], 'sin Difícil, la Automática de 3.º se queda en Media');
   assert.deepEqual(tiers(ladderPlan({ difficulty: 1, grade: 6, allowed: [1] })), [1, 1, 1], 'solo Fácil');
   assert.deepEqual(tiers(ladderPlan({ difficulty: 'auto', grade: 5, allowed: [1, 2, 4] })), [2, 4, 4]);
   assert.deepEqual(tiers(ladderPlan({ difficulty: 'auto', grade: 4, allowed: [1, 3, 4] })), [1, 3, 3], 'la Automática de 4.º no ve Experto aunque esté encendida');
@@ -128,7 +128,7 @@ test('paquetes de profe: la tabla baja a la que sus preguntas sostienen, y el pl
   assert.equal(sustainedTable(3, pack({ 1: 2, 3: 15 })), 3);
   assert.equal(sustainedTable(2, pack({ 3: 30 })), 2, 'nunca sube por encima de la elegida');
   assert.equal(sustainedTable(1, pack({ 1: 15 })), 1);
-  assert.deepEqual(tiers(ladderPlan({ difficulty: 4, grade: 3, table: 1 })), [1, 2, 3], 'el plan se rehace desde la tabla nueva');
+  assert.deepEqual(tiers(ladderPlan({ difficulty: 4, grade: 3, table: 1 })), [1, 1, 1], 'el plan se rehace con la tabla nueva');
   assert.deepEqual(tiers(ladderPlan({ difficulty: 'auto', grade: 3, table: 1 })), [1, 2, 3]);
   assert.deepEqual(tiers(ladderPlan({ difficulty: 'auto', grade: 5, table: 2, allowed: [1, 2, 3] })), [2, 3, 3]);
 });

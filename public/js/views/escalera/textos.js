@@ -57,7 +57,7 @@ const LINES = {
   welcome: ['¡Empieza la Escalera estelar! Quince peldaños hasta la cima.', '¡A subir! Aquí no hay reloj: piensa con calma.', 'Quince peldaños nos esperan. ¡Yo subo contigo!'],
   tier0: ['Vamos con calma. Aquí no hay reloj.', 'Léela despacio. ¡Tú puedes!', 'Peldaño a peldaño, sin prisa.', 'Piensa, marca y confirma.'],
   tier1: ['Esto se pone interesante.', 'Ya vas alto. Piénsala bien.', 'Si dudas, tienes tus comodines.', 'Mira bien las cuatro respuestas.'],
-  tier2: ['¡Qué altura! Respira y piensa.', 'Ya se ve la cima desde aquí.', 'Estas son de pensar mucho.', 'Con calma: nadie te mete prisa.'],
+  tier2: ['¡Qué altura! Respira y piensa.', 'Ya se ve la cima desde aquí.', '¡Cuánto has subido! Tómate tu tiempo.', 'Con calma: nadie te mete prisa.'],
   toStation: ['Si aciertas esta, llegas a una estación espacial.', '¡Ojo! Detrás de esta hay una estación espacial.'],
   toSummit: ['¡La última! Si la aciertas, llegas a la cima.', 'Un peldaño más y tocas la cima.'],
   resumed: ['¡Seguimos donde lo dejaste!', 'Aquí sigue tu pregunta, tal como la dejaste.'],

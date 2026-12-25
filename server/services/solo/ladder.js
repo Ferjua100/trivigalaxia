@@ -4,7 +4,7 @@
 //
 // Las respuestas se nombran siempre por su POSICIÓN (0-3) en las opciones servidas, nunca por su texto ni con letras.
 // Una respuesta «en pie» es la que no está en `current.eliminated`.
-import { DIFFICULTY_AUTO, LADDER, MAX_DIFFICULTY, autoMaxDifficulty, ladderDifficulties, ladderPoints, ladderSafeStep } from '../../../shared/constants.js';
+import { LADDER, MAX_DIFFICULTY, ladderDifficulties, ladderPoints, ladderSafeStep } from '../../../shared/constants.js';
 import { errors } from '../../lib/errors.js';
 import { createRng } from '../../lib/rng.js';
 import { highestAllowed } from '../adaptive.js';
@@ -21,15 +21,13 @@ export const LIFELINE_IDS = LADDER.lifelines;
 export const newLadder = (table) => ({ table, step: 0, used: [], cleanStep: 0, outcome: null, finalStep: null });
 
 /**
- * Las 15 dificultades de la partida: las de ladderDifficulties (salida, +1, +2), cada una pasada por las que el profe tiene
- * encendidas. Con `table` (la tabla ha bajado: solo paquetes de profe) el plan sale de ahí, sin pasar del tope de la Automática.
+ * Las 15 dificultades de la partida: las de ladderDifficulties (todas la elegida; con la Automática, salida, +1 y +2), cada una
+ * pasada por las que el profe tiene encendidas. Con `table` (la tabla ha bajado) el plan sale de ahí.
  * @param {{ difficulty: 1|2|3|4|'auto', grade: number, allowed?: number[]|null, table?: number|null }} o
  * @returns {number[]}
  */
 export function ladderPlan({ difficulty, grade, allowed = null, table = null }) {
-  const top = difficulty === DIFFICULTY_AUTO ? autoMaxDifficulty(grade) : MAX_DIFFICULTY;
-  const plan = table === null ? ladderDifficulties(difficulty, grade) : ladderDifficulties(table, grade).map((d) => Math.min(d, top));
-  return plan.map((d) => highestAllowed(d, allowed));
+  return ladderDifficulties(difficulty, grade, table).map((d) => highestAllowed(d, allowed));
 }
 
 /**

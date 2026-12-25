@@ -4,7 +4,7 @@
 // Si ese mapa tiene gigante o nivel experto, aquí se cuenta que se han abierto (docs/CRUCIGRAMAS.md §13.9). Y al ganar sus veinte coronas, su
 // sello de oro.
 //
-//   verMapaCompleto(ctx, { root, view, maps, siguiente, gigante, experto, album(), mapa(), ir(id), jugar(play) })
+//   verMapaCompleto(ctx, { root, view, maps, siguiente, gigante, experto, album(), mapa(), coronas(), ir(id), jugar(play) })      coronas(): el mapa, en experto
 //                             maps: los de GET /api/crosswords · siguiente: id o null · gigante y experto: las jugadas que se abren, o null
 //   verMapaCoronado(ctx, { root, view, mapa() })
 
@@ -18,10 +18,10 @@ import { alMapa, deMapa } from './textos.js';
 import { crownPic, framePic } from './especiales.js';
 import { grandCrownEl } from '/js/art/crucigramas/experto.js';
 
-/** Una de las dos cosas que se abren: dibujo, nombre, para qué y, el gigante, su botón. */
+/** Una de las dos cosas que se abren: dibujo, nombre, para qué y su botón. */
 const abierto = (clase, dibujo, titulo, texto, boton) => h('li.cruc-abre', { class: clase }, h('span.cruc-abre__dibujo', { aria: { hidden: 'true' } }, dibujo), h('span.cruc-abre__texto', h('b', titulo), h('small', texto)), boton);
 
-export function verMapaCompleto(ctx, { root, view, maps, siguiente: siguienteMapa, gigante = null, experto = null, album, mapa, ir, jugar }) {
+export function verMapaCompleto(ctx, { root, view, maps, siguiente: siguienteMapa, gigante = null, experto = null, album, mapa, coronas, ir, jugar }) {
   const extras = !!(gigante || experto), siguiente = extras ? null : siguienteMapa, despues = extras && siguienteMapa ? mapInfo(siguienteMapa) : null;
   const { map } = view, info = mapInfo(map), sigue = siguiente && mapInfo(siguiente);
   const suyo = maps.find((m) => m.id === map), completos = Math.max(1, maps.filter((m) => m.done >= CROSSWORDS.perMap || m.id === map).length);
@@ -31,7 +31,7 @@ export function verMapaCompleto(ctx, { root, view, maps, siguiente: siguienteMap
   const texto = `Ya tienes ${completos === 1 ? 'el primer sello' : completos >= maps.length ? 'todos los sellos' : `${completos} de los ${maps.length} sellos`} del álbum.${sigue ? ` Ahora te espera «${sigue.name}».` : ''}`;
   const lista = !extras ? null : h('ul.cruc-abren', { aria: { label: 'Se han abierto' } }, [
     gigante ? abierto('es-gigante', framePic(ctx, map), '¡Se abre el gigante!', 'Termínalo y ganas este marco', Button({ label: 'Jugar', size: 'sm', variant: 'info', attrs: { 'aria-label': 'Jugar el gigante', 'data-act': 'gigante' }, onClick: () => jugar(gigante) })) : null,
-    experto ? abierto('es-experto-abierto', crownPic(true), '¡Se abre el nivel experto!', 'Pistas más difíciles para ganar coronas') : null]);
+    experto ? abierto('es-experto-abierto', crownPic(true), '¡Se abre el nivel experto!', 'Pistas más difíciles para ganar coronas', Button({ label: 'Ver', size: 'sm', variant: 'info', attrs: { 'aria-label': 'Ver el nivel experto', 'data-act': 'experto' }, onClick: () => coronas() })) : null]);
   // con cosas nuevas en este mapa, nadie empuja a irse de él: se puede volver, o seguir al que viene
   const botones = extras ? [Button({ label: 'Volver al mapa', size: despues ? 'sm' : 'lg', variant: despues ? 'ghost' : 'primary', attrs: despues ? {} : { 'data-autofocus': '' }, onClick: () => mapa() }),
     despues ? Button({ label: `Ir ${alMapa(despues.name)}`, size: 'lg', iconRight: 'next', attrs: { 'data-autofocus': '' }, onClick: () => ir(siguienteMapa) }) : null].filter(Boolean) : [Button({ label: 'Ver el álbum', size: sigue ? 'sm' : 'lg', variant: sigue ? 'ghost' : 'primary', attrs: sigue ? {} : { 'data-autofocus': '' }, onClick: () => album() }),

@@ -616,7 +616,7 @@ Lo que cambia en los mensajes, para las pantallas. Los ejemplos de `viaje-ejempl
 - **La sala** dice lo que dura con los que sois, que hay un reloj puesto solo (`room.clockAuto`) y por qué no se pueden elegir 6 emblemas.
 - **Dos hojas nuevas**, las últimas en cargar: `viaje-pregunta.css` y `viaje-tallas.css` (letra mínima de 13 px, cinco o seis en el móvil, tableta de pie, móvil tumbado).
 - **Ritmo** (`ritmo.js`): con la pregunta encima no se mueve nada del mapa (`pauseBoard()`). Si el aparato va lento en tres miradas seguidas (un segundo de cada cinco; menos de 27 fotogramas, o uno de cada seis con más de 50 ms), el tablero lleva `.is-tranquilo`: se paran los adornos y sigue moviéndose lo que dice algo (a quién le toca, el dado, los números, la puerta, las sorpresas).
-- `viaje-sala/` pasa de 125 a 140 KB como máximo en la prueba de tamaño.
+- `viaje-sala/` pasa de 125 a 140 KB como máximo en la prueba de tamaño (hoy, 142: los planetas prestados y los que descansan).
 
 ### 25-dic · Cierre, después de la segunda ronda de pruebas (D)
 

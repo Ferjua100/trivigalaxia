@@ -10,7 +10,6 @@ import { parseJson } from '../../db/index.js';
 import { errors } from '../../lib/errors.js';
 import { gameDay } from '../../lib/dates.js';
 import { createRng } from '../../lib/rng.js';
-import { isSpecial, isSpecialOnMaps, spreadFormats } from '../questions.js';
 import { percent, reasonError } from './common.js';
 
 const BONUS_KEY = 'homework:bonus'; // user_kv: { day, count } bonificaciones cobradas ese día
@@ -35,11 +34,11 @@ export function createAttempts(ctx) {
     bestCorrect: db.prepare('SELECT MAX(correct) AS n FROM homework_attempts WHERE homework_id = ? AND user_id = ? AND finished_at IS NOT NULL'),
   };
 
-  /** Preguntas de unos deberes nuevos en un orden al azar, distinto para cada alumno y sin dos de formato nuevo o con sonido seguidas si se puede. */
+  /** Preguntas de unos deberes nuevos en un orden al azar, distinto para cada alumno y sin dos de formato nuevo o con sonido seguidas si se puede (en Tictac y Hucha, sin tres de hacer). */
   function shuffledIds(homework) {
     const types = new Map(parseJson(homework.questions, []).map((q) => [q.id, { t: q.t, snd: q.snd }]));
-    const onMaps = ctx.services.questions.isMapGame(parseJson(homework.packIds, []));
-    return spreadFormats(createRng().shuffle(parseJson(homework.questionIds, [])).map((id) => ({ id, ...types.get(id) })), null, onMaps ? isSpecialOnMaps : isSpecial).map(({ id }) => id);
+    const rule = ctx.services.questions.mixOf(parseJson(homework.packIds, []));
+    return rule.spread(createRng().shuffle(parseJson(homework.questionIds, [])).map((id) => ({ id, ...types.get(id) }))).map(({ id }) => id);
   }
 
   /**

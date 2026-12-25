@@ -672,7 +672,7 @@ Si vuelves a la versión anterior, se puede jugar a todo lo demás y no se pierd
 - **Tampoco con una partida de El Gran Viaje parada en una de ellas**: la sala se recupera, pero contestar da error hasta que se acabe el tiempo. Al actualizar de nuevo, esa misma pregunta ya se puede contestar.
 - **Los deberes que las lleven no se pueden terminar**, y al profe le sale un error al abrir su informe o su CSV. También falla el CSV de un informe de clase que las tenga.
   Al actualizar de nuevo todo se abre como antes, con lo que cada uno llevara hecho.
-- Una partida suelta parada en una de ellas no se puede seguir: hay que abandonarla.
+- Una partida suelta parada en una de ellas no se puede seguir: si se recarga, sale con las respuestas en blanco. Se deja desde **Jugar**, con «Dejarla», y no se pierde nada más.
 
 Durante la actualización el juego se corta alrededor de un minuto. **Las preguntas con reloj siguen contando durante el corte**:
 a quien tenga a la vista una pregunta de una partida con tiempo (Partida rápida, Supervivencia, Campaña…) se le puede acabar el

@@ -59,7 +59,8 @@ test('modo clase: los tres formatos, con su tiempo, puntos por partes, reparto, 
   teacher.ws.send({ t: 'room_start' });
 
   const seen = {};
-  const secret = { near: 'camiom', rude: 'caca', number: '99887' };
+  // Que no puedan salir por azar en un id o una hora: «caca» son cifras hexadecimales, y «99887», las de un momento cualquiera.
+  const secret = { near: 'camiom', rude: 'mierda', number: '99.887' };
   for (let index = 0; index < 5; index++) {
     const [board, l, m, n] = await at(everyone, 'question', index);
     const { round } = board.room;

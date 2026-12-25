@@ -27,7 +27,7 @@ El servidor manda: el cliente oculta, pero cada regla se comprueba al empezar pa
   un cambio del panel se nota en el reto al día siguiente.
 
 ### 1.2 Interruptores de modos y dificultades
-- Modos que se apagan: `timeattack`, `survival`, `ladder` (Escalera estelar, `docs/ESCALERA.md`), `adventure`, `daily`, `review`, `quick`, `private`, `wheel` (ruleta), `crosswords` (el juego de crucigramas entero) y `crosswords-online` (solo sus partidas online). Partida
+- Modos que se apagan: `timeattack`, `survival`, `ladder` (Escalera estelar, `docs/ESCALERA.md`), `adventure`, `daily`, `review`, `quick`, `private`, `wheel` (ruleta), `crosswords` (el juego de crucigramas entero), `crosswords-online` (solo sus partidas online) y `board` (El Gran Viaje). Partida
   rápida (`classic`), deberes y modo clase no se pueden apagar. Vale para todos, también para el profe.
 - Dificultades que se apagan: 2, 3 y 4 (Media, Difícil, Experto). **Fácil siempre está encendida.** Una dificultad apagada no se
   puede elegir en ningún sitio (tampoco clase ni deberes nuevos). Donde la pone el juego (Automática, Supervivencia, niveles y
@@ -148,7 +148,7 @@ El servidor manda: el cliente oculta, pero cada regla se comprueba al empezar pa
 ### 1.6 La cuenta de profe lo tiene todo abierto
 Decisión del dueño: «que la cuenta de profe tenga todo desbloqueado para enseñarlo».
 
-- **Qué se abre**: los 24 planetas y los que se añadan (los de la tienda y los que se ganan), todos los niveles y jefes de la Campaña, todos los mapas,
+- **Qué se abre**: los 26 planetas y los que se añadan (los de la tienda y los que se ganan), todos los niveles y jefes de la Campaña, todos los mapas,
   zonas, crucigramas, gigantes y el nivel experto de Crucigramas (y sus fondos en los crucigramas para amigos), los guías (también Suspiro, fuera de
   temporada), los avatares, marcos, temas y títulos (también los de liga, logro, cofre y gigante). Los paquetes de otros profes en la tienda ya lo estaban (§1.3).
 - **Es un permiso que se calcula, no un regalo que se guarda.** No entra nada en su inventario ni se gastan monedas, y no suben el nivel, los logros, las
@@ -166,7 +166,8 @@ Decisión del dueño: «que la cuenta de profe tenga todo desbloqueado para ense
   Una sala que ya tuviera en espera se juega con los planetas que tenía puestos, pero no admite otros que no sean suyos. (Solo se le cambia lo puesto al mover el interruptor con esta
   versión: si se vuelve a una anterior, se le quita allí y se actualiza de nuevo, basta con ponerlo y quitarlo otra vez.)
 - **Los alumnos no ganan nada.** En una sala privada, un tablero o la batalla rápida valen los planetas que puede jugar quien los pone, como siempre: los que lleve
-  un profe se juegan allí, y nadie se los queda. Ninguna respuesta de la API ni del socket cambia para ellos.
+  un profe se juegan allí, y nadie se los queda. Si pasa a mandar un alumno, los que ya estaban puestos siguen («Prestado»): puede poner y quitar de los suyos y,
+  si quita uno prestado, no lo puede volver a poner. Ninguna respuesta de la API ni del socket cambia para ellos.
 
 **En el código** lo decide un solo sitio, `server/services/access.js`. Quien pregunte si algo se puede **usar** pregunta a `access` (`canPlay`, `playableIds`, `canWear`,
 `opensAll`); quien **cuente** lo que tiene alguien pregunta a `packs.owns`, `inventory.ownsItem`, `guides.owns` o a las estrellas, que no saben nada de esto. Algo nuevo que se

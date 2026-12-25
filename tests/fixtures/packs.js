@@ -131,6 +131,7 @@ export function makeManifestEntry(def, index) {
     unlock: def.unlock ?? { type: 'free' },
     ...(def.imageOnly && { imageOnly: true }),
     ...(def.maps && { maps: true }),
+    ...(def.hands && { hands: true }),
   };
 }
 
@@ -144,6 +145,7 @@ export function makeManifestEntry(def, index) {
  *     ../public, el archivo del mapa
  *   - handsQuestions: preguntas de poner el reloj y pagar (ver fixtures/hands.js), o true para las 40 de prueba
  *   - maps: true → planeta de mapas (docs/MAPAS.md §7)
+ *   - hands: true → planeta de contestar haciendo, como Tictac y Hucha (docs/HACER.md §6)
  *   - imageOnly: true → planeta de solo imágenes (docs/IMAGENES.md §7): 400 preguntas, todas con imagen
  *   - missing: true  → aparece en el manifiesto pero no se escribe su archivo
  *   - raw: 'texto'   → contenido literal del archivo (para probar JSON roto)

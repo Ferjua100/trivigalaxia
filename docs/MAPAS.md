@@ -235,6 +235,7 @@ En la vista previa del profe viajan `correct: [8]` y `names`.
 - **Modos**: todos los que ya admiten unir y ordenar. Ni en Contrarreloj ni en Escalera (solo tiene preguntas de elegir). En El Gran Viaje, sí, menos en sus minijuegos (docs/TABLERO-ONLINE.md §13). El reto diario coge de los planetas gratis: Brújula no entra mientras se desbloquee con monedas, pero el servidor no lo impide.
 - **Mezcla**: en una partida **solo de planetas de mapas** (todos los `packIds` con `maps`), la mitad son de tocar, pueden ir seguidas y no gastan el tope de los otros formatos, que sigue siendo del 30 %: `tapShare(n)` si se eligen de golpe y
   `wantsTap(últimos 9 tipos)` si se sirven de una en una. En las demás, tocar es un formato nuevo más dentro del 30 %. Si faltan de un tipo, se completa con lo que haya: una partida nunca se queda corta por esto.
+  En una sala o una clase con muchas revanchas, cuando se acaban las de tocar vuelven las que salieron hace más.
 - **Repaso, estadísticas, Seguimiento, misiones y logros**: como cualquier pregunta. La falta que se guarda es la pregunta, no lo que se tocó.
 - **Al arrancar**, el servidor salta con aviso la pregunta cuyo mapa o zona no estén en `content/maps.json`, o cuyo archivo falte. Sin `content/maps.json` el juego arranca igual, sin preguntas de tocar.
 

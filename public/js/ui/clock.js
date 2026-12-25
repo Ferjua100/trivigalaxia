@@ -35,7 +35,7 @@ export function ClockBoard(o = {}) {
   /* ---------- armazón ---------- */
   const room = h('div.clk__room'), tools = h('div.clk__tools', { role: 'group', aria: { label: 'Mover el reloj' } }), line = h('p.hnd-say'), votesBox = h('div.clk__votes'), stage = h('div.clk-box', room, o.readOnly ? null : tools, line, votesBox);
   line.hidden = true; votesBox.hidden = true;
-  const shell = boardShell(o, { t: 'clock', label: 'Pon el reloj en hora', body: stage, hint: 'Mueve las agujas y pulsa Comprobar.', reset: () => { sfx.play('whoosh'); el.reset(); shell.say('El reloj vuelve a la hora del principio.'); }, check: () => el.check() });
+  const shell = boardShell(o, { t: 'clock', label: 'Pon el reloj en hora', body: stage, hint: 'Mueve las agujas y pulsa Comprobar.', hintKey: () => (isDigital(face) ? 'clock-digital' : 'clock'), reset: () => { sfx.play('whoosh'); el.reset(); shell.say('El reloj vuelve a la hora del principio.'); }, check: () => el.check() });
   const { el } = shell;
   const active = () => ready && !o.readOnly && !locked && !revealed;
   const play = (name, opts) => { if (o.sound !== false) sfx.play(name, opts); };

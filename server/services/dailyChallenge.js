@@ -13,7 +13,6 @@ import { FORMATS_VERSION } from '../../shared/formats.js';
 import { parseJson } from '../db/index.js';
 import { errors } from '../lib/errors.js';
 import { gameDay, msUntilNextGameDay, toIso } from '../lib/dates.js';
-import { spreadFormats } from './questions.js';
 import { SOLO_RULES } from './solo/rules.js';
 
 const QUESTIONS_KEY = 'daily:questions'; // app_kv: { day, ids } del reto en curso
@@ -55,7 +54,7 @@ export default function createDailyChallengeService(ctx) {
       const group = questions.pickQuestions({
         packIds: freeIds, difficulty, count, seed: `daily:${day}:${difficulty}`, excludeIds: picked.map((q) => q.id), fill: true, fillOnly: control.difficultyLimit(), formats: FORMATS_VERSION,
       });
-      picked.push(...spreadFormats(group, picked.at(-1)));
+      picked.push(...questions.mixOf(freeIds).spread(group, picked.at(-1)));
     }
     return picked.map((q) => q.id);
   }

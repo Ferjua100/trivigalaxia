@@ -32,6 +32,9 @@
 .via-planeta > svg { width: 4rem; height: 4rem; overflow: visible; }
 .via-planeta b { font: 600 var(--fs-md)/1.1 var(--font-display); text-align: center; text-wrap: balance; }
 .via-planeta small { color: var(--text-dim); font: 700 var(--fs-xs)/1.2 var(--font-body); }
+.via-planeta__prestado { padding: 0 .5rem; border-radius: 999px; background: var(--warn); color: #3B2500; font: 800 max(12px, var(--fs-2xs))/1.6 var(--font-body); }
+.via-planeta.esta-apagado > svg, .via-lista-planetas .esta-apagado svg { filter: grayscale(1); opacity: .55; }
+.via-lista-planetas small { color: var(--text-dim); font: 700 max(12px, var(--fs-2xs))/1.2 var(--font-body); }
 .via-planeta__cambiar { display: inline-flex; align-items: center; gap: .3rem; margin-top: .25rem; color: var(--accent-hi); font: 700 var(--fs-xs)/1.2 var(--font-body); }
 .via-otros { display: flex; flex-direction: column; gap: .5rem; padding: .7rem; border-radius: var(--r-md); background: var(--surface-sunk); }
 .via-otros[hidden] { display: none; }

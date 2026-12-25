@@ -274,22 +274,22 @@ function PrivateLobby(env) {
   }
   function paintPacks(e, cfg) {
     const all = online ? [...(online.packs ?? []), ...(online.customPacks ?? [])] : [...(cfg.packs ?? [])];
-    const mine = new Map((online?.customPacks ?? []).map((x) => [x.id, x]));
-    // por si la sala lleva planetas que la lista no trae (no debería)
+    const mine = new Map((online?.customPacks ?? []).map((x) => [x.id, x])), own = online && new Set((online.packs ?? []).map((x) => x.id));
+    // los que la sala lleva y no son de quien manda: los dejó puestos quien mandaba antes
     for (const p of cfg.packs ?? []) if (!all.some((x) => x.id === p.id)) all.push(p);
-    const key = `${all.map((p) => p.id).join(',')}|${[...mine.keys()].join(',')}`;
+    const key = `${all.map((p) => p.id).join(',')}|${[...mine.keys()].join(',')}|${own ? [...own].join(',') : ''}`;
     if (key !== e.packKey) {
       e.packKey = key; e.packBtns.clear();
       mount(e.packs, all.map((p) => {
-        // un paquete de preguntas es «Tuyo» si lo has hecho tú o «De tu profe» si lo has conseguido; si lo trajo otro anfitrión (te pasaron el mando),
-        // es «Prestado»: se puede jugar, pero si lo quitas ya no podrás volver a ponerlo
-        const borrowed = p.custom && !mine.has(p.id);
-        const btn = h('button.sala-pack', { type: 'button', aria: { pressed: 'false' }, title: borrowed ? 'Paquete de otro jugador: si lo quitas, no podrás volver a ponerlo' : p.subject ?? p.description ?? p.name, dataset: { pack: p.id },
+        // un paquete de preguntas es «Tuyo» si lo has hecho tú o «De tu profe» si lo has conseguido; lo que trajo otro anfitrión (te pasaron el mando),
+        // paquete o planeta, es «Prestado»: se puede jugar, pero si lo quitas ya no podrás volver a ponerlo
+        const borrowed = p.custom ? !mine.has(p.id) : !!own && !own.has(p.id), que = p.custom ? 'paquete' : 'planeta';
+        const btn = h('button.sala-pack', { type: 'button', aria: { pressed: 'false' }, title: borrowed ? `Este ${que} no es tuyo: si lo quitas, no podrás volver a ponerlo` : p.subject ?? p.description ?? p.name, dataset: { pack: p.id },
           'on:click': async () => {
             const now = new Set(rc.room?.config.packIds ?? []);
             if (now.has(p.id)) {
               if (now.size === 1) { sfx.play('error'); fx.wiggle(btn); toast.info('Hace falta al menos un planeta.', { id: 'sala-config' }); return; }
-              if (borrowed && !await confirmDialog({ title: `¿Quitar «${p.name}»?`, message: 'Es un paquete de otro jugador. Si lo quitas, no podrás volver a ponerlo.', confirmLabel: 'Quitar', cancelLabel: 'Dejarlo' })) return;
+              if (borrowed && !await confirmDialog({ title: `¿Quitar «${p.name}»?`, message: `Este ${que} no es tuyo. Si lo quitas, no podrás volver a ponerlo.`, confirmLabel: 'Quitar', cancelLabel: 'Dejarlo' })) return;
               const fresh = new Set(rc.room?.config.packIds ?? []);
               if (!fresh.has(p.id)) return;
               now.clear(); fresh.forEach((x) => now.add(x));
@@ -301,7 +301,7 @@ function PrivateLobby(env) {
           } },
         h('span.sala-pack__art', planetEl(p, { size: 40, animated: false })),
         h('span.sala-pack__name', shortPack(p.name)),
-        p.custom ? h('span', { class: ['sala-pack__own', borrowed ? 'is-borrowed' : null] }, borrowed ? 'Prestado' : mine.get(p.id)?.mine ? 'Tuyo' : ctx.session.me?.isTeacher ? 'De otro profe' : 'De tu profe') : null,
+        p.custom || borrowed ? h('span', { class: ['sala-pack__own', borrowed ? 'is-borrowed' : null] }, borrowed ? 'Prestado' : mine.get(p.id)?.mine ? 'Tuyo' : ctx.session.me?.isTeacher ? 'De otro profe' : 'De tu profe') : null,
         h('span.sala-pack__check', { aria: { hidden: 'true' } }, glyph('check')));
         e.packBtns.set(p.id, btn);
         return btn;

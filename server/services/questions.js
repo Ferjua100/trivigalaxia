@@ -8,9 +8,9 @@
 import { errors } from '../lib/errors.js';
 import { createRng } from '../lib/rng.js';
 import { DIFFICULTY_IDS } from '../../shared/constants.js';
-import { FORMAT_LIMITS, isNewFormat, isWrittenNear, isWrittenRight, knowsFormat, rightAnswer } from '../../shared/formats.js';
-import { cleanHands, isHands, isHandsAnswer, isHandsRight, solutionOf } from '../../shared/hands.js';
-import { tapShare } from '../../shared/maps.js';
+import { FORMATS_VERSION, FORMAT_LIMITS, isNewFormat, isWrittenNear, isWrittenRight, knowsFormat, rightAnswer } from '../../shared/formats.js';
+import { cleanHands, handsCardCap, handsShare, isHands, isHandsAnswer, isHandsRight, solutionOf, wantsHands } from '../../shared/hands.js';
+import { tapShare, wantsTap } from '../../shared/maps.js';
 import { soundCap } from '../../shared/sounds.js';
 import { isTap } from './maps.js';
 
@@ -31,15 +31,16 @@ export const formatCap = (count) => Math.max(1, Math.floor(count * NEW_FORMAT_SH
 /**
  * Las primeras `count` de la lista sin pasar de `max` de formato nuevo ni de `maxSounds` con sonido (una que sea las dos cosas
  * cuenta en los dos); si con eso no llegan, se completa con las que sobraban.
- * @param {number|null} [taps] partida solo de planetas de mapas: cuántas tienen que ser de tocar. No gastan `max`
+ * @param {number|null} [taps] partida solo de planetas de mapas: cuántas tienen que ser de tocar (o, solo con Tictac y Hucha, de hacer). No gastan `max`
+ * @param {(q: object) => boolean} [isOwn] cuáles son esas
  */
-export function mixFormats(list, count, max, maxSounds = Infinity, taps = null) {
+export function mixFormats(list, count, max, maxSounds = Infinity, taps = null, isOwn = isTap) {
   const picked = [];
   const extra = [];
   let used = 0, heard = 0, touched = 0;
   for (const q of list) {
     if (picked.length === count) return picked;
-    const own = taps !== null && isTap(q); // las que van por su cuenta
+    const own = taps !== null && isOwn(q); // las que van por su cuenta
     const full = taps !== null && (own ? touched >= taps : picked.length - touched >= count - taps);
     if (full || (isNew(q) && !own && used >= max) || (hasSound(q) && heard >= maxSounds)) { extra.push(q); continue; }
     picked.push(q);
@@ -47,7 +48,7 @@ export function mixFormats(list, count, max, maxSounds = Infinity, taps = null) 
     else if (isNew(q)) used += 1;
     if (hasSound(q)) heard += 1;
   }
-  // Faltan de tocar, o de las demás: se completa con las otras, con su tope de siempre.
+  // Faltan de las suyas, o de las demás: se completa con las otras, con su tope de siempre.
   if (taps !== null) return [...picked, ...mixFormats(extra, count - picked.length, Math.max(0, max - used), Math.max(0, maxSounds - heard))];
   return [...picked, ...extra.slice(0, count - picked.length)];
 }
@@ -75,6 +76,37 @@ export function spreadFormats(list, previous = null, special = isSpecial) {
   }
   return out;
 }
+
+/**
+ * Reparte las de una partida solo de planetas de contestar haciendo: las de hacer, sueltas entre las demás y cerca de donde estaban (y antes que nada,
+ * entre dos tarjetas o sonidos que hayan quedado pegados). Solo si son más de la mitad (unos deberes elegidos a mano) van dos seguidas; tres, únicamente cuando no hay con qué separarlas.
+ * @param {object[]} list  @param {object|null} [previous] la que va justo antes de la lista
+ */
+export function spreadHands(list, previous = null) {
+  const others = spreadFormats(list.filter((q) => !isHands(q)), previous);
+  const gaps = Array.from({ length: others.length + 1 }, () => []);
+  const crowd = (at) => gaps[at].length + (at === 0 && isHands(previous) ? 1 : 0);
+  const stuck = (at) => (!gaps[at].length && at > 0 && isSpecial(others[at - 1]) && isSpecial(others[at]) ? 0 : 1);
+  let place = 0; // cuántas de las demás iban delante
+  for (const q of list) {
+    if (!isHands(q)) { place += 1; continue; }
+    const wanted = place;
+    const [best] = [...gaps.keys()].sort((a, b) => crowd(a) - crowd(b) || stuck(a) - stuck(b) || Math.abs(a - wanted) - Math.abs(b - wanted));
+    gaps[best].push(q);
+  }
+  return gaps.flatMap((own, at) => [...own, ...others.slice(at, at + 1)]);
+}
+
+/**
+ * Cómo se mezclan los formatos en una partida (questions.mixOf dice cuál toca). `own`: las que van por su cuenta (null: ninguna), `share(n)`: cuántas
+ * de `n` son de esas, `cap(n)`: cuántas pueden ser de los demás formatos nuevos, `spread(lista, anterior)`: el reparto y `wants(tipos, total)`, si
+ * se sirven de una en una: ¿toca una de las suyas?
+ */
+const MIXES = Object.freeze({
+  usual: Object.freeze({ own: null, share: () => null, cap: formatCap, spread: (list, previous) => spreadFormats(list, previous), wants: () => false }),
+  maps: Object.freeze({ own: isTap, share: tapShare, cap: formatCap, spread: (list, previous) => spreadFormats(list, previous, isSpecialOnMaps), wants: (types) => wantsTap(types.slice(-9)) }),
+  hands: Object.freeze({ own: isHands, share: handsShare, cap: handsCardCap, spread: spreadHands, wants: wantsHands }),
+});
 
 /** Por qué no se puede usar el 50/50 en ese tipo de pregunta, o null si se puede. */
 export function fiftyRefusal(t) {
@@ -209,43 +241,57 @@ export default function createQuestionsService(ctx) {
    * @param {string} [opts.type]            solo preguntas de ese tipo
    * @param {number} [opts.formats=0]       qué formatos nuevos pueden salir: el nivel que saben enseñar todos los que juegan (formatsLevel)
    * @param {boolean} [opts.cards=true]     false = ni unir, ni ordenar, ni escribir, ni poner el reloj, ni pagar (tocar el mapa, sí)
-   * @param {number} [opts.taps]            planetas de mapas: cuántas de tocar (por defecto, la mitad)
+   * @param {number|null} [opts.own]        planetas de mapas o de contestar haciendo: cuántas de las suyas (por defecto, las que dice mixOf);
+   *                                        null = sin esa regla, como en una mezcla con otros planetas
    * @param {boolean} [opts.sounds=false]   pueden salir preguntas con sonido (docs/SONIDO.md §3)
    * @param {boolean} [opts.mix=true]       limitar y repartir los formatos nuevos y los sonidos. No se hace si solo hay paquetes de proveedor: manda lo que haya
    * @param {boolean} [opts.running=false]  es para una partida que ya había empezado: vale aunque el profe haya apagado el paquete
    * @param {Record<string, object[]>|null} [opts.pools]  copia propia de las preguntas de algún paquete ({ packId: preguntas })
    * @returns {import('./packs.js').Question[]} preguntas internas (¡con respuesta!)
    */
-  function pickQuestions({ userId = null, packIds, difficulty, count, seed, excludeIds = [], avoidSeen = true, fill = false, fillMax = Infinity, fillOnly = null, type, formats = 0, cards = true, taps, sounds = false, mix = true, running = false, pools = null }) {
+  function pickQuestions({ userId = null, packIds, difficulty, count, seed, excludeIds = [], avoidSeen = true, fill = false, fillMax = Infinity, fillOnly = null, type, formats = 0, cards = true, own, sounds = false, mix = true, running = false, pools = null }) {
     if (!Array.isArray(packIds) || !packIds.length) throw new TypeError('pickQuestions: packIds vacío');
     if (!Number.isInteger(count) || count < 0) throw new TypeError(`pickQuestions: count no válido (${count})`);
     const wanted = normalizeDifficulties(difficulty);
     const excluded = new Set(excludeIds);
     const rng = createRng(seed);
     const pool = [...new Set(packIds)].flatMap((packId) => pools?.[packId] ?? questionsOfPack(packId, userId, running));
-    const all = pool.filter((q) => !excluded.has(q.id) && knowsFormat(formats, q.t) && (cards || !isNew(q) || isTap(q)) && (sounds || !hasSound(q)) && (!type || q.t === type));
     const mixed = (formats || sounds) && mix && !packIds.every((id) => providerOf(id));
-    const cap = mixed ? formatCap(count) : Infinity;
+    const rule = mixed && own !== null ? mixOf(packIds, formats) : MIXES.usual;
+    const all = pool.filter((q) => !excluded.has(q.id) && knowsFormat(formats, q.t) && (cards || !isNew(q) || isTap(q) || rule.own?.(q)) && (sounds || !hasSound(q)) && (!type || q.t === type));
+    const cap = mixed ? rule.cap(count) : Infinity;
     const maxSounds = mixed ? soundCap(count) : Infinity;
-    const onMaps = mixed && knowsFormat(formats, 'tap') && isMapGame(packIds);
-    const touch = onMaps ? taps ?? tapShare(count) : null;
+    const wantedOwn = rule.own && (own ?? rule.share(count));
     const seenAt = userId !== null && avoidSeen ? new Map(sql.seen.all(userId).map((r) => [r.id, r.seenAt])) : new Map();
 
     // Baraja y ordena de forma estable: primero las no vistas, luego las vistas hace más tiempo.
     const ranked = (questions) => rng.shuffle(questions).sort((a, b) => (seenAt.get(a.id) ?? 0) - (seenAt.get(b.id) ?? 0));
-    const picked = mixFormats(ranked(all.filter((q) => wanted.includes(q.d))), count, cap, maxSounds, touch);
+    const picked = mixFormats(ranked(all.filter((q) => wanted.includes(q.d))), count, cap, maxSounds, wantedOwn, rule.own ?? undefined);
     if (fill && picked.length < count) {
       const distance = (q) => Math.min(...wanted.map((d) => Math.abs(d - q.d)));
       const limit = fillOnly && packIds.every((id) => providerOf(id)) && !pool.some((q) => fillOnly.includes(q.d)) ? null : fillOnly;
       const others = ranked(all.filter((q) => !wanted.includes(q.d) && q.d <= fillMax && (!limit || limit.includes(q.d)))).sort((a, b) => distance(a) - distance(b));
       const have = (test) => picked.filter(test).length;
-      picked.push(...mixFormats(others, count - picked.length, Math.max(0, cap - have((q) => isNew(q) && !(onMaps && isTap(q)))), Math.max(0, maxSounds - have(hasSound)), onMaps ? Math.max(0, touch - have(isTap)) : null));
+      picked.push(...mixFormats(others, count - picked.length, Math.max(0, cap - have((q) => isNew(q) && !rule.own?.(q))), Math.max(0, maxSounds - have(hasSound)), rule.own && Math.max(0, wantedOwn - have(rule.own)), rule.own ?? undefined));
     }
-    return mixed ? spreadFormats(picked, null, onMaps ? isSpecialOnMaps : isSpecial) : picked;
+    if (!mixed) return picked;
+    return rule.spread(rule.own === isHands ? rng.shuffle(picked) : picked); // al elegir, las de hacer se quedan juntas: cada partida, en otro sitio
   }
 
   /** ¿Es una partida solo de planetas de mapas? Ahí la mitad son de tocar (docs/MAPAS.md §7). @param {string[]} packIds */
   const isMapGame = (packIds) => packIds.length > 0 && packIds.every((id) => ctx.services.packs.get(id)?.maps);
+
+  /** ¿Es una partida solo de planetas de contestar haciendo, Tictac y Hucha? Ahí 4 de cada 10 son de hacer (docs/HACER.md §6). @param {string[]} packIds */
+  const isHandsGame = (packIds) => packIds.length > 0 && packIds.every((id) => ctx.services.packs.get(id)?.hands);
+
+  /**
+   * Con qué regla se mezclan los formatos en una partida de esos planetas, para quien sabe enseñar `formats` (ver MIXES).
+   * @param {string[]} packIds @param {number} [formats]
+   */
+  function mixOf(packIds, formats = FORMATS_VERSION) {
+    if (knowsFormat(formats, 'tap') && isMapGame(packIds)) return MIXES.maps;
+    return knowsFormat(formats, 'clock') && isHandsGame(packIds) ? MIXES.hands : MIXES.usual;
+  }
 
   const positions = (list) => list.map((_, i) => i);
 
@@ -446,7 +492,7 @@ export default function createQuestionsService(ctx) {
   }
 
   return {
-    lastSeen, pickQuestions, toPublicQuestion, publicQuestion, face, checkAnswer, isValidAnswer, originalAnswer, solvedTexts, reveal, fiftyFifty, isMapGame, getQuestion, markSeen, registerProvider,
+    lastSeen, pickQuestions, toPublicQuestion, publicQuestion, face, checkAnswer, isValidAnswer, originalAnswer, solvedTexts, reveal, fiftyFifty, isMapGame, isHandsGame, mixOf, getQuestion, markSeen, registerProvider,
     /** ¿El id es de un paquete de proveedor (p. ej. 'custom:12')? */
     isProviderPack: (packId) => providerOf(packId) !== null,
     SEEN_LIMIT,

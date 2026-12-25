@@ -4,7 +4,7 @@
 //   levelOf(member)                   la dificultad con la que juega: la suya, si el profe la tiene encendida
 //   levels()                          las que se pueden elegir
 //   usablePacks(userId)               los planetas que puede elegir quien crea la sala: suyos (un profe, todos), encendidos y con preguntas bastantes
-//   assertPacks(userId, ids, { kept }) lanza `locked` o `packs_short` si alguno no vale. `kept`: los que ya estaban en la sala (valen aunque quien manda ahora no los tenga)
+//   assertPacks(userId, ids, { kept }) lanza `locked` o `packs_short` (dice cuáles) si alguno no vale. `kept`: los que ya estaban en la sala (valen aunque quien manda ahora no los tenga)
 //   forTurn(room, packId)             una por NIVEL del mismo planeta: quien tiene el de quien juega contesta exactamente la suya → Map id de jugador → { q, key, question }
 //   forWhale(room, members)           a cada uno la suya, de cualquier planeta de la partida y distinta de las de los demás de su nivel mientras haya
 //   ms(served)                        lo que se tiene para contestar: la más larga de las servidas
@@ -12,12 +12,13 @@
 //   refresh(game)                     tras una actualización: el mapa de las que estaban en juego, por si se ha vuelto a dibujar
 // Ninguna se repite en la partida mientras queden (`game.asked`, que comparte con los minijuegos). Sonido, solo si lo quieren todos los de la sala.
 // Tocar el mapa (docs/MAPAS.md §7), solo si las pestañas de todos los que siguen saben enseñarlo; en los planetas de mapas, una de cada dos.
-// Poner el reloj y pagar (docs/HACER.md), igual: solo si saben enseñarlo todas las pestañas. Aquí sí; en los minijuegos, no.
+// Poner el reloj y pagar (docs/HACER.md §6), igual: solo si saben enseñarlo todas las pestañas. Aquí sí; en los minijuegos, no. Como en una partida hay al
+// menos tres planetas, siempre es una mezcla: en las casillas de Tictac y Hucha no se busca que salgan 4 de cada 10 (`own: null`).
 import { knowsFormat, savedFormats } from '../../../shared/formats.js';
 import { wantsTap } from '../../../shared/maps.js';
 import { BOARD_CONFIG, BOARD_ERRORS, answerMs } from '../../../shared/tablero/online.js';
 import { AppError, errors } from '../../lib/errors.js';
-import { rtError } from '../lib/config.js';
+import { describePacks, rtError } from '../lib/config.js';
 import { isTap } from '../../services/maps.js';
 import { activePlayers } from './views.js';
 
@@ -75,7 +76,9 @@ export function createQuestions(hub) {
       if (!stays && !access.canPlay(userId, id)) throw errors.locked('Solo puedes elegir planetas que ya sean tuyos.', { field: 'packs' });
       if (!control.isPackOn(id) || !hasEnough(id)) short.push(id);
     }
-    if (short.length) throw rtError(BOARD_ERRORS.packsShort, short.length === 1 ? 'Hoy un planeta no se puede usar. Elige otro.' : 'Hoy hay planetas que no se pueden usar. Elige otros.', 409, { packIds: short });
+    if (!short.length) return;
+    const names = describePacks(ctx, short, userId).map((pack) => `«${pack.name}»`);
+    throw rtError(BOARD_ERRORS.packsShort, short.length === 1 ? `${names[0]} no se puede usar ahora. Elige otro.` : `Ahora no se pueden usar ${names.slice(0, -1).join(', ')} y ${names.at(-1)}. Elige otros.`, 409, { packIds: short });
   }
 
   /** ¿Pueden salir preguntas con sonido? Solo si las quieren y las saben reproducir todos los que siguen (las capacidades son de su última conexión). */
@@ -90,7 +93,7 @@ export function createQuestions(hub) {
   /** Una pregunta de ese nivel. Si ya no quedan sin repetir, se repite: mejor eso que quedarse sin turno. */
   function pickOne(room, { packIds, level, userId }) {
     const { game } = room, formats = formatsOf(room), onMaps = knowsFormat(formats, 'tap') && questions.isMapGame(packIds);
-    const recent = game.mapTypes?.[level] ?? [], base = { userId, packIds, count: 1, fillMax: MAX_DIFFICULTY, fillOnly: control.difficultyLimit(), difficulty: level, formats, sounds: soundsOk(room), running: true, ...(onMaps && { taps: wantsTap(recent) ? 1 : 0 }) };
+    const recent = game.mapTypes?.[level] ?? [], base = { userId, packIds, count: 1, fillMax: MAX_DIFFICULTY, fillOnly: control.difficultyLimit(), difficulty: level, formats, sounds: soundsOk(room), running: true, own: onMaps ? Number(wantsTap(recent)) : null };
     const [q] = [{ excludeIds: game.asked }, { excludeIds: game.asked, fill: true }, { fill: true }, { fill: true, packIds: game.packs }, { fill: true, packIds: game.packs, sounds: true, fillMax: Infinity, fillOnly: null }]
       .reduce((found, extra) => (found.length ? found : questions.pickQuestions({ ...base, ...extra })), []);
     if (!q) throw errors.internal('No quedan preguntas para seguir.');

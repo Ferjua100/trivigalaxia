@@ -12,7 +12,7 @@ import { FORMATS_VERSION, savedFormats, timeFactor } from '../../../shared/forma
 import { handsTally, isHands } from '../../../shared/hands.js';
 import { countZones, distributionOf } from '../../lib/answerStats.js';
 import { errors } from '../../lib/errors.js';
-import { fiftyRefusal, isSpecial, isSpecialOnMaps, spreadFormats } from '../../services/questions.js';
+import { fiftyRefusal } from '../../services/questions.js';
 import { emptyRewards, mergeRewards } from '../../services/rewards.js';
 import { applyConfigPatch, assertTeacher, rtError, withoutSwitchedOff } from './config.js';
 import { namesOf, onlySoundsError, roomSounds, shorterBySounds } from './roomSounds.js';
@@ -139,6 +139,8 @@ export function createEngine(hub) {
     const members = [...activePlayers(room), ...(room.host ? [room.host] : [])];
     const heard = roomSounds(ctx, room, members);
     const level = Math.min(...members.map((member) => savedFormats(member.formats)));
+    const rule = questions.mixOf(room.config.packIds, level);
+    if (rule.own) reuseOwn(room, difficulty, rule);
     const pick = (formats = level, withSounds = heard.sounds) => questions.pickQuestions({
       userId: seedUserId, packIds: room.config.packIds, difficulty, count: room.config.questionCount, fill: true, fillOnly: control.difficultyLimit(),
       excludeIds: [...room.usedQuestionIds], formats, sounds: withSounds,
@@ -159,7 +161,17 @@ export function createEngine(hub) {
     if (!picked.length) throw errors.validation('Con esos planetas no hay preguntas para jugar. Elige otros.', { field: 'packIds' });
     if (outdated.length) warnShorter(room, outdated, picked.length);
     else if (short && !heard.sounds && more(level, true)) leaderOf(room)?.conn?.send(shorterBySounds(room, heard, picked.length));
-    return spreadFormats(hub.rng.shuffle(picked), null, questions.isMapGame(room.config.packIds) ? isSpecialOnMaps : isSpecial);
+    return rule.spread(hub.rng.shuffle(picked));
+  }
+
+  /**
+   * Solo de mapas o de Tictac y Hucha: si tras muchas revanchas ya no quedan bastantes de tocar o de hacer, vuelven las que salieron hace más tiempo.
+   * Si no, la partida se quedaría sin ellas hasta gastar todas las demás.
+   */
+  function reuseOwn(room, difficulty, rule) {
+    const used = room.usedQuestionIds, own = new Set(room.config.packIds.flatMap((id) => ctx.services.packs.get(id).byDifficulty[difficulty]).filter(rule.own).map((q) => q.id));
+    const spent = [...used].filter((id) => own.has(id)), missing = rule.share(room.config.questionCount) - (own.size - spent.length);
+    for (const id of spent.slice(0, Math.max(0, missing))) used.delete(id);
   }
 
   /** De las pestañas antiguas, las que hacen que falten preguntas: por los formatos nuevos, por los sonidos o por las dos cosas. */

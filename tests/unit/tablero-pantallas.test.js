@@ -121,8 +121,8 @@ test('el número que hace falta se dice igual que lo calcula el servidor, y si n
 test('las hojas de estilo que se piden existen, y nada pesa más de lo acordado', () => {
   for (const file of PANTALLAS) for (const [, css] of read(file).matchAll(/['"](\/css\/[\w/-]+\.css)['"]/g)) assert.ok(existsSync(at(`public${css}`)), `${file}: ${css}`);
   const total = SALA.reduce((n, f) => n + statSync(at(f)).size, 0);
-  // sube de 125 a 140 por lo que pidieron las dos pruebas del juego: dibujos y frases de las sorpresas, palanca con caras, avisos de la sala y el ritmo
-  assert.ok(total < 140 * 1024, `viaje-sala/ pesa ${total}`);
+  // sube de 125 a 140 por lo que pidieron las dos pruebas del juego: dibujos y frases de las sorpresas, palanca con caras, avisos de la sala y el ritmo; y de 140 a 142 por los planetas prestados y los que descansan, en los ajustes
+  assert.ok(total < 142 * 1024, `viaje-sala/ pesa ${total}`);
   for (const css of ['viaje', 'viaje-sala', 'viaje-metas', 'viaje-pregunta', 'viaje-tallas']) assert.ok(statSync(at(`public/css/views/${css}.css`)).size < 24 * 1024, css);
   const arranque = ['public/js/online/board-global.js', 'shared/tablero/version.js'].reduce((n, f) => n + statSync(at(f)).size, 0);
   assert.ok(arranque < 5.2 * 1024, `al arrancar: ${arranque}`);

@@ -124,8 +124,12 @@ async function once(method, url, { body, signal, timeout, headers }) {
     let data = null;
     const type = res.headers.get('content-type') || '';
     if (res.status !== 204) {
-      if (type.includes('json')) { try { data = await res.json(); } catch { data = null; } }
-      else if (res.ok) data = await res.text();
+      try { data = type.includes('json') ? await res.json() : res.ok ? await res.text() : null; } catch (err) {
+        // El cuerpo no ha llegado entero (se ha cambiado de pantalla, se ha cortado la red) o no se entiende. Nunca se da por buena una respuesta
+        // vacía: quien la guardara se quedaría roto. En un error basta con su código.
+        if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+        if (res.ok) throw new ApiError({ code: timedOut ? 'timeout' : err instanceof SyntaxError ? 'bad_response' : 'network', path: url, details: { cause: String(err?.message ?? err) } });
+      }
     }
     if (res.ok) return data ?? {};
     const errObj = data && typeof data === 'object' ? (data.error ?? data) : null;

@@ -8,6 +8,14 @@ export const HANDS_PACKS = Object.freeze([
   { id: 'alfa', formatQuestions: true, mapQuestions: true, handsQuestions: true },
   { id: 'beta', formatQuestions: true },
 ]);
+/** Como Tictac y Hucha: planetas de contestar haciendo (docs/HACER.md §6), con 10 de hacer por dificultad cada uno. Beta es de los demás. */
+export const DOING_PACKS = Object.freeze([
+  { id: 'tic', hands: true, formatQuestions: true, soundQuestions: true, handsQuestions: true },
+  { id: 'hucha', hands: true, formatQuestions: true, soundQuestions: true, handsQuestions: true },
+  { id: 'beta', formatQuestions: true },
+]);
+/** La partida más larga de una lista de preguntas seguidas que cumplen `want`. */
+export const longestRun = (list, want) => list.reduce(({ most, now }, q) => { const next = want(q) ? now + 1 : 0; return { most: Math.max(most, next), now: next }; }, { most: 0, now: 0 }).most;
 export const NOW = Object.freeze({ formats: 3 });
 export const BEFORE = Object.freeze({ formats: 2 });
 

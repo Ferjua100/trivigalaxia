@@ -446,6 +446,8 @@ mapas: en una partida solo de esos, la mitad de las preguntas son de tocar (`que
 Al final van las de poner el reloj y pagar (`hands-questions/<id>.json`, ids desde el 501; docs/HACER.md): se salta con un aviso la que esté mal. El archivo de un planeta que no
 está en el manifiesto no se lee. **Todo lo que se sabe de ellas está en `shared/hands.js`**, igual para el servidor y las pantallas: `images.cards(q)` pone `hands` en todas las vistas,
 `questions.checkAnswer` corrige con `isHandsRight` (al pagar valen muchas combinaciones: no se compara nunca con `key.correct`, que es un ejemplo) y los repartos los hace `handsTally`.
+`"hands": true` en el manifiesto (`relojes`, `dinero`) es un planeta de contestar haciendo: en una partida solo de esos, 4 de cada 10 son de hacer. Cómo se mezclan los formatos en una
+partida lo dice siempre `questions.mixOf(packIds, formats)`: la regla de siempre, la de los mapas o la de contestar haciendo (docs/HACER.md §6).
 
 ### `maps` — mapas de las preguntas de tocar
 

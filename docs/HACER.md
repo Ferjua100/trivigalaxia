@@ -16,7 +16,7 @@ Fuentes únicas: `shared/hands.js` (qué respuesta vale, corrección, frases, ho
 ## 2. Contenido
 
 `content/hands-questions/<planeta>.json`: `{ "id": "<planeta>", "questions": [ … ] }`. Ids desde el **501**: `<planeta>-<d>-501` en adelante (001 texto, 101 dibujo, 201 unir/ordenar/escribir, 301 sonido, 401 mapa).
-Meta en `relojes` y `dinero`: 100 por planeta, 25 por dificultad (501 a 525). En los demás planetas no hay mínimo.
+Meta en `relojes` y `dinero`, que llevan `"hands": true` en el manifiesto (§6): 100 por planeta, 25 por dificultad (501 a 525). En los demás planetas no hay mínimo.
 
 **Un planeta puede tener este archivo antes de estar en el manifiesto**: el juego lo ignora y el validador lo comprueba igual («planeta aún sin dar de alta»).
 
@@ -160,9 +160,53 @@ En el dinero, `text` lleva siempre la suma y lo que falta o sobra: «Has puesto 
 - **Tiempo**: `clock` ×2,5 y `pay` ×3 (`timeFactor`): 62,5, 50, 37,5 y 50 segundos, y 75, 60, 45 y 60. En el tablero, cuando ha contestado quien juega, a los demás les quedan 15 (`othersDoingMs`). **Puntos**: los de siempre por dificultad, con su bono de rapidez.
 - **50/50**: no vale, y no se gasta. **Escudo**: segunda oportunidad; el reloj vuelve a su hora de salida y las monedas, al monedero.
 - **Dónde salen**: donde «tocar el mapa». Partida, Campaña y jefe, repaso, reto diario, salas, batalla, clase, deberes y El Gran Viaje (casilla, estación, ballena y Gran Estrella). **No** en Contrarreloj, ni en la Escalera, ni en los minijuegos.
-- **Mezcla**: son un formato nuevo más, dentro del 30 % y sin ir dos seguidas. No hay regla especial para Tictac ni Hucha. En una partida mezclada de planetas de mapas no cuentan como «de tocar».
+- **Mezcla**: en una partida **solo de Tictac y Hucha**, 4 de cada 10 (ver «Cuántas salen»). En una mezcla con otros planetas son un formato nuevo más, dentro del 30 % y sin ir dos seguidas, y no cuentan como «de tocar».
 - **Repaso, estadísticas, Seguimiento, misiones y logros**: como cualquier pregunta. Se guarda la pregunta fallada, no lo que se puso.
 - **Al arrancar**, el servidor salta con aviso las preguntas que estén mal; el planeta carga con las demás.
+
+### Cuántas salen
+
+Contestar haciendo es lo que hace especiales a Tictac y Hucha. Los dos llevan **`"hands": true`** en el manifiesto, como Brújula lleva `"maps": true`, y en una partida en la que **todos** los `packIds` son de esos:
+
+| Preguntas | De hacer: `handsShare(n)` | De unir, ordenar, escribir (como mucho): `handsCardCap(n)` | De elegir, incluido verdadero o falso (al menos) |
+|---|---|---|---|
+| 5 | 2 | 1 | 2 |
+| 8 (un nivel de la Campaña) | 3 | 1 | 4 |
+| 10 | 4 | 2 | 4 |
+| 15 | 6 | 3 | 6 |
+| 20 | 8 | 4 | 8 |
+
+- Las de hacer **no gastan** el tope de los otros formatos, que aquí baja del 30 % al 20 %: siempre quedan al menos 3 de cada 10 de elegir, y la partida no se hace tan larga. Los sonidos, con su tope de siempre.
+- **Repartidas**: no van dos de hacer seguidas mientras quepan sueltas, y **nunca tres**, salvo que no haya con qué separarlas (unos deberes con casi todas de hacer, elegidas a mano). Sí pueden ir al lado de una de unir o con sonido. En cada partida caen en sitios distintos.
+- De golpe (sala, clase, batalla, repaso, deberes, reto diario): `spreadHands`. De una en una (partida, supervivencia, Campaña y jefe): `wantsHands(tipos, total)`, que da su parte justa en cada tramo de 10. Qué regla toca lo dice `questions.mixOf(packIds, formats)`; nadie lo mira por su cuenta.
+- **Sin repetir**: primero las que esa persona no ha visto y, cuando se acaban, la que vio hace más tiempo. Hay 25 por dificultad: en partidas de 10 de un solo planeta, seis partidas sin repetir, y en la séptima vuelve la más antigua; con los dos planetas a la vez, doce.
+  Dentro de una partida no se repite ninguna: en Supervivencia, cuando se acaban las 25, sigue con las demás. En una sala o una clase, lo mismo de revancha en revancha; si se acaban, vuelven las que salieron hace más.
+- Si faltan de un tipo, se completa con lo que haya: una partida nunca se queda corta por esto.
+
+| Dónde | Qué pasa |
+|---|---|
+| Partida, Supervivencia, Campaña y jefe | La regla. En Automática, también, con las de la dificultad de cada momento |
+| Repaso | La regla, si todas las falladas que se pueden repasar son de esos planetas |
+| Deberes | La regla al proponerlas y al cambiar una (si era de hacer, sale otra de hacer). El profe puede elegir más o menos a mano; a cada alumno se le reparten sueltas |
+| Sala y clase | La regla, si todas las pestañas saben enseñarlas |
+| Reto diario y batalla rápida | Solo cogen planetas gratis: Tictac y Hucha no entran mientras se compren con monedas. Si algún día solo hubiera de esos, la regla |
+| El Gran Viaje | Hay al menos tres planetas, así que siempre es una mezcla: en las casillas de Tictac y Hucha salen como hasta ahora (`own: null`) |
+| Contrarreloj, Escalera y minijuegos del tablero | Ninguna |
+| Una pestaña que no las sabe enseñar (`formats` menor que 3) | Ninguna, con el tope de siempre para las demás |
+
+**Medido** con el contenido de verdad: 2.000 partidas de 10 por fila (50 jugadores, 40 seguidas cada uno) con el motor de verdad, antes y después de esta regla.
+
+| Tictac / Hucha | De hacer, antes | Ahora | Tope de tiempo de la partida, antes | Ahora | Primera de hacer repetida, antes | Ahora |
+|---|---|---|---|---|---|---|
+| Fácil | 1,2 (ninguna en 1 de cada 4 o 5) | siempre 4 | 317 / 332 s | 416 / 466 s | partida 21 | partida 7 |
+| Media | 1,2 | siempre 4 | 255 / 266 s | 333 / 373 s | 21 | 7 |
+| Difícil | 1,2 | siempre 4 | 191 / 199 s | 250 / 279 s | 21 | 7 |
+| Experto | 1,2 | siempre 4 | 254 / 265 s | 333 / 372 s | 21 | 7 |
+| Automática | 1,1 | siempre 4 | 241 / 252 s | 316 / 355 s | 36 | 8 o más tarde |
+
+- El tope de tiempo es la suma de los segundos que se dan para cada pregunta: sube entre un 31 y un 41 %. Lo que se tarda de verdad no está medido: **suponiendo** que se gasta el 40 % y 5 segundos entre pregunta y pregunta, en Fácil se pasa de 3 a unos 3 minutos y medio o 4.
+- Con los dos planetas a la vez, la primera repetida llega en la partida 13 (en Automática, de la 22 en adelante).
+- De los otros formatos salen 0,7 por partida (antes, 1) y de elegir, 5,3 (antes, 7,8), nunca menos de 4. En ninguna de las 30.000 partidas de ahora han salido dos de hacer seguidas.
 
 ## 7. Poner el reloj: pantalla
 

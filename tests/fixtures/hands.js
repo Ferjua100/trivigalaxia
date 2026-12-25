@@ -8,8 +8,8 @@ import { fileURLToPath } from 'node:url';
 const CONTENT = fileURLToPath(new URL('../../content/', import.meta.url));
 /** De mentira: los de verdad los pone quien da de alta los planetas. Están abiertos para poder entrar sin monedas. */
 export const HANDS_PLANETS = Object.freeze([
-  { id: 'relojes', order: 25, name: 'Planeta Tictac', subject: 'Relojes y horas', description: 'Relojes de agujas y digitales. ¡Se contesta moviendo las agujas!', emoji: '⏰', colors: ['#FFC93C', '#5B4BDB', '#FF5D5D'], style: 'rings', unlock: { type: 'free' } },
-  { id: 'dinero', order: 26, name: 'Planeta Hucha', subject: 'Monedas y billetes', description: 'Monedas, billetes y cambio. ¡Se contesta pagando!', emoji: '🐷', colors: ['#FF9EBB', '#C77D2E', '#FFD166'], style: 'spots', unlock: { type: 'free' } },
+  { id: 'relojes', order: 25, name: 'Planeta Tictac', subject: 'Relojes y horas', description: 'Relojes de agujas y digitales. ¡Se contesta moviendo las agujas!', emoji: '⏰', colors: ['#FFC93C', '#5B4BDB', '#FF5D5D'], style: 'rings', unlock: { type: 'free' }, hands: true },
+  { id: 'dinero', order: 26, name: 'Planeta Hucha', subject: 'Monedas y billetes', description: 'Monedas, billetes y cambio. ¡Se contesta pagando!', emoji: '🐷', colors: ['#FF9EBB', '#C77D2E', '#FFD166'], style: 'spots', unlock: { type: 'free' }, hands: true },
 ]);
 const STEPS = { 1: 30, 2: 5, 3: 5, 4: 1 };
 const X = 'Explicación de prueba, para aprender.';

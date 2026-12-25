@@ -157,10 +157,11 @@ test('deberes: vista previa, copia, intento a medias, informe, CSV, ficha y lo q
   const [ana, leo, eva] = [await newStudent(srv, group), await newStudent(srv, group), await newStudent(srv, group)];
   const base = { packIds: ['alfa'], difficulty: 1 }, chosen = [id(1), id(2), id(5), id(6), 'alfa-1-001'];
   const preview = (extra) => ok(profe.client.post('/api/groups/homework/preview', { ...base, count: 10, ...extra }));
-  let seen = 0;      // al azar: en cada vista previa sale alguna la mitad de las veces, así que se piden hasta que salga
-  for (let i = 0; i < 10 || (!seen && i < 100); i++) seen += (await preview(NOW)).questions.filter(isHands).length;
-  for (let i = 0; i < 10; i++) assert.ok(!(await preview(BEFORE)).questions.some(isHands));
-  assert.ok(seen > 0);
+  // Sin sorteo: se descartan todas menos 7 de las de siempre, así que para llegar a 10 tienen que salir 3 de hacer, y con la pestaña de antes no se llega.
+  const usual = srv.services.packs.get('alfa').questions.filter((q) => q.d === 1 && !isHands(q)).map((q) => q.id);
+  assert.equal((await preview({ ...NOW, excludeIds: usual.slice(7) })).questions.filter(isHands).length, 3);
+  assert.equal((await fails(profe.client.post('/api/groups/homework/preview', { ...base, count: 10, excludeIds: usual.slice(7), ...BEFORE }), 409, 'not_enough_questions')).details.available, 7);
+  assert.ok(!(await preview({ ...BEFORE, excludeIds: usual.slice(10) })).questions.some(isHands));
   const { questions } = await preview({ ...NOW, count: 5, keepIds: chosen });
   const [clock, pay] = questions;
   assert.deepEqual([clock.t, clock.a, clock.o, clock.hands.face, clock.solution], ['clock', [320], null, 'numeros', { t: 'clock', face: 'numeros', right: [320] }]);

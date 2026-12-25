@@ -86,6 +86,27 @@ test('un gigante se sigue otro día por su hoja, y al terminarlo se ve la frase 
   assert.deepEqual(page.fallos, []);
 });
 
+test('al completar un mapa se cuentan el gigante y el experto, y los dos se abren desde ahí', OPTS, async (t) => {
+  const { solo, ana, web } = await start(t, 19), { rows } = (await solo.open(ana, 'barrio-20')).board;
+  for (let i = 0; i < rows.length - 1; i++) await solo.word(ana, 'barrio-20', i);
+  const ultima = boardText(solo.solution('barrio-20').rows.at(-1));
+  const page = await abrir(t, web, ana, '#/crucigramas/jugar/barrio-20', { width: 360, height: 640 }); if (!page) return;
+  await page.locator('.cru-bandeja').waitFor();
+  await sinPremios(page);
+  for (const c of ultima) { if (c === 'Ñ') await page.locator('.cru-teclado').getByRole('button', { name: 'Eñe' }).click(); else await page.keyboard.press(c); }
+  const sello = page.getByRole('button', { name: '¡A por el sello!' });
+  await sello.waitFor({ timeout: 20_000 });
+  await sello.click();
+  for (let n = 0; n < 40 && !await page.locator('.cruc-abren').count(); n++) { await page.keyboard.press('Enter'); await page.waitForTimeout(250); }
+  await sinPremios(page);
+  assert.equal(await page.locator('.cruc-abre .btn').count(), 2);
+  assert.ok(await page.evaluate(() => [...document.querySelectorAll('.cruc-abre')].every((n) => n.scrollWidth <= n.clientWidth + 1 && n.getBoundingClientRect().right <= innerWidth)), 'caben en un móvil pequeño');
+  await page.getByRole('button', { name: 'Ver el nivel experto' }).click();
+  await page.locator('.cruc-mapa.es-experto .cru-nivel').first().waitFor();
+  assert.match(page.url(), /mapas\/barrio\?nivel=experto$/);
+  assert.deepEqual(page.fallos, []);
+});
+
 test('letra grande en un móvil pequeño: el primer gigante enseña el marco, y ni el globo ni la frase tapan lo que se escribe', OPTS, async (t) => {
   const { solo, ana, web } = await start(t);
   await solo.ok(ana.client.patch('/api/me/settings', { largeText: true, reduceMotion: true }));

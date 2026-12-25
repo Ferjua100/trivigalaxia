@@ -10,8 +10,8 @@ import { BOARD_TIMES, answerMs } from '../../shared/tablero/online.js';
 import { HAND_MADE, ODD, assertSealed, isHands } from '../hacer-kit.js';
 import { FAST, SLOW, TEST_PACKS, act, fails, fakeMinis, inspectAll, last, onTurn, phaseIs, reach, rig, robot, sleep, startBoardServer, startMatch, until } from '../tablero-kit.js';
 
-const PACKS = [...TEST_PACKS, { id: 'manos', unlock: { type: 'free' }, handsQuestions: true }];
-const FIXED = [...TEST_PACKS, { id: 'manos', unlock: { type: 'free' }, handsQuestions: HAND_MADE.map((q) => ({ ...q, id: q.id.replace('alfa', 'manos') })) }];
+const PACKS = [...TEST_PACKS, { id: 'manos', hands: true, unlock: { type: 'free' }, handsQuestions: true }];
+const FIXED = [...TEST_PACKS, { id: 'manos', hands: true, unlock: { type: 'free' }, handsQuestions: HAND_MADE.map((q) => ({ ...q, id: q.id.replace('alfa', 'manos') })) }];
 const [CLOCK, PAY] = ['manos-1-501', 'manos-1-502'];
 const SLOWER = { ...SLOW, othersMs: 60_000 };
 async function board(t, opts = {}) {
@@ -87,6 +87,16 @@ test('manda la pestaña que menos sabe: con una de antes no salen, y vuelven en 
   delete one.formats; // una sala guardada por una versión que no lo apuntaba
   assert.ok(!some());
   one.formats = formats;
+});
+
+test('en su casilla, como en cualquier mezcla: ni 4 de cada 10 ni ninguna (docs/HACER.md §6)', async (t) => {
+  const srv = await board(t, { packs: PACKS }), it = await match(srv, [3, 3]), room = srv.room(it.code), { questions } = srv.services, pick = questions.pickQuestions, asked = [];
+  questions.pickQuestions = (o) => { asked.push(o); return pick(o); };
+  let seen = 0;
+  for (let i = 0; i < 300; i++) { room.game.asked = []; seen += [...new Set(srv.hub.questions.forTurn(room, 'manos').values())].some(({ q }) => isHands(q)); }
+  assert.ok(asked.length && asked.every((o) => o.own === null));
+  // 10 de 110: lo normal son 27 de 300 por cada nivel que juega
+  assert.ok(seen >= 5 && seen <= 100, `${seen} de 300`);
 });
 
 test('cuando contesta quien juega, a los demás les quedan los segundos de contestar haciendo: 15', async (t) => {

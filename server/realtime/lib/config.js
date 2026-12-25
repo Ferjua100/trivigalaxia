@@ -81,14 +81,18 @@ function assertUsableProviderPack(ctx, hostUserId, packId) {
 /**
  * ¿Puede el anfitrión usar ese paquete? Planetas suyos (los de un profe, todos) o paquetes propios accesibles para él. Con
  * `anyPlanet` (profe en una sala de clase) vale cualquier planeta del juego, aunque no sea suyo. Los apagados
- * en el Panel del profe no valen para nadie.
+ * en el Panel del profe no valen para nadie. Con `stays` (ya estaba puesto en la sala) vale aunque quien manda ahora no lo tenga: se lo dejó puesto
+ * quien mandaba antes, y al cambiar otra cosa de la lista tiene que poder seguir.
  */
-function assertUsablePack(ctx, hostUserId, packId, { anyPlanet = false } = {}) {
-  const { packs, access, control, questions } = ctx.services;
-  if (questions.isProviderPack(packId)) return assertUsableProviderPack(ctx, hostUserId, packId);
+function assertUsablePack(ctx, hostUserId, packId, { anyPlanet = false, stays = false } = {}) {
+  const { packs, access, control, customPacks, questions } = ctx.services;
+  if (questions.isProviderPack(packId)) {
+    if (stays && packId.startsWith('custom:') && customPacks?.isRoomPack?.(packId, hostUserId)) return undefined;
+    return assertUsableProviderPack(ctx, hostUserId, packId);
+  }
   if (!packs.get(packId)) throw errors.validation('Uno de los planetas elegidos no existe.', { field: 'packIds' });
   control.assertPackOn(packId, { teacher: anyPlanet });
-  if (!anyPlanet && !access.canPlay(hostUserId, packId)) throw errors.locked('Solo puedes elegir planetas que ya sean tuyos.', { field: 'packIds' });
+  if (!anyPlanet && !stays && !access.canPlay(hostUserId, packId)) throw errors.locked('Solo puedes elegir planetas que ya sean tuyos.', { field: 'packIds' });
   return undefined;
 }
 
@@ -120,9 +124,9 @@ export function applyConfigPatch(ctx, { mode, hostUserId, current, patch }) {
   if (body.packIds !== undefined) {
     next.packIds = v.array(body.packIds, 'planetas', { field: 'packIds', min: 1, max: ONLINE_RULES.maxPacksPerRoom, unique: true, of: (id, name) => v.string(id, name, { field: 'packIds', min: 1, max: 60 }) });
     // En el modo clase el profe puede elegir los planetas de todo el juego (no solo los suyos). En sala
-    // privada (y en Batalla rápida, que no se configura) solo valen los planetas propios.
+    // privada (y en Batalla rápida, que no se configura) solo valen los planetas propios y los que ya estaban puestos.
     const anyPlanet = mode === 'class' && isTeacher(ctx, hostUserId);
-    for (const packId of next.packIds) assertUsablePack(ctx, hostUserId, packId, { anyPlanet });
+    for (const packId of next.packIds) assertUsablePack(ctx, hostUserId, packId, { anyPlanet, stays: current.packIds.includes(packId) });
   }
   if (body.difficulty !== undefined) {
     next.difficulty = v.oneOf(body.difficulty, 'dificultad', [...DIFFICULTY_IDS, DIFFICULTY_AUTO], { field: 'difficulty' });

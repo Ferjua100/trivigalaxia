@@ -12,6 +12,29 @@
 export const HANDS_FORMATS = Object.freeze(['clock', 'pay']);
 export const isHands = (q) => HANDS_FORMATS.includes(q?.t);
 
+// ───────────────────────── cuántas salen (docs/HACER.md §6) ─────────────────────────
+
+const HANDS_BLOCK = 10;
+/** En una partida SOLO de planetas de contestar haciendo (Tictac y Hucha), 4 de cada 10 son de hacer. En las demás cuentan como un formato nuevo más. */
+export const handsShare = (count) => Math.round(count * 0.4);
+/** Ahí, cuántas pueden ser de unir, ordenar, escribir o tocar: 2 de cada 10 (al menos una), y siempre quedan 3 de cada 10 de elegir. */
+export const handsCardCap = (count) => Math.max(0, Math.min(Math.max(1, Math.floor(count * 0.2)), count - handsShare(count) - Math.round(count * 0.3)));
+/**
+ * Preguntas que se sirven de una en una: ¿toca ya una de hacer? Va por tramos de 10 (el último, de las que queden), con su parte justa en cada
+ * uno y en un sitio al azar. No van dos seguidas mientras quepan sueltas, ni tres nunca.
+ * @param {string[]} types tipos de TODAS las que ya han salido  @param {number|null} [total] las de la partida (null = sin fin)
+ * @param {number} [roll] un número al azar de [0, 1)
+ */
+export function wantsHands(types, total = null, roll = Math.random()) {
+  const at = types.length % HANDS_BLOCK, start = types.length - at;
+  const size = Math.min(HANDS_BLOCK, (total ?? Infinity) - start), left = size - at;
+  const need = handsShare(size) - types.slice(start).filter((t) => HANDS_FORMATS.includes(t)).length;
+  const [last, before] = [types.at(-1), types.at(-2)].map((t) => HANDS_FORMATS.includes(t));
+  if (need <= 0 || (last && before)) return false;
+  if (need > Math.ceil((left - 1) / 2)) return true; // si no, ya no cabrían sueltas las que faltan
+  return !last && roll < need / left;
+}
+
 /** Esferas. `digital` va de 1:00 a 12:59 y `digital24`, de 0:00 a 23:59. */
 export const CLOCK_FACES = Object.freeze({ numeros: 'Con números', romanos: 'Con números romanos', rayas: 'Sin números', digital: 'Digital', digital24: 'Digital de 24 horas' });
 export const CLOCK_STEPS = Object.freeze([1, 5, 15, 30]);

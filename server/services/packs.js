@@ -167,7 +167,7 @@ export function loadPacks(contentDir, log = console, publicDir = PUBLIC_DIR) {
     if (problem) { skip(id, `manifiesto: ${problem}`); continue; }
     if (seen.has(id)) { skip(id, 'id repetido en el manifiesto'); continue; }
     seen.add(id);
-    const imageOnly = entry.imageOnly === true, maps = entry.maps === true;
+    const imageOnly = entry.imageOnly === true, maps = entry.maps === true, hands = entry.hands === true;
     const kind = { id, imageOnly, maps };
     let text = [];
     try {
@@ -195,6 +195,7 @@ export function loadPacks(contentDir, log = console, publicDir = PUBLIC_DIR) {
       style: String(entry.style ?? 'rings'),
       unlock: { ...entry.unlock },
       maps,
+      hands,
       questions,
       byDifficulty,
       questionCounts: Object.fromEntries(DIFFICULTY_IDS.map((d) => [d, byDifficulty[d].length])),

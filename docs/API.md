@@ -468,13 +468,14 @@ cambio con monedas y billetes). Llevan `options`, `optionImages` y `map` a `null
 | `answer` | un entero: minutos desde las 12, múltiplo de `step`; de 0 a 719, o a 1439 si `face` es `digital24` | las piezas puestas, en céntimos y en cualquier orden: `[200,100,20,20]` |
 | sin contestar | `null` | `null` o `[]` |
 | `correctAnswer` | **siempre una lista** de posiciones (puede valer más de una) | **un ejemplo**: vale cualquier combinación que cumpla lo pedido. No lo compares con la respuesta: mira `correct` |
-| tiempo | ×2 | ×2,5 |
+| tiempo | ×2,5 | ×3 |
 
 - Cualquier otra cosa (texto, decimal, una hora entre dos marcas, una pieza que no está o no queda en el monedero, más de 24): `400 validation`, sin gastar la respuesta.
 - `share` es 0 o 1; `near`, siempre `false`. La respuesta de `pay` vuelve ordenada de mayor a menor.
 - Lo que hace falta para explicar el fallo llega solo al corregir, en **`texts`** (un objeto con `t`): `handsVerdict(texts, respuesta)` da las frases. Con el escudo y otra
   oportunidad (`retry: true`) no viaja. En lo que ve el profe (vista previa, deberes, informe, ficha) lo mismo se llama **`solution`**. `answerText(pregunta, respuesta)` da el texto.
-- El 50/50 da `400 validation` y no se gasta. No salen en Contrarreloj, en la Escalera estelar ni en los minijuegos de El Gran Viaje. Entran en el tope de los formatos nuevos (3 de cada 10).
+- El 50/50 da `400 validation` y no se gasta. No salen en Contrarreloj, en la Escalera estelar ni en los minijuegos de El Gran Viaje. En una partida solo de `relojes` y `dinero`, 4 de cada
+  10 son de estas; en las demás entran en el tope de los formatos nuevos (3 de cada 10).
 
 **Solo se sirven con `formats: 3`** (en los mismos sitios que `formats: 1`, §0.5). Con `2` salen todas las demás, pero no estas; si la partida ya lleva alguna,
 `409 client_outdated`. En los paquetes de profe todavía no se pueden poner (§16): la API y las importaciones lo dicen con

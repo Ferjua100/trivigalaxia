@@ -114,6 +114,7 @@ que no conoce, enseña «Hay una versión nueva del juego» con un botón para r
 - **`pickQuestions` no da formatos nuevos si no se le pide** (`formats: true`): así ningún modo los sirve por descuido a quien no sabe enseñarlos.
 - **Tope de mezcla**: `formatCap(n)` = el 30 % de las preguntas, al menos una. En partidas sin total fijo (Supervivencia, `auto`, Campaña) se mira cada tramo de 10. El
   reto diario respeta su orden de fácil a difícil: como mucho una por tramo de dificultad. Si no hay bastantes de las de siempre, se completa con las nuevas.
+  Tienen su propia regla las partidas solo de planetas de mapas (docs/MAPAS.md §7) y las de solo Tictac y Hucha (docs/HACER.md §6).
 - **Error de pestaña antigua**: `409 client_outdated`. Una partida normal empezada con `formats` lo da siempre al reanudarla sin él, aunque la pregunta en curso sea de las de siempre: la siguiente podría no serlo.
 - **Nombres de los dibujos** (`images.tellsAnswer`): solo en paquetes de profe, y solo los que pone el juego, nunca lo que ha escrito el profe (en las preguntas
   del juego, los textos ya se escriben para no dar la respuesta y son lo único que tiene quien no ve el dibujo). Se esconden todos los de la pregunta

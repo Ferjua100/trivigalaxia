@@ -514,6 +514,9 @@ function isImageOnly(pack, id) {
 /** ¿Es un planeta de mapas? Lo dice el manifiesto; el borrador de Brújula lo es aunque aún no esté ahí. */
 const isMapPlanet = (id) => manifest.packs.some((p) => p.id === id && p.maps === true) || id === 'mapas';
 
+/** ¿Es un planeta de contestar haciendo (docs/HACER.md §6)? Lo dice el manifiesto. */
+const isHandsPlanet = (id) => manifest.packs.some((p) => p.id === id && p.hands === true);
+
 /** Tipo de un borrador, por lo que lleva dentro (ver la cabecera). @returns {'hands'|'maps'|'sounds'|'formats'|'pictures'|'text'} */
 export function kindOfPack(pack) {
   const questions = Array.isArray(pack?.questions) ? pack.questions.filter((q) => q && typeof q === 'object') : [];
@@ -588,7 +591,7 @@ async function main() {
   let bad = 0, seen = 0, total = 0;
   for (const { name, file, id, kind } of targets) {
     if (!existsSync(file)) {
-      if (!kind || kind === 'text' || (kind === 'pictures' && isImageOnly(null, id)) || (kind === 'maps' && isMapPlanet(id))) { console.log(`✗ ${name}: no existe ${file}`); bad++; seen++; }
+      if (!kind || kind === 'text' || (kind === 'pictures' && isImageOnly(null, id)) || (kind === 'maps' && isMapPlanet(id)) || (kind === 'hands' && isHandsPlanet(id))) { console.log(`✗ ${name}: no existe ${file}`); bad++; seen++; }
       continue; // que falte el de imágenes, el de formatos nuevos, el de sonidos, el de mapas o el de contestar haciendo no es un error
     }
     seen++;

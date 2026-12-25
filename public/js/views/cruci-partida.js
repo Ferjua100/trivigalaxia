@@ -202,7 +202,7 @@ export default async function view(ctx) {
     capa?.close();
     const mapa = () => ctx.navigate(salida, { replace: true });
     if (experto) { deNoche(verMapaCoronado(ctx, { root, view: v, mapa }).el); return; }
-    verMapaCompleto(ctx, { root, view: v, maps: luego.maps, gigante: f.openedGiant ?? null, experto: f.openedExpert ?? null, mapa, jugar: (id) => ctx.navigate(`/crucigramas/jugar/${id}`, { replace: true }), siguiente: luego.siguiente, album: () => ctx.navigate('/crucigramas/mapas', { replace: true }), ir: (id) => ctx.navigate(`/crucigramas/mapas/${id}`, { replace: true }) });
+    verMapaCompleto(ctx, { root, view: v, maps: luego.maps, gigante: f.openedGiant ?? null, experto: f.openedExpert ?? null, mapa, coronas: () => ctx.navigate(`/crucigramas/mapas/${v.map}?nivel=experto`, { replace: true }), jugar: (id) => ctx.navigate(`/crucigramas/jugar/${id}`, { replace: true }), siguiente: luego.siguiente, album: () => ctx.navigate('/crucigramas/mapas', { replace: true }), ir: (id) => ctx.navigate(`/crucigramas/mapas/${id}`, { replace: true }) });
   }
   function ensenarFinal(finished, nuevo) {
     capa?.close();

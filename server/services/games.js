@@ -13,7 +13,7 @@
 // la copia sustituye a la partida en memoria. Así un fallo a medias no deja la partida y la base de
 // datos contando cosas distintas.
 import { DIFFICULTIES, DIFFICULTY_AUTO, ECONOMY, GROUPS, LADDER, ladderCoins } from '../../shared/constants.js';
-import { isNewFormat } from '../../shared/formats.js';
+import { FORMATS_VERSION, savedFormats } from '../../shared/formats.js';
 import { AppError, errors } from '../lib/errors.js';
 import { parseJson } from '../db/index.js';
 import { gameDay, toIso } from '../lib/dates.js';
@@ -156,7 +156,7 @@ export default function createGamesService(ctx) {
 
   function answerResult(outcome, state, seq) {
     const { entry } = outcome;
-    const texts = images.hiddenTexts(outcome.question, entry.order);   // nombres de dibujos que hasta ahora no se decían
+    const texts = questions.solvedTexts(outcome.question, entry.order, [entry.answer]); // nombres de dibujos o de sitios del mapa que hasta ahora no se decían
     return {
       seq,
       number: entry.index + 1,
@@ -363,7 +363,7 @@ export default function createGamesService(ctx) {
     const picked = review.pick(user.id, { ...wanted, formats: input.formats, sounds: input.sounds });
     // Las que hay no se le pueden enseñar a una pestaña antigua. Si las de sonido están apagadas, pick no las da nunca.
     const known = { formats: input.formats, sounds: input.knowsSounds ? input.sounds : true };
-    if (!picked.length && !(input.formats && input.knowsSounds) && review.pick(user.id, { ...wanted, ...known, formats: true }).length) throw errors.clientOutdated();
+    if (!picked.length && !(input.formats >= FORMATS_VERSION && input.knowsSounds) && review.pick(user.id, { ...wanted, ...known, formats: FORMATS_VERSION }).length) throw errors.clientOutdated();
     if (!picked.length) throw errors.conflict('No tienes preguntas para repasar. ¡Muy bien!', { reason: 'nothing_to_review' });
     return { state: { packIds: [...new Set(picked.map((q) => q.packId))], difficulty: DIFFICULTY_AUTO, plan: picked.map((q) => q.id) } };
   }
@@ -390,12 +390,12 @@ export default function createGamesService(ctx) {
     const none = (message, reason = 'no_questions') => errors.conflict(message, { reason });
     const hasWith = (extra) => !state.plan && engine.hasQuestions({ ...state, ...extra });
     if (state.clock) {
-      return none(hasWith({ formats: true, sounds: true })
-        ? 'En Contrarreloj no salen preguntas de unir, ordenar ni escribir, ni las que llevan sonido, y aquí no hay de otras. ¡Prueba con otro modo!'
+      return none(hasWith({ formats: FORMATS_VERSION, sounds: true })
+        ? 'En Contrarreloj no salen preguntas de unir, ordenar, escribir ni tocar, ni las que llevan sonido, y aquí no hay de otras. ¡Prueba con otro modo!'
         : 'Ahora mismo no hay preguntas para esa partida.');
     }
-    if (!input.formats && hasWith({ formats: true })) return errors.clientOutdated();
-    if (!state.sounds && hasWith({ formats: true, sounds: true })) {
+    if (!(input.formats >= FORMATS_VERSION) && hasWith({ formats: FORMATS_VERSION })) return errors.clientOutdated();
+    if (!state.sounds && hasWith({ formats: FORMATS_VERSION, sounds: true })) {
       if (!control.isSoundsOn()) return control.soundsOffError();
       if (!input.knowsSounds) return errors.clientOutdated();
       return none('Aquí solo hay preguntas con sonido, y las tienes apagadas. Enciéndelas en Ajustes › «Preguntas con sonido».', 'sounds_muted');
@@ -408,8 +408,8 @@ export default function createGamesService(ctx) {
   /**
    * Crea una partida. `input` llega ya validado en tipos por la ruta:
    *   { mode, packIds?, difficulty?, trial?, packId?, level?, homeworkId?, hold?, formats?, sounds?, knowsSounds? }
-   * Sin `formats` (una pestaña de la versión anterior) solo salen preguntas de las de siempre; si las preguntas están
-   * fijadas y alguna es de formato nuevo (deberes, reto diario), 'client_outdated' (409) sin gastar nada.
+   * `formats` es el nivel de formatos nuevos que sabe enseñar (0 = una pestaña muy antigua): los demás no salen, y si las preguntas
+   * están fijadas y alguna es de esos (deberes, reto diario), 'client_outdated' (409) sin gastar nada.
    * Con sonido solo salen si el cliente lo pide (`sounds`) y no las han apagado ni el jugador ni el profe; unos deberes que las
    * llevan solo piden que sepa reproducirlas (`knowsSounds`).
    * Lanza 'game_in_progress' (409) si ya hay una, y los errores de cada modo (not_found, locked,
@@ -429,7 +429,7 @@ export default function createGamesService(ctx) {
     const setup = SETUPS[input.mode](user, input);
     const difficulties = setup.state.plan ? null : control.difficultyLimit(); // con preguntas ya elegidas no hay nada que limitar
     const state = engine.newState({ userId: user.id, grade: user.grade, mode: input.mode, difficulties, teacherPacks: teacherPacksOf(setup.state.packIds), formats: input.formats, sounds: input.sounds && user.settings.questionSounds !== false && control.isSoundsOn(), ...setup.state });
-    if ((!input.formats && engine.needsFormats(state)) || (!input.knowsSounds && engine.needsSounds(state))) throw errors.clientOutdated();
+    if (engine.needsFormats(state, savedFormats(input.formats)) || (!input.knowsSounds && engine.needsSounds(state))) throw errors.clientOutdated();
     const notice = setup.prepare?.(state) ?? null; // lo último que puede impedir la partida: aún no se ha gastado ni guardado nada
     ctx.tx(() => {
       setup.onCreate?.(state);
@@ -451,12 +451,12 @@ export default function createGamesService(ctx) {
   /**
    * Partida en curso para reanudar tras recargar: mismo formato que al crear, o null si no hay.
    * @param {number} userId
-   * @param {{ formats?: boolean, sounds?: boolean }} [opts] false = quien pregunta no sabe enseñar los formatos nuevos o reproducir sonidos
+   * @param {{ formats?: number, sounds?: boolean }} [opts] formats: qué formatos nuevos sabe enseñar quien pregunta; sounds: si sabe reproducir sonidos
    */
-  function getCurrent(userId, { formats = true, sounds: canPlay = true, views = Infinity } = {}) {
+  function getCurrent(userId, { formats = FORMATS_VERSION, sounds: canPlay = true, views = Infinity } = {}) {
     const state = active(userId);
     if (!state) return null;
-    if ((!formats && engine.needsFormats(state)) || (!canPlay && engine.needsSounds(state))) throw errors.clientOutdated();
+    if (engine.needsFormats(state, savedFormats(formats)) || (!canPlay && engine.needsSounds(state))) throw errors.clientOutdated();
     // Un modo que las pantallas de ese cliente no conocen (la Escalera estelar en una pestaña anterior): que recargue.
     if ((MODE_RULES[state.mode].views ?? 0) > views) throw errors.clientOutdated();
     const feedback = state.phase === PHASES.feedback;
@@ -546,7 +546,7 @@ export default function createGamesService(ctx) {
     const { draft, result: effect } = play(state, (draft) => {
       inventory.consumePowerup(userId, powerup, 1);
       const replacement = powerup === 'skip' && draft.plan
-        ? ctx.services.review.pick(userId, { count: 1, excludeIds: [...draft.plan, ...draft.usedIds], formats: Boolean(draft.formats), sounds: Boolean(draft.sounds) })[0] ?? null
+        ? ctx.services.review.pick(userId, { count: 1, excludeIds: [...draft.plan, ...draft.usedIds], formats: savedFormats(draft.formats), sounds: Boolean(draft.sounds) })[0] ?? null
         : null;
       if (replacement) addLooks(draft, [replacement]);
       return applyPowerup(draft, powerup, { questions, engine, replacement });
@@ -598,7 +598,7 @@ export default function createGamesService(ctx) {
     const { draft, result } = play(state, (draft) => {
       if (draft.homework) return engine.serve(draft) ? null : finalize(draft); // se quita, y no cuenta
       const count = engine.plannedSounds(draft).length;
-      const replacements = count ? ctx.services.review.pick(userId, { count, excludeIds: [...draft.plan, ...draft.usedIds], formats: Boolean(draft.formats) }) : [];
+      const replacements = count ? ctx.services.review.pick(userId, { count, excludeIds: [...draft.plan, ...draft.usedIds], formats: savedFormats(draft.formats) }) : [];
       addLooks(draft, replacements);
       const refund = engine.withoutSounds(draft, replacements);
       if (refund) inventory.addPowerup(userId, refund, 1);

@@ -19,7 +19,7 @@ export function installFakeClock(ctx, start = Date.now()) {
 
 /** Lo ÚNICO que puede llevar una pregunta que aún no se ha contestado. */
 export const PUBLIC_QUESTION_KEYS = Object.freeze([
-  'seq', 'number', 'id', 'packId', 'd', 't', 'q', 'options', 'image', 'optionImages', 'sound', 'canSkipSound', 'timeLimitMs', 'leadMs', 'remainingMs', 'eliminated', 'powerup', 'double', 'shield', 'secondChance',
+  'seq', 'number', 'id', 'packId', 'd', 't', 'q', 'options', 'image', 'optionImages', 'map', 'sound', 'canSkipSound', 'timeLimitMs', 'leadMs', 'remainingMs', 'eliminated', 'powerup', 'double', 'shield', 'secondChance',
 ].sort());
 
 /** Lo que lleva además una pregunta de la Escalera estelar: lo que han enseñado sus comodines (docs/ESCALERA.md §4.7). */
@@ -35,7 +35,7 @@ function findInternalKeys(value, path = '$') {
   if (!value || typeof value !== 'object') return [];
   const found = [];
   for (const [key, child] of Object.entries(value)) {
-    if (key === 'image') continue; // { src, alt, w, h }: su `alt` sí se enseña
+    if (key === 'image' || key === 'map') continue; // { src, w, h, pin }, y { src, alt, w, h }: su `alt` sí se enseña
     if (key === 'plan' && path === '$.game.ladder') continue; // Escalera estelar: la dificultad de cada peldaño sí se enseña
     if (INTERNAL_KEYS.has(key)) found.push(`${path}.${key}`);
     found.push(...findInternalKeys(child, `${path}.${key}`));

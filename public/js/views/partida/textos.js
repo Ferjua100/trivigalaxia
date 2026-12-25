@@ -74,14 +74,14 @@ export function sharePart(q, result) {
   return `${right} de ${n} ${q.t === 'match' ? 'parejas' : 'en su sitio'}`;
 }
 
-/** Título de la explicación tras responder (nunca humilla). */
-export function explainTitle(result, q) {
+/** Título de la explicación tras responder (nunca humilla). `calm`: sin reloj (deberes); ahí, sin contestar es que se ha pasado. */
+export function explainTitle(result, q, { calm = false } = {}) {
   const part = sharePart(q, result);
   if (part) return `${result.timedOut ? 'Se acabó el tiempo. ' : ''}${part}${result.points > 0 ? `: +${fmtNumber(result.points)}` : ''}`;
   if (result.near) return '¡Casi! Fíjate en cómo se escribe:';
   if (result.correct) return result.secondChance ? '¡A la segunda va la vencida!' : pick(['¡Correcto!', '¡Muy bien!', '¡Eso es!']);
-  if (result.timedOut) return 'Se acabó el tiempo. Mira:';
-  if (q?.t === 'write') return 'No pasa nada. Mira:';          // al escribir, «¡Casi!» solo cuando de verdad ha faltado una letra
+  if (result.timedOut) return calm ? 'Sin contestar. Mira:' : 'Se acabó el tiempo. Mira:';
+  if (q?.t === 'write' || q?.t === 'tap') return 'No pasa nada. Mira:';      // «¡Casi!», solo cuando de verdad ha faltado una letra; en un mapa no hay «casi»
   return pick(['¡Casi! Mira:', '¡Por poco! Fíjate:', 'No pasa nada. Mira:']);
 }
 
@@ -93,7 +93,7 @@ export function difficultyNotice(change, level, mode) {
   return `Cogemos carrerilla: ahora, nivel ${name}.`;
 }
 
-const NO_FIFTY = { truefalse: 'en verdadero o falso', match: 'para unir parejas', order: 'para ordenar', write: 'si hay que escribir la respuesta' };
+const NO_FIFTY = { truefalse: 'en verdadero o falso', match: 'para unir parejas', order: 'para ordenar', write: 'si hay que escribir la respuesta', tap: 'para tocar el mapa' };
 
 /** Motivo por el que un comodín no se puede usar ahora (o null si se puede). */
 export function powerupBlock(id, { game, question, busy }) {

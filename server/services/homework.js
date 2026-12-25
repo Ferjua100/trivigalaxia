@@ -2,7 +2,8 @@
 // manda a uno o varios grupos y ve los resultados; el alumno los hace como partida individual (modo 'homework').
 // Los intentos (empezar, guardar cada respuesta, terminar) están en groups/attempts.js.
 import { DIFFICULTIES, DIFFICULTY_IDS, GROUPS } from '../../shared/constants.js';
-import { answerText, isNewFormat, rightAnswer, supportsFormats } from '../../shared/formats.js';
+import { FORMATS_VERSION, answerText, formatsLevel, isNewFormat, rightAnswer } from '../../shared/formats.js';
+import { tapShare } from '../../shared/maps.js';
 import { soundCap, textWithSound } from '../../shared/sounds.js';
 import { parseJson } from '../db/index.js';
 import { distributionCells, distributionOf } from '../lib/answerStats.js';
@@ -13,6 +14,7 @@ import { v } from '../lib/validate.js';
 import { tablesToCsv } from './classReports.js';
 import { createAttempts } from './groups/attempts.js';
 import { ASSIGNED_SQL, byName, parseText, percent, reasonError, summarizeAttempts } from './groups/common.js';
+import { isTap } from './maps.js';
 import { formatCap, mixFormats } from './questions.js';
 
 const MAX_PACKS = 60;
@@ -24,8 +26,8 @@ const SUMMARY_COLUMNS = `h.id, h.group_id AS groupId, h.title, h.packs, h.pack_i
 const packIdsOf = (value) => v.array(value, 'planetas', { field: 'packIds', min: 1, max: MAX_PACKS, unique: true, of: (id, name) => v.string(id, name, { field: 'packIds', min: 1, max: 40 }) });
 const questionId = (field) => (id, name) => v.string(id, name, { field, min: 1, max: 80 });
 
-/** Lo que hay que copiar de una pregunta según su tipo (los dibujos y el sonido los copian images.copyOf y sounds.copyOf). */
-const COPIED = { multiple: ['o'], truefalse: [], match: ['l', 'r'], order: ['o', 'ends'], write: ['kind', 'unit', 'ok'] };
+/** Lo que hay que copiar de una pregunta según su tipo (los dibujos, el mapa y el sonido los copian images.copyOf y sounds.copyOf). */
+const COPIED = { multiple: ['o'], truefalse: [], match: ['l', 'r'], order: ['o', 'ends'], write: ['kind', 'unit', 'ok'], tap: [] };
 const contentOf = (q) => Object.fromEntries((COPIED[q.t] ?? COPIED.multiple).filter((key) => q[key] !== undefined && q[key] !== null).map((key) => [key, q[key]]));
 
 /**
@@ -90,7 +92,7 @@ export default function createHomeworkService(ctx) {
   const describePacks = (teacherId, packIds) => packIds.map((id) => describePack(teacherId, id));
 
   /** Todas las preguntas de esos paquetes con esa dificultad, barajadas. Las de sonido, solo si están encendidas en el Panel del profe. */
-  const poolOf = (teacherId, packIds, difficulty, { formats = true, sounds = true } = {}) => ctx.services.questions.pickQuestions({
+  const poolOf = (teacherId, packIds, difficulty, { formats = FORMATS_VERSION, sounds = true } = {}) => ctx.services.questions.pickQuestions({
     userId: teacherId, packIds, difficulty, count: ANY_COUNT, avoidSeen: false, formats, sounds: sounds && ctx.services.control.isSoundsOn(), mix: false,
   });
 
@@ -101,19 +103,21 @@ export default function createHomeworkService(ctx) {
     return difficulty;
   }
 
-  /** Pregunta con su solución y el nombre del paquete (solo para el profe). Las tarjetas de unir y ordenar van en su orden bueno. */
+  /** Pregunta con su solución y el nombre del paquete (solo para el profe). Las tarjetas de unir y ordenar van en su orden bueno, y al tocar el mapa,
+   * `a` y `correct` son los números de las zonas que valen, con sus `names`. */
   function teacherQuestion(q, packNames) {
-    const { images, sounds } = ctx.services;
+    const { images, sounds, maps } = ctx.services;
+    const zones = isTap(q) ? maps.correct(q) : null;
     return {
       id: q.id, packId: q.packId, packName: packNames.get(q.packId) ?? '', d: q.d, t: q.t, q: q.q, o: isNewFormat(q.t) ? null : q.o ?? null, ...images.fields(q),
-      ...images.cards(q), ...(q.t === 'write' && { ok: q.ok ?? [] }), a: rightAnswer(q), x: q.x ?? '', ...sounds.fields(q, { solved: true }),
+      ...images.cards(q), ...(q.t === 'write' && { ok: q.ok ?? [] }), a: zones ?? rightAnswer(q), ...(zones && { correct: zones, names: maps.texts(q) }), x: q.x ?? '', ...sounds.fields(q, { solved: true }),
     };
   }
 
   /**
    * Propone preguntas. `keepIds` conserva las que ya gustan EN SU POSICIÓN (null = hueco por rellenar); las que ya
-   * no valgan (otro planeta, otra dificultad, borradas) también se cambian. Sin `formats` (una pestaña de la versión
-   * anterior) solo propone preguntas de las de siempre. Con sonido, solo si se piden con `withSounds: true` (la casilla «Con preguntas
+   * no valgan (otro planeta, otra dificultad, borradas) también se cambian. `formats` es el nivel que sabe enseñar esa pestaña
+   * (formatsLevel): las de otros formatos no se proponen. Con sonido, solo si se piden con `withSounds: true` (la casilla «Con preguntas
    * de sonido», apagada de entrada).
    * @returns {{ questions: object[], available: number }}
    */
@@ -124,7 +128,7 @@ export default function createHomeworkService(ctx) {
     const keep = v.array(input.keepIds, 'preguntas elegidas', { field: 'keepIds', default: [], max: 100, of: (id, name) => (id === null ? null : questionId('keepIds')(id, name)) });
     const excluded = new Set(v.array(input.excludeIds, 'preguntas descartadas', { field: 'excludeIds', default: [], max: 2000, of: questionId('excludeIds') }));
     const packNames = new Map(describePacks(teacherId, packIds).map((pack) => [pack.id, pack.name]));
-    const formats = supportsFormats(input.formats);
+    const formats = formatsLevel(input.formats);
     const sounds = v.boolean(input.withSounds, 'con preguntas de sonido', { field: 'withSounds', default: false });
     const pool = poolOf(teacherId, packIds, difficulty, { formats, sounds });
     const byId = new Map(pool.map((q) => [q.id, q]));
@@ -150,11 +154,13 @@ export default function createHomeworkService(ctx) {
     }
     // En unos deberes solo de paquetes de profe no hay tope de formatos nuevos ni de sonidos: manda lo que haya.
     const onlyTeacherPacks = packIds.every(ctx.services.questions.isProviderPack);
-    const room = onlyTeacherPacks ? Infinity : Math.max(0, formatCap(count) - slots.filter((q) => isNewFormat(q?.t)).length);
+    // Solo con planetas de mapas, la mitad son de tocar y no gastan ese tope.
+    const taps = ctx.services.questions.isMapGame(packIds) ? Math.max(0, tapShare(count) - slots.filter(isTap).length) : null;
+    const room = onlyTeacherPacks ? Infinity : Math.max(0, formatCap(count) - slots.filter((q) => isNewFormat(q?.t) && !(taps !== null && isTap(q))).length);
     const soundRoom = onlyTeacherPacks ? Infinity : Math.max(0, soundCap(count) - slots.filter((q) => q?.snd).length);
     // Quien marca la casilla espera oír algo: en una lista nueva entran primero las de sonido, hasta su tope. Al cambiar una suelta, no: tocaría siempre otra igual.
     const ranked = sounds && !kept.size && !onlyTeacherPacks ? [...fresh.filter((q) => q.snd), ...fresh.filter((q) => !q.snd)] : fresh;
-    const added = createRng().shuffle(mixFormats(ranked, count - kept.size, room, soundRoom));
+    const added = createRng().shuffle(mixFormats(ranked, count - kept.size, room, soundRoom, taps));
     return { questions: slots.map((q) => teacherQuestion(q ?? added.pop(), packNames)), available };
   }
 
@@ -322,7 +328,7 @@ export default function createHomeworkService(ctx) {
         line.given.push(given.answer);
       }
     }
-    for (const q of questions) stats.get(q.id).distribution = distributionOf(q, stats.get(q.id).given);
+    for (const q of questions) stats.get(q.id).distribution = distributionOf(q, stats.get(q.id).given, ctx.services.maps);
     return stats;
   }
 
@@ -351,7 +357,7 @@ export default function createHomeworkService(ctx) {
 
   function csv(teacherId, id) {
     const { homework, results, questions } = detail(teacherId, id);
-    const originals = new Map(parseJson(sql.questions.get(id).questions, []).map((q) => [q.id, q]));
+    const originals = new Map(parseJson(sql.questions.get(id).questions, []).map((q) => [q.id, ctx.services.maps.named(q)]));
     const students = [
       ['Alumno', 'Nombre en clase', 'Estado', 'Fuera de plazo', 'Intentos', 'Primer intento (%)', 'Mejor intento (%)', 'Aciertos', 'Contestadas', 'Preguntas', 'Terminado'],
       ...results.map((r) => [r.username, r.alias, STATUS_TEXT[r.status], r.late ? 'Sí' : 'No', r.attempts, r.firstPct, r.bestPct, r.correct, r.answered, r.total, r.finishedAt ? gameDay(Date.parse(r.finishedAt)) : '']),
@@ -361,7 +367,7 @@ export default function createHomeworkService(ctx) {
     const byQuestion = [
       ['N.º', 'Pregunta', 'Planeta', 'Dificultad', 'Respuesta correcta', '% de acierto (primer intento)', 'Aciertos', 'Respuestas',
         ...columns.flatMap((letter) => [`Opción ${letter}`, `Votos ${letter}`])],
-      ...questions.map((q, i) => [i + 1, textWithSound(q), q.packName, DIFFICULTIES[q.d].name, answerText(originals.get(q.id), q.a), q.correctPct, q.correct, q.answers, ...cells[i].flat()]),
+      ...questions.map((q, i) => [i + 1, textWithSound(q), q.packName, DIFFICULTIES[q.d].name, answerText(originals.get(q.id), rightAnswer(originals.get(q.id))), q.correctPct, q.correct, q.answers, ...cells[i].flat()]),
     ];
     return { filename: `deberes-${homework.id}.csv`, body: tablesToCsv([students, byQuestion]) };
   }

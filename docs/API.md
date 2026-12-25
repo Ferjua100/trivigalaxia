@@ -2,7 +2,7 @@
 
 Referencia exacta de lo que el servidor ofrece al cliente: REST bajo `/api` y WebSocket en `/ws`.
 Los ejemplos JSON están copiados de respuestas reales de un servidor arrancado con el contenido
-real (23 planetas) y se han vuelto a contrastar con un recorrido completo de principio a fin
+real (24 planetas) y se han vuelto a contrastar con un recorrido completo de principio a fin
 (`tests/journey-kit.js`, el mismo que ejecutan los tests `tests/integration/journey-*.test.js`).
 
 **Empieza por la [Guía rápida para el cliente](#guía-rápida-para-el-cliente)**: dice qué llamar y
@@ -270,7 +270,7 @@ sus WebSockets).
 | 404 | `not_found` | no existe (también rutas de `/api` desconocidas y rutas de archivos no permitidas, como `..` en `/shared`) |
 | 409 | `conflict` | choca con el estado actual (apodo ocupado, ya no se puede...) |
 | 409 | `already_owned` | ya lo tienes |
-| 409 | `client_outdated` | la pestaña es de una versión anterior y no sabe enseñar esas preguntas (`details.reason` igual): pedir que recargue (§0.5 y §0.6) |
+| 409 | `client_outdated` | la pestaña es de una versión anterior y no sabe enseñar esas preguntas (`details.reason` igual): pedir que recargue (§0.5 a §0.7) |
 | 410 | `gone` | ruta retirada (las del antiguo PIN de la zona de adultos, §17: `details.reason: "adult_pin_removed"`) |
 | 413 | `payload_too_large` | cuerpo mayor de 100 kB |
 | 429 | `rate_limited` | demasiadas peticiones; cabecera `Retry-After` (segundos) y `details.retryAfterSeconds` |
@@ -422,6 +422,36 @@ no salen para nadie. **Nunca** salen en Contrarreloj, Reto diario ni jefes de Ca
 
 **Direcciones** (fuera de `/api`, sin sesión): `/snd/q/<código>.mp3`, sonidos del juego, con `Cache-Control: public, max-age=31536000, immutable`; y
 `/snd/audio/<id>`, sonidos de los profes (§16), WAV con `private, max-age=2592000, immutable`. Los dos admiten `Range`, que Safari exige.
+
+### 0.7 Tocar el mapa
+
+Contrato: [`docs/MAPAS.md`](MAPAS.md); reglas, en `shared/formats.js` y `shared/maps.js`. Es otro valor de `t`: **`tap`**. Lleva `options`, `image` y
+`optionImages` a `null`, y donde va `image` (§0.4) va también **`map`** (`null` en las demás preguntas y en lo guardado de antes):
+
+```json
+"map": {"src":"/maps/e744c6643338.json","w":640,"h":520,"pin":null}      // pin: {"x":44,"y":160,"look":"e"} si lleva chincheta
+```
+
+- `src` es el archivo del mapa: el dibujo y sus zonas **numeradas, sin nombres**. Está fuera de `/api`; se pide sin sesión y va con
+  `Cache-Control: public, max-age=31536000, immutable`. `src: null` = ese mapa ya no existe: la pregunta se puede dejar pasar.
+- `answer` es el **número de una zona** de ese mapa, o `null` sin contestar. Cualquier otra cosa (un texto, un decimal, una lista, un número que no está): `400 validation`.
+- `correctAnswer` es **siempre una lista** (puede valer más de una zona). `share` es 0 o 1; `near`, siempre `false`.
+- Los nombres llegan solo al corregir, en **`texts`**: las que valían y la que se ha tocado. `answerText({ ...pregunta, names: texts }, respuesta)` da el texto.
+  Con el escudo y otra oportunidad (`retry: true`) no viajan.
+- Tiempo ×1,5. El 50/50 da `400 validation` y no se gasta. No salen en Contrarreloj ni en la Escalera estelar.
+- En una partida solo de planetas de mapas, la mitad son de tocar; en las demás entran en el tope de los formatos nuevos (3 de cada 10).
+
+**Solo se sirven con `formats: 2`** (en los mismos sitios que `formats: 1`, §0.5). Con `1` salen unir, ordenar y escribir, pero no estas; si la partida ya
+lleva alguna, `409 client_outdated`. En los paquetes de profe todavía no se pueden poner (§16): la API y las importaciones lo dicen con
+«Las preguntas de tocar el mapa todavía no se pueden poner en un paquete propio.»
+
+Ejemplo real (`question` → cuerpo de `answer` → `result`):
+
+```json
+{"seq":1,"number":1,"id":"mapas-1-401","packId":"mapas","d":1,"t":"tap","q":"Toca Galicia.","options":null,"image":null,"optionImages":null,"map":{"src":"/maps/e744c6643338.json","w":640,"h":520,"pin":null},"sound":null,"leadMs":0,"timeLimitMs":37500,"remainingMs":37499,"eliminated":[],"powerup":null,"double":false,"shield":false,"secondChance":false,"canSkipSound":false}
+{"seq":1,"answer":3}
+{"seq":1,"number":1,"questionId":"mapas-1-401","answer":3,"correct":false,"share":0,"near":false,"timedOut":false,"retry":false,"correctAnswer":[1],"explanation":"Galicia está en la esquina de arriba a la izquierda: al noroeste.","texts":{"1":"Galicia","3":"Cantabria"},"points":0,"ms":71,"streak":0,"lifeLost":false,"clockDeltaMs":null,"difficultyChange":0,"secondChance":false,"clearedFromReview":false}
+```
 
 ---
 
@@ -1431,10 +1461,11 @@ cada una (`result`, `summary`, `rewards`, `wallet`, `powerup`, `effect`, `abando
 | `seq` | número de serie; hay que devolverlo en `answer` |
 | `number` | posición en la partida (1..N) |
 | `id`, `packId`, `d` | pregunta, planeta y dificultad (1–4; 4 = Experto) |
-| `t` | `multiple` (4 opciones), `truefalse`, `match`, `order` o `write` (§0.5) |
+| `t` | `multiple` (4 opciones), `truefalse`, `match`, `order`, `write` (§0.5) o `tap` (§0.7) |
 | `q` | enunciado |
 | `options` | 4 textos ya barajados; `null` en los demás tipos |
 | `image`, `optionImages` | imágenes de la pregunta y de las opciones, o `null` (§0.4) |
+| `map` | el mapa que hay que tocar, o `null` (§0.7) |
 | `sound` | sonido de la pregunta, o `null` (§0.6) |
 | `leadMs` | lo que falta para que el reloj empiece a correr (el sonido que queda por oír y 1,5 s); `0` sin sonido o si ya corre |
 | `canSkipSound` | se puede usar «Ahora no puedo oír» en esta pregunta (`no-sound`, más abajo): lleva sonido, no se ha usado en esta partida y el escudo no se ha gastado ya en ella. En los deberes, solo si el sonido ya no existe (`sound.src` es `null`) |
@@ -1473,7 +1504,7 @@ del escudo no trae margen nuevo (`leadMs` es lo que quedara).
 | `correctAnswer` | índice correcto en `options`, booleano en `truefalse`, o lo que dice §0.5 |
 | `explanation` | explicación para enseñar |
 | `say` | qué se oía. Solo si la pregunta lleva sonido, y no con `retry` (§0.6) |
-| `texts` | solo si la pregunta llevaba dibujos sin nombre («Dibujo 1»…) porque el nombre daba la respuesta: los de verdad, en el orden servido. Array, o `{ left, right }` en `match` |
+| `texts` | solo si la pregunta llevaba dibujos sin nombre («Dibujo 1»…) porque el nombre daba la respuesta: los de verdad, en el orden servido. Array, o `{ left, right }` en `match`. En `tap`, los nombres de las zonas por su número (§0.7) |
 | `points` | puntos ganados con esta respuesta |
 | `ms` | tiempo que tardó, medido por el servidor. Con sonido, desde que acaba el margen `leadMs` (`0` si contestó antes) |
 | `streak` | racha tras esta respuesta |
@@ -1501,7 +1532,7 @@ Crea la partida y sirve la primera pregunta.
 | `packId`, `level` | texto, entero 1–10 | solo `adventure`: planeta y nivel (el 10 es el jefe) |
 | `homeworkId` | entero | solo `homework` (obligatorio): qué deberes (§21.3). `packIds` y `difficulty` se ignoran |
 | `hold` | booleano | `true` = crear sin servir la primera pregunta (fase `ready`); el reloj arranca con `next` |
-| `formats` | `1` | el cliente sabe enseñar unir, ordenar y escribir (§0.5). Mándalo siempre |
+| `formats` | `2` | qué formatos sabe enseñar el cliente: `1` = unir, ordenar y escribir (§0.5); `2` = además, tocar el mapa (§0.7). Mándalo siempre |
 | `sounds` | `1` o `0` | el cliente sabe reproducir sonidos; `0` = el jugador no las quiere (§0.6). Mándalo siempre |
 
 Al crear se guardan en `settings` el modo (`lastMode`), la dificultad (si se envió) y los planetas
@@ -1556,8 +1587,8 @@ Errores (reales):
 | 409 | `conflict` | `reason: "no_questions"` | no hay preguntas para esa partida (también Contrarreloj con un paquete que solo tenga de unir, ordenar, escribir o con sonido) |
 | 409 | `conflict` | `reason: "sounds_muted"` | solo hay preguntas con sonido y el jugador las tiene apagadas (`sounds: 0` o el ajuste) |
 | 403 | `locked` | `reason: "sounds_off"` | solo hay preguntas con sonido y el profe las ha apagado (§22) |
-| 409 | `client_outdated` | `reason` (igual) | falta `formats: 1` o `sounds` y las preguntas de esa partida lo necesitan (§0.5 y §0.6). No se gasta ni el reto ni el intento |
-| 409 | `homework_closed` · `homework_done` · `homework_gone` | `reason` (igual) | deberes cerrados, hechos y sin permiso para repetir, o en los que solo quedan preguntas cuyo sonido ya no existe (§21.3) |
+| 409 | `client_outdated` | `reason` (igual) | falta `formats` (o es menor de lo que hace falta) o `sounds` y las preguntas de esa partida lo necesitan (§0.5 a §0.7). No se gasta ni el reto ni el intento |
+| 409 | `homework_closed` · `homework_done` · `homework_gone` | `reason` (igual) | deberes cerrados, hechos y sin permiso para repetir, o en los que solo quedan preguntas cuyo sonido o cuyo mapa ya no existe (§21.3) |
 
 Si con paquetes de profe la partida sale más corta porque las demás preguntas llevan sonido y no pueden salir, la respuesta trae además
 `"notice": {"code":"sounds_left_out","message":"Esta vez solo hay 6 preguntas. Las demás llevan sonido, y tu profe las ha apagado."}` (o «y las tienes apagadas en Ajustes»): enséñalo.
@@ -1573,14 +1604,14 @@ abandona, no se puede repetir ese día.
 
 ### `GET /api/games/current`
 
-Partida en curso, con el mismo formato que al crear, para reanudar tras recargar la página. Llámala con `?formats=1&sounds=1&views=4`
+Partida en curso, con el mismo formato que al crear, para reanudar tras recargar la página. Llámala con `?formats=2&sounds=1&views=4`
 (o `sounds=0`; sin `formats` y `sounds`, `409 client_outdated` si la partida puede llevar preguntas de unir, ordenar o escribir, o con
 sonido, §0.5 y §0.6). **`views`** es la versión de las pantallas de quien pregunta (`VIEWS_VERSION` de `shared/version.js`): sin ella, o
 con una anterior a la que pide el modo (`MODE_RULES.<modo>.views`; hoy solo la Escalera estelar, 4), también `409 client_outdated`:
 una pestaña que se quedó abierta con una versión anterior no sabe jugarla, y con ese error ya enseña «Hay una versión nueva del
 juego». Los demás modos no la piden. En
 fase `feedback` trae además el último `result` y `lastQuestion`, la pregunta ya corregida tal como
-se mostró (`number`, `id`, `packId`, `d`, `t`, `q`, `options`, `image`, `optionImages` y `sound` en el mismo orden), para repintar la
+se mostró (`number`, `id`, `packId`, `d`, `t`, `q`, `options`, `image`, `optionImages`, `map` y `sound` en el mismo orden), para repintar la
 corrección entera aunque se reanude desde otro dispositivo; en las demás fases los dos son `null`.
 Consultarla no reinicia ningún reloj (`remainingMs` sigue bajando).
 
@@ -1628,7 +1659,7 @@ y `409 conflict` `not_current` si el `gameId` enviado no es el de la partida en 
 | Campo | Tipo | Notas |
 |---|---|---|
 | `seq` | entero ≥ 1 | el `question.seq` de la pregunta que se contesta |
-| `answer` | `0`–`3`, `true`/`false`, lista o texto (§0.5) o `null` | **obligatorio** (aunque sea `null` = tiempo agotado) |
+| `answer` | `0`–`3`, `true`/`false`, lista o texto (§0.5), número de zona (§0.7) o `null` | **obligatorio** (aunque sea `null` = tiempo agotado) |
 | `advance` | booleano, opcional | `true` = servir ya la siguiente pregunta en esta misma respuesta |
 | `gameId` | texto, opcional | `game.id` de la partida a la que va la respuesta; si no es la actual → `409 not_current` (§10.1) |
 
@@ -1813,7 +1844,7 @@ recortado a 2 de 10 para que quepa):
 | `finishedAt` | fecha de fin |
 
 Cada entrada de **`answers`**: `number`, `id`, `packId`, `d`, `t`, `q`, `options` (en el mismo
-orden en que se le enseñaron), `image`, `optionImages` (§0.4), `sound` y, si lleva, `say` (§0.6), `answer` (lo que respondió; `null` = tiempo agotado), `correct`,
+orden en que se le enseñaron), `image`, `optionImages` (§0.4), `map` (con sus `texts`, §0.7), `sound` y, si lleva, `say` (§0.6), `answer` (lo que respondió; `null` = tiempo agotado), `correct`,
 `timedOut`, `correctAnswer`, `explanation`, `ms`, `points`, `powerup` (comodín usado o `null`) y
 `secondChance`.
 
@@ -3461,7 +3492,7 @@ cliente lo ve en `user.permissions` al volver a pedir `GET /api/me`.
 #### `PATCH /api/adults/teacher`
 
 **Cuenta de profe** (decisión del dueño, SPEC §5 y §10). Solo una cuenta de profe puede crear clases del modo
-clase (§20.2.8), y en sus clases puede elegir **cualquier planeta del juego** (los 23, aunque esta cuenta no los
+clase (§20.2.8), y en sus clases puede elegir **cualquier planeta del juego** (los 24, aunque esta cuenta no los
 tenga) además de los paquetes de profe, y solo ella los crea (§16). Los alumnos no la necesitan (entran con el código) y no ganan esos
 planetas por jugar. Una cuenta nueva puede nacer como de profe al registrarse con la contraseña de adultos (§2);
 para **convertir una cuenta que ya existe**, este es el **único** sitio: exige sesión de jugador y sesión de adulto
@@ -3833,7 +3864,7 @@ con ejemplos, está junto al protocolo:
   una identidad y devuelve un `token`; para **reconectar como el mismo invitado** hay que volver a
   conectar con `/ws?guest=<token>` (guárdalo en `sessionStorage`). Con `?guest=` la conexión es de
   invitado aunque el navegador tenga sesión.
-- **`formats=1`** (`/ws?formats=1`, `/ws?guest=<token>&formats=1`): este cliente sabe enseñar unir, ordenar y escribir (§0.5).
+- **`formats=2`** (`/ws?formats=2`, `/ws?guest=<token>&formats=2`): este cliente sabe enseñar unir, ordenar, escribir y tocar el mapa; con `1`, todo menos tocar (§0.5 y §0.7).
   Mándalo siempre, también como invitado, en la pizarra del profe y al reconectar. Qué pasa sin él: §20.2.9.
 - **`sounds=1`** o **`sounds=0`** (`/ws?formats=1&sounds=1`): sabe reproducir sonidos, y si el jugador los quiere (§0.6). También siempre, y al
   cambiar el ajuste hay que volver a conectar para que cuente. Para apagarlos basta con guardar `questionSounds: false`: el servidor lo mira al empezar.
@@ -4137,9 +4168,9 @@ Y de una pregunta de verdadero/falso (modo clase):
 | `correctAnswer` | índice de la opción correcta en `question.options` (0-3), `true`/`false`, o lo que dice §0.5 |
 | `explanation` | explicación de la pregunta (texto) |
 | `say` | qué se oía: `"Una vaca que muge"`. Solo si lleva sonido |
-| `texts` | solo si la pregunta llevaba dibujos sin nombre («Dibujo 1»…) porque el nombre daba la respuesta: los de verdad, en el orden servido. Array, o `{ left, right }` en `match` |
+| `texts` | solo si la pregunta llevaba dibujos sin nombre («Dibujo 1»…) porque el nombre daba la respuesta: los de verdad, en el orden servido. Array, o `{ left, right }` en `match`. En `tap`, los nombres de las zonas por su número (§0.7) |
 | `distribution` | cuántos marcaron cada cosa: `counts` es un array por opción (`multiple`), `{ "true": n, "false": n }` o lo que dice §20.2.9 en los formatos nuevos; `none` = cuántos no contestaron |
-| `results[]` | por jugador: `playerId`, `answered`, `answer` (`null` si no contestó y **siempre** en `write`), `correct`, `share` (0-1, parte acertada), `points` ganados (al unir y ordenar, también con parte bien), `ms` que tardó (medido en el servidor desde `startedAt`, `0` si contestó mientras sonaba; `null` sin respuesta), `streak` tras esta pregunta y `double` (usó «Doble») |
+| `results[]` | por jugador: `playerId`, `answered`, `answer` (`null` si no contestó y **siempre** en `write` y en `tap`), `correct`, `share` (0-1, parte acertada), `points` ganados (al unir y ordenar, también con parte bien), `ms` que tardó (medido en el servidor desde `startedAt`, `0` si contestó mientras sonaba; `null` sin respuesta), `streak` tras esta pregunta y `double` (usó «Doble») |
 
 En `reveal` los marcadores de `players[]` ya incluyen la pregunta (`score`, `lastPoints`, `place`).
 La fase `scoreboard` es la misma instantánea con otra `phase` (clasificación parcial: pinta
@@ -4411,7 +4442,7 @@ informes ya guardados se conservan. Los **alumnos** no necesitan nada: entran co
 {"t":"error","code":"teacher_required","message":"El modo clase es para profes. Se activa en la Zona de adultos.","re":"room_create"}
 ```
 
-En `config.packIds` el profe puede poner **cualquier planeta del juego** (los 23, aunque su cuenta no los tenga;
+En `config.packIds` el profe puede poner **cualquier planeta del juego** (los 24, aunque su cuenta no los tenga;
 `GET /api/online` → `classPacks`, con `owned` para saber cuáles son suyos), sus paquetes y los encendidos de otros profes (`customPacks`). Los alumnos
 los juegan en la clase pero **no los ganan**: jugar una clase no da planetas a nadie (ni al profe); los premios de
 clase (monedas y XP pequeños, §20.2.5) no cambian. En sala privada y en Batalla rápida todo sigue igual (planetas
@@ -4528,6 +4559,13 @@ Resultados con equipos:
   de siempre. Si el paquete elegido solo tiene de las nuevas, `room_start` da `players_outdated` (`details.players`), o `client_outdated` si es la
   del anfitrión. Si tiene de las dos y por eso la partida sale más corta, empieza igual y quien la ha empezado recibe `players_outdated` con `re: null`. Entrar o reconectar con una pestaña así en una partida a la que le quedan preguntas nuevas da `client_outdated`. Al reconectar
   llega solo, con `re: null`, tras un `session` con `room.here: false`: el sitio se guarda el tiempo de siempre, así que basta con recargar.
+
+**Tocar el mapa** (§0.7):
+
+- Se manda `answer` con el número de la zona. Mientras la pregunta está abierta no se sabe ni cuántos van por zona.
+- **Reparto**: `round.reveal.distribution` es `{ "zones": { "8": 14, "5": 3 }, "none": 1 }` (votos por número de zona, sin `counts`), y `round.reveal.texts`
+  trae el nombre de las que valían y de todas las que ha tocado alguien. `results[].answer` es siempre `null`: de los demás solo se sabe si han acertado. Cada uno ve la suya en `you.answer`.
+- **Pestañas**: manda la que menos sabe. Con una de `formats=1` en la sala no salen las de tocar, y los avisos son los de arriba, solo con los nombres de quienes tienen que recargar.
 
 **Preguntas con sonido** (§0.6):
 
@@ -4904,6 +4942,9 @@ título de sus clases y las partidas de clase en las que no jugó nadie con cuen
   {"index":9,"id":"animales-1-221","packId":"animales","d":1,"t":"write","q":"¿Qué animal hace «guau»? Escríbelo","options":null,"kind":"text","unit":null,"maxLength":30,"ok":["perrito"],"correctAnswer":"perro","distribution":[{"text":"gato","count":1},{"text":"perrro","count":1}],"answers":3,"correct":1,"noAnswer":0,"correctPct":33.3,"avgMs":2,"skipped":false,"image":null,"optionImages":null}
   ```
 
+- En las de tocar el mapa (§0.7): `map`, `correctAnswer` (lista de números), `names` (número → nombre) y
+  `distribution`: `{ "kind": "zones", "zones": [{ "n": 8, "name": "Aragón", "count": 14, "right": true }], "none": 1 }`, de la más tocada a la menos. En el CSV, las seis primeras.
+
 - `summary`: `players`, `questions` (jugadas), `avgCorrectPct`, `avgScore`. `teams`: `null` o la
   clasificación por equipos.
 - Alumnos que **se van** en plena partida siguen en el informe con `left: true` y sus respuestas.
@@ -5157,6 +5198,8 @@ Al alumno nunca le llegan el código, su «nombre en clase» ni nada de sus comp
   (`left`/`right`, `items`/`ends`, `kind`/`unit`/`maxLength` y `ok`) en el orden **bueno**, y `a` con la forma de siempre: `[0,1,2,3]` o el texto.
   `distribution` es: `match`, aciertos por pareja `[2,1,2,0]`; `order`, aciertos por puesto; `write`, las 6 equivocadas más repetidas
   `[{ "text": "camon", "count": 3 }]` (lo que no pasa el filtro de palabras sale como «(texto oculto)»). En el CSV van en las mismas columnas de opciones.
+- **Tocar el mapa** (§0.7): solo se proponen con `"formats": 2`. Llevan `o: null`, `map`, `a` y `correct` (los números de las zonas que valen) y `names`
+  (sus nombres). `distribution`, como en los informes de clase (§20.2.15).
 - Al mandarlos llega por WebSocket a los alumnos de la clase que estén conectados:
   `{"t":"homework_new","homeworkId":1,"title":"Repaso de tablas","groupName":"3.º B"}`.
 

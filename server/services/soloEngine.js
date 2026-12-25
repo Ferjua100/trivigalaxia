@@ -8,18 +8,20 @@
 // El tiempo lo marca SIEMPRE ctx.now(): el cliente no puede decir cuánto ha tardado.
 import { randomBytes } from 'node:crypto';
 import { DIFFICULTIES, DIFFICULTY_AUTO, partialPoints, pointsForAnswer } from '../../shared/constants.js';
-import { isNewFormat, timeFactor } from '../../shared/formats.js';
+import { isNewFormat, knowsFormat, savedFormats, timeFactor } from '../../shared/formats.js';
+import { wantsTap } from '../../shared/maps.js';
 import { soundCap } from '../../shared/sounds.js';
 import { errors } from '../lib/errors.js';
 import { createRng } from '../lib/rng.js';
 import { adaptiveStep, createAdaptive, highestAllowed, maxDifficulty, startingDifficulty, survivalDifficulty } from './adaptive.js';
-import { formatCap, isSpecial } from './questions.js';
+import { isTap } from './maps.js';
+import { formatCap, isSpecial, isSpecialOnMaps } from './questions.js';
 import { canWalk, ladderAnswer, newLadder, settleLadder } from './solo/ladder.js';
 import { MODE_RULES, PHASES, SOLO_RULES, inactivityMsOf } from './solo/rules.js';
 
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const MIX_WINDOW = 10; // en cada tramo de 10 preguntas, formatCap(10) de formato nuevo y soundCap(10) con sonido como mucho
-/** Tiempo normal de una pregunta: unir, ordenar y escribir son más lentas. */
+/** Tiempo normal de una pregunta: unir, ordenar, escribir y tocar el mapa son más lentas. */
 const normalMs = (q) => DIFFICULTIES[q.d].seconds * 1000 * timeFactor(q.t);
 
 /**
@@ -41,7 +43,8 @@ const normalMs = (q) => DIFFICULTIES[q.d].seconds * 1000 * timeFactor(q.t);
  * @property {Record<string, object[]>|null} [pools]  copia de las preguntas de los paquetes de profe que han cambiado o se han
  *                                           borrado con la partida en marcha (ver keepPackQuestions en services/games.js)
  * @property {object[]} [teacherPacks]       nombre y aspecto de los paquetes de profe que se juegan
- * @property {boolean} [formats]             pueden salir formatos nuevos (falta en partidas guardadas antiguas: no)
+ * @property {number|boolean} [formats]      nivel de formatos nuevos que pueden salir (formatsLevel), 0 = ninguno. En las partidas guardadas antiguas,
+ *                                           `true` es el nivel 1 y si falta, ninguno: leerlo siempre con savedFormats()
  * @property {boolean} [sounds]              pueden salir preguntas con sonido (falta en partidas guardadas antiguas: no)
  * @property {boolean} [cannotHear]          ya ha usado «Ahora no puedo oír»
  * @property {object|null} [homework]        datos del intento de deberes (ver services/groups/attempts.js)
@@ -63,7 +66,7 @@ const normalMs = (q) => DIFFICULTIES[q.d].seconds * 1000 * timeFactor(q.t);
 
 /** @param {{ now: () => number, services: any }} ctx */
 export function createSoloEngine(ctx) {
-  const { questions, sounds } = ctx.services;
+  const { questions, sounds, maps } = ctx.services;
 
   /**
    * Estado inicial de una partida. No sirve ninguna pregunta: llama después a serve().
@@ -84,7 +87,7 @@ export function createSoloEngine(ctx) {
    * @param {object|null} [setup.homework]         intento de deberes en curso
    * @param {Record<string, object>|null} [setup.frozen] copia de las preguntas del plan
    * @param {object[]} [setup.teacherPacks]        nombre y aspecto de los paquetes de profe
-   * @param {boolean} [setup.formats]              el cliente sabe enseñar los formatos nuevos
+   * @param {number} [setup.formats]               nivel de formatos nuevos que sabe enseñar el cliente (formatsLevel)
    * @param {boolean} [setup.sounds]               pueden salir preguntas con sonido
    * @returns {SoloState}
    */
@@ -120,7 +123,7 @@ export function createSoloEngine(ctx) {
       frozen: setup.frozen ?? null,
       pools: null,
       teacherPacks: setup.teacherPacks ?? [],
-      formats: Boolean(setup.formats) && !rules.clockMs && !rules.only, // en contrarreloj no salen: son lentas
+      formats: rules.clockMs || rules.only ? 0 : savedFormats(setup.formats), // en contrarreloj no salen: son lentas
       sounds: Boolean(setup.sounds) && !rules.clockMs && !rules.only && !setup.dailyDay && !setup.adventure?.boss,
       phase: PHASES.ready,
       index: 0,
@@ -168,37 +171,45 @@ export function createSoloEngine(ctx) {
    */
   const fillMaxOf = (state) => (onlyProviderPacks(state) ? undefined : state.maxLevel);
 
-  const pick = (state, difficulty, count, excludeIds, formats = Boolean(state.formats), withSound = Boolean(state.sounds)) => questions.pickQuestions({
+  const pick = (state, difficulty, count, excludeIds, { formats = savedFormats(state.formats), cards = true, taps, sounds: withSound = Boolean(state.sounds) } = {}) => questions.pickQuestions({
     userId: state.userId, packIds: state.packIds, difficulty, count, excludeIds, fill: true, fillMax: fillMaxOf(state), fillOnly: state.difficulties ?? null,
-    running: true, pools: state.pools ?? null, formats, sounds: withSound, type: MODE_RULES[state.mode].only,
+    running: true, pools: state.pools ?? null, formats, cards, taps, sounds: withSound, type: MODE_RULES[state.mode].only,
   });
 
   /**
    * ¿Toca ya una de formato nuevo, o con sonido? Ni dos seguidas ni más de 3 (o 2) de cada 10. Con paquetes de profe manda lo que haya.
-   * @returns {{ formats: boolean, sounds: boolean }} solo lo que la partida admite
+   * Solo con planetas de mapas, una de cada dos es de tocar (`taps`) y no gastan el sitio de las otras (docs/MAPAS.md §7).
+   * @returns {{ formats: number, cards?: boolean, taps?: 0|1, sounds: boolean }} solo lo que la partida admite
    */
   function roomFor(state) {
-    const allowed = { formats: Boolean(state.formats), sounds: Boolean(state.sounds) };
+    const allowed = { formats: savedFormats(state.formats), sounds: Boolean(state.sounds) };
     if (onlyProviderPacks(state)) return allowed;
     const recent = state.answers.slice(1 - MIX_WINDOW);
-    if (isSpecial(recent.at(-1))) return { formats: false, sounds: false };
+    if (knowsFormat(allowed.formats, 'tap') && questions.isMapGame(state.packIds)) {
+      const free = !isSpecialOnMaps(recent.at(-1));
+      return {
+        formats: allowed.formats, taps: wantsTap(recent.map((entry) => entry.t)) ? 1 : 0,
+        cards: free && recent.filter((entry) => isNewFormat(entry.t) && !isTap(entry)).length < formatCap(MIX_WINDOW),
+        sounds: allowed.sounds && free && recent.filter((entry) => entry.snd).length < soundCap(MIX_WINDOW),
+      };
+    }
+    if (isSpecial(recent.at(-1))) return { formats: 0, sounds: false };
     return {
-      formats: allowed.formats && recent.filter((entry) => isNewFormat(entry.t)).length < formatCap(MIX_WINDOW),
+      formats: recent.filter((entry) => isNewFormat(entry.t)).length < formatCap(MIX_WINDOW) ? allowed.formats : 0,
       sounds: allowed.sounds && recent.filter((entry) => entry.snd).length < soundCap(MIX_WINDOW),
     };
   }
 
   function pickOne(state, difficulty) {
-    const one = (room) => pick(state, difficulty, 1, state.usedIds, room.formats, room.sounds)[0] ?? null;
-    const room = roomFor(state);
-    return one(room) ?? one({ formats: state.formats, sounds: state.sounds });
+    const one = (room) => pick(state, difficulty, 1, state.usedIds, room)[0] ?? null;
+    return one(roomFor(state)) ?? one();
   }
 
   /** ¿Hay alguna pregunta con la que empezar la partida? */
   const hasQuestions = (state) => (state.plan ? state.plan.length > 0 : pickOne(state, state.difficultyPlan?.[0] ?? state.level) !== null);
 
-  /** ¿Lleva, o puede llevar, preguntas que una pestaña de la versión anterior no sabe enseñar? */
-  const needsFormats = (state) => (state.plan ? state.plan.some((id) => isNewFormat(questionOf(state, id)?.t)) : Boolean(state.formats));
+  /** ¿Lleva, o puede llevar, preguntas que no sabe enseñar una pestaña con ese nivel de formatos? */
+  const needsFormats = (state, level) => (state.plan ? state.plan.some((id) => !knowsFormat(level, questionOf(state, id)?.t)) : savedFormats(state.formats) > level);
 
   /** ¿Lleva, o puede llevar, preguntas con sonido? */
   const needsSounds = (state) => (state.plan ? state.plan.some((id) => sounds.has(questionOf(state, id))) : Boolean(state.sounds));
@@ -228,10 +239,10 @@ export function createSoloEngine(ctx) {
   /** Siguiente pregunta interna según el plan o al azar (evitando las ya usadas), o null si no hay. */
   function nextQuestion(state) {
     if (state.plan) {
-      // Una pregunta del plan puede haber desaparecido si el contenido cambió tras un reinicio, o haberse quedado sin su sonido.
+      // Una pregunta del plan puede haber desaparecido si el contenido cambió tras un reinicio, o haberse quedado sin su sonido o sin su mapa.
       while (state.index < state.plan.length) {
         const planned = questionOf(state, state.plan[state.index]);
-        if (planned && !sounds.isGone(planned)) return planned;
+        if (planned && !sounds.isGone(planned) && !maps.isGone(planned)) return planned;
         state.plan.splice(state.index, 1);
         state.total = state.plan.length;
         if (state.homework) state.homework.totalQuestions -= 1;
@@ -381,7 +392,7 @@ export function createSoloEngine(ctx) {
   }
 
   /**
-   * Aplica la respuesta a la pregunta en curso. `answer`: posición 0-3, booleano, lista, texto (docs/FORMATOS.md §3) o null (tiempo agotado).
+   * Aplica la respuesta a la pregunta en curso. `answer`: posición 0-3, booleano, lista, texto (docs/FORMATOS.md §3), zona del mapa o null (tiempo agotado).
    * Devuelve uno de:
    *   { type: 'clock_over' }                         contrarreloj: el reloj global ya había terminado; no cuenta
    *   { type: 'retry', answer, timedOut, eliminated } falló con el escudo puesto: segunda oportunidad
@@ -395,7 +406,7 @@ export function createSoloEngine(ctx) {
     if (!q) throw errors.conflict('Esa pregunta ya no está disponible.');
     const hasAnswer = answer !== null && answer !== undefined;
     if (state.ladder && !hasAnswer) throw errors.validation('Elige una respuesta antes de confirmar.', { field: 'answer' });
-    if (hasAnswer && !questions.isValidAnswer(cur.key, answer)) throw errors.validation('Esa respuesta no es válida.', { field: 'answer' });
+    if (hasAnswer && !questions.isValidAnswer(cur.key, answer, q)) throw errors.validation('Esa respuesta no es válida.', { field: 'answer' });
     if (hasAnswer && cur.eliminated.includes(answer)) throw errors.validation('Esa opción está eliminada. ¡Elige otra!', { field: 'answer' });
 
     if (clockExpired(state, SOLO_RULES.answerGraceMs)) {

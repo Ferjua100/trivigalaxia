@@ -208,7 +208,7 @@ test('sala privada: 50/50 sin gastar, Doble a medias, una sola respuesta y recon
   assert.equal(first.room.round.question.t, 'match');
   const before = stock();
   ana.ws.send({ t: 'powerup', index: 0, id: 'fifty' });
-  assert.match((await waitError(ana.ws, 'validation')).message, /unir, ordenar o escribir/);
+  assert.match((await waitError(ana.ws, 'validation')).message, /unir, ordenar, escribir o tocar/);
   assert.deepEqual(stock(), before, 'el 50/50 no se gasta');
   ana.ws.send({ t: 'powerup', index: 0, id: 'double' });
   await ana.ws.waitFor('powerup_result');

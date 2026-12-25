@@ -2,16 +2,19 @@
 // desbloqueos. Los paquetes se cargan UNA vez al arrancar y quedan en memoria, congelados.
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { ADVENTURE, DIFFICULTY_IDS, levelFromXp } from '../../shared/constants.js';
-import { validateFormatPack, validateImagePack, validatePack, validateSoundPack } from '../../tools/validate-packs.mjs';
+import { validateFormatPack, validateImagePack, validateMapPack, validatePack, validateSoundPack } from '../../tools/validate-packs.mjs';
 import { errors } from '../lib/errors.js';
 import { gameDay } from '../lib/dates.js';
 import { loadCatalog } from './images.js';
+import { loadMapCatalog } from './maps.js';
 import { emptyRewards, mergeRewards } from './rewards.js';
 import { loadSoundCatalog } from './sounds.js';
 
 export const UNLOCK_TYPES = Object.freeze(['free', 'coins', 'gems', 'level', 'stars', 'streak', 'achievement']);
 export const AUTO_UNLOCK_TYPES = Object.freeze(['level', 'stars', 'streak', 'achievement']);
+const PUBLIC_DIR = fileURLToPath(new URL('../../public', import.meta.url));
 const PACK_ID_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
@@ -19,10 +22,10 @@ const PACK_ID_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  * @property {string} id
  * @property {string} packId
  * @property {1|2|3|4} d
- * @property {'multiple'|'truefalse'|'match'|'order'|'write'} t  los tres últimos, en docs/FORMATOS.md §1
+ * @property {'multiple'|'truefalse'|'match'|'order'|'write'|'tap'} t  unir, ordenar y escribir, en docs/FORMATOS.md §1; tocar el mapa, en docs/MAPAS.md §2
  * @property {string} q
  * @property {string[]} [o]        4 opciones ('multiple'), o las tarjetas en su orden bueno ('order')
- * @property {number|boolean|string} [a]  índice correcto en `o`, booleano, o lo que hay que escribir ('write')
+ * @property {number|boolean|string|string[]} [a]  índice correcto en `o`, booleano, lo que hay que escribir ('write') o las zonas que valen ('tap')
  * @property {string[]} [l]        columnas de 'match': l[i] va con r[i]; `li` y `ri`, las referencias de sus dibujos
  * @property {string[]} [r]
  * @property {string} x            explicación
@@ -31,6 +34,9 @@ const PACK_ID_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  * @property {string[]} [oi]       referencias de las imágenes de las opciones o tarjetas, en el orden de `o`
  * @property {string} [snd]        referencia del sonido (docs/SONIDO.md §1), con lo que se oye en `say`: nunca viajan antes de contestar
  * @property {string} [say]
+ * @property {string} [map]        'tap': clave del mapa, con la de su chincheta (`pin`) y hacia dónde mira (`look`). Ninguna viaja al cliente
+ * @property {string} [pin]
+ * @property {string} [look]
  */
 
 /**
@@ -44,6 +50,7 @@ const PACK_ID_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  * @property {string[]} colors
  * @property {string} style
  * @property {{ type: string, price?: number, value?: number|string }} unlock
+ * @property {boolean} maps         planeta de mapas (docs/MAPAS.md §7): en una partida solo suya, la mitad son de tocar
  * @property {Question[]} questions
  * @property {Record<1|2|3|4, Question[]>} byDifficulty
  * @property {Record<1|2|3|4, number>} questionCounts
@@ -92,13 +99,18 @@ function loadExtraQuestions(file, id, label, validate, log) {
 }
 
 /** Con imagen: image-questions/<id>.json (docs/IMAGENES.md). */
-const loadImageQuestions = (contentDir, { id, imageOnly }, catalog, log) => loadExtraQuestions(
-  join(contentDir, 'image-questions', `${id}.json`), id, 'con imagen', (data) => validateImagePack(data, id, (ref) => catalog.has(ref), { imageOnly }), log,
+const loadImageQuestions = (contentDir, { id, imageOnly, maps }, catalog, log) => loadExtraQuestions(
+  join(contentDir, 'image-questions', `${id}.json`), id, 'con imagen', (data) => validateImagePack(data, id, (ref) => catalog.has(ref), { imageOnly, maps }), log,
 );
 
 /** De unir, ordenar y escribir: format-questions/<id>.json (docs/FORMATOS.md). */
-const loadFormatQuestions = (contentDir, id, catalog, log) => loadExtraQuestions(
-  join(contentDir, 'format-questions', `${id}.json`), id, 'de formatos nuevos', (data) => validateFormatPack(data, id, (ref) => catalog.has(ref)), log,
+const loadFormatQuestions = (contentDir, { id, maps }, catalog, log) => loadExtraQuestions(
+  join(contentDir, 'format-questions', `${id}.json`), id, 'de formatos nuevos', (data) => validateFormatPack(data, id, (ref) => catalog.has(ref), { maps }), log,
+);
+
+/** De tocar el mapa: map-questions/<id>.json (docs/MAPAS.md). Se saltan las que nombran un mapa o una zona que no está en el catálogo. */
+const loadMapQuestions = (contentDir, { id, maps }, mapCatalog, log) => loadExtraQuestions(
+  join(contentDir, 'map-questions', `${id}.json`), id, 'de tocar el mapa', (data) => validateMapPack(data, id, (map) => mapCatalog.get(map) ?? null, { maps }), log,
 );
 
 /** Con sonido: sound-questions/<id>.json (docs/SONIDO.md). */
@@ -122,11 +134,12 @@ function loadTextQuestions(contentDir, id) {
 }
 
 /**
- * Lee manifiesto + paquetes de `contentDir`, cada uno con sus preguntas con imagen, de formatos nuevos y con sonido detrás de las de texto. Los que falten o
- * no pasen validatePack se omiten con aviso.
+ * Lee manifiesto + paquetes de `contentDir`, cada uno con sus preguntas con imagen, de formatos nuevos, con sonido y de tocar el mapa detrás de las de
+ * texto. Los que falten o no pasen validatePack se omiten con aviso.
+ * @param {string} contentDir @param {any} [log] @param {string} [publicDir] donde tienen que estar los archivos de los mapas
  * @returns {{ packs: Pack[], skipped: Array<{ id: string, reason: string }> }}
  */
-export function loadPacks(contentDir, log = console) {
+export function loadPacks(contentDir, log = console, publicDir = PUBLIC_DIR) {
   const skipped = [];
   const skip = (id, reason) => { skipped.push({ id, reason }); log.warn(`planeta «${id}» omitido: ${reason}`); };
   let manifest;
@@ -139,6 +152,7 @@ export function loadPacks(contentDir, log = console) {
   const packs = [];
   const catalog = loadCatalog(contentDir, log);
   const sounds = loadSoundCatalog(contentDir, log);
+  const mapCatalog = loadMapCatalog(contentDir, publicDir, log);
   const seen = new Set();
   for (const [index, entry] of (Array.isArray(manifest?.packs) ? manifest.packs : []).entries()) {
     const id = typeof entry?.id === 'string' ? entry.id : `#${index}`;
@@ -146,7 +160,8 @@ export function loadPacks(contentDir, log = console) {
     if (problem) { skip(id, `manifiesto: ${problem}`); continue; }
     if (seen.has(id)) { skip(id, 'id repetido en el manifiesto'); continue; }
     seen.add(id);
-    const imageOnly = entry.imageOnly === true;
+    const imageOnly = entry.imageOnly === true, maps = entry.maps === true;
+    const kind = { id, imageOnly, maps };
     let text = [];
     try {
       if (!imageOnly) text = loadTextQuestions(contentDir, id);
@@ -154,8 +169,11 @@ export function loadPacks(contentDir, log = console) {
       skip(id, err.message);
       continue;
     }
-    const pictures = loadImageQuestions(contentDir, { id, imageOnly }, catalog, log);
-    const questions = [...text, ...pictures, ...loadFormatQuestions(contentDir, id, catalog, log), ...loadSoundQuestions(contentDir, id, catalog, sounds, log)].map((q) => ({ ...q, packId: id }));
+    const pictures = loadImageQuestions(contentDir, kind, catalog, log);
+    const questions = [
+      ...text, ...pictures, ...loadFormatQuestions(contentDir, kind, catalog, log), ...loadSoundQuestions(contentDir, id, catalog, sounds, log),
+      ...loadMapQuestions(contentDir, kind, mapCatalog, log),
+    ].map((q) => ({ ...q, packId: id }));
     const byDifficulty = Object.fromEntries(DIFFICULTY_IDS.map((d) => [d, questions.filter((q) => q.d === d)]));
     const fewest = Math.min(...DIFFICULTY_IDS.map((d) => pictures.filter((q) => q.d === d).length));
     if (imageOnly && fewest < MIN_IMAGE_ONLY) { skip(id, `solo hay ${fewest} preguntas que valgan en alguna dificultad`); continue; }
@@ -169,6 +187,7 @@ export function loadPacks(contentDir, log = console) {
       colors: Array.isArray(entry.colors) ? entry.colors.map(String) : [],
       style: String(entry.style ?? 'rings'),
       unlock: { ...entry.unlock },
+      maps,
       questions,
       byDifficulty,
       questionCounts: Object.fromEntries(DIFFICULTY_IDS.map((d) => [d, byDifficulty[d].length])),
@@ -183,7 +202,7 @@ export function loadPacks(contentDir, log = console) {
  */
 export default function createPacksService(ctx) {
   const { db } = ctx;
-  const loaded = loadPacks(ctx.config.CONTENT_DIR, ctx.log);
+  const loaded = loadPacks(ctx.config.CONTENT_DIR, ctx.log, ctx.config.PUBLIC_DIR);
   /** @type {Map<string, Pack>} */
   const byId = new Map(loaded.packs.map((p) => [p.id, p]));
   const freeIds = loaded.packs.filter((p) => p.unlock.type === 'free').map((p) => p.id);

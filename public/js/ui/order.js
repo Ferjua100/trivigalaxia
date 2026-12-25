@@ -19,7 +19,7 @@ export function OrderBoard(o = {}) {
   const list = h('div.fmt-order');
   const scale = h('p.fmt-ends');
   const body = h('div.fmt-orderbox', scale, list);
-  const shell = boardShell(o, { t: 'order', label: 'Pon las tarjetas en orden', body, hint: 'Tócalas en su orden: la primera será la 1.', reset: () => { sfx.play('whoosh'); el.reset(); shell.say('Empiezas otra vez.'); }, check: () => el.check() });
+  const shell = boardShell(o, { t: 'order', label: 'Pon las tarjetas en orden', body, hint: 'Tócalas en su orden: la primera será la 1.', reset: () => { sfx.play('whoosh'); el.reset(); shell.say('Empiezas otra vez.'); }, check: () => el.check(), pictures: () => [items] });
   const { el } = shell;
   const active = () => !o.readOnly && !locked && !revealed;
   const rankOf = (i) => placed.indexOf(i);
@@ -68,7 +68,7 @@ export function OrderBoard(o = {}) {
     scale.hidden = !q.ends;
     // las tarjetas están revueltas: los rótulos dicen qué número es cada extremo, no dónde está
     if (q.ends) scale.replaceChildren(h('b', { dataset: { pair: 0 } }, '1'), h('span', q.ends[0]), h('i', { aria: { hidden: 'true' } }), h('b', { dataset: { pair: items.length - 1 } }, String(items.length)), h('span', q.ends[1]));
-    shell.actions.hidden = !!o.readOnly; shell.sent(false); shell.paintHint();
+    shell.actions.hidden = !!o.readOnly; shell.sent(false); shell.paintHint(); shell.closeZoom(); shell.paintZoom();
     if (value) el.setValue(value); else paint();
     if (anim) dropIn(cards, 60);
     return el;
@@ -94,7 +94,7 @@ export function OrderBoard(o = {}) {
   /** Corrección: cada tarjeta va a su sitio, con ✓ o ✗ y, si estaba en otro, cuál le pusiste. */
   el.reveal = ({ correct, chosen, texts = null, tallies = null, total = null, animate: anim = true, sound = false } = {}) => {
     const given = chosen === undefined ? el.value() : chosen;
-    el.lock(); revealed = true;
+    el.lock(); revealed = true; shell.closeZoom();
     shell.sent(false); shell.actions.hidden = true; shell.hint.hidden = true;
     if (texts) { tellNames(cards, items, texts); markLong(el, items); }
     const plain = !!o.readOnly || given === null && !!tallies;

@@ -54,6 +54,7 @@ function testConfig(root, { packs, config, rateLimits, crosswords }) {
     NODE_ENV: 'test',
     DATA_DIR: join(root, 'data'),
     CONTENT_DIR: writeContentDir(join(root, 'content'), packs),
+    ...(packs.some((def) => def.mapQuestions) && { PUBLIC_DIR: join(root, 'public') }), // con los mapas de prueba (fixtures/maps.js)
     RATE_LIMITS: rateLimits,
     SCRYPT_COST: 1024, // hashes rápidos; el formato guarda el coste, así que todo funciona igual
     LOG_LEVEL: 'silent',
@@ -226,11 +227,19 @@ export function openWs(wsUrl, { client, guest, query = {}, headers = {}, timeout
 /** «Izquierda 2», «Derecha 2», «Paso 2» → 2 (tarjetas de tests/fixtures/packs.js). */
 const cardNumber = ({ text }) => Number(text.match(/(\d+)$/)[1]);
 
+const ISLET = 10; // el islote no vale nunca
+/** «Toca el sitio 3 de la prueba 1.» → el número de una zona que vale (tests/fixtures/maps.js: van rotando, y en una de cada cinco valen roca y duna). */
+function tapAnswer({ q }) {
+  const i = Number(q.match(/sitio (\d+)/)[1]) - 1;
+  return i % 5 === 4 ? 7 : (i % 9) + 1;
+}
+
 /** Respuesta CORRECTA de una pregunta pública de los paquetes de prueba, con la forma que manda el cliente. */
 export function correctAnswerFor(question) {
   if (question.t === 'match') return question.left.map((card) => question.right.findIndex((other) => cardNumber(other) === cardNumber(card)));
   if (question.t === 'order') return question.items.map((_, i) => question.items.findIndex((card) => cardNumber(card) === i + 1));
   if (question.t === 'write') return question.q.match(/Escribe: (.+)$/)[1];
+  if (question.t === 'tap') return tapAnswer(question);
   if (question.t === 'truefalse') return /es verdadera\.$/.test(question.q);
   return question.options.findIndex((option) => option.startsWith('Correcta'));
 }
@@ -242,6 +251,7 @@ export function wrongAnswerFor(question) {
     return [...right.slice(1), right[0]];
   }
   if (question.t === 'write') return question.kind === 'number' ? '0' : 'elefante';
+  if (question.t === 'tap') return ISLET;
   if (question.t === 'truefalse') return !correctAnswerFor(question);
   return question.options.findIndex((option) => !option.startsWith('Correcta'));
 }

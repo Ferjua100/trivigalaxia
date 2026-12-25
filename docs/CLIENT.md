@@ -98,6 +98,7 @@ public/
         game.css           progreso, monedas, temporizadores, respuestas, racha, vidas, estrellas, podio, recompensas
         hub.css            escenario, tarjetas de modo, misiones, recompensa diaria, HUD de partida, veredicto
         picture.css        preguntas con imagen: hueco de la imagen, miniaturas, visor, tarjeta y respuestas (docs/IMAGENES.md)
+        maps.css           tocar el mapa: el marco, las zonas, sus marcas y las miniaturas (docs/MAPAS.md)
         listen.css         botón de oír un sonido en listas, informes y editor (docs/SONIDO.md)
         soundbox.css       botón grande de escuchar en la tarjeta de la pregunta
         animations.css     @keyframes tg-*, clases .anim-*, capas de efectos, reglas de «reducir movimiento»
@@ -105,7 +106,8 @@ public/
         views/             CSS PROPIO DE CADA PANTALLA: views/<vista>.css, cargado con useCss() (§3.5)
   js/   app.js             arranque
         core/              dom, store, theme, settings, keys, tts, api, ws, router, routes, session, control, games (los juegos que hay), art, fallback
-                           listen (oír un sonido), sounds-wanted, launch
+                           listen (oír un sonido), sounds-wanted, launch,
+                           maps (baja y guarda los mapas que se tocan)
         ui/                componentes (index.js los reexporta todos) + chrome.js
         audio/             engine, sfx, music
         fx/                starfield, particles, screen (index.js los reexporta)
@@ -570,8 +572,8 @@ algo que no tenía, ni se abre («Esta pantalla se ha mareado», y «Reintentar�
 
 Hay **un solo mecanismo** para evitarlo, el de la versión de las pantallas:
 
-- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'7'`: guías, `'6'`, y El Gran Viaje) y `core/routes.js` pide cada pantalla con ella:
-  `/js/views/<archivo>.js?v=7`.
+- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'8'`: guías, `'6'`; El Gran Viaje, `'7'`; y tocar el mapa, docs/MAPAS.md) y `core/routes.js` pide cada pantalla con ella:
+  `/js/views/<archivo>.js?v=8`.
 - El servidor (`mountStatic` en `server/index.js`) solo sirve `/js/views/<archivo>.js` a quien la pide con la versión de ahora. A
   quien la pide con otra, o sin ninguna, le contesta con un módulo de dos líneas que pinta `NewVersion()` (`ui/update.js`, §6):
   **«Hay una versión nueva del juego · Recarga la página para seguir jugando. No pierdes nada.»** y el botón **«Recargar»**. Ese
@@ -584,7 +586,7 @@ Hay **un solo mecanismo** para evitarlo, el de la versión de las pantallas:
   salen los resultados y sus premios.
 - Las pantallas que la pestaña ya tenía cargadas (una partida o una clase en marcha) **no** se tocan: siguen con su versión hasta
   que se sale de ellas, y el servidor las sigue entendiendo (`formats` y `sounds`, API.md §0.5 y §0.6).
-- Vale igual al volver a una versión anterior: las pestañas de la nueva piden `?v=5` y el servidor antiguo les da el mismo aviso.
+- Vale igual al volver a una versión anterior: las pestañas de la nueva piden `?v=6` y el servidor antiguo les da el mismo aviso.
 
 **Cuándo subir `VIEWS_VERSION`**: cuando una pantalla (`public/js/views/`) use algo que antes no existía en los módulos comunes
 (`core/`, `ui/`, `art/`, `shared/`…), sea un archivo nuevo o un nombre nuevo. Solo hay que cambiar el número de `shared/version.js`:
@@ -614,7 +616,7 @@ pantalla **reparte con `import()`**, y esas le llegan nuevas a una pestaña ante
 
 Para esas piezas, y para todo lo que importan, sigue valiendo la regla de antes: **lo que pidan por su nombre a un módulo que ya
 existía en la versión publicada tiene que existir también en la versión publicada de ese módulo**. Lo nuevo se pide a un archivo
-nuevo (`RankBadge` a `/js/ui/rank.js` y no a `ui/index.js`; `SoundLine` y `ListenButton` a `/js/ui/listen.js`) o con `import * as`,
+nuevo (`MapThumb` a `/js/ui/map.js` y `RankBadge` a `/js/ui/rank.js`, y no a `ui/index.js`; `SoundLine` y `ListenButton` a `/js/ui/listen.js`) o con `import * as`,
 y tiene que funcionar si no está (`rank.js`: sin `rankEl` en el arte no hay insignias). Lo vigila el último test de
 `tests/unit/aula-version-vistas.test.js` con **la foto de la versión publicada** (`tests/fixtures/vistas-publicada.json`: de cada
 módulo, lo que exporta, lo que importa y lo que reparte con `import()`): recorre cada pieza repartida y todo lo que arrastra, y
@@ -916,8 +918,11 @@ Una imagen es `{ src, alt, w, h }`. El hueco se reserva con `w`/`h` (nada salta 
 | `withThumb(nodo, img, opts)` | miniatura delante del enunciado; sin imagen devuelve el nodo tal cual |
 | `OptionThumbs({ images, labels, correct, chosen, size, only, captions, class })` | las respuestas con imagen en pequeño, con su forma y la correcta marcada |
 | `openPicture(img, { onClose })` | visor: se cierra con Escape, con la X o tocando la imagen, y devuelve el foco. El reloj sigue |
+| `openPictures(columns, { onClose })` | los dibujos de las tarjetas de unir y ordenar, en grande y juntos. `columns`: listas de `{ image, text }`. Lo abre la lupa de la fila de «Comprobar», que solo sale si alguna tarjeta lleva dibujo (`pictures` en `boardShell`); se cierra solo al corregir |
 | `preloadPictures(srcs)` | pide ya las imágenes de la pregunta que viene (`room.preload` de las salas) |
 | `glide(nodos, cambio)` | hace el cambio y desliza las imágenes de su sitio viejo al nuevo |
+
+En un móvil bajo (360×640) la tarjeta va sin etiquetas y, si las respuestas son cortas («La B», «26 grados»), `setMedia(q)` pone `has-short` y salen de dos en dos: lo que se gana es para el dibujo. Con letra grande o para dislexia, siguen de una en una. Las de ordenar con dibujo y cuatro o cinco tarjetas hacen lo mismo mientras se contesta (`css/formats.css`); al corregir, en lista.
 
 En informes, `optionMark(q, i)` de `views/clase/comun.js` da la forma de la respuesta con su miniatura si la tiene.
 
@@ -958,7 +963,7 @@ cambiar de pantalla.
 Reglas y forma de los datos: `docs/FORMATOS.md` y `docs/API.md` §0.5. Se les da la pregunta **tal cual llega del servidor** y ellas saben qué pintar.
 
 ```js
-const fmt = FormatBoard({ onSelect: (respuesta) => enviar(respuesta), onChange: (respuesta) => {} });   // vale para los tres tipos
+const fmt = FormatBoard({ onSelect: (respuesta) => enviar(respuesta), onChange: (respuesta) => {} });   // vale para los cuatro tipos
 const w = isNewFormat(q.t) ? fmt : q.t === 'truefalse' ? tf : grid;      // cuál toca (las otras, hidden)
 if (!knowsQuestion(q)) return root.replaceChildren(NewVersion());        // tipo que esta versión no conoce: ni se enseña ni se gasta
 layout.setMedia(q);                        // pone has-format y data-format: las tarjetas se reparten el alto que haya
@@ -973,9 +978,9 @@ fmt.reveal({ correct: r.correctAnswer, chosen: r.answer, ok: r.correct, near: r.
 | `MatchBoard(o)`, `OrderBoard(o)`, `WriteBox(o)` | cada una suelta, con las mismas opciones y métodos (y `question` para empezar) |
 | `FormatAnswer(q, { correct, chosen, ok, size = 'xs' })` | la solución en pequeño para listas; con `chosen` (aunque sea `null`) marca ✓/✗ y lo que puso. Con preguntas internas `correct` sobra |
 | `withTexts(q, texts)` | la pregunta con los nombres de verdad de sus dibujos (`texts` de la corrección), para listas y resúmenes |
-| `knowsQuestion(q)`, `isNewFormat(t)` | ¿sabe esta versión enseñarla?, ¿es de unir, ordenar o escribir? |
+| `knowsQuestion(q)`, `isNewFormat(t)` | ¿sabe esta versión enseñarla?, ¿es de unir, ordenar, escribir o tocar? |
 | `NewVersion({ text })`, `askReload()`, `isOutdated(err)`, `reloadGame()` (`update.js`) | aviso «Hay una versión nueva del juego» en pantalla o en ventana, y el 409 `client_outdated` |
-| `tts.speakFormat(q, { force })` | lee el enunciado y las tarjetas; de las que llevan dibujo no dice el nombre |
+| `tts.speakFormat(q, { force })` | lee el enunciado y las tarjetas; de las que llevan dibujo no dice el nombre. En las de tocar, solo el enunciado |
 
 - Métodos: `setQuestion(q, { animate, value })`, `value()`, `setValue(v)`, `check()` (como pulsar «Comprobar»), `reset()`, `lock()`, `unlock()`,
   `reveal({ correct, chosen, ok, near, texts, tallies, total, animate, sound })`. Propiedades: `complete`, `checkBtn`, `actions`.
@@ -987,6 +992,27 @@ fmt.reveal({ correct: r.correctAnswer, chosen: r.answer, ok: r.correct, near: r.
 - Teclas: unir, `1-4` y `A-D`; ordenar, `A-E`; flechas entre tarjetas; `Intro` comprueba. En escribir número, las cifras entran aunque el campo no tenga el foco.
 - Fuera de `GameLayout`, el alto de las tarjetas se ajusta con `--card-min` y `--card-gap`. Colores de pareja: `--pair-1`…`--pair-5`, siempre con su número.
 - Con el teclado del móvil abierto, el `.gplay` lleva `is-keyboard` y se recoge.
+
+#### Tocar el mapa — `map.js` (cuentas en `map-view.js`, descarga en `core/maps.js`) + `css/maps.css`
+
+Reglas y datos: `docs/MAPAS.md`. Es la cuarta pieza de `FormatBoard` (`t: 'tap'`), así que una pantalla que ya usa `FormatBoard` y `FormatAnswer` no tiene que hacer nada más.
+
+```js
+const board = MapBoard({ question: q, onSelect: (zona) => enviar(zona) });              // zona = número opaco, o null
+board.reveal({ correct: [8], chosen: 5, texts: { 8: 'Aragón', 5: 'Navarra' } });
+board.reveal({ correct: [8], chosen: null, texts, votes: { 8: 14, 5: 3 } });             // pizarra: cuántos han tocado cada zona
+MapThumb(q, { correct: [8], chosen: 5, names, size: 'sm', zoom: true });                 // miniatura; con `zoom`, se abre en grande
+withMap(nodo, q, { correct, names });                                                    // el enunciado con su miniatura al lado
+```
+
+- Métodos y propiedades, los de las demás piezas; además `frame` (el marco), `map` (el mapa ya bajado) y `view` (lo que se ve).
+- **Tocar**: `readTouch()` decide. Con el ratón vale lo que hay debajo. Con el dedo, si está entre una zona pequeña y otra, el mapa se acerca solo y lo dice («Toca otra vez» o «¿Es esta? Si no, toca otra»).
+- **Acercar**: pellizco, rueda, botones de 44 px (salen solo si hay zonas pequeñas) y teclas `+`, `-` y `0`. Con el mapa entero, el dedo sigue desplazando la página.
+- **Teclado**: una sola parada del tabulador; flechas, Re Pág, Av Pág, Inicio, Fin e Intro. Cada paso se anuncia con `sayZone()`.
+- **Corregir**: bandera si se acierta; si no, la brújula salta de lo tocado a la buena. `placeTags()` busca sitio a los nombres para que no se pisen ni se salgan. `note` es el texto de debajo cuando no se saben los nombres (ficha del alumno).
+- **Tamaño**: `setMedia(q)` pone `--map-ar` (ancho entre alto) y `maps.css` reparte la pantalla: de pie, a lo ancho; tumbado, el enunciado a la izquierda y el mapa a la derecha, de arriba abajo. En otra pantalla, el alto máximo se pone con `--map-max`.
+- **Avisos**: `preloadPictures()` acepta también direcciones `/maps/….json`. Las piezas que se reparten con `import()` (clase, mis clases) piden `MapThumb` y `withMap` a `/js/ui/map.js`, nunca a `ui/index.js` (§4.10 quater); para ellas está `views/clase/dibujo.js`.
+- El mapa de «Pruébalo aquí» (Ayuda y `#/dev/kit`) es `views/ayuda/mapa.js` y no pide nada al servidor.
 
 ### 6.10 Estado de partida y perfil — `status.js`
 

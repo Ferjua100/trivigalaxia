@@ -161,7 +161,7 @@ test('respuestas: formas que valen, parte acertada y todo lo que no vale', async
   for (const answer of ['', 'x'.repeat(41), 5, null, ['a'], {}]) assert.ok(!questions.isValidAnswer(word.key, answer));
   for (const answer of [[0, 1, 2, 3], '1', {}]) assert.ok(!questions.isValidAnswer({ t: 'multiple', order: [0, 1, 2, 3], correct: 0 }, answer));
   assert.throws(() => questions.checkAnswer(match.q, match.key, 'hola'), (err) => err.code === 'validation');
-  assert.throws(() => questions.fiftyFifty(match.q, match.key), /unir, ordenar o escribir/);
+  assert.throws(() => questions.fiftyFifty(match.q, match.key), /unir, ordenar, escribir o tocar/);
 });
 
 test('equivocadas más repetidas: juntas si solo cambian tildes o mayúsculas, y sin palabrotas', () => {

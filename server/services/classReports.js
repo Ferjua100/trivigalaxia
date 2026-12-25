@@ -6,6 +6,7 @@ import { distributionCells } from '../lib/answerStats.js';
 import { errors } from '../lib/errors.js';
 import { toIso } from '../lib/dates.js';
 import { answerText } from '../../shared/formats.js';
+import { isTap } from './maps.js';
 import { textWithSound } from '../../shared/sounds.js';
 
 export const MAX_REPORTS_PER_HOST = 200; // al pasar de aquí se borran los más antiguos
@@ -39,7 +40,7 @@ const textsOf = (cards) => cards?.map((card) => card.text);
 
 /**
  * «Opción A», «Votos A»…: en verdadero/falso, Verdadero (A) y Falso (B); al unir y ordenar, cada pareja o puesto con sus
- * aciertos; al escribir, las respuestas equivocadas que más se repiten.
+ * aciertos; al escribir, las respuestas equivocadas que más se repiten; al tocar el mapa, las zonas más tocadas.
  */
 const questionCells = (q) => distributionCells({ ...q, l: textsOf(q.left), r: textsOf(q.right), o: q.options ?? textsOf(q.items) }, q.distribution);
 
@@ -107,12 +108,24 @@ export default function createClassReportsService(ctx) {
     }));
   }
 
+  /**
+   * Una pregunta guardada, lista para enseñarla. En las de tocar el mapa se guardan las claves de las zonas; al profe le llegan sus números y nombres.
+   */
+  function present(q) {
+    const { sounds, images, maps } = ctx.services;
+    const view = sounds.present(images.present(q));
+    if (!isTap(q)) return view;
+    const copy = { ...q, a: q.correctAnswer }, counts = q.distribution?.zones ?? [];
+    const names = maps.names(copy, [...maps.correct(copy), ...counts.map(([key]) => maps.numberOf(copy, key))]);
+    return { ...view, correctAnswer: maps.correct(copy), names, distribution: maps.distribution(copy, counts, q.distribution?.none ?? 0) };
+  }
+
   /** Informe completo. Lanza not_found si no existe o no es de ese profesor. */
   function get(hostUserId, id) {
     const row = sql.get.get(id, hostUserId);
     if (!row) throw errors.notFound('No encontramos ese informe.');
     const report = parseJson(row.report, {});
-    return { id: row.id, title: row.title, roomCode: row.roomCode, createdAt: toIso(row.createdAt), ...report, questions: (report.questions ?? []).map((q) => ctx.services.sounds.present(ctx.services.images.present(q))) };
+    return { id: row.id, title: row.title, roomCode: row.roomCode, createdAt: toIso(row.createdAt), ...report, questions: (report.questions ?? []).map(present) };
   }
 
   /** Borra un informe propio. */

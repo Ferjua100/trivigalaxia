@@ -27,8 +27,8 @@ const SAFE_HOST = /^[a-z0-9.\-:[\]]{1,255}$/i;
 /** Política de caché de los estáticos según su extensión. */
 export function cacheControlFor(filePath, isProduction) {
   const ext = extname(filePath).toLowerCase();
-  // Dibujos y sonidos de las preguntas: el nombre es un hash del contenido, así que un fichero nunca cambia.
-  if (isProduction && /\/(?:img|snd)\/q\//.test(filePath.replaceAll('\\', '/'))) return 'public, max-age=31536000, immutable';
+  // Dibujos, sonidos y mapas de las preguntas: el nombre es un hash del contenido, así que un fichero nunca cambia.
+  if (isProduction && /\/(?:(?:img|snd)\/q\/|maps\/[0-9a-f]{12}\.json$)/.test(filePath.replaceAll('\\', '/'))) return 'public, max-age=31536000, immutable';
   // El código del cliente no lleva hash en el nombre: revalidar siempre evita versiones viejas rotas.
   if (!isProduction || REVALIDATED_EXTENSIONS.has(ext)) return REVALIDATE;
   if (FONT_EXTENSIONS.has(ext)) return 'public, max-age=2592000';

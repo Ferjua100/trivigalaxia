@@ -22,8 +22,8 @@ export const FAST_TIMINGS = Object.freeze({
   restartAnswerMs: 300,
 });
 
-/** Parámetros de la dirección del WebSocket: `formats=1` si el cliente admite los formatos nuevos (docs/FORMATOS.md §4) y `sounds=1` o `0` (docs/SONIDO.md §3). */
-export const formatsQuery = (formats, sounds) => ({ ...(formats && { formats: '1' }), ...(sounds !== undefined && { sounds: String(sounds) }) });
+/** Parámetros de la dirección del WebSocket: `formats=1` (o 2, con `formats: 2`) si el cliente admite los formatos nuevos (docs/FORMATOS.md §4) y `sounds=1` o `0` (docs/SONIDO.md §3). */
+export const formatsQuery = (formats, sounds) => ({ ...(formats && { formats: String(Number(formats)) }), ...(sounds !== undefined && { sounds: String(sounds) }) });
 
 /**
  * Servidor de pruebas con el módulo de tiempo real cargado y los tiempos acelerados.
@@ -43,7 +43,7 @@ export async function startOnlineServer({ timings = {}, ...opts } = {}) {
   /**
    * Registra un jugador y le abre el WebSocket (ya ha recibido hello y ha pedido su sesión).
    * `teacher: true` lo hace cuenta de profe (como desde la zona de adultos): solo así puede crear clases.
-   * `formats: true` declara que sabe enseñar unir, ordenar y escribir (como el cliente de ahora; sin ello, una pestaña antigua).
+   * `formats: true` declara que sabe enseñar unir, ordenar y escribir (`2`, además tocar el mapa, como el cliente de ahora; sin ello, una pestaña antigua).
    * `sounds`: 1 = quiere preguntas con sonido; 0 = sabe, pero no las quiere; sin ello, una pestaña antigua.
    */
   async function player({ teacher = false, formats = false, sounds, ...overrides } = {}) {
@@ -150,7 +150,7 @@ export function assertNoLeaks(messages, myId = null) {
   for (const msg of messages) {
     if (msg.t !== 'room') continue;
     const { room, you } = msg;
-    const text = JSON.stringify(msg);
+    const text = JSON.stringify(msg, (key, value) => (key === 'pin' && value ? { at: [value.x, value.y], look: value.look } : value)); // la chincheta sí lleva `x`
     if (room.phase === 'lobby' || room.phase === 'countdown') {
       assert.equal(room.round, null, 'antes de la primera pregunta no hay ronda');
     }
@@ -162,7 +162,7 @@ export function assertNoLeaks(messages, myId = null) {
         assert.deepEqual(Object.keys(p).filter((k) => /answer$|points|ms$/i.test(k) && k !== 'lastPoints'), [], 'los jugadores no llevan su respuesta');
       }
       assert.deepEqual(Object.keys(room.round).sort(), ['answeredCount', 'durationMs', 'endsAt', 'index', 'isLast', 'leadMs', 'playerCount', 'question', 'startedAt', 'total']);
-      assert.deepEqual(Object.keys(room.round.question).sort(), ['d', 'id', 'image', 'optionImages', 'options', 'packId', 'q', 'sound', 't', ...(OWN_FIELDS[room.round.question.t] ?? [])].sort());
+      assert.deepEqual(Object.keys(room.round.question).sort(), ['d', 'id', 'image', 'map', 'optionImages', 'options', 'packId', 'q', 'sound', 't', ...(OWN_FIELDS[room.round.question.t] ?? [])].sort());
       assert.ok(!you.near, '«casi» no se dice antes de la revelación');
       if (you.role === 'player' && !you.answered) assert.equal(you.answer, null);
     }

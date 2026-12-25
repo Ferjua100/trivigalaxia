@@ -23,7 +23,7 @@ export function MatchBoard(o = {}) {
   const ghost = s('path', { class: 'fmt-line fmt-line--ghost' });
   const cols = { l: h('div.fmt-col', { role: 'group', aria: { label: 'Columna izquierda' } }), r: h('div.fmt-col', { role: 'group', aria: { label: 'Columna derecha' } }) };
   const body = h('div.fmt-match', lines, cols.l, cols.r);
-  const shell = boardShell(o, { t: 'match', label: 'Une las parejas', body, hint: 'Toca una tarjeta y después su pareja.', reset: () => { sfx.play('whoosh'); el.reset(); shell.say('Has soltado todas las parejas.'); }, check: () => el.check() });
+  const shell = boardShell(o, { t: 'match', label: 'Une las parejas', body, hint: 'Toca una tarjeta y después su pareja.', reset: () => { sfx.play('whoosh'); el.reset(); shell.say('Has soltado todas las parejas.'); }, check: () => el.check(), pictures: () => [texts.l, texts.r] });
   const { el } = shell;
 
   const free = () => pairs.filter((v) => v === null).length;
@@ -141,7 +141,7 @@ export function MatchBoard(o = {}) {
     }
     body.style.setProperty('--n', texts.l.length);
     markLong(el, [...texts.l, ...texts.r]);
-    shell.actions.hidden = !!o.readOnly; shell.sent(false); shell.paintHint();
+    shell.actions.hidden = !!o.readOnly; shell.sent(false); shell.paintHint(); shell.closeZoom(); shell.paintZoom();
     if (value) el.setValue(value); else paint();
     if (anim) dropIn(cards.l.flatMap((c, i) => [c, cards.r[i]].filter(Boolean)), 32);
     return el;
@@ -169,7 +169,7 @@ export function MatchBoard(o = {}) {
   /** Corrección: las parejas buenas en verde; las falladas, con ✗ y la línea buena a trazos. */
   el.reveal = ({ correct, chosen, texts: names = null, tallies = null, total = null, animate: anim = true, sound = false } = {}) => {
     solution = correct; given = chosen === undefined ? el.value() : chosen;
-    el.lock(); revealed = true;
+    el.lock(); revealed = true; shell.closeZoom();
     shell.sent(false); shell.actions.hidden = true; shell.hint.hidden = true;
     if (names) { tellNames(cards.l, texts.l, names.left); tellNames(cards.r, texts.r, names.right); markLong(el, [...texts.l, ...texts.r]); }
     const plain = !!o.readOnly || given === null && !!tallies;          // la pizarra no juzga a nadie: enseña la solución

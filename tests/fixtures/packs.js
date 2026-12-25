@@ -8,6 +8,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DIFFICULTY_IDS } from '../../shared/constants.js';
+import { makeMapQuestions, writeMaps } from './maps.js';
 
 /** Planetas de prueba por defecto: dos gratuitos y uno de cada tipo de desbloqueo. */
 export const DEFAULT_TEST_PACKS = Object.freeze([
@@ -128,6 +129,7 @@ export function makeManifestEntry(def, index) {
     style: def.style ?? 'rings',
     unlock: def.unlock ?? { type: 'free' },
     ...(def.imageOnly && { imageOnly: true }),
+    ...(def.maps && { maps: true }),
   };
 }
 
@@ -137,6 +139,9 @@ export function makeManifestEntry(def, index) {
  *   - imageQuestions: preguntas con imagen (ver makeImageQuestions); si alguna las trae se escriben también images.json y biblioteca.json
  *   - formatQuestions: preguntas de unir, ordenar y escribir (ver makeFormatQuestions), o true para las 80 de prueba
  *   - soundQuestions: preguntas con sonido (ver makeSoundQuestions), o true para las 40 de prueba; se escribe también sounds.json
+ *   - mapQuestions: preguntas de tocar el mapa (ver fixtures/maps.js), o true para las 40 de prueba; se escriben también maps.json y, en
+ *     ../public, el archivo del mapa
+ *   - maps: true → planeta de mapas (docs/MAPAS.md §7)
  *   - imageOnly: true → planeta de solo imágenes (docs/IMAGENES.md §7): 400 preguntas, todas con imagen
  *   - missing: true  → aparece en el manifiesto pero no se escribe su archivo
  *   - raw: 'texto'   → contenido literal del archivo (para probar JSON roto)
@@ -168,6 +173,8 @@ export function writeContentDir(dir, defs = DEFAULT_TEST_PACKS) {
       writeFileSync(join(dir, 'sound-questions', `${def.id}.json`), JSON.stringify({ id: def.id, questions: soundQuestions }));
       writeFileSync(join(dir, 'sounds.json'), JSON.stringify(TEST_SOUNDS));
     }
+    const mapQuestions = def.mapQuestions === true ? makeMapQuestions(def.id) : def.mapQuestions;
+    if (mapQuestions) writeMaps({ contentDir: dir, publicDir: join(dir, '..', 'public'), packs: { [def.id]: mapQuestions } });
     if (imageQuestions || formatQuestions) {
       writeFileSync(join(dir, 'images.json'), JSON.stringify(TEST_IMAGES));
       writeFileSync(join(dir, 'biblioteca.json'), JSON.stringify(TEST_LIBRARY));

@@ -1,0 +1,304 @@
+/* TriviGalaxia — tocar el mapa (js/ui/map.js): el mapa, las zonas que se levantan, sus marcas y las miniaturas. */
+
+:root { --tap: #2F6BFF; --tap-lo: #0B3DB0; --tap-hi: #9CC4FF; --map-good: #21C077; --map-good-lo: #075C36; --map-bad: #FF5B77; --map-bad-lo: #96102F; }
+
+/* ------------------------------------------------------------------ */
+/* Armazón: el marco tiene siempre la forma del dibujo                  */
+/* ------------------------------------------------------------------ */
+.tmap-box { --map-ar: 1.3333; --map-max: 66vh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'room' 'bar'; gap: .5rem; min-width: 0; width: 100%; }
+.tmap__room { grid-area: room; display: grid; place-items: center; min-width: 0; min-height: 0; }
+.tmap {
+  position: relative; width: min(100%, var(--map-max) * var(--map-ar)); aspect-ratio: var(--map-ar); border-radius: 1.1rem; background: #D3ECF9; color: var(--ink); outline: none;
+  box-shadow: 0 0 0 .25rem #fff, 0 .55rem 0 #A9AEDC, 0 1.1rem 1.6rem rgba(3, 5, 25, .45); touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+.tmap.is-zoomed { touch-action: none; cursor: grab; }
+.tmap.is-over { cursor: pointer; }
+.tmap.is-dragging, .tmap.is-dragging * { cursor: grabbing; }
+.tmap:focus-visible { box-shadow: 0 0 0 .25rem #fff, 0 0 0 .55rem var(--focus), 0 1.1rem 1.6rem rgba(3, 5, 25, .45); }
+.tmap__svg { display: block; width: 100%; height: 100%; border-radius: inherit; overflow: hidden; }
+.tmap__svg * { vector-effect: none; }
+.tmap__over { pointer-events: none; }
+
+/* zonas en reposo */
+.tmap__z { stroke: #6F8498; stroke-width: calc(var(--u, 1) * 1.6px); stroke-linejoin: round; }
+.tmap__z.is-clear { stroke: none; }
+.tmap__z--line { fill: none; stroke-width: 5; stroke-linecap: round; }
+.tmap__ring { fill: rgba(255, 255, 255, .35); stroke: #26324B; stroke-opacity: .7; stroke-width: calc(var(--u, 1) * 2.2px); }
+
+/* zona destacada: sombra en su sitio y la zona, levantada. --u = lo que mide un píxel en el dibujo */
+.tz { --c: var(--tap); --edge: #fff; --rise: 5px; --thick: 6px; pointer-events: none; }
+.tz :is(path, circle) { stroke-linejoin: round; stroke-linecap: round; }
+.tz__up { transform-origin: var(--at); }
+.tz__shadow { fill: rgba(3, 5, 25, .42); stroke: rgba(3, 5, 25, .42); stroke-width: calc(var(--u) * var(--thick)); transform: translateY(calc(var(--u) * 3px)); }
+.tz__edge { fill: var(--edge); stroke: var(--edge); stroke-width: calc(var(--u) * (var(--thick) + 5px)); }
+.tz__face { fill: var(--c); stroke: var(--lo); stroke-width: calc(var(--u) * 3px); }
+.tz__edge, .tz__face, .tz__dash { transform: translateY(calc(var(--u) * var(--rise) * -1)); }
+.tz--pick { --lo: var(--tap-lo); }
+.has-over .tz--pick { --c: var(--tap-hi); }
+.tz--ok { --c: var(--map-good); --lo: var(--map-good-lo); }
+.has-over .tz--ok { --c: #7BE3AE; }
+.tz--bad { --c: var(--rayas); --lo: var(--map-bad-lo); --rise: 0px; }
+.has-over .tz--bad .tz__face { fill-opacity: .55; }
+.tz--hot { --c: #FFF; --lo: var(--tap); --rise: 0px; }
+.tz--hot .tz__face { fill-opacity: .55; } .tz--hot .tz__edge { display: none; }
+/* con el teclado: borde doble a rayas, que se ve también encima de la elegida */
+.tz--cursor { --rise: 0px; }
+.tz--cursor .tz__edge { fill: none; stroke: #1D1747; stroke-width: calc(var(--u) * 9px); }
+.tz--cursor .tz__face { fill: rgba(255, 255, 255, .25); stroke: #fff; stroke-width: calc(var(--u) * 5.5px); }
+.tz--cursor .tz__dash { fill: none; stroke: #C2410C; stroke-width: calc(var(--u) * 3px); stroke-dasharray: calc(var(--u) * 9px) calc(var(--u) * 7px); }
+/* casilla o zona sin color propio: se tiñe y se sigue viendo lo que hay debajo */
+.tz--clear { --rise: 0px; }
+.tz--clear .tz__edge, .tz--clear .tz__shadow { fill: none; }
+.tz--clear .tz__face { fill-opacity: .42; stroke-width: calc(var(--u) * 5px); }
+/* ríos, calles y fronteras: la línea engorda */
+.tz--line { --rise: 0px; }
+.tz--line :is(path) { fill: none !important; }
+.tz--line .tz__shadow { stroke-width: calc(var(--u) * 17px); }
+.tz--line .tz__edge { stroke-width: calc(var(--u) * 16px); }
+.tz--line .tz__face { stroke: var(--c); stroke-width: calc(var(--u) * 9px); stroke-opacity: 1; }
+.tz--line.tz--hot .tz__edge { display: inline; stroke-width: calc(var(--u) * 13px); }
+.tz--line.tz--hot .tz__face { stroke: var(--tap); stroke-width: calc(var(--u) * 8px); }
+.tz--line.tz--cursor .tz__edge { stroke: #1D1747; }
+.tz--line.tz--cursor .tz__face { stroke: #fff; }
+/* muy pequeñas: el aro entero */
+.tz--ring .tz__shadow, .tz--ring path.tz__edge { display: none; }
+.tz--ring circle.tz__face { fill-opacity: .45; stroke-width: calc(var(--u) * 4px); }
+.tz--ring circle.tz__edge { fill: none; stroke-width: calc(var(--u) * 9px); }
+.tz--ring path.tz__face { stroke-width: calc(var(--u) * 2px); }
+.tz--ring { --rise: 0px; }
+.tz--ok .tz__up { animation: tz-yes .6s var(--e-spring); }
+@keyframes tz-yes { 40% { transform: scale(1.07); } }
+.tmap__trail path { fill: none; stroke-linecap: round; stroke: #1D1747; stroke-width: calc(var(--u) * 4px); stroke-dasharray: calc(var(--u) * .1px) calc(var(--u) * 9px); }
+.tmap__trail path:first-child { stroke: #fff; stroke-width: calc(var(--u) * 8px); }
+
+/* ------------------------------------------------------------------ */
+/* Marcas: chinchetas, bandera, brújula y nombres                       */
+/* ------------------------------------------------------------------ */
+.tmap__marks { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.tmark, .tmark__tag { position: absolute; left: 0; top: 0; will-change: transform; }
+.tmark { width: 0; height: 0; z-index: 2; }
+.tmark.is-out, .tmark__tag.is-out, .tmark__tag.is-none { visibility: hidden; }
+.tmark > * { position: absolute; max-width: none; transform-origin: 50% 100%; }
+.tmark__pin { width: calc(var(--mk, 1) * 2.3rem); height: calc(var(--mk, 1) * 3rem); left: calc(var(--mk, 1) * -1.15rem); bottom: 0; filter: drop-shadow(0 2px 2px rgba(3, 5, 25, .45)); }
+.tmark--pick { z-index: 4; }
+.tmark__flag { width: calc(var(--mk, 1) * 3.9rem); height: calc(var(--mk, 1) * 4rem); left: calc(var(--mk, 1) * -.94rem); bottom: -.2rem; transform-origin: 24% 95% !important; overflow: visible; filter: drop-shadow(0 2px 2px rgba(3, 5, 25, .45)); }
+.tmark__cloth { transform-origin: 15px 18px; animation: tmap-wave 1.5s var(--e-in-out) infinite alternate; }
+@keyframes tmap-wave { from { transform: skewY(-4deg) scaleX(1); } to { transform: skewY(5deg) scaleX(.93); } }
+.tmark__compass { width: calc(var(--mk, 1) * 3.3rem); height: calc(var(--mk, 1) * 3.8rem); left: calc(var(--mk, 1) * -1.65rem); bottom: 0; filter: drop-shadow(0 3px 3px rgba(3, 5, 25, .5)); }
+.tmark__needle { transform-origin: 26px 25px; }
+.tmark--flag, .tmark--compass { z-index: 5; }
+.tmark__dot, .tmark__votes { translate: -50% -50%; transform-origin: 50% 50% !important; display: inline-flex; align-items: center; justify-content: center; gap: .2rem; border-radius: var(--r-pill); color: #fff; box-shadow: 0 0 0 .17rem #fff, 0 .2rem .4rem rgba(3, 5, 25, .5); }
+.tmark__dot { width: 1.75rem; height: 1.75rem; background: var(--map-good-lo); }
+.tmark__dot > svg { width: 1.05rem; height: 1.05rem; }
+.tmark.has-name > :is(.tmark__dot, .tmark__votes) { display: none; }
+.tmark__dot.is-bad { background: var(--map-bad-lo); }
+.tmark__votes { min-width: 2.1em; height: 2.1em; padding: 0 .55em; background: var(--map-bad-lo); font: 700 clamp(1.1rem, .7rem + 1vw, 1.9rem)/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.tmark__votes.is-ok { background: var(--map-good-lo); }
+.tmark__votes > svg { width: .85em; height: .85em; }
+/* «Estás aquí»: quién soy y hacia dónde miro */
+.tmark__here { width: 0; height: 0; }
+.tmark__here > i { position: absolute; left: -.85rem; top: -.85rem; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: radial-gradient(circle, #fff 0 26%, #7B3FF2 30%); box-shadow: 0 0 0 .18rem #fff, 0 .2rem .5rem rgba(3, 5, 25, .5); }
+.tmark__look { max-width: none; position: absolute; left: -2.6rem; top: -2.6rem; width: 5.2rem; height: 5.2rem; }
+.tmark--here { z-index: 3; }
+.tmark--here .tmark__here > i { animation: tmap-here 1.6s var(--e-in-out) infinite; }
+@keyframes tmap-here { 50% { box-shadow: 0 0 0 .18rem #fff, 0 0 0 .6rem rgba(123, 63, 242, .35), 0 .2rem .5rem rgba(3, 5, 25, .5); } }
+.tmark__tag {
+  z-index: 6; display: inline-flex; align-items: center; gap: .3rem; width: max-content; max-width: min(15rem, 62%); padding: .24rem .65rem .28rem .5rem; border-radius: var(--r-pill);
+  background: #fff; color: var(--ink); box-shadow: 0 0 0 .16rem var(--tc, #4F4A7D), 0 .25rem .55rem rgba(3, 5, 25, .4); font: 600 clamp(.95rem, .85rem + .35vw, 1.25rem)/1.1 var(--font-display);
+}
+.tmark__tag b { font-weight: 700; }
+.tmark__tag > svg { flex: none; width: 1em; height: 1em; }
+.tmark__tag.is-ok { --tc: var(--map-good-lo); background: #DFF9EA; color: #06391F; }
+.tmark__tag.is-bad { --tc: var(--map-bad-lo); background: #FFE7EC; color: #5E0E22; }
+.tmark__tag.is-votes { --tc: var(--map-bad-lo); }
+/* pizarra: cuántos han tocado cada sitio, con su nombre */
+.tmark__count { display: grid; place-items: center; min-width: 1.75em; height: 1.75em; margin: -.1em 0 -.1em -.15em; padding: 0 .35em; border-radius: var(--r-pill); background: var(--tc); color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tmark__tag.is-here { --tc: #7B3FF2; color: #4A1FA8; padding-inline: .6rem; font-size: clamp(.85rem, .8rem + .2vw, 1rem); }
+.tmap__wave { position: absolute; width: 3.4rem; height: 3.4rem; margin: -1.7rem; border-radius: 50%; box-shadow: inset 0 0 0 .22rem #fff, 0 0 0 .1rem rgba(3, 5, 25, .25); }
+
+/* se ha acercado: qué hacer ahora */
+.tmap__bubble {
+  position: absolute; z-index: 7; left: 50%; top: .6rem; translate: -50% 0; display: inline-flex; align-items: center; gap: .5rem; width: max-content; max-width: 92%; margin: 0; padding: .45rem 1rem .5rem .7rem; border-radius: var(--r-pill);
+  background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 0 .2rem #fff, 0 .4rem .9rem rgba(3, 5, 25, .5); font: 700 clamp(1.05rem, .95rem + .4vw, 1.4rem)/1.1 var(--font-display); pointer-events: none;
+}
+.tmap__bubble[hidden] { display: none; }
+.tmap__bubble > svg { flex: none; width: 1.4rem; height: 1.4rem; }
+.tmap__glass { flex: none; width: 1.5rem; height: 1.5rem; }
+
+/* cargando y sin mapa: el hueco ya mide lo suyo */
+.tmap__state:empty { display: none; }
+.tmap__state { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .8rem; padding: 1rem; text-align: center; font: 600 var(--fs-lg)/1.25 var(--font-display); }
+.tmap__state p { margin: 0; }
+.tmap.is-broken { background: var(--paper-2); }
+.tmap__spin { width: 2.8rem; height: 2.8rem; border-radius: 50%; border: .35rem solid rgba(29, 23, 71, .18); border-top-color: var(--brand); animation: tmap-spin .9s linear infinite; }
+@keyframes tmap-spin { to { transform: rotate(1turn); } }
+
+/* ------------------------------------------------------------------ */
+/* Bajo el mapa: ayuda o corrección, y los botones de acercar           */
+/* ------------------------------------------------------------------ */
+.tmap__line { grid-area: bar; display: flex; align-items: center; justify-content: flex-start; min-width: 0; min-height: 2.75rem; }
+.tmap-box > .tmap__tools { grid-area: bar; justify-self: end; z-index: 1; }
+.tmap-box:has(> .tmap__tools:not(.is-off)) > .tmap__line { padding-right: 6.4rem; }
+.tmap-box:has(> .tmap__tools .tmap__all:not(.is-off)) > .tmap__line { padding-right: 12.6rem; }
+.tmap__line .fmt__hint { font-size: var(--fs-sm); }
+.tmap__verdict { margin: 0; padding: .35rem .9rem .4rem; border-radius: var(--r-lg); background: rgba(3, 5, 25, .55); box-shadow: inset 0 0 0 2px var(--line-strong); color: var(--text); font: 600 var(--fs-md)/1.25 var(--font-display); }
+.tmap__verdict.is-ok { box-shadow: inset 0 0 0 2px var(--ok); } .tmap__verdict.is-bad { box-shadow: inset 0 0 0 2px var(--bad); }
+.tmap__tools { display: flex; align-items: center; gap: .5rem; }
+.tmap__tools.is-off, .tmap__tools .is-off { visibility: hidden; }
+.tmap__tools .btn { min-width: 44px; min-height: 44px; }
+.tmap__tools .btn__face { min-height: 2.5rem; }
+.tmap__tools .btn--icon { width: 2.75rem; }
+.tmap__tools .btn__label { font-size: .95rem; white-space: nowrap; }
+.tmap__tools .tmap__all { order: -1; }
+.is-revealed .tmap__tools .is-off { display: none; }
+
+/* ------------------------------------------------------------------ */
+/* Partida: el mapa, lo más grande que quepa                           */
+/* ------------------------------------------------------------------ */
+@supports (width: 1cqh) {
+  .gplay.has-format[data-format='tap'] .tmap-box { flex: 1 1 auto; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
+  .gplay.has-format[data-format='tap'] .tmap__room { container-type: size; min-height: var(--room-min, 15rem); }
+  .gplay.has-format[data-format='tap'] .tmap { width: min(100cqw, 100cqh * var(--map-ar)); aspect-ratio: auto; height: min(100cqh, 100cqw / var(--map-ar)); }
+}
+.gplay.has-format[data-format='tap'] .gplay__bottom { z-index: 6; }
+/* de pie: a todo lo ancho; si no cabe todo (el jefe, letra grande), encoge antes de que haya que desplazarse */
+@media (max-width: 55.99rem) {
+  .gplay.has-format[data-format='tap'] .tmap__room { min-height: min(calc((100vw - 1.5rem) / var(--map-ar)), 40vh); }
+}
+@media (max-width: 40rem) {
+  .gplay.has-format[data-format='tap'] .gplay__stage { padding-inline: .4rem; }
+  .partida.is-next .gplay.has-format[data-format='tap'] .gplay__bottom { margin-inline: -.4rem; padding-inline: .4rem; }
+  .gplay.has-format[data-format='tap'] .gplay__col { gap: .6rem; }
+  .gplay.has-format[data-format='tap'] .qcard { width: auto; align-self: stretch; margin-inline: .3rem; }
+  .gplay.has-format[data-format='tap'] .tmap__room { min-height: min(calc((100vw - 1.3rem) / var(--map-ar)), 40vh); }
+}
+/* móviles bajos: el mapa se queda con el sitio de la ayuda; los botones salen encima del mapa solo cuando está acercado */
+@media (max-width: 40rem) and (max-height: 46rem) and (orientation: portrait) {
+  .gplay.has-format[data-format='tap'] .tmap-box { position: relative; }
+  .gplay.has-format[data-format='tap'] .tmap__line { display: none; }
+  .gplay.has-format[data-format='tap'] .tmap__tools { position: absolute; right: .6rem; bottom: .6rem; }
+  .gplay.has-format[data-format='tap'] .tmap-box:not(:has(.is-zoomed)) > .tmap__tools { display: none; }
+  .gplay.has-format[data-format='tap'] .partida-boss { padding-block: 0; min-height: 0; }
+  .gplay.has-format[data-format='tap'] .partida-boss__art { width: 1.9rem; height: 1.9rem; }
+  .gplay.has-format[data-format='tap'] .partida-boss__name, .large-text .gplay.has-format[data-format='tap'] .partida-boss { display: none; }
+  .gplay.has-format[data-format='tap'] .gplay__col { gap: .45rem; }
+  .large-text .gplay.has-format[data-format='tap'] .qcard { padding-block: .7rem 1.7rem; }
+  .large-text .gplay.sala-game.has-format[data-format='tap'] .tmap__room { min-height: min(calc((100vw - 1.3rem) / var(--map-ar)), 32vh); }
+}
+/* tumbado (ordenador, pizarra, tableta de lado): a la izquierda el enunciado y los botones; a la derecha, el mapa de arriba abajo */
+@media (min-width: 56rem) and (min-height: 30.01rem) {
+  .tmap-box { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'room tools' 'bar tools'; column-gap: .7rem; }
+  .tmap-box > .tmap__tools { grid-area: tools; flex-direction: column; justify-content: flex-start; align-self: start; }
+  .tmap__tools .tmap__all { order: 0; width: 2.75rem; }
+  .tmap__tools .tmap__all .btn__face { padding-inline: .1rem; }
+  .tmap__tools .tmap__all .btn__label { white-space: normal; font-size: .82rem; line-height: 1; }
+  .tmap-box:has(> .tmap__tools) > .tmap__line { padding-right: 0 !important; justify-content: center; }
+  .gplay.has-format[data-format='tap'] { --tap-w: calc((100vh - 10.9rem) * var(--map-ar, 1.333) + 3.6rem); }
+  .gplay.has-format[data-format='tap']:not(.is-board) .gplay__stage { padding: 2.1rem clamp(1rem, 2vw, 2.4rem) .8rem; align-items: stretch; }
+  .gplay.has-format[data-format='tap']:not(.is-board) .gplay__col { display: grid; max-width: 118rem; grid-template-columns: minmax(19rem, 1fr) minmax(0, var(--tap-w)); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: clamp(1.2rem, 2vw, 2.6rem); row-gap: 1rem; }
+  .gplay.has-format[data-format='tap']:not(.is-board) .gplay__col > * { grid-column: 1; min-width: 0; }
+  .gplay.has-format[data-format='tap']:not(.is-board) .gplay__col .qcard { grid-column: 1; grid-row: 2; align-self: center; padding: 1.3rem 1.3rem 1.9rem; }
+  .gplay.has-format[data-format='tap']:not(.is-board) .gplay__col :is(.partida-answers, .sala-answers) { grid-column: 2; grid-row: 1 / -1; }
+  .gplay.has-format[data-format='tap']:not(.is-board) .gplay__col > .gplay__bottom { grid-row: 3; flex-wrap: wrap; position: static; gap: .7rem; }
+  .gplay.has-format[data-format='tap']:not(.is-board) .qcard .qcard__text { font-size: clamp(1.35rem, 1rem + 1.1vw, 2.2rem); }
+  .gplay.has-format[data-format='tap']:not(.is-board) .fmt-actions { order: -1; flex: 1 1 100%; }
+  .gplay.has-format[data-format='tap']:not(.is-board) .pwbar { flex-wrap: wrap; justify-content: center; gap: .55rem .5rem; }
+  /* sala y clase: lo mismo, y a la derecha queda sitio para la clasificación en vivo */
+  .gplay.sala.has-format[data-format='tap']:not(.is-board) .gplay__col { max-width: min(118rem, 100% - 7.4rem); margin-inline: 0 auto; }
+  .gplay.sala.has-format[data-format='tap']:not(.is-board) .sala-play:not([hidden]) { display: contents; }
+  .gplay.sala.has-format[data-format='tap']:not(.is-board) .sala-statusbox { flex: 1 1 100%; }
+  .gplay.has-format[data-format='tap'] :is(.gplay__side, .pwbar__label) { display: none; }
+  .gplay.has-format[data-format='tap'] .partida-boss { position: static; transform: none; grid-row: 1; width: auto; flex-direction: row; text-align: left; padding: .5rem 1rem .5rem .6rem; }
+  .gplay.has-format[data-format='tap'] .partida-boss__art { width: 3.6rem; height: 3.6rem; }
+  .gplay.has-format[data-format='tap'] .partida-boss__info { justify-items: stretch; }
+}
+
+/* sala y clase: el renglón de «Han contestado…» tiene su sitio desde el principio. Si apareciera al contestar alguien, el mapa se movería bajo el dedo */
+.gplay.sala-game.has-format[data-format='tap']:not(.is-board) .sala-statusbox, .gplay.sala-game.has-format[data-format='tap']:not(.is-board) .sala-statusbox:has(> .sala-status:empty):has(> .sala-phase[hidden]) { display: flex; order: 1; flex: 1 1 100%; }
+/* sala y clase en un móvil: al corregir se pasa solo a lo siguiente; los nombres ya están en el mapa, y la frase (que se sigue leyendo en voz alta) le deja su sitio */
+@media (max-width: 40rem) {
+  .gplay.sala.has-format[data-format='tap'] .is-revealed .tmap__room { min-height: min(calc((100vw - 1.3rem) / var(--map-ar)), 30vh); }
+  .gplay.sala.has-format[data-format='tap'] .is-revealed .tmap__tools { display: none; }
+  .gplay.sala.has-format[data-format='tap'] .is-revealed .tmap__line { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); }
+}
+/* sala y clase en vertical: cuántos faltan ya lo dice el pie; con poco alto o letra grande, la tira de puntos deja su sitio al mapa */
+.gplay.sala.has-format[data-format='tap'][data-rank='strip'] .sala-rankbox__count, .large-text .gplay.sala.has-format[data-format='tap'][data-rank='strip'] .sala-rankbox { display: none; }
+@media (max-height: 46rem) { .gplay.sala.has-format[data-format='tap'][data-rank='strip'] .sala-rankbox { display: none; } }
+
+/* ------------------------------------------------------------------ */
+/* Pizarra: se lee desde el fondo de la clase                          */
+/* ------------------------------------------------------------------ */
+.clase-play .tmap-box { flex: 1 1 auto; grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); grid-template-areas: 'room'; min-height: 0; }
+.clase-play .tmap__line { display: none; }
+.clase-play .tmark__tag { font-size: clamp(1.05rem, .5rem + .9vw, 1.9rem); max-width: 46%; }
+@supports (width: 1cqh) {
+  .clase-play .tmap__room { container-type: size; min-height: 44vh; }
+  .clase-play .tmap { width: min(100cqw, 100cqh * var(--map-ar)); height: min(100cqh, 100cqw / var(--map-ar)); aspect-ratio: auto; }
+}
+@media (min-width: 64rem) {
+  /* a la izquierda, el número y la pregunta; el mapa se queda con todo el alto */
+  .clase-game[data-format='tap']:not(.is-board) .clase-game__col { display: grid; grid-template-columns: minmax(17rem, .5fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: .6rem clamp(1rem, 1.6vw, 2rem); }
+  .clase-game[data-format='tap']:not(.is-board) .clase-play:not([hidden]) { display: contents; }
+  .clase-game[data-format='tap']:not(.is-board) .clase-play > .qcard { grid-column: 1; grid-row: 2; align-self: center; }
+  .clase-game[data-format='tap']:not(.is-board) .clase-play__answers { grid-column: 2; grid-row: 1 / -1; }
+  .clase-game[data-format='tap']:not(.is-board) .clase-game__dots { margin-left: 0; }
+  .clase-game[data-format='tap'] .qcard--projector .qcard__text { font-size: clamp(1.4rem, .5rem + 1.75vw, 3rem); }
+  .clase-game[data-format='tap'] .clase-play .qcard { padding: 1.4rem 1.2rem 2.3rem; }
+}
+
+@media (min-width: 64rem) and (max-height: 52rem) {      /* pantalla baja: el alto es para el mapa; el reloj y la lista, más juntos */
+  .clase-game[data-format='tap'] .clase-side__ring .timer-ring { --size: 5.6rem !important; }
+  .clase-game[data-format='tap'] .clase-side { gap: .5rem; }
+  .clase-game[data-format='tap'] .clase-live { padding: .45rem .7rem .6rem; }
+  .clase-game[data-format='tap'] .clase-live__num b { font-size: 2.4rem; }
+  .clase-game[data-format='tap'] .clase-who { gap: .2rem; max-height: 32vh; }
+  .clase-game[data-format='tap'] .clase-who.is-many .clase-who__kid { padding-block: 0; }
+  .clase-game[data-format='tap'] .clase-play .tmap__room { min-height: 36vh; }
+  .large-text .clase-game[data-format='tap'] .clase-controls :is(.kbd, .clase-controls__key) { display: none; }      /* así los botones caben en una fila */
+  .large-text .clase-game[data-format='tap'] .clase-who { max-height: 24vh; }
+  .clase-game[data-format='tap'] .clase-game__dots, .large-text .clase-game[data-format='tap'] .clase-game__planet { display: none; }      /* «3 / 10» ya lo dice */
+  .large-text .clase-game[data-format='tap']:is(*, .is-reveal) .qcard--projector .qcard__text { font-size: 1.25rem; }
+  .large-text .clase-game[data-format='tap'] .clase-play .qcard { padding: 1rem .9rem 1.9rem; }
+  .large-text .clase-game[data-format='tap'] .qcard__explain { font-size: 1rem; }
+}
+@media (min-width: 64rem) and (max-height: 44rem) {
+  .large-text .clase-game[data-format='tap'] .clase-side__ring .timer-ring { --size: 4.4rem !important; }
+  .large-text .clase-game[data-format='tap'] .clase-live .progress { display: none; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Miniaturas y visor                                                  */
+/* ------------------------------------------------------------------ */
+.mapthumb { --thumb: 4.5rem; display: grid; place-items: center; flex: none; width: calc(var(--thumb) * 1.2); aspect-ratio: var(--map-ar, 1.3333); padding: 0; border: 0; border-radius: var(--r-sm); overflow: hidden; background: #D3ECF9; color: var(--ink-dim); box-shadow: 0 0 0 .13rem #fff, 0 0 0 .22rem rgba(29, 23, 71, .28); }
+.mapthumb--xs { --thumb: 3rem; } .mapthumb--md { --thumb: 7rem; } .mapthumb--lg { --thumb: 11rem; }
+.mapthumb .tmap__svg { border-radius: 0; }
+.mapthumb .tz { --rise: 0px; --thick: 1px; }
+.mapthumb .tz--ok .tz__up { animation: none; }
+.mapthumb .tz__edge, .mapthumb .tz__shadow { display: none; }
+.mapthumb .tz__face { stroke-width: calc(var(--u) * 1.6px); }
+.mapthumb .tz--line .tz__face { stroke-width: calc(var(--u) * 5px); }
+.mapthumb .tmap__z { stroke-width: calc(var(--u) * .5px); }
+.mapthumb .tmap__z--line { stroke-width: calc(var(--u) * 1.6px); }
+.mapthumb__find { fill: none; stroke: var(--map-good-lo); stroke-width: calc(var(--u) * 2.4px); }
+.mapthumb__find.is-bad { stroke: var(--map-bad-lo); }
+.mapthumb__pin { fill: #7B3FF2; stroke: #fff; stroke-width: calc(var(--u) * 1.2px); }
+.mapthumb__none { font-size: 1.6rem; opacity: .6; }
+.mapthumb--zoom { cursor: zoom-in; transition: transform var(--t-fast) var(--e-back); }
+.mapthumb--zoom:hover { transform: scale(1.04); }
+.mapthumb--zoom:focus-visible { outline: 4px solid var(--focus); outline-offset: 4px; }
+.clase-rep__dist-text:has(.linea-zone) { white-space: normal; }      /* «La clase de 1.º» y «La clase de 2.º» no pueden quedarse en «La clase de…» */
+.fmtans--tap { align-items: center; gap: .6rem .9rem; }
+.fmtans__names { display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; min-width: 0; }
+.modal--map { width: auto; max-width: min(96vw, 82rem); }
+.modal--map .tmap-box { --map-max: 72vh; width: min(88vw, 72vh * var(--map-ar), 76rem); margin-inline: auto; }
+.modal-map__q { margin: 0 0 .9rem; padding-inline: 1.6rem; font: 600 var(--fs-xl)/1.2 var(--font-display); }
+
+/* ------------------------------------------------------------------ */
+/* Accesibilidad                                                       */
+/* ------------------------------------------------------------------ */
+.reduce-motion .tmark__cloth, .reduce-motion .tz--ok .tz__up, .reduce-motion .tmark--here .tmark__here > i { animation: none; }
+.high-contrast .tmap__z { stroke: #000; }
+.high-contrast .tz--pick { --c: #0B3DB0; --lo: #000; } .high-contrast .has-over .tz--pick { --c: #9CC4FF; }
+.high-contrast .tmark__tag { background: #fff; color: #000; }
+.high-contrast .tmap__verdict { background: #000; }
+@media (max-width: 40rem) { .modal--map { width: 96vw; } .modal--map .tmap-box { width: 100%; } }

@@ -4,10 +4,11 @@
 // profe ha apagado (services/control.js) siguen guardadas, pero no salen hasta que los vuelva a encender. Tampoco las de
 // sonido si las ha apagado el profe o el propio jugador en Ajustes (docs/SONIDO.md §3).
 import { SOLO_MODES } from '../../shared/constants.js';
-import { isNewFormat } from '../../shared/formats.js';
+import { knowsFormat } from '../../shared/formats.js';
+import { tapShare } from '../../shared/maps.js';
 import { soundCap } from '../../shared/sounds.js';
 import { createRng } from '../lib/rng.js';
-import { formatCap, mixFormats, spreadFormats } from './questions.js';
+import { formatCap, isSpecial, isSpecialOnMaps, mixFormats, spreadFormats } from './questions.js';
 
 /**
  * @param {{ db: import('better-sqlite3').Database, now: () => number, services: any }} ctx
@@ -34,10 +35,10 @@ export default function createReviewService(ctx) {
   /** ¿Pueden salirle a ese jugador preguntas con sonido? Las encienden el profe (para todos) y él mismo. */
   const wantsSounds = (userId) => ctx.services.control.isSoundsOn() && ctx.services.users.getById(userId)?.settings.questionSounds !== false;
 
-  /** ¿La pregunta sigue existiendo y, si lleva sonido, se puede oír? */
+  /** ¿La pregunta sigue existiendo (con su mapa, si es de tocar) y, si lleva sonido, se puede oír? */
   function isThere({ questionId }, heard) {
     const q = ctx.services.questions.getQuestion(questionId);
-    return Boolean(q) && (heard || !ctx.services.sounds.has(q));
+    return Boolean(q) && !ctx.services.maps.isGone(q) && (heard || !ctx.services.sounds.has(q));
   }
 
   /** Cuántas le quedan por repasar. Sin nada apagado es el recuento directo, leyendo solo las filas de paquetes de profe. */
@@ -80,19 +81,21 @@ export default function createReviewService(ctx) {
   /**
    * Elige preguntas falladas para una partida de repaso, al azar entre las pendientes.
    * @param {number} userId
-   * @param {{ count?: number, packIds?: string[]|null, excludeIds?: string[], formats?: boolean, sounds?: boolean }} [opts]
-   *        formats: pueden salir las de unir, ordenar y escribir (con el mismo tope que en las demás partidas); sounds: lo
-   *        mismo con las de sonido (si están encendidas)
+   * @param {{ count?: number, packIds?: string[]|null, excludeIds?: string[], formats?: number, sounds?: boolean }} [opts]
+   *        formats: qué formatos nuevos pueden salir (formatsLevel), con el mismo tope que en las demás partidas; sounds: si
+   *        pueden salir las de sonido (si están encendidas)
    * @returns {object[]} preguntas internas (puede haber menos de `count`)
    */
-  function pick(userId, { count = SOLO_MODES.review.questions, packIds = null, excludeIds = [], formats = false, sounds = false } = {}) {
+  function pick(userId, { count = SOLO_MODES.review.questions, packIds = null, excludeIds = [], formats = 0, sounds = false } = {}) {
     const { questions } = ctx.services;
     const excluded = new Set(excludeIds);
     const wanted = packIds?.length ? new Set(packIds) : null;
     const candidates = pending(userId).filter((row) => !excluded.has(row.questionId) && (!wanted || wanted.has(row.packId)));
-    const shuffled = createRng().shuffle(candidates).map((row) => questions.getQuestion(row.questionId)).filter((q) => (formats || !isNewFormat(q.t)) && (sounds || !q.snd));
+    const shuffled = createRng().shuffle(candidates).map((row) => questions.getQuestion(row.questionId)).filter((q) => knowsFormat(formats, q.t) && (sounds || !q.snd));
     const onlyTeacherPacks = candidates.every((row) => questions.isProviderPack(row.packId));
-    return onlyTeacherPacks ? shuffled.slice(0, count) : spreadFormats(mixFormats(shuffled, count, formatCap(count), soundCap(count)));
+    if (onlyTeacherPacks) return shuffled.slice(0, count);
+    const onMaps = questions.isMapGame([...new Set(shuffled.map((q) => q.packId))]);
+    return spreadFormats(mixFormats(shuffled, count, formatCap(count), soundCap(count), onMaps ? tapShare(count) : null), null, onMaps ? isSpecialOnMaps : isSpecial);
   }
 
   return { pending, count, summary, pick };

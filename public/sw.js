@@ -40,7 +40,7 @@ self.addEventListener('message', (event) => {
 
 /** Lo que nunca pasa por la caché: la API, la sonda de «¿ha vuelto la conexión?» (una copia mentiría), este archivo y las imágenes y los sonidos de las preguntas. */
 const isLive = (url) => url.origin !== self.location.origin || url.pathname === '/api' || url.pathname.startsWith('/api/') || url.pathname.startsWith('/ws')
-  || url.pathname === '/sw.js' || url.pathname === '/healthz' || /^\/(img\/(q|foto)|snd\/(q|audio))\//.test(url.pathname);
+  || url.pathname === '/sw.js' || url.pathname === '/healthz' || /^\/(maps|img\/(q|foto)|snd\/(q|audio))\//.test(url.pathname);
 
 /**
  * En la primera visita todo se descarga antes de que este archivo mande, y no quedaría copia de nada: la página dice qué ha

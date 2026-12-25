@@ -46,7 +46,7 @@ Referencia = `familia:parámetros`, en minúsculas sin tildes (`dibujo:gato`, `r
   `public/img/q/<hash>.<svg|webp>` (hash opaco de 12 caracteres: el nombre del fichero NO delata la respuesta) y `content/images.json`
   (`{ "<ref>": { "f": "<fichero>", "w": , "h": } }`). Ningún SVG lleva `<title>`, ids con nombres ni comentarios que delaten. Borra los que ya no se usan.
   `--ref <ref> --png <ruta>` pinta uno suelto; `--sheet <familia> <ruta.png>` hace una hoja de contacto con las referencias escritas.
-- Peso: objetivo ≤ 15 KB por imagen, máximo 45 KB; si un SVG pasa de 45 KB se rasteriza a WebP (640 px). Total de `public/img/q` ≤ 25 MB.
+- Peso: objetivo ≤ 15 KB por imagen, máximo 45 KB; si un SVG pasa de 45 KB se rasteriza a WebP (640 px). Total de `public/img/q` ≤ 33 MB (32,4 con los mapas de Planeta Brújula).
 - Se ven sobre tarjeta blanca (pregunta) y sobre botón de color claro/blanco (opción), desde 90 px (opción en móvil) hasta 700 px (pizarra). Trazo y
   detalle legibles a 90 px en las que puedan ser opción. Texto dentro del dibujo solo si hace falta (números del reloj), con contornos, no `<text>` con
   tipografías que no estén: en `<img>` no se cargan las fuentes de la página.
@@ -74,6 +74,10 @@ Referencia = `familia:parámetros`, en minúsculas sin tildes (`dibujo:gato`, `r
 - **Territorios en disputa**: no se pueden resaltar Serbia, Israel ni Siria. Crimea va con Ucrania; el Sáhara Occidental sale aparte de Marruecos; Somalilandia y el norte de Chipre,
   sin frontera. No se pregunta por nada de esto.
 - **`contar:`**: `7:manzana-roja` (con `:revuelto`, sin orden), `3x4:estrella` (filas × columnas), `8-3:globo` (tachados), `3:pera+4:platano` (2 o 3 grupos), `3de4:galleta` (3 cajas de 4).
+- **Mapas y planos de Planeta Brújula** (los de «tocar», docs/MAPAS.md): `plano:<mapa>` y detrás, en cualquier orden, `:si=zona+zona` (en rosa), `:letras=a+b+c+d` (A, B, C y D), `:pin=punto` o `:pin=punto,ne` («Estás aquí», mirando hacia
+  ahí), `:ruta=punto+punto` (camino rojo con flecha) y `:mudo` (sin rótulos). Claves: `node tools/images/maps/claves.mjs <mapa>`. Con ellos van `escala:<cm>x<km>`, `simbolo:<nombre>`, `curvas:<forma>` y `perfil:<forma>` (el mismo monte, desde arriba y de lado).
+- **Dibujar o cambiar un mapa**: `tools/images/maps/`. Piezas: `_base.mjs` (formas, aros, `labels` para lo que quita `mudo`), `_geo.mjs` y `_espana.mjs` (países y España), `_mundo.mjs` (el mundo entero), `_raster.mjs` (zonas que no están en un atlas: mares, relieve), `_planos.mjs` y
+  `_dibujos.mjs` (planos inventados). Después, `node tools/images/maps.mjs` y `tests/unit/mapas-dibujos.test.js`, que mira que nada falte ni se pise, que se pueda tocar a 360 px y que cada ciudad caiga en su zona.
 - **Un módulo de familia** puede exportar además `library()` (lo que se ofrece al profe), `group(p)` (apartados del catálogo) y, en `render`, `decimales` (dibujos con coordenadas
   muy pequeñas). Un fichero con varias familias exporta `familias`. Los que empiezan por `_` son utilidades; las listas de nombres están en `tools/images/datos/`.
 - **Diagramas** (`planta:`, `organos:`, `volcan:`, `castillo:`…): `familia:parte` pone una flecha; `familia:a+b+c` (hasta cinco), flechas con las letras A, B, C… en ese orden, para
@@ -160,7 +164,7 @@ Referencia = `familia:parámetros`, en minúsculas sin tildes (`dibujo:gato`, `r
 ## 7. Planeta Banderas (decisión del dueño, posterior a lo de arriba)
 
 - Está integrado como el planeta 23: `banderas`, «Planeta Banderas», asignatura «Banderas del mundo», 600 monedas. **Todas las preguntas sobre banderas de
-  países van ahí y SOLO ahí.** En los otros 22 planetas no se usa `bandera:` ni en `img` ni en `oi`, ni se pregunta por la bandera de un país
+  países van ahí y SOLO ahí.** En los demás planetas no se usa `bandera:` ni en `img` ni en `oi`, ni se pregunta por la bandera de un país
   (quien escriba `geo-mundo`, `geo-espana`, `cultura` o `ingles` usa mapas, monumentos, dibujos…). Las banderas siguen en la biblioteca del profe.
 - `banderas` tiene 400 preguntas (100 por dificultad), casi todas con imagen. En el manifiesto lleva `"imageOnly": true`: no tiene fichero en
   `content/packs/`, y su `content/image-questions/banderas.json` lleva 100 por dificultad, numeradas desde 001, con o sin `img`/`oi`.
@@ -171,7 +175,7 @@ Referencia = `familia:parámetros`, en minúsculas sin tildes (`dibujo:gato`, `r
   tarjetas). Fuera: banderas y banderines de deporte, playa, carreras y barcos, la blanca y la pirata, el vocabulario (mástil, izar, arriar, driza,
   cantón, vexilología, abanderado, media asta, pabellón) y las generalidades (de qué están hechas, para qué sirven). Sin dibujo solo se quedan las
   que hablan de varias banderas a la vez o en las que el dibujo daría la respuesta.
-- **Los números suben solos**: 23 planetas, 230 niveles y 690 estrellas. Ningún logro pide «todos los planetas» (el que más, 20 planetas, 20 jefes u 8
+- **Los números suben solos** (con Banderas): 23 planetas, 230 niveles y 690 estrellas; con Brújula (docs/MAPAS.md), 24, 240 y 720. Ningún logro pide «todos los planetas» (el que más, 20 planetas, 20 jefes u 8
   planetas completos), así que nadie pierde ninguno. Quien tenía los 22 pasa a ver «22 de 23», y quien tenía las 660 estrellas, 660 de 690.
 - `packs.list()` da `banderas` como uno más: tienda, campaña, salas, clase, deberes, reto diario y panel del profe no distinguen los `imageOnly`.
 

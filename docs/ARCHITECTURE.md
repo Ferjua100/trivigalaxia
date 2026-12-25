@@ -36,6 +36,7 @@ shared/               constantes, catálogo, formats.js (reglas de unir, ordenar
 content/              packs.manifest.json + packs/<id>.json + image-questions/<id>.json + images.json (docs/IMAGENES.md)
                       + format-questions/<id>.json (docs/FORMATOS.md)
                       + sound-questions/<id>.json y sounds.json (docs/SONIDO.md)
+                      + map-questions/<id>.json y maps.json (docs/MAPAS.md); lo que baja el navegador, en public/maps/
                       + crosswords/<mapa>.json y crosswords.puzzles.json (docs/CRUCIGRAMAS.md §4 y §6.1): llevan las soluciones
 tests/                helpers.js, fixtures/, unit/, integration/
 ```
@@ -436,10 +437,22 @@ Se cargan al arrancar desde `CONTENT_DIR` (manifiesto + `packs/<id>.json`), vali
 `validatePack` de `tools/validate-packs.mjs`. Los que falten o no sean válidos se **omiten con un
 aviso** (`packs.skipped()` → `[{ id, reason }]`) y para el resto del servidor no existen.
 Detrás de las 400 de texto van las de `image-questions/<id>.json` (ids desde el 101), si las hay: ahí se salta con un aviso solo la
-pregunta que esté mal o cuyo dibujo no esté en `images.json`. Un planeta con `"imageOnly": true` en el manifiesto (`banderas`) no tiene `packs/<id>.json`:
-sus 400 van en `image-questions/`, desde el 001. Por lo demás es un planeta como los otros: nadie más mira `imageOnly`.
+pregunta que esté mal o cuyo dibujo no esté en `images.json`. Un planeta con `"imageOnly": true` en el manifiesto (`banderas`, `mapas`) no tiene `packs/<id>.json`:
+sus preguntas de elegir (400 y 200) van en `image-questions/`, desde el 001. Por lo demás es un planeta como los otros: nadie más mira `imageOnly`.
 Las de unir, ordenar y escribir (`format-questions/<id>.json`, ids desde el 201) van al final, con las mismas reglas que las de imagen. Detrás, las que llevan sonido (`sound-questions/<id>.json`, ids desde el 301): se salta con un
-aviso la que esté mal o cuyo sonido no esté en `sounds.json`.
+aviso la que esté mal o cuyo sonido no esté en `sounds.json`. Y las de tocar el mapa (`map-questions/<id>.json`, ids desde el 401): se salta con un aviso la que
+use un mapa, una zona o un punto que no esté en `maps.json`, o un mapa sin su archivo en `public/maps/`. `"maps": true` en el manifiesto (`mapas`) es un planeta de
+mapas: en una partida solo de esos, la mitad de las preguntas son de tocar (`questions.isMapGame`).
+
+### `maps` — mapas de las preguntas de tocar
+
+**Se guarda con claves (`aragon`) y se manda con números (`8`)**; `services/maps.js` es el único sitio que pasa de una cosa a la otra y el único que sabe los nombres.
+`content/maps.json` no se publica nunca: con él se saben todas las respuestas. En la base (última partida, deberes, informes, salas guardadas) van la clave del mapa y las
+de las zonas, así que redibujar un mapa no estropea nada: los números de zona publicados no cambian. Los 39 mapas ocupan medio MB de memoria: los archivos de `public/maps/` no se cargan, solo se mira que estén.
+
+- `fields(q)` → `{ map }`, lo que viaja con la pregunta; `texts(q, answers)` → número → nombre, **solo para corregir**; `isGone(q)` → su mapa o sus zonas ya no están: esa pregunta no se sirve.
+- `keyOf` / `numberOf` y `distribution(q, answers)` para lo guardado y para los repartos del profe.
+- Si guardas respuestas en un sitio nuevo, pásalas por `questions.originalAnswer(order, answer, q)`: da la clave.
 
 `Pack` = `{ id, order, name, subject, description, emoji, colors, style, unlock, questions,
 byDifficulty: { 1: [...], 2: [...], 3: [...] }, questionCounts: { 1: n, 2: n, 3: n } }`.

@@ -59,7 +59,7 @@ docs/                 SPEC.md (este), API.md (lo escribe el servidor), DEPLOY.md
 
 ## 3. Contenido: planetas (paquetes de preguntas)
 
-`content/packs.manifest.json` lista los 23 planetas (id, nombre, asignatura, descripción, emoji,
+`content/packs.manifest.json` lista los 24 planetas (id, nombre, asignatura, descripción, emoji,
 colores, estilo visual, `unlock`). Tipos de desbloqueo:
 
 | unlock.type   | Cómo se consigue                                              |
@@ -88,11 +88,13 @@ vez al día (una partida rápida con un planeta bloqueado: "prueba del día").
   (40 fáciles, 30 medias, 20 difíciles y 10 de Experto) salvo `naturaleza` (101: 40/30/20/11), `animales` (102: 40/31/21/10) y
   `oceanos` (104: 40/33/21/10). El 23, `banderas` («Planeta Banderas», 600 monedas), es `"imageOnly": true`: no tiene fichero en
   `content/packs/` y sus 400 preguntas (100 por dificultad, numeradas desde el 001, casi todas con imagen) están aquí.
-- **Unir, ordenar y escribir** (`content/format-questions/<id>.json`, ver docs/FORMATOS.md): 1.840 más, 80 por planeta (20 por
+  El 24, `mapas` («Planeta Brújula», 600 monedas, `"imageOnly": true, "maps": true`), lleva aquí 200 (50 por dificultad, desde el 001).
+- **Tocar el mapa** (`content/map-questions/<id>.json`, ver docs/MAPAS.md): 200, todas en `mapas`, 50 por dificultad, numeradas desde el 401.
+- **Unir, ordenar y escribir** (`content/format-questions/<id>.json`, ver docs/FORMATOS.md): 1.920 más, 80 por planeta (20 por
   dificultad: 10 de unir y 10 entre ordenar y escribir), numeradas desde el 201, y 93 más de escribir en Fácil (desde el 221) para
   el minijuego «A todo motor» de «El Gran Viaje».
 - **Con sonido** (`content/sound-questions/<id>.json`, ver docs/SONIDO.md): 445 más, en 13 planetas, numeradas desde el 301. En total,
-  **13.785 preguntas** en los 23 planetas. Las preguntas sobre banderas de países van solo en `banderas`.
+  **14.265 preguntas** en los 24 planetas. Las preguntas sobre banderas de países van solo en `banderas`.
 - `id`: `<planeta>-<d>-<NNN>`. **Un id publicado no cambia nunca ni se reutiliza** (las partidas guardadas, el repaso y
   las estadísticas apuntan a él). Para añadir preguntas sin id: `node tools/merge-new-questions.mjs <carpeta>` (con
   `<carpeta>/<planeta>/d1.json … d4.json`), que continúa la numeración de cada dificultad, deja intactas las líneas que ya

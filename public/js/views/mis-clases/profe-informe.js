@@ -3,10 +3,11 @@
 
 import { h, mount, fx, plural, useCss } from '/js/core/dom.js';
 import { DIFFICULTIES, GROUPS } from '/shared/constants.js';
-import { Button, Chip, EmptyState, ProgressBar, ScreenHeader, Segmented, Skeleton, SkeletonRows, StatTile, Switch, Tabs, TextField, confirmDialog, glyph, openModal, toast, withThumb } from '/js/ui/index.js';
+import { Button, Chip, EmptyState, ProgressBar, ScreenHeader, Segmented, Skeleton, SkeletonRows, StatTile, Switch, Tabs, TextField, confirmDialog, glyph, openModal, toast } from '/js/ui/index.js';
 import { SoundLine } from '/js/ui/listen.js';
 import { icon } from '/js/art/index.js';
 import { questionLines } from '/js/views/clase/lineas.js';
+import { withPicture } from '/js/views/clase/dibujo.js';
 import { DateField, PackStack, PctPill, StudentAvatar, StudentName, WEAK, actionFailed, classExit, csvButton, dayLong, dayOf, dayText, failBox, nameOf, pct } from './profe-comun.js';
 import { homeworkState } from './profe-clase.js';
 import { statusChip } from './profe-ficha.js';
@@ -120,7 +121,7 @@ export async function HomeworkReportView(ctx) {
   function questionRow({ q, i }) {
     const { caption, lines } = questionLines(q);
     return h('li.mcp-q', { class: { 'is-low': q.answers && q.correctPct < WEAK } },
-      h('div.mcp-q__head', h('span.mcp-q__n', String(i + 1)), withThumb(h('p.mcp-q__text', q.q), q.image), PctPill(q.correctPct)),
+      h('div.mcp-q__head', h('span.mcp-q__n', String(i + 1)), withPicture(h('p.mcp-q__text', q.q), q), PctPill(q.correctPct)),
       SoundLine(q),
       caption ? h('p.mcp-q__caption', caption) : null,
       h('ul.mcp-q__votes', lines.map(({ mark, body, good, tag, n }) => h('li', { class: { 'is-right': good } },

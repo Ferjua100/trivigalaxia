@@ -83,16 +83,17 @@ test('servicio de imágenes: opciones y dibujos se barajan juntos, y nada delata
     assert.doesNotMatch(JSON.stringify(question), /figura:|"oi"|"img"/);
     // La copia guardada da lo mismo que se enseñó, y la precarga no dice cuál es cada una.
     const { image, optionImages } = question;
-    assert.deepEqual(images.present({ id: 1, ...images.copyOf(q, key.order) }), { id: 1, image, optionImages });
+    assert.deepEqual(images.present({ id: 1, ...images.copyOf(q, key.order) }), { id: 1, image, optionImages, map: null });
     assert.deepEqual(images.preload(q), [image, ...(optionImages ?? [])].filter(Boolean).map((p) => p.src).sort());
   }
   assert.ok(moved > 100);
-  assert.deepEqual(images.present({ q: 'De antes' }), { q: 'De antes', image: null, optionImages: null });
+  assert.deepEqual(images.present({ q: 'De antes' }), { q: 'De antes', image: null, optionImages: null, map: null });
   assert.deepEqual(images.preload(undefined), []);
   // Una imagen que ya no existe no rompe nada.
   assert.deepEqual(images.fields({ img: 'figura:borrada', alt: 'Un gato', oi: ['x:1', 'foto:no', `foto:${'a'.repeat(32)}`, 'figura:1'] }), {
     image: { src: null, alt: 'Un gato', w: null, h: null },
     optionImages: [...Array(3).fill({ src: null, w: null, h: null }), { src: `/img/q/${TEST_IMAGES['figura:1'].f}`, w: 400, h: 301 }],
+    map: null,
   });
 });
 
@@ -143,7 +144,7 @@ test('Planeta Banderas: 400 preguntas, 100 por dificultad desde la 001, y ningú
   const read = (...path) => JSON.parse(readFileSync(join(content, ...path), 'utf8'));
   const images = read('images.json');
   const { packs } = read('packs.manifest.json');
-  assert.deepEqual(packs.filter((p) => p.imageOnly).map((p) => [p.id, p.order, p.unlock]), [['banderas', 23, { type: 'coins', price: 600 }]]);
+  assert.deepEqual(packs.filter((p) => p.imageOnly && !p.maps).map((p) => [p.id, p.order, p.unlock]), [['banderas', 23, { type: 'coins', price: 600 }]]);
   assert.ok(!readdirSync(join(content, 'packs')).includes('banderas.json'));
   const pack = read('image-questions', 'banderas.json');
   assert.deepEqual(validateImagePack(pack, 'banderas', (ref) => ref in images, { imageOnly: true }).errors, []);

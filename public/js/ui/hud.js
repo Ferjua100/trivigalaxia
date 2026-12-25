@@ -111,14 +111,17 @@ export function GameHud(o = {}) {
   return el;
 }
 
-/** Marca una pantalla de juego según lleve imagen la pregunta (has-qimg) o las respuestas (has-oimg), o sea de unir, ordenar o escribir (has-format) o lleve sonido (has-sound). */
+/** Marca una pantalla de juego según lleve imagen la pregunta (has-qimg) o las respuestas (has-oimg), o sea de unir, ordenar, escribir o tocar el mapa (has-format) o lleve sonido (has-sound). */
 export function setMedia(el, q) {
   el.classList.toggle('has-format', isNewFormat(q?.t));
   if (isNewFormat(q?.t)) el.dataset.format = q.t; else delete el.dataset.format;
+  if (q?.map?.w) el.style.setProperty('--map-ar', (q.map.w / q.map.h).toFixed(4));       // la forma del mapa decide el reparto (css/maps.css)
   const qi = !!q?.image, oi = !!q?.optionImages;
   el.classList.toggle('has-media', qi || oi);
   el.classList.toggle('has-qimg', qi);
   el.classList.toggle('has-oimg', oi);
+  // «La B», «Asturias», «26 grados»: en un móvil bajo caben de dos en dos (alguna en dos renglones) y el dibujo gana sitio (css/picture.css)
+  el.classList.toggle('has-short', qi && !oi && !!q.options?.every((o) => String(o).length <= 22 && String(o).split(/\s+/).every((word) => word.length <= 11)));
   el.classList.toggle('has-sound', !!q?.sound);
 }
 

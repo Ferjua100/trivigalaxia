@@ -1,4 +1,4 @@
-// Planeta Banderas con el contenido de verdad: solo tiene preguntas en image-questions y tiene que valer en todas partes como los otros 22.
+// Planeta Banderas con el contenido de verdad: solo tiene preguntas en image-questions y tiene que valer en todas partes como los demás.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -12,7 +12,8 @@ import { fails, ok } from '../solo-kit.js';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const manifest = JSON.parse(readFileSync(join(ROOT, 'content', 'packs.manifest.json'), 'utf8')).packs;
-const OLD = manifest.map((p) => p.id).filter((id) => id !== 'banderas');
+const OLD = manifest.filter((p) => p.order < 23).map((p) => p.id);
+const COUNT = manifest.length; // 23, y los que vengan después
 
 async function setup(t) {
   const srv = await startOnlineServer({ config: { CONTENT_DIR: join(ROOT, 'content'), PUBLIC_DIR: join(ROOT, 'public') } });
@@ -39,20 +40,21 @@ async function setup(t) {
 test('tienda y totales: es el planeta 23, cuesta 600 monedas y se compra como los demás', async (t) => {
   const { srv } = await setup(t);
   assert.deepEqual(srv.services.packs.skipped(), []);
-  assert.equal(manifest.length, 23);
+  assert.equal(OLD.length, 22);
   const { client, id } = await srv.registerUser();
   const before = await ok(client.get('/api/packs'));
-  assert.deepEqual([before.totals.total, before.totals.maxStars], [23, 690]);
-  const pack = before.packs.at(-1);
+  assert.deepEqual([before.totals.total, before.totals.maxStars], [COUNT, COUNT * 30]);
+  const banderas = ({ packs }) => packs.find((p) => p.id === 'banderas');
+  const pack = banderas(before);
   assert.deepEqual([pack.id, pack.order, pack.unlock, pack.owned, pack.questionCounts], ['banderas', 23, { type: 'coins', price: 600 }, false, { 1: 124, 2: 120, 3: 120, 4: 120 }]);
   assert.ok(!('imageOnly' in pack));
   await fails(client.post('/api/games', { mode: 'classic', packIds: ['banderas'], difficulty: 1 }), 403, 'locked');
   srv.services.wallet.addCoins(id, 600, 'test');
   await ok(client.post('/api/shop/buy', { kind: 'pack', id: 'banderas' }));
-  assert.equal((await ok(client.get('/api/packs'))).packs.at(-1).owned, true);
+  assert.equal(banderas(await ok(client.get('/api/packs'))).owned, true);
 });
 
-test('campaña: 230 niveles; los 10 de Banderas, con su jefe, dan 30 estrellas', async (t) => {
+test('campaña: 10 niveles por planeta; los de Banderas, con su jefe, dan 30 estrellas', async (t) => {
   const { srv, own, play } = await setup(t);
   const { client, id } = await srv.registerUser();
   own(id, ['banderas']);
@@ -64,8 +66,8 @@ test('campaña: 230 niveles; los 10 de Banderas, con su jefe, dan 30 estrellas',
   }
   assert.ok(seen.size >= 80, `casi sin repetir: ${seen.size}`);
   const { totals, planets } = await ok(client.get('/api/adventure'));
-  assert.deepEqual([totals.planets, totals.levelCount, totals.maxStars, totals.stars, totals.bossesBeaten, totals.planetsCompleted], [23, 230, 690, 30, 1, 1]);
-  const { stars, bossBeaten, completed } = planets.at(-1);
+  assert.deepEqual([totals.planets, totals.levelCount, totals.maxStars, totals.stars, totals.bossesBeaten, totals.planetsCompleted], [COUNT, COUNT * 10, COUNT * 30, 30, 1, 1]);
+  const { stars, bossBeaten, completed } = planets.find((p) => p.packId === 'banderas');
   assert.deepEqual([stars, bossBeaten, completed], [30, true, true]);
 });
 
@@ -127,7 +129,7 @@ test('quien ya tenía los 22 planetas y sus logros los conserva todos', async (t
     assert.ok(tiers.every((x) => x.achieved), key);
   }
   const { totals } = await ok(client.get('/api/adventure'));
-  assert.deepEqual([totals.ownedPlanets, totals.planets, totals.stars, totals.maxStars, totals.planetsCompleted], [22, 23, 660, 690, 22]);
+  assert.deepEqual([totals.ownedPlanets, totals.planets, totals.stars, totals.maxStars, totals.planetsCompleted], [22, COUNT, 660, COUNT * 30, 22]);
 });
 
 test('nada público dice qué es cada dibujo; la biblioteca con nombres, solo para profes', async (t) => {

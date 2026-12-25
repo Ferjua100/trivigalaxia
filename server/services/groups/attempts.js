@@ -10,7 +10,7 @@ import { parseJson } from '../../db/index.js';
 import { errors } from '../../lib/errors.js';
 import { gameDay } from '../../lib/dates.js';
 import { createRng } from '../../lib/rng.js';
-import { spreadFormats } from '../questions.js';
+import { isSpecial, isSpecialOnMaps, spreadFormats } from '../questions.js';
 import { percent, reasonError } from './common.js';
 
 const BONUS_KEY = 'homework:bonus'; // user_kv: { day, count } bonificaciones cobradas ese día
@@ -38,7 +38,8 @@ export function createAttempts(ctx) {
   /** Preguntas de unos deberes nuevos en un orden al azar, distinto para cada alumno y sin dos de formato nuevo o con sonido seguidas si se puede. */
   function shuffledIds(homework) {
     const types = new Map(parseJson(homework.questions, []).map((q) => [q.id, { t: q.t, snd: q.snd }]));
-    return spreadFormats(createRng().shuffle(parseJson(homework.questionIds, [])).map((id) => ({ id, ...types.get(id) }))).map(({ id }) => id);
+    const onMaps = ctx.services.questions.isMapGame(parseJson(homework.packIds, []));
+    return spreadFormats(createRng().shuffle(parseJson(homework.questionIds, [])).map((id) => ({ id, ...types.get(id) })), null, onMaps ? isSpecialOnMaps : isSpecial).map(({ id }) => id);
   }
 
   /**
@@ -57,9 +58,10 @@ export function createAttempts(ctx) {
     const answered = open ? parseJson(open.answers, []) : [];
     const done = new Set(answered.map((a) => a.id));
     const pending = parseJson(homework.questions, []).filter((q) => !done.has(q.id));
-    // Las que llevan un sonido que ya no existe no se pueden contestar: ni salen ni cuentan.
-    const playable = pending.filter((q) => !ctx.services.sounds.isGone(q));
-    if (pending.length && !playable.length) throw reasonError('homework_gone', 'El sonido de estos deberes ya no está y no se pueden hacer. Díselo a tu profe.');
+    // Las que llevan un sonido o un mapa que ya no existe no se pueden contestar: ni salen ni cuentan.
+    const { sounds, maps } = ctx.services;
+    const playable = pending.filter((q) => !sounds.isGone(q) && !maps.isGone(q));
+    if (pending.length && !playable.length) throw reasonError('homework_gone', `${pending.some(sounds.isGone) ? 'El sonido' : 'El mapa'} de estos deberes ya no está y no se pueden hacer. Díselo a tu profe.`);
     const wanted = new Set(playable.map((q) => q.id));
     const plan = order.filter((id) => wanted.has(id));
     const number = open ? open.number : (last?.number ?? 0) + 1;
@@ -103,8 +105,9 @@ export function createAttempts(ctx) {
     if (!row) return;
     const answers = parseJson(row.answers, []);
     if (answers.some((a) => a.id === entry.id)) return;
-    // Las opciones y las tarjetas salen barajadas: se guardan los índices ORIGINALES para poder contar las respuestas de toda la clase.
-    const answer = ctx.services.questions.originalAnswer(entry.order, entry.answer);
+    // Las opciones y las tarjetas salen barajadas: se guardan los índices ORIGINALES para poder contar las respuestas de toda la clase. Del mapa, la
+    // clave de la zona tocada.
+    const answer = ctx.services.questions.originalAnswer(entry.order, entry.answer, state.frozen?.[entry.id] ?? ctx.services.questions.getQuestion(entry.id));
     answers.push({ id: entry.id, answer, correct: entry.correct, ms: entry.ms });
     sql.save.run({
       id: state.homework.attemptId, answers: JSON.stringify(answers), correct: row.correct + (entry.correct ? 1 : 0), score: row.score + entry.points, now: ctx.now(),

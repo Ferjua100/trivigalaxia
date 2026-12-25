@@ -9,7 +9,7 @@
 import { control, onControl } from '/js/core/control.js';
 import { h, mount, fx, countUp, fmtNumber, fmtOrdinal, fmtSigned, reducedMotion } from '/js/core/dom.js';
 import {
-  Button, Panel, Leaderboard, Podium, StatTile, ProgressBar, LeagueBadge, RewardChips, rewardsEmpty, alertDialog, toast, glyph, closeAllModals, PictureThumb, FormatAnswer, isNewFormat,
+  Button, Panel, Leaderboard, Podium, StatTile, ProgressBar, LeagueBadge, RewardChips, rewardsEmpty, alertDialog, toast, glyph, closeAllModals, PictureThumb, FormatAnswer, MapThumb, isNewFormat,
 } from '/js/ui/index.js';
 import { SoundLine } from '/js/ui/listen.js';   // de su archivo y no de ui/index.js: ver docs/CLIENT.md §4.10 quater
 import { createGuide, planetEl, trophyEl, icon } from '/js/art/index.js';
@@ -158,7 +158,7 @@ export function FinalScreen(env) {
             h('span.sala-review__n', { aria: { label: `Pregunta ${it.i + 1}: ${state === 'ok' ? 'acertada' : state === 'bad' ? 'no acertada' : 'sin contestar'}` } }, state === 'ok' ? glyph('check') : String(it.i + 1)),
             p ? h('span.sala-review__planet', planetEl(p, { size: 30, animated: false })) : null,
             h('span.sala-review__q', it.q),
-            it.image ? PictureThumb(it.image, { size: 'xs', decorative: true }) : null,
+            it.image ? PictureThumb(it.image, { size: 'xs', decorative: true }) : it.map ? MapThumb(it, { size: 'xs' }) : null,
             h('span.sala-review__more', { aria: { hidden: 'true' } }, glyph('down'))),
           h('div.sala-review__body',
             it.image ? PictureThumb(it.image, { size: 'lg', zoom: true }) : null,

@@ -9,6 +9,7 @@
 // para todos aunque el profe apague o encienda planetas y dificultades (el cambio se nota al día siguiente) o se
 // reinicie el servidor.
 import { ECONOMY, SOLO_MODES } from '../../shared/constants.js';
+import { FORMATS_VERSION } from '../../shared/formats.js';
 import { parseJson } from '../db/index.js';
 import { errors } from '../lib/errors.js';
 import { gameDay, msUntilNextGameDay, toIso } from '../lib/dates.js';
@@ -52,7 +53,7 @@ export default function createDailyChallengeService(ctx) {
       const count = wanted.filter((d) => d === difficulty).length;
       // Con semilla y sin usuario la elección es la misma para todos. Cada tramo lleva como mucho una de formato nuevo.
       const group = questions.pickQuestions({
-        packIds: freeIds, difficulty, count, seed: `daily:${day}:${difficulty}`, excludeIds: picked.map((q) => q.id), fill: true, fillOnly: control.difficultyLimit(), formats: true,
+        packIds: freeIds, difficulty, count, seed: `daily:${day}:${difficulty}`, excludeIds: picked.map((q) => q.id), fill: true, fillOnly: control.difficultyLimit(), formats: FORMATS_VERSION,
       });
       picked.push(...spreadFormats(group, picked.at(-1)));
     }

@@ -15,6 +15,7 @@ import { listIcons, LUMI_MOODS, EMPTY_KINDS, createMascot } from '../art/index.j
 import { audio } from '../audio/engine.js';
 import { sfx } from '../audio/sfx.js';
 import { music } from '../audio/music.js';
+import { ISLA } from './ayuda/mapa.js';
 import { particles } from '../fx/particles.js';
 import { starfield } from '../fx/starfield.js';
 import { shake, flash, floatText, hyperspace } from '../fx/screen.js';
@@ -51,6 +52,7 @@ const KIT_FORMATS = [
   { q: { t: 'match', q: 'Une cada país con su capital', left: kitCards('Italia', 'Portugal', 'Grecia'), right: kitCards('Atenas', 'Roma', 'Lisboa') }, correct: [1, 2, 0] },
   { q: { t: 'order', q: 'Ordena de menor a mayor', items: kitCards('35', '12', '21'), ends: ['Menor', 'Mayor'] }, correct: [1, 2, 0] },
   { q: { t: 'write', q: '¿Cuánto son 7 × 8 centímetros?', kind: 'number', unit: 'cm', maxLength: 12 }, correct: '56' },
+  { q: ISLA.q, correct: ISLA.correct, texts: ISLA.texts },
 ];
 const QUESTIONS = [
   { text: '¿Cuál es el planeta más grande del sistema solar?', options: ['Marte', 'Júpiter', 'Saturno', 'La Tierra'], correct: 1, category: 'Planeta Cosmos', pack: 4, difficulty: 1,
@@ -411,8 +413,9 @@ export default async function devKit(ctx) {
       demo("layout: 'compact' (móvil apaisado, salas)", AnswerGrid({ options: ['Madrid', 'Lisboa', 'París', 'Roma'], layout: 'compact', keyHint: false, animateIn: false, keys: false })),
       demo("layout: 'shapes' (modo clase: la pregunta está en el proyector)", AnswerGrid({ options: ['', '', '', ''], layout: 'shapes', animateIn: false, keys: false })),
       demo('TrueFalse', col(h('p.t-heading.t-center', 'El Sol es una estrella.'), tf)),
-      ...KIT_FORMATS.map(({ q, correct }) => wide(`FormatBoard: ${q.t}`, (() => { const el = FormatBoard({ question: q, keys: false, animateIn: false, autofocus: false, hint: true, onSelect: (v) => { el.reveal({ correct, chosen: v, sound: true }); setTimeout(() => el.setQuestion(q), 3500); } }); return el; })())),
+      ...KIT_FORMATS.map(({ q, correct, texts }) => wide(`FormatBoard: ${q.t}`, (() => { const el = FormatBoard({ question: q, keys: false, animateIn: false, autofocus: false, hint: true, onSelect: (v) => { el.reveal({ correct, chosen: v, texts, sound: true }); setTimeout(() => el.setQuestion(q), 3500); } }); return el; })())),
       ...KIT_FORMATS.slice(0, 2).map(({ q, correct }) => wide(`readOnly (pizarra) y FormatAnswer: ${q.t}`, (() => { const el = FormatBoard({ question: q, readOnly: true, animateIn: false }); el.reveal({ correct, tallies: [18, 12, 21], total: 24, animate: false }); return col(el, FormatAnswer(q, { correct, chosen: [correct[1], correct[0], correct[2]] })); })())),
+      wide('readOnly (pizarra) y FormatAnswer: tap', (() => { const el = FormatBoard({ question: ISLA.q, readOnly: true, animateIn: false }); el.reveal({ correct: ISLA.correct, chosen: null, texts: ISLA.texts, votes: { 1: 14, 3: 2, 5: 6 }, animate: false }); return col(el, FormatAnswer({ ...ISLA.q, names: ISLA.texts }, { correct: ISLA.correct, chosen: 5 })); })()),
       demo('QuestionCard en modo proyector', QuestionCard({ text: '¿Qué animal es un mamífero?', number: 4, total: 10, category: 'Planeta Vivaria', categoryIcon: planet(PACKS[2], 30), difficulty: 3, projector: true })),
       demo('ComboMeter · Hearts', col(
         h('div.row.row--wrap', { style: { gap: 'var(--sp-6)' } }, ComboMeter({ value: 3 }), ComboMeter({ value: 6 }), ComboMeter({ value: 12 })),

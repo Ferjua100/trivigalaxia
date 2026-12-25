@@ -8,10 +8,10 @@
 // En el modo clase el profesor puede pausar, saltar una pregunta, terminar y (con ritmo manual)
 // decidir cuándo se pasa de la revelación a la clasificación y de ahí a la siguiente pregunta.
 import { DIFFICULTIES, DIFFICULTY_AUTO, ECONOMY, ONLINE_MODES, POWERUP_LIMITS, gradeToDifficulty, partialPoints, pointsForAnswer } from '../../../shared/constants.js';
-import { timeFactor } from '../../../shared/formats.js';
-import { distributionOf } from '../../lib/answerStats.js';
+import { FORMATS_VERSION, savedFormats, timeFactor } from '../../../shared/formats.js';
+import { countZones, distributionOf } from '../../lib/answerStats.js';
 import { errors } from '../../lib/errors.js';
-import { fiftyRefusal, spreadFormats } from '../../services/questions.js';
+import { fiftyRefusal, isSpecial, isSpecialOnMaps, spreadFormats } from '../../services/questions.js';
 import { emptyRewards, mergeRewards } from '../../services/rewards.js';
 import { applyConfigPatch, assertTeacher, rtError, withoutSwitchedOff } from './config.js';
 import { namesOf, onlySoundsError, roomSounds, shorterBySounds } from './roomSounds.js';
@@ -131,14 +131,14 @@ export function createEngine(hub) {
   }
 
   /**
-   * Las preguntas de la partida. Las de unir, ordenar y escribir solo salen si saben enseñarlas las pestañas de TODOS
-   * (también la del profesor): basta con una abierta con la versión anterior para que no salgan. Las de sonido, según roomSounds.js.
+   * Las preguntas de la partida. Las de cada formato nuevo (unir, ordenar, escribir, tocar el mapa) solo salen si saben enseñarlas las
+   * pestañas de TODOS (también la del profesor): manda la más antigua. Las de sonido, según roomSounds.js.
    */
   function pickMatchQuestions(room, difficulty, seedUserId) {
     const members = [...activePlayers(room), ...(room.host ? [room.host] : [])];
     const heard = roomSounds(ctx, room, members);
-    const noFormats = members.filter((member) => !member.formats);
-    const pick = (formats = !noFormats.length, withSounds = heard.sounds) => questions.pickQuestions({
+    const level = Math.min(...members.map((member) => savedFormats(member.formats)));
+    const pick = (formats = level, withSounds = heard.sounds) => questions.pickQuestions({
       userId: seedUserId, packIds: room.config.packIds, difficulty, count: room.config.questionCount, fill: true, fillOnly: control.difficultyLimit(),
       excludeIds: [...room.usedQuestionIds], formats, sounds: withSounds,
       running: true, // qué paquetes se pueden usar ya se miró al configurar la sala y en dropSwitchedOff
@@ -150,34 +150,45 @@ export function createEngine(hub) {
       picked = pick();
     }
     const short = picked.length < room.config.questionCount;
-    const more = (formats, withSounds) => pick(formats, withSounds).length > picked.length;
-    const outdated = short ? whoMustReload({ noFormats, noSounds: heard.outdated, sounds: heard.sounds }, more) : [];
+    const size = (formats, withSounds) => pick(formats, withSounds).length;
+    const more = (formats, withSounds) => size(formats, withSounds) > picked.length;
+    const outdated = short ? whoMustReload({ members, level, noSounds: heard.outdated, sounds: heard.sounds }, size, picked.length) : [];
     if (!picked.length && outdated.length) throw outdatedError(room, outdated);
-    if (!picked.length && !heard.sounds && more(true, true)) throw onlySoundsError(ctx, room, heard);
+    if (!picked.length && !heard.sounds && more(FORMATS_VERSION, true)) throw onlySoundsError(ctx, room, heard);
     if (!picked.length) throw errors.validation('Con esos planetas no hay preguntas para jugar. Elige otros.', { field: 'packIds' });
     if (outdated.length) warnShorter(room, outdated, picked.length);
-    else if (short && !heard.sounds && more(!noFormats.length, true)) leaderOf(room)?.conn?.send(shorterBySounds(room, heard, picked.length));
-    return spreadFormats(hub.rng.shuffle(picked));
+    else if (short && !heard.sounds && more(level, true)) leaderOf(room)?.conn?.send(shorterBySounds(room, heard, picked.length));
+    return spreadFormats(hub.rng.shuffle(picked), null, questions.isMapGame(room.config.packIds) ? isSpecialOnMaps : isSpecial);
   }
 
   /** De las pestañas antiguas, las que hacen que falten preguntas: por los formatos nuevos, por los sonidos o por las dos cosas. */
-  function whoMustReload({ noFormats, noSounds, sounds: withSounds }, more) {
-    const byFormats = noFormats.length && more(true, withSounds) ? noFormats : [];
-    const bySounds = noSounds.length && more(!noFormats.length, true) ? noSounds : [];
-    const found = [...new Set([...byFormats, ...bySounds])];
-    return found.length || !noFormats.length || !more(true, withSounds || noSounds.length > 0) ? found : [...new Set([...noFormats, ...noSounds])];
+  function whoMustReload({ members, level, noSounds, sounds: withSounds }, size, total) {
+    /** Quienes no llegan al nivel más bajo con el que saldrían todas. */
+    const behind = (heard) => {
+      if (level >= FORMATS_VERSION) return [];
+      const most = size(FORMATS_VERSION, heard);
+      if (most <= total) return [];
+      let enough = level + 1;
+      while (enough < FORMATS_VERSION && size(enough, heard) < most) enough += 1;
+      return members.filter((member) => savedFormats(member.formats) < enough);
+    };
+    const bySounds = noSounds.length && size(level, true) > total ? noSounds : [];
+    const found = [...new Set([...behind(withSounds), ...bySounds])];
+    if (found.length || !noSounds.length || withSounds) return found;
+    const both = behind(true); // ni recargando unos ni recargando los otros: hacen falta todos
+    return both.length ? [...new Set([...both, ...noSounds])] : [];
   }
 
   const leaderOf = (room) => room.host ?? [...room.players.values()].find((player) => player.key === room.hostKey);
   const idsOf = (members) => members.map((member) => member.id);
 
-  /** El paquete tenía más, pero son de unir, ordenar, escribir o con sonido: quien manda en la sala se entera de por qué sale tan corta. */
+  /** El paquete tenía más, pero son de unir, ordenar, escribir, tocar o con sonido: quien manda en la sala se entera de por qué sale tan corta. */
   function warnShorter(room, outdated, total) {
     const message = `Esta vez ${total === 1 ? 'solo hay 1 pregunta' : `solo hay ${total} preguntas`}. Para que salgan todas, hay que recargar la página: ${namesOf(outdated)}`;
     leaderOf(room)?.conn?.send({ t: 'error', code: 'players_outdated', message, re: null, details: { players: idsOf(outdated), total } });
   }
 
-  /** Con esos paquetes solo hay preguntas de unir, ordenar, escribir o con sonido, y alguien no las puede ver hasta que recargue. */
+  /** Con esos paquetes solo hay preguntas de unir, ordenar, escribir, tocar o con sonido, y alguien no las puede ver hasta que recargue. */
   function outdatedError(room, outdated) {
     if (outdated.some((member) => member.key === room.hostKey)) return errors.clientOutdated();
     return rtError('players_outdated', `Para jugar con estas preguntas, tienen que recargar la página: ${namesOf(outdated)}`, 409, { players: idsOf(outdated) });
@@ -378,12 +389,14 @@ export function createEngine(hub) {
 
   /**
    * Reparto para la revelación, en las posiciones SERVIDAS. Al unir y ordenar, cuántos tienen bien cada pareja o cada puesto.
-   * Al escribir, solo cuántos aciertan: lo escrito no sale de aquí (lo verían los compañeros y la pizarra).
+   * Al escribir, solo cuántos aciertan: lo escrito no sale de aquí (lo verían los compañeros y la pizarra). Al tocar el mapa, cuántos han
+   * tocado cada zona, nunca quién.
    */
   function tally(round, players) {
     const given = players.filter(hasAnswered).map((player) => player.round);
     const right = given.filter((mine) => mine.correct).length;
     const { t, correct } = round.key;
+    if (t === 'tap') return { zones: Object.fromEntries(countZones(given.map((mine) => mine.answer))), none: players.length - given.length };
     const counts = t === 'write' ? { right, wrong: given.length - right }
       : Array.isArray(correct) ? correct.map((at, i) => given.filter((mine) => mine.answer[i] === at).length)
         : distributionOf({ t, o: round.question.options }, given.map((mine) => mine.answer));
@@ -410,8 +423,8 @@ export function createEngine(hub) {
       player.coins += Math.round(ECONOMY.coinsPerCorrect * mult);
       player.xp += Math.round(ECONOMY.xpPerCorrect * mult);
     }
-    // Lo que ha escrito solo lo ve él, en su `you` (docs/FORMATOS.md §4).
-    const shown = answered && round.key.t !== 'write' ? mine.answer : null;
+    // Lo que ha escrito, o lo que ha tocado en el mapa, solo lo ve él, en su `you` (docs/FORMATOS.md §4, docs/MAPAS.md §6).
+    const shown = answered && !['write', 'tap'].includes(round.key.t) ? mine.answer : null;
     return { playerId: player.id, answered, answer: shown, correct, share: answered ? mine.share : 0, points, ms: answered ? mine.ms : null, streak: player.streak, double: Boolean(mine.double) };
   }
 
@@ -462,7 +475,7 @@ export function createEngine(hub) {
     const results = players.map((player) => scorePlayer(player, round));
     recordAnswers(room, round, players);
     match.history.push(historyEntry(round, players, { skipped: false }));
-    round.reveal = { ...questions.reveal(round.q, round.key), distribution: tally(round, players), results };
+    round.reveal = { ...questions.reveal(round.q, round.key, { answers: players.filter(hasAnswered).map((player) => player.round.answer) }), distribution: tally(round, players), results };
     setPhase(room, 'reveal', manualPace(room) ? null : hub.timings.revealMs);
     hub.broadcastRoom(room);
   }

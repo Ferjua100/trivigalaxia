@@ -102,7 +102,7 @@ export const cleanLength = (value) => cleanText(value).length;
 export const secondsText = (s) => plural(Number(s.toFixed(1)), 'segundo', 'segundos');
 
 /** Nombre corto de cada tipo de pregunta, para las listas. */
-export const KIND_NAMES = { multiple: '4 opciones', truefalse: 'V / F', match: 'Unir', order: 'Ordenar', write: 'Escribir' };
+export const KIND_NAMES = { multiple: '4 opciones', truefalse: 'V / F', match: 'Unir', order: 'Ordenar', write: 'Escribir', tap: 'Tocar el mapa' };
 
 const FIELD_NAMES = { d: 'dificultad', t: 'tipo', q: 'pregunta', x: 'explicación', o: 'respuestas', a: 'respuesta correcta', name: 'nombre', description: 'descripción', colors: 'colores', style: 'textura', emoji: 'emoji', img: 'imagen', alt: 'texto de la imagen', oi: 'imágenes de las respuestas', snd: 'sonido', say: 'qué se oye',
   l: 'tarjetas de la izquierda', r: 'tarjetas de la derecha', li: 'imágenes de la izquierda', ri: 'imágenes de la derecha', ends: 'rótulos', kind: 'número o palabra', unit: 'unidad', ok: 'otras respuestas' };

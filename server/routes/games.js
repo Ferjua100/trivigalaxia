@@ -3,7 +3,7 @@
 // Los manejadores son síncronos a propósito: una jugada se aplica entera antes de atender la siguiente.
 import { Router } from 'express';
 import { ADVENTURE, DIFFICULTIES, DIFFICULTY_AUTO, LADDER } from '../../shared/constants.js';
-import { FORMAT_LIMITS, supportsFormats } from '../../shared/formats.js';
+import { FORMAT_LIMITS, formatsLevel } from '../../shared/formats.js';
 import { knowsSounds, supportsSounds } from '../../shared/sounds.js';
 import { errors } from '../lib/errors.js';
 import { v } from '../lib/validate.js';
@@ -32,16 +32,17 @@ function parseCreate(raw) {
     level: v.int(body.level, 'nivel', { optional: true, min: 1, max: ADVENTURE.levelsPerPlanet, field: 'level' }),
     homeworkId: v.id(body.homeworkId, 'deberes', { optional: true, field: 'homeworkId' }),
     hold: v.boolean(body.hold, 'hold', { default: false, field: 'hold' }),
-    formats: supportsFormats(body.formats),
+    formats: formatsLevel(body.formats),
     sounds: supportsSounds(body.sounds),
     knowsSounds: knowsSounds(body.sounds),
   };
 }
 
+const MAX_ZONE = 999; // número de una zona del mapa
 const isPosition = (value, max) => Number.isInteger(value) && value >= 0 && value <= max;
 /** ¿Tiene la pinta de alguna de las respuestas posibles? Si es la que toca para la pregunta en curso lo mira el motor. */
 function looksLikeAnswer(answer) {
-  if (answer === null || typeof answer === 'boolean' || isPosition(answer, 3)) return true;
+  if (answer === null || typeof answer === 'boolean' || isPosition(answer, MAX_ZONE)) return true;
   if (typeof answer === 'string') return answer.length >= 1 && answer.length <= FORMAT_LIMITS.answer;
   return Array.isArray(answer) && answer.length <= FORMAT_LIMITS.items.max && answer.every((at) => at === null || isPosition(at, FORMAT_LIMITS.items.max - 1));
 }
@@ -101,7 +102,7 @@ export default function register(ctx) {
   });
 
   router.get('/current', (req, res) => {
-    res.json(games().getCurrent(req.user.id, { formats: supportsFormats(req.query.formats), sounds: knowsSounds(req.query.sounds), views: viewsOf(req.query.views) }) ?? { game: null, question: null, finished: false, result: null, lastQuestion: null, serverTime: new Date(ctx.now()).toISOString() });
+    res.json(games().getCurrent(req.user.id, { formats: formatsLevel(req.query.formats), sounds: knowsSounds(req.query.sounds), views: viewsOf(req.query.views) }) ?? { game: null, question: null, finished: false, result: null, lastQuestion: null, serverTime: new Date(ctx.now()).toISOString() });
   });
 
   router.post('/current/next', (req, res) => {

@@ -224,6 +224,31 @@ function bunting(pt, n, size, cols, { from = 0, to = 1, w = 2.2, cord = '#FFFFFF
   return out;
 }
 
+// ───────────────────────── Planeta Brújula ─────────────────────────
+// Un globo terráqueo metido en una brújula: meridianos, aro con sus rayitas, y la aguja que asoma por detrás. Su guardián lleva la brújula en el cinturón y un mapa en la mano.
+const withCompass = (pack) => pack.id === 'mapas';
+const BRASS = '#FFC64D', NEEDLE = '#F0445A';
+/** Rosa de cuatro puntas largas y cuatro cortas, centrada en (0, 0); la del norte, roja. */
+function rose(r, { north = NEEDLE, light = '#FFFFFF', dark = '#9FB3D1', edge = '#1B4965' } = {}) {
+  const tip = (a, long, wide, l, k) => { const [x, y] = polar(0, 0, long, a - 90), [ax, ay] = polar(0, 0, wide, a - 135), [bx, by] = polar(0, 0, wide, a - 45); return [P(`M0 0L${ax} ${ay}L${x} ${y}Z`, l), P(`M0 0L${x} ${y}L${bx} ${by}Z`, k), P(`M0 0L${ax} ${ay}L${x} ${y}L${bx} ${by}Z`, null, stroke(edge, r * 0.055))]; };
+  return [[45, 135, 225, 315].map((a) => tip(a, r * 0.62, r * 0.2, BRASS, shade(BRASS, 0.25))), [90, 180, 270, 0].map((a) => tip(a, r, r * 0.24, a ? light : tint(north, 0.35), a ? dark : north)), C(0, 0, r * 0.12, BRASS, stroke(edge, r * 0.05))];
+}
+/** Los meridianos y paralelos de un globo de radio r centrado en (cx, cy). */
+function graticule(cx, cy, r, color, w, opacity) {
+  const lines = [0.34, 0.74].map((k) => E(cx, cy, r * k, r)), rows = [-0.5, 0, 0.5].map((k) => { const half = r * Math.sqrt(1 - k * k), y = cy + r * k * 0.94; return P(`M${f(cx - half)} ${f(y)}Q${f(cx)} ${f(y + r * 0.2)} ${f(cx + half)} ${f(y)}`); });
+  return g({ fill: 'none', stroke: color, 'stroke-width': w, opacity }, [P(`M${cx} ${f(cy - r)}V${f(cy + r)}`), lines, rows]);
+}
+/** Mapa del tesoro abierto, centrado en (0, 0): dobleces, camino a rayas y una X roja. */
+function chart(w, h, { limp = false } = {}) {
+  const [x, y] = [w / 2, h / 2], sag = limp ? h * 0.3 : 0, edge = '#8A5A2B', third = w / 3;
+  return [
+    P(`M${f(-x)} ${f(-y + sag)}L${f(-x + third)} ${f(-y - 3)}L${f(x - third)} ${f(-y + 3)}L${f(x)} ${f(-y - 3 + sag)}V${f(y - 3 + sag)}L${f(x - third)} ${f(y + 3)}L${f(-x + third)} ${f(y - 3)}L${f(-x)} ${f(y + sag)}Z`, '#FFEFC4', stroke(edge, 2.8)),
+    P(`M${f(-x + third)} ${f(-y - 3)}L${f(x - third)} ${f(-y + 3)}V${f(y + 3)}L${f(-x + third)} ${f(y - 3)}Z`, '#F2D795', { opacity: 0.7 }), P(`M${f(-x + third)} ${f(-y - 3)}V${f(y - 3)}M${f(x - third)} ${f(-y + 3)}V${f(y + 3)}`, null, stroke(edge, 1.4, { opacity: 0.6 })),
+    P(`M${f(-x * 0.72)} ${f(y * 0.4 + sag * 0.6)}Q${f(-x * 0.4)} ${f(-y * 0.7)} ${f(-x * 0.02)} ${f(y * 0.05)}T${f(x * 0.5)} ${f(-y * 0.1 + sag * 0.4)}`, null, stroke('#2A7F9E', 2.6, { 'stroke-dasharray': '4 4.4' })),
+    P(`M${f(x * 0.5)} ${f(-y * 0.55 + sag * 0.7)}l9 9m0-9l-9 9`, null, stroke(NEEDLE, 3.6)),
+  ];
+}
+
 // ───────────────────────── planeta ─────────────────────────
 function grey(c, amt = 0.78) { const [h, s, l] = hsl(c); return mix(fromHsl(h, s * (1 - amt), l * 0.62 + 0.06), '#2A3270', 0.42); }
 
@@ -237,8 +262,8 @@ export function planetEl(pack, { size = 160, locked = false, animated = true, fa
   const raw = pack.colors ?? ['#4CC9F0', '#4361EE', '#B5E48C'];
   const [c0, c1, c2] = (locked ? raw.map((c) => grey(c)) : raw).concat(['#FFFFFF', '#FFFFFF']).slice(0, 3);
   const rnd = rng(`planet:${pack.id ?? 'x'}`);
-  const hasRings = style === 'rings', flags = withFlags(pack);
-  const rad = hasRings ? 54 : flags ? 57 : 66, H = rad * 2, cx = 100, cy = flags ? 109 : 100;     // con banderas, más abajo: arriba va el mástil
+  const hasRings = style === 'rings', flags = withFlags(pack), compass = withCompass(pack);
+  const rad = hasRings ? 54 : flags || compass ? 57 : 66, H = rad * 2, cx = 100, cy = flags ? 109 : 100;     // con banderas, más abajo: arriba va el mástil
   const tone = (c) => (locked ? grey(c) : c), flagCols = [c2, '#FFFFFF', '#2EC4B6', c1, '#FF9ECD'].map((c, i) => (i % 3 ? tone(c) : c));   // c1 y c2 ya vienen en gris
   const anim = animated && !locked;
   const d = defs();
@@ -263,6 +288,7 @@ export function planetEl(pack, { size = 160, locked = false, animated = true, fa
     C(cx, cy, rad, d.rad([[0, tint(c0, 0.3)], [0.55, c0], [1, mix(c0, c1, 0.85)]], 0.34, 0.3, 0.85)),
     g({ 'clip-path': clip }, [
       g({ opacity: locked ? 0.5 : 1 }, [layer(t.tex, speed), layer(t.clouds, 'tga-scroll tga-scroll--fast')]),
+      compass ? g({ transform: `rotate(16 ${cx} ${cy})` }, [graticule(cx, cy, rad, '#FFFFFF', 2.2, locked ? 0.25 : 0.55)]) : null,
       hasRings ? g({ transform: `rotate(${f(tilt)} ${cx} ${cy})` }, [E(cx, cy + rad * 0.2, rad * 1.5, rad * 0.26, dark, { opacity: 0.22 })]) : null,
       C(cx, cy, rad, d.rad([[0, dark, 0], [0.52, dark, 0], [0.8, dark, 0.34], [1, dark, 0.72]], 0.3, 0.26, 0.9)),
       C(cx - rad * 0.36, cy - rad * 0.4, rad * 0.62, d.rad([[0, '#FFFFFF', locked ? 0.25 : 0.55], [1, '#FFFFFF', 0]], 0.5, 0.5, 0.5)),
@@ -300,6 +326,16 @@ export function planetEl(pack, { size = 160, locked = false, animated = true, fa
     ringBack = [ringBack, g({ transform: `translate(${x} ${y}) rotate(-5)` }, flag(47, 61, 33, { cloth: c2, mark: c1, pole: tone('#F4F6FF'), cls: anim ? 'tga-wave' : null }))];
   }
 
+  if (compass) {    // la aguja por detrás y, alrededor, el aro de la brújula con una raya por rumbo
+    const brass = tone(BRASS), dk = ink(brass, 0.5), tick = (a, long, w) => { const [x1, y1] = polar(cx, cy, rad + 16.5, a), [x2, y2] = polar(cx, cy, rad + 16.5 - long, a); return P(`M${x1} ${y1}L${x2} ${y2}`, null, stroke(a === -90 ? tone('#C22338') : dk, w)); };
+    const half = (sg, a, b) => [P(`M100 ${cy - sg * 96}L62 ${cy}H100Z`, a), P(`M100 ${cy - sg * 96}L138 ${cy}H100Z`, b), P(`M62 ${cy}L100 ${cy - sg * 96}L138 ${cy}`, null, stroke(ink(b, 0.55), 2.4))];
+    ringBack = [
+      g({ class: anim ? 'tga-wob' : null }, [g({ transform: `rotate(34 ${cx} ${cy})` }, [half(-1, '#FFFFFF', tone('#C9D3EA')), half(1, tone(tint(NEEDLE, 0.3)), tone(NEEDLE))])]),
+      C(cx, cy, rad + 13, null, stroke(dk, 15)), C(cx, cy, rad + 13, null, stroke(brass, 11)), C(cx, cy, rad + 17.4, null, stroke(tint(brass, 0.6), 1.8, { opacity: 0.9 })),
+      Array.from({ length: 16 }, (_, i) => tick(i * 22.5 - 90, i % 4 ? 4.6 : 8, i % 4 ? 1.8 : 3.2)),
+    ];
+  }
+
   // ── adornos fijos por estilo (sobresalen de la silueta) ──
   const deco = [];
   if (style === 'crystals') {
@@ -333,7 +369,7 @@ export function planetEl(pack, { size = 160, locked = false, animated = true, fa
 
   // ── lunas ──
   const moons = [];
-  const nMoons = locked || flags ? 0 : hasRings ? (rnd() > 0.5 ? 1 : 0) : [0, 1, 1, 2, 0][rnd.i(0, 4)];
+  const nMoons = locked || flags || compass ? 0 : hasRings ? (rnd() > 0.5 ? 1 : 0) : [0, 1, 1, 2, 0][rnd.i(0, 4)];
   for (let i = 0; i < nMoons; i++) {
     const mr = rnd.r(6.5, 9.5) - i * 2, mc = [tint(c2, 0.35), '#E8ECFF', tint(c1, 0.5)][rnd.i(0, 2)], rot = rnd.r(-26, 26) + i * 40;
     const moon = () => g(null, [C(0, 0, mr, d.rad([[0, tint(mc, 0.5)], [0.6, mc], [1, shade(mc, 0.38)]]), stroke(ink(mc, 0.5), 1.8)), C(mr * 0.25, mr * 0.2, mr * 0.26, shade(mc, 0.25), { opacity: 0.6 }), C(-mr * 0.3, -mr * 0.1, mr * 0.16, shade(mc, 0.25), { opacity: 0.6 })]);
@@ -401,8 +437,8 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
   const pop = lum(c2) > 0.92 ? '#FFD166' : c2;
   const o = (w = 3) => stroke(I, w);
   const ko = mood === 'vencido', hurt = mood === 'danado';
-  const flags = withFlags(pack), flagCols = [pop, '#FFFFFF', '#2EC4B6', c1, '#FF9ECD'];
-  const horn = rnd.i(0, 4), teeth = rnd.i(0, 2), cyclops = !flags && rnd() < 0.22, tail = !flags && rnd() > 0.5;
+  const flags = withFlags(pack), compass = withCompass(pack), flagCols = [pop, '#FFFFFF', '#2EC4B6', c1, '#FF9ECD'];
+  const horn = rnd.i(0, 4), teeth = rnd.i(0, 2), cyclops = !flags && !compass && rnd() < 0.22, tail = !flags && !compass && rnd() > 0.5;
   const clip = d.clip(P(BODY[style]));
   const bodyTop = { rings: 52, stripes: 44, continents: 54, spots: 50, gas: 46, craters: 52, crystals: 46, lava: 54, ice: 48 }[style];
 
@@ -420,6 +456,9 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
     const ear = (sg) => g({ transform: `translate(${100 + sg * 29} 66) scale(${sg} 1) rotate(${ko ? 74 : hurt ? 46 : 0})` }, [
       P('M-13 2L15-34L17 12Z', sg < 0 ? pop : '#2EC4B6', o()), P('M-1-3L12-20L12 3Z', '#FFFFFF', { opacity: 0.4 })]);
     back.push(ear(-1), ear(1));
+  } else if (compass) {     // cuernos de aguja: el rojo señala el norte; caídos si le va mal
+    const point = (sg) => { const [a, b] = sg < 0 ? [tint(NEEDLE, 0.3), NEEDLE] : ['#FFFFFF', '#C9D3EA']; return g({ transform: `translate(${100 + sg * 33} 70) rotate(${sg * (ko ? 84 : hurt ? 56 : 26)})` }, [P('M0-44L-11 6H0Z', a), P('M0-44L11 6H0Z', b), P('M-11 6L0-44L11 6', null, o())]); };
+    back.push(point(-1), point(1));
   } else if (hornL) back.push(hornL(), g({ transform: 'matrix(-1 0 0 1 200 0)' }, hornL()));
   if (style === 'crystals') back.push([[-28, 70, 76], [0, 100, 50], [26, 130, 74], [-52, 52, 104], [50, 148, 102]].map(([rot, x, y], i) => g({ transform: `translate(${x} ${y}) rotate(${rot})` }, [
     P('M-9 6L-7-18L0-30L7-18L9 6Z', i % 2 ? tint(c0, 0.3) : pop, o(2.6)), P('M0-30L7-18L9 6H0Z', shade(i % 2 ? c0 : pop, 0.25), { opacity: 0.55 }), P('M-4-16V-4', null, stroke('#FFFFFF', 2, { opacity: 0.8 })),
@@ -428,13 +467,18 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
   if (style === 'lava') back.push(g({ class: animated && !ko ? 'tga-flame' : null }, [
     P('M78 60C70 44 82 40 80 26C90 32 92 40 96 34C98 26 102 22 104 16C112 26 110 36 116 40C120 34 120 30 124 26C130 40 130 50 122 60Z', d.lin([[0, '#FFF3B0'], [0.5, mix(pop, '#FF9F1C', 0.4)], [1, pop]]), o(2.6)),
   ]));
-  if (style === 'continents') back.push(g({ class: animated ? 'tga-wob' : null }, [P('M100 58Q98 44 104 36', null, stroke(I, 7)), P('M100 58Q98 44 104 36', null, stroke(shade(pop, 0.3), 3)), P('M104 37C110 18 132 16 142 22C136 38 120 44 104 37Z', pop, o(2.6)), P('M104 37C92 26 76 30 70 38C80 48 94 46 104 37Z', tint(pop, 0.2), o(2.6))]));
+  if (style === 'continents' && !compass) back.push(g({ class: animated ? 'tga-wob' : null }, [P('M100 58Q98 44 104 36', null, stroke(I, 7)), P('M100 58Q98 44 104 36', null, stroke(shade(pop, 0.3), 3)), P('M104 37C110 18 132 16 142 22C136 38 120 44 104 37Z', pop, o(2.6)), P('M104 37C92 26 76 30 70 38C80 48 94 46 104 37Z', tint(pop, 0.2), o(2.6))]));
   if (style === 'rings') back.push(g({ transform: 'rotate(-14 100 120)' }, [P('M22 120A78 20 0 0 1 178 120', null, stroke(I, 14)), P('M22 120A78 20 0 0 1 178 120', null, stroke(pop, 9))]));
+
+  // el mapa del guardián de Brújula
+  const ownChart = !compass || ko ? null : hurt ? g({ transform: 'translate(166 116) rotate(16)' }, chart(50, 32, { limp: true })) : g({ transform: 'translate(166 66) rotate(8)' }, chart(56, 38));
 
   // la bandera que lleva en la mano (delante del cuerpo, detrás del puño)
   const ownFlag = !flags || ko ? null : hurt
     ? g({ transform: 'translate(162 146) rotate(10)' }, limpFlag(96, pop, c1))
     : g({ transform: 'translate(163 112) rotate(9)' }, flag(92, -49, 32, { cloth: pop, mark: c1, wood: '#8A6A3A', pole: '#E2B26A', cls: animated ? 'tga-wave tga-wave--l' : null }));
+
+  const buckle = () => [C(0, 0, 17, BRASS, stroke(ink(BRASS, 0.5), 2.8)), C(0, 0, 12.6, '#FFFFFF', stroke(ink(BRASS, 0.5), 1.6)), g({ transform: `rotate(${ko ? 130 : hurt ? 70 : 0})` }, rose(11.4))];
 
   const fist = hurt ? C(164, 101, 9.4, G0, o(2.8)) : C(168.5, 82, 9.8, G0, o(2.8));
 
@@ -493,6 +537,7 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
   ]);
   const fx = [];
   if (ko) {
+    if (compass) fx.push(g({ transform: 'translate(68 180) rotate(-8)' }, chart(50, 20)), g({ transform: 'translate(114 176) rotate(20) scale(.8)' }, buckle()));
     if (flags) fx.push(bunting((t) => [44 + 98 * t, 164 + 46 * t * (1 - t) + 10 * t], 7, 14, flagCols, { edge: c1 }));
     fx.push(crown('translate(160 174) rotate(24) scale(0.9)'));
     fx.push(g({ transform: 'translate(29 150) rotate(-15)' }, [P('M0 0V-64', null, stroke('#6B4423', 6.5)), P('M0 0V-64', null, stroke('#C08A4E', 3)), P('M1-63Q10-70 18-63T34-61V-41Q26-45 18-41T1-41Z', '#FFFFFF', stroke('#8E9BD8', 2.6)), P('M6-56Q12-60 17-56', null, stroke('#DCE4FF', 2))]));
@@ -502,19 +547,21 @@ export function bossEl(pack, { size = 200, mood = 'desafiante', animated = false
     if (hurt) {
       fx.push(g({ transform: 'translate(132 84) rotate(-24)' }, [R(-14, -6, 28, 12, 6, '#FFD9B8', stroke('#B9805A', 2)), R(-5, -6, 10, 12, 0, '#FFF1E0'), g({ fill: '#B9805A' }, [C(-9.5, 0, 1.1), C(9.5, 0, 1.1)])]));
       fx.push(P('M36 76c-7 9-9 14-5 18s11 0 9-7Z', '#9BE3FF', stroke('#3A8CC4', 2.2)));
-      fx.push(g({ fill: '#FFFFFF', transform: flags ? 'translate(-100 -28)' : null }, [spark(160, 60, 7, '#FFD166', { class: animated ? 'tga-twinkle' : null }), spark(172, 78, 4, false, { class: animated ? 'tga-twinkle tga-d2' : null })]));
-    } else fx.push(g({ fill: pop, ...stroke(I, 2) }, [P('M24 62l4 10l10 2l-9 5l1 10l-8-7l-10 3l5-9l-6-8l10 1Z'), flags ? null : P('M172 58l3 7l7 1l-6 4l1 7l-6-5l-7 2l3-6l-4-6l7 1Z')]));
+      fx.push(g({ fill: '#FFFFFF', transform: flags || compass ? 'translate(-100 -28)' : null }, [spark(160, 60, 7, '#FFD166', { class: animated ? 'tga-twinkle' : null }), spark(172, 78, 4, false, { class: animated ? 'tga-twinkle tga-d2' : null })]));
+    } else fx.push(g({ fill: pop, ...stroke(I, 2) }, [P('M24 62l4 10l10 2l-9 5l1 10l-8-7l-10 3l5-9l-6-8l10 1Z'), flags || compass ? null : P('M172 58l3 7l7 1l-6 4l1 7l-6-5l-7 2l3-6l-4-6l7 1Z')]));
   }
 
   const whole = g({ class: animated ? (ko ? null : 'tga-float') : null, transform: ko ? 'rotate(-7 100 172) translate(0 4)' : null }, [
     back,
-    limb(armL), limb(armR), ownFlag ? [ownFlag, fist] : null, feet,
+    limb(armL), limb(armR), ownFlag ? [ownFlag, fist] : ownChart ? [ownChart, fist] : null, feet,
     P(BODY[style], G0, o(3.4)),
-    g({ 'clip-path': clip }, [belly, E(74, 76, 22, 12, '#FFFFFF', { opacity: 0.32, transform: 'rotate(-30 74 76)' }), P(BODY[style], null, { stroke: shade(c1, 0.2), 'stroke-width': 12, opacity: 0.16, transform: 'translate(-5 -6)' })]),
+    g({ 'clip-path': clip }, [belly, compass ? graticule(100, 113, 62, '#FFFFFF', 2, 0.3) : null, E(74, 76, 22, 12, '#FFFFFF', { opacity: 0.32, transform: 'rotate(-30 74 76)' }), P(BODY[style], null, { stroke: shade(c1, 0.2), 'stroke-width': 12, opacity: 0.16, transform: 'translate(-5 -6)' })]),
     P(BODY[style], null, o(3.4)),
     style === 'rings' ? g({ transform: 'rotate(-14 100 120)' }, [P('M22 120A78 20 0 0 0 178 120', null, stroke(I, 14)), P('M22 120A78 20 0 0 0 178 120', null, stroke(pop, 9)), P('M30 124A72 16 0 0 0 110 138', null, stroke('#FFFFFF', 2.4, { opacity: 0.6 }))]) : null,
     // cinturón de banderines (al vencerlo, se le cae a los pies)
     flags && !ko ? g({ 'clip-path': clip }, bunting((t) => [44 + 112 * t, 136 + 66 * t * (1 - t)], 8, 14, flagCols, { edge: c1 })) : null,
+    // cinturón con una brújula de hebilla (al vencerlo, se le cae a los pies)
+    compass && !ko ? [g({ 'clip-path': clip }, [P('M34 150Q100 172 166 150', null, stroke(ink('#8A5A2B', 0.4), 13)), P('M34 150Q100 172 166 150', null, stroke('#B9773B', 8.5))]), g({ transform: 'translate(100 158)' }, buckle())] : null,
     faceG,
   ]);
   s.appendChild(g(null, [E(100, 184, 58, 7, '#0B1030', { opacity: 0.25 }), ko ? g(null, [whole]) : whole, fx]));

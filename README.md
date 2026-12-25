@@ -13,7 +13,7 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
   bots: si no hay nadie buscando, se espera o se crea una sala para invitar a un amigo), salas privadas con código para la familia y los
   amigos, y **modo clase** para que el profe lance una partida a toda el aula. El modo clase es solo
   para profes: se activa en la cuenta del profe desde **Zona de adultos › Juego online › Cuenta de
-  profe**, y entonces puede usar en clase los 23 planetas aunque no los tenga (los alumnos entran con
+  profe**, y entonces puede usar en clase los 24 planetas aunque no los tenga (los alumnos entran con
   el código, no necesitan nada y no ganan esos planetas por jugar).
 - **Escalera estelar**: un modo para jugar solo, con la mecánica de los concursos de la tele y el aspecto del juego. 15 preguntas
   de cuatro respuestas, sin reloj y cada una con más premio; se marca una respuesta y se confirma, hay dos estaciones espaciales
@@ -23,9 +23,10 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
   carreras online de 2 a 6 y tableros **a dúo**, y se le puede **enviar uno a un amigo** para comparar cómo os ha salido. Las pistas se adaptan
   al curso (y se pueden cambiar), las ayudas se ganan jugando y no hay reloj ni vidas. Monedas, nivel, logros, misiones y amigos son los mismos.
   El profe puede apagar el juego entero o solo su parte online desde su panel.
-- **23 planetas** y **13.785 preguntas**. En 22 planetas hay 400 de texto (8.800 en total), 100 de cada dificultad, y además 2.207 **con
+- **24 planetas** y **14.265 preguntas**. En 22 planetas hay 400 de texto (8.800 en total), 100 de cada dificultad, y además 2.207 **con
   imagen** (unas 100 por planeta, más en las fáciles): dibujos, mapas, relojes, gráficos… El 23, el **Planeta Banderas**, tiene 400
-  preguntas sobre las banderas del mundo, casi todas con imagen. Y en todos, 84 más (85 en Mates; 1.933) de **unir parejas, ordenar y escribir la
+  preguntas sobre las banderas del mundo, casi todas con imagen. El 24, el **Planeta Brújula**, es de mapas y planos: 200 con dibujo y 200 en las que
+  se contesta **tocando el mapa**. Y en todos, 84 más (85 en Mates y 80 en Brújula; 2.013) de **unir parejas, ordenar y escribir la
   respuesta**, que dan puntos por la parte acertada. En 13 planetas hay además 445 **con sonido** (voces en inglés, música, animales…);
   el profe puede apagarlas y cada jugador, quitarlas en Ajustes. Dificultades: Fácil (1.º-2.º),
   Media (3.º-4.º), Difícil (5.º-6.º) y **Experto** (para retarse, más allá de 6.º), además de la
@@ -377,6 +378,9 @@ imagen de la pregunta) u `oi` (cuatro imágenes como respuestas). Los dibujos se
 corregir). Los sonidos se generan con `tools/sounds` (hace falta Python: `tools/sounds/README.md`); sube también `content/sounds.json` y `public/snd/`. Las reglas están en
 `docs/SONIDO.md`, y cómo se pide cada sonido, en `tools/sounds/CATALOGO.md`.
 
+**Preguntas de tocar el mapa**: en `content/map-questions/<id>.json`, numeradas desde el 401 y con `t` = `"tap"`, `map` (el mapa) y `a` (los sitios que valen). Los
+mapas se generan con `node tools/images/maps.mjs`; sube también `content/maps.json` y `public/maps/`. Las reglas y la lista de mapas están en `docs/MAPAS.md`.
+
 Para añadir preguntas a un planeta que ya existe no escribas los ids a mano: deja las nuevas (sin
 `id`) en `<carpeta>/<planeta>/d1.json` … `d4.json` y ejecuta
 `node tools/merge-new-questions.mjs <carpeta>`. Continúa la numeración de cada dificultad, no toca
@@ -391,7 +395,7 @@ edad, una sola respuesta indiscutible y nada que pueda asustar u ofender a un ni
 Añade un elemento a la lista `packs`:
 
 ```json
-{ "id": "volcanes", "order": 24, "name": "Planeta Magmar", "subject": "Volcanes y terremotos",
+{ "id": "volcanes", "order": 25, "name": "Planeta Magmar", "subject": "Volcanes y terremotos",
   "description": "Volcanes, lava, terremotos y el interior de la Tierra.",
   "emoji": "🌋", "colors": ["#FF6B35", "#9D0208", "#FFBA08"], "style": "lava",
   "unlock": { "type": "coins", "price": 800 } }

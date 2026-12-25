@@ -135,6 +135,7 @@ export function comoSeConsigue(regla, volver = null) {
     case 'streak': return { corto: `${regla.value} días seguidos`, icono: 'fuego', ir: { label: 'Ver mi racha', icon: 'calendario', to: '/recompensa-diaria' } };
     case 'achievement': return { corto: 'Con un logro', icono: 'logros', ir: { label: 'Ver logros', icon: 'logros', to: '/logros' } };
     case 'league': return { corto: `Liga ${LEAGUES.find((l) => l.id === regla.value)?.name ?? ''}`.trim(), icono: 'trofeo', ir: { label: 'Jugar online', icon: 'online', to: '/online' } };
+    case 'giant': return { corto: 'Con un gigante', icono: 'escudo', ir: { label: 'Ver su mapa', icon: 'aventura', to: `/crucigramas/mapas/${regla.value}` } };
     case 'chest': return { corto: 'En cofres', icono: 'cofre-oro', ir: { label: 'Ver cofres', icon: 'cofre-oro', to: '/tienda', query: { seccion: 'cofres' } } };
     default: return { corto: 'Se gana jugando', icono: 'jugar', ir: { label: 'Ver misiones', icon: 'misiones', to: '/misiones' } };
   }

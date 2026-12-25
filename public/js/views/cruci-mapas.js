@@ -6,10 +6,11 @@ import { atlasArt } from '/js/art/crucigramas/atlas.js';
 import { mapInfo } from '/js/art/crucigramas/mapas.js';
 import { cruSfx } from '/js/audio/crucigramas.js';
 import { CROSSWORDS } from '/shared/crosswords.js';
+import { crownPic, sheetsPic, useExtraCss } from './cruci-partida/especiales.js';
 import { cruCss, fallo, inicio, inicioGuardado, mapaActual, pantalla } from './cruci-partida/comun.js';
 
 export default async function view(ctx) {
-  await cruCss('mapas');
+  await Promise.all([cruCss('mapas'), useExtraCss()]);
   const el = pantalla('cruc-atlas');
   let datos = inicioGuardado(ctx), pintado = null;
 
@@ -19,12 +20,17 @@ export default async function view(ctx) {
     ctx.sfx.play('error');
     toast(`${m.missing === 1 ? 'Te falta 1 crucigrama' : `Te faltan ${m.missing} crucigramas`} para abrir «${mapInfo(id).name}». Valen de cualquier mapa.`, { type: 'info', id: 'mapa-cerrado' });
   }
+  /** Lo de más de un mapa completo: su gigante, si lo ha terminado, y las coronas que lleva. */
+  function extra({ id, giant, expert }) {
+    const coronas = expert?.crowns ?? 0, dicho = [giant?.stars ? `Gigante hecho, ${giant.stars} de 3 estrellas` : null, coronas ? `${coronas} ${coronas === 1 ? 'corona' : 'coronas'}` : null].filter(Boolean);
+    return dicho.length ? { label: dicho.join(', '), nodes: h('span.cruc-sello-extra', giant?.stars ? h('span.es-gigante', sheetsPic(id, true)) : null, coronas ? h('span', crownPic(true), String(coronas)) : null) } : null;
+  }
   function pintar() {
     const total = datos.maps.length * CROSSWORDS.perMap;
     mount(el,
       h('header.cruc-cabeza', h('div', h('h1', 'Mapas'), h('p', 'Completa los sellos del álbum de Lumi')),
         h('div.cruc-cabeza__cifras', h('span.cru-chapa', { role: 'img', aria: { label: `${datos.done} de ${total} crucigramas hechos` } }, iconNode('check'), `${fmtNumber(datos.done)}/${total}`), h('span.cru-chapa', { role: 'img', aria: { label: `${datos.stars} estrellas` } }, iconNode('star'), `${fmtNumber(datos.stars)}/${fmtNumber(total * 3)}`))),
-      h('div.cru-album', atlasArt(datos.maps, { current: mapaActual(datos), onOpen: abrir })));
+      h('div.cru-album', atlasArt(datos.maps, { current: mapaActual(datos), onOpen: abrir, extra })));
     if (!pintado) fx.stagger([...el.querySelectorAll('.cru-atlas__hueco')], { step: 35 });
     pintado = JSON.stringify(datos.maps);
   }

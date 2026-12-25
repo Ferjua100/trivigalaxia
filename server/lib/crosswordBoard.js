@@ -28,7 +28,8 @@ export const boardFits = (puzzle, board) => board?.v === BOARD_VERSION && board.
 export const boardDone = (board) => board.rows.every((row) => row.by !== null);
 /** Filas acertadas por uno mismo (o por ese jugador, en línea). */
 export const ownRows = (board, who = 'me') => board.rows.filter((row) => row.by === who).length;
-export const boardStars = (board) => crosswordStars(board);
+/** `kind`: el del crucigrama. El gigante admite más ayudas; en experto siempre es 1, su corona. */
+export const boardStars = (board, kind) => crosswordStars(board, kind);
 
 const open = (cells, i, letter) => cells.slice(0, i) + letter + cells.slice(i + 1);
 
@@ -129,7 +130,7 @@ export function boardView(puzzle, board, { clues, image }) {
       known: board.secret.known, guessed: board.secret.by !== null, by: board.secret.by, triesLeft: CROSSWORDS.secretTries - board.secret.tries,
       hidden: board.secret.known ? 0 : hiddenSecret(puzzle, board), word: board.secret.known ? puzzle.secret.w : null, phrase: board.secret.known ? puzzle.secret.t : null,
     },
-    helps: board.helps, told: board.told, stars: boardStars(board), done: boardDone(board),
+    helps: board.helps, told: board.told, stars: boardStars(board, puzzle.kind), done: boardDone(board),
     ...(puzzle.sheets ? { sheets: puzzle.sheets } : {}),      // mensajes secretos (§12.3): qué filas se enseñan a la vez
   };
 }

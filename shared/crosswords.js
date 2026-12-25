@@ -32,18 +32,36 @@ export const CROSSWORDS = Object.freeze({
   sendsPerDay: 10, sendsPerFriendPerDay: 3, sendsPending: 20, sendDays: 7, sentPaidPerDay: 3,
 });
 
+/**
+ * El gigante de cada mapa (§13): una frase en vez de una palabra secreta, en dos hojas. Las medidas salen de medir el tablero en
+ * pantalla (§13.3): con 9 filas y 13 columnas la casilla no baja de 23 px en 360×640, y una fila más ya la deja en 21.
+ */
+export const GIANT = Object.freeze({
+  lettersMin: 14, lettersMax: 18,      // de la frase, sin espacios (= filas)
+  sheets: 2, sheetRows: 9,             // la frase se parte entre dos palabras, con 9 filas como mucho en cada hoja
+  maxCols: 13, maxSide: 6,             // letras a cada lado de la columna
+  wordMin: 5, wordMax: 12,
+  stars3: 5, stars2: 10, told2: 2,     // ayudas como mucho para 3 y para 2 estrellas, y Susurros que aún dejan 2
+});
+
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** 'pirata-07' */
 export const mapPuzzleId = (map, n) => `${map}-${String(n).padStart(2, '0')}`;
 export const dailyPuzzleId = (day) => `d-${day}`;
+/** 'g-pirata': el gigante de ese mapa (§13). */
+export const giantPuzzleId = (map) => `g-${map}`;
+/** 'x-pirata-07': pirata-07 en nivel experto (§13). */
+export const expertPuzzleId = (map, n) => `x-${mapPuzzleId(map, n)}`;
 /**
  * Qué crucigrama es: { kind: 'map', map, n, zone } · { kind: 'daily', day } · { kind: 'online', level, n } · { kind: 'message', id } (un
- * mensaje secreto, §12) · null si no se reconoce.
+ * mensaje secreto, §12) · { kind: 'giant', map } · { kind: 'expert', map, n, zone, base: 'pirata-07' } (§13) · null si no se reconoce.
  */
 export function parsePuzzleId(id) {
   const text = typeof id === 'string' ? id : '';
   const message = /^m-([1-9]\d{0,14})$/.exec(text);       // antes que los mapas: 'm-10' también tiene esa forma
   if (message) return { kind: 'message', id: Number(message[1]) };
+  if (text.startsWith('g-')) { const map = text.slice(2); return CROSSWORD_MAP_IDS.includes(map) ? { kind: 'giant', map } : null; }
+  if (text.startsWith('x-')) { const base = text.slice(2), of = parsePuzzleId(base); return of?.kind === 'map' ? { ...of, kind: 'expert', base } : null; }
   const map = /^([a-z]+)-(\d{2})$/.exec(text);
   if (map) {
     const n = Number(map[2]);
@@ -139,8 +157,18 @@ export function barHelp(done) {
   const { every, cycle } = HELP_SOURCES.bar;
   return done > 0 && done % every === 0 ? cycle[(done / every - 1) % cycle.length] : null;
 }
-/** Estrellas al terminar (y las que quedan mientras se juega). `told` = filas de Susurro de Lumi: con una ya son 2; con dos, 1. */
-export function crosswordStars({ helps = 0, told = 0 } = {}) {
+/** ¿Se pueden usar ayudas y adivinar la secreta antes de tiempo? En experto, no: es sin ayudas, y la secreta ya se sabe del normal. */
+export const allowsHelps = (kind) => kind !== 'expert';
+/** ¿Se puede mandar a un amigo? */
+export const allowsSending = (kind) => kind === 'map' || kind === 'daily';
+/**
+ * Estrellas al terminar (y las que quedan mientras se juega). `told` = filas de Susurro de Lumi: con una ya son 2; con dos, 1.
+ * El gigante tiene el doble de filas, así que deja usar el doble de ayudas. En experto no hay estrellas: siempre 1, que es su corona.
+ * @param {{ helps?: number, told?: number }} [board] @param {string} [kind] el de su crucigrama (parsePuzzleId)
+ */
+export function crosswordStars({ helps = 0, told = 0 } = {}, kind = 'map') {
+  if (kind === 'expert') return 1;
+  if (kind === 'giant') return helps <= GIANT.stars3 && told === 0 ? 3 : helps <= GIANT.stars2 && told <= GIANT.told2 ? 2 : 1;
   if (helps <= HELP_RULES.stars3 && told === 0) return 3;
   return helps <= HELP_RULES.stars2 && told <= 1 ? 2 : 1;
 }
@@ -162,19 +190,32 @@ export const CROSSWORD_PRIZES = Object.freeze({
   onlinePlay: 10, onlineWin: 40,
   onlineRowXp: 14,
 });
-/** Grupo de premios de un crucigrama, 0 a 3: en los mapas, su zona; el diario paga como la segunda. */
+/**
+ * Lo que pagan los gigantes y el experto (§13.6, con sus cuentas). Todo una sola vez. `coins*` va con el tope diario de monedas por
+ * jugar; gemas, cofres, marco y las monedas de las 20 coronas, no.
+ */
+export const GIANT_PRIZES = Object.freeze({ rowCoins: 6, rowXp: 30, xpDone: 40, coinsPerStar: 20, secretPerLetter: 2, secretMax: 30, gems: 2, chest: 'silver' });
+export const EXPERT_PRIZES = Object.freeze({ rowCoins: 5, crownCoins: 15, rowXp: 25, xpDone: 20, mapCoins: 150, mapGems: 3, mapChest: 'silver' });
+/** Marco de avatar que da el gigante de cada mapa (shared/catalog.js). */
+export const giantFrame = (map) => `gigante-${map}`;
+/** Grupo de premios de un crucigrama, 0 a 3: en los mapas, su zona; el diario paga como la segunda. Gigantes y experto llevan los suyos. */
 export const prizeTier = (puzzle) => (puzzle?.kind === 'map' ? puzzle.zone - 1 : 1);
 
-export const secretPrize = (hidden) => Math.min(CROSSWORD_PRIZES.secretMax, Math.max(0, hidden) * CROSSWORD_PRIZES.secretPerLetter);
+export function secretPrize(hidden, kind = 'map') {
+  if (kind === 'expert') return 0;
+  const { secretPerLetter, secretMax } = kind === 'giant' ? GIANT_PRIZES : CROSSWORD_PRIZES;
+  return Math.min(secretMax, Math.max(0, hidden) * secretPerLetter);
+}
 /** Con menos de la mitad de las filas acertadas por uno mismo, el crucigrama cuenta como hecho pero no paga: ni filas, ni estrellas. */
 export const earnsPrize = ({ rows, own }) => own * 2 >= rows;
 
 /**
  * Lo que paga terminar un crucigrama en solitario. Pura: el servidor le pasa lo que ya se había cobrado.
- * @param {{ kind: 'map'|'daily'|'sent', tier: number, rows: number, own: number, stars: number, paidStars?: number, paid?: boolean,
+ * @param {{ kind: 'map'|'daily'|'sent'|'giant'|'expert', tier: number, rows: number, own: number, stars: number, paidStars?: number, paid?: boolean,
  *           secretHidden?: number, onTime?: boolean, sentPaid?: boolean }} p
  *   own = filas acertadas por uno mismo · paidStars = estrellas ya cobradas · paid = ya se cobró lo demás · secretHidden = letras de
  *   la secreta que faltaban al adivinarla (0 = no se adivinó antes) · onTime = diario del día, hecho en su día · sentPaid = queda pago por envíos hoy
+ *   En experto, `parts.stars` es lo que paga la corona y `paidStars` queda en 1.
  * @returns {{ coins: number, xp: number, gameCoins: number, bonusCoins: number, paidStars: number, parts: { rows: number, stars: number, secret: number, daily: number, sent: number } }}
  *   gameCoins va con el tope diario de monedas por jugar; bonusCoins (el diario) no, como el Reto diario.
  */
@@ -188,6 +229,17 @@ export function crosswordPrize({ kind, tier, rows, own, stars, paidStars = 0, pa
   if (kind === 'sent') {
     if (!paid && sentPaid) parts.sent = CROSSWORD_PRIZES.sentCoins;
     return out(!paid && sentPaid ? CROSSWORD_PRIZES.sentXp : 0, 0);
+  }
+  if (kind === 'expert') {
+    if (paid) return out(0, 1);
+    parts.rows = own * EXPERT_PRIZES.rowCoins; parts.stars = EXPERT_PRIZES.crownCoins;
+    return out(own * EXPERT_PRIZES.rowXp + EXPERT_PRIZES.xpDone, 1);
+  }
+  if (kind === 'giant') {
+    parts.stars = Math.max(0, stars - paidStars) * GIANT_PRIZES.coinsPerStar;
+    if (paid) return out(0, Math.max(paidStars, stars));
+    parts.rows = own * GIANT_PRIZES.rowCoins; parts.secret = secretPrize(secretHidden, 'giant');
+    return out(own * GIANT_PRIZES.rowXp + GIANT_PRIZES.xpDone, Math.max(paidStars, stars));
   }
   parts.stars = Math.max(0, stars - paidStars) * CROSSWORD_PRIZES.coinsPerStar;
   if (paid) return out(0, Math.max(paidStars, stars));
@@ -204,6 +256,11 @@ export const doneToOpenMap = (order) => Math.max(0, order - CROSSWORDS.mapsOpen)
 export const mapOpen = (order, doneTotal) => doneTotal >= doneToOpenMap(order);
 /** ¿Está abierta la zona (1-4)? @param {number[]} doneByZone terminados en cada zona de ese mapa */
 export const zoneOpen = (zone, doneByZone) => zone <= 1 || doneByZone.slice(0, zone - 1).every((n) => n >= CROSSWORDS.donePerZone);
+/**
+ * El gigante y el nivel experto de un mapa se abren a la vez, al terminar sus 20 (§13.4). Devuelve los que faltan: 0 = abiertos.
+ * @param {number} done terminados en ese mapa, en el camino normal
+ */
+export const missingForExtras = (done) => Math.max(0, CROSSWORDS.perMap - done);
 
 /* ───────── en línea y envíos ───────── */
 

@@ -16,6 +16,7 @@ import { CRU_DAILY_CSS } from '/js/art/crucigramas/diario.js';
 import { helpIconEl } from '/js/art/crucigramas/iconos.js';
 import { CROSSWORDS, HELP_IDS, parsePuzzleId } from '/shared/crosswords.js';
 import { diaTexto, lotText } from './textos.js';
+import * as textos from './textos.js';      // lo nuevo, por aquí: una pestaña abierta con la versión anterior tiene textos.js en memoria (docs/CLIENT.md §4.10 quater)
 
 export const cruCss = (...names) => Promise.all(['/js/art/art.css', CRU_MAPS_CSS, CRU_ATLAS_CSS, CRU_BOARD_CSS, CRU_DAILY_CSS, '/css/views/cruci-comun.css', ...names.map((n) => `/css/views/cruci-${n}.css`)].map(useCss));
 
@@ -50,7 +51,9 @@ export function playTitle(v) {
   if (v.kind === 'daily' || where?.kind === 'daily') return { title: 'El de cada día', sub: diaTexto(v.day ?? where.day) };
   if (v.message) return { title: quienManda(v) ? `Un mensaje de ${quienManda(v)}` : 'Un mensaje secreto', sub: v.board?.done || v.message.text ? '¡Descubierto!' : 'Descubre qué te quiere decir' };
   if (v.kind === 'sent') return { title: v.sent?.from ? `De ${v.sent.from.username ?? v.sent.from.name ?? v.sent.from}` : 'De un amigo', sub: info?.name ?? '' };
+  if (where?.kind === 'giant') return { title: info && textos.deMapa ? `El gigante ${textos.deMapa(info.name)}` : 'Crucigrama gigante', sub: 'En dos hojas' };
   const n = v.n ?? where?.n;
+  if (where?.kind === 'expert') return { title: info?.name ?? 'Crucigrama', sub: `Experto · Nivel ${n}` };
   return { title: info?.name ?? 'Crucigrama', sub: `Nivel ${n}${info ? ` · ${info.zones[Math.ceil(n / CROSSWORDS.perZone) - 1]}` : ''}` };
 }
 export const playName = (v) => { const t = playTitle(v); return `${t.title} · ${t.sub}`; };

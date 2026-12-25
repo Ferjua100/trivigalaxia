@@ -127,3 +127,60 @@ test('el mensaje descubierto se parte en renglones sin partir palabras, y tumbad
   assert.deepEqual(sheetsOf(normal), [{ from: 0, to: 4, cut: false, words: [{ from: 0, len: 4 }] }]); assert.equal(wordCount(normal), 1);
   assert.equal(wordCount({ rows: [], sheets: [{ words: [{}, {}], cut: true }, { words: [{}, {}], cut: false }] }), 3, 'la palabra que sigue en la otra hoja cuenta una vez');
 });
+
+/* ───────── gigantes y nivel experto (docs/CRUCIGRAMAS.md §13.9) ───────── */
+
+const gigante = (more = {}) => ({ play: 'g-barrio', open: true, started: false, stars: 0, missing: 0, ...more });
+/** Un mapa con `hechos` niveles en normal y `coronas` en experto. */
+const mapaCon = ({ hechos = 20, coronas = 0, giant = gigante(), expert = true, medias = 0 } = {}) => ({
+  map: { giant, expert: expert ? { open: hechos === 20, crowns: coronas, missing: 20 - hechos } : null },
+  levels: Array.from({ length: 20 }, (_, i) => ({ n: i + 1, play: `barrio-${i + 1}`, open: true, started: false, stars: i < hechos ? 3 : 0, expert: expert && hechos === 20 ? { play: `x-barrio-${i + 1}`, crown: i < coronas, started: i + 1 === medias } : null })),
+});
+
+test('el botón del mapa propone el nivel que sigue; con los veinte, el gigante, y después, la corona', () => {
+  assert.deepEqual(c.loQueToca(mapaCon({ hechos: 17, giant: gigante({ open: false, missing: 3 }) })), { que: 'nivel', play: 'barrio-18', n: 18, started: false });
+  assert.deepEqual(c.loQueToca(mapaCon()), { que: 'gigante', play: 'g-barrio', n: null, started: false });
+  assert.equal(c.loQueToca(mapaCon({ giant: gigante({ started: true }) })).started, true);
+  assert.deepEqual(c.loQueToca(mapaCon({ giant: gigante({ stars: 2 }), coronas: 7, medias: 8 })), { que: 'corona', play: 'x-barrio-8', n: 8, started: true });
+  assert.equal(c.loQueToca(mapaCon(), { experto: true }).que, 'corona', 'en experto no propone el gigante');
+  assert.equal(c.loQueToca(mapaCon({ giant: gigante({ stars: 3 }), coronas: 20 })), null, 'ya no queda nada');
+  assert.equal(c.loQueToca(mapaCon({ giant: null, expert: false })), null, 'un mapa que aún no los tiene');
+});
+
+test('cómo está un gigante, y cuáles esperan: antes, los que están a medias', () => {
+  const casos = [[null, null], [gigante({ open: false, missing: 3 }), 'cerrado'], [gigante(), 'nuevo'], [gigante({ started: true }), 'a-medias'], [gigante({ stars: 1 }), 'hecho'], [gigante({ stars: 1, started: true }), 'hecho']];
+  for (const [giant, estado] of casos) assert.equal(c.estadoGigante(giant), estado);
+  const maps = [{ id: 'barrio', giant: gigante() }, { id: 'pirata', giant: gigante({ started: true }) }, { id: 'hotel', giant: null }, { id: 'robots', giant: gigante({ stars: 3 }) }, { id: 'teatro', giant: gigante({ open: false }) }];
+  assert.deepEqual(c.gigantesPorHacer(maps).map((m) => m.id), ['pirata', 'barrio']);
+});
+
+test('la siguiente corona da la vuelta, y sin experto no hay', () => {
+  const { levels } = mapaCon({ coronas: 19 });
+  assert.equal(c.siguienteCorona(levels, 20).n, 20); assert.equal(c.siguienteCorona(levels, 5).n, 20);
+  assert.equal(c.siguienteCorona(mapaCon({ coronas: 20 }).levels), null);
+  assert.equal(c.siguienteCorona(mapaCon({ expert: false }).levels), null);
+});
+
+test('de una partida se vuelve al mapa, y de un experto, al mapa en experto', () => {
+  assert.equal(c.rutaMapa({ kind: 'map', map: 'pirata' }), '/crucigramas/mapas/pirata');
+  assert.equal(c.rutaMapa({ kind: 'giant', map: 'pirata' }), '/crucigramas/mapas/pirata');
+  assert.equal(c.rutaMapa({ kind: 'expert', map: 'pirata' }), '/crucigramas/mapas/pirata?nivel=experto');
+  assert.equal(c.rutaMapa({ kind: 'daily', map: 'pirata' }), null);
+  assert.deepEqual([c.deMapa('El barrio'), c.deMapa('La isla pirata')], ['del barrio', 'de la isla pirata']);
+  assert.deepEqual([c.faltanFilas(1), c.faltanFilas(7), c.faltanCrucigramas(1), c.faltanCrucigramas(3)], ['Te falta 1 fila', 'Te faltan 7 filas', 'te falta 1', 'te faltan 3']);
+});
+
+test('los doce mapas tienen hito gigante, noche y marco', async () => {
+  const { CROSSWORD_MAP_IDS, giantFrame } = await import('../../shared/crosswords.js'), { FRAMES } = await import('../../shared/catalog.js');
+  const hitos = readFileSync(here('public/js/art/crucigramas/gigantes.js'), 'utf8'), noche = readFileSync(here('public/js/art/crucigramas/experto.js'), 'utf8').split('const NOCHE = ')[1];
+  for (const id of CROSSWORD_MAP_IDS) {
+    assert.ok(existsSync(here(`public/js/art/crucigramas/gigantes/${id}.js`)), id); assert.ok(FRAMES.some((x) => x.id === giantFrame(id)), id);
+    assert.match(hitos, new RegExp(`\\b${id}: \\[`), id); assert.match(hitos, new RegExp(`\\b${id}: '`), id); assert.match(noche, new RegExp(`\\b${id}: \\{`), id);
+  }
+});
+
+test('en las pantallas no hay ninguna frase de gigante: solo la sabe el servidor', () => {
+  const frases = readdirSync(here('content/crosswords')).filter((x) => x.endsWith('.json')).map((x) => JSON.parse(readFileSync(here(`content/crosswords/${x}`), 'utf8')).giant?.s).filter(Boolean);
+  const mirar = (dir) => readdirSync(here(dir), { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? mirar(`${dir}/${x.name}`) : /\.(js|json|html)$/.test(x.name) ? [`${dir}/${x.name}`] : []));
+  for (const path of [...mirar('public'), ...mirar('shared')]) { const texto = readFileSync(here(path), 'utf8'); for (const s of frases) assert.ok(!texto.includes(s), `${path} dice «${s}»`); }
+});

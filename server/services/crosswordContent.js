@@ -19,5 +19,8 @@ export default function createCrosswordContentService(ctx) {
     daily: all?.daily ?? null,
     /** Cuántos hay en la reserva en línea de ese nivel (1-3): 'o-<nivel>-<001…n>'. */
     onlineCount: (level) => all?.onlineCount(level) ?? 0,
+    /** ¿Tiene ese mapa su gigante, y sus veinte de experto? Si no, no se enseñan (§13.4). */
+    hasGiant: (map) => all?.giants.has(map) ?? false,
+    hasExpert: (map) => all?.experts.has(map) ?? false,
   };
 }

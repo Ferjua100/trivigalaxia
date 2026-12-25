@@ -21,6 +21,29 @@ export const siguienteDe = (levels, n = 0) => [...levels.slice(n), ...levels.sli
 /** Mapa por el que va: el de lo que dejó a medias o, si no, el primero abierto que le falta por completar. */
 export const mapaActual = (data) => (data.resume?.kind === 'map' ? data.resume.map : data.maps.find((m) => m.open && m.done < CROSSWORDS.perMap)?.id ?? data.maps[0]?.id);
 
+/* ───────── gigantes y experto (docs/CRUCIGRAMAS.md §13) ───────── */
+
+/** El mapa de una jugada, en el camino en el que se juega: el de un experto se abre en experto. null si no es de un mapa. */
+export const rutaMapa = (where) => (['map', 'giant', 'expert'].includes(where?.kind) ? `/crucigramas/mapas/${where.map}${where.kind === 'expert' ? '?nivel=experto' : ''}` : null);
+/** El primer nivel de experto sin corona después de `n`, dando la vuelta; null si las tiene todas (o si no está abierto). */
+export const siguienteCorona = (levels, n = 0) => [...levels.slice(n), ...levels.slice(0, n)].find((l) => l.expert && !l.expert.crown) ?? null;
+/** ¿Cómo está el gigante de un mapa? 'cerrado' | 'nuevo' (abierto y sin tocar) | 'a-medias' | 'hecho'; null si ese mapa no lo tiene. */
+export const estadoGigante = (giant) => (!giant ? null : !giant.open ? 'cerrado' : giant.stars ? 'hecho' : giant.started ? 'a-medias' : 'nuevo');
+/** Gigantes abiertos y sin terminar, los que están a medias primero. */
+export const gigantesPorHacer = (maps) => maps.filter((m) => ['a-medias', 'nuevo'].includes(estadoGigante(m.giant))).sort((a, b) => b.giant.started - a.giant.started);
+export const faltanFilas = (n) => (n === 1 ? 'Te falta 1 fila' : `Te faltan ${n} filas`);
+export const faltanCrucigramas = (n) => (n === 1 ? 'te falta 1' : `te faltan ${n}`);
+/**
+ * Lo que propone el botón del mapa: { que: 'nivel' | 'gigante' | 'corona', play, n, started }, o null si no queda nada. En el camino normal, el
+ * siguiente nivel; con los 20 hechos, el gigante si falta; y después, la siguiente corona.
+ */
+export function loQueToca({ map, levels }, { experto = false } = {}) {
+  const nivel = experto ? null : siguienteDe(levels), corona = siguienteCorona(levels), estado = estadoGigante(map.giant);
+  if (nivel) return { que: 'nivel', play: nivel.play, n: nivel.n, started: nivel.started };
+  if (!experto && (estado === 'nuevo' || estado === 'a-medias')) return { que: 'gigante', play: map.giant.play, n: null, started: map.giant.started };
+  return corona ? { que: 'corona', play: corona.expert.play, n: corona.n, started: corona.expert.started } : null;
+}
+
 /** ¿No ha terminado todavía ninguno, ni de mapa, ni del día, ni de un amigo? (el primero da ayudas y mueve la barra) */
 export const primeraVez = (data) => !data.done && data.daily?.status !== 'done' && !data.bar?.at && HELP_IDS.every((k) => !data.bag?.[k]);
 
@@ -29,6 +52,8 @@ export const primeraVez = (data) => !data.done && data.daily?.status !== 'done' 
 /** El nombre de un mapa dentro de una frase: «en el barrio», «en la isla pirata» · «al barrio», «a la isla pirata». */
 export const enMapa = (name) => `en ${name.replace(/^(El|La) /, (a) => a.toLowerCase())}`;
 export const alMapa = (name) => `a ${name}`.replace(/^a El /, 'al ').replace(/^a La /, 'a la ');
+/** «del barrio», «de la isla pirata». */
+export const deMapa = (name) => `de ${name}`.replace(/^de El /, 'del ').replace(/^de La /, 'de la ');
 
 export const HELP_TEXT = {
   letter: { one: 'Linterna', many: 'Linternas', gen: 'una', does: 'Destapa una letra' },

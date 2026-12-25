@@ -757,6 +757,15 @@ Colocación propuesta, ya hecha para móvil, móvil tumbado, tableta y ordenador
 `portalArt(games, { title, hello, onOpen(id) })`, con `games`: `{ id, name, line, pending: [{ icon, text }], last, soon, action }`. Con uno o dos, tarjetas grandes; con tres, tres columnas; con cuatro, dos por dos (en el móvil, con el dibujo al lado).
 Un juego nuevo = su escena en `ESCENAS`; mientras no la tenga, o con `soon`, sale el paquete de «Muy pronto». `gameArtEl(id)` da solo el dibujo.
 
+### Arte de los gigantes y del nivel experto (25-dic, §13)
+- **Marcos** (`art/marcos-gigantes.js`): los doce `style` de `shared/catalog.js`; `avatars.js` los pide con `GIANT_FRAMES[style]`. Lo que sobresale va por fuera del círculo de la cara: ninguno tapa a ningún avatar.
+- **El gigante de cada mapa** (`gigantes.js`, `CRU_GIANT_CSS`): un hito con las casillas en blanco, nunca con letras: quiosco de música, casa del árbol, carpa, tortuga, casa de muñecas, tarta, piano, caja fuerte, submarino, invernadero, jirafa y robot. El dibujo está en `gigantes/<mapa>.js` (`silueta` y `hito(k)`) y se pide al pintarlo.
+  - `giantEl(map, 'cerrado'|'nuevo'|'a-medias'|'hecho', { size, title, animated })`: solo el `<svg>`, que se devuelve al momento y se llena al llegar (`.listo`).
+  - `putGiant(mapaEl, { map, open, started, stars, missing, onOpen })`: el botón en su sitio (`GIANT_SPOTS`), con su chapa → `{ el, state, ready, pop(), center(suave) }`. Las paradas quedan siempre por encima. Con poco sitio, la chapa se queda en un renglón y, cerrado, en el candado y el número.
+- **Corona** (`experto.js`, `CRU_EXPERT_CSS`): `crownEl(true|false)`, ganada o su hueco a trazos; `grandCrownEl(map)`, la de las veinte, con el terciopelo del color del mapa y laurel; `crownWonArt({ map, count, isNew })` → `{ el, play() }`, la que cae sobre el sello con las veinte en fila debajo.
+- **La noche** (`experto.js`): `nightEl(map)` son dos láminas quietas entre la escena y el camino: una se multiplica con el dibujo (azul, con claros donde hay luces encendidas) y otra pone luna con corona, estrellas y resplandores. Las luces de cada mapa están en `NOCHE`. En experto las figuras de la escena no se mueven. Con alto contraste, la escena se oscurece más.
+- En `/dev/gigantes.html?ver=`: `marcos` (`&todos=1&id=`) · `hitos` · `mapa` (`&id=…&estado=…&hechos=`) · `experto` (`&id=…&coronas=0…20`) · `coronas` · `corona` (`&id=…&n=1…20`), con `&letra=grande`, `&contraste=alto` y `&quieto=1`.
+
 ### Movimiento y rendimiento
 - Cada escena es **una** lámina fija más unas pocas figuras sueltas; solo se animan `transform` y `opacity` de figuras enteras. Con «menos movimiento» no se mueve nada y los momentos (`rightRow`, `earn`, `play`) saltan al final.
 - Lumi animado por dentro es lo más caro de estas pantallas: **como mucho uno a la vez**. Junto a la pista va quieto y se mece entero.
@@ -991,3 +1000,206 @@ En una conversación, «Ver anteriores», «Ya lo he visto» y «Borrar» no mue
 El interruptor está en el Panel del profe → Crucigramas y no cuenta en «Todo está encendido».
 
 **El id de un mensaje** se mira antes que el de un mapa en `parsePuzzleId`: 'm-10' tiene la misma forma que 'pirata-10', y del 10 al 99 no se podían abrir.
+
+## 13. Gigantes y nivel experto (25-dic, decisión del dueño)
+
+Contrato de esta tanda. Dos cosas **voluntarias** que se abren al completar los 20 de un mapa: su **gigante** (una frase, en dos hojas) y su **nivel experto** (los mismos 20, con una tercera pista y sin ayudas). Nada de lo que ya había depende de ellas: ni abrir mapas o zonas, ni el 100 % del mapa, ni ningún logro anterior. No se compran, no se juegan en línea, no se envían y no salen en el diario.
+
+Los 240, los diarios y la reserva en línea **no cambian**: ni palabras, ni posiciones, ni `rev`. `node tools/crosswords/build.mjs --comprobar` lo mira.
+
+### 13.1 Identificadores y datos (sin migración)
+
+| | Gigante | Experto |
+|---|---|---|
+| Id (`giantPuzzleId`, `expertPuzzleId`) | `g-pirata` | `x-pirata-07` |
+| `parsePuzzleId` | `{ kind: 'giant', map }` | `{ kind: 'expert', map, n, zone, base: 'pirata-07' }` |
+| `crossword_plays.play` **y** `.puzzle` | `g-pirata` | `x-pirata-07` (nunca `pirata-07`) |
+| `stars` | 1 a 3 | 1 = corona |
+| `paid_stars` | estrellas cobradas | 1 = corona cobrada |
+| `rev` | el suyo | el de su `base` |
+
+- Usan la tabla de siempre: **no hay migración**. Copia de seguridad, borrar la cuenta (`ON DELETE CASCADE`) y sacar sus datos ya incluyen esa tabla.
+- `puzzle` tiene que ser el mismo id que `play`. Con `pirata-07` en `puzzle`, la versión anterior ofrecería «Seguir» con una jugada que no sabe abrir, y `doneElsewhere` y `donePuzzle` lo tomarían por el normal.
+- `progressOf` busca con `GLOB '[a-z][a-z]*-[0-9][0-9]'`, que **no** ve ninguno de los dos (el segundo carácter es un guion): así no suman en mapas, zonas ni estrellas. Lo suyo se lee en otra consulta (`play GLOB 'g-*' OR play GLOB 'x-*'`).
+- El `Puzzle` de experto (`lib/crosswordContent.js`) es el de su base con `e` y `h` cambiadas por `n` y sin dibujos: no puede escaparse una pista más fácil. El del gigante lleva `sheets` (§12.3).
+
+**Vuelta atrás, comprobada** con la versión publicada arrancada sobre una base de datos con gigantes y expertos a medias y terminados, sus contadores, sus logros y el marco `gigante-barrio` puesto: el progreso sale igual, no ofrece «Seguir» con ellos, abrirlos da 404 y todas las pantallas se pintan sin errores. El avatar sale sin marco. Al volver a la versión nueva, lo que estaba a medias sigue donde estaba.
+
+### 13.2 Contenido
+
+- **Experto**: campo `n` (≤ 90) en cada entrada de `content/crosswords/<mapa>.json` que sale en uno de los 20 de ese mapa, y en ninguna otra. Son 1.575.
+- **Gigante**: clave `giant` del mismo archivo, a mano: `{ s, t, words: [{ w, z, e, h, x? }] }`, una palabra por letra de la frase y en su orden. `t` es lo que dice tu guía al descubrirla.
+- **Montado aparte**: `build.mjs` escribe `content/crosswords.giants.json` (`{ version, maps: { pirata: { m, s, h: [{ g, r: [[palabra, letra que cae en la columna]] }] } } }`, la forma de los mensajes) y no toca `crosswords.puzzles.json`. El montador (`tools/crosswords/especiales.mjs`) elige la letra: el tablero más estrecho, con la columna lo más centrada que se pueda y sin que en otra columna se lea algo feo. No hay azar.
+- Una vez publicado un gigante, cambiar una palabra, su orden o la frase cambia su `rev`: quien lo tenga a medias empieza de nuevo. Corregir pistas, curiosidades o `t` no cambia nada.
+- **Mapa sin acabar**: el juego arranca igual y ese mapa no ofrece lo que falte. `crosswordContent.hasGiant(map)` y `hasExpert(map)` (este, solo con las 20 completas).
+
+Herramientas: `node tools/crosswords/revisar.mjs pirata` (errores, lo que mirar, lo que falta y el gigante pintado), `--todo` (los doce), `build.mjs --ver g-pirata`. `validate-packs.mjs` y `tests/unit/crucigramas-especiales.test.js` comprueban lo que haya escrito.
+
+### 13.3 Medidas del tablero (medido en pantalla)
+
+Lado de la casilla, en px, con 13 columnas (12 letras de palabra como mucho) y la pista a tres renglones. «G» = letra grande de Ajustes.
+
+| Filas por hoja | 360×640 | 390×844 | 844×390 | 820×1180 | 1366×768 | 360×640 G | 390×844 G | 844×390 G | 820×1180 G | 1366×768 G |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 8 | 25,4 | 27,6 | 28,7 | 59,3 | 57,5 | 17,0 | 27,4 | 26,3 | 51,1 | 51,0 |
+| **9** | **23,3** | **27,6** | **25,7** | **56,6** | **57,5** | **15,2** | **27,4** | **23,5** | **45,7** | **51,0** |
+| 10 | 21,0 | 27,6 | 23,2 | 51,2 | 53,6 | 13,8 | 27,4 | 21,3 | 41,4 | 51,0 |
+
+En los móviles pequeños manda el alto, no el ancho: con 11, 12 o 13 columnas la casilla de 360×640 mide lo mismo (23,3). Por eso se queda en `GIANT` (`shared/crosswords.js`):
+
+- **13 columnas, 6 letras a cada lado, palabras de 5 a 12 letras.**
+- **2 hojas de 9 filas como mucho.** La frase se parte siempre entre dos palabras.
+- 14 a 18 letras, dos palabras o más.
+
+**Obligatorio en la pantalla**: con letra grande, a 360×640 la casilla sale de 15 px, y eso no se lee ni se toca (con 10 filas, 14: a los mensajes ya les pasa). En los tableros con hojas la casilla no puede bajar de **22 px**: si no cabe, el tablero se desliza, la fila elegida se ve siempre y las pestañas quedan fuera de lo que se desliza. Probado con CSS añadido (`max(1.5rem, …)`): sale de 25,5 px y solo se pierden de vista las dos últimas filas.
+
+### 13.4 Cuándo se abre cada cosa
+
+- Los dos a la vez, con **los 20 del mapa terminados** en el camino normal (`missingForExtras(done) === 0`), con las estrellas que sean. A quien ya los tenga se le abren al actualizar: se calcula, no se guarda.
+- Los 20 de experto se abren todos juntos, sin zonas ni orden.
+- **Cuentas de profe: igual que las de alumno**, como hoy con los mapas y los planetas, que tampoco se les abren solos. Se le explica en la propia pantalla qué son (13.8).
+- Si se retira el contenido de un mapa, sus jugadas a medias se guardan pero dan 404, como cualquier crucigrama que ya no está; vuelven si vuelve el contenido.
+
+### 13.5 Reglas
+
+| | Gigante | Experto |
+|---|---|---|
+| Pistas | fácil o de reto, según curso y Ajustes; se puede pedir la otra | la de experto; `?pistas=` no cambia nada |
+| Ayudas | las cuatro, de las guardadas | **ninguna** |
+| Adivinar antes de tiempo | sí, la frase entera, 3 intentos | no: esa secreta ya se sabe del normal y destaparía una letra de cada fila |
+| Al fallar | se borran solo las letras malas | igual: nadie se queda atascado |
+| Marca | 3★: ≤ 5 ayudas y ningún Susurro · 2★: ≤ 10 y ≤ 2 Susurros · si no, 1★ | corona, al terminarlo |
+| Repetir | sí; paga solo las estrellas nuevas | sí; no paga |
+
+`allowsHelps(kind)`, `allowsSending(kind)` y `crosswordStars(board, kind)` lo dicen para servidor y cliente. `boardStars(board, kind)` necesita el `kind` del crucigrama.
+
+### 13.6 Premios
+
+`GIANT_PRIZES`, `EXPERT_PRIZES` y `crosswordPrize({ kind: 'giant' | 'expert', … })`. Todo una sola vez por cuenta, dentro de la transacción que cierra la jugada.
+
+**Gigante** (16 filas, el caso medio):
+
+| | |
+|---|---|
+| Fila propia | 6 monedas y 30 XP |
+| Estrella nueva | 20 monedas |
+| Adivinar la frase | 2 monedas por letra tapada, hasta 30 |
+| Terminarlo | 40 XP |
+| La primera vez, fuera del tope diario | 2 gemas, cofre de plata y marco `gigante-<mapa>` |
+
+**Experto**: por corona, 5 monedas por fila y 15 más, y 25 XP por fila y 20 más. Las 20 coronas de un mapa: 150 monedas, 3 gemas y cofre de plata (fuera del tope, como completar el mapa).
+
+Cuentas (tiempos **estimados**, no medidos con niños). Lo de hoy da entre 17 y 28 monedas y entre 42 y 86 XP por minuto (§6.5):
+
+| | Minutos | Monedas | XP | Por minuto |
+|---|---|---|---|---|
+| Gigante, 5.º y 6.º | 7 | 156 a 186 | 520 | 22 a 27 · 74 |
+| Gigante, 1.º y 2.º | 13 | 136 a 156 | 520 | 10 a 12 · 40 |
+| Corona (6,6 filas de media) | 2,2 | 48 | 185 | 22 · 84 |
+
+- `coins` y `xp` van con `gameCoins: true` (tope diario de monedas por jugar). Gemas, cofre, marco y las 150 del mapa, aparte: `reason: 'crossword_giant'` y `'crossword_crowns'`.
+- Con menos de la mitad de las filas propias (`earnsPrize`) el gigante cuenta como hecho, pero no da nada: ni monedas, ni gemas, ni cofre, ni marco. Se cobran la primera vez que lo termine llegando a la mitad, que es cuando `paid` pasa de 0 a 1.
+
+### 13.7 Contadores, logros, misiones y perfil
+
+| | Gigante, primera vez | Experto, primera vez |
+|---|---|---|
+| `cw:giants` / `cw:crowns` / `cw:crown_maps` (nuevos) | +1 | +1 · +1 al completar las 20 |
+| `cw:done`, `cw:stars`, `cw:maps` | no | no |
+| `cw:secrets`, `cw:clean` | sí, como cualquiera | **no** |
+| Barra de ayudas y misiones (`first`) | sí, uno | **no** (`first: false`, `newStars: 0`) |
+
+Logros nuevos, en «crucigramas», con el ayudante `cruci()`:
+
+- `cruci-gigantes`, «Cazagigantes», `cw:giants`: 1 (60 monedas), 4 (200 y 2 gemas), 12 (500 y 6 gemas).
+- `cruci-coronas`, «Cabeza coronada», `cw:crowns`: 10 (60), 60 (200 y 2 gemas), 240 (600 y 8 gemas).
+
+`crosswords.records()` añade `giants` y `crowns`; el perfil y las estadísticas enseñan su casilla solo si no es cero.
+
+### 13.8 API (campos nuevos; ninguna ruta nueva)
+
+- `GET /crosswords`: cada mapa añade
+  - `giant: { play: 'g-pirata', open, started, stars, missing } | null` · `expert: { open, crowns, missing } | null`. `null` = ese mapa todavía no lo tiene: no se enseña nada. `missing` = crucigramas que faltan para abrirlo.
+  - `resume.kind` puede ser `'giant'` o `'expert'` (con `n`).
+- `GET /crosswords/maps/:map`: lo mismo en `map`, y en cada nivel `expert: { play: 'x-pirata-07', crown, started } | null` (`null` si no está abierto o no lo hay).
+- `POST /crosswords/plays { play }`: acepta los dos. Cerrado: 403 `locked`, `{ reason: 'giant' | 'expert', missing }`, «Te faltan 3 crucigramas para abrir el gigante.» Sin contenido: 404.
+- PlayView: `kind: 'giant' | 'expert'`; en experto `clues: 'expert'` y `secretPrize: 0` (`bag` llega igual, pero no se usa). En el gigante, `board.sheets` y, al saberse, `board.secret.word` («LA PLAZA DEL BARRIO», con espacios) y `phrase`.
+- `POST …/help` y `POST …/secret` en experto: 409 `conflict`, `{ reason: 'expert' }`, «En experto se juega sin ayudas.» No gasta nada.
+- `finished` añade:
+  - En el nivel que completa el mapa: `openedGiant: 'g-pirata' | null`, `openedExpert: 'x-pirata-01' | null`.
+  - En experto: `crown: { new, count, total: 20, mapDone }`, y `next` = la siguiente sin corona, o `null`.
+  - En el gigante: `frame: 'gigante-pirata' | null` (el que acaba de ganar). También va en `rewards.items`.
+  - `parts.map` lleva las 150 de las 20 coronas; `parts.stars`, lo de la corona.
+- Enviar (`crosswordSends.send`): 409 `conflict`, `{ reason: 'not_sendable' }`, si es un gigante o un experto. Ojo: ahí los mensajes tienen su propio motivo (`not_forwardable`), que sigue igual.
+- La frase, la solución y las pistas del normal no salen nunca antes de tiempo: todo pasa por `boardView()`. Nada de esto va a `public/` ni a `shared/`.
+
+Lo que se ha concretado al programar el servidor:
+- `openedGiant`, `openedExpert`, `crown` y `frame` van en todos los `finished`, `null` cuando no tocan. Un `last` guardado de antes no los trae.
+- El 409 `not_sendable` sale también con uno sin terminar, y el 409 `expert`, también con uno ya terminado.
+- El marco de un gigante que no está en el servidor no sale en la tienda ni en la colección, salvo a quien ya lo tenga: no se puede ganar.
+- El evento `crossword_done` de un experto lleva `first: false` y `newStars: 0`, así que ninguna misión lo cuenta.
+
+**Pestañas con la versión anterior**: `VIEWS_VERSION = '9'` (hecho). Una pestaña de antes no usa los campos nuevos; al pedir otra pantalla ve «Hay una versión nueva del juego».
+
+### 13.9 Pantallas y estados
+
+**Mapa** (`#/crucigramas/mapas/:map`)
+- *El gigante*, al final del camino, tras el nivel 20. Cerrado: su silueta con candado y «El gigante de La isla pirata. Completa los 20 y se abre: te faltan 3». Abierto: destaca y lleva a jugar. A medias: «Seguir». Hecho: sus estrellas, y se puede repetir.
+- *Experto*: un conmutador «Normal · Experto». Cerrado, con candado; al tocarlo lo explica: «Los mismos 20 con pistas más difíciles y sin ayudas. Se abre al completar el mapa.» En experto cada nivel enseña corona o hueco de corona, y el título, «7 de 20 coronas».
+- El botón de abajo propone lo que toca: el siguiente normal; con el mapa hecho, el gigante si falta; después, la siguiente corona.
+- Al volver de un experto se vuelve al mapa en experto. Si el servidor manda `null`, no hay ni hueco ni candado.
+
+**Álbum de mapas**: el sello añade la marca del gigante hecho y «7 coronas». **Inicio**: «Seguir» con «El gigante de La isla pirata» o «Experto · Nivel 7».
+
+**Partida**
+- *Gigante*: cabecera con su nombre y las estrellas que quedan (`crosswordStars(v.board, v.kind)`). Dos hojas, con lo de §12.8; ayudas de siempre; «frase» en vez de «palabra secreta» o «mensaje».
+- *Experto*: en la cabecera, una corona en lugar de las tres estrellas. **Sin barra de ayudas** (tampoco «¡Ya la sé!», ni las teclas 1 a 5) y sin «Otra pista»; el sitio que dejan es para el tablero. La primera vez, tu guía dice: «Aquí no hay ayudas, pero las letras buenas se quedan.»
+- Sin «Enviar a un amigo» en ninguno de los dos, tampoco al final.
+
+**Final**
+- *Gigante*: la frase en renglones (`messageLines`), lo que dice tu guía, estrellas y premios, y el marco con «Ponérmelo». Al repetir, sin marco ni cofre.
+- *Experto*: una corona grande y «7 de 20», y «Siguiente»; al llegar a 20, la celebración del mapa coronado.
+- *Mapa completo*: anuncia los dos que se abren, con un botón para el gigante. No empuja: «Volver al mapa» sigue estando.
+
+**Colección y tienda**: los doce marcos salen cerrados con «Completa el gigante de La isla pirata». Sin precio.
+
+### 13.10 Qué archivos toca cada parte
+
+| Parte | Archivos |
+|---|---|
+| **Contrato** (hecho) | `shared/{crosswords,catalog,version}.js`, `server/lib/{crosswordBoard,crosswordContent,messagePuzzle}.js`, `server/services/crosswordContent.js`, `tools/crosswords/*`, `tools/validate-packs.mjs`, `tests/unit/crucigramas-especiales.test.js`, `tests/fixtures/crosswordSpecials.js`, este § |
+| **Escribir** (un archivo por mapa) | `content/crosswords/<mapa>.json`, y nada más |
+| **Servidor** | `server/services/{crosswords,crosswordSends,shop}.js`, `server/data/achievements.js`, `server/routes/crosswords.js`, `tests/integration/crucigramas-especiales*.test.js`, `docs/API.md` |
+| **Mapa e inicio** | `public/js/views/cruci-{mapa,mapas,inicio}.js` y sus hojas, `cruci-partida/textos.js`, `art/crucigramas/{atlas,mapas,iconos}.js` |
+| **Partida y final** | `public/js/views/cruci-partida.js`, `cruci-partida/{comun,final,mapa-completo,ayudas}.js`, `ui/cruci-board.js`, `art/crucigramas/{tablero,hojas}.js`, `tablero.css`, `css/views/cruci-partida.css` |
+| **Marcos** | `public/js/art/avatars.js` (los doce `style` de `shared/catalog.js`; mientras no estén, sale un anillo) |
+| **Perfil y colección** | `public/js/views/perfil/crucigramas.js`, `logros/iconos.js`, `tienda/piezas.js`, `coleccion.js` |
+
+- `cruci-partida/textos.js` es de «Mapa e inicio»: «Partida y final» pone sus textos en `comun.js`.
+- `node tools/crosswords/build.mjs` (que escribe `crosswords.giants.json`) lo ejecuta **quien une**, con los doce acabados. Quien escribe usa solo `revisar.mjs`.
+- `shop.js`: `howToGet` necesita `case 'giant'` («Completa el gigante de La isla pirata.»). El marco se entrega en la misma transacción que cobra, así que `progression.js` no tiene que reponerlo.
+- **Foto de los módulos comunes**: `tests/fixtures/vistas-version.json` está hecha con la versión 9 y lo compartido de aquí. Si una pantalla pide después algo nuevo a `ui/`, `art/`, `core/` o `shared/`, `tests/unit/aula-version-vistas.test.js` lo dice: la versión ya no se sube más, y la foto la rehace **quien une**, al final. Lo que una pantalla reparte con `import()` sigue teniendo que enlazar en una pestaña con la versión publicada (docs/CLIENT.md §4.10 quater): lo nuevo, a un archivo nuevo o con `import * as`.
+- Para probar ya, sin esperar a los textos: `writeSpecials()` de `tests/fixtures/crosswordSpecials.js` en los tests, y una carpeta de contenido de muestra con `CONTENT_DIR` al arrancar.
+
+### 13.11 Pantallas: cómo ha quedado (25-dic)
+
+**Dónde está cada cosa**
+- `views/cruci-partida/especiales.js` y `css/views/cruci-especiales.css`: lo que comparten todas. `openExtra(ctx, { que: 'gigante'|'experto', map, info })` es la ventana que explica (tres dibujos con su frase, la barra «17/20» si está cerrado y «Escuchar»); `frameCard()`, el marco con «Ponérmelo»; `expertLook(el, map)`, el aire de noche; `guideBubble()`, lo que dice tu guía la primera vez en ese aparato (`firstTime()`, en `localStorage` `tg:cruci:visto`).
+- `views/cruci-partida/textos.js`: las cuentas, sin nada de página. `loQueToca()` decide el botón del mapa; `estadoGigante()`, `gigantesPorHacer()`, `siguienteCorona()` y `rutaMapa()`. Las prueba `tests/unit/crucigramas-pantallas.test.js`.
+- `mapArt({ giant, crown })` (`atlas.js`): `giant` es el de la API más `onOpen`; con `crown`, el mapa sale de noche y cada parada lleva su corona. `mapTitleArt({ crowns })`, «7 de 20 coronas». `atlasArt(maps, { extra })`, lo de más de cada sello.
+
+**Mapa**
+- El modo va en la dirección: `#/crucigramas/mapas/pirata?nivel=experto`. Se cambia sin recargar la pantalla, y por eso volver de una partida, o recargar, deja en el mismo sitio. Con «Volver» se sale a los mapas, no al otro modo.
+- La explicación del experto sale sola la primera vez que se entra; cerrado, cada vez que se toca. La del gigante, solo mientras está cerrado.
+- Al terminar un gigante se vuelve a su mapa con él a la vista, y da un bote.
+
+**Partida**
+- Se abre por la primera fila que falta, y con ella su hoja: «¡A seguir! Te faltan 5 filas». Al acabar una hoja, «¡Hoja 1 terminada! Ya solo queda la otra». Las pestañas llevan la cuenta («Hoja 2 2/7»); con teclado, Re Pág y Av Pág. Los mensajes secretos de dos hojas también llevan la cuenta.
+- Casilla mínima de 22 px (`max(22px, 1.35rem)`): si no cabe, se desliza el tablero (`.cru-rueda.se-desliza`), con las pestañas fuera y la fila elegida siempre a la vista. Solo pasa con letra grande a 360 × 640 y 844 × 390.
+- En experto no se montan la barra de ayudas ni «¡Ya la sé!», y las teclas 1 a 5 no hacen nada. Al tercer fallo se ofrece «Para luego», sin otra pista.
+
+**Final**: el marco nuevo sale en su tarjeta y no se repite en los premios. Las veinte coronas tienen su celebración (`verMapaCoronado`), con la corona grande de `experto.js`. Al completar un mapa se cuentan los dos que se abren, cada uno en su tarjeta, y «Volver al mapa» sigue estando.
+
+**Pestañas de la versión anterior**: lo que piden las piezas que se reparten con `import()` (el saludo del inicio llega hasta `comun.js`) va con `import * as textos`, como manda docs/CLIENT.md §4.10 quater.
+
+**Pruebas**: `tests/integration/crucigramas-especiales-navegador.test.js` (con Playwright): cerrados y su explicación, seguir por la segunda hoja hasta ponerse el marco, y el experto sin ayudas y de vuelta a su mapa.

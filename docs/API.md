@@ -173,7 +173,7 @@ apartado D. El resumen trae `summary.stars` y `summary.adventure` (`passed`, `ne
   `POST /api/missions/:id/claim` o `POST /api/missions/claim-all`. Al reclamar las 3 diarias llega
   un cofre de madera (`bonus: true`). Las misiones que se completan jugando llegan además en
   `rewards.missions` de la partida, para avisar en el momento.
-- `GET /api/achievements` (63 logros con niveles y progreso; `isNew` en los recién conseguidos)
+- `GET /api/achievements` (68 logros con niveles y progreso; `isNew` en los recién conseguidos)
   → `POST /api/achievements/seen` al cerrar la pantalla. Los logros se **pagan solos** al
   conseguirlos: llegan en `rewards.achievements` de la acción que los provoca.
 
@@ -946,7 +946,7 @@ los cosméticos de `shared/catalog.js` en su orden, y `powerups` los cinco comod
 |---|---|
 | `packs[]` | misma forma que `GET /api/packs` (§4) más `state`, `price`, `canAfford`, `howTo`. Los apagados por el profe (§22) solo salen si ya son suyos, con `off: true`; nunca son la oferta del día ni salen en cofres |
 | `teacherPacks[]` | paquetes de profe: la misma forma que en `GET /api/packs` (§4) más `state` (`owned` o `buyable`) y `canAfford`. **Aquí `price` es un número** de monedas (0 = gratis). Un alumno ve los encendidos y los suyos. Nunca son la oferta del día ni salen en cofres |
-| `items.<kind>[]` | entrada del catálogo (`kind`, `id`, `name`, `rarity`, `obtain`) más `owned`, `equipped`, `state`, `price`, `canAfford`, `howTo`; los de nivel llevan además `progress: { current, target }`. Los cosméticos del Camino de niveles (`obtain: { type: "level", value: N }`, 55 con los nuevos) salen como los demás de nivel: `state: "locked"` hasta que se consiguen, `price: null`, `howTo` «Se consigue al llegar al nivel N.» y `progress` con el nivel del jugador; `obtain.value` es el nivel al que lleva el Camino (`#/niveles?nivel=N`). No se venden, no son la oferta del día y no salen en cofres |
+| `items.<kind>[]` | entrada del catálogo (`kind`, `id`, `name`, `rarity`, `obtain`) más `owned`, `equipped`, `state`, `price`, `canAfford`, `howTo`; los de nivel llevan además `progress: { current, target }`. Los cosméticos del Camino de niveles (`obtain: { type: "level", value: N }`, 55 con los nuevos) salen como los demás de nivel: `state: "locked"` hasta que se consiguen, `price: null`, `howTo` «Se consigue al llegar al nivel N.» y `progress` con el nivel del jugador; `obtain.value` es el nivel al que lleva el Camino (`#/niveles?nivel=N`). No se venden, no son la oferta del día y no salen en cofres. Los doce marcos de los gigantes (`obtain: { type: "giant", value: "pirata" }`, `howTo` «Completa el gigante de La isla pirata.»), igual, y sin `progress`; el de un mapa cuyo gigante no está todavía en el servidor no sale, salvo a quien ya lo tenga |
 | `guides[]` | los guías que se venden (Tuerca), con la forma de `GET /api/guides` (§24). Nunca en la oferta del día ni en cofres |
 | `state` | `"owned"` (ya es suyo) · `"buyable"` (se vende por monedas o gemas) · `"locked"` (no se vende: se consigue como dice `howTo`) |
 | `price` | `null` si no es comprable. En planetas y cosméticos: `{ currency: "coins"\|"gems", amount, base, onOffer }` (`amount` = lo que cuesta **hoy**, `base` = precio normal, `onOffer` = es la oferta del día). En comodines y cofres: `{ currency, amount }` por unidad |
@@ -1286,7 +1286,7 @@ ninguna responde `200` con `claimed: []` y `rewards` a cero.
 
 <!-- área: economía/meta -->
 
-Todas requieren sesión. Hay 63 logros en 9 categorías; muchos tienen tres niveles (bronce, plata,
+Todas requieren sesión. Hay 68 logros en 9 categorías; muchos tienen tres niveles (bronce, plata,
 oro). El servidor los concede **solo y al momento** (jugando, comprando, entrando cada día...) y
 **paga su recompensa automáticamente**: no hay que reclamar nada. Cada logro conseguido llega en
 `rewards.achievements[]` de la respuesta que lo provocó:
@@ -5380,8 +5380,8 @@ Todas requieren sesión. Sin crucigramas en el servidor, todas responden `404 no
 
 | Método y ruta | Cuerpo | Responde |
 |---|---|---|
-| `GET /` | | `{ clues, done, stars, daily, resume, maps, bag, bar, sends, online }` |
-| `GET /maps/:map` | | `{ map, levels }` (20 niveles) |
+| `GET /` | | `{ clues, done, stars, daily, resume, maps, bag, bar, sends, online }`; cada mapa lleva `giant` y `expert` (§23.0) |
+| `GET /maps/:map` | | `{ map, levels }` (20 niveles, cada uno con su `expert`) |
 | `GET /daily?month=2027-01` | | `{ today, month, prev, next, streak, days }` |
 | `POST /plays` | `{ play, again? }` | la jugada (se crea si no la hay) |
 | `GET /plays/:play` | | la jugada; `404` si no la ha empezado |
@@ -5391,7 +5391,7 @@ Todas requieren sesión. Sin crucigramas en el servidor, todas responden `404 no
 | `GET /helps` | | `{ bag, bar, buyLeft, ways }` |
 | `POST /helps/buy` | `{ kind, requestId }` | `{ bag, buyLeft, rewards, wallet }` |
 
-- `play`: `pirata-07` (mapa), `d-2027-01-15` (diario) o `s-123` (enviado por un amigo). `kind` de ayuda: `letter`, `column`, `sweep`, `word`.
+- `play`: `pirata-07` (mapa), `d-2027-01-15` (diario), `s-123` (enviado por un amigo), `g-pirata` (el gigante de ese mapa) o `x-pirata-07` (pirata-07 en experto). `kind` de ayuda: `letter`, `column`, `sweep`, `word`.
 - **La solución no viaja**: solo se ve lo ya destapado.
 - **Todo se puede repetir**: lo ya hecho responde `done` o `known`; una ayuda con un `seen` que no es el de ahora responde `stale` y no gasta; una compra con el mismo `requestId` (8 a 64 letras, números, `-` o `_`) no cobra otra vez.
 - `finished` llega una sola vez, en la respuesta que termina el crucigrama. Si se pierde, la jugada lo trae en `last`.
@@ -5402,13 +5402,37 @@ Todas requieren sesión. Sin crucigramas en el servidor, todas responden `404 no
 |---|---|
 | `403 locked` `{ reason: "mode_off", mode: "crosswords" }` | el profe los ha apagado: al abrir, en los resúmenes y al comprar. Lo empezado se puede terminar |
 | `403 locked` `{ reason: "map" \| "zone", missing }` | faltan crucigramas para abrirlo |
+| `403 locked` `{ reason: "giant" \| "expert", missing }` | faltan crucigramas de ese mapa para abrir su gigante o su nivel experto |
+| `409 conflict` `{ reason: "expert" }` | una ayuda o adivinar la secreta en experto, también si ya está terminado. No gasta nada |
 | `403 locked` `{ reason: "not_yet" }` | un diario o un mes que aún no ha llegado |
 | `400 no_help` `{ kind }` | no le queda ninguna de esa clase |
 | `400 not_enough_coins` · `409 conflict` `{ reason: "buy_limit" \| "bag_full" }` | al comprar: sin monedas, 5 al día, o 99 guardadas |
 | `429 rate_limited` | por minuto y jugador: 60 al abrir, 90 palabras, 40 ayudas o compras, 10 secretas |
 
 **En otras respuestas**: `Rewards.helps` (`{ "column": 1 }`) solo aparece si una misión, un logro o un cofre da ayudas; `reward.helps` en la tarjeta de esas misiones y logros; `contents` de un cofre puede traer
-`{ "type": "help", "id": "letter", "qty": 1, "name": "Linterna" }`. `GET /api/stats` lleva `crosswords`: `{ done, stars, maps, secrets, clean, dailyStreak, bestDailyStreak, online, wins }`, o `null`; `GET /api/profile/:username`, lo mismo si es amigo o uno mismo, y si no, `null`.
+`{ "type": "help", "id": "letter", "qty": 1, "name": "Linterna" }`. `GET /api/stats` lleva `crosswords`: `{ done, stars, maps, secrets, clean, dailyStreak, bestDailyStreak, online, wins, giants, crowns }`, o `null` (`giants`: gigantes terminados; `crowns`: coronas de experto); `GET /api/profile/:username`, lo mismo si es amigo o uno mismo, y si no, `null`.
+
+### 23.0 Gigantes y nivel experto
+
+Los dos son voluntarios y se abren al terminar los 20 de su mapa (docs/CRUCIGRAMAS.md §13). No hay rutas nuevas: son jugadas con otro `play`.
+
+```jsonc
+// en cada mapa de GET / y en `map` de GET /maps/:map. null = ese mapa todavía no lo tiene: no se enseña nada
+"giant":  { "play": "g-pirata", "open": true, "started": false, "stars": 0, "missing": 0 },
+"expert": { "open": true, "crowns": 7, "missing": 0 }        // missing: crucigramas que faltan para abrirlo
+// en cada nivel de GET /maps/:map; null si no está abierto o no lo hay
+"expert": { "play": "x-pirata-07", "crown": true, "started": false }
+```
+
+- **La jugada** lleva `kind: "giant"` o `"expert"`. El gigante trae `board.sheets` (sus dos hojas) y, solo al saberse, la frase en `board.secret.word`, con sus espacios.
+  En experto, `clues` es `"expert"` (y `?pistas=` no cambia nada), `secretPrize` es 0, las filas no llevan dibujo y `board.stars` es siempre 1.
+- `resume.kind` puede ser `"giant"` (con `n: null`) o `"expert"`.
+- **`finished`** lleva siempre estos cuatro campos, `null` cuando no tocan:
+  - `openedGiant` (`"g-pirata"`) y `openedExpert` (`"x-pirata-01"`): en el nivel que completa el mapa, la primera vez.
+  - `frame` (`"gigante-pirata"`): el marco que acaba de ganar con el gigante. Va también en `rewards.items`.
+  - `crown`: en experto, `{ "new": true, "count": 7, "total": 20, "mapDone": false }`. Ahí `stars` es 1, `newStars` 0, `first` `false` y `next` la siguiente sin corona, o `null`.
+  - `parts.stars` es lo de la corona, y `parts.map`, las 150 monedas de completar las 20.
+- Un `finished` guardado (`last`) de antes de esta versión no trae esos campos.
 
 ### 23.1 Envíos (`/api/crosswords/sends`)
 
@@ -5422,6 +5446,7 @@ Todas requieren sesión. Sin crucigramas en el servidor, todas responden `404 no
 
 `409 conflict` con `reason`: `not_finished`, `not_friends`, `friend_unavailable`, `already_played`, `already_sent`, `inbox_full`, `gesture_sent`. `429 rate_limited` con `sends_day` (10 al día) o `sends_friend` (3 al mismo).
 `403 online_off` si quien envía no puede jugar online. El resultado de quien envió no se ve hasta terminar el suyo. Ejemplos: docs/CRUCIGRAMAS.md §6.7 y §10.
+Un gigante o uno de experto no se envían: `409 conflict` `{ reason: "not_sendable" }`, terminado o no.
 
 **Mensajes secretos** (`/api/crosswords/messages` y, para el profe, `/api/groups/:id/messages`): un envío más, con el texto en la columna secreta. Rutas, motivos de rechazo y
 avisos en vivo, en `docs/CRUCIGRAMAS.md` §12. A quien lo recibe, el texto solo le llega cuando lo ha resuelto.

@@ -20,6 +20,7 @@ import { createServer } from '../server/index.js';
 import { createContext, closeContext } from '../server/lib/context.js';
 import { nameHasProfanity } from '../server/lib/profanity.js';
 import { writeCrosswords } from './fixtures/crosswords.js';
+import { writeSpecials } from './fixtures/crosswordSpecials.js';
 import { DEFAULT_TEST_PACKS, writeContentDir } from './fixtures/packs.js';
 
 export { DEFAULT_TEST_PACKS, writeContentDir, makeQuestions } from './fixtures/packs.js';
@@ -46,8 +47,9 @@ function uniqueSuffix() {
 }
 
 /** Opciones de configuración comunes a todos los tests (rápidas y silenciosas). */
-function testConfig(root, { packs, config, rateLimits, crosswords }) {
+function testConfig(root, { packs, config, rateLimits, crosswords, specials = [] }) {
   if (crosswords) writeCrosswords(writeContentDir(join(root, 'content'), packs));
+  if (specials.length) writeSpecials(join(root, 'content'), specials);
   return {
     PORT: 0,
     HOST: '127.0.0.1',
@@ -262,18 +264,19 @@ export function wrongAnswerFor(question) {
  * Arranca un servidor completo en un puerto libre, con BD y contenido temporales.
  * @param {object} [opts]
  * @param {boolean} [opts.crosswords]     con crucigramas de prueba (fixtures/crosswords.js); sin esto, el servidor arranca sin ellos
+ * @param {string[]} [opts.specials]      mapas que además llevan gigante y experto de prueba (fixtures/crosswordSpecials.js); solo con `crosswords`
  * @param {Array<object>} [opts.packs]     definiciones de planetas de prueba (por defecto DEFAULT_TEST_PACKS; ver fixtures/packs.js)
  * @param {object} [opts.config]           cualquier clave de server/config.js que quieras forzar
  * @param {boolean} [opts.rateLimits=false] true para probar los límites de frecuencia (desactivados por defecto)
  * @param {(srv: object) => any} [opts.beforeListen] se llama con el servidor creado y sin escuchar todavía
  * @returns {Promise<object>} ver las propiedades documentadas abajo
  */
-export async function startTestServer({ packs = DEFAULT_TEST_PACKS, config = {}, rateLimits = false, crosswords = false, beforeListen } = {}) {
+export async function startTestServer({ packs = DEFAULT_TEST_PACKS, config = {}, rateLimits = false, crosswords = false, specials = [], beforeListen } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'tg-test-'));
   const sockets = new Set();
   let srv;
   try {
-    srv = await createServer(testConfig(root, { packs, config, rateLimits, crosswords }));
+    srv = await createServer(testConfig(root, { packs, config, rateLimits, crosswords, specials }));
   } catch (err) {
     rmSync(root, { recursive: true, force: true });
     throw err;

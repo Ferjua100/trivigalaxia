@@ -63,7 +63,8 @@ test('tienda: el catálogo trae planetas, cosméticos, comodines y cofres con su
   assert.equal(pack('gamma').questions, undefined, 'la tienda nunca sirve preguntas');
 
   assert.deepEqual(Object.keys(shop.items), ['avatar', 'frame', 'theme', 'title']);
-  for (const kind of Object.keys(CATALOG)) assert.deepEqual(shop.items[kind].map((i) => i.id), CATALOG[kind].map((i) => i.id));
+  // en este servidor no hay gigantes escritos: sus marcos no se pueden ganar y no se enseñan (docs/CRUCIGRAMAS.md §13)
+  for (const kind of Object.keys(CATALOG)) assert.deepEqual(shop.items[kind].map((i) => i.id), CATALOG[kind].filter((i) => i.obtain.type !== 'giant').map((i) => i.id));
   const item = (kind, id) => shop.items[kind].find((i) => i.id === id);
   assert.deepEqual([item('avatar', 'lumi').state, item('avatar', 'lumi').equipped], ['owned', true]);
   assert.deepEqual([item('avatar', 'bolt').state, item('avatar', 'bolt').equipped], ['owned', false]);

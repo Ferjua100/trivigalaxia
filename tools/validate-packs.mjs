@@ -21,6 +21,7 @@ import { mapQuestionErrors } from '../shared/maps.js';
 import { SOUND_LIMITS } from '../shared/sounds.js';
 import { checkBank, readBanks } from './crosswords/bank.mjs';
 import { buildPuzzles, checkPuzzles, stringify } from './crosswords/build.mjs';
+import { buildGiants, checkExpert, stringifyGiants } from './crosswords/especiales.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const manifest = JSON.parse(readFileSync(join(root, 'content/packs.manifest.json'), 'utf8'));
@@ -499,6 +500,15 @@ function checkCrosswords(hasImage) {
   const errors = checkPuzzles(banks, JSON.parse(text)).errors;
   if (!errors.length && text !== stringify(buildPuzzles(banks))) errors.push('no es lo que sale de los bancos: vuelve a montar con node tools/crosswords/build.mjs');
   say('crucigramas montados', `${Math.round(text.length / 1024)} KB`, errors);
+  // nivel experto y gigantes (§13): lo que falte por escribir no es un error, solo no se ofrece
+  const { maps } = JSON.parse(text);
+  for (const id of ids) {
+    const { errors: wrong, warnings, written, needed } = checkExpert(id, banks[id], maps[id]);
+    if (written || wrong.length) say(`crucigramas ${id}, experto`, `${written} de ${needed} pistas`, wrong, warnings);
+  }
+  const giantsFile = join(root, 'content/crosswords.giants.json'), special = buildGiants(banks, { maps });
+  if ((existsSync(giantsFile) ? readFileSync(giantsFile, 'utf8') : stringifyGiants({ ...special.giants, maps: {} })) !== stringifyGiants(special.giants)) special.errors.push('lo montado no es lo que sale de los bancos: vuelve a montar con node tools/crosswords/build.mjs');
+  say('crucigramas gigantes', `${Object.keys(special.giants.maps).length} de ${ids.length}`, special.errors, special.warnings);
   return bad;
 }
 

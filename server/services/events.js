@@ -20,7 +20,7 @@
 //   'trophies'        { trophies, leagueId }
 //   'friend_added'    { totalFriends }
 // De los crucigramas (docs/CRUCIGRAMAS.md §6.5): no emiten 'answer' ni 'game_end', que son del Trivial.
-//   'crossword_done'  { kind: 'map'|'daily'|'sent', map, zone, n, stars, newStars, helps, told, guessed, rows, own, first, onTime, streak, zoneDone, mapDone }
+//   'crossword_done'  { kind: 'map'|'daily'|'sent'|'giant'|'expert', map, zone, n, stars, newStars, helps, told, guessed, rows, own, first, onTime, streak, zoneDone, mapDone }
 //   'crossword_online' { mode: 'race'|'duo', quick, won, place, players, rows, own }
 //   'crossword_sent'  { to }
 import { emptyRewards, mergeRewards } from './rewards.js';

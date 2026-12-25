@@ -11,6 +11,8 @@ const coins = (price) => ({ type: 'coins', price });
 const gems = (price) => ({ type: 'gems', price });
 const level = (value) => ({ type: 'level', value });
 const chest = { type: 'chest' };
+/** Al completar el crucigrama gigante de ese mapa. */
+const giant = (value) => ({ type: 'giant', value });
 
 // Avatares: personajes dibujados en SVG de forma paramétrica por el cliente.
 // species define la silueta; colors = [cuerpo, detalle, acento]; extra = accesorio.
@@ -89,6 +91,19 @@ export const FRAMES = [
   { id: 'boreal',    name: 'Luces del norte', style: 'neon',     colors: ['#7CF5C4', '#B388FF'],      rarity: 'epico', obtain: level(77) },
   { id: 'fuegoazul', name: 'Fuego azul',    style: 'flames',   colors: ['#7BDFF2', '#4361EE'],      rarity: 'epico', obtain: level(82) },
   { id: 'vialactea', name: 'Vía Láctea',    style: 'galaxy',   colors: ['#3A0CA3', '#F72585', '#FFD166'], rarity: 'legendario', obtain: level(97) },
+  // Gigantes de los crucigramas (docs/CRUCIGRAMAS.md §13): uno por mapa, solo al completar su gigante. Ni se venden ni salen en cofres.
+  { id: 'gigante-barrio',      name: 'Banderines de fiesta', style: 'bunting',   colors: ['#FF6B6B', '#FFD166', '#4ECDC4', '#FFFFFF'], rarity: 'epico', obtain: giant('barrio') },
+  { id: 'gigante-campamento',  name: 'Noche de acampada',    style: 'campfire',  colors: ['#FF8C42', '#FFD166', '#2D6A4F', '#1B2A49'], rarity: 'epico', obtain: giant('campamento') },
+  { id: 'gigante-atracciones', name: 'Noria de luces',       style: 'ferris',    colors: ['#F72585', '#FFD166', '#4CC9F0', '#FFFFFF'], rarity: 'epico', obtain: giant('atracciones') },
+  { id: 'gigante-pirata',      name: 'Timón pirata',         style: 'helm',      colors: ['#A0522D', '#5C2E12', '#FFD166'], rarity: 'epico', obtain: giant('pirata') },
+  { id: 'gigante-abuela',      name: 'Tapete de ganchillo',  style: 'doily',     colors: ['#FFF4E0', '#F4A6B7', '#C97B84'], rarity: 'epico', obtain: giant('abuela') },
+  { id: 'gigante-hotel',       name: 'Llavero del hotel',    style: 'keys',      colors: ['#E0B040', '#8C6A1C', '#B3273A'], rarity: 'epico', obtain: giant('hotel') },
+  { id: 'gigante-teatro',      name: 'Arriba el telón',      style: 'curtain',   colors: ['#C1121F', '#780000', '#FFD166'], rarity: 'epico', obtain: giant('teatro') },
+  { id: 'gigante-detectives',  name: 'Lupa de detective',    style: 'magnifier', colors: ['#8D6748', '#D9A441', '#BEE9F5'], rarity: 'epico', obtain: giant('detectives') },
+  { id: 'gigante-puerto',      name: 'Nudo marinero',        style: 'rope',      colors: ['#E8D3A8', '#B08D57', '#1D6FA3'], rarity: 'epico', obtain: giant('puerto') },
+  { id: 'gigante-jardin',      name: 'Enredadera secreta',   style: 'vine',      colors: ['#52B788', '#2D6A4F', '#FF9ECD', '#FFE66D'], rarity: 'epico', obtain: giant('jardin') },
+  { id: 'gigante-jugueteria',  name: 'Bloques de colores',   style: 'blocks',    colors: ['#FF595E', '#FFCA3A', '#8AC926', '#1982C4'], rarity: 'epico', obtain: giant('jugueteria') },
+  { id: 'gigante-robots',      name: 'Circuito de robot',    style: 'circuit',   colors: ['#7BDFF2', '#5C677D', '#80ED99'], rarity: 'epico', obtain: giant('robots') },
 ];
 
 // Temas: cambian el fondo espacial y los colores de acento de toda la interfaz.

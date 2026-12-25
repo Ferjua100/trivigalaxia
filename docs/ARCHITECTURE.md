@@ -37,7 +37,7 @@ content/              packs.manifest.json + packs/<id>.json + image-questions/<i
                       + format-questions/<id>.json (docs/FORMATOS.md)
                       + sound-questions/<id>.json y sounds.json (docs/SONIDO.md)
                       + map-questions/<id>.json y maps.json (docs/MAPAS.md); lo que baja el navegador, en public/maps/
-                      + crosswords/<mapa>.json y crosswords.puzzles.json (docs/CRUCIGRAMAS.md §4 y §6.1): llevan las soluciones
+                      + crosswords/<mapa>.json, crosswords.puzzles.json y crosswords.giants.json (docs/CRUCIGRAMAS.md §4, §6.1 y §13.2): llevan las soluciones
 tests/                helpers.js, fixtures/, unit/, integration/
 ```
 

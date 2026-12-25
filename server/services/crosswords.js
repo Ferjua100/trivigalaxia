@@ -1,12 +1,13 @@
 // Crucigramas en solitario (docs/CRUCIGRAMAS.md §6.4 y §6.5): mapas, niveles, diario, jugadas y lo que paga terminar uno.
 //
-// Una «jugada» (`play`) es el tablero de un jugador: 'pirata-07', 'd-2027-01-15' o 's-123' (uno que le envía un amigo). Se guarda
+// Una «jugada» (`play`) es el tablero de un jugador: 'pirata-07', 'd-2027-01-15', 's-123' (uno que le envía un amigo), 'g-pirata' (el
+// gigante de ese mapa) o 'x-pirata-07' (pirata-07 en experto). Estos dos son aparte y voluntarios (§13): nada del camino normal los mira. Se guarda
 // en cada comprobación, en la misma transacción que cobra; por eso seguir en otro ordenador es abrir la misma jugada. Todas las
 // peticiones valen para repetirlas: sobre algo ya hecho no pasa nada y se devuelve la vista al día.
 // La solución está en crosswordContent y nunca sale de aquí: lo que ve el jugador es siempre boardView().
 import {
-  CROSSWORDS, CROSSWORD_MAPS, CROSSWORD_PRIZES, HELP_SOURCES, clueLevel, crosswordPrize, dailyPuzzleId, doneToOpenMap, earnsPrize, mapOpen, mapPuzzleId, parsePuzzleId,
-  secretPrize, zoneOf, zoneOpen,
+  CROSSWORDS, CROSSWORD_MAPS, CROSSWORD_PRIZES, EXPERT_PRIZES, GIANT_PRIZES, HELP_SOURCES, allowsHelps, clueLevel, crosswordPrize, dailyPuzzleId, doneToOpenMap, earnsPrize,
+  expertPuzzleId, giantFrame, giantPuzzleId, mapOpen, mapPuzzleId, missingForExtras, parsePuzzleId, secretPrize, zoneOf, zoneOpen,
 } from '../../shared/crosswords.js';
 import { parseJson } from '../db/index.js';
 import { boardDone, boardFits, boardStars, boardView, helpBlocked, newBoard, ownRows, trySecret, tryWord, useHelp } from '../lib/crosswordBoard.js';
@@ -23,6 +24,7 @@ const RESUME_LOOK = 12;                    // jugadas a medias que se miran para
 // «A medias» es que hay algo hecho (una fila, un intento o una ayuda): abrir uno y salir no cuenta.
 const WRITTEN = `(state GLOB '*"by":"*' OR state GLOB '*"tries":[1-9]*' OR state GLOB '*"helps":[1-9]*')`;
 const ZONES = Array.from({ length: CROSSWORDS.zones }, (_, i) => i + 1);
+const LEVELS = Array.from({ length: CROSSWORDS.perMap }, (_, i) => i + 1);
 
 const gone = () => errors.notFound('Ese crucigrama no existe o ya no está.');
 const left = (n) => (n === 1 ? 'Te falta 1 crucigrama' : `Te faltan ${n} crucigramas`);
@@ -42,6 +44,7 @@ export default function createCrosswordsService(ctx) {
       done_day = COALESCE(done_day, @day), updated_at = @now WHERE user_id = @userId AND play = @play`),
     result: db.prepare('UPDATE crossword_plays SET result = ? WHERE user_id = ? AND play = ?'),
     levels: db.prepare(`SELECT play, stars, ${STARTED} FROM crossword_plays WHERE user_id = ? AND play GLOB '[a-z][a-z]*-[0-9][0-9]'`),
+    extras: db.prepare(`SELECT play, stars, ${STARTED} FROM crossword_plays WHERE user_id = ? AND (play GLOB 'g-*' OR play GLOB 'x-*')`),
     dailies: db.prepare(`SELECT play, stars, on_time AS onTime, ${STARTED} FROM crossword_plays WHERE user_id = ? AND play BETWEEN ? AND ?`),
     onTime: db.prepare("SELECT substr(play, 3) FROM crossword_plays WHERE user_id = ? AND play BETWEEN 'd-0' AND 'd-9~' AND on_time = 1 ORDER BY play DESC").pluck(),
     doneElsewhere: db.prepare('SELECT 1 FROM crossword_plays WHERE user_id = ? AND puzzle = ? AND play <> ? AND stars > 0'),
@@ -71,22 +74,43 @@ export default function createCrosswordsService(ctx) {
     return out;
   }
 
-  function mapView({ id, order }, progress) {
+  /** Sus gigantes y sus coronas (§13), aparte de lo demás: { giants: Map(mapa → { stars, started }), experts: Map(mapa → Map(n → { crown, started })) }. */
+  function extrasOf(userId) {
+    const out = { giants: new Map(), experts: new Map(CROSSWORD_MAPS.map((map) => [map.id, new Map()])) };
+    for (const { play, stars, started } of sql.extras.all(userId)) {
+      const where = parsePuzzleId(play);
+      if (where?.kind === 'giant') out.giants.set(where.map, { stars, started: Boolean(started) });
+      if (where?.kind === 'expert') out.experts.get(where.map).set(where.n, { crown: stars > 0, started: Boolean(started) });
+    }
+    return out;
+  }
+  const crownsIn = (levels) => [...levels.values()].filter(({ crown }) => crown).length;
+
+  function mapView({ id, order }, progress, extras) {
     const { done, stars, zones } = progress.maps.get(id);
-    const open = mapOpen(order, progress.done);
+    const open = mapOpen(order, progress.done), missing = missingForExtras(done);
+    const { stars: giantStars = 0, started = false } = extras.giants.get(id) ?? {};
     return {
       id, order, open, missing: Math.max(0, doneToOpenMap(order) - progress.done), done, stars,
       zones: open ? ZONES.map((zone) => ({ zone, open: zoneOpen(zone, zones), done: zones[zone - 1] })) : [],
+      // null: ese mapa todavía no lo tiene escrito, y no se enseña ni cerrado
+      giant: content.hasGiant(id) ? { play: giantPuzzleId(id), open: missing === 0, started, stars: giantStars, missing } : null,
+      expert: content.hasExpert(id) ? { open: missing === 0, crowns: crownsIn(extras.experts.get(id)), missing } : null,
     };
   }
 
-  /** Lanza 'locked' si ese crucigrama de mapa o diario aún no está abierto para el jugador. */
+  /** Lanza 'locked' si ese crucigrama (de mapa, diario, gigante o de experto) aún no está abierto para el jugador. */
   function assertOpen(userId, where) {
     if (where.kind === 'daily') {
       if (where.day > today()) throw errors.locked('Ese crucigrama todavía no ha llegado. ¡Vuelve ese día!', { reason: 'not_yet' });
       return;
     }
     const progress = progressOf(userId);
+    if (where.kind === 'giant' || where.kind === 'expert') {
+      const missing = missingForExtras(progress.maps.get(where.map).done);
+      if (missing) throw errors.locked(`${left(missing)} para abrir ${where.kind === 'giant' ? 'el gigante' : 'el nivel experto'}.`, { reason: where.kind, missing });
+      return;
+    }
     const { order } = CROSSWORD_MAPS.find((map) => map.id === where.map);
     const missing = doneToOpenMap(order) - progress.done;
     if (missing > 0) throw errors.locked(`${left(missing)} para abrir este mapa.`, { reason: 'map', missing });
@@ -98,9 +122,15 @@ export default function createCrosswordsService(ctx) {
 
   /** El siguiente abierto y sin terminar de ese mapa, después de `n` (y si no queda, desde el principio); null si no hay. */
   function nextLevel(map, n, { levels, zones }) {
-    const order = Array.from({ length: CROSSWORDS.perMap }, (_, i) => ((n + i) % CROSSWORDS.perMap) + 1);
-    const next = order.find((level) => !levels.get(level)?.stars && zoneOpen(zoneOf(level), zones));
+    const next = after(n).find((level) => !levels.get(level)?.stars && zoneOpen(zoneOf(level), zones));
     return next ? mapPuzzleId(map, next) : null;
+  }
+  /** Los niveles de un mapa a partir del siguiente a `n`, dando la vuelta. */
+  const after = (n) => LEVELS.map((_, i) => ((n + i) % CROSSWORDS.perMap) + 1);
+  /** El siguiente de experto sin corona, igual; null si las tiene todas. */
+  function nextCrown(map, n, levels) {
+    const next = after(n).find((level) => !levels.get(level)?.crown);
+    return next ? expertPuzzleId(map, next) : null;
   }
 
   /** Racha del diario: días seguidos hechos en su día, hasta hoy (o hasta ayer, si el de hoy está por hacer). */
@@ -155,10 +185,10 @@ export default function createCrosswordsService(ctx) {
   function summary(user) {
     assertOn();
     const { control, crosswordHelps, crosswordSends } = ctx.services;
-    const progress = progressOf(user.id);
+    const progress = progressOf(user.id), extras = extrasOf(user.id);
     return {
       clues: clueLevel(user.grade, user.settings.crosswordClues), done: progress.done, stars: progress.stars,
-      daily: dailyView(user.id), resume: resumeView(user.id), maps: maps.map((map) => mapView(map, progress)),
+      daily: dailyView(user.id), resume: resumeView(user.id), maps: maps.map((map) => mapView(map, progress, extras)),
       bag: crosswordHelps.bag(user.id), bar: crosswordHelps.bar(user.id), sends: crosswordSends?.countNews(user.id) ?? 0,
       online: { on: control.isModeOn('crosswords-online'), canRooms: user.onlinePermission !== 'off', canQuick: user.onlinePermission === 'all' },
     };
@@ -169,14 +199,17 @@ export default function createCrosswordsService(ctx) {
     assertOn();
     const map = maps.find((m) => m.id === id);
     if (!map) throw errors.notFound('Ese mapa no existe.');
-    const progress = progressOf(user.id);
-    const view = mapView(map, progress);
-    const { levels } = progress.maps.get(id);
+    const progress = progressOf(user.id), extras = extrasOf(user.id);
+    const view = mapView(map, progress, extras);
+    const { levels } = progress.maps.get(id), crowns = extras.experts.get(id);
     return {
       map: view,
-      levels: Array.from({ length: CROSSWORDS.perMap }, (_, i) => {
-        const n = i + 1, zone = zoneOf(n), level = levels.get(n);
-        return { play: mapPuzzleId(id, n), n, zone, rows: content.get(mapPuzzleId(id, n)).rows.length, open: view.open && view.zones[zone - 1].open, stars: level?.stars ?? 0, started: level?.started ?? false };
+      levels: LEVELS.map((n) => {
+        const zone = zoneOf(n), level = levels.get(n), { crown = false, started = false } = crowns.get(n) ?? {};
+        return {
+          play: mapPuzzleId(id, n), n, zone, rows: content.get(mapPuzzleId(id, n)).rows.length, open: view.open && view.zones[zone - 1].open, stars: level?.stars ?? 0, started: level?.started ?? false,
+          expert: view.expert?.open ? { play: expertPuzzleId(id, n), crown, started } : null,
+        };
       }),
     };
   }
@@ -202,7 +235,7 @@ export default function createCrosswordsService(ctx) {
   // ───────────────────────── jugadas ─────────────────────────
 
   /**
-   * De qué crucigrama es una jugada: { play, puzzle, kind: 'map'|'daily'|'sent', where, send, message: su envío, si es un mensaje secreto }. Un diario enviado se juega en su
+   * De qué crucigrama es una jugada: { play, puzzle, kind: 'map'|'daily'|'sent'|'giant'|'expert', where, send, message: su envío, si es un mensaje secreto }. Un diario enviado se juega en su
    * 'd-…'. Lanza 'not_found' si no existe, o si es de un envío que ya no se puede jugar (salvo para ver uno terminado).
    */
   function locate(userId, play) {
@@ -242,16 +275,16 @@ export default function createCrosswordsService(ctx) {
 
   const save = (userId, play, board) => sql.state.run(JSON.stringify(board), ctx.now(), userId, play);
 
-  /** PlayView (§6.4). `clues`: 'easy' | 'hard' para cambiar la pista solo en esta respuesta. */
+  /** PlayView (§6.4). `clues`: 'easy' | 'hard' para cambiar la pista solo en esta respuesta; en experto no hay más que una, y da igual. */
   function view(userId, at, row, { board, last, renewed }, clues) {
     const { users, crosswordHelps } = ctx.services;
     const user = users.getById(userId);
     const { puzzle, kind } = at;
-    const level = clues ?? clueLevel(user.grade, user.settings.crosswordClues);
+    const level = kind === 'expert' ? 'expert' : clues ?? clueLevel(user.grade, user.settings.crosswordClues);
     const shown = boardView(puzzle, board, { clues: level, image: imageOf });
     return {
       play: at.play, puzzle: puzzle.id, kind, map: puzzle.map, zone: puzzle.zone, n: puzzle.n, day: at.where.day ?? null, clues: level, renewed,
-      board: shown, bag: crosswordHelps.bag(userId), secretPrize: kind === 'sent' || row.paid ? 0 : secretPrize(shown.secret.hidden), coins: user.coins,
+      board: shown, bag: crosswordHelps.bag(userId), secretPrize: kind === 'sent' || row.paid ? 0 : secretPrize(shown.secret.hidden, kind), coins: user.coins,
       best: { stars: row.stars, timesDone: row.timesDone }, sent: at.send && { id: at.send.id, from: at.send.from },
       message: at.message ? ctx.services.crosswordMessages.playInfo(user, at.message, at.send?.from, shown) : null,
       last: last && { ...last, wallet: users.getWallet(userId) },
@@ -300,6 +333,7 @@ export default function createCrosswordsService(ctx) {
       const at = locate(user.id, play);
       let row = sql.get.get(user.id, at.play);
       if (!row) throw gone();
+      if (type !== 'word' && !allowsHelps(at.puzzle.kind)) throw errors.conflict('En experto se juega sin ayudas.', { reason: 'expert' });
       if (r !== null) v.int(r, 'fila', { min: 0, max: at.puzzle.rows.length - 1, field: 'row' });
       let saved = load(row, at.puzzle);
       let done = { status: over };
@@ -359,15 +393,17 @@ export default function createCrosswordsService(ctx) {
   function finish(userId, at, row, board) {
     const { rewards, activity, events, users, crosswordHelps, crosswordSends } = ctx.services;
     const { puzzle, kind, play } = at;
-    const day = today(), rows = puzzle.rows.length, own = ownRows(board, ME), stars = boardStars(board), guessed = board.secret.by !== null;
+    const day = today(), rows = puzzle.rows.length, own = ownRows(board, ME), stars = boardStars(board, puzzle.kind), guessed = board.secret.by !== null;
     const known = Boolean(sql.doneElsewhere.get(userId, puzzle.id, play));   // ya lo había hecho por otra vía: en su mapa o de un amigo
     // Un mensaje es un crucigrama nuevo cada vez: para que dos cuentas no puedan fabricarse sin fin, a la barra, las misiones y los
     // logros solo les cuentan los que caben en el tope de envíos que pagan, y si tienen el tamaño de uno de verdad.
     const counts = puzzle.kind !== 'message' || (sentPaidToday(userId) < CROSSWORDS.sentPaidPerDay && rows >= CROSSWORDS.secretMin);
-    const first = row.timesDone === 0 && !known && counts;
+    // El experto es el mismo crucigrama otra vez: no vuelve a contar para la barra, las misiones ni los logros del normal (§13.7).
+    const expert = kind === 'expert';
+    const first = row.timesDone === 0 && !known && counts && !expert;
     const isToday = kind === 'daily' && at.where.day === day;
     const onTime = isToday && row.timesDone === 0;
-    const newStars = kind === 'sent' ? 0 : Math.max(0, stars - row.stars);
+    const newStars = kind === 'sent' || expert ? 0 : Math.max(0, stars - row.stars);
     const before = kind === 'map' ? progressOf(userId) : null;
     const earned = earnsPrize({ rows, own });
 
@@ -385,7 +421,7 @@ export default function createCrosswordsService(ctx) {
         prize.bonusCoins ? rewards.grant(userId, { coins: prize.bonusCoins }, { reason: 'crossword_daily' }) : null,
       );
       const parts = { ...prize.parts, zone: 0, map: 0 };
-      const extra = { zoneDone: false, mapDone: false, openedZone: null, openedMaps: [], daily: null, next: null };
+      const extra = { zoneDone: false, mapDone: false, openedZone: null, openedMaps: [], openedGiant: null, openedExpert: null, daily: null, crown: null, frame: null, next: null };
 
       if (row.timesDone === 0 && kind === 'map') Object.assign(extra, afterMapLevel(puzzle, before, progressOf(userId)));
       if (kind === 'map') extra.next = nextLevel(puzzle.map, puzzle.n, progressOf(userId).maps.get(puzzle.map));
@@ -397,6 +433,20 @@ export default function createCrosswordsService(ctx) {
         parts.map = CROSSWORD_PRIZES.mapCoins;
         got = mergeRewards(got, rewards.grant(userId, { coins: parts.map, gems: CROSSWORD_PRIZES.mapGems, chests: [CROSSWORD_PRIZES.mapChest] }, { reason: 'crossword_map' }));
         crosswordHelps.grant(userId, 'map', puzzle.map);
+      }
+      if (kind === 'giant' && !row.paid && earned) {
+        const won = rewards.grant(userId, { gems: GIANT_PRIZES.gems, chests: [GIANT_PRIZES.chest], items: [{ kind: 'frame', id: giantFrame(puzzle.map) }] }, { reason: 'crossword_giant' });
+        got = mergeRewards(got, won);
+        extra.frame = won.items[0]?.id ?? null;      // null si ya lo tenía
+      }
+      if (expert) {
+        const levels = extrasOf(userId).experts.get(puzzle.map), count = crownsIn(levels), isNew = row.timesDone === 0;
+        extra.crown = { new: isNew, count, total: CROSSWORDS.perMap, mapDone: isNew && count === CROSSWORDS.perMap };
+        extra.next = nextCrown(puzzle.map, puzzle.n, levels);
+        if (extra.crown.mapDone) {
+          parts.map = EXPERT_PRIZES.mapCoins;
+          got = mergeRewards(got, rewards.grant(userId, { coins: parts.map, gems: EXPERT_PRIZES.mapGems, chests: [EXPERT_PRIZES.mapChest] }, { reason: 'crossword_crowns' }));
+        }
       }
       const streak = kind === 'daily' ? streakOf(userId).current : 0;
       if (kind === 'daily') {
@@ -418,6 +468,9 @@ export default function createCrosswordsService(ctx) {
       if (kind === 'map' && row.timesDone === 0) activity.incrCounter(userId, 'cw:done');
       if (kind === 'map' && newStars) activity.incrCounter(userId, 'cw:stars', newStars);
       if (extra.mapDone) activity.incrCounter(userId, 'cw:maps');
+      if (kind === 'giant' && row.timesDone === 0) activity.incrCounter(userId, 'cw:giants');
+      if (extra.crown?.new) activity.incrCounter(userId, 'cw:crowns');
+      if (extra.crown?.mapDone) activity.incrCounter(userId, 'cw:crown_maps');
       if (onTime) activity.maxCounter(userId, 'cw:daily_best', streak);
       if (kind !== 'sent' && !row.paid && earned && guessed && board.secret.hidden >= HELP_SOURCES.secret.minHidden) crosswordHelps.grant(userId, 'secret', play);
 
@@ -434,7 +487,7 @@ export default function createCrosswordsService(ctx) {
     const finished = {
       stars, newStars, rows, own, helps: board.helps, told: board.told, guessed, first, parts: out.parts, coinsCapped: Boolean(given.coinsCapped),
       helpsWon: won, bar: crosswordHelps.bar(userId), zoneDone: out.extra.zoneDone, mapDone: out.extra.mapDone, openedZone: out.extra.openedZone, openedMaps: out.extra.openedMaps,
-      daily: out.extra.daily, sent: out.sent.length ? out.sent : null, next: out.extra.next, rewards: given,
+      openedGiant: out.extra.openedGiant, openedExpert: out.extra.openedExpert, crown: out.extra.crown, frame: out.extra.frame, daily: out.extra.daily, sent: out.sent.length ? out.sent : null, next: out.extra.next, rewards: given,
     };
     sql.result.run(JSON.stringify({ board, finished }), userId, play);
     return finished;
@@ -443,11 +496,14 @@ export default function createCrosswordsService(ctx) {
   /** Lo que abre y completa un nivel terminado por primera vez, comparando el progreso de antes y el de ahora. */
   function afterMapLevel(puzzle, before, now) {
     const was = before.maps.get(puzzle.map).zones, zones = now.maps.get(puzzle.map).zones;
+    const mapDone = now.maps.get(puzzle.map).done === CROSSWORDS.perMap;
     return {
       zoneDone: zones[puzzle.zone - 1] === CROSSWORDS.perZone,
-      mapDone: now.maps.get(puzzle.map).done === CROSSWORDS.perMap,
+      mapDone,
       openedZone: ZONES.find((zone) => zoneOpen(zone, zones) && !zoneOpen(zone, was)) ?? null,
       openedMaps: maps.filter(({ order }) => mapOpen(order, now.done) && !mapOpen(order, before.done)).map((map) => map.id),
+      openedGiant: mapDone && content.hasGiant(puzzle.map) ? giantPuzzleId(puzzle.map) : null,
+      openedExpert: mapDone && content.hasExpert(puzzle.map) ? expertPuzzleId(puzzle.map, 1) : null,
     };
   }
 
@@ -484,6 +540,7 @@ export default function createCrosswordsService(ctx) {
     return {
       done, stars, maps: counters['cw:maps'] ?? 0, secrets: counters['cw:secrets'] ?? 0, clean: counters['cw:clean'] ?? 0, dailyStreak: streakOf(userId).current,
       bestDailyStreak: counters['cw:daily_best'] ?? 0, online: counters['cw:online'] ?? 0, wins: counters['cw:wins'] ?? 0,
+      giants: counters['cw:giants'] ?? 0, crowns: counters['cw:crowns'] ?? 0,
     };
   }
 

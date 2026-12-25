@@ -7,6 +7,8 @@ import { icon } from '../icons.js';
 import { MAP_SIZE, mapInfo, mapSceneEl, mapStampEl, applyMapPalette } from './mapas.js';
 import { mapIconEl } from './iconos.js';
 import { guideMapEl } from '../guias/gorros.js';
+import { putGiant } from './gigantes.js';
+import { nightEl } from './experto.js';
 
 export const CRU_ATLAS_CSS = '/js/art/crucigramas/atlas.css';
 const POR_ZONA = MAP_SIZE.levels / MAP_SIZE.zones;
@@ -30,12 +32,13 @@ export function postmarkEl(texto = 'COMPLETO', { size = null, color = '#A3321F' 
 /**
  * Los doce mapas en dos hojas de álbum.
  * @param {Array<{ id, open, missing, done, stars }>} maps   como `maps` de GET /api/crosswords
- * @param {{ current?: string|null, onOpen?: (id) => void }} [o]   current: el mapa por el que va (lo señala Lumi)
+ * @param {{ current?: string|null, onOpen?: (id) => void, extra?: (m) => { nodes: Node[], label: string }|null }} [o]
+ *   current: el mapa por el que va (lo señala Lumi) · extra: lo de más que lleva un sello completo (su gigante y sus coronas) y cómo se dice
  */
-export function atlasArt(maps, { current = null, onOpen } = {}) {
+export function atlasArt(maps, { current = null, onOpen, extra } = {}) {
   const el = h('ol.cru-atlas');
   maps.forEach((m, i) => {
-    const info = mapInfo(m.id), completo = m.done >= MAP_SIZE.levels, aqui = m.id === current && m.open && !completo;
+    const info = mapInfo(m.id), completo = m.done >= MAP_SIZE.levels, mas = completo ? extra?.(m) ?? null : null, aqui = m.id === current && m.open && !completo;
     const estado = completo ? 'completo' : aqui ? 'actual' : m.open ? 'abierto' : 'cerrado';
     const foto = h('span.cru-sello__foto');
     mapStampEl(m.id).then((s) => foto.prepend(s)).catch(() => {});
@@ -44,8 +47,8 @@ export function atlasArt(maps, { current = null, onOpen } = {}) {
       ? h('span.cru-sello__cuenta', h('span.cru-sello__barra', { style: { '--v': m.done / MAP_SIZE.levels } }), h('b', `${m.done}/${MAP_SIZE.levels}`), h('span.cru-sello__estrellas', estrellita('cru-sello__estrella', true), String(m.stars ?? 0)))
       : h('span.cru-sello__cuenta', h('b', m.missing === 1 ? 'Te falta 1 crucigrama' : `Te faltan ${m.missing} crucigramas`));
     const boton = h('button.cru-sello', { type: 'button', class: `es-${estado}`, style: { '--giro': `${[-1.6, 1.2, -0.7, 1.7, -1.2, 0.8][i % 6]}deg` },
-      aria: { label: `${info.name}. ${completo ? 'Completo' : m.open ? `${m.done} de ${MAP_SIZE.levels} hechos` : `Cerrado: ${m.missing === 1 ? 'te falta 1 crucigrama' : `te faltan ${m.missing} crucigramas`}`}${m.open ? `, ${m.stars ?? 0} estrellas` : ''}` }, 'on:click': () => onOpen?.(m.id) },
-      h('span.cru-sello__papel', foto, h('span.cru-sello__nombre', info.name), pie), completo ? postmarkEl('COMPLETO') : null,
+      aria: { label: `${info.name}. ${completo ? 'Completo' : m.open ? `${m.done} de ${MAP_SIZE.levels} hechos` : `Cerrado: ${m.missing === 1 ? 'te falta 1 crucigrama' : `te faltan ${m.missing} crucigramas`}`}${m.open ? `, ${m.stars ?? 0} estrellas` : ''}${mas ? `. ${mas.label}` : ''}` }, 'on:click': () => onOpen?.(m.id) },
+      h('span.cru-sello__papel', foto, h('span.cru-sello__nombre', info.name), pie), completo ? postmarkEl('COMPLETO') : null, mas?.nodes ?? null,
       aqui ? [h('span.cru-sello__aqui', 'Sigue aquí'), h('span.cru-sello__lumi', { aria: { hidden: 'true' } }, guideMapEl(m.id, { size: null, mood: 'wave', animated: true }))] : null);
     applyMapPalette(boton, m.id);
     el.append(h('li.cru-atlas__hueco', boton));
@@ -70,18 +73,22 @@ function medalla(estado, remate) {
 
 /**
  * Un mapa para jugar: escena, camino, niveles, letreros de zona y Lumi.
- * @param {{ map: string, levels: Array<{ n, zone, open, stars, started }>, zones: Array<{ zone, open, done }>, onOpen?: (n) => void, animated?: boolean }} o
+ * @param {{ map: string, levels: Array<{ n, zone, open, stars, started }>, zones: Array<{ zone, open, done }>, onOpen?: (n) => void, animated?: boolean, giant?: { open, started, stars, missing, onOpen }, crown?: (won: boolean) => Node }} o
+ *   giant: `map.giant` de la API y qué hacer al tocarlo (docs/CRUCIGRAMAS.md §13.9): ./gigantes.js lo dibuja en su sitio. Se devuelve en `giant`
+ *   crown: con ella el mapa es el del nivel experto: cada nivel es `{ play, crown, started }` de `level.expert` y lleva su corona, o el hueco, en vez de estrellas
  * @returns {{ el: HTMLElement, current: number|null, center(n?, smooth?): void, pop(n): void }}
  *   el es una ventana que se desliza a lo ancho cuando no cabe entero; center() lleva a un nivel (sin número, al siguiente)
  */
-export function mapArt({ map, levels, zones = [], onOpen, animated = true }) {
+export function mapArt({ map, levels: datosNiveles, zones = [], onOpen, animated = true, giant = null, crown = null }) {
   const info = mapInfo(map);
+  const levels = crown ? datosNiveles.map((l) => ({ ...l, open: true, stars: l.expert?.crown ? 1 : 0, started: !!l.expert?.started })) : datosNiveles;
   const siguiente = levels.find((l) => l.open && !l.stars) ?? null, actual = siguiente?.n ?? null;
   const lienzo = h('div.cru-mapa__lienzo'), el = h('div.cru-mapa', { tabIndex: -1 }, lienzo);
-  applyMapPalette(el, map);
+  if (!crown) applyMapPalette(el, map);      // en experto, la paleta la pone la pantalla
   mapSceneEl(map, { animated }).then((escena) => lienzo.prepend(escena)).catch(() => {});
+  if (crown) { el.classList.add('es-noche'); lienzo.append(nightEl(map)); }
 
-  const datos = Array.from({ length: MAP_SIZE.zones }, (_, i) => { const z = i + 1, d = zones.find((x) => x.zone === z), suyos = levels.filter((l) => l.zone === z); return { abierta: d ? d.open : suyos.some((l) => l.open), hechos: d?.done ?? suyos.filter((l) => l.stars).length }; });
+  const datos = Array.from({ length: MAP_SIZE.zones }, (_, i) => { const z = i + 1, d = zones.find((x) => x.zone === z), suyos = levels.filter((l) => l.zone === z); return { abierta: d && !crown ? d.open : suyos.some((l) => l.open), hechos: (!crown && d?.done) || suyos.filter((l) => l.stars).length }; });
   const primeraCerrada = datos.findIndex((x) => !x.abierta);
   if (primeraCerrada >= 0) lienzo.append(h('div.cru-mapa__velo', { style: { left: `${Math.max(0, primeraCerrada * 25 - 3)}%` }, aria: { hidden: 'true' } }));
   datos.forEach(({ abierta, hechos }, i) => lienzo.append(h('div.cru-letrero', { class: { 'es-cerrado': !abierta }, style: { left: `${(i + 0.5) * 25}%` } }, h('span.cru-letrero__tabla', abierta ? null : icon('candado', { size: '1.1em' }), h('b', info.zones[i]), h('span.cru-letrero__cuenta', `${hechos}/${POR_ZONA}`)))));
@@ -89,22 +96,26 @@ export function mapArt({ map, levels, zones = [], onOpen, animated = true }) {
   const botones = levels.map((l) => {
     const estado = l.stars ? 'hecho' : !l.open ? 'cerrado' : l.n === actual ? 'actual' : 'abierto', [x, y] = info.points[l.n - 1], remate = l.n % POR_ZONA === 0;
     const b = h('button.cru-nivel', { type: 'button', class: [`es-${estado}`, { 'es-remate': remate, 'a-medias': l.started && !l.stars }], style: { left: `${f(x * 10) / 10}%`, top: `${f(y * 10) / 10}%` },
-      aria: { label: `Nivel ${l.n}, ${l.stars ? `${l.stars} de 3 estrellas` : !l.open ? 'cerrado' : l.started ? 'a medias' : 'por hacer'}`, disabled: l.open ? null : 'true' }, 'on:click': () => onOpen?.(l.n) },
+      aria: { label: `Nivel ${l.n}${crown ? ' en experto' : ''}, ${l.stars ? (crown ? 'corona ganada' : `${l.stars} de 3 estrellas`) : !l.open ? 'cerrado' : l.started ? 'a medias' : 'por hacer'}`, disabled: l.open ? null : 'true' }, 'on:click': () => onOpen?.(l.n) },
       estado === 'actual' ? h('span.cru-nivel__onda') : null, medalla(estado, remate), h('span.cru-nivel__n', l.open || l.stars ? String(l.n) : icon('candado', { size: '1em' })),
-      l.stars ? h('span.cru-nivel__estrellas', [1, 2, 3].map((n) => estrellita('cru-nivel__estrella', n <= l.stars))) : null,
+      crown ? h('span.cru-nivel__corona', crown(!!l.stars)) : l.stars ? h('span.cru-nivel__estrellas', [1, 2, 3].map((n) => estrellita('cru-nivel__estrella', n <= l.stars))) : null,
       estado === 'actual' ? h('span.cru-nivel__lumi', { aria: { hidden: 'true' } }, guideMapEl(map, { size: null, mood: 'happy', animated: true })) : null);
     lista.append(h('li', b));
     return b;
   });
   lienzo.append(lista);
+  const gigante = giant ? putGiant(el, { map, animated, ...giant }) : null;
+  const irA = ([x, y], smooth) => el.scrollTo({ left: lienzo.offsetWidth * x / 100 - el.clientWidth / 2, top: el.scrollHeight - el.clientHeight > 60 ? lienzo.offsetHeight * y / 100 - el.clientHeight / 2 : 0, behavior: smooth && !reducedMotion() ? 'smooth' : 'auto' });
   return {
     el, current: actual,
-    center(n = actual ?? levels.length, smooth = false) { const p = info.points[n - 1]; if (p) el.scrollTo({ left: lienzo.offsetWidth * p[0] / 100 - el.clientWidth / 2, top: el.scrollHeight - el.clientHeight > 60 ? lienzo.offsetHeight * p[1] / 100 - el.clientHeight / 2 : 0, behavior: smooth && !reducedMotion() ? 'smooth' : 'auto' }); },
+    /** Lleva la vista al gigante. */
+    toGiant(smooth = false) { gigante?.center(smooth && !reducedMotion()); }, giant: gigante,
+    center(n = actual ?? levels.length, smooth = false) { const p = info.points[n - 1]; if (p) irA(p, smooth); },
     pop(n) { const b = botones[n - 1]; if (b) { b.classList.remove('da-un-bote'); void b.offsetWidth; b.classList.add('da-un-bote'); } },
   };
 }
 
-/** Cartel con el nombre del mapa, su emblema y lo que lleva hecho. Para la cabecera de la pantalla del mapa. */
-export function mapTitleArt({ map, done = 0, stars = 0 }) {
-  return h('div.cru-rotulo', mapIconEl(map, { size: null }), h('div', h('h1.cru-rotulo__nombre', mapInfo(map).name), h('p.cru-rotulo__cuenta', `${done} de ${MAP_SIZE.levels} hechos`, h('span', estrellita('cru-sello__estrella', true), `${stars}/${MAP_SIZE.levels * 3}`))));
+/** Cartel con el nombre del mapa, su emblema y lo que lleva hecho. Para la cabecera de la pantalla del mapa. `crowns`: en experto, las que lleva. */
+export function mapTitleArt({ map, done = 0, stars = 0, crowns = null }) {
+  return h('div.cru-rotulo', mapIconEl(map, { size: null }), h('div', h('h1.cru-rotulo__nombre', mapInfo(map).name), crowns != null ? h('p.cru-rotulo__cuenta', `${crowns} de ${MAP_SIZE.levels} coronas`) : h('p.cru-rotulo__cuenta', `${done} de ${MAP_SIZE.levels} hechos`, h('span', estrellita('cru-sello__estrella', true), `${stars}/${MAP_SIZE.levels * 3}`))));
 }

@@ -1,0 +1,72 @@
+/* TriviGalaxia — gigantes y nivel experto (docs/CRUCIGRAMAS.md §13.9): el gigante del mapa, el botón Normal · Experto y la ventana que los explica.
+   Los dibujos son de /js/views/cruci-partida/especiales.js. */
+.cruc-gig, .cruc-corona { display: block; width: 100%; height: auto; overflow: visible; }
+
+/* ---------- el gigante, al final del camino ---------- */
+
+/* ---------- Normal · Experto ---------- */
+.cruc-niveles { flex: none; display: flex; gap: .2rem; padding: .25rem; border-radius: 99px; background: rgba(0, 0, 0, .4); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .22); }
+.cruc-niveles__uno { appearance: none; border: 0; flex: 1 1 auto; min-height: max(2.75rem, 44px); display: flex; align-items: center; justify-content: center; gap: .4rem; padding: .25rem 1.1rem .3rem; border-radius: 99px; background: none; color: #fff; font: 600 var(--fs-md)/1.05 var(--font-display); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.cruc-niveles__uno.es-este { background: linear-gradient(180deg, #FFFDF5, #FBE7BE); color: #3B2412; box-shadow: 0 .14rem 0 rgba(0, 0, 0, .35); }
+.es-experto .cruc-niveles__uno.es-este { background: linear-gradient(180deg, #7A4FE0, #4B2AAE); color: #fff; box-shadow: inset 0 0 0 2px #FFD23F, 0 .14rem 0 rgba(0, 0, 0, .4); }
+.cruc-niveles__uno.es-cerrado { color: #D7DCEB; } .cruc-niveles__uno:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.cruc-niveles__dibujo { flex: none; width: 1.7rem; } .cruc-niveles__dibujo > svg { display: block; width: 100%; height: auto; }
+
+/* ---------- qué es ---------- */
+.cruc-extra .modal__body { display: grid; gap: .9rem; justify-items: stretch; }
+.cruc-extra__hero { position: relative; display: block; width: 7.4rem; } .cruc-extra__hero .cruc-corona { width: 6.4rem; margin: 1rem auto 0; }
+.cruc-extra__candado { position: absolute; right: -.4rem; bottom: -.1rem; width: 3rem; height: 3rem; padding: .45rem; border-radius: 50%; background: #FFF9EC; box-shadow: 0 0 0 .18rem #59617E; } .cruc-extra__candado > svg { display: block; width: 100%; height: 100%; }
+.cruc-extra__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; text-align: left; }
+.cruc-extra__lista > li { display: flex; align-items: center; gap: .85rem; min-height: 4rem; padding: .35rem .9rem .35rem .45rem; border-radius: 1.1rem; background: #FFF6E0; color: #3B2412; font: 600 var(--fs-lg)/1.15 var(--font-display); }
+.cruc-extra__dibujo { flex: none; width: 3.5rem; height: 3.5rem; display: grid; place-items: center; } .cruc-extra__dibujo > svg { width: 3.3rem; height: 3.3rem; overflow: visible; }
+.cruc-extra__frase { display: grid; gap: .1rem; } .cruc-extra__frase i { width: 1.35rem; height: .72rem; border-radius: .22rem; background: linear-gradient(180deg, #FFF0A8, #FFC021); box-shadow: 0 0 0 .12rem #8A5506; }
+.cruc-extra__sin { position: relative; display: grid; place-items: center; } .cruc-extra__sin > svg { width: 2.7rem; height: 2.7rem; opacity: .6; } .cruc-extra__sin::after { content: ''; position: absolute; width: 3.1rem; height: .38rem; border-radius: 9px; background: #C2334B; box-shadow: 0 0 0 .12rem #FFF6E0; transform: rotate(-45deg); }
+.cruc-extra__falta { display: grid; gap: .4rem; } .cruc-extra__falta p { margin: 0; font: 700 var(--fs-md)/1.3 var(--font-body); text-wrap: balance; }
+.cruc-extra__barra { display: flex; align-items: center; gap: .6rem; font: 600 var(--fs-md)/1 var(--font-display); } .cruc-extra__barra > svg { flex: none; width: 2.2rem; height: 2.2rem; } .cruc-extra__barra > i { flex: 1; height: .9rem; border-radius: 99px; background: linear-gradient(90deg, #FFD23F calc(var(--v) * 100%), rgba(0, 0, 0, .4) 0); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .3); }
+.cruc-extra__oir { appearance: none; border: 0; justify-self: center; display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 1.1rem; border-radius: 99px; background: #1F6F78; color: #fff; font: 600 var(--fs-md)/1 var(--font-display); cursor: pointer; } .cruc-extra__oir > svg { width: 1.5rem; height: 1.5rem; } .cruc-extra__oir:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+@media (max-height: 50rem) { .large-text .cruc-extra__hero { width: 5rem; } .large-text .cruc-extra__lista > li { min-height: 3.1rem; padding-block: .2rem; } .large-text .cruc-extra__dibujo, .large-text .cruc-extra__dibujo > svg { width: 2.6rem; height: 2.6rem; } .large-text .cruc-extra .modal__body { gap: .55rem; } }
+@media (max-height: 30rem) { .modal.cruc-extra { max-width: 40rem; width: 100%; } .cruc-extra .modal__hero { display: none; } .cruc-extra .modal__body { gap: .5rem; } .cruc-extra__falta { grid-template-columns: 1fr 1fr; align-items: center; gap: .8rem; } .cruc-extra__oir { position: absolute; left: 1rem; top: .9rem; min-height: 2.75rem; } .cruc-extra__lista { grid-template-columns: repeat(3, 1fr); } .cruc-extra__lista > li { flex-direction: column; gap: .2rem; padding: .3rem .4rem .5rem; text-align: center; font-size: var(--fs-sm); } }
+
+/* ---------- la partida en experto: de noche, con estrellas y el oro de la corona ---------- */
+.cruc-cab__corona { padding: .3rem .7rem; } .cruc-cab__corona .cruc-corona { width: 2rem; }
+.cru-escenario.es-experto::after { background: linear-gradient(180deg, rgba(22, 10, 66, .8), rgba(16, 7, 46, .92)); }
+/* las estrellas, por debajo de la cabecera: encima parecían letras del título */
+.cru-escenario.es-experto::before { content: ''; position: absolute; z-index: 1; inset: 4.6rem 0 0; background: radial-gradient(circle at 22% 31%, #FFF6C8 0 .15rem, transparent .19rem) 0 0 / 17rem 13rem, radial-gradient(circle at 71% 18%, #FFFFFF 0 .09rem, transparent .13rem) 0 0 / 11rem 9.5rem, radial-gradient(circle at 48% 77%, #E9DDFF 0 .11rem, transparent .15rem) 3rem 1rem / 13.7rem 7.3rem; }
+.high-contrast .cru-escenario.es-experto::after { background: #0B0620; } .high-contrast .cru-escenario.es-experto::before { display: none; }
+.cru-partida.es-experto .cru-bandeja { box-shadow: inset 0 3px 0 rgba(255, 255, 255, .32), 0 0 0 .2rem #E8B21E, 0 .45rem 0 .2rem #7A5200, 0 1rem 1.8rem rgba(0, 0, 0, .5); }
+.high-contrast .cru-partida.es-experto .cru-bandeja { box-shadow: 0 0 0 3px #FFD23F; }
+.cruc-guia.cruc-guia--una { pointer-events: auto; cursor: pointer; }
+
+/* ---------- el final ---------- */
+.cruc-final__corona { position: relative; width: clamp(4.6rem, 13vh, 7.4rem); filter: drop-shadow(0 .4rem .5rem rgba(0, 0, 0, .45)); }
+@media (max-height: 44rem) { .cruc-final__corona { width: 4rem; } }
+.cruc-marco { margin-bottom: .35rem; display: flex; align-items: center; gap: .9rem; width: min(100%, 27rem); padding: .6rem .8rem .7rem .7rem; border-radius: 1.2rem; background: linear-gradient(180deg, #FFFDF5, #FFEFC4); color: #3B2412; box-shadow: 0 0 0 .18rem #FFD23F, 0 .4rem 0 .1rem #9A5F00; }
+.cruc-marco__dibujo { flex: none; width: 5.4rem; aspect-ratio: 1; display: grid; place-items: center; } .cruc-marco__dibujo > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.cruc-marco__texto { flex: 1; min-width: 0; display: grid; gap: .1rem; } .cruc-marco__texto small { font: 700 var(--fs-sm)/1.1 var(--font-body); color: #A3321F; } .cruc-marco__texto b { font: 600 var(--fs-lg)/1.1 var(--font-display); text-wrap: balance; }
+.cruc-marco .cruc-marco__poner { flex: none; }
+@media (max-width: 26rem) { .cruc-marco { gap: .6rem; padding: .45rem .55rem .55rem .5rem; } .cruc-marco__dibujo { width: 4.6rem; } .cruc-marco__texto b { font-size: var(--fs-md); } }
+@media (max-height: 30rem) { .cruc-marco__dibujo { width: 4rem; } }
+.high-contrast .cruc-marco { background: #000; color: #fff; } .high-contrast .cruc-marco small { color: #FFD23F; }
+
+/* ---------- lo que se abre al completar un mapa ---------- */
+.cruc-completo.con-abiertos .cruc-completo__pagina.es-solo { width: min(46%, 12rem, 27vh); } .cruc-completo.con-abiertos .cru-atlas { padding: .9rem .6rem .8rem; }
+.cruc-abren { list-style: none; margin: 0; padding: 0; width: min(100%, 30rem); display: grid; gap: .6rem; }
+.cruc-abre { display: flex; align-items: center; gap: .8rem; padding: .55rem .8rem .6rem .6rem; border-radius: 1.2rem; background: linear-gradient(180deg, #FFE792, #F2AE1D); color: #3F2400; box-shadow: inset 0 2px 0 #fff, 0 .28rem 0 #9A5F00; }
+.cruc-abre.es-experto-abierto { background: linear-gradient(180deg, #6A45CE, #43279C); color: #fff; box-shadow: inset 0 0 0 2px #FFD23F, 0 .28rem 0 #24115E; }
+.cruc-abre__dibujo { flex: none; width: 3.9rem; } .es-experto-abierto .cruc-abre__dibujo { padding: 0 .3rem; }
+.cruc-abre__texto { flex: 1; min-width: 0; } .cruc-abre b { display: block; font: 600 var(--fs-lg)/1.1 var(--font-display); } .cruc-abre small { display: block; margin-top: .15rem; font: 700 var(--fs-sm)/1.2 var(--font-body); }
+.cruc-abre .btn { flex: none; }
+.high-contrast .cruc-abre { background: #000; color: #fff; box-shadow: 0 0 0 3px #FFD23F; }
+@media (max-height: 30rem) and (min-aspect-ratio: 5/4) { .cruc-completo.con-abiertos .cruc-completo__pagina.es-solo { width: 40vh; } .cruc-abre { padding-block: .3rem .35rem; } .cruc-abre__dibujo { width: 2.8rem; } }
+
+/* ---------- el sello con las veinte coronas ---------- */
+.cruc-coronado { position: relative; width: min(56%, 13rem, 32vh); margin-top: calc(min(56%, 13rem, 32vh) * .96 - 2rem); padding: .75rem; border-radius: 1.1rem; background: linear-gradient(135deg, #FFF0A8, #F2AE1D 45%, #FFE27A 60%, #C98A12); box-shadow: inset 0 0 0 .16rem #8A5506, 0 0 3rem .6rem rgba(255, 214, 90, .5), 0 1rem 1.8rem rgba(0, 0, 0, .45); }
+.cruc-coronado__foto { border-radius: .55rem; overflow: hidden; box-shadow: 0 0 0 .16rem #fff; } .cruc-coronado__foto > svg { display: block; width: 100%; height: auto; }
+.cruc-coronado__corona { position: absolute; left: 50%; bottom: calc(100% - 2.6rem); width: 104%; margin-left: -52%; filter: drop-shadow(0 .3rem .35rem rgba(0, 0, 0, .4)); }
+
+/* ---------- álbum e inicio ---------- */
+.cruc-sello-extra { position: absolute; z-index: 2; left: -.4rem; top: -.45rem; display: flex; gap: .25rem; align-items: center; }
+.cruc-sello-extra > span { display: inline-flex; align-items: center; gap: .2rem; min-height: 1.9rem; padding: .15rem .5rem; border-radius: 99px; background: #43279C; color: #fff; font: 700 var(--fs-sm)/1 var(--font-body); box-shadow: 0 0 0 .14rem #FFD23F, 0 .16rem .4rem rgba(0, 0, 0, .35); } .cruc-sello-extra .cruc-corona { width: 1.35rem; } .cruc-sello-extra .cruc-gig { width: 1.5rem; } .cruc-sello-extra > .es-gigante { padding: .1rem .3rem; background: #FFF6E0; }
+.cruc-marco.esta-puesto .btn { opacity: 1; filter: none; } .cruc-marco.esta-puesto .btn__face { background: #1F6F4A; color: #fff; }
+@media (min-width: 40rem) and (min-height: 40rem) { .cruc-marco__dibujo { width: 6.4rem; } }
+@media (max-height: 30rem) and (min-aspect-ratio: 5/4) { .cruc-coronado { grid-row: 1 / 4; grid-column: 1; width: 38vh; margin: calc(38vh * .96 - 2rem) 0 0 14vw; } }

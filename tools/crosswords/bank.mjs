@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { CROSSWORDS, CROSSWORD_MAP_IDS, boardText } from '../../shared/crosswords.js';
 
 export const BANK_LIMITS = Object.freeze({
-  words: 220, secrets: 30, e: 60, h: 80, x: 110, t: 90,
+  words: 220, secrets: 30, e: 60, h: 80, n: 90, x: 110, t: 90,
   common: 'BDFGHJMPTVZ', commonMin: 6, rare: 'ÑQXY', rareMin: 3,
 });
 const WORD = /^[A-ZÁÉÍÓÚÜÑ]+$/;
@@ -73,7 +73,7 @@ export function checkBank(bank, id, hasImage = () => true, { full = true } = {})
     return true;
   };
   for (const entry of bank.words) {
-    const key = word(entry, CROSSWORDS.wordMin, CROSSWORDS.wordMax, ['w', 'z', 'e', 'h', 'x', 'img']);
+    const key = word(entry, CROSSWORDS.wordMin, CROSSWORDS.wordMax, ['w', 'z', 'e', 'h', 'n', 'x', 'img']);
     if (!key) continue;
     for (const c of new Set(key)) letters[c] = (letters[c] ?? 0) + 1;
     for (const [k, max] of [['e', BANK_LIMITS.e], ['h', BANK_LIMITS.h]]) {
@@ -83,6 +83,13 @@ export function checkBank(bank, id, hasImage = () => true, { full = true } = {})
       if (parts.includes(key)) E(`${entry.w}: la pista «${k}» dice la respuesta`);
       else if (key.length >= 5 && parts.some((p) => p.length >= 4 && p.startsWith(key.slice(0, Math.max(4, Math.ceil(key.length * 0.6)))))) warnings.push(`${entry.w}: ¿la pista «${k}» usa una palabra de su familia?`);
       if (clues.has(clue)) E(`${entry.w}: la pista «${k}» está repetida`);
+      clues.add(clue);
+    }
+    // la de experto (§13): aquí, solo su forma; quién la lleva y qué no puede decir lo mira especiales.mjs, que sabe con quién comparte tablero
+    if (entry.n !== undefined && text(entry, 'n', BANK_LIMITS.n)) {
+      const clue = boardText(entry.n);
+      if (clue.split(/[^A-ZÑ]+/).includes(key)) E(`${entry.w}: la pista «n» dice la respuesta`);
+      if (clues.has(clue)) E(`${entry.w}: la pista «n» está repetida`);
       clues.add(clue);
     }
     if (entry.x !== undefined) text(entry, 'x', BANK_LIMITS.x);

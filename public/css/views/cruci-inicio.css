@@ -54,3 +54,11 @@
 .cruc-tira__mapa.es-cerrado { background: #D8E2DD; box-shadow: 0 .28rem 0 #8CA39E; } .cruc-tira__mapa.es-cerrado .cruc-tira__foto > svg:first-child { opacity: .35; }
 @media (min-width: 62rem) { .cruc-tira__lista { margin-inline: 0; padding-inline: .1rem; } }
 @media (max-width: 40rem) { .large-text :is(.cruc-hero__texto, .cruc-hero__antes) { max-width: calc(100% - var(--lumi) - .3rem); } }      /* al lado del guía, no debajo */
+
+/* ---------- un gigante esperando (docs/CRUCIGRAMAS.md §13.9) ---------- */
+.cruc-aviso-gig { display: flex; align-items: center; gap: .9rem; padding: .7rem 1.1rem .8rem .8rem; border-radius: 1.4rem; background: linear-gradient(180deg, #FFE792, #F2AE1D); color: #3F2400; box-shadow: inset 0 2px 0 #fff, 0 .3rem 0 #9A5F00; }
+.cruc-aviso-gig__dibujo { flex: none; width: clamp(4rem, 12vw, 5.4rem); margin-block: -.9rem -.2rem; } .cruc-aviso-gig__texto { flex: 1; min-width: 0; }
+.cruc-aviso-gig h2 { margin: 0; font: 600 var(--fs-xl)/1.1 var(--font-display); } .cruc-aviso-gig p { margin: .15rem 0 0; font: 700 var(--fs-md)/1.2 var(--font-body); } .cruc-aviso-gig .btn { flex: none; }
+@media (max-width: 61.99rem) { .cruc-aviso-gig { order: 1; } }
+.cruc-tira__coronas { display: inline-flex; align-items: center; gap: .2rem; margin-left: .5rem; } .cruc-tira__coronas .cruc-corona { width: 1.25em; }
+.high-contrast .cruc-aviso-gig { background: #000; color: #fff; box-shadow: 0 0 0 3px #FFD23F; }

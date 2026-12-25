@@ -71,6 +71,9 @@ const crosswordAchievements = [
   cruci('online', '⚔️', 'Letras en compañía', 'online', [tier(1, 30), tier(10, 120, 1), tier(50, 300, 3)], (n) => `Juega ${n === 1 ? '1 partida' : `${n} partidas`} de crucigramas online.`, ['crossword_online']),
   cruci('duo', '🤝', 'Mano a mano', 'duo', [tier(5, 80)], (n) => `Completa ${crucigramas(n)} a dúo con un amigo.`, ['crossword_online']),
   cruci('enviar', '✉️', 'Cartero de palabras', 'sent_done', [tier(1, 30), tier(10, 120, 1), tier(40, 300, 3)], (n) => `Consigue que tus amigos terminen ${crucigramas(n)} de los que les envías.`, ['crossword_sent', 'crossword_done']),
+  // Los voluntarios de cada mapa completo (docs/CRUCIGRAMAS.md §13): no suman en ninguno de los de arriba que hablan de los mapas
+  cruci('gigantes', '🗿', 'Cazagigantes', 'giants', [tier(1, 60), tier(4, 200, 2), tier(12, 500, 6)], (n) => `Termina ${n === 1 ? '1 crucigrama gigante' : `${n} crucigramas gigantes`}.`),
+  cruci('coronas', '👑', 'Cabeza coronada', 'crowns', [tier(10, 60), tier(60, 200, 2), tier(240, 600, 8)], (n) => `Gana ${n} coronas en el nivel experto.`),
 ];
 
 const leagueAchievements = LEAGUES.filter((league) => league.min > 0).map((league, i) => ({

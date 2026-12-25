@@ -46,12 +46,15 @@ export function tileEl(letter, estado = 'puesta', { size, tilde } = {}) {
  * @param {{ row?: number, cell?: number, drafts?: Record<number, string[]>, onPick?: (row, cell) => void, players?: object }} [o]
  *   drafts: lo tecleado y aún sin comprobar, por fila (casillas vacías: null)
  *   onSheet(i): han tocado otra hoja. Un mensaje largo va en varias (`board.sheets`): se ve una, la de la fila elegida o la que diga `sheet`,
- *   con un hueco entre las palabras del mensaje. Sin onSheet, la cambia él solo.
+ *   con un hueco entre las palabras del mensaje. Sin onSheet, la cambia él solo. Si ni con la casilla más pequeña que se puede tocar cabe
+ *   entera, las filas se deslizan (las pestañas, no) y la elegida se ve siempre.
+ *   secret: cómo se llama lo de la columna dorada, para lectores de pantalla ('la palabra secreta'; en un gigante, 'la frase secreta')
  * @returns {{ el, tray, sheet, update(board, o?), cellEl(row, cell), sheetOf(row), rightRow(row): Promise, wrongRow(row, cells?): Promise, secretRects(): (DOMRect|null)[] }}
  */
 export function boardArt(board, o = {}) {
   let estado = { row: -1, cell: -1, drafts: {}, ...o };
   const tray = h('div.cru-bandeja', { role: 'group', aria: { label: 'Tablero' } });
+  const rueda = h('div.cru-rueda'), secreto = o.secret ?? 'la palabra secreta';      // por aquí se deslizan las hojas que no caben
   const el = h('div.cru-tablero', tray);
   let filas = [], hojas = [], hoja = 0, pestanas = [];
   const paginas = h('div.cru-hojas', { role: 'group', aria: { label: 'Hojas del crucigrama' } });
@@ -63,10 +66,13 @@ export function boardArt(board, o = {}) {
       const celdas = r.cells.map((_, c) => h('button.cru-celda', { type: 'button', class: { 'es-secreta': r.start + c === board.col }, 'on:click': () => o.onPick?.(i, c) }));
       return { el: h('div.cru-fila', { role: 'group', style: { '--len': r.len } }, celdas), celdas };
     });
-    pestanas = hojas.map((_, i) => h('button.cru-hojas__una', { type: 'button', 'on:click': () => { if (o.onSheet) o.onSheet(i); else { estado = { ...estado, row: -1, sheet: i }; pintar(); } } }, h('span', String(i + 1))));
-    paginas.replaceChildren(h('span.cru-hojas__texto', { aria: { hidden: 'true' } }, 'Hoja'), ...pestanas);
+    // con dos hojas, el nombre entero y cuántas filas lleva cada una; con más, solo el número
+    const dos = hojas.length === 2;
+    pestanas = hojas.map((_, i) => h('button.cru-hojas__una', { type: 'button', 'on:click': () => { if (o.onSheet) o.onSheet(i); else { estado = { ...estado, row: -1, sheet: i }; pintar(); } } }, h('span', dos ? `Hoja ${i + 1}` : String(i + 1), dos ? h('small') : null)));
+    paginas.replaceChildren(...(dos ? [] : [h('span.cru-hojas__texto', { aria: { hidden: 'true' } }, 'Hoja')]), ...pestanas);
+    paginas.classList.toggle('son-dos', dos);
     el.classList.toggle('con-hojas', hojas.length > 1);
-    if (hojas.length > 1) el.append(paginas); else paginas.remove();
+    if (hojas.length > 1) { rueda.replaceChildren(tray); el.replaceChildren(rueda, paginas); } else el.replaceChildren(tray);
     colocar();
   }
   /** Pone en la bandeja las filas de la hoja que toca: cada palabra del mensaje con su trozo de columna y un hueco hasta la siguiente. */
@@ -84,13 +90,31 @@ export function boardArt(board, o = {}) {
     tray.replaceChildren(...trozos, ...filas.slice(from, to).map((f) => f.el));
   }
 
+  /** ¿Cabe la hoja? Si no, se desliza, y la fila elegida queda a la vista (el foco se pone sin mover nada). */
+  let enSitio = '';
+  function ajustar() {
+    if (hojas.length < 2 || !rueda.clientHeight) return;
+    const desliza = tray.offsetHeight > rueda.clientHeight + 3;
+    el.classList.toggle('se-desliza', desliza);
+    if (!desliza) { enSitio = ''; return; }
+    const f = filas[estado.row >= 0 ? estado.row : hojas[hoja].from].el, clave = `${hoja}|${estado.row}|${rueda.clientHeight}|${tray.offsetHeight}`;
+    if (clave === enSitio) return;                      // quien está mirando otra parte de la hoja no la pierde
+    const otra = !enSitio || enSitio.split('|')[0] !== String(hoja); enSitio = clave;
+    const arriba = f.offsetTop + tray.offsetTop, alto = f.offsetHeight, cerca = alto * 1.4;
+    let top = rueda.scrollTop;
+    if (arriba - cerca < top) top = arriba - cerca; else if (arriba + alto + cerca > top + rueda.clientHeight) top = arriba + alto + cerca - rueda.clientHeight;
+    if (Math.abs(top - rueda.scrollTop) > 1) rueda.scrollTo({ top, behavior: otra || reducedMotion() ? 'auto' : 'smooth' });
+  }
+  if (globalThis.ResizeObserver) { const ro = new ResizeObserver(ajustar); ro.observe(rueda); ro.observe(tray); }
+
   function pintar() {
     const toca = estado.row >= 0 ? hojaDe(estado.row) : Math.min(hojas.length - 1, estado.sheet ?? hoja);
     if (toca !== hoja) { hoja = toca; colocar(); }
     pestanas.forEach((b, i) => {
-      const hecha = board.rows.slice(hojas[i].from, hojas[i].to).every((r) => r.done);
+      const suyas = board.rows.slice(hojas[i].from, hojas[i].to), hechas = suyas.filter((r) => r.done).length, hecha = hechas === suyas.length;
+      const cuenta = b.querySelector('small'); if (cuenta) cuenta.textContent = `${hechas}/${suyas.length}`;
       b.classList.toggle('es-hecha', hecha); b.classList.toggle('es-esta', i === hoja);
-      b.setAttribute('aria-label', `Hoja ${i + 1} de ${hojas.length}${hecha ? ', hecha' : ''}`);
+      b.setAttribute('aria-label', `Hoja ${i + 1} de ${hojas.length}${hecha ? ', hecha' : `, ${hechas} de ${suyas.length} filas`}`);
       if (i === hoja) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
     });
     tray.classList.toggle('es-descubierta', Boolean(board.secret?.known));
@@ -113,11 +137,12 @@ export function boardArt(board, o = {}) {
           celda.dataset.v = clave;
           celda.replaceChildren(letra ? tileEl(ver, tipo, { tilde }) : secreta ? estrella('cru-celda__marca', '#FFE9A8', '#B4780A') : '');
         }
-        celda.setAttribute('aria-label', `Fila ${i + 1}, letra ${c + 1} de ${r.len}${secreta ? ', de la palabra secreta' : ''}: ${letra ? `${ver}${tipo === 'pista' ? ', destapada' : ''}` : 'vacía'}`);
+        celda.setAttribute('aria-label', `Fila ${i + 1}, letra ${c + 1} de ${r.len}${secreta ? `, de ${secreto}` : ''}: ${letra ? `${ver}${tipo === 'pista' ? ', destapada' : ''}` : 'vacía'}`);
         celda.tabIndex = elegida ? 0 : -1;
       });
     });
     if (estado.row < 0) filas[hojas[hoja].from].celdas[0].tabIndex = 0;
+    ajustar();
   }
   construir(); pintar();
 
@@ -209,13 +234,13 @@ const AYUDAS = [
 /**
  * Fila de ayudas y, en dorado, el botón de adivinar la secreta. Cada una enseña cuántas quedan; con 0 no se apaga (enseña «+»): quien la usa
  * abre «Cómo conseguir más».
- * @param {{ counts: Record<string, number>, off?: string[], onHelp: (kind) => void }} o
+ * @param {{ counts: Record<string, number>, off?: string[], secret?: string, onHelp: (kind) => void }} o   secret: como en boardArt
  * @returns {{ el: HTMLElement, update: (n) => void, earn: (kind, count, from?: DOMRect) => Promise }}   earn: la ayuda ganada vuela a su botón
  */
 export function helpsArt(o) {
   const el = h('div.cru-ayudas', { role: 'group', aria: { label: 'Ayudas' } }), botones = {};
   const globo = (kind) => (kind === 'secret' || o.counts?.[kind] == null ? null : o.counts[kind] > 0 ? h('span.cru-ayuda__quedan', String(o.counts[kind])) : h('span.cru-ayuda__quedan.es-cero', '+'));
-  const texto = ({ kind, name, que }) => { const n = o.counts?.[kind]; return kind === 'secret' ? 'Ya la sé: adivinar la palabra secreta' : `${name}: ${que}.${n == null ? '' : n > 0 ? ` Te ${n === 1 ? 'queda 1' : `quedan ${n}`}` : ' No te quedan: cómo conseguir más'}`; };
+  const texto = ({ kind, name, que }) => { const n = o.counts?.[kind], secreto = o.secret ?? 'la palabra secreta'; return kind === 'secret' ? `Ya la sé: adivinar ${secreto}` : `${name}: ${que.replace('la palabra secreta', secreto)}.${n == null ? '' : n > 0 ? ` Te ${n === 1 ? 'queda 1' : `quedan ${n}`}` : ' No te quedan: cómo conseguir más'}`; };
   for (const a of AYUDAS) botones[a.kind] = h('button.cru-ayuda', { type: 'button', class: `cru-ayuda--${a.kind}`, 'on:click': () => o.onHelp?.(a.kind) }, h('span.cru-ayuda__cara', helpIconEl(a.kind, { size: null })), h('span.cru-ayuda__nombre', a.name));
   el.append(...Object.values(botones));
   const update = (n) => {

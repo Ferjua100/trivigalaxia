@@ -630,6 +630,18 @@ Si vuelves a una versión anterior a la de los crucigramas, se puede jugar a tod
 - Quien tuviera abierto «¿A qué jugamos hoy?» verá «Planeta no encontrado», con un botón para ir al inicio.
 - Como siempre, una copia de seguridad hecha con la versión nueva no se puede restaurar en la anterior.
 
+**Crucigramas gigantes y nivel experto** (docs/CRUCIGRAMAS.md §13). Al actualizar no hay que hacer nada: quien ya tuviera un mapa completo los
+encuentra abiertos la primera vez que entra, y nada de lo que llevaba cambia. No tienen interruptor propio: van con el de Crucigramas.
+
+Si vuelves a una versión anterior a la que los trae, se puede jugar a todo lo demás y no se pierde nada, pero allí:
+
+- Los gigantes y el nivel experto no se ven. Lo hecho y lo que estuviera a medias espera guardado, y al actualizar de nuevo sigue donde estaba.
+- Los marcos de los gigantes no existen: quien lleve uno puesto se ve sin marco, y si se lo quita no puede volver a ponérselo hasta que
+  actualices otra vez. No los pierde.
+- Sus dos logros tampoco salen, pero no se pierden. Las monedas, las gemas y los cofres que dieron siguen ahí.
+- Quien tuviera uno abierto en su pestaña mientras cambias de versión verá que ese crucigrama ya no está. Sus letras están guardadas.
+- Esta vez, una copia de seguridad hecha con la versión nueva sí se puede restaurar en la inmediatamente anterior. Aun así, guarda una de antes.
+
 **Planeta Brújula** (docs/MAPAS.md). Al actualizar no hay que hacer nada: el planeta aparece solo. Quien tuviera el juego
 abierto sigue con lo suyo, sin preguntas de tocar el mapa hasta que recargue; en una sala, eso vale para todos mientras quede alguien sin recargar.
 

@@ -1,0 +1,39 @@
+/* TriviGalaxia · Arte — CRUCIGRAMAS: el sitio del gigante en cada mapa (/js/art/crucigramas/gigantes.js). Solo se animan transform y opacity. */
+/* el borde y los destellos se salen un poco de la caja del dibujo */
+.cru-hito { overflow: visible; }
+.con-gigante .cru-nivel { z-index: 1; }
+.con-gigante .cru-nivel.es-actual { z-index: 2; }
+.cru-gigante { appearance: none; border: 0; margin: 0; padding: 0; background: none; position: absolute; color: #3B2412; cursor: pointer; transition: transform .16s var(--e-out, ease-out); -webkit-tap-highlight-color: transparent; transform-origin: 50% 90%; }
+.cru-gigante:hover { transform: scale(1.04); }
+.cru-gigante:active { transform: scale(.96); }
+.cru-gigante:focus-visible { outline: 4px solid #fff; outline-offset: 2px; border-radius: 1rem; }
+.cru-gigante__dibujo { position: absolute; inset: 0; display: block; }
+.cru-gigante__dibujo > .cru-hito { display: block; width: 100%; height: 100%; overflow: visible; }
+.cru-gigante__candado { position: absolute; left: 50%; top: 46%; width: 29%; aspect-ratio: 1; transform: translate(-50%, -50%); display: grid; place-items: center; border-radius: 50%; background: #F4F6FC; box-shadow: 0 0 0 .18rem #454D6B, 0 .25rem .5rem rgba(0, 0, 0, .35); }
+.cru-gigante__candado > svg { width: 62%; height: 62%; }
+/* la chapa: dice qué es y qué pasa con él */
+.cru-gigante__chapa { position: absolute; left: 50%; bottom: 0; transform: translate(-50%, var(--cae, 0%)); display: flex; align-items: center; gap: .3rem; padding: .22rem .6rem .28rem; border-radius: .7rem; white-space: nowrap; text-align: center; background: linear-gradient(180deg, #FFF3C9, #FFD23F); color: #3B2412; box-shadow: inset 0 0 0 2px #9A5A00, 0 .18rem .45rem rgba(0, 0, 0, .4); }
+.cru-gigante__chapa b { display: block; font: 600 clamp(.82rem, 1.15cqw, 1.1rem)/1.1 var(--font-display); }
+.cru-gigante__chapa small { display: block; font: 800 clamp(.74rem, .95cqw, .92rem)/1.15 var(--font-body); }
+/* cerrado, la chapa va por dentro y arriba: ahí no la tapa tu guía, que aún está de camino */
+.cru-gigante.es-cerrado .cru-gigante__candado { top: 25%; width: 25%; }
+.cru-gigante.es-cerrado .cru-gigante__chapa { bottom: 42%; --cae: 0%; background: linear-gradient(180deg, #F4F6FC, #CBD2E6); color: #1F2540; box-shadow: inset 0 0 0 2px #454D6B, 0 .18rem .45rem rgba(0, 0, 0, .4); }
+.cru-gigante.es-a-medias .cru-gigante__chapa { background: linear-gradient(180deg, #FFFFFF, #FFE4C4); box-shadow: inset 0 0 0 2px #B4531F, 0 .18rem .45rem rgba(0, 0, 0, .4); }
+.cru-gigante.con-aviso .cru-gigante__chapa::before { content: ''; position: absolute; right: -.35rem; top: -.35rem; width: .95rem; height: .95rem; border-radius: 50%; background: #FF8A1F; border: 3px solid #fff; }
+.cru-gigante.es-hecho .cru-gigante__chapa { padding: .2rem .5rem; background: linear-gradient(180deg, #FFFFFF, #FFF0C4); }
+.cru-gigante__mini { flex: none; width: .72rem; height: 2rem; }
+.cru-gigante__estrellas { display: flex; }
+.cru-gigante__estrella { width: clamp(1.25rem, 1.9cqw, 1.9rem); height: auto; display: block; }
+/* en un móvil pequeño, o tumbado, la chapa se queda en un renglón (y, cerrado, en el número de los que faltan): ahí mandan las paradas del camino */
+@container (max-width: 56rem) { .cru-gigante.es-cerrado .cru-gigante__candado { top: 32%; width: 29%; } .cru-gigante.es-cerrado .cru-gigante__chapa { bottom: 37%; padding: .04rem .5rem .1rem; } .cru-gigante__te { display: none; } .cru-gigante__chapa { bottom: 9%; --cae: 0%; padding: .1rem .42rem .16rem; border-radius: .5rem; box-shadow: inset 0 0 0 1.5px #9A5A00, 0 .12rem .3rem rgba(0, 0, 0, .4); } .cru-gigante__chapa b, .cru-gigante__mini { display: none; } .cru-gigante__estrella { width: 1.02rem; } .cru-gigante.es-hecho .cru-gigante__chapa { padding: .08rem .3rem; } .cru-gigante.con-aviso .cru-gigante__chapa::before { width: .7rem; height: .7rem; border-width: 2px; } }
+/* nuevo: el borde dorado respira y, de vez en cuando, el hito da un saltito */
+.cru-hito__brillo { animation: cru-hito-brillo 2.4s ease-in-out infinite; }
+@keyframes cru-hito-brillo { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+.cru-gigante.es-nuevo .cru-gigante__dibujo { transform-origin: 50% 95%; animation: cru-hito-salta 5s cubic-bezier(.3, 0, .5, 1) infinite; }
+@keyframes cru-hito-salta { 0%, 82%, 100% { transform: none; } 86% { transform: scale(1.03, .95); } 91% { transform: translateY(-3%) scale(.98, 1.03); } 96% { transform: scale(1.02, .97); } }
+.cru-gigante.da-un-bote { animation: cru-hito-bote .6s var(--e-out, ease-out); }
+@keyframes cru-hito-bote { 0% { transform: scale(.8); } 45% { transform: scale(1.12); } 70% { transform: scale(.97); } 100% { transform: none; } }
+.high-contrast .cru-gigante .cru-gigante__chapa { background: #000; color: #fff; box-shadow: 0 0 0 2px #fff; }
+@media (prefers-reduced-motion: reduce) { .cru-hito__brillo, .cru-gigante.es-nuevo .cru-gigante__dibujo, .cru-gigante.da-un-bote { animation: none; } .cru-hito__brillo { opacity: .8; } }
+.reduce-motion .cru-hito__brillo, .reduce-motion .cru-gigante.es-nuevo .cru-gigante__dibujo, .reduce-motion .cru-gigante.da-un-bote { animation: none; }
+.reduce-motion .cru-hito__brillo { opacity: .8; }

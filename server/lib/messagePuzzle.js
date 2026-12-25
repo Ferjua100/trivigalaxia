@@ -47,7 +47,7 @@ const UGLY_PIECE = new RegExp(`^(?:PIS|MEO|${UGLY.source})S?$`);
 const ugly = (text) => text.length > 2 && (UGLY.test(text) || (text.length > 3 && findBadWord(text) !== null));
 
 /** Palabras tan corrientes que salen en cualquier pista: que estén en el mensaje no quita ninguna pista. Las de 1 y 2 letras, tampoco. */
-const COMMON = new Set('QUE POR LOS LAS UNA UNO UNOS UNAS CON SIN DEL MUY MAS MIS TUS SUS NOS HAY SON SER ERES ESTA ESTE ESTO ESTAS ESTAN PARA PERO COMO ESE ESA ESO CADA TODO TODA TODOS TODAS CUANDO DONDE QUIEN DESDE HASTA ENTRE SOBRE TIENE TIENES HACE HACES FUE VAS VAN DOS TRES BIEN NADA ALGO TAN YA'.split(' '));
+export const COMMON = new Set('QUE POR LOS LAS UNA UNO UNOS UNAS CON SIN DEL MUY MAS MIS TUS SUS NOS HAY SON SER ERES ESTA ESTE ESTO ESTAS ESTAN PARA PERO COMO ESE ESA ESO CADA TODO TODA TODOS TODAS CUANDO DONDE QUIEN DESDE HASTA ENTRE SOBRE TIENE TIENES HACE HACES FUE VAS VAN DOS TRES BIEN NADA ALGO TAN YA'.split(' '));
 
 /* ───────── el mensaje, en hojas ───────── */
 
@@ -154,11 +154,11 @@ export function prepareMessageBanks(banks) {
 /** Lo que se pone y se quita al final de una palabra corta: FAMA y FAMOSO, NIÑO y NIÑA. A sameFamily() se le escapan. */
 const ENDING = /(?:[AEO]|IT[AO]|OS[AO]|ER[AO]|ERIA|ISTA|AD[AO]|AZO|ILL[AO]|ON|AL|AR)?S?$/;
 const roots = new Map();
-function rootOf(key) {
+export function rootOf(key) {
   if (!roots.has(key)) { const root = key.replace(ENDING, ''); roots.set(key, root.length < 3 ? key : root); }
   return roots.get(key);
 }
-const kin = (a, b) => sameFamily(a, b) || rootOf(a) === rootOf(b);
+export const kin = (a, b) => sameFamily(a, b) || rootOf(a) === rootOf(b);
 
 /** ¿Alguna palabra del mensaje se lee en esta entrada (ella misma, su familia o sus pistas)? */
 function tellsMessage(word, said) {
@@ -169,13 +169,13 @@ const spoil = (a, b) => a.key === b.key || kin(a.key, b.key) || says(a.said, b.k
 
 /**
  * ¿Se lee algo feo de arriba abajo en otra columna? Mira hoja a hoja y no se fía de los huecos entre palabras: puede que casi no se vean.
- * @param {Array<[string, number]>} rows @param {number[]} sizes filas de cada hoja
+ * @param {Array<[string, number]>} rows @param {number[]} sizes filas de cada hoja @param {number} [side] letras a cada lado, como mucho
  */
-function uglyColumn(rows, sizes) {
+export function uglyColumn(rows, sizes, side = CROSSWORDS.maxSide) {
   let from = 0;
   for (const size of sizes) {
     const sheet = rows.slice(from, from += size).map(([w, at]) => [boardText(w), at]);
-    for (let d = -CROSSWORDS.maxSide; d <= CROSSWORDS.maxSide; d += 1) {
+    for (let d = -side; d <= side; d += 1) {
       if (d !== 0 && sheet.map(([key, at]) => key[at + d] ?? ' ').join('').split(' ').some(ugly)) return true;
     }
   }

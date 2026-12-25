@@ -1,6 +1,7 @@
 // TriviGalaxia — UN CRUCIGRAMA · #/crucigramas/jugar/:play (docs/CRUCIGRAMAS.md §6.4, §6.9 y §6.12)
 //
-// `play` es la jugada: 'pirata-07' (nivel de un mapa), 'd-2027-01-15' (el de un día) o 's-123' (uno que ha enviado un amigo).
+// `play` es la jugada: 'pirata-07' (nivel de un mapa), 'd-2027-01-15' (el de un día), 's-123' (uno que ha enviado un amigo), 'g-pirata' (el
+// gigante de ese mapa: va en dos hojas) o 'x-pirata-07' (ese nivel en experto: otra pista, sin ayudas y con una corona en vez de estrellas).
 // El tablero, la pista y los teclados son de /js/ui/cruci-board.js; aquí van la cabecera, las ayudas, la palabra secreta y el final.
 // Todo se guarda en el servidor en cada comprobación: salir no pierde nada, y lo que esté a medio teclear se recuerda en la pestaña.
 //
@@ -21,10 +22,11 @@ import { currentGuide, guideEl, guideName } from '/js/art/guias/index.js';
 import { offReason } from '/js/core/control.js';
 import { router } from '/js/core/router.js';
 import { gameAvailable } from '/js/core/games.js';
-import { CROSSWORDS, HELP_IDS, crosswordStars, parsePuzzleId } from '/shared/crosswords.js';
-import { apuntarBolsa, fallo, finalDe, inicio, mapaActual, marcarHecho, olvidar, playTitle, quienManda, siguienteDe } from './cruci-partida/comun.js';
+import { CROSSWORDS, HELP_IDS, allowsHelps, allowsSending, crosswordStars, parsePuzzleId } from '/shared/crosswords.js';
+import { apuntarBolsa, fallo, faltanFilas, finalDe, inicio, mapaActual, marcarHecho, olvidar, playTitle, quienManda, rutaMapa, siguienteCorona, siguienteDe } from './cruci-partida/comun.js';
+import { crownPic, expertLook, firstTime, guideBubble, useExtraCss } from './cruci-partida/especiales.js';
 import { openHelps } from './cruci-partida/ayudas.js';
-import { verMapaCompleto } from './cruci-partida/mapa-completo.js';
+import { verMapaCompleto, verMapaCoronado } from './cruci-partida/mapa-completo.js';
 import { esPrimera, tutorial } from './cruci-partida/tutorial.js';
 import { verFinal, verSecreta } from './cruci-partida/final.js';
 
@@ -35,15 +37,17 @@ let detras = null;
 
 export default async function view(ctx) {
   if (router.current?.name !== 'cruci-partida') detras = router.current?.path ?? null;
-  await Promise.all([useBoardCss(), useCss(CRU_ATLAS_CSS), useCss('/css/views/cruci-comun.css'), useCss('/css/views/cruci-partida.css')]);
-  const { play } = ctx.params, donde = parsePuzzleId(play);
+  await Promise.all([useBoardCss(), useCss(CRU_ATLAS_CSS), useCss('/css/views/cruci-comun.css'), useCss('/css/views/cruci-partida.css'), useExtraCss()]);
+  const { play } = ctx.params, donde = parsePuzzleId(play), gigante = donde?.kind === 'giant', experto = donde?.kind === 'expert';
   const root = h('section.view--full.cruc-juego');
   const clave = `tg:cruci:b:${ctx.session.me?.id}:${play}`;
-  const salida = donde?.kind === 'map' ? `/crucigramas/mapas/${donde.map}` : donde?.kind === 'daily' ? '/crucigramas/diario' : '/crucigramas/envios';
+  const salida = rutaMapa(donde) ?? (donde?.kind === 'daily' ? '/crucigramas/diario' : '/crucigramas/envios');
   const base = `/crosswords/plays/${encodeURIComponent(play)}`;
   const salir = () => ctx.back(salida);
+  /** En experto, todo lo de un mapa se ve de noche. */
+  const deNoche = (node) => { if (experto) for (const n of [node, ...node.querySelectorAll('.cru-escenario')]) expertLook(n, donde.map); return node; };
 
-  let v = null, b = null, guia = null, capa = null, ocupada = false, acabado = false;    // v: PlayView · b: tablero · capa: secreta o final
+  let v = null, b = null, guia = null, burbuja = null, capa = null, ocupada = false, acabado = false;    // v: PlayView · b: tablero · burbuja: lo que dice el guía al empezar un gigante o un experto · capa: secreta o final
   const otras = {};                                                    // fila → { clue, image } cambiada con «Otra pista»
 
   ctx.onCleanup(() => ctx.tts?.cancel?.());
@@ -51,23 +55,24 @@ export default async function view(ctx) {
   /* ───────── cabecera ───────── */
   const titulo = h('span.cruc-cab__titulo'), sub = h('small');
   const emblema = h('span.cruc-cab__emblema', { aria: { hidden: 'true' } });
-  const estrellas = h('span.cru-chapa.cruc-cab__estrellas', { role: 'img' }, [1, 2, 3].map(() => iconNode('star')));
+  const estrellas = experto ? h('span.cru-chapa.cruc-cab__corona', { role: 'img', aria: { label: 'Vas a por una corona' } }, crownPic(true)) : h('span.cru-chapa.cruc-cab__estrellas', { role: 'img' }, [1, 2, 3].map(() => iconNode('star')));
   const monedas = h('span.cru-chapa.cruc-cab__monedas', iconNode('coin'), h('b', ''));
   const flecha = h('button.cru-mes__flecha.cruc-cab__volver', { type: 'button', aria: { label: 'Salir. Se guarda todo' }, 'on:click': () => { ctx.sfx.play('back'); salir(); } }, icon('atras', { size: null }));
   const cabecera = h('header.cru-cabecera', flecha, h('h1.cru-cabecera__titulo', emblema, h('span', titulo, sub)), estrellas, monedas);
   let brillan = 3;
   function pintarCabecera() {
-    const t = playTitle(v), n = crosswordStars(v.board);
-    titulo.textContent = t.title; sub.textContent = t.sub;
+    const t = playTitle(v), n = crosswordStars(v.board, v.kind);
+    titulo.textContent = t.title; sub.textContent = gigante ? `${v.board.rows.filter((r) => r.done).length} de ${v.board.rows.length} filas` : t.sub;
     if (!emblema.firstChild) emblema.append(mapIconEl(v.map, { size: null }));
-    [...estrellas.children].forEach((s, i) => { const on = i < n; if (!on && i < brillan && !reducedMotion()) animate(s, [{ transform: 'none' }, { transform: 'scale(1.6) rotate(20deg)' }, { transform: 'none' }], { duration: 420 }); s.classList.toggle('es-apagada', !on); });
+    if (!experto) [...estrellas.children].forEach((s, i) => { const on = i < n; if (!on && i < brillan && !reducedMotion()) animate(s, [{ transform: 'none' }, { transform: 'scale(1.6) rotate(20deg)' }, { transform: 'none' }], { duration: 420 }); s.classList.toggle('es-apagada', !on); });
     brillan = n;
-    estrellas.setAttribute('aria-label', `Vas a por ${n} ${n === 1 ? 'estrella' : 'estrellas'} de 3`);
+    if (!experto) estrellas.setAttribute('aria-label', `Vas a por ${n} ${n === 1 ? 'estrella' : 'estrellas'} de 3`);
     monedas.lastChild.textContent = fmtNumber(v.coins); monedas.setAttribute('aria-label', `${fmtNumber(v.coins)} monedas`); monedas.setAttribute('role', 'img');
   }
 
   /* ───────── ayudas ───────── */
-  const ayudas = helpsArt({ counts: { letter: 0, column: 0, sweep: 0, word: 0 }, onHelp: (kind) => { if (kind === 'secret') secreta(); else ayudar(kind); } });
+  const conAyudas = allowsHelps(donde?.kind);          // en experto no las hay, ni «¡Ya la sé!»: ni botones ni su hueco
+  const ayudas = helpsArt({ counts: { letter: 0, column: 0, sweep: 0, word: 0 }, secret: gigante ? 'la frase secreta' : undefined, onHelp: (kind) => { if (kind === 'secret') secreta(); else ayudar(kind); } });
   const mano = (extra) => ayudas.update({ counts: { ...v.bag, ...extra }, off: [...(v.board.secret.known || keyRow(v.board) < 0 ? ['column'] : []), ...(v.board.secret.known ? ['secret'] : [])] });
   const vacia = () => HELP_IDS.every((k) => !v.bag[k]);
 
@@ -76,13 +81,13 @@ export default async function view(ctx) {
     openHelps(ctx, { kind, onBag: (bag, k) => { v.bag = bag; v.coins = ctx.session.me?.coins ?? v.coins; pintarCabecera(); ayudas.update({ counts: { ...bag, [k]: bag[k] - 1 } }); ayudas.earn(k, bag[k], null); } });
   }
   async function ayudar(kind) {
-    if (ocupada || !v || v.board.done || capa) return;
+    if (!conAyudas || ocupada || !v || v.board.done || capa) return;
     if (!v.bag[kind]) { sinAyuda(kind); return; }
     if (b.guessing) b.closeSecret();
     let { row, cell } = b.selected;
     if (kind !== 'column' && v.board.rows[row].done) { const libre = v.board.rows.findIndex((r) => !r.done); if (libre < 0) return; b.select(libre); ({ row, cell } = b.selected); }
     // la Llave es para la secreta: si la letra de esta fila ya se ve, va a la siguiente que falte
-    if (kind === 'column') { row = keyRow(v.board, row); if (row < 0) { b.note('Ya se ven todas las letras de la secreta'); return; } }
+    if (kind === 'column') { row = keyRow(v.board, row); if (row < 0) { b.note(gigante ? 'Ya se ven todas las letras de la frase' : 'Ya se ven todas las letras de la secreta'); return; } }
     const fila = v.board.rows[row];
     if (kind === 'sweep' && fila.removed.length) { b.note('En esta fila ya has pasado la Escoba'); return; }
     if (kind === 'word') {
@@ -110,7 +115,7 @@ export default async function view(ctx) {
     } finally { ocupada = false; }
   }
   // en el ordenador, las ayudas también están en los números del 1 al 5
-  ctx.keys(Object.fromEntries([...HELP_IDS, 'secret'].map((kind, i) => [String(i + 1), () => { if (capa || !b) return false; if (kind === 'secret') secreta(); else ayudar(kind); return undefined; }])));
+  if (conAyudas) ctx.keys(Object.fromEntries([...HELP_IDS, 'secret'].map((kind, i) => [String(i + 1), () => { if (capa || !b) return false; if (kind === 'secret') secreta(); else ayudar(kind); return undefined; }])));
   ctx.keys({ Escape: () => { if (b?.guessing) b.closeSecret(); else salir(); } });
 
   /* ───────── hablar con el servidor ───────── */
@@ -134,12 +139,16 @@ export default async function view(ctx) {
     const final = finalDe(r);
     if (final !== undefined) { terminar(final, animado); return; }
     guia?.paso(v);
+    if (r.board.rows.some((x, i) => x.done && !antes.board.rows[i]?.done)) burbuja?.fin();
     if (r.outcome?.type === 'secret' && r.outcome.status === 'right') { await animado; ensenarSecreta(); return; }
     if (r.outcome?.type === 'word' && r.outcome.status === 'wrong') {
       const fila = v.board.rows[r.outcome.row];
-      if (fila.tries >= FALLOS && fila.tries > (antes.board.rows[r.outcome.row]?.tries ?? 0) && vacia()) animado.then(() => { if (!ctx.signal.aborted && b.selected.row === r.outcome.row) b.offer(r.outcome.row); });
+      if (fila.tries >= FALLOS && fila.tries > (antes.board.rows[r.outcome.row]?.tries ?? 0) && (!conAyudas || vacia())) animado.then(() => { if (!ctx.signal.aborted && b.selected.row === r.outcome.row) b.offer(r.outcome.row); });
     }
     await animado;
+    // una hoja entera: se dice, que el tablero va a pasar solo a la otra
+    const hojas = gigante ? v.board.sheets ?? [] : [], entera = (x, hoja) => x.rows.slice(hoja.from, hoja.to).every((y) => y.done), i = hojas.findIndex((hoja) => entera(v.board, hoja) && !entera(antes.board, hoja));
+    if (i >= 0 && b && !capa) { cruSfx.play('sello'); b.note(`¡Hoja ${i + 1} terminada! Ya solo queda la otra`, { ms: 5000 }); }
   }
 
   async function otraPista(row) {
@@ -154,7 +163,7 @@ export default async function view(ctx) {
   }
 
   /* ───────── la secreta y el final ───────── */
-  function secreta() { if (ocupada || capa || !v || v.board.done) return; if (b.guessing) { b.closeSecret(); return; } if (b.askSecret()) guia?.callar(); }
+  function secreta() { if (!conAyudas || ocupada || capa || !v || v.board.done) return; if (b.guessing) { b.closeSecret(); return; } if (b.askSecret()) { guia?.callar(); burbuja?.fin(); } }
   function ensenarSecreta() {
     ctx.sfx.play('correct', { combo: 3 });
     capa = verSecreta(ctx, { root, board: b, view: v, onReport: v.message?.canReport ? queja : null, onClose: () => { capa = null; b.start(); guia?.paso(v); } });
@@ -163,12 +172,12 @@ export default async function view(ctx) {
 
   async function terminar(finished, animado) {
     acabado = true;
-    b.setBusy(true); if (b.guessing) b.closeSecret(); guia?.fin(); guia = null;
-    borrarBorrador(); olvidar(); if (finished?.first || finished?.newStars) marcarHecho(play);
+    b.setBusy(true); if (b.guessing) b.closeSecret(); guia?.fin(); guia = null; burbuja?.fin();
+    borrarBorrador(); olvidar(); if (finished?.first || finished?.newStars || finished?.crown?.new) marcarHecho(play);
     ctx.session.refresh();                       // monedas, nivel y avisos al día, sin esperar
     await Promise.all([animado, new Promise((r) => { ctx.timeout(r, 650); }), ...(finished ? [mirarLoSiguiente(finished)] : [])]);
     if (ctx.signal.aborted) return;
-    faltaSello = !!finished?.mapDone;
+    faltaSello = !!(finished?.mapDone || finished?.crown?.mapDone);
     if (finished) ensenarFinal(finished, true); else ensenarSinPremio();
   }
   /** Tras uno enviado (o el último de un mapa), qué toca después. Si tarda o no se sabe, el final sale sin ello. Tras el diario no se ofrece nada: se vuelve. */
@@ -184,12 +193,15 @@ export default async function view(ctx) {
     })().catch(() => { /* sin «Seguir en…» */ });
     await Promise.race([pide, new Promise((r) => { ctx.timeout(r, 2500); })]);
   }
-  /** El momento de completar un mapa: el sello, el que se enciende y a por él. */
+  /** El momento de completar un mapa: el sello, el que se enciende y a por él. Si se le abren el gigante y el experto, los cuenta. */
   let faltaSello = false;
   function ensenarSello() {
+    const f = v.finished ?? v.last ?? {};
     faltaSello = false;
     capa?.close();
-    verMapaCompleto(ctx, { root, view: v, maps: luego.maps, siguiente: luego.siguiente, album: () => ctx.navigate('/crucigramas/mapas', { replace: true }), ir: (id) => ctx.navigate(`/crucigramas/mapas/${id}`, { replace: true }) });
+    const mapa = () => ctx.navigate(salida, { replace: true });
+    if (experto) { deNoche(verMapaCoronado(ctx, { root, view: v, mapa }).el); return; }
+    verMapaCompleto(ctx, { root, view: v, maps: luego.maps, gigante: f.openedGiant ?? null, experto: f.openedExpert ?? null, mapa, jugar: (id) => ctx.navigate(`/crucigramas/jugar/${id}`, { replace: true }), siguiente: luego.siguiente, album: () => ctx.navigate('/crucigramas/mapas', { replace: true }), ir: (id) => ctx.navigate(`/crucigramas/mapas/${id}`, { replace: true }) });
   }
   function ensenarFinal(finished, nuevo) {
     capa?.close();
@@ -198,12 +210,12 @@ export default async function view(ctx) {
       root, board: b, view: v, finished, nuevo,
       acciones: {
         // «Volver al mapa» lleva al mapa también si se entró con «¡Jugar!» desde el inicio: ahí se ve avanzar
-        ...(sigue && donde?.kind === 'map' ? { volverTexto: 'Volver al mapa', volver: () => (detras === salida ? salir() : ctx.navigate(salida, { replace: true })) } : { volverTexto: 'Volver', volver: salir }),
-        sello: faltaSello && sigue && luego ? ensenarSello : null,
+        ...(sigue && rutaMapa(donde) ? { volverTexto: 'Volver al mapa', volver: () => (detras === salida.split('?')[0] ? salir() : ctx.navigate(salida, { replace: true })) } : { volverTexto: 'Volver', volver: salir }),
+        sello: faltaSello && sigue && (luego || experto) ? ensenarSello : null,
         seguir: sigue ? luego?.seguir ?? null : null,
         siguiente: !sigue ? null : (id) => ctx.navigate(`/crucigramas/jugar/${id}`, { replace: true }),
         otra: !sigue ? null : () => { capa.close(); capa = null; abrir({ again: true }); },
-        enviar: !sigue || v.kind === 'sent' ? null : enviar,
+        enviar: sigue && allowsSending(v.kind) ? enviar : null,
         contestar: sigue && v.message?.canReply && v.sent?.from?.id ? () => ctx.navigate('/crucigramas/mensaje', { query: { para: v.sent.from.id } }) : null,
         queja: v.message?.canReport ? queja : null,
         mirar: () => {
@@ -212,6 +224,7 @@ export default async function view(ctx) {
         },
       },
     });
+    deNoche(capa.el);
   }
   /** «Esto no me ha gustado»: el mensaje desaparece, así que se vuelve a la bandeja. */
   async function queja() {
@@ -244,7 +257,8 @@ export default async function view(ctx) {
     // mientras llega, el escenario de su mapa y Lumi buscando fichas: nunca una pantalla en blanco
     const espera = h('div.cru-partida.cruc-espera', donde?.map ? stageEl(donde.map, { zone: donde.zone ?? 1 }) : null, h('p.cruc-espera__texto', { role: 'status' }, 'Colocando las fichas…'));
     if (donde?.map) applyMapPalette(espera, donde.map);
-    b?.destroy(); b = null; capa = null; guia?.fin(); guia = null; acabado = false;
+    deNoche(espera);
+    b?.destroy(); b = null; capa = null; guia?.fin(); guia = null; burbuja?.fin(); acabado = false;
     mount(root, espera);
     let r;
     try {
@@ -264,7 +278,7 @@ export default async function view(ctx) {
     const motivo = e?.details?.reason;
     if (retirado(e)) { yaNoEsta(); return; }
     if (e?.code === 'locked' && !offReason(e)) {
-      const texto = { map: 'Este mapa todavía está cerrado', zone: 'Esta zona todavía está cerrada', not_yet: 'Este día todavía no ha llegado' }[motivo] ?? e.message;
+      const texto = { map: 'Este mapa todavía está cerrado', zone: 'Esta zona todavía está cerrada', not_yet: 'Este día todavía no ha llegado', giant: 'El gigante todavía está cerrado', expert: 'El nivel experto todavía está cerrado' }[motivo] ?? e.message;
       toast(texto, { type: 'info' }); ctx.navigate(motivo === 'map' ? '/crucigramas/mapas' : salida, { replace: true }); return;
     }
     mount(root, h('div.cruc.cruc-juego__fallo', fallo(ctx, e, () => abrir()), Button({ label: 'Volver', variant: 'ghost', sound: 'back', onClick: salir })));
@@ -273,25 +287,29 @@ export default async function view(ctx) {
   function leerBorrador() { try { const x = JSON.parse(sessionStorage.getItem(clave)); return x?.p === v.puzzle ? x.d : null; } catch { return null; } }
 
   function montar(r, again) {
-    v = r; brillan = crosswordStars(v.board);
+    v = r; brillan = crosswordStars(v.board, v.kind);
     for (const k of Object.keys(otras)) delete otras[k];
     ctx.setTitle(`${playTitle(v).title} · ${playTitle(v).sub}`);
     pintarCabecera(); mano();
     const terminado = v.board.done;
     b = CrosswordBoard(ctx, {
-      view: conOtras(v.board), map: v.map, zone: v.zone ?? 1, header: cabecera, helps: ayudas.el, readOnly: terminado, drafts: again || v.renewed ? null : leerBorrador(),
+      view: conOtras(v.board), map: v.map, zone: v.zone ?? 1, header: cabecera, helps: conAyudas ? ayudas.el : null, phrase: gigante, readOnly: terminado, drafts: again || v.renewed ? null : leerBorrador(),
       secretPrize: () => v.secretPrize,
       onWord: async (row, word) => { recibir(await enFila(() => ctx.api.post(`${base}/word`, { row, word }, { signal: ctx.signal, silent429: true }))); },
-      onSecret: async (word) => { await recibir(await enFila(() => ctx.api.post(`${base}/secret`, { word }, { signal: ctx.signal, silent429: true }))); },
+      onSecret: !conAyudas ? null : async (word) => { await recibir(await enFila(() => ctx.api.post(`${base}/secret`, { word }, { signal: ctx.signal, silent429: true }))); },
       onSecretMode: (on) => { ayudas.el.querySelector('.cru-ayuda--secret')?.classList.toggle('es-puesta', on); },
-      onOtherClue: otraPista, leadIn: () => guia?.porLeer(),
+      onOtherClue: experto ? null : otraPista, leadIn: () => guia?.porLeer() ?? burbuja?.porLeer(),
       onDraft: (d) => { try { if (Object.keys(d).length) sessionStorage.setItem(clave, JSON.stringify({ p: v.puzzle, d })); else sessionStorage.removeItem(clave); } catch { /* modo privado */ } },
     });
     if (!terminado) b.setClues(v.clues);
+    deNoche(b.el);
     mount(root, b.el);
     if (terminado) { v.last ? repasar() : ensenarSinPremio(); return; }
     if (v.renewed) { borrarBorrador(); b.note('Este crucigrama ha cambiado: empieza de nuevo', { ms: 6000 }); }
     if (esPrimera(v)) { guia = tutorial(ctx, { board: b, helps: ayudas.el, el: b.el, map: v.map }); guia.paso(v); }
+    const hechas = v.board.rows.filter((x) => x.done).length, faltan = v.board.rows.length - hechas;
+    if (gigante && hechas) b.note(`¡A seguir! ${faltanFilas(faltan)}`, { ms: 5000 });
+    else if ((gigante || experto) && !hechas && firstTime(ctx, `jugar-${donde.kind}`)) burbuja = guideBubble(ctx, { el: b.el, map: v.map, text: gigante ? 'Es enorme: va en dos hojas. Puedes dejarlo y seguir otro día.' : 'Aquí no hay ayudas, pero las letras buenas se quedan.', onEnd: () => { burbuja = null; } });
     entrar();
   }
   /** Las filas llegan una detrás de otra y se empieza a escribir ya, sin esperar a que acaben. */
@@ -307,7 +325,11 @@ export default async function view(ctx) {
   async function repasar() {
     b.reveal(); b.setBusy(true);
     let next = null;
-    if (donde?.kind === 'map') { try { const m = await ctx.api.get(`/crosswords/maps/${donde.map}`, { signal: ctx.signal, retries: 0 }); next = siguienteDe(m.levels, donde.n)?.play ?? null; } catch { /* sin «Siguiente» */ } }
+    if (donde?.kind === 'map' || experto) { try {
+      const m = await ctx.api.get(`/crosswords/maps/${donde.map}`, { signal: ctx.signal, retries: 0 });
+      next = (experto ? siguienteCorona(m.levels, donde.n)?.expert.play : siguienteDe(m.levels, donde.n)?.play) ?? null;
+      if (experto && m.map.expert) v.last = { ...v.last, crown: { new: false, count: m.map.expert.crowns, total: CROSSWORDS.perMap, mapDone: false } };
+    } catch { /* sin «Siguiente» */ } }
     await mirarLoSiguiente({ next });
     if (!ctx.signal.aborted) ensenarFinal({ ...v.last, next }, false);
   }

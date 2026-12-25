@@ -1,0 +1,10 @@
+/* Muestra de los gigantes y del nivel experto (solo /dev/gigantes.html). */
+body { overflow: auto; }
+.gig-marcos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.1rem; padding: 1.4rem; background: linear-gradient(160deg, #1B2A52, #101A36); color: #fff; }
+.gig-marcos figure { margin: 0; display: grid; justify-items: center; gap: .5rem; padding: 1rem .6rem .8rem; border-radius: 1.1rem; background: rgba(255, 255, 255, .08); }
+.gig-marcos figure > div { display: flex; align-items: center; gap: 1rem; } .gig-marcos figure span { display: grid; gap: .7rem; }
+.gig-marcos figcaption { font: 700 .95rem/1.2 var(--font-body); text-align: center; color: #D7E0F7; } .gig-marcos b { display: block; font: 600 1.15rem/1.2 var(--font-display); color: #fff; }
+.gig-rejilla { display: flex; flex-wrap: wrap; gap: .5rem; padding: 1rem; background: #1B2A52; }
+.gig-hitos { display: grid; grid-template-columns: repeat(var(--n, 2), max-content); gap: .8rem 2rem; padding: 1rem; background: #5B8F7B; } .gig-hitos > div { display: flex; gap: .6rem; }
+.gig-coronas { display: grid; gap: 1.4rem; padding: 1.4rem; background: linear-gradient(160deg, #2E2163, #150D38); } .gig-coronas > div { display: flex; flex-wrap: wrap; gap: 1.6rem; align-items: center; }
+.gig-corona { display: flex; flex-wrap: wrap; justify-content: center; align-items: end; gap: 2.5rem; padding: 2rem; min-height: 100dvh; box-sizing: border-box; background: linear-gradient(160deg, #37207A, #140A33); }

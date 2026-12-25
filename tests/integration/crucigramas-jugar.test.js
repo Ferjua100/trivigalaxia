@@ -40,7 +40,7 @@ test('resumen y mapa de quien empieza: tres mapas abiertos, una zona, y sin secr
   const { map, levels } = await solo.ok(ana.client.get('/api/crosswords/maps/barrio'));
   assert.equal(map.id, 'barrio');
   assert.deepEqual([levels.length, levels[0].open, levels[5].open], [20, true, false]);
-  assert.deepEqual(Object.keys(levels[0]).sort(), ['n', 'open', 'play', 'rows', 'stars', 'started', 'zone']);
+  assert.deepEqual(Object.keys(levels[0]).sort(), ['expert', 'n', 'open', 'play', 'rows', 'stars', 'started', 'zone']);
   await solo.fails(ana.client.get('/api/crosswords/maps/pirata2'), 404, 'not_found');
 });
 
@@ -271,7 +271,7 @@ test('perfil y estadísticas: sus marcas, y en un perfil ajeno solo si son amigo
   await solo.finish(ana, 'barrio-01');
   await solo.finish(ana, 'd-2026-01-12');
   const { crosswords } = await solo.ok(ana.client.get('/api/stats'));
-  assert.deepEqual(crosswords, { done: 1, stars: 3, maps: 0, secrets: 0, clean: 2, dailyStreak: 1, bestDailyStreak: 1, online: 0, wins: 0 });
+  assert.deepEqual(crosswords, { done: 1, stars: 3, maps: 0, secrets: 0, clean: 2, dailyStreak: 1, bestDailyStreak: 1, online: 0, wins: 0, giants: 0, crowns: 0 });
   assert.equal(solo.services.profile.get(leo, ana.username).crosswords, null);
   assert.equal(solo.services.profile.get(ana, ana.username).crosswords.done, 1);
 });

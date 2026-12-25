@@ -6,6 +6,7 @@
 //
 //   .cruc-inicio
 //     .cruc-hero       escena del mapa · nivel que toca · «¡Seguir!»
+//     .cruc-aviso-gig  el gigante que se acaba de abrir (o a medias), mientras no sea lo que ya propone el hero (docs/CRUCIGRAMAS.md §13.9)
 //     .cruc-dia        el de hoy, con la racha
 //     .cruc-bolsa      ayudas guardadas y barra de «cada 3»
 //     .cruc-puertas    amigos · online
@@ -22,31 +23,42 @@ import { GuideSwitch } from '/js/ui/guides.js';
 import { line } from '/js/art/guias/frases/index.js';
 import { monthArtEl } from '/js/art/crucigramas/diario.js';
 import { CROSSWORDS, HELP_IDS } from '/shared/crosswords.js';
-import { cruCss, diaTexto, fallo, helpName, inicio, inicioGuardado, mapaActual, pantalla, siguienteDe } from './cruci-partida/comun.js';
+import { cruCss, deMapa, diaTexto, estadoGigante, fallo, gigantesPorHacer, helpName, inicio, inicioGuardado, mapaActual, pantalla, siguienteDe } from './cruci-partida/comun.js';
 import { openHelps } from './cruci-partida/ayudas.js';
+import { crownPic, expertLook, giantPic, useExtraCss } from './cruci-partida/especiales.js';
 import { CommonPrizes } from './inicio/premios.js';
 
 export default async function view(ctx) {
-  await cruCss('inicio');
+  await Promise.all([cruCss('inicio'), useExtraCss()]);
   const el = pantalla('cruc-inicio');
   const premios = CommonPrizes(ctx);       // premio diario, misiones, cofres y logros: son de la cuenta, no de un juego
   let datos = inicioGuardado(ctx), toca = null, pintado = false;
+
+  /** Con todo lo normal hecho: el primer gigante que falte y, si no, un mapa en el que queden coronas. */
+  function voluntario() {
+    const [g] = gigantesPorHacer(datos.maps), m = g ?? datos.maps.find((x) => x.expert?.open && x.expert.crowns < CROSSWORDS.perMap);
+    return m ? { map: m.id, gigante: g ? g.giant : null } : null;
+  }
 
   const jugar = (play) => ctx.navigate(`/crucigramas/jugar/${play}`);
 
   /* ───────── seguir jugando ───────── */
   function hero() {
-    const d = datos, nuevo = d.done === 0 && !d.resume, map = d.resume?.map ?? toca?.map ?? mapaActual(d), info = mapInfo(map);
+    const d = datos, nuevo = d.done === 0 && !d.resume, extra = d.resume || toca ? null : voluntario(), map = d.resume?.map ?? toca?.map ?? extra?.map ?? mapaActual(d), info = mapInfo(map);
     const suyo = d.maps.find((m) => m.id === map), aMedias = d.resume;
     let titulo, texto, boton, sigue;
     if (aMedias) {
       const { rowsDone, rows, kind, n } = aMedias;
-      titulo = kind === 'daily' ? 'El de cada día' : kind === 'sent' ? (aMedias.message ? 'Un mensaje secreto para ti' : 'El que te ha enviado un amigo') : info.name;
-      texto = `${kind === 'map' ? `Nivel ${n} · ` : ''}${rowsDone} de ${rows} filas hechas`;
+      titulo = kind === 'daily' ? 'El de cada día' : kind === 'sent' ? (aMedias.message ? 'Un mensaje secreto para ti' : 'El que te ha enviado un amigo') : kind === 'giant' ? `El gigante ${deMapa(info.name)}` : info.name;
+      texto = `${kind === 'map' ? `Nivel ${n} · ` : kind === 'expert' ? `Experto · Nivel ${n} · ` : ''}${rowsDone} de ${rows} filas hechas`;
       boton = '¡Seguir!'; sigue = () => jugar(aMedias.play);
     } else if (toca) {
       titulo = info.name; texto = nuevo ? 'Escribe las palabras y descubre la que se esconde en la columna dorada' : `Nivel ${toca.n} · ${info.zones[toca.zone - 1]}`;
       boton = nuevo ? '¡Empezar!' : '¡Jugar!'; sigue = () => jugar(toca.play);
+    } else if (extra?.gigante) {
+      titulo = `El gigante ${deMapa(info.name)}`; texto = 'Es enorme: va en dos hojas'; boton = extra.gigante.started ? '¡Seguir!' : '¡Jugar!'; sigue = () => jugar(extra.gigante.play);
+    } else if (extra) {
+      titulo = info.name; texto = `Nivel experto · ${suyo.expert.crowns} de ${CROSSWORDS.perMap} coronas`; boton = 'Ver el mapa'; sigue = () => ctx.navigate(`/crucigramas/mapas/${map}?nivel=experto`);
     } else { titulo = info.name; texto = `${suyo?.done ?? 0} de ${CROSSWORDS.perMap} hechos`; boton = 'Ver el mapa'; sigue = () => ctx.navigate(`/crucigramas/mapas/${map}`); }
     const escena = h('div.cruc-hero__escena', { aria: { hidden: 'true' } });
     mapSceneEl(map, { animated: false }).then((s) => escena.append(s)).catch(() => {});
@@ -55,11 +67,23 @@ export default async function view(ctx) {
       h('div.cruc-hero__cuerpo',
         h('p.cruc-hero__antes', nuevo ? line('hello', '¡Hola! Soy Lumi. ¿Jugamos?') : aMedias ? 'Lo dejaste a medias' : 'Te toca'),
         h('h1.cruc-hero__titulo', mapIconEl(map, { size: null }), titulo), h('p.cruc-hero__texto', texto),
-        !nuevo && suyo && (!aMedias || aMedias.kind === 'map') ? h('div.cruc-hero__avance', { role: 'img', aria: { label: `${suyo.done} de ${CROSSWORDS.perMap} de este mapa` } }, h('i', { style: { '--v': suyo.done / CROSSWORDS.perMap } }), h('b', `${suyo.done}/${CROSSWORDS.perMap}`)) : null,
+        !nuevo && suyo && !extra && (!aMedias || aMedias.kind === 'map') ? h('div.cruc-hero__avance', { role: 'img', aria: { label: `${suyo.done} de ${CROSSWORDS.perMap} de este mapa` } }, h('i', { style: { '--v': suyo.done / CROSSWORDS.perMap } }), h('b', `${suyo.done}/${CROSSWORDS.perMap}`)) : null,
         h('div.cruc-hero__botones', Button({ label: boton, size: 'lg', class: 'cruc-hero__jugar', attrs: { 'data-autofocus': '', 'data-focus-key': 'seguir' }, onClick: sigue }),
           aMedias || !toca || nuevo ? null : Button({ label: 'Ver el mapa', size: 'sm', variant: 'ghost', onClick: () => ctx.navigate(`/crucigramas/mapas/${map}`) }))));
-    applyMapPalette(node, map);
+    if (aMedias?.kind === 'expert' || (extra && !extra.gigante)) expertLook(node, map); else applyMapPalette(node, map);
     return node;
+  }
+
+  /* ───────── un gigante esperando ───────── */
+  /** Se acaba de abrir, o lo dejó a medias por otra cosa. Si el botón grande ya lleva a él, no se repite. */
+  function gigante() {
+    const todos = gigantesPorHacer(datos.maps), propuesto = datos.resume?.kind === 'giant' ? datos.resume.map : datos.resume || toca ? null : voluntario()?.map;
+    const libres = todos.filter((m) => m.id !== propuesto), [m] = libres;
+    if (!m) return null;
+    const { giant } = m, nombre = mapInfo(m.id).name, mas = libres.length - 1;
+    return h('section.cruc-aviso-gig', { aria: { label: 'Crucigrama gigante' } }, h('span.cruc-aviso-gig__dibujo', { aria: { hidden: 'true' } }, giantPic(m.id, estadoGigante(giant))),
+      h('div.cruc-aviso-gig__texto', h('h2', giant.started ? 'Tu gigante te espera' : '¡Gigante abierto!'), h('p', `El gigante ${deMapa(nombre)}${mas ? ` y ${mas} más` : ''}`)),
+      Button({ label: giant.started ? 'Seguir' : 'Jugar', size: 'md', attrs: { 'data-focus-key': 'gigante' }, onClick: () => jugar(giant.play) }));
   }
 
   /* ───────── el de cada día ───────── */
@@ -101,7 +125,7 @@ export default async function view(ctx) {
       const info = mapInfo(m.id), foto = h('span.cruc-tira__foto', { aria: { hidden: 'true' } });
       mapStampEl(m.id).then((s) => foto.prepend(s)).catch(() => {});
       if (!m.open) foto.append(iconNode('candado'));
-      const n = h('button.cruc-tira__mapa', { type: 'button', class: { 'es-cerrado': !m.open }, 'on:click': () => { ctx.sfx.play('click'); ctx.navigate(m.open ? `/crucigramas/mapas/${m.id}` : '/crucigramas/mapas'); } }, foto, h('b', info.name), h('small', m.open ? `${m.done}/${CROSSWORDS.perMap}` : m.missing === 1 ? 'Te falta 1' : `Te faltan ${m.missing}`));
+      const n = h('button.cruc-tira__mapa', { type: 'button', class: { 'es-cerrado': !m.open }, 'on:click': () => { ctx.sfx.play('click'); ctx.navigate(m.open ? `/crucigramas/mapas/${m.id}` : '/crucigramas/mapas'); } }, foto, h('b', info.name), h('small', m.open ? [`${m.done}/${CROSSWORDS.perMap}`, m.expert?.crowns ? h('span.cruc-tira__coronas', { role: 'img', aria: { label: `, ${m.expert.crowns} ${m.expert.crowns === 1 ? 'corona' : 'coronas'}` } }, crownPic(true), String(m.expert.crowns)) : null] : m.missing === 1 ? 'Te falta 1' : `Te faltan ${m.missing}`));
       applyMapPalette(n, m.id);
       return h('li', n);
     };
@@ -110,8 +134,8 @@ export default async function view(ctx) {
 
   function pintar() {
     const lado = h('div.cruc-inicio__lado', diario(), bolsa(), premios.el);
-    mount(el, h('div.cruc-inicio__rejilla', h('div.cruc-inicio__centro', hero(), puertas(), tira()), lado));
-    if (!pintado) { pintado = true; fx.stagger([...el.querySelectorAll('.cruc-hero, .cruc-dia, .cruc-bolsa, .cruc-puertas, .cruc-tira')]); }
+    mount(el, h('div.cruc-inicio__rejilla', h('div.cruc-inicio__centro', hero(), gigante(), puertas(), tira()), lado));
+    if (!pintado) { pintado = true; fx.stagger([...el.querySelectorAll('.cruc-hero, .cruc-aviso-gig, .cruc-dia, .cruc-bolsa, .cruc-puertas, .cruc-tira')]); }
   }
 
   /** El nivel que toca en el mapa por el que va. Si no se sabe, el botón lleva al mapa. */

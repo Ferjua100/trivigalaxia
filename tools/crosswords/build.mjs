@@ -5,11 +5,12 @@
 //   node tools/crosswords/build.mjs                      lee content/crosswords/*.json y escribe content/crosswords.puzzles.json
 //   node tools/crosswords/build.mjs --bancos <carpeta> --salida <archivo>     lo mismo con otros sitios
 //   node tools/crosswords/build.mjs --comprobar          no escribe: dice si lo que hay está bien y es lo que sale de los bancos
-//   node tools/crosswords/build.mjs --ver pirata-07      pinta uno (o varios) con su solución
+//   node tools/crosswords/build.mjs --ver pirata-07      pinta uno (o varios) con su solución; «g-pirata», el gigante
 //
 // Lo montado solo nombra palabras («esta, por esta letra»). Las pistas, las curiosidades y las frases se leen del banco al
 // arrancar, así que corregir un texto NO cambia ningún tablero ni obliga a montar de nuevo; poner, quitar o cambiar de `z`
 // una palabra, sí. El archivo lleva las soluciones: vive en content/, que nunca se sirve.
+// Los gigantes (§13) van aparte, en crosswords.giants.json junto al otro: montarlos no toca nada de lo demás.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,6 +18,7 @@ import { parseArgs } from 'node:util';
 import { createRng } from '../../server/lib/rng.js';
 import { addDays, dayDiff, weekdayOf } from '../../server/lib/dates.js';
 import { CROSSWORDS, CROSSWORD_MAP_IDS, boardLayout, boardText, mapPuzzleId, dailyPuzzleId } from '../../shared/crosswords.js';
+import { buildGiants, drawGiant, stringifyGiants } from './especiales.mjs';
 import { readBanks, checkBank, isOfTheme, sameFamily, saidIn, says } from './bank.mjs';
 
 export const PUZZLES_VERSION = 1;
@@ -360,11 +362,16 @@ function main() {
   const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
   const { values, positionals } = parseArgs({ allowPositionals: true, options: { bancos: { type: 'string' }, salida: { type: 'string' }, comprobar: { type: 'boolean' }, ver: { type: 'boolean' }, 'de-prueba': { type: 'boolean' } } });
   const dir = resolve(values.bancos ?? join(root, 'content/crosswords')), file = resolve(values.salida ?? join(root, 'content/crosswords.puzzles.json'));
+  const giantsFile = join(dirname(file), 'crosswords.giants.json'), readGiants = () => (existsSync(giantsFile) ? readFileSync(giantsFile, 'utf8') : null);
   const { banks, missing } = readBanks(dir);
   const full = !values['de-prueba'];     // con un banco de prueba no se exigen los doce mapas ni las 220 palabras
   if (values.ver) {
     const puzzles = JSON.parse(readFileSync(file, 'utf8'));
-    for (const id of positionals) { const p = findPuzzle(puzzles, id); console.log(p ? `${id}  ${draw(p)}\n` : `${id}: no existe\n`); }
+    const giants = JSON.parse(readGiants() ?? '{"maps":{}}').maps;
+    for (const id of positionals) {
+      const giant = /^g-(.+)$/.exec(id), p = giant ? giants[giant[1]] : findPuzzle(puzzles, id);
+      console.log(p ? `${id}  ${giant ? drawGiant(p) : draw(p)}\n` : `${id}: no existe\n`);
+    }
     return 0;
   }
   if (missing.length && (full || missing.length === CROSSWORD_MAP_IDS.length)) { console.error(`Faltan bancos en ${dir}: ${missing.join(', ')}`); return 1; }
@@ -380,14 +387,20 @@ function main() {
   errors.forEach((e) => console.error(`ERROR ${e}`));
   console.log(JSON.stringify(info, null, 1));
   if (errors.length) return 1;
+  const special = buildGiants(banks, puzzles), giants = stringifyGiants(special.giants);
+  special.errors.forEach((e) => console.error(`ERROR ${e}`));
+  console.log(`Gigantes montados: ${Object.keys(special.giants.maps).join(', ') || 'ninguno'}${special.missing.length ? ` · sin escribir: ${special.missing.join(', ')}` : ''}`);
   if (values.comprobar) {
     const same = existsSync(file) && readFileSync(file, 'utf8') === text;
     console.log(same ? 'Lo montado es lo que sale de los bancos.' : `Lo de ${file} no es lo que sale de los bancos: vuelve a montar con node tools/crosswords/build.mjs`);
-    return same ? 0 : 1;
+    const sameGiants = (readGiants() ?? stringifyGiants({ ...special.giants, maps: {} })) === giants;
+    console.log(sameGiants ? 'Los gigantes, también.' : `Los gigantes de ${giantsFile} no son los que salen de los bancos: vuelve a montar con node tools/crosswords/build.mjs`);
+    return same && sameGiants && !special.errors.length ? 0 : 1;
   }
   writeFileSync(file, text);
-  console.log(`Escrito ${file} (${Math.round(text.length / 1024)} KB)`);
-  return 0;
+  writeFileSync(giantsFile, giants);
+  console.log(`Escrito ${file} (${Math.round(text.length / 1024)} KB) y ${giantsFile}`);
+  return special.errors.length ? 1 : 0;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) process.exitCode = main();

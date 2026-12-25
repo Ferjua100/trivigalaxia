@@ -3,6 +3,7 @@
 // `purchases` y su evento 'purchase'.
 import { CHESTS, LEAGUES, POWERUPS, levelFromXp } from '../../shared/constants.js';
 import { CATALOG, findItem } from '../../shared/catalog.js';
+import { CROSSWORD_MAPS } from '../../shared/crosswords.js';
 import { errors } from '../lib/errors.js';
 import { gameDay, msUntilNextGameDay } from '../lib/dates.js';
 import { createRng } from '../lib/rng.js';
@@ -32,6 +33,7 @@ export function howToGet(obtain) {
     case 'achievement': return `Se consigue con el logro «${ACHIEVEMENTS_BY_ID.get(obtain.value)?.name ?? obtain.value}».`;
     case 'league': return `Se consigue al llegar a la liga ${LEAGUES.find((l) => l.id === obtain.value)?.name ?? obtain.value}.`;
     case 'chest': return 'Solo sale en los cofres. ¡Suerte!';
+    case 'giant': return `Completa el gigante de ${CROSSWORD_MAPS.find((map) => map.id === obtain.value)?.name ?? obtain.value}.`;
     default: return 'Todavía no se puede conseguir.';
   }
 }
@@ -96,7 +98,9 @@ export default function createShopService(ctx) {
     const result = {};
     for (const kind of ITEM_KINDS) {
       const mine = new Set(owned[kind]);
-      result[kind] = CATALOG[kind].map((item) => {
+      // el marco de un gigante que aún no está escrito no se puede ganar: no se enseña (docs/CRUCIGRAMAS.md §13)
+      const shown = CATALOG[kind].filter(({ id, obtain }) => obtain.type !== 'giant' || mine.has(id) || ctx.services.crosswordContent.hasGiant(obtain.value));
+      result[kind] = shown.map((item) => {
         const has = mine.has(item.id);
         const price = priceFor(kind, item.id, item.obtain, offer);
         return {

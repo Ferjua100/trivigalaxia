@@ -88,3 +88,6 @@
 
 /* Lumi, en su propia capa: al moverse no obliga a repintar la ilustración de debajo. */
 .cru-sello__lumi, .cru-nivel__lumi, .cru-nivel__onda { will-change: transform; }
+
+/* ---------- experto (docs/CRUCIGRAMAS.md §13.9): el resto, en ./experto.css ---------- */
+.cru-nivel__corona { position: absolute; }

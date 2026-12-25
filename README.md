@@ -282,7 +282,7 @@ server/
   data/             misiones, logros, botín de los cofres
 shared/             constantes y catálogo que comparten servidor y cliente (servidos en /shared)
 content/            packs.manifest.json + packs/, image-questions/ y format-questions/ (un <id>.json por planeta): las preguntas
-                    crosswords/ (palabras y pistas, un <id>.json por mapa) y crosswords.puzzles.json (los crucigramas ya montados)
+                    crosswords/ (palabras y pistas, un <id>.json por mapa) crosswords.puzzles.json (los crucigramas ya montados) y crosswords.giants.json (los gigantes)
 public/             el cliente: index.html, css/, js/, fuentes, iconos, service worker
 tools/              validador de planetas, copias de seguridad, restablecer contraseñas, estadísticas
 tests/              unit/, integration/ y utilidades de test

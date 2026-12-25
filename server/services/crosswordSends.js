@@ -2,7 +2,7 @@
 // dos resultados. Aquí están la bandeja, los topes y los gestos; jugarlo es cosa de services/crosswords.js, que pregunta con
 // forPlay() y avisa con onDone(). Los mensajes secretos (§12, services/crosswordMessages.js) son un envío más: su `puzzle` es
 // 'm-<id>' y pasan por aquí para que compartan bandeja, topes y gestos.
-import { CROSSWORDS, SEND_GESTURES, parsePuzzleId } from '../../shared/crosswords.js';
+import { CROSSWORDS, SEND_GESTURES, allowsSending, parsePuzzleId } from '../../shared/crosswords.js';
 import { parseJson } from '../db/index.js';
 import { gameDay, toIso } from '../lib/dates.js';
 import { errors } from '../lib/errors.js';
@@ -167,10 +167,12 @@ export default function createCrosswordSendsService(ctx) {
   function send(user, play, toId) {
     assertOn();
     assertAllowed(user);
+    const asked = parsePuzzleId(play)?.kind;
+    if (asked === 'giant' || asked === 'expert') throw conflict('not_sendable', `${asked === 'giant' ? 'Los gigantes' : 'Los de experto'} no se pueden enviar. Prueba con otro crucigrama.`);
     const result = ctx.services.crosswords?.lastResult(user.id, play);
     const where = result && parsePuzzleId(result.puzzle);
     if (where?.kind === 'message') throw conflict('not_forwardable', 'Un mensaje secreto es solo para ti. Si quieres, escribe uno nuevo.');
-    if (!where || where.kind === 'online' || !content.get(result.puzzle)) throw conflict('not_finished', 'Primero termínalo tú y luego se lo envías.');
+    if (!where || !allowsSending(where.kind) || !content.get(result.puzzle)) throw conflict('not_finished', 'Primero termínalo tú y luego se lo envías.');
     const friend = users().getById(toId);
     assertReach(user, friend);
     const { puzzle, ...mark } = result;

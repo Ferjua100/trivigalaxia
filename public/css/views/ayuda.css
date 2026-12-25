@@ -99,4 +99,8 @@
 .ayuda-prueba { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
 .ayuda-prueba__box { --card-min: 3.4rem; --card-gap: .7rem; display: flex; flex-direction: column; align-items: center; gap: var(--sp-4); padding: var(--sp-4) clamp(.6rem, 2vw, 1.4rem) var(--sp-5); border-radius: var(--r-xl); background: rgba(3, 5, 25, .34); box-shadow: inset 0 0 0 1.5px var(--line); }
 .ayuda-prueba__box > .fmt-host { max-width: 40rem; }
+@media (max-width: 48rem) {      /* seis tipos no caben en una fila: de tres en tres, y el elegido se pinta él */
+  .ayuda-prueba .segmented { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); } .ayuda-prueba .segmented__thumb { display: none; } .ayuda-prueba .segmented__opt { padding-inline: .3rem; }
+  .ayuda-prueba .segmented__opt[aria-checked='true'] { background: linear-gradient(180deg, var(--accent-hi), var(--accent)); box-shadow: 0 3px 0 var(--accent-lo); }
+}
 .ayuda-prueba__q { margin: 0; font: 600 var(--fs-xl)/1.2 var(--font-display); text-align: center; color: var(--text); }

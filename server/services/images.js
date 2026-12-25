@@ -8,6 +8,7 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { WRITE_MAX_LENGTH, isNewFormat } from '../../shared/formats.js';
+import { isHands, publicHands } from '../../shared/hands.js';
 import { errors } from '../lib/errors.js';
 import { PHOTO_LIMITS, cleanPhoto } from '../lib/photo.js';
 import { normalizeText } from './custom/text.js';
@@ -123,7 +124,7 @@ export default function createImagesService(ctx) {
   const servedCards = (texts = [], refs = null, order = null, hidden = false) => toCards(cardTexts(texts, refs, order, hidden), refs && inOrder(refs, order));
 
   /**
-   * Los campos propios de los formatos nuevos, tal como los ve el jugador (docs/FORMATOS.md §3); {} en los de siempre.
+   * Los campos propios de los formatos nuevos, tal como los ve el jugador (docs/FORMATOS.md §3 y docs/HACER.md §3); {} en los de siempre.
    * @param {object} q pregunta interna
    * @param {{ left: number[], right: number[] }|number[]|null} [order] orden servido (el de la clave); sin él, el orden bueno: solo para el profe
    * @param {boolean} [hidden] sin los nombres de dibujo que dan la respuesta (ver tellsAnswer): mientras no se haya corregido
@@ -132,6 +133,7 @@ export default function createImagesService(ctx) {
     if (q.t === 'match') return { left: servedCards(q.l, q.li, order?.left, hidden), right: servedCards(q.r, q.ri, order?.right, hidden) };
     if (q.t === 'order') return { items: servedCards(q.o, q.oi, order, hidden), ends: q.ends ?? null };
     if (q.t === 'write') return { kind: q.kind, unit: q.unit ?? null, maxLength: WRITE_MAX_LENGTH[q.kind] ?? WRITE_MAX_LENGTH.text };
+    if (isHands(q)) return { hands: publicHands(q) };
     return {};
   }
 

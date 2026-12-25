@@ -131,7 +131,7 @@ test('cuántas salen: mitad y mitad en un planeta de mapas; en los demás, dentr
     for (const formats of [1, true]) { const old = pick({ formats }); assert.ok(old.length === 10 && !old.some(isTap) && count(old, isCards) <= 3); }
     assert.ok(!pick({ formats: 0 }).some((q) => isNewFormat(q.t)));
     assert.ok(!pick({ cards: false }).some(isCards));
-    assert.deepEqual([isTap(pick({ count: 1, taps: 1 })[0]), isTap(pick({ count: 1, taps: 0 })[0])], [true, false]);
+    assert.deepEqual([isTap(pick({ count: 1, own: 1 })[0]), isTap(pick({ count: 1, own: 0 })[0])], [true, false]);
   }
   const few = pick({ count: 130 }); // hay 10 de tocar, 10 de tarjetas (las que llevan dibujo) y 100 de elegir
   assert.deepEqual([few.length, count(few, isTap), new Set(few.map((q) => q.id)).size], [120, 10, 120]);

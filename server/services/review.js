@@ -5,10 +5,9 @@
 // sonido si las ha apagado el profe o el propio jugador en Ajustes (docs/SONIDO.md §3).
 import { SOLO_MODES } from '../../shared/constants.js';
 import { knowsFormat } from '../../shared/formats.js';
-import { tapShare } from '../../shared/maps.js';
 import { soundCap } from '../../shared/sounds.js';
 import { createRng } from '../lib/rng.js';
-import { formatCap, isSpecial, isSpecialOnMaps, mixFormats, spreadFormats } from './questions.js';
+import { mixFormats } from './questions.js';
 
 /**
  * @param {{ db: import('better-sqlite3').Database, now: () => number, services: any }} ctx
@@ -94,8 +93,8 @@ export default function createReviewService(ctx) {
     const shuffled = createRng().shuffle(candidates).map((row) => questions.getQuestion(row.questionId)).filter((q) => knowsFormat(formats, q.t) && (sounds || !q.snd));
     const onlyTeacherPacks = candidates.every((row) => questions.isProviderPack(row.packId));
     if (onlyTeacherPacks) return shuffled.slice(0, count);
-    const onMaps = questions.isMapGame([...new Set(shuffled.map((q) => q.packId))]);
-    return spreadFormats(mixFormats(shuffled, count, formatCap(count), soundCap(count), onMaps ? tapShare(count) : null), null, onMaps ? isSpecialOnMaps : isSpecial);
+    const rule = questions.mixOf([...new Set(shuffled.map((q) => q.packId))], formats);
+    return rule.spread(createRng().shuffle(mixFormats(shuffled, count, rule.cap(count), soundCap(count), rule.share(count), rule.own ?? undefined)));
   }
 
   return { pending, count, summary, pick };

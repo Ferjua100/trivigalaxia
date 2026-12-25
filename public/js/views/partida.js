@@ -11,7 +11,7 @@
 //
 //   · question  reloj en marcha (TimerRing sincronizado con remainingMs); al llegar a 0 se envía answer:null.
 //   · feedback  corrección con veredicto, puntos volando, racha, explicación con Lumi y botón «Siguiente».
-//   · unir, ordenar, escribir y tocar el mapa: la pieza FormatBoard; su «Comprobar» va en el pie, junto a los comodines. Al agotarse el
+//   · unir, ordenar, escribir, tocar el mapa, poner el reloj y pagar: la pieza FormatBoard; su «Comprobar» va en el pie, junto a los comodines. Al agotarse el
 //     tiempo se manda lo hecho hasta entonces, y lo hecho se recuerda por si se recarga la página.
 //   · contrarreloj: no hay «feedback» (el reloj global no para): corrección breve y siguiente pregunta sola;
 //     al llegar a 0 se llama a /finish. Al llegar al tope de la partida se avisa una sola vez y el anillo sigue sin saltos.
@@ -690,7 +690,7 @@ export default async function partida(ctx) {
       if (r.timedOut && !isHw()) { if (!ringEnded) sfx.play('timeUp'); showVerdict(null, { at: ui.card, duration: isTA() ? 600 : 1150 }); }
       else {
         sfx.play('wrong'); ctx.fx.shake(ui.card, { intensity: 5 });
-        showVerdict(false, { at: ui.card, duration: isTA() ? 600 : 1150, ...(r.near ? { text: '¡Casi!' } : ['write', 'tap'].includes(q.t) ? { text: '¡La próxima sale!' } : part ? { text: '¡Casi!', points: r.points || null, bonus: part } : {}) });
+        showVerdict(false, { at: ui.card, duration: isTA() ? 600 : 1150, ...(r.near ? { text: '¡Casi!' } : ['write', 'tap', 'clock', 'pay'].includes(q.t) ? { text: '¡La próxima sale!' } : part ? { text: '¡Casi!', points: r.points || null, bonus: part } : {}) });
       }
       ui.combo.set(0, { sound: false });
       ui.lumi.setMood('sad-soft', 2400);

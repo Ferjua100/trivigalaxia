@@ -9,13 +9,11 @@
 import { randomBytes } from 'node:crypto';
 import { DIFFICULTIES, DIFFICULTY_AUTO, partialPoints, pointsForAnswer } from '../../shared/constants.js';
 import { isNewFormat, knowsFormat, savedFormats, timeFactor } from '../../shared/formats.js';
-import { wantsTap } from '../../shared/maps.js';
 import { soundCap } from '../../shared/sounds.js';
 import { errors } from '../lib/errors.js';
 import { createRng } from '../lib/rng.js';
 import { adaptiveStep, createAdaptive, highestAllowed, maxDifficulty, startingDifficulty, survivalDifficulty } from './adaptive.js';
-import { isTap } from './maps.js';
-import { formatCap, isSpecial, isSpecialOnMaps } from './questions.js';
+import { formatCap, isSpecial } from './questions.js';
 import { canWalk, ladderAnswer, newLadder, settleLadder } from './solo/ladder.js';
 import { MODE_RULES, PHASES, SOLO_RULES, inactivityMsOf } from './solo/rules.js';
 
@@ -171,25 +169,27 @@ export function createSoloEngine(ctx) {
    */
   const fillMaxOf = (state) => (onlyProviderPacks(state) ? undefined : state.maxLevel);
 
-  const pick = (state, difficulty, count, excludeIds, { formats = savedFormats(state.formats), cards = true, taps, sounds: withSound = Boolean(state.sounds) } = {}) => questions.pickQuestions({
+  const pick = (state, difficulty, count, excludeIds, { formats = savedFormats(state.formats), cards = true, own, sounds: withSound = Boolean(state.sounds) } = {}) => questions.pickQuestions({
     userId: state.userId, packIds: state.packIds, difficulty, count, excludeIds, fill: true, fillMax: fillMaxOf(state), fillOnly: state.difficulties ?? null,
-    running: true, pools: state.pools ?? null, formats, cards, taps, sounds: withSound, type: MODE_RULES[state.mode].only,
+    running: true, pools: state.pools ?? null, formats, cards, own, sounds: withSound, type: MODE_RULES[state.mode].only,
   });
 
   /**
    * ¿Toca ya una de formato nuevo, o con sonido? Ni dos seguidas ni más de 3 (o 2) de cada 10. Con paquetes de profe manda lo que haya.
-   * Solo con planetas de mapas, una de cada dos es de tocar (`taps`) y no gastan el sitio de las otras (docs/MAPAS.md §7).
-   * @returns {{ formats: number, cards?: boolean, taps?: 0|1, sounds: boolean }} solo lo que la partida admite
+   * Solo con planetas de mapas, una de cada dos es de tocar, y solo con Tictac y Hucha, 4 de cada 10 son de hacer (`own`): no gastan el sitio de las
+   * otras (docs/MAPAS.md §7 y docs/HACER.md §6).
+   * @returns {{ formats: number, cards?: boolean, own?: 0|1, sounds: boolean }} solo lo que la partida admite
    */
   function roomFor(state) {
     const allowed = { formats: savedFormats(state.formats), sounds: Boolean(state.sounds) };
     if (onlyProviderPacks(state)) return allowed;
     const recent = state.answers.slice(1 - MIX_WINDOW);
-    if (knowsFormat(allowed.formats, 'tap') && questions.isMapGame(state.packIds)) {
-      const free = !isSpecialOnMaps(recent.at(-1));
+    const rule = questions.mixOf(state.packIds, allowed.formats);
+    if (rule.own) {
+      const free = !isSpecial(recent.at(-1)) || rule.own(recent.at(-1));
       return {
-        formats: allowed.formats, taps: wantsTap(recent.map((entry) => entry.t)) ? 1 : 0,
-        cards: free && recent.filter((entry) => isNewFormat(entry.t) && !isTap(entry)).length < formatCap(MIX_WINDOW),
+        formats: allowed.formats, own: rule.wants(state.answers.map((entry) => entry.t), state.total) ? 1 : 0,
+        cards: free && recent.filter((entry) => isNewFormat(entry.t) && !rule.own(entry)).length < rule.cap(MIX_WINDOW),
         sounds: allowed.sounds && free && recent.filter((entry) => entry.snd).length < soundCap(MIX_WINDOW),
       };
     }

@@ -190,6 +190,7 @@ describe('permisos e interruptor', () => {
       assert.ok(!body.packs.some((pack) => pack.id === 'dos'));
       const refused = await fails(ana, 'bd_start', {}, 'packs_short');
       assert.deepEqual(refused.details, { packIds: ['dos'] });
+      assert.equal(refused.message, `«${srv.services.packs.get('dos').name}» no se puede usar ahora. Elige otro.`);
     } finally { control({ packs: { dos: true } }); }
   });
   it('borrar la cuenta en plena partida: los demás siguen, sin su nombre', async () => {

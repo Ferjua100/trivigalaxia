@@ -73,7 +73,7 @@ export function frameCard(ctx, map, { onPut } = {}) {
     try {
       await ctx.api.post('/inventory/equip', { kind: 'frame', id });
       if (ctx.signal.aborted) return;
-      ctx.sfx.play('success'); poner.setLabel('¡Puesto!'); card.classList.add('esta-puesto');
+      ctx.sfx.play('unlock'); poner.setLabel('¡Puesto!'); card.classList.add('esta-puesto');
       poner.setAttribute('aria-disabled', 'true'); dicho.textContent = '¡Puesto!';      // sin apagarlo: perdería el foco
       ctx.session.refresh(); onPut?.();
     } catch (e) { if (e?.name !== 'AbortError') toast(e?.isNetwork ? 'Sin conexión. También puedes ponértelo en tu perfil.' : 'Ahora no se puede. Lo tienes en tu perfil.', { type: 'error' }); }

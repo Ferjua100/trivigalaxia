@@ -8,6 +8,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DIFFICULTY_IDS } from '../../shared/constants.js';
+import { makeHandsQuestions } from './hands.js';
 import { makeMapQuestions, writeMaps } from './maps.js';
 
 /** Planetas de prueba por defecto: dos gratuitos y uno de cada tipo de desbloqueo. */
@@ -130,6 +131,7 @@ export function makeManifestEntry(def, index) {
     unlock: def.unlock ?? { type: 'free' },
     ...(def.imageOnly && { imageOnly: true }),
     ...(def.maps && { maps: true }),
+    ...(def.hands && { hands: true }),
   };
 }
 
@@ -141,7 +143,9 @@ export function makeManifestEntry(def, index) {
  *   - soundQuestions: preguntas con sonido (ver makeSoundQuestions), o true para las 40 de prueba; se escribe también sounds.json
  *   - mapQuestions: preguntas de tocar el mapa (ver fixtures/maps.js), o true para las 40 de prueba; se escriben también maps.json y, en
  *     ../public, el archivo del mapa
+ *   - handsQuestions: preguntas de poner el reloj y pagar (ver fixtures/hands.js), o true para las 40 de prueba
  *   - maps: true → planeta de mapas (docs/MAPAS.md §7)
+ *   - hands: true → planeta de contestar haciendo, como Tictac y Hucha (docs/HACER.md §6)
  *   - imageOnly: true → planeta de solo imágenes (docs/IMAGENES.md §7): 400 preguntas, todas con imagen
  *   - missing: true  → aparece en el manifiesto pero no se escribe su archivo
  *   - raw: 'texto'   → contenido literal del archivo (para probar JSON roto)
@@ -172,6 +176,11 @@ export function writeContentDir(dir, defs = DEFAULT_TEST_PACKS) {
       mkdirSync(join(dir, 'sound-questions'), { recursive: true });
       writeFileSync(join(dir, 'sound-questions', `${def.id}.json`), JSON.stringify({ id: def.id, questions: soundQuestions }));
       writeFileSync(join(dir, 'sounds.json'), JSON.stringify(TEST_SOUNDS));
+    }
+    const handsQuestions = def.handsQuestions === true ? makeHandsQuestions(def.id) : def.handsQuestions;
+    if (handsQuestions) {
+      mkdirSync(join(dir, 'hands-questions'), { recursive: true });
+      writeFileSync(join(dir, 'hands-questions', `${def.id}.json`), JSON.stringify({ id: def.id, questions: handsQuestions }));
     }
     const mapQuestions = def.mapQuestions === true ? makeMapQuestions(def.id) : def.mapQuestions;
     if (mapQuestions) writeMaps({ contentDir: dir, publicDir: join(dir, '..', 'public'), packs: { [def.id]: mapQuestions } });

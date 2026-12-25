@@ -34,6 +34,8 @@ import { guideNews } from '/js/online/guide-news.js';
  *  tener ya en memoria su piezas.js, que no la trae (docs/CLIENT.md §4.10 quater). */
 const RUTA_CAMINO = piezas.RUTA_CAMINO ?? null;
 
+/** Los planetas que estrena esta versión: salen los primeros de su grupo y con su cinta, hasta que son suyos. Se cambia al añadir otros. */
+const NUEVOS = ['relojes', 'dinero'];
 const COSMETICOS = ['avatar', 'frame', 'theme', 'title'];
 const SECCION_GUIAS = { id: 'guias', kind: 'guide', label: 'Guías' };      // docs/GUIAS.md: siempre «el guía Tuerca», que hay un avatar con ese nombre
 const SECCION_PROFE = { id: 'profe', kind: 'custom', label: 'De tu profe' };
@@ -116,6 +118,7 @@ export default async function tienda(ctx) {
     for (const c of (s.chests ?? []).map((x) => cofreHonesto(x, s.packs))) por.chest.push({ kind: 'chest', id: c.id, name: c.name, state: c.state, price: c.price, canAfford: c.canAfford, maxQty: c.maxQty, howTo: c.howTo, loot: c.loot ?? [], multi: c.state === 'buyable', regla: null, raw: c });
     return por;
   }
+  const esNuevo = (a) => a.kind === 'pack' && NUEVOS.includes(a.id) && (a.state === 'buyable' || !!a.raw.byTeacher);
   const buscar = (kind, id) => arts?.[kind]?.find((a) => a.id === id) ?? null;
   const falta = (a, qty = 1) => (a.price ? Math.max(0, a.price.amount * qty - saldo(a.price.currency)) : 0);
 
@@ -312,7 +315,7 @@ export default async function tienda(ctx) {
     }
     const intro = s.kind === 'guide' ? h('p.tienda-sec__intro', 'Te acompañan en lugar de Lumi. Los demás se consiguen jugando. ', h('a', { href: '#/guias' }, 'Ver todos los guías'))
       : s.kind === 'custom' ? h('p.tienda-sec__intro', artIcon('mochila'), ' Paquetes de preguntas que han hecho los profes. Cuando son tuyos, los eliges en Jugar junto a los planetas.') : null;
-    const grupos = GRUPOS.map((g) => ({ ...g, items: lista.filter((a) => grupoDe(a) === g.id) })).filter((g) => g.items.length);
+    const grupos = GRUPOS.map((g) => ({ ...g, items: lista.filter((a) => grupoDe(a) === g.id).sort((a, b) => esNuevo(b) - esNuevo(a)) })).filter((g) => g.items.length);
     return h('div.tienda-sec', intro, grupos.map((g) => h('section.tienda-group', { aria: { label: g.title } },
       h('h2.tienda-group__title', artIcon(g.icon), h('span', g.title), h('span.tienda-group__count', String(g.items.length))),
       h('div.tienda-grid', g.items.map(tarjeta)))));
@@ -410,8 +413,8 @@ export default async function tienda(ctx) {
     const card = Card({
       pad: 'sm', class: ['tienda-card', `tienda-card--${a.kind}`, `is-${a.state}`, { 'is-off': a.raw?.off }],
       dataset: { art: `${a.kind}:${a.id}`, rarity: a.rarity ?? (a.kind === 'chest' ? { wood: 'comun', silver: 'raro', gold: 'legendario' }[a.id] : null) },
-      ribbon: a.price?.onOffer && a.state === 'buyable' ? '−30 %' : null,
-      ariaLabel: `${a.name}. ${tipoDe(a)}. ${estadoTexto(a)}`,
+      ribbon: a.price?.onOffer && a.state === 'buyable' ? '−30 %' : esNuevo(a) ? 'Nuevo' : null,
+      ariaLabel: `${a.name}. ${tipoDe(a)}. ${esNuevo(a) ? 'Nuevo. ' : ''}${estadoTexto(a)}`,
       onClick: () => abrir(a),
     },
     h('span.tienda-card__art', dibujo(a.kind, a.raw, { avatar: me().equipped?.avatar })),

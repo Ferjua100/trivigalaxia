@@ -198,7 +198,7 @@ const autoTop = (grade) => control.effective(autoMaxDifficulty(grade));
 
 /**
  * Explicación de una dificultad: { title, grades, text, time, mult }.
- * `mode` cambia la línea del tiempo (contrarreloj no tiene tiempo por pregunta). En la Escalera estelar (`ladder`) la dificultad es
+ * `mode` cambia la línea del tiempo (contrarreloj no tiene tiempo por pregunta). Es «o más» porque unir, ordenar, poner el reloj o pagar dan más. En la Escalera estelar (`ladder`) la dificultad es
  * la de SALIDA: el texto cuenta cómo sube cada 5 preguntas, no hay reloj y, en vez de multiplicador, `top` = premio de la cima.
  */
 export function difficultyInfo(value, { grade = 3, mode = 'classic' } = {}) {
@@ -223,14 +223,14 @@ export function difficultyInfo(value, { grade = 3, mode = 'classic' } = {}) {
       text: still ? `Las preguntas serán de nivel ${d.name.toLowerCase()}.` : mode === 'survival'
         ? `Empieza en tu nivel (${d.name.toLowerCase()}) y va subiendo cada 5 aciertos.`
         : `Empieza en tu nivel (${d.name.toLowerCase()}) y se adapta: sube tras ${ADAPTIVE.upAfterCorrect} aciertos seguidos${autoTop(grade) === MAX_DIFFICULTY ? ' (¡hasta Experto!)' : ''} y baja tras ${ADAPTIVE.downAfterWrong} fallos.`,
-      time: perQuestion ? `${min === max ? min : `De ${min} a ${max}`} segundos por pregunta` : `${SOLO_MODES.timeattack.seconds} segundos para empezar`,
+      time: perQuestion ? `${min === max ? min : `De ${min} a ${max}`} segundos o más por pregunta` : `${SOLO_MODES.timeattack.seconds} segundos para empezar`,
       mult: null,
     };
   }
   return {
     title: d.name, grades: v === 4 ? 'Más allá de 6.º' : `${d.grades} de primaria`,
     text: DIFF_PHRASE[v],
-    time: perQuestion ? `${d.seconds} segundos por pregunta` : `${SOLO_MODES.timeattack.seconds} segundos para empezar`,
+    time: perQuestion ? `${d.seconds} segundos o más por pregunta` : `${SOLO_MODES.timeattack.seconds} segundos para empezar`,
     mult: d.mult,
   };
 }

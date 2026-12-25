@@ -3,6 +3,7 @@
 // Los paquetes de profe salen como un tema más, con su nombre. Al borrar uno, sus estadísticas se van con él.
 import { DIFFICULTY_IDS, GROUPS } from '../../shared/constants.js';
 import { answerText, rightAnswer } from '../../shared/formats.js';
+import { isHands, solutionOf } from '../../shared/hands.js';
 import { addDays, gameDay, isoWeek, weekStart } from '../lib/dates.js';
 import { tablesToCsv } from './classReports.js';
 import { percent } from './groups/common.js';
@@ -131,7 +132,7 @@ export default function createGroupProgressService(ctx) {
       const right = isTap(q) ? maps.correct(q) : rightAnswer(q);
       out.push({
         id: q.id, packId: q.packId, packName: packs.get(q.packId)?.name ?? look?.name ?? '', t: q.t, q: q.q, a: right, answer: answerText(isTap(q) ? { ...q, names: maps.texts(q) } : q, right),
-        ...images.fields(q), ...images.cards(q), ...sounds.fields(q, { solved: true }), wrongCount: row.wrongCount,
+        ...images.fields(q), ...images.cards(q), ...(isHands(q) && { solution: solutionOf(q) }), ...sounds.fields(q, { solved: true }), wrongCount: row.wrongCount,
       });
       if (out.length === HARDEST_SHOWN) break;
     }

@@ -1,19 +1,23 @@
-// Formatos nuevos de pregunta: unir, ordenar y escribir (docs/FORMATOS.md §2) y tocar el mapa (docs/MAPAS.md). La ÚNICA fuente de
-// estas reglas para el servidor, el cliente y las herramientas. Módulo puro: sin dependencias, se sirve en /shared/formats.js.
-// Lo que es propio de los mapas (el archivo, dónde se ha tocado, las zonas vecinas) está en shared/maps.js.
+// Formatos nuevos de pregunta: unir, ordenar y escribir (docs/FORMATOS.md §2), tocar el mapa (docs/MAPAS.md) y contestar haciendo: poner
+// el reloj y pagar con monedas (docs/HACER.md). La ÚNICA fuente de estas reglas para el servidor, el cliente y las herramientas. Módulo puro: se
+// sirve en /shared/formats.js. Lo que es propio de los mapas (el archivo, dónde se ha tocado, las zonas vecinas) está en shared/maps.js, y lo de
+// los relojes y el dinero, en shared/hands.js.
 //
 // Una pregunta puede llegar en dos formas y las funciones de aquí entienden las dos:
 //   · la interna (l/r, o, a): la respuesta va en índices ORIGINALES (al tocar el mapa, en claves de zona: 'aragon')
 //   · la pública (left/right, items, options, map): la respuesta va en posiciones SERVIDAS (al tocar el mapa, en números de zona)
+// Al poner el reloj y al pagar la respuesta es la misma en las dos: minutos desde las 12, o las piezas en céntimos.
 
-export const NEW_FORMATS = Object.freeze(['match', 'order', 'write', 'tap']);
-export const FORMAT_NAMES = Object.freeze({ multiple: 'Elegir respuesta', truefalse: 'Verdadero o falso', match: 'Unir parejas', order: 'Ordenar', write: 'Escribir', tap: 'Tocar el mapa' });
+import { HANDS_KEYS, handsErrors, handsText, isHands, rightHands } from './hands.js';
+
+export const NEW_FORMATS = Object.freeze(['match', 'order', 'write', 'tap', 'clock', 'pay']);
+export const FORMAT_NAMES = Object.freeze({ multiple: 'Elegir respuesta', truefalse: 'Verdadero o falso', match: 'Unir parejas', order: 'Ordenar', write: 'Escribir', tap: 'Tocar el mapa', clock: 'Poner el reloj', pay: 'Pagar con monedas' });
 export const isNewFormat = (t) => NEW_FORMATS.includes(t);
-/** Los que se pueden poner en un paquete de profe. Tocar el mapa, todavía no (docs/MAPAS.md §9). */
+/** Los que se pueden poner en un paquete de profe. Tocar el mapa (docs/MAPAS.md §9), poner el reloj y pagar (docs/HACER.md §11), todavía no. */
 export const TEACHER_FORMATS = Object.freeze(['match', 'order', 'write']);
 
 export const FORMAT_LIMITS = Object.freeze({
-  q: Object.freeze({ multiple: 150, truefalse: 150, match: 110, order: 110, write: 150, tap: 110 }),
+  q: Object.freeze({ multiple: 150, truefalse: 150, match: 110, order: 110, write: 150, tap: 110, clock: 110, pay: 110 }),
   pairs: Object.freeze({ min: 3, max: 4 }),
   items: Object.freeze({ min: 3, max: 5 }),
   card: 28,             // texto de una tarjeta de unir
@@ -38,16 +42,17 @@ export const FORMAT_KEYS = Object.freeze({
   order: Object.freeze(['o', 'oi', 'ends']),
   write: Object.freeze(['kind', 'unit', 'a', 'ok']),
   tap: Object.freeze(['map', 'a', 'pin', 'look']),
+  ...HANDS_KEYS,
 });
 
-const TIME_FACTORS = Object.freeze({ match: 2, order: 2, write: 1.5, tap: 1.5 });
+const TIME_FACTORS = Object.freeze({ match: 2, order: 2, write: 1.5, tap: 1.5, clock: 2.5, pay: 3 });
 /** Por cuánto se multiplica el tiempo normal de una pregunta. */
 export const timeFactor = (t) => TIME_FACTORS[t] ?? 1;
 
-/** Capacidad que declara el cliente (`formats: 2`): solo se le sirven los formatos que ya sabía enseñar esa versión. */
-export const FORMATS_VERSION = 2;
+/** Capacidad que declara el cliente (`formats: 3`): solo se le sirven los formatos que ya sabía enseñar esa versión. */
+export const FORMATS_VERSION = 3;
 /** Desde qué versión de la capacidad se sabe enseñar cada formato nuevo. */
-const FORMAT_SINCE = Object.freeze({ match: 1, order: 1, write: 1, tap: 2 });
+const FORMAT_SINCE = Object.freeze({ match: 1, order: 1, write: 1, tap: 2, clock: 3, pay: 3 });
 /** Nivel que declara el cliente, de 0 (nada) a FORMATS_VERSION. @param {unknown} value número, o texto en una dirección */
 export function formatsLevel(value) {
   if (!['number', 'string'].includes(typeof value) || !(Number(value) >= 1)) return 0;
@@ -159,10 +164,12 @@ export function redundantAlternatives(q) {
 
 const textsOf = (cards) => (cards ?? []).map((card) => (typeof card === 'string' ? card : card?.text ?? ''));
 
-/** Respuesta correcta de una pregunta interna, en índices originales (o el texto, el índice, el booleano o las claves de las zonas buenas). */
+/** Respuesta correcta de una pregunta interna, en índices originales (o el texto, el índice, el booleano, las claves de las zonas buenas, las posiciones
+ * del reloj que valen o una forma buena de pagar). */
 export function rightAnswer(q) {
   if (q.t === 'match') return q.l.map((_, i) => i);
   if (q.t === 'order') return q.o.map((_, i) => i);
+  if (isHands(q)) return rightHands(q);
   return q.a;
 }
 
@@ -178,7 +185,7 @@ function zoneText(names, answer) {
 
 /**
  * Una respuesta en palabras: «Gallina → Huevos · Vaca → Leche», «12 → 21 → 35», «56 cm», «Verdadero», la opción elegida o el sitio
- * del mapa («Aragón»). Con la pregunta interna, `answer` va en índices originales; con la pública, en posiciones servidas. Sin contestar, ''.
+ * del mapa («Aragón»), la hora («Las cinco y veinte») o lo pagado («3,40 € (2 € + 1 € + 2 × 20 cént.)»). Con la pregunta interna, `answer` va en índices originales; con la pública, en posiciones servidas. Sin contestar, ''.
  * Al tocar el mapa hace falta `q.names` ({ zona: nombre }, con las mismas zonas que `answer`): los nombres solo los sabe el servidor.
  */
 export function answerText(q, answer) {
@@ -190,6 +197,7 @@ export function answerText(q, answer) {
     return plain ? `${text}${q.unit === '°' || q.unit === 'º' ? '' : ' '}${q.unit}` : text;
   }
   if (q.t === 'tap') return zoneText(q.names, answer);
+  if (isHands(q)) return handsText(q, answer);
   if (q.t === 'match') {
     if (!Array.isArray(answer)) return '';
     const left = textsOf(q.l ?? q.left), right = textsOf(q.r ?? q.right);
@@ -268,6 +276,7 @@ export function formatErrors(q) {
       else q.ends.forEach((text, i) => { if (text.length > end) E('ends', `El rótulo «${text}» no puede pasar de ${end} caracteres.`, i); });
     }
   } else if (q.t === 'tap') tapErrors(q, E);
+  else if (isHands(q)) errors.push(...handsErrors(q));
   else writeErrors(q, E);
   return errors;
 }

@@ -270,7 +270,7 @@ sus WebSockets).
 | 404 | `not_found` | no existe (también rutas de `/api` desconocidas y rutas de archivos no permitidas, como `..` en `/shared`) |
 | 409 | `conflict` | choca con el estado actual (apodo ocupado, ya no se puede...) |
 | 409 | `already_owned` | ya lo tienes |
-| 409 | `client_outdated` | la pestaña es de una versión anterior y no sabe enseñar esas preguntas (`details.reason` igual): pedir que recargue (§0.5 a §0.7) |
+| 409 | `client_outdated` | la pestaña es de una versión anterior y no sabe enseñar esas preguntas (`details.reason` igual): pedir que recargue (§0.5 a §0.8) |
 | 410 | `gone` | ruta retirada (las del antiguo PIN de la zona de adultos, §17: `details.reason: "adult_pin_removed"`) |
 | 413 | `payload_too_large` | cuerpo mayor de 100 kB |
 | 429 | `rate_limited` | demasiadas peticiones; cabecera `Retry-After` (segundos) y `details.retryAfterSeconds` |
@@ -451,6 +451,45 @@ Ejemplo real (`question` → cuerpo de `answer` → `result`):
 {"seq":1,"number":1,"id":"mapas-1-401","packId":"mapas","d":1,"t":"tap","q":"Toca Galicia.","options":null,"image":null,"optionImages":null,"map":{"src":"/maps/e744c6643338.json","w":640,"h":520,"pin":null},"sound":null,"leadMs":0,"timeLimitMs":37500,"remainingMs":37499,"eliminated":[],"powerup":null,"double":false,"shield":false,"secondChance":false,"canSkipSound":false}
 {"seq":1,"answer":3}
 {"seq":1,"number":1,"questionId":"mapas-1-401","answer":3,"correct":false,"share":0,"near":false,"timedOut":false,"retry":false,"correctAnswer":[1],"explanation":"Galicia está en la esquina de arriba a la izquierda: al noroeste.","texts":{"1":"Galicia","3":"Cantabria"},"points":0,"ms":71,"streak":0,"lifeLost":false,"clockDeltaMs":null,"difficultyChange":0,"secondChance":false,"clearedFromReview":false}
+```
+
+### 0.8 Poner el reloj y pagar
+
+Contrato: [`docs/HACER.md`](HACER.md); reglas, en `shared/hands.js`. Son dos valores más de `t`: **`clock`** (mover las agujas o las cifras) y **`pay`** (pagar o dar el
+cambio con monedas y billetes). Llevan `options`, `optionImages` y `map` a `null`, y el campo **`hands`**, que las demás preguntas no llevan:
+
+```json
+"hands": {"face":"numeros","step":5,"from":0,"say":"place"}                      // clock: esfera, salto, posición de salida y qué se dice a quien no lo ve
+"hands": {"purse":[[200,2],[100,2],[50,1],[20,3],[10,2]],"total":true}           // pay: [céntimos, cuántas hay], y si se enseña la suma
+```
+
+| | `clock` | `pay` |
+|---|---|---|
+| `answer` | un entero: minutos desde las 12, múltiplo de `step`; de 0 a 719, o a 1439 si `face` es `digital24` | las piezas puestas, en céntimos y en cualquier orden: `[200,100,20,20]` |
+| sin contestar | `null` | `null` o `[]` |
+| `correctAnswer` | **siempre una lista** de posiciones (puede valer más de una) | **un ejemplo**: vale cualquier combinación que cumpla lo pedido. No lo compares con la respuesta: mira `correct` |
+| tiempo | ×2,5 | ×3 |
+
+- Cualquier otra cosa (texto, decimal, una hora entre dos marcas, una pieza que no está o no queda en el monedero, más de 24): `400 validation`, sin gastar la respuesta.
+- `share` es 0 o 1; `near`, siempre `false`. La respuesta de `pay` vuelve ordenada de mayor a menor.
+- Lo que hace falta para explicar el fallo llega solo al corregir, en **`texts`** (un objeto con `t`): `handsVerdict(texts, respuesta)` da las frases. Con el escudo y otra
+  oportunidad (`retry: true`) no viaja. En lo que ve el profe (vista previa, deberes, informe, ficha) lo mismo se llama **`solution`**. `answerText(pregunta, respuesta)` da el texto.
+- El 50/50 da `400 validation` y no se gasta. No salen en Contrarreloj, en la Escalera estelar ni en los minijuegos de El Gran Viaje. En una partida solo de `relojes` y `dinero`, 4 de cada
+  10 son de estas; en las demás entran en el tope de los formatos nuevos (3 de cada 10).
+
+**Solo se sirven con `formats: 3`** (en los mismos sitios que `formats: 1`, §0.5). Con `2` salen todas las demás, pero no estas; si la partida ya lleva alguna,
+`409 client_outdated`. En los paquetes de profe todavía no se pueden poner (§16): la API y las importaciones lo dicen con
+«Las preguntas de poner el reloj y de pagar todavía no se pueden poner en un paquete propio.»
+
+Ejemplos reales (`question` → cuerpo de `answer` → `result`), con las preguntas de muestra de Planeta Tictac y Planeta Hucha:
+
+```json
+{"seq":2,"number":2,"id":"relojes-2-502","packId":"relojes","d":2,"t":"clock","q":"Son las 3:40. Pon la hora que será dentro de 50 minutos.","options":null,"image":null,"optionImages":null,"map":null,"hands":{"face":"numeros","step":5,"from":220,"say":"time"},"sound":null,"leadMs":0,"timeLimitMs":50000,"remainingMs":50000,"eliminated":[],"powerup":null,"double":false,"shield":false,"secondChance":false,"canSkipSound":false}
+{"seq":2,"answer":265}
+{"seq":2,"number":2,"questionId":"relojes-2-502","answer":265,"correct":false,"share":0,"near":false,"timedOut":false,"retry":false,"correctAnswer":[270],"explanation":"Con 20 minutos llegas a las 4:00. De los 50, todavía te quedan 30.","texts":{"t":"clock","face":"numeros","right":[270],"base":220,"shift":50},"points":0,"ms":10,"streak":0,"lifeLost":false,"clockDeltaMs":null,"difficultyChange":0,"secondChance":false,"clearedFromReview":false}
+{"seq":4,"number":4,"id":"dinero-2-502","packId":"dinero","d":2,"t":"pay","q":"Paga 1 € con cinco monedas iguales.","options":null,"image":null,"optionImages":null,"map":null,"hands":{"purse":[[50,2],[20,6],[10,6]],"total":true},"sound":null,"leadMs":0,"timeLimitMs":60000,"remainingMs":59999,"eliminated":[],"powerup":null,"double":false,"shield":false,"secondChance":false,"canSkipSound":false}
+{"seq":4,"answer":[50]}
+{"seq":4,"number":4,"questionId":"dinero-2-502","answer":[50],"correct":false,"share":0,"near":false,"timedOut":false,"retry":false,"correctAnswer":[20,20,20,20,20],"explanation":"1 € son 100 céntimos. Repártelos entre cinco y sabrás cuánto vale cada moneda.","texts":{"t":"pay","amount":100,"way":[20,20,20,20,20],"pieces":5,"same":true},"points":0,"ms":3,"streak":0,"lifeLost":false,"clockDeltaMs":null,"difficultyChange":0,"secondChance":false,"clearedFromReview":false}
 ```
 
 ---
@@ -1464,11 +1503,12 @@ cada una (`result`, `summary`, `rewards`, `wallet`, `powerup`, `effect`, `abando
 | `seq` | número de serie; hay que devolverlo en `answer` |
 | `number` | posición en la partida (1..N) |
 | `id`, `packId`, `d` | pregunta, planeta y dificultad (1–4; 4 = Experto) |
-| `t` | `multiple` (4 opciones), `truefalse`, `match`, `order`, `write` (§0.5) o `tap` (§0.7) |
+| `t` | `multiple` (4 opciones), `truefalse`, `match`, `order`, `write` (§0.5), `tap` (§0.7), `clock` o `pay` (§0.8) |
 | `q` | enunciado |
 | `options` | 4 textos ya barajados; `null` en los demás tipos |
 | `image`, `optionImages` | imágenes de la pregunta y de las opciones, o `null` (§0.4) |
 | `map` | el mapa que hay que tocar, o `null` (§0.7) |
+| `hands` | solo en `clock` y `pay`: el reloj o el monedero (§0.8) |
 | `sound` | sonido de la pregunta, o `null` (§0.6) |
 | `leadMs` | lo que falta para que el reloj empiece a correr (el sonido que queda por oír y 1,5 s); `0` sin sonido o si ya corre |
 | `canSkipSound` | se puede usar «Ahora no puedo oír» en esta pregunta (`no-sound`, más abajo): lleva sonido, no se ha usado en esta partida y el escudo no se ha gastado ya en ella. En los deberes, solo si el sonido ya no existe (`sound.src` es `null`) |
@@ -1507,7 +1547,7 @@ del escudo no trae margen nuevo (`leadMs` es lo que quedara).
 | `correctAnswer` | índice correcto en `options`, booleano en `truefalse`, o lo que dice §0.5 |
 | `explanation` | explicación para enseñar |
 | `say` | qué se oía. Solo si la pregunta lleva sonido, y no con `retry` (§0.6) |
-| `texts` | solo si la pregunta llevaba dibujos sin nombre («Dibujo 1»…) porque el nombre daba la respuesta: los de verdad, en el orden servido. Array, o `{ left, right }` en `match`. En `tap`, los nombres de las zonas por su número (§0.7) |
+| `texts` | solo si la pregunta llevaba dibujos sin nombre («Dibujo 1»…) porque el nombre daba la respuesta: los de verdad, en el orden servido. Array, o `{ left, right }` en `match`. En `tap`, los nombres de las zonas por su número (§0.7). En `clock` y `pay`, con qué se explica el fallo (§0.8) |
 | `points` | puntos ganados con esta respuesta |
 | `ms` | tiempo que tardó, medido por el servidor. Con sonido, desde que acaba el margen `leadMs` (`0` si contestó antes) |
 | `streak` | racha tras esta respuesta |
@@ -1535,7 +1575,7 @@ Crea la partida y sirve la primera pregunta.
 | `packId`, `level` | texto, entero 1–10 | solo `adventure`: planeta y nivel (el 10 es el jefe) |
 | `homeworkId` | entero | solo `homework` (obligatorio): qué deberes (§21.3). `packIds` y `difficulty` se ignoran |
 | `hold` | booleano | `true` = crear sin servir la primera pregunta (fase `ready`); el reloj arranca con `next` |
-| `formats` | `2` | qué formatos sabe enseñar el cliente: `1` = unir, ordenar y escribir (§0.5); `2` = además, tocar el mapa (§0.7). Mándalo siempre |
+| `formats` | `3` | qué formatos sabe enseñar el cliente: `1` = unir, ordenar y escribir (§0.5); `2` = además, tocar el mapa (§0.7); `3` = además, poner el reloj y pagar (§0.8). Mándalo siempre |
 | `sounds` | `1` o `0` | el cliente sabe reproducir sonidos; `0` = el jugador no las quiere (§0.6). Mándalo siempre |
 
 Al crear se guardan en `settings` el modo (`lastMode`), la dificultad (si se envió) y los planetas
@@ -1590,7 +1630,7 @@ Errores (reales):
 | 409 | `conflict` | `reason: "no_questions"` | no hay preguntas para esa partida (también Contrarreloj con un paquete que solo tenga de unir, ordenar, escribir o con sonido) |
 | 409 | `conflict` | `reason: "sounds_muted"` | solo hay preguntas con sonido y el jugador las tiene apagadas (`sounds: 0` o el ajuste) |
 | 403 | `locked` | `reason: "sounds_off"` | solo hay preguntas con sonido y el profe las ha apagado (§22) |
-| 409 | `client_outdated` | `reason` (igual) | falta `formats` (o es menor de lo que hace falta) o `sounds` y las preguntas de esa partida lo necesitan (§0.5 a §0.7). No se gasta ni el reto ni el intento |
+| 409 | `client_outdated` | `reason` (igual) | falta `formats` (o es menor de lo que hace falta) o `sounds` y las preguntas de esa partida lo necesitan (§0.5 a §0.8). No se gasta ni el reto ni el intento |
 | 409 | `homework_closed` · `homework_done` · `homework_gone` | `reason` (igual) | deberes cerrados, hechos y sin permiso para repetir, o en los que solo quedan preguntas cuyo sonido o cuyo mapa ya no existe (§21.3) |
 
 Si con paquetes de profe la partida sale más corta porque las demás preguntas llevan sonido y no pueden salir, la respuesta trae además
@@ -1607,7 +1647,7 @@ abandona, no se puede repetir ese día.
 
 ### `GET /api/games/current`
 
-Partida en curso, con el mismo formato que al crear, para reanudar tras recargar la página. Llámala con `?formats=2&sounds=1&views=4`
+Partida en curso, con el mismo formato que al crear, para reanudar tras recargar la página. Llámala con `?formats=3&sounds=1&views=4`
 (o `sounds=0`; sin `formats` y `sounds`, `409 client_outdated` si la partida puede llevar preguntas de unir, ordenar o escribir, o con
 sonido, §0.5 y §0.6). **`views`** es la versión de las pantallas de quien pregunta (`VIEWS_VERSION` de `shared/version.js`): sin ella, o
 con una anterior a la que pide el modo (`MODE_RULES.<modo>.views`; hoy solo la Escalera estelar, 4), también `409 client_outdated`:
@@ -1662,7 +1702,7 @@ y `409 conflict` `not_current` si el `gameId` enviado no es el de la partida en 
 | Campo | Tipo | Notas |
 |---|---|---|
 | `seq` | entero ≥ 1 | el `question.seq` de la pregunta que se contesta |
-| `answer` | `0`–`3`, `true`/`false`, lista o texto (§0.5), número de zona (§0.7) o `null` | **obligatorio** (aunque sea `null` = tiempo agotado) |
+| `answer` | `0`–`3`, `true`/`false`, lista o texto (§0.5), número de zona (§0.7), posición del reloj o lista de piezas (§0.8) o `null` | **obligatorio** (aunque sea `null` = tiempo agotado) |
 | `advance` | booleano, opcional | `true` = servir ya la siguiente pregunta en esta misma respuesta |
 | `gameId` | texto, opcional | `game.id` de la partida a la que va la respuesta; si no es la actual → `409 not_current` (§10.1) |
 
@@ -1847,7 +1887,7 @@ recortado a 2 de 10 para que quepa):
 | `finishedAt` | fecha de fin |
 
 Cada entrada de **`answers`**: `number`, `id`, `packId`, `d`, `t`, `q`, `options` (en el mismo
-orden en que se le enseñaron), `image`, `optionImages` (§0.4), `map` (con sus `texts`, §0.7), `sound` y, si lleva, `say` (§0.6), `answer` (lo que respondió; `null` = tiempo agotado), `correct`,
+orden en que se le enseñaron), `image`, `optionImages` (§0.4), `map` (con sus `texts`, §0.7), `hands` (con sus `texts`, §0.8), `sound` y, si lleva, `say` (§0.6), `answer` (lo que respondió; `null` = tiempo agotado), `correct`,
 `timedOut`, `correctAnswer`, `explanation`, `ms`, `points`, `powerup` (comodín usado o `null`) y
 `secondChance`.
 
@@ -3872,7 +3912,7 @@ con ejemplos, está junto al protocolo:
   una identidad y devuelve un `token`; para **reconectar como el mismo invitado** hay que volver a
   conectar con `/ws?guest=<token>` (guárdalo en `sessionStorage`). Con `?guest=` la conexión es de
   invitado aunque el navegador tenga sesión.
-- **`formats=2`** (`/ws?formats=2`, `/ws?guest=<token>&formats=2`): este cliente sabe enseñar unir, ordenar, escribir y tocar el mapa; con `1`, todo menos tocar (§0.5 y §0.7).
+- **`formats=3`** (`/ws?formats=3`, `/ws?guest=<token>&formats=3`): este cliente sabe enseñar unir, ordenar, escribir, tocar el mapa, poner el reloj y pagar; con `2`, todo menos el reloj y pagar; con `1`, tampoco tocar (§0.5, §0.7 y §0.8).
   Mándalo siempre, también como invitado, en la pizarra del profe y al reconectar. Qué pasa sin él: §20.2.9.
 - **`sounds=1`** o **`sounds=0`** (`/ws?formats=1&sounds=1`): sabe reproducir sonidos, y si el jugador los quiere (§0.6). También siempre, y al
   cambiar el ajuste hay que volver a conectar para que cuente. Para apagarlos basta con guardar `questionSounds: false`: el servidor lo mira al empezar.
@@ -4176,9 +4216,9 @@ Y de una pregunta de verdadero/falso (modo clase):
 | `correctAnswer` | índice de la opción correcta en `question.options` (0-3), `true`/`false`, o lo que dice §0.5 |
 | `explanation` | explicación de la pregunta (texto) |
 | `say` | qué se oía: `"Una vaca que muge"`. Solo si lleva sonido |
-| `texts` | solo si la pregunta llevaba dibujos sin nombre («Dibujo 1»…) porque el nombre daba la respuesta: los de verdad, en el orden servido. Array, o `{ left, right }` en `match`. En `tap`, los nombres de las zonas por su número (§0.7) |
+| `texts` | solo si la pregunta llevaba dibujos sin nombre («Dibujo 1»…) porque el nombre daba la respuesta: los de verdad, en el orden servido. Array, o `{ left, right }` en `match`. En `tap`, los nombres de las zonas por su número (§0.7). En `clock` y `pay`, con qué se explica el fallo (§0.8) |
 | `distribution` | cuántos marcaron cada cosa: `counts` es un array por opción (`multiple`), `{ "true": n, "false": n }` o lo que dice §20.2.9 en los formatos nuevos; `none` = cuántos no contestaron |
-| `results[]` | por jugador: `playerId`, `answered`, `answer` (`null` si no contestó y **siempre** en `write` y en `tap`), `correct`, `share` (0-1, parte acertada), `points` ganados (al unir y ordenar, también con parte bien), `ms` que tardó (medido en el servidor desde `startedAt`, `0` si contestó mientras sonaba; `null` sin respuesta), `streak` tras esta pregunta y `double` (usó «Doble») |
+| `results[]` | por jugador: `playerId`, `answered`, `answer` (`null` si no contestó y **siempre** en `write`, `tap`, `clock` y `pay`), `correct`, `share` (0-1, parte acertada), `points` ganados (al unir y ordenar, también con parte bien), `ms` que tardó (medido en el servidor desde `startedAt`, `0` si contestó mientras sonaba; `null` sin respuesta), `streak` tras esta pregunta y `double` (usó «Doble») |
 
 En `reveal` los marcadores de `players[]` ya incluyen la pregunta (`score`, `lastPoints`, `place`).
 La fase `scoreboard` es la misma instantánea con otra `phase` (clasificación parcial: pinta
@@ -4575,6 +4615,14 @@ Resultados con equipos:
   trae el nombre de las que valían y de todas las que ha tocado alguien. `results[].answer` es siempre `null`: de los demás solo se sabe si han acertado. Cada uno ve la suya en `you.answer`.
 - **Pestañas**: manda la que menos sabe. Con una de `formats=1` en la sala no salen las de tocar, y los avisos son los de arriba, solo con los nombres de quienes tienen que recargar.
 
+**Poner el reloj y pagar** (§0.8):
+
+- Se manda `answer` con la posición o con la lista de piezas. Una que no puede ser da `validation` y se puede volver a contestar.
+- **Reparto**: `round.reveal.distribution` es `{ "kind": "hands", "hands": [{ "value": 265, "text": "Las cuatro y veinticinco", "right": false, "count": 2 }], "none": 1 }`, de lo más
+  repetido a lo menos: las horas puestas o las **cantidades** pagadas, da igual con qué piezas (la que suma bien pero no cumple lo pedido va aparte). `round.reveal.texts`, como en §0.8.
+  `results[].answer` es siempre `null`: cada uno ve lo suyo en `you.answer`.
+- **Pestañas**: manda la que menos sabe. Con una de `formats=2` en la sala no salen, y los avisos son los de arriba.
+
 **Preguntas con sonido** (§0.6):
 
 - **Sala privada y Batalla rápida**: salen solo si todos mandan `sounds=1` y ninguno tiene `questionSounds: false`. **Clase**: basta con que todas las
@@ -4952,6 +5000,7 @@ título de sus clases y las partidas de clase en las que no jugó nadie con cuen
 
 - En las de tocar el mapa (§0.7): `map`, `correctAnswer` (lista de números), `names` (número → nombre) y
   `distribution`: `{ "kind": "zones", "zones": [{ "n": 8, "name": "Aragón", "count": 14, "right": true }], "none": 1 }`, de la más tocada a la menos. En el CSV, las seis primeras.
+- En las de poner el reloj y pagar (§0.8): `hands`, `correctAnswer`, `solution` y `distribution` (`{ "kind": "hands", … }`, §20.2.9), ya con sus textos. En el CSV, las seis primeras: «Fallo: Las cuatro y veinticinco».
 
 - `summary`: `players`, `questions` (jugadas), `avgCorrectPct`, `avgScore`. `teams`: `null` o la
   clasificación por equipos.
@@ -5208,6 +5257,7 @@ Al alumno nunca le llegan el código, su «nombre en clase» ni nada de sus comp
   `[{ "text": "camon", "count": 3 }]` (lo que no pasa el filtro de palabras sale como «(texto oculto)»). En el CSV van en las mismas columnas de opciones.
 - **Tocar el mapa** (§0.7): solo se proponen con `"formats": 2`. Llevan `o: null`, `map`, `a` y `correct` (los números de las zonas que valen) y `names`
   (sus nombres). `distribution`, como en los informes de clase (§20.2.15).
+- **Poner el reloj y pagar** (§0.8): solo se proponen con `"formats": 3`. Llevan `o: null`, `hands`, `a` (la buena, con la forma de una respuesta) y `solution`. `distribution`, igual que en los informes.
 - Al mandarlos llega por WebSocket a los alumnos de la clase que estén conectados:
   `{"t":"homework_new","homeworkId":1,"title":"Repaso de tablas","groupName":"3.º B"}`.
 

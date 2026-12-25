@@ -265,10 +265,38 @@ const FX = {
   join(G, t) { mallet(G, N.E5, t, 0.12, 0.14); mallet(G, N.G5, t + 0.07, 0.12, 0.14); mallet(G, N.C6, t + 0.14, 0.12, 0.3, 0.3); },
   leave(G, t) { mallet(G, N.C6, t, 0.1, 0.14); mallet(G, N.G5, t + 0.07, 0.1, 0.14); mallet(G, N.E5, t + 0.14, 0.1, 0.3, 0.2); },
   notify(G, t) { bell(G, N.D6, t, 0.09, 0.2); bell(G, N.G6, t + 0.1, 0.09, 0.5, 0.4); },
+
+  /* --- poner el reloj y pagar (docs/HACER.md) --- */
+  clockTick(G, t, { step = 0, hour = false } = {}) { // tic, tac: una marca y la siguiente suenan distinto; al cambiar de hora, además, una campanita
+    const f = Math.abs(step) % 2 ? 1180 : 1480;
+    tone(G, { f, f2: f * 0.6, type: 'triangle', t, g: 0.13, d: 0.028, a: 0.001 }); noise(G, { t, g: 0.045, d: 0.014, f: 3400, q: 1.6 });
+    if (hour) bell(G, N.G5, t + 0.01, 0.075, 0.34, 0.3);
+  },
+  clockWind(G, t, { ms = 900 } = {}) { // las agujas corren hasta la hora buena: el engranaje arranca y se frena
+    const many = Math.max(6, Math.min(26, Math.round(ms / 55)));
+    for (let i = 1; i < many; i++) { const k = i / many, at = k < 0.5 ? Math.sqrt(k / 2) : 1 - Math.sqrt((1 - k) / 2); tone(G, { f: i % 2 ? 980 : 1240, f2: 640, type: 'triangle', t: t + (at * ms) / 1000, g: 0.06, d: 0.024, a: 0.001 }); }
+  },
+  chime(G, t) { // carillón: cuatro notas y dos campanadas
+    [N.E5, N.C5, N.D5, N.G4].forEach((f, i) => bell(G, f, t + i * 0.17, 0.1, 0.7, 0.45));
+    for (const dt of [0.78, 1.2]) { bell(G, N.C4, t + dt, 0.15, 1.2, 0.5); tone(G, { f: N.G4, t: t + dt, g: 0.05, d: 0.9, a: 0.004, rev: 0.4 }); }
+  },
+  coinLift(G, t) { bell(G, N.E6, t, 0.045, 0.12, 0.1); },
+  coinDrop(G, t, { value = 100 } = {}) { // tintineo: las grandes suenan más grave, y rebota
+    const f = { 1: 3300, 2: 3050, 5: 2750, 10: 2900, 20: 2550, 50: 2350, 100: 2100, 200: 1850 }[value] ?? 2400;
+    for (const [dt, k] of [[0, 1], [0.075, 0.55], [0.13, 0.3], [0.168, 0.16]]) { tone(G, { f, t: t + dt, g: 0.09 * k, d: 0.2, a: 0.001, rev: 0.16 }); tone(G, { f: f * 1.52, t: t + dt, g: 0.05 * k, d: 0.13, a: 0.001 }); noise(G, { t: t + dt, g: 0.03 * k, d: 0.012, f: 5200, q: 1 }); }
+  },
+  coinBack(G, t, { value = 100 } = {}) { if (value >= 500) { FX.noteDrop(G, t); return; } tone(G, { f: 2300, f2: 1500, t, g: 0.055, d: 0.09, a: 0.001, rev: 0.1 }); tone(G, { f: 1700, t: t + 0.05, g: 0.045, d: 0.12, a: 0.001 }); },
+  noteDrop(G, t) { noise(G, { t, a: 0.02, d: 0.09, g: 0.09, f: 1900, f2: 3800, q: 0.7 }); noise(G, { t: t + 0.1, a: 0.01, d: 0.07, g: 0.06, f: 2600, f2: 1300, q: 0.8 }); },
+  cashbox(G, t) { // la caja registradora: tecla, campanilla y cajón
+    noise(G, { t, g: 0.08, d: 0.03, f: 1500, q: 1.2 }); thump(G, t + 0.02, 0.16, 190);
+    bell(G, N.E6, t + 0.07, 0.13, 0.9, 0.4); bell(G, N.E6 * 1.5, t + 0.07, 0.05, 0.6, 0.4);
+    noise(G, { t: t + 0.12, a: 0.05, d: 0.14, g: 0.05, f: 700, f2: 1600, q: 0.9 }); thump(G, t + 0.3, 0.2, 120);
+    for (let i = 0; i < 5; i++) tone(G, { f: 2100 + (i * 370) % 1100, t: t + 0.32 + i * 0.045, g: 0.035, d: 0.14, a: 0.001, rev: 0.2 });
+  },
 };
 
 // tiempo mínimo entre dos disparos del mismo efecto (evita metralletas al pasar el ratón, etc.)
-const THROTTLE = { hover: 70, click: 35, tick: 60, key: 30, coin: 45, wheelTick: 22, xpFill: 40, rival: 80, toast: 150 };
+const THROTTLE = { hover: 70, click: 35, tick: 60, key: 30, coin: 45, wheelTick: 22, xpFill: 40, rival: 80, toast: 150, clockTick: 24 };
 const last = {};
 
 export const sfx = {

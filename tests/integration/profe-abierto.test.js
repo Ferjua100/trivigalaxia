@@ -379,3 +379,24 @@ test('si el profe se va de su sala, el alumno que queda al mando no puede elegir
   }
   assert.deepEqual((await get(pupil, '/api/online')).packs.map((p) => p.id), ['alfa', 'beta']);
 });
+
+test('quien se queda al mando puede poner y quitar planetas suyos sin perder los que ya estaban; uno apagado no sigue', async (t) => {
+  const srv = await startOnlineServer();
+  t.after(() => srv.close());
+  const teacher = await srv.player({ teacher: true }), pupil = await srv.player();
+  const code = await privateRoom(teacher, [pupil], { packIds: ['gamma', 'delta'], questionCount: 5 }), now = () => srv.online.rooms.get(code).config.packIds;
+  const seated = await waitRoom(teacher.ws, (room) => room.players.length === 2);
+  teacher.ws.send({ t: 'room_host', playerId: seated.room.players.find((p) => p.name === pupil.username).id });
+  await waitRoom(pupil.ws, (room) => room.players.find((p) => p.isHost)?.name === pupil.username);
+  const set = async (packIds) => { pupil.ws.send({ t: 'room_config', config: { packIds } }); await waitRoom(pupil.ws, (room) => room.config.packIds.join() === packIds.join()); };
+  await set(['alfa', 'gamma', 'delta']);
+  await set(['alfa', 'gamma']);
+  pupil.ws.send({ t: 'room_config', config: { packIds: ['alfa', 'gamma', 'delta'] } });
+  await waitError(pupil.ws, 'locked');
+  assert.deepEqual(now(), ['alfa', 'gamma'], 'el que se quita ya no vuelve');
+  srv.services.control.update(null, { packs: { gamma: false } });
+  assert.deepEqual(now(), ['alfa']);
+  pupil.ws.send({ t: 'room_config', config: { packIds: ['alfa', 'gamma'] } });
+  await waitError(pupil.ws, 'locked');
+  assert.deepEqual(srv.services.packs.ownedIds(pupil.id), ['alfa', 'beta']);
+});

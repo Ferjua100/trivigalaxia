@@ -3,7 +3,7 @@
 // Los intentos (empezar, guardar cada respuesta, terminar) están en groups/attempts.js.
 import { DIFFICULTIES, DIFFICULTY_IDS, GROUPS } from '../../shared/constants.js';
 import { FORMATS_VERSION, answerText, formatsLevel, isNewFormat, rightAnswer } from '../../shared/formats.js';
-import { tapShare } from '../../shared/maps.js';
+import { HANDS_KEYS, isHands, solutionOf } from '../../shared/hands.js';
 import { soundCap, textWithSound } from '../../shared/sounds.js';
 import { parseJson } from '../db/index.js';
 import { distributionCells, distributionOf } from '../lib/answerStats.js';
@@ -15,7 +15,7 @@ import { tablesToCsv } from './classReports.js';
 import { createAttempts } from './groups/attempts.js';
 import { ASSIGNED_SQL, byName, parseText, percent, reasonError, summarizeAttempts } from './groups/common.js';
 import { isTap } from './maps.js';
-import { formatCap, mixFormats } from './questions.js';
+import { mixFormats } from './questions.js';
 
 const MAX_PACKS = 60;
 const DONE_SHOWN = 20;            // deberes ya hechos que ve el alumno
@@ -27,7 +27,7 @@ const packIdsOf = (value) => v.array(value, 'planetas', { field: 'packIds', min:
 const questionId = (field) => (id, name) => v.string(id, name, { field, min: 1, max: 80 });
 
 /** Lo que hay que copiar de una pregunta según su tipo (los dibujos, el mapa y el sonido los copian images.copyOf y sounds.copyOf). */
-const COPIED = { multiple: ['o'], truefalse: [], match: ['l', 'r'], order: ['o', 'ends'], write: ['kind', 'unit', 'ok'], tap: [] };
+const COPIED = { multiple: ['o'], truefalse: [], match: ['l', 'r'], order: ['o', 'ends'], write: ['kind', 'unit', 'ok'], tap: [], ...HANDS_KEYS };
 const contentOf = (q) => Object.fromEntries((COPIED[q.t] ?? COPIED.multiple).filter((key) => q[key] !== undefined && q[key] !== null).map((key) => [key, q[key]]));
 
 /**
@@ -104,13 +104,14 @@ export default function createHomeworkService(ctx) {
   }
 
   /** Pregunta con su solución y el nombre del paquete (solo para el profe). Las tarjetas de unir y ordenar van en su orden bueno, y al tocar el mapa,
-   * `a` y `correct` son los números de las zonas que valen, con sus `names`. */
+   * `a` y `correct` son los números de las zonas que valen, con sus `names`. Al poner el reloj y al pagar, `a` es la respuesta buena con la forma de una respuesta y
+   * `solution`, lo que hace falta para explicarla (docs/HACER.md §3). */
   function teacherQuestion(q, packNames) {
     const { images, sounds, maps } = ctx.services;
     const zones = isTap(q) ? maps.correct(q) : null;
     return {
       id: q.id, packId: q.packId, packName: packNames.get(q.packId) ?? '', d: q.d, t: q.t, q: q.q, o: isNewFormat(q.t) ? null : q.o ?? null, ...images.fields(q),
-      ...images.cards(q), ...(q.t === 'write' && { ok: q.ok ?? [] }), a: zones ?? rightAnswer(q), ...(zones && { correct: zones, names: maps.texts(q) }), x: q.x ?? '', ...sounds.fields(q, { solved: true }),
+      ...images.cards(q), ...(q.t === 'write' && { ok: q.ok ?? [] }), a: zones ?? rightAnswer(q), ...(zones && { correct: zones, names: maps.texts(q) }), ...(isHands(q) && { solution: solutionOf(q) }), x: q.x ?? '', ...sounds.fields(q, { solved: true }),
     };
   }
 
@@ -154,13 +155,14 @@ export default function createHomeworkService(ctx) {
     }
     // En unos deberes solo de paquetes de profe no hay tope de formatos nuevos ni de sonidos: manda lo que haya.
     const onlyTeacherPacks = packIds.every(ctx.services.questions.isProviderPack);
-    // Solo con planetas de mapas, la mitad son de tocar y no gastan ese tope.
-    const taps = ctx.services.questions.isMapGame(packIds) ? Math.max(0, tapShare(count) - slots.filter(isTap).length) : null;
-    const room = onlyTeacherPacks ? Infinity : Math.max(0, formatCap(count) - slots.filter((q) => isNewFormat(q?.t) && !(taps !== null && isTap(q))).length);
+    // Solo con planetas de mapas, la mitad son de tocar, y solo con Tictac y Hucha, 4 de cada 10 son de hacer: no gastan ese tope.
+    const rule = ctx.services.questions.mixOf(packIds, formats);
+    const own = rule.own && Math.max(0, rule.share(count) - slots.filter(rule.own).length);
+    const room = onlyTeacherPacks ? Infinity : Math.max(0, rule.cap(count) - slots.filter((q) => isNewFormat(q?.t) && !rule.own?.(q)).length);
     const soundRoom = onlyTeacherPacks ? Infinity : Math.max(0, soundCap(count) - slots.filter((q) => q?.snd).length);
     // Quien marca la casilla espera oír algo: en una lista nueva entran primero las de sonido, hasta su tope. Al cambiar una suelta, no: tocaría siempre otra igual.
     const ranked = sounds && !kept.size && !onlyTeacherPacks ? [...fresh.filter((q) => q.snd), ...fresh.filter((q) => !q.snd)] : fresh;
-    const added = createRng().shuffle(mixFormats(ranked, count - kept.size, room, soundRoom, taps));
+    const added = createRng().shuffle(mixFormats(ranked, count - kept.size, room, soundRoom, own, rule.own ?? undefined));
     return { questions: slots.map((q) => teacherQuestion(q ?? added.pop(), packNames)), available };
   }
 

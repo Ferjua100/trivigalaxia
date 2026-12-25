@@ -4,6 +4,7 @@
 import { Router } from 'express';
 import { ADVENTURE, DIFFICULTIES, DIFFICULTY_AUTO, LADDER } from '../../shared/constants.js';
 import { FORMAT_LIMITS, formatsLevel } from '../../shared/formats.js';
+import { looksLikeHands } from '../../shared/hands.js';
 import { knowsSounds, supportsSounds } from '../../shared/sounds.js';
 import { errors } from '../lib/errors.js';
 import { v } from '../lib/validate.js';
@@ -42,7 +43,7 @@ const MAX_ZONE = 999; // número de una zona del mapa
 const isPosition = (value, max) => Number.isInteger(value) && value >= 0 && value <= max;
 /** ¿Tiene la pinta de alguna de las respuestas posibles? Si es la que toca para la pregunta en curso lo mira el motor. */
 function looksLikeAnswer(answer) {
-  if (answer === null || typeof answer === 'boolean' || isPosition(answer, MAX_ZONE)) return true;
+  if (answer === null || typeof answer === 'boolean' || isPosition(answer, MAX_ZONE) || looksLikeHands(answer)) return true;
   if (typeof answer === 'string') return answer.length >= 1 && answer.length <= FORMAT_LIMITS.answer;
   return Array.isArray(answer) && answer.length <= FORMAT_LIMITS.items.max && answer.every((at) => at === null || isPosition(at, FORMAT_LIMITS.items.max - 1));
 }

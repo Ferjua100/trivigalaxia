@@ -663,6 +663,17 @@ Si vuelves a la versión de antes, dejan de salir y siguen siendo de quien los c
 abandonarla, y vale lo dicho arriba para las salas de El Gran Viaje que los lleven. Los deberes ya puestos con sus preguntas se pueden seguir
 haciendo, pero sin sus dibujos ni sus sonidos hasta que actualices otra vez.
 
+**Poner el reloj y pagar** (docs/HACER.md). Al actualizar no hay que hacer nada ni cambia la base de datos. Quien tuviera el juego abierto sigue con lo suyo,
+sin esas preguntas hasta que recargue; en una sala, eso vale para todos mientras quede alguien sin recargar.
+
+Si vuelves a la versión anterior, se puede jugar a todo lo demás y no se pierde lo guardado (comprobado con una base de datos de prueba), pero allí:
+
+- **Vuelve atrás sin ninguna clase ni sala en marcha.** Las que lleven alguna de estas preguntas se cierran, y la clase **pierde su informe**.
+- **Tampoco con una partida de El Gran Viaje parada en una de ellas**: la sala se recupera, pero contestar da error hasta que se acabe el tiempo. Al actualizar de nuevo, esa misma pregunta ya se puede contestar.
+- **Los deberes que las lleven no se pueden terminar**, y al profe le sale un error al abrir su informe o su CSV. También falla el CSV de un informe de clase que las tenga.
+  Al actualizar de nuevo todo se abre como antes, con lo que cada uno llevara hecho.
+- Una partida suelta parada en una de ellas no se puede seguir: si se recarga, sale con las respuestas en blanco. Se deja desde **Jugar**, con «Dejarla», y no se pierde nada más.
+
 Durante la actualización el juego se corta alrededor de un minuto. **Las preguntas con reloj siguen contando durante el corte**:
 a quien tenga a la vista una pregunta de una partida con tiempo (Partida rápida, Supervivencia, Campaña…) se le puede acabar el
 tiempo de esa pregunta mientras el juego está apagado, y la Contrarreloj gasta su minuto igual. La partida no se pierde, pero esa

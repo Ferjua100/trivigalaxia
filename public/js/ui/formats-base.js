@@ -64,6 +64,7 @@ export function FormatCard(o) {
 /**
  * Armazón común de una pieza: grupo accesible con ayuda, cuerpo, botones y región viva.
  * o: las opciones de la pieza · p: { t, label, body (nodo), hint, reset (función | null), check (función), waiting (texto si falta algo),
+ *      hintKey (función: con qué nombre se recuerda la ayuda, si una misma pieza se maneja de dos formas; sin decir nada, `t`),
  *      pictures: función que da las columnas de tarjetas, para la lupa que enseña sus dibujos en grande }
  */
 export function boardShell(o, p) {
@@ -78,6 +79,7 @@ export function boardShell(o, p) {
   const actions = h('div.fmt__actions', resetBtn, zoomBtn, checkBtn);
   actions.hidden = !!o.readOnly;
   const el = h('div', { class: ['fmt', `fmt--${p.t}`, { 'fmt--board': o.readOnly }, o.class], role: 'group', aria: { label: p.label } }, hint, p.body, actions, live);
+  const hintKey = () => p.hintKey?.() ?? p.t;
   let ready = false;
   return {
     el, actions, checkBtn, resetBtn, hint,
@@ -91,8 +93,8 @@ export function boardShell(o, p) {
       ready = complete;
     },
     /** Ayuda de una línea: 'auto' = hasta que conteste una vez este tipo de pregunta en este aparato. */
-    paintHint() { hint.hidden = o.readOnly || o.hint === false || (o.hint !== true && !!prefs.get('formatHints')?.[p.t]); },
-    learned() { if (o.hint !== true) prefs.set('formatHints', { ...prefs.get('formatHints'), [p.t]: true }); },
+    paintHint() { hint.hidden = o.readOnly || o.hint === false || (o.hint !== true && !!prefs.get('formatHints')?.[hintKey()]); },
+    learned() { if (o.hint !== true) prefs.set('formatHints', { ...prefs.get('formatHints'), [hintKey()]: true }); },
     /** La lupa sale si alguna tarjeta lleva dibujo. */
     paintZoom() { if (zoomBtn) zoomBtn.hidden = !p.pictures().some((list) => list.some((card) => card.image)); },
     closeZoom() { viewer?.close(); },

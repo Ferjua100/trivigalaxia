@@ -151,6 +151,7 @@ export const GAME_PHASES = freezeAll({
 export const BOARD_TIMES = freezeAll({
   othersMs: 5_000,                       // lo que les queda a los demás cuando contesta quien juega
   othersHandsMs: 9_000,                  // …si a alguien le falta una de tocar, unir, ordenar o escribir, o una con dibujo: hay que mirar, colocar y comprobar
+  othersDoingMs: 15_000,                 // …y si es poner el reloj o pagar, que además hay que echar cuentas e ir pieza a pieza
   graceMs: 500,                          // vale lo que llegue hasta este rato después del final
   whaleChooseMs: 12_000,                 // `ballena-segunda` dura al menos esto: es lo que tiene para elegir quien ya acertó
   resumeMinMs: 10_000,                   // tras una actualización, lo que le queda como mínimo a cualquier fase con reloj

@@ -12,7 +12,7 @@
 // Protocolo base (el resto lo define el módulo de tiempo real en docs/API.md §WebSocket):
 //   - Mensajes JSON { "t": "<tipo>", ... } en ambos sentidos.
 //   - ?formats=N en la dirección: qué formatos nuevos sabe enseñar el cliente (shared/formats.js). 1 = unir, ordenar y escribir
-//     (docs/FORMATOS.md §4); 2 = además, tocar el mapa (docs/MAPAS.md §9).
+//     (docs/FORMATOS.md §4); 2 = además, tocar el mapa (docs/MAPAS.md §9); 3 = además, poner el reloj y pagar (docs/HACER.md §11).
 //   - ?sounds=1: sabe reproducir las preguntas con sonido y el jugador las quiere; ?sounds=0: sabe, pero no las quiere (docs/SONIDO.md §3).
 //   - Al conectar el servidor envía { t: 'hello', user, guest, connId, serverTime }.
 //   - { t: 'ping', c } → { t: 'pong', c, now: <ms del servidor> } (sincronización de reloj).

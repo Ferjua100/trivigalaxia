@@ -2,6 +2,7 @@
 // lleva las claves de corrección; aquí se decide, campo a campo, qué sale (lista blanca).
 // `questions` es siempre el servicio de preguntas: su face() da opciones, imágenes y tarjetas en el orden en que se sirvieron.
 import { LADDER, POWERUP_LIMITS, ladderCoins, ladderSafeStep } from '../../../shared/constants.js';
+import { isHands } from '../../../shared/hands.js';
 import { toIso } from '../../lib/dates.js';
 import { canWalk } from './ladder.js';
 import { MODE_RULES, PHASES, SOLO_RULES, clockRoomMs } from './rules.js';
@@ -187,7 +188,8 @@ export function answersView(state, getQuestion, questions) {
       explanation: q?.x ?? '',
       ms: entry.ms,
       points: entry.points,
-      ...(q?.t === 'tap' && { texts: questions.solvedTexts(q, entry.order, [entry.answer]) }), // cómo se llaman los sitios: la que valía y la tocada
+      // cómo se llaman los sitios del mapa (la que valía y la tocada), o con qué se explica el fallo al poner el reloj y al pagar
+      ...((q?.t === 'tap' || isHands(q)) && { texts: questions.solvedTexts(q, entry.order, [entry.answer]) }),
       powerup: entry.powerup,
       secondChance: entry.secondChance,
     };

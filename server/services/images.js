@@ -101,9 +101,10 @@ export default function createImagesService(ctx) {
   }
 
   /**
-   * Los campos `image` y `optionImages` que acompañan SIEMPRE a `q` y `options` (null si no hay). Nunca llevan la referencia.
+   * Los campos `image`, `optionImages` y `map` que acompañan SIEMPRE a `q` y `options` (null si no hay). Nunca llevan la referencia.
    * En los formatos nuevos `optionImages` es siempre null: cada dibujo va dentro de su tarjeta (ver cards).
-   * @param {{ t?: string, img?: string, alt?: string, oi?: string[] }|null} q  pregunta interna o copia guardada (ver copyOf)
+   * El mapa de las de tocar lo pone services/maps.js.
+   * @param {{ t?: string, img?: string, alt?: string, oi?: string[], map?: string, pin?: string, look?: string }|null} q  pregunta interna o copia guardada (ver copyOf)
    * @param {number[]|object|null} [order]  orden en que se han servido las opciones (el mismo que se usa con `o`)
    */
   function fields(q, order = null) {
@@ -112,6 +113,7 @@ export default function createImagesService(ctx) {
     return {
       image: q?.img ? { src, alt: q.alt || DEFAULT_ALT, w, h } : null,
       optionImages: oi && inOrder(oi, order).map((ref) => ({ ...resolve(ref) })),
+      ...ctx.services.maps.fields(q),
     };
   }
 
@@ -193,28 +195,29 @@ export default function createImagesService(ctx) {
       ...(q?.oi && { oi: inOrder(q.oi, order) }),
       ...(q?.li && { li: inOrder(q.li, order?.left) }),
       ...(q?.ri && { ri: inOrder(q.ri, order?.right) }),
+      ...ctx.services.maps.copyOf(q),
     };
   }
 
   /**
-   * Vista pública (con `image`, `optionImages` y, si las hay, tarjetas) → lo que se guarda de ella: los textos y las
+   * Vista pública (con `image`, `optionImages`, `map` y, si las hay, tarjetas) → lo que se guarda de ella: los textos y las
    * referencias, en vez de unas direcciones que pueden cambiar o desaparecer. present() hace el camino de vuelta.
    */
-  function stored({ image, optionImages, ...view }, q, order = null) {
+  function stored({ image, optionImages, map, ...view }, q, order = null) {
     const texts = Object.fromEntries(['left', 'right', 'items'].filter((side) => Array.isArray(view[side])).map((side) => [side, view[side].map(({ text }) => ({ text }))]));
     return { ...view, ...texts, ...copyOf(q, order) };
   }
 
   /** Copia guardada con copyOf → la misma sin referencias y con `image`, `optionImages` y los dibujos de las tarjetas. Vale para las de antes, sin imagen. */
-  function present({ img, alt, oi, li, ri, ...rest }) {
+  function present({ img, alt, oi, li, ri, map, pin, look, ...rest }) {
     const again = (side, refs) => (Array.isArray(rest[side]) ? { [side]: toCards(rest[side].map(({ text }) => text), refs) } : {});
-    return { ...rest, ...fields({ t: rest.t, img, alt, oi }), ...again('left', li), ...again('right', ri), ...again('items', oi) };
+    return { ...rest, ...fields({ t: rest.t, img, alt, oi, map, pin, look }), ...again('left', li), ...again('right', ri), ...again('items', oi) };
   }
 
   /** Direcciones para precargar una pregunta, por orden alfabético: el orden no dice nada de las respuestas. */
   function preload(q) {
     const refs = q ? [q.img, ...(q.oi ?? []), ...(q.li ?? []), ...(q.ri ?? [])].filter(Boolean) : [];
-    return [...new Set(refs.map((ref) => resolve(ref).src))].filter(Boolean).sort();
+    return [...new Set([...refs.map((ref) => resolve(ref).src), ...ctx.services.maps.preload(q)])].filter(Boolean).sort();
   }
 
   /**

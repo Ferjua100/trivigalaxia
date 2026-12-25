@@ -13,6 +13,7 @@
 // texto alternativo en el mismo hueco (y se prueba una vez más): nada se mueve y la partida sigue. Estilos en css/picture.css.
 
 import { h, animate, reducedMotion } from '../core/dom.js';
+import { isMapSrc, preloadMaps } from '../core/maps.js';
 import { glyph, ANSWER_SHAPES, ANSWER_SHAPE_NAMES } from './glyphs.js';
 import { Modal } from './modal.js';
 
@@ -106,9 +107,10 @@ export function glide(nodes, change) {
 }
 
 const preloaded = new Map();
-/** Descarga ya las imágenes de la siguiente pregunta (las direcciones que manda la sala en `preload`). */
+/** Descarga ya las imágenes (o el mapa) de la siguiente pregunta: las direcciones que manda la sala en `preload`. */
 export function preloadPictures(srcs) {
   for (const src of srcs ?? []) {
+    if (isMapSrc(src)) { preloadMaps([src]); continue; }
     if (!src || preloaded.has(src)) continue;
     const im = new Image();
     im.src = src;

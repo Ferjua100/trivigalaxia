@@ -187,6 +187,7 @@ export function answersView(state, getQuestion, questions) {
       explanation: q?.x ?? '',
       ms: entry.ms,
       points: entry.points,
+      ...(q?.t === 'tap' && { texts: questions.solvedTexts(q, entry.order, [entry.answer]) }), // cómo se llaman los sitios: la que valía y la tocada
       powerup: entry.powerup,
       secondChance: entry.secondChance,
     };

@@ -1,0 +1,4994 @@
+{
+ "espana-comunidades": {
+  "f": "bbe29388efd1.json",
+  "w": 640,
+  "h": 520,
+  "compass": true,
+  "name": "Comunidades y ciudades autónomas",
+  "what": "comunidad autónoma",
+  "zones": {
+   "andalucia": {
+    "n": 15,
+    "name": "Andalucía",
+    "x": 229.2,
+    "y": 372.5
+   },
+   "aragon": {
+    "n": 8,
+    "name": "Aragón",
+    "x": 403.4,
+    "y": 155.9
+   },
+   "asturias": {
+    "n": 2,
+    "name": "Asturias",
+    "x": 189.2,
+    "y": 48.3
+   },
+   "canarias": {
+    "n": 19,
+    "name": "Canarias",
+    "x": 527.8,
+    "y": 481.7
+   },
+   "cantabria": {
+    "n": 3,
+    "name": "Cantabria",
+    "x": 259.6,
+    "y": 58.1
+   },
+   "castilla-y-leon": {
+    "n": 6,
+    "name": "Castilla y León",
+    "x": 232.5,
+    "y": 133.9
+   },
+   "castilla-la-mancha": {
+    "n": 13,
+    "name": "Castilla-La Mancha",
+    "x": 324.8,
+    "y": 272.8
+   },
+   "cataluna": {
+    "n": 9,
+    "name": "Cataluña",
+    "x": 493,
+    "y": 130.3
+   },
+   "comunidad-valenciana": {
+    "n": 14,
+    "name": "la Comunidad Valenciana",
+    "x": 402.5,
+    "y": 262.6
+   },
+   "extremadura": {
+    "n": 12,
+    "name": "Extremadura",
+    "x": 176.8,
+    "y": 281.1
+   },
+   "galicia": {
+    "n": 1,
+    "name": "Galicia",
+    "x": 105.8,
+    "y": 76.4
+   },
+   "islas-baleares": {
+    "n": 11,
+    "name": "las Islas Baleares",
+    "x": 566.5,
+    "y": 251.2
+   },
+   "la-rioja": {
+    "n": 7,
+    "name": "La Rioja",
+    "x": 315.3,
+    "y": 106.4
+   },
+   "madrid": {
+    "n": 10,
+    "name": "Madrid",
+    "x": 273.3,
+    "y": 208
+   },
+   "murcia": {
+    "n": 16,
+    "name": "Murcia",
+    "x": 373.6,
+    "y": 351.5
+   },
+   "navarra": {
+    "n": 5,
+    "name": "Navarra",
+    "x": 358.6,
+    "y": 85.7
+   },
+   "pais-vasco": {
+    "n": 4,
+    "name": "el País Vasco",
+    "x": 322,
+    "y": 63.9
+   },
+   "ceuta": {
+    "n": 17,
+    "name": "Ceuta",
+    "x": 199.6,
+    "y": 465
+   },
+   "melilla": {
+    "n": 18,
+    "name": "Melilla",
+    "x": 309,
+    "y": 500.1
+   }
+  }
+ },
+ "espana-provincias": {
+  "f": "e1ee3bdf14a9.json",
+  "w": 640,
+  "h": 520,
+  "compass": true,
+  "name": "Provincias",
+  "what": "provincia",
+  "zones": {
+   "a-coruna": {
+    "n": 1,
+    "name": "A Coruña",
+    "x": 76.6,
+    "y": 59.5
+   },
+   "alava": {
+    "n": 6,
+    "name": "Álava",
+    "x": 315.6,
+    "y": 73.3
+   },
+   "albacete": {
+    "n": 38,
+    "name": "Albacete",
+    "x": 348.7,
+    "y": 303.3
+   },
+   "alicante": {
+    "n": 40,
+    "name": "Alicante",
+    "x": 406.5,
+    "y": 320.2
+   },
+   "almeria": {
+    "n": 47,
+    "name": "Almería",
+    "x": 340.7,
+    "y": 392.7
+   },
+   "asturias": {
+    "n": 4,
+    "name": "Asturias",
+    "x": 189.2,
+    "y": 48.3
+   },
+   "avila": {
+    "n": 26,
+    "name": "Ávila",
+    "x": 228.4,
+    "y": 202
+   },
+   "badajoz": {
+    "n": 35,
+    "name": "Badajoz",
+    "x": 159.1,
+    "y": 313.9
+   },
+   "barcelona": {
+    "n": 22,
+    "name": "Barcelona",
+    "x": 515.1,
+    "y": 136.3
+   },
+   "bizkaia": {
+    "n": 7,
+    "name": "Bizkaia",
+    "x": 317.5,
+    "y": 54.9
+   },
+   "burgos": {
+    "n": 16,
+    "name": "Burgos",
+    "x": 279.9,
+    "y": 100.9
+   },
+   "caceres": {
+    "n": 24,
+    "name": "Cáceres",
+    "x": 170,
+    "y": 248
+   },
+   "cadiz": {
+    "n": 42,
+    "name": "Cádiz",
+    "x": 176.4,
+    "y": 424.3
+   },
+   "cantabria": {
+    "n": 5,
+    "name": "Cantabria",
+    "x": 259.6,
+    "y": 58.1
+   },
+   "castellon": {
+    "n": 32,
+    "name": "Castellón",
+    "x": 437.1,
+    "y": 209.5
+   },
+   "ciudad-real": {
+    "n": 37,
+    "name": "Ciudad Real",
+    "x": 255,
+    "y": 299.4
+   },
+   "cordoba": {
+    "n": 36,
+    "name": "Córdoba",
+    "x": 221.9,
+    "y": 339.3
+   },
+   "cuenca": {
+    "n": 30,
+    "name": "Cuenca",
+    "x": 339.8,
+    "y": 241.8
+   },
+   "gipuzkoa": {
+    "n": 8,
+    "name": "Gipuzkoa",
+    "x": 337.6,
+    "y": 61.2
+   },
+   "girona": {
+    "n": 23,
+    "name": "Girona",
+    "x": 549.7,
+    "y": 116.3
+   },
+   "granada": {
+    "n": 46,
+    "name": "Granada",
+    "x": 284.4,
+    "y": 397.2
+   },
+   "guadalajara": {
+    "n": 29,
+    "name": "Guadalajara",
+    "x": 311.9,
+    "y": 189.9
+   },
+   "huelva": {
+    "n": 41,
+    "name": "Huelva",
+    "x": 129.9,
+    "y": 368.3
+   },
+   "huesca": {
+    "n": 20,
+    "name": "Huesca",
+    "x": 430.3,
+    "y": 111.8
+   },
+   "islas-baleares": {
+    "n": 34,
+    "name": "las Islas Baleares",
+    "x": 566.5,
+    "y": 251.2
+   },
+   "jaen": {
+    "n": 45,
+    "name": "Jaén",
+    "x": 276.6,
+    "y": 348.3
+   },
+   "la-rioja": {
+    "n": 17,
+    "name": "La Rioja",
+    "x": 315.3,
+    "y": 106.4
+   },
+   "las-palmas": {
+    "n": 50,
+    "name": "Las Palmas",
+    "x": 527.8,
+    "y": 481.7
+   },
+   "leon": {
+    "n": 11,
+    "name": "León",
+    "x": 181.2,
+    "y": 89.7
+   },
+   "lleida": {
+    "n": 21,
+    "name": "Lleida",
+    "x": 480.7,
+    "y": 113.1
+   },
+   "lugo": {
+    "n": 3,
+    "name": "Lugo",
+    "x": 124.6,
+    "y": 69.7
+   },
+   "madrid": {
+    "n": 28,
+    "name": "Madrid",
+    "x": 273.3,
+    "y": 208
+   },
+   "malaga": {
+    "n": 44,
+    "name": "Málaga",
+    "x": 229.2,
+    "y": 411.1
+   },
+   "murcia": {
+    "n": 48,
+    "name": "Murcia",
+    "x": 373.6,
+    "y": 351.5
+   },
+   "navarra": {
+    "n": 9,
+    "name": "Navarra",
+    "x": 358.6,
+    "y": 85.7
+   },
+   "ourense": {
+    "n": 10,
+    "name": "Ourense",
+    "x": 121.5,
+    "y": 112.3
+   },
+   "palencia": {
+    "n": 14,
+    "name": "Palencia",
+    "x": 241,
+    "y": 111.8
+   },
+   "pontevedra": {
+    "n": 2,
+    "name": "Pontevedra",
+    "x": 78.3,
+    "y": 85.6
+   },
+   "salamanca": {
+    "n": 25,
+    "name": "Salamanca",
+    "x": 183.1,
+    "y": 190.7
+   },
+   "santa-cruz-de-tenerife": {
+    "n": 49,
+    "name": "Santa Cruz de Tenerife",
+    "x": 484.1,
+    "y": 467.9
+   },
+   "segovia": {
+    "n": 15,
+    "name": "Segovia",
+    "x": 259.6,
+    "y": 169.4
+   },
+   "sevilla": {
+    "n": 43,
+    "name": "Sevilla",
+    "x": 182.3,
+    "y": 381.4
+   },
+   "soria": {
+    "n": 18,
+    "name": "Soria",
+    "x": 326,
+    "y": 145.2
+   },
+   "tarragona": {
+    "n": 33,
+    "name": "Tarragona",
+    "x": 458.2,
+    "y": 173.9
+   },
+   "teruel": {
+    "n": 31,
+    "name": "Teruel",
+    "x": 393.6,
+    "y": 203.7
+   },
+   "toledo": {
+    "n": 27,
+    "name": "Toledo",
+    "x": 247.7,
+    "y": 242.6
+   },
+   "valencia": {
+    "n": 39,
+    "name": "Valencia",
+    "x": 405.4,
+    "y": 277.5
+   },
+   "valladolid": {
+    "n": 13,
+    "name": "Valladolid",
+    "x": 229.2,
+    "y": 149.2
+   },
+   "zamora": {
+    "n": 12,
+    "name": "Zamora",
+    "x": 191.4,
+    "y": 147
+   },
+   "zaragoza": {
+    "n": 19,
+    "name": "Zaragoza",
+    "x": 388.2,
+    "y": 146.4
+   }
+  }
+ },
+ "espana-vecinos": {
+  "f": "b0bb61231ca7.json",
+  "w": 640,
+  "h": 520,
+  "compass": true,
+  "name": "España, sus vecinos y sus mares",
+  "what": "país o mar",
+  "zones": {
+   "espana": {
+    "n": 5,
+    "name": "España",
+    "x": 297.9,
+    "y": 230.9
+   },
+   "portugal": {
+    "n": 6,
+    "name": "Portugal",
+    "x": 156.4,
+    "y": 266.6
+   },
+   "francia": {
+    "n": 2,
+    "name": "Francia",
+    "x": 460.3,
+    "y": 58
+   },
+   "andorra": {
+    "n": 3,
+    "name": "Andorra",
+    "x": 458.9,
+    "y": 122.3
+   },
+   "marruecos": {
+    "n": 8,
+    "name": "Marruecos",
+    "x": 245.4,
+    "y": 472.3
+   },
+   "mar-cantabrico": {
+    "n": 1,
+    "name": "el mar Cantábrico",
+    "x": 277.4,
+    "y": 45.2
+   },
+   "mar-mediterraneo": {
+    "n": 7,
+    "name": "el mar Mediterráneo",
+    "x": 577.5,
+    "y": 285.1
+   },
+   "oceano-atlantico": {
+    "n": 4,
+    "name": "el océano Atlántico",
+    "x": 71.3,
+    "y": 180.1
+   }
+  }
+ },
+ "espana-rios": {
+  "f": "43b0de43079c.json",
+  "w": 640,
+  "h": 520,
+  "compass": true,
+  "name": "Ríos de España",
+  "what": "río",
+  "zones": {
+   "mino": {
+    "n": 1,
+    "name": "el Miño",
+    "x": 107,
+    "y": 98.7
+   },
+   "duero": {
+    "n": 2,
+    "name": "el Duero",
+    "x": 213.4,
+    "y": 150.5
+   },
+   "tajo": {
+    "n": 4,
+    "name": "el Tajo",
+    "x": 199.8,
+    "y": 245.2
+   },
+   "guadiana": {
+    "n": 6,
+    "name": "el Guadiana",
+    "x": 180.1,
+    "y": 292.2
+   },
+   "guadalquivir": {
+    "n": 9,
+    "name": "el Guadalquivir",
+    "x": 234.2,
+    "y": 351.3
+   },
+   "ebro": {
+    "n": 3,
+    "name": "el Ebro",
+    "x": 376.6,
+    "y": 129.2
+   },
+   "jucar": {
+    "n": 7,
+    "name": "el Júcar",
+    "x": 358.9,
+    "y": 280.3
+   },
+   "segura": {
+    "n": 8,
+    "name": "el Segura",
+    "x": 365.2,
+    "y": 333.9
+   },
+   "turia": {
+    "n": 5,
+    "name": "el Turia",
+    "x": 384.8,
+    "y": 240.7
+   }
+  }
+ },
+ "espana-relieve": {
+  "f": "b5faebff1439.json",
+  "w": 640,
+  "h": 520,
+  "compass": true,
+  "name": "Montañas y llanuras de España",
+  "what": "sitio del relieve",
+  "zones": {
+   "pirineos": {
+    "n": 6,
+    "name": "los Pirineos",
+    "x": 468.7,
+    "y": 89.2
+   },
+   "cordillera-cantabrica": {
+    "n": 1,
+    "name": "la cordillera Cantábrica",
+    "x": 235.3,
+    "y": 60
+   },
+   "sistema-iberico": {
+    "n": 4,
+    "name": "el sistema Ibérico",
+    "x": 357.8,
+    "y": 143.3
+   },
+   "sistema-central": {
+    "n": 7,
+    "name": "el sistema Central",
+    "x": 238.2,
+    "y": 209.4
+   },
+   "montes-de-toledo": {
+    "n": 10,
+    "name": "los Montes de Toledo",
+    "x": 237.4,
+    "y": 263.6
+   },
+   "sierra-morena": {
+    "n": 9,
+    "name": "Sierra Morena",
+    "x": 223.6,
+    "y": 337.4
+   },
+   "cordilleras-beticas": {
+    "n": 12,
+    "name": "las cordilleras Béticas",
+    "x": 338.4,
+    "y": 370.4
+   },
+   "macizo-galaico": {
+    "n": 2,
+    "name": "el macizo Galaico",
+    "x": 116.9,
+    "y": 88.9
+   },
+   "meseta-norte": {
+    "n": 3,
+    "name": "la meseta Norte",
+    "x": 228.6,
+    "y": 135.2
+   },
+   "meseta-sur": {
+    "n": 8,
+    "name": "la meseta Sur",
+    "x": 323.2,
+    "y": 264.9
+   },
+   "valle-del-ebro": {
+    "n": 5,
+    "name": "el valle del Ebro",
+    "x": 421.2,
+    "y": 142.2
+   },
+   "valle-del-guadalquivir": {
+    "n": 11,
+    "name": "el valle del Guadalquivir",
+    "x": 169.6,
+    "y": 386.6
+   }
+  }
+ },
+ "espana-ciudades": {
+  "f": "edf9a93d6682.json",
+  "w": 640,
+  "h": 520,
+  "compass": true,
+  "name": "Ciudades de España",
+  "what": "ciudad",
+  "zones": {
+   "a-coruna": {
+    "n": 2,
+    "name": "A Coruña",
+    "x": 86.4,
+    "y": 40.7
+   },
+   "santiago-de-compostela": {
+    "n": 1,
+    "name": "Santiago de Compostela",
+    "x": 79.4,
+    "y": 67.8
+   },
+   "oviedo": {
+    "n": 3,
+    "name": "Oviedo",
+    "x": 190.7,
+    "y": 46.1
+   },
+   "santander": {
+    "n": 4,
+    "name": "Santander",
+    "x": 273.8,
+    "y": 42.8
+   },
+   "bilbao": {
+    "n": 5,
+    "name": "Bilbao",
+    "x": 309.7,
+    "y": 53.6
+   },
+   "pamplona": {
+    "n": 6,
+    "name": "Pamplona",
+    "x": 362.7,
+    "y": 77.8
+   },
+   "logrono": {
+    "n": 8,
+    "name": "Logroño",
+    "x": 329.6,
+    "y": 97.8
+   },
+   "zaragoza": {
+    "n": 9,
+    "name": "Zaragoza",
+    "x": 395.5,
+    "y": 142.7
+   },
+   "barcelona": {
+    "n": 10,
+    "name": "Barcelona",
+    "x": 523.5,
+    "y": 152.1
+   },
+   "valladolid": {
+    "n": 7,
+    "name": "Valladolid",
+    "x": 234.9,
+    "y": 143.1
+   },
+   "madrid": {
+    "n": 12,
+    "name": "Madrid",
+    "x": 277,
+    "y": 212.6
+   },
+   "toledo": {
+    "n": 11,
+    "name": "Toledo",
+    "x": 263,
+    "y": 243.8
+   },
+   "merida": {
+    "n": 14,
+    "name": "Mérida",
+    "x": 161.4,
+    "y": 293.9
+   },
+   "valencia": {
+    "n": 16,
+    "name": "Valencia",
+    "x": 419.6,
+    "y": 264.2
+   },
+   "alicante": {
+    "n": 15,
+    "name": "Alicante",
+    "x": 417,
+    "y": 327
+   },
+   "murcia": {
+    "n": 20,
+    "name": "Murcia",
+    "x": 389.4,
+    "y": 347.9
+   },
+   "sevilla": {
+    "n": 17,
+    "name": "Sevilla",
+    "x": 173.7,
+    "y": 380.1
+   },
+   "malaga": {
+    "n": 18,
+    "name": "Málaga",
+    "x": 243,
+    "y": 418.8
+   },
+   "almeria": {
+    "n": 19,
+    "name": "Almería",
+    "x": 331.1,
+    "y": 412.5
+   },
+   "palma": {
+    "n": 13,
+    "name": "Palma",
+    "x": 550.4,
+    "y": 252
+   },
+   "las-palmas-de-gran-canaria": {
+    "n": 24,
+    "name": "Las Palmas de Gran Canaria",
+    "x": 534.6,
+    "y": 473.4
+   },
+   "santa-cruz-de-tenerife": {
+    "n": 23,
+    "name": "Santa Cruz de Tenerife",
+    "x": 499.3,
+    "y": 456
+   },
+   "ceuta": {
+    "n": 21,
+    "name": "Ceuta",
+    "x": 201.4,
+    "y": 465.1
+   },
+   "melilla": {
+    "n": 22,
+    "name": "Melilla",
+    "x": 309.1,
+    "y": 500.1
+   }
+  }
+ },
+ "islas-canarias": {
+  "f": "1383a0e5a546.json",
+  "w": 640,
+  "h": 340,
+  "compass": true,
+  "name": "Islas Canarias",
+  "what": "isla",
+  "zones": {
+   "el-hierro": {
+    "n": 6,
+    "name": "El Hierro",
+    "x": 56.7,
+    "y": 268.6
+   },
+   "la-palma": {
+    "n": 2,
+    "name": "La Palma",
+    "x": 73.8,
+    "y": 132.1
+   },
+   "la-gomera": {
+    "n": 3,
+    "name": "La Gomera",
+    "x": 148.2,
+    "y": 215.6
+   },
+   "tenerife": {
+    "n": 4,
+    "name": "Tenerife",
+    "x": 222.4,
+    "y": 201.2
+   },
+   "gran-canaria": {
+    "n": 7,
+    "name": "Gran Canaria",
+    "x": 346.1,
+    "y": 238.4
+   },
+   "fuerteventura": {
+    "n": 5,
+    "name": "Fuerteventura",
+    "x": 531.6,
+    "y": 181.5
+   },
+   "lanzarote": {
+    "n": 1,
+    "name": "Lanzarote",
+    "x": 579.2,
+    "y": 91.4
+   }
+  }
+ },
+ "islas-baleares": {
+  "f": "c3348008cdff.json",
+  "w": 640,
+  "h": 420,
+  "compass": true,
+  "name": "Islas Baleares",
+  "what": "isla",
+  "zones": {
+   "mallorca": {
+    "n": 2,
+    "name": "Mallorca",
+    "x": 371,
+    "y": 164.5
+   },
+   "menorca": {
+    "n": 1,
+    "name": "Menorca",
+    "x": 567.4,
+    "y": 77.9
+   },
+   "ibiza": {
+    "n": 3,
+    "name": "Ibiza",
+    "x": 91.7,
+    "y": 295.8
+   },
+   "formentera": {
+    "n": 4,
+    "name": "Formentera",
+    "x": 93.8,
+    "y": 360.6
+   }
+  }
+ },
+ "europa": {
+  "f": "67ae01d94ae1.json",
+  "w": 640,
+  "h": 569,
+  "compass": true,
+  "name": "Países de Europa",
+  "what": "país",
+  "zones": {
+   "albania": {
+    "n": 34,
+    "name": "Albania",
+    "x": 381,
+    "y": 464
+   },
+   "alemania": {
+    "n": 18,
+    "name": "Alemania",
+    "x": 272,
+    "y": 303.7
+   },
+   "andorra": {
+    "n": 28,
+    "name": "Andorra",
+    "x": 174.3,
+    "y": 429.5
+   },
+   "austria": {
+    "n": 20,
+    "name": "Austria",
+    "x": 315.4,
+    "y": 364.1
+   },
+   "belgica": {
+    "n": 14,
+    "name": "Bélgica",
+    "x": 222.4,
+    "y": 312.8
+   },
+   "bielorrusia": {
+    "n": 12,
+    "name": "Bielorrusia",
+    "x": 434.6,
+    "y": 264.8
+   },
+   "bosnia-y-herzegovina": {
+    "n": 32,
+    "name": "Bosnia y Herzegovina",
+    "x": 352.4,
+    "y": 412.6
+   },
+   "bulgaria": {
+    "n": 37,
+    "name": "Bulgaria",
+    "x": 432.7,
+    "y": 427.7
+   },
+   "chipre": {
+    "n": 41,
+    "name": "Chipre",
+    "x": 550.6,
+    "y": 517.4
+   },
+   "croacia": {
+    "n": 31,
+    "name": "Croacia",
+    "x": 335.6,
+    "y": 390.2
+   },
+   "dinamarca": {
+    "n": 8,
+    "name": "Dinamarca",
+    "x": 267.4,
+    "y": 238.6
+   },
+   "eslovaquia": {
+    "n": 21,
+    "name": "Eslovaquia",
+    "x": 358.1,
+    "y": 345
+   },
+   "eslovenia": {
+    "n": 30,
+    "name": "Eslovenia",
+    "x": 320.7,
+    "y": 385.7
+   },
+   "espana": {
+    "n": 27,
+    "name": "España",
+    "x": 107.8,
+    "y": 464.3
+   },
+   "estonia": {
+    "n": 10,
+    "name": "Estonia",
+    "x": 399.1,
+    "y": 190.1
+   },
+   "finlandia": {
+    "n": 4,
+    "name": "Finlandia",
+    "x": 390.6,
+    "y": 134.6
+   },
+   "francia": {
+    "n": 13,
+    "name": "Francia",
+    "x": 194.2,
+    "y": 362.3
+   },
+   "grecia": {
+    "n": 40,
+    "name": "Grecia",
+    "x": 399.3,
+    "y": 475.2
+   },
+   "hungria": {
+    "n": 23,
+    "name": "Hungría",
+    "x": 371.3,
+    "y": 367.5
+   },
+   "irlanda": {
+    "n": 6,
+    "name": "Irlanda",
+    "x": 120.3,
+    "y": 257.9
+   },
+   "islandia": {
+    "n": 1,
+    "name": "Islandia",
+    "x": 99,
+    "y": 65.2
+   },
+   "italia": {
+    "n": 29,
+    "name": "Italia",
+    "x": 274.7,
+    "y": 400.3
+   },
+   "letonia": {
+    "n": 11,
+    "name": "Letonia",
+    "x": 407,
+    "y": 218.5
+   },
+   "lituania": {
+    "n": 9,
+    "name": "Lituania",
+    "x": 394.9,
+    "y": 242.8
+   },
+   "luxemburgo": {
+    "n": 16,
+    "name": "Luxemburgo",
+    "x": 234.7,
+    "y": 329.7
+   },
+   "macedonia-del-norte": {
+    "n": 35,
+    "name": "Macedonia del Norte",
+    "x": 401.2,
+    "y": 445.3
+   },
+   "malta": {
+    "n": 39,
+    "name": "Malta",
+    "x": 318.1,
+    "y": 539.7
+   },
+   "moldavia": {
+    "n": 24,
+    "name": "Moldavia",
+    "x": 452.2,
+    "y": 348.5
+   },
+   "montenegro": {
+    "n": 33,
+    "name": "Montenegro",
+    "x": 367.4,
+    "y": 431.4
+   },
+   "noruega": {
+    "n": 2,
+    "name": "Noruega",
+    "x": 276.8,
+    "y": 152.8
+   },
+   "paises-bajos": {
+    "n": 15,
+    "name": "los Países Bajos",
+    "x": 234.3,
+    "y": 289.2
+   },
+   "polonia": {
+    "n": 22,
+    "name": "Polonia",
+    "x": 359.3,
+    "y": 293.5
+   },
+   "portugal": {
+    "n": 26,
+    "name": "Portugal",
+    "x": 66.1,
+    "y": 435.2
+   },
+   "reino-unido": {
+    "n": 7,
+    "name": "el Reino Unido",
+    "x": 170.4,
+    "y": 277.3
+   },
+   "republica-checa": {
+    "n": 19,
+    "name": "la República Checa",
+    "x": 312.4,
+    "y": 330.9
+   },
+   "rumania": {
+    "n": 36,
+    "name": "Rumanía",
+    "x": 423.2,
+    "y": 381.3
+   },
+   "rusia": {
+    "n": 5,
+    "name": "Rusia",
+    "x": 535.8,
+    "y": 169.6
+   },
+   "suecia": {
+    "n": 3,
+    "name": "Suecia",
+    "x": 330.4,
+    "y": 107.9
+   },
+   "suiza": {
+    "n": 17,
+    "name": "Suiza",
+    "x": 245.2,
+    "y": 373.7
+   },
+   "turquia": {
+    "n": 38,
+    "name": "Turquía",
+    "x": 539.5,
+    "y": 452.9
+   },
+   "ucrania": {
+    "n": 25,
+    "name": "Ucrania",
+    "x": 484,
+    "y": 313.2
+   }
+  }
+ },
+ "europa-de-cerca": {
+  "f": "2077c392fbf1.json",
+  "w": 640,
+  "h": 574,
+  "compass": true,
+  "name": "El centro y el oeste de Europa, de cerca",
+  "what": "país",
+  "zones": {
+   "alemania": {
+    "n": 5,
+    "name": "Alemania",
+    "x": 396.7,
+    "y": 184.7
+   },
+   "andorra": {
+    "n": 19,
+    "name": "Andorra",
+    "x": 248.5,
+    "y": 419.1
+   },
+   "austria": {
+    "n": 10,
+    "name": "Austria",
+    "x": 481.8,
+    "y": 283.3
+   },
+   "belgica": {
+    "n": 7,
+    "name": "Bélgica",
+    "x": 312.3,
+    "y": 209.6
+   },
+   "croacia": {
+    "n": 17,
+    "name": "Croacia",
+    "x": 521.4,
+    "y": 325.3
+   },
+   "dinamarca": {
+    "n": 1,
+    "name": "Dinamarca",
+    "x": 379,
+    "y": 70.1
+   },
+   "eslovenia": {
+    "n": 16,
+    "name": "Eslovenia",
+    "x": 494,
+    "y": 320.4
+   },
+   "espana": {
+    "n": 22,
+    "name": "España",
+    "x": 139.3,
+    "y": 491.4
+   },
+   "francia": {
+    "n": 11,
+    "name": "Francia",
+    "x": 270.9,
+    "y": 299.2
+   },
+   "irlanda": {
+    "n": 2,
+    "name": "Irlanda",
+    "x": 123.8,
+    "y": 131.3
+   },
+   "italia": {
+    "n": 14,
+    "name": "Italia",
+    "x": 416.3,
+    "y": 352.3
+   },
+   "liechtenstein": {
+    "n": 13,
+    "name": "Liechtenstein",
+    "x": 395.4,
+    "y": 302.7
+   },
+   "luxemburgo": {
+    "n": 8,
+    "name": "Luxemburgo",
+    "x": 336.1,
+    "y": 236.8
+   },
+   "monaco": {
+    "n": 20,
+    "name": "Mónaco",
+    "x": 360,
+    "y": 390.5
+   },
+   "paises-bajos": {
+    "n": 4,
+    "name": "los Países Bajos",
+    "x": 328.1,
+    "y": 165.7
+   },
+   "polonia": {
+    "n": 6,
+    "name": "Polonia",
+    "x": 547.8,
+    "y": 153.8
+   },
+   "portugal": {
+    "n": 18,
+    "name": "Portugal",
+    "x": 58.4,
+    "y": 455.2
+   },
+   "reino-unido": {
+    "n": 3,
+    "name": "el Reino Unido",
+    "x": 214.5,
+    "y": 155.2
+   },
+   "republica-checa": {
+    "n": 9,
+    "name": "la República Checa",
+    "x": 471.6,
+    "y": 225.8
+   },
+   "san-marino": {
+    "n": 15,
+    "name": "San Marino",
+    "x": 453.7,
+    "y": 380.5
+   },
+   "suiza": {
+    "n": 12,
+    "name": "Suiza",
+    "x": 362,
+    "y": 310.8
+   },
+   "ciudad-del-vaticano": {
+    "n": 21,
+    "name": "la Ciudad del Vaticano",
+    "x": 457.9,
+    "y": 433.3
+   }
+  }
+ },
+ "europa-rios": {
+  "f": "832ca22188de.json",
+  "w": 640,
+  "h": 528,
+  "compass": true,
+  "name": "Ríos de Europa",
+  "what": "río",
+  "zones": {
+   "danubio": {
+    "n": 12,
+    "name": "el Danubio",
+    "x": 332.8,
+    "y": 360.4
+   },
+   "rin": {
+    "n": 6,
+    "name": "el Rin",
+    "x": 246.2,
+    "y": 305.2
+   },
+   "volga": {
+    "n": 1,
+    "name": "el Volga",
+    "x": 534.4,
+    "y": 189.6
+   },
+   "loira": {
+    "n": 3,
+    "name": "el Loira",
+    "x": 194.7,
+    "y": 322.6
+   },
+   "sena": {
+    "n": 4,
+    "name": "el Sena",
+    "x": 197.3,
+    "y": 312.5
+   },
+   "rodano": {
+    "n": 5,
+    "name": "el Ródano",
+    "x": 208.7,
+    "y": 358.1
+   },
+   "po": {
+    "n": 11,
+    "name": "el Po",
+    "x": 251.2,
+    "y": 363
+   },
+   "elba": {
+    "n": 7,
+    "name": "el Elba",
+    "x": 280.3,
+    "y": 280.7
+   },
+   "vistula": {
+    "n": 8,
+    "name": "el Vístula",
+    "x": 347.4,
+    "y": 280.4
+   },
+   "tamesis": {
+    "n": 2,
+    "name": "el Támesis",
+    "x": 178.7,
+    "y": 270.9
+   },
+   "tajo": {
+    "n": 10,
+    "name": "el Tajo",
+    "x": 101.7,
+    "y": 402
+   },
+   "dnieper": {
+    "n": 9,
+    "name": "el Dniéper",
+    "x": 420.2,
+    "y": 286.6
+   }
+  }
+ },
+ "europa-mares": {
+  "f": "682b1f479dea.json",
+  "w": 640,
+  "h": 528,
+  "compass": true,
+  "name": "Mares de Europa",
+  "what": "mar",
+  "zones": {
+   "oceano-atlantico": {
+    "n": 2,
+    "name": "el océano Atlántico",
+    "x": 76.6,
+    "y": 157.1
+   },
+   "mar-mediterraneo": {
+    "n": 9,
+    "name": "el mar Mediterráneo",
+    "x": 332.5,
+    "y": 488.9
+   },
+   "mar-del-norte": {
+    "n": 3,
+    "name": "el mar del Norte",
+    "x": 218.6,
+    "y": 221.4
+   },
+   "mar-baltico": {
+    "n": 4,
+    "name": "el mar Báltico",
+    "x": 326.6,
+    "y": 231.1
+   },
+   "mar-negro": {
+    "n": 8,
+    "name": "el mar Negro",
+    "x": 444.6,
+    "y": 371.5
+   },
+   "mar-caspio": {
+    "n": 6,
+    "name": "el mar Caspio",
+    "x": 618.6,
+    "y": 330.7
+   },
+   "mar-adriatico": {
+    "n": 7,
+    "name": "el mar Adriático",
+    "x": 319.2,
+    "y": 404.9
+   },
+   "mar-egeo": {
+    "n": 10,
+    "name": "el mar Egeo",
+    "x": 403.6,
+    "y": 463.9
+   },
+   "mar-cantabrico": {
+    "n": 5,
+    "name": "el mar Cantábrico",
+    "x": 141.1,
+    "y": 350.5
+   },
+   "oceano-artico": {
+    "n": 1,
+    "name": "el océano Ártico",
+    "x": 292.9,
+    "y": 29.3
+   }
+  }
+ },
+ "mundo-continentes": {
+  "f": "2125bfb05a0c.json",
+  "w": 640,
+  "h": 451,
+  "compass": true,
+  "name": "Continentes y océanos",
+  "what": "continente u océano",
+  "zones": {
+   "africa": {
+    "n": 5,
+    "name": "África",
+    "x": 335.8,
+    "y": 186.7
+   },
+   "america": {
+    "n": 2,
+    "name": "América",
+    "x": 119.1,
+    "y": 121.2
+   },
+   "antartida": {
+    "n": 11,
+    "name": "la Antártida",
+    "x": 394,
+    "y": 418.1
+   },
+   "asia": {
+    "n": 4,
+    "name": "Asia",
+    "x": 460.8,
+    "y": 107.1
+   },
+   "europa": {
+    "n": 3,
+    "name": "Europa",
+    "x": 372.8,
+    "y": 88.4
+   },
+   "oceania": {
+    "n": 8,
+    "name": "Oceanía",
+    "x": 534.5,
+    "y": 272.2
+   },
+   "oceano-atlantico": {
+    "n": 9,
+    "name": "el océano Atlántico",
+    "x": 274.2,
+    "y": 304.8
+   },
+   "oceano-pacifico": {
+    "n": 6,
+    "name": "el océano Pacífico",
+    "x": 84.4,
+    "y": 278.9
+   },
+   "oceano-indico": {
+    "n": 7,
+    "name": "el océano Índico",
+    "x": 442.2,
+    "y": 300.4
+   },
+   "oceano-artico": {
+    "n": 1,
+    "name": "el océano Ártico",
+    "x": 296.1,
+    "y": 32.3
+   },
+   "oceano-antartico": {
+    "n": 10,
+    "name": "el océano Antártico",
+    "x": 222.2,
+    "y": 394.4
+   }
+  }
+ },
+ "mundo-paises": {
+  "f": "f877da6e3ee7.json",
+  "w": 760,
+  "h": 405,
+  "compass": true,
+  "name": "Países grandes y conocidos del mundo",
+  "what": "país",
+  "zones": {
+   "alemania": {
+    "n": 6,
+    "name": "Alemania",
+    "x": 377.3,
+    "y": 108.4
+   },
+   "angola": {
+    "n": 44,
+    "name": "Angola",
+    "x": 393.8,
+    "y": 284.7
+   },
+   "arabia-saudi": {
+    "n": 25,
+    "name": "Arabia Saudí",
+    "x": 451.2,
+    "y": 187.7
+   },
+   "argelia": {
+    "n": 21,
+    "name": "Argelia",
+    "x": 362.1,
+    "y": 178.3
+   },
+   "argentina": {
+    "n": 42,
+    "name": "Argentina",
+    "x": 221.2,
+    "y": 332.8
+   },
+   "australia": {
+    "n": 47,
+    "name": "Australia",
+    "x": 635.2,
+    "y": 309.8
+   },
+   "bolivia": {
+    "n": 41,
+    "name": "Bolivia",
+    "x": 220.6,
+    "y": 292.8
+   },
+   "brasil": {
+    "n": 43,
+    "name": "Brasil",
+    "x": 252.5,
+    "y": 278.8
+   },
+   "canada": {
+    "n": 3,
+    "name": "Canadá",
+    "x": 113.4,
+    "y": 84.9
+   },
+   "chile": {
+    "n": 48,
+    "name": "Chile",
+    "x": 204.1,
+    "y": 348.5
+   },
+   "china": {
+    "n": 29,
+    "name": "China",
+    "x": 584.2,
+    "y": 162.4
+   },
+   "colombia": {
+    "n": 31,
+    "name": "Colombia",
+    "x": 202.6,
+    "y": 239.8
+   },
+   "cuba": {
+    "n": 17,
+    "name": "Cuba",
+    "x": 195.3,
+    "y": 196.4
+   },
+   "egipto": {
+    "n": 23,
+    "name": "Egipto",
+    "x": 419.1,
+    "y": 182.8
+   },
+   "espana": {
+    "n": 20,
+    "name": "España",
+    "x": 349.2,
+    "y": 143.2
+   },
+   "estados-unidos": {
+    "n": 16,
+    "name": "Estados Unidos",
+    "x": 149.9,
+    "y": 144.5
+   },
+   "etiopia": {
+    "n": 36,
+    "name": "Etiopía",
+    "x": 439.4,
+    "y": 229.3
+   },
+   "filipinas": {
+    "n": 39,
+    "name": "Filipinas",
+    "x": 613.2,
+    "y": 205
+   },
+   "finlandia": {
+    "n": 10,
+    "name": "Finlandia",
+    "x": 413.1,
+    "y": 70.8
+   },
+   "francia": {
+    "n": 5,
+    "name": "Francia",
+    "x": 362,
+    "y": 121.7
+   },
+   "india": {
+    "n": 27,
+    "name": "India",
+    "x": 525,
+    "y": 190.6
+   },
+   "indonesia": {
+    "n": 38,
+    "name": "Indonesia",
+    "x": 597.1,
+    "y": 251.4
+   },
+   "iran": {
+    "n": 26,
+    "name": "Irán",
+    "x": 472.6,
+    "y": 164.1
+   },
+   "islandia": {
+    "n": 1,
+    "name": "Islandia",
+    "x": 316.9,
+    "y": 64.5
+   },
+   "italia": {
+    "n": 8,
+    "name": "Italia",
+    "x": 379.2,
+    "y": 128.1
+   },
+   "japon": {
+    "n": 30,
+    "name": "Japón",
+    "x": 649.5,
+    "y": 154.1
+   },
+   "kazajistan": {
+    "n": 12,
+    "name": "Kazajistán",
+    "x": 503.8,
+    "y": 118
+   },
+   "kenia": {
+    "n": 35,
+    "name": "Kenia",
+    "x": 436.3,
+    "y": 248.9
+   },
+   "libia": {
+    "n": 22,
+    "name": "Libia",
+    "x": 398.4,
+    "y": 181.1
+   },
+   "madagascar": {
+    "n": 46,
+    "name": "Madagascar",
+    "x": 455.3,
+    "y": 295.7
+   },
+   "marruecos": {
+    "n": 19,
+    "name": "Marruecos",
+    "x": 343.6,
+    "y": 165.7
+   },
+   "mexico": {
+    "n": 15,
+    "name": "México",
+    "x": 141.7,
+    "y": 187.6
+   },
+   "mongolia": {
+    "n": 13,
+    "name": "Mongolia",
+    "x": 577.7,
+    "y": 124.9
+   },
+   "nigeria": {
+    "n": 33,
+    "name": "Nigeria",
+    "x": 373.3,
+    "y": 224.6
+   },
+   "noruega": {
+    "n": 7,
+    "name": "Noruega",
+    "x": 377.8,
+    "y": 76.7
+   },
+   "nueva-zelanda": {
+    "n": 49,
+    "name": "Nueva Zelanda",
+    "x": 714.2,
+    "y": 371.1
+   },
+   "peru": {
+    "n": 40,
+    "name": "Perú",
+    "x": 203.2,
+    "y": 283.4
+   },
+   "polonia": {
+    "n": 9,
+    "name": "Polonia",
+    "x": 398.5,
+    "y": 106.4
+   },
+   "portugal": {
+    "n": 18,
+    "name": "Portugal",
+    "x": 340.1,
+    "y": 142.2
+   },
+   "reino-unido": {
+    "n": 4,
+    "name": "el Reino Unido",
+    "x": 354.5,
+    "y": 106.9
+   },
+   "republica-democratica-del-congo": {
+    "n": 34,
+    "name": "la República Democrática del Congo",
+    "x": 405.6,
+    "y": 256
+   },
+   "rusia": {
+    "n": 14,
+    "name": "Rusia",
+    "x": 587.2,
+    "y": 72.8
+   },
+   "sudafrica": {
+    "n": 45,
+    "name": "Sudáfrica",
+    "x": 405.4,
+    "y": 329.7
+   },
+   "suecia": {
+    "n": 2,
+    "name": "Suecia",
+    "x": 394.6,
+    "y": 63.2
+   },
+   "tailandia": {
+    "n": 37,
+    "name": "Tailandia",
+    "x": 570.3,
+    "y": 209.6
+   },
+   "turquia": {
+    "n": 24,
+    "name": "Turquía",
+    "x": 428.7,
+    "y": 144.9
+   },
+   "ucrania": {
+    "n": 11,
+    "name": "Ucrania",
+    "x": 425.2,
+    "y": 115
+   },
+   "venezuela": {
+    "n": 32,
+    "name": "Venezuela",
+    "x": 220.8,
+    "y": 231.2
+   },
+   "vietnam": {
+    "n": 28,
+    "name": "Vietnam",
+    "x": 578.8,
+    "y": 193.2
+   }
+  }
+ },
+ "mundo-lineas": {
+  "f": "ffc7cace36e8.json",
+  "w": 640,
+  "h": 443,
+  "compass": true,
+  "name": "Las líneas imaginarias del mundo",
+  "what": "línea",
+  "zones": {
+   "ecuador": {
+    "n": 4,
+    "name": "el ecuador",
+    "x": 247.1,
+    "y": 221.4
+   },
+   "tropico-de-cancer": {
+    "n": 3,
+    "name": "el trópico de Cáncer",
+    "x": 229.3,
+    "y": 170.4
+   },
+   "tropico-de-capricornio": {
+    "n": 5,
+    "name": "el trópico de Capricornio",
+    "x": 122.7,
+    "y": 272.4
+   },
+   "circulo-polar-artico": {
+    "n": 1,
+    "name": "el círculo polar ártico",
+    "x": 407.1,
+    "y": 60
+   },
+   "circulo-polar-antartico": {
+    "n": 6,
+    "name": "el círculo polar antártico",
+    "x": 158.2,
+    "y": 382.8
+   },
+   "meridiano-de-greenwich": {
+    "n": 2,
+    "name": "el meridiano de Greenwich",
+    "x": 300.4,
+    "y": 114.5
+   }
+  }
+ },
+ "mundo-coordenadas": {
+  "f": "426988e31a1a.json",
+  "w": 680,
+  "h": 403,
+  "compass": true,
+  "name": "Latitud y longitud",
+  "what": "cruce",
+  "zones": {
+   "60n-150o": {
+    "n": 1,
+    "name": "el cruce 60° N, 150° O",
+    "x": 81.4,
+    "y": 86.4
+   },
+   "60n-120o": {
+    "n": 2,
+    "name": "el cruce 60° N, 120° O",
+    "x": 134,
+    "y": 86.4
+   },
+   "60n-90o": {
+    "n": 3,
+    "name": "el cruce 60° N, 90° O",
+    "x": 186.7,
+    "y": 86.4
+   },
+   "60n-60o": {
+    "n": 4,
+    "name": "el cruce 60° N, 60° O",
+    "x": 239.4,
+    "y": 86.4
+   },
+   "60n-30o": {
+    "n": 5,
+    "name": "el cruce 60° N, 30° O",
+    "x": 292,
+    "y": 86.4
+   },
+   "60n-0": {
+    "n": 6,
+    "name": "el cruce 60° N, 0°",
+    "x": 344.7,
+    "y": 86.4
+   },
+   "60n-30e": {
+    "n": 7,
+    "name": "el cruce 60° N, 30° E",
+    "x": 397.4,
+    "y": 86.4
+   },
+   "60n-60e": {
+    "n": 8,
+    "name": "el cruce 60° N, 60° E",
+    "x": 450,
+    "y": 86.4
+   },
+   "60n-90e": {
+    "n": 9,
+    "name": "el cruce 60° N, 90° E",
+    "x": 502.7,
+    "y": 86.4
+   },
+   "60n-120e": {
+    "n": 10,
+    "name": "el cruce 60° N, 120° E",
+    "x": 555.4,
+    "y": 86.4
+   },
+   "60n-150e": {
+    "n": 11,
+    "name": "el cruce 60° N, 150° E",
+    "x": 608,
+    "y": 86.4
+   },
+   "30n-150o": {
+    "n": 12,
+    "name": "el cruce 30° N, 150° O",
+    "x": 81.4,
+    "y": 161.6
+   },
+   "30n-120o": {
+    "n": 13,
+    "name": "el cruce 30° N, 120° O",
+    "x": 134,
+    "y": 161.6
+   },
+   "30n-90o": {
+    "n": 14,
+    "name": "el cruce 30° N, 90° O",
+    "x": 186.7,
+    "y": 161.6
+   },
+   "30n-60o": {
+    "n": 15,
+    "name": "el cruce 30° N, 60° O",
+    "x": 239.4,
+    "y": 161.6
+   },
+   "30n-30o": {
+    "n": 16,
+    "name": "el cruce 30° N, 30° O",
+    "x": 292,
+    "y": 161.6
+   },
+   "30n-0": {
+    "n": 17,
+    "name": "el cruce 30° N, 0°",
+    "x": 344.7,
+    "y": 161.6
+   },
+   "30n-30e": {
+    "n": 18,
+    "name": "el cruce 30° N, 30° E",
+    "x": 397.4,
+    "y": 161.6
+   },
+   "30n-60e": {
+    "n": 19,
+    "name": "el cruce 30° N, 60° E",
+    "x": 450,
+    "y": 161.6
+   },
+   "30n-90e": {
+    "n": 20,
+    "name": "el cruce 30° N, 90° E",
+    "x": 502.7,
+    "y": 161.6
+   },
+   "30n-120e": {
+    "n": 21,
+    "name": "el cruce 30° N, 120° E",
+    "x": 555.4,
+    "y": 161.6
+   },
+   "30n-150e": {
+    "n": 22,
+    "name": "el cruce 30° N, 150° E",
+    "x": 608,
+    "y": 161.6
+   },
+   "0-150o": {
+    "n": 23,
+    "name": "el cruce 0°, 150° O",
+    "x": 81.4,
+    "y": 226.6
+   },
+   "0-120o": {
+    "n": 24,
+    "name": "el cruce 0°, 120° O",
+    "x": 134,
+    "y": 226.6
+   },
+   "0-90o": {
+    "n": 25,
+    "name": "el cruce 0°, 90° O",
+    "x": 186.7,
+    "y": 226.6
+   },
+   "0-60o": {
+    "n": 26,
+    "name": "el cruce 0°, 60° O",
+    "x": 239.4,
+    "y": 226.6
+   },
+   "0-30o": {
+    "n": 27,
+    "name": "el cruce 0°, 30° O",
+    "x": 292,
+    "y": 226.6
+   },
+   "0-0": {
+    "n": 28,
+    "name": "el cruce 0°, 0°",
+    "x": 344.7,
+    "y": 226.6
+   },
+   "0-30e": {
+    "n": 29,
+    "name": "el cruce 0°, 30° E",
+    "x": 397.4,
+    "y": 226.6
+   },
+   "0-60e": {
+    "n": 30,
+    "name": "el cruce 0°, 60° E",
+    "x": 450,
+    "y": 226.6
+   },
+   "0-90e": {
+    "n": 31,
+    "name": "el cruce 0°, 90° E",
+    "x": 502.7,
+    "y": 226.6
+   },
+   "0-120e": {
+    "n": 32,
+    "name": "el cruce 0°, 120° E",
+    "x": 555.4,
+    "y": 226.6
+   },
+   "0-150e": {
+    "n": 33,
+    "name": "el cruce 0°, 150° E",
+    "x": 608,
+    "y": 226.6
+   },
+   "30s-150o": {
+    "n": 34,
+    "name": "el cruce 30° S, 150° O",
+    "x": 81.4,
+    "y": 291.7
+   },
+   "30s-120o": {
+    "n": 35,
+    "name": "el cruce 30° S, 120° O",
+    "x": 134,
+    "y": 291.7
+   },
+   "30s-90o": {
+    "n": 36,
+    "name": "el cruce 30° S, 90° O",
+    "x": 186.7,
+    "y": 291.7
+   },
+   "30s-60o": {
+    "n": 37,
+    "name": "el cruce 30° S, 60° O",
+    "x": 239.4,
+    "y": 291.7
+   },
+   "30s-30o": {
+    "n": 38,
+    "name": "el cruce 30° S, 30° O",
+    "x": 292,
+    "y": 291.7
+   },
+   "30s-0": {
+    "n": 39,
+    "name": "el cruce 30° S, 0°",
+    "x": 344.7,
+    "y": 291.7
+   },
+   "30s-30e": {
+    "n": 40,
+    "name": "el cruce 30° S, 30° E",
+    "x": 397.4,
+    "y": 291.7
+   },
+   "30s-60e": {
+    "n": 41,
+    "name": "el cruce 30° S, 60° E",
+    "x": 450,
+    "y": 291.7
+   },
+   "30s-90e": {
+    "n": 42,
+    "name": "el cruce 30° S, 90° E",
+    "x": 502.7,
+    "y": 291.7
+   },
+   "30s-120e": {
+    "n": 43,
+    "name": "el cruce 30° S, 120° E",
+    "x": 555.4,
+    "y": 291.7
+   },
+   "30s-150e": {
+    "n": 44,
+    "name": "el cruce 30° S, 150° E",
+    "x": 608,
+    "y": 291.7
+   },
+   "60s-150o": {
+    "n": 45,
+    "name": "el cruce 60° S, 150° O",
+    "x": 81.4,
+    "y": 366.8
+   },
+   "60s-120o": {
+    "n": 46,
+    "name": "el cruce 60° S, 120° O",
+    "x": 134,
+    "y": 366.8
+   },
+   "60s-90o": {
+    "n": 47,
+    "name": "el cruce 60° S, 90° O",
+    "x": 186.7,
+    "y": 366.8
+   },
+   "60s-60o": {
+    "n": 48,
+    "name": "el cruce 60° S, 60° O",
+    "x": 239.4,
+    "y": 366.8
+   },
+   "60s-30o": {
+    "n": 49,
+    "name": "el cruce 60° S, 30° O",
+    "x": 292,
+    "y": 366.8
+   },
+   "60s-0": {
+    "n": 50,
+    "name": "el cruce 60° S, 0°",
+    "x": 344.7,
+    "y": 366.8
+   },
+   "60s-30e": {
+    "n": 51,
+    "name": "el cruce 60° S, 30° E",
+    "x": 397.4,
+    "y": 366.8
+   },
+   "60s-60e": {
+    "n": 52,
+    "name": "el cruce 60° S, 60° E",
+    "x": 450,
+    "y": 366.8
+   },
+   "60s-90e": {
+    "n": 53,
+    "name": "el cruce 60° S, 90° E",
+    "x": 502.7,
+    "y": 366.8
+   },
+   "60s-120e": {
+    "n": 54,
+    "name": "el cruce 60° S, 120° E",
+    "x": 555.4,
+    "y": 366.8
+   },
+   "60s-150e": {
+    "n": 55,
+    "name": "el cruce 60° S, 150° E",
+    "x": 608,
+    "y": 366.8
+   }
+  }
+ },
+ "america-del-norte": {
+  "f": "8478bea20364.json",
+  "w": 640,
+  "h": 651,
+  "compass": true,
+  "name": "América del Norte, América Central y el Caribe",
+  "what": "país",
+  "zones": {
+   "canada": {
+    "n": 1,
+    "name": "Canadá",
+    "x": 161.3,
+    "y": 66.6
+   },
+   "estados-unidos": {
+    "n": 2,
+    "name": "Estados Unidos",
+    "x": 202.6,
+    "y": 270.7
+   },
+   "mexico": {
+    "n": 3,
+    "name": "México",
+    "x": 151.3,
+    "y": 450.5
+   },
+   "guatemala": {
+    "n": 9,
+    "name": "Guatemala",
+    "x": 275.4,
+    "y": 555
+   },
+   "belice": {
+    "n": 4,
+    "name": "Belice",
+    "x": 295.3,
+    "y": 526.8
+   },
+   "el-salvador": {
+    "n": 10,
+    "name": "El Salvador",
+    "x": 289.9,
+    "y": 567.6
+   },
+   "honduras": {
+    "n": 11,
+    "name": "Honduras",
+    "x": 313.6,
+    "y": 557.1
+   },
+   "nicaragua": {
+    "n": 12,
+    "name": "Nicaragua",
+    "x": 338.2,
+    "y": 580.9
+   },
+   "costa-rica": {
+    "n": 13,
+    "name": "Costa Rica",
+    "x": 353.7,
+    "y": 608.3
+   },
+   "panama": {
+    "n": 14,
+    "name": "Panamá",
+    "x": 390.8,
+    "y": 624.5
+   },
+   "cuba": {
+    "n": 6,
+    "name": "Cuba",
+    "x": 429.7,
+    "y": 477.2
+   },
+   "jamaica": {
+    "n": 5,
+    "name": "Jamaica",
+    "x": 423.4,
+    "y": 507.1
+   },
+   "haiti": {
+    "n": 7,
+    "name": "Haití",
+    "x": 478.4,
+    "y": 484.2
+   },
+   "republica-dominicana": {
+    "n": 8,
+    "name": "la República Dominicana",
+    "x": 493.6,
+    "y": 483.8
+   }
+  }
+ },
+ "america-del-sur": {
+  "f": "250d58fed005.json",
+  "w": 560,
+  "h": 706,
+  "compass": true,
+  "name": "América del Sur",
+  "what": "país",
+  "zones": {
+   "colombia": {
+    "n": 1,
+    "name": "Colombia",
+    "x": 131.4,
+    "y": 108.3
+   },
+   "venezuela": {
+    "n": 2,
+    "name": "Venezuela",
+    "x": 224.3,
+    "y": 68.1
+   },
+   "guyana": {
+    "n": 3,
+    "name": "Guyana",
+    "x": 280.1,
+    "y": 110.5
+   },
+   "surinam": {
+    "n": 4,
+    "name": "Surinam",
+    "x": 308.4,
+    "y": 98.2
+   },
+   "ecuador": {
+    "n": 5,
+    "name": "Ecuador",
+    "x": 82.2,
+    "y": 157.4
+   },
+   "peru": {
+    "n": 6,
+    "name": "Perú",
+    "x": 139.8,
+    "y": 272
+   },
+   "brasil": {
+    "n": 8,
+    "name": "Brasil",
+    "x": 373.6,
+    "y": 264.6
+   },
+   "bolivia": {
+    "n": 7,
+    "name": "Bolivia",
+    "x": 222.5,
+    "y": 304.1
+   },
+   "paraguay": {
+    "n": 11,
+    "name": "Paraguay",
+    "x": 265.2,
+    "y": 354.5
+   },
+   "uruguay": {
+    "n": 12,
+    "name": "Uruguay",
+    "x": 301.2,
+    "y": 467.2
+   },
+   "chile": {
+    "n": 9,
+    "name": "Chile",
+    "x": 183.7,
+    "y": 373.6
+   },
+   "argentina": {
+    "n": 10,
+    "name": "Argentina",
+    "x": 233,
+    "y": 440.9
+   }
+  }
+ },
+ "africa": {
+  "f": "77fac1217363.json",
+  "w": 640,
+  "h": 645,
+  "compass": true,
+  "name": "Países de África",
+  "what": "país",
+  "zones": {
+   "angola": {
+    "n": 40,
+    "name": "Angola",
+    "x": 336.3,
+    "y": 449.2
+   },
+   "argelia": {
+    "n": 2,
+    "name": "Argelia",
+    "x": 218.5,
+    "y": 97.8
+   },
+   "benin": {
+    "n": 22,
+    "name": "Benín",
+    "x": 204.7,
+    "y": 243
+   },
+   "botsuana": {
+    "n": 41,
+    "name": "Botsuana",
+    "x": 389.5,
+    "y": 524.9
+   },
+   "burkina-faso": {
+    "n": 20,
+    "name": "Burkina Faso",
+    "x": 177.4,
+    "y": 220.9
+   },
+   "burundi": {
+    "n": 35,
+    "name": "Burundi",
+    "x": 441.6,
+    "y": 364
+   },
+   "camerun": {
+    "n": 25,
+    "name": "Camerún",
+    "x": 290,
+    "y": 295.1
+   },
+   "chad": {
+    "n": 9,
+    "name": "Chad",
+    "x": 350.8,
+    "y": 183.2
+   },
+   "costa-de-marfil": {
+    "n": 18,
+    "name": "Costa de Marfil",
+    "x": 136.3,
+    "y": 267.2
+   },
+   "egipto": {
+    "n": 11,
+    "name": "Egipto",
+    "x": 428.3,
+    "y": 107.6
+   },
+   "eritrea": {
+    "n": 13,
+    "name": "Eritrea",
+    "x": 506.5,
+    "y": 192.3
+   },
+   "esuatini": {
+    "n": 49,
+    "name": "Esuatini",
+    "x": 445.4,
+    "y": 565.3
+   },
+   "etiopia": {
+    "n": 29,
+    "name": "Etiopía",
+    "x": 518.7,
+    "y": 263.1
+   },
+   "gabon": {
+    "n": 32,
+    "name": "Gabón",
+    "x": 281.1,
+    "y": 340
+   },
+   "gambia": {
+    "n": 5,
+    "name": "Gambia",
+    "x": 63.8,
+    "y": 210.2
+   },
+   "ghana": {
+    "n": 19,
+    "name": "Ghana",
+    "x": 172.4,
+    "y": 272.1
+   },
+   "guinea": {
+    "n": 16,
+    "name": "Guinea",
+    "x": 99.6,
+    "y": 237.3
+   },
+   "guinea-ecuatorial": {
+    "n": 24,
+    "name": "Guinea Ecuatorial",
+    "x": 275.1,
+    "y": 320.5
+   },
+   "guinea-bisau": {
+    "n": 14,
+    "name": "Guinea-Bisáu",
+    "x": 63.6,
+    "y": 222.7
+   },
+   "kenia": {
+    "n": 38,
+    "name": "Kenia",
+    "x": 510.3,
+    "y": 330.6
+   },
+   "lesoto": {
+    "n": 48,
+    "name": "Lesoto",
+    "x": 420.1,
+    "y": 588.6
+   },
+   "liberia": {
+    "n": 17,
+    "name": "Liberia",
+    "x": 102.4,
+    "y": 275.2
+   },
+   "libia": {
+    "n": 10,
+    "name": "Libia",
+    "x": 356.9,
+    "y": 108
+   },
+   "madagascar": {
+    "n": 46,
+    "name": "Madagascar",
+    "x": 576.1,
+    "y": 496.2
+   },
+   "malaui": {
+    "n": 44,
+    "name": "Malaui",
+    "x": 472.7,
+    "y": 452
+   },
+   "mali": {
+    "n": 7,
+    "name": "Mali",
+    "x": 172.9,
+    "y": 169.9
+   },
+   "marruecos": {
+    "n": 1,
+    "name": "Marruecos",
+    "x": 149.2,
+    "y": 54
+   },
+   "mauritania": {
+    "n": 6,
+    "name": "Mauritania",
+    "x": 109.3,
+    "y": 161.8
+   },
+   "mozambique": {
+    "n": 45,
+    "name": "Mozambique",
+    "x": 509.3,
+    "y": 457.2
+   },
+   "namibia": {
+    "n": 39,
+    "name": "Namibia",
+    "x": 330.5,
+    "y": 512.4
+   },
+   "niger": {
+    "n": 8,
+    "name": "Níger",
+    "x": 274.2,
+    "y": 181.5
+   },
+   "nigeria": {
+    "n": 23,
+    "name": "Nigeria",
+    "x": 246.4,
+    "y": 251.9
+   },
+   "republica-centroafricana": {
+    "n": 26,
+    "name": "la República Centroafricana",
+    "x": 370.8,
+    "y": 273.4
+   },
+   "republica-del-congo": {
+    "n": 33,
+    "name": "la República del Congo",
+    "x": 320.6,
+    "y": 333.9
+   },
+   "republica-democratica-del-congo": {
+    "n": 34,
+    "name": "la República Democrática del Congo",
+    "x": 384.1,
+    "y": 350.8
+   },
+   "ruanda": {
+    "n": 36,
+    "name": "Ruanda",
+    "x": 445.6,
+    "y": 350.4
+   },
+   "senegal": {
+    "n": 4,
+    "name": "Senegal",
+    "x": 62.7,
+    "y": 195
+   },
+   "sierra-leona": {
+    "n": 15,
+    "name": "Sierra Leona",
+    "x": 84.1,
+    "y": 254.6
+   },
+   "somalia": {
+    "n": 31,
+    "name": "Somalia",
+    "x": 554.9,
+    "y": 310
+   },
+   "sudafrica": {
+    "n": 47,
+    "name": "Sudáfrica",
+    "x": 379.1,
+    "y": 595.8
+   },
+   "sudan": {
+    "n": 12,
+    "name": "Sudán",
+    "x": 434.9,
+    "y": 188.5
+   },
+   "sudan-del-sur": {
+    "n": 27,
+    "name": "Sudán del Sur",
+    "x": 445.8,
+    "y": 271.6
+   },
+   "tanzania": {
+    "n": 37,
+    "name": "Tanzania",
+    "x": 477.9,
+    "y": 383
+   },
+   "togo": {
+    "n": 21,
+    "name": "Togo",
+    "x": 192.3,
+    "y": 255.9
+   },
+   "tunez": {
+    "n": 3,
+    "name": "Túnez",
+    "x": 271.6,
+    "y": 47.7
+   },
+   "uganda": {
+    "n": 28,
+    "name": "Uganda",
+    "x": 469,
+    "y": 316.2
+   },
+   "yibuti": {
+    "n": 30,
+    "name": "Yibuti",
+    "x": 546.6,
+    "y": 225.8
+   },
+   "zambia": {
+    "n": 42,
+    "name": "Zambia",
+    "x": 408.4,
+    "y": 462
+   },
+   "zimbabue": {
+    "n": 43,
+    "name": "Zimbabue",
+    "x": 438,
+    "y": 499.8
+   }
+  }
+ },
+ "asia": {
+  "f": "4d606ad8f3b3.json",
+  "w": 640,
+  "h": 490,
+  "compass": true,
+  "name": "Países de Asia",
+  "what": "país",
+  "zones": {
+   "afganistan": {
+    "n": 13,
+    "name": "Afganistán",
+    "x": 186.2,
+    "y": 194
+   },
+   "arabia-saudi": {
+    "n": 10,
+    "name": "Arabia Saudí",
+    "x": 56.2,
+    "y": 229.6
+   },
+   "banglades": {
+    "n": 21,
+    "name": "Bangladés",
+    "x": 308.8,
+    "y": 266.9
+   },
+   "butan": {
+    "n": 22,
+    "name": "Bután",
+    "x": 309.6,
+    "y": 246.9
+   },
+   "camboya": {
+    "n": 30,
+    "name": "Camboya",
+    "x": 400.8,
+    "y": 334.8
+   },
+   "china": {
+    "n": 16,
+    "name": "China",
+    "x": 404.5,
+    "y": 205.3
+   },
+   "corea-del-norte": {
+    "n": 6,
+    "name": "Corea del Norte",
+    "x": 479.4,
+    "y": 134.4
+   },
+   "corea-del-sur": {
+    "n": 7,
+    "name": "Corea del Sur",
+    "x": 496.3,
+    "y": 154.6
+   },
+   "emiratos-arabes-unidos": {
+    "n": 18,
+    "name": "los Emiratos Árabes Unidos",
+    "x": 107.4,
+    "y": 246.1
+   },
+   "filipinas": {
+    "n": 27,
+    "name": "Filipinas",
+    "x": 498.2,
+    "y": 287.4
+   },
+   "india": {
+    "n": 20,
+    "name": "India",
+    "x": 248.3,
+    "y": 277.4
+   },
+   "indonesia": {
+    "n": 31,
+    "name": "Indonesia",
+    "x": 468.5,
+    "y": 412
+   },
+   "irak": {
+    "n": 11,
+    "name": "Irak",
+    "x": 69.2,
+    "y": 165
+   },
+   "iran": {
+    "n": 12,
+    "name": "Irán",
+    "x": 125.3,
+    "y": 190.5
+   },
+   "japon": {
+    "n": 8,
+    "name": "Japón",
+    "x": 542.5,
+    "y": 134.4
+   },
+   "jordania": {
+    "n": 9,
+    "name": "Jordania",
+    "x": 32.7,
+    "y": 165
+   },
+   "kazajistan": {
+    "n": 4,
+    "name": "Kazajistán",
+    "x": 220,
+    "y": 107.6
+   },
+   "laos": {
+    "n": 25,
+    "name": "Laos",
+    "x": 385.6,
+    "y": 291.4
+   },
+   "malasia": {
+    "n": 29,
+    "name": "Malasia",
+    "x": 389.2,
+    "y": 388.1
+   },
+   "mongolia": {
+    "n": 5,
+    "name": "Mongolia",
+    "x": 372.3,
+    "y": 123.4
+   },
+   "myanmar": {
+    "n": 23,
+    "name": "Myanmar",
+    "x": 345.7,
+    "y": 282.4
+   },
+   "nepal": {
+    "n": 15,
+    "name": "Nepal",
+    "x": 264,
+    "y": 235.2
+   },
+   "oman": {
+    "n": 19,
+    "name": "Omán",
+    "x": 121.9,
+    "y": 259.4
+   },
+   "pakistan": {
+    "n": 14,
+    "name": "Pakistán",
+    "x": 211.3,
+    "y": 214.3
+   },
+   "rusia": {
+    "n": 1,
+    "name": "Rusia",
+    "x": 309.6,
+    "y": 41.4
+   },
+   "sri-lanka": {
+    "n": 28,
+    "name": "Sri Lanka",
+    "x": 252.4,
+    "y": 374.3
+   },
+   "tailandia": {
+    "n": 24,
+    "name": "Tailandia",
+    "x": 380.1,
+    "y": 319.2
+   },
+   "turquia": {
+    "n": 2,
+    "name": "Turquía",
+    "x": 50.6,
+    "y": 106.7
+   },
+   "uzbekistan": {
+    "n": 3,
+    "name": "Uzbekistán",
+    "x": 185.7,
+    "y": 149.2
+   },
+   "vietnam": {
+    "n": 26,
+    "name": "Vietnam",
+    "x": 400.4,
+    "y": 276.7
+   },
+   "yemen": {
+    "n": 17,
+    "name": "Yemen",
+    "x": 43.2,
+    "y": 282.4
+   }
+  }
+ },
+ "rosa-vientos": {
+  "f": "0b113c510b49.json",
+  "w": 480,
+  "h": 480,
+  "compass": false,
+  "name": "Rosa de los vientos",
+  "what": "rumbo",
+  "zones": {
+   "n": {
+    "n": 1,
+    "name": "el norte",
+    "x": 240,
+    "y": 57
+   },
+   "ne": {
+    "n": 3,
+    "name": "el noreste",
+    "x": 369.4,
+    "y": 110.6
+   },
+   "e": {
+    "n": 5,
+    "name": "el este",
+    "x": 423,
+    "y": 240
+   },
+   "se": {
+    "n": 7,
+    "name": "el sureste",
+    "x": 369.4,
+    "y": 369.4
+   },
+   "s": {
+    "n": 8,
+    "name": "el sur",
+    "x": 240,
+    "y": 423
+   },
+   "so": {
+    "n": 6,
+    "name": "el suroeste",
+    "x": 110.6,
+    "y": 369.4
+   },
+   "o": {
+    "n": 4,
+    "name": "el oeste",
+    "x": 57,
+    "y": 240
+   },
+   "no": {
+    "n": 2,
+    "name": "el noroeste",
+    "x": 110.6,
+    "y": 110.6
+   }
+  }
+ },
+ "rosa-16": {
+  "f": "cf6a05cd6d43.json",
+  "w": 480,
+  "h": 480,
+  "compass": false,
+  "name": "Rosa de los vientos de 16 rumbos",
+  "what": "rumbo",
+  "zones": {
+   "n": {
+    "n": 2,
+    "name": "el norte",
+    "x": 240,
+    "y": 65
+   },
+   "nne": {
+    "n": 3,
+    "name": "el nornoreste",
+    "x": 307,
+    "y": 78.3
+   },
+   "ne": {
+    "n": 5,
+    "name": "el noreste",
+    "x": 363.7,
+    "y": 116.3
+   },
+   "ene": {
+    "n": 7,
+    "name": "el estenoreste",
+    "x": 401.7,
+    "y": 173
+   },
+   "e": {
+    "n": 11,
+    "name": "el este",
+    "x": 415,
+    "y": 240
+   },
+   "ese": {
+    "n": 10,
+    "name": "el estesureste",
+    "x": 401.7,
+    "y": 307
+   },
+   "se": {
+    "n": 13,
+    "name": "el sureste",
+    "x": 363.7,
+    "y": 363.7
+   },
+   "sse": {
+    "n": 16,
+    "name": "el sursureste",
+    "x": 307,
+    "y": 401.7
+   },
+   "s": {
+    "n": 15,
+    "name": "el sur",
+    "x": 240,
+    "y": 415
+   },
+   "sso": {
+    "n": 14,
+    "name": "el sursuroeste",
+    "x": 173,
+    "y": 401.7
+   },
+   "so": {
+    "n": 12,
+    "name": "el suroeste",
+    "x": 116.3,
+    "y": 363.7
+   },
+   "oso": {
+    "n": 9,
+    "name": "el oestesuroeste",
+    "x": 78.3,
+    "y": 307
+   },
+   "o": {
+    "n": 8,
+    "name": "el oeste",
+    "x": 65,
+    "y": 240
+   },
+   "ono": {
+    "n": 6,
+    "name": "el oestenoroeste",
+    "x": 78.3,
+    "y": 173
+   },
+   "no": {
+    "n": 4,
+    "name": "el noroeste",
+    "x": 116.3,
+    "y": 116.3
+   },
+   "nno": {
+    "n": 1,
+    "name": "el nornoroeste",
+    "x": 173,
+    "y": 78.3
+   }
+  }
+ },
+ "prado": {
+  "f": "d29dd05d78c4.json",
+  "w": 640,
+  "h": 620,
+  "compass": false,
+  "name": "El prado del árbol",
+  "what": "sitio",
+  "told": true,
+  "zones": {
+   "arbol": {
+    "n": 5,
+    "name": "el árbol",
+    "x": 320,
+    "y": 306
+   },
+   "molino": {
+    "n": 2,
+    "name": "el molino",
+    "x": 320,
+    "y": 92
+   },
+   "iglesia": {
+    "n": 3,
+    "name": "la iglesia",
+    "x": 548,
+    "y": 92
+   },
+   "pozo": {
+    "n": 6,
+    "name": "el pozo",
+    "x": 556,
+    "y": 306
+   },
+   "puente": {
+    "n": 9,
+    "name": "el puente",
+    "x": 548,
+    "y": 524
+   },
+   "granja": {
+    "n": 8,
+    "name": "la granja",
+    "x": 320,
+    "y": 528
+   },
+   "tienda-de-campana": {
+    "n": 7,
+    "name": "la tienda de campaña",
+    "x": 96,
+    "y": 524
+   },
+   "lago": {
+    "n": 4,
+    "name": "el lago",
+    "x": 84,
+    "y": 306
+   },
+   "cueva": {
+    "n": 1,
+    "name": "la cueva",
+    "x": 92,
+    "y": 92
+   }
+  }
+ },
+ "clase": {
+  "f": "816c1591b839.json",
+  "w": 640,
+  "h": 560,
+  "compass": false,
+  "name": "La clase desde arriba",
+  "what": "sitio de la clase",
+  "told": true,
+  "zones": {
+   "pizarra": {
+    "n": 2,
+    "name": "la pizarra",
+    "x": 320,
+    "y": 52
+   },
+   "escritorio": {
+    "n": 3,
+    "name": "el escritorio",
+    "x": 514,
+    "y": 69
+   },
+   "puerta": {
+    "n": 12,
+    "name": "la puerta",
+    "x": 582,
+    "y": 379
+   },
+   "ventana": {
+    "n": 4,
+    "name": "la ventana",
+    "x": 49,
+    "y": 210
+   },
+   "rincon-de-lectura": {
+    "n": 13,
+    "name": "el rincón de lectura",
+    "x": 118,
+    "y": 480
+   },
+   "perchero": {
+    "n": 8,
+    "name": "el perchero",
+    "x": 591,
+    "y": 194
+   },
+   "ordenador": {
+    "n": 1,
+    "name": "el ordenador",
+    "x": 136,
+    "y": 66
+   },
+   "papelera": {
+    "n": 15,
+    "name": "la papelera",
+    "x": 582,
+    "y": 490
+   },
+   "pecera": {
+    "n": 14,
+    "name": "la pecera",
+    "x": 324,
+    "y": 489
+   },
+   "mesa-1": {
+    "n": 5,
+    "name": "la mesa 1",
+    "x": 176,
+    "y": 191
+   },
+   "mesa-2": {
+    "n": 6,
+    "name": "la mesa 2",
+    "x": 318,
+    "y": 191
+   },
+   "mesa-3": {
+    "n": 7,
+    "name": "la mesa 3",
+    "x": 460,
+    "y": 191
+   },
+   "mesa-4": {
+    "n": 9,
+    "name": "la mesa 4",
+    "x": 176,
+    "y": 337
+   },
+   "mesa-5": {
+    "n": 10,
+    "name": "la mesa 5",
+    "x": 318,
+    "y": 337
+   },
+   "mesa-6": {
+    "n": 11,
+    "name": "la mesa 6",
+    "x": 460,
+    "y": 337
+   }
+  }
+ },
+ "cole": {
+  "f": "84b3037242f9.json",
+  "w": 640,
+  "h": 520,
+  "compass": true,
+  "name": "El plano del cole",
+  "what": "sitio del cole",
+  "told": true,
+  "zones": {
+   "biblioteca": {
+    "n": 1,
+    "name": "la biblioteca",
+    "x": 76,
+    "y": 86
+   },
+   "patio": {
+    "n": 12,
+    "name": "el patio",
+    "x": 408,
+    "y": 422
+   },
+   "comedor": {
+    "n": 10,
+    "name": "el comedor",
+    "x": 445,
+    "y": 255
+   },
+   "gimnasio": {
+    "n": 6,
+    "name": "el gimnasio",
+    "x": 567,
+    "y": 110
+   },
+   "clase-de-1": {
+    "n": 2,
+    "name": "la clase de 1.º",
+    "x": 201,
+    "y": 86
+   },
+   "clase-de-2": {
+    "n": 3,
+    "name": "la clase de 2.º",
+    "x": 323,
+    "y": 86
+   },
+   "clase-de-3": {
+    "n": 4,
+    "name": "la clase de 3.º",
+    "x": 445,
+    "y": 86
+   },
+   "sala-de-musica": {
+    "n": 9,
+    "name": "la sala de música",
+    "x": 333,
+    "y": 255
+   },
+   "secretaria": {
+    "n": 7,
+    "name": "la secretaría",
+    "x": 128,
+    "y": 255
+   },
+   "banos": {
+    "n": 8,
+    "name": "los baños",
+    "x": 233,
+    "y": 255
+   },
+   "pasillo": {
+    "n": 5,
+    "name": "el pasillo",
+    "x": 289,
+    "y": 172
+   },
+   "huerto": {
+    "n": 11,
+    "name": "el huerto",
+    "x": 92,
+    "y": 422
+   }
+  },
+  "points": {
+   "entrada": [
+    40,
+    172
+   ],
+   "pasillo-oeste": [
+    96,
+    172
+   ],
+   "pasillo-centro": [
+    282,
+    172
+   ],
+   "pasillo-este": [
+    488,
+    172
+   ],
+   "patio-centro": [
+    408,
+    422
+   ]
+  }
+ },
+ "habitacion": {
+  "f": "b3cc03ea970f.json",
+  "w": 640,
+  "h": 540,
+  "compass": false,
+  "name": "Mi habitación desde arriba",
+  "what": "cosa",
+  "told": true,
+  "zones": {
+   "cama": {
+    "n": 4,
+    "name": "la cama",
+    "x": 97,
+    "y": 120
+   },
+   "armario": {
+    "n": 8,
+    "name": "el armario",
+    "x": 574,
+    "y": 314
+   },
+   "mesa": {
+    "n": 3,
+    "name": "la mesa",
+    "x": 509,
+    "y": 66
+   },
+   "silla": {
+    "n": 5,
+    "name": "la silla",
+    "x": 509,
+    "y": 162
+   },
+   "mesilla": {
+    "n": 1,
+    "name": "la mesilla",
+    "x": 230,
+    "y": 66
+   },
+   "ventana": {
+    "n": 2,
+    "name": "la ventana",
+    "x": 354,
+    "y": 51
+   },
+   "puerta": {
+    "n": 10,
+    "name": "la puerta",
+    "x": 559,
+    "y": 474
+   },
+   "estanteria": {
+    "n": 6,
+    "name": "la estantería",
+    "x": 67,
+    "y": 318
+   },
+   "alfombra": {
+    "n": 7,
+    "name": "la alfombra",
+    "x": 316,
+    "y": 320
+   },
+   "caja-de-juguetes": {
+    "n": 9,
+    "name": "la caja de juguetes",
+    "x": 86,
+    "y": 470
+   }
+  }
+ },
+ "casa": {
+  "f": "4bbfcee172b3.json",
+  "w": 640,
+  "h": 500,
+  "compass": false,
+  "name": "El plano de la casa",
+  "what": "habitación",
+  "told": true,
+  "zones": {
+   "cocina": {
+    "n": 1,
+    "name": "la cocina",
+    "x": 110,
+    "y": 105
+   },
+   "salon": {
+    "n": 2,
+    "name": "el salón",
+    "x": 315,
+    "y": 105
+   },
+   "bano": {
+    "n": 7,
+    "name": "el baño",
+    "x": 372,
+    "y": 340
+   },
+   "dormitorio-grande": {
+    "n": 8,
+    "name": "el dormitorio grande",
+    "x": 524,
+    "y": 340
+   },
+   "dormitorio-pequeno": {
+    "n": 5,
+    "name": "el dormitorio pequeño",
+    "x": 106,
+    "y": 340
+   },
+   "recibidor": {
+    "n": 6,
+    "name": "el recibidor",
+    "x": 254,
+    "y": 340
+   },
+   "pasillo": {
+    "n": 4,
+    "name": "el pasillo",
+    "x": 320,
+    "y": 220
+   },
+   "terraza": {
+    "n": 3,
+    "name": "la terraza",
+    "x": 525,
+    "y": 105
+   }
+  },
+  "points": {
+   "puerta-de-la-calle": [
+    254,
+    456
+   ],
+   "pasillo-centro": [
+    390,
+    220
+   ]
+  }
+ },
+ "zoo": {
+  "f": "7f23532ac08e.json",
+  "w": 640,
+  "h": 580,
+  "compass": true,
+  "name": "El plano del zoo",
+  "what": "sitio del zoo",
+  "told": true,
+  "zones": {
+   "leones": {
+    "n": 4,
+    "name": "los leones",
+    "x": 559,
+    "y": 85
+   },
+   "jirafas": {
+    "n": 2,
+    "name": "las jirafas",
+    "x": 217,
+    "y": 85
+   },
+   "elefantes": {
+    "n": 3,
+    "name": "los elefantes",
+    "x": 423,
+    "y": 85
+   },
+   "monos": {
+    "n": 5,
+    "name": "los monos",
+    "x": 81,
+    "y": 257
+   },
+   "pinguinos": {
+    "n": 12,
+    "name": "los pingüinos",
+    "x": 559,
+    "y": 429
+   },
+   "osos": {
+    "n": 1,
+    "name": "los osos",
+    "x": 81,
+    "y": 85
+   },
+   "cocodrilos": {
+    "n": 8,
+    "name": "los cocodrilos",
+    "x": 559,
+    "y": 257
+   },
+   "loros": {
+    "n": 6,
+    "name": "los loros",
+    "x": 217,
+    "y": 257
+   },
+   "delfines": {
+    "n": 11,
+    "name": "los delfines",
+    "x": 423,
+    "y": 429
+   },
+   "tienda": {
+    "n": 10,
+    "name": "la tienda",
+    "x": 217,
+    "y": 429
+   },
+   "cafeteria": {
+    "n": 7,
+    "name": "la cafetería",
+    "x": 423,
+    "y": 257
+   },
+   "banos": {
+    "n": 9,
+    "name": "los baños",
+    "x": 81,
+    "y": 429
+   }
+  },
+  "points": {
+   "entrada": [
+    320,
+    526
+   ],
+   "cruce-norte": [
+    320,
+    171
+   ],
+   "cruce-sur": [
+    320,
+    343
+   ]
+  }
+ },
+ "parque": {
+  "f": "9de22131c49b.json",
+  "w": 640,
+  "h": 640,
+  "compass": true,
+  "name": "El parque",
+  "what": "sitio del parque",
+  "told": true,
+  "zones": {
+   "tobogan": {
+    "n": 1,
+    "name": "el tobogán",
+    "x": 100,
+    "y": 116
+   },
+   "columpios": {
+    "n": 10,
+    "name": "los columpios",
+    "x": 540,
+    "y": 526
+   },
+   "arenero": {
+    "n": 8,
+    "name": "el arenero",
+    "x": 100,
+    "y": 526
+   },
+   "fuente": {
+    "n": 9,
+    "name": "la fuente",
+    "x": 320,
+    "y": 528
+   },
+   "estanque": {
+    "n": 6,
+    "name": "el estanque",
+    "x": 338,
+    "y": 320
+   },
+   "quiosco": {
+    "n": 2,
+    "name": "el quiosco",
+    "x": 320,
+    "y": 112
+   },
+   "pista-de-patinaje": {
+    "n": 7,
+    "name": "la pista de patinaje",
+    "x": 540,
+    "y": 320
+   },
+   "merendero": {
+    "n": 4,
+    "name": "el merendero",
+    "x": 96,
+    "y": 320
+   },
+   "roble": {
+    "n": 5,
+    "name": "el roble",
+    "x": 216,
+    "y": 320
+   },
+   "escenario": {
+    "n": 3,
+    "name": "el escenario",
+    "x": 544,
+    "y": 116
+   }
+  },
+  "points": {
+   "puerta-norte": [
+    320,
+    26
+   ],
+   "puerta-sur": [
+    320,
+    612
+   ],
+   "puerta-este": [
+    616,
+    320
+   ],
+   "puerta-oeste": [
+    24,
+    320
+   ]
+  }
+ },
+ "barrio": {
+  "f": "26a013afd616.json",
+  "w": 640,
+  "h": 544,
+  "compass": true,
+  "name": "El barrio",
+  "what": "sitio del barrio",
+  "told": true,
+  "zones": {
+   "cole": {
+    "n": 1,
+    "name": "el cole",
+    "x": 74,
+    "y": 74
+   },
+   "panaderia": {
+    "n": 2,
+    "name": "la panadería",
+    "x": 238,
+    "y": 74
+   },
+   "farmacia": {
+    "n": 3,
+    "name": "la farmacia",
+    "x": 402,
+    "y": 74
+   },
+   "parque": {
+    "n": 4,
+    "name": "el parque",
+    "x": 566,
+    "y": 74
+   },
+   "biblioteca": {
+    "n": 5,
+    "name": "la biblioteca",
+    "x": 74,
+    "y": 238
+   },
+   "mercado": {
+    "n": 6,
+    "name": "el mercado",
+    "x": 238,
+    "y": 238
+   },
+   "cine": {
+    "n": 7,
+    "name": "el cine",
+    "x": 402,
+    "y": 238
+   },
+   "ayuntamiento": {
+    "n": 8,
+    "name": "el ayuntamiento",
+    "x": 566,
+    "y": 238
+   },
+   "museo": {
+    "n": 9,
+    "name": "el museo",
+    "x": 74,
+    "y": 402
+   },
+   "hospital": {
+    "n": 10,
+    "name": "el hospital",
+    "x": 238,
+    "y": 402
+   },
+   "polideportivo": {
+    "n": 11,
+    "name": "el polideportivo",
+    "x": 402,
+    "y": 402
+   },
+   "estacion": {
+    "n": 12,
+    "name": "la estación",
+    "x": 566,
+    "y": 402
+   }
+  },
+  "points": {
+   "x1-y1": [
+    156,
+    156
+   ],
+   "x2-y1": [
+    320,
+    156
+   ],
+   "x3-y1": [
+    484,
+    156
+   ],
+   "x1-y2": [
+    156,
+    320
+   ],
+   "x2-y2": [
+    320,
+    320
+   ],
+   "x3-y2": [
+    484,
+    320
+   ],
+   "puerta-del-cole": [
+    74,
+    156
+   ],
+   "puerta-de-la-estacion": [
+    566,
+    320
+   ],
+   "puerta-del-mercado": [
+    238,
+    156
+   ]
+  }
+ },
+ "barrio-calles": {
+  "f": "163f55c19e39.json",
+  "w": 640,
+  "h": 544,
+  "compass": true,
+  "name": "Las calles del barrio",
+  "what": "calle",
+  "told": true,
+  "zones": {
+   "calle-de-la-luna": {
+    "n": 2,
+    "name": "la calle de la Luna",
+    "x": 151.5,
+    "y": 235.8
+   },
+   "calle-del-sol": {
+    "n": 3,
+    "name": "la calle del Sol",
+    "x": 320,
+    "y": 235.8
+   },
+   "calle-de-la-estrella": {
+    "n": 4,
+    "name": "la calle de la Estrella",
+    "x": 488.5,
+    "y": 235.8
+   },
+   "calle-mayor": {
+    "n": 1,
+    "name": "la calle Mayor",
+    "x": 235.8,
+    "y": 151.5
+   },
+   "calle-del-rio": {
+    "n": 5,
+    "name": "la calle del Río",
+    "x": 235.8,
+    "y": 320
+   }
+  }
+ },
+ "callejero": {
+  "f": "9882171701a5.json",
+  "w": 640,
+  "h": 560,
+  "compass": true,
+  "name": "Callejero con cuadrícula",
+  "what": "casilla",
+  "zones": {
+   "a1": {
+    "n": 1,
+    "name": "la casilla A1",
+    "x": 46.2,
+    "y": 71.2
+   },
+   "a2": {
+    "n": 9,
+    "name": "la casilla A2",
+    "x": 46.2,
+    "y": 149.5
+   },
+   "a3": {
+    "n": 17,
+    "name": "la casilla A3",
+    "x": 46.2,
+    "y": 227.8
+   },
+   "a4": {
+    "n": 25,
+    "name": "la casilla A4",
+    "x": 46.2,
+    "y": 306
+   },
+   "a5": {
+    "n": 33,
+    "name": "la casilla A5",
+    "x": 46.2,
+    "y": 384.4
+   },
+   "a6": {
+    "n": 34,
+    "name": "la casilla A6",
+    "x": 46.2,
+    "y": 462.7
+   },
+   "b1": {
+    "n": 2,
+    "name": "la casilla B1",
+    "x": 124.5,
+    "y": 71.2
+   },
+   "b2": {
+    "n": 10,
+    "name": "la casilla B2",
+    "x": 124.5,
+    "y": 149.5
+   },
+   "b3": {
+    "n": 18,
+    "name": "la casilla B3",
+    "x": 124.5,
+    "y": 227.8
+   },
+   "b4": {
+    "n": 26,
+    "name": "la casilla B4",
+    "x": 124.5,
+    "y": 306
+   },
+   "b5": {
+    "n": 35,
+    "name": "la casilla B5",
+    "x": 124.5,
+    "y": 384.4
+   },
+   "b6": {
+    "n": 36,
+    "name": "la casilla B6",
+    "x": 124.5,
+    "y": 462.7
+   },
+   "c1": {
+    "n": 3,
+    "name": "la casilla C1",
+    "x": 202.8,
+    "y": 71.2
+   },
+   "c2": {
+    "n": 11,
+    "name": "la casilla C2",
+    "x": 202.8,
+    "y": 149.5
+   },
+   "c3": {
+    "n": 19,
+    "name": "la casilla C3",
+    "x": 202.8,
+    "y": 227.8
+   },
+   "c4": {
+    "n": 27,
+    "name": "la casilla C4",
+    "x": 202.8,
+    "y": 306
+   },
+   "c5": {
+    "n": 37,
+    "name": "la casilla C5",
+    "x": 202.8,
+    "y": 384.4
+   },
+   "c6": {
+    "n": 38,
+    "name": "la casilla C6",
+    "x": 202.8,
+    "y": 462.7
+   },
+   "d1": {
+    "n": 4,
+    "name": "la casilla D1",
+    "x": 281.1,
+    "y": 71.2
+   },
+   "d2": {
+    "n": 12,
+    "name": "la casilla D2",
+    "x": 281.1,
+    "y": 149.5
+   },
+   "d3": {
+    "n": 20,
+    "name": "la casilla D3",
+    "x": 281.1,
+    "y": 227.8
+   },
+   "d4": {
+    "n": 28,
+    "name": "la casilla D4",
+    "x": 281.1,
+    "y": 306
+   },
+   "d5": {
+    "n": 39,
+    "name": "la casilla D5",
+    "x": 281.1,
+    "y": 384.4
+   },
+   "d6": {
+    "n": 40,
+    "name": "la casilla D6",
+    "x": 281.1,
+    "y": 462.7
+   },
+   "e1": {
+    "n": 5,
+    "name": "la casilla E1",
+    "x": 359.4,
+    "y": 71.2
+   },
+   "e2": {
+    "n": 13,
+    "name": "la casilla E2",
+    "x": 359.4,
+    "y": 149.5
+   },
+   "e3": {
+    "n": 21,
+    "name": "la casilla E3",
+    "x": 359.4,
+    "y": 227.8
+   },
+   "e4": {
+    "n": 29,
+    "name": "la casilla E4",
+    "x": 359.4,
+    "y": 306
+   },
+   "e5": {
+    "n": 41,
+    "name": "la casilla E5",
+    "x": 359.4,
+    "y": 384.4
+   },
+   "e6": {
+    "n": 42,
+    "name": "la casilla E6",
+    "x": 359.4,
+    "y": 462.7
+   },
+   "f1": {
+    "n": 6,
+    "name": "la casilla F1",
+    "x": 437.7,
+    "y": 71.2
+   },
+   "f2": {
+    "n": 14,
+    "name": "la casilla F2",
+    "x": 437.7,
+    "y": 149.5
+   },
+   "f3": {
+    "n": 22,
+    "name": "la casilla F3",
+    "x": 437.7,
+    "y": 227.8
+   },
+   "f4": {
+    "n": 30,
+    "name": "la casilla F4",
+    "x": 437.7,
+    "y": 306
+   },
+   "f5": {
+    "n": 43,
+    "name": "la casilla F5",
+    "x": 437.7,
+    "y": 384.4
+   },
+   "f6": {
+    "n": 44,
+    "name": "la casilla F6",
+    "x": 437.7,
+    "y": 462.7
+   },
+   "g1": {
+    "n": 7,
+    "name": "la casilla G1",
+    "x": 516,
+    "y": 71.2
+   },
+   "g2": {
+    "n": 15,
+    "name": "la casilla G2",
+    "x": 516,
+    "y": 149.5
+   },
+   "g3": {
+    "n": 23,
+    "name": "la casilla G3",
+    "x": 516,
+    "y": 227.8
+   },
+   "g4": {
+    "n": 31,
+    "name": "la casilla G4",
+    "x": 516,
+    "y": 306
+   },
+   "g5": {
+    "n": 45,
+    "name": "la casilla G5",
+    "x": 516,
+    "y": 384.4
+   },
+   "g6": {
+    "n": 46,
+    "name": "la casilla G6",
+    "x": 516,
+    "y": 462.7
+   },
+   "h1": {
+    "n": 8,
+    "name": "la casilla H1",
+    "x": 594.3,
+    "y": 71.2
+   },
+   "h2": {
+    "n": 16,
+    "name": "la casilla H2",
+    "x": 594.3,
+    "y": 149.5
+   },
+   "h3": {
+    "n": 24,
+    "name": "la casilla H3",
+    "x": 594.3,
+    "y": 227.8
+   },
+   "h4": {
+    "n": 32,
+    "name": "la casilla H4",
+    "x": 594.3,
+    "y": 306
+   },
+   "h5": {
+    "n": 47,
+    "name": "la casilla H5",
+    "x": 594.3,
+    "y": 384.4
+   },
+   "h6": {
+    "n": 48,
+    "name": "la casilla H6",
+    "x": 594.3,
+    "y": 462.7
+   }
+  }
+ },
+ "metro": {
+  "f": "861dd66808aa.json",
+  "w": 640,
+  "h": 590,
+  "compass": false,
+  "name": "El plano del metro",
+  "what": "estación",
+  "told": true,
+  "zones": {
+   "puerto": {
+    "n": 5,
+    "name": "la estación Puerto",
+    "x": 52,
+    "y": 262
+   },
+   "faro": {
+    "n": 6,
+    "name": "la estación Faro",
+    "x": 152,
+    "y": 262
+   },
+   "plaza-mayor": {
+    "n": 7,
+    "name": "la estación Plaza Mayor",
+    "x": 262,
+    "y": 262
+   },
+   "museo": {
+    "n": 8,
+    "name": "la estación Museo",
+    "x": 392,
+    "y": 262
+   },
+   "estadio": {
+    "n": 9,
+    "name": "la estación Estadio",
+    "x": 494,
+    "y": 262
+   },
+   "aeropuerto": {
+    "n": 10,
+    "name": "la estación Aeropuerto",
+    "x": 590,
+    "y": 262
+   },
+   "molino": {
+    "n": 11,
+    "name": "la estación Molino",
+    "x": 92,
+    "y": 392
+   },
+   "mercado": {
+    "n": 12,
+    "name": "la estación Mercado",
+    "x": 262,
+    "y": 392
+   },
+   "teatro": {
+    "n": 3,
+    "name": "la estación Teatro",
+    "x": 262,
+    "y": 148
+   },
+   "universidad": {
+    "n": 1,
+    "name": "la estación Universidad",
+    "x": 372,
+    "y": 76
+   },
+   "hospital": {
+    "n": 2,
+    "name": "la estación Hospital",
+    "x": 506,
+    "y": 76
+   },
+   "playa": {
+    "n": 14,
+    "name": "la estación Playa",
+    "x": 62,
+    "y": 500
+   },
+   "zoo": {
+    "n": 15,
+    "name": "la estación Zoo",
+    "x": 166,
+    "y": 500
+   },
+   "rio": {
+    "n": 13,
+    "name": "la estación Río",
+    "x": 342,
+    "y": 446
+   },
+   "jardin-botanico": {
+    "n": 4,
+    "name": "la estación Jardín Botánico",
+    "x": 506,
+    "y": 160
+   }
+  }
+ },
+ "isla-tesoro": {
+  "f": "5756a8b21520.json",
+  "w": 640,
+  "h": 640,
+  "compass": true,
+  "name": "La isla del tesoro",
+  "what": "casilla",
+  "zones": {
+   "a1": {
+    "n": 1,
+    "name": "la casilla A1",
+    "x": 93,
+    "y": 89
+   },
+   "a2": {
+    "n": 7,
+    "name": "la casilla A2",
+    "x": 93,
+    "y": 187
+   },
+   "a3": {
+    "n": 13,
+    "name": "la casilla A3",
+    "x": 93,
+    "y": 285
+   },
+   "a4": {
+    "n": 19,
+    "name": "la casilla A4",
+    "x": 93,
+    "y": 383
+   },
+   "a5": {
+    "n": 25,
+    "name": "la casilla A5",
+    "x": 93,
+    "y": 481
+   },
+   "a6": {
+    "n": 31,
+    "name": "la casilla A6",
+    "x": 93,
+    "y": 579
+   },
+   "b1": {
+    "n": 2,
+    "name": "la casilla B1",
+    "x": 191,
+    "y": 89
+   },
+   "b2": {
+    "n": 8,
+    "name": "la casilla B2",
+    "x": 191,
+    "y": 187
+   },
+   "b3": {
+    "n": 14,
+    "name": "la casilla B3",
+    "x": 191,
+    "y": 285
+   },
+   "b4": {
+    "n": 20,
+    "name": "la casilla B4",
+    "x": 191,
+    "y": 383
+   },
+   "b5": {
+    "n": 26,
+    "name": "la casilla B5",
+    "x": 191,
+    "y": 481
+   },
+   "b6": {
+    "n": 32,
+    "name": "la casilla B6",
+    "x": 191,
+    "y": 579
+   },
+   "c1": {
+    "n": 3,
+    "name": "la casilla C1",
+    "x": 289,
+    "y": 89
+   },
+   "c2": {
+    "n": 9,
+    "name": "la casilla C2",
+    "x": 289,
+    "y": 187
+   },
+   "c3": {
+    "n": 15,
+    "name": "la casilla C3",
+    "x": 289,
+    "y": 285
+   },
+   "c4": {
+    "n": 21,
+    "name": "la casilla C4",
+    "x": 289,
+    "y": 383
+   },
+   "c5": {
+    "n": 27,
+    "name": "la casilla C5",
+    "x": 289,
+    "y": 481
+   },
+   "c6": {
+    "n": 33,
+    "name": "la casilla C6",
+    "x": 289,
+    "y": 579
+   },
+   "d1": {
+    "n": 4,
+    "name": "la casilla D1",
+    "x": 387,
+    "y": 89
+   },
+   "d2": {
+    "n": 10,
+    "name": "la casilla D2",
+    "x": 387,
+    "y": 187
+   },
+   "d3": {
+    "n": 16,
+    "name": "la casilla D3",
+    "x": 387,
+    "y": 285
+   },
+   "d4": {
+    "n": 22,
+    "name": "la casilla D4",
+    "x": 387,
+    "y": 383
+   },
+   "d5": {
+    "n": 28,
+    "name": "la casilla D5",
+    "x": 387,
+    "y": 481
+   },
+   "d6": {
+    "n": 34,
+    "name": "la casilla D6",
+    "x": 387,
+    "y": 579
+   },
+   "e1": {
+    "n": 5,
+    "name": "la casilla E1",
+    "x": 485,
+    "y": 89
+   },
+   "e2": {
+    "n": 11,
+    "name": "la casilla E2",
+    "x": 485,
+    "y": 187
+   },
+   "e3": {
+    "n": 17,
+    "name": "la casilla E3",
+    "x": 485,
+    "y": 285
+   },
+   "e4": {
+    "n": 23,
+    "name": "la casilla E4",
+    "x": 485,
+    "y": 383
+   },
+   "e5": {
+    "n": 29,
+    "name": "la casilla E5",
+    "x": 485,
+    "y": 481
+   },
+   "e6": {
+    "n": 35,
+    "name": "la casilla E6",
+    "x": 485,
+    "y": 579
+   },
+   "f1": {
+    "n": 6,
+    "name": "la casilla F1",
+    "x": 583,
+    "y": 89
+   },
+   "f2": {
+    "n": 12,
+    "name": "la casilla F2",
+    "x": 583,
+    "y": 187
+   },
+   "f3": {
+    "n": 18,
+    "name": "la casilla F3",
+    "x": 583,
+    "y": 285
+   },
+   "f4": {
+    "n": 24,
+    "name": "la casilla F4",
+    "x": 583,
+    "y": 383
+   },
+   "f5": {
+    "n": 30,
+    "name": "la casilla F5",
+    "x": 583,
+    "y": 481
+   },
+   "f6": {
+    "n": 36,
+    "name": "la casilla F6",
+    "x": 583,
+    "y": 579
+   }
+  }
+ },
+ "puntos-ejes": {
+  "f": "c0e808e7b1e9.json",
+  "w": 640,
+  "h": 610,
+  "compass": false,
+  "name": "Puntos con coordenadas",
+  "what": "punto",
+  "zones": {
+   "0-0": {
+    "n": 43,
+    "name": "el punto (0, 0)",
+    "x": 84,
+    "y": 536
+   },
+   "0-1": {
+    "n": 36,
+    "name": "el punto (0, 1)",
+    "x": 84,
+    "y": 456
+   },
+   "0-2": {
+    "n": 29,
+    "name": "el punto (0, 2)",
+    "x": 84,
+    "y": 376
+   },
+   "0-3": {
+    "n": 16,
+    "name": "el punto (0, 3)",
+    "x": 84,
+    "y": 296
+   },
+   "0-4": {
+    "n": 15,
+    "name": "el punto (0, 4)",
+    "x": 84,
+    "y": 216
+   },
+   "0-5": {
+    "n": 8,
+    "name": "el punto (0, 5)",
+    "x": 84,
+    "y": 136
+   },
+   "0-6": {
+    "n": 1,
+    "name": "el punto (0, 6)",
+    "x": 84,
+    "y": 56
+   },
+   "1-0": {
+    "n": 44,
+    "name": "el punto (1, 0)",
+    "x": 164,
+    "y": 536
+   },
+   "1-1": {
+    "n": 37,
+    "name": "el punto (1, 1)",
+    "x": 164,
+    "y": 456
+   },
+   "1-2": {
+    "n": 30,
+    "name": "el punto (1, 2)",
+    "x": 164,
+    "y": 376
+   },
+   "1-3": {
+    "n": 18,
+    "name": "el punto (1, 3)",
+    "x": 164,
+    "y": 296
+   },
+   "1-4": {
+    "n": 17,
+    "name": "el punto (1, 4)",
+    "x": 164,
+    "y": 216
+   },
+   "1-5": {
+    "n": 9,
+    "name": "el punto (1, 5)",
+    "x": 164,
+    "y": 136
+   },
+   "1-6": {
+    "n": 2,
+    "name": "el punto (1, 6)",
+    "x": 164,
+    "y": 56
+   },
+   "2-0": {
+    "n": 45,
+    "name": "el punto (2, 0)",
+    "x": 244,
+    "y": 536
+   },
+   "2-1": {
+    "n": 38,
+    "name": "el punto (2, 1)",
+    "x": 244,
+    "y": 456
+   },
+   "2-2": {
+    "n": 31,
+    "name": "el punto (2, 2)",
+    "x": 244,
+    "y": 376
+   },
+   "2-3": {
+    "n": 20,
+    "name": "el punto (2, 3)",
+    "x": 244,
+    "y": 296
+   },
+   "2-4": {
+    "n": 19,
+    "name": "el punto (2, 4)",
+    "x": 244,
+    "y": 216
+   },
+   "2-5": {
+    "n": 10,
+    "name": "el punto (2, 5)",
+    "x": 244,
+    "y": 136
+   },
+   "2-6": {
+    "n": 3,
+    "name": "el punto (2, 6)",
+    "x": 244,
+    "y": 56
+   },
+   "3-0": {
+    "n": 46,
+    "name": "el punto (3, 0)",
+    "x": 324,
+    "y": 536
+   },
+   "3-1": {
+    "n": 39,
+    "name": "el punto (3, 1)",
+    "x": 324,
+    "y": 456
+   },
+   "3-2": {
+    "n": 32,
+    "name": "el punto (3, 2)",
+    "x": 324,
+    "y": 376
+   },
+   "3-3": {
+    "n": 22,
+    "name": "el punto (3, 3)",
+    "x": 324,
+    "y": 296
+   },
+   "3-4": {
+    "n": 21,
+    "name": "el punto (3, 4)",
+    "x": 324,
+    "y": 216
+   },
+   "3-5": {
+    "n": 11,
+    "name": "el punto (3, 5)",
+    "x": 324,
+    "y": 136
+   },
+   "3-6": {
+    "n": 4,
+    "name": "el punto (3, 6)",
+    "x": 324,
+    "y": 56
+   },
+   "4-0": {
+    "n": 47,
+    "name": "el punto (4, 0)",
+    "x": 404,
+    "y": 536
+   },
+   "4-1": {
+    "n": 40,
+    "name": "el punto (4, 1)",
+    "x": 404,
+    "y": 456
+   },
+   "4-2": {
+    "n": 33,
+    "name": "el punto (4, 2)",
+    "x": 404,
+    "y": 376
+   },
+   "4-3": {
+    "n": 24,
+    "name": "el punto (4, 3)",
+    "x": 404,
+    "y": 296
+   },
+   "4-4": {
+    "n": 23,
+    "name": "el punto (4, 4)",
+    "x": 404,
+    "y": 216
+   },
+   "4-5": {
+    "n": 12,
+    "name": "el punto (4, 5)",
+    "x": 404,
+    "y": 136
+   },
+   "4-6": {
+    "n": 5,
+    "name": "el punto (4, 6)",
+    "x": 404,
+    "y": 56
+   },
+   "5-0": {
+    "n": 48,
+    "name": "el punto (5, 0)",
+    "x": 484,
+    "y": 536
+   },
+   "5-1": {
+    "n": 41,
+    "name": "el punto (5, 1)",
+    "x": 484,
+    "y": 456
+   },
+   "5-2": {
+    "n": 34,
+    "name": "el punto (5, 2)",
+    "x": 484,
+    "y": 376
+   },
+   "5-3": {
+    "n": 26,
+    "name": "el punto (5, 3)",
+    "x": 484,
+    "y": 296
+   },
+   "5-4": {
+    "n": 25,
+    "name": "el punto (5, 4)",
+    "x": 484,
+    "y": 216
+   },
+   "5-5": {
+    "n": 13,
+    "name": "el punto (5, 5)",
+    "x": 484,
+    "y": 136
+   },
+   "5-6": {
+    "n": 6,
+    "name": "el punto (5, 6)",
+    "x": 484,
+    "y": 56
+   },
+   "6-0": {
+    "n": 49,
+    "name": "el punto (6, 0)",
+    "x": 564,
+    "y": 536
+   },
+   "6-1": {
+    "n": 42,
+    "name": "el punto (6, 1)",
+    "x": 564,
+    "y": 456
+   },
+   "6-2": {
+    "n": 35,
+    "name": "el punto (6, 2)",
+    "x": 564,
+    "y": 376
+   },
+   "6-3": {
+    "n": 28,
+    "name": "el punto (6, 3)",
+    "x": 564,
+    "y": 296
+   },
+   "6-4": {
+    "n": 27,
+    "name": "el punto (6, 4)",
+    "x": 564,
+    "y": 216
+   },
+   "6-5": {
+    "n": 14,
+    "name": "el punto (6, 5)",
+    "x": 564,
+    "y": 136
+   },
+   "6-6": {
+    "n": 7,
+    "name": "el punto (6, 6)",
+    "x": 564,
+    "y": 56
+   }
+  }
+ },
+ "senderos": {
+  "f": "e0279b0420d0.json",
+  "w": 640,
+  "h": 596,
+  "compass": true,
+  "name": "El mapa de senderos",
+  "what": "sitio",
+  "told": true,
+  "zones": {
+   "refugio": {
+    "n": 1,
+    "name": "el refugio",
+    "x": 320,
+    "y": 86
+   },
+   "camping": {
+    "n": 8,
+    "name": "el camping",
+    "x": 248,
+    "y": 374
+   },
+   "fuente": {
+    "n": 4,
+    "name": "la fuente",
+    "x": 104,
+    "y": 230
+   },
+   "mirador": {
+    "n": 2,
+    "name": "el mirador",
+    "x": 464,
+    "y": 86
+   },
+   "ermita": {
+    "n": 5,
+    "name": "la ermita",
+    "x": 320,
+    "y": 230
+   },
+   "puente": {
+    "n": 9,
+    "name": "el puente",
+    "x": 392,
+    "y": 374
+   },
+   "cascada": {
+    "n": 3,
+    "name": "la cascada",
+    "x": 536,
+    "y": 86
+   },
+   "cueva": {
+    "n": 6,
+    "name": "la cueva",
+    "x": 464,
+    "y": 230
+   },
+   "aparcamiento": {
+    "n": 7,
+    "name": "el aparcamiento",
+    "x": 104,
+    "y": 374
+   },
+   "embarcadero": {
+    "n": 10,
+    "name": "el embarcadero",
+    "x": 536,
+    "y": 374
+   }
+  }
+ },
+ "mapa-tiempo": {
+  "f": "bc2dc8fde8a5.json",
+  "w": 640,
+  "h": 600,
+  "compass": true,
+  "name": "El mapa del tiempo",
+  "what": "zona",
+  "zones": {
+   "galicia": {
+    "n": 1,
+    "name": "Galicia",
+    "x": 103.5,
+    "y": 76.9
+   },
+   "cantabrico": {
+    "n": 2,
+    "name": "el Cantábrico",
+    "x": 243.5,
+    "y": 58.5
+   },
+   "pirineos": {
+    "n": 4,
+    "name": "los Pirineos",
+    "x": 403.9,
+    "y": 100.9
+   },
+   "castilla-y-leon": {
+    "n": 3,
+    "name": "Castilla y León",
+    "x": 231.6,
+    "y": 146.2
+   },
+   "madrid-y-la-mancha": {
+    "n": 6,
+    "name": "Madrid y La Mancha",
+    "x": 300.4,
+    "y": 264.6
+   },
+   "cataluna": {
+    "n": 5,
+    "name": "Cataluña",
+    "x": 498.8,
+    "y": 136.4
+   },
+   "levante": {
+    "n": 7,
+    "name": "Levante",
+    "x": 395.9,
+    "y": 291.5
+   },
+   "andalucia": {
+    "n": 8,
+    "name": "Andalucía",
+    "x": 235.7,
+    "y": 384.3
+   },
+   "baleares": {
+    "n": 9,
+    "name": "Baleares",
+    "x": 562.1,
+    "y": 303.8
+   },
+   "canarias": {
+    "n": 10,
+    "name": "Canarias",
+    "x": 500,
+    "y": 440
+   }
+  }
+ },
+ "curvas-nivel": {
+  "f": "5c3a60fe528e.json",
+  "w": 640,
+  "h": 520,
+  "compass": true,
+  "name": "Curvas de nivel",
+  "what": "sitio",
+  "zones": {
+   "cima-mas-alta": {
+    "n": 2,
+    "name": "la cima más alta",
+    "x": 176,
+    "y": 186
+   },
+   "cima-mas-baja": {
+    "n": 4,
+    "name": "la cima más baja",
+    "x": 416,
+    "y": 196
+   },
+   "ladera-empinada": {
+    "n": 1,
+    "name": "la ladera empinada",
+    "x": 106,
+    "y": 190
+   },
+   "ladera-suave": {
+    "n": 5,
+    "name": "la ladera suave",
+    "x": 535.6,
+    "y": 206.4
+   },
+   "collado": {
+    "n": 3,
+    "name": "el collado",
+    "x": 315,
+    "y": 200
+   },
+   "valle-del-rio": {
+    "n": 6,
+    "name": "el valle del río",
+    "x": 242.9,
+    "y": 431.7
+   },
+   "lago": {
+    "n": 8,
+    "name": "el lago",
+    "x": 562,
+    "y": 420.9
+   },
+   "pueblo": {
+    "n": 7,
+    "name": "el pueblo",
+    "x": 246,
+    "y": 380.6
+   }
+  }
+ },
+ "ruta-coche": {
+  "f": "01d2f60498cf.json",
+  "w": 640,
+  "h": 462,
+  "compass": true,
+  "name": "La ruta en coche",
+  "what": "pueblo",
+  "told": true,
+  "zones": {
+   "villarroble": {
+    "n": 4,
+    "name": "Villarroble",
+    "x": 50,
+    "y": 208
+   },
+   "puentenuevo": {
+    "n": 5,
+    "name": "Puentenuevo",
+    "x": 126,
+    "y": 208
+   },
+   "fuenteclara": {
+    "n": 6,
+    "name": "Fuenteclara",
+    "x": 278,
+    "y": 208
+   },
+   "montealto": {
+    "n": 2,
+    "name": "Montealto",
+    "x": 278,
+    "y": 56
+   },
+   "rioclaro": {
+    "n": 3,
+    "name": "Rioclaro",
+    "x": 430,
+    "y": 56
+   },
+   "castilviejo": {
+    "n": 8,
+    "name": "Castilviejo",
+    "x": 126,
+    "y": 360
+   },
+   "valdeolmos": {
+    "n": 9,
+    "name": "Valdeolmos",
+    "x": 278,
+    "y": 360
+   },
+   "marazul": {
+    "n": 7,
+    "name": "Marazul",
+    "x": 582,
+    "y": 208
+   },
+   "torreluna": {
+    "n": 10,
+    "name": "Torreluna",
+    "x": 430,
+    "y": 360
+   },
+   "penablanca": {
+    "n": 1,
+    "name": "Peñablanca",
+    "x": 202,
+    "y": 56
+   }
+  }
+ }
+}

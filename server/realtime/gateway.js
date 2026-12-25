@@ -11,7 +11,8 @@
 //
 // Protocolo base (el resto lo define el módulo de tiempo real en docs/API.md §WebSocket):
 //   - Mensajes JSON { "t": "<tipo>", ... } en ambos sentidos.
-//   - ?formats=1 en la dirección: el cliente sabe enseñar unir, ordenar y escribir (docs/FORMATOS.md §4).
+//   - ?formats=N en la dirección: qué formatos nuevos sabe enseñar el cliente (shared/formats.js). 1 = unir, ordenar y escribir
+//     (docs/FORMATOS.md §4); 2 = además, tocar el mapa (docs/MAPAS.md §9).
 //   - ?sounds=1: sabe reproducir las preguntas con sonido y el jugador las quiere; ?sounds=0: sabe, pero no las quiere (docs/SONIDO.md §3).
 //   - Al conectar el servidor envía { t: 'hello', user, guest, connId, serverTime }.
 //   - { t: 'ping', c } → { t: 'pong', c, now: <ms del servidor> } (sincronización de reloj).
@@ -21,7 +22,7 @@ import { WebSocketServer } from 'ws';
 import proxyaddr from 'proxy-addr'; // viene con express 4 (es lo que usa req.ip)
 import { AppError, errors, toErrorResponse } from '../lib/errors.js';
 import { isOriginAllowed, requestHost } from '../auth/middleware.js';
-import { supportsFormats } from '../../shared/formats.js';
+import { formatsLevel } from '../../shared/formats.js';
 import { knowsSounds, supportsSounds } from '../../shared/sounds.js';
 
 export const WS_PATH = '/ws';
@@ -63,7 +64,7 @@ const guestIdOf = (token) => `g_${createHash('sha256').update(token).digest('hex
  * @property {string|null} sessionHash   hash de la sesión con la que se abrió (null en invitados); si esa sesión se cierra, se corta con 4002 'session_closed'
  * @property {string} key                identidad estable para salas y reconexión: 'u<id>' o 'g_<hash>'
  * @property {string} ip
- * @property {boolean} formats           el cliente ha declarado que sabe enseñar unir, ordenar y escribir (?formats=1)
+ * @property {number} formats            nivel de formatos nuevos que ha declarado el cliente (?formats=N, formatsLevel); 0 = ninguno
  * @property {boolean} sounds            quiere preguntas con sonido (?sounds=1)
  * @property {boolean} knowsSounds       sabe reproducirlas, las quiera o no (?sounds=1 o ?sounds=0)
  * @property {Record<string, any>} data  espacio libre para los módulos (sala actual, etc.)
@@ -291,7 +292,7 @@ export function createGateway(ctx) {
   }
 
   /** Lo que el cliente dice que sabe enseñar. */
-  const capabilitiesOf = (query) => ({ formats: supportsFormats(query.get('formats')), sounds: supportsSounds(query.get('sounds')), knowsSounds: knowsSounds(query.get('sounds')) });
+  const capabilitiesOf = (query) => ({ formats: formatsLevel(query.get('formats')), sounds: supportsSounds(query.get('sounds')), knowsSounds: knowsSounds(query.get('sounds')) });
 
   function handleUpgrade(req, socket, head) {
     let url;

@@ -25,7 +25,7 @@ export function GameScreen(env) {
   let destroyed = false;
   let shownIndex = -1, revealedIndex = -1, boardIndex = -1;
   let lastPhase = null;
-  let kind = null;                 // 'multiple' | 'truefalse' | 'format' (unir, ordenar y escribir)
+  let kind = null;                 // 'multiple' | 'truefalse' | 'format' (unir, ordenar, escribir y tocar el mapa)
   let oldPlaces = new Map();
   let busy = false;                // petición del profesor en vuelo
   const timers = new Set();
@@ -314,7 +314,8 @@ export function GameScreen(env) {
     whoBox.hidden = true;
     el.classList.add('is-reveal');
     // al unir y ordenar, `tallies` son los aciertos de cada tarjeta (salen en ella); lo que alguien escribe no se enseña aquí nunca
-    const format = kind === 'format', tallies = r.question.t === 'write' ? null : rev.distribution?.counts;
+    // al tocar el mapa, cuántos han tocado cada zona (en globos sobre el mapa), nunca quién
+    const format = kind === 'format', byParts = ['match', 'order'].includes(r.question.t), tallies = byParts ? rev.distribution?.counts : null;
     const counts = format ? [rev.results.filter((x) => x.correct).length, rev.results.filter((x) => x.answered && !x.correct).length] : kind === 'multiple' ? (rev.distribution?.counts ?? []) : [rev.distribution?.counts?.true ?? 0, rev.distribution?.counts?.false ?? 0];
     const none = rev.distribution?.none ?? 0;
     const answered = counts.reduce((a, b) => a + b, 0);
@@ -325,7 +326,7 @@ export function GameScreen(env) {
 
     const doReveal = () => {
       if (destroyed) return;
-      if (format) fmt.reveal({ correct: rev.correctAnswer, chosen: null, texts: rev.texts, tallies, total: players, animate: live2 });
+      if (format) fmt.reveal({ correct: rev.correctAnswer, chosen: null, texts: rev.texts, tallies, votes: r.question.t === 'tap' ? rev.distribution?.zones ?? {} : null, total: players, animate: live2 });
       else if (kind === 'multiple') grid.reveal({ correct: rev.correctAnswer, chosen: null, texts: rev.texts });
       else tf.reveal({ correct: rev.correctAnswer, chosen: null });
       answerButtons().forEach((b, i) => {
@@ -341,7 +342,7 @@ export function GameScreen(env) {
       truth.hidden = false; live.hidden = true; ring.parentNode.hidden = true;
       mount(truth,
         h('p.clase-truth__num', h('b.t-num', String(right)), h('span.t-num', `/ ${players}`)),
-        h('p.clase-truth__label', format && r.question.t !== 'write' ? (right === 1 ? 'lo tiene todo bien' : 'lo tienen todo bien') : right === 1 ? 'ha acertado' : 'han acertado'),
+        h('p.clase-truth__label', byParts ? (right === 1 ? 'lo tiene todo bien' : 'lo tienen todo bien') : right === 1 ? 'ha acertado' : 'han acertado'),
         ProgressBar({ value: players ? right / players : 0, color: 'ok', size: 'lg', ariaLabel: 'Alumnos que han acertado' }),
         none ? h('p.clase-truth__none', `${none} sin responder`) : null);
       if (live2) fx.popIn(truth);

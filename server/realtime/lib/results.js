@@ -152,7 +152,8 @@ export function createResults(hub) {
 
   /**
    * Lo que se guarda de una pregunta y su reparto. Las de elegir, tal como se vieron en la pantalla. Las de unir, ordenar y
-   * escribir, con las tarjetas en su orden bueno y las respuestas en índices originales (docs/FORMATOS.md §4). De los
+   * escribir, con las tarjetas en su orden bueno y las respuestas en índices originales (docs/FORMATOS.md §4). Las de tocar el mapa, con
+   * las claves de las zonas: classReports.js les pone el nombre al leerlas. De los
    * dibujos van las referencias: la dirección se saca al leer el informe (services/classReports.js).
    */
   function questionContent({ q, options, key }, answers) {
@@ -160,16 +161,17 @@ export function createResults(hub) {
     if (!isNewFormat(q.t)) return { options, correctAnswer: key.correct, distribution: distributionOf({ t: q.t, o: options }, answers), ...images.copyOf(q, key.order) };
     return {
       options: null, ...images.stored(images.cards(q), q), ...(q.t === 'write' && { ok: q.ok ?? [] }), correctAnswer: rightAnswer(q),
-      distribution: distributionOf(q, answers.map((answer) => questions.originalAnswer(key.order, answer))),
+      distribution: distributionOf(q, answers.map((answer) => questions.originalAnswer(key.order, answer, q))),
     };
   }
 
   function questionLine(entry) {
     const { q, index, skipped } = entry;
-    const given = [...entry.votes.values()].filter(Boolean);
+    const all = [...entry.votes.values()];
+    const given = all.filter(Boolean);
     const correct = given.filter((vote) => vote.correct).length;
     return {
-      index, id: q.id, packId: q.packId, d: q.d, t: q.t, q: q.q, ...questionContent(entry, given.map((vote) => vote.answer)), ...ctx.services.sounds.copyOf(q),
+      index, id: q.id, packId: q.packId, d: q.d, t: q.t, q: q.q, ...questionContent(entry, all.map((vote) => vote?.answer ?? null)), ...ctx.services.sounds.copyOf(q),
       answers: given.length, correct, noAnswer: entry.votes.size - given.length, correctPct: percent(correct, entry.votes.size),
       avgMs: average(given.reduce((sum, vote) => sum + vote.ms, 0), given.length), skipped,
     };

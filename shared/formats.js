@@ -1,16 +1,19 @@
-// Formatos nuevos de pregunta: unir, ordenar y escribir (docs/FORMATOS.md §2). La ÚNICA fuente de estas reglas para el
-// servidor, el cliente y las herramientas. Módulo puro: sin dependencias, se sirve en /shared/formats.js.
+// Formatos nuevos de pregunta: unir, ordenar y escribir (docs/FORMATOS.md §2) y tocar el mapa (docs/MAPAS.md). La ÚNICA fuente de
+// estas reglas para el servidor, el cliente y las herramientas. Módulo puro: sin dependencias, se sirve en /shared/formats.js.
+// Lo que es propio de los mapas (el archivo, dónde se ha tocado, las zonas vecinas) está en shared/maps.js.
 //
 // Una pregunta puede llegar en dos formas y las funciones de aquí entienden las dos:
-//   · la interna (l/r, o, a): la respuesta va en índices ORIGINALES
-//   · la pública (left/right, items, options): la respuesta va en posiciones SERVIDAS
+//   · la interna (l/r, o, a): la respuesta va en índices ORIGINALES (al tocar el mapa, en claves de zona: 'aragon')
+//   · la pública (left/right, items, options, map): la respuesta va en posiciones SERVIDAS (al tocar el mapa, en números de zona)
 
-export const NEW_FORMATS = Object.freeze(['match', 'order', 'write']);
-export const FORMAT_NAMES = Object.freeze({ multiple: 'Elegir respuesta', truefalse: 'Verdadero o falso', match: 'Unir parejas', order: 'Ordenar', write: 'Escribir' });
+export const NEW_FORMATS = Object.freeze(['match', 'order', 'write', 'tap']);
+export const FORMAT_NAMES = Object.freeze({ multiple: 'Elegir respuesta', truefalse: 'Verdadero o falso', match: 'Unir parejas', order: 'Ordenar', write: 'Escribir', tap: 'Tocar el mapa' });
 export const isNewFormat = (t) => NEW_FORMATS.includes(t);
+/** Los que se pueden poner en un paquete de profe. Tocar el mapa, todavía no (docs/MAPAS.md §9). */
+export const TEACHER_FORMATS = Object.freeze(['match', 'order', 'write']);
 
 export const FORMAT_LIMITS = Object.freeze({
-  q: Object.freeze({ multiple: 150, truefalse: 150, match: 110, order: 110, write: 150 }),
+  q: Object.freeze({ multiple: 150, truefalse: 150, match: 110, order: 110, write: 150, tap: 110 }),
   pairs: Object.freeze({ min: 3, max: 4 }),
   items: Object.freeze({ min: 3, max: 5 }),
   card: 28,             // texto de una tarjeta de unir
@@ -22,6 +25,7 @@ export const FORMAT_LIMITS = Object.freeze({
   answer: 40,           // lo que se admite que escriba el jugador
   nearMinLetters: 5,    // «¡Casi!» solo en palabras así de largas
   easyLetters: 6,       // en Fácil, palabras cortas (contenido oficial)
+  mapKey: 40,           // clave de un mapa, de una zona o de un punto
 });
 /** Tope del campo de escribir. Fijo: no delata la longitud de la respuesta. */
 export const WRITE_MAX_LENGTH = Object.freeze({ number: 12, text: 30 });
@@ -33,16 +37,28 @@ export const FORMAT_KEYS = Object.freeze({
   match: Object.freeze(['l', 'r', 'li', 'ri']),
   order: Object.freeze(['o', 'oi', 'ends']),
   write: Object.freeze(['kind', 'unit', 'a', 'ok']),
+  tap: Object.freeze(['map', 'a', 'pin', 'look']),
 });
 
-const TIME_FACTORS = Object.freeze({ match: 2, order: 2, write: 1.5 });
+const TIME_FACTORS = Object.freeze({ match: 2, order: 2, write: 1.5, tap: 1.5 });
 /** Por cuánto se multiplica el tiempo normal de una pregunta. */
 export const timeFactor = (t) => TIME_FACTORS[t] ?? 1;
 
-/** Capacidad que declara el cliente (`formats: 1`): sin ella no se le sirven estos formatos. */
-export const FORMATS_VERSION = 1;
-/** @param {unknown} value lo que ha mandado el cliente (número, o texto en una dirección) */
-export const supportsFormats = (value) => ['number', 'string'].includes(typeof value) && Number(value) >= FORMATS_VERSION;
+/** Capacidad que declara el cliente (`formats: 2`): solo se le sirven los formatos que ya sabía enseñar esa versión. */
+export const FORMATS_VERSION = 2;
+/** Desde qué versión de la capacidad se sabe enseñar cada formato nuevo. */
+const FORMAT_SINCE = Object.freeze({ match: 1, order: 1, write: 1, tap: 2 });
+/** Nivel que declara el cliente, de 0 (nada) a FORMATS_VERSION. @param {unknown} value número, o texto en una dirección */
+export function formatsLevel(value) {
+  if (!['number', 'string'].includes(typeof value) || !(Number(value) >= 1)) return 0;
+  return Math.min(FORMATS_VERSION, Math.floor(Number(value)));
+}
+/** ¿Sabe enseñar al menos unir, ordenar y escribir? */
+export const supportsFormats = (value) => formatsLevel(value) >= 1;
+/** Nivel guardado en una partida o una sala. Antes se guardaba `true`, que era el 1: nunca se lee como «sabe tocar mapas». */
+export const savedFormats = (value) => (value === true ? 1 : formatsLevel(value));
+/** ¿Se puede servir ese tipo a quien tiene ese nivel? Las de siempre, sí. @param {number} level @param {string} t */
+export const knowsFormat = (level, t) => !isNewFormat(t) || level >= FORMAT_SINCE[t];
 
 // ───────────────────────── lo que se escribe ─────────────────────────
 
@@ -143,16 +159,27 @@ export function redundantAlternatives(q) {
 
 const textsOf = (cards) => (cards ?? []).map((card) => (typeof card === 'string' ? card : card?.text ?? ''));
 
-/** Respuesta correcta de una pregunta interna, en índices originales (o el texto, el índice o el booleano). */
+/** Respuesta correcta de una pregunta interna, en índices originales (o el texto, el índice, el booleano o las claves de las zonas buenas). */
 export function rightAnswer(q) {
   if (q.t === 'match') return q.l.map((_, i) => i);
   if (q.t === 'order') return q.o.map((_, i) => i);
   return q.a;
 }
 
+const NAMES_SHOWN = 3;
+/** «Francia», «Francia o Suiza», «Francia, Suiza, Austria o 5 sitios más». Sin nombre, ''. */
+function zoneText(names, answer) {
+  const found = [answer].flat().map((zone) => names?.[zone]).filter(Boolean).map((name) => name[0].toUpperCase() + name.slice(1));
+  if (found.length <= 1) return found[0] ?? '';
+  const more = found.length - NAMES_SHOWN;
+  const shown = more > 1 ? [...found.slice(0, NAMES_SHOWN), `${more} sitios más`] : found;
+  return `${shown.slice(0, -1).join(', ')} ${/^h?[oó]/i.test(shown.at(-1)) ? 'u' : 'o'} ${shown.at(-1)}`;
+}
+
 /**
- * Una respuesta en palabras: «Gallina → Huevos · Vaca → Leche», «12 → 21 → 35», «56 cm», «Verdadero» o la opción elegida.
- * Con la pregunta interna, `answer` va en índices originales; con la pública, en posiciones servidas. Sin contestar, ''.
+ * Una respuesta en palabras: «Gallina → Huevos · Vaca → Leche», «12 → 21 → 35», «56 cm», «Verdadero», la opción elegida o el sitio
+ * del mapa («Aragón»). Con la pregunta interna, `answer` va en índices originales; con la pública, en posiciones servidas. Sin contestar, ''.
+ * Al tocar el mapa hace falta `q.names` ({ zona: nombre }, con las mismas zonas que `answer`): los nombres solo los sabe el servidor.
  */
 export function answerText(q, answer) {
   if (answer === null || answer === undefined) return '';
@@ -162,6 +189,7 @@ export function answerText(q, answer) {
     const plain = q.kind === 'number' && q.unit && /^\s*[+−-]?[\d.,\s]+$/.test(text); // si ya ha escrito la unidad, no se repite
     return plain ? `${text}${q.unit === '°' || q.unit === 'º' ? '' : ' '}${q.unit}` : text;
   }
+  if (q.t === 'tap') return zoneText(q.names, answer);
   if (q.t === 'match') {
     if (!Array.isArray(answer)) return '';
     const left = textsOf(q.l ?? q.left), right = textsOf(q.r ?? q.right);
@@ -181,9 +209,14 @@ const isText = (value) => typeof value === 'string' && value.trim() !== '';
 /** Para ver si dos tarjetas son iguales. Las tildes y los signos cuentan: «papa» y «papá», o «<» y «>», son distintas. */
 const sameKey = (text) => oneSpace(String(text).normalize('NFC').toLowerCase());
 
+/** Clave de un mapa, de una zona o de un punto: minúsculas sin tildes, cifras y guiones («castilla-la-mancha», «b4»). */
+export const isMapKey = (value) => typeof value === 'string' && value.length <= FORMAT_LIMITS.mapKey && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
+/** Hacia dónde mira quien está en la chincheta «Estás aquí». */
+export const LOOKS = Object.freeze({ n: 'el norte', ne: 'el noreste', e: 'el este', se: 'el sureste', s: 'el sur', so: 'el suroeste', o: 'el oeste', no: 'el noroeste' });
+
 /**
- * Errores de formato de una pregunta de unir, ordenar o escribir. No mira la explicación, ni `img`/`alt`, ni si existen los
- * dibujos: eso lo hace cada uno (tools/validate-packs.mjs, paquetes de profe).
+ * Errores de formato de una pregunta de formato nuevo. No mira la explicación, ni `img`/`alt`, ni si existen los
+ * dibujos, el mapa o sus zonas: eso lo hace cada uno (tools/validate-packs.mjs, paquetes de profe).
  * @param {object} q pregunta interna
  * @returns {Array<{ field: string, index?: number, message: string }>} `index` = tarjeta o alternativa que falla
  */
@@ -234,8 +267,23 @@ export function formatErrors(q) {
       if (!Array.isArray(q.ends) || q.ends.length !== 2 || !q.ends.every(isText)) E('ends', 'Hacen falta los dos rótulos, el del principio y el del final.');
       else q.ends.forEach((text, i) => { if (text.length > end) E('ends', `El rótulo «${text}» no puede pasar de ${end} caracteres.`, i); });
     }
-  } else writeErrors(q, E);
+  } else if (q.t === 'tap') tapErrors(q, E);
+  else writeErrors(q, E);
   return errors;
+}
+
+function tapErrors(q, E) {
+  if (!isMapKey(q.map)) E('map', 'Falta el mapa («espana-comunidades»).');
+  if (!Array.isArray(q.a) || !q.a.length) E('a', 'Hace falta una lista con las zonas que valen (al menos una).');
+  else {
+    q.a.forEach((key, i) => {
+      if (!isMapKey(key)) E('a', `La zona ${i + 1} no está bien escrita: minúsculas, sin tildes y con guiones.`, i);
+      else if (q.a.indexOf(key) !== i) E('a', `La zona «${key}» está repetida.`, i);
+    });
+  }
+  if (q.pin !== undefined && !isMapKey(q.pin)) E('pin', 'La chincheta va en un punto o en una zona del mapa.');
+  if (q.look !== undefined && q.pin === undefined) E('look', 'Para mirar hacia un lado hace falta la chincheta.');
+  else if (q.look !== undefined && !Object.hasOwn(LOOKS, q.look)) E('look', `Se mira hacia ${Object.keys(LOOKS).join(', ')}.`);
 }
 
 function writeErrors(q, E) {

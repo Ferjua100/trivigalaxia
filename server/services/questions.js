@@ -3,13 +3,15 @@
 //   const picked = questions.pickQuestions({ userId, packIds, difficulty: 2, count: 10 });
 //   const { question, key } = questions.toPublicQuestion(picked[0]);   // `question` → cliente; `key` → se guarda en el servidor
 //   const result = questions.checkAnswer(picked[0], key, respuestaDelCliente); // { correct, share, near, correctAnswer, explanation… }
-// Los formatos nuevos (unir, ordenar, escribir: docs/FORMATOS.md) solo salen si se piden con `formats: true`, y las preguntas
-// con sonido (docs/SONIDO.md), con `sounds: true`.
+// Los formatos nuevos (unir, ordenar, escribir: docs/FORMATOS.md; tocar el mapa: docs/MAPAS.md) solo salen si los sabe enseñar quien
+// juega (`formats`, su nivel: shared/formats.js), y las preguntas con sonido (docs/SONIDO.md), con `sounds: true`.
 import { errors } from '../lib/errors.js';
 import { createRng } from '../lib/rng.js';
 import { DIFFICULTY_IDS } from '../../shared/constants.js';
-import { FORMAT_LIMITS, isNewFormat, isWrittenNear, isWrittenRight } from '../../shared/formats.js';
+import { FORMAT_LIMITS, isNewFormat, isWrittenNear, isWrittenRight, knowsFormat } from '../../shared/formats.js';
+import { tapShare } from '../../shared/maps.js';
 import { soundCap } from '../../shared/sounds.js';
+import { isTap } from './maps.js';
 
 const SEEN_LIMIT = 600; // preguntas recordadas por usuario
 const PROVIDER_SEPARATOR = ':';
@@ -19,6 +21,8 @@ const isNew = (q) => isNewFormat(q?.t);
 const hasSound = (q) => Boolean(q?.snd);
 /** Las que se reparten para que no vayan dos seguidas. */
 export const isSpecial = (q) => isNew(q) || hasSound(q);
+/** Lo mismo en una partida solo de planetas de mapas: ahí tocar es lo normal, y pueden ir seguidas (docs/MAPAS.md §7). */
+export const isSpecialOnMaps = (q) => isSpecial(q) && !isTap(q);
 
 /** Cuántas de formato nuevo caben en una partida de `count` preguntas (al menos una). */
 export const formatCap = (count) => Math.max(1, Math.floor(count * NEW_FORMAT_SHARE));
@@ -26,39 +30,46 @@ export const formatCap = (count) => Math.max(1, Math.floor(count * NEW_FORMAT_SH
 /**
  * Las primeras `count` de la lista sin pasar de `max` de formato nuevo ni de `maxSounds` con sonido (una que sea las dos cosas
  * cuenta en los dos); si con eso no llegan, se completa con las que sobraban.
+ * @param {number|null} [taps] partida solo de planetas de mapas: cuántas tienen que ser de tocar. No gastan `max`
  */
-export function mixFormats(list, count, max, maxSounds = Infinity) {
+export function mixFormats(list, count, max, maxSounds = Infinity, taps = null) {
   const picked = [];
   const extra = [];
-  let used = 0, heard = 0;
+  let used = 0, heard = 0, touched = 0;
   for (const q of list) {
     if (picked.length === count) return picked;
-    if ((isNew(q) && used >= max) || (hasSound(q) && heard >= maxSounds)) { extra.push(q); continue; }
+    const own = taps !== null && isTap(q); // las que van por su cuenta
+    const full = taps !== null && (own ? touched >= taps : picked.length - touched >= count - taps);
+    if (full || (isNew(q) && !own && used >= max) || (hasSound(q) && heard >= maxSounds)) { extra.push(q); continue; }
     picked.push(q);
-    if (isNew(q)) used += 1;
+    if (own) touched += 1;
+    else if (isNew(q)) used += 1;
     if (hasSound(q)) heard += 1;
   }
+  // Faltan de tocar, o de las demás: se completa con las otras, con su tope de siempre.
+  if (taps !== null) return [...picked, ...mixFormats(extra, count - picked.length, Math.max(0, max - used), Math.max(0, maxSounds - heard))];
   return [...picked, ...extra.slice(0, count - picked.length)];
 }
 
 /**
  * Recoloca lo justo para que no haya dos de formato nuevo o con sonido seguidas, si se puede evitar.
  * @param {object[]} list preguntas (o cualquier cosa con `t` y `snd`)  @param {object|null} [previous] la que va justo antes de la lista
+ * @param {(q: object) => boolean} [special] cuáles no pueden ir seguidas (en una partida solo de mapas, isSpecialOnMaps)
  */
-export function spreadFormats(list, previous = null) {
+export function spreadFormats(list, previous = null, special = isSpecial) {
   const out = [];
   const waiting = [];
   const before = (i) => (i > 0 ? out[i - 1] : previous);
   for (const q of list) {
-    if (isSpecial(q) && isSpecial(before(out.length))) { waiting.push(q); continue; }
+    if (special(q) && special(before(out.length))) { waiting.push(q); continue; }
     out.push(q);
-    if (!isSpecial(q) && waiting.length) out.push(waiting.shift());
+    if (!special(q) && waiting.length) out.push(waiting.shift());
   }
   // Las que quedan van a un hueco entre dos de las de siempre; si no hay, al final.
   for (const q of waiting) {
     let at = out.length;
-    while (at > 0 && (isSpecial(out[at]) || isSpecial(before(at)))) at -= 1;
-    if (isSpecial(out[at]) || isSpecial(before(at))) at = out.length;
+    while (at > 0 && (special(out[at]) || special(before(at)))) at -= 1;
+    if (special(out[at]) || special(before(at))) at = out.length;
     out.splice(at, 0, q);
   }
   return out;
@@ -67,7 +78,7 @@ export function spreadFormats(list, previous = null) {
 /** Por qué no se puede usar el 50/50 en ese tipo de pregunta, o null si se puede. */
 export function fiftyRefusal(t) {
   if (t === 'multiple') return null;
-  return `El 50/50 no se puede usar en preguntas de ${isNewFormat(t) ? 'unir, ordenar o escribir' : 'verdadero o falso'}.`;
+  return `El 50/50 no se puede usar en preguntas de ${isNewFormat(t) ? 'unir, ordenar, escribir o tocar' : 'verdadero o falso'}.`;
 }
 
 /**
@@ -75,11 +86,13 @@ export function fiftyRefusal(t) {
  * @property {string} id
  * @property {string} packId
  * @property {1|2|3|4} d
- * @property {'multiple'|'truefalse'|'match'|'order'|'write'} t
+ * @property {'multiple'|'truefalse'|'match'|'order'|'write'|'tap'} t
  * @property {string} q
  * @property {string[]|null} options  4 opciones ya barajadas, o null en los demás tipos
  * @property {{ src: string|null, alt: string, w: number|null, h: number|null }|null} image  imagen de la pregunta
  * @property {Array<{ src: string|null, w: number|null, h: number|null }>|null} optionImages  las de las opciones, barajadas igual que `options`
+ * @property {{ src: string|null, w: number|null, h: number|null, pin: { x: number, y: number, look: string|null }|null }|null} map  'tap': el mapa que se
+ *           toca. No dice de qué es, ni cuántas zonas valen; los nombres, solo al corregir (`texts`)
  * @property {{ src: string|null, ms: number }|null} sound  sonido de la pregunta (docs/SONIDO.md); qué se oye (`say`), solo al corregir
  * @property {Array<{ text: string, image: object|null }>} [left]   'match': las dos columnas, barajadas por separado
  * @property {Array<{ text: string, image: object|null }>} [right]
@@ -93,10 +106,11 @@ export function fiftyRefusal(t) {
 /**
  * @typedef {object} AnswerKey  mapa interno para corregir (JSON serializable; NUNCA se envía al cliente)
  * @property {string} id         id de la pregunta
- * @property {'multiple'|'truefalse'|'match'|'order'|'write'} t
+ * @property {'multiple'|'truefalse'|'match'|'order'|'write'|'tap'} t
  * @property {number[]|{ left: number[], right: number[] }|null} order  order[i] = índice original de la opción o tarjeta servida en
  *           la posición i ('match': uno por columna; null si no hay nada que barajar)
- * @property {number|boolean|number[]|string} correct  la respuesta buena, con la misma forma que manda el cliente (docs/FORMATOS.md §3)
+ * @property {number|boolean|number[]|string} correct  la respuesta buena, con la misma forma que manda el cliente (docs/FORMATOS.md §3).
+ *           En 'tap', los números de todas las zonas que valen
  */
 
 /**
@@ -189,37 +203,45 @@ export default function createQuestionsService(ctx) {
    *                                        Si los paquetes elegidos son propios y no tienen ninguna pregunta de esas
    *                                        dificultades, no se aplica (mejor eso que una partida vacía)
    * @param {string} [opts.type]            solo preguntas de ese tipo
-   * @param {boolean} [opts.formats=false]  pueden salir los formatos nuevos (todos los que juegan saben enseñarlos)
+   * @param {number} [opts.formats=0]       qué formatos nuevos pueden salir: el nivel que saben enseñar todos los que juegan (formatsLevel)
+   * @param {boolean} [opts.cards=true]     false = ni unir, ni ordenar, ni escribir (tocar el mapa, sí)
+   * @param {number} [opts.taps]            planetas de mapas: cuántas de tocar (por defecto, la mitad)
    * @param {boolean} [opts.sounds=false]   pueden salir preguntas con sonido (docs/SONIDO.md §3)
    * @param {boolean} [opts.mix=true]       limitar y repartir los formatos nuevos y los sonidos. No se hace si solo hay paquetes de proveedor: manda lo que haya
    * @param {boolean} [opts.running=false]  es para una partida que ya había empezado: vale aunque el profe haya apagado el paquete
    * @param {Record<string, object[]>|null} [opts.pools]  copia propia de las preguntas de algún paquete ({ packId: preguntas })
    * @returns {import('./packs.js').Question[]} preguntas internas (¡con respuesta!)
    */
-  function pickQuestions({ userId = null, packIds, difficulty, count, seed, excludeIds = [], avoidSeen = true, fill = false, fillMax = Infinity, fillOnly = null, type, formats = false, sounds = false, mix = true, running = false, pools = null }) {
+  function pickQuestions({ userId = null, packIds, difficulty, count, seed, excludeIds = [], avoidSeen = true, fill = false, fillMax = Infinity, fillOnly = null, type, formats = 0, cards = true, taps, sounds = false, mix = true, running = false, pools = null }) {
     if (!Array.isArray(packIds) || !packIds.length) throw new TypeError('pickQuestions: packIds vacío');
     if (!Number.isInteger(count) || count < 0) throw new TypeError(`pickQuestions: count no válido (${count})`);
     const wanted = normalizeDifficulties(difficulty);
     const excluded = new Set(excludeIds);
     const rng = createRng(seed);
     const pool = [...new Set(packIds)].flatMap((packId) => pools?.[packId] ?? questionsOfPack(packId, userId, running));
-    const all = pool.filter((q) => !excluded.has(q.id) && (formats || !isNew(q)) && (sounds || !hasSound(q)) && (!type || q.t === type));
+    const all = pool.filter((q) => !excluded.has(q.id) && knowsFormat(formats, q.t) && (cards || !isNew(q) || isTap(q)) && (sounds || !hasSound(q)) && (!type || q.t === type));
     const mixed = (formats || sounds) && mix && !packIds.every((id) => providerOf(id));
     const cap = mixed ? formatCap(count) : Infinity;
     const maxSounds = mixed ? soundCap(count) : Infinity;
+    const onMaps = mixed && knowsFormat(formats, 'tap') && isMapGame(packIds);
+    const touch = onMaps ? taps ?? tapShare(count) : null;
     const seenAt = userId !== null && avoidSeen ? new Map(sql.seen.all(userId).map((r) => [r.id, r.seenAt])) : new Map();
 
     // Baraja y ordena de forma estable: primero las no vistas, luego las vistas hace más tiempo.
     const ranked = (questions) => rng.shuffle(questions).sort((a, b) => (seenAt.get(a.id) ?? 0) - (seenAt.get(b.id) ?? 0));
-    const picked = mixFormats(ranked(all.filter((q) => wanted.includes(q.d))), count, cap, maxSounds);
+    const picked = mixFormats(ranked(all.filter((q) => wanted.includes(q.d))), count, cap, maxSounds, touch);
     if (fill && picked.length < count) {
       const distance = (q) => Math.min(...wanted.map((d) => Math.abs(d - q.d)));
       const limit = fillOnly && packIds.every((id) => providerOf(id)) && !pool.some((q) => fillOnly.includes(q.d)) ? null : fillOnly;
       const others = ranked(all.filter((q) => !wanted.includes(q.d) && q.d <= fillMax && (!limit || limit.includes(q.d)))).sort((a, b) => distance(a) - distance(b));
-      picked.push(...mixFormats(others, count - picked.length, Math.max(0, cap - picked.filter(isNew).length), Math.max(0, maxSounds - picked.filter(hasSound).length)));
+      const have = (test) => picked.filter(test).length;
+      picked.push(...mixFormats(others, count - picked.length, Math.max(0, cap - have((q) => isNew(q) && !(onMaps && isTap(q)))), Math.max(0, maxSounds - have(hasSound)), onMaps ? Math.max(0, touch - have(isTap)) : null));
     }
-    return mixed ? spreadFormats(picked) : picked;
+    return mixed ? spreadFormats(picked, null, onMaps ? isSpecialOnMaps : isSpecial) : picked;
   }
+
+  /** ¿Es una partida solo de planetas de mapas? Ahí la mitad son de tocar (docs/MAPAS.md §7). @param {string[]} packIds */
+  const isMapGame = (packIds) => packIds.length > 0 && packIds.every((id) => ctx.services.packs.get(id)?.maps);
 
   const positions = (list) => list.map((_, i) => i);
 
@@ -245,6 +267,7 @@ export default function createQuestionsService(ctx) {
         return { order, correct: positions(q.o).map((slot) => order.indexOf(slot)) };
       }
       case 'write': return { order: null, correct: q.a };
+      case 'tap': return { order: null, correct: ctx.services.maps.correct(q) };
       case 'truefalse': return { order: null, correct: q.a === true };
       default: {
         const order = rng.shuffle(positions(q.o));
@@ -254,7 +277,7 @@ export default function createQuestionsService(ctx) {
   }
 
   /**
-   * Lo que se enseña de una pregunta en un orden ya decidido: { options, image, optionImages, sound } y, en los formatos nuevos, sus
+   * Lo que se enseña de una pregunta en un orden ya decidido: { options, image, optionImages, map, sound } y, en los formatos nuevos, sus
    * tarjetas. Antes de corregir no van los nombres de dibujo que darían la respuesta ni lo que se oye (`say`).
    * @param {object} q pregunta interna  @param {AnswerKey['order']} order el de la clave  @param {{ solved?: boolean }} [o] si ya se ha corregido
    */
@@ -286,15 +309,17 @@ export default function createQuestionsService(ctx) {
 
   /**
    * ¿La respuesta tiene la forma correcta para esta pregunta? Índice 0-3, booleano o, en los formatos nuevos, lo que dice
-   * docs/FORMATOS.md §3 (una lista entera de null también: es no haber contestado).
+   * docs/FORMATOS.md §3 (una lista entera de null también: es no haber contestado). Al tocar, el número de una zona de su mapa.
+   * @param {AnswerKey} key  @param {any} answer  @param {object|null} [q] la pregunta (en los deberes, su copia); sin ella, la del catálogo
    */
-  function isValidAnswer(key, answer) {
+  function isValidAnswer(key, answer, q = getQuestion(key.id)) {
     switch (key.t) {
       case 'truefalse': return typeof answer === 'boolean';
       case 'match': return isPositionList(answer, key.correct.length);
       // Lo que falte por ordenar va al final: no puede haber huecos en medio.
       case 'order': return isPositionList(answer, key.correct.length) && answer.every((at, i) => at === null || i === 0 || answer[i - 1] !== null);
       case 'write': return typeof answer === 'string' && answer.length >= 1 && answer.length <= FORMAT_LIMITS.answer;
+      case 'tap': return ctx.services.maps.isZone(q, answer);
       default: return Number.isInteger(answer) && answer >= 0 && answer < key.order.length;
     }
   }
@@ -310,13 +335,14 @@ export default function createQuestionsService(ctx) {
   function shareOf(q, key, answer) {
     if (answer === null) return 0;
     if (key.t === 'write') return isWrittenRight(q, answer) ? 1 : 0;
+    if (key.t === 'tap') return key.correct.includes(answer) ? 1 : 0;
     if (Array.isArray(answer)) return answer.filter((at, i) => at === key.correct[i]).length / key.correct.length;
     return answer === key.correct ? 1 : 0;
   }
 
   /**
    * Corrige una respuesta. `answer`: posición (0-3) en las opciones SERVIDAS, booleano en verdadero/falso, lista de posiciones
-   * al unir y ordenar, texto al escribir, o null/undefined si se acabó el tiempo (cuenta como fallo). Lanza 'validation' si no cuadra.
+   * al unir y ordenar, texto al escribir, número de zona al tocar, o null/undefined si se acabó el tiempo (cuenta como fallo). Lanza 'validation' si no cuadra.
    * @param {import('./packs.js').Question} q
    * @param {AnswerKey} key
    * @param {number|boolean|Array<number|null>|string|null|undefined} answer
@@ -325,7 +351,7 @@ export default function createQuestionsService(ctx) {
    */
   function checkAnswer(q, key, answer) {
     if (!q || !key || q.id !== key.id) throw new TypeError('checkAnswer: la clave no corresponde a la pregunta');
-    if (answer !== null && answer !== undefined && !isValidAnswer(key, answer)) throw errors.validation('Esa respuesta no es válida.', { field: 'answer' });
+    if (answer !== null && answer !== undefined && !isValidAnswer(key, answer, q)) throw errors.validation('Esa respuesta no es válida.', { field: 'answer' });
     const given = cleanAnswer(key, answer);
     const share = shareOf(q, key, given);
     return {
@@ -336,10 +362,12 @@ export default function createQuestionsService(ctx) {
 
   /**
    * La misma respuesta en índices ORIGINALES (lo que se guarda en deberes e informes). 'match': para cada l, el r elegido;
-   * 'order': la tarjeta original puesta en cada puesto; al escribir y en verdadero/falso no cambia.
-   * @param {AnswerKey['order']} order  @param {any} answer ya limpia (checkAnswer().answer)
+   * 'order': la tarjeta original puesta en cada puesto; al escribir y en verdadero/falso no cambia; al tocar,
+   * la clave de la zona ('navarra').
+   * @param {AnswerKey['order']} order  @param {any} answer ya limpia (checkAnswer().answer)  @param {object} [q] la pregunta: hace falta al tocar el mapa
    */
-  function originalAnswer(order, answer) {
+  function originalAnswer(order, answer, q) {
+    if (isTap(q)) return answer === null || answer === undefined ? null : ctx.services.maps.keyOf(q, answer);
     if (order === null || order === undefined || answer === null || answer === undefined) return answer ?? null;
     if (!Array.isArray(answer)) return order[answer];
     if (Array.isArray(order)) return answer.map((at) => (at === null ? null : order[at]));
@@ -348,9 +376,19 @@ export default function createQuestionsService(ctx) {
     return chosen;
   }
 
-  /** Solución de una pregunta para la fase de revelación: { correctAnswer, explanation, texts?, say? } (texts: ver images.hiddenTexts). */
-  function reveal(q, key) {
-    const texts = ctx.services.images.hiddenTexts(q, key.order);
+  /**
+   * Lo que solo se puede leer una vez corregida: los nombres de dibujo que no se decían (images.hiddenTexts) o, al tocar el mapa, cómo se
+   * llaman las zonas que valían y las tocadas ({ 8: 'Aragón', 5: 'Navarra' }). null si no hay nada.
+   * @param {AnswerKey['order']} order  @param {Array<number|null>} [answers] zonas tocadas
+   */
+  const solvedTexts = (q, order, answers = []) => (isTap(q) ? ctx.services.maps.texts(q, answers) : ctx.services.images.hiddenTexts(q, order));
+
+  /**
+   * Solución de una pregunta para la fase de revelación: { correctAnswer, explanation, texts?, say? } (texts: ver solvedTexts).
+   * @param {{ answers?: any[] }} [o] lo que se ha contestado
+   */
+  function reveal(q, key, { answers = [] } = {}) {
+    const texts = solvedTexts(q, key.order, answers);
     return { correctAnswer: key.correct, explanation: q.x ?? '', ...(texts && { texts }), ...(hasSound(q) && { say: q.say ?? '' }) };
   }
 
@@ -380,7 +418,7 @@ export default function createQuestionsService(ctx) {
   }
 
   return {
-    pickQuestions, toPublicQuestion, publicQuestion, face, checkAnswer, isValidAnswer, originalAnswer, reveal, fiftyFifty, getQuestion, markSeen, registerProvider,
+    pickQuestions, toPublicQuestion, publicQuestion, face, checkAnswer, isValidAnswer, originalAnswer, solvedTexts, reveal, fiftyFifty, isMapGame, getQuestion, markSeen, registerProvider,
     /** ¿El id es de un paquete de proveedor (p. ej. 'custom:12')? */
     isProviderPack: (packId) => providerOf(packId) !== null,
     SEEN_LIMIT,

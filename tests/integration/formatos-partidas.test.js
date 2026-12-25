@@ -83,7 +83,7 @@ test('unir: el doble de tiempo, puntos por parejas, sin racha, y respuestas que 
     assert.equal((await fails(send(bad), 400, 'validation')).details.field, 'answer');
   }
   assert.equal((await client.post('/api/games/current/answer', `{"seq":${question.seq},"answer":[1e999,0,1,2]}`)).status, 400);
-  assert.equal((await fails(client.post('/api/games/current/powerup', { powerup: 'fifty' }), 400, 'validation')).message, 'El 50/50 no se puede usar en preguntas de unir, ordenar o escribir.');
+  assert.equal((await fails(client.post('/api/games/current/powerup', { powerup: 'fifty' }), 400, 'validation')).message, 'El 50/50 no se puede usar en preguntas de unir, ordenar, escribir o tocar.');
 
   // Se acaba el tiempo con dos parejas hechas: el cliente manda lo que haya, dentro de la tolerancia.
   clock.advance(question.timeLimitMs + 500);

@@ -4,7 +4,7 @@
 //   tts.speak('¿Cuántas patas tiene una araña?');          // solo habla si el ajuste «voz» está activo
 //   tts.speak(texto, { force: true });                      // habla aunque el ajuste esté apagado (botón 🔊)
 //   tts.speakQuestion(pregunta, ['Seis', 'Ocho', ...]);     // lee enunciado y opciones «Uno: ..., Dos: ...»
-//   tts.speakFormat(q);                                     // unir, ordenar y escribir: enunciado y tarjetas
+//   tts.speakFormat(q);                                     // unir, ordenar y escribir: enunciado y tarjetas; tocar el mapa: solo el enunciado
 //   tts.cancel();                                           // el router lo llama al cambiar de pantalla
 
 import { prefs } from './store.js';
@@ -105,6 +105,7 @@ export const tts = {
    * respuesta): se invita a mirarlas.
    */
   speakFormat(q, opts = {}) {
+    if (q.t === 'tap') return this.speak(q.q, opts);         // en el mapa no hay nada que leer sin decir la respuesta
     const end = (t) => String(t).replace(/[.!?…]+$/, '');
     const list = (cards, lead) => ((cards ?? []).some((c) => c.image) ? `${lead} hay dibujos: míralos bien.` : `${lead}: ${(cards ?? []).map((c) => end(c.text)).join(', ')}.`);
     const parts = [q.q];

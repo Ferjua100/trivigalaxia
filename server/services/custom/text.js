@@ -53,3 +53,6 @@ export function fillNames(texts, names, max) {
 
 /** El nombre de un dibujo, recortado a lo que cabe. */
 export const shownName = (name, max) => name.slice(0, max).trim();
+
+/** Tocar el mapa solo está en los planetas del juego (docs/MAPAS.md §9): lo dicen igual el editor y las importaciones. */
+export const NO_MAPS_YET = 'Las preguntas de tocar el mapa todavía no se pueden poner en un paquete propio.';

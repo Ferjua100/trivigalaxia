@@ -28,7 +28,7 @@ export function GameScreen(env) {
   let revealedIndex = -1;     // corrección pintada
   let boardIndex = -1;        // clasificación pintada
   let lastPhase = null;
-  let kind = null;            // 'multiple' | 'truefalse' | 'format' (unir, ordenar y escribir)
+  let kind = null;            // 'multiple' | 'truefalse' | 'format' (unir, ordenar, escribir y tocar el mapa)
   let sent = null;            // lo enviado en una pregunta de unir, ordenar o escribir
   let timeUpLocal = false;
   let byClock = false;        // `sent` se envió solo, al acabarse el tiempo
@@ -466,16 +466,17 @@ export function GameScreen(env) {
     card.closeZoom();
     sending = false;
     const mine = rev.results.find((x) => x.playerId === you.id) ?? null;
-    // lo que se escribe no viaja a los demás: lo mío llega en `you`
-    const chosen = !mine ? null : r.question.t === 'write' ? you.answer ?? memo.items[r.index]?.answer ?? null : mine.answer;
+    // lo que se escribe o se toca en el mapa no viaja a los demás: lo mío llega en `you`
+    const own = ['write', 'tap'].includes(r.question.t);
+    const chosen = !mine ? null : own ? you.answer ?? memo.items[r.index]?.answer ?? null : mine.answer;
     if (kind === 'format') {
-      fmt.reveal({ correct: rev.correctAnswer, chosen, ok: !!mine?.correct, near: !!you.near, texts: rev.texts, animate: live, ...(mine ? null : { tallies: rev.distribution?.counts }) });
+      fmt.reveal({ correct: rev.correctAnswer, chosen, ok: !!mine?.correct, near: !!you.near, texts: rev.texts, animate: live, ...(mine ? null : { tallies: rev.distribution?.counts, votes: rev.distribution?.zones }) });
       fmt.actions.hidden = true;
     } else if (kind === 'multiple') { if (chosen != null && grid.chosen == null) grid.select(chosen); grid.reveal({ correct: rev.correctAnswer, chosen, texts: rev.texts }); }
     else tf.reveal({ correct: rev.correctAnswer, chosen });
     const verdict = !mine ? null : mine.correct ? true : chosen == null ? null : false;
     const part = mine ? sharePart(r.question, mine) : null;
-    const written = r.question.t === 'write' && verdict === false && !you.near;                                  // al escribir, «¡Casi!» solo si ha faltado poco
+    const written = own && verdict === false && !you.near;                                  // al escribir, «¡Casi!» solo si ha faltado poco
     const detail = part || you.near || written ? explainTitle({ ...mine, near: you.near }, r.question) : null;            // «2 de 4 parejas: +50»
     // sin explicación (hay profes que no la escriben), al menos qué parte estaba bien
     const explain = () => (rev.explanation || !detail ? card.showExplanation(rev.explanation, { correct: verdict, title: detail ?? undefined, say: rev.say }) : card.showExplanation(part ? detail : you.near ? 'Fíjate en cómo se escribe.' : 'Mira cómo era.', { correct: verdict, title: written ? 'No pasa nada' : '¡Casi!', say: rev.say }));
@@ -486,7 +487,7 @@ export function GameScreen(env) {
     memo.draft = null;
     memo.items[r.index] = {
       q: q.q, t: q.t, options: q.options, image: q.image, optionImages: q.optionImages, packId: q.packId, d: q.d,
-      ...(kind === 'format' ? { left: q.left, right: q.right, items: q.items, kind: q.kind, unit: q.unit } : null),
+      ...(kind === 'format' ? { left: q.left, right: q.right, items: q.items, kind: q.kind, unit: q.unit, ...(q.map && { map: q.map, names: q.names }) } : null),
       correctAnswer: rev.correctAnswer, explanation: rev.explanation, answer: chosen, correct: mine ? !!mine.correct : null, points: mine?.points ?? 0,
       ...(q.sound ? { sound: q.sound, say: rev.say } : null),
     };

@@ -108,7 +108,7 @@ export function createRestart(hub) {
     const { questions } = ctx.services;
     const { key } = questions.toPublicQuestion(q);
     questions.face(q, key.order, { solved: true });
-    if (!DIFFICULTIES[q.d] || [key.correct].flat().some((at) => at === undefined || at === -1)) throw new Error('pregunta no válida');
+    if (!DIFFICULTIES[q.d] || ctx.services.maps.isGone(q) || [key.correct].flat().some((at) => at === undefined || at === -1)) throw new Error('pregunta no válida');
   }
 
   function unpackMatch(saved, { needsRound, over }) {

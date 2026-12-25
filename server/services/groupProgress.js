@@ -6,6 +6,7 @@ import { answerText, rightAnswer } from '../../shared/formats.js';
 import { addDays, gameDay, isoWeek, weekStart } from '../lib/dates.js';
 import { tablesToCsv } from './classReports.js';
 import { percent } from './groups/common.js';
+import { isTap } from './maps.js';
 
 /** Periodos que se pueden pedir. */
 export const PROGRESS_DAYS = Object.freeze([7, 30, 'all']);
@@ -120,16 +121,16 @@ export default function createGroupProgressService(ctx) {
    * los de quien lo mira: las preguntas y respuestas de los paquetes de otro profe no se enseñan aquí.
    */
   function hardestOf(teacherId, groupId, userId) {
-    const { packs, questions, images, sounds, customPacks } = ctx.services;
+    const { packs, questions, images, sounds, maps, customPacks } = ctx.services;
     const out = [];
     for (const row of sql.hardest.all({ groupId, userId })) {
       const q = questions.getQuestion(row.id);
-      if (!q) continue; // pregunta retirada
+      if (!q || maps.isGone(q)) continue; // pregunta retirada
       const look = questions.isProviderPack(q.packId) ? customPacks.lookOf(q.packId) : null;
       if (look && look.authorId !== teacherId) continue;
-      const right = rightAnswer(q);
+      const right = isTap(q) ? maps.correct(q) : rightAnswer(q);
       out.push({
-        id: q.id, packId: q.packId, packName: packs.get(q.packId)?.name ?? look?.name ?? '', t: q.t, q: q.q, a: right, answer: answerText(q, right),
+        id: q.id, packId: q.packId, packName: packs.get(q.packId)?.name ?? look?.name ?? '', t: q.t, q: q.q, a: right, answer: answerText(isTap(q) ? { ...q, names: maps.texts(q) } : q, right),
         ...images.fields(q), ...images.cards(q), ...sounds.fields(q, { solved: true }), wrongCount: row.wrongCount,
       });
       if (out.length === HARDEST_SHOWN) break;

@@ -7,12 +7,13 @@
 import { h, mount, fx, listText, plural, useCss } from '/js/core/dom.js';
 import { control, onControl, onPacksChanged } from '/js/core/control.js';
 import { DIFFICULTIES, GROUPS, gradeToDifficulty } from '/shared/constants.js';
-import { Button, DifficultyIcon, EmptyState, LinkButton, Panel, ScreenHeader, Segmented, Skeleton, SkeletonRows, Switch, TextField, confirmDialog, glyph, toast, withThumb } from '/js/ui/index.js';
+import { Button, DifficultyIcon, EmptyState, LinkButton, Panel, ScreenHeader, Segmented, Skeleton, SkeletonRows, Switch, TextField, confirmDialog, glyph, toast } from '/js/ui/index.js';
 import { SoundLine } from '/js/ui/listen.js';
 import { icon, planetEl } from '/js/art/index.js';
 import { FORMATS_VERSION, isNewFormat } from '/shared/formats.js';
 import { DIFF_GRADES, shortPack } from '/js/views/clase/comun.js';
 import { questionLines } from '/js/views/clase/lineas.js';
+import { withPicture } from '/js/views/clase/dibujo.js';
 import { ClassEmblem, DateField, Field, Note, actionFailed, addDays, classExit, dayLong, failBox, today, topicName } from './profe-comun.js';
 
 const norm = (text) => String(text ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -141,7 +142,7 @@ export async function NewHomeworkView(ctx) {
   function questionRow(q, i) {
     const change = Button({ label: 'Cambiar esta', icon: 'recargar', size: 'sm', variant: 'ghost', ariaLabel: `Cambiar la pregunta ${i + 1}`, dataset: { act: 'cambiar' }, onClick: () => changeOne(i) });
     return h('li.mcp-q', { dataset: { id: q.id } },
-      h('div.mcp-q__head', h('span.mcp-q__n', String(i + 1)), withThumb(h('p.mcp-q__text', q.q), q.image), change),
+      h('div.mcp-q__head', h('span.mcp-q__n', String(i + 1)), withPicture(h('p.mcp-q__text', q.q), q), change),
       SoundLine(q),
       h('ul.mcp-q__options', questionLines(q).lines.map(({ mark, body, good, tag }) => h('li', { class: { 'is-right': good, 'is-plain': isNewFormat(q.t) } }, mark, h('span', body), tag ? h('span.mcp-q__ok', glyph('check'), h('span', tag)) : null))),
       h('p.mcp-q__more', q.x ? h('span', q.x) : null, h('span.mcp-q__pack', topicName(allPacks().find((p) => p.id === q.packId) ?? { name: q.packName }))));

@@ -37,7 +37,7 @@ test('partida individual: imágenes en la pregunta, al reanudar, en la correcci�
   // El resumen que se guardó con la versión anterior sigue saliendo, sin imágenes.
   const old = { summary: { score: 5, answers: [{ number: 1, id: 'alfa-1-001', q: '¿?', options: null }] }, rewards: {} };
   srv.services.users.setData(id, 'solo:last', old);
-  assert.deepEqual((await ok(client.get('/api/games/last'))).result.summary.answers, [{ ...old.summary.answers[0], image: null, optionImages: null, sound: null }]);
+  assert.deepEqual((await ok(client.get('/api/games/last'))).result.summary.answers, [{ ...old.summary.answers[0], image: null, optionImages: null, map: null, sound: null }]);
 });
 
 test('repaso y reto diario también las llevan', async (t) => {

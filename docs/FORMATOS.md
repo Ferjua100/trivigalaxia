@@ -3,6 +3,8 @@
 Contrato entre contenido, servidor y cliente. Lo que no dice este documento se decide como en SPEC.md, IMAGENES.md, CLASES.md y CONTROL.md.
 Público: primaria (6-12 años), español de España. El dueño aprobó una maqueta: dos columnas de tarjetas blancas con borde de color y líneas del mismo color.
 
+**Tocar el mapa** (`t: "tap"`) es el cuarto formato nuevo y tiene su propio contrato: docs/MAPAS.md. Con él la capacidad pasa a ser `formats: 2`.
+
 ## 1. Los tres formatos
 
 | `t` | Nombre visible | Cómo se juega |

@@ -8,6 +8,7 @@
 //   ordenar   las opciones, ya en su orden (hasta opcion5); `principio` y `final` son los rótulos
 //   escribir  `correcta` es la respuesta, `unidad` la de los números y las opciones, lo que también vale (hasta opcion8)
 import { FORMAT_LIMITS, isNewFormat, normalizeWritten } from '../../../shared/formats.js';
+import { NO_MAPS_YET } from './text.js';
 
 export const CSV_COLUMNS = Object.freeze(['dificultad', 'tipo', 'pregunta', 'opcion1', 'opcion2', 'opcion3', 'opcion4', 'correcta', 'explicacion']);
 const REQUIRED_COLUMNS = CSV_COLUMNS.filter((column) => column !== 'explicacion');
@@ -27,6 +28,8 @@ const TYPE_WORDS = new Map(Object.entries({
   ordenar: 'order', orden: 'order', order: 'order',
   escribir: 'write', escribirnumero: 'write', escribirpalabra: 'write', write: 'write',
 }));
+/** «Tocar el mapa» se entiende, pero en un paquete propio todavía no se puede. */
+const MAP_WORDS = new Set(['tap', 'tocar', 'mapa', 'tocarelmapa', 'tocarmapa']);
 /** Con «escribir» a secas se deduce de la respuesta. */
 const KIND_WORDS = new Map(Object.entries({ escribirnumero: 'number', escribirpalabra: 'text' }));
 const TRUE_WORDS = new Set(['verdadero', 'verdadera', 'v', 'true', 'si', 'cierto']);
@@ -169,6 +172,7 @@ function rowToQuestion(cells, positions) {
   const used = written.findLastIndex((option) => option !== '') + 1;
   const options = written.slice(0, Math.max(BASE_OPTIONS, used));
   const typeKey = keyOf(read('tipo'));
+  if (MAP_WORDS.has(typeKey)) throw new RowError(NO_MAPS_YET);
   // Sin tipo se deduce: si no hay ninguna opción escrita, es de verdadero o falso.
   const guessed = options.every((option) => option === '') ? 'truefalse' : 'multiple';
   const type = typeKey === '' ? guessed : TYPE_WORDS.get(typeKey);

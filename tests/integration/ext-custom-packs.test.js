@@ -15,7 +15,7 @@ const errorOf = (res) => [res.status, res.body?.error?.code];
 const HEADER = 'dificultad;tipo;pregunta;opcion1;opcion2;opcion3;opcion4;correcta;explicacion';
 const capital = { d: 1, t: 'multiple', q: '¿Cuál es la capital de Francia?', o: ['París', 'Roma', 'Berlín', 'Lisboa'], a: 0, x: 'París está a orillas del Sena.' };
 const ebro = { d: 2, t: 'truefalse', q: 'El Ebro pasa por Zaragoza.', a: true, x: '' };
-const NO_IMAGES = { img: null, alt: '', oi: null, image: null, optionImages: null, snd: null, say: '', sound: null };
+const NO_IMAGES = { img: null, alt: '', oi: null, image: null, optionImages: null, map: null, snd: null, say: '', sound: null };
 const statements = (n, label = 'Frase') => Array.from({ length: n }, (_, i) => ({ d: (i % 3) + 1, t: 'truefalse', q: `${label} número ${i + 1} es verdadera.`, a: true }));
 
 async function createPack(client, body = { name: 'Ríos de España' }) {

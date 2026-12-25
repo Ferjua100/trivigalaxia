@@ -1,6 +1,6 @@
 # Créditos de las imágenes
 
-De dónde salen los dibujos de `public/img/q/`, que genera `tools/images/build.mjs`. Todo es de uso libre; aquí se cumple con quien pide que se le nombre.
+De dónde salen los dibujos de `public/img/q/`, que genera `tools/images/build.mjs`, y los mapas de `public/maps/`, que genera `tools/images/maps.mjs`. Todo es de uso libre; aquí se cumple con quien pide que se le nombre.
 
 | Qué | De dónde | Licencia |
 | --- | --- | --- |
@@ -9,6 +9,8 @@ De dónde salen los dibujos de `public/img/q/`, que genera `tools/images/build.m
 | `bandera:` | [`@johnmorrisdotca/hata`](https://www.npmjs.com/package/@johnmorrisdotca/hata), de John Morris, con dibujos de Wikimedia Commons. Se les ha añadido un borde | Código MIT; dibujos de dominio público o CC0, salvo los de abajo |
 | `mapa-mundo:`, `mapa-europa:`, `mapa-asia:`…, `continentes:`, `forma-pais:` | [Natural Earth](https://www.naturalearthdata.com), por `world-atlas` de Mike Bostock. Costas simplificadas | Dominio público; paquete ISC |
 | `mapa-espana:` | © [Instituto Geográfico Nacional de España](https://www.ign.es), por `es-atlas` de Martín González. Límites simplificados | Datos CC BY 4.0; paquete MIT |
+| `plano:` y los mapas de tocar, los de geografía | Los mismos: Natural Earth (también los ríos de Europa, aligerados) y, para España, © Instituto Geográfico Nacional de España, por `es-atlas`. Límites simplificados; mares, relieve y ríos de España, trazados para el juego | Dominio público; CC BY 4.0 |
+| `plano:` y los mapas de tocar, los inventados | Hechos para TriviGalaxia, con dibujos de Fluent Emoji. Los símbolos de `simbolo:` y del mapa de senderos son de Game-icons.net, en blanco sobre una placa de color | Los del proyecto; MIT; CC BY 3.0 |
 | Números y letras dentro de los dibujos | Tipografía [Fredoka](https://fonts.google.com/specimen/Fredoka), pasada a contornos | SIL OFL 1.1 |
 | Clave de sol, notas, silencios y alteraciones de `nota:` y `musica:` | Tipografía musical [Bravura](https://github.com/steinbergmedia/bravura), de Steinberg, pasada a contornos | SIL OFL 1.1 |
 | Lo demás: relojes, figuras, esquemas, contenedores de reciclaje, señales, notas musicales, algunos animales, comidas y siluetas, la ikurriña | Hechos para TriviGalaxia (`tools/images/families/`) | Los del proyecto |

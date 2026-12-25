@@ -9,13 +9,14 @@
 
 import { h, mount, fx, fmtNumber, plural } from '/js/core/dom.js';
 import {
-  ScreenHeader, Panel, StatTile, Tabs, Segmented, ProgressBar, Chip, EmptyState, SkeletonRows, Skeleton, Button, confirmDialog, toast, withThumb,
+  ScreenHeader, Panel, StatTile, Tabs, Segmented, ProgressBar, Chip, EmptyState, SkeletonRows, Skeleton, Button, confirmDialog, toast,
 } from '/js/ui/index.js';
 import { SoundLine } from '/js/ui/listen.js';
 import { lumiEl } from '/js/art/index.js';
 import { RankBadge } from '/js/ui/rank.js';
 import { fmtDateTime, pct, secs, duration, reportTitle, optionMark, DIFF_NAME, PACE_NAME } from './comun.js';
 import { questionLines, verdictBadge } from './lineas.js';
+import { withPicture, zonesText } from './dibujo.js';
 import { answerText, isNewFormat } from '/shared/formats.js';
 
 export const csvHref = (id, section = 'all') => `/api/class-reports/${encodeURIComponent(id)}/csv${section !== 'all' ? `?section=${section}` : ''}`;
@@ -58,7 +59,7 @@ export function ReportBody(report, o = {}) {
     hardest.length
       ? h('ol.clase-rep__hard', hardest.map((q) => h('li',
         h('span.clase-rep__hard-n', String(q.index + 1)),
-        h('div.clase-rep__hard-what', withThumb(h('span.clase-rep__hard-q', q.q), q.image, { size: 'xs' }), SoundLine(q)),
+        h('div.clase-rep__hard-what', withPicture(h('span.clase-rep__hard-q', q.q), q, { size: 'xs' }), SoundLine(q)),
         h('span.clase-rep__hard-pct', { class: q.correctPct < HELP_BELOW ? 'is-low' : null }, pct(q.correctPct)))))
       : h('p.clase-rep__good', played.length ? '¡La clase acertó todas las preguntas!' : 'No se llegó a jugar ninguna pregunta.'));
   const helpPanel = Panel({ pad: 'sm', title: 'Quién puede necesitar ayuda', icon: 'amigos', class: 'clase-rep__insight' },
@@ -76,11 +77,11 @@ export function ReportBody(report, o = {}) {
     return h('li', { class: ['clase-rep__q', { 'is-skipped': q.skipped, 'is-low': !q.skipped && q.correctPct < HELP_BELOW }] },
       h('div.clase-rep__q-head',
         h('span.clase-rep__q-n', String(q.index + 1)),
-        withThumb(h('p.clase-rep__q-text', q.q), q.image),
+        withPicture(h('p.clase-rep__q-text', q.q), q),
         q.skipped ? Chip({ label: 'Saltada', icon: 'saltar' }) : h('span.clase-rep__q-pct', { class: q.correctPct < HELP_BELOW ? 'is-low' : null }, pct(q.correctPct))),
       SoundLine(q, { class: 'clase-rep__q-sound' }),
       q.skipped ? null : h('div.clase-rep__q-body',
-        h('p.clase-rep__q-right', isNewFormat(q.t) ? verdictBadge(true, { size: 'sm' }) : optionMark(q, q.correctAnswer, { size: 'sm' }), h('span', h('b', 'Correcta: '), answerText(q, q.correctAnswer))),
+        h('p.clase-rep__q-right', isNewFormat(q.t) || q.t === 'tap' ? verdictBadge(true, { size: 'sm' }) : optionMark(q, q.correctAnswer, { size: 'sm' }), h('span', h('b', 'Correcta: '), q.t === 'tap' ? zonesText(q) : answerText(q, q.correctAnswer))),
         ProgressBar({ value: (q.correctPct ?? 0) / 100, color: q.correctPct < HELP_BELOW ? 'warn' : 'ok', size: 'sm', shine: false, ariaLabel: `Acierto: ${pct(q.correctPct)}` }),
         h('p.clase-rep__q-meta', `${q.correct} de ${q.answers + q.noAnswer} acertaron`, q.noAnswer ? ` · ${q.noAnswer} sin responder` : '', q.avgMs != null ? ` · ${secs(q.avgMs)} de media` : ''),
         caption ? h('p.clase-rep__dist-caption', caption) : null,

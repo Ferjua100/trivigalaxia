@@ -247,6 +247,22 @@ Máquinas simples: `maquina:<cual>`: palanca, polea, plano-inclinado, rueda, tor
 
 `tipo-diente:incisivo` Diente incisivo · `tipo-diente:canino` Diente canino · `tipo-diente:premolar` Diente premolar · `tipo-diente:molar` Diente molar
 
+## curvas
+
+`curvas:<forma>`: un monte visto desde arriba, con una curva cada 100 m y su cota. Formas: suave, empinada, dos-cimas, volcan, valle. El mismo, de lado: `perfil:<forma>`.
+
+5 en la lista:
+
+`curvas:suave` Monte de laderas suaves · `curvas:empinada` Monte de laderas empinadas · `curvas:dos-cimas` Monte con dos cimas · `curvas:volcan` Volcán con su cráter · `curvas:valle` Valle entre dos montes
+
+## perfil
+
+`perfil:<forma>`: el mismo monte que `curvas:<forma>`, visto de lado, con las alturas a la izquierda. Formas: suave, empinada, dos-cimas, volcan, valle.
+
+5 en la lista:
+
+`perfil:suave` Monte de laderas suaves, de lado · `perfil:empinada` Monte de laderas empinadas, de lado · `perfil:dos-cimas` Monte con dos cimas, de lado · `perfil:volcan` Volcán con su cráter, de lado · `perfil:valle` Valle entre dos montes, de lado
+
 ## grafico
 
 Datos `rotulo=valor` separados por comas (2 a 7; `_` es un espacio; las tildes más corrientes se ponen solas). `grafico:barras:gatos=5,perros=8,peces=3` (valores hasta 100; la escala se elige sola), `grafico:lineas:lunes=4,martes=7`, `grafico:pictograma:ana=3,leo=5` (hasta 10; una estrella vale 1; con `grafico:pictograma-2:…` vale 2 y admite medias), `grafico:sectores:sol=50,lluvia=25,nubes=25` (deben sumar 100 y salen SIN número; con `sectores-num`, con su tanto por ciento). Los rótulos pueden ser letras (`a=5,b=3`) o números (`1900=19`).
@@ -306,6 +322,14 @@ Una fila de 3 a 8 casillas separadas por comas; `_` es el hueco con interrogaci�
 **Formas y señales**: `dibujo:corazon-rojo` Corazón rojo · `dibujo:corazon-naranja` Corazón naranja · `dibujo:corazon-amarillo` Corazón amarillo · `dibujo:corazon-verde` Corazón verde · `dibujo:corazon-azul` Corazón azul · `dibujo:corazon-morado` Corazón morado · `dibujo:corazon-negro` Corazón negro · `dibujo:corazon-blanco` Corazón blanco · `dibujo:corazon-marron` Corazón marrón · `dibujo:corazon-rosa` Corazón rosa · `dibujo:flecha-hacia-arriba` Flecha hacia arriba · `dibujo:flecha-hacia-abajo` Flecha hacia abajo · `dibujo:flecha-hacia-la-izquierda` Flecha hacia la izquierda · `dibujo:flecha-hacia-la-derecha` Flecha hacia la derecha · `dibujo:casilla-con-marca-de-correcto` Casilla con marca de correcto · `dibujo:equis-roja` Equis roja · `dibujo:signo-de-interrogacion` Signo de interrogación · `dibujo:signo-de-exclamacion` Signo de exclamación · `dibujo:signo-mas` Signo más · `dibujo:signo-menos` Signo menos · `dibujo:signo-por` Signo por · `dibujo:signo-entre` Signo entre · `dibujo:infinito` Infinito · `dibujo:simbolo-de-reciclaje` Símbolo de reciclaje · `dibujo:senal-de-atencion` Señal de atención · `dibujo:direccion-prohibida` Dirección prohibida · `dibujo:prohibido` Prohibido · `dibujo:prohibidas-las-bicicletas` Prohibidas las bicicletas · `dibujo:prohibido-tirar-basura` Prohibido tirar basura · `dibujo:prohibidos-los-moviles` Prohibidos los móviles · `dibujo:prohibido-el-paso-de-peatones` Prohibido el paso de peatones · `dibujo:tira-la-basura-a-la-papelera` Tira la basura a la papelera · `dibujo:agua-potable` Agua potable · `dibujo:agua-no-potable` Agua no potable · `dibujo:simbolo-de-accesibilidad` Símbolo de accesibilidad · `dibujo:senal-de-radiactividad` Señal de radiactividad · `dibujo:bocadillo-de-comic` Bocadillo de cómic · `dibujo:bocadillo-de-pensamiento` Bocadillo de pensamiento · `dibujo:senal-de-stop` Señal de stop · `dibujo:ceda-el-paso` Ceda el paso · `dibujo:peligro-ninos` Peligro, niños · `dibujo:paso-de-peatones` Paso de peatones · `dibujo:velocidad-maxima-30` Velocidad máxima 30 · `dibujo:carril-bici` Carril bici · `dibujo:circulo-rojo` Círculo rojo · `dibujo:cuadrado-rojo` Cuadrado rojo · `dibujo:circulo-azul` Círculo azul · `dibujo:cuadrado-azul` Cuadrado azul · `dibujo:circulo-amarillo` Círculo amarillo · `dibujo:cuadrado-amarillo` Cuadrado amarillo · `dibujo:circulo-verde` Círculo verde · `dibujo:cuadrado-verde` Cuadrado verde · `dibujo:circulo-naranja` Círculo naranja · `dibujo:cuadrado-naranja` Cuadrado naranja · `dibujo:circulo-morado` Círculo morado · `dibujo:cuadrado-morado` Cuadrado morado · `dibujo:circulo-rosa` Círculo rosa · `dibujo:cuadrado-rosa` Cuadrado rosa · `dibujo:circulo-marron` Círculo marrón · `dibujo:cuadrado-marron` Cuadrado marrón · `dibujo:circulo-negro` Círculo negro · `dibujo:cuadrado-negro` Cuadrado negro · `dibujo:circulo-blanco` Círculo blanco · `dibujo:cuadrado-blanco` Cuadrado blanco · `dibujo:circulo-gris` Círculo gris · `dibujo:cuadrado-gris` Cuadrado gris
 
 **Reciclaje**: `dibujo:contenedor-amarillo` Contenedor amarillo · `dibujo:contenedor-azul` Contenedor azul · `dibujo:contenedor-marron` Contenedor marrón · `dibujo:contenedor-gris` Contenedor gris · `dibujo:contenedor-verde` Contenedor verde · `dibujo:botella-de-plastico` Botella de plástico · `dibujo:botella-de-vidrio` Botella de vidrio · `dibujo:lata-de-refresco` Lata de refresco · `dibujo:cascara-de-platano` Cáscara de plátano · `dibujo:raspa-de-pescado` Raspa de pescado · `dibujo:corazon-de-manzana` Corazón de manzana
+
+## escala
+
+`escala:<cm>x<km>`: dos pueblos, A y B, separados por esos centímetros (de 1 a 10; cada cuadro es 1 cm) y una escala de 1 cm = tantos km (de 1 a 500). `escala:4x10` son 40 km de verdad: ese resultado no sale en el dibujo.
+
+10 en la lista:
+
+`escala:3x1` 3 cm a escala 1 cm = 1 km · `escala:4x1` 4 cm a escala 1 cm = 1 km · `escala:2x5` 2 cm a escala 1 cm = 5 km · `escala:6x5` 6 cm a escala 1 cm = 5 km · `escala:4x10` 4 cm a escala 1 cm = 10 km · `escala:5x10` 5 cm a escala 1 cm = 10 km · `escala:7x20` 7 cm a escala 1 cm = 20 km · `escala:3x50` 3 cm a escala 1 cm = 50 km · `escala:3x100` 3 cm a escala 1 cm = 100 km · `escala:10x2` 10 cm a escala 1 cm = 2 km
 
 ## sistema-solar
 
@@ -637,6 +661,14 @@ Monedas y billetes con `+`: `dinero:2e+50c+20c`, `dinero:3x10c+5e`. Monedas: 1c,
 
 `ave:entero` Ave · `ave:pico` pico · `ave:ala` ala · `ave:cola` cola · `ave:patas` patas · `ave:cabeza` cabeza · `ave:pecho` pecho
 
+## plano
+
+Los mapas y planos de Planeta Brújula (docs/MAPAS.md §4). `plano:<mapa>` y detrás, en cualquier orden: `:si=zona+zona` (en rosa), `:letras=zona+zona+zona+zona` (A, B, C y D, en ese orden), `:pin=punto` o `:pin=punto,ne` (chincheta de «Estás aquí», con flecha hacia donde se mira), `:ruta=punto+punto+punto` (recorrido rojo con flecha) y `:mudo` (sin rótulos). Un punto es una zona o uno de los puntos del mapa. Las claves: `node tools/images/maps/claves.mjs <mapa>`.
+
+54 en la lista:
+
+`plano:espana-comunidades` Comunidades y ciudades autónomas · `plano:espana-provincias` Provincias · `plano:espana-vecinos` España, sus vecinos y sus mares · `plano:espana-rios` Ríos de España · `plano:espana-relieve` Montañas y llanuras de España · `plano:espana-ciudades` Ciudades de España · `plano:islas-canarias` Islas Canarias · `plano:islas-baleares` Islas Baleares · `plano:europa` Países de Europa · `plano:europa-de-cerca` El centro y el oeste de Europa, de cerca · `plano:europa-rios` Ríos de Europa · `plano:europa-mares` Mares de Europa · `plano:mundo-continentes` Continentes y océanos · `plano:mundo-paises` Países grandes y conocidos del mundo · `plano:mundo-lineas` Las líneas imaginarias del mundo · `plano:mundo-coordenadas` Latitud y longitud · `plano:america-del-norte` América del Norte, América Central y el Caribe · `plano:america-del-sur` América del Sur · `plano:africa` Países de África · `plano:asia` Países de Asia · `plano:rosa-vientos` Rosa de los vientos · `plano:rosa-16` Rosa de los vientos de 16 rumbos · `plano:prado` El prado del árbol · `plano:clase` La clase desde arriba · `plano:cole` El plano del cole · `plano:habitacion` Mi habitación desde arriba · `plano:casa` El plano de la casa · `plano:zoo` El plano del zoo · `plano:parque` El parque · `plano:barrio` El barrio · `plano:barrio-calles` Las calles del barrio · `plano:callejero` Callejero con cuadrícula · `plano:metro` El plano del metro · `plano:isla-tesoro` La isla del tesoro · `plano:puntos-ejes` Puntos con coordenadas · `plano:senderos` El mapa de senderos · `plano:mapa-tiempo` El mapa del tiempo · `plano:curvas-nivel` Curvas de nivel · `plano:ruta-coche` La ruta en coche · `plano:cole:pin=entrada,e` El plano del cole · `plano:cole:pin=pasillo-centro,n:letras=biblioteca+gimnasio+comedor+huerto` El plano del cole · `plano:zoo:ruta=entrada+cruce-sur+monos` El plano del zoo · `plano:barrio:ruta=puerta-del-cole+x1-y1+x1-y2+puerta-de-la-estacion` El barrio · `plano:prado:ruta=arbol+iglesia+pozo` El prado del árbol · `plano:clase:mudo:si=mesa-2` La clase desde arriba · `plano:isla-tesoro:si=b2` La isla del tesoro · `plano:espana-comunidades:si=aragon` Comunidades y ciudades autónomas · `plano:espana-comunidades:letras=galicia+aragon+murcia+cataluna` Comunidades y ciudades autónomas · `plano:europa:si=italia` Países de Europa · `plano:europa-de-cerca:letras=luxemburgo+monaco+andorra+san-marino` El centro y el oeste de Europa, de cerca · `plano:espana-rios:si=ebro` Ríos de España · `plano:mundo-continentes:si=africa` Continentes y océanos · `plano:metro:ruta=puerto+faro+plaza-mayor+teatro` El plano del metro · `plano:curvas-nivel:letras=ladera-empinada+ladera-suave+collado+lago` Curvas de nivel
+
 ## reloj
 
 `reloj:H:MM` (hora de 1 a 12, minutos de 00 a 59; vale cualquiera, no solo las de la lista). Estilos: `reloj:3:30:romanos`, `reloj:3:30:rayas` (sin números). La aguja corta y roja marca la hora; la larga y azul, los minutos.
@@ -700,6 +732,14 @@ Figuras y signos sueltos: `musica:<cual>`: redonda, blanca, negra, corchea, semi
 **Deportes**: `silueta:tiro-con-arco` Tiro con arco · `silueta:saltar-a-la-comba` Saltar a la comba · `silueta:canasta` Canasta · `silueta:guante-de-beisbol` Guante de béisbol · `silueta:zapatillas-de-punta` Zapatillas de punta · `silueta:correr` Correr · `silueta:esqui` Esquí · `silueta:halterofilia` Halterofilia · `silueta:aletas-de-buceo` Aletas de buceo
 
 **Inventos y energía**: `silueta:aerogenerador` Aerogenerador · `silueta:placa-solar` Placa solar · `silueta:central-nuclear` Central nuclear · `silueta:pozo-de-petroleo` Pozo de petróleo · `silueta:submarino` Submarino · `silueta:dirigible` Dirigible · `silueta:globo-aerostatico` Globo aerostático · `silueta:biplano` Biplano · `silueta:locomotora-de-vapor` Locomotora de vapor · `silueta:grua` Grúa · `silueta:tornillo` Tornillo · `silueta:catalejo` Catalejo · `silueta:brujula` Brújula · `silueta:sextante` Sextante · `silueta:reloj-de-arena` Reloj de arena · `silueta:pluma-y-tintero` Pluma y tintero · `silueta:microfono-antiguo` Micrófono antiguo · `silueta:abaco` Ábaco · `silueta:robot-antiguo` Robot antiguo · `silueta:presa` Presa
+
+## simbolo
+
+`simbolo:<nombre>`: un símbolo de los que salen en los mapas, blanco sobre una placa de color. Hay: camping, mirador, hospital, gasolinera, aeropuerto, puerto, informacion, parking, fuente, refugio, castillo, playa, museo, bici, restaurante, farmacia, ermita, puente, cascada, cueva, embarcadero. `hospital` es una H, `parking` una P, `informacion` una i y `farmacia` una cruz.
+
+21 en la lista:
+
+`simbolo:camping` Camping · `simbolo:mirador` Mirador · `simbolo:hospital` Hospital · `simbolo:gasolinera` Gasolinera · `simbolo:aeropuerto` Aeropuerto · `simbolo:puerto` Puerto · `simbolo:informacion` Información · `simbolo:parking` Aparcamiento · `simbolo:fuente` Fuente · `simbolo:refugio` Refugio · `simbolo:castillo` Castillo · `simbolo:playa` Playa · `simbolo:museo` Museo · `simbolo:bici` Carril bici · `simbolo:restaurante` Restaurante · `simbolo:farmacia` Farmacia · `simbolo:ermita` Ermita · `simbolo:puente` Puente · `simbolo:cascada` Cascada · `simbolo:cueva` Cueva · `simbolo:embarcadero` Embarcadero
 
 ## simetria
 

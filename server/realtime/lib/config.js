@@ -1,6 +1,7 @@
 // Reglas del juego online que no están en shared/constants.js y configuración de las salas
 // (valores por defecto y validación de lo que envía el anfitrión).
 import { DIFFICULTIES, DIFFICULTY_AUTO, DIFFICULTY_IDS, ONLINE_MODES, ROOM } from '../../../shared/constants.js';
+import { FORMATS_VERSION } from '../../../shared/formats.js';
 import { AppError, errors } from '../../lib/errors.js';
 import { v } from '../../lib/validate.js';
 import { isBadName } from '../../lib/names.js';
@@ -10,7 +11,7 @@ export const ONLINE_RULES = Object.freeze({
   powerups: Object.freeze(['fifty', 'double', 'freeze']), // los únicos comodines del juego online (efecto personal)
   teamCounts: Object.freeze([2, 3, 4]),
   paces: Object.freeze(['auto', 'manual']),
-  maxPacksPerRoom: 60,                  // 23 planetas del juego (clase con cuenta de profe) + paquetes propios
+  maxPacksPerRoom: 60,                  // todos los planetas del juego (clase con cuenta de profe) + paquetes propios
   titleMax: 40,
   guestNameMin: 2,
   guestNameMax: 16,
@@ -68,7 +69,7 @@ function assertUsableProviderPack(ctx, hostUserId, packId) {
       customPacks.requirePlayable(hostUserId, packId);
       return;
     }
-    const sample = questions.pickQuestions({ userId: hostUserId, packIds: [packId], difficulty: 'any', count: 1, avoidSeen: false, formats: true, sounds: ctx.services.control.isSoundsOn() });
+    const sample = questions.pickQuestions({ userId: hostUserId, packIds: [packId], difficulty: 'any', count: 1, avoidSeen: false, formats: FORMATS_VERSION, sounds: ctx.services.control.isSoundsOn() });
     if (!sample.length) throw errors.validation('Ese paquete todavía no tiene preguntas.');
   } catch (err) {
     if (err instanceof AppError && err.code === 'locked') throw errors.locked(err.message, { field: 'packIds', ...err.details }); // apagado, o aún sin comprar

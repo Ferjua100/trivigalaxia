@@ -9,7 +9,7 @@
 import { randomInt } from 'node:crypto';
 import { ONLINE_MODES, ROOM, leagueFor, levelFromXp } from '../../../shared/constants.js';
 import { AVATARS, DEFAULT_EQUIPPED } from '../../../shared/catalog.js';
-import { isNewFormat } from '../../../shared/formats.js';
+import { knowsFormat } from '../../../shared/formats.js';
 import { errors } from '../../lib/errors.js';
 import { containsProfanity, normalizeUsername } from '../../lib/profanity.js';
 import { createRng, hashSeed } from '../../lib/rng.js';
@@ -106,7 +106,7 @@ export function createHub(ctx) {
    * (docs/SONIDO.md §3): tiene que recargar antes de entrar. Quien solo las tiene apagadas puede volver a su sitio.
    */
   const canShow = (room, conn) => !isPlaying(room)
-    || !room.match.questions.slice(Math.max(0, room.match.index)).some((q) => (!conn.formats && isNewFormat(q.t)) || (!conn.knowsSounds && ctx.services.sounds.has(q)));
+    || !room.match.questions.slice(Math.max(0, room.match.index)).some((q) => !knowsFormat(conn.formats, q.t) || (!conn.knowsSounds && ctx.services.sounds.has(q)));
   const assertCanShow = (room, conn) => { if (!canShow(room, conn)) throw errors.clientOutdated(); };
 
   // ───────── envío ─────────
@@ -211,7 +211,7 @@ export function createHub(ctx) {
     const player = {
       role: 'player', id: `p${number}`, number, key, ...profile, name, guestName: user ? null : guestName,
       isGuest: !user,
-      formats: false, sounds: false, knowsSounds: false, // lo que admite su última conexión (hub.bind)
+      formats: 0, sounds: false, knowsSounds: false, // lo que admite su última conexión (hub.bind)
       conn: null, connected: false, disconnectedAt: null, graceTimer: null, restart: null,
       ready: false, team: null, joinedAt: ctx.now(), left: false, leftAt: null, leftOrder: 0,
       ownerKey: null, // invitados: de quién era este sitio (takeSeatBack)
@@ -313,7 +313,7 @@ export function createHub(ctx) {
     const room = hub.createRoom({ mode, config, hostKey: conn.key });
     hub.refreshPacksInfo(room, user.id);
     if (mode === 'class') {
-      room.host = { role: 'host', id: 'host', key: conn.key, userId: user.id, name: user.username, formats: false, sounds: false, knowsSounds: false, conn: null, connected: false, disconnectedAt: null, graceTimer: null, restart: null };
+      room.host = { role: 'host', id: 'host', key: conn.key, userId: user.id, name: user.username, formats: 0, sounds: false, knowsSounds: false, conn: null, connected: false, disconnectedAt: null, graceTimer: null, restart: null };
       hub.seats.set(conn.key, { room, member: room.host });
       hub.bind(room, room.host, conn);
     } else {

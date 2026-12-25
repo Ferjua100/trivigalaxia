@@ -81,7 +81,7 @@ export function explainTitle(result, q, { calm = false } = {}) {
   if (result.near) return '¡Casi! Fíjate en cómo se escribe:';
   if (result.correct) return result.secondChance ? '¡A la segunda va la vencida!' : pick(['¡Correcto!', '¡Muy bien!', '¡Eso es!']);
   if (result.timedOut) return calm ? 'Sin contestar. Mira:' : 'Se acabó el tiempo. Mira:';
-  if (q?.t === 'write' || q?.t === 'tap') return 'No pasa nada. Mira:';      // «¡Casi!», solo cuando de verdad ha faltado una letra; en un mapa no hay «casi»
+  if (['write', 'tap', 'clock', 'pay'].includes(q?.t)) return 'No pasa nada. Mira:';      // «¡Casi!», solo cuando de verdad ha faltado una letra; en un mapa, un reloj o un pago no hay «casi»
   return pick(['¡Casi! Mira:', '¡Por poco! Fíjate:', 'No pasa nada. Mira:']);
 }
 
@@ -93,7 +93,7 @@ export function difficultyNotice(change, level, mode) {
   return `Cogemos carrerilla: ahora, nivel ${name}.`;
 }
 
-const NO_FIFTY = { truefalse: 'en verdadero o falso', match: 'para unir parejas', order: 'para ordenar', write: 'si hay que escribir la respuesta', tap: 'para tocar el mapa' };
+const NO_FIFTY = { truefalse: 'en verdadero o falso', match: 'para unir parejas', order: 'para ordenar', write: 'si hay que escribir la respuesta', tap: 'para tocar el mapa', clock: 'para poner el reloj', pay: 'para pagar' };
 
 /** Motivo por el que un comodín no se puede usar ahora (o null si se puede). */
 export function powerupBlock(id, { game, question, busy }) {

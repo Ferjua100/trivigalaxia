@@ -18,6 +18,7 @@ import { line } from '/js/art/guias/frases/index.js';      // Lumi, en el online
 import { listen } from '/js/core/listen.js';
 import { RankList, PhaseBar, EmoteTray, UPDATING, backText, floatEmote, seatAvatar } from './comun.js';
 import { RankBadge } from '/js/ui/rank.js';
+import { isHands } from '/shared/hands.js';
 
 const MANY = 8;          // con más jugadores (modo clase) la lista enseña los 5 primeros y a ti
 
@@ -30,7 +31,7 @@ export function GameScreen(env) {
   let revealedIndex = -1;     // corrección pintada
   let boardIndex = -1;        // clasificación pintada
   let lastPhase = null;
-  let kind = null;            // 'multiple' | 'truefalse' | 'format' (unir, ordenar, escribir y tocar el mapa)
+  let kind = null;            // 'multiple' | 'truefalse' | 'format' (unir, ordenar, escribir, tocar el mapa, poner el reloj y pagar)
   let sent = null;            // lo enviado en una pregunta de unir, ordenar o escribir
   let timeUpLocal = false;
   let byClock = false;        // `sent` se envió solo, al acabarse el tiempo
@@ -469,11 +470,11 @@ export function GameScreen(env) {
     card.closeZoom();
     sending = false;
     const mine = rev.results.find((x) => x.playerId === you.id) ?? null;
-    // lo que se escribe o se toca en el mapa no viaja a los demás: lo mío llega en `you`
-    const own = ['write', 'tap'].includes(r.question.t);
+    // lo que se escribe, se toca en el mapa, se pone en el reloj o se paga no viaja a los demás: lo mío llega en `you`
+    const own = ['write', 'tap', 'clock', 'pay'].includes(r.question.t);
     const chosen = !mine ? null : own ? you.answer ?? memo.items[r.index]?.answer ?? null : mine.answer;
     if (kind === 'format') {
-      fmt.reveal({ correct: rev.correctAnswer, chosen, ok: !!mine?.correct, near: !!you.near, texts: rev.texts, animate: live, ...(mine ? null : { tallies: rev.distribution?.counts, votes: rev.distribution?.zones }) });
+      fmt.reveal({ correct: rev.correctAnswer, chosen, ok: !!mine?.correct, near: !!you.near, texts: rev.texts, animate: live, ...(mine ? null : { tallies: rev.distribution?.counts, votes: isHands(r.question) ? rev.distribution : rev.distribution?.zones }) });
       fmt.actions.hidden = true;
     } else if (kind === 'multiple') { if (chosen != null && grid.chosen == null) grid.select(chosen); grid.reveal({ correct: rev.correctAnswer, chosen, texts: rev.texts }); }
     else tf.reveal({ correct: rev.correctAnswer, chosen });
@@ -490,7 +491,7 @@ export function GameScreen(env) {
     memo.draft = null;
     memo.items[r.index] = {
       q: q.q, t: q.t, options: q.options, image: q.image, optionImages: q.optionImages, packId: q.packId, d: q.d,
-      ...(kind === 'format' ? { left: q.left, right: q.right, items: q.items, kind: q.kind, unit: q.unit, ...(q.map && { map: q.map, names: q.names }) } : null),
+      ...(kind === 'format' ? { left: q.left, right: q.right, items: q.items, kind: q.kind, unit: q.unit, ...(q.map && { map: q.map, names: q.names }), ...(q.hands && { hands: q.hands, solution: q.solution }) } : null),
       correctAnswer: rev.correctAnswer, explanation: rev.explanation, answer: chosen, correct: mine ? !!mine.correct : null, points: mine?.points ?? 0,
       ...(q.sound ? { sound: q.sound, say: rev.say } : null),
     };

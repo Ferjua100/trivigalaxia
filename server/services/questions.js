@@ -3,12 +3,13 @@
 //   const picked = questions.pickQuestions({ userId, packIds, difficulty: 2, count: 10 });
 //   const { question, key } = questions.toPublicQuestion(picked[0]);   // `question` → cliente; `key` → se guarda en el servidor
 //   const result = questions.checkAnswer(picked[0], key, respuestaDelCliente); // { correct, share, near, correctAnswer, explanation… }
-// Los formatos nuevos (unir, ordenar, escribir: docs/FORMATOS.md; tocar el mapa: docs/MAPAS.md) solo salen si los sabe enseñar quien
-// juega (`formats`, su nivel: shared/formats.js), y las preguntas con sonido (docs/SONIDO.md), con `sounds: true`.
+// Los formatos nuevos (unir, ordenar, escribir: docs/FORMATOS.md; tocar el mapa: docs/MAPAS.md; poner el reloj y pagar: docs/HACER.md) solo
+// salen si los sabe enseñar quien juega (`formats`, su nivel: shared/formats.js), y las preguntas con sonido (docs/SONIDO.md), con `sounds: true`.
 import { errors } from '../lib/errors.js';
 import { createRng } from '../lib/rng.js';
 import { DIFFICULTY_IDS } from '../../shared/constants.js';
-import { FORMAT_LIMITS, isNewFormat, isWrittenNear, isWrittenRight, knowsFormat } from '../../shared/formats.js';
+import { FORMAT_LIMITS, isNewFormat, isWrittenNear, isWrittenRight, knowsFormat, rightAnswer } from '../../shared/formats.js';
+import { cleanHands, isHands, isHandsAnswer, isHandsRight, solutionOf } from '../../shared/hands.js';
 import { tapShare } from '../../shared/maps.js';
 import { soundCap } from '../../shared/sounds.js';
 import { isTap } from './maps.js';
@@ -78,6 +79,7 @@ export function spreadFormats(list, previous = null, special = isSpecial) {
 /** Por qué no se puede usar el 50/50 en ese tipo de pregunta, o null si se puede. */
 export function fiftyRefusal(t) {
   if (t === 'multiple') return null;
+  if (isHands({ t })) return `El 50/50 no se puede usar en preguntas de ${t === 'pay' ? 'pagar con monedas' : 'poner el reloj'}.`;
   return `El 50/50 no se puede usar en preguntas de ${isNewFormat(t) ? 'unir, ordenar, escribir o tocar' : 'verdadero o falso'}.`;
 }
 
@@ -86,7 +88,7 @@ export function fiftyRefusal(t) {
  * @property {string} id
  * @property {string} packId
  * @property {1|2|3|4} d
- * @property {'multiple'|'truefalse'|'match'|'order'|'write'|'tap'} t
+ * @property {'multiple'|'truefalse'|'match'|'order'|'write'|'tap'|'clock'|'pay'} t
  * @property {string} q
  * @property {string[]|null} options  4 opciones ya barajadas, o null en los demás tipos
  * @property {{ src: string|null, alt: string, w: number|null, h: number|null }|null} image  imagen de la pregunta
@@ -101,16 +103,18 @@ export function fiftyRefusal(t) {
  * @property {'number'|'text'} [kind]                                'write'; `unit` y `maxLength`, para pintar el campo
  * @property {string|null} [unit]
  * @property {number} [maxLength]
+ * @property {{ face: string, step: number, from: number, say: string }|{ purse: Array<[number, number]>, total: boolean }} [hands]  'clock' y 'pay': lo
+ *           que hace falta para contestar (docs/HACER.md §3)
  */
 
 /**
  * @typedef {object} AnswerKey  mapa interno para corregir (JSON serializable; NUNCA se envía al cliente)
  * @property {string} id         id de la pregunta
- * @property {'multiple'|'truefalse'|'match'|'order'|'write'|'tap'} t
+ * @property {'multiple'|'truefalse'|'match'|'order'|'write'|'tap'|'clock'|'pay'} t
  * @property {number[]|{ left: number[], right: number[] }|null} order  order[i] = índice original de la opción o tarjeta servida en
  *           la posición i ('match': uno por columna; null si no hay nada que barajar)
  * @property {number|boolean|number[]|string} correct  la respuesta buena, con la misma forma que manda el cliente (docs/FORMATOS.md §3).
- *           En 'tap', los números de todas las zonas que valen
+ *           En 'tap', los números de todas las zonas que valen, y en 'clock', todas las posiciones. En 'pay' es solo UN ejemplo: valen más (isHandsRight)
  */
 
 /**
@@ -204,7 +208,7 @@ export default function createQuestionsService(ctx) {
    *                                        dificultades, no se aplica (mejor eso que una partida vacía)
    * @param {string} [opts.type]            solo preguntas de ese tipo
    * @param {number} [opts.formats=0]       qué formatos nuevos pueden salir: el nivel que saben enseñar todos los que juegan (formatsLevel)
-   * @param {boolean} [opts.cards=true]     false = ni unir, ni ordenar, ni escribir (tocar el mapa, sí)
+   * @param {boolean} [opts.cards=true]     false = ni unir, ni ordenar, ni escribir, ni poner el reloj, ni pagar (tocar el mapa, sí)
    * @param {number} [opts.taps]            planetas de mapas: cuántas de tocar (por defecto, la mitad)
    * @param {boolean} [opts.sounds=false]   pueden salir preguntas con sonido (docs/SONIDO.md §3)
    * @param {boolean} [opts.mix=true]       limitar y repartir los formatos nuevos y los sonidos. No se hace si solo hay paquetes de proveedor: manda lo que haya
@@ -268,6 +272,8 @@ export default function createQuestionsService(ctx) {
       }
       case 'write': return { order: null, correct: q.a };
       case 'tap': return { order: null, correct: ctx.services.maps.correct(q) };
+      case 'clock':
+      case 'pay': return { order: null, correct: rightAnswer(q) };
       case 'truefalse': return { order: null, correct: q.a === true };
       default: {
         const order = rng.shuffle(positions(q.o));
@@ -309,7 +315,8 @@ export default function createQuestionsService(ctx) {
 
   /**
    * ¿La respuesta tiene la forma correcta para esta pregunta? Índice 0-3, booleano o, en los formatos nuevos, lo que dice
-   * docs/FORMATOS.md §3 (una lista entera de null también: es no haber contestado). Al tocar, el número de una zona de su mapa.
+   * docs/FORMATOS.md §3 (una lista entera de null también: es no haber contestado). Al tocar, el número de una zona de su mapa;
+   * al poner el reloj, una marca de ese reloj, y al pagar, piezas que estén en ese monedero (docs/HACER.md §3).
    * @param {AnswerKey} key  @param {any} answer  @param {object|null} [q] la pregunta (en los deberes, su copia); sin ella, la del catálogo
    */
   function isValidAnswer(key, answer, q = getQuestion(key.id)) {
@@ -320,29 +327,39 @@ export default function createQuestionsService(ctx) {
       case 'order': return isPositionList(answer, key.correct.length) && answer.every((at, i) => at === null || i === 0 || answer[i - 1] !== null);
       case 'write': return typeof answer === 'string' && answer.length >= 1 && answer.length <= FORMAT_LIMITS.answer;
       case 'tap': return ctx.services.maps.isZone(q, answer);
+      case 'clock':
+      case 'pay': return isHands(q) && isHandsAnswer(q, answer);
       default: return Number.isInteger(answer) && answer >= 0 && answer < key.order.length;
     }
   }
 
-  /** Respuesta ya limpia: null si en realidad no ha contestado (nada unido, nada ordenado, solo espacios). */
+  /** Respuesta ya limpia: null si en realidad no ha contestado (nada unido, nada ordenado, solo espacios, la bandeja vacía). */
   function cleanAnswer(key, answer) {
     if (answer === null || answer === undefined) return null;
     if (key.t === 'write') return answer.replace(/[\p{Cf}\p{Cs}]+/gu, '').replace(/[\p{Cc}\s]+/gu, ' ').trim() || null;
+    if (isHands(key)) return cleanHands(answer);
     return Array.isArray(answer) && answer.every((at) => at === null) ? null : answer;
   }
+
+  /**
+   * La respuesta buena, para enseñarla. La de poner el reloj y pagar se saca de la pregunta, que es con lo que se corrige: si su contenido ha
+   * cambiado con la partida a medias, la de la clave se ha quedado vieja.
+   */
+  const goodAnswer = (q, key) => (isHands(q) ? rightAnswer(q) : key.correct);
 
   /** Parte acertada de una respuesta, entre 0 y 1. */
   function shareOf(q, key, answer) {
     if (answer === null) return 0;
     if (key.t === 'write') return isWrittenRight(q, answer) ? 1 : 0;
     if (key.t === 'tap') return key.correct.includes(answer) ? 1 : 0;
+    if (isHands(key)) return isHandsRight(q, answer) ? 1 : 0; // al pagar vale cualquier combinación que cumpla: la de la clave es un ejemplo
     if (Array.isArray(answer)) return answer.filter((at, i) => at === key.correct[i]).length / key.correct.length;
     return answer === key.correct ? 1 : 0;
   }
 
   /**
    * Corrige una respuesta. `answer`: posición (0-3) en las opciones SERVIDAS, booleano en verdadero/falso, lista de posiciones
-   * al unir y ordenar, texto al escribir, número de zona al tocar, o null/undefined si se acabó el tiempo (cuenta como fallo). Lanza 'validation' si no cuadra.
+   * al unir y ordenar, texto al escribir, número de zona al tocar, posición del reloj, lista de piezas al pagar, o null/undefined si se acabó el tiempo (cuenta como fallo). Lanza 'validation' si no cuadra.
    * @param {import('./packs.js').Question} q
    * @param {AnswerKey} key
    * @param {number|boolean|Array<number|null>|string|null|undefined} answer
@@ -355,14 +372,14 @@ export default function createQuestionsService(ctx) {
     const given = cleanAnswer(key, answer);
     const share = shareOf(q, key, given);
     return {
-      correct: share === 1, correctAnswer: key.correct, explanation: q.x ?? '', answered: given !== null,
+      correct: share === 1, correctAnswer: goodAnswer(q, key), explanation: q.x ?? '', answered: given !== null,
       answer: given, share, near: key.t === 'write' && given !== null && isWrittenNear(q, given),
     };
   }
 
   /**
    * La misma respuesta en índices ORIGINALES (lo que se guarda en deberes e informes). 'match': para cada l, el r elegido;
-   * 'order': la tarjeta original puesta en cada puesto; al escribir y en verdadero/falso no cambia; al tocar,
+   * 'order': la tarjeta original puesta en cada puesto; al escribir, al poner el reloj, al pagar y en verdadero/falso no cambia; al tocar,
    * la clave de la zona ('navarra').
    * @param {AnswerKey['order']} order  @param {any} answer ya limpia (checkAnswer().answer)  @param {object} [q] la pregunta: hace falta al tocar el mapa
    */
@@ -378,10 +395,14 @@ export default function createQuestionsService(ctx) {
 
   /**
    * Lo que solo se puede leer una vez corregida: los nombres de dibujo que no se decían (images.hiddenTexts) o, al tocar el mapa, cómo se
-   * llaman las zonas que valían y las tocadas ({ 8: 'Aragón', 5: 'Navarra' }). null si no hay nada.
+   * llaman las zonas que valían y las tocadas ({ 8: 'Aragón', 5: 'Navarra' }) o, al poner el reloj y al pagar, con qué se explica el fallo
+   * (solutionOf). null si no hay nada.
    * @param {AnswerKey['order']} order  @param {Array<number|null>} [answers] zonas tocadas
    */
-  const solvedTexts = (q, order, answers = []) => (isTap(q) ? ctx.services.maps.texts(q, answers) : ctx.services.images.hiddenTexts(q, order));
+  function solvedTexts(q, order, answers = []) {
+    if (isHands(q)) return solutionOf(q);
+    return isTap(q) ? ctx.services.maps.texts(q, answers) : ctx.services.images.hiddenTexts(q, order);
+  }
 
   /**
    * Solución de una pregunta para la fase de revelación: { correctAnswer, explanation, texts?, say? } (texts: ver solvedTexts).
@@ -389,7 +410,7 @@ export default function createQuestionsService(ctx) {
    */
   function reveal(q, key, { answers = [] } = {}) {
     const texts = solvedTexts(q, key.order, answers);
-    return { correctAnswer: key.correct, explanation: q.x ?? '', ...(texts && { texts }), ...(hasSound(q) && { say: q.say ?? '' }) };
+    return { correctAnswer: goodAnswer(q, key), explanation: q.x ?? '', ...(texts && { texts }), ...(hasSound(q) && { say: q.say ?? '' }) };
   }
 
   /**

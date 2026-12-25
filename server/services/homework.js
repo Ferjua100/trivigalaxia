@@ -3,6 +3,7 @@
 // Los intentos (empezar, guardar cada respuesta, terminar) están en groups/attempts.js.
 import { DIFFICULTIES, DIFFICULTY_IDS, GROUPS } from '../../shared/constants.js';
 import { FORMATS_VERSION, answerText, formatsLevel, isNewFormat, rightAnswer } from '../../shared/formats.js';
+import { HANDS_KEYS, isHands, solutionOf } from '../../shared/hands.js';
 import { tapShare } from '../../shared/maps.js';
 import { soundCap, textWithSound } from '../../shared/sounds.js';
 import { parseJson } from '../db/index.js';
@@ -27,7 +28,7 @@ const packIdsOf = (value) => v.array(value, 'planetas', { field: 'packIds', min:
 const questionId = (field) => (id, name) => v.string(id, name, { field, min: 1, max: 80 });
 
 /** Lo que hay que copiar de una pregunta según su tipo (los dibujos, el mapa y el sonido los copian images.copyOf y sounds.copyOf). */
-const COPIED = { multiple: ['o'], truefalse: [], match: ['l', 'r'], order: ['o', 'ends'], write: ['kind', 'unit', 'ok'], tap: [] };
+const COPIED = { multiple: ['o'], truefalse: [], match: ['l', 'r'], order: ['o', 'ends'], write: ['kind', 'unit', 'ok'], tap: [], ...HANDS_KEYS };
 const contentOf = (q) => Object.fromEntries((COPIED[q.t] ?? COPIED.multiple).filter((key) => q[key] !== undefined && q[key] !== null).map((key) => [key, q[key]]));
 
 /**
@@ -104,13 +105,14 @@ export default function createHomeworkService(ctx) {
   }
 
   /** Pregunta con su solución y el nombre del paquete (solo para el profe). Las tarjetas de unir y ordenar van en su orden bueno, y al tocar el mapa,
-   * `a` y `correct` son los números de las zonas que valen, con sus `names`. */
+   * `a` y `correct` son los números de las zonas que valen, con sus `names`. Al poner el reloj y al pagar, `a` es la respuesta buena con la forma de una respuesta y
+   * `solution`, lo que hace falta para explicarla (docs/HACER.md §3). */
   function teacherQuestion(q, packNames) {
     const { images, sounds, maps } = ctx.services;
     const zones = isTap(q) ? maps.correct(q) : null;
     return {
       id: q.id, packId: q.packId, packName: packNames.get(q.packId) ?? '', d: q.d, t: q.t, q: q.q, o: isNewFormat(q.t) ? null : q.o ?? null, ...images.fields(q),
-      ...images.cards(q), ...(q.t === 'write' && { ok: q.ok ?? [] }), a: zones ?? rightAnswer(q), ...(zones && { correct: zones, names: maps.texts(q) }), x: q.x ?? '', ...sounds.fields(q, { solved: true }),
+      ...images.cards(q), ...(q.t === 'write' && { ok: q.ok ?? [] }), a: zones ?? rightAnswer(q), ...(zones && { correct: zones, names: maps.texts(q) }), ...(isHands(q) && { solution: solutionOf(q) }), x: q.x ?? '', ...sounds.fields(q, { solved: true }),
     };
   }
 

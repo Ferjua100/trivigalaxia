@@ -16,6 +16,7 @@ import { createMascot, planetEl, lumiEl, icon } from '/js/art/index.js';
 import { listen } from '/js/core/listen.js';
 import { RankList, PhaseBar, UPDATING, backText, seatAvatar } from '/js/views/sala/comun.js';
 import { LETTERS } from './comun.js';
+import { isHands } from '/shared/hands.js';
 
 const RANK_LIMIT = { top5: 5, all: 10, hidden: 0 };
 
@@ -25,7 +26,7 @@ export function GameScreen(env) {
   let destroyed = false;
   let shownIndex = -1, revealedIndex = -1, boardIndex = -1;
   let lastPhase = null;
-  let kind = null;                 // 'multiple' | 'truefalse' | 'format' (unir, ordenar, escribir y tocar el mapa)
+  let kind = null;                 // 'multiple' | 'truefalse' | 'format' (unir, ordenar, escribir, tocar el mapa, poner el reloj y pagar)
   let oldPlaces = new Map();
   let busy = false;                // petición del profesor en vuelo
   const timers = new Set();
@@ -314,7 +315,7 @@ export function GameScreen(env) {
     whoBox.hidden = true;
     el.classList.add('is-reveal');
     // al unir y ordenar, `tallies` son los aciertos de cada tarjeta (salen en ella); lo que alguien escribe no se enseña aquí nunca
-    // al tocar el mapa, cuántos han tocado cada zona (en globos sobre el mapa), nunca quién
+    // al tocar el mapa, cuántos han tocado cada zona (en globos sobre el mapa), y al poner el reloj o pagar, cuántos han puesto cada cosa: nunca quién
     const format = kind === 'format', byParts = ['match', 'order'].includes(r.question.t), tallies = byParts ? rev.distribution?.counts : null;
     const counts = format ? [rev.results.filter((x) => x.correct).length, rev.results.filter((x) => x.answered && !x.correct).length] : kind === 'multiple' ? (rev.distribution?.counts ?? []) : [rev.distribution?.counts?.true ?? 0, rev.distribution?.counts?.false ?? 0];
     const none = rev.distribution?.none ?? 0;
@@ -325,8 +326,8 @@ export function GameScreen(env) {
     const max = Math.max(1, ...counts);
 
     const doReveal = () => {
-      if (destroyed) return;
-      if (format) fmt.reveal({ correct: rev.correctAnswer, chosen: null, texts: rev.texts, tallies, votes: r.question.t === 'tap' ? rev.distribution?.zones ?? {} : null, total: players, animate: live2 });
+      if (destroyed || shownIndex !== r.index) return;      // si el profe ya ha pasado a otra pregunta, esta solución no es la suya
+      if (format) fmt.reveal({ correct: rev.correctAnswer, chosen: null, texts: rev.texts, tallies, votes: r.question.t === 'tap' ? rev.distribution?.zones ?? {} : isHands(r.question) ? rev.distribution : null, total: players, animate: live2 });
       else if (kind === 'multiple') grid.reveal({ correct: rev.correctAnswer, chosen: null, texts: rev.texts });
       else tf.reveal({ correct: rev.correctAnswer, chosen: null });
       answerButtons().forEach((b, i) => {

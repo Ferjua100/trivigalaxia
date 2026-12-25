@@ -57,7 +57,9 @@ const TYPE_WORDS = {
   vf: 'truefalse', vof: 'truefalse', verdaderofalso: 'truefalse', verdaderoofalso: 'truefalse', truefalse: 'truefalse',
   unir: 'match', unirparejas: 'match', parejas: 'match', match: 'match', ordenar: 'order', orden: 'order', order: 'order',
   escribir: 'write', escribirnumero: 'write', escribirpalabra: 'write', write: 'write',
-  tocar: 'tap', mapa: 'tap', tocarelmapa: 'tap', tocarmapa: 'tap', tap: 'tap',      // se reconocen, pero aún no se pueden importar: lo dice el servidor
+  tocar: 'tap', mapa: 'tap', tocarelmapa: 'tap', tocarmapa: 'tap', tap: 'tap',      // estas y las dos de abajo se reconocen, pero aún no se pueden importar: lo dice el servidor
+  reloj: 'clock', relojes: 'clock', agujas: 'clock', moverlasagujas: 'clock', ponerreloj: 'clock', ponerelreloj: 'clock', clock: 'clock',
+  pagar: 'pay', pagarconmonedas: 'pay', monedas: 'pay', dinero: 'pay', cambio: 'pay', pay: 'pay',
 };
 const DIFF_WORDS = { 1: 1, 2: 2, 3: 3, facil: 1, media: 2, medio: 2, dificil: 3 };
 
@@ -66,7 +68,7 @@ const rightText = (q) => { try { return q.a === undefined && !isNewFormat(q.t) ?
 /** «gallina=huevos» → «gallina → huevos». Un «=» del texto va escrito «\=» (como en server/services/custom/csv.js). */
 const pairText = (cell) => cell.replace(/^((?:\\[^]|[^\\=])*)=/, '$1 → ').replace(/\\([\\=])/g, '$1');
 /** La de una fila de unir, ordenar o escribir: lo que ha puesto el profe, tal cual. */
-const cellsText = (t, options, answer, unit) => (t === 'tap' ? answer : t === 'write' ? [answer, unit].filter(Boolean).join(' ') : options.filter(Boolean).map((o) => (t === 'match' ? pairText(o) : o)).join(t === 'match' ? ' · ' : ' → '));
+const cellsText = (t, options, answer, unit) => (['tap', 'clock', 'pay'].includes(t) ? answer : t === 'write' ? [answer, unit].filter(Boolean).join(' ') : options.filter(Boolean).map((o) => (t === 'match' ? pairText(o) : o)).join(t === 'match' ? ' · ' : ' → '));
 
 /** Filas para la previsualización: [{ row, q, d, kind, answer, image, sound, cells }]. Nunca lanza: lo ilegible lo dirá el servidor. */
 export function previewRows(text, format) {

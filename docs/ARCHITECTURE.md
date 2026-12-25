@@ -443,6 +443,9 @@ Las de unir, ordenar y escribir (`format-questions/<id>.json`, ids desde el 201)
 aviso la que esté mal o cuyo sonido no esté en `sounds.json`. Y las de tocar el mapa (`map-questions/<id>.json`, ids desde el 401): se salta con un aviso la que
 use un mapa, una zona o un punto que no esté en `maps.json`, o un mapa sin su archivo en `public/maps/`. `"maps": true` en el manifiesto (`mapas`) es un planeta de
 mapas: en una partida solo de esos, la mitad de las preguntas son de tocar (`questions.isMapGame`).
+Al final van las de poner el reloj y pagar (`hands-questions/<id>.json`, ids desde el 501; docs/HACER.md): se salta con un aviso la que esté mal. El archivo de un planeta que no
+está en el manifiesto no se lee. **Todo lo que se sabe de ellas está en `shared/hands.js`**, igual para el servidor y las pantallas: `images.cards(q)` pone `hands` en todas las vistas,
+`questions.checkAnswer` corrige con `isHandsRight` (al pagar valen muchas combinaciones: no se compara nunca con `key.correct`, que es un ejemplo) y los repartos los hace `handsTally`.
 
 ### `maps` — mapas de las preguntas de tocar
 

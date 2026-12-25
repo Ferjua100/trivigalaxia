@@ -646,6 +646,17 @@ Si vuelves a una versión anterior a la del Planeta Brújula (la de los mapas), 
 - Una partida suelta parada en un mapa no se puede seguir: hay que abandonarla.
 - El Planeta Brújula no sale en la tienda, pero sigue siendo de quien lo compró: al actualizar de nuevo vuelve a tenerlo.
 
+**Poner el reloj y pagar** (docs/HACER.md). Al actualizar no hay que hacer nada ni cambia la base de datos. Quien tuviera el juego abierto sigue con lo suyo,
+sin esas preguntas hasta que recargue; en una sala, eso vale para todos mientras quede alguien sin recargar.
+
+Si vuelves a la versión anterior, se puede jugar a todo lo demás y no se pierde lo guardado (comprobado con una base de datos de prueba), pero allí:
+
+- **Vuelve atrás sin ninguna clase ni sala en marcha.** Las que lleven alguna de estas preguntas se cierran, y la clase **pierde su informe**.
+- **Tampoco con una partida de El Gran Viaje parada en una de ellas**: la sala se recupera, pero contestar da error hasta que se acabe el tiempo. Al actualizar de nuevo, esa misma pregunta ya se puede contestar.
+- **Los deberes que las lleven no se pueden terminar**, y al profe le sale un error al abrir su informe o su CSV. También falla el CSV de un informe de clase que las tenga.
+  Al actualizar de nuevo todo se abre como antes, con lo que cada uno llevara hecho.
+- Una partida suelta parada en una de ellas no se puede seguir: hay que abandonarla.
+
 Durante la actualización el juego se corta alrededor de un minuto. **Las preguntas con reloj siguen contando durante el corte**:
 a quien tenga a la vista una pregunta de una partida con tiempo (Partida rápida, Supervivencia, Campaña…) se le puede acabar el
 tiempo de esa pregunta mientras el juego está apagado, y la Contrarreloj gasta su minuto igual. La partida no se pierde, pero esa

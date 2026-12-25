@@ -277,6 +277,9 @@ export function TrueFalse(o = {}) {
   return el;
 }
 
+/** «3,40 €» no se parte en dos renglones. */
+const keepEuro = (text) => (typeof text === 'string' ? text.replace(/(\d) €/g, '$1\u00a0€') : text ?? '');
+
 /**
  * Tarjeta de pregunta (papel blanco, texto grande).
  * o: { text, image ({ src, alt, w, h } | null: dibujo bajo el enunciado), zoom=true (tocarlo lo amplía; nunca con projector), number, total, category, categoryIcon (emoji|nodo), difficulty (1|2|3|4), align: 'center'|'left',
@@ -328,7 +331,7 @@ export function QuestionCard(o = {}) {
       ...(q.number != null ? [h('span.qcard__count', { aria: { label: `Pregunta ${q.number}${q.total ? ` de ${q.total}` : ''}` } }, h('b', String(q.number)), q.total ? ` / ${q.total}` : '')] : []),
     );
     top.hidden = !top.childNodes.length;
-    text.textContent = q.text ?? '';
+    text.textContent = keepEuro(q.text);      // «3,40 €» no se parte en dos renglones
   }
   // aparte de `paint`: quien llama hace sonar la pregunta sin esperar a la animación del texto
   function setSound(q) {
@@ -360,7 +363,7 @@ export function QuestionCard(o = {}) {
     else if (!msg) t = t.replace(/\s*(Mira|Fíjate):$/, '').replace(/:$/, '.');
     explain.className = `qcard__explain${correct === true ? ' is-ok' : correct === false ? ' is-bad' : ''}`;
     const mood = correct === true ? 'cheer' : correct === false ? 'sad-soft' : 'point';
-    explain.replaceChildren(h('span.qcard__explain-icon', { aria: { hidden: 'true' } }, safeArt('guideEl', { guide: o.guide, size: 54, mood, animated: true }) ?? iconNode(correct === true ? 'check' : 'info')), h('div', h('b', t), msg ?? '', say ? h('span.qcard__say', msg || correct !== null ? 'Se oía: ' : null, h('strong', `«${say}»`)) : null));
+    explain.replaceChildren(h('span.qcard__explain-icon', { aria: { hidden: 'true' } }, safeArt('guideEl', { guide: o.guide, size: 54, mood, animated: true }) ?? iconNode(correct === true ? 'check' : 'info')), h('div', h('b', t), keepEuro(msg), say ? h('span.qcard__say', msg || correct !== null ? 'Se oía: ' : null, h('strong', `«${say}»`)) : null));
     el.closeZoom();
     // al aparecer la explicación las imágenes ceden sitio: se deslizan a su nuevo tamaño
     const screen = el.closest('.has-media');

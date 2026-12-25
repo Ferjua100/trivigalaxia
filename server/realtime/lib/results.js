@@ -2,6 +2,7 @@
 // registro en activity ('game_end'), historial de partidas online e informe del modo clase.
 import { ECONOMY } from '../../../shared/constants.js';
 import { isNewFormat, rightAnswer } from '../../../shared/formats.js';
+import { isHands, solutionOf } from '../../../shared/hands.js';
 import { distributionOf } from '../../lib/answerStats.js';
 import { toIso } from '../../lib/dates.js';
 import { emptyRewards, mergeRewards } from '../../services/rewards.js';
@@ -153,14 +154,15 @@ export function createResults(hub) {
   /**
    * Lo que se guarda de una pregunta y su reparto. Las de elegir, tal como se vieron en la pantalla. Las de unir, ordenar y
    * escribir, con las tarjetas en su orden bueno y las respuestas en índices originales (docs/FORMATOS.md §4). Las de tocar el mapa, con
-   * las claves de las zonas: classReports.js les pone el nombre al leerlas. De los
+   * las claves de las zonas: classReports.js les pone el nombre al leerlas. Las de poner el reloj y pagar llevan
+   * además su `solution` y el reparto ya con sus textos (docs/HACER.md §10). De los
    * dibujos van las referencias: la dirección se saca al leer el informe (services/classReports.js).
    */
   function questionContent({ q, options, key }, answers) {
     const { images, questions } = ctx.services;
     if (!isNewFormat(q.t)) return { options, correctAnswer: key.correct, distribution: distributionOf({ t: q.t, o: options }, answers), ...images.copyOf(q, key.order) };
     return {
-      options: null, ...images.stored(images.cards(q), q), ...(q.t === 'write' && { ok: q.ok ?? [] }), correctAnswer: rightAnswer(q),
+      options: null, ...images.stored(images.cards(q), q), ...(q.t === 'write' && { ok: q.ok ?? [] }), ...(isHands(q) && { solution: solutionOf(q) }), correctAnswer: rightAnswer(q),
       distribution: distributionOf(q, answers.map((answer) => questions.originalAnswer(key.order, answer, q))),
     };
   }

@@ -21,8 +21,8 @@ test('tocar es un formato nuevo más, pero no de los paquetes de profe', () => {
 });
 
 test('capacidad: con formats 1 no se sirve tocar, y un `true` guardado es el 1', () => {
-  assert.equal(FORMATS_VERSION, 2);
-  assert.deepEqual([undefined, null, true, false, {}, [2], 'x', '', 0, 0.5, -1, 1, '1', 1.9, 2, '2', 3, NaN].map(formatsLevel), [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 2, 2, 2, 0]);
+  assert.ok(FORMATS_VERSION >= 2);
+  assert.deepEqual([undefined, null, true, false, {}, [2], 'x', '', 0, 0.5, -1, 1, '1', 1.9, 2, '2', 99, NaN].map(formatsLevel), [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 2, 2, FORMATS_VERSION, 0]);
   assert.deepEqual([1, '2', 0, true].map(supportsFormats), [true, true, false, false]);
   assert.deepEqual([true, 1, 2, false, undefined].map(savedFormats), [1, 1, 2, 0, 0]);
   assert.deepEqual([0, 1, 2].map((level) => ['multiple', 'match', 'write', 'tap'].filter((t) => knowsFormat(level, t))), [['multiple'], ['multiple', 'match', 'write'], ['multiple', 'match', 'write', 'tap']]);

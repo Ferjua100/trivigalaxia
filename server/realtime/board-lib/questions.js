@@ -12,6 +12,7 @@
 //   refresh(game)                     tras una actualización: el mapa de las que estaban en juego, por si se ha vuelto a dibujar
 // Ninguna se repite en la partida mientras queden (`game.asked`, que comparte con los minijuegos). Sonido, solo si lo quieren todos los de la sala.
 // Tocar el mapa (docs/MAPAS.md §7), solo si las pestañas de todos los que siguen saben enseñarlo; en los planetas de mapas, una de cada dos.
+// Poner el reloj y pagar (docs/HACER.md), igual: solo si saben enseñarlo todas las pestañas. Aquí sí; en los minijuegos, no.
 import { knowsFormat, savedFormats } from '../../../shared/formats.js';
 import { wantsTap } from '../../../shared/maps.js';
 import { BOARD_CONFIG, BOARD_ERRORS, answerMs } from '../../../shared/tablero/online.js';

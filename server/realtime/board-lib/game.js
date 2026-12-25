@@ -19,6 +19,7 @@ import { MAPS } from '../../../shared/tablero/mapas/datos.js';
 import { drawHops, resolveChoice, resolveVote } from '../../../shared/tablero/eleccion-reglas.js';
 import { BOARD_ERRORS, BOARD_MODE, BOARD_POINTS, BOARD_TIMES, C2S, GAME_PHASES, S2C, animMs, mergeConfig } from '../../../shared/tablero/online.js';
 import { isNewFormat } from '../../../shared/formats.js';
+import { isHands } from '../../../shared/hands.js';
 import { errors } from '../../lib/errors.js';
 import { isTap } from '../../services/maps.js';
 import { rtError } from '../lib/config.js';
@@ -332,10 +333,11 @@ export function createGame(hub) {
     if (checkOver(room)) return undefined;
     return hub.broadcast(room, { t: S2C.answered, seq: game.seq, answered: [...question.answered], closing: question.closing, endsAt: game.endsAt });
   }
-  /** Quien juega ya ha contestado (o se ha ido): a los demás les quedan 5 segundos, o 9 si a alguno le falta una que da más trabajo. */
+  /** Quien juega ya ha contestado (o se ha ido): a los demás les quedan 5 segundos, 9 si a alguno le falta una que da más trabajo, o 15 si tiene que poner el reloj o pagar. */
   function hurryOthers(room) {
-    const { game } = room, hands = unanswered(room).some(([, mine]) => isNewFormat(mine.q.t) || mine.question.image || mine.question.optionImages);
-    const ms = hands ? Math.max(hub.timings.othersMs, hub.timings.othersHandsMs) : hub.timings.othersMs, soon = ctx.now() + ms;
+    const { game } = room, { othersMs, othersHandsMs, othersDoingMs } = hub.timings;
+    const least = ([, { q, question }]) => (isHands(q) ? othersDoingMs : isNewFormat(q.t) || question.image || question.optionImages ? othersHandsMs : 0);
+    const ms = Math.max(othersMs, ...unanswered(room).map(least)), soon = ctx.now() + ms;
     game.question.closing = true;
     if (room.halted || game.endsAt <= soon) return;
     game.endsAt = Math.round(soon);

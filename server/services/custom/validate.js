@@ -4,9 +4,10 @@
 // que la importación pueda informar fila a fila sin lanzar.
 import { LIMITS as OFFICIAL_LIMITS, TRICK_OPTION } from '../../../tools/validate-packs.mjs';
 import { FORMAT_LIMITS, TEACHER_FORMATS, isNewFormat } from '../../../shared/formats.js';
+import { isHands } from '../../../shared/hands.js';
 import { SOUND_LIMITS } from '../../../shared/sounds.js';
 import { checkFormat } from './formats.js';
-import { NO_MAPS_YET, checkText, cleanText, fail, fillNames, normalizeText, shownName } from './text.js';
+import { NO_HANDS_YET, NO_MAPS_YET, checkText, cleanText, fail, fillNames, normalizeText, shownName } from './text.js';
 
 export { cleanText, findBadWord, normalizeText } from './text.js';
 
@@ -118,8 +119,8 @@ function checkOptions(options, errors, names = []) {
  */
 export function validateQuestion(raw, checkImage = () => ({ error: 'Esa imagen no vale.' }), checkSound = () => ({ error: 'Ese sonido no vale.' })) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, errors: [fail('question', 'La pregunta no tiene el formato correcto.')] };
-  // Tocar el mapa, todavía no: ni la tabla ni el editor lo admiten (docs/MAPAS.md §9).
-  if (isNewFormat(raw.t) && !TEACHER_FORMATS.includes(raw.t)) return { ok: false, errors: [fail('t', NO_MAPS_YET)] };
+  // Tocar el mapa, poner el reloj y pagar, todavía no: ni la tabla ni el editor los admiten (docs/MAPAS.md §9 y docs/HACER.md §11).
+  if (isNewFormat(raw.t) && !TEACHER_FORMATS.includes(raw.t)) return { ok: false, errors: [fail('t', isHands(raw) ? NO_HANDS_YET : NO_MAPS_YET)] };
   const errors = [];
   // Los paquetes propios se quedan con Fácil, Media y Difícil (la tabla custom_questions tampoco admite Experto). En una sala
   // en Experto sus preguntas salen igualmente: la selección completa con la dificultad más cercana (la 3).

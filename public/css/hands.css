@@ -1,0 +1,445 @@
+/* TriviGalaxia — poner el reloj (js/ui/clock.js) y pagar con monedas (js/ui/pay.js): esfera, agujas, cifras, monedero, bandeja y miniaturas. */
+
+:root { --short: #F0524B; --short-lo: #A81E19; --long: #3D83F5; --long-lo: #1546A8; --hand-ok: #21B97A; --hand-ok-lo: #075C36; --hand-bad-lo: #96102F; }
+
+/* ------------------------------------------------------------------ */
+/* Frase de la corrección y reparto de la clase                        */
+/* ------------------------------------------------------------------ */
+.hnd-say {
+  display: flex; align-items: flex-start; gap: .55rem; margin: 0; padding: .5rem .95rem .55rem .6rem; border-radius: var(--r-lg); background: rgba(3, 5, 25, .62); box-shadow: inset 0 0 0 2px var(--line-strong);
+  color: var(--text); font: 600 clamp(1.05rem, .85rem + .5vw, 1.55rem)/1.28 var(--font-display); text-align: left;
+}
+.hnd-say b { font-weight: 700; }
+.hnd-say.is-ok { box-shadow: inset 0 0 0 2.5px var(--ok); } .hnd-say.is-bad { box-shadow: inset 0 0 0 2.5px var(--bad); }
+.hnd-say__mark { flex: none; display: grid; place-items: center; width: 1.65rem; height: 1.65rem; margin-top: -.08rem; border-radius: 50%; background: var(--hand-ok-lo); color: #fff; box-shadow: 0 0 0 2px #fff; }
+.hnd-say.is-bad .hnd-say__mark { background: var(--hand-bad-lo); } .hnd-say.is-plain .hnd-say__mark { display: none; } .hnd-say.is-plain { padding-left: .95rem; }
+.hnd-say__mark > svg { width: 1rem; height: 1rem; }
+.hnd-say__good { color: #A9F5CB; }
+
+.hnd-tally { display: grid; align-content: center; gap: .55rem; margin: 0; padding: 0; list-style: none; min-width: 0; width: 100%; }
+.hnd-tally__row { position: relative; display: flex; align-items: center; gap: .8rem; min-height: 2.9em; padding: .25em 1em .25em .3em; overflow: hidden; border-radius: 1rem; background: rgba(3, 5, 25, .55); box-shadow: inset 0 0 0 2px var(--line-strong); font: 600 clamp(1.1rem, .6rem + .95vw, 1.9rem)/1.1 var(--font-display); }
+.hnd-tally__row > * { position: relative; z-index: 1; }
+.hnd-tally__bar { position: absolute !important; z-index: 0 !important; inset: 0 auto 0 0; width: calc(var(--w) * 100%); background: rgba(255, 255, 255, .17); border-radius: inherit; }
+.hnd-tally__row.is-ok { box-shadow: inset 0 0 0 3px var(--ok); } .hnd-tally__row.is-ok .hnd-tally__bar { background: rgba(33, 185, 122, .5); }
+.hnd-tally__n { flex: none; display: grid; place-items: center; min-width: 2em; height: 2em; padding-inline: .3em; border-radius: var(--r-pill); background: #fff; color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.hnd-tally__text { display: flex; align-items: center; gap: .5rem; min-width: 0; overflow-wrap: anywhere; }
+.hnd-tally__ok { flex: none; display: grid; place-items: center; width: 1.35em; height: 1.35em; border-radius: 50%; background: var(--hand-ok-lo); color: #fff; box-shadow: 0 0 0 2px #fff; } .hnd-tally__ok > svg { width: .85em; height: .85em; }
+.hnd-tally__rest { padding-left: .6rem; color: var(--text-dim); font: 600 var(--fs-md)/1.2 var(--font-display); }
+
+/* ------------------------------------------------------------------ */
+/* Reloj de agujas                                                     */
+/* ------------------------------------------------------------------ */
+.clk-box { --clk-max: min(54vh, 32rem); position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'room' 'tools' 'line'; gap: .6rem; justify-items: center; min-width: 0; width: 100%; }
+.clk__room { grid-area: room; display: grid; place-items: center; min-width: 0; min-height: 0; width: 100%; }
+.clk {
+  position: relative; width: min(100%, var(--clk-max)); aspect-ratio: 1; border-radius: 50%; color: #1D1747; touch-action: none; cursor: pointer; container-type: inline-size;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+.is-locked .clk, .fmt--board .clk { touch-action: auto; cursor: default; }
+.clk.is-held { cursor: grabbing; }
+.clk__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 6px 0 #B98A06) drop-shadow(0 12px 14px rgba(3, 5, 25, .5)); }
+.clk__num { font: 700 19px/1 var(--font-display); fill: #1D1747; }
+.clk__num--roman { font-size: 15.5px; letter-spacing: -.6px; }
+
+.clk__hand { --hc: var(--short); --hc-lo: var(--short-lo); transition: opacity var(--t-fast); }
+.clk__hand--long { --hc: var(--long); --hc-lo: var(--long-lo); }
+.clk__fill { fill: var(--hc); stroke: #1D1747; stroke-width: 2.6; stroke-linejoin: round; }
+.clk__ring-in { fill: rgba(255, 255, 255, .28); }
+.clk__ring { fill: none; stroke: var(--hc); stroke-width: 5.6; paint-order: stroke; }
+.clk__hand--long .clk__ring { filter: drop-shadow(0 0 .8px #1D1747) drop-shadow(0 0 .8px #1D1747); }
+/* la aguja elegida lleva un aro doble que late: se ve sin fijarse en el color */
+.clk__halo { fill: none; stroke: #1D1747; stroke-width: 7; opacity: 0; }
+.clk[data-hand='short'] .clk__hand--short:not(.is-ghost) .clk__halo, .clk[data-hand='long'] .clk__hand--long:not(.is-ghost) .clk__halo { opacity: 1; stroke: #fff; stroke-width: 4.4; filter: drop-shadow(0 0 1.4px #1D1747) drop-shadow(0 0 1.4px #1D1747); }
+.is-revealed .clk__halo, .is-locked .clk__halo, .fmt--board .clk__halo { opacity: 0 !important; }
+.clk.is-held .clk__halo { stroke: var(--accent) !important; }
+.is-ghost .clk__fill { fill: #DDE0EE; stroke: #8086A8; stroke-width: 2; } .is-ghost .clk__ring { stroke: #C3C7DB; filter: drop-shadow(0 0 .7px #5F6588) drop-shadow(0 0 .7px #5F6588) !important; } .is-ghost .clk__ring-in { fill: none; }
+.is-there .clk__hand:not(.is-ghost) { --hc: var(--hand-ok); }
+
+.clk__names, .clk__marks, .dig__marks { position: absolute; inset: 0; pointer-events: none; }
+.clk__names > span { position: absolute; translate: -50% -50%; font-family: var(--font-display); font-weight: 700; line-height: 1; }
+.clk__h { font-size: max(13px, 8.6cqw); color: #fff; margin-top: -.6cqw; }
+.clk__min { display: none; }
+.clk__slider { position: absolute; width: max(44px, 17.4cqw); height: max(44px, 17.4cqw); translate: -50% -50%; border-radius: 50%; pointer-events: none; outline: none; }
+.clk__slider:focus-visible { box-shadow: 0 0 0 3px #1D1747, 0 0 0 7px var(--focus), 0 0 0 9px #1D1747; }
+.clk__mark { position: absolute; translate: -50% -50%; display: grid; place-items: center; width: max(1.5rem, 9cqw); height: max(1.5rem, 9cqw); border-radius: 50%; background: var(--hand-ok-lo); color: #fff; box-shadow: 0 0 0 .15rem #fff, 0 .15rem .4rem rgba(3, 5, 25, .5); z-index: 2; }
+.clk__mark.is-bad { background: var(--hand-bad-lo); z-index: 1; }
+.clk__mark > svg { width: 62%; height: 62%; }
+.clk__note { position: absolute; top: 12%; translate: -50% 0; font: 700 clamp(1.6rem, 12cqw, 3rem)/1 var(--font-display); color: #FFF3B0; text-shadow: 0 2px 0 #1D1747, 0 0 6px #1D1747; }
+
+/* botones: menos · qué aguja · más */
+.clk__tools { grid-area: tools; display: flex; align-items: stretch; justify-content: center; gap: .5rem; max-width: 100%; }
+.clk__pick {
+  display: flex; align-items: center; gap: .5rem; min-width: 0; min-height: 3rem; padding: .3rem .85rem .3rem .6rem; border: .2rem solid transparent; border-radius: 1.1rem; cursor: pointer; background: rgba(3, 5, 25, .5); box-shadow: inset 0 0 0 2px var(--line-strong); color: var(--text);
+  font: 700 var(--fs-md)/1.02 var(--font-display); text-align: left; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.clk__pick small { display: block; font: 700 .82rem/1.1 var(--font-body); opacity: .85; }
+.clk__pick > i { flex: none; width: .82rem; height: 1.6rem; border-radius: 5px; background: var(--short); box-shadow: 0 0 0 2px #fff; }
+.clk__pick--long > i { width: .42rem; height: 2.1rem; background: var(--long); }
+.clk__pick[aria-pressed='true'] { border-color: #1D1747; background: #fff; color: var(--ink); box-shadow: 0 0 0 .2rem var(--accent), 0 .4rem .8rem rgba(3, 5, 25, .4); }
+.clk__pick:focus-visible { outline: 4px solid var(--focus); outline-offset: 4px; }
+.clk__pick:disabled { opacity: .6; cursor: default; }
+.clk__sign { min-width: 3.3rem; min-height: 3rem; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.clk__sign .btn__label { font: 700 2rem/.8 var(--font-display); }
+.clk-box > .hnd-say { grid-area: line; }
+
+/* pizarra: a un lado el reloj y al otro lo que ha contestado la clase */
+.clk__votes { min-width: 0; display: grid; gap: .8rem; align-content: center; width: 100%; }
+.clk__answer { display: flex; align-items: center; gap: .6rem; margin: 0; font: 700 clamp(1.4rem, .7rem + 1.6vw, 2.8rem)/1.12 var(--font-display); color: #A9F5CB; }
+.clk__answer > svg { flex: none; width: 1.1em; height: 1.1em; }
+
+/* ------------------------------------------------------------------ */
+/* Reloj digital                                                       */
+/* ------------------------------------------------------------------ */
+.dig { --d: min(8.5rem, 23vw); position: relative; display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: 'hu mu' 'case case' 'hd md'; gap: .55rem calc(var(--d) * .5); justify-items: center; }
+.dig__case { grid-area: case; position: relative; display: grid; gap: .3rem; padding: calc(var(--d) * .13); border: 3px solid #1D1747; border-radius: calc(var(--d) * .24); background: linear-gradient(180deg, #A581FF, #8A5CF0 40%); box-shadow: 0 calc(var(--d) * .07) 0 #5A2FBF, 0 1.1rem 1.6rem rgba(3, 5, 25, .45); }
+.dig__screen { display: inline-flex; align-items: center; gap: calc(var(--d) * .06); padding: calc(var(--d) * .11) calc(var(--d) * .14); border: 3px solid #1D1747; border-radius: calc(var(--d) * .14); background: #131A38; }
+.dig__pair { display: inline-flex; gap: calc(var(--d) * .045); }
+.dig__digit { display: block; height: var(--d); width: calc(var(--d) * .5714); overflow: visible; transform: skewX(-4deg); }
+.dig__seg { fill: #38E2B0; opacity: .1; transition: opacity 90ms; } .dig__seg.is-on { opacity: 1; }
+.dig__colon { display: grid; gap: calc(var(--d) * .24); padding-inline: calc(var(--d) * .03); } .dig__colon i { width: calc(var(--d) * .115); height: calc(var(--d) * .115); border-radius: 25%; background: #38E2B0; }
+.dig__spin { display: inline-flex; padding: calc(var(--d) * .04); border-radius: calc(var(--d) * .1); outline: none; }
+.dig__spin:focus-visible { box-shadow: 0 0 0 4px var(--focus); background: rgba(255, 255, 255, .1); }
+.dig__kind { position: absolute; right: calc(var(--d) * .26); top: calc(var(--d) * .015); padding: .12rem .5rem; border-radius: var(--r-pill); background: #1D1747; color: #fff; font: 700 max(.8rem, calc(var(--d) * .115))/1.1 var(--font-display); }
+.dig__keys { display: flex; gap: .5rem; }
+.dig__keys.is-up { grid-row: 1; } .dig__keys.is-down { grid-row: 3; } .dig__keys--hour { grid-column: 1; } .dig__keys--minute { grid-column: 2; }
+.dig__key { min-width: 3.6rem; min-height: 3rem; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.dig__key .btn__face { gap: .3rem; padding-inline: .7rem; }
+.dig__key svg { width: 1.5rem; height: 1.5rem; }
+.is-revealed .dig__keys { display: none; }
+.is-there .dig__screen { box-shadow: 0 0 0 4px var(--ok), 0 0 2rem rgba(33, 185, 122, .7); } .is-there .dig__seg, .is-there .dig__colon i { fill: #7CF5B4; background-color: #7CF5B4; } .is-there .dig__colon i { background: #7CF5B4; }
+.is-revealed .dig { padding-top: 1.6rem; }
+.dig__ok, .dig__was { position: absolute; display: inline-flex; align-items: center; gap: .4rem; color: #fff; box-shadow: 0 0 0 3px #fff, 0 .3rem .7rem rgba(3, 5, 25, .5); }
+.dig__ok { right: -.6rem; top: 1rem; width: clamp(1.7rem, calc(var(--d) * .42), 2.6rem); height: clamp(1.7rem, calc(var(--d) * .42), 2.6rem); justify-content: center; border-radius: 50%; background: var(--hand-ok-lo); } .dig__ok > svg { width: 62%; height: 62%; }
+.dig__was { left: -.4rem; top: 0; padding: .3rem .85rem .35rem .5rem; border-radius: var(--r-pill); background: var(--hand-bad-lo); font: 700 clamp(1rem, calc(var(--d) * .3), 1.9rem)/1.1 var(--font-display); font-variant-numeric: tabular-nums; } .dig__was > svg { width: 1em; height: 1em; } .dig__was > span { text-decoration: line-through 3px; }
+
+/* ------------------------------------------------------------------ */
+/* Monedas y billetes                                                  */
+/* ------------------------------------------------------------------ */
+.piece { position: absolute; display: block; filter: drop-shadow(0 2px 0 rgba(29, 23, 71, .55)) drop-shadow(0 3px 3px rgba(3, 5, 25, .3)); pointer-events: none; }
+.piece__svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.piece__text { font-family: var(--font-display); font-weight: 700; }
+.piece-row { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem; max-width: 100%; }
+.piece-fan { position: relative; display: block; flex: none; }
+
+.pay { --pay-h: min(62vh, 34rem); position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: .6rem; width: 100%; height: var(--pay-h); min-width: 0; min-height: 0; }
+.pay__tray, .pay__purse { display: flex; flex-direction: column; min-width: 0; min-height: 0; border: 3px solid #1D1747; border-radius: 1.4rem; padding: .45rem .7rem .6rem; }
+.pay__tray { background: linear-gradient(180deg, #E8F1FF, #C9DBFA); box-shadow: inset 0 .35rem 0 #A9C1EC, inset 0 0 0 3px #fff, 0 .4rem 0 #7E93C4, 0 .9rem 1.3rem rgba(3, 5, 25, .4); color: var(--ink); transition: box-shadow var(--t-fast); }
+.pay__tray.is-over { box-shadow: inset 0 .35rem 0 #A9C1EC, inset 0 0 0 5px var(--accent), 0 0 0 5px var(--accent), 0 .9rem 1.3rem rgba(3, 5, 25, .4); }
+.pay__purse { background: linear-gradient(180deg, #C4794A, #A65B30); box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .25), 0 .4rem 0 #713A1B, 0 .9rem 1.3rem rgba(3, 5, 25, .4); }
+.pay__purse::before { content: ''; position: absolute; inset: 0; pointer-events: none; }
+.pay__purse.is-catching { animation: pay-catch .4s var(--e-out); }
+@keyframes pay-catch { 45% { transform: translateY(4px) scale(1.012, .985); } }
+.pay__head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; min-height: 1.75rem; font: 700 var(--fs-md)/1.1 var(--font-display); }
+.pay__purse .pay__head { color: #fff; text-shadow: 0 1px 2px rgba(3, 5, 25, .7); }
+.pay__name { opacity: .85; }
+.pay__have { display: inline-flex; align-items: center; gap: .4rem; }
+.pay__sum { font-weight: 700; font-size: 1.12em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pay__on { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: center; gap: 8px; min-width: 0; min-height: 44px; contain: size; }
+.pay__on.is-tight { gap: 1px 8px; }
+.pay__empty { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 2rem 1rem .6rem; color: #41507E; font: 600 var(--fs-md)/1.15 var(--font-display); text-align: center; pointer-events: none; }
+.pay__tray { position: relative; }
+.pay__piles { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; justify-content: center; gap: 8px; min-width: 0; }
+.pay-pile, .pay-group { position: relative; flex: none; padding: 0; border: 0; background: none; color: inherit; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+button.pay-pile, button.pay-group { cursor: grab; touch-action: none; border-radius: .9rem; }
+button.pay-pile:focus-visible, button.pay-group:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; box-shadow: 0 0 0 2px #1D1747; }
+.pay-pile__stack { position: absolute; inset: 0; }
+.pay-pile__stack > .piece { left: 50%; top: 0; translate: -50% 0; z-index: 3; transition: transform var(--t-fast) var(--e-back); }
+.pay-pile__stack > .piece:nth-child(2) { margin: 3px 0 0 2.5px; z-index: 2; } .pay-pile__stack > .piece:nth-child(3) { margin: 6px 0 0 5px; z-index: 1; }
+@media (hover: hover) { button.pay-pile:not(.is-empty):hover .piece:first-child { transform: translateY(-4px); } }
+button.pay-pile:not(.is-empty):active .piece:first-child { transform: scale(.93); }
+.pay-pile__n { position: absolute; right: -8px; bottom: -7px; z-index: 4; padding: .14em .34em; border-radius: var(--r-pill); background: #1D1747; color: #fff; box-shadow: 0 0 0 2px #fff; font: 700 clamp(.95rem, calc(var(--unit, 60px) * .2), 1.4rem)/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.pay-pile__n:empty { display: none; }
+.pay-pile.is-empty { cursor: default; } .pay-pile.is-empty .piece { opacity: .28; filter: grayscale(1); }
+.pay-pile.is-lifted:not(.is-empty) .piece:first-child, .pay-group.is-lifted .piece:nth-last-child(2) { opacity: .3; }
+.pay-group > .piece { top: 50%; translate: 0 -50%; }
+.pay-group__n { position: absolute; right: -4px; top: -6px; z-index: 4; padding: .16em .4em; border-radius: var(--r-pill); background: var(--long-lo); color: #fff; box-shadow: 0 0 0 2px #fff; font: 700 clamp(.95rem, calc(var(--unit, 60px) * .2), 1.4rem)/1 var(--font-display); }
+.pay-group__n:empty { display: none; }
+.pay-ghost { position: fixed; left: 0; top: 0; z-index: 9000; filter: drop-shadow(0 10px 8px rgba(3, 5, 25, .45)); }
+
+/* corrección */
+.is-revealed .pay__on { contain: none; }
+.fmt--pay.is-revealed .pay { grid-template-rows: auto minmax(0, 1fr); }
+.fmt--pay.is-revealed .pay:not(.has-votes):has(> .pay__tray[hidden]) { grid-template-rows: minmax(0, 1fr); }      /* sin contestar no hay bandeja */
+.is-revealed .pay__on { min-height: 0; padding-block: .2rem; }
+.pay__mark:empty { display: none; } .pay__mark { display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--hand-ok-lo); color: #fff; } .pay__mark > svg { width: 1.05rem; height: 1.05rem; }
+.is-right .pay__tray { box-shadow: inset 0 0 0 4px var(--hand-ok), 0 .4rem 0 #7E93C4, 0 .9rem 1.3rem rgba(3, 5, 25, .4); }
+.is-wrong .pay__tray { box-shadow: inset 0 0 0 4px var(--bad), 0 .4rem 0 #7E93C4, 0 .9rem 1.3rem rgba(3, 5, 25, .4); } .is-wrong .pay__mark { background: var(--hand-bad-lo); } .is-wrong .pay__sum { color: #8A1230; }
+.pay__after { display: flex; flex-direction: column; gap: .55rem; align-items: stretch; justify-content: flex-start; min-width: 0; min-height: 0; }
+.pay__good { display: flex; flex-direction: column; align-items: center; gap: .35rem; min-height: 0; }
+.pay__goodname { display: flex; align-items: center; gap: .5rem; margin: 0; font: 700 var(--fs-lg)/1.1 var(--font-display); color: #A9F5CB; }
+.pay__goodmark { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--hand-ok-lo); color: #fff; box-shadow: 0 0 0 2px #fff; } .pay__goodmark > svg { width: .95rem; height: .95rem; }
+.is-revealed .pay__good { flex: 1 1 auto; justify-content: center; }
+.pay__way { width: 100%; display: grid; place-items: center; }
+.register { flex: 1 1 0; width: min(20rem, 100%); max-height: 15rem; min-height: 4.6rem; overflow: visible; filter: drop-shadow(0 6px 8px rgba(3, 5, 25, .45)); }
+.register__sum { font-family: var(--font-display); font-weight: 700; }
+
+/* ------------------------------------------------------------------ */
+/* Miniaturas: informes, repasos y resultados                          */
+/* ------------------------------------------------------------------ */
+.handsthumb { --thumb: 4.5rem; display: inline-grid; place-items: center; flex: none; padding: .15rem; border: 0; background: none; color: inherit; }
+.handsthumb--xs { --thumb: 3rem; }
+.handsthumb--md { --thumb: 7rem; } .handsthumb--lg { --thumb: 11rem; }
+.handsthumb .clkthumb__svg { display: block; width: var(--thumb); height: var(--thumb); overflow: visible; }
+.clkthumb__svg.is-ok .clk__rim { fill: var(--hand-ok); } .clkthumb__svg.is-bad .clk__rim { fill: var(--bad); }
+.clkthumb__dig { --d: calc(var(--thumb, 4.5rem) * .46); display: inline-block; } .clkthumb__dig .dig__screen { padding: calc(var(--d) * .2) calc(var(--d) * .22); border-width: 2px; }
+.clkthumb__dig.is-ok .dig__screen { box-shadow: 0 0 0 .2rem var(--hand-ok); } .clkthumb__dig.is-bad .dig__screen { box-shadow: 0 0 0 .2rem var(--bad); }
+.handsthumb--zoom { cursor: zoom-in; border-radius: .8rem; transition: transform var(--t-fast) var(--e-back); } .handsthumb--zoom:hover { transform: scale(1.05); } .handsthumb--zoom:focus-visible { outline: 4px solid var(--focus); outline-offset: 3px; }
+.handsthumb .piece-row { gap: .25rem; }
+.fmtans--hands { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .9rem; }
+.modal--hands { width: auto; max-width: min(96vw, 64rem); } .modal--hands .fmt { width: min(86vw, 52rem); margin-inline: auto; } .modal--hands .clk-box { --clk-max: 58vh; } .modal--hands .pay { height: auto; }
+.modal-hands__q { margin: 0 0 .9rem; padding-inline: 1.6rem; font: 600 var(--fs-xl)/1.2 var(--font-display); }
+
+/* ------------------------------------------------------------------ */
+/* Partida, sala y clase: el reloj o el monedero, lo más grande que quepa */
+/* ------------------------------------------------------------------ */
+.gplay.is-hands .gplay__bottom { z-index: 6; }
+.gplay.is-hands .fmt { gap: .5rem; }
+.gplay.gplay.is-hands :is(.partida-answers, .sala-answers, .fmt-host) { flex: 1 1 auto; }
+.gplay.is-hands .clk-box { flex: 1 1 auto; grid-template-rows: minmax(0, 1fr) auto auto; min-height: 0; }
+.gplay.is-hands .clk__room { container-type: size; min-height: var(--room-min, 13rem); }
+.gplay.is-hands .clk { width: min(100cqw, 100cqh); }
+.gplay.is-hands .dig { --d: min(12rem, (100cqw - 1.5rem) / 3.45, (100cqh - 8.4rem) / 1.55); }
+.gplay.is-hands .is-revealed .dig { --d: min(12rem, (100cqw - 2.5rem) / 3.45, (100cqh - 3.6rem) / 1.55); }
+.gplay.is-hands .pay { flex: 1 1 auto; height: auto; min-height: var(--room-min, 19rem); }
+/* de pie, en móvil */
+@media (max-width: 40rem) {
+  .gplay.is-hands .gplay__stage { padding-inline: .5rem; }
+  .gplay.is-hands .gplay__col { gap: .6rem; }
+  .gplay.is-hands .qcard { padding-block: 1rem 1.5rem; }
+}
+@media (max-width: 55.99rem) { .gplay.is-hands.has-qimg:not(.is-board) .qcard { flex: none; } }
+/* con dibujo (el reloj del que se copia la hora): pequeño, que para verlo bien está la lupa */
+.gplay.is-hands.has-qimg:not(.is-board) .qcard:not(.is-explained) .qcard__pic { --qpic: clamp(6.2rem, 17vh, 11rem); flex-grow: 0; }
+/* móviles bajos: los botones van en las esquinas que deja libres la esfera, y el reloj se queda con todo el alto */
+@media (max-width: 40rem) and (max-height: 46rem) and (orientation: portrait), (max-height: 30rem) and (orientation: landscape) {
+  .gplay.is-hands .clk-box:not(.is-digital) { display: block; position: relative; }
+  .gplay.is-hands .fmt:not(.is-revealed) .clk-box:not(.is-digital) > .clk__room { height: 100%; }
+  .gplay.is-hands .clk__tools { display: contents; }
+  .gplay.is-hands .clk__tools[hidden] { display: none; }
+  .gplay.is-hands .clk__tools > * { position: absolute; z-index: 2; }
+  .gplay.is-hands .clk__sign { bottom: 0; min-width: 3.3rem; } .gplay.is-hands .clk__sign:first-child { left: 0; } .gplay.is-hands .clk__sign:last-child { right: 0; }
+  .gplay.is-hands .clk__pick { top: 0; flex-direction: column; justify-content: center; gap: .2rem; width: 3.6rem; min-height: 3.6rem; padding: .15rem; font-size: .8rem; text-align: center; }
+  .gplay.is-hands .clk__pick--short { left: .1rem; } .gplay.is-hands .clk__pick--long { right: .1rem; }
+  .gplay.is-hands .clk__pick small { display: none; } .gplay.is-hands .clk__pick > i { height: 1.1rem; } .gplay.is-hands .clk__pick--long > i { height: 1.6rem; }
+}
+/* digital en pantallas pequeñas: los botones, en una fila debajo, y las cifras se quedan con el resto */
+@media (max-width: 40rem), (max-height: 30rem) {
+  .gplay.is-hands .dig { grid-template-columns: auto auto auto auto; gap: .6rem .45rem; --d: min(12rem, (100cqw - 1.2rem) / 3.45, (100cqh - 5rem) / 1.55); }
+  .gplay.is-hands .dig__case { grid-area: 1 / 1 / 2 / 5; }
+  .gplay.is-hands .dig__keys { grid-row: 2; gap: .35rem; } .gplay.is-hands .dig__keys.is-up { flex-direction: row-reverse; }
+  .gplay.is-hands .dig__keys--hour.is-down { grid-column: 1; } .gplay.is-hands .dig__keys--hour.is-up { grid-column: 2; margin-right: .5rem; } .gplay.is-hands .dig__keys--minute.is-down { grid-column: 3; } .gplay.is-hands .dig__keys--minute.is-up { grid-column: 4; }
+  .gplay.is-hands .dig__key { min-width: 2.9rem; min-height: 3rem; } .gplay.is-hands .dig__key .btn__face { gap: .1rem; padding-inline: .3rem; }
+  .gplay.is-hands .dig:not(:has(.dig__keys--minute > :nth-child(2))) .dig__key { min-width: 3.9rem; }
+  .gplay.is-hands .is-revealed .dig { --d: min(12rem, (100cqw - 2.5rem) / 3.45, (100cqh - 3rem) / 1.55); }      /* corregido ya no hay botones: ese alto es para las cifras */
+}
+/* corregido, en un móvil bajo: la frase, al lado del reloj */
+@media (max-width: 40rem) and (max-height: 46rem) and (orientation: portrait), (max-height: 30rem) and (orientation: landscape) {
+  .gplay.is-hands .is-revealed .clk-box, .gplay.is-hands .is-revealed .clk-box:not(.is-digital) { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); grid-template-areas: 'room line'; grid-template-rows: minmax(0, 1fr); align-items: center; gap: .6rem; }
+  .gplay.is-hands .is-revealed .clk-box > .clk__room { align-self: stretch; height: auto; min-height: 9.5rem; } .gplay.is-hands .is-revealed .clk-box > .hnd-say { padding: .45rem .6rem .5rem; font-size: .98rem; line-height: 1.2; }
+  .gplay.is-hands .is-revealed .clk-box.is-digital { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'room' 'line'; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; }
+  .gplay.is-hands .is-revealed .clk-box.is-digital > .clk__room { min-height: 6.4rem; }
+  .large-text .gplay.is-hands .is-revealed .hnd-say.hnd-say { font-size: .88rem; padding: .3rem .5rem .35rem; } .large-text .gplay.is-hands .qcard .qcard__explain { font-size: .9rem; padding: .35rem .6rem .4rem; } .large-text .gplay.is-hands .qcard__explain b { font-size: 1.05rem; }
+  .large-text .gplay.is-hands .qcard :is(.qcard__explain-icon, .gu-posado) { display: none !important; } .large-text .gplay.is-hands .qcard .qcard__text { font-size: 1.05rem; }
+  .gplay.is-hands .is-revealed .hnd-say__mark { width: 1.35rem; height: 1.35rem; }
+}
+@media (max-width: 40rem) and (max-height: 46rem) and (orientation: portrait) {
+  .gplay.is-hands .pay { gap: .45rem; } .gplay.is-hands :is(.pay__tray, .pay__purse) { padding: .25rem .5rem .4rem; } .gplay.is-hands .pay__purse .pay__head { display: none; } .gplay.is-hands .pay__piles { padding-top: .35rem; }
+  .gplay.is-hands .is-revealed .pay__tray .pay__head { min-height: 0; } .gplay.is-hands .is-revealed .pay__tray .pay__name { display: none; } .gplay.is-hands .is-revealed .pay__have { margin-left: auto; }
+  .gplay.is-hands .gplay__bottom > .btn { --btn-h: 3.2rem; } .gplay.is-hands .qcard .qcard__explain { padding: .45rem .7rem .5rem; font-size: .98rem; line-height: 1.25; }
+  .large-text .gplay.is-hands .is-revealed .pay__tray .pay__head { display: none; }
+  .large-text .gplay.is-hands .pay__good:has(.pay__way) { flex-direction: row; gap: .3rem; } .large-text .gplay.is-hands .pay__goodname { flex: 0 1 4.6rem; font-size: .85rem; } .large-text .gplay.is-hands .pay__goodmark { display: none; } .large-text .gplay.is-hands .pay__way .piece-row { gap: .2rem; } .large-text .gplay.is-hands .pay__way { flex: 1 1 0; width: auto; min-width: 0; }
+  .gplay.is-hands .pay__after .hnd-say { font-size: .98rem; padding-block: .35rem .4rem; } .gplay.is-hands .pay__after { gap: .4rem; }
+  .gplay.is-hands .gplay__col { gap: .45rem; } .gplay.is-hands .gplay__bottom { min-height: 0; gap: .5rem; }
+  .gplay.is-hands .qcard { padding: .75rem .9rem 1.3rem; } .gplay.is-hands .qcard .qcard__text { font-size: 1.2rem; line-height: 1.15; }
+  .gplay.is-hands.is-snug .fmt__hint { display: none; } .gplay.is-hands .fmt__actions .btn { --btn-h: 3.1rem; }
+  .large-text .gplay.is-hands .gplay__stage { padding-top: 1.6rem; } .large-text .gplay.is-hands .gplay__bottom { gap: .35rem; }
+  .gplay.is-hands { --room-min: 13rem; } .gplay.is-hands[data-format='pay'] { --room-min: 16rem; } .large-text .gplay.is-hands[data-format='pay'] { --room-min: 14.2rem; } .large-text .gplay.is-hands .fmt--pay.is-revealed { --room-min: 11.8rem; }
+  .gplay.is-hands :is(.qcard__top, .powerup__name) { display: none; }
+  .gplay.is-hands .partida-boss { padding-block: 0; min-height: 0; } .gplay.is-hands .partida-boss__art { width: 1.9rem; height: 1.9rem; }
+  .gplay.is-hands .partida-boss__name, .large-text .gplay.is-hands .partida-boss { display: none; }
+  .gplay.is-hands.has-qimg:not(.is-board) .qcard:not(.is-explained) .qcard__pic { --qpic: 5.6rem; }
+  /* con dibujo: al lado del enunciado, y el monedero o los botones del reloj se ven enteros */
+  .gplay.is-hands.has-qimg:not(.is-board) .qcard:not(.is-explained) { display: grid; grid-template-columns: minmax(0, 1fr) 6.2rem; align-items: center; column-gap: .4rem; padding-bottom: .9rem; }
+  .gplay.is-hands.has-qimg:not(.is-board) .qcard > .qcard__text { grid-column: 1; grid-row: 1; }
+  .gplay.is-hands.has-qimg:not(.is-board) .qcard > .qcard__pic { grid-column: 2; grid-row: 1; height: var(--qpic); }
+  .gplay.is-hands.has-qimg:not(.is-board) .qcard.is-explained { display: grid; grid-template-columns: minmax(0, 1fr) 4.4rem; align-items: center; gap: .3rem .4rem; }
+  .gplay.is-hands.has-qimg:not(.is-board) .qcard.is-explained > .qcard__pic { --qpic: 4rem; }
+  .gplay.is-hands.has-qimg:not(.is-board) .qcard.is-explained .qcard__loupe { display: none; }      /* tapaba el dibujo, que se amplía igual al tocarlo */
+  .gplay.is-hands.has-qimg:not(.is-board) .qcard.is-explained > .qcard__explain { grid-column: 1 / -1; }
+}
+/* tumbado (ordenador, pizarra, tableta de lado; el móvil de lado ya lo reparte css/formats.css): a la izquierda el enunciado y los botones; a la derecha, el reloj o el monedero */
+@media (min-width: 56rem) and (min-height: 30.01rem) {      /* .gplay.gplay.gplay: por delante del reparto con imagen de css/picture.css y css/formats.css */
+  .gplay.is-hands { --hnd-w: min(62vw, 100vh - 1rem); }
+  .gplay.is-hands[data-format='pay'] { --hnd-w: 60vw; }
+  .gplay.is-hands:not(.is-board) .gplay__stage { padding: 2.1rem clamp(1rem, 2vw, 2.4rem) .8rem; align-items: stretch; }
+  .gplay.gplay.gplay.is-hands:not(.is-board) .gplay__col { display: grid; max-width: 104rem; grid-template-columns: minmax(18rem, 1fr) minmax(0, var(--hnd-w)); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: clamp(1.2rem, 2vw, 2.6rem); row-gap: 1rem; }
+  .gplay.gplay.gplay.is-hands:not(.is-board) .gplay__col > * { grid-column: 1; min-width: 0; }
+  .gplay.gplay.gplay.is-hands:not(.is-board) .gplay__col .qcard { grid-column: 1; grid-row: 2; align-self: center; padding: 1.3rem 1.3rem 1.9rem; }
+  .gplay.gplay.gplay.is-hands:not(.is-board) .gplay__col :is(.partida-answers, .sala-answers) { grid-column: 2; grid-row: 1 / -1; }
+  .gplay.gplay.gplay.is-hands:not(.is-board) .gplay__col > .gplay__bottom { grid-row: 3; flex-wrap: wrap; position: static; gap: .7rem; }
+  .gplay.is-hands.has-qimg:not(.is-board) .qcard:not(.is-explained) .qcard__pic { --qpic: clamp(5.5rem, 34vh - 7.6rem, 19rem); }
+  .gplay.is-hands:not(.is-board) .qcard .qcard__text { font-size: clamp(1.35rem, 1rem + 1.1vw, 2.2rem); }
+  .gplay.is-hands:not(.is-board) .fmt-actions { order: -1; flex: 1 1 100%; }
+  /* la columna del enunciado es estrecha (en una sala, más): los dos botones caben sin asomar por la izquierda ni pisar el monedero */
+  .gplay.is-hands:not(.is-board) .fmt-actions { min-width: 0; gap: .5rem; } .gplay.is-hands:not(.is-board) .fmt-actions .btn { --btn-px: .8rem; min-width: 0; } .gplay.is-hands:not(.is-board) .fmt-actions .fmt__check { flex: 0 1 15rem; } .gplay.is-hands:not(.is-board) .fmt__reset .btn__label { display: none; }
+  .large-text .gplay.is-hands:not(.is-board) .fmt-actions .fmt__check { flex: 1 1 auto; --btn-fs: 1.15rem; }
+  .gplay.is-hands:not(.is-board) .pwbar { flex-wrap: wrap; justify-content: center; gap: .55rem .5rem; }
+  .gplay.gplay.gplay.sala.is-hands:not(.is-board) .gplay__col { max-width: min(104rem, 100% - 7.4rem); margin-inline: 0 auto; }
+  .gplay.sala.is-hands:not(.is-board) .sala-play:not([hidden]) { display: contents; }
+  .gplay.sala.is-hands:not(.is-board) .sala-statusbox { flex: 1 1 100%; }
+  .gplay.is-hands :is(.gplay__side, .pwbar__label) { display: none; }
+  .gplay.is-hands .partida-boss { position: static; transform: none; grid-row: 1; width: auto; flex-direction: row; text-align: left; padding: .5rem 1rem .5rem .6rem; }
+  .gplay.is-hands .partida-boss__art { width: 3.6rem; height: 3.6rem; } .gplay.is-hands .partida-boss__info { justify-items: stretch; }
+}
+@media (min-width: 56rem) and (min-height: 30.01rem) {
+  .gplay.is-hands .clk-box:not(.is-digital) { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'room tools'; grid-template-rows: minmax(0, 1fr); column-gap: 1rem; }
+  .gplay.is-hands .clk__tools { flex-direction: column; align-self: center; gap: .7rem; }
+  .gplay.is-hands .clk__tools > :first-child { order: 4; } .gplay.is-hands .clk__tools > :last-child { order: -1; }
+  .gplay.is-hands .clk__sign { min-height: 3.6rem; } .gplay.is-hands .clk__sign .btn__face { min-height: 3.3rem; }
+  .gplay.is-hands .is-revealed .clk-box { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'room' 'line'; grid-template-rows: minmax(0, 1fr) auto; }
+}
+@media (max-height: 30rem) and (orientation: landscape) {
+  .gplay.is-hands .clk__room { min-height: 11rem; } .gplay.is-hands .pay { min-height: 12rem; gap: .45rem; } .gplay.is-hands :is(.pay__tray, .pay__purse) { padding: .25rem .55rem .4rem; }
+  /* el dibujo, al lado del enunciado: debajo no caben los dos y «Comprobar» */
+  .gplay.gplay.is-hands.has-qimg:not(.is-board) .gplay__col .qcard { display: grid; grid-template-columns: minmax(0, 1fr) 5.6rem; align-items: center; align-self: center; gap: .3rem .5rem; }
+  .gplay.gplay.is-hands.has-qimg:not(.is-board) .gplay__col .qcard.is-explained { grid-template-columns: minmax(0, 1fr) 4.2rem; }
+  .gplay.is-hands.has-qimg:not(.is-board) .qcard > .qcard__text { grid-column: 1; grid-row: 1; }
+  .gplay.gplay.is-hands.has-qimg:not(.is-board) .qcard > .qcard__pic { grid-column: 2; grid-row: 1; height: var(--qpic); --qpic: 4.6rem; }
+  .gplay.gplay.is-hands.has-qimg:not(.is-board) .qcard.is-explained > .qcard__pic { --qpic: 3.6rem; }
+  .gplay.is-hands.has-qimg:not(.is-board) .qcard > .qcard__explain { grid-column: 1 / -1; }
+}
+/* letra grande y dibujo: lo que se toca tiene que verse entero, así que ceden el dibujo, los márgenes y los nombres de los comodines */
+@media (max-width: 40rem) and (max-height: 46rem) and (orientation: portrait) {
+  .gplay.is-hands.has-qimg .fmt--pay.is-revealed { --room-min: 13.5rem; } .gplay.is-hands.has-qimg[data-format='clock'] { --room-min: 11rem; } .large-text .gplay.is-hands.has-qimg { --room-min: 13.5rem; } .large-text .gplay.is-hands.has-qimg[data-format='clock'] { --room-min: 10rem; } .large-text .gplay.is-hands.has-qimg .fmt--pay.is-revealed { --room-min: 12rem; }
+  .large-text .gplay.is-hands.has-qimg .pay__after { gap: .25rem; } .large-text .gplay.is-hands.has-qimg.has-qimg .qcard.is-explained > .qcard__pic { --qpic: 3.2rem; }
+}
+/* móvil alto: el dibujo pasa al lado al corregir, en una sala y con letra grande, que es cuando falta sitio debajo */
+@media (max-width: 40rem) and (min-height: 46.01rem) and (max-height: 60rem) and (orientation: portrait) {
+  .gplay.gplay.is-hands.has-qimg:not(.is-board) :is(.gplay__col > .qcard.is-explained, .sala-play > .qcard), .large-text .gplay.is-hands.has-qimg:not(.is-board) .gplay__col .qcard { display: grid; grid-template-columns: minmax(0, 1fr) 6.2rem; align-items: center; gap: .4rem; padding: .8rem .9rem 1.4rem; }
+  .gplay.gplay.is-hands.has-qimg:not(.is-board) :is(.is-explained, .sala-play > .qcard) > .qcard__text, .large-text .gplay.is-hands.has-qimg:not(.is-board) .qcard > .qcard__text { grid-column: 1; grid-row: 1; font-size: 1.2rem; line-height: 1.15; }
+  .gplay.gplay.is-hands.has-qimg:not(.is-board) :is(.is-explained, .sala-play > .qcard) > .qcard__pic, .large-text .gplay.is-hands.has-qimg:not(.is-board) .qcard > .qcard__pic { grid-column: 2; grid-row: 1; height: var(--qpic); --qpic: 5.6rem; }
+  .gplay.is-hands.has-qimg:not(.is-board) .qcard > .qcard__explain { grid-column: 1 / -1; padding: .5rem .7rem; font-size: .98rem; line-height: 1.25; }
+  .gplay.gplay.is-hands.has-qimg:not(.is-board) :is(.is-explained, .sala-play > .qcard) > .qcard__top, .gplay.is-hands.has-qimg:not(.is-board) .is-explained .qcard__loupe { display: none; }
+  .large-text .gplay.is-hands.has-qimg:not(.is-board) :is(.qcard__top, .qcard__explain-icon, .qcard .gu-posado) { display: none !important; } .large-text .gplay.is-hands.has-qimg[data-format='pay'] { --room-min: 16rem; } .large-text .gplay.is-hands .fmt--pay.is-revealed { --room-min: 15.5rem; }
+}
+@media (max-height: 30rem) and (orientation: landscape) {
+  .large-text .gplay.gplay.is-hands:not(.is-board) .gplay__col .qcard { padding: .45rem .7rem 1.1rem; row-gap: .15rem; } .large-text .gplay.gplay.is-hands:not(.is-board) .gplay__col .qcard .qcard__text { font-size: .98rem; line-height: 1.15; }
+  .large-text .gplay.gplay.is-hands:not(.is-board) .qcard__explain { font-size: .82rem; } .large-text .gplay.gplay.is-hands:not(.is-board) :is(.qcard__explain-icon, .gu-posado) { display: none; }
+  .large-text .gplay.is-hands .pay { min-height: 10rem; }
+}
+@media (min-width: 56rem) and (min-height: 30.01rem) and (max-height: 56rem) {
+  .large-text .gplay.is-hands.has-qimg:not(.is-board) .qcard:not(.is-explained) .qcard__pic { --qpic: 5rem; } .large-text .gplay.is-hands.has-qimg:not(.is-board) .powerup__name { display: none; }
+  .large-text .gplay.gplay.gplay.is-hands.has-qimg:not(.is-board) .gplay__col .qcard { padding: .9rem 1rem 1.4rem; gap: .5rem; } .large-text .gplay.is-hands.has-qimg:not(.is-board) .qcard .qcard__text { font-size: 1.3rem; }
+  .large-text .gplay.is-hands[data-format='pay']:not(.is-board) .qcard .qcard__text { font-size: 1.3rem; } .large-text .gplay.is-hands[data-format='pay']:not(.is-board) .powerup__name { display: none; } .large-text .gplay.gplay.gplay.is-hands[data-format='pay']:not(.is-board) .gplay__col .qcard { padding: .9rem 1rem 1.4rem; }
+}
+/* con el dibujo al lado, la lupa es una chapa en la esquina: es un reloj que hay que leer, y no puede tapar ni el 1 ni el 2 (el dibujo entero se toca para ampliarlo) */
+@media (max-width: 40rem) and (orientation: portrait), (max-height: 30rem) and (orientation: landscape) { .gplay.is-hands.has-qimg:not(.is-board) .qcard .qcard__loupe { top: -.55rem; right: -.55rem; left: auto; bottom: auto; width: 1.7rem; height: 1.7rem; } .gplay.is-hands.has-qimg:not(.is-board) .qcard .qcard__loupe > svg { width: 1rem; height: 1rem; } }
+/* sala en un portátil: la columna del enunciado lleva además los contadores, y con dibujo tiene que encoger */
+@media (min-width: 56rem) and (min-height: 30.01rem) and (max-height: 56rem) {
+  .gplay.sala.is-hands.has-qimg[data-format='pay'] { --hnd-w: 54vw; } .gplay.gplay.sala.is-hands.has-qimg:not(.is-board) .qcard:not(.is-explained) .qcard__pic { --qpic: 5rem; }
+  .gplay.gplay.sala.is-hands.has-qimg:not(.is-board) .qcard .qcard__text { font-size: 1.3rem; } .gplay.sala.is-hands.has-qimg:not(.is-board) .qcard__top { display: none; }
+  .gplay.gplay.gplay.sala.is-hands.has-qimg:not(.is-board) .gplay__col .qcard { padding: .9rem 1rem 1.4rem; gap: .5rem; }
+}
+/* sala y clase: el renglón de «Han contestado…» tiene su sitio desde el principio. Si apareciera al contestar alguien, el reloj se movería bajo el dedo */
+.gplay.sala-game.is-hands:not(.is-board) .sala-statusbox, .gplay.sala-game.is-hands:not(.is-board) .sala-statusbox:has(> .sala-status:empty):has(> .sala-phase[hidden]) { display: flex; order: 1; flex: 1 1 100%; }
+.gplay.sala.is-hands[data-rank='strip'] .sala-rankbox__count, .large-text .gplay.sala.is-hands[data-rank='strip'] .sala-rankbox { display: none; }
+@media (max-height: 46rem) { .gplay.sala.is-hands[data-rank='strip'] .sala-rankbox { display: none; } }
+
+/* ------------------------------------------------------------------ */
+/* Pizarra: se lee desde el fondo de la clase                          */
+/* ------------------------------------------------------------------ */
+.clase-game:is([data-format='clock'], [data-format='pay']) .clase-play__answers { display: flex; flex-direction: column; min-height: 0; }
+.clase-game:is([data-format='clock'], [data-format='pay']) .clase-play :is(.fmt-host, .fmt) { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+.clase-play .clk-box { flex: 1 1 auto; width: 100%; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); grid-template-areas: 'room'; min-height: 0; }
+.clase-play .clk__room { container-type: size; min-height: 44vh; align-self: stretch; }
+.clase-play .clk { width: min(100cqw, 100cqh); }
+.clase-play .dig { --d: min(15rem, (100cqw - 3rem) / 3.45, (100cqh - 3rem) / 1.55); }
+.clase-play .pay { flex: 1 1 auto; height: auto; min-height: 44vh; }
+.clase-play .fmt--pay:not(.is-revealed) .pay { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); } .clase-play .fmt--pay:not(.is-revealed) .pay__tray { display: none; }      /* sin contestar, el monedero: la bandeja la tiene cada cual */
+.clase-play .is-revealed .clk-box { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); grid-template-areas: 'room votes'; column-gap: clamp(1rem, 2vw, 2.4rem); }
+.clase-play .clk-box > .clk__votes { grid-area: votes; } .clase-play .pay__piles { flex: 1 1 auto; align-content: center; gap: 1.2rem; } .clase-play .pay__goodname { font-size: clamp(1.4rem, .7rem + 1.6vw, 2.8rem); }
+.clase-play .fmt--pay.is-revealed .pay { grid-template-rows: auto minmax(0, 1fr); }
+@media (min-width: 60rem) and (max-width: 74rem) and (max-height: 52rem) { .large-text .clase-game:is([data-format='clock'], [data-format='pay']) .clase-controls .btn { --btn-px: 1rem; --btn-fs: 1.1rem; } .large-text .clase-game:is([data-format='clock'], [data-format='pay']) .clase-controls__left { flex: 1 1 0; } .large-text .clase-game:is([data-format='clock'], [data-format='pay']) .clase-controls:not(:has(.clase-phase:not([hidden]))) .clase-controls__mid { display: none; } }
+@media (max-width: 63.99rem) and (max-height: 52rem) { .clase-play .clk__room.clk__room, .clase-play .pay { min-height: 30vh; } }
+@media (min-width: 64rem) {
+  .clase-game:is([data-format='clock'], [data-format='pay']):not(.is-board) .clase-game__col { display: grid; grid-template-columns: minmax(17rem, .5fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: .6rem clamp(1rem, 1.6vw, 2rem); }
+  .clase-game:is([data-format='clock'], [data-format='pay']):not(.is-board) .clase-play:not([hidden]) { display: contents; }
+  .clase-game:is([data-format='clock'], [data-format='pay']):not(.is-board) .clase-play > .qcard { grid-column: 1; grid-row: 2; align-self: center; }
+  .clase-game:is([data-format='clock'], [data-format='pay']):not(.is-board) .clase-play__answers { grid-column: 2; grid-row: 1 / -1; }
+  .clase-game:is([data-format='clock'], [data-format='pay']):not(.is-board) .clase-game__dots { margin-left: 0; }
+  .clase-game:is([data-format='clock'], [data-format='pay']) .qcard--projector .qcard__text { font-size: clamp(1.4rem, .5rem + 1.75vw, 3rem); }
+  .clase-game:is([data-format='clock'], [data-format='pay']) .clase-play .qcard { padding: 1.4rem 1.2rem 2.3rem; }
+}
+@media (min-width: 64rem) and (max-height: 52rem) {
+  .clase-game:is([data-format='clock'], [data-format='pay']) .clase-side__ring .timer-ring { --size: 5.6rem !important; }
+  .clase-game:is([data-format='clock'], [data-format='pay']) .clase-side { gap: .5rem; }
+  .clase-game:is([data-format='clock'], [data-format='pay']) .clase-live { padding: .45rem .7rem .6rem; }
+  .clase-game:is([data-format='clock'], [data-format='pay']) .clase-live__num b { font-size: 2.4rem; }
+  .clase-game:is([data-format='clock'], [data-format='pay']) .clase-who { gap: .2rem; max-height: 32vh; }
+  .clase-game:is([data-format='clock'], [data-format='pay']) .clase-who.is-many .clase-who__kid { padding-block: 0; }
+  .clase-game:is([data-format='clock'], [data-format='pay']) .clase-play :is(.clk__room, .pay) { min-height: 36vh; }
+  .clase-game:is([data-format='clock'], [data-format='pay']) .clase-game__dots, .large-text .clase-game:is([data-format='clock'], [data-format='pay']) .clase-game__planet { display: none; }
+  .large-text .clase-game:is([data-format='clock'], [data-format='pay']) .clase-controls :is(.kbd, .clase-controls__key) { display: none; }
+  .large-text .clase-game:is([data-format='clock'], [data-format='pay']) .clase-who { max-height: 24vh; }
+  .large-text .clase-game:is([data-format='clock'], [data-format='pay']):is(*, .is-reveal) .qcard--projector .qcard__text { font-size: 1.25rem; }
+  .large-text .clase-game:is([data-format='clock'], [data-format='pay']) .clase-play .qcard { padding: 1rem .9rem 1.9rem; } .large-text .clase-game:is([data-format='clock'], [data-format='pay']) .qcard__explain { font-size: 1rem; }
+}
+
+/* ------------------------------------------------------------------ */
+/* El Gran Viaje: la pregunta va encima del tablero, en su panel        */
+/* ------------------------------------------------------------------ */
+.via-q:is([data-format='clock'], [data-format='pay']) .tb-q__col { height: 100%; }
+.via-q:is([data-format='clock'], [data-format='pay']) .via-q__cuerpo { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.via-q:is([data-format='clock'], [data-format='pay']) .qcard { flex: none; }
+.via-q:is([data-format='clock'], [data-format='pay']) :is(.via-respuestas, .fmt-host, .fmt-slot, .fmt):not([hidden]) { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+.via-q:is([data-format='clock'], [data-format='pay']) .via-respuestas { padding-top: .7rem; } .via-q:is([data-format='clock'], [data-format='pay']) .fmt__hint { display: none; }
+.via-q[data-format='clock'] .clk-box { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr) auto auto; }
+.via-q[data-format='clock'] .clk__room { container-type: size; min-height: 11.5rem; align-self: stretch; }
+.via-q[data-format='clock'] .clk { width: min(100cqw, 100cqh); }
+.via-q[data-format='clock'] .dig { --d: min(12rem, (100cqw - 1.5rem) / 3.45, (100cqh - 8.4rem) / 1.55); } .via-q[data-format='clock'] .is-revealed .dig { --d: min(12rem, (100cqw - 2.5rem) / 3.45, (100cqh - 3.6rem) / 1.55); }
+.via-q[data-format='pay'] .pay { flex: 1 1 auto; height: auto; min-height: 15rem; }
+.via-q:is([data-format='clock'], [data-format='pay']).has-qimg .qcard .qcard__pic { --qpic: clamp(4.6rem, 15cqh, 10rem); }
+@container (max-width: 40rem) and (min-height: 47.01rem) { .via-q:is([data-format='clock'], [data-format='pay']) .qcard:not(.is-explained) { padding-bottom: 2.3rem; } }      /* el altavoz, por debajo del último renglón */
+@container (max-width: 40rem) and (max-height: 47rem) {      /* móvil bajo: los botones, en las esquinas de la esfera; el digital, con los suyos en una fila */
+  .via-q[data-format='clock'] .fmt:not(.is-revealed) .clk-box:not(.is-digital) { display: block; position: relative; } .via-q[data-format='clock'] .fmt:not(.is-revealed) .clk-box:not(.is-digital) > .clk__room { height: 100%; }
+  .via-q[data-format='clock'] .clk__tools:not([hidden]) { display: contents; } .via-q[data-format='clock'] .clk__tools > * { position: absolute; z-index: 2; }
+  .via-q[data-format='clock'] .clk__sign { bottom: 0; } .via-q[data-format='clock'] .clk__sign:first-child { left: 0; } .via-q[data-format='clock'] .clk__sign:last-child { right: 0; }
+  .via-q[data-format='clock'] .clk__pick { top: 0; flex-direction: column; justify-content: center; gap: .2rem; width: 3.6rem; min-height: 3.6rem; padding: .15rem; font-size: .8rem; text-align: center; } .via-q[data-format='clock'] .clk__pick--short { left: .1rem; } .via-q[data-format='clock'] .clk__pick--long { right: .1rem; }
+  .via-q[data-format='clock'] .clk__pick small { display: none; } .via-q[data-format='clock'] .clk__pick > i { height: 1.1rem; } .via-q[data-format='clock'] .clk__pick--long > i { height: 1.6rem; }
+  .via-q[data-format='clock'] .is-revealed .clk-box:not(.is-digital) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); grid-template-areas: 'room line'; grid-template-rows: minmax(0, 1fr); align-items: safe center; gap: .5rem; } .via-q[data-format='clock'] .is-revealed .clk__room { min-height: 7rem; } .via-q[data-format='clock'] .is-revealed .hnd-say { font-size: .9rem; }
+  .via-q[data-format='pay'] .pay { min-height: 13rem; gap: .45rem; } .via-q[data-format='pay'] :is(.pay__tray, .pay__purse) { padding: .25rem .5rem .4rem; } .via-q[data-format='pay'] .pay__purse .pay__head { display: none; } .via-q[data-format='pay'] .pay__piles { padding-top: .35rem; }
+  .via-q:is([data-format='clock'], [data-format='pay']) .hnd-say { font-size: .95rem; padding: .35rem .6rem .4rem; line-height: 1.2; } .via-q:is([data-format='clock'], [data-format='pay']) .qcard__text { font-size: 1.1rem; }
+  .large-text .via-q[data-format='pay'] .is-revealed .pay__tray .pay__head { display: none; } .large-text .via-q[data-format='pay'] .pay__after { gap: .35rem; } .large-text .via-q[data-format='pay'] .pay__good:has(.pay__way) { flex-direction: row; gap: .3rem; } .large-text .via-q[data-format='pay'] .pay__goodname { flex: 0 1 4.6rem; font-size: .85rem; } .large-text .via-q[data-format='pay'] .pay__goodmark { display: none; } .large-text .via-q[data-format='pay'] .pay__way { flex: 1 1 0; width: auto; min-width: 0; } .large-text .via-q[data-format='pay'] .pay__way .piece-row { gap: .2rem; }
+  .large-text .via-q:is([data-format='clock'], [data-format='pay']) .qcard__explain-icon { display: none; } .large-text .via-q:is([data-format='clock'], [data-format='pay']) .qcard .qcard__explain { font-size: .9rem; } .large-text .via-q:is([data-format='clock'], [data-format='pay']) .qcard .qcard__text { font-size: 1rem; }
+  .large-text .via-q:is([data-format='clock'], [data-format='pay']) .hnd-say.hnd-say { font-size: .86rem; padding: .3rem .45rem .35rem; } .large-text .via-q:is([data-format='clock'], [data-format='pay']) .hnd-say__mark { width: 1.2rem; height: 1.2rem; }
+  .via-q:is([data-format='clock'], [data-format='pay']) .qcard:not(.is-explained) .qcard__text { padding-inline: 0 2.6rem; }
+  .via-q:is([data-format='clock'], [data-format='pay']).is-explained :is(.via-estado, .via-q__alto .tb-q__who) { display: none; } .via-q:is([data-format='clock'], [data-format='pay']).is-explained .qcard { padding-block: .6rem 1rem; } .via-q:is([data-format='clock'], [data-format='pay']) .qcard__explain { font-size: .95rem; padding: .4rem .7rem; }
+}
+@container (max-width: 40rem), (max-height: 27rem) {
+  .via-q[data-format='clock'] .fmt:not(.is-revealed) .dig { grid-template-columns: repeat(4, auto); gap: .6rem .45rem; --d: min(12rem, (100cqw - 1.2rem) / 3.45, (100cqh - 5rem) / 1.55); }
+  .via-q[data-format='clock'] .fmt:not(.is-revealed) .dig__case { grid-area: 1 / 1 / 2 / 5; } .via-q[data-format='clock'] .dig__keys { grid-row: 2; gap: .35rem; } .via-q[data-format='clock'] .dig__keys.is-up { flex-direction: row-reverse; }
+  .via-q[data-format='clock'] .dig__keys--hour.is-down { grid-column: 1; } .via-q[data-format='clock'] .dig__keys--hour.is-up { grid-column: 2; margin-right: .5rem; } .via-q[data-format='clock'] .dig__keys--minute.is-down { grid-column: 3; } .via-q[data-format='clock'] .dig__keys--minute.is-up { grid-column: 4; }
+  .via-q[data-format='clock'] .dig__key { min-width: 2.9rem; } .via-q[data-format='clock'] .dig__key .btn__face { gap: .1rem; padding-inline: .3rem; }
+}
+@container (min-width: 52rem) and (min-height: 27.01rem) {      /* con anchura: el enunciado a la izquierda y el reloj o el monedero a la derecha, con todo el alto */
+  .via-q:is([data-format='clock'], [data-format='pay']) .tb-q__col { width: min(84rem, 100%); }
+  .via-q:is([data-format='clock'], [data-format='pay']) .via-q__cuerpo { display: grid; grid-template: auto minmax(0, 1fr) / minmax(15rem, 20rem) minmax(0, 1fr); gap: .5rem 1.2rem; }
+  .via-q:is([data-format='clock'], [data-format='pay']) .via-antes { grid-column: 1 / -1; } .via-q:is([data-format='clock'], [data-format='pay']) :is(.qcard, .via-respuestas) { grid-row: 2; min-height: 0; } .via-q:is([data-format='clock'], [data-format='pay']) .via-respuestas { padding-top: 0; }
+  .via-q:is([data-format='clock'], [data-format='pay']) .qcard { align-self: center; padding: 1.1rem 1rem 1.7rem; }
+  .via-q[data-format='clock'] .clk-box:not(.is-digital) { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'room tools'; grid-template-rows: minmax(0, 1fr); column-gap: 1rem; }
+  .via-q[data-format='clock'] .clk__tools { flex-direction: column; align-self: center; gap: .6rem; } .via-q[data-format='clock'] .clk__tools > :first-child { order: 4; } .via-q[data-format='clock'] .clk__tools > :last-child { order: -1; }
+  .via-q[data-format='clock'] .is-revealed .clk-box { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'room' 'line'; grid-template-rows: minmax(0, 1fr) auto; }
+}
+@container (max-height: 27rem) and (min-width: 38rem) {      /* móvil apaisado */
+  .via-q:is([data-format='clock'], [data-format='pay']) .tb-q__col { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1.35fr); gap: .3rem .8rem; }
+  .via-q:is([data-format='clock'], [data-format='pay']) .via-q__cuerpo { display: contents; } .via-q:is([data-format='clock'], [data-format='pay']) :is(.via-q__alto, .qcard, .via-q__abajo, .via-antes) { grid-column: 1; min-width: 0; }
+  .via-q:is([data-format='clock'], [data-format='pay']) .qcard { grid-row: 2; align-self: center; max-height: 100%; overflow: hidden auto; padding: .6rem .8rem .7rem !important; } .via-q:is([data-format='clock'], [data-format='pay']) .qcard > * { flex: none; } .via-q:is([data-format='clock'], [data-format='pay']) .qcard .qcard__speak { bottom: .3rem; right: .4rem; } .via-q:is([data-format='clock'], [data-format='pay']) .qcard.is-explained .qcard__speak { inset: .4rem .4rem auto auto; }
+  .via-q:is([data-format='clock'], [data-format='pay']) .qcard .qcard__text { font-size: 1.05rem; padding-inline: 0 2.4rem; }
+  .via-q:is([data-format='clock'], [data-format='pay']) .via-antes { grid-row: 1; } .via-q:is([data-format='clock'], [data-format='pay']) .via-respuestas { grid-column: 2; grid-row: 1 / -1; padding-top: .3rem; }
+  .via-q:is([data-format='clock'], [data-format='pay']) .via-q__abajo { flex-direction: column; } .via-q:is([data-format='clock'], [data-format='pay']) .via-q__pie { flex-direction: column; gap: .2rem; } .via-q:is([data-format='clock'], [data-format='pay']) .via-contestan { display: none; }
+  .via-q[data-format='clock'] .clk-box:not(.is-digital) { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'room tools'; grid-template-rows: minmax(0, 1fr); column-gap: .6rem; } .via-q[data-format='clock'] .clk__tools { flex-direction: column; align-self: center; gap: .35rem; } .via-q[data-format='clock'] .clk__tools > :first-child { order: 4; } .via-q[data-format='clock'] .clk__tools > :last-child { order: -1; } .via-q[data-format='clock'] .clk__pick { min-height: 2.8rem; padding-block: .1rem; }
+  .via-q[data-format='clock'] .is-revealed .clk-box:not(.is-digital) { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); grid-template-areas: 'room line'; align-items: center; }
+  .via-q:is([data-format='clock'], [data-format='pay']).is-explained .via-estado { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); } .via-q:is([data-format='clock'], [data-format='pay']) .via-q__abajo { grid-row: 3; } .via-q:is([data-format='clock'], [data-format='pay']).is-explained .via-q__alto { min-height: 0; } .via-q:is([data-format='clock'], [data-format='pay']).is-explained .via-q__alto > :not(.via-q__salir), .large-text .via-q:is([data-format='clock'], [data-format='pay']).is-explained .via-q__alto { display: none; } .large-text .via-q:is([data-format='clock'], [data-format='pay']).is-explained .qcard .qcard__text { font-size: .95rem; } .large-text .via-q:is([data-format='clock'], [data-format='pay']) .qcard .qcard__explain { font-size: .92rem; }
+  .via-q[data-format='pay'] .pay { min-height: 11rem; gap: .4rem; } .via-q[data-format='pay'] :is(.pay__tray, .pay__purse) { padding: .2rem .5rem .35rem; } .via-q:is([data-format='clock'], [data-format='pay']) .hnd-say { font-size: .95rem; padding: .35rem .6rem .4rem; }
+}
+.via-q[data-format='pay'] .is-revealed .pay.pay { min-height: 0; }

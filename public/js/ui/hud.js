@@ -12,6 +12,7 @@
 import { h, animate, reducedMotion, fmtNumber, fmtSigned, countUp, centerOf, wait } from '../core/dom.js';
 import { particles } from '../fx/particles.js';
 import { isNewFormat } from '/shared/formats.js';
+import { isHands } from '/shared/hands.js';
 import { glyph, iconNode } from './glyphs.js';
 
 /* ------------------------------------------------------------------ */
@@ -111,10 +112,11 @@ export function GameHud(o = {}) {
   return el;
 }
 
-/** Marca una pantalla de juego según lleve imagen la pregunta (has-qimg) o las respuestas (has-oimg), o sea de unir, ordenar, escribir o tocar el mapa (has-format) o lleve sonido (has-sound). */
+/** Marca una pantalla de juego según lleve imagen la pregunta (has-qimg) o las respuestas (has-oimg), o sea de unir, ordenar, escribir, tocar el mapa, poner el reloj o pagar (has-format; is-hands, las dos últimas) o lleve sonido (has-sound). */
 export function setMedia(el, q) {
   el.classList.toggle('has-format', isNewFormat(q?.t));
   if (isNewFormat(q?.t)) el.dataset.format = q.t; else delete el.dataset.format;
+  el.classList.toggle('is-hands', isHands(q));
   if (q?.map?.w) el.style.setProperty('--map-ar', (q.map.w / q.map.h).toFixed(4));       // la forma del mapa decide el reparto (css/maps.css)
   const qi = !!q?.image, oi = !!q?.optionImages;
   el.classList.toggle('has-media', qi || oi);

@@ -3,6 +3,7 @@
 //   ?ver=crear la pantalla de crear sala · ?ver=guion varios mensajes seguidos en el circuito, con sus animaciones · ?ver=pausa · ?ver=descansando
 //   &tipo=escribir|numero|ordenar|ordenar5|unir|caminos|verdadero|larga|corta|nueva (con ver=pregunta o solucion) · &soy=p2 la ve otra persona (sin sus preguntas) · &animado=1 también anima el primero
 //   &tipo=mapa&mapa=<las 12 cifras de public/maps/> tocar el mapa · &buena=<zona> y &tocada=<zona|nada> (con ver=solucion) · &texto=… el enunciado · &explica=… la explicación
+//   &tipo=reloj|digital|pagar poner el reloj y pagar (docs/HACER.md) · &pon=265 o &pon=200,100 lo contestado (con ver=solucion) · &texto=… · &explica=…
 //   &dibujo=<fichero de /img/q>,<ancho>,<alto> pone ese dibujo en la pregunta de &tipo · &dibujos=<fichero>,<fichero>,<fichero>,<fichero> los de &tipo=caminos (aquí no se nombra ninguno)
 //   &donde=<casilla> quien juega está ahí y le toca tirar (para mirar los números que hacen falta) · &objeto=dados|empujon|carta · &rapida=1 · &sin=1 sin emblemas
 //   &planetas=4 (con ver=crear) una cuenta con pocos planetas · &seis=1 la sala llena, &cuatro=1 cuatro · &todos=1 quien juega tiene todos los emblemas · &reloj=1 (con ver=fin) acaba por el reloj · &ganan=0|2|3… (con ver=fin) cuánta gente gana
@@ -81,6 +82,16 @@ if (q.get('tipo') === 'mapa') {
   RESPUESTAS.mapa = Number(q.get('buena') ?? 8); TOCADA.mapa = tocada === 'nada' ? null : Number(tocada ?? RESPUESTAS.mapa);
 }
 
+// poner el reloj y pagar: la pregunta de dentro y, de ahí, lo que viaja y la solución, como en el servidor
+const HACER = { reloj: { t: 'clock', d: 2, q: 'Pon el reloj a las cinco y veinte', a: ['5:20'] }, digital: { t: 'clock', d: 2, q: 'El tren sale a las 17:35. Ponlo en el reloj', face: 'digital24', step: 5, a: ['17:35'] }, pagar: { t: 'pay', d: 2, q: 'La merienda cuesta 3,40 €. Paga justo', a: 340, purse: '2x2e+2x1e+50c+3x20c+2x10c' } };
+let hecho = null;
+if (HACER[q.get('tipo')]) {
+  const { handsVerdict, publicHands, solutionOf } = await import('/shared/hands.js'), tipo = q.get('tipo'), dentro = { ...HACER[tipo], ...(q.get('texto') && { q: q.get('texto') }), x: q.get('explica') ?? 'Una explicación de ejemplo.' }, texts = solutionOf(dentro);
+  TIPOS[tipo] = { id: `h-${tipo}`, packId: 'mapas', d: 2, t: dentro.t, q: dentro.q, options: null, image: null, optionImages: null, sound: null, hands: publicHands(dentro) };
+  const correct = texts.right ?? texts.way, puesto = q.get('pon')?.split(',').map(Number), answer = puesto ? (dentro.t === 'clock' ? puesto[0] : puesto) : dentro.t === 'clock' ? correct[0] : correct;
+  hecho = { answer, correct: handsVerdict(texts, answer).right, solution: { correctAnswer: correct, explanation: dentro.x, texts } };
+}
+
 const E = EXAMPLES, ver = q.get('ver');
 if (ver === 'crear') {
   const [options, maps] = await Promise.all([ctx.api.get('/board/options'), loadMaps()]);
@@ -99,6 +110,7 @@ if (ver === 'crear') {
 else if (ver === 'descansando') { const m = structuredClone(E.turno); m.game.players[0].away = true; m.game.turn = 1; enviar(m, { vivo: false }); } else if (ver && E[ver]) {
   const m = structuredClone(E[ver]), tipo = q.get('tipo');
   if (TIPOS[tipo]) { m.you.question.q = { ...m.you.question.q, sound: null, ...TIPOS[tipo] }; if (m.you.question.solution) Object.assign(m.you.question, { answer: tipo in TOCADA ? TOCADA[tipo] : RESPUESTAS[tipo], correct: !(tipo in TOCADA) || TOCADA[tipo] === RESPUESTAS[tipo], solution: { ...m.you.question.solution, correctAnswer: tipo in TOCADA ? [RESPUESTAS[tipo]] : RESPUESTAS[tipo], ...(tipo in TOCADA && { texts: { [TOCADA[tipo]]: 'Navarra', [RESPUESTAS[tipo]]: 'Aragón' }, ...(q.has('explica') && { explanation: q.get('explica') }) }) } }); }
+  if (hecho && m.you.question.solution) Object.assign(m.you.question, { answer: hecho.answer, correct: hecho.correct, solution: { ...m.you.question.solution, ...hecho.solution } });
   if (q.has('donde')) { const p = m.game.players[m.game.turn]; p.cell = Number(q.get('donde')); m.game.now = { ...m.game.now, retry: null, brought: false }; if (q.has('sin')) p.emblems = []; }
   if (q.has('objeto')) m.game.players[m.game.turn].item = q.get('objeto');
   if (q.has('rapida')) m.game.quick = true;

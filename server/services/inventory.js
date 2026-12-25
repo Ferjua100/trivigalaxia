@@ -71,12 +71,12 @@ export default function createInventoryService(ctx) {
     },
 
     /**
-     * Equipa un cosmético que el usuario ya tiene. Lanza 'not_found' si no existe y 'locked' si no es suyo.
+     * Equipa un cosmético que el usuario ya tiene (un profe, cualquiera). Lanza 'not_found' si no existe y 'locked' si no es suyo.
      * @returns {{ avatar: string, frame: string, theme: string, title: string }} lo equipado tras el cambio
      */
     equip(userId, kind, itemId) {
       assertItem(kind, itemId);
-      if (!sql.ownsItem.get(userId, kind, itemId)) throw errors.locked('Todavía no tienes ese objeto.');
+      if (!ctx.services.access.canWear(userId, kind, itemId)) throw errors.locked('Todavía no tienes ese objeto.');
       equipStatements[kind].run(itemId, ctx.now(), userId);
       return ctx.services.users.getById(userId).equipped;
     },

@@ -79,16 +79,16 @@ function assertUsableProviderPack(ctx, hostUserId, packId) {
 }
 
 /**
- * ¿Puede el anfitrión usar ese paquete? Planetas suyos o paquetes propios accesibles para él. Con
+ * ¿Puede el anfitrión usar ese paquete? Planetas suyos (los de un profe, todos) o paquetes propios accesibles para él. Con
  * `anyPlanet` (profe en una sala de clase) vale cualquier planeta del juego, aunque no sea suyo. Los apagados
  * en el Panel del profe no valen para nadie.
  */
 function assertUsablePack(ctx, hostUserId, packId, { anyPlanet = false } = {}) {
-  const { packs, control, questions } = ctx.services;
+  const { packs, access, control, questions } = ctx.services;
   if (questions.isProviderPack(packId)) return assertUsableProviderPack(ctx, hostUserId, packId);
   if (!packs.get(packId)) throw errors.validation('Uno de los planetas elegidos no existe.', { field: 'packIds' });
   control.assertPackOn(packId, { teacher: anyPlanet });
-  if (!anyPlanet && !packs.owns(hostUserId, packId)) throw errors.locked('Solo puedes elegir planetas que ya sean tuyos.', { field: 'packIds' });
+  if (!anyPlanet && !access.canPlay(hostUserId, packId)) throw errors.locked('Solo puedes elegir planetas que ya sean tuyos.', { field: 'packIds' });
   return undefined;
 }
 

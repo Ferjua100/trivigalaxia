@@ -33,10 +33,10 @@ export default function createAdventureService(ctx) {
 
   const isValidLevel = (level) => Number.isInteger(level) && level >= 1 && level <= ADVENTURE.levelsPerPlanet;
 
-  /** ¿Está abierto el nivel? El 1 siempre; el N+1 al superar el N con al menos 1★. (No mira si el planeta es suyo.) */
+  /** ¿Está abierto el nivel? El 1 siempre; el N+1 al superar el N con al menos 1★; para un profe, todos. (No mira si el planeta es suyo.) */
   function isUnlocked(userId, packId, level) {
     if (!isValidLevel(level)) return false;
-    if (level === 1) return true;
+    if (level === 1 || ctx.services.access.opensAll(userId)) return true;
     return (sql.one.get(userId, packId, level - 1)?.stars ?? 0) >= 1;
   }
 
@@ -81,8 +81,9 @@ export default function createAdventureService(ctx) {
     });
   }
 
-  /** Camino de niveles de un planeta con el progreso del jugador. */
-  function planetView(pack, owned, rows) {
+  /** Camino de niveles de un planeta con el progreso del jugador. `all`: lo tiene todo abierto (services/access.js), sea suyo o no. */
+  function planetView(pack, owned, rows, all) {
+    const { field } = ctx.services.access;
     const off = !ctx.services.control.isPackOn(pack.id);
     const byLevel = new Map(rows.map((row) => [row.level, row]));
     const levels = LEVELS.map((level) => {
@@ -94,7 +95,7 @@ export default function createAdventureService(ctx) {
         boss: config.boss,
         questions: config.questions,
         lives: config.lives,
-        unlocked: owned && previousCleared,
+        ...field('unlocked', owned && previousCleared, all),
         stars: row?.stars ?? 0,
         cleared: (row?.stars ?? 0) >= 1,
         bestScore: row?.bestScore ?? 0,
@@ -112,7 +113,7 @@ export default function createAdventureService(ctx) {
       emoji: pack.emoji,
       colors: pack.colors,
       style: pack.style,
-      owned,
+      ...field('owned', owned, all),
       off,                              // apagado por el profe: se ve, pero no se puede jugar
       stars: levels.reduce((sum, l) => sum + l.stars, 0),
       maxStars: levels.length * MAX_STARS_PER_LEVEL,
@@ -131,17 +132,17 @@ export default function createAdventureService(ctx) {
    * @param {number} userId
    */
   function getMap(userId) {
-    const { packs, users, control } = ctx.services;
-    const user = users.getById(userId);
+    const { packs, users, control, access } = ctx.services;
+    const user = users.getById(userId), all = access.opensAll(user);
     const owned = new Set(packs.ownedIds(userId));
     const rowsByPack = Map.groupBy(sql.all.all(userId), (row) => row.packId);
-    const planets = packs.list().map((pack) => planetView(pack, owned.has(pack.id), rowsByPack.get(pack.id) ?? []));
+    const planets = packs.list().map((pack) => planetView(pack, owned.has(pack.id), rowsByPack.get(pack.id) ?? [], all));
     const sum = (pick) => planets.reduce((total, planet) => total + pick(planet), 0);
     return {
       planets: planets.filter((planet) => control.isPackVisible(user, planet.packId, planet.owned)),
       totals: {
         planets: planets.length,
-        ownedPlanets: planets.filter((p) => p.owned).length,
+        ownedPlanets: planets.filter(access.isOwn).length,
         stars: sum((p) => p.stars),
         maxStars: sum((p) => p.maxStars),
         levelsCleared: sum((p) => p.levelsCleared),
@@ -154,11 +155,11 @@ export default function createAdventureService(ctx) {
 
   /** Un planeta del mapa. Lanza 'not_found' si no existe o si está apagado y no es suyo. */
   function getPlanet(userId, packId) {
-    const { packs, users, control } = ctx.services;
+    const { packs, users, control, access } = ctx.services;
     const pack = packs.getOrThrow(packId);
     const owned = packs.owns(userId, packId);
     if (!control.isPackVisible(users.getById(userId), packId, owned)) throw errors.notFound('Ese planeta no está en el juego por ahora.');
-    return planetView(pack, owned, sql.ofPack.all(userId, packId));
+    return planetView(pack, owned, sql.ofPack.all(userId, packId), access.opensAll(userId));
   }
 
   /** Progreso guardado de un nivel o null si nunca se ha jugado. */

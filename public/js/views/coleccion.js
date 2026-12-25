@@ -11,6 +11,7 @@
 
 import { h, useCss, fx, fmtNumber, plural, animate } from '/js/core/dom.js';
 import { applyTheme } from '/js/core/theme.js';
+import { OPEN_BY_TEACHER, isMine } from '/js/core/access.js';
 import {
   ScreenHeader, Panel, Tabs, Card, Button, Price, RarityTag, Chip, Skeleton, EmptyState, ProgressBar, Segmented,
   openModal, toast, artIcon,
@@ -225,17 +226,18 @@ export default async function coleccion(ctx) {
       }));
       return;
     }
-    const mios = todos.filter((it) => it.owned);
+    const mios = todos.filter(isMine), abiertos = todos.filter((it) => it.byTeacher);
     const faltan = todos.filter((it) => !it.owned);
     const grupo = (titulo, icono, items) => (items.length
       ? h('section.tienda-group', { aria: { label: titulo } },
         h('h2.tienda-group__title', artIcon(icono), h('span', titulo), h('span.tienda-group__count', String(items.length))),
         h('div.tienda-grid.coleccion-grid', items.map(tarjeta)))
       : null);
-    host.replaceChildren(
+    host.replaceChildren(...[
       grupo('Los tienes', 'check', mios),
+      grupo(OPEN_BY_TEACHER, 'candado-abierto', abiertos),
       faltan.length ? grupo('Te faltan', 'candado', faltan)
-        : (rareza === 'todas' ? h('p.coleccion-sec__done', artIcon('trofeo'), ` ¡Tienes todos los ${t.label.toLowerCase()}!`) : null));
+        : (rareza === 'todas' && !abiertos.length ? h('p.coleccion-sec__done', artIcon('trofeo'), ` ¡Tienes todos los ${t.label.toLowerCase()}!`) : null)].filter(Boolean));
     if (animar) fx.stagger([...host.querySelectorAll('.tienda-card')].slice(0, 16), { step: 22, fill: 'backwards' });
   }
 
@@ -258,7 +260,7 @@ export default async function coleccion(ctx) {
   function tarjeta(it) {
     const llevas = puesto()[it.kind] === it.id;
     const probando = it.owned && prueba[it.kind] === it.id;
-    const estado = it.owned ? (llevas ? 'Lo llevas puesto.' : probando ? 'Lo estás probando.' : 'Es tuyo. Pulsa para probarlo.') : `No lo tienes. ${it.howTo ?? ''}`;
+    const estado = it.owned ? (llevas ? 'Lo llevas puesto.' : probando ? 'Lo estás probando.' : `${it.byTeacher ? OPEN_BY_TEACHER : 'Es tuyo'}. Pulsa para probarlo.`) : `No lo tienes. ${it.howTo ?? ''}`;
     const card = Card({
       pad: 'sm', class: ['tienda-card', `tienda-card--${it.kind}`, 'coleccion-card', it.owned ? 'is-owned' : 'is-missing', { 'is-trying': probando }],
       dataset: { art: `${it.kind}:${it.id}`, rarity: it.rarity },

@@ -675,7 +675,8 @@ Sin el parámetro (o con otro valor) todo sigue igual: `401 unauthorized`. Solo 
 | `equipped` | `{ avatar, frame, theme, title, guide }` (ids de `shared/catalog.js`; `guide`, de `shared/guides.js`, §24). Una pestaña de antes de los guías ignora `guide` |
 | `streak` | racha de días: `current`, `best`, `lastDay`, `shieldAvailable` (queda el protector de este mes) |
 | `stars` | estrellas de Campaña totales |
-| `ownedPacks` | ids de los planetas que tiene (incluye los gratuitos) |
+| `ownedPacks` | ids de los planetas que tiene (incluye los gratuitos). En una cuenta de profe, también solo los suyos de verdad |
+| `openPacks` | **solo con cuenta de profe**: ids de los planetas que puede jugar, que son todos (docs/CONTROL.md §1.6). Un alumno no recibe este campo: los que puede jugar son `ownedPacks` |
 | `powerups` | comodines en inventario, siempre con todas las claves |
 | `settings` | ajustes (ver `PATCH /api/me/settings`) |
 | `flags` | marcas de «ya visto» (ver `POST /api/me/flags`) |
@@ -876,13 +877,14 @@ Cada planeta (ejemplos reales de varios tipos de desbloqueo):
 | `unlock` | cómo se consigue: `{type:"free"}`, `{type:"coins",price}`, `{type:"gems",price}`, `{type:"level",value}`, `{type:"stars",value}`, `{type:"streak",value}`, `{type:"achievement",value:"<id de logro>"}` |
 | `questionCounts` | nº de preguntas por dificultad `{"1":n,"2":n,"3":n,"4":n}` (planetas oficiales: entre 130 y 200 de cada una con las de imagen, las de sonido y las de unir, ordenar y escribir; 4 = Experto) |
 | `owned` | el jugador lo tiene (los gratuitos, siempre) |
+| `byTeacher` | **solo si** `owned` es `true` porque es cuenta de profe y no porque lo haya conseguido (docs/CONTROL.md §1.6); entonces `true`. En los demás casos no viene. Lo suyo de verdad es `owned && !byTeacher` |
 | `off` | el profe lo ha apagado (§22): enséñalo en gris; no se puede jugar ni comprar |
 | `unlockProgress` | progreso hacia el desbloqueo, con la misma forma para todos los tipos: `current` / `target` (en level/stars/streak `current` nunca pasa de `target`), `done` (cumple el requisito), y `price` o `value` copiados de `unlock`. En `coins`/`gems`, `current` es el saldo del jugador y `done` significa «le llega para comprarlo» (la compra es en la tienda, §5). En `streak`, `current` es la **mejor** racha. Los de tipo level/stars/streak/achievement se conceden solos al cumplirse |
 | `adventure` | campaña en ese planeta: `stars` (0–30), `maxStars`, `levelsCleared`, `levels` (10) y `bossBeaten` |
 
 Un planeta apagado que el jugador **no tiene** no sale en la lista (a los profes sí); sin sesión no sale ninguno apagado.
 
-`totals`: planetas totales y propios, estrellas conseguidas y máximas (cuentan todos los del juego, también los
+`totals`: planetas totales y propios (sin contar los que solo están abiertos por ser profe), estrellas conseguidas y máximas (cuentan todos los del juego, también los
 apagados). `trial`: «prueba del día»
 (una partida al día con un planeta bloqueado): `available` si aún no se ha usado hoy y
 `usedPackId` con el planeta probado.
@@ -948,7 +950,8 @@ los cosméticos de `shared/catalog.js` en su orden, y `powerups` los cinco comod
 | `teacherPacks[]` | paquetes de profe: la misma forma que en `GET /api/packs` (§4) más `state` (`owned` o `buyable`) y `canAfford`. **Aquí `price` es un número** de monedas (0 = gratis). Un alumno ve los encendidos y los suyos. Nunca son la oferta del día ni salen en cofres |
 | `items.<kind>[]` | entrada del catálogo (`kind`, `id`, `name`, `rarity`, `obtain`) más `owned`, `equipped`, `state`, `price`, `canAfford`, `howTo`; los de nivel llevan además `progress: { current, target }`. Los cosméticos del Camino de niveles (`obtain: { type: "level", value: N }`, 55 con los nuevos) salen como los demás de nivel: `state: "locked"` hasta que se consiguen, `price: null`, `howTo` «Se consigue al llegar al nivel N.» y `progress` con el nivel del jugador; `obtain.value` es el nivel al que lleva el Camino (`#/niveles?nivel=N`). No se venden, no son la oferta del día y no salen en cofres. Los doce marcos de los gigantes (`obtain: { type: "giant", value: "pirata" }`, `howTo` «Completa el gigante de La isla pirata.»), igual, y sin `progress`; el de un mapa cuyo gigante no está todavía en el servidor no sale, salvo a quien ya lo tenga |
 | `guides[]` | los guías que se venden (Tuerca), con la forma de `GET /api/guides` (§24). Nunca en la oferta del día ni en cofres |
-| `state` | `"owned"` (ya es suyo) · `"buyable"` (se vende por monedas o gemas) · `"locked"` (no se vende: se consigue como dice `howTo`) |
+| `byTeacher` | en `packs[]`, `items.<kind>[]`, `guides[]` y `offer`: igual que en §4. Va con `owned: true`, `state: "owned"` y `canAfford: false`: en lugar del botón de comprar, «Abierto por ser profe» |
+| `state` | `"owned"` (ya es suyo, o abierto por ser profe) · `"buyable"` (se vende por monedas o gemas) · `"locked"` (no se vende: se consigue como dice `howTo`) |
 | `price` | `null` si no es comprable. En planetas y cosméticos: `{ currency: "coins"\|"gems", amount, base, onOffer }` (`amount` = lo que cuesta **hoy**, `base` = precio normal, `onOffer` = es la oferta del día). En comodines y cofres: `{ currency, amount }` por unidad |
 | `canAfford` | es comprable y el saldo actual llega para una unidad |
 | `howTo` | frase lista para enseñar: cómo se consigue |
@@ -1006,7 +1009,7 @@ Errores (reales):
 | 400 | `not_enough_coins` / `not_enough_gems` | no llega el saldo (no se cobra nada) |
 | 403 | `locked` | existe pero no se vende (se consigue por nivel, estrellas, racha, logro, liga o cofre; el cofre de madera); o planeta o paquete de profe apagado (`reason: "pack_off"`, §22) |
 | 404 | `not_found` | ese planeta, objeto, comodín o cofre no existe; o ese paquete de profe nunca se ha puesto en la tienda |
-| 409 | `already_owned` | ya tiene ese planeta, paquete o cosmético; o quien compra es profe y no le hace falta |
+| 409 | `already_owned` | ya tiene ese planeta, paquete o cosmético; o quien compra es profe y no le hace falta (planetas, cosméticos y guías: `reason: "by_teacher"`, «Ya lo tienes abierto por ser profe: no te hace falta comprarlo.»). No se cobra |
 | 409 | `conflict` | no caben más comodines de ese tipo (tope 99) |
 
 ## 6. Inventario y cofres (`/api/inventory`)
@@ -1032,7 +1035,7 @@ y cofres sin abrir.
 
 - `items.<kind>[]`: exactamente las mismas entradas que en `GET /api/shop` (ejemplo recortado: vienen
   todos los del catálogo, con `owned`/`equipped`/`state`/`howTo`).
-- `counts`: cuántos tiene de cada tipo, para «6 / 28».
+- `counts`: cuántos tiene de cada tipo, para «6 / 28». No cuenta los que llevan `byTeacher` (docs/CONTROL.md §1.6): se los puede poner, pero no son suyos.
 - `chests[]`: cofres pendientes, del más antiguo al más nuevo. `id` es el número que se usa para
   abrirlo; `source` es una etiqueta interna de dónde salió (`purchase`, `daily_reward`, `wheel`,
   `missions_daily_bonus`...); no es para enseñarla.
@@ -1577,9 +1580,9 @@ Errores (reales):
 | 409 | `game_in_progress` | `gameId`, `mode` | ya hay una partida en marcha |
 | 400 | `validation` | `field`: `mode`, `packIds`, `difficulty`, `trial`, `packId`, `level`, `homeworkId`, `hold` | dato que falta o no vale («Elige al menos un planeta.», «Elige un planeta.», «La prueba del día es con un solo planeta.»...) |
 | 404 | `not_found` | — | el planeta no existe |
-| 403 | `locked` | `packId` (y `level`) | el planeta no es del jugador, o el nivel de la Campaña está cerrado |
+| 403 | `locked` | `packId` (y `level`) | el planeta no es del jugador, o el nivel de la Campaña está cerrado (nunca con cuenta de profe: docs/CONTROL.md §1.6) |
 | 403 | `locked` | `reason`: `"mode_off"` (`mode`), `"pack_off"` (`packId`), `"difficulty_off"` (`difficulty`) | el profe lo ha apagado (§22) |
-| 409 | `already_owned` | `packId` | prueba del día con un planeta que ya es suyo |
+| 409 | `already_owned` | `packId` | prueba del día con un planeta que ya es suyo o que tiene abierto por ser profe |
 | 409 | `conflict` | `reason: "trial_used"` | ya gastó la prueba de hoy |
 | 409 | `conflict` | `reason: "daily_played"` | ya jugó (o empezó) el reto de hoy |
 | 409 | `conflict` | `reason: "daily_unavailable"` | hoy no hay reto (no hay preguntas suficientes) |
@@ -2287,6 +2290,7 @@ y todos los niveles cerrados) y los totales del jugador.
 |---|---|
 | `packId`, `name`, `subject`, `emoji`, `colors`, `style` | datos del planeta (los mismos de §4) |
 | `owned` | el planeta es del jugador (si no, no se puede jugar su Campaña) |
+| `byTeacher` | solo si está abierto por ser cuenta de profe, sin ser suyo (como en §4) |
 | `off` | el profe lo ha apagado (§22): se ve en gris y no se puede jugar. Los apagados que no son suyos no salen (a los profes sí) |
 | `stars`, `maxStars` | estrellas conseguidas y máximo (30) |
 | `levelsCleared`, `levelCount` | niveles superados y total (10) |
@@ -2303,13 +2307,14 @@ y todos los niveles cerrados) y los totales del jugador.
 | `boss` | `true` en el 10 |
 | `questions`, `lives` | preguntas del nivel (8 / 12) y vidas (`null` / 3) |
 | `unlocked` | se puede jugar |
+| `byTeacher` | solo si está abierto por ser cuenta de profe: por su progreso aún estaría cerrado |
 | `stars` | mejor marca de estrellas (0–3) |
 | `cleared` | superado alguna vez |
 | `bestScore`, `bestCorrect` | mejor puntuación y más aciertos |
 | `attempts` | veces jugado (sin contar las partidas abandonadas) |
 | `firstClearedAt` | cuándo se superó por primera vez, o `null` |
 
-**`totals`**: `planets` (planetas en el juego), `ownedPlanets`, `stars` / `maxStars`,
+**`totals`**: `planets` (planetas en el juego), `ownedPlanets` (los suyos de verdad), `stars` / `maxStars`,
 `levelsCleared` / `levelCount`, `bossesBeaten`, `planetsCompleted`.
 
 ### `GET /api/adventure/:packId`
@@ -3510,6 +3515,9 @@ Al desactivarla no se puede crear, configurar, empezar ni repetir (`room_again`)
 pero **los informes de clase ya guardados se conservan** (`/api/class-reports`, §20.2.15). Una clase que ya estaba
 en marcha sigue hasta el final.
 
+Además, la cuenta de profe lo tiene **todo abierto** (docs/CONTROL.md §1.6): al activarla se abre en el momento, y al desactivarla vuelve a tener solo lo suyo; si
+llevaba puesto algo que no era suyo, `user.equipped` pasa a lo de siempre. Vuelve a pedir `GET /api/me` y lo que tengas en pantalla.
+
 Errores (reales):
 
 ```json
@@ -4340,7 +4348,7 @@ de espera con `room_config` (solo el anfitrión; mismas claves, también parcial
 
 | Clave de `config` | Valores | Por defecto | Notas |
 |---|---|---|---|
-| `packIds` | 1-60 ids, sin repetir | los planetas gratuitos | sala privada: planetas que **tiene el anfitrión** (`locked` si no; también si es cuenta de profe) y paquetes de profe que pueda usar (`"custom:<id>"`, §16; `locked` si no lo tiene o está apagado); `GET /api/online` → `packs` y `customPacks` dan las listas. **Modo clase** (cuenta de profe): **cualquier planeta del juego** aunque no lo tenga, más sus paquetes y los encendidos de otros profes; las listas son `classPacks` y `customPacks` |
+| `packIds` | 1-60 ids, sin repetir | los planetas gratuitos | sala privada: planetas que **tiene el anfitrión** (`locked` si no; una cuenta de profe puede elegir cualquiera, docs/CONTROL.md §1.6) y paquetes de profe que pueda usar (`"custom:<id>"`, §16; `locked` si no lo tiene o está apagado); `GET /api/online` → `packs` y `customPacks` dan las listas. **Modo clase** (cuenta de profe): **cualquier planeta del juego** aunque no lo tenga, más sus paquetes y los encendidos de otros profes; las listas son `classPacks` y `customPacks` |
 | `difficulty` | `1`, `2`, `3`, `4` (Experto), `"auto"` | `"auto"` (clase: `2`) | `auto` = según el curso medio de los jugadores (1-3: nunca Experto, que se elige a propósito) |
 | `questionCount` | `ROOM.questionCounts` (5, 7, 10, 15, 20) | 10 | |
 | `seconds` | `ROOM.secondsOptions` (10, 15, 20, 25, 30) | 20 | segundos por pregunta |
@@ -4822,7 +4830,7 @@ Formato de §20.1. `message` está en español para niños: se puede mostrar tal
 estado actual (igual que `session`). `packs` y `customPacks` (paquetes de profe, con `custom: true` y `mine` si son suyos) son lo que este jugador puede elegir
 como anfitrión de una sala privada. `isTeacher`: cuenta de profe (§17.2). `canClass`: puede crear clases
 (`isTeacher` y permiso distinto de `off`). `classPacks`: con cuenta de profe, **todos** los planetas del juego
-para el modo clase, cada uno con `owned` (si esta cuenta lo tiene; da igual para la clase); sin ella, `[]`.
+para el modo clase, cada uno con `owned` (si es suyo de verdad, no solo abierto por ser profe; da igual para la clase); sin ella, `[]`.
 `packs` y `classPacks` no llevan los planetas apagados por el profe (§22), y `options.modes.<id>.on` dice si el modo está encendido
 (`canQuick` y `canRooms` siguen siendo solo el permiso del control parental):
 
@@ -5391,6 +5399,8 @@ Todas requieren sesión. Sin crucigramas en el servidor, todas responden `404 no
 | `GET /helps` | | `{ bag, bar, buyLeft, ways }` |
 | `POST /helps/buy` | `{ kind, requestId }` | `{ bag, buyLeft, rewards, wallet }` |
 
+- `byTeacher: true` junto a un `open: true` (en el mapa, en cada zona, en cada nivel, en `giant` y en `expert`): solo está abierto por ser cuenta de profe
+  (docs/CONTROL.md §1.6). Entonces `missing` es 0; lo hecho se mira en `done`, `stars` y `crowns`, no en lo que falta.
 - `play`: `pirata-07` (mapa), `d-2027-01-15` (diario), `s-123` (enviado por un amigo), `g-pirata` (el gigante de ese mapa) o `x-pirata-07` (pirata-07 en experto). `kind` de ayuda: `letter`, `column`, `sweep`, `word`.
 - **La solución no viaja**: solo se ve lo ya destapado.
 - **Todo se puede repetir**: lo ya hecho responde `done` o `known`; una ayuda con un `seen` que no es el de ahora responde `stale` y no gasta; una compra con el mismo `requestId` (8 a 64 letras, números, `-` o `_`) no cobra otra vez.
@@ -5428,7 +5438,7 @@ Los dos son voluntarios y se abren al terminar los 20 de su mapa (docs/CRUCIGRAM
   En experto, `clues` es `"expert"` (y `?pistas=` no cambia nada), `secretPrize` es 0, las filas no llevan dibujo y `board.stars` es siempre 1.
 - `resume.kind` puede ser `"giant"` (con `n: null`) o `"expert"`.
 - **`finished`** lleva siempre estos cuatro campos, `null` cuando no tocan:
-  - `openedGiant` (`"g-pirata"`) y `openedExpert` (`"x-pirata-01"`): en el nivel que completa el mapa, la primera vez.
+  - `openedGiant` (`"g-pirata"`) y `openedExpert` (`"x-pirata-01"`): en el nivel que completa el mapa, la primera vez. En una cuenta de profe no llegan, ni tampoco las zonas y mapas que se abren: ya los tenía abiertos.
   - `frame` (`"gigante-pirata"`): el marco que acaba de ganar con el gigante. Va también en `rewards.items`.
   - `crown`: en experto, `{ "new": true, "count": 7, "total": 20, "mapDone": false }`. Ahí `stars` es 1, `newStars` 0, `first` `false` y `next` la siguiente sin corona, o `null`.
   - `parts.stars` es lo de la corona, y `parts.map`, las 150 monedas de completar las 20.
@@ -5480,6 +5490,7 @@ Los personajes que pueden salir en lugar de Lumi (`docs/GUIAS.md`). Todas requie
 | `pending` | lo mismo que `notices.guides` (§3): los que aún no se le han celebrado, o `null`. `before`: alguno ya lo tenía ganado antes de entrar («te estaba esperando») |
 | `hint` | la pista de la silueta. La de Suspiro cambia mientras está abierta su temporada |
 | `progress` | solo en los que faltan (Suspiro no tiene): `current` de `target` para la barra, y `text` ya escrito. En Tinta, la barra es la del camino que lleva más adelantado |
+| `byTeacher` | solo si `owned` es `true` por ser cuenta de profe (como en §4). El que no es suyo de verdad conserva su `progress` |
 | `price`, `canAfford` | solo Tuerca |
 | `open` | solo Suspiro: ¿es ahora su temporada? Lo dice el servidor, con la hora de Madrid |
 | `blocked` | solo si ahora no se puede conseguir por algo que ha apagado el profe: `crosswords_off`, `adventure_off` o `packs_off`, con su frase |

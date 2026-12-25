@@ -299,8 +299,9 @@ export default async function ayuda(ctx) {
           p('Pensado para el aula con pizarra digital o proyector. ', b('Solo lo usan los profes'), ':'),
           puntos(
             [b('Primero, una cuenta de profe'), ': al crear la cuenta, elige ', b('«Profe»'), ' y escribe la contraseña de adultos del juego. Una cuenta que ya existe se convierte en ', b('Zona de adultos › Juego online › Cuenta de profe'), '. Sin ella, el Modo clase solo muestra cómo activarlo.'],
+            ['Una cuenta de profe tiene ', b('todo el juego abierto'), ' para enseñarlo: planetas, niveles, mapas, crucigramas, guías, avatares y marcos. No gasta monedas, no cuenta como conseguido y a los alumnos no les abre nada.'],
             ['El profe crea la clase en ', b('Online › Modo clase'), ' y ', b('no juega'), ': su pantalla muestra la pregunta en grande, cuántos han respondido, el gráfico de respuestas y la clasificación.'],
-            ['Puede elegir ', b('todos los planetas del juego'), ' (aunque su cuenta no los tenga) y los paquetes de los profes. Los alumnos los juegan en la clase, pero ', b('no los ganan'), ' para su cuenta.'],
+            ['Puede elegir ', b('todos los planetas del juego'), ' y los paquetes de los profes. Los alumnos los juegan en la clase, pero ', b('no los ganan'), ' para su cuenta.'],
             [`Hasta ${ONLINE_MODES.class.maxPlayers} alumnos se unen desde «Tengo un código de sala» con el código de ${ROOM.codeLength} letras, `, b('con su cuenta o como invitados'), ' con un nombre (sin registro). Los alumnos no necesitan cuenta de profe.'],
             ['Ritmo automático o manual, con opción de jugar por equipos.'],
             ['Los alumnos con cuenta ganan ', b('la misma experiencia que en cualquier partida'), ' (así suben de nivel y de rango también en clase) y unas pocas monedas. Junto a su avatar sale su insignia de rango; si prefieres que no se vea en la pizarra, quítala en ', b('«Qué se proyecta»'), ' (el botón del ojo).'],

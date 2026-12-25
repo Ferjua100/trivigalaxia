@@ -297,6 +297,7 @@ export default function createUsersService(ctx) {
   function setTeacher(userId, enabled) {
     if (typeof enabled !== 'boolean') throw errors.validation('«cuenta de profe» tiene que ser sí o no.', { field: 'enabled' });
     if (!sql.setTeacher.run(enabled ? 1 : 0, ctx.now(), userId).changes) throw errors.notFound('No encontramos a ese jugador.');
+    if (!enabled) ctx.services.access.takeOff(userId);
     ctx.services.crosswordMessages?.takeBackApart();      // sus clases dejan de contar: lo que solo vale entre compañeros
     return enabled;
   }
@@ -359,7 +360,7 @@ export default function createUsersService(ctx) {
   /** Vista completa del propio jugador para GET /api/me (ver docs/API.md). */
   function toMe(user) {
     const today = gameDay(ctx.now());
-    const { inventory, packs, progression } = ctx.services;
+    const { access, inventory, packs, progression } = ctx.services;
     return {
       id: user.id,
       username: user.username,
@@ -380,6 +381,7 @@ export default function createUsersService(ctx) {
       },
       stars: progression.totalStars(user.id),
       ownedPacks: packs.ownedIds(user.id),
+      ...(access.opensAll(user) && { openPacks: access.playableIds(user.id) }),      // los que puede jugar; ownedPacks sigue siendo los suyos
       powerups: inventory.getPowerups(user.id),
       settings: user.settings,
       flags: user.flags,

@@ -152,6 +152,8 @@ test('cómo está un gigante, y cuáles esperan: antes, los que están a medias'
   for (const [giant, estado] of casos) assert.equal(c.estadoGigante(giant), estado);
   const maps = [{ id: 'barrio', giant: gigante() }, { id: 'pirata', giant: gigante({ started: true }) }, { id: 'hotel', giant: null }, { id: 'robots', giant: gigante({ stars: 3 }) }, { id: 'teatro', giant: gigante({ open: false }) }];
   assert.deepEqual(c.gigantesPorHacer(maps).map((m) => m.id), ['pirata', 'barrio']);
+  const deProfe = maps.slice(0, 2).map((m) => ({ ...m, giant: { ...m.giant, byTeacher: true } }));
+  assert.deepEqual(c.gigantesPorHacer(deProfe).map((m) => m.id), ['pirata'], 'los que solo están abiertos por ser profe no se anuncian: solo el que ha empezado');
 });
 
 test('la siguiente corona da la vuelta, y sin experto no hay', () => {

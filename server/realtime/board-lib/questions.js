@@ -3,7 +3,7 @@
 //
 //   levelOf(member)                   la dificultad con la que juega: la suya, si el profe la tiene encendida
 //   levels()                          las que se pueden elegir
-//   usablePacks(userId)               los planetas que puede elegir quien crea la sala: suyos, encendidos y con preguntas bastantes
+//   usablePacks(userId)               los planetas que puede elegir quien crea la sala: suyos (un profe, todos), encendidos y con preguntas bastantes
 //   assertPacks(userId, ids, { kept }) lanza `locked` o `packs_short` si alguno no vale. `kept`: los que ya estaban en la sala (valen aunque quien manda ahora no los tenga)
 //   forTurn(room, packId)             una por NIVEL del mismo planeta: quien tiene el de quien juega contesta exactamente la suya → Map id de jugador → { q, key, question }
 //   forWhale(room, members)           a cada uno la suya, de cualquier planeta de la partida y distinta de las de los demás de su nivel mientras haya
@@ -25,7 +25,7 @@ const RECENT = 9;                    // las últimas que cuentan para repartir l
 
 export function createQuestions(hub) {
   const { ctx } = hub;
-  const { control, packs, questions, customPacks } = ctx.services;
+  const { access, control, packs, questions, customPacks } = ctx.services;
   /** planeta → ¿tiene bastantes en cada nivel? Sin contar las de sonido, que pueden no salir. Se olvida si el profe cambia algo (hub.controlChanged). */
   const enough = new Map();
 
@@ -46,7 +46,7 @@ export function createQuestions(hub) {
   }).length >= BOARD_CONFIG.minQuestions;
 
   function usablePacks(userId) {
-    const own = control.activePacks().filter((pack) => packs.owns(userId, pack.id) && hasEnough(pack.id)).map((pack) => pack.id);
+    const own = control.activePacks().filter((pack) => access.canPlay(userId, pack.id) && hasEnough(pack.id)).map((pack) => pack.id);
     const custom = (customPacks?.listPlayable(userId) ?? []).filter(Boolean).map((pack) => pack.id).filter((id) => usableCustom(userId, id, false) === null);
     return [...own, ...custom];
   }
@@ -71,7 +71,7 @@ export function createQuestions(hub) {
         continue;
       }
       if (!packs.get(id)) throw errors.validation('Uno de los planetas elegidos no existe.', { field: 'packs' });
-      if (!stays && !packs.owns(userId, id)) throw errors.locked('Solo puedes elegir planetas que ya sean tuyos.', { field: 'packs' });
+      if (!stays && !access.canPlay(userId, id)) throw errors.locked('Solo puedes elegir planetas que ya sean tuyos.', { field: 'packs' });
       if (!control.isPackOn(id) || !hasEnough(id)) short.push(id);
     }
     if (short.length) throw rtError(BOARD_ERRORS.packsShort, short.length === 1 ? 'Hoy un planeta no se puede usar. Elige otro.' : 'Hoy hay planetas que no se pueden usar. Elige otros.', 409, { packIds: short });

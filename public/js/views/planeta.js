@@ -94,7 +94,7 @@ export default async function view(ctx) {
       levelBtns[k].focus(); if (k !== i) { ctx.sfx.play('select'); select(planet.levels[k].level, { user: true }); }
     });
     const pista = planet.off ? null : planet.owned
-      ? h('p.pl-path__hint', artIcon('info'), h('span', 'Supera un nivel con 1 estrella o más para abrir el siguiente. ¡Puedes repetirlos para mejorar!'))
+      ? h('p.pl-path__hint', artIcon('info'), h('span', planet.levels.some((l) => l.byTeacher) ? 'Por ser profe puedes entrar en cualquier nivel. Tus alumnos abren el siguiente al superar uno con 1 estrella o más.' : 'Supera un nivel con 1 estrella o más para abrir el siguiente. ¡Puedes repetirlos para mejorar!'))
       : h('p.pl-path__hint', artIcon('candado'), h('span', 'Este es el camino que te espera cuando el planeta sea tuyo.'));
     return Panel({ title: 'Camino de niveles', icon: 'bandera', pad: 'sm', class: 'pl-pathpanel' }, box, pista);
   }

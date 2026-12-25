@@ -6,6 +6,7 @@
 //
 //   .pnl
 //     ScreenHeader
+//     .pnl-open                una línea: su cuenta lo tiene todo abierto (§1.6)
 //     .pnl-bar                 resumen («Apagado: 2 planetas»), último cambio y estado del guardado (se queda arriba al bajar)
 //     .pnl__grid
 //       Planetas               buscador, «Encender todos» y un interruptor por planeta
@@ -16,6 +17,7 @@
 
 import { h, mount, useCss, fx, plural } from '/js/core/dom.js';
 import { control } from '/js/core/control.js';
+import { OPEN_BY_TEACHER } from '/js/core/access.js';
 import { Button, DifficultyIcon, EmptyState, Panel, ScreenHeader, Skeleton, Switch, TextField, glyph, toast } from '/js/ui/index.js';
 import { icon, lumiEl, planetEl } from '/js/art/index.js';
 import { roomClient as rc } from '/js/online/room-client.js';
@@ -75,6 +77,7 @@ export default async function panelProfe(ctx) {
   const summary = h('b.pnl-bar__what', 'Cargando…');
   const last = h('span.pnl-bar__last');
   const status = h('span.pnl-status', { role: 'status' });
+  const open = h('p.pnl-note.pnl-open', icon('candado-abierto', { size: 20 }), h('span', h('b', `${OPEN_BY_TEACHER}: `), 'tu cuenta entra en todo el juego, sin ganarlo ni comprarlo, menos en lo que apagues aquí.'));
   const bar = h('div.pnl-bar', h('div.pnl-bar__text', summary, last), status);
   function setStatus(kind) {
     status.dataset.state = kind ?? '';
@@ -379,8 +382,8 @@ export default async function panelProfe(ctx) {
 
   load();
   ctx.keys({ Escape: () => ctx.back('/inicio') });
-  const el = h('section.view--wide.pnl', header, bar, body);
-  fx.stagger([header, bar], { step: 50 });
+  const el = h('section.view--wide.pnl', header, open, bar, body);
+  fx.stagger([header, open, bar], { step: 50 });
   return { el };
 }
 

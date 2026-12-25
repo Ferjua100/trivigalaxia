@@ -1,6 +1,7 @@
 // Cuenta de profe (decisión del dueño, SPEC §5 y §10): solo una cuenta de profe crea y dirige clases, y en
 // ellas puede elegir cualquier planeta del juego aunque no sea suyo. Se activa SOLO desde la zona de adultos.
-// Jugar una clase no da planetas a nadie; las salas privadas y la Batalla rápida siguen pidiendo planetas propios.
+// Jugar una clase no da planetas a nadie; las salas privadas y la Batalla rápida usan los de quien juega: un alumno, los suyos; un profe,
+// todos (docs/CONTROL.md §1.6).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startOnlineServer, waitRoom, waitPhase, waitError, answer } from '../rt-kit.js';
@@ -58,7 +59,7 @@ test('cuenta de profe: solo se activa y desactiva desde la zona de adultos; /api
   const catalog = srv.services.packs.list().map((pack) => pack.id);
   assert.deepEqual(asTeacher.classPacks.map((pack) => pack.id), catalog, 'en clase: todos los planetas del juego');
   assert.deepEqual(asTeacher.classPacks.filter((pack) => pack.owned).map((pack) => pack.id), srv.services.packs.ownedIds(ana.id));
-  assert.deepEqual(asTeacher.packs.map((pack) => pack.id), srv.services.packs.ownedIds(ana.id), 'packs (salas privadas) siguen siendo solo los suyos');
+  assert.deepEqual(asTeacher.packs.map((pack) => pack.id), catalog, 'packs (salas privadas): también todos, porque los tiene abiertos (docs/CONTROL.md §1.6)');
 
   // Sin online, no puede dirigir clases aunque sea de profe.
   srv.services.users.setOnlinePermission(ana.id, 'off');
@@ -77,7 +78,7 @@ test('cuenta de profe: solo se activa y desactiva desde la zona de adultos; /api
   assert.equal((await ana.client.get('/api/adults/export', adult)).body.user.is_teacher, 0);
 });
 
-test('modo clase solo para profes; en clase el profe usa planetas que no tiene; en sala privada no', async (t) => {
+test('modo clase solo para profes; en clase y en sala privada el profe usa planetas que no tiene; un alumno no', async (t) => {
   const srv = await startOnlineServer({ timings: { secondMs: 100 } });
   t.after(() => srv.close());
   const kid = await srv.player({ username: 'NinaAlumna' });
@@ -95,12 +96,14 @@ test('modo clase solo para profes; en clase el profe usa planetas que no tiene; 
   await waitError(kid.ws, 'teacher_required');
   assert.equal(srv.online.stats().rooms, 0, 'no se ha creado ninguna sala');
 
-  // Sala privada: sigue pidiendo planetas propios, también al profe.
-  for (const host of [kid, teacher]) {
-    host.ws.send({ t: 'room_create', mode: 'private', config: { packIds: ['alfa', 'gamma'] } });
-    const locked = await waitError(host.ws, 'locked');
-    assert.equal(locked.details.field, 'packIds');
-  }
+  // Sala privada: el alumno, solo con planetas suyos; el profe, con cualquiera (lo tiene todo abierto: docs/CONTROL.md §1.6).
+  kid.ws.send({ t: 'room_create', mode: 'private', config: { packIds: ['alfa', 'gamma'] } });
+  assert.equal((await waitError(kid.ws, 'locked')).details.field, 'packIds');
+  assert.equal(srv.online.stats().rooms, 0);
+  teacher.ws.send({ t: 'room_create', mode: 'private', config: { packIds: ['alfa', 'gamma'] } });
+  assert.deepEqual((await waitRoom(teacher.ws, (room) => room.phase === 'lobby')).room.config.packIds, ['alfa', 'gamma']);
+  teacher.ws.send({ t: 'room_leave' });
+  await teacher.ws.waitFor('room_left');
   assert.equal(srv.online.stats().rooms, 0);
 
   // Clase: el profe elige planetas que no tiene (de pago y de logro).

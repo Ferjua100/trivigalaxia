@@ -158,6 +158,11 @@ trampa. Icono y color propios (cuatro barras violetas). Reglas:
 - Estadísticas, zona de adultos y exportación de datos muestran siempre las cuatro dificultades. El logro «Sin miedo a lo
   difícil» cuenta los aciertos de Difícil y de Experto.
 
+**La cuenta de profe lo tiene todo abierto** (decisión del dueño, para poder enseñarlo; `docs/CONTROL.md` §1.6): todos los planetas, los niveles y jefes de la
+Campaña, los mapas, gigantes y expertos de Crucigramas, los guías, avatares, marcos, temas y títulos. Es un permiso, no un regalo: no se guarda como suyo, no gasta
+monedas y no cuenta para el nivel, los logros, la colección ni las estadísticas. Al dejar de ser profe vuelve a tener solo lo suyo. Lo que un profe ha apagado en el
+Panel sigue apagado, y a los alumnos no les cambia nada.
+
 **Interruptores del profe** (decisión del dueño; `docs/CONTROL.md`): una cuenta de profe puede apagar y encender, para todo el juego,
 cualquier planeta (siempre queda al menos uno gratis), los modos Contrarreloj, Supervivencia, Escalera estelar, Campaña, Reto diario, Repaso, Batalla
 rápida, Sala privada y la ruleta, y las dificultades Media, Difícil y Experto. Partida rápida, deberes, modo clase y Fácil no se
@@ -186,7 +191,7 @@ por partida y 1 por pregunta. No disponibles en reto diario ni en modo clase (ni
 | Modo | Reglas |
 |---|---|
 | **Batalla rápida** `quick` | Emparejamiento automático de 2-4 jugadores, **solo personas: nunca hay bots** (decisión del dueño). Quien busca solo espera sin límite (puede cancelar y, mientras, crear una sala privada para invitar a un amigo); con 2 o 3 en la cola se espera `ROOM.matchmakingWaitMs` (6 s) más por si llegan hasta 4 y empieza; con 4, al momento. Si durante la partida se van los rivales y queda uno, gana por abandono (`opponents_left`). 7 preguntas de planetas gratuitos + los que tengan todos. Da/quita **trofeos** (`TROPHY_DELTAS`) → ligas (`LEAGUES`). |
-| **Sala privada** `private` | El anfitrión crea sala con **código de 5 caracteres** y configura: planetas (los suyos + los paquetes de profe que tenga, también con cuenta de profe: elegir todos los planetas solo vale en el modo clase), dificultad, n.º de preguntas, segundos, comodines sí/no, equipos sí/no. 2-8 jugadores. Se puede invitar a amigos. |
+| **Sala privada** `private` | El anfitrión crea sala con **código de 5 caracteres** y configura: planetas (los suyos + los paquetes de profe que tenga, una cuenta de profe puede elegir cualquiera del juego: `docs/CONTROL.md` §1.6), dificultad, n.º de preguntas, segundos, comodines sí/no, equipos sí/no. 2-8 jugadores. Se puede invitar a amigos. |
 | **Modo clase** `class` | **Solo para profes** (decisión del dueño): solo una **cuenta de profe** (se activa y desactiva únicamente en la Zona de adultos, §10) crea y dirige clases; las demás cuentas ven el modo explicado y no pueden crearlo (`403 teacher_required`). En sus clases el profe puede elegir **cualquiera de los planetas del juego** (los 22, aunque su cuenta no los tenga) además de sus paquetes propios; los alumnos los juegan en la clase pero **no los ganan** para su cuenta (ni el profe), y los premios de clase (pocas monedas, y la experiencia de cualquier partida: 10 XP por acierto) no cambian por ello. Los alumnos no necesitan cuenta de profe: entran con el código. El profesor crea la sala y **no juega**: su pantalla se proyecta (pregunta grande, cuenta de respuestas, gráfico de barras tras cada pregunta, clasificación, podio final). Hasta 40 alumnos se unen con el código desde `/unirse` (también `/#/unirse`) con su cuenta **o como invitados** con un nombre. Ritmo automático o manual (botón «Siguiente»). Opción de equipos (2-4). Informe final por alumno y por pregunta, descargable en CSV. |
 
 Flujo de una ronda: cuenta atrás 3-2-1 → pregunta (sin la respuesta) con hora límite del servidor →

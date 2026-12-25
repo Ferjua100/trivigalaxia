@@ -139,8 +139,8 @@ export function JuegoOnline(ctx, z) {
 }
 
 /**
- * Cuenta de profe (decisión del dueño): solo con ella se pueden crear clases del Modo clase, y en ellas se pueden usar
- * todos los planetas del juego. Se guarda al momento con PATCH /api/adults/teacher { enabled } y se comprueba en
+ * Cuenta de profe (decisión del dueño): solo con ella se pueden crear clases del Modo clase, y lo tiene todo abierto
+ * para enseñarlo (docs/CONTROL.md §1.6). Se guarda al momento con PATCH /api/adults/teacher { enabled } y se comprueba en
  * GET /api/me (`me.isTeacher`). Los alumnos no necesitan esto: entran en la clase con el código.
  */
 function TeacherPanel(ctx, z, ov) {
@@ -148,7 +148,7 @@ function TeacherPanel(ctx, z, ov) {
   let saving = false;
   const note = SaveNote();
   const sw = Switch({
-    checked: saved, label: 'Cuenta de profe', sub: 'Puede crear clases para proyectar en la pizarra',
+    checked: saved, label: 'Cuenta de profe', sub: 'Puede crear clases para proyectar en la pizarra y tiene abierto todo el juego',
     onChange: (on) => save(on),
   });
   async function save(on) {
@@ -161,7 +161,7 @@ function TeacherPanel(ctx, z, ov) {
       await ctx.session.refresh();
       const applied = ctx.session.me?.isTeacher;
       if (applied !== undefined && applied !== saved) note.error('Guardado, pero el juego aún no lo refleja. Vuelve a cargar la página.');
-      else note.ok(saved ? 'Guardado: cuenta de profe activada. Ya puede crear clases en el Modo clase.' : 'Guardado: ya no es cuenta de profe. Sus informes de clase se conservan.');
+      else note.ok(saved ? 'Guardado: cuenta de profe activada. Ya puede crear clases en el Modo clase y tiene abierto todo el juego.' : 'Guardado: ya no es cuenta de profe y vuelve a tener solo lo suyo. Sus informes de clase se conservan.');
       toast.success(saved ? 'Cuenta de profe activada.' : 'Cuenta de profe desactivada.', { id: 'adultos-guardado', icon: 'clase' });
     } catch (e) {
       if (e?.name === 'AbortError') return;
@@ -177,7 +177,7 @@ function TeacherPanel(ctx, z, ov) {
         h('p.adultos-note', icon('info', { size: 18 }), h('span', 'Actívala solo en la cuenta del profe o la profe que dirige la clase. ', h('b', 'El alumnado no la necesita'), ': para jugar una clase basta con el código que da el profe (con su cuenta o como invitado).'))),
       Facts([
         { icon: 'clase', title: 'Clases para proyectar', text: 'Permite crear clases en el Modo clase: las preguntas se ven en la pizarra digital y cada alumno contesta desde su equipo. El profe no juega: dirige.' },
-        { icon: 'planeta', title: 'Todos los planetas en clase', text: 'En sus clases puede elegir los planetas de todo el juego, aunque esta cuenta no los tenga. Los alumnos los juegan, pero no los ganan para su cuenta.' },
+        { icon: 'planeta', title: 'Todo el juego abierto', text: 'Puede entrar en todos los planetas, niveles, mapas y crucigramas, y ponerse cualquier avatar, marco o guía, para enseñarlo. No gasta monedas ni cuenta como conseguido. En sus clases los alumnos juegan cualquier planeta, pero no lo ganan para su cuenta.' },
         { icon: 'ranking', title: 'Informes de cada clase', text: 'Al terminar se guarda un informe por alumno y por pregunta (también en CSV). Si se desactiva, los informes se conservan.' },
       ], { class: 'adultos-facts--compact' })));
 }

@@ -29,8 +29,8 @@ export const rutaMapa = (where) => (['map', 'giant', 'expert'].includes(where?.k
 export const siguienteCorona = (levels, n = 0) => [...levels.slice(n), ...levels.slice(0, n)].find((l) => l.expert && !l.expert.crown) ?? null;
 /** ¿Cómo está el gigante de un mapa? 'cerrado' | 'nuevo' (abierto y sin tocar) | 'a-medias' | 'hecho'; null si ese mapa no lo tiene. */
 export const estadoGigante = (giant) => (!giant ? null : !giant.open ? 'cerrado' : giant.stars ? 'hecho' : giant.started ? 'a-medias' : 'nuevo');
-/** Gigantes abiertos y sin terminar, los que están a medias primero. */
-export const gigantesPorHacer = (maps) => maps.filter((m) => ['a-medias', 'nuevo'].includes(estadoGigante(m.giant))).sort((a, b) => b.giant.started - a.giant.started);
+/** Gigantes abiertos y sin terminar, los que están a medias primero. Los que un profe solo tiene abiertos por serlo no se anuncian hasta que empieza uno. */
+export const gigantesPorHacer = (maps) => maps.filter((m) => ['a-medias', 'nuevo'].includes(estadoGigante(m.giant)) && (m.giant.started || !m.giant.byTeacher)).sort((a, b) => b.giant.started - a.giant.started);
 export const faltanFilas = (n) => (n === 1 ? 'Te falta 1 fila' : `Te faltan ${n} filas`);
 export const faltanCrucigramas = (n) => (n === 1 ? 'te falta 1' : `te faltan ${n}`);
 /**

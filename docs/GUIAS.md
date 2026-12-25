@@ -122,7 +122,7 @@ cofre (`DROPPABLE_OBTAIN`), entra en la oferta del día con un 30 % menos, y al 
 
 | Ruta | Qué |
 |---|---|
-| `GET /api/guides` | `{ chosen, pending, guides: [{ id, name, owned, obtain, hint, progress?, price?, canAfford?, open?, blocked? }] }` |
+| `GET /api/guides` | `{ chosen, pending, guides: [{ id, name, owned, byTeacher?, obtain, hint, progress?, price?, canAfford?, open?, blocked? }] }` |
 | `POST /api/guides/choose` `{ id }` | 200 `{ equipped }` · `locked` si no lo tiene · `not_found` si no existe |
 | `POST /api/guides/seen` `{ ids }` | ya se le han celebrado → `{ pending }` |
 | `POST /api/shop/buy` `{ kind: 'guide', id: 'tuerca' }` | cobro y entrega en la misma transacción, fila en `purchases`; si ya lo tiene, `already_owned` y no se cobra. `GET /api/shop` lo trae en `guides`, aparte y sin oferta |
@@ -198,6 +198,9 @@ ser constante ni hacerlo bien: conviene que lo sea. A quien ya tiene monedas aho
 - Suspiro es tímido, no terrorífico: sin sangre, sustos, tumbas ni gritos, tampoco en la celebración.
 
 ### 5.4 Lo que apaga el profe
+
+(Una **cuenta de profe** puede elegir los siete sin haberlos conseguido: `owned: true` con `byTeacher: true`. No se le da ninguno ni se celebra, y si los consigue de verdad
+se celebran como a todos: docs/CONTROL.md §1.6.)
 
 - **No quita nada**: quien ya tiene un guía lo conserva y lo puede elegir, y quien ya lo tenía ganado lo recibe al entrar aunque ahora esté apagado.
 - **Crucigramas apagados**: no se avanza hacia Olmo ni Tinta, y la racha se corta si se apagan varios días (quedan los 20 en total). **Campaña apagada**, o tan pocos planetas encendidos que entre los que le faltan y los ya vencidos no suman tres jefes: no se avanza hacia Brasa. La tarjeta lo dice (`blocked`), en lugar del progreso: «Ahora no se puede: tu profe ha apagado los crucigramas.» Si el profe lo cambia con la pantalla abierta, se actualiza sola.

@@ -8,12 +8,12 @@ export default function register(ctx) {
   router.use(ctx.auth.requireAuth);
 
   router.get('/', (req, res) => {
-    const { shop, inventory, chests } = ctx.services;
+    const { shop, inventory, chests, access } = ctx.services;
     const items = shop.itemsFor(req.user);
     res.json({
       equipped: req.user.equipped,
       items,
-      counts: Object.fromEntries(ITEM_KINDS.map((kind) => [kind, { owned: items[kind].filter((item) => item.owned).length, total: items[kind].length }])),
+      counts: Object.fromEntries(ITEM_KINDS.map((kind) => [kind, { owned: items[kind].filter(access.isOwn).length, total: items[kind].length }])),
       powerups: inventory.getPowerups(req.user.id),
       chests: chests.listPending(req.user.id),
     });

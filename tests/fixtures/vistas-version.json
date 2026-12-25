@@ -102,6 +102,7 @@
     "/js/audio/engine.js": ["audio"],
     "/js/audio/music.js": ["music"],
     "/js/audio/sfx.js": ["hz","sfx"],
+    "/js/core/access.js": ["OPEN_BY_TEACHER","isMine","playablePacks"],
     "/js/core/api.js": ["ApiError","api","probe","request"],
     "/js/core/art.js": ["art","isArtIcon","loadArt","safeArt"],
     "/js/core/control.js": ["control","offReason","onControl","onPacksChanged","packsChanged"],

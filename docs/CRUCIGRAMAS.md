@@ -171,6 +171,7 @@ Las usan servidor y cliente; están todas ahí, con sus números. Resumen:
   Con la de reto, la partida ofrece «Otra pista» (cambia el ajuste solo para esa jugada con `?pistas=easy`, §6.4): gratis y sin quitar estrella.
 - **Se abre jugando**: 3 mapas abiertos desde el principio (barrio, campamento, atracciones); otro más cada 8 crucigramas de mapa terminados, sean de donde sean (el último,
   con 72). Una zona se abre con 4 de 5 de la anterior. Dentro de una zona abierta, los 5 están abiertos. El diario y los envíos no cuentan para abrir.
+  Una **cuenta de profe** lo tiene todo abierto, también los gigantes y los expertos (docs/CONTROL.md §1.6): en la API, `open: true` con `byTeacher: true` y `missing: 0`.
 
 ### 6.3 Datos
 
@@ -1057,7 +1058,8 @@ En los móviles pequeños manda el alto, no el ancho: con 11, 12 o 13 columnas l
 
 - Los dos a la vez, con **los 20 del mapa terminados** en el camino normal (`missingForExtras(done) === 0`), con las estrellas que sean. A quien ya los tenga se le abren al actualizar: se calcula, no se guarda.
 - Los 20 de experto se abren todos juntos, sin zonas ni orden.
-- **Cuentas de profe: igual que las de alumno**, como hoy con los mapas y los planetas, que tampoco se les abren solos. Se le explica en la propia pantalla qué son (13.8).
+- **Cuentas de profe: abiertos desde el principio**, como todo lo demás (docs/CONTROL.md §1.6). No se le anuncian: ni la cinta «¡Gigante abierto!» de Inicio, que a un profe solo le recuerda los que ha dejado a medias,
+  ni `openedZone`, `openedMaps`, `openedGiant` y `openedExpert` al terminar un crucigrama. `zoneDone` y `mapDone` sí llegan: eso lo ha hecho él.
 - Si se retira el contenido de un mapa, sus jugadas a medias se guardan pero dan 404, como cualquier crucigrama que ya no está; vuelven si vuelve el contenido.
 
 ### 13.5 Reglas
@@ -1134,7 +1136,7 @@ Logros nuevos, en «crucigramas», con el ayudante `cruci()`:
 - La frase, la solución y las pistas del normal no salen nunca antes de tiempo: todo pasa por `boardView()`. Nada de esto va a `public/` ni a `shared/`.
 
 Lo que se ha concretado al programar el servidor:
-- `openedGiant`, `openedExpert`, `crown` y `frame` van en todos los `finished`, `null` cuando no tocan. Un `last` guardado de antes no los trae.
+- `openedGiant`, `openedExpert`, `crown` y `frame` van en todos los `finished`, `null` cuando no tocan (los dos primeros, siempre `null` en una cuenta de profe: ya los tenía abiertos). Un `last` guardado de antes no los trae.
 - El 409 `not_sendable` sale también con uno sin terminar, y el 409 `expert`, también con uno ya terminado.
 - El marco de un gigante que no está en el servidor no sale en la tienda ni en la colección, salvo a quien ya lo tenga: no se puede ganar.
 - El evento `crossword_done` de un experto lleva `first: false` y `newStars: 0`, así que ninguna misión lo cuenta.

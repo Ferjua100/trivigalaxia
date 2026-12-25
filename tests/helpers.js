@@ -44,7 +44,7 @@ function uniqueSuffix() {
   do {
     name = out;
     for (let i = 0; i < 4; i++) name += CONSONANTS[Math.floor(Math.random() * CONSONANTS.length)];
-  } while (nameHasProfanity(`Tester${name}`));
+  } while (nameHasProfanity(`Tester${name}`) || nameHasProfanity(`Unit${name}`));
   return name;
 }
 

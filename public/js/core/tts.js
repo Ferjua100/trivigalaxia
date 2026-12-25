@@ -105,7 +105,7 @@ export const tts = {
    * respuesta): se invita a mirarlas.
    */
   speakFormat(q, opts = {}) {
-    if (q.t === 'tap') return this.speak(q.q, opts);         // en el mapa no hay nada que leer sin decir la respuesta
+    if (['tap', 'clock', 'pay'].includes(q.t)) return this.speak(q.q, opts);         // en el mapa, el reloj y el monedero no hay nada que leer sin decir la respuesta
     const end = (t) => String(t).replace(/[.!?…]+$/, '');
     const list = (cards, lead) => ((cards ?? []).some((c) => c.image) ? `${lead} hay dibujos: míralos bien.` : `${lead}: ${(cards ?? []).map((c) => end(c.text)).join(', ')}.`);
     const parts = [q.q];

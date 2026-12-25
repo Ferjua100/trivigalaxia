@@ -53,6 +53,9 @@ const KIT_FORMATS = [
   { q: { t: 'order', q: 'Ordena de menor a mayor', items: kitCards('35', '12', '21'), ends: ['Menor', 'Mayor'] }, correct: [1, 2, 0] },
   { q: { t: 'write', q: '¿Cuánto son 7 × 8 centímetros?', kind: 'number', unit: 'cm', maxLength: 12 }, correct: '56' },
   { q: ISLA.q, correct: ISLA.correct, texts: ISLA.texts },
+  { q: { t: 'clock', q: 'Pon el reloj a las cinco y veinte', hands: { face: 'numeros', step: 5, from: 0, say: 'place' } }, correct: [320], texts: { t: 'clock', face: 'numeros', right: [320] }, chosen: 265, votes: [[320, 'Las cinco y veinte', true, 14], [265, 'Las cuatro y veinticinco', false, 6]] },
+  { q: { t: 'clock', q: 'Son las cinco de la tarde. Ponlo en el digital', hands: { face: 'digital24', step: 5, from: 0, say: 'place' } }, correct: [1020], texts: { t: 'clock', face: 'digital24', right: [1020] }, chosen: 900, votes: [[1020, 'Las 17:00', true, 15], [900, 'Las 15:00', false, 5]] },
+  { q: { t: 'pay', q: 'Cuesta 3,40 €. Paga justo', hands: { purse: [[200, 2], [100, 2], [50, 1], [20, 3], [10, 2]], total: true } }, correct: [200, 100, 20, 20], texts: { t: 'pay', amount: 340, way: [200, 100, 20, 20] }, chosen: [200, 100, 20], votes: [[340, '3,40 €', true, 16], [320, '3,20 €', false, 4]] },
 ];
 const QUESTIONS = [
   { text: '¿Cuál es el planeta más grande del sistema solar?', options: ['Marte', 'Júpiter', 'Saturno', 'La Tierra'], correct: 1, category: 'Planeta Cosmos', pack: 4, difficulty: 1,
@@ -416,6 +419,7 @@ export default async function devKit(ctx) {
       ...KIT_FORMATS.map(({ q, correct, texts }) => wide(`FormatBoard: ${q.t}`, (() => { const el = FormatBoard({ question: q, keys: false, animateIn: false, autofocus: false, hint: true, onSelect: (v) => { el.reveal({ correct, chosen: v, texts, sound: true }); setTimeout(() => el.setQuestion(q), 3500); } }); return el; })())),
       ...KIT_FORMATS.slice(0, 2).map(({ q, correct }) => wide(`readOnly (pizarra) y FormatAnswer: ${q.t}`, (() => { const el = FormatBoard({ question: q, readOnly: true, animateIn: false }); el.reveal({ correct, tallies: [18, 12, 21], total: 24, animate: false }); return col(el, FormatAnswer(q, { correct, chosen: [correct[1], correct[0], correct[2]] })); })())),
       wide('readOnly (pizarra) y FormatAnswer: tap', (() => { const el = FormatBoard({ question: ISLA.q, readOnly: true, animateIn: false }); el.reveal({ correct: ISLA.correct, chosen: null, texts: ISLA.texts, votes: { 1: 14, 3: 2, 5: 6 }, animate: false }); return col(el, FormatAnswer({ ...ISLA.q, names: ISLA.texts }, { correct: ISLA.correct, chosen: 5 })); })()),
+      ...KIT_FORMATS.slice(4).map(({ q, correct, texts, chosen, votes }) => wide(`readOnly (pizarra) y FormatAnswer: ${q.t}`, (() => { const el = FormatBoard({ question: q, readOnly: true, animateIn: false }); el.reveal({ correct, chosen: null, texts, votes: { hands: votes.map(([value, text, right, count]) => ({ value, text, right, count })) }, animate: false }); return col(el, FormatAnswer({ ...q, solution: texts }, { correct, chosen })); })())),
       demo('QuestionCard en modo proyector', QuestionCard({ text: '¿Qué animal es un mamífero?', number: 4, total: 10, category: 'Planeta Vivaria', categoryIcon: planet(PACKS[2], 30), difficulty: 3, projector: true })),
       demo('ComboMeter · Hearts', col(
         h('div.row.row--wrap', { style: { gap: 'var(--sp-6)' } }, ComboMeter({ value: 3 }), ComboMeter({ value: 6 }), ComboMeter({ value: 12 })),

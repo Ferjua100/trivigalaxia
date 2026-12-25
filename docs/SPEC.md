@@ -93,8 +93,10 @@ vez al día (una partida rápida con un planeta bloqueado: "prueba del día").
 - **Unir, ordenar y escribir** (`content/format-questions/<id>.json`, ver docs/FORMATOS.md): 2.080 más, 80 por planeta (20 por
   dificultad: 10 de unir y 10 entre ordenar y escribir), numeradas desde el 201, y 93 más de escribir en Fácil (desde el 221) para
   el minijuego «A todo motor» de «El Gran Viaje».
+- **Contestar haciendo** (`content/hands-questions/<id>.json`, ver docs/HACER.md): 200 más, 100 de poner el reloj en `relojes` y 100 de pagar en
+  `dinero`, 25 por dificultad, numeradas desde el 501.
 - **Con sonido** (`content/sound-questions/<id>.json`, ver docs/SONIDO.md): 493 más, en 15 planetas, numeradas desde el 301. En total,
-  **15.673 preguntas** en los 26 planetas. Las preguntas sobre banderas de países van solo en `banderas`.
+  **15.873 preguntas** en los 26 planetas. Las preguntas sobre banderas de países van solo en `banderas`.
 - `id`: `<planeta>-<d>-<NNN>`. **Un id publicado no cambia nunca ni se reutiliza** (las partidas guardadas, el repaso y
   las estadísticas apuntan a él). Para añadir preguntas sin id: `node tools/merge-new-questions.mjs <carpeta>` (con
   `<carpeta>/<planeta>/d1.json … d4.json`), que continúa la numeración de cada dificultad, deja intactas las líneas que ya

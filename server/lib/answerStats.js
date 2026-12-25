@@ -1,10 +1,11 @@
-// Reparto de respuestas de una pregunta (deberes e informes de clase, docs/FORMATOS.md §4). Las preguntas son internas o su
+// Reparto de respuestas de una pregunta (deberes e informes de clase, docs/FORMATOS.md §4 y docs/HACER.md §10). Las preguntas son internas o su
 // copia guardada, y las respuestas, en índices ORIGINALES (services/questions.js originalAnswer). Funciones puras.
 import { isWrittenRight, normalizeWritten } from '../../shared/formats.js';
+import { handsTally, isHands } from '../../shared/hands.js';
 import { findAnswerProfanity } from './profanity.js';
 
 const WRONG_SHOWN = 6;
-const ZONES_SHOWN = 6; // zonas del mapa en un renglón del CSV
+const ZONES_SHOWN = 6; // zonas del mapa, horas o cantidades en un renglón del CSV
 export const HIDDEN_TEXT = '(texto oculto)';
 
 /**
@@ -40,6 +41,7 @@ export function countZones(zones) {
  *   write     → [{ text, count }] las equivocadas más repetidas
  *   tap       → { zones: [[zona, votos], …], none } con las claves de las zonas, de la más tocada a la que menos; con `maps`, listo para
  *               el profe (services/maps.js distribution)
+ *   clock y pay → { kind: 'hands', hands: [{ value, text, right, count }, …], none }: las horas puestas o las cantidades pagadas (handsTally)
  * @param {{ distribution: Function }} [maps]
  */
 export function distributionOf(q, answers, maps = null) {
@@ -48,6 +50,7 @@ export function distributionOf(q, answers, maps = null) {
     const zones = countZones(given), none = answers.length - given.length;
     return maps ? maps.distribution(q, zones, none) : { zones, none };
   }
+  if (isHands(q)) return handsTally(q, answers);
   if (q.t === 'write') return topWrongAnswers(q, given);
   if (q.t === 'truefalse') return { true: given.filter((a) => a === true).length, false: given.filter((a) => a === false).length };
   if (q.t === 'match' || q.t === 'order') return (q.t === 'match' ? q.l : q.o).map((_, i) => given.filter((answer) => answer[i] === i).length);
@@ -60,6 +63,7 @@ export function distributionCells(q, distribution) {
   if (q.t === 'match') return q.l.map((text, i) => [`${text} → ${q.r[i]}`, distribution[i]]);
   if (q.t === 'order') return q.o.map((text, i) => [`${i + 1}.º ${text}`, distribution[i]]);
   if (q.t === 'tap') return distribution.zones.slice(0, ZONES_SHOWN).map(({ name, count, right }) => [`${right ? 'Bien' : 'Fallo'}: ${name}`, count]);
+  if (isHands(q)) return distribution.hands.slice(0, ZONES_SHOWN).map(({ text, count, right }) => [`${right ? 'Bien' : 'Fallo'}: ${text}`, count]);
   if (q.t === 'write') return distribution.map(({ text, count }) => [`Fallo: ${text}`, count]);
   return q.o.map((text, i) => [text, distribution[i]]);
 }

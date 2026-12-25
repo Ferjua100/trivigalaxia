@@ -26,10 +26,10 @@ export const PUBLIC_QUESTION_KEYS = Object.freeze([
 export const LADDER_QUESTION_KEYS = Object.freeze(['lifelines']);
 
 /** Lo que llevan además las de formato nuevo (docs/FORMATOS.md §3). */
-export const FORMAT_QUESTION_KEYS = Object.freeze({ match: ['left', 'right'], order: ['items', 'ends'], write: ['kind', 'unit', 'maxLength'] });
+export const FORMAT_QUESTION_KEYS = Object.freeze({ match: ['left', 'right'], order: ['items', 'ends'], write: ['kind', 'unit', 'maxLength'], clock: ['hands'], pay: ['hands'] });
 
 // Nombres de campos internos que jamás deben aparecer en una respuesta (claves de corrección y estado del motor).
-const INTERNAL_KEYS = new Set(['key', 'order', 'a', 'x', 'o', 'l', 'r', 'ok', 'img', 'alt', 'oi', 'li', 'ri', 'snd', 'plan', 'usedIds', 'current', 'difficultyPlan', 'servedAt', 'deadlineAt']);
+const INTERNAL_KEYS = new Set(['key', 'order', 'a', 'x', 'o', 'l', 'r', 'ok', 'img', 'alt', 'oi', 'li', 'ri', 'snd', 'base', 'shift', 'cost', 'paid', 'pieces', 'same', 'fewest', 'solution', 'plan', 'usedIds', 'current', 'difficultyPlan', 'servedAt', 'deadlineAt']);
 
 function findInternalKeys(value, path = '$') {
   if (!value || typeof value !== 'object') return [];
@@ -37,6 +37,7 @@ function findInternalKeys(value, path = '$') {
   for (const [key, child] of Object.entries(value)) {
     if (key === 'image' || key === 'map') continue; // { src, w, h, pin }, y { src, alt, w, h }: su `alt` sí se enseña
     if (key === 'plan' && path === '$.game.ladder') continue; // Escalera estelar: la dificultad de cada peldaño sí se enseña
+    if (path === '$.result' && key === 'texts') continue; // con qué se explica la ya corregida (docs/MAPAS.md §6 y docs/HACER.md §3)
     if (INTERNAL_KEYS.has(key)) found.push(`${path}.${key}`);
     found.push(...findInternalKeys(child, `${path}.${key}`));
   }

@@ -1,0 +1,8 @@
+/* Demo de poner el reloj y pagar (public/dev/hacer.html). Solo para desarrollo. */
+body { margin: 0; background: radial-gradient(circle at 50% 0, #2A2F6E, #0B1030 70%) fixed; color: var(--text); }
+.hd-nav { position: fixed; z-index: 50; left: 0; right: 0; bottom: 0; display: flex; gap: .4rem; overflow-x: auto; padding: .3rem; background: rgba(3, 5, 25, .85); font: 700 .85rem/1 var(--font-body); }
+.hd-nav a { flex: none; padding: .5rem .7rem; border-radius: .6rem; background: #2A2F6E; color: #fff; text-decoration: none; white-space: nowrap; }
+.hd-nav a[aria-current] { background: var(--accent); color: var(--accent-ink); }
+.hd-list { display: grid; gap: 1rem; max-width: 60rem; margin: 0 auto; padding: 1rem 1rem 4rem; }
+.hd-list > article { padding: 1rem; border-radius: 1rem; background: #fff; color: var(--ink); }
+.hd-board { max-width: 80rem; margin: 0 auto; padding: 1.5rem; }

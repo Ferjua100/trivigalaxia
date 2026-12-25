@@ -25,13 +25,14 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
   (dos hojas, una frase en la columna y un marco de premio) y su **nivel experto** (las mismas palabras con pistas más difíciles, sin ayudas y
   con una corona en cada uno). Monedas, nivel, logros, misiones y amigos son los mismos.
   El profe puede apagar el juego entero o solo su parte online desde su panel.
-- **26 planetas** y **15.673 preguntas**. En 24 planetas hay 400 de texto (9.600 en total), 100 de cada dificultad, y
+- **26 planetas** y **15.873 preguntas**. En 24 planetas hay 400 de texto (9.600 en total), 100 de cada dificultad, y
   además 2.607 **con imagen** (unas 100 por planeta, más en las fáciles, y 200 en Tictac y en Hucha): dibujos, mapas,
   relojes, gráficos… El 23, el **Planeta Banderas**, tiene 400 preguntas sobre las banderas del mundo, casi todas con
   imagen. El 24, el **Planeta Brújula**, es de mapas y planos: 200 con dibujo y 200 en las que se contesta **tocando
   el mapa**. El 25 y el 26 son el **Planeta Tictac** (relojes, horas y horarios) y el **Planeta Hucha** (monedas,
   precios, cambios y ahorro). Y en todos, 84 más (85 en Mates y 80 en Brújula, Tictac y Hucha; 2.173) de **unir
-  parejas, ordenar y escribir la respuesta**, que dan puntos por la parte acertada. En 15 planetas hay además 493
+  parejas, ordenar y escribir la respuesta**, que dan puntos por la parte acertada. En Tictac y en Hucha hay 200 más en las que
+  se contesta **haciendo**: 100 de poner el reloj y 100 de pagar con monedas. En 15 planetas hay además 493
   **con sonido** (voces en inglés, música, animales…); el profe puede apagarlas y cada jugador, quitarlas en Ajustes.
   Dificultades: Fácil (1.º-2.º), Media (3.º-4.º), Difícil (5.º-6.º) y **Experto** (para retarse, más allá de 6.º),
   además de la dificultad Automática, que se adapta al jugador (y en 5.º y 6.º puede llegar hasta Experto). Todas con

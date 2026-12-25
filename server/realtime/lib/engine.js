@@ -9,6 +9,7 @@
 // decidir cuándo se pasa de la revelación a la clasificación y de ahí a la siguiente pregunta.
 import { DIFFICULTIES, DIFFICULTY_AUTO, ECONOMY, ONLINE_MODES, POWERUP_LIMITS, gradeToDifficulty, partialPoints, pointsForAnswer } from '../../../shared/constants.js';
 import { FORMATS_VERSION, savedFormats, timeFactor } from '../../../shared/formats.js';
+import { handsTally, isHands } from '../../../shared/hands.js';
 import { countZones, distributionOf } from '../../lib/answerStats.js';
 import { errors } from '../../lib/errors.js';
 import { fiftyRefusal, isSpecial, isSpecialOnMaps, spreadFormats } from '../../services/questions.js';
@@ -131,7 +132,7 @@ export function createEngine(hub) {
   }
 
   /**
-   * Las preguntas de la partida. Las de cada formato nuevo (unir, ordenar, escribir, tocar el mapa) solo salen si saben enseñarlas las
+   * Las preguntas de la partida. Las de cada formato nuevo (unir, ordenar, escribir, tocar el mapa, poner el reloj, pagar) solo salen si saben enseñarlas las
    * pestañas de TODOS (también la del profesor): manda la más antigua. Las de sonido, según roomSounds.js.
    */
   function pickMatchQuestions(room, difficulty, seedUserId) {
@@ -390,13 +391,14 @@ export function createEngine(hub) {
   /**
    * Reparto para la revelación, en las posiciones SERVIDAS. Al unir y ordenar, cuántos tienen bien cada pareja o cada puesto.
    * Al escribir, solo cuántos aciertan: lo escrito no sale de aquí (lo verían los compañeros y la pizarra). Al tocar el mapa, cuántos han
-   * tocado cada zona, nunca quién.
+   * tocado cada zona, nunca quién. Al poner el reloj y al pagar, cuántos han puesto cada hora o cada cantidad: lo mismo que va al informe.
    */
   function tally(round, players) {
     const given = players.filter(hasAnswered).map((player) => player.round);
     const right = given.filter((mine) => mine.correct).length;
     const { t, correct } = round.key;
     if (t === 'tap') return { zones: Object.fromEntries(countZones(given.map((mine) => mine.answer))), none: players.length - given.length };
+    if (isHands(round.key)) return handsTally(round.q, players.map((player) => (hasAnswered(player) ? player.round.answer : null)));
     const counts = t === 'write' ? { right, wrong: given.length - right }
       : Array.isArray(correct) ? correct.map((at, i) => given.filter((mine) => mine.answer[i] === at).length)
         : distributionOf({ t, o: round.question.options }, given.map((mine) => mine.answer));
@@ -423,8 +425,8 @@ export function createEngine(hub) {
       player.coins += Math.round(ECONOMY.coinsPerCorrect * mult);
       player.xp += Math.round(ECONOMY.xpPerCorrect * mult);
     }
-    // Lo que ha escrito, o lo que ha tocado en el mapa, solo lo ve él, en su `you` (docs/FORMATOS.md §4, docs/MAPAS.md §6).
-    const shown = answered && !['write', 'tap'].includes(round.key.t) ? mine.answer : null;
+    // Lo que ha escrito, tocado en el mapa, puesto en el reloj o pagado solo lo ve él, en su `you` (docs/FORMATOS.md §4, MAPAS.md §6 y HACER.md §10).
+    const shown = answered && !['write', 'tap', 'clock', 'pay'].includes(round.key.t) ? mine.answer : null;
     return { playerId: player.id, answered, answer: shown, correct, share: answered ? mine.share : 0, points, ms: answered ? mine.ms : null, streak: player.streak, double: Boolean(mine.double) };
   }
 

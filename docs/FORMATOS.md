@@ -5,6 +5,8 @@ Público: primaria (6-12 años), español de España. El dueño aprobó una maqu
 
 **Tocar el mapa** (`t: "tap"`) es el cuarto formato nuevo y tiene su propio contrato: docs/MAPAS.md. Con él la capacidad pasa a ser `formats: 2`.
 
+**Contestar haciendo** (`t: "clock"`, poner el reloj, y `t: "pay"`, pagar con monedas) son el quinto y el sexto: docs/HACER.md. Con ellos la capacidad pasa a ser `formats: 3`.
+
 ## 1. Los tres formatos
 
 | `t` | Nombre visible | Cómo se juega |

@@ -278,6 +278,7 @@ export function TrueFalse(o = {}) {
   return el;
 }
 
+
 /**
  * Tarjeta de pregunta (papel blanco, texto grande).
  * o: { text, image ({ src, alt, w, h } | null: dibujo bajo el enunciado), zoom=true (tocarlo lo amplía; nunca con projector), number, total, category, categoryIcon (emoji|nodo), difficulty (1|2|3|4), align: 'center'|'left',

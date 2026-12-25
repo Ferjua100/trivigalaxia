@@ -49,7 +49,7 @@ El gorro de cada mapa se lo pone el que salga (`guideMapEl`).
 
 **Jugando, se ve en cualquier pantalla.** En la partida y en la sala, desde 78rem de ancho está en su hueco lateral; con menos, se asoma por la esquina de arriba a la derecha
 de la tarjeta de la pregunta (`perchGuide`, `ui/guides.js`; medidas en `css/hub.css`, `.gu-posado`) y habla un momento después del «¡Muy bien!», para que se lean los dos. Entonces no se repite junto a la explicación.
-No se asoma con el teclado en pantalla, en pantallas de menos de 30rem de alto ni, en el móvil, en las preguntas de unir, ordenar, escribir y tocar el mapa: no hay sitio, y sale solo en la explicación. En un móvil bajo (hasta 47rem de alto) tampoco en las que llevan dibujo ni en las de respuestas largas: sin la fila de etiquetas, pisaría el enunciado. Con Lumi, igual.
+No se asoma con el teclado en pantalla, en pantallas de menos de 30rem de alto ni, en el móvil, en las preguntas de unir, ordenar, escribir, tocar el mapa, poner el reloj y pagar: no hay sitio, y sale solo en la explicación. En un móvil bajo (hasta 47rem de alto) tampoco en las que llevan dibujo ni en las de respuestas largas: sin la fila de etiquetas, pisaría el enunciado. Con Lumi, igual.
 En Planeta Brújula, a 360×640, 390×844, 844×390 y 820×1180, no pisa el mapa, la lupa, el altavoz ni el texto: lo vigila `tests/integration/mapas-navegador.test.js` (pide Playwright).
 
 ### 2.2 El del amigo

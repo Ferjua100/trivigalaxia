@@ -158,7 +158,7 @@ De la partida (`game.phase`). «Se acaba» es lo que pasa si nadie hace nada:
 - **La palanca** (tren, y `crossesSwitch(path)`) va nada más llegar y antes de la pregunta, y solo si con cada lado pasa algo distinto (`leverSides()`).
 - **Objetos**: uno por turno. `dados` abre `numero`; `carta` (con su `n`) y `empujon` (con su `n`) van en un solo mensaje, porque la pantalla ya
   enseña antes a dónde lleva cada número con `itemNumbers()` y `reachable()`. El Empujón vale también tras un cometa.
-- **Nadie sabe si ha acertado** hasta `solucion`. Cuando contesta quien juega, a los demás les quedan 5 s, o 9 s si a alguien que falta le ha tocado unir, ordenar, escribir, tocar el mapa o mirar un dibujo (`othersMs` y `othersHandsMs`; `closing: true`). Si contestan todos los conectados, se cierra ya. Vale lo que llegue hasta 500 ms después.
+- **Nadie sabe si ha acertado** hasta `solucion`. Cuando contesta quien juega, a los demás les quedan 5 s; 9 s si a alguien que falta le ha tocado unir, ordenar, escribir, tocar el mapa o mirar un dibujo, y 15 s si tiene que poner el reloj o pagar (`othersMs`, `othersHandsMs` y `othersDoingMs`; `closing: true`). Si contestan todos los conectados, se cierra ya. Vale lo que llegue hasta 500 ms después.
 - **Segunda pregunta**: del mismo planeta y distinta. No la hay si en todo el turno no se ha tocado nada **[S]**.
 - **El tren** sale después de cada turno desde la ronda 2, también en la última; no sale por un turno saltado.
 
@@ -174,7 +174,7 @@ primera pregunta final acertada. Quien ya la ha acertado no vuelve a jugar en es
   siempre por `control.effectiveDifficulty()`. Nunca Experto. La dificultad de los demás **no se enseña**.
 - **«La misma pregunta»**: una por dificultad y del mismo planeta. Quienes tienen la de quien juega contestan exactamente la suya. En la ballena y los
   minijuegos, a los de la misma dificultad les tocan distintas si hay bastantes.
-- Formatos: unir, ordenar y escribir, siempre (este cliente los sabe todos); **tocar el mapa**, solo si las pestañas de todos los que juegan saben enseñarlo, y nunca en los minijuegos (§13). Sonidos: solo si los quieren **todos** los de la sala y el profe los tiene encendidos. Nada se repite en una partida mientras queden (`game.asked`).
+- Formatos: unir, ordenar y escribir, siempre (este cliente los sabe todos); **tocar el mapa**, **poner el reloj** y **pagar** (docs/HACER.md), solo si las pestañas de todos los que juegan saben enseñarlo, y nunca en los minijuegos (§13). Sonidos: solo si los quieren **todos** los de la sala y el profe los tiene encendidos. Nada se repite en una partida mientras queden (`game.asked`).
 - **Qué planetas se ofrecen**: los de quien crea la sala, encendidos y con al menos `BOARD_CONFIG.minQuestions` por dificultad (los paquetes propios, en total). Los 26
   de hoy pasan de sobra en cada una, también sin sonidos y sin contar las de tocar (Brújula, el que menos: 70 por dificultad). Se mira al crear, al cambiar y al despegar: si el profe ha apagado uno, `packs_short` con `details.packIds`.
 
@@ -205,7 +205,7 @@ Salas quietas: se cierran a los 30 min en la espera y a los 10 al acabar (`close
 - **`now`**: el reloj del servidor. Todo plazo es una hora (`endsAt`), ya con el tiempo de las animaciones sumado.
 - **`?board=1`** en la dirección del WebSocket (`BOARD_CLIENT`) → `conn.board`. Con 0, `bd_*` contesta `client_outdated` y la conexión no se enlaza sola
   con su asiento. Cada minijuego dice desde qué versión existe (`since`): quien tenga una menor descansa esa vez (`mini.resting`) y recibe un objeto como los demás.
-- **`?formats=2`**, el de todas las salas (`conn.formats`, docs/MAPAS.md §9): se apunta en el sitio al sentarse y cada vez que alguien vuelve (`member.formats`).
+- **`?formats=3`**, el de todas las salas (`conn.formats`, docs/MAPAS.md §9): se apunta en el sitio al sentarse y cada vez que alguien vuelve (`member.formats`).
 - Errores: `{ t:'error', rid, code, message, details? }`. Los de las otras salas (`not_in_room`, `not_host`, `wrong_phase`, `room_not_found`, `room_full`, `game_in_progress`, `banned`,
   `already_in_room` con `{ code, game }`, `rate_limited`, `validation`, `locked`, `online_off`…) y los de `BOARD_ERRORS`.
 - Topes: `BOARD_RATES`, más el contador por IP de códigos que no existen (`rt-join-miss`), que es común a los tres juegos.

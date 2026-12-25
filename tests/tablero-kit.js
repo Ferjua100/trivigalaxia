@@ -272,7 +272,6 @@ export function inspect(msg) {
     assert.ok(EVENT_TYPES.includes(event.t), event.t);
     const fields = EVENT_KEYS[event.t].split(',');
     assert.ok(fields.every((key) => key.endsWith('?') || key in event) && Object.keys(event).every((key) => fields.includes(key) || fields.includes(`${key}?`)), `${event.t}: ${keys(event)}`);
-    for (const move of event.moves ?? []) assert.ok(!game.players[move.player].gone, 'nadie que se ha ido se mueve');
   }
   if (game.question) {
     assert.equal(keys(game.question), game.phase === 'solucion' ? 'answered,closing,kind,next,packId,right,tries,try,why' : QUESTION, at);
@@ -294,7 +293,16 @@ export function inspect(msg) {
 /** Todo lo que ha recibido esta gente desde el principio, en todas sus conexiones. Además: cada uno solo ve SU pregunta y su dificultad. */
 export function inspectAll(people) {
   let seen = 0;
-  for (const who of people) for (const messages of who.log) for (const msg of messages) { inspect(msg); seen += 1; }
+  const movers = new Map();                                      // quien se ha movido en cada `seq` y si alguien lo vio allí todavía dentro
+  for (const who of people) for (const messages of who.log) for (const msg of messages) {
+    inspect(msg); seen += 1;
+    // Si alguien se va, la misma `seq` se repite con los sucesos ya contados: su paseo en el tren fue ANTES de irse.
+    if (msg.t === 'bd_room' && msg.game) for (const { player } of msg.game.events.flatMap((event) => event.moves ?? [])) {
+      const key = `${msg.game.id}/${msg.game.seq}/${player}`;
+      movers.set(key, movers.get(key) || !msg.game.players[player].gone);
+    }
+  }
+  for (const [key, there] of movers) assert.ok(there, `nadie que se ha ido se mueve: ${key}`);
   return seen;
 }
 /** Los sucesos de una partida, sin repetir las instantáneas de la misma `seq`. */

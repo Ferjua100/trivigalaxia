@@ -437,8 +437,8 @@ Se cargan al arrancar desde `CONTENT_DIR` (manifiesto + `packs/<id>.json`), vali
 `validatePack` de `tools/validate-packs.mjs`. Los que falten o no sean válidos se **omiten con un
 aviso** (`packs.skipped()` → `[{ id, reason }]`) y para el resto del servidor no existen.
 Detrás de las 400 de texto van las de `image-questions/<id>.json` (ids desde el 101), si las hay: ahí se salta con un aviso solo la
-pregunta que esté mal o cuyo dibujo no esté en `images.json`. Un planeta con `"imageOnly": true` en el manifiesto (`banderas`) no tiene `packs/<id>.json`:
-sus 400 van en `image-questions/`, desde el 001. Por lo demás es un planeta como los otros: nadie más mira `imageOnly`.
+pregunta que esté mal o cuyo dibujo no esté en `images.json`. Un planeta con `"imageOnly": true` en el manifiesto (`banderas`, `mapas`) no tiene `packs/<id>.json`:
+sus preguntas de elegir (400 y 200) van en `image-questions/`, desde el 001. Por lo demás es un planeta como los otros: nadie más mira `imageOnly`.
 Las de unir, ordenar y escribir (`format-questions/<id>.json`, ids desde el 201) van al final, con las mismas reglas que las de imagen. Detrás, las que llevan sonido (`sound-questions/<id>.json`, ids desde el 301): se salta con un
 aviso la que esté mal o cuyo sonido no esté en `sounds.json`. Y las de tocar el mapa (`map-questions/<id>.json`, ids desde el 401): se salta con un aviso la que
 use un mapa, una zona o un punto que no esté en `maps.json`, o un mapa sin su archivo en `public/maps/`. `"maps": true` en el manifiesto (`mapas`) es un planeta de

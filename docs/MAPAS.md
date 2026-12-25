@@ -81,7 +81,7 @@ La huella son 12 cifras hexadecimales de su contenido. Se sirve con caché inmut
 | `d` | Solo `M`, `L` y `Z` en coordenadas absolutas. Los agujeros cuentan (par-impar: `fill-rule="evenodd"`) |
 | `x`, `y`, `r` | Centro (ahí va el nombre al corregir) y radio del mayor círculo que cabe alrededor |
 | `line`, `w` | La zona es una línea (río, ecuador, calle): no se rellena, y mide `w` de ancho para el dedo |
-| `ring` | Radio del aro que se dibuja alrededor de las muy pequeñas (Ceuta, Luxemburgo). Tocar dentro del aro vale |
+| `ring` | Radio del aro que se dibuja alrededor de las muy pequeñas (Ceuta, Luxemburgo). Tocar dentro del aro vale, también por encima del país grande que hay debajo: gana la zona cuyo centro queda más cerca |
 | `fill` | Color de reposo. Sin él, la zona es transparente (casillas de una cuadrícula) |
 | `say` | Lo que oye quien no ve: «sin mar, al norte». Nunca el nombre, salvo en los mapas con rótulos (`told`) |
 | `to` | Número al que llevan las flechas ↑ → ↓ ←; 0 = no hay |
@@ -240,19 +240,19 @@ En la vista previa del profe viajan `correct: [8]` y `names`.
 
 ## 8. Pantallas y accesibilidad
 
-**Estados**: cargando (el hueco ya con su tamaño: `map.w × map.h`) → listo → elegida → enviada → corregida. Si el mapa no llega: «No se ha podido cargar el mapa», con «Probar otra vez». El tiempo es del servidor y no espera: el mapa se pide en cuanto llega la pregunta, en individual también, y ya bajado se queda en la caché.
+**Estados**: cargando (el hueco ya con su tamaño: `map.w × map.h`) → listo → elegida → enviada → corregida. Si el mapa no llega: «No se ha podido cargar el mapa», con «Probar otra vez»; a la segunda, «Comprobar» pasa a ser «Pasar» y manda `null` (en los deberes no hay reloj que cierre la pregunta). El tiempo es del servidor y no espera: el mapa se pide en cuanto llega la pregunta, en individual también, y ya bajado se queda en la caché.
 
 - **Tocar** (`touchAt`): elige y se ilumina; tocar otra cambia; el mar no hace nada, ni quita lo elegido. Si el centro de una zona cae fuera de ella (unas islas con su símbolo en el agua), tocar ese símbolo vale por ella (`readTouch`, en `map-view.js`). **«Comprobar»** manda, en el mismo sitio y con la misma forma que en unir y ordenar; sin nada elegido, se menea.
-- **Zonas pequeñas**: `touchAt` devuelve `{ zone: null, doubt, zoom }` cuando no está claro entre una pequeña y sus vecinas. El mapa se acerca a ese sitio (`zoom` × el de ahora, con tope `MAP_LIMITS.zoom`) y dice «Toca otra vez»; ya grande, elige. Con el zoom al tope, `canZoom: false`. Botones **+**, **−** y
+- **Zonas pequeñas**: `touchAt` devuelve `{ zone: null, doubt, zoom }` cuando no está claro entre una pequeña y sus vecinas. El mapa se acerca a ese sitio (`zoom` × el de ahora, con tope `MAP_LIMITS.zoom`) y dice «Toca otra vez»; ya grande, elige. **Lo tocado se queda bajo el dedo** (`zoomAround`): repetir el toque en el mismo sitio elige lo mismo. Si se ha tocado dentro de una zona de 30 px o más (`EASY`), se elige sin mover el mapa. Con el zoom al tope, `canZoom: false`. Botones **+**, **−** y
   «Ver todo» de 44 px; pellizco y arrastrar cuando está acercado; arrastrar no elige. Con el mapa entero, el gesto de desplazar la página sigue siendo de la página.
 - **No depende del color**: elegida = borde grueso y chincheta; buena = verde, borde grueso, ✓ y su nombre; mala = a rayas, ✗ y su nombre. Los nombres van en una etiqueta con fondo que no se sale del mapa.
-- **Corregir**: la frase de `verdictText()` («Has tocado Navarra. Aragón está aquí.») bajo el mapa, y la explicación. Si la buena no se ve con el zoom de ahora, el mapa vuelve entero. Si valían varias, todas en verde.
-- **Teclado**: el mapa es una sola parada del tabulador (`role="application"`, con `aria-roledescription="mapa"` y el `alt` como nombre). Flechas por `to`, Re Pág y Av Pág por el orden de lectura, Inicio y Fin; Intro o espacio elige; Intro sobre la elegida comprueba. Se empieza en la zona más cercana al centro.
+- **Corregir**: la frase de `verdictText()` («Has tocado Navarra. Aragón está aquí.») bajo el mapa, y la explicación. Si la buena no se ve con el zoom de ahora, el mapa vuelve entero. Si valían varias, todas en verde. Los nombres esquivan los rótulos vecinos; con letra grande en un móvil bajo, la página baja lo justo para que la buena no quede detrás de «Siguiente».
+- **Teclado**: el mapa es una sola parada del tabulador (`role="application"`, con `aria-roledescription="mapa"` y el `alt` como nombre). Flechas por `to`, Re Pág y Av Pág por el orden de lectura, Inicio y Fin; Intro o espacio elige; Intro sobre la elegida comprueba. Se empieza en la zona más cercana al centro: la primera flecha solo la enseña.
   El foco es un borde doble que se ve también sobre la elegida.
 - **Lector de pantalla**: cada paso se anuncia con `sayZone()`: «Zona 8 de 19: sin mar, al norte». Al elegir, «Elegida: zona 8». Con chincheta, «Estás aquí: al oeste, mirando al este». Tras corregir, la frase con los nombres. «Leer en voz alta» lee el enunciado y nada más.
 - **Movimiento reducido**: sin animar el zoom ni el brillo. **Letra grande**: las etiquetas crecen y el mapa no baja de 260 px de alto.
 - **Caben sin desplazarse**, también con letra grande: 360×640, 390×844, 820×1180, 1366×650, 1366×768 y 1920×1080, con enunciado de 110 caracteres. En apaisado bajo, el enunciado a la izquierda y el mapa a la derecha.
-- **Pizarra**: el mapa a lo grande y sin poder tocarlo, sin decir quién ha contestado qué. Al corregir, la buena en verde con su nombre y, en cada zona tocada, un globo con cuántos la han tocado. **Mando**: el mapa entero, igual que en individual.
+- **Pizarra**: el mapa a lo grande y sin poder tocarlo, sin decir quién ha contestado qué. Al corregir, la buena en verde con su nombre y, en cada zona tocada, un globo con cuántos la han tocado. Si la buena es pequeña, su nombre va al lado y no encima. **Mando**: el mapa entero, igual que en individual.
 - **Informes, repaso, resultados, fichas y Seguimiento**: miniatura del mapa con la buena marcada, `answerText()` y, para el profe, «14 en Aragón · 3 en Navarra · 1 sin contestar».
 - La primera vez, una línea de ayuda: «Toca un sitio del mapa y pulsa Comprobar». Ayuda explica el formato, con uno de prueba.
 - El archivo se pide con `fetch` y se pinta en un SVG de la página. `under` y `over` son nuestros y están comprobados: pueden ir con `innerHTML` **dentro del SVG**; `say` y los nombres, siempre como texto.

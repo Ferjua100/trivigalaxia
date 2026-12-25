@@ -182,7 +182,7 @@
   .gplay.has-format[data-format='tap'] .partida-boss__art { width: 1.9rem; height: 1.9rem; }
   .gplay.has-format[data-format='tap'] .partida-boss__name, .large-text .gplay.has-format[data-format='tap'] .partida-boss { display: none; }
   .gplay.has-format[data-format='tap'] .gplay__col { gap: .45rem; }
-  .large-text .gplay.has-format[data-format='tap'] .qcard { padding-block: .7rem 1.1rem; }
+  .large-text .gplay.has-format[data-format='tap'] .qcard { padding-block: .7rem 1.7rem; }
   .large-text .gplay.sala-game.has-format[data-format='tap'] .tmap__room { min-height: min(calc((100vw - 1.3rem) / var(--map-ar)), 32vh); }
 }
 /* tumbado (ordenador, pizarra, tableta de lado): a la izquierda el enunciado y los botones; a la derecha, el mapa de arriba abajo */
@@ -215,6 +215,12 @@
 
 /* sala y clase: el renglón de «Han contestado…» tiene su sitio desde el principio. Si apareciera al contestar alguien, el mapa se movería bajo el dedo */
 .gplay.sala-game.has-format[data-format='tap']:not(.is-board) .sala-statusbox, .gplay.sala-game.has-format[data-format='tap']:not(.is-board) .sala-statusbox:has(> .sala-status:empty):has(> .sala-phase[hidden]) { display: flex; order: 1; flex: 1 1 100%; }
+/* sala y clase en un móvil: al corregir se pasa solo a lo siguiente; los nombres ya están en el mapa, y la frase (que se sigue leyendo en voz alta) le deja su sitio */
+@media (max-width: 40rem) {
+  .gplay.sala.has-format[data-format='tap'] .is-revealed .tmap__room { min-height: min(calc((100vw - 1.3rem) / var(--map-ar)), 30vh); }
+  .gplay.sala.has-format[data-format='tap'] .is-revealed .tmap__tools { display: none; }
+  .gplay.sala.has-format[data-format='tap'] .is-revealed .tmap__line { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); }
+}
 /* sala y clase en vertical: cuántos faltan ya lo dice el pie; con poco alto o letra grande, la tira de puntos deja su sitio al mapa */
 .gplay.sala.has-format[data-format='tap'][data-rank='strip'] .sala-rankbox__count, .large-text .gplay.sala.has-format[data-format='tap'][data-rank='strip'] .sala-rankbox { display: none; }
 @media (max-height: 46rem) { .gplay.sala.has-format[data-format='tap'][data-rank='strip'] .sala-rankbox { display: none; } }

@@ -1428,7 +1428,7 @@
   }
  },
  "mundo-continentes": {
-  "f": "2125bfb05a0c.json",
+  "f": "c8b33a372e0c.json",
   "w": 640,
   "h": 451,
   "compass": true,
@@ -1462,8 +1462,8 @@
    "europa": {
     "n": 3,
     "name": "Europa",
-    "x": 372.8,
-    "y": 88.4
+    "x": 372.7,
+    "y": 88.5
    },
    "oceania": {
     "n": 8,
@@ -4793,7 +4793,7 @@
   }
  },
  "mapa-tiempo": {
-  "f": "bc2dc8fde8a5.json",
+  "f": "6c81ed3bb092.json",
   "w": 640,
   "h": 600,
   "compass": true,
@@ -4809,8 +4809,8 @@
    "cantabrico": {
     "n": 2,
     "name": "el Cantábrico",
-    "x": 243.5,
-    "y": 58.5
+    "x": 211.1,
+    "y": 48.2
    },
    "pirineos": {
     "n": 4,
@@ -4833,14 +4833,14 @@
    "cataluna": {
     "n": 5,
     "name": "Cataluña",
-    "x": 498.8,
-    "y": 136.4
+    "x": 505,
+    "y": 136.1
    },
    "levante": {
     "n": 7,
     "name": "Levante",
-    "x": 395.9,
-    "y": 291.5
+    "x": 424.3,
+    "y": 268.4
    },
    "andalucia": {
     "n": 8,

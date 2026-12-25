@@ -178,7 +178,7 @@ tope por partida. A la clasificación semanal va `min(puntos, tope)`, como en lo
   cuentan con la misma llamada que usará el motor (`pick(state, dificultades del plan, 15, [])`); si salen menos, **409 `conflict`,
   `reason: 'ladder_few_questions'`, `details: { needed: 15, available: n }`** y el mensaje
   «Para la Escalera estelar hacen falta 15 preguntas de cuatro respuestas, y aquí solo hay 7. Añade otro planeta.» (con `n = 0`:
-  «…y aquí no hay ninguna.»). No se gasta nada. Los 23 planetas tienen más de 80 por dificultad (`cuenta-preguntas.mjs`): solo puede
+  «…y aquí no hay ninguna.»). No se gasta nada. Los 23 primeros planetas tienen más de 80 por dificultad (`cuenta-preguntas.mjs`) y Brújula, unas 40: solo puede
   pasar con paquetes del profe.
 - **Paquetes del profe** (`custom:…`, sin Experto, con las preguntas que el profe haya querido): se pueden mezclar con planetas. Para
   avisar antes, `GET /api/packs` añade a cada `teacherPacks[]` **`ladderCount`**: sus preguntas de cuatro opciones, sin sonido y de

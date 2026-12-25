@@ -6,6 +6,7 @@
 //   PictureThumb(img, { size: 'sm', zoom: true })   // miniatura en marco blanco; con zoom es un botón que abre el visor
 //   OptionThumbs({ images: optionImages, labels: options, correct: 1, chosen: 2 })   // las 4 respuestas en miniatura
 //   openPicture(img)                            // visor a pantalla completa (Escape, clic fuera o ✕ lo cierran)
+//   openPictures([izquierda, derecha])          // los dibujos de las tarjetas de unir u ordenar, en grande
 //
 //   withThumb(h('p', q.q), q.image)             // enunciado con su miniatura al lado (listas e informes)
 //
@@ -92,6 +93,16 @@ export function openPicture(img, o = {}) {
   const m = Modal({ ariaLabel: `Imagen ampliada: ${alt}`, size: 'xl', class: 'modal--picture', content: Picture(img, { alt }), onClose: o.onClose });
   m.body.addEventListener('click', () => m.close());      // tocarla otra vez también la cierra
   return m.open();
+}
+
+/**
+ * Los dibujos de las tarjetas (unir y ordenar), en grande y en el mismo sitio que en la pregunta: en una tarjeta no se distingue un mapa.
+ * @param {Array<Array<{ text: string, image: object|null }>>} columns una lista por columna; las que no llevan dibujos no se enseñan
+ */
+export function openPictures(columns, o = {}) {
+  const shown = columns.filter((list) => list.some((card) => card.image));
+  return Modal({ ariaLabel: 'Los dibujos, en grande', size: 'xl', class: 'modal--pictures', onClose: o.onClose,
+    content: h('div.bigpics', { dataset: { columns: String(shown.length) } }, shown.map((list) => h('div.bigpics__col', list.map((card) => (card.image ? Picture(card.image, { alt: card.text }) : h('p.bigpics__text', card.text)))))) }).open();
 }
 
 /** Aplica `change` (que recoloca la pantalla) y desliza cada nodo desde donde estaba, en vez de dar un salto. */

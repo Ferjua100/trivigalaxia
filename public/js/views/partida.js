@@ -684,7 +684,7 @@ export default async function partida(ctx) {
       ui.score.add(r.points, { from: fromEl ?? ui.card }).then(() => ui?.score.set(G.score));
       if (ui.boss) { ui.boss.hit(bossEnergy()); ctx.particles.sparks(ui.boss.artEl, { count: 14, color: '#FFD23F' }); }
     } else {
-      if (r.timedOut) { if (!ringEnded) sfx.play('timeUp'); showVerdict(null, { at: ui.card, duration: isTA() ? 600 : 1150 }); }
+      if (r.timedOut && !isHw()) { if (!ringEnded) sfx.play('timeUp'); showVerdict(null, { at: ui.card, duration: isTA() ? 600 : 1150 }); }
       else {
         sfx.play('wrong'); ctx.fx.shake(ui.card, { intensity: 5 });
         showVerdict(false, { at: ui.card, duration: isTA() ? 600 : 1150, ...(r.near ? { text: '¡Casi!' } : ['write', 'tap'].includes(q.t) ? { text: '¡La próxima sale!' } : part ? { text: '¡Casi!', points: r.points || null, bonus: part } : {}) });
@@ -693,8 +693,8 @@ export default async function partida(ctx) {
       ui.lumi.setMood('sad-soft', 2400);
       if (r.lifeLost && ui.hearts) {
         ui.hearts.set(G.lives ?? 0);
-        if (G.lives === 1) ui.lumi.say(cheer('lastLife'), 2200); else ui.lumi.say(cheer(r.timedOut ? 'timeout' : 'wrong'), 2000);
-      } else ui.lumi.say(cheer(r.timedOut ? 'timeout' : 'wrong'), 2000);
+        if (G.lives === 1) ui.lumi.say(cheer('lastLife'), 2200); else ui.lumi.say(cheer(r.timedOut && !isHw() ? 'timeout' : 'wrong'), 2000);
+      } else ui.lumi.say(cheer(r.timedOut && !isHw() ? 'timeout' : 'wrong'), 2000);
       ui.boss?.taunt();
       if (r.points > 0) ui.score.add(r.points, { from: ui.fmt }).then(() => ui?.score.set(G.score));     // parte bien al unir u ordenar
       else ui.score.set(G.score, { animate: false });
@@ -706,7 +706,7 @@ export default async function partida(ctx) {
     if (res.finished) endGame(res);                                        // el final ya está a salvo antes de enseñar nada más
     await wait(r.correct ? 650 : 500, signal);
     phase = res.finished ? 'ended' : 'feedback';
-    ui.card.showExplanation(r.explanation, { correct: r.correct, title: explainTitle(r, q), say: r.say });
+    ui.card.showExplanation(r.explanation, { correct: r.correct, title: explainTitle(r, q, { calm: isHw() }), say: r.say });
     if (ctx.tts.enabled && r.explanation) ctx.tts.speak(r.explanation);
     notices(r);
     showNext(res.finished);
@@ -808,7 +808,7 @@ export default async function partida(ctx) {
       if (isNewFormat(q.t)) { ui.fmt.setQuestion(q, { animate: false }); ui.fmt.reveal({ correct: r.correctAnswer, chosen: r.answer, ok: r.correct, near: r.near, texts: r.texts, animate: false }); ui.fmt.actions.hidden = true; }
       else if (q.t === 'truefalse') { ui.tf.reset(); ui.tf.reveal({ correct: r.correctAnswer, chosen: r.answer }); }
       else { ui.grid.setOptions(q.options ?? [], { animate: false, images: q.optionImages }); ui.grid.reveal({ correct: r.correctAnswer, chosen: r.answer, texts: r.texts }); }
-      ui.card.showExplanation(r.explanation, { correct: r.correct, title: explainTitle(r, q), say: r.say });
+      ui.card.showExplanation(r.explanation, { correct: r.correct, title: explainTitle(r, q, { calm: isHw() }), say: r.say });
     } else {
       // sin la pregunta (servidor antiguo o datos que no cuadran): solo el mensaje y «Siguiente», sin botones vacíos
       ui.layout.setMedia(null);

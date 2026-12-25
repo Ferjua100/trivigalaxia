@@ -34,7 +34,7 @@ test('los ficheros se llaman como su contenido, pesan poco y no llevan nada que 
     assert.ok(datos.length <= 45 * 1024, `${f} pesa ${datos.length}`);
     if (f.endsWith('.svg')) assert.doesNotMatch(datos.toString(), /<title|<desc|<text|<!--|<script|<image|<foreignObject|\son\w+=|href="(?!#)|url\((?!#)/i, f);
   }
-  assert.ok(total <= 25 * 1024 * 1024, `pesan ${total} en total`);
+  assert.ok(total <= 33 * 1024 * 1024, `pesan ${total} en total`);        // 32,4 MB con los mapas de Planeta Brújula (8 MB); cada partida baja solo los suyos
 });
 
 test('biblioteca del profe: completa, sin repetidos y con nombres que cuadran con la referencia', () => {

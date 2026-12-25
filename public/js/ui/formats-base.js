@@ -9,7 +9,7 @@ import { particles } from '../fx/particles.js';
 import { FORMAT_NAMES } from '/shared/formats.js';
 import { glyph } from './glyphs.js';
 import { Button } from './button.js';
-import { Picture } from './picture.js';
+import { Picture, openPictures } from './picture.js';
 
 /** Letras de las tarjetas (columna derecha al unir y todas al ordenar): se ven en la pizarra y son también su tecla. */
 export const CARD_LETTERS = ['A', 'B', 'C', 'D', 'E'];
@@ -62,7 +62,8 @@ export function FormatCard(o) {
 
 /**
  * Armazón común de una pieza: grupo accesible con ayuda, cuerpo, botones y región viva.
- * o: las opciones de la pieza · p: { t, label, body (nodo), hint, reset (función | null), check (función), waiting (texto si falta algo) }
+ * o: las opciones de la pieza · p: { t, label, body (nodo), hint, reset (función | null), check (función), waiting (texto si falta algo),
+ *      pictures: función que da las columnas de tarjetas, para la lupa que enseña sus dibujos en grande }
  */
 export function boardShell(o, p) {
   const live = h('span.sr-only', { role: 'status', aria: { live: 'polite' } });
@@ -70,7 +71,10 @@ export function boardShell(o, p) {
   hint.hidden = true;
   const checkBtn = Button({ label: 'Comprobar', icon: 'check', size: 'lg', class: 'fmt__check', sound: false, onClick: p.check });
   const resetBtn = p.reset ? Button({ label: 'Empezar otra vez', icon: 'recargar', variant: 'secondary', class: 'fmt__reset', sound: false, title: 'Empezar otra vez', ariaLabel: 'Empezar otra vez', onClick: p.reset }) : null;
-  const actions = h('div.fmt__actions', resetBtn, checkBtn);
+  let viewer = null;
+  const zoomBtn = p.pictures && !o.readOnly ? Button({ icon: 'zoom', iconOnly: true, variant: 'info', class: 'fmt__zoom', sound: false, title: 'Ver los dibujos en grande', ariaLabel: 'Ver los dibujos en grande',
+    onClick: () => { sfx.play('click'); viewer = openPictures(p.pictures(), { onClose: () => { viewer = null; } }); } }) : null;
+  const actions = h('div.fmt__actions', resetBtn, zoomBtn, checkBtn);
   actions.hidden = !!o.readOnly;
   const el = h('div', { class: ['fmt', `fmt--${p.t}`, { 'fmt--board': o.readOnly }, o.class], role: 'group', aria: { label: p.label } }, hint, p.body, actions, live);
   let ready = false;
@@ -88,6 +92,9 @@ export function boardShell(o, p) {
     /** Ayuda de una línea: 'auto' = hasta que conteste una vez este tipo de pregunta en este aparato. */
     paintHint() { hint.hidden = o.readOnly || o.hint === false || (o.hint !== true && !!prefs.get('formatHints')?.[p.t]); },
     learned() { if (o.hint !== true) prefs.set('formatHints', { ...prefs.get('formatHints'), [p.t]: true }); },
+    /** La lupa sale si alguna tarjeta lleva dibujo. */
+    paintZoom() { if (zoomBtn) zoomBtn.hidden = !p.pictures().some((list) => list.some((card) => card.image)); },
+    closeZoom() { viewer?.close(); },
     sent(on) { actions.classList.toggle('is-sent', on); checkBtn.setLoading(on); if (on) { resetBtn?.setDisabled(true); hint.hidden = true; } },
   };
 }

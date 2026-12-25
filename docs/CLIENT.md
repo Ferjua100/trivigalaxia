@@ -917,8 +917,11 @@ Una imagen es `{ src, alt, w, h }`. El hueco se reserva con `w`/`h` (nada salta 
 | `withThumb(nodo, img, opts)` | miniatura delante del enunciado; sin imagen devuelve el nodo tal cual |
 | `OptionThumbs({ images, labels, correct, chosen, size, only, captions, class })` | las respuestas con imagen en pequeño, con su forma y la correcta marcada |
 | `openPicture(img, { onClose })` | visor: se cierra con Escape, con la X o tocando la imagen, y devuelve el foco. El reloj sigue |
+| `openPictures(columns, { onClose })` | los dibujos de las tarjetas de unir y ordenar, en grande y juntos. `columns`: listas de `{ image, text }`. Lo abre la lupa de la fila de «Comprobar», que solo sale si alguna tarjeta lleva dibujo (`pictures` en `boardShell`); se cierra solo al corregir |
 | `preloadPictures(srcs)` | pide ya las imágenes de la pregunta que viene (`room.preload` de las salas) |
 | `glide(nodos, cambio)` | hace el cambio y desliza las imágenes de su sitio viejo al nuevo |
+
+En un móvil bajo (360×640) la tarjeta va sin etiquetas y, si las respuestas son cortas («La B», «26 grados»), `setMedia(q)` pone `has-short` y salen de dos en dos: lo que se gana es para el dibujo. Con letra grande o para dislexia, siguen de una en una. Las de ordenar con dibujo y cuatro o cinco tarjetas hacen lo mismo mientras se contesta (`css/formats.css`); al corregir, en lista.
 
 En informes, `optionMark(q, i)` de `views/clase/comun.js` da la forma de la respuesta con su miniatura si la tiene.
 

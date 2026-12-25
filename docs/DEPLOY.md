@@ -619,6 +619,15 @@ Si vuelves a una versión anterior a la de los crucigramas, se puede jugar a tod
 - Quien tuviera abierto «¿A qué jugamos hoy?» verá «Planeta no encontrado», con un botón para ir al inicio.
 - Como siempre, una copia de seguridad hecha con la versión nueva no se puede restaurar en la anterior.
 
+Si vuelves a una versión anterior a la del Planeta Brújula (la de los mapas), se puede jugar a todo lo demás y no se pierde nada, pero allí:
+
+- **Vuelve atrás sin ninguna clase en marcha.** Una clase con preguntas de tocar el mapa se cierra y **pierde su informe**.
+- **Los deberes con preguntas de tocar el mapa no se abren**: ni los alumnos pueden hacerlos ni tú ver el informe o su CSV (sale un error).
+  Quien los tuviera a medias ve «Hay una versión nueva», y recargar no lo arregla. Al actualizar de nuevo siguen enteros, con lo que
+  cada uno llevara hecho.
+- Una partida suelta parada en un mapa no se puede seguir: hay que abandonarla.
+- El Planeta Brújula no sale en la tienda, pero sigue siendo de quien lo compró: al actualizar de nuevo vuelve a tenerlo.
+
 Durante la actualización el juego se corta alrededor de un minuto. **Las preguntas con reloj siguen contando durante el corte**:
 a quien tenga a la vista una pregunta de una partida con tiempo (Partida rápida, Supervivencia, Campaña…) se le puede acabar el
 tiempo de esa pregunta mientras el juego está apagado, y la Contrarreloj gasta su minuto igual. La partida no se pierde, pero esa

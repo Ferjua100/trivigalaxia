@@ -77,9 +77,13 @@ export function distanceTo(zone, x, y) {
 /** Lo ancho que es una zona para un dedo, en unidades del dibujo: el mayor círculo que cabe dentro, su aro o el grueso de su línea. */
 export const fingerSize = (zone) => 2 * Math.max(zone.r, zone.ring ?? 0);
 
+/** ¿Cae dentro del aro que se dibuja alrededor de una zona diminuta (San Marino)? */
+export const inRing = (zone, x, y) => !!zone.ring && Math.hypot(x - zone.x, y - zone.y) <= zone.ring;
+
 /**
  * Qué se ha tocado. El toque cerca de una zona vale por ella y, lejos de todas (el mar), no hace nada. Si hay duda entre una zona
- * pequeña y sus vecinas, no se adivina: se acerca el mapa y se vuelve a tocar (`doubt`, `zoom`).
+ * pequeña y sus vecinas, no se adivina: se acerca el mapa y se vuelve a tocar (`doubt`, `zoom`). Dentro de un aro, el país grande que
+ * hay debajo no se lo queda: gana la zona con el centro más cerca.
  * @param {ReturnType<typeof readyMap>} map  @param {number} x  @param {number} y en unidades del dibujo
  * @param {number} scale píxeles de pantalla por unidad, con el zoom de ahora
  * @param {{ canZoom?: boolean }} [o] false si ya no se puede acercar más: se queda con la que mejor le va
@@ -87,10 +91,11 @@ export const fingerSize = (zone) => 2 * Math.max(zone.r, zone.ring ?? 0);
  */
 export function touchAt(map, x, y, scale, { canZoom = true } = {}) {
   const reach = MAP_LIMITS.touch / 2 / scale;
+  const ringed = map.zones.some((zone) => inRing(zone, x, y)), toCentre = ({ zone, far }) => (ringed && far === 0 ? Math.hypot(x - zone.x, y - zone.y) : 0);
   const near = map.zones.filter(({ box, ring = 0, x: cx, y: cy }) => x > Math.min(box[0], cx - ring) - reach && x < Math.max(box[2], cx + ring) + reach && y > Math.min(box[1], cy - ring) - reach && y < Math.max(box[3], cy + ring) + reach)
     .map((zone) => ({ zone, far: distanceTo(zone, x, y), inside: !zone.line && isInside(zone.rings, x, y) }))
     .filter(({ far }) => far <= reach)
-    .sort((a, b) => a.far - b.far || Number(b.inside) - Number(a.inside) || fingerSize(a.zone) - fingerSize(b.zone));
+    .sort((a, b) => a.far - b.far || toCentre(a) - toCentre(b) || Number(b.inside) - Number(a.inside) || fingerSize(a.zone) - fingerSize(b.zone));
   if (!near.length) return { zone: null, doubt: [], zoom: 1 };
   const small = near.filter(({ zone }) => fingerSize(zone) * scale < MAP_LIMITS.touch - 0.5); // el zoom que se pide deja la más pequeña en 44 justos
   if (near.length === 1 || !small.length || !canZoom) return { zone: near[0].zone.n, doubt: [], zoom: 1 };

@@ -9,7 +9,12 @@ import { DIRECTIONS, MAP_LIMITS, distanceTo, readyMap } from '../../shared/maps.
 import { mapFile } from '../fixtures/maps.js';
 
 const root = new URL('../../', import.meta.url);
-registerHooks({ resolve: (spec, context, next) => next(spec.startsWith('/shared/') ? new URL(`.${spec}`, root).href : spec, context) });
+const FAKE = {      // lo que necesita una página para cargarse
+  '/js/art/escalera.js': 'data:text/javascript,export const ladderIcon = () => null',
+  '/js/core/dom.js': 'data:text/javascript,export const fmtNumber = String, pick = (list) => list[0]',
+};
+const place = (spec) => FAKE[spec] ?? (spec.startsWith('/shared/') ? new URL(`.${spec}`, root).href : spec.startsWith('/js/') ? new URL(`public${spec}`, root).href : spec);
+registerHooks({ resolve: (spec, context, next) => next(place(spec), context) });
 const { between, closerLook, hasSmall, isInView, middleZone, placeTags, readTouch, viewAt, wholeView, zoomAround } = await import('../../public/js/ui/map-view.js');
 
 const map = readyMap(mapFile);
@@ -67,6 +72,55 @@ test('cada zona de cada mapa se elige con el dedo (360, 390 y 820 px) y con el r
   assert.deepEqual(bad, []);
 });
 
+test('dentro del aro de un país diminuto, gana él y no el grande que hay debajo (con ratón y con el dedo)', () => {
+  const bad = [];
+  for (const [id, m] of built) for (const zone of m.zones.filter(({ ring }) => ring)) for (let turn = 0; turn < 8; turn += 1) {
+    const a = (turn * Math.PI) / 4, x = zone.x + Math.cos(a) * zone.ring * 0.9, y = zone.y + Math.sin(a) * zone.ring * 0.9;
+    const other = m.zones.some((z) => z !== zone && Math.hypot(x - z.x, y - z.y) <= Math.hypot(x - zone.x, y - zone.y));      // más cerca del centro de otra: es suya
+    if (other || x < 1 || y < 1 || x > m.w - 1 || y > m.h - 1) continue;
+    if (readTouch(m, x, y, 1.2, { precise: true }).zone !== zone.n) bad.push(`${id} ${zone.n} con el ratón`);
+    const touch = readTouch(m, x, y, 0.6);
+    if (touch.zone !== zone.n && touch.zoom === 1) bad.push(`${id} ${zone.n} con el dedo`);
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('si el mapa se acerca, repetir el toque en el mismo sitio de la pantalla no elige otra zona', () => {
+  const bad = [];
+  let zooms = 0;
+  for (const [id, m] of [['prueba', map], ...built]) for (const zone of m.zones) for (const width of [340, 378]) {
+    const base = width / m.w, first = readTouch(m, zone.x, zone.y, base);
+    if (first.zoom === 1) continue;
+    zooms += 1;
+    const view = zoomAround(m, first.zoom, zone.x, zone.y, zone.x / m.w, zone.y / m.h);      // lo que hace map.js: lo tocado se queda bajo el dedo
+    const x = view.x + (zone.x / m.w) * view.w, y = view.y + (zone.y / m.h) * view.h;
+    assert.ok(Math.hypot(x - zone.x, y - zone.y) < 1e-6);
+    const again = readTouch(m, x, y, base * view.zoom);
+    if (again.zone !== zone.n) bad.push(`${id} ${zone.n} a ${width} px`);
+  }
+  assert.ok(zooms > 0);
+  assert.deepEqual(bad, []);
+});
+
+test('una zona en la que ya cabe el dedo se elige sin mover el mapa, aunque tenga al lado una diminuta', () => {
+  assert.deepEqual(readTouch(map, 399, 200, 0.7), { zone: 6, zoom: 1 }, 'la casilla mide 70 px: junto al islote, pero dentro de ella');
+  const africa = built.find(([id]) => id === 'mundo-continentes');
+  if (africa) { const [, m] = africa, n = catalog['mundo-continentes'].zones.africa; assert.deepEqual(readTouch(m, n.x, n.y, 328 / m.w), { zone: n.n, zoom: 1 }); }
+});
+
+test('en el mapa del tiempo, tocar un símbolo elige su zona, y nunca la de al lado', () => {
+  const [, m] = built.find(([id]) => id === 'mapa-tiempo') ?? [];
+  for (const [key, zone] of Object.entries(catalog['mapa-tiempo']?.zones ?? {})) for (const [scale, precise] of [[1.2, true], [328 / 640, false]]) {
+    let right = 0, wrong = 0, all = 0;
+    for (let dx = -20; dx <= 20; dx += 4) for (let dy = -20; dy <= 20; dy += 4) {      // el símbolo queda a la izquierda del centro (tools/images/maps/mapa-tiempo.mjs)
+      if (Math.hypot(dx, dy) > 20) continue;
+      const got = readTouch(m, zone.x - 23 + dx, zone.y - 6 + dy, scale, { precise }).zone;
+      all += 1; right += got === zone.n; wrong += got !== null && got !== zone.n;      // la punta de una nube puede quedar en el mar: ahí no pasa nada
+    }
+    assert.ok(right / all > 0.7 && wrong / all < 0.03, `${key}: ${right} bien y ${wrong} mal de ${all}`);
+  }
+});
+
 test('el símbolo de unas islas, que está en el agua, también vale (la tormenta de Baleares)', () => {
   const islands = readyMap({ ...mapFile, zones: [{ n: 1, d: 'M10,10L30,10L30,30L10,30ZM150,10L170,10L170,30L150,30Z', x: 90, y: 60, r: 10, say: 'islas', to: [0, 2, 0, 0] }, { n: 2, d: 'M300,200L400,200L400,300L300,300Z', x: 350, y: 250, r: 50, say: 'tierra', to: [0, 0, 0, 1] }] });
   assert.ok(distanceTo(islands.zones[0], 90, 60) > 0);
@@ -118,4 +172,10 @@ test('el archivo que baja el navegador no dice cómo se llama ninguna zona', () 
     const said = [alt, ...zones.map((zone) => zone.say)].join(' ').toLowerCase();
     for (const [key, { name }] of Object.entries(entry.zones)) if (name.length > 5) assert.ok(!said.includes(name.toLowerCase()), `${id}: «${name}» (${key})`);
   }
+});
+
+test('en los deberes no hay reloj: pasar una pregunta no dice que se acabó el tiempo', async () => {
+  const { explainTitle } = await import('../../public/js/views/partida/textos.js');
+  assert.equal(explainTitle({ timedOut: true }, { t: 'tap' }, { calm: true }), 'Sin contestar. Mira:');
+  assert.equal(explainTitle({ timedOut: true }, { t: 'tap' }), 'Se acabó el tiempo. Mira:');
 });

@@ -489,8 +489,8 @@ test('economía: razonable frente a los precios de la tienda', () => {
   assert.equal(levelReward(MAX_LEVEL).coins, 1000);
   assert.equal(coinsUpTo(10), 600);
   assert.ok(coinsUpTo(10) < 2 * cheapestPlanet);
-  // Subir los 100 niveles (unas 870 partidas) da en monedas poco más que todos los planetas de monedas juntos (9600).
-  assert.equal(allPlanets, 9600);
+  // Subir los 100 niveles (unas 870 partidas) da en monedas poco más que todos los planetas de monedas juntos (10 200).
+  assert.equal(allPlanets, 10200);
   assert.ok(coinsUpTo(MAX_LEVEL) <= allPlanets * 1.25);
   // De media, un nivel da de más poco más que una partida buena (~60 monedas), y cuesta entre 1 y 11 partidas.
   assert.ok((coinsUpTo(MAX_LEVEL) - 4950) / LEVELS.length <= 70);

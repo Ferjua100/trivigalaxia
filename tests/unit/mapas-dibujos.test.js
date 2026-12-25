@@ -121,6 +121,11 @@ test('geografía: las ciudades caen en su zona', { skip: tools ? false : 'faltan
     }
   }
 });
+test('el mar Blanco y el golfo de San Jorge no son del Pacífico', { skip: tools ? false : 'faltan los paquetes de tools/images' }, async () => {
+  const { project } = (await import('../../tools/images/maps/mundo-continentes.mjs')).default(), map = ready.get('mundo-continentes');
+  const { n } = catalog['mundo-continentes'].zones['oceano-pacifico'], { rings } = map.byNumber.get(n);
+  for (const [name, place] of Object.entries({ 'mar Blanco': [37.5, 65.8], 'golfo de San Jorge': [-66.5, -46] })) assert.ok(!inside(rings, ...project(place)), name);
+});
 test('los planos se pueden pedir como dibujo, con zonas en rosa, letras, chincheta y ruta', { skip: tools ? false : 'faltan los paquetes de tools/images' }, async () => {
   const plano = await import('../../tools/images/families/plano.mjs');
   for (const params of ['cole', 'zoo:ruta=entrada+cruce-sur+monos', 'prado:mudo:si=lago', 'cole:pin=pasillo-centro,n:letras=biblioteca+gimnasio+comedor+huerto', 'isla-tesoro:si=b2']) {

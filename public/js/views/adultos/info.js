@@ -94,8 +94,8 @@ export function Economia(ctx, z) {
     const packList = (list) => h('ul.adultos-list', list.slice(0, 6).map((c) => h('li', h('b', c.name), ` · ${plural(c.questionCount ?? 0, 'pregunta', 'preguntas')}`)), list.length > 6 ? h('li', `y ${list.length - 6} más`) : null);
     const content = Panel({ pad: 'md', class: 'adultos-content', title: 'Contenido de la cuenta', icon: 'planeta' },
       h('div.adultos-content__row',
-        h('div.adultos-content__count', h('b.t-num', `${ownedPacks.length || owned.size}`), h('span', `de ${packs.length || 23} planetas conseguidos`)),
-        ProgressBar({ value: (ownedPacks.length || owned.size) / (packs.length || 23), color: 'info', size: 'sm', ariaLabel: 'Planetas conseguidos' })),
+        h('div.adultos-content__count', h('b.t-num', `${ownedPacks.length || owned.size}`), h('span', `de ${packs.length || 24} planetas conseguidos`)),
+        ProgressBar({ value: (ownedPacks.length || owned.size) / (packs.length || 24), color: 'info', size: 'sm', ariaLabel: 'Planetas conseguidos' })),
       ownedPacks.length ? h('ul.adultos-planets', ownedPacks.map((p) => h('li', { title: p.name },
         planetEl(p, { size: 46, animated: false }), h('span', p.subject ?? p.name)))) : null,
       h('div.adultos-content__custom',

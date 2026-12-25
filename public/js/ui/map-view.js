@@ -3,7 +3,7 @@
 //
 // Una «vista» es el trozo del dibujo que se ve: { x, y, w, h, zoom }, con zoom 1 = entero. Siempre tiene la forma del dibujo.
 
-import { MAP_LIMITS, distanceTo, fingerSize, touchAt } from '/shared/maps.js';
+import { MAP_LIMITS, distanceTo, fingerSize, inRing, touchAt } from '/shared/maps.js';
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
@@ -33,8 +33,9 @@ export function between(from, to, t) {
 /** ¿Se ve ese punto (con un margen, en partes del marco)? */
 export const isInView = (view, x, y, margin = 0.04) => x >= view.x + view.w * margin && x <= view.x + view.w * (1 - margin) && y >= view.y + view.h * margin && y <= view.y + view.h * (1 - margin);
 
-const LABEL = 40;     // unidades del dibujo: lo que ocupan el símbolo y el rótulo de un archipiélago
+const LABEL = 52;     // unidades del dibujo: lo que ocupan el símbolo y el rótulo de un archipiélago
 const SURE = 12;      // píxeles hasta la zona vecina: por debajo, el dedo podía querer decir la otra
+const EASY = 30;      // una zona así de grande, en píxeles, se ve y se acierta sin acercar nada
 
 /** Nada debajo del dedo, pero sí el centro de unas islas, donde va su símbolo (la tormenta de Baleares en el mapa del tiempo): vale por ellas. */
 const onLabel = (map, x, y) => map.zones.find((zone) => !zone.line && Math.hypot(x - zone.x, y - zone.y) <= LABEL && distanceTo(zone, zone.x, zone.y) > 0)?.n ?? null;
@@ -42,17 +43,17 @@ const onLabel = (map, x, y) => map.zones.find((zone) => !zone.line && Math.hypot
 /**
  * Qué hace un toque. Con el ratón se apunta bien y la zona ya se ilumina antes de pulsar: vale la que hay debajo. Con el dedo manda
  * touchAt(): si es una zona pequeña con vecinas al lado, el mapa se acerca (`zoom`). Lo que se ha tocado DENTRO de una zona se elige
- * ya, para que se vea cuál es y haya que tocar otra vez solo si no era esa.
+ * ya, para que se vea cuál es y haya que tocar otra vez solo si no era esa; y si esa zona ya es cómoda, el mapa ni se mueve.
  * @returns {{ zone: number|null, zoom: number }} zoom = por cuánto multiplicar el de ahora (1 = no hace falta)
  */
 export function readTouch(map, x, y, scale, { precise = false, canZoom = true } = {}) {
   if (precise) return { zone: touchAt(map, x, y, scale, { canZoom: false }).zone ?? onLabel(map, x, y), zoom: 1 };
   const hit = touchAt(map, x, y, scale, { canZoom });
   if (hit.zone !== null || !hit.doubt.length) return { zone: hit.zone ?? onLabel(map, x, y), zoom: 1 };
-  const near = hit.doubt.map((n) => map.byNumber.get(n)).map((zone) => ({ n: zone.n, far: distanceTo(zone, x, y) * scale }));
+  const near = hit.doubt.map((n) => map.byNumber.get(n)).map((zone) => ({ zone, far: distanceTo(zone, x, y) * scale }));
   const [first, second] = near;                          // touchAt() ya las da de más cerca a más lejos
-  const inside = first.far === 0 && second.far > 0;
-  return { zone: inside ? first.n : null, zoom: inside && second.far >= SURE ? 1 : hit.zoom };
+  const inside = first.far === 0 && (second.far > 0 || inRing(first.zone, x, y) || inRing(second.zone, x, y));
+  return { zone: inside ? first.zone.n : null, zoom: inside && (second.far >= SURE || fingerSize(first.zone) * scale >= EASY) ? 1 : hit.zoom };
 }
 
 /** Al corregir, en una pantalla pequeña: se acerca un poco para que lo tocado y la buena no queden uno encima de otro. null = se ven bien así. */

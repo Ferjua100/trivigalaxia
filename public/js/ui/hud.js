@@ -120,6 +120,8 @@ export function setMedia(el, q) {
   el.classList.toggle('has-media', qi || oi);
   el.classList.toggle('has-qimg', qi);
   el.classList.toggle('has-oimg', oi);
+  // «La B», «Asturias», «26 grados»: en un móvil bajo caben de dos en dos (alguna en dos renglones) y el dibujo gana sitio (css/picture.css)
+  el.classList.toggle('has-short', qi && !oi && !!q.options?.every((o) => String(o).length <= 22 && String(o).split(/\s+/).every((word) => word.length <= 11)));
   el.classList.toggle('has-sound', !!q?.sound);
 }
 

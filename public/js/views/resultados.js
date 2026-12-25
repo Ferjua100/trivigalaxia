@@ -393,9 +393,10 @@ export default async function resultados(ctx) {
     const earlier = s.homework ? s.homework.answered - answers.length : 0;      // deberes: contestadas en otros ratos
     const said = (x, v) => (x.t === 'truefalse' ? (v === true ? 'Verdadero' : v === false ? 'Falso' : null) : (x.options?.[v] ?? null));
     const pic = (x, v) => (x.optionImages?.[v] ? PictureThumb(x.optionImages[v], { size: 'sm', decorative: true }) : null);
+    const noAnswer = s.homework ? 'Sin contestar' : 'Se acabó el tiempo';      // en los deberes no hay reloj
     /** Unir, ordenar y escribir: cada pareja o puesto con su ✓ o ✗. */
     const formatPart = (x) => h('div.resultados__q-answers',
-      x.timedOut ? h('span.resultados__q-ans.is-bad', glyph('clock'), 'Se acabó el tiempo') : null,
+      x.timedOut ? h('span.resultados__q-ans.is-bad', glyph('clock'), noAnswer) : null,
       x.timedOut && x.answer === null ? FormatAnswer(x, { correct: x.correctAnswer }) : FormatAnswer(x, { correct: x.correctAnswer, chosen: x.answer, ok: x.correct }));
     const item = (x) => {
       const p = pack(x.packId);
@@ -413,7 +414,7 @@ export default async function resultados(ctx) {
             x.correct
               ? h('span.resultados__q-ans.is-ok', h('span.sr-only', 'Acertaste: '), glyph('check'), pic(x, x.correctAnswer), good ?? '')
               : [
-                h('span.resultados__q-ans.is-bad', x.timedOut ? [glyph('clock'), 'Se acabó el tiempo'] : [glyph('cross'), pic(x, x.answer), h('span', h('span.resultados__q-tag', 'Tu respuesta: '), mine ?? '—')]),
+                h('span.resultados__q-ans.is-bad', x.timedOut ? [glyph('clock'), noAnswer] : [glyph('cross'), pic(x, x.answer), h('span', h('span.resultados__q-tag', 'Tu respuesta: '), mine ?? '—')]),
                 h('span.resultados__q-ans.is-ok', glyph('check'), pic(x, x.correctAnswer), h('span', h('span.resultados__q-tag', 'La correcta: '), good ?? '')),
               ]),
           x.explanation ? h('p.resultados__q-why', lumiEl({ size: 34, mood: x.correct ? 'cheer' : 'point', animated: false }), h('span', x.explanation)) : null));

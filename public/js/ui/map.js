@@ -92,7 +92,7 @@ const pinText = (map, pin) => (pin ? `Estás aquí: ${placeOf(map, pin.x, pin.y)
 export function MapBoard(o = {}) {
   let q = null, map = null, art2d = null;                  // la pregunta, su mapa y el dibujo
   let picked = null, cursor = null, hot = null;            // zona elegida, la del teclado y la que hay bajo el ratón
-  let locked = false, revealed = null, turn = 0, failed = false;
+  let locked = false, revealed = null, turn = 0, tries = 0;   // tries: veces que no ha bajado el mapa de esta pregunta
   let view = null, scale = 1, moving = 0, animateIn = true;
   let marks = [], tags = [];
 
@@ -104,7 +104,7 @@ export function MapBoard(o = {}) {
   const frame = h('div.tmap', layer, bubble, state);
   const zoomBtn = (cls, label, icon, onClick) => h('button', { type: 'button', class: ['btn', 'btn--info', 'btn--sm', cls], aria: { label }, title: label, 'on:click': () => { sfx.play('click'); onClick(); } }, h('span.btn__face', icon));
   const inBtn = zoomBtn('btn--icon', 'Acercar', magnifier(true), () => zoomBy(1.8)), outBtn = zoomBtn('btn--icon', 'Alejar', magnifier(false), () => zoomBy(1 / 1.8));
-  const allBtn = zoomBtn('tmap__all', 'Ver todo el mapa', h('span.btn__label', 'Ver todo'), () => { hideBubble(); go(wholeView(map)); });
+  const allBtn = zoomBtn('tmap__all', 'Ver todo el mapa', h('span.btn__label', 'Ver todo'), () => { if (!map) return; hideBubble(); go(wholeView(map)); });
   const tools = h('div.tmap__tools', { role: 'group', aria: { label: 'Acercar el mapa' } }, inBtn, outBtn, allBtn);
   const verdict = h('p.tmap__verdict'); verdict.hidden = true;
   const line = h('div.tmap__line', verdict);
@@ -117,6 +117,9 @@ export function MapBoard(o = {}) {
   line.prepend(shell.hint);
   const active = () => !o.readOnly && !locked && !revealed && !!map;
   const zoneOf = (n) => map?.byNumber.get(n) ?? null;
+  /** Sin mapa no se puede contestar: si ya no existe, o si no baja ni al segundo intento, se deja pasar. En unos deberes no hay reloj que lo haga. */
+  const canSkip = () => !map && (!q?.map?.src || tries >= 2);
+  const nameCheck = () => shell.checkBtn.setLabel(q.map.src && !canSkip() ? 'Comprobar' : 'Pasar');
 
   /* ---------- vista ---------- */
   function measure() { scale = frame.clientWidth / (view?.w ?? 1) || 1; frame.style.setProperty('--mk', Math.min(1.25, Math.max(0.74, frame.clientWidth / 640)).toFixed(3)); }
@@ -183,12 +186,12 @@ export function MapBoard(o = {}) {
     }
     for (const tag of tags) if (tag.off) { tag.el.style.transform = `translate(${(tag.mark.at[0] + tag.off[0]).toFixed(1)}px, ${(tag.mark.at[1] + tag.off[1]).toFixed(1)}px)`; tag.el.classList.toggle('is-out', !tag.mark.seen); }
   }
-  /** Lo que un nombre no debería tapar: al fallar, las dos zonas; antes de contestar, el rótulo de los otros sitios. */
+  /** Lo que un nombre no debería tapar: al fallar, las dos zonas; y siempre, el rótulo o el dibujo de los otros sitios. */
   const soft = () => {
     const box = (zone, r, up = r) => { const [x, y] = toFrame(zone.x, zone.y); return { x: x - r * scale, y: y - up * scale, w: r * 2 * scale, h: (r + up) * scale }; };
-    if (!revealed) return map.zones.map((zone) => box(zone, Math.min(24, zone.r), 0));
-    if (revealed.votes || revealed.correct.includes(revealed.chosen)) return [];
-    return [...revealed.correct, revealed.chosen].map(zoneOf).filter((zone) => zone && !zone.line).map((zone) => box(zone, zone.r));
+    const labels = map.zones.filter((zone) => !zone.line && (!revealed?.votes || revealed.correct.includes(zone.n))).map((zone) => (revealed ? box(zone, Math.min(44, zone.r)) : box(zone, Math.min(24, zone.r), 0)));
+    if (!revealed || revealed.votes || revealed.correct.includes(revealed.chosen)) return labels;
+    return [...labels, ...[...revealed.correct, revealed.chosen].map(zoneOf).filter((zone) => zone && !zone.line).map((zone) => box(zone, zone.r))];
   };
   /** Un nombre de dos líneas ocupa lo que ocupa su texto, y no todo el ancho que podría: así tapa menos mapa. */
   function fitTag(text) {
@@ -232,7 +235,7 @@ export function MapBoard(o = {}) {
         if (!reducedMotion()) animate(mark.el.firstChild, [{ opacity: 0, transform: 'translateY(-38px) scale(1.1)' }, { opacity: 1, transform: 'translateY(0) scale(1.12, .84)', offset: .6 }, { opacity: 1, transform: 'none' }], { duration: 360, easing: 'ease-in', fill: 'none' });
       }
     }
-    frame.setAttribute('aria-disabled', String(!active()));
+    if (map) frame.setAttribute('aria-disabled', String(!active())); else frame.removeAttribute('aria-disabled');
     shell.paintActions({ complete: el.complete, started: false });
   }
 
@@ -254,7 +257,7 @@ export function MapBoard(o = {}) {
     if (zone !== null) pick(zone); else paint();
     if (zoom <= 1) { if (zone === null) ripple(x, y); return; }
     sfx.play('whoosh');
-    go(viewAt(map, view.zoom * zoom, x, y));
+    go(zoomAround(map, view.zoom * zoom, x, y, (x - view.x) / view.w, (y - view.y) / view.h));   // lo tocado no se va de debajo del dedo
     say(zone === null ? 'Toca otra vez' : '¿Es esta? Si no, toca otra');
     if (zone === null) shell.say('El mapa se ha acercado. Toca otra vez.');
   }
@@ -377,14 +380,15 @@ export function MapBoard(o = {}) {
       if (busy || !active()) return false;
       if (key === 'Enter') { if (!el.complete) return false; el.check(); return true; }
       if (!DIRECTIONS.includes(key)) return false;
+      const shown = frame.classList.contains('has-cursor');
       frame.focus({ preventScroll: true });
-      return press(key);
+      return (!shown && frame.classList.contains('has-cursor')) || press(key);      // la primera flecha solo enseña dónde se empieza
     });
   }
 
   /* ---------- cargar ---------- */
   function build(loaded) {
-    map = loaded; failed = false; view = wholeView(map); cursor = null; hot = null;
+    map = loaded; nameCheck(); view = wholeView(map); cursor = null; hot = null;
     for (const kind of Object.keys(single)) single[kind] = null;
     art2d = drawMap(map);
     frame.querySelector('.tmap__svg')?.remove(); frame.prepend(art2d.svg);
@@ -403,7 +407,7 @@ export function MapBoard(o = {}) {
     if (revealed) paintReveal(revealed);
   }
   function broken(text, retry) {
-    failed = true;
+    tools.classList.add('is-off'); nameCheck(); paint();
     frame.classList.remove('is-loading'); frame.classList.add('is-broken');
     for (const name of ['role', 'aria-roledescription', 'aria-label', 'aria-describedby', 'tabindex']) frame.removeAttribute(name);
     state.replaceChildren(h('p', { role: 'status' }, text), retry ? h('button', { type: 'button', class: 'btn btn--info btn--md', 'on:click': () => { sfx.play('click'); load(); } }, h('span.btn__face', h('span.btn__label', 'Probar otra vez'))) : '');
@@ -413,10 +417,11 @@ export function MapBoard(o = {}) {
     const now = mapNow(src);
     if (now) { build(now); return; }
     map = null; art2d = null; frame.querySelector('.tmap__svg')?.remove(); clearMarks();
-    if (!src) { broken('Este mapa ya no está. Puedes pasar a la siguiente.', false); shell.paintActions({ complete: el.complete, started: false }); return; }
+    tools.classList.add('is-off');
+    if (!src) { broken('Este mapa ya no está. Puedes pasar a la siguiente.', false); return; }
     frame.classList.add('is-loading'); frame.classList.remove('is-broken');
     state.replaceChildren(h('i.tmap__spin', { aria: { hidden: 'true' } }), h('p', { role: 'status' }, 'Desplegando el mapa…'));
-    loadMap(src).then((loaded) => { if (mine === turn) build(loaded); }, () => { if (mine === turn) broken('No se ha podido cargar el mapa', true); });
+    loadMap(src).then((loaded) => { if (mine === turn) build(loaded); }, () => { if (mine === turn) { tries += 1; broken(tries < 2 || o.readOnly ? 'No se ha podido cargar el mapa' : 'El mapa no llega. Prueba otra vez o pasa a la siguiente.', true); } });
   }
 
   /* ---------- corregir ---------- */
@@ -439,18 +444,21 @@ export function MapBoard(o = {}) {
       const room = Math.min(46, Math.max(12, (bad.line ? 8 : bad.r) * grown));
       addMark(bad.x, bad.y, Dot('bad'), { cls: 'tmark--dot', up: room, side: room, down: room, tag: named(chosen, 'bad'), must: true });
     }
+    // en la pizarra, el nombre y los votos de la buena van a su lado si es pequeña, no encima: Islandia o el volcán tienen que verse
+    const beside = (zone) => { const room = (zone.line ? 8 : Math.max(zone.r, zone.ring ?? 0)) * grown; return room < 90 ? { up: room, side: room, down: room } : { down: 0 }; };
     let star = null;
     const size = Number(frame.style.getPropertyValue('--mk')) || 1;
     for (const zone of [...good].sort((a, b) => (b === main) - (a === main))) {
       const first = zone === main, few = good.length <= 6;
       const mark = addMark(zone.x, zone.y, first ? (hit ? Flag() : Compass()) : votes ? Votes(votes[zone.n] ?? 0, true) : Dot('ok'),
-        { cls: first ? (hit ? 'tmark--flag' : 'tmark--compass') : 'tmark--dot', up: first ? 62 * size : 0, side: first ? (hit ? 10 : 24) * size : 0, right: first ? (hit ? 46 : 24) * size : 0, down: first ? 2 : 0, tag: few || first ? named(zone.n, 'ok') : null, must: first || good.length === 1 });
+        { cls: first ? (hit ? 'tmark--flag' : 'tmark--compass') : 'tmark--dot', up: first ? 62 * size : 0, side: first ? (hit ? 10 : 24) * size : 0, right: first ? (hit ? 46 : 24) * size : 0, down: first ? 2 : 0, ...(votes && beside(zone)), tag: few || first ? named(zone.n, 'ok') : null, must: first || good.length === 1 });
       if (first) star = mark;
     }
     if (votes) for (const [n, many] of Object.entries(votes).sort((a, b) => b[1] - a[1])) { const zone = zoneOf(Number(n)); if (zone && many && !correct.includes(zone.n)) addMark(zone.x, zone.y, Votes(many, false), { cls: 'tmark--dot', down: 0, tag: named(n, 'votes') }); }
     if (closer) go(closer, moves ? 520 : 0); else if (away) go(wholeView(map), moves ? 420 : 0); else { placeMarks(); settle(); }
     verdict.textContent = votes ? '' : inWords(revealed);
     verdict.className = `tmap__verdict ${hit ? 'is-ok' : bad ? 'is-bad' : ''}`; verdict.hidden = !verdict.textContent;
+    if (star && !votes) setTimeout(() => bringIn(star), moves ? 700 : 60);
     if (!moves || !star) { if (moves) layer.querySelectorAll('.tmark--dot > *').forEach((node, i) => animate(node, [{ transform: 'scale(0)' }, { transform: 'none' }], { duration: 380, delay: 60 * i, easing: 'spring', fill: 'backwards' })); return; }
     const node = star.el.firstChild, tag = tags.find((item) => item.mark === star)?.el.firstElementChild?.parentElement;
     if (hit) {
@@ -472,6 +480,13 @@ export function MapBoard(o = {}) {
     }
     if (single.pick) lift(single.pick.g);
   }
+  /** Con letra grande en un móvil bajo la explicación empuja el mapa: si la buena queda detrás de «Siguiente», se baja lo justo para verla. */
+  function bringIn(mark) {
+    if (!mark.el.isConnected || o.readOnly) return;
+    const foot = el.closest('.gplay')?.querySelector('.gplay__bottom'), edge = foot && getComputedStyle(foot).position === 'sticky' ? foot.getBoundingClientRect().top : window.innerHeight;
+    const over = mark.el.getBoundingClientRect().top + 34 - edge;
+    if (over > 0) window.scrollBy({ top: Math.ceil(over), behavior: reducedMotion() ? 'auto' : 'smooth' });
+  }
   /** La frase con los nombres. Si no han llegado (la ficha de un alumno solo trae la respuesta), la nota de quien lo pinta. */
   const inWords = ({ correct, chosen, texts, note }) => (correct.some((n) => texts[n]) ? verdictText(texts, correct, chosen) : note ?? '');
   const Votes = (n, right) => h('span', { class: ['tmark__votes', { 'is-ok': right }] }, right ? glyph('check') : null, h('b', String(n)));
@@ -483,11 +498,11 @@ export function MapBoard(o = {}) {
     picked = Number.isInteger(value) ? value : null; cursor = null; hot = null; locked = false; revealed = null; animateIn = anim;
     el.classList.remove('is-revealed', 'is-locked');
     frame.classList.remove('has-cursor', 'is-zoomed', 'is-over');
+    tries = 0;
     body.style.setProperty('--map-ar', (q.map.w / q.map.h || 4 / 3).toFixed(4));
     verdict.hidden = true; verdict.textContent = '';
     shell.actions.hidden = !!o.readOnly; shell.sent(false); shell.paintHint();
-    load(); paint();
-    shell.checkBtn.setLabel(q.map.src ? 'Comprobar' : 'Pasar');
+    load(); nameCheck(); paint();
     return el;
   };
   el.value = () => picked;
@@ -515,7 +530,7 @@ export function MapBoard(o = {}) {
     return el;
   };
   Object.defineProperties(el, {
-    complete: { get: () => (failed && !q?.map?.src) || (picked !== null && !!map) },
+    complete: { get: () => canSkip() || (picked !== null && !!map) },
     checkBtn: { value: shell.checkBtn }, actions: { value: shell.actions }, frame: { value: frame }, map: { get: () => map }, view: { get: () => view },
   });
   if (typeof ResizeObserver === 'function') new ResizeObserver(() => { if (map && frame.clientWidth) { show(view); settle(); } }).observe(frame);

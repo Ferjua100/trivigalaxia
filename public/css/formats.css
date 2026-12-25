@@ -37,6 +37,7 @@
 .fmt__check { min-width: 13rem; transition: opacity var(--t-med), filter var(--t-med); }
 .fmt__check.is-waiting { filter: grayscale(1) sepia(.5) hue-rotate(195deg) saturate(.75) brightness(.8); }        /* apagado, pero opaco: a través de él no se ve nada */
 .fmt__reset:disabled { opacity: .45; }
+.fmt__zoom { flex: none; min-width: 44px; min-height: 44px; }
 @media (max-width: 40rem) {
   .fmt__actions { gap: .6rem; }
   .fmt__check { flex: 0 1 15rem; }
@@ -238,6 +239,8 @@ button.fmt-card:not(:disabled):active { transform: translateY(3px) scale(.985); 
   .gplay.has-format .fmt-actions { order: 1; }
   .gplay.has-format .fmt__reset .btn__label { display: none; }
   .gplay.has-format .fmt__check { min-width: 12rem; }
+  .gplay.has-format:has(.fmt__zoom:not([hidden])) .fmt__check { min-width: 0; }      /* con la lupa hay un botón más en la fila */
+  .gplay.has-format:has(.fmt__zoom:not([hidden])) .pwbar__label { display: none; }
 }
 @media (min-width: 56rem) and (min-height: 30.01rem) and (max-height: 56rem) {
   .gplay.has-format .gplay__stage { padding-top: 1.6rem; }
@@ -359,8 +362,33 @@ button.fmt-card:not(:disabled):active { transform: translateY(3px) scale(.985); 
   .gplay.has-format.is-snug .qcard__pic { --qpic: 5.6rem; }
   .gplay.has-format.is-snug .gplay__bottom { gap: .5rem; }
 }
+/* unir con dibujos en un móvil bajo: el renglón de ayuda, los nombres de los comodines y el aire de la tarjeta dejan su sitio al dibujo */
+@media (max-width: 40rem) and (max-height: 47rem) {
+  .gplay.has-format .fmt:has(.fmt-match .fmt-card--pic) .fmt__hint, .gplay.has-format:has(.fmt-match .fmt-card--pic) .powerup__name { display: none; }
+  .gplay.has-format .fmt-match .fmt-card--pic { padding-block: 0; border-width: .22rem; }
+  .gplay.has-format .fmt-match .fmt-card--pic.fmt-card--l { padding-inline: .2rem .95rem; } .gplay.has-format .fmt-match .fmt-card--pic.fmt-card--r { padding-inline: .95rem .2rem; }
+  .gplay.has-format:has(.fmt-match .fmt-card--pic) .qcard__top { display: none; }
+  .gplay.has-format:has(.fmt-match .fmt-card--pic) .gplay__stage { padding-top: 1.5rem; }
+  .gplay.has-format:has(.fmt-match .fmt-card--pic) .gplay__col, .gplay.has-format:has(.fmt-match .fmt-card--pic) .fmt { gap: .55rem; }
+  .gplay.has-format:has(.fmt-match .fmt-card--pic) .qcard { padding-top: .8rem; }
+  .gplay.has-format:has(.fmt-match .fmt-card--pic) .qcard:not(.is-explained) { padding-bottom: 1.7rem; }
+  :root:not(.large-text) .gplay.has-format:has(.fmt-match .fmt-card--pic) .qcard__text { font-size: 1.15rem; line-height: 1.15; }
+  .gplay.has-format:has(.fmt-match .fmt-card--pic) .qcard__pic { --qpic: 4.6rem; }
+  .gplay.has-format.has-qimg:has(.fmt-match .fmt-card--pic) .fmt:not(.is-revealed) .fmt-match { --card-min: 3.1rem; --card-gap: .4rem; }
+}
+/* ordenar cuatro o cinco con dibujo en la pregunta, en un móvil bajo: de dos en dos mientras se contesta, y así se ven todas; al corregir, en lista */
+@media (max-width: 40rem) and (max-height: 47rem) {
+  :root:not(.large-text, .dyslexia) .gplay.has-format.has-qimg .fmt:not(.is-revealed) .fmt-order:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); --card-gap: .45rem; }
+  :root:not(.large-text, .dyslexia) .gplay.has-format.has-qimg .fmt:not(.is-revealed) .fmt-order:has(> :nth-child(4)) .fmt-card--o { padding-inline: 2.85rem .4rem; }
+  :root:not(.large-text, .dyslexia) .gplay.has-format.has-qimg .fmt:not(.is-revealed) .fmt-order:has(> :nth-child(4)) .fmt-card__rank { left: .3rem; width: 2.1rem; height: 2.1rem; margin-top: -1.05rem; }
+}
+@media (max-width: 40rem) and (max-height: 47rem) {
+  .gplay.has-format.has-qimg .qcard__loupe { top: .15rem; }      /* que la lupa no tape el último renglón */
+  .gplay.has-format.has-qimg .fmt__hint { display: none; }       /* el dibujo hay que leerlo: su sitio vale más que la ayuda */
+}
 @media (max-width: 40rem) and (max-height: 41rem) {
   .gplay.has-format.is-snug .qcard__pic { --qpic: 4.6rem; }
+  .gplay.has-format.is-snug:is([data-format='match'], [data-format='order']):not(:has(.fmt-card--pic)) .qcard:not(.is-explained) .qcard__pic { --qpic: 6rem; }
   .gplay.has-format.is-snug .gplay__stage { padding-top: 1.5rem; }
   .gplay.has-format.is-snug .qcard { padding-top: .6rem; }
   .gplay.has-format.is-snug.has-qimg .qcard:not(.is-explained) { padding-bottom: 1.1rem; }

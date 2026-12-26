@@ -55,20 +55,40 @@ test('las caras y las pilas no se salen de la mesa ni se pisan', () => {
     assert.equal(orbitMarks(L).length, 14);
   }
 });
-test('el haz apunta a la cara de quien juega, acaba antes de tocarla y no enseña media punta debajo de una pila; «¡Te toca!» cabe en su hueco', () => {
-  for (const [w, h] of SIZES) for (const text of [1, 1.18]) for (let others = 1; others <= 7; others++) for (const cards of [1, 7, 14, 20]) for (const calc of [false, true]) {
-    const L = layout({ w, h, others, cards, calc, text }), at = `${w}×${h} personas ${others} cartas ${cards} cálculo ${calc}`;
+// además de los cinco, lo que deja a la vista el navegador de un móvil, y ventanas de portátil bajas
+const SCREENS = [...SIZES, [390, 664], [375, 553], [360, 560], [430, 932], [844, 340], [750, 342], [1180, 820], [1366, 625], [1280, 585], [1024, 600], [1024, 500]];
+const eachTable = (check) => { for (const [w, h] of SCREENS) for (const text of [1, 1.125, 1.18]) for (let others = 1; others <= 7; others++) for (const cards of [1, 7, 14, 20]) for (const calc of [false, true]) check(layout({ w, h, others, cards, calc, text }), `${w}×${h} letra ${text} personas ${others} cartas ${cards} cálculo ${calc}`, w); };
+test('la cara de quien juega crece sin salirse de la pantalla, y su placa no baja más que antes ni llega a las pilas', () => eachTable((L, at, w) => {
+  const { deck: a, pile: b } = L, top = a.y - a.w * 0.75, left = a.x - a.w / 2, right = b.x + b.w / 2;
+  L.seats.forEach((s, i) => {
+    const { face, plate, line, reach, room } = s.turn, bottom = plate.y + plate.hh, inner = Math.min(plate.hw, reach);
+    assert.ok(face.y - face.hh >= 0 && face.x - face.hw >= -1 && face.x + face.hw <= w + 1, `${at}: la cara ${i} se sale: ${JSON.stringify(face)}`);
+    assert.ok(plate.y - plate.hh - (face.y - L.av * 0.63) >= L.av * 0.45, `${at}: la placa tapa la cara ${i}`);
+    if (!line) assert.ok(bottom <= s.y + L.av * 0.095 + Math.max(23, L.av * 0.43) + 0.2, `${at}: con dos renglones, la placa ${i} baja`);
+    else assert.ok(bottom <= top + 1 || (s.x < left ? s.x + inner <= left : s.x > right && s.x - inner >= right), `${at}: la placa ${i} encima de una pila: ${JSON.stringify(s)}`);
+    assert.ok(room >= 100, `${at}: ${room} para la placa ${i}`);
+  });
+}));
+test('el haz apunta a la cara de quien juega y acaba antes de tocarla; sin sitio para la punta, no se pinta', () => {
+  let shown = 0, all = 0;
+  eachTable((L, at) => {
     L.seats.forEach((s, i) => {
-      const { x, y, r, length, tip } = beamTo(L, i), t = (r * Math.PI) / 180, end = (d) => ({ x: x + Math.cos(t) * d, y: y + Math.sin(t) * d }), far = Math.hypot(s.x - x, s.y - L.av * 0.33 - y), hit = end(far), tail = end(length);
-      assert.ok(Math.hypot(hit.x - s.x, hit.y - (s.y - L.av * 0.33)) < 3, `${at}: el haz no va a la cara ${i}`);
-      assert.ok(length >= 0 && length <= far - L.av * 0.5, `${at}: el haz tapa la cara ${i}`);
-      if (tip) for (const p of [L.deck, L.pile]) assert.ok(Math.abs(tail.x - p.x) > p.w / 2 || Math.abs(tail.y - p.y) > p.w * 0.75, `${at}: la punta, debajo de una pila`);
+      const { face, plate } = s.turn, { x, y, r, length, tip } = beamTo(L, i), t = (r * Math.PI) / 180, end = (d) => ({ x: x + Math.cos(t) * d, y: y + Math.sin(t) * d }), hit = end(Math.hypot(face.x - x, face.y - y)), tail = end(length);
+      all++; if (!tip) return; shown++;
+      assert.ok(Math.hypot(hit.x - face.x, hit.y - face.y) < 3, `${at}: el haz no va a la cara ${i}`);
+      for (const o of [face, plate]) assert.ok(Math.abs(tail.x - o.x) >= o.hw || Math.abs(tail.y - o.y) >= o.hh, `${at}: el haz entra en la cara o la placa ${i}`);
+      for (const p of [L.deck, L.pile]) assert.ok(Math.abs(tail.x - p.x) > p.w / 2 || Math.abs(tail.y - p.y) > p.w * 0.75, `${at}: la punta, debajo de una pila`);
     });
     const mine = beamTo(L, -1); assert.equal(mine.r, 90); assert.ok(mine.y + mine.length < L.hand.top, at);
-    const { y, size, point } = L.mine, half = size * 0.89 + 4;
-    assert.ok(size >= 18, `${at}: «¡Te toca!» de ${size}`); assert.ok(y - half >= L.deck.y + L.deck.w * 0.75 && y + half + (point ? size * 0.5 : 0) <= L.hand.top, `${at}: «¡Te toca!» no cabe`);
-  }
+  });
+  assert.ok(shown > all * 0.6, `el haz solo sale ${shown} veces de ${all}`);
 });
+test('«¡Te toca!» sale grande: en la mesa, en el hueco de debajo de las pilas; en un móvil, o si ahí no cabe, en mi franja', () => eachTable((L, at) => {
+  const { band, y, size, point } = L.mine, half = size * 0.89 + 4;
+  if (L.small) return assert.ok(band, `${at}: un móvil`);
+  if (band) return;
+  assert.ok(size >= 30, `${at}: «¡Te toca!» de ${size}`); assert.ok(y - half >= L.deck.y + L.deck.w * 0.75 && y + half + (point ? size * 0.5 : 0) <= L.hand.top, `${at}: «¡Te toca!» no cabe`);
+}));
 test('los demás se sientan en el orden en que juegan, empezando por mi izquierda', () => {
   assert.deepEqual(seatsAround([0, 1, 2, 3], 0), [1, 2, 3]); assert.deepEqual(seatsAround([3, 0, 5, 2], 3), [5, 0, 2]);
   assert.deepEqual(seatsAround([2, 0, 1], null), [0, 1, 2]);
@@ -129,6 +149,16 @@ test('cada cambio da un solo aviso, y ninguno dice lo que no me toca', () => {
     assert.ok(aloud === null || !/undefined|[×−]/.test(aloud), `${id}: ${aloud}`);
   }
 });
+test('al cazar un farol, o a quien no avisa, lo que roba y que me toca se dicen una sola vez', () => {
+  const said = (events, you = 0) => spoken(copy('farol-cazado', (r) => { r.events = events; r.you.seat = you; if (you !== 0) r.state.you = null; })).text, by = EXAMPLES['farol-cazado'].events.find((e) => e.t === 'doubted').by, who = EXAMPLES['farol-cazado'].people.find((p) => p.seat === by).name;
+  const mine = said([{ t: 'doubted', seat: 0, by, ok: true }, { t: 'draw', seat: by, n: 4, why: 'bluff' }, { t: 'turn', seat: 0 }]);
+  assert.equal(mine.match(/Te toca/g).length, 1, mine); assert.equal(mine.match(/roba 4/g).length, 1, mine); assert.ok(mine.startsWith(`¡Era un farol! ${who} roba 4. Te toca. En la mesa, `), mine);
+  // si el cartel no dice cuántas roba, el robo se sigue diciendo
+  assert.match(said([{ t: 'doubted', seat: 2, by, ok: true }, { t: 'draw', seat: by, n: 4, why: 'bluff' }], null), /ha cazado un farol! .* roba 4\./);
+  const late = said([{ t: 'caught', seat: 1, by: 2 }, { t: 'draw', seat: 1, n: 2, why: 'late' }]); assert.equal(late.match(/roba 2/g).length, 1, late);
+  // y el de un +2 cualquiera, también
+  assert.match(said([{ t: 'draw', seat: 1, n: 2, why: '+2' }]), /roba 2\./);
+});
 test('todos los sucesos se pueden enseñar sin fallar, mire quien mire', () => {
   const extra = { deal: { n: 7 }, play: { card: deck()[0], color: 'red' }, flip: { card: deck()[0] }, draw: { n: 2, why: 'card' }, skipped: { why: 'skip' }, color: { color: 'blue' }, solved: { ok: false, text: '7 × 8', result: 56, value: 54, trick: 'x' }, caught: { by: 2 }, doubted: { by: 2, ok: true, n: 4 }, doubt: { by: 2, color: 'red' }, swap: { with: 2 }, rotate: { dir: 1 }, end: { winners: [1], rounds: [] } };
   for (const t of EVENTS) for (const seat of [0, 1]) for (const you of [0, null]) {
@@ -167,6 +197,13 @@ test('una instantánea espera a que acabe lo que se mueve; si llegan más, se sa
   q.push({ n: 4, now: true }); assert.deepEqual(seen.slice(3), ['corta', [3, false], 'corta', [4, true]], 'si me toca, no espera');
   t = 5000; q.push({ n: 5 }); assert.deepEqual(seen.at(-1), [5, true]);
   q.push({ n: 6 }); q.flush(); assert.deepEqual(seen.at(-1), [6, false]); q.clear();
+});
+test('en cuanto juego, lo que quedaba de lo de antes se acorta: la mesa no sigue diciendo que me toca', async () => {
+  const wait = (ms) => new Promise((ok) => { setTimeout(ok, ms); }), seen = [], q = queueOf({ show: (r) => { seen.push(r.n); return r.ms ?? 0; }, urgent: () => false, cut: () => {}, hidden: () => false });
+  // se mueve un «+2 para Leo» de tres segundos; juego enseguida, y contesta el servidor antes o después de acortar
+  q.push({ n: 1, ms: 3000 }); q.push({ n: 2 }); q.soon(30); assert.deepEqual(seen, [1]); await wait(150); assert.deepEqual(seen, [1, 2]);
+  q.push({ n: 3, ms: 3000 }); q.soon(30); q.push({ n: 4 }); await wait(150); assert.deepEqual(seen, [1, 2, 3, 4]);
+  q.push({ n: 5, ms: 40 }); q.soon(3000); q.push({ n: 6 }); await wait(200); assert.deepEqual(seen, [1, 2, 3, 4, 5, 6], 'nunca se alarga'); q.clear();
 });
 test('con la página escondida no se mueve nada, y al volver no se repite', () => {
   let away = true; const seen = [], q = queueOf({ show: (r, { move }) => { seen.push([r.n, move]); return 900; }, urgent: () => false, cut: () => {}, hidden: () => away, clock: () => 0 });

@@ -641,26 +641,28 @@ Espera: código enorme, copiar código y enlace, quién juega con su guía, resu
 - **Sentido**: flechas quietas alrededor de las pilas y una luz que da la vuelta.
 - **Sitios**: en el sentido de las agujas, yo abajo; «el siguiente» de salida es el de mi izquierda. Cada uno: dorsos (hasta 7), cara, nombre y **cuántas le quedan**.
 - **A quién le toca** se ve sin leer y sin distinguir colores: por tamaño, sitio y forma.
-  - **Le toca a otra persona**: su cara crece y lleva el aro que se gasta y, bajo el nombre, la etiqueta «Le toca»; un **haz** va del centro de la mesa a su sitio, con una punta de flecha (`beamTo()`, en `colocar.js`: no tapa su cara ni enseña media punta si hay una pila delante). Los demás sitios, más apagados. En la franja de abajo, junto a «Le toca a Leo», **la cara de Leo**; la mía va en pequeño, al lado de mis cartas, y sobre ellas hay un velo. Las que se pueden dejar elegidas, y la elegida, no lo llevan.
-  - **Me toca a mí**: «¡Te toca!» grande durante 1,8 s, entre las pilas y mi franja, sin tapar nada ni recoger toques; la franja entera se enciende, con la barra del tiempo, y sale luz de detrás de mi mano; el haz apunta hacia mí. Si hay cartel de lo que ha pasado («+2 para Leo»), va primero, y el mío detrás; si ese ya dice «Te toca», basta con él. Se quita al jugar. Con dos personas, tras un Salta o un Cambio: «¡Otra vez tú!».
+  - **Le toca a otra persona**: su cara crece, con el aro que se gasta alrededor, y su placa lleva la etiqueta «Le toca»: encima del nombre o, si hay ancho, en el mismo renglón, para no llegar a las pilas. Lo que sube la cara, lo que baja la placa y su ancho salen de `layout()` (`seats[i].turn`): nada se sale de la pantalla ni pisa pilas, chapas ni franja. Un **haz** va del centro de la mesa a su sitio, con una punta de flecha (`beamTo()`); si no hay sitio para la punta, no se pinta. Los demás sitios, más apagados. En la franja de abajo, junto a «Le toca a Leo», **la cara de Leo**; la mía va en pequeño, al lado de mis cartas (con «¿Y tú?», dentro de ese botón), y sobre ellas hay un velo. Las que se pueden dejar elegidas llevan medio, y la elegida, ninguno.
+  - **Me toca a mí**: «¡Te toca!» grande durante 1,8 s. En tableta y ordenador, en la mesa, entre las pilas y mi franja; en un móvil (o si ahí no llega a 30 px) lo dice **la franja**, a su tamaño, y luego deja paso a la instrucción. Nunca tapa nada ni recoge toques. La franja entera se enciende, con la barra del tiempo, sale luz de detrás de mi mano y el haz apunta hacia mí. El cartel de lo que ha pasado («+2 para Leo») va en la mesa: en un móvil, a la vez; en los demás, primero ese y luego el mío, y si ya dice «Te toca» basta con él. Se quita al jugar, y no se gasta sin verse: si pasa algo suelto («Vega: ¡Última!») vuelve a salir detrás, y con un panel delante o la página escondida espera a que se pueda ver. También sale al volver de un corte en otro turno mío. Con dos personas, tras un Salta o un Cambio: «¡Otra vez tú!».
+  - **En cuanto juego** deja de tocarme: lo que quedara por moverse de antes se corta (`soon()`, en `animar.js`), y la mesa cambia en cuanto cae mi carta.
   - **Voy después**: la franja lo dice en una chapa clara, «Después vas tú». Con dos personas no se pone: es siempre así.
-  - **En el cálculo**, le toca a quien calcula; en la duda del +4, a quien decide. En pausa y entre rondas, a nadie: ni haz, ni etiqueta, ni velo sobre los demás. Mirando es igual, sin mi cara.
+  - **El dorado es solo para «ahora»**: la placa y el aro de quien juega, mi franja y mi aviso. Lo de «luego» («¿Y tú?», su panel, «Elegida» mientras espero) va en blanco o lavanda; «¡Te pillé!», en morado; «Echarla», en verde; «¡Última!», en rojo, y el cartel del amarillo, oscuro con la letra amarilla.
+  - **En el cálculo**, le toca a quien calcula; en la duda del +4, a quien decide. En pausa y entre rondas, a nadie: ni haz, ni etiqueta, ni velo sobre los demás. Mirando es igual, sin mi cara. Mientras descanso, la franja habla de mí: sin la cara de nadie más.
 - **Mi mano**: por color y, dentro, por número; especiales al final y comodines a la derecha. Normal: abanico si asoman 44 px de cada carta (38 tumbada); si no, 2 o 3 filas. Con cálculo, **nunca se pisan**: 1 a 3 filas.
 - **Muchas cartas**: si con tres filas cada carta bajaría de 44 px de ancho (hacia las 20), las tres filas se deslizan de lado juntas, con flechas de 44 px a los lados, las que valen primero y «21 cartas» a la vista.
 - **Un toque echa la carta.** Las que no valen se ven apagadas pero se leen; tocadas, tiemblan un poco y dicen por qué.
 
 | Estado | Captura | Qué se ve |
 |---|---|---|
-| Mi turno | `20-` | «¡Te toca!» un momento; la franja encendida; las que valen suben y brillan; «Echa rojo o un 5» |
-| Turno ajeno | `21-` | su sitio destacado, con el haz y «Le toca»; su cara en la franja; mi mano, con un velo |
+| Mi turno | `20-` | «¡Te toca!» un momento (en un móvil, en la franja); la franja encendida; las que valen suben y brillan; «Echa rojo o un 5» |
+| Turno ajeno | `21-` | su sitio destacado, con «Le toca» y, si cabe, el haz; su cara en la franja; mi mano, con un velo |
 | Elegida por adelantado | `36-` | sube con la chapa «Elegida»; se cambia tocando otra |
 | Elegir color | `30-` | cuatro botones con forma, nombre y «Tienes 2». Con un +4 de farol, el aviso de §3.4 |
 | **¿Te crees el +4?** | `38-` | la carta, el color de antes, y «Me lo creo» / «¡No me lo creo!» **con dibujo**: «4 cartas → mi cara»; una lupa con «4 → Hugo» y «6 → mi cara». Los demás: «Leo se lo piensa…» |
 | No tengo | `31-` | la franja encendida, mano apagada y mazo brillando |
-| Robada que vale | `32-` | «Echarla» · «Me la quedo» |
+| Robada que vale | `32-` | «Echarla», en verde · «Me la quedo» |
 | Me quedan dos | `33-` | botón rojo grande «¡Última!» |
 | Cambio de sentido · +2 | `34-` `35-` | cartel corto y flechas; cartas que vuelan y «Pierde turno» |
-| Pillar | `37-` | «¡Te pillé!» encima de la placa de quien tiene una y no lleva la etiqueta |
+| Pillar | `37-` | «¡Te pillé!» encima de la placa de quien tiene una y no lleva la etiqueta; si es quien juega, a un lado o debajo, sin tapar «Le toca» |
 | **A solas** | `39-` | «Leo no está. ¿Le esperas?», con la mesa en pausa |
 | Calcular | `40-` | operación, casilla, teclado y barra de tiempo |
 | Calcular la penúltima | `43-` `44-` | lo mismo, con «¡Última!» dentro del panel; al acertar, se quita el teclado y el botón **sigue** |
@@ -692,7 +694,7 @@ Mis números, las 20 últimas (sin rojos ni porcentajes; de las que son a puntos
 
 - **La mesa se pinta ya con el estado nuevo**; lo que vuela es una copia en una capa aparte. Si se pierde un fotograma o se cambia de pestaña, la mesa está bien.
 - **Cada carta se crea una vez y se recoloca.** Prohibido copiar el repintado entero de la maqueta: medido con el procesador frenado cuatro veces, 33-50 ms por fotograma y tirones de hasta 417. Los dorsos, como imagen guardada una vez por reverso (con `<use>`, cada copia clonaba unas 200 piezas). Solo se animan `transform` y `opacity`.
-- Una instantánea que llega mientras algo vuela se pone en cola de una: si llega otra, la anterior se pinta sin animar.
+- Una instantánea que llega mientras algo vuela se pone en cola de una: si llega otra, la anterior se pinta sin animar. En cuanto juego, la espera se acorta a lo que tarda en caer mi carta.
 - Nada que se reutilice se deja escondido con `fill: both`: las salidas se hacen con una clase que se quita (lección de El Gran Viaje).
 - Sonidos (`audio/clasicos.js`, sintetizados como los demás): roce al repartir y robar, golpe suave al caer, uno por especial, campana en «¡Última!» y «¡Última vuelta!». Fallar no suena mal. Respetan los ajustes de siempre.
 - Una jugada que llega tarde de verdad (`stale`): la carta vuelve a la mano en 200 ms, sin cartel ni sonido.
@@ -703,7 +705,7 @@ Mis números, las 20 últimas (sin rojos ni porcentajes; de las que son a puntos
 
 - **Color**: nunca solo. Forma en cada carta, chapa con forma y nombre («Rojo»), botones con forma. Prueba: toda la partida se entiende en blanco y negro.
 - **Teclado**: la mano es un grupo con foco que se mueve (← → entre cartas, ↑ ↓ entre filas, Inicio y Fin); Intro echa; **R** roba; **U** «¡Última!»; **P** «¡Te pillé!» (si hay varias, abre la lista); Esc cierra un panel que se pueda cerrar. Calcular: cifras, Retroceso e Intro. Todo lo que se hace con el dedo se hace así. Las letras no actúan si se está escribiendo.
-- **Lector de pantalla**: un solo aviso en voz cada vez (`aria-live="polite"`), y lo mío con `assertive`: «Te toca. En la mesa, 5 rojo. Puedes echar 3». Cada carta: «7 rojo, operación 7 por 8, vale» o «…, no vale: tiene que ser de color rojo o tener un 5». Los signos se dicen con palabras («por», «entre», «la mitad de»). Los sitios: «Leo, 5 cartas, descansando». El dibujo de la mesa, escondido al lector.
+- **Lector de pantalla**: un solo aviso en voz cada vez (`aria-live="polite"`), y lo mío con `assertive`: «Te toca. En la mesa, 5 rojo. Puedes echar 3». Nada se dice dos veces: tras cazar un farol, el robo y que me toca van una sola vez, y el «¡Te toca!» grande no se lee. Cada carta: «7 rojo, operación 7 por 8, vale» o «…, no vale: tiene que ser de color rojo o tener un 5». Los signos se dicen con palabras («por», «entre», «la mitad de»). Los sitios: «Leo, 5 cartas, descansando». El dibujo de la mesa, escondido al lector.
 - **Foco**: al abrir un panel va a él y se queda dentro; al cerrarse vuelve a la mano. Nunca se pierde al llegar una instantánea.
 - **Letra grande y dislexia**: con sus ajustes, a 360 px, nada se corta ni se sale; si no cabe, las cartas pasan a más filas antes que achicar la letra. **Contraste alto**: borde de 3 px en las que valen, y no solo brillo.
 - **Menos movimiento**: no vuela nada; lo que cambia se funde o cambia de golpe. La partida llega al final igual.

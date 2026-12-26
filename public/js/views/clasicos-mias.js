@@ -1,4 +1,5 @@
 // Clásicos · «PARTIDAS» · #/clasicos/mias (contrato: docs/CLASICOS.md §10.6): mis números, las 20 últimas, las que se me resisten y mis reversos.
+// Y en su apartado, las del ajedrez, para repasarlas o seguirlas (docs/AJEDREZ.md §9.4): ajedrez/partidas.js, con GET /api/classics/chess/me.
 //
 // Sin rojos ni porcentajes: cuántas, y ya está. «Las que se me resisten» solo las ve cada cual. Todo sale de GET /api/classics/me.
 import { h, mount, plural } from '/js/core/dom.js';
@@ -6,7 +7,9 @@ import { Button, EmptyState, SkeletonRows, iconNode, toast } from '/js/ui/index.
 import { icon } from '/js/art/index.js';
 import { reversoEl } from '/js/art/clasicos/cartas.js';
 import { BACKS, DEFAULT_BACK } from '/shared/clasicos/premios.js';
-import { SLUG, claCss } from './clasicos/comun.js';
+import { SLUG } from './clasicos/comun.js';
+import { ChessGames } from './ajedrez/partidas.js';
+import { chessCss, chessMe } from './ajedrez/portal.js';
 
 /** «Hoy», «Ayer» o «3 de mayo». */
 export function whenText(iso, now = new Date()) {
@@ -15,10 +18,10 @@ export function whenText(iso, now = new Date()) {
 }
 
 export default async function view(ctx) {
-  await claCss();
+  await chessCss();
   const body = h('div.cla-mias__cuerpo', SkeletonRows({ rows: 5 }));
   const el = h('section.view.view--wide.cla-mias', h('header', h('h1', 'Mis partidas')), body);
-  let data = null;
+  let data = null, chess = null;
 
   /* ---------- las que se me resisten ---------- */
   const hard = h('section.cla-panel');
@@ -66,12 +69,16 @@ export default async function view(ctx) {
     paintHard(); paintBacks();
     mount(body, h('div.cla-mias__dos', h('div', h('section.cla-panel', h('h2', 'La Última Carta'), h('div.cla-tus__n', numbers.map(([i, n, t]) => h('span', icon(i, { size: 34 }), h('b', String(n)), h('small', t)))),
       bestCalcStreak > 1 ? h('p.cla-fino.cla-racha', `Tu mejor racha de cálculo: ${bestCalcStreak} seguidas`) : null),
-    last.length ? h('section.cla-panel', h('h2', 'Las últimas'), h('ul.cla-ultimas', last.map(row))) : h('section.cla-panel', EmptyState({ art: 'juegos', size: 110, title: 'Aún no hay ninguna', text: 'Cuando acabes una partida, saldrá aquí.', action: Button({ label: 'Crear partida', icon: 'jugar', onClick: () => ctx.navigate('/clasicos/:juego/crear', { params: { juego: SLUG } }) }) }))),
+    last.length ? h('section.cla-panel', h('h2', 'Las últimas'), h('ul.cla-ultimas', last.map(row))) : h('section.cla-panel', EmptyState({ art: 'juegos', size: 110, title: 'Aún no hay ninguna', text: 'Cuando acabes una partida, saldrá aquí.', action: Button({ label: 'Crear partida', icon: 'jugar', onClick: () => ctx.navigate('/clasicos/:juego/crear', { params: { juego: SLUG } }) }) })), chessBox),
     h('div', hard, backs)));
+    paintChess();
   }
+  const chessBox = h('div');
+  const paintChess = () => mount(chessBox, ChessGames(ctx, chess, { when: whenText, retry: async () => { chess = await loadChess(); if (!ctx.signal.aborted) paintChess(); } }));
+  const loadChess = () => chessMe(ctx).catch((e) => { if (e?.name === 'AbortError') throw e; return null; });
   async function load() {
     mount(body, SkeletonRows({ rows: 5 }));
-    try { data = await ctx.api.get('/classics/me', { signal: ctx.signal }); paint(); } catch (e) {
+    try { [data, chess] = await Promise.all([ctx.api.get('/classics/me', { signal: ctx.signal }), loadChess()]); paint(); } catch (e) {
       if (e?.name !== 'AbortError') mount(body, EmptyState({ kind: 'conexion', size: 150, title: 'No se han podido cargar', text: 'Comprueba la conexión y prueba otra vez.', action: Button({ label: 'Reintentar', icon: 'recargar', onClick: load }) }));
     }
   }

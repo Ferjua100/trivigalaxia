@@ -41,11 +41,26 @@ const DESTINO = {
   social: { label: 'Ver amigos', icon: 'amigos', to: '/amigos' },
   crucigramas: { label: 'Ir a Crucigramas', icon: 'crucigrama', to: '/crucigramas' },
   clasicos: { label: 'Ir a Clásicos', icon: 'juegos', to: '/clasicos' },
+  ajedrez: { label: 'Ir a Ajedrez', icon: 'juegos', to: '/ajedrez' },
 };
 
 // si el profe ha apagado la Campaña o el juego online, sus logros siguen contando pero el botón lleva a jugar a otra cosa
-const apagado = { crucigramas: () => !gameAvailable('crosswords'), clasicos: () => !gameAvailable('classics'), campana: () => !control.modeOn('adventure'), online: () => !control.modeOn('quick') && !control.modeOn('private') && !control.modeOn('board') };
+const sinAjedrez = () => !gameAvailable('classics') || !control.modeOn('chess');
+const apagado = { crucigramas: () => !gameAvailable('crosswords'), clasicos: () => !gameAvailable('classics'), ajedrez: sinAjedrez, campana: () => !control.modeOn('adventure'), online: () => !control.modeOn('quick') && !control.modeOn('private') && !control.modeOn('board') };
 const destino = (id) => (apagado[id]?.() ? DESTINO.modos : DESTINO[id]);
+
+/** Con el ajedrez apagado sus logros se guardan, pero no se enseñan ni se cuentan. */
+function sinLosApagados(res) {
+  if (!sinAjedrez()) return res;
+  const lista = (res.achievements ?? []).filter((a) => a.category !== 'ajedrez');
+  return {
+    ...res, achievements: lista, categories: (res.categories ?? []).filter((c) => c.id !== 'ajedrez'),
+    summary: {
+      ...res.summary, total: lista.length, unlocked: lista.filter((a) => a.tier > 0).length, completed: lista.filter((a) => a.completed).length,
+      tiersTotal: lista.reduce((n, a) => n + a.maxTier, 0), tiersUnlocked: lista.reduce((n, a) => n + a.tier, 0),
+    },
+  };
+}
 
 const haceCuanto = (iso) => {
   const t = Date.parse(iso);
@@ -87,7 +102,7 @@ export default async function logros(ctx) {
       pintarError(e);
       return;
     }
-    datos = res;
+    datos = sinLosApagados(res);
     if (!['todos', ...(res.categories ?? []).map((c) => c.id)].includes(categoria)) categoria = 'todos';
     pintar();
     marcarVistos();

@@ -28,6 +28,7 @@ export const ACHIEVEMENT_CATEGORIES = Object.freeze([
   { id: 'modos', name: 'Modos de juego', icon: '🎲' },
   { id: 'crucigramas', name: 'Crucigramas', icon: '🧩' },
   { id: 'clasicos', name: 'Clásicos', icon: '🃏' },
+  { id: 'ajedrez', name: 'Ajedrez', icon: '♟️' },
   { id: 'online', name: 'Batallas online', icon: '⚔️' },
   { id: 'coleccion', name: 'Colección', icon: '🎒' },
   { id: 'constancia', name: 'Constancia', icon: '🔥' },
@@ -89,7 +90,7 @@ const partidas = (n) => (n === 1 ? '1 partida' : `${n} partidas`);
 const classicAchievements = [
   clasico('primera', '🃏', 'A la mesa', 'games', [tier(1, 20)], () => 'Termina una partida de Clásicos.'),
   clasico('partidas', '🔀', 'Barajar y repartir', 'games', [tier(10, 60), tier(50, 200, 2), tier(200, 500, 6)], (n) => `Termina ${n} partidas de Clásicos.`),
-  clasico('ganar', '🏆', '¡Sin cartas!', 'wins', [tier(3, 60), tier(20, 200, 2), tier(75, 500, 6)], (n) => `Gana ${n} partidas de Clásicos.`),
+  clasico('ganar', '🏆', '¡Victoria!', 'wins', [tier(3, 60), tier(20, 200, 2), tier(75, 500, 6)], (n) => `Gana ${n} partidas de Clásicos.`),
   clasico('avisar', '📣', 'Bien dicho', 'cards:calls', [tier(10, 40), tier(50, 150, 1), tier(200, 400, 4)], (n) => `Avisa a tiempo ${veces(n)} de que te queda una carta.`),
   clasico('pillar', '👀', 'Vista de lince', 'cards:caught', [tier(5, 50), tier(25, 150, 1), tier(80, 400, 4)], (n) => `Pilla ${veces(n)} a quien no avisa de su última carta.`),
   clasico('farol', '🎭', 'A mí no me la cuelas', 'cards:doubts', [tier(3, 50), tier(15, 200, 2), tier(50, 500, 6)], (n) => `Caza ${n} faroles con «¡Eso es un farol!».`),
@@ -102,6 +103,23 @@ const classicAchievements = [
   clasico('y-tu', '💡', 'Yo también pienso', 'calc:side', [tier(10, 40), tier(60, 150, 1), tier(250, 400, 4)], (n) => `Acierta ${n} cálculos de «¿Y tú?» mientras juega otra persona.`, SUMS),
   clasico('domar', '💪', 'A la segunda, sí', 'calc:tamed', [tier(3, 50), tier(15, 200, 2), tier(50, 500, 6)], (n) => `Acierta dos veces seguidas ${n} operaciones que se te resistían.`, SUMS),
   clasico('variado', '🎨', 'De todo un poco', (m) => m.calcSkills, [tier(3, 40), tier(5, 150, 1), tier(8, 400, 4)], (n) => `Resuelve bien 5 operaciones o más de ${n} tipos distintos.`, SUMS),
+];
+
+// Ajedrez (docs/AJEDREZ.md §9.3). Van en su propia categoría: los de «Clásicos» son los de las cartas y los que suman todos los juegos. Los contadores
+// 'cl:chess:…' los llevan services/classics.js y services/chess.js: solo partidas de verdad y acabadas, y un mate pactado no cuenta. Ninguno va de ganar
+// seguido ni de ganar a alguien concreto. Los de aprender y repasar los comprueba services/chess.js.
+const chessGame = (id, icon, name, key, tiers, desc) => ({ id: `ajedrez-${id}`, icon, category: 'ajedrez', name, desc, events: TABLE, metric: counter(`cl:chess:${key}`), tiers });
+const chessAchievements = [
+  chessGame('primera', '♟️', 'Peón e4', 'games', [tier(1, 20)], () => 'Termina una partida de ajedrez.'),
+  chessGame('partidas', '🧊', 'Cabeza fría', 'games', [tier(10, 60), tier(50, 200, 2), tier(200, 500, 6)], (n) => `Termina ${n} partidas de ajedrez.`),
+  chessGame('mate', '👑', '¡Jaque mate!', 'mates', [tier(1, 50), tier(15, 200, 2), tier(60, 500, 6)], (n) => `Da jaque mate en ${partidas(n)}.`),
+  chessGame('enroque', '🏰', 'Rey a salvo', 'castle', [tier(1, 30), tier(20, 150, 1), tier(100, 400, 4)], (n) => `Enroca en ${partidas(n)}.`),
+  chessGame('coronar', '🚩', 'Del otro lado', 'promos', [tier(1, 40), tier(10, 200, 2), tier(50, 500, 6)], (n) => (n === 1 ? 'Lleva un peón hasta el final y corónalo.' : `Corona ${n} peones.`)),
+  chessGame('caballo', '🐴', 'Mejor un caballo', 'minor', [tier(1, 60)], () => 'Corona un peón y elige algo que no sea la dama.'),
+  chessGame('paso', '💨', 'Visto y no visto', 'ep', [tier(1, 40), tier(10, 200, 2), tier(30, 400, 4)], (n) => `Come al paso ${veces(n)}.`),
+  chessGame('lecciones', '🎓', 'Ya sé jugar', 'lessons', [tier(4, 40), tier(8, 150, 1), tier(12, 400, 4)], (n) => `Termina ${n} lecciones de ajedrez.`),
+  chessGame('retos', '🎯', 'Buen ojo', 'puzzles', [tier(10, 50), tier(30, 150, 1), tier(60, 400, 4)], (n) => `Resuelve ${n} retos de ajedrez.`),
+  chessGame('repasar', '⏪', 'Mirar atrás', 'reviewed', [tier(1, 30), tier(10, 150, 1), tier(30, 400, 4)], (n) => `Repasa ${partidas(n)} de ajedrez hasta el final.`),
 ];
 
 const leagueAchievements = LEAGUES.filter((league) => league.min > 0).map((league, i) => ({
@@ -192,6 +210,7 @@ export const ACHIEVEMENTS = Object.freeze([
   // ── Crucigramas ──
   ...crosswordAchievements,
   ...classicAchievements,
+  ...chessAchievements,
 
   // ── Online ── (los tres primeros suman Trivial, El Gran Viaje, crucigramas y clásicos: ONLINE, onlinePlayed y onlineWon)
   { id: 'primera-batalla', icon: '⚔️', category: 'online', name: 'Primera batalla', desc: () => 'Juega tu primera partida online, de cualquiera de los juegos.',

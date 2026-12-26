@@ -35,13 +35,13 @@ async function accept(inv) {
   }
 }
 async function show(inv) {
-  await useCss('/css/views/online-global.css');
+  const [{ CLASSIC_GAMES }] = await Promise.all([import('/shared/clasicos/online.js'), useCss('/css/views/online-global.css')]);      // el nombre del juego, solo cuando hay una
   if (card || !waiting.has(inv.id) || document.querySelector('.onglobal-invite')) return;      // si hay una de las otras a la vista, espera su turno
   waiting.delete(inv.id);
   const from = inv.from ?? {}, name = from.username ?? 'Alguien', left = h('b.onglobal-invite__left'), bar = h('i'), total = Math.max(1000, rc.remaining(inv.expiresAt));
   const el = h('aside.onglobal-invite', { role: 'alertdialog', aria: { label: `Invitación de ${name}` } },
     h('span.onglobal-invite__avatar', avatarEl(from.equipped?.avatar ?? from.avatar ?? 'lumi', { size: 56 })),
-    h('div.onglobal-invite__text', h('strong', `¡${name} te invita a jugar!`), h('span', 'La Última Carta · caduca en ', left, ' s')),
+    h('div.onglobal-invite__text', h('strong', `¡${name} te invita a jugar!`), h('span', `${CLASSIC_GAMES[inv.game]?.name ?? CLASSIC_GAMES.cards.name} · caduca en `, left, ' s')),
     h('div.onglobal-invite__actions',
       Button({ label: 'Unirme', icon: 'jugar', size: 'sm', sound: 'clickBig', dataset: { act: 'unirme' }, onClick: () => accept(inv) }),
       Button({ label: 'Ahora no', size: 'sm', variant: 'ghost', dataset: { act: 'ahora-no' }, onClick: () => closeCard(inv.id) })),
@@ -58,7 +58,7 @@ function pump() {
   for (const [id, inv] of waiting) if (rc.remaining(inv.expiresAt) <= 1500) waiting.delete(id);
   if (!waiting.size) { clearInterval(poll); poll = 0; return; }
   poll ||= setInterval(pump, 1500);
-  if (!card && !busyPlaying() && session.authed) show(waiting.values().next().value);
+  if (!card && !busyPlaying() && session.authed) show(waiting.values().next().value).catch(() => {});      // sin red: se prueba otra vez al poco
 }
 function onInvite(inv) {
   if (!inv?.id || seen.has(inv.id)) return;
@@ -66,23 +66,23 @@ function onInvite(inv) {
 }
 
 /* ---------- «¡Tu partida sigue en marcha!» ---------- */
-let table = null, band = null, hushed = null;    // hushed: la mesa cuya banda ya se ha cerrado
-/** En el menú de Clásicos la lleva él mismo; en una partida, la que sea, nada. */
-const hidden = () => !session.authed || !table || hushed === table || busyPlaying() || /^\/clasicos(\/mesa\/.*)?$/.test(router.current?.path ?? '');
+let table = null, playing = null, band = null, hushed = null;    // playing: a qué juego · hushed: la mesa cuya banda ya se ha cerrado
+/** En los menús de Clásicos y del ajedrez la llevan ellos mismos; en una partida, la que sea, nada. */
+const hidden = () => !session.authed || !table || hushed === table || busyPlaying() || /^\/(clasicos(\/mesa\/.*|\/ajedrez\/rapida)?|ajedrez)$/.test(router.current?.path ?? '');
 async function paintBand() {
   if (hidden()) { band?.remove(); band = null; return; }
   if (band) return;
   await useCss('/css/views/online-global.css');
   if (hidden() || band) return;
   const code = table;
-  band = h('aside.onglobal-mesa', { role: 'status' }, h('span', h('b', '¡Tu partida sigue en marcha!'), h('small', 'Te guardamos el sitio y las cartas.')),
+  band = h('aside.onglobal-mesa', { role: 'status' }, h('span', h('b', '¡Tu partida sigue en marcha!'), h('small', playing === 'chess' ? 'Te guardamos el sitio.' : 'Te guardamos el sitio y las cartas.')),
     Button({ label: 'Volver', icon: 'jugar', size: 'sm', dataset: { act: 'volver-mesa' }, onClick: () => router.navigate(TABLE, { params: { code } }) }),
     Button({ label: 'Ahora no', size: 'sm', variant: 'ghost', onClick: () => { hushed = code; paintBand(); } }));
   document.body.append(band);
 }
 function setTable(t) {
   const next = t && ['playing', 'paused'].includes(t.phase ?? 'playing') && t.you?.seat !== null ? t.code : null;
-  if (next !== table) { table = next; band?.remove(); band = null; }
+  if (next !== table) { table = next; playing = t?.game ?? null; band?.remove(); band = null; }
   paintBand();
 }
 

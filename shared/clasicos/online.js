@@ -19,9 +19,10 @@ const SECOND = 1000, MINUTE = 60_000;
 // ═════════════════════════ Los juegos ═════════════════════════
 /** El modo: su interruptor (CONTROL.switchableModes), su clave en `notices` de GET /api/me, `mode` en la presencia y `game` en room-path. */
 export const CLASSICS_MODE = 'classics';
-/** `id`: en el código y en los mensajes · `slug`: en las direcciones · `client`: el TABLES_CLIENT que lo trae · `variants`: las colas de la partida rápida. */
+/** `id`: en el código y en los mensajes · `slug`: en las direcciones · `mode`: su interruptor, además del de todos · `client`: el TABLES_CLIENT que lo trae · `variants`: las colas de la partida rápida. */
 export const CLASSIC_GAMES = freezeAll({
-  cards: { id: 'cards', slug: 'cartas', name: 'La Última Carta', mode: CLASSICS_MODE, client: 1, variants: ['classic', 'calc'] },
+  cards: { id: 'cards', slug: 'cartas', name: 'La Última Carta', mode: 'cards', client: 1, variants: ['classic', 'calc'] },
+  chess: { id: 'chess', slug: 'ajedrez', name: 'Ajedrez', mode: 'chess', client: 2, variants: ['classic'] },
 });
 /** El juego de una dirección (`/clasicos/:juego/crear`). null si no existe: se vuelve al menú. */
 export const gameBySlug = (slug) => Object.values(CLASSIC_GAMES).find((game) => game.slug === slug) ?? null;
@@ -106,6 +107,7 @@ export const ERRORS = freezeAll({
   tables_full: 'Ahora mismo no cabe ni una mesa más. Prueba en un ratito.', banned: 'No puedes volver a entrar en esta sala.',
   game_in_progress: 'La partida ya ha empezado y no se puede mirar.', wrong_phase: 'Eso solo se puede hacer antes de empezar.',
   not_now: 'Eso ahora no toca.', not_your_turn: 'Todavía no te toca.', not_playable: 'Esa carta ahora no vale.', color: 'Elige un color.',
+  illegal: 'Esa jugada no vale.', promo: 'Elige en qué se convierte tu peón.',
   stale: 'La mesa ya ha cambiado.', emote_wait: 'Mientras calcula, solo ánimos.',
 });
 /** Dos frases que no salen solas de su código. */

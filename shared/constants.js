@@ -252,7 +252,8 @@ export const CONTROL = {
   switchableModes: ['timeattack', 'survival', 'ladder', 'adventure', 'daily', 'review', 'quick', 'private', 'wheel',
     'crosswords', 'crosswords-online',   // el juego entero de crucigramas, y solo sus partidas en línea (docs/CRUCIGRAMAS.md §6.7)
     'board',                             // «El Gran Viaje», el tablero en línea del Trivial (docs/TABLERO-ONLINE.md §6)
-    'classics'],                         // el juego entero de Clásicos (docs/CLASICOS.md §2.4)
+    'classics',                          // el juego entero de Clásicos (docs/CLASICOS.md §2.4)
+    'cards', 'chess'],                   // … y cada uno de sus juegos (docs/AJEDREZ.md §10)
   switchableDifficulties: [2, 3, 4],   // Fácil siempre está encendida
   packPriceMax: 5000,
   packPriceDefault: 500,

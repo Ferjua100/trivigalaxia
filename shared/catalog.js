@@ -115,6 +115,8 @@ export const FRAMES = [
   // Clásicos (docs/CLASICOS.md §9.4): con el primer nivel de su logro.
   { id: 'cuatro-colores', name: 'Cuatro colores', style: 'cards',   colors: ['#E5383B', '#FFC300', '#2A9D4A', '#2874D8'], rarity: 'raro', obtain: { type: 'achievement', value: 'clasicos-ganar' } },
   { id: 'cuentas',   name: 'Cuentas claras', style: 'abacus',    colors: ['#C98A4B', '#7A4A1E', '#FF6B6B', '#FFD166', '#4CC9F0'], rarity: 'raro', obtain: { type: 'achievement', value: 'clasicos-calculo' } },
+  // Ajedrez (docs/AJEDREZ.md §9.3)
+  { id: 'escaques',  name: 'Escaques',      style: 'chess',     colors: ['#B87A42', '#5B3010', '#F3D7A6', '#FFD166'], rarity: 'raro', obtain: { type: 'achievement', value: 'ajedrez-partidas' } },
 ];
 
 // Temas: cambian el fondo espacial y los colores de acento de toda la interfaz.
@@ -175,6 +177,7 @@ export const TITLES = [
   { id: 'lince',       name: 'Vista de lince',        rarity: 'raro',  obtain: { type: 'achievement', value: 'clasicos-pillar' } },
   { id: 'sin-borron',  name: 'Ni un borrón',          rarity: 'raro',  obtain: { type: 'achievement', value: 'clasicos-sin-fallo' } },
   { id: 'buena-mesa',  name: 'El alma de la mesa',    rarity: 'raro',  obtain: { type: 'achievement', value: 'clasicos-mesa-llena' } },
+  { id: 'buen-ojo',    name: 'Buen ojo',              rarity: 'raro',  obtain: { type: 'achievement', value: 'ajedrez-retos' } },      // docs/AJEDREZ.md §9.3
 ];
 
 export const RARITIES = {

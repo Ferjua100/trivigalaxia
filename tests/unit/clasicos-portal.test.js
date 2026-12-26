@@ -99,7 +99,7 @@ test('cuándo fue cada partida', () => {
 test('el cliente de las mesas: respuesta por su número, lo viejo se tira, y al cortarse se repite con el mismo número', async () => {
   const session = (table = null) => ({ t: 'tb_session', now: Date.now(), table, queue: null, invites: [] }), room = structuredClone(EXAMPLES['espera-llena']);
   const opening = tables.connect(); await wait();
-  assert.match(sockets[0].url, /[?&]mesas=1/, 'dice al conectar que conoce las mesas');
+  assert.match(sockets[0].url, /[?&]mesas=2/, 'dice al conectar que conoce las mesas');
   sockets[0].open(); await wait(); sockets[0].say(session()); await opening;
   const s = sockets[0], joining = tables.join(room.code), sent = s.last('tb_join');
   assert.match(sent.rid, RID);

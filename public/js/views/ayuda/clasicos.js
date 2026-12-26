@@ -7,7 +7,7 @@ import { cartaEl } from '/js/art/clasicos/cartas.js';
 export function classicsChapter({ p, b, titulo, pasos, puntos, tarjetas, tarjeta, aviso }, { link, tutorial }) {
   const card = (color, sign) => h('span', { style: { display: 'block', width: '2.6rem' } }, cartaEl({ color, sign }, { title: false }));
   return [
-    p('Los juegos de mesa de siempre, para jugar con tus amigos. El primero es de cartas: ', b('La Última Carta'), '. ¡Quien se quede sin cartas, gana!'),
+    p('Los juegos de mesa de siempre, para jugar con tus amigos. Hay dos: ', b('La Última Carta'), ', de cartas, y el ', b('Ajedrez'), '. En el primero, ¡quien se quede sin cartas, gana!'),
     pasos(
       [b('Echa una carta'), ' del mismo color, del mismo número o con el mismo dibujo que la de la mesa.'],
       [b('¿No tienes?'), ' Toca el mazo y roba una. Si vale, puedes echarla.'],

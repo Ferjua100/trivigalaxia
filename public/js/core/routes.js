@@ -86,12 +86,19 @@ export const ROUTES = [
   ['/crucigramas/online',      'cruci-online', { title: 'Crucigramas online', chrome: 'hub', nav: 'online', game: 'crosswords' }],
   ['/crucigramas/online/cola', 'cruci-cola',   { title: 'Buscando rival', music: 'juego', game: 'crosswords' }],
   ['/crucigramas/sala/:code',  'cruci-sala',   { title: 'Sala de crucigramas', music: false, game: 'crosswords' }],
-  // --- Clásicos (docs/CLASICOS.md §2.2). `:juego` es el `slug` de CLASSIC_GAMES: «cartas» ---
+  // --- Clásicos (docs/CLASICOS.md §2.2). `:juego` es el `slug` de CLASSIC_GAMES: «cartas» o «ajedrez» ---
   ['/clasicos',                 'clasicos',       { title: 'Clásicos', chrome: 'hub', nav: 'inicio', game: 'classics' }],
   ['/clasicos/mias',            'clasicos-mias',  { title: 'Mis partidas', chrome: 'hub', nav: 'mias', game: 'classics' }],
   ['/clasicos/mesa/:code',      'clasicos-sala',  { title: 'Sala de clásicos', music: false, game: 'classics' }],
   ['/clasicos/:juego/crear',    'clasicos-crear', { title: 'Crear partida', game: 'classics' }],
   ['/clasicos/:juego/rapida',   'clasicos-cola',  { title: 'Buscando gente', music: 'juego', game: 'classics' }],
+  // las propias del ajedrez (docs/AJEDREZ.md §14). Cada archivo de aquí solo abre el suyo de views/ajedrez/
+  ['/ajedrez',                  'ajedrez',          { title: 'Ajedrez', chrome: 'hub', nav: 'inicio', game: 'classics' }],
+  ['/ajedrez/aprender',         'ajedrez-aprender', { title: 'Aprender ajedrez', game: 'classics' }],
+  ['/ajedrez/leccion/:id',      'ajedrez-leccion',  { title: 'Lección de ajedrez', game: 'classics' }],
+  ['/ajedrez/retos/:kind',      'ajedrez-retos',    { title: 'Retos de ajedrez', game: 'classics' }],
+  ['/ajedrez/repasar/:id',      'ajedrez-repasar',  { title: 'Repasar la partida', game: 'classics' }],
+  ['/ajedrez/diploma',          'ajedrez-diploma',  { title: 'Diploma de ajedrez', game: 'classics' }],
   // --- para cualquiera ---
   ['/ajustes',          'ajustes',          { auth: 'any', title: 'Ajustes' }],
   ['/ayuda',            'ayuda',            { auth: 'any', title: 'Ayuda' }],

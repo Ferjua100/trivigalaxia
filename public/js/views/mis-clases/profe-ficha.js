@@ -66,7 +66,7 @@ export function StudentView(ctx) {
   }
 
   function paintPeriod({ topics, byDifficulty }, planets) {
-    mount(topicsHost, topics.length ? TopicBars(topics, planets) : h('p.mcp-none', `No ha jugado ${PERIOD_TEXT[days]}.`));
+    mount(topicsHost, topics.length ? TopicBars(topics, planets) : h('p.mcp-none', `No ha contestado preguntas ${PERIOD_TEXT[days]}.`));
     mount(diffHost, h('ul.mcp-diffs', byDifficulty.map((line) => h('li',
       DifficultyChip(line.d),
       ProgressBar({ value: (line.accuracy ?? 0) / 100, color: barColor(line.accuracy), size: 'sm', shine: false, ariaLabel: `${DIFFICULTIES[line.d].name}: ${line.answers ? `${line.accuracy} % de aciertos` : 'sin respuestas'}` }),
@@ -76,7 +76,7 @@ export function StudentView(ctx) {
 
   /** Columnas con el % de aciertos de las últimas 8 semanas; debajo, cuántas respuestas (una semana con 3 dice poco). */
   function weekColumns(weeks) {
-    if (!weeks.some((w) => w.answers)) return h('p.mcp-none', 'No ha jugado en las últimas 8 semanas.');
+    if (!weeks.some((w) => w.answers)) return h('p.mcp-none', 'No ha contestado preguntas en las últimas 8 semanas.');
     return h('ol.mcp-weeks', { aria: { label: 'Porcentaje de aciertos de las últimas 8 semanas' } }, weeks.map((w, i) => {
       const [, month, day] = w.from.split('-').map(Number);
       const when = i === weeks.length - 1 ? 'Esta' : `${day}/${month}`;

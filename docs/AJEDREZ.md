@@ -2,7 +2,7 @@
 
 El segundo juego de **Clásicos**: el ajedrez de siempre, entre dos ordenadores, sobre la base común de mesas (`docs/CLASICOS.md`, aquí **CL**). Lo que no diga este documento es como en CL. En reglas y números manda el código de `shared/clasicos/ajedrez/`.
 Tres ideas mandan: **quien sabe encuentra el de siempre · quien no sabe empieza sin un adulto · perder no quita nada**.
-«Copia de trabajo» es la carpeta del proyecto; `A/` es `/tmp/claude-0/s/056496056383/scratchpad/ajedrez`.
+Está hecho. Donde al construirlo se cambió algo, este documento ya dice cómo quedó. `A/` era la carpeta de trabajo de la construcción: no está en el proyecto.
 
 ## 1. De dónde se parte
 
@@ -32,6 +32,8 @@ Falta: servicio y REST, premios y logros, vista del profe, y **todas** las panta
 | `tables-lib/engine.js` | «a solas» también con reloj por persona y sin reloj: `aloneSince`, y `tb_finish` a los 45 s | si al rival se le va internet, hoy hay que esperar a que se le acabe el tiempo |
 | | esperas con `apart: true`: tiempo propio, que no gasta el reloj de nadie | la primera jugada (§5.2) |
 | | al rendirse o acordar tablas se descuenta lo que se llevaba pensado | el reloj del final no cuadraba |
+| | la cortesía del reloj es una bolsa por persona y partida; `slow` avisa al juego de que se lleva `slowMs` con la misma jugada; `anytime`, las jugadas que valen también en pausa | §5.1, §5.3 y §6.2 |
+| `tables-lib/hub.js` | `rematch(config)` del juego antes de una revancha · `EXTRAS[juego].meet` al crear una sala · un `not_now` de la pausa no se recuerda por `rid` · cambiar opciones con el final a la vista quita los «¡Otra!» de los demás | §6.2, §6.4 y §7.6 |
 | `tables-lib/views.js` | `final.bank`: `[ms, ms]`, si hay reloj | enseñarlo en el final |
 | `tables-lib/games.js` | `GAMES.chess` y `EXTRAS.chess.quick` | alta |
 | `tables-lib/hub.js`, `invites.js`, `queue.js` | `gameOn(juego)` y `assertOn(juego)`; `closeWaiting(cuáles)` | apagar solo el ajedrez (§10) |
@@ -113,7 +115,7 @@ state: {
 clock: { seat, kind: 'move'|'first', endsAt, ms, bank: [600000, 594210] }     // bank: null sin reloj, y con 'first' no corre
 final: { winners: [0], reason: 'mate', bank: [ms, ms], moments: [], you: { paid, rewards, calc: null } }
 ```
-Las dos personas y quien mira ven lo mismo: no hay nada escondido. Medido: 1,3 KB con 100 medias jugadas, 1,7 con 200, 2,1 con 300 y 2,6 con 380; A las 600 medias jugadas (300 por persona) se para sola en tablas (`long`). Lo peor que cabe imaginar —600 jugadas, siguiendo una guardada de 200 y con diez mirando— son unos 5,2 KB (calculado): el tope de `chess` en `tests/clasicos-forma.js` es de 6 KB, y el de las cartas no se toca.
+Las dos personas y quien mira ven lo mismo: no hay nada escondido. Medido: 1,3 KB con 100 medias jugadas, 1,7 con 200, 2,1 con 300 y 2,6 con 380; A las 600 medias jugadas (300 por persona) se para sola en tablas (`long`). Lo peor que cabe imaginar —600 jugadas, siguiendo una guardada de 200 y con diez mirando— son unos 5,8 KB (visto, al acabar) y 4,9 jugando: el tope de `chess` en `tests/clasicos-forma.js` es de 6 KB jugando y 7 al acabar, porque el final lleva los premios, y el de las cartas no se toca.
 
 ### 4.3 Sucesos (`events[].t`)
 `deal { white }` · `move { seat, from, to, piece, take, promo, castle, ep, check }` · `ask { seat, kind }` · `yes`/`no { seat, kind }` · `resign { seat }` · `flag { seat }` (tiempo) · `late { seat }` · `still { seat }` · `left { seat }` · `end { winners, reason }`.
@@ -135,13 +137,13 @@ Mientras hay una sin contestar no se puede coger otra pieza. No se adelanta juga
 ### 5.1 Quién manda
 **El servidor, siempre.** El cliente enseña `clock.endsAt` corregido con `now` (`tables.left()`); al llegar a cero enseña 0:00 y espera: nunca dice que alguien ha perdido.
 - Una jugada llega → se descuenta lo pensado → se suman los segundos → corre el del otro.
-- **Cortesía de 500 ms** (`bankLagMs`) al acabarse el tiempo, por la red. Nada más: compensar cada jugada se podría trucar desde el navegador.
+- **Cortesía de 500 ms** (`bankLagMs`) al acabarse el tiempo, por la red, y como mucho **1,5 s en toda la partida** por persona: con el reloj a cero, lo que se tarda de más sale de ahí. Si se diera entera cada vez, un programa podría jugar sin tiempo para siempre. Un reinicio no la rellena. Nada más: compensar cada jugada se podría trucar desde el navegador.
 - Red lenta: el retraso lo paga quien lo tiene, como mucho lo que tarde el mensaje. Con 300 ms y 40 jugadas son 12 s de 10 minutos: se acepta y se dice en Ayuda («Con mala conexión, mejor sin reloj»).
 - Si no hay respuesta en 1,5 s, sale «Enviando…» junto al reloj. Al reconectar, `tables-client.js` manda lo mismo con el mismo `rid`: no se juega dos veces.
 - Tiempo agotado: gana la otra persona o, si con sus piezas no podía dar mate de ninguna manera, tablas (`timeMaterial`).
 
 ### 5.2 La primera jugada
-Cada persona tiene **2 minutos aparte** para la suya (`kind: 'first'`, `LIMITS.firstMs`), que no gasta reloj: con 6 años, leer la pantalla ya lleva uno. Si es la otra persona quien no llega a mover y además no está, a los 45 s se puede terminar (§6.1). Si no llega, la partida no ha empezado (`nostart`): nadie gana, pierde ni cobra, y se puede dar a «¡Otra!». Solo en partidas con reloj.
+Cada persona tiene **2 minutos aparte** para la suya (`kind: 'first'`, `LIMITS.firstMs`), que no gasta reloj: con 6 años, leer la pantalla ya lleva uno. Cuando quedan 45 s se avisa, con un sonido: «¿Sigues ahí? Haz tu primera jugada para empezar»; la otra persona lee «Falta que mueva Leo». Si es la otra persona quien no llega a mover y además no está, a los 45 s se puede terminar (§6.1). Si no llega, la partida no ha empezado (`nostart`): nadie gana, pierde ni cobra, y se puede dar a «¡Otra!». Solo en partidas con reloj.
 
 ### 5.3 Sin reloj
 En ajedrez no se puede pasar, así que no se pierde el turno.
@@ -152,7 +154,10 @@ En ajedrez no se puede pasar, así que no se pierde el turno.
 | 6 min | `late`. A la otra persona: «Leo no contesta» · «Esperar» / «Terminar aquí» (`close` → gana, `gone`). A quien le toca: «Sigo aquí» (`still`) |
 | 12 min | se guarda y se cierra sin que gane nadie (`adjourned`) |
 
-Mover, o tocar una pieza, es señal. Coger una pieza manda `tb_here` como mucho **una vez por minuto**.
+Y aunque dé señales: a los **15 minutos con la misma jugada** (`slowMs`) la otra persona ve «Leo lleva mucho rato pensando» · «Esperar» / «Guardarla». Guardarla ya no necesita permiso (`ask later` la cierra en el acto, `adjourned`), y no gana nadie. Sin esto, tocar una pieza de vez en cuando dejaría a la otra persona atrapada. En la mesa se nota en que `can.later` es sí y `left.later` es 0.
+Lo que se dice antes de «Terminar aquí» es lo que va a pasar (`ifLeaves`, en `voz.js`): ganas tú, tablas, se guarda o no gana nadie.
+
+Mover, tocar una pieza, «Sigo aquí» y proponer o contestar una propuesta son señales: quitan el «no contesta» y se vuelve a contar desde ahí. Coger una pieza manda `tb_here` como mucho **una vez por minuto**.
 
 ### 5.4 Cómo se ve
 Por debajo de 1 minuto: naranja, un símbolo de reloj de arena y **un** sonido suave. Por debajo de 20 s, décimas. Sin parpadeos, tictac ni voz.
@@ -160,14 +165,14 @@ Por debajo de 1 minuto: naranja, un símbolo de reloj de arena y **un** sonido s
 ## 6. Irse, volver y dejarla para otro día
 
 ### 6.1 Si se cae internet
-El sitio es suyo y **su reloj sigue** si le toca: pararlo sería un truco. A los 6 s la otra persona ve «Leo está volviendo…»; a los 45 s de quedarse a solas (`alone.canFinishAt`), «Esperar» / «Terminar aquí» (`tb_finish`). Si termina, gana (`gone`; o tablas, `leftMaterial`). No acaba sola mientras quede alguien: con reloj, acaba el reloj; sin reloj, §5.3. Si se van las dos, a los 3 minutos se guarda (`alone`) y nadie pierde.
+El sitio es suyo y **su reloj sigue** si le toca: pararlo sería un truco. A los 6 s la otra persona ve «Leo está volviendo…»; a los 45 s de quedarse a solas (`alone.canFinishAt`), «Esperar» / «Terminar aquí» (`tb_finish`). Si termina, gana (`gone`; o tablas, `leftMaterial`). No acaba sola mientras quede alguien: con reloj, acaba el reloj; sin reloj, §5.3. Los 45 s cuentan **desde que se queda a solas**: si se habían ido las dos, quien vuelve primero también espera. Con las dos fuera nadie pierde por tiempo: a los 3 minutos se guarda (`alone`). Si alguien vuelve antes, cuenta lo que haya corrido el reloj, y si ya no quedaba, acaba entonces.
 Volver: `tb_resume`, y la pantalla sale tal como está, sin animar lo perdido.
 
 ### 6.2 Reinicio del servidor
-Como en CL §15: se guarda la mesa con el tiempo de cada reloj, y queda en pausa hasta que vuelven las dos o pasan 30 s. A quien le tocaba tiene al menos 10 s. Se conservan la propuesta sobre la mesa y las cuentas del freno. Más de 15 minutos apagado: la mesa se pierde (`lost`), y **la partida también**; se acepta en la primera versión.
+Como en CL §15: se guarda la mesa con el tiempo de cada reloj, y queda en pausa hasta que vuelven las dos o pasan 30 s. A quien le tocaba tiene al menos 10 s. Se conservan la propuesta sobre la mesa y las cuentas del freno. En la pausa no se mueve, pero **rendirse sí vale**: salir entonces acaba la partida y se cobra. Una jugada que llega en la pausa se contesta con `not_now` y la pantalla la manda sola al seguir. Más de 15 minutos apagado: la mesa se pierde (`lost`), y **la partida también**; se acepta en la primera versión.
 
 ### 6.3 Salir a propósito
-«Salir» en plena partida pregunta: «Si sales ahora, gana Leo. También puedes dejarla para otro día.» → **Seguir jugando** (grande) · Dejarla para otro día · Salir. Al salir, la pantalla manda `resign`, espera el final y luego `tb_leave`: así quien sale cobra lo de acabar, que saliendo a secas no cobraría. Cerrar la pestaña es como perder internet (§6.1).
+«Salir» en plena partida pregunta: «Si sales ahora, gana Leo. También puedes dejarla para otro día.» → **Seguir jugando** (grande) · Dejarla para otro día · Salir. Al salir, la pantalla manda `resign`, espera el final y luego `tb_leave`: así quien sale cobra lo de acabar, que saliendo a secas no cobraría. La pregunta dice siempre lo que va a pasar: gana Leo, tablas, se queda guardada (si se acaba de volver a una) o no gana nadie. Si la otra persona no está y ya se puede terminar, sale también «Terminar aquí». Sin conexión se sale al momento: se le dice al servidor en cuanto vuelva. Cerrar la pestaña es como perder internet (§6.1).
 
 ### 6.4 Seguir otro día: **sí**
 Las mesas viven en memoria y no se quedan abiertas. Lo que se guarda es la partida:
@@ -175,7 +180,8 @@ Las mesas viven en memoria y no se quedan abiertas. Lo que se guarda es la parti
 2. En **Partidas** sale con «Seguir». Abre una sala nueva con `config.from` = sus jugadas y `config.white` para que cada cual lleve su color. El tiempo se elige otra vez, entero.
 3. La sala enseña el tablero parado y «Seguís una partida guardada»: quien entra lo ve **antes** de «¡Empezar!». Si están en línea, «Invitar a Leo» sale el primero. Puede sentarse otra persona: es una sala con código como las demás.
 4. `from` lo valida el servidor rehaciéndola con las reglas: de 2 a 200 medias jugadas y sin acabar. Da igual que alguien se la invente: solo le daría una posición que los dos ven, y se cobra solo por lo jugado hoy (§9).
-5. Al guardarse una partida nueva se borra la guardada de la que sale (§8.2). «¡Otra!» después empieza de cero.
+5. Al guardarse una partida nueva se borra la guardada de la que sale (§8.2). «¡Otra!» después empieza de cero, también para los avisos: la sala ya no lleva `from`.
+6. Si las dos personas dan a «Seguir», la segunda va a la sala de la primera (`EXTRAS.chess.meet`), siempre que siga en espera, tenga sitio y sea la misma partida.
 
 ## 7. Juntarse, proponer, mirar
 
@@ -221,7 +227,7 @@ La base termina en la 565 y la 560 la usa el torneo de otra rama. Solo añade; r
 ```js
 record(person, match) → void    // dentro de la transacción de settle, con la fila de classic_games recién puesta
 counts(person, match, paid) → { chess: … }     // suma los contadores de §9.3
-mine(user) → { games: [20 últimas], open: n, learned: [ids], stats: { games, lessons, mates, takes } }
+mine(user) → { games: [todas las guardadas y las 20 últimas acabadas, por fecha], open: n, learned: [ids], stats: { games, lessons, mates, takes } }
 game(userId, gameId) → fila | 404
 learn(userId, item, answers) → { first, rewards }
 review(userId, gameId) → { first }
@@ -229,8 +235,8 @@ group(teacherId, groupId, days) → { members: [{ id, name, lessons, mate, comet
 ```
 - `services/classics.js` lo llama desde `payOne` si `game === 'chess'`: un `if`, y las cartas siguen igual.
 - `result`: `won`, `lost` o `draw` según `winners`; `open` si `ENDS[reason].again`. `nostart` no se guarda. `broken`, tampoco.
-- Al apuntar, y en la misma transacción: `DELETE … WHERE user_id = @user AND result = 'open' AND rival_id IS @rival AND substr(@moves, 1, length(moves)) = moves` (la que se estaba siguiendo), y se deja a las **50 últimas** (`LIMITS.kept`).
-- Con `person.left` (ha salido a secas, sin rendirse antes: una pantalla vieja o tocada) llega solo su fila y antes de que acabe la partida: `result: 'lost'`, `reason: 'gone'` (aunque para quien se queda acabe en `leftMaterial`: es rarísimo y solo pasa sin rendirse antes); con menos de 2 medias jugadas no se guarda. El rival sale de `match.table`, no de `match.people`. En ese caso quien se queda gana y cobra lo de acabar, pero la base no le paga la victoria; por la pantalla normal (§6.3) sí.
+- Al apuntar, y en la misma transacción: `DELETE … WHERE user_id = @user AND result = 'open' AND rival_id IS @rival AND moves = @from`, solo si la partida venía de una guardada, y se dejan **50** (`LIMITS.kept`): hasta 20 guardadas (`LIMITS.open`), que no se borran por jugar otras, y las acabadas más recientes.
+- Con `person.left` (ha salido a secas, sin rendirse antes: una pantalla vieja o tocada) llega solo su fila y antes de que acabe la partida: `result: 'lost'`, `reason: 'gone'` (aunque para quien se queda acabe en `leftMaterial`: es rarísimo y solo pasa sin rendirse antes); con menos de 2 medias jugadas no se guarda. El rival sale de `match.table`, no de `match.people`. Quien se queda gana, y cobra la victoria si la otra persona había hecho sus 4 jugadas, como en §9.1 y con los mismos topes.
 
 ### 8.3 REST (`server/routes/chess.js`, en `/api/classics/chess`; con sesión)
 
@@ -270,11 +276,12 @@ En `premios.js`: `chess: { perAct: 1, maxActs: 25, lesson: { coins: 15, xp: 15 }
 | Alargarla moviendo por mover | la suma se para en 25 y cuenta en esos 5 finales |
 | Seguir una guardada a un paso del mate | cuentan solo las jugadas de hoy: hacen falta 4 de cada lado |
 | Dos cuentas propias | lo mismo. No se mira la conexión: un colegio comparte una |
+| Rendiciones pactadas para «¡Victoria!» | la victoria de ajedrez cuenta para el logro en los mismos casos que el mate, la fila de abajo |
 | Logros con mates pactados | el mate cuenta solo si la victoria se ha pagado, o si no se paga por ser la sexta del día (`why: 'wins'`) |
 
 Un mate rápido de verdad se celebra igual en pantalla: solo no paga.
 
-### 9.3 Logros (categoría `clasicos`; ocultos si el ajedrez está apagado)
+### 9.3 Logros (categoría propia, `ajedrez`; ocultos si el ajedrez está apagado)
 
 | id | Nombre | Qué mide | Niveles |
 |---|---|---|---|
@@ -284,12 +291,12 @@ Un mate rápido de verdad se celebra igual en pantalla: solo no paga.
 | `ajedrez-enroque` | Rey a salvo | enroques | 1 · 20 · 100 |
 | `ajedrez-coronar` | Del otro lado | peones coronados | 1 · 10 · 50 |
 | `ajedrez-caballo` | Mejor un caballo | coronar algo que no sea dama | 1 |
-| `ajedrez-paso` | Visto y no visto | comer al paso | 1 · 10 |
+| `ajedrez-paso` | Visto y no visto | comer al paso | 1 · 10 · 30 |
 | `ajedrez-lecciones` | Ya sé jugar | lecciones | 4 · 8 · 12 |
 | `ajedrez-retos` | Buen ojo | retos | 10 · 30 · 60 |
-| `ajedrez-repasar` | Mirar atrás | partidas repasadas hasta el final | 1 · 10 |
+| `ajedrez-repasar` | Mirar atrás | partidas repasadas hasta el final | 1 · 10 · 30 |
 
-Contadores: `cl:chess:{games,mates,castle,promos,minor,ep,reviewed}`; los cinco del medio, solo en partidas de verdad y con `counts`. Lecciones y retos se cuentan con SQL de `chess_learned`. Las partidas y victorias de ajedrez suman también en `clasicos-partidas` y `clasicos-ganar`, que son de todos los Clásicos; por eso **`clasicos-ganar` cambia su nombre «¡Sin cartas!» por «¡Victoria!»**.
+Contadores: `cl:chess:{games,mates,castle,promos,minor,ep,reviewed}`; los cinco del medio, solo en partidas de verdad y con `counts`. Lecciones y retos se cuentan con SQL de `chess_learned`. Las partidas y victorias de ajedrez suman también en `clasicos-partidas` y `clasicos-ganar`, que son de todos los Clásicos (así que también acercan a los reversos de cartas que salen de esos dos logros); por eso **`clasicos-ganar` cambia su nombre «¡Sin cartas!» por «¡Victoria!»**.
 Premios por nivel, los de la base (CL §9.3). Marco «Escaques» con `ajedrez-partidas`; título «Buen ojo» con `ajedrez-retos`. Diploma imprimible al tener las 12 lecciones: es una página, sin guardar nada.
 Ninguno por entrar cada día, por ganar seguido ni a alguien concreto.
 
@@ -339,7 +346,7 @@ Del final y de lo que no se cobra: `ENDS` y `UNPAID` de `opciones.js`. De por qu
 | «Invitar» a un amigo | En el menú del ajedrez, invita a una de ajedrez con lo de salida. En el de Clásicos, que ya tiene dos juegos, antes pregunta «¿A qué jugáis?»: La Última Carta · Ajedrez |
 | Primera vez, al crear o buscar | «¿Sabes mover las piezas?» → Sí, a jugar · Enséñame |
 | Crear | «Cómo jugáis»: Con ayudas / Como en un torneo · «Cuánto tiempo»: los nombres de `TIMES` · «Con qué juegas»: A suertes / Blancas / Negras · «Se puede mirar» |
-| Turno | «Te toca» · «Piensa Leo…» |
+| Turno | «Te toca» · «Piensa Leo…». Si toco una pieza mía cuando no me toca: «Ahora le toca a Leo. En cuanto mueva, vas tú» |
 | Jaque | «¡Jaque! Protege a tu rey.» En torneo: nada |
 | Repetición | «Si se repite otra vez, tablas» |
 | Poco tiempo | «Hay tiempo: mira si tu rey está bien y mueve» |
@@ -349,6 +356,8 @@ Del final y de lo que no se cobra: `ENDS` y `UNPAID` de `opciones.js`. De por qu
 | Guardada | «Guardada. Podéis seguirla otro día desde Partidas» |
 | Fin, quien gana | «¡Has ganado!» y el motivo · dos o tres cosas ciertas de su partida · Ver la partida · ¡Otra! |
 | Fin, quien pierde | «Ha ganado Leo» y el motivo · dos o tres cosas ciertas de su partida · **Haz tú el mate** (si fue mate) · ¡Otra! |
+| Fin sin haber empezado | «No ha llegado a empezar» · «¿Lo intentáis otra vez?» |
+| Lección que el servidor no da por buena | «No se ha podido guardar. Prueba a hacerlo otra vez.» Sin red: que se guardará sola |
 | Fin, tablas | «Tablas: habéis empatado» y el motivo. La palabra «tablas» no se da por sabida: va siempre con «empate» cerca |
 | Partidas vacías | «Aquí saldrán tus partidas, para volver a verlas» |
 
@@ -376,7 +385,7 @@ Se dice «dama», «casilla», «comer», «blancas» y «negras». Nunca «erro
 ### 13.2 Cómo se llevan (`aprender.js`)
 `openStep(paso)` → `tryStep(paso, estado, jugada)` → `{ status, state, why, end }`:
 `done` resuelto · `go` va bien, sigue · `no` no se puede jugar: la pieza vuelve · `again` se puede, pero no es: se ve en el tablero, se dice por qué (`why.text`, señalando `why.squares`) y se vuelve a empezar.
-`hintsOf` da `{ from, to }`: la primera pista enciende la pieza; la segunda, la casilla. Gratis; a los dos fallos, la primera sale sola. En «mate en una» falla con su razón: no es jaque, se escapa por aquí, se la comen, se tapa.
+`hintsOf` da `{ from, to }`: la primera pista enciende la pieza; la segunda, la casilla. Gratis; a los dos fallos, la primera sale sola. Con estrellas cuenta las jugadas que quedan: si ya no se llega, no señala nada, el paso vuelve al principio y se dice «Mejor empezamos otra vez». En una pregunta solo se manda la respuesta que acierta. En «mate en una» falla con su razón: no es jaque, se escapa por aquí, se la comen, se tapa.
 Todo abierto desde el principio, sin tiempo, sin vidas y sin contar fallos.
 
 ### 13.3 Lo que hay
@@ -401,6 +410,7 @@ Capturas de referencia en `A/capturas/`. Direcciones, todas con `game: 'classics
 | `/ajedrez/diploma` | para imprimir | — |
 | `/clasicos/mias` | «Partidas», con las de ajedrez en su apartado, y «Seguir» | — |
 
+En `public/js/views/` solo hay un archivo de una línea por dirección (`ajedrez.js`, `ajedrez-leccion.js`…), que abre el suyo de `views/ajedrez/`: el servidor avisa a una pestaña anterior con los que cuelgan directamente de `views/`, y ningún otro módulo puede importarlos.
 Las propias cuelgan de `/ajedrez` porque la prueba de contrato de la base compara, una por una, las que empiezan por `/clasicos`.
 
 ### 14.1 El tablero (`public/js/views/ajedrez/tablero.js`), de todos
@@ -410,6 +420,7 @@ mountBoard(host, {
   legal(square) → [jugadas],                  // a qué casillas: legalFrom, o la del paso
   onMove(move) → void | Promise,              // ya elegida la pieza al coronar y confirmada
   onRefuse(from, to) → void,                  // no vale: quien lo monta dice por qué
+  onIdle(square) → void,                      // se toca una pieza y no le toca a nadie de aquí
 }) → { el, set({ pos, last, marks, stars, attackers, turn }, { animate }), back(), focus(square), destroy() }
 ```
 No sabe de mesas, relojes ni lecciones. Lo usan la mesa, repasar, lecciones, retos, la cola y «Haz tú el mate». Arte: `piezaEl`, `fondoEl`, `casillaEn`, `TEMAS`.
@@ -445,7 +456,8 @@ Repasar: atrás, adelante, verla sola, girar, flechas; la barra marca comidas y 
 - `TABLES_CLIENT = 2` y el adaptador, `client: 2`. Una pestaña con 1 sigue con las cartas; en ajedrez recibe `client_outdated` («Hay una versión nueva del juego. Recarga la página») y no le llegan invitaciones de ajedrez.
 - Sin migración destructiva: volver a la versión anterior deja las tablas quietas. Una mesa de ajedrez guardada en un reinicio hacia atrás se pierde (`lost`) sin impedir arrancar: **prueba exigida**.
 - Un marco o título nuevos puestos y la versión anterior: se ve el de salida (como CL §9.4).
-- Al arrancar la app no carga nada del ajedrez. Reglas, arte y contenido, al entrar en su pantalla.
+- Al arrancar la app no carga nada del ajedrez. Reglas, arte y contenido, al entrar en su pantalla. El marco «Escaques» está en `art/marcos-ilustrados.js`, que se pide al pintar el primero, y el nombre del juego de una invitación, al llegar una.
+- Medido al cerrar, con cuenta y sin comprimir de más: arrancar, 141 archivos y 790 KB, los mismos que antes del ajedrez; entrar en su menú, 24 archivos y 154 KB, y de ahí a la mesa, 95 KB más; una lección, 155 KB; un reto, 159 KB.
 
 ## 17. Reparto
 
@@ -463,8 +475,8 @@ Repasar: atrás, adelante, verla sola, girar, flechas; la barra marca comidas y 
 |---|---|---|
 | **A · Mesas** (servidor) | `tables-lib/games/chess.js`; los de §2.1 de `tables-lib/`; `opciones.js`; `tests/unit/ajedrez-adaptador.test.js`, `tests/integration/ajedrez-mesas*.test.js`; `tests/ajedrez-carga.mjs` | robots por WebSocket |
 | **B · Datos, premios y profe** | `570_chess.js`, `services/chess.js`, `routes/chess.js`, `aprender.js`, `content/ajedrez/`; `services/classics.js`, `routes/groups.js`, `data/achievements.js`, `shared/catalog.js` y su dibujo en `art/avatars.js`, `accountData.js`, `dbCopy.js`; vistas `panel-profe.js`, `logros.js`, `mis-clases/profe-ajedrez.js` y su enganche; `tests/**/ajedrez-datos*`, `ajedrez-premios*`, `ajedrez-contenido*` | `settle` con partidas inventadas |
-| **C · Tablero, mesa y final** (cliente) | `views/ajedrez/{tablero,mesa,final,repasar,voz,sonido,teclado}.js`; `css/views/ajedrez-{tablero,mesa}.css`; `art/clasicos/ajedrez.{js,css}`; `public/dev/ajedrez-mesa.html` | los ejemplos, y una cinta de 80 jugadas |
-| **D · Portal, sala y aprender** (cliente) | `views/ajedrez/{menu,crear,espera,cola,aprender,leccion,retos,diploma,partidas}.js`; `css/views/ajedrez.css`; `ayuda/ajedrez.js`; los de §17.3 | los ejemplos y un `/api/classics/chess` de mentira |
+| **C · Tablero, mesa y final** (cliente) | `views/ajedrez/{tablero,mesa,final,repasar,voz,sonido,teclado,piezas}.js`; `css/views/ajedrez-{tablero,mesa}.css`; `art/clasicos/ajedrez.{js,css}`; `public/dev/ajedrez-mesa.html` | los ejemplos, y una cinta de 80 jugadas |
+| **D · Portal, sala y aprender** (cliente) | `views/ajedrez/{menu,crear,espera,cola,aprender,leccion,retos,diploma,partidas}.js` y lo común, `{portal,escuela,amigos}.js`; `css/views/ajedrez.css`; `ayuda/ajedrez.js`; los de §17.3 | los ejemplos y un `/api/classics/chess` de mentira |
 
 **Lo que se dan unos a otros**: C → D `mountBoard` · D → C `clasicos-sala.js` monta `mountChess(el, api)` y `ChessFinal(env, opts)`, con la forma de `mountTable` y `FinalScreen` · A → B `person.record`, `person.counts` · B → C y D, REST §8.3 · B → todos `aprender.js`.
 
@@ -476,6 +488,8 @@ Repasar: atrás, adelante, verla sola, girar, flechas; la barra marca comidas y 
 Paso 0 → A, B, C y D a la vez → cierre: 1) A + B: mil partidas de robots, con premios. 2) + C y D contra el servidor de verdad. 3) Dos navegadores, y un tercero mirando: partida con mate, tablas, rendirse, tiempo, irse, volver, reinicio, seguir otro día. 4) `VIEWS_VERSION` 13 y la foto. 5) Base publicada: ida y vuelta de versión. 6) Todas las pruebas del proyecto. 7) SPEC, API, CLIENT, CONTROL. 8) **Capturas al dueño y su permiso** antes de publicar.
 
 ## 18. Pruebas exigidas
+
+Están en `tests/unit/ajedrez-*`, `tests/integration/ajedrez-*` y, para lanzar a mano, `tests/ajedrez-carga.mjs`. La del cierre, con cada persona en su navegador y alguien mirando, es `tests/integration/ajedrez-tres-navegador.test.js`; lo que encontró el repaso final, `ajedrez-repaso-navegador` (las dos comparten `tests/ajedrez-tres-kit.js`). Los ejemplos de `public/dev/ajedrez-ejemplos.js` se rehacen con `node tests/ajedrez-ejemplos-kit.js --escribir`.
 
 **Ya hechas**: motor (48), contenido (6), adaptador (17), mesas (6). Además, una vez y sin dejarlo como prueba del proyecto: 89.843 posiciones de 800 partidas al azar comparadas con otro motor muy conocido (jugadas, escritura, repeticiones, material y finales), sin una diferencia; y 250 mesas a lo loco, con 393 reinicios, sin fallos.
 **A**: las hechas, y además: 1000 partidas al azar con caídas, propuestas y reinicios sin que la mesa y el motor discrepen · red de 300 y 1500 ms con el reloj al límite · la primera jugada que no llega · `late` y sus cuatro salidas · propuestas cruzadas y «sí» tardío · 120 mesas de ajedrez a la vez: memoria y retraso · mezcladas con cartas en la misma cola y el mismo código · arrancar la versión anterior con una mesa de ajedrez guardada.

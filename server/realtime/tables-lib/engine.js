@@ -14,7 +14,7 @@
 //
 // `count` es { seq, turnSeq } y lo comparte con la sala: siguen subiendo de una partida a la siguiente.
 //   seq       sube con cada cambio que se ve
-//   turnSeq   con cada jugada de turno, cada tiempo agotado y siempre que cambia a quién se espera o para qué
+//   turnSeq   con cada jugada de turno, cada tiempo agotado y siempre que cambia a quién se espera o para qué. Sin reloj, tardar no lo mueve si le sigue tocando a la misma persona
 import { LIMITS, TABLE_TIMES } from '../../../shared/clasicos/online.js';
 
 /** El adaptador ha fallado dos veces seguidas en algo que no ha pedido nadie (un tiempo agotado…): esa mesa no puede seguir. */
@@ -24,6 +24,8 @@ export class BrokenTable extends Error {
 const fail = (code) => Object.assign(new Error(code), { code, table: true });
 /** Jugando deprisa se juntan animaciones: el reloj no espera a más de esto. La pantalla, si va con retraso, salta a lo último. */
 const LEAD_MS = 3000;
+/** Con reloj por persona, la cortesía por la red (`bankLagMs`) sale entera unas pocas veces por partida: con el reloj a cero no se puede seguir jugando deprisa. */
+const LAG_TIMES = 3;
 
 export function createEngine(game, { config, seats = [], starter = null, count, rnd, now, times, notes = () => null, saved = null }) {
   const clockOf = game.clock?.(saved?.config ?? config) ?? { kind: 'turn' };
@@ -35,7 +37,9 @@ export function createEngine(game, { config, seats = [], starter = null, count, 
     windows: {}, news: [], newsMs: 0, lockUntil: 0, roundKey: null, alarmAt: null, touched: false,
     resting: each(false), gone: each(false), idle: each(0),
     off: each(null), shown: each(false), budget: each(times().absentTurnMs),      // sin conexión desde · los demás ya lo ven · lo que aún se le espera en su turno, en toda la partida
+    lag: each(times().bankLagMs * LAG_TIMES),      // reloj por persona: la cortesía por la red que le queda en toda la partida
     paused: null,                    // { why: 'alone'|'restart', at, left, since, dueAt }
+    aloneSince: null,                // con reloj por persona o sin reloj la mesa no se para: desde cuándo queda una sola persona
     expected: null, emptySince: null, startedAt: now(), stoppedMs: 0, trace: [],
   };
 
@@ -69,13 +73,19 @@ export function createEngine(game, { config, seats = [], starter = null, count, 
     clock.endsAt = at + t.budget[clock.seat];
     return true;
   }
-  const leftOf = (clock) => (clock.endsAt === null ? clock.ms : Math.max(0, clock.endsAt - now()));
+  /** ¿Gasta el reloj de alguien? */
+  const banked = (clock) => Boolean(t.bank && clock && clock.seat !== null && !clock.apart);
+  /** Con reloj por persona, lo que se tarda en ver la jugada anterior no se cuenta, pero tampoco suma: jugando muy deprisa no se gana tiempo. */
+  const leftOf = (clock) => (clock.endsAt === null ? clock.ms : Math.min(banked(clock) ? clock.ms : Infinity, Math.max(0, clock.endsAt - now())));
 
-  function setClock({ seat, kind, ms, own = false }) {
-    const { gameScale, askHereMs, giveUpMs } = times(), from = t.lockUntil, free = seat !== null && clockOf.kind === 'none';
-    if (t.clock?.seat !== seat) t.touched = false;
-    const total = Math.round(seat !== null && t.bank ? t.bank[seat] : ms * gameScale);
-    t.clock = { seat, kind, own, ms: total, endsAt: free ? null : from + total, held: null, askAt: free ? from + askHereMs : null, loseAt: free ? from + giveUpMs : null };
+  const lagOf = (seat) => t.lag?.[seat] ?? times().bankLagMs;
+
+  /** `apart`: con reloj por persona, esta espera lleva su propio tiempo (`ms`) y no gasta el de nadie. */
+  function setClock({ seat, kind, ms, own = false, apart = false }) {
+    const { gameScale, askHereMs, giveUpMs, slowMs } = times(), from = t.lockUntil, free = seat !== null && clockOf.kind === 'none', same = t.clock?.seat === seat;
+    if (!same) t.touched = false;
+    const total = Math.round(seat !== null && t.bank && !apart ? t.bank[seat] : ms * gameScale);
+    t.clock = { seat, kind, own, apart, ms: total, endsAt: free ? null : from + total, held: null, askAt: free ? from + askHereMs : null, loseAt: free ? from + giveUpMs : null, slowAt: !free ? null : same ? t.clock.slowAt ?? null : from + slowMs };
     if (t.paused) { t.paused.left = total; t.clock.endsAt = null; } else hold();
   }
 
@@ -91,14 +101,15 @@ export function createEngine(game, { config, seats = [], starter = null, count, 
     const { at, left } = t.paused, away = now() - at, { clock } = t;
     t.paused = null;
     t.expected = null;
+    t.aloneSince = clockOf.kind !== 'turn' && all.filter(isActive).length < 2 ? now() : null;
     t.stoppedMs += away;
     t.lockUntil = now();
     for (const w of Object.values(t.windows)) { w.from += away; w.endsAt += away; }
     if (t.alarmAt !== null) t.alarmAt += away;
-    if (clock.loseAt !== null) Object.assign(clock, { askAt: now() + times().askHereMs, loseAt: now() + times().giveUpMs });
+    if (clock.loseAt !== null) Object.assign(clock, { askAt: now() + times().askHereMs, loseAt: now() + times().giveUpMs, slowAt: clock.slowAt == null ? null : clock.slowAt + away });
     else {
       const ms = clock.seat === null ? left : Math.max(left, times().resumeTurnMs);
-      if (t.bank && clock.seat !== null) t.bank[clock.seat] = ms;
+      if (t.bank && clock.seat !== null && !clock.apart) t.bank[clock.seat] = ms;
       clock.endsAt = now() + ms;
       clock.ms = Math.max(clock.ms, ms);
     }
@@ -119,7 +130,7 @@ export function createEngine(game, { config, seats = [], starter = null, count, 
       else if (!waiting || due) { Object.assign(t.paused, { why: 'alone', since: now(), dueAt: null }); t.expected = null; count.seq += 1; }
       return;
     }
-    if (clockOf.kind !== 'turn') return;
+    if (clockOf.kind !== 'turn') { t.aloneSince = here === 1 ? t.aloneSince ?? now() : null; return; }      // sin nadie no cuenta: que quien vuelva primero no pueda terminar en el acto
     if (!t.paused && here < 2) pause('alone');
     else if (t.paused && here >= 2) resume();
   }
@@ -141,19 +152,20 @@ export function createEngine(game, { config, seats = [], starter = null, count, 
     };
     const { end, key, next, open, ring, anim } = asked ? ask() : sure(ask);
 
-    const before = t.clock;
+    const before = t.clock, same = next && before && next.seat === before.seat && next.kind === before.kind;
     if (next && before && (next.seat !== before.seat || next.kind !== before.kind)) turn = true;        // ya no vale lo que se estuviera pensando
     if (turn && before) {
       endHold();
-      if (t.bank && before.seat !== null) { if (!t.paused) t.bank[before.seat] = leftOf(before); if (mover === before.seat) t.bank[before.seat] += clockOf.incMs * gameScale; }
+      if (banked(before)) { if (!t.paused && t.lag) t.lag[before.seat] = Math.max(0, lagOf(before.seat) - Math.max(0, now() - before.endsAt)); t.bank[before.seat] = t.paused ? t.paused.left : leftOf(before); if (mover === before.seat) t.bank[before.seat] += clockOf.incMs * gameScale; }
     }
+    if (end && !turn && banked(before)) t.bank[before.seat] = t.paused ? t.paused.left : leftOf(before);      // rendirse o acordar tablas también para el reloj
     t.state = state;
     count.seq += 1;
-    if (turn) count.turnSeq += 1;
+    if (turn && !(same && mover === null && clockOf.kind === 'none')) count.turnSeq += 1;      // sin reloj, tarda y le sigue tocando: lo que ya haya mandado vale
     t.news.push(...events);
     t.newsMs += anim;
     t.lockUntil = Math.min(Math.max(t.lockUntil, now()), now() + LEAD_MS) + anim;
-    if (end) { Object.assign(t, { clock: null, windows: {}, alarmAt: null, paused: null, emptySince: null }); notes(out.notes ?? []); return; }
+    if (end) { Object.assign(t, { clock: null, windows: {}, alarmAt: null, paused: null, emptySince: null, aloneSince: null }); notes(out.notes ?? []); return; }
     if (ring !== undefined) { t.roundKey = key; t.alarmAt = ring === null ? null : t.lockUntil + Math.round(ring * gameScale); }
     if (next.seat === null) t.alarmAt = null;
     if (turn || !before) setClock(next);
@@ -216,8 +228,12 @@ export function createEngine(game, { config, seats = [], starter = null, count, 
     for (const [key, w] of Object.entries(t.windows)) { if (w.queue.length) add(w.from, () => sure(() => t.windows[key] && collect(key))); else add(w.endsAt, () => closeWindow(key)); }
     if (t.alarmAt !== null) add(t.alarmAt, () => { const out = sure(() => game.alarm(t.state, rnd)); t.alarmAt = null; note('alarma'); commit(out); });
     const { clock } = t;
+    // Sin reloj, mucho rato con la misma jugada, aunque dé señales: que lo sepa el juego (§5.3 de AJEDREZ). Una vez por jugada
+    if (clock.slowAt != null) add(clock.slowAt, () => { clock.slowAt = null; const out = sure(() => game.slow?.(t.state, clock.seat)); if (out) { note('tarda', clock.seat); commit(out); } });
+    // Sin nadie conectado no pierde nadie por tiempo: si vuelve alguien, cuenta lo que haya corrido; si no, 'empty'
+    if (t.emptySince !== null && banked(clock)) return list.sort((a, b) => a.at - b.at);
     if (clock.askAt !== null) add(clock.askAt, runOut);
-    else if (clock.endsAt !== null) add(clock.endsAt + (clock.held || clock.seat === null || clockOf.kind === 'none' ? 0 : bankLagMs), runOut);      // cortesía por la red
+    else if (clock.endsAt !== null) add(clock.endsAt + (clock.held || clock.seat === null || clockOf.kind === 'none' ? 0 : banked(clock) ? Math.min(bankLagMs, lagOf(clock.seat)) : bankLagMs), runOut);      // cortesía por la red
     return list.sort((a, b) => a.at - b.at);
   }
   function tick() {
@@ -261,15 +277,23 @@ export function createEngine(game, { config, seats = [], starter = null, count, 
     if (t.clock?.seat !== seat) return;
     t.touched = true;
     if (t.clock.loseAt === null || t.paused) return;
+    awake();
+    const out = sure(() => game.here?.(t.state, seat));            // si el juego había dicho algo a los demás, que lo quite
+    if (out) commit(out);
+  }
+  /** Sin reloj, quien tiene el turno da señales: vuelve a contar desde ahora. */
+  function awake() {
     const { askHereMs, giveUpMs } = times();
     if (t.clock.askAt === null) count.seq += 1;                    // sigue ahí: se quita la pregunta
     Object.assign(t.clock, { askAt: now() + askHereMs, loseAt: now() + giveUpMs, endsAt: null });
   }
 
+  const aloneSince = () => (t.paused ? (t.paused.why === 'alone' ? t.paused.since : null) : t.aloneSince ?? null);
   /** Quien no está deja la partida hasta que se acabe. Con `seat`, lo ha pedido esa persona («Terminar aquí»), y ya se puede. */
   function finish(seat = null) {
     if (seat !== null) {
-      if (t.paused?.why !== 'alone' || now() < t.paused.since + times().aloneFinishMs) throw fail('not_now');
+      const since = aloneSince();
+      if (since === null || now() < since + times().aloneFinishMs) throw fail('not_now');
       if (t.resting[seat]) { unrest(seat); if (!t.paused) return; }
     }
     note('termina', seat);
@@ -287,7 +311,7 @@ export function createEngine(game, { config, seats = [], starter = null, count, 
       // tenía algo guardado en contra y juega sin haber avisado: primero se cobra eso (no mueve turnSeq) y luego sale su jugada
       for (const [key, w] of Object.entries(t.windows)) if (w.seat === seat && w.queue.length) collect(key);
     } else {
-      if (t.paused) return { ok: false, why: 'not_now' };
+      if (t.paused && !game.anytime?.includes(move.type)) return { ok: false, why: 'not_now' };
       if (move.window !== undefined) {
         const w = typeof move.window === 'string' && Object.hasOwn(t.windows, move.window) ? t.windows[move.window] : null;
         if (!w) return { ok: false, why: 'late' };
@@ -305,6 +329,7 @@ export function createEngine(game, { config, seats = [], starter = null, count, 
     }
     if (!loose) t.touched = true;
     commit(out, { turn: !loose, mover: seat, asked: true });
+    if (loose && t.clock?.seat === seat && t.clock.loseAt !== null) awake();
     return { ok: true };
   }
 
@@ -335,12 +360,12 @@ export function createEngine(game, { config, seats = [], starter = null, count, 
 
   const phase = () => (over() ? 'finished' : t.paused ? 'paused' : 'playing');
   function view(seat) {
-    const { clock, paused } = t, secret = clock?.own && clock.seat !== seat, bank = t.bank && t.bank.map((ms, i) => Math.round(clock?.seat === i ? (paused ? paused.left : leftOf(clock)) : ms));
+    const { clock, paused } = t, secret = clock?.own && clock.seat !== seat, bank = t.bank && t.bank.map((ms, i) => Math.round(clock?.seat === i && banked(clock) ? (paused ? paused.left : leftOf(clock)) : ms));
     return {
       // `own`: cuánto tiempo tiene dice algo que solo sabe esa persona (en cálculo, su nivel). A los demás, sin hora ni segundos
       clock: clock && { seat: clock.seat, kind: clock.kind, endsAt: secret ? null : clock.endsAt, ms: secret ? 0 : paused ? paused.left : clock.held ? t.budget[clock.seat] : clock.ms, bank },
       windows: Object.entries(t.windows).filter(([, w]) => !w.quiet || w.seat === seat).map(([key, w]) => ({ key, seat: w.seat, from: w.from, until: w.endsAt })),
-      alarmAt: paused ? null : t.alarmAt, alone: paused?.why === 'alone' ? { since: paused.since, canFinishAt: paused.since + times().aloneFinishMs } : null,
+      alarmAt: paused ? null : t.alarmAt, alone: aloneSince() !== null ? { since: aloneSince(), canFinishAt: aloneSince() + times().aloneFinishMs } : null,
       state: game.view(t.state, seat),
     };
   }

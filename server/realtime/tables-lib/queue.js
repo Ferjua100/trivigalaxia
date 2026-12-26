@@ -3,12 +3,12 @@
 //
 //   tb_queue { state: 'searching', game, variants, since, waiting: { classic: 2, calc: 0 } }     `waiting`: cuánta OTRA gente jugaría a cada una
 //   tb_queue { state: 'out', reason }      left · replaced (otra pestaña) · not_allowed · mode_off · tables_full.   Al encontrar mesa llega el `tb_room`
-import { S2C, TABLE_TIMES } from '../../../shared/clasicos/online.js';
-
-const FULL = TABLE_TIMES.queueFull;
+import { S2C } from '../../../shared/clasicos/online.js';
 
 export function createQueue(hub) {
   const { ctx } = hub;
+  /** Con cuántas personas se empieza sin esperar más, y las que se sientan como mucho: las de siempre en ese juego (cartas, 4; ajedrez, 2). */
+  const fullOf = (game) => hub.games[game].seats.usual;
   /** @type {Map<string, { key: string, userId: number, conn: object, game: string, variants: string[], since: number }>} */
   const queue = new Map();
   /** Quien buscaba al actualizarse el juego: vuelve a la cola solo si se conecta a tiempo. key → { game, variants, since, savedAt } */
@@ -38,7 +38,7 @@ export function createQueue(hub) {
   /** El grupo más grande que se puede hacer; a igual tamaño, el de quien más lleva esperando y, si a todos les da igual, la normal. */
   function bestGroup(game) {
     const list = inGame(game);
-    return hub.variantsOf(game).map((variant) => ({ variant, group: takers(list, variant).slice(0, FULL) }))
+    return hub.variantsOf(game).map((variant) => ({ variant, group: takers(list, variant).slice(0, fullOf(game)) }))
       .reduce((best, one) => (one.group.length > best.group.length || (one.group.length === best.group.length && one.group[0]?.since < best.group[0]?.since) ? one : best));
   }
   /** Hace las mesas que se puedan de `min` personas como poco, y deja corriendo el tiempo de las que esperan. */
@@ -78,14 +78,14 @@ export function createQueue(hub) {
     hub.gameFor(game, conn);
     const user = hub.freshUser(conn);
     hub.assertAllowed(user, 'quick');
-    hub.assertOn();
+    hub.assertOn(game);
     hub.releaseSeat(conn.key, { keepQueue: true });
     const mine = queue.get(conn.key), entry = { key: conn.key, userId: user.id, conn, game, variants, since: mine?.game === game ? mine.since : since };
     if (mine && mine.conn !== conn) out(mine.conn, 'replaced');
     queue.set(conn.key, entry);
     if (mine && mine.game !== game) { schedule(mine.game); notifyAll(mine.game); }
     tell(conn, searching(entry));                 // antes de juntarlos: es la respuesta a esta petición
-    form(game, FULL);
+    form(game, fullOf(game));
     notifyAll(game, entry);
   }
   /** @returns {boolean} si estaba en la cola */
@@ -110,7 +110,10 @@ export function createQueue(hub) {
   return {
     join, leave, rejoin, size: () => queue.size, out: (conn) => out(conn, 'left'),
     statusOf(key) { const entry = queue.get(key); return entry ? { game: entry.game, variants: entry.variants, since: entry.since } : null; },
-    leaveAll(reason) { for (const key of [...queue.keys()]) leave(key, reason); expected.clear(); },
+    leaveAll(reason, off = () => true) {
+      for (const [key, { game }] of [...queue]) if (off(game)) leave(key, reason);
+      for (const [key, { game }] of [...expected]) if (off(game)) expected.delete(key);
+    },
     /** Se ha cerrado su conexión: fuera, sin tiempo de gracia. */
     dropConnection(conn) {
       const entry = queue.get(conn.key);

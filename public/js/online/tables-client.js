@@ -203,7 +203,7 @@ export const tables = {
   /** Sin conexión también se sale: se le dice al servidor en cuanto vuelva. */
   async leave() {
     const code = room?.code ?? lastSession?.table?.code ?? null;
-    if (ws.status !== 'open') { leaveLater = code; updating = null; setRoom(null); return; }
+    if (ws.status !== 'open') { leaveLater = code; updating = null; if (lastSession) lastSession = { ...lastSession, table: null }; setRoom(null); return; }      // y los menús ya no ofrecen volver
     await request(C2S.leave);
   },
   config: (patch) => roomOf(request(C2S.config, { patch })),

@@ -33,7 +33,7 @@ export function createViews(hub) {
   function finalOf(room, member) {
     const { winners, reason } = room.engine.over(), { table, moments, calc } = summaryOf(room, member.seat);
     return {
-      winners, reason, ...table, moments: moments ?? [],
+      winners, reason, ...(room.engine.t.bank && { bank: room.engine.t.bank.map(Math.round) }), ...table, moments: moments ?? [],
       you: member.seat === null ? null : { paid: member.prize?.paid ?? { play: false, win: false, why: null }, rewards: member.prize?.rewards ?? emptyRewards(), calc: calc ?? null },
     };
   }
@@ -53,7 +53,7 @@ export function createViews(hub) {
     const seat = hub.seats.get(conn.key), phase = seat?.room.phase;
     return {
       t: S2C.session, now: ctx.now(), table: seat ? { code: seat.room.code, game: seat.room.game, phase: phase === 'playing' ? seat.room.engine.phase() : phase } : null,
-      queue: hub.queue.statusOf(conn.key), invites: hub.invites.pendingFor(conn.userId),
+      queue: hub.queue.statusOf(conn.key), invites: hub.invites.pendingFor(conn.userId, conn.tables),
     };
   }
   /** Lo que ve quien escribe el código, antes de entrar. `watch`: ahora mismo se puede mirar. */

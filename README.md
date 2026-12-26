@@ -28,6 +28,7 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
 - **Clásicos, un tercer juego con la misma cuenta**: juegos de mesa en línea. El primero es **«La Última Carta»**, de cuatro colores, de 2 a 8 personas: con un código, invitando a amigos o en partida rápida. Se puede jugar normal o
   **con cálculo mental**: cada carta lleva una operación de su curso (de 1.º a 6.º), y para que valga hay que resolverla. Quien falla ve la solución y un truco; luego se pueden repasar las que se resisten, y el profe
   ve en Seguimiento qué operaciones y qué casillas de la tabla de multiplicar cuestan más. Se elige cada regla de la casa. El profe puede apagarlo entero desde su panel.
+  El segundo es el **Ajedrez** de siempre, de dos en dos y entre dos aparatos: con reloj o sin él, con ayudas o como en un torneo, y se puede dejar para otro día. Quien no sabe tiene 12 lecciones y 60 retos.
 - **26 planetas** y **15.873 preguntas**. En 24 planetas hay 400 de texto (9.600 en total), 100 de cada dificultad, y
   además 2.607 **con imagen** (unas 100 por planeta, más en las fáciles, y 200 en Tictac y en Hucha): dibujos, mapas,
   relojes, gráficos… El 23, el **Planeta Banderas**, tiene 400 preguntas sobre las banderas del mundo, casi todas con
@@ -308,6 +309,7 @@ Documentación:
 | [docs/CLIENT.md](docs/CLIENT.md) | cómo está organizado el cliente web |
 | [docs/CRUCIGRAMAS.md](docs/CRUCIGRAMAS.md) | los crucigramas: reglas, bancos de palabras, montaje, premios, online y envíos |
 | [docs/CLASICOS.md](docs/CLASICOS.md) | los clásicos: reglas de La Última Carta, cálculo mental, mesas en línea, premios y datos |
+| [docs/AJEDREZ.md](docs/AJEDREZ.md) | el ajedrez: mensajes, relojes, dejarla para otro día, premios, lecciones y retos |
 | [docs/DEPLOY.md](docs/DEPLOY.md) | puesta en marcha, copias de seguridad y mantenimiento |
 
 ## Tests

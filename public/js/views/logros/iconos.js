@@ -43,11 +43,14 @@ const POR_LOGRO = {
   'clasicos-primera': 'juegos', 'clasicos-partidas': 'recargar', 'clasicos-ganar': 'trofeo', 'clasicos-avisar': 'altavoz-voz', 'clasicos-pillar': 'ojo',
   'clasicos-farol': 'buscar', 'clasicos-comodin': 'estrella', 'clasicos-mesa-llena': 'sala', 'clasicos-calculo': 'cerebro', 'clasicos-seguidas': 'rayo',
   'clasicos-sin-fallo': 'corona', 'clasicos-tablas': 'cuadrado', 'clasicos-y-tu': 'ayuda', 'clasicos-domar': 'escudo', 'clasicos-variado': 'mochila',
+  // ajedrez
+  'ajedrez-primera': 'juegos', 'ajedrez-partidas': 'recargar', 'ajedrez-mate': 'corona', 'ajedrez-enroque': 'escudo', 'ajedrez-coronar': 'flecha-arriba',
+  'ajedrez-caballo': 'estrella', 'ajedrez-paso': 'rayo', 'ajedrez-lecciones': 'cerebro', 'ajedrez-retos': 'buscar', 'ajedrez-repasar': 'ojo',
 };
 
 const POR_CATEGORIA = {
   aciertos: 'cerebro', habilidad: 'rayo', campana: 'aventura', modos: 'jugar', online: 'online',
-  coleccion: 'mochila', constancia: 'fuego', social: 'amigos', crucigramas: 'crucigrama', clasicos: 'juegos',
+  coleccion: 'mochila', constancia: 'fuego', social: 'amigos', crucigramas: 'crucigrama', clasicos: 'juegos', ajedrez: 'corona',
 };
 
 /** Nombre del icono del arte para un logro. */

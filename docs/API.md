@@ -38,7 +38,7 @@ en qué orden en cada pantalla. El resto del documento es la referencia de cada 
 | 20.2 | [Juego online](#202-presencia-salas-emparejamiento-y-partida-online) | 20.2.1 ideas clave · 20.2.2 `session` · 20.2.3 instantánea `room` · 20.2.4 estados · 20.2.5 final de partida · 20.2.6 Batalla rápida · 20.2.7 sala privada · 20.2.8 modo clase · 20.2.9 contestar y emotes · 20.2.10 presencia · 20.2.11 salir y reconectar · 20.2.12 **referencia de todos los mensajes** · 20.2.13 errores · 20.2.14 REST `/api/online` · 20.2.15 REST `/api/class-reports` · 20.2.16 tiempos · 20.2.17 guía del cliente online |
 | 21 | [Mis clases](#21-mis-clases-apigroups) | `/api/groups`: clases del profe, código y alumnos, deberes (`homework`), seguimiento (`progress`), y `mine` / `join` del alumno; aviso WS `homework_new` |
 | 22 | [Panel del profe](#22-panel-del-profe-apiteacher) | `/api/teacher/control`: encender y apagar planetas, modos, dificultades y preguntas con sonido en todo el juego; `store-packs` (paquetes en la tienda) y `gifts` (monedas de premio); `control` en `/api/me`; avisos WS `control_changed` y `gift_new` |
-| 27 | [Clásicos](#27-clásicos-apiclassics-y-websocket) | `/api/classics`: `me`, `review`, `back`; `GET /api/groups/:id/calc`; mensajes `tb_…` |
+| 27 | [Clásicos](#27-clásicos-apiclassics-y-websocket) | `/api/classics`: `me`, `review`, `back`, `chess/…` (ajedrez); `GET /api/groups/:id/calc` y `/chess`; mensajes `tb_…` |
 | 23 | [Crucigramas](#23-crucigramas-apicrosswords) | `/api/crosswords`: resumen, mapas, `daily`, jugadas (`plays`: `word`, `help`, `secret`) y ayudas (`helps`, `helps/buy`) |
 | 24 | [Guías](#24-guías-apiguides) | `GET /api/guides`, `choose`, `seen`; se compran por `/api/shop/buy` |
 
@@ -744,7 +744,7 @@ claves**:
 | `helpGifts` | lista | lo mismo con ayudas de crucigramas: `[{ "id": 4, "help": "column", "amount": 3, "reason": "trabajo" }]` | `POST /api/me/gifts/seen` con `helpIds` |
 | `levelNews` | `null` u objeto | la novedad del Camino de niveles que aún no ha visto: lo que recibió su cuenta al llegar el Camino (ver abajo) | `POST /api/me/level-news/seen` |
 | `crosswords` | `null` u objeto | `null` si el servidor no tiene crucigramas; si los tiene, `{ "daily": "todo", "streak": 4, "sends": 2 }` (`daily`: `todo`, `started`, `done` o `null`) | jugar el del día y mirar los envíos (§23) |
-| `classics` | `null` u objeto | `null` si el servidor no tiene Clásicos; si los tiene, `{ "games": ["cards"], "table": null }`; `table`: `{ "code": "7QKMP", "game": "cards" }` si tiene sitio en una mesa viva | salir de la mesa o terminarla (§27) |
+| `classics` | `null` u objeto | `null` si el servidor no tiene Clásicos; si los tiene, `{ "games": ["cards", "chess"], "table": null }`; `table`: `{ "code": "7QKMP", "game": "cards" }` si tiene sitio en una mesa viva | salir de la mesa o terminarla (§27) |
 | `guides` | `null` u objeto | guías conseguidos que aún no se le han celebrado, todos juntos: `{ "ids": ["cometa", "olmo"], "before": true }` (§24) | `POST /api/guides/seen` |
 
 Si el cálculo de un aviso fallara en el servidor, esa clave valdría `null` (trátalo como «sin aviso»).
@@ -5599,13 +5599,28 @@ una mesa, en `public/dev/clasicos-ejemplos.js`. Aquí, lo mínimo. Todas requier
 
 Cada reverso: `{ id, owned, howTo, progress: { value, goal } | null }`, y `byTeacher: true` si solo lo tiene por ser cuenta de profe.
 
+### Ajedrez (`/api/classics/chess`)
+
+El contrato, en docs/AJEDREZ.md: §4 (mensajes de la mesa), §8.3 (esto), §9 (premios) y §10 (el profe).
+
+| Método y ruta | Cuerpo | Responde |
+|---|---|---|
+| `GET /api/classics/chess/content` | | las 12 lecciones y los 60 retos. Con `ETag` |
+| `GET /api/classics/chess/me` | | `{ games, open, learned, stats: { games, lessons, mates, takes } }`: todas las guardadas para seguir y las 20 últimas acabadas, de la más reciente a la más antigua; cuántas hay guardadas, y lo aprendido. Cada partida: `{ id, endedAt, rival: { id, name } \| null, color, result, reason, time, help, plies, reviewed }`. `mates` y `takes` son retos resueltos |
+| `GET /api/classics/chess/games/:id` | | la misma, con `moves`. `404` si no es suya |
+| `POST /api/classics/chess/games/:id/reviewed` | | `{ first }`: la ha repasado hasta el final |
+| `POST /api/classics/chess/learned` | `{ id, answers }` | `{ first, rewards }`. El servidor rehace la lección o el reto con las respuestas: si no sale, `400` y no se apunta. Paga la primera vez. 30 por minuto |
+| `GET /api/groups/:id/chess?days=7\|30\|all` | | «Ajedrez» de la clase, para su profe: lecciones, retos y partidas terminadas de cada cual, y la lección que menos gente ha hecho. Sin resultados ni rivales |
+
+Con el ajedrez apagado (`modes.classics` o `modes.chess`), `content` y `learned` responden `403 locked` `{ reason: "mode_off" }`; las partidas siguen siendo suyas. Las lecciones y los retos no piden permiso para jugar en línea.
+
 ### Por WebSocket
 
-Mensajes `tb_…` por el mismo `/ws` (§20), solo con cuenta y con la conexión abierta con `mesas=1`; sin eso, `client_outdated`. Todos los del cliente llevan `rid`, que vuelve en la respuesta, y repetir uno con el
+Mensajes `tb_…` por el mismo `/ws` (§20), solo con cuenta y con la conexión abierta con `mesas=2`; sin eso, `client_outdated`. Con `mesas=1` (una pestaña de antes del ajedrez) solo valen las cartas. Todos los del cliente llevan `rid`, que vuelve en la respuesta, y repetir uno con el
 mismo `rid` no lo hace dos veces. Las jugadas (`tb_act`) llevan además `turnSeq`: una de un turno que ya ha pasado se contesta con el error `stale` y no cambia nada. «¡Última!» y «¡Te pillé!» van sueltas, sin turno: si llegan tarde, `tb_did { ok: false, why: "late" }`.
 El estado llega siempre entero en `tb_room`, **hecho para cada persona**: las cartas de los demás son un número, las operaciones solo llegan a quien tiene la carta, y el nivel de cálculo de cada cual no sale nunca a los demás.
-Errores propios: los de docs/CLASICOS.md §6.7 (`tables_full`, con 120 mesas a la vez, entre ellos). Con el juego apagado (`modes.classics`), `403 locked` `{ reason: "mode_off", mode: "classics" }`.
+Errores propios: los de docs/CLASICOS.md §6.7 (`tables_full`, con 120 mesas a la vez, entre ellos). Con el juego apagado, `403 locked` `{ reason: "mode_off", mode }`: `classics` son todos; `cards` y `chess`, cada uno el suyo.
 
 **En otras respuestas**: `GET /api/online/rooms/:code?juegos=1&tablero=1&mesas=1` encuentra también estas mesas (`{ game: "cards", hub: "tables", phase, seats, max, watch, name }`); sin `mesas=1`, una de ellas responde
-`409 client_outdated`. `already_in_room` lleva `details.game`, para volver a la partida abierta. `profile.classics` (`{ played, won, calcRight, bestCalcStreak }`) solo para uno mismo y sus amistades (§15), y `GET /api/stats` lleva
+`409 client_outdated`. `already_in_room` lleva `details.game`, para volver a la partida abierta. `profile.classics` (`{ played, won, calcRight, bestCalcStreak }`, de las cartas, y `chess: { games, lessons, mates, takes }` si hay algo de ajedrez) solo para uno mismo y sus amistades (§15), y `GET /api/stats` lleva
 `classics`. Marcas de `POST /api/me/flags`: `classicsCardsSeen` y `classicsCalcSeen`. En los ajustes, `classicsBack`.

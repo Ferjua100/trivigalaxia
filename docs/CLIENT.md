@@ -587,8 +587,8 @@ algo que no tenía, ni se abre («Esta pantalla se ha mareado», y «Reintentar�
 
 Hay **un solo mecanismo** para evitarlo, el de la versión de las pantallas:
 
-- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'12'`: guías, `'6'`; El Gran Viaje, `'7'`; tocar el mapa, `'8'`; crucigramas gigantes y experto, `'9'`; poner el reloj y pagar, `'10'`, docs/HACER.md; los ocho mapas nuevos de crucigramas, `'11'`; y los Clásicos, `'12'`) y `core/routes.js` pide cada pantalla con ella:
-  `/js/views/<archivo>.js?v=12`.
+- `shared/version.js` exporta `VIEWS_VERSION` (ahora `'13'`: guías, `'6'`; El Gran Viaje, `'7'`; tocar el mapa, `'8'`; crucigramas gigantes y experto, `'9'`; poner el reloj y pagar, `'10'`, docs/HACER.md; los ocho mapas nuevos de crucigramas, `'11'`; los Clásicos, `'12'`; y el ajedrez, `'13'`) y `core/routes.js` pide cada pantalla con ella:
+  `/js/views/<archivo>.js?v=13`.
 - El servidor (`mountStatic` en `server/index.js`) solo sirve `/js/views/<archivo>.js` a quien la pide con la versión de ahora. A
   quien la pide con otra, o sin ninguna, le contesta con un módulo de dos líneas que pinta `NewVersion()` (`ui/update.js`, §6):
   **«Hay una versión nueva del juego · Recarga la página para seguir jugando. No pierdes nada.»** y el botón **«Recargar»**. Ese
@@ -672,6 +672,11 @@ Tres juegos (Trivial, Crucigramas y Clásicos) con la misma cuenta. El registro 
   estuviera a medias tras un corte, con el mismo `rid`. No se adelanta nada en la pantalla: la jugada se ve cuando la mesa la da por buena.
 - `views/clasicos-sala.js` es el armazón y cambia entre `espera.js`, `mesa.js` y `final.js`. Lo que se abre solo (los dibujos de la primera vez) espera a `onShow`: al cambiar de pantalla se cierran los avisos.
 - **Nada de `shared/clasicos/calculo.js` en `public/`**: ahí están los resultados, los trucos y los peldaños. Lo vigila `tests/unit/clasicos-contrato.test.js`.
+- **Ajedrez** (docs/AJEDREZ.md §14): sus pantallas están en `views/ajedrez/`; los `views/ajedrez*.js` son de una línea y solo abren la suya. `clasicos-crear`, `-cola` y `-sala` eligen por el nombre del juego (`room.game`).
+  `mountBoard` (`views/ajedrez/tablero.js`) es el único tablero: mesa, final, repasar, lecciones y retos. El cliente usa las reglas de `shared/clasicos/ajedrez/` para enseñar a dónde se puede ir; quien da por buena una jugada es el servidor.
+- En la mesa de ajedrez **nada de `:has()` que dependa de lo que hay dentro del tablero**: cada marca que se pone haría repasar los estilos de toda la sala. Se marca con una clase o un `data-` desde el código (`data-juego`, `.con-botones`).
+- Lo que se promete antes de salir o de terminar sale de `ifLeaves()` (`views/ajedrez/voz.js`), que echa la misma cuenta que el servidor. No se escribe a mano en otro sitio.
+- Muestra de la mesa de ajedrez: `/dev/ajedrez-mesa.html`, con los ejemplos de `dev/ajedrez-ejemplos.js`. Las direcciones que admite, en la cabecera de `dev/ajedrez-mesa.js`.
 - Muestras sin servidor: `/dev/clasicos.html` (las pantallas) y `/dev/clasicos-mesa.html` (la mesa, con los 33 ejemplos de `dev/clasicos-ejemplos.js`), con `node tools/dev-static.mjs`.
 
 ### 4.11 `art.js` y `fallback.js`

@@ -1,5 +1,6 @@
 // Clásicos · PARTIDA RÁPIDA · #/clasicos/cartas/rapida (contrato: docs/CLASICOS.md §7)
 //
+// La de La Última Carta; la del ajedrez (#/clasicos/ajedrez/rapida) es ajedrez/cola.js, y se abre desde aquí.
 // Se busca con gente de verdad: ni bots ni fingir que se busca. Sale puesto «Me da igual», porque con poca gente partir la cola hace que nadie se
 // encuentre. A los 20 s, si solo hay gente en la otra, se ofrece; al minuto sin nadie, crear una sala e invitar. Salir de aquí saca de la cola.
 import { h, mount, fmtTime } from '/js/core/dom.js';
@@ -21,7 +22,9 @@ const KEY = 'tg:clasicos:rapida';
 const remembered = () => { try { const v = sessionStorage.getItem(KEY); return WANT.some((w) => w.value === v) ? v : 'any'; } catch { return 'any'; } };
 
 export default async function view(ctx) {
-  if (!gameBySlug(ctx.params.juego)) { ctx.navigate('/clasicos', { replace: true }); return h('div'); }
+  const game = gameBySlug(ctx.params.juego)?.id;
+  if (!game) { ctx.navigate('/clasicos', { replace: true }); return h('div'); }
+  if (game === 'chess') return (await import('./ajedrez/cola.js')).default(ctx);
   await claCss();
   const me = ctx.session.me ?? {};
   let want = remembered(), state = 'connecting', leaving = false, joining = false, offer = '', since = 0, tip = Math.floor(Math.random() * TIPS.length), lumi = null;

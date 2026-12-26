@@ -5,6 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gameDay, gameWeek } from '../../server/lib/dates.js';
+import { chessMatch, player } from '../ajedrez-datos-kit.js';
 import { startTestServer, TEST_ADULT_PASSWORD, TEST_PASSWORD } from '../helpers.js';
 
 const MINUTE = 60_000;
@@ -225,6 +226,9 @@ function fillEveryTable(srv, user, friend) {
   services.classics.noteCalc(user.id, { skill: 'tablas', key: '7x8', fact: '7x8', level: 3, op: { kind: 'tablas', skill: 'tablas', a: 7, b: 8, text: '7 × 8', result: 56, key: '7x8', n: 6 }, ok: false, late: false, ms: 900 });
   services.classics.saveTrack(user.id, { base: 3, level: 3, step: 2 });
   services.classics.settle({ gameId: `partida-${user.id}`, game: 'cards', variant: 'calc', durationMs: 300_000, reason: 'empty', winners: [], people: [{ userId: user.id, seat: 0, acts: 8 }, { userId: friend.id, seat: 1, acts: 8 }] });
+  // el ajedrez, con una partida entre los dos y una lección (docs/AJEDREZ.md §8)
+  services.classics.settle(chessMatch([player(user, 'w'), player(friend, 'b')]));
+  run('INSERT INTO chess_learned (user_id, item, at) VALUES (?, ?, ?)', user.id, 'peon', now);
   services.activity.recordAnswer({ userId: user.id, questionId: 'alfa-1-001', packId: 'alfa', difficulty: 1, correct: false, ms: 900, streak: 0, mode: 'classic', online: false });
   services.activity.recordGame({ userId: user.id, mode: 'classic', packIds: ['alfa'], difficulty: 1, correct: 7, total: 10, score: 800, maxStreak: 4 });
   run("INSERT INTO custom_images (id, user_id, type, w, h, bytes, created_at, data) VALUES (?, ?, 'image/jpeg', 40, 40, 4, ?, x'ffd8ffd9')", user.id.toString(16).padStart(32, '0'), user.id, now);
@@ -396,8 +400,8 @@ test('borrar la cuenta: pide la contraseña y lo borra todo, tabla por tabla', a
   assert.equal((await srv.client().get(`/api/auth/available?username=${user.username}`)).body.available, true);
   assert.throws(() => srv.services.questions.pickQuestions({ userId: user.id, packIds: [ids.pack.packId], count: 1 }), { code: 'not_found' });
 
-  // Al amigo no le falta nada (salvo la amistad con la cuenta borrada, y cuántas partidas de dos han hecho hoy a los clásicos: una fila de cada lado).
+  // Al amigo no le falta nada (salvo la amistad con la cuenta borrada, y cuántas partidas de dos han hecho hoy a los clásicos: una fila de cada lado). Su partida de ajedrez sigue, sin el nombre: la que se va es la de la otra persona.
   const friendAfter = rowsPerTable(srv.db, friend.id, extra(friendIds.pack.id));
-  assert.deepEqual(friendAfter, { ...friendBefore, friends: friendBefore.friends - 1, classic_pairs: friendBefore.classic_pairs - 2 });
+  assert.deepEqual(friendAfter, { ...friendBefore, friends: friendBefore.friends - 1, classic_pairs: friendBefore.classic_pairs - 2, chess_games: friendBefore.chess_games - 1 });
   assert.equal((await friend.client.get('/api/adults/overview', friendAdult)).status, 200);
 });

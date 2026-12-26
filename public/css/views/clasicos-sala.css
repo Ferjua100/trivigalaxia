@@ -3,6 +3,10 @@
 .cla-sala { min-height: 100dvh; } .cla-sala__sitio { flex: 1; min-width: 0; }
 .cla-sala[data-ver='table'] { height: 100dvh; overflow: hidden; } .cla-sala[data-ver='table'] .cla-sala__sitio, .cla-mesa { width: 100%; height: 100dvh; min-height: 0; }
 .cla-sala .sala-banner { z-index: var(--z-toast); } .cla-sala[data-ver='table'] .sala-banner { top: calc(3.9rem + var(--safe-t)); bottom: auto; }
+/* en el ajedrez, sobre la cabecera: más abajo taparía a la otra persona y su reloj. Sin `:has`: con él, cada marca del tablero haría repasar los estilos de toda la sala */
+.cla-sala[data-ver='table'][data-juego='chess'] .sala-banner { top: calc(.3rem + var(--safe-t)); pointer-events: none; }
+/* y a la derecha del botón de salir, que tiene que verse y poderse tocar mientras dura el corte */
+@media (max-width: 62.49rem) { .cla-sala[data-ver='table'][data-juego='chess'] .sala-banner { left: calc(4.2rem + var(--safe-l)); right: calc(.6rem + var(--safe-r)); width: fit-content; max-width: none; transform: none; } }
 .cla-cargando { display: grid; place-items: center; min-height: 100dvh; margin: 0; color: var(--text-dim); font: 600 1.3rem/1.3 var(--font-display); }
 .cla-aviso { display: grid; place-content: center; justify-items: center; gap: .8rem; box-sizing: border-box; min-height: 100dvh; padding: 1.5rem max(var(--gutter), var(--safe-r)) 1.5rem max(var(--gutter), var(--safe-l)); text-align: center; }
 .cla-aviso h1 { margin: 0; font: 600 clamp(1.6rem, 1.2rem + 1.8vw, 2.3rem)/1.2 var(--font-display); } .cla-aviso p { max-width: 30rem; margin: 0; color: var(--text-dim); font: 700 1.1rem/1.45 var(--font-body); } .cla-aviso__b { display: flex; flex-wrap: wrap; justify-content: center; gap: .8rem; margin-top: .6rem; }

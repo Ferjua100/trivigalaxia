@@ -1,44 +1,50 @@
-// Clásicos · EL MENÚ · #/clasicos (contrato: docs/CLASICOS.md §10.2)
+// Clásicos · EL MENÚ · #/clasicos (contratos: docs/CLASICOS.md §10.2 y docs/AJEDREZ.md §12)
 //
-// La Última Carta en grande: crear, partida rápida o entrar con un código. Al lado, los amigos conectados (invitar crea una sala normal y le avisa)
-// y mis números. Abajo, los juegos que vendrán, que son dibujos y no botones. Con una partida a medias, volver a ella va lo primero.
+// Los dos juegos en grande: La Última Carta, que se juega desde aquí, y el Ajedrez, que tiene su menú. Debajo, entrar con un código, los amigos conectados
+// (invitar pregunta a cuál, crea una sala normal y le avisa), mis números y los juegos que vendrán, que son dibujos y no botones. Con una partida a medias,
+// volver a ella va lo primero. Un juego apagado por el profe no sale.
+// «Amigos conectados» y «¡Tu partida sigue en marcha!» salen también en el menú del ajedrez: son de ajedrez/amigos.js.
 import { h, mount } from '/js/core/dom.js';
-import { Button, NewVersion, SkeletonRows, isOutdated } from '/js/ui/index.js';
-import { icon, guideEl } from '/js/art/index.js';
+import { Button, NewVersion, isOutdated, openModal } from '/js/ui/index.js';
+import { icon } from '/js/art/index.js';
 import { control, onControl } from '/js/core/control.js';
 import { gameAvailable, blockedText } from '/js/core/games.js';
 import { RestingState } from '/js/ui/resting.js';
 import { rotuloEl } from '/js/art/clasicos/rotulo.js';
-import { chessEl, dieEl, dominoEl, fanEl, pawnEl } from '/js/art/clasicos/portada.js';
-import { roomClient as rc } from '/js/online/room-client.js';
+import { rotuloAjedrezEl } from '/js/art/clasicos/ajedrez.js';
+import { dieEl, dominoEl, fanEl, pawnEl } from '/js/art/clasicos/portada.js';
 import { tables } from '/js/online/tables-client.js';
 import { CLASSICS_MODE, ERRORS } from '/shared/clasicos/online.js';
 import { defaultConfig } from '/shared/clasicos/opciones.js';
-import { STATE, SLUG, byState, claCss, enterError, friendFace, friendsOf, openRoom, seeTutorial, stateOf } from './clasicos/comun.js';
+import { SLUG, enterError, openRoom, seeTutorial } from './clasicos/comun.js';
+import { FriendsPanel, HalfBand } from './ajedrez/amigos.js';
+import { bodegon, chessCss, gameOn, openChess } from './ajedrez/portal.js';
+import { defaultConfig as chessConfig } from '/shared/clasicos/ajedrez/opciones.js';
 
-const SHOWN = 4;             // amigos a la vista: los demás, en «Amigos»
+/** Con dos juegos, antes de invitar hay que saber a cuál → 'cards' | 'chess' | null */
+async function askGame(ctx, f) {
+  const pick = (id, name, art) => h('button.me-cual', { type: 'button', dataset: { juego: id }, 'on:click': () => { ctx.sfx.play('click'); m.close(id); } }, h('span', { aria: { hidden: 'true' } }, art), h('b', name));
+  const m = openModal({ title: '¿A qué jugáis?', size: 'sm', class: 'me-pregunta', content: [h('p.cla-fino', `Invitas a ${f.username}.`), h('div.me-cuales', pick('cards', 'La Última Carta', fanEl()), pick('chess', 'Ajedrez', bodegon()))] });
+  const drop = () => m.close();
+  ctx.signal.addEventListener('abort', drop, { once: true });
+  const game = await m.closed;
+  ctx.signal.removeEventListener('abort', drop);
+  return game ?? null;
+}
 
 export default async function view(ctx) {
-  await claCss();
+  await chessCss();
   const { session, store } = ctx;
   if (!gameAvailable('classics') && !control.modeOn(CLASSICS_MODE)) return RestingState(ctx, { title: 'Los clásicos están descansando', text: blockedText('classics') });
-  let busy = false, friends = null;
+  let busy = false;
   const online = () => session.me?.permissions?.online ?? 'all';
 
-  /* ---------- la partida a medias ---------- */
-  const backBtn = Button({ label: 'Volver', icon: 'jugar', variant: 'success', dataset: { act: 'seguir' }, onClick: () => ctx.navigate('/clasicos/mesa/:code', { params: { code: half() } }) });
-  const band = h('div.cla-sigue', { role: 'region', aria: { label: 'Tu partida a medias' }, hidden: true }, h('span', h('b', '¡Tu partida sigue en marcha!'), h('small', 'Te guardamos el sitio y las cartas.')), backBtn);
-  function half() {
-    const t = tables.session?.table;
-    if (t) return t.phase === 'playing' || t.phase === 'paused' ? t.code : null;
-    return tables.session ? null : store.get('meta')?.notices?.classics?.table?.code ?? null;
-  }
-  const paintBand = () => { band.hidden = !half(); };
+  const band = HalfBand(ctx);
 
   /* ---------- La Última Carta ---------- */
-  const create = Button({ label: 'Crear partida', icon: 'jugar', size: 'xl', shine: true, sound: 'clickBig', dataset: { act: 'crear' }, attrs: { 'data-autofocus': '' }, onClick: () => ctx.navigate('/clasicos/:juego/crear', { params: { juego: SLUG } }) });
-  const quick = Button({ label: 'Partida rápida', icon: 'rayo', variant: 'info', dataset: { act: 'rapida' }, onClick: () => ctx.navigate('/clasicos/:juego/rapida', { params: { juego: SLUG } }) });
-  const code = Button({ label: 'Tengo un código', icon: 'llave', variant: 'info', dataset: { act: 'codigo' }, onClick: () => ctx.navigate('/unirse') });
+  const create = Button({ label: 'Jugar', ariaLabel: 'Jugar a La Última Carta: crear partida', icon: 'jugar', size: 'lg', shine: true, sound: 'clickBig', dataset: { act: 'crear' }, attrs: { 'data-autofocus': '' }, onClick: () => ctx.navigate('/clasicos/:juego/crear', { params: { juego: SLUG } }) });
+  const quick = Button({ label: 'Partida rápida', icon: 'rayo', size: 'lg', variant: 'info', dataset: { act: 'rapida' }, onClick: () => ctx.navigate('/clasicos/:juego/rapida', { params: { juego: SLUG } }) });
+  const code = Button({ label: 'Tengo un código', icon: 'llave', variant: 'info', size: 'lg', dataset: { act: 'codigo' }, onClick: () => ctx.navigate('/unirse') });
   const why = h('p.cla-hero__porque', { role: 'status', hidden: true });
   function paintOnline() {
     const mode = online();
@@ -46,36 +52,28 @@ export default async function view(ctx) {
     quick.setDisabled(mode !== 'all');
     why.hidden = mode === 'all';
     why.textContent = mode === 'off' ? ERRORS.online_off : 'La partida rápida está apagada para ti. Con código y con tus amigos sí puedes.';
-    paintFriends();
+    friends.paint();
   }
-  const hero = h('section.cla-hero', { aria: { label: 'La Última Carta' } },
-    h('div.cla-hero__texto', h('h1.cla-hero__rotulo', rotuloEl('cartas')), h('p', 'Echa una del mismo color o del mismo número. ¡Quien se quede sin cartas, gana!'),
-      h('div.cla-hero__b', create, h('span.cla-hero__dos', quick, code)), why,
-      h('ul.cla-chips', h('li', icon('amigos', { size: 20 }), '2 a 8 personas'), h('li', icon('reloj', { size: 20 }), 'Unos 5 min'),
-        h('li', h('button', { type: 'button', dataset: { act: 'como' }, 'on:click': () => { ctx.sfx.play('click'); seeTutorial(ctx, 'all', { specials: true }); } }, icon('ayuda', { size: 20 }), 'Cómo se juega')))),
-    h('div.cla-hero__dibujo', { aria: { hidden: 'true' } }, fanEl(), h('span.cla-hero__guia', guideEl({ size: null, mood: 'cheer', animated: true }))));
+  const hero = h('section.me-juego.cla-hero', { aria: { label: 'La Última Carta' } }, h('h2.me-juego__r', rotuloEl('cartas1')), h('p.me-juego__p', 'Echa una del mismo color o número'),
+    h('ul.me-juego__c.cla-chips', h('li', icon('amigos', { size: 20 }), '2 a 8'), h('li', icon('reloj', { size: 20 }), '5 min'),
+      h('li', h('button', { type: 'button', dataset: { act: 'como' }, 'on:click': () => { ctx.sfx.play('click'); seeTutorial(ctx, 'all', { specials: true }); } }, icon('ayuda', { size: 20 }), 'Cómo se juega'))),
+    h('div.me-juego__b.cla-hero__b', create, quick), h('span.me-juego__d', { aria: { hidden: 'true' } }, fanEl()));
+
+  /* ---------- el Ajedrez, que tiene su menú ---------- */
+  const toChess = Button({ label: 'Jugar', ariaLabel: 'Jugar al ajedrez', icon: 'jugar', size: 'lg', shine: true, sound: 'clickBig', dataset: { act: 'ajedrez' }, onClick: () => ctx.navigate('/ajedrez') });
+  const chess = h('section.me-juego.es-ajedrez', { aria: { label: 'Ajedrez' } }, h('h2.me-juego__r', rotuloAjedrezEl()), h('p.me-juego__p', 'El de siempre. Y si no sabes, te enseña'),
+    h('ul.me-juego__c.cla-chips', h('li', icon('amigos', { size: 20 }), '2'), h('li', icon('reloj', { size: 20 }), 'Como quieras')), h('div.me-juego__b', toChess), h('span.me-juego__d', { aria: { hidden: 'true' } }, bodegon()));
 
   /* ---------- amigos conectados ---------- */
-  const friendsBox = h('div', SkeletonRows({ rows: 3 }));
-  const allFriends = () => Button({ label: 'Ver amigos', size: 'sm', variant: 'ghost', icon: 'amigos', onClick: () => ctx.navigate('/amigos') });
-  function paintFriends() {
-    if (!friends) return;
-    const list = byState(friends).filter((f) => stateOf(f) !== 'offline'), keep = friendsBox.contains(document.activeElement) ? document.activeElement.closest('li')?.dataset.user : null;
-    if (!friends.length) mount(friendsBox, h('p.cla-fino', 'Aún no tienes amigos aquí. Cuando los tengas, los verás y podrás invitarles.'), Button({ label: 'Buscar amigos', size: 'sm', variant: 'info', icon: 'amigos', onClick: () => ctx.navigate('/amigos') }));
-    else if (!list.length) mount(friendsBox, h('p.cla-fino', 'Ahora no hay nadie conectado. Crea una sala y pásales el código.'), allFriends());
-    else mount(friendsBox, h('ul.cla-amigos__lista', list.slice(0, SHOWN).map((f) => {
-      const st = stateOf(f);
-      return h('li', { class: `es-${st}`, dataset: { user: f.username } }, friendFace(f), h('span.cla-amigos__quien', h('b', f.username), h('small', STATE[st])),
-        st === 'online' && online() !== 'off' ? Button({ label: 'Invitar', size: 'sm', ariaLabel: `Invitar a ${f.username}`, dataset: { act: 'invitar' }, onClick: () => inviteTo(f) }) : null);
-    })), list.length > SHOWN ? allFriends() : null);
-    if (keep) friendsBox.querySelector(`li[data-user="${CSS.escape(keep)}"] .btn`)?.focus({ preventScroll: true });
-  }
   /** Una sala normal, y se le avisa. */
-  async function inviteTo(f) {
+  const friends = FriendsPanel(ctx, { canInvite: () => online() !== 'off', invite: async (f) => {
     if (busy) return;
     busy = true;
-    try { await openRoom(ctx, defaultConfig(), { invite: f }); } catch (e) { enterError(ctx, e); } finally { busy = false; }
-  }
+    try {
+      const both = gameOn('cards') && gameOn('chess'), game = both ? await askGame(ctx, f) : gameOn('chess') ? 'chess' : 'cards';
+      if (game === 'chess') await openChess(ctx, chessConfig(), { invite: f }); else if (game) await openRoom(ctx, defaultConfig(), { invite: f });
+    } catch (e) { enterError(ctx, e); } finally { busy = false; }
+  } });
 
   /* ---------- mis números ---------- */
   const mine = h('div.cla-tus__n', { aria: { live: 'polite' } });
@@ -86,22 +84,24 @@ export default async function view(ctx) {
   }
 
   const soon = (name, ...art) => h('li', h('span.cla-pronto__dibujo', { aria: { hidden: 'true' } }, art), h('span', h('b', name), h('small', 'Muy pronto')));
-  const el = h('section.view.view--wide.cla-menu', band,
-    h('div.cla-menu__arriba', hero, h('aside.cla-lado',
-      h('section.cla-panel.cla-amigos', h('h2', 'Amigos conectados'), friendsBox),
-      h('section.cla-panel.cla-tus', h('h2', 'Tus partidas'), mine))),
-    h('section.cla-pronto', h('h2', 'Más juegos de siempre'), h('ul', soon('Ajedrez', chessEl(), chessEl('rook', '#5B4BB8', '#2B1F6E')), soon('Parchís', dieEl(5), pawnEl('#1FA24D')), soon('Dominó', dominoEl(), dominoEl([[-1, -1], [1, 1]], [[0, 0]])))));
+  const games = h('div.me-dos'), numbers = h('section.cla-panel.cla-tus', h('h2', 'Tus partidas'), mine);
+  /** Un juego apagado no sale; si queda uno, a lo ancho. Lo que ya se ha ganado sigue ahí. */
+  function paintGames() {
+    const on = [gameOn('cards') ? hero : null, gameOn('chess') ? chess : null].filter(Boolean);
+    games.classList.toggle('es-una', on.length === 1);
+    mount(games, on.length ? on : RestingState(ctx, { title: 'Los clásicos están descansando', text: blockedText('classics') }));
+    if (gameOn('cards')) hero.querySelector('.me-juego__b').after(why); else codeRow.append(why);
+    codeRow.hidden = !on.length; friends.el.hidden = !on.length;
+  }
+  const codeRow = h('div.me-codigo.cla-hero__b', code);
+  const el = h('section.view.view--wide.cla-menu.me', h('h1.sr-only', 'Clásicos'), band.el, games,
+    h('div.me-tres', h('div.me-izq', codeRow, numbers, h('section.cla-pronto', h('h2', 'Más juegos de siempre'), h('ul', soon('Parchís', dieEl(5), pawnEl('#1FA24D')), soon('Dominó', dominoEl(), dominoEl([[-1, -1], [1, 1]], [[0, 0]]))))), friends.el));
 
   /* ---------- lo que llega ---------- */
-  const loadFriends = () => friendsOf(ctx).then((list) => { friends = list; paintFriends(); }).catch((e) => {
-    if (e?.name !== 'AbortError') mount(friendsBox, h('p.cla-fino', 'No se han podido cargar tus amigos.'), Button({ label: 'Reintentar', size: 'sm', icon: 'recargar', variant: 'secondary', onClick: loadFriends }));
-  });
   ctx.api.get('/classics/me', { signal: ctx.signal }).then(paintMine).catch((e) => { if (e?.name !== 'AbortError') paintMine(null); });
-  loadFriends();
-  tables.connect().then(paintBand).catch((e) => { if (isOutdated(e)) mount(el, NewVersion({ text: 'Recarga la página para jugar a los clásicos.' })); });
-  for (const off of [rc.on('presence', paintFriends), tables.on('session', paintBand), tables.on('room', paintBand), store.subscribe('me', (me) => { if (me) paintOnline(); })]) ctx.onCleanup(off);
-  onControl(ctx, () => { if (!control.modeOn(CLASSICS_MODE)) mount(el, RestingState(ctx, { title: 'Los clásicos están descansando', text: blockedText('classics') })); });
-  ctx.onCleanup(() => { friends = null; });
-  paintBand(); paintOnline();
+  tables.connect().then(band.paint).catch((e) => { if (isOutdated(e)) mount(el, NewVersion({ text: 'Recarga la página para jugar a los clásicos.' })); });
+  ctx.onCleanup(store.subscribe('me', (me) => { if (me) paintOnline(); }));
+  onControl(ctx, () => { if (!control.modeOn(CLASSICS_MODE)) mount(el, RestingState(ctx, { title: 'Los clásicos están descansando', text: blockedText('classics') })); else paintGames(); });
+  paintGames(); paintOnline();
   return el;
 }

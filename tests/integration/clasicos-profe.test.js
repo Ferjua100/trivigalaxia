@@ -89,5 +89,5 @@ test('/api/classics: cada cual lo suyo, con sus límites', async (t) => {
   const mine = await ok(ana.client.get(`/api/profile/${ana.username}`)), seen = await ok(beto.client.get(`/api/profile/${ana.username}`));
   assert.deepEqual((mine.profile ?? mine).classics, { played: 0, won: 0, calcRight: 0, bestCalcStreak: 0 });
   assert.equal((seen.profile ?? seen).classics, null);
-  assert.deepEqual((await ok(ana.client.get('/api/me'))).notices.classics, { games: ['cards'], table: null }, 'se ve en el portal');
+  assert.deepEqual((await ok(ana.client.get('/api/me'))).notices.classics, { games: ['cards', 'chess'], table: null }, 'se ve en el portal');
 });

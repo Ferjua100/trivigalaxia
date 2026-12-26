@@ -7,6 +7,7 @@
 import assert from 'node:assert/strict';
 import * as R from '../shared/clasicos/cartas.js';
 import { C2S, S2C } from '../shared/clasicos/online.js';
+import { TABLES_CLIENT } from '../shared/clasicos/version.js';
 import { createRng } from '../server/lib/rng.js';
 import { createEngine } from '../server/realtime/tables-lib/engine.js';
 import cards from '../server/realtime/tables-lib/games/cards.js';
@@ -104,7 +105,7 @@ export async function startTableServer({ timings = FAST, classics = 'fake', game
   /** Otra conexión de la misma cuenta (la deja en who.ws). */
   kit.connect = async (who, query = {}) => {
     who.id ??= who.user.id;
-    who.ws = await openWs(kit.wsUrl, { client: who.client, query: { mesas: '1', board: '1', formats: '1', sounds: '1', ...query } });
+    who.ws = await openWs(kit.wsUrl, { client: who.client, query: { mesas: String(TABLES_CLIENT), board: '1', formats: '1', sounds: '1', ...query } });
     await who.ws.waitFor('hello');
     return who;
   };

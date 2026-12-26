@@ -1,5 +1,5 @@
 // Clásicos · INVITACIONES a amigos conectados (docs/CLASICOS.md §7). Igual que board-lib/invites.js:
-//   send(conn, userId) · reply(conn, id, accept) · pendingFor(userId) · forgetUser(userId) · clear() · size()
+//   send(conn, userId) · reply(conn, id, accept) · pendingFor(userId, tables) · forgetUser(userId) · clear() · size()
 import { randomBytes } from 'node:crypto';
 import { CLASSICS_MODE, LIMITS, S2C } from '../../../shared/clasicos/online.js';
 import { errors } from '../../lib/errors.js';
@@ -17,12 +17,13 @@ export function createInvites(hub) {
     return { id, code, game, mode: CLASSICS_MODE, from: from && users.toPublic(from), expiresAt };
   }
   function discard(invite) { invite.timer.cancel(); invites.delete(invite.id); }
-  const pendingFor = (userId) => list().filter((invite) => invite.to === userId && hub.rooms.get(invite.code)?.phase === 'lobby').map(view);
+  /** `tables`: lo que sabe enseñar esa pestaña; de un juego que no conoce, ni se le dice. */
+  const pendingFor = (userId, tables) => list().filter((invite) => invite.to === userId && tables >= (hub.games[invite.game]?.client ?? 1) && hub.rooms.get(invite.code)?.phase === 'lobby').map(view);
 
   function send(conn, to) {
     const { room, member } = hub.seatOf(conn), game = hub.gameOf(room);
     if (room.phase !== 'lobby') throw tableError('wrong_phase', { message: 'Solo se puede invitar mientras se espera.' });
-    hub.assertOn();
+    hub.assertOn(room.game);
     hub.assertAllowed(hub.freshUser(conn), 'room');
     const target = users.getById(to);
     if (!target || !friends.areFriends(member.userId, to)) throw tableError('not_friends');

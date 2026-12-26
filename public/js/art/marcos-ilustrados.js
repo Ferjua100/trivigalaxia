@@ -1,6 +1,6 @@
-// TriviGalaxia · Arte — los marcos de los gigantes de los ocho últimos mapas de crucigramas (castillo… granja). Las reglas, en marcos-gigantes.js.
+// TriviGalaxia · Arte — los marcos de los gigantes de los ocho últimos mapas de crucigramas (castillo… granja) y el del ajedrez. Las reglas, en marcos-gigantes.js.
 // Se piden solo cuando hay que pintar uno (avatars.js): la primera carga del juego no pesa más por ellos.
-import { g, P, C, f, stroke, tint, shade, ink, starD, spark, polar, use } from './core.js';
+import { g, P, C, E, f, stroke, tint, shade, ink, starD, spark, polar, use } from './core.js';
 import { around, at, recto, arco, brillo, banda } from './marcos-gigantes.js';
 
 export const GIANT_FRAMES_2 = {
@@ -141,6 +141,26 @@ export const GIANT_FRAMES_2 = {
       rama(1), rama(-1), at(258, 51, [use(grano)], { giro: 90, s: 1 }), at(282, 51, [use(grano)], { giro: -90, s: 1 }),
       P('M43 100L33 112L42 111L45 115L52 103ZM57 100L67 112L58 111L55 115L48 103Z', '#E2514A', stroke('#7F1D1D', 1.8)),
       recto(90, 51.5, [g({ class: anim ? 'tga-wob' : null }, girasol())], { s: 1.06 }), recto(232, 53.4, girasol(), { s: 0.68 }), recto(318, 53.4, girasol(), { s: 0.8 }),
+    ];
+  },
+
+  /* El ajedrez (docs/AJEDREZ.md §9.3): dos filas de casillas, un peón de cada color y la corona del rey. */
+  chess({ cs, tw }) {
+    const [c0, c1, c2] = cs;
+    const n = 28, step = 360 / n, cell = (r0, r1, i) => `M${polar(50, 50, r0, i * step).join(' ')}L${polar(50, 50, r1, i * step).join(' ')}A${r1} ${r1} 0 0 1 ${polar(50, 50, r1, (i + 1) * step).join(' ')}L${polar(50, 50, r0, (i + 1) * step).join(' ')}A${r0} ${r0} 0 0 0 ${polar(50, 50, r0, i * step).join(' ')}Z`;
+    const row = (r0, r1, odd) => Array.from({ length: n / 2 }, (_, i) => cell(r0, r1, i * 2 + odd)).join('');
+    const pawn = (a, fill, edge, shine) => g({ transform: `translate(${polar(50, 50, 52.5, a).join(' ')}) scale(1.02)` }, [
+      P('M-7 10.5C-7 7.4-4.4 6.4-3.4 1.6H3.4C4.4 6.4 7 7.4 7 10.5Z', fill, { ...stroke(edge, 1.7), 'stroke-linejoin': 'round' }), E(0, 1.4, 4.7, 1.7, fill, stroke(edge, 1.5)),
+      C(0, -4.6, 5, fill, stroke(edge, 1.7)), C(-1.7, -6.2, 1.5, shine, { opacity: 0.85 }),
+    ]);
+    const gold = cs[3] ?? '#FFD166', rim = ink(gold, 0.55);
+    return [
+      C(50, 50, 50.5, null, { stroke: c1, 'stroke-width': 13 }), C(50, 50, 50.5, null, { stroke: c2, 'stroke-width': 10 }),
+      P(row(45.5, 50.5, 0) + row(50.5, 55.5, 1), c0), C(50, 50, 50.5, null, { stroke: c1, 'stroke-width': 0.8, opacity: 0.55 }),
+      P(`M${polar(50, 50, 54.4, 192).join(' ')}A54.4 54.4 0 0 1 ${polar(50, 50, 54.4, 250).join(' ')}`, null, stroke('#FFFFFF', 1.5, { opacity: 0.6 })),
+      pawn(128, '#FFF3DA', '#4A2A12', '#FFFFFF'), pawn(52, '#3B355E', '#0F0D1F', '#D6D0F2'),
+      g({ transform: 'translate(50 -1.2)' }, [P('M-10 7.5L-12-4.6L-5.4-.4L0-8.6L5.4-.4L12-4.6L10 7.5Z', gold, { ...stroke(rim, 1.7), 'stroke-linejoin': 'round' }), P('M-8.6 4.3H8.6', null, stroke(rim, 1.1, { opacity: 0.6 })),
+        [[-12, -5.6], [0, -9.6], [12, -5.6]].map(([x, y], i) => C(x, y, 2, i === 1 ? '#EE3F5F' : tint(gold, 0.4), { ...stroke(rim, 1.2), class: tw(i) }))]),
     ];
   },
 };

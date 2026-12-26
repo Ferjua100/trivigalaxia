@@ -22,7 +22,7 @@ import { installNavBadges } from './inicio/comun.js';
 import { keepNewDay } from './inicio/dia-pendiente.js';
 import { halfDone, openPath, pendingOf } from './juegos/pendiente.js';
 
-const LINES = { trivia: 'Preguntas de todo, planetas y premios', crosswords: 'Palabras escondidas en un montón de mapas', classics: 'Los juegos de siempre, con tus amigos' };
+const LINES = { trivia: 'Preguntas de todo, planetas y premios', crosswords: 'Palabras escondidas en un montón de mapas', classics: 'La Última Carta y ajedrez, con tus amigos' };
 
 export default async function juegos(ctx) {
   const { session, store } = ctx;

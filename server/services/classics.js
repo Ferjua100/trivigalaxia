@@ -12,6 +12,7 @@
 //
 // Quién suma qué: los contadores cl:calc:*, en noteCalc y noteSide; los demás —y cl:calc:clean, que es de partidas—, en settle, y solo si la partida ha
 // sido de verdad (PRIZES.real). El cálculo no toca answer_stats, game_history ni los planetas: es otra cosa y el profe lo ve aparte (groupCalc.js).
+// Lo propio del ajedrez (guardar la partida, sus logros y lo que ve el profe) está en services/chess.js, que se llama desde payOne.
 import { resisted } from '../../shared/clasicos/calculo.js';
 import { VALUE_MAX } from '../../shared/clasicos/online.js';
 import { levelsFor } from '../../shared/clasicos/opciones.js';
@@ -39,7 +40,7 @@ export default function createClassicsService(ctx) {
     trimGames: db.prepare('DELETE FROM classic_games WHERE user_id = ? AND id <= (SELECT id FROM classic_games WHERE user_id = ? ORDER BY id DESC LIMIT 1 OFFSET ?)'),
     winsToday: db.prepare('SELECT COUNT(*) FROM classic_games WHERE user_id = ? AND day = ? AND paid_win = 1').pluck(),
     lastGames: db.prepare(`SELECT ended_at AS endedAt, variant, players, won, left_cards AS leftCards, points, calc_right AS calcRight, calc_total AS calcTotal
-      FROM classic_games WHERE user_id = ? AND reason <> '${LEFT}' ORDER BY id DESC LIMIT ?`),
+      FROM classic_games WHERE user_id = ? AND reason <> '${LEFT}' AND game <> 'chess' ORDER BY id DESC LIMIT ?`),      // las de ajedrez salen aparte (chess.mine)
     together: db.prepare('SELECT games, ops FROM classic_pairs WHERE user_id = ? AND rival_id = ? AND day = ?'),
     addTogether: db.prepare('INSERT INTO classic_pairs (user_id, rival_id, day, games, ops) VALUES (?, ?, ?, ?, ?) ON CONFLICT (user_id, rival_id, day) DO UPDATE SET games = games + excluded.games, ops = ops + excluded.ops'),
     otherDays: db.prepare('DELETE FROM classic_pairs WHERE day <> ?'),
@@ -89,13 +90,14 @@ export default function createClassicsService(ctx) {
     return { coins, xp, paid, cut: paid < Math.min(total, PRIZES.calc.perGame) };
   }
   /** Qué le toca de acabar y de ganar, y por qué no (clave de UNPAID). A quien se va no se le explica nada. */
-  function deserves(person, { durationMs, winners, people, day }) {
+  function deserves(person, match) {
+    const { durationMs, winners, people, day } = match;
     const won = !person.left && winners.includes(person.seat), others = people.filter((p) => p !== person && played(p)), minutes = durationMs / 60_000, none = { won, real: false, rival: null };
     if (person.left) return { ...none, paid: { play: false, win: false, why: null } };
     if (minutes < PRIZES.short.minutes) return { ...none, paid: { play: false, win: false, why: 'tiny' } };
     if (!played(person)) return { ...none, paid: { play: false, win: false, why: 'few' } };
-    // si solo dos han jugado de verdad, sean cuantas sean las sentadas, cuenta lo que ya hayan cobrado hoy juntos
-    const real = minutes >= PRIZES.real.minutes, rival = others.length === 1 ? others[0].userId : null, together = togetherToday(person.userId, rival, day).games;
+    // si solo dos han jugado de verdad, sean cuantas sean las sentadas, cuenta lo que ya hayan cobrado hoy juntos. En ajedrez siempre son dos, aunque la otra persona apenas mueva
+    const real = minutes >= PRIZES.real.minutes, rival = match.game === 'chess' ? ctx.services.chess.rivalOf(person, match) : others.length === 1 ? others[0].userId : null, together = togetherToday(person.userId, rival, day).games;
     if (together >= PRIZES.pair.playPerDay) return { won, real, paid: { play: false, win: false, why: 'pair' }, rival, beat: real && won };
     if (!real) return { won, real, paid: { play: true, win: false, why: 'short' }, rival };
     const why = !won ? null : !others.length ? 'rival' : rival !== null && together >= PRIZES.pair.winPerDay ? 'pair' : sql.winsToday.get(person.userId, day) >= PRIZES.win.perDay ? 'wins' : null;
@@ -111,23 +113,28 @@ export default function createClassicsService(ctx) {
       paidWin: Number(paid.win), calcRight: calc?.right ?? 0, calcTotal: calc?.total ?? 0,
     });
     if (!changes) return null;
-    const mate = calcBy ? onlyRival(userId, match.table) : null, prize = real ? PRIZES.play : PRIZES.short;
-    const ops = calcPay(calcBy, mate === null ? undefined : PRIZES.pair.calcPerDay - togetherToday(userId, mate, day).ops), coins = Math.round(ops.coins + (paid.play ? prize.coins : 0) + (paid.win ? PRIZES.win.coins : 0));
+    const chess = game === 'chess' ? ctx.services.chess : null, ended = !chess || chess.ended(reason);
+    chess?.record(person, match);
+    const mate = calcBy ? onlyRival(userId, match.table) : null, prize = real ? PRIZES.play : PRIZES.short, moves = chess && real && paid.play ? Math.min(acts, PRIZES.chess.maxActs) * PRIZES.chess.perAct : 0;
+    const ops = calcPay(calcBy, mate === null ? undefined : PRIZES.pair.calcPerDay - togetherToday(userId, mate, day).ops), coins = Math.round(ops.coins + moves + (paid.play ? prize.coins : 0) + (paid.win ? PRIZES.win.coins : 0));
     if (ops.cut && !left) paid.why ??= 'pair';
-    const xp = Math.round(ops.xp + (paid.play ? prize.xp : 0) + Math.min(side, PRIZES.side.perGame) * PRIZES.side.xp);
+    const xp = Math.round(ops.xp + moves + (paid.play ? prize.xp : 0) + Math.min(side, PRIZES.side.perGame) * PRIZES.side.xp);
     let rewards = coins || xp ? ctx.services.rewards.grant(userId, { coins, xp }, { reason: REASON, gameCoins: true }) : emptyRewards();
     sql.paidGame.run(rewards.coins, rewards.xp, userId, gameId);
     if (paid.play && rival !== null) sql.addTogether.run(userId, rival, day, 1, 0);
     if (mate !== null && ops.paid) sql.addTogether.run(userId, mate, day, 0, ops.paid);
     sql.trimGames.run(userId, userId, KEEP_GAMES);
-    if (real) {
+    // en ajedrez, una victoria que no se paga por jugar siempre con la misma persona tampoco suma: pactarlas no sirve. La sexta del día, sí
+    const counted = beat && (!chess || paid.win || paid.why === 'wins');
+    if (real && ended) {
       const add = (key, n = 1) => { if (n > 0) counters().incrCounter(userId, key, n); };
       add('cl:games'); add(`cl:${game}:games`);
-      if (beat) { add('cl:wins'); add(`cl:${game}:wins`); add(`cl:${game}:wildwins`, counts.wildwins); }
-      add(`cl:${game}:calls`, counts.calls); add(`cl:${game}:caught`, counts.caught); add(`cl:${game}:doubts`, counts.doubts);
+      if (counted) { add('cl:wins'); add(`cl:${game}:wins`); if (!chess) add(`cl:${game}:wildwins`, counts.wildwins); }
+      if (chess) chess.counts(person, match, paid);      // los suyos
+      else { add(`cl:${game}:calls`, counts.calls); add(`cl:${game}:caught`, counts.caught); add(`cl:${game}:doubts`, counts.doubts); }
       if (players >= BIG) add(`cl:${game}:big`);
       if (calc?.total >= CLEAN && calc.right === calc.total) add('cl:calc:clean');
-      rewards = mergeRewards(rewards, ctx.services.events.emit('classic_end', userId, { game, variant, won: beat, players, reason }));
+      rewards = mergeRewards(rewards, ctx.services.events.emit('classic_end', userId, { game, variant, won: counted, players, reason }));
     } else if (!left && acts) rewards = mergeRewards(rewards, { guides: ctx.services.guides?.finished(userId) });       // de verdad lo da ya 'classic_end'
     return { paid, rewards };
   }
@@ -226,9 +233,13 @@ export default function createClassicsService(ctx) {
 
   // ───────── lo que ve cada cual ─────────
 
+  /** Lo de las cartas y, si hay algo, `chess`: { games, lessons, mates, takes }. De ajedrez no se dice cuántas se han ganado: ni aquí ni en ningún sitio que vea otra persona. */
   function records(userId) {
-    const n = counters().getCounters(userId);
-    return { played: n['cl:games'] ?? 0, won: n['cl:wins'] ?? 0, calcRight: n['cl:calc:right'] ?? 0, bestCalcStreak: n['cl:calc:streak'] ?? 0 };
+    const n = counters().getCounters(userId), chess = ctx.services.chess?.stats(userId);
+    return {
+      played: n['cl:cards:games'] ?? 0, won: n['cl:cards:wins'] ?? 0, calcRight: n['cl:calc:right'] ?? 0, bestCalcStreak: n['cl:calc:streak'] ?? 0,
+      ...(chess && Object.values(chess).some((x) => x > 0) && { chess }),
+    };
   }
   /** Las que se le resisten, con su truco; la última fallada, primero. Una guardada por otra versión que ya no se entienda no sale. */
   function resistedOf(userId, max = KEEP_RESISTED) {

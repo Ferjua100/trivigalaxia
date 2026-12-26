@@ -39,11 +39,18 @@ const MODES = {
   crosswords: { name: 'Crucigramas', icon: 'crucigrama', on: 'El otro juego: mapas con palabras secretas, el crucigrama del día y envíos entre amigos.', off: 'Al entrar se va directo al Trivial. Nadie pierde sus estrellas, sus ayudas ni lo que tenga a medias.' },
   'crosswords-online': { name: 'Crucigramas online', icon: 'online', on: 'Carreras y crucigramas a dúo, en salas con código o buscando rival.', off: 'No se puede jugar en línea a los crucigramas. Lo demás sigue igual.' },
   board: { name: 'El Gran Viaje', icon: 'online', on: 'Un tablero con dado y planetas para jugar entre 2 y 6, en salas con código.', off: 'No se pueden crear salas del tablero. Las que ya han empezado terminan.' },
-  classics: { name: 'Clásicos', icon: 'juegos', on: 'La Última Carta, para jugar entre 2 y 8, en salas con código.', off: 'No se pueden crear salas. Las partidas empezadas terminan.' },
+  classics: { name: 'Clásicos', icon: 'juegos', on: 'Los juegos de siempre, en salas con código: La Última Carta y el Ajedrez. Debajo se apagan por separado.', off: 'No se pueden crear salas. Las partidas empezadas terminan.' },
+  cards: { name: 'La Última Carta', icon: 'juegos', on: 'Un juego de cartas para jugar entre 2 y 8, en salas con código.', off: 'No se pueden crear salas. Las partidas empezadas terminan.' },
+  chess: { name: 'Ajedrez', icon: 'juegos', on: 'Partidas de dos con código, lecciones y retos.', off: 'No se pueden crear partidas; las empezadas terminan.' },
   wheel: { name: 'Ruleta diaria', icon: 'ruleta', on: 'Una tirada gratis al día, con premio.', off: 'No hay tirada. La racha de días no se pierde.' },
 };
-/** Los que tienen su propio recuadro. El segundo no sirve de nada con el primero apagado. */
+/** Los que tienen su propio recuadro. */
 const CROSSWORDS = ['crosswords', 'crosswords-online'];
+/** Los que no sirven de nada con otro apagado, y lo que se dice entonces. */
+const INSIDE = {
+  crosswords: { modes: [CROSSWORDS[1]], text: 'Con los Crucigramas apagados no hay partidas en línea.' },
+  classics: { modes: ['cards', 'chess'], text: 'Con los Clásicos apagados, este juego también lo está.' },
+};
 const GRADES = { 1: '1.º y 2.º', 2: '3.º y 4.º', 3: '5.º y 6.º', 4: 'Para retarse, más allá de 6.º' };
 const LAST_FREE = 'Tiene que quedar encendido al menos un planeta gratis: es con lo que empieza a jugar cada alumno nuevo. Enciende otro gratis y ya podrás apagar este.';
 
@@ -173,19 +180,20 @@ export default async function panelProfe(ctx) {
   function modeRow(m) {
     const meta = MODES[m.id];
     if (!meta) return null;
-    const r = row({ key: m.id, art: meta.art ? meta.art() : icon(meta.icon, { size: null }), name: meta.name, on: m.on, text: (on) => (on ? meta.on : meta.off), onChange: (on) => { save('modes', { [m.id]: on }); if (m.id === CROSSWORDS[0]) paintCrosswords(on); } });
+    const r = row({ key: m.id, art: meta.art ? meta.art() : icon(meta.icon, { size: null }), name: meta.name, on: m.on, text: (on) => (on ? meta.on : meta.off), onChange: (on) => { save('modes', { [m.id]: on }); paintInside(m.id, on); } });
     modes.set(m.id, r);
     return h('li', r.el);
   }
-  /** Apagado el juego entero, «Crucigramas online» conserva su posición, pero no se puede tocar. */
-  function paintCrosswords(on) {
-    const r = modes.get(CROSSWORDS[1]);
-    if (!r) return;
-    r.el.classList.toggle('is-idle', !on);
-    r.el.disabled = !on;
-    r.set(r.el.checked);
-    if (!on) r.el.querySelector('.switch__sub').replaceChildren('Con los Crucigramas apagados no hay partidas en línea.');
+  /** Apagado el juego entero, los que van dentro conservan su posición, pero no se pueden tocar. */
+  function paintInside(id, on) {
+    for (const r of (INSIDE[id]?.modes ?? []).map((mode) => modes.get(mode)).filter(Boolean)) {
+      r.el.classList.toggle('is-idle', !on);
+      r.el.disabled = !on;
+      r.set(r.el.checked);
+      if (!on) r.el.querySelector('.switch__sub').replaceChildren(INSIDE[id].text);
+    }
   }
+  const paintAllInside = () => { for (const { id, on } of data.modes) paintInside(id, isOn('modes', id, on)); };
   function difficultyRow({ d, on, locked }) {
     const name = DIFFICULTIES[d].name;
     if (locked) {
@@ -244,8 +252,7 @@ export default async function panelProfe(ctx) {
   function paintSwitches() {
     for (const p of data.packs) packs.get(p.id)?.set(isOn('packs', p.id, p.on));
     for (const m of data.modes) modes.get(m.id)?.set(isOn('modes', m.id, m.on));
-    const main = data.modes.find((m) => m.id === CROSSWORDS[0]);
-    if (main) paintCrosswords(isOn('modes', main.id, main.on));
+    paintAllInside();
     for (const { d, on } of data.difficulties) difficulties.get(d)?.set(isOn('difficulties', d, on));
     const sounds = isOn('sounds', 'on', data.sounds);
     soundRow?.set(sounds); soundNote(sounds);
@@ -345,7 +352,7 @@ export default async function panelProfe(ctx) {
       h('ul.pnl-rows', data.modes.filter((m) => CROSSWORDS.includes(m.id)).map(modeRow), messagesRow()),
       note(h('b', 'Sobre los mensajes: '), 'el filtro frena lo más directo, pero se le escapan muchos que hacen daño. Puedes leerlos en Mis clases, en la pestaña «Mensajes» de cada clase. Quien entra en una clase no escribe con sus palabras hasta que su profe le da el visto bueno; los que ya estaban también lo necesitan. Todo lo demás de la clase funciona sin él.'),
       note('Quien tenga un crucigrama abierto cuando lo apagues puede terminarlo.')) : null;
-    if (cross) paintCrosswords(data.modes.find((m) => m.id === CROSSWORDS[0])?.on !== false);
+    paintAllInside();
     const store = Panel({ pad: 'sm', title: 'Paquetes en la tienda', icon: 'tienda', class: 'pnl-store' }, shopHost);
     mount(body, h('div.pnl__grid', h('div.pnl__main', planets, cross), h('div.pnl__side', sounds, play, levels), store));
     paintShop(); paintAll(); paintBar(); lookWaiting();

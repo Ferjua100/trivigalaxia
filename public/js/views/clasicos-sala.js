@@ -1,28 +1,43 @@
 // Clásicos · LA SALA · #/clasicos/mesa/:code · espera, mesa y final, y los avisos entre medias (contrato: docs/CLASICOS.md §6, §7 y §10.3).
 //
 // El armazón: consigue el sitio (y vuelve a él tras un corte), pregunta antes de salir y decide qué se ve por `room.phase`. Cada pantalla pinta lo
-// suyo y se actualiza sola; aquí solo se cambia de pantalla. `?mirar=1`: entra a mirar, sin sentarse. La mesa es de clasicos-sala/mesa.js.
+// suyo y se actualiza sola; aquí solo se cambia de pantalla. Las pantallas y el título son los del juego de la mesa (`room.game`): las del ajedrez están
+// en views/ajedrez/, y salir de una suya a medias es rendirse (docs/AJEDREZ.md §6.3). `?mirar=1`: entra a mirar, sin sentarse. La mesa es de clasicos-sala/mesa.js.
 import { h, mount, useCss } from '/js/core/dom.js';
-import { Button, NewVersion, confirmDialog, iconNode } from '/js/ui/index.js';
+import { Button, NewVersion, confirmDialog, iconNode, openModal, toast } from '/js/ui/index.js';
 import { createGuide } from '/js/art/index.js';
-import { offReason } from '/js/core/control.js';
+import { control, offReason } from '/js/core/control.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 import { roomTarget } from '/js/online/room-path.js';
 import { tables } from '/js/online/tables-client.js';
 import { UPDATING, cleanCode } from '/js/views/sala/comun.js';
-import { ERRORS, LEFT } from '/shared/clasicos/online.js';
+import { CLASSICS_MODE, CLASSIC_GAMES, ERRORS, LEFT } from '/shared/clasicos/online.js';
 import { NO_WIFI, claCss, enterError } from './clasicos/comun.js';
 
-const HOME = '/clasicos';
 const KIND = { lobby: 'lobby', playing: 'table', paused: 'table', finished: 'final' };
-const SCREENS = {
-  lobby: () => import('./clasicos-sala/espera.js').then((m) => m.LobbyScreen),
-  table: () => import('./clasicos-sala/mesa.js').then((m) => tableScreen(m.mountTable)),
-  final: () => import('./clasicos-sala/final.js').then((m) => m.FinalScreen),
+/** Lo de cada juego: su menú, sus pantallas y lo que se dice mientras. */
+const GAMES = {
+  cards: {
+    home: '/clasicos', dealing: 'Repartiendo…', kept: 'Te guardamos el sitio y las cartas.', off: 'La Última Carta está descansando', css: ['/css/views/clasicos-mesa.css'],
+    screens: {
+      lobby: () => import('./clasicos-sala/espera.js').then((m) => m.LobbyScreen),
+      table: () => import('./clasicos-sala/mesa.js').then((m) => tableScreen(m.mountTable)),
+      final: () => import('./clasicos-sala/final.js').then((m) => m.FinalScreen),
+    },
+  },
+  chess: {
+    home: '/ajedrez', dealing: 'Colocando las piezas…', kept: 'Te guardamos el sitio.', off: 'El ajedrez está descansando', css: ['/js/art/clasicos/ajedrez.css', '/css/views/ajedrez.css', '/css/views/ajedrez-tablero.css', '/css/views/ajedrez-mesa.css'],
+    screens: {
+      lobby: () => import('./ajedrez/espera.js').then((m) => m.LobbyScreen),
+      table: () => import('./ajedrez/mesa.js').then((m) => tableScreen(m.mountChess, 'div.aj-sala')),
+      final: () => import('./ajedrez/final.js').then((m) => m.ChessFinal),
+    },
+  },
 };
+const END_WAIT = 4000;      // al rendirse, lo que se espera el final antes de salir igualmente
 /** La mesa, con la misma forma que las otras dos pantallas. */
-const tableScreen = (mountTable) => ({ ctx, exit }) => {
-  const el = h('div.cla-mesa', { tabindex: '-1' });
+const tableScreen = (mountTable, box = 'div.cla-mesa') => ({ ctx, exit }) => {
+  const el = h(box, { tabindex: '-1' });
   const table = mountTable(el, {
     act: (move) => tables.act(move), emote: (kind, id) => tables.emote(kind, id), sfx: ctx.sfx, settings: ctx.session.me?.settings ?? null, leave: exit,
     here: () => tables.here(), finish: () => tables.finish(), mute: (id, on) => tables.mute(id, on),
@@ -32,22 +47,24 @@ const tableScreen = (mountTable) => ({ ctx, exit }) => {
 };
 
 export default async function view(ctx) {
-  await Promise.all([claCss(), useCss('/css/views/clasicos-mesa.css')]);
+  await claCss();
   const code = cleanCode(ctx.params.code), banner = h('div.sala-banner', { role: 'status', hidden: true }), host = h('div.cla-sala__sitio');
   const root = h('section.view--full.cla-sala', banner, host);
   let screen = null, kind = null, turn = 0;            // kind: lobby | table | final | notice | loading
   let leaving = false, acquiring = false, lost = null, retry = false, guide = null, ending = false;
+  let skew = 0;                                        // la hora del servidor menos la de aquí
+  let game = GAMES[tables.room?.game] ? tables.room.game : 'cards';      // el de la mesa, o el de la última que se vio
   const go = (path, opts) => { leaving = true; return ctx.navigate(path, opts); };
-  const env = { ctx, code, go, shown: false, exit: () => ctx.navigate(HOME) };
+  const env = { ctx, code, go, shown: false, exit: () => ctx.navigate(GAMES[game].home) };
 
   function drop() { turn++; ending = false; screen?.destroy(); screen = null; guide?.destroy(); guide = null; }
   /** `live`: se llega desde la mesa, con la partida recién acabada. */
   async function show(next, live = false) {
-    drop(); kind = next; retry = false; root.dataset.ver = next;
+    drop(); kind = next; retry = false; root.dataset.ver = next; root.dataset.juego = game;
     const mine = turn;
-    mount(host, h('p.cla-cargando', { role: 'status' }, next === 'table' ? 'Repartiendo…' : 'Un momento…'));
+    mount(host, h('p.cla-cargando', { role: 'status' }, next === 'table' ? GAMES[game].dealing : 'Un momento…'));
     let Screen;
-    try { Screen = await SCREENS[next](); } catch (e) { console.error('[Clásicos]', e); if (mine === turn) notice({ mood: 'think', title: 'No se ha podido cargar la partida', text: NO_WIFI, actions: [home('Salir'), again()] }); return; }
+    try { [Screen] = await Promise.all([GAMES[game].screens[next](), ...GAMES[game].css.map((c) => useCss(c))]); } catch (e) { console.error('[Clásicos]', e); if (mine === turn) notice({ mood: 'think', title: 'No se ha podido cargar la partida', text: NO_WIFI, actions: [home('Salir'), again()] }); return; }
     if (mine !== turn || !tables.room || leaving) return;
     if (KIND[tables.room.phase] !== next) { show(KIND[tables.room.phase]); return; }
     screen = Screen(env, { live });
@@ -64,7 +81,7 @@ export default async function view(ctx) {
     host.querySelector('.btn')?.focus();
     ctx.setTitle(title);
   }
-  const home = (label = 'Volver') => Button({ label, variant: 'ghost', size: 'lg', sound: 'back', dataset: { act: 'inicio' }, onClick: () => go(HOME) });
+  const home = (label = 'Volver') => Button({ label, variant: 'ghost', size: 'lg', sound: 'back', dataset: { act: 'inicio' }, onClick: () => go(GAMES[game].home) });
   const other = () => Button({ label: 'Probar otro código', size: 'lg', onClick: () => go('/unirse') });
   const again = (label = 'Volver a entrar') => Button({ label, icon: 'recargar', size: 'lg', dataset: { act: 'reintentar' }, onClick: () => { acquire(); } });
 
@@ -73,9 +90,10 @@ export default async function view(ctx) {
     if (leaving) return;
     if (!room) { seatLost(); return; }
     if (room.code !== code) { go('/clasicos/mesa/:code', { params: { code: room.code }, replace: true }); return; }
-    lost = null;
+    lost = null; if (GAMES[room.game]) game = room.game;
+    skew = room.now - Date.now();
     const next = KIND[room.phase];
-    ctx.setTitle(next === 'lobby' ? `Sala ${code}` : next === 'final' ? 'Fin de la partida' : 'La Última Carta');
+    ctx.setTitle(next === 'lobby' ? `Sala ${code}` : next === 'final' ? 'Fin de la partida' : CLASSIC_GAMES[game].name);
     if (next === 'final' && kind === 'table' && screen) {
       if (ending) return;
       ending = true;                                   // la última carta se ve en la mesa, antes de los resultados
@@ -83,12 +101,13 @@ export default async function view(ctx) {
       Promise.resolve(screen.end(room)).then(done, (e) => { console.error('[Clásicos]', e); done(); });
     } else if (next !== kind) show(next); else screen?.update(room);
   }
+  const offTitle = () => (control.modeOn(CLASSICS_MODE) ? GAMES[game].off : 'Los clásicos están descansando');
   function seatLost() {
     const why = lost; lost = null;
-    if (why === 'left') { ctx.timeout(() => { if (!leaving && !tables.room) go(HOME, { replace: true }); }, 700); return; }      // he salido desde otra pestaña
+    if (why === 'left') { ctx.timeout(() => { if (!leaving && !tables.room) go(GAMES[game].home, { replace: true }); }, 700); return; }      // he salido desde otra pestaña
     if (why === 'elsewhere') { notice({ mood: 'surprised', title: 'Sigues en otro sitio', text: LEFT.elsewhere, actions: [home('Salir'), again('Jugar aquí')] }); return; }
     if (kind === 'final' && screen) { screen.update(null); return; }            // la sala se ha cerrado: los resultados se quedan
-    const title = { kicked: 'Has salido de la sala', mode_off: 'Los clásicos están descansando', not_allowed: LEFT.not_allowed, lost: 'La partida se ha cerrado', broken: 'La partida se ha cerrado', timeout: 'La partida se ha cerrado', closed: LEFT.closed, idle: LEFT.closed, no_watch: 'Ya no se puede mirar' }[why];
+    const title = { kicked: 'Has salido de la sala', mode_off: offTitle(), not_allowed: LEFT.not_allowed, lost: 'La partida se ha cerrado', broken: 'La partida se ha cerrado', timeout: 'La partida se ha cerrado', closed: LEFT.closed, idle: LEFT.closed, no_watch: 'Ya no se puede mirar' }[why];
     if (title) notice({ mood: why === 'mode_off' ? 'sleep' : 'sad-soft', title, text: LEFT[why] === title ? (why === 'not_allowed' ? ERRORS.online_off : '¡Podéis abrir otra!') : LEFT[why] }); else acquire();
   }
 
@@ -105,7 +124,7 @@ export default async function view(ctx) {
     } catch (e) { if (!leaving) joinFailed(e); } finally { acquiring = false; }
   }
   function joinFailed(e) {
-    if (offReason(e)) { notice({ mood: 'sleep', title: 'Los clásicos están descansando', text: e.message }); return; }
+    if (offReason(e)) { notice({ mood: 'sleep', title: offTitle(), text: e.message }); return; }
     const say = {
       room_not_found: ['Esta sala ya no existe', 'Puede que haya terminado o que el código no esté bien escrito.', [home(), other()]],
       room_full: ['La sala está llena', 'Ya no cabe nadie más.', [home(), again('Probar otra vez')]],
@@ -135,7 +154,7 @@ export default async function view(ctx) {
   function onStatus(status, prev, info) {
     if (status === 'open' && retry && kind === 'notice') { quiet(); acquire(); return; }
     if (tables.updating && status !== 'closed') return;
-    if (status === 'reconnecting') { cut = true; say('is-warn', h('b', 'Volviendo a conectar… '), kind === 'table' ? 'Te guardamos el sitio y las cartas.' : 'Un momento.'); } else if (status === 'open') { if (cut) ok('¡Conectado otra vez!'); } else if (status === 'closed') {
+    if (status === 'reconnecting') { cut = true; say('is-warn', h('b', 'Volviendo a conectar… '), kind === 'table' ? GAMES[game].kept : 'Un momento.'); } else if (status === 'open') { if (cut) ok('¡Conectado otra vez!'); } else if (status === 'closed') {
       quiet();
       if (leaving || kind === 'final' || info?.code === 1000 || info?.code === 4002) return;       // salir de la cuenta ya lleva a otra pantalla
       notice({ mood: 'think', title: 'Se ha cortado la conexión', text: 'Prueba otra vez: si no ha pasado mucho rato, sigues donde estabas.',
@@ -151,11 +170,46 @@ export default async function view(ctx) {
   ctx.onCleanup(() => { offs.forEach((off) => off()); clearTimeout(bannerHide); drop(); });
 
   /* ---------- salir ---------- */
+  /** En el ajedrez salir es rendirse. Tres caminos: seguir, dejarla para otro día (si se puede proponer) o salir. Si la otra persona no está, además, terminar aquí. */
+  async function leaveChess(room) {
+    const { IF_ENDS, follow, ifLeaves } = await import('./ajedrez/voz.js');
+    const { you, people, state } = room, rival = people.find((p) => p.seat !== null && p.seat !== you.seat)?.name ?? 'tu rival', later = Boolean(state?.can?.later), juego = follow(String(state?.moves ?? ''));
+    const what = ifLeaves(room, juego, you.seat), late = state?.late === 1 - you.seat, gone = Boolean(room.alone), end = late || (gone && Date.now() + skew >= room.alone.canFinishAt);      // `end`: puede terminarla quien se queda
+    const text = end ? IF_ENDS[ifLeaves(room, juego, 1 - you.seat)]
+      : { win: `Si sales ahora, gana ${rival}.`, draw: 'Si sales ahora, quedáis en tablas.', saved: 'Acabáis de volver: no gana nadie, y se queda guardada para otro día.', none: 'Acaba de empezar: no gana nadie.' }[what];
+    const more = end ? '' : gone && what === 'win' ? ` Si esperas un poco y ${rival} no vuelve, podrás terminar tú.` : later && ['win', 'draw'].includes(what) ? ' También puedes dejarla para otro día.' : '';
+    const m = openModal({ title: '¿Salir de la partida?', size: 'sm', class: 'es-salir', content: h('p', end ? `${rival} no ${late ? 'contesta' : 'está'}. ` : null, text, more), actions: [
+      Button({ label: 'Seguir jugando', icon: 'jugar', size: 'lg', block: true, attrs: { 'data-autofocus': '' }, dataset: { act: 'seguir' }, onClick: () => m.close('stay') }),
+      end ? Button({ label: 'Terminar aquí', icon: 'check', variant: 'info', block: true, dataset: { act: 'terminar' }, onClick: () => m.close('end') }) : null,
+      later && !gone ? Button({ label: 'Dejarla para otro día', icon: 'recargar', variant: 'info', block: true, dataset: { act: 'otro-dia' }, onClick: () => m.close('later') }) : null,
+      Button({ label: 'Salir', variant: 'ghost', block: true, dataset: { act: 'salir' }, onClick: () => m.close('leave') })].filter(Boolean) });
+    const drop = () => m.close();
+    ctx.signal.addEventListener('abort', drop, { once: true });
+    const answer = await m.closed;
+    ctx.signal.removeEventListener('abort', drop);
+    if (answer === 'later' && tables.room?.phase === 'playing') tables.act({ type: 'ask', kind: 'later' }).catch((e) => enterError(ctx, e, go));      // «Se lo hemos dicho a Leo» lo dice la mesa
+    if (answer === 'end' && tables.room?.phase === 'playing') (late ? tables.act({ type: 'close' }) : tables.finish()).catch((e) => enterError(ctx, e, go));      // y se queda a ver el final
+    return answer === 'leave';
+  }
+  /** Se rinde, espera el final, y con él lo que se ha ganado; luego se sale. Si dicen que no, o si tarda, se sale igual. */
+  async function resign() {
+    const ended = new Promise((ok) => { const off = tables.onRoom((r) => { if (r?.phase !== 'finished' && r) return; off(); ok(r); }); setTimeout(() => { off(); ok(null); }, END_WAIT); });
+    const last = await Promise.race([ended, tables.act({ type: 'resign' }).then((r) => (r?.phase === 'finished' ? r : r?.ok === false ? null : ended), () => null)]), coins = last?.final?.you?.rewards?.coins ?? 0;
+    if (coins > 0) toast(`Por lo que has jugado: ${coins} ${coins === 1 ? 'moneda' : 'monedas'}`, { type: 'success', id: 'ajedrez-premio' });
+    if (last) ctx.session.refresh().catch(() => {});
+  }
   ctx.setLeaveGuard(async () => {
     const room = tables.room;
     if (leaving || !room || room.code !== code) return true;
     const { you, people, phase } = room, playing = phase === 'playing' || phase === 'paused', seated = you.seat !== null;
     if (phase !== 'finished' && seated && (playing || people.length > 1)) {
+      if (playing && room.game === 'chess') {
+        if (!await leaveChess(room)) return false;
+        leaving = true;
+        if (rc.connected && ['playing', 'paused'].includes(tables.room?.phase)) await resign();      // sin red no hay nada que esperar: la salida se apunta y se manda al volver
+        await Promise.race([tables.leave().catch(() => {}), new Promise((ok) => { setTimeout(ok, END_WAIT / 2); })]);
+        return true;
+      }
       const q = playing ? { title: '¿Salir de la partida?', message: people.length > 2 ? 'Seguirán sin ti y no podrás volver a esta partida.' : 'Sois dos: si sales, la partida se acaba.' }
         : { title: '¿Salir de la sala?', message: you.host ? 'Otra persona pasará a mandar en la sala.' : 'Podrás volver con el código.' };
       if (!await confirmDialog({ ...q, confirmLabel: 'Salir', cancelLabel: playing ? 'Seguir jugando' : 'Quedarme', danger: true })) return false;

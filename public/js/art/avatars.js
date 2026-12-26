@@ -1133,8 +1133,8 @@ function frameNodes(fr, d, anim) {
   }
 }
 
-/** Los marcos de los ocho últimos mapas se piden al pintar el primero: hasta que llegan (o si no llegan), un anillo de sus colores. */
-const LAZY_FRAMES = ['castle', 'cake', 'snow', 'wagon', 'rails', 'plane', 'sparks', 'wheat'];
+/** Los marcos de los ocho últimos mapas, y el del ajedrez, se piden al pintar el primero: hasta que llegan (o si no llegan), un anillo de sus colores. */
+const LAZY_FRAMES = ['castle', 'cake', 'snow', 'wagon', 'rails', 'plane', 'sparks', 'wheat', 'chess'];
 let lazyFrames = null;
 function lazyFrame(style, o, ring) {
   if (lazyFrames) return lazyFrames[style](o);

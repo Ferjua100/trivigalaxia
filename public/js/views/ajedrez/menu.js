@@ -1,0 +1,62 @@
+// Clásicos · AJEDREZ · SU MENÚ · #/ajedrez (docs/AJEDREZ.md §12): crear, buscar rival o entrar con un código; al lado, aprender y los amigos conectados.
+import { h, mount } from '/js/core/dom.js';
+import { Button, NewVersion, isOutdated } from '/js/ui/index.js';
+import { icon, guideEl } from '/js/art/index.js';
+import { onControl } from '/js/core/control.js';
+import { rotuloAjedrezEl } from '/js/art/clasicos/ajedrez.js';
+import { tables } from '/js/online/tables-client.js';
+import { ERRORS } from '/shared/clasicos/online.js';
+import { defaultConfig } from '/shared/clasicos/ajedrez/opciones.js';
+import { enterError } from '../clasicos/comun.js';
+import { FriendsPanel, HalfBand } from './amigos.js';
+import { SLUG, bodegon, chessCss, chessMe, chessOn, openChess, resting } from './portal.js';
+
+export default async function view(ctx) {
+  await chessCss();
+  if (!chessOn()) return resting(ctx);
+  let busy = false;
+  const { session, store } = ctx, online = () => session.me?.permissions?.online ?? 'all';
+  const band = HalfBand(ctx);
+
+  const create = Button({ label: 'Crear partida', icon: 'jugar', size: 'xl', shine: true, sound: 'clickBig', dataset: { act: 'crear' }, attrs: { 'data-autofocus': '' }, onClick: () => ctx.navigate('/clasicos/:juego/crear', { params: { juego: SLUG } }) });
+  const quick = Button({ label: 'Buscar rival', icon: 'rayo', variant: 'info', dataset: { act: 'rapida' }, onClick: () => ctx.navigate('/clasicos/:juego/rapida', { params: { juego: SLUG } }) });
+  const code = Button({ label: 'Tengo un código', icon: 'llave', variant: 'info', dataset: { act: 'codigo' }, onClick: () => ctx.navigate('/unirse') });
+  const why = h('p.cla-hero__porque', { role: 'status', hidden: true });
+  const hero = h('section.cla-hero.es-ajedrez', { aria: { label: 'Ajedrez' } },
+    h('div.cla-hero__texto', h('h1.cla-hero__rotulo', rotuloAjedrezEl()), h('p', 'Atrapa al rey y ganas. ¡Piensa antes de mover!'), h('div.cla-hero__b', create, h('span.cla-hero__dos', quick, code)), why,
+      h('ul.cla-chips', h('li', icon('amigos', { size: 20 }), '2 personas'), h('li', icon('reloj', { size: 20 }), 'Con reloj o sin él'))),
+    h('div.cla-hero__dibujo', { aria: { hidden: 'true' } }, bodegon()));
+
+  /* ---------- aprender: vale también sin permiso para jugar en línea ---------- */
+  const howFar = h('p', '12 lecciones de un minuto');
+  const learn = h('section.cla-panel.ma-aprender', h('div.ma-aprender__t', h('h2', '¿No sabes? ¡Te enseño!'), howFar), h('span.ma-aprender__g', { aria: { hidden: 'true' } }, guideEl({ size: null, mood: 'cheer', animated: false })),
+    Button({ label: 'Aprender', icon: 'jugar', variant: 'success', block: true, dataset: { act: 'aprender' }, onClick: () => ctx.navigate('/ajedrez/aprender') }),
+    Button({ label: 'Retos', icon: 'cerebro', variant: 'info', block: true, dataset: { act: 'retos' }, onClick: () => ctx.navigate('/ajedrez/retos/:kind', { params: { kind: 'mate' } }) }));
+  const saved = h('p.ma-guardadas', { hidden: true });
+  chessMe(ctx).then(({ stats, open }) => {
+    if (stats.lessons) howFar.textContent = stats.lessons >= 12 ? '¡Ya tienes las 12 lecciones!' : `Llevas ${stats.lessons} de 12 lecciones`;
+    saved.hidden = !open;
+    if (open) mount(saved, icon('recargar', { size: 22 }), h('a', { href: '#/clasicos/mias' }, open === 1 ? 'Tienes una partida guardada: puedes seguirla' : `Tienes ${open} partidas guardadas: puedes seguirlas`));
+  }).catch(() => {});
+
+  const friends = FriendsPanel(ctx, { canInvite: () => online() !== 'off', invite: async (f) => {
+    if (busy) return;
+    busy = true;
+    try { await openChess(ctx, defaultConfig(), { invite: f }); } catch (e) { enterError(ctx, e); } finally { busy = false; }
+  } });
+  function paintOnline() {
+    const mode = online();
+    for (const b of [create, code]) b.setDisabled(mode === 'off');
+    quick.setDisabled(mode !== 'all');
+    why.hidden = mode === 'all';
+    why.textContent = mode === 'off' ? `${ERRORS.online_off} Aprender y los retos sí puedes.` : 'Buscar rival está apagado para ti. Con código y con tus amigos sí puedes.';
+    friends.paint();
+  }
+  const el = h('section.view.view--wide.cla-menu.ma', band.el, h('div.cla-menu__arriba', h('div.ma-izq', hero, saved), h('aside.cla-lado', learn, friends.el)));
+
+  tables.connect().then(band.paint).catch((e) => { if (isOutdated(e)) mount(el, NewVersion({ text: 'Recarga la página para jugar al ajedrez.' })); });
+  ctx.onCleanup(store.subscribe('me', (me) => { if (me) paintOnline(); }));
+  onControl(ctx, () => { if (!chessOn()) mount(el, resting(ctx)); });
+  paintOnline();
+  return el;
+}

@@ -719,7 +719,7 @@ test('logros: la lista trae todos con su progreso, reconoce lo ya hecho y marca 
   const empty = env.services.achievements.list(user.id);
   assert.equal(empty.achievements.length, ACHIEVEMENTS.length);
   assert.deepEqual(empty.summary, { total: ACHIEVEMENTS.length, unlocked: 0, completed: 0, tiersTotal: ACHIEVEMENTS.reduce((s, a) => s + a.tiers.length, 0), tiersUnlocked: 0, new: 0 });
-  assert.equal(empty.categories.length, 10);
+  assert.equal(empty.categories.length, 11);
   for (const a of empty.achievements) {
     const def = ACHIEVEMENTS_BY_ID.get(a.id);
     assert.deepEqual([a.tier, a.completed, a.isNew, a.unlockedAt, a.tierName], [0, false, false, null, null], a.id);

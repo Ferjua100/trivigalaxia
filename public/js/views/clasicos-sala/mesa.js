@@ -69,8 +69,8 @@ export function mountTable(host, { act = async () => null, emote = async () => {
   let guide = null, guideId = null, guideMood = null;
   const guideBox = h('div.cme__guia', { aria: { hidden: 'true' } }), bubble = h('p.cme__dice', { aria: { hidden: 'true' }, hidden: true });
   const sign = h('div.cme__cartel', { aria: { hidden: 'true' }, hidden: true }), mine = h('button.cme__mira', { type: 'button', hidden: true, 'on:click': () => openSide() }, h('small', 'Esta es para ti'), h('b'));
-  const whoBox = h('span.cme__cara.is-quien', { aria: { hidden: 'true' }, hidden: true }), faceBox = h('span.cme__cara.is-mia'), title = h('b'), text = h('span'), slot = h('span.cme__hueco-boton'), number = h('span'), word = h('span.cme__cuantas', { hidden: true }, 'cartas'), count = h('span.cme__n.is-mia', h('i'), number, word), track = h('span.cme__barra', { hidden: true });
-  const youRow = h('div.cme__yo', whoBox, faceBox, h('span.cme__estado', title, text), slot, count, track);
+  const whoBox = h('span.cme__cara.is-quien', { aria: { hidden: 'true' }, hidden: true }), faceBox = h('span.cme__cara.is-mia'), title = h('b'), text = h('span'), slot = h('span.cme__hueco-boton'), number = h('span'), word = h('span.cme__cuantas', { hidden: true }, 'cartas'), yell = h('em.cme__grita', { aria: { hidden: 'true' }, hidden: true }), count = h('span.cme__n.is-mia', h('i'), number, word), track = h('span.cme__barra', { hidden: true });
+  const youRow = h('div.cme__yo', whoBox, faceBox, h('span.cme__estado', title, text, yell), slot, count, track);
   const hand = createHand({ onTap: (id) => tapCard(id), onWhy: (id) => why(id) });
   const layer = h('div.cme__capa', { hidden: true }), air = h('div.cme__vuelo', { aria: { hidden: 'true' } });
   const root = h('section.cme.is-empty', { aria: { label: 'La Última Carta' } }, cloth, beam, center.orbit, seats.el, center.el, guideBox, bubble, mine, head, youRow, hand.el, sign, solved, layer, air);
@@ -100,7 +100,7 @@ export function mountTable(host, { act = async () => null, emote = async () => {
 
   function tapCard(id) {
     if (locked()) return;
-    if (!myTurn()) { chosen = chosen === id ? null : id; paintHand(); announce(chosen ? 'Elegida. Saldrá en tu turno.' : 'Ya no hay ninguna elegida.'); return; }
+    if (!myTurn()) { chosen = chosen === id ? null : id; paintHand(); paintYou(); announce(chosen ? 'Elegida. Saldrá en tu turno.' : 'Ya no hay ninguna elegida.'); return; }
     playCard(id);
   }
   function playCard(id, extra = {}) {
@@ -118,7 +118,7 @@ export function mountTable(host, { act = async () => null, emote = async () => {
     hand.hold(id); center.push(id, op); center.hold();
     sound('roba'); sound('cae', { delay: still() ? 0 : (MINE_MS.lift + MINE_MS.fly) / 1000 });
     mineCard.flight = flights.fly({ from: { ...from, y: from.y - 18 }, to: spotPile(), front: () => draw(id, op), ms: MINE_MS.lift + MINE_MS.fly, onLand: () => { mineCard.landed = true; center.release(); center.settle(); } });
-    paintYou();
+    paintYou(); queue.soon(still() ? 0 : MINE_MS.lift + MINE_MS.fly);
     send({ type: 'play', card: id, ...extra }).then((r) => { if (!r && pending === mineCard) backToHand(); });
   }
   /** No ha valido: la carta vuelve a la mano, sin cartel ni sonido. */
@@ -138,7 +138,7 @@ export function mountTable(host, { act = async () => null, emote = async () => {
     if (room.state.phase !== 'play') return;
     chosen = null; hush(); dropTurnSign(); setLine(null); clearTimeout(autoTimer);
     send({ type: 'draw' });
-    paintYou();
+    paintYou(); queue.soon(0);
   }
   const keepCard = () => { if (!locked() && myTurn() && room.state.phase === 'drawn') { send({ type: 'keep' }); paintYou(); } };
   function sayLast() { if (canSayLast(room)) { sound('ultima'); send(lastMove(room), { turn: false }); } }
@@ -247,7 +247,7 @@ export function mountTable(host, { act = async () => null, emote = async () => {
     if (key === placed) { hand.place(L); return seats.place(L); }
     placed = key;
     L = layout({ w: W, h: H, others: list.length, cards, calc: room.config.calc, watching: me() === null, text: scale });
-    root.dataset.form = L.form; root.classList.toggle('is-small', L.small); root.classList.toggle('is-big-text', scale > 1.12); root.classList.toggle('no-point', !L.mine.point);
+    root.dataset.form = L.form; root.classList.toggle('is-small', L.small); root.classList.toggle('is-big-text', scale > 1.12); root.classList.toggle('no-point', !L.mine.point); root.classList.toggle('is-low', L.low);
     // cada medida, donde se usa: cambiar una en la raíz obliga a recalcular la mesa entera
     const put = (el, vars) => { for (const [k, v] of Object.entries(vars)) { const t = `${v}px`; if (el.style.getPropertyValue(k) !== t) el.style.setProperty(k, t); } };
     put(root, { '--fx': L.field.x, '--fy': L.field.y, '--fw': L.field.w, '--fh': L.field.h, '--av': L.av, '--pw': L.pw, '--rx': L.rx, '--ry': L.ry, '--cx': L.center.x, '--cy': L.center.y, '--sy': L.sign.y, '--ty': L.mine.y, '--ts': L.mine.size, '--hand-top': L.hand.top });
@@ -265,8 +265,13 @@ export function mountTable(host, { act = async () => null, emote = async () => {
   function aim() {
     const turn = turnOf(room), key = turn === null || !L ? '' : `${turn === me() ? -1 : others().indexOf(turn)}:${placed}`;
     if (key === aimed) return;
-    beam.hidden = !key;
-    if (key) { const { x, y, r, length, tip } = beamTo(L, parseInt(key, 10)); degrees = aimed ? degrees + ((((r - degrees) % 360) + 540) % 360) - 180 : r; beam.style.width = `${length}px`; beam.style.transform = `translate(${x}px,${y}px) rotate(${degrees}deg)`; beam.lastChild.hidden = !tip; }
+    const to = key ? beamTo(L, parseInt(key, 10)) : null;
+    beam.hidden = !to?.tip;                                  // sin sitio para la punta, un trozo de luz suelto no dice nada
+    if (to) {
+      const { x, y, r, length } = to, wide = Math.max(34, Math.min(L.av * 1.3, length * 0.5));                  // corto, también estrecho
+      degrees = aimed ? degrees + ((((r - degrees) % 360) + 540) % 360) - 180 : r;
+      Object.assign(beam.style, { width: `${length}px`, height: `${wide}px`, marginTop: `${-wide / 2}px`, transform: `translate(${x}px,${y}px) rotate(${degrees}deg)` });
+    }
     aimed = key;
   }
   function paintHand() {
@@ -288,8 +293,8 @@ export function mountTable(host, { act = async () => null, emote = async () => {
     if (which !== shownSlot) {
       const had = slot.contains(document.activeElement);
       shownSlot = which; root.classList.toggle('has-slot', Boolean(which) && which !== 'mira');
-      slot.replaceChildren(...(which === 'robada' ? [h('span.cme__dos', Button({ label: 'Echarla', size: 'sm', onClick: () => tapCard(room.state.you.drawn), attrs: { 'data-act': 'echarla' } }), Button({ label: 'Me la quedo', size: 'sm', variant: 'secondary', onClick: keepCard, attrs: { 'data-act': 'quedarla' } }))]
-        : which === 'ultima' ? [lastButton(sayLast, 'cme__ultima')] : which.startsWith('lado') ? [Button({ label: '¿Y tú?', icon: 'cerebro', size: 'sm', class: 'cme__ytu', onClick: openSide, attrs: { 'data-act': 'ytu' } })] : which === 'mira' ? [h('span.cme__mirando', iconNode('ojo'), 'Estás mirando')] : []));
+      slot.replaceChildren(...(which === 'robada' ? [h('span.cme__dos', Button({ label: 'Echarla', size: 'sm', variant: 'success', onClick: () => tapCard(room.state.you.drawn), attrs: { 'data-act': 'echarla' } }), Button({ label: 'Me la quedo', size: 'sm', variant: 'secondary', onClick: keepCard, attrs: { 'data-act': 'quedarla' } }))]
+        : which === 'ultima' ? [lastButton(sayLast, 'cme__ultima')] : which.startsWith('lado') ? [Button({ label: '¿Y tú?', icon: self ? avatarWithFrame(self.avatar, null, { size: null }) : 'cerebro', variant: 'paper', size: 'sm', class: 'cme__ytu', onClick: openSide, attrs: { 'data-act': 'ytu' } })] : which === 'mira' ? [h('span.cme__mirando', iconNode('ojo'), 'Estás mirando')] : []));
       if (had) focusBack();
     }
     mine.hidden = !which.startsWith('lado') || !sign.hidden; if (!mine.hidden) { mine.lastChild.textContent = `${s.side.text} = ?`; mine.classList.toggle('is-words', /\p{L}/u.test(s.side.text)); }
@@ -298,7 +303,7 @@ export function mountTable(host, { act = async () => null, emote = async () => {
     if (self && !faceBox.firstChild) { faceBox.append(avatarWithFrame(self.avatar, null, { size: null })); if (self.seat !== null) faceBox.style.setProperty('--pc', SEAT_COLORS[self.seat]); }
     faceBox.hidden = !self || me() === null;
     // al lado de «Le toca a Leo», la cara de Leo; la mía se va junto a mis cartas
-    const at = turnOf(room), who = at === null || at === me() ? null : person(at), whoKey = who ? `${who.seat}:${who.avatar}` : '';
+    const at = turnOf(room), who = at === null || at === me() || self?.resting ? null : person(at), whoKey = who ? `${who.seat}:${who.avatar}` : '';
     if (whoKey !== shownWho) { shownWho = whoKey; whoBox.hidden = !who; root.classList.toggle('is-theirs', Boolean(who)); whoBox.replaceChildren(...(who ? [avatarWithFrame(who.avatar, null, { size: null })] : [])); if (who) whoBox.style.setProperty('--pc', SEAT_COLORS[who.seat]); }
     const barKey = turn && room.clock?.endsAt && s.phase !== 'solve' ? `${room.clock.endsAt}` : '';
     if (barKey !== shownBar) { shownBar = barKey; bar?.destroy(); bar = barKey ? timeBar({ ...room.clock, seconds: false }, now()) : null; track.replaceChildren(...(bar ? [bar.el] : [])); track.hidden = !bar; }
@@ -333,30 +338,61 @@ export function mountTable(host, { act = async () => null, emote = async () => {
 
   /* ═════════ carteles, bocadillo y voz ═════════ */
   let signTimer = 0, signs = [], bubbleTimer = 0, tipDue = false;
-  const signArt = { turn: 'recargar' };
-  function showSign(list) {
-    signs = list.slice(0, 2);
-    clearTimeout(signTimer); nextSign();
-  }
-  /** «¡Te toca!» se quita en cuanto juego, o si ya no me toca. Los demás carteles acaban su rato. */
-  function dropTurnSign() {
-    tipDue = false; signs = signs.filter((p) => p.kind !== 'mio');
-    if (!sign.hidden && sign.firstChild?.classList.contains('is-mio')) { clearTimeout(signTimer); nextSign(); }
-  }
-  function nextSign() {
-    const p = signs.shift();
-    root.classList.toggle('has-sign', Boolean(p)); sign.hidden = !p; sign.classList.toggle('es-mio', p?.kind === 'mio');
-    if (!p) { if (room) paintYou(); if (tipDue) { tipDue = false; turnTip(); } return; }
+  let call = null, callTimer = 0;                          // «¡Te toca!» que aún no se ha visto entero: { text, at, on }
+  const signArt = { turn: 'recargar' }, inBand = () => Boolean(L?.mine.band);
+  const pop = (el, turn = '') => { if (!still()) animate(el, [{ opacity: 0, transform: `scale(.5) ${turn}` }, { opacity: 1, transform: 'scale(1.08)', offset: 0.6 }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'out', fill: 'none' }); };
+  function putSign(p, ms, then) {
+    root.classList.add('has-sign'); sign.hidden = false; sign.classList.toggle('es-mio', p.kind === 'mio');
     hush(); mine.hidden = true;
     sign.replaceChildren(h('div', { class: ['cme-cartel', `is-${p.kind}`] }, p.color ? formaEl(p.color, { fill: 'currentColor' }) : signArt[p.kind] ? iconNode(signArt[p.kind]) : null, h('span', p.text)));
     if (p.color) sign.firstChild.classList.add(`is-${p.color}`);
-    if (!still()) animate(sign.firstChild, [{ opacity: 0, transform: 'scale(.5) rotate(-4deg)' }, { opacity: 1, transform: 'scale(1.08)', offset: 0.6 }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'out', fill: 'none' });
-    signTimer = setTimeout(nextSign, p.kind === 'mio' ? MINE_SIGN_MS : signs.length ? Math.max(p.ms ?? 0, POSTER_MS * 0.8, p.text.length * 40) : Math.max(POSTER_MS, 700 + p.text.length * 45));
+    pop(sign.firstChild, 'rotate(-4deg)');
+    clearTimeout(signTimer); signTimer = setTimeout(then, ms);
   }
+  function hideSign() { clearTimeout(signTimer); root.classList.remove('has-sign'); sign.classList.remove('es-mio'); sign.hidden = true; if (room) paintYou(); }
+  function showSign(list) {
+    if (call?.on && !inBand()) call.on = false;            // pasa algo suelto en mi turno: después, otra vez «¡Te toca!»
+    signs = list.slice(0, call ? 1 : 2); nextSign();
+  }
+  function nextSign() {
+    const p = signs.shift(), n = p?.text.length, behind = signs.length > 0 || (call !== null && !inBand());
+    if (p) return putSign(p, Math.max(p.ms ?? 0, behind ? Math.max(POSTER_MS * 0.8, n * 40) : Math.max(POSTER_MS, 700 + n * 45)), nextSign);
+    hideSign();
+    if (!sayCall()) calm();
+  }
+  /**
+   * «¡Te toca!», en grande. En la mesa, detrás del cartel de lo que acaba de pasar (`wait`); en un móvil, en mi franja y a la vez que él. Si no lo puedo ver
+   * (otra pestaña, un panel delante), espera a que pueda. `after`: lo que falta para que acabe el reparto
+   */
+  function callMe(text, after, wait) {
+    const band = inBand();
+    dropCall(); call = { text, at: performance.now() + (band ? after : 0), on: false };
+    if (!band && !wait && !sign.hidden) { signs = []; hideSign(); }                             // el de antes ya se ha visto
+    if (band && after) callTimer = setTimeout(sayCall, after + 20); else if (band || !wait) sayCall();
+  }
+  function sayCall() {
+    if (dead || !L || !call || call.on || performance.now() < call.at || !myTurn() || locked() || room.state.phase !== 'play') return false;
+    if (document.hidden || panels.open || anyModalOpen() || (!inBand() && (!sign.hidden || signs.length > 0))) return false;
+    call.on = true;
+    const over = () => { dropCall(); calm(); };
+    if (!inBand()) { putSign({ text: call.text, kind: 'mio' }, MINE_SIGN_MS, over); return true; }
+    yell.textContent = call.text; yell.classList.toggle('is-larga', call.text.length > 10); yell.hidden = false; root.classList.add('is-grito'); pop(yell);
+    clearTimeout(callTimer); callTimer = setTimeout(over, MINE_SIGN_MS);
+    return true;
+  }
+  function dropCall() {
+    clearTimeout(callTimer); call = null;
+    if (!yell.hidden) { yell.hidden = true; root.classList.remove('is-grito'); }
+    if (sign.classList.contains('es-mio')) hideSign();
+  }
+  /** «¡Te toca!» se quita en cuanto juego, o si ya no me toca. Los demás carteles acaban su rato. */
+  function dropTurnSign() { tipDue = false; dropCall(); }
+  /** Con todo dicho, el consejo del guía. */
+  function calm() { if (tipDue && !call && sign.hidden) { tipDue = false; turnTip(); } }
   function think(t) { if (!sign.hidden) return; clearTimeout(bubbleTimer); bubble.textContent = t; bubble.hidden = false; if (!still()) animate(bubble, [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'out', fill: 'none' }); bubbleTimer = setTimeout(hush, Math.max(BUBBLE_MS, 900 + t.length * 45)); }
   function hush() { clearTimeout(bubbleTimer); bubble.hidden = true; }
   /** Algo que se dice en la mesa y también al lector. */
-  function say(t) { sign.hidden = true; tipDue = false; clearTimeout(signTimer); signs = []; root.classList.remove('has-sign'); think(t); voice.say(t, true); }
+  function say(t) { signs = []; tipDue = false; hideSign(); dropCall(); think(t); voice.say(t, true); }
   const announce = (t) => voice.say(t, true);
   function why(id) { const t = sayWhy(room, id); if (t) say(t); }
   function gesture(seat, kind, id) {
@@ -460,8 +496,8 @@ export function mountTable(host, { act = async () => null, emote = async () => {
     if (line && !turnNow && was && wasMine) setLine(null);
     if (room.phase !== 'paused') snooze = 0;
     paint();
-    // entre dos, tras un Salta o un Cambio vuelve a tocarme: no ha dejado de ser mi turno, pero empieza otro
-    const again = turnNow && wasMine && room.state.phase === 'play' && room.events.some((e) => e.t === 'turn' && e.seat === me());
+    // entre dos, tras un Salta o un Cambio vuelve a tocarme: no ha dejado de ser mi turno, pero empieza otro. O me quedé sin red en uno mío y vuelvo en otro
+    const mineAgain = room.events.some((e) => e.t === 'turn' && e.seat === me()), again = turnNow && wasMine && room.state.phase === 'play' && (mineAgain || (room.turnSeq !== was.turnSeq && room.seq > was.seq + 1));
     if (!turnNow) dropTurnSign();
     let calls = false;
     if (turnNow && (!wasMine || again)) { turnStarts(first); calls = !sameSeq && room.state.phase === 'play' && (!chosen || room.state.you.hand.length === 2); }
@@ -469,11 +505,12 @@ export function mountTable(host, { act = async () => null, emote = async () => {
     const ms = live ? moveCards(before ?? { spots: new Map(), first: true }, dealing ? new Set() : wasHand, linked) : 0;
     if (!sameSeq) {
       const list = room.events.filter((e) => live || e.t === 'caught' || e.t === 'doubted' || (e.seat === me() && e.t === 'skipped')).map((e) => { const p = poster(e, room); return p && { ...p, rank: BIG.indexOf(e.t), color: p.kind === 'color' ? e.color : null }; }).filter(Boolean).sort((a, b) => a.rank - b.rank);
-      // empieza mi turno: «¡Te toca!», detrás del cartel de lo que ha pasado. Si ese ya lo dice, basta con él
-      const call = calls && !list.some((p) => /Te toca/.test(p.text)) ? [{ text: again ? '¡Otra vez tú!' : '¡Te toca!', kind: 'mio' }] : [];
-      if (call.length && list.length) list[0].ms = dealing ? ms : 0;
-      tipDue = calls;
-      if (list.length || call.length) showSign([...list.slice(0, 2 - call.length), ...call]);
+      // empieza mi turno: «¡Te toca!». Si en la mesa ya lo dice el cartel de lo que ha pasado, basta con él
+      const mineToo = calls && (inBand() || !list.some((p) => /Te toca/.test(p.text)));
+      if (calls) tipDue = true;
+      if (calls && dealing && list.length) list[0].ms = ms;               // «Repartiendo…», mientras se reparte
+      if (mineToo) callMe(again && mineAgain ? '¡Otra vez tú!' : '¡Te toca!', dealing ? ms : 0, list.length > 0);
+      if (list.length) showSign(list);
       const tell = spoken(room, { chosen });
       voice.say(tell.text, tell.mine);
       const readKey = `${room.turnSeq}:${room.state.phase}`;
@@ -508,7 +545,7 @@ export function mountTable(host, { act = async () => null, emote = async () => {
     if (!room || document.hidden) return;
     const t = now(), c = room.clock;
     if (c?.endsAt && c.seat !== null && c.seat !== me()) seats.ring((c.endsAt - t) / c.ms);
-    bar?.tick(t); panels.tick(t);
+    bar?.tick(t); panels.tick(t); sayCall();
     if (room.phase === 'paused' && !panels.open) paintPanel();
   }, 250);
 
@@ -554,7 +591,7 @@ export function mountTable(host, { act = async () => null, emote = async () => {
     destroy() {
       if (dead) return;
       dead = true;
-      clearInterval(beat); for (const t of [autoTimer, windowTimer, signTimer, bubbleTimer, skipTimer]) clearTimeout(t);
+      clearInterval(beat); for (const t of [autoTimer, windowTimer, signTimer, callTimer, bubbleTimer, skipTimer]) clearTimeout(t);
       queue.clear(); flights.clear(); panels.clear(); bar?.destroy(); guide?.destroy(); voice.stop(); offKeys(); offSeen(); ro.disconnect(); mo.disconnect();
       host.replaceChildren();
     },

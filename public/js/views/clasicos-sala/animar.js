@@ -80,6 +80,8 @@ export function queueOf({ show, urgent, cut, hidden = () => document.hidden, clo
     },
     /** Lo que esperaba, ya y sin moverse. */
     flush() { clearTimeout(timer); timer = 0; if (waiting) { const room = waiting; waiting = null; cut(); show(room, { move: false }); } free = 0; },
+    /** Ya he jugado: lo que queda de lo de antes acaba en `ms`, como mucho. Si no, la mesa seguiría un rato diciendo que me toca. */
+    soon(ms) { if (clock() + ms >= free) return; free = clock() + ms; if (waiting) { clearTimeout(timer); timer = setTimeout(next, ms); } },
     get waiting() { return waiting; },
     clear() { clearTimeout(timer); waiting = null; },
   };

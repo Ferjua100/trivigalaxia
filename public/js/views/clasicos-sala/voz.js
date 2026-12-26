@@ -124,7 +124,10 @@ function told(e, room) {
   }
 }
 export function spoken(room, { chosen = null } = {}) {
-  const { state: s, you } = room, events = room.events.map((e) => told(e, room)).filter(Boolean), turn = mine(room), now = status(room, { chosen });
+  // «¡Era un farol! Leo roba 4. Te toca»: el robo ya está dicho, y que me toca lo dice el final
+  const twice = room.events.some((e) => ['doubted', 'caught'].includes(e.t) && /robas? \d/.test(told(e, room)?.replace(/\u00a0/g, ' ') ?? ''));
+  const { state: s, you } = room, events = room.events.filter((e) => !(twice && e.t === 'draw' && ['doubt', 'bluff', 'late'].includes(e.why))).map((e) => told(e, room)?.replace(/ Te toca\.$/, '')).filter(Boolean);
+  const turn = mine(room), now = status(room, { chosen });
   let last = `${now.title}. ${lineText(now.line)}.`;
   if (room.phase === 'playing' && turn && s.phase === 'play' && s.you) last = `Te toca. En la mesa, ${sayCard(s.top)}${card(s.top).wild && s.color ? `, color ${COLOR_NAMES[s.color]}` : ''}. ${s.debt ? lineText(now.line) : s.you.can.length ? `Puedes echar ${s.you.can.length}` : 'No tienes ninguna: roba una'}${s.you.canCall ? '. Te quedan 2: echa una y dilo' : ''}.`;
   else if (turn && s.phase === 'drawn') last = `Has robado ${sayCard(s.you.drawn, s.you.hand.find((c) => c.id === s.you.drawn)?.op)}. Vale: puedes echarla o quedártela.`;

@@ -254,7 +254,7 @@ test('todo se puede conseguir: cada logro, cada reverso, los dos marcos y los tr
   control.update(ana.id, { modes: { classics: false } });
   assert.equal(all().length, 0);
   assert.ok(!services.achievements.list(ana.id).categories.some(({ id }) => id === 'clasicos'));
-  assert.equal(services.achievements.summary(ana.id).total, before.total - 15);
+  assert.equal(services.achievements.summary(ana.id).total, before.total - 25, 'los 15 suyos y los 10 del ajedrez, que también es de Clásicos');
   assert.ok(services.achievements.featured(ana.id, 50).every(({ id }) => !id.startsWith('clasicos')));
   assert.equal(classics.backOf(ana.id), 'dorado', 'su reverso sigue siendo suyo');
 });

@@ -104,7 +104,7 @@ export default async function view(ctx) {
   const offTitle = () => (control.modeOn(CLASSICS_MODE) ? GAMES[game].off : 'Los clásicos están descansando');
   function seatLost() {
     const why = lost; lost = null;
-    if (why === 'left') { ctx.timeout(() => { if (!leaving && !tables.room) go(GAMES[game].home, { replace: true }); }, 700); return; }      // he salido desde otra pestaña
+    if (why === 'left') { ctx.timeout(() => { if (!leaving && !ctx.leaving && !tables.room) go(GAMES[game].home, { replace: true }); }, 700); return; }      // he salido desde otra pestaña
     if (why === 'elsewhere') { notice({ mood: 'surprised', title: 'Sigues en otro sitio', text: LEFT.elsewhere, actions: [home('Salir'), again('Jugar aquí')] }); return; }
     if (kind === 'final' && screen) { screen.update(null); return; }            // la sala se ha cerrado: los resultados se quedan
     const title = { kicked: 'Has salido de la sala', mode_off: offTitle(), not_allowed: LEFT.not_allowed, lost: 'La partida se ha cerrado', broken: 'La partida se ha cerrado', timeout: 'La partida se ha cerrado', closed: LEFT.closed, idle: LEFT.closed, no_watch: 'Ya no se puede mirar' }[why];

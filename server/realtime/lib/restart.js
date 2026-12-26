@@ -10,7 +10,13 @@
 // Una sala recuperada lleva `room.restart` mientras se espera a la gente. Si estaba en juego vuelve en pausa
 // ('server_restarted'): la clase sigue cuando lo dice el profe; las demás, solas. En cada miembro, `restart` es 'away' (estaba
 // y no ha vuelto), 'back' (ha vuelto) o null (no estaba conectado al apagarse, o ha entrado después).
-import { DIFFICULTIES, ONLINE_MODES, ROOM, levelFromXp } from '../../../shared/constants.js';
+//
+// El modo torneo (docs/TORNEO.md §9.1) guarda lo suyo en la misma tabla, con mode 'tournament': aquí solo se apartan esas filas, que recupera y borra
+// él DESPUÉS, cuando sus duelos ya están en memoria. Un duelo vuelve en pausa y se queda así: solo lo reanuda el torneo.
+import { DIFFICULTIES, ROOM, levelFromXp } from '../../../shared/constants.js';
+import { TOURNAMENT_MODE } from '../../../shared/torneo/online.js';
+import { DUEL, modeOf } from './config.js';
+import { questionsIn } from './engine.js';
 import { GAME_PHASES, activePlayers, isPlaying } from './views.js';
 
 /**
@@ -30,13 +36,37 @@ function plainOnly(key, value) {
   return value;
 }
 
+/**
+ * Lo guardado lleva nombres de niños: al borrarlo se sobrescribe con ceros (si no, viajaría en los huecos de una copia de la base). Se
+ * llama antes de abrir la transacción que borra; devuelve la función que lo deja como estaba y vacía el diario.
+ */
+export function eraseForReal(ctx) {
+  const { db } = ctx;
+  const before = db.pragma('secure_delete', { simple: true });
+  db.pragma('secure_delete = ON');
+  return () => {
+    try {
+      db.pragma(`secure_delete = ${Number(before)}`);
+      db.pragma('wal_checkpoint(TRUNCATE)');
+    } catch (err) {
+      ctx.log.warn(`online: no se ha podido vaciar el diario de la base: ${err.message}`);
+    }
+  };
+}
+
+/** ¿Es la fila de un torneo? Lo que no se pueda leer se queda aquí, que ya sabe decirlo y borrarlo. */
+function isTournament(row) {
+  if (row.kind !== 'room') return false;
+  try { return JSON.parse(row.state)?.mode === TOURNAMENT_MODE.id; } catch { return false; }
+}
+
 export function createRestart(hub) {
   const { ctx } = hub;
   const { db } = ctx;
   const sql = {
     insert: db.prepare('INSERT INTO saved_rooms (kind, version, saved_at, state) VALUES (?, ?, ?, ?)'),
     all: db.prepare('SELECT id, kind, version, saved_at AS savedAt, state FROM saved_rooms ORDER BY id'),
-    clear: db.prepare('DELETE FROM saved_rooms'),
+    remove: db.prepare('DELETE FROM saved_rooms WHERE id = ?'),
   };
   /** Salas que se han dado por perdidas al arrancar: identidad → { code, reason }, para decírselo a quien vuelva. */
   const lost = new Map();
@@ -49,7 +79,7 @@ export function createRestart(hub) {
 
   /** La sala en datos que caben en un JSON. Las preguntas van enteras una vez; lo demás las nombra por su número. */
   function pack(room, now) {
-    const { host, players, match, banned, bannedNames, usedQuestionIds, savedAt, restart, timers, timer, lingerTimer, soonTimer, preload, preloadSounds, closed, ...plain } = room;
+    const { host, players, match, banned, bannedNames, usedQuestionIds, savedAt, restart, timers, timer, idleTimer, lingerTimer, soonTimer, preload, preloadSounds, closed, ...plain } = room;
     const { round } = match ?? {};
     return {
       ...plain,
@@ -58,7 +88,7 @@ export function createRestart(hub) {
       banned: [...banned], bannedNames: [...bannedNames], usedQuestionIds: [...usedQuestionIds],
       match: match && {
         ...match,
-        round: round && { ...round, q: undefined, question: undefined },
+        round: round && { ...round, q: undefined, question: undefined, by: round.by && Object.fromEntries(Object.entries(round.by).map(([id, { q, question, ...part }]) => [id, part])) },
         history: match.history.map(({ q, votes, ...entry }) => ({ ...entry, votes: [...votes] })),
       },
       paused: isPlaying(room) ? room.paused ?? hub.engine.pauseAt(room, RESTART_REASON, now) : null,
@@ -113,32 +143,36 @@ export function createRestart(hub) {
 
   function unpackMatch(saved, { needsRound, over }) {
     if (!saved) return null;
-    const questionAt = (index) => {
-      const q = saved.questions[index];
-      if (typeof q?.id !== 'string') throw new Error('falta una pregunta');
-      return q;
+    const entryAt = (index) => {
+      const entry = saved.questions[index];
+      if (!questionsIn(entry).every((q) => typeof q?.id === 'string')) throw new Error('falta una pregunta');
+      return entry;
     };
+    /** En un duelo cada cual puede tener la suya (engine.js, questionOf). */
+    const questionAt = (index, who) => { const entry = entryAt(index); return entry.by ? entry.by[who] ?? questionsIn(entry)[0] : entry; };
     let { round } = saved;
     try {
       // Las que faltan se tienen que poder enseñar y corregir: si no, la partida se quedaría parada al llegar a ellas.
-      if (!over) for (let index = Math.max(0, saved.index); index < saved.total; index++) checkQuestion(questionAt(index));
+      if (!over) for (let index = Math.max(0, saved.index); index < saved.total; index++) questionsIn(entryAt(index)).forEach(checkQuestion);
       if (needsRound && !round) throw new Error('falta la pregunta en curso');
       // La cara de la pregunta se vuelve a hacer con el orden guardado: las direcciones de sus dibujos pueden haber cambiado.
-      if (round) round = { ...round, q: questionAt(round.index), question: ctx.services.questions.publicQuestion(questionAt(round.index), round.key.order) };
+      const faced = (part, who) => { const q = questionAt(round.index, who); return { ...part, q, question: ctx.services.questions.publicQuestion(q, part.key.order) }; };
+      if (round?.by) round = { ...round, by: Object.fromEntries(Object.entries(round.by).map(([id, part]) => [id, faced(part, id)])) };
+      if (round) round = { ...faced(round), ...(round.by && { by: round.by }) };
     } catch (err) {
       if (!over) throw err;
       round = null; // para terminar bastan las preguntas ya corregidas
     }
     return {
       ...saved, round,
-      history: saved.history.map((entry) => ({ ...entry, q: questionAt(entry.index), votes: new Map(entry.votes) })),
+      history: saved.history.map((entry) => ({ ...entry, q: questionAt(entry.index, entry.who), votes: new Map(entry.votes) })),
     };
   }
 
   /** Lanza si lo guardado no tiene sentido. Con `over` (solo se va a terminar) no hace falta que esté bien la pregunta en curso. */
   function unpack({ host, players, match, banned, bannedNames, usedQuestionIds, lingerMs, ...plain }, savedAt, over) {
     const playing = GAME_PHASES.includes(plain.phase);
-    if (!ONLINE_MODES[plain.mode] || !PHASES.has(plain.phase) || String(plain.code).length !== ROOM.codeLength || hub.rooms.has(plain.code)) throw new Error('sala no válida');
+    if (!modeOf(plain.mode) || Boolean(plain.duel) !== (plain.mode === DUEL) || !PHASES.has(plain.phase) || String(plain.code).length !== ROOM.codeLength || hub.rooms.has(plain.code)) throw new Error('sala no válida');
     if ((playing || plain.phase === 'finished') && !match) throw new Error('falta la partida');
     const room = {
       ...hub.blankRoom(plain), ...plain,
@@ -182,7 +216,7 @@ export function createRestart(hub) {
         throw new Error('asiento repetido');
       }
       hub.seats.set(member.key, { room, member });
-      if (isPlaying(room) && member.role === 'player') ctx.services.presence?.setPlaying(member.userId, { mode: room.mode, code: room.code });
+      if (isPlaying(room) && member.role === 'player' && !room.duel) ctx.services.presence?.setPlaying(member.userId, { mode: room.mode, code: room.code });
     }
   }
 
@@ -194,7 +228,7 @@ export function createRestart(hub) {
     for (const [key, { room: owner, member }] of hub.seats) {
       if (owner !== room) continue;
       hub.seats.delete(key);
-      ctx.services.presence?.setPlaying(member.userId, null);
+      if (!room.duel) ctx.services.presence?.donePlaying(member.userId, room.code);
     }
   }
 
@@ -231,18 +265,22 @@ export function createRestart(hub) {
     return null;
   }
 
-  /** Recupera lo guardado y lo borra. Se llama una vez, con todo cargado y antes de escuchar. Nunca lanza. */
+  /**
+   * Recupera lo guardado y lo borra. Se llama una vez, con todo cargado y antes de escuchar. Nunca lanza.
+   * @returns {object[]} las filas de los torneos, sin tocar: las recupera y las borra tournaments.recover()
+   */
   function recover() {
-    if (done) return;
+    if (done) return [];
     done = true;
-    let secure = 0;
+    let erased = null;
     let rows = [];
+    let apart = [];
     try {
-      rows = sql.all.all();
-      if (!rows.length) return;
-      // Lleva nombres de niños: al borrarlo se sobrescribe con ceros (si no, viajaría en los huecos de una copia de la base).
-      secure = db.pragma('secure_delete', { simple: true });
-      db.pragma('secure_delete = ON');
+      const all = sql.all.all();
+      apart = all.filter(isTournament);
+      rows = all.filter((row) => !apart.includes(row));
+      if (!rows.length) return apart;
+      erased = eraseForReal(ctx);
       const now = ctx.now();
       ctx.tx(() => {
         const revived = rows.filter((row) => row.kind === 'room').map((row) => recoverRoom(row, now)).filter(Boolean);
@@ -256,7 +294,7 @@ export function createRestart(hub) {
           if (!room.closed) recovered.push(room);
           else for (const key of waiting) lost.set(key, { code: room.code, reason: room.closedReason });
         }
-        sql.clear.run();
+        for (const row of rows) sql.remove.run(row.id);
       });
       ctx.log.info(`salas online recuperadas: ${recovered.length} de ${rows.filter((row) => row.kind === 'room').length}`);
     } catch (err) {
@@ -266,16 +304,11 @@ export function createRestart(hub) {
       hub.matchmaking.clear();
       lost.clear();
       recovered = [];
+      apart = []; // sin sus duelos no se puede seguir: se quedan guardados con lo demás
     } finally {
-      if (rows.length) {
-        try {
-          db.pragma(`secure_delete = ${Number(secure)}`);
-          db.pragma('wal_checkpoint(TRUNCATE)');
-        } catch (err) {
-          ctx.log.warn(`online: no se ha podido vaciar el diario de la base: ${err.message}`);
-        }
-      }
+      erased?.();
     }
+    return apart;
   }
 
   // ───────── esperar a los que vuelven ─────────
@@ -286,7 +319,7 @@ export function createRestart(hub) {
     hub.matchmaking.waitBack(hub.timings.reconnectGraceMs);
     if (lost.size) hub.later(hub.timings.restartClassGraceMs, () => lost.clear());
     for (const room of recovered.splice(0)) {
-      if (room.closed) continue;
+      if (room.closed || room.duel) continue; // un duelo espera a lo que diga el torneo
       const graceMs = room.mode === 'class' ? hub.timings.restartClassGraceMs : hub.timings.reconnectGraceMs;
       const alone = isPlaying(room) && room.mode !== 'class'; // sigue sola
       room.restart = { at: now, until: now + graceMs, resumesAt: alone ? now + hub.timings.restartWaitMs : null, due: false };
@@ -305,7 +338,7 @@ export function createRestart(hub) {
    * @returns {boolean} si la partida ha seguido (falta avisar a la sala)
    */
   function returned(room) {
-    if (!room.restart) return false;
+    if (!room.restart || room.duel) return false;
     if (!room.paused) {
       if (allBack(room)) room.restart = null;
       return false;

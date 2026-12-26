@@ -74,3 +74,17 @@ Hoy, al publicar una mejora, el servidor se apaga (SIGTERM) y se cierran todas l
   docs/CLIENT.md §4.10 quater). Al recuperar una sala, el nivel de cada jugador con cuenta se vuelve a calcular con su experiencia
   (`applyChanges` en `server/realtime/lib/restart.js`): si la actualización cambia la curva de niveles, la insignia de rango sale ya
   con el nivel nuevo (`tests/integration/niveles-reinicio.test.js`).
+
+## 5. Un torneo con la clase
+
+El contrato es docs/TORNEO.md (§15, en el aula; §9, caídas y reinicios). Lo que conviene saber:
+
+- **Se crea** en «Modo clase», pestaña «Torneo». Con «Tenemos hasta las…» el juego elige las rondas que caben. En Normal, unos 19 minutos con 25 alumnos; en Corto, unos 10. Son minutos **calculados con personas inventadas**, no medidos con niños.
+- **La pizarra es la conexión del profe.** Si se cae, el torneo sigue solo; se para únicamente en la espera y en la ceremonia, y a los 3 minutos sin nadie la ceremonia también termina.
+- **Una tableta que se apaga**: en 10 segundos se la da por ausente y su rival sigue. Con cuenta, basta entrar en otra. Sin cuenta, el código y **el mismo nombre**.
+- **Quien llega tarde** entra en la ronda siguiente. Si las copas ya han empezado, juega por el cielo de la clase.
+- **La barra de abajo** (se esconde sola): pausa (`Espacio`), siguiente (`→`), silencio (`S`), leer otra vez (`L`), una ronda menos, ir ya a la Gran Final, cerrar la entrada, quiénes están y acabar.
+  Si alguien puede necesitar ayuda sale un punto con un número; el nombre, solo al abrirlo.
+- **Suena el timbre**: «Ir ya a la Gran Final» (unos 4 minutos) o «Acabar ya» (1 minuto). Siempre hay cielo y se cobra lo jugado.
+- **El informe** va por orden alfabético, con aciertos y luces, sin puestos. Si alguien pregunta qué copa es mejor: ninguna, el nombre se sortea.
+- **Al actualizar el juego** a mitad, el torneo vuelve en pausa, con «Han vuelto 18 de 25» y «Seguir», igual que una clase (§4).

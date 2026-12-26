@@ -64,15 +64,15 @@ Los códigos se escriben **solo** en `#/unirse`: «Tengo un código» lleva all�
 
 ### 2.3 Lo demás que hay que enganchar
 - `views/juegos.js` (`LINES.classics`: «La Última Carta y ajedrez, con tus amigos»), `views/juegos/pendiente.js` (`PENDING.classics`: «Vuelve a tu mesa» si `notices.classics.table`), `art/crucigramas/portal.js` (`ESCENAS.classics`), `IN_PLAY` + `clasicos-sala`.
-- `online/room-path.js`: `classics: '/clasicos/mesa/:code'`. `online/global.js`: `busyPlaying()` suma `clasicos-sala`; tarjeta de invitación y banda «¡Tu partida sigue en marcha!».
+- `online/room-path.js`: `classics: '/clasicos/mesa/:code'`. `online/global.js`: `busyPlaying()` suma `clasicos-sala` (con la partida ya acabada no cuenta: se ven las invitaciones); tarjeta de invitación y banda «¡Tu partida sigue en marcha!» (`online/vuelta.js`, la misma del torneo). La pantalla le deja sitio: `--sobre-vuelta`, en `css/views/online-global.css`; un pie que se queda pegado abajo (`.cla-pie`) lo usa en `bottom` y sube encima de ella.
 - `NOT_HERE` de `online/gifts.js` y `online/guide-news.js` suma `clasicos-sala`: nada se pone encima de la mesa.
-- Presencia: `presence.setPlaying(id, { mode: 'classics', code })`. Los amigos ven «Jugando», como en todo lo demás: `presence` no dice a qué, y no se cambia.
+- Presencia: `presence.setPlaying(id, { mode: 'classics', code })` y, al acabar o irse, `donePlaying(id, code)`. Los amigos ven «Jugando», como en todo lo demás: `presence` no dice a qué, y no se cambia.
 - `views/unirse.js` (`MODE.cards`, `otherGame`): si el código es de una mesa, dos botones, **«Sentarme»** y **«Mirar»**. Con la partida empezada, solo «Mirar» (si se deja); llena, igual. Lo que contesta el servidor, en §7.
 - Perfil: una tarjeta «Clásicos» (jugadas, ganadas, operaciones bien, mejor racha) si hay alguna. Logros: categoría nueva. Ayuda: capítulo «Clásicos» con las reglas de §3 en corto. Privacidad: §14.
 
 ### 2.4 Interruptor
 `classics` en `CONTROL.switchableModes`. Apagado: el juego no sale en el portal («Tu profe ha apagado los clásicos.»), se cierran las mesas **en espera** y la cola con aviso, y las partidas empezadas acaban. Sus logros se esconden mientras esté apagado.
-El código pregunta por `hub.gameOn(gameId)`, que hoy solo mira `classics`; con el segundo juego se añadirá uno por juego.
+El código pregunta por `hub.gameOn(gameId)`, que mira `classics` y el de ese juego: `cards` o `chess` (docs/AJEDREZ.md §10).
 El permiso en línea de cada cuenta vale igual que en lo demás: «solo con código» deja crear, unirse e invitar; la partida rápida pide «con todos»; «nada» enseña el menú con «Pídele a tu profe que te deje jugar en línea».
 
 ### 2.5 La primera vez
@@ -490,7 +490,7 @@ Los que ya usan las otras salas, con el mismo significado (`validation`, `rate_l
 
 ## 7. Juntarse a jugar
 
-- **Con código**: el de siempre, cinco signos, único entre los **cuatro** hubs. `GET /api/online/rooms/:code?juegos=1&tablero=1&mesas=1` contesta `{ game: 'cards', hub: 'tables', phase, seats, max, watch, name }` y `#/unirse` ofrece «Sentarme» o «Mirar». Sin `mesas=1` → 409 `client_outdated`.
+- **Con código**: el de siempre, cinco signos, único entre los **cinco** hubs (Trivial, Crucigramas, El Gran Viaje, el torneo y las mesas: `realtime/lib/shared-seats.js`). `GET /api/online/rooms/:code?juegos=1&tablero=1&mesas=1` contesta `{ game: 'cards', hub: 'tables', phase, seats, max, watch, name }` y `#/unirse` ofrece «Sentarme» o «Mirar». Sin `mesas=1` → 409 `client_outdated`.
 - **Invitar amigos**: amistad, permiso, conectado y pestaña nueva (`conn.tables >= 1`); dura 60 s y hasta 8 a la vez. Pestaña vieja: «Dile que recargue la página».
 - **Partida rápida**: una cola por juego. Se pide normal, con cálculo o **«me da igual»** (la que sale puesta: con poca gente, partir la cola hace que nadie se encuentre). Con cuatro, al momento; con dos o tres, a los 6 s. Opciones clásicas, sin mirar (`watch: false`). Si todos dicen «me da igual», normal.
   A los 20 s, si solo hay gente en la otra: «Hay alguien esperando en la de cálculo. ¿Juegas con ellos?». Al minuto: «Ahora mismo no hay nadie más», con «Crear sala e invitar». Sin bots y sin fingir que se busca.
@@ -562,7 +562,7 @@ Por minuto queda por debajo del Trivial (4-5 monedas frente a 11-22, calculado a
 
 ### 9.2 Eventos y contadores
 Eventos `classic_end { game, variant, won, players, reason, … }` y `calc_answer { ok, skill, level }`, añadidos a `GAME_EVENTS`. **No** se emiten `game_end` ni `answer`. `classic_end` entra en `FINISHED` de `services/guides.js`.
-Contadores: `cl:games`, `cl:wins`, `cl:cards:games`, `cl:cards:wins`, `cl:cards:calls` (avisos a tiempo), `cl:cards:caught` (pilladas), `cl:cards:doubts` (faroles cazados), `cl:cards:wildwins`, `cl:cards:big` (partidas de 6 o más), `cl:calc:right`, `cl:calc:streak` (la mejor), `cl:calc:clean`, `cl:calc:side`, `cl:calc:tamed`. `cl:games` y `cl:wins` suman en `onlinePlayed` y `onlineWon`. Los `cl:calc:*` los suma `noteCalc` (y `cl:calc:side`, `noteSide`); `cl:calc:clean` y todos los demás, `settle`. Nadie más.
+Contadores: `cl:games`, `cl:wins`, `cl:cards:games`, `cl:cards:wins`, `cl:cards:ended` y `cl:cards:endedwins` (todas las acabadas, también las cortitas: lo que enseña «Mis partidas»; no dan nada. De ajedrez, solo `cl:chess:ended`), `cl:cards:calls` (avisos a tiempo), `cl:cards:caught` (pilladas), `cl:cards:doubts` (faroles cazados), `cl:cards:wildwins`, `cl:cards:big` (partidas de 6 o más), `cl:calc:right`, `cl:calc:streak` (la mejor), `cl:calc:clean`, `cl:calc:side`, `cl:calc:tamed`. `cl:games` y `cl:wins` suman en `onlinePlayed` y `onlineWon`. Los `cl:calc:*` los suma `noteCalc` (y `cl:calc:side`, `noteSide`); `cl:calc:clean` y todos los demás, `settle`. Nadie más.
 
 ### 9.3 Logros: categoría `clasicos`, «Clásicos» 🃏, entre Crucigramas y Batallas online
 Ninguno por entrar cada día ni por ganar a alguien concreto. Los de cálculo cuentan cada operación al responderla; los demás, solo partidas de verdad.
@@ -571,7 +571,7 @@ Ninguno por entrar cada día ni por ganar a alguien concreto. Los de cálculo cu
 |---|---|---|---|
 | `clasicos-primera` | A la mesa | terminar una partida | 1 |
 | `clasicos-partidas` | Barajar y repartir | partidas | 10 · 50 · 200 |
-| `clasicos-ganar` | ¡Sin cartas! | ganadas | 3 · 20 · 75 |
+| `clasicos-ganar` | ¡Victoria! | ganadas | 3 · 20 · 75 |
 | `clasicos-avisar` | Bien dicho | avisar a tiempo | 10 · 50 · 200 |
 | `clasicos-pillar` | Vista de lince | pilladas | 5 · 25 · 80 |
 | `clasicos-farol` | A mí no me la cuelas | faroles cazados | 3 · 15 · 50 |
@@ -773,7 +773,7 @@ Sin chat libre: emoticonos y frases preparadas, silenciar a una persona (`tb_mut
 
 - La conexión nueva lleva `?mesas=1` (`TABLES_CLIENT`, en `shared/clasicos/version.js`); el servidor lo deja en `conn.tables` (`gateway.js`, `capabilitiesOf`).
 - A una conexión sin `tables`: ni invitaciones de mesa ni entrar en ninguna (`client_outdated`: «Hay una versión nueva del juego. Recarga la página»). Si está sentada en una mesa desde otra pestaña, `already_in_room` le llega **sin** `details` y con «Ya estás en otra mesa. Recarga la página para volver.»: la versión publicada no sabría adónde llevarla. `releaseOwn(key)` no sabe qué pestaña pregunta, así que se mira `gateway.connectionsOfKey(key)` y los `details` solo van si **todas** sus conexiones tienen `tables >= 1`.
-- `VIEWS_VERSION` salió con `'12'` (el ajedrez, con `'13'`) (la 10, la próxima versión; la 11, el torneo). La foto `tests/fixtures/vistas-version.json` se rehace **una** vez, al final.
+- `VIEWS_VERSION` salió con `'12'` (la 11 es la publicada; la 12 junta los Clásicos, el torneo y los tipos nuevos del editor); el ajedrez, con `'13'`. La foto `tests/fixtures/vistas-version.json` se rehace **una** vez, al final.
 - `tables-client.js` encadena `ws.hurry`, como `board-client.js`: sin eso pueden pasar 15 s entre intentos de reconexión, y un turno dura 20.
 - Lo que una vista nueva carga con `import()` no puede pedir nombres nuevos a los módulos comunes que ya existen: los nuevos van en archivos nuevos.
 - Un juego que se añada después sube `TABLES_CLIENT` a 2 y su adaptador dice `client: 2`: a una pestaña con 1 se le pide recargar solo para ese juego.

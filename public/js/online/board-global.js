@@ -1,5 +1,5 @@
-// TriviGalaxia — avisos GLOBALES de «El Gran Viaje»: invitaciones de amigos y permiso apagado. Lo carga una vez online/global.js, como
-// a cruci-global.js, y con sus reglas: nunca en mitad de una partida. Pequeño: el cliente de la sala no se trae hasta que hace falta.
+// TriviGalaxia — avisos GLOBALES de «El Gran Viaje»: invitaciones de amigos y permiso apagado. Lo carga una vez online/global.js, como a
+// cruci-global.js: nunca en mitad de una partida. El cliente de la sala no se trae hasta que hace falta.
 import { h, useCss, animate, wait } from '/js/core/dom.js';
 import { router } from '/js/core/router.js';
 import { session } from '/js/core/session.js';
@@ -10,12 +10,12 @@ import { Button } from '/js/ui/button.js';
 import { avatarEl } from '/js/art/index.js';
 import { ws } from '/js/core/ws.js';
 import { roomClient as rc } from './room-client.js';
-import { busyPlaying } from './global.js';
+import * as avisos from './global.js';      // las pestañas de antes no tienen onBusy
 
 const client = () => import('./board-client.js').then((m) => m.boardRooms);
-let started = false, card = null, poll = 0;      // card: { id, el, timer }
-const seen = new Set();                          // invitaciones ya enseñadas o descartadas
-const waiting = new Map();                       // id → invitación por enseñar
+let started = false, card = null, poll = 0;
+const seen = new Set();          // invitaciones ya enseñadas
+const waiting = new Map();       // id → invitación por enseñar
 
 function closeCard(answer) {
   if (!card) return;
@@ -27,6 +27,7 @@ function closeCard(answer) {
 }
 
 async function accept(inv) {
+  if (card) card.accepted = true;
   try {
     const snap = await (await client()).replyInvite(inv.id, true);
     closeCard('yes');
@@ -60,7 +61,7 @@ async function show(inv) {
     bar.style.transform = `scaleX(${Math.min(1, ms / total).toFixed(3)})`;
     if (ms <= 0 && card?.id === inv.id) closeCard('expired');
   };
-  card = { id: inv.id, el, timer: setInterval(tick, 250) };
+  card = { id: inv.id, inv, el, timer: setInterval(tick, 250) };
   tick();
 }
 
@@ -68,8 +69,11 @@ function pump() {
   for (const [id, inv] of waiting) if (rc.remaining(inv.expiresAt) <= 1500) waiting.delete(id);
   if (!waiting.size) { clearInterval(poll); poll = 0; return; }
   poll ||= setInterval(pump, 1500);
-  if (!card && !busyPlaying() && session.authed) show(waiting.values().next().value);
+  if (!card && !avisos.busyPlaying() && session.authed) show(waiting.values().next().value);
 }
+
+/** Empieza una partida: se guarda para después. */
+function putBack() { if (card && !card.accepted) { waiting.set(card.id, card.inv); closeCard('busy'); } }
 
 function onInvite(inv) {
   if (!inv?.id || seen.has(inv.id)) return;
@@ -88,6 +92,7 @@ export function initBoardGlobal() {
     for (const inv of m.invites ?? []) onInvite(inv);
   });
   store.subscribe('me', (me) => { if (!me) { waiting.clear(); closeCard('logout'); } });
+  avisos.onBusy?.(putBack);
   router.onChange(() => wait(700).then(pump));
   if (rc.connected) ws.send('bd_session_get', {}, { queue: false });      // lo que se dijera antes de cargar esto no se oyó
 }

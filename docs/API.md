@@ -38,9 +38,11 @@ en qué orden en cada pantalla. El resto del documento es la referencia de cada 
 | 20.2 | [Juego online](#202-presencia-salas-emparejamiento-y-partida-online) | 20.2.1 ideas clave · 20.2.2 `session` · 20.2.3 instantánea `room` · 20.2.4 estados · 20.2.5 final de partida · 20.2.6 Batalla rápida · 20.2.7 sala privada · 20.2.8 modo clase · 20.2.9 contestar y emotes · 20.2.10 presencia · 20.2.11 salir y reconectar · 20.2.12 **referencia de todos los mensajes** · 20.2.13 errores · 20.2.14 REST `/api/online` · 20.2.15 REST `/api/class-reports` · 20.2.16 tiempos · 20.2.17 guía del cliente online |
 | 21 | [Mis clases](#21-mis-clases-apigroups) | `/api/groups`: clases del profe, código y alumnos, deberes (`homework`), seguimiento (`progress`), y `mine` / `join` del alumno; aviso WS `homework_new` |
 | 22 | [Panel del profe](#22-panel-del-profe-apiteacher) | `/api/teacher/control`: encender y apagar planetas, modos, dificultades y preguntas con sonido en todo el juego; `store-packs` (paquetes en la tienda) y `gifts` (monedas de premio); `control` en `/api/me`; avisos WS `control_changed` y `gift_new` |
-| 27 | [Clásicos](#27-clásicos-apiclassics-y-websocket) | `/api/classics`: `me`, `review`, `back`, `chess/…` (ajedrez); `GET /api/groups/:id/calc` y `/chess`; mensajes `tb_…` |
 | 23 | [Crucigramas](#23-crucigramas-apicrosswords) | `/api/crosswords`: resumen, mapas, `daily`, jugadas (`plays`: `word`, `help`, `secret`) y ayudas (`helps`, `helps/buy`) |
 | 24 | [Guías](#24-guías-apiguides) | `GET /api/guides`, `choose`, `seen`; se compran por `/api/shop/buy` |
+| 25 | [«El Gran Viaje»](#25-el-gran-viaje-apiboard-y-websocket) | `GET /api/board/options`; mensajes `bd_…` |
+| 26 | [Modo torneo](#26-modo-torneo-apitournaments-y-websocket) | `GET /api/tournaments/options`, `mine`; mensajes `to_…` |
+| 27 | [Clásicos](#27-clásicos-apiclassics-y-websocket) | `/api/classics`: `me`, `review`, `back`, `chess/…` (ajedrez); `GET /api/groups/:id/calc` y `/chess`; mensajes `tb_…` |
 
 Nombres que cambian entre la interfaz y la API: el modo de mapa se llama **«Campaña»** de cara al
 jugador y `adventure` en la API; la **«Partida rápida»** es el modo `classic`; la **«Batalla
@@ -443,8 +445,7 @@ Contrato: [`docs/MAPAS.md`](MAPAS.md); reglas, en `shared/formats.js` y `shared/
 - En una partida solo de planetas de mapas, la mitad son de tocar; en las demás entran en el tope de los formatos nuevos (3 de cada 10).
 
 **Solo se sirven con `formats: 2`** (en los mismos sitios que `formats: 1`, §0.5). Con `1` salen unir, ordenar y escribir, pero no estas; si la partida ya
-lleva alguna, `409 client_outdated`. En los paquetes de profe todavía no se pueden poner (§16): la API y las importaciones lo dicen con
-«Las preguntas de tocar el mapa todavía no se pueden poner en un paquete propio.»
+lleva alguna, `409 client_outdated`. En los paquetes de profe se pueden poner (§16); en una partida solo con paquetes de profe no hay tope: sale lo que haya.
 
 Ejemplo real (`question` → cuerpo de `answer` → `result`):
 
@@ -479,8 +480,7 @@ cambio con monedas y billetes). Llevan `options`, `optionImages` y `map` a `null
   10 son de estas; en las demás entran en el tope de los formatos nuevos (3 de cada 10).
 
 **Solo se sirven con `formats: 3`** (en los mismos sitios que `formats: 1`, §0.5). Con `2` salen todas las demás, pero no estas; si la partida ya lleva alguna,
-`409 client_outdated`. En los paquetes de profe todavía no se pueden poner (§16): la API y las importaciones lo dicen con
-«Las preguntas de poner el reloj y de pagar todavía no se pueden poner en un paquete propio.»
+`409 client_outdated`. En los paquetes de profe se pueden poner (§16), escritas de forma más cómoda («16:35», «3,40»).
 
 Ejemplos reales (`question` → cuerpo de `answer` → `result`), con las preguntas de muestra de Planeta Tictac y Planeta Hucha:
 
@@ -2859,6 +2859,7 @@ Visto por un amigo:
 | `streak` | racha de días actual y la mejor; `null` si no es amigo |
 | `achievements` | `unlocked`/`total` y `featured`: hasta 6 logros destacados (los de mayor nivel y más recientes) con `id`, `name`, `icon`, `tier`, `tierName`, `maxTier` |
 | `stats` | resumen: partidas, respuestas, aciertos, `accuracy` (% entero), mejor combo, partidas perfectas, batallas online jugadas y ganadas; `null` si no es amigo |
+| `tournamentCups` | sus copas de torneo, 12 como mucho y lo último primero: `{ cup: "cometa"\|"estrella"\|"luna", month: "2027-01" }`. Sin la clase ni el día: no salen del servidor (§26) |
 | `relation` | `"self"`, `"friend"`, `"incoming"` (me ha enviado solicitud), `"outgoing"` (se la he enviado yo) o `"none"` |
 | `friends` | cuántos amigos tiene; `null` si no es amigo |
 | `online` | `true`/`false` solo si es amigo mío o soy yo; `null` para los demás (no se enseña) |
@@ -2914,7 +2915,7 @@ paquete de otra persona responde siempre `404 not_found`, igual que si no existi
 | Campo | Significado |
 |---|---|
 | `d` | dificultad: `1` fácil, `2` media, `3` difícil (los paquetes de profe no tienen Experto: la tabla `custom_questions` solo admite 1-3; en una sala en Experto sus preguntas salen igual, empezando por las de 3) |
-| `t` | `"multiple"` (4 opciones), `"truefalse"`, `"match"`, `"order"` o `"write"` (los tres últimos, abajo) |
+| `t` | `"multiple"` (4 opciones), `"truefalse"`, `"match"`, `"order"`, `"write"`, `"tap"`, `"clock"` o `"pay"` (los seis últimos, abajo) |
 | `q` | enunciado, 3–150 caracteres (110 en `match` y `order`) |
 | `o` | en `multiple`: exactamente 4 opciones distintas de 1–42 caracteres; en `truefalse`: `null` (no se envía) |
 | `a` | en `multiple`: índice 0–3 de la opción correcta; en `truefalse`: `true` o `false` |
@@ -2945,6 +2946,28 @@ paquete de otra persona responde siempre `404 not_found`, igual que si no existi
 {"d":1,"t":"order","q":"Ordena de menor a mayor","o":["12","21","35"],"ends":["Menor","Mayor"],"x":""}
 {"d":2,"t":"write","q":"¿Cuánto es 7 × 8?","kind":"number","a":"56","unit":"cm","x":""}
 {"d":2,"t":"write","q":"Escribe en inglés «perro»","kind":"text","a":"dog","ok":["a dog"],"x":""}
+```
+
+**Tocar el mapa, poner el reloj y pagar** (`docs/MAPAS.md` §9, `docs/HACER.md` §11). Con lo de la primera columna basta: lo demás sale solo.
+
+| `t` | Hace falta | Si se quiere |
+|---|---|---|
+| `tap` | `map`: el mapa. `a`: la zona o las zonas que valen (texto o lista). Los dos, por su clave (`"aragon"`) o por su nombre (`"Aragón"`), como en `GET /api/custom-maps` | `pin`: dónde va la chincheta «Estás aquí» (un punto o una zona). `look` (solo con `pin`): hacia dónde mira, `n`, `ne`, `e`, `se`, `s`, `so`, `o` o `no`. No lleva `img`: se ignora |
+| `clock` | `a`: la hora, `"16:35"`, o una lista de hasta 4 si valen varias. O, en vez de `a`, `base` (`"3:40"`) y `shift` (minutos que pasan, de -720 a 720 y sin el 0): la respuesta se calcula | `face`: `numeros` (por defecto), `romanos`, `rayas`, `digital` o `digital24`. `step`: 1, 5, 15 o 30 (por defecto 5, o 1 si la hora lo pide). `from`: dónde empieza (por defecto la hora de `base` o las 12:00, y otra si esa es la respuesta) |
+| `pay` | `a`: la cantidad. Un número son **céntimos** (`340`); un texto, **euros** (`"3,40"`). O, en vez de `a`, `cost` y `paid` (lo que cuesta y lo que se entrega): la respuesta es el cambio | `purse`: el monedero, `"2x2e+1e+3x20c"`, `"2 de 2 €, 1 de 1 €"` o `[[200,2],[100,1]]`; hasta 8 clases y 24 piezas. Vacío: se pone uno con el que se puede pagar. `pieces` (número justo de piezas), `same` (`true`: todas iguales), `fewest` (`true`: con las menos; no va con los otros dos) |
+
+- Se guarda y se devuelve ya ordenado: `a` es una lista de claves (`tap`), una lista de horas sin cero delante y, si no es `digital24`, de 12 horas (`clock`: `"16:35"` → `["4:35"]`), o
+  céntimos (`pay`). Lo que vale lo de siempre (`numeros`, 5, las 12:00) no aparece. Lo que se devuelve se puede volver a mandar tal cual.
+- Las reglas de reloj y pagar son `tidyHands(pregunta)` de `/shared/teacher-formats.js`, la misma función para el editor; `handsAdvice()` da los consejos que no impiden guardar.
+- Los fallos llevan el campo tal como se escribió: `map`, `a` (o `a[1]`), `pin`, `look`, `face`, `step`, `from`, `base`, `shift`, `purse`, `pieces`, `same`, `fewest`, `cost`, `paid`.
+- **Solo en las respuestas**, para enseñarlas a su autor. En `tap`: `mapView` (`{ src, w, h, pin: { x, y, look }|null }`, como `map` en una partida), `correct` (números de zona) y `names`
+  (`{ "<n>": "Aragón" }`); ahí `map` es la clave, y en los demás tipos, `null`. En `clock` y `pay`: `hands` y `solution`, como en §0.8.
+- Repetida es la que tiene el mismo enunciado y el mismo mapa con la misma chincheta, la misma hora o la misma cantidad (aunque cambie el monedero).
+
+```json
+{"d":1,"t":"tap","q":"Toca Aragón.","map":"espana-comunidades","a":"aragon","x":""}
+{"d":1,"t":"clock","q":"Pon el reloj a las cinco menos veinticinco.","a":"16:35","x":""}
+{"d":2,"t":"pay","q":"Un helado cuesta 2,60 € y pagan con 5 €. Da el cambio.","cost":"2,60","paid":"5","x":""}
 ```
 
 Una pregunta con sonido grabado, tal como la devuelve el servidor al crearla o editarla:
@@ -3158,7 +3181,25 @@ dobles (`""` = una comilla) y así contener el separador o saltos de línea. Má
   `escribir número` o `escribir palabra`.
 
 Columnas que se pueden añadir (`csvExtraColumns` en `GET /api/custom-packs`): `opcion5` (quinta tarjeta de ordenar), `opcion6`–`opcion8` (más
-alternativas al escribir), `unidad`, y `principio` y `final` (los rótulos de ordenar).
+alternativas al escribir), `unidad`, `principio` y `final` (los rótulos de ordenar), y las de tocar, poner el reloj y pagar:
+
+| `tipo` | Hace falta | Si se quiere |
+|---|---|---|
+| `mapa` (también `tocar`, `tocar el mapa`) | `mapa` y `zona` (varias, con `\|`: `aragon \| navarra`). La clave o el nombre | `chincheta`, `mira` (`n`, `ne`… o `norte`) |
+| `reloj` (también `poner el reloj`, `agujas`) | `hora`: `16:35` (varias, con `\|`) | `reloj` (`números`, `romanos`, `sin números`, `digital`, `digital 24 horas`), `salto` (1, 5, 15 o 30), `empieza` (`6:00`), `pasan` (`50`, `-20`: entonces `hora` es la de salida y la respuesta se calcula) |
+| `pagar` (también `monedas`, `cambio`) | `precio`: `3,40` | `entrega` (`5`: entonces hay que dar el cambio), `monedero` (`2 de 2 €, 3 de 20 c`), `forma` (`5 monedas`, `iguales`, `5 monedas iguales`, `menos monedas`) |
+
+Sin añadir columnas también se puede: se escribe en las de las opciones con su nombre delante (`mapa: cole`, `zona: patio`, `hora: 16:35`, `precio: 3,40`), en cualquier orden. La zona, la
+hora o el precio valen además en `correcta`. Con `tipo` vacío se deduce. Si la hoja lleva la columna `mapa`, `hora` o `precio`, solo hacen falta además `dificultad` y `pregunta`.
+Al descargar, las zonas y los mapas van por su clave.
+
+```
+dificultad;tipo;pregunta;opcion1;opcion2;opcion3;opcion4;correcta;explicacion
+1;mapa;Toca Aragón.;mapa: espana-comunidades;zona: aragon;;;;
+1;reloj;Pon las cinco menos veinticinco.;hora: 16:35;;;;;
+1;pagar;Paga la merienda.;precio: 3,40;;;;;
+2;pagar;¿Cuánto te devuelven?;precio: 2,60;entrega: 5;;;;
+```
 
 ```
 dificultad;tipo;pregunta;opcion1;opcion2;opcion3;opcion4;correcta;explicacion
@@ -3286,6 +3327,21 @@ Con `"dryRun": true` (mismo informe, nada guardado):
 
 Errores: los de crear un paquete (incluido `409 conflict` `max_packs`, también en el simulacro) y los de
 importar. Si algo falla no se crea nada.
+
+### `GET /api/custom-maps`
+
+Los mapas y planos que se pueden poner en una pregunta de tocar, en el orden en que se enseñan. **Solo cuentas de profe**: dice qué es cada zona, y eso daría las respuestas. Los
+dibujos no van dentro (son unos 58 kB, 14 comprimidos): `src` es el de cada uno, un fichero público que se pide al elegirlo, como en una partida (§0.7).
+
+```json
+{"families":[{"id":"espana","name":"España"}, …],
+ "maps":[{"id":"espana-comunidades","name":"Comunidades y ciudades autónomas","what":"comunidad autónoma","family":"espana","src":"/maps/bbe29388efd1.json","w":640,"h":520,"compass":true,"told":false,
+   "zones":[{"key":"andalucia","n":15,"name":"Andalucía","x":229.2,"y":372.5}, …],"points":[]}, …]}
+```
+
+`key` es lo que se guarda en `a` y en `pin`; `n`, el número de la zona dentro de su dibujo; `x`, `y`, un punto dentro de ella (para la chincheta). `points`: `[{ key, name, x, y }]`, los sitios
+de la chincheta que no son zonas (la puerta, un cruce…). `what`: qué es cada zona, en singular. `compass`: si el dibujo lleva la rosa de los vientos. `told`: si el propio dibujo lleva escrito lo que es cada zona.
+Lleva `ETag` y `Cache-Control: private, no-cache`. Errores: `401 unauthorized` y `403 teacher_required`.
 
 ### `GET /api/custom-images/library`
 
@@ -3890,7 +3946,7 @@ con ejemplos, está junto al protocolo:
 
 | Ruta | Sesión | Para qué | Detalle |
 |---|---|---|---|
-| `GET /api/online` | sí | pantalla Online: permisos (`canQuick`, `canRooms`, `canClass`), si es cuenta de profe (`isTeacher`), trofeos y liga, sala a medias, opciones de configuración, planetas y paquetes de profe que se pueden usar (`customPacks` y `packs`; en clase, `classPacks`) | §20.2.14 |
+| `GET /api/online` | sí | pantalla Online: permisos (`canQuick`, `canRooms`, `canClass`), si es cuenta de profe (`isTeacher`), trofeos y liga, sala a medias (con `?torneo=1`, también el torneo: sin eso no se dice, porque una pestaña de una versión anterior no sabría ir a él), opciones de configuración, planetas y paquetes de profe que se pueden usar (`customPacks` y `packs`; en clase, `classPacks`) | §20.2.14 |
 | `GET /api/online/rooms/:code` | **no** (limitado por IP) | comprobar un código de sala antes de entrar (lo usan los invitados del modo clase) | §20.2.14 |
 | `GET /api/online/history` | sí | últimas partidas online del jugador | §20.2.14 |
 | `GET /api/online/presence` | sí | estado (`offline` / `online` / `playing`) de los amigos, sin WebSocket | §20.2.14 |
@@ -5030,6 +5086,9 @@ N.º;Pregunta;Respuesta correcta;% de acierto;Aciertos;Respuestas;Sin responder;
 4;¿De qué país fue reina Cleopatra?;Egipto;0;0;2;1;0,0;India;2;México;0;Egipto;0;China;0
 ```
 
+**El informe de un torneo de clase** (§26) lleva `kind: "tournament"`: `players[]` va por orden alfabético, con `place: null` y con `lights` y `duels` en lugar de puntos. En su CSV,
+«Puesto» y «Puntos» se cambian por «Aciertos» y «Luces», y «Tiempo medio» va vacío. Los de una clase de preguntas no cambian.
+
 Con preguntas de ordenar o escribir puede haber hasta seis pares de columnas (`Opción F;Votos F`): cada pareja (`Gallina → Huevos`) o puesto (`1.º 12`)
 con sus aciertos, o cada respuesta equivocada (`Fallo: perro`) con las veces que salió.
 
@@ -5583,6 +5642,38 @@ Mensajes `bd_…` por el mismo `/ws` (§20), solo con cuenta y con la conexión 
 
 **En otras respuestas**: `GET /api/online/rooms/:code?juegos=1&tablero=1` encuentra también estas salas (`game: "board"`); sin `tablero=1`, una de ellas responde `409 client_outdated`. `already_in_room` lleva `details.game`. En `GET /api/stats`, el modo `board`;
 en los logros, `gran-viaje`, `buscaemblemas` y `tres-mapas`; en el Panel del profe, el interruptor `modes.board`.
+
+## 26. Modo torneo (`/api/tournaments` y WebSocket)
+
+El contrato entero, con cada mensaje y cada campo, está en docs/TORNEO.md §8; ejemplos de todos, en `public/dev/torneo-ejemplos.js`. Aquí, lo mínimo.
+
+### `GET /api/tournaments/options?kind=class|friends`
+
+Lo que hace falta para la pantalla de crear. Con cuenta. Responde `{ packs, difficulties, paces, limits }`: los planetas que puede elegir (con `shorts`: por dificultad, cuántas
+preguntas de elegir y de verdadero o falso tienen, que son las que cuentan, y `enough`: si bastan ellos solos para un torneo Normal), las dificultades encendidas, los ratos con sus minutos (`{ id: "normal", minutes: 19 }`, contados con 25 personas en clase y con 6 entre amigos) y los topes.
+
+| Error | Cuándo |
+|---|---|
+| `403 online_off` | un adulto ha apagado el juego online de esta cuenta |
+| `403 teacher_required` | `kind=class` sin cuenta de profe |
+| `403 locked` `{ reason: "mode_off", mode: "tournament" }` | `kind=friends` y el profe ha apagado los torneos con amigos. Los de clase no se apagan |
+
+### `GET /api/tournaments/mine?before=`
+
+«Mi vitrina», solo la propia: `{ cups: [{ cup, shape, stage, colors, title, day }], stamps: [{ shape, stage, colors, lights, mention, seal, star, cup, title, day }], next }`. Las copas llegan todas con la primera
+página; las estampas, de 24 en 24 (`before` = el `next` anterior). `mention` llega ya en palabras y sin el nombre de nadie. De otra persona, sus copas van en su perfil (§15).
+
+### Por WebSocket
+
+Mensajes `to_…` por el mismo `/ws` (§20), con la conexión abierta con `torneo=1`; sin eso, `client_outdated`. Los invitados entran solo en los de clase, con código y nombre. Lo que manda el servidor es `to_state` (el torneo y lo de
+cada cual), `to_people`, `to_pulse` y `to_moment`. El duelo es una sala del Trivial con `room.mode: "duel"`: llega como `room`, por lista blanca (sin puntos, puestos, nivel ni lo que ha contestado el rival), y se contesta con el `answer`
+de siempre. Cualquier otro mensaje de sala sobre un duelo (`room_leave`, `powerup`, `host_…`) da `wrong_phase`. Errores propios: `bad_name` (un invitado no puede llamarse como el profe ni empezar por «profe»), `not_enough_questions` y `tournaments_busy`. `tour.plan` (`{ duels, cups }`) dice cuántas
+rondas de clasificación y copas va a haber; `tour.duels` va en un orden al azar, que no dice nada.
+A estas conexiones se les pregunta cada 5 s, y a los 10 sin contestar se las da por ausentes, sin cerrarlas.
+
+**En otras respuestas**: `GET /api/online/rooms/:code?juegos=1&tablero=1&torneo=1` encuentra también los torneos (`game: "tournament"`, con `kind` y `title`); sin `torneo=1`, `409 client_outdated`. `already_in_room` lleva
+`details.game`. `GET /api/online` devuelve el torneo, nunca un duelo suelto, como partida en marcha. `session.room` de un duelo es `{ code, mode: "duel", tournament, … }`, y solo para conexiones con `torneo=1`. En `GET /api/stats`, el modo
+`tournament`, donde `bestScore` son luces; en los logros, los ocho `torneo-…`; en el Panel del profe, el interruptor `modes.tournament`; en `/api/class-reports`, los informes con `kind: "tournament"` (§20.2.15).
 
 ## 27. Clásicos (`/api/classics` y WebSocket)
 

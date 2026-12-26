@@ -88,6 +88,7 @@ export function createRouter() {
   let outlet = null;
   let current = null;      // { el, destroy, onShow, ctx, ctrl, cleanups, guard, info }
   let navToken = 0;
+  let coming = null;       // la pantalla que se está abriendo: { token, path, name }
   let seq = 0;             // índice de la entrada de historial actual
   let curKey = 0;
   let firstKey = 0;
@@ -197,7 +198,7 @@ export function createRouter() {
     window.dispatchEvent(new CustomEvent('tg:route', { detail: info }));
   }
 
-  function makeCtx(info, ctrl, cleanups, viewRef) {
+  function makeCtx(info, ctrl, cleanups, viewRef, token) {
     const ctx = {
       params: info.params,
       query: info.query,
@@ -205,6 +206,8 @@ export function createRouter() {
       route: info.route,
       direction: info.direction,
       navigate: (to, opts) => router.navigate(to, opts),
+      /** ¿Se está abriendo ya otra pantalla? Lo que esta haga sola (volver a su inicio…) sobra: manda lo que se ha pedido después. */
+      get leaving() { return coming !== null && coming.token !== token; },
       back: (fallback) => router.back(fallback),
       store, api, ws,
       signal: ctrl.signal,
@@ -257,6 +260,9 @@ export function createRouter() {
 
   async function render(direction, transitionName) {
     const token = ++navToken;
+    try { return await open(token, direction, transitionName); } finally { if (coming?.token === token) coming = null; }
+  }
+  async function open(token, direction, transitionName) {
     const { path, query } = parseHash();
     lastReq = { path, query };
     if (cfg.resolveAuth) { try { await cfg.resolveAuth(); } catch { /* */ } if (token !== navToken) return; }
@@ -265,6 +271,7 @@ export function createRouter() {
     let notFound = false;
     if (!found) { notFound = true; found = { route: { name: '404', pattern: '*', loader: cfg.notFound, opts: { auth: 'any', title: '¡Ups!' } }, params: {} }; }
     const { route, params } = found;
+    coming = { token, path, name: route.name };
     const opts = route.opts ?? {};
 
     // guardas de sesión (si no se sabe si hay sesión porque el servidor no contesta, se pinta «Sin conexión»)
@@ -296,7 +303,7 @@ export function createRouter() {
     const ctrl = new AbortController();
     const cleanups = [];
     const viewRef = { guard: null };
-    const ctx = makeCtx(info, ctrl, cleanups, viewRef);
+    const ctx = makeCtx(info, ctrl, cleanups, viewRef, token);
     let result, error = null, missing = false;
     try {
       if (unknown) throw networkError();
@@ -348,7 +355,7 @@ export function createRouter() {
       // navegación superada durante la animación de salida: no se monta, y la vista nueva se destruye
       if (token !== navToken) { teardown(next); return el; }
       teardown(prev);
-      current = next;
+      current = next; coming = null;
       outlet.replaceChildren(el);
       swap.staged = el.nodeType === 1 && flushEntrances(el);
       outlet.classList.remove('is-loading');
@@ -485,6 +492,8 @@ export function createRouter() {
     href(to, opts) { return '#' + buildPath(to, opts); },
     /** Ruta actual: { path, params, query, name, route } o null. */
     get current() { return current?.info ?? null; },
+    /** La pantalla que se está abriendo, mientras se sigue viendo la de antes: { path, name } o null. */
+    get coming() { return coming; },
     /** Lista de rutas registradas (para depurar / el kit). */
     get routes() { return routes.map((r) => ({ pattern: r.pattern, name: r.name, ...r.opts })); },
     /** fn(info) tras cada cambio de pantalla. Devuelve cancelación. */

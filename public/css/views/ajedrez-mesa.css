@@ -93,7 +93,7 @@
 }
 @media (max-width: 19rem) {
   .aj-mesa .aj-cab__t small, .aj-mesa .aj-aviso__guia { display: none; } .aj-mesa .aj-cab__t b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8rem; } .aj-mesa .aj-persona { flex-wrap: wrap; } .aj-persona > .aj-persona__t { display: contents; } .aj-persona__t > b { flex: 1; min-width: 0; } .aj-persona__t > .aj-persona__l { order: 5; flex: 1 1 100%; } .aj-mesa .aj-reloj { min-width: 0; padding-inline: .4rem; } .aj-mesa .aj-aviso__b { flex-direction: column; }
-  .fi .cla-pie { position: relative; } .fi .fi-premio { display: block; } .fi .fi-premio .cla-premio__guia { display: none; } .aj-temas { grid-template-columns: minmax(0, 1fr); } .aj-mesa.re > .aj-lado { min-height: min-content; }
+  .fi .cla-pie { position: relative; bottom: 0; } .fi .fi-premio { display: block; } .fi .fi-premio .cla-premio__guia { display: none; } .aj-temas { grid-template-columns: minmax(0, 1fr); } .aj-mesa.re > .aj-lado { min-height: min-content; }
 }
 .large-text .aj-mesa .aj-aviso__t { padding-block: .4rem .5rem; } @media (max-width: 39.99rem) and (max-height: 47rem) { .large-text .aj-mesa .aj-aviso__guia { display: none; } .dyslexia .aj-mesa .es-botones :is(p, .aj-aviso__b .btn) { font-size: .85rem; line-height: 1.15; } .dyslexia .aj-mesa .aj-aviso__t.es-botones { padding: .15rem .6rem .3rem; } .dyslexia .aj-mesa .aj-aviso__t.es-botones p { margin-top: .05rem; font-size: .82rem; } .dyslexia .aj-mesa .aj-aviso__t.es-botones > b { font-size: 1.05rem; } .dyslexia .aj-mesa { gap: .1rem 0; } .dyslexia .aj-mesa .aj-cab__t b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
 

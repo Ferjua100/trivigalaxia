@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { DIFFICULTY_IDS } from '../shared/constants.js';
-import { FORMAT_KEYS, FORMAT_LIMITS, FORMAT_NAMES, TEACHER_FORMATS, formatErrors, isNewFormat, normalizeWritten, redundantAlternatives } from '../shared/formats.js';
+import { FORMAT_KEYS, FORMAT_LIMITS, FORMAT_NAMES, formatErrors, isNewFormat, normalizeWritten, redundantAlternatives } from '../shared/formats.js';
 import { handsQuestionErrors, isHands, moneyText } from '../shared/hands.js';
 import { mapQuestionErrors } from '../shared/maps.js';
 import { SOUND_LIMITS } from '../shared/sounds.js';
@@ -46,7 +46,7 @@ export const MAP_PACK = { firstNumber: 401, perDifficulty: 50, perMap: 10, perZo
 // una respuesta (o un monedero) sale más de `perAnswer` (o `perPurse`) veces.
 export const HANDS_PACK = { firstNumber: 501, goal: 25, goalIn: ['relojes', 'dinero'], perAnswer: 2, perPurse: 2 };
 /** Unir, ordenar y escribir: lo que va en content/format-questions y lo que puede llevar sonido. Tocar el mapa va en su propio archivo. */
-const isCardFormat = (t) => TEACHER_FORMATS.includes(t);
+const isCardFormat = (t) => ['match', 'order', 'write'].includes(t);
 const DIFFICULTY_LIST = DIFFICULTY_IDS.join(', ').replace(/, (\d+)$/, ' o $1'); // «1, 2, 3 o 4»
 const ID_DIGITS = `[${DIFFICULTY_IDS.join('')}]`;
 // el signo menos cuenta: «−5 °C» no es «5 °C»

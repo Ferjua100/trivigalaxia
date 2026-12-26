@@ -267,23 +267,6 @@ test('el juego se reinicia, o cambia el contenido, con la pregunta puesta: sigue
   await ok(client.post('/api/games/current/abandon'));
 });
 
-test('paquete de profe: ni la API ni el importador dejan crear una, y lo dicen claro', async (t) => {
-  const srv = await start(t), profe = await newTeacher(srv);
-  const { pack } = await ok(profe.client.post('/api/custom-packs', { name: 'Horas' }));
-  const NOT_YET = 'Las preguntas de poner el reloj y de pagar todavía no se pueden poner en un paquete propio.';
-  const own = [{ d: 1, t: 'clock', q: 'Pon las cinco.', a: ['5:00'], x: '' }, { d: 1, t: 'pay', q: 'Paga 1 €.', a: 100, purse: '2x1e', x: '' }];
-  for (const q of own) {
-    const refused = await profe.client.post(`/api/custom-packs/${pack.id}/questions`, q);
-    assert.deepEqual([refused.status, refused.text.includes(NOT_YET)], [400, true], refused.text);
-  }
-  const url = `/api/custom-packs/${pack.id}/import`, fine = { d: 1, t: 'truefalse', q: 'Un minuto tiene 60 segundos.', a: true, x: '' };
-  const csv = 'dificultad;tipo;pregunta;opcion1;opcion2;opcion3;opcion4;correcta;explicacion\n1;vf;Una hora tiene 60 minutos.;;;;;verdadero;\n1;Poner el reloj;Pon las cinco.;;;;;5:00;\n';
-  for (const [body, row] of [[{ format: 'csv', data: csv }, 3], [{ format: 'json', data: [fine, own[1]] }, 2]]) {
-    const { details } = await fails(profe.client.post(url, body), 400, 'validation');
-    assert.deepEqual([details.valid, details.invalid, details.errors.map((e) => [e.row, e.message])], [1, 1, [[row, NOT_YET]]], body.format);
-    assert.equal((await ok(profe.client.post(url, { ...body, onlyValid: true }))).imported, 1);
-  }
-});
 
 test('el profe apaga el planeta, o borra los deberes, con una de estas puesta: se termina y se corrige igual', async (t) => {
   const srv = await byHand(t), profe = await newTeacher(srv), group = await newGroup(profe), ana = await newStudent(srv, group);

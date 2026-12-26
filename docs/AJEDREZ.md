@@ -296,7 +296,7 @@ Un mate rápido de verdad se celebra igual en pantalla: solo no paga.
 | `ajedrez-retos` | Buen ojo | retos | 10 · 30 · 60 |
 | `ajedrez-repasar` | Mirar atrás | partidas repasadas hasta el final | 1 · 10 · 30 |
 
-Contadores: `cl:chess:{games,mates,castle,promos,minor,ep,reviewed}`; los cinco del medio, solo en partidas de verdad y con `counts`. Lecciones y retos se cuentan con SQL de `chess_learned`. Las partidas y victorias de ajedrez suman también en `clasicos-partidas` y `clasicos-ganar`, que son de todos los Clásicos (así que también acercan a los reversos de cartas que salen de esos dos logros); por eso **`clasicos-ganar` cambia su nombre «¡Sin cartas!» por «¡Victoria!»**.
+Contadores: `cl:chess:ended` (todas las acabadas, también las cortitas: el «terminadas» de «Mis partidas»; no da nada) y `cl:chess:{games,mates,castle,promos,minor,ep,reviewed}`; los cinco del medio, solo en partidas de verdad y con `counts`. Lecciones y retos se cuentan con SQL de `chess_learned`. Las partidas y victorias de ajedrez suman también en `clasicos-partidas` y `clasicos-ganar`, que son de todos los Clásicos (así que también acercan a los reversos de cartas que salen de esos dos logros); por eso **`clasicos-ganar` cambia su nombre «¡Sin cartas!» por «¡Victoria!»**.
 Premios por nivel, los de la base (CL §9.3). Marco «Escaques» con `ajedrez-partidas`; título «Buen ojo» con `ajedrez-retos`. Diploma imprimible al tener las 12 lecciones: es una página, sin guardar nada.
 Ninguno por entrar cada día, por ganar seguido ni a alguien concreto.
 
@@ -458,6 +458,8 @@ Repasar: atrás, adelante, verla sola, girar, flechas; la barra marca comidas y 
 - Un marco o título nuevos puestos y la versión anterior: se ve el de salida (como CL §9.4).
 - Al arrancar la app no carga nada del ajedrez. Reglas, arte y contenido, al entrar en su pantalla. El marco «Escaques» está en `art/marcos-ilustrados.js`, que se pide al pintar el primero, y el nombre del juego de una invitación, al llegar una.
 - Medido al cerrar, con cuenta y sin comprimir de más: arrancar, 141 archivos y 790 KB, los mismos que antes del ajedrez; entrar en su menú, 24 archivos y 154 KB, y de ahí a la mesa, 95 KB más; una lección, 155 KB; un reto, 159 KB.
+
+- **Con los demás juegos** (`online`, crucigramas, El Gran Viaje, torneo): el ajedrez es una mesa más de `tableRooms`, así que el sitio único, los códigos, las invitaciones y «vuelve a tu partida» son los de todos. La banda es `online/vuelta.js`; no sale en `#/ajedrez` ni mientras se busca rival. Pruebas: `tests/integration/union-*.test.js`, con «ajedrez» como un sitio más.
 
 ## 17. Reparto
 

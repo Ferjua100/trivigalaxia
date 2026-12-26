@@ -1,6 +1,9 @@
-// Preguntas de unir, ordenar y escribir en los paquetes de profe (docs/FORMATOS.md §5). Las reglas son las de
-// shared/formats.js; aquí se limpian los textos, se pone nombre a las tarjetas que solo llevan imagen y se filtran las palabras.
+// Los formatos nuevos en los paquetes de profe (docs/FORMATOS.md §5). Unir, ordenar y escribir: las reglas son las de shared/formats.js; aquí se
+// limpian los textos, se pone nombre a las tarjetas que solo llevan imagen y se filtran las palabras. Tocar el mapa: custom/maps.js. Poner el reloj y
+// pagar: shared/teacher-formats.js, que también usa el editor.
 import { FORMAT_LIMITS, formatErrors } from '../../../shared/formats.js';
+import { isHands } from '../../../shared/hands.js';
+import { tidyHands } from '../../../shared/teacher-formats.js';
 import { cleanText, fail, fillNames, findBadWord, shownName } from './text.js';
 
 /** Las columnas de tarjetas de cada tipo: dónde va el texto, dónde la imagen y cuánto cabe. */
@@ -46,9 +49,16 @@ function readWritten({ kind, unit, a, ok }) {
  * Valida y limpia lo propio de una pregunta de formato nuevo (sin d, q, x, img ni alt). Los fallos se añaden a `errors`; el
  * campo de una tarjeta suelta es `l[2]`, `oi[0]`…
  * @param {object} raw  @param {(ref: unknown) => { name: string }|{ error: string }} checkImage  @param {Array<{ field: string, message: string }>} errors
+ * @param {(raw: object, errors: object[]) => object} checkMap reglas de las de tocar (services/maps.js, check)
  * @returns {object} solo las claves de su tipo que tenga
  */
-export function checkFormat(raw, checkImage, errors) {
+export function checkFormat(raw, checkImage, errors, checkMap) {
+  if (raw.t === 'tap') return checkMap(raw, errors);
+  if (isHands(raw)) {
+    const tidy = tidyHands(raw);
+    errors.push(...tidy.errors);
+    return tidy.value ?? {};
+  }
   const given = {};
   const content = raw.t === 'write' ? readWritten(raw) : {};
   for (const column of COLUMNS[raw.t]) {

@@ -21,6 +21,7 @@
 import { ws } from '/js/core/ws.js';
 import { C2S, S2C, RID, LOOSE, newRid } from '/shared/clasicos/online.js';
 import { roomClient as rc, RoomError } from './room-client.js';
+import * as vuelta from './vuelta.js';      // una pestaña de la versión anterior no tiene olvida()
 
 const REQUEST_TIMEOUT = 9000, SESSION_TIMEOUT = 10_000;
 
@@ -203,7 +204,7 @@ export const tables = {
   /** Sin conexión también se sale: se le dice al servidor en cuanto vuelva. */
   async leave() {
     const code = room?.code ?? lastSession?.table?.code ?? null;
-    if (ws.status !== 'open') { leaveLater = code; updating = null; if (lastSession) lastSession = { ...lastSession, table: null }; setRoom(null); return; }      // y los menús ya no ofrecen volver
+    if (ws.status !== 'open') { leaveLater = code; updating = null; if (['playing', 'paused'].includes(room?.phase)) vuelta.olvida?.(code); if (lastSession) lastSession = { ...lastSession, table: null }; setRoom(null); return; }      // y nadie ofrece volver
     await request(C2S.leave);
   },
   config: (patch) => roomOf(request(C2S.config, { patch })),

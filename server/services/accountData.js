@@ -141,12 +141,13 @@ export default function createAccountDataService(ctx) {
   }
 
   /**
-   * El título que puso el profesor a sus clases se va con su cuenta. Se hace ANTES de borrar la fila de
+   * El título que puso el profesor a sus clases (y a sus torneos) se va con su cuenta. Se hace ANTES de borrar la fila de
    * users: después host_user_id pasa a NULL (ON DELETE SET NULL) y ya no se sabría de quién eran.
    */
   function scrubHostedClassTitles(userId) {
     db.prepare(`UPDATE online_matches SET config = json_set(config, '$.title', '')
       WHERE host_user_id = ? AND mode = 'class' AND json_valid(config) AND json_extract(config, '$.title') <> ''`).run(userId);
+    db.prepare("UPDATE tournaments SET title = '' WHERE host_user_id = ?").run(userId);
   }
 
   function removeEmptyMatches(matchIds) {
@@ -176,6 +177,7 @@ export default function createAccountDataService(ctx) {
   /** Saca al jugador de la cola, de su sala online y de su partida individual en curso. */
   function releaseLiveState(userId) {
     try {
+      ctx.services.tournaments?.forgetUser(userId); // antes que las salas: también le saca de su duelo
       ctx.services.online?.forgetUser?.(userId);
       ctx.services.crosswordRooms?.forgetUser(userId);
       ctx.services.boardRooms?.forgetUser(userId);

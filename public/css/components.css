@@ -455,6 +455,7 @@
 .segmented--lg .segmented__opt { min-height: 4.6rem; padding: .5rem 1rem; }
 .segmented--sm .segmented__opt { min-height: max(2.3rem, 44px); padding: .2rem .7rem; font-size: var(--fs-sm); }
 @media (max-width: 480px) { .segmented__opt { padding-inline: .5rem; font-size: var(--fs-sm); } }
+@media (max-width: 380px) { .large-text .segmented--fill .segmented__opt { padding-inline: .15rem; } }      /* cinco opciones en un móvil pequeño con letra grande */
 
 /* interruptor */
 .switch { display: inline-flex; align-items: center; gap: .8rem; cursor: pointer; text-align: left; min-height: var(--tap); border-radius: var(--r-pill); }

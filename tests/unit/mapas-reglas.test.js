@@ -6,6 +6,7 @@ import {
   DIRECTIONS, distanceTo, layerErrors, linkZones, mapFileErrors, mapPairErrors, mapQuestionErrors, namesOf, parseOutline, pinPlace, placeOf, readingOrder, readyMap, sayZone, tapShare, touchAt, verdictText, wantsTap, zoneKey, zoneNumber,
 } from '../../shared/maps.js';
 import { kindOfPack, validateFormatPack, validateMapPack, validateSoundPack } from '../../tools/validate-packs.mjs';
+import { checkTap } from '../../server/services/custom/maps.js';
 import { validateQuestion } from '../../server/services/custom/validate.js';
 import { MAPS, slug } from '../../tools/images/maps/claves.mjs';
 import { MAP_ID, makeMapQuestions, mapCatalog, mapFile } from '../fixtures/maps.js';
@@ -13,9 +14,9 @@ import { MAP_ID, makeMapQuestions, mapCatalog, mapFile } from '../fixtures/maps.
 const entry = mapCatalog[MAP_ID], map = readyMap(mapFile);
 const good = () => ({ id: 'mapas-1-401', d: 1, t: 'tap', q: 'Toca el lago del mapa.', map: MAP_ID, a: ['lago'], x: 'El lago queda a la izquierda.' });
 
-test('tocar es un formato nuevo más, pero no de los paquetes de profe', () => {
+test('tocar es un formato nuevo más, y también de los paquetes de profe', () => {
   assert.ok(NEW_FORMATS.includes('tap') && isNewFormat('tap') && FORMAT_NAMES.tap);
-  assert.ok(!TEACHER_FORMATS.includes('tap'));
+  assert.ok(TEACHER_FORMATS.includes('tap'));
   assert.equal(timeFactor('tap'), 1.5);
   assert.deepEqual(rightAnswer(good()), ['lago']);
 });
@@ -161,10 +162,11 @@ test('validador: las de tocar van en su archivo y con su mapa', () => {
   assert.ok(validateFormatPack(pack, 'alfa', () => true).valid.length === 0 && validateSoundPack(pack, 'alfa', () => true, () => true).valid.length === 0);
 });
 
-test('un paquete de profe con una de tocar se rechaza diciendo por qué', () => {
-  const result = validateQuestion({ ...good(), o: null });
-  assert.equal(result.ok, false);
-  assert.match(result.errors[0].message, /tocar el mapa todavía no/);
+test('un paquete de profe con una de tocar se valida con los mapas que hay; sin mapas, lo dice', () => {
+  const catalog = new Map([[MAP_ID, { ...entry, src: 'x' }]]);
+  const result = validateQuestion({ ...good(), o: null }, undefined, undefined, (raw, errors) => checkTap(raw, catalog, errors));
+  assert.deepEqual([result.ok, result.value.map, result.value.a, result.value.o], [true, MAP_ID, ['lago'], undefined]);
+  assert.deepEqual(validateQuestion(good()).errors.map((error) => error.field), ['map']);
 });
 
 test('lista cerrada de mapas: claves limpias, nombres y dificultades', () => {

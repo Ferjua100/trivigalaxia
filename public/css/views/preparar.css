@@ -93,7 +93,7 @@
   .prep__side { display: contents; }   /* sus piezas pasan a la rejilla de la página: así el botón se pega abajo durante todo el scroll */
   .prep__layout { gap: var(--sp-3); }
   .prep-panel .panel__actions .btn--sm, .prep-locked__shop, .prep-custom__shop { --btn-h: max(2.9rem, 46px); }   /* táctil: 44 px */
-  .prep__launch { position: sticky; bottom: calc(var(--nav-h) + var(--safe-b) + .5rem); z-index: var(--z-sticky); padding: .5rem; margin: 0 -.5rem; border-radius: var(--r-xl); background: linear-gradient(180deg, rgba(3, 5, 25, 0), rgba(3, 5, 25, .78) 28%); }
+  .prep__launch { position: sticky; bottom: calc(var(--nav-h) + var(--safe-b) + .5rem + var(--sobre-vuelta, 0px)); z-index: var(--z-sticky); padding: .5rem; margin: 0 -.5rem; border-radius: var(--r-xl); background: linear-gradient(180deg, rgba(3, 5, 25, 0), rgba(3, 5, 25, .78) 28%); }
   .prep__launch .btn--play { --btn-h: 4.4rem; --btn-fs: var(--fs-2xl); }
 }
 @media (max-width: 30rem) {

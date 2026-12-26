@@ -6,30 +6,32 @@
 // Todo el estado vive en memoria dentro del hub (uno por servidor): nada en variables de módulo. Al apagarse
 // ordenadamente, restart.js guarda las salas en la base y las recupera al arrancar (docs/AULA.md §4): lo que se añada a
 // una sala o a un jugador tiene que poder ir en un JSON o tratarse allí.
-import { ONLINE_MODES, leagueFor, levelFromXp } from '../../../shared/constants.js';
+import { leagueFor, levelFromXp } from '../../../shared/constants.js';
 import { AVATARS, DEFAULT_EQUIPPED } from '../../../shared/catalog.js';
 import { knowsFormat } from '../../../shared/formats.js';
 import { errors } from '../../lib/errors.js';
 import { normalizeUsername } from '../../lib/profanity.js';
 import { createRng, hashSeed } from '../../lib/rng.js';
 import { DEFAULT_TIMINGS, mergeTimings, scaledTimings } from './timings.js';
-import { applyConfigPatch, assertTeacher, defaultRoomConfig, describePacks, parseGuestName, rtError } from './config.js';
+import { DUEL, applyConfigPatch, assertTeacher, defaultRoomConfig, describePacks, modeOf, parseGuestName, rtError } from './config.js';
 import { activePlayers, isPlaying, roomSummary, roomView, snapshotFor } from './views.js';
-import { createEngine } from './engine.js';
+import { createEngine, questionsIn } from './engine.js';
 import { createResults } from './results.js';
 import { createMatchmaking } from './matchmaking.js';
 import { createInvites } from './invites.js';
 import { createRestart } from './restart.js';
-import { newCode, releaseElsewhere } from './shared-seats.js';
+import { newCode, releaseElsewhere, tournamentPlace } from './shared-seats.js';
 
 const FREE_AVATARS = AVATARS.filter((avatar) => avatar.obtain.type === 'free').map((avatar) => avatar.id);
 const BROADCAST_SOON_MS = 150;
+const DUEL_OVER = 'duel_over';
 const DELETED_PLAYER_NAME = 'Jugador eliminado'; // el mismo texto que usa services/accountData en el historial
 
 const MESSAGES = Object.freeze({
   onlineOff: 'El juego online está desactivado en tu cuenta. Si quieres jugar, pídeselo a un adulto.',
   privateOnly: 'En tu cuenta solo se puede jugar en salas con código.',
   notInRoom: 'No estás en ninguna sala.',
+  duelOver: 'Ese duelo ya ha terminado.',
   notHost: 'Eso solo lo puede hacer quien manda en la sala.',
   restarting: 'El juego se está actualizando. Volvemos enseguida.',
 });
@@ -49,6 +51,28 @@ export function createHub(ctx) {
     timers: new Set(),
     rng: createRng(),
     closed: false,
+    /**
+     * Lo que el modo torneo pone en sus duelos (docs/TORNEO.md §5.2; tournament-lib/duels.js cambia estas funciones por las suyas). Un duelo es
+     * una sala con `room.duel`: { t: código del torneo, id: 'r2d3', timings, view }, que se guarda con ella y solo admite datos de JSON.
+     */
+    duels: {
+      scored(room, round, results) {},      // pregunta corregida, antes de enseñarla: aquí se ponen al día room.duel.view y room.duel.timings
+      extra: (room) => null,                // tras la última: otra pregunta (desempate) o null
+      finished(room, ended) {},             // 'completed' | 'opponents_left'. Una sola vez por duelo
+      sent(room, view) {},                  // lo que se acaba de mandar a la sala, tal como lo ve la pizarra
+      view: (room, member) => null,         // el mensaje `room` entero de esa persona, hecho por lista blanca; member null: la pizarra
+      waits: (room, player) => true,        // ¿se espera a que conteste?
+    },
+  };
+
+  /** Llama a un gancho de los duelos. Si falla se apunta y se sigue con `fallback`: un duelo no se queda parado. */
+  hub.duel = (hook, fallback, ...args) => {
+    try {
+      return hub.duels[hook](...args) ?? fallback;
+    } catch (err) {
+      ctx.log.error(`online: ha fallado «${hook}» en un duelo del torneo:`, err);
+      return fallback;
+    }
   };
 
   // ───────── temporizadores ─────────
@@ -105,7 +129,7 @@ export function createHub(ctx) {
    * (docs/SONIDO.md §3): tiene que recargar antes de entrar. Quien solo las tiene apagadas puede volver a su sitio.
    */
   const canShow = (room, conn) => !isPlaying(room)
-    || !room.match.questions.slice(Math.max(0, room.match.index)).some((q) => !knowsFormat(conn.formats, q.t) || (!conn.knowsSounds && ctx.services.sounds.has(q)));
+    || !room.match.questions.slice(Math.max(0, room.match.index)).flatMap(questionsIn).some((q) => !knowsFormat(conn.formats, q.t) || (!conn.knowsSounds && ctx.services.sounds.has(q)));
   const assertCanShow = (room, conn) => { if (!canShow(room, conn)) throw errors.clientOutdated(); };
 
   // ───────── envío ─────────
@@ -119,6 +143,11 @@ export function createHub(ctx) {
   /** Envía la instantánea completa a todos los de la sala (cada uno con su `you`). */
   hub.broadcastRoom = (room) => {
     if (room.closed) return;
+    if (room.duel) {
+      for (const member of hub.connectedMembers(room)) hub.sendSnapshot(room, member);
+      hub.tellBoard(room);
+      return;
+    }
     const shared = roomView(room);
     for (const member of hub.connectedMembers(room)) member.conn.send(snapshotFor(ctx, room, member, shared));
   };
@@ -135,9 +164,30 @@ export function createHub(ctx) {
     .filter((member) => !from || !member.userId || !ctx.services.crosswordMessages?.isQuiet(from, member.userId)).map((member) => member.conn), msg);
 
   /** Preguntas de las partidas en marcha (services/images.js y sounds.js: sus fotos y sonidos no se pueden borrar todavía). */
-  hub.questionsInPlay = () => [...hub.rooms.values()].flatMap((room) => room.match?.questions ?? []);
+  hub.questionsInPlay = () => [...hub.rooms.values()].flatMap((room) => room.match?.questions ?? []).flatMap(questionsIn);
 
-  hub.sendSnapshot = (room, member) => member.conn?.send(snapshotFor(ctx, room, member));
+  /** Un duelo no usa la instantánea de siempre: la suya la escribe el torneo, y no se manda a una pestaña que no sabe pintarla. */
+  const duelView = (room, member) => (member.conn?.tournament ? hub.duel('view', null, room, member) : null);
+  hub.sendSnapshot = (room, member) => {
+    const view = room.duel ? duelView(room, member) : snapshotFor(ctx, room, member);
+    if (view) member.conn?.send(view);
+  };
+
+  /** Lo que ve la pizarra de un duelo (en la Gran Final se la manda el torneo). */
+  hub.tellBoard = (room) => {
+    const view = hub.duel('view', null, room, null);
+    if (view) hub.duel('sent', null, room, view);
+  };
+  /**
+   * Alguien ha contestado en un duelo. En la Gran Final contesta toda la clase: solo se dice de los finalistas, que son los que se ven
+   * (`finals` en lo que el torneo guarda de la sala). De los demás, nada: ni quién ni cuántos.
+   */
+  hub.tellAnswered = (room, player, index) => {
+    const finals = room.duel.view?.finals;
+    if (finals && !finals.some(({ who }) => who.includes(player.id))) return;
+    hub.broadcast(room, { t: 'answered', index, playerId: player.id });
+    if (finals) hub.tellBoard(room);
+  };
 
   // ───────── salas ─────────
 
@@ -148,7 +198,7 @@ export function createHub(ctx) {
       code, mode, phase: 'lobby', config, packsInfo: [], hostKey, host: null,
       players: new Map(), nextNumber: 1, banned: new Set(), bannedNames: new Set(), locked: false, timers: new Set(),
       createdAt: now, activityAt: now, phaseStartedAt: now, phaseEndsAt: null, phaseDurationMs: null,
-      paused: null, timer: null, lingerTimer: null, soonTimer: null, preload: [], preloadSounds: [],
+      paused: null, timer: null, idleTimer: null, idleEndsAt: null, lingerTimer: null, soonTimer: null, preload: [], preloadSounds: [],
       match: null, results: null, reportId: null, teamCount: 0, departures: 0, usedQuestionIds: new Set(), closed: false, closedReason: null,
       // Solo en las recuperadas tras un reinicio (restart.js): la espera a los que vuelven, hasta cuándo se les guarda el sitio y,
       // mientras no vuelva nadie, cuándo se apagó el servidor.
@@ -230,15 +280,20 @@ export function createHub(ctx) {
     return seat;
   };
 
+  /** De un duelo no se sale: se cierra, y el cliente no lo enseña. Lo que ha pasado lo cuenta el torneo (`to_left`, `to_state`). */
+  const goneFrom = (room, reason) => (room.duel ? { t: 'room_closed', code: room.code, reason: DUEL_OVER } : { t: 'room_left', code: room.code, reason });
+
   /**
    * Enlaza una conexión a un asiento. Si el asiento tenía otra conexión abierta (otra pestaña), la
    * nueva la sustituye: la vieja recibe room_left con reason 'replaced' y deja de jugar.
+   * En un duelo, a una conexión que ya estaba muda (la tableta se apagó en el duelo anterior) no se la da por conectada ni se le guarda la
+   * pregunta: onMute ya saltó y no volverá a avisar. En cuanto dé señales, `hub.unmuted` la pone como conectada.
    */
   hub.bind = (room, member, conn) => {
     const previous = member.conn;
     if (previous && previous !== conn) {
       previous.data.room = null;
-      previous.send({ t: 'room_left', code: room.code, reason: 'replaced' });
+      previous.send(goneFrom(room, 'replaced'));
     }
     member.graceTimer?.cancel();
     member.graceTimer = null;
@@ -246,7 +301,7 @@ export function createHub(ctx) {
     member.formats = conn.formats;
     member.sounds = conn.sounds;
     member.knowsSounds = conn.knowsSounds;
-    member.connected = true;
+    member.connected = !(room.duel && conn.muted);
     member.disconnectedAt = null;
     conn.data.room = room.code;
     room.activityAt = ctx.now();
@@ -255,6 +310,7 @@ export function createHub(ctx) {
     room.savedAt = null;
     if (member.restart === 'away') member.restart = 'back';
     hub.restart.returned(room);
+    if (room.duel) hub.engine.afterRosterChange(room); // vuelve a haber a quien esperar
   };
 
   const hostPlayer = (room) => [...room.players.values()].find((player) => player.key === room.hostKey) ?? null;
@@ -274,17 +330,24 @@ export function createHub(ctx) {
     if (room.phase === 'lobby') hub.engine.dropSwitchedOff(room); // un paquete apagado solo lo puede usar su autor
   };
 
-  /** Si el asiento es de otra sala que ya no está en juego, se abandona sola; si está jugando, error. */
-  hub.releaseOwn = (key, { except = null } = {}) => {
+  /**
+   * Si el asiento es de otra sala que ya no está en juego, se abandona sola; si está jugando, error. En un duelo manda el torneo: no lo suelta
+   * nadie, y al propio torneo (`by`) no le estorba.
+   */
+  hub.releaseOwn = (key, { except = null, by = null } = {}) => {
     const seat = hub.seats.get(key);
     if (!seat || seat.room === except) return;
+    if (seat.room.duel) {
+      if (by === 'tournaments') return;
+      throw rtError('already_in_room', 'Estás en un torneo. Termínalo o sal de él antes de entrar en otra partida.', 409, tournamentPlace(ctx, key, seat.room.duel.t));
+    }
     if (isPlaying(seat.room)) {
       throw rtError('already_in_room', 'Ya estás en una partida. Termínala o sal de ella antes de entrar en otra.', 409, { code: seat.room.code });
     }
     hub.leave(seat.room, seat.member, 'left');
   };
 
-  /** Lo mismo en todos los juegos: nadie se sienta aquí mientras juega en otro (crucigramas, tablero, clásicos), ni al revés (shared-seats.js). */
+  /** Lo mismo en todos los juegos: nadie se sienta aquí mientras juega en otro (crucigramas, tablero, clásicos, torneo), ni al revés (shared-seats.js). */
   hub.releaseSeat = (key, exceptRoom = null) => {
     releaseElsewhere(ctx, key, 'online');
     hub.releaseOwn(key, { except: exceptRoom });
@@ -357,7 +420,7 @@ export function createHub(ctx) {
    */
   hub.joinRoom = (conn, code, { name } = {}) => {
     const room = hub.rooms.get(code);
-    if (!room) throw rtError('room_not_found', 'No hay ninguna sala con ese código. Revisa que esté bien escrito.', 404);
+    if (!room || room.duel) throw rtError('room_not_found', 'No hay ninguna sala con ese código. Revisa que esté bien escrito.', 404);
     const user = hub.freshUser(conn);
     hub.assertAllowed(user, 'room');
     hub.matchmaking.leave(conn.key, 'left');
@@ -375,7 +438,7 @@ export function createHub(ctx) {
       member = guestName ? reclaimGuestSeat(room, conn, guestName) : null;
       if (!member) {
         if (room.locked) throw rtError('room_locked', 'La sala está cerrada: ya no puede entrar nadie más.', 403);
-        if (activePlayers(room).length >= ONLINE_MODES[room.mode].maxPlayers) throw rtError('room_full', 'La sala está llena.', 409);
+        if (activePlayers(room).length >= modeOf(room.mode).maxPlayers) throw rtError('room_full', 'La sala está llena.', 409);
         if (guestName && nameTaken(room, guestName)) throw rtError('name_taken', 'Ya hay alguien con ese nombre en la sala. Añade una inicial o un número.', 409, { field: 'name' });
         member = hub.addPlayer(room, { key: conn.key, user, guestName });
       }
@@ -392,6 +455,107 @@ export function createHub(ctx) {
     hub.broadcastRoom(room);
     return room;
   };
+
+  // ───────── duelos del modo torneo (docs/TORNEO.md §5.2) ─────────
+
+  /** Sienta en un duelo a alguien del torneo. Lo que tuviera en otra sala (o el duelo anterior, si quedó abierto) se suelta. */
+  function seatInDuel(room, { key, user = null, guestName = null, conn = null }) {
+    hub.matchmaking.leave(key, 'left');
+    const old = hub.seats.get(key);
+    if (old) hub.leave(old.room, old.member, 'left');
+    const member = hub.addPlayer(room, { key, user, guestName });
+    if (conn?.open) hub.bind(room, member, conn);
+    return member;
+  }
+
+  /**
+   * Abre un duelo y lo empieza. Lo llama el torneo, que ya ha elegido a quiénes, las preguntas y la dificultad.
+   * @param {object} opts
+   * @param {{ t: string, id: string, timings?: object, view?: object }} opts.duel datos de JSON: se guardan con la sala
+   * @param {{ seconds: number, emotes?: boolean, packIds?: string[] }} opts.config
+   * @param {object[]} opts.questions internas, en su orden. La sala se queda con su copia de la lista: el desempate la alarga
+   * @param {number} opts.difficulty
+   * @param {{ key: string, user?: object|null, guestName?: string|null, conn?: object|null }[]} opts.people sin `conn`: ahora no está
+   * @returns {object} la sala
+   */
+  hub.openDuel = ({ duel, config, questions, difficulty, people }) => {
+    if (!questions.length || !people.length) throw new TypeError('openDuel: faltan preguntas o gente');
+    const room = hub.createRoom({
+      mode: DUEL,
+      config: { packIds: [], difficulty, questionCount: questions.length, powerups: false, teams: false, teamCount: 2, pace: 'auto', emotes: false, title: '', ...config },
+    });
+    room.duel = duel;
+    for (const person of people) seatInDuel(room, person);
+    hub.engine.begin(room, questions.slice(), difficulty);
+    return room;
+  };
+
+  /** Entra en un duelo ya empezado (la Gran Final): juega desde la pregunta siguiente. Quien ya estaba conserva lo suyo. */
+  hub.joinDuel = (room, person) => {
+    if (!room.duel || room.closed || !isPlaying(room)) throw rtError('wrong_phase', MESSAGES.duelOver);
+    const known = [...room.players.values()].find((player) => player.key === person.key && !player.left);
+    const member = known ?? seatInDuel(room, person);
+    if (known && person.conn?.open) hub.bind(room, known, person.conn);
+    hub.sendSnapshot(room, member);
+    return member;
+  };
+
+  /**
+   * Cambia la identidad de quien está en un duelo: ha vuelto desde otro ordenador y el torneo ya le ha reconocido. Con `conn`, la conexión nueva
+   * se enlaza en el mismo paso. Sin ella, la anterior se suelta igual (ya no se la encuentra por su clave, y al cerrarse no avisaría a nadie) y
+   * la persona cuenta como caída hasta que se llame a bind().
+   */
+  hub.rekeyDuel = (from, to, conn = null) => {
+    const seat = hub.seats.get(from);
+    if (!seat?.room.duel || hub.seats.has(to)) return false;
+    hub.seats.delete(from);
+    const { room, member } = seat;
+    member.key = to;
+    hub.seats.set(to, seat);
+    if (conn?.open) hub.bind(room, member, conn);
+    else if (member.conn) {
+      member.conn.data.room = null;
+      member.conn.send(goneFrom(room, 'replaced'));
+      member.conn = null;
+      if (member.connected) dropOut(room, member);
+    }
+    return true;
+  };
+
+  /** Un duelo ha terminado, por lo que sea. Se le dice al torneo una sola vez. */
+  hub.duelFinished = (room, ended) => {
+    if (room.duelOver) return;
+    room.duelOver = true;
+    hub.duel('finished', null, room, ended);
+  };
+
+  /**
+   * La conexión no contesta (gateway.onMute): una tableta apagada o un wifi que se va no avisan. En un duelo cuenta como caída, sin cerrar el
+   * socket, y en cuanto vuelva a dar señales (onUnmute) está otra vez. Las demás salas siguen como siempre: esperan al cierre.
+   */
+  hub.muted = (conn) => {
+    const { room, member } = duelSeatOf(conn);
+    if (!member?.connected) return;
+    dropOut(room, member);
+    hub.broadcastRoom(room);
+  };
+  hub.unmuted = (conn) => {
+    const { room, member } = duelSeatOf(conn);
+    if (!member || member.connected) return;
+    Object.assign(member, { connected: true, disconnectedAt: null });
+    hub.engine.afterRosterChange(room);
+    hub.broadcastRoom(room);
+  };
+  const duelSeatOf = (conn) => {
+    const seat = hub.closed ? null : hub.seats.get(conn.key);
+    return seat?.room.duel && seat.member.conn === conn ? seat : {};
+  };
+  /** Ya no está. La pregunta abierta le espera un momento; si no vuelve, deja de contar para «han contestado todos». */
+  function dropOut(room, member) {
+    member.connected = false;
+    member.disconnectedAt = ctx.now();
+    hub.later(hub.timings.disconnectHoldMs + 20, () => hub.engine.afterRosterChange(room), room); // justo después de que deje de contar
+  }
 
   /** Vuelve a enlazar la conexión con el asiento que ya tenía esta identidad (reconexión). */
   hub.resume = (conn) => {
@@ -424,9 +588,9 @@ export function createHub(ctx) {
     member.connected = false;
     if (conn) {
       conn.data.room = null;
-      conn.send({ t: 'room_left', code: room.code, reason });
+      conn.send(goneFrom(room, reason));
     }
-    ctx.services.presence?.setPlaying(member.userId, null);
+    if (!room.duel) ctx.services.presence?.donePlaying(member.userId, room.code); // en un torneo, la presencia la pone él
   }
 
   /** ¿Queda alguien (conectado o con tiempo para volver) en la sala? */
@@ -435,9 +599,9 @@ export function createHub(ctx) {
   /** Tras irse alguien: cerrar la sala vacía, terminar si no quedan rivales o seguir jugando. */
   function afterDeparture(room) {
     if (room.closed) return;
-    if (!anyoneLeft(room)) return hub.closeRoom(room, 'empty');
+    if (!anyoneLeft(room)) return room.duel && isPlaying(room) ? hub.results.finish(room, 'opponents_left') : hub.closeRoom(room, 'empty');
     if (room.mode === 'private' && hostMissing(room)) hub.transferHost(room);
-    if (isPlaying(room) && room.mode !== 'class' && activePlayers(room).length < 2) return hub.results.finish(room, 'opponents_left');
+    if (isPlaying(room) && room.mode !== 'class' && !room.duel && activePlayers(room).length < 2) return hub.results.finish(room, 'opponents_left');
     hub.restart.returned(room); // quizá era el único al que se esperaba
     hub.engine.afterRosterChange(room);
     return hub.broadcastRoom(room);
@@ -498,6 +662,10 @@ export function createHub(ctx) {
     if (!seat || seat.member.conn !== conn) return undefined;
     const { room, member } = seat;
     member.conn = null;
+    if (room.duel) { // su sitio no caduca: es del torneo
+      if (member.connected) dropOut(room, member);
+      return hub.broadcastRoom(room);
+    }
     member.connected = false;
     member.disconnectedAt = ctx.now();
     if (member.role === 'host') return hub.engine.hostDisconnected(room);
@@ -524,6 +692,7 @@ export function createHub(ctx) {
     ctx.services.crosswordRooms?.permissionChanged(userId);
     ctx.services.boardRooms?.permissionChanged(userId);
     ctx.services.tableRooms?.permissionChanged(userId);
+    ctx.services.tournaments?.permissionChanged(userId);
   };
 
   /**
@@ -573,17 +742,19 @@ export function createHub(ctx) {
     // historial y las recompensas de los alumnos.
     if (room.mode === 'class' && room.host && isPlaying(room) && room.match?.history.some((entry) => !entry.skipped)) hub.engine.end(room, 'ended_by_host');
     hub.results.persistAbandoned(room);
+    if (room.duel) hub.duelFinished(room, 'opponents_left');
+    if (room.closed) return; // lo ha cerrado el propio torneo al enterarse
     room.closed = true;
     room.closedReason = reason;
     for (const handle of [...room.timers]) handle.cancel();
     for (const member of hub.membersOf(room)) {
       if (member.conn) {
         member.conn.data.room = null;
-        member.conn.send({ t: 'room_closed', code: room.code, reason });
+        member.conn.send(room.duel ? goneFrom(room, reason) : { t: 'room_closed', code: room.code, reason });
       }
       member.conn = null;
       if (hub.seats.get(member.key)?.room === room) hub.seats.delete(member.key);
-      ctx.services.presence?.setPlaying(member.userId, null);
+      if (!room.duel) ctx.services.presence?.donePlaying(member.userId, room.code);
     }
     hub.rooms.delete(room.code);
     room.phase = 'closed';
@@ -597,6 +768,7 @@ export function createHub(ctx) {
   hub.sweep = () => {
     const now = ctx.now();
     for (const room of [...hub.rooms.values()]) {
+      if (room.duel) continue; // los abre y los cierra el torneo
       let since = room.activityAt;
       let limit = hub.timings.lobbyIdleMs;
       if (room.phase === 'finished') limit = room.mode === 'quick' ? hub.timings.quickLingerMs : hub.timings.finishedLingerMs;
@@ -614,6 +786,7 @@ export function createHub(ctx) {
   hub.sessionFor = (conn) => {
     const seat = hub.seats.get(conn.key);
     const user = conn.userId === null ? null : ctx.services.users.getById(conn.userId);
+    const summary = seat && (seat.room.duel ? { code: seat.room.code, mode: seat.room.mode, phase: seat.room.phase, tournament: seat.room.duel.t } : roomSummary(seat.room));
     return {
       t: 'session',
       now: ctx.now(),
@@ -621,7 +794,7 @@ export function createHub(ctx) {
       canQuick: user?.onlinePermission === 'all',
       canRooms: user ? user.onlinePermission !== 'off' : true,
       canClass: Boolean(user?.isTeacher) && user.onlinePermission !== 'off',
-      room: seat ? { ...roomSummary(seat.room), role: seat.member.role, here: seat.member.conn === conn } : null,
+      room: seat && (!seat.room.duel || conn.tournament) ? { ...summary, role: seat.member.role, here: seat.member.conn === conn } : null,
       queue: hub.matchmaking.statusOf(conn.key),
       invites: conn.userId === null ? [] : hub.invites.pendingFor(conn.userId),
     };
@@ -638,6 +811,7 @@ export function createHub(ctx) {
     hub.restart.tellLost(conn);
     const takenBack = takeSeatBack(conn);
     const seat = hub.seats.get(conn.key);
+    if (seat?.room.duel) return; // quien vuelve a un torneo entra por él, que enlaza también su duelo
     if (seat && (takenBack || !seat.member.conn?.open)) {
       if (!canShow(seat.room, conn)) { // su sitio le espera lo de siempre: si recarga a tiempo, lo recupera
         const { code, message, details } = errors.clientOutdated();
@@ -670,8 +844,8 @@ export function createHub(ctx) {
   /** Datos públicos de una sala para la pantalla «unirse» (REST), o null si no existe. */
   hub.roomInfo = (code) => {
     const room = hub.rooms.get(code);
-    if (!room || room.mode === 'quick') return null;
-    const max = ONLINE_MODES[room.mode].maxPlayers;
+    if (!room || room.mode === 'quick' || room.duel) return null;
+    const max = modeOf(room.mode).maxPlayers;
     const count = activePlayers(room).length;
     // 'locked': el anfitrión ha cerrado la entrada. Quien ya tenía sitio puede volver igualmente (por WebSocket,
     // con su identidad; o el invitado sin ella, con su mismo nombre): el cliente lo comprueba antes de rendirse.
@@ -689,11 +863,13 @@ export function createHub(ctx) {
   hub.stats = () => {
     const byMode = { quick: 0, private: 0, class: 0 };
     let players = 0;
+    let duels = 0; // los del torneo van aparte, y solo salen si los hay
     for (const room of hub.rooms.values()) {
+      if (room.duel) { duels++; continue; }
       byMode[room.mode]++;
       players += activePlayers(room).length;
     }
-    return { rooms: hub.rooms.size, byMode, players, seats: hub.seats.size, queue: hub.matchmaking.size(), invites: hub.invites.size(), timers: hub.timers.size };
+    return { rooms: hub.rooms.size - duels, byMode, ...(duels > 0 && { duels }), players, seats: hub.seats.size, queue: hub.matchmaking.size(), invites: hub.invites.size(), timers: hub.timers.size };
   };
 
   /**

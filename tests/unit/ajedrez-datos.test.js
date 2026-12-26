@@ -205,16 +205,30 @@ test('los logros: todos se pueden conseguir, y con ellos el marco y el título',
 });
 
 test('los logros no cuentan cuando no debe: guardada, sin empezar, estropeada, cortita, con 3 jugadas o al irse', async (t) => {
-  const { classics, services, people: [ana, leo, eva] } = await start(t, 3), did = { castle: 1, promos: 1, minor: 1, ep: 1, mate: 1 };
+  const { classics, services, mine, people: [ana, leo, eva] } = await start(t, 3), did = { castle: 1, promos: 1, minor: 1, ep: 1, mate: 1 };
   const play = (o = {}, a = {}) => classics.settle(chessMatch([player(ana, 'w', { counts: did, ...a }), player(leo, 'b')], { reason: 'mate', winners: [0], ...o }));
   for (const reason of ['adjourned', 'alone', 'nostart', 'broken']) play({ reason, winners: [] });
   play({ durationMs: 119_000 }); play({}, { acts: 3 });
   const gone = chessMatch([player(ana, 'w', { counts: did }), player(leo, 'b')]);
   classics.settle({ ...gone, reason: 'left', winners: [], people: [{ ...gone.people[0], left: true }] });
   const counters = () => Object.entries(services.activity.getCounters(ana.id)).filter(([key]) => /^cl:/.test(key));
-  assert.deepEqual(counters(), []);
+  assert.deepEqual(counters(), [['cl:chess:ended', 2]], 'las dos cortitas, que no dan nada, solo están en la cuenta de «Mis partidas»');
+  assert.deepEqual([mine(ana).stats.games, classics.records(ana.id).chess?.games ?? 0], [2, 0], 'y en el perfil, solo las de verdad');
   classics.settle(chessMatch([player(ana, 'w', { counts: did }), player(eva, 'b')], { reason: 'mate', winners: [0] }));
-  assert.deepEqual(Object.fromEntries(counters()), { 'cl:games': 1, 'cl:wins': 1, 'cl:chess:games': 1, 'cl:chess:wins': 1, 'cl:chess:mates': 1, 'cl:chess:castle': 1, 'cl:chess:promos': 1, 'cl:chess:minor': 1, 'cl:chess:ep': 1 });
+  assert.deepEqual(Object.fromEntries(counters()), { 'cl:chess:ended': 3, 'cl:games': 1, 'cl:wins': 1, 'cl:chess:games': 1, 'cl:chess:wins': 1, 'cl:chess:mates': 1, 'cl:chess:castle': 1, 'cl:chess:promos': 1, 'cl:chess:minor': 1, 'cl:chess:ep': 1 });
+});
+
+test('con el ajedrez apagado, o con todos los Clásicos, sus 10 logros ni salen ni cuentan en el resumen del perfil', async (t) => {
+  const { classics, services: { achievements, control }, people: [ana, leo] } = await start(t);
+  classics.settle(chessMatch([player(ana, 'w'), player(leo, 'b')], { reason: 'mate', winners: [0] }));
+  const seen = () => { const { unlocked, total } = achievements.summary(ana.id), ids = achievements.list(ana.id).achievements.map(({ id }) => id); return { unlocked, total, chess: ids.filter((id) => id.startsWith('ajedrez-')).length, classics: ids.filter((id) => id.startsWith('clasicos-')).length, all: ids.length }; };
+  const on = seen(); assert.equal(on.chess, 10); assert.equal(on.total, on.all);
+  for (const [modes, classicsLeft] of [[{ classics: true, chess: false }, on.classics], [{ classics: false, chess: true }, 0], [{ classics: false, chess: false }, 0]]) {
+    control.update(ana.id, { modes }); const now = seen();
+    assert.deepEqual([now.chess, now.classics, now.total, now.all], [0, classicsLeft, on.total - 10 - (on.classics - classicsLeft), now.total], JSON.stringify(modes));
+    assert.ok(achievements.featured(ana.id, 50).every(({ id }) => !id.startsWith('ajedrez-')));
+  }
+  control.update(ana.id, { modes: { classics: true, chess: true } }); assert.deepEqual(seen(), on, 'y al encender vuelven');
 });
 
 test('las cartas no se mezclan: ni en «Mis partidas» ni en los números del perfil; y de ajedrez no se dice cuántas se han ganado', async (t) => {

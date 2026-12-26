@@ -5,7 +5,9 @@ import { parseJson } from '../db/index.js';
 import { distributionCells } from '../lib/answerStats.js';
 import { errors } from '../lib/errors.js';
 import { toIso } from '../lib/dates.js';
-import { answerText } from '../../shared/formats.js';
+import { answerText, isNewFormat, rightAnswer } from '../../shared/formats.js';
+import { isHands, solutionOf } from '../../shared/hands.js';
+import { TOURNAMENT_MODE } from '../../shared/torneo/online.js';
 import { isTap } from './maps.js';
 import { textWithSound } from '../../shared/sounds.js';
 
@@ -25,7 +27,16 @@ export const tablesToCsv = (tables) => CSV_BOM + tables.map((table) => table.map
 const pct = (value) => (Number.isFinite(value) ? String(Math.round(value)) : '');
 const seconds = (ms) => (Number.isFinite(ms) ? (ms / 1000).toFixed(1).replace('.', ',') : '');
 
+/** El informe de un torneo (docs/TORNEO.md §10.2): por orden alfabético, sin puestos ni puntos. */
+const isTournament = (report) => report.kind === TOURNAMENT_MODE.id;
+
+function tournamentStudentsTable(report) {
+  return [['Alumno', 'Tipo', 'Aciertos', 'Luces', 'Respondidas', 'Preguntas', '% de acierto', 'Tiempo medio (s)'],
+    ...report.players.map((p) => [p.name, p.isGuest ? 'Invitado' : 'Cuenta', p.correct, p.lights, p.answered, p.total, pct(p.correctPct), ''])];
+}
+
 function studentsTable(report) {
+  if (isTournament(report)) return tournamentStudentsTable(report);
   const withTeams = Array.isArray(report.teams);
   const header = ['Puesto', 'Alumno', 'Tipo', ...(withTeams ? ['Equipo'] : []), 'Aciertos', 'Respondidas', 'Preguntas', '% de acierto', 'Puntos', 'Tiempo medio (s)'];
   const teamName = (id) => report.teams?.find((team) => team.id === id)?.name ?? '';
@@ -75,7 +86,7 @@ export default function createClassReportsService(ctx) {
     insert: db.prepare(`INSERT INTO class_reports (host_user_id, room_code, title, pack_ids, player_count, question_count, report, created_at)
       VALUES (@hostUserId, @roomCode, @title, @packIds, @playerCount, @questionCount, @report, @createdAt)`),
     list: db.prepare(`SELECT id, room_code AS roomCode, title, pack_ids AS packIds, player_count AS playerCount, question_count AS questionCount,
-      json_extract(report, '$.summary.avgCorrectPct') AS avgCorrectPct, created_at AS createdAt
+      json_extract(report, '$.summary.avgCorrectPct') AS avgCorrectPct, json_extract(report, '$.kind') AS kind, created_at AS createdAt
       FROM class_reports WHERE host_user_id = @hostUserId AND id < @before ORDER BY id DESC LIMIT @limit`),
     get: db.prepare('SELECT id, room_code AS roomCode, title, report, created_at AS createdAt FROM class_reports WHERE id = ? AND host_user_id = ?'),
     remove: db.prepare('DELETE FROM class_reports WHERE id = ? AND host_user_id = ?'),
@@ -84,11 +95,43 @@ export default function createClassReportsService(ctx) {
       SELECT id FROM class_reports WHERE host_user_id = ? ORDER BY id DESC LIMIT ?)`),
   };
 
+  const share = (part, whole) => (whole ? Math.round((part / whole) * 100) : 0);
+
+  /** Una pregunta de un torneo → la línea de siempre, con su copia de los dibujos y los sonidos. */
+  function tournamentLine({ q, options, order = null, votes, blank, correct, answered }, index) {
+    const { images, sounds } = ctx.services;
+    const content = isNewFormat(q.t)
+      ? { options: null, ...images.stored(images.cards(q), q), ...(q.t === 'write' && { ok: q.ok ?? [] }), ...(isHands(q) && { solution: solutionOf(q) }), correctAnswer: rightAnswer(q), distribution: votes }
+      : q.t === 'truefalse' ? { options: null, correctAnswer: q.a, distribution: { true: votes[0], false: votes[1] }, ...images.copyOf(q) }
+        : { options, correctAnswer: order ? order.indexOf(q.a) : q.a, distribution: votes, ...images.copyOf(q, order) };
+    return { index, id: q.id, packId: q.packId, d: q.d, t: q.t, q: q.q, ...content, ...sounds.copyOf(q), answers: answered, correct, noAnswer: blank, correctPct: share(correct, answered + blank), avgMs: null, skipped: false };
+  }
+
   /**
-   * Guarda el informe de una partida de clase y devuelve su id.
+   * El informe de un torneo, con la forma del de una clase para que valgan el mismo detalle y el mismo CSV.
+   * @param {{ kind: 'tournament', title: string, startedAt: number, finishedAt: number, packs: object[], difficulty: number, pace: string, lights?: number,
+   *   players: { name: string, guest: boolean, userId: number|null, place: null, correct: number, answered: number, lights: number, blank: number, duels: number }[],
+   *   entries: { key: string, q: object, options: string[]|null, order: number[]|null, votes: any, blank: number, correct: number, answered: number }[] }} report
+   *   `lights`: las del cielo, que son las que se dicen en la ceremonia; pesan más las de los duelos de luces, así que no es la suma de las de cada cual.
+   *   `q` es la pregunta interna. `votes`: en las de cuatro, cuántos por opción, en el orden de `options`; en verdadero o falso, [verdadero, falso];
+   *   en las demás, lo que da distributionOf (lib/answerStats.js) con las respuestas en índices originales.
+   */
+  function fromTournament({ entries, players, startedAt, finishedAt, lights = null, ...rest }) {
+    const right = players.reduce((sum, player) => sum + player.correct, 0), asked = players.reduce((sum, player) => sum + player.answered + player.blank, 0);
+    return {
+      ...rest, startedAt: toIso(startedAt), finishedAt: toIso(finishedAt), durationMs: finishedAt - startedAt,
+      summary: { players: players.length, questions: entries.length, avgCorrectPct: share(right, asked), lights: lights ?? players.reduce((sum, player) => sum + player.lights, 0) },
+      players: players.map(({ guest, ...player }) => ({ ...player, isGuest: guest, total: player.answered + player.blank, correctPct: share(player.correct, player.answered + player.blank), avgMs: null })),
+      questions: entries.map(tournamentLine), teams: null,
+    };
+  }
+
+  /**
+   * Guarda el informe de una partida de clase, o de un torneo, y devuelve su id.
    * @param {{ hostUserId: number, roomCode: string, title?: string, packIds: string[], report: object }} data
    */
-  function save({ hostUserId, roomCode, title = '', packIds, report }) {
+  function save({ hostUserId, roomCode, title = '', packIds, report: given }) {
+    const report = isTournament(given) ? fromTournament(given) : given;
     return ctx.tx(() => {
       const id = Number(sql.insert.run({
         hostUserId, roomCode, title, packIds: JSON.stringify(packIds),
@@ -104,7 +147,7 @@ export default function createClassReportsService(ctx) {
   function list(hostUserId, { limit = 20, before = Number.MAX_SAFE_INTEGER } = {}) {
     return sql.list.all({ hostUserId, before, limit }).map((row) => ({
       id: row.id, title: row.title, roomCode: row.roomCode, packIds: parseJson(row.packIds, []),
-      playerCount: row.playerCount, questionCount: row.questionCount, avgCorrectPct: row.avgCorrectPct, createdAt: toIso(row.createdAt),
+      playerCount: row.playerCount, questionCount: row.questionCount, avgCorrectPct: row.avgCorrectPct, createdAt: toIso(row.createdAt), ...(row.kind && { kind: row.kind }),
     }));
   }
 

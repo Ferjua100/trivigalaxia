@@ -253,6 +253,7 @@ export const CONTROL = {
     'crosswords', 'crosswords-online',   // el juego entero de crucigramas, y solo sus partidas en línea (docs/CRUCIGRAMAS.md §6.7)
     'board',                             // «El Gran Viaje», el tablero en línea del Trivial (docs/TABLERO-ONLINE.md §6)
     'classics',                          // el juego entero de Clásicos (docs/CLASICOS.md §2.4)
+    'tournament',                        // el torneo con amigos; el de clase no se apaga (docs/TORNEO.md §16)
     'cards', 'chess'],                   // … y cada uno de sus juegos (docs/AJEDREZ.md §10)
   switchableDifficulties: [2, 3, 4],   // Fácil siempre está encendida
   packPriceMax: 5000,

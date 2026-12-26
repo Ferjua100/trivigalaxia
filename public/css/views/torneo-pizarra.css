@@ -1,0 +1,401 @@
+/* TriviGalaxia · Modo torneo — la pizarra (public/js/views/clase/torneo-pizarra.js) y la pestaña de crear.
+   En la pizarra, 1rem = 1/54 del alto (20 px a 1080): a 1366×768 la composición es la misma. Un nombre, nunca por debajo de 1.2rem (24 px a 1080). */
+html.es-pizarra-torneo, html.es-pizarra-torneo.large-text { font-size: max(8px, min(calc(100vh / 54), calc(100vw / 96))); --fs-2xs: .9rem; --fs-xs: 1rem; --fs-sm: 1.1rem; --fs-md: 1.25rem; --fs-lg: 1.45rem; --fs-xl: 1.8rem; --fs-2xl: 2.4rem; --fs-3xl: 3.4rem; }
+.es-pizarra-torneo body { overflow: hidden; }
+.tor-pizarra { position: relative; height: 100vh; height: 100dvh; padding: 0; overflow: hidden; --oro: #FFD34D; }
+.tor-pizarra:focus, .tor-piz h1:focus { outline: none; }
+.tor-pizarra__sitio { position: absolute; inset: 0; }
+.tor-pizarra__centro { height: 100%; display: grid; place-items: center; }
+.tor-pizarra .clase-banner { z-index: 30; }
+
+.tor-piz { position: relative; height: 100%; padding: 1.4rem 1.9rem 1.3rem; display: flex; flex-direction: column; gap: 1rem; overflow: hidden; }
+.tor-piz ul, .tor-piz ol { list-style: none; padding: 0; margin: 0; }
+.tor-piz h1, .tor-piz h2, .tor-piz p { margin: 0; }
+.tor-piz h1 { font: 700 3rem/1.05 var(--font-display); text-shadow: 0 .06em 0 rgba(3, 5, 25, .45); }
+.tor-piz .tor-cara { display: block; flex: none; }
+.tor-piz [data-fit] { min-width: 0; max-width: 100%; overflow: hidden; white-space: nowrap; }
+.tor-pizarra [data-fit]:not(.is-dos) wbr { display: none; }                  /* un <wbr> parte la línea aunque haya nowrap */
+.tor-piz [data-fit].is-dos { white-space: normal; overflow-wrap: anywhere; text-wrap: balance; line-height: 1; }
+.tor-cab { display: flex; align-items: center; gap: 2rem; min-height: 4.2rem; }
+.tor-cab > div:first-child { flex: 1; min-width: 0; }
+.tor-cab p { font-size: 1.5rem; line-height: 1.25; color: var(--text-dim); }
+.tor-dato { display: flex; align-items: center; gap: .5rem; font: 600 1.4rem/1.2 var(--font-display); white-space: nowrap; }
+.tor-dato svg { width: 2rem; height: 2rem; flex: none; }
+.tor-quien.is-lejos .tor-cara, .is-lejos > .tor-cara { opacity: .45; }
+
+/* --- espera --- */
+.tor-espera { display: grid; grid-template-columns: 31rem minmax(0, 1fr); gap: 1.8rem; }
+.tor-espera__entrar { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 1rem; min-height: 0; text-align: center; padding: 1.6rem 1.6rem 1.4rem; border-radius: 2.4rem; background: radial-gradient(90% 60% at 50% 0, #6C4DF6, transparent), linear-gradient(180deg, #3A2FA8, #1B1F5E); box-shadow: inset 0 0 0 2px var(--line-strong), var(--sh-3); }
+.tor-espera__entrar.is-sola { justify-content: space-evenly; }
+.tor-espera__entrar h1 { font-size: 2.8rem; text-wrap: balance; }
+.tor-espera__abierta, .tor-espera__cerrada { display: flex; flex-direction: column; align-items: center; }
+.tor-espera__cerrada { gap: 1.2rem; font-size: 1.4rem; }
+.tor-espera :is(.tor-espera__abierta, .tor-espera__cerrada, .tor-espera__cielos)[hidden] { display: none; }
+.tor-espera__lead { font-size: 1.6rem; line-height: 1.3; color: #DDD8FF; }
+.tor-espera__cerrada .tor-espera__lead { font: 700 2.2rem/1.2 var(--font-display); color: #fff; }
+.tor-espera__url { max-width: 27.8rem; overflow-wrap: anywhere; font: 700 2.15rem/1.2 var(--font-display); margin-bottom: .5rem; }
+.tor-espera__code { display: flex; gap: .6rem; margin-top: .5rem; }
+.tor-espera__code span { display: grid; place-items: center; width: 5rem; height: 6.4rem; border-radius: 1.1rem; background: #fff; color: var(--ink); font: 700 4.4rem/1 var(--font-display); box-shadow: 0 .45rem 0 #C5CBF7; }
+.tor-espera__qr { width: 13rem; margin-top: 1.5rem; padding: .3rem; border-radius: 1.2rem; background: #fff; }
+.is-sola .tor-espera__qr { width: 18rem; }
+.tor-espera__qr svg { display: block; width: 100%; height: auto; }
+.tor-espera__cielos { width: 100%; }
+.tor-espera__cielos > p { font: 600 1.4rem/1.2 var(--font-display); color: #DDD8FF; margin-bottom: .5rem; }
+.tor-espera__cielos ul { display: flex; justify-content: center; gap: .7rem; }
+.tor-espera__cielos li { width: 8.8rem; padding: .5rem .3rem .4rem; border-radius: 1rem; background: linear-gradient(160deg, color-mix(in srgb, var(--e1) 55%, #161A55), color-mix(in srgb, var(--e2) 55%, #161A55)); box-shadow: inset 0 0 0 .12rem rgba(255, 255, 255, .35); }
+.tor-espera__cielos svg { width: 100%; height: auto; display: block; }
+.tor-espera__cielos span { font: 600 1.1rem/1.2 var(--font-display); text-shadow: 0 0 .3em #0B1030, 0 .08em 0 #0B1030; }
+.tor-espera__dentro { display: flex; flex-direction: column; gap: .8rem; min-width: 0; min-height: 0; }
+.tor-espera__dentro > header { display: flex; align-items: center; gap: 1.4rem; }
+.tor-espera__cuenta { font: 700 2.6rem/1 var(--font-display); white-space: nowrap; }
+.tor-espera__cuenta b { font-size: 4.2rem; color: var(--oro); }
+.tor-espera__dentro > header > p:nth-child(2) { flex: 1; font: 600 1.8rem/1.2 var(--font-display); color: var(--text-dim); }
+.tor-mandos { display: flex; gap: .5rem; }
+.tor-mandos .btn { font-size: 1.1rem; }
+.tor-espera__sala { flex: 1; min-height: 0; display: grid; grid-template: repeat(var(--rows), minmax(0, 1fr)) / repeat(var(--cols), minmax(0, 1fr)); gap: .5rem .7rem; }
+.tor-espera__sala > li { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; min-height: 0; padding: .2rem .4rem; border-radius: 1.4rem; background: rgba(49, 56, 138, .5); container-type: size; }
+.tor-espera__sala > .is-hueco { background: none; box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .09); }
+.tor-espera__sala .tor-cara { width: min(4.9rem, 100cqh - 2.3rem); }
+.tor-espera__sala > li:has(.is-dos) .tor-cara { width: min(4.9rem, 100cqh - 3rem); }
+.tor-espera__sala b { text-align: center; font: 600 1.6rem/1.15 var(--font-display); }
+.tor-espera__sala:is([data-cols='6'], [data-cols='8']) b { font-size: 1.5rem; }
+/* el saludo, en un renglón y con su sitio: la cara y el nombre no se tapan */
+.tor-espera__sala > li:has(.tor-espera__hola) { justify-content: flex-end; } .tor-espera__sala > li:has(.tor-espera__hola) .tor-cara { width: min(4.9rem, 100cqh - 3.3rem); } .tor-espera__sala > li:has(.tor-espera__hola):has(.is-dos) .tor-cara { width: min(4.9rem, 100cqh - 4.2rem); }
+.tor-espera__hola { position: absolute; z-index: 2; top: -.75rem; left: 50%; translate: -50% 0; white-space: nowrap; padding: .25rem .8rem; border-radius: 1rem; background: #fff; color: var(--ink); font: 700 1.15rem/1.1 var(--font-display); text-align: center; width: max-content; box-shadow: 0 .3rem .8rem rgba(3, 5, 25, .4); }
+.tor-espera__aviso { padding: .4rem 1.2rem; border-radius: 1rem; background: rgba(255, 211, 77, .16); box-shadow: inset 0 0 0 .1rem rgba(255, 211, 77, .6); font-size: 1.3rem; line-height: 1.3; }
+.tor-espera__dentro > footer { display: flex; align-items: center; gap: 1.2rem; }
+.tor-espera__datos { display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; flex: 1; min-width: 0; }
+.tor-espera__dentro > footer .btn { flex: none; }
+
+/* --- cómo va --- */
+/* la barra del profe tiene aquí su sitio, esté o no puesta: si subieran los botones al salir, el dedo daría en otro lado */
+.tor-como { align-items: center; justify-content: center; gap: 2rem; padding-bottom: calc(var(--barra, 12rem) + 1.6rem); }
+.tor-como h1 { font-size: 3.9rem; }
+.tor-como__sub { font: 600 2.2rem/1.2 var(--font-display); color: var(--text-dim); margin-top: -1.3rem !important; }
+.tor-como ol { display: grid; grid-template-columns: repeat(3, 27rem); gap: 1.8rem; }
+.tor-como li { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: .5rem; padding: 2.4rem 1.6rem 1.3rem; border-radius: 2.2rem; background: linear-gradient(180deg, #343A98, #1B2064); box-shadow: inset 0 0 0 .16rem var(--line-strong); transition: box-shadow .3s; }
+.tor-como li.is-on { box-shadow: inset 0 0 0 .45rem var(--oro), 0 0 3rem rgba(255, 211, 77, .4); }
+.tor-como li > i { position: absolute; top: -1.6rem; width: 3.6rem; height: 3.6rem; display: grid; place-items: center; border-radius: 50%; background: var(--oro); color: #4A2B00; font: 700 2rem/1 var(--font-display); }
+.tor-como__art { height: 9rem; display: grid; place-items: center; }
+.tor-como__art .tor-luces { font-size: 2.6rem; }
+.tor-como__art .tor-cielo { width: 14rem; height: auto; }
+.tor-como__copas { display: flex; gap: .4rem; }
+.tor-como__copas svg { width: 6.6rem; height: auto; }
+.tor-como h2 { font: 700 2.6rem/1.1 var(--font-display); color: var(--oro); }
+.tor-como li p { font-size: 1.7rem; line-height: 1.35; text-wrap: balance; }
+.tor-como footer { display: flex; align-items: center; gap: 1.6rem; }
+
+/* --- cartas y ceremonia: ocupan toda la pantalla --- */
+.tor-plena { padding: 0; gap: 0; }
+.tor-plena__sitio { flex: 1; min-height: 0; }
+.tor-plena__pie { position: absolute; left: 0; right: 0; bottom: 1.6rem; text-align: center; font: 600 1.9rem/1 var(--font-display); color: var(--text-dim); }
+.tor-plena__sitio .tor-esc--sorteo, .tor-plena__sitio .tor-esc--regla { padding-bottom: calc(4.4 * var(--u)); }
+
+/* --- ronda --- */
+.tor-ronda__duelos { flex: 1; min-height: 0; display: grid; grid-template: repeat(var(--rows), minmax(0, 1fr)) / repeat(var(--cols), minmax(0, 1fr)); gap: .9rem; --cara: 7.4rem; --mundo: 6.8rem; }
+.tor-ronda__duelos[data-cols='5'] { --cara: 5.8rem; --mundo: 4.8rem; gap: .7rem; }
+.tor-ronda__duelos:is([data-cols='2'], [data-cols='3']) { --cara: 9rem; --mundo: 9.6rem; }
+.tor-duelo { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) var(--mundo) minmax(0, 1fr); align-items: center; min-width: 0; min-height: 0; padding: .3rem .4rem; border-radius: 1.6rem; overflow: hidden; background: radial-gradient(60% 90% at 50% 45%, rgba(124, 92, 255, .55), transparent), linear-gradient(180deg, #2C3288, #1B2064); box-shadow: 0 .35rem 0 rgba(3, 5, 25, .5); }
+.tor-duelo .tor-quien { display: grid; justify-items: center; gap: .2rem; min-width: 0; text-align: center; }
+.tor-duelo .tor-cara { width: var(--cara); }
+.tor-duelo b { font: 600 1.6rem/1.2 var(--font-display); }
+[data-cols='5'] .tor-duelo b { font-size: 1.45rem; }
+:is([data-cols='2'], [data-cols='3']) > .tor-duelo b { font-size: 2rem; }
+.tor-duelo__mundo { position: relative; display: grid; justify-items: center; }
+.tor-duelo__mundo > span { width: 100%; filter: grayscale(calc(1 - var(--n))) brightness(calc(.5 + .55 * var(--n))) drop-shadow(0 0 calc(1.4rem * var(--n)) rgba(255, 226, 122, .95)); transition: filter .6s; }
+.tor-duelo__mundo.is-tapado > span { filter: none; }
+.tor-duelo__mundo svg { width: 100%; height: auto; display: block; }
+.tor-duelo__mundo > i { position: absolute; bottom: -.6rem; width: 2.5rem; height: 2.5rem; display: none; place-items: center; border-radius: 50%; background: var(--ok); color: #fff; box-shadow: 0 0 0 .2rem #1B2064; }
+.tor-duelo__mundo > i svg { width: 1.4rem; height: 1.4rem; }
+.tor-duelo.is-hecho { background: radial-gradient(70% 100% at 50% 45%, rgba(255, 211, 77, .5), transparent), linear-gradient(180deg, #4A3FB0, #2A2778); }
+.tor-duelo.is-hecho .tor-duelo__mundo > i { display: grid; }
+.tor-duelo.is-tres { grid-template: auto auto / repeat(3, minmax(0, 1fr)); align-content: center; --mundo: 5rem; --cara: 4.8rem; }
+[data-cols='5'] > .tor-duelo.is-tres { --mundo: 3.4rem; --cara: 4.2rem; }
+:is([data-cols='2'], [data-cols='3']) > .tor-duelo.is-tres { --mundo: 7.6rem; --cara: 7.4rem; }
+.tor-duelo.is-tres .tor-duelo__mundo { grid-area: 1 / 1 / 2 / 4; }
+.tor-duelo.is-tres .tor-duelo__mundo > span { width: var(--mundo); }
+.tor-duelo.is-tres .tor-duelo__mundo > i { bottom: auto; top: 1.2rem; left: calc(50% + 2rem); }
+.tor-duelo.is-tres .tor-quien { grid-row: 2; }
+.tor-duelo.is-tres b { font-size: 1.45rem; }
+.tor-pie-ronda { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1.4rem; min-height: 3.4rem; padding: .4rem 1.2rem; border-radius: 1.6rem; background: var(--surface); }
+.tor-luz { justify-self: start; padding: .15rem 1.1rem; border-radius: 99px; background: var(--oro); color: #4A2B00; font: 700 1.8rem/1.35 var(--font-display); white-space: nowrap; }
+.tor-pie__cartel { font: 600 1.9rem/1.2 var(--font-display); text-align: center; }
+.tor-pie__dice { justify-self: end; font-size: 1.4rem; color: var(--text-dim); white-space: nowrap; }
+.tor-chispa { position: absolute; left: 0; top: 0; z-index: 5; width: 1.5rem; height: 1.5rem; margin: -.75rem 0 0 -.75rem; border-radius: 50%; background: #FFF3B0; box-shadow: 0 0 1.2rem .5rem rgba(255, 211, 77, .85); pointer-events: none; }
+
+/* --- el cielo de entre rondas --- */
+.tor-sera { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: center; gap: 2rem; }
+.tor-sera__cielo { height: 100%; min-height: 0; }
+.tor-sera__cielo.is-vacio { display: grid; place-items: center; }
+.tor-sera__cielo.is-vacio svg { width: 20rem; height: 20rem; }
+.tor-sera__texto { display: flex; flex-direction: column; align-items: center; gap: 1rem; text-align: center; }
+.tor-sera h1 { font-size: 5.4rem; }
+.tor-sera__texto p { font: 600 2.4rem/1.25 var(--font-display); }
+.tor-sera__texto p b { display: block; font-size: 5rem; line-height: 1.1; color: var(--oro); }
+.tor-sera__casi { color: var(--text-dim); min-height: 1.25em; }
+.tor-sera__cartel { min-height: 2.5em; color: var(--oro); }
+
+/* --- reparto --- */
+.tor-reparto__copas { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.4rem; }
+.tor-reparto__copas[data-n='1'] { grid-template-columns: minmax(0, 46rem); justify-content: center; }
+.tor-reparto__copas[data-n='2'] { grid-template-columns: repeat(2, minmax(0, 38rem)); justify-content: center; }
+.tor-reparto article { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; min-height: 0; padding: 1rem 1.3rem 1.2rem; border-radius: 2.2rem; overflow: hidden; background: radial-gradient(75% 45% at 50% 20%, var(--cl), transparent), linear-gradient(180deg, color-mix(in srgb, var(--cl) 55%, #0B1030), color-mix(in srgb, var(--ct) 80%, #0B1030)); box-shadow: inset 0 0 0 .2rem var(--cc), var(--sh-3); }
+.tor-reparto__copa { position: relative; width: 13rem; }
+.tor-reparto__copa > svg { position: relative; display: block; width: 100%; height: auto; }
+.tor-reparto h2 { position: relative; font: 700 2.7rem/1.1 var(--font-display); }
+.tor-reparto ul { flex: 1; width: 100%; min-height: 0; margin-top: .8rem; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); gap: .3rem .9rem; }
+.tor-reparto li { display: flex; align-items: center; gap: .6rem; min-width: 0; min-height: 0; }
+.tor-reparto li .tor-cara { width: 3.7rem; }
+.tor-reparto li b { flex: 1; font: 600 1.65rem/1.2 var(--font-display); }
+.tor-reparto ul[data-many] .tor-cara { width: 3.2rem; }
+.tor-reparto__copas:is([data-n='1'], [data-n='2']) ul { align-content: center; grid-auto-rows: minmax(0, 7rem); }
+.tor-reparto__copas:is([data-n='1'], [data-n='2']) .tor-cara { width: 5rem; }
+.tor-reparto__copas:is([data-n='1'], [data-n='2']) li b { font-size: 2rem; }
+
+/* --- cuadro --- */
+.tor-cuadro { gap: .6rem; padding-block: .9rem; }
+.tor-cuadro .tor-cab { min-height: 0; }
+.tor-cuadro h1 { font-size: 2.7rem; }
+.tor-cuadro .tor-cab p { font-size: 1.35rem; }
+.tor-cuadro__chapas { display: flex; gap: .8rem; }
+.tor-cuadro__chapas .tor-chapa { font-size: 1.5rem; opacity: .6; }
+.tor-cuadro__chapas .is-ahora { opacity: 1; outline: .22rem solid #fff; outline-offset: .15rem; }
+.tor-cuadro__bandas { flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(0, 1fr); gap: .7rem; }
+.tor-banda { position: relative; min-height: 0; display: grid; grid-template-columns: 15.8rem 14.8rem minmax(0, 1fr) 14.8rem 15.8rem; grid-template-rows: minmax(0, 1fr); align-items: center; gap: 1.7rem; padding: .35rem .9rem; border-radius: 1.8rem; background: linear-gradient(90deg, color-mix(in srgb, var(--cl) 46%, #0B1030), color-mix(in srgb, var(--ct) 85%, #0B1030) 28% 72%, color-mix(in srgb, var(--cl) 46%, #0B1030)); box-shadow: inset 0 0 0 .14rem color-mix(in srgb, var(--cc) 60%, transparent); }
+.tor-banda.sin-cuartos { grid-template-columns: 22rem minmax(0, 1fr) 22rem; gap: 4rem; padding-inline: 6rem; }
+.tor-banda > div { position: relative; }
+.tor-banda > .tor-lineas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tor-banda__col { display: flex; flex-direction: column; justify-content: center; gap: .7rem; min-width: 0; }
+.tor-cruce { border-radius: 1rem; background: #0C1040; box-shadow: 0 0 0 .13rem rgba(255, 255, 255, .22); overflow: hidden; }
+.tor-cruce.is-ahora { background: color-mix(in srgb, var(--cl) 60%, #0B1030); box-shadow: 0 0 0 .2rem #fff; }
+.tor-cruce.is-hueco { display: grid; gap: .4rem; background: none; box-shadow: none; overflow: visible; }
+.tor-fila { display: flex; align-items: center; gap: .5rem; min-width: 0; height: var(--fila, 2.75rem); padding: 0 .7rem 0 .35rem; }
+.tor-fila + .tor-fila { border-top: .1rem solid rgba(255, 255, 255, .16); }
+.tor-fila .tor-cara { width: calc(var(--fila, 2.75rem) * .9); }
+.tor-fila b { flex: 1; font: 600 min(1.6rem, calc(var(--fila, 2.75rem) * .62))/1.15 var(--font-display); }
+.is-alta .tor-fila b { font-size: min(2rem, calc(var(--fila) * .55)); }
+.tor-fila i { display: grid; flex: none; }
+.tor-fila i svg { width: 1.6rem; height: 1.6rem; }
+.tor-fila.is-pasa { background: var(--cl); }
+.tor-fila.is-pasa i { color: var(--oro); }
+.tor-hueco { height: var(--fila, 2.75rem); min-width: 7rem; display: grid; place-items: center; border-radius: .9rem; border: .16rem dashed rgba(255, 255, 255, .5); font: 700 1.6rem/1 var(--font-display); color: var(--ch); background: #0C1040; }
+.tor-banda__centro { height: 100%; min-height: 0; min-width: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; }
+.tor-banda__centro h2 { position: relative; z-index: 1; font: 700 1.95rem/1.15 var(--font-display); }
+.is-alta .tor-banda__centro h2 { font-size: 2.6rem; }
+.tor-banda__copa { position: relative; height: 100%; min-height: 0; aspect-ratio: 5 / 6; max-height: 24rem; align-self: center; }
+.tor-banda__copa > svg { position: relative; height: 100%; width: 100%; }
+.tor-banda__final { position: relative; width: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .8rem; }
+.tor-banda__final .tor-quien { display: flex; align-items: center; justify-content: center; gap: .4rem; min-width: 0; height: 2.9rem; padding: 0 .5rem; border-radius: .9rem; background: var(--cl); box-shadow: inset 0 0 0 .14rem var(--cc); }
+.tor-banda__final .tor-cara { width: 2.4rem; }
+.tor-banda__final b { font: 600 1.5rem/1.15 var(--font-display); }
+.tor-banda__final[data-n='3'] b { font-size: 1.35rem; }
+.tor-banda__final .tor-hueco { height: 2.9rem; min-width: 0; }
+
+/* --- ¿con quién vas? --- */
+.tor-fans { align-items: center; justify-content: center; gap: 1.6rem; }
+.tor-fans h1 { font-size: 4.8rem; }
+.tor-fans > p { font: 600 2rem/1.2 var(--font-display); color: var(--text-dim); }
+.tor-fans__copas { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.6rem; }
+.tor-fans__copas[data-n='1'] { width: 48rem; grid-template-columns: 1fr; }
+.tor-fans__copas[data-n='2'] { width: 74rem; grid-template-columns: 1fr 1fr; }
+.tor-fans article, .tor-gran__tiras > article:not(.tor-gran__cuerda) { min-width: 0; border-radius: 1.8rem; background: radial-gradient(80% 90% at 50% 0, var(--cl), transparent), linear-gradient(180deg, color-mix(in srgb, var(--cl) 55%, #0B1030), color-mix(in srgb, var(--ct) 80%, #0B1030)); box-shadow: inset 0 0 0 .2rem var(--cc); }
+.tor-fans article { padding: 1.8rem 1.2rem 2rem; }
+.tor-fans h2, .tor-gran__tiras h2 { display: flex; justify-content: center; align-items: center; gap: .6rem; font: 700 2.3rem/1.1 var(--font-display); }
+.tor-fans h2 svg { width: 3rem; height: 3rem; }
+.tor-fans article > div { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1rem; margin-top: 1.4rem; }
+.tor-fans .tor-quien { align-content: start; display: grid; justify-items: center; gap: .5rem; text-align: center; min-width: 0; }
+.tor-fans .tor-cara { width: 13rem; }
+.tor-fans [data-n='3'] .tor-cara { width: 7.8rem; }
+.tor-fans b { font: 700 2.1rem/1.15 var(--font-display); }
+.tor-fans [data-n='3'] b { font-size: 1.7rem; }
+
+/* --- presentación de las finales --- */
+.tor-presenta { align-items: center; justify-content: space-evenly; background: radial-gradient(60% 70% at 50% 55%, color-mix(in srgb, var(--cl) 80%, transparent), transparent); }
+.tor-presenta header { text-align: center; }
+.tor-presenta header p { font: 600 2.2rem/1.2 var(--font-display); color: var(--ch); }
+.tor-presenta h1 { font-size: 5.4rem; }
+.tor-presenta__medio { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 19rem minmax(0, 1fr); align-items: center; gap: 2rem; }
+.tor-presenta__medio[data-n='3'] { grid-template-columns: minmax(0, 1fr) 15rem minmax(0, 1fr) minmax(0, 1fr); }
+.tor-presenta__copa { position: relative; }
+.tor-presenta__copa > svg { position: relative; display: block; width: 100%; height: auto; }
+.tor-presenta__quien { display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; }
+.tor-presenta__cara { position: relative; width: 20rem; }
+[data-n='3'] .tor-presenta__cara { width: 15rem; }
+.tor-presenta__cara > .tor-cara { width: 100%; }
+.tor-presenta__cara > .tor-guia { position: absolute; width: 42%; right: -14%; bottom: -4%; }
+.tor-presenta__medio > :last-child .tor-guia { right: auto; left: -14%; transform: scaleX(-1); }
+.tor-presenta__quien b { margin-top: .8rem; font: 700 3.4rem/1.15 var(--font-display); }
+[data-n='3'] .tor-presenta__medio > :last-child .tor-guia { right: auto; left: -14%; transform: scaleX(-1); }
+.tor-presenta__quien b { font-size: 2.5rem; }
+.tor-presenta__quien p { font: 600 1.7rem/1.25 var(--font-display); color: var(--ch); }
+
+/* --- la Gran Final --- */
+.tor-gran { gap: 1.1rem; }
+.tor-gran .tor-cab { min-height: 6.8rem; }
+.tor-gran .tor-cab p { color: var(--oro); font: 700 1.8rem/1.2 var(--font-display); }
+.tor-gran.is-doble .tor-cab p { font-size: 2.1rem; }
+.tor-gran__grada { display: flex; align-items: center; gap: 1rem; padding: .7rem 1.6rem .8rem 1rem; border-radius: 1.6rem; background: rgba(6, 9, 34, .6); }
+.tor-gran__grada[hidden], .tor-gran__medio[hidden], .tor-gran__cuenta[hidden] { display: none; }
+.tor-gran__grada > svg { width: 3.8rem; height: 3.8rem; }
+.tor-gran__grada b { display: block; font: 600 1.8rem/1.2 var(--font-display); white-space: nowrap; }
+.tor-gran__barra { display: block; height: .9rem; margin-top: .4rem; border-radius: 99px; background: rgba(255, 255, 255, .16); overflow: hidden; }
+.tor-gran__barra i { display: block; height: 100%; border-radius: 99px; background: var(--oro); transition: width .8s; }
+.tor-gran__medio { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1.8rem; }
+.tor-gran .qcard { min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 1rem; padding: 3.6rem 2rem 1.6rem; overflow: hidden; }
+.tor-gran .qcard__top { position: absolute; left: 1.6rem; top: 1.2rem; font-size: 1.2rem; }
+.tor-gran .qcard__text { min-height: 0; font-size: 3.2rem; line-height: 1.15; }
+.tor-gran .qcard.has-pic .qcard__text { font-size: 2.3rem; }
+.tor-gran .qcard__pic { flex: 1; min-height: 0; height: auto; }
+.tor-gran.is-corregida .qcard__text { font-size: 2.3rem; }
+.tor-gran .qcard__explain { font-size: 1.75rem; line-height: 1.35; }
+.tor-gran__ops { min-height: 0; display: grid; grid-auto-rows: minmax(0, 1fr); gap: .9rem; }
+.tor-gran__ops li { position: relative; display: flex; align-items: center; justify-content: center; gap: 1rem; min-height: 0; padding: .4rem 4rem; border-radius: 1.8rem; background: linear-gradient(180deg, #5058C4, #363D9E); box-shadow: 0 .45rem 0 #1B1F66; text-align: center; font: 600 2.4rem/1.15 var(--font-display); transition: opacity .3s, filter .3s; }
+.tor-gran__ops li > span { min-width: 0; overflow-wrap: anywhere; }
+.tor-gran__ops.con-dibujos { grid-template: repeat(2, minmax(0, 1fr)) / 1fr 1fr; }
+.tor-gran__ops.con-dibujos li { flex-direction: column; padding: .7rem; font-size: 1.7rem; }
+.tor-gran__ops.con-dibujos .pic { flex: 1; min-height: 0; width: 100%; }
+.tor-gran__ops.con-dibujos .pic__img { width: 100%; height: 100%; object-fit: contain; }
+.tor-gran__ops .is-buena { background: linear-gradient(180deg, var(--ok-hi), var(--ok)); color: var(--ok-ink); box-shadow: 0 0 0 .3rem #fff, 0 0 2.6rem var(--ok-hi); }
+.tor-gran__ops .is-buena i { position: absolute; right: 1.2rem; display: grid; }
+.tor-gran__ops .is-buena i svg { width: 2.6rem; height: 2.6rem; }
+.tor-gran__ops .is-otra { opacity: .45; filter: saturate(.5); }
+.tor-gran__cuenta { flex: 1; min-height: 0; display: grid; place-content: center; justify-items: center; gap: 1rem; }
+.tor-gran__cuenta b { font: 700 14rem/1 var(--font-display); color: var(--oro); }
+.tor-gran__cuenta p { font: 600 2.6rem/1.2 var(--font-display); }
+.tor-gran__tiras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; min-height: 14.6rem; }
+.tor-gran__tiras[data-n='1'] { grid-template-columns: minmax(0, 46rem); justify-content: center; }
+.tor-gran__tiras[data-n='2'] { grid-template-columns: repeat(2, minmax(0, 40rem)); justify-content: center; }
+.tor-gran__tiras > article { padding: .7rem 1.2rem .9rem; }
+.tor-gran__tiras h2 { font-size: 1.8rem; }
+.tor-gran__tiras h2 svg { width: 2.4rem; height: 2.4rem; }
+.tor-gran__duelo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: .6rem; margin-top: .3rem; }
+.tor-gran__duelo[data-n='2'] { grid-template-columns: minmax(0, 1fr) 9.5rem minmax(0, 1fr); }
+.tor-gran__entre { padding-top: 1.6rem; }
+.tor-gran__duelo .tor-quien { align-content: start; display: grid; justify-items: center; min-width: 0; text-align: center; }
+.tor-gran__duelo .tor-cara { width: 5.6rem; }
+.tor-gran__duelo b { font: 600 1.6rem/1.15 var(--font-display); }
+.tor-gran__marcas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); justify-items: center; gap: .6rem; margin-top: .4rem; }
+.tor-gran__marcas[data-n='2'] { gap: 5rem; }
+.tor-gran__marcas .tor-luces { font-size: 1.5rem; }
+.tor-gran__marcas[data-n='3'] .tor-luces { font-size: 1.25rem; }
+.tor-gran.is-sola { display: grid; grid-template: auto minmax(0, 1fr) auto / 20rem minmax(0, 1fr) 20rem; gap: 1rem 1.6rem; background: radial-gradient(70% 90% at 50% 0, color-mix(in srgb, var(--cl) 70%, transparent), transparent); }
+.is-sola > .tor-cab, .is-sola > .tor-gran__tiras { grid-column: 1 / -1; }
+.is-sola > .tor-gran__medio, .is-sola > .tor-gran__cuenta { grid-column: 2; grid-row: 2; }
+.is-sola > .tor-gran__medio { grid-template: minmax(0, 1.15fr) minmax(0, 1fr) / 1fr; gap: 1.2rem; }
+.is-sola .tor-gran__ops { grid-template-columns: 1fr 1fr; }
+.is-sola .tor-gran__ops li { font-size: 2rem; padding-inline: 1.2rem; }
+.tor-gran__lado { grid-row: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .9rem; min-width: 0; text-align: center; }
+.tor-gran__lado > b { font: 700 2.7rem/1.15 var(--font-display); }
+.tor-gran__lado .tor-luces { font-size: 2.3rem; }
+.tor-gran__cara { position: relative; width: 15.4rem; }
+.tor-gran__cara > .tor-cara { width: 100%; }
+.tor-gran__cara > .tor-guia { position: absolute; width: 7rem; right: -2rem; bottom: -1.2rem; }
+.tor-gran__lado:last-of-type .tor-guia { right: auto; left: -2rem; }
+.is-sola > .tor-gran__tiras { min-height: 0; }
+.tor-gran__cuerda { display: flex; align-items: center; gap: 1.2rem; }
+.tor-gran__cuerda > span svg { width: 3.4rem; height: 3.4rem; display: block; }
+.tor-gran__cuerda .tor-cuerda { flex: 1; }
+
+/* --- ceremonia, foto y final --- */
+.tor-ceremonia__titulo { position: absolute; z-index: 3; top: 1.6rem; left: 0; right: 0; text-align: center; font-size: 3.6rem !important; }
+.tor-ceremonia[data-scene='copa'] .tor-esc { padding-top: calc(6 * var(--u)); }
+.tor-ceremonia__cielo { flex: none; height: 17rem; display: grid; justify-items: center; background: linear-gradient(180deg, transparent, rgba(5, 7, 30, .7)); }
+.tor-ceremonia__cielo svg { height: 100%; width: auto; }
+.tor-ceremonia > .tor-vuelo { position: absolute; left: 0; top: 0; z-index: 6; transform-origin: center; }
+.tor-foto { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: .6rem; padding: 1.6rem 2rem 1.4rem; }
+.tor-foto h1 { font-size: 4rem; text-align: center; }
+.tor-foto__cielo { flex: 1; min-height: 0; width: 100%; display: grid; place-items: center; }
+.tor-foto__cielo svg { height: 100%; width: 100%; }
+.tor-foto ul { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem .9rem; max-width: 84rem; }
+.tor-foto li .tor-cara { width: 5rem; }
+.tor-foto ul[data-many] .tor-cara { width: 4rem; }
+.tor-fin { padding: 0 0 1.6rem; align-items: center; gap: .6rem; }
+.tor-fin .tor-foto { width: 100%; padding-bottom: .4rem; }
+.tor-fin__segundo { font: 600 1.8rem/1.2 var(--font-display); }
+.tor-fin__segundo b { color: var(--oro); }
+.tor-fin__botones { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.2rem; }
+.tor-fin__informe { font-size: 1.5rem; line-height: 1.2; color: var(--text-dim); }
+
+/* --- la barra del profe --- */
+.tor-barra { position: absolute; z-index: 20; left: 1rem; right: 1rem; bottom: 1rem; display: flex; flex-direction: column; gap: .7rem; padding: .8rem 1.2rem 1rem; border-radius: 2rem; background: rgba(8, 10, 38, .96); box-shadow: inset 0 0 0 .12rem var(--line-strong), 0 -1rem 3rem rgba(3, 5, 25, .6); transform: translateY(calc(100% + 1.4rem)); visibility: hidden; transition: transform .28s var(--e-out), visibility 0s .28s; }
+.tor-barra[hidden] { display: none; }
+.tor-barra.is-on { transform: none; visibility: visible; transition: transform .28s var(--e-out); }
+.reduce-motion .tor-barra { transition: none; }
+.tor-pizarra:not(.con-barra):not([data-phase='lobby']):not([data-phase='finished']) { cursor: none; }
+.tor-barra__arriba { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1.6rem; font-size: 1.3rem; }
+.tor-barra__arriba [hidden] { display: none; }
+.tor-barra__codigo { color: var(--text-dim); }
+.tor-barra__codigo b { color: #fff; letter-spacing: .12em; font-size: 1.5rem; }
+.tor-barra__hora { display: flex; align-items: center; gap: .5rem; min-height: 2.6rem; padding: .3rem 1rem .3rem .5rem; border-radius: 99px; background: var(--surface); color: var(--text); font: 600 1.35rem/1.2 var(--font-display); }
+.tor-barra__hora svg { width: 1.8rem; height: 1.8rem; }
+.tor-barra__consejo { display: flex; align-items: center; gap: .9rem; padding: .3rem .4rem .3rem 1rem; border-radius: 1.2rem; background: rgba(255, 211, 77, .16); font-size: 1.35rem; }
+.tor-barra__copas { font-size: 1.2rem; margin-left: auto; }
+.tor-barra__respuesta { font-weight: 700; }
+.tor-barra__botones { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .6rem; }
+.tor-barra__boton { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .4rem; min-width: 0; height: 6.4rem; padding: .3rem; border-radius: 1.2rem; background: var(--surface); color: var(--text); font: 600 1.25rem/1.05 var(--font-display); text-align: center; }
+.tor-barra__boton[hidden] { display: none; }
+.tor-barra__boton:hover { background: var(--surface-2); }
+.tor-barra__boton:focus-visible, .tor-barra__hora:focus-visible { outline: .3rem solid var(--oro); outline-offset: .1rem; }
+.tor-barra__icono svg { display: block; width: 2.2rem; height: 2.2rem; }
+.tor-barra__letra { text-wrap: balance; }
+.tor-barra__punto { position: absolute; top: .3rem; right: .4rem; min-width: 1.9rem; height: 1.9rem; padding: 0 .4rem; display: grid; place-items: center; border-radius: 99px; background: var(--oro); color: #4A2B00; font: 700 1.25rem/1 var(--font-display); }
+.tor-barra__punto[hidden] { display: none; }
+.tor-gente ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .5rem 1.2rem; }
+.tor-gente li { display: flex; align-items: center; gap: .7rem; min-width: 0; }
+.tor-gente li .tor-cara { width: 3rem; flex: none; }
+.tor-gente li > span:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.tor-gente li > span:nth-child(2) > span { font-size: 1.05rem; color: var(--text-dim); }
+.tor-gente li b { overflow-wrap: anywhere; }
+.tor-gente__ayuda { display: flex; align-items: center; gap: .6rem; margin: 0 0 .8rem; font-weight: 700; }
+
+/* --- pausa, silencio y vuelta --- */
+.tor-capa { position: absolute; inset: 0; z-index: 15; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.4rem; padding-bottom: calc(var(--barra, 12rem) + 1.6rem); text-align: center; background: rgba(6, 8, 32, .96); }
+.tor-capa[hidden] { display: none; }
+.tor-capa__dibujo svg { display: block; width: 12rem; height: 12rem; }
+.tor-capa[data-by='hush'] .tor-capa__dibujo svg { width: 16rem; height: 17.4rem; }
+.tor-capa h2 { margin: 0; font: 700 6rem/1.05 var(--font-display); }
+.tor-capa p { margin: 0; font: 600 2.6rem/1.3 var(--font-display); color: var(--text-dim); }
+
+/* --- crear: la pestaña «Torneo» y «Cambiar el torneo» --- */
+.tor-pestana { display: flex; flex-direction: column; gap: var(--sp-4); }
+.tor-pestana__lead { margin: 0 0 var(--sp-3); color: var(--text-dim); font: 700 var(--fs-sm)/1.4 var(--font-body); }
+.tor-crear-clase { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); align-items: start; text-align: left; }
+.tor-crear-clase__form { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
+.tor-crear-clase__dos { display: grid; gap: var(--sp-4); }
+/* según el sitio que haya: es más estrecho en «Cambiar el torneo» que en la pestaña */
+.tor-pestana, .tor-ajustes__dentro { container-type: inline-size; }
+@container (min-width: 44rem) { .tor-crear-clase { grid-template-columns: minmax(0, 1fr) 17rem; } }
+@container (min-width: 58rem) { .tor-crear-clase__dos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* «Cómo funciona» habla de la clase de preguntas: en la pestaña del torneo se quita, que «Así será» ya lo cuenta */
+.clase-panel.es-torneo .clase-panel__grid { grid-template-columns: minmax(0, 1fr); }
+.clase-panel.es-torneo .clase-panel__grid > :not(.clase-panel__main) { display: none; }
+.tor-crear-clase .clase-field[hidden] { display: none; }
+.tor-crear__planetas { max-height: 15.5rem; overflow-y: auto; padding: .4rem; margin: -.4rem; scrollbar-width: thin; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); }
+.tor-crear__hora, .tor-crear__aviso { margin: 0; min-height: 1.3em; font: 700 var(--fs-xs)/1.35 var(--font-body); color: var(--text); }
+.tor-crear__hora.is-mal, .tor-crear__aviso { color: #FFD9A0; }
+.tor-hasta { display: grid; gap: .5rem; }
+.tor-hasta__otra { display: flex; align-items: center; gap: .8rem; }
+.tor-hasta__otra[hidden] { display: none; }
+.tor-hasta__hora { min-height: 2.75rem; padding: .3rem .8rem; border-radius: var(--r-md); border: 0; background: #fff; color: var(--ink); font: 600 var(--fs-lg)/1.2 var(--font-display); }
+.tor-mas { border-radius: var(--r-lg); background: var(--surface-sunk); }
+.tor-mas > summary { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: .4rem .9rem; cursor: pointer; font: 600 var(--fs-md)/1.2 var(--font-display); }
+.tor-mas__dentro { display: grid; gap: var(--sp-3) var(--sp-4); padding: .4rem .9rem 1rem; }
+@media (min-width: 40rem) { .tor-mas__dentro { grid-template-columns: 1fr 1fr; } }
+.tor-crear-clase__lado { padding: 1rem; border-radius: var(--r-xl); background: linear-gradient(180deg, #343A98, #1B2064); }
+.tor-crear-clase__lado h3 { margin: 0 0 .5rem; font: 600 var(--fs-lg)/1.2 var(--font-display); text-align: center; }
+.tor-asi__copas { display: flex; justify-content: center; gap: .3rem; }
+.tor-asi__copas svg { width: 4.2rem; height: auto; }
+.tor-asi ol { list-style: none; margin: .7rem 0; padding: 0; display: grid; gap: .7rem; }
+.tor-asi li { display: flex; gap: .6rem; align-items: flex-start; }
+.tor-asi li > svg { flex: none; }
+.tor-asi li > span { display: flex; flex-direction: column; min-width: 0; }
+.tor-asi li b { font: 600 var(--fs-md)/1.2 var(--font-display); }
+.tor-asi li span span { font: 700 var(--fs-xs)/1.35 var(--font-body); color: var(--text-dim); }
+.tor-asi__total { margin: 0; padding: .6rem; border-radius: var(--r-lg); background: rgba(6, 9, 34, .5); text-align: center; }
+.tor-asi__total b { display: block; font: 700 var(--fs-xl)/1.2 var(--font-display); color: #FFD34D; }
+.tor-asi__total span { font: 700 var(--fs-xs)/1.35 var(--font-body); }
+.tor-asi__gente { margin: .5rem 0 0; font: 700 var(--fs-2xs)/1.35 var(--font-body); color: var(--text-dim); text-align: center; }
+.tor-ajustes .modal__body { max-height: 70vh; overflow-y: auto; }
+
+.high-contrast .tor-duelo, .high-contrast .tor-cruce, .high-contrast .tor-gran__ops li { outline: .16rem solid #fff; outline-offset: -.16rem; }
+.high-contrast .tor-gran__ops .is-buena { outline-width: .4rem; color: #fff; }

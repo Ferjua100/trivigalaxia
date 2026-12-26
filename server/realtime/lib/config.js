@@ -2,6 +2,7 @@
 // (valores por defecto y validación de lo que envía el anfitrión).
 import { DIFFICULTIES, DIFFICULTY_AUTO, DIFFICULTY_IDS, ONLINE_MODES, ROOM } from '../../../shared/constants.js';
 import { FORMATS_VERSION } from '../../../shared/formats.js';
+import { DUEL_MODE, TOURNAMENT_MODE } from '../../../shared/torneo/online.js';
 import { AppError, errors } from '../../lib/errors.js';
 import { v } from '../../lib/validate.js';
 import { isBadName } from '../../lib/names.js';
@@ -27,6 +28,15 @@ export const ONLINE_RULES = Object.freeze({
   teamNames: Object.freeze(['Equipo Cometa', 'Equipo Nebulosa', 'Equipo Meteoro', 'Equipo Aurora']),
   teamColors: Object.freeze(['#4CC9F0', '#F72585', '#FFD166', '#80ED99']),
 });
+
+/**
+ * La sala de un duelo del modo torneo (docs/TORNEO.md §5.2): la abre el torneo con hub.openDuel(). Nadie la crea, la busca ni entra en ella por
+ * su código, y no está en ONLINE_MODES, que es lo que sale en las pantallas y en las estadísticas.
+ */
+export const DUEL = DUEL_MODE;
+const DUEL_ROOM = Object.freeze({ id: DUEL, minPlayers: 1, maxPlayers: TOURNAMENT_MODE.classMaxPlayers });
+/** Lo que se sabe de un modo de sala, también del interno. */
+export const modeOf = (mode) => ONLINE_MODES[mode] ?? (mode === DUEL ? DUEL_ROOM : undefined);
 
 /** Error propio del tiempo real: `new RtError('room_full', 'La sala está llena.')`. */
 export const rtError = (code, message, status = 409, details = undefined) => new AppError(code, message, status, details);

@@ -3,11 +3,10 @@
 // Funciones puras: no tocan la base de datos. Devuelven { ok, value } o { ok: false, errors } para
 // que la importación pueda informar fila a fila sin lanzar.
 import { LIMITS as OFFICIAL_LIMITS, TRICK_OPTION } from '../../../tools/validate-packs.mjs';
-import { FORMAT_LIMITS, TEACHER_FORMATS, isNewFormat } from '../../../shared/formats.js';
-import { isHands } from '../../../shared/hands.js';
+import { FORMAT_LIMITS, FORMAT_NAMES, TEACHER_FORMATS, isNewFormat } from '../../../shared/formats.js';
 import { SOUND_LIMITS } from '../../../shared/sounds.js';
 import { checkFormat } from './formats.js';
-import { NO_HANDS_YET, NO_MAPS_YET, checkText, cleanText, fail, fillNames, normalizeText, shownName } from './text.js';
+import { checkText, cleanText, fail, fillNames, normalizeText, shownName } from './text.js';
 
 export { cleanText, findBadWord, normalizeText } from './text.js';
 
@@ -35,6 +34,10 @@ export const CUSTOM_LIMITS = Object.freeze({
 export const PLANET_STYLES = Object.freeze(['rings', 'stripes', 'continents', 'spots', 'gas', 'craters', 'crystals', 'lava', 'ice']);
 export const DEFAULT_LOOK = Object.freeze({ emoji: '⭐', colors: Object.freeze(['#6C4DF6', '#3A1C71', '#FFD166']), style: 'spots' });
 
+/** «elegir respuesta, verdadero o falso, unir parejas… y pagar con monedas» */
+const TYPE_NAMES = ['multiple', 'truefalse', ...TEACHER_FORMATS].map((t) => FORMAT_NAMES[t].toLowerCase()).join(', ').replace(/, ([^,]+)$/, ' y $1');
+const noMaps = (raw, errors) => { errors.push(fail('map', 'Ahora mismo no hay mapas.')); return {}; };
+
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
 const graphemes = new Intl.Segmenter('es', { granularity: 'grapheme' });
@@ -47,7 +50,7 @@ const graphemes = new Intl.Segmenter('es', { granularity: 'grapheme' });
 function checkImages(raw, checkImage, errors) {
   const out = {};
   const given = (value) => value !== undefined && value !== null && value !== '';
-  if (given(raw.img)) {
+  if (given(raw.img) && raw.t !== 'tap') { // al tocar, lo que se ve es el mapa: la imagen no es de este tipo y se ignora
     const { error } = checkImage(raw.img);
     if (error) errors.push(fail('img', error));
     const alt = checkText(raw.alt, 'alt', 'qué se ve en la imagen', { max: CUSTOM_LIMITS.altMax });
@@ -108,19 +111,18 @@ function checkOptions(options, errors, names = []) {
 }
 
 /**
- * Valida y limpia una pregunta { d, t, q, o?, a, x?, img?, alt?, oi?, snd?, say? } o de unir, ordenar o escribir (formato de los planetas
+ * Valida y limpia una pregunta { d, t, q, o?, a, x?, img?, alt?, oi?, snd?, say? } o de cualquiera de los formatos nuevos (como en los planetas
  * oficiales; `id` y `position` se ignoran). La explicación es opcional. Las claves de imagen y de sonido solo salen si las hay.
  * @param {unknown} raw
  * @param {(ref: unknown) => { name: string }|{ error: string }} [checkImage] qué imágenes puede usar (services/images.js, check)
  * @param {(ref: unknown) => { name: string }|{ error: string }} [checkSound] qué sonidos puede usar (services/sounds.js, check)
+ * @param {(raw: object, errors: object[]) => object} [checkMap] las reglas de las de tocar el mapa (services/maps.js, check)
  * @returns {{ ok: true, value: { d: 1|2|3, t: 'multiple'|'truefalse', q: string, o: string[]|null, a: number|boolean, x: string, img?: string, alt?: string, oi?: string[] } }
  *          | { ok: true, value: object } en los formatos nuevos, sin las claves que no tenga (shared/formats.js, FORMAT_KEYS)
  *          | { ok: false, errors: Array<{ field: string, message: string }> }}
  */
-export function validateQuestion(raw, checkImage = () => ({ error: 'Esa imagen no vale.' }), checkSound = () => ({ error: 'Ese sonido no vale.' })) {
+export function validateQuestion(raw, checkImage = () => ({ error: 'Esa imagen no vale.' }), checkSound = () => ({ error: 'Ese sonido no vale.' }), checkMap = noMaps) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, errors: [fail('question', 'La pregunta no tiene el formato correcto.')] };
-  // Tocar el mapa, poner el reloj y pagar, todavía no: ni la tabla ni el editor los admiten (docs/MAPAS.md §9 y docs/HACER.md §11).
-  if (isNewFormat(raw.t) && !TEACHER_FORMATS.includes(raw.t)) return { ok: false, errors: [fail('t', isHands(raw) ? NO_HANDS_YET : NO_MAPS_YET)] };
   const errors = [];
   // Los paquetes propios se quedan con Fácil, Media y Difícil (la tabla custom_questions tampoco admite Experto). En una sala
   // en Experto sus preguntas salen igualmente: la selección completa con la dificultad más cercana (la 3).
@@ -133,7 +135,7 @@ export function validateQuestion(raw, checkImage = () => ({ error: 'Esa imagen n
   const { names, ...images } = checkImages(raw, checkImage, errors);
   const sound = checkSoundOf(raw, checkSound, errors);
   if (isNewFormat(raw.t)) {
-    const content = checkFormat(raw, checkImage, errors);
+    const content = checkFormat(raw, checkImage, errors, checkMap);
     return errors.length ? { ok: false, errors } : { ok: true, value: { d: raw.d, t: raw.t, q: question.value, ...content, x: explanation.value, ...images, ...sound } };
   }
   let options = null;
@@ -144,7 +146,7 @@ export function validateQuestion(raw, checkImage = () => ({ error: 'Esa imagen n
     if (typeof raw.a !== 'boolean') errors.push(fail('a', 'Indica si la frase es verdadera o falsa.'));
     if (raw.o !== undefined && raw.o !== null) errors.push(fail('o', 'Las preguntas de verdadero o falso no llevan respuestas.'));
   } else {
-    errors.push(fail('t', 'Ese tipo de pregunta no existe. Los que hay son: 4 respuestas, verdadero o falso, unir, ordenar y escribir.'));
+    errors.push(fail('t', `Ese tipo de pregunta no existe. Los que hay son: ${TYPE_NAMES}.`));
   }
   if (errors.length) return { ok: false, errors };
   return { ok: true, value: { d: raw.d, t: raw.t, q: question.value, o: options, a: raw.a, x: explanation.value, ...images, ...sound } };

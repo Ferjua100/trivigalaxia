@@ -20,13 +20,14 @@ import { SEND_GESTURES } from '/shared/crosswords.js';
 import { roomClient as rc } from './room-client.js';
 import { cruciRooms as cr } from './cruci-client.js';
 import { busyPlaying } from './global.js';
+import * as avisos from './global.js';      // una pestaña de la versión anterior no tiene onBusy: así enlaza igual (docs/CLIENT.md §4.10 quater)
 
 const MODE_TEXT = { race: 'Carrera de crucigramas', duo: 'Crucigrama a dúo' };
 
 let started = false;
 const seen = new Set();          // invitaciones ya enseñadas o descartadas
 const waiting = new Map();       // id → invitación por enseñar
-let card = null;                 // { id, el, timer }
+let card = null;                 // { id, inv, el, timer }
 let poll = 0;
 let news = [];                   // avisos de envíos por contar
 let closeNews = null;
@@ -42,6 +43,7 @@ function closeCard(answer) {
 }
 
 async function accept(inv) {
+  if (card) card.accepted = true;
   try {
     const snap = await cr.replyInvite(inv.id, true);
     closeCard('yes');
@@ -76,7 +78,7 @@ async function show(inv) {
     bar.style.transform = `scaleX(${Math.max(0, Math.min(1, ms / total)).toFixed(3)})`;
     if (ms <= 0 && card?.id === inv.id) closeCard('expired');
   };
-  card = { id: inv.id, el, timer: setInterval(tick, 250) };
+  card = { id: inv.id, inv, el, timer: setInterval(tick, 250) };
   tick();
 }
 
@@ -88,6 +90,9 @@ function pump() {
   if (card || busyPlaying() || !session.authed) return;
   show(waiting.values().next().value);
 }
+
+/** Ha empezado una partida con la tarjeta puesta: se quita y, si al acabar aún vale, vuelve a salir. */
+function putBack() { if (card && !card.accepted) { waiting.set(card.id, card.inv); closeCard('busy'); } }
 
 function onInvite(inv) {
   if (!inv?.id || seen.has(inv.id) || cr.room?.code === inv.code) return;
@@ -160,6 +165,7 @@ export function initCrosswordGlobal() {
   // un adulto (o su profe) lo ha apagado: las invitaciones que quedaran ya no valen
   cr.on('session', (m) => { if (!m.canRooms || !m.on) { waiting.clear(); closeCard('off'); } });
   store.subscribe('me', (me) => { if (!me) { waiting.clear(); news = []; approved = false; closeCard('logout'); } });
+  avisos.onBusy?.(putBack);
   router.onChange(() => { if (busyPlaying() || router.current?.name === 'cruci-envios') closeNews?.(); wait(700).then(() => { pump(); tellNews(); tellApproved(); }); });
   // si la conexión ya estaba abierta cuando se cargó este archivo, lo que se dijera antes no se oyó
   if (rc.connected) cr.connect().catch(() => {});

@@ -3,6 +3,7 @@
 // En un servidor real se puede acelerar todo con la variable de entorno ONLINE_TIME_SCALE (p. ej.
 // 0.2 para pruebas E2E).
 import { ROOM } from '../../../shared/constants.js';
+import { IDLE } from '../../../shared/torneo/online.js';
 
 export const DEFAULT_TIMINGS = Object.freeze({
   secondMs: 1000,                             // duración real de cada «segundo» del tiempo por pregunta
@@ -15,6 +16,7 @@ export const DEFAULT_TIMINGS = Object.freeze({
   matchmakingWaitMs: ROOM.matchmakingWaitMs,  // con 2-3 personas en la cola, espera por si llegan más antes de empezar
   reconnectGraceMs: ROOM.reconnectGraceMs,    // tiempo para volver a tu sitio tras una desconexión
   disconnectHoldMs: 6000,                     // la pregunta espera este rato a quien se acaba de caer sin contestar
+  nobodyMs: IDLE.nobodyMs,                    // duelos del torneo: sin nadie a quien esperar, la pregunta se cierra a los 8 s
   classHostGraceMs: 180_000,                  // modo clase: si el profesor no vuelve, la sala se cierra
   lobbyIdleMs: 30 * 60_000,                   // sala de espera sin actividad
   pausedIdleMs: 3 * 60 * 60_000,              // modo clase en pausa (contado desde que se pausó): el recreo cabe de sobra

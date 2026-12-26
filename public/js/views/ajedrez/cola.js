@@ -97,7 +97,7 @@ export default async function view(ctx) {
     leaving = true;
     ex?.stop(); paint('found', '¡Tienes rival!', 'A la mesa'); ctx.sfx.play('join');
     await wait(FOUND_MS);
-    if (!ctx.signal.aborted) await ctx.navigate('/clasicos/mesa/:code', { params: { code }, replace: true });
+    if (!ctx.signal.aborted && !ctx.leaving) await ctx.navigate('/clasicos/mesa/:code', { params: { code }, replace: true });
   }
   function failed(e) {
     if (e.code === 'already_in_room') { leaving = true; enterError(ctx, e, (path, o) => ctx.navigate(path, { ...o, replace: true })); if (!e.details?.code) { leaving = false; notice('Ya estás en otra partida', e.message, [back()]); } } else if (offReason(e)) restingNow();

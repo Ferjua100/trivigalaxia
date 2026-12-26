@@ -18,7 +18,7 @@
 // 6. PREGUNTAS CON SONIDO: al encenderlas en Ajustes, el WebSocket se abre otra vez para decirlo (se dice al conectar).
 // 7. PREMIOS DEL PROFE (`gift_new`, `help_gift_new` y notices.gifts / helpGifts): la celebración está en online/gifts.js.
 //    Los guías nuevos (notices.guides), en online/guide-news.js.
-// 8. CRUCIGRAMAS, «EL GRAN VIAJE» y CLÁSICOS: sus avisos los llevan online/cruci-global.js, board-global.js y clasicos-global.js. Aquí, el saludo del día nuevo para quien entra por ese juego.
+// 8. CRUCIGRAMAS, «EL GRAN VIAJE», CLÁSICOS y el TORNEO: sus avisos los llevan online/cruci-global.js, board-global.js, clasicos-global.js y tournament-global.js. Aquí, el saludo del día nuevo para quien entra por ese juego.
 
 import { h, useCss, animate, wait } from '/js/core/dom.js';
 import { store } from '/js/core/store.js';
@@ -38,18 +38,29 @@ import { giftArrived, initGifts } from './gifts.js';
 import { initGuideNews } from './guide-news.js';
 
 const PLAYING = ['countdown', 'question', 'reveal', 'scoreboard'];
+/** Las pantallas en las que se está jugando de principio a fin. En las salas del Trivial y de clase, depende de la fase. */
+const IN_GAME = new Set(['partida', 'tutorial', 'cruci-partida', 'cruci-sala', 'viaje-sala', 'clasicos-sala', 'torneo-sala', 'torneo-pizarra']);
 const MODE_TEXT = { private: 'Sala privada', class: 'Modo clase', quick: 'Batalla rápida' };
+
+/** Las que siguen enseñando el resultado cuando la partida ha acabado: el mensaje que dice cómo va cada una. */
+const PHASES = {
+  'cruci-sala': ['cw_room', (m) => m.room.phase], 'viaje-sala': ['bd_room', (m) => m.room.phase], 'clasicos-sala': ['tb_room', (m) => m.phase], 'torneo-sala': ['to_state', (m) => m.tour.phase],
+};
+const over = new Set();          // pantallas de IN_GAME con su partida acabada: ahí ya se puede avisar
+const busyFns = [];
 
 let started = false;
 const seen = new Set();          // invitaciones ya mostradas o descartadas
 const waiting = new Map();       // id → invitación pendiente de enseñar
-let card = null;                 // { id, el, timer }
+let card = null;                 // { id, inv, el, timer }
 let pollTimer = 0;
 
+/** fn() al empezar otra vez una partida en la que ya se podía avisar («Otra partida»). */
+export const onBusy = (fn) => busyFns.push(fn);
 /** ¿El jugador está en mitad de una partida? (ahí no se interrumpe) */
 export function busyPlaying() {
-  const name = router.current?.name;
-  if (name === 'partida' || name === 'tutorial' || name === 'cruci-partida' || name === 'cruci-sala' || name === 'viaje-sala' || name === 'clasicos-sala') return true;
+  const name = router.coming?.name ?? router.current?.name;      // yendo a una partida, ya cuenta
+  if (IN_GAME.has(name)) return !over.has(name);
   const phase = rc.room?.phase;
   return (name === 'sala' || name === 'clase') && PLAYING.includes(phase);
 }
@@ -64,6 +75,7 @@ function closeCard(result) {
 }
 
 async function accept(inv) {
+  if (card) card.accepted = true;
   try {
     if (rc.queue) await rc.queueLeave().catch(() => {});
     const snap = await rc.replyInvite(inv.id, true);
@@ -78,7 +90,7 @@ async function accept(inv) {
 
 async function show(inv) {
   await useCss('/css/views/online-global.css');
-  if (card || !waiting.has(inv.id)) return;
+  if (card || !waiting.has(inv.id) || document.querySelector('.onglobal-invite')) return;      // si hay una de las otras a la vista, espera su turno
   waiting.delete(inv.id);
   const total = Math.max(1000, rc.remaining(inv.expiresAt));
   const left = h('b.onglobal-invite__left', String(Math.ceil(total / 1000)));
@@ -101,7 +113,7 @@ async function show(inv) {
     bar.style.transform = `scaleX(${Math.max(0, Math.min(1, ms / total)).toFixed(3)})`;
     if (ms <= 0 && card?.id === inv.id) closeCard('expired');
   };
-  card = { id: inv.id, el, timer: setInterval(tick, 250) };
+  card = { id: inv.id, inv, el, timer: setInterval(tick, 250) };
   tick();
 }
 
@@ -114,6 +126,9 @@ function pump() {
   if (card || busyPlaying() || !session.authed) return;
   show(waiting.values().next().value);
 }
+
+/** Ha empezado una partida con la tarjeta puesta: se quita y, si al acabar aún vale, vuelve a salir. La que ya se ha aceptado, no: lo que empieza es la suya. */
+function putBack() { if (card && !card.accepted) { waiting.set(card.id, card.inv); closeCard('busy'); } }
 
 function onInvite(inv) {
   if (!inv?.id || seen.has(inv.id)) return;
@@ -193,6 +208,10 @@ export function initOnlineGlobal() {
     if (me && !me.mock && (!prev || prev.id !== me.id || rc.status === 'idle' || rc.status === 'closed')) rc.connect().catch(() => {});
     if (!me) { waiting.clear(); newHomework = []; closeCard('logout'); }
   }, { immediate: true });
+  for (const [name, [type, phaseOf]] of Object.entries(PHASES)) rc.on(type, (m) => {
+    if (phaseOf(m) === 'finished') over.add(name); else if (over.delete(name) && router.current?.name === name) for (const fn of busyFns) fn();
+  });
+  onBusy(putBack);
   rc.on('invite', onInvite);
   rc.on('homework_new', onHomework);
   rc.on('gift_new', giftArrived);
@@ -204,7 +223,7 @@ export function initOnlineGlobal() {
   rc.on('teacher', onTeacher);
   rc.on('room_left', (m) => { if (m.reason === 'not_allowed') onNotAllowed(); });
   rc.on('queue', (m) => { if (m.status === 'left' && m.reason === 'not_allowed') onNotAllowed(); });
-  rc.on('room', (snap) => { if (card && snap?.room && PLAYING.includes(snap.room.phase) && busyPlaying()) { const c = card; waiting.set(c.id, rc.invites.find((i) => i.id === c.id) ?? { id: c.id, expiresAt: 0 }); closeCard('busy'); } });
+  rc.on('room', (snap) => { if (card && snap?.room && PLAYING.includes(snap.room.phase) && busyPlaying()) putBack(); });
   router.onChange(() => { if (router.current?.path === '/mis-clases' || busyPlaying()) closeHomework?.(); wait(600).then(() => { pump(); tellHomework(); tellSounds(); }); });
   settings.subscribe((all, changed) => { if ('questionSounds' in changed) tellSounds(); });
   // En pestañas con la versión anterior estos archivos no llegan a pedirse nunca: no conocen las pantallas de crucigramas.
@@ -212,4 +231,5 @@ export function initOnlineGlobal() {
   import('./cruci-global.js').then((m) => m.initCrosswordGlobal()).catch(() => {});
   import('./board-global.js').then((m) => m.initBoardGlobal()).catch(() => {});
   import('./clasicos-global.js').then((m) => m.initClassicsGlobal()).catch(() => {});
+  import('./tournament-global.js').then((m) => m.initTournamentGlobal()).catch(() => {});
 }

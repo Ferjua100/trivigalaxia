@@ -267,10 +267,10 @@ En la vista previa del profe viajan `correct: [8]` y `names`.
 - Las partidas guardadas con `formats: true` son de nivel 1 (`savedFormats()`): siguen y no sacan preguntas de tocar. Las nuevas guardan el número.
 - En una sala, también en El Gran Viaje, manda el nivel más bajo de quienes están. Si al planeta elegido no le quedan preguntas para ese nivel, `players_outdated` con los nombres.
 - El cliente anterior, ante un `t` que no conoce, ya enseña «Hay una versión nueva del juego». `VIEWS_VERSION` sube. Lo que una pieza cargada con `import()` pida nuevo va en archivos nuevos (`/shared/maps.js`, `/js/ui/map.js`): los de siempre pueden estar en caché con la versión anterior.
-- **Paquetes de profe**: no se pueden crear preguntas de tocar. `validateQuestion` lo rechaza con «Las preguntas de tocar el mapa todavía no se pueden poner en un paquete propio.»; el importador de JSON y de CSV (`tocar`, `mapa`, `tocar el mapa`) da ese mismo mensaje en su fila, y el editor no
-  lo ofrece. La lista de tipos permitidos es `TEACHER_FORMATS`.
-- **Para añadirlo después** harán falta: `tap` en `TEACHER_FORMATS`, una migración que lo admita en la tabla (`map`, `pin`, `look`), un selector de mapa en el editor (`name`, `what` y los nombres de zona del catálogo) y las columnas `mapa` y `zona` del CSV. Nada de lo de aquí cambia. Los planetas de
-  mapas sí se pueden poner en deberes, salas y clase desde el primer día.
+- **Paquetes de profe**: se pueden crear (`docs/API.md` §16, `docs/FORMATOS.md` §5). El mapa, las zonas y la chincheta se dan por su clave o por su nombre; se guardan las claves. Las reglas y la lista de mapas para elegir (`GET /api/custom-maps`, solo profes) están en `server/services/custom/maps.js`.
+  Los fallos se dicen para quien escribe («¿Será «Aragón»?»). Aquí no se exige lo que sí en las oficiales (el enunciado no se compara con los nombres, ni hay reparto por zonas).
+- **Un mapa nuevo** hay que ponerlo en su familia (`FAMILIES`) y, si tiene puntos, darles nombre (`POINT_NAMES`): `tests/unit/editor-tipos.test.js` avisa si falta. Uno que ya no esté: sus preguntas de profe no salen en las partidas nuevas, y en el editor se ven sin dibujo.
+- **Cuántas salen**: en una partida solo con paquetes de profe, las que haya, sin tope. Mezclados con planetas del juego, cuentan como formato nuevo (3 de cada 10).
 
 ## 10. Qué toca cada parte
 

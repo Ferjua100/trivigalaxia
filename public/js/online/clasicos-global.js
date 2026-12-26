@@ -10,11 +10,12 @@ import { Button } from '/js/ui/button.js';
 import { avatarEl } from '/js/art/index.js';
 import { ws } from '/js/core/ws.js';
 import { roomClient as rc } from './room-client.js';
-import { busyPlaying } from './global.js';
+import { busyPlaying, onBusy } from './global.js';
+import { volver } from './vuelta.js';
 
 const TABLE = '/clasicos/mesa/:code';
 const client = () => import('./tables-client.js').then((m) => m.tables);
-let started = false, card = null, poll = 0;      // card: { id, el, timer }
+let started = false, card = null, poll = 0;      // card: { id, inv, el, timer }
 const seen = new Set(), waiting = new Map();     // invitaciones ya enseñadas · id → invitación por enseñar
 
 /* ---------- invitaciones ---------- */
@@ -25,6 +26,7 @@ function closeCard(no) {
   card = null; setTimeout(pump, 250);
 }
 async function accept(inv) {
+  if (card) card.accepted = true;
   try {
     const room = await (await client()).replyInvite(inv.id, true);
     closeCard(); sfx.play('join');
@@ -51,7 +53,7 @@ async function show(inv) {
     left.textContent = String(Math.ceil(ms / 1000)); bar.style.transform = `scaleX(${Math.min(1, ms / total).toFixed(3)})`;
     if (ms <= 0) closeCard();
   };
-  card = { id: inv.id, el, timer: setInterval(tick, 250) };
+  card = { id: inv.id, inv, el, timer: setInterval(tick, 250) };
   document.body.append(el); sfx.play('notify'); tick();
 }
 function pump() {
@@ -60,30 +62,20 @@ function pump() {
   poll ||= setInterval(pump, 1500);
   if (!card && !busyPlaying() && session.authed) show(waiting.values().next().value).catch(() => {});      // sin red: se prueba otra vez al poco
 }
+/** Ha empezado una partida con la tarjeta puesta: se quita y, si al acabar aún vale, vuelve a salir. */
+function putBack() { if (card && !card.accepted) { waiting.set(card.id, card.inv); closeCard(); } }
 function onInvite(inv) {
   if (!inv?.id || seen.has(inv.id)) return;
   seen.add(inv.id); waiting.set(inv.id, inv); pump();
 }
 
 /* ---------- «¡Tu partida sigue en marcha!» ---------- */
-let table = null, playing = null, band = null, hushed = null;    // playing: a qué juego · hushed: la mesa cuya banda ya se ha cerrado
-/** En los menús de Clásicos y del ajedrez la llevan ellos mismos; en una partida, la que sea, nada. */
-const hidden = () => !session.authed || !table || hushed === table || busyPlaying() || /^\/(clasicos(\/mesa\/.*|\/ajedrez\/rapida)?|ajedrez)$/.test(router.current?.path ?? '');
-async function paintBand() {
-  if (hidden()) { band?.remove(); band = null; return; }
-  if (band) return;
-  await useCss('/css/views/online-global.css');
-  if (hidden() || band) return;
-  const code = table;
-  band = h('aside.onglobal-mesa', { role: 'status' }, h('span', h('b', '¡Tu partida sigue en marcha!'), h('small', playing === 'chess' ? 'Te guardamos el sitio.' : 'Te guardamos el sitio y las cartas.')),
-    Button({ label: 'Volver', icon: 'jugar', size: 'sm', dataset: { act: 'volver-mesa' }, onClick: () => router.navigate(TABLE, { params: { code } }) }),
-    Button({ label: 'Ahora no', size: 'sm', variant: 'ghost', onClick: () => { hushed = code; paintBand(); } }));
-  document.body.append(band);
-}
+let table = null;
+/** Donde ya se cuenta o sobra: los menús de Clásicos y del ajedrez, la mesa y mientras se busca gente (al encontrarla se va a la mesa). */
+const THERE = /^\/(clasicos(\/mesa\/.*|\/[^/]+\/rapida)?|ajedrez)$/;
 function setTable(t) {
-  const next = t && ['playing', 'paused'].includes(t.phase ?? 'playing') && t.you?.seat !== null ? t.code : null;
-  if (next !== table) { table = next; playing = t?.game ?? null; band?.remove(); band = null; }
-  paintBand();
+  table = t && ['playing', 'paused'].includes(t.phase ?? 'playing') && t.you?.seat !== null ? t.code : null;
+  volver('classics', table && { code: table, title: '¡Tu partida sigue en marcha!', text: t.game === 'chess' ? 'Te guardamos el sitio.' : 'Te guardamos el sitio y las cartas.', path: [TABLE, { params: { code: table } }], there: THERE });
 }
 
 export function initClassicsGlobal() {
@@ -99,6 +91,7 @@ export function initClassicsGlobal() {
   rc.on('tb_left', () => setTable(null));
   store.subscribe('me', (me) => { if (!me) { waiting.clear(); closeCard(); setTable(null); } });
   store.subscribe('meta', (meta) => { const t = meta?.notices?.classics?.table; if (t && !table && !rc.connected) setTable(t); });
-  router.onChange(() => { paintBand(); wait(700).then(pump); });
+  router.onChange(() => wait(700).then(pump));
+  onBusy(putBack);
   if (rc.connected) ws.send('tb_session_get', {}, { queue: false });      // lo que se dijera antes de cargar esto no se oyó
 }

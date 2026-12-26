@@ -233,6 +233,11 @@ export function createResults(hub) {
     if (!match || room.phase === 'finished' || room.closed) return;
     hub.engine.clearPhaseTimer(room);
     hub.engine.unpause(room);
+    if (room.duel) { // ni paga, ni va al historial ni tiene informe: lo que cuenta es el torneo
+      hub.engine.setPhase(room, 'finished');
+      hub.duelFinished(room, ended);
+      return;
+    }
     const played = playedQuestions(room);
     const ranking = rankPlayers(room);
     const teams = teamStandings(room);
@@ -251,7 +256,7 @@ export function createResults(hub) {
     };
     persistMatch(room, ended, lines);
     if (room.mode === 'class' && room.host && room.host.userId !== null) room.reportId = saveReport(room, ended, lines, teams);
-    for (const player of room.players.values()) ctx.services.presence?.setPlaying(player.userId, null);
+    for (const player of room.players.values()) ctx.services.presence?.donePlaying(player.userId, room.code);
     hub.engine.setPhase(room, 'finished');
     linger(room, room.mode === 'quick' ? hub.timings.quickLingerMs : hub.timings.finishedLingerMs);
     hub.broadcastRoom(room);

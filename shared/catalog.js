@@ -117,6 +117,10 @@ export const FRAMES = [
   { id: 'cuentas',   name: 'Cuentas claras', style: 'abacus',    colors: ['#C98A4B', '#7A4A1E', '#FF6B6B', '#FFD166', '#4CC9F0'], rarity: 'raro', obtain: { type: 'achievement', value: 'clasicos-calculo' } },
   // Ajedrez (docs/AJEDREZ.md §9.3)
   { id: 'escaques',  name: 'Escaques',      style: 'chess',     colors: ['#B87A42', '#5B3010', '#F3D7A6', '#FFD166'], rarity: 'raro', obtain: { type: 'achievement', value: 'ajedrez-partidas' } },
+  // Modo torneo (docs/TORNEO.md §11.2): con el primer nivel de su logro. Ni se venden ni salen en cofres.
+  { id: 'cuerda',       name: 'Cuerda de luz',   style: 'cord',     colors: ['#4CC9F0', '#FF9F43', '#FFD34D'], rarity: 'raro',  obtain: { type: 'achievement', value: 'torneo-duelos' } },
+  { id: 'cielo-luces',  name: 'Cielo de luces',  style: 'sky',      colors: ['#2B2A7C', '#7C4DFF', '#FFD34D', '#7CF5C4'], rarity: 'epico', obtain: { type: 'achievement', value: 'torneo-cielos' } },
+  { id: 'copa-luz',     name: 'Copa de luz',     style: 'cup',      colors: ['#FFD34D', '#E8920C', '#17CFC0', '#FF6B8B', '#9A7BFF'], rarity: 'legendario', obtain: { type: 'achievement', value: 'torneo-copa' } },
 ];
 
 // Temas: cambian el fondo espacial y los colores de acento de toda la interfaz.
@@ -178,6 +182,10 @@ export const TITLES = [
   { id: 'sin-borron',  name: 'Ni un borrón',          rarity: 'raro',  obtain: { type: 'achievement', value: 'clasicos-sin-fallo' } },
   { id: 'buena-mesa',  name: 'El alma de la mesa',    rarity: 'raro',  obtain: { type: 'achievement', value: 'clasicos-mesa-llena' } },
   { id: 'buen-ojo',    name: 'Buen ojo',              rarity: 'raro',  obtain: { type: 'achievement', value: 'ajedrez-retos' } },      // docs/AJEDREZ.md §9.3
+  // Modo torneo (docs/TORNEO.md §11.2).
+  { id: 'vozgrada',    name: 'La voz de la grada',    rarity: 'raro',  obtain: { type: 'achievement', value: 'torneo-grada' } },
+  { id: 'nomerindo',   name: 'Nunca me rindo',        rarity: 'raro',  obtain: { type: 'achievement', value: 'torneo-no-me-rindo' } },
+  { id: 'almatorneo',  name: 'Alma de torneo',        rarity: 'epico', obtain: { type: 'achievement', value: 'torneo-dias' } },
 ];
 
 export const RARITIES = {

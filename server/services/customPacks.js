@@ -6,7 +6,8 @@
 // Para otros módulos del servidor: listPlayable(userId), describe(packId, userId), requirePlayable(userId, packId),
 // isTracked / isReviewable / lookOf (packId) y questions.pickQuestions({ userId, packIds: ['custom:7'] }).
 import { CONTROL } from '../../shared/constants.js';
-import { isNewFormat } from '../../shared/formats.js';
+import { FORMAT_KEYS, isNewFormat } from '../../shared/formats.js';
+import { HANDS_KEYS, isHands, solutionOf } from '../../shared/hands.js';
 import { errors } from '../lib/errors.js';
 import { v } from '../lib/validate.js';
 import { parseJson } from '../db/index.js';
@@ -20,8 +21,16 @@ export const EXPORT_FORMAT = 'trivigalaxia-pack';
 const IMPORT_FORMATS = ['json', 'csv'];
 const IMPORT_MODES = ['append', 'replace'];
 const COPY_PREFIX = 'Copia de ';
-/** Lo de los formatos nuevos que se guarda junto en la columna `extra` (migración 460). */
-const EXTRA_KEYS = ['l', 'r', 'li', 'ri', 'ends', 'kind', 'unit', 'ok'];
+/** Los tipos que admite la columna `t` (migración 460). */
+const COLUMN_TYPES = ['multiple', 'truefalse', 'match', 'order', 'write'];
+/**
+ * Tocar el mapa, poner el reloj y pagar llegaron después y no hizo falta rehacer la tabla: su fila lleva `write` en la columna `t` y el tipo de verdad
+ * en `extra.t`. Hay que leer el tipo con contentOf(), nunca de la columna. Así también las entiende la versión de antes, si hay que volver a ella
+ * (docs/FORMATOS.md §5): lee lo de `extra` por encima de lo demás.
+ */
+const STAND_IN = 'write';
+/** Lo de los formatos nuevos que se guarda junto en la columna `extra`: lo que no tiene columna propia. */
+const EXTRA_KEYS = [...new Set(Object.values(FORMAT_KEYS).flat())].filter((key) => !['o', 'a', 'oi'].includes(key));
 /** Listas con una imagen por respuesta o por tarjeta. */
 const CARD_PICTURES = ['oi', 'li', 'ri'];
 const pictureKeys = (question) => ['img', ...CARD_PICTURES].filter((key) => question[key]);
@@ -154,10 +163,11 @@ export default function createCustomPacksService(ctx) {
     ...baseView(row), price: priceOf(row), on: isOn(row), owners: ownersOf(row.id), author: row.author, mine: row.user_id === viewerId,
   });
 
-  /** Lo de cada tipo (opciones, respuesta, tarjetas…), las imágenes y el sonido, con la forma de las preguntas internas: solo las claves que tenga. */
+  /** El tipo y lo suyo (opciones, respuesta, tarjetas, mapa…), las imágenes y el sonido, con la forma de las preguntas internas: solo las claves que tenga. */
   function contentOf(row) {
     const answer = parseJson(row.a);
     return {
+      t: row.t, // el de `extra`, si lo hay, va por encima (STAND_IN)
       ...(row.o && { o: parseJson(row.o, []) }), ...(answer !== null && { a: answer }), ...parseJson(row.extra, {}),
       ...ctx.services.images.copyOf({ img: row.img, alt: row.alt, oi: parseJson(row.oi, null) }), ...ctx.services.sounds.copyOf(row),
     };
@@ -165,25 +175,32 @@ export default function createCustomPacksService(ctx) {
 
   /**
    * Pregunta tal como la ve su autor en el editor: con la respuesta y con las referencias de sus imágenes y de su sonido. Las tarjetas van,
-   * además, listas para enseñarlas (left, right, items), en el orden en que las escribió.
+   * además, listas para enseñarlas (left, right, items), en el orden en que las escribió. Al tocar, `map` es la clave del mapa, y para enseñarlo van
+   * `mapView`, `correct` y `names`; al poner el reloj y al pagar, `hands` y `solution`.
    */
   function toEditorQuestion(row) {
     const { images, sounds } = ctx.services;
-    const content = contentOf(row);
-    const question = { t: row.t, ...content };
+    const question = contentOf(row);
     return {
-      id: row.id, position: row.position, d: row.d, t: row.t, q: row.q, o: null, a: null, x: row.x,
-      img: null, alt: '', oi: null, snd: null, say: '', ...images.cards(question), ...content, ...images.fields(question), ...sounds.fields(question),
+      id: row.id, position: row.position, d: row.d, t: question.t, q: row.q, o: null, a: null, x: row.x,
+      img: null, alt: '', oi: null, snd: null, say: '', ...images.cards({ ...question, d: row.d }), ...question, ...images.fields(question), ...sounds.fields(question), ...taskOf(question),
     };
+  }
+
+  /** Lo que hace falta para enseñar una de tocar o de hacer con su respuesta, solo a su autor. */
+  function taskOf(question) {
+    const { maps } = ctx.services;
+    if (question.t === 'tap') return { map: question.map, mapView: maps.fields(question).map, correct: maps.correct(question), names: maps.texts(question) };
+    return isHands(question) ? { solution: solutionOf(question) } : {};
   }
 
   /** Pregunta interna para los motores de partida (misma forma que las de los planetas oficiales). */
   function toGameQuestion(row) {
-    return { id: `${publicId(row.packId)}:${row.id}`, packId: publicId(row.packId), d: row.d, t: row.t, q: row.q, x: row.x, ...contentOf(row) };
+    return { id: `${publicId(row.packId)}:${row.id}`, packId: publicId(row.packId), d: row.d, q: row.q, x: row.x, ...contentOf(row) };
   }
 
   /** Pregunta en el formato de los archivos (el mismo de content/packs, sin id). */
-  const toPortable = (row) => ({ d: row.d, t: row.t, q: row.q, ...contentOf(row), x: row.x });
+  const toPortable = (row) => { const { t, ...content } = contentOf(row); return { d: row.d, t, q: row.q, ...content, x: row.x }; };
 
   // ───────────────────────── acceso ─────────────────────────
 
@@ -444,11 +461,13 @@ export default function createCustomPacksService(ctx) {
 
   // ───────────────────────── preguntas ─────────────────────────
 
-  /** Pregunta validada → columnas. Lo de los formatos nuevos que no tiene columna propia va junto en `extra`. */
+  /** Pregunta validada → columnas. Lo de los formatos nuevos que no tiene columna propia va junto en `extra`, y también el tipo si la columna no lo admite. */
   function questionParams(question) {
     const extra = Object.fromEntries(EXTRA_KEYS.filter((key) => question[key] !== undefined).map((key) => [key, question[key]]));
+    const known = COLUMN_TYPES.includes(question.t);
+    if (!known) extra.t = question.t;
     return {
-      d: question.d, t: question.t, q: question.q, o: question.o ? JSON.stringify(question.o) : null, a: JSON.stringify(question.a ?? null), x: question.x,
+      d: question.d, t: known ? question.t : STAND_IN, q: question.q, o: question.o ? JSON.stringify(question.o) : null, a: JSON.stringify(question.a ?? null), x: question.x,
       img: question.img ?? null, alt: question.alt || null, oi: question.oi ? JSON.stringify(question.oi) : null,
       extra: Object.keys(extra).length ? JSON.stringify(extra) : null, snd: question.snd ?? null, say: question.snd ? question.say : null, now: ctx.now(),
     };
@@ -458,11 +477,15 @@ export default function createCustomPacksService(ctx) {
 
   /**
    * Para no repetir: el enunciado normalizado, sus imágenes y su sonido («¿Qué animal es?» vale varias veces, con otro dibujo o
-   * sonido cada una). En los formatos nuevos, también el tipo y las tarjetas («Ordena de menor a mayor» vale con otros números).
+   * sonido cada una). En los formatos nuevos, también el tipo y las tarjetas («Ordena de menor a mayor» vale con otros números), el mapa y desde dónde
+   * se mira, o lo que hay que poner o pagar (con otro monedero, u otro salto del reloj, es la misma).
    */
-  function questionKey({ t, q, img, oi, l, r, li, ri, o, snd }) {
+  function questionKey(question) {
+    const { t, q, img, oi, l, r, li, ri, o, snd } = question;
     const pictures = [img ?? '', ...(oi ?? []), ...(snd ? [snd] : [])];
     if (!isNewFormat(t)) return [normalizeText(q), ...pictures].join('\n');
+    if (t === 'tap') return [normalizeText(q), ...pictures, t, question.map, question.pin ?? '', question.look ?? ''].join('\n');
+    if (isHands(question)) return [normalizeText(q), ...pictures, t, JSON.stringify(HANDS_KEYS[t].filter((key) => !['purse', 'step', 'from'].includes(key)).map((key) => question[key] ?? null))].join('\n');
     const pairs = l?.map((text, i) => [text, r[i], li?.[i], ri?.[i]].map((part) => normalizeText(part ?? '')).join('=')).sort();
     return [normalizeText(q), ...pictures, t, ...(pairs ?? o?.map(normalizeText) ?? [])].join('\n');
   }
@@ -472,7 +495,7 @@ export default function createCustomPacksService(ctx) {
   const existingKeys = (packId, exceptId = null) => new Set(sql.listQuestions.all(packId).filter((row) => row.id !== exceptId).flatMap((row) => keysOf(toPortable(row))));
 
   /** Las reglas de una pregunta y, además, que las imágenes y el sonido los pueda usar ese profe. */
-  const checkQuestion = (userId, input) => validateQuestion(input, (ref) => ctx.services.images.check(userId, ref), (ref) => ctx.services.sounds.check(userId, ref));
+  const checkQuestion = (userId, input) => validateQuestion(input, (ref) => ctx.services.images.check(userId, ref), (ref) => ctx.services.sounds.check(userId, ref), ctx.services.maps.check);
 
   function parseQuestion(userId, input) {
     const result = checkQuestion(userId, input);
@@ -817,7 +840,7 @@ export default function createCustomPacksService(ctx) {
     getQuestions(publicPackId, { userId, running = false }) {
       if (!running && !describe(publicPackId, userId)?.playable) return null;
       const row = rowOf(publicPackId);
-      return row ? sql.listQuestions.all(row.id).map(toGameQuestion) : null;
+      return row ? sql.listQuestions.all(row.id).map(toGameQuestion).filter((q) => !ctx.services.maps.isGone(q)) : null; // si un mapa se quita del juego, sus preguntas no salen
     },
     // Uso interno de los motores (corregir una pregunta que el propio servidor eligió antes).
     getQuestion(questionId) {

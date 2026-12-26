@@ -12,7 +12,7 @@
 //   mine(user) · stats(userId) (también en el perfil) · game(userId, gameId) · review(userId, gameId) · learn(userId, item, answers)
 //   group(teacherId, groupId, days)        «Ajedrez» en Seguimiento: ni resultados, ni con quién, ni las partidas
 //
-// Contadores: cl:chess:{games,mates,castle,promos,minor,ep,reviewed,lessons,puzzles}. `games` lo suma classics.settle, como en los demás juegos; los dos
+// Contadores: cl:chess:{games,ended,mates,castle,promos,minor,ep,reviewed,lessons,puzzles}. `games` y `ended` (con las cortitas) los suma classics.settle, como en los demás juegos; los dos
 // últimos son copia de lo que hay en chess_learned, que es quien manda.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -116,10 +116,10 @@ export default function createChessService(ctx) {
     return { games: ctx.services.activity.getCounter(userId, 'cl:chess:games'), lessons: lesson, mates: mate, takes: cometela };
   }
   const shared = (userId, rivalId, moves) => sql.shared.get({ a: userId, b: rivalId, moves }) === 2;
-  /** GET /api/classics/chess/me: TODAS las guardadas (si no, no habría manera de seguirlas) y las últimas acabadas, por fecha. */
+  /** GET /api/classics/chess/me: TODAS las guardadas (si no, no habría manera de seguirlas) y las últimas acabadas, por fecha. `stats.games`, todas las acabadas, también las cortitas: están en la lista. */
   function mine({ id }) {
     const open = sql.list.all(id, 1, LIMITS.open), done = sql.list.all(id, 0, SHOWN);
-    return { games: [...open, ...done].sort((a, b) => b.endedAt - a.endedAt).map(view), open: open.length, learned: sql.learned.all(id), stats: stats(id) };
+    return { games: [...open, ...done].sort((a, b) => b.endedAt - a.endedAt).map(view), open: open.length, learned: sql.learned.all(id), stats: { ...stats(id), games: ctx.services.activity.getCounter(id, 'cl:chess:ended') } };
   }
   function game(userId, gameId) {
     const row = sql.one.get(userId, gameId);

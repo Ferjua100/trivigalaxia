@@ -88,6 +88,12 @@
 //     rechaza con 'server_restarting'. Se reintenta cada 2 s como mucho. Al llegar la sala (o saberse que ya no hay),
 //     `rc.updating` vuelve a null, la instantánea sale por 'room' como siempre y se emite 'updating' con null.
 //     leaveRoom() y queueLeave() durante el corte se cumplen ya y se le dicen al servidor en cuanto vuelve.
+//   · DUELOS del modo torneo (docs/TORNEO.md §5.2): llegan como cualquier sala, con `room.mode === 'duel'`, pero el sitio es del torneo. Un
+//     `session` sin sala NO los borra, ni se pide aquí la sala (lo hace tournament-client.js): solo se van con su `room_closed` o cuando el
+//     torneo dice que ya no hay duelo (`to_state`) o que ya no hay sitio (`to_session` sin sala, `to_left`, `to_closed`, `to_kicked`).
+//     `answered` llega sin cuentas ({ index, playerId }) y apunta a quién ha contestado en `round.answeredIds`.
+//     Solo los pinta la sala del torneo: cualquier otra pantalla que se encuentre uno lleva a ella con roomTarget(room) (room-path.js), que
+//     mira `room.tournament`, en la instantánea y en `session.room`.
 //   · Cierre 4002 (sesión cerrada / cuenta borrada): no se reconecta; se comprueba GET /api/me y, si da 401, la app
 //     vuelve sola a la portada (evento global tg:unauthorized).
 //   · Cierres 4001 / 1008: no se reconecta solo; 'status' → 'closed' con rc.closeInfo. rc.reconnect() reintenta.
@@ -192,6 +198,11 @@ function request(type, data, accept, { timeout = REQUEST_TIMEOUT, queue: doQueue
   });
 }
 
+/** El duelo del torneo que se está enseñando, o null. */
+const duelNow = () => (snapshot?.room.mode === 'duel' ? snapshot : null);
+/** El torneo ha dicho que ese duelo ya no es: fuera, y si estábamos volviendo de una actualización, ya hemos vuelto. */
+function dropDuel() { if (duelNow()) endUpdating(() => setSnapshot(null)); }
+
 const snap = () => snapshot;
 const isRoom = (m) => m.t === 'room';
 
@@ -220,7 +231,9 @@ const handlers = {
     queue = m.queue?.status === 'waiting' || (m.queue && !m.queue.status) ? { status: 'waiting', ...m.queue } : null;
     invites.clear();
     for (const inv of m.invites ?? []) invites.set(inv.id, inv);
-    if (!m.room) endUpdating(() => { if (snapshot) setSnapshot(null); });  // el asiento se perdió (pasó el margen, sala cerrada…)
+    // el asiento se perdió (pasó el margen, sala cerrada…). Un duelo no: eso lo dice el torneo
+    if (!m.room) endUpdating(() => { if (snapshot && !duelNow()) setSnapshot(null); });
+    else if (m.room.mode === 'duel') { /* lo pide el torneo */ }
     // otra pestaña con la misma cuenta ha reconectado antes: la sala es de la que la estaba enseñando
     else if (!m.room.here && snapshot?.room.code === m.room.code && !resuming) { resuming = true; roomClient.resumeRoom().catch(() => {}).finally(() => { resuming = false; }); }
     const before = knownPermission;
@@ -236,7 +249,7 @@ const handlers = {
   },
   room(m) {
     if (m.room.code === leaveLater) return;
-    if (lastSession) lastSession = { ...lastSession, room: { code: m.room.code, mode: m.room.mode, phase: m.room.phase, role: m.you?.role ?? 'player', here: true }, queue: null };
+    if (lastSession) lastSession = { ...lastSession, room: { code: m.room.code, mode: m.room.mode, phase: m.room.phase, ...(m.room.tournament && { tournament: m.room.tournament }), role: m.you?.role ?? 'player', here: true }, queue: null };
     queue = null;
     endUpdating(() => setSnapshot({ room: m.room, you: m.you, now: m.now }));
   },
@@ -262,7 +275,8 @@ const handlers = {
     if (r?.round && r.round.index === m.index) {
       const p = r.players.find((x) => x.id === m.playerId);
       if (p) p.answered = true;
-      r.round.answeredCount = m.answeredCount; r.round.playerCount = m.playerCount;
+      if (m.answeredCount !== undefined) { r.round.answeredCount = m.answeredCount; r.round.playerCount = m.playerCount; }
+      if (r.round.answeredIds && !r.round.answeredIds.includes(m.playerId)) r.round.answeredIds.push(m.playerId);
     }
     emit('answered', m);
   },
@@ -290,6 +304,11 @@ const handlers = {
     emit('presence', presence, null);
   },
   presence(m) { presence.set(m.userId, m.status); emit('presence', presence, m); },
+  to_state(m) { if (duelNow() && m.you && m.you.duel?.code !== snapshot.room.code) dropDuel(); emit('to_state', m); },
+  to_session(m) { if (!m.room) dropDuel(); emit('to_session', m); },
+  to_left(m) { dropDuel(); emit('to_left', m); },
+  to_kicked(m) { dropDuel(); emit('to_kicked', m); },
+  to_closed(m) { dropDuel(); emit('to_closed', m); },
   pong() { /* lo usa core/ws.js para el reloj */ },
 };
 

@@ -7,6 +7,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { DEFAULT_WHEEL } from '../../shared/emotes.js';
 import { give } from '../emotes-kit.js';
 import { CLIENT_SENDS, back, familiesOf, heard, say, talk } from '../emotes-salas-kit.js';
 
@@ -48,8 +49,8 @@ test('el servidor publicado de verdad contesta lo que está grabado, y su pantal
   }
 });
 
-test('publicada → nueva → publicada → nueva con las partidas a medias: siguen, y nadie pierde a quién no quiere ver', live, async () => {
-  const before = await familiesOf(published);
+test('publicada → nueva → publicada → nueva con las partidas a medias: siguen, y nadie pierde sus emotes, su rueda ni a quién no quiere ver', live, async () => {
+  const before = await familiesOf(published), wheel = ['risa', ...DEFAULT_WHEEL.slice(1)];
   for (const [name, now] of Object.entries(await familiesOf())) {
     const dir = mkdtempSync(join(tmpdir(), 'tg-emotes-')), servers = [], ids = async (family, who) => (await heard(family, who)).map((msg) => msg[family.from]);
     const start = async (family) => { const srv = await family.start({ config: { DATA_DIR: dir } }); servers.push(srv); return srv; };
@@ -66,7 +67,11 @@ test('publicada → nueva → publicada → nueva con las partidas a medias: sig
         assert.equal((await say(family, leo, { ...family.old('emote', 1), em: 'hola' })).em, em, name);
         await say(family, eva, { ...family.old('emote', 0), em: 'choca' });
         assert.deepEqual([await ids(family, ana), await ids(family, eva)], [seen, ['p2', 'p3']], name);
-        if (family === now) assert.notEqual((await say(now, ana, now.mute('p2', true))).t, 'error');
+        if (family !== now) continue;
+        assert.notEqual((await say(now, ana, now.mute('p2', true))).t, 'error');
+        const { emotes } = srv.services;
+        if (servers.length === 2) { give(srv, ana, 'risa'); emotes.setWheel(ana.id, wheel); }
+        assert.deepEqual([emotes.owns(ana.id, 'risa'), emotes.wheel(ana.id)], [true, wheel], name);
       }
     } finally { for (const one of servers) await one.close(); rmSync(dir, { recursive: true, force: true }); }
   }

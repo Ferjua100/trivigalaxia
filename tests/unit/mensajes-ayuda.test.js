@@ -200,7 +200,7 @@ test('los ejemplos de los que aprende', () => {
 test('lo que lee el niño cabe en una ventana y se entiende', () => {
   for (const toTeacher of [true, false]) for (const level of ['alta', 'media']) {
     const text = helpMessage(toTeacher, level);
-    assert.ok(text.length <= 320, `${text.length} letras`);
+    assert.ok(text.length <= 320, `${text.length} letras`);      // que quepa de verdad lo mira crucigramas-ayuda-navegador.test.js
     for (const sentence of text.match(/[^.?]+[.?]/g)) assert.ok(sentence.trim().split(' ').length <= 21, sentence);
   }
 });

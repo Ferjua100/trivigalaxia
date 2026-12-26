@@ -925,7 +925,7 @@ no se puede volver a abrir. Quien lo mandó **no se entera**: su lista sigue igu
 | los de §6.7 | `not_friends`, `friend_unavailable`, `inbox_full`, `sends_day`, `sends_friend`, `online_off`, `mode_off` | igual que en los envíos |
 
 El texto de `message_help` (`helpMessage`): «Gracias por contarlo. *¿Hay peligro ahora? Llama al 112.* No has hecho nada malo. Tu mensaje no se ha enviado. **Tu profe lo leerá, pero puede tardar. No esperes:** cuéntaselo hoy a una persona mayor que te cuide bien, en casa, en el cole o donde sea.
-Si no te ayuda, díselo a otra. Si no pasa nada, escribe otro mensaje.» La cursiva, solo si es urgente, y en la ventana va en negrita y en su propio párrafo; sin la parte en negrita de aquí si `toTeacher` es `false`. No cuenta para la pausa.
+Si no te ayuda, díselo a otra. Si no pasa nada, escribe otro mensaje.» La cursiva, solo si es urgente. En la ventana, el 112 va en negrita y en su propio párrafo, y «Vale» se ve siempre, también en un portátil con la barra del navegador puesta; sin la parte en negrita de aquí si `toTeacher` es `false`. No cuenta para la pausa.
 `toTeacher` es verdad si quien escribe está en alguna clase, aunque el amigo no sea de ella (entonces al profe no se le dice para quién era). Pasadas 20 peticiones en un día ya no se guardan más, y es `false`.
 
 ### 12.3 Lo que cambia en lo que ya había

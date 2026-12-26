@@ -26,8 +26,8 @@ async function calma(ctx, { title, lines, extra = null }) {
   await hoja();
   const oir = !ctx.tts?.supported ? null : h('button.cruc-calma__oir', { type: 'button', 'on:click': () => ctx.tts.speak([title, ...lines].join(' '), { force: true }) }, speakerEl(), 'Escuchar');
   const m = openModal({
-    title, size: 'sm', class: 'modal--cruci cruc-calma', role: 'alertdialog', dismissible: false, sound: false, hero: lumi(),
-    content: [...parrafos(lines).map((t) => h('p', { class: { 'cruc-calma__ya': t.includes('112') } }, t)), oir], actions: [extra ? Button({ ...extra, variant: 'secondary', onClick: async () => { if (await extra.onClick()) m.close(); } }) : null, Button({ label: 'Vale', block: true, sound: false, attrs: { 'data-autofocus': '' }, onClick: () => m.close() })].filter(Boolean),
+    title, size: 'sm', class: `modal--cruci cruc-calma${lines.length > 4 ? ' es-larga' : ''}`, role: 'alertdialog', dismissible: false, sound: false, hero: lumi(),
+    content: [...parrafos(lines).map((t) => h('p', { class: { 'cruc-calma__ya': t.includes('112') } }, t))], actions: [oir, extra ? Button({ ...extra, variant: 'secondary', onClick: async () => { if (await extra.onClick()) m.close(); } }) : null, Button({ label: 'Vale', block: true, sound: false, attrs: { 'data-autofocus': '' }, onClick: () => m.close() })].filter(Boolean),
   });
   if (ctx.tts?.enabled) ctx.tts.speak([title, ...lines].join(' '));
   await m.closed;

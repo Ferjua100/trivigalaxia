@@ -1381,6 +1381,269 @@
     }
    }
   },
+  "POST /assignments/words/preview": {
+   "status": 200,
+   "body": {
+    "task": {
+     "kind": "crossword",
+     "words": [
+      {
+       "word": "MESETA",
+       "clue": "Llanura elevada."
+      },
+      {
+       "word": "VALLE",
+       "clue": "Terreno bajo entre montañas."
+      },
+      {
+       "word": "AFLUENTE",
+       "clue": "Río que desemboca en otro."
+      },
+      {
+       "word": "CABO",
+       "clue": "Punta de tierra que entra en el mar."
+      },
+      {
+       "word": "VOLCÁN",
+       "clue": "Echa lava."
+      }
+     ],
+     "secret": "VOCAL",
+     "auto": true,
+     "map": "barrio",
+     "clues": "auto",
+     "seed": 7
+    },
+    "board": {
+     "map": "barrio",
+     "cols": 11,
+     "col": 5,
+     "secret": "VOCAL",
+     "sheets": [
+      {
+       "from": 0,
+       "to": 5,
+       "words": [
+        {
+         "from": 0,
+         "len": 5
+        }
+       ],
+       "cut": false
+      }
+     ],
+     "rows": [
+      {
+       "start": 5,
+       "at": 0,
+       "key": "VALLE",
+       "word": "VALLE",
+       "clue": "Terreno bajo entre montañas.",
+       "other": null,
+       "image": null,
+       "fact": null
+      },
+      {
+       "start": 2,
+       "at": 3,
+       "key": "CABO",
+       "word": "CABO",
+       "clue": "Punta de tierra que entra en el mar.",
+       "other": null,
+       "image": null,
+       "fact": null
+      },
+      {
+       "start": 2,
+       "at": 3,
+       "key": "VOLCAN",
+       "word": "VOLCÁN",
+       "clue": "Echa lava.",
+       "other": null,
+       "image": null,
+       "fact": null
+      },
+      {
+       "start": 0,
+       "at": 5,
+       "key": "MESETA",
+       "word": "MESETA",
+       "clue": "Llanura elevada.",
+       "other": null,
+       "image": null,
+       "fact": null
+      },
+      {
+       "start": 3,
+       "at": 2,
+       "key": "AFLUENTE",
+       "word": "AFLUENTE",
+       "clue": "Río que desemboca en otro.",
+       "other": null,
+       "image": null,
+       "fact": null
+      }
+     ]
+    },
+    "warnings": []
+   }
+  },
+  "GET /assignments/words": {
+   "status": 200,
+   "body": {
+    "list": [
+     {
+      "id": 1,
+      "words": [
+       {
+        "word": "MESETA",
+        "clue": "Llanura elevada."
+       },
+       {
+        "word": "VALLE",
+        "clue": "Terreno bajo entre montañas."
+       },
+       {
+        "word": "AFLUENTE",
+        "clue": "Río que desemboca en otro."
+       },
+       {
+        "word": "CABO",
+        "clue": "Punta de tierra que entra en el mar."
+       },
+       {
+        "word": "VOLCÁN",
+        "clue": "Echa lava."
+       }
+      ],
+      "secret": "",
+      "auto": false,
+      "map": "barrio",
+      "seed": 7,
+      "at": 1799600400167
+     }
+    ],
+    "max": 30
+   }
+  },
+  "POST /assignments/words": {
+   "status": 200,
+   "body": {
+    "crossword": {
+     "id": 1,
+     "words": [
+      {
+       "word": "MESETA",
+       "clue": "Llanura elevada."
+      },
+      {
+       "word": "VALLE",
+       "clue": "Terreno bajo entre montañas."
+      },
+      {
+       "word": "AFLUENTE",
+       "clue": "Río que desemboca en otro."
+      },
+      {
+       "word": "CABO",
+       "clue": "Punta de tierra que entra en el mar."
+      },
+      {
+       "word": "VOLCÁN",
+       "clue": "Echa lava."
+      }
+     ],
+     "secret": "",
+     "auto": false,
+     "map": "barrio",
+     "seed": 7,
+     "at": 1799600400167
+    }
+   }
+  },
+  "DELETE /assignments/words/:id": {
+   "status": 200,
+   "body": {
+    "ok": true
+   }
+  },
+  "GET /assignments/words/:id/board": {
+   "status": 200,
+   "body": {
+    "groupId": null,
+    "board": {
+     "map": "barrio",
+     "cols": 8,
+     "col": null,
+     "secret": "",
+     "sheets": [
+      {
+       "from": 0,
+       "to": 5,
+       "words": [
+        {
+         "from": 0,
+         "len": 5
+        }
+       ],
+       "cut": false
+      }
+     ],
+     "rows": [
+      {
+       "start": 0,
+       "at": null,
+       "key": "MESETA",
+       "word": "MESETA",
+       "clue": "Llanura elevada.",
+       "other": null,
+       "image": null,
+       "fact": null
+      },
+      {
+       "start": 0,
+       "at": null,
+       "key": "VALLE",
+       "word": "VALLE",
+       "clue": "Terreno bajo entre montañas.",
+       "other": null,
+       "image": null,
+       "fact": null
+      },
+      {
+       "start": 0,
+       "at": null,
+       "key": "AFLUENTE",
+       "word": "AFLUENTE",
+       "clue": "Río que desemboca en otro.",
+       "other": null,
+       "image": null,
+       "fact": null
+      },
+      {
+       "start": 0,
+       "at": null,
+       "key": "CABO",
+       "word": "CABO",
+       "clue": "Punta de tierra que entra en el mar.",
+       "other": null,
+       "image": null,
+       "fact": null
+      },
+      {
+       "start": 0,
+       "at": null,
+       "key": "VOLCAN",
+       "word": "VOLCÁN",
+       "clue": "Echa lava.",
+       "other": null,
+       "image": null,
+       "fact": null
+      }
+     ]
+    }
+   }
+  },
   "POST /assignments": {
    "status": 201,
    "body": {
@@ -2082,10 +2345,44 @@
     "total": 2,
     "questions": [
      {
-      "id": "mates-2-004", "packId": "mates", "packName": "Planeta Númerix", "d": 2, "t": "multiple", "q": "¿Cuánto es 7 × 2?", "o": ["12", "14", "16", "18"], "image": null, "optionImages": null, "map": null, "a": 1, "x": "Es el doble de 7.", "sound": null
+      "id": "mates-2-004",
+      "packId": "mates",
+      "packName": "Planeta Númerix",
+      "d": 2,
+      "t": "multiple",
+      "q": "¿Cuánto es 7 × 2?",
+      "o": [
+       "12",
+       "14",
+       "16",
+       "18"
+      ],
+      "image": null,
+      "optionImages": null,
+      "map": null,
+      "a": 1,
+      "x": "Es el doble de 7.",
+      "sound": null
      },
      {
-      "id": "mates-2-013", "packId": "mates", "packName": "Planeta Númerix", "d": 2, "t": "multiple", "q": "¿Cuánto es 9 × 2?", "o": ["12", "14", "16", "18"], "image": null, "optionImages": null, "map": null, "a": 3, "x": "Es el doble de 9.", "sound": null
+      "id": "mates-2-013",
+      "packId": "mates",
+      "packName": "Planeta Númerix",
+      "d": 2,
+      "t": "multiple",
+      "q": "¿Cuánto es 9 × 2?",
+      "o": [
+       "12",
+       "14",
+       "16",
+       "18"
+      ],
+      "image": null,
+      "optionImages": null,
+      "map": null,
+      "a": 3,
+      "x": "Es el doble de 9.",
+      "sound": null
      }
     ]
    }
@@ -3807,6 +4104,83 @@
       "opened": true
      },
      "hasSimilar": true
+    }
+   }
+  },
+  "GET /assignments/:id/crossword": {
+   "status": 200,
+   "body": {
+    "groupId": 1,
+    "board": {
+     "map": "barrio",
+     "cols": 8,
+     "col": null,
+     "secret": "",
+     "sheets": [
+      {
+       "from": 0,
+       "to": 5,
+       "words": [
+        {
+         "from": 0,
+         "len": 5
+        }
+       ],
+       "cut": false
+      }
+     ],
+     "rows": [
+      {
+       "start": 0,
+       "at": null,
+       "key": "MESETA",
+       "word": "MESETA",
+       "clue": "Llanura elevada.",
+       "other": null,
+       "image": null,
+       "fact": null
+      },
+      {
+       "start": 0,
+       "at": null,
+       "key": "VALLE",
+       "word": "VALLE",
+       "clue": "Terreno bajo entre montañas.",
+       "other": null,
+       "image": null,
+       "fact": null
+      },
+      {
+       "start": 0,
+       "at": null,
+       "key": "AFLUENTE",
+       "word": "AFLUENTE",
+       "clue": "Río que desemboca en otro.",
+       "other": null,
+       "image": null,
+       "fact": null
+      },
+      {
+       "start": 0,
+       "at": null,
+       "key": "CABO",
+       "word": "CABO",
+       "clue": "Punta de tierra que entra en el mar.",
+       "other": null,
+       "image": null,
+       "fact": null
+      },
+      {
+       "start": 0,
+       "at": null,
+       "key": "VOLCAN",
+       "word": "VOLCÁN",
+       "clue": "Echa lava.",
+       "other": null,
+       "image": null,
+       "fact": null
+      }
+     ]
     }
    }
   },
@@ -6132,6 +6506,182 @@
      "kind": "crossword",
      "pos": 3,
      "stops": 3,
+     "answered": 0,
+     "total": 5,
+     "review": null
+    }
+   }
+  },
+  "POST /crosswords/plays (con tus palabras)": {
+   "status": 200,
+   "body": {
+    "play": "h-1",
+    "puzzle": "t-1",
+    "kind": "task",
+    "map": "barrio",
+    "renewed": false,
+    "board": {
+     "cols": 8,
+     "col": null,
+     "rows": [
+      {
+       "i": 0,
+       "start": 0,
+       "len": 6,
+       "clue": "Llanura elevada.",
+       "image": null,
+       "cells": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+       ],
+       "done": false,
+       "by": null,
+       "tries": 0,
+       "removed": [],
+       "word": null,
+       "fact": null,
+       "gift": {
+        "clue": false,
+        "letter": true,
+        "word": false
+       }
+      },
+      {
+       "i": 1,
+       "start": 0,
+       "len": 5,
+       "clue": "Terreno bajo entre montañas.",
+       "image": null,
+       "cells": [
+        null,
+        null,
+        null,
+        null,
+        null
+       ],
+       "done": false,
+       "by": null,
+       "tries": 0,
+       "removed": [],
+       "word": null,
+       "fact": null,
+       "gift": {
+        "clue": false,
+        "letter": true,
+        "word": false
+       }
+      },
+      {
+       "i": 2,
+       "start": 0,
+       "len": 8,
+       "clue": "Río que desemboca en otro.",
+       "image": null,
+       "cells": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+       ],
+       "done": false,
+       "by": null,
+       "tries": 0,
+       "removed": [],
+       "word": null,
+       "fact": null,
+       "gift": {
+        "clue": false,
+        "letter": true,
+        "word": false
+       }
+      },
+      {
+       "i": 3,
+       "start": 0,
+       "len": 4,
+       "clue": "Punta de tierra que entra en el mar.",
+       "image": null,
+       "cells": [
+        null,
+        null,
+        null,
+        null
+       ],
+       "done": false,
+       "by": null,
+       "tries": 0,
+       "removed": [],
+       "word": null,
+       "fact": null,
+       "gift": {
+        "clue": false,
+        "letter": true,
+        "word": false
+       }
+      },
+      {
+       "i": 4,
+       "start": 0,
+       "len": 6,
+       "clue": "Echa lava.",
+       "image": null,
+       "cells": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+       ],
+       "done": false,
+       "by": null,
+       "tries": 0,
+       "removed": [],
+       "word": null,
+       "fact": null,
+       "gift": {
+        "clue": false,
+        "letter": true,
+        "word": false
+       }
+      }
+     ],
+     "secret": null,
+     "helps": 0,
+     "told": 0,
+     "done": false,
+     "sheets": [
+      {
+       "from": 0,
+       "to": 5,
+       "words": [
+        {
+         "from": 0,
+         "len": 5
+        }
+       ],
+       "cut": false
+      }
+     ]
+    },
+    "coins": 150,
+    "last": null,
+    "assignment": {
+     "id": 1,
+     "taskId": 1,
+     "title": "Crucigrama",
+     "label": "Crucigrama",
+     "kind": "crossword",
+     "pos": 1,
+     "stops": 1,
      "answered": 0,
      "total": 5,
      "review": null

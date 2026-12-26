@@ -36,6 +36,7 @@ test('un cofre y solo uno: dos toques, dos pestañas y el servidor reiniciado a 
 test('uno de deberes al día: después, 30 monedas, y el cuarto nada; el tope es el mismo que el de los de antes', async (t) => {
   const srv = await startTestServer();
   t.after(() => srv.close());
+  srv.services.control.update(null, { plans: true, globe: true });      // los dos interruptores salen apagados
   const klass = await newClass(srv, { people: 1 }), [ana] = klass.students, given = [];
   for (let i = 0; i < 4; i += 1) {
     const { summary } = await play(srv, ana, putAssignment(srv, klass, { tasks: [QUESTIONS] }).tasks.questions);
@@ -54,6 +55,7 @@ test('uno de deberes al día: después, 30 monedas, y el cuarto nada; el tope es
 test('contestar sin leer: el cofre espera a mirar 3 con calma y se da, acierte o no', async (t) => {
   const srv = await startTestServer();
   t.after(() => srv.close());
+  srv.services.control.update(null, { plans: true, globe: true });      // los dos interruptores salen apagados
   const klass = await newClass(srv, { people: 2 }), [ana, leo] = klass.students, homework = putAssignment(srv, klass, { tasks: [TEN] }), task = homework.tasks.questions;
   const random = { ms: 300, right: (n) => n % 4 === 0 };
   const end = await play(srv, ana, task, random);
@@ -78,6 +80,7 @@ test('contestar sin leer: el cofre espera a mirar 3 con calma y se da, acierte o
 test('en 1.º y 2.º no espera nunca, y desde 3.º nunca se queda cerrado', async (t) => {
   const srv = await startTestServer();
   t.after(() => srv.close());
+  srv.services.control.update(null, { plans: true, globe: true });      // los dos interruptores salen apagados
   const blind = { ms: 300, right: () => false };
   const small = await newClass(srv, { people: 1, grade: 2, name: '2.º A' });
   assert.equal((await play(srv, small.students[0], putAssignment(srv, small, { tasks: [TEN] }).tasks.questions, blind)).summary.assignment.chest, 'wood');
@@ -116,6 +119,7 @@ test('en 1.º y 2.º no espera nunca, y desde 3.º nunca se queda cerrado', asyn
 test('el globo: cambia de un día para otro, vuela con 3 de cada 4 y se paga una vez a toda la clase', async (t) => {
   const srv = await startTestServer();
   t.after(() => srv.close());
+  srv.services.control.update(null, { plans: true, globe: true });      // los dos interruptores salen apagados
   atHour(srv, 17);
   const { goal } = srv.services.assignments, seen = [];
   const klass = await newClass(srv, { people: 12 }), { students } = klass, night = () => { srv.advanceDays(1); goal.tick(dayIn(srv)); };
@@ -151,6 +155,7 @@ test('el globo: cambia de un día para otro, vuela con 3 de cada 4 y se paga una
 test('el globo: las etapas no bajan, una cuenta borrada no lo rompe, y con 7 personas o solo para algunos no hay', async (t) => {
   const srv = await startTestServer();
   t.after(() => srv.close());
+  srv.services.control.update(null, { plans: true, globe: true });      // los dos interruptores salen apagados
   atHour(srv, 17);
   const { goal } = srv.services.assignments, night = () => { srv.advanceDays(1); goal.tick(dayIn(srv)); };
   const klass = await newClass(srv, { people: 12 }), { students } = klass, homework = putAssignment(srv, klass, { tasks: [QUESTIONS], goal: true, goalNeed: 9, dueDay: dayIn(srv, 10) });
@@ -190,6 +195,7 @@ function finishAllOnce(srv, homework, who) {
 test('los avisos: uno por visita, dos al día, de 8 a 21, y ninguno pasada la fecha', async (t) => {
   const srv = await startTestServer();
   t.after(() => srv.close());
+  srv.services.control.update(null, { plans: true, globe: true });      // los dos interruptores salen apagados
   atHour(srv, 17);
   const klass = await newClass(srv, { people: 2 }), [ana, leo] = klass.students, put = (dueIn, title) => putAssignment(srv, klass, { tasks: [QUESTIONS], dueDay: dayIn(srv, dueIn), title });
   const next = async (who = ana) => (await agenda(who)).notice, seen = (id, who = ana) => ok(who.client.post('/api/assignments/mine/notice', { id }));

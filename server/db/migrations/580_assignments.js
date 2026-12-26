@@ -160,6 +160,13 @@ CREATE TABLE IF NOT EXISTS assignment_levels (
   PRIMARY KEY (user_id, difficulty)
 ) WITHOUT ROWID;
 
+-- Al borrar unos deberes, de lo que alguien tenga pendiente en el Repaso queda apuntado que venía de unos deberes: así tampoco entonces se dice su dificultad.
+CREATE TABLE IF NOT EXISTS assignment_answered (
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  question_id TEXT    NOT NULL,
+  PRIMARY KEY (user_id, question_id)
+) WITHOUT ROWID;
+
 -- La versión anterior no sabe que estas fotos y audios se usan y los borraría: la base no la deja mientras viva su docente.
 CREATE TRIGGER IF NOT EXISTS keep_assignment_photos BEFORE DELETE ON custom_images
 WHEN EXISTS (SELECT 1 FROM users WHERE id = OLD.user_id)
@@ -172,6 +179,13 @@ BEGIN SELECT RAISE(IGNORE); END;
 
 -- Con unos deberes (o su clase, o la cuenta de su docente) se van también los crucigramas a medias.
 CREATE TRIGGER IF NOT EXISTS drop_assignment_plays BEFORE DELETE ON assignments BEGIN
+  INSERT OR IGNORE INTO assignment_answered (user_id, question_id)
+    SELECT w.user_id, x.value ->> '$.id' FROM assignment_tasks k JOIN assignment_work w ON w.task_id = k.id, json_each(w.answers) x
+      WHERE k.assignment_id = OLD.id AND k.kind IN ('questions', 'mistakes') AND EXISTS (SELECT 1 FROM users u WHERE u.id = w.user_id)
+        AND EXISTS (SELECT 1 FROM wrong_answers r WHERE r.user_id = w.user_id AND r.question_id = x.value ->> '$.id')
+    UNION SELECT p.user_id, x.value ->> '$.by' FROM assignment_people p, json_each(p.fixes) x
+      WHERE p.assignment_id = OLD.id AND p.fixes IS NOT NULL AND EXISTS (SELECT 1 FROM users u WHERE u.id = p.user_id)
+        AND EXISTS (SELECT 1 FROM wrong_answers r WHERE r.user_id = p.user_id AND r.question_id = x.value ->> '$.by');
   DELETE FROM crossword_plays WHERE user_id IN (SELECT user_id FROM assignment_people WHERE assignment_id = OLD.id)
     AND play IN (SELECT 'h-' || id FROM assignment_tasks WHERE assignment_id = OLD.id);
 END;

@@ -279,6 +279,7 @@ function fillEveryTable(srv, user, friend) {
   const stop = Number(run("INSERT INTO assignment_tasks (assignment_id, pos, kind, total, config, content) VALUES (?, 0, 'questions', 5, '{}', '{}')", sent).lastInsertRowid);
   run('INSERT INTO assignment_people (assignment_id, user_id) VALUES (?, ?)', sent, user.id);
   run('INSERT INTO assignment_work (task_id, user_id, number, total, started_at, updated_at) VALUES (?, ?, 1, 5, ?, ?)', stop, user.id, now, now);
+  run('INSERT INTO assignment_answered (user_id, question_id) VALUES (?, ?)', user.id, 'mates-1-001');
   run('INSERT INTO assignment_levels (user_id, difficulty, answers, correct) VALUES (?, 1, 5, 4)', user.id);
   // Panel del profe: un paquete comprado y unas monedas de premio.
   run('INSERT INTO owned_custom_packs (user_id, pack_id, price_paid, acquired_at) VALUES (?, ?, 100, ?)', user.id, pack.id, now);
@@ -332,7 +333,7 @@ test('exportar: todos los datos del usuario en JSON, sin secretos', async (t) =>
 
   // Todas las tablas con datos suyos están en el archivo...
   // (salvo las tres que dirían si va a medida o en qué grupo está: docs/DEBERES.md §17)
-  const HIDDEN = ['users', 'class_subgroup_members', 'class_member_prefs', 'assignment_levels'];
+  const HIDDEN = ['users', 'class_subgroup_members', 'class_member_prefs', 'assignment_levels', 'assignment_answered'];
   const expected = Object.entries(rowsPerTable(srv.db, user.id)).filter(([table, n]) => n > 0 && !HIDDEN.includes(table)).map(([table]) => table);
   assert.deepEqual(Object.keys(body.tables).sort(), [...expected, 'crossword_message_groups', 'custom_questions', 'homework'].sort());
   assert.ok(expected.length >= 22, `tablas con datos: ${expected.length}`);

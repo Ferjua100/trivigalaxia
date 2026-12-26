@@ -16,9 +16,13 @@ test('«Ahora»: lo que está en plazo por fecha y, al final, lo pasado que aún
   assert.deepEqual([now.map((x) => x.id), past.map((x) => x.id)], [[2, 1, 3], [6, 5, 4]]);
   assert.deepEqual(list.homeworkList({}), { now: [], past: [] });
 });
+test('«Ahora»: lo que viene, por fecha; luego lo pasado, de lo último a lo más viejo; y lo que venció hace más, abajo', () => {
+  const got = list.homeworkList({ now: [one(1, '2027-01-04', 'late'), one(2, '2027-01-08', 'late'), one(3, '2027-01-20', 'soon'), one(4, '2027-01-13', 'soon')], past: [one(5, '2026-12-01', 'past'), one(6, '2026-12-20', 'past')] });
+  assert.deepEqual([got.now.map(({ id }) => id), got.past.map(({ id }) => id)], [[4, 3, 2, 1], [6, 5]]);
+});
 test('cada línea dice para cuándo sin reñir, y el globo va con palabras', () => {
   assert.equal(list.whenText(one(1, '2027-01-13', 'soon'), TODAY), 'Para el miércoles 13');
-  assert.equal(list.whenText(one(1, '2027-01-08', 'late'), TODAY), 'Era para el viernes 8. Aún pueden hacerlos');
+  assert.equal(list.whenText(one(1, '2027-01-08', 'late'), TODAY), 'Eran para el viernes 8. Aún pueden hacerlos');
   assert.equal(list.whenText(one(1, '2026-12-20', 'past'), TODAY), 'Para el 20 de diciembre');
   for (const stage of [0, 1, 2, 3, 4]) assert.doesNotMatch(list.globeText(stage), /\d|%/);
   assert.equal(list.nextText({ state: 'on', nextAt: '2027-01-11 14:00' }, TODAY), 'Próximos: mañana a las 14:00');

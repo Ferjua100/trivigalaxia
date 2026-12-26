@@ -15,6 +15,7 @@ import { parseJson } from '../../db/index.js';
 import { addDays, gameDay, isDay } from '../../lib/dates.js';
 import { AppError, errors } from '../../lib/errors.js';
 import { messageWords } from '../../lib/messagePuzzle.js';
+import { isBlank } from '../../../shared/ownWords.js';
 import { v } from '../../lib/validate.js';
 import { parseText, reasonError } from '../groups/common.js';
 
@@ -24,8 +25,8 @@ const randomSeed = () => Math.floor(Math.random() * SEED_MAX);
 const bad = (reason, message, details = {}) => errors.validation(message, { reason, ...details });
 
 /** ¿Son «los mismos deberes»? Lo que se elige, sin la gente, la fecha, el título ni lo que sacó el azar. @param {object} recipe */
-export const signatureOf = (recipe) => JSON.stringify([Boolean(recipe.tailored), (recipe.tasks ?? []).map(({ kind, packIds, concept, difficulty, count, shift, sounds, fixed, ops, tables, carry, secret, map, puzzle, clues }) => [
-  kind, packIds ?? null, concept ?? null, difficulty ?? null, count ?? null, shift || 0, Boolean(sounds), fixed ?? [], ops ?? null, tables ?? null, Boolean(carry), secret ?? null, secret ? map : null, puzzle ?? null, clues ?? null,
+export const signatureOf = (recipe) => JSON.stringify([Boolean(recipe.tailored), (recipe.tasks ?? []).map(({ kind, packIds, concept, difficulty, count, shift, sounds, fixed, ops, tables, carry, secret, map, puzzle, clues, words, auto }) => [
+  kind, packIds ?? null, concept ?? null, difficulty ?? null, count ?? null, shift || 0, Boolean(sounds), fixed ?? [], ops ?? null, tables ?? null, Boolean(carry), words && auto ? 'auto' : secret ?? null, secret ? map : null, puzzle ?? null, clues ?? null, (Array.isArray(words) ? words : null)?.map(({ word, clue }) => [word, clue]) ?? null,
 ])]);
 
 /** ¿Alguno de esos textos descubre la palabra secreta? Palabras enteras, sin tildes ni mayúsculas. @returns {string|null} el campo que la dice */
@@ -126,14 +127,14 @@ export function createRecipe(ctx, parts) {
         shift: v.int(task.shift, 'ajuste', { field: 'shift', min: -2, max: 2, default: 0 }), pool: poolOf(task.pool),
       };
     },
-    crossword(user, task, { loose }) {
+    crossword(user, task, { loose, texts }) {
       const { crosswordContent: content, control } = ctx.services, maps = content?.maps ?? [];
-      if (task.words !== undefined) throw errors.validation('Los crucigramas con tus palabras todavía no se pueden mandar.', { field: 'words' });
       const clues = v.oneOf(task.clues, 'pistas', CLUES, { field: 'clues', default: 'auto' });
       if (!loose) {
         if (!content?.available) throw reasonError('crossword_off', 'Ahora mismo no hay crucigramas.');
         control.assertMode('crosswords');
       }
+      if (task.words !== undefined && task.words !== null) return parts.words.clean(task, { loose, avoid: texts });
       if (task.puzzle !== undefined && task.puzzle !== null) {
         const puzzle = v.string(task.puzzle, 'crucigrama', { field: 'puzzle', max: 40 });
         if (parsePuzzleId(puzzle)?.kind !== 'map' || (!loose && !content.get(puzzle))) throw errors.validation('Ese crucigrama no existe.', { field: 'puzzle' });
@@ -225,13 +226,16 @@ export function createRecipe(ctx, parts) {
     if (!groupIds.length && !loose) throw errors.validation('Elige a qué clase se los mandas.', { field: 'groupIds' });
     const audience = audienceOf(raw.audience, groupIds, how), tailored = v.boolean(raw.tailored, 'a medida', { field: 'tailored', default: false });
     const text = (value, name, field, max) => (value === undefined || value === null || value === '' ? '' : parseText(value, name, { field, min: 0, max }));
+    const title = text(raw.title, 'título', 'title', ASSIGNMENTS.titleMax), note = text(raw.note, 'texto', 'note', ASSIGNMENTS.noteMax);
     const clean = {
-      v: 1, title: text(raw.title, 'título', 'title', ASSIGNMENTS.titleMax), note: text(raw.note, 'texto', 'note', ASSIGNMENTS.noteMax), groupIds, audience, due: dueOf(raw.due, how), tailored,
+      v: 1, title, note, groupIds, audience, due: dueOf(raw.due, how), tailored,
       repeatable: v.boolean(raw.repeatable, 'se pueden repetir', { field: 'repeatable', default: true }), fixes: v.boolean(raw.fixes, 'repasar los fallos', { field: 'fixes', default: true }),
       goal: v.boolean(raw.goal, 'globo', { field: 'goal', default: true }), turns: v.boolean(raw.turns, 'por turnos', { field: 'turns', default: false }) && schedule,
-      tasks: tasksOf(user, raw.tasks, { ...how, tailored, grades: loose ? [] : groupIds.map((id) => parts.build.gradeOf(id)) }), people: peopleOf(raw.people),
+      tasks: tasksOf(user, raw.tasks, { ...how, tailored, texts: [title, note], grades: loose ? [] : groupIds.map((id) => parts.build.gradeOf(id)) }), people: peopleOf(raw.people),
       seed: v.int(raw.seed, 'semilla', { field: 'seed', min: 0, max: SEED_MAX, default: randomSeed() }),
     };
+    // Un crucigrama a medio escribir se guarda como borrador; con estrella, no.
+    if (kept) clean.tasks = clean.tasks.filter((task) => !task.words || task.words.some((row) => !isBlank(row)));
     if (kept && !clean.tasks.length) throw errors.validation('Pon algo primero.', { field: 'tasks' });
     const told = secretIn(clean);
     if (told) throw secretError(told);

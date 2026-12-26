@@ -44,7 +44,7 @@ import { perchGuide } from '/js/ui/guides.js';
 import { takeLaunch, setLastResult, recallLastResult, wasResultSeen } from '/js/core/launch.js';
 import { soundsWanted } from '/js/core/sounds-wanted.js';
 import { listen } from '/js/core/listen.js';
-import { introFor, cheer, explainTitle, sharePart, difficultyNotice, powerupBlock, fmtDelta, modeName, MODE_ICONS, bossName } from './partida/textos.js';
+import { introFor, cheer, cheerWrong, explainTitle, sharePart, difficultyNotice, powerupBlock, fmtDelta, modeName, MODE_ICONS, bossName } from './partida/textos.js';
 import { BossPanel, bossIntro, bossOutro } from './partida/jefe.js';
 import { openPause } from './partida/pausa.js';
 import { loadMemo, saveMemo, clearMemo, pendingMemo } from './partida/memoria.js';
@@ -52,7 +52,6 @@ import { trackPlay } from './inicio/descanso.js';
 import { putFinish, voice, load as loadDeberes } from './deberes/datos.js';
 import { Truco, lookAt, spoken } from './deberes/repaso.js';
 import { VoiceButton } from './deberes/comun.js';
-import { paradaEl, tipoDe } from '/js/art/deberes.js';
 import * as DT from './deberes/textos.js';
 
 const PW_ICON = { fifty: '50-50', freeze: 'copo', double: 'x2', shield: 'escudo', skip: 'saltar' };
@@ -304,7 +303,7 @@ export default async function partida(ctx) {
     const combo = ComboMeter({ value: G.streak });
     const hearts = G.maxLives ? Hearts({ max: G.maxLives, value: G.lives ?? G.maxLives }) : null;
     const score = isDbr() ? null : ScoreCounter({ value: G.score });          // en los deberes nuevos no hay puntos
-    const voz = isDbr() ? VoiceButton(ctx, G.assignment.id, { read: () => { speak(true); return null; } }) : null;
+    const voz = isDbr() ? VoiceButton(ctx, G.assignment.id, { onlyMute: true, read: () => { speak(true); return null; } }) : null;
     const head = isDbr() ? DT.headText(G.assignment) : null;
     const hud = GameHud({ left: [pauseBtn, tally, progress], center: isHw() ? h('p.partida-hwtitle', h('span', head?.top ?? 'Deberes'), h('strong', head?.name ?? G.homework.title)) : ring, right: isDbr() ? [voz] : [combo, hearts, score], class: isHw() ? 'partida-hud--calm' : hearts ? 'partida-hud--lives' : null });
     if (!isHw()) hud.center.append(h('span.partida-ice', { aria: { hidden: 'true' } }, artIcon('copo')));
@@ -383,8 +382,8 @@ export default async function partida(ctx) {
   }
   const cardData = (q) => {
     const p = pack(q.packId);
-    const known = !isDbr() || packs[q.packId];                     // una cuenta no es de ningún planeta: el nombre de la parada y su dibujo
-    return { text: q.q, image: q.image, category: known ? p.name : G.assignment.label, categoryIcon: known ? planetEl(p, { size: 30, animated: false }) : paradaEl(tipoDe(G.assignment), { size: 30 }), difficulty: isDbr() ? null : q.d, chips: modeChips(q),
+    // En los deberes la asignatura ya está arriba («Parada 1 de 3 · Matemáticas»): ponerle otro nombre en la tarjeta («Planeta Númerix») lía
+    return { text: q.q, image: q.image, category: isDbr() ? null : p.name, categoryIcon: isDbr() ? null : planetEl(p, { size: 30, animated: false }), difficulty: isDbr() ? null : q.d, chips: modeChips(q),
       sound: q.sound, canSkipSound: q.canSkipSound, soundTimed: isHw() ? null : () => ui.ring.waitMs, soundTyping: q.t === 'write', soundId: q.seq ?? q.id };
   };
 
@@ -453,12 +452,13 @@ export default async function partida(ctx) {
       const gphase = state.game.phase;
       if (gphase === 'ready') {
         phase = 'intro';
+        root.classList.toggle('sin-pregunta', isDbr());              // sin cuenta atrás, los botones aún vacíos no se enseñan
         if (!shown) await whenShown;
         if (signal.aborted) return;
         if (isBoss()) await bossIntro(ctx, { host: root, pack: mainPack(), game: G });
         if (signal.aborted) return;
         ui.lumi.setMood('cheer', 2400);
-        if (!G.assignment?.review) await countdown321({ signal });
+        if (!isDbr()) await countdown321({ signal });                       // en los deberes no hay reloj: se entra directamente a la pregunta
         if (phase !== 'intro') return;          // se abandonó durante la cuenta atrás
         busy = true;
         const res = await send(() => call('post', '/games/current/next'));
@@ -489,6 +489,7 @@ export default async function partida(ctx) {
     adopt(res.game);
     Q = res.question;
     if (!Q) return resync();
+    root.classList.remove('sin-pregunta');
     if (!knowsQuestion(Q)) return showNewVersion();
     if (G.assignment?.review?.about && memo.looked !== Q.seq) {           // repaso: primero la suya, con calma; luego, otra
       const q = Q;
@@ -503,7 +504,7 @@ export default async function partida(ctx) {
     memo.question = Q; saveMemo(memo);
     phase = 'question'; busy = false; timeoutDeferred = false; tfBlocked = same ? tfBlocked : null;
     ui.nextBtn.hidden = true; ui.pwZone.hidden = false; ui.net.hidden = true; ui.answers.hidden = false;
-    root.classList.remove('is-urgent', 'is-frozen', 'is-next', 'is-long', 'is-resumed');
+    root.classList.remove('is-urgent', 'is-frozen', 'is-next', 'is-long', 'is-resumed', 'con-pasos');
     if (window.scrollY > 4 && !same) window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
     root.classList.toggle('is-double', !!Q.double);
     root.classList.toggle('is-shield', !!Q.shield);
@@ -559,7 +560,7 @@ export default async function partida(ctx) {
     if (isNewFormat(Q.t)) { ctx.tts.speakFormat(isDbr() ? { ...Q, q: says(Q.q) } : Q, { force: !!force }); return; }
     // V/F: se lee igual con el botón que con la lectura automática (sin numerar «¿Verdadero o falso?» como opción A)
     if (Q.t === 'truefalse') { if (force || ctx.tts.enabled) ctx.tts.speak(`${says(Q.q)} ... ¿Verdadero o falso?`, force ? { force: true } : undefined); return; }
-    ctx.tts.speakQuestion(says(Q.q), (Q.options ?? []).map((x) => (typeof x === 'string' ? says(x) : x)), { force: !!force, pictures: !!Q.optionImages });
+    ctx.tts.speakQuestion(says(Q.q), (Q.options ?? []).map((x) => (typeof x === 'string' ? says(x) : x)), { force: !!force, pictures: !!Q.optionImages, shapes: isDbr() });
   }
 
   /** «Ahora no puedo oír»: otra pregunta sin sonido, gratis y una vez por partida. De paso se pueden quitar para siempre. */
@@ -709,6 +710,7 @@ export default async function partida(ctx) {
     const given = r.timedOut ? null : (r.answer ?? chosen);
     const widget = isNewFormat(q.t) ? ui.fmt : q.t === 'truefalse' ? ui.tf : ui.grid;
     const fromEl = widget === ui.fmt ? ui.fmt : q.t === 'truefalse' ? ui.tf.querySelector(given ? '.answer--true' : '.answer--false') : ui.grid.buttons[given];
+    root.classList.toggle('con-pasos', isDbr() && !r.correct && !!r.steps?.lines?.length);      // los pasos ya acaban en la respuesta: el recuadro «La respuesta es» sobra
     widget.reveal({ correct: r.correctAnswer, chosen: given, ok: r.correct, near: r.near, texts: r.texts });
     ui.fmt.actions.hidden = true;
     const part = sharePart(q, r);
@@ -720,7 +722,7 @@ export default async function partida(ctx) {
       sfx.play('correct', { combo: r.streak });
       ui.combo.set(r.streak);
       const bonus = q.double ? '¡Doble!' : r.secondChance ? '¡A la segunda!' : r.streak >= SCORING.comboStart ? `Racha ×${r.streak}` : null;
-      showVerdict(true, { ...(G.assignment?.review ? { text: DT.FIX_RIGHT } : {}), points: r.points, bonus: isDbr() ? null : bonus, at: ui.card, duration: isTA() ? 600 : 1150 });
+      showVerdict(true, { ...(G.assignment?.review ? { text: DT.FIX_RIGHT } : {}), points: r.points, bonus: isDbr() ? null : bonus, at: ui.card, above: isDbr(), duration: isTA() ? 600 : 1150 });
       ui.lumi.setMood(r.streak >= 5 ? 'celebrate' : 'cheer', 2200);
       if (r.streak === 5 || (r.streak > 5 && r.streak % 5 === 0)) ui.lumi.say(cheer('streak'), 1800);
       else if (currentGuide() !== 'lumi') ui.lumi.say(cheer('correct'), 1800);      // Lumi solo salta; los demás guías también lo dicen, cada cual a su manera
@@ -730,7 +732,9 @@ export default async function partida(ctx) {
       if (r.timedOut && !isHw()) { if (!ringEnded) sfx.play('timeUp'); showVerdict(null, { at: ui.card, duration: isTA() ? 600 : 1150 }); }
       else {
         sfx.play('wrong'); ctx.fx.shake(ui.card, { intensity: 5 });
-        showVerdict(false, { at: ui.card, duration: isTA() ? 600 : 1150, ...(r.near ? { text: '¡Casi!' } : ['write', 'tap', 'clock', 'pay'].includes(q.t) ? { text: '¡La próxima sale!' } : part ? { text: '¡Casi!', points: r.points || null, bonus: part } : {}) });
+        // Con los pasos delante no hace falta nada más; y en los deberes, nunca encima de lo que hay que leer
+        if (isDbr()) { if (!r.steps?.lines?.length) showVerdict(false, { at: ui.card, above: true, duration: 1000, text: r.near ? '¡Casi!' : cheerWrong(q.number) }); }
+        else showVerdict(false, { at: ui.card, duration: isTA() ? 600 : 1150, ...(r.near ? { text: '¡Casi!' } : ['write', 'tap', 'clock', 'pay'].includes(q.t) ? { text: '¡La próxima sale!' } : part ? { text: '¡Casi!', points: r.points || null, bonus: part } : {}) });
       }
       ui.combo.set(0, { sound: false });
       ui.lumi.setMood('sad-soft', 2400);

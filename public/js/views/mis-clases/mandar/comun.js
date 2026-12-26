@@ -7,7 +7,7 @@
 //   keepFocus(host, pinta)                       repinta sin quitarle el foco a quien usa el teclado (por `data-k`)
 //   KINDS                                        cómo se dibuja cada clase de parada
 
-import { h, mount } from '/js/core/dom.js';
+import { h, mount, s } from '/js/core/dom.js';
 import { Button, ScreenHeader, glyph, openModal, toast } from '/js/ui/index.js';
 import { avatarEl, icon, planetEl } from '/js/art/index.js';
 import { paradaEl, tipoDe } from '/js/art/deberes.js';
@@ -57,6 +57,8 @@ export function CheckRow({ label, sub, checked, art, onChange, k }) {
   return el;
 }
 /** Chapa que se enciende y se apaga. */
+/** Mandar: un avión de papel. El visto (✓) es para lo que ya está hecho. */
+export const sendArt = () => s('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, s('path', { d: 'M2.6 11.2 20.6 3.3c.6-.3 1.2.3 1 .9l-5 16.2c-.2.6-.9.8-1.4.3l-4.4-4.1-2.6 2.9c-.4.4-1.1.2-1.1-.4v-5l9-8-11 7-3-.9c-.5-.2-.6-.8-.1-1Z', fill: 'currentColor' }));
 export function Pill({ label, on, art, onClick, k, dataset }) {
   return h('button.mnd-chapa', { type: 'button', aria: { pressed: String(!!on) }, dataset: { k, ...dataset }, 'on:click': onClick }, art ?? null, h('span', label));
 }

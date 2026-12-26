@@ -35,9 +35,9 @@ test('whenOf: hoy, mañana, esta semana, más adelante y pasado', () => {
 
 test('titleOf: los temas, sin repetir y como mucho 3; nunca la palabra secreta ni una palabra que señale', () => {
   const cases = [
-    [[ask('mates')], 'Matemáticas'], [[ask('mates'), CROSSWORD], 'Matemáticas y crucigrama'], [[ask('mates'), ask('mates')], 'Matemáticas'], [[ask('lengua', 'ingles', 'mates')], 'Lengua, Inglés y Matemáticas'], [[ask('lengua', 'ingles')], 'Lengua e Inglés'],
-    [[ask('lengua', 'ingles'), calc(['resta']), CROSSWORD], 'Lengua, Inglés y 2 más'], [[MISTAKES], 'Repaso'], [[calc(['tablas'], [7])], 'Tabla del 7'], [[calc(['resta'])], 'Restas'], [[calc([])], 'Cuentas'],
-    [[calc(['resta']), CROSSWORD], 'Restas y crucigrama'], [[CROSSWORD, ask('ingles')], 'Crucigrama e Inglés'], [[ask()], 'Deberes'], [[], 'Deberes'],
+    [[ask('mates')], 'Matemáticas'], [[ask('mates'), CROSSWORD], 'Mates y crucigrama'], [[ask('mates'), ask('mates')], 'Matemáticas'], [[ask('lengua', 'ingles', 'mates')], 'Lengua, Inglés y Mates'], [[ask('lengua', 'ingles')], 'Lengua e Inglés'],
+    [[ask('lengua', 'ingles'), calc(['resta']), CROSSWORD], 'Lengua, Inglés y 2 más'], [[MISTAKES], 'Repaso'], [[calc(['tablas'], [7])], 'Tabla del 7'], [[calc(['resta'])], 'Restas'], [[calc([])], 'Cálculo'],
+    [[calc(['resta']), ask('mates')], 'Matemáticas'], [[calc(['resta']), CROSSWORD], 'Restas y crucigrama'], [[CROSSWORD, ask('ingles')], 'Crucigrama e Inglés'], [[ask()], 'Deberes'], [[], 'Deberes'],
   ];
   for (const [tasks, want] of cases) assert.equal(titleOf(tasks, NAMES), want);
   assert.equal(titleOf([ask('mates')], new Map(Object.entries(NAMES))), 'Matemáticas', 'vale un Map o un objeto');
@@ -59,7 +59,7 @@ test('stopLabel: lo que lee el alumno. No dice el contenido elegido ni que algui
   assert.equal(stopLabel(MISTAKES, NAMES), 'Repaso');
   assert.equal(stopLabel(CROSSWORD, NAMES), 'Crucigrama');
   assert.deepEqual([calc(['suma', 'resta']), calc(['tablas'], [2, 5]), calc(['tablas'], [2, 5, 7]), calc(['division']), calc(['retos']), calc(['suma', 'tablas'])].map((task) => stopLabel(task)),
-    ['Sumas y restas', 'Tablas del 2 y del 5', 'Tablas', 'Divisiones', 'Cuentas', 'Cuentas']);
+    ['Sumas y restas', 'Tablas del 2 y del 5', 'Tablas', 'Divisiones', 'Cálculo', 'Cálculo']);
 });
 
 test('minutesOf: con el curso de la clase; de 5 en 5 pasados los 10, solo para el alumno', () => {

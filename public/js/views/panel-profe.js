@@ -10,6 +10,7 @@
 //     .pnl-bar                 resumen («Apagado: 2 planetas»), último cambio y estado del guardado (se queda arriba al bajar)
 //     .pnl__grid
 //       Planetas               buscador, «Encender todos» y un interruptor por planeta
+//       Deberes               «Deberes que salen solos» y «El globo de la clase», apagados de salida
 //       Preguntas con sonido · Modos de juego · Dificultades · Crucigramas (si este servidor los tiene), con los mensajes escritos por los alumnos
 //     Paquetes en la tienda    los de todos los profes
 //
@@ -24,6 +25,7 @@ import { roomClient as rc } from '/js/online/room-client.js';
 import { shortName } from '/js/views/modos/comun.js';
 import { DIFFICULTIES, ONLINE_MODES, SOLO_MODES } from '/shared/constants.js';
 import { ladderIcon } from '/js/art/escalera.js';
+import { globoEl } from '/js/art/deberes.js';
 import { approveDialog, loadWaiting } from '/js/views/mis-clases/profe-visto-bueno.js';
 
 /** Cada modo, con una frase de qué es y otra de qué pasa mientras está apagado. */
@@ -98,7 +100,7 @@ export default async function panelProfe(ctx) {
   /* ================================================================ */
   /* Guardar: de una en una y en orden; lo que falla vuelve a su sitio  */
   /* ================================================================ */
-  let queued = {};                    // { packs: { id: on }, modes, difficulties, sounds: { on }, messages: { on } } aún sin mandar
+  let queued = {};                    // { packs: { id: on }, modes, difficulties, sounds: { on }, messages: { on }, plans: { on }, globe: { on } } aún sin mandar
   let sending = null;
   let sentAt = 0;
   const waiting = (kind, key) => queued[kind]?.[key] ?? sending?.[kind]?.[key];
@@ -110,8 +112,8 @@ export default async function panelProfe(ctx) {
     sending = queued; queued = {};
     setStatus('saving');
     let failed = null;
-    const { sounds, messages, ...changes } = sending, before = data.messages === true;
-    try { data = await ctx.api.patch('/teacher/control', { ...changes, ...(sounds && { sounds: sounds.on }), ...(messages && { messages: messages.on }) }); } catch (e) { failed = e; }
+    const { sounds, messages, plans, globe, ...changes } = sending, before = data.messages === true;
+    try { data = await ctx.api.patch('/teacher/control', { ...changes, ...(sounds && { sounds: sounds.on }), ...(messages && { messages: messages.on }), ...(plans && { plans: plans.on }), ...(globe && { globe: globe.on }) }); } catch (e) { failed = e; }
     sentAt = Date.now();
     sending = null;
     if (failed) {
@@ -214,6 +216,21 @@ export default async function panelProfe(ctx) {
 
   /** Los mensajes con sus palabras: es lo único que nace apagado, así que no cuenta como «apagado» en el resumen. */
   let messageRow = null;
+  let plansRow = null, globeRow = null;
+  /** Lo nuevo de los deberes: los dos salen apagados y, mientras lo están, no se ven en ninguna parte. */
+  function homeworkPanel() {
+    plansRow = row({
+      key: 'programados', art: icon('calendario', { size: null }), name: 'Deberes que salen solos', on: data.plans === true,
+      text: (on) => (on ? 'Al mandar deberes se puede elegir «cada semana» o un día. Salen solos y se ven en la clase, en «Se mandan solos».' : 'Al encenderlo, los deberes se podrán programar: cada semana o para un día. Si había alguno programado, está guardado y seguirá con el próximo que toque.'),
+      onChange: (on) => save('plans', { on }),
+    });
+    globeRow = row({
+      key: 'globo', art: globoEl({ etapa: 2 }), name: 'El globo de la clase', on: data.globe === true,
+      text: (on) => (on ? 'Se hincha con lo que hace toda la clase y, al volar, da monedas a cada persona. Nunca dice quién falta.' : 'Al encenderlo, cada clase tendrá un globo que se hincha entre todos con los deberes.'),
+      onChange: (on) => save('globe', { on }),
+    });
+    return Panel({ pad: 'sm', title: 'Deberes', icon: 'mochila', class: 'pnl-deberes' }, h('ul.pnl-rows', h('li', plansRow.el), h('li', globeRow.el)), note('Mandar deberes funciona siempre. Esto son dos cosas de más: enciéndelas cuando quieras.'));
+  }
   function messagesRow() {
     messageRow = row({
       key: 'mensajes', art: icon('editar', { size: null }), name: 'Mensajes escritos por los alumnos', on: data.messages === true,
@@ -251,6 +268,7 @@ export default async function panelProfe(ctx) {
     const sounds = isOn('sounds', 'on', data.sounds);
     soundRow?.set(sounds); soundNote(sounds);
     messageRow?.set(isOn('messages', 'on', data.messages === true));
+    plansRow?.set(isOn('plans', 'on', data.plans === true)); globeRow?.set(isOn('globe', 'on', data.globe === true));
     paintAll(); paintBar();
   }
 
@@ -347,10 +365,11 @@ export default async function panelProfe(ctx) {
       note(h('b', 'Sobre los mensajes: '), 'el filtro frena lo más directo, pero se le escapan muchos que hacen daño. Puedes leerlos en Mis clases, en la pestaña «Mensajes» de cada clase. Quien entra en una clase no escribe con sus palabras hasta que su profe le da el visto bueno; los que ya estaban también lo necesitan. Todo lo demás de la clase funciona sin él.'),
       note('Quien tenga un crucigrama abierto cuando lo apagues puede terminarlo.')) : null;
     if (cross) paintCrosswords(data.modes.find((m) => m.id === CROSSWORDS[0])?.on !== false);
+    const homework = homeworkPanel();
     const store = Panel({ pad: 'sm', title: 'Paquetes en la tienda', icon: 'tienda', class: 'pnl-store' }, shopHost);
-    mount(body, h('div.pnl__grid', h('div.pnl__main', planets, cross), h('div.pnl__side', sounds, play, levels), store));
+    mount(body, h('div.pnl__grid', h('div.pnl__main', planets, cross), h('div.pnl__side', homework, sounds, play, levels), store));
     paintShop(); paintAll(); paintBar(); lookWaiting();
-    fx.stagger([planets, sounds, play, levels, cross, store].filter(Boolean), { step: 60 });
+    fx.stagger([planets, homework, sounds, play, levels, cross, store].filter(Boolean), { step: 60 });
   }
   async function load() {
     try {
@@ -375,7 +394,7 @@ export default async function panelProfe(ctx) {
   let timer = 0;
   ctx.onCleanup(rc.on('control_changed', (m) => {
     if (!data || sending) return;
-    const mine = JSON.stringify([data.packs, data.modes].map((l) => l.filter((x) => !x.on).map((x) => x.id)).concat([data.difficulties.filter((x) => !x.on).map((x) => x.d)], !data.sounds, data.messages === true));
+    const mine = JSON.stringify([data.packs, data.modes].map((l) => l.filter((x) => !x.on).map((x) => x.id)).concat([data.difficulties.filter((x) => !x.on).map((x) => x.d)], !data.sounds, data.messages === true, data.plans === true, data.globe === true));
     if (Date.now() - sentAt < 1500 && mine === control.signature(m.control)) return;     // el eco de lo mío
     clearTimeout(timer); timer = setTimeout(reload, 300);
   }));

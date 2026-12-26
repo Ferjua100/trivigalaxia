@@ -12,6 +12,7 @@ import { avatarEl, icon } from '/js/art/index.js';
 import { paradaEl, tipoDe } from '/js/art/deberes.js';
 import { ASSIGNMENTS } from '/shared/assignments.js';
 import { addDays, today } from './profe-comun.js';
+import { sendArt } from './mandar/comun.js';
 import { daysBetween, dueText, minutesText, newRequestId, peopleText, weekdayOf } from './mandar/estado.js';
 
 export const loadStyles = () => Promise.all(['/css/views/deberes-profe.css', '/css/nota.css', '/css/views/clase.css'].map((href) => useCss(href)));
@@ -110,7 +111,7 @@ export function sendSheet(ctx, { kind, people, load, packs = [], className = '',
   const recipes = new Map(), previews = new Map(), ids = new Map();
   let to = 'class', sending = false;
   const who = h('div.dp-para', { role: 'radiogroup', aria: { label: 'Para' } }), arrives = h('div'), sample = h('div.dp-muestra', { aria: { live: 'polite' } }), quiet = h('div.dp-callado'), already = h('p.dp-pista', { hidden: true }), error = h('p.dp-error', { role: 'alert', hidden: true });
-  const send = Button({ label: 'Mandar', icon: 'check', size: 'lg', block: true, disabled: true, dataset: { act: 'mandar', autofocus: '' }, onClick: submit });
+  const send = Button({ label: 'Mandar', icon: sendArt(), size: 'lg', block: true, disabled: true, dataset: { act: 'mandar', autofocus: '' }, onClick: submit });
   const change = Button({ label: 'Cambiar algo antes', variant: 'ghost', block: true, dataset: { act: 'cambiar-antes' }, onClick: async () => { const { recipe } = recipes.get(to) ?? {}; if (!recipe) return; if (onChange) { try { await onChange(recipe); } catch (e) { fail(e); return; } } m.close(); if (changeUrl) ctx.navigate(changeUrl(to)); } });
   const m = SideSheet({ title: solo ? `Un repaso para ${name}` : easier ? 'Un refuerzo' : 'Un reto', class: 'dp-mandar', content: [solo ? null : Section('Para', who), Section(solo ? 'Le llega así' : 'Les llega así', arrives, sample, already), quiet, error], actions: [send, change] });
   const fail = (e) => { if (e?.name === 'AbortError') return; error.textContent = ctx.api.messageOf(e); error.hidden = false; };
@@ -140,7 +141,7 @@ export function sendSheet(ctx, { kind, people, load, packs = [], className = '',
     const paintCard = (minutes) => arrives.replaceChildren(h('div.dp-llega', h('span.dp-llega__art', paradaEl(tipoDe(stop))), h('div', h('b', recipe.title), h('small', `${task.count} ${each(task)}${minutes ? ` · ${minutesText(minutes)}` : ''}`))));
     paintCard(previews.get(mine)?.minutes);
     already.hidden = !open; already.textContent = 'Ya tienen abiertos unos iguales.';
-    quiet.replaceChildren(icon('ojo-off', { size: 30 }), h('p', solo ? [h('b', 'No pone para qué son. '), 'Si pregunta, verá que solo los tiene esa persona.'] : mine === 'class' ? [h('b', 'Nadie nota nada. '), `Todos tienen los mismos deberes, con ${each({ ...task, count: 2 })} distintas.`] : ['No pone «refuerzo», pero si se preguntan entre ellos verán que ', h('b', 'no los tienen todos.')]));
+    quiet.replaceChildren(icon('ojo-off', { size: 30 }), h('p', solo ? [h('b', 'No pone para qué son. '), 'Si pregunta, verá que solo los tiene esa persona.'] : mine === 'class' ? [h('b', 'Nadie nota nada. '), `Toda la clase tiene los mismos deberes, con ${each({ ...task, count: 2 })} distintas.`] : ['No pone «refuerzo», pero si se preguntan entre ellos verán que ', h('b', 'no los tienen todos.')]));
     const label = (n) => send.setLabel('Mandar', `Para ${dueText(recipe.due.day, today())} · ${peopleText(n)}`);
     label(previews.get(mine)?.people?.length ?? count);
     send.setDisabled(false);

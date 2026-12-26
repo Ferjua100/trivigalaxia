@@ -4,6 +4,7 @@
 //   optionsText(M)                       lo que se lee en la línea que la abre: lo que se ha cambiado o, si no, qué hay dentro
 
 import { h, mount } from '/js/core/dom.js';
+import { control } from '/js/core/control.js';
 import { Segmented, Switch, TextField } from '/js/ui/index.js';
 import { icon } from '/js/art/index.js';
 import { ASSIGNMENTS, titleOf } from '/shared/assignments.js';
@@ -13,8 +14,15 @@ import { openHolidays } from '../vacaciones.js';
 
 export function optionsText({ S }) {
   const { recipe, start, schedule } = S;
-  const said = [recipe.note && 'con nota', recipe.title && `«${recipe.title}»`, schedule && (schedule.repeat === 'once' ? 'salen otro día' : 'cada semana'), recipe.goal !== start.recipe.goal && (recipe.goal ? 'con globo' : 'sin globo'), !recipe.fixes && 'sin repasar los fallos', !recipe.repeatable && 'una sola vez'].filter(Boolean);
-  return said.length ? said.join(', ').replace(/^./, (c) => c.toUpperCase()) : 'Nota, cada semana, globo…';
+  const said = [recipe.note && 'con nota', recipe.title && `«${recipe.title}»`, schedule && (schedule.repeat === 'once' ? 'salen otro día' : 'cada semana'), control.globeOn() && recipe.goal !== start.recipe.goal && (recipe.goal ? 'con globo' : 'sin globo'), !recipe.fixes && 'sin repasar los fallos', !recipe.repeatable && 'una sola vez'].filter(Boolean);
+  return said.length ? said.join(', ').replace(/^./, (c) => c.toUpperCase()) : `${['Nota', control.plansOn() ? 'cada semana' : 'título', control.globeOn() ? 'globo' : 'repetir'].join(', ')}…`;
+}
+
+/** Lo que no cambia de una semana a otra en un crucigrama programado, dicho antes de programarlo. '' = todo cambia. */
+export function sameEachWeek({ tasks }) {
+  const task = tasks.find((one) => one.kind === 'crossword');
+  if (!task) return '';
+  return !task.words && task.secret ? 'La palabra secreta será la misma cada semana. Las demás palabras cambian.' : 'El crucigrama será el mismo cada semana.';
 }
 
 export function openOptions(M, { field = null, error = null } = {}) {
@@ -39,6 +47,7 @@ export function openOptions(M, { field = null, error = null } = {}) {
       h('div.mnd-dias', { role: 'group', aria: { label: s.repeat === 'once' ? 'Qué día' : 'Qué días' } }, ['L', 'M', 'X', 'J', 'V'].map((d, i) => h('button', { type: 'button', aria: { pressed: String(s.days.includes(i + 1)), label: ['lunes', 'martes', 'miércoles', 'jueves', 'viernes'][i] }, dataset: { k: `dia-${i + 1}`, act: 'dia' }, 'on:click': () => { const on = s.days.includes(i + 1); change({ days: s.repeat === 'once' ? [i + 1] : on ? s.days.filter((x) => x !== i + 1) : [...s.days, i + 1].sort() }); } }, d)),
         h('label.mnd-hora', h('span.sr-only', 'A qué hora'), icon('reloj', { size: 22 }), h('select', { dataset: { k: 'hora' }, 'on:change': (e) => change({ at: e.target.value }) }, hoursOf().map((t) => h('option', { value: t, selected: t === s.at }, t.replace(/^0/, '')))))),
       h('p.mnd-frase', { aria: { live: 'polite' } }, scheduleText(s, start.today, spainNow())),
+      s.repeat === 'week' && sameEachWeek(S.recipe) ? h('p.mnd-pista', { dataset: { aviso: 'crucigrama' } }, sameEachWeek(S.recipe)) : null,
       s.repeat === 'week' && S.recipe.tasks.some((t) => t.kind === 'questions' && t.packIds.length > 1) ? h('div.mnd-chapas', { role: 'group', aria: { label: 'Temas' } }, Pill({ label: 'Todos los temas cada vez', on: !S.recipe.turns, k: 'todos', onClick: () => { put({ turns: false }); paintWhen(); } }), Pill({ label: 'Por turnos, uno cada vez', on: S.recipe.turns, k: 'turnos', onClick: () => { put({ turns: true }); paintWhen(); } })) : null,
       s.repeat === 'week' ? h('label.mnd-hasta', 'Hasta el ', h('input', { type: 'date', value: s.untilDay, min: start.today, dataset: { k: 'hasta' }, aria: { label: `Hasta el ${dateText(s.untilDay)}` }, 'on:change': (e) => { if (e.target.value) change({ untilDay: e.target.value }); } })) : null,
       h('p.mnd-sinclase', icon('calendario', { size: 22 }), h('span', 'No salen en Navidad, Semana Santa ni fiestas. ', TextButton('Añade las de tu cole', () => openHolidays(ctx), { dataset: { k: 'fiestas' } })))] : null));
@@ -48,13 +57,14 @@ export function openOptions(M, { field = null, error = null } = {}) {
     if (v === 'now') M.setSchedule(null); else { const s = S.schedule ?? base(); M.setSchedule({ ...s, repeat: v, days: v === 'once' ? s.days.slice(0, 1) : s.days }); if (S.thenRest) S.thenRest = false; }
     M.refresh(); paintWhen();
   } });
-  if (!editing && !S.rest && !S.onlyNext) paintWhen();
+  const plans = control.plansOn() && !editing && !S.rest && !S.onlyNext;       // «Deberes que salen solos», en el Panel del profe
+  if (plans) paintWhen();
   const wholeClass = S.recipe.audience.kind === 'class';
   const content = [
     Field('altavoz-voz', 'Una nota tuya', area, h('p.mnd-pista', wholeClass ? 'La ve toda la clase.' : 'La ve quien los recibe.', left), noteWrong),
     S.rest ? null : Field('editar', 'Título', title),
-    editing || S.rest || S.onlyNext ? null : Field('reloj', '¿Cuándo salen?', when),
-    editing ? null : Switch({ checked: S.recipe.goal, label: 'El globo de la clase', sub: 'Se llena con lo que hace toda la clase. Premio para cada persona al llenarlo.', onChange: (goal) => put({ goal }) }),
+    plans ? Field('reloj', '¿Cuándo salen?', when) : null,
+    editing || !control.globeOn() ? null : Switch({ checked: S.recipe.goal, label: 'El globo de la clase', sub: 'Se llena con lo que hace toda la clase. Premio para cada persona al llenarlo.', onChange: (goal) => put({ goal }) }),
     Switch({ checked: S.recipe.fixes, label: 'Repasar los fallos al acabar', sub: 'Otra pregunta parecida, si la hay. No cambia lo que sacaron a la primera.', onChange: (fixes) => put({ fixes }) }),
     Switch({ checked: S.recipe.repeatable, label: 'Se pueden repetir', sub: 'Cuenta la primera vez; las demás las ves al lado.', onChange: (repeatable) => put({ repeatable }) }),
   ];

@@ -6,6 +6,7 @@ import { createRecipe } from './assignments/recipe.js';
 import { createBuild } from './assignments/build.js';
 import * as tailor from './assignments/tailor.js';
 import { createTexts } from './assignments/texts.js';
+import { createWords } from './assignments/words.js';
 import { createManage } from './assignments/manage.js';
 import { createPlans } from './assignments/plans.js';
 import * as calendar from './assignments/calendar.js';
@@ -27,7 +28,7 @@ import { createCsv } from './assignments/csv.js';
 
 const FACTORIES = {
   access: createAccess, texts: createTexts, calc: createCalc,
-  recipe: createRecipe, build: createBuild, manage: createManage, plans: createPlans, search: createSearch, start: createStart, subgroups: createSubgroups,
+  recipe: createRecipe, build: createBuild, words: createWords, manage: createManage, plans: createPlans, search: createSearch, start: createStart, subgroups: createSubgroups,
   play: createPlay, finish: createFinish, student: createStudent, review: createReview, goal: createGoal, notices: createNotices,
   report: createReport, people: createPeople, board: createBoard, csv: createCsv,
 };

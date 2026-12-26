@@ -191,6 +191,10 @@ planetas que puede jugar) solo a los profes; `ownedPacks` sigue siendo lo suyo.
 - En lo demás no hay carteles: ni candados ni «Te faltan…». Lo no hecho sigue con sus estrellas vacías y sus 0/20, y el botón de jugar propone lo primero sin hacer.
 - **No se celebra que se abra**: ni al entrar por primera vez, ni al activar la cuenta, ni al terminar un crucigrama. Lo que se gana de verdad (nivel, logros, estrellas, marcos) se celebra como siempre.
 
+- **Deberes** (`docs/DEBERES.md` §11.1): dos interruptores, los dos **apagados de salida**: **«Deberes que salen solos»** (`plans`) y **«El globo de la clase»** (`globe`). Apagados no se ven en ninguna pantalla ni en la
+  Ayuda y no corre nada: programar contesta 403 `locked`, `reason: 'plans_off'`. Al apagar, los programados se quedan parados sin perderse; al encender, ninguno sale atrasado: los de cada semana esperan a su
+  próximo día y los de un solo día piden otra fecha. Lo que un globo ya ha dado se queda. Mandar deberes no se puede apagar.
+
 ## 2. Constantes (`shared/constants.js` → `CONTROL`)
 
 `switchableModes [...], switchableDifficulties [2,3,4], packPriceMax 5000, packPriceDefault 500, storeMinQuestions 10, giftMax 500,
@@ -199,8 +203,9 @@ mucho», comportamiento «Buen comportamiento», ayuda «Ayudar a los demás», 
 
 ## 3. Datos
 
-- `app_kv` clave `teacher:control` = JSON `{ packsOff: [id], modesOff: [id], difficultiesOff: [d], soundsOff: bool, messagesOn: bool, updatedAt, updatedBy (userId), unlocksDay }`.
-  `messagesOn` («Mensajes escritos por los alumnos», `docs/CRUCIGRAMAS.md` §12) es el único que nace **apagado**: solo lo enciende un `true` guardado. Encenderlo no basta para escribir: cada alumno necesita además el visto bueno de su profe
+- `app_kv` clave `teacher:control` = JSON `{ packsOff: [id], modesOff: [id], difficultiesOff: [d], soundsOff: bool, messagesOn: bool, plansOn: bool, globeOn: bool, plansSince, updatedAt, updatedBy (userId), unlocksDay }`.
+  `plansOn` y `globeOn` (§1.2, Deberes) nacen apagados; `plansSince` es cuándo se encendieron los programados por última vez: lo que tocaba antes no sale.
+  `messagesOn` («Mensajes escritos por los alumnos», `docs/CRUCIGRAMAS.md` §12) también nace **apagado**: solo lo enciende un `true` guardado. Encenderlo no basta para escribir: cada alumno necesita además el visto bueno de su profe
   en la clase. Al encenderlo se abre la lista de quienes lo esperan.
   En memoria al arrancar (sin `soundsOff`, de una versión anterior, están encendidas); ids desconocidos se ignoran (los de planetas se conservan guardados, por si el planeta vuelve; si no quedara ningún gratis
   encendido, se encienden todos los gratis). `unlocksDay`: último día en que se encendió un planeta de los que se consiguen jugando. `app_kv` `daily:questions` = `{ day, ids }` del reto (solo el día en curso).
@@ -225,8 +230,8 @@ mucho», comportamiento «Buen comportamiento», ayuda «Ayudar a los demás», 
 Errores con la forma habitual. Todo `/api/teacher` exige sesión y cuenta de profe.
 
 - `GET /api/teacher/control` → `{ packs: [{ id, name, subject, emoji, colors, style, unlock, free, on, owners }], modes: [{ id, on }],
-  difficulties: [{ d, on, locked }], sounds: bool, messages: bool, storePacks: [StorePack], updatedAt, updatedBy (apodo|null) }`
-- `PATCH /api/teacher/control` `{ packs?: { [id]: bool }, modes?: { [id]: bool }, difficulties?: { [d]: bool }, sounds?: bool, messages?: bool }` → lo mismo que GET. Solo toca las
+  difficulties: [{ d, on, locked }], sounds: bool, messages: bool, plans: bool, globe: bool, storePacks: [StorePack], updatedAt, updatedBy (apodo|null) }`
+- `PATCH /api/teacher/control` `{ packs?: { [id]: bool }, modes?: { [id]: bool }, difficulties?: { [d]: bool }, sounds?: bool, messages?: bool, plans?: bool, globe?: bool }` → lo mismo que GET. Solo toca las
   claves enviadas (dos profes a la vez no se pisan). Sin cambios = 200 sin aviso.
 - `PATCH /api/teacher/store-packs/:id` `{ on }` → `{ pack: StorePack }` (cualquier profe; 404 si nunca se ha publicado).
 - `PUT /api/custom-packs/:id/store` `{ on, price }` → `{ pack }` (solo el autor). Los resúmenes de `/api/custom-packs` llevan
@@ -241,7 +246,7 @@ Errores con la forma habitual. Todo `/api/teacher` exige sesión y cuenta de pro
 - `POST /api/adults/accounts/passwords/view` `{ userIds }` → `{ accounts: [{ id, username, alias, password }], unavailable: [{ id, reason }] }`
 - `POST /api/adults/accounts/passwords` `{ userIds }` → `{ created: [id], kept: [id], failed: [{ id, reason }] }` (detalle en docs/API.md §17.2).
 - `game` y `summary` de las partidas individuales llevan `teacherPacks: [{ id, name, emoji, colors, style }]`: el alumno puede jugar uno que no sale en su lista.
-- **Para todos**: `GET /api/me` lleva `control: { packsOff, modesOff, difficultiesOff, soundsOff, messagesOn }` y `notices.gifts: [{ id, coins, reason }]`. `GET /api/packs`
+- **Para todos**: `GET /api/me` lleva `control: { packsOff, modesOff, difficultiesOff, soundsOff, messagesOn, plansOn, globeOn }` y `notices.gifts: [{ id, coins, reason }]`. `GET /api/packs`
   marca cada planeta con `off: bool` (los apagados que no son tuyos no salen, salvo al profe; sin sesión no salen los apagados) y añade
   `teacherPacks: [{ ...StorePack sin owners, owned, off }]`. `GET /api/shop` añade `teacherPacks` (los encendidos + los tuyos) con `price` (número de monedas), `canAfford`,
   `state` (`owned` | `buyable`). Se compra con `POST /api/shop/buy` `{ kind: 'pack', id: 'custom:N' }`. `GET /api/online` ya devuelve solo lo usable y `options.modes.<id>` con `on`
@@ -254,7 +259,7 @@ Errores con la forma habitual. Todo `/api/teacher` exige sesión y cuenta de pro
 
 - **`#/panel` Panel del profe** (solo profe; un alumno que entra ve la pantalla normal de «no es para ti» y va a Inicio). A un clic desde Inicio.
   Reúne: Planetas (rejilla con interruptores, buscador, «Encender todos», aviso de que apagar no quita nada), Modos y dificultades
-  (interruptores con una frase de qué cambia) y Paquetes en la tienda (los de todos los profes). Sin accesos a otras pantallas (lo pidió el dueño):
+  (interruptores con una frase de qué cambia), Deberes (los dos de §1.2) y Paquetes en la tienda (los de todos los profes). Sin accesos a otras pantallas (lo pidió el dueño):
   Mis clases está en Inicio, Modo clase en Online, Mis paquetes en Jugar y Cuentas en la Zona de adultos. Los cambios se guardan al pulsar, con confirmación visible y vuelta atrás si falla.
 - **Resto del juego**: lo apagado desaparece o sale en gris según §1.1; ninguna tarjeta, enlace, banda de «Continuar», misión o texto de ayuda
   lleva a algo apagado; una pantalla abierta cuando el profe apaga algo se actualiza sola sin romper lo que se está haciendo.

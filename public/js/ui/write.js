@@ -38,7 +38,7 @@ export function WriteBox(o = {}) {
   const good = h('p.fmt-write__good');
   const wait = h('p.fmt-write__wait', glyph('speak'), h('span', 'Se escribe en cada pantalla'));
   const pad = h('div.fmt-pad', { role: 'group', aria: { label: 'Teclado de números' } }, KEYPAD.map((k) => {
-    const b = h('button', { type: 'button', class: ['fmt-key', k === '0' ? 'fmt-key--zero' : null, k in KEY_NAMES ? 'fmt-key--fn' : null], aria: { label: KEY_NAMES[k] ?? k }, 'on:click': () => press(k) },
+    const b = h('button', { type: 'button', dataset: { tecla: k }, class: ['fmt-key', k === '0' ? 'fmt-key--zero' : null, k in KEY_NAMES ? 'fmt-key--fn' : null], aria: { label: KEY_NAMES[k] ?? k }, 'on:click': () => press(k) },
       k === 'back' ? glyph('backspace') : k === '-' ? '−' : k);
     b.addEventListener('pointerdown', (e) => { if (document.activeElement === input) e.preventDefault(); });    // el campo no pierde el cursor
     return b;

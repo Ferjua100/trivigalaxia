@@ -1,0 +1,25 @@
+/* Un crucigrama para toda la clase, en el proyector (docs/DEBERES.md §13.7). El tablero es el de siempre, que se mide en rem: aquí se agranda entero
+   con --z para leerse desde el fondo, y las casillas llenan la pantalla. --t es la lupa: crecen la pista y las ayudas. */
+.pzc { --z: clamp(1, min(100vh / 720px, 100vw / 1280px), 3); --t: 1; position: fixed; inset: 0; z-index: 1; max-width: none; margin: 0; padding: 0; overflow: hidden; background: #0E3540; color: #fff; }
+.pzc > .cru-partida { zoom: var(--z); height: 100%; box-sizing: border-box; }
+/* aquí manda el tablero: la pista y las teclas se quedan con dos quintos */
+@media (min-width: 60rem) and (min-aspect-ratio: 5/4) { .pzc > .cru-partida { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); } .pzc .cru-bandeja { --celda: min(calc((100cqw - 2 * var(--margen)) / var(--cols)), calc((100cqh - 2 * var(--margen) - 1.1rem - var(--pie, 0rem)) / var(--filas)), 5.4rem); } }
+.pzc .cru-celda { cursor: pointer; }
+/* cabecera */
+.pzc .cru-cabecera__titulo { margin: 0; font-size: 1.5rem; text-shadow: 0 1px 4px rgba(0, 0, 0, .55); } .pzc .cru-cabecera { gap: .7rem; }
+.pzc__van { padding: .35rem .9rem .42rem; border-radius: 99px; background: rgba(0, 0, 0, .42); font: 600 1.15rem/1.1 var(--font-display); font-variant-numeric: tabular-nums; white-space: nowrap; } .pzc__van:empty { display: none; }
+/* la pista, para leerla entre todos */
+.pzc .cru-pista__texto { font-size: calc(1.45rem * var(--t)); line-height: 1.22; } .pzc .cru-pista { --letras: 0; } .pzc .cru-pista__papel { max-height: calc(15rem * var(--t)); }
+/* ayudas: sin límite y sin bolsa; las pide la clase */
+.pzc__ayudas.cru-ayudas { display: flex; justify-content: center; gap: .5rem; }
+.pzc__ayuda { appearance: none; flex: 1 1 0; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: .45rem; padding: .35rem .6rem; border: 0; border-radius: 1rem; background: linear-gradient(180deg, #FFF9E8, #F5E3B8); color: #4A2E12; box-shadow: 0 .22rem 0 #9A5F00; font: 600 1rem/1.05 var(--font-display); cursor: pointer; }
+.pzc__ayuda[hidden] { display: none; } .pzc__ayuda > span { flex: none; width: 1.9rem; height: 1.9rem; } .pzc__ayuda svg { display: block; width: 100%; height: 100%; }
+.pzc__ayuda:active { transform: translateY(.14rem); } .pzc__ayuda:disabled { opacity: .5; cursor: default; } .pzc__ayuda:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.high-contrast .pzc__ayuda { background: #fff; color: #000; box-shadow: 0 0 0 2px #000; }
+/* el final */
+.pzc .es-terminado > .cru-teclado { display: none; }
+.pzc .pzc__fin { pointer-events: auto; } /* con todo hecho, el tablero bloquea lo de debajo */
+.pzc__fin { display: grid; justify-items: center; gap: .9rem; padding: 1.1rem 1.4rem 1.3rem; border-radius: 1.5rem; background: rgba(10, 8, 40, .72); text-align: center; } .pzc__fin p { margin: 0; font: 600 1.7rem/1.1 var(--font-display); } .pzc__fin > div { display: flex; flex-wrap: wrap; justify-content: center; gap: .7rem; }
+.pzc > .cru-secreta { zoom: var(--z); }
+.pzc__espera { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; font: 600 var(--fs-xl)/1.2 var(--font-display); } .pzc__vacia { height: 100%; display: grid; place-content: center; padding: 1rem; overflow-y: auto; }
+@media (max-width: 36rem) { .pzc .cru-cabecera__titulo { font-size: 1.1rem; } .pzc__ayuda { font-size: .92rem; padding-inline: .35rem; } .pzc__ayuda > span { display: none; } .pzc .cru-pista__texto { font-size: calc(1.1rem * var(--t)); } }

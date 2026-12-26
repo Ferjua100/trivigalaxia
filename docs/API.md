@@ -5259,7 +5259,7 @@ deberes de otro profe «no existen» (`404 not_found`). Hacer cambios tiene un l
 
 Hacer los deberes es una partida individual del modo `homework` (§21.3).
 
-**Deberes nuevos** (`/api/assignments`, modo de partida `assignment`): las 43 rutas, con sus formas, están en [`docs/DEBERES.md`](DEBERES.md) §7, y un
+**Deberes nuevos** (`/api/assignments`, modo de partida `assignment`): las 49 rutas, con sus formas, están en [`docs/DEBERES.md`](DEBERES.md) §7, y un
 ejemplo de cada una en `tests/fixtures/deberes-api.json`. Estas de aquí siguen para los deberes ya mandados y para las pestañas que se
 quedaron abiertas con la versión anterior. Los dos salen juntos en `GET /api/assignments/mine` y en la insignia `homeworkPending`.
 
@@ -5396,7 +5396,7 @@ Todas las rutas necesitan sesión y **cuenta de profe en cada petición**. Hacer
   {"id":"dinosaurios","name":"Planeta Rex","subject":"Dinosaurios y prehistoria","emoji":"🦖","colors":["#A7C957","#6A994E","#BC4749"],"style":"lava","unlock":{"type":"gems","price":40},"free":false,"on":false,"owners":0}],
  "modes":[{"id":"timeattack","on":false},{"id":"survival","on":true},{"id":"adventure","on":true},{"id":"daily","on":true},{"id":"review","on":true},{"id":"quick","on":true},{"id":"private","on":true},{"id":"wheel","on":true}],
  "difficulties":[{"d":1,"on":true,"locked":true},{"d":2,"on":true,"locked":false},{"d":3,"on":true,"locked":false},{"d":4,"on":false,"locked":false}],
- "sounds":true,
+ "sounds":true,"messages":false,"plans":false,"globe":false,
  "storePacks":[{"id":2,"packId":"custom:2","name":"Nuestro pueblo","description":"","emoji":"⭐","colors":["#6C4DF6","#3A1C71","#FFD166"],"style":"spots","questionCount":12,"questionCounts":{"1":12,"2":0,"3":0},"price":100,"on":true,"owners":1,"author":"ProfePrueba","mine":true}],
  "updatedAt":"2026-12-22T19:13:59.218Z","updatedBy":"ProfePrueba"}
 ```
@@ -5409,12 +5409,13 @@ Todas las rutas necesitan sesión y **cuenta de profe en cada petición**. Hacer
 | `modes[]` | los modos que se pueden apagar (`CONTROL.switchableModes`); `wheel` es la ruleta. Partida rápida, deberes y modo clase no se apagan |
 | `difficulties[]` | `locked: true` en Fácil: siempre está encendida |
 | `sounds` | `true` = las preguntas con sonido están encendidas (por defecto). Se cambia con `{"sounds": false}` |
+| `messages`, `plans`, `globe` | nacen apagados: mensajes escritos por los alumnos · «Deberes que salen solos» · «El globo de la clase» (docs/DEBERES.md §11.1) |
 | `storePacks[]` | paquetes de todos los profes que están o han estado en la tienda (CONTROL.md §1.3), del primero que se publicó al último: `on`, `price`, `owners` (alumnos que lo tienen), `author` y `mine` (es de quien pregunta) |
 | `updatedAt`, `updatedBy` | último cambio de verdad y apodo de quien lo hizo; `null` si nunca se ha tocado nada o esa cuenta ya no existe |
 
 ### `PATCH /api/teacher/control`
 
-Cuerpo: `{ "packs"?: { "<id>": true|false }, "modes"?: { "<id>": true|false }, "difficulties"?: { "2"|"3"|"4": true|false }, "sounds"?: true|false }`. Solo cambia
+Cuerpo: `{ "packs"?: { "<id>": true|false }, "modes"?: { "<id>": true|false }, "difficulties"?: { "2"|"3"|"4": true|false }, "sounds"?, "messages"?, "plans"?, "globe"?: true|false }`. Solo cambia
 las claves enviadas (dos profes a la vez no se pisan), **todo o nada**, y devuelve lo mismo que el `GET`. Si nada cambia de verdad,
 responde 200 igualmente y no avisa a nadie.
 

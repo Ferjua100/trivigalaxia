@@ -29,6 +29,7 @@ const WHY = {
   pack_off: (name) => (name ? `«${name}» está apagado` : 'uno de sus temas está apagado'),
   not_enough: () => 'ya han salido todas las preguntas de ese tema', crossword_off: () => 'ahora mismo no hay crucigramas', calc_unavailable: () => 'las cuentas todavía no están listas',
   group_gone: () => 'esa clase ya no está', max_assignments: () => `la clase ya tiene ${ASSIGNMENTS.perGroup} deberes`, missed: () => 'el juego estaba apagado a su hora y ya se ha pasado la fecha',
+  switched_off: () => 'a su hora estaban apagados en el Panel del profe',
   nobody: () => 'ya no queda nadie a quien mandárselos', error: () => 'algo ha fallado al prepararlos',
 };
 const REASONS = { not_enough_questions: 'not_enough', stale_question: 'not_enough', pack_off: 'pack_off', difficulty_off: 'pack_off', mode_off: 'crossword_off', crossword_off: 'crossword_off', calc_unavailable: 'calc_unavailable', max_assignments: 'max_assignments', nobody: 'nobody' };
@@ -46,9 +47,13 @@ export function createPlans(ctx, parts) {
     oldestAuto: db.prepare("SELECT id FROM assignment_plans WHERE teacher_id = ? AND kind = 'draft' AND auto_group IS NOT NULL ORDER BY updated_at, id LIMIT 1").pluck(),
     insert: db.prepare('INSERT INTO assignment_plans (teacher_id, kind, title, recipe, auto_group, created_at, updated_at) VALUES (@teacherId, @kind, @title, @recipe, @autoGroup, @now, @now)'),
     update: db.prepare('UPDATE assignment_plans SET title = @title, recipe = @recipe, repeat = @repeat, days = @days, at_time = @at, next_at = @nextAt, until_day = @untilDay, runs = @runs, prepared = @prepared, state = @state, problem = @problem, auto_group = @autoGroup, updated_at = @updatedAt WHERE id = @id'),
+    // Solo si nadie lo ha movido mientras tanto: puede haber dos servidores a la vez durante una actualización
+    stop: db.prepare("UPDATE assignment_plans SET state = 'stuck', next_at = NULL, problem = @problem, updated_at = @now WHERE id = @id AND state = 'on' AND next_at = @nextAt"),
     remove: db.prepare('DELETE FROM assignment_plans WHERE id = ?'),
     oldDrafts: db.prepare("DELETE FROM assignment_plans WHERE kind = 'draft' AND auto_group IS NOT NULL AND updated_at < ?"),
     oldDone: db.prepare("DELETE FROM assignment_plans WHERE kind = 'schedule' AND state = 'done' AND updated_at < ?"),
+    mates: db.prepare('SELECT user_id FROM class_group_members WHERE group_id = ?').pluck(),
+    sent: db.prepare('SELECT 1 FROM assignments WHERE plan_id = ? AND plan_day = ? LIMIT 1').pluck(),
     teacher: db.prepare('SELECT is_teacher FROM users WHERE id = ?').pluck(),
     people: db.prepare('SELECT COUNT(*) FROM class_group_members WHERE group_id = ?').pluck(),
     // Las dos últimas tandas ya vencidas: ¿las ha empezado alguien? (§12.1)
@@ -56,6 +61,9 @@ export function createPlans(ctx, parts) {
         OR EXISTS (SELECT 1 FROM assignments o JOIN assignment_tasks k ON k.assignment_id = o.id JOIN assignment_work w ON w.task_id = k.id WHERE o.plan_id = a.plan_id AND o.plan_day = a.plan_day) AS begun
       FROM assignments a WHERE a.plan_id = ? AND a.due_day < ? GROUP BY a.plan_day ORDER BY a.plan_day DESC LIMIT 2`),
   };
+  const { control } = ctx.services;
+  /** «Deberes que salen solos», en el Panel del profe (§11.1). Apagado: no sale ninguno, no se ven y no se pueden tocar; se quedan guardados como estaban. */
+  const isOn = () => control.isPlansOn();
   const today = () => gameDay(ctx.now()), local = () => spainTime(ctx.now());
 
   // ───────── días sin clase (§12.3) ─────────
@@ -102,8 +110,10 @@ export function createPlans(ctx, parts) {
 
   /** La receta de la tanda que toca, con las preguntas ya elegidas. Lanza si no se puede. */
   function choose(plan, day, groupIds) {
-    const user = { id: plan.teacherId }, recipe = parseJson(plan.recipe, {}), units = turnsOf(recipe), tasks = units[plan.runs % units.length].map((task) => ({ ...task, pool: null }));
-    const view = parts.build.previewOf(user, { ...recipe, groupIds, tasks, seed: seedOf(plan, day), people: {}, tailored: recipe.tailored }, { groupId: groupIds[0], fresh: FRESH_MS });
+    const user = { id: plan.teacherId }, recipe = parseJson(plan.recipe, {}), units = turnsOf(recipe), seed = seedOf(plan, day);
+    // Con una palabra secreta, cada semana otras palabras y otras pistas: la semilla es la del día, no la de la receta
+    const tasks = units[plan.runs % units.length].map((task) => (task.kind !== 'crossword' ? { ...task, pool: null } : 'seed' in task ? { ...task, seed } : task));
+    const view = parts.build.previewOf(user, { ...recipe, groupIds, tasks, seed, people: {}, tailored: recipe.tailored }, { groupId: groupIds[0], fresh: FRESH_MS });
     return { ...view, people: null };
   }
   /** Las clases y la gente que quedan. A quien ya no esté se le quita sin decir nada (§12.1). */
@@ -152,10 +162,13 @@ export function createPlans(ctx, parts) {
   /** Plan (§7.1). `quiet`: las dos últimas tandas no las ha hecho nadie. */
   function toPlan(plan, names) {
     const recipe = parseJson(plan.recipe, {}), prepared = parseJson(plan.prepared, null), auto = plan.kind === 'schedule';
+    // Al abrir uno guardado o a medias, quien ya no está en la clase se quita y se dice cuántos eran
+    const chosen = recipe.audience?.userIds ?? [], here = chosen.length && !auto ? new Set(sql.mates.all(recipe.groupIds?.[0] ?? 0)) : null, left = here ? chosen.filter((id) => !here.has(id)).length : 0;
+    if (left) recipe.audience.userIds = chosen.filter((id) => here.has(id));
     return {
-      id: plan.id, kind: plan.kind, title: plan.title || recipe.title || parts.build.titleFor(recipe), recipe, groupNames: (recipe.groupIds ?? []).map((id) => names.get(id)).filter(Boolean),
+      id: plan.id, kind: plan.kind, title: plan.title || recipe.title || (recipe.tasks?.length && recipe.tasks.every(({ kind }) => kind === 'mistakes') ? 'Sus fallos' : parts.build.titleFor(recipe)), recipe, groupNames: (recipe.groupIds ?? []).map((id) => names.get(id)).filter(Boolean),
       repeat: plan.repeat, days: readDays(plan.days), at: plan.at, nextAt: auto && plan.state === 'on' ? plan.nextAt : null, nextDue: auto && plan.state === 'on' && plan.nextAt ? dueOf(plan.nextAt.slice(0, 10), weekdayDue(recipe), holidaysOf(plan.teacherId)) : null,
-      untilDay: plan.untilDay, state: plan.state, problem: problemOf(plan), prepared: auto && plan.state === 'on' ? prepared?.view ?? null : null, quiet: auto && isQuiet(plan), auto: plan.autoGroup !== null, updatedAt: toIso(plan.updatedAt),
+      untilDay: plan.untilDay, state: plan.state, problem: problemOf(plan), prepared: auto && plan.state === 'on' ? prepared?.view ?? null : null, quiet: auto && isQuiet(plan), auto: plan.autoGroup !== null, left, updatedAt: toIso(plan.updatedAt),
     };
   }
   const namesOf = (userId) => new Map(ctx.services.groups.list(userId).map(({ id, name }) => [id, name]));
@@ -163,7 +176,7 @@ export function createPlans(ctx, parts) {
 
   /** Los de esa clase. Los guardados valen para todas; los de una clase que ya no está salen en todas, para poder arreglarlos o quitarlos. */
   function list(user, { kind = null, groupId = null } = {}) {
-    const names = namesOf(user.id), rows = sql.ofTeacher.all({ teacherId: user.id, kind });
+    const names = namesOf(user.id), rows = sql.ofTeacher.all({ teacherId: user.id, kind }).filter((plan) => plan.kind !== 'schedule' || isOn());
     const here = (plan) => { const ids = (parseJson(plan.recipe, {}).groupIds ?? []).filter((id) => names.has(id)); return groupId === null || plan.kind === 'kept' || !ids.length || ids.includes(groupId); };
     return { plans: rows.filter(here).map((plan) => toPlan(plan, names)) };
   }
@@ -209,6 +222,7 @@ export function createPlans(ctx, parts) {
 
   function create(user, input) {
     const { kind, recipe, title, auto } = v.object(input), type = v.oneOf(kind, 'qué guardas', ['draft', 'kept', 'schedule'], { field: 'kind' });
+    if (type === 'schedule') control.assertPlans();
     const id = ctx.tx(() => {
       if (type === 'draft') {
         const clean = parts.recipe.check(user, recipe, { draft: true }), groupId = clean.groupIds[0] ?? null, own = auto === false || groupId === null ? null : groupId, now = ctx.now();
@@ -234,6 +248,7 @@ export function createPlans(ctx, parts) {
   function update(user, id, changes) {
     ctx.tx(() => {
       let plan = { ...sql.one.get(id), updatedAt: ctx.now() };
+      if (plan.kind === 'schedule') control.assertPlans();
       const given = (...keys) => keys.some((key) => changes[key] !== undefined);
       if (!given('recipe', 'title', 'repeat', 'days', 'at', 'untilDay', 'paused', 'skipNext', 'prepared')) throw errors.validation('No has cambiado nada.');
       const auto = plan.kind === 'schedule';
@@ -291,7 +306,7 @@ export function createPlans(ctx, parts) {
     if (!late) {
       const { tasks, seed, title, note } = saved.view?.recipe ?? choose(plan, turn.planDay, recipe.groupIds).recipe;
       const clean = parts.recipe.check(user, { ...recipe, title, note, tasks, seed, people: {} }, { schedule: true });
-      const sent = clean.groupIds.map((groupId) => parts.manage.sendTo(user, { ...clean, due: { day } }, { groupId, plan: { id: plan.id, day: turn.planDay }, visibleAt: ctx.now(), strict: false, fresh: FRESH_MS })).filter(Boolean);
+      const shared = {}, sent = clean.groupIds.map((groupId) => parts.manage.sendTo(user, { ...clean, due: { day } }, { groupId, plan: { id: plan.id, day: turn.planDay }, visibleAt: ctx.now(), strict: false, fresh: FRESH_MS, shared })).filter(Boolean);
       if (!sent.length) throw reasonError('nobody', 'No queda nadie a quien mandárselos.');
     }
     const next = { ...plan, runs: plan.runs + (late ? 0 : 1), updatedAt: ctx.now() };
@@ -311,23 +326,54 @@ export function createPlans(ctx, parts) {
     ctx.log.error(`fallo mandando el programado ${plan.id}:`, err);
     return { code: 'error' };
   }
-  /** Lo que ya tocaba. Uno que falla se queda parado y dice por qué; los demás salen. */
-  function runDue() {
-    const now = local();
-    for (const plan of sql.due.all(now)) {
-      try { ctx.tx(() => launch(plan, now)); } catch (err) {
-        try { save({ ...plan, state: 'stuck', nextAt: null, problem: JSON.stringify(whyNot(plan, err)), updatedAt: ctx.now() }); } catch (again) { ctx.log.error(`fallo parando el programado ${plan.id}:`, again); }
-      }
+  /**
+   * Lo que tocaba con el interruptor apagado no sale con retraso: los de cada semana esperan a su próximo día; los de un solo día se paran y lo dicen.
+   * Se mira al encenderlo y en cada repaso, por si el servidor se cayó justo entonces.
+   */
+  function skipMissed() {
+    const since = spainTime(control.plansSince());
+    for (const plan of sql.due.all(since)) {
+      if (plan.nextAt >= since) continue;
+      const updatedAt = ctx.now();
+      if (plan.repeat === 'once') sql.stop.run({ id: plan.id, nextAt: plan.nextAt, problem: JSON.stringify({ code: 'switched_off' }), now: updatedAt });
+      else save(schedule({ ...plan, updatedAt }, { keepView: true }));
+    }
+  }
+  control.onChange(() => { if (isOn()) ctx.tx(skipMissed); });
+
+  /** Otro servidor tiene la base ocupada o ya ha mandado esa tanda: no es un fallo de los deberes, y se vuelve a mirar en 30 segundos. */
+  const isOther = (err) => /^SQLITE_(BUSY|LOCKED)/.test(String(err?.code));
+  const claim = db.transaction((id, nextAt, now) => {
+    const plan = sql.one.get(id);
+    if (plan?.kind === 'schedule' && plan.state === 'on' && plan.nextAt === nextAt && isOn()) launch(plan, now);
+  });
+  /** Esa tanda ya salió (el reloj del servidor ha vuelto atrás, o la mandó otro): se pasa a la siguiente sin repetirla. @returns {boolean} si de verdad había salido */
+  const already = (plan) => ctx.tx(() => {
+    const now = sql.one.get(plan.id), day = parseJson(plan.prepared, {})?.day ?? plan.nextAt.slice(0, 10);
+    if (!now || now.nextAt !== plan.nextAt) return true;
+    if (!sql.sent.get(plan.id, day)) return false;
+    save(plan.repeat === 'once' ? { ...now, state: 'done', nextAt: null, prepared: null, updatedAt: ctx.now() } : schedule({ ...now, updatedAt: ctx.now() }, { after: day }));
+    return true;
+  });
+  /** Uno que ya tocaba. Si falla, se queda parado y dice por qué. Se vuelve a leer DENTRO, con la base ya cogida. */
+  function runOne(plan, now) {
+    try { claim.immediate(plan.id, plan.nextAt, now); } catch (err) {
+      if (isOther(err)) return;
+      if (err?.code === 'SQLITE_CONSTRAINT_UNIQUE' && already(plan)) return;
+      try { sql.stop.run({ id: plan.id, nextAt: plan.nextAt, problem: JSON.stringify(whyNot(plan, err)), now: ctx.now() }); } catch (again) { if (!isOther(again)) ctx.log.error(`fallo parando el programado ${plan.id}:`, again); }
     }
   }
 
   let lastDay = null;
   const safely = (what, fn) => { try { fn(); } catch (err) { if (err?.code !== 'not_implemented') ctx.log.error(`fallo en el repaso de los deberes (${what}):`, err); } };
   /** Cada 30 segundos: manda lo que toque y avisa. En el primer repaso y en el primero de cada día, además: el globo, los borradores viejos y los textos sin usar. */
-  function tick() {
-    const day = today();
+  function* steps() {
+    const day = today(), now = local();
     if (lastDay === null) safely('quien entró', () => parts.manage.repair());
-    safely('programados', runDue);
+    let due = [];
+    if (isOn()) safely('programados', () => { ctx.tx(skipMissed); due = sql.due.all(now); });
+    for (const plan of due) { yield; safely('programados', () => runOne(plan, now)); }
+    if (due.length) yield;
     safely('avisos', () => parts.manage.announce());
     if (lastDay === day) return;
     lastDay = day;
@@ -335,11 +381,21 @@ export function createPlans(ctx, parts) {
     safely('borradores', () => { sql.oldDrafts.run(ctx.now() - ASSIGNMENTS.autoDraftDays * DAY_MS); sql.oldDone.run(ctx.now() - DONE_DAYS * DAY_MS); });
     safely('textos', () => parts.texts.sweep());
   }
+  const tick = () => { for (const step of steps()) void step; };
+  /** El repaso de verdad: entre un programado y otro contesta a los demás, para no frenar una partida en directo. */
+  let walking = null, closed = false;
+  function walk() {
+    if (closed) return;
+    walking ??= steps();
+    let done = true;
+    try { ({ done } = walking.next()); } catch (err) { ctx.log.error('fallo en el repaso de los deberes:', err); }
+    if (done) walking = null; else setImmediate(walk);
+  }
   if (ctx.config.NODE_ENV !== 'test') {                         // en las pruebas se llama a mano, con su propio reloj
-    const first = setTimeout(tick, FIRST_MS), timer = setInterval(tick, EVERY_MS);
+    const start = () => { if (!walking) walk(); }, first = setTimeout(start, FIRST_MS), timer = setInterval(start, EVERY_MS);
     first.unref();
     timer.unref();
-    ctx.registry.onClose(() => { clearTimeout(first); clearInterval(timer); });
+    ctx.registry.onClose(() => { closed = true; clearTimeout(first); clearInterval(timer); });
   }
 
   return { list, create, update, remove, holidays, setHolidays, tick, holidaysOf, saveDraft };

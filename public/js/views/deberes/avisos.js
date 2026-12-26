@@ -29,7 +29,8 @@ function tell() {
   const where = place();
   if (where === 'path') return;
   waiting = null; seen(notice);
-  if (where === 'agenda' && notice.kind !== 'globe') return;
+  // Ya se ve en la agenda o en el recuadro de Inicio: repetirlo encima solo tapa
+  if (notice.kind !== 'globe' && (where === 'agenda' || document.querySelector('.dbr-recuadro:not([hidden])'))) return;
   const { text, go, later } = noticeText(notice, today());
   const to = notice.kind === 'tomorrow' || notice.count === 1 ? `/deberes/${notice.assignmentId}` : '/deberes';
   const message = later ? h('span', text, ' ', h('button.toast__action.dbr-aviso__luego', { type: 'button', 'on:click': () => close?.() }, 'Luego')) : text;

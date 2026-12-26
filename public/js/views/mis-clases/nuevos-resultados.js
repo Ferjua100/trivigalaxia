@@ -17,6 +17,7 @@ import { actionFailed, classExit, failBox, today } from './profe-comun.js';
 import { Face, Rows, Section, SideSheet, bold, dayChoices, dayName, dot, loadStyles, names, sendSheet, undoBar } from './nuevos-piezas.js';
 
 const WATCH_MS = 15_000;
+const BOARD_FROM = 5;                         // con menos personas todavía no hay nada que repasar en la pizarra
 const EACH = [['fácil', 'fáciles'], ['media', 'medias'], ['difícil', 'difíciles'], ['de experto', 'de experto']];
 /** Los dos primeros valen para toda la clase. */
 export const SEALS = ['¡Bien hecho!', '¡Cuánto te has esforzado!', '¡Has mejorado mucho!', 'Repasa esto con calma', 'Ven a verme y lo miramos'];
@@ -24,8 +25,8 @@ const COURAGE = '¡Ánimo, empieza por una parada!';
 const STATES = { done: 'Los ha acabado', half: 'Los tiene a medias', todo: 'Aún no los ha empezado' };
 const say = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 export const finishedText = ({ done, people }) => `${done === 1 ? 'ha acabado' : 'han acabado'} ${done} de ${people}`;
-/** «Era para el miércoles 13» · «Para el viernes 15». */
-export const whenText = (one) => `${one.dueDay < today() ? 'Era para' : 'Para'} ${dayName(one.dueDay)}`;
+/** «Eran para el miércoles 13» · «Para el viernes 15». */
+export const whenText = (one) => `${one.dueDay < today() ? 'Eran para' : 'Para'} ${dayName(one.dueDay)}`;
 /** «7 fáciles y 3 medias»: lo que le ha tocado, para que se entienda su «8 de 10». */
 export function countsText(person) {
   const total = [0, 0, 0, 0];
@@ -38,6 +39,12 @@ export function fifths(questions) {
   return answers ? Math.round((5 * correct) / answers) : null;
 }
 
+/** De cuánto sale la frase. «few» (solo una o dos personas) puede ser de cuentas o de preguntas: lo dice su id. */
+export function baseText({ kind, id = '' }) {
+  if (kind === 'calc' || (kind === 'few' && id.startsWith('calc:'))) return 'Con 5 cuentas o más de cada persona, en los 30 días antes.';
+  return kind === 'concept' || kind === 'few' ? 'Con 8 respuestas o más de cada persona, en los 30 días antes.' : '';
+}
+
 export async function ResultsView(ctx) {
   await loadStyles();
   const id = Number(ctx.params.id), aid = Number(ctx.params.aid), classUrl = `/mis-clases/${id}`, url = `/assignments/${aid}`, exit = classExit(ctx, classUrl);
@@ -46,6 +53,7 @@ export async function ResultsView(ctx) {
   const header = ScreenHeader({ title: 'Deberes', back: classUrl, backLabel: 'Volver a la clase' });
   const left = h('div.dp-res__izq', Skeleton({ variant: 'card', height: '16rem' }), Skeleton({ variant: 'card', height: '6rem' })), right = h('div.dp-res__der', { hidden: true });
   const cols = h('div.dp-res__cols', left, right), el = h('section.view--wide.dp.dp-res', header, cols);
+  const togetherUrl = `#/pizarra/deberes/${aid}/crucigrama`;
   const nameOf = (userId) => people.find((one) => one.userId === userId);
 
   /* ───────── cabecera ───────── */
@@ -63,6 +71,7 @@ export async function ResultsView(ctx) {
       Rows([
         { icon: 'editar', label: 'Cambiar', sub: 'La fecha, el título, la nota…', act: 'cambiar', onClick: () => to(`cambiar=${aid}`) },
         { icon: 'recargar', label: 'Otra vez', sub: 'Unos iguales, con preguntas nuevas', act: 'otra', onClick: () => to(`otra=${aid}`) },
+        one.stops.some((stop) => stop.kind === 'crossword') ? { icon: 'crucigrama', label: 'El crucigrama, en la pizarra', sub: 'Para hacerlo juntos. No guarda nada', act: 'crucigrama-pizarra', href: togetherUrl } : null,
         one.done ? { icon: 'estrella', label: `${SEALS[1]} a la clase`, sub: 'A quienes los han acabado', act: 'esfuerzo-clase', onClick: () => { m.close(); tellAll(SEALS[1]); } } : null,
         { icon: 'descargar', label: 'Descargar', sub: 'Una hoja de cálculo, con nombres', act: 'csv', href: `/api${url}/csv`, download: '' },
         { icon: one.closed ? 'candado-abierto' : 'candado', label: one.closed ? 'Abrirlos otra vez' : 'Cerrar', sub: one.closed ? 'Se podrán volver a hacer' : 'Nadie más podrá hacerlos. Los resultados se quedan', act: 'cerrar', onClick: () => { m.close(); toggle(); } },
@@ -95,7 +104,7 @@ export async function ResultsView(ctx) {
     if (!sent) { toast.info(kept ? 'Ya tenían todos el suyo.' : 'Todavía no los ha acabado nadie.', { id: 'dp-dicho' }); return; }
     const rest = keptText(kept);
     await reloadPeople();
-    undoBar(ctx, { strong: strong ?? `Dicho a ${sent}.`, rest, onUndo: async () => { await ctx.api.post(`${url}/feedback/undo`); await reloadPeople(); } });
+    undoBar(ctx, { strong: strong ?? `Se lo has dicho a ${sent}.`, rest, onUndo: async () => { await ctx.api.post(`${url}/feedback/undo`); await reloadPeople(); } });
   }
   const tellAll = (text) => tell('done', text).catch((e) => actionFailed(ctx, e));
 
@@ -105,10 +114,10 @@ export async function ResultsView(ctx) {
   function buttons(one) {
     const send = (kind) => () => openSend(one, kind);
     const reinforce = (variant = 'primary') => Button({ label: 'Mandar un refuerzo', icon: 'anadir', variant, shine: variant === 'primary', dataset: { act: 'refuerzo' }, onClick: send('reinforce') });
-    const board = (variant = 'paper') => Button({ label: 'Repasar en la pizarra', sub: 'Sin nombres', icon: 'clase', variant, href: boardUrl(one), dataset: { act: 'pizarra' } });
+    const board = (variant = 'paper') => data.assignment.done < Math.min(BOARD_FROM, data.assignment.people) ? null : Button({ label: 'Repasar en la pizarra', sub: 'Sin nombres', icon: 'clase', variant, href: boardUrl(one), dataset: { act: 'pizarra' } });
     if (one.kind === 'pack') return [Button({ label: 'Ver qué han fallado', icon: 'ojo', dataset: { act: 'fallos' }, onClick: () => openStops(null, one) }), reinforce('paper')];
-    if (one.action === 'reinforce') return one.kind === 'few' ? [reinforce()] : [reinforce(), board()];
-    if (one.action === 'board') return [board('primary')];
+    if (one.action === 'reinforce') return one.kind === 'few' ? [reinforce()] : [reinforce(), board()].filter(Boolean);
+    if (one.action === 'board') return [board('primary')].filter(Boolean);
     if (one.action === 'challenge') return [Button({ label: 'Mandar un reto', icon: 'rayo', dataset: { act: 'reto' }, onClick: send('challenge') })];
     return [];
   }
@@ -116,7 +125,7 @@ export async function ResultsView(ctx) {
     const acts = buttons(one);
     return h('article.dp-frase', { class: { 'es-bien': one.kind === 'fine' }, dataset: { say: one.id } },
       h('div', h('h2', dot(one.text) === one.text ? bold(one.text, 'span') : [...bold(one.text, 'span'), '.']), one.why ? h('p', dot(one.why)) : null,
-        ['calc', 'few'].includes(one.kind) ? h('p.dp-frase__base', 'Con 5 cuentas o más de cada persona, este mes.') : one.kind === 'concept' ? h('p.dp-frase__base', 'Con 8 respuestas o más de cada persona, este mes.') : null, withWho(one) ? WhoBox(one) : null),
+        baseText(one) ? h('p.dp-frase__base', baseText(one)) : null, withWho(one) ? WhoBox(one) : null),
       one.sample ? h('div.dp-ejemplo', { aria: { label: `En ${one.sample.text} ponen ${one.sample.put} y es ${one.sample.is}` }, role: 'img' }, h('b', one.sample.text), h('span', 'Ponen ', h('s', one.sample.put)), h('span', 'Es ', h('strong', one.sample.is))) : null,
       acts.length ? h('footer', { class: { 'es-uno': acts.length === 1 } }, acts) : null);
   }
@@ -161,7 +170,8 @@ export async function ResultsView(ctx) {
     const head = alone ? null : h('header.dp-det__cab', h('span.dp-parada__art', { aria: { hidden: 'true' } }, paradaEl(tipoDe(itemStop(stop)))), h('div', h('h3', stop.label), h('p', finishedLine(stop))));
     if (stop.kind === 'crossword') {
       return h('section.dp-det', head, h('ul.dp-cifras', h('li', 'Estrellas: ', h('b', stop.stars.map((n, i) => (n ? `${n} con ${i}` : null)).filter(Boolean).reverse().join(' · ') || '–')), h('li', 'Ayudas por persona: ', h('b', String(stop.helps.mean).replace('.', ',')))),
-        h('ul.dp-palabras', stop.words.map((word) => h('li', h('span', h('b', word.word), h('small', word.clue)), h('span.dp-de', word.resisted ? [h('b', `${word.resisted} de ${word.people}`), word.resisted === 1 ? ' necesitó ayuda' : ' necesitaron ayuda'] : 'Les sale')))));
+        h('ul.dp-palabras', stop.words.map((word) => h('li', h('span', h('b', word.word), h('small', word.clue)), h('span.dp-de', word.resisted ? [h('b', `${word.resisted} de ${word.people}`), word.resisted === 1 ? ' necesitó ayuda' : ' necesitaron ayuda'] : 'Les sale')))),
+        Button({ label: 'Hacerlo en la pizarra', sub: 'Para toda la clase', icon: 'clase', variant: 'paper', href: togetherUrl, dataset: { act: 'crucigrama-pizarra' } }));
     }
     if (!stop.questions.length) return h('section.dp-det', head, h('p.dp-pista', 'Nadie ha contestado aún.'));
     if (stop.kind === 'calc') return h('section.dp-det', head, h('ol.dp-cuentas', stop.questions.map((op) => h('li', h('span', h('b', op.text), ' = ', h('strong', String(op.result))), h('small', op.wrong.length ? `Ponen ${names(op.wrong.map((one) => (one.answer === '' ? 'nada' : one.answer) + (one.n > 1 ? ` (${one.n})` : '')))}` : ''), h('span.dp-de', h('b', String(op.correct)), ` de ${op.answers}`)))));
@@ -187,7 +197,7 @@ export async function ResultsView(ctx) {
   }
 
   /* ───────── la lista ───────── */
-  const Folded = () => (listOpen ? null : h('button.dp-plegada', { type: 'button', dataset: { act: 'ver-lista' }, aria: { expanded: 'false' }, 'on:click': openList }, icon('ojo-off', { size: 40 }), h('span', h('b', 'Ver la lista'), h('small', 'Con nombres y aciertos. Por si estás con el proyector.')), glyph('next')));
+  const Folded = () => (listOpen ? null : h('button.dp-plegada', { type: 'button', dataset: { act: 'ver-lista' }, aria: { expanded: 'false' }, 'on:click': openList }, icon('ojo-off', { size: 40 }), h('span', h('b', 'Ver la lista'), h('small', 'Lleva nombres: ábrela sin el proyector.')), glyph('next')));
   async function needPeople() {
     if (people) return true;
     try { ({ people, who } = await ctx.api.get(`${url}/people`, { signal: ctx.signal })); return true; } catch (e) { actionFailed(ctx, e); return false; }
@@ -212,7 +222,7 @@ export async function ResultsView(ctx) {
     return h('li', { dataset: { id: one.userId } }, Face(one.avatar), h('span.dp-fila__n', h('b', one.alias), more.length ? h('small', more.join(' · ')) : null),
       h('span.dp-fila__p', one.excused ? 'No hace falta' : done && one.first ? [h('b', String(one.first.right)), ` de ${one.first.total}`] : one.status === 'half' ? 'A medias' : 'Aún no'),
       one.excused ? mini('Que los haga', 'volver', 'que-los-haga', () => patch(one, { excused: false }, `${one.alias} los tiene otra vez.`)) : done && one.fast ? mini('Otra vez', 'recargar', 'otra-vez', () => again(one))
-        : done ? mini(one.feedback ? 'Dicho' : '¡Bien!', 'estrella', 'bien', () => (one.feedback ? open() : tell([one.userId], SEALS[0], `Dicho a ${one.alias}.`).catch((e) => actionFailed(ctx, e))), !!one.feedback) : mini('Más días', 'calendario', 'mas-dias', open),
+        : done ? mini(one.feedback ? 'Dicho' : '¡Bien!', 'estrella', 'bien', () => (one.feedback ? open() : tell([one.userId], SEALS[0], `Le has dicho «${SEALS[0]}» a ${one.alias}.`).catch((e) => actionFailed(ctx, e))), !!one.feedback) : mini('Más días', 'calendario', 'mas-dias', open),
       h('button.dp-puntos', { type: 'button', dataset: { act: 'persona', k: `puntos-${one.userId}` }, aria: { label: `Más cosas de ${one.alias}` }, 'on:click': open }, h('i'), h('i'), h('i')));
   }
   function paintList() {
@@ -260,7 +270,7 @@ export async function ResultsView(ctx) {
       m.setActions(null);
     }
     function write() {
-      const send = (text) => tell([userId], text, text ? `Dicho a ${one.alias}.` : 'Quitado.').then(() => m.close());
+      const send = (text) => tell([userId], text, text ? `Le has dicho «${text}» a ${one.alias}.` : 'Quitado.').then(() => m.close());
       const field = TextField({ label: 'O escríbeselo', value: one.feedback && !SEALS.includes(one.feedback) && one.feedback !== COURAGE ? one.feedback : '', maxLength: ASSIGNMENTS.feedbackMax, icon: 'editar', onEnter: () => ok.press() });
       const ok = Button({ label: 'Decírselo', icon: 'check', block: true, dataset: { act: 'decir' }, onClick: async () => { const text = field.value.trim(); if (!text) { field.setError('Escribe algo o toca un sello.'); field.focus(); return; } try { await send(text); } catch (e) { field.setError(ctx.api.messageOf(e)); field.focus(); } } });
       const seals = one.status === 'done' ? SEALS : one.status === 'half' ? [COURAGE, ...SEALS.slice(1, 2), ...SEALS.slice(3)] : [COURAGE, SEALS[4]];

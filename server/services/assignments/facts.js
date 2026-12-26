@@ -5,10 +5,11 @@
 //   los haga» no entra en ninguna cuenta · las respuestas rápidas y las paradas a ciegas se marcan aquí y se quitan en insight.js.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ASSIGNMENTS, charsOf, CONCEPTS, isBlind, isBlindStop, isFast, isPlural } from '../../../shared/assignments.js';
+import { ASSIGNMENTS, charsOf, CONCEPTS, isBlind, isBlindStop, isFast, isPlural, shortSubject } from '../../../shared/assignments.js';
 import { parseJson } from '../../db/index.js';
-import { gameDay } from '../../lib/dates.js';
+import { addDays, gameDay } from '../../lib/dates.js';
 import { byName } from '../groups/common.js';
+import { startOf } from './goal.js';
 
 const DAY_MS = 86_400_000;
 /** La dificultad de un curso: 1.º-2.º fácil, 3.º-4.º media, 5.º-6.º difícil. */
@@ -35,7 +36,7 @@ export function createFacts(ctx, parts) {
       FROM assignments a JOIN assignment_tasks k ON k.assignment_id = a.id AND k.kind != 'crossword' JOIN assignment_work w ON w.task_id = k.id AND w.void = 0
       JOIN assignment_people p ON p.assignment_id = a.id AND p.user_id = w.user_id AND p.excused_at IS NULL
       JOIN class_group_members m ON m.group_id = a.group_id AND m.user_id = w.user_id
-      WHERE a.group_id = @groupId AND w.updated_at >= @since AND (@userId IS NULL OR w.user_id = @userId)
+      WHERE a.group_id = @groupId AND w.updated_at >= @since AND w.updated_at < @until AND (@userId IS NULL OR w.user_id = @userId)
         AND w.number = (SELECT MIN(o.number) FROM assignment_work o WHERE o.task_id = w.task_id AND o.user_id = w.user_id AND o.void = 0)`),
   };
 
@@ -58,7 +59,7 @@ export function createFacts(ctx, parts) {
     return found ? { id: `concept:${packId}:${concept}`, kind: 'concept', label: found.short, plural: isPlural(found.short) } : null;
   }
   /** «Matemáticas»: la asignatura; si no, el nombre del paquete tal como iba en los deberes. */
-  const packLabel = (packId, config = null) => ctx.services.packs.get(packId)?.subject || config?.packs?.find((pack) => pack.id === packId)?.name || ctx.services.packs.get(packId)?.name || ctx.services.customPacks?.lookOf(packId)?.name || 'Tus preguntas';
+  const packLabel = (packId, config = null) => shortSubject(ctx.services.packs.get(packId)?.subject) || config?.packs?.find((pack) => pack.id === packId)?.name || ctx.services.packs.get(packId)?.name || ctx.services.customPacks?.lookOf(packId)?.name || 'Tus preguntas';
 
   // ───────── las paradas ─────────
 
@@ -175,11 +176,11 @@ export function createFacts(ctx, parts) {
 
   /**
    * Lo contestado a la primera en los deberes nuevos de una clase, por persona.
-   * @param {object} group { id, grade } @param {{ user: object, userId?: number|null, since: number }} o since: ms
+   * @param {object} group { id, grade } @param {{ user: object, userId?: number|null, since: number, until?: number }} o since, until: ms
    * @returns {Map<number, object[]>} userId → entradas de entriesOf, más { day, at, assignmentId, level: 1 si es de la dificultad de su curso o más }
    */
-  function answered(group, { user, userId = null, since }) {
-    const rows = sql.firsts.all({ groupId: group.id, userId, since }), byUser = new Map();
+  function answered(group, { user, userId = null, since, until = Number.MAX_SAFE_INTEGER }) {
+    const rows = sql.firsts.all({ groupId: group.id, userId, since, until }), byUser = new Map();
     if (!rows.length) return byUser;
     const tasks = new Map(sql.tasks.all(JSON.stringify([...new Set(rows.map((row) => row.assignmentId))])).map((row) => [row.id, parseTask(row)]));
     for (const row of rows) row.picks = parseJson(row.picks, null)?.[row.taskId] ?? null;
@@ -194,17 +195,25 @@ export function createFacts(ctx, parts) {
     }
     return byUser;
   }
-  /** Lo del último mes, que es con lo que se dice «le cuesta» (§13.1). */
-  const lastMonth = (group, options) => answered(group, { ...options, since: ctx.now() - ASSIGNMENTS.weakDays * DAY_MS });
+  /**
+   * El mes con el que se dice «les cuesta» (§13.1): el último mientras estén en plazo y, después, el que acabó con esos deberes (su fecha o quien los terminó más
+   * tarde). Así lo que dicen unos resultados no cambia con los meses.
+   */
+  function monthOf(loaded, options) {
+    const { a, group, active, tasks, first } = loaded, dues = active.map((person) => person.ownDay ?? a.dueDay), last = [a.dueDay, ...dues].sort().at(-1);
+    const done = Math.max(0, ...active.flatMap((person) => tasks.map((task) => (first(task, person.userId)?.finishedAt ?? -1) + 1)));
+    const until = Math.min(ctx.now() + 1, Math.max(startOf(addDays(last, 1)), done));
+    return answered(group, { ...options, since: until - ASSIGNMENTS.weakDays * DAY_MS, until });
+  }
 
   // ───────── una pregunta, como la ve su docente ─────────
 
-  const packName = (packId) => ctx.services.packs.get(packId)?.name ?? ctx.services.customPacks?.lookOf(packId)?.name ?? '';
+  const packName = (packId) => packLabel(packId);
   /** TeacherQuestion (§7.1), con la solución. */
   function teacherQuestion({ key, chars, real, ...question }) {
     void key; void chars; void real;
     return ctx.services.homework.tools.teacherQuestion(question, new Map([[question.packId, packName(question.packId)]]));
   }
 
-  return { load, personOf, answered, lastMonth, notYetOf, gradeOf, today, teacherQuestion, packLabel, opsIn };
+  return { load, personOf, answered, monthOf, notYetOf, gradeOf, today, teacherQuestion, packLabel, opsIn };
 }

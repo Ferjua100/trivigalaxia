@@ -212,7 +212,7 @@ export function showVerdict(ok, o = {}) {
     // reloj, que ya está parado) para NO tapar el enunciado que el niño está leyendo.
     const r = o.at.getBoundingClientRect();
     const tags = o.at.querySelector?.('.qcard__top:not([hidden])')?.getBoundingClientRect();
-    const edge = tags && tags.height ? tags.bottom : r.top + 14;
+    const edge = o.above ? r.top : tags && tags.height ? tags.bottom : r.top + 14;         // `above`: entero por encima de la tarjeta
     const half = el.offsetHeight / 2;
     at = { x: r.left + r.width / 2, y: Math.max(half + 6, edge - half) };
   } else if (o.at) at = centerOf(o.at);

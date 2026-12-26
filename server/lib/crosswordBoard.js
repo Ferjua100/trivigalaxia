@@ -41,9 +41,9 @@ function reveal(puzzle, board, r, i, by) {
 }
 /** Con todas las letras de la columna a la vista, la secreta ya se sabe. Y al saberse, sus letras se ven en todas las filas. */
 function syncSecret(puzzle, board) {
-  if (!board.secret.known && puzzle.rows.every((row, r) => board.rows[r].cells[row.at] !== HIDDEN)) board.secret.known = true;
+  if (puzzle.secret && !board.secret.known && puzzle.rows.every((row, r) => board.rows[r].cells[row.at] !== HIDDEN)) board.secret.known = true;
 }
-const hiddenSecret = (puzzle, board) => puzzle.rows.filter((row, r) => board.rows[r].cells[row.at] === HIDDEN).length;
+const hiddenSecret = (puzzle, board) => (puzzle.secret ? puzzle.rows.filter((row, r) => board.rows[r].cells[row.at] === HIDDEN).length : 0);
 
 /**
  * Una palabra escrita entera. Las letras buenas se quedan; las malas, no. Cambia `board`.
@@ -69,6 +69,7 @@ export function tryWord(puzzle, board, r, given, who = 'me') {
 export function helpBlocked(puzzle, board, kind, r) {
   const row = board.rows[r];
   if (row.by !== null) return 'done';
+  if (kind === 'column' && !puzzle.secret) return 'useless';
   if (kind === 'column' && row.cells[puzzle.rows[r].at] !== HIDDEN) return 'useless';
   if (kind === 'sweep' && row.removed) return 'useless';
   return null;
@@ -102,13 +103,18 @@ export function giftsOf({ by, tries, other = false, letters = 0 }) {
   return { letter: letters < TASK_HELPS.letters && (tries >= TASK_HELPS.letterTries || other), word: tries >= TASK_HELPS.wordTries || letters >= TASK_HELPS.letters };
 }
 
+/** ¿Hay otra pista? En las que escribe el docente, una por palabra: no la hay. */
+export const hasOther = (row) => row.e !== row.h;
+/** Lo mismo, mirando la fila de verdad: sin otra pista que pedir (`clue: false`), la primera letra se puede pedir desde el principio. @returns {{ clue?: false, letter: boolean, word: boolean }} */
+export const giftsAt = (puzzle, board, r) => (hasOther(puzzle.rows[r]) ? giftsOf(board.rows[r]) : { clue: false, ...giftsOf({ ...board.rows[r], other: true }) });
+
 /**
  * Adivinar la palabra secreta. Fallar no enseña qué letras estaban bien. Cambia `board`.
  * @returns {{ status: 'right'|'wrong'|'known'|'spent'|'length', hidden?: number }} hidden = letras que faltaban (para el premio)
  */
 export function trySecret(puzzle, board, given, who = 'me') {
   const { secret } = board;
-  if (secret.known) return { status: 'known' };
+  if (secret.known || !puzzle.secret) return { status: 'known' };
   if (secret.tries >= CROSSWORDS.secretTries) return { status: 'spent' };
   const word = onlyLetters(given);
   if (word.length !== puzzle.secret.key.length) return { status: 'length' };
@@ -120,7 +126,7 @@ export function trySecret(puzzle, board, given, who = 'me') {
 
 /**
  * Lo que puede ver el jugador. La palabra (con sus tildes) y la curiosidad salen solo en las filas hechas; la secreta y su frase,
- * cuando se sabe; con todo hecho, sale entero. NUNCA pongas aquí `key`, `w` ni la referencia del dibujo de una fila sin hacer.
+ * cuando se sabe (`secret: null` si no lleva); con todo hecho, sale entero. NUNCA pongas aquí `key`, `w` ni la referencia del dibujo de una fila sin hacer.
  * @param {{ clues: 'easy'|'hard', image: (ref: string) => object|null, task?: boolean }} opts image: images.fields({ img }).image ·
  *   task: el de unos deberes: con lo que puede regalar Lumi (`gift`), la otra pista donde la haya pedido y sin estrellas
  */
@@ -132,10 +138,10 @@ export function boardView(puzzle, board, { clues, image, task = false }) {
       return {
         i: r, start: row.start, len: row.key.length, clue: easy ? row.e : row.h, image: row.img && (easy || other) ? image(row.img) : null,
         cells: [...state.cells].map((c) => (c === HIDDEN ? null : c)), done, by: state.by, tries: state.tries, removed: state.removed ? [...state.removed] : [],
-        word: done ? row.w : null, fact: done ? row.x : null, ...(task && { gift: giftsOf(state) }),
+        word: done ? row.w : null, fact: done ? row.x : null, ...(task && { gift: giftsAt(puzzle, board, r) }),
       };
     }),
-    secret: {
+    secret: puzzle.secret && {
       len: puzzle.rows.length, letters: puzzle.rows.map((row, r) => { const c = board.rows[r].cells[row.at]; return c === HIDDEN ? null : c; }),
       known: board.secret.known, guessed: board.secret.by !== null, by: board.secret.by, triesLeft: CROSSWORDS.secretTries - board.secret.tries,
       hidden: board.secret.known ? 0 : hiddenSecret(puzzle, board), word: board.secret.known ? puzzle.secret.w : null, phrase: board.secret.known ? puzzle.secret.t : null,

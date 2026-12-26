@@ -31,12 +31,12 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
 - **Clásicos, un tercer juego con la misma cuenta**: juegos de mesa en línea. El primero es **«La Última Carta»**, de cuatro colores, de 2 a 8 personas: con un código, invitando a amigos o en partida rápida. Se puede jugar normal o
   **con cálculo mental**: cada carta lleva una operación de su curso (de 1.º a 6.º), y para que valga hay que resolverla. Quien falla ve la solución y un truco; luego se pueden repasar las que se resisten, y el profe
   ve en Seguimiento qué operaciones y qué casillas de la tabla de multiplicar cuestan más. Se elige cada regla de la casa. El profe puede apagarlo entero desde su panel.
-- **26 planetas** y **15.873 preguntas**. En 24 planetas hay 400 de texto (9.600 en total), 100 de cada dificultad, y
-  además 2.607 **con imagen** (unas 100 por planeta, más en las fáciles, y 200 en Tictac y en Hucha): dibujos, mapas,
+- **26 planetas** y **16.132 preguntas**. En 24 planetas hay 400 de texto (9.600 en total), 100 de cada dificultad (y 190 más
+  en Mates y Lengua, para los contenidos con pocas), y además 2.616 **con imagen** (unas 100 por planeta, más en las fáciles, y 200 en Tictac y en Hucha): dibujos, mapas,
   relojes, gráficos… El 23, el **Planeta Banderas**, tiene 400 preguntas sobre las banderas del mundo, casi todas con
   imagen. El 24, el **Planeta Brújula**, es de mapas y planos: 200 con dibujo y 200 en las que se contesta **tocando
   el mapa**. El 25 y el 26 son el **Planeta Tictac** (relojes, horas y horarios) y el **Planeta Hucha** (monedas,
-  precios, cambios y ahorro). Y en todos, 84 más (85 en Mates y 80 en Brújula, Tictac y Hucha; 2.173) de **unir
+  precios, cambios y ahorro). Y en todos, 84 más (115 en Mates, 114 en Lengua y 80 en Brújula, Tictac y Hucha; 2.233) de **unir
   parejas, ordenar y escribir la respuesta**, que dan puntos por la parte acertada. En Tictac y en Hucha hay 200 más en las que
   se contesta **haciendo**: 100 de poner el reloj y 100 de pagar con monedas. En 15 planetas hay además 493
   **con sonido** (voces en inglés, música, animales…); el profe puede apagarlas y cada jugador, quitarlas en Ajustes.
@@ -47,6 +47,9 @@ el espacio, los dinosaurios... y se ganan monedas, estrellas, cofres y logros po
   las usan en clase y en deberes, y pueden ponerlas en la tienda para que los alumnos las consigan con monedas.
   Pueden ser de los **ocho tipos** del juego: cuatro respuestas, verdadero o falso, unir, ordenar, escribir, **tocar el mapa** (39 mapas), **poner el reloj** y **pagar con monedas**. Pueden llevar imagen (un dibujo del juego o una foto del profe)
   y llevar sonido (uno del juego, la voz del profe o un archivo suyo).
+- **Deberes**: el docente los manda en tres toques (preguntas, cálculo, crucigramas, también con sus propias palabras, o los fallos de cada cual), iguales para toda la clase o a medida sin que se note, y
+  ve qué se les resiste, con refuerzo, repaso en la pizarra e informe para tutoría. El alumno sigue un camino de islas con un cofre al final. «Deberes que salen solos» y «El globo de la clase» vienen apagados y
+  se encienden en el Panel del profe (docs/DEBERES.md).
 - **Seguro para menores**: sin correo electrónico ni datos personales, sin chat libre (los
   mensajes escritos por los alumnos dentro de un crucigrama vienen apagados: docs/CRUCIGRAMAS.md §12), sin
   publicidad, sin dinero real y sin enlaces externos. Con zona de adultos protegida por una
@@ -387,7 +390,8 @@ El `id` va en minúsculas, sin espacios ni tildes (por ejemplo `volcanes`).
 
 Reglas que comprueba el validador:
 
-- **400 preguntas**: exactamente 100 de cada dificultad (1 a 4).
+- **400 preguntas**: exactamente 100 de cada dificultad (1 a 4), del 001 al 100. Si luego hacen falta más de texto (en Mates y Lengua, para
+  los contenidos con pocas), van en el mismo archivo desde el 601, sin tope.
 - En cada dificultad, **entre el 12 y el 28 %** son de verdadero o falso (de 100: entre 12 y 28),
   mezclando verdaderas y falsas.
 - Sin preguntas repetidas, sin opciones repetidas y sin «todas las anteriores» o «ninguna de las

@@ -2,7 +2,7 @@
 // Solo lo ve su docente. No la compara con nadie: ni medias, ni puestos. De aquí sale el informe para la familia (./nuevos-informe.js).
 //
 //   PersonView(ctx)                        la usa views/mis-clases.js · con ?ver=juego, lo que juega por su cuenta, sus premios y su contraseña (./profe-ficha.js)
-//   trendChart(trend, { paper })           la línea de aciertos, siempre con preguntas igual de difíciles; se ajusta sola a su hueco
+//   trendChart(trend, { paper })           la línea de aciertos, siempre con preguntas parecidas y siempre de 0 a 100; se ajusta sola a su hueco
 
 import { h, s, mount, fx, uid } from '/js/core/dom.js';
 import { Button, IconButton, Skeleton, confirmDialog, glyph, toast } from '/js/ui/index.js';
@@ -24,11 +24,10 @@ const FEW = 6, LINES = 4;
  */
 export function trendChart({ points }, { paper = false, height = 215, width = null } = {}) {
   const el = h('div.dp-linea', { class: { 'es-papel': paper }, role: 'img', aria: { label: `Aciertos en los deberes, de cada 100: ${points.map((p) => `${shortDay(p.day)}, ${p.pct}`).join('; ')}` } });
-  const base = Math.min(40, Math.max(0, Math.floor((Math.min(...points.map((p) => p.pct)) - 5) / 20) * 20)), grid = [];
-  for (let value = base; value <= 100; value += 20) grid.push(value);
+  const base = 0, grid = [0, 20, 40, 60, 80, 100];                 // desde 0: si no, bajar de 75 a 57 parece un desplome
   const at = points.map((p) => Date.parse(p.day)), span = at.at(-1) - at[0] || 1;
   function draw(w) {
-    const x0 = 46, x1 = w - 30, y0 = height - 30, y1 = 20, X = (i) => x0 + 10 + ((x1 - x0 - 24) * (at[i] - at[0])) / span, Y = (value) => y0 - ((y0 - y1) * (value - base)) / (100 - base);
+    const x0 = 46, x1 = w - 30, y0 = height - 30, y1 = 36, X = (i) => x0 + 10 + ((x1 - x0 - 24) * (at[i] - at[0])) / span, Y = (value) => y0 - ((y0 - y1) * (value - base)) / (100 - base);
     const text = (x, y, content, cls, anchor = 'middle') => s('text', { x, y, class: cls, 'text-anchor': anchor }, content), path = points.map((p, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(p.pct).toFixed(1)}`).join(''), last = points.length - 1;
     const days = [];                                               // las fechas que caben: la última, la primera y las de en medio
     for (const i of [last, 0, ...points.keys()]) if (days.every((other) => Math.abs(X(other) - X(i)) >= 58)) days.push(i);
@@ -74,8 +73,9 @@ export async function PersonView(ctx) {
   function paint() {
     paintHead();
     const { person, trend, packs, good, learning, repair, tell, easy } = data, hard = learning.filter((one) => one.hard), soft = learning.filter((one) => !one.hard).slice(0, LINES - 1);
-    const evolution = h('section.dp-caja', h('h2', 'Con preguntas igual de difíciles'), trend ? [h('p.dp-pista', 'Aciertos de cada 100. 20 respuestas o más en cada punto.'), trendChart(trend)] : h('p.dp-vacio', icon('reloj', { size: 34 }), 'Aún no se ve. Hacen falta unas semanas más.'),
-      packs.length ? [h('h3', 'Por temas, estos tres meses'), h('ul.dp-temas', packs.map(Topic))] : null);
+    const seen = packs.filter((pack) => pack.change && pack.change !== 'none');
+    const evolution = h('section.dp-caja', h('h2', 'Cómo va cambiando'), trend ? [h('p.dp-pista', 'De cada 100 preguntas parecidas, cuántas acierta.'), trendChart(trend)] : h('p.dp-vacio', icon('reloj', { size: 34 }), 'Aún no se ve. Hacen falta unas semanas más.'),
+      packs.length ? [h('h3', '¿Va a mejor en cada tema?'), seen.length ? h('ul.dp-temas', seen.map(Topic)) : null, seen.length < packs.length ? h('p.dp-pista', seen.length ? `De ${names(packs.filter((pack) => !seen.includes(pack)).map((pack) => pack.name))} aún no hay bastantes para comparar.` : 'Aún no hay bastantes para comparar.') : null] : null);
     const now = h('section.dp-caja', h('h2', 'Ahora mismo'), good.length ? Now('estrella', 'Le sale', `${names(good.slice(0, LINES).map((one) => one.label))}.`) : null, hard.length ? Now('repaso', 'Le cuesta', `${names(hard.map((one) => one.label))}.`) : null, soft.length ? Now('subir', 'Está aprendiendo', `${soft.map((one) => (one.label.includes(',') ? capital(one.label) : one.label)).join(soft.some((one) => one.label.includes(',')) ? '. ' : ', ')}.`) : null,
       good.length || learning.length ? null : h('p.dp-vacio', icon('reloj', { size: 34 }), 'Aún no se ve. Hacen falta unos deberes más.'),
       repair ? Button({ label: 'Mandarle un repaso', sub: `${repair.tasks[0].count} ${repair.tasks[0].kind === 'calc' ? 'cuentas' : 'preguntas'} · ${hard[0].label}`, icon: 'anadir', variant: 'secondary', block: true, dataset: { act: 'repaso' }, onClick: openRepair }) : null);

@@ -13,7 +13,7 @@ import { v } from '../lib/validate.js';
 import { highestAllowed } from './adaptive.js';
 import { AUTO_UNLOCK_TYPES } from './packs.js';
 
-/** app_kv: { packsOff, modesOff, difficultiesOff, soundsOff, messagesOn, updatedAt, updatedBy, unlocksDay }. */
+/** app_kv: { packsOff, modesOff, difficultiesOff, soundsOff, messagesOn, plansOn, globeOn, plansSince, updatedAt, updatedBy, unlocksDay }. */
 export const CONTROL_KEY = 'teacher:control';
 
 const OFF_MESSAGES = Object.freeze({
@@ -21,6 +21,7 @@ const OFF_MESSAGES = Object.freeze({
   mode_off: ['Tu profe ha apagado este modo por ahora.', 'Ese modo está apagado. Enciéndelo en el Panel del profe.'],
   difficulty_off: ['Tu profe ha apagado esta dificultad por ahora.', 'Esa dificultad está apagada. Enciéndela en el Panel del profe.'],
   sounds_off: ['Aquí solo hay preguntas con sonido, y tu profe las ha apagado por ahora.', 'Ahí solo hay preguntas con sonido, y están apagadas. Enciéndelas en el Panel del profe.'],
+  plans_off: ['Tu profe ha apagado esto por ahora.', 'Los deberes que salen solos están apagados. Enciéndelos en el Panel del profe.'],
 });
 /** 403 'locked' con su motivo. `teacher`: quien lo pide está haciendo algo de profe (preparar deberes, dirigir una clase). */
 const offError = (reason, details, teacher = false) => errors.locked(OFF_MESSAGES[reason][teacher ? 1 : 0], { reason, ...details });
@@ -54,9 +55,13 @@ export default function createControlService(ctx) {
       modesOff: new Set(CONTROL.switchableModes.filter((id) => listOf(saved.modesOff).includes(id))),
       difficultiesOff: new Set(CONTROL.switchableDifficulties.filter((d) => listOf(saved.difficultiesOff).includes(d))),
       soundsOff: saved.soundsOff === true,
-      // El único que nace apagado (docs/CRUCIGRAMAS.md §12): sin un `true` guardado, los alumnos no se escriben con sus palabras. Por eso va al
+      // Nacen apagados estos tres: los mensajes (docs/CRUCIGRAMAS.md §12), los deberes que salen solos y el globo (docs/DEBERES.md §11.1): sin un `true` guardado, los alumnos no se escriben con sus palabras. Por eso va al
       // revés que los demás: una base de antes, o que haya pasado por una versión que no lo conoce, vuelve apagado y nunca encendido.
       messagesOn: saved.messagesOn === true,
+      plansOn: saved.plansOn === true,
+      globeOn: saved.globeOn === true,
+      // Cuándo se encendieron por última vez: lo que tocaba antes no sale con retraso
+      plansSince: Number.isInteger(saved.plansSince) ? saved.plansSince : 0,
       updatedAt: Number.isInteger(saved.updatedAt) ? saved.updatedAt : null,
       updatedBy: Number.isInteger(saved.updatedBy) ? saved.updatedBy : null,
       unlocksDay: typeof saved.unlocksDay === 'string' ? saved.unlocksDay : null,
@@ -71,14 +76,14 @@ export default function createControlService(ctx) {
 
   function save() {
     sql.set.run(CONTROL_KEY, JSON.stringify({
-      ...view(), packsOff: [...state.packsOff, ...state.unknownPacks], updatedAt: state.updatedAt, updatedBy: state.updatedBy, unlocksDay: state.unlocksDay,
+      ...view(), packsOff: [...state.packsOff, ...state.unknownPacks], updatedAt: state.updatedAt, updatedBy: state.updatedBy, unlocksDay: state.unlocksDay, plansSince: state.plansSince,
     }), ctx.now());
   }
 
   // ───────────────────────── consultas ─────────────────────────
 
   /** Lo que ve todo el mundo (GET /api/me → control y el mensaje control_changed). */
-  const view = () => ({ packsOff: [...state.packsOff], modesOff: [...state.modesOff], difficultiesOff: [...state.difficultiesOff], soundsOff: state.soundsOff, messagesOn: state.messagesOn });
+  const view = () => ({ packsOff: [...state.packsOff], modesOff: [...state.modesOff], difficultiesOff: [...state.difficultiesOff], soundsOff: state.soundsOff, messagesOn: state.messagesOn, plansOn: state.plansOn, globeOn: state.globeOn });
 
   /** ¿Hay algo apagado? Para ahorrarse comprobaciones caras cuando no. */
   const anyOff = () => state.packsOff.size + state.modesOff.size + state.difficultiesOff.size > 0 || state.soundsOff;
@@ -92,6 +97,13 @@ export default function createControlService(ctx) {
 
   /** ¿Pueden escribirse los alumnos con sus palabras? Quién y a quién lo decide services/crosswordMessages.js. */
   const isMessagesOn = () => state.messagesOn;
+
+  /** «Deberes que salen solos» y «El globo de la clase» (docs/DEBERES.md §11.1): apagados, ni corren ni se ven. */
+  const isPlansOn = () => state.plansOn;
+  const isGlobeOn = () => state.globeOn;
+  function assertPlans() {
+    if (!state.plansOn) throw offError('plans_off', {}, true);
+  }
 
   /** Error para cuando, sin las de sonido, no queda nada que jugar. */
   const soundsOffError = ({ teacher = false } = {}) => offError('sounds_off', {}, teacher);
@@ -145,6 +157,8 @@ export default function createControlService(ctx) {
       difficulties: DIFFICULTY_IDS.map((d) => ({ d, on: isDifficultyOn(d), locked: !CONTROL.switchableDifficulties.includes(d) })),
       sounds: isSoundsOn(),
       messages: isMessagesOn(),
+      plans: isPlansOn(),
+      globe: isGlobeOn(),
       storePacks: ctx.services.customPacks?.storePacks(viewerId) ?? [],
       updatedAt: toIso(state.updatedAt),
       updatedBy: state.updatedBy === null ? null : users.getById(state.updatedBy)?.username ?? null,
@@ -174,6 +188,8 @@ export default function createControlService(ctx) {
       }),
       sounds: v.boolean(body.sounds, 'Preguntas con sonido', { field: 'sounds', default: isSoundsOn() }),
       messages: v.boolean(body.messages, 'Mensajes escritos por los alumnos', { field: 'messages', default: isMessagesOn() }),
+      plans: v.boolean(body.plans, 'Deberes que salen solos', { field: 'plans', default: isPlansOn() }),
+      globe: v.boolean(body.globe, 'El globo de la clase', { field: 'globe', default: isGlobeOn() }),
     };
   }
 
@@ -187,7 +203,7 @@ export default function createControlService(ctx) {
   /**
    * Cambia los interruptores que vengan en `input` (los demás se quedan como estén: dos profes a la vez no se pisan).
    * Todo o nada. Avisa a todos solo si algo ha cambiado de verdad.
-   * @param {number} teacherId  @param {{ packs?: object, modes?: object, difficulties?: object, sounds?: boolean, messages?: boolean }} input
+   * @param {number} teacherId  @param {{ packs?: object, modes?: object, difficulties?: object, sounds?: boolean, messages?: boolean, plans?: boolean, globe?: boolean }} input
    * @returns {boolean} si ha cambiado algo
    */
   function update(teacherId, input) {
@@ -197,7 +213,7 @@ export default function createControlService(ctx) {
     const difficultiesOff = applySwitches(state.difficultiesOff, patch.difficulties);
     const soundsOff = !patch.sounds;
     if (packsOff === state.packsOff && modesOff === state.modesOff && difficultiesOff === state.difficultiesOff && soundsOff === state.soundsOff
-      && patch.messages === state.messagesOn) return false;
+      && patch.messages === state.messagesOn && patch.plans === state.plansOn && patch.globe === state.globeOn) return false;
     if (packsOff !== state.packsOff && freeIds.length && freeIds.every((id) => packsOff.has(id))) {
       throw errors.conflict('Tiene que quedar encendido al menos un planeta gratis.', { reason: 'last_free_pack' });
     }
@@ -213,6 +229,9 @@ export default function createControlService(ctx) {
       difficultiesOff: sorted(CONTROL.switchableDifficulties, difficultiesOff),
       soundsOff,
       messagesOn: patch.messages,
+      plansOn: patch.plans,
+      globeOn: patch.globe,
+      plansSince: patch.plans && !state.plansOn ? now : state.plansSince,
       updatedAt: now,
       updatedBy: teacherId,
       unlocksDay: backOn ? gameDay(now) : state.unlocksDay,
@@ -251,9 +270,11 @@ export default function createControlService(ctx) {
   }
 
   return {
-    view, anyOff, isPackOn, isModeOn, isDifficultyOn, isSoundsOn, isMessagesOn, soundsOffError, assertPackOn, assertMode, assertDifficulty,
+    view, anyOff, isPackOn, isModeOn, isDifficultyOn, isSoundsOn, isMessagesOn, isPlansOn, isGlobeOn, assertPlans, soundsOffError, assertPackOn, assertMode, assertDifficulty,
     difficultyLimit, effectiveDifficulty, activePacks, activeFreeIds, isPackVisible, unlocksPending,
     panel, update, onChange, applyChange, announce,
+    /** Desde cuándo están encendidos los que salen solos (ms). */
+    plansSince: () => state.plansSince,
     /** Cambia con cada modificación del panel (para no repetir comprobaciones ya hechas). */
     version: () => version,
   };

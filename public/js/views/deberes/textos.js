@@ -115,11 +115,8 @@ export function agendaOf(cards, today) {
   ].filter((section) => section.cards.length);
 }
 
-/** Dos abiertos con el mismo título: cada uno con su día, «Matemáticas (del viernes 8)». */
-export function titleIn(card, cards) {
-  if (!cards.some((other) => other.id !== card.id && !over(other) && other.title === card.title)) return card.title;
-  return `${card.title} (del ${WEEKDAY.format(utc(card.dueDay))} ${utc(card.dueDay).getUTCDate()})`;
-}
+/** Dos con el mismo título ya vienen del servidor cada uno con su día: «Matemáticas (del 5 de febrero)». */
+export const titleIn = (card) => card.title;
 
 /** Lo que dice el guía en la agenda. */
 export function guideAgenda(cards, today) {
@@ -221,6 +218,12 @@ export const OFFLINE = Object.freeze({ text: 'No hay conexión. Lo que has conte
 /* ───────── fin de parada (§15.5) ───────── */
 
 export const firstTry = (right, total) => `${right} de ${total} a la primera`;
+/** Un elogio que no toca se nota. Por debajo de la mitad, se dice lo que es verdad: que ha llegado hasta el final. */
+const WELL = 0.5, SHOWN = 0.4;
+export const TO_THE_END = 'Has llegado hasta el final. Eso cuenta.';
+/** «8 de 10 a la primera» o, si han salido muy pocas, «Has hecho las 10», sin cuenta ni luces vacías. */
+export const showsCount = (right, total) => !total || right / total >= SHOWN;
+export const didText = (total) => (total === 1 ? 'La has hecho' : `Has hecho las ${total}`);
 /** @param {object} finish @param {{ kind?: string, words?: string[] }} o  words: las del crucigrama que se resistieron */
 export function finOf(finish, { kind, words = [] } = {}) {
   const share = finish.total ? finish.right / finish.total : 1;
@@ -230,8 +233,8 @@ export function finOf(finish, { kind, words = [] } = {}) {
   }
   if (share >= 1) return { title: '¡Parada perfecta!', guide: '¡Todas! Da gusto verte.', mood: 'celebrate' };
   if (share >= 0.7) return { title: '¡Parada hecha!', guide: '¡Muy bien!', mood: 'cheer' };
-  if (share >= 0.4) return { title: '¡Parada hecha!', guide: '¡Bien hecho! Las que se te resistieron están explicadas.', mood: 'happy' };
-  return { title: '¡Parada hecha!', guide: 'Era difícil y has llegado hasta el final. Eso cuenta.', mood: 'happy' };
+  if (share >= WELL) return { title: '¡Parada hecha!', guide: '¡Bien hecho! Las que se te resistieron están explicadas.', mood: 'happy' };
+  return { title: '¡Parada hecha!', guide: TO_THE_END, mood: 'happy' };
 }
 export const secretText = (word) => ['¡Has descubierto la palabra secreta: ', word, '!'];
 export const remainText = (n) => (n > 1 ? `Quedan ${n} paradas.` : n === 1 ? 'Queda una parada.' : '¡Solo falta el cofre!');
@@ -251,12 +254,45 @@ export function chestOf(chest, card, { today, bonus = ASSIGNMENTS.bonusCoins } =
   const guide = chest === 'look' ? lookText(Math.min(ASSIGNMENTS.lookCount, card.canFix || ASSIGNMENTS.lookCount))
     : chest === 'coins' ? `¡Otra vez! Hoy ya abriste tu cofre: aquí van ${bonus} monedas.`
       : chest === 'none' ? '¡Otra vez! Hoy ya tienes todos los premios de deberes.'
-        : whenIs(card, today) === 'past' ? '¡Los has hecho! Eso es lo que cuenta.' : all ? '¡Todas! Da gusto verte.' : '¡Muy bien!';
-  return { title: all ? '¡Deberes perfectos!' : '¡Deberes terminados!', first: total ? `A la primera: ${right} de ${total}` : '', guide };
+        : whenIs(card, today) === 'past' ? '¡Los has hecho! Eso es lo que cuenta.' : all ? '¡Todas! Da gusto verte.' : right / (total || 1) >= 0.7 ? '¡Muy bien!' : right / (total || 1) >= WELL ? '¡Bien hecho!' : TO_THE_END;
+  return { title: all ? '¡Deberes perfectos!' : '¡Deberes terminados!', first: !total ? '' : showsCount(right, total) ? `A la primera: ${right} de ${total}` : didText(total), guide };
 }
 export const fixedText = (n) => `Arregladas: ${n}`;
 export const PRACTICE = Object.freeze({ button: 'Practicar otra vez', text: 'Practicar no da premios, pero cada vez te sale mejor.' });
 export const OTHER_PERSON = 'Dejar la tableta a otra persona';
+
+/* ───────── lo que además se gana ───────── */
+
+const ITEMS = { avatar: 'Un avatar', frame: 'Un marco', theme: 'Un tema', title: 'Un título' };
+/** Junta lo ganado en varias paradas, para enseñarlo una sola vez al final. Las monedas de subir en el Camino también cuentan. */
+export function joinExtra(before, rewards, { chest = ASSIGNMENTS.chest } = {}) {
+  const out = structuredClone(before ?? { level: 0, coins: 0, gems: 0, items: [], achievements: [], packs: [], missions: [], chests: [], powerups: {}, helps: {}, guides: [] });
+  const add = (r, inside) => {
+    if (!r) return;
+    if (inside) out.coins += r.coins ?? 0;                          // las de la parada ya se ven en su final
+    out.gems += r.gems ?? 0;
+    out.items.push(...(r.items ?? []).filter((it) => !it.duplicate)); out.packs.push(...(r.packs ?? [])); out.achievements.push(...(r.achievements ?? [])); out.missions.push(...(r.missions ?? [])); out.guides.push(...(r.guides ?? []));
+    out.chests.push(...(r.chests ?? (r.chest ? [r.chest] : [])).filter((type) => inside || type !== chest));
+    for (const key of ['powerups', 'helps']) for (const [id, n] of Object.entries(r[key] ?? {})) if (n > 0) out[key][id] = (out[key][id] ?? 0) + n;
+    for (const up of r.levelUps ?? []) { out.level = Math.max(out.level, up.level); add(up.rewards, true); }
+  };
+  add(rewards, false);
+  out.packs = [...new Set(out.packs)]; out.guides = [...new Set(out.guides)];
+  return out;
+}
+/** ¿Hay algo que contar? (los guías nuevos tienen su propia fiesta) */
+export const hasExtra = (x) => Boolean(x && (x.level || x.coins || x.gems || x.items.length || x.achievements.length || x.packs.length || x.missions.length || x.chests.length || Object.keys(x.powerups).length || Object.keys(x.helps).length));
+/** En una línea cada cosa: «En el Camino ya vas por el 3», «Un título: Explorador». @param {(it) => string} nameOf @param {(id) => string} packName */
+export function extraLines(x, { nameOf = () => '', packName = () => '' } = {}) {
+  const named = (text, name) => (name ? `${text}: ${name}` : text);
+  return [
+    x.level ? { icon: 'corona', text: `En el Camino ya vas por el ${x.level}` } : null,
+    ...x.items.map((it) => ({ icon: it.kind === 'title' ? 'corona' : 'mochila', text: named(ITEMS[it.kind] ?? 'Algo nuevo', nameOf(it)) })),
+    ...x.packs.map((id) => ({ icon: 'planeta', text: named('Un planeta', packName(id)) })),
+    !x.achievements.length ? null : { icon: 'logros', text: x.achievements.length < 3 ? `${x.achievements.length === 1 ? 'Un logro' : 'Dos logros'}: ${x.achievements.map((one) => one.name).join(' y ')}` : `${x.achievements.length} logros` },
+    !x.missions.length ? null : { icon: 'misiones', text: x.missions.length === 1 ? 'Una misión completada' : `${x.missions.length} misiones completadas` },
+  ].filter(Boolean);
+}
 
 /* ───────── repasar (§15.7) ───────── */
 

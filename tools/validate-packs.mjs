@@ -5,7 +5,7 @@
 // docs/MAPAS.md §2) y los de contestar haciendo: poner el reloj y pagar (content/hands-questions, docs/HACER.md §2).
 //   node tools/validate-packs.mjs [id ...] [--strict]    sin ids, todos los del manifiesto
 //   node tools/validate-packs.mjs --file <ruta>          un borrador (se puede repetir); el tipo se ve por su contenido:
-//        alguna pregunta con "t" clock o pay, o algún id desde el 501 → de contestar haciendo;
+//        alguna pregunta con "t" clock o pay, o algún id del 501 al 600 → de contestar haciendo;
 //        si no, alguna con "t" tap o con "map" → de tocar el mapa (vale aunque el mapa esté sin dibujar, si está en la lista cerrada);
 //        si no, alguna con "snd" o algún id desde el 301 → con sonido;
 //        si no, alguna con "t" match, order o write, o algún id desde el 201 → de formatos nuevos;
@@ -32,6 +32,8 @@ const manifest = JSON.parse(readFileSync(join(root, 'content/packs.manifest.json
 
 // 100 preguntas por dificultad (1-4: Fácil, Media, Difícil y Experto) = 400 por planeta. Entre el 12 y el 28 %
 // de cada dificultad son de verdadero/falso (de 100: entre 12 y 28), mezclando verdaderas y falsas.
+// Las de texto escritas después para los contenidos con pocas (docs/DEBERES.md §23.1) van en el mismo archivo desde el 601, sin tope: las otras 100 siguen siendo 100.
+export const EXTRA_TEXT = { firstNumber: 601 };
 export const LIMITS = { q: 150, o: 42, x: 180, altMin: 4, alt: 120, perDifficulty: 100, minTrueFalseShare: 0.12, maxTrueFalseShare: 0.28 };
 // Preguntas con imagen por planeta y dificultad: el mínimo (error si faltan) y lo que se busca (aviso). Ids desde el 101.
 export const IMAGE_LIMITS = { min: { 1: 30, 2: 20, 3: 15, 4: 8 }, goal: { 1: 40, 2: 30, 3: 20, 4: 10 }, firstNumber: 101, maxFamilyShare: 0.4, maxUses: 2 };
@@ -97,6 +99,9 @@ function questionErrors(qu, id, extraKeys = []) {
   return errors;
 }
 
+/** ¿Es de las escritas después para un contenido con pocas? */
+const isExtraText = (qu) => Number(/-(\d{3})$/.exec(qu?.id)?.[1]) >= EXTRA_TEXT.firstNumber;
+
 /** Recuento por dificultad: todas, las de verdadero/falso y, de esas, las verdaderas. */
 function tally(questions) {
   const count = zeros(), tf = zeros(), tfTrue = zeros();
@@ -134,9 +139,9 @@ export function validatePack(pack, id) {
     if (seenQ.has(k)) E(`${at}: pregunta duplicada de ${seenQ.get(k)}`);
     seenQ.set(k, qu.id);
   });
-  const { count, tf, tfTrue } = tally(pack.questions);
+  const { count, tf, tfTrue } = tally(pack.questions), base = tally(pack.questions.filter((qu) => !isExtraText(qu))).count;
   for (const d of DIFFICULTY_IDS) {
-    if (count[d] !== LIMITS.perDifficulty) E(`dificultad ${d}: hay ${count[d]} preguntas, deben ser ${LIMITS.perDifficulty}`);
+    if (base[d] !== LIMITS.perDifficulty) E(`dificultad ${d}: hay ${base[d]} preguntas, deben ser ${LIMITS.perDifficulty} (las de más, desde el ${EXTRA_TEXT.firstNumber})`);
     const share = count[d] ? tf[d] / count[d] : 0;
     if (share < LIMITS.minTrueFalseShare || share > LIMITS.maxTrueFalseShare) {
       E(`dificultad ${d}: ${tf[d]} de verdadero/falso de ${count[d]} (${Math.round(share * 100)} %; deben ser entre el ${LIMITS.minTrueFalseShare * 100} y el ${LIMITS.maxTrueFalseShare * 100} %)`);
@@ -521,7 +526,7 @@ const isHandsPlanet = (id) => manifest.packs.some((p) => p.id === id && p.hands 
 /** Tipo de un borrador, por lo que lleva dentro (ver la cabecera). @returns {'hands'|'maps'|'sounds'|'formats'|'pictures'|'text'} */
 export function kindOfPack(pack) {
   const questions = Array.isArray(pack?.questions) ? pack.questions.filter((q) => q && typeof q === 'object') : [];
-  const from = (number) => questions.some((q) => Number(/-(\d{3})$/.exec(q.id)?.[1]) >= number);
+  const from = (number) => questions.some((q) => Number(/-(\d{3})$/.exec(q.id)?.[1]) >= number && !isExtraText(q));
   if (questions.some((q) => isHands(q)) || from(HANDS_PACK.firstNumber)) return 'hands';
   if (questions.some((q) => q.t === 'tap' || 'map' in q)) return 'maps';
   if (questions.some((q) => 'snd' in q) || from(SOUND_PACK.firstNumber)) return 'sounds';

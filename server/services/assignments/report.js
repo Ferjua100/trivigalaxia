@@ -115,7 +115,7 @@ export function createReport(ctx, parts) {
 
   /** Los datos de insight.js para unos deberes. @param {object} user su docente @param {object} loaded facts.load() */
   function saysFacts(user, loaded) {
-    const notYet = facts.notYetOf(user, loaded.group.id), about = aboutOf(loaded), month = facts.lastMonth(loaded.group, { user }), members = new Map(loaded.active.map((person) => [person.userId, person]));
+    const notYet = facts.notYetOf(user, loaded.group.id), about = aboutOf(loaded), month = facts.monthOf(loaded, { user }), members = new Map(loaded.active.map((person) => [person.userId, person]));
     const persons = [...new Set([...members.keys(), ...month.keys()])].map((userId) => {
       const mine = members.get(userId), entries = mine?.finishedAt != null ? usable(loaded.tasks.flatMap((task) => loaded.entriesOf(task, mine))).filter((entry) => !notYet.has(entry.id)) : [];
       return { userId, entries: month.get(userId) ?? [], score: entries.length ? { right: entries.filter((entry) => entry.correct).length, total: entries.length } : null };

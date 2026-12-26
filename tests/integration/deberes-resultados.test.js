@@ -51,7 +51,7 @@ test('«A 4 les cuesta restar llevando»: con su porqué y su ejemplo, y sin rá
   for (const [i, student] of students.entries()) doCalc(srv, homework, student, i < 4 ? forgetsTen : right);
   const get = async () => ok(await client.get(path(homework)));
   let { says } = await get();
-  assert.deepEqual([says.id, says.text, says.why, says.action], ['calc:resta-llevando', 'A 4 les cuesta restar llevando', 'Casi siempre olvidan quitar la decena que abrieron.', 'reinforce']);
+  assert.deepEqual([says.id, says.text, says.why, says.action], ['calc:resta-llevando', 'A 4 les cuesta restar llevando', 'Casi siempre se olvidan de la que se llevan.', 'reinforce']);
   const { text, put, is } = says.sample, [a, b] = text.split(' − ').map(Number);
   assert.deepEqual([Number(is), Number(put)], [a - b, forgetsTen({ a, b })], 'el ejemplo es uno de los suyos, con ese mismo error');
   assert.deepEqual(ok(await client.get(path(homework, '/people'))).who['calc:resta-llevando'].sort((x, y) => x - y), students.slice(0, 4).map((student) => student.id));

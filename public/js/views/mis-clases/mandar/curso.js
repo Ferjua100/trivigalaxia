@@ -5,6 +5,7 @@
 
 import { h, mount } from '/js/core/dom.js';
 import { Button, Panel, TextField, openModal, toast } from '/js/ui/index.js';
+import { control } from '/js/core/control.js';
 import { actionFailed } from '../profe-comun.js';
 import { openHolidays, rangeText } from '../vacaciones.js';
 import { Sheet, keepFocus } from './comun.js';
@@ -18,7 +19,7 @@ export function idText(id, names = new Map()) {
 }
 
 export function HomeworkSettings({ ctx, id, S, onDeleted }) {
-  const days = h('p.mcp-settings__text', 'Esos días no sale nada ni se entrega nada. Valen para todas tus clases.'), next = h('p.mcp-settings__text', { hidden: true });
+  const days = h('p.mcp-settings__text', `Esos días ${control.plansOn() ? 'no sale nada ni se entrega nada' : 'no se entrega nada'}. Valen para todas tus clases.`), next = h('p.mcp-settings__text', { hidden: true });
   const notYet = h('p.mcp-settings__text', '…'), see = Button({ label: 'Verlas', icon: 'ojo', size: 'sm', variant: 'secondary', disabled: true, dataset: { act: 'no-dado' }, onClick: () => openNotYet() });
   let ids = [], questions = new Map();
   const say = () => { notYet.textContent = ids.length ? `Lo que no habéis dado: ${ids.length}` : 'Las preguntas que marques con «No lo hemos dado» dejan de salir en esta clase. Aquí las recuperas.'; see.setDisabled(!ids.length); see.setLabel('Verlas'); };

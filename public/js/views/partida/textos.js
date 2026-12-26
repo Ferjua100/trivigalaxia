@@ -71,6 +71,10 @@ export const CHEERS = {
 };
 export const cheer = (kind) => line(kind, CHEERS[kind] ?? CHEERS.start);
 
+/** Lo que sale un momento al fallar en los deberes: va cambiando y no dice «casi» si no ha sido por poco. */
+const WRONG = ['Mira cómo es', 'Esta se resiste', 'Vamos a verla', 'Ahora la aprendes'];
+export const cheerWrong = (number = 1) => WRONG[Math.max(0, number - 1) % WRONG.length];
+
 /** «2 de 4 parejas» cuando al unir u ordenar está bien una parte (si no, null). `q`: la pregunta contestada. */
 export function sharePart(q, result) {
   const n = (q?.t === 'match' ? q.left : q?.t === 'order' ? q.items : null)?.length;

@@ -15,20 +15,24 @@ export const Guia = (mood = 'happy', cls) => h('span.dbr-guia', { class: cls, ar
 export const Dice = (text, { mood = 'happy', sub = null, class: cls } = {}) => h('div.dbr-dice', { class: cls }, Guia(mood), h('p.dbr-dice__globo', h('span', text), sub ? h('small', sub) : null));
 
 /**
- * El botón grande de la voz (§18): siempre a la vista dentro de los deberes; si está puesta, la calla, y si no, la pone.
- * @param {{ read?: () => string|null }} o  read: lo que se lee al ponerla (null: ya lo ha leído quien llama)
+ * La voz (§18), siempre a la vista dentro de los deberes. Son dos botones, para que quien quiera oírlo otra vez no la apague sin querer: el grande LEE
+ * (y, si estaba callada, la pone); el pequeño, con el altavoz tachado, la calla, y solo sale si está puesta.
+ * @param {{ read?: () => string|null, onlyMute?: boolean }} o  read: lo que se lee (null: ya lo ha leído quien llama) · onlyMute: la pantalla ya tiene su «Escuchar»
  */
-export function VoiceButton(ctx, id, { read, onChange } = {}) {
+export function VoiceButton(ctx, id, { read, onChange, onlyMute = false } = {}) {
   if (!ctx.tts.supported) return null;
-  const el = IconButton({ icon: icon('altavoz-voz', { size: null }), label: 'Leer en voz alta', round: true, class: 'dbr-voz', sound: false, attrs: { 'data-focus-key': 'voz' }, onClick: () => {
-    const on = !voice.on(ctx, id);
-    voice.set(ctx, on); paint();
-    if (on) { const text = read?.(); if (text !== null) voice.say(ctx, id, text || 'Voz puesta.', { force: true }); }
-    onChange?.(on);
+  const set = (on) => { if (voice.on(ctx, id) === on) return; voice.set(ctx, on); paint(); onChange?.(on); };
+  const say = IconButton({ icon: icon('altavoz-voz', { size: null }), label: 'Leer en voz alta', round: true, class: 'dbr-voz', sound: false, attrs: { 'data-focus-key': 'voz' }, onClick: () => {
+    set(true);
+    const text = read?.();
+    if (text !== null) voice.say(ctx, id, text || 'Voz puesta.', { force: true });
   } });
+  const mute = IconButton({ icon: icon('sonido-off', { size: null }), label: 'Callar la voz', round: true, size: 'sm', variant: 'secondary', class: 'dbr-voz-no', sound: false, attrs: { 'data-focus-key': 'voz-no' }, onClick: () => { set(false); say.focus({ preventScroll: true }); } });
+  const el = h('span.dbr-voces', mute, say);
   function paint() {
-    const on = voice.on(ctx, id), label = on ? 'Callar la voz' : 'Leer en voz alta';
-    el.classList.toggle('es-puesta', on); el.setAttribute('aria-label', label); el.title = label;
+    const on = voice.on(ctx, id);
+    say.classList.toggle('es-puesta', on); mute.hidden = !on; say.hidden = onlyMute && on;
+    say.setAttribute('aria-label', on ? 'Leer otra vez' : 'Leer en voz alta'); say.title = say.getAttribute('aria-label');
   }
   paint();
   return Object.assign(el, { paint });

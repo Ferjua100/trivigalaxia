@@ -37,6 +37,10 @@ export function keyRow(view, row = 0) {
   return -1;
 }
 
+/** Un crucigrama con las palabras del docente puede no llevar palabra secreta (`secret: null`): sin columna dorada y sin nada que adivinar. */
+const NONE = Object.freeze({ none: true, len: 0, letters: [], known: false, guessed: false, by: null, triesLeft: 0, hidden: 0, word: null, phrase: null });
+const withSecret = (board) => (board.secret ? board : { ...board, secret: NONE });
+
 /**
  * @param {object} ctx el de la vista (keys, on, timeout, tts, signal)
  * @param {{ view: object, onWord: (row: number, word: string) => Promise, onSecret?: (word: string) => Promise, onSelect?: (row: number) => void,
@@ -48,7 +52,7 @@ export function keyRow(view, row = 0) {
  *   leadIn(): lo que hay que leer en voz alta antes de la próxima pista (la frase del tutorial), o null
  */
 export function CrosswordBoard(ctx, o) {
-  let view = o.view, players = o.players ?? null, bloqueado = false, soloVer = !!o.readOnly, dificil = false, vivo = true;
+  let view = withSecret(o.view), players = o.players ?? null, bloqueado = false, soloVer = !!o.readOnly, dificil = false, vivo = true;
   let sel = { row: 0, cell: 0 };
   const drafts = {};                    // lo tecleado sin comprobar, por fila
   const enCurso = new Map();            // fila → 'mira' (se está comprobando) | 'espera' (sin red) | 'mal' (se están borrando las malas)
@@ -304,8 +308,9 @@ export function CrosswordBoard(ctx, o) {
    * Vista nueva (y qué la ha causado). Repinta y anima lo que ha cambiado: filas acertadas, letras destapadas, fallo.
    * @returns {Promise<void>} cuando terminan las animaciones
    */
-  async function update(next, outcome = null) {
+  async function update(given, outcome = null) {
     if (!vivo) return;
+    const next = withSecret(given);
     const antes = view, distinto = next.rows.length !== antes.rows.length || next.rows.some((r, i) => r.len !== antes.rows[i].len || r.start !== antes.rows[i].start);
     view = next;
     if (distinto) { for (const r of Object.keys(drafts)) delete drafts[r]; enCurso.clear(); secreta = null; sel = primera(); pintar(); pintarPista(); return; }
@@ -385,7 +390,7 @@ export function CrosswordBoard(ctx, o) {
   const huecoSecreta = (desde = 0) => { const n = view.rows.length; for (let k = 0; k < n; k++) { const i = (desde + k) % n; if (!view.secret.letters[i] && !secreta.cells[i]) return i; } return -1; };
   /** Abre el intento de la secreta: se escribe de arriba abajo en la columna dorada. */
   function askSecret() {
-    if (secreta || bloqueado || soloVer || view.secret.known || !o.onSecret) return false;
+    if (secreta || bloqueado || soloVer || view.secret.none || view.secret.known || !o.onSecret) return false;
     if (view.secret.triesLeft <= 0) { avisar(`No quedan intentos. ${LA.sacas}`); return false; }
     pararPausa(); callar(); cola.length = 0;
     secreta = { cells: view.rows.map(() => null), i: 0, mirando: false };
@@ -498,7 +503,7 @@ export function CrosswordBoard(ctx, o) {
     /** Lumi echa una mano en una fila que se resiste: «Otra pista» o «Para luego». */
     offer(row) { atascada.add(row); if (row === sel.row) { pintarPista({ mood: 'think' }); const suya = o.onOtherClue ? line('stuck') : ''; avisar(suya || (o.onOtherClue ? '¿Otra pista, o la dejas para luego?' : '¿La dejas para luego?'), { tono: suya ? 'guia' : 'info', ms: 4200 }); } },
     /** Repinta la pista con un texto nuevo para esa fila (lo cambia quien la usa, en su vista). */
-    refresh(next) { view = next; pintar(); pintarPista(); },
+    refresh(next) { view = withSecret(next); pintar(); pintarPista(); },
     askSecret, closeSecret: () => cerrarSecreta(),
     /** El guía elegido dice algo de ese momento ('word', 'clue'…, docs/GUIAS.md §9). Con Lumi, nada. */
     comment: comentar,
@@ -511,7 +516,7 @@ export function CrosswordBoard(ctx, o) {
     reveal(words = [], secret = null) {
       pararPausa(); soloVer = true; el.classList.add('es-solo-ver');
       const cells = (r, i) => (words[i] ? [...onlyLetters(words[i])] : r.cells);
-      view = { ...view, rows: view.rows.map((r, i) => (r.done || !words[i] ? r : { ...r, cells: cells(r, i), done: true, by: 'lumi', word: words[i] })), secret: { ...view.secret, known: view.secret.known || words.length > 0, word: view.secret.word ?? secret } };
+      view = { ...view, rows: view.rows.map((r, i) => (r.done || !words[i] ? r : { ...r, cells: cells(r, i), done: true, by: 'lumi', word: words[i] })), secret: view.secret.none ? NONE : { ...view.secret, known: view.secret.known || words.length > 0, word: view.secret.word ?? secret } };
       pintar(); pintarPista();
     },
     destroy() { if (!vivo) return; vivo = false; pararPausa(); soltar(); clearTimeout(notaT); for (const { t } of esperas.values()) clearTimeout(t); for (const off of offs) off?.(); },

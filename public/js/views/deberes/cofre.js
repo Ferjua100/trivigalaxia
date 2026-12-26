@@ -6,10 +6,10 @@ import { Button, RewardChips, showRewards, toast } from '/js/ui/index.js';
 import { chestEl } from '/js/art/index.js';
 import { paradaEl } from '/js/art/deberes.js';
 import { playPath } from '/js/core/games.js';
-import { guideNews } from '/js/online/guide-news.js';
 import { applyWallet } from '../inicio/comun.js';
 import { Guia, VoiceButton, changePerson } from './comun.js';
 import { chestWaits, keepChest, openChest, voice } from './datos.js';
+import { holdExtra, inChest, showExtra } from './premios.js';
 import { paintSky } from './fin.js';
 import { LOOK_BUTTON, LOOK_DONE, OTHER_PERSON, PRACTICE, chestOf, fixedText, resistText } from './textos.js';
 
@@ -33,7 +33,7 @@ export function Cofre(ctx, card, { today, finish = null, looked = false, onFix, 
   async function open() {
     if (state !== 'closed') return;
     try {
-      const before = ctx.store.get('me')?.wallet ?? {}, res = await openChest(ctx, card.id);
+      const before = { ...(ctx.store.get('me') ?? {}) }, res = await openChest(ctx, card.id);
       if (ctx.signal.aborted) return;
       state = 'open';
       ctx.sfx.play('chestOpen');
@@ -42,8 +42,10 @@ export function Cofre(ctx, card, { today, finish = null, looked = false, onFix, 
       gains = res?.rewards ?? null;
       if (res?.wallet) applyWallet(ctx, res.wallet);
       paint();
-      if (gains) await showRewards(gains, { signal: ctx.signal, title: '¡Tu cofre!', before: { coins: before.coins ?? 0, gems: before.gems ?? 0 } });
-      if (gains?.guides?.length && !ctx.signal.aborted) await guideNews(gains);
+      // Lo de dentro del cofre, y después, juntas y una sola vez, las demás cosas ganadas en estos deberes
+      if (gains) holdExtra(ctx, { levelUps: gains.levelUps, achievements: gains.achievements, missions: gains.missions, guides: gains.guides });
+      if (gains) await showRewards(inChest(gains), { signal: ctx.signal, title: '¡Tu cofre!', before: { coins: before.coins ?? 0, gems: before.gems ?? 0 } });
+      await showExtra(ctx, card.id);
       focus();
     } catch (e) { if (e?.name !== 'AbortError') toast(e?.message || 'No se ha podido abrir. Prueba otra vez.', { type: 'error' }); }
   }

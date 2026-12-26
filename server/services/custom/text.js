@@ -16,7 +16,7 @@ export const normalizeText = (text) => String(text).toLowerCase().replaceAll('ñ
 export function cleanText(value) {
   return String(value)
     .normalize('NFC')
-    .replace(/[\u200B-\u200D\u2060\uFEFF]/g, '')
+    .replace(/[\u00AD\u115F\u1160\u200B-\u200F\u202A-\u202E\u2060-\u2069\u2800\u3164\uFEFF\uFFA0]/g, '')          // no se ven o le dan la vuelta al texto
     // eslint-disable-next-line no-control-regex -- se eliminan a propósito
     .replace(/[\u0000-\u001F\u007F\s]+/g, ' ')
     .trim();

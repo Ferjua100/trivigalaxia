@@ -32,7 +32,7 @@ export function TailorBox(M) {
       const { recipe, people, stale } = S, on = recipe.tailored, n = recipe.tasks.length;
       if (toggle.checked !== on) toggle.setChecked(on);
       el.classList.toggle('es-on', on);
-      el.hidden = !!S.editing && !!S.editing.item.started;
+      el.hidden = (!!S.editing && !!S.editing.item.started) || (n > 0 && recipe.tasks.every((task) => task.kind === 'mistakes'));       // «Sus fallos» ya son de cada cual
       toggle.querySelector('.switch__sub').textContent = on && people?.length ? sidesText(people) : on && n && (stale || !S.failed) ? 'Mirando lo que sabe cada cual…' : 'Cada cual, preguntas de su nivel. Solo lo sabes tú.';
       who.hidden = !on || !n || (!people?.length && !stale);
       offer.hidden = on || !n || offered(ctx) || !!S.editing || !S.touched;
@@ -44,7 +44,8 @@ export function openWho(M) {
   const { S, ctx } = M, list = h('div');
   let asking = null;                                                          // a quién se le acaba de cambiar: { userId }
   const task = () => S.recipe.tasks.find((one) => one.kind === 'questions') ?? S.recipe.tasks[0], n = S.recipe.tasks.reduce((sum, one) => sum + (one.count ?? 0), 0);
-  const topic = taskName(task(), S.start);
+  // Lo que se lee de cada persona es de la asignatura entera, no del contenido elegido; y lo repartido, solo las preguntas (las cuentas van aparte)
+  const topic = taskName(task(), S.start), subject = taskName({ ...task(), concept: null }, S.start), asked = S.recipe.tasks.filter((one) => one.kind === 'questions' || one.kind === 'mistakes').reduce((sum, one) => sum + (one.count ?? 0), 0);
   // El ajuste de esta vez se suma al que ya tenga guardado esa persona (§3.2); cada uno, de −1 a +1.
   const shiftOf = (one) => S.recipe.people[one.userId]?.shift ?? 0;
   const put = (one, shift) => { const { [one.userId]: _old, ...others } = S.recipe.people; M.set({ ...S.recipe, people: shift ? { ...others, [one.userId]: { shift } } : others }, { preview: false }); };
@@ -69,7 +70,7 @@ export function openWho(M) {
     const minus = IconButton({ icon: 'minus', label: `Más fáciles para ${alias}`, size: 'sm', disabled: one.noEasier || shiftOf(one) <= -1, onClick: () => move(one, -1) }), plus = IconButton({ icon: 'plus', label: `Más difíciles para ${alias}`, size: 'sm', disabled: shiftOf(one) >= 1, onClick: () => move(one, 1) });
     const eye = IconButton({ icon: icon('ojo', { size: null }), label: `Ver las de ${alias}`, size: 'sm', variant: 'ghost', onClick: () => theirs(one) });
     minus.dataset.k = `menos-${one.userId}`; plus.dataset.k = `mas-${one.userId}`; eye.dataset.k = `ver-${one.userId}`;
-    return h('li', { dataset: { persona: one.userId } }, Face(one), h('div', h('b', alias, h('em', { class: `es-${side}` }, SIDES[side])), h('p', countWords(counts), h('small', total ? `${topic}: ${right} de ${total}` : 'Sin datos todavía')),
+    return h('li', { dataset: { persona: one.userId } }, Face(one), h('div', h('b', alias, h('em', { class: `es-${side}` }, SIDES[side])), h('p', countWords(counts), h('small', total ? `${subject}: ${right} de ${total}` : 'Sin datos todavía')),
       one.noEasier ? h('p.mnd-lleva__no', `Para ${alias} no hay preguntas más fáciles de este tema. ${S.start.can.calc && calcAt() < 0 ? 'Quizá le venga mejor una parada de Cálculo.' : ''}`) : null,
       mine && shiftOf(one) ? h('div.mnd-siempre', h('p', `¿Lo dejamos así para ${alias} a partir de ahora?`), h('span', h('button', { type: 'button', dataset: { k: `siempre-${one.userId}`, act: 'siempre' }, 'on:click': () => always(one) }, `Sí, siempre un poco más ${less ? 'fácil' : 'difícil'}`), h('button', { type: 'button', dataset: { act: 'solo-esta' }, 'on:click': () => { asking = null; paint(); focusOn(one); } }, 'Solo esta vez'))) : null),
     h('span.mnd-lleva__b', minus, plus, eye));
@@ -85,7 +86,7 @@ export function openWho(M) {
     const unknown = people.filter((one) => !one.total).length;
     keepFocus(list, () => mount(list, unknown && unknown > people.length / 3 ? h('p.mnd-pista', `Aún sabemos poco de ${unknown}. Irá afinando solo.`) : null, h('ul.mnd-lleva__l', people.map(Row))));
   }
-  const screen = SubScreen({ title: 'Quién lleva qué', subtitle: `${S.recipe.tasks.length > 1 ? 'Entre todas las paradas' : topic} · ${n} para cada cual. Solo lo ves tú.`, back: () => M.back(), class: 'mnd-lleva' },
+  const screen = SubScreen({ title: 'Quién lleva qué', subtitle: `${S.recipe.tasks.length > 1 ? 'Entre todas las paradas' : topic} · ${asked && asked !== n ? `En las ${asked} preguntas` : `${n} para cada cual`}. Solo lo ves tú.`, back: () => M.back(), class: 'mnd-lleva' },
     h('p.mnd-pista.mnd-lleva__di', icon('ayuda', { size: 24 }), h('span', 'Si te preguntan: ', h('b', '«El juego mezcla las preguntas y a cada cual le tocan las suyas.»'))), said, list,
     Bottom(Button({ label: 'Listo', icon: 'check', size: 'lg', block: true, dataset: { act: 'listo' }, onClick: () => M.back() })));
   paint(); M.open(screen);

@@ -8,7 +8,7 @@ export const ASSIGNMENTS = Object.freeze({
   drafts: 20, autoDraftDays: 14, notYetMax: 500, kept: 30, schedules: 10, subgroups: 8, subgroupNameMax: 24,
   titleMax: 50, noteMax: 200, feedbackMax: 140, undoMs: 10_000, undoGraceMs: 30_000,
   tailorMinAnswers: 8, common: { 5: 2, 10: 3, 15: 4, 20: 5 }, own: { 5: 1, 10: 3, 15: 4, 20: 6 }, bagPerDifficulty: 10, bagTimes: 10,
-  stopXp: 20, chest: 'wood', chestsPerDay: 1, bonusCoins: 30, bonusPerDay: 3,       // bonusPerDay: cofre incluido y compartido con los de antes
+  stopXp: 20, xpPerDay: 2000, chest: 'wood', chestsPerDay: 1, bonusCoins: 30, bonusPerDay: 3,       // bonusPerDay: cofre incluido y compartido con los de antes
   calcCoins: 1, calcXp: 4,            // × el multiplicador de `pay`
   fixXp: 5, fixMax: { 1: 3, 2: 3, 3: 5, 4: 5, 5: 5, 6: 5 },
   blindMs: 1500, blindMsPerChar: 12, blindCalcMs: 1000, blindMin: 4, blindShare: 0.5, lookCount: 3, lookFromGrade: 3, aloudToGrade: 2, resumeAskMs: 1_800_000,
@@ -91,13 +91,21 @@ const lower = (text) => text.charAt(0).toLowerCase() + text.slice(1);
 const and = (next) => (/^h?[ií](?!e)/i.test(next) ? 'e' : 'y');            // «Lengua e Inglés», «Ciencias e Historia»
 const join = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} ${and(list.at(-1))} ${list.at(-1)}`);
 const nameIn = (names, id) => (names instanceof Map ? names.get(id) : names?.[id]) ?? '';
+const SUBJECTS = Object.freeze({ 'Lengua castellana': 'Lengua', 'Ciencias de la naturaleza': 'Ciencias' });
+/** La asignatura como se dice en clase: «Lengua», «Ciencias». En los deberes se llama así en todas partes (§2.6). */
+export const shortSubject = (name) => SUBJECTS[name] ?? name;
+const BRIEF = Object.freeze({
+  Matemáticas: 'Mates', 'Mundo animal': 'Animales', 'Espacio y universo': 'Espacio', 'Cuerpo humano y salud': 'Cuerpo humano', 'Arte y música': 'Arte', 'Geometría y medidas': 'Geometría', 'Inventos y tecnología': 'Inventos',
+  'Dinosaurios y prehistoria': 'Dinosaurios', 'Mitos, cuentos y leyendas': 'Mitos', 'Océanos y mares': 'Océanos', 'Acertijos y lógica': 'Acertijos', 'Alimentación y cocina': 'Alimentación', 'Récords y curiosidades': 'Récords',
+  'Banderas del mundo': 'Banderas', 'Mapas y orientación': 'Mapas', 'Relojes y tiempo': 'Relojes', 'Dinero y compras': 'Dinero',
+});
 /** «Matemáticas» a solas; «Mates» cuando va con otras. */
-const brief = (name) => (name === 'Matemáticas' ? 'Mates' : name);
+const brief = (name) => BRIEF[shortSubject(name)] ?? shortSubject(name);
 
 const CALC_NAMES = Object.freeze({ suma: 'Sumas', resta: 'Restas', division: 'Divisiones', dobles: 'Dobles y mitades' });
 function calcLabel({ ops = [], tables = [] }) {
-  if (ops.length !== 1) return ops.length === 2 && ops.includes('suma') && ops.includes('resta') ? 'Sumas y restas' : 'Cuentas';
-  if (ops[0] !== 'tablas') return CALC_NAMES[ops[0]] ?? 'Cuentas';
+  if (ops.length !== 1) return ops.length === 2 && ops.includes('suma') && ops.includes('resta') ? 'Sumas y restas' : 'Cálculo';
+  if (ops[0] !== 'tablas') return CALC_NAMES[ops[0]] ?? 'Cálculo';
   return tables.length === 1 ? `Tabla del ${tables[0]}` : tables.length === 2 ? `Tablas del ${tables[0]} y del ${tables[1]}` : 'Tablas';
 }
 const isPicked = (task) => task.kind === 'questions' && task.fixed?.length > 0 && task.fixed.length >= task.count;
@@ -112,7 +120,7 @@ export function stopLabel(task, names = {}) {
   if (task.kind === 'calc') return calcLabel(task);
   const topics = [...new Set((task.packIds ?? []).map((id) => nameIn(names, id)).filter(Boolean))];
   if (isPicked(task) || !topics.length) return 'De tu profe';
-  return topics.length === 1 ? topics[0] : topics.length <= 3 ? join(topics.map(brief)) : `${topics.slice(0, 2).map(brief).join(', ')} y ${topics.length - 2} más`;
+  return topics.length === 1 ? shortSubject(topics[0]) : topics.length <= 3 ? join(topics.map(brief)) : `${topics.slice(0, 2).map(brief).join(', ')} y ${topics.length - 2} más`;
 }
 
 /**
@@ -128,8 +136,10 @@ export function titleOf(tasks, names = {}) {
     else add(stopLabel(task, names), false);
   }
   if (!parts.length) return 'Deberes';
-  // Los nombres de tema se quedan como son; «crucigrama» o «restas» van en minúscula si no abren el título.
-  const shown = parts.map(({ name, own }, i) => (i === 0 || own ? name : lower(name)));
+  // Unas cuentas con Matemáticas son Matemáticas
+  if (parts.length === 2 && tasks.some(({ kind }) => kind === 'calc') && parts.some(({ name, own }) => own && name === 'Matemáticas') && tasks.every(({ kind }) => kind === 'calc' || kind === 'questions')) return 'Matemáticas';
+  // Solo uno va entero; con más, los nombres cortos: «Mates, Ciencias y tabla del 7». «crucigrama» o «restas» van en minúscula si no abren el título.
+  const shown = parts.map(({ name, own }, i) => (own ? (parts.length === 1 ? shortSubject(name) : brief(name)) : i === 0 ? name : lower(name)));
   const all = shown.length <= 3 ? [join(shown)] : [];
   for (let n = Math.min(2, shown.length - 1); n > 0; n -= 1) all.push(`${shown.slice(0, n).join(', ')} y ${shown.length - n} más`);
   return all.find((title) => title.length <= ASSIGNMENTS.titleMax) ?? shown[0].slice(0, ASSIGNMENTS.titleMax).trimEnd();
@@ -166,6 +176,12 @@ export function stageOf(done, need) {
   const share = done / need;
   return share >= 0.75 ? 3 : share >= 0.5 ? 2 : share >= 0.25 && done >= 2 ? 1 : 0;
 }
+
+/* ───────── las listas del docente (§5) ───────── */
+/** Días que unos deberes ya vencidos siguen en «Ahora»: después están en «Anteriores», aunque aún se puedan hacer. */
+export const SETTLED_DAYS = 14;
+/** Dónde va en la lista del docente. @returns {'now'|'late'|'past'} late: pasada la fecha hace poco */
+export const placeOf = (closed, dueDay, today) => (closed ? 'past' : dueDay >= today ? 'now' : dayNumber(today) - dayNumber(dueDay) <= SETTLED_DAYS ? 'late' : 'past');
 
 /* ───────── lo que puede salir hacia el alumno (§3.3 y §7.3): LISTA CERRADA ─────────
  * Un campo que no esté aquí no sale. `true` deja pasar un valor suelto o una lista de valores (nunca un objeto: ese se apunta campo a
@@ -222,7 +238,7 @@ const CARD = {
 
 const BOARD = {
   ...only('cols col helps told done'),
-  rows: { ...only('i start len clue cells done by tries removed word fact'), image: IMAGE, gift: only('letter word') },
+  rows: { ...only('i start len clue cells done by tries removed word fact'), image: IMAGE, gift: only('clue letter word') },
   secret: only('len letters known guessed by triesLeft hidden word phrase'),
   sheets: { ...only('from to cut'), words: only('from len') },          // una palabra secreta de varias palabras: por dónde se parte. Solo longitudes
 };

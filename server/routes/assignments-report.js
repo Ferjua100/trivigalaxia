@@ -44,6 +44,7 @@ export default function register(ctx) {
     }));
   });
   router.get('/:id(\\d+)/board', read, (req, res) => { res.json(parts().board.items(req.user, own(req), { say: sayOf(req.query.say) })); });
+  router.get('/:id(\\d+)/crossword', read, (req, res) => { res.json(parts().words.ofAssignment(own(req))); });
   router.get('/:id(\\d+)/csv', read, (req, res) => {
     const { filename, body } = parts().csv.csv(req.user, own(req));
     res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${filename}"` });

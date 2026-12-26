@@ -2,21 +2,21 @@
 // Aquí se montan las tarjetas. Todo sale después por publicAssignment(), y ninguna lista lee `content`, `picks` ni las respuestas.
 import { ASSIGNMENTS, minutesOf, shownMinutes, whenOf } from '../../../shared/assignments.js';
 import { parseJson } from '../../db/index.js';
-import { addDays, gameDay, toIso, weekdayOf } from '../../lib/dates.js';
+import { addDays, gameDay, toIso } from '../../lib/dates.js';
+import { dateText } from './build.js';
 import { NOT_FOUND_MESSAGE, REACHABLE_SQL } from './common.js';
 import { errors } from '../../lib/errors.js';
 
 const ALOUD_KEY = 'assignments:aloud';
 const LIMITS = { past: 40, done: 20 };           // los hechos, como en los de antes
-const WEEKDAYS = ['', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
 const GIVEN = new Set(['wood', 'coins', 'none']);
 const CLASSIC_STATUS = { pending: 'todo', started: 'half', done: 'done' };
 
-/** Dos sin hacer con el mismo título: cada uno con su día, «Matemáticas (del viernes 8)». */
+/** Dos sin hacer con el mismo título: cada uno con su día, «Matemáticas (del 5 de febrero)». Solo se hace aquí. */
 export function tellApart(cards) {
   const open = cards.filter((card) => card.status !== 'done'), times = new Map();
   for (const { title } of open) times.set(title, (times.get(title) ?? 0) + 1);
-  for (const card of open) if (times.get(card.title) > 1) card.title = `${card.title} (del ${WEEKDAYS[weekdayOf(card.dueDay)]} ${Number(card.dueDay.slice(8))})`;
+  for (const card of open) if (times.get(card.title) > 1) card.title = `${card.title} (del ${dateText(card.dueDay)})`;
   return cards;
 }
 

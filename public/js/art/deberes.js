@@ -109,7 +109,8 @@ export function globoEl({ etapa = null, nivel = etapa === null ? 0.6 : LLENO[eta
 }
 
 /* ───────── cielo ───────── */
-function cielo(k, d, w, h, ancho) {
+/** `limpio`: hasta qué altura no se ponen estrellas, porque encima va el título. */
+function cielo(k, d, w, h, ancho, limpio = 0) {
   const q = rng('atardecer'), U = Math.max(w, h) / 844;
   const estrellas = Array.from({ length: ancho ? 120 : 80 }, () => [q.r(0, w), q() ** 1.5 * h * 0.55, q.r(0.6, 1.7)]);
   const lejos = (x, y, s, o) => g({ transform: `translate(${f(x)} ${f(y)}) scale(${s})`, opacity: o }, [P('M-60 0Q0-16 60 0Q44 22 26 30Q12 60 0 66Q-12 54-22 32Q-46 20-60 0Z', '#7A5CC8'), P('M-60 0Q0-16 60 0Q0 12-60 0Z', '#A78AE0'), P('M-20-4L-10-34L0-4ZM4-4L16-26L26-3Z', '#8D70D4')]);
@@ -117,7 +118,7 @@ function cielo(k, d, w, h, ancho) {
     R(0, 0, w, h, 0, d.lin(['#171A5C', [0.24, '#36329A'], [0.5, '#7A4CC0'], [0.72, '#D66FB6'], [0.87, '#FF9F9A'], [1, '#FFD39A']])),
     k.halo(w * 0.78, h * 0.86, 330 * U, '#FFE3A0', 0.9), k.halo(w * 0.1, h * 0.3, 260 * U, '#5CC8F0', 0.3), k.halo(w * 0.95, h * 0.28, 230 * U, '#FF7BD0', 0.3),
     P(`M${-0.1 * w} ${0.3 * h}C${0.25 * w} ${0.12 * h} ${0.55 * w} ${0.42 * h} ${1.1 * w} ${0.16 * h}L${1.1 * w} ${0.26 * h}C${0.6 * w} ${0.52 * h} ${0.3 * w} ${0.24 * h} ${-0.1 * w} ${0.42 * h}Z`, d.lin([[0, '#8FF0E0', 0], [0.5, '#8FF0E0', 0.3], [1, '#B79CFF', 0]], 0, 0, 0, 1)),
-    g({ fill: '#FFFFFF', opacity: 0.85 }, estrellas.map(([x, y, r]) => C(x, y, r))), Array.from({ length: 7 }, () => spark(q.r(0, w), q.r(0, h * 0.42), q.r(4, 7), '#FFFFFF', { opacity: 0.9 })),
+    g({ fill: '#FFFFFF', opacity: 0.85 }, estrellas.filter(([, y]) => y > limpio).map(([x, y, r]) => C(x, y, r))), Array.from({ length: 7 }, () => [q.r(0, w), q.r(0, h * 0.42), q.r(4, 7)]).filter(([, y, r]) => y - r > limpio).map(([x, y, r]) => spark(x, y, r, '#FFFFFF', { opacity: 0.9 })),
     lejos(w * 0.9, h * 0.46, 0.5 * U, 0.55), lejos(w * 0.06, h * 0.6, 0.42 * U, 0.5), ancho ? lejos(w * 0.55, h * 0.3, 0.4 * U, 0.4) : null,
     ...[[0.1, 0.5, 0.42, 0.35], [0.94, 0.64, 0.5, 0.45], [0.02, 0.76, 0.6, 0.6]].map(([x, y, s, o]) => k.nube(w * x, h * y, s * U, '#FFE6F4', o)),
   ];
@@ -141,11 +142,11 @@ function sitios(n, w, h, { arriba = 110, abajo = 150, ancho = n > 0 && w > h * 1
  * paradas: [{ tipo: 'preguntas'|'elegidas'|'crucigrama'|'calculo'|'faro', pack?, signo?, hecha? }] · ahora: índice (paradas.length = el cofre)
  * @returns {{ el: SVGElement, sitios: [x, y][], s: number }}
  */
-export function escenaEl({ w, h, paradas, ahora = 0, abierto = false, globo = null, yo = null, arriba, abajo, mini = false, sinMar = false, fijo = null }) {
+export function escenaEl({ w, h, paradas, ahora = 0, abierto = false, globo = null, yo = null, arriba, abajo, mini = false, sinMar = false, fijo = null, limpio = 0 }) {
   const d = defs(), k = kit(d), S = root(`0 0 ${w} ${h}`, { cls: 'dbr-escena' }), U = Math.max(w, h) / 844, l = sitios(paradas.length, w, h, { arriba, abajo });
   S.setAttribute('preserveAspectRatio', 'xMidYMid slice'); S.append(d.el);
   const add = (n) => { if (Array.isArray(n)) n.forEach(add); else if (n) S.append(n); };
-  add(cielo(k, d, w, h, l.ancho));
+  add(cielo(k, d, w, h, l.ancho, limpio));
   if (globo) add(en(globo.x * w, globo.y * h, globo.s ?? 0.5, globoPiezas(k, d, globo)));
   if (!sinMar) add(mar(k, w, h, U));
   // piedras de luz entre isla e isla

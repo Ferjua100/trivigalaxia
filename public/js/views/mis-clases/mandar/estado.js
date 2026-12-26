@@ -14,11 +14,12 @@
 import { ASSIGNMENTS, SUBGROUP_NAMES, conceptCounts, isLoadedName, minutesOf } from '/shared/assignments.js';
 import { DIFFICULTIES, gradeToDifficulty } from '/shared/constants.js';
 import { boardLayout, onlyLetters } from '/shared/crosswords.js';
+import { wordsProblem } from '/shared/ownWords.js';
 
 const list = (words) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} ${/^h?i(?!e)/i.test(words.at(-1)) ? 'e' : 'y'} ${words.at(-1)}`);
 export const listOf = list;
 const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
-export const peopleText = (n) => many(n, 'persona', 'personas');
+export const peopleText = (n) => many(n, 'persona', 'personas').replace(' ', '\u00a0');       // la cifra y «personas» no se parten
 const lower = (text) => text.charAt(0).toLowerCase() + text.slice(1);
 
 /* ───────── las paradas ───────── */
@@ -31,6 +32,9 @@ export const isPicked = (task) => task.kind === 'questions' && task.fixed.length
 
 /** Preguntas y operaciones que suman para el tope de 40 (el crucigrama no cuenta). */
 export const itemsOf = (recipe) => recipe.tasks.reduce((n, task) => n + (task.count ?? 0), 0);
+
+/** Un crucigrama con sus palabras a medio escribir: se queda puesto y se guarda, pero así no se puede mandar. */
+export const unfinished = (task) => Boolean(task.words && wordsProblem(task.words));
 
 export function addTask(recipe, task) {
   if (recipe.tasks.length >= ASSIGNMENTS.stops) return { refused: `Unos deberes llevan ${ASSIGNMENTS.stops} paradas como mucho.` };
@@ -152,7 +156,7 @@ export const SIDES = Object.freeze({ easier: 'Más fáciles', same: 'Como su cur
 export function minutesFor(recipe, start, { letters = null } = {}) {
   const { grade } = start.group;
   return minutesOf(recipe.tasks.map((task) => {
-    if (task.kind === 'crossword') return { kind: 'crossword', total: letters ?? (task.secret ? [...task.secret.replace(/\s/g, '')].length : 6) };
+    if (task.kind === 'crossword') return { kind: 'crossword', total: task.words ? task.words.length : letters ?? (task.secret ? [...task.secret.replace(/\s/g, '')].length : 6) };
     if (task.kind !== 'questions') return { kind: task.kind, total: task.count };
     const each = task.packIds.flatMap((id) => difficultiesOf(task, grade).map((d) => packOf(start, id)?.seconds?.[d])).filter(Boolean);
     return { kind: 'questions', total: task.count, ...(each.length && { seconds: each.reduce((a, b) => a + b, 0) / each.length }) };
@@ -169,12 +173,12 @@ export const weekdayOf = (day) => at(day).getUTCDay() || 7;
 export const WEEKDAYS = Object.freeze(['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']);
 export const MONTHS = Object.freeze(['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']);
 const monthOf = (day) => MONTHS[Number(day.slice(5, 7)) - 1], dayNumber = (day) => Number(day.slice(8));
-/** «hoy», «mañana», «el viernes 15» o, si es otro mes y no está cerca, «el lunes 12 de abril». */
+/** «hoy», «mañana», «el viernes 15» o, si es otro mes y no está cerca (o ya ha pasado), «el lunes 12 de abril». */
 export function dueText(day, today) {
   const n = daysBetween(today, day);
   if (n === 0) return 'hoy';
   if (n === 1) return 'mañana';
-  return `el ${WEEKDAYS[weekdayOf(day) - 1]} ${dayNumber(day)}${day.slice(0, 7) !== today.slice(0, 7) && n > 13 ? ` de ${monthOf(day)}` : ''}`;
+  return `el ${WEEKDAYS[weekdayOf(day) - 1]} ${dayNumber(day)}${day.slice(0, 7) !== today.slice(0, 7) && (n > 13 || n < 0) ? ` de ${monthOf(day)}` : ''}`;
 }
 /** «18 de diciembre». */
 export const dateText = (day) => `${dayNumber(day)} de ${monthOf(day)}`;
@@ -281,6 +285,7 @@ export function sendButton({ recipe, start, schedule = null, sentTo = [], editin
         : schedule.days.length === 1 ? `Programar todos los ${WEEKDAYS[schedule.days[0] - 1]}` : schedule.days.length ? `Programar ${daysText(schedule.days)}` : 'Programar';
   const due = schedule ? `el ${WEEKDAYS[schedule.weekday - 1]}` : recipe.due?.day ? dueText(recipe.due.day, start.today) : '';
   if (!recipe.tasks.length) return { label, sub: 'Pon algo primero', disabled: true };
+  if (recipe.tasks.some(unfinished)) return { label, sub: 'Al crucigrama le falta algo', disabled: true };
   if (nobody) return { label: 'Mandar', sub: pick === 'group' ? 'Elige un grupo' : 'Elige a quién', disabled: true };
   if (schedule && !schedule.days.length) return { label, sub: 'Elige cuándo salen', disabled: true };
   return { label, sub: `Para ${due} · ${peopleText(n)}`, disabled: !due };

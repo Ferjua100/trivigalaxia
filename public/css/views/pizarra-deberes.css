@@ -8,7 +8,7 @@
 .dbz__pasos button { display: grid; place-items: center; width: max(44px, var(--p) * 3.4); height: max(44px, var(--p) * 3.4); padding: 0; border: 0; border-radius: 50%; background: rgba(12, 12, 60, .72); color: #D9DBFF; font: 600 max(1rem, var(--p) * 1.8)/1 var(--font-display); cursor: pointer; }
 .dbz__pasos .es-ya button { background: linear-gradient(180deg, #FFE08A, #FFC53D); color: #3B2500; box-shadow: 0 0 0 calc(var(--p) * .25) #fff; }
 .dbz__ctl { grid-column: 3; justify-self: end; display: flex; gap: max(8px, var(--p) * .8); } .dbz__ctl .btn { --btn-h: max(44px, var(--p) * 3.8); --btn-fs: max(1.1rem, var(--p) * 2); }
-.dbz__centro { --p: calc(var(--p0) * var(--e, 1)); flex: 1; min-height: 0; display: flex; flex-direction: column; gap: calc(var(--p) * 1.4); overflow-y: auto; padding-bottom: calc(var(--p) * .8); }
+.dbz__centro { --p: calc(var(--p0) * var(--e, 1)); flex: 1; min-height: 0; display: flex; flex-direction: column; gap: calc(var(--p) * 1.4); overflow-y: auto; margin-inline: calc(var(--p) * -.8); padding: calc(var(--p) * .4) calc(var(--p) * .8) calc(var(--p) * .8); }
 .dbz__centro.es-vacia { align-items: center; justify-content: center; }
 .dbz__centro.es-vacia > * { padding: calc(var(--p) * 2) calc(var(--p) * 4) calc(var(--p) * 2.4); border-radius: calc(var(--p) * 3); background: rgba(16, 14, 66, .78); }
 .dbz__papel { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; gap: calc(var(--p) * 2.4); padding: calc(var(--p) * 1.6) calc(var(--p) * 3); border-radius: calc(var(--p) * 3); background: linear-gradient(180deg, #fff, #EEF0FF); color: var(--ink); box-shadow: 0 calc(var(--p) * .6) 0 #A9AEDD; }

@@ -10,7 +10,7 @@ import {
   expertPuzzleId, giantFrame, giantPuzzleId, mapOpen, mapPuzzleId, missingForExtras, parsePuzzleId, secretPrize, zoneOf, zoneOpen,
 } from '../../shared/crosswords.js';
 import { parseJson } from '../db/index.js';
-import { boardDone, boardFits, boardStars, boardView, giftsOf, helpBlocked, newBoard, ownRows, trySecret, tryWord, useHelp } from '../lib/crosswordBoard.js';
+import { boardDone, boardFits, boardStars, boardView, giftsAt, hasOther, helpBlocked, newBoard, ownRows, trySecret, tryWord, useHelp } from '../lib/crosswordBoard.js';
 import { addDays, gameDay, monthOf } from '../lib/dates.js';
 import { errors } from '../lib/errors.js';
 import { createRng } from '../lib/rng.js';
@@ -441,9 +441,10 @@ export default function createCrosswordsService(ctx) {
   const gift = (user, play, { kind, row, seen }) => act(user, play, { type: 'help', row, over: 'done', renewed: 'stale' }, undefined, (puzzle, board) => {
     const state = board.rows[row];
     if (state.by !== null) return { status: 'done' };
+    if (kind === 'clue' && !hasOther(puzzle.rows[row])) return { status: 'useless' };       // las palabras del docente llevan una sola pista
     if (kind === 'clue') { const isNew = !state.other; state.other = true; return { status: 'used', changed: isNew }; }
     if (seen !== board.helps + board.told) return { status: 'stale' };
-    if (!giftsOf(state)[kind]) throw reasonError('not_yet', 'Prueba un poco más: enseguida te ayudo.');
+    if (!giftsAt(puzzle, board, row)[kind]) throw reasonError('not_yet', 'Prueba un poco más: enseguida te ayudo.');
     if (kind === 'letter') state.letters = (state.letters ?? 0) + 1;
     return { status: 'used', changed: true, ...useHelp(puzzle, board, kind, row, { rng: createRng() }) };
   });
@@ -456,7 +457,7 @@ export default function createCrosswordsService(ctx) {
   /** Su final: por cada palabra no enseñada entera, la primera vez; y cierra la parada, todo en la transacción de act(). */
   function finishTask(userId, { play, puzzle, task }, row, board) {
     const rows = puzzle.rows.length, own = board.rows.filter(({ by }) => by !== 'lumi').length, { taskId } = task.assignment;
-    const { finish, rewards: chest, first } = ctx.services.assignments.parts.finish.settle(userId, taskId, { correct: own, total: rows, result: resultOf(puzzle, board), secret: task.secret ? puzzle.secret.w : undefined });
+    const { finish, rewards: chest, first } = ctx.services.assignments.parts.finish.settle(userId, taskId, { correct: own, total: rows, result: resultOf(puzzle, board), secret: task.secret ? puzzle.secret?.w : undefined });
     const prize = crosswordPrize({ kind: 'task', tier: task.tier, rows, own });
     const got = ctx.services.assignments.play.pay(userId, first ? { coins: prize.gameCoins, xp: prize.xp + ASSIGNMENTS.stopXp } : {}, 'crossword');
     const rewards = mergeRewards(got.rewards, chest), finished = {

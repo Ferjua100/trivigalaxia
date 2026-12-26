@@ -11,8 +11,9 @@ import { icon } from '/js/art/index.js';
 import { paradaEl } from '/js/art/deberes.js';
 import { DIFFICULTIES, gradeToDifficulty } from '/shared/constants.js';
 import { ASSIGNMENTS, conceptCounts } from '/shared/assignments.js';
+import { wordsText } from '/shared/ownWords.js';
 import { Field, Pill, Planet, Sheet, TaskArt, TextButton, keepFocus } from './comun.js';
-import { again, availableIn, calcTask, calcText, conceptOf, countsFor, dateText, difficultiesOf, difficultyText, gradeName, isPicked, minutesText, mistakesTask, moveTask, questionsTask, removeTask, replaceTask, setCount, taskName, tileName } from './estado.js';
+import { again, availableIn, calcTask, calcText, conceptOf, countsFor, dateText, difficultiesOf, difficultyText, gradeName, isPicked, minutesText, mistakesTask, moveTask, questionsTask, removeTask, replaceTask, setCount, taskName, tileName, unfinished } from './estado.js';
 import { openCalc } from './cuentas.js';
 import { openChoose } from './elegir.js';
 import { openCrossword } from './crucigrama.js';
@@ -30,7 +31,7 @@ export function WhatPanel(M) {
     const { start } = S, first = start.packs.slice(0, 5), more = start.packs.slice(5, 8), { can } = start;
     const trio = (more.length ? more : first.slice(0, 3)).map(Planet);
     const others = [
-      can.crossword && Tile({ art: paradaEl({ tipo: 'crucigrama' }), name: 'Crucigrama', sub: 'Con tu palabra o de un mapa', act: 'crucigrama', onClick: () => openCrossword(M) }),
+      can.crossword && Tile({ art: paradaEl({ tipo: 'crucigrama' }), name: 'Crucigrama', sub: 'Con tus palabras o de un mapa', act: 'crucigrama', onClick: () => openCrossword(M) }),
       can.calc && Tile({ art: paradaEl({ tipo: 'calculo', signo: '−' }), name: 'Cálculo', sub: `Lo de ${gradeName(M.grade)} o lo que elijas`, act: 'calculo', onClick: () => M.add(calcTask(start.count)) }),
       Tile({ art: paradaEl({ tipo: 'faro' }), name: 'Sus fallos', sub: 'Cada cual, los suyos', act: 'fallos', onClick: () => M.add(mistakesTask()) }),
       Tile({ art: paradaEl({ tipo: 'elegidas' }), name: 'Una a una', sub: 'Busca, mezcla o escribe', act: 'una-a-una', onClick: () => openChoose(M) }),
@@ -38,11 +39,11 @@ export function WhatPanel(M) {
     return [
       h('h2', '¿Qué mandas?'), h('p.mnd-pista', 'Toca algo y queda puesto. Puedes poner varias cosas.'),
       start.draft && !S.planId ? h('button.mnd-seguir', { type: 'button', dataset: { act: 'borrador', k: 'borrador' }, 'on:click': () => M.openPlan(start.draft.id, { draft: true }) }, icon('editar', { size: 24 }), h('span', 'Sigue donde lo dejaste: ', h('b', start.draft.title || 'sin título')), glyph('next')) : null,
-      h('div.mnd-fichas', first.map((p) => Tile({ art: Planet(p), name: tileName(p.name), sub: p.hard ? 'Les está costando' : questionCount(start.count), hard: p.hard, act: `pack-${p.id}`, onClick: () => M.add(questionsTask([p.id], start.count)) })),
+      h('div.mnd-fichas', first.map((p) => Tile({ art: Planet(p), name: tileName(p.name), sub: p.hard ? 'Les está costando' : p.planet, hard: p.hard, act: `pack-${p.id}`, onClick: () => M.add(questionsTask([p.id], start.count)) })),
         Tile({ art: h('span.mnd-ficha__trio', trio), name: 'Todos los temas', sub: 'Y tus paquetes', act: 'temas', onClick: () => openTopics(M, null) })),
       h('div.mnd-fichas.son-anchas', { class: `son-${others.length}` }, others),
       start.again.length || start.kept.length ? h('div.mnd-otravez', h('h3.mnd-h3', icon('recargar', { size: 22 }), 'Otra vez'),
-        start.again.map((one) => h('button', { type: 'button', title: `Del ${dateText(one.day)}`, dataset: { k: `otra-${one.kind}-${one.id}`, act: 'otra' }, 'on:click': () => M.again({ id: one.id, classic: one.kind === 'classic', same: false }) }, h('span', one.title), one.count ? h('small', one.count) : null)),
+        start.again.map((one) => h('button', { type: 'button', dataset: { k: `otra-${one.kind}-${one.id}`, act: 'otra' }, 'on:click': () => M.again({ id: one.id, classic: one.kind === 'classic', same: false }) }, h('span', one.title, h('em', ` · del ${dateText(one.day)}`)), one.count ? h('small', one.count) : null)),
         start.kept.map((one) => h('button', { type: 'button', dataset: { k: `guardado-${one.id}`, act: 'guardado' }, 'on:click': () => M.openPlan(one.id) }, icon('estrella', { size: 20 }), h('span', one.title)))) : null,
     ];
   }
@@ -50,6 +51,7 @@ export function WhatPanel(M) {
   /* ───────── con algo puesto ───────── */
   function detail(task) {
     const { grade } = M, { tailored } = S.recipe;
+    if (task.words) return unfinished(task) ? [icon('editar', { size: 18 }), 'Le falta algo. Sigue con él'] : wordsText(task.words, 2);
     if (task.kind === 'crossword') return task.secret ? ['Palabra secreta: ', h('strong', task.secret)] : ['Del mapa, nivel ', String(Number(task.puzzle?.split('-').at(-1) ?? 1))];
     if (task.kind === 'calc') return tailored ? `${calcText(task, grade)} · a medida` : calcText(task, grade);
     if (task.kind === 'mistakes') return task.packIds.length ? `De ${taskName({ ...task, kind: 'questions', fixed: [] }, S.start)}` : 'Los de todos los temas';
@@ -60,8 +62,15 @@ export function WhatPanel(M) {
     return [tailored ? icon('cerebro', { size: 18 }) : DifficultyIcon(difficultiesOf(task, grade)[0]), text];
   }
   const open = (i) => { const task = S.recipe.tasks[i]; if (task.kind === 'crossword') openCrossword(M, i); else if (task.kind === 'calc') openCalc(M, i); else if (isPicked(task)) openChoose(M, i); else openTopics(M, i); };
+  /** «Sus fallos»: a cuántas personas les salen los suyos y a cuántas, otras. */
+  function mistakesLine(task) {
+    const seen = M.seenOf(task), others = seen ? seen.people - seen.own : 0;
+    if (!seen) return null;
+    return h('p.mnd-pista', { dataset: { aviso: 'fallos' } }, !seen.own ? 'Aún no tienen fallos guardados: les saldrán preguntas nuevas.' : `${seen.own === 1 ? '1 tiene' : `${seen.own} tienen`} fallos que repasar.${others ? ` A ${others} ${others === 1 ? 'le' : 'les'} saldrán preguntas nuevas.` : ''}`);
+  }
   function samples(task, i) {
-    if (task.kind === 'crossword' || task.kind === 'mistakes' || (task.kind === 'calc' && S.recipe.tasks.length > 2)) return null;
+    if (task.kind === 'mistakes') return mistakesLine(task);
+    if (task.kind === 'crossword' || (task.kind === 'calc' && S.recipe.tasks.length > 2)) return null;
     const seen = M.seenOf(task), n = S.recipe.tasks.length > 1 ? 1 : 3;
     const texts = seen ? (seen.questions?.length ? seen.questions : seen.bag ?? []).slice(0, n).map((q) => q.q) : null, ops = seen?.ops?.slice(0, 3).map((op) => op.text);
     if (!seen && S.failed) return null;
@@ -79,6 +88,13 @@ export function WhatPanel(M) {
   }
   const said = h('p.sr-only', { aria: { live: 'polite' } });
 
+  /** «De todo ▾»: elegir fracciones, tildes… sin tener que adivinar que está dentro de la dificultad. */
+  function topicButton(task, i) {
+    const pack = task.kind === 'questions' && !isPicked(task) && task.packIds.length === 1 ? S.start.packs.find((p) => p.id === task.packIds[0]) : null;
+    if (!pack?.concepts?.length) return null;
+    const concept = conceptOf(task, S.start);
+    return h('button.mnd-tarea__det', { type: 'button', aria: { label: `De qué, en ${pack.name}: ${concept?.label ?? 'de todo'}` }, dataset: { k: `tema-${i}`, act: 'contenido' }, 'on:click': () => openTopics(M, i, { topic: true }) }, h('span', concept?.label ?? 'De todo'), glyph('down'));
+  }
   function Stop(task, i) {
     const name = taskName(task, S.start), many = S.recipe.tasks.length > 1, counts = countsFor(S.recipe, i, S.start);
     const li = h('li.mnd-tarea', { class: { 'son-varias': many }, dataset: { parada: i } },
@@ -86,7 +102,7 @@ export function WhatPanel(M) {
         'on:keydown': (e) => { const by = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (by) { e.preventDefault(); e.stopPropagation(); move(i, i + by); } },
         'on:click': () => { if (dragged) return; moving = moving === i ? null : i; paint(); } }, h('i'), h('i'), h('i')) : null,
       h('span.mnd-tarea__art', TaskArt(task, S.start)),
-      h('div.mnd-tarea__txt', h('b', name), h('button.mnd-tarea__det', { type: 'button', aria: { label: `Cambiar ${name}` }, dataset: { k: `det-${i}`, act: 'detalle' }, 'on:click': () => open(i) }, h('span', detail(task)), glyph('down'))),
+      h('div.mnd-tarea__txt', h('b', name), h('div.mnd-tarea__dets', topicButton(task, i), h('button.mnd-tarea__det', { type: 'button', aria: { label: `Cambiar ${name}` }, dataset: { k: `det-${i}`, act: 'detalle' }, 'on:click': () => open(i) }, h('span', detail(task)), glyph('down')))),
       counts.length ? Stepper({ value: task.count, values: counts, label: 'Cuántas', onChange: (v) => M.set(replaceTask(S.recipe, i, setCount(task, v))) }) : null,
       IconButton({ icon: 'close', label: `Quitar ${name}`, size: 'sm', round: true, variant: 'ghost', onClick: () => { moving = null; ctx.sfx.play('back'); M.set(removeTask(S.recipe, i)); (el.querySelector('.mnd-tarea__det') ?? el.querySelector('.mnd-ficha'))?.focus({ preventScroll: true }); } }),
       many && moving === i ? h('div.mnd-mover', Button({ label: 'Subir', icon: 'up', size: 'sm', variant: 'secondary', disabled: i === 0, onClick: () => move(i, i - 1) }), Button({ label: 'Bajar', icon: 'down', size: 'sm', variant: 'secondary', disabled: i === S.recipe.tasks.length - 1, onClick: () => move(i, i + 1) })) : null,
@@ -160,7 +176,7 @@ export function WhatPanel(M) {
 }
 
 /* ───────── temas, contenido y dificultad ───────── */
-export function openTopics(M, i) {
+export function openTopics(M, i, { topic = false } = {}) {
   const { S, ctx } = M, { start } = S, isNew = i === null, before = isNew ? null : S.recipe.tasks[i], mistakes = before?.kind === 'mistakes';
   let task = before ?? questionsTask([], start.count);
   const host = h('div.mnd-temas'), usual = gradeToDifficulty(M.grade);
@@ -173,7 +189,7 @@ export function openTopics(M, i) {
     ctx.sfx.play('select'); keepFocus(host, paint);
   };
   const toggle = (id) => { const on = task.packIds.includes(id); change({ packIds: on ? task.packIds.filter((one) => one !== id) : [...task.packIds, id], concept: null }); };
-  const Topic = (p) => Pill({ label: p.name, on: task.packIds.includes(p.id), k: `tema-${p.id}`, art: h('i', Planet(p)), dataset: { act: `tema-${p.id}` }, onClick: () => toggle(p.id) });
+  const Topic = (p) => Pill({ label: p.planet ? [p.name, h('small', ` ${p.planet}`)] : p.name, on: task.packIds.includes(p.id), k: `tema-${p.id}`, art: h('i', Planet(p)), dataset: { act: `tema-${p.id}` }, onClick: () => toggle(p.id) });
   function difficulty() {
     if (mistakes) return null;
     if (S.recipe.tailored) return Field('trofeo', 'Dificultad', h('p.mnd-pista', 'A medida: a cada cual, la suya. Si apagas «A medida», aquí eliges una para toda la clase.'));
@@ -189,12 +205,12 @@ export function openTopics(M, i) {
     if (mistakes || !all.length) return null;
     return Field('buscar', `De qué, en ${pack.name}`, h('div.mnd-chapas', Pill({ label: 'De todo', on: !task.concept, k: 'c-todo', onClick: () => change({ concept: null }) }),
       all.map((c) => Pill({ label: c.counts.length === 1 ? `${c.label} · ${c.counts[0]}` : c.label, on: task.concept === c.id, k: `c-${c.id}`, dataset: { act: `contenido-${c.id}` }, onClick: () => change({ concept: c.id }) }))),
-      all.some((c) => c.counts.length === 1) ? h('p.mnd-pista', 'De los que llevan un 5 no hay para más.') : null);
+      all.some((c) => c.counts.length === 1) ? h('p.mnd-pista', 'De los que llevan un 5 solo salen 5 preguntas.') : null);
   }
   function paint() {
     const topics = Field('planeta', mistakes ? 'Fallos de…' : 'Temas', mistakes ? h('div.mnd-chapas', Pill({ label: 'Todos los temas', on: !task.packIds.length, k: 'tema-todos', onClick: () => change({ packIds: [] }) })) : null, h('div.mnd-chapas.son-temas', start.packs.map(Topic)),
       start.ownPacks.length ? [h('h4.mnd-h4', 'Tus paquetes'), h('div.mnd-chapas.son-temas', start.ownPacks.map(Topic))] : null);
-    mount(host, isNew || mistakes ? [topics, concepts(), task.packIds.length ? difficulty() : null] : [difficulty(), concepts(), topics],
+    mount(host, isNew || mistakes ? [topics, concepts(), task.packIds.length ? difficulty() : null] : topic ? [concepts(), difficulty(), topics] : [difficulty(), concepts(), topics],
       !mistakes && start.can.sounds ? Switch({ checked: task.sounds, label: 'Con sonido', sub: 'También preguntas de escuchar.', onChange: (on) => { task = again(task, { sounds: on }); } }) : null);
     if (button) { const n = task.packIds.length; button.setDisabled(!n); button.querySelector('.btn__sub').textContent = n ? questionCount(task.count) : 'Elige un tema'; }
   }

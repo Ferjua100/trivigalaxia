@@ -2,7 +2,7 @@
 //
 // `sendTo()` es la única que escribe unos deberes: la usan el botón «Mandar» y el reloj de los programados. Lo que lleva cada uno lo elige
 // build.js. Hasta `visible_at` (10 segundos) no existen para nadie más que quien los manda: ni agenda, ni globo rojo, ni aviso.
-import { ASSIGNMENTS, goalOf, minutesOf, publicAssignment, titleOf } from '../../../shared/assignments.js';
+import { ASSIGNMENTS, goalOf, minutesOf, placeOf, publicAssignment, shortSubject, titleOf } from '../../../shared/assignments.js';
 import { parseJson } from '../../db/index.js';
 import { gameDay, toIso, weekdayOf } from '../../lib/dates.js';
 import { errors } from '../../lib/errors.js';
@@ -18,7 +18,7 @@ const IS_TIME = 1e12;
 /** @param {object} ctx  @param {object} parts las demás piezas (services/assignments.js). Se usan al llamar, no al crear. */
 export function createManage(ctx, parts) {
   const { db } = ctx;
-  const ROW = `SELECT a.id, a.batch_id AS batchId, a.group_id AS groupId, a.title, a.note, a.audience, a.tailored, a.due_day AS dueDay, a.minutes, a.repeatable, a.fixes, a.closed_at AS closedAt, a.created_at AS createdAt, a.recipe,
+  const ROW = `SELECT a.id, a.batch_id AS batchId, a.group_id AS groupId, a.title, a.note, a.audience, a.tailored, a.due_day AS dueDay, a.minutes, a.repeatable, a.fixes, a.closed_at AS closedAt, a.created_at AS createdAt, a.recipe, a.request_key AS requestKey,
       (SELECT COUNT(*) FROM assignment_people p JOIN class_group_members m ON m.group_id = a.group_id AND m.user_id = p.user_id WHERE p.assignment_id = a.id AND p.excused_at IS NULL) AS people,
       (SELECT COUNT(*) FROM assignment_people p JOIN class_group_members m ON m.group_id = a.group_id AND m.user_id = p.user_id WHERE p.assignment_id = a.id AND p.excused_at IS NULL AND p.finished_at IS NOT NULL) AS done
     FROM assignments a`;
@@ -63,6 +63,11 @@ export function createManage(ctx, parts) {
     finishedWork: db.prepare('SELECT w.id, w.user_id AS userId, w.finished_at AS finishedAt FROM assignment_tasks k JOIN assignment_work w ON w.task_id = k.id WHERE k.assignment_id = ? AND w.finished_at IS NOT NULL'),
     setWorkLate: db.prepare('UPDATE assignment_work SET late = ? WHERE id = ?'),
     keptPlans: db.prepare("SELECT id, title, recipe FROM assignment_plans WHERE teacher_id = ? AND kind = 'kept'"),
+    namedIn: db.prepare("SELECT id, recipe FROM assignments WHERE json_type(recipe, @path) IS NOT NULL OR EXISTS (SELECT 1 FROM json_each(recipe, '$.audience.userIds') WHERE value = @userId)"),
+    namedInPlans: db.prepare(`SELECT id, recipe, prepared FROM assignment_plans WHERE json_type(recipe, @path) IS NOT NULL OR EXISTS (SELECT 1 FROM json_each(recipe, '$.audience.userIds') WHERE value = @userId)
+      OR (prepared IS NOT NULL AND (json_type(prepared, '$.view.recipe' || substr(@path, 2)) IS NOT NULL OR EXISTS (SELECT 1 FROM json_each(prepared, '$.view.recipe.audience.userIds') WHERE value = @userId)))`),
+    setRecipe: db.prepare('UPDATE assignments SET recipe = ? WHERE id = ?'),
+    setPlanRecipe: db.prepare('UPDATE assignment_plans SET recipe = ?, prepared = ? WHERE id = ?'),
     dropDraft: db.prepare("DELETE FROM assignment_plans WHERE id = ? AND teacher_id = ? AND kind = 'draft'"),
     // Para el globo (§11): quién ha entrado estas semanas y qué parte terminó las últimas tandas que ya vencieron
     active: db.prepare('SELECT COUNT(DISTINCT p.user_id) FROM assignments a JOIN assignment_people p ON p.assignment_id = a.id JOIN users u ON u.id = p.user_id WHERE a.batch_id = @id AND u.last_seen_at >= @since').pluck(),
@@ -90,14 +95,13 @@ export function createManage(ctx, parts) {
     const { label, packs = [] } = parseJson(config, {}), book = task?.concept && task.packIds?.[0] ? parts.recipe.concepts(task.packIds[0]) : null;
     return { id, kind, label: LABELS[kind] ?? label, packs, concept: book?.list.find((one) => one.id === task.concept)?.label ?? null, total, gone: isGone(packs) };
   }
-  const whenIs = (closed, dueDay, day) => (closed ? 'past' : dueDay >= day ? 'now' : 'late');
   /** Las recetas que ha guardado con la estrella → su número: título y receta iguales. */
   const keptOf = (teacherId) => new Map(sql.keptPlans.all(teacherId).map(({ id, title, recipe }) => [`${title}|${signatureOf(parseJson(recipe, {}))}`, id]));
 
   function toItem(row, kept) {
     const recipe = parseJson(row.recipe, {}), closed = row.closedAt !== null, started = sql.begun.get({ id: row.id }), keptId = kept.get(`${row.title}|${signatureOf(recipe)}`) ?? null;
     return {
-      id: row.id, kind: 'path', title: row.title, note: row.note, dueDay: row.dueDay, when: whenIs(closed, row.dueDay, today()), closed, createdAt: toIso(row.createdAt), audience: row.audience, tailored: Boolean(row.tailored), minutes: row.minutes,
+      id: row.id, kind: 'path', title: row.title, note: row.note, dueDay: row.dueDay, when: placeOf(closed, row.dueDay, today()), closed, createdAt: toIso(row.createdAt), audience: row.audience, tailored: Boolean(row.tailored), minutes: row.minutes,
       repeatable: Boolean(row.repeatable), fixes: Boolean(row.fixes), people: row.people, started, done: row.done, canWithdraw: !closed && sql.started.get({ id: row.id }) === 0, kept: keptId !== null, keptId,
       stops: sql.tasks.all(row.id).map((task, i) => stopOf(task, recipe.tasks?.[i])), subgroupIds: recipe.audience?.subgroupIds ?? [],
     };
@@ -107,9 +111,9 @@ export function createManage(ctx, parts) {
 
   /** Uno de los de antes con la misma forma. */
   function classicItem(row) {
-    const packs = row.packs.map(({ id, name, subject, emoji, colors, style }) => ({ id, name: subject ?? name, emoji, colors, style }));
+    const packs = row.packs.map(({ id, name, subject, emoji, colors, style }) => ({ id, name: shortSubject(subject ?? name), emoji, colors, style }));
     return {
-      id: row.id, kind: 'classic', title: row.title, note: '', dueDay: row.dueDay, when: whenIs(row.closed, row.dueDay, today()), closed: row.closed, createdAt: row.createdAt, audience: 'class', tailored: false,
+      id: row.id, kind: 'classic', title: row.title, note: '', dueDay: row.dueDay, when: placeOf(row.closed, row.dueDay, today()), closed: row.closed, createdAt: row.createdAt, audience: 'class', tailored: false,
       minutes: minutesOf([{ kind: 'questions', total: row.count }]), repeatable: row.repeatable, fixes: false, people: row.assigned, started: row.started, done: row.done, canWithdraw: false, kept: false, keptId: null,
       stops: [{ id: null, kind: 'questions', label: packs.map(({ name }) => name).join(', '), packs, concept: null, total: row.count, gone: packs.length > 0 && isGone(packs) }], subgroupIds: [],
     };
@@ -156,12 +160,12 @@ export function createManage(ctx, parts) {
   /**
    * Escribe unos deberes para UNA clase, dentro de la transacción de quien llama. La receta ya está comprobada y su fecha es un día.
    * @param {{ id: number }} user @param {object} recipe
-   * @param {{ groupId: number, requestKey?: string|null, plan?: { id: number, day: string }|null, visibleAt: number, strict?: boolean, fresh?: number|null }} o
+   * @param {{ groupId: number, requestKey?: string|null, plan?: { id: number, day: string }|null, visibleAt: number, strict?: boolean, fresh?: number|null, shared?: object|null }} o shared: un {} para todas las clases de un mismo envío, para mirar una sola vez lo que no cambia
    * @returns {number|null} su número; null si no hay a quién mandárselos
    */
-  function sendTo(user, recipe, { groupId, requestKey = null, plan = null, visibleAt, strict = true, fresh = null }) {
+  function sendTo(user, recipe, { groupId, requestKey = null, plan = null, visibleAt, strict = true, fresh = null, shared = null }) {
     if (full(groupId)) throw reasonError('max_assignments', `Esta clase ya tiene ${ASSIGNMENTS.perGroup} deberes. Borra alguno de los antiguos y vuelve a probar.`);
-    const now = ctx.now(), { kind, batchId: given } = recipe.audience, built = parts.build.build(user, recipe, { groupId, strict, fresh });
+    const now = ctx.now(), { kind, batchId: given } = recipe.audience, built = parts.build.build(user, recipe, { groupId, strict, fresh, shared });
     if (!built.people.length) return null;
     const batchId = kind === 'rest' ? given : Number(sql.batch.run({ groupId, goal: Number(recipe.goal), need: null, now }).lastInsertRowid);
     const row = {
@@ -170,7 +174,7 @@ export function createManage(ctx, parts) {
     };
     const id = Number(sql.insert.run(row).lastInsertRowid), picks = putTasks(id, built);
     for (const [userId, mine] of picks) sql.insertPerson.run(id, userId, mine);
-    if (kind !== 'some') setGoal(batchId, groupId, recipe.goal && (kind === 'class' || sql.batchGoal.get(batchId).goal === 1));
+    if (kind !== 'some') setGoal(batchId, groupId, recipe.goal && ctx.services.control.isGlobeOn() && (kind === 'class' || sql.batchGoal.get(batchId).goal === 1));
     tell(id, visibleAt);
     return id;
   }
@@ -181,7 +185,7 @@ export function createManage(ctx, parts) {
     const groups = { ...all.groups };
     for (const groupId of recipe.groupIds) {
       groups[groupId] = {
-        tailored: recipe.tailored, goal: recipe.audience.kind === 'class' ? recipe.goal : groups[groupId]?.goal ?? true, weekday: weekdayOf(recipe.due.day),
+        tailored: recipe.tailored, goal: recipe.audience.kind === 'class' && ctx.services.control.isGlobeOn() ? recipe.goal : groups[groupId]?.goal ?? true, weekday: weekdayOf(recipe.due.day),
         difficulty: recipe.tailored || !stop ? groups[groupId]?.difficulty ?? null : stop.difficulty,
       };
     }
@@ -207,9 +211,9 @@ export function createManage(ctx, parts) {
         const told = secretIn(clean);
         if (told) throw secretError(told);
       }
-      const visibleAt = ctx.now() + ASSIGNMENTS.undoMs;
+      const visibleAt = ctx.now() + ASSIGNMENTS.undoMs, shared = {};
       for (const groupId of clean.groupIds) {
-        if (sendTo(user, clean, { groupId, requestKey, visibleAt }) === null) throw reasonError('nobody', clean.audience.kind === 'class' ? 'En esta clase aún no hay nadie. Dales el código y podrás mandar deberes.' : 'No queda nadie a quien mandárselos.');
+        if (sendTo(user, clean, { groupId, requestKey, visibleAt, shared }) === null) throw reasonError('nobody', clean.audience.kind === 'class' ? 'En esta clase aún no hay nadie. Dales el código y podrás mandar deberes.' : 'No queda nadie a quien mandárselos.');
       }
       remember(user, clean);
       if (planId) sql.dropDraft.run(planId, user.id);
@@ -249,6 +253,8 @@ export function createManage(ctx, parts) {
       const rows = ids.map((id) => sql.one.get(id));
       if (rows.some(({ id }) => sql.started.get({ id }) > 0)) throw startedError();
       if (rows.some(({ closedAt }) => closedAt !== null)) throw reasonError('closed', 'Estos deberes están cerrados. Puedes borrarlos.');
+      // Varios a la vez, solo los de un mismo envío (uno por clase): juntan un borrador, y dos distintos no caben en uno
+      if (rows.some(({ requestKey }) => requestKey !== rows[0].requestKey) || (rows.length > 1 && rows[0].requestKey === null)) throw errors.validation('Esos deberes no se mandaron juntos. Retíralos de uno en uno.', { field: 'ids' });
       const [first] = rows, recipe = parseJson(first.recipe, {}), { kind } = recipe.audience ?? {};
       for (const row of rows) drop(row);
       return { plan: parts.plans.saveDraft(user, { ...recipe, groupIds: rows.map(({ groupId }) => groupId), audience: kind === 'some' ? recipe.audience : { kind: 'class' }, note: first.note, due: { day: first.dueDay } }, first.title) };
@@ -331,7 +337,7 @@ export function createManage(ctx, parts) {
   function notYetList(user, groupId) {
     const { ids, total } = notYet(user, { groupId }), { questions, homework } = ctx.services;
     const found = ids.map((id) => questions.getQuestion(id)).filter((q) => q && parts.build.mayUse(user, q));
-    const names = new Map([...new Set(found.map((q) => q.packId))].map((id) => [id, ctx.services.packs.get(id)?.name ?? ctx.services.customPacks.lookOf(id)?.name ?? '']));
+    const names = new Map([...new Set(found.map((q) => q.packId))].map((id) => [id, parts.build.subjectOf(id)]));
     return { ids, total, questions: found.map((q) => homework.tools.teacherQuestion(q, names)) };
   }
 
@@ -358,6 +364,25 @@ export function createManage(ctx, parts) {
   function leave(groupId, userId) {
     sql.leaveGroups.run({ groupId, userId });
     sql.leavePref.run({ groupId, userId });
+  }
+  /**
+   * Se borra la cuenta de alguien: su número y su ajuste salen de las recetas de sus docentes (lo mandado, lo guardado y lo programado). Dentro de la transacción de quien llama.
+   * @param {number} userId
+   */
+  function forget(userId) {
+    const strip = (recipe) => {
+      if (!recipe || typeof recipe !== 'object') return false;
+      const { audience, people } = recipe, inside = audience?.userIds?.includes(userId) ?? false, tuned = Boolean(people && Object.hasOwn(people, userId));
+      if (inside) audience.userIds = audience.userIds.filter((id) => id !== userId);
+      if (tuned) delete people[userId];
+      return inside || tuned;
+    };
+    const key = { userId, path: `$.people."${userId}"` };
+    for (const { id, recipe } of sql.namedIn.all(key)) { const clean = parseJson(recipe, {}); if (strip(clean)) sql.setRecipe.run(JSON.stringify(clean), id); }
+    for (const { id, recipe, prepared } of sql.namedInPlans.all(key)) {
+      const clean = parseJson(recipe, {}), next = parseJson(prepared, null);
+      if ([strip(clean), strip(next?.view?.recipe)].some(Boolean)) sql.setPlanRecipe.run(JSON.stringify(clean), next && JSON.stringify(next), id);
+    }
   }
   /** Los abiertos de ese grupo, también para quien acaba de entrar en él. @returns {number} cuántos se han puesto */
   function sendOpenTo(groupId, subgroupId, userIds) {
@@ -388,5 +413,5 @@ export function createManage(ctx, parts) {
   /** `assignmentsOpen`: los abiertos y en plazo. */
   const openIn = (groupId) => sql.openCount.get(groupId, today());
 
-  return { create, withdraw, list, item, update, setTasks, remove, removeAll, notYet, notYetList, enroll, leave, openIn, sendTo, sendOpenTo, announce, repair };
+  return { create, withdraw, list, item, update, setTasks, remove, removeAll, notYet, notYetList, enroll, leave, forget, openIn, sendTo, sendOpenTo, announce, repair };
 }

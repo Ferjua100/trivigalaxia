@@ -1,7 +1,7 @@
 // TriviGalaxia — EL CRUCIGRAMA DE UNOS DEBERES · #/crucigramas/jugar/h-<parada> (docs/DEBERES.md §4.4, §8.3 y §15.5)
 //
 // El tablero, la pista y los teclados son los de siempre (ui/cruci-board.js). Lo demás cambia: ni estrellas, ni monedas, ni la bolsa de ayudas.
-// Las ayudas las da el guía, gratis y por fila: «Otra pista», siempre; «Enséñame una letra» y «Ver la palabra», cuando el servidor lo dice en
+// Las ayudas las da el guía, gratis y por fila: «Otra pista», siempre que la haya; «Enséñame una letra» y «Ver la palabra», cuando el servidor lo dice en
 // `gift`. Así se acaba siempre. Al terminar se vuelve al camino, con el fin de la parada.
 //
 //   .cruc-juego.cruc-juego--deberes > .cru-partida      cabecera (volver · «Parada 3 de 3» · voz) · tablero · pista · ayudas · teclado
@@ -47,7 +47,7 @@ export default async function view(ctx) {
   function paintHelps() {
     const row = v?.board.rows[b?.selected.row ?? 0], idle = !row || row.done;
     for (const [kind, button] of Object.entries(buttons)) {
-      const shows = kind === 'clue' || Boolean(row?.gift?.[kind]);
+      const shows = kind === 'clue' ? row?.gift?.clue !== false : Boolean(row?.gift?.[kind]);       // las palabras de su docente llevan una sola pista
       if (shows && button.hidden && kind !== 'clue' && !reducedMotion()) animate(button, [{ transform: 'scale(.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'back' });
       button.hidden = !shows; button.disabled = idle;
     }
@@ -78,7 +78,7 @@ export default async function view(ctx) {
     if (r.finished?.assignment) { finish(r.finished, moving); return; }
     if (r.outcome?.type === 'word' && r.outcome.status === 'wrong') moving.then(paintHelps);
     await moving;
-    if (r.board.secret.known && !before.board.secret.known) { ctx.sfx.play('correct', { combo: 3 }); b.note(secretText(r.board.secret.word).join(''), { ms: 5000 }); if (tts.enabled) tts.speak(secretText(r.board.secret.word).join('')); }
+    if (r.board.secret?.known && !before.board.secret?.known) { ctx.sfx.play('correct', { combo: 3 }); b.note(secretText(r.board.secret.word).join(''), { ms: 5000 }); if (tts.enabled) tts.speak(secretText(r.board.secret.word).join('')); }
     paintHelps();
   }
   async function help(kind) {
@@ -131,7 +131,7 @@ export default async function view(ctx) {
     if (r.board.done) { back(); return; }
     title.replaceChildren(...heading()); ctx.setTitle(title.textContent);
     emblem.replaceChildren(mapIconEl(r.map, { size: null }));
-    voz.replaceChildren(VoiceButton(ctx, id, { read: () => v.board.rows[b.selected.row].done ? null : shown(v.board).rows[b.selected.row].clue }) ?? '');
+    voz.replaceChildren(VoiceButton(ctx, id, { onlyMute: false, read: () => v.board.rows[b.selected.row].done ? null : shown(v.board).rows[b.selected.row].clue }) ?? '');
     b = CrosswordBoard(mine, {
       view: shown(r.board), map: r.map, zone: 1, header: head, helps, drafts: r.renewed || ctx.query.otra ? null : readDraft(),
       onWord: (row, word) => send(`${base}/word`, { row, word }), onSecret: (word) => send(`${base}/secret`, { word }),

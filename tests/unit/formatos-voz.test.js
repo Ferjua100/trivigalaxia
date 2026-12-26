@@ -21,3 +21,9 @@ test('ordenar y escribir: las tarjetas en el orden en que se ven, y qué hay que
   assert.match(said({ t: 'write', q: '¿Cuántos cubos hay?', kind: 'number' }), /cubos hay\? \.\.\. Escribe el número\./);
   assert.match(said({ t: 'write', q: 'Perro, en inglés', kind: 'text' }), /Escribe la palabra\./);
 });
+
+test('en los deberes se nombra la forma del botón, no un número que se confunde con la cuenta', () => {
+  const read = (opts) => tts.speakQuestion.call({ speak: (text) => text, enabled: true }, '¿Cuánto es 9 × 4?', ['306', '9', '36', '13'], opts);
+  assert.match(read({ shapes: true }), /Triángulo: 306\. .*Rombo: 9\./);
+  assert.match(read({}), /Uno: 306\./);
+});

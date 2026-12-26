@@ -16,7 +16,7 @@ const HIDDEN_COLUMNS = { solo_games: ['state'], adult_set_passwords: ['sealed', 
   assignment_people: ['picks', 'excused_at'], assignment_work: ['void'] };
 // Tablas que hablan de una persona y solo sabe su docente (§17): en qué grupos la ha puesto, si le ajusta los deberes y qué dificultad ha llevado de verdad.
 // No salen en su descarga; al borrar la cuenta se van como las demás, y remainingRows() las sigue mirando.
-const NOT_EXPORTED = new Set(['class_subgroup_members', 'class_member_prefs', 'assignment_levels']);
+const NOT_EXPORTED = new Set(['class_subgroup_members', 'class_member_prefs', 'assignment_levels', 'assignment_answered']);
 // Columnas que ni se leen: las fotos (o los sonidos) pueden ser 40 MB y en el JSON no se podrían ver. En su lugar va su dirección.
 const EXPORT_AS = { custom_images: { data: "'/img/foto/' || id AS url" }, custom_sounds: { data: "'/snd/audio/' || id AS url" } };
 // Tablas en las que solo se exportan las filas de las que el jugador es dueño (no las que otros tienen
@@ -211,6 +211,7 @@ export default function createAccountDataService(ctx) {
       const matchIds = orphanMatchIds(userId);
       scrubHostedClassTitles(userId);
       soldPacks = ctx.services.customPacks?.removeAllOf(userId) ?? false; // antes de la cascada: luego no se sabría quién pagó qué
+      ctx.services.assignments?.parts.manage.forget(userId);
       if (!ctx.services.users.remove(userId)) return false;
       removeEmptyMatches(matchIds);
       scrubSharedDocuments(userId, matchIds);

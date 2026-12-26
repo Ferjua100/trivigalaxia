@@ -26,7 +26,8 @@ export function mixed(list, seed) {
 }
 /** El último trozo de un paso, en negrita: «Ahora sí: **12 − 7 = 5**», «… **Abre una decena.**» */
 export function stepParts(line) {
-  const at = Math.max(line.lastIndexOf(': ') + 1, line.replace(/\.$/, '').lastIndexOf('. ') + 1);
+  // « : » (entre dos espacios) es dividir, no el final de una frase: «7 × 10 = 70 y 70 : 2 = 35» no se parte
+  const at = Math.max(([...line.matchAll(/\S:\s/g)].at(-1)?.index ?? -2) + 2, line.replace(/\.$/, '').lastIndexOf('. ') + 1);
   return at > 0 ? [`${line.slice(0, at)} `, line.slice(at).trim()] : [line, ''];
 }
 /** Cuánto ocupa el texto: decide el tamaño de la letra. */

@@ -101,7 +101,7 @@ export function Camino(ctx, card, { today, now, cards = [], practice = false, on
     if (top.length) for (const step of ['es-justo', 'es-minimo']) { el.classList.add(step); if (fits()) return; }
     el.classList.remove('es-corto', 'es-justo', 'es-minimo'); el.classList.add('es-lista');
     for (const b of list.querySelectorAll('.dbr-isla')) b.style.left = b.style.top = '';
-    sky.replaceChildren(escenaEl({ w: el.offsetWidth, h: el.offsetHeight, paradas: [], ahora: 0, fijo: { x: -999, y: -999, s: 0.01 } }).el);
+    sky.replaceChildren(escenaEl({ w: el.offsetWidth, h: el.offsetHeight, paradas: [], ahora: 0, limpio: inside(cab).bottom, fijo: { x: -999, y: -999, s: 0.01 } }).el);
   }
   /** Dónde está algo dentro de la pantalla, aunque esta aún esté entrando (con su animación de escala). */
   function inside(node) {
@@ -121,7 +121,7 @@ export function Camino(ctx, card, { today, now, cards = [], practice = false, on
       if (spare > 0) { up += spare * 0.45; down += spare * 0.55; }
     }
     for (let pass = 0; pass < 2; pass++) {
-      scene = escenaEl({ w, h: tall, paradas: stops.map(tipoDe), ahora: at < 0 ? passed : at, abierto: card.chest === 'given' && !chestReady, yo: { avatar: me.equipped?.avatar }, sinMar: me.grade >= 5, arriba: up, abajo: down });
+      scene = escenaEl({ w, h: tall, paradas: stops.map(tipoDe), ahora: at < 0 ? passed : at, abierto: card.chest === 'given' && !chestReady, yo: { avatar: me.equipped?.avatar }, sinMar: me.grade >= 5, limpio: inside(cab).bottom, arriba: up, abajo: down });
       buttons.forEach((b, i) => { const [x, y] = scene.sitios[i], s = scene.s * (i === stops.length ? 1.14 : 1); b.style.left = `${x}px`; b.style.top = `${y + 24 * s}px`; });
       // que ninguna se salga por un lado ni se meta debajo del pie
       for (const b of buttons) { const r = inside(b), dx = r.left < 6 ? 6 - r.left : r.right > w - 6 ? w - 6 - r.right : 0; if (dx) b.style.left = `${parseFloat(b.style.left) + dx}px`; }

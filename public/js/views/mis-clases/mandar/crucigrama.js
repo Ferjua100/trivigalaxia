@@ -1,18 +1,20 @@
-// TriviGalaxia — MANDAR DEBERES · el crucigrama (docs/DEBERES.md §4.4 y §14.4): con palabra secreta o de un mapa. Se ve montado antes de mandar.
+// TriviGalaxia — MANDAR DEBERES · el crucigrama (docs/DEBERES.md §4.4 y §14.4): con palabra secreta, de un mapa o con las palabras y las pistas del
+// docente (./palabras.js). Se ve montado antes de mandar.
 //
 //   openCrossword(M, i|null)      null = uno nuevo; si no, cambia el de la parada `i`
+//
+// Lo que se escribe en «Tus palabras» va a la receta según se escribe, aunque esté a medias: así lo guarda el borrador y no se pierde al salir. Mientras
+// le falte algo, la parada lo dice y no se puede mandar (estado.js, `unfinished`).
 
 import { h, mount, useCss } from '/js/core/dom.js';
 import { Button, Segmented, Skeleton, TextField } from '/js/ui/index.js';
 import { icon } from '/js/art/index.js';
-import { boardArt } from '/js/art/crucigramas/tablero.js';
-import { applyMapPalette, mapSceneEl, mapStampEl } from '/js/art/crucigramas/mapas.js';
-import { CROSSWORD_MAPS, onlyLetters } from '/shared/crosswords.js';
+import { onlyLetters } from '/shared/crosswords.js';
 import { Field, SubScreen, keepFocus } from './comun.js';
-import { boardOf, minutesText, replaceTask } from './estado.js';
+import { boardOf, minutesFor, minutesText, removeTask, replaceTask } from './estado.js';
+import { BoardView, MapPicker, WordsEditor, newSeed } from './palabras.js';
 
-const MAPS = CROSSWORD_MAPS.slice(0, 12), LEVELS = 20, IDEAS = ['PLANETAS', 'BUEN TRABAJO', 'VACACIONES', 'INVIERNO', 'PRIMAVERA', 'CARNAVAL'];
-const newSeed = () => 1 + Math.floor(Math.random() * 99_999);
+const LEVELS = 20, IDEAS = ['PLANETAS', 'BUEN TRABAJO', 'VACACIONES', 'INVIERNO', 'PRIMAVERA', 'CARNAVAL'];
 /** ¿Se puede hacer un crucigrama con eso? Devuelve lo que se le dice, o null. */
 export function secretProblem(text) {
   const n = onlyLetters(text).length, words = text.trim().split(/\s+/).filter(Boolean).length;
@@ -21,16 +23,34 @@ export function secretProblem(text) {
 
 export function openCrossword(M, i = null) {
   const { S, ctx } = M, before = i === null ? null : S.recipe.tasks[i], old = before?.puzzle?.split('-') ?? null;
-  const C = { tab: old ? 'map' : 'secret', secret: before?.secret ?? '', map: before?.map ?? old?.[0] ?? 'campamento', n: Number(old?.[1] ?? 1), clues: before?.clues ?? 'auto', seed: before?.seed ?? newSeed() };
-  let timer = 0, ctl = null, shown = null;                                       // shown: lo que se ve montado, { rows, map }
+  const C = { tab: before?.words ? 'words' : old ? 'map' : 'secret', secret: before?.secret ?? '', map: before?.map ?? old?.[0] ?? 'campamento', n: Number(old?.[1] ?? 1), clues: before?.clues ?? 'auto', seed: before?.seed ?? newSeed() };
+  let at = i, closing = false, timer = 0, ctl = null, shown = null;                                       // shown: lo que se ve montado, { rows, map }
   const task = () => (C.tab === 'secret' ? { kind: 'crossword', secret: C.secret.trim().replace(/\s+/g, ' ').toUpperCase(), map: C.map, clues: C.clues, seed: C.seed } : { kind: 'crossword', puzzle: `${C.map}-${String(C.n).padStart(2, '0')}`, clues: C.clues });
-  const left = h('div.mnd-cruci__izq'), right = h('div.mnd-cruci__der');
+  const left = h('div.mnd-cruci__izq'), right = h('div.mnd-cruci__caja'), der = h('div.mnd-cruci__der', right), cols = h('div.mnd-cruci__cols', left, der);
   const word = TextField({ ariaLabel: 'Palabra secreta', value: C.secret, maxLength: 40, placeholder: 'VACACIONES', onInput: (v) => { C.secret = v; C.seed = newSeed(); soon(500); }, onEnter: () => soon(0) });
   word.input.setAttribute('autocapitalize', 'characters'); word.input.setAttribute('data-autofocus', '');
-  const done = Button({ label: 'Listo', sub: ' ', icon: 'check', size: 'lg', block: true, disabled: true, dataset: { act: 'listo' }, onClick: () => { const put = task(); M.back(); if (i === null) M.add(put, { touch: true }); else M.set(replaceTask(S.recipe, i, put)); } });
+  const done = Button({ label: 'Listo', sub: ' ', icon: 'check', size: 'lg', block: true, disabled: true, dataset: { act: 'listo' }, onClick: () => {
+    const last = C.tab === 'words' ? own.task() : task();
+    if (C.tab === 'words') own.keep().catch(() => {});                              // a «Tus crucigramas»; si no se puede, los deberes salen igual
+    closing = true; M.back(); put(last);
+  } });
+  /** Deja la parada puesta: la que se cambia o una nueva. */
+  function put(next, o = {}) { if (at !== null) M.set(replaceTask(S.recipe, at, next), o); else if (M.add(next, { touch: true, ...o })) at = S.recipe.tasks.length - 1; }
+
+  /* ───────── con tus palabras ───────── */
+  const own = WordsEditor(ctx, { value: before?.words ? before : null, onState: () => { if (C.tab === 'words') paintDone(); }, onEdit: () => { if (C.tab === 'words' && !closing) keepOwn({ preview: false }); } });
+  function keepOwn(o) {
+    if (!own.blank) put(own.task(), o);
+    else if (at !== null && i === null) { const gone = at; at = null; M.set(removeTask(S.recipe, gone), o); }      // lo han vaciado: no queda una parada sin nada
+  }
+  function paintDone() {
+    done.setDisabled(!own.ready);
+    done.querySelector('.btn__sub').textContent = own.says ?? (own.ready ? `${own.task().words.length} palabras · ${minutesText(minutesFor({ tasks: [own.task()] }, S.start))}` : 'Montándolo…');
+  }
 
   function soon(ms) {
     clearTimeout(timer); ctl?.abort();
+    if (C.tab === 'words') { own.start(); return; }
     const problem = C.tab === 'secret' ? secretProblem(C.secret) : null;
     if (problem) { shown = null; paintRight(onlyLetters(C.secret).length > 24 ? problem : null); return; }
     done.setDisabled(true); right.classList.add('es-pensando');
@@ -55,27 +75,24 @@ export function openCrossword(M, i = null) {
     keepFocus(right, () => mount(right, h('div.mnd-cruci__cab', h('h2', 'Así queda'), again),
       problem ? h('p.mnd-ambar', { role: 'alert' }, problem) : !shown ? h('p.mnd-cruci__nada', icon('crucigrama', { size: 72 }), h('span', 'Escribe una palabra y lo verás montado aquí, con sus pistas.')) : h('div.mnd-cruci__cuerpo', board(), h('ol.mnd-pistas', shown.rows.map((r) => h('li', h('b', r.word), h('span', r.clue)))))));
   }
-  function board() {
-    const map = shown.map ?? C.map, scene = h('div.mnd-cruci__fondo', { aria: { hidden: 'true' } }), art = boardArt(boardOf(shown.rows, C.tab === 'secret' ? C.secret : ''), {});
-    art.el.querySelectorAll('.cru-celda').forEach((b) => { b.tabIndex = -1; });
-    mapSceneEl(map, { animated: false }).then((node) => scene.append(node)).catch(() => {});
-    return applyMapPalette(h('div.mnd-cruci__tab', scene, art.el), map) ?? null;
-  }
-  const stamps = new Map();
-  const Stamp = (m) => { const art = stamps.get(m.id) ?? h('i'); if (!stamps.has(m.id)) { stamps.set(m.id, art); mapStampEl(m.id).then((node) => art.append(node)).catch(() => {}); } return h('button', { type: 'button', aria: { pressed: String(C.map === m.id) }, dataset: { k: `mapa-${m.id}` }, 'on:click': () => { C.map = m.id; ctx.sfx.play('select'); paintLeft(); soon(0); } }, art, h('span', m.name)); };
+  const board = () => BoardView(boardOf(shown.rows, C.tab === 'secret' ? C.secret : ''), shown.map ?? C.map);
+  const maps = MapPicker(ctx, { value: C.map, onPick: (id) => { C.map = id; paintLeft(); soon(0); } });
   function paintLeft() {
-    const secret = C.tab === 'secret';
+    const secret = C.tab === 'secret', words = C.tab === 'words';
+    cols.classList.toggle('es-palabras', words); mount(der, words ? own.right : right);
+    if (words) { keepFocus(left, () => mount(left, tabs, own.left)); paintDone(); return; }
     keepFocus(left, () => mount(left,
       tabs,
       secret ? Field('sala', 'Palabra secreta', word, h('p.mnd-pista', 'De 2 a 24 letras. Sale al terminarlo.'), h('div.mnd-ideas', h('span', 'Ideas:'), IDEAS.slice(0, 3).map((t) => h('button', { type: 'button', dataset: { k: `idea-${t}` }, 'on:click': () => { word.input.value = t; C.secret = t; C.seed = newSeed(); soon(0); } }, t)))) : null,
-      Field('mapa', secret ? 'El fondo' : 'Qué mapa', h('div.mnd-sellos', { role: 'group', aria: { label: 'Mapas' } }, MAPS.map(Stamp))),
+      Field('mapa', secret ? 'El fondo' : 'Qué mapa', maps.el),
       secret ? null : Field('trofeo', 'Qué nivel', h('div.mnd-niveles', { role: 'group', aria: { label: 'Niveles' } }, Array.from({ length: LEVELS }, (_, k) => h('button', { type: 'button', aria: { pressed: String(C.n === k + 1), label: `Nivel ${k + 1}` }, dataset: { k: `nivel-${k + 1}` }, 'on:click': () => { C.n = k + 1; ctx.sfx.play('select'); paintLeft(); soon(0); } }, String(k + 1)))), h('p.mnd-pista', 'Valen todos, aunque no los tengan abiertos. No cuentan en su mapa.')),
       clues));
   }
-  const tabs = Segmented({ fill: true, label: 'Qué crucigrama', value: C.tab, options: [{ value: 'secret', label: 'Con palabra secreta' }, { value: 'map', label: 'De un mapa' }], onChange: (v) => { C.tab = v; paintLeft(); soon(0); } });
+  const tabs = Segmented({ fill: true, label: 'Qué crucigrama', value: C.tab, options: [{ value: 'secret', label: 'Palabra secreta' }, { value: 'map', label: 'De un mapa' }, { value: 'words', label: 'Tus palabras' }], onChange: (v) => { C.tab = v; paintLeft(); soon(0); if (v === 'words' && matchMedia('(pointer: fine)').matches) own.focus(); } });
   const clues = Field('ayuda', 'Pistas', Segmented({ size: 'sm', fill: true, label: 'Pistas', value: C.clues, options: [{ value: 'auto', label: 'Las de cada cual' }, { value: 'easy', label: 'Fáciles' }, { value: 'hard', label: 'De reto' }], onChange: (v) => { C.clues = v; } }));
+  cols.append(h('div.mnd-cruci__fin', done));
   mount(right, Skeleton({ height: '20rem' }));
   Promise.all([useCss('/js/art/crucigramas/mapas.css'), useCss('/js/art/crucigramas/tablero.css')]).then(() => { paintLeft(); if (C.tab === 'secret' && !C.secret) paintRight(); else soon(0); });
   paintLeft();
-  M.open(SubScreen({ title: 'Crucigrama', back: () => M.back(), class: 'mnd-cruci' }, h('div.mnd-cruci__cols', left, right, h('div.mnd-cruci__fin', done))), { onClose: () => { clearTimeout(timer); ctl?.abort(); } });
+  M.open(SubScreen({ title: 'Crucigrama', back: () => M.back(), class: 'mnd-cruci' }, cols), { onClose: () => { clearTimeout(timer); ctl?.abort(); if (C.tab === 'words' && !closing && own.dirty) keepOwn(); closing = true; own.destroy(); } });
 }

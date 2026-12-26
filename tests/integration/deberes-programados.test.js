@@ -14,6 +14,7 @@ const stop = (more = {}) => ({ kind: 'questions', packIds: ['alfa'], count: 10, 
 async function setup(t, { people = 3, now = '2027-01-10T17:00:00Z' } = {}) {
   const srv = await startTestServer({ crosswords: true });
   t.after(() => srv.close());
+  srv.services.control.update(null, { plans: true, globe: true });      // los dos interruptores salen apagados
   srv.setNow(now);
   const klass = await newClass(srv, { people }), { client } = klass.teacher, { parts } = srv.services.assignments;
   const recipe = (tasks = [stop()], more = {}) => ({ groupIds: [klass.group.id], due: { weekday: 5 }, tasks, ...more });

@@ -10,7 +10,7 @@ import * as school from '../clases-kit.js';
 import { finishAll, newClass, putAssignment, putPlan, putSubgroup, putText, putWork, questionsOf, setPerson } from '../deberes-kit.js';
 
 const silent = { info() {}, warn() {}, error() {} }, NAME = '580_assignments';
-const TABLES = ['class_subgroups', 'class_subgroup_members', 'class_member_prefs', 'assignment_plans', 'assignment_texts', 'assignment_batches', 'assignments', 'assignment_tasks', 'assignment_people', 'assignment_work', 'assignment_levels'];
+const TABLES = ['class_subgroups', 'class_subgroup_members', 'class_member_prefs', 'assignment_plans', 'assignment_texts', 'assignment_batches', 'assignments', 'assignment_tasks', 'assignment_people', 'assignment_answered', 'assignment_work', 'assignment_levels'];
 const tablesOf = (db) => db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '%migrations%' ORDER BY name").pluck().all();
 
 /** Una base como la publicada, con un docente, una clase, una alumna y unos deberes de los de antes. */
@@ -28,7 +28,7 @@ async function oldBase() {
   return { db, all, profe, nina, group };
 }
 
-test('migración 580: once tablas nuevas, sin tocar nada de lo que había; repetirla no hace nada', async () => {
+test('migración 580: doce tablas nuevas, sin tocar nada de lo que había; repetirla no hace nada', async () => {
   const { db, all, group, nina } = await oldBase(), before = tablesOf(db), dump = () => before.map((name) => db.prepare(`SELECT * FROM "${name}"`).all()), saved = dump();
   const shape = () => before.map((name) => db.pragma(`table_info("${name}")`)), columns = shape();
   const mine = all.filter(({ name }) => name <= NAME), migration = all.find(({ name }) => name === NAME);
@@ -158,6 +158,10 @@ test('tools/comprobar-deberes.mjs: ve lo que no cuadra y calla con lo que sí', 
   assert.deepEqual(see(), []);
   db.prepare('UPDATE assignments SET closed_at = ?').run(srv.ctx.now());
   const late = putPlan(srv, klass, { next_at: '2020-01-13 14:00' });
+  assert.equal(see().some(([id]) => id === 'programado-pasado'), false, 'con el interruptor apagado es lo normal, no un fallo');
+  srv.services.control.update(null, { plans: true });
+  assert.equal(see().some(([id]) => id === 'programado-pasado'), false, 'al encender, el de un solo día que se pasó queda parado y lo dice: no sale atrasado');
+  db.prepare("UPDATE assignment_plans SET state = 'on', problem = NULL, next_at = '2020-01-13 14:00' WHERE id = ?").run(late);
   assert.deepEqual(see(), [
     ['cofre-en-espera', [{ assignment: homework.id, person: sol.id }]], ['programado-pasado', [{ plan: late, at: '2020-01-13 14:00' }]],
     ['abierto-en-cerrados', [{ assignment: homework.id, stop: homework.tasks.questions.id, person: leo.id }]],

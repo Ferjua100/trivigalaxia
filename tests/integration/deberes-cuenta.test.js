@@ -7,12 +7,13 @@ import { dayIn, finishAll, newClass, putAssignment, putSubgroup, putText } from 
 const ok = (res, status = 200) => { assert.equal(res.status, status, JSON.stringify(res.body)); return res.body; };
 const exported = async (srv, who) => ok(await who.client.get('/api/adults/export', await srv.adultHeaders(who.client)));
 const remove = async (srv, who) => ok(await who.client.post('/api/adults/delete-account', { password: TEST_PASSWORD }, await srv.adultHeaders(who.client)));
-const TABLES = ['class_subgroups', 'class_subgroup_members', 'class_member_prefs', 'assignment_plans', 'assignment_batches', 'assignments', 'assignment_tasks', 'assignment_people', 'assignment_work', 'assignment_levels'];
+const TABLES = ['class_subgroups', 'class_subgroup_members', 'class_member_prefs', 'assignment_plans', 'assignment_batches', 'assignments', 'assignment_tasks', 'assignment_people', 'assignment_answered', 'assignment_work', 'assignment_levels'];
 
 /** Una clase con de todo: grupo, ajuste, unos mandados a medida y hechos, un programado, un borrador y una pregunta propia mandada. */
 async function setup(t) {
   const srv = await startTestServer({ crosswords: true });
   t.after(() => srv.close());
+  srv.services.control.update(null, { plans: true, globe: true });      // los dos interruptores salen apagados
   srv.setNow('2027-01-12T10:00:00Z');
   const klass = await newClass(srv), { teacher, group, students } = klass, [ana, leo] = students, { client } = teacher, API = '/api/assignments';
   const own = ok(await client.post(`${API}/own-question`, { question: { d: 2, t: 'multiple', q: '¿Cómo se llama nuestra mascota?', o: ['Trufa', 'Luna', 'Sol', 'Mar'], a: 0, x: '' } })).question;
@@ -53,7 +54,7 @@ test('borrar la cuenta docente se lleva clases, deberes, planes y textos propios
   const { srv, teacher, ana, count } = await setup(t), xp = srv.services.users.getById(ana.id).xp;
   assert.ok(count('assignment_texts', `owner_id = ${teacher.id}`) === 1);
   await remove(srv, teacher);
-  assert.deepEqual(TABLES.filter((table) => table !== 'assignment_levels' && count(table)), []);
+  assert.deepEqual(TABLES.filter((table) => !['assignment_levels', 'assignment_answered'].includes(table) && count(table)), []);
   assert.equal(count('assignment_texts', 'owner_id IS NOT NULL'), 0);
   assert.deepEqual(srv.services.accountData.remainingRows(teacher.id), {});
   assert.deepEqual([srv.db.pragma('foreign_key_check'), srv.db.pragma('integrity_check', { simple: true })], [[], 'ok']);

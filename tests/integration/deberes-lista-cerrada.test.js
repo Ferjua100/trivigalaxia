@@ -86,7 +86,7 @@ test('cada cual a lo suyo: la ruta de otro contesta 403 o 404, y sin sesión 401
   const srv = await startTestServer();
   t.after(() => srv.close());
   const { klass, ids } = await school(srv), [ana] = klass.students, other = await srv.registerUser({ teacher: true }), stranger = await srv.registerUser();
-  const shared = /start$|own-question$|holidays$|questions$|\/plans$/;                    // de docente, y sin nada de nadie en la dirección
+  const shared = /start$|own-question$|holidays$|questions$|\/plans$|\/words(\/preview)?$/;                    // de docente, y sin nada de nadie en la dirección
   for (const route of Object.keys(example().routes)) {
     const call = requestFor(route, ids), mine = route.includes('/assignments/mine');
     assert.equal((await call(srv.client())).status, 401, route);

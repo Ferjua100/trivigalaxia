@@ -11,7 +11,7 @@
 import { GROUPS } from '../../../shared/constants.js';
 import { parseJson } from '../../db/index.js';
 import { errors } from '../../lib/errors.js';
-import { gameDay } from '../../lib/dates.js';
+import { addDays, gameDay } from '../../lib/dates.js';
 import { createRng } from '../../lib/rng.js';
 import { percent, reasonError } from './common.js';
 
@@ -144,10 +144,12 @@ export function createAttempts(ctx, { table = 'homework_attempts', key = 'homewo
   function takeBonus(userId, { chest = false } = {}) {
     const { users } = ctx.services;
     const day = gameDay(ctx.now());
-    const saved = users.getData(userId, BONUS_KEY, null), today = saved?.day === day ? saved : { count: 0 };
+    const saved = users.getData(userId, BONUS_KEY, null);
+    // Si el reloj del servidor retrocede un día, sigue valiendo lo ya cobrado: un día no se cobra dos veces
+    const today = saved && saved.day >= day && saved.day <= addDays(day, 2) ? saved : { day, count: 0 };
     if (today.count >= GROUPS.homeworkBonusPerDay) return false;
     const first = chest && !today.chest;
-    users.setData(userId, BONUS_KEY, { day, count: today.count + 1, ...((first || today.chest) && { chest: true }) });
+    users.setData(userId, BONUS_KEY, { day: today.day, count: today.count + 1, ...((first || today.chest) && { chest: true }) });
     return first ? 'chest' : 'coins';
   }
 

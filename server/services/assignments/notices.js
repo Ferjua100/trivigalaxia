@@ -34,7 +34,7 @@ export function createNotices(ctx) {
     const now = ctx.now(), today = gameDay(now), hour = Number(hourFormat.format(new Date(now))), state = stateOf(userId), [from, to] = ASSIGNMENTS.noticeHours;
     if (hour < from || hour >= to || (state.day === today && state.n >= ASSIGNMENTS.noticesPerDay) || (now >= state.at && now - state.at < VISIT_MS)) return null;
     const isNew = (id) => !state.seen.includes(id);
-    const flown = sql.globe.all({ userId, since: now - GLOBE_DAYS * 86_400_000 }).find((row) => isNew(`globe:${row.id}`));
+    const flown = ctx.services.control.isGlobeOn() && sql.globe.all({ userId, since: now - GLOBE_DAYS * 86_400_000 }).find((row) => isNew(`globe:${row.id}`));
     if (flown) return notice(`globe:${flown.id}`, 'globe', { title: flown.title, coins: flown.paidAt > 0 ? ASSIGNMENTS.goalCoins : 0 });
     const fresh = sql.fresh.all({ userId, now, today, after: state.newUpTo, since: now - NEW_DAYS * 86_400_000 });
     if (fresh.length) return notice(`new:${Math.max(...fresh.map((row) => row.id))}`, 'new', { count: fresh.length, ...(fresh.length === 1 && about(fresh[0])) });

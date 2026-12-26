@@ -79,7 +79,7 @@ Quien construya las pantallas de mandar **vuelve a contar estos toques con el na
 
 ### 2.4 Título
 
-Hasta 50 letras. Vacío = lo pone el servidor: nombres de los temas en orden de parada, sin repetir y como mucho 3 («Matemáticas», «Matemáticas y crucigrama», «Lengua, Inglés y 2 más»). Sus fallos → «Repaso». Cálculo → «Tabla del 7», «Restas», «Cuentas». Nunca escribe «refuerzo», «a medida», «grupo» ni la palabra secreta. Si alguien tiene abiertos dos con el mismo título, **su pantalla** añade el día: «Matemáticas (del viernes 8)». Si el docente escribe la palabra secreta en el título o la nota → `400 secret_in_text`: «El título descubre la palabra secreta.»
+Hasta 50 letras. Vacío = lo pone el servidor: nombres de los temas en orden de parada, sin repetir y como mucho 3 («Matemáticas», «Mates y crucigrama», «Lengua, Inglés y 2 más»; con varios, el nombre corto). Cálculo junto a Matemáticas no se nombra aparte si no es una sola cosa. Sus fallos → «Repaso». Cálculo → «Tabla del 7», «Restas», «Cuentas». Nunca escribe «refuerzo», «a medida», «grupo» ni la palabra secreta. Si alguien tiene abiertos dos con el mismo título, el servidor añade el día con su mes, una sola vez: «Matemáticas (del 8 de enero)». Si el docente escribe la palabra secreta en el título o la nota → `400 secret_in_text`: «El título descubre la palabra secreta.»
 
 ### 2.5 El momento de mandar
 
@@ -150,6 +150,7 @@ TOP   = curso >= 5 ? 8 : 6
 **La fuga que hay hoy** [ejecutado con el código de hoy]: con los mismos 25 aciertos, quien lleva fáciles ve «Fácil: 25» en Estadísticas, y quien lleva las de experto ve «Experto: 25» y le salta el logro de las difíciles. Se tapa así:
 - `activity.recordAnswer` recibe `difficulty` (la de verdad, para `answer_stats` y `wrong_answers`) y `shownDifficulty` (= `pay`, para el evento `'answer'` del que viven logros y misiones). Sin `shownDifficulty`, todo como hoy.
 - Cada respuesta de deberes nuevos suma también en `assignment_levels` (persona, dificultad). `services/stats.js` y `services/adults.js` **restan** esa tabla de `byDifficulty`. Lo demás de Estadísticas (temas, totales, días) sí las cuenta.
+- En `assignment_answered` queda qué preguntas ha contestado cada persona en deberes nuevos. No se borra con los deberes: así el **Repaso** de siempre sigue sin decir la dificultad de esas aunque ya no existan (`play.hushed`).
 - Todo lo que sale en este modo pasa por **`publicAssignment(state)`**, una sola función con **lista cerrada de campos**. Un campo nuevo no sale hasta apuntarlo ahí.
 
 Bajo el título del camino, **siempre y a todos**, pequeño: «Aquí cada cual va a lo suyo.» Es verdad vayan a medida o no, y no avisa de nada.
@@ -169,7 +170,7 @@ Hasta **5 paradas**, **40 preguntas y operaciones** en total y **1 crucigrama**.
 | Preguntas | `questions` | los temas | los temas («Matemáticas», «Mates y Lengua») · «De tu profe» si todas son elegidas a mano | temas, cantidad, dificultades | 5, 10, 15, 20; con las elegidas a mano, de 1 a 20 |
 | Sus fallos | `mistakes` | «Sus fallos» | **«Repaso»** | temas o todos | 5 o 10 |
 | Cálculo | `calc` | «Cálculo» | **«Cuentas»**, «Restas», «Tabla del 7» | operaciones, tablas, «solo llevando» | 5, 10, 15, 20 |
-| Crucigrama | `crossword` | «Crucigrama» | «Crucigrama» | un mapa y nivel, o palabra secreta; pistas | 1 |
+| Crucigrama | `crossword` | «Crucigrama» | «Crucigrama» | un mapa y nivel, palabra secreta, o tus palabras; pistas | 1 |
 
 ### 4.1 Preguntas
 - Varias dificultades a mano: por igual, y se ve: «5 medias y 5 difíciles». Experto se puede elegir.
@@ -197,6 +198,12 @@ Siempre personales, esté o no encendido «a medida»: sus `wrong_answers` de es
 ### 4.4 Crucigrama
 - **De un mapa**: cualquiera de los 12 y nivel 1-20, aunque el alumno no lo tenga abierto. Hacerlo **no** lo marca en su mapa.
 - **Palabra secreta** del docente: 2-24 letras y hasta 6 palabras (`messagePuzzle.js`). Se ve montado antes de mandar; «Cambiar palabras» lo rehace con otra semilla. No pasa por el filtro de los niños (es del docente), pero sí se avisa si contiene una palabrota. No se guarda en ningún sitio que vea otra persona.
+- **Tus palabras**: de **4 a 12** filas «palabra · pista» (`shared/ownWords.js`, que usan la pantalla y el servidor). Palabra: una sola, de 2 a 14 letras, solo letras, sin repetir. Pista: hasta 110 letras y sin decir la palabra (ni en singular o plural). Cada fila mal lleva su aviso al lado y «Listo» dice cuál mirar.
+  - **Pegar una lista**: «meseta: llanura elevada», una por línea. Entiende también `=`, `-`, `→`, tabulador (hoja de cálculo), paréntesis, numeradas, con viñeta, con artículo («la isla») y «pista: palabra». Se puede pegar en el botón o en cualquier casilla.
+  - **La palabra secreta** lleva **una letra de cada palabra**: con 8 palabras, 8 letras; el orden de las filas lo pone el juego (`server/lib/ownWords.js`, emparejamiento). Tres modos: **La pone el juego** (la busca entre las secretas de los bancos y unas largas; «Otra» propone otra), **La mía** (si no sale, dice qué letra falta y qué palabra cambiar: «Falta la Ñ. Cambia GOLFO por una palabra que la lleve.») y **Sin ella**. Si el juego no encuentra ninguna, sale sin ella y lo dice. Sin secreta no hay columna dorada, y las filas empiezan a la izquierda. Con más de 10 palabras (o dos palabras secretas) va en dos hojas.
+  - Lo que se ve en «Así queda» **es** lo que se manda: la propuesta queda escrita en la receta. No pasa por el filtro de niños; si algo suena mal se avisa y se puede mandar.
+  - Se guarda solo: lo que está a medias, en el borrador (la parada dice «Le falta algo» y no se manda); lo que ya sale, en **Tus crucigramas** (los 30 últimos; van con la cuenta, `user_kv` `assignments:words`). Usar uno lo copia: lo ya mandado no cambia.
+  - Solo hay una pista por palabra: no se ofrece «Otra pista», y **Una letra** se puede pedir desde el principio.
 - **Pistas**: «Las de cada cual» (las de su juego, `clueLevel(curso, ajuste)`; puesto) · Fáciles · De reto. Se fija la primera vez que lo abre. Se guardan los dos tableros.
 - **Nunca se gastan ayudas de la cuenta: la bolsa ni sale.** Lumi da, gratis y por fila: **Otra pista**, siempre · **Una letra**, tras 2 fallos o tras pedir la otra pista · **La palabra entera**, tras 4 fallos o 2 letras regaladas. La palabra enseñada queda como «se te resistió». Siempre se puede acabar.
 - El alumno no ve estrellas. El docente sí (las del juego, contando lo regalado como ayuda).
@@ -401,8 +408,8 @@ export function up(db) { db.exec(sql); }
 
 | Columna | Forma | ¿Sale al alumno? |
 |---|---|---|
-| `tasks.config` | `{ label, packs: [{ id, name, emoji, colors, style }], withSounds }` · calc: `{ label }` · crucigrama: `{ label, map, secret: bool, words: 8 }` | Sí, con lista cerrada de campos |
-| `tasks.content` | `questions`/`mistakes`: `{ fixed: [clave], common: [clave], bag: { '1': [clave]… } }`; sin a medida, todo en `fixed` · calc: `{ ops: [operación entera], level, step }` · crucigrama: `{ boards: { easy, hard } }` o `{ puzzle: 'pirata-07' }` | **Nunca** |
+| `tasks.config` | `{ label, packs: [{ id, name, emoji, colors, style }], withSounds }` · calc: `{ label }` · crucigrama: `{ label, map, secret: bool, words: 8 }` (`secret: false` si va sin palabra secreta) | Sí, con lista cerrada de campos |
+| `tasks.content` | `questions`/`mistakes`: `{ fixed: [clave], common: [clave], bag: { '1': [clave]… } }`; sin a medida, todo en `fixed` · calc: `{ ops: [operación entera], level, step }` · crucigrama: `{ boards: { easy, hard } }` (con tus palabras, solo `easy`) o `{ puzzle: 'pirata-07' }` | **Nunca** |
 | `people.picks` | `{ '<parada>': { keys: [clave], r: 3, own: 2, s: -1 } }` (receta, cuántas de sus fallos, ajuste de esta vez) · crucigrama `{ board: 'easy' }` | **Nunca** |
 | `people.fixes` | `[{ task, id, by, same, ok, at }]`: qué falló, con cuál se repasó, si se arregló | solo «Arregladas: 3» |
 | `work.answers` | como hoy: `[{ id, answer, correct, ms }]` | solo las suyas ya contestadas |
@@ -417,7 +424,7 @@ export function up(db) { db.exec(sql); }
 - **«No hace falta que los haga»** = `people.excused_at`. Toda lista, cuenta, globo rojo, «18 de 20», frase y meta lleva `excused_at IS NULL`. Se quita y vuelve todo. Si los tenía abiertos, al seguir le sale lo mismo que si se hubieran borrado: «Estos deberes ya no están. Lo que has ganado es tuyo.»
 - **«Que los haga otra vez»** = `work.void = 1` en todos sus intentos (y `finished_at` en el que estuviera abierto, porque solo puede haber uno), `people.finished_at`, `late` y `fixes` vacíos y fuera su fila `h-<parada>` de `crossword_plays`. `chest` **no** se vacía: no hay segundo cofre. **«A la primera» es siempre el `number` más bajo con `void = 0`.** Las respuestas anuladas salen de la frase, la ficha y el informe; de `answer_stats` no se pueden sacar (son sumas) y no importa: lo reciente pesa más.
 - **`plan_day` es el día que le TOCABA**, no el de salida.
-- `assignment_levels`: §3.3.
+- `assignment_levels` y `assignment_answered`: §3.3.
 - `people.finished_at` = todas las paradas que se pueden hacer, terminadas una vez. Una parada imposible (mapa o sonido que ya no existe) es `gone` y no cuenta; si lo son todas, los deberes no salen como pendientes.
 - Las listas **no leen** `content`, `answers` ni `picks`. Las consultas de `plan/TECNICA.md` §12 están medidas: con 60 personas × 200 deberes × 3 paradas, 13 + 23 ms la del docente y 1 ms la del alumno.
 - **Tamaño** [medido]: 200 deberes para 30 personas a medida, 6 MB la primera clase y 1,2 MB las siguientes; copiando por persona serían 24,7 MB.
@@ -444,7 +451,7 @@ Recipe = {
     { kind: 'calc', ops: ['resta'], tables: [], carry: true, count: 10, shift: 0, pool: null },
     { kind: 'crossword', secret: 'INVIERNO', map: 'pirata', clues: 'auto', seed: 3 },
     // o { kind: 'crossword', puzzle: 'pirata-07', clues: 'auto' }
-    // hueco previsto, SIN construir en esta entrega: «crucigramas con tus palabras» sería { kind: 'crossword', words: [{ word, clue }], secret: '' }. Hoy, una receta con `words` es 400
+    // o { kind: 'crossword', words: [{ word: 'MESETA', clue: 'llanura elevada' }, …], secret: 'LIBÉLULA' | '', auto: true, map: 'pirata', clues: 'auto', seed: 3 }   // auto: la propone el juego y queda escrita en secret
   ],
   people: { '12': { shift: -1 } },           // ajuste solo de esta vez
   seed: 81234
@@ -504,7 +511,7 @@ Todo bajo `/api`, con los errores de hoy (`{ error: { code, message, details } }
 | `GET /assignments/questions?q=volcan&packIds=&difficulty=1,2&types=write,img,snd&fresh=1&groupId=4&after=30` | | `{ questions: [TeacherQuestion], total, next: 60 \| null }`, de 30 en 30 |
 | `POST /assignments/own-question` | `{ question }`, como en el editor de paquetes | `{ question: TeacherQuestion }` |
 | `POST /assignments` | `{ recipe, requestId, planId? }` | `201 { assignments: [Item], undoUntil }`. El mismo `requestId` devuelve lo ya mandado. `planId`: el borrador que se gasta |
-| `POST /assignments/withdraw` | `{ ids: [31, 32] }` | `{ plan }`: vuelve a borrador. `409 started` si alguien ha empezado |
+| `POST /assignments/withdraw` | `{ ids: [31, 32] }` | `{ plan }`: vuelve a borrador. `409 started` si alguien ha empezado; `400` si no salieron del mismo envío |
 | `GET /assignments?groupId=4&before=120` | | `{ today, now: [Item], past: [Item], more, plans: [Plan], subgroups: [Subgroup], globe }`. 40 como mucho; mezcla los de antes (`kind: 'classic'`) |
 | `PATCH /assignments/:id` | `{ title?, note?, dueDay?, repeatable?, fixes?, closed? }` | `{ assignment: Item }` |
 | `PUT /assignments/:id/tasks` | `{ recipe }` | `{ assignment }`. `409 started` si alguien ha empezado |
@@ -515,6 +522,9 @@ Todo bajo `/api`, con los errores de hoy (`{ error: { code, message, details } }
 | `GET·POST·PATCH·DELETE /assignments/plans[/:id]` | `{ kind, recipe, title?, repeat?, days?, at?, untilDay? }` · `PATCH` además `{ paused }`, `{ skipNext: true }`, `{ prepared: Recipe }` | `{ plan }` |
 | `GET·PUT /assignments/holidays` | `{ days: [{ from, to, name }], off: ['Navidad'] }`, hasta 40 añadidas | `{ days: [{ from, to, name, own }], off }`: las de costumbre vienen **puestas** |
 | `POST /assignments/subgroups` · `PATCH·DELETE /assignments/subgroups/:id` | `{ groupId, name, icon, userIds, alsoOpen? }` | `{ subgroups }` |
+| `POST /assignments/words/preview` | `{ words, secret, auto, map, seed }` | `{ task, board: ClassBoard, warnings }`: comprueba y monta; no guarda nada |
+| `GET·POST /assignments/words` · `DELETE …/words/:id` | `POST`: lo mismo, con `id?` | «Tus crucigramas»: `{ list: [{ id, words, secret, auto, map, seed, at }], max: 30 }` · `{ crossword }` · `{ ok }`. Con las mismas palabras no se repite: se cambia el que había |
+| `GET /assignments/words/:id/board` | | `{ groupId: null, board: ClassBoard }`: para la pizarra (§13.7) |
 | `PUT /assignments/prefs` | `{ groupId, userId, shift: -1\|0\|1 }` | `{ ok: true }` |
 
 ```js
@@ -551,7 +561,12 @@ POST /api/assignments  { "requestId": "k3f9…", "recipe": { "v":1, "title":"", 
 → 201 { "assignments":[{ "id":31, "title":"Matemáticas", "dueDay":"2027-01-15", "people":24, "done":0, "minutes":6, … }], "undoUntil":"2027-01-10T17:42:10.000Z" }
 ```
 
-**Errores** (`409` con `details.reason` salvo los `400`): `not_enough_questions` (con `available`), `stale_question` (`400`, con `ids`), `secret_not_possible` (con `letter`), `secret_in_text` (`400`), `not_member` (`400`, sin decir quién), `too_much` (`400`: paradas, preguntas o crucigramas de más), `max_assignments`, `max_plans`, `max_subgroups`, `calc_unavailable`, `started`, `closed`, `batch_gone`, `rest_not_reusable` (`400`). `max_plans` es solo para guardar a mano: Retirar y Deshacer no cuentan para ese tope.
+**Errores** (`409` con `details.reason` salvo los `400`): `not_enough_questions` (con `available`), `stale_question` (`400`, con `ids`), `secret_not_possible` (con `letter`; con tus palabras, además `letters` y `missing`), `words` (`400`, con `row` y `rows`: el aviso de cada fila o `null`), `secret_in_text` (`400`), `not_member` (`400`, sin decir quién), `too_much` (`400`: paradas, preguntas o crucigramas de más), `max_assignments`, `max_plans`, `max_subgroups`, `calc_unavailable`, `started`, `closed`, `batch_gone`, `rest_not_reusable` (`400`). `max_plans` es solo para guardar a mano: Retirar y Deshacer no cuentan para ese tope.
+
+```js
+ClassBoard = { map, cols: 13, col: 4 | null, secret: 'LIBÉLULA' | '', sheets?: [{ from, to }],      // CON las soluciones: solo en rutas de docente, y de lo suyo
+  rows: [{ start: 2, at: 2, key: 'VOLCAN', word: 'VOLCÁN', clue, other: null | 'la otra pista', image: null | { src, alt }, fact: null | '…' }] }
+```
 
 ### 7.2 Docente · seguir (`routes/assignments-report.js`)
 
@@ -561,6 +576,7 @@ POST /api/assignments  { "requestId": "k3f9…", "recipe": { "v":1, "title":"", 
 | `GET /assignments/:id/people` | | `{ people: [Person], who: { 'calc:resta-llevando': [12, 15] } }`: se pide al tocar «Ver quiénes» o «Ver la lista» |
 | `GET /assignments/:id/next?say=calc:resta-llevando&kind=reinforce\|challenge&to=those\|class` | | `{ recipe, people: 9 }`. `class`: a toda la clase, a medida, con `shift: -1` para esas 9. **No manda nada**: abre la pantalla de mandar |
 | `GET /assignments/:id/board?say=…` | | `{ items: [BoardItem] }`, hasta 8 |
+| `GET /assignments/:id/crossword` | | `{ groupId, board: ClassBoard }`: el crucigrama de esos deberes, para hacerlo juntos (§13.7). `404` si no llevan |
 | `POST /assignments/board/similar` | `{ groupId, id }` o `{ op }` | `{ item: BoardItem \| null }` |
 | `PATCH /assignments/:id/people/:userId` | `{ dueDay }` (`null` = la de todos) · `{ excused: true\|false }` | `{ person }` |
 | `POST /assignments/:id/people/:userId/again` | | `{ person }`: anula lo hecho y empieza de cero |
@@ -645,7 +661,8 @@ El primer intento sin anular (el `number` más bajo con `void = 0`) se cierra al
 - La vista y el final en este modo **no llevan** `stars`, `best`, `bag` ni `secretPrize`. La acción `secret` vale y no paga.
 - `open({ again: true })` solo si los deberes son `repeatable`; crea otro intento y no paga.
 - No pasa por `assertOn()` del Panel (§19.1). No gasta el cupo de envíos entre amigos ni la bolsa de ayudas.
-- Ayudas de Lumi: `POST /crosswords/plays/h-71/help { kind: 'clue'|'letter'|'word', row, seen }`; si aún no toca, `409 not_yet`. Cada fila del tablero lleva `gift: { letter: false, word: false }`. `clue` devuelve la otra pista y no cuenta como fallo.
+- Ayudas de Lumi: `POST /crosswords/plays/h-71/help { kind: 'clue'|'letter'|'word', row, seen }`; si aún no toca, `409 not_yet`. Cada fila del tablero lleva `gift: { letter: false, word: false }`. `clue` devuelve la otra pista y no cuenta como fallo. Con tus palabras, `gift.clue: false`: no hay otra.
+- Sin palabra secreta, `board.secret` y `board.col` son `null`: el tablero (`ui/cruci-board.js`) no pinta la columna, no deja adivinar nada y acaba con la última palabra.
 - Premio nuevo `kind: 'task'` en `finish`: por palabra no enseñada entera, `ROW_COINS[tier]` y `ROW_XP[tier]` con el tier del curso de la clase (1.º-2.º → 0, 3.º-4.º → 1, 5.º-6.º → 2). Sin estrellas ni mapa. Después, en la misma transacción, `finishTask`.
 
 ### 8.4 Acabar
@@ -663,9 +680,12 @@ El primer intento sin anular (el `number` más bajo con `void = 0`) se cierra al
 | Parada terminada | 20 XP | |
 | **Deberes terminados** | **un cofre de madera**, en su cuenta al momento | **cofre si hoy no se ha dado ninguno de deberes**; si ya se dio, 30 monedas; al cuarto del día, nada. El tope de 3 se comparte con los de antes (`homework:bonus`, que guarda además `chest: true`: así, uno de los de antes hecho hoy no se lleva el cofre) |
 | Arreglada al repasar | 5 XP | 3 en 1.º-2.º, 5 desde 3.º |
-| Globo de la clase | 40 monedas para cada persona | 2 por semana |
+| Globo de la clase | 40 monedas para cada persona | 2 por semana, contados en los datos de cada alumno: borrar los deberes no los devuelve |
 | Repetir | nada | |
 
+- **Preguntas puestas una a una**: pagan por su propia dificultad (la media), no por la que diga la receta, y las escritas por un docente, como Media como mucho.
+- **Tope de experiencia de deberes**: 2.000 al día (`xpPerDay`). Pasado, se sigue igual y no se dice nada.
+- El cofre del día no se repite si el reloj del servidor vuelve atrás: vale el último día guardado.
 - El cofre es **por terminar**: ni aciertos, ni fecha, ni repaso. Igual en hora que tarde.
 - El servidor lo guarda en Cofres **al terminar**, antes de la fiesta: si se va la luz, está. «Abrir el cofre» usa `chests.open('wood')`.
 - **Sin premiar la prisa. Una sola regla para todo** (cofre, frase, ficha, informe y a medida), en `shared/assignments.js`:
@@ -723,12 +743,29 @@ Por qué 3 de cada 4 [calculado]: si cada persona cumple el 90 % de las veces, u
 
 ---
 
+### 11.1 Los dos interruptores (`docs/CONTROL.md` §1.2)
+
+Aprobado por el dueño para publicar en dos veces. En el Panel del profe, apartado «Deberes»: **«Deberes que salen solos»** (`plansOn`) y **«El globo de la clase»** (`globeOn`). Los dos nacen **apagados**, también al actualizar.
+
+| | Apagado | Al encender |
+|---|---|---|
+| Deberes que salen solos | no hay «¿Cuándo salen?», ni «Se mandan solos», ni aviso en Inicio, ni línea en la Ayuda. Programar contesta `403 plans_off`. El reloj no manda ninguno. Los borradores, «Otra vez» y la estrella siguen | aparece todo. Los que ya había siguen donde estaban, con sus días y sus paradas |
+| El globo de la clase | no se dibuja en ningún sitio, no viaja en ninguna respuesta, no avisa, no se mira por la noche y no paga | aparece, y los que estaban a medias siguen |
+
+- **Nada atrasado de golpe**: se guarda cuándo se encendió (`plansSince`). Lo que tocaba antes no sale: los de cada semana pasan a su próximo día; los de un solo día quedan parados y lo dicen: «a su hora estaban apagados en el Panel del profe» (`switched_off`) y **Arreglar**. Se mira al encender y en cada repaso del reloj, por si el servidor se cayó justo entonces.
+- Lo que un globo ya pagó se queda. Un globo que vence mientras está apagado no se paga después.
+- Lo ya mandado por un programado es como cualquier otro deber: se hace y se corrige igual con el interruptor apagado.
+- El servidor pone `goal` a falso al mandar con el globo apagado: encenderlo después no lo añade a esos deberes.
+
+---
+
 ## 12. Programados, borradores y «Otra vez»
 
 ### 12.1 Programados
 - En Más opciones → **¿Cuándo salen?** Ahora (puesto) · Otro día (una vez) · Cada semana (uno o varios días, L-V). Hora de 7:00 a 21:00, en punto o y media; **puesta, 14:00**: que no salgan en mitad de clase y estén al llegar a casa. «Son para el viernes» (`weekday`): el primero después de salir.
 - **La siguiente tanda está siempre preparada y a la vista**: «Próximos: lunes 11, Mates y Lengua» · **Ver** · **Cambiar** (solo esa) · **Saltar esta** · **Pausar**. A medida se reparte al salir.
 - Temas: todos cada vez, o **por turnos** (uno cada semana).
+- **Crucigrama con palabra secreta**: cada semana cambian las palabras y las pistas; la secreta es la misma y se dice al programar. Con «Tus palabras» o de un mapa es el mismo, y también se dice.
 - Hasta el 20 de junio si no se dice otra cosa.
 - **Preguntas nuevas cada vez**: se excluyen las de las 10 últimas veces. Si no quedan, vuelven las más antiguas, nunca antes de 8 semanas, y se dice: «Ya han salido todas las de Banderas de dificultad Media. Vuelven las de octubre.» · **Cambiar de tema**. Un tema solo, a medida, empieza a repetir hacia la semana 15 [medido].
 - **Si algo falta, se paran solos** (`stuck`) y se dice en Inicio y en la clase: «Los deberes de los lunes están parados: el paquete «Sierra» ya no está.» · **Arreglar**. Nunca salen a medias ni con otra cosa. Motivos: `pack_gone`, `pack_off`, `not_enough`, `crossword_off`, `calc_unavailable`, `group_gone`, `max_assignments`, `missed`, `nobody`, `error`. Si alguien de la lista ya no está en la clase, se le quita sin decir nada; si no queda nadie, `nobody`.
@@ -736,7 +773,7 @@ Por qué 3 de cada 4 [calculado]: si cada persona cumple el 90 % de las veces, u
 - Los grupos se resuelven al salir: entra quien esté ese día.
 
 ### 12.2 El reloj
-`plans.tick()` cada 30 s (`setInterval().unref()`, primer repaso a los 3 s de arrancar, se para en `registry.onClose`). Compara texto `'AAAA-MM-DD HH:MM'` en hora de España con `next_at`. Salir es **una transacción**: crear, calcular `next_at`, sumar `runs`, preparar la siguiente. `UNIQUE (plan_id, plan_day, group_id)` hace imposible que salga dos veces: `plan_day` es **el día que le tocaba**, no el de salida. Avisos, después de guardar.
+`plans.tick()` cada 30 s (`setInterval().unref()`, primer repaso a los 3 s de arrancar, se para en `registry.onClose`). Compara texto `'AAAA-MM-DD HH:MM'` en hora de España con `next_at`. Salir es **una transacción** que coge la base antes de volver a leer el programado: con dos servidores encendidos a la vez (al actualizar), el segundo ve que ya no toca y no lo para. Entre un programado y otro se suelta el proceso para no frenar una partida. Dentro: crear, calcular `next_at`, sumar `runs`, preparar la siguiente. `UNIQUE (plan_id, plan_day, group_id)` hace imposible que salga dos veces: `plan_day` es **el día que le tocaba**, no el de salida. Avisos, después de guardar.
 **Reanudar, o cambiar días u hora, recalcula `next_at`** al primer hueco que aún no ha pasado: uno pausado un lunes y reanudado el miércoles sale el lunes siguiente, no en ese momento.
 **Un programado que falla no para a los demás**: cada uno va en su `try`; el que da error queda `stuck` con motivo `error` y se sigue con el siguiente.
 **Servidor parado**: al arrancar sale, como mucho, la última que tocaba, y solo si su fecha no ha pasado; si ha pasado, `missed` en una vez, y en las semanales se salta sin ruido. [probado: 16 días parado → una, no tres; los dos cambios de hora, bien]
@@ -747,7 +784,7 @@ En Ajustes de la clase, «Vacaciones y fiestas», iguales para todas las clases 
 
 ### 12.4 Borradores, «Otra vez» y la estrella
 - **Borradores**: uno automático por clase (§2.5) y los que vuelvan al Retirar. Hasta 20, solo suyos; al llegar, se va el automático más antiguo. Retirar funciona siempre. Si una pregunta ya no vale se cambia y se dice.
-- **Otra vez**, en cualquiera ya mandado (también los de antes): abre la pantalla con todo puesto. A la misma clase, preguntas nuevas; a otra, las mismas; se cambia con un toque: «Preguntas: nuevas / las mismas». Las recetas iguales salen una sola vez, con la fecha de la última: «Matemáticas · 10 · del viernes 8».
+- **Otra vez**, en cualquiera ya mandado (también los de antes): abre la pantalla con todo puesto. A la misma clase, preguntas nuevas; a otra, las mismas; se cambia con un toque: «Preguntas: nuevas / las mismas». Las recetas iguales salen una sola vez, con la fecha de la última: «Matemáticas · del 8 de enero».
 - **La estrella** guarda una copia de la receta en «Los que guardas». No hay «plantillas»: nada más que aprender.
 
 ---
@@ -778,8 +815,8 @@ De **la clase**: 3 personas o más que además sean el 20 % de quienes tienen da
 | Nada de lo anterior | «Va bien: 19 de 22 han acertado 8 de cada 10 o más.» · a medida: «Va bien: casi todos han hecho lo que se esperaba.» | **Mandar un reto**, si 3 o más aciertan 9 de 10 |
 
 - **Ningún nombre, alias ni cara de entrada**: el ordenador del aula suele estar puesto en la pizarra. Salen al tocar **Ver quiénes**, y no se recuerda para la próxima vez.
-- Debajo, pequeño: «Con 5 cuentas o más de cada persona, este mes.» Las demás frases, en «También:».
-- **El porqué** («Casi siempre olvidan quitar la decena que abrieron.») solo si ese error explica 3 fallos o más y al menos la mitad. `calc.mistakeOf(op, answer)` reconoce: no quitar la decena (resta), no sumar la que se lleva (suma), restar al revés cada cifra, y la tabla de al lado (7 × 8 = 49 o 63).
+- Debajo, pequeño: «Con 5 cuentas o más de cada persona, en los 30 días antes.» (con preguntas, «8 respuestas o más»). Los 30 días se cuentan **hasta la fecha de esos deberes**: el resultado de unos ya acabados no cambia con los meses. Las demás frases, en «También:».
+- **El porqué** («Casi siempre se olvidan de la que se llevan.») solo si ese error explica 3 fallos o más y al menos la mitad. `calc.mistakeOf(op, answer)` reconoce: no quitar la decena (resta), no sumar la que se lleva (suma), restar al revés cada cifra, y la tabla de al lado (7 × 8 = 49 o 63).
 - A medida no se enseña cuántas acierta la clase de media en ningún sitio.
 
 ### 13.3 Refuerzo y reto
@@ -801,10 +838,11 @@ Van esas personas, la parada, la fecha de costumbre y un título neutro: «Resta
 - **Quién no los hace.** En la pestaña Alumnos, nunca en Deberes, que es la que se proyecta: «Llevan 3 seguidos sin hacer: 2 personas. Puede que no tengan dónde.» · **Ver quiénes**, con «¡Ánimo, empieza por una parada!», Más días y No hace falta que los haga. Por orden alfabético.
 
 ### 13.5 La pizarra: «Repasamos juntos»
-Pantalla propia, **sin sala y sin alumnos conectados**; no guarda nada. **Se abre desde la clase con un toque**: botón «Repasar en la pizarra» en cada tarjeta de «Ahora» y «Anteriores», sin pasar por los resultados. **Escape y Salir llevan a la clase**, nunca a los resultados. Hasta 8, de más a menos falladas, solo las que tienen 5 respuestas o más y 3 fallos o más; si se llega desde una frase, las suyas primero. Preguntas, cuentas y palabras (con su pista).
+Pantalla propia, **sin sala y sin alumnos conectados**; no guarda nada. **Se abre desde la clase con un toque**: botón «Repasar en la pizarra» en cada tarjeta de «Ahora» y «Anteriores» que hayan acabado 5 personas (o todas, si son menos), sin pasar por los resultados. **Escape y Salir llevan a la clase**, nunca a los resultados. Hasta 8, de más a menos falladas, solo las que tienen 5 respuestas o más y 3 fallos o más; si se llega desde una frase, las suyas primero. Preguntas, cuentas y palabras (con su pista).
 La pregunta en grande → **Ver la respuesta** → la explicación o los pasos con bloques → **Otra parecida** (si no hay, el botón no sale; en cuentas siempre hay) → **La siguiente**. **Sin nombres, sin cuántos la fallaron, sin porcentajes, sin el título de los deberes.** Flechas y Espacio avanzan; Escape sale; botón de lupa para el tamaño. Si no hay ninguna que cumpla: «Todavía no hay preguntas que repasar juntos.»
 
 ### 13.6 Evolución e informe para tutoría
+- Títulos: «Cómo va cambiando» · «De cada 100 preguntas parecidas, cuántas acierta.» · «¿Va a mejor en cada tema?» (sin datos, una sola línea: «Aún no hay bastantes para comparar.»). La gráfica va **siempre de 0 a 100**. En el informe, «Cómo ha cambiado» sale sin marcar si baja más de 10.
 - **La gráfica solo sale con preguntas igual de difíciles**: la dificultad en la que más respuestas tiene, tramos de 2 semanas (se juntan hasta llegar) con 20 respuestas o más y 3 tramos como mínimo. Si no: «Aún no se ve. Hacen falta unas semanas más.» Sin eso, quien pasa de fáciles a medias parecería ir a peor. De una sola persona; nunca con la clase.
 - **Por temas, en palabras**: «Va mejor» · «Igual» · «Le cuesta más»: **30 respuestas** en cada mitad del periodo y **20 puntos** de diferencia, en la misma dificultad. Si no, «Aún no se ve». Con 10 y 15 puntos, a quien no ha cambiado nada le salía «Le cuesta más» el 20-25 % de las veces; así, menos del 8 % [ejecutado]. «Le cuesta más» sale **solo en la ficha** y con el dato: «18 de 30, antes 25 de 30». En la hoja impresa, solo «Va mejor» e «Igual».
 - **Ahora mismo**: «Le sale: …» (80 % o más con 12 respuestas **de la dificultad de su curso o más**; en cálculo, 5 de su peldaño o más). Si llega al 80 % solo con más fáciles, no va ahí, sino en «Está aprendiendo»: «Matemáticas: le salen las primeras, vamos a por las de su curso». Sin esto, «a medida» haría decir «le sale bien» de casi todo. Arriba, en amarillo y **solo en pantalla**: «Para la tutoría: en Ciencias casi todo han sido preguntas fáciles. La hoja no lo dice; cuéntalo tú si hace falta.» Y «Le cuesta: …» (§13.1). Botón **Mandarle un repaso**.
@@ -822,6 +860,11 @@ La pregunta en grande → **Ver la respuesta** → la explicación o los pasos c
 | Hueco para el comentario a mano o escrito (4 líneas) | *dificultad, retraso, déficit, necesidades* |
 
 Pie: «Sale de un juego de preguntas: es una pista más, no una nota.» · «Hay preguntas más fáciles y más difíciles, y cada cual hace las suyas.» y «Datos de un menor: entregar solo a su familia o al equipo docente.» Con pocos datos: «Aún hay pocos datos para contar mucho.»
+
+### 13.7 Un crucigrama para toda la clase
+`#/pizarra/deberes/:aid/crucigrama` (el de unos deberes, sea de un mapa, de palabra secreta o con tus palabras) y `#/pizarra/crucigrama/:cid?clase=4` (uno de «Tus crucigramas»). El tablero de siempre, en grande: se toca una fila y se escribe, con el teclado del ordenador o tocando las letras en la pizarra; las que van bien se quedan. **Otra pista** (si la hay), **Enseñar una letra** y **Ver la palabra**, sin límite. Lupa y Salir; Escape vuelve a la clase. Al acabar sale la palabra secreta, y **Otra vez** lo vacía.
+**No guarda nada**: el tablero llega entero, con las soluciones, solo a su docente, y lo corrige la pantalla (`views/pizarra-crucigrama/juntos.js`, puro). Sin nombres, sin sala y sin nadie conectado.
+Se llega desde los resultados (⋯ **El crucigrama, en la pizarra**, y **Hacerlo en la pizarra** al abrir la parada) y desde Mis clases, **Un crucigrama en la pizarra** (`#/mis-clases/:id/crucigrama`): se escribe como en §4.4 y **Abrir en la pizarra**. No son deberes: al alumno no le llega nada.
 
 ---
 
@@ -849,9 +892,9 @@ Título: «Deberes para 3.º B» con ▾ si tiene más clases (casillas: «Manda
 | Móvil | una columna: qué mandas · para cuándo · para quién · «Así lo verán», al final. Por debajo de 480 px, cada parada en dos filas |
 | Vacía | «Toca algo y queda puesto. Puedes poner varias cosas.» |
 | Planetas | los 5 que más usa o más le cuestan a la clase · «Todos los temas» · «Y tus paquetes». El que cuesta: «Les está costando» |
-| Fichas | **Crucigrama** «Con tu palabra o de un mapa» · **Cálculo** «Lo de 3.º o lo que elijas» · **Sus fallos** «Cada cual, los suyos» · **Una a una** «Busca, mezcla o escribe» |
+| Fichas | **Crucigrama** «Con tus palabras o de un mapa» · **Cálculo** «Lo de 3.º o lo que elijas» · **Sus fallos** «Cada cual, los suyos» · **Una a una** «Busca, mezcla o escribe» |
 | Otra vez | «Otra vez» + los 3 últimos y los que guarda |
-| Tras poner algo | «Qué mandas» · la parada con − 10 + y × · «Media · la de 3.º» ▾ · «Poner otra» |
+| Tras poner algo | «Qué mandas» · la parada con − 10 + y × · **«De todo» ▾** (de qué contenido) y **«Media · la de 3.º» ▾**, dos botones · «Poner otra» |
 | Preguntas | bajo la parada, **3 de las 10 en pequeño, sin ningún toque**, y el enlace «Ver las 10 o cambiar alguna» |
 | Lado derecho | «Así lo verán» (el camino en pequeño) · «Para»: Toda la clase · Un grupo · Una persona · «Para cuándo» |
 | A medida | «A medida» · «Cada cual, preguntas de su nivel. Solo lo sabes tú.» Encendida: «6 con más fáciles · 13 como su curso · 5 con más difíciles» · **Ver quién lleva qué** |
@@ -863,7 +906,8 @@ Título: «Deberes para 3.º B» con ▾ si tiene más clases (casillas: «Manda
 | Al programar | «No salen en Navidad, Semana Santa ni fiestas. **Añade las de tu cole**.» · para un grupo: «Esto sale solo para Cometa.» |
 | Mandados | «Mandados a 3.º B. Les saldrán al entrar.» · **Deshacer** |
 | Deshecho · Retirar | «Hecho. No lo ha visto nadie.» · «¿Retirar estos deberes? Todavía no ha empezado nadie.» · **Retirar** · **Dejarlos** |
-| Repetidos | «Ya mandaste esto el 2 de marzo. Las preguntas serán otras.» |
+| Repetidos | «Ya mandaste esto el 2 de marzo. Las preguntas serán otras.» Solo si fue hace 3 días o menos o es para la misma fecha: mandar lo mismo cada semana es lo normal |
+| Sus fallos | «22 tienen fallos que repasar. A 3 les saldrán preguntas nuevas.» Ahí no sale «A medida» |
 | Nombre del título | a grupo o persona: «El título lo ve quien los recibe. Mejor «Restas» que «Refuerzo de restas».» |
 | Sin alumnos | «En esta clase aún no hay nadie. Dales el código y podrás mandar deberes.» · **Ver el código** |
 | Error | «No se han podido mandar. Sigue todo aquí.» · **Probar otra vez** |
@@ -878,9 +922,10 @@ Los avisos (largo, fiesta, repetidos, pocas preguntas) son **una línea en ámba
 
 ### 14.4 Crucigrama
 Casilla «Palabra secreta» · «De 2 a 24 letras. Sale al terminarlo.» · mapa de las palabras · el tablero montado, con sus pistas · **Cambiar palabras** · «Pistas»: Las de cada cual · Fáciles · De reto · **Listo**. Letra imposible: «Con la W no hay bastantes palabras. Prueba con otra.» Otra pestaña, **De un mapa**: los 12 sellos y los 20 niveles.
+Y **Tus palabras** (§4.4): **Pegar una lista** · **Tus crucigramas** · las filas, y siempre una vacía al final (Intro pasa a la siguiente) · «Palabra secreta»: La pone el juego · La mía · Sin ella · «El fondo» · a la derecha, fijo, «Así queda», con el tablero resuelto.
 
 ### 14.5 La clase
-«Ahora» (título, «Para el miércoles 13», «14 de 24 han acabado», barra, **Repasar en la pizarra**); al lado del título, el globo de la clase, uno: «El globo va por la mitad» · los pasados de fecha y abiertos: «Era para el viernes 8. Aún pueden hacerlos» · «Se mandan solos» · «Sin terminar» (el borrador de esa clase y los retirados: «Lo dejaste ayer» · **Seguir**) · «Anteriores» con la fecha, **Otra vez**, **Repasar en la pizarra** y ★ · «Ver todos». Vacía: «Todavía no has mandado deberes. Son tres toques.» · **Mandar deberes**.
+«Ahora» (título, «Para el miércoles 13», «14 de 24 han acabado», barra, **Repasar en la pizarra**); al lado del título, el globo de la clase, uno: «El globo va por la mitad» · los pasados de fecha hace 14 días o menos: «Eran para el viernes 8. Aún pueden hacerlos» (después van a «Anteriores», aunque se puedan seguir haciendo; primero lo más reciente, y con el mes si no es el actual) · «Se mandan solos» · «Sin terminar» (el borrador de esa clase y los retirados: «Lo dejaste ayer» · **Seguir**) · «Anteriores» con la fecha, **Otra vez**, **Repasar en la pizarra** y ★ · «Ver todos». Vacía: «Todavía no has mandado deberes. Son tres toques.» · **Mandar deberes**.
 En Alumnos, «Grupos» con **Nuevo grupo** y la línea de quién lleva 3 sin hacer (§13.4). En Ajustes, «Vacaciones y fiestas» y «Borrar los deberes de este curso» (con su descarga antes; pide escribir el nombre de la clase).
 
 ### 14.6 Resultados · 14.7 Ficha e informe · 14.8 Pizarra
@@ -911,7 +956,8 @@ El que ya hay (`HomeworkStrip`), en el portal, el inicio del Trivial, el de **Cr
 | Nada | «Deberes al día» · «No te queda nada por hacer» | agenda |
 
 **El recuadro lleva siempre la cara y el nombre**: en casa la tableta es de varios. Tras 30 minutos, el camino enseña además «¿No eres Nora?» antes de contestar nada (`lastAt`).
-Dos abiertos con el mismo título: cada uno con su día, «Matemáticas (del viernes 8)».
+Dos abiertos con el mismo título: cada uno con su día, «Matemáticas (del 8 de enero)».
+**En 1.º y 2.º, en Inicio, es una tarjeta grande** con la isla y el cofre. Si se ve, no sale además el aviso de deberes nuevos.
 Con deberes a medias no sale además «Tienes una partida a medias».
 
 ### 15.2 La agenda
@@ -951,6 +997,8 @@ Las pantallas de hoy, con «Parada 1 de 3 · Matemáticas» arriba y **sin punto
 Pausa: «Deberes en pausa» · «Tus respuestas están guardadas. Sigue cuando quieras, hoy u otro día.» · **Seguir** · **Dejarlo para luego**. Al salir: «¡Guardado! Te esperan en «Deberes».» Al volver: «¡Seguimos! Te faltan 4 preguntas.» En otro sitio: «Has seguido estos deberes en otra pantalla. Aquí ya no hace falta.» · **Ver mis deberes**. Sin conexión: «No hay conexión. Lo que has contestado está guardado; en cuanto vuelva, seguimos.» · **Probar otra vez**.
 Crucigrama: «Otra pista» · «Enséñame una letra» · «¿Vemos esta palabra? Luego la repasamos.» · al acabar con palabra secreta: «¡Has descubierto la palabra secreta: **INVIERNO**!»
 
+**Sin cuenta atrás** («3, 2, 1») y sin etiqueta de planeta: arriba ya pone la asignatura. La palabra de ánimo sale **encima** de la tarjeta, nunca sobre el texto, y al fallar varía («¡Casi!», «Mira cómo es»…). Con pasos, no sale además «La respuesta es». En las sumas, el teclado no lleva «−» ni «,».
+
 ### 15.5 Fin de parada
 «8 de 10 a la primera», en luces con forma además de color. **Nunca porcentajes.** Botones: **Siguiente parada** (grande) · Ver las que se me resistieron · Seguir otro día.
 
@@ -959,7 +1007,7 @@ Crucigrama: «Otra pista» · «Enséñame una letra» · «¿Vemos esta palabra
 | todos | «¡Parada perfecta!» | «¡Todas! Da gusto verte.» |
 | 70 % o más | «¡Parada hecha!» | «¡Muy bien!» |
 | 40-69 % | «¡Parada hecha!» | «¡Bien hecho! Las que se te resistieron están explicadas.» |
-| menos | «¡Parada hecha!» | «Era difícil y has llegado hasta el final. Eso cuenta.» |
+| menos | «¡Parada hecha!» | «Has llegado hasta el final. Eso cuenta.» Y en grande «Has hecho las 10», no «1 de 10» |
 | Crucigrama | «¡Crucigrama completo!» | «{Palabra} se te resistió. ¡Ya la sabes!» |
 
 Y después: «Queda una parada.» · «Quedan 2 paradas.» · «¡Solo falta el cofre!»
@@ -967,6 +1015,8 @@ Y después: «Queda una parada.» · «Quedan 2 paradas.» · «¡Solo falta el 
 ### 15.6 El cofre y el final
 «¡Deberes terminados!» (todo a la primera: «¡Deberes perfectos!») · **Abrir el cofre** y **Repasar 3 que se me resistieron**, igual de grandes. Con la fecha pasada, el mismo título y el mismo cofre; Lumi: «¡Los has hecho! Eso es lo que cuenta.» · «Guardarlo para luego» · segundos del día: «¡Otra vez! Hoy ya abriste tu cofre: aquí van 30 monedas.» · desde el cuarto: «¡Otra vez! Hoy ya tienes todos los premios de deberes.» · «A la primera: 19 de 25» y «Arregladas: 3» · **Volver a mis deberes** · **¡A jugar!** · «Dejar la tableta a otra persona» · repetir: «Practicar otra vez» · «Practicar no da premios, pero cada vez te sale mejor.»
 Espera de los clics al azar (desde 3.º; en 1.º y 2.º no hay, §9): «¡Uy, qué deprisa! Mira estas tres con calma y el cofre es tuyo.» · **Vale, a mirarlas** · al acabar: «¡Ahora sí! Aquí está tu cofre.»
+
+**Celebraciones, una sola vez.** Subir en el Camino, logros, marcos, títulos y misiones conseguidos dentro de unos deberes no saltan entre paradas: se juntan (`views/deberes/premios.js`) y salen en una ventana, **«¡Y además!»**, después del cofre o al irse, con un solo botón. En 1.º y 2.º se lee en voz alta.
 
 ### 15.7 Repasar
 Entrada: «Vamos a por las que se te resistieron. Son 3.» · mirar la suya: «Pusiste 35 · Es 25», el truco o la explicación, **Probar con otra** · parecida: «Una parecida. ¡Sin prisa!» · la misma: «¡Esta otra vez! Ahora ya sabes el truco.» · palabra: «Esta palabra se te resistió. Te doy otra pista.» · bien: «¡Arreglada!» · mal: «Todavía se resiste. Mira por qué:» · final: «¡3 de 3 arregladas!» / «¡1 arreglada! Las otras te esperan en Repaso, sin prisa.» (sin Repaso: «…Pídele a tu profe que te las explique.») / «Son difíciles de verdad. Pregúntaselas a tu profe: seguro que le gusta.»
@@ -1006,19 +1056,19 @@ El mensaje del profe no salta: espera en el recuadro. **Pasada la fecha no hay n
 | «Sin tiempo de leerlas» | sí, en la ficha | no | no | no | no | sí (`blind`) |
 | Palabra secreta antes de acabar | sí | no | no | no | — | no |
 
-- `accountData.js`: `HIDDEN_COLUMNS.assignment_people = ['picks', 'excused_at']`; `class_subgroup_members`, `class_member_prefs` y `assignment_levels` **no se exportan** al alumno (lista nueva `NOT_EXPORTED`). Sin eso salen [probado: hoy se exporta sola cualquier tabla con `user_id`]. Al docente sí le salen sus grupos, planes y deberes.
+- `accountData.js`: `HIDDEN_COLUMNS.assignment_people = ['picks', 'excused_at']`; `class_subgroup_members`, `class_member_prefs`, `assignment_levels` y `assignment_answered` **no se exportan** al alumno (lista nueva `NOT_EXPORTED`). Sin eso salen [probado: hoy se exporta sola cualquier tabla con `user_id`]. Al docente sí le salen sus grupos, planes y deberes.
 - `answer_stats` y `wrong_answers`, que ya se exportan hoy, llevan la dificultad de verdad: quien descargue los datos de su cuenta y sepa leerlos puede verla. Se acepta: son sus datos y es una descarga que piden las familias, no una pantalla. En el juego no sale en ninguna (§3.3).
 - El id de la pregunta (`mates-1-018`) deja adivinar la dificultad a quien abra las herramientas de programar: se acepta. **No se enseña en ninguna pantalla.**
 - **La solución no viaja antes de contestar**: ni `a`, `ok`, `op`, `real`, `keys`, `secret`, `boards`, ni el nombre de la palabra secreta (solo cuántas letras tiene).
 - Nada nuevo se recoge de nadie: todo sale de lo que ya se guarda, salvo grupos, ajuste, mensajes y repaso, que escribe el docente o sale de los propios deberes. Sin correos ni nada fuera del juego.
 - `privacidad.js`, para las familias: «El profe puede preparar preguntas distintas para cada alumno, dar más días y escribirle un mensaje. Solo lo ven el profe y ese alumno.»
-- Borrar la cuenta del alumno borra sus filas; la del docente, todo lo suyo y sus textos.
+- Borrar la cuenta del alumno borra sus filas y quita su número y su ajuste de las recetas mandadas, guardadas y programadas; la del docente, todo lo suyo y sus textos.
 
 ---
 
 ## 18. Accesibilidad
 
-- **La voz, en clases de 1.º y 2.º, viene puesta dentro de los deberes** (`aloud: true`): lee la nota, el enunciado, las respuestas y a Lumi. Hoy la voz del juego viene apagada para todos [visto en el código]. Botón grande y siempre a la vista para callarla; si se quita, se recuerda. **No cambia** el ajuste general de su cuenta. Desde 3.º, manda el ajuste general. Si el aparato no tiene voz, el botón no sale.
+- **La voz, en clases de 1.º y 2.º, viene puesta dentro de los deberes** (`aloud: true`): lee la nota, el enunciado, las respuestas y a Lumi. Hoy la voz del juego viene apagada para todos [visto en el código]. El botón grande **repite**; al lado, uno más pequeño con el altavoz tachado la calla; si se quita, se recuerda. Las respuestas se leen con la forma de su botón («Triángulo: 306»), no con un número. **No cambia** el ajuste general de su cuenta. Desde 3.º, manda el ajuste general. Si el aparato no tiene voz, el botón no sale.
 - **Tamaños**: botón principal, islas y Escuchar, 56 px; lo demás, 44 (en px, no en rem: la raíz del móvil es 15 px). Entre dianas, 8 px. Se comprueba en 360×640, 390×844, 820×1180, 1024×768 y 1366×768, sin desbordes a lo ancho.
 - **Letra grande**: el camino pasa a lista vertical si no cabe; los botones pierden el icono, nunca la palabra, y parten en dos líneas.
 - **Los nombres de las islas son botones de verdad encima del dibujo**, no texto dentro del SVG.
@@ -1033,7 +1083,7 @@ El mensaje del profe no salta: espera en el recuadro. **Pasada la fecha no hay n
 ## 19. Panel del profe, pestañas antiguas, vuelta atrás y los ya mandados
 
 ### 19.1 Panel del profe
-**Sin interruptor nuevo.** Lo **ya mandado se termina entero** aunque se apague algo después (misma regla de hoy): planetas, dificultades, Crucigramas o Clásicos. En unos deberes, `h-…` no pasa por `assertOn()`, y no se ve nada más del juego apagado. Sonidos apagados: la regla de hoy (esa pregunta ni sale ni cuenta). **Lo que no ha salido** (borrador, programado) sí se comprueba y, si falta algo, se para y lo dice. Con Crucigramas apagado, la ficha no se dibuja.
+Dos interruptores, los de §11.1; mandar deberes no se apaga. Lo **ya mandado se termina entero** aunque se apague algo después (misma regla de hoy): planetas, dificultades, Crucigramas o Clásicos. En unos deberes, `h-…` no pasa por `assertOn()`, y no se ve nada más del juego apagado. Sonidos apagados: la regla de hoy (esa pregunta ni sale ni cuenta). **Lo que no ha salido** (borrador, programado) sí se comprueba y, si falta algo, se para y lo dice. Con Crucigramas apagado, la ficha no se dibuja.
 
 ### 19.2 Pestañas antiguas
 - `VIEWS_VERSION` es `'14'` (12: torneo, Clásicos y editor; 13: ajedrez) y `MODE_RULES.assignment.views` lleva ese número. `FORMATS_VERSION` no cambia.
@@ -1041,6 +1091,8 @@ El mensaje del profe no salta: espera en el recuadro. **Pasada la fecha no hay n
 
 ### 19.3 Vuelta atrás a la versión anterior
 Los deberes nuevos **no se ven** y al volver a actualizar están donde estaban. No se pierde nada: las fotos y audios los guarda un disparador de la base [probado]. Los programados no salen mientras tanto. Una partida a medias espera apartada y no estorba [probado]. **Límite**: si el servidor se cae sin apagarse *y además* se pone la versión anterior, esa partida da error, como hoy la Escalera: volver atrás siempre con un apagado ordenado.
+
+**Pasos para volver atrás**: 1) parar la versión nueva con normalidad y esperar a que acabe. 2) Si se cayó de golpe, **arrancarla otra vez y volver a pararla bien** antes de nada: eso aparta las partidas a medias. 3) Poner la versión anterior. 4) Al volver a la nueva, todo sigue donde estaba. La copia de seguridad de antes de publicar, siempre.
 
 ### 19.4 Los deberes ya mandados
 Se hacen, puntúan, pagan y se corrigen **igual que hoy**: mismas preguntas, dificultad a la vista, la mejor nota, 30 monedas, su pantalla de resultados y su «Nota más baja». Cambia solo que salen en la agenda nueva y que tienen **Otra vez**. No se convierten: no hay ninguna migración de datos. Desde esta versión la pantalla solo manda de los nuevos.
@@ -1099,7 +1151,10 @@ Se hacen, puntúan, pagan y se corrigen **igual que hoy**: mismas preguntas, dif
 16. Cálculo: tabla del 7 con 20, dejarla a la mitad, reiniciar y acabar: 20 respuestas guardadas y ninguna perdida.
 17. `publicAssignment`: recorre todas las respuestas de alumno y falla si aparece un campo que no está en su lista.
 18. Los contadores de la clase (`assignmentsOpen`, `assignments`) cuadran con lo que hay en las tablas.
+19. **Con tus palabras** (`deberes-palabras.test.js`): se manda, se hace sin tocar la bolsa, los resultados dicen qué palabra se resiste, la pizarra no escribe ni una fila y el crucigrama de otra persona es `404`. Con navegador, `deberes-palabras-navegador.test.js`.
 14. **Los de antes**: `clases-*.test.js` pasan **sin tocar ni una línea**.
+20. **Interruptores** (`deberes-interruptores.test.js`): apagados de salida, nada se ve ni corre; apagar no pierde nada, encender no manda lo atrasado; el globo cobrado se queda.
+21. **El cierre** (`deberes-cierre.test.js` y, con navegador, `deberes-cierre-navegador.test.js`): una por fallo de §22.7.
 
 **Con navegador** (una vez, al final de cada parte de pantalla): los 3 toques contados; capturas de las cinco medidas; teclado de principio a fin; dos cuentas comparadas (solo cambia el texto de las preguntas); informe en una hoja; 0 errores de consola.
 
@@ -1166,8 +1221,18 @@ assignments.calc = { available(), pick({ ops, tables, carry, grade, step, count,
 - **Cambiar las paradas de unos ya mandados** cambia también el título, si lo había puesto el juego. El escrito a mano se queda.
 - **La Ayuda** cuenta lo de «a medida» y hasta dónde llega que no se note (§3.3) **solo a las cuentas docentes**: esa pantalla también la abren los alumnos.
 - **Las cuentas se leen en grande** («93 − 6») y, en el pie del camino, el nombre de la parada no se parte: si no cabe, el botón va en dos líneas.
-- **Publicar en dos veces**: hoy va todo encendido. No hay un interruptor para dejar fuera los programados y el globo.
-- **Sin construir**: «Crucigramas con tus palabras» (`words`, §6): la receta que lo pida contesta `400`.
+- **Publicar en dos veces**: dos interruptores en el Panel, apagados de salida (§11.1).
+- **Crucigramas con tus palabras** (`words`, §4.4 y §13.7): construido después, con lo aprobado en §26. Sin migración: la parada usa `content.boards` y la lista de cada docente, `user_kv`.
+
+### 22.7 Lo que cambió en el cierre
+Tras usarlos como un cole durante un curso simulado y buscarles las vueltas. Cada fallo tiene su prueba en `deberes-cierre*.test.js`, `deberes-interruptores.test.js` o en la suya.
+- **Nombres.** Docente: siempre la asignatura, corta («Matemáticas», «Lengua», «Ciencias»); el planeta, en pequeño debajo, solo al elegir tema. Alumno, en los deberes: solo la asignatura. El resto del juego, como estaba. Las cuentas son «Cálculo» o lo que sean («Restas»).
+- **El buscador** entiende contenidos y asignaturas («fracciones», «restas llevando», «tildes») y empieza por lo del curso de la clase.
+- **En 1.º** no entran en Matemáticas preguntas con números de más de 99, salvo que se elijan una a una.
+- **Mandar a varias clases** lee el historial una sola vez: a 8 clases con 24 deberes cada una, 16 ms; a medida, 33 ms [medido, máquina tranquila]. Antes, 345 y 639.
+- **Retirar** dos envíos distintos a la vez se rechaza: juntarlos perdía uno.
+- **Textos**: se quitan los caracteres que no se ven y los que giran el texto; si no queda nada, cuenta como vacío.
+- **La página de la clase** deja el código en una línea que se abre al tocarla, si ya hay gente.
 
 ---
 
@@ -1188,7 +1253,7 @@ Las tres partes aprobadas entran enteras en la primera. Esto queda para después
 
 ### 23.1 Contenidos de Mates y Lengua: hecho y enchufado
 
-**Archivos**: `content/conceptos/mates.json` (610) y `lengua.json` (648). Son 1.258 de las 4.134; faltan Inglés, Geometría, Relojes y Dinero. Los vigila `tests/unit/conceptos.test.js`: una pregunta nueva sin contenido hace fallar las pruebas y el aviso dice cuál es. Ningún docente las ha repasado aún.
+**Archivos**: `content/conceptos/mates.json` (728) y `lengua.json` (789). Son 1.517 de las 4.393; faltan Inglés, Geometría, Relojes y Dinero. Los vigila `tests/unit/conceptos.test.js`: una pregunta nueva sin contenido hace fallar las pruebas y el aviso dice cuál es. Ningún docente las ha repasado aún.
 
 ```js
 { concepts: [{ id: 'fracciones', label: 'Fracciones', short: 'las fracciones', from: 3 }, …],   // from: desde qué curso
@@ -1199,39 +1264,39 @@ Las tres partes aprobadas entran enteras en la primera. Esto queda para después
 
 | Mates | 1.º-2.º | 3.º-4.º | 5.º-6.º |
 |---|---|---|---|
-| Leer y escribir números | 34 | 23 | no (3) |
-| Comparar, ordenar y seguir series | 29 | 10 | no (1) |
-| Sumas y restas | 62 | 15 | no (0) |
-| Multiplicaciones y tablas | 11, desde 2.º | 37 | no (4) |
-| Divisiones y repartos | no (4) | 19 | no (2) |
-| Problemas | 19 | 22 | **6** |
+| Leer y escribir números | 34 | 23 | 11 |
+| Comparar, ordenar y seguir series | 29 | 10 | 11 |
+| Sumas y restas | 62 | 15 | 11 |
+| Multiplicaciones y tablas | 11, desde 2.º | 37 | 11 |
+| Divisiones y repartos | no (4) | 19 | 12 |
+| Problemas | 19 | 22 | 14 |
 | Fracciones | no (3) | 19 | 23 |
-| Decimales | no (0) | no (2) | 23 |
-| Porcentajes y proporciones | no (0) | no (0) | 14 |
-| Múltiplos, divisores y primos | no (0) | no (0) | 22 |
-| Potencias y raíces | no (0) | no (0) | 10 |
+| Decimales | no (0) | 13, desde 4.º | 23 |
+| Porcentajes y proporciones | no (0) | no (10, para «a medida») | 14 |
+| Múltiplos, divisores y primos | no (0) | no (10, para «a medida») | 22 |
+| Potencias y raíces | no (0) | no (11, para «a medida») | 10 |
 | Negativos y operaciones combinadas | no (0) | no (0) | 16 |
-| Gráficos, medias y probabilidad | no (2) | no (3) | 15 |
+| Gráficos, medias y probabilidad | 13 | 14 | 15 |
 
 | Lengua | 1.º-2.º | 3.º-4.º | 5.º-6.º |
 |---|---|---|---|
-| Letras, sonidos y rimas | 60 | **8** | no (2) |
-| Sílabas, diptongos e hiatos | 19 | no (4) | no (4) |
-| Sílaba tónica y tildes | no (1) | no (4) | 15 |
+| Letras, sonidos y rimas | 60 | 12 | no (2) |
+| Sílabas, diptongos e hiatos | 19 | 12 | 12 |
+| Sílaba tónica y tildes | no (1) | 12 | 15 |
 | Ortografía y puntuación | 19 | 36 | 19 |
-| Masculino y femenino, singular y plural | 17 | 10 | no (4) |
-| Sustantivos, adjetivos y otras clases | no (2) | 10 | 14 |
-| Verbos | no (1) | **9** | **8** |
-| La oración | no (4) | no (2) | **9** |
-| Sinónimos y contrarios | 18 | 15 | no (2) |
-| Familias, prefijos y sufijos | no (3) | 21 | 13 |
-| Vocabulario, refranes y frases hechas | no (3) | 21 | 19 |
-| Comprensión: leer y escuchar | **9** | no (1) | no (3) |
-| Textos, poesía y libros | **7** | **9** | 24 |
+| Masculino y femenino, singular y plural | 17 | 10 | 11 |
+| Sustantivos, adjetivos y otras clases | 11, desde 2.º | 10 | 14 |
+| Verbos | no (1) | 14 | 14 |
+| La oración | 12 | 13 | 15 |
+| Sinónimos y contrarios | 18 | 15 | 11 |
+| Familias, prefijos y sufijos | 12, desde 2.º | 21 | 13 |
+| Vocabulario, refranes y frases hechas | 11, desde 2.º | 21 | 19 |
+| Comprensión: leer y escuchar | 13 | 13 | 13 |
+| Textos, poesía y libros | 12 | 13 | 24 |
 
-- **Con sonido** (§4.1) llegan a 10: Comprensión en 1.º-2.º, Verbos en 3.º-4.º y La oración en 5.º-6.º. Llegan a 5: La oración en 1.º-2.º; Sílabas, Tildes y Comprensión en 3.º-4.º; Sílabas en 5.º-6.º.
+- **Los huecos** se han llenado con 259 preguntas nuevas: 190 de texto (desde el 601, en `content/packs/`), 60 de unir, ordenar y escribir y 9 con un gráfico. Todo lo que se da en un curso llega a 10 sin contar las de sonido. Lo que sigue en «no» es lo que no se da en ese curso.
 - Con menos de 20, unos segundos deberes de 10 repiten preguntas.
-- **A medida**, las recetas de §3.2 piden más fáciles que aquí no hay: en 5.º, 4 medias, y Porcentajes, Múltiplos, Potencias y Negativos no tienen ninguna. Lo que falte sale de la dificultad más cercana del mismo contenido. Lo mismo en el refuerzo (`shift: -1`).
+- **A medida**, las recetas de §3.2 piden más fáciles que aquí no hay: en 5.º, 4 medias, y Negativos no tiene ninguna. Lo que falte sale de la dificultad más cercana del mismo contenido. Lo mismo en el refuerzo (`shift: -1`).
 
 **Falta por enchufar**
 1. **Elegir el contenido al mandar**: «Mates › Fracciones» en la parada de preguntas, con un campo nuevo en la receta (§6), solo lo que se ofrece en el curso y contando de verdad las que quedan (Panel, «No lo hemos dado», dificultad elegida a mano). La tabla es la foto de hoy: se cuenta en el momento, no se copia.
@@ -1271,7 +1336,7 @@ Las tres partes aprobadas entran enteras en la primera. Esto queda para después
 **Ejecutado** (planes, con guiones en `pruebas/` y `plan/parecidas/`): los 7 toques de hoy; reparto, repeticiones y coincidencias con las 15.873 preguntas y alumnos simulados; 0 etiquetas de contenido; 22 % con parecida y su calidad en 50 parejas; tamaño y consultas; una cuenta jugada como pregunta en el motor de hoy; el reloj con los dos cambios de hora; tableros con palabra secreta (1-2 KB, 2-48 ms); los 2 últimos de los 3 toques, pulsados en la maqueta; informe en una hoja A4.
 **Ejecutado para este contrato** (guiones en `pruebas/cierre/`): los 3 toques, pulsados los tres en la maqueta; la elección de cuentas, 984 combinaciones; el calendario de los programados, un curso entero; los umbrales de «le cuesta» y «va mejor»; la fuga de la dificultad por logros y Estadísticas, en el código de hoy; la migración de §5 sobre un servidor de pruebas con el código de hoy: dos veces seguidas; el mismo toque no manda dos; pantallas de alumno y docente idénticas; los de antes se hacen; las fotos se conservan; borrar la cuenta docente vacía las tablas; claves e integridad bien.
 **Supuesto**: la velocidad de lectura y los minutos; los valores de partida del selector (alumnos inventados: si las dificultades reales se parecen más, en 4.º se queda en 71 % en su sitio en vez de 83); el umbral de «a ciegas»; que 3 de cada 4 se alcance en clases de verdad; que 30 minutos separen a dos hermanos.
-**Sin hacer**: nada de este código existe todavía. Nada probado con niños ni con docentes.
+**Sin hacer**: nada probado con niños ni con docentes, ni en tabletas, pizarras o Safari de verdad.
 
 ---
 

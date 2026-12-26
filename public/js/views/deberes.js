@@ -36,8 +36,8 @@ function pathView(ctx, id) {
   if (final?.finish.chest === 'wood') keepChest(ctx, id);           // si cierra ahora, le espera en el camino
   const toAgenda = () => ctx.navigate('/deberes');
   const premios = final ? Premios(ctx, final) : null;
-  /** Lo que se haga desde un final: primero, los premios que falten por ver y, si toca, el descanso. */
-  const after = (fn) => async () => { await premios?.show(); await rest(ctx); if (ctx.signal.aborted) return undefined; dropFinish(); return fn(); };
+  /** Lo que se haga desde un final. Al irse, todo lo que además se ha ganado, junto; de una parada a otra, nada en medio. Y, si toca, el descanso. */
+  const after = (fn, { leaving = true } = {}) => async () => { if (leaving) await premios?.show(); await rest(ctx); if (ctx.signal.aborted) return undefined; dropFinish(); return fn(); };
 
   function show(next) {
     ctx.tts.cancel(); offKeys?.();
@@ -56,7 +56,6 @@ function pathView(ctx, id) {
     screen.enter?.();
     // un solo anuncio al acabar (§18)
     if (screen?.announce) ctx.timeout(() => { said.textContent = screen?.announce ?? ''; }, 200);
-    if (premios) ctx.timeout(() => { premios.show(); }, 1800);
   }
 
   /* ───────── las pantallas ───────── */
@@ -76,9 +75,9 @@ function pathView(ctx, id) {
     if (review) return chest({ finish, looked: true });
     return show(Fin(ctx, final, {
       stop: data?.card.stops.find((x) => x.status === 'done' && x.kind === final.kind && x.label === final.label),
-      onNext: after(() => playStop(ctx, { id: finish.next.taskId, kind: finish.next.kind, status: 'todo' }, { id, replace: true })),
+      onNext: after(() => playStop(ctx, { id: finish.next.taskId, kind: finish.next.kind, status: 'todo' }, { id, replace: true }), { leaving: false }),
       onLater: after(toAgenda),
-      onChest: async () => { await premios?.show(); return ctx.signal.aborted ? undefined : (data ? chest({ finish }) : ctx.navigate(`/deberes/${id}`, { query: { ver: 'cofre' }, force: true })); },
+      onChest: () => (data ? chest({ finish }) : ctx.navigate(`/deberes/${id}`, { query: { ver: 'cofre' }, force: true })),
     }));
   }
 

@@ -12,14 +12,14 @@
 //   crucigrama          content { boards | puzzle, clues: 'auto'|'easy'|'hard' }
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ASSIGNMENTS, minutesOf, questionSeconds, titleOf, stopLabel } from '../../../shared/assignments.js';
+import { ASSIGNMENTS, minutesOf, questionSeconds, shortSubject, titleOf, stopLabel } from '../../../shared/assignments.js';
 import { bank, firstStep, floorOf, KINDS } from '../../../shared/clasicos/calculo.js';
 import { DIFFICULTY_IDS, GROUPS, gradeToDifficulty } from '../../../shared/constants.js';
 import { clueLevel, onlyLetters } from '../../../shared/crosswords.js';
 import { soundCap } from '../../../shared/sounds.js';
 import { FIRST_MAPS, readBanks } from '../../../tools/crosswords/bank.mjs';
 import { parseJson } from '../../db/index.js';
-import { addDays, gameDay, weekdayOf } from '../../lib/dates.js';
+import { addDays, dayDiff, gameDay, weekdayOf } from '../../lib/dates.js';
 import { errors } from '../../lib/errors.js';
 import { EXTRA_BANK, buildMessage, messageShelf, openMessage, withTexts } from '../../lib/messagePuzzle.js';
 import { findBadWord } from '../../lib/profanity.js';
@@ -35,6 +35,9 @@ const SECRET_TRIES = 6;
 const MISTAKE_PACKS = 6;               // «Sus fallos» de todos los temas: con cuántos se completa, de los que más usa la clase
 const WEEKDAYS = [null, 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const SLIP_DAYS = 3;                              // «Ya mandaste esto»: solo si fue hace nada
+/** En 1.º no se pasa de 99: «200 + 300» está en Fácil, pero es de 2.º. */
+export const fitsGrade = (q, grade) => grade !== 1 || q.packId !== 'mates' || !/\d{3}/.test([q.q, q.a, ...(q.o ?? [])].join(' '));
 /** «el viernes 9» y «2 de marzo» */
 export const dayText = (day) => `${WEEKDAYS[weekdayOf(day)]} ${Number(day.slice(8))}`;
 export const dateText = (day) => `${Number(day.slice(8))} de ${MONTHS[Number(day.slice(5, 7)) - 1]}`;
@@ -69,7 +72,7 @@ export function createBuild(ctx, parts) {
     usedOld: db.prepare(`SELECT created_at AS at, question_ids AS ids FROM homework WHERE group_id = ? ORDER BY id DESC LIMIT ${USED_LOOK}`),
     idsOf: db.prepare("SELECT key, json_extract(body, '$.id') AS id FROM assignment_texts WHERE key IN (SELECT value FROM json_each(?))"),
     popular: db.prepare(`SELECT s.pack_id AS packId FROM class_group_members m JOIN answer_stats s ON s.user_id = m.user_id AND s.day >= MAX(m.joined_day, @from) WHERE m.group_id = @groupId GROUP BY s.pack_id ORDER BY SUM(s.answers) DESC, s.pack_id`).pluck(),
-    sentBefore: db.prepare(`SELECT recipe, created_at AS at FROM assignments WHERE group_id = ? AND id <> ? ORDER BY id DESC LIMIT ${USED_LOOK}`),
+    sentBefore: db.prepare(`SELECT recipe, created_at AS at, due_day AS day FROM assignments WHERE group_id = ? AND id <> ? ORDER BY id DESC LIMIT ${USED_LOOK}`),
   };
 
   // ───────── la clase ─────────
@@ -152,12 +155,12 @@ export function createBuild(ctx, parts) {
     return list.length ? sum(list) / list.length : undefined;
   }
 
-  const subjectOf = (packId) => ctx.services.packs.get(packId)?.subject ?? ctx.services.customPacks.lookOf(packId)?.name ?? '';
+  const subjectOf = (packId) => shortSubject(ctx.services.packs.get(packId)?.subject ?? ctx.services.customPacks.lookOf(packId)?.name ?? '');
   const namesOf = (packIds) => new Map(packIds.map((id) => [id, subjectOf(id)]));
   /** Cómo se enseña un paquete: el nombre es el del tema. */
   function lookOf(packId) {
     const pack = ctx.services.packs.get(packId) ?? ctx.services.customPacks.lookOf(packId);
-    return pack ? { id: packId, name: pack.subject ?? pack.name, emoji: pack.emoji, colors: pack.colors, style: pack.style } : null;
+    return pack ? { id: packId, name: shortSubject(pack.subject ?? pack.name), emoji: pack.emoji, colors: pack.colors, style: pack.style } : null;
   }
   const taskNames = (tasks) => namesOf([...new Set(tasks.flatMap((task) => task.packIds ?? []))]);
 
@@ -166,8 +169,8 @@ export function createBuild(ctx, parts) {
 
   // ───────── una tanda ─────────
 
-  /** Todo lo que comparten las paradas de unos deberes. Lo caro se mira la primera vez que hace falta. `like`: la mesa de otra vuelta de lo mismo, para no volver a mirarlo. */
-  function desk(user, recipe, groupId, { only = null, ignore = 0, exclude = [], strict = true, fresh = null, members = null, like = null } = {}) {
+  /** Todo lo que comparten las paradas de unos deberes. Lo caro se mira la primera vez que hace falta. `like`: la mesa de otra vuelta de lo mismo, para no volver a mirarlo. `shared`: lo que vale para todas las clases de un mismo envío. */
+  function desk(user, recipe, groupId, { only = null, ignore = 0, exclude = [], strict = true, fresh = null, members = null, like = null, shared = null } = {}) {
     const grade = gradeOf(groupId), groupIds = recipe.groupIds.length ? recipe.groupIds : [groupId], today = gameDay(ctx.now()), from = addDays(today, -STATS_DAYS);
     const once = (make) => { let value; return () => (value ??= make()); };
     const stats = like?.stats ?? once(() => {
@@ -186,7 +189,7 @@ export function createBuild(ctx, parts) {
       }
       return by;
     });
-    const real = like?.real ?? new Map(), author = like?.author ?? new Map();
+    const same = like ?? shared ?? {}, real = same.real ??= new Map(), author = same.author ??= new Map();
     /** «Sus fallos» y el repaso: solo del juego o de quien los manda. Lo que escribió otro docente ni se enseña ni se copia (§4.2). */
     const isMine = (packId) => {
       const { control, packs, customPacks } = ctx.services;
@@ -194,7 +197,7 @@ export function createBuild(ctx, parts) {
       return author.get(packId);
     };
     const questionOf = (id) => { if (!real.has(id)) real.set(id, ctx.services.questions.getQuestion(id)); return real.get(id); };
-    const texts = like?.texts ?? new Map(), keys = like?.keys ?? new Map();
+    const texts = same.texts ??= new Map(), keys = same.keys ??= new Map();
     /** La clave de una pregunta, y se apunta su texto para guardarlo. */
     const keyOf = (q) => {
       if (keys.has(q.id)) return keys.get(q.id);
@@ -206,7 +209,7 @@ export function createBuild(ctx, parts) {
     };
     const desk = {
       user, recipe, groupId, grade, only, strict, fresh, stats, wrong, real, author, keys, exclude: new Set(exclude), ignore, allowed: allowedNow(), usual: usualOf(grade), seed: recipe.seed, texts, keyOf, questionOf, isMine, from,
-      members: members ?? audienceNow(recipe, groupId, only), notYet: notYetOf(user, groupIds), used: like?.used ?? once(() => usedIn(groupIds, ignore)), rowsOf: (userId) => stats().get(userId) ?? [], wrongOf: (userId) => wrong().get(userId) ?? [], warnings: [],
+      members: members ?? audienceNow(recipe, groupId, only), notYet: notYetOf(user, groupIds), used: same.used ??= once(() => usedIn(groupIds, ignore)), rowsOf: (userId) => stats().get(userId) ?? [], wrongOf: (userId) => wrong().get(userId) ?? [], warnings: [],
     };
     return desk;
   }
@@ -220,7 +223,7 @@ export function createBuild(ctx, parts) {
   /** Lo que se puede elegir para esa parada, sin las que no han dado, las quitadas ni las que ya están puestas. */
   function candidates(D, task, packIds) {
     const book = task.concept ? parts.recipe.concepts(packIds[0]) : null, soundsOn = ctx.services.control.isSoundsOn();
-    const all = packIds.flatMap((id) => questionsOf(D.user, id)).filter((q) => D.allowed.includes(q.d) && (!book || book.of.get(q.id) === task.concept));
+    const all = packIds.flatMap((id) => questionsOf(D.user, id)).filter((q) => D.allowed.includes(q.d) && fitsGrade(q, D.grade) && (!book || book.of.get(q.id) === task.concept));
     const withSound = Boolean(task.sounds) && soundsOn, since = D.fresh === null ? null : ctx.now() - D.fresh, used = D.used().ids;
     const open = all.filter((q) => (withSound || !q.snd) && !D.notYet.has(q.id) && !D.exclude.has(q.id) && !(since !== null && (used.get(q.id)?.at ?? -Infinity) > since));
     return { all, open };
@@ -328,7 +331,16 @@ export function createBuild(ctx, parts) {
   const bagKeys = (bag) => Object.fromEntries(DIFFICULTY_IDS.filter((d) => bag[d]?.length).map((d) => [d, bag[d].map(({ key }) => key)]));
   const hasSound = (list) => list.some((q) => q.snd);
   const stopConfig = (task, packIds, sounds) => ({ label: stopLabel(task, namesOf(task.packIds ?? [])), packs: packIds.map(lookOf).filter(Boolean), withSounds: sounds });
-  const payOf = (D, task) => (task.difficulty?.length ? Math.round(sum(task.difficulty) / task.difficulty.length) : gradeToDifficulty(D.grade));
+  /**
+   * Con qué dificultad se paga la parada, igual para todos (§9.2): la que se pide o la del curso. Las elegidas a mano, la suya de verdad; y las de un paquete propio, como
+   * mucho Media: su dificultad la escribe quien las manda.
+   */
+  function payOf(D, task, fixed = []) {
+    const base = task.difficulty?.length ? sum(task.difficulty) / task.difficulty.length : gradeToDifficulty(D.grade), cap = (packId, d) => (isCustom(packId) ? Math.min(2, d) : d);
+    const own = fixed.map((q) => cap(q.packId, q.d)), rest = Math.max(0, (task.count ?? 0) - own.length), packs = task.packIds?.length ? task.packIds : [''];
+    if (!own.length && !rest) return Math.round(base);
+    return Math.max(1, Math.round((sum(own) + (rest * sum(packs.map((id) => cap(id, base)))) / packs.length) / (own.length + rest)));
+  }
 
   const STOPS = {
     questions(D, task, i) {
@@ -339,7 +351,7 @@ export function createBuild(ctx, parts) {
         few = DIFFICULTY_IDS.filter((d) => open.filter((q) => q.d === d).length >= ASSIGNMENTS.bagPerDifficulty).length < 2;
         if (few) D.warnings.push({ code: 'few', text: 'Este paquete tiene pocas preguntas para repartir. Irán las mismas para todos.' });
       }
-      const pay = payOf(D, task);
+      const pay = payOf(D, task, chosenBefore(D, task).fixed);
       if (!D.recipe.tailored || picked || few) {
         const { list, available } = sameForAll(D, task, i), seconds = picked ? sum(list.map((q) => questionSeconds(q, D.grade))) / list.length : stopSeconds(D.user, task.packIds, task.difficulty ?? [D.usual], D.grade);
         return { total: list.length, pay, config: stopConfig(task, [...new Set(list.map((q) => q.packId))], hasSound(list)), content: { fixed: keyed(D, list).map(({ key }) => key), common: [], bag: {} }, seconds, view: { questions: list, bag: [], available } };
@@ -375,10 +387,10 @@ export function createBuild(ctx, parts) {
       const { bag, available } = bagFor(D, fill, i, { packIds, common: [], pool, people });
       const inBag = DIFFICULTY_IDS.flatMap((d) => bag[d]);
       if (inBag.length < task.count) throw noMore(available);
-      const spec = { count: task.count, common: [], bag: Object.fromEntries(DIFFICULTY_IDS.map((d) => [d, keyed(D, bag[d])])), packIds: task.packIds, concept: null, ownMax: task.count };
+      const spec = { count: task.count, common: [], bag: Object.fromEntries(DIFFICULTY_IDS.map((d) => [d, keyed(D, bag[d])])), packIds: task.packIds, concept: null, ownMax: task.count }, picks = dealMistakes(D, i, people, spec);
       return {
         total: task.count, pay: payOf(D, task), config: stopConfig(task, task.packIds, false), content: { fixed: [], common: [], bag: bagKeys(spec.bag) },
-        seconds: stopSeconds(D.user, packIds, [D.usual], D.grade), picks: dealMistakes(D, i, people, spec), view: { questions: [], bag: inBag, available },
+        seconds: stopSeconds(D.user, packIds, [D.usual], D.grade), picks, view: { questions: [], bag: inBag, available, own: [...picks.values()].filter((one) => one.own > 0).length, people: people.length },
       };
     },
 
@@ -404,6 +416,11 @@ export function createBuild(ctx, parts) {
         const puzzle = ctx.services.crosswordContent.get(task.puzzle);
         if (!puzzle) throw errors.validation('Ese crucigrama no existe.', { field: 'puzzle' });
         return { total: puzzle.rows.length, pay, config: { label: stopLabel(task), map: puzzle.map, secret: false, words: puzzle.rows.length }, content: { puzzle: task.puzzle, clues }, view: boardOf(puzzle, shown) };
+      }
+      if (task.words) {
+        const { board, warnings } = parts.words.build(task), puzzle = openMessage(null, board, { id: 'h-0' });
+        D.warnings.push(...warnings);
+        return { total: puzzle.rows.length, pay, config: { label: stopLabel(task), map: task.map, secret: Boolean(task.secret), words: puzzle.rows.length }, content: { boards: { easy: board }, clues }, view: boardOf(puzzle, shown) };
       }
       const boards = secretBoards(task), puzzle = openMessage(null, boards[shown], { id: 'h-0' });
       if (findBadWord(task.secret)) D.warnings.push({ code: 'secret', text: 'Esa palabra puede sonar mal. Míralo antes de mandarla.' });
@@ -484,7 +501,8 @@ export function createBuild(ctx, parts) {
     }
     return out;
   }
-  const boardOf = (puzzle, clues) => ({ rows: puzzle.rows.map(({ key, at, w, e, h }) => ({ cells: key.length, at, word: w, clue: clues === 'easy' ? e : h })), letters: puzzle.secret.key.length, map: puzzle.map });
+  /** Lo que se ve antes de mandar. `letters`: las de la secreta; 0 si no lleva. */
+  const boardOf = (puzzle, clues) => ({ rows: puzzle.rows.map(({ key, at, w, e, h }) => ({ cells: key.length, at, word: w, clue: clues === 'easy' ? e : h })), letters: puzzle.secret?.key.length ?? 0, map: puzzle.map });
 
   // ───────── todo junto ─────────
 
@@ -515,7 +533,9 @@ export function createBuild(ctx, parts) {
     if (day && !parts.calendar.isSchool(day, holidays)) out.push({ code: 'no_school', text: `El ${dayText(day)} no hay clase.` });
     const same = recipe.tasks.length && sql.sentBefore.all(D.groupId, D.ignore).find((row) => parts.recipe.signatureOf(parseJson(row.recipe, {})) === parts.recipe.signatureOf(recipe));
     const again = [...shown].filter((id) => used.has(id)).length;
-    if (same) out.push({ code: 'sent_before', text: `Ya mandaste esto el ${dateText(gameDay(same.at))}.${again ? '' : ' Las preguntas serán otras.'}` });
+    // Lo mismo cada semana es lo corriente: solo se avisa si puede ser un despiste (hace nada, o para el mismo día) o si se repiten preguntas
+    const slip = same && (again || same.day === day || dayDiff(gameDay(same.at), gameDay(ctx.now())) <= SLIP_DAYS);
+    if (slip) out.push({ code: 'sent_before', text: `Ya mandaste esto el ${dateText(gameDay(same.at))}.${again ? '' : ' Las preguntas serán otras.'}` });
     if (again) out.push({ code: 'repeated', text: again === 1 ? '1 ya salió en deberes de esta clase.' : `${again} ya salieron en deberes de esta clase.` });
     return out;
   }
@@ -532,11 +552,11 @@ export function createBuild(ctx, parts) {
   /** Lo que ve el docente de unos deberes ya elegidos (Preview, §7.1). */
   function viewOf({ D, stops, minutes, warnings }, recipe) {
     const { teacherQuestion } = ctx.services.homework.tools, names = new Map();
-    const nameOf = (packId) => { if (!names.has(packId)) names.set(packId, ctx.services.packs.get(packId)?.name ?? ctx.services.customPacks.lookOf(packId)?.name ?? ''); return names; };
+    const nameOf = (packId) => { if (!names.has(packId)) names.set(packId, subjectOf(packId)); return names; };
     const show = (q) => teacherQuestion(q, nameOf(q.packId));
     const tasks = stops.map(({ view }, i) => {
       const { kind } = recipe.tasks[i];
-      return kind === 'calc' || kind === 'crossword' ? { kind, ...view } : { kind, questions: view.questions.map(show), bag: view.bag.map(show), available: view.available };
+      return kind === 'calc' || kind === 'crossword' ? { kind, ...view } : { kind, questions: view.questions.map(show), bag: view.bag.map(show), available: view.available, ...(kind === 'mistakes' && { own: view.own, people: view.people }) };
     });
     return { recipe, minutes, warnings, tasks, people: recipe.tailored ? whoGetsWhat(D, stops) : null };
   }
@@ -608,5 +628,5 @@ export function createBuild(ctx, parts) {
     return { tasks, texts, people, minutes, warnings, title };
   }
 
-  return { build, preview, previewOf, picksFor, gradeOf, allowedNow, usualOf, audienceNow, usedIn, questionsOf, mayUse, secondsOf, lookOf, taskNames, titleFor, notYetOf };
+  return { build, preview, previewOf, picksFor, subjectOf, gradeOf, allowedNow, usualOf, audienceNow, usedIn, questionsOf, mayUse, secondsOf, lookOf, taskNames, titleFor, notYetOf };
 }

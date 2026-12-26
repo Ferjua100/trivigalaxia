@@ -10,13 +10,14 @@
 // Lo que dice y adónde lleva lo decide stripOf() (deberes/textos.js).
 
 import { h, useCss } from '/js/core/dom.js';
-import { avatarEl } from '/js/art/index.js';
+import { avatarEl, chestEl } from '/js/art/index.js';
+import { paradaEl, tipoDe } from '/js/art/deberes.js';
 import { sfx } from '/js/audio/sfx.js';
 import { roomClient as rc } from '/js/online/room-client.js';
 import { cachedMine, loadMine } from '../mis-clases/alumno-comun.js';
 import { cardOfHomework, todayHere } from '../deberes/agenda.js';
 import { cached, go, load as loadDeberes, now, openCard, pathOf } from '../deberes/datos.js';
-import { stripOf } from '../deberes/textos.js';
+import { nextStop, stripOf } from '../deberes/textos.js';
 
 const KEY = 'tg:inicio:clase';      // ids de jugadores de este dispositivo que están en una clase
 const members = () => { try { return JSON.parse(localStorage.getItem(KEY) ?? '[]'); } catch { return []; } };
@@ -28,9 +29,9 @@ export function HomeworkStrip(ctx, { onChange } = {}) {
   const me0 = ctx.session.me, uid = me0?.id;
   let data = cached(ctx), inClass = data?.cards.length ? true : cachedMine(ctx) ? cachedMine(ctx).groups.length > 0 : null, strip = null, busy = false;
   useCss('/css/views/deberes.css');
-  const title = h('strong'), sub = h('span'), button = h('span.dbr-recuadro__ir', { aria: { hidden: 'true' } }), face = h('span.dbr-recuadro__cara', { aria: { hidden: 'true' } });
+  const title = h('strong'), sub = h('span'), button = h('span.dbr-recuadro__ir', { aria: { hidden: 'true' } }), face = h('span.dbr-recuadro__cara', { aria: { hidden: 'true' } }), art = h('span.dbr-recuadro__isla', { aria: { hidden: 'true' }, hidden: true });
   const el = h('a.inicio-hw.dbr-recuadro', { href: '#/deberes', hidden: true, 'data-focus-key': 'inicio-deberes', 'on:click': open },
-    h('span.dbr-recuadro__yo', face, h('small', me0?.username ?? '')), h('span.inicio-hw__text', title, sub), button);
+    art, h('span.dbr-recuadro__yo', face, h('small', me0?.username ?? '')), h('span.inicio-hw__text', title, sub), button);
 
   /** «Seguir», justo donde se quedó; lo demás, al camino, al mensaje o a la agenda. */
   async function open(ev) {
@@ -58,6 +59,10 @@ export function HomeworkStrip(ctx, { onChange } = {}) {
     el.classList.toggle('has-work', strip ? strip.kind !== 'none' : pending > 0);
     el.setAttribute('aria-label', [me.username, title.textContent, sub.textContent, strip?.button].filter(Boolean).join('. '));
     el.href = strip?.to === 'path' || strip?.to === 'play' ? `#${pathOf(strip.card.kind === 'path' ? strip.card.id : '')}`.replace(/\/$/, '') : '#/deberes';
+    // En 1.º y 2.º aún se lee poco: la tarjeta es grande, con la isla que toca y el cofre que espera
+    const big = Number(me.grade) >= 1 && me.grade <= 2 && strip?.card?.kind === 'path' && strip.to !== 'message', stop = big ? nextStop(strip.card) : null, key = stop ? `${stop.id}` : '';
+    el.classList.toggle('es-grande', !!stop); art.hidden = !stop;
+    if (stop && art.dataset.parada !== key) { art.dataset.parada = key; art.replaceChildren(paradaEl(tipoDe(stop)), h('i'), chestEl('gold', { size: null, open: false, animated: false })); }
     if (!face.firstChild) face.append(avatarEl(me.equipped?.avatar, { size: null }));
   }
 

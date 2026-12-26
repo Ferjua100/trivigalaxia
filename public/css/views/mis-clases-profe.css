@@ -122,6 +122,8 @@
 .mcp-live { display: inline-flex; align-items: center; gap: .55rem; font: 700 var(--fs-md)/1.3 var(--font-body); }
 .mcp-live__dot { flex: none; width: .7rem; height: .7rem; border-radius: 50%; background: var(--ok); animation: tg-glow-pulse 1.8s ease-in-out infinite; }
 
+.mcp-codigos { display: grid; gap: .5rem; } .mcp-codigo { justify-self: start; display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; padding: .2rem 1rem; border: 0; border-radius: 99px; background: var(--surface-sunk); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--line-strong); font: 700 var(--fs-md)/1.1 var(--font-body); cursor: pointer; } .mcp-codigo b { font: 600 var(--fs-lg)/1 var(--font-display); letter-spacing: .08em; } .mcp-codigo[aria-expanded='true'] .glyph { transform: rotate(180deg); }
+.mcp-join[hidden] { display: none; }
 .mcp-join { flex-direction: row; align-items: center; flex-wrap: wrap; gap: .7rem var(--sp-4); padding: .7rem 1rem .8rem .8rem; }
 .mcp-join__qr { flex: none; width: 4.4rem; padding: .2rem; border-radius: var(--r-sm); background: #fff; box-shadow: 0 .2rem 0 var(--paper-3); transition: transform var(--t-fast) var(--e-spring); }
 .mcp-join__qr:hover { transform: scale(1.06); }

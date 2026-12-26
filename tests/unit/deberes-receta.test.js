@@ -65,13 +65,13 @@ test('cálculo: cada operación desde su curso y las tablas, con «Tablas»', as
   assert.equal(why(calc({ ops: ['suma'] })), null);
 });
 
-test('crucigrama: con palabra o de un mapa; «con tus palabras» todavía no', async (t) => {
+test('crucigrama: con palabra, de un mapa o con tus palabras (tests/unit/deberes-palabras.test.js)', async (t) => {
   const { why, task, base } = await setup(t), cross = (more) => task({ kind: 'crossword', ...more });
   assert.equal(why(cross({ secret: 'volcán' })), null);
   assert.equal(why(cross({ puzzle: 'pirata-01' })), null);
   assert.equal(why(cross({ puzzle: 'pirata-99' })), '400 puzzle');
   assert.equal(why(cross({ puzzle: 'd-2027-01-15' })), '400 puzzle', 'el diario, no');
-  assert.equal(why(cross({ words: [{ word: 'sol', clue: 'da luz' }] })), '400 words');
+  assert.equal(why(cross({ words: [{ word: 'sol', clue: 'da luz' }] })), '400 words', 'con menos de cuatro');
   for (const [field, text] of [['title', 'El VOLCAN y la lava'], ['note', 'La palabra es volcán.']]) assert.equal(why(base({ [field]: text, tasks: [{ kind: 'crossword', secret: 'volcán' }] })), '400 secret_in_text');
   assert.equal(why(base({ title: 'Los volcanes', tasks: [{ kind: 'crossword', secret: 'volcán' }] })), null, 'palabras enteras');
 });

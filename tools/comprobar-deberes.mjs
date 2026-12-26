@@ -37,7 +37,9 @@ const CHECKS = [
 export function checkAssignments(db, now = Date.now()) {
   if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'assignment_people'").get()) return { ready: false, assignments: 0, found: [] };
   const args = { before: now - GRACE, minute: spain.format(now - GRACE) };
-  const found = CHECKS.map(({ id, says, sql }) => { const query = db.prepare(sql); return { id, says, rows: query.all(sql.includes('@minute') ? { minute: args.minute } : { before: args.before }) }; }).filter(({ rows }) => rows.length);
+  // Con «Deberes que salen solos» apagado en el Panel no sale ninguno, y es lo que tiene que pasar
+  const plansOn = (() => { try { return JSON.parse(db.prepare("SELECT value FROM app_kv WHERE key = 'teacher:control'").pluck().get() ?? 'null')?.plansOn === true; } catch { return false; } })();
+  const found = CHECKS.filter(({ id }) => id !== 'programado-pasado' || plansOn).map(({ id, says, sql }) => { const query = db.prepare(sql); return { id, says, rows: query.all(sql.includes('@minute') ? { minute: args.minute } : { before: args.before }) }; }).filter(({ rows }) => rows.length);
   return { ready: true, assignments: db.prepare('SELECT COUNT(*) FROM assignments').pluck().get(), found };
 }
 

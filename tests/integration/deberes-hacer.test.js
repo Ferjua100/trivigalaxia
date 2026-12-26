@@ -236,7 +236,7 @@ test('la agenda: por fecha, lo pasado detrás, lo hecho al final, y los que se l
   let body = await agenda(ana);
   assert.deepEqual(body.cards.map(({ id }) => id), [soon.id, past.id, later.id, old.id, done.id]);
   assert.deepEqual(body.cards.map(({ when }) => when)[0], 'tomorrow');
-  assert.match(body.cards[0].title, /^Mates \(del \S+ \d+\)$/);
+  assert.match(body.cards[0].title, /^Mates \(del (\S+ )?\d+( de \S+)?\)$/);
   assert.notEqual(body.cards[0].title, body.cards[2].title);
   assert.deepEqual([body.cards[1].extended, body.cards[1].dueDay, body.cards[3].when, body.cards[2].status], [true, dayIn(srv, 2), 'past', 'half']);
   assert.equal(srv.services.assignments.pendingCount(ana.id), 3, 'los de más de 7 días tarde no están en el globo rojo');

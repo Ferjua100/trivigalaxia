@@ -306,10 +306,10 @@ export function openMessage(prepared, board, { id, phrase = null }) {
   return Object.freeze({
     id, kind: 'message', map: board.m, zone: null, n: null, tier: prizeTier({ kind: 'message' }),
     rev: createHash('sha256').update(JSON.stringify([board.s, packed])).digest('hex').slice(0, 10),
-    secret: Object.freeze({ w: board.s, key: messageWords(board.s).join(''), t: phrase }),
-    col: layout.col, cols: layout.cols, sheets: Object.freeze(sheets),
+    secret: board.s ? Object.freeze({ w: board.s, key: messageWords(board.s).join(''), t: phrase }) : null,      // null: unos deberes con las palabras del docente y sin secreta (lib/ownWords.js)
+    col: board.s ? layout.col : null, cols: layout.cols, sheets: Object.freeze(sheets),
     rows: Object.freeze(packed.map(([w, at], i) => Object.freeze({
-      w, key: boardText(w), at, start: layout.starts[i], e: texts[i].e, h: texts[i].h, x: texts[i].x ?? null, img: texts[i].img ?? null,
+      w, key: boardText(w), at: board.s ? at : null, start: layout.starts[i], e: texts[i].e, h: texts[i].h, x: texts[i].x ?? null, img: texts[i].img ?? null,
     }))),
   });
 }

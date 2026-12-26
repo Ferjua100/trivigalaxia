@@ -59,6 +59,7 @@ export const ROUTES = [
   ['/mis-clases/unirse/:code', 'mis-clases', { title: 'Unirme a una clase', game: 'trivia' }],
   ['/mis-clases/:id',          'mis-clases', { title: 'Clase', chrome: 'hub', nav: 'inicio', game: 'trivia' }],
   ['/mis-clases/:id/deberes/nuevo', 'mis-clases', { title: 'Nuevos deberes', chrome: 'hub', nav: 'inicio', game: 'trivia' }],
+  ['/mis-clases/:id/crucigrama',    'mis-clases', { title: 'Crucigrama', chrome: 'hub', nav: 'inicio', game: 'trivia' }],      // con tus palabras, para la pizarra (docs/DEBERES.md §13.7)
   ['/mis-clases/:id/deberes/:hid',  'mis-clases', { title: 'Deberes', chrome: 'hub', nav: 'inicio', game: 'trivia' }],
   // los deberes nuevos (docs/DEBERES.md §14 y §15): resultados y ficha para el profe; la agenda y el camino, de quien los hace (sirven a los tres juegos)
   ['/mis-clases/:id/deberes/n/:aid', 'mis-clases', { title: 'Deberes', chrome: 'hub', nav: 'inicio', game: 'trivia' }],
@@ -66,6 +67,8 @@ export const ROUTES = [
   ['/deberes',          'deberes',          { title: 'Tus deberes', chrome: 'hub', nav: 'inicio' }],
   ['/deberes/:id',      'deberes',          { title: 'Tus deberes' }],
   ['/pizarra/deberes/:aid', 'pizarra-deberes', { title: 'Repasamos juntos', game: 'trivia' }],
+  ['/pizarra/deberes/:aid/crucigrama', 'pizarra-crucigrama', { title: 'Lo hacemos juntos', music: false, game: 'trivia' }],
+  ['/pizarra/crucigrama/:cid',         'pizarra-crucigrama', { title: 'Lo hacemos juntos', music: false, game: 'trivia' }],
   ['/repaso',           'repaso',           { title: 'Repaso', chrome: 'hub', nav: 'jugar', game: 'trivia' }],
   ['/reto-diario',      'reto-diario',      { title: 'Reto diario', chrome: 'hub', nav: 'jugar', game: 'trivia' }],
   // --- pantalla completa (partidas y asistentes) ---

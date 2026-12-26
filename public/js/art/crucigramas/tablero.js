@@ -75,7 +75,7 @@ export function boardArt(board, o = {}) {
     if (hojas.length > 1) { rueda.replaceChildren(tray); el.replaceChildren(rueda, paginas); } else el.replaceChildren(tray);
     colocar();
   }
-  /** Pone en la bandeja las filas de la hoja que toca: cada palabra del mensaje con su trozo de columna y un hueco hasta la siguiente. */
+  /** Pone en la bandeja las filas de la hoja que toca: cada palabra del mensaje con su trozo de columna y un hueco hasta la siguiente. Sin palabra secreta (`col: null`), sin columna. */
   function colocar() {
     const { from, to, words, cut } = hojas[hoja], suyas = board.rows.slice(from, to);
     const izq = Math.min(...suyas.map((r) => r.start)), cols = Math.max(...suyas.map((r) => r.start + r.len)) - izq;
@@ -84,7 +84,7 @@ export function boardArt(board, o = {}) {
       if (k) alturas.push('calc(var(--celda) * .5)');
       const primera = alturas.length + 1;
       for (let i = w.from; i < w.from + w.len; i++) { alturas.push('var(--celda)'); Object.assign(filas[i].el.style, { gridRow: String(alturas.length), gridColumn: `${board.rows[i].start - izq + 1} / span ${board.rows[i].len}` }); }
-      trozos.push(h('div.cru-columna', { style: { gridColumn: board.col - izq + 1, gridRow: `${primera} / ${alturas.length + 1}` }, aria: { hidden: 'true' } }, k ? null : cut ? h('span.cru-columna__sigue', '…') : estrella('cru-columna__remate')));
+      if (Number.isInteger(board.col)) trozos.push(h('div.cru-columna', { style: { gridColumn: board.col - izq + 1, gridRow: `${primera} / ${alturas.length + 1}` }, aria: { hidden: 'true' } }, k ? null : cut ? h('span.cru-columna__sigue', '…') : estrella('cru-columna__remate')));
     }
     tray.style.setProperty('--cols', cols); tray.style.setProperty('--filas', to - from + (words.length - 1) * 0.5); tray.style.gridTemplateRows = alturas.join(' ');
     tray.replaceChildren(...trozos, ...filas.slice(from, to).map((f) => f.el));

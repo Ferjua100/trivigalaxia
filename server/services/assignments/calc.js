@@ -156,7 +156,7 @@ export function mistakeOf(op, answer) {
   const value = Number(typed), { kind, a, b } = op;
   if (kind === 'resta' && carries(op)) {
     const n = String(a).length, x = digits(a, n), y = digits(b, n);
-    if (value === joined(x.map((d, i) => (d < y[i] ? d + 10 : d) - y[i]))) return { id: 'resta-decena', text: 'Casi siempre olvidan quitar la decena que abrieron.' };
+    if (value === joined(x.map((d, i) => (d < y[i] ? d + 10 : d) - y[i]))) return { id: 'resta-decena', text: 'Casi siempre se olvidan de la que se llevan.' };
     if (value === joined(x.map((d, i) => abs(d - y[i])))) return { id: 'resta-reves', text: 'Casi siempre restan cada cifra al revés: la pequeña a la grande.' };
   }
   if (kind === 'suma' && carries(op)) {

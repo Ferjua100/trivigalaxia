@@ -9,7 +9,7 @@
 //   - Las preguntas existentes se conservan tal cual, con su id y en su orden: las partidas guardadas, el repaso
 //     y las estadísticas que apuntan a ellas siguen funcionando.
 //   - Las nuevas reciben ids <planeta>-<d>-<NNN> a partir del siguiente número libre de su dificultad
-//     (p. ej. de 031 a 100 en d1-d3 y de 001 a 100 en d4) y se colocan detrás de las de su misma dificultad,
+//     (p. ej. de 031 a 100 en d1-d3 y de 001 a 100 en d4; pasado el 100, desde el 601) y se colocan detrás de las de su misma dificultad,
 //     de modo que el archivo queda ordenado por dificultad.
 //   - Se escribe una pregunta por línea; las líneas que ya existían no se tocan (el cambio son solo líneas nuevas)
 //     y las nuevas imitan el estilo de su archivo. Se valida el resultado con
@@ -19,7 +19,7 @@ import { readFileSync, writeFileSync, existsSync, renameSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { DIFFICULTY_IDS } from '../shared/constants.js';
-import { validatePack } from './validate-packs.mjs';
+import { EXTRA_TEXT, LIMITS, validatePack } from './validate-packs.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const KEYS = ['id', 'd', 't', 'q', 'o', 'a', 'x'];
@@ -80,6 +80,7 @@ export function mergePack(pack, incoming) {
     const list = incoming[d] ?? [];
     const current = byD.get(d);
     let next = current.reduce((max, q) => Math.max(max, Number(String(q.id).split('-').at(-1)) || 0), 0) + 1;
+    if (next > LIMITS.perDifficulty && next < EXTRA_TEXT.firstNumber) next = EXTRA_TEXT.firstNumber; // del 101 al 600 son de las que llevan imagen, sonido…
     added[d] = 0;
     for (const raw of list) {
       if (raw.d !== d) throw new Error(`${pack.id}: una pregunta de d${d}.json dice d=${raw.d}: «${String(raw.q).slice(0, 60)}»`);

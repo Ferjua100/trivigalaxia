@@ -100,7 +100,7 @@
 .cru-pista__cuerpo { flex: 1; min-width: 0; }
 .cru-pista__fila { margin: 0 0 .1rem; font: 700 var(--fs-xs)/1.2 var(--font-body); color: #7A5330; }
 .cru-pista__fila b { font: 600 1.1em/1 var(--font-display); color: #A3321F; }
-.cru-pista__texto { margin: 0; font: 600 clamp(1rem, calc(1.28rem - var(--letras) * .0032rem), 1.2rem)/1.22 var(--font-display); text-wrap: pretty; overflow-wrap: anywhere; }
+.cru-pista__texto { margin: 0; font: 600 clamp(1rem, calc(1.28rem - var(--letras) * .0032rem), 1.2rem)/1.22 var(--font-display); text-wrap: pretty; overflow-wrap: anywhere; } .cru-pista__texto::first-letter { text-transform: uppercase; }
 .cru-pista__marco:empty { display: none; }
 .cru-pista__marco { flex: none; width: 5rem; height: 4.6rem; border-radius: .7rem; background: #fff; padding: .25rem; box-shadow: 0 0 0 2px #E3C596, 0 .16rem .4rem rgba(80, 40, 0, .22); transform: rotate(1.5deg); }
 .cru-pista__marco img { display: block; width: 100%; height: 100%; object-fit: contain; }

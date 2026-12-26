@@ -13,23 +13,32 @@ const mates = (more) => M.questionsTask(['mates'], 10, more), withTasks = (...ta
 
 test('el botón dice siempre a quién, para cuándo y a cuánta gente', () => {
   assert.deepEqual(M.sendButton({ recipe: base, start }), { label: 'Mandar a 3.º B', sub: 'Pon algo primero', disabled: true });
-  assert.deepEqual(M.sendButton({ recipe: withTasks(mates()), start }), { label: 'Mandar a 3.º B', sub: 'Para el viernes 15 · 8 personas', disabled: false });
+  assert.deepEqual(M.sendButton({ recipe: withTasks(mates()), start }), { label: 'Mandar a 3.º B', sub: 'Para el viernes 15 · 8 personas', disabled: false });
   const two = { ...withTasks(mates()), groupIds: [4, 7] };
-  assert.deepEqual(M.sendButton({ recipe: two, start }), { label: 'Mandar a 3.º B y 4.º A', sub: 'Para el viernes 15 · 31 personas', disabled: false });
+  assert.deepEqual(M.sendButton({ recipe: two, start }), { label: 'Mandar a 3.º B y 4.º A', sub: 'Para el viernes 15 · 31 personas', disabled: false });
   const some = (userIds, subgroupIds = []) => ({ ...withTasks(mates()), audience: { kind: 'some', userIds, subgroupIds } }), [one, other] = start.people;
   assert.deepEqual(M.sendButton({ recipe: some([]), start, pick: 'group' }), { label: 'Mandar', sub: 'Elige un grupo', disabled: true });
   assert.deepEqual(M.sendButton({ recipe: some([]), start }), { label: 'Mandar', sub: 'Elige a quién', disabled: true });
-  assert.deepEqual(M.sendButton({ recipe: some([one.userId]), start }), { label: `Mandar a ${one.alias}`, sub: 'Para el viernes 15 · 1 persona', disabled: false });
+  assert.deepEqual(M.sendButton({ recipe: some([one.userId]), start }), { label: `Mandar a ${one.alias}`, sub: 'Para el viernes 15 · 1 persona', disabled: false });
   assert.equal(M.sendButton({ recipe: some([one.userId, other.userId]), start }).label, 'Mandar a 2 personas');
   assert.equal(M.sendButton({ recipe: some([], [start.subgroups[0].id]), start }).label, 'Mandar al grupo');
   assert.equal(M.sendButton({ recipe: withTasks(mates()), start, editing: true }).label, 'Guardar los cambios');
   const rest = { ...withTasks(mates()), audience: { kind: 'rest' } };
-  assert.deepEqual(M.sendButton({ recipe: rest, start, sentTo: [one.userId, other.userId] }), { label: 'Mandar a los demás', sub: 'Para el viernes 15 · 6 personas', disabled: false });
+  assert.deepEqual(M.sendButton({ recipe: rest, start, sentTo: [one.userId, other.userId] }), { label: 'Mandar a los demás', sub: 'Para el viernes 15 · 6 personas', disabled: false });
+});
+
+test('un crucigrama con tus palabras a medias se queda puesto, pero no se manda', () => {
+  const row = (word, clue = 'algo') => ({ word, clue }), task = (words) => ({ kind: 'crossword', words, secret: '', auto: true, map: 'barrio', clues: 'auto', seed: 1 });
+  const half = task([row('MESETA'), row('VALLE'), row('CABO', '')]), whole = task(['MESETA', 'VALLE', 'CABO', 'ISLA'].map((word) => row(word)));
+  assert.deepEqual([half, whole, mates()].map(M.unfinished), [true, false, false]);
+  assert.deepEqual(M.sendButton({ recipe: withTasks(mates(), half), start }), { label: 'Mandar a 3.º B', sub: 'Al crucigrama le falta algo', disabled: true });
+  assert.equal(M.sendButton({ recipe: withTasks(mates(), whole), start }).disabled, false);
+  assert.ok(M.minutesFor(withTasks(whole), start, { letters: 0 }) >= 1, 'cuentan las palabras, no las letras de la secreta');
 });
 
 test('programados: el botón dice cuándo y las preguntas se eligen al salir', () => {
   const recipe = withTasks(mates({ pool: ['mates-1-001'] })), week = { repeat: 'week', days: [1], at: '14:00', weekday: 5, untilDay: '2027-06-20' };
-  assert.deepEqual(M.sendButton({ recipe, start, schedule: week }), { label: 'Programar todos los lunes', sub: 'Para el viernes · 8 personas', disabled: false });
+  assert.deepEqual(M.sendButton({ recipe, start, schedule: week }), { label: 'Programar todos los lunes', sub: 'Para el viernes · 8 personas', disabled: false });
   assert.equal(M.sendButton({ recipe, start, schedule: { ...week, days: [3, 1] } }).label, 'Programar los lunes y miércoles');
   assert.equal(M.sendButton({ recipe, start, schedule: { ...week, days: [] } }).disabled, true);
   assert.equal(M.sendButton({ recipe, start, schedule: { ...week, repeat: 'once' } }).label, 'Programar a 3.º B');

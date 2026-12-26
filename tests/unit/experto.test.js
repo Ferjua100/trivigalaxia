@@ -8,7 +8,7 @@ import {
   ADAPTIVE, DIFFICULTIES, DIFFICULTY_AUTO, DIFFICULTY_IDS, ECONOMY, GRADES, MAX_DIFFICULTY, MAX_GRADE_DIFFICULTY,
   SCORING, gradeToDifficulty, pointsForAnswer,
 } from '../../shared/constants.js';
-import { LIMITS, validatePack } from '../../tools/validate-packs.mjs';
+import { EXTRA_TEXT, LIMITS, validatePack } from '../../tools/validate-packs.mjs';
 import { mergePack, renderPack, formatQuestion } from '../../tools/merge-new-questions.mjs';
 import { loadPacks } from '../../server/services/packs.js';
 import { isNewFormat } from '../../shared/formats.js';
@@ -58,6 +58,11 @@ test('validador: 4 dificultades, 100 de cada una e ids con [1-4]', () => {
   assert.deepEqual(validatePack({ id: 'alfa', questions: good }, 'alfa').warnings, []);
   // Falta una de Experto.
   assert.ok(errorsOf(good.filter((q) => q.id !== 'alfa-4-100')).some((e) => /dificultad 4: hay 99 preguntas, deben ser 100/.test(e)));
+  // Las de más van desde el 601: del 101 al 600 son de las que llevan imagen, tarjetas, sonido…
+  const plus = (n) => [...good, { ...good.find((q) => q.id === 'alfa-4-100'), id: `alfa-4-${n}`, q: '¿Una pregunta de más?' }];
+  assert.equal(EXTRA_TEXT.firstNumber, 601);
+  assert.deepEqual(errorsOf(plus(601)), []);
+  assert.ok(errorsOf(plus(101)).some((e) => /dificultad 4: hay 101 preguntas, deben ser 100/.test(e)));
   // d = 5 no existe; id con -5- tampoco.
   const five = good.map((q) => (q.id === 'alfa-4-100' ? { ...q, d: 5, id: 'alfa-5-100' } : q));
   const errs = errorsOf(five);
@@ -155,7 +160,7 @@ test('fusión: el archivo conserva byte a byte las líneas de antes y una pregun
 
 // ───────────────────────── contenido oficial ─────────────────────────
 
-test('contenido oficial: 24 planetas de texto × 400 preguntas de texto, 100 por dificultad numeradas del 001 al 100, sin errores', () => {
+test('contenido oficial: 24 planetas de texto × 400 preguntas de texto, 100 por dificultad numeradas del 001 al 100 (y las de más, desde el 601), sin errores', () => {
   const manifest = JSON.parse(readFileSync(`${CONTENT}packs.manifest.json`, 'utf8'));
   const { packs, skipped } = loadPacks(CONTENT, silent);
   assert.deepEqual(skipped, []);
@@ -164,23 +169,27 @@ test('contenido oficial: 24 planetas de texto × 400 preguntas de texto, 100 por
   const imageOnly = new Set(manifest.packs.filter((p) => p.imageOnly).map((p) => p.id));
   const textPacks = packs.filter((pack) => !imageOnly.has(pack.id));
   assert.equal(textPacks.length, 24);
-  let total = 0;
+  let total = 0, extra = 0;
   for (const pack of textPacks) {
     const raw = JSON.parse(readFileSync(`${CONTENT}packs/${pack.id}.json`, 'utf8'));
     const { errors, warnings } = validatePack(raw, pack.id);
     assert.deepEqual([errors, warnings], [[], []], pack.id);
     const isText = (q) => !q.img && !q.oi && !q.snd && !isNewFormat(q.t); // las de imagen, las de unir, ordenar y escribir y las que llevan sonido van aparte: del 101 en adelante y detrás de las de texto
     for (const d of DIFFICULTY_IDS) {
-      const numbers = pack.byDifficulty[d].filter(isText).map((q) => Number(q.id.slice(-3)));
-      assert.deepEqual(numbers, Array.from({ length: 100 }, (_, i) => i + 1), `${pack.id} d${d}: del 001 al 100, en orden`);
-      assert.ok(pack.byDifficulty[d].slice(100).every((q) => !isText(q) && Number(q.id.slice(-3)) > 100), pack.id);
+      const numbers = pack.byDifficulty[d].filter(isText).map((q) => Number(q.id.slice(-3))), more = numbers.slice(100);
+      assert.deepEqual(numbers.slice(0, 100), Array.from({ length: 100 }, (_, i) => i + 1), `${pack.id} d${d}: del 001 al 100, en orden`);
+      assert.deepEqual(more, more.map((_, i) => EXTRA_TEXT.firstNumber + i), `${pack.id} d${d}: las de más, desde el ${EXTRA_TEXT.firstNumber}, en orden`);
+      assert.ok(!more.length || ['mates', 'lengua'].includes(pack.id), `${pack.id}: las de más son para los contenidos de Mates y Lengua`);
+      extra += more.length;
+      assert.ok(pack.byDifficulty[d].slice(numbers.length).every((q) => !isText(q) && Number(q.id.slice(-3)) > 100), pack.id);
       assert.equal(pack.questionCounts[d], pack.byDifficulty[d].length);
     }
     // Las dificultades van en orden en el archivo (1, 2, 3, 4).
     assert.deepEqual(raw.questions.map((q) => q.d), [...raw.questions.map((q) => q.d)].sort((a, b) => a - b), pack.id);
     total += pack.questions.filter(isText).length;
   }
-  assert.equal(total, 9600);
+  assert.equal(total - extra, 9600);
+  assert.equal(extra, 190);
 });
 
 test('contenido oficial: las preguntas publicadas antes de Experto conservan su id y su dificultad (partidas guardadas, repaso, estadísticas)', () => {

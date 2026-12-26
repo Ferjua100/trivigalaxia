@@ -5,7 +5,7 @@
 //   live: { count, subscribe(fn) → quitar }           cuántos alumnos hay, para ver cómo van entrando
 
 import { h, fx, plural } from '/js/core/dom.js';
-import { Button, Modal, Stage } from '/js/ui/index.js';
+import { Button, Modal, Stage, glyph } from '/js/ui/index.js';
 import { icon, lumiEl } from '/js/art/index.js';
 import { qrSvg } from '/js/views/clase/qr.js';
 import { CopyText, joinAddressParts, joinLink } from './profe-comun.js';
@@ -23,6 +23,7 @@ function LiveCount(ctx, live, className) {
   return el;
 }
 
+const opened = new Set();                             // clases con el código a la vista, mientras no se recargue
 export function JoinCard(ctx, group, { big = false, onOpenJoin, live }) {
   const project = () => projectCode(ctx, group, { live });
   const locked = !group.joinOpen;
@@ -33,10 +34,15 @@ export function JoinCard(ctx, group, { big = false, onOpenJoin, live }) {
   const projectBtn = Button({ label: 'Proyectar', icon: 'pantalla-completa', size: big ? 'md' : 'sm', variant: big ? 'primary' : 'secondary', dataset: { act: 'proyectar' }, onClick: project });
 
   if (!big) {
-    return h('section.mcp-join.panel.panel--glass', { class: { 'is-locked': locked }, aria: { label: 'Código de la clase' } },
+    const full = h('section.mcp-join.panel.panel--glass', { class: { 'is-locked': locked }, aria: { label: 'Código de la clase' } },
       h('button.mcp-join__qr', { type: 'button', aria: { label: 'Ver el código QR en grande' }, title: 'Ver en grande', 'on:click': () => { ctx.sfx.play('click'); project(); } }, qrOf(group)),
       h('div.mcp-join__code', h('span.mcp-join__label', 'Código para unirse'), codeTiles(group.code)),
-      h('div.mcp-join__actions', copyCode, copyLink, projectBtn), lockNote);
+      h('div.mcp-join__actions', copyCode, copyLink, projectBtn), locked ? null : lockNote);
+    // Con gente en la clase, el código ya casi no hace falta: una línea que se abre al tocarla
+    full.hidden = !opened.has(group.id);
+    const line = h('button.mcp-codigo', { type: 'button', aria: { expanded: String(!full.hidden) }, dataset: { act: 'ver-codigo' }, 'on:click': () => { ctx.sfx.play('click'); full.hidden = !full.hidden; if (full.hidden) opened.delete(group.id); else opened.add(group.id); line.setAttribute('aria-expanded', String(!full.hidden)); } },
+      h('span', 'Código ', h('b', { aria: { label: [...group.code].join(' ') } }, group.code)), glyph('down'));
+    return h('div.mcp-codigos', line, lockNote, full);
   }
   const count = locked ? null : LiveCount(ctx, live);
   const stage = Stage({ tone: 'aurora', pad: 'lg', class: `mcp-start${locked ? ' is-locked' : ''}`, aria: { label: 'Cómo se unen tus alumnos' } },

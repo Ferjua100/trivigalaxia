@@ -10,21 +10,23 @@ import { Button, EmptyState, IconButton, ProgressBar, SkeletonRows, glyph, toast
 import { icon } from '/js/art/index.js';
 import { globoEl, paradaEl, tipoDe } from '/js/art/deberes.js';
 import { actionFailed } from './profe-comun.js';
+import { gameAvailable } from '/js/core/games.js';
 import { Sheet, keepFocus } from './mandar/comun.js';
 import { agoText, dateText, daysText, dueText } from './mandar/estado.js';
 
 const FEW = 5;                                                      // anteriores que se ven sin tocar «Ver todos»
-/** «Ahora» lleva los abiertos: los que están en plazo y los pasados de fecha que aún se pueden hacer. */
+/** «Ahora» lleva los abiertos en plazo y los que vencieron hace dos semanas o menos (`when`, que pone el servidor). Los demás están en «Anteriores», aunque aún se puedan hacer. */
 export function homeworkList({ now = [], past = [] }) {
   const open = [...now, ...past].filter((one) => one.when !== 'past' && !one.closed), ids = new Set(open);
-  const order = (a, b) => (a.when === 'late') - (b.when === 'late') || a.dueDay.localeCompare(b.dueDay) || b.id - a.id;
+  // Lo primero que toca, arriba; y de los ya pasados, el último
+  const order = (a, b) => (a.when === 'late') - (b.when === 'late') || (a.when === 'late' ? b.dueDay.localeCompare(a.dueDay) : a.dueDay.localeCompare(b.dueDay)) || b.id - a.id;
   return { now: open.sort(order), past: [...now, ...past].filter((one) => !ids.has(one)).sort((a, b) => b.dueDay.localeCompare(a.dueDay) || b.id - a.id) };
 }
-/** «Para el miércoles 13» · «Era para el viernes 8. Aún pueden hacerlos». */
+/** «Para el miércoles 13» · «Eran para el viernes 8. Aún pueden hacerlos». */
 export function whenText(one, today) {
   const day = dueText(one.dueDay, today);
   if (one.closed || one.when === 'past') return `Para ${day.startsWith('el ') && one.dueDay < today ? `el ${dateText(one.dueDay)}` : day}`;
-  return one.when === 'late' ? `Era para ${day}. Aún pueden hacerlos` : `Para ${day}`;
+  return one.when === 'late' ? `Eran para ${day}. Aún pueden hacerlos` : `Para ${day}`;
 }
 /** El globo de la clase, con palabras: nunca un número. */
 export const globeText = (stage) => ['El globo aún está en el suelo', 'El globo empieza a llenarse', 'El globo va por la mitad', 'Al globo le falta poco', '¡El globo ha salido volando!'][stage] ?? '';
@@ -43,7 +45,8 @@ export function HomeworkTab({ ctx, id, S, newUrl, onSubgroups }) {
   const el = h('div.mcp-tab.mnd-lista-clase');
   let data = null, failed = null, all = false;
   const go = (one) => `#/mis-clases/${id}/deberes/${one.kind === 'classic' ? '' : 'n/'}${one.id}`, send = (query) => `${newUrl}?${query}`;
-  const Board = (one) => (one.kind === 'classic' ? null : h('a.mnd-hw__piz', { href: `#/pizarra/deberes/${one.id}`, dataset: { act: 'pizarra' } }, icon('repaso', { size: 22 }), 'Repasar en la pizarra'));
+  const BOARD_FROM = 5;                                             // con menos personas todavía no hay nada que repasar
+  const Board = (one) => (one.kind === 'classic' || one.done < Math.min(BOARD_FROM, one.people || 1) ? null : h('a.mnd-hw__piz', { href: `#/pizarra/deberes/${one.id}`, dataset: { act: 'pizarra' } }, icon('repaso', { size: 22 }), 'Repasar en la pizarra'));
   const againUrl = (one) => send(one.kind === 'classic' ? `clasico=${one.id}` : `otra=${one.id}`);
 
   const Now = (one) => h('li.mnd-hw', { class: { 'es-tarde': one.when === 'late' }, dataset: { id: one.id, kind: one.kind } }, Art(one.stops),
@@ -80,7 +83,7 @@ export function HomeworkTab({ ctx, id, S, newUrl, onSubgroups }) {
     const tasks = one.prepared?.tasks ?? [];
     const m = Sheet({ title: one.title || 'Los próximos', done: null, content: [
       h('p.mnd-pista', `${nextText(one, data.today)}${one.nextDue ? `, para ${dueText(one.nextDue, data.today)}` : ''}.`),
-      tasks.map((task) => (task.kind === 'questions' ? h('ol.mnd-lineas', task.questions.map((q) => h('li', q.q))) : task.kind === 'calc' ? h('p.mnd-lineas', task.ops.map((op) => op.text).join(' · ')) : h('p.mnd-lineas', `Crucigrama: ${task.rows.map((r) => r.word).join(', ')}`))),
+      ...tasks.map((task) => (task.kind === 'questions' ? h('ol.mnd-lineas', task.questions.map((q) => h('li', q.q))) : task.kind === 'calc' ? h('p.mnd-lineas', task.ops.map((op) => op.text).join(' · ')) : h('p.mnd-lineas', `Crucigrama: ${task.rows.map((r) => r.word).join(', ')}`))),
       tasks.length ? null : h('p.mnd-pista', 'Las preguntas se eligen al salir, nuevas cada vez.'),
       h('div.mnd-botones', Button({ label: 'Cambiar solo estos', icon: 'editar', variant: 'secondary', block: true, onClick: () => { m.close(); ctx.navigate(`/mis-clases/${id}/deberes/nuevo`, { query: { programado: one.id, solo: 1 } }); } }),
         Button({ label: 'Cambiarlos para siempre', icon: 'editar', variant: 'secondary', block: true, onClick: () => { m.close(); ctx.navigate(`/mis-clases/${id}/deberes/nuevo`, { query: { programado: one.id } }); } }),
@@ -92,6 +95,9 @@ export function HomeworkTab({ ctx, id, S, newUrl, onSubgroups }) {
     return h('li.mnd-hw.es-mini.es-linea', { dataset: { plan: one.id } }, h('span.mnd-hw__art', icon('editar', { size: null })), h('div.mnd-hw__txt', h('b', one.title || 'Sin título'), h('small', one.updatedAt ? `Lo dejaste ${agoText(one.updatedAt.slice(0, 10), data.today)}` : 'Sin mandar')), h('div.mnd-hw__acc', Button({ label: 'Seguir', size: 'sm', href: send(`borrador=${one.id}`), ariaLabel: `Seguir: ${one.title}`, dataset: { act: 'seguir' } }), remove));
   }
 
+  /** Un crucigrama con sus palabras, para hacerlo juntos: no son deberes ni guarda resultados (§13.7). */
+  const Together = () => (gameAvailable('crosswords') ? h('a.mnd-juntos', { href: `#/mis-clases/${id}/crucigrama`, dataset: { act: 'crucigrama-clase', focusKey: 'crucigrama-clase' } }, h('span.mnd-juntos__art', { aria: { hidden: 'true' } }, paradaEl({ tipo: 'crucigrama' })), h('span', h('b', 'Un crucigrama en la pizarra'), h('small', 'Con tus palabras, para hacerlo juntos')), glyph('next')) : null);
+
   /* ───────── pintar ───────── */
   const Section = (title, ...content) => h('section.mnd-seccion', h('h2', title), content);
   function repaint() { keepFocus(el, refresh, 'a, button'); }
@@ -100,13 +106,13 @@ export function HomeworkTab({ ctx, id, S, newUrl, onSubgroups }) {
     if (!data) { mount(el, SkeletonRows({ rows: 4 })); return; }
     const { now, past } = homeworkList(data), plans = data.plans.filter((p) => p.kind === 'schedule' && p.state !== 'done'), drafts = data.plans.filter((p) => p.kind === 'draft'), kept = data.plans.filter((p) => p.kind === 'kept');
     if (!now.length && !past.length && !plans.length && !drafts.length) {
-      mount(el, EmptyState({ guide: 'lumi', kind: 'misiones', size: 170, ...(S.members.length ? { title: 'Todavía no has mandado deberes.', text: 'Son tres toques.', action: Button({ label: 'Mandar deberes', icon: 'misiones', href: newUrl }) } : { title: 'En esta clase aún no hay nadie.', text: 'Dales el código y podrás mandar deberes.' }) }));
+      mount(el, EmptyState({ guide: 'lumi', kind: 'misiones', size: 170, ...(S.members.length ? { title: 'Todavía no has mandado deberes.', text: 'Son tres toques.', action: Button({ label: 'Mandar deberes', icon: 'misiones', href: newUrl }) } : { title: 'En esta clase aún no hay nadie.', text: 'Dales el código y podrás mandar deberes.' }) }), Together());
       return;
     }
     const shown = all ? past : past.slice(0, FEW);
     const globe = data.globe && now.some((one) => one.kind === 'path') ? h('span.mnd-globo', globoEl({ etapa: data.globe.stage, size: 40, title: '' }), h('span', globeText(data.globe.stage))) : null;
     const main = h('div', h('section.mnd-seccion', h('div.mnd-ahora', h('h2', 'Ahora'), globe), now.length ? h('ul.mnd-hws', now.map(Now)) : h('p.mnd-pista', 'Ahora no hay ninguno abierto.')),
-      plans.length ? Section('Se mandan solos', h('ul.mnd-solos', plans.map(Auto))) : null);
+      plans.length ? Section('Se mandan solos', h('ul.mnd-solos', plans.map(Auto))) : null, Together());
     const side = drafts.length || past.length || kept.length ? h('div', drafts.length ? h('section.mnd-caja', h('h2', 'Sin terminar'), h('ul.mnd-hws', drafts.map(Unfinished))) : null,
       kept.length ? h('section.mnd-caja', h('h2', 'Los que guardas'), h('ul.mnd-hws', kept.map((one) => h('li.mnd-hw.es-mini.es-linea', h('span.mnd-hw__art', icon('estrella', { size: null })), h('div.mnd-hw__txt', h('b', one.title)), h('div.mnd-hw__acc', Button({ label: 'Usar', size: 'sm', variant: 'secondary', href: send(`guardado=${one.id}`), ariaLabel: `Usar: ${one.title}` })))))) : null,
       past.length ? h('section.mnd-caja', h('h2', 'Anteriores'), h('ul.mnd-hws', shown.map(Before)), past.length > shown.length || (all && data.more) ? Button({ label: past.length > shown.length ? 'Ver todos' : 'Ver más', variant: 'ghost', size: 'sm', block: true, dataset: { k: 'todos' }, onClick: more }) : null) : null) : null;

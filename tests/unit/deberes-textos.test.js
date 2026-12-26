@@ -52,8 +52,6 @@ test('la agenda: solo los apartados que tienen algo, y lo pasado siempre detrás
   assert.deepEqual(list.map((s) => [s.title, s.cards.length]), [['Para hoy', 1], ['Para mañana', 1], ['Esta semana', 1], ['Más adelante', 1], ['Aún puedes hacerlos', 1], ['Más antiguos', 1], ['Ya hechos', 2]]);
   assert.equal(T.agendaOf([card({ dueDay: '2027-01-18' })], '2027-01-15')[0].title, 'Los próximos días', 'de viernes a domingo');
   assert.deepEqual(T.agendaOf([], today), []);
-  const twins = [card({ dueDay: '2027-01-15' }), card({ dueDay: '2027-01-18' })];
-  assert.equal(T.titleIn(twins[0], twins), 'Matemáticas (del viernes 15)');
 });
 
 test('el camino: lo que toca, y una parada que ya no está no cuenta', () => {
@@ -72,12 +70,16 @@ test('el final: las frases de §15.5 a §15.7, sin tantos por ciento', () => {
   const end = (right, total = 10) => { const f = T.finOf({ right, total }); return [f.title, f.guide]; };
   assert.deepEqual(end(10), ['¡Parada perfecta!', '¡Todas! Da gusto verte.']);
   assert.deepEqual(end(7), ['¡Parada hecha!', '¡Muy bien!']);
-  assert.deepEqual(end(4), ['¡Parada hecha!', '¡Bien hecho! Las que se te resistieron están explicadas.']);
-  assert.deepEqual(end(0), ['¡Parada hecha!', 'Era difícil y has llegado hasta el final. Eso cuenta.']);
+  assert.deepEqual(end(5), ['¡Parada hecha!', '¡Bien hecho! Las que se te resistieron están explicadas.']);
+  for (const few of [4, 1, 0]) assert.deepEqual(end(few), ['¡Parada hecha!', T.TO_THE_END], 'un elogio que no toca se nota');
   assert.equal(T.finOf({ right: 5, total: 6 }, { kind: 'crossword', words: ['CANOA'] }).guide, 'Canoa se te resistió. ¡Ya la sabes!');
   assert.deepEqual([2, 1, 0].map(T.remainText), ['Quedan 2 paradas.', 'Queda una parada.', '¡Solo falta el cofre!']);
   const c = card({ status: 'done', canFix: 3, stops: [stop({ status: 'done', right: 19, total: 25 })] });
   assert.equal(T.chestOf('wood', c, { today }).first, 'A la primera: 19 de 25');
+  const poor = card({ status: 'done', stops: [stop({ status: 'done', right: 1, total: 10 })] }), some = card({ status: 'done', stops: [stop({ status: 'done', right: 6, total: 10 })] });
+  assert.deepEqual([T.chestOf('wood', poor, { today }).first, T.chestOf('wood', poor, { today }).guide], ['Has hecho las 10', T.TO_THE_END], 'con 1 de 10 no se cuenta en grande');
+  assert.equal(T.chestOf('wood', some, { today }).guide, '¡Bien hecho!');
+  assert.deepEqual([T.showsCount(4, 10), T.showsCount(3, 10), T.showsCount(0, 0), T.didText(1)], [true, false, true, 'La has hecho']);
   assert.equal(T.chestOf('look', c, { today }).guide, '¡Uy, qué deprisa! Mira estas tres con calma y el cofre es tuyo.');
   assert.equal(T.chestOf('coins', c, { today }).guide, '¡Otra vez! Hoy ya abriste tu cofre: aquí van 30 monedas.');
   assert.equal(T.chestOf('none', c, { today }).guide, '¡Otra vez! Hoy ya tienes todos los premios de deberes.');
@@ -86,6 +88,16 @@ test('el final: las frases de §15.5 a §15.7, sin tantos por ciento', () => {
   assert.equal(T.fixEnd(1, 3), '¡1 arreglada! Las otras te esperan en Repaso, sin prisa.');
   assert.equal(T.fixEnd(1, 3, { review: false }), '¡1 arreglada! Pídele a tu profe que te las explique.');
   assert.equal(T.fixEnd(0, 3), 'Son difíciles de verdad. Pregúntaselas a tu profe: seguro que le gusta.');
+});
+
+test('lo que además se gana sale junto, una vez, sin la palabra que no toca y sin repetir lo que ya se vio', () => {
+  const first = { coins: 24, xp: 90, levelUps: [{ level: 2, rewards: { coins: 50, items: [{ kind: 'title', id: 't1' }] } }], achievements: [{ id: 'a', name: 'Primer viaje' }] };
+  const last = { coins: 10, chest: 'assignment', chests: [T.CHEST_TYPE], levelUps: [{ level: 3, rewards: { coins: 60, gems: 1 } }], achievements: [{ id: 'b', name: 'Constancia' }], guides: ['cometa'] };
+  const x = T.joinExtra(T.joinExtra(null, first), last);
+  assert.deepEqual([x.level, x.coins, x.gems, x.achievements.length, x.guides], [3, 110, 1, 2, ['cometa']], 'las monedas de cada parada no se cuentan otra vez');
+  assert.deepEqual(T.extraLines(x, { nameOf: () => 'Explorador' }).map((line) => line.text), ['En el Camino ya vas por el 3', 'Un título: Explorador', 'Dos logros: Primer viaje y Constancia']);
+  assert.equal(T.hasExtra(T.joinExtra(null, { coins: 24, xp: 80 })), false, 'lo normal de una parada no abre ninguna ventana');
+  assert.equal(T.hasExtra(null), false);
 });
 
 test('los avisos de §16', () => {

@@ -142,6 +142,7 @@ test('«Sus fallos»: del juego o de quien los manda, y solo los de desde que en
 
 test('dos versiones de una tanda: «Los demás» lleva el mismo título y la misma fecha, y a nadie le tocan dos', async (t) => {
   const { srv, klass, recipe, post, send, count } = await setup(t, { people: 9 }), [ana, leo] = klass.students, sub = putSubgroup(srv, klass, [ana, leo]);
+  srv.services.control.update(null, { globe: true });
   srv.db.prepare('UPDATE users SET last_seen_at = ?').run(srv.ctx.now());
   const first = ok(await post(recipe([questions()], { title: 'Para el viernes', audience: { kind: 'some', userIds: [], subgroupIds: [sub] } })), 201), batchId = first.batchId;
   assert.deepEqual([first.assignments[0].people, first.assignments[0].subgroupIds], [2, [sub]]);

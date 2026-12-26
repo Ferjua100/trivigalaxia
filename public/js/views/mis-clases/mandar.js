@@ -19,8 +19,8 @@ import { Button, EmptyState, ScreenHeader, Skeleton, glyph, toast } from '/js/ui
 import { escenaEl } from '/js/art/deberes.js';
 import { ASSIGNMENTS } from '/shared/assignments.js';
 import { actionFailed, failBox } from './profe-comun.js';
-import { CheckRow, Sheet, artOf, hideSent, keepFocus, sent } from './mandar/comun.js';
-import { addTask, keepsDraft, minutesFor, minutesText, newRequestId, oneWarning, peopleText, planBody, questionsTask, sendButton, sentText, setCount, untilJune, dueText, freshRecipe } from './mandar/estado.js';
+import { CheckRow, Sheet, artOf, hideSent, keepFocus, sendArt, sent } from './mandar/comun.js';
+import { addTask, keepsDraft, minutesFor, minutesText, newRequestId, oneWarning, peopleText, planBody, questionsTask, sendButton, sentText, setCount, unfinished, untilJune, dueText, freshRecipe } from './mandar/estado.js';
 import { WhatPanel } from './mandar/paradas.js';
 import { WhoField } from './mandar/quien.js';
 import { WhenField } from './mandar/cuando.js';
@@ -116,8 +116,10 @@ export async function SendView(ctx) {
   }
   async function runPreview({ exclude } = {}) {
     clearTimeout(previewTimer); previewCtl?.abort();
-    const ctl = previewCtl = new AbortController(), asked = S.recipe;
-    if (!asked.tasks.length || S.gone) return null;
+    // Un crucigrama a medio escribir no se pregunta: el servidor lo devolvería.
+    const ctl = previewCtl = new AbortController(), asked = { ...S.recipe, tasks: S.recipe.tasks.filter((task) => !unfinished(task)) }, skipped = S.recipe.tasks.length - asked.tasks.length;
+    if (S.gone) return null;
+    if (!asked.tasks.length) { S.stale = false; S.serverMinutes = null; S.warnings = []; refresh(); return null; }
     S.stale = true;
     exclude?.forEach((one) => S.excluded.add(one));
     // Sin nadie elegido todavía, las preguntas se ven igual: se miran como si fueran para toda la clase.
@@ -130,14 +132,14 @@ export async function SendView(ctx) {
       const tasks = S.recipe.tasks.map((task) => {
         const at = asked.tasks.indexOf(task);
         if (at < 0) return task;
-        const next = { ...task, ...('pool' in task && { pool: data.recipe.tasks[at].pool }) };
+        const next = { ...task, ...('pool' in task && { pool: data.recipe.tasks[at].pool }), ...(task.auto && { secret: data.recipe.tasks[at].secret }) };      // la palabra que ha puesto el juego: se manda la que se ha visto
         S.seen.set(next, data.tasks[at]);
-        if (task.kind === 'crossword') S.letters = data.tasks[at].letters;
+        if (task.kind === 'crossword' && !task.words) S.letters = data.tasks[at].letters;
         return next;
       });
       S.recipe = { ...S.recipe, tasks };
-      S.people = data.people; S.warnings = data.warnings; S.stale = S.recipe.tasks.length !== asked.tasks.length;
-      if (!S.stale) S.serverMinutes = data.minutes;
+      S.people = data.people; S.warnings = data.warnings; S.stale = S.recipe.tasks.length !== asked.tasks.length + skipped;
+      if (!S.stale) S.serverMinutes = skipped ? null : data.minutes;
       refresh();
       return data;
     } catch (e) {
@@ -151,7 +153,7 @@ export async function SendView(ctx) {
         if (!exclude) return runPreview({ exclude: ids });
       }
       if (reason === 'not_enough_questions' && S.excluded.size && !exclude) { S.excluded.clear(); S.failed = null; return runPreview(); }
-      S.warnings = reason === 'not_enough_questions' ? [{ code: 'few', text: available ? `De esto solo quedan ${available} preguntas. Baja la cantidad o cambia el tema.` : ctx.api.messageOf(e) }] : reason === 'max_assignments' || reason === 'calc_unavailable' ? [{ code: 'few', text: ctx.api.messageOf(e) }] : [];
+      S.warnings = reason === 'not_enough_questions' ? [{ code: 'few', text: available ? `De esto solo quedan ${available} preguntas. Baja la cantidad o cambia el tema.` : ctx.api.messageOf(e) }] : reason === 'max_assignments' || reason === 'calc_unavailable' || reason === 'secret_not_possible' || reason === 'words' ? [{ code: 'few', text: ctx.api.messageOf(e) }] : [];
       refresh();
       throw e;
     }
@@ -254,7 +256,7 @@ export async function SendView(ctx) {
     const moreText = h('span');
     const more = h('button.mnd-mas', { type: 'button', dataset: { k: 'opciones', act: 'opciones' }, 'on:click': () => openOptions(M) }, h('b', 'Más opciones'), moreText, glyph('next'));
     const warnBox = h('div.mnd-ambar', { role: 'status', hidden: true }), errorBox = h('div.mnd-ambar.es-error', { role: 'alert', hidden: true });
-    const button = Button({ label: 'Mandar', sub: '\u00a0', icon: 'check', size: 'lg', block: true, dataset: { act: 'mandar', k: 'mandar' }, onClick: send });
+    const button = Button({ label: 'Mandar', sub: '\u00a0', icon: sendArt(), size: 'lg', block: true, dataset: { act: 'mandar', k: 'mandar' }, onClick: send });
     const under = h('p.mnd-debajo'), others = h('div.mnd-demas', { hidden: true }), allHint = h('p.mnd-pista', { hidden: true });
     who.el.append(allHint);
     const sendBox = h('div.mnd-manda', warnBox, errorBox, button, under, others);
@@ -356,6 +358,7 @@ export async function SendView(ctx) {
     const { start } = S, get = (url) => ctx.api.get(url, { signal: ctx.signal });
     if (q.borrador || q.guardado || q.programado) {
       const { plans } = await get(`/assignments/plans?groupId=${start.group.id}`), plan = plans.find((one) => String(one.id) === String(q.borrador ?? q.guardado ?? q.programado));
+      sayGone(plan);
       if (!plan) { toast.info('Eso ya no está. Puedes empezar unos nuevos.', { id: 'mnd-no-esta' }); return; }
       S.recipe = readable(q.solo && plan.prepared?.recipe ? plan.prepared.recipe : plan.recipe, S); S.touched = true;
       if (q.borrador) { S.planId = plan.id; S.planOwn = true; }
@@ -376,6 +379,8 @@ export async function SendView(ctx) {
       S.editing = { item: assignment, tasks: S.recipe.tasks, due: assignment.dueDay, title };
     } else if (q.planeta && [...start.packs, ...start.ownPacks].some((p) => p.id === q.planeta)) S.recipe = addTask(S.recipe, questionsTask([q.planeta], start.count)).recipe;
   }
+  /** Unos guardados para algunos, y alguien ya no está en la clase. */
+  const sayGone = (plan) => { if (plan?.left) toast.info(plan.left === 1 ? 'Una persona ya no está en la clase. La hemos quitado.' : `${plan.left} personas ya no están en la clase. Las hemos quitado.`, { id: 'mnd-quitadas' }); };
   /** «Otra vez»: a la misma clase, preguntas nuevas; a otra, las mismas. Se cambia con un toque (§12.4). */
   async function openAgain(again) {
     const { recipe, sentTo } = await ctx.api.get(`/assignments/${Number(again.id)}/recipe?groupId=${S.start.group.id}${again.classic ? '&classic=1' : ''}${again.same ? '&same=1' : ''}`, { signal: ctx.signal });
@@ -387,6 +392,7 @@ export async function SendView(ctx) {
     try {
       const { plans } = await ctx.api.get(`/assignments/plans?groupId=${S.start.group.id}`, { signal: ctx.signal }), plan = plans.find((one) => one.id === planId);
       if (!plan) return;
+      sayGone(plan);
       if (draft) { S.planId = plan.id; S.planOwn = true; }
       M.set(readable(plan.recipe, S), { touch: draft }); parts.button.focus({ preventScroll: true });
     } catch (e) { M.failed(e); }

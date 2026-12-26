@@ -8,6 +8,7 @@ import { DIFFICULTIES, ECONOMY, gradeToDifficulty } from '../../../shared/consta
 import { clueLevel } from '../../../shared/crosswords.js';
 import { trick } from '../../../shared/clasicos/calculo.js';
 import { parseJson } from '../../db/index.js';
+import { addDays, gameDay } from '../../lib/dates.js';
 import { errors } from '../../lib/errors.js';
 import { openMessage } from '../../lib/messagePuzzle.js';
 import { createRng } from '../../lib/rng.js';
@@ -17,6 +18,7 @@ import { SOLO_RULES } from '../solo/rules.js';
 import { NOT_FOUND_MESSAGE, REACHABLE_SQL, reasonError } from './common.js';
 
 export const CALC_PACK = 'calculo';
+const XP_KEY = 'homework:xp';                    // en sus datos: { day, xp }, la experiencia ganada hoy en estos deberes
 /** Curso de la clase → nivel de premios de un crucigrama (1.º-2.º, 3.º-4.º, 5.º-6.º). */
 const tierOf = (grade) => Math.floor((Math.min(6, Math.max(1, grade)) - 1) / 2);
 
@@ -44,7 +46,8 @@ export function createPlay(ctx, parts) {
     progress: db.prepare('UPDATE assignment_work SET score = @done, updated_at = @now WHERE task_id = @taskId AND user_id = @userId AND finished_at IS NULL'),
     picks: db.prepare('SELECT picks FROM assignment_people WHERE assignment_id = ? AND user_id = ?').pluck(),
     answered: db.prepare(`SELECT DISTINCT x.value ->> '$.id' FROM assignment_work w, json_each(w.answers) x WHERE w.user_id = @userId AND x.value ->> '$.id' IN (SELECT value FROM json_each(@ids))
-      UNION SELECT x.value ->> '$.by' FROM assignment_people p, json_each(p.fixes) x WHERE p.user_id = @userId AND p.fixes IS NOT NULL AND x.value ->> '$.by' IN (SELECT value FROM json_each(@ids))`).pluck(),
+      UNION SELECT x.value ->> '$.by' FROM assignment_people p, json_each(p.fixes) x WHERE p.user_id = @userId AND p.fixes IS NOT NULL AND x.value ->> '$.by' IN (SELECT value FROM json_each(@ids))
+      UNION SELECT question_id FROM assignment_answered WHERE user_id = @userId AND question_id IN (SELECT value FROM json_each(@ids))`).pluck(),
     setPicks: db.prepare('UPDATE assignment_people SET picks = ? WHERE assignment_id = ? AND user_id = ?'),
   };
   const attempts = createAttempts(ctx, { table: 'assignment_work', key: 'task_id', ref: 'workId', valid: 'void = 0', load, isBlind: (entry, q) => isBlind(entry, charsOf(q)) });
@@ -119,9 +122,13 @@ export function createPlay(ctx, parts) {
 
   /**
    * Da lo contestado y dice cuánto ha sido de verdad: las monedas, con el tope del día ya mirado y sin las que traiga una subida de nivel.
+   * La experiencia también tiene un tope al día, muy por encima de unos deberes largos: nadie sube veinte niveles en una tarde a base de deberes (§9.2).
    * @param {{ coins?: number, xp?: number }} what @param {string} reason @returns {{ coins: number, xp: number, rewards: object }}
    */
-  function pay(userId, { coins = 0, xp = 0 }, reason) {
+  function pay(userId, { coins = 0, xp: earned = 0 }, reason) {
+    const { users } = ctx.services, day = gameDay(ctx.now()), saved = users.getData(userId, XP_KEY, null), today = saved?.day >= day && saved.day <= addDays(day, 2) ? saved : { day, xp: 0 };
+    const xp = Math.min(earned, Math.max(0, ASSIGNMENTS.xpPerDay - today.xp));
+    if (xp) users.setData(userId, XP_KEY, { day: today.day, xp: today.xp + xp });
     const paid = ctx.services.rewards.grant(userId, { coins }, { reason, gameCoins: true });
     return { coins: paid.coins, xp, rewards: mergeRewards(paid, ctx.services.rewards.grant(userId, { xp }, { reason })) };
   }
@@ -199,7 +206,7 @@ export function createPlay(ctx, parts) {
     taskFor, itemsOf, infoOf, puzzleOf,
     /**
      * Para el Repaso de siempre: de esas preguntas, las que esa persona contestó en unos deberes nuevos o en su repaso. Ahí se juegan como si fueran de la dificultad de su curso y sin
-     * decir cuál es: la de verdad contaría si le van más fáciles o más difíciles que al resto (§3.3). @returns {Record<string, object>} copias para `state.frozen`
+     * decir cuál es: la de verdad contaría si le van más fáciles o más difíciles que al resto (§3.3). Si los deberes se han borrado, sigue igual (assignment_answered). @returns {Record<string, object>} copias para `state.frozen`
      */
     hushed(userId, questions) {
       const mine = new Set(sql.answered.all({ userId, ids: JSON.stringify(questions.map((q) => q.id)) })), d = gradeToDifficulty(ctx.services.users.getById(userId)?.grade ?? 3);
@@ -227,7 +234,7 @@ export function createPlay(ctx, parts) {
       const clues = row.picks?.board ?? (wanted === 'auto' ? clueLevel(user.grade, user.settings.crosswordClues) : wanted);
       return {
         puzzle: puzzleOf(row, clues), clues, tier: tierOf(gradeOf(row, userId)), work: sql.open.get(taskId, userId) ?? null, started: valid > 0,
-        repeatable: row.repeatable === 1, closed: row.closedAt !== null, secret: Boolean(row.content.boards), assignment: infoOf(row),
+        repeatable: row.repeatable === 1, closed: row.closedAt !== null, secret: Boolean((row.content.boards?.easy ?? row.content.boards?.hard)?.s), assignment: infoOf(row),
       };
     },
     /** openCrossword(userId, taskId) → { workId, first }: la fila del trabajo nace al ABRIR, en la transacción de la partida. `board`: con qué pistas, que ya no cambian */

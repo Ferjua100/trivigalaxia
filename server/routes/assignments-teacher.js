@@ -39,6 +39,14 @@ export default function register(ctx) {
     res.json(parts().search.ownQuestion(req.user, v.object(v.object(req.body).question, 'pregunta', { field: 'question' })));
   });
 
+  // ───────── crucigramas con tus palabras: verlos montados, los que guarda y el de la pizarra ─────────
+
+  router.post('/words/preview', write, (req, res) => { res.json(parts().words.preview(req.user, v.object(req.body))); });
+  router.get('/words', read, (req, res) => { res.json(parts().words.list(req.user)); });
+  router.post('/words', write, (req, res) => { res.json(parts().words.save(req.user, v.object(req.body))); });
+  router.delete('/words/:id(\\d+)', write, (req, res) => { parts().words.remove(req.user, v.id(req.params.id, 'crucigrama', { field: 'id' })); res.json({ ok: true }); });
+  router.get('/words/:id(\\d+)/board', read, (req, res) => { res.json(parts().words.ofSaved(req.user, v.id(req.params.id, 'crucigrama', { field: 'id' }))); });
+
   // ───────── mandar y lo mandado ─────────
 
   router.post('/', write, (req, res) => {

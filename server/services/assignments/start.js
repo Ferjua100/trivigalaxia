@@ -4,7 +4,7 @@ import { parseJson } from '../../db/index.js';
 import { addDays, dayDiff, gameDay, weekdayOf } from '../../lib/dates.js';
 import { errors } from '../../lib/errors.js';
 import { byName } from '../groups/common.js';
-import { WEEKDAYS } from './build.js';
+import { WEEKDAYS, fitsGrade } from './build.js';
 import { dueOf, isSchool } from './calendar.js';
 import { signatureOf } from './recipe.js';
 
@@ -38,7 +38,7 @@ export function createStart(ctx, parts) {
     // En vacaciones casi todos caen en el mismo día: se sigue por las semanas de después hasta tener 3.
     const later = Array.from({ length: 16 }, (_, i) => addDays(today, 7 * i)).flatMap((day) => [5, 1, 3].map((weekday) => nextDay(day, weekday, holidays)));
     const days = [...new Set([next, usual, ...later])].filter((day) => day && dayDiff(today, day) <= ASSIGNMENTS.maxDays).slice(0, 3).sort();
-    const label = (day) => { const when = whenOf(day, today); return when === 'tomorrow' ? 'Mañana' : `${capital(WEEKDAYS[weekdayOf(day)])}${dayDiff(today, day) > 6 ? ` ${Number(day.slice(8))}` : ''}`; };
+    const label = (day) => { const when = whenOf(day, today); return when === 'tomorrow' ? 'Mañana' : capital(WEEKDAYS[weekdayOf(day)]); };
     return { usualDay: usual ?? next, dueChoices: days.map((day) => ({ day, label: label(day) })) };
   }
   /** Los días de fiesta entre semana de los próximos 120: en gris en el calendario. */
@@ -58,9 +58,9 @@ export function createStart(ctx, parts) {
     const facts = new Map(sql.packs.all({ groupId: group.id, from: addDays(today, -weakDays), min, share }).map((row) => [row.packId, row])), notYet = build.notYetOf(user, [group.id]), allowed = new Set(build.allowedNow());
     const list = packs.list().filter(({ id }) => control.isPackOn(id)).map(({ id }) => {
       const book = recipe.concepts(id), { known = 0, weak = 0, answers = 0 } = facts.get(id) ?? {}, count = new Map();
-      if (book) for (const q of build.questionsOf(user, id)) if (!q.snd && allowed.has(q.d) && !notYet.has(q.id)) { const key = `${book.of.get(q.id)}:${q.d}`; count.set(key, (count.get(key) ?? 0) + 1); }
+      if (book) for (const q of build.questionsOf(user, id)) if (!q.snd && allowed.has(q.d) && !notYet.has(q.id) && fitsGrade(q, group.grade)) { const key = `${book.of.get(q.id)}:${q.d}`; count.set(key, (count.get(key) ?? 0) + 1); }
       return {
-        ...build.lookOf(id), seconds: build.secondsOf(user, id, group.grade), hard: weak >= weakPeople && weak >= known * weakClassShare - 1e-9, answers,
+        ...build.lookOf(id), planet: packs.get(id).name.replace(/^Planeta\s+/, ''), seconds: build.secondsOf(user, id, group.grade), hard: weak >= weakPeople && weak >= known * weakClassShare - 1e-9, answers,
         // Se enseñan desde el curso en que se dan: «Decimales» no le dice nada a 1.º
         concepts: (book?.list ?? []).filter(({ from = 1 }) => from <= group.grade).map((one) => ({ id: one.id, label: one.label, short: one.short, plural: isPlural(one.short), available: [null, ...[1, 2, 3, 4].map((d) => count.get(`${one.id}:${d}`) ?? 0)] })),
       };

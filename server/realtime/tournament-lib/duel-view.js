@@ -1,6 +1,7 @@
 // Modo torneo · LO QUE VE CADA PERSONA DE SU DUELO (docs/TORNEO.md §8.2 y §8.4). Se escribe campo a campo, por lista blanca: nada de la sala viaja si no
 // está aquí. En Eclipse, de cada rival no va ni una luz hasta el final; en la Gran Final solo van los finalistas y quien mira.
 // Lo que lleva el torneo de cada duelo está en `room.duel.view` (duels.js, la cabecera).
+import { mutedView } from '../lib/emotes.js';
 import { questionOf } from '../lib/engine.js';
 import { lightsOf } from '../../../shared/torneo/reglas.js';
 
@@ -48,6 +49,6 @@ export function viewOf(room, member) {
         crowd: final && solved && view.crowd ? { ...view.crowd } : null, won: view.won && [...view.won],
       },
     },
-    ...(member && { you: { id: me, answered: answered(member), answer: did?.answer ?? null, near: solved && Boolean(did?.near), deadline: did && room.phase === 'question' ? did.deadline : null, ready: ready.includes(me) } }),
+    ...(member && { you: { id: me, answered: answered(member), answer: did?.answer ?? null, near: solved && Boolean(did?.near), deadline: did && room.phase === 'question' ? did.deadline : null, ready: ready.includes(me), ...mutedView(member, shown) } }),
   };
 }

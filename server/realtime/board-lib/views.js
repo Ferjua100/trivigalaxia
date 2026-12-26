@@ -10,10 +10,12 @@ import { BOARD_MODE, S2C } from '../../../shared/tablero/online.js';
 import { whaleStops } from '../../../shared/tablero/mecanicas.js';
 import { hasAllEmblems } from '../../../shared/tablero/reglas.js';
 import { describePacks } from '../lib/config.js';
+import { momentOf, mutedView } from '../lib/emotes.js';
 import { liveSpec, specFor } from './round.js';
 
 export const activePlayers = (room) => [...room.players.values()].filter((player) => !player.left);
 export const isPlaying = (room) => ['map', 'playing', 'paused'].includes(room.phase);
+const ANSWERING = Object.freeze(['pregunta', 'ballena-pregunta', 'ballena-segunda', 'mini-juega']);
 
 export function createViews(hub) {
   const { ctx } = hub;
@@ -121,7 +123,7 @@ export function createViews(hub) {
   }
 
   function youView(room, member) {
-    const you = { id: member.id, isHost: room.hostKey === member.key, difficulty: hub.questions.levelOf(member), difficulties: hub.questions.levels(), invited: hub.invites.invitedBy(member.userId, room.code) };
+    const you = { id: member.id, isHost: room.hostKey === member.key, difficulty: hub.questions.levelOf(member), difficulties: hub.questions.levels(), invited: hub.invites.invitedBy(member.userId, room.code), ...mutedView(member, activePlayers(room)) };
     const { game } = room, index = game?.players.findIndex((p) => p.id === member.id) ?? -1;
     if (index < 0) return you;
     return {
@@ -149,5 +151,13 @@ export function createViews(hub) {
     };
   }
 
-  return { roomFor, sharedOf, sessionFor, miniFor, miniGameView, miniAt };
+  /** En qué momento está la sala para quien manda un emote. Un minijuego en marcha es como una pregunta abierta: todos están contestando. */
+  function emoteMoment(room, member) {
+    const { game } = room, over = room.phase === 'finished';
+    return momentOf(room, member.id, {
+      all: over ? game.players.map(({ id }) => id) : [], winners: over ? game.final?.winners ?? [] : [], pregunta: room.phase === 'playing' && ANSWERING.includes(game.phase),
+    });
+  }
+
+  return { roomFor, sharedOf, sessionFor, miniFor, miniGameView, miniAt, emoteMoment };
 }

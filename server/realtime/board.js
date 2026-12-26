@@ -5,7 +5,7 @@
 // OJO: se carga antes que crosswords.js y online.js (orden alfabético): ctx.services.crosswordRooms y ctx.services.online se miran al
 // usarlos, no al registrar. El hub queda en ctx.services.boardRooms, para las rutas, los otros dos hubs y los tests:
 //   srv.services.boardRooms.setTimings({ scale: 0.01 })
-import { EMOTES, QUICK_PHRASES } from '../../shared/constants.js';
+import { MUTE_MESSAGES } from '../../shared/emotes.js';
 import { MAPS } from '../../shared/tablero/mapas/datos.js';
 import { ITEMS, LEVERS } from '../../shared/tablero/mecanicas.js';
 import { BOARD_CONFIG, BOARD_RATES, C2S, S2C } from '../../shared/tablero/online.js';
@@ -13,11 +13,11 @@ import { errors } from '../lib/errors.js';
 import { v } from '../lib/validate.js';
 import { createHub } from './board-lib/hub.js';
 import { parseRoomCode, rtError } from './lib/config.js';
+import { createEmotes, fellowIn, mute } from './lib/emotes.js';
 
 // Códigos que no existen, por IP: el mismo contador que en las otras salas, para que probar a ciegas cueste igual.
 const JOIN_MISSES_PER_IP = Object.freeze({ windowMs: 60_000, max: 60 });
 const JOIN_MISS_MESSAGE = 'Has probado muchos códigos seguidos. Espera un poquito.';
-const EMOTE_KINDS = Object.freeze({ emote: EMOTES, phrase: QUICK_PHRASES });
 const TOO_FAST = '¡Qué deprisa! Espera un poquito y sigue.';
 
 const cell = (value, field) => v.int(value, 'casilla', { field, min: 0, max: 200 });
@@ -52,6 +52,7 @@ export default function register(ctx) {
   ctx.services.control.onChange(() => hub.controlChanged());
 
   const limit = (conn, name, message) => ctx.limiter.consume(`bd-${name}`, conn.key, BOARD_RATES[name], message);
+  const takeEmote = createEmotes(ctx, { bucket: 'bd-emote', rule: BOARD_RATES.emote, by: 'i', word: 'gesto' });
   /** `reply`: tipo del mensaje que contesta a este; es el que lleva de vuelta el `rid`. */
   const on = (type, reply, handler) => gateway.on(type, (conn, msg) => hub.attend(conn, msg, reply, handler));
 
@@ -121,10 +122,14 @@ export default function register(ctx) {
   });
   on(C2S.emote, S2C.emote, (conn, msg) => {
     const { room, member } = hub.seatOf(conn);
-    const kind = oneOf(msg.kind ?? 'emote', 'tipo', 'kind', Object.keys(EMOTE_KINDS));
-    const i = v.int(msg.i, 'gesto', { field: 'i', min: 0, max: EMOTE_KINDS[kind].length - 1 });
-    limit(conn, 'emote', '¡Cuántos gestos! Espera un momento.');
-    hub.broadcast(room, { t: S2C.emote, playerId: member.id, kind, i });
+    const what = takeEmote(conn, msg, member, { moment: hub.views.emoteMoment(room, member), game: room.game?.id ?? null, fellow: fellowIn(room.players) });
+    hub.broadcastFrom(room, member, { t: S2C.emote, playerId: member.id, ...what });
+  });
+  on(MUTE_MESSAGES.board, S2C.room, (conn, msg) => {
+    const { room, member } = hub.seatOf(conn);
+    limit(conn, 'config', TOO_FAST);
+    mute(member, msg, fellowIn(room.players));
+    hub.send(conn, hub.views.roomFor(room, member));
   });
 
   // ───────── partida ─────────

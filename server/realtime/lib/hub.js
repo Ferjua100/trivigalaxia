@@ -14,6 +14,7 @@ import { normalizeUsername } from '../../lib/profanity.js';
 import { createRng, hashSeed } from '../../lib/rng.js';
 import { DEFAULT_TIMINGS, mergeTimings, scaledTimings } from './timings.js';
 import { DUEL, applyConfigPatch, assertTeacher, defaultRoomConfig, describePacks, modeOf, parseGuestName, rtError } from './config.js';
+import { reaches } from './emotes.js';
 import { activePlayers, isPlaying, roomSummary, roomView, snapshotFor } from './views.js';
 import { createEngine, questionsIn } from './engine.js';
 import { createResults } from './results.js';
@@ -159,9 +160,9 @@ export function createHub(ctx) {
 
   /** Envía un mensaje corto a todos los de la sala. */
   hub.broadcast = (room, msg) => ctx.gateway.broadcast(hub.connectedMembers(room).map((member) => member.conn), msg);
-  /** Un gesto o una frase: no le sale a quien se ha quejado de un mensaje suyo (docs/CRUCIGRAMAS.md §12.1). Quien lo manda no lo nota. */
+  /** Un emote o una frase de `from`: no le sale a quien no quiere ver los suyos. Quien lo manda no lo nota. */
   hub.broadcastFrom = (room, from, msg) => ctx.gateway.broadcast(hub.connectedMembers(room)
-    .filter((member) => !from || !member.userId || !ctx.services.crosswordMessages?.isQuiet(from, member.userId)).map((member) => member.conn), msg);
+    .filter((member) => reaches(ctx, member, from, room.players.get(msg.with))).map((member) => member.conn), msg);
 
   /** Preguntas de las partidas en marcha (services/images.js y sounds.js: sus fotos y sonidos no se pueden borrar todavía). */
   hub.questionsInPlay = () => [...hub.rooms.values()].flatMap((room) => room.match?.questions ?? []).flatMap(questionsIn);

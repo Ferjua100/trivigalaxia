@@ -138,7 +138,7 @@ const ROOM_FIELDS = Object.freeze({
   round: ['index', 'total', 'question', 'answeredIds', 'correctAnswer', 'texts', 'explanation', 'say'],
   solution: ['correctAnswer', 'texts', 'explanation', 'say'],
   player: ['id', 'name', 'equipped', 'connected', 'answered'],
-  you: ['id', 'answered', 'answer', 'near', 'deadline', 'ready'],
+  you: ['id', 'answered', 'answer', 'near', 'deadline', 'ready', 'muted'],
   duel: ['id', 'rule', 'special', 'passes', 'questions', 'lights', 'marks', 'ready', 'tie', 'waiting', 'away', 'owners', 'bridge', 'finals', 'crowd', 'won'],
 });
 const only = (value, fields, where) => assert.deepEqual(Object.keys(value ?? {}).filter((key) => !fields.includes(key)), [], `sobran campos en ${where}`);

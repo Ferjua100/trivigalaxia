@@ -11,7 +11,7 @@
 //   ERRORS · LEFT                                    códigos de error y por qué se sale de una mesa, con su frase
 //   LIMITS · RATES · TABLE_TIMES                     límites y tiempos de la mesa
 //   ANIM · eventMs                                   lo que tarda en verse cada suceso
-//   CALM_EMOTES                                      lo único que se puede mandar mientras alguien calcula
+//   CALM_EMOTES · hurtSeat                           calma: los emojis que valen en ella, y a quién acaba de pasarle algo
 
 const freezeAll = (o) => { for (const v of Object.values(o)) if (v && typeof v === 'object') freezeAll(v); return Object.freeze(o); };
 const SECOND = 1000, MINUTE = 60_000;
@@ -108,7 +108,7 @@ export const ERRORS = freezeAll({
   game_in_progress: 'La partida ya ha empezado y no se puede mirar.', wrong_phase: 'Eso solo se puede hacer antes de empezar.',
   not_now: 'Eso ahora no toca.', not_your_turn: 'Todavía no te toca.', not_playable: 'Esa carta ahora no vale.', color: 'Elige un color.',
   illegal: 'Esa jugada no vale.', promo: 'Elige en qué se convierte tu peón.',
-  stale: 'La mesa ya ha cambiado.', emote_wait: 'Mientras calcula, solo ánimos.',
+  stale: 'La mesa ya ha cambiado.', emote_wait: 'Ahora, solo ánimos.',
 });
 /** Dos frases que no salen solas de su código. */
 export const ALREADY_ELSEWHERE = 'Ya estás en otra mesa. Recarga la página para volver.';          // already_in_room sin `details`: alguna de sus pestañas es de una versión anterior (§15)
@@ -158,9 +158,14 @@ export const TABLE_TIMES = freezeAll({
   inviteMs: MINUTE,
   queueFull: 4, queueMs: 6 * SECOND, queueOtherMs: 20 * SECOND, queueNobodyMs: MINUTE,  // cola: con cuatro, ya; con menos, a los 6 s; hay gente en la otra; no hay nadie
   restartMaxMs: 15 * MINUTE, restartWaitMs: 30 * SECOND, resumeTurnMs: 10 * SECOND,     // al volver el servidor: más tarde se pierde; se espera a todos; lo que recupera quien jugaba
-  calmMs: 4 * SECOND,                // tras un fallo, solo ánimos durante este rato
+  calmMs: 4 * SECOND,                // tras un suceso de los de `hurtSeat`, los demás solo pueden mandar ánimos durante este rato
 });
 export const CALM_EMOTES = Object.freeze(['👍', '💪', '❤️']);
+/**
+ * A quién acaba de pasarle algo que da rabia, por su asiento: ha fallado una operación, le han hecho robar (robar en su turno no cuenta) o le han saltado
+ * el turno. null, si no es de esos. Los demás están en calma `calmMs`; esa persona, no (docs/EMOTES.md §8).
+ */
+export const hurtSeat = ({ t, seat, ok, why }) => ((t === 'solved' && !ok) || (t === 'draw' && why !== 'turn') || t === 'skipped' ? seat : null);
 
 // ═════════════════════════ Lo que tarda en verse ═════════════════════════
 /** Milisegundos de cada suceso de cartas (§10.7). Lo que no está no se espera. El turno empieza a contar detrás; jugar se puede desde el principio. */

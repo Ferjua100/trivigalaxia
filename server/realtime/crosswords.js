@@ -5,12 +5,14 @@
 // OJO: se carga antes que online.js (orden alfabético), así que ctx.services.online se mira al usarlo, no al registrar.
 // El hub queda en ctx.services.crosswordRooms, para las rutas, para el hub del Trivial y para los tests:
 //   srv.services.crosswordRooms.setTimings({ countdownMs: 30 })
-import { EMOTES, QUICK_PHRASES } from '../../shared/constants.js';
 import { CROSSWORD_ONLINE } from '../../shared/crosswords.js';
+import { MUTE_MESSAGES } from '../../shared/emotes.js';
 import { errors } from '../lib/errors.js';
 import { v } from '../lib/validate.js';
 import { parseRoomCode, rtError } from './lib/config.js';
+import { createEmotes, fellowIn, mute } from './lib/emotes.js';
 import { createHub } from './crosswords-lib/hub.js';
+import { emoteMoment, snapshotFor } from './crosswords-lib/views.js';
 
 const RATES = Object.freeze({
   create: { windowMs: 60_000, max: 10 },
@@ -18,13 +20,13 @@ const RATES = Object.freeze({
   queue: { windowMs: 60_000, max: 20 },
   invite: { windowMs: 60_000, max: 12 },
   emote: { windowMs: 10_000, max: 5 },
+  mute: { windowMs: 10_000, max: 20 },
   word: { windowMs: 60_000, max: 90 },
   focus: { windowMs: 10_000, max: 20 },
 });
 // Códigos que no existen, por IP: el mismo contador que en el Trivial (realtime/online.js), para que probar a ciegas cueste igual.
 const JOIN_MISSES_PER_IP = Object.freeze({ windowMs: 60_000, max: 60 });
 const JOIN_MISS_MESSAGE = 'Has probado muchos códigos seguidos. Espera un poquito.';
-const EMOTE_KINDS = Object.freeze({ emote: EMOTES, phrase: QUICK_PHRASES });
 const MODES = Object.keys(CROSSWORD_ONLINE.modes);
 const LEVELS = Object.keys(CROSSWORD_ONLINE.levels).map(Number);
 const HELPS = ['letter', 'column', 'sweep'];
@@ -39,6 +41,7 @@ export default function register(ctx) {
   ctx.services.control.onChange(() => hub.controlChanged());
 
   const limit = (conn, name, message) => ctx.limiter.consume(`cw-${name}`, conn.key, RATES[name], message);
+  const takeEmote = createEmotes(ctx, { bucket: 'cw-emote', rule: RATES.emote, by: 'i', word: 'gesto' });
   /** `reply`: tipo del mensaje que contesta a este; es el que lleva de vuelta el `rid`. */
   const on = (type, reply, handler) => gateway.on(type, (conn, msg) => hub.attend(conn, msg, reply, handler));
   const parseMode = (value, opts) => v.oneOf(value, 'modo', MODES, { field: 'mode', ...opts });
@@ -131,9 +134,13 @@ export default function register(ctx) {
   });
   on('cw_emote', 'cw_emote', (conn, msg) => {
     const { room, member } = hub.seatOf(conn);
-    const kind = v.oneOf(msg.kind ?? 'emote', 'tipo', Object.keys(EMOTE_KINDS), { field: 'kind' });
-    const i = v.int(msg.i, 'gesto', { field: 'i', min: 0, max: EMOTE_KINDS[kind].length - 1 });
-    limit(conn, 'emote', '¡Cuántos gestos! Espera un momento.');
-    hub.broadcastFrom(room, member.userId, { t: 'cw_emote', playerId: member.id, kind, i });
+    const what = takeEmote(conn, msg, member, { moment: emoteMoment(room, member), game: room.match?.startsAt ?? null, fellow: fellowIn(room.players) });
+    hub.broadcastFrom(room, member, { t: 'cw_emote', playerId: member.id, ...what });
+  });
+  on(MUTE_MESSAGES.crosswords, 'cw_room', (conn, msg) => {
+    const { room, member } = hub.seatOf(conn);
+    limit(conn, 'mute', '¡Qué deprisa! Espera un poquito y sigue.');
+    mute(member, msg, fellowIn(room.players));
+    hub.send(conn, snapshotFor(ctx, room, member));
   });
 }

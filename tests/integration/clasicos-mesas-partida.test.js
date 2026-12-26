@@ -227,9 +227,10 @@ describe('cosas que pasan', () => {
     await fails(leo, C2S.emote, { kind: 'phrase', id: '¡Suerte!' }, 'emote_wait');
     await ok(ana, C2S.emote, { kind: 'emote', id: '💪' });
     const solver = onTurn(people), { ask: { n } } = last(solver).state;
+    const other = solver === ana ? leo : ana;
     await ok(solver, C2S.act, { turnSeq: last(solver).turnSeq, move: { type: 'answer', n, value: 99_999 } });
-    await fails(ana, C2S.emote, { kind: 'emote', id: '🎉' }, 'emote_wait');
-    await ok(ana, C2S.emote, { kind: 'emote', id: '👍' });
+    await fails(other, C2S.emote, { kind: 'emote', id: '🎉' }, 'emote_wait');
+    await ok(other, C2S.emote, { kind: 'emote', id: '👍' });
   });
 });
 

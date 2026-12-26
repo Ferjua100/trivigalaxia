@@ -16,6 +16,7 @@ import { BOARD_MODE, CROWD, S2C, boardDifficulty, defaultConfig, mergeConfig } f
 import { errors } from '../../lib/errors.js';
 import { createRng } from '../../lib/rng.js';
 import { rtError } from '../lib/config.js';
+import { reaches } from '../lib/emotes.js';
 import { newCode, releaseElsewhere, sitsElsewhere } from '../lib/shared-seats.js';
 import { createGame, newStats } from './game.js';
 import { createInvites } from './invites.js';
@@ -87,6 +88,8 @@ export function createHub(ctx) {
     for (const member of activePlayers(room)) if (member.conn) hub.send(member.conn, hub.views.roomFor(room, member, shared));
   };
   hub.broadcast = (room, msg) => { for (const member of activePlayers(room)) hub.send(member.conn, msg); };
+  /** Un emote o una frase de `from`: no le sale a quien no quiere ver los suyos. Quien lo manda no lo nota. */
+  hub.broadcastFrom = (room, from, msg) => { for (const member of activePlayers(room)) if (reaches(ctx, member, from, room.players.get(msg.with))) hub.send(member.conn, msg); };
 
   // ───────── permisos ─────────
 

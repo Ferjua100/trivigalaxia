@@ -9,6 +9,7 @@ import { CROSSWORD_ONLINE } from '../../../shared/crosswords.js';
 import { errors } from '../../lib/errors.js';
 import { createRng } from '../../lib/rng.js';
 import { rtError } from '../lib/config.js';
+import { reaches } from '../lib/emotes.js';
 import { newCode, releaseElsewhere } from '../lib/shared-seats.js';
 import { createEngine } from './engine.js';
 import { createInvites } from './invites.js';
@@ -75,8 +76,8 @@ export function createHub(ctx) {
     for (const member of activePlayers(room)) hub.send(member.conn, snapshotFor(ctx, room, member, shared));
   };
   hub.broadcast = (room, msg) => { for (const member of activePlayers(room)) hub.send(member.conn, msg); };
-  /** Un gesto o una frase: no le sale a quien se ha quejado de un mensaje suyo (docs/CRUCIGRAMAS.md §12.1). Quien lo manda no lo nota. */
-  hub.broadcastFrom = (room, from, msg) => { for (const member of activePlayers(room)) if (!ctx.services.crosswordMessages?.isQuiet(from, member.userId)) hub.send(member.conn, msg); };
+  /** Un emote o una frase de `from`: no le sale a quien no quiere ver los suyos. Quien lo manda no lo nota. */
+  hub.broadcastFrom = (room, from, msg) => { for (const member of activePlayers(room)) if (reaches(ctx, member, from, room.players.get(msg.with))) hub.send(member.conn, msg); };
 
   // ───────── permisos ─────────
 

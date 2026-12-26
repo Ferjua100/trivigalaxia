@@ -5,6 +5,7 @@
 // y en player.round, y solo se copia a la vista dentro de `reveal` o en el `you` de su dueño.
 import { POWERUP_LIMITS } from '../../../shared/constants.js';
 import { ONLINE_RULES, modeOf } from './config.js';
+import { momentOf, mutedView } from './emotes.js';
 
 export const GAME_PHASES = Object.freeze(['countdown', 'question', 'reveal', 'scoreboard']);
 export const isPlaying = (room) => GAME_PHASES.includes(room.phase);
@@ -158,12 +159,20 @@ export function youView(ctx, room, member) {
     deadline: room.phase === 'question' && member.round ? member.round.deadline : null,
     powerups: powerupsView(ctx, room, member),
     outcome: room.phase === 'finished' ? member.outcome ?? null : null,
+    ...mutedView(member, activePlayers(room)),
   };
 }
 
 /** Instantánea completa para un miembro de la sala. */
 export function snapshotFor(ctx, room, member, shared = roomView(room)) {
   return { t: 'room', now: ctx.now(), room: shared, you: youView(ctx, room, member) };
+}
+
+/** En qué momento está la sala para quien manda un emote: quién gana, según haya equipos o sea un duelo del torneo. */
+export function emoteMoment(room, { id: me }) {
+  const { podium = [], winnerTeam = null } = room.results ?? {}, all = [...room.players.values()], ids = (list) => list.map(({ id }) => id);
+  const winners = room.duel ? room.duel.view.won ?? [] : winnerTeam ? ids(all.filter(({ team }) => team === winnerTeam)) : podium.slice(0, 1);
+  return momentOf(room, me, { all: ids(all), winners, pregunta: room.phase === 'question' });
 }
 
 /** Resumen corto de una sala (mensaje `session` y comprobación por REST). */

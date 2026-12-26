@@ -4,18 +4,17 @@
 // OJO: se carga después de board.js y antes de crosswords.js y online.js (orden alfabético): los otros hubs, y services/classics.js, se miran al
 // usarlos, no al registrar. El hub queda en ctx.services.tableRooms, para las rutas, los otros hubs y los tests:
 //   srv.services.tableRooms.setTimings({ scale: 0.01 })
-import { EMOTES, QUICK_PHRASES } from '../../shared/constants.js';
-import { C2S, CALM_EMOTES, RATES, S2C } from '../../shared/clasicos/online.js';
+import { C2S, RATES, S2C } from '../../shared/clasicos/online.js';
 import { errors } from '../lib/errors.js';
 import { v } from '../lib/validate.js';
 import { parseRoomCode } from './lib/config.js';
+import { createEmotes, fellowIn } from './lib/emotes.js';
 import { tableError } from './tables-lib/errors.js';
 import { createHub } from './tables-lib/hub.js';
 
 // Códigos que no existen, por IP: el mismo contador que en las otras salas, para que probar a ciegas cueste igual.
 const JOIN_MISSES_PER_IP = Object.freeze({ windowMs: 60_000, max: 60 });
 const JOIN_MISS_MESSAGE = 'Has probado muchos códigos seguidos. Espera un poquito.';
-const EMOTE_KINDS = Object.freeze({ emote: EMOTES, phrase: QUICK_PHRASES });
 const TOO_FAST = '¡Qué deprisa! Espera un poquito y sigue.';
 
 const personId = (msg) => v.string(msg.id, 'jugador', { field: 'id', min: 2, max: 8 });
@@ -30,6 +29,7 @@ export default function register(ctx) {
   ctx.services.control.onChange(() => hub.controlChanged());
 
   const limit = (conn, name, message = TOO_FAST) => ctx.limiter.consume(`tb-${name}`, conn.key, RATES[name], message);
+  const takeEmote = createEmotes(ctx, { bucket: 'tb-emote', rule: RATES.emote, by: 'id', word: 'gesto' });
   /**
    * `reply`: tipo del mensaje que contesta; es el que lleva de vuelta el `rid`. Lo que cambia algo va con `once`: repetido con el mismo `rid` no se
    * hace dos veces. Lo que devuelva `handler` es lo que se ha contestado con `tb_did`; nada, si se contesta con la mesa.
@@ -107,9 +107,7 @@ export default function register(ctx) {
   on(C2S.queueLeave, S2C.queue, (conn) => { if (!hub.queue.leave(conn.key)) hub.queue.out(conn); }, false);
   on(C2S.emote, S2C.emote, (conn, msg) => {
     const { room, member } = hub.seatOf(conn);
-    const kind = v.oneOf(msg.kind ?? 'emote', 'tipo', Object.keys(EMOTE_KINDS), { field: 'kind' }), id = v.oneOf(msg.id, 'gesto', EMOTE_KINDS[kind], { field: 'id' });
-    limit(conn, 'emote', '¡Cuántos gestos! Espera un momento.');
-    hub.emote(room, member, { kind, id, calmOnes: CALM_EMOTES });
+    hub.emote(room, member, takeEmote(conn, msg, member, { moment: hub.emoteMoment(room, member), game: room.gameId, fellow: fellowIn(room.members) }));
   }, false);
   on(C2S.mute, S2C.did, (conn, msg) => {
     const { room, member } = hub.memberOf(conn);

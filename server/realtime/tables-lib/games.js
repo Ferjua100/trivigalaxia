@@ -6,8 +6,9 @@
 //   step(mes)               en qué peldaño se empieza en ese mes
 //   quick(variante)         las opciones de una partida rápida, sobre las de siempre
 //   meet(ctx, { user, other, config, theirs })   ¿la sala en espera de `other` (con las opciones `theirs`) es para lo mismo que quiere abrir `user`?
-//   calm                    { during(clock), after(event) }: cuándo solo se pueden mandar ánimos (§4.8)
+//   calm                    { during(clock), hurt(event) }: cuándo solo se pueden mandar ánimos (§4.8). hurt: el asiento de a quien le acaba de pasar algo, o null
 import { firstStep } from '../../../shared/clasicos/calculo.js';
+import { hurtSeat } from '../../../shared/clasicos/online.js';
 import { levelsFor } from '../../../shared/clasicos/opciones.js';
 import cards from './games/cards.js';
 import chess, { QUICK } from './games/chess.js';
@@ -18,7 +19,7 @@ export const EXTRAS = Object.freeze({
     levels: (config, grade) => (config.calc ? levelsFor(grade) : null),
     step: firstStep,
     quick: (variant) => ({ calc: variant === 'calc', watch: false }),
-    calm: Object.freeze({ during: (clock) => clock?.kind === 'solve', after: (event) => event.t === 'solved' && !event.ok }),
+    calm: Object.freeze({ during: (clock) => clock?.kind === 'solve', hurt: hurtSeat }),
   }),
   chess: Object.freeze({
     quick: () => QUICK,

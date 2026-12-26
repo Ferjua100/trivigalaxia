@@ -7,6 +7,7 @@
 //   valeAhora(emote, momento)                ¿se puede mandar ahora? Lo decide el servidor; la rueda no enseña los que no valen (§8)
 //   valeEnChat(emote)                        ¿vale en el chat del clan? (§8)
 //   EMOTE_TIMES, CHEST_EMOTE_CHANCE          frenos y plazo para chocar (§4 y §5); lo que sale en cada cofre (§6)
+//   MUTE_MESSAGES                            «No ver sus emotes» en cada sala (§4)
 //   comoSeConsigue(emote), GRUPO             la frase de la ficha y el apartado de la mochila
 //   levelEmote(n)                            el que da un nivel del Camino, o null
 //   EMOTE_VIEWS                              ajuste «Emotes de los demás»: moviéndose, quietos o no verlos (§7)
@@ -95,6 +96,8 @@ export const DEFAULT_WHEEL = Object.freeze(EMOTES.slice(0, WHEEL_SIZE).map((emot
 /** everyMs: uno cada tanto · sameMs: el mismo · highFiveMs: lo que se espera a que alguien choque. Además del tope de siempre de cada sala, que cuenta las frases. */
 export const EMOTE_TIMES = Object.freeze({ everyMs: 4_000, sameMs: 10_000, highFiveMs: 12_000 });
 export const EMOTE_VIEWS = Object.freeze(['move', 'still', 'off']);
+/** Los mensajes de «No ver sus emotes», { playerId, on }: contestan con la instantánea de quien lo pide, y en ella `you.muted` (si no hay nadie, no va). En Clásicos es `tb_mute`. */
+export const MUTE_MESSAGES = Object.freeze({ online: 'room_mute', crosswords: 'cw_mute', board: 'bd_mute' });
 /** Probabilidad de que en un cofre salga, además de lo de siempre, uno que le falte. */
 export const CHEST_EMOTE_CHANCE = Object.freeze({ wood: 0.04, silver: 0.10, gold: 0.25 });
 

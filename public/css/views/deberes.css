@@ -369,9 +369,17 @@ html[data-vuelta] :is(.dbr-camino, .dbr-fin, .dbr-rep, .dbr-msj) { bottom: var(-
 .dbr-resist__x.con-pasos { display: grid; gap: .4rem; }
 .partida-truco { flex: 1 1 100%; display: grid; gap: .5rem; color: #2C2352; }
 .partida-truco .dbr-pap__dib { display: grid; justify-items: center; }
-@media (min-width: 48rem) { .partida-truco { grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); align-items: center; gap: 1rem; } }
+/* los bloques y los pasos, uno al lado del otro si caben en la TARJETA; si es estrecha, uno debajo del otro */
+@media (min-width: 48rem) {
+  .partida-truco { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; }
+  .partida-truco .dbr-pap__dib { flex: 1 1 14rem; } .partida-truco :is(.dbr-pap__pasos, .dbr-pap__x) { flex: 4 1 15rem; }
+}
+/* portátil con la barra del navegador (menos de 44rem de alto): enunciado y respuesta van en dos columnas (css/formats.css). Con los pasos, la tarjeta se queda con casi todo el ancho */
+@media (min-width: 56rem) and (min-height: 30.01rem) and (max-height: 44rem) {
+  .con-pasos .gplay.has-format:not(.has-qimg):not(.sala) .gplay__col { grid-template-columns: minmax(0, 2.6fr) minmax(0, 1fr); }
+}
 .partida-truco__op { margin: 0; text-align: center; font: 600 1.3rem/1.1 var(--font-display); } .partida-truco__op b { display: inline; font: inherit; color: #0A6B3C; }
-@media (min-width: 48rem) { .partida-truco__op { grid-column: 1 / -1; } }
+@media (min-width: 48rem) { .partida-truco__op { flex: 1 1 100%; } }
 .partida-truco .dbr-pap__dib .dbr-bloques { max-width: 17rem; }
 @media (max-height: 43rem) and (max-width: 47.9rem) { .partida-truco { gap: .3rem; } .partida-truco .dbr-pap__dib .dbr-bloques { max-width: 12.5rem; } }
 .partida-truco .dbr-pap__pasos { margin-top: 0; gap: .35rem; }

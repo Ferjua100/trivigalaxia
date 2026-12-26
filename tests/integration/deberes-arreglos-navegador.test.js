@@ -257,3 +257,25 @@ test('sin apenas hueco, el camino se dibuja sin tamaños negativos', OPTS, async
   assert.deepEqual(bad, []);
   assert.deepEqual(page.fallos, []);
 });
+
+test('en un portátil con la barra del navegador, una resta fallada se explica entera: los pasos dentro de la tarjeta y a la vista', OPTS, async (t) => {
+  const { srv, klass, ana } = await setup(t), homework = putAssignment(srv, klass, { tasks: [{ kind: 'calc', ops: ['resta'], tables: [], carry: true, count: 5 }] });
+  const page = await abrir(t, srv, ana, `#/deberes/${homework.id}`, { width: 1366, height: 657 });
+  if (!page) return;
+  await page.locator('.dbr-pie .btn').click();
+  await page.locator('.qcard__text').waitFor();
+  const [, a, b] = /(\d+)\s*−\s*(\d+)/.exec(await page.locator('.qcard__text').innerText());
+  await page.keyboard.type(String(a - b + 10)); await page.keyboard.press('Enter');
+  await page.locator('.partida-truco li').last().waitFor();
+  for (const [width, height] of [[1366, 657], [1280, 585], [1024, 657], [1366, 768], [1536, 730]]) {
+    await page.setViewportSize({ width, height });
+    const seen = await page.evaluate(() => {
+      const box = (e) => { const { left, right, top, bottom } = e.getBoundingClientRect(); return { left, right, top, bottom }; };
+      const next = [...document.querySelectorAll('button')].find((e) => e.textContent.includes('Siguiente') && e.offsetWidth);
+      return { card: box(document.querySelector('.qcard')), steps: [...document.querySelectorAll('.partida-truco li')].map(box), next: next && box(next) };
+    });
+    assert.ok(seen.steps.length >= 2 && seen.next, `${width}×${height}: ${JSON.stringify(seen)}`);
+    for (const step of seen.steps) assert.ok(step.left >= seen.card.left && step.right <= seen.card.right && step.right - step.left > 260 && step.bottom <= seen.next.top, `${width}×${height}: ${JSON.stringify(seen)}`);
+  }
+  assert.deepEqual(page.fallos, []);
+});

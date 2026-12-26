@@ -99,7 +99,7 @@ export default function createDailyService(ctx) {
    * Lanza 'conflict' si ya se recogió hoy.
    */
   function claim(userId) {
-    const { users, rewards, achievements } = ctx.services;
+    const { users, rewards, achievements, emotes } = ctx.services;
     return ctx.tx(() => {
       const user = users.requireById(userId);
       const day = today();
@@ -113,7 +113,7 @@ export default function createDailyService(ctx) {
         cycleDay,
         streak: user.loginStreak,
         reward: rewardView(def),
-        rewards: mergeRewards(granted, achievements?.track(userId, 'daily_rewards')),
+        rewards: mergeRewards(granted, achievements?.track(userId, 'daily_rewards'), emotes?.earned(userId, 'daily_rewards')),
         wallet: users.getWallet(userId),
       };
     });

@@ -11,7 +11,7 @@ import { ACHIEVEMENTS_BY_ID } from '../data/achievements.js';
 import { emptyRewards, mergeRewards } from './rewards.js';
 
 export const ITEM_KINDS = Object.freeze(Object.keys(CATALOG)); // avatar, frame, theme, title
-export const SHOP_KINDS = Object.freeze(['pack', ...ITEM_KINDS, 'powerup', 'chest', 'guide']);
+export const SHOP_KINDS = Object.freeze(['pack', ...ITEM_KINDS, 'powerup', 'chest', 'guide', 'emote']);
 export const OFFER_DISCOUNT_PERCENT = 30;
 export const MAX_POWERUP_QTY = 10;   // por compra
 export const MAX_CHEST_QTY = 5;      // por compra
@@ -188,6 +188,7 @@ export default function createShopService(ctx) {
       powerups: powerupsFor(user),
       chests: chestsFor(user),
       guides: ctx.services.guides?.forSale(user) ?? [],     // los que se venden (docs/GUIAS.md); nunca en la oferta del día
+      emotes: ctx.services.emotes?.forSale(user) ?? [],     // y los emotes (docs/EMOTES.md §6), igual
       wallet: ctx.services.users.getWallet(user.id),
     };
   }
@@ -242,6 +243,13 @@ export default function createShopService(ctx) {
       const amount = guides.requireBuyable(userId, id);
       access.assertWorthBuying(userId);
       return { price: { currency: 'coins', amount, base: amount, onOffer: false }, deliver: () => guides.grant(userId, id, 'shop'), extra: { guides: [id] } };
+    }
+    if (kind === 'emote') {
+      single();
+      const { emotes } = ctx.services;
+      const amount = emotes.requireBuyable(userId, id);
+      access.assertWorthBuying(userId);
+      return { price: { currency: 'coins', amount, base: amount, onOffer: false }, deliver: () => emotes.grant(userId, id, 'tienda'), extra: { emotes: [id] } };
     }
     throw errors.validation('No sabemos qué quieres comprar.', { field: 'kind' });
   }

@@ -815,7 +815,7 @@ export default function createGamesService(ctx) {
       weeklyPoints: Math.min(score, SOLO_RULES.maxWeeklyPointsPerGame), coins: total.coins, xp: total.xp, durationMs: stats.durationMs,
       meta: { gameId: state.id, homeworkId: attempt.id },
     });
-    return { rewards: mergeRewards(total, game.rewards), summary };
+    return { rewards: mergeRewards(total, game.rewards, ctx.services.emotes?.earned(userId, 'deberes')), summary };
   }
 
   /** Respuestas para guardarlas: con la referencia de cada imagen en vez de su dirección, que puede cambiar o desaparecer. */

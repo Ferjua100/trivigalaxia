@@ -164,7 +164,7 @@ export default function createClassicsService(ctx) {
 
   // ───────── el cálculo, operación a operación ─────────
 
-  const keepFor = (userId, rewards) => { if (rewards.achievements.length || rewards.levelUps.length || rewards.guides?.length) waiting.set(userId, mergeRewards(waiting.get(userId), rewards)); };
+  const keepFor = (userId, rewards) => { if (rewards.achievements.length || rewards.levelUps.length || rewards.guides?.length || rewards.emotes?.length) waiting.set(userId, mergeRewards(waiting.get(userId), rewards)); };
 
   /** Bien dos veces seguidas y se va de la lista. @returns {{ gone: boolean }} */
   function rightAgain(userId, key, row) {

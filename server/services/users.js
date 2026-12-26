@@ -3,6 +3,7 @@ import { ACCOUNT, DIFFICULTY_AUTO, DIFFICULTY_IDS, ECONOMY, GRADES, ONLINE_PERMI
 import { CATALOG, DEFAULT_EQUIPPED, findItem } from '../../shared/catalog.js';
 import { BACKS, DEFAULT_BACK } from '../../shared/clasicos/premios.js';
 import { CLUE_SETTINGS } from '../../shared/crosswords.js';
+import { EMOTE_VIEWS } from '../../shared/emotes.js';
 import { guideOrDefault } from '../../shared/guides.js';
 import { parseJson } from '../db/index.js';
 import { errors } from '../lib/errors.js';
@@ -23,6 +24,8 @@ export const SETTINGS_SCHEMA = Object.freeze({
   musicVolume: { default: 50, parse: (x, n) => v.int(x, n, { min: 0, max: 100 }) },
   voice: { default: false, parse: (x, n) => v.boolean(x, n) },                      // leer las preguntas en voz alta
   questionSounds: { default: true, parse: (x, n) => v.boolean(x, n) },              // que salgan preguntas con sonido (docs/SONIDO.md §3)
+  emotes: { default: 'move', parse: (x, n) => v.oneOf(x, n, EMOTE_VIEWS) },         // los de los demás: moviéndose, quietos o no verlos (docs/EMOTES.md §7)
+  emoteSounds: { default: true, parse: (x, n) => v.boolean(x, n) },                 // el sonido de los emotes
   reduceMotion: { default: false, parse: (x, n) => v.boolean(x, n) },
   dyslexiaFont: { default: false, parse: (x, n) => v.boolean(x, n) },
   highContrast: { default: false, parse: (x, n) => v.boolean(x, n) },

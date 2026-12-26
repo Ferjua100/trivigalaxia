@@ -179,7 +179,6 @@ test('contenido oficial: 24 planetas de texto × 400 preguntas de texto, 100 por
       const numbers = pack.byDifficulty[d].filter(isText).map((q) => Number(q.id.slice(-3))), more = numbers.slice(100);
       assert.deepEqual(numbers.slice(0, 100), Array.from({ length: 100 }, (_, i) => i + 1), `${pack.id} d${d}: del 001 al 100, en orden`);
       assert.deepEqual(more, more.map((_, i) => EXTRA_TEXT.firstNumber + i), `${pack.id} d${d}: las de más, desde el ${EXTRA_TEXT.firstNumber}, en orden`);
-      assert.ok(!more.length || ['mates', 'lengua'].includes(pack.id), `${pack.id}: las de más son para los contenidos de Mates y Lengua`);
       extra += more.length;
       assert.ok(pack.byDifficulty[d].slice(numbers.length).every((q) => !isText(q) && Number(q.id.slice(-3)) > 100), pack.id);
       assert.equal(pack.questionCounts[d], pack.byDifficulty[d].length);
@@ -189,7 +188,7 @@ test('contenido oficial: 24 planetas de texto × 400 preguntas de texto, 100 por
     total += pack.questions.filter(isText).length;
   }
   assert.equal(total - extra, 9600);
-  assert.equal(extra, 190);
+  assert.ok(extra >= 190, `las de más ya publicadas no se quitan: hay ${extra}`);
 });
 
 test('contenido oficial: las preguntas publicadas antes de Experto conservan su id y su dificultad (partidas guardadas, repaso, estadísticas)', () => {

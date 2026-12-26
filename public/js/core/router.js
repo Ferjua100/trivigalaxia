@@ -425,6 +425,7 @@ export function createRouter() {
     if (isNew) { key = curKey + 1; history.replaceState({ k: key }, ''); }
     const direction = key < prevKey ? 'back' : 'forward';
     curKey = key;
+    if (key < firstKey) firstKey = key;          // tras recargar, por aquí hay más pantallas de la app
     const t = pendingTransition; pendingTransition = null;
     render(direction, t);
   }

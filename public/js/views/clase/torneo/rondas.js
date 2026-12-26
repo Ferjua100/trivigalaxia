@@ -75,7 +75,7 @@ export function Ronda(env) {
   function update() {
     const { tour } = env, [cols, rows] = gridOf(tour.duels.length);
     sub.textContent = SAY[tour.phase];
-    list.style.setProperty('--cols', cols); list.style.setProperty('--rows', rows); list.dataset.cols = cols;
+    list.style.setProperty('--cols', cols); list.style.setProperty('--rows', rows); list.dataset.cols = cols; list.dataset.rows = rows;
     if (!cards.size) {
       tour.duels.forEach((duel, i) => {
         const people = duel.who.map((id) => Persona(env.person(id))), world = h('div.tor-duelo__mundo', { class: { 'is-tapado': covered } }, h('span', covered ? planetaTapadoEl() : planeta(packs[i % packs.length])), h('i', glyph('check')));

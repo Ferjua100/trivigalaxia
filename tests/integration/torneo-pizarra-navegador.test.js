@@ -31,6 +31,7 @@ const mira = () => {
     if (!name.offsetParent) continue;
     const at = name.getBoundingClientRect(), size = parseFloat(getComputedStyle(name).fontSize);
     if (name.scrollWidth > name.clientWidth + 1 || at.bottom > box.bottom + 2) out.push(`cortado: ${name.textContent}`);
+    const card = name.closest('.tor-duelo')?.getBoundingClientRect(); if (card && at.bottom > card.bottom + 1) out.push(`se sale de su duelo: ${name.textContent}`);
     if (size < (/^M+$/.test(name.textContent) ? 0.75 : 1.2) * rem - 0.5) out.push(`pequeño: ${name.textContent}, ${(size / rem).toFixed(2)} rem`);
   }
   return out;
@@ -176,6 +177,18 @@ test('con cuatro o con cuarenta, y nombres de dieciséis letras, todo cabe y se 
       let bad = []; for (let n = 0; n < 8; n++) { await page.waitForTimeout(250); bad = await page.evaluate(`(${mira})()`); if (!bad.length) break; }
       assert.deepEqual(bad, [], `${width}×${height} ${paso}`);
     }
+  }
+  assert.deepEqual(fallos, []);
+});
+
+// Con 15, 17 o 19 personas hay tres filas de tarjetas y una es de tres: ahí los nombres de los tres quedaban por debajo de la suya, en cualquier pantalla
+test('con quince o con diecinueve, el duelo de tres enseña sus tres nombres', OPTS, async (t) => {
+  const { page, url, fallos } = await muestra(t, { width: 1366, height: 657 }) ?? {}; if (!page) return;
+  for (const people of [15, 19]) {
+    await page.goto(new URL(`/dev/torneo-pizarra.html?n=${people}&paso=ronda&nombres=largos&quieto=1`, url).href);
+    await page.locator('.tor-duelo.is-tres [data-fit]').first().waitFor({ timeout: 20_000 });
+    let bad = []; for (let n = 0; n < 8; n++) { await page.waitForTimeout(250); bad = await page.evaluate(`(${mira})()`); if (!bad.length) break; }
+    assert.deepEqual(bad, [], `con ${people}`);
   }
   assert.deepEqual(fallos, []);
 });

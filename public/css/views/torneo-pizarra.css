@@ -112,6 +112,7 @@ html.es-pizarra-torneo, html.es-pizarra-torneo.large-text { font-size: max(8px, 
 .tor-duelo.is-tres { grid-template: auto auto / repeat(3, minmax(0, 1fr)); align-content: center; --mundo: 5rem; --cara: 4.8rem; }
 [data-cols='5'] > .tor-duelo.is-tres { --mundo: 3.4rem; --cara: 4.2rem; }
 :is([data-cols='2'], [data-cols='3']) > .tor-duelo.is-tres { --mundo: 7.6rem; --cara: 7.4rem; }
+[data-cols='3'][data-rows='3'] > .tor-duelo.is-tres { --mundo: 4.4rem; --cara: 5.4rem; }     /* 15, 17 o 19 personas: con el tamaño de arriba, los tres nombres quedaban por debajo de la tarjeta */
 .tor-duelo.is-tres .tor-duelo__mundo { grid-area: 1 / 1 / 2 / 4; }
 .tor-duelo.is-tres .tor-duelo__mundo > span { width: var(--mundo); }
 .tor-duelo.is-tres .tor-duelo__mundo > i { bottom: auto; top: 1.2rem; left: calc(50% + 2rem); }

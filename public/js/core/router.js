@@ -318,7 +318,7 @@ export function createRouter() {
           // un import dinámico que falla puede ser un archivo que no existe... o la red: se distingue preguntando
           missing = await moduleMissing(route);
           if (missing) console.info(`[router] la vista de ${path} aún no existe`);
-          else { error = networkError(); console.info(`[router] sin conexión al abrir ${path}`); }
+          else { error = Object.assign(networkError(), { isModule: true }); console.info(`[router] sin conexión al abrir ${path}`); }
         } else if (!err?.isNetwork) console.error(`[router] no se pudo abrir ${path}`, err);
       }
     }

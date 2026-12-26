@@ -576,6 +576,9 @@ Cuando se publica una mejora, las salas siguen después donde estaban (docs/AULA
 - **Al volver**: la instantánea trae `paused` con `pausedReason: 'server_restarted'` y `room.restart`. El profe ve cuántos han vuelto y «Seguir»; el
   alumno, que se espera a su profe; en una privada o una batalla, la cuenta atrás hasta `resumesAt`. Fuera de la partida, el profe lo ve en la banda.
 - **Una respuesta enviada que no llegó** se manda otra vez sola al seguir. Si solo se había acabado el tiempo, el niño continúa con lo que tenía.
+- **Safari recuerda los archivos que fallaron**: si un módulo no llega (una publicación, un corte), Safari no lo vuelve a pedir aunque se reintente;
+  Chrome y Firefox, sí. Por eso `errorView` reintenta una vez sin recargar y, si la misma pantalla vuelve a fallar con el servidor contestando, recarga la
+  página: sola, una vez cada dos minutos como mucho; con «Reintentar», siempre (`core/fallback.js`; prueba: `sin-conexion-navegador.test.js`).
 - **Recargar durante el corte**: la página sale de la copia del service worker (§14), pone «Sin conexión» y en 5 s como mucho desde que vuelve el
   juego se abre otra vez la sala, con el mismo sitio.
 - **Salir durante el corte** (`leaveRoom()`, `queueLeave()`) se cumple ya y se le dice al servidor en cuanto vuelve.

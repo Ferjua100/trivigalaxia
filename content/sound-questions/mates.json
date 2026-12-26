@@ -1,7 +1,7 @@
 {
  "id": "mates",
  "questions": [
-  { "id": "mates-1-301", "d": 1, "t": "write", "q": "¿Cuántos golpes de tambor oyes?", "snd": "ritmo:mates-tambor-4", "say": "Cuatro golpes de tambor", "kind": "number", "a": "4", "x": "¡Pom, pom, pom, pom! Son cuatro. Contar con los dedos ayuda mucho." },
+  { "id": "mates-1-301", "d": 1, "t": "write", "q": "Cuenta los golpes de tambor y suma uno más. ¿Cuánto da?", "snd": "ritmo:mates-tambor-4", "say": "Cuatro golpes de tambor", "kind": "number", "a": "5", "x": "Suenan cuatro golpes: pom, pom, pom, pom. Y uno más son cinco: 4 + 1 = 5." },
   { "id": "mates-1-302", "d": 1, "t": "multiple", "q": "Cuenta las palmadas y toca el dado con ese número.", "snd": "ritmo:mates-palmadas-5", "say": "Cinco palmadas", "oi": ["dados:5", "dados:4", "dados:3", "dados:6"], "o": ["Cinco puntos", "Cuatro puntos", "Tres puntos", "Seis puntos"], "a": 0, "x": "Son cinco palmadas: el dado con un punto en cada esquina y otro en el centro." },
   { "id": "mates-1-303", "d": 1, "t": "write", "q": "Escribe con cifras el número que oyes.", "snd": "voz-es:mates-diecisiete", "say": "El número es el diecisiete.", "kind": "number", "a": "17", "x": "Diecisiete es una decena y siete unidades: 17." },
   { "id": "mates-1-304", "d": 1, "t": "multiple", "q": "Escucha la suma. ¿Cuánto da?", "snd": "voz-es:mates-cinco-mas-tres", "say": "¿Cuánto es cinco más tres?", "o": ["8", "2", "7", "9"], "a": 0, "x": "5 + 3 = 8. Empieza en el cinco y cuenta tres más: seis, siete, ocho." },

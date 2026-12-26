@@ -65,10 +65,34 @@ export async function notFoundView(ctx) {
   return { el, destroy: m.destroy };
 }
 
+/**
+ * Safari se acuerda de que un archivo de JavaScript falló y ya no lo vuelve a pedir: por mucho que se reintente, esa pantalla sigue
+ * «Sin conexión» hasta que se recarga la página. Chrome y Firefox sí lo piden otra vez. Así que el primer reintento es normal, que no
+ * pierde nada, y si vuelve a fallar con el servidor contestando, se recarga. Sola, solo una vez cada dos minutos y pantalla: si el
+ * fallo es de verdad, no se queda recargando sin parar. Con el botón, siempre.
+ */
+const RELOAD_KEY = 'tg:recarga', RELOAD_EVERY = 120_000, STUCK_FOR = 60_000;
+let lastModule = null;      // { path, at } de la última pantalla cuyos archivos no llegaron
+function stuckModule(error, path) {
+  if (!error?.isModule) return false;
+  const again = lastModule?.path === path && Date.now() - lastModule.at < STUCK_FOR;
+  lastModule = { path, at: Date.now() };
+  return again;
+}
+function mayReload(path) {
+  try {
+    const was = JSON.parse(sessionStorage.getItem(RELOAD_KEY) ?? 'null');
+    if (was?.path === path && Date.now() - was.at < RELOAD_EVERY) return false;
+    sessionStorage.setItem(RELOAD_KEY, JSON.stringify({ path, at: Date.now() }));
+    return true;
+  } catch { return false; }      // sin dónde apuntarlo no se recarga sola: queda el botón
+}
+
 /** La vista falló al cargarse o al pintarse. */
 export async function errorView(error, ctx) {
   const m = await mascot('sad-soft', 170);
   const offline = !navigator.onLine || !!error?.isNetwork;
+  const stuck = stuckModule(error, ctx.path);
   const retry = () => ctx.navigate(ctx.path, { force: true, replace: true, query: ctx.query, transition: 'fade' });
   const el = scene({
     art: m.el,
@@ -77,20 +101,21 @@ export async function errorView(error, ctx) {
     text: offline ? 'Puede que se haya ido Internet o que estemos actualizando el juego. En cuanto vuelva, seguimos solos.' : 'No es culpa tuya. Prueba otra vez y, si sigue igual, avisa a una persona adulta.',
     extra: !offline && error?.message ? Panel({ variant: 'sunk', pad: 'sm', class: 'fallback__detail' }, h('code', String(error.code ? `${error.code}: ` : '') + String(error.message).slice(0, 240))) : null,
     actions: [
-      Button({ label: 'Reintentar', icon: 'recargar', attrs: { 'data-autofocus': '' }, onClick: retry }),
+      Button({ label: 'Reintentar', icon: 'recargar', attrs: { 'data-autofocus': '' }, onClick: stuck ? () => location.reload() : retry }),
       Button({ label: 'Ir al inicio', variant: 'ghost', onClick: () => ctx.navigate(home(), { replace: true }) }),
     ],
   });
   if (offline) {
     // reintento automático: al volver la red (evento del navegador, del cliente de la API o del WebSocket), al
     // volver a la pestaña y con un sondeo al servidor cada 3-5 s (puede haber una clase esperando)
-    let busy = false, gap = 3000, timer = 0;
+    let busy = false, gap = stuck ? 300 : 3000, timer = 0;
     const probe = async () => {
       if (busy || ctx.signal.aborted) return;
       busy = true;
       try {
         const res = await fetch('/healthz', { cache: 'no-store', signal: ctx.signal });
-        if (res.ok) { retry(); return; }
+        if (res.ok && !stuck) { retry(); return; }
+        if (res.ok && mayReload(ctx.path)) { location.reload(); return; }
       } catch { /* sigue sin conexión */ } finally { busy = false; }
       if (!ctx.signal.aborted) { gap = 5000; clearTimeout(timer); timer = setTimeout(probe, gap); }
     };

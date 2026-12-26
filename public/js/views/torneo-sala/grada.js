@@ -15,7 +15,7 @@ import { ownOrder } from './duelo.js';
 
 const LOST = ['¡Qué bien has jugado!', 'Ha sido un duelo precioso.', '¡Choca esa antena!'], RALLY = ['Sigo contigo. Vamos paso a paso.', 'Cada duelo es una hoja en blanco.', 'Me encanta que sigas.'], CROWD = ['¡Qué nervios! ¡Y no juego yo!', 'Aplaudo con las dos antenas.', '¡Vamos, vamos!'];
 const lead = ({ kind, sky }) => (kind !== 'class' ? 'Lleváis' : sky.lights === 1 ? 'Ya hay' : 'Ya sois');
-const short = (text, max = 110) => { const first = String(text ?? '').split(/(?<=[.!?])\s/)[0]; return first.length <= max ? first : `${first.slice(0, max - 1).replace(/\s+\S*$/, '')}…`; };
+const short = (text, max = 110) => { const all = String(text ?? ''), first = all.match(/^[^]*?[.!?](?=\s)/)?.[0] ?? all; return first.length <= max ? first : `${first.slice(0, max - 1).replace(/\s+\S*$/, '')}…`; };
 
 /* ------------------------------------------------------------------ */
 /* cómo ha ido: el mismo texto para la pantalla de 5 s y para la grada  */

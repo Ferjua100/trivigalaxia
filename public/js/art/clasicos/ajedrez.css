@@ -1,0 +1,4 @@
+/* Clásicos · el ajedrez: lo que necesitan sus dibujos (art/clasicos/ajedrez.js) allá donde se pongan. */
+.aj-hoja { position: absolute; }
+.aj-pieza, .aj-fondo { display: block; width: 100%; height: auto; overflow: visible; user-select: none; }
+.aj-fondo { overflow: hidden; }

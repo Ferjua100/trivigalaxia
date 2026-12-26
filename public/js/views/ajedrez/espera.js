@@ -14,6 +14,7 @@ import { roomClient as rc } from '/js/online/room-client.js';
 import { tables } from '/js/online/tables-client.js';
 import { movesOf, replay } from '/shared/clasicos/ajedrez/partida.js';
 import { Back, avatarOf, emoteBar, enterError, friendsOf, openInvite, sendInvite, stateOf } from '../clasicos/comun.js';
+import { tocaInvitar } from '../clasicos/volver.js';
 import { ChessOptions, describeChess } from './crear.js';
 import { chessContent, rivalOf, saveChess } from './portal.js';
 import { boardPrefs, mountBoard } from './tablero.js';
@@ -68,8 +69,8 @@ export function LobbyScreen(env) {
   const invites = h('div.es-invitar'), rival = rivalOf(code);
   let inviteKey = '', asked = false, inviting = null;            // ya se sabe quiénes son sus amistades · la ventana de invitar
   const ask = () => { if (!inviting?.isOpen) inviting = openInvite(env); };
-  /** Se ha entrado con «Invitar a un amigo»: la ventana, una vez. */
-  const offer = (room) => { if (!ctx.query.invitar || env.asked || !env.shown || dead || invites.hidden || !room) return; env.asked = true; ask(); };
+  /** Se ha creado con «Invitar a un amigo»: la ventana. */
+  const offer = () => { if (env.shown && !dead && tables.room && !invites.hidden && tocaInvitar(code)) ask(); };
   /** Solo se dice que no está de quien se sabe: de quien no es amistad no llega si está conectada. */
   const missing = () => (!asked ? null : !friend ? `Pásale el código a ${rival.name}, o que toque «Seguir» en Partidas.` : stateOf(friend) === 'offline' ? `${rival.name} no está en línea ahora. Puede jugar otra persona.` : `${rival.name} está jugando ahora. Puede jugar otra persona.`);
   function paintInvite(room) {
@@ -162,12 +163,14 @@ export function LobbyScreen(env) {
 
   function update(room) {
     if (!room) return;
+    const at = el.contains(document.activeElement) ? document.activeElement : null;
     paintPeople(room); paintGame(room); paintFoot(room);
+    if (at && !at.isConnected) (el.querySelector(':is([data-act=invitar], [data-act=empezar]):not([hidden], :disabled)') ?? el.querySelector('h1')).focus({ preventScroll: true });      // ha entrado alguien: invitar ya no está
     if (box && !room.you.host) box.close(); else if (!sending) options?.set(room.config);
     now = room;
   }
   const offs = [tables.on('invite_result', (m) => toast(m.accepted ? `¡${m.username} viene a jugar!` : `${m.username} ahora no puede. ¡Otra vez será!`, { type: m.accepted ? 'success' : 'info', id: `inv-${m.userId}` })),
     rc.on('presence', () => { if (friend && tables.room) paintPeople(tables.room); })];
-  update(tables.room); offer(tables.room);
-  return { el, update, onEmote: (m) => emotes.show(m), onShow() { offer(tables.room); }, destroy() { dead = true; offs.forEach((off) => off()); board?.destroy(); emotes.destroy(); closeAllModals(); } };
+  update(tables.room); offer();
+  return { el, update, onEmote: (m) => emotes.show(m), onShow() { offer(); }, destroy() { dead = true; offs.forEach((off) => off()); board?.destroy(); emotes.destroy(); closeAllModals(); } };
 }

@@ -19,6 +19,7 @@ import { maxSeats } from '/shared/clasicos/cartas.js';
 import { advice, describe, levelsFor, rulesOf } from '/shared/clasicos/opciones.js';
 import { Back, avatarOf, emoteBar, enterError, openInvite, saveConfig, seeTutorial, tutorialFor } from '../clasicos/comun.js';
 import { Options } from '../clasicos/opciones.js';
+import { tocaInvitar } from '../clasicos/volver.js';
 
 const LINE_ICON = { calc: 'cerebro', kinds: 'editar', tables: 'editar', match: 'reloj', hand: 'mochila', pace: 'cronometro', house: 'check', watch: 'ojo-off' };
 const FANS = { normal: [{ color: 'red', sign: '7' }, { color: 'green', sign: '8' }], calc: [{ color: 'red', sign: '7', op: { text: '7 × 8', mark: 0 } }, { color: 'green', sign: '8', op: { text: '16 − 8', mark: 5 } }] };
@@ -40,11 +41,20 @@ export function LobbyScreen(env) {
 
   /* ---------- quién juega ---------- */
   const list = h('ul.cla-sillas'), count = h('span.cla-chapa'), news = h('p.sr-only', { role: 'status' }), looking = h('p.cla-fino.cla-miran', { hidden: true });
-  /** Un sitio libre invita también. Con el teclado y el lector basta con el primero: los demás dirían lo mismo. */
-  const hole = (_, i) => h('li.cla-silla.es-libre', { aria: { hidden: i ? 'true' : undefined } }, h('button', { type: 'button', tabindex: i ? '-1' : undefined, aria: { label: 'Libre: invitar a un amigo' }, dataset: { act: 'sitio' }, 'on:click': () => { ctx.sfx.play('click'); ask(); } }, h('span.cla-silla__cara', { aria: { hidden: 'true' } }, iconNode('plus')), h('b', 'Libre')));
+  /** Un sitio libre invita también, si `can`: quien solo está mirando no puede. Con el teclado y el lector basta con el primero: los demás dirían lo mismo. */
+  const hole = (i, can) => h('li.cla-silla.es-libre', { aria: { hidden: i || !can ? 'true' : undefined } }, can
+    ? h('button', { type: 'button', tabindex: i ? '-1' : undefined, aria: { label: 'Libre: invitar a un amigo' }, dataset: { act: 'sitio' }, 'on:click': () => { ctx.sfx.play('click'); ask(); } }, h('span.cla-silla__cara', { aria: { hidden: 'true' } }, iconNode('plus')), h('b', 'Libre'))
+    : [h('span.cla-silla__cara'), h('b', 'Libre')]);
+  let holes = [], canAsk = null;
+  /** Se quitan y se ponen por el final: el primero, el del teclado, se queda. */
+  function paintHoles(n, can) {
+    if (can !== canAsk) { canAsk = can; holes.splice(0).forEach((el) => el.remove()); }
+    while (holes.length > n) holes.pop().remove();
+    while (holes.length < n) { holes.push(hole(holes.length, can)); list.append(holes.at(-1)); }
+  }
   const bump = (el) => { if (!reducedMotion()) animate(el, [{ transform: 'scale(1)' }, { transform: 'scale(1.07)' }, { transform: 'none' }], { duration: 300 }); };
   function paintPeople(room) {
-    const { people, you } = room, max = maxSeats(rulesOf(room.config)), ids = new Set(people.map((p) => p.id));
+    const { people, you } = room, max = maxSeats(rulesOf(room.config)), ids = new Set(people.map((p) => p.id)), at = list.contains(document.activeElement) ? document.activeElement : null;
     for (const [id, card] of cards) if (!ids.has(id)) { card.el.remove(); cards.delete(id); ctx.sfx.play('leave'); news.textContent = `${card.name} ha salido.`; }
     people.forEach((p, i) => {
       let card = cards.get(p.id);
@@ -59,11 +69,12 @@ export function LobbyScreen(env) {
       if (fresh && now) { ctx.sfx.play('join'); bump(card.el); news.textContent = `${p.name} ha entrado.`; }
       if (list.children[i] !== card.el) list.insertBefore(card.el, list.children[i] ?? null);
     });
-    const free = max - people.length, holes = list.querySelectorAll('.es-libre');
-    if (holes.length !== free) { holes.forEach((n) => n.remove()); list.append(...Array.from({ length: Math.max(0, free) }, hole)); }
+    const free = Math.max(0, max - people.length), seated = you.seat !== null;
+    paintHoles(free, seated);
     list.dataset.max = max; list.setAttribute('aria-label', `Quién juega: ${listText(people.map((p) => p.name))}`);
     count.textContent = `${people.length} de ${max}`;
-    invite.hidden = free <= 0;
+    invite.hidden = !free || !seated;
+    if (at && document.activeElement !== at) (at.isConnected ? at : invite.hidden ? deal : invite).focus({ preventScroll: true });
     looking.hidden = !room.watching.length;
     looking.textContent = room.watching.length ? `${room.watching.length === 1 ? 'Mira' : 'Miran'}: ${listText(room.watching.map((p) => p.name))}` : '';
   }
@@ -146,15 +157,12 @@ export function LobbyScreen(env) {
   }
 
   /* ---------- la primera vez, los dibujos ---------- */
-  /** Se ha entrado con «Invitar a un amigo»: la ventana, una vez, y después de «Cómo se juega» si toca. */
-  function offer(room) {
-    if (!ctx.query.invitar || env.asked || !env.shown || dead || invite.hidden || room.you.seat === null) return;
-    env.asked = true; ask();
-  }
+  /** Se ha creado con «Invitar a un amigo»: la ventana, después de «Cómo se juega» si toca. */
+  const offer = () => { if (env.shown && !dead && !invite.hidden && tocaInvitar(code)) ask(); };
   async function teach(room) {
     // al entrar en una pantalla se cierran los avisos que hubiera: hasta que está puesta (env.shown) no se abre, o se cerraría solo y ya contaría como visto
     const kind = learning || !env.shown || room.you.seat === null ? null : tutorialFor(ctx.session.me, room.config.calc);
-    if (!kind || !ctx.session.me) { if (!learning) offer(room); return; }
+    if (!kind || !ctx.session.me) { if (!learning) offer(); return; }
     learning = true;
     try { await seeTutorial(ctx, kind); } catch { /* sin él también se juega */ } finally { learning = false; }
     if (!dead && tables.room) teach(tables.room);          // mientras miraba, quien manda ha puesto cálculo

@@ -90,7 +90,7 @@ export default async function view(ctx) {
   function onRoom(room) {
     if (leaving) return;
     if (!room) { seatLost(); return; }
-    if (room.code !== code) { go('/clasicos/mesa/:code', { params: { code: room.code }, replace: true }); return; }
+    if (room.code !== code) { if (!acquiring || KIND[room.phase] === 'table') go('/clasicos/mesa/:code', { params: { code: room.code }, replace: true }); return; }      // un sitio que se quedó en otra sala, sin jugar: se suelta al entrar en esta
     lost = null; if (GAMES[room.game]) game = room.game;
     skew = room.now - Date.now();
     const next = KIND[room.phase];

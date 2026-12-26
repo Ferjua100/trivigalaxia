@@ -75,7 +75,9 @@
 /* ---------- crear partida, y «Cambiar» ---------- */
 .cla-crear, .cla-cola, .cla-mias__in { box-sizing: border-box; width: 100%; max-width: 79rem; margin: 0 auto; padding: calc(.7rem + var(--safe-t)) max(var(--gutter), var(--safe-r)) 0 max(var(--gutter), var(--safe-l)); }
 .cla-crear { display: flex; flex-direction: column; min-height: 100%; gap: .8rem; } .cla-crear__cuerpo { flex: 1; }
-.cla-crear .cla-pie p { display: flex; align-items: center; gap: .5rem; margin: 0; font: 600 1.05rem/1.25 var(--font-display); }
+/* Crear: los dos botones van juntos; el texto, a su lado mientras quepa y, si no, encima */
+.cla-crear .cla-pie { flex-wrap: wrap; } .cla-crear .cla-pie p { display: flex; flex: 1 1 10rem; align-items: center; justify-content: flex-end; gap: .5rem; margin: 0; font: 600 1.05rem/1.25 var(--font-display); }
+.cla-pie__b { display: flex; align-items: center; justify-content: flex-end; gap: 1rem; max-width: 100%; } .cla-pie__b > .btn { flex: 0 1 auto; min-width: 0; } .cla-pie__b .btn__label { white-space: normal; text-wrap: balance; }
 .cla-crear .cla-pie .btn--lg { font-size: 1.1rem; } .cla-crear .cla-pie .btn--lg .btn__face { min-height: 46px; }
 .cla-opciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
 .cla-versiones { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
@@ -146,7 +148,8 @@ button.cla-reverso { cursor: pointer; } button.cla-reverso:hover { border-color:
   .cla-pronto ul { --hueco: .7rem; }
   .cla-version { flex-direction: column; gap: .3rem; padding: .5rem .6rem .8rem; border-radius: 1.6rem; text-align: center; } .cla-version b { font-size: 1.3rem; } .cla-version small { font-size: .98rem; } .cla-version__d { width: 7.6rem; } .cla-versiones { gap: .7rem; }
   .cla-cab .cla-volver.con-texto { width: 3rem; padding: 0; border-radius: 50%; } .cla-cab .cla-volver.con-texto > span { display: none; }
-  .cla-crear .cla-pie { flex-direction: column; align-items: stretch; gap: .45rem; } .cla-crear .cla-pie p { justify-content: center; }
+  .cla-crear .cla-pie { gap: .45rem; } .cla-crear .cla-pie p { flex-basis: 100%; justify-content: center; } .cla-pie__b { flex: 1 1 100%; flex-wrap: wrap; align-items: stretch; gap: .6rem; }      /* uno al lado del otro: el pie tapa poco de lo que se elige. Con la letra del navegador muy grande, uno encima de otro */
+  .cla-pie__b > .btn { flex: 1 1 7.5rem; } .cla-crear .cla-pie__b .btn__face { gap: .4em; padding-inline: .4rem; } .cla-crear .cla-pie .btn--xl { font-size: 1.25rem; } .cla-crear .cla-pie .btn--xl .btn__face { min-height: 46px; }
 }
 /* móvil de pie: el dibujo arriba y el texto debajo */
 @media (max-width: 39.99rem) {
@@ -157,7 +160,7 @@ button.cla-reverso { cursor: pointer; } button.cla-reverso:hover { border-color:
 @media (max-width: 24rem) { .cla-op b { font-size: .98rem; } .cla-op small { font-size: .9rem; } }
 /* tumbado */
 @media (max-height: 30rem) and (min-width: 40rem) {
-  .cla-cab { min-height: 3rem; } .cla-cab h1, .cla-cab__rotulo { flex-basis: 15rem; } .cla-pie { padding-block: .5rem calc(.6rem + var(--safe-b)); } .cla-crear .cla-pie { flex-direction: row; align-items: center; justify-content: flex-end; }
+  .cla-cab { min-height: 3rem; } .cla-cab h1, .cla-cab__rotulo { flex-basis: 15rem; } .cla-pie { padding-block: .5rem calc(.6rem + var(--safe-b)); } .cla-crear .cla-pie { gap: .35rem 1rem; } .cla-crear .cla-pie p { flex-basis: 10rem; justify-content: flex-end; } .cla-pie__b { flex: 0 1 auto; flex-wrap: nowrap; } .cla-pie__b > .btn { flex: 0 1 auto; }
   .cla-crear .cla-pie .btn--xl { font-size: 1.3rem; } .cla-crear .cla-pie .btn--xl .btn__face { min-height: 3rem; } .cla-version__d { width: 6.6rem; } .cla-version b { font-size: 1.35rem; } .cla-version { padding-block: .3rem .4rem; }
   .cla-hero { grid-template-columns: minmax(0, 1fr); } .cla-hero__dibujo { display: none; } .cla-hero__texto { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: .2rem 1.6rem; align-items: center; padding: .7rem 1.2rem .8rem; }
   .cla-hero__rotulo { width: 13rem; margin: 0; } .cla-hero p { grid-column: 1; margin: 0; font-size: 1rem; } .cla-hero__b { grid-column: 2; grid-row: 1 / span 2; } .cla-hero__b > .btn .btn__face { min-height: 3.4rem; } .cla-hero :is(.cla-chips, p.cla-hero__porque) { grid-column: 1 / -1; margin-top: .4rem; } .cla-menu.view { padding-top: .6rem; }

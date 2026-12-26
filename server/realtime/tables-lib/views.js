@@ -49,10 +49,12 @@ export function createViews(hub) {
       state: now?.state ?? null, final: phase === 'finished' ? finalOf(room, member) : null,
     };
   }
+  /** `mine`: el sitio lo lleva esta conexión, y no otra pestaña. */
   function sessionFor(conn) {
     const seat = hub.seats.get(conn.key), phase = seat?.room.phase;
     return {
-      t: S2C.session, now: ctx.now(), table: seat ? { code: seat.room.code, game: seat.room.game, phase: phase === 'playing' ? seat.room.engine.phase() : phase } : null,
+      t: S2C.session, now: ctx.now(),
+      table: seat ? { code: seat.room.code, game: seat.room.game, phase: phase === 'playing' ? seat.room.engine.phase() : phase, mine: seat.member.conn === conn && seat.member.seat !== null } : null,
       queue: hub.queue.statusOf(conn.key), invites: hub.invites.pendingFor(conn.userId, conn.tables),
     };
   }

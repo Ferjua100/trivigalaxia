@@ -42,11 +42,13 @@ const PLAYING = ['countdown', 'question', 'reveal', 'scoreboard'];
 const IN_GAME = new Set(['partida', 'tutorial', 'cruci-partida', 'cruci-sala', 'viaje-sala', 'clasicos-sala', 'torneo-sala', 'torneo-pizarra', 'pizarra-deberes', 'pizarra-crucigrama']);
 const MODE_TEXT = { private: 'Sala privada', class: 'Modo clase', quick: 'Batalla rápida' };
 
-/** Las que siguen enseñando el resultado cuando la partida ha acabado: el mensaje que dice cómo va cada una. */
+/** Con el resultado puesto ya no se juega; a solas en la espera, todavía no: si dos amigos se invitan a la vez, cada uno desde su sala, les tiene que salir. */
+const idle = ({ phase }, people = null) => phase === 'finished' || (phase === 'lobby' && people?.length < 2);
+/** En las que no se está jugando todo el rato: el mensaje que dice cómo va cada una, y si se puede avisar. */
 const PHASES = {
-  'cruci-sala': ['cw_room', (m) => m.room.phase], 'viaje-sala': ['bd_room', (m) => m.room.phase], 'clasicos-sala': ['tb_room', (m) => m.phase], 'torneo-sala': ['to_state', (m) => m.tour.phase],
+  'cruci-sala': ['cw_room', (m) => idle(m.room, m.room.players)], 'viaje-sala': ['bd_room', (m) => idle(m.room, m.room.players)], 'clasicos-sala': ['tb_room', (m) => idle(m, m.people)], 'torneo-sala': ['to_state', (m) => idle(m.tour)],
 };
-const over = new Set();          // pantallas de IN_GAME con su partida acabada: ahí ya se puede avisar
+const over = new Set();          // pantallas de IN_GAME en las que ahora se puede avisar
 const studies = new Set();       // lecciones y retos de ajedrez a medias
 const busyFns = [];
 let busy = false;                // lo que se vio la última vez que se miró
@@ -228,8 +230,8 @@ export function initOnlineGlobal() {
     if (me && !me.mock && (!prev || prev.id !== me.id || rc.status === 'idle' || rc.status === 'closed')) rc.connect().catch(() => {});
     if (!me) { waiting.clear(); newHomework = []; closeCard('logout'); }
   }, { immediate: true });
-  for (const [name, [type, phaseOf]] of Object.entries(PHASES)) rc.on(type, (m) => {
-    if (phaseOf(m) === 'finished') over.add(name); else over.delete(name);
+  for (const [name, [type, free]] of Object.entries(PHASES)) rc.on(type, (m) => {
+    if (free(m)) over.add(name); else over.delete(name);
     lookBusy();
   });
   onBusy(putBack);

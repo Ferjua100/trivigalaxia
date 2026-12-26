@@ -447,9 +447,11 @@ Otras reglas del router:
   (`errorView` con reintento automático), nunca una pantalla en blanco.
 - **Gana siempre la última navegación**: si se pide A → B → A deprisa, se pinta A aunque B tarde más en cargar.
 - Con una guarda de salida (`ctx.setLeaveGuard`), la dirección **no cambia** mientras se pregunta; si la guarda dice que no, se
-  queda la de la pantalla actual.
+  queda la de la pantalla actual. La entrada que ha añadido un enlace también se deshace: la pantalla no queda dos veces en el historial.
 - `history.state.k` es el **lugar** de cada entrada en el historial: tras un «atrás», la siguiente pantalla ocupa el de la que se pierde.
   Si no, al deshacer un «atrás» (la guarda ha dicho que no) se contarían pasos de más y la dirección se quedaría en otra pantalla.
+  `history.state.from` es la ruta desde la que se abrió, y sigue ahí al recargar. Quien cambie la dirección a mano, que conserve los dos:
+  `history.replaceState(history.state, '', …)`.
 - **Direcciones sin «#»**: el servidor sirve `index.html` en cualquier ruta sin extensión, y `app.js` convierte al arrancar
   una dirección sin «#» en la misma con «#» (`/unirse/CÓDIGO` → `#/unirse/CÓDIGO`, `/unirse` → `#/unirse`). Así en el aula
   la pizarra del modo clase proyecta `dominio/unirse` y el QR lleva a `dominio/unirse/CÓDIGO`.

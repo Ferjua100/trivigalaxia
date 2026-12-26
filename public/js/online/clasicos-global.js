@@ -27,12 +27,16 @@ function closeCard(no) {
 }
 async function accept(inv) {
   if (card) card.accepted = true;
+  let tables = null;
   try {
-    const room = await (await client()).replyInvite(inv.id, true);
+    tables = await client();
+    const room = await tables.replyInvite(inv.id, true);
     closeCard(); sfx.play('join');
-    await router.navigate(TABLE, { params: { code: room.code } });
+    // la búsqueda o la sala que se deja no se queda detrás: con el «atrás» se abriría otra vez
+    await router.navigate(TABLE, { params: { code: room.code }, replace: /^clasicos-(cola|sala)$/.test(router.current?.name) });
   } catch (e) {
     closeCard();
+    if (tables?.room?.people.some((p) => p.name === inv.from?.username)) return;      // los dos han dicho que sí a la vez, y ya están juntos
     toast.error(['invite_expired', 'room_not_found'].includes(e?.code) ? 'Esa invitación ya no vale. ¡Pide otra!' : e?.code === 'room_full' ? 'La sala ya está llena. ¡Otra vez será!' : (e?.message ?? 'No se ha podido entrar en la sala.'), { id: 'invitacion' });
   }
 }
@@ -84,16 +88,25 @@ function setTable(t) {
   volver('classics', table && { code: table, title: '¡Tu partida sigue en marcha!', text: t.game === 'chess' ? 'Te guardamos el sitio.' : 'Te guardamos el sitio y las cartas.', path: [TABLE, { params: { code: table } }], there: THERE });
 }
 
+/* ---------- la sala de espera que se quedó abierta ---------- */
+/** Al recargar la página, o al volver a la web, el servidor le sienta otra vez en ella sin que se le pida: la banda lleva de vuelta. */
+async function setAside(code) {
+  if ((router.coming ?? router.current)?.name === 'clasicos-sala') return;
+  const { aparte, salaAparte } = await import('/js/views/clasicos/volver.js');
+  if (aparte !== code) salaAparte(code);
+}
+
 export function initClassicsGlobal() {
   if (started) return;
   started = true;
   rc.on('tb_invite', (m) => onInvite(m.invite));
   rc.on('tb_session', (m) => {
     setTable(m.table);
+    if (m.table?.mine && m.table.phase === 'lobby') setAside(m.table.code).catch(() => {});      // si el sitio lo lleva otra pestaña, no: se lo quitaría
     if (m.canRooms === false || m.on === false) { waiting.clear(); closeCard(); return; }      // se ha apagado: las que quedaran ya no valen
     for (const inv of m.invites ?? []) onInvite(inv);
   });
-  rc.on('tb_room', setTable);
+  rc.on('tb_room', (m) => { setTable(m); if (!m.rid && m.phase === 'lobby' && m.you?.seat != null) setAside(m.code).catch(() => {}); });
   rc.on('tb_left', () => setTable(null));
   store.subscribe('me', (me) => { if (!me) { waiting.clear(); closeCard(); setTable(null); } });
   store.subscribe('meta', (meta) => { const t = meta?.notices?.classics?.table; if (t && !table && !rc.connected) setTable(t); });

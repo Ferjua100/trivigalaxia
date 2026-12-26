@@ -23,6 +23,7 @@ import { EMOTES, QUICK_PHRASES } from '/shared/constants.js';
 import { CopyButton, EmoteTray, floatEmote } from '/js/views/sala/comun.js';
 import { ERRORS } from '/shared/clasicos/online.js';
 import { defaultConfig, mergeConfig } from '/shared/clasicos/opciones.js';
+import { invitaAlLlegar, salaAparte } from './volver.js';
 
 export const claCss = () => Promise.all(['/js/art/art.css', '/css/views/clasicos.css', '/css/views/clasicos-sala.css', '/css/views/sala.css'].map((c) => useCss(c)));
 export const GAME = 'cards', SLUG = 'cartas';
@@ -55,7 +56,8 @@ export async function openRoom(ctx, config, { invite = null, ask = false, replac
   await tables.connect();
   const room = await tables.create(GAME, config);
   if (invite) await sendInvite(ctx, invite);
-  await ctx.navigate('/clasicos/mesa/:code', { params: { code: room.code }, query: ask ? { invitar: 1 } : undefined, replace });
+  if (ask) invitaAlLlegar(room.code);
+  await ctx.navigate('/clasicos/mesa/:code', { params: { code: room.code }, replace });
 }
 
 /* ---------- amigos ---------- */
@@ -94,44 +96,63 @@ export async function sendInvite(ctx, f) {
   } catch (e) { toast(inviteError(e, f.username), { type: 'info', id: 'clasicos-invitar' }); return false; }
 }
 
-/** El código, con sus dos botones de copiar: a quien no está conectado o no es de tus amigos se le dice. `hint`: a quién. */
+/** El código, con sus dos botones de copiar: a quien no está conectado o no es de tus amigos se le dice. `hint`: un párrafo que dice a quién. */
 function codeCard(code, hint) {
   const copied = (ok, text) => toast(ok ? text : `No se ha podido copiar. El código es ${code}.`, { type: ok ? 'success' : 'info', id: 'sala-copia', icon: ok ? 'copiar' : undefined });
-  return h('section.cla-invitar__codigo', h('p', hint), h('b', { aria: { label: `Código ${[...code].join(' ')}` }, role: 'img' }, code),
+  return h('section.cla-invitar__codigo', hint, h('b', { aria: { label: `Código ${[...code].join(' ')}` }, role: 'img' }, code),
     h('div', CopyButton({ label: 'Copiar código', text: code, variant: 'info', onCopy: (ok) => copied(ok, '¡Código copiado! Pásaselo a quien quieras.') }),
       CopyButton({ label: 'Copiar enlace', icon: 'compartir', variant: 'info', text: `${location.origin}/#/unirse/${code}`, onCopy: (ok) => copied(ok, '¡Enlace copiado! Quien lo abra entrará en tu sala.') })));
 }
-/** La ventana de invitar: primero quien puede venir ahora, con su botón; luego el código, y debajo quien no está. Se cierra sola si se reparte. */
+/**
+ * La ventana de invitar: primero quien puede venir ahora, con su botón; luego el código, y debajo quien no está. Se cierra sola si se reparte.
+ * Se pinta una vez, y luego solo cambia la fila de quien cambia: si no, al conectarse alguien se perdería el foco, o el toque que está a medias.
+ */
 export function openInvite({ ctx, go = ctx.navigate }) {
-  const body = h('div.cla-invitar', SkeletonRows({ rows: 3 })), { code } = tables.room ?? {};
+  const { code = '' } = tables.room ?? {}, body = h('div.cla-invitar', SkeletonRows({ rows: 3 }));
   const m = openModal({ title: 'Invitar a un amigo', size: 'sm', class: 'es-invitar-a', content: body, actions: [Button({ label: 'Cerrar', variant: 'ghost', block: true, onClick: () => m.close() })] });
-  let friends = null;
-  const row = (f, more) => { const st = stateOf(f); return h('li', { class: `es-${st}`, dataset: { user: f.username } }, friendFace(f), h('span.cla-amigos__quien', h('b', f.username), h('small', STATE[st])), more); };
-  const inviteTo = (f) => { const wait = waitingFor(f); return Button({ label: wait ? 'Enviada' : 'Invitar', size: 'sm', disabled: wait, ariaLabel: wait ? `Invitación enviada a ${f.username}` : `Invitar a ${f.username}`, dataset: { act: 'invitar' }, onClick: async () => { await sendInvite(ctx, f); paint(); } }); };
+  const inviteTo = (f, wait) => Button({ label: wait ? 'Enviada' : 'Invitar', size: 'sm', disabled: wait, ariaLabel: wait ? `Invitación enviada a ${f.username}` : `Invitar a ${f.username}`, dataset: { act: 'invitar' }, onClick: async () => { await sendInvite(ctx, f); paint(); } });
   /** A buscar amigos sin dejar la sala: una banda trae de vuelta. */
-  const find = () => Button({ label: 'Buscar amigos', icon: 'buscar', variant: 'info', block: true, dataset: { act: 'buscar-amigos' }, onClick: async () => { const { salaAparte } = await import('./volver.js'); salaAparte(code); m.close(); await go('/amigos'); } });
+  const find = Button({ label: 'Buscar amigos', icon: 'buscar', variant: 'info', block: true, dataset: { act: 'buscar-amigos' }, onClick: async () => { salaAparte(code); m.close(); await go('/amigos'); } });
+  const nobody = h('p.cla-invitar__nadie'), near = h('ul.cla-amigos__lista', { aria: { label: 'Amigos conectados' } }), hint = h('p'), card = codeCard(code, hint);
+  const seek = h('div.cla-invitar__buscar', h('p', 'O búscalos para tenerlos en tu lista. Tu sala te espera abierta.'), find), title = h('h3', 'Ahora no están'), far = h('ul.cla-amigos__lista', { aria: { label: 'Amigos que no están conectados' } });
+  const rows = new Map();          // id → { el, key }
+  let friends = null;
+  /** Quien llega, al final: con la lista delante, lo que se iba a tocar no se mueve. */
+  function fill(list, els) { list.hidden = !els.length; for (const li of [...list.children]) if (!els.includes(li)) li.remove(); list.append(...els.filter((el) => el.parentElement !== list)); }
   function paint() {
     if (!friends || !m.isOpen) return;
     if (tables.room?.phase !== 'lobby') { m.close(); return; }
-    const inside = new Set(tables.room.people.map((p) => p.name)), keep = body.contains(document.activeElement) ? document.activeElement.closest('li')?.dataset.user ?? null : null;
-    const list = byState(friends), here = list.filter((f) => stateOf(f) !== 'offline' || inside.has(f.username)), away = list.filter((f) => !here.includes(f));
-    mount(body, !friends.length ? h('p.cla-invitar__nadie', 'Aún no tienes amigos aquí. Diles el código y entran.')
-      : here.length ? h('ul.cla-amigos__lista', { aria: { label: 'Amigos conectados' } }, here.map((f) => row(f, inside.has(f.username) ? h('small', '¡Está aquí!') : stateOf(f) === 'online' ? inviteTo(f) : null)))
-        : h('p.cla-invitar__nadie', 'Ahora no hay ningún amigo conectado. Diles el código y entran.'),
-    codeCard(code, here.length ? '¿No está? Dile el código:' : 'El código de tu sala:'),
-    !friends.length ? h('div.cla-invitar__buscar', h('p', 'O búscalos para tenerlos en tu lista. Tu sala te espera abierta.'), find()) : null,
-    away.length ? [h('h3', 'Ahora no están'), h('ul.cla-amigos__lista', { aria: { label: 'Amigos que no están conectados' } }, away.map((f) => row(f, null)))] : null);
-    if (keep !== null) (body.querySelector(`li[data-user="${CSS.escape(keep)}"] .btn:not(:disabled)`) ?? m.el?.querySelector('.modal__actions .btn'))?.focus?.({ preventScroll: true });
+    const inside = new Set(tables.room.people.map((p) => p.name)), here = [], away = [], at = body.contains(document.activeElement) ? document.activeElement : null, who = at?.closest('li')?.dataset.user ?? '';
+    if (!rows.size) { mount(near); mount(far); }
+    for (const f of byState(friends)) {
+      const st = stateOf(f), sits = inside.has(f.username), wait = waitingFor(f), key = `${st}·${sits}·${wait}`, row = rows.get(f.id) ?? { el: h('li', { dataset: { user: f.username } }) };
+      if (row.key !== key) {
+        row.key = key; rows.set(f.id, row); row.el.className = `es-${st}`;
+        mount(row.el, friendFace(f), h('span.cla-amigos__quien', h('b', f.username), h('small', STATE[st])), sits ? h('small', '¡Está aquí!') : st === 'online' ? inviteTo(f, wait) : null);
+      }
+      (sits || st !== 'offline' ? here : away).push(row.el);
+    }
+    fill(near, here); fill(far, away);
+    nobody.hidden = here.length > 0; nobody.textContent = `${friends.length ? 'Ahora no hay ningún amigo conectado.' : 'Aún no tienes amigos aquí.'} Diles el código y entran.`;
+    hint.textContent = here.length ? '¿No está? Dile el código:' : 'El código de tu sala:';
+    seek.hidden = friends.length > 0; title.hidden = !away.length;
+    if (!near.isConnected) mount(body, nobody, near, card, seek, title, far);
+    if (at && document.activeElement !== at) (at.isConnected ? at : body.querySelector(`li[data-user="${CSS.escape(who)}"] .btn:not(:disabled)`) ?? m.el.querySelector('.modal__actions .btn')).focus({ preventScroll: true });
   }
-  const load = () => friendsOf(ctx).then((list) => { friends = list; paint(); }).catch((e) => {
+  const load = () => friendsOf(ctx).then((list) => { friends = list; rows.clear(); paint(); }).catch((e) => {
     if (e?.name === 'AbortError' || !m.isOpen || friends) return;
-    mount(body, h('p.cla-invitar__nadie', 'No se han podido cargar tus amigos.'), Button({ label: 'Reintentar', icon: 'recargar', size: 'sm', variant: 'secondary', onClick: load }), code ? codeCard(code, 'Mientras, diles el código:') : null);
+    hint.textContent = 'Mientras, diles el código:';
+    mount(body, h('p.cla-invitar__nadie', 'No se han podido cargar tus amigos.'), Button({ label: 'Reintentar', icon: 'recargar', size: 'sm', variant: 'secondary', onClick: load }), code ? card : null);
   });
   windows.add(paint);
   const offs = [() => windows.delete(paint), rc.on('presence', paint), tables.on('room', () => (tables.room ? paint() : m.close())), ctx.ws.on('friends_update', load)];
   const drop = () => m.close();
   ctx.signal.addEventListener('abort', drop, { once: true });
-  m.closed.then(() => { offs.forEach((off) => off()); ctx.signal.removeEventListener('abort', drop); });
+  m.closed.then(() => {
+    offs.forEach((off) => off()); ctx.signal.removeEventListener('abort', drop);
+    // el botón que la abrió puede no estar ya: quien ha entrado ocupa ese sitio
+    if (document.activeElement === document.body) document.querySelector('.cla-espera :is([data-act=invitar], [data-act=empezar], [data-act=repartir]):not([hidden], :disabled)')?.focus({ preventScroll: true });
+  });
   load();
   return m;
 }

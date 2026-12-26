@@ -20,6 +20,22 @@ async function inSight(page, selectors) {
   }
 }
 
+/** Con la letra grande, en el móvil más pequeño, el texto del botón cabe dentro. */
+async function labelFits(page, button) {
+  const before = page.viewportSize();
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.evaluate(() => document.documentElement.classList.add('large-text'));
+  await page.waitForTimeout(200);
+  const [box, text] = await page.locator(button).last().evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el.querySelector('.btn__label'));
+    return [el, range].map((it) => { const { left, right } = it.getBoundingClientRect(); return [Math.round(left), Math.round(right)]; });
+  });
+  assert.ok(text[0] > box[0] && text[1] < box[1], `${button}: el texto va de ${text} y el botón, de ${box}`);
+  await page.evaluate(() => document.documentElement.classList.remove('large-text'));
+  await page.setViewportSize(before);
+}
+
 /** Intro en el botón que ya tiene el foco, y todo lo que salga de premio, hasta el último. */
 async function collect(page, claimed) {
   await page.waitForFunction(() => /Recoger/.test(document.activeElement?.textContent ?? ''), null, { timeout: 10_000 });
@@ -47,6 +63,7 @@ test('en el portátil: los días que ha venido, el premio de hoy y el que viene,
   const page = await abrir(t, srv, ana, '#/inicio'); if (!page) return;
   await page.waitForSelector('.inicio-nd', { timeout: 30_000 });
   await inSight(page, ['.inicio-nd__counter', '.inicio-nd__prize', '.inicio-nd__next', '.inicio-nd .btn']);
+  await labelFits(page, '.inicio-nd .btn');
   assert.equal(await words(page, '.inicio-nd__counter'), 'Has venido 12 días');
   assert.match(await words(page, '.inicio-nd__prize'), /^Tu premio de hoy 150 monedas \+ 2 gemas$/i);
   assert.equal(await words(page, '.inicio-nd__next'), 'El próximo día que entres: 200 monedas + comodín Escudo');
@@ -59,6 +76,7 @@ test('en el portátil: los días que ha venido, el premio de hoy y el que viene,
   await page.goto(`${srv.url}/#/recompensa-diaria`);
   await page.waitForSelector('.rd-action__btn', { timeout: 30_000 });
   await inSight(page, ['.rd-days', '.rd-big', '.rd-day', '.rd-action__btn', '.rd-action__hint']);
+  await labelFits(page, '.rd-action__btn');
   assert.equal(await page.locator('.rd-days').getAttribute('aria-label'), 'Has venido 13 días');
   assert.equal(await words(page, '.rd-big'), 'El premio gordo Entra 1 día más y te llevas el cofre de oro.');
   await collect(page, claimed);

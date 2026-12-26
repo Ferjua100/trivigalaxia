@@ -268,5 +268,131 @@
    "¡Un planeta nuevo! (4 %)"
   ]
  },
- "levels": "3e2cbdfa1a2695528f3992048b6de415f09af8f9cf5d9b03b9d2ab24eb2eadac"
+ "levels": "3e2cbdfa1a2695528f3992048b6de415f09af8f9cf5d9b03b9d2ab24eb2eadac",
+  "salas": {
+    "trivial": {
+      "anterior": [
+        [{"t":"emote","kind":"emote","i":0},{"t":"emote","playerId":"p1","kind":"emote","i":0},[{"t":"emote","playerId":"p1","kind":"emote","i":0}]],
+        [{"t":"emote","kind":"emote","i":1},{"t":"emote","playerId":"p1","kind":"emote","i":1},[{"t":"emote","playerId":"p1","kind":"emote","i":1}]],
+        [{"t":"emote","kind":"emote","i":2},{"t":"emote","playerId":"p1","kind":"emote","i":2},[{"t":"emote","playerId":"p1","kind":"emote","i":2}]],
+        [{"t":"emote","kind":"emote","i":3},{"t":"emote","playerId":"p1","kind":"emote","i":3},[{"t":"emote","playerId":"p1","kind":"emote","i":3}]],
+        [{"t":"emote","kind":"emote","i":4},{"t":"emote","playerId":"p1","kind":"emote","i":4},[{"t":"emote","playerId":"p1","kind":"emote","i":4}]],
+        [{"t":"emote","kind":"emote","i":5},{"t":"emote","playerId":"p1","kind":"emote","i":5},[{"t":"emote","playerId":"p1","kind":"emote","i":5}]],
+        [{"t":"emote","kind":"emote","i":6},{"t":"emote","playerId":"p1","kind":"emote","i":6},[{"t":"emote","playerId":"p1","kind":"emote","i":6}]],
+        [{"t":"emote","kind":"emote","i":7},{"t":"emote","playerId":"p1","kind":"emote","i":7},[{"t":"emote","playerId":"p1","kind":"emote","i":7}]],
+        [{"t":"emote","kind":"phrase","i":0},{"t":"emote","playerId":"p1","kind":"phrase","i":0},[{"t":"emote","playerId":"p1","kind":"phrase","i":0}]],
+        [{"t":"emote","kind":"phrase","i":1},{"t":"emote","playerId":"p1","kind":"phrase","i":1},[{"t":"emote","playerId":"p1","kind":"phrase","i":1}]],
+        [{"t":"emote","kind":"phrase","i":2},{"t":"emote","playerId":"p1","kind":"phrase","i":2},[{"t":"emote","playerId":"p1","kind":"phrase","i":2}]],
+        [{"t":"emote","kind":"phrase","i":3},{"t":"emote","playerId":"p1","kind":"phrase","i":3},[{"t":"emote","playerId":"p1","kind":"phrase","i":3}]],
+        [{"t":"emote","kind":"phrase","i":4},{"t":"emote","playerId":"p1","kind":"phrase","i":4},[{"t":"emote","playerId":"p1","kind":"phrase","i":4}]],
+        [{"t":"emote","kind":"phrase","i":5},{"t":"emote","playerId":"p1","kind":"phrase","i":5},[{"t":"emote","playerId":"p1","kind":"phrase","i":5}]],
+        [{"t":"emote","kind":"phrase","i":6},{"t":"emote","playerId":"p1","kind":"phrase","i":6},[{"t":"emote","playerId":"p1","kind":"phrase","i":6}]],
+        [{"t":"emote","kind":"phrase","i":7},{"t":"emote","playerId":"p1","kind":"phrase","i":7},[{"t":"emote","playerId":"p1","kind":"phrase","i":7}]],
+        [{"t":"emote","kind":"texto","i":0},{"t":"error","code":"validation","message":"«tipo» no es una opción válida.","re":"emote","details":{"field":"kind"}},[]],
+        [{"t":"emote","kind":"emote","i":99,"id":"hola"},{"t":"error","code":"validation","message":"«emote» debe ser entre 0 y 7.","re":"emote","details":{"field":"i"}},[]],
+        [{"t":"emote","kind":"emote"},{"t":"error","code":"validation","message":"Falta el dato «emote».","re":"emote","details":{"field":"i"}},[]]
+      ],
+      "nueva": [
+        [{"t":"emote","kind":"emote","i":1,"em":"hola"},{"t":"emote","playerId":"p1","kind":"emote","i":1},[{"t":"emote","playerId":"p1","kind":"emote","i":1}]],
+        [{"t":"emote","kind":"emote","i":1,"em":"risa"},{"t":"emote","playerId":"p1","kind":"emote","i":1},[{"t":"emote","playerId":"p1","kind":"emote","i":1}]],
+        [{"t":"emote","kind":"emote","i":0,"em":"choca"},{"t":"emote","playerId":"p1","kind":"emote","i":0},[{"t":"emote","playerId":"p1","kind":"emote","i":0}]],
+        [{"t":"emote","kind":"emote","i":0,"em":"calma"},{"t":"emote","playerId":"p1","kind":"emote","i":0},[{"t":"emote","playerId":"p1","kind":"emote","i":0}]],
+        [{"t":"emote","kind":"emote","i":0,"em":"choca","to":"p2"},{"t":"emote","playerId":"p1","kind":"emote","i":0},[{"t":"emote","playerId":"p1","kind":"emote","i":0}]],
+        [{"t":"room_mute","playerId":"p2","on":true},{"t":"error","code":"unknown_type","message":"El servidor no entiende ese mensaje.","re":"room_mute"},[]]
+      ]
+    },
+    "crucigramas": {
+      "anterior": [
+        [{"t":"cw_emote","kind":"emote","i":0},{"t":"cw_emote","playerId":"p1","kind":"emote","i":0},[{"t":"cw_emote","playerId":"p1","kind":"emote","i":0}]],
+        [{"t":"cw_emote","kind":"emote","i":1},{"t":"cw_emote","playerId":"p1","kind":"emote","i":1},[{"t":"cw_emote","playerId":"p1","kind":"emote","i":1}]],
+        [{"t":"cw_emote","kind":"emote","i":2},{"t":"cw_emote","playerId":"p1","kind":"emote","i":2},[{"t":"cw_emote","playerId":"p1","kind":"emote","i":2}]],
+        [{"t":"cw_emote","kind":"emote","i":3},{"t":"cw_emote","playerId":"p1","kind":"emote","i":3},[{"t":"cw_emote","playerId":"p1","kind":"emote","i":3}]],
+        [{"t":"cw_emote","kind":"emote","i":4},{"t":"cw_emote","playerId":"p1","kind":"emote","i":4},[{"t":"cw_emote","playerId":"p1","kind":"emote","i":4}]],
+        [{"t":"cw_emote","kind":"emote","i":5},{"t":"cw_emote","playerId":"p1","kind":"emote","i":5},[{"t":"cw_emote","playerId":"p1","kind":"emote","i":5}]],
+        [{"t":"cw_emote","kind":"emote","i":6},{"t":"cw_emote","playerId":"p1","kind":"emote","i":6},[{"t":"cw_emote","playerId":"p1","kind":"emote","i":6}]],
+        [{"t":"cw_emote","kind":"emote","i":7},{"t":"cw_emote","playerId":"p1","kind":"emote","i":7},[{"t":"cw_emote","playerId":"p1","kind":"emote","i":7}]],
+        [{"t":"cw_emote","kind":"phrase","i":0},{"t":"cw_emote","playerId":"p1","kind":"phrase","i":0},[{"t":"cw_emote","playerId":"p1","kind":"phrase","i":0}]],
+        [{"t":"cw_emote","kind":"phrase","i":1},{"t":"cw_emote","playerId":"p1","kind":"phrase","i":1},[{"t":"cw_emote","playerId":"p1","kind":"phrase","i":1}]],
+        [{"t":"cw_emote","kind":"phrase","i":2},{"t":"cw_emote","playerId":"p1","kind":"phrase","i":2},[{"t":"cw_emote","playerId":"p1","kind":"phrase","i":2}]],
+        [{"t":"cw_emote","kind":"phrase","i":3},{"t":"cw_emote","playerId":"p1","kind":"phrase","i":3},[{"t":"cw_emote","playerId":"p1","kind":"phrase","i":3}]],
+        [{"t":"cw_emote","kind":"phrase","i":4},{"t":"cw_emote","playerId":"p1","kind":"phrase","i":4},[{"t":"cw_emote","playerId":"p1","kind":"phrase","i":4}]],
+        [{"t":"cw_emote","kind":"phrase","i":5},{"t":"cw_emote","playerId":"p1","kind":"phrase","i":5},[{"t":"cw_emote","playerId":"p1","kind":"phrase","i":5}]],
+        [{"t":"cw_emote","kind":"phrase","i":6},{"t":"cw_emote","playerId":"p1","kind":"phrase","i":6},[{"t":"cw_emote","playerId":"p1","kind":"phrase","i":6}]],
+        [{"t":"cw_emote","kind":"phrase","i":7},{"t":"cw_emote","playerId":"p1","kind":"phrase","i":7},[{"t":"cw_emote","playerId":"p1","kind":"phrase","i":7}]],
+        [{"t":"cw_emote","kind":"texto","i":0},{"t":"error","code":"validation","message":"«tipo» no es una opción válida.","re":"cw_emote","details":{"field":"kind"}},[]],
+        [{"t":"cw_emote","kind":"emote","i":99,"id":"hola"},{"t":"error","code":"validation","message":"«gesto» debe ser entre 0 y 7.","re":"cw_emote","details":{"field":"i"}},[]],
+        [{"t":"cw_emote","kind":"emote"},{"t":"error","code":"validation","message":"Falta el dato «gesto».","re":"cw_emote","details":{"field":"i"}},[]]
+      ],
+      "nueva": [
+        [{"t":"cw_emote","kind":"emote","i":1,"em":"hola"},{"t":"cw_emote","playerId":"p1","kind":"emote","i":1},[{"t":"cw_emote","playerId":"p1","kind":"emote","i":1}]],
+        [{"t":"cw_emote","kind":"emote","i":1,"em":"risa"},{"t":"cw_emote","playerId":"p1","kind":"emote","i":1},[{"t":"cw_emote","playerId":"p1","kind":"emote","i":1}]],
+        [{"t":"cw_emote","kind":"emote","i":0,"em":"choca"},{"t":"cw_emote","playerId":"p1","kind":"emote","i":0},[{"t":"cw_emote","playerId":"p1","kind":"emote","i":0}]],
+        [{"t":"cw_emote","kind":"emote","i":0,"em":"calma"},{"t":"cw_emote","playerId":"p1","kind":"emote","i":0},[{"t":"cw_emote","playerId":"p1","kind":"emote","i":0}]],
+        [{"t":"cw_emote","kind":"emote","i":0,"em":"choca","to":"p2"},{"t":"cw_emote","playerId":"p1","kind":"emote","i":0},[{"t":"cw_emote","playerId":"p1","kind":"emote","i":0}]],
+        [{"t":"cw_mute","playerId":"p2","on":true},{"t":"error","code":"unknown_type","message":"El servidor no entiende ese mensaje.","re":"cw_mute"},[]]
+      ]
+    },
+    "viaje": {
+      "anterior": [
+        [{"t":"bd_emote","kind":"emote","i":0},{"t":"bd_emote","playerId":"p1","kind":"emote","i":0},[{"t":"bd_emote","playerId":"p1","kind":"emote","i":0}]],
+        [{"t":"bd_emote","kind":"emote","i":1},{"t":"bd_emote","playerId":"p1","kind":"emote","i":1},[{"t":"bd_emote","playerId":"p1","kind":"emote","i":1}]],
+        [{"t":"bd_emote","kind":"emote","i":2},{"t":"bd_emote","playerId":"p1","kind":"emote","i":2},[{"t":"bd_emote","playerId":"p1","kind":"emote","i":2}]],
+        [{"t":"bd_emote","kind":"emote","i":3},{"t":"bd_emote","playerId":"p1","kind":"emote","i":3},[{"t":"bd_emote","playerId":"p1","kind":"emote","i":3}]],
+        [{"t":"bd_emote","kind":"emote","i":4},{"t":"bd_emote","playerId":"p1","kind":"emote","i":4},[{"t":"bd_emote","playerId":"p1","kind":"emote","i":4}]],
+        [{"t":"bd_emote","kind":"emote","i":5},{"t":"bd_emote","playerId":"p1","kind":"emote","i":5},[{"t":"bd_emote","playerId":"p1","kind":"emote","i":5}]],
+        [{"t":"bd_emote","kind":"emote","i":6},{"t":"bd_emote","playerId":"p1","kind":"emote","i":6},[{"t":"bd_emote","playerId":"p1","kind":"emote","i":6}]],
+        [{"t":"bd_emote","kind":"emote","i":7},{"t":"bd_emote","playerId":"p1","kind":"emote","i":7},[{"t":"bd_emote","playerId":"p1","kind":"emote","i":7}]],
+        [{"t":"bd_emote","kind":"phrase","i":0},{"t":"bd_emote","playerId":"p1","kind":"phrase","i":0},[{"t":"bd_emote","playerId":"p1","kind":"phrase","i":0}]],
+        [{"t":"bd_emote","kind":"phrase","i":1},{"t":"bd_emote","playerId":"p1","kind":"phrase","i":1},[{"t":"bd_emote","playerId":"p1","kind":"phrase","i":1}]],
+        [{"t":"bd_emote","kind":"phrase","i":2},{"t":"bd_emote","playerId":"p1","kind":"phrase","i":2},[{"t":"bd_emote","playerId":"p1","kind":"phrase","i":2}]],
+        [{"t":"bd_emote","kind":"phrase","i":3},{"t":"bd_emote","playerId":"p1","kind":"phrase","i":3},[{"t":"bd_emote","playerId":"p1","kind":"phrase","i":3}]],
+        [{"t":"bd_emote","kind":"phrase","i":4},{"t":"bd_emote","playerId":"p1","kind":"phrase","i":4},[{"t":"bd_emote","playerId":"p1","kind":"phrase","i":4}]],
+        [{"t":"bd_emote","kind":"phrase","i":5},{"t":"bd_emote","playerId":"p1","kind":"phrase","i":5},[{"t":"bd_emote","playerId":"p1","kind":"phrase","i":5}]],
+        [{"t":"bd_emote","kind":"phrase","i":6},{"t":"bd_emote","playerId":"p1","kind":"phrase","i":6},[{"t":"bd_emote","playerId":"p1","kind":"phrase","i":6}]],
+        [{"t":"bd_emote","kind":"phrase","i":7},{"t":"bd_emote","playerId":"p1","kind":"phrase","i":7},[{"t":"bd_emote","playerId":"p1","kind":"phrase","i":7}]],
+        [{"t":"bd_emote","kind":"texto","i":0},{"t":"error","code":"validation","message":"«tipo» no es una opción válida.","re":"bd_emote","details":{"field":"kind"}},[]],
+        [{"t":"bd_emote","kind":"emote","i":99,"id":"hola"},{"t":"error","code":"validation","message":"«gesto» debe ser entre 0 y 7.","re":"bd_emote","details":{"field":"i"}},[]],
+        [{"t":"bd_emote","kind":"emote"},{"t":"error","code":"validation","message":"Falta el dato «gesto».","re":"bd_emote","details":{"field":"i"}},[]]
+      ],
+      "nueva": [
+        [{"t":"bd_emote","kind":"emote","i":1,"em":"hola"},{"t":"bd_emote","playerId":"p1","kind":"emote","i":1},[{"t":"bd_emote","playerId":"p1","kind":"emote","i":1}]],
+        [{"t":"bd_emote","kind":"emote","i":1,"em":"risa"},{"t":"bd_emote","playerId":"p1","kind":"emote","i":1},[{"t":"bd_emote","playerId":"p1","kind":"emote","i":1}]],
+        [{"t":"bd_emote","kind":"emote","i":0,"em":"choca"},{"t":"bd_emote","playerId":"p1","kind":"emote","i":0},[{"t":"bd_emote","playerId":"p1","kind":"emote","i":0}]],
+        [{"t":"bd_emote","kind":"emote","i":0,"em":"calma"},{"t":"bd_emote","playerId":"p1","kind":"emote","i":0},[{"t":"bd_emote","playerId":"p1","kind":"emote","i":0}]],
+        [{"t":"bd_emote","kind":"emote","i":0,"em":"choca","to":"p2"},{"t":"bd_emote","playerId":"p1","kind":"emote","i":0},[{"t":"bd_emote","playerId":"p1","kind":"emote","i":0}]],
+        [{"t":"bd_mute","playerId":"p2","on":true},{"t":"error","code":"unknown_type","message":"El servidor no entiende ese mensaje.","re":"bd_mute"},[]]
+      ]
+    },
+    "mesas": {
+      "anterior": [
+        [{"t":"tb_emote","kind":"emote","id":"👍","rid":"tabcdef-0"},{"t":"tb_emote","from":"p1","kind":"emote","id":"👍","rid":"tabcdef-0"},[{"t":"tb_emote","from":"p1","kind":"emote","id":"👍"}]],
+        [{"t":"tb_emote","kind":"emote","id":"😄","rid":"tabcdef-1"},{"t":"tb_emote","from":"p1","kind":"emote","id":"😄","rid":"tabcdef-1"},[{"t":"tb_emote","from":"p1","kind":"emote","id":"😄"}]],
+        [{"t":"tb_emote","kind":"emote","id":"😮","rid":"tabcdef-2"},{"t":"tb_emote","from":"p1","kind":"emote","id":"😮","rid":"tabcdef-2"},[{"t":"tb_emote","from":"p1","kind":"emote","id":"😮"}]],
+        [{"t":"tb_emote","kind":"emote","id":"😅","rid":"tabcdef-3"},{"t":"tb_emote","from":"p1","kind":"emote","id":"😅","rid":"tabcdef-3"},[{"t":"tb_emote","from":"p1","kind":"emote","id":"😅"}]],
+        [{"t":"tb_emote","kind":"emote","id":"🤔","rid":"tabcdef-4"},{"t":"tb_emote","from":"p1","kind":"emote","id":"🤔","rid":"tabcdef-4"},[{"t":"tb_emote","from":"p1","kind":"emote","id":"🤔"}]],
+        [{"t":"tb_emote","kind":"emote","id":"🎉","rid":"tabcdef-5"},{"t":"tb_emote","from":"p1","kind":"emote","id":"🎉","rid":"tabcdef-5"},[{"t":"tb_emote","from":"p1","kind":"emote","id":"🎉"}]],
+        [{"t":"tb_emote","kind":"emote","id":"💪","rid":"tabcdef-6"},{"t":"tb_emote","from":"p1","kind":"emote","id":"💪","rid":"tabcdef-6"},[{"t":"tb_emote","from":"p1","kind":"emote","id":"💪"}]],
+        [{"t":"tb_emote","kind":"emote","id":"❤️","rid":"tabcdef-7"},{"t":"tb_emote","from":"p1","kind":"emote","id":"❤️","rid":"tabcdef-7"},[{"t":"tb_emote","from":"p1","kind":"emote","id":"❤️"}]],
+        [{"t":"tb_emote","kind":"phrase","id":"¡Hola!","rid":"tabcdef-8"},{"t":"tb_emote","from":"p1","kind":"phrase","id":"¡Hola!","rid":"tabcdef-8"},[{"t":"tb_emote","from":"p1","kind":"phrase","id":"¡Hola!"}]],
+        [{"t":"tb_emote","kind":"phrase","id":"¡Suerte!","rid":"tabcdef-9"},{"t":"tb_emote","from":"p1","kind":"phrase","id":"¡Suerte!","rid":"tabcdef-9"},[{"t":"tb_emote","from":"p1","kind":"phrase","id":"¡Suerte!"}]],
+        [{"t":"tb_emote","kind":"phrase","id":"¡Bien jugado!","rid":"tabcdef-10"},{"t":"tb_emote","from":"p1","kind":"phrase","id":"¡Bien jugado!","rid":"tabcdef-10"},[{"t":"tb_emote","from":"p1","kind":"phrase","id":"¡Bien jugado!"}]],
+        [{"t":"tb_emote","kind":"phrase","id":"¡Qué difícil!","rid":"tabcdef-11"},{"t":"tb_emote","from":"p1","kind":"phrase","id":"¡Qué difícil!","rid":"tabcdef-11"},[{"t":"tb_emote","from":"p1","kind":"phrase","id":"¡Qué difícil!"}]],
+        [{"t":"tb_emote","kind":"phrase","id":"¡Otra más!","rid":"tabcdef-12"},{"t":"tb_emote","from":"p1","kind":"phrase","id":"¡Otra más!","rid":"tabcdef-12"},[{"t":"tb_emote","from":"p1","kind":"phrase","id":"¡Otra más!"}]],
+        [{"t":"tb_emote","kind":"phrase","id":"¡Gracias!","rid":"tabcdef-13"},{"t":"tb_emote","from":"p1","kind":"phrase","id":"¡Gracias!","rid":"tabcdef-13"},[{"t":"tb_emote","from":"p1","kind":"phrase","id":"¡Gracias!"}]],
+        [{"t":"tb_emote","kind":"phrase","id":"¡Uy, casi!","rid":"tabcdef-14"},{"t":"tb_emote","from":"p1","kind":"phrase","id":"¡Uy, casi!","rid":"tabcdef-14"},[{"t":"tb_emote","from":"p1","kind":"phrase","id":"¡Uy, casi!"}]],
+        [{"t":"tb_emote","kind":"phrase","id":"¡Eres un crack!","rid":"tabcdef-15"},{"t":"tb_emote","from":"p1","kind":"phrase","id":"¡Eres un crack!","rid":"tabcdef-15"},[{"t":"tb_emote","from":"p1","kind":"phrase","id":"¡Eres un crack!"}]],
+        [{"t":"tb_emote","kind":"texto","id":"👍","rid":"tabcdef-16"},{"t":"error","code":"validation","message":"«tipo» no es una opción válida.","re":"tb_emote","details":{"field":"kind"},"rid":"tabcdef-16"},[]],
+        [{"t":"tb_emote","kind":"emote","id":"hola","i":99,"rid":"tabcdef-17"},{"t":"error","code":"validation","message":"«gesto» no es una opción válida.","re":"tb_emote","details":{"field":"id"},"rid":"tabcdef-17"},[]],
+        [{"t":"tb_emote","kind":"emote","rid":"tabcdef-18"},{"t":"error","code":"validation","message":"Falta el dato «gesto».","re":"tb_emote","details":{"field":"id"},"rid":"tabcdef-18"},[]]
+      ],
+      "nueva": [
+        [{"t":"tb_emote","kind":"emote","id":"😄","em":"hola","rid":"tabcdef-0"},{"t":"tb_emote","from":"p1","kind":"emote","id":"😄","rid":"tabcdef-0"},[{"t":"tb_emote","from":"p1","kind":"emote","id":"😄"}]],
+        [{"t":"tb_emote","kind":"emote","id":"😄","em":"risa","rid":"tabcdef-1"},{"t":"tb_emote","from":"p1","kind":"emote","id":"😄","rid":"tabcdef-1"},[{"t":"tb_emote","from":"p1","kind":"emote","id":"😄"}]],
+        [{"t":"tb_emote","kind":"emote","id":"👍","em":"choca","rid":"tabcdef-2"},{"t":"tb_emote","from":"p1","kind":"emote","id":"👍","rid":"tabcdef-2"},[{"t":"tb_emote","from":"p1","kind":"emote","id":"👍"}]],
+        [{"t":"tb_emote","kind":"emote","id":"👍","em":"calma","rid":"tabcdef-3"},{"t":"tb_emote","from":"p1","kind":"emote","id":"👍","rid":"tabcdef-3"},[{"t":"tb_emote","from":"p1","kind":"emote","id":"👍"}]],
+        [{"t":"tb_emote","kind":"emote","id":"👍","em":"choca","to":"p2","rid":"tabcdef-4"},{"t":"tb_emote","from":"p1","kind":"emote","id":"👍","rid":"tabcdef-4"},[{"t":"tb_emote","from":"p1","kind":"emote","id":"👍"}]],
+        [{"t":"tb_mute","id":"p2","on":true,"rid":"tabcdef-5"},{"t":"tb_did","ok":true,"rid":"tabcdef-5"},[]]
+      ]
+    }
+  }
 }
